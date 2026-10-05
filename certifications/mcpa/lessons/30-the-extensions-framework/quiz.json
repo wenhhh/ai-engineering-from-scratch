@@ -1,78 +1,78 @@
 {
   "lesson": "30-the-extensions-framework",
-  "title": "The Extensions Framework",
+  "title": "扩展框架（The Extensions Framework）",
   "questions": [
     {
       "stage": "pre",
-      "question": "A team wants to add a capability beyond MCP's core primitives without colliding with anyone else who had the same idea. What must its extension identifier include?",
+      "question": "团队要添加核心原语之外的扩展，并避免与其他厂商同名冲突。扩展标识必须包含什么？",
       "options": [
-        "A checksum computed over the settings object it carries",
-        "A numeric version suffix placed right after the name",
-        "A mandatory vendor prefix before the slash and name",
-        "A leading underscore marking the field as experimental"
+        "对它携带的设置对象计算得到的校验和",
+        "紧接扩展名称之后的数字版本后缀",
+        "位于斜杠和扩展名称之前的供应商前缀",
+        "标识该字段为实验能力的前导下划线"
       ],
       "correct": 2,
-      "explanation": "Extension identifiers follow vendor-prefix/extension-name, and unlike an ordinary _meta key the prefix is mandatory, so unrelated vendors and official extensions never collide on the same name."
+      "explanation": "扩展标识遵循 vendor-prefix/extension-name，前缀不能像普通 _meta 键那样省略。必需命名空间用于区分官方和不同厂商的同名能力，版本后缀则不是所有标识都必需。"
     },
     {
       "stage": "check",
-      "question": "Under the 2026-07-28 revision, where does a client declare which extensions it wants active for one particular tools/call request?",
+      "question": "在 2026-07-28 中，客户端在哪里声明某一次 tools/call 希望启用的扩展？",
       "options": [
-        "In the initialize request's capabilities, sent once when the connection opens",
-        "In an Mcp-Extensions header attached to that same HTTP request",
-        "In a separate extensions negotiate call sent immediately before it",
-        "In that request's own _meta, under clientCapabilities extensions"
+        "连接刚打开时唯一一次 initialize 的 capabilities 中",
+        "这个 HTTP 请求专有的 Mcp-Extensions 请求头中",
+        "紧接本次调用之前发送的独立 extensions 协商方法中",
+        "当前请求的 _meta 内，clientCapabilities 的 extensions 中"
       ],
       "correct": 3,
-      "explanation": "There is no initialize handshake or session in 2026-07-28; a client declares its extensions fresh in _meta on every request, under io.modelcontextprotocol/clientCapabilities.extensions."
+      "explanation": "该版本没有 initialize 握手或协议会话。客户端在每个请求的 io.modelcontextprotocol/clientCapabilities.extensions 中重新声明支持，不能依赖连接早期的声明。"
     },
     {
       "stage": "check",
-      "question": "A client's request declares extensions A and B. The server's capabilities list extensions B and C. Which extension is active for this call?",
+      "question": "当前请求声明 A、B，服务器声明 B、C。假定标识都合法，哪项扩展生效？",
       "options": [
-        "Only B, because it is the one both sides named",
-        "None of them, because activation needs a separate confirmation step",
-        "A, B, and C, because declaring any of them activates all three",
-        "Only A, because the client is the one asking for behavior"
+        "仅 B，因为只有它被双方同时声明",
+        "全部不生效，因为还需另行发送确认请求",
+        "A、B、C 全部生效，因为任一声明都会扩散",
+        "仅 A，因为只由客户端决定服务器的行为"
       ],
       "correct": 0,
-      "explanation": "An extension is active only when both the client's declared capabilities and the server's own capabilities name the same identifier, so the negotiated set here is just B."
+      "explanation": "有效扩展集合按双方声明的合法标识取交集。B 同时被客户端和服务器声明，A 与 C 只出现在一侧，因此当前调用只启用 B。"
     },
     {
       "stage": "check",
-      "question": "A tool has no meaningful core-only behavior and only works with one specific mandatory extension active. A client calls it without that extension declared. What does a conformant server return?",
+      "question": "工具必须依赖一个扩展，无法提供有意义的核心回退；当前客户端未声明它。服务器应返回什么？",
       "options": [
-        "A JSON-RPC error -32001, an old tool-failure code",
-        "A JSON-RPC error -32021, naming the extension it still needs",
-        "A JSON-RPC error -32601, because the method itself is unknown",
-        "A normal result with isError true and no other detail"
+        "JSON-RPC 错误 -32001，作为旧式工具失败代码",
+        "JSON-RPC 错误 -32021，并明确指出缺失扩展",
+        "JSON-RPC 错误 -32601，认定方法本身无法识别",
+        "没有更多说明、只设 isError true 的普通结果"
       ],
       "correct": 1,
-      "explanation": "A request that needs a capability, including an extension, that its own clientCapabilities did not declare is refused with MissingRequiredClientCapabilityError, -32021, naming what was missing in data.requiredCapabilities."
+      "explanation": "缺少当前调用必需的扩展属于能力门禁，使用 MissingRequiredClientCapabilityError（-32021），由 data.requiredCapabilities 指出缺失项。它既不是未知方法，也不需要创造旧版自定义代码。"
     },
     {
       "stage": "post",
-      "question": "Before Core Maintainers will review a new official extension proposal at all, what must already exist?",
+      "question": "Core Maintainer 开始评审新的官方扩展提案前，必须已经有什么？",
       "options": [
-        "A public vote among every registered MCP server operator",
-        "A full year of production traffic logged against the draft",
-        "A working reference implementation of it in an official SDK",
-        "A completed client support matrix showing every major client"
+        "所有已注册服务器运营者参加的公开投票",
+        "整整一年的草案版本生产流量日志",
+        "在官方 SDK 中能够工作的参考实现",
+        "显示所有主要客户端已支持的完整矩阵"
       ],
       "correct": 2,
-      "explanation": "An Extensions Track SEP must already have a reference implementation in an official SDK before the Core Maintainers will review it, unlike a Standards Track SEP."
+      "explanation": "Extensions Track SEP 在进入核心维护者评审前，需要官方 SDK 中可工作的参考实现。这与核心 Standards Track 的流程不同，也不要求所有客户端事先支持。"
     },
     {
       "stage": "post",
-      "question": "An official extension's maintainers need to remove a field that existing implementations depend on. What does the framework require them to do?",
+      "question": "官方扩展需要删除既有实现依赖的字段。框架要求怎样发布这项变更？",
       "options": [
-        "Ask every client vendor to update on the very same day",
-        "Wait for a twelve month deprecation window like a core feature",
-        "Publish the change quietly, since extensions evolve without core review",
-        "Ship it under a new identifier instead of the existing one"
+        "要求每个客户端厂商在同一天同时升级",
+        "只等待与核心相同的十二个月弃用窗口",
+        "直接静默发布，因为扩展无需核心再评审",
+        "采用新扩展标识，不能修改旧标识的契约"
       ],
       "correct": 3,
-      "explanation": "A breaking change such as removing a field must ship under a new extension identifier, for example an added v2 suffix, so implementations still declaring the old one keep the old, unmodified behavior."
+      "explanation": "删除依赖字段属于破坏性变更，须使用新标识，例如加 v2 后缀。仍声明旧标识的实现继续得到原行为，不能仅凭扩展独立发布就悄悄改变其契约。"
     }
   ]
 }

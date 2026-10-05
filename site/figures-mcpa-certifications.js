@@ -1260,8 +1260,8 @@
   function extensionNegotiationFigure(host) {
     var D = 8;
     var svg = stage(560, 248);
-    svg.appendChild(txt(16, 26, 'client _meta declares', INK, { 'font-size': 12, 'font-weight': 700 }));
-    svg.appendChild(txt(304, 26, 'server capabilities declares', INK, { 'font-size': 12, 'font-weight': 700 }));
+    svg.appendChild(txt(16, 26, '客户端 _meta 声明', INK, { 'font-size': 12, 'font-weight': 700 }));
+    svg.appendChild(txt(304, 26, '服务器 capabilities 声明', INK, { 'font-size': 12, 'font-weight': 700 }));
     svg.appendChild(rct(16, 34, 240, 70, RULE, 'none'));
     svg.appendChild(rct(304, 34, 240, 70, RULE, 'none'));
     var chips = [
@@ -1278,21 +1278,21 @@
     svg.appendChild(spot(312, 42, 224, 24, D, 0.27, 0.37));
     svg.appendChild(send([[136, 104], [270, 132]], D, 0.4, 0.5));
     svg.appendChild(send([[424, 104], [290, 132]], D, 0.44, 0.54));
-    svg.appendChild(pop([rct(150, 132, 260, 28, BP, SURF, { 'stroke-width': 1.4 }), txt(160, 150, 'active: com.example/priority-routing')], 280, 146, D, 0.56));
+    svg.appendChild(pop([rct(150, 132, 260, 28, BP, SURF, { 'stroke-width': 1.4 }), txt(160, 150, '启用：com.example/priority-routing')], 280, 146, D, 0.56));
     svg.appendChild(send([[136, 64], [96, 118]], D, 0.65, 0.69, MUTE, DASH, null));
     svg.appendChild(send([[424, 90], [464, 118]], D, 0.68, 0.72, MUTE, DASH, null));
     var legend = [
-      [BP, 'none', null, 176, 'both sides declare an optional extension: it activates, response is enhanced'],
-      [SURF, MUTE, DASH, 198, 'only one side declares it: the call falls back to core behavior'],
-      [INK, 'none', null, 220, 'required but not mutually active: the call is rejected, -32021']
+      [BP, 'none', null, 176, '双方声明可选扩展：启用增强行为'],
+      [SURF, MUTE, DASH, 198, '仅一侧声明：回退核心行为'],
+      [INK, 'none', null, 220, '必需扩展未共同启用：拒绝，-32021']
     ];
     legend.forEach(function (le, i) {
       var sw = rct(16, le[3], 12, 12, le[1], le[0], le[2]);
       svg.appendChild(show(grp([sw, txt(36, le[3] + 10, le[4], SOFT)]), D, 0.73 + i * 0.03));
     });
-    card(host, D, svg, 'The Extensions Framework', 'per-request negotiation, then activate, fall back, or reject',
-      'Two boxes show what the client declares in its per-request clientCapabilities.extensions and what the server declares in its server/discover capabilities.extensions. A solid line converges the identifier present in both into an active box; dashed lines show identifiers only one side declared. Below, three outcomes: both sides declaring an optional extension gives an enhanced response, only one side declaring it gives a core fallback, and a required extension that is not mutually active is rejected with -32021.',
-      'The client declares extensions in _meta[\'io.modelcontextprotocol/clientCapabilities\'].extensions on every request; the server declares its own in server/discover capabilities.extensions. Only an identifier both sides name becomes active. An unmatched optional extension falls back to core behavior; an unmatched mandatory extension gets MissingRequiredClientCapability, -32021, naming what was needed.');
+    card(host, D, svg, '扩展框架', '每请求协商，再决定启用、回退或拒绝',
+      '左框为客户端当前 clientCapabilities.extensions 声明，右框为服务器发现结果的 capabilities.extensions。双方共有的标识汇入有效集合；仅一侧声明的标识不启用。可选扩展匹配则增强，不匹配则回退；必需扩展缺失则返回 -32021。',
+      '客户端通过每个请求的 _meta 中 clientCapabilities.extensions 声明扩展，服务器通过 server/discover 的 capabilities.extensions 公布支持。只有双方同名支持才启用；可选项不匹配则回退核心，必需项缺失则以 -32021 指出所需能力。');
   }
 
   function appSandboxFigure(host) {

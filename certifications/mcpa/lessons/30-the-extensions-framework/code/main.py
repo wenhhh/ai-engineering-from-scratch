@@ -1,8 +1,9 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/30-the-extensions-framework/docs/en.md
-Negotiating optional MCP extensions per request, falling back to core behavior, and rejecting a
-call that needs an extension neither side mutually activated.
-Sources: SEP-2133; MCP extensions overview (extension negotiation).
+逐请求协商可选扩展，按需回退核心行为或拒绝缺少必需扩展的调用。
+来源：SEP-2133、MCP 扩展协商概览。
+译注：标识校验仅检查斜杠及两端非空，未实现完整命名语法或所有权验证。
+导出处理器只生成静态结果，不创建真实后台任务；协议字段和返回内容保留上游原值。
 """
 
 from __future__ import annotations
@@ -234,7 +235,7 @@ def transcript() -> list[dict]:
 
 def demo() -> None:
     client = run_scenario()
-    print("extension negotiation: com.example/priority-routing (optional) and com.example/bulk-export (mandatory)")
+    print("扩展协商：com.example/priority-routing（可选）与 com.example/bulk-export（必需）")
     for message in client.log:
         print("  " + json.dumps(message, sort_keys=True)[:200])
 

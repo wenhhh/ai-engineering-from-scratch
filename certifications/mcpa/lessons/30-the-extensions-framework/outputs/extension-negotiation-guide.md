@@ -1,68 +1,68 @@
-# Extension Negotiation Guide
+# 扩展协商指南（Extension Negotiation Guide）
 
-A one page reference for the MCPA "Use Cases and Ecosystem" domain, aligned to MCP 2026-07-28.
+面向 MCPA“用例与生态”领域的一页参考，对齐 MCP 2026-07-28。
 
-## Identifier format
+## 标识格式
 
-`{vendor-prefix}/{extension-name}`, with a mandatory prefix (the same rule as `_meta` keys, except the prefix cannot be omitted).
+`{vendor-prefix}/{extension-name}`，前缀必需；类似 `_meta` 键，但不允许省略前缀。
 
-| Who | Prefix | Example |
+| 发布方 | 前缀 | 示例 |
 |-----|--------|---------|
-| Official extensions | `io.modelcontextprotocol` | `io.modelcontextprotocol/oauth-client-credentials` |
-| Third party extensions | a reversed domain the author owns | `com.example/my-extension` |
-| Invalid | no prefix at all | `my-extension` (missing the mandatory slash and prefix) |
+| 官方扩展 | `io.modelcontextprotocol` | `io.modelcontextprotocol/oauth-client-credentials` |
+| 第三方扩展 | 作者控制的反向域名 | `com.example/my-extension` |
+| 无效 | 没有前缀 | `my-extension`，缺少必需斜杠与前缀 |
 
-## Where each side declares support
+## 双方声明位置
 
-| Side | Location | Shape |
+| 一方 | 位置 | 结构 |
 |------|----------|-------|
-| Client | `params._meta["io.modelcontextprotocol/clientCapabilities"].extensions`, on every request | map of identifier to settings object |
-| Server | `server/discover` result, `capabilities.extensions` | map of identifier to settings object |
+| 客户端 | 每次请求的 `params._meta["io.modelcontextprotocol/clientCapabilities"].extensions` | 标识到设置对象的映射 |
+| 服务器 | `server/discover` 结果中的 `capabilities.extensions` | 标识到设置对象的映射 |
 
-An empty settings object, `{}`, means "supported, nothing to configure." Declarations are per request; nothing carries over from an earlier call, because 2026-07-28 has no `initialize` handshake and no session to hold one in.
+空设置对象 `{}` 表示支持且无需配置。客户端声明每请求重新提供；2026-07-28 没有 `initialize` 握手或可保存声明的会话。
 
-## Negotiation decision table
+## 协商决策表
 
-| Client declares it | Server declares it | Extension is mandatory for this call | Outcome |
+| 客户端声明 | 服务器声明 | 当前调用必须依赖 | 结果 |
 |---|---|---|---|
-| Yes | Yes | No (optional) | Active: the enhanced behavior runs |
-| Yes | Yes | Yes | Active: the enhanced behavior runs |
-| No, or malformed identifier | Yes or No | No (optional) | Falls back to core behavior |
-| No, or malformed identifier | Yes or No | Yes | Rejected: `-32021 MissingRequiredClientCapability`, `data.requiredCapabilities` names it |
-| Yes | No | Either | Not active: the server never implemented it, so it cannot run |
+| 有 | 有 | 否，可选 | 启用增强行为 |
+| 有 | 有 | 是 | 启用增强行为 |
+| 无或标识格式错误 | 有或无 | 否，可选 | 回退核心行为 |
+| 无或标识格式错误 | 有或无 | 是 | 返回 `-32021 MissingRequiredClientCapability`，由 `data.requiredCapabilities` 指出缺失项 |
+| 有 | 无 | 任意 | 不启用，服务器并未实现 |
 
-A malformed identifier, one without its mandatory prefix, never activates even if it happens to appear on both sides. Validating the identifier's shape is part of computing the active set.
+缺少必需前缀的标识，即使同时出现在双方映射中也不会生效。格式检查是计算有效集合的一部分。
 
-## Lifecycle checklist
+## 生命周期清单
 
-1. **Propose**: an Extensions Track SEP in the main `modelcontextprotocol/modelcontextprotocol` repository, using the standard SEP guidelines.
-2. **Implement**: a working reference implementation in an official SDK, required before Core Maintainers will review it at all.
-3. **Review**: Core Maintainers review the SEP and hold final authority over acceptance.
-4. **Publish**: a pull request adds it to an extension repository, a repository under the `modelcontextprotocol` GitHub organization named with an `ext-` prefix, for example `ext-auth` or `ext-apps`.
-5. **Adopt**: other clients, servers, and SDKs may implement it; none are required to.
+1. **提案**：按 SEP 指引，在 `modelcontextprotocol/modelcontextprotocol` 提交 Extensions Track SEP。
+2. **实现**：在官方 SDK 提供可工作的参考实现，这是核心维护者开始评审的前提。
+3. **评审**：Core Maintainer 评审并保有最终接纳权。
+4. **发布**：通过拉取请求加入 `modelcontextprotocol` 组织的 `ext-` 仓库，例如 `ext-auth` 或 `ext-apps`。
+5. **采用**：其他客户端、服务器和 SDK 可自行决定实现，没有强制要求。
 
-Before a SEP exists at all, a Working Group or Interest Group may incubate an idea in an `experimental-ext-` repository, clearly marked non official; Core Maintainers can archive or remove it at their discretion.
+提案之前，工作组或兴趣组可在明确标为非官方的 `experimental-ext-` 仓库孵化，核心维护者可以归档或移除它。
 
-Extensions version independently of the core protocol and of each other. A breaking change (removing or renaming a field, changing a field's type, changing what existing behavior means, or adding a new required field) must ship under a new identifier, typically an added `-v2` suffix, never under the old one.
+扩展独立于核心及其他扩展版本化。删除或重命名字段、改变字段类型或现有行为、添加必需字段等破坏性变更，须使用新标识，通常加 `-v2`，不能悄悄替换旧契约。
 
-## Official extensions today
+## 固定资料中的官方扩展
 
-| Extension | Identifier | SEP | One line |
+| 扩展 | 标识 | SEP | 用途 |
 |-----------|-----------|-----|----------|
-| Tasks | `io.modelcontextprotocol/tasks` | SEP-2663 | Durable job handles for long running work; poll instead of blocking |
-| MCP Apps | `io.modelcontextprotocol/ui` | SEP-1865 | A tool points at a sandboxed, renderable interface instead of only text |
-| Skills over MCP | `io.modelcontextprotocol/skills` | SEP-2640 | Discover and read reusable workflow instructions through the resources primitive |
-| OAuth Client Credentials | published from `ext-auth` | -- | Machine to machine authentication without a browser |
-| Enterprise-Managed Authorization | published from `ext-auth` | -- | Centralized access control for enterprise identity providers |
+| Tasks | `io.modelcontextprotocol/tasks` | SEP-2663 | 持久任务句柄，以轮询代替阻塞 |
+| MCP Apps | `io.modelcontextprotocol/ui` | SEP-1865 | 工具引用沙箱可渲染界面 |
+| Skills over MCP | `io.modelcontextprotocol/skills` | SEP-2640 | 经资源原语发现并读取工作流指令 |
+| OAuth Client Credentials | 由 `ext-auth` 发布 | -- | 无需浏览器的机器间认证 |
+| Enterprise-Managed Authorization | 由 `ext-auth` 发布 | -- | 企业身份提供方统一管理访问 |
 
-Support for every one of these is opt-in per client. Check the extensions site's client support matrix before a design assumes a specific client already implements one.
+各客户端自行启用支持。设计依赖某项能力前，核对扩展站点的客户端支持矩阵。
 
-## Remember for the exam
+## 考试要点
 
-- The prefix in an extension identifier is mandatory, not a convention.
-- Declarations are per request, in `_meta` and in `server/discover`, never a one time handshake.
-- An optional extension falls back to core behavior; a mandatory one that never mutually activates is rejected with `-32021`, not `-32601` or `-32602`.
-- A breaking change to an extension needs a new identifier; a non breaking addition does not.
-- Extensions are disabled by default on both client and server; conformance to the core spec never requires implementing any of them.
+- 扩展标识前缀必填，不能仅当作推荐习惯。
+- 客户端在 `_meta` 逐请求声明，服务器通过 `server/discover` 提供支持信息，不依赖一次性握手。
+- 可选扩展未共同支持时回退；必需扩展缺失时用 `-32021`，不用 `-32601` 或 `-32602`。
+- 破坏性变更需要新标识，兼容性增加无需换名。
+- 扩展在两侧默认关闭；核心符合性不要求实现扩展。
 
-Source: `certifications/mcpa/research/mcp-2026-07-28-brief.md`, section 14.
+来源：`certifications/mcpa/research/mcp-2026-07-28-brief.md`，第 14 节。
