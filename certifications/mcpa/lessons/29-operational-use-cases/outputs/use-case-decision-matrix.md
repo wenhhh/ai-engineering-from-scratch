@@ -1,43 +1,43 @@
-# Use Case Decision Matrix
+# 用例决策矩阵（Use Case Decision Matrix）
 
-A one-page reference for the MCPA "Use Cases and Ecosystem" domain, aligned to MCP 2026-07-28. Start with the four questions, then check the row that matches.
+面向 MCPA“用例与生态”领域的一页参考，对齐 MCP 2026-07-28。先回答四个问题，再选择对应行。
 
-## The four questions
+## 四个问题
 
-1. Who initiates the action: the model, the application, the user, or an unattended system?
-2. How sensitive is the data behind it: public, or private to one user or organization?
-3. How long does the work take: one request-response pair, or minutes and beyond?
-4. Does the result need an interactive surface, and is a human present to authorize or consent?
+1. 谁发起操作：模型、应用、用户，还是无人值守系统？
+2. 数据多敏感：公开，还是某个用户或组织私有？
+3. 工作持续多久：一次请求响应，还是数分钟以上？
+4. 结果是否需要交互界面，现场是否有人进行授权或同意？
 
-## The matrix
+## 决策矩阵
 
-| Use case | Primitive | Transport | Auth path | Extension | Cache scope |
+| 用例 | 原语 | 传输 | 授权路径 | 扩展 | 缓存范围 |
 |---|---|---|---|---|---|
-| Developer tools (local code search, local file access) | Tool | stdio | Environment credentials, no OAuth flow | none | private |
-| Data access (read-only context: tickets, docs, records) | Resource | Streamable HTTP | Interactive OAuth 2.1 with PKCE | none | private if user-specific, else public |
-| Enterprise systems of record | Tool or resource | Streamable HTTP | Enterprise-Managed Authorization | `io.modelcontextprotocol/enterprise-managed-authorization` | private |
-| Workflow automation and long jobs | Tool | Streamable HTTP | Interactive OAuth 2.1, or client credentials if unattended | `io.modelcontextprotocol/tasks` | private |
-| Interactive UIs (dashboards, forms, viewers) | Tool | Streamable HTTP | Interactive OAuth 2.1 | `io.modelcontextprotocol/ui`, with a text fallback | private |
-| Reusable workflows (skills) | Prompt, backed by Skills over MCP | Streamable HTTP | Interactive OAuth 2.1 | `io.modelcontextprotocol/skills` | public or private by content |
-| Machine-to-machine integration | Tool | Streamable HTTP | OAuth client credentials, no human present | `io.modelcontextprotocol/oauth-client-credentials` | private |
+| 开发工具：本地代码搜索、文件访问 | 工具 | stdio | 环境凭据，无 OAuth 流程 | 无 | private |
+| 数据访问：工单、文档、记录等只读上下文 | 资源 | Streamable HTTP | 交互式 OAuth 2.1 与 PKCE | 无 | 用户特定时 private，否则 public |
+| 企业业务记录系统 | 工具或资源 | Streamable HTTP | 企业托管授权 | `io.modelcontextprotocol/enterprise-managed-authorization` | private |
+| 工作流自动化和长时间任务 | 工具 | Streamable HTTP | 交互式 OAuth 2.1，或无人值守客户端凭据 | `io.modelcontextprotocol/tasks` | private |
+| 仪表盘、表单、查看器等交互 UI | 工具 | Streamable HTTP | 交互式 OAuth 2.1 | `io.modelcontextprotocol/ui`，保留文本回退 | private |
+| 可复用工作流与技能 | 提示词，配合 Skills over MCP | Streamable HTTP | 交互式 OAuth 2.1 | `io.modelcontextprotocol/skills` | 按内容 public 或 private |
+| 机器间集成 | 工具 | Streamable HTTP | 无人参与的客户端凭据授权 | `io.modelcontextprotocol/oauth-client-credentials` | private |
 
-## When MCP is the wrong tool
+## 不需要 MCP 的情况
 
-A capability with no external system and no second consumer, string formatting, arithmetic, composing a prompt from local variables, does not need a protocol boundary. A JSON-RPC envelope, a discovery round trip, and an authorization decision only pay for themselves when a client and a server actually need to interoperate across a process or organization boundary. If nothing crosses that boundary, use a plain function call.
+没有外部系统和第二个消费者的字符串格式化、算术、本地变量拼接提示词，无需协议边界。只有客户端和服务器确需跨进程或组织互操作时，JSON-RPC、发现和授权开销才有价值。没有这类边界时，直接调用函数。
 
-## Four operational concerns, every use case
+## 每个用例都要考虑的四类运维问题
 
-| Concern | What to decide |
+| 问题 | 需要决定 |
 |---|---|
-| Auth path | Environment credentials (stdio), interactive OAuth 2.1 (a human is present), client credentials (unattended, machine-to-machine), or enterprise-managed (central IdP policy) |
-| Cache scope | `public` when the data has no per-user sensitivity, `private` when it does; only applies to the six cacheable operations, and is never itself an access control |
-| Consent | An MRTR elicitation for a sensitive or slow action with a human present; a pre-authorized scope with no elicitation when nobody is present to ask |
-| Observability | Trace context (`traceparent`, `tracestate`) propagated in `_meta`; audit records keyed on the authenticated principal, never on self-reported `clientInfo` |
+| 授权路径 | stdio 环境凭据；有人参与的 OAuth 2.1；无人值守客户端凭据；中央 IdP 管理的企业授权 |
+| 缓存范围 | 无用户敏感信息为 `public`，存在则为 `private`；仅用于六种可缓存操作，不独立执行访问控制 |
+| 同意 | 有人参与的敏感或缓慢操作可用 MRTR；无人值守时使用预授权范围，不等待信息征询 |
+| 可观测性 | 经 `_meta` 传播 `traceparent` 和 `tracestate`；审计按已认证主体记录，不采用自报 `clientInfo` |
 
-## Remember for the exam
+## 考试要点
 
-- Tools are model controlled, resources are application driven, prompts are user controlled: that split, not the transport or the data format, decides the primitive.
-- Extensions are opt-in and disabled by default; a server offering one still degrades gracefully for a caller that has not declared it.
-- cacheScope limits sharing across authorization contexts. It is not an access control.
+- 工具由模型控制，资源由应用驱动，提示词由用户控制；控制方决定原语，传输或数据格式不替它作决定。
+- 扩展需主动启用，默认关闭；不支持时应提供适当核心回退。
+- cacheScope 控制跨授权上下文共享，不构成访问控制。
 
-Source: `certifications/mcpa/research/mcp-2026-07-28-brief.md`, sections 10 and 14.
+来源：`certifications/mcpa/research/mcp-2026-07-28-brief.md`，第 10、14 节。

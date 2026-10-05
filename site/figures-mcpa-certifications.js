@@ -1226,14 +1226,14 @@
   function useCaseMatrixFigure(host) {
     var D = 7;
     var svg = stage(560, 254);
-    var header = ['use case', 'primitive', 'transport', 'extension'];
+    var header = ['用例', '原语', '传输', '扩展'];
     var rows = [
-      ['developer tools', 'tool', 'stdio', 'none'],
-      ['data access', 'resource', 'http', 'none'],
-      ['long job', 'tool', 'http', 'tasks'],
-      ['interactive UI', 'tool', 'http', 'ui'],
-      ['reusable flow', 'prompt', 'http', 'skills'],
-      ['M2M sync', 'tool', 'http', 'auth-cc']
+      ['开发工具', '工具', 'stdio', '无'],
+      ['数据访问', '资源', 'http', '无'],
+      ['长任务', '工具', 'http', 'tasks'],
+      ['交互 UI', '工具', 'http', 'ui'],
+      ['可复用流程', '提示词', 'http', 'skills'],
+      ['机器间同步', '工具', 'http', 'auth-cc']
     ];
     var colX = [8, 168, 296, 424];
     var rowH = 28, headerH = 28, top = 20;
@@ -1251,10 +1251,10 @@
       row.forEach(function (cell, c) { kids.push(txt(colX[c] + 8, rowY + 19, cell, c === 0 ? INK : MUTE)); });
       svg.appendChild(show(grp(kids), D, a));
     });
-    svg.appendChild(show(grp([txt(8, 234, 'http stands for streamable-http;', SOFT), txt(8, 248, 'auth-cc stands for the OAuth client credentials extension', SOFT)]), D, 0.82));
-    card(host, D, svg, 'Operational Use Case Matrix', 'six scenarios, four questions each',
-      'A table of six operational use cases (developer tools, data access, long job, interactive UI, reusable flow, machine to machine sync) against the MCP primitive, transport, and extension each one recommends. Developer tools takes a tool over stdio with no extension. Data access takes a resource over HTTP. A long job takes a tool with the tasks extension. An interactive UI takes a tool with the MCP Apps ui extension. A reusable flow takes a prompt with the skills extension. Machine to machine sync takes a tool with the OAuth client credentials extension.',
-      'Four questions, who initiates the call, how sensitive is the data, how long does it run, and does it need an interactive surface, pick the primitive, the transport, the auth path, and the extension for each use case in this lesson\'s catalog.');
+    svg.appendChild(show(grp([txt(8, 234, 'http 代表 streamable-http；', SOFT), txt(8, 248, 'auth-cc 代表 OAuth 客户端凭据扩展', SOFT)]), D, 0.82));
+    card(host, D, svg, '实际用例矩阵', '六个场景，各回答四个问题',
+      '六类用例按原语、传输和扩展列出推荐方案：开发工具采用 stdio 工具；数据访问采用 HTTP 资源；长任务采用 tasks；交互界面采用 MCP Apps ui；可复用流程采用提示词与 skills；机器间同步采用 OAuth 客户端凭据扩展。',
+      '谁发起调用、数据多敏感、执行多久、是否需要交互界面，这四个问题共同决定原语、传输、授权路径和扩展。表中 HTTP 代表 Streamable HTTP，auth-cc 代表客户端凭据授权扩展。');
   }
 
   function extensionNegotiationFigure(host) {

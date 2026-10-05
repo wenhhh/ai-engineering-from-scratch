@@ -1,13 +1,13 @@
 function useCaseMatrixFigure(host) {
   ensureStyles();
-  var header = ['use case', 'primitive', 'transport', 'extension'];
+  var header = ['用例', '原语', '传输', '扩展'];
   var rows = [
-    ['developer tools', 'tool', 'stdio', 'none'],
-    ['data access', 'resource', 'http', 'none'],
-    ['long job', 'tool', 'http', 'tasks'],
-    ['interactive UI', 'tool', 'http', 'ui'],
-    ['reusable flow', 'prompt', 'http', 'skills'],
-    ['M2M sync', 'tool', 'http', 'auth-cc']
+    ['开发工具', '工具', 'stdio', '无'],
+    ['数据访问', '资源', 'http', '无'],
+    ['长任务', '工具', 'http', 'tasks'],
+    ['交互 UI', '工具', 'http', 'ui'],
+    ['可复用流程', '提示词', 'http', 'skills'],
+    ['机器间同步', '工具', 'http', 'auth-cc']
   ];
   var colX = [8, 148, 250, 352, 452];
   var colW = [140, 102, 102, 100, 100];
@@ -38,16 +38,16 @@ function useCaseMatrixFigure(host) {
   var shell = document.createElement('div');
   shell.className = 'mf-shell';
   shell.innerHTML = [
-    '<div class="mf-head"><strong>Operational Use Case Matrix</strong> six scenarios, four questions each</div>',
+    '<div class="mf-head"><strong>实际用例矩阵</strong> 六个场景，各回答四个问题</div>',
     '<div class="mf-body">',
-    '<svg viewBox="0 0 560 220" role="img" aria-label="A table of six operational use cases (developer tools, data access, long job, interactive UI, reusable flow, machine to machine sync) against the MCP primitive, transport, and extension each one recommends. Developer tools takes a tool over stdio with no extension. Data access takes a resource over HTTP. A long job takes a tool with the tasks extension. An interactive UI takes a tool with the MCP Apps ui extension. A reusable flow takes a prompt with the skills extension. Machine to machine sync takes a tool with the OAuth client credentials extension.">',
+    '<svg viewBox="0 0 560 220" role="img" aria-label="六类用例按原语、传输和扩展列出推荐方案：开发工具采用 stdio 工具；数据访问采用 HTTP 资源；长任务采用 tasks；交互界面采用 MCP Apps ui；可复用流程采用提示词与 skills；机器间同步采用 OAuth 客户端凭据扩展。">',
     '<style>.l29g{fill:var(--bg-surface,#eee);stroke:var(--rule-soft,#ccc)}.l29hh{fill:var(--blueprint,#3553ff);opacity:.12}.l29ht{fill:var(--ink,#111);font:bold 11px var(--font-mono,monospace)}.l29lbl{fill:var(--ink,#111);font:11px var(--font-mono,monospace)}.l29rt{fill:var(--ink-mute,#555);font:11px var(--font-mono,monospace)}.l29z{fill:var(--ink-soft,#777);opacity:.06}.l29v{stroke:var(--rule-soft,#ccc);stroke-width:.6}.l29c{fill:var(--ink-soft,#777);font:11px var(--font-mono,monospace)}</style>',
     parts.join(''),
-    '<text class="l29c" x="8" y="216">http stands for streamable-http; auth-cc stands for the OAuth client credentials extension</text>',
+    '<text class="l29c" x="8" y="216">http 代表 streamable-http； auth-cc 代表 OAuth 客户端凭据扩展</text>',
     '</svg>',
     '</div>',
-    '<div class="mf-caption">Four questions, who initiates the call, how sensitive is the data, how long does it run, and does it need an interactive surface, pick the primitive, the transport, the auth path, and the extension for each use case in this lesson\'s catalog.</div>'
+    '<div class="mf-caption">谁发起调用、数据多敏感、执行多久、是否需要交互界面，这四个问题共同决定原语、传输、授权路径和扩展。表中 HTTP 代表 Streamable HTTP，auth-cc 代表客户端凭据授权扩展。</div>'
   ].join('');
   host.appendChild(shell);
 }
-// register as: mcpa-29-use-case-matrix
+// 注册标识： mcpa-29-use-case-matrix

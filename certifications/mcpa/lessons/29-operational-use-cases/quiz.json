@@ -1,78 +1,78 @@
 {
   "lesson": "29-operational-use-cases",
-  "title": "Choosing MCP's Shape for the Job",
+  "title": "按工作需求选择 MCP 方案（Choosing MCP's Shape for the Job）",
   "questions": [
     {
       "stage": "pre",
-      "question": "Which factor most directly decides whether a capability should be exposed as a tool, a resource, or a prompt?",
+      "question": "决定某项能力应暴露为工具、资源还是提示词，最直接的因素是什么？",
       "options": [
-        "Whether the transport is stdio or Streamable HTTP, a detail the primitive never depends on",
-        "Who is meant to control it: the model, the application, or the user decide separately",
-        "How many bytes the response contains, a size limit no part of the protocol sets",
-        "Which language the server is written in, since MCP treats every runtime the same way"
+        "使用 stdio 还是 Streamable HTTP；原语完全由传输决定",
+        "预期由谁控制它：模型、应用和用户各自控制不同原语",
+        "响应包含多少字节；大小限制会自动替实现选择原语",
+        "服务器采用哪种语言；每种语言对应一种不同的原语"
       ],
       "correct": 1,
-      "explanation": "MCP assigns control of each primitive to a specific party: a tool is model controlled, a resource is application driven, and a prompt is user controlled, and that split is what a use case's initiator should decide."
+      "explanation": "控制方是关键：工具由模型控制，资源由应用驱动，提示词由用户控制。应从用例中谁负责发起这项行为来选择，不能用传输方式、响应大小或编程语言代替判断。"
     },
     {
       "stage": "check",
-      "question": "A workflow automation use case kicks off a deploy pipeline that can run for twenty minutes before it finishes. Which result shape fits a request that long?",
+      "question": "自动化流程启动部署流水线，可能运行二十分钟。哪种结果形式更适合这种工作？",
       "options": [
-        "A normal complete result, because MCP places no ceiling on how long one response may take",
-        "A resource read that streams the growing output back as one ever-expanding text block",
-        "A CreateTaskResult from the tasks extension, returning a taskId the client polls to finish",
-        "An input_required result, because the client must supply an argument before anything can run"
+        "始终等待普通 complete，任何中间组件都不会限制等待时间",
+        "用资源读取持续扩大一个文本块，避免明确描述任务状态",
+        "通过 tasks 扩展返回 CreateTaskResult，让客户端按 taskId 轮询",
+        "无条件返回 input_required，因为所有慢调用都缺少输入参数"
       ],
       "correct": 2,
-      "explanation": "Work that risks a transport timeout is a good fit for the tasks extension, which returns a durable taskId and status instead of holding the connection open for the full duration."
+      "explanation": "可能超过传输超时的工作适合任务扩展。服务器返回持久任务标识与状态，由客户端轮询，而不要求整个执行期间保持同一个请求连接；慢本身也不等于缺少输入。"
     },
     {
       "stage": "check",
-      "question": "A nightly CI job calls an MCP server with no human present to approve anything. Which authorization path fits that caller?",
+      "question": "夜间 CI 任务访问远程 MCP 服务器，没有用户在场批准交互。哪条授权路径适合它？",
       "options": [
-        "The interactive OAuth 2.1 code flow with PKCE, the same path a person would use",
-        "Dynamic Client Registration, completed once by a person before the nightly job ever runs",
-        "Credentials read from the environment, since every authorization path assumes a local stdio transport",
-        "The OAuth client credentials extension, which authenticates the machine caller with no user present"
+        "交互式 OAuth 2.1 加 PKCE，必须等待现场用户完成流程",
+        "仅执行一次动态客户端注册，就无需再取得访问令牌",
+        "只读取本地环境，因为所有远程请求其实都是 stdio",
+        "OAuth 客户端凭据扩展，为无人值守机器提供调用授权"
       ],
       "correct": 3,
-      "explanation": "The OAuth client credentials authorization extension exists for exactly this case: an unattended, machine-to-machine caller that has no user available to complete an interactive redirect."
+      "explanation": "无人值守的机器间访问适合客户端凭据授权扩展，无须用户完成浏览器重定向。注册客户端和获得调用权限是不同步骤，注册本身不能代替访问令牌。"
     },
     {
       "stage": "check",
-      "question": "An internal ticket search tool's tools/list result is only meaningful within one authenticated organization. What must the result carry, and what does that setting not do?",
+      "question": "内部工单搜索的 tools/list 只适用于一个已认证组织。结果需要什么缓存范围，它不能代替什么？",
       "options": [
-        "cacheScope private, which limits sharing across contexts but is not an access control itself",
-        "cacheScope private, which the server also uses as its access control for this list",
-        "No cache fields, because the result stays scoped to the session opened earlier on",
-        "cacheScope public, because only server/discover results ever carry any caching hints at all"
+        "cacheScope private，限制跨上下文共享，但不代替访问控制",
+        "cacheScope private，同时由这个值独自决定列表访问权限",
+        "不需要缓存字段，因为先前建立的会话会保存组织范围",
+        "cacheScope public，因为只有发现结果才能携带缓存提示"
       ],
       "correct": 0,
-      "explanation": "tools/list is one of the six cacheable operations and must carry cacheScope; private only limits sharing across authorization contexts, it does not itself enforce access control, and 2026-07-28 has no session to scope anything by."
+      "explanation": "tools/list 是六种可缓存操作之一，必须携带缓存提示。private 约束不同授权上下文之间的复用，服务器仍须实施访问控制；无状态协议也没有可代替它的连接会话。"
     },
     {
       "stage": "post",
-      "question": "A function formats a currency string entirely inside one application process, with no external system, no separate host, and no second consumer. What does this scenario call for?",
+      "question": "一个函数只在同一应用进程内格式化金额，没有外部系统、其他宿主或第二个消费者。应采用什么形式？",
       "options": [
-        "An MCP resource, so the application can read the formatted string as added context",
-        "A direct function call, since no external system or second consumer needs a protocol boundary",
-        "An MCP tool, so the model can invoke the formatter whenever a number appears",
-        "An MCP prompt, so the user can pick a formatting template from a menu"
+        "MCP 资源，让应用为每个格式化字符串执行一次读取",
+        "直接函数调用，没有互操作需求就无需协议边界",
+        "MCP 工具，让模型在每次出现数字时都调用服务器",
+        "MCP 提示词，让用户从菜单逐个选择金额格式模板"
       ],
       "correct": 1,
-      "explanation": "MCP's value comes from interoperability across hosts and servers; a capability with no second consumer and no separate system to standardize access to gains nothing from a protocol boundary."
+      "explanation": "MCP 的收益来自跨宿主和服务器的互操作。单进程内且没有第二个消费者的格式化能力，无须为了形式统一承担发现、序列化和授权开销，普通函数更合适。"
     },
     {
       "stage": "post",
-      "question": "A usage-dashboard tool ships an MCP Apps UI resource. A client that never declared the io.modelcontextprotocol/ui extension calls it. What should a well-behaved server do?",
+      "question": "仪表盘工具具有 MCP Apps UI 资源，但调用方从未声明 io.modelcontextprotocol/ui。服务器应如何响应？",
       "options": [
-        "Reject the call outright, because a server treats every extension it offers as mandatory",
-        "Return the same interactive iframe, regardless of which capabilities the client happened to declare",
-        "Return a normal result with meaningful text, the fallback path for a client lacking it",
-        "Add the extension to the client's declared capabilities automatically so the call can proceed"
+        "立即拒绝，因为服务器提供的所有扩展对客户端都必需",
+        "不论能力声明，始终将相同的交互 iframe 强行交给客户端",
+        "返回有用文本的普通结果，为不支持 UI 的客户端回退",
+        "擅自修改客户端能力声明，把 UI 扩展自动加入其中"
       ],
       "correct": 2,
-      "explanation": "Extensions are disabled by default and never assumed: a server offering a UI-enhanced tool should still return meaningful text content for a client that has not declared support for it."
+      "explanation": "支持 UI 的工具仍应为未声明扩展的宿主返回有意义的文本。扩展支持不能假定或由服务器代为声明；可选增强缺失时，应保留能工作的核心路径。"
     }
   ]
 }

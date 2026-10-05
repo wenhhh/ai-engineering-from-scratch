@@ -1,8 +1,9 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/29-operational-use-cases/docs/en.md
-A use-case recommender mapping operational scenarios to MCP primitives, transport, auth,
-extensions, and cache scope.
-Sources: MCP extensions overview; MCP 2026-07-28 Authorization page.
+按实际用例选择 MCP 原语、传输、授权、扩展与缓存范围。
+来源：MCP 扩展概览及 MCP 2026-07-28 授权页面。
+译注：返回值和场景枚举保留原样；推荐器采用简化规则，UI 路径仅返回说明文本，没有渲染应用。
+此处不执行真实 OAuth、持久任务或网络集成；本地进程也不能仅因本地运行而自动获得信任。
 """
 
 from __future__ import annotations
@@ -314,21 +315,21 @@ def transcript() -> list[dict]:
 
 
 def demo() -> None:
-    print("operational use case catalog")
+    print("实际用例目录")
     for profile in CATALOG:
         rec = recommend(profile)
         print(f"\n{profile.name}")
         if not rec.recommended:
-            print("  not a good fit for MCP:", rec.reasoning[0])
+            print("  不需要 MCP 边界：", rec.reasoning[0])
             continue
-        print("  primitive:   ", rec.primitive)
-        print("  transport:   ", rec.transport)
-        print("  auth:        ", rec.auth)
-        print("  extensions:  ", rec.extensions or ["none"])
-        print("  cache scope: ", rec.cache_scope)
-        print("  consent:     ", rec.consent)
+        print("  原语：      ", rec.primitive)
+        print("  传输：      ", rec.transport)
+        print("  授权：      ", rec.auth)
+        print("  扩展：      ", rec.extensions or ["none"])
+        print("  缓存范围：  ", rec.cache_scope)
+        print("  同意策略：  ", rec.consent)
     client = run_scenario()
-    print("\nopsdesk server exchanges")
+    print("\nopsdesk 服务器交互")
     for message in client.log:
         print("  " + json.dumps(message, sort_keys=True)[:160])
 
