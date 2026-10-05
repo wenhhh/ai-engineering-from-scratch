@@ -474,9 +474,9 @@
     var svg = stage(560, 260);
     svg.appendChild(rct(16, 14, 190, 64));
     svg.appendChild(txt(24, 30, 'tool: lookup_product'));
-    svg.appendChild(txt(24, 44, 'inputSchema: sku required', MUTE));
-    svg.appendChild(txt(24, 58, 'outputSchema: 4 fields', MUTE));
-    svg.appendChild(txt(24, 72, 'extra properties: refused', MUTE));
+    svg.appendChild(txt(24, 44, 'inputSchema: 必需 sku', MUTE));
+    svg.appendChild(txt(24, 58, 'outputSchema: 4 个字段', MUTE));
+    svg.appendChild(txt(24, 72, '拒绝额外属性', MUTE));
     svg.appendChild(arrow([[111, 78], [111, 90]], MUTE));
     svg.appendChild(arrow([[111, 124], [111, 148]], MUTE));
     svg.appendChild(box(51, 150, 120, 32, 'validate()', undefined, BP));
@@ -489,13 +489,13 @@
     svg.appendChild(send([[171, 166], [328, 166]], D, 0.36, 0.42, BP));
     svg.appendChild(pop([box(330, 150, 212, 32, 'handler(arguments)', undefined, BP)], 436, 166, D, 0.42));
     svg.appendChild(send([[436, 182], [436, 196]], D, 0.49, 0.55, BP));
-    svg.appendChild(pop([box(330, 198, 212, 48, 'structuredContent: {...}', 'content[0].text: same JSON', BP)], 436, 222, D, 0.55));
-    svg.appendChild(pop([box(330, 14, 212, 46, 'name: "delete_catalog"', 'not in tools/list')], 436, 37, D, 0.62));
+    svg.appendChild(pop([box(330, 198, 212, 48, 'structuredContent: {...}', 'content[0].text: 相同 JSON', BP)], 436, 222, D, 0.55));
+    svg.appendChild(pop([box(330, 14, 212, 46, 'name: "delete_catalog"', '不在 tools/list 中')], 436, 37, D, 0.62));
     svg.appendChild(packet(route([[436, 60], [436, 74]]), D, 0.69, 0.75, MUTE));
     svg.appendChild(pop([rct(330, 76, 212, 32, MUTE, SURF, DASH), txt(344, 97, 'error -32602 Invalid params')], 436, 92, D, 0.75));
-    card(host, D, svg, 'The Schema Contract', 'one gate, two ways out',
-      'A tool definition with inputSchema and outputSchema. Arguments enter a validate gate. A schema failure returns a result with isError true. A pass runs the handler and returns structuredContent plus a text mirror conforming to outputSchema. A tool name the server never advertised takes a separate path to a protocol error, -32602, off to the side of the gate.',
-      'A schema failure inside a known tool comes back as a normal result with isError true, content the model can read and correct. A tool name the server never advertised comes back as a JSON-RPC protocol error instead, on a separate path that never reaches the handler.');
+    card(host, D, svg, '模式契约', '一个校验门禁，两条结果路径',
+      '工具定义包含 inputSchema 和 outputSchema。参数进入校验门禁：模式失败返回 isError true 的结果；通过则运行处理器，返回符合 outputSchema 的 structuredContent 及其文本镜像。服务器从未发布的工具名称走独立路径，直接返回协议错误 -32602。',
+      '已知工具的模式校验失败通过 isError true 的正常结果返回，模型能够读取内容并修正。服务器从未发布的工具名称则走不进入处理器的独立路径，返回 JSON-RPC 协议错误。');
   }
 
   function manifestAnatomyFigure(host) {

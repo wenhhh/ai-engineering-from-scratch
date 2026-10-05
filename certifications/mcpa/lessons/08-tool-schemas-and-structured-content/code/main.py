@@ -1,7 +1,8 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/08-tool-schemas-and-structured-content/docs/en.md
-A tool's schema contract, enforced as tool execution errors, not protocol errors.
-Sources: MCP 2026-07-28 Tools page; JSON Schema 2020-12; SEP-1303.
+校验工具模式契约，并通过工具执行错误报告参数校验失败。
+来源：MCP 2026-07-28 工具页面；JSON Schema 2020-12；SEP-1303。
+仅实现正文列明的模式校验子集；协议结果与错误字符串保留原值。
 """
 
 from __future__ import annotations
@@ -313,16 +314,16 @@ def transcript() -> list[Any]:
 
 def demo() -> None:
     client = run_scenario()
-    print("catalog server exchanges")
+    print("目录服务器交互")
     for message in client.log:
         print("  " + json.dumps(message, sort_keys=True)[:200])
 
-    print("\ntool name checks")
+    print("\n工具名称检查")
     for name in ("lookup_product", "look up product", "x" * 129, "admin.tools.list"):
         label = name if len(name) <= 24 else name[:24] + "..."
         print(f"  is_valid_tool_name({label!r}) -> {is_valid_tool_name(name)}")
 
-    print("\nregistration-time $ref check")
+    print("\n注册阶段的 $ref 检查")
     print(" ", attempt_network_ref_registration())
 
 

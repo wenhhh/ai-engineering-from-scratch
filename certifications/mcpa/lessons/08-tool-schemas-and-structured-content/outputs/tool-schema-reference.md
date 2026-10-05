@@ -1,57 +1,57 @@
-# Tool Schema Reference
+# 工具模式速查（Tool Schema Reference）
 
-A one-page reference for the MCPA "Architecture and Components" domain: the fields inside a tool definition, the JSON Schema rules that govern inputSchema and outputSchema, and the two error channels a conformant 2026-07-28 server keeps separate.
+面向 MCPA“架构与组件”领域的一页参考：工具定义字段、inputSchema 与 outputSchema 所遵循的 JSON Schema 规则，以及符合 2026-07-28 规范的服务器须区分的两个错误通道。
 
-## Fields on a tool definition
+## 工具定义字段
 
-- **name**: unique within one server; see the naming rules below.
-- **title**: optional human-readable display name.
-- **description**: natural-language text a model reads to decide relevance.
-- **icons**: optional, https or data URIs only, same origin as the server.
-- **inputSchema**: a JSON Schema object, required, never null.
-- **outputSchema**: optional JSON Schema object constraining structuredContent.
-- **annotations**: optional hints (readOnlyHint, destructiveHint, idempotentHint, openWorldHint); untrusted unless the server itself is trusted.
+- **name**：在单台服务器内唯一，见下方命名规则。
+- **title**：可选、面向人阅读的展示名称。
+- **description**：供模型判断相关性的自然语言描述。
+- **icons**：可选，仅允许 https 或 data URI，与服务器同源。
+- **inputSchema**：必需的 JSON Schema 对象，绝不能为 null。
+- **outputSchema**：可选 JSON Schema 对象，约束 structuredContent。
+- **annotations**：可选提示，包括 readOnlyHint、destructiveHint、idempotentHint、openWorldHint；除非服务器本身可信，否则这些提示不可信。
 
-## JSON Schema dialect
+## JSON Schema 方言
 
-- No `$schema` field present: the schema defaults to JSON Schema 2020-12.
-- A schema may declare a different dialect explicitly with `$schema`.
-- Since SEP-2106, inputSchema keeps `type: object` but allows any other 2020-12 keyword (`oneOf`, `anyOf`, `allOf`, `if`/`then`/`else`, `$defs`); outputSchema allows any valid JSON Schema, with no `type: object` requirement.
-- No-parameter tools: `{"type": "object", "additionalProperties": false}` is the recommended form; it accepts only an empty object.
+- 没有 `$schema` 字段时，默认采用 JSON Schema 2020-12。
+- 模式可以通过 `$schema` 显式声明其他方言。
+- SEP-2106 之后，inputSchema 保留 `type: object`，但允许任意其他 2020-12 关键字（`oneOf`、`anyOf`、`allOf`、`if`/`then`/`else`、`$defs`）；outputSchema 允许任何合法 JSON Schema，无须限定 `type: object`。
+- 无参数工具：推荐 `{"type": "object", "additionalProperties": false}`，只接受空对象。
 
-## $ref rules
+## $ref 规则
 
-- Never automatically dereference a `$ref` that resolves to a network URI (only a same-document pointer such as `#/$defs/Foo` is safe to follow automatically).
-- An opt-in fetch mode, if offered at all, must be disabled by default, allowlisted, timeout-bounded, and size-bounded.
-- A schema that fails to validate because of an unresolved external `$ref` should be rejected, not treated as permissive.
-- Composition keywords (`anyOf`, `oneOf`, `allOf`, `if`/`then`/`else`) and `$defs` should be bounded (depth, subschema count, or a time budget) against denial of service.
+- 不能自动解引用指向网络 URI 的 `$ref`；只有 `#/$defs/Foo` 这样的同文档指针适合自动跟随。
+- 即使提供显式启用的获取模式，也必须默认关闭，并受允许列表、超时和大小上限约束。
+- 模式因外部 `$ref` 无法解析而校验失败时，应拒绝该模式，不能将其当作宽松放行。
+- 组合关键字（`anyOf`、`oneOf`、`allOf`、`if`/`then`/`else`）和 `$defs` 应设置深度、子模式数量或时间预算上限，防止拒绝服务。
 
-## outputSchema and structuredContent
+## outputSchema 与 structuredContent
 
-- `structuredContent` accepts any JSON value: an object, an array, a string, a number, a boolean, or null.
-- When outputSchema exists, the server must return structuredContent that conforms to it, and the client should validate it.
-- For compatibility, a tool that returns structuredContent should also serialize the same value into a `text` content block.
+- `structuredContent` 接受任意 JSON 值：对象、数组、字符串、数字、布尔值或 null。
+- 存在 outputSchema 时，服务器必须返回符合它的 structuredContent，客户端也应进行校验。
+- 为兼容仅阅读文本的客户端，返回 structuredContent 的工具还应将相同值序列化到 `text` 内容块。
 
-## Tool naming rules
+## 工具命名规则
 
-- 1 to 128 characters, case-sensitive.
-- Allowed characters: `A-Z`, `a-z`, `0-9`, underscore, hyphen, dot.
-- No spaces, commas, or other special characters.
-- Unique within one server; an aggregator prefixes names with a server identifier, since `serverInfo.name` is not guaranteed unique.
+- 长度为 1 至 128 个字符，区分大小写。
+- 允许字符：`A-Z`、`a-z`、`0-9`、下划线、连字符和点。
+- 不允许空格、逗号或其他特殊字符。
+- 单台服务器内唯一；聚合器为名称添加服务器标识前缀，因为 `serverInfo.name` 不保证唯一。
 
-## The two error channels
+## 两个错误通道
 
-| Situation | Channel | Example |
+| 情况 | 通道 | 示例 |
 |---|---|---|
-| The named tool does not exist on this server | JSON-RPC error | `-32602` Invalid params |
-| The request itself fails the CallToolRequest schema | JSON-RPC error | `-32602` Invalid params |
-| Arguments fail the tool's own inputSchema | Tool execution error | result with `isError: true` |
-| A business rule inside the handler rejects the call | Tool execution error | result with `isError: true` |
+| 指定工具在服务器上不存在 | JSON-RPC 错误 | `-32602` Invalid params |
+| 请求本身不符合 CallToolRequest 模式 | JSON-RPC 错误 | `-32602` Invalid params |
+| 参数不符合工具自己的 inputSchema | 工具执行错误 | 带有 `isError: true` 的 result |
+| 处理器内的业务规则拒绝调用 | 工具执行错误 | 带有 `isError: true` 的 result |
 
-A schema-invalid argument is never `-32602`. That code is reserved for a request the server cannot even attempt to run, such as a tool name it never advertised. Anything the model could fix by trying again with different arguments belongs in a normal result with `isError: true`, because only that channel reliably reaches the model's context (SEP-1303).
+不符合工具模式的参数绝不使用 `-32602`。该代码用于服务器连尝试执行都无法进行的请求，例如指定一个从未发布的工具名称。模型可以通过调整参数重试修复的问题，都属于带有 `isError: true` 的正常结果，因为只有这个通道能可靠地进入模型上下文（SEP-1303）。
 
-## Exam facts for this domain
+## 本领域考试信息
 
-- Architecture and Components is part of the MCPA blueprint.
-- The exam is aligned to MCP specification 2026-07-28.
-- Source: `certifications/mcpa/research/mcp-2026-07-28-brief.md`, sections 5 and 10.
+- 架构与组件属于 MCPA 考试大纲的一部分。
+- 考试对齐 MCP 规范 2026-07-28。
+- 来源：`certifications/mcpa/research/mcp-2026-07-28-brief.md`，第 5、10 节。
