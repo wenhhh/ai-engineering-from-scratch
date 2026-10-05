@@ -1,7 +1,10 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/33-mcpa-capstone-readiness/docs/en.md
-Capstone: one 2026-07-28 incident-response exchange touching every MCPA domain.
-Sources: MCP 2026-07-28 specification and the sources cited by lessons 00 to 32.
+综合模拟一次事故响应，串联 MCP 2026-07-28 各课程领域。
+来源：MCP 规范及第 00 至 32 课所引用资料。
+译注：任务与审计均只在内存；HMAC 使用公开演示密钥，调用路径的到期时钟固定为 0。
+HTTP 只模拟静态令牌受众检查，未执行完整令牌验证或头体核对；任务也未绑定访问主体。
+追踪解析只检查部分形状；哈希链没有外部可信锚。随机 UUID 与运行时钟保留，不把模拟通过当作生产验收。
 """
 
 from __future__ import annotations
@@ -755,7 +758,7 @@ def transcript() -> list[Any]:
 def demo() -> None:
     scenario = run_scenario()
     server: Server = scenario["server"]
-    print("incident-console capstone walkthrough")
+    print("incident-console 综合实训演示")
     for entry in scenario["alice"].log + scenario["bob"].log:
         message = entry["message"] if isinstance(entry, dict) and "message" in entry else entry
         tag = "wire "
@@ -768,20 +771,20 @@ def demo() -> None:
                 tag = "prog "
         print(" ", tag, json.dumps(message, sort_keys=True)[:170])
 
-    print("\naudit log (hash chained)")
+    print("\n审计日志（哈希链）")
     for entry in server.audit.entries:
         print(f"  [{entry.index}] {entry.principal:14} {entry.method:12} {entry.tool or '-':22} {entry.detail}")
     ok, broken_at = server.audit.verify()
-    print("\naudit log verify ->", ok, broken_at)
+    print("\n审计日志校验 ->", ok, broken_at)
 
     tampered_index = 0
     original_detail = server.audit.entries[tampered_index].detail
     server.audit.entries[tampered_index].detail = original_detail + " (edited after the fact)"
     ok_after, broken_at_after = server.audit.verify()
-    print("audit log verify after editing entry 0 ->", ok_after, broken_at_after)
+    print("修改第 0 条后的审计日志校验 ->", ok_after, broken_at_after)
     server.audit.entries[tampered_index].detail = original_detail
 
-    print("\nevery request in this narrative shares one trace id:", scenario["root_trace"][:16] + "...")
+    print("\n本场景请求共享同一个追踪 ID：", scenario["root_trace"][:16] + "...")
 
 
 if __name__ == "__main__":

@@ -1352,8 +1352,8 @@
   function capstoneFlowFigure(host) {
     var D = 8;
     var svg = stage(560, 176);
-    var stages = [[4, 84, 'discover'], [96, 108, 'schema check'], [212, 116, 'MRTR consent'], [336, 92, 'task poll'], [436, 120, 'audited result']];
-    svg.appendChild(txt(4, 84, 'traceparent: one trace id end to end', MUTE));
+    var stages = [[4, 84, '发现'], [96, 108, '模式检查'], [212, 116, 'MRTR 同意'], [336, 92, '任务轮询'], [436, 120, '可审查结果']];
+    svg.appendChild(txt(4, 84, 'traceparent：同一追踪 ID 贯穿全程', MUTE));
     svg.appendChild(pth('M4 90L556 90', MUTE, DASH));
     svg.appendChild(packet(route([[4, 50], [556, 50]]), D, 0.03, 0.4));
     var arrivals = [0.058, 0.128, 0.208, 0.283, 0.36];
@@ -1365,17 +1365,17 @@
       svg.appendChild(spot(s[0] - 2, 26, s[1] + 4, 48, D, arrivals[i], arrivals[i] + 0.06));
       svg.appendChild(pop([svgEl('circle', { cx: cx, cy: 90, r: 3, fill: BP })], cx, 90, D, arrivals[i]));
     });
-    svg.appendChild(txt(4, 153, 'audit log:', MUTE));
+    svg.appendChild(txt(4, 153, '审计日志：', MUTE));
     var entries = [76, 118, 160, 202];
     entries.forEach(function (e, i) {
       if (i) svg.appendChild(show(arrow([[entries[i - 1] + 30, 149], [e, 149]]), D, 0.44 + i * 0.07));
       svg.appendChild(pop([rct(e, 134, 30, 30, BP, SURF, { rx: 3 }), txt(e + 8, 153, 'e' + (i + 1))], e + 15, 149, D, 0.44 + i * 0.07, 0.44 + i * 0.07 + 0.06));
     });
-    svg.appendChild(show(txt(240, 153, 'verify: ok', MUTE), D, 0.72));
-    svg.appendChild(pop([rct(330, 134, 226, 30, MUTE, 'none', DASH), txt(338, 153, 'OAuth: audience checked')], 443, 149, D, 0.78));
-    card(host, D, svg, 'Capstone Exchange', 'discovery through consent, a task, and an audited result',
-      'A capstone exchange: server discover feeds a schema check, an MRTR consent round trip, a task that is polled to completion, and an audited result. A dashed line beneath the pipeline shows one trace id propagated across every stage. Below that, a four entry hash chained audit log verifies, and a separate OAuth audience check gates one HTTP call.',
-      'One incident response exchange touches every domain at once: discovery with cache hints, a schema check that returns isError before it ever asks for consent, an MRTR round trip protected by an HMAC signed requestState, a task polled to completion, and a result. The same trace id threads every hop, an OAuth audience check gates the one HTTP call, and a hash chained audit log records the outcome of each step and still verifies at the end.');
+    svg.appendChild(show(txt(240, 153, '校验：通过', MUTE), D, 0.72));
+    svg.appendChild(pop([rct(330, 134, 226, 30, MUTE, 'none', DASH), txt(338, 153, 'OAuth：受众已检查')], 443, 149, D, 0.78));
+    card(host, D, svg, '综合实训交互', '从发现、同意和任务，到可审查的结果',
+      '一次综合交互经服务器发现、模式检查、MRTR 同意往返和任务轮询得到结果。下方虚线表示追踪 ID 跨阶段传播，四条目审计哈希链进行内部验证，独立 OAuth 受众检查约束其中一次 HTTP 调用。',
+      '一次模拟事故响应汇入多个领域：带缓存提示的发现，先返回 isError 的模式检查，HMAC 保护 requestState 的 MRTR 同意，以及任务轮询结果。共享追踪 ID 串联各跳，HTTP 调用检查 OAuth 受众，审计链记录部分决策并接受内部完整性检查；这些都不代替真实部署验收。');
   }
 
   LF.register({

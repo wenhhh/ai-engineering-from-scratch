@@ -1,49 +1,49 @@
-# MCPA Readiness Checklist
+# MCPA 准备清单（MCPA Readiness Checklist）
 
-A pre exam checklist for MCP 2026-07-28, aligned to `certifications/mcpa/tracks/mcpa-f.json`. All 18 objectives across the five weighted domains are listed here, each one turned into something you can actually do, with a pointer to where this capstone's transcript (`code/main.py`, `docs/en.md`) exercises it or to the earlier lesson that first taught it. Work through it once right after this lesson, then again the night before the exam.
+对齐 MCP 2026-07-28 和 `certifications/mcpa/tracks/mcpa-f.json` 的考前检查。五个加权领域共 18 项目标，逐项对应可执行实践，并指向本课报文（`code/main.py`、`docs/en.md`）或首次讲授它的前课。完成实验后核对一次，考前再复查。
 
-## MCP Fundamentals (16 percent)
+## MCP 基础（16%）
 
-- [ ] I can explain the integration problem MCP standardizes, N times M custom integrations collapsing to N plus M, and what the protocol deliberately leaves to the host application. First taught in lesson 02; this capstone assumes it as background for every exchange it runs.
-- [ ] I can describe hosts, clients, servers, primitives, and the stateless JSON-RPC request model, including why no request may lean on anything an earlier request established. Lesson 04 builds this in depth; this capstone's server answers every call from a fresh, self contained request every time.
-- [ ] I can reason about protocol versioning and why one open protocol beats per system custom integrations. Exercised directly: the transcript's first call uses protocol version 2025-11-25 and gets UnsupportedProtocolVersionError before the corrected call proceeds.
-- [ ] I can read the specification, its revision history, and its feature lifecycle well enough to tell current, deprecated, and removed behavior apart. Lessons 01, 05, and 15 cover this; this capstone never uses a removed method and treats roots, sampling, and logging as deprecated rather than gone.
+- [ ] 能解释 MCP 标准化的集成问题：N 乘 M 定制连接如何减少为 N 加 M，以及协议有意留给宿主的职责。第 02 课首次讲授，本课将其作为全部交互的背景。
+- [ ] 能描述宿主、客户端、服务器、原语和无状态 JSON-RPC，说明请求为何不能依赖前次声明。第 04 课深入构建，本课每次处理自描述请求。
+- [ ] 能分析版本管理及开放协议的互操作价值。本课首个请求使用 2025-11-25，收到 UnsupportedProtocolVersionError，修正后继续。
+- [ ] 能阅读规范、历史和功能生命周期，区分当前、弃用与移除。第 01、05、15 课讲解；本课不调用已移除方法，并将 roots、sampling、logging 正确理解为弃用。
 
-## Architecture and Components (14 percent)
+## 架构与组件（14%）
 
-- [ ] I can read the schemas and structured data that define MCP messages, tool definitions, capabilities, and server manifests. Exercised directly: restart_service's inputSchema is what turns a missing environment argument into an isError result instead of a silent success.
-- [ ] I can distinguish host, client, and server responsibilities and how discovery and capability negotiation connect them. Exercised directly: server/discover advertises the tasks extension before any client tries to use it, and every later call still declares its own capabilities per request.
-- [ ] I can trace the model interaction flow from a user request through the host, model, client, and server and back into model context. Lesson 10 builds the full loop; this capstone's restart_service sequence is one concrete pass through it, request, schema check, consent, result.
+- [ ] 能读懂消息、工具定义、能力和清单的模式及结构化数据。restart_service 的 inputSchema 将缺少 environment 的调用变为 isError，避免静默成功。
+- [ ] 能区分宿主、客户端和服务器责任及发现协商关系。server/discover 预先公布 tasks，每个后续请求仍独立声明能力。
+- [ ] 能从用户请求经宿主、模型、客户端、服务器追踪结果回到上下文。第 10 课构建完整循环；本课 restart_service 展示请求、校验、同意及结果路径。
 
-## Interactions and Execution (26 percent)
+## 交互与执行（26%）
 
-- [ ] I can apply the request, notification, subscription, and MRTR interaction patterns and handle each result type. Exercised directly: this transcript produces complete, input_required, and task results, plus notifications/progress, in one run.
-- [ ] I can handle protocol errors and tool execution errors, including version, capability, header, and validation failures. Exercised directly: -32022 for version, -32021 for capability, -32020 territory covered in lesson 19's header checks, and isError true for a validation failure, all in one server.
-- [ ] I can walk the tool invocation lifecycle from discovery and selection through call, user input, progress, cancellation, and result. Exercised directly: scan_fleet_health carries progress to a result, restart_service carries user input through MRTR to a result, and a second diagnostics task is cancelled before it reaches one.
-- [ ] I can identify the protocol primitives and utilities: tools, resources, prompts, completion, caching, pagination, transports, and deprecated client features. This capstone's own transcript covers tools, caching hints, and both stdio style and Streamable HTTP transports; lessons 12, 13, 15, and 20 cover resources, prompts, completion, and pagination in the depth this lesson does not repeat.
+- [ ] 能使用请求、通知、订阅和 MRTR，并处理各结果类型。本课同次运行产生 complete、input_required、task 和 notifications/progress。
+- [ ] 能区分版本、能力、头部及参数问题的错误通道。本课产生版本 -32022、能力 -32021、参数 isError；-32020 的头部核对另见第 19 课。
+- [ ] 能从发现、选择到调用、用户输入、进度、取消和结果走完生命周期。scan_fleet_health 展示进度，restart_service 展示 MRTR，第二个诊断任务展示取消。
+- [ ] 能识别工具、资源、提示词、补全、缓存、分页、传输和已弃用客户端功能。本课直接覆盖工具、缓存提示、stdio 风格与 HTTP；资源、提示词、补全和分页细节见第 12、13、15、20 课。
 
-## Security and Governance (24 percent)
+## 安全与治理（24%）
 
-- [ ] I can locate the trust boundaries between host, client, server, model, and the tools and content a server exposes. Lesson 22 names the boundary; this capstone's OAuth gate on acknowledge_incident is that boundary enforced at the wire.
-- [ ] I can apply OAuth based authorization, client registration, scopes, and consent so a user approves what a server may see and do. Exercised directly: a bearer token minted for a different resource server audience is rejected with 401, and the correctly scoped token succeeds; lessons 23 and 24 build the full authorization and registration flow this call assumes.
-- [ ] I can choose risk and safety controls against tool poisoning, injection, token misuse, and over broad access. Exercised directly: restart_service never executes on a caller's say so alone, it requires a declared capability, a signed requestState, and an explicit accept; lesson 26 covers the wider control catalog.
-- [ ] I can design auditability and observability so protocol activity can be traced, attributed, and reviewed. Exercised directly: one W3C trace id threads every hop in this transcript, and the hash chained audit log records who did what and still verifies, or names the exact tampered entry when it does not.
+- [ ] 能指出宿主、客户端、服务器、模型及服务器内容之间的信任边界。第 22 课建立划分，本课 acknowledge_incident 在 HTTP 层执行相应 OAuth 检查。
+- [ ] 能使用 OAuth、注册、权限范围和同意限制服务器访问。本课拒绝异受众令牌并接受匹配令牌；完整授权注册见第 23、24 课。
+- [ ] 能为工具投毒、注入、令牌误用和过宽授权选择控制。restart_service 要求已声明能力、签名 requestState 和显式 accept；更多控制见第 26 课。
+- [ ] 能设计可追踪、归因和审阅的日志。本课跨跳保留追踪 ID，哈希链校验通过，并能定位局部篡改。整体防重写和截断保护仍需外部可信证据。
 
-## Use Cases and Ecosystem (20 percent)
+## 用例与生态（20%）
 
-- [ ] I can map the roles, responsibilities, governance, and adoption patterns of teams building and deploying MCP. Lesson 28 covers this in depth; this capstone's incident-console is one instance of an operational team's server, not a toy.
-- [ ] I can select operational use cases and the primitives or extensions that fit each one. Exercised directly: a quick read only scan stays a plain call, a destructive restart gets MRTR consent, and a long diagnostic sweep gets the tasks extension, three different problems matched to three different mechanisms; lesson 29 catalogs more.
-- [ ] I can reason about ecosystem portability across clients, servers, SDKs, extensions, gateways, and registries. Lessons 30 through 32 build this out; this capstone's extension negotiation, the tasks extension present in capabilities and only used when both sides declare it, is the portability mechanism those lessons describe, seen working.
+- [ ] 能映射团队的角色、职责、治理和采用路径。第 28 课展开，本课 incident-console 是用于练习运维流程的模拟服务器。
+- [ ] 能按工作选择原语与扩展：快速只读扫描用普通调用，敏感重启用 MRTR 同意，长诊断用 tasks。更多用例见第 29 课。
+- [ ] 能分析客户端、服务器、SDK、扩展、网关与目录间的可移植性。第 30—32 课展开；本课只在双方声明后使用 tasks，演示相应协商机制。
 
-## Final exam trap review
+## 最后复习的易错点
 
-- An unknown tool is always -32602, never -32601; -32601 is reserved for a JSON-RPC method the server has genuinely never heard of.
-- A schema invalid tool call is a tool execution error, isError true, never a protocol error.
-- There is no initialize handshake and no session in 2026-07-28; every request carries its own protocol version and capabilities.
-- An MRTR retry always uses a new JSON-RPC id and echoes requestState exactly; reusing the original id is wrong.
-- Resource not found and a custom application error both sit outside -32000 to -32019 and -32020 to -32099 in a conformant 2026-07-28 server.
-- Roots, sampling, and logging are deprecated, not removed; they still work, they are simply not where new designs should start.
-- A token minted for one resource server audience must never be accepted by another; passthrough of a caller's token upstream is forbidden.
-- cacheScope public means a response may be shared across users, never that it is safe to skip access control on.
+- 未知工具为 -32602；-32601 仅表示 JSON-RPC 方法本身未知。
+- 工具模式校验失败返回 isError true 的正常结果，不返回协议错误。
+- 2026-07-28 没有 initialize 握手或协议会话，每个请求携带自己的版本和能力。
+- MRTR 重试使用新 JSON-RPC ID，并原样回传 requestState。
+- 资源未找到使用 -32602；确需应用自定义代码时，选择 JSON-RPC 保留区间之外，不使用旧版 -32000 至 -32019 或未定义的 -32020 至 -32099。
+- Roots、sampling、logging 已弃用但仍可用，新设计应考虑迁移方向。
+- 为某个受众签发的令牌不能被另一资源服务器接纳，也不能直接透传到不匹配上游。
+- cacheScope public 允许共享响应，不意味着可以跳过访问控制。
 
-Source: `certifications/mcpa/tracks/mcpa-f.json` for the domain objectives, `certifications/mcpa/research/mcp-2026-07-28-brief.md` for the protocol facts, and this lesson's own `code/main.py` transcript for every "exercised directly" line above.
+来源：`certifications/mcpa/tracks/mcpa-f.json` 提供目标，`certifications/mcpa/research/mcp-2026-07-28-brief.md` 提供协议资料，本课 `code/main.py` 提供标为直接实践的记录。模拟通过不等于真实部署或考试通过保证。
