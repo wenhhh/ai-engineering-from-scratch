@@ -1,7 +1,8 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/19-transports-and-http-headers/docs/en.md
-Framing a stdio message and validating an HTTP header mirror.
-Sources: MCP 2026-07-28 stdio and Streamable HTTP transport pages; SEP-2243.
+为 stdio 消息分帧，并验证 HTTP 请求头镜像与正文一致。
+来源：MCP 2026-07-28 的 stdio、Streamable HTTP 传输页面；SEP-2243。
+本例在内存中模拟分帧和 HTTP 校验，不启动真实 HTTP 服务或操作远程账户。
 """
 
 from __future__ import annotations
@@ -290,11 +291,11 @@ def transcript() -> list[Any]:
 def demo() -> None:
     sample = make_request(1, "tools/call", {"name": "run_report", "arguments": {"region": "us-west1", "dataset": "signups"}})
     framed = frame_message(sample)
-    print("stdio frame (newline-delimited, one JSON-RPC message per line):")
+    print("stdio 帧：换行分隔，每行一条 JSON-RPC 消息")
     print(" ", framed.rstrip("\n")[:120], "...")
-    print("parses back to the same message:", parse_frames(framed) == [sample])
+    print("解析后还原为相同消息：", parse_frames(framed) == [sample])
     print()
-    print("value encoding at the HTTP boundary:")
+    print("HTTP 边界上的值编码：")
     for value in ("us-west1", "Hello, 世界", " padded ", "line1\nline2"):
         print(f"  {value!r:22} -> {encode_header_value(value)}")
     print()

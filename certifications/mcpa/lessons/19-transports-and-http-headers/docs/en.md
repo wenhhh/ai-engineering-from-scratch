@@ -1,49 +1,49 @@
-# Transports and the HTTP Header Contract
+# 传输与 HTTP 请求头契约（Transports and the HTTP Header Contract）
 
-> A transport does not change what a message means, only how it travels: stdio hands a JSON-RPC line to a subprocess, and Streamable HTTP posts one message at a time while mirroring a few of its fields into headers a gateway can read without touching the body.
+> 传输只决定消息如何到达，不改变消息含义：stdio 向子进程交付一行 JSON-RPC，Streamable HTTP 则逐条 POST，并把少数字段镜像到网关无须解析正文即可读取的请求头。
 
 **Type:** Reference
 **Languages:** Python
-**Prerequisites:** Lesson 18
-**Time:** ~45 minutes
+**Prerequisites:** 第 18 课
+**Time:** ~45 分钟
 
-## Learning Objectives
+## 学习目标（Learning Objectives）
 
-- Frame and parse newline-delimited JSON-RPC messages the way the stdio transport requires, and explain why an embedded newline breaks that framing
-- Describe the Streamable HTTP request and response shapes: one POST per message, a JSON object or a per-request SSE stream, `202 Accepted` for an accepted notification, and no GET endpoint
-- Build and validate the required HTTP headers, `MCP-Protocol-Version`, `Mcp-Method`, and `Mcp-Name`, and mirror a tool argument through `x-mcp-header` with the base64 sentinel encoding
-- Explain why Origin validation and localhost binding defend against DNS rebinding, and what a modern server returns for GET, DELETE, and a disallowed Origin
-- Tell a `HeaderMismatch` (`-32020`) protocol error apart from the plain HTTP status codes a transport returns for outcomes that never become a JSON-RPC message
+- 按 stdio 传输要求封装和解析换行分隔的 JSON-RPC 消息，并解释消息内部的实际换行为何会破坏分帧
+- 描述 Streamable HTTP 请求与响应：每条消息一个 POST，响应为 JSON 对象或每请求 SSE 流，接受通知时返回 `202 Accepted`，且没有 GET 端点
+- 构建并校验必需 HTTP 请求头 `MCP-Protocol-Version`、`Mcp-Method` 和 `Mcp-Name`，使用 `x-mcp-header` 及 base64 标记编码镜像工具参数
+- 解释 Origin 校验和本地主机绑定如何防御 DNS 重绑定，以及现代服务器如何处理 GET、DELETE 和不允许的 Origin
+- 区分 `HeaderMismatch`（`-32020`）协议错误，与那些根本不形成 JSON-RPC 消息、仅由 HTTP 状态表达的传输结果
 
-## The Problem
+## 问题（The Problem）
 
-Every MCP message already carries everything it needs to be understood: a method, parameters, and per-request metadata in `_meta`. Nothing about that content depends on how the bytes travel between a client and a server. But something still has to carry those bytes, frame one message off from the next, tell a client when a connection has died, and let a load balancer or a gateway route traffic without becoming a JSON-RPC parser itself. That is the job of a transport, and MCP 2026-07-28 defines exactly two standard ones: stdio for a client-launched subprocess, and Streamable HTTP for a network service reachable by any number of clients.
+每条 MCP 消息已经携带理解它所需的信息：方法、参数，以及 `_meta` 中的每请求元数据。这些内容不取决于字节如何在客户端和服务器之间传输。但仍需要某种机制搬运字节、区分相邻消息、告知连接何时中断，并让负载均衡器或网关无须自行成为 JSON-RPC 解析器也能路由流量。这就是传输的职责。MCP 2026-07-28 定义两种标准传输：stdio 用于客户端启动的子进程，Streamable HTTP 用于可供多个客户端访问的网络服务。
 
-A curriculum that teaches transports as an afterthought leaves a gap the exam is built to find. The stateless core from lesson 04 only works end to end if the binding underneath it never smuggles in state of its own, a session id, a resumable stream, a server that remembers the last request on a connection. Every rule in this lesson exists to keep that promise: a transport frames and delivers messages, and nothing more.
+只把传输当作附带知识，会留下考试专门考查的缺口。第 04 课的无状态核心，只有在底层绑定不暗中引入额外状态时，才能端到端成立：不能偷偷依赖会话 id、可恢复流，或服务器记住连接上的上一次请求。本课每项规则都服务于这个约束：传输负责分帧与交付消息，不附加隐式会话语义。
 
-## The Concept
+## 概念（The Concept）
 
-### stdio: a subprocess sharing three streams
+### stdio：通过三个标准流连接子进程
 
-In the stdio binding, the client launches the server as a child process and the two sides share its standard streams. The server reads JSON-RPC requests and notifications from `stdin` and writes responses and notifications to `stdout`, one message per line, with no embedded newlines. `stdout` carries only valid MCP messages; the server never writes a JSON-RPC request there, because MRTR (lesson 14) replaced every server-initiated request with an `input_required` result. `stderr` is free for logs of any severity, and a client must not assume that anything appearing there is an error.
+在 stdio 绑定中，客户端启动服务器子进程，双方通过该进程的标准流通信。服务器从 `stdin` 读取 JSON-RPC 请求和通知，向 `stdout` 写出响应和通知，每行一条消息，消息内部不能包含实际换行。`stdout` 只承载合法 MCP 消息；服务器不会向其中写入 JSON-RPC 请求，因为第 14 课的 MRTR 已将服务器主动请求替换为 `input_required` 结果。`stderr` 可以记录任意严重级别的日志，客户端不能因为有内容出现在这里就一概认定发生错误。
 
-There is no header layer on stdio. Every piece of metadata that Streamable HTTP mirrors into a header still exists, but it only ever appears inline in `params._meta`, exactly as it does on any other transport. To cancel an in-flight request the client sends `notifications/cancelled` naming the request's id, since there is no per-request stream to simply close. Shutdown is cooperative: the client closes `stdin`, waits, and escalates to a process signal only if the server does not exit. If the server exits unexpectedly, the client restarts it, loses any requests that were in flight, and re-sends `subscriptions/listen` for any subscription it still wants, because the protocol is stateless and a fresh process is exactly as capable as the one that died.
+stdio 没有请求头层。Streamable HTTP 镜像到请求头的元数据仍然存在，但在 stdio 中只出现在正文的 `params._meta` 等对应字段里。取消在途请求时，客户端发送指定请求 id 的 `notifications/cancelled`，因为没有独立的每请求流可直接关闭。关闭进程采用协作方式：客户端先关闭 `stdin` 并等待，服务器仍未退出时才升级为进程信号。如果服务器意外退出，客户端重启它，原先在途请求随之丢失；仍需要的订阅则重新发送 `subscriptions/listen`。协议保持无状态，新进程不必继承旧进程的隐式协议会话就能处理新请求。
 
-### Streamable HTTP: one endpoint, one message per POST
+### Streamable HTTP：单个端点，每个 POST 一条消息
 
-A Streamable HTTP server exposes a single MCP endpoint, for example `/mcp`, that accepts POST and nothing else at the protocol level. Every JSON-RPC request or notification is its own POST, and the client's `Accept` header lists both `application/json` and `text/event-stream`, because the server may answer a request with one JSON object or with an SSE stream scoped to that single request, carrying progress or log notifications before the final response. A notification POST that the server accepts gets back `202 Accepted` with no body; there is no JSON-RPC reply to a notification because a notification never has one.
+Streamable HTTP 服务器暴露一个 MCP 端点，例如 `/mcp`，在协议层只接受 POST。每个 JSON-RPC 请求或通知对应独立 POST，客户端的 `Accept` 同时列出 `application/json` 和 `text/event-stream`，因为服务器可以返回一个 JSON 对象，也可以打开只属于当前请求的 SSE 流，在最终响应之前发送进度或日志通知。服务器接受通知 POST 时，返回无正文的 `202 Accepted`；通知不会收到 JSON-RPC 回复。
 
-There is no GET endpoint, no session, and no resumability in this revision. A modern server answers GET or DELETE on the MCP endpoint with `405 Method Not Allowed`. It never mints or reads a session header, and a broken SSE stream is not something the client reconnects to with a replay id; it simply loses that request and, if the retry is safe, reissues it with a new JSON-RPC id. When a server opens a long-lived stream, it is expected to send `X-Accel-Buffering: no` so a reverse proxy does not buffer the events, and to emit an occasional SSE comment line as a keep-alive so idle timeouts do not close the connection during quiet periods.
+本版本没有 GET 端点、协议会话或流恢复机制。现代服务器对 MCP 端点上的 GET 或 DELETE 返回 `405 Method Not Allowed`。它不生成或读取会话请求头，SSE 流断开后，客户端也不能携带重放 id 重新连接恢复；该请求的响应已丢失，只能在确认重试安全后使用新 JSON-RPC id 重新发起。服务器打开长时间流时，应发送 `X-Accel-Buffering: no`，避免反向代理缓冲事件，并适时发送 SSE 注释行保持活动，防止安静期间被空闲超时关闭。
 
-Origin validation exists for one reason: an MCP server bound to `127.0.0.1` is still reachable from a malicious web page through DNS rebinding unless the server checks who is asking. If the `Origin` header is present and not one the server allows, it answers `403 Forbidden`. A client with no `Origin` at all, such as a non-browser HTTP client, is not automatically suspicious. None of this is authentication; a server still needs its own bearer-token check on top of Origin validation.
+Origin 校验针对一个具体风险：即使 MCP 服务器绑定 `127.0.0.1`，如果不检查请求来源，恶意网页仍可能通过 DNS 重绑定访问它。请求存在 `Origin` 且不在服务器允许范围内时，返回 `403 Forbidden`。非浏览器 HTTP 客户端等调用方可能没有 `Origin`，缺少该头本身不自动构成可疑行为。来源校验也不能代替身份认证，服务器仍需要独立执行 bearer 令牌检查。
 
-### The header mirror and its contract
+### 请求头镜像及其契约
 
-Streamable HTTP mirrors a handful of body fields into headers so that a gateway or load balancer can route MCP traffic without parsing JSON. Every POST carries `MCP-Protocol-Version`, which must equal `params._meta["io.modelcontextprotocol/protocolVersion"]`. Every request carries `Mcp-Method`, equal to the JSON-RPC `method`. A `tools/call`, `resources/read`, or `prompts/get` request also carries `Mcp-Name`, equal to `params.name` or, for a resource read, `params.uri`. A server that finds any of these disagreeing with the body, or missing, rejects the request with HTTP `400` and a JSON-RPC error whose code is `-32020`, `HeaderMismatch`. This is not a suggestion: different network components can disagree about which value is true, a gateway routing on the header while the server executes on the body, and that gap is exactly what an attacker would try to open.
+Streamable HTTP 将少量正文字段镜像到请求头，使网关或负载均衡器无须解析 JSON 即可路由 MCP 流量。每个 POST 携带 `MCP-Protocol-Version`，必须等于 `params._meta["io.modelcontextprotocol/protocolVersion"]`。每个请求携带 `Mcp-Method`，必须等于 JSON-RPC 的 `method`。`tools/call`、`resources/read` 和 `prompts/get` 还携带 `Mcp-Name`，对应 `params.name`；资源读取则对应 `params.uri`。任何必需镜像头缺失或与正文不一致，服务器都以 HTTP `400` 和 JSON-RPC 错误 `-32020`（`HeaderMismatch`）拒绝。必须严格执行，是因为不同网络组件可能依据不同值行动：网关按头部路由，服务器按正文执行，两者之间的缝隙正是攻击者可能利用的位置。
 
-A tool can go further and ask a client to mirror one of its own arguments into a header, using `x-mcp-header` in that property's schema. A parameter marked `"x-mcp-header": "Region"` becomes the header `Mcp-Param-Region`, carrying the same value the body's `arguments.region` holds. Header values must be visible ASCII, so a value that is not, non-ASCII characters, control characters, leading or trailing whitespace, or a value that happens to already look like the sentinel, is base64-encoded as `=?base64?{value}?=` before it goes on the wire, and a server decodes that sentinel before comparing it against the body. Header names are case-insensitive; header values, including method and tool names, are case-sensitive. Mirroring has limits of its own: it applies only to integer, string, and boolean parameters statically reachable from the schema root, never to `number`; a client on Streamable HTTP must exclude a tool whose `x-mcp-header` values break those constraints from its `tools/list` result rather than call it; and server developers should not mark sensitive parameters such as API keys or tokens, because header values are visible to every proxy, load balancer, and log along the way.
+工具还可以在参数的结构定义属性上设置 `x-mcp-header`，要求客户端把参数值镜像到请求头。标记 `"x-mcp-header": "Region"` 的参数变成 `Mcp-Param-Region`，其值与正文 `arguments.region` 相同。请求头值必须满足安全的可见 ASCII 表达要求；非 ASCII 字符、控制字符、首尾空白，或本身看起来像编码标记的值，都应在发送前编码为 `=?base64?{value}?=`，服务器比较正文前先解码。请求头名称不区分大小写，但值区分大小写，包括方法名和工具名。镜像还有独立限制：仅适用于从结构定义根部静态可达的 integer、string 和 boolean 参数，不能用于 `number`；Streamable HTTP 客户端必须将 `x-mcp-header` 违反这些约束的工具从 `tools/list` 结果中排除，不能继续调用。服务器开发者也不应标记 API 密钥、令牌等敏感参数，因为沿途代理、负载均衡器及日志都能看到头部值。
 
-Custom transports that run over a reliable byte stream reuse the stdio framing rather than inventing a new one, since stdio is already just newline-delimited JSON-RPC over a stream. The older HTTP+SSE transport from 2024-11-05 is Deprecated: new servers should not adopt it, and existing ones migrate to Streamable HTTP.
+运行在可靠字节流上的自定义传输，应复用 stdio 分帧，不另行发明格式，因为 stdio 本身就是字节流上的换行分隔 JSON-RPC。2024-11-05 的旧 HTTP+SSE 传输已弃用，新服务器不应采用，既有服务器应迁移到 Streamable HTTP。
 
 ```http
 POST /mcp HTTP/1.1
@@ -64,62 +64,62 @@ Mcp-Param-Region: us-west1
 mcpa-19-transports
 ```
 
-## Interactive Lab
+## 交互实验（Interactive Lab）
 
-The figure sets stdio and Streamable HTTP side by side. On the left, a client and a server exchange lines over `stdin`, `stdout`, and a dashed `stderr`, with no header layer at all: every field lives in `_meta`. On the right, a client posts to one endpoint and the server posts back a response; the arrow carries a small checkpoint where the server compares the mirrored headers against the body, and a mismatch turns into `400` plus `-32020` rather than reaching the tool. Trace one call through both paths and notice that the JSON-RPC body barely changes: only the envelope around it does.
+图中并排展示 stdio 与 Streamable HTTP。左侧，客户端和服务器经 `stdin`、`stdout` 及虚线表示的 `stderr` 交换内容，没有额外请求头层，协议元数据保留在 `_meta` 中。右侧，客户端 POST 到单个端点，服务器返回响应；箭头上的检查点表示服务器将镜像头与正文逐项比较。发现不一致时，调用被拦下，返回 `400` 与 `-32020`，不会进入工具。沿两条路径追踪同一调用，可以看到 JSON-RPC 正文本身几乎不变，变化的是外围传输包装。
 
-## Practice Lab
+## 实践实验（Practice Lab）
 
-Open `code/main.py`. It builds one server with a `run_report` tool whose `region` argument is marked `x-mcp-header: Region`, then drives the same call three ways. `call_stdio` sends the request straight to the server, the way a subprocess would see it, with framing available through `frame_message` and `parse_frames`. `call_http` builds the mirrored headers with `build_http_headers`, validates them with `handle_http_request`, and only then dispatches to the server, logging both the request and the response wrapped as `{"http": {...}, "message": {...}}`. `call_http_with_header_mismatch` takes the same request, changes only its `Mcp-Method` header to `prompts/get`, and shows the resulting `400` plus `-32020`; that entry is wrapped with `"violation"` so the transcript checker skips validating its intentionally wrong headers and instead checks the error response that follows it.
+打开 `code/main.py`。它构建一个提供 `run_report` 的服务器，工具的 `region` 参数标有 `x-mcp-header: Region`，再以三种方式驱动同一调用。`call_stdio` 直接将请求交给服务器，模拟子进程所见内容，并通过 `frame_message` 和 `parse_frames` 提供分帧。`call_http` 用 `build_http_headers` 构造镜像头，经 `handle_http_request` 验证后才分派给服务器，同时以 `{"http": {...}, "message": {...}}` 包装记录请求与响应。`call_http_with_header_mismatch` 保持同一请求，仅将 `Mcp-Method` 改为 `prompts/get`，展示 `400` 与 `-32020`。故意错误的条目用 `"violation"` 包装，让报文检查器不把它当作正常请求校验，而是继续检查随后的真实错误响应。
 
 ```bash
 python3 code/main.py
 ```
 
-Outcomes that never become a JSON-RPC message, a `405` for GET or DELETE, a `403` for a disallowed Origin, and a `202` with no body for an accepted notification, are not in the transcript at all, because there is no `result` or `error` object to represent them; they live in `handle_http_get_or_delete`, `validate_origin`, and `handle_http_notification`, and in the tests that exercise each one directly. Try changing the `region` argument to a value with a comma or a non-ASCII character and rerun; watch `encode_header_value` switch to the base64 sentinel, and confirm `decode_header_value` reverses it exactly.
+不形成 JSON-RPC 消息的结果不会写入报文列表，包括 GET 或 DELETE 的 `405`、不允许 Origin 的 `403`，以及接受通知时无正文的 `202`，因为它们没有可记录的 `result` 或 `error` 对象。这些行为分别由 `handle_http_get_or_delete`、`validate_origin` 和 `handle_http_notification` 实现，并由测试直接覆盖。尝试将 `region` 改为带逗号或非 ASCII 字符的值再运行，观察 `encode_header_value` 切换到 base64 标记形式，并确认 `decode_header_value` 能精确还原。
 
-## Shipped Artifact
+## 交付物（Shipped Artifact）
 
-`outputs/transport-selection-guide.md` is a one-page reference: when to reach for stdio versus Streamable HTTP, the exact header table with its source field and required-for column, the base64 sentinel rule, and a status-code decision list for GET, DELETE, a bad Origin, a header mismatch, and an accepted notification.
+`outputs/transport-selection-guide.md` 提供一页参考：何时选择 stdio 或 Streamable HTTP、列明来源字段和适用请求的完整请求头表、base64 标记规则，以及 GET、DELETE、不允许 Origin、头部不一致和接受通知时的状态码决策清单。
 
-## Verify It
+## 验证结果（Verify It）
 
-Run the tests from the lesson directory:
+在本课目录运行测试：
 
 ```bash
 python3 -m unittest discover code/tests
 ```
 
-They check the claims in this lesson: a stdio frame round trips through `parse_frames`, a pretty-printed message with embedded newlines is rejected, the mirrored headers for a `tools/call` match the body exactly including the `x-mcp-header` parameter, the base64 sentinel encoding matches the specification's own worked examples and decodes back to the original value, `Mcp-Name` is sourced from `params.uri` for `resources/read` and omitted for a method with no name field, matching headers pass validation while a changed `Mcp-Method` header comes back as `400` with `-32020`, a disallowed Origin is `403` while an allowed one and a missing one are not, GET and DELETE are both `405`, an accepted notification is `202`, and the transcript's deliberate mismatch example is wrapped as a violation immediately followed by the real error response. The repository's wire checker also validates the lesson's transcript against the 2026-07-28 rules:
+测试验证本课的主张：stdio 帧能经 `parse_frames` 往返还原，带内部换行的美化 JSON 被拒绝；`tools/call` 的镜像头精确对应正文，包括 `x-mcp-header` 参数；base64 标记编码符合规范示例，并可解码回原值；`resources/read` 的 `Mcp-Name` 取自 `params.uri`，没有名称字段的方法则省略该头；头部一致时通过，`Mcp-Method` 改动时返回 `400` 与 `-32020`；不允许的 Origin 返回 `403`，允许或缺失 Origin 时不因此拒绝；GET 和 DELETE 都返回 `405`；接受通知返回 `202`；报文中的故意不一致请求由 violation 包装，之后紧跟真实错误响应。仓库报文检查器还会依据 2026-07-28 规则验证本课记录：
 
 ```bash
 python3 scripts/check_mcpa_wire.py certifications/mcpa/lessons/19-transports-and-http-headers
 ```
 
-## Capstone Connection
+## 与综合实践的联系（Capstone Connection）
 
-The capstone's end-to-end exchange has to travel over some transport, and every header it carries has to satisfy the same body-is-truth rule this lesson builds: mirrored fields exist for routing, never as a second source of authority. When the capstone scenario validates a request at the wire level, it is running the same header-versus-body comparison you implemented here, and when it argues why a broken stream cannot simply resume, it is leaning on the same statelessness this lesson's stdio restart and HTTP reissue both depend on.
+综合实践的端到端交互必须经某种传输交付，其中所有请求头都要满足本课的正文一致性规则：镜像字段用于路由，不能成为与正文相冲突的第二套权威值。综合场景在报文层检查请求时，运行的就是这里实现的头部与正文比较；解释断开的流为何不能直接恢复时，也依赖本课 stdio 重启和 HTTP 重新发起所遵循的无状态原则。
 
-## Key Terms
+## 关键术语（Key Terms）
 
-| Term | Meaning |
+| 术语（Term） | 含义（Meaning） |
 |------|---------|
-| stdio | The transport binding a client uses to launch and talk to a server as a subprocess |
-| Streamable HTTP | The transport binding where every JSON-RPC message is its own POST to one MCP endpoint |
-| Frame | One newline-delimited JSON-RPC message on stdio, never containing an embedded newline |
-| `MCP-Protocol-Version` | The required header that must equal the request's `_meta` protocol version |
-| `Mcp-Method` | The required header mirroring the JSON-RPC `method` of the request |
-| `Mcp-Name` | The header mirroring `params.name` or `params.uri` for `tools/call`, `resources/read`, and `prompts/get` |
-| `x-mcp-header` | A tool schema annotation that mirrors one argument into an `Mcp-Param-{Name}` header |
-| Base64 sentinel | The `=?base64?{value}?=` encoding used when a header value is not safely plain ASCII |
-| `HeaderMismatch` | The `-32020` error a server returns, with HTTP `400`, when a mirrored header disagrees with the body |
-| Origin validation | The check that rejects a disallowed `Origin` header with `403` to defend against DNS rebinding |
+| stdio | 客户端启动服务器子进程并与之通信的传输绑定 |
+| Streamable HTTP | 每条 JSON-RPC 消息作为独立 POST 发送到单个 MCP 端点的传输绑定 |
+| 帧（Frame） | stdio 上一条以换行分隔的 JSON-RPC 消息，其内部不能包含实际换行 |
+| `MCP-Protocol-Version` | 必需请求头，必须等于请求 `_meta` 中的协议版本 |
+| `Mcp-Method` | 镜像请求 JSON-RPC `method` 的必需请求头 |
+| `Mcp-Name` | 在 `tools/call`、`resources/read` 和 `prompts/get` 中镜像 `params.name` 或 `params.uri` 的请求头 |
+| `x-mcp-header` | 工具结构定义中的注解，将参数镜像到 `Mcp-Param-{Name}` 请求头 |
+| Base64 标记（Base64 sentinel） | 无法安全表示为普通 ASCII 头部值时采用的 `=?base64?{value}?=` 编码 |
+| `HeaderMismatch` | 镜像头与正文不一致时返回的 `-32020` 错误，同时使用 HTTP `400` |
+| Origin 校验（Origin validation） | 以 `403` 拒绝不允许的 `Origin`，用于防御 DNS 重绑定的检查 |
 
-## Further Reading
+## 延伸阅读（Further Reading）
 
-- [Transports overview](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports)
-- [stdio transport](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio)
-- [Streamable HTTP transport](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
-- [Tool definitions: x-mcp-header](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#x-mcp-header)
-- `certifications/mcpa/research/mcp-2026-07-28-brief.md`, section 9
-- `phases/13-tools-and-protocols/09-mcp-transports`, which works through the same POST-only contract in more depth
+- [传输概览](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports)
+- [stdio 传输](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio)
+- [Streamable HTTP 传输](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [工具定义：x-mcp-header](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#x-mcp-header)
+- `certifications/mcpa/research/mcp-2026-07-28-brief.md`，第 9 节
+- `phases/13-tools-and-protocols/09-mcp-transports`，更深入地实现同一套仅 POST 契约

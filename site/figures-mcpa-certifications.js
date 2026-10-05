@@ -903,39 +903,39 @@
     var D = 7;
     var svg = stage(560, 232);
     var i;
-    svg.appendChild(txt(8, 16, 'STDIO (SUBPROCESS)', MUTE));
-    svg.appendChild(box(8, 24, 254, 28, 'client process'));
-    svg.appendChild(box(8, 118, 254, 28, 'server (child process)'));
+    svg.appendChild(txt(8, 16, 'STDIO（子进程）', MUTE));
+    svg.appendChild(box(8, 24, 254, 28, '客户端进程'));
+    svg.appendChild(box(8, 118, 254, 28, '服务器（子进程）'));
     svg.appendChild(txt(296, 16, 'STREAMABLE HTTP (POST /mcp)', MUTE));
-    svg.appendChild(box(296, 24, 256, 28, 'client (any HTTP peer)'));
-    svg.appendChild(box(296, 118, 256, 28, 'server (validate + dispatch)'));
+    svg.appendChild(box(296, 24, 256, 28, '客户端（HTTP 对端）'));
+    svg.appendChild(box(296, 118, 256, 28, '服务器（校验并分派）'));
     svg.appendChild(show(txt(68, 80, 'stdin', MUTE), D, 0.05));
     svg.appendChild(send([[60, 52], [60, 116]], D, 0.05, 0.16));
     svg.appendChild(show(txt(358, 80, 'POST /mcp', MUTE), D, 0.05));
     svg.appendChild(send([[350, 52], [350, 116]], D, 0.05, 0.16));
     svg.appendChild(show(txt(158, 80, 'stdout', MUTE), D, 0.22));
     svg.appendChild(send([[150, 116], [150, 52]], D, 0.22, 0.33));
-    svg.appendChild(show(txt(478, 80, 'response', MUTE), D, 0.40));
+    svg.appendChild(show(txt(478, 80, '响应', MUTE), D, 0.40));
     svg.appendChild(send([[470, 116], [470, 52]], D, 0.40, 0.51));
     svg.appendChild(show(txt(226, 100, 'stderr', MUTE), D, 0.40));
     svg.appendChild(send([[220, 116], [220, 52]], D, 0.40, 0.51, MUTE, DASH));
     svg.appendChild(pop([
       svgEl('circle', { cx: 372, cy: 100, r: 7, fill: ERR }),
       txt(372, 104, '!', '#fff', { 'font-size': 9, 'font-weight': 700, 'text-anchor': 'middle' }),
-      txt(384, 104, 'mismatch: 400 + -32020', MUTE)
+      txt(384, 104, '不一致：400 + -32020', MUTE)
     ], 450, 100, D, 0.22));
     svg.appendChild(spot(343, 90, 14, 20, D, 0.22, 0.30, ERR));
     var fnotes = [
-      'protocol semantics are identical on every transport; only the binding differs',
-      'stdio has no header layer: version and capabilities travel only in _meta',
-      'HTTP mirrors method, name, and x-mcp-header params; a mismatch is 400 + -32020'
+      '不同传输保持相同协议语义，仅绑定方式不同',
+      'stdio 无请求头层，版本和能力在 _meta 中传递',
+      'HTTP 镜像 method、name 与 x-mcp-header 参数；不一致返回 400 + -32020'
     ];
     for (i = 0; i < fnotes.length; i++) {
       svg.appendChild(show(txt(8, 178 + i * 16, fnotes[i], SOFT), D, 0.58 + i * 0.08));
     }
-    card(host, D, svg, 'Transports and Headers', 'the same message, two bindings',
-      'Left: stdio transport between a client and a child server process, connected by a stdin line down, a stdout line up, and a dashed stderr line up, with no header layer at all. Right: Streamable HTTP, where a client posts to the server and the server posts back a response; a checkpoint on the request arrow marks where mismatched headers are rejected with HTTP 400 and error code -32020.',
-      'stdio carries every message inline over stdin and stdout, with logs on a separate stderr line and no header layer at all. Streamable HTTP mirrors the method, the tool or resource name, and any x-mcp-header argument into headers so a gateway can route without parsing the body, but the body stays the source of truth: a header that disagrees with it is rejected with HTTP 400 and a HeaderMismatch (-32020) error before the tool ever runs.');
+    card(host, D, svg, '传输与请求头', '同一消息，两种传输绑定',
+      '左侧：客户端经 stdin、stdout 与服务器子进程通信，虚线 stderr 承载日志，没有请求头层。右侧：客户端向 Streamable HTTP 服务器发送 POST，服务器返回响应；请求箭头上的校验点将不一致的请求头拒绝为 HTTP 400 与 -32020。',
+      'stdio 通过 stdin 与 stdout 直接交付消息，stderr 单独记录日志，没有额外请求头层。Streamable HTTP 将方法、工具或资源名及 x-mcp-header 参数镜像到请求头，便于网关路由；正文仍是事实来源，镜像不一致会在工具运行前以 HTTP 400 和 HeaderMismatch（-32020）拒绝。');
   }
 
   function cacheFreshnessFigure(host) {

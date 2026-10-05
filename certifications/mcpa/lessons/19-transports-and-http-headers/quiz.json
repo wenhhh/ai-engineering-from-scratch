@@ -1,78 +1,78 @@
 {
   "lesson": "19-transports-and-http-headers",
-  "title": "Transports and the HTTP Header Contract",
+  "title": "传输与 HTTP 请求头契约（Transports and the HTTP Header Contract）",
   "questions": [
     {
       "stage": "pre",
-      "question": "A team debates whether Streamable HTTP and stdio need separate MCP message formats. What does the 2026-07-28 specification say?",
+      "question": "团队讨论 Streamable HTTP 与 stdio 是否需要不同 MCP 消息格式。2026-07-28 规范的要求是什么？",
       "options": [
-        "Only Streamable HTTP requests carry a protocol version and capabilities; stdio requests do not.",
-        "Streamable HTTP requires a newer JSON-RPC version than the stdio transport can use.",
-        "Each transport binding defines its own private set of methods and result types.",
-        "Message semantics are identical everywhere; only framing and metadata delivery differ."
+        "只有 Streamable HTTP 请求携带版本和能力，stdio 请求不携带",
+        "Streamable HTTP 所需 JSON-RPC 版本比 stdio 支持的更新",
+        "每种传输绑定都定义自己私有的方法集合和结果类型",
+        "各传输的消息语义相同，仅分帧和元数据传递方式有别"
       ],
       "correct": 3,
-      "explanation": "Protocol semantics are identical on every transport; stdio and Streamable HTTP only differ in how messages are framed and how metadata like protocol version and capabilities is carried alongside them."
+      "explanation": "协议语义在不同传输中保持相同。stdio 与 Streamable HTTP 的差异在于消息如何分帧，以及协议版本、能力等信息是否还通过头部镜像交付，不改变方法本身的含义。"
     },
     {
       "stage": "check",
-      "question": "A gateway forwards a tools/call request whose MCP-Protocol-Version header disagrees with the protocol version carried in the request body's _meta. What must the server do?",
+      "question": "网关转发 tools/call，MCP-Protocol-Version 请求头与正文 _meta 中的版本不一致。服务器必须怎样做？",
       "options": [
-        "Reject it with HTTP 400 and a HeaderMismatch JSON-RPC error.",
-        "Mint a fresh Mcp-Session-Id for the request and keep processing normally.",
-        "Reject it with an UnsupportedProtocolVersionError naming the versions it supports.",
-        "Trust the header value and continue processing the request normally."
+        "返回 HTTP 400，并携带 HeaderMismatch JSON-RPC 错误",
+        "为请求生成新的 Mcp-Session-Id，随后按正常流程继续",
+        "返回 UnsupportedProtocolVersionError，列出支持的版本",
+        "相信请求头中的版本值，继续正常处理当前请求"
       ],
       "correct": 0,
-      "explanation": "The MCP-Protocol-Version header must equal the protocol version in the request body's _meta; when they disagree the server rejects the request with HTTP 400 and a HeaderMismatch (-32020) JSON-RPC error."
+      "explanation": "MCP-Protocol-Version 必须等于请求正文 _meta 中的协议版本。两者不一致时应返回 HTTP 400 和 HeaderMismatch（-32020），不能任选一个版本继续执行。"
     },
     {
       "stage": "check",
-      "question": "A tool's inputSchema marks its region parameter with x-mcp-header set to Region, and the call argument for region is the plain ASCII value us-west1. What must the Mcp-Param-Region header contain?",
+      "question": "inputSchema 将 region 参数的 x-mcp-header 设为 Region，调用值是普通 ASCII 字符串 us-west1。Mcp-Param-Region 应携带什么？",
       "options": [
-        "Nothing at all, since x-mcp-header only ever applies to the Mcp-Name header.",
-        "The plain value us-west1, unchanged, since it needs no base64 sentinel encoding.",
-        "The value base64 encoded, because every mirrored parameter header needs encoding.",
-        "The value percent-encoded with URL escapes instead of the base64 sentinel format."
+        "不填任何内容，因为 x-mcp-header 只作用于 Mcp-Name",
+        "原样填写 us-west1，因为该值无须 base64 标记编码",
+        "必须填写 base64 编码，因为所有镜像参数都要求编码",
+        "使用 URL 百分号转义编码，不采用 base64 标记格式"
       ],
       "correct": 1,
-      "explanation": "Header values use the base64 sentinel format only when they cannot be safely represented as plain ASCII, such as non-ASCII characters, control characters, leading or trailing whitespace, or a value matching the sentinel pattern; a plain value like us-west1 is mirrored unchanged."
+      "explanation": "仅在无法安全原样表达时才使用 base64 标记，例如非 ASCII 字符、控制字符、首尾空白或与标记格式冲突。us-west1 不属于这些情况，应保持原值。"
     },
     {
       "stage": "check",
-      "question": "A Streamable HTTP server receives a POST whose Origin header does not match any origin it allows. What does the specification require here?",
+      "question": "Streamable HTTP 服务器收到 POST，其 Origin 不在允许范围内。规范要求怎样处理？",
       "options": [
-        "Respond 401 Unauthorized instead, since Origin is treated as authentication proof.",
-        "Log the mismatch but continue processing the request as usual.",
-        "Respond 403 Forbidden, since this defends against DNS rebinding attacks.",
-        "Accept it anyway if the request also carries a valid bearer token."
+        "返回 401 Unauthorized，因为 Origin 本身就是认证证明",
+        "只记录来源不一致，但继续按原流程处理当前请求",
+        "返回 403 Forbidden，以此防御 DNS 重绑定攻击",
+        "只要同时提供了有效 bearer 令牌，就继续接受请求"
       ],
       "correct": 2,
-      "explanation": "Streamable HTTP servers validate the Origin header on every connection to prevent DNS rebinding attacks and respond 403 Forbidden when it is present and not allowed; Origin validation is a defense in addition to authentication, not a substitute for it."
+      "explanation": "存在但不被允许的 Origin 应被拒绝，返回 403 Forbidden，以降低 DNS 重绑定风险。来源检查是身份认证之外的额外防线，有效令牌不意味着可以忽略它。"
     },
     {
       "stage": "post",
-      "question": "A client sends an HTTP GET to the MCP endpoint, expecting the old standalone event stream to open. How does a modern 2026-07-28 server respond?",
+      "question": "客户端向 MCP 端点发送 GET，期待打开旧式独立事件流。现代 2026-07-28 服务器如何响应？",
       "options": [
-        "With 404 Not Found, since GET was never part of any MCP transport.",
-        "By opening an SSE stream and sending an endpoint event, as before.",
-        "By minting a fresh Mcp-Session-Id and starting a new session for it.",
-        "With 405 Method Not Allowed, since the modern endpoint only accepts POST."
+        "返回 404 Not Found，因为 GET 从未属于任何 MCP 传输",
+        "像旧版一样打开 SSE 流，并发送 endpoint 事件",
+        "生成新的 Mcp-Session-Id，然后建立对应会话",
+        "返回 405 Method Not Allowed，现代端点仅接受 POST"
       ],
       "correct": 3,
-      "explanation": "The 2026-07-28 Streamable HTTP transport removed the standalone GET stream and protocol sessions; a modern server answers GET or DELETE on the MCP endpoint with 405 Method Not Allowed instead of opening the deprecated HTTP+SSE event stream."
+      "explanation": "2026-07-28 的 Streamable HTTP 移除了独立 GET 流和协议会话。现代端点对 GET 或 DELETE 返回 405 Method Not Allowed，不再按旧 HTTP+SSE 模式打开事件流。"
     },
     {
       "stage": "post",
-      "question": "Why does an accepted notification POST return 202 Accepted with no body, instead of a JSON-RPC result?",
+      "question": "接受通知 POST 时，为什么返回无正文的 202 Accepted，而不返回 JSON-RPC 结果？",
       "options": [
-        "Because a notification never gets a JSON-RPC reply; only its delivery is acknowledged.",
-        "Because notifications always fail validation, so the server returns nothing useful.",
-        "Because 202 itself carries a JSON-RPC result whose resultType is accepted.",
-        "Because the client already learns the outcome from the Mcp-Method header alone."
+        "通知不接收 JSON-RPC 回复，这里只确认传输已接受",
+        "通知始终无法通过校验，因此服务器不返回有用内容",
+        "202 本身已经携带 resultType 为 accepted 的结果",
+        "客户端仅凭 Mcp-Method 请求头就能知道最终结果"
       ],
       "correct": 0,
-      "explanation": "A notification has no id and never receives a JSON-RPC response; the transport instead acknowledges its delivery with HTTP 202 Accepted and no body, which is a transport-level outcome rather than a JSON-RPC result carrying a resultType."
+      "explanation": "通知没有 id，也不会收到 JSON-RPC 响应。HTTP 202 Accepted 和空正文只表示传输层接受了通知，不是携带某个 resultType 的 JSON-RPC 结果。"
     }
   ]
 }
