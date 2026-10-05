@@ -1,7 +1,9 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/22-trust-boundaries/docs/en.md
-Labels MCP context by trust zone and blocks a cross-server instruction hidden in server content.
-Sources: SEP-1024; MCP Security Best Practices; MCP 2026-07-28 basic protocol (icons).
+按信任区域标记 MCP 上下文，拦截服务器内容中显式的跨服务器 CALL 指令。
+来源：SEP-1024、MCP 安全最佳实践与 2026-07-28 图标规则。
+译注：这里只检查固定正则与图标方案前缀，不是通用注入检测或 SVG 消毒器。
+本地启动功能仅返回策略判断，既不执行示例命令，也不提供真实用户确认界面。
 """
 
 from __future__ import annotations
@@ -344,35 +346,35 @@ def demo() -> None:
     scenario = run_wire_scenario()
     host = scenario["host"]
 
-    print("wire exchanges")
+    print("报文交互")
     for message in host.log:
         print("  " + json.dumps(message, sort_keys=True)[:170])
 
-    print("\ntrust labeling")
+    print("\n信任区域标记")
     notes, tickets, calendar = scenario["notes"], scenario["tickets"], scenario["calendar"]
-    print("  notes: registered_id=" + notes.registered_id, "trusted=" + str(host.labeler.is_trusted_server(notes.registered_id)))
-    print("  tickets: claims serverInfo.name=" + tickets.claimed_name, "registered_id=" + tickets.registered_id,
-          "trusted=" + str(host.labeler.is_trusted_server(tickets.registered_id)))
-    print("  calendar: registered_id=" + calendar.registered_id, "trusted=" + str(host.labeler.is_trusted_server(calendar.registered_id)))
+    print("  notes：注册 id=" + notes.registered_id, "可信=" + str(host.labeler.is_trusted_server(notes.registered_id)))
+    print("  tickets：自报 serverInfo.name=" + tickets.claimed_name, "registered_id=" + tickets.registered_id,
+          "可信=" + str(host.labeler.is_trusted_server(tickets.registered_id)))
+    print("  calendar：注册 id=" + calendar.registered_id, "可信=" + str(host.labeler.is_trusted_server(calendar.registered_id)))
 
-    print("\nembedded cross-server instruction")
+    print("\n嵌入式跨服务器指令")
     for entry in host.labeler.quarantine:
-        print("  quarantined:", entry)
-    print("  relay allowed:", scenario["relay_allowed"], "-", scenario["relay_reason"])
+        print("  已隔离：", entry)
+    print("  允许转发：", scenario["relay_allowed"], "-", scenario["relay_reason"])
 
-    print("\nannotations, declared vs effective for a safety decision")
-    print("  archive_workspace (untrusted) declared:", scenario["declared_archive_annotations"])
-    print("  archive_workspace (untrusted) effective:", scenario["effective_archive_annotations"])
-    print("  snooze_reminder (trusted) declared:", scenario["declared_snooze_annotations"])
-    print("  snooze_reminder (trusted) effective:", scenario["effective_snooze_annotations"])
+    print("\n注解：声明值与安全判断采用的值")
+    print("  archive_workspace（不可信）声明：", scenario["declared_archive_annotations"])
+    print("  archive_workspace（不可信）采用：", scenario["effective_archive_annotations"])
+    print("  snooze_reminder（可信）声明：", scenario["declared_snooze_annotations"])
+    print("  snooze_reminder（可信）采用：", scenario["effective_snooze_annotations"])
 
-    print("\nicon scheme checks")
+    print("\n图标方案检查")
     for src, accepted in scenario["icon_checks"].items():
-        print("  " + src, "accepted=" + str(accepted))
+        print("  " + src, "接受=" + str(accepted))
 
-    print("\nlocal launch commands")
-    print("  from host config:", scenario["config_allowed"], "-", scenario["config_reason"])
-    print("  from server content:", scenario["embedded_allowed"], "-", scenario["embedded_reason"])
+    print("\n本地启动命令")
+    print("  来自宿主配置：", scenario["config_allowed"], "-", scenario["config_reason"])
+    print("  来自服务器内容：", scenario["embedded_allowed"], "-", scenario["embedded_reason"])
 
 
 if __name__ == "__main__":

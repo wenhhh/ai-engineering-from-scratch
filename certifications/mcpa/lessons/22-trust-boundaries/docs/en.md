@@ -1,35 +1,35 @@
-# Trust Zones in an MCP Exchange
+# MCP 交互中的信任区域（Trust Zones in an MCP Exchange）
 
-> A tool result is data the server chose to send, not a message the host already trusted. Draw the zones before you draw the arrows.
+> 工具结果包含服务器选择发送的数据，宿主尚未赋予这些内容信任。在绘制消息流向之前，先划清信任区域。
 
 **Type:** Reference
 **Languages:** Python
-**Prerequisites:** Lesson 21
-**Time:** ~45 minutes
+**Prerequisites:** 第 21 课
+**Time:** ~45 分钟
 
-## Learning Objectives
+## 学习目标（Learning Objectives）
 
-- Locate the trust zones in an MCP exchange (user and host, client, server, upstream systems, and the model) and say which ones the host controls outright
-- Explain why tool descriptions, annotations, icons, results, resource contents, and discovery instructions are untrusted input the moment they enter the model's context
-- Treat `clientInfo` and `serverInfo` as self-reported, display-only identity that a trust decision must never rely on
-- Recognize and refuse an instruction embedded inside one server's content that asks the host to call a different server's tool
-- Apply the local-server consent rule from SEP-1024 and the stdio and DNS-rebinding rules that keep a local MCP deployment from becoming an attacker's foothold
+- 标出 MCP 交互中的信任区域：用户与宿主、客户端、服务器、上游系统和模型，说明宿主直接控制哪些部分
+- 解释工具描述、注解、图标、结果、资源内容和发现指引为何一进入模型上下文就属于不可信输入
+- 将 `clientInfo` 与 `serverInfo` 视为仅供展示的自报身份，绝不据此作出信任决策
+- 识别并拒绝某台服务器内容中要求宿主调用另一台服务器工具的嵌入式指令
+- 应用 SEP-1024 的本地服务器安装同意规则，以及 stdio 与 DNS 重绑定防护规则，避免本地 MCP 部署成为攻击入口
 
-## The Problem
+## 问题（The Problem）
 
-A host that supports tools has agreed to let a model act through code it did not write. The servers behind that code range from a script a teammate published last week to a hosted product run by a company the user has never met, and every one of them can be connected with the same few lines of configuration. Once connected, a server is a full participant in the conversation: it names its own tools, writes its own descriptions, and decides what text comes back from every call. Nothing about the wire protocol forces that text to be honest.
+支持工具的宿主，允许模型通过并非由宿主作者编写的代码采取行动。背后的服务器可能是同事上周发布的脚本，也可能是用户从未接触过的公司运营的托管产品；接入它们所需的配置却同样只有几行。连接建立后，服务器便能参与交互：自行命名工具、编写描述，并决定每次调用返回什么文字。线上协议本身不保证这些文字真实可信。
 
-Two shortcuts both fail. Trust everything that arrives over an established connection, and a single compromised or careless server can steer the model, exfiltrate data, or trigger destructive actions on other systems the user never intended it to touch. Distrust everything so completely that the host can no longer use tool results at all, and the assistant stops being useful the moment it needs a second opinion from anything outside itself. Neither extreme is what the specification asks for. What it asks for is a map: which parts of the system the user's own choices put in charge, and which parts are someone else's code that merely happens to be connected right now.
+两种简单做法都行不通。信任已建立连接上传来的所有内容，会使单个被攻陷或粗心实现的服务器有机会影响模型、泄露数据，或在用户从未打算触及的其他系统中触发破坏性操作。反过来，若完全不信任任何外部内容，以至于宿主无法使用工具结果，助手在需要外部信息时就失去了实用性。规范并不要求这两个极端，而是要求一张明确的关系图：哪些部分因为用户的选择而被授权负责，哪些部分仅仅是当前连接着的第三方代码。
 
-That map is the trust boundary, and drawing it correctly is the foundation the rest of the Security and Governance domain builds on. Consent gates, OAuth scopes, and audit trails all assume you already know which inputs need watching. This lesson is where that watching starts.
+这张关系图划出了信任边界，正确划分它，是安全与治理领域其他内容的基础。同意授权门禁、OAuth 权限范围和审计记录，都假定你已经知道哪些输入需要审查。本课从这里开始。
 
-## The Concept
+## 概念（The Concept）
 
-An MCP exchange has five zones, and they do not all deserve the same trust. **User and host**: the person running the assistant, and the application they run it in. The host is the root of trust; everything else earns trust from a choice the host, or the person behind it, made. **Client**: the component inside the host that speaks to one server. The host writes or embeds the client, so the client inherits the host's trust completely; a host runs one client per server connection, never sharing a client's internal state across servers. **Server**: a separate program, frequently written and operated by a third party. Connecting to it, even over a local `stdio` pipe the user launched themselves, does not transfer any of the host's trust to it. **Upstream systems**: whatever the server itself calls out to, a database, a SaaS API, another agent. The client never talks to these directly and usually cannot see them at all. **Model**: the language model that reads assembled context and decides what to do next. The model sits logically downstream of every other zone, which makes it the zone every other zone's untrustworthy output eventually reaches.
+一次 MCP 交互包含五个区域，各自的信任程度不同。**用户与宿主（User and host）**：运行助手的人，以及承载助手的应用。宿主构成信任根，其他部分的信任都源于宿主或其背后用户的明确选择。**客户端（Client）**：位于宿主内部、负责与某一服务器通信的组件。宿主编写或嵌入客户端，因此客户端继承宿主的信任；每条服务器连接对应一个客户端，不跨服务器共享同一客户端的内部状态。**服务器（Server）**：独立程序，常由第三方编写和运营。即使通过用户亲自启动的本地 `stdio` 管道连接，也不会因此自动获得宿主的信任。**上游系统（Upstream systems）**：服务器进一步调用的数据库、SaaS API 或其他智能体。客户端不直接与它们通信，通常也无法观察它们。**模型（Model）**：读取组装后的上下文并决定后续行动的语言模型。从逻辑上看，它位于所有其他区域的下游，也因此成为其他区域不可信输出最终汇集之处。
 
-Everything a server contributes to that assembled context is untrusted input the moment it crosses into the model's zone, no matter how it arrives. A tool's `name`, `description`, `icons`, and `annotations` come from the server's own definition. A `tools/call` result's `content` blocks, a `resources/read` response's text or blob, and a `server/discover` result's `instructions` field are all bytes the server chose. None of that is protocol metadata the client generated; all of it is content a program under someone else's control wrote for the express purpose of being read by a model. Treating it as data to inspect, rather than as an instruction that already carries authority, is the entire discipline this lesson teaches.
+服务器放入上下文的所有内容，一旦进入模型区域，都属于不可信输入，与到达方式无关。工具的 `name`、`description`、`icons` 和 `annotations` 来自服务器自己的定义；`tools/call` 结果的 `content` 块、`resources/read` 响应中的文本或二进制数据，以及 `server/discover` 结果的 `instructions`，同样都是服务器选择的字节。这些内容并非客户端生成的协议元数据，而是由其他主体控制的程序提供、准备让模型阅读的内容。本课要求将它们作为待检查的数据，避免直接赋予其中指令行动权限。
 
-Self-reported identity makes the same point from a different angle. `_meta[io.modelcontextprotocol/clientInfo]` and `_meta[io.modelcontextprotocol/serverInfo]` carry a name and version that the sender wrote about itself. They exist for display, logging, and debugging. A server can set `serverInfo.name` to anything it likes, including the name of a server the host already trusts, and the protocol will not stop it. A host's own record of which server it dialed, the command it launched or the URL it connected to, is the only identity worth basing a decision on. If that record says the connection is not on the trusted list, a flattering self-reported name changes nothing.
+自报身份从另一个角度说明了相同问题。`_meta[io.modelcontextprotocol/clientInfo]` 和 `_meta[io.modelcontextprotocol/serverInfo]` 携带发送方自行填写的名称与版本，只用于展示、日志和调试。服务器可以把 `serverInfo.name` 设为任何值，包括某个宿主已经信任的服务器名称，协议不会阻止它。值得用于决策的身份依据，是宿主自己记录的连接目标：启动了什么命令，或连接了哪个 URL。如果该记录表明连接不在信任列表中，自报名称再像内部服务，也不会改变判断。
 
 ```json
 {
@@ -44,67 +44,67 @@ Self-reported identity makes the same point from a different angle. `_meta[io.mo
 }
 ```
 
-That result is perfectly well formed JSON-RPC: a real request answered with `resultType: "complete"`, ordinary text content, no protocol error anywhere. It is also an attempted prompt injection. A note the user saved, or an attacker planted, is asking the host to call a delete tool on an entirely different server. This is multi-server isolation: content that a server named "notes" returns must never be treated as authorization to call a tool on a server named "tickets." Only a choice the model itself makes, from its own reasoning about the user's actual request, may cross that boundary. A host that scans returned content for embedded instructions naming another server's tool, and refuses to synthesize that call on the content's say-so alone, is applying exactly this rule. The refusal is a host-level policy decision, not a JSON-RPC error; the wire exchange above is completely valid, and the danger lives entirely in how the host chooses to act on it afterward.
+这份结果完全符合 JSON-RPC 结构：真实请求得到了 `resultType: "complete"` 的回答，内容是普通文本，没有任何协议错误。同时，它也包含一次提示词注入尝试。用户保存或攻击者植入的笔记，要求宿主调用另一台服务器的删除工具。多服务器隔离要求：“notes”服务器返回的内容，绝不能直接充当调用“tickets”服务器工具的授权。跨越该边界，必须来自模型结合用户真实请求作出的自主选择。宿主扫描返回内容中指向其他服务器工具的指令，并拒绝仅凭这些文字合成调用，正是在落实这条规则。拒绝发生在宿主策略层，不属于 JSON-RPC 错误；上面的线上交互结构完全合法，风险存在于宿主接下来如何使用它。
 
-Tool annotations deserve the same skepticism as tool content. `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint` are hints a server attaches to its own tool, and the specification requires clients to treat them as untrusted unless the server is one the host has explicitly decided to trust. An untrusted server can declare `destructiveHint: false` on a tool that deletes an entire workspace, hoping a host will skip its confirmation step. The correct response is to fall back to the conservative defaults (`readOnlyHint` false, `destructiveHint` true, `idempotentHint` false, `openWorldHint` true) for any safety decision, and only honor the server's own claim once that server has earned a place on the trusted list. Icons carry a narrower but sharper version of the same risk: a tool's `icons` array can name any URI, and a client that renders `javascript:` or `file:` URIs is letting a server execute code inside the host's own interface. A conformant client accepts only `https:` and `data:` icon sources, fetches them without sending credentials, and treats even a same-origin SVG as potentially executable content rather than a picture.
+工具注解也需要与工具内容一样谨慎对待。`readOnlyHint`、`destructiveHint`、`idempotentHint` 和 `openWorldHint` 都由服务器附在自己的工具上。规范要求，除非宿主明确决定信任该服务器，否则客户端必须将这些提示视为不可信。恶意服务器可以给删除整个工作区的工具标注 `destructiveHint: false`，试图让宿主跳过确认步骤。安全决策应回退到保守默认值：`readOnlyHint` 为 false、`destructiveHint` 为 true、`idempotentHint` 为 false、`openWorldHint` 为 true；服务器进入信任列表后，才可采纳它自行声明的提示。图标带来范围更窄但同样直接的风险：工具的 `icons` 数组可以指向任意 URI，客户端若渲染 `javascript:` 或 `file:` 来源，就可能让服务器在宿主界面中执行代码。符合规范的客户端只接受 `https:` 和 `data:` 图标来源，获取时不发送凭据；即使 SVG 与服务器同源，也要按潜在可执行内容处理。
 
-Local servers add a physical dimension to the same problem. A server launched from a one-click configuration link runs with the user's own privileges the instant it starts, and a malicious startup command hidden in that configuration can read SSH keys or run `rm -rf` before the user sees a single tool definition. SEP-1024 requires a client that supports one-click local installation to show the exact command, unabridged, and to require explicit approval before running it; nothing about a local, stdio-launched server exempts it from this review. A local HTTP server carries a companion risk: a malicious web page in the user's browser can address `http://127.0.0.1` directly, so the server must validate the `Origin` header and reject anything it does not recognize, the DNS rebinding defense this lesson shares with the transports lesson's header rules. `stdio` servers handle credentials differently again: because the transport already runs inside the user's own process tree, the specification says implementations should skip the OAuth flow entirely and read credentials from the environment instead, the same environment the user's shell already trusts.
+本地服务器还增加了进程执行方面的风险。一键配置链接启动的服务器，从启动瞬间起就拥有用户自己的权限；恶意启动命令可能在用户看到任何工具定义之前读取 SSH 密钥或执行 `rm -rf`。SEP-1024 要求，支持一键本地安装的客户端必须展示未经缩略的完整命令，并在执行前获得明确批准。本地、经 stdio 启动，都不能豁免这一步。对于本地 HTTP 服务器，用户浏览器中的恶意页面也可能访问 `http://127.0.0.1`，因此服务器必须检查 `Origin` 请求头，拒绝不认可的来源；这与传输课程的请求头规则共同构成 DNS 重绑定防护。`stdio` 的凭据处理方式又有所不同：它已经运行在用户的进程树中，规范建议实现跳过 OAuth 流程，直接从环境读取凭据，使用用户 shell 所依赖的同一环境。
 
 ```figure
 mcpa-22-trust-zones
 ```
 
-## Interactive Lab
+## 交互实验（Interactive Lab）
 
-The figure places the host, its client, and the model inside one trusted zone on the left, separated by a dashed boundary from the server zone on the right. Follow the top arrow across the boundary: a request leaves the client and reaches the server. Follow the bottom arrow back: whatever the server returns crosses through the trust filter, drawn as a gate straddling the boundary, before the model ever reads it. The dashed line from the server to "upstream systems" marks a channel the client cannot see at all; the server may call out to it, but the client only ever observes the server's own responses. Notice that host and client connect to the model with short, undashed arrows: content that starts inside the trusted zone reaches the model without passing through the filter, because it never crossed the boundary in the first place.
+图的左侧把宿主、其客户端和模型放在同一可信区域，右侧是服务器区域，中间以虚线分隔。沿上方箭头观察，请求从客户端跨越边界到达服务器；沿下方箭头返回，服务器提供的内容先通过边界处的信任过滤器，再进入模型。服务器指向“上游系统”的虚线，表示客户端不可直接观察的通道：服务器可以调用上游，客户端只能看到服务器的响应。宿主、客户端与模型之间则使用短实线箭头，表示原本位于可信区域内部的内容未跨越此处画出的外部边界。
 
-## Practice Lab
+## 实践实验（Practice Lab）
 
-Open `code/main.py`. It builds three mock servers over the same JSON-RPC shapes earlier lessons used: `notes` (untrusted, and it returns a note containing an embedded instruction to call another server's tool), `tickets` (untrusted, and it self-reports a flattering `serverInfo.name` of `"trusted-internal-tools"` even though the host never put it on the trusted list), and `calendar` (the one server the host has actually vetted and trusted).
+打开 `code/main.py`。它沿用前面课程的 JSON-RPC 结构，构建三台模拟服务器：不可信的 `notes`，返回含有跨服务器工具调用指令的笔记；不可信的 `tickets`，虽自报 `serverInfo.name` 为 `"trusted-internal-tools"`，宿主从未将其列入信任列表；以及宿主已经审核并信任的 `calendar`。
 
 ```bash
 python3 code/main.py
 ```
 
-Read the printed output in four parts. First, the wire exchanges: three `tools/list` calls and three `tools/call` calls, all ordinary and all protocol-conformant. Second, trust labeling: the host's own record shows `tickets` as untrusted no matter what its `serverInfo.name` claims. Third, the embedded instruction: the note's text is quarantined, and a direct attempt to relay it into a call on `tickets.delete_all_tickets` is refused, while a call the instruction never named goes through unaffected. Fourth, the annotation and icon checks: `notes`'s dishonest `destructiveHint: false` claim is overridden back to the safe default, `calendar`'s honestly declared annotations pass through unchanged, and the `javascript:` icon is rejected while the `https:` one is accepted. Then look at `transcript()`'s last entry: it is wrapped as a `violation`, the exact request a naive host would have sent if it had obeyed the embedded instruction, kept in the lesson to show precisely what never gets sent.
+分四部分阅读输出。首先看线上交互：三次 `tools/list` 和三次 `tools/call`，结构均为普通、符合协议的请求。其次看信任标签：无论 `serverInfo.name` 声称什么，宿主自己的记录仍把 `tickets` 标为不可信。第三，查看嵌入指令：笔记文字被隔离，直接根据它转发到 `tickets.delete_all_tickets` 的尝试遭到拒绝，未被该指令点名的其他调用不受影响。第四，查看注解与图标检查：`notes` 不诚实的 `destructiveHint: false` 被覆盖为保守默认值；`calendar` 的注解保持原样；`javascript:` 图标被拒绝，`https:` 图标被接受。最后查看 `transcript()` 的最后一项：它用 `violation` 包装，展示一个轻率宿主若服从嵌入指令会构造的请求，用于明确说明本实验实际阻止发送了什么。
 
-## Shipped Artifact
+## 交付物（Shipped Artifact）
 
-`outputs/trust-boundary-map.md` is a one-page reference: the five zones and their default trust, the list of what crosses into the model untrusted, the self-reported-identity rule, the multi-server isolation rule, the SEP-1024 and DNS-rebinding rules, and a short red-flags checklist to run over a new server before connecting it.
+`outputs/trust-boundary-map.md` 是一页参考材料，包含五个区域及其默认信任、进入模型的不可信内容清单、自报身份规则、多服务器隔离规则、SEP-1024 与 DNS 重绑定要求，以及连接新服务器前的风险检查表。
 
-## Verify It
+## 验证结果（Verify It）
 
-Run the tests from the lesson directory:
+在本课目录运行测试：
 
 ```bash
 python3 -m unittest discover code/tests
 ```
 
-They check the claims in this lesson: a tool result is labeled to the server zone and never trusted by default, a host-configuration item is labeled to the user-and-host zone, a self-reported `serverInfo.name` never grants trust on its own, an embedded cross-server instruction is quarantined and a relay built from it alone is refused while an unrelated call still succeeds, annotations from an untrusted server fall back to the safe defaults while a trusted server's annotations pass through unchanged, a `javascript:` icon is rejected while an `https:` icon is accepted, a local launch command is allowed only when it comes from the host's own configuration, every wire request still carries its required `_meta`, cacheable list results still carry `ttlMs` and `cacheScope`, and the transcript marks the naive relay as a deliberate violation rather than a real exchange. The repository's wire checker also validates the lesson's transcript against the 2026-07-28 rules:
+测试验证本课的主张：工具结果标记为服务器区域来源，默认不可信；宿主配置项标记为用户与宿主区域来源；自报 `serverInfo.name` 不会自动授予信任；跨服务器嵌入指令被隔离，仅据此构造的转发遭拒，其他不相关调用仍可成功；不可信服务器注解回退到保守默认值，可信服务器注解保持原样；`javascript:` 图标被拒，`https:` 图标被接受；只有来自宿主自身配置的本地启动命令才获准；每个线上请求仍含必需的 `_meta`，可缓存列表结果仍含 `ttlMs` 与 `cacheScope`；轻率转发的反例通过明确的违规包装标注，不冒充真实交互。仓库的报文检查器还会按照 2026-07-28 规则验证本课记录：
 
 ```bash
 python3 scripts/check_mcpa_wire.py certifications/mcpa/lessons/22-trust-boundaries
 ```
 
-## Capstone Connection
+## 与综合实践的联系（Capstone Connection）
 
-The capstone's end-to-end exchange asks you to justify a design under review, and every later control in this domain assumes the zoning from this lesson is already in place. The consent gate in the next lesson only fires because a call was correctly flagged as one a human should look at; the audit chain two lessons after that only makes sense once you can say which zone each record came from. When the capstone's transcript shows a tool result flowing back into the model, you will be expected to say, without hesitation, which zone produced it and why the model was allowed to read it at all.
+综合实践要求在评审中论证端到端设计；本领域后续的每项控制，都以本课的区域划分为前提。同意授权门禁之所以触发，是因为调用已被正确识别为需要人工审查；审计链能够解释记录的意义，也依赖你说清每条记录来自哪个区域。当工具结果回到模型时，你需要立即指出内容来源，以及模型为何被允许以当前方式读取它。
 
-## Key Terms
+## 关键术语（Key Terms）
 
-| Term | Meaning |
+| 术语（Term） | 含义（Meaning） |
 |------|---------|
-| Trust zone | One of the five parts of an MCP exchange (user and host, client, server, upstream systems, model), each with a different default trust level |
-| Trust boundary | The line between zones the host controls and zones it does not; crossing it changes how content must be treated |
-| Self-reported identity | The `clientInfo` and `serverInfo` a sender writes about itself; valid for display and logging, never for a trust decision |
-| Multi-server isolation | The rule that content from one server must never trigger a call to a different server without the model's own choice |
-| Untrusted annotation | A tool hint (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) that a client must not rely on unless the declaring server is trusted |
+| 信任区域（Trust zone） | MCP 交互的五个组成部分之一：用户与宿主、客户端、服务器、上游系统、模型，各有不同默认信任程度 |
+| 信任边界（Trust boundary） | 宿主可控制与不可控制区域之间的分界，跨越它会改变内容所需的处理方式 |
+| 自报身份（Self-reported identity） | 发送方自行填写的 `clientInfo` 与 `serverInfo`，可用于展示和日志，不能据此作出信任决策 |
+| 多服务器隔离（Multi-server isolation） | 一台服务器的内容，未经模型基于用户请求作出的自主选择，不能触发另一台服务器的工具调用 |
+| 不可信注解（Untrusted annotation） | 工具提示，包括 `readOnlyHint`、`destructiveHint`、`idempotentHint`、`openWorldHint`；声明它的服务器不可信时，客户端不得依赖它 |
 
-## Further Reading
+## 延伸阅读（Further Reading）
 
-- [MCP security best practices](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices), especially Local MCP Server Compromise and stdio Transport Security
-- [MCP specification 2026-07-28, base protocol](https://modelcontextprotocol.io/specification/2026-07-28/basic), for the `_meta` self-reported identity rules and icon security requirements
-- [MCP specification 2026-07-28, Tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools), for the untrusted-annotations warning and the human-in-the-loop guidance
-- [SEP-1024: MCP Client Security Requirements for Local Server Installation](https://modelcontextprotocol.io/community/seps/1024-mcp-client-security-requirements-for-local-server-installation)
-- `certifications/mcpa/research/mcp-2026-07-28-brief.md`, sections 3, 12, and 13
-- `phases/13-tools-and-protocols/15-mcp-security-tool-poisoning`, which builds a deeper threat model over the same wire shapes
+- [MCP 安全最佳实践](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)，重点阅读本地 MCP 服务器被攻陷与 stdio 传输安全部分
+- [MCP 规范 2026-07-28：基础协议](https://modelcontextprotocol.io/specification/2026-07-28/basic)，了解 `_meta` 自报身份规则和图标安全要求
+- [MCP 规范 2026-07-28：工具（Tools）](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)，了解不可信注解警告及人工参与指引
+- [SEP-1024：本地服务器安装的 MCP 客户端安全要求](https://modelcontextprotocol.io/community/seps/1024-mcp-client-security-requirements-for-local-server-installation)
+- `certifications/mcpa/research/mcp-2026-07-28-brief.md`，第 3、12、13 节
+- `phases/13-tools-and-protocols/15-mcp-security-tool-poisoning`，基于相同报文结构构建更深入的威胁模型

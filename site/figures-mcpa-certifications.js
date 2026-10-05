@@ -1013,18 +1013,18 @@
   function trustZonesFigure(host) {
     var D = 7;
     var svg = stage(560, 230);
-    svg.appendChild(txt(91, 18, 'trusted zone', MUTE, MID));
-    svg.appendChild(txt(380, 18, 'untrusted zone', MUTE, MID));
+    svg.appendChild(txt(91, 18, '可信区域', MUTE, MID));
+    svg.appendChild(txt(380, 18, '不可信区域', MUTE, MID));
     svg.appendChild(pth('M8 26L174 26L174 206L8 206Z', RULE, DASH));
     svg.appendChild(ln(190, 26, 190, 206, RULE, DASH));
-    svg.appendChild(txt(196, 34, 'trust boundary', MUTE));
-    svg.appendChild(box(20, 40, 140, 36, 'host', 'the user\'s app'));
-    svg.appendChild(box(20, 88, 140, 36, 'client', 'one per server'));
-    svg.appendChild(box(230, 94, 110, 36, 'server', 'third party'));
-    svg.appendChild(box(390, 94, 140, 36, 'upstream systems', 'once removed'));
-    svg.appendChild(box(20, 156, 140, 40, 'model', 'sees labeled data'));
+    svg.appendChild(txt(196, 34, '信任边界', MUTE));
+    svg.appendChild(box(20, 40, 140, 36, '宿主', '用户的应用'));
+    svg.appendChild(box(20, 88, 140, 36, '客户端', '每台服务器一个'));
+    svg.appendChild(box(230, 94, 110, 36, '服务器', '第三方'));
+    svg.appendChild(box(390, 94, 140, 36, '上游系统', '间接访问'));
+    svg.appendChild(box(20, 156, 140, 40, '模型', '读取带来源标记的数据'));
     svg.appendChild(pth('M190 90L206 108L190 126L174 108Z', BP, { fill: SURF, 'stroke-width': 2 }));
-    svg.appendChild(txt(195, 142, 'trust filter', MUTE, MID));
+    svg.appendChild(txt(195, 142, '信任过滤', MUTE, MID));
     svg.appendChild(send([[90, 76], [90, 88]], D, 0.03, 0.13, BP));
     svg.appendChild(send([[160, 98], [230, 98]], D, 0.15, 0.25, BP));
     svg.appendChild(send([[340, 112], [390, 112]], D, 0.31, 0.41, MUTE, DASH));
@@ -1034,9 +1034,9 @@
     svg.appendChild(packet(route([[190, 118], [160, 118]]), D, 0.63, 0.75, BP));
     svg.appendChild(send([[90, 124], [90, 156]], D, 0.77, 0.85, BP));
     svg.appendChild(spot(20, 156, 140, 40, D, 0.85, 0.89, BP));
-    card(host, D, svg, 'Trust Zones in an MCP Exchange', 'host and client trusted, server and upstream untrusted, the model reads only labeled content',
-      'Host, client, and model sit inside a trusted zone on the left, connected by short arrows. A dashed trust boundary separates them from the server zone on the right. A request crosses the boundary to the server. Content returning from the server crosses back through a trust filter marked untrusted before the model reads it. The server connects onward to upstream systems that the client never sees directly.',
-      'The host and the client it owns sit with the model inside one trust domain. A request crosses the dashed boundary to reach the server; whatever the server returns crosses back through the trust filter, marked untrusted, before the model reads it. The server may reach further upstream systems that the client never observes directly.');
+    card(host, D, svg, 'MCP 交互中的信任区域', '宿主与客户端可信，服务器及上游默认不可信，模型读取带来源标记的内容',
+      '左侧可信区域包含宿主、客户端和模型，以短箭头连接。虚线边界将它们与右侧服务器隔开。请求跨边界发送，响应返回时经过信任过滤并标注不可信，再进入模型。服务器可进一步调用客户端无法直接观察的上游。',
+      '宿主及其客户端与模型位于同一信任域。请求跨虚线到达服务器；返回内容通过信任过滤器，在模型读取前标为不可信。服务器还可能访问客户端无法直接观察的上游系统。');
   }
 
   function oauthFlowFigure(host) {

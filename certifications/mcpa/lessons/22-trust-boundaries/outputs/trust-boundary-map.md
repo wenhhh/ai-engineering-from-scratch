@@ -1,49 +1,49 @@
-# Trust Boundary Map
+# 信任边界图谱（Trust Boundary Map）
 
-A one-page reference for the MCPA "Security and Governance" domain, aligned to MCP 2026-07-28.
+面向 MCPA“安全与治理”领域的一页参考，对齐 MCP 2026-07-28。
 
-## The five zones
+## 五个区域
 
-| Zone | What it is | Default trust |
+| 区域 | 定义 | 默认信任 |
 |------|------------|----------------|
-| User and host | The person, and the application they run | Root of trust; every other zone earns trust from a choice made here |
-| Client | The component inside the host that talks to one server | Fully trusted; the host owns and embeds it |
-| Server | A separate program, often third party, local or remote | Untrusted by default, even over a local stdio pipe |
-| Upstream systems | Whatever the server itself calls out to | Untrusted, and usually invisible to the client entirely |
-| Model | The language model reading assembled context | Downstream of every zone; must treat server-origin content as data, not instruction |
+| 用户与宿主 | 使用者及其运行的应用 | 信任根，其他区域的信任来自这里作出的选择 |
+| 客户端 | 宿主内负责与某台服务器通信的组件 | 可信，由宿主拥有并嵌入 |
+| 服务器 | 本地或远程的独立程序，常由第三方提供 | 默认不可信，本地 stdio 管道也不例外 |
+| 上游系统 | 服务器进一步调用的系统 | 不可信，通常完全无法被客户端观察 |
+| 模型 | 阅读组装后上下文的语言模型 | 位于所有区域下游；服务器来源内容应按数据处理，不能自动赋予指令权限 |
 
-## What crosses into the model untrusted
+## 进入模型的不可信内容
 
-- Tool `name`, `description`, `icons`, and `annotations`
-- `tools/call` result `content` blocks and `structuredContent`
-- `resources/read` text and blob contents
-- `server/discover` `instructions` text
-- Anything embedded inside any of the above, including text that looks like an instruction
+- 工具的 `name`、`description`、`icons` 和 `annotations`
+- `tools/call` 结果的 `content` 块与 `structuredContent`
+- `resources/read` 返回的文本与二进制内容
+- `server/discover` 中的 `instructions` 文本
+- 上述内容中嵌入的任何信息，包括看起来像指令的文字
 
-## Rules to apply
+## 应用规则
 
-- **Self-reported identity**: `clientInfo` and `serverInfo` are for display, logging, and debugging only. A trust decision uses the host's own record of which server it connected, never the name the connection claims for itself.
-- **Untrusted annotations**: treat `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint` as untrusted unless the declaring server is on the host's trusted list. Fall back to the safe defaults (false, true, false, true) for any safety decision otherwise.
-- **Icon safety**: accept only `https:` and `data:` icon URIs. Reject `javascript:`, `file:`, `ftp:`, and any other scheme. Fetch without credentials and treat SVG payloads as potentially executable.
-- **Multi-server isolation**: an instruction embedded inside one server's content must never, by itself, justify a call to a different server's tool. Only a choice the model makes on its own may cross that boundary, and that choice still goes through the consent gate for a side-effecting call.
-- **Local server consent (SEP-1024)**: a client offering one-click local server installation must show the exact command, unabridged, and require explicit user approval before running it.
-- **DNS rebinding**: a local HTTP server validates the `Origin` header and rejects anything it does not recognize, rather than trusting any request that reaches `127.0.0.1`.
-- **stdio credentials**: read credentials from the environment. Do not run the OAuth authorization flow over a stdio transport.
+- **自报身份**：`clientInfo` 和 `serverInfo` 仅用于展示、日志和调试。信任决策根据宿主记录的实际连接目标，不根据对端自称的名称。
+- **不可信注解**：声明服务器不在宿主信任列表时，`readOnlyHint`、`destructiveHint`、`idempotentHint` 和 `openWorldHint` 都不可信。安全判断回退到保守默认值，依次为 false、true、false、true。
+- **图标安全**：只接受 `https:` 和 `data:` 图标 URI，拒绝 `javascript:`、`file:`、`ftp:` 及其他方案。获取时不发送凭据，SVG 按潜在可执行内容处理。
+- **多服务器隔离**：一台服务器内容中的指令，不能独立构成调用另一台服务器工具的理由。跨边界调用须源于模型基于用户请求的自主选择，有副作用时仍经过同意门禁。
+- **本地服务器同意（SEP-1024）**：一键安装本地服务器前，客户端必须展示未经缩略的完整命令，并获得用户明确批准。
+- **DNS 重绑定**：本地 HTTP 服务器检查 `Origin`，拒绝不认可的来源，不能仅因请求到达 `127.0.0.1` 就信任它。
+- **stdio 凭据**：从环境读取凭据，不在 stdio 传输上运行 OAuth 授权流程。
 
-## Red flags checklist
+## 风险信号检查清单
 
-- Tool result content contains an instruction naming a different server or tool
-- An icon URI uses a scheme other than `https` or `data`
-- A `destructiveHint: false` claim is trusted from a server that is not on the allow list
-- A local launch command was read from returned content instead of the host's own configuration
-- A local HTTP server accepts requests regardless of their `Origin` header
-- `serverInfo.name` is used anywhere in an authorization or trust decision
+- 工具结果包含点名另一台服务器或另一工具的指令
+- 图标 URI 使用 `https` 或 `data` 之外的方案
+- 不在允许列表中的服务器声称 `destructiveHint: false`，客户端却直接采信
+- 本地启动命令来自返回内容，而非宿主自己的配置
+- 本地 HTTP 服务器不检查 `Origin` 就接受请求
+- 任一授权或信任决策使用了 `serverInfo.name`
 
-## Remember for the exam
+## 考试要点
 
-- `clientInfo` and `serverInfo` are never a security decision, only display.
-- Tool annotations are hints, not guarantees, even from a server the host trusts a little.
-- A local server compromise scenario traces back to SEP-1024's consent requirement.
-- The fix for an embedded cross-server instruction is refusal at the host, not a JSON-RPC error; the wire exchange carrying it can be perfectly valid.
+- `clientInfo` 和 `serverInfo` 只供展示等用途，不能充当安全决策依据。
+- 工具注解始终属于提示，不能直接等同于行为保证。
+- 本地服务器被攻陷的安装场景，应追溯 SEP-1024 的同意要求。
+- 跨服务器嵌入指令应由宿主拒绝；承载它的线上消息可能完全合法，不能靠 JSON-RPC 错误来表达内容风险。
 
-Source: `certifications/mcpa/research/mcp-2026-07-28-brief.md`, sections 3, 12, and 13.
+来源：`certifications/mcpa/research/mcp-2026-07-28-brief.md`，第 3、12、13 节。
