@@ -1,4 +1,4 @@
-// MCPA 03–26: mount the real runtime and reference snippets without a browser.
+// MCPA 03–33: mount the real runtime and reference snippets without a browser.
 // These checks protect SVG structure and animation attributes, not pixel layout.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -34,6 +34,13 @@ const FIGURES = [
   ["24-client-registration-and-identity", "mcpa-24-registration-paths", "registrationPathsFigure"],
   ["25-consent-and-least-privilege", "mcpa-25-consent-gates", "consentGatesFigure"],
   ["26-risk-and-safety-controls", "mcpa-26-attack-surface", "attackSurfaceFigure"],
+  ["27-auditability-and-observability", "mcpa-27-trace-propagation", "tracePropagationFigure"],
+  ["28-roles-and-adoption", "mcpa-28-roles-map", "rolesMapFigure"],
+  ["29-operational-use-cases", "mcpa-29-use-case-matrix", "useCaseMatrixFigure"],
+  ["30-the-extensions-framework", "mcpa-30-extension-negotiation", "extensionNegotiationFigure"],
+  ["31-mcp-apps", "mcpa-31-app-sandbox", "appSandboxFigure"],
+  ["32-registry-gateways-and-sdk-tiers", "mcpa-32-registry-flow", "registryGatewayFigure"],
+  ["33-mcpa-capstone-readiness", "mcpa-33-capstone-flow", "capstoneFlowFigure"],
 ];
 const EXPECTED_LAYOUTS = {
   "mcpa-03-envelope": {
@@ -131,6 +138,34 @@ const EXPECTED_LAYOUTS = {
   "mcpa-26-attack-surface": {
     "runtime": "dfc766b35e9e5eb3c6d7c072e83fae0d69ac17a94a3cfab49e7a63538d8423e6",
     "snippet": "131456148ce58969dab0862eff3711da6f6d96120ba1d09a01ff43a4bf193f11"
+  },
+  "mcpa-27-trace-propagation": {
+    "runtime": "91d05f9ff57ae96adcd324ccf0fc0b64703ebe95ce072173d422ffef0222c214",
+    "snippet": "6bedbf91a347df2e61ea27e207a138b1a450c32e9c05732d5b531e48af5c2cf3"
+  },
+  "mcpa-28-roles-map": {
+    "runtime": "2da0eb0349a82eb34d5c4ccfad6d22df5806437986fccdfe025a616bed3a6ee9",
+    "snippet": "a823f6c76da37008359c633a64a3f462454f1c22d1eaad22824731b223fa4561"
+  },
+  "mcpa-29-use-case-matrix": {
+    "runtime": "1e21598bce1bc9621e9b55bbe0347e4ce56602d55dcc9bbf6827aab1b46bf352",
+    "snippet": "1436684d269f53bbeb680ce5532e6899f9839bb0469aeec62527159c94b923c2"
+  },
+  "mcpa-30-extension-negotiation": {
+    "runtime": "24cdecf83a2026f908c992d7795d9edf62e43d6af35c6c98e0ae758d7d997f38",
+    "snippet": "9d57cc5cb44fa579f302c7a0c3586c8574e471a66b6dd3c03350d99ace62d97f"
+  },
+  "mcpa-31-app-sandbox": {
+    "runtime": "78dab97b120bbbf30055a3c1ae54e66adaea9d6c83635147334d013a1940f3a3",
+    "snippet": "4f051289577790a3727e3cfeb08e082e2470f047a94bcd1129ff3c7b7340ce59"
+  },
+  "mcpa-32-registry-flow": {
+    "runtime": "cab75b632d3efe12992a68026da3ad7c0a3e4f51dde5e9d7980079998a1be38b",
+    "snippet": "92c7b2c7bd4873ef8451ee656489110b0c8af4e1634395d193d7ed8232ae15e8"
+  },
+  "mcpa-33-capstone-flow": {
+    "runtime": "eaebbce8c521a1f55f5bf6e4126d1c78fdc3c6ff1d7b9c56ae4f6e45cf00a5ea",
+    "snippet": "868679484c03c4014d9ba37db488efa4743e61d568a9ea7eaa10a5b21b61592a"
   }
 };
 

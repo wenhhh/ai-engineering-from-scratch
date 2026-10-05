@@ -45,3 +45,23 @@ test('pending lessons have a visible notice and certification readers keep sourc
   assert.ok(source.includes('if (langPicker) langPicker.hidden = false;'));
   assert.ok(source.includes("currentLang() !== 'en' && certificationLesson"));
 });
+
+// An empty lesson backlog must not turn the whole fork into a completion claim.
+test('completed MCPA lesson layer retains assessment and project backlog', () => {
+  assert.equal(sync.completedMCPALessons.length, 34);
+  assert.deepEqual(sync.pendingMCPALessons, []);
+  assert.equal(sync.pendingAssessments.length, 4);
+  assert.equal(sync.pendingAssessmentQuestions, 210);
+  assert.equal(sync.pendingProjects.length, 48);
+  const source = fs.readFileSync(path.join(__dirname, 'lesson.html'), 'utf8');
+  const expression = source.match(/var pending = (currentLang\(\) !== 'en' && sync && Array\.isArray\(sync\.pendingMCPALessons\)[\s\S]*?);/);
+  assert.ok(expression, 'evaluate the real reader notice expression');
+  function pending(metadata, lessonPath, language) {
+    return vm.runInNewContext(expression[1], { sync: metadata, lessonPath, currentLang: () => language });
+  }
+  for (const lesson of sync.completedMCPALessons) assert.equal(pending(sync, lesson, 'zh-CN'), false);
+  const sample = sync.completedMCPALessons[0];
+  const unfinished = { ...sync, pendingMCPALessons: [sample] };
+  assert.equal(pending(unfinished, sample, 'zh-CN'), true);
+  assert.equal(pending(unfinished, sample, 'en'), false);
+});
