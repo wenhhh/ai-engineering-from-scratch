@@ -38,7 +38,7 @@ test('completed MCPA file receipts cover each lesson and match current bytes', (
   }
 });
 
-test('MCPA 09-14 translated quizzes preserve the pinned source stages and answer positions', () => {
+test('MCPA 09-20 translated quizzes preserve the pinned source stages and answer positions', () => {
   // Copied from c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca, not inferred from translations.
   const answers = {
     '09-reading-server-manifests': [2, 3, 0, 1, 2, 3],
@@ -47,6 +47,12 @@ test('MCPA 09-14 translated quizzes preserve the pinned source stages and answer
     '12-the-resources-primitive': [0, 1, 2, 3, 0, 1],
     '13-prompts-and-completion': [0, 1, 2, 3, 0, 1],
     '14-multi-round-trip-requests-and-elicitation': [2, 3, 0, 1, 2, 3],
+    '15-deprecated-client-features': [1, 2, 3, 0, 1, 2],
+    '16-notifications-and-subscriptions': [2, 3, 0, 1, 2, 3],
+    '17-tool-invocation-lifecycle': [1, 2, 3, 0, 1, 2],
+    '18-error-handling': [1, 2, 3, 0, 1, 2],
+    '19-transports-and-http-headers': [3, 0, 1, 2, 3, 0],
+    '20-caching-and-pagination': [3, 0, 1, 2, 3, 0],
   };
   for (const [slug, expected] of Object.entries(answers)) {
     const quiz = JSON.parse(fs.readFileSync(path.join(root, 'certifications/mcpa/lessons', slug, 'quiz.json'), 'utf8'));
@@ -61,4 +67,23 @@ test('MCPA 09-14 translated quizzes preserve the pinned source stages and answer
       }
     }
   }
+});
+
+// Keep the known upstream grading defect visible; hash parity alone is not accuracy.
+test('MCPA upstream answer-key conflict remains explicitly disclosed', () => {
+  const issue = (sync.knownUpstreamIssues || []).find(entry => entry.id === 'mcpa-17-q03-upstream-answer-key');
+  assert.ok(issue, 'known upstream defect must remain in the completion metadata');
+  assert.equal(issue.status, 'unresolved-preserved-with-visible-warning');
+  assert.equal(issue.upstreamCommit, sync.upstreamCommit);
+  assert.equal(issue.questionIndex, 2);
+  assert.equal(issue.preservedCorrectIndex, 3);
+  assert.equal(issue.evidenceSupportedIndex, 1);
+  const quiz = JSON.parse(fs.readFileSync(path.join(root, issue.path), 'utf8'));
+  const question = quiz.questions[issue.questionIndex];
+  assert.equal(question.correct, issue.preservedCorrectIndex);
+  assert.match(question.question, /上游答案键存在勘误/);
+  assert.match(question.explanation, /应选择第二项/);
+  assert.match(question.explanation, /自动判分不应作为/);
+  assert.match(question.options[1], /execute.*isError.*true/);
+  assert.match(question.options[3], /validate.*-32602/);
 });

@@ -1,4 +1,4 @@
-// MCPA 03–14: mount the real runtime and reference snippets without a browser.
+// MCPA 03–20: mount the real runtime and reference snippets without a browser.
 // These checks protect SVG structure and animation attributes, not pixel layout.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -22,6 +22,12 @@ const FIGURES = [
   ['12-the-resources-primitive', 'mcpa-12-resource-read', 'resourceReadFigure'],
   ['13-prompts-and-completion', 'mcpa-13-prompt-template', 'promptTemplateFigure'],
   ['14-multi-round-trip-requests-and-elicitation', 'mcpa-14-mrtr', 'mrtrFigure'],
+  ['15-deprecated-client-features', 'mcpa-15-deprecation-timeline', 'deprecationTimelineFigure'],
+  ['16-notifications-and-subscriptions', 'mcpa-16-subscription-stream', 'subscriptionStreamFigure'],
+  ['17-tool-invocation-lifecycle', 'mcpa-17-lifecycle', 'toolLifecycleFigure'],
+  ['18-error-handling', 'mcpa-18-error-taxonomy', 'errorTaxonomyFigure'],
+  ['19-transports-and-http-headers', 'mcpa-19-transports', 'transportsFigure'],
+  ['20-caching-and-pagination', 'mcpa-20-cache-freshness', 'cacheFreshnessFigure'],
 ];
 const EXPECTED_LAYOUTS = {
   "mcpa-03-envelope": {
@@ -71,6 +77,30 @@ const EXPECTED_LAYOUTS = {
   "mcpa-14-mrtr": {
     "runtime": "45152e19a720157f8d46ee26a42e7b7ee9643a957b153b6f760067846f0a5034",
     "snippet": "8aaf648479755a7d55831380a9a61eb2ed514dc06ed12d939424aa5efa6aae2c"
+  },
+  "mcpa-15-deprecation-timeline": {
+    "runtime": "24aca2f03f3380e49544884314793b8d220ab81c5cb9409342a93824683ee08f",
+    "snippet": "9f013d6ca489ab3f8d536875d2572977d051c874ff21fa1e4f9f2ee5854fe86b"
+  },
+  "mcpa-16-subscription-stream": {
+    "runtime": "032fc802f9e4ebf4a279d4632e04e994df1f2592c9df4a1f07fd6a4cf855c653",
+    "snippet": "142d35c35dd6d513b4c9101576eae548639e581fe3abfe9ba1f793cbfce16594"
+  },
+  "mcpa-17-lifecycle": {
+    "runtime": "86a5fcbaccf6d20f15ef4d3c21f43e35c4e19eb8af6d4061e360c49929d37099",
+    "snippet": "7f77ef88e12724fe93c1ac7fda8059a0073d4ff6d27087846d0c4709b72fbd90"
+  },
+  "mcpa-18-error-taxonomy": {
+    "runtime": "c02c876385a5d5bf7c73d80b82468ca32c5ab8d9c7d3bd348b93c1c21ba05f85",
+    "snippet": "920b3a235a61ccaac9d03ae5718c1ffa9f90c628ee66c8e5d68a0231a76f6bb0"
+  },
+  "mcpa-19-transports": {
+    "runtime": "103d59283af1fbf3c8a83bc4bc807a4b93f4fffecf41894cf4ee23b30f7f8b52",
+    "snippet": "a5475c9f51d6097297f31a0787974d8fe6f27b99b4f382c5ae7c65dbbc0a3c10"
+  },
+  "mcpa-20-cache-freshness": {
+    "runtime": "b89d36e21c4c9ba704aa4b075ed479551cb70029f704d5803c99a2c8a0ede409",
+    "snippet": "bef5064c2706b5fe0dcbe0eb97471f5ba7607d4004e2566bd1cfd2112ea192b7"
   }
 };
 
