@@ -1,7 +1,10 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/23-oauth-authorization/docs/en.md
-OAuth 2.1 authorization guarding one MCP tool call.
-Sources: MCP 2026-07-28 Authorization; OAuth 2.1; RFCs 7636, 8414, 8707, 9207, and 9728.
+用 OAuth 2.1 授权数据模拟守卫一次 MCP 工具调用。
+来源：MCP 2026-07-28 授权；RFC 7636、8414、8707、9207、9728。
+译注：元数据和令牌均为本地样本，不发起网络授权，也不轮换真实凭据。
+令牌表只演示查找与受众校验，未实现真实签名、有效期和权限范围验证。
+演示生成 state，但没有完整的授权回调 state 验证流程。
 """
 
 from __future__ import annotations
@@ -354,17 +357,17 @@ def transcript() -> list[Any]:
 
 def demo() -> None:
     flow = simulate_authorization_flow()
-    print("Protected Resource Metadata discovery order (no WWW-Authenticate header)")
+    print("受保护资源元数据发现顺序（没有 WWW-Authenticate 请求头）")
     for url in flow["prm_urls"]:
         print("  " + url)
-    print("Authorization server metadata discovery order (path issuer)")
+    print("授权服务器元数据发现顺序（签发者含路径）")
     for url in flow["as_urls"]:
         print("  " + url)
-    print("PKCE code_challenge (S256):", flow["authorization_request"].code_challenge)
-    print("resource indicator on the authorization request:", flow["authorization_request"].resource)
-    print("resource indicator on the token request:        ", flow["token_request"].resource)
+    print("PKCE 挑战值 code_challenge（S256）：", flow["authorization_request"].code_challenge)
+    print("授权请求的资源指示符：", flow["authorization_request"].resource)
+    print("令牌请求的资源指示符：", flow["token_request"].resource)
     print()
-    print("MCP side: unauthenticated call, then the same call with a valid token")
+    print("MCP 交互：先无令牌调用，再用有效样本令牌重试")
     for entry in transcript():
         print("  " + json.dumps(entry, sort_keys=True)[:180])
 

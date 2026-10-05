@@ -1043,14 +1043,14 @@
     var D = 8;
     var svg = stage(560, 228);
     [
-      [46, '1. tools/call with no token', 'mcp server', 'tools/call, no Authorization header', MUTE, DASH, '401 + WWW-Authenticate: resource_metadata=...', ERR, false, 0.04],
-      [122, '2. discover, PKCE, authorize', 'auth server', 'PRM + AS metadata + S256 challenge + resource + state', BP, null, 'code + iss checked against the recorded issuer', BP, false, 0.32],
-      [198, '3. retry with a bearer token', 'mcp server', 'tools/call, Authorization: Bearer <token>', BP, null, '200, resultType complete (audience validated)', BP, true, 0.58]
+      [46, '1. tools/call 未带令牌', 'MCP 服务器', 'tools/call，未带 Authorization', MUTE, DASH, '401 + WWW-Authenticate: resource_metadata=...', ERR, false, 0.04],
+      [122, '2. 发现、PKCE 与授权', '授权服务器', '资源与授权元数据 + S256 + resource + state', BP, null, '核对 code 与 iss，匹配已记录签发者', BP, false, 0.32],
+      [198, '3. 携 bearer 令牌重试', 'MCP 服务器', 'tools/call, Authorization: Bearer <token>', BP, null, '200，resultType complete（受众已验证）', BP, true, 0.58]
     ].forEach(function (lane) {
       var y = lane[0];
       var a = lane[9];
       svg.appendChild(txt(16, y - 22, lane[1], INK, { 'font-size': 12, 'font-weight': 700 }));
-      svg.appendChild(box(16, y - 12, 84, 24, 'client'));
+      svg.appendChild(box(16, y - 12, 84, 24, '客户端'));
       svg.appendChild(box(460, y - 12, 84, 24, lane[2]));
       svg.appendChild(show(txt(280, y - 8, lane[3], SOFT, MID), D, a));
       svg.appendChild(send([[100, y], [460, y]], D, a, a + 0.09, lane[4], lane[5]));
@@ -1058,9 +1058,9 @@
       svg.appendChild(packet(route([[460, y], [100, y]]), D, a + 0.11, a + 0.2, lane[7]));
       if (lane[8]) svg.appendChild(spot(458, y - 14, 88, 28, D, a + 0.2, a + 0.26, BP));
     });
-    card(host, D, svg, 'Authorizing an MCP Request', 'a 401, a round trip to the authorization server, then a bearer-authenticated retry',
-      'Three lanes. Top: the client calls tools/call with no token and the server replies HTTP 401 with a WWW-Authenticate header naming the Protected Resource Metadata URL, no JSON-RPC body. Middle: the client discovers Protected Resource Metadata and authorization server metadata, generates a PKCE S256 pair, and the authorization server returns a code and an iss value the client checks against what it recorded. Bottom: the client retries the same tools/call with an Authorization Bearer header and the server returns a complete result after validating the token audience.',
-      'Rejection happens at the HTTP layer with no JSON-RPC body. The middle lane resolves entirely outside the MCP wire: Protected Resource Metadata, authorization server metadata, PKCE, and an iss check the client applies itself. Only the retried tools/call, now carrying a bearer token whose audience matches this server, reaches the tool.');
+    card(host, D, svg, 'MCP 请求授权', '收到 401 后访问授权服务器，再携 bearer 令牌重试',
+      '三条通道：上方无令牌 tools/call 被 HTTP 401 拒绝，WWW-Authenticate 指出资源元数据地址，无 JSON-RPC 正文。中间发现资源和授权服务器元数据，生成 PKCE S256，并核对返回的授权码与 iss。下方携带 bearer 令牌重试，受众验证通过后返回 complete。',
+      '拒绝发生在 HTTP 层，没有 JSON-RPC 正文。中间的资源元数据、授权服务器发现、PKCE 与 iss 检查都在 MCP 报文之外完成。只有携带面向本服务器有效令牌的重试，才会到达工具处理器。');
   }
 
   function registrationPathsFigure(host) {
