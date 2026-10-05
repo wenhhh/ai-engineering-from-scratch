@@ -1,7 +1,8 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/10-model-interaction-flow/docs/en.md
-A scripted model driving one host loop over a mock server.
-Sources: MCP 2026-07-28 Tools and multi round-trip requests (MRTR) pages.
+用脚本化模型驱动宿主循环，并与模拟服务器交互。
+来源：MCP 2026-07-28 Tools 与多轮往返请求（MRTR）页面。
+保留模型选择规则、确认结果和报文原值，仅翻译说明性展示文本。
 """
 
 from __future__ import annotations
@@ -383,17 +384,17 @@ def transcript() -> list[dict]:
 
 def demo() -> None:
     result = run_session()
-    print("wire transcript (host to client to server)")
+    print("报文记录（宿主到客户端，再到服务器）")
     for message in result.transcript:
         print("  " + json.dumps(message, sort_keys=True)[:170])
-    print("\nconfirmation gate: inputs shown to a human before a destructive call")
+    print("\n确认门禁：破坏性调用发送前向用户展示输入")
     for entry in result.gate_log:
         decision = "approved" if entry["approved"] else "denied"
         print(f"  {entry['tool']}{entry['arguments']} -> {decision}")
-    print("\nclosed:", result.closed)
-    print("denied:", result.denied)
-    print("unsupported:", result.unsupported)
-    print("\nfinal answer handed back to the user")
+    print("\n已关闭：", result.closed)
+    print("已拒绝：", result.denied)
+    print("不支持：", result.unsupported)
+    print("\n最终交给用户的答案")
     print(" ", result.final_answer)
 
 

@@ -537,18 +537,18 @@
   function modelInteractionFlowFigure(host) {
     var D = 9;
     var svg = stage(560, 296);
-    svg.appendChild(box(6, 26, 90, 44, 'user asks'));
-    svg.appendChild(box(104, 26, 116, 44, 'host: context'));
-    svg.appendChild(box(228, 26, 112, 44, 'model selects'));
-    svg.appendChild(box(348, 26, 104, 44, 'confirm gate', undefined, BP));
-    svg.appendChild(box(460, 26, 94, 44, 'server'));
+    svg.appendChild(box(6, 26, 90, 44, '用户提问'));
+    svg.appendChild(box(104, 26, 116, 44, '宿主：上下文'));
+    svg.appendChild(box(228, 26, 112, 44, '模型选择'));
+    svg.appendChild(box(348, 26, 104, 44, '确认门禁', undefined, BP));
+    svg.appendChild(box(460, 26, 94, 44, '服务器'));
     svg.appendChild(arrow([[96, 48], [104, 48]], BP));
     svg.appendChild(arrow([[220, 48], [228, 48]], BP));
     svg.appendChild(arrow([[340, 48], [348, 48]], BP));
     svg.appendChild(arrow([[452, 48], [460, 48]], BP));
-    svg.appendChild(txt(410, 18, 'approved', MUTE));
+    svg.appendChild(txt(410, 18, '已批准', MUTE));
     svg.appendChild(rct(20, 110, 140, 40, MUTE, 'none', DASH));
-    svg.appendChild(txt(28, 134, 'held (denied)'));
+    svg.appendChild(txt(28, 134, '留在本地（拒绝）'));
     svg.appendChild(arrow([[507, 70], [75, 180]], BP));
     svg.appendChild(arrow([[507, 70], [230, 180]], BP));
     svg.appendChild(arrow([[507, 70], [415, 180]], BP));
@@ -556,7 +556,7 @@
     svg.appendChild(packet(route([[96, 48], [460, 48]]), D, 0.03, 0.17, BP));
     svg.appendChild(spot(348, 26, 104, 44, D, 0.13, 0.17, BP));
     svg.appendChild(send([[402, 70], [90, 110]], D, 0.19, 0.24, MUTE));
-    svg.appendChild(show(txt(20, 160, 'denied, never sent', MUTE), D, 0.2));
+    svg.appendChild(show(txt(20, 160, '已拒绝，未发送', MUTE), D, 0.2));
     svg.appendChild(packet(route([[507, 70], [75, 180]]), D, 0.26, 0.31, BP));
     svg.appendChild(pop([box(20, 180, 110, 44, 'complete')], 75, 202, D, 0.31, 0.37));
     svg.appendChild(packet(route([[507, 70], [230, 180]]), D, 0.37, 0.42, BP));
@@ -564,14 +564,14 @@
     svg.appendChild(packet(route([[507, 70], [415, 180]]), D, 0.48, 0.53, BP));
     svg.appendChild(pop([box(330, 180, 170, 44, 'input_required')], 415, 202, D, 0.53, 0.59));
     svg.appendChild(send([[230, 180], [230, 80], [284, 80], [284, 70]], D, 0.59, 0.64, MUTE, DASH));
-    svg.appendChild(show(txt(236, 112, 'retry, corrected args', MUTE), D, 0.6));
+    svg.appendChild(show(txt(236, 112, '修正参数后重试', MUTE), D, 0.6));
     svg.appendChild(send([[415, 180], [415, 86], [300, 86], [300, 70]], D, 0.63, 0.68, MUTE, DASH));
-    svg.appendChild(show(txt(330, 240, 'retry, new id, requestState echoed', MUTE), D, 0.64));
+    svg.appendChild(show(txt(330, 240, '新 id 重试，原样回传 requestState', MUTE), D, 0.64));
     svg.appendChild(packet(route([[75, 224], [85, 250]]), D, 0.68, 0.73, BP));
-    svg.appendChild(pop([box(10, 250, 150, 36, 'answer to user')], 85, 268, D, 0.73, 0.79));
-    card(host, D, svg, 'Model Interaction Flow', 'context, selection, confirmation, call, and back',
-      'A user request flows through a host that builds model context, a model that selects a tool and drafts arguments, and a confirmation gate. An approved call reaches the server; a denied one is held and never sent. The server can return a complete result that becomes the answer, a tool execution error that sends the model back to correct its arguments, or an input required result that sends the host to gather an answer and retry with a new id and the same requestState.',
-      'The loop has one branch the wire never sees: a denied confirmation stops before the client sends anything. Of the branches that reach the server, a tool execution error and an input required result both return control to the model, but only the input required branch is a retry with a new id and an echoed requestState; a protocol error also returns control to the model, with nothing to correct, so the loop does not send it again.');
+    svg.appendChild(pop([box(10, 250, 150, 36, '回答用户')], 85, 268, D, 0.73, 0.79));
+    card(host, D, svg, '模型交互流程', '上下文、选择、确认、调用与结果反馈',
+      '用户请求经宿主构建上下文、模型选择工具并拟定参数，再进入确认门禁。批准后调用到达服务器，拒绝则留在本地不发送。服务器可以返回形成答案的完整结果、让模型修正参数的工具执行错误，或要求宿主收集输入、用新 id 和原样 requestState 重试的 input_required。',
+      '被拒确认在客户端发送前终止，不会成为调用报文。已到达服务器的分支中，工具执行错误和 input_required 都会把控制权交回模型；MRTR 分支除使用新 id 外，还需原样回传 requestState。协议错误也交回控制权，但不能靠原样重复修复，因此循环不重发同一请求。');
   }
 
   function toolCallFigure(host) {
