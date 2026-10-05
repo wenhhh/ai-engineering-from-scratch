@@ -1,62 +1,62 @@
-# Resource Design Guide
+# 资源设计指南（Resource Design Guide）
 
-A one-page reference for designing and reviewing MCP resources, aligned to MCP 2026-07-28.
+设计与审查 MCP 资源的一页参考，对齐 MCP 2026-07-28。
 
-## The three methods
+## 三个方法
 
-| Method | Returns | Cacheable |
+| 方法 | 返回内容 | 是否可缓存 |
 |---|---|---|
-| `resources/list` | The resource catalog visible to the caller: uri, name, description, mimeType, icons | Yes: ttlMs, cacheScope |
-| `resources/templates/list` | RFC 6570 URI templates for families of resources | Yes: ttlMs, cacheScope |
-| `resources/read` | One or more content items in `contents` for a given uri | Yes: ttlMs, cacheScope |
+| `resources/list` | 调用方可见资源目录：uri、name、description、mimeType、icons | 是，携带 ttlMs、cacheScope |
+| `resources/templates/list` | 适用于资源族的 RFC 6570 URI 模板 | 是，携带 ttlMs、cacheScope |
+| `resources/read` | 在 `contents` 中返回指定 uri 的一个或多个内容项 | 是，携带 ttlMs、cacheScope |
 
-## Choosing a URI scheme
+## 选择 URI 方案
 
-| Scheme | Use it when | Notes |
+| 方案 | 适用情况 | 注意事项 |
 |---|---|---|
-| `https://` | A capable client can fetch the same bytes directly from the web itself | Prefer another scheme if the server is the only path to the content |
-| `file://` | Content behaves like a filesystem | Need not map to a real filesystem; sanitize every path segment |
-| `git://` | Content is version-controlled | Identify the ref in the authority or path, not in a query string |
-| Custom | Anything else | Must follow RFC 3986; namespace it to the server's domain |
+| `https://` | 客户端可直接从网页获取相同字节 | 服务器是唯一访问路径时，宜采用其他方案 |
+| `file://` | 内容表现为文件系统结构 | 不必对应真实文件系统，每个路径片段都要校验 |
+| `git://` | 内容受版本控制 | 在 authority 或路径中标识 ref，不放在查询字符串中 |
+| 自定义 | 其他情况 | 遵循 RFC 3986，并用服务器所属领域限定命名空间 |
 
-## Content shape
+## 内容结构
 
-- Text: `{"uri": ..., "mimeType": ..., "text": ...}`
-- Binary: `{"uri": ..., "mimeType": ..., "blob": "<base64>"}`
-- A single read may return more than one item in `contents` (for example, a directory-like resource returning every file underneath it).
+- 文本：`{"uri": ..., "mimeType": ..., "text": ...}`
+- 二进制：`{"uri": ..., "mimeType": ..., "blob": "<base64>"}`
+- 单次读取可以在 `contents` 中返回多项，例如目录类资源返回其下多个文件。
 
-## Error handling checklist
+## 错误处理清单
 
-- [ ] A missing or invalid resource returns JSON-RPC error `-32602` (Invalid params), never `-32601` and never `-32002`.
-- [ ] `error.data.uri` names the resource that was requested.
-- [ ] A missing resource never comes back as a complete result with an empty `contents` array.
-- [ ] Internal failures use `-32603`, not a resource-shaped error.
-- [ ] A client still recognizes legacy `-32002` from older servers, even though a 2026-07-28 server must not emit it.
+- [ ] 缺失或无效资源返回 JSON-RPC 错误 `-32602`（Invalid params），不能使用 `-32601` 或 `-32002`。
+- [ ] `error.data.uri` 标明请求的资源。
+- [ ] 资源不存在时，不返回带空 `contents` 数组的 complete 结果。
+- [ ] 内部失败使用 `-32603`，不能冒充资源不存在。
+- [ ] 客户端仍识别旧服务器的 `-32002`，但 2026-07-28 服务器不能发送该代码。
 
-## Cache scope decision table
+## 缓存范围决策表
 
-| Content | cacheScope | Typical ttlMs |
+| 内容 | cacheScope | 典型 ttlMs |
 |---|---|---|
-| A public catalog or changelog identical for every caller | `public` | Minutes to hours |
-| A resource that depends on the authenticated caller | `private` | Seconds to a few minutes |
-| Content that changes on every read | either | `0` |
+| 对所有调用方完全相同的公开目录或变更日志 | `public` | 数分钟至数小时 |
+| 内容依赖已认证调用方的资源 | `private` | 数秒至数分钟 |
+| 每次读取都会变化的内容 | 两者均可，按授权范围选择 | `0` |
 
-`cacheScope` is a sharing boundary, not access control. Authorize every read regardless of what the cache hints say.
+`cacheScope` 定义共享边界，本身不提供访问控制。无论缓存提示如何，每次读取仍须授权。
 
-## Security checklist
+## 安全检查清单
 
-- [ ] Validate every URI before it reaches storage or a database query.
-- [ ] Sanitize path segments against a synthetic root, for example `posixpath.normpath("/" + tail)`, so a `..` sequence can never resolve outside that root.
-- [ ] Authorize each read individually; a resource visible in `resources/list` is not automatically readable by every caller.
-- [ ] Encode binary content as base64 in `blob`, never embed raw bytes in `text`.
-- [ ] Treat resource content as untrusted data once it reaches the model, not as instructions.
+- [ ] URI 进入存储或数据库查询前先校验。
+- [ ] 按虚拟根目录清理路径，例如 `posixpath.normpath("/" + tail)`，确保 `..` 序列不能解析到该根目录之外。
+- [ ] 每次读取独立授权；资源在 `resources/list` 中可见，不等于所有调用方自动有权读取。
+- [ ] 二进制内容先编码为 base64，再放入 `blob`，不能把原始字节塞进 `text`。
+- [ ] 资源进入模型时按不可信数据处理，不能提升为指令。
 
-## Remember for the exam
+## 考试要点
 
-- Resources are application-driven: the host chooses when one enters context, not the model.
-- `-32602` is the modern not-found code, carrying `data.uri`; `-32002` is legacy-only.
-- An empty `contents` array is never a valid way to report a missing resource.
-- `resources/read` is one of the six operations whose complete results must carry `ttlMs` and `cacheScope`.
-- The modern subscription request is `subscriptions/listen` with a `resourceSubscriptions` filter, not the retired `resources/subscribe`.
+- 资源由应用驱动，宿主决定何时放入上下文，模型不负责这一选择。
+- `-32602` 是现代版本的资源不存在错误码，携带 `data.uri`；`-32002` 仅用于兼容旧版。
+- 空 `contents` 数组不能用来报告资源不存在。
+- `resources/read` 属于六种完整结果必须携带 `ttlMs` 和 `cacheScope` 的操作。
+- 现代订阅使用带 `resourceSubscriptions` 过滤器的 `subscriptions/listen`，替代已移除的 `resources/subscribe`。
 
-Source: `certifications/mcpa/research/mcp-2026-07-28-brief.md`, section 10.
+来源：`certifications/mcpa/research/mcp-2026-07-28-brief.md`，第 10 节。

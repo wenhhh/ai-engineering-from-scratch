@@ -1,8 +1,8 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/12-the-resources-primitive/docs/en.md
-A resource server over an in-memory project tree with a URI template, binary contents, traversal
-protection, and cache hints.
-Sources: MCP 2026-07-28 Resources page; RFC 6570; RFC 3986.
+基于内存项目树的资源服务器，演示 URI 模板、二进制内容、路径边界与缓存提示。
+来源：MCP 2026-07-28 Resources 页面、RFC 6570 和 RFC 3986。
+本例使用内存资源，不将本地路径模拟等同于真实存储的完整访问控制。
 """
 
 from __future__ import annotations
@@ -314,7 +314,7 @@ def transcript() -> list[dict]:
 
 def demo() -> None:
     client = run_scenario()
-    print("workspace resource server: %d wire messages" % len(client.log))
+    print("工作区资源服务器：%d 条报文" % len(client.log))
     for message in client.log:
         print("  " + json.dumps(message, sort_keys=True)[:160])
 

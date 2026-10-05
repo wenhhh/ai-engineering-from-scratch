@@ -606,23 +606,23 @@
     var svg = stage(560, 232);
     svg.appendChild(rct(224, 76, 150, 64));
     svg.appendChild(txt(234, 96, 'resources/read', INK, BOLD));
-    svg.appendChild(txt(234, 112, 'sanitize against root', MUTE));
-    svg.appendChild(txt(234, 128, 'then look up the uri', MUTE));
+    svg.appendChild(txt(234, 112, '按根目录校验路径', MUTE));
+    svg.appendChild(txt(234, 128, '再查询 URI', MUTE));
     svg.appendChild(arrow([[180, 108], [224, 108]], BP));
-    svg.appendChild(txt(182, 100, 'expand', MUTE));
-    svg.appendChild(pop([rct(8, 76, 172, 64), txt(18, 96, 'template', INK, BOLD), txt(18, 112, 'file:///project/{+path}', MUTE), txt(18, 128, 'path = src/app.py', MUTE)], 94, 108, D, 0.04));
+    svg.appendChild(txt(182, 100, '展开', MUTE));
+    svg.appendChild(pop([rct(8, 76, 172, 64), txt(18, 96, '模板', INK, BOLD), txt(18, 112, 'file:///project/{+path}', MUTE), txt(18, 128, 'path = src/app.py', MUTE)], 94, 108, D, 0.04));
     svg.appendChild(packet(route([[180, 108], [224, 108]]), D, 0.14, 0.2, BP));
     svg.appendChild(spot(224, 76, 150, 64, D, 0.19, 0.27, BP));
     svg.appendChild(send([[374, 92], [400, 40]], D, 0.3, 0.37, BP));
-    svg.appendChild(show(txt(330, 60, 'found', MUTE), D, 0.3));
+    svg.appendChild(show(txt(330, 60, '已找到', MUTE), D, 0.3));
     svg.appendChild(pop([rct(400, 10, 156, 66), txt(408, 30, 'complete', INK, BOLD), txt(408, 46, 'contents[]', MUTE), txt(408, 62, 'ttlMs + cacheScope', MUTE)], 478, 43, D, 0.37));
     svg.appendChild(send([[374, 124], [400, 176]], D, 0.47, 0.54, ERR));
-    svg.appendChild(show(txt(320, 164, 'missing', MUTE), D, 0.47));
-    svg.appendChild(pop([rct(400, 146, 156, 66), txt(408, 166, '-32602', ERR, BOLD), txt(408, 182, 'data.uri', MUTE), txt(408, 198, 'never empty contents[]', MUTE)], 478, 179, D, 0.54));
-    svg.appendChild(show(txt(8, 222, 'sanitize before lookup: a path segment can never resolve outside the project root', SOFT), D, 0.63));
-    card(host, D, svg, 'Reading a Resource', 'one URI, two lawful outcomes',
-      'A URI template, file colon slash slash slash project slash plus path, expands into a concrete URI, which resources read resolves against the project root. A resource that exists returns a complete result carrying contents, ttlMs, and cacheScope. A resource that is missing, or a path that tries to climb outside the root, returns JSON-RPC error -32602 naming the requested URI in data.uri, never a result with an empty contents array.',
-      'A URI template expands into a concrete URI, and resources/read sanitizes it against the server\'s root before any lookup. A resource that exists returns a complete result carrying contents, ttlMs, and cacheScope. A resource that does not exist, or a path that tries to climb outside the root, returns JSON-RPC error -32602 naming the requested URI in data.uri, never a successful result with an empty contents array.');
+    svg.appendChild(show(txt(320, 164, '不存在', MUTE), D, 0.47));
+    svg.appendChild(pop([rct(400, 146, 156, 66), txt(408, 166, '-32602', ERR, BOLD), txt(408, 182, 'data.uri', MUTE), txt(408, 198, '不能用空 contents[]', MUTE)], 478, 179, D, 0.54));
+    svg.appendChild(show(txt(8, 222, '查询前先校验路径，不能解析到项目根目录之外', SOFT), D, 0.63));
+    card(host, D, svg, '读取资源', '一个 URI，两种合法结果',
+      'URI 模板 file:///project/{+path} 展开为具体 URI，再由 resources/read 按项目根目录校验。资源存在时返回含 contents、ttlMs 和 cacheScope 的完整结果；资源不存在或路径试图越界时，返回 JSON-RPC 错误 -32602，并在 data.uri 指出请求目标，不能返回空 contents 数组代替错误。',
+      'URI 模板展开后，resources/read 先按服务器根目录校验，再执行查询。资源存在时返回含 contents、ttlMs 和 cacheScope 的完整结果；不存在或路径越界时返回 -32602，并用 data.uri 指明目标，不能以成功结果和空 contents 数组表示缺失。');
   }
 
   function promptTemplateFigure(host) {
