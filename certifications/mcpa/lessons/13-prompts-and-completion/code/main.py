@@ -1,7 +1,8 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/13-prompts-and-completion/docs/en.md
-A prompts server with pagination, argument templates, and completion.
-Sources: MCP 2026-07-28 Prompts and Completion pages.
+支持分页、参数模板和补全的提示词服务器。
+来源：MCP 2026-07-28 Prompts 与 Completion 页面。
+模板输入、排序候选、资源路径和协议结果保留原值。
 """
 
 from __future__ import annotations
@@ -293,7 +294,7 @@ def transcript() -> list[dict]:
 
 def demo() -> None:
     client = run_scenario()
-    print(f"src file catalog: {len(SRC_FILES)} entries")
+    print(f"源文件目录：{len(SRC_FILES)} 项")
     for message in client.log:
         print(json.dumps(message, sort_keys=True)[:200])
 

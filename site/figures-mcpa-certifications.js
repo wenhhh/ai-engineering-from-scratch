@@ -628,23 +628,23 @@
   function promptTemplateFigure(host) {
     var D = 7;
     var svg = stage(560, 204);
-    svg.appendChild(txt(14, 18, 'prompts/get renders a template', MUTE));
+    svg.appendChild(txt(14, 18, 'prompts/get 渲染模板', MUTE));
     svg.appendChild(arrow([[131, 70], [131, 84]], BP));
     svg.appendChild(arrow([[131, 130], [131, 144]], BP));
-    svg.appendChild(txt(312, 18, 'completion narrows with context', MUTE));
-    svg.appendChild(pop([rct(14, 26, 234, 44), txt(22, 42, 'text: {language} snippet,'), txt(22, 58, 'follow {framework} style')], 131, 48, D, 0.04));
+    svg.appendChild(txt(312, 18, '上下文缩小补全范围', MUTE));
+    svg.appendChild(pop([rct(14, 26, 234, 44), txt(22, 42, 'text: {language} 代码片段，'), txt(22, 58, '遵循 {framework} 风格')], 131, 48, D, 0.04));
     svg.appendChild(packet(route([[131, 70], [131, 84]]), D, 0.13, 0.19, BP));
     svg.appendChild(pop([rct(14, 86, 234, 44), txt(22, 102, 'language: python'), txt(22, 118, 'framework: flask')], 131, 108, D, 0.19));
     svg.appendChild(packet(route([[131, 130], [131, 144]]), D, 0.28, 0.34, BP));
-    svg.appendChild(pop([rct(14, 146, 234, 44, BP), txt(22, 162, 'rendered: python snippet,'), txt(22, 178, 'follow flask style')], 131, 168, D, 0.34));
-    svg.appendChild(pop([rct(312, 26, 234, 44), txt(320, 42, 'framework "fa", no context:'), txt(320, 58, 'falcon, fastapi, fastify')], 429, 48, D, 0.44));
+    svg.appendChild(pop([rct(14, 146, 234, 44, BP), txt(22, 162, '渲染：python 代码片段，'), txt(22, 178, '遵循 flask 风格')], 131, 168, D, 0.34));
+    svg.appendChild(pop([rct(312, 26, 234, 44), txt(320, 42, 'framework 为 "fa"，无上下文：'), txt(320, 58, 'falcon, fastapi, fastify')], 429, 48, D, 0.44));
     svg.appendChild(send([[429, 70], [429, 84]], D, 0.54, 0.6, BP));
-    svg.appendChild(show(txt(366, 80, '+ context', MUTE), D, 0.54));
-    svg.appendChild(pop([rct(312, 86, 234, 44, BP), txt(320, 102, 'language: python'), txt(320, 118, 'narrows to: falcon, fastapi')], 429, 108, D, 0.6));
-    svg.appendChild(show(txt(312, 146, '3 matches narrow to 2', MUTE), D, 0.72));
-    card(host, D, svg, 'Prompt Template and Completion', 'arguments fill a template; context narrows suggestions',
-      'Left: a code_review prompt template fills language and framework placeholders to render its text. Right: completion for the framework argument returns three matches with no context, narrowing to two once context.arguments supplies the chosen language.',
-      'A prompt argument fills its placeholder to render PromptMessage content. completion/complete ranks suggestions for one argument, and narrows them further once context.arguments carries an answer already given, such as the chosen language.');
+    svg.appendChild(show(txt(366, 80, '+ 上下文', MUTE), D, 0.54));
+    svg.appendChild(pop([rct(312, 86, 234, 44, BP), txt(320, 102, 'language: python'), txt(320, 118, '缩小为：falcon, fastapi')], 429, 108, D, 0.6));
+    svg.appendChild(show(txt(312, 146, '匹配从 3 项减少为 2 项', MUTE), D, 0.72));
+    card(host, D, svg, '提示词模板与补全', '参数填入模板，上下文缩小候选范围',
+      '左侧：code_review 模板填入 language 和 framework 占位符，生成文本。右侧：framework 参数无上下文时有三个补全匹配，context.arguments 提供已选语言后缩小为两个。',
+      '提示词参数代入占位符，渲染 PromptMessage。completion/complete 对某个参数的建议排序；context.arguments 携带用户已有答案，例如已选语言后，可进一步缩小候选范围。');
   }
 
   function mrtrFigure(host) {

@@ -1,63 +1,63 @@
-# Prompt and Completion Reference
+# 提示词与补全速查（Prompt and Completion Reference）
 
-A one-page reference for the MCPA "Interactions and Execution" domain, aligned to MCP 2026-07-28.
+面向 MCPA“交互与执行”领域的一页参考，对齐 MCP 2026-07-28。
 
 ## prompts/list
 
-- Cacheable and paginated: `resultType: "complete"` results carry `ttlMs` (integer, 0 or more) and `cacheScope` (`public` or `private`).
-- Request takes an optional opaque `cursor`; result includes `nextCursor` only when another page remains.
-- Must not vary per connection; may vary by the authorization on the request.
-- An unrecognized cursor is `-32602`, never a silent fallback to page one.
+- 可缓存且支持分页：`resultType: "complete"` 结果携带 `ttlMs`（大于等于 0 的整数）和 `cacheScope`（`public` 或 `private`）。
+- 请求可带不透明 `cursor`，结果仅在还有下一页时包含 `nextCursor`。
+- 不得随连接变化，可依据当前请求授权区分可见范围。
+- 无法识别的游标返回 `-32602`，不能静默回到第一页。
 
 ## prompts/get
 
-- Request: `name` and an `arguments` map of strings.
-- Not one of the six cacheable operations: no `ttlMs`, no `cacheScope` on the result.
-- May answer with an `InputRequiredResult` instead of a final result (multi round-trip requests).
-- Result carries `description` and `messages`, each a `role` (`user` or `assistant`) plus one content block.
+- 请求：`name` 和字符串值构成的 `arguments` 映射。
+- 不属于六种可缓存操作，结果没有 `ttlMs` 或 `cacheScope`。
+- 可以通过 `InputRequiredResult` 索取更多输入，使用多轮往返请求而不立即返回最终结果。
+- 结果包含 `description` 和 `messages`，每条消息有 `role`（`user` 或 `assistant`）及一个内容块。
 
-## PromptMessage content types
+## PromptMessage 内容类型
 
-| Type | Carries | Typical use |
+| 类型 | 携带字段 | 典型用途 |
 |------|---------|-------------|
-| `text` | `text` | The rendered instruction, arguments already substituted |
-| `image` | base64 `data`, `mimeType` | Visual context inline in the message |
-| `audio` | base64 `data`, `mimeType` | Audio context inline in the message |
-| `resource_link` | `uri`, `name`, optional `description`, `mimeType` | Point at a resource without inlining its bytes |
-| `resource` (embedded) | `uri`, `mimeType`, `text` or `blob` | Small resource content sent directly in the message |
+| `text` | `text` | 已经代入参数的模板指引 |
+| `image` | base64 `data`、`mimeType` | 内联图像上下文 |
+| `audio` | base64 `data`、`mimeType` | 内联音频上下文 |
+| `resource_link` | `uri`、`name`、可选 `description`、`mimeType` | 指向资源，不内联字节 |
+| `resource`（嵌入） | `uri`、`mimeType`、`text` 或 `blob` | 直接发送较小的资源内容 |
 
-## Errors
+## 错误
 
-| Situation | Code |
+| 情况 | 代码 |
 |-----------|------|
-| Unknown prompt name | `-32602` |
-| Missing required argument | `-32602` |
-| Unrecognized pagination cursor | `-32602` |
-| Internal server failure | `-32603` |
+| 未知提示词名称 | `-32602` |
+| 缺少必需参数 | `-32602` |
+| 无法识别的分页游标 | `-32602` |
+| 服务器内部失败 | `-32603` |
 
-There is no tool-style `isError` channel for prompts: rendering a template does not execute anything, so a bad name or a missing argument is always a protocol error, never a partial result for the model to patch.
+提示词没有工具式 `isError` 通道：渲染模板不执行动作，因此名称错误或缺少参数属于协议错误，不能作为部分结果交给模型修补。
 
 ## completion/complete
 
-- Request: `ref` (`ref/prompt` by name, or `ref/resource` by URI or URI template), `argument` (`name`, `value`), optional `context.arguments` (already-resolved argument names and values).
-- Result: `completion.values` (at most 100, ranked), optional `total`, and `hasMore`.
-- `hasMore` is `true` whenever the true match count exceeds 100, regardless of how the client got there.
-- Not cacheable: no `ttlMs`, no `cacheScope` on the result.
-- Requires the server to declare the `completions: {}` capability in `server/discover`.
+- 请求：`ref`（按名称的 `ref/prompt`，或按 URI、URI 模板的 `ref/resource`）、`argument`（`name`、`value`），以及可选 `context.arguments`，记录已经确定的参数名和值。
+- 结果：排序后的 `completion.values`，最多 100 项；另有可选 `total` 和 `hasMore`。
+- 实际匹配超过 100 时，`hasMore` 为 `true`，不取决于客户端此前如何到达该状态。
+- 不提供上述缓存机制，结果没有 `ttlMs` 或 `cacheScope`。
+- 服务器须在 `server/discover` 中声明 `completions: {}` 能力。
 
-## Reference types
+## 引用类型
 
-| Type | Example |
+| 类型 | 示例 |
 |------|---------|
 | `ref/prompt` | `{"type": "ref/prompt", "name": "code_review"}` |
 | `ref/resource` | `{"type": "ref/resource", "uri": "file:///src/{path}"}` |
 
-## Remember for the exam
+## 考试要点
 
-- Prompts are user-controlled; tools are model-controlled; resources are application-driven.
-- `prompts/list` is cacheable; `prompts/get` and `completion/complete` are not.
-- An unknown prompt, a missing required argument, and an invalid cursor are all `-32602`.
-- `context.arguments` narrows completions using answers the user already gave, not new ones.
-- The 100-value cap and `hasMore` are independent of pagination cursors; completion never uses a cursor.
+- 提示词由用户控制，工具由模型控制，资源由应用驱动。
+- `prompts/list` 可缓存，`prompts/get` 和 `completion/complete` 不属于该缓存机制。
+- 未知提示词、缺少必需参数和无效游标都返回 `-32602`。
+- `context.arguments` 使用用户已经提供的答案缩小补全范围，不生成新的回答。
+- 100 个候选上限和 `hasMore` 与分页游标相互独立，补全不使用游标。
 
-Source: `certifications/mcpa/research/mcp-2026-07-28-brief.md`.
+来源：`certifications/mcpa/research/mcp-2026-07-28-brief.md`。
