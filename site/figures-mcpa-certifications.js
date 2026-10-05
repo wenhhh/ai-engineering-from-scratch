@@ -408,13 +408,13 @@
   function topologyFigure(host) {
     var D = 9;
     var rows = [
-      ['client: files', 'server: files', 'local . stdio . tools', 'reports: "primary"', 32],
-      ['client: notes', 'server: notes', 'local . stdio . tools', 'reports: "primary"', 104],
-      ['client: metrics', 'server: metrics', 'remote . http . resources', 'reports: "metrics-svc"', 176]
+      ['客户端：files', '服务器：files', '本地 · stdio · tools', '自报："primary"', 32],
+      ['客户端：notes', '服务器：notes', '本地 · stdio · tools', '自报："primary"', 104],
+      ['客户端：metrics', '服务器：metrics', '远程 · http · resources', '自报："metrics-svc"', 176]
     ];
     var svg = stage(560, 330);
     svg.appendChild(rct(6, 6, 190, 248));
-    svg.appendChild(txt(16, 22, 'host process', MUTE, { style: 'text-transform:uppercase;letter-spacing:.06em' }));
+    svg.appendChild(txt(16, 22, '宿主进程', MUTE, { style: 'text-transform:uppercase;letter-spacing:.06em' }));
     var i, r, y, cy, t;
     for (i = 0; i < rows.length; i++) {
       r = rows[i];
@@ -431,17 +431,17 @@
       ], 450, cy, D, t + 0.12, t + 0.19));
     }
     var regs = [
-      'registry keys are host-assigned ids, never serverInfo.name',
-      'search -> files (first to declare the name keeps it)',
-      'notes/search -> notes (the collision gets a server-id prefix)'
+      '注册表使用宿主分配的 id，不使用 serverInfo.name',
+      'search -> files（先声明者保留原名）',
+      'notes/search -> notes（冲突时加服务器 id 前缀）'
     ];
     for (i = 0; i < regs.length; i++) {
       svg.appendChild(show(txt(20, 282 + i * 18, regs[i], SOFT), D, 0.68 + i * 0.06, 0.74 + i * 0.06));
     }
     svg.appendChild(spot(14, 304, 414, 18, D, 0.83, 0.89, BP));
-    card(host, D, svg, 'Hosts, Clients, and Servers', 'one client per server, one registry behind the host',
-      'One host embeds three clients, each bound to one server. Files and notes run locally over stdio and both self-report the name primary. Metrics runs remotely over Streamable HTTP. The registry keeps search for files and prefixes the colliding notes tool as notes slash search.',
-      'The host embeds one client per server. Files and notes are local stdio subprocesses that both self-report the name "primary", so the host keys its registry on the connection id it assigned, files and notes, never on that self-reported name. Metrics is a remote Streamable HTTP server with no tools capability, so its tools are never listed. Both files and notes declare a tool named search; the aggregator keeps the first as the canonical name and exposes the second as notes/search.');
+    card(host, D, svg, '宿主、客户端与服务器', '每台服务器一个客户端，由宿主统一注册',
+      '宿主嵌入三个客户端，每个绑定一台服务器。files 与 notes 在本地通过 stdio 运行，均自报名称 primary；metrics 通过远程 Streamable HTTP 运行。注册表让 files 保留 search，将 notes 的同名工具命名为 notes/search。',
+      '宿主为每台服务器嵌入一个客户端。files 与 notes 是本地 stdio 子进程，均自报名称“primary”，因此宿主使用自行分配的连接 id files 和 notes 索引注册表，不依赖自报名称。metrics 是未声明 tools 能力的远程 Streamable HTTP 服务器，宿主不查询它的工具列表。files 与 notes 都声明 search；聚合器让前者保留规范名称，将后者暴露为 notes/search。');
   }
 
   function discoverCapabilityFigure(host) {

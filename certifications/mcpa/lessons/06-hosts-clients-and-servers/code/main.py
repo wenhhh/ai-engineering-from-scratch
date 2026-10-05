@@ -1,7 +1,8 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/06-hosts-clients-and-servers/docs/en.md
-A host aggregates three servers behind one collision-safe tool registry.
-Sources: MCP 2026-07-28 architecture overview and Tools pages (tool name collisions).
+宿主通过一个可处理名称冲突的工具注册表聚合三台服务器。
+来源：MCP 2026-07-28 架构概览与工具页面中的名称冲突规则。
+服务器报文和身份样本保留原值；本课用本地对象模拟客户端与服务器。
 """
 
 from __future__ import annotations
@@ -241,15 +242,15 @@ def transcript() -> list[dict]:
 
 def demo() -> None:
     host, files_client, notes_client, metrics_client = run_scenario()
-    print("connections: host-assigned id -> serverInfo.name (transport)")
+    print("连接：宿主分配的 id -> serverInfo.name（传输方式）")
     for server_id in sorted(host.connections):
         client = host.connections[server_id]
         print(f"  {server_id:8s} -> {client.server_info['name']!r} ({client.server.transport})")
-    print("\naggregated tool registry: canonical/prefixed name -> (server_id, local name)")
+    print("\n聚合工具注册表：规范名称或前缀名称 -> (server_id, 本地名称)")
     for key in sorted(host.registry):
         print(f"  {key:16s} -> {host.registry[key]}")
     for label, client in (("files", files_client), ("notes", notes_client), ("metrics", metrics_client)):
-        print(f"\n{label} client exchanges")
+        print(f"\n{label} 客户端交互")
         for message in client.log:
             print("  " + json.dumps(message, sort_keys=True)[:160])
 
