@@ -1,7 +1,8 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/07-discovery-and-capability-negotiation/docs/en.md
-The server/discover request and per-request capability negotiation.
-Sources: MCP 2026-07-28 server/discover and versioning pages; SEP-2575.
+演示 server/discover 请求和逐请求的能力协商。
+来源：MCP 2026-07-28 的 server/discover 与版本页面；SEP-2575。
+报文、能力字段和错误返回保留英文原值，以便与协议夹具精确对照。
 """
 
 from __future__ import annotations
@@ -165,7 +166,7 @@ def transcript() -> list[dict]:
 
 def demo() -> None:
     client = run_scenario()
-    print("server/discover once, then per-request capability negotiation on every tools/call")
+    print("执行 server/discover 后，每次 tools/call 仍独立协商当前请求的能力")
     for message in client.log:
         print("  " + json.dumps(message, sort_keys=True)[:200])
 

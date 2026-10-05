@@ -447,26 +447,26 @@
   function discoverCapabilityFigure(host) {
     var D = 8;
     var svg = stage(560, 210);
-    svg.appendChild(txt(16, 24, 'discover: optional, once', INK, { 'font-size': 12, 'font-weight': 700 }));
-    svg.appendChild(txt(16, 100, 'every tools/call: declare capabilities again', INK, { 'font-size': 12, 'font-weight': 700 }));
+    svg.appendChild(txt(16, 24, '发现：可选，可缓存', INK, { 'font-size': 12, 'font-weight': 700 }));
+    svg.appendChild(txt(16, 100, '每次 tools/call 都须重新声明能力', INK, { 'font-size': 12, 'font-weight': 700 }));
     [
       [46, 'server/discover', 'supportedVersions + capabilities + ttlMs', BP, null, SOFT, 0.03],
-      [124, 'clientCapabilities: {}', '-32021 missing elicitation', MUTE, DASH, ERR, 0.28],
+      [124, 'clientCapabilities: {}', '-32021：缺少 elicitation', MUTE, DASH, ERR, 0.28],
       [172, 'clientCapabilities: {elicitation:{form:{}}}', 'result: complete', BP, null, BP, 0.53]
     ].forEach(function (lane) {
       var y = lane[0];
       var a = lane[6];
-      svg.appendChild(box(16, y - 12, 84, 24, 'client'));
-      svg.appendChild(box(460, y - 12, 84, 24, 'server'));
+      svg.appendChild(box(16, y - 12, 84, 24, '客户端'));
+      svg.appendChild(box(460, y - 12, 84, 24, '服务器'));
       if (lane[5] !== SOFT) svg.appendChild(spot(458, y - 14, 88, 28, D, a + 0.09, a + 0.19, lane[5]));
       svg.appendChild(show(txt(280, y - 8, lane[1], SOFT, MID), D, a));
       svg.appendChild(send([[100, y], [460, y]], D, a, a + 0.09, lane[3], lane[4]));
       svg.appendChild(show(txt(280, y + 14, lane[2], lane[5], MID), D, a + 0.1));
       svg.appendChild(packet(route([[460, y], [100, y]]), D, a + 0.1, a + 0.19, lane[5] === SOFT ? BP : lane[5]));
     });
-    card(host, D, svg, 'Discovery and Capability Negotiation', 'discover once; declare capabilities on every call',
-      'Top lane: a client calls server/discover once, optionally, and gets back supported versions, capabilities, instructions, and cache hints. Bottom lane: every tools/call still declares its own client capabilities in that request; without elicitation declared the server returns -32021, and with it declared the call completes.',
-      'server/discover is optional and cacheable, a one-time summary of what a server can do. Every tools/call still carries its own clientCapabilities in _meta, checked fresh: missing elicitation gets -32021 naming it, declaring it lets the call complete.');
+    card(host, D, svg, '发现与能力协商', '发现可缓存；每次调用都须声明能力',
+      '上方：客户端可选调用一次 server/discover，获得支持版本、服务器能力、指引和缓存提示。下方：每个 tools/call 仍须声明当前请求的客户端能力；未声明 elicitation 时服务器返回 -32021，声明后调用完成。',
+      'server/discover 可选且可缓存，用于汇总服务器能力。每个 tools/call 仍在自己的 _meta 中携带 clientCapabilities，并重新接受检查：缺少 elicitation 时返回指出该缺失项的 -32021，声明后才能完成。');
   }
 
   function schemaContractFigure(host) {
