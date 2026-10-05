@@ -1,4 +1,4 @@
-// MCPA 03–20: mount the real runtime and reference snippets without a browser.
+// MCPA 03–26: mount the real runtime and reference snippets without a browser.
 // These checks protect SVG structure and animation attributes, not pixel layout.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -28,6 +28,12 @@ const FIGURES = [
   ['18-error-handling', 'mcpa-18-error-taxonomy', 'errorTaxonomyFigure'],
   ['19-transports-and-http-headers', 'mcpa-19-transports', 'transportsFigure'],
   ['20-caching-and-pagination', 'mcpa-20-cache-freshness', 'cacheFreshnessFigure'],
+  ["21-long-running-work-and-tasks", "mcpa-21-task-states", "taskStateLifecycleFigure"],
+  ["22-trust-boundaries", "mcpa-22-trust-zones", "trustZonesFigure"],
+  ["23-oauth-authorization", "mcpa-23-oauth-flow", "oauthFlowFigure"],
+  ["24-client-registration-and-identity", "mcpa-24-registration-paths", "registrationPathsFigure"],
+  ["25-consent-and-least-privilege", "mcpa-25-consent-gates", "consentGatesFigure"],
+  ["26-risk-and-safety-controls", "mcpa-26-attack-surface", "attackSurfaceFigure"],
 ];
 const EXPECTED_LAYOUTS = {
   "mcpa-03-envelope": {
@@ -101,6 +107,30 @@ const EXPECTED_LAYOUTS = {
   "mcpa-20-cache-freshness": {
     "runtime": "b89d36e21c4c9ba704aa4b075ed479551cb70029f704d5803c99a2c8a0ede409",
     "snippet": "bef5064c2706b5fe0dcbe0eb97471f5ba7607d4004e2566bd1cfd2112ea192b7"
+  },
+  "mcpa-21-task-states": {
+    "runtime": "675e2b14dc58f8dadb7f31dad5004b084bb8cf037b22f9e02c33f1eba0f36ae0",
+    "snippet": "1a1ba17cc1c0a57123f3af2a2c0c594a537818fb84a305d7176e00f0e49321d3"
+  },
+  "mcpa-22-trust-zones": {
+    "runtime": "c74c5fbca6a8b10edbcbf0306314657449fff74f8ac1d5893efb28b6c8644d03",
+    "snippet": "7e71d5887dddd9b2c5b653c9f6ac5b686b7ff4fa3162c5cd7379baa5dda84815"
+  },
+  "mcpa-23-oauth-flow": {
+    "runtime": "dd52a6bf0b8129e54cb577e479795803324e60f89351bab6235689a6e30352df",
+    "snippet": "ecc51703ed3d0505561bc64578e890af1c2f790271de7c45462aaffcc2cdfcf6"
+  },
+  "mcpa-24-registration-paths": {
+    "runtime": "34a4eb4d42018d1e14c5c78c2be2c0af3f30e5414c0a40a90cb4c208000cbffe",
+    "snippet": "a961cb2a0fca9dcfd68786497911d775decd5104b800aed0a69280a67c087c7e"
+  },
+  "mcpa-25-consent-gates": {
+    "runtime": "b3c1fc24d05f29edec6c34d53c0cbc36692595a9d72f290ffb1721afc7711e70",
+    "snippet": "600adc7719c3e6b8442880c07337cf6090e1b3041055a08d859f6d4b94e31fed"
+  },
+  "mcpa-26-attack-surface": {
+    "runtime": "dfc766b35e9e5eb3c6d7c072e83fae0d69ac17a94a3cfab49e7a63538d8423e6",
+    "snippet": "131456148ce58969dab0862eff3711da6f6d96120ba1d09a01ff43a4bf193f11"
   }
 };
 

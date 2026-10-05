@@ -38,7 +38,7 @@ test('completed MCPA file receipts cover each lesson and match current bytes', (
   }
 });
 
-test('MCPA 09-20 translated quizzes preserve the pinned source stages and answer positions', () => {
+test('MCPA 09-26 translated quizzes preserve the pinned source stages and answer positions', () => {
   // Copied from c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca, not inferred from translations.
   const answers = {
     '09-reading-server-manifests': [2, 3, 0, 1, 2, 3],
@@ -53,6 +53,12 @@ test('MCPA 09-20 translated quizzes preserve the pinned source stages and answer
     '18-error-handling': [1, 2, 3, 0, 1, 2],
     '19-transports-and-http-headers': [3, 0, 1, 2, 3, 0],
     '20-caching-and-pagination': [3, 0, 1, 2, 3, 0],
+    '21-long-running-work-and-tasks': [0, 1, 2, 3, 0, 1],
+    '22-trust-boundaries': [0, 1, 2, 3, 0, 1],
+    '23-oauth-authorization': [1, 2, 3, 0, 1, 2],
+    '24-client-registration-and-identity': [1, 2, 3, 0, 1, 2],
+    '25-consent-and-least-privilege': [1, 2, 3, 0, 1, 2],
+    '26-risk-and-safety-controls': [3, 0, 1, 2, 3, 0],
   };
   for (const [slug, expected] of Object.entries(answers)) {
     const quiz = JSON.parse(fs.readFileSync(path.join(root, 'certifications/mcpa/lessons', slug, 'quiz.json'), 'utf8'));
