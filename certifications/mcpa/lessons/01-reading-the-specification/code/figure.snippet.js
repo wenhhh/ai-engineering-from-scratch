@@ -1,7 +1,7 @@
 function specMapFigure(host) {
   ensureStyles();
-  var must = ['Base Protocol', 'Versioning', 'Message Patterns'];
-  var may = ['Authorization', 'Server Features', 'Client Features', 'Utilities'];
+  var must = ['基础协议', '版本管理', '消息模式'];
+  var may = ['授权', '服务器功能', '客户端功能', '实用功能'];
   var mustW = 150, mustGap = 10, mustStartX = 45, mustY = 66, mustH = 26;
   var mayW = 125, mayGap = 8, mayStartX = 18, mayY = 138, mayH = 26;
   var rootX = 200, rootY = 12, rootW = 160, rootH = 32;
@@ -37,25 +37,25 @@ function specMapFigure(host) {
   var shell = document.createElement('div');
   shell.className = 'mf-shell';
   shell.innerHTML = [
-    '<div class="mf-head"><strong>Reading the Specification</strong> what every implementation MUST support, what it MAY add, and how a feature ages</div>',
+    '<div class="mf-head"><strong>阅读规范</strong> 必需支持项、可选项与功能生命周期</div>',
     '<div class="mf-body">',
-    '<svg viewBox="0 0 560 300" role="img" aria-label="A map of the MCP specification: a root node for the 2026-07-28 Current revision branches to three MUST-support components, base protocol, versioning, and message patterns, and four MAY components, authorization, server features, client features, and utilities. Below, three chips show a feature moving from Active to Deprecated to Removed, a lifecycle independent of the revision.">',
+    '<svg viewBox="0 0 560 300" role="img" aria-label="MCP 规范结构：2026-07-28 现行版连接三个必需部分——基础协议、版本管理、消息模式——以及授权、服务器功能、客户端功能、实用功能四个可选部分。下方展示 Active、Deprecated、Removed 功能生命周期，独立于修订版状态。">',
     '<style>.l01r{fill:var(--bg-surface,#eee);stroke:var(--blueprint,#3553ff);stroke-width:1.4}.l01rt{fill:var(--ink,#111);font:11px var(--font-mono,monospace)}.l01m{fill:var(--blueprint,#3553ff);fill-opacity:.14;stroke:var(--blueprint,#3553ff);stroke-width:1.2}.l01mt{fill:var(--ink,#111);font:11px var(--font-mono,monospace)}.l01y{fill:var(--bg-surface,#eee);stroke:var(--rule-soft,#ccc);stroke-width:1}.l01yt{fill:var(--ink-mute,#666);font:11px var(--font-mono,monospace)}.l01l{stroke:var(--ink-mute,#999);stroke-width:.7;opacity:.65}.l01c{fill:var(--bg-surface,#eee);stroke:var(--ink-soft,#888);stroke-width:1}.l01ct{fill:var(--ink,#111);font:11px var(--font-mono,monospace)}.l01a{stroke:var(--blueprint,#3553ff);stroke-width:1.4}.l01cap{fill:var(--ink-mute,#777);font:11px var(--font-mono,monospace)}</style>',
     '<marker id="l01arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="var(--blueprint,#3553ff)"/></marker>',
     '<rect class="l01r" x="' + rootX + '" y="' + rootY + '" width="' + rootW + '" height="' + rootH + '" rx="4"/>',
-    '<text class="l01rt" x="' + rootCx + '" y="' + (rootY + 14) + '" text-anchor="middle">Specification</text>',
-    '<text class="l01rt" x="' + rootCx + '" y="' + (rootY + 27) + '" text-anchor="middle">2026-07-28, Current</text>',
+    '<text class="l01rt" x="' + rootCx + '" y="' + (rootY + 14) + '" text-anchor="middle">规范</text>',
+    '<text class="l01rt" x="' + rootCx + '" y="' + (rootY + 27) + '" text-anchor="middle">2026-07-28，现行</text>',
     lines.join(''),
     nodes.join(''),
-    '<text class="l01cap" x="' + mustStartX + '" y="' + (mustY - 6) + '">MUST support</text>',
-    '<text class="l01cap" x="' + mayStartX + '" y="' + (mayY - 6) + '">MAY support</text>',
+    '<text class="l01cap" x="' + mustStartX + '" y="' + (mustY - 6) + '">MUST 支持</text>',
+    '<text class="l01cap" x="' + mayStartX + '" y="' + (mayY - 6) + '">MAY 支持</text>',
     chipNodes.join(''),
     arrowLines.join(''),
-    '<text class="l01cap" x="75" y="' + (chipY + chipH + 18) + '">feature lifecycle, independent of the revision state</text>',
+    '<text class="l01cap" x="75" y="' + (chipY + chipH + 18) + '">功能生命周期独立于修订版状态</text>',
     '</svg>',
     '</div>',
-    '<div class="mf-caption">Every implementation MUST support the base protocol, versioning, and message patterns. Authorization, server features, client features, and utilities are added as needed. A feature also carries its own Active, Deprecated, or Removed state, tracked separately from whether the document itself is Draft, Current, or Final.</div>'
+    '<div class="mf-caption">每个实现 MUST 支持基础协议、版本管理和消息模式，其余部分按需添加。功能自身的 Active、Deprecated、Removed 状态，与文档的 Draft、Current、Final 状态分开追踪。</div>'
   ].join('');
   host.appendChild(shell);
 }
-// register as: mcpa-01-spec-map
+// 注册标识： mcpa-01-spec-map

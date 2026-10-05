@@ -8,10 +8,10 @@
   "sourceLayout": "in-place",
   "englishSource": "pinned-upstream",
   "completedMCPALessons": [
-    "certifications/mcpa/lessons/00-mcp-exam-strategy"
+    "certifications/mcpa/lessons/00-mcp-exam-strategy",
+    "certifications/mcpa/lessons/01-reading-the-specification"
   ],
   "pendingMCPALessons": [
-    "certifications/mcpa/lessons/01-reading-the-specification",
     "certifications/mcpa/lessons/02-the-integration-problem",
     "certifications/mcpa/lessons/03-json-rpc-and-meta",
     "certifications/mcpa/lessons/04-the-stateless-core",
@@ -143,6 +143,42 @@
       "path": "certifications/mcpa/lessons/00-mcp-exam-strategy/quiz.json",
       "upstreamSha256": "aa328faeef465599c2f3f317452e507ba78a84f4c26b4e45b9988e49a398fac9",
       "localizedSha256": "fbaaf8b464889729fceeaff30819e1c95462c516d9660f7cbd3f8b71c6435399",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/01-reading-the-specification/code/figure.snippet.js",
+      "upstreamSha256": "879c0c98ccee9b17f7002b56e29f6e9ba9f23c97f0ba60ba62bf8c3583053f37",
+      "localizedSha256": "253255723c346e87e98bc59747d6d47eb5296fcd59af50b6eec0a0b047444636",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/01-reading-the-specification/code/main.py",
+      "upstreamSha256": "75d61d766e28de89f740a071b6f96ba053c0fdec379586500aab47681d6ea4a2",
+      "localizedSha256": "61d7ab0b378907d8c5caf1b1673e7cdc512e1a9bac522c86df1755ecc846e806",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/01-reading-the-specification/code/tests/test_main.py",
+      "upstreamSha256": "cbe718ce98de9b024cffe850f87ba7c7bb42ddbe101d8eac6a79e244e31a0661",
+      "localizedSha256": "cbe718ce98de9b024cffe850f87ba7c7bb42ddbe101d8eac6a79e244e31a0661",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "certifications/mcpa/lessons/01-reading-the-specification/docs/en.md",
+      "upstreamSha256": "a89696b9c9a763adb8ac9366c42456789e3aa12e8915b1dc9383600f1bdc51fa",
+      "localizedSha256": "a7d46aa7d67cf02f93e9781b6924763f0e2eede1b0600c41e89f2184d6dafb75",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/01-reading-the-specification/outputs/spec-reading-guide.md",
+      "upstreamSha256": "d6467a7662b545c04502055f8b94aafdb4ef7e3489159a419f07c515aa01b0e6",
+      "localizedSha256": "f64f6db859baf628d33d85c25cf29c7a9993629f7d5c4f198034e852b4e1cada",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/01-reading-the-specification/quiz.json",
+      "upstreamSha256": "572327ecb3cf7ac294b729fbcd44e6a75b6daa9bd308f4b041992250a3bebec4",
+      "localizedSha256": "963a118e3b22aabbff3d2988a16b74f80145835766643688b1f640a8a614ddc0",
       "status": "translated"
     }
   ]

@@ -1,45 +1,45 @@
-# Spec Reading Guide
+# 规范阅读指南（Spec Reading Guide）
 
-A one-page reference for reading the MCP 2026-07-28 specification like the exam does.
+按照考试所采用的方法阅读 MCP 2026-07-28 规范的单页参考。
 
-## Where to start
+## 从哪里开始
 
-- Specification index: what every implementation MUST support (base protocol, versioning, message patterns) versus what it MAY add (authorization, server features, client features, utilities).
-- schema.ts is the source of truth for every message and structure; schema.json is generated from it for tooling and carries no authority of its own.
-- The current revision is 2026-07-28. Revisions are Draft, Current, or Final; only one revision is Current at a time.
+- 规范索引：所有实现 MUST 支持基础协议、版本管理和消息模式；授权、服务器功能、客户端功能、实用功能则 MAY 按需添加。
+- schema.ts 是所有消息和结构的权威来源；schema.json 由它生成，供工具使用，不具有独立权威。
+- 本课程对应的当前修订版为 2026-07-28。修订版有 Draft、Current、Final 三种状态，同一时刻只有一个 Current。
 
-## Reading a MUST, SHOULD, or MAY
+## 理解 MUST、SHOULD 与 MAY
 
-| Keyword (all capitals only) | Strength |
+| 关键字（仅限全大写） | 强度 |
 |---|---|
-| MUST, SHALL, REQUIRED | required |
-| MUST NOT, SHALL NOT | forbidden |
-| SHOULD, RECOMMENDED | recommended |
-| SHOULD NOT, NOT RECOMMENDED | not recommended |
-| MAY, OPTIONAL | optional |
+| MUST, SHALL, REQUIRED | 必需（required） |
+| MUST NOT, SHALL NOT | 禁止（forbidden） |
+| SHOULD, RECOMMENDED | 建议（recommended） |
+| SHOULD NOT, NOT RECOMMENDED | 不建议（not recommended） |
+| MAY, OPTIONAL | 可选（optional） |
 
-Lowercase "must", "should", or "may" in ordinary prose carries no normative weight under BCP 14 (RFC 2119, RFC 8174). Only the all capitals form counts, exactly as the specification writes it.
+根据 BCP 14（RFC 2119、RFC 8174），普通说明中小写的 must、should、may 不具有规范性强度。只有与规范一致的全大写形式才有效。
 
-## Feature states versus revision states
+## 功能状态与修订版状态
 
-A revision, the whole dated document, is Draft, Current, or Final. A feature, one message, one capability, one transport, is Active, Deprecated, or Removed, tracked in the deprecated features registry, separate from the revision's own state. A feature can be Deprecated inside a Current revision without the revision itself changing state.
+整份带日期的规范修订版处于 Draft、Current 或 Final 状态。单项功能——一条消息、一种能力或一种传输——处于 Active、Deprecated 或 Removed 状态，由弃用功能注册表追踪。两者独立；Current 修订版内的某项功能可以为 Deprecated，而不改变修订版自身状态。
 
-## Deprecation timing
+## 弃用时间安排
 
-- The minimum deprecation window is twelve months, measured from the release of the revision that first marks the feature Deprecated, not from when the SEP that deprecated it reached Final.
-- Earliest removal is the first revision released as Current on or after that window elapses. Actual removal still needs a Core Maintainer decision at release time; a feature can stay Deprecated far longer than the minimum.
-- A Deprecated feature can be restored to Active by a superseding SEP.
+- 最短弃用窗口为十二个月，从首次将功能标记为 Deprecated 的规范修订版发布日计算，不从相关 SEP 达到 Final 时计算。
+- 最早移除机会是窗口结束当天或之后发布的首个 Current 修订版。实际移除仍需核心维护者在发布时决定；功能可以远超最短期限仍保持 Deprecated。
+- 后续取代原提案的 SEP 可以将 Deprecated 功能恢复为 Active。
 
-## Reading a SEP and its changelog entry
+## 阅读 SEP 及变更日志
 
-- SEPs live as markdown files in the seps directory and move through draft, in review, accepted, and final (with rejected, withdrawn, dormant, and superseded as the other outcomes).
-- Four SEP types: Standards Track, Informational, Process, and Extensions Track.
-- A changelog entry names the SEP that produced it. Open the SEP file itself for the exact specification text, the rationale, and whether it actually reached Final before trusting a one-line summary.
+- SEP 是 seps 目录中的 Markdown 文件，经历 draft、in review、accepted、final；其他可能结果包括 rejected、withdrawn、dormant、superseded。
+- 四种类型：标准类（Standards Track）、信息类（Informational）、流程类（Process）、扩展类（Extensions Track）。
+- 变更日志引用产生该变更的 SEP。应打开提案文件，核对精确规范文本、理由及是否确实达到 Final，避免只依赖一句摘要。
 
-## Remember for the exam
+## 考试要点
 
-- Deprecated is not removed. Roots, Sampling, Logging, and Dynamic Client Registration are Deprecated in 2026-07-28, not gone; they still work exactly as specified.
-- JSON-RPC batching was added in the revision released on 2025-03-26 and removed one release later, on 2025-06-18, with no deprecation window at all. That gap is the reason the feature lifecycle policy exists.
-- schema.ts, not schema.json, is authoritative when the two disagree.
+- Deprecated 功能仍存在。Roots、Sampling、Logging 和 Dynamic Client Registration 在 2026-07-28 中被弃用，但仍按规范正常工作。
+- JSON-RPC 批处理在 2025-03-26 发布的版本中加入，下一版 2025-06-18 就被移除，未提供弃用窗口；这一缺口促成了功能生命周期政策。
+- schema.ts 与 schema.json 不一致时，以 schema.ts 为准。
 
-Source: `certifications/mcpa/research/mcp-2026-07-28-brief.md`, sections 1 and 15.
+来源：`certifications/mcpa/research/mcp-2026-07-28-brief.md` 第 1、15 节。

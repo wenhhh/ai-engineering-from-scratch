@@ -1,8 +1,8 @@
-"""Companion code for:
+"""本文件对应课程：
 certifications/mcpa/lessons/01-reading-the-specification/docs/en.md
-A spec navigator over keyword strength, feature lifecycle, and changelog data.
-Sources: MCP 2026-07-28 changelog and deprecated-features registry; RFC 2119; RFC 8174;
-SEP-2596.
+基于关键字强度、功能生命周期和变更日志数据的规范导航器。
+来源：MCP 2026-07-28 变更日志与弃用功能注册表；RFC 2119；RFC 8174；
+SEP-2596。
 """
 
 from __future__ import annotations
@@ -269,7 +269,7 @@ def transcript() -> list[dict]:
 
 
 def demo() -> None:
-    print("keyword strength (all capitals only)")
+    print("关键字强度（仅限全大写）")
     for sentence in (
         "Clients MUST NOT batch requests.",
         "A server SHOULD document which dialects it supports.",
@@ -278,25 +278,25 @@ def demo() -> None:
     ):
         print(f"  {classify_requirement(sentence):15s} {sentence!r}")
 
-    print("\nrevision states")
+    print("\n修订版状态")
     for revision in ("2025-11-25", "2026-07-28", "2099-01-01"):
         print(f"  {revision}: {revision_state(revision)}")
 
-    print("\nfeature state across revisions")
+    print("\n跨修订版的功能状态")
     for name in ("roots", "json-rpc-batching"):
         for revision in ("2025-11-25", "2026-07-28"):
             print(f"  {name} at {revision}: {feature_state(name, revision)}")
 
-    print("\nearliest removal")
+    print("\n最早移除时间")
     for name in ("roots", "include-context-this-server-all-servers", "http-sse-transport", "json-rpc-batching"):
         print(f"  {name}: {earliest_removal(name)}")
 
-    print("\nchangelog lookup")
+    print("\n变更日志查询")
     for sep in ("SEP-2596", "SEP-9999"):
         entry = changelog_lookup(sep)
         print(f"  {sep}: {entry.summary if entry else None}")
 
-    print("\nwire transcript")
+    print("\n报文交互记录")
     for entry in transcript():
         message = entry.get("message", entry) if isinstance(entry, dict) and "violation" in entry else entry
         print("  " + json.dumps(message, sort_keys=True)[:160])

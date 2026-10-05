@@ -1,35 +1,35 @@
-# Reading the MCP Specification
+# 阅读 MCP 规范（Reading the MCP Specification）
 
-> The specification is normative text, not a tutorial: a MUST decides an implementation, a SHOULD leaves room for judgment, and a feature's Deprecated state tells you exactly how long you can still rely on it.
+> 规范使用具有约束力的文字：MUST 决定实现必须做什么，SHOULD 留出判断空间，功能的 Deprecated 状态则告诉你还能依赖它多久。
 
 **Type:** Reference
 **Languages:** Python
-**Prerequisites:** Lesson 00
+**Prerequisites:** 第 00 课
 **Time:** ~45 minutes
 
-## Learning Objectives
+## 学习目标（Learning Objectives）
 
-- Navigate the specification's structure: which parts every implementation MUST support and which are added as needed
-- Read RFC 2119 and RFC 8174 keyword strength correctly, including the rule that lowercase words carry no normative weight
-- Explain the relationship between schema.ts and schema.json, and why the TypeScript file is the source of truth
-- Tell a Draft, Current, or Final revision apart from a feature's own Active, Deprecated, or Removed state
-- Trace a changelog entry back to the SEP that produced it, and compute a Deprecated feature's earliest removal from its window
+- 掌握规范结构，区分所有实现 MUST 支持的部分与按需增加的部分。
+- 正确理解 RFC 2119 和 RFC 8174 关键字的约束强度，包括小写词不具有规范性效力的规则。
+- 解释 schema.ts 与 schema.json 的关系，以及 TypeScript 文件为何是权威来源。
+- 区分修订版的 Draft、Current、Final 状态与功能自身的 Active、Deprecated、Removed 状态。
+- 沿变更日志追溯对应的 SEP，并根据弃用窗口计算功能最早可能移除的时间。
 
-## The Problem
+## 问题（The Problem）
 
-Every fact in this curriculum traces back to one document: the specification at modelcontextprotocol.io, built from a TypeScript schema. A team that learns MCP from a blog post, from a training run whose data predates the current revision, or from memory of an earlier release drifts away from what the specification actually requires, and the exam is written against the specification, not against what used to be true. An implementation that remembered the 2025-06-18 revision correctly and never reread the current text would still get 2026-07-28 wrong, because a MUST from an older revision can be replaced by a different rule, and a feature that used to sit at the center of the protocol can move to Deprecated with a migration path attached while continuing to work exactly as before.
+本课程的每项事实都追溯到同一份文档：modelcontextprotocol.io 上基于 TypeScript 模式构建的规范。团队如果依靠博客、训练数据早于当前修订版的模型，或对旧版本的记忆学习 MCP，就会偏离规范的实际要求；考试依据规范编写。即使某个实现准确遵循 2025-06-18 版本，只要没有重读现行文本，仍可能错误实现 2026-07-28，因为旧版 MUST 可以被不同规则替代，曾处于协议核心的功能也可能转为 Deprecated，并附带迁移路径，同时继续按原方式运行。
 
-Reading the specification is a skill in its own right: knowing where the normative text lives, what its keywords actually commit an implementation to, how a document's own maturity differs from an individual feature's state, and how to trace a claim back to the proposal that produced it instead of trusting a summary.
+阅读规范本身就是一种技能：找到规范性文本，理解关键字对实现的约束，区分文档成熟度与单项功能状态，并追溯产生规则的提案，避免只相信摘要。
 
-## The Concept
+## 概念（The Concept）
 
-The specification is organized into a small number of parts: architecture, the base protocol, versioning and compatibility, message patterns, authorization, server features, client features, and utilities, with optional extensions layered on top. The overview page states plainly which of these are mandatory: all implementations MUST support the base protocol, versioning, and the message patterns. Everything else, including authorization, server features, client features, and utilities, MAY be implemented based on what the application actually needs. That single sentence is worth remembering on its own, because it marks the floor: a server with no resources and no prompts, offering only tools over stdio with no authorization at all, is still a conformant MCP server, as long as it gets the base protocol, versioning, and message patterns right.
+规范由几个主要部分组成：架构、基础协议、版本与兼容性、消息模式、授权、服务器功能、客户端功能和实用功能，之上还可叠加可选扩展。概览明确规定，所有实现 MUST 支持基础协议、版本管理和消息模式。其他部分，包括授权、服务器功能、客户端功能和实用功能，都 MAY 按应用需要实现。这句话划定最低要求：一个不提供资源和提示词、只通过 stdio 提供工具且完全不使用授权的服务器，只要正确实现基础协议、版本管理和消息模式，仍可符合 MCP 规范。
 
-Every message shape in this curriculum, and every message shape the exam can ask about, ultimately comes from one file: schema.ts, the TypeScript schema in the specification repository. The prose pages are a readable explanation of that schema, not an independent source of truth; where prose and schema seem to disagree, schema.ts wins. schema.json is generated automatically from schema.ts for tooling that cannot parse TypeScript, and it carries no authority of its own. When a question turns on the exact shape of a result or an error, the schema is where the answer actually lives.
+本课程和考试涉及的全部消息结构，最终都来自规范仓库中的 TypeScript 模式文件 schema.ts。说明页面用于帮助阅读该模式；当文字与模式似乎不一致时，以 schema.ts 为准。schema.json 由 schema.ts 自动生成，供不能解析 TypeScript 的工具使用，不具有独立权威。题目涉及结果或错误的精确结构时，应到模式文件中寻找答案。
 
-The specification's normative language follows BCP 14, the combination of RFC 2119 and RFC 8174: the words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RECOMMENDED, NOT RECOMMENDED, MAY, and OPTIONAL carry their defined strength only when they appear in all capitals, exactly as shown here. A sentence that says a client must not batch requests, written in lowercase, is ordinary prose with no normative force at all; the identical words as MUST NOT are a hard prohibition. Reading strength correctly means noticing case, not just vocabulary. MUST and MUST NOT set a floor an implementation cannot go under. SHOULD and SHOULD NOT describe a strong default that a specific, understood reason can override. MAY and OPTIONAL describe a real choice with no default either way.
+规范性语言遵循 BCP 14，即 RFC 2119 与 RFC 8174 的组合。MUST、MUST NOT、REQUIRED、SHALL、SHALL NOT、SHOULD、SHOULD NOT、RECOMMENDED、NOT RECOMMENDED、MAY、OPTIONAL 只有完全以大写形式出现时，才具有各自定义的约束强度。小写的“client must not batch requests”属于普通说明，没有规范性约束；同样内容写为 MUST NOT 才构成硬性禁止。因此必须关注大小写。MUST 和 MUST NOT 是实现不可违反的底线；SHOULD 和 SHOULD NOT 是强烈建议的默认做法，只有具体且充分理解的理由才能覆盖；MAY 和 OPTIONAL 则提供真正的可选项，不预设选择方向。
 
-A specification revision, the whole dated document, is in one of three states. Draft revisions are in progress and not ready for consumption. Current is the one revision in active use; 2026-07-28 is Current today, and it may still receive backwards-compatible changes. The identifier itself is a date in YYYY-MM-DD form that marks the last day backwards incompatible changes were made, which is why a Current revision can absorb compatible fixes without being renamed. Final revisions are past and complete; they will not change again. Because the protocol is stateless, a client that wants to know which revision a server actually speaks does not have to guess from documentation: it can call server/discover, the specification's entry point, and read the answer back on the wire.
+整份带日期的规范修订版有三种状态。Draft 表示仍在编写，不适合直接采用。Current 是正在使用的唯一修订版；本课程对应的 Current 为 2026-07-28，它仍可接收向后兼容的更改。YYYY-MM-DD 形式的版本标识代表最后一次发生不兼容更改的日期，因此 Current 可以吸收兼容修正而不更名。Final 表示过去的完整版本，不再变更。协议采用无状态设计；客户端要知道服务器支持哪个版本，无须猜测文档，可以调用规范入口 server/discover，直接从报文中读取答案。
 
 ```json
 {
@@ -59,76 +59,76 @@ A specification revision, the whole dated document, is in one of three states. D
 }
 ```
 
-A feature inside a Current revision, one message, one capability, one transport, carries its own state, separate from the revision's Draft, Current, or Final label. Active means implement it as written, with no planned removal. Deprecated means the feature is still fully specified and functional, but a migration path is documented and the feature is scheduled to go away; new implementations should not adopt it. Removed means it has been deleted from the draft specification and will not appear in the next Current revision. Roots, Sampling, Logging, and Dynamic Client Registration are all Deprecated in 2026-07-28, not removed: they still work exactly as specified, and a server or client that supports them today keeps working tomorrow. The deprecated features registry is the single page that lists every feature currently in the Deprecated or Removed state, so a reader never has to reconstruct that picture from scattered changelog entries.
+Current 修订版中的每项功能，一条消息、一种能力或一种传输，具有独立于修订版标签的状态。Active 表示按要求实现，尚无移除计划。Deprecated 表示仍有完整定义并能正常工作，但已提供迁移路径且计划移除，新实现不应再采用。Removed 表示已从草案规范删除，不会进入下一份 Current 修订版。Roots、Sampling、Logging 和 Dynamic Client Registration 在 2026-07-28 中均为 Deprecated，仍按规范正常工作，支持它们的服务器和客户端不会立即失效。弃用功能注册表集中列出所有 Deprecated 或 Removed 功能，读者无须从零散变更日志拼凑全貌。
 
-The deprecation policy sets a floor, not a fixed schedule. A feature must remain Deprecated for at least twelve months before it is even eligible for removal, and that window is measured from the release of the revision that first marks it Deprecated, not from whenever the proposal that deprecated it happened to reach Final. The date the window elapses is the feature's earliest removal, the first Current revision released on or after that point; whether the feature is actually removed in that revision, in a later one, or stays Deprecated far longer, is a Core Maintainer decision made during release preparation. Because Roots, Sampling, Logging, and Dynamic Client Registration were all marked Deprecated in the revision released on 2026-07-28, their shared earliest removal is the first revision released on or after 2027-07-28, computed from that release date rather than from any single proposal's own timeline.
+弃用政策给出最短期限，而非固定移除日程。功能必须保持 Deprecated 至少十二个月，才具备移除资格。窗口从首次将其标记为 Deprecated 的规范修订版发布日计算，不从相关提案达到 Final 的日期计算。窗口结束后的首个 Current 修订版，是最早可能移除该功能的版本；是否在该版、之后某版移除，或继续保留 Deprecated 状态，由核心维护者在发布准备阶段决定。Roots、Sampling、Logging 和 Dynamic Client Registration 都在 2026-07-28 发布的修订版中被标记为 Deprecated，因此共同的最早移除机会是 2027-07-28 当天或之后发布的首个版本，与单项提案的进度无关。
 
-Every substantial change to the specification, a new feature, a breaking change, a governance change, goes through a Specification Enhancement Proposal: a markdown file in the seps directory that states the motivation, the exact specification text, the rationale, backward compatibility, and security implications. A SEP moves through draft and in-review status and is either accepted or rejected, and it only reaches final once a reference implementation and, for standards-track changes with observable behavior, a conformance scenario both exist. An Extensions Track SEP follows the identical process but describes an optional extension rather than a core protocol addition. Every changelog entry in the specification names the SEP that produced it; reading that SEP is how a careful implementer, or a careful exam candidate, confirms a claim instead of trusting a one-line summary. The feature lifecycle and deprecation policy itself, the rule this lesson leans on for Active, Deprecated, and Removed, is SEP-2596, a Process SEP that reached Final status by documenting exactly the mechanism described above.
+规范的重大变更，新功能、破坏性变更、治理变更，都经过规范增强提案（Specification Enhancement Proposal，SEP）。它是 seps 目录中的 Markdown 文件，记录动机、精确规范文本、设计理由、向后兼容性和安全影响。SEP 经历草案和评审，随后被接受或拒绝；只有具备参考实现，并且对有可观测行为的标准类变更提供一致性场景后，才达到 final。扩展类（Extensions Track）SEP 遵循同样流程，但描述可选扩展。每条变更日志都会引用对应 SEP；认真阅读提案才能核实规则。本课使用的功能生命周期与弃用政策来自 SEP-2596，这是一份通过完整描述上述机制而达到 Final 的流程类（Process）SEP。
 
-JSON-RPC batching is the cautionary example the lifecycle policy was written to prevent: it was added in the revision released on 2025-03-26 and removed one release later, on 2025-06-18, with no deprecation period at all. Under 2026-07-28, that kind of change is not supposed to happen again without at least a twelve-month Deprecated state and a documented migration path first.
+JSON-RPC 批处理是制定生命周期政策时要避免重演的例子：它在 2025-03-26 发布的版本中加入，仅隔一个版本，就于 2025-06-18 被移除，完全没有弃用期。在 2026-07-28 的政策下，同类变更应先提供至少十二个月的 Deprecated 窗口和书面迁移路径。
 
 ```figure
 mcpa-01-spec-map
 ```
 
-## Interactive Lab
+## 交互实验（Interactive Lab）
 
-The figure maps the specification around a single root: three boxes marked MUST support the base protocol, versioning, and message patterns, and four boxes marked MAY support authorization, server features, client features, and utilities. Below it, three chips trace a feature's own lifecycle, Active to Deprecated to Removed, a state that travels with the feature, not with the revision. A box can be MUST while everything under it, including exactly which tools or resources a given server chooses to expose, remains entirely up to the implementation.
+图示围绕一个根节点展开规范：三个 MUST 方框代表基础协议、版本管理和消息模式；四个 MAY 方框代表授权、服务器功能、客户端功能和实用功能。下方三个标签展示功能自身从 Active 到 Deprecated 再到 Removed 的生命周期，这些状态属于功能，独立于规范修订版。某个类别可以是 MUST，而其下的具体实现选择，例如服务器提供哪些工具或资源，仍完全由实现决定。
 
-## Practice Lab
+## 实践实验（Practice Lab）
 
-Open `code/main.py`. It has no network calls and models the specification as data rather than talking to a real server: a deprecated features registry, a small changelog indexed by SEP number, and a keyword classifier.
+打开 `code/main.py`。它没有网络调用，将规范建模为数据，而不连接真实服务器：包括弃用功能注册表、按 SEP 编号索引的小型变更日志，以及关键字分类器。
 
 ```bash
 python3 code/main.py
 ```
 
-Read the printed output against the concept section above. `classify_requirement` reads a sentence and returns its strength, and shows that the identical words written in lowercase return `unspecified` rather than `forbidden`. `feature_state` answers whether roots, sampling, or JSON-RPC batching count as active, deprecated, or removed as of a given revision, and `earliest_removal` computes the 2027-07-28 date directly from the deprecation window instead of having it hardcoded anywhere. `changelog_lookup` takes a SEP number and returns the entry that cites it. At the end, the demo sends a `server/discover` request and prints the exchange, along with something that goes wrong on purpose: a request missing its required `_meta` block, which a conformant server must reject rather than guess about. Add a new entry to `DEPRECATED_REGISTRY` with its own window, or change which feature `include-context-this-server-all-servers` follows, and rerun to see `earliest_removal` and `feature_state` pick up the change without any other code moving.
+将输出与概念部分对照。`classify_requirement` 读取句子并返回约束强度；同样的词写成小写时返回 `unspecified`，不会返回 `forbidden`。`feature_state` 查询指定修订版中 roots、sampling 或 JSON-RPC batching 是 active、deprecated 还是 removed。`earliest_removal` 根据弃用窗口计算 2027-07-28，无须硬编码该结果。`changelog_lookup` 根据 SEP 编号返回引用它的记录。最后，演示发送一个 `server/discover` 请求并打印交互，同时故意展示缺少必需 `_meta` 块的请求；符合规范的服务器必须拒绝它。可以为 `DEPRECATED_REGISTRY` 添加带独立窗口的新记录，或更改 `include-context-this-server-all-servers` 跟随哪个功能的时间安排，再运行观察 `earliest_removal` 和 `feature_state` 如何随数据变化，无须调整其他代码。
 
-## Shipped Artifact
+## 交付物（Shipped Artifact）
 
-`outputs/spec-reading-guide.md` is a one-page reference you can keep open while reading the actual specification: the MUST-support list, the keyword strength table, the difference between a revision's state and a feature's state, and the deprecation timing rules with their exact anchor points. Use it as a checklist before you tell a teammate, or answer an exam question, about whether something is still current.
+`outputs/spec-reading-guide.md` 是阅读真实规范时可随手参考的单页指南，包含 MUST 支持项、关键字强度表、修订版状态与功能状态的区别，以及带准确时间锚点的弃用规则。在向同事解释或回答考试题目中“某项内容是否仍有效”之前，用它逐项核查。
 
-## Verify It
+## 验证结果（Verify It）
 
-Run the tests from the lesson directory:
+从课程目录运行测试：
 
 ```bash
 python3 -m unittest discover code/tests
 ```
 
-They check the claims in this lesson: MUST and MUST NOT classify as required and forbidden, the identical lowercase words classify as unspecified, SHOULD and MAY classify as recommended and optional, SHOULD NOT and NOT RECOMMENDED both classify as not recommended, a feature is active before its own deprecation revision and deprecated on or after it, a feature that only has a removal date and no Deprecated state at all is never reported as current, earliest removal is computed from the twelve-month window rather than hardcoded, a feature that follows another feature's schedule shares its earliest removal, an unrecognized feature name is handled without raising, a changelog entry can be found by its SEP number while an unknown SEP returns nothing, and a queried revision correctly reports Current, Final, or unknown. The repository's wire checker also validates the lesson's transcript against the 2026-07-28 rules:
+测试验证本课主张：MUST 和 MUST NOT 分别归类为 required、forbidden；相同小写词归类为 unspecified；SHOULD 和 MAY 对应 recommended、optional；SHOULD NOT 与 NOT RECOMMENDED 均为 not recommended；功能在弃用版本之前为 active，在该版本及以后为 deprecated；只有移除日期、没有 Deprecated 阶段的功能不会被误报为 current；最早移除时间根据十二个月窗口计算；跟随另一功能时间安排的功能具有相同最早移除时间；未知功能名得到妥善处理而不抛异常；SEP 编号可以找到变更记录，未知 SEP 返回空；查询修订版可正确报告 Current、Final 或 unknown。仓库的报文检查器还会依据 2026-07-28 规则校验交互记录。以下命令从仓库根目录运行：
 
 ```bash
 python3 scripts/check_mcpa_wire.py certifications/mcpa/lessons/01-reading-the-specification
 ```
 
-## Capstone Connection
+## 与综合实践的联系（Capstone Connection）
 
-The capstone assembles one full 2026-07-28 exchange end to end, and it assumes you can tell, without looking anything up, whether a message shape, an error code, or a feature it uses is still current. Every later lesson in this track cites a specific page or SEP the way this one taught you to read them: by keyword strength, by feature state, and by the SEP that actually produced the rule. When the capstone, or an exam question, rests on whether something is a MUST or a SHOULD, or whether a feature is Deprecated rather than Removed, you are reading the same registry and the same keywords this lesson modeled as data.
+综合实践将端到端组装一次完整的 2026-07-28 交互，要求你无须临时查询，就能判断消息结构、错误码或所用功能是否仍适用。后续每课都会引用具体规范页面或 SEP，并沿用这里的方法：根据关键字强度、功能状态和真正产生规则的提案阅读。当综合实践或考试依赖 MUST 与 SHOULD、Deprecated 与 Removed 的区别时，你使用的就是本课建模的同一注册表和关键字。
 
-## Key Terms
+## 关键术语（Key Terms）
 
-| Term | Meaning |
-|------|---------|
-| Base protocol | The JSON-RPC message shapes every implementation MUST support |
-| BCP 14 | The RFC 2119 and RFC 8174 rule that MUST, SHOULD, and MAY carry normative weight only in all capitals |
-| schema.ts | The TypeScript file that is the source of truth for every MCP message and structure |
-| Current revision | The one specification revision in active use; 2026-07-28 today |
-| Draft, Current, Final | The three states a specification revision moves through |
-| Active | A feature's state when it is implemented per its normative requirements with no planned removal |
-| Deprecated | A feature's state when it is still specified and functional but scheduled for removal with a migration path |
-| Removed | A feature's state once it has been deleted from the draft specification |
-| Earliest removal | The first Current revision released on or after a Deprecated feature's minimum window elapses |
-| SEP | A Specification Enhancement Proposal, the markdown document that proposes and records a specification change |
+| 术语 | 含义 |
+|------|------|
+| 基础协议（Base protocol） | 每个实现 MUST 支持的 JSON-RPC 消息结构 |
+| BCP 14 | RFC 2119 与 RFC 8174 规定：MUST、SHOULD、MAY 等只有全大写时才具有规范性强度 |
+| schema.ts | 定义所有 MCP 消息和结构的权威 TypeScript 文件 |
+| 当前修订版（Current revision） | 唯一正在使用的规范修订版；本课程对应 2026-07-28 |
+| Draft、Current、Final | 规范修订版的三种状态：草案、现行、定稿 |
+| Active | 按规范要求实现，且尚无移除计划的功能状态 |
+| Deprecated | 仍有定义并能运行，但已提供迁移路径、计划移除的功能状态 |
+| Removed | 功能已从草案规范中删除的状态 |
+| 最早移除时间（Earliest removal） | 弃用最短窗口结束当天或之后发布的首个 Current 修订版 |
+| SEP | 规范增强提案，用于提出并记录规范变更的 Markdown 文档 |
 
-## Further Reading
+## 延伸阅读（Further Reading）
 
-- [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28)
-- [MCP specification 2026-07-28, Base Protocol](https://modelcontextprotocol.io/specification/2026-07-28/basic)
-- [MCP specification 2026-07-28, Changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
-- [MCP specification 2026-07-28, Deprecated Features](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
-- [Feature Lifecycle and Deprecation Policy](https://modelcontextprotocol.io/community/feature-lifecycle)
-- [SEP Guidelines](https://modelcontextprotocol.io/community/sep-guidelines)
-- `certifications/mcpa/research/mcp-2026-07-28-brief.md`, sections 1 and 15
-- `phases/13-tools-and-protocols/31-mcp-conformance-versioning-and-operations`, which builds a conformance harness on top of these version-era rules
+- [MCP 2026-07-28 规范](https://modelcontextprotocol.io/specification/2026-07-28)
+- [MCP 2026-07-28 规范：基础协议](https://modelcontextprotocol.io/specification/2026-07-28/basic)
+- [MCP 2026-07-28 规范：变更日志](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [MCP 2026-07-28 规范：弃用功能](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
+- [功能生命周期与弃用政策](https://modelcontextprotocol.io/community/feature-lifecycle)
+- [SEP 指南](https://modelcontextprotocol.io/community/sep-guidelines)
+- `certifications/mcpa/research/mcp-2026-07-28-brief.md` 第 1、15 节。
+- `phases/13-tools-and-protocols/31-mcp-conformance-versioning-and-operations`：基于这些版本规则构建一致性验证框架。
