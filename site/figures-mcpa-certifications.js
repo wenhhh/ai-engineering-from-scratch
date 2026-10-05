@@ -1164,17 +1164,17 @@
   function tracePropagationFigure(host) {
     var D = 7;
     var svg = stage(560, 170);
-    [[8, 'client'], [234, 'ops-desk'], [460, 'cred-vault']].forEach(function (b) {
+    [[8, '客户端'], [234, 'ops-desk'], [460, 'cred-vault']].forEach(function (b) {
       svg.appendChild(grp([rct(b[0], 20, 92, 34), txt(b[0] + 46, 41, b[1], INK, MID)]));
     });
-    svg.appendChild(txt(280, 104, 'own audit log', MUTE, MID));
-    svg.appendChild(txt(506, 104, 'own audit log', MUTE, MID));
+    svg.appendChild(txt(280, 104, '独立审计日志', MUTE, MID));
+    svg.appendChild(txt(506, 104, '独立审计日志', MUTE, MID));
     svg.appendChild(send([[100, 37], [234, 37]], D, 0.03, 0.12, BP));
-    svg.appendChild(show(txt(167, 64, 'trace a1e4c9d0', MUTE, MID), D, 0.14));
-    svg.appendChild(show(txt(167, 78, 'span 5f2b8e13', MUTE, MID), D, 0.14));
+    svg.appendChild(show(txt(167, 64, '追踪 a1e4c9d0', MUTE, MID), D, 0.14));
+    svg.appendChild(show(txt(167, 78, '跨度 5f2b8e13', MUTE, MID), D, 0.14));
     svg.appendChild(send([[326, 37], [460, 37]], D, 0.24, 0.33, BP));
-    svg.appendChild(show(txt(393, 64, 'trace a1e4c9d0', MUTE, MID), D, 0.35));
-    svg.appendChild(show(txt(393, 78, 'span d40a7c66', MUTE, MID), D, 0.35));
+    svg.appendChild(show(txt(393, 64, '追踪 a1e4c9d0', MUTE, MID), D, 0.35));
+    svg.appendChild(show(txt(393, 78, '跨度 d40a7c66', MUTE, MID), D, 0.35));
     var chainX = [[245, 471], [273, 499], [301, 527]];
     chainX.forEach(function (pair, k) {
       var a = 0.48 + k * 0.08;
@@ -1185,10 +1185,10 @@
         svg.appendChild(show(ln(chainX[k - 1][1] + 14, 119, pair[1], 119, BP), D, a));
       }
     });
-    svg.appendChild(show(txt(393, 152, 'same trace id above, its own hash chain below', MUTE, MID), D, 0.74));
-    card(host, D, svg, 'Trace Propagation and the Audit Chain', 'one trace id, three programs, two independent logs',
-      'A client calls ops-desk, which calls credential-vault. Both arrows carry the same trace id and a different span id per hop. Below ops-desk and credential-vault, two separate three-entry hash chains represent each server keeping its own independent audit log.',
-      'The trace id stays constant across both hops while each arrow mints its own span id. ops-desk and credential-vault each keep an independent, hash-chained audit log: neither log reads or writes the other’s entries, so the only thing that ties one server’s entry to the other’s is a shared trace id, never a shared request id.');
+    svg.appendChild(show(txt(393, 152, '共享追踪 ID，各自维护哈希链', MUTE, MID), D, 0.74));
+    card(host, D, svg, '追踪传播与审计链', '同一追踪 ID，三个程序，两份独立日志',
+      '客户端调用 ops-desk，再由其调用 credential-vault。两跳共享追踪 ID，跨度 ID 分别生成。两台服务器下方的三条目哈希链表示各自独立维护审计日志。',
+      '追踪 ID 贯穿两跳，每跳使用新的跨度 ID。ops-desk 与 credential-vault 各自保存独立哈希链，不读写对方条目；共享追踪 ID 将两份日志关联，请求 ID 无须相同。整链防重写仍需外部可信检查点。');
   }
 
   function rolesMapFigure(host) {

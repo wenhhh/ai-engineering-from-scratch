@@ -1,7 +1,10 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/27-auditability-and-observability/docs/en.md
-Trace context propagation and a hash-chained audit log for MCP tool calls.
-Sources: SEP-414; W3C Trace Context; W3C Baggage.
+传播追踪上下文，为 MCP 工具调用构建哈希链审计。
+来源：SEP-414、W3C Trace Context、W3C Baggage。
+译注：只在内存中保存日志；全链重算和尾部截断需要外部可信检查点。
+静态令牌字典不校验受众，上游复用入站 headers；真实部署须另行设计分跳授权。
+审计仅脱敏标记的顶层参数，演示 wire_log 仍含原始示例值；追踪解析也非完整 W3C 校验器。
 """
 
 from __future__ import annotations
@@ -463,9 +466,9 @@ def transcript() -> list[dict[str, Any]]:
 
 
 def render_log(label: str, log: AuditLog) -> None:
-    print(f"\n{label} audit log")
+    print(f'\n{label} 审计日志')
     for entry in log.entries:
-        print(f"  [{entry.index}] {entry.principal} called {entry.tool} -> {entry.result_channel}  args={entry.arguments}  trace={entry.trace_id[:8]}..")
+        print(f'  [{entry.index}] {entry.principal} 调用了 {entry.tool} -> {entry.result_channel}  参数={entry.arguments}  追踪={entry.trace_id[:8]}..')
 
 
 def demo() -> None:
@@ -473,12 +476,12 @@ def demo() -> None:
 
     sample = new_root_traceparent()
     parsed = parse_traceparent(sample)
-    print("sample traceparent:", sample)
-    print("  version:", parsed["version"], "trace_id:", parsed["trace_id"], "parent_id:", parsed["parent_id"], "flags:", parsed["flags"])
+    print("示例 traceparent：", sample)
+    print("  版本：", parsed["version"], "追踪 ID：", parsed["trace_id"], "父跨度 ID：", parsed["parent_id"], "标志：", parsed["flags"])
     child = child_traceparent(sample)
-    print("child traceparent: ", child, "(same trace_id, new parent_id)")
+    print("子跨度 traceparent：", child, "（同一追踪 ID，新父跨度 ID）")
 
-    print("\nwire messages")
+    print("\n报文消息")
     for message in scenario.wire_log:
         print(" ", json.dumps(message, sort_keys=True)[:170])
 
@@ -486,11 +489,11 @@ def demo() -> None:
     render_log("credential-vault", scenario.vault.log)
 
     ok, broken_at = scenario.ops.log.verify()
-    print("\nops-desk log verify before tampering ->", ok, broken_at)
+    print("\n修改前的 ops-desk 日志校验 ->", ok, broken_at)
     scenario.ops.log.entries[0].arguments = dict(scenario.ops.log.entries[0].arguments)
     scenario.ops.log.entries[0].arguments["tampered"] = True
     ok, broken_at = scenario.ops.log.verify()
-    print("ops-desk log verify after tampering entry 0 ->", ok, broken_at)
+    print("修改第 0 条后的 ops-desk 日志校验 ->", ok, broken_at)
 
 
 if __name__ == "__main__":
