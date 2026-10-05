@@ -1,4 +1,4 @@
-// MCPA 03–08: mount the real runtime and reference snippets without a browser.
+// MCPA 03–14: mount the real runtime and reference snippets without a browser.
 // These checks protect SVG structure and animation attributes, not pixel layout.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -16,6 +16,12 @@ const FIGURES = [
   ['06-hosts-clients-and-servers', 'mcpa-06-topology', 'topologyFigure'],
   ['07-discovery-and-capability-negotiation', 'mcpa-07-discover', 'discoverCapabilityFigure'],
   ['08-tool-schemas-and-structured-content', 'mcpa-08-schema-contract', 'schemaContractFigure'],
+  ['09-reading-server-manifests', 'mcpa-09-manifest-anatomy', 'manifestAnatomyFigure'],
+  ['10-model-interaction-flow', 'mcpa-10-interaction-flow', 'modelInteractionFlowFigure'],
+  ['11-the-tools-primitive', 'mcpa-11-tool-call', 'toolCallFigure'],
+  ['12-the-resources-primitive', 'mcpa-12-resource-read', 'resourceReadFigure'],
+  ['13-prompts-and-completion', 'mcpa-13-prompt-template', 'promptTemplateFigure'],
+  ['14-multi-round-trip-requests-and-elicitation', 'mcpa-14-mrtr', 'mrtrFigure'],
 ];
 const EXPECTED_LAYOUTS = {
   "mcpa-03-envelope": {
@@ -41,6 +47,30 @@ const EXPECTED_LAYOUTS = {
   "mcpa-08-schema-contract": {
     "runtime": "939ca4ebf83ccebb87f1f7e9092dfd4499127b1a561327b62bd3eb4a362d6c1a",
     "snippet": "daf3b87d33fc6538a6e93c49528bec9ade91a456f85762d304ac348a12294483"
+  },
+  "mcpa-09-manifest-anatomy": {
+    "runtime": "ddc5c1fd0ad2767e4a778cef939fe22c4867b465aabc9a948e7eeca94af0561d",
+    "snippet": "f18de3327e4efc69a0b109419c0513149cabc0614093bc297f0840bcd08d431d"
+  },
+  "mcpa-10-interaction-flow": {
+    "runtime": "5b6f9db94901ee7af7128a41839b889257cd497584a9e37237f10bd5a09f98d2",
+    "snippet": "cf7af1bbd533184d3c2d68188ca2660ff5d5fc6789918d916ca2387dc99f83b6"
+  },
+  "mcpa-11-tool-call": {
+    "runtime": "5ee88106a405077e142cc9f90dfe40bc272f0389024db92eab233abe3ebc8c2c",
+    "snippet": "8c5701cf7374478d3d21d35900e4aa037e99cb8011955d70385735a671bb523c"
+  },
+  "mcpa-12-resource-read": {
+    "runtime": "29fbe4166925979c81c68a13a8a223bf8e8fdfc160d65e99b5f720ff3e67ca53",
+    "snippet": "a44724a1c82cc82ae2702192e771e5fd5d3b8e3b8e7d14a1eb42fdf262977579"
+  },
+  "mcpa-13-prompt-template": {
+    "runtime": "c127aff2b2e2dde55155f84d2fb3d1f23a56e45fd91bb3fbfe683fc29720b50d",
+    "snippet": "740ad551a9f31f7807626c821d32276d70fd29eb4193b33bda76ced3ae65d9b5"
+  },
+  "mcpa-14-mrtr": {
+    "runtime": "45152e19a720157f8d46ee26a42e7b7ee9643a957b153b6f760067846f0a5034",
+    "snippet": "8aaf648479755a7d55831380a9a61eb2ed514dc06ed12d939424aa5efa6aae2c"
   }
 };
 
