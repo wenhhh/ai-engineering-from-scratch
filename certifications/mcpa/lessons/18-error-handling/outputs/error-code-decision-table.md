@@ -1,53 +1,53 @@
-# Error Code Decision Table
+# 错误码决策表（Error Code Decision Table）
 
-A one-page reference for choosing the right channel, code, data shape, and HTTP status when an MCP 2026-07-28 request fails. Pair this with `docs/en.md` for the full walkthrough. Source: `certifications/mcpa/research/mcp-2026-07-28-brief.md`, section 5.
+MCP 2026-07-28 请求失败时，用于选择通道、编号、数据结构和 HTTP 状态的一页参考。完整讲解见 `docs/en.md`。来源：`certifications/mcpa/research/mcp-2026-07-28-brief.md`，第 5 节。
 
-## Step 1: pick the channel
+## 第 1 步：选择通道
 
-| The failure is about | Channel | Shape |
+| 失败涉及 | 通道 | 结构 |
 |---|---|---|
-| The request itself: an unknown method, an unknown tool, a malformed envelope, a server fault | Protocol error | `{"jsonrpc": "2.0", "id": ..., "error": {"code": ..., "message": ..., "data": ...}}` |
-| What the tool found once it ran: bad input, a failed API call, a business rule, an expired handle | Tool execution error | A normal `complete` result: `{"content": [...], "isError": true}` |
+| 请求本身：未知方法、未知工具、无效封套或服务器故障 | 协议错误 | `{"jsonrpc": "2.0", "id": ..., "error": {"code": ..., "message": ..., "data": ...}}` |
+| 工具参数检查或执行中发现的问题：无效输入、API 失败、业务规则、过期句柄 | 工具执行错误 | 正常 `complete` 结果：`{"content": [...], "isError": true}` |
 
-If you are unsure which one fits, prefer the tool execution error. Only unknown tools, malformed requests, and server faults belong on the protocol error channel; the model cannot act on a protocol error the way it can act on `isError` content.
+对于模型可修正的工具输入或业务问题，优先考虑工具执行通道。未知工具、无效请求和服务器内部故障等才属于协议错误；模型不能像处理 `isError` 内容那样，简单靠调整工具参数修复协议层问题。
 
-## Step 2: pick the code (protocol errors only)
+## 第 2 步：选择编号，仅用于协议错误
 
-| Code | Name | Fires when | HTTP status |
+| 编号 | 名称 | 触发条件 | HTTP 状态 |
 |---|---|---|---|
-| -32700 | Parse error | The body is not valid JSON; `id` is `null` because none could be read | not specified by the spec; typically 400 |
-| -32600 | Invalid Request | Valid JSON, but not a well-formed JSON-RPC 2.0 object | not specified by the spec |
-| -32601 | Method not found | The method itself is not one this server implements | 404 |
-| -32602 | Invalid params | Unknown tool, missing required `_meta`, resource not found, invalid prompt name or argument, invalid cursor, invalid log level | 400 |
-| -32603 | Internal error | The server itself failed | not specified by the spec |
-| -32020 | HeaderMismatch | An HTTP header disagrees with the body, or a required header is missing | 400 |
-| -32021 | MissingRequiredClientCapability | The server needs a capability this request's `clientCapabilities` did not declare; carries `data.requiredCapabilities` | 400 |
-| -32022 | UnsupportedProtocolVersion | The requested protocol version is not supported; carries `data.supported` and `data.requested` | 400 |
+| -32700 | 解析错误（Parse error） | 正文不是合法 JSON，无法读取 `id`，因此返回 `null` | 规范未指定，通常为 400 |
+| -32600 | 无效请求（Invalid Request） | JSON 合法，但不是有效的 JSON-RPC 2.0 对象 | 规范未指定 |
+| -32601 | 找不到方法（Method not found） | 服务器不实现请求指定的方法 | 404 |
+| -32602 | 参数无效（Invalid params） | 未知工具、缺少必需 `_meta`、资源缺失、无效提示词名称或参数、无效游标、无效日志级别 | 400 |
+| -32603 | 内部错误（Internal error） | 服务器自身故障 | 规范未指定 |
+| -32020 | HeaderMismatch | HTTP 头部与正文不一致，或缺少必需请求头 | 400 |
+| -32021 | MissingRequiredClientCapability | 需要当前请求 `clientCapabilities` 未声明的能力，携带 `data.requiredCapabilities` | 400 |
+| -32022 | UnsupportedProtocolVersion | 不支持指定协议版本，携带 `data.supported` 和 `data.requested` | 400 |
 
-## Step 3: never emit these
+## 第 3 步：不发送这些编号
 
-| Code | Why it is forbidden |
+| 编号 | 禁用原因 |
 |---|---|
-| -32000 to -32019 | Legacy sub-range from before the 2026-07-28 allocation policy. New implementations must not allocate or use codes here. |
-| -32002 | Was the resource-not-found code through 2025-11-25. SEP-2164 replaced it with -32602. |
-| -32042 | Was the URL-elicitation-required code, only in 2025-11-25. It has no replacement code; use the elicitation flow instead. |
-| any other -32020 to -32099 | Reserved for the MCP specification. Only -32020, -32021, and -32022 are defined; an undefined code in this band is forbidden. |
+| -32000 至 -32019 | 2026-07-28 分配政策之前的旧版子区间，新实现不得在此分配或使用编号。 |
+| -32002 | 截至 2025-11-25 曾用于资源未找到，SEP-2164 改为 -32602。 |
+| -32042 | 仅在 2025-11-25 中用于要求 URL 信息征询，没有替代编号，改用信息征询流程。 |
+| -32020 至 -32099 中的其他编号 | 保留给 MCP 规范，只有 -32020、-32021、-32022 已定义，不能使用其他未定义编号。 |
 
-A conformant implementation refuses to construct one of these codes before it ever reaches a socket, not after. Build the refusal into whatever function assembles your error responses (see `code/main.py`'s `safe_error`), so the forbidden numbers cannot leave the process.
+在发送到网络之前就应拒绝构造这些错误码。将防护放入组装错误响应的公共函数，如 `code/main.py` 中的 `safe_error`，避免禁用编号离开进程后才被发现。
 
-## Step 4: place an application-defined code correctly
+## 第 4 步：正确放置应用自定义编号
 
-If neither a defined MCP code nor `isError` fits, a new code should sit outside `-32768` to `-32000` entirely (for example, a small positive integer your own client and server agree on). Prefer `isError` first; SEP-1303 exists precisely so implementations stop inventing codes for problems the model could otherwise read and fix itself.
+现有 MCP 编号和 `isError` 都不适用时，新编号应完全位于 `-32768` 至 `-32000` 之外，例如双方另行约定的小正整数。仍应先考虑 `isError`；SEP-1303 的目的就是减少对本可由模型读取并修正的问题随意发明错误码。
 
-## Transport events without a JSON-RPC code
+## 没有 JSON-RPC 编号的传输事件
 
-| Event | HTTP status | Carries a JSON-RPC error? |
+| 事件 | HTTP 状态 | 是否携带 JSON-RPC 错误？ |
 |---|---|---|
-| Notification POST accepted | 202 Accepted | No, no body at all |
-| GET or DELETE to the MCP endpoint | 405 Method Not Allowed | No |
-| Missing or invalid bearer token | 401 Unauthorized | No, this is an OAuth-layer response |
-| Insufficient scope | 403 Forbidden | No, this is an OAuth-layer response |
+| 接受通知 POST | 202 Accepted | 否，完全没有正文 |
+| 对 MCP 端点发送 GET 或 DELETE | 405 Method Not Allowed | 否 |
+| bearer 令牌缺失或无效 | 401 Unauthorized | 否，属于 OAuth 层响应 |
+| 权限范围不足 | 403 Forbidden | 否，属于 OAuth 层响应 |
 
-## The one exception to "always echo the request id"
+## 回传请求 id 规则的唯一例外
 
-An error response omits `id` only when the id could not be read at all, for example a parse failure on the raw body. Every other response, result or error, carries the same id the request carried.
+无法读出请求标识时，例如原始正文解析失败，无法回传原始 id。原文将此概括为省略 `id`；译注：本课正文和可运行测试使用的是 id: null，应按该明确形式理解，不能将其误写为缺少字段。其他结果或错误响应均回传原请求的相同 id。

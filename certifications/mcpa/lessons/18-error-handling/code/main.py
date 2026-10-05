@@ -1,7 +1,8 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/18-error-handling/docs/en.md
-An error classifier and responder that refuses legacy and retired JSON-RPC codes.
-Sources: JSON-RPC 2.0; SEP-1303; SEP-2164; MCP 2026-07-28 error code allocation.
+分类错误并构造响应，拒绝旧版及已退役的 JSON-RPC 编号。
+来源：JSON-RPC 2.0；SEP-1303；SEP-2164；MCP 2026-07-28 错误码分配政策。
+保留错误消息、枚举和违规夹具，以便将中文讲解与固定英文报文逐项对照。
 """
 
 from __future__ import annotations
@@ -253,7 +254,7 @@ def transcript() -> list[Any]:
 
 def demo() -> None:
     client = run_scenario()
-    print("error classifier and responder: protocol errors, tool execution errors, and the codes each channel may use")
+    print("错误分类与响应：协议错误、工具执行错误及各通道可用编号")
     for entry in client.log:
         if isinstance(entry, dict) and "violation" in entry:
             print("  [violation] " + entry["violation"])
@@ -263,7 +264,7 @@ def demo() -> None:
         else:
             print("  " + json.dumps(entry, sort_keys=True)[:160])
     print()
-    print("transport events outside the JSON-RPC error taxonomy:")
+    print("JSON-RPC 错误分类之外的传输事件：")
     for event, status in sorted(HTTP_STATUS_FOR_TRANSPORT_EVENT.items()):
         print(f"  {event}: HTTP {status}")
     print()
@@ -271,7 +272,7 @@ def demo() -> None:
         try:
             safe_error(0, code, "demo")
         except ForbiddenErrorCode as exc:
-            print(f"guard refused {code}: {exc}")
+            print(f"防护拒绝 {code}: {exc}")
 
 
 if __name__ == "__main__":

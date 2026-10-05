@@ -850,8 +850,8 @@
     var D = 7;
     var svg = stage(560, 300);
     var pCodes = [
-      ['-32601', 'Method not found'],
-      ['-32602', 'Invalid params (unknown tool)'],
+      ['-32601', '找不到方法'],
+      ['-32602', '参数无效（未知工具）'],
       ['-32020', 'HeaderMismatch'],
       ['-32021', 'MissingRequiredClientCapability'],
       ['-32022', 'UnsupportedProtocolVersion']
@@ -861,9 +861,9 @@
     var sY = 40;
     var i;
     var y;
-    svg.appendChild(txt(16, 14, 'two channels answer a failed request; only one of them is content the model reads', SOFT, BOLD));
-    svg.appendChild(txt(16, 30, 'protocol error -> JSON-RPC error', SOFT, BOLD));
-    svg.appendChild(txt(296, 30, 'tool problem -> isError: true', SOFT, BOLD));
+    svg.appendChild(txt(16, 14, '两个错误通道：工具执行结果可作为内容交给模型修正', SOFT, BOLD));
+    svg.appendChild(txt(16, 30, '协议错误 -> JSON-RPC error', SOFT, BOLD));
+    svg.appendChild(txt(296, 30, '工具问题 -> isError: true', SOFT, BOLD));
     svg.appendChild(ln(282, 36, 282, 224, RULE));
     for (i = 0; i < pCodes.length; i++) {
       y = sY + i * (rh + gap);
@@ -878,25 +878,25 @@
       txt(304, 58, 'isError: true', INK, { 'font-size': 12, 'font-weight': 700 })
     ], 420, 132, D, 0.40));
     svg.appendChild(show(grp([
-      txt(304, 76, 'API failures', MUTE),
-      txt(304, 92, 'input validation errors', MUTE),
-      txt(304, 108, 'business logic refusals', MUTE),
-      txt(304, 124, 'expired server-minted handles', MUTE)
+      txt(304, 76, 'API 调用失败', MUTE),
+      txt(304, 92, '输入校验错误', MUTE),
+      txt(304, 108, '业务规则拒绝', MUTE),
+      txt(304, 124, '服务器生成的句柄过期', MUTE)
     ]), D, 0.48));
     svg.appendChild(show(grp([
       ln(304, 138, 536, 138, RULE),
-      txt(304, 158, 'content the model reads,', MUTE),
-      txt(304, 176, 'then retries with a fix', MUTE)
+      txt(304, 158, '模型读取问题说明，', MUTE),
+      txt(304, 176, '修正后重新尝试', MUTE)
     ]), D, 0.60));
     svg.appendChild(pop([
       rct(16, 240, 528, 48, MUTE, 'none', { 'stroke-dasharray': '4 3' }),
-      txt(28, 260, 'forbidden: -32000 to -32019 legacy, -32002 and -32042 retired', INK, BOLD),
-      txt(28, 278, 'a 2026-07-28 server must refuse to put any of these on the wire', MUTE)
+      txt(28, 260, '禁用：旧版 -32000 至 -32019；已退役 -32002、-32042', INK, BOLD),
+      txt(28, 278, '2026-07-28 服务器不得发送这些错误码', MUTE)
     ], 280, 264, D, 0.73));
     svg.appendChild(spot(16, 240, 528, 48, D, 0.75, 0.80, ERR));
-    card(host, D, svg, 'Two Ways for a Request to Fail', 'a protocol error travels as a JSON-RPC error object; a tool problem travels as a normal result with isError true',
-      'Left column: five JSON-RPC protocol error codes, -32601 method not found, -32602 invalid params, -32020 header mismatch, -32021 missing required client capability, -32022 unsupported protocol version. Right column: a tool problem card showing API failures, input validation errors, business logic refusals, and expired handles all reported as a result with isError true, which is content the model reads and then retries with a fix. Bottom band: the forbidden zone, -32000 to -32019 legacy and -32002 and -32042 retired, labeled as codes a 2026-07-28 server must refuse to put on the wire.',
-      'A protocol error is a JSON-RPC error object the client handles itself. A tool problem is a normal result with isError true, content the model can read and act on. Both are legitimate channels; a code from the forbidden band below is never legitimate, whichever channel would carry it.');
+    card(host, D, svg, '请求失败的两个通道', '协议错误采用 JSON-RPC error；工具问题通过带 isError true 的正常结果返回',
+      '左列列出五个协议错误：-32601 方法未知、-32602 参数无效、-32020 头部不一致、-32021 缺少客户端能力、-32022 版本不支持。右列展示 API 失败、输入校验、业务拒绝和过期句柄，它们通过 isError true 的内容让模型读取并修正。底部标出不得发送的旧版 -32000 至 -32019，以及已退役的 -32002、-32042。',
+      '协议错误由客户端处理 JSON-RPC error 对象。工具问题以 isError true 的正常结果返回，供模型读取并采取修正行动。两个通道均合法，但不能通过它们发送底部列出的禁用错误码。');
   }
 
   function transportsFigure(host) {

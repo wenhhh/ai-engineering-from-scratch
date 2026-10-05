@@ -1,78 +1,78 @@
 {
   "lesson": "18-error-handling",
-  "title": "Two Ways for a Request to Fail",
+  "title": "请求失败的两个通道（Two Ways for a Request to Fail）",
   "questions": [
     {
       "stage": "pre",
-      "question": "A tools/call request names a tool this server has never registered. Which response is correct for MCP 2026-07-28?",
+      "question": "tools/call 指定的工具从未在该服务器上注册。MCP 2026-07-28 中哪个响应正确？",
       "options": [
-        "A JSON-RPC error with code -32601, the method-not-found code",
-        "A JSON-RPC error with code -32602, the invalid-params code",
-        "A normal result with isError true and a short explanation",
-        "A JSON-RPC error with code -32002, the old resource code"
+        "返回 JSON-RPC 错误 -32601，表示方法未找到",
+        "返回 JSON-RPC 错误 -32602，表示请求参数无效",
+        "返回普通结果并设置 isError true，附简短解释",
+        "返回 JSON-RPC 错误 -32002，沿用旧资源编号"
       ],
       "correct": 1,
-      "explanation": "An unknown tool is a protocol error reported as -32602 Invalid params; -32601 means the method itself was not found, and -32002 was retired before 2026-07-28."
+      "explanation": "未知工具属于协议错误，使用 -32602（Invalid params）。-32601 表示方法本身未找到；旧的资源未找到编号 -32002 已不能由 2026-07-28 实现发送。"
     },
     {
       "stage": "check",
-      "question": "A client omits io.modelcontextprotocol/clientCapabilities from a request's _meta. What must the server do?",
+      "question": "客户端省略请求 _meta 中的 io.modelcontextprotocol/clientCapabilities。服务器必须如何处理？",
       "options": [
-        "Reject the request with error code -32021, Missing capability",
-        "Wait for the next request on the connection to supply it",
-        "Reject the request with error code -32602, Invalid params",
-        "Assume an empty capability set and continue processing the request"
+        "以 -32021 拒绝，认定某项客户端能力缺失",
+        "等待同一连接上的下个请求补充这个字段",
+        "以 -32602 拒绝，认定必需请求字段缺失",
+        "假定客户端能力为空集合，继续处理请求"
       ],
       "correct": 2,
-      "explanation": "A request missing a required _meta field, including clientCapabilities, is malformed, and the server must reject it with -32602 rather than assume a default or wait for a later request that will never arrive."
+      "explanation": "clientCapabilities 本身是必需 _meta 字段，缺少整个字段会使请求格式无效，必须返回 -32602。不能补一个默认值，也不能依赖之后的请求修补当前请求。"
     },
     {
       "stage": "check",
-      "question": "Which pair of JSON-RPC error codes must a 2026-07-28 implementation never emit?",
+      "question": "以下哪对 JSON-RPC 错误码不能由 2026-07-28 实现发送？",
       "options": [
-        "-32601 and -32603, both standard JSON-RPC codes",
-        "-32700 and -32600, both standard JSON-RPC codes",
-        "-32020 and -32021, both defined by this revision",
-        "-32002 and -32042, both retired before this revision"
+        "-32601 和 -32603，均为标准 JSON-RPC 编号",
+        "-32700 和 -32600，均为标准 JSON-RPC 编号",
+        "-32020 和 -32021，均由当前规范正式定义",
+        "-32002 和 -32042，均已被当前版本明确退役"
       ],
       "correct": 3,
-      "explanation": "The specification retires -32002, the pre-2026-07-28 resource-not-found code, and -32042, the 2025-11-25 URL-elicitation code, while -32020 through -32022 are current and the standard codes remain in use."
+      "explanation": "-32002 曾表示旧版资源未找到，-32042 曾表示 2025-11-25 的 URL 信息征询要求，两者均退役。-32020 至 -32022 仍是当前编号，标准 JSON-RPC 编号也继续使用。"
     },
     {
       "stage": "check",
-      "question": "A tool's arguments fail its declared input schema, for example a missing required field. How should a conformant server report this?",
+      "question": "工具参数没有通过已声明的输入结构定义，例如缺少必需字段。符合规范的服务器怎样报告？",
       "options": [
-        "As a normal result with isError true and the reason",
-        "As a JSON-RPC error with code -32602, Invalid params",
-        "By closing the connection so the client must reconnect",
-        "As a JSON-RPC error with code -32600, Invalid Request"
+        "返回正常结果，设置 isError true 并解释原因",
+        "返回 JSON-RPC 错误 -32602，表示 Invalid params",
+        "直接关闭连接，让客户端必须重新建立连接",
+        "返回 JSON-RPC 错误 -32600，表示 Invalid Request"
       ],
       "correct": 0,
-      "explanation": "SEP-1303 moved input validation failures into tool execution errors, a normal result with isError true, so the model reads the reason and can retry with corrected arguments."
+      "explanation": "SEP-1303 将工具输入校验失败归入工具执行错误，通过 isError true 的正常结果返回。模型可以读取原因，在后续调用中修正参数，而不必猜测协议错误含义。"
     },
     {
       "stage": "post",
-      "question": "A Streamable HTTP server rejects a request because the MCP-Protocol-Version header does not match the body's protocol version. Which HTTP status and code pair is correct?",
+      "question": "MCP-Protocol-Version 请求头与正文协议版本不一致，Streamable HTTP 服务器拒绝请求。哪组状态和编号正确？",
       "options": [
-        "401 Unauthorized with code -32021",
-        "400 Bad Request with code -32020",
-        "403 Forbidden with code -32022",
-        "404 Not Found with code -32601"
+        "HTTP 401 Unauthorized，错误码为 -32021",
+        "HTTP 400 Bad Request，错误码为 -32020",
+        "HTTP 403 Forbidden，错误码为 -32022",
+        "HTTP 404 Not Found，错误码为 -32601"
       ],
       "correct": 1,
-      "explanation": "A header that disagrees with the body is a HeaderMismatch, code -32020, and the server must answer with 400 Bad Request rather than a method, authorization, or version error."
+      "explanation": "头部与正文不一致属于 HeaderMismatch（-32020），服务器必须配套返回 400 Bad Request。它不同于方法未知、身份授权失败或服务器不支持某个版本。"
     },
     {
       "stage": "post",
-      "question": "A server needs the client to have declared the elicitation capability before it can complete a request, but that request's clientCapabilities does not include it. What must the server return?",
+      "question": "服务器完成请求需要 elicitation，但当前请求的 clientCapabilities 没有这项能力。必须返回什么？",
       "options": [
-        "Error code -32602 with data.uri naming the missing resource",
-        "An input_required result with an empty inputRequests map here",
-        "Error code -32021 with data.requiredCapabilities naming what is missing",
-        "A normal result with isError true and no further data"
+        "错误 -32602，用 data.uri 指出缺少的资源",
+        "input_required 结果，附一个空的 inputRequests 映射",
+        "错误 -32021，用 data.requiredCapabilities 指出缺失项",
+        "正常结果，设置 isError true 且不提供其他数据"
       ],
       "correct": 2,
-      "explanation": "A server must not rely on a capability the client did not declare on that request; it answers with MissingRequiredClientCapabilityError, code -32021, listing the missing capability in data.requiredCapabilities."
+      "explanation": "服务器不能依赖当前请求未声明的能力。它返回 MissingRequiredClientCapabilityError（-32021），并在 data.requiredCapabilities 列出重试前需要声明的能力。"
     }
   ]
 }

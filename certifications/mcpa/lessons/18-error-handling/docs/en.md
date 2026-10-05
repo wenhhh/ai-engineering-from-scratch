@@ -1,31 +1,31 @@
-# Two Ways for a Request to Fail
+# 请求失败的两个通道（Two Ways for a Request to Fail）
 
-> A failed request does not get to invent its own vocabulary. MCP 2026-07-28 fixes a small set of numbers, splits every failure into one of two channels, and puts a firm list of numbers permanently out of reach.
+> 请求失败时不能随意发明错误表达。MCP 2026-07-28 定义了少量固定错误码，将失败分入两个通道，并明确禁止使用某些编号。
 
 **Type:** Reference
 **Languages:** Python
-**Prerequisites:** Lesson 17
-**Time:** ~45 minutes
+**Prerequisites:** 第 17 课
+**Time:** ~45 分钟
 
-## Learning Objectives
+## 学习目标（Learning Objectives）
 
-- Tell a protocol error from a tool execution error and know which channel a server must use for a given failure
-- Name the three MCP-reserved error codes, -32020, -32021, and -32022, and the data each one carries
-- Apply the 2026-07-28 error code allocation policy: the legacy sub-range, the reserved sub-range, and where an application-defined code belongs
-- Map a JSON-RPC error code to the HTTP status a Streamable HTTP server must return alongside it
-- Explain why -32002 and -32042 must never be emitted by a 2026-07-28 implementation, and what replaced each one
+- 区分协议错误与工具执行错误，判断具体失败必须使用哪个通道
+- 列出三个 MCP 保留错误码 -32020、-32021、-32022，以及各自携带的数据
+- 应用 2026-07-28 错误码分配政策，区分旧版子区间、规范保留子区间，以及应用自定义编号应放置的位置
+- 将 JSON-RPC 错误码映射到 Streamable HTTP 服务器必须配套返回的 HTTP 状态
+- 解释 2026-07-28 实现为何不能发送 -32002 和 -32042，以及两者分别由什么替代
 
-## The Problem
+## 问题（The Problem）
 
-A server that has never thought hard about failure tends to invent its own error vocabulary as it goes. A missing argument gets one ad hoc code, a downstream timeout gets another, a permission problem becomes a made up string buried in a message field. None of that travels. A client built by a different team has no way to know what a number some other server picked on a Tuesday actually means, and two servers that both reach for the same convenient number, say -32001, can mean two unrelated things by it. This is not hypothetical: before the 2026-07-28 allocation policy existed, official MCP SDKs disagreed on the code for a missing resource alone. Four used -32002, one used -32602, one used -32603, and one used a generic zero. A client that wanted to reliably detect "resource not found" across servers had to special-case every SDK.
+没有认真设计失败处理的服务器，往往一边实现功能一边临时发明错误码：缺少参数用一个随手选的数字，下游超时用另一个，权限问题则变成 message 字段里自创的字符串。这些约定无法可靠互通。另一个团队编写的客户端，不知道某台服务器临时选取的编号意味着什么；两台服务器即使都觉得 -32001 很方便，也可能赋予它完全不同的含义。原文给出了实际背景：2026-07-28 分配政策出现前，仅“资源未找到”一项，官方 MCP SDK 就存在分歧，四个使用 -32002，一个使用 -32602，一个使用 -32603，还有一个使用通用的 0。客户端若要跨服务器可靠识别资源缺失，就需要针对各 SDK 分别处理。
 
-The cost lands hardest on the participant with the least room to guess: the model deciding what to do next. A tool call that fails and returns as an opaque JSON-RPC error the client swallows before it reaches the model's context gives the model nothing to learn from. It repeats the same broken call, or it gives up on a task that a single corrected argument would have finished. The lifecycle checkpoints from lesson 17 already drew the outline: validation, capability checks, and execution can each fail, and treating every failure the same way throws away information a caller could have used to recover. This lesson fills in the exact numbers, the exact channel each one travels on, and the numbers that are permanently off the table.
+代价最直接地落在最不能凭空猜测的参与方身上：决定下一步行动的模型。如果工具调用失败后变成一个不透明的 JSON-RPC 错误，客户端在它进入模型上下文前就将其吞掉，模型便无从了解原因，可能重复错误调用，也可能放弃只需修正一个参数就能完成的任务。第 17 课的生命周期已说明：校验、能力检查和执行都可能失败，将所有失败混为一谈，会丢掉原本可用于恢复的信息。本课进一步明确准确的编号、各自所属通道，以及哪些编号不能再使用。
 
-## The Concept
+## 概念（The Concept）
 
-Every MCP failure travels back on exactly one of two channels, and picking the right one is, per the specification's own framing, the most tested distinction in the whole error model.
+每个 MCP 失败通过两个通道之一返回。本课强调，选对通道是整个错误模型中最重要、最常考查的区分。
 
-A **protocol error** means the request itself was wrong: the method does not exist, the named tool is not one this server exposes, a required field is missing, or the server hit an internal fault. It is a standard JSON-RPC error object, and a client typically handles it itself rather than showing it to the model:
+**协议错误（Protocol error）**表示请求本身存在问题，或服务器发生内部故障：方法不存在、指定工具不由该服务器提供、缺少请求必需字段等。它采用标准 JSON-RPC 错误对象，客户端通常自行处理，而不直接作为工具结果展示给模型：
 
 ```json
 {
@@ -38,7 +38,7 @@ A **protocol error** means the request itself was wrong: the method does not exi
 }
 ```
 
-A **tool execution error** means the request was fine, the server ran the tool, and the tool hit a problem the caller can fix: a missing or badly shaped argument, a downstream API failure, a business rule the input violated, an expired handle. It is a normal `complete` result with `isError: true`, and it is exactly the content a model can read and correct itself on:
+**工具执行错误（Tool execution error）**表示工具调用请求本身可被识别，但在工具参数检查或执行时遇到调用方能够处理的问题，例如必需参数缺失或结构错误、下游 API 失败、输入违反业务规则，或句柄过期。它以带有 `isError: true` 的正常 `complete` 结果返回，使模型能够读取内容并据以修正：
 
 ```json
 {
@@ -52,23 +52,23 @@ A **tool execution error** means the request was fine, the server ran the tool, 
 }
 ```
 
-Before 2026-07-28, the specification's own guidance on this split was ambiguous: an early revision described "invalid arguments" as a protocol error and "invalid input data" as a tool execution error, without drawing a clean line between them. SEP-1303 closed the gap by merging both under tool execution errors. A missing required field, a wrong type, an out-of-range value: all of it is `isError: true`, never `-32602`. An unknown tool is the one case that stays a protocol error, because there is nothing about the arguments to correct; the tool itself does not exist.
+早期规范对两者的说明存在歧义：某个版本将“无效参数”描述为协议错误，却将“无效输入数据”描述为工具执行错误，没有划清边界。SEP-1303 通过将这两类工具输入问题统一归入工具执行错误，消除了这个缺口。缺少工具必需字段、类型错误、数值越界，都使用 `isError: true`，不能用 `-32602`。未知工具仍属于协议错误，因为调整参数无法修复工具本身不存在的问题。
 
-The standard JSON-RPC 2.0 codes carry the base protocol failures: `-32700` parse error (the body was not valid JSON, so `id` is reported as `null` because none could be read), `-32600` invalid request (valid JSON, but not a well-formed JSON-RPC object), `-32601` method not found (the method itself is not one this server implements), `-32602` invalid params (an unknown tool, a request missing required `_meta`, a resource that does not exist, an invalid prompt argument, an invalid pagination cursor), and `-32603` internal error (the server itself failed). The gap between `-32601` and `-32602` is worth memorizing on its own: `-32601` is about the *method*, `-32602` is about *everything else wrong with the request*, including a tool name the server has never heard of.
+基础协议失败使用标准 JSON-RPC 2.0 编号：`-32700` 表示解析错误，正文不是合法 JSON，因无法读取请求 `id` 而报告 `null`；`-32600` 表示无效请求，JSON 合法但不符合 JSON-RPC 对象结构；`-32601` 表示找不到方法，即服务器不实现这个方法；`-32602` 表示参数无效，包括未知工具、缺少必需 `_meta` 的请求、不存在的资源、无效提示词参数和无效分页游标；`-32603` 表示服务器内部错误。尤其需要记住 `-32601` 与 `-32602` 的区别：`-32601` 针对*方法本身*，`-32602` 针对*请求中的其他无效内容*，包括服务器从未提供的工具名称，但不包括应通过工具执行通道报告的工具输入问题。
 
-JSON-RPC reserves `-32000` to `-32099` for implementation-defined server errors, and the 2026-07-28 allocation policy partitions that space cleanly. `-32000` to `-32019` is legacy: codes implementations picked before this policy existed. New implementations must not allocate anything there, and should avoid the whole sub-range. `-32020` to `-32099` is reserved for the specification itself, and only three codes in it are defined:
+JSON-RPC 将 `-32000` 到 `-32099` 留给实现定义的服务器错误，2026-07-28 分配政策进一步划分了它。`-32000` 到 `-32019` 属于旧版区间，用于政策出现前由各实现自行选取的编号；新实现不得在其中分配错误码，并应避免使用整个子区间。`-32020` 到 `-32099` 则保留给规范本身，目前仅定义三个编号：
 
 ```json
 {"code": -32020, "message": "Header mismatch: Mcp-Name header value 'foo' does not match body value 'bar'"}
 ```
 
-`-32020` is `HeaderMismatch`: an HTTP header disagrees with the request body, or a required header is missing. `-32021` is `MissingRequiredClientCapability`: the server needed a capability this specific request's `clientCapabilities` did not declare, and the error carries `data.requiredCapabilities` naming what was missing, echoing the per-request negotiation from lesson 07. `-32022` is `UnsupportedProtocolVersion`: the requested protocol version is not one the server supports, carrying `data.supported` (a list) and `data.requested`, the version-negotiation shape lesson 05 introduced. Emitting any other code in `-32020` to `-32099` that is not one of these three is forbidden outright.
+`-32020` 对应 `HeaderMismatch`：HTTP 请求头与正文不一致，或缺少必需请求头。`-32021` 对应 `MissingRequiredClientCapability`：服务器需要当前请求 `clientCapabilities` 未声明的能力，通过 `data.requiredCapabilities` 指出缺失项，与第 07 课的每请求能力协商一致。`-32022` 对应 `UnsupportedProtocolVersion`：服务器不支持请求指定的版本，通过 `data.supported` 列表和 `data.requested` 给出支持版本与请求版本，沿用第 05 课的版本协商结构。规范禁止发送 `-32020` 到 `-32099` 中除这三者之外的任何未定义编号。
 
-Two codes are explicitly retired and must never appear in a 2026-07-28 response. `-32002` was the resource-not-found code through 2025-11-25; SEP-2164 replaced it with `-32602` once the inconsistency across SDKs made the old recommendation unworkable. `-32042` was a narrower code for URL-mode elicitation being required, and it existed only in the 2025-11-25 revision; it has no direct replacement because URL-mode elicitation is now negotiated through the ordinary MRTR flow instead of a dedicated error. A client built to be permissive can still accept `-32002` from an older server for backward compatibility, but a 2026-07-28 server must not produce it.
+有两个编号已明确退役，不能出现在 2026-07-28 响应中。`-32002` 曾用于截至 2025-11-25 的资源未找到场景，SDK 间的不一致使旧建议难以互通，SEP-2164 因而将其替换为 `-32602`。`-32042` 则用于表示需要 URL 模式信息征询，仅存在于 2025-11-25；它没有直接的新错误码替代，因为 URL 模式现在通过普通 MRTR 流程协商，不再使用专门错误。宽容兼容旧版的客户端仍可以接受旧服务器返回的 `-32002`，但 2026-07-28 服务器不得生成它。
 
-Application-defined codes that fit neither a defined MCP code nor `isError` should sit entirely outside `-32768` to `-32000`, the whole JSON-RPC reserved range. In practice this case should be rare: SEP-1303 exists precisely so an implementation reaches for `isError` before it reaches for a new number.
+如果某个应用错误确实既不适合现有 MCP 编号，也不适合 `isError`，其自定义编号应完全位于 JSON-RPC 保留区间 `-32768` 到 `-32000` 之外。实践中这种情况应很少见：SEP-1303 的目的，正是让实现先考虑 `isError` 工具执行错误，而非轻易创造新数字。
 
-On Streamable HTTP, several of these codes come with a documented HTTP status. A header mismatch, a missing capability, an unsupported version, and a malformed request missing `_meta` all pair with `400 Bad Request`:
+在 Streamable HTTP 上，若干错误码有规定的配套 HTTP 状态。请求头不一致、缺失客户端能力、不支持的版本，以及请求缺少 `_meta`，都对应 `400 Bad Request`：
 
 ```http
 POST /mcp HTTP/1.1
@@ -77,68 +77,68 @@ Mcp-Method: tools/list
 
 ```
 
-If the header on that request had disagreed with the body, or if `_meta` had been missing from the body entirely, the response is `400` with the matching JSON-RPC error inside it. An unknown method gets `404 Not Found` instead, since that failure is about the endpoint's own routing, not the message shape. Beyond the JSON-RPC layer entirely, a few transport and authorization events carry HTTP statuses with no JSON-RPC error at all: a notification the server accepts returns `202 Accepted` with no body, a `GET` or `DELETE` sent to the modern MCP endpoint returns `405 Method Not Allowed`, a missing or invalid bearer token returns `401 Unauthorized`, and insufficient OAuth scope returns `403 Forbidden`.
+如果上述请求的头部与正文不一致，或正文完全没有 `_meta`，服务器返回 `400`，正文内包含相应 JSON-RPC 错误。未知方法则返回 `404 Not Found`，因为它涉及端点的方法路由。还有一些事件发生在 JSON-RPC 层之外，只通过 HTTP 状态表达，不携带 JSON-RPC 错误：接受通知时返回无正文的 `202 Accepted`；向现代 MCP 端点发送 `GET` 或 `DELETE` 时返回 `405 Method Not Allowed`；bearer 令牌缺失或无效时返回 `401 Unauthorized`；OAuth 权限范围不足时返回 `403 Forbidden`。
 
-Finally, one narrow exception to a rule you can otherwise treat as absolute: an error response always echoes the request's `id`, except when the id could not be read at all, such as a body that failed to parse as JSON in the first place. That response reports `id: null`, because there was never an id to echo.
+最后，一条通常可以严格依赖的规则有一个很窄的例外：错误响应应回传请求的 `id`，但如果 id 根本无法读取，例如正文连 JSON 都无法解析，就返回 `id: null`，因为没有可供回传的 id。
 
 ```figure
 mcpa-18-error-taxonomy
 ```
 
-## Interactive Lab
+## 交互实验（Interactive Lab）
 
-The figure lays the two channels side by side. The left column lists the five codes a protocol error can carry in this lesson's scenarios, each one a small box a client reads and handles on its own. The right column is a single card: every tool-level problem, regardless of what caused it, becomes the same `isError: true` shape, which is the one channel that reaches the model as ordinary content. The dashed band at the bottom is the forbidden zone: the legacy sub-range and the two explicitly retired codes, a boundary a conformant implementation never crosses in either direction.
+图中并列展示两个错误通道。左列用小方框列出本课场景涉及的五个协议错误码，由客户端读取并处理。右列只有一张卡片：不同原因的工具级问题都采用相同的 `isError: true` 结构，作为普通内容进入模型上下文。底部虚线区域标出禁用范围：旧版子区间与两个明确退役编号。符合当前版本规范的实现不应生成这些错误；客户端识别历史响应则属于另行处理的向后兼容路径。
 
-## Practice Lab
+## 实践实验（Practice Lab）
 
-`code/main.py` builds a small helpdesk server with two tools and a client that drives it through every scenario this lesson describes: a clean discovery and tool call, a missing argument, an invalid enum value, a call to a tool that does not exist, a call that needs a capability the request never declared, an unsupported protocol version, and a request missing `_meta` entirely. Run it from the repository root:
+`code/main.py` 构建一个包含两个工具的小型服务台服务器，再由客户端依次执行本课场景：正常发现与工具调用、缺少参数、枚举值无效、未知工具、请求未声明所需能力、不支持的协议版本，以及完全缺少 `_meta` 的请求。从仓库根目录运行：
 
 ```bash
 python3 certifications/mcpa/lessons/18-error-handling/code/main.py
 ```
 
-Read the guard first: `is_forbidden_error_code` implements the allocation policy as a pure function, and `safe_error` calls it before constructing any error response at all. Every error this server ever returns goes through `safe_error`, so a forbidden code cannot reach a socket by accident. Near the end of the transcript are two entries marked `violation`: they show what a non-conformant server would have wrongly returned for a legacy "tool call failed" code and for the retired resource-not-found code, each one wrapped so it is unmistakably a counter-example, never live protocol behavior. Try calling `main.safe_error(1, -32050, "made up")` yourself in a shell; watch it raise `ForbiddenErrorCode` before anything resembling a response even gets built. Then try `main.safe_error(1, -32021, "fine")`, one of the three defined reserved codes, and watch it succeed.
+先阅读错误码防护函数：`is_forbidden_error_code` 以纯函数实现分配政策，`safe_error` 在构造任何错误响应前都先调用它。服务器的每个错误返回都经过 `safe_error`，因此禁用编号不会意外进入发送路径。报文末尾有两个标记为 `violation` 的条目，展示不符合规范的服务器可能错误返回的旧版“工具调用失败”编号和已退役的资源未找到编号。它们经过包装，明确属于反例，不作为真实协议行为。可以在解释器中调用 `main.safe_error(1, -32050, "made up")`，观察它在构造响应之前抛出 `ForbiddenErrorCode`；再调用 `main.safe_error(1, -32021, "fine")`，这个已定义的保留编号则能够正常构造。
 
-## Shipped Artifact
+## 交付物（Shipped Artifact）
 
-`outputs/error-code-decision-table.md` is a four-step decision table: pick the channel, pick the code, confirm it is not on the forbidden list, then place an application-defined code correctly if nothing else fits. It also carries the HTTP status mapping and the transport events that never carry a JSON-RPC error at all. Keep it open while reviewing a server's error handling.
+`outputs/error-code-decision-table.md` 提供四步决策表：选择通道、选择编号、确认未落入禁用清单，最后在确有需要时为应用自定义编号选择正确区间。它还包含 HTTP 状态映射，以及完全不携带 JSON-RPC 错误的传输事件。审阅服务器错误处理时可保持打开参考。
 
-## Verify It
+## 验证结果（Verify It）
 
-Run the tests from the lesson directory:
+在本课目录运行测试：
 
 ```bash
 python3 -m unittest discover code/tests
 ```
 
-They check the claims in this lesson: an unknown tool is `-32602`, an unknown method is `-32601` mapped to HTTP 404, a missing or invalid argument is `isError: true` rather than a protocol error, a request missing `_meta` is `-32602` mapped to HTTP 400, an unsupported version carries `data.supported` and `data.requested`, a missing capability carries `data.requiredCapabilities`, a declared capability lets the call through, the guard refuses `-32001`, `-32002`, `-32042`, and an arbitrary undefined reserved code while allowing the three defined ones and codes outside the reserved range entirely, a parse failure reports a null id, and the full transcript never carries a forbidden code outside a `violation` wrapper. The repository's wire checker validates the same transcript against the 2026-07-28 rules directly:
+测试验证本课的主张：未知工具返回 `-32602`；未知方法返回 `-32601` 并映射到 HTTP 404；缺失或无效工具参数使用 `isError: true`；请求缺少 `_meta` 时返回 `-32602` 并映射到 HTTP 400；版本不支持时携带 `data.supported` 和 `data.requested`；能力不足时携带 `data.requiredCapabilities`，声明所需能力后调用通过；防护拒绝 `-32001`、`-32002`、`-32042` 和任意未定义的规范保留编号，允许三个已定义编号及保留区间之外的编号；解析失败报告 null id；整份报文除 `violation` 包装外不含禁用编号。仓库的报文检查器直接依据 2026-07-28 规则验证同一记录：
 
 ```bash
 python3 scripts/check_mcpa_wire.py certifications/mcpa/lessons/18-error-handling
 ```
 
-## Capstone Connection
+## 与综合实践的联系（Capstone Connection）
 
-The capstone's end-to-end exchange leans on this lesson every time something goes wrong inside it: a schema-invalid tool call must come back as `isError` so the model can correct itself before the run continues, a tampered MRTR `requestState` must be refused without inventing a new code for the occasion, and a token issued for the wrong audience must be rejected the way lesson 23 describes, not folded into some ad hoc protocol error. When the capstone asks you to justify a failure response, the answer is always one of two channels and a code from this lesson's table, never a number you made up for the occasion.
+综合实践每次发生失败都会用到本课：工具参数不符合结构定义时必须返回 `isError`，使模型能够修正后继续；遭篡改的 MRTR `requestState` 必须被拒绝，不临时发明新错误码；令牌受众错误必须按照第 23 课所述机制拒绝，不能揉进自创的协议错误。论证失败响应时，应首先说明它属于哪个通道，再依据本课表格选择编号，而非为当前情况随意造一个数字。
 
-## Key Terms
+## 关键术语（Key Terms）
 
-| Term | Meaning |
+| 术语（Term） | 含义（Meaning） |
 |------|---------|
-| Protocol error | A JSON-RPC error object for a request that was itself wrong: unknown method, unknown tool, malformed envelope, server fault |
-| Tool execution error | A normal `complete` result with `isError: true`, content the model can read and correct itself on |
-| Allocation policy | The 2026-07-28 rule that splits `-32000` to `-32099` into a legacy sub-range and a sub-range reserved for the specification |
-| `HeaderMismatch` | `-32020`, returned when an HTTP header disagrees with the request body or a required header is missing |
-| `MissingRequiredClientCapabilityError` | `-32021`, returned with `data.requiredCapabilities` when a request needs a capability its own `clientCapabilities` did not declare |
-| `UnsupportedProtocolVersionError` | `-32022`, returned with `data.supported` and `data.requested` when a request names a version the server does not implement |
-| Retired code | A code a past revision defined that 2026-07-28 forbids emitting, such as `-32002` or `-32042` |
-| `safe_error` | This lesson's guard: refuses to construct a forbidden code before any response is built |
+| 协议错误（Protocol error） | 针对未知方法、未知工具、无效封套或服务器故障等问题的 JSON-RPC 错误对象 |
+| 工具执行错误（Tool execution error） | 带有 `isError: true` 的正常 `complete` 结果，内容可供模型读取并修正 |
+| 分配政策（Allocation policy） | 2026-07-28 将 `-32000` 到 `-32099` 划分为旧版子区间和规范保留子区间的规则 |
+| `HeaderMismatch` | `-32020`，请求头与正文不一致或缺少必需请求头时返回 |
+| `MissingRequiredClientCapabilityError` | `-32021`，请求需要其自身 `clientCapabilities` 未声明的能力时返回，并携带 `data.requiredCapabilities` |
+| `UnsupportedProtocolVersionError` | `-32022`，请求指定服务器未实现的版本时返回，并携带 `data.supported` 与 `data.requested` |
+| 退役编号（Retired code） | 曾由旧版本定义、但 2026-07-28 禁止发送的编号，例如 `-32002` 和 `-32042` |
+| `safe_error` | 本课防护函数，在响应构造前拒绝禁用错误码 |
 
-## Further Reading
+## 延伸阅读（Further Reading）
 
-- [Base protocol: Error Codes](https://modelcontextprotocol.io/specification/2026-07-28/basic/index#error-codes)
-- [Tools: Error Handling](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#error-handling)
-- [Streamable HTTP: Server Validation and header requirements](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#server-validation)
-- [SEP-1303: Input Validation Errors as Tool Execution Errors](https://modelcontextprotocol.io/seps/1303-input-validation-errors-as-tool-execution-errors)
-- [SEP-2164: Standardize Resource Not Found Error Code](https://modelcontextprotocol.io/seps/2164-resource-not-found-error)
-- `certifications/mcpa/research/mcp-2026-07-28-brief.md`, section 5
+- [基础协议：错误码（Error Codes）](https://modelcontextprotocol.io/specification/2026-07-28/basic/index#error-codes)
+- [工具：错误处理（Error Handling）](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#error-handling)
+- [Streamable HTTP：服务器校验与请求头要求](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#server-validation)
+- [SEP-1303：将输入校验错误作为工具执行错误](https://modelcontextprotocol.io/seps/1303-input-validation-errors-as-tool-execution-errors)
+- [SEP-2164：统一资源未找到错误码](https://modelcontextprotocol.io/seps/2164-resource-not-found-error)
+- `certifications/mcpa/research/mcp-2026-07-28-brief.md`，第 5 节
