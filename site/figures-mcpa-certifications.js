@@ -797,14 +797,14 @@
     var D = 9;
     var svg = stage(560, 384);
     var stg = [
-      'DISCOVER: server/discover',
-      'LIST: tools/list, cached',
-      'SELECT: model picks a tool',
-      'CONFIRM: host approval gate',
-      'CALL: tools/call sent',
-      'VALIDATE: is the tool known',
-      'EXECUTE: validate args, run',
-      'RESULT: resultType'
+      '发现：server/discover',
+      '列举：tools/list，可缓存',
+      '选择：模型选择工具',
+      '确认：宿主批准门禁',
+      '调用：发送 tools/call',
+      '校验：工具是否存在',
+      '执行：校验参数并运行',
+      '结果：resultType'
     ];
     var barX = 16;
     var barW = 234;
@@ -827,23 +827,23 @@
     var rX = 340;
     var rW = 204;
     var rE = barX + barW;
-    svg.appendChild(show(grp([ln(rE, ys[5] + 13, rX, ys[5] + 13, MUTE, DASH), box(rX, ys[5], rW, barH, 'unknown tool: -32602', 0, MUTE)]), D, 0.465));
-    svg.appendChild(show(grp([ln(rE, ys[6] + 13, rX, ys[6] + 13, MUTE, DASH), box(rX, ys[6], rW, barH, 'isError (actionable)', 0, MUTE)]), D, 0.54));
+    svg.appendChild(show(grp([ln(rE, ys[5] + 13, rX, ys[5] + 13, MUTE, DASH), box(rX, ys[5], rW, barH, '未知工具：-32602', 0, MUTE)]), D, 0.465));
+    svg.appendChild(show(grp([ln(rE, ys[6] + 13, rX, ys[6] + 13, MUTE, DASH), box(rX, ys[6], rW, barH, 'isError（可修正）', 0, MUTE)]), D, 0.54));
     svg.appendChild(show(grp([
       ln(rE, ys[7] + 13, rX, ys[7] + 13, BP, DASH),
       rct(rX, ys[7], rW, barH, BP, SURF, { 'stroke-width': 1.6 }),
-      txt(rX + 10, ys[7] + 17, 'complete: final')
+      txt(rX + 10, ys[7] + 17, 'complete：最终结束')
     ]), D, 0.615));
     var yRetry = ys[7] + step;
     var eX = rE + 30;
     var cY = yRetry + 8;
-    svg.appendChild(show(grp([pth(route([[rE, ys[7] + 13], [eX, ys[7] + 13], [eX, cY], [rX, cY]]), MUTE, DASH), box(rX, yRetry, rW, barH, 'input_required: retry', 0, MUTE)]), D, 0.675));
+    svg.appendChild(show(grp([pth(route([[rE, ys[7] + 13], [eX, ys[7] + 13], [eX, cY], [rX, cY]]), MUTE, DASH), box(rX, yRetry, rW, barH, 'input_required：重试', 0, MUTE)]), D, 0.675));
     var lX = rE + 18;
     var lY = yRetry + 18;
     svg.appendChild(send([[rX, lY], [lX, lY], [lX, yCall + 13], [rE + 2, yCall + 13]], D, 0.75, 0.82));
-    card(host, D, svg, 'The Tool Invocation Lifecycle', 'eight checkpoints, two error channels, one loop back for input_required',
-      'A vertical chain of eight checkpoints: discover, list, select, confirm, call, validate, execute, result. Validate branches right to an unknown tool -32602 protocol error. Execute branches right to an isError tool execution result. Result branches right to two outcomes: complete, which is final, and input_required, which loops back up to call with a new request id.',
-      'Validate only asks whether the tool exists; failing there is always a protocol error, -32602, with no execute or result stage after it. Everything discovered once execute has started, a bad argument or a business rule, comes back isError inside a normal complete result so the model can read it and retry. A result of input_required is not the end: the client answers it and calls again with a new id, running validate, execute, and result a second time.');
+    card(host, D, svg, '工具调用生命周期', '八个检查点、两个错误通道，以及 input_required 重试循环',
+      '八个检查点纵向排列：发现、列举、选择、确认、调用、校验、执行、结果。校验遇到未知工具时分向 -32602 协议错误；执行遇到工具问题时分向 isError 结果。结果又分成 complete 最终结束，以及以新请求 id 回到调用的 input_required 路径。',
+      '本课校验阶段只检查工具是否存在，未知时返回 -32602，不进入执行或正常结果阶段。执行中的无效参数和业务问题以 complete 中的 isError 返回，让模型读取原因并修正。input_required 尚未结束逻辑调用：客户端回答后使用新 id，再次经过校验、执行与结果。');
   }
 
   function errorTaxonomyFigure(host) {

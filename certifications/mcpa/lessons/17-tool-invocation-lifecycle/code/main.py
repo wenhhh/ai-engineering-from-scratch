@@ -1,7 +1,8 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/17-tool-invocation-lifecycle/docs/en.md
-A tool-call lifecycle state machine from discover through final.
-Sources: MCP 2026-07-28 Tools, multi round-trip requests, and Cancellation pages.
+从发现到最终结束，追踪工具调用生命周期状态机。
+来源：MCP 2026-07-28 的工具、多轮往返请求与取消页面。
+教学边界：状态仅用 base64 编码，未加密或验签；超时采用轮询预算模拟，并非真实墙钟期限。
 """
 
 from __future__ import annotations
@@ -48,10 +49,10 @@ def make_error(request_id: Any, code: int, message: str, data: Any = None) -> di
     return {"jsonrpc": "2.0", "id": request_id, "error": error}
 
 
-# Local bookkeeping labels for the lifecycle state machine. These never appear
-# as a wire resultType: only "complete" and "input_required" do that. A stage
-# such as "cancelled" or "timeout" describes what the client decided to do,
-# not something the server put on the wire.
+# 生命周期状态机在本地使用的记账标签，不作为报文中的 resultType。
+# 本课只有 "complete" 和 "input_required" 属于协议结果类型。
+# "cancelled" 或 "timeout" 等本地标签描述客户端作出的决定，
+# 不表示服务器曾在报文中返回相同名称的结果类型。
 STAGE_DISCOVER = "discover"
 STAGE_LIST = "list"
 STAGE_SELECT = "select"
@@ -134,7 +135,7 @@ def _decode_state(state: Any) -> dict[str, Any] | None:
 
 @dataclass
 class LifecycleServer:
-    """Runs every tools/call through validate (is the tool known) then execute (schema, then handler)."""
+    """每个 tools/call 先经过 validate（工具是否存在），再经过 execute（参数检查与处理器）。"""
 
     name: str = "release-pipeline"
     version: str = "1.0.0"
@@ -167,7 +168,7 @@ class LifecycleServer:
         return build_id
 
     def call(self, message: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-        """Checkpoint validate, then checkpoint execute. Returns (notifications, response)."""
+        """依次处理工具存在性校验与执行，返回 (notifications, response)。"""
         request_id = message.get("id")
         params = message.get("params") if isinstance(message.get("params"), dict) else {}
         name = params.get("name")
@@ -223,8 +224,8 @@ class LifecycleServer:
             )
             return [], response
         if build_id == "bld_corrupt":
-            # A genuine, unexpected server fault: not something the caller's
-            # input caused, so it is reported as a protocol error, not isError.
+            # 这里故意触发真正意外的服务器内部故障，问题并非调用方输入造成。
+            # 因此通过协议错误报告，不包装成 isError 工具执行结果。
             try:
                 _ = build.ticks / (build.total - build.total)
             except ZeroDivisionError as exc:
@@ -319,7 +320,7 @@ class LifecycleServer:
 
 @dataclass
 class Run:
-    """One lifecycle trace: the ordered stages a single logical call moved through, and how it ended."""
+    """单次逻辑调用的生命周期轨迹：按顺序记录经过的阶段及最终结束方式。"""
 
     label: str
     stages: list[str] = field(default_factory=list)
@@ -382,17 +383,17 @@ class Client:
             run.enter(STAGE_PROGRESS)
             self.log.append(notification)
         if drop_response:
-            # The stream broke before the response arrived. The server's
-            # answer is discarded here to model a packet that never landed;
-            # the id stays unresolved on the wire, exactly as it would if the
-            # bytes were lost in transit.
+            # 模拟响应尚未抵达时流已断开，在这里丢弃服务器生成的答案。
+            # 它代表未送达的数据包，客户端从未看见对应的结果。
+            # 该 id 在报文记录中保持未得到回答的状态，
+            # 与实际传输过程中字节丢失时的可观察行为一致。
             run.final = "dropped"
             return None
         self.log.append(response)
         result = response.get("result") if isinstance(response, dict) else None
         if isinstance(result, dict):
-            # A genuine Result message: this attempt reached the result checkpoint,
-            # whether it completed, asked for more input, or came back isError.
+            # 真正的 Result 消息表明本次尝试已到达结果检查点，
+            # 包括正常完成、要求更多输入，或携带 isError 的完成结果。
             run.enter(STAGE_RESULT)
             if result.get("resultType") == "input_required":
                 run.final = "input_required"
@@ -401,9 +402,9 @@ class Client:
             else:
                 run.final = "complete"
         else:
-            # A bare JSON-RPC error surfaced mid-execute: an unexpected server
-            # fault, not actionable input. It has no resultType, so it never
-            # reaches the result checkpoint at all.
+            # 执行过程中出现裸 JSON-RPC 错误，表示意外服务器故障，
+            # 不属于可通过修正输入处理的问题，也没有 resultType，
+            # 因此本次尝试不进入正常结果检查点。
             run.final = "protocol_error"
         return response
 
@@ -414,7 +415,7 @@ class Client:
         run.final = "cancelled"
 
     def deliver_late(self, run: Run, request_id: Any, response: dict[str, Any]) -> bool:
-        """A response for a cancelled request arrives anyway. It is ignored, not appended to the log."""
+        """已取消请求仍收到迟到响应时直接忽略，不将它追加到日志。"""
         if request_id in self.cancelled_ids:
             return False
         self.log.append(response)
@@ -426,7 +427,7 @@ def run_happy_path(server: LifecycleServer, client: Client) -> Run:
     client.discover(run)
     client.list_tools(run)
     run.enter(STAGE_SELECT)
-    run.enter(STAGE_CONFIRM)  # get_build_status is read-only: the host shows it but does not gate it
+    run.enter(STAGE_CONFIRM)  # get_build_status 标记只读，宿主展示它但不安排额外批准门禁
     build_id = server.seed_build("checkout", ticks=1, total=3)
     client.call(run, GET_BUILD_STATUS.name, {"build_id": build_id}, progress_token="pt-happy")
     run.enter(STAGE_FINAL)
@@ -438,7 +439,7 @@ def run_needs_input_then_retry(server: LifecycleServer, client: Client) -> Run:
     client.discover(run)
     client.list_tools(run)
     run.enter(STAGE_SELECT)
-    run.enter(STAGE_CONFIRM)  # publish_release is destructive: the host asked, and the reviewer approved
+    run.enter(STAGE_CONFIRM)  # publish_release 具有破坏性，宿主已询问且评审者批准
     ask = client.call(run, PUBLISH_RELEASE.name, {"service": "checkout", "environment": "production"})
     state = ask["result"]["requestState"]
     run.enter(STAGE_RETRY)
@@ -456,7 +457,7 @@ def run_confirmation_denied(server: LifecycleServer, client: Client) -> Run:
     client.discover(run)
     client.list_tools(run)
     run.enter(STAGE_SELECT)
-    run.enter(STAGE_CONFIRM)  # publish_release is destructive: the reviewer declines, so no call is ever sent
+    run.enter(STAGE_CONFIRM)  # publish_release 具有破坏性，评审者拒绝后不再发送调用
     run.final = "confirmation_denied"
     run.enter(STAGE_FINAL)
     return run
@@ -493,7 +494,7 @@ def run_broken_stream_reissue(server: LifecycleServer, client: Client) -> Run:
     build_id = server.seed_build("search", ticks=2, total=3)
     client.call(run, GET_BUILD_STATUS.name, {"build_id": build_id}, drop_response=True,
                violation="the stream broke before this response reached the client; it never learns the outcome")
-    # get_build_status carries idempotentHint true, so a blind reissue with a new id is a safe read.
+    # 本例 get_build_status 标记 idempotentHint true，因此用新 id 查询同一句柄；不能将提示泛化为任意工具的安全保证。
     client.call(run, GET_BUILD_STATUS.name, {"build_id": build_id})
     run.enter(STAGE_FINAL)
     return run
@@ -560,9 +561,9 @@ def demo() -> None:
     scenario = run_all()
     for label, run in scenario["runs"].items():
         print(f"{label}: {' -> '.join(run.stages)}")
-        print(f"  final: {run.final}")
+        print(f"  最终状态：{run.final}")
     print()
-    print("wire messages exchanged:", len(scenario["client"].log))
+    print("交换的报文数量：", len(scenario["client"].log))
 
 
 if __name__ == "__main__":

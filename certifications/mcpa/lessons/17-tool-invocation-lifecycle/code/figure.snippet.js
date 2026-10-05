@@ -1,14 +1,14 @@
 function toolLifecycleFigure(host) {
   ensureStyles();
   var stages = [
-    'DISCOVER: server/discover',
-    'LIST: tools/list, cached',
-    'SELECT: model picks a tool',
-    'CONFIRM: host approval gate',
-    'CALL: tools/call sent',
-    'VALIDATE: is the tool known',
-    'EXECUTE: validate args, run',
-    'RESULT: resultType'
+    '发现：server/discover',
+    '列举：tools/list，可缓存',
+    '选择：模型选择工具',
+    '确认：宿主批准门禁',
+    '调用：发送 tools/call',
+    '校验：工具是否存在',
+    '执行：校验参数并运行',
+    '结果：resultType'
   ];
   var barX = 16;
   var barW = 234;
@@ -37,15 +37,15 @@ function toolLifecycleFigure(host) {
 
   parts.push('<line class="l17dash" x1="' + rightEdge + '" y1="' + (yValidate + 13) + '" x2="' + rightX + '" y2="' + (yValidate + 13) + '"/>');
   parts.push('<rect class="l17err" x="' + rightX + '" y="' + yValidate + '" width="' + rightW + '" height="' + barH + '"/>');
-  parts.push('<text class="l17lbl" x="' + (rightX + 10) + '" y="' + (yValidate + 17) + '">unknown tool: -32602</text>');
+  parts.push('<text class="l17lbl" x="' + (rightX + 10) + '" y="' + (yValidate + 17) + '">未知工具：-32602</text>');
 
   parts.push('<line class="l17dash" x1="' + rightEdge + '" y1="' + (yExecute + 13) + '" x2="' + rightX + '" y2="' + (yExecute + 13) + '"/>');
   parts.push('<rect class="l17soft" x="' + rightX + '" y="' + yExecute + '" width="' + rightW + '" height="' + barH + '"/>');
-  parts.push('<text class="l17lbl" x="' + (rightX + 10) + '" y="' + (yExecute + 17) + '">isError (actionable)</text>');
+  parts.push('<text class="l17lbl" x="' + (rightX + 10) + '" y="' + (yExecute + 17) + '">isError（可修正）</text>');
 
   parts.push('<line class="l17dash" x1="' + rightEdge + '" y1="' + (yResult + 13) + '" x2="' + rightX + '" y2="' + (yResult + 13) + '"/>');
   parts.push('<rect class="l17ok" x="' + rightX + '" y="' + yResult + '" width="' + rightW + '" height="' + barH + '"/>');
-  parts.push('<text class="l17lbl" x="' + (rightX + 10) + '" y="' + (yResult + 17) + '">complete: final</text>');
+  parts.push('<text class="l17lbl" x="' + (rightX + 10) + '" y="' + (yResult + 17) + '">complete：最终结束</text>');
 
   var elbowX = rightEdge + 30;
   var connectY = yRetry + 8;
@@ -53,7 +53,7 @@ function toolLifecycleFigure(host) {
   parts.push('<line class="l17dash" x1="' + elbowX + '" y1="' + (yResult + 13) + '" x2="' + elbowX + '" y2="' + connectY + '"/>');
   parts.push('<line class="l17dash" x1="' + elbowX + '" y1="' + connectY + '" x2="' + rightX + '" y2="' + connectY + '"/>');
   parts.push('<rect class="l17soft" x="' + rightX + '" y="' + yRetry + '" width="' + rightW + '" height="' + barH + '"/>');
-  parts.push('<text class="l17lbl" x="' + (rightX + 10) + '" y="' + (yRetry + 17) + '">input_required: retry</text>');
+  parts.push('<text class="l17lbl" x="' + (rightX + 10) + '" y="' + (yRetry + 17) + '">input_required：重试</text>');
 
   var loopX = rightEdge + 18;
   var loopY = yRetry + 18;
@@ -63,16 +63,16 @@ function toolLifecycleFigure(host) {
   var shell = document.createElement('div');
   shell.className = 'mf-shell';
   shell.innerHTML = [
-    '<div class="mf-head"><strong>The Tool Invocation Lifecycle</strong> eight checkpoints, two error channels, one loop back for input_required</div>',
+    '<div class="mf-head"><strong>工具调用生命周期</strong> 八个检查点、两个错误通道，以及 input_required 重试循环</div>',
     '<div class="mf-body">',
-    '<svg viewBox="0 0 560 ' + height + '" role="img" aria-label="A vertical chain of eight checkpoints: discover, list, select, confirm, call, validate, execute, result. Validate branches right to an unknown tool -32602 protocol error. Execute branches right to an isError tool execution result. Result branches right to two outcomes: complete, which is final, and input_required, which loops back up to call with a new request id.">',
+    '<svg viewBox="0 0 560 ' + height + '" role="img" aria-label="八个检查点纵向排列：发现、列举、选择、确认、调用、校验、执行、结果。校验遇到未知工具时分向 -32602 协议错误；执行遇到工具问题时分向 isError 结果。结果又分成 complete 最终结束，以及以新请求 id 回到调用的 input_required 路径。">',
     '<defs><marker id="l17arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="l17arrowfill" d="M0,0 L10,5 L0,10 z"/></marker></defs>',
     '<style>.l17bar{fill:var(--bg-surface,#eee);stroke:var(--ink,#111)}.l17lbl{fill:var(--ink,#111);font:11px var(--font-mono,monospace)}.l17chain{stroke:var(--blueprint,#3553ff);stroke-width:1.4}.l17arrowfill{fill:var(--blueprint,#3553ff)}.l17dash{stroke:var(--ink-mute,#888);stroke-width:1;stroke-dasharray:3,3}.l17err{fill:var(--bg-surface,#eee);stroke:var(--blueprint,#3553ff);stroke-width:1.6}.l17soft{fill:var(--bg-surface,#eee);stroke:var(--ink-mute,#888)}.l17ok{fill:var(--bg-surface,#eee);stroke:var(--ink,#111);stroke-width:1.6}.l17loop{fill:none;stroke:var(--ink,#111);stroke-width:1.4}</style>',
     parts.join(''),
     '</svg>',
     '</div>',
-    '<div class="mf-caption">Validate only asks whether the tool exists; failing there is always a protocol error, -32602, with no execute or result stage after it. Everything discovered once execute has started, a bad argument or a business rule, comes back isError inside a normal complete result so the model can read it and retry. A result of input_required is not the end: the client answers it and calls again with a new id, running validate, execute, and result a second time.</div>'
+    '<div class="mf-caption">本课校验阶段只检查工具是否存在，未知时返回 -32602，不进入执行或正常结果阶段。执行中的无效参数和业务问题以 complete 中的 isError 返回，让模型读取原因并修正。input_required 尚未结束逻辑调用：客户端回答后使用新 id，再次经过校验、执行与结果。</div>'
   ].join('');
   host.appendChild(shell);
 }
-// register as: mcpa-17-lifecycle
+// 注册标识： mcpa-17-lifecycle
