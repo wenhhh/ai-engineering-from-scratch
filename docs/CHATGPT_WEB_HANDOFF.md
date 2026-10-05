@@ -1,8 +1,8 @@
-## 当前续接位置：2026-10-05，第 2 批
+## 当前续接位置：2026-10-05，第 3 批
 
-固定上游为 `c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca`。MCPA 00—08 课已登记本批汉化；下一课为 `certifications/mcpa/lessons/09-reading-server-manifests`。先读取[第 2 批报告](UPSTREAM_SYNC_2026-10-05_BATCH02.md)和 `i18n/zh-upstream-sync.json`。当前仍有 25 节 MCPA 课、48 个新增项目、4 套评估共 210 题及其他材料待办；下方检查点均为历史。无推送或部署。
+固定上游为 `c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca`。MCPA 第 00—14 课已登记，共 15 课；下一课为 `certifications/mcpa/lessons/15-deprecated-client-features`。先读取[第 3 批报告](UPSTREAM_SYNC_2026-10-05_BATCH03.md)和 `i18n/zh-upstream-sync.json`。仍有 19 节 MCPA 课、48 个新增项目、4 套评估共 210 题及其他材料待办。无推送或部署。
 
-本批原版／译版六课各 64 项单元测试通过，场景报文逐字节相同；202 项 Node、95 项 Python 项目回归通过。图表测试只验证结构及动画属性，不能代替浏览器视觉验收。
+本批原版／译版六课各 73 项测试通过，完整场景报文序列化后逐字节一致；216 项 Node 和 95 项 Python 项目回归通过。90 条课程文件哈希回执与实际文件一致。图表检查保护结构和动画属性，不代替独立语义及浏览器视觉验收。下方旧检查点均为历史。
 
 ---
 

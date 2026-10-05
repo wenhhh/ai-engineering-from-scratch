@@ -1,5 +1,7 @@
 # 增量汉化：2026-10-05，第 2 批
 
+> 最新接续已推进到第 3 批：MCPA 第 00—14 课已登记，下一课为 15。请先阅读[第 3 批报告](UPSTREAM_SYNC_2026-10-05_BATCH03.md)和同步清单；下文保留本报告所属批次的历史记录。
+
 ## 当前状态
 
 本批基于中文提交 `07c3b4344f0c7ce8bddae1658499203e5ab73ec8` 接续，固定上游仍为 `c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca`。没有重新切换上游快照。工作目录为 `/workspace/ai-engineering-from-scratch`，分支为 `translation/zh-cn-full`。
