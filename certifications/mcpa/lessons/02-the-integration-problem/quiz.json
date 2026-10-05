@@ -1,78 +1,78 @@
 {
   "lesson": "02-the-integration-problem",
-  "title": "The Integration Problem MCP Solves",
+  "title": "MCP 解决的集成问题（The Integration Problem MCP Solves）",
   "questions": [
     {
       "stage": "pre",
-      "question": "Four AI applications each need to reach six external systems. How many implementations does one shared protocol require?",
+      "question": "四个 AI 应用都需要访问六个外部系统。采用一套共享协议后，需要多少份实现？",
       "options": [
-        "Six, because only the external systems implement anything at all",
-        "Four, because only the AI applications implement anything at all",
-        "Ten, because each application and each system implements it once",
-        "Twenty-four, because each pair still needs its own custom glue"
+        "六份，因为只有外部系统需要实现协议",
+        "四份，因为只有 AI 应用需要实现协议",
+        "十份，每个应用和每个系统各实现一次",
+        "二十四份，每一对仍需独立的定制胶水代码"
       ],
       "correct": 2,
-      "explanation": "A shared protocol turns N times M pairings into N plus M implementations: four clients plus six servers is ten."
+      "explanation": "共享协议将 N 乘 M 对连接降为 N 加 M 份实现：四个客户端加六个服务器，共十份。"
     },
     {
       "stage": "check",
-      "question": "In the 2026-07-28 revision, how does a server learn which protocol version a request uses?",
+      "question": "在 2026-07-28 中，服务器如何知道某个请求采用哪个协议版本？",
       "options": [
-        "From the version the server advertised in its latest tools/list reply",
-        "From the initialize handshake that opened the connection earlier on",
-        "From a session identifier the server assigned on the first request",
-        "From io.modelcontextprotocol/protocolVersion in the request's _meta"
+        "从服务器最近一次 tools/list 响应中的版本得知",
+        "从此前建立连接时的 initialize 握手中得知",
+        "从服务器首次请求时分配的会话标识中得知",
+        "从请求 _meta 的 io.modelcontextprotocol/protocolVersion 得知"
       ],
       "correct": 3,
-      "explanation": "The protocol is stateless: every request carries its own protocol version and client capabilities in params._meta, with no handshake or session."
+      "explanation": "协议采用无状态设计，每个请求在 params._meta 中携带自己的协议版本和客户端能力，无须握手或会话。"
     },
     {
       "stage": "check",
-      "question": "A client sends tools/call naming a tool the server does not expose. What does a conformant server return?",
+      "question": "客户端发送 tools/call，指定服务器未提供的工具。符合规范的服务器返回什么？",
       "options": [
-        "A JSON-RPC error with code -32602 because the params are invalid",
-        "An input_required result asking the user to pick a different tool",
-        "A JSON-RPC error with code -32601 because the method is unknown",
-        "A normal result with isError set to true and an empty content list"
+        "JSON-RPC 错误 -32602，表示参数无效",
+        "input_required 结果，请用户选择其他工具",
+        "JSON-RPC 错误 -32601，表示方法未知",
+        "isError 为 true、content 为空的普通结果"
       ],
       "correct": 0,
-      "explanation": "An unknown tool is a protocol error reported as -32602 Invalid params; -32601 is reserved for an unknown JSON-RPC method."
+      "explanation": "未知工具属于 -32602 Invalid params 协议错误；-32601 专门表示未知 JSON-RPC 方法。"
     },
     {
       "stage": "check",
-      "question": "Which statement correctly describes who controls each server primitive?",
+      "question": "哪项正确说明服务器三类原语的控制方？",
       "options": [
-        "All three primitives are chosen by the server operator ahead of time",
-        "Tools are model-controlled, resources app-driven, prompts user-controlled",
-        "Tools are user-controlled, resources model-controlled, prompts app-driven",
-        "All three primitives are chosen by the model at runtime without the host"
+        "三类原语全部由服务器运营方预先选择",
+        "模型调用工具，应用选择资源，用户选择提示词",
+        "工具由用户控制，资源由模型控制，提示词由应用驱动",
+        "三类原语全部由模型运行时选择，无须宿主参与"
       ],
       "correct": 1,
-      "explanation": "The model decides when to invoke tools, the host application decides which resources enter context, and the user explicitly selects prompts."
+      "explanation": "模型决定何时调用工具，宿主应用决定哪些资源进入上下文，用户主动选择提示词。"
     },
     {
       "stage": "post",
-      "question": "A call to get_forecast omits its required city argument. Which response best helps the model recover?",
+      "question": "调用 get_forecast 时遗漏必需的 city 参数。哪种响应最有助于模型恢复？",
       "options": [
-        "An empty successful result so that the conversation keeps going",
-        "A JSON-RPC error -32603 that reports an internal server failure",
-        "A result with isError true that explains the city is required",
-        "A JSON-RPC error -32602 that the host withholds from the model"
+        "返回空的成功结果，让对话继续进行",
+        "返回 JSON-RPC -32603，报告服务器内部故障",
+        "返回 isError 为 true 的结果，说明必须提供 city",
+        "返回由宿主对模型隐藏的 JSON-RPC -32602"
       ],
       "correct": 2,
-      "explanation": "Input problems are tool execution errors: a normal result with isError true lets the model read the explanation and retry with a city."
+      "explanation": "输入问题属于工具执行错误；带 isError true 的普通结果让模型读到说明，并补上城市后重试。"
     },
     {
       "stage": "post",
-      "question": "Which of these does MCP deliberately leave to the host application instead of standardizing?",
+      "question": "MCP 有意将哪一项留给宿主应用决定，而不进行标准化？",
       "options": [
-        "How a server describes the tools it offers to connecting clients",
-        "How a client invokes a tool and then reads the result that returns",
-        "How results and errors are shaped when they travel on the wire",
-        "Which model the host uses and how it assembles its model prompt"
+        "服务器如何向连接的客户端描述可用工具",
+        "客户端如何调用工具并读取返回结果",
+        "结果与错误在线上报文中的结构",
+        "宿主选用的模型及提示词构建方式"
       ],
       "correct": 3,
-      "explanation": "MCP standardizes the conversation between applications and systems; the choice of model and prompt construction remain the host's decisions."
+      "explanation": "MCP 标准化应用与系统之间的通信；模型选择和提示词构建仍由宿主决定。"
     }
   ]
 }

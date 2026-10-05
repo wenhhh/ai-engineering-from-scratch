@@ -1,45 +1,45 @@
-# MCP Scope Brief
+# MCP 范围简报（MCP Scope Brief）
 
-A one-page reference for the MCPA "MCP Fundamentals" domain, aligned to MCP 2026-07-28.
+面向 MCPA 的“MCP 基础”领域、对齐 MCP 2026-07-28 的单页参考。
 
-## The argument
+## 核心论证
 
-Without a shared protocol, N AI applications and M systems need N times M custom integrations. With MCP, each application implements a client once and each system implements a server once: N plus M. Four applications and six systems drop from 24 integrations to 10, and every new system adds one implementation instead of four.
+没有共享协议时，N 个 AI 应用与 M 个系统需要 N 乘 M 套定制集成。采用 MCP 后，每个应用实现一次客户端，每个系统实现一次服务器，共 N 加 M 份实现。四个应用与六个系统从 24 套集成降为 10 份实现；每个新系统只增加一份实现，不必增加四套。
 
-## What MCP standardizes
+## MCP 标准化的部分
 
-- How a server describes itself: `server/discover` returns supported versions, capabilities, and identity.
-- How a client learns what a server offers: `tools/list`, `resources/list`, `prompts/list`.
-- How a tool is invoked and how results and errors come back: `tools/call`, `CallToolResult`, JSON-RPC errors.
-- The per-request metadata every request carries in `params._meta`: protocol version and client capabilities (required), client identity (recommended).
+- 服务器如何描述自己：`server/discover` 返回受支持版本、能力与身份。
+- 客户端如何获知服务器提供什么：`tools/list`、`resources/list`、`prompts/list`。
+- 如何调用工具、返回结果和错误：`tools/call`、`CallToolResult`、JSON-RPC 错误。
+- 每个请求通过 `params._meta` 携带的元数据：协议版本和客户端能力为必需，客户端身份为建议。
 
-## What MCP leaves to the application
+## MCP 留给应用决定的部分
 
-Which model the host uses, how it builds prompts, how it renders the conversation, and when it asks the user for approval.
+宿主使用哪个模型、如何构建提示词、如何呈现对话，以及何时请求用户批准。
 
-## Participants and primitives
+## 参与方与原语
 
-| Part | One sentence | Controlled by |
+| 组成 | 一句话说明 | 控制方 |
 |------|--------------|---------------|
-| Host | The application the user works in | the user |
-| Client | Talks to one server on the host's behalf | the host |
-| Server | Exposes tools, resources, and prompts | its operator |
-| Tool | An action with a name, description, and input schema | the model |
-| Resource | Readable data identified by a URI | the application |
-| Prompt | A reusable template | the user |
+| 宿主（Host） | 用户使用的应用 | 用户 |
+| 客户端（Client） | 代表宿主与一个服务器通信 | 宿主 |
+| 服务器（Server） | 提供工具、资源和提示词 | 其运营方 |
+| 工具（Tool） | 带名称、说明和输入模式的操作 | 模型 |
+| 资源（Resource） | 通过 URI 标识的可读数据 | 应用 |
+| 提示词（Prompt） | 可复用模板 | 用户 |
 
-## Two error channels
+## 两个错误通道
 
-| Situation | Channel | Example |
+| 情形 | 通道 | 示例 |
 |-----------|---------|---------|
-| The request itself is wrong | JSON-RPC error | unknown tool: `-32602` |
-| The tool hit a problem the model can fix | result with `isError: true` | missing or invalid argument |
-| The request uses a version the server lacks | JSON-RPC error | `-32022` with `data.supported` |
+| 请求本身错误 | JSON-RPC 错误 | 未知工具：`-32602` |
+| 工具遇到模型可以修正的问题 | 带 `isError: true` 的结果 | 缺少参数或参数无效 |
+| 请求使用服务器不支持的版本 | JSON-RPC 错误 | `-32022`，附带 `data.supported` |
 
-## Remember for the exam
+## 考试要点
 
-- There is no `initialize` handshake and no session in 2026-07-28.
-- Every result carries `resultType`.
-- An unknown tool is `-32602`, not `-32601`.
+- 2026-07-28 没有 `initialize` 握手，也没有会话。
+- 每个结果都携带 `resultType`。
+- 未知工具使用 `-32602`；`-32601` 用于未知方法。
 
-Source: `certifications/mcpa/research/mcp-2026-07-28-brief.md`.
+来源：`certifications/mcpa/research/mcp-2026-07-28-brief.md`。

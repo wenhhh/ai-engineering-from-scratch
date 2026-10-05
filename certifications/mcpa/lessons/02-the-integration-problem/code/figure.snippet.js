@@ -1,7 +1,7 @@
 function nByMFigure(host) {
   ensureStyles();
-  var apps = ['chat', 'editor', 'agent', 'portal'];
-  var systems = ['files', 'tickets', 'crm', 'docs', 'db', 'ci'];
+  var apps = ['聊天', '编辑器', '智能体', '门户'];
+  var systems = ['文件', '工单', 'CRM', '文档', '数据库', 'CI'];
   var left = [];
   var right = [];
   var i;
@@ -24,19 +24,19 @@ function nByMFigure(host) {
   var shell = document.createElement('div');
   shell.className = 'mf-shell';
   shell.innerHTML = [
-    '<div class="mf-head"><strong>The Integration Problem</strong> 24 custom links versus 10 protocol implementations</div>',
+    '<div class="mf-head"><strong>集成问题</strong> 24 套定制集成与 10 份协议实现</div>',
     '<div class="mf-body">',
-    '<svg viewBox="0 0 560 230" role="img" aria-label="Left: four applications wired to six systems with twenty-four links. Right: the same applications and systems each connect once to one shared protocol, ten connections.">',
+    '<svg viewBox="0 0 560 230" role="img" aria-label="左：四个应用分别连接六个系统，共二十四条连接。右：每个应用和系统只连接共享协议一次，共十条连接。">',
     '<style>.nbx{fill:var(--bg-surface,#eee);stroke:var(--rule-soft,#ccc)}.nbt{fill:var(--ink,#111);font:11px var(--font-mono,monospace)}.nbl{stroke:var(--ink-mute,#999);stroke-width:.6;opacity:.7}.nba{stroke:var(--blueprint,#3553ff);stroke-width:1.4}.nbp{fill:var(--blueprint,#3553ff)}.nbc{fill:var(--ink-mute,#777);font:11px var(--font-mono,monospace)}</style>',
     left.join(''),
     right.join(''),
     '<rect class="nbp" x="420" y="100" width="20" height="40" rx="3"/>',
-    '<text class="nbc" x="96" y="222">N x M = 24 integrations</text>',
-    '<text class="nbc" x="358" y="222">N + M = 10 implementations</text>',
+    '<text class="nbc" x="96" y="222">N x M = 24 套集成</text>',
+    '<text class="nbc" x="358" y="222">N + M = 10 份实现</text>',
     '</svg>',
     '</div>',
-    '<div class="mf-caption">Bespoke glue grows with every application-system pair. With one protocol, each application implements a client once and each system implements a server once, and any client can discover any server at runtime.</div>'
+    '<div class="mf-caption">定制胶水代码随应用与系统的配对数量增长。共享协议让每个应用只实现一次客户端、每个系统只实现一次服务器；任意客户端都可在运行时发现服务器。</div>'
   ].join('');
   host.appendChild(shell);
 }
-// register as: mcpa-02-n-by-m
+// 注册标识： mcpa-02-n-by-m

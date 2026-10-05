@@ -9,10 +9,10 @@
   "englishSource": "pinned-upstream",
   "completedMCPALessons": [
     "certifications/mcpa/lessons/00-mcp-exam-strategy",
-    "certifications/mcpa/lessons/01-reading-the-specification"
+    "certifications/mcpa/lessons/01-reading-the-specification",
+    "certifications/mcpa/lessons/02-the-integration-problem"
   ],
   "pendingMCPALessons": [
-    "certifications/mcpa/lessons/02-the-integration-problem",
     "certifications/mcpa/lessons/03-json-rpc-and-meta",
     "certifications/mcpa/lessons/04-the-stateless-core",
     "certifications/mcpa/lessons/05-protocol-eras-and-compatibility",
@@ -179,6 +179,42 @@
       "path": "certifications/mcpa/lessons/01-reading-the-specification/quiz.json",
       "upstreamSha256": "572327ecb3cf7ac294b729fbcd44e6a75b6daa9bd308f4b041992250a3bebec4",
       "localizedSha256": "963a118e3b22aabbff3d2988a16b74f80145835766643688b1f640a8a614ddc0",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/02-the-integration-problem/code/figure.snippet.js",
+      "upstreamSha256": "1308a265d62a844db38e196b3044e4461ecbf0ac5bf374fe78e62fe7b2343dfb",
+      "localizedSha256": "8aef4828c7aeb6afbdec521691e3e89054b6ea2a481f28ef7214028d2ba1c2ae",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/02-the-integration-problem/code/main.py",
+      "upstreamSha256": "a66482ecc2ce8be535d25017235d79f6210f44896e9288369da2f114f8c0a258",
+      "localizedSha256": "c08c58079ea8bb3804c1eb76d4756c08cc89792e78a6ab668ca65ab2dae3ed0c",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/02-the-integration-problem/code/tests/test_main.py",
+      "upstreamSha256": "7918b4e5373358e0bcebd785869ff7c287cf7b6598611553e497d5566586e8ab",
+      "localizedSha256": "7918b4e5373358e0bcebd785869ff7c287cf7b6598611553e497d5566586e8ab",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "certifications/mcpa/lessons/02-the-integration-problem/docs/en.md",
+      "upstreamSha256": "5c68292cb097408cd67e40bd3182c8140d6855aec768baa9cb4e11c5bc781c73",
+      "localizedSha256": "2ea12912b697c039265cfca2fda518f924849bd4173915387f5b9791c329fd90",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/02-the-integration-problem/outputs/mcp-scope-brief.md",
+      "upstreamSha256": "7d6e3db51dff53e143feeeda3d6f2761000a8441c270d210bfe1438cb0a91dfb",
+      "localizedSha256": "e9d1dcb47853ca859f3c00d2c055fca6e0745eec35a5facdc4c6d21a126f7e57",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/02-the-integration-problem/quiz.json",
+      "upstreamSha256": "28a2c501dc99b24eaeeefcf37bdc28bd3e32833bab03c724c4d1909986271e58",
+      "localizedSha256": "b8f2b24736e38bdd70669eb6c5e1206b61526fa821f3b91ba2200b8433a96153",
       "status": "translated"
     }
   ]

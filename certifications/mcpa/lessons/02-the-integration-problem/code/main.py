@@ -1,7 +1,7 @@
-"""Companion code for:
+"""本文件对应课程：
 certifications/mcpa/lessons/02-the-integration-problem/docs/en.md
-One client driving two servers it was never built for.
-Sources: MCP 2026-07-28 architecture overview, server/discover, and Tools pages.
+使用同一客户端驱动两个未为其定制的服务器。
+来源：MCP 2026-07-28 架构概览、server/discover 和工具页面。
 """
 
 from __future__ import annotations
@@ -199,12 +199,12 @@ def transcript() -> list[dict]:
 
 
 def demo() -> None:
-    print("integrations for 4 hosts and 6 systems")
-    print("  without a shared protocol:", integrations_without_protocol(4, 6))
-    print("  with one protocol:        ", integrations_with_protocol(4, 6))
+    print("4 个宿主与 6 个系统的集成数量")
+    print("  无共享协议：", integrations_without_protocol(4, 6))
+    print("  使用共享协议：        ", integrations_with_protocol(4, 6))
     weather, tickets = run_scenario()
     for label, client in (("weather", weather), ("tickets", tickets)):
-        print(f"\n{label} server exchanges")
+        print(f"\n{label} 服务器交互")
         for message in client.log:
             print("  " + json.dumps(message, sort_keys=True)[:160])
 

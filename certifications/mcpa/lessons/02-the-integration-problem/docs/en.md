@@ -1,101 +1,101 @@
-# The Integration Problem MCP Solves
+# MCP 解决的集成问题（The Integration Problem MCP Solves）
 
-> Every system you connect to an AI application is a contract. MCP makes that contract the same shape everywhere, so one client can use a server it has never seen before.
+> AI 应用每接入一个系统，都需要一份契约。MCP 让各处契约采用相同结构，使客户端能够使用此前从未见过的服务器。
 
 **Type:** Reference
 **Languages:** Python
-**Prerequisites:** Lesson 01
+**Prerequisites:** 第 01 课
 **Time:** ~45 minutes
 
-## Learning Objectives
+## 学习目标（Learning Objectives）
 
-- Explain the N times M integration problem and how one shared protocol reduces it to N plus M
-- State what MCP standardizes between AI applications and external systems, and what it deliberately leaves out
-- Name the participants of an MCP system and the three server primitives in one sentence each
-- Read a discovery request, a tool list, and a tool call as ordinary JSON-RPC messages carrying per-request metadata
-- Tell a protocol error from a tool execution error and explain why the difference matters to the model
+- 解释 N 乘 M 的集成问题，以及共享协议如何将其降为 N 加 M。
+- 说明 MCP 为 AI 应用与外部系统之间的交互标准化了什么，以及有意留给应用决定的部分。
+- 分别用一句话说明 MCP 系统参与方和三类服务器原语。
+- 将发现请求、工具列表和工具调用读作携带逐请求元数据的普通 JSON-RPC 消息。
+- 区分协议错误与工具执行错误，并解释这种区别为何影响模型。
 
-## The Problem
+## 问题（The Problem）
 
-Connecting an AI application to an outside system used to mean writing glue. An assistant that needed your files, your ticket queue, and your database needed three integrations, and each one invented its own way to describe what it could do, its own argument format, its own error shape, and its own idea of who was allowed to call it. A fourth system meant a fourth integration. A second AI application meant writing all of them again, because nothing written for the first one fit the second.
+过去，将 AI 应用连接到外部系统通常需要编写胶水代码。助手要访问文件、工单队列和数据库，就需要三套集成；每套都自行设计能力描述、参数格式、错误结构和调用权限。第四个系统意味着第四套集成。如果再加入第二个 AI 应用，通常又要重写所有集成，因为为第一个应用编写的内容无法直接适配第二个。
 
-That is an N times M problem. Four applications and six systems cost twenty-four integrations, and every one of them is a place where the format drifts and the security assumptions blur. The expensive part is not the first integration. It is the twentieth, and the review that has to reason about all twenty at once.
+这构成 N 乘 M 的问题。四个应用与六个系统需要二十四套集成，每套都可能发生格式偏移或安全假设模糊。最昂贵的往往是做到第二十套时，以及必须同时理解二十套集成的审查工作。
 
-The Model Context Protocol turns N times M into N plus M. Each application learns to speak MCP once. Each system exposes an MCP server once. Any modern client can then use any modern server, because both sides agree on one message format, one way to describe capabilities, and one way to call a tool and read what comes back. Four applications and six systems now cost ten implementations, and each new system adds one.
+模型上下文协议（Model Context Protocol，MCP）将 N 乘 M 转化为 N 加 M。每个应用只需实现一次 MCP 客户端，每个系统只需暴露一个 MCP 服务器。现代客户端随后能够使用现代服务器，因为双方采用一致的消息格式、能力描述方式、工具调用方式和结果读取方式。四个应用与六个系统只需十份实现，每增加一个系统再增加一份即可。
 
-## The Concept
+## 概念（The Concept）
 
-MCP is a protocol, not a product. It standardizes the conversation between an AI application and the systems that give it context and let it act: how a server describes itself, how a client asks what the server offers, how a tool is invoked, and how results and errors come back. It deliberately does not standardize the model, which model a host uses, how the host builds its prompt, or what the user interface looks like. Those stay the application's decisions.
+MCP 是一种协议，负责标准化 AI 应用与为其提供上下文、支持其行动的系统之间的通信：服务器如何描述自己，客户端如何查询服务器提供什么，如何调用工具，以及如何返回结果和错误。MCP 有意不规定模型本身、宿主选用哪个模型、如何构建提示词，或界面应该怎样呈现；这些仍由应用决定。
 
-The participants are few. The **host** is the application the user works in, such as a chat assistant or an editor. Inside the host, a **client** manages the conversation with one **server**, and a host runs one client per server it uses. A server exposes three kinds of **primitives**. **Tools** are named, described, schema-typed actions the model can decide to invoke. **Resources** are readable data, identified by URIs, that the application chooses to place in context. **Prompts** are reusable templates the user picks explicitly. Who is in control differs for each: tools are model-controlled, resources are application-driven, and prompts are user-controlled.
+参与方很少。**宿主（Host）** 是用户使用的应用，例如聊天助手或编辑器。宿主内部的**客户端（Client）** 负责与一个**服务器（Server）** 通信；宿主为每个所用服务器运行一个客户端。服务器提供三类**原语（Primitives）**。**工具（Tools）** 是带名称、说明和模式类型的操作，模型可以决定调用。**资源（Resources）** 是由 URI 标识的可读数据，由应用决定是否加入上下文。**提示词（Prompts）** 是用户主动选择的可复用模板。三者控制方各异：工具由模型控制，资源由应用驱动，提示词由用户控制。
 
-Every message is JSON-RPC 2.0. A request has an `id`, a `method`, and `params`. A response carries either a `result` or an `error` with the same `id`. In the 2026-07-28 revision, the one the MCPA exam is aligned to, every request also carries its own protocol metadata in `params._meta`: the protocol version under the key `io.modelcontextprotocol/protocolVersion`, the client's capabilities under `io.modelcontextprotocol/clientCapabilities`, and, recommended, the client's name and version under `io.modelcontextprotocol/clientInfo`. There is no opening handshake and no session. Each request stands on its own, which is why any replica of a server can answer it.
+所有消息都采用 JSON-RPC 2.0。请求包含 `id`、`method` 和 `params`；响应携带 `result` 或 `error`，并使用相同的 `id`。在 MCPA 对齐的 2026-07-28 修订版中，每个请求还通过 `params._meta` 携带自己的协议元数据：键 `io.modelcontextprotocol/protocolVersion` 对应协议版本，`io.modelcontextprotocol/clientCapabilities` 对应客户端能力，建议使用 `io.modelcontextprotocol/clientInfo` 提供客户端名称和版本。协议没有起始握手，也没有会话。每个请求独立自足，因此任意服务器副本都能处理。
 
-Every result carries a `resultType`. For now you will see `complete`, meaning the result holds the final content. Later lessons introduce `input_required`, the answer a server gives when it needs something from the user before it can finish.
+每个结果均携带 `resultType`。本课先使用 `complete`，表示结果包含最终内容；后续会介绍 `input_required`，用于服务器在完成操作前还需要用户提供信息的情况。
 
-Discovery is data, not code. A client can call `server/discover` to learn which protocol versions a server supports, which capabilities it offers, and its name, and it can call `tools/list` to receive each tool's name, description, and input schema. Nothing is compiled into the client ahead of time. That is the entire interoperability argument in one sentence: a client written today can drive a server written next year, because the server describes itself in the protocol.
+发现机制依靠数据描述能力。客户端调用 `server/discover`，即可获知服务器支持的协议版本、能力和名称；调用 `tools/list`，即可获得各工具的名称、说明及输入模式。客户端无须提前编译这些信息。互操作性的核心因此很直接：今天编写的客户端可以驱动明年编写的服务器，因为服务器通过协议描述自身。
 
-Errors come in two kinds, and the exam cares about the difference. A **protocol error** is a JSON-RPC error: the request itself was wrong, such as a call naming a tool the server does not have, which is code `-32602` (Invalid params). A **tool execution error** is a normal result with `isError: true` and an explanation in its content: the tool ran into a problem the model can fix, such as a missing argument. The model sees tool execution errors and can retry with corrected arguments. It learns much less from a protocol error.
+错误分为两类，考试会关注其区别。**协议错误（Protocol error）** 采用 JSON-RPC 错误，表示请求本身有问题；例如调用服务器未提供的工具时，错误码为 `-32602`（Invalid params，参数无效）。**工具执行错误（Tool execution error）** 则是带 `isError: true` 的普通结果，其内容解释工具遇到的问题，例如缺少参数。模型能够读取工具执行错误，并使用修正后的参数重试；协议错误通常无法给模型提供同等丰富的纠正信息。
 
 ```figure
 mcpa-02-n-by-m
 ```
 
-## Interactive Lab
+## 交互实验（Interactive Lab）
 
-The figure shows the same four applications and six systems twice. On the left, every application is wired to every system, twenty-four lines of custom glue. On the right, each application and each system connects once to the shared protocol, ten connections in total. Then follow a single request from one client to one server: the request names a method, carries its own version and capabilities, and gets back a result whose `resultType` says it is complete. Notice what is missing on the right side: there is no setup conversation before the first useful request.
+图示将同样的四个应用与六个系统展示两次。左侧每个应用分别连接每个系统，共二十四条定制集成连线。右侧每个应用和系统只连接共享协议一次，共十条连接。随后追踪从一个客户端到一个服务器的请求：指定方法，自带版本与能力，收到的结果以 `resultType` 表示已完成。注意右侧缺少什么：首次有用请求之前没有额外的建立连接对话。
 
-## Practice Lab
+## 实践实验（Practice Lab）
 
-Open `code/main.py`. It is a standard-library model with no network and no SDK, but the message shapes follow the 2026-07-28 schema. It builds two unrelated servers, a weather service and a ticket service, and one client class that was written for neither. The client discovers each server, lists its tools, and calls them.
+打开 `code/main.py`。这是不使用网络和 SDK 的标准库模型，消息结构遵循 2026-07-28 模式。它构建两个互不相关的服务器，天气服务与工单服务，以及一个不为任一服务器定制的客户端类。客户端发现服务器、列出工具并调用它们。
 
 ```bash
 python3 code/main.py
 ```
 
-Read the printed exchanges against the concept section. Find the `_meta` block on every request and the `resultType` on every result. Then find three deliberate failures. A call to `get_forecast` without a city comes back as a normal result with `isError: true`. A call to a tool that does not exist comes back as JSON-RPC error `-32602`. A request that claims protocol version `1999-01-01` comes back as error `-32022`, whose `data` lists the versions the server does support. Change the city, add a third tool to the ticket server, and rerun to watch discovery pick it up without any change to the client.
+将打印的交互与概念部分对照。找到每个请求的 `_meta` 和每个结果的 `resultType`，再找出三种故意构造的失败。调用 `get_forecast` 但不提供城市，会收到带 `isError: true` 的普通结果；调用不存在的工具，会收到 JSON-RPC 错误 `-32602`；声明协议版本为 `1999-01-01` 的请求，会收到 `-32022`，其 `data` 列出服务器实际支持的版本。修改城市，为工单服务器添加第三个工具，再运行；观察客户端无须修改即可发现新能力。
 
-## Shipped Artifact
+## 交付物（Shipped Artifact）
 
-`outputs/mcp-scope-brief.md` is a one-page brief you can hand to a teammate: the N plus M argument, what MCP does and does not standardize, the participants and primitives with who controls each, and the two error channels. Use it when you explain why a team should expose one MCP server instead of writing another bespoke integration.
+`outputs/mcp-scope-brief.md` 是可交给同事的一页简报，包含 N 加 M 的论证、MCP 标准化和未标准化的范围、参与方与原语及其控制者，以及两个错误通道。在解释为什么团队应该提供一个 MCP 服务器，而非再编写一套定制集成时，可以使用它。
 
-## Verify It
+## 验证结果（Verify It）
 
-Run the tests from the lesson directory:
+从课程目录运行测试：
 
 ```bash
 python3 -m unittest discover code/tests
 ```
 
-They check the claims in this lesson: the integration arithmetic, that one client discovers two unrelated servers, that every request carries the version and capabilities, that discovery returns cache hints and the server's identity, that an unknown tool is a protocol error while a missing argument is a tool execution error, that a request without metadata is rejected, that an unsupported version names the supported ones, and that the tool list order is stable. The repository's wire checker also validates the lesson's transcript against the 2026-07-28 rules:
+测试验证本课主张：集成数量的算术；同一个客户端能够发现两个无关服务器；每个请求都携带版本和能力；发现结果包含缓存提示与服务器身份；未知工具产生协议错误，而缺少参数产生工具执行错误；缺少元数据的请求被拒绝；不支持的版本会返回受支持版本列表；工具列表顺序保持稳定。仓库的报文检查器还会按照 2026-07-28 规则校验交互记录。以下命令从仓库根目录运行：
 
 ```bash
 python3 scripts/check_mcpa_wire.py certifications/mcpa/lessons/02-the-integration-problem
 ```
 
-## Capstone Connection
+## 与综合实践的联系（Capstone Connection）
 
-The capstone assembles a full 2026-07-28 exchange from discovery to an audited tool call. Everything in it rests on this lesson's picture: a host with one client per server, servers that describe themselves as data, requests that carry their own metadata, and results that say what kind of result they are. When the capstone asks you to justify a design, you will argue from the N plus M model and from the split between protocol errors and tool execution errors.
+综合实践将组装一次完整的 2026-07-28 交互，从发现一直到经过审计的工具调用。它依赖本课的整体模型：宿主为每个服务器运行一个客户端，服务器以数据描述自身，请求携带独立元数据，结果声明结果类型。需要论证设计时，你将使用 N 加 M 模型，以及协议错误与工具执行错误的职责划分。
 
-## Key Terms
+## 关键术语（Key Terms）
 
-| Term | Meaning |
-|------|---------|
-| Host | The application the user works in; it runs one client per server |
-| Client | The component inside the host that talks to one server |
-| Server | A program that exposes tools, resources, and prompts over MCP |
-| Tool | A model-controlled action with a name, description, and input schema |
-| Resource | Application-driven readable data identified by a URI |
-| Prompt | A user-controlled template the user selects explicitly |
-| `_meta` | The per-request metadata block carrying version, capabilities, and client identity |
-| `resultType` | The field that says whether a result is complete or needs more input |
-| Protocol error | A JSON-RPC error for a request that is itself wrong, such as an unknown tool (`-32602`) |
-| Tool execution error | A normal result with `isError: true` that the model can read and correct |
+| 术语 | 含义 |
+|------|------|
+| 宿主（Host） | 用户使用的应用，为每个服务器运行一个客户端 |
+| 客户端（Client） | 宿主内部与一个服务器通信的组件 |
+| 服务器（Server） | 通过 MCP 暴露工具、资源和提示词的程序 |
+| 工具（Tool） | 由模型控制，带名称、说明和输入模式的操作 |
+| 资源（Resource） | 由应用驱动、通过 URI 标识的可读数据 |
+| 提示词（Prompt） | 用户主动选择并控制的模板 |
+| `_meta` | 每个请求携带版本、能力与客户端身份的元数据块 |
+| `resultType` | 表示结果已完成还是需要更多输入的字段 |
+| 协议错误（Protocol error） | 针对请求本身问题的 JSON-RPC 错误，例如未知工具（`-32602`） |
+| 工具执行错误（Tool execution error） | 带 `isError: true` 的普通结果，供模型读取并修正 |
 
-## Further Reading
+## 延伸阅读（Further Reading）
 
-- [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28), especially the Overview and the Tools pages
-- [MCP architecture overview](https://modelcontextprotocol.io/docs/2026-07-28/learn/architecture)
-- [JSON-RPC 2.0 specification](https://www.jsonrpc.org/specification)
-- `certifications/mcpa/research/mcp-2026-07-28-brief.md`, sections 2, 3, 5, and 10
-- `phases/13-tools-and-protocols/06-mcp-fundamentals`, which builds the stateless request model in depth
+- [MCP 2026-07-28 规范](https://modelcontextprotocol.io/specification/2026-07-28)，重点阅读概览和工具页面。
+- [MCP 架构概览](https://modelcontextprotocol.io/docs/2026-07-28/learn/architecture)
+- [JSON-RPC 2.0 规范](https://www.jsonrpc.org/specification)
+- `certifications/mcpa/research/mcp-2026-07-28-brief.md` 第 2、3、5、10 节。
+- `phases/13-tools-and-protocols/06-mcp-fundamentals`：深入构建无状态请求模型。
