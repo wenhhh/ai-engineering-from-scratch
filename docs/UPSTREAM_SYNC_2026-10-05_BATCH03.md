@@ -1,5 +1,7 @@
 # 增量汉化：2026-10-05，第 3 批
 
+> 当前接续已到第 4 批：MCPA 00—20 课已登记，下一课为 21，另有一项已标注的上游答案键勘误。请先阅读[第 4 批报告](UPSTREAM_SYNC_2026-10-05_BATCH04.md)与同步清单；下文为历史记录。
+
 ## 当前状态
 
 从中文提交 `70dcae67964885e802cc7bbc82c09ea6c7051ce0` 接续，工作目录为 `/workspace/ai-engineering-from-scratch`，分支为 `translation/zh-cn-full`。固定上游仍为 `c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca`，本批没有重新拉取或切换上游快照。
