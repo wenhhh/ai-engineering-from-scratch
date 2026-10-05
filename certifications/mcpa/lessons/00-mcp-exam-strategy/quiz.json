@@ -1,78 +1,78 @@
 {
   "lesson": "00-mcp-exam-strategy",
-  "title": "The MCPA Blueprint Is a Study Budget, Not a Checklist",
+  "title": "MCPA 考试大纲应指导学习预算，而非充当勾选清单",
   "questions": [
     {
       "stage": "pre",
-      "question": "What does a domain's weight in the MCPA blueprint most directly tell a candidate?",
+      "question": "MCPA 大纲中的领域权重最直接告诉考生什么？",
       "options": [
-        "The order in which the five domains appear in the official guide",
-        "The share of exam questions drawn from that domain, on average",
-        "The minimum score a candidate must reach in that domain alone",
-        "The number of official training hours required before attempting it"
+        "五个领域在官方指南中的排列顺序",
+        "该领域平均占考试题目的比例",
+        "考生必须在该领域单独达到的最低分",
+        "参加考试前必须完成的官方培训小时数"
       ],
       "correct": 1,
-      "explanation": "A domain's published weight is its share of the blueprint, the proportion of exam content the domain represents; it does not set a reading order, a required hour count, or a per-domain minimum score."
+      "explanation": "公开权重表示该领域占大纲和考试内容的比例，不规定阅读顺序、必修小时数或单领域最低分。"
     },
     {
       "stage": "check",
-      "question": "Which pair of domains carries the largest combined share of the MCPA blueprint?",
+      "question": "哪两个领域在 MCPA 大纲中的合计权重最大？",
       "options": [
-        "MCP Fundamentals and Architecture and Components, the two foundational domains",
-        "Architecture and Components and Use Cases and Ecosystem, the two mid-weight domains",
-        "Interactions and Execution and Security and Governance, the two heaviest domains",
-        "Use Cases and Ecosystem and MCP Fundamentals, the two adoption-facing domains"
+        "MCP 基础与架构及组件，两个基础领域",
+        "架构及组件与用例及生态，两个中等权重领域",
+        "交互与执行及安全与治理，两个最高权重领域",
+        "用例及生态与 MCP 基础，两个面向采用的领域"
       ],
       "correct": 2,
-      "explanation": "Interactions and Execution is weighted 26 percent and Security and Governance is weighted 24 percent, together half the blueprint, which is why they deserve the largest share of study hours."
+      "explanation": "交互与执行占 26%，安全与治理占 24%，合计为大纲的一半，因此应分配最多的学习时间。"
     },
     {
       "stage": "check",
-      "question": "The MCPA certification page and the Linux Foundation's own launch press release disagree about one exam fact. Which fact is it, and which source does this curriculum follow?",
+      "question": "MCPA 认证页面与 Linux Foundation 发布新闻稿在哪项考试信息上存在冲突？本课程采用哪个来源？",
       "options": [
-        "The included retake count",
-        "The credential validity period",
-        "The exam fee",
-        "The exam duration"
+        "包含的补考次数",
+        "认证有效期",
+        "考试费用",
+        "考试时长"
       ],
       "correct": 3,
-      "explanation": "The certification page states a 90 minute duration while the press release states 120 minutes; this curriculum follows the certification page as the exam-specific source and records the conflict rather than silently choosing a number."
+      "explanation": "认证页面为 90 分钟，新闻稿为 120 分钟；本课程采用直接面向该考试的认证页面，并记录冲突，不静默选择数字。"
     },
     {
       "stage": "check",
-      "question": "A practice question claims a client must call initialize before a 2026-07-28 server will accept any other request. How should a prepared candidate read that claim?",
+      "question": "某道练习声称：客户端必须先调用 initialize，2026-07-28 服务器才接受其他请求。应如何理解？",
       "options": [
-        "A legacy-era protocol distractor",
-        "True only for older MCP servers",
-        "A detail specific to stdio only",
-        "A true, still current requirement"
+        "基于旧版协议的干扰项",
+        "只对较早的 MCP 服务器成立",
+        "仅属于 stdio 的特殊细节",
+        "至今仍有效的强制要求"
       ],
       "correct": 0,
-      "explanation": "The 2026-07-28 revision removed the initialize handshake and protocol sessions entirely, so every request now carries its own protocol version and capabilities in its metadata instead of relying on a prior handshake."
+      "explanation": "2026-07-28 修订版移除了 initialize 握手和协议会话；每个请求改为在元数据中携带自己的协议版本和能力。"
     },
     {
       "stage": "post",
-      "question": "A candidate scores 100 percent in MCP Fundamentals, weighted 16 percent, and 0 percent everywhere else. Why is a weighted readiness estimate more useful here than a plain five-way average?",
+      "question": "考生在占 16% 的 MCP 基础领域得分 100%，其余领域均为 0%。加权准备度为何比五领域简单平均更有用？",
       "options": [
-        "It rounds every domain score upward so the candidate always looks prepared",
-        "It shows readiness near 16 percent instead of a misleading 20 percent average",
-        "It replaces the five domains with a single combined pass or fail flag",
-        "It discards the weakest domain scores before computing any final result"
+        "将各领域分数向上取整，让考生显得已经准备好",
+        "显示约 16% 的准备度，避免 20% 平均值的误导",
+        "把五个领域替换成统一的通过或失败标记",
+        "计算结果前先丢弃最薄弱领域的分数"
       ],
       "correct": 1,
-      "explanation": "A plain average shows 20 percent because one of five domains is perfect, but a weighted estimate reflects that the mastered domain is only 16 percent of the exam, which is a more honest picture of overall readiness."
+      "explanation": "简单平均因五个领域中一个满分而得到 20%；加权估计反映已掌握领域只占考试 16%，更真实地呈现整体准备度。"
     },
     {
       "stage": "post",
-      "question": "A few lessons in the 34-lesson route, such as JSON-RPC and Meta, are tagged with two domains instead of one. What does that reflect about the route?",
+      "question": "34 课路线中，JSON-RPC 与元数据等少数课程关联两个领域。这说明什么？",
       "options": [
-        "A sign those lessons are optional to skip",
-        "A sign those lessons get double the study time",
-        "A concept tested from two domains at once",
-        "A numbering error the curriculum needs to fix"
+        "这些课程可以作为选修跳过",
+        "这些课程必须分配双倍时间",
+        "同一概念会从两个领域考查",
+        "课程编号存在需要修正的错误"
       ],
       "correct": 2,
-      "explanation": "A lesson can sit at a genuine intersection, such as a message envelope that is both a core concept and a piece of the architecture, so the route tags it under both domains rather than forcing one arbitrary choice."
+      "explanation": "一课可以处于真实的交叉点，例如消息封装同时属于核心概念和架构组成，因此关联两个领域，避免任意选择其一。"
     }
   ]
 }

@@ -7,9 +7,10 @@
   "originalTranslationCommit": "ad9a87655c93df1afe9537020c7176c08c7145fe",
   "sourceLayout": "in-place",
   "englishSource": "pinned-upstream",
-  "completedMCPALessons": [],
+  "completedMCPALessons": [
+    "certifications/mcpa/lessons/00-mcp-exam-strategy"
+  ],
   "pendingMCPALessons": [
-    "certifications/mcpa/lessons/00-mcp-exam-strategy",
     "certifications/mcpa/lessons/01-reading-the-specification",
     "certifications/mcpa/lessons/02-the-integration-problem",
     "certifications/mcpa/lessons/03-json-rpc-and-meta",
@@ -107,5 +108,42 @@
     "新增维护脚本及其说明性注释"
   ],
   "completionBoundary": "前三课正文、测验、交付物、模块说明、展示标签和交互图已译；协议、算法、测试夹具与必要枚举保留。自动检查不代替独立语义及视觉验收。",
-  "completedLessonFiles": []
+  "completedLessonFiles": [
+    {
+      "path": "certifications/mcpa/lessons/00-mcp-exam-strategy/code/figure.snippet.js",
+      "upstreamSha256": "17c0c8349c439d4ce34b6440ae5befa9bc7f3db2b8313ceade2d899ff5767e62",
+      "localizedSha256": "6a8cf2608106f7c4647c424a6f30f1a8b4448c04ace4ff12f003eec57dddae8e",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/00-mcp-exam-strategy/code/main.py",
+      "upstreamSha256": "4a977edf52199ef558cfca72fef301548aeec50425ce265ebb33051876245afa",
+      "localizedSha256": "c3c733ef8c207fbc1424afacae373820ad3ed11ecb8d230a1f65835d390f7e8a",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/00-mcp-exam-strategy/code/tests/test_main.py",
+      "upstreamSha256": "cf76bfb5aee18226ef65e9d3e50cc965f5106686e1e8506bc1b65685dad0f825",
+      "localizedSha256": "cf76bfb5aee18226ef65e9d3e50cc965f5106686e1e8506bc1b65685dad0f825",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "certifications/mcpa/lessons/00-mcp-exam-strategy/docs/en.md",
+      "upstreamSha256": "d37230e31bbe2fe9306806b41ae3fd63d38c069b17c2a482b0e51c0ee65405df",
+      "localizedSha256": "6c137429ef47dc686d6c7303d56ec8b3faa8bbde31443bb4134b6a3c1378f6c5",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/00-mcp-exam-strategy/outputs/mcpa-blueprint-cheatsheet.md",
+      "upstreamSha256": "a0188230f031fa3bbdce8001cd61371ac487538fd80ec301db8a9349a3dd3c87",
+      "localizedSha256": "42ed520550afbb77c20fc715bc3bc2904453b00811864cdc56169d0f88fc4f38",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/00-mcp-exam-strategy/quiz.json",
+      "upstreamSha256": "aa328faeef465599c2f3f317452e507ba78a84f4c26b4e45b9988e49a398fac9",
+      "localizedSha256": "fbaaf8b464889729fceeaff30819e1c95462c516d9660f7cbd3f8b71c6435399",
+      "status": "translated"
+    }
+  ]
 }

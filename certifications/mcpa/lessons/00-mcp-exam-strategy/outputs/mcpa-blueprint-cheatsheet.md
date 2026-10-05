@@ -1,93 +1,93 @@
-# MCPA Blueprint Cheat Sheet
+# MCPA 考试大纲速查表
 
-A one-page reference for the MCPA exam blueprint: five domains, their published weights, their sub-competencies, the exam facts that stay fixed regardless of which domain you are studying, a legacy-era distractor checklist, and the full 34-lesson route.
+MCPA 考试大纲的单页参考：五个领域、公开权重与子能力，不随所学领域变化的考试安排，旧版协议干扰项检查表，以及完整的 34 课路线。
 
-## The five domains and their weights
+## 五个领域及权重
 
-| Domain | Weight | Sub-competencies (as published) |
+| 领域 | 权重 | 公开子能力 |
 |--------|--------|----------------------------------|
-| MCP Fundamentals | 16% | MCP Purpose and Scope; Core MCP Concepts; Interoperability and Value |
-| Architecture and Components | 14% | Schemas and Structured Data; MCP Hosts, Clients and Servers; Model Interaction Flow |
-| Interactions and Execution | 26% | Interaction Patterns and Response Handling; Error Handling; Tool Invocation Lifecycle; Protocol Primitives |
-| Security and Governance | 24% | Trust Boundaries; Permissions and Consent; Risk and Safety Controls; Auditability and Observability |
-| Use Cases and Ecosystem | 20% | Roles, Responsibilities and Adoption; Operational Use Cases; Ecosystem and Portability |
+| MCP 基础（MCP Fundamentals） | 16% | MCP 目的与范围；MCP 核心概念；互操作性与价值 |
+| 架构与组件（Architecture and Components） | 14% | 模式与结构化数据；MCP 宿主、客户端和服务器；模型交互流程 |
+| 交互与执行（Interactions and Execution） | 26% | 交互模式与响应处理；错误处理；工具调用生命周期；协议原语 |
+| 安全与治理（Security and Governance） | 24% | 信任边界；权限与同意；风险与安全控制；可审计性与可观测性 |
+| 用例与生态（Use Cases and Ecosystem） | 20% | 角色、职责与采用；实际运行用例；生态与可移植性 |
 
-Weights total 100 percent. Interactions and Execution and Security and Governance together account for half the blueprint; treat them as the two domains that most deserve extra study hours and extra practice questions.
+权重合计 100%。交互与执行、安全与治理共同占据一半大纲，应获得最多的学习时间和额外练习。
 
-## Turning weight into hours
+## 将权重换算为小时
 
-For a study-hours budget `H`, a domain weighted `W` percent gets `H * W / 100` hours. Example, for a 40-hour budget:
+学习预算为 `H` 小时、领域权重为 `W` 百分比时，该领域分配 `H * W / 100` 小时。40 小时预算的示例：
 
-- MCP Fundamentals (16%): 6.4 hours
-- Architecture and Components (14%): 5.6 hours
-- Interactions and Execution (26%): 10.4 hours
-- Security and Governance (24%): 9.6 hours
-- Use Cases and Ecosystem (20%): 8.0 hours
+- MCP 基础（16%）：6.4 小时。
+- 架构与组件（14%）：5.6 小时。
+- 交互与执行（26%）：10.4 小时。
+- 安全与治理（24%）：9.6 小时。
+- 用例与生态（20%）：8.0 小时。
 
-Recompute this with your own hour budget using `allocate_study_hours` in `code/main.py`.
+使用 `code/main.py` 中的 `allocate_study_hours`，根据自己的预算重新计算。
 
-## Turning practice scores into a readiness estimate
+## 将练习成绩换算为准备度
 
-Weight each domain's practice accuracy by its blueprint share and sum, rather than averaging the five domains evenly. A domain with no attempted questions yet counts as zero in the estimate, which is deliberate: it surfaces a coverage gap instead of hiding it. An unrecognized domain name is rejected rather than silently ignored. Recompute this with your own practice tallies using `estimate_readiness` in `code/main.py`.
+将每个领域的练习准确率乘以其大纲份额后求和，不采用五个领域的简单平均。未作答领域有意计零分，以暴露覆盖缺口。未知领域名会被拒绝，不会被静默忽略。使用 `code/main.py` 的 `estimate_readiness` 和自己的作答统计重新计算。
 
-## Fixed exam facts
+## 固定考试信息
 
-- Format: online, proctored, multiple choice.
-- Aligned specification: Model Context Protocol 2026-07-28.
-- Fee: 250 USD for the exam alone.
-- Validity: 2 years.
-- Retakes: one retake included.
-- Duration: the certification page states 90 minutes; the Linux Foundation's own launch press release states 120 minutes. This curriculum follows the certification page and flags the conflict; reverify before relying on either number.
-- Item count: not published by either official source.
-- Passing score: not published by either official source.
+- 形式：在线监考、选择题。
+- 对齐规范：Model Context Protocol 2026-07-28。
+- 费用：仅考试为 250 美元。
+- 有效期：2 年。
+- 补考：包含一次补考。
+- 时长：认证页面为 90 分钟，Linux Foundation 发布新闻稿为 120 分钟。本课程采用认证页面并保留冲突记录；依赖任一数字前应再次核查。
+- 题数：两个官方来源均未公布。
+- 及格分数：两个官方来源均未公布。
 
-## Reading a question: catch the legacy-era distractor
+## 阅读题目：识别旧版干扰项
 
-- A setup step, handshake, or version negotiation before the first real request: there is none in 2026-07-28; every request carries its own version and capabilities in `_meta`.
-- A session or a sticky connection that remembers state between calls: there are no sessions; cross-request state travels as an explicit, server-minted handle passed back as an ordinary argument.
-- `-32601` used for an unknown tool: the correct code is `-32602`; `-32601` means the method itself is unknown.
-- A protocol error reported for a schema-invalid argument: that is a tool execution error, a normal result with `isError: true`, never a JSON-RPC error.
-- The full trap table lives in `certifications/mcpa/research/mcp-2026-07-28-brief.md`, section 16.
+- 首次实际请求前存在配置、握手或版本协商：2026-07-28 没有这些步骤，每个请求通过 `_meta` 自带版本和能力。
+- 通过会话或粘性连接记忆跨调用状态：协议没有会话，跨请求状态使用服务器生成的显式句柄，以普通参数传回。
+- 用 `-32601` 表示未知工具：正确值是 `-32602`；`-32601` 表示方法本身未知。
+- 将参数不符合模式报告为协议错误：这属于工具执行错误，应返回带 `isError: true` 的普通结果，不返回 JSON-RPC 错误。
+- 完整陷阱表见 `certifications/mcpa/research/mcp-2026-07-28-brief.md` 第 16 节。
 
-## The 34-lesson route
+## 34 课学习路线
 
-| Lesson | Domain(s) |
+| 课程标识 | 所属领域 |
 |--------|-----------|
-| 00 mcp-exam-strategy | MCP Fundamentals |
-| 01 reading-the-specification | MCP Fundamentals |
-| 02 the-integration-problem | MCP Fundamentals |
-| 03 json-rpc-and-meta | MCP Fundamentals, Architecture and Components |
-| 04 the-stateless-core | MCP Fundamentals |
-| 05 protocol-eras-and-compatibility | MCP Fundamentals |
-| 06 hosts-clients-and-servers | Architecture and Components |
-| 07 discovery-and-capability-negotiation | Architecture and Components |
-| 08 tool-schemas-and-structured-content | Architecture and Components |
-| 09 reading-server-manifests | Architecture and Components |
-| 10 model-interaction-flow | Architecture and Components |
-| 11 the-tools-primitive | Interactions and Execution |
-| 12 the-resources-primitive | Interactions and Execution |
-| 13 prompts-and-completion | Interactions and Execution |
-| 14 multi-round-trip-requests-and-elicitation | Interactions and Execution |
-| 15 deprecated-client-features | Interactions and Execution |
-| 16 notifications-and-subscriptions | Interactions and Execution |
-| 17 tool-invocation-lifecycle | Interactions and Execution |
-| 18 error-handling | Interactions and Execution |
-| 19 transports-and-http-headers | Interactions and Execution, Architecture and Components |
-| 20 caching-and-pagination | Interactions and Execution |
-| 21 long-running-work-and-tasks | Interactions and Execution |
-| 22 trust-boundaries | Security and Governance |
-| 23 oauth-authorization | Security and Governance |
-| 24 client-registration-and-identity | Security and Governance |
-| 25 consent-and-least-privilege | Security and Governance |
-| 26 risk-and-safety-controls | Security and Governance |
-| 27 auditability-and-observability | Security and Governance |
-| 28 roles-and-adoption | Use Cases and Ecosystem |
-| 29 operational-use-cases | Use Cases and Ecosystem |
-| 30 the-extensions-framework | Use Cases and Ecosystem |
-| 31 mcp-apps | Use Cases and Ecosystem |
-| 32 registry-gateways-and-sdk-tiers | Use Cases and Ecosystem |
-| 33 mcpa-capstone-readiness | All five domains |
+| 00 mcp-exam-strategy | MCP 基础 |
+| 01 reading-the-specification | MCP 基础 |
+| 02 the-integration-problem | MCP 基础 |
+| 03 json-rpc-and-meta | MCP 基础, 架构与组件 |
+| 04 the-stateless-core | MCP 基础 |
+| 05 protocol-eras-and-compatibility | MCP 基础 |
+| 06 hosts-clients-and-servers | 架构与组件 |
+| 07 discovery-and-capability-negotiation | 架构与组件 |
+| 08 tool-schemas-and-structured-content | 架构与组件 |
+| 09 reading-server-manifests | 架构与组件 |
+| 10 model-interaction-flow | 架构与组件 |
+| 11 the-tools-primitive | 交互与执行 |
+| 12 the-resources-primitive | 交互与执行 |
+| 13 prompts-and-completion | 交互与执行 |
+| 14 multi-round-trip-requests-and-elicitation | 交互与执行 |
+| 15 deprecated-client-features | 交互与执行 |
+| 16 notifications-and-subscriptions | 交互与执行 |
+| 17 tool-invocation-lifecycle | 交互与执行 |
+| 18 error-handling | 交互与执行 |
+| 19 transports-and-http-headers | 交互与执行, 架构与组件 |
+| 20 caching-and-pagination | 交互与执行 |
+| 21 long-running-work-and-tasks | 交互与执行 |
+| 22 trust-boundaries | 安全与治理 |
+| 23 oauth-authorization | 安全与治理 |
+| 24 client-registration-and-identity | 安全与治理 |
+| 25 consent-and-least-privilege | 安全与治理 |
+| 26 risk-and-safety-controls | 安全与治理 |
+| 27 auditability-and-observability | 安全与治理 |
+| 28 roles-and-adoption | 用例与生态 |
+| 29 operational-use-cases | 用例与生态 |
+| 30 the-extensions-framework | 用例与生态 |
+| 31 mcp-apps | 用例与生态 |
+| 32 registry-gateways-and-sdk-tiers | 用例与生态 |
+| 33 mcpa-capstone-readiness | 全部五个领域 |
 
-Recompute the hours and readiness sections with your own numbers using `allocate_study_hours` and `estimate_readiness` in `code/main.py`; query the route programmatically with `route_for_domain` in the same file.
+使用 `code/main.py` 中的 `allocate_study_hours` 和 `estimate_readiness`，按自己的数字重新计算时间和准备度；同一文件中的 `route_for_domain` 可通过程序查询路线。
 
-Source for every fact above, with retrieval date: `certifications/mcpa/research/source-verification-ledger.md` in this repository.
+上述信息及检索日期的来源：仓库中的 `certifications/mcpa/research/source-verification-ledger.md`。

@@ -1,7 +1,7 @@
-"""Companion code for:
+"""本文件对应课程：
 certifications/mcpa/lessons/00-mcp-exam-strategy/docs/en.md
-Deterministic MCPA study planner and 34-lesson route map.
-Sources: MCPA exam page (Linux Foundation Training); research/source-verification-ledger.md.
+确定性的 MCPA 学习规划器与 34 课路线图。
+来源：Linux Foundation Training 的 MCPA 考试页面；research/source-verification-ledger.md。
 """
 
 from __future__ import annotations
@@ -154,12 +154,12 @@ def transcript() -> list[dict[str, Any]]:
 def demo() -> None:
     validate_weights(DOMAIN_WEIGHTS)
     validate_route()
-    print("domain weights ->", json.dumps(DOMAIN_WEIGHTS))
-    print("exam facts ->", json.dumps(EXAM_FACTS))
+    print("领域权重 ->", json.dumps(DOMAIN_WEIGHTS))
+    print("考试信息 ->", json.dumps(EXAM_FACTS))
 
     budget = allocate_study_hours(40.0)
     rounded_budget = {domain: round(hours, 2) for domain, hours in budget.items()}
-    print("40h budget allocation ->", json.dumps(rounded_budget))
+    print("40 小时预算分配 ->", json.dumps(rounded_budget))
 
     practice_results = {
         "mcp-fundamentals": (9, 10),
@@ -169,15 +169,15 @@ def demo() -> None:
         "use-cases-and-ecosystem": (8, 10),
     }
     readiness = estimate_readiness(practice_results)
-    print("weighted readiness ->", round(readiness, 2))
+    print("加权准备度 ->", round(readiness, 2))
 
     naive_average = sum(c / t for c, t in practice_results.values()) / len(practice_results) * 100
-    print("naive unweighted average ->", round(naive_average, 2))
+    print("未加权平均值 ->", round(naive_average, 2))
 
-    print("route length ->", len(ROUTE))
-    print("mcp-fundamentals route ->", json.dumps(route_for_domain("mcp-fundamentals")))
-    print("security-and-governance route ->", json.dumps(route_for_domain("security-and-governance")))
-    print("capstone domains ->", json.dumps(sorted(ROUTE[-1]["domains"])))
+    print("路线课程数 ->", len(ROUTE))
+    print("MCP 基础路线 ->", json.dumps(route_for_domain("mcp-fundamentals")))
+    print("安全与治理路线 ->", json.dumps(route_for_domain("security-and-governance")))
+    print("综合实践领域 ->", json.dumps(sorted(ROUTE[-1]["domains"])))
 
 
 if __name__ == "__main__":

@@ -1,97 +1,97 @@
-# The MCPA Blueprint Is a Study Budget, Not a Checklist
+# MCPA 考试大纲应指导学习预算，而非充当勾选清单
 
-> A syllabus lists what might appear on an exam. A blueprint states how often each part actually does. Read the MCPA blueprint as a budget for your study hours, not a table of contents to skim once and forget.
+> 教学目录列出考试可能涉及什么；考试大纲（Blueprint）则说明各部分出现的频率。应将 MCPA 大纲作为学习时间的分配依据，避免把它当成浏览一遍就抛开的目录。
 
 **Type:** Orientation
 **Languages:** Python
 **Prerequisites:** None
 **Time:** ~45 minutes
 
-## Learning Objectives
+## 学习目标（Learning Objectives）
 
-- Name the five MCPA domains and their exact published weights, and confirm they total 100 percent
-- Convert a domain's blueprint weight into a proportional share of a fixed study-hours budget
-- State the MCPA exam's format, fee, validity period, and retake policy, and reconcile the certification page's 90 minute duration against the launch press release's conflicting 120 minute figure
-- Explain why the exam's item count and passing score are not published, and what that means for how a candidate calibrates readiness
-- Read an exam question for a legacy-era distractor, such as an `initialize` handshake, a session, or `-32601` for an unknown tool, and reason to the 2026-07-28 replacement
-- Trace the 34-lesson route from this orientation lesson through the capstone, and say which domain, or domains, each lesson belongs to
+- 列出 MCPA 的五个领域及其准确的公开权重，并确认合计为 100%。
+- 将领域的大纲权重换算为固定学习时间预算中的相应份额。
+- 说明考试形式、费用、认证有效期和补考政策，并处理认证页面的 90 分钟时长与发布新闻稿中 120 分钟这一冲突。
+- 说明考试题数和及格分数尚未公布，以及这对考生判断准备程度的影响。
+- 识别题目中基于旧版协议的干扰项，例如 `initialize` 握手、会话、用 `-32601` 表示未知工具，并推导 2026-07-28 版本的对应做法。
+- 沿着从本导论到综合实践的 34 课路线，指出每课所属的一个或多个领域。
 
-## The Problem
+## 问题（The Problem）
 
-The Model Context Protocol touches a lot of surface area: roles and messages, schemas, transports, tool and resource lifecycles, sampling, error handling, OAuth, consent, auditability, and the ecosystem that has grown up around all of it. A candidate who opens the MCPA guide and starts reading top to bottom, spending roughly equal time on every topic, is making a study-plan decision without realizing it: that every part of the syllabus matters equally. It does not. The certification page that defines this exam also publishes a blueprint, a breakdown of five domains with a percentage weight attached to each one. That number is not decoration. It is the closest thing to an answer key the provider gives you before exam day, because it states how the exam's content is distributed across domains, on average.
+模型上下文协议涉及许多内容：角色与消息、模式、传输、工具和资源的生命周期、采样、错误处理、OAuth、同意、可审计性，以及围绕协议形成的生态。考生打开 MCPA 指南，从头到尾阅读，并给每个主题分配大致相同的时间，其实已经在不知不觉中作出一个学习规划决策：假定各部分同等重要。实际权重并不相同。定义考试的认证页面还发布了考试大纲，将内容划分为五个领域，并为每个领域指定百分比。这个数字有实际意义：它说明考试内容平均如何分布，是考试提供方在考前给出的最有价值的备考线索之一。
 
-Ignoring the blueprint is a planning bug, the same kind of bug as building a cache that never gets invalidated: it looks fine until the mismatch between assumption and reality costs you. Spend your hours evenly across five domains and you will, by construction, under-study the domain worth 26 percent of the exam and over-study the one worth 14 percent. The gap compounds because two domains, Interactions and Execution and Security and Governance, together account for half the blueprint. A study plan that does not know this treats a domain that is nearly twice as heavy as another as though they were interchangeable.
+忽略大纲相当于规划中存在缺陷，就像构建了一个从不失效的缓存：表面上没有问题，直到假设与现实的偏差造成损失。平均分配时间必然会让你对占考试 26% 的领域投入不足，对仅占 14% 的领域投入过多。这种偏差还会累积，因为“交互与执行”和“安全与治理”合计占据一半权重。不了解这一点的计划，会把权重接近另一领域两倍的内容当成可以等量对待的部分。
 
-There is a third problem, and it costs points rather than hours. Every MCPA question is written against the 2026-07-28 release, but a candidate's intuition about MCP is often shaped by older tutorials, blog posts, and even earlier drafts of this curriculum, all describing a protocol that opened every connection with an `initialize` handshake and kept state in a session. An option that describes that older protocol reads as familiar, even authoritative, and familiarity is exactly what makes it a convincing wrong answer. A candidate who cannot tell a legacy-era belief from a 2026-07-28 fact on sight will lose points to options that sound right for the wrong reason. Finally, a 34-lesson curriculum is easy to read start to finish without ever noticing which of the five domains a given lesson is training. This lesson exists to fix all four problems before you read another lesson in this track: turn the published weights into an explicit hours budget, build a readiness signal that is honest about what the guide does and does not tell you, train the reflex that catches a legacy-era distractor, and hand you the route that maps all 34 lessons onto the five domains they build toward.
+第三个问题损失的是分数。MCPA 题目依据 2026-07-28 版本编写，但考生对 MCP 的直觉往往来自旧教程、博客，甚至本课程修订前的草稿；这些资料描述的协议会先执行 `initialize` 握手，并通过会话保存状态。描述旧协议的选项读起来熟悉，甚至显得权威，而熟悉感恰恰使它成为有迷惑性的错误答案。不能迅速区分旧版认知与 2026-07-28 事实的考生，会因错误的理由觉得选项正确。此外，34 节课很容易一路读完，却始终不知道每课训练的是哪个领域。本课将在你继续学习前处理这四个问题：将公开权重转化为明确的时间预算；根据指南已公布和未公布的信息建立诚实的准备度指标；训练识别旧版干扰项的反应；提供把全部 34 课映射到五个领域的路线。
 
-## The Concept
+## 概念（The Concept）
 
-Start with the numbers themselves, because they are the whole foundation of the plan. The MCPA blueprint publishes five domains: MCP Fundamentals at 16 percent, Architecture and Components at 14 percent, Interactions and Execution at 26 percent, Security and Governance at 24 percent, and Use Cases and Ecosystem at 20 percent. Add them and you get exactly 100, which is worth checking yourself rather than trusting a summary, because a blueprint that does not sum to 100 is a sign something was transcribed wrong. Each domain also publishes named sub-competencies. MCP Fundamentals covers purpose and scope, core concepts, and interoperability and value. Architecture and Components covers schemas and structured data, the host, client, and server roles, and the model interaction flow. Interactions and Execution, the heaviest domain, covers interaction patterns and response handling, error handling, the tool invocation lifecycle, and protocol primitives. Security and Governance covers trust boundaries, permissions and consent, risk and safety controls, and auditability and observability. Use Cases and Ecosystem covers roles and adoption, operational use cases, and ecosystem portability. Every fact in this paragraph, along with its source and retrieval date, is recorded in `certifications/mcpa/research/source-verification-ledger.md` in this repository, so you can verify it yourself rather than take a lesson's word for it.
+先看构成计划基础的数字。MCPA 大纲公布了五个领域：MCP 基础（MCP Fundamentals）16%，架构与组件（Architecture and Components）14%，交互与执行（Interactions and Execution）26%，安全与治理（Security and Governance）24%，用例与生态（Use Cases and Ecosystem）20%。合计恰好为 100%，值得亲自核算；如果总和不对，可能存在转录错误。各领域还公布了具体子能力。MCP 基础包括目的与范围、核心概念、互操作性与价值。架构与组件包括模式与结构化数据，宿主、客户端、服务器角色，以及模型交互流程。权重最高的交互与执行包括交互模式与响应处理、错误处理、工具调用生命周期和协议原语。安全与治理包括信任边界、权限与同意、风险与安全控制、可审计性与可观测性。用例与生态包括角色与采用、实际运行用例及生态可移植性。本段信息及其来源和检索日期均记录在仓库的 `certifications/mcpa/research/source-verification-ledger.md` 中，便于自行核查。
 
-Next, the mechanics around the blueprint. The exam is delivered online, proctored, and multiple choice, and its content is aligned to the Model Context Protocol specification dated 2026-07-28, the same version this entire curriculum targets. The fee is 250 US dollars for the exam alone, separate from any bundled subscription. The credential is valid for two years, and a candidate who does not pass on the first attempt gets one included retake. Even the duration is not one clean number: the certification page itself states a 90 minute duration, while the Linux Foundation's own launch press release states 120 minutes. This curriculum follows the certification page, the exam-specific source, and records the press release's figure as an unresolved discrepancy rather than quietly picking whichever number looked more convenient; `certifications/mcpa/research/source-verification-ledger.md` carries both numbers with both sources so you can reverify before relying on either one. Two numbers are conspicuously absent from both sources: the exact number of items on the exam, and the passing score. Treat that absence as a fact in its own right, not a gap to paper over with a guess. It means your calibration target cannot be "answer at least N of 60 questions correctly." It has to be "reach solid, evenly distributed competence across all five domains," because that is the only target the published information actually supports.
+再看考试安排。考试采用在线监考和选择题形式，内容对齐 Model Context Protocol 2026-07-28 规范，也是本课程的目标版本。仅考试费用为 250 美元，与捆绑订阅分开计算。认证有效期为两年，首次未通过的考生包含一次补考机会。时长存在来源冲突：认证页面写 90 分钟，而 Linux Foundation 自己的发布新闻稿写 120 分钟。本课程采用更直接面向该考试的认证页面，并将新闻稿数字记为尚未解决的差异，避免静默选择一个更方便的数字；`certifications/mcpa/research/source-verification-ledger.md` 保留两个数字及各自来源，使用前可以重新核查。两份来源都没有给出准确题数和及格分数。应承认这些信息尚未公布，避免用猜测填补。这意味着准备度目标不能是“60 题中至少答对 N 题”，而应是“五个领域均达到扎实、分布合理的掌握程度”，因为公开资料只支持后者。
 
-Now connect the numbers to a plan. If a blueprint weight is a percentage of exam content, then the same percentage applied to a study-hours budget gives you a defensible per-domain target: hours for a domain equal your total budget multiplied by that domain's weight, divided by 100. This is ordinary proportional allocation, the same arithmetic behind sizing a budget line item or a portfolio position, and it is deterministic: the same budget and the same blueprint always produce the same split. The second half of the plan is measuring where you stand. A readiness estimate that simply averages your practice accuracy across five domains treats a domain worth 14 percent the same as one worth 26 percent, which quietly lets strength in a light domain cover for weakness in a heavy one. A weighted readiness estimate multiplies each domain's practice accuracy by that domain's blueprint weight before summing, so the number you look at tracks the exam's own emphasis instead of a naive five-way split. Both computations, the budget allocation and the weighted readiness estimate, are implemented as small, deterministic functions in `code/main.py`, and the figure below turns the five weights into a picture you can compare against your own allocation.
+接下来将数字转化为计划。某领域占考试内容的百分比，也可以作为学习时间预算中有依据的份额：领域时间等于总预算乘以该领域权重，再除以 100。这是普通的比例分配，和预算科目或资产份额的计算相同，且具有确定性：预算和大纲相同，分配就相同。计划的另一半是衡量现状。直接平均五个领域的练习准确率，会将 14% 的领域与 26% 的领域等量对待，使低权重领域的优势掩盖高权重领域的薄弱。加权准备度先将各领域准确率乘以其大纲权重，再求和，让指标反映考试自身的重点。这两项计算，时间分配与加权准备度，均以小型确定性函数实现在 `code/main.py` 中；下图将五个权重可视化，供你对照自己的分配。
 
-### Reading a question: catching a legacy-era distractor
+### 阅读题目：识别旧版协议干扰项
 
-A well-written distractor is not random noise. The MCPA exam is aligned to 2026-07-28, but MCP has gone through five revisions, and the belief system of the first, 2024-11-05, release is still everywhere: in old blog posts, in cached documentation, in an earlier draft of this very curriculum before it was corrected. That older belief system reads as fluent and confident, which is what makes it dangerous as a wrong answer. Train a specific reflex instead of a vague sense of caution. First, notice any option that describes a setup step, a handshake, or a negotiation before the first real request; 2026-07-28 has none, every request carries its own protocol version and capabilities in `_meta`, so an `initialize` call, or a claim that the connection negotiates a version up front, is a legacy-era tell. Second, notice any option that leans on a session or a sticky connection to explain how a server remembers something across calls; 2026-07-28 is stateless, and cross-request state travels as an explicit, server-minted handle passed back as an ordinary argument, never as an implicit session. Third, check any error code against what it actually means: an unknown tool is `-32602`, not the tempting `-32601`, which is reserved for an unknown method, and an argument that fails a tool's schema is not a protocol error at all, it is a normal result with `isError: true` that the model can read and correct. `certifications/mcpa/research/mcp-2026-07-28-brief.md`, section 16, keeps a running table of these traps, each wrong belief paired with the 2026-07-28 fact that replaced it; read it once before your first practice set and again the night before the exam.
+好的干扰项并非随机噪声。MCPA 对齐 2026-07-28，但 MCP 已经历五个修订版；首个 2024-11-05 版本的认知仍广泛存在于旧博客、缓存文档，以及本课程修正前的草稿中。这些说法流畅而自信，因此尤其容易误导。与其笼统提醒自己谨慎，不如建立具体检查习惯。首先，留意任何描述首次实际请求前需要配置步骤、握手或协商的选项；2026-07-28 没有这些前置步骤，每个请求通过 `_meta` 自带协议版本和能力，因此 `initialize` 调用或“连接开始时先协商版本”的说法暴露了旧版背景。其次，留意通过会话或粘性连接解释服务器如何跨调用记忆状态的选项；2026-07-28 是无状态协议，跨请求状态使用服务器生成的显式句柄，以普通参数传回，不依赖隐式会话。第三，核对错误码的实际含义：未知工具使用 `-32602`；看似熟悉的 `-32601` 专用于未知方法。工具参数不符合模式时，返回的是带 `isError: true` 的普通结果，供模型读取和修正，不属于协议错误。`certifications/mcpa/research/mcp-2026-07-28-brief.md` 第 16 节持续记录这些陷阱，将旧认知与替代它的 2026-07-28 事实配对；开始第一组练习前和考前一晚都应重读。
 
-### The route: 34 lessons across five domains
+### 学习路线：五个领域中的 34 节课
 
-This track has 34 lessons, numbered 00 through 33, and every one of them is tagged to at least one of the five blueprint domains. Most lessons belong to exactly one domain: the tools primitive belongs to Interactions and Execution, OAuth belongs to Security and Governance, and so on down the route. A few lessons sit at a genuine intersection and are tagged with two domains at once. JSON-RPC and Meta is tagged Fundamentals and Architecture because the message envelope it teaches is both a core concept and a piece of the architecture the exam separately asks about; Transports and HTTP Headers is tagged Interactions and Architecture for the same reason, one mechanism, two angles the exam can question it from. The capstone lesson at the end of the route, lesson 33, is tagged with all five domains on purpose, because it is the one exchange that has to exercise every domain's ideas in a single transcript. `code/main.py` in this lesson encodes that entire route as data, not prose, so a script, or you, can ask "which lessons train Security and Governance" and get an exact, checkable answer instead of a guess from memory.
+本路线共 34 课，编号 00 至 33，每课至少关联一个领域。多数课程只属于一个领域，例如工具原语属于交互与执行，OAuth 属于安全与治理。少数课程确实跨越两个领域：JSON-RPC 与元数据同时关联基础和架构，因为消息封装既是核心概念，也是考试单独考查的架构组成；传输与 HTTP 请求头同样跨越交互和架构，同一机制可以从两个角度出题。最后的第 33 课综合实践有意关联全部五个领域，因为它要求在一份交互记录中运用各领域的知识。本课 `code/main.py` 将完整路线编码为数据，因此脚本或学习者可以精确查询“哪些课程训练安全与治理”，而不必凭记忆猜测。
 
 ```figure
 mcpa-00-blueprint-weights
 ```
 
-## Interactive Lab
+## 交互实验（Interactive Lab）
 
-Run the script below. It validates the domain weights and the 34-lesson route, then prints the exam facts exactly as the two official sources state them, including the 90 versus 120 minute duration conflict and the two fields that are deliberately `null` because neither source publishes them. It allocates a 40-hour example budget across the five domains and prints the result next to a sample readiness computation built from example practice scores, alongside a naive unweighted average of the same scores so you can see the two numbers diverge. Finally it prints the full route length and the lesson slugs `route_for_domain` returns for two sample domains, the same question the route section above answers in prose.
+运行下方脚本。它会校验领域权重和 34 课路线，按两份官方来源打印考试信息，包括 90 与 120 分钟的冲突，以及因来源均未公布而有意设为 `null` 的两个字段。随后将 40 小时示例预算分配给五个领域，并打印基于示例练习分数的准备度，同时给出同一组分数的普通平均值，便于观察差异。最后打印路线总长度，以及 `route_for_domain` 针对两个示例领域返回的课程标识。
 
 ```bash
 python3 code/main.py
 ```
 
-Hold the printed allocation table next to the figure above. The tallest bars, Interactions and Execution and Security and Governance, should also be the largest numbers in your printed allocation, because both come from the same five weights. If you change the `total_hours` value passed to `allocate_study_hours` in `demo()` and rerun the script, every number in the table moves in place while the proportions between domains stay fixed, because the split is relative to the blueprint, not to any specific budget size. Try calling `main.route_for_domain("not-a-real-domain")` from a Python shell in the lesson directory and watch it refuse the request instead of silently returning an empty route.
+将打印的分配表与图示对照。最高的两组柱，交互与执行、安全与治理，也应对应最大的时间分配，因为两者使用相同权重。修改 `demo()` 中传给 `allocate_study_hours` 的 `total_hours` 再运行，各领域小时数会一起变化，但比例保持不变，因为分配依据大纲而非某个固定预算。在课程目录的 Python 交互环境中尝试调用 `main.route_for_domain("not-a-real-domain")`，观察它拒绝请求，而非静默返回空路线。
 
-## Practice Lab
+## 实践实验（Practice Lab）
 
-Before you open the next lesson in this track, do three things with your own numbers instead of the example ones baked into the demo. First, decide how many hours you actually have between now and your exam date, then call `allocate_study_hours` with that number and write down the five domain targets somewhere you will see them again, such as the shipped cheat sheet below. Second, as you work through practice questions or the diagnostic assessment in this track, keep a running `(correct, total)` tally for each domain, and periodically call `estimate_readiness` with that tally. Watch what happens to the number as you fill in a domain you had previously left at zero attempts: it should move, because an unpracticed domain scores as zero in the estimate rather than being quietly excluded. Third, call `route_for_domain` for whichever domain your readiness estimate says is weakest, and read that exact list of lessons next, in order, instead of continuing straight down the numbered list out of habit. Repeat all three checks weekly. A plan you built once and never revisited is not a plan, it is a snapshot.
+进入下一课前，用自己的数字完成三件事。首先，确定从现在到考试日期实际可投入的小时数，调用 `allocate_study_hours`，将五个领域的目标写在之后能反复看到的位置，例如下方交付的速查表。其次，做练习或诊断测评时，持续为每个领域记录 `(correct, total)`，定期调用 `estimate_readiness`。观察开始练习一个此前未作答领域后指标的变化：未练习领域在估计中计零分，不会被悄悄排除。第三，对准备度显示最薄弱的领域调用 `route_for_domain`，按返回顺序学习这些具体课程，避免只是习惯性沿编号前进。每周重复检查。一份只制定一次、从不回顾的计划，只能代表当时的快照。
 
-## Shipped Artifact
+## 交付物（Shipped Artifact）
 
-`outputs/mcpa-blueprint-cheatsheet.md` is the one-page reference this lesson produces: all five domains with their weights and published sub-competencies, the fixed exam facts including the page-versus-press duration conflict and the two facts that are explicitly unpublished, a short legacy-era distractor checklist, and the full 34-lesson route table with each lesson's domain. Print it, pin it, or keep it open in a second window for the rest of this track.
+`outputs/mcpa-blueprint-cheatsheet.md` 是本课交付的单页参考：五个领域及其权重和公开子能力，固定考试信息（包括网页与新闻稿的时长冲突、两项明确未公布的信息），旧版干扰项检查表，以及逐课列明领域的完整 34 课路线。后续学习中，可以打印、固定展示，或在另一个窗口保持打开。
 
-## Verify It
+## 验证结果（Verify It）
 
-Run the tests with `python3 -m unittest discover code/tests`. They check that the five domain weights sum to exactly 100 and that the validation guard rejects a weight set that does not, that a study-hours budget is split in exact proportion to those weights and that the split sums back to the original budget, that a weighted readiness estimate rewards mastery of the heaviest domain more than mastery of a lighter one rather than treating every domain the same, that a zero-hour budget allocates zero to every domain without special-casing, that a domain with no attempted practice questions contributes zero to readiness instead of raising a division error, that an unrecognized domain name is rejected by both the readiness estimate and the route lookup instead of failing silently, and that the route covers all 34 lessons numbered 00 through 33 with the capstone alone spanning every domain. If any of these fail, the code and this lesson have drifted apart, and the code is the source of truth for the arithmetic.
+运行 `python3 -m unittest discover code/tests`。测试检查：五个权重合计恰好为 100，并拒绝不符合的权重集合；预算按准确比例分配，分配总和等于原预算；加权准备度对高权重领域的掌握给予更多贡献；零小时预算在每个领域均得到零；未作答领域计零分而不产生除零错误；准备度估计和路线查询都拒绝未知领域；路线覆盖 00 至 33 的全部 34 课，且只有综合实践跨越全部领域。任何失败都说明代码与课程发生偏离；算术行为以代码为准。
 
-This lesson never exchanges a message with an MCP server, so its wire transcript is deliberately empty; the repository's wire checker confirms that the module explains why instead of silently shipping nothing:
+本课不会与 MCP 服务器交换消息，因此报文记录有意为空。仓库的报文检查器会确认模块说明了原因，避免静默交付空记录。以下命令从仓库根目录运行：
 
 ```bash
 python3 scripts/check_mcpa_wire.py certifications/mcpa/lessons/00-mcp-exam-strategy
 ```
 
-## Capstone Connection
+## 与综合实践的联系（Capstone Connection）
 
-The `estimate_readiness` function you just ran is not a throwaway demo. It is the same weighted scoring model lesson 33, the capstone readiness review, expects you to run again, this time against your real diagnostic or mock-exam domain breakdown, to decide whether you are actually ready to schedule the exam or whether a specific domain still needs another pass. Keep the cheat sheet, the two study functions, and the route table in this lesson close. Every one of the 34 lessons that follows slots into at least one of the five weighted domains named here, and the capstone is where you prove, with your own numbers run back through this same math, that your coverage matches the blueprint rather than your reading order.
+`estimate_readiness` 并非一次性演示。第 33 课准备度综合评审会要求再次运行同一加权评分模型，此时使用你真实的诊断或模拟考试领域成绩，判断是否适合预约考试，还是仍需重学某个领域。保留速查表、两个学习函数和路线表。整条 34 课路线的每一课都归入这里定义的至少一个领域；综合实践要求将自己的数字代回同一套计算，证明覆盖程度符合大纲，而不只是证明按顺序读完了课程。
 
-## Key Terms
+## 关键术语（Key Terms）
 
-| Term | Meaning |
-|------|---------|
-| Blueprint | The published table of the five MCPA domains and their percentage weights |
-| Domain weight | The percentage of exam content a single domain represents, on average |
-| Study-hours budget | The fixed number of hours available before exam day, split across domains by weight |
-| Readiness estimate | A weighted average of practice accuracy across domains, using blueprint weights instead of a plain average |
-| Unpublished fact | An exam detail, such as item count or passing score, that neither official source states |
-| Legacy-era distractor | A wrong answer option that describes MCP as it worked before 2026-07-28, such as an `initialize` handshake or a session |
-| Route | The mapping from each of the 34 lessons to the domain, or domains, it trains |
+| 术语 | 含义 |
+|------|------|
+| 考试大纲（Blueprint） | 公布五个 MCPA 领域及其百分比权重的表格 |
+| 领域权重（Domain weight） | 某领域平均占考试内容的百分比 |
+| 学习时间预算（Study-hours budget） | 考前可用的固定小时数，按权重分配到领域 |
+| 准备度估计（Readiness estimate） | 使用大纲权重计算各领域练习准确率的加权平均值 |
+| 未公布信息（Unpublished fact） | 两个官方来源均未说明的考试细节，例如题数或及格分数 |
+| 旧版协议干扰项（Legacy-era distractor） | 描述 2026-07-28 之前 MCP 行为的错误选项，例如 `initialize` 握手或会话 |
+| 学习路线（Route） | 34 节课分别对应所训练领域的映射 |
 
-## Further Reading
+## 延伸阅读（Further Reading）
 
-- Model Context Protocol specification, version 2026-07-28, at https://modelcontextprotocol.io/specification/2026-07-28, the release this entire blueprint and curriculum are aligned to.
-- `certifications/mcpa/research/mcp-2026-07-28-brief.md`, section 16, for the full table of legacy-era traps this lesson's reading strategy is built from.
-- `phases/13-tools-and-protocols/06-mcp-fundamentals` in this repository, for the deep-dive lesson on the core concepts every domain in the blueprint builds on.
-- MCPA certification page, https://training.linuxfoundation.org/certification/model-context-protocol-associate-mcpa/, the official guide this lesson's exam facts are drawn from.
-- `certifications/mcpa/research/source-verification-ledger.md` in this repository, for every fact above, including the duration discrepancy, with its source and retrieval date.
+- Model Context Protocol 2026-07-28 规范： https://modelcontextprotocol.io/specification/2026-07-28 ，本大纲与课程对齐的版本。
+- `certifications/mcpa/research/mcp-2026-07-28-brief.md` 第 16 节：本课阅读策略所依据的完整旧版陷阱表。
+- 仓库中的 `phases/13-tools-and-protocols/06-mcp-fundamentals`：深入讲解各领域依赖的核心概念。
+- MCPA 认证页面： https://training.linuxfoundation.org/certification/model-context-protocol-associate-mcpa/ ，本课考试信息采用的官方指南。
+- 仓库中的 `certifications/mcpa/research/source-verification-ledger.md`：包括时长差异在内的上述信息、来源与检索日期。
