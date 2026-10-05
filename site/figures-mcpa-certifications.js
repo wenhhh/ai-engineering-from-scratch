@@ -740,17 +740,17 @@
     var cX = 61;
     var sX = 499;
     var beats = [
-      [cX, sX, 'ok', 'listen id=1: toolsListChanged, config.json'],
-      [sX, cX, 'ok', 'ack: _meta.subscriptionId=1'],
-      [cX, sX, 'ok', 'listen id=2: resourcesListChanged'],
-      [sX, cX, 'ok', 'ack: _meta.subscriptionId=2'],
+      [cX, sX, 'ok', '监听 id=1: toolsListChanged, config.json'],
+      [sX, cX, 'ok', '确认: _meta.subscriptionId=1'],
+      [cX, sX, 'ok', '监听 id=2: resourcesListChanged'],
+      [sX, cX, 'ok', '确认: _meta.subscriptionId=2'],
       [sX, cX, 'ok', 'resources/updated, subscriptionId=1'],
       [sX, cX, 'ok', 'resources/list_changed, subscriptionId=2'],
       [cX, sX, 'ok', 'tools/call id=3, _meta.progressToken=job-42'],
-      [sX, cX, 'prog', 'progress 0.2, 0.6, 1.0: no subscriptionId'],
-      [sX, cX, 'ok', 'result id=3: resultType complete'],
+      [sX, cX, 'prog', 'progress 0.2, 0.6, 1.0：无 subscriptionId'],
+      [sX, cX, 'ok', '结果 id=3: resultType complete'],
       [cX, sX, 'no', 'notifications/cancelled requestId=2'],
-      [sX, cX, 'drop', 'late update for sub=2: dropped locally']
+      [sX, cX, 'drop', '订阅 2 的迟到更新：本地丢弃']
     ];
     var top = 46;
     var step = 26;
@@ -763,8 +763,8 @@
     var x2;
     var a;
     var midX;
-    svg.appendChild(box(16, 6, 90, 22, 'client'));
-    svg.appendChild(box(454, 6, 90, 22, 'server'));
+    svg.appendChild(box(16, 6, 90, 22, '客户端'));
+    svg.appendChild(box(454, 6, 90, 22, '服务器'));
     svg.appendChild(ln(cX, 28, cX, lfB, RULE, { 'stroke-dasharray': '2 3' }));
     svg.appendChild(ln(sX, 28, sX, lfB, RULE, { 'stroke-dasharray': '2 3' }));
     for (i = 0; i < beats.length; i++) {
@@ -788,9 +788,9 @@
         svg.appendChild(send([[x1, y], [x2, y]], D, a, a + 0.09, cls === 'no' ? MUTE : BP, cls === 'no' ? DASH : null));
       }
     }
-    card(host, D, svg, 'Notification Streams, Progress, and Cancellation', 'the listen stream tags every message with a subscriptionId; a request’s own progress never does',
-      'Sequence between a client and a server. The client opens two subscriptions/listen requests, id 1 and id 2; each is acknowledged first with the matching subscriptionId in _meta, then resources/updated and list_changed notifications arrive tagged with that same id so the client can tell them apart. A separate tools/call request runs on its own response channel: its progress notifications carry only a progressToken, never a subscriptionId, and its result arrives on that same request, not on the listen stream. The client then cancels subscription 2 with notifications/cancelled, and a stray update for subscription 2 that arrives afterward is dropped rather than delivered.',
-      'Two subscriptions share one channel and are told apart only by the subscriptionId every acknowledgment and notification carries in _meta, matching the id of the subscriptions/listen request that opened it. Progress and the final result for an ordinary call travel on that call’s own response, never on the listen stream, so they never carry a subscriptionId. Cancelling a subscription stops new messages for it; a message already in flight when the cancel lands still arrives and must be dropped, not delivered.');
+    card(host, D, svg, '通知流、进度与取消', '监听流的每条消息携带 subscriptionId；请求自己的进度不携带该标记',
+      '客户端先打开 id 为 1 和 2 的两个 subscriptions/listen，服务器分别确认，并在 _meta 中携带匹配的 subscriptionId。后续 resources/updated 和 list_changed 沿用各自标记。独立 tools/call 的进度只有 progressToken，没有 subscriptionId，最终结果也经同一请求返回。客户端随后取消订阅 2，迟到的更新被丢弃，不再交付。',
+      '两个订阅共用通道，通过每条确认和通知在 _meta 中携带的 subscriptionId 区分，其值等于打开订阅的请求 id。普通调用的进度与最终结果走该调用自己的响应通道，不携带 subscriptionId。取消后不再生成新订阅消息，但已在途的消息仍可能到达，接收方须丢弃。');
   }
 
   function toolLifecycleFigure(host) {

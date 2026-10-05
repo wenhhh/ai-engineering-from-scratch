@@ -1,8 +1,8 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/16-notifications-and-subscriptions/docs/en.md
-A subscriptions/listen stream demultiplexed by subscription id, next to a request's own progress
-notifications.
-Sources: MCP 2026-07-28 Subscriptions, Progress, and Cancellation pages.
+按订阅 id 分流 subscriptions/listen 通知，并与普通请求的进度消息对照。
+来源：MCP 2026-07-28 的订阅、进度和取消页面。
+本例用本地对象演示通知路由，没有启动真实 SSE、子进程或网络服务。
 """
 
 from __future__ import annotations
@@ -237,12 +237,12 @@ def transcript() -> list[dict]:
 
 def demo() -> None:
     server, client = run_scenario()
-    print("subscription and progress transcript")
+    print("订阅与进度报文记录")
     for message in client.log:
         print("  " + json.dumps(message, sort_keys=True)[:170])
-    print("\nfinal subscription state")
+    print("\n最终订阅状态")
     for subscription_id, sub in server.subscriptions.items():
-        print(f"  subscription {subscription_id}: open={sub.open} granted={sub.granted}")
+        print(f" 订阅 {subscription_id}：打开={sub.open} 已批准={sub.granted}")
 
 
 if __name__ == "__main__":
