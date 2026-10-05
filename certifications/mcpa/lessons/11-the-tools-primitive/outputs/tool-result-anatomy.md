@@ -1,65 +1,65 @@
-# Tool Result Anatomy
+# 工具结果结构速查（Tool Result Anatomy）
 
-A one-page reference for the MCPA "Interactions and Execution" domain, aligned to MCP 2026-07-28.
+面向 MCPA“交互与执行”领域的一页参考，对齐 MCP 2026-07-28。
 
-## tools/list, at a glance
+## tools/list 概览
 
-| Field | Where | Meaning |
+| 字段 | 位置 | 含义 |
 |-------|-------|---------|
-| `cursor` | request, optional | opaque token from a previous page; omitted on the first request |
-| `tools` | result | the page's tool definitions |
-| `nextCursor` | result, optional | present, even as an empty string, whenever more tools remain |
-| `ttlMs` | result, required | freshness hint in milliseconds; the client may cache until it lapses |
-| `cacheScope` | result, required | `public` (shareable) or `private` (this authorization context only) |
+| `cursor` | 请求，可选 | 来自上一页的不透明值，首次请求省略 |
+| `tools` | 结果 | 本页工具定义 |
+| `nextCursor` | 结果，可选 | 还有后续工具时出现，值可以是空字符串 |
+| `ttlMs` | 结果，必需 | 以毫秒计的新鲜度提示，可在到期前使用缓存 |
+| `cacheScope` | 结果，必需 | `public` 可共享；`private` 限当前授权上下文 |
 
-The tool list must not vary per connection or as a side effect of another request. It may vary by the authorization presented on the request itself.
+工具列表不能随连接变化，也不能因其他请求的副作用变化；可见范围可以依据当前请求自身的授权有所不同。
 
-## tools/call and CallToolResult
+## tools/call 与 CallToolResult
 
-| Field | Required | Meaning |
+| 字段 | 是否必需 | 含义 |
 |-------|----------|---------|
-| `content` | yes | list of content blocks; never omitted, may be empty |
-| `structuredContent` | no | any JSON value; should conform to the tool's `outputSchema` when one exists |
-| `isError` | no | absent or false means success; true means a tool execution error the model can read and correct |
+| `content` | 是 | 内容块列表，不能省略，可以为空 |
+| `structuredContent` | 否 | 任意 JSON 值；存在工具 `outputSchema` 时须符合它 |
+| `isError` | 否 | 缺失或 false 表示成功，true 表示模型可读取并修正的工具执行错误 |
 
-## Content block catalog
+## 内容块类型
 
-| Block type | Required fields | Used for |
+| 类型 | 必需字段 | 用途 |
 |------------|------------------|----------|
-| `text` | `text` | plain natural-language output |
-| `image` | `data` (base64), `mimeType` | pictures meant for the user |
-| `audio` | `data` (base64), `mimeType` | spoken or sound output |
-| `resource_link` | `uri`, `name` | pointing at a resource instead of inlining it |
-| `resource` | `resource` object with `uri`, `mimeType`, and `text` or `blob` | embedding a resource's contents directly |
+| `text` | `text` | 普通自然语言输出 |
+| `image` | base64 `data`、`mimeType` | 图像输出，例如供用户查看的图片 |
+| `audio` | base64 `data`、`mimeType` | 语音或声音输出 |
+| `resource_link` | `uri`、`name` | 指向资源，不内联内容 |
+| `resource` | `resource` 对象，内含 `uri`、`mimeType`，以及 `text` 或 `blob` | 直接嵌入资源内容 |
 
-Any block may carry `annotations`: `audience` (`user`, `assistant`, or both), `priority` (0 to 1), and `lastModified`. These sit beside the block's other fields, siblings of `data` or `resource`, never nested one level deeper.
+任一内容块可携带 `annotations`：`audience` 为 `user`、`assistant` 或两者，`priority` 为 0 至 1，另有 `lastModified`。这些字段与 `data` 或 `resource` 并列，不能嵌入更深一级。
 
-## Tool annotation defaults
+## 工具注解默认值
 
-| Annotation | Default | Note |
+| 注解 | 默认值 | 说明 |
 |------------|---------|------|
-| `readOnlyHint` | false | true means the tool never modifies its environment |
-| `destructiveHint` | true | meaningful only when `readOnlyHint` is false |
-| `idempotentHint` | false | true means repeat calls with the same arguments add nothing new |
-| `openWorldHint` | true | false means the tool's domain of interaction is closed |
+| `readOnlyHint` | false | true 声称工具不修改其环境 |
+| `destructiveHint` | true | 仅在 `readOnlyHint` false 时有意义 |
+| `idempotentHint` | false | true 声称相同参数重复调用不会增加新的影响 |
+| `openWorldHint` | true | false 声称工具交互范围为封闭集合 |
 
-All four are hints, not guarantees. Treat them as untrusted unless the server itself is trusted, and never make a safety decision from an annotation alone.
+四项都只是提示。除非服务器本身可信，否则应将它们视为不可信，不能仅凭注解作出安全决策。
 
-## The two error channels for a tool call
+## 工具调用的两个错误通道
 
-| Situation | Channel | Example |
+| 情况 | 通道 | 示例 |
 |-----------|---------|---------|
-| The named tool does not exist | JSON-RPC error | `-32602` |
-| The tool ran but hit a problem the model can fix | result with `isError: true` | a bad date, a value out of range |
+| 指定工具不存在 | JSON-RPC 错误 | `-32602` |
+| 工具执行遇到模型可修正的问题 | 带 `isError: true` 的结果 | 日期错误、数值越界 |
 
-## listChanged in one line
+## listChanged 流程概述
 
-A client opens `subscriptions/listen` with `toolsListChanged: true`, gets `notifications/subscriptions/acknowledged` first, then a `notifications/tools/list_changed` (tagged with that stream's subscription id) whenever the set changes, and re-fetches with an ordinary `tools/list`.
+客户端以 `toolsListChanged: true` 打开 `subscriptions/listen`，先收到 `notifications/subscriptions/acknowledged`；工具集合变化时收到携带该流订阅 id 的 `notifications/tools/list_changed`，再通过普通 `tools/list` 重新获取。
 
-## Remember for the exam
+## 考试要点
 
-- `nextCursor` presence, not truthiness, decides whether to keep paging; an empty string is a legal cursor value.
-- Tool annotations describe intent, not enforcement; content annotations describe one block, not the whole tool.
-- `isError` is normal result data meant for the model, not a protocol-level error.
+- 是否继续分页取决于 `nextCursor` 键是否存在，不取决于真假值；空字符串是合法游标。
+- 工具注解描述意图，不强制落实行为；内容注解描述单个内容块，不描述整个工具。
+- `isError` 是供模型读取的正常结果字段，与协议层错误分开。
 
-Source: `certifications/mcpa/research/mcp-2026-07-28-brief.md`, section 10.
+来源：`certifications/mcpa/research/mcp-2026-07-28-brief.md`，第 10 节。

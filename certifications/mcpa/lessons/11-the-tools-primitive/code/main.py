@@ -1,7 +1,8 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/11-the-tools-primitive/docs/en.md
-Calling a tool and reading every shape its result can take.
-Sources: MCP 2026-07-28 Tools and Subscriptions pages.
+调用工具并读取不同形式的返回内容。
+来源：MCP 2026-07-28 Tools 与 Subscriptions 页面。
+内容类型、受众枚举、分页游标与报文样本保持原值。
 """
 
 from __future__ import annotations
@@ -378,18 +379,18 @@ def transcript() -> list[dict]:
 
 def demo() -> None:
     client = run_tool_scenario()
-    print("full transcript, request by request")
+    print("完整报文记录，按请求展示")
     for message in client.log:
         print("  " + json.dumps(message, sort_keys=True)[:170])
 
     badge = client.call("render_badge", {"status": "green"})
     blocks = badge["result"]["content"]
-    print("\nrender_badge content kept for the user:", render_for_audience(blocks, "user"))
-    print("render_badge content kept for the assistant:", render_for_audience(blocks, "assistant"))
+    print("\n为用户保留的 render_badge 内容：", render_for_audience(blocks, "user"))
+    print("为助手保留的 render_badge 内容：", render_for_audience(blocks, "assistant"))
 
     fresh = build_tool_server()
-    print("\neffective annotations, render_badge:", effective_tool_annotations(fresh.tools["render_badge"].definition()))
-    print("effective annotations, speak_greeting (none declared):", effective_tool_annotations(fresh.tools["speak_greeting"].definition()))
+    print("\nrender_badge 的生效注解：", effective_tool_annotations(fresh.tools["render_badge"].definition()))
+    print("speak_greeting 的生效注解（未声明）：", effective_tool_annotations(fresh.tools["speak_greeting"].definition()))
 
 
 if __name__ == "__main__":

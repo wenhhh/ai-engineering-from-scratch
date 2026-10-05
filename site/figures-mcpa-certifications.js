@@ -578,14 +578,14 @@
     var D = 7;
     var svg = stage(560, 230);
     svg.appendChild(rct(16, 36, 110, 40));
-    svg.appendChild(txt(71, 60, 'Client', INK, MID));
+    svg.appendChild(txt(71, 60, '客户端', INK, MID));
     svg.appendChild(rct(434, 36, 110, 40));
-    svg.appendChild(txt(489, 60, 'Server', INK, MID));
+    svg.appendChild(txt(489, 60, '服务器', INK, MID));
     svg.appendChild(send([[126, 48], [434, 48]], D, 0.04, 0.11, BP));
     svg.appendChild(show(txt(280, 40, 'tools/call', MUTE, MID), D, 0.04));
     svg.appendChild(send([[434, 70], [126, 70]], D, 0.14, 0.21, BP));
     svg.appendChild(show(txt(280, 86, 'CallToolResult', MUTE, MID), D, 0.14));
-    svg.appendChild(show(txt(8, 112, 'content can hold:', MUTE), D, 0.26));
+    svg.appendChild(show(txt(8, 112, 'content 可包含：', MUTE), D, 0.26));
     var chipLabels = ['text', 'image', 'audio', 'resource_link', 'resource'];
     var chipX = [8, 120, 232, 344, 456];
     var chipW = [104, 104, 104, 104, 96];
@@ -593,12 +593,12 @@
     for (i = 0; i < chipLabels.length; i++) {
       svg.appendChild(pop([rct(chipX[i], 122, chipW[i], 26), txt(chipX[i] + chipW[i] / 2, 139, chipLabels[i], INK, MID)], chipX[i] + chipW[i] / 2, 135, D, 0.3 + i * 0.06));
     }
-    svg.appendChild(show(txt(8, 172, 'and reports:', MUTE), D, 0.62));
-    svg.appendChild(pop([rct(8, 182, 140, 26), txt(78, 199, 'isError omitted', INK, MID)], 78, 195, D, 0.66));
+    svg.appendChild(show(txt(8, 172, '同时报告：', MUTE), D, 0.62));
+    svg.appendChild(pop([rct(8, 182, 140, 26), txt(78, 199, '省略 isError', INK, MID)], 78, 195, D, 0.66));
     svg.appendChild(pop([rct(170, 182, 140, 26), txt(240, 199, 'isError: true', INK, MID)], 240, 195, D, 0.72));
-    card(host, D, svg, 'The Tools Primitive', 'one call, five kinds of content, two error channels',
-      'A client sends tools/call to a server and gets back a CallToolResult. The result content list can hold text, image, audio, resource_link, or resource blocks. The same result also reports isError, omitted or false on success, true when the tool itself failed.',
-      'A tools/call request names one tool and its arguments; the CallToolResult that comes back carries a content list built from any mix of the five block types, an optional structuredContent value, and isError. Omitted or false means the call succeeded; true means the tool ran into a problem the model can read and correct.');
+    card(host, D, svg, '工具原语', '一次调用、五种内容、两个错误通道',
+      '客户端发送 tools/call，服务器返回 CallToolResult。content 列表可包含 text、image、audio、resource_link 或 resource。结果还通过 isError 表示执行状态：省略或 false 为成功，true 表示工具遇到问题。',
+      'tools/call 指定工具名称和参数；返回的 CallToolResult 包含五种内容块任意组合的 content、可选 structuredContent，以及 isError。isError 省略或 false 表示成功，true 表示工具遇到模型能够读取并修正的问题。');
   }
 
   function resourceReadFigure(host) {

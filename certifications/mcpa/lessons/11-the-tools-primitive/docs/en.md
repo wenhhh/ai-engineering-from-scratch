@@ -1,31 +1,31 @@
-# The Tools Primitive: Calling Actions and Reading Their Results
+# 工具原语：执行动作并读取结果（The Tools Primitive: Calling Actions and Reading Their Results）
 
-> A tool call is a request like any other. What earns it its own lesson is everything the result can carry back: plain text, an image, audio, a link to a resource, or a resource embedded whole, each one tagged with hints about who it is for and how fresh it is.
+> 工具调用使用普通请求结构。本课专门讨论结果能携带的内容：文本、图像、音频、资源链接或完整嵌入的资源，以及各自关于受众、优先级和更新时间的提示。
 
 **Type:** Reference
 **Languages:** Python
-**Prerequisites:** Lesson 10
-**Time:** ~45 minutes
+**Prerequisites:** 第 10 课
+**Time:** ~45 分钟
 
-## Learning Objectives
+## 学习目标（Learning Objectives）
 
-- Read a `tools/list` page for its pagination and caching hints, and explain why the tool list a client receives must not depend on which connection asked for it
-- Call a tool and read a `CallToolResult` apart into its three fields: `content`, `structuredContent`, and `isError`
-- Identify each content block type a tool result can carry, text, image, audio, a resource link, and an embedded resource, and what its own annotations describe
-- Apply the default value of each tool annotation when a server leaves the annotations object out, and explain why those defaults lean cautious rather than permissive
-- Trace how a change to a server's tool list reaches a client that already opened a `subscriptions/listen` stream
+- 读取 `tools/list` 页面的分页与缓存提示，并解释客户端得到的工具列表为何不能取决于发起查询的连接
+- 调用工具，并按三个字段拆解 `CallToolResult`：`content`、`structuredContent` 和 `isError`
+- 识别工具结果可携带的各类内容块：文本、图像、音频、资源链接和嵌入资源，并说明其自身注解的含义
+- 服务器省略注解对象时，应用每项工具注解的默认值，解释这些值为何偏向谨慎
+- 跟踪服务器工具列表的变化如何传递给已经打开 `subscriptions/listen` 流的客户端
 
-## The Problem
+## 问题（The Problem）
 
-A server can expose one tool or several hundred. If `tools/list` answered with the whole set every time, in one unpaginated block, and the response carried no promise about how long the answer stayed good, every model turn would either re-fetch the entire catalog for nothing or act on a copy that might already be stale. Nothing about the request or the response would tell a client which choice was safe.
+服务器可能只提供一个工具，也可能提供数百个。如果 `tools/list` 每次都用一大块未分页内容返回全部工具，又不说明结果在多长时间内仍然有效，那么每次模型交互都只能在两个不理想的选择之间取舍：无谓地重新获取完整目录，或使用可能已经过时的副本。请求与响应本身无法告诉客户端哪一种选择安全。
 
-Calling a tool raises a sharper version of the same problem. A tool's job might be to speak a sentence, draw a picture, or hand back the actual bytes of a file, and a single "return a string" contract cannot describe any of that honestly. If every result were forced into one shape, a client would have to guess whether the text it got back was meant for the model to read, the user to see, or a resource to fetch on its own, and it would have no clean way to tell a call that failed outright from one that merely returned something the model still needs to read and correct.
+调用工具时，同样的问题表现得更明显。工具可能生成一句话、绘制图像，或返回文件的实际字节，单纯的“返回字符串”契约无法准确描述这些情况。如果所有结果被迫使用同一种形态，客户端就得猜测文本究竟供模型读取、供用户查看，还是指向应另行获取的资源；也缺少明确方式，区分调用根本无法执行与工具返回了需要模型理解并修正的问题。
 
-The 2026-07-28 revision answers both problems with the same instinct: give the wire enough structure that a client never has to guess. Pagination and caching hints ride on the list, content comes back typed block by block, and a call's failure mode is a field to check rather than a shape to reverse engineer.
+2026-07-28 用相同思路解决这两类问题：让报文结构足够明确，减少客户端猜测。列表携带分页和缓存提示，结果内容逐块声明类型，工具执行失败则通过明确字段表示，无须从返回形态反推。
 
-## The Concept
+## 概念（The Concept）
 
-A client asks what a server can do with `tools/list`. The request may carry an opaque `cursor` copied from a previous page; the very first request omits it. Because `tools/list` is one of the cacheable operations, a `"complete"` result always carries an integer `ttlMs` and a `cacheScope` of `"public"` or `"private"`, and when more tools remain it also carries `nextCursor`, another opaque string the client passes back unexamined.
+客户端通过 `tools/list` 询问服务器可提供什么。请求可以携带从上一页复制的不透明 `cursor`，第一页省略它。由于 `tools/list` 是可缓存操作，`"complete"` 结果始终包含整数 `ttlMs`，以及取值为 `"public"` 或 `"private"` 的 `cacheScope`。还有更多工具时，结果额外包含 `nextCursor`，客户端不加解读地把这个不透明字符串传回。
 
 ```json
 {
@@ -43,9 +43,9 @@ A client asks what a server can do with `tools/list`. The request may carry an o
 }
 ```
 
-That `nextCursor` is the empty string on purpose: it is a legal cursor value, not a sentinel for "nothing left." A client that decides whether to keep paging with `if result.get("nextCursor")` will stop one page early, because an empty string is falsy in most languages. The only correct check is whether the key is present at all. Pagination itself is the server's implementation detail from end to end; a client that parses, decodes, or increments a cursor is leaning on something the next server version is free to change without notice. The same discipline applies to the list's contents: three calls to `tools/list` from three unrelated connections against an unchanged tool set must come back identical, in the same order. The set may only differ because the authorization on the request changed what that caller is allowed to see, never because of anything a connection happens to remember.
+这里故意把 `nextCursor` 设为空字符串：它是合法游标值，并不表示“已经没有下一页”。如果客户端用 `if result.get("nextCursor")` 判断是否继续分页，就会提前一页停止，因为多数语言将空字符串视为假值。正确判断应检查这个键是否存在。分页细节完全由服务器实现决定；客户端解析、解码或递增游标，都是在依赖服务器下一个版本可以随时改变的内部约定。列表内容也遵循相同纪律：工具集合未变且授权相同时，来自三个不相关连接的三次 `tools/list` 应返回相同内容和顺序。只有当前请求的授权改变了调用方可见范围时，工具集合才可以不同，不能取决于连接记住了什么。
 
-Invoking one tool is `tools/call`, with `name` and `arguments` in `params`. Whatever comes back is a `CallToolResult`: a `content` list that is never left out, an optional `structuredContent` value, and an optional `isError`. Leaving `isError` out of the result means the call succeeded; only `true` marks a problem the tool itself ran into while doing its job. A tool that also defines an `outputSchema` puts its structured answer in `structuredContent` and, so that clients which only read text still get the data, mirrors the same value serialized into a text block inside `content`.
+调用单个工具使用 `tools/call`，在 `params` 中提供 `name` 和 `arguments`。返回的 `CallToolResult` 包含不能省略的 `content` 列表、可选 `structuredContent` 值和可选 `isError`。结果省略 `isError` 时表示成功，只有 `true` 才表示工具执行工作时遇到问题。工具定义 `outputSchema` 时，将结构化答案放在 `structuredContent` 中，同时在 `content` 的文本块里序列化同一个值，让只读取文本的客户端仍能获得数据。
 
 ```json
 {
@@ -59,7 +59,7 @@ Invoking one tool is `tools/call`, with `name` and `arguments` in `params`. What
 }
 ```
 
-`content` is a list because one call can hand back more than one kind of thing at once, and five block types cover every case the specification defines. A `text` block carries `text`. An `image` block carries base64 `data` and a `mimeType`. An `audio` block carries the same two fields for sound. A `resource_link` block points at a resource by `uri` and `name` instead of inlining it, useful when the content is large or the model may never need to read it. A `resource` block embeds the resource's own contents (`uri`, `mimeType`, and either `text` or `blob`) directly in the result. Any of these blocks may carry its own `annotations`: an `audience` naming who the block is for (`user`, `assistant`, or both), a `priority` between 0 and 1, and a `lastModified` timestamp. These content annotations sit beside the block's other fields, siblings of `data` or `resource`, never nested one level deeper, a placement worth reading twice since it is easy to assume an embedded resource's annotations live inside its `resource` object when the schema keeps them next to it instead.
+`content` 采用列表，是因为一次调用可以同时返回多类内容，规范定义了五种内容块。`text` 块携带 `text`；`image` 块携带 base64 编码的 `data` 和 `mimeType`；`audio` 块也使用这两个字段承载音频；`resource_link` 块通过 `uri` 和 `name` 指向资源，不直接嵌入内容，适用于内容较大或模型可能根本无需读取的情况；`resource` 块则直接嵌入资源内容，包括 `uri`、`mimeType`，以及 `text` 或 `blob`。任一内容块都可以携带自己的 `annotations`：`audience` 指定受众为 `user`、`assistant` 或两者；`priority` 为 0 至 1；`lastModified` 记录最后修改时间。这些内容注解与块的其他字段并列，与 `data` 或 `resource` 处于同一级，不能再嵌套一层。尤其要注意，嵌入资源的注解位于 `resource` 对象旁边，而不在该对象内部。
 
 ```json
 {
@@ -69,69 +69,69 @@ Invoking one tool is `tools/call`, with `name` and `arguments` in `params`. What
 }
 ```
 
-A different set of annotations describes the tool itself, not any one result's content: `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`, plus a display `title`. None of them are guarantees. A client must treat them as untrusted unless the server itself is trusted, and a server that says nothing about a tool still leaves the client with defaults to fall back on: `readOnlyHint` false, `destructiveHint` true (meaningful only once `readOnlyHint` is false), `idempotentHint` false, and `openWorldHint` true. Those defaults lean cautious on purpose. A tool with no annotations at all is treated as though calling it twice might do something different the second time, not because that is likely, but because nothing told the client otherwise.
+另一组注解描述工具本身，而非某次返回内容：`readOnlyHint`、`destructiveHint`、`idempotentHint`、`openWorldHint`，以及展示用的 `title`。它们均不提供保证，除非服务器本身可信，否则客户端必须将其视为不可信提示。服务器完全不提供注解时，客户端仍有默认值可用：`readOnlyHint` false、`destructiveHint` true（只有 `readOnlyHint` false 时有意义）、`idempotentHint` false、`openWorldHint` true。这些值有意采取谨慎立场。没有任何注解的工具，应被视为重复调用可能产生不同影响，因为客户端没有得到足以作出相反判断的信息。
 
-A server that declares `tools: {listChanged: true}` promises to say something when its tool set changes, and it says it on a stream rather than the connection at large. A client opens one with `subscriptions/listen`, naming `toolsListChanged` in `params.notifications`. The first message back is always `notifications/subscriptions/acknowledged`, echoing which requested types the server agreed to honor, tagged in `_meta` with `io.modelcontextprotocol/subscriptionId`, the same value as the listen request's own `id`. Every later `notifications/tools/list_changed` on that stream carries the same subscription id, so a client juggling several open streams knows which one just spoke. The notification carries no list of its own, only word that the old one is stale; the client re-fetches with an ordinary `tools/list`.
+声明 `tools: {listChanged: true}` 的服务器承诺在工具集合变化时发出通知，通知通过特定流交付。客户端用 `subscriptions/listen` 打开该流，在 `params.notifications` 中指定 `toolsListChanged`。返回的第一条消息始终是 `notifications/subscriptions/acknowledged`，回传服务器同意处理的请求类型，并在 `_meta` 中携带 `io.modelcontextprotocol/subscriptionId`，其值与监听请求的 `id` 相同。该流之后的每条 `notifications/tools/list_changed` 都携带相同订阅 id，使同时维护多条流的客户端能够区分来源。通知不携带新工具列表，只说明旧列表已经失效；客户端通过普通 `tools/list` 重新获取。
 
 ```figure
 mcpa-11-tool-call
 ```
 
-## Interactive Lab
+## 交互实验（Interactive Lab）
 
-The figure lays out one `tools/call` round trip: the request going one way, the `CallToolResult` coming back the other, and beneath the arrows, the five content block types that result's `content` array can mix and match. Underneath that, the same result's `isError` field branches two ways: omitted or false means the call went fine, true means the tool hit a problem the model can read and act on. Nothing in the picture is unique to any one server; the same shape applies whether the tool spoke a sentence, drew a badge, or handed back a link to a file nobody needed to read yet.
+图中展示一次 `tools/call` 往返：请求沿一个方向发送，`CallToolResult` 沿相反方向返回；箭头下方列出 `content` 数组能够组合的五种内容块。再往下，同一结果的 `isError` 分为两类：省略或 false 表示成功，true 表示工具遇到模型可以读取并据以采取行动的问题。这一结构适用于各种服务器，无论工具生成文字、绘制徽章，还是返回暂时无人需要读取的文件链接。
 
-## Practice Lab
+## 实践实验（Practice Lab）
 
-Open `code/main.py`. It builds one `release-desk` server with six tools, one for each content block type plus a structured ticket summary, and lists them three pages deep at two tools per page, the middle page ending in an empty-string cursor on purpose.
+打开 `code/main.py`。它构建一个有六个工具的 `release-desk` 服务器：五种内容块各对应一个工具，再加上结构化工单摘要。工具列表每页两个，共三页，中间一页故意以空字符串游标结尾。
 
 ```bash
 python3 code/main.py
 ```
 
-Read the printed pages against the concept section: the first two pages each end in a `nextCursor` the client never interprets, and only the third page ends with no `nextCursor` key at all, the sole signal that pagination is actually done. Then find `render_for_audience` near the top of the file and watch it keep the badge image out of a pass rendered for `"assistant"` while keeping it for `"user"`, using the exact `annotations.audience` list `render_badge` attached to its own block. Finally watch the `subscriptions/listen` exchange near the end of the transcript: an acknowledgment, then a `notifications/tools/list_changed` the moment a seventh tool, `triage_incident`, is registered mid-stream, then a fresh `tools/list` walk that now needs a fourth page to reach it. Add an eighth tool of your own to `build_tool_server`, rerun, and confirm the page split and the `effective_tool_annotations` defaults both adjust without touching a single line of client code.
+将输出页与概念部分对照：前两页均包含客户端不会解读的 `nextCursor`，直到第三页才完全没有 `nextCursor` 键，这才是分页结束的信号。然后找到文件前部的 `render_for_audience`，观察它依据 `render_badge` 在内容块上设置的 `annotations.audience`，在面向 `"assistant"` 的渲染中排除徽章图像，在面向 `"user"` 的渲染中保留。最后查看报文末尾的 `subscriptions/listen` 交互：先收到确认，流存续期间注册第七个工具 `triage_incident` 时，立即收到 `notifications/tools/list_changed`；随后重新遍历 `tools/list`，现在需要第四页才能获取全部工具。在 `build_tool_server` 中加入自己的第八个工具，再次运行，确认分页和 `effective_tool_annotations` 默认值均可自然适用，无须修改客户端代码。
 
-## Shipped Artifact
+## 交付物（Shipped Artifact）
 
-`outputs/tool-result-anatomy.md` is a one-page reference for this lesson's slice of the exam: the `tools/list` pagination and caching fields, the `CallToolResult` shape, a table of all five content block types with their required fields, the tool annotation defaults, and the one-line version of the listChanged flow. Keep it beside a real server's tool definitions the first few times you review one; every row traces back to a field this lesson's code actually sets.
+`outputs/tool-result-anatomy.md` 提供一页参考，覆盖 `tools/list` 的分页与缓存字段、`CallToolResult` 结构、五种内容块及必需字段、工具注解默认值，以及 listChanged 流程概述。最初几次审查真实工具定义时可将它放在手边；每一行都能对应到本课代码实际设置的字段。
 
-## Verify It
+## 验证结果（Verify It）
 
-Run the tests from the lesson directory:
+在本课目录运行测试：
 
 ```bash
 python3 -m unittest discover code/tests
 ```
 
-They check the claims in this lesson: that every content block type comes back well formed, that a `resource_link` always carries a `uri` and a `name`, that an embedded resource keeps its `annotations` beside the `resource` object rather than inside it, that filtering content by audience actually excludes blocks meant for someone else, that `isError` stays absent on a normal success, that `tools/list` pages correctly through an empty-string cursor without stopping early, that an unrecognized cursor is refused, that a request missing its metadata is rejected, that the tool list is identical from two independent connections, that omitted tool annotations resolve to the documented defaults, and that a `subscriptions/listen` stream acknowledges before it ever reports a change. The repository's wire checker also validates this lesson's transcript against the 2026-07-28 rules:
+测试验证以下主张：各种内容块格式正确；`resource_link` 始终有 `uri` 和 `name`；嵌入资源的 `annotations` 位于 `resource` 对象旁边，而非内部；按受众过滤时确实排除面向其他对象的块；普通成功结果可以不含 `isError`；`tools/list` 正确跨过空字符串游标，不提前结束；无法识别的游标被拒绝；缺少元数据的请求被拒绝；两个独立连接获得相同工具列表；省略的工具注解解析为文档中的默认值；`subscriptions/listen` 在报告任何变更前先发送确认。仓库报文检查器还依据 2026-07-28 规则验证本课记录：
 
 ```bash
 python3 scripts/check_mcpa_wire.py certifications/mcpa/lessons/11-the-tools-primitive
 ```
 
-## Capstone Connection
+## 与综合实践的联系（Capstone Connection）
 
-The capstone's single long exchange calls a tool, validates its arguments against a schema, and reads an `isError` result back into a corrected retry. Both moves are this lesson's `CallToolResult`, read the same way whether the call sits alone or inside a longer script: `content` is what the model sees, `structuredContent` is what a program can trust without re-parsing text, and `isError` is the difference between a request that was wrong and a tool that hit a problem worth explaining.
+综合实践的长交互会调用工具、按照结构定义验证参数，再把 `isError` 结果反馈给模型以修正重试。无论单独调用还是嵌入长脚本，都按本课的 `CallToolResult` 读取：`content` 进入模型视野，`structuredContent` 便于程序直接读取而无须重新解析文本，`isError` 则标明工具执行中出现的、值得解释给模型的问题，区别于请求层错误。
 
-## Key Terms
+## 关键术语（Key Terms）
 
-| Term | Meaning |
+| 术语（Term） | 含义（Meaning） |
 |------|---------|
-| Tool | A model-controlled, schema-typed action a server exposes by name |
-| `tools/list` | The paginated, cacheable request that enumerates a server's tools |
-| `tools/call` | The request that invokes one tool by name with arguments |
-| `CallToolResult` | The result shape for a tool call: `content`, optional `structuredContent`, optional `isError` |
-| Content block | One item of a tool result's `content` list: text, image, audio, a resource link, or an embedded resource |
-| `resource_link` | A content block that points at a resource by URI instead of inlining it |
-| Content annotations | `audience`, `priority`, and `lastModified` on a content block, describing who should see it and how fresh it is |
-| Tool annotations | `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`: untrusted hints about a tool's behavior |
-| `nextCursor` | The opaque token a paginated result carries when more tools remain; its presence, not its truthiness, decides |
-| `subscriptions/listen` | The request that opens a stream a server uses to announce `notifications/tools/list_changed` |
+| 工具（Tool） | 服务器按名称提供、由模型选择、以结构定义约束类型的动作 |
+| `tools/list` | 分页枚举服务器工具、且结果可缓存的请求 |
+| `tools/call` | 根据名称和参数调用单个工具的请求 |
+| `CallToolResult` | 工具调用结果结构：`content`、可选 `structuredContent`、可选 `isError` |
+| 内容块（Content block） | 工具结果 `content` 列表中的一项：文本、图像、音频、资源链接或嵌入资源 |
+| `resource_link` | 通过 URI 指向资源、不直接嵌入内容的块 |
+| 内容注解（Content annotations） | 内容块上的 `audience`、`priority` 和 `lastModified`，说明受众、优先级和更新时间 |
+| 工具注解（Tool annotations） | `readOnlyHint`、`destructiveHint`、`idempotentHint`、`openWorldHint`：关于工具行为的不可信提示 |
+| `nextCursor` | 还有后续工具时携带的不透明分页值，应检查键是否存在，不检查真假值 |
+| `subscriptions/listen` | 打开流以接收 `notifications/tools/list_changed` 的请求 |
 
-## Further Reading
+## 延伸阅读（Further Reading）
 
-- [MCP specification 2026-07-28, Tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
-- [MCP specification 2026-07-28, Subscriptions](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
-- [MCP specification 2026-07-28, Schema Reference](https://modelcontextprotocol.io/specification/2026-07-28/schema)
-- `certifications/mcpa/research/mcp-2026-07-28-brief.md`, section 10
-- `phases/13-tools-and-protocols/07-building-an-mcp-server` and `phases/13-tools-and-protocols/28-mcp-tool-contracts-and-content`, which build tool contracts and content handling in depth
+- [MCP 规范 2026-07-28：工具（Tools）](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
+- [MCP 规范 2026-07-28：订阅（Subscriptions）](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+- [MCP 规范 2026-07-28：结构定义参考（Schema Reference）](https://modelcontextprotocol.io/specification/2026-07-28/schema)
+- `certifications/mcpa/research/mcp-2026-07-28-brief.md`，第 10 节
+- `phases/13-tools-and-protocols/07-building-an-mcp-server` 和 `phases/13-tools-and-protocols/28-mcp-tool-contracts-and-content`，深入构建工具契约与内容处理
