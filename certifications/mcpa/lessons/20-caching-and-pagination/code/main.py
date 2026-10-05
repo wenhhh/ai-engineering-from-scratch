@@ -1,8 +1,8 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/20-caching-and-pagination/docs/en.md
-A client cache that honors ttlMs, cacheScope, and list-changed invalidation while paging through
-opaque cursors.
-Sources: SEP-2549; MCP 2026-07-28 Caching and Pagination pages.
+客户端缓存遵守 ttlMs、cacheScope 和列表变更失效规则，并通过不透明游标分页。
+来源：SEP-2549；MCP 2026-07-28 的缓存与分页页面。
+教学实现使用假时钟及内存缓存；令牌字符串只用于区分样本身份，不构成真实认证。
 """
 
 from __future__ import annotations
@@ -374,11 +374,11 @@ def transcript() -> list[dict]:
 
 def demo() -> None:
     server, alice, bob, clock, cache = run_scenario()
-    print("resources/list wire calls for 5 client-side requests:", server.call_counts.get("resources/list", 0))
-    print("resources/read wire calls for 6 client-side reads:   ", server.call_counts.get("resources/read", 0))
-    print("entries held in the shared client cache:              ", len(cache.entries))
+    print("5 次客户端请求对应的 resources/list 报文调用数：", server.call_counts.get("resources/list", 0))
+    print("6 次客户端读取对应的 resources/read 报文调用数：", server.call_counts.get("resources/read", 0))
+    print("共享客户端缓存中的条目数：", len(cache.entries))
     print()
-    print("wire transcript (alice, then bob, then one deliberate violation)")
+    print("报文记录：先 alice，再 bob，最后为故意构造的违规示例")
     for entry in transcript():
         message = entry["message"] if isinstance(entry, dict) and "violation" in entry else entry
         print("  " + json.dumps(message, sort_keys=True)[:170])

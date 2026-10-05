@@ -941,32 +941,32 @@
   function cacheFreshnessFigure(host) {
     var D = 7;
     var svg = stage(560, 208);
-    svg.appendChild(txt(70, 16, 'A. TTL alone: fresh until t_received + ttlMs', INK, { 'font-size': 12 }));
+    svg.appendChild(txt(70, 16, 'A. 仅 TTL：新鲜至 t_received + ttlMs', INK, { 'font-size': 12 }));
     svg.appendChild(ln(70, 54, 500, 54, RULE));
     svg.appendChild(ln(70, 54, 70, 60, RULE));
     svg.appendChild(ln(310, 54, 310, 60, RULE));
     svg.appendChild(txt(70, 72, 't_received', MUTE));
-    svg.appendChild(txt(70, 100, 'B. Notification during the window: stale immediately', INK, { 'font-size': 12 }));
+    svg.appendChild(txt(70, 100, 'B. 有效期内收到通知：立即过期', INK, { 'font-size': 12 }));
     svg.appendChild(ln(70, 178, 500, 178, RULE));
     svg.appendChild(ln(70, 178, 70, 184, RULE));
     svg.appendChild(ln(310, 178, 310, 184, RULE));
     svg.appendChild(txt(70, 196, 't_received', MUTE));
     svg.appendChild(grow([rct(70, 30, 240, 24, 'none', BP, { 'fill-opacity': 0.2 })], 70, 30, D, 0.05, 0.38, undefined, true));
-    svg.appendChild(show(txt(190, 46, 'fresh', INK, { 'font-size': 12, 'text-anchor': 'middle' }), D, 0.38));
+    svg.appendChild(show(txt(190, 46, '新鲜', INK, { 'font-size': 12, 'text-anchor': 'middle' }), D, 0.38));
     svg.appendChild(show(grp([
       rct(310, 30, 190, 24, 'none', MUTE, { 'fill-opacity': 0.16 }),
-      txt(405, 46, 'stale', INK, { 'font-size': 12, 'text-anchor': 'middle' }),
+      txt(405, 46, '过期', INK, { 'font-size': 12, 'text-anchor': 'middle' }),
       txt(310, 72, 't_received + ttlMs', MUTE, MID)
     ]), D, 0.44));
     svg.appendChild(grow([rct(70, 154, 160, 24, 'none', BP, { 'fill-opacity': 0.2 })], 70, 154, D, 0.05, 0.28, undefined, true));
-    svg.appendChild(show(txt(230, 124, 'list_changed notification', MUTE, MID), D, 0.20));
+    svg.appendChild(show(txt(230, 124, 'list_changed 通知', MUTE, MID), D, 0.20));
     svg.appendChild(send([[230, 130], [230, 148]], D, 0.22, 0.28));
-    svg.appendChild(show(txt(150, 170, 'fresh', INK, { 'font-size': 12, 'text-anchor': 'middle' }), D, 0.28));
-    svg.appendChild(show(grp([rct(230, 154, 270, 24, 'none', MUTE, { 'fill-opacity': 0.16 }), txt(365, 170, 'stale', INK, { 'font-size': 12, 'text-anchor': 'middle' })]), D, 0.28));
-    svg.appendChild(show(grp([ln(310, 150, 310, 178, SOFT, DASH), txt(310, 196, 'ttl would end here', MUTE, MID)]), D, 0.34));
-    card(host, D, svg, 'Cache Freshness', 'a TTL window ends on the clock, unless a notification ends it first',
-      'Two timelines that share the same t_received. In scenario A the cached response stays fresh until t_received plus ttlMs, then goes stale. In scenario B a list_changed notification arrives before the TTL would have expired, and the response goes stale immediately at the notification, leaving the remaining TTL unused.',
-      'A cached response stays fresh until its ttlMs runs out, but a relevant list_changed notification invalidates it immediately on arrival, even with time left on the clock. TTL and notifications are complementary, not competing.');
+    svg.appendChild(show(txt(150, 170, '新鲜', INK, { 'font-size': 12, 'text-anchor': 'middle' }), D, 0.28));
+    svg.appendChild(show(grp([rct(230, 154, 270, 24, 'none', MUTE, { 'fill-opacity': 0.16 }), txt(365, 170, '过期', INK, { 'font-size': 12, 'text-anchor': 'middle' })]), D, 0.28));
+    svg.appendChild(show(grp([ln(310, 150, 310, 178, SOFT, DASH), txt(310, 196, '原 TTL 到期位置', MUTE, MID)]), D, 0.34));
+    card(host, D, svg, '缓存新鲜度', 'TTL 到期时失效，相关通知可以使它提前失效',
+      '两条时间线从相同 t_received 开始。场景 A 在 t_received 加 ttlMs 之前保持新鲜，随后过期；场景 B 提前收到 list_changed 通知，缓存立即过期，不再使用剩余 TTL。',
+      '缓存通常在 ttlMs 到期前保持新鲜，但相关 list_changed 通知一到达就立即使它失效，即使尚有剩余时间。TTL 和变更通知互为补充。');
   }
 
   function taskStateLifecycleFigure(host) {
