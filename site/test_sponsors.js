@@ -14,6 +14,7 @@ const tierLabel = /\b(?:Backer|Bronze|Silver|Gold|Platinum|Diamond|Title Partner
 function canonicalSponsorText(text) {
   const copy = [
     ['### 赞助方（Sponsors）', '### Sponsors'],
+    ['赞助我们', 'Sponsor us'],
     ['### 用同一套方法学习每一课（Use every lesson the same way）', '### Use every lesson the same way'],
     ['## 赞助商（Sponsor）', '## Sponsor'],
     ['## 如何赞助（How to sponsor）', '## How to sponsor'],
@@ -132,6 +133,55 @@ test('supporter navigation survives translated README headings', () => {
       );
     }
   }
+});
+
+test('sponsors page is rendered from SPONSORS.md at build time', () => {
+  const { renderSponsorsMarkdown } = require('./build.js');
+  const page = fs.readFileSync(path.join(root, 'site/sponsors.html'), 'utf8');
+  const generated = between(page, '<!-- GENERATED:SPONSORS:START -->\n', '\n          <!-- GENERATED:SPONSORS:END -->', 'site/sponsors.html');
+  assert.equal(generated, renderSponsorsMarkdown(fs.readFileSync(path.join(root, 'SPONSORS.md'), 'utf8')));
+  assert.match(generated, /^<h1 id="sponsorship">(?:Sponsorship|赞助（Sponsorship）)<\/h1>/);
+  for (const anchor of ['hardware-lab-partner', 'hard-rules', 'pricing-anchors']) {
+    assert.ok(generated.includes(`id="${anchor}"`), anchor);
+    assert.ok(generated.includes(`href="#${anchor}"`), anchor);
+  }
+  assert.ok(generated.includes(`<a href="${sponsorUrl}" target="_blank" rel="noopener"><picture><source media="(prefers-color-scheme: dark)" srcset="https://serpapi.com/assets/media_kit/logo-with-wordmark-white.svg">`));
+  assert.ok(generated.includes('href="https://github.com/rohitg00/ai-engineering-from-scratch/blob/main/BACKERS.md" target="_blank" rel="noopener"'));
+  assert.ok(generated.includes('<td class="align-right">114,584 (+4%)</td>'));
+  assert.match(generated, /<li><strong>(?:Open-source baseline|开源项目基准)<\/strong>/);
+  assert.doesNotMatch(generated, /\n\s*\[Babel\]/);
+});
+
+test('sponsor markdown keeps only allowlisted HTML and safe links', () => {
+  const { renderSponsorsMarkdown } = require('./build.js');
+  const html = renderSponsorsMarkdown([
+    '<img src="https://example.com/logo.svg" onerror="alert(1)" alt="Logo" width="120">',
+    '<script>alert(1)</script> <a href="javascript:alert(1)">bad</a>',
+    '[plain](javascript:alert) [parent](../secret.md) [anchor](#tiers)',
+  ].join('\n'));
+  assert.ok(html.includes('<img src="https://example.com/logo.svg" alt="Logo" width="120">'));
+  assert.doesNotMatch(html, /<script|<a href="javascript|onerror|href="[^"]*\.\./);
+  assert.equal((html.match(/<a /g) || []).length, (html.match(/<\/a>/g) || []).length);
+  assert.ok(html.includes('&lt;script&gt;'));
+  assert.ok(html.includes('bad&lt;/a&gt;'));
+  assert.ok(html.includes('plain parent <a href="#tiers">anchor</a>'));
+});
+
+test('the hamburger menu and every page footer link to the sponsors page', () => {
+  const pages = fs.readdirSync(path.join(root, 'site')).filter(name => name.endsWith('.html'));
+  let footers = 0;
+  for (const page of pages) {
+    const text = read(path.join('site', page));
+    if (!text.includes('<div class="footer-links">')) continue;
+    footers++;
+    const links = between(text, '<div class="footer-links">', '</div>', page);
+    assert.ok(links.includes('<a href="sponsors.html">Sponsor us</a>'), page);
+  }
+  assert.ok(footers >= 13);
+  assert.ok(read('site/header.js').includes("ensureNavigationLink(nav, 'sponsors.html', 'Sponsor us', 'header-mobile-only');"));
+  assert.ok(JSON.parse(read('site/ui-strings.json')).keys.includes('Sponsor us'));
+  const vercel = JSON.parse(read('vercel.json'));
+  assert.ok(vercel.rewrites.some(rule => rule.source === '/sponsors' && rule.destination === '/sponsors.html'));
 });
 
 test('sponsor changes are reserved for maintainers', () => {
