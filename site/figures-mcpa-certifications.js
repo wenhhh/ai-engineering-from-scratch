@@ -1195,9 +1195,9 @@
     var D = 7;
     var svg = stage(560, 200);
     var panels = [
-      ['stdio', 8, [['author: discover', false], ['operator: env creds', true], ['user: can deny call', false]]],
-      ['http, no gateway', 196, [['author: PRM, origin', true], ['client: RFC 8707', false], ['governance: tokens', false]]],
-      ['gateway-fronted', 384, [['operator: origin', true], ['author: keeps PRM', false], ['governance: tokens', false]]]
+      ['stdio', 8, [['作者：发现', false], ['运营：环境凭据', true], ['用户：可拒绝调用', false]]],
+      ['HTTP，无网关', 196, [['作者：PRM、Origin', true], ['客户端：RFC 8707', false], ['治理：令牌', false]]],
+      ['网关前置', 384, [['运营：Origin', true], ['作者：保留 PRM', false], ['治理：令牌', false]]]
     ];
     var pw = 168, hh = 26, rh = 34, top = 30, bh = hh + 3 * rh + 10;
     var pulses = [];
@@ -1217,10 +1217,10 @@
     pulses.forEach(function (p, i) {
       svg.appendChild(spot(p[0], p[1], p[2], p[3], D, 0.4 + i * 0.14, 0.5 + i * 0.14, ERR));
     });
-    svg.appendChild(show(txt(8, 188, 'circle marks the owner; the flagged row is the requirement that changes owner', SOFT), D, 0.76));
-    card(host, D, svg, 'Roles Map', 'the same MUST, three deployments, two different owners',
-      'Three panels: stdio, plain HTTP with no gateway, and a gateway-fronted deployment. Each panel names which role owns a sample of that shape\'s MUST and SHOULD requirements. The origin validation requirement is flagged in both HTTP panels: the server author owns it under plain HTTP, but ownership moves to the platform or gateway operator once a gateway sits in front of the server.',
-      'Adoption changes who signs up for a MUST, not whether it still applies. Origin validation is a server MUST in every HTTP-reachable deployment; plain HTTP leaves it with the server author, and a gateway-fronted deployment moves it to the platform or gateway operator who terminates the connection first.');
+    svg.appendChild(show(txt(8, 188, '圆点标示负责角色；感叹号所在行的负责人随部署改变', SOFT), D, 0.76));
+    card(host, D, svg, '角色责任图', '同一 MUST，三种部署，不同负责人',
+      '三个面板分别为 stdio、无网关的直接 HTTP 和网关前置部署。各面板展示相应要求的负责角色。Origin 校验在直接 HTTP 下由服务器作者承担，前置网关后转给首先终止连接的平台或网关运营者。',
+      '部署方式改变由谁承担 MUST，要求本身仍然适用。每个 HTTP 可访问部署都需要 Origin 校验：直接 HTTP 由服务器作者负责，网关前置时由首先终止连接的平台或网关运营者负责。');
   }
 
   function useCaseMatrixFigure(host) {

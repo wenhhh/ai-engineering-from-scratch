@@ -1,51 +1,51 @@
-# Roles and Responsibility Matrix
+# 角色与责任矩阵（Roles and Responsibility Matrix）
 
-A one-page reference for the MCPA "Use Cases and Ecosystem" domain, aligned to MCP 2026-07-28.
+面向 MCPA“用例与生态”领域的一页参考，对齐 MCP 2026-07-28。
 
-## The six roles
+## 六类角色
 
-| Role | Owns |
+| 角色 | 负责内容 |
 |------|------|
-| Server author | The implementation: tools, schemas, server/discover, statelessness |
-| Host and client developer | The application and its client: capability declarations, the OAuth client, the consent surface |
-| Platform or gateway operator | The running process: stdio environment, connection termination, network policy, header checks at the edge |
-| Security and governance owner | Cross-cutting requirements no single implementer owns: token handling, requestState protection, consent policy |
-| Registry publisher | server.json, namespace verification, what a registry serves about the server |
-| End user | Consent; the accountable party for what the host does on their behalf |
+| 服务器作者 | 工具、模式、server/discover 和无状态实现 |
+| 宿主与客户端开发者 | 应用、能力声明、OAuth 客户端及同意界面 |
+| 平台或网关运营者 | stdio 环境、连接终止、网络策略及边缘头部检查 |
+| 安全与治理负责人 | 令牌、requestState 保护、同意策略等跨实现要求 |
+| 注册目录发布者 | server.json、命名空间验证和目录信息准确性 |
+| 最终用户 | 作出同意决定，对宿主代表自己的操作承担授权责任 |
 
-## Three adoption paths
+## 三条采用路径
 
-| Path | What changes |
+| 路径 | 责任变化 |
 |------|---------------|
-| Local stdio | No OAuth client to build; the operator supplies credentials from the environment before the process starts |
-| Remote Streamable HTTP with OAuth | The server author implements Protected Resource Metadata and Origin validation directly; the host and client developer implements the OAuth client and Resource Indicators |
-| Gateway-fronted enterprise with extensions | Origin validation and header checks move to the platform or gateway operator; the security and governance owner sets the policy the gateway enforces; extension support becomes an organizational allow list |
+| 本地 stdio | 不构建 OAuth 客户端，由运营者在启动前提供环境凭据 |
+| 带 OAuth 的远程 Streamable HTTP | 服务器作者实施受保护资源元数据和 Origin 校验；宿主与客户端开发者实现 OAuth 客户端及资源指示参数 |
+| 带扩展的企业网关部署 | Origin 与头部检查转由平台或网关运营者承担；安全治理制定策略；扩展支持转为组织允许列表 |
 
-## Worked example: Origin validation
+## 示例：Origin 校验
 
-The Streamable HTTP transport states that servers MUST validate the Origin header on all incoming connections to prevent DNS rebinding attacks. Plain HTTP: the server author owns it, because the server's own code is the first thing a request reaches. Gateway-fronted: the platform or gateway operator owns it, because the gateway terminates the connection first. The requirement never moved in the specification. The owner moved with the deployment shape.
+Streamable HTTP 要求服务器 MUST 在所有入站连接上校验 Origin，防御 DNS 重绑定。直接 HTTP 下，服务器作者负责，因为请求先到服务器代码；前置网关时，平台或网关运营者负责，因为连接先由网关终止。规范要求未变，负责人随部署形态变化。
 
-## Governance in one page
+## 治理速查
 
-- Stewardship: a project of the Agentic AI Foundation.
-- Hierarchy: Lead Maintainers (final veto) over Core Maintainers (spec and project direction) over Maintainers (one area each) over Contributors, with sustained Contributors becoming Members first.
-- Working Group: builds a concrete deliverable, usually a SEP plus a reference implementation.
-- Interest Group: discusses a problem and produces non-binding recommendations, not a design.
-- SEP status path: draft, in-review, then accepted or rejected, and final once the reference implementation, and any required conformance test, both land.
-- Feature lifecycle: Active, then optionally Deprecated (migration path required, minimum twelve month window), then eventually Removed.
+- 托管：按本课固定资料，为 Agentic AI Foundation 项目。
+- 层级：Lead Maintainer 拥有最终否决权；Core Maintainer 负责规范和项目方向；Maintainer 负责具体领域；持续贡献者先成为 Member。
+- 工作组：构建具体交付物，通常是 SEP 和参考实现。
+- 兴趣组：讨论问题，提出不具约束力的建议。
+- SEP 状态：draft、in-review、accepted 或 rejected；参考实现和必需符合性测试落地后才为 final。
+- 功能生命周期：Active，可选进入 Deprecated（须有迁移方案和至少十二个月窗口），最终才可能 Removed。
 
-## SDK tiers as an adoption decision
+## SDK 等级与采用决策
 
-| Tier | Conformance | New features | Critical bugs |
+| 等级 | 符合性 | 新功能 | 关键缺陷 |
 |------|-------------|---------------|-----------------|
-| Tier 1 | 100 percent | before or with a spec release | fixed within 7 days |
-| Tier 2 | 80 percent | within 6 months | fixed within 2 weeks |
-| Tier 3 | no minimum | no timeline commitment | no requirement |
+| Tier 1 | 100% | 规范发布前或同时支持 | 7 天内修复 |
+| Tier 2 | 80% | 6 个月内支持 | 2 周内修复 |
+| Tier 3 | 无最低要求 | 无时间承诺 | 无要求 |
 
-## Remember for the exam
+## 考试要点
 
-- Host, client, and server describe wire topology. The six roles above describe who is accountable for a requirement in a real deployment; the two lists answer different questions.
-- The same MUST can have a different owner depending on the deployment shape; a gateway absorbs responsibilities it did not have to carry before.
-- A MUST with no owner in your team's matrix is a gap to close, not a detail to skip.
+- 宿主、客户端、服务器描述通信拓扑；上述六类角色描述真实部署中谁对要求负责。
+- 同一 MUST 可随部署改变负责人，网关也因此接手新责任。
+- 团队矩阵中无人认领的 MUST 是需要补齐的缺口，不能跳过。
 
-Source: certifications/mcpa/research/mcp-2026-07-28-brief.md; MCP community documentation (governance, working-interest-groups, sep-guidelines, sdk-tiers).
+来源：certifications/mcpa/research/mcp-2026-07-28-brief.md；MCP 社区文档 governance、working-interest-groups、sep-guidelines、sdk-tiers。

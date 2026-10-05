@@ -1,8 +1,9 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/28-roles-and-adoption/docs/en.md
-Assign MCP 2026-07-28 spec requirements to the six roles behind a deployment.
-Run: python3 code/main.py
-Sources: MCP 2026-07-28 specification; MCP governance, SEP guidelines, and SDK tiers pages.
+将固定 MCP 2026-07-28 要求映射到部署中的六类负责角色。
+运行：python3 code/main.py
+来源：MCP 规范、治理、SEP 指引与 SDK 分级资料。
+译注：要求原句和角色枚举保留原值；示例只构造报文，没有读取真实环境凭据或轮换密钥。
 """
 
 from __future__ import annotations
@@ -56,7 +57,7 @@ ALL_SHAPES = frozenset(DEPLOYMENT_SHAPES)
 
 @dataclass(frozen=True)
 class Requirement:
-    """One curated MUST or SHOULD, quoted exactly, with the role that owns it by deployment shape."""
+    """一条按原句保留的 MUST 或 SHOULD，以及不同部署形态下的负责人。"""
 
     id: str
     keyword: str
@@ -178,7 +179,7 @@ def requirements_for_shape(shape: str) -> list[Requirement]:
 
 
 def build_responsibility_matrix(shape: str) -> dict[str, Any]:
-    """Assign every requirement in force for `shape` to a role, and report MUSTs with no owner."""
+    """为适用于 `shape` 的各项要求分配角色，并报告无人认领的 MUST。"""
     applicable = requirements_for_shape(shape)
     assignments: dict[str, str | None] = {}
     gaps: list[str] = []
@@ -196,13 +197,8 @@ def roles_covered(shape: str) -> set[str]:
 
 
 def illustrative_exchange() -> list[dict]:
-    """A stdio tools/call that succeeds because the operator's environment held the credential.
-
-    The credential itself never appears in the request or the result: stdio
-    implementations SHOULD NOT run the OAuth flow, so the only place a secret
-    can live is the environment the platform or gateway operator configured
-    before this process started.
-    """
+    """构造 stdio tools/call 的示例请求和结果，展示凭据不进入报文的约定。
+    译注：本函数没有实际读取环境、校验凭据或轮换密钥；它只返回固定的两条消息。"""
     request = make_request(1, "tools/call", {"name": "rotate_credentials", "arguments": {"system": "staging-db"}})
     result = make_result(1, content=[{"type": "text", "text": "staging-db credentials rotated"}], isError=False)
     return [request, result]
@@ -213,7 +209,7 @@ def transcript() -> list[dict]:
 
 
 def demo() -> None:
-    print("MCP 2026-07-28 responsibility matrix by deployment shape")
+    print("MCP 2026-07-28：按部署形态划分的责任矩阵")
     for shape in DEPLOYMENT_SHAPES:
         matrix = build_responsibility_matrix(shape)
         print(f"\n{shape}")
@@ -221,8 +217,8 @@ def demo() -> None:
             label = ROLES[owner] if owner else "UNOWNED (needs an explicit name)"
             print(f"  {requirement_id:34s} -> {label}")
         if matrix["gaps"]:
-            print("  gaps:", ", ".join(matrix["gaps"]))
-    print("\nstdio exchange: the operator's environment supplies the credential, never the wire")
+            print("  责任缺口：", ", ".join(matrix["gaps"]))
+    print("\nstdio 示例：凭据应由运营者环境提供，不放进报文")
     for message in transcript():
         print("  " + json.dumps(message, sort_keys=True)[:160])
 
