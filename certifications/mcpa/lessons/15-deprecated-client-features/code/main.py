@@ -1,7 +1,8 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/15-deprecated-client-features/docs/en.md
-Roots and sampling still ride MRTR while logging rides per-request logLevel.
-Sources: SEP-2577; MCP 2026-07-28 deprecated-features registry.
+Roots 与 sampling 仍通过 MRTR 请求，logging 则按每请求 logLevel 启用。
+来源：SEP-2577；MCP 2026-07-28 已弃用功能登记表。
+教学模拟保留协议报文、迁移结果和样本标签；固定 requestState 不提供生产级完整性保护。
 """
 
 from __future__ import annotations
@@ -276,15 +277,15 @@ def transcript() -> list[dict]:
 
 def demo() -> None:
     findings = advise_migrations({"logging": {}}, {"roots": {}, "sampling": {}})
-    print("migration advisor for a server offering logging and a client offering roots and sampling")
+    print("迁移建议：服务器提供 logging，客户端提供 roots 与 sampling")
     for finding in findings:
-        print(f"  {finding.feature}: {finding.migration} (earliest removal {finding.earliest_removal})")
+        print(f"  {finding.feature}: {finding.migration}（最早可移除时间：{finding.earliest_removal}）")
     capable_client, bare_client, diag_client, legacy = run_scenario()
     for label, client in (("capable client", capable_client), ("bare client", bare_client), ("diagnostic client", diag_client)):
-        print(f"\n{label} exchanges")
+        print(f"\n{label} 交互")
         for message in client.log:
             print("  " + json.dumps(message, sort_keys=True)[:170])
-    print("\nlegacy exchange (wrapped, not valid 2026-07-28 traffic)")
+    print("\n旧版交互：已加包装，不作为合法的 2026-07-28 流量")
     for entry in legacy:
         print("  " + json.dumps(entry, sort_keys=True)[:170])
 

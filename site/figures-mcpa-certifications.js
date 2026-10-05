@@ -687,7 +687,7 @@
       { label: 'Logging', y: 140 }
     ];
     var svalid = [
-      'roots/list (MRTR input request)',
+      'roots/list（MRTR 输入请求）',
       'sampling/createMessage (MRTR)',
       'logLevel + notifications/message'
     ];
@@ -700,16 +700,16 @@
     svg.appendChild(ln(depX, 40, endX, 40, MUTE));
     svg.appendChild(ln(18, 160, 542, 160, RULE));
     for (i = 0; i < lns.length; i++) svg.appendChild(txt(18, lns[i].y + 4, lns[i].label));
-    svg.appendChild(txt(18, 176, 'Deprecated, still on the wire', INK, BOLD));
-    svg.appendChild(txt(300, 176, 'Fully removed', INK, BOLD));
+    svg.appendChild(txt(18, 176, '已弃用，报文仍可使用', INK, BOLD));
+    svg.appendChild(txt(300, 176, '已完全移除', INK, BOLD));
     svg.appendChild(pop([
       svgEl('circle', { cx: depX, cy: 40, r: 4, fill: BP }),
-      txt(depX, 24, 'Deprecated', INK, MID),
+      txt(depX, 24, '已弃用', INK, MID),
       txt(depX, 56, '2026-07-28', MUTE, MID)
     ], depX, 40, D, 0.03));
     svg.appendChild(pop([
       svgEl('circle', { cx: remX, cy: 40, r: 4, fill: BP }),
-      txt(remX, 24, 'Eligible for removal', INK, MID),
+      txt(remX, 24, '具备移除资格', INK, MID),
       txt(remX, 56, '2027-07-28+', MUTE, MID)
     ], remX, 40, D, 0.35));
     for (i = 0; i < lns.length; i++) svg.appendChild(svgEl('circle', { cx: depX, cy: lns[i].y, r: 3, fill: BP }));
@@ -729,9 +729,9 @@
       y = 196 + i * 20;
       svg.appendChild(show(box(300, y - 8, 6, 6, rmv[i], 0, 'none', MUTE), D, 0.56 + (svalid.length + i) * 0.055));
     }
-    card(host, D, svg, 'Deprecated, Not Removed', 'roots, sampling, and logging keep answering through the removal window',
-      'Timeline from the 2026-07-28 deprecation of roots, sampling, and logging to their earliest possible removal on or after 2027-07-28, each lane solid then dashed to show the feature keeps working past the marker. Below, one column lists roots/list, sampling/createMessage, and per-request logLevel with notifications/message as still valid on the wire, and a second column lists logging/setLevel and notifications/roots/list_changed as already removed.',
-      'Deprecated in 2026-07-28 starts a twelve month clock, not a deletion: roots, sampling, and logging keep their exact wire shape past the earliest-removal marker, while logging/setLevel and notifications/roots/list_changed are already gone, replaced by MRTR input requests and a per-request logLevel key.');
+    card(host, D, svg, '已弃用但仍可用', 'roots、sampling 和 logging 在等待期内仍可正常响应',
+      '时间线从 roots、sampling 和 logging 在 2026-07-28 弃用，延伸到 2027-07-28 当天或之后最早可移除的版本。实线转为虚线，表示越过标记后功能仍可能继续存在。下方一列列出仍合法的 roots/list、sampling/createMessage、每请求 logLevel 与 notifications/message；另一列列出已经移除的 logging/setLevel 和 notifications/roots/list_changed。',
+      '2026-07-28 的弃用标记启动至少十二个月等待期，不会立即删除功能。roots、sampling 和 logging 继续保留相应报文结构；logging/setLevel 与 notifications/roots/list_changed 则已经移除，相关交互迁移到 MRTR 输入请求和每请求 logLevel。');
   }
 
   function subscriptionStreamFigure(host) {
