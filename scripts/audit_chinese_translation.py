@@ -17,7 +17,19 @@ FENCES = re.compile(r"^[ \t]*(`{3,}|~{3,})([^\n]*)\n(.*?)^[ \t]*\1[ \t]*$", re.M
 LINKS = re.compile(r"\]\(([^\s)]+)(?:\s+[^)]*)?\)")
 INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`)([\s\S]*?)(?<!`)\1(?!`)")
 DISPLAY_MATH = re.compile(r"\$\$.*?\$\$", re.S)
-INLINE_MATH = re.compile(r"(?<![\\$])\$(?![\s$])[^$\n]*[^\s\\$]\$(?![$\d])")
+# JSON Schema keywords contain literal dollar signs. A dollar beginning one
+# cannot close a math span (for example "$ref ... #/$defs/Sku"). Keep real
+# expressions such as "$ref$" and "$ref + 1$" subject to the math comparison.
+SCHEMA_KEYWORD_NAMES = (
+    "schema|id|ref|defs|anchor|dynamicRef|dynamicAnchor|vocabulary|comment|"
+    "recursiveRef|recursiveAnchor"
+)
+SCHEMA_KEYWORDS = re.compile(
+    rf"(?<![\\$])\$(?:{SCHEMA_KEYWORD_NAMES})(?![A-Za-z0-9_$])"
+)
+INLINE_MATH = re.compile(
+    rf"(?<![\\$])\$(?![\s$])[^$\n]*[^\s\\$]\$(?![$\d]|(?:{SCHEMA_KEYWORD_NAMES})(?![A-Za-z0-9_]))"
+)
 QUIZ_TEXT_KEYS = {"title", "question", "prompt", "options", "explanation"}
 PATH_TEXT_KEYS = {
     "title", "summary", "description", "codex", "portableFallback", "conceptualFallback",
@@ -107,9 +119,15 @@ def markdown_issues(source, target):
     type_field = r"^\*\*Type:\*\*[ \t]*(.*)$"
     if re.findall(type_field, before, re.M) != re.findall(type_field, after, re.M):
         issues.append("lesson_type_metadata_changed")
-    for label, pattern in (("link_targets", LINKS), ("inline_code", INLINE_CODE),
-                           ("inline_math", INLINE_MATH)):
+    for label, pattern in (("link_targets", LINKS), ("inline_code", INLINE_CODE)):
         if Counter(pattern.findall(before)) != Counter(pattern.findall(after)):
+            issues.append(label + "_changed")
+    # Inline code is protected above, so its dollar signs are not math delimiters.
+    math_before = INLINE_CODE.sub("", before)
+    math_after = INLINE_CODE.sub("", after)
+    for label, pattern in (("inline_math", INLINE_MATH),
+                           ("json_schema_keywords", SCHEMA_KEYWORDS)):
+        if Counter(pattern.findall(math_before)) != Counter(pattern.findall(math_after)):
             issues.append(label + "_changed")
     if Counter(DISPLAY_MATH.findall(source)) != Counter(DISPLAY_MATH.findall(target)):
         issues.append("display_math_changed")
