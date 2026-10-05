@@ -1,8 +1,10 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/21-long-running-work-and-tasks/docs/en.md
-A build-pipeline tool that only becomes a durable task when the client declares
-io.modelcontextprotocol/tasks.
-Sources: SEP-2663 (tasks extension); MCP tasks extension overview.
+通过 io.modelcontextprotocol/tasks 声明演示构建流水线任务。
+来源：SEP-2663（任务扩展）与 MCP 任务扩展概览。
+译注：任务只保存在内存字典，未实现持久化、到期清理或调用方隔离。
+本例通过显式推进模拟安装和部署；批准输入仅检查 action，未校验 approved 字段。
+任务 UUID 与时间戳来自真实随机源和时钟，受控对照须在测试环境固定两者。
 """
 
 from __future__ import annotations
@@ -349,11 +351,11 @@ def transcript() -> list[dict]:
 
 def demo() -> None:
     client, info = run_scenario()
-    print("build pipeline: io.modelcontextprotocol/tasks demo")
+    print("构建流水线：io.modelcontextprotocol/tasks 演示")
     for message in client.log:
         print("  " + json.dumps(message, sort_keys=True)[:200])
-    print("\ntask id:", info["task_id"])
-    print("cancelled task id:", info["cancel_id"])
+    print("\n任务 id：", info["task_id"])
+    print("已取消任务 id：", info["cancel_id"])
 
 
 if __name__ == "__main__":

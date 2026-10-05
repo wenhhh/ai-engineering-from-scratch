@@ -1,34 +1,34 @@
-# Long-Running Work and the Tasks Extension
+# 长时间运行的工作与任务扩展（Long-Running Work and the Tasks Extension）
 
-> Blocking a connection until minutes or hours of work finish gives up everything statelessness bought: any replica can no longer answer, and a dropped connection loses the job. The tasks extension trades that blocking call for a durable handle instead.
+> 为等待数分钟甚至数小时的工作完成而阻塞连接，会失去无状态架构带来的好处：请求无法再由任意副本处理，连接中断也会使客户端失去任务线索。任务扩展用可持久保存的句柄替代这种阻塞调用。
 
 **Type:** Reference
 **Languages:** Python
-**Prerequisites:** Lesson 20
-**Time:** ~45 minutes
+**Prerequisites:** 第 20 课
+**Time:** ~45 分钟
 
-## Learning Objectives
+## 学习目标（Learning Objectives）
 
-- Explain why blocking a request for long-running work fails: request and transport timeouts, no channel for mid-execution input, and no way to recover after a crash
-- Negotiate the `io.modelcontextprotocol/tasks` extension per request: declare it in `clientCapabilities.extensions` and confirm it in `server/discover`
-- Read a server-directed `CreateTaskResult` (`resultType: "task"`) and poll `tasks/get`, telling the RPC's own `resultType` apart from the task's nested `status`
-- Supply mid-flight input with `tasks/update` and request cooperative cancellation with `tasks/cancel`, and explain why both return only an acknowledgement
-- Tell the current extension apart from the removed 2025-11-25 experimental tasks feature, including what replaced `tasks/result` and `tasks/list`
-- Choose among a plain call, a Multi Round-Trip Request, a task, and a server-minted handle for a given piece of work
+- 解释长时间工作为何不适合阻塞请求：请求与传输存在超时，执行中没有合适的输入通道，崩溃后也无法恢复
+- 逐请求协商 `io.modelcontextprotocol/tasks` 扩展：在 `clientCapabilities.extensions` 中声明，并通过 `server/discover` 确认服务器支持
+- 读懂由服务器决定返回的 `CreateTaskResult`（`resultType: "task"`），轮询 `tasks/get`，区分 RPC 自身的 `resultType` 与任务内部的 `status`
+- 使用 `tasks/update` 提供执行中所需输入，使用 `tasks/cancel` 请求协作式取消，并解释为何两者只返回确认响应
+- 区分当前扩展与已移除的 2025-11-25 实验性任务功能，包括 `tasks/result` 和 `tasks/list` 各自由什么机制替代
+- 针对具体工作，在普通调用、多轮往返请求、任务和服务器生成句柄之间作出选择
 
-## The Problem
+## 问题（The Problem）
 
-Some tool calls cannot finish inside a single request. A CI pipeline, a batch import, a report that needs a human to approve a step partway through: operations like these take seconds, minutes, or longer, and nothing about that duration is a defect to engineer away. Holding the connection open until the last byte of work finishes runs into three separate failures at once.
+有些工具调用无法在单次请求的合理时限内完成。持续集成流水线、批量导入、执行到中途需要人工批准的报告生成，都可能耗时数秒、数分钟甚至更久。这种耗时本身未必是需要消除的设计缺陷。一直保持连接，直到最后一步工作完成，会同时遭遇三类问题。
 
-The first is timeouts that are not the server's to configure. Clients, proxies, and load balancers between the model and the server each enforce their own limit on how long one request may sit open, and most of those limits were chosen for ordinary lookups, not for a deploy pipeline that runs for twenty minutes. The second is that a blocked request has no channel left for the server to ask the client anything. A tool that discovers midway through that it needs a human's approval has nowhere to put that request: an MRTR round trip answers a question about the same request while it is still open, but it does not turn one open connection into an hours-long conversation. The third is durability. If the client process restarts, or the connection simply drops, a blocked call leaves no trace behind. The client cannot ask whether the work finished, so it either waits forever or resubmits work that may already be running and may already have side effects, such as a real deployment.
+首先，有些超时不由服务器控制。模型与服务器之间的客户端、代理和负载均衡器，各自限制单次请求可保持打开的时间；这些限制通常针对普通查询设定，很少按运行二十分钟的部署流水线设计。其次，阻塞的请求缺少供服务器向客户端追问信息的通道。工具执行到一半发现需要人工批准时，这个问题没有合适的去处：MRTR 往返可以为同一逻辑请求收集答案，但无法把一条打开的连接变成持续数小时的对话。最后是持久性。客户端进程重启或连接断开后，阻塞调用没有留下可供查询的线索。客户端无法询问工作是否完成，只能无限等待，或重新提交可能已经运行、甚至已经产生真实部署等副作用的工作。
 
-The stateless core makes this sharper, not milder. Lesson 04 covered why there is no session to fall back on: nothing about a request is remembered between calls, so a server cannot quietly keep a job attached to one connection and resume it there later. Long-running work needs an explicit answer to the same question statelessness already answers for everything else: what identifies this piece of work across requests, restarts, and replicas, so that any of them can pick it back up.
+无状态核心让这个问题更加明确。第 04 课解释过，协议没有会话可以回退使用：协议层不会在调用之间替请求保留上下文，因此服务器不能悄悄把作业附着于某条连接，日后再从该处恢复。长时间运行的工作必须明确回答同一个问题：跨越请求、重启和副本时，用什么标识这项工作，让任一副本都能继续处理它？
 
-## The Concept
+## 概念（The Concept）
 
-MCP answers that question with an official extension, `io.modelcontextprotocol/tasks` (SEP-2663). A server that supports it may respond to an eligible request with a durable handle, a task, instead of the final answer, and the client polls, supplies input, and cancels through three methods scoped to that handle.
+MCP 通过官方扩展 `io.modelcontextprotocol/tasks`（SEP-2663）回答这个问题。支持该扩展的服务器可以对符合条件的请求返回可持久保存的句柄，也就是任务，以替代最终答案；客户端随后通过三个面向该句柄的方法轮询、提交输入和取消工作。
 
-Negotiation is per request, the same way every other capability in this protocol works. The client declares the extension in `io.modelcontextprotocol/clientCapabilities.extensions` on the request it is making, and the server advertises the same identifier in `capabilities.extensions` from `server/discover`. Declaring the extension on one call does not carry over to the next: there is no session to remember it in, so a client that wants task-aware handling on a later `tasks/get` call must declare the extension again on that call too.
+扩展逐请求协商，与协议中的其他能力相同。客户端在当前请求的 `io.modelcontextprotocol/clientCapabilities.extensions` 中声明扩展，服务器则在 `server/discover` 返回的 `capabilities.extensions` 中发布相同标识。在一次调用中声明，不会自动延续到下一次：协议没有会话来记住它。因此，客户端若希望后续 `tasks/get` 调用按任务扩展处理，也必须在那次请求中重新声明。
 
 ```json
 {
@@ -48,7 +48,7 @@ Negotiation is per request, the same way every other capability in this protocol
 }
 ```
 
-Task creation is server-directed. Declaring the extension only means the client is ready to receive either shape back; the server alone decides, per request, whether this particular call becomes a task. A client that declared the extension must handle a normal `CallToolResult` or a `CreateTaskResult` for the exact same tool, sometimes call to call. Only `tools/call` supports task augmentation in this revision.
+是否创建任务，由服务器决定。声明扩展只表示客户端准备好接收两种结果形态；具体这一次调用是否成为任务，完全由服务器逐请求判断。同一个工具有时返回普通 `CallToolResult`，有时返回 `CreateTaskResult`，声明扩展的客户端必须能够处理两者。当前版本只允许为 `tools/call` 增加任务支持。
 
 ```json
 {
@@ -67,15 +67,15 @@ Task creation is server-directed. Declaring the extension only means the client 
 }
 ```
 
-A server must not send that handle until a `tasks/get` for it would already resolve. In an eventually consistent store, that means waiting for the write to become visible before answering; skipping that step hands the client a `taskId` that immediately reports not found, which is worse than blocking a little longer would have been.
+服务器交出句柄之前，必须保证用它执行 `tasks/get` 已经能够找到任务。采用最终一致性存储时，需要等写入对读取方可见后再返回。跳过这一步，会让客户端刚拿到 `taskId` 就立即收到不存在的错误，比多等一小段时间更糟。
 
-The client polls with `tasks/get`, sending only the `taskId` it was given. Here is the detail the exam likes to test: `tasks/get` itself is an ordinary request that completes, so its own `resultType` is always `"complete"`. The status of the underlying job, `working`, `input_required`, `completed`, `failed`, or `cancelled`, travels in a separate, nested `status` field in that same result, not in `resultType`. Confusing the two looks harmless until a client stops polling the moment it sees `resultType: "complete"`, which is true on every single poll regardless of whether the job is still running.
+客户端使用 `tasks/get` 轮询，只需传入获得的 `taskId`。考试常考的细节在于：`tasks/get` 本身是会正常完成的普通请求，因此它自己的 `resultType` 始终为 `"complete"`。底层作业的状态，包括 `working`、`input_required`、`completed`、`failed` 和 `cancelled`，通过同一结果中的独立 `status` 字段表示，不放在 `resultType` 中。混淆两者的后果，是客户端一看到 `resultType: "complete"` 就停止轮询；实际上每次轮询都会出现这个值，无论作业是否还在运行。
 
-There is no `tasks/result`. When a task reaches `completed`, the very next `tasks/get` response carries the original result inline under `result`, shaped exactly like what the request would have returned synchronously. When a task reaches `failed`, that same response carries the JSON-RPC error under `error`. A tool call that finishes with `isError: true` is still `completed`, because the call itself succeeded at the protocol level; `failed` is reserved for a JSON-RPC error during execution, never for an ordinary tool-level failure.
+协议没有 `tasks/result`。任务达到 `completed` 后，下一次 `tasks/get` 响应直接在 `result` 字段内嵌原始结果，其形态与同步执行原请求时返回的结果一致。任务达到 `failed` 后，同一个响应会在 `error` 字段内嵌 JSON-RPC 错误。工具调用即使以 `isError: true` 结束，任务状态仍为 `completed`，因为调用在协议层已经成功完成；`failed` 专门表示执行期间出现 JSON-RPC 错误，不表示普通工具级失败。
 
-There is also no `tasks/list`. The 2025-11-25 experimental version had one, but a session-free server has no safe scope to list tasks within: without a session or a connection to bind a list to, a naive listing would either leak every caller's tasks to every other caller or require inventing an authorization model the base protocol does not define. A product that needs task history exposes its own authorized, filtered tool instead; the general-purpose listing call was removed rather than shipped insecure by default.
+协议也没有 `tasks/list`。2025-11-25 的实验性版本曾提供它，但无会话服务器缺少安全的通用任务列表范围：没有会话或连接限定列表，简单列举可能把每个调用方的任务泄露给其他调用方，或者迫使实现发明基础协议未定义的授权模型。需要任务历史的产品，应自行提供经过授权和过滤的工具；通用列表调用因此被移除，避免默认交付不安全的行为。
 
-A task can pause mid-execution for input it did not need at creation time. Its status becomes `input_required`, and the same `tasks/get` response gains an `inputRequests` map, each entry shaped like one MRTR request: `elicitation/create`, `sampling/createMessage`, or `roots/list`. The client answers with `tasks/update`, sending `inputResponses` keyed the same way, and gets back only an empty acknowledgement; the updated status shows up on the next poll rather than in that response. This is a different continuation from core MRTR even though the shapes rhyme: MRTR retries the original request with a new id, while `tasks/update` is its own method aimed at the `taskId`, and the client never resends the original `tools/call`. Each `inputRequests` key stays unique for the life of the task, so a server ignores a response for a key it never issued or already satisfied, and a client deduplicates a key it has already shown the user across repeated polls.
+任务可以在执行中暂停，索取创建时尚不需要的输入。此时状态变为 `input_required`，`tasks/get` 响应增加 `inputRequests` 映射，其中每项与 MRTR 输入请求具有相同形态：`elicitation/create`、`sampling/createMessage` 或 `roots/list`。客户端通过 `tasks/update` 作答，提交具有对应键的 `inputResponses`，只收到空的确认响应；更新后的状态要在下一次轮询中查看。这与核心 MRTR 的继续方式不同：MRTR 使用新 id 重试原始请求，`tasks/update` 则是针对 `taskId` 的独立方法，客户端不会重新发送最初的 `tools/call`。每个 `inputRequests` 键在任务整个生命周期内保持唯一，因此服务器会忽略从未签发或已经满足的键；客户端也会在重复轮询时去重，避免把同一个问题再次展示给用户。
 
 ```json
 {
@@ -97,72 +97,72 @@ A task can pause mid-execution for input it did not need at creation time. Its s
 }
 ```
 
-Cancellation works the same way: `tasks/cancel` sends only the `taskId` and gets back an empty acknowledgement. It is cooperative, not a guarantee; the server records the intent and may still finish the work, since stopping it partway through might not be safe or possible. Do not reach for `notifications/cancelled` here. That notification tears down one still-open request on its own transport stream, and a task's originating request already returned the moment it became `resultType: "task"`, so there is no open request left to cancel that way. `tasks/cancel` is the only path to a durable job once one exists.
+取消遵循同样方式：`tasks/cancel` 只发送 `taskId`，得到空的确认响应。取消采用协作机制，无法保证工作一定停止；服务器记录取消意图后仍可能完成工作，因为中途停止未必安全或可行。这里不要使用 `notifications/cancelled`。该通知用于终止传输通道上某个仍未结束的请求，而任务的原始请求早在返回 `resultType: "task"` 时就已结束，已经没有相应的打开请求可供取消。持久作业创建后，必须通过 `tasks/cancel` 向它发送取消意图。
 
-A task method called by a client that never declared the extension on that particular request gets `-32021`, Missing Required Client Capability, naming the extension in `data.requiredCapabilities`. An unknown or expired `taskId` gets `-32602`, the same code lesson 18 already introduced for a malformed request, because `tasks/get`, `tasks/update`, and `tasks/cancel` are ordinary JSON-RPC requests subject to the same rules as everything else in this protocol, per-request metadata included.
+调用任务方法时，客户端若未在当前请求声明扩展，会收到 `-32021`，即缺少必需客户端能力，`data.requiredCapabilities` 会指出缺失的扩展。未知或已过期的 `taskId` 返回 `-32602`，与第 18 课介绍的参数无效错误码相同。`tasks/get`、`tasks/update` 和 `tasks/cancel` 都是普通 JSON-RPC 请求，必须遵守相同规则，包括逐请求元数据要求。
 
-Choosing among the four patterns comes down to what actually needs to survive past the current request. A plain call is enough when the work is quick and deterministic. An MRTR round trip (lesson 14) is enough when the server just needs one short answer before it can finish the request it is already answering. A task earns its added complexity when the work might outlive a timeout, might pause for input partway through, or needs to survive a client restart or a deliberate cancellation. A server-minted handle (lesson 04's pattern) solves a different problem entirely: it carries cross-call application state, such as a cart or an open session, forward as an ordinary tool argument. A `taskId` happens to be one instance of that same idea, purpose-built for polling a single unit of deferred work rather than for holding state open indefinitely.
+四种模式之间的选择，取决于什么需要跨越当前请求继续存在。工作快速且确定时，普通调用足够；服务器只需一个简短回答便可完成当前逻辑请求时，第 14 课的 MRTR 往返足够。工作可能超过超时限制、中途暂停等待输入，或需要在客户端重启后仍可查询和显式取消时，任务增加的复杂度才有价值。服务器生成句柄，即第 04 课的模式，解决的是跨调用应用状态问题：例如购物车或已打开的应用会话，通过普通工具参数继续引用。`taskId` 恰好也是这种思路的一个实例，专门用于轮询单项延后执行的工作，而非无限期维持任意状态。
 
 ```figure
 mcpa-21-task-states
 ```
 
-## Interactive Lab
+## 交互实验（Interactive Lab）
 
-The figure lays out every status a task can reach and which call drives each move. Follow `working` up to `input_required` and notice that edge is labeled by what the server decided, not by a request the client sent; then follow the return edge back down, labeled by the one request the client actually sends, `tasks/update`. On the right, three terminal states fan out from `working`: completing because the work finished, cancelling because the client asked, or failing because a protocol error interrupted execution. All three are drawn with a dashed border to mark them terminal: once a task reaches one, `tasks/get` keeps returning that same snapshot.
+图中展示任务可能达到的各个状态，以及推动状态变化的操作。沿 `working` 向上追踪到 `input_required`，注意这条边描述服务器作出的判断，不对应客户端发送的某个请求；返回下方的边则标注客户端实际发送的 `tasks/update`。右侧从 `working` 分出三个终态：工作完成、响应客户端取消请求，以及执行遭遇协议错误而失败。三个终态都使用虚线边框。一旦进入其中之一，`tasks/get` 将继续返回相同快照。
 
-## Practice Lab
+## 实践实验（Practice Lab）
 
-Open `code/main.py`. `run_build_pipeline` is a single tool with the same input schema and the same job either way: install, test, and, once approved, deploy a project to an environment. What differs is only whether the caller declared `io.modelcontextprotocol/tasks`.
+打开 `code/main.py`。`run_build_pipeline` 始终是同一个工具，使用相同输入结构，完成相同工作：安装、测试，并在获准后将项目部署到指定环境。区别只在于调用方是否声明 `io.modelcontextprotocol/tasks`。
 
 ```bash
 python3 code/main.py
 ```
 
-Read the printed exchanges against the concept section above. A call without the extension finishes synchronously and reports that the deploy step needs the extension for approval; a call with the extension gets back `resultType: "task"` immediately. The lab advances the task explicitly between polls, the way a real worker would move forward between separate requests, rather than sleeping in a background thread, so every state transition in the transcript is deterministic and repeatable. Follow one `taskId` from its first `working` poll through `input_required`, through the `tasks/update` that supplies `{"approved": true}`, to the final `completed` poll, and compare the nested `result` there with what the no-extension call returned directly. Then find the two errors: `tasks/get` against a `taskId` that was never created comes back `-32602`, and that same, valid `taskId` polled by a client that dropped the extension declaration comes back `-32021`.
+对照上面的概念部分阅读打印出的交互。未声明扩展的调用同步完成，并报告部署步骤需要扩展支持才能进行批准；声明扩展的调用则立即得到 `resultType: "task"`。本实验在轮询之间显式推进任务，模拟真实工作进程在独立请求之间继续运行，而不在后台线程中休眠，因此报文中的每次状态变化都确定且可复现。追踪同一个 `taskId`：第一次轮询为 `working`，随后进入 `input_required`，通过 `tasks/update` 提交 `{"approved": true}`，最终轮询得到 `completed`。将终态中内嵌的 `result` 与未声明扩展时直接返回的结果比较。最后找出两类错误：对从未创建的 `taskId` 调用 `tasks/get` 返回 `-32602`；对有效 `taskId` 轮询，但客户端省略扩展声明时，返回 `-32021`。
 
-## Shipped Artifact
+## 交付物（Shipped Artifact）
 
-`outputs/long-running-work-patterns.md` is a decision reference: when to reach for a plain call, an MRTR round trip, a task, or a server-minted handle; the capability negotiation checklist; the `CreateTaskResult` fields; the polling and status rules, including the `tasks/get` versus nested `status` distinction; and a table of what the 2025-11-25 experimental methods were replaced by. Keep it next to a server's tool descriptions when a tool might not return before its caller's patience, or its transport's timeout, runs out.
+`outputs/long-running-work-patterns.md` 是一份决策参考：何时选择普通调用、MRTR 往返、任务或服务器生成句柄；能力协商检查清单；`CreateTaskResult` 字段；轮询和状态规则，尤其是 `tasks/get` 与内部 `status` 的区别；以及 2025-11-25 实验性方法的替代机制表。工具可能超出调用方耐心或传输超时限制时，可将它放在服务器工具描述旁边查阅。
 
-## Verify It
+## 验证结果（Verify It）
 
-Run the tests from the lesson directory:
+在本课目录运行测试：
 
 ```bash
 python3 -m unittest discover code/tests
 ```
 
-They check the claims in this lesson: a call without the extension still returns a normal result, a call with it returns a task handle, polling shows the status actually progress from `working` to `input_required`, the `input_required` snapshot surfaces a well-formed `inputRequests` entry, `tasks/update` resumes the task, a `completed` snapshot carries the original result shape inline, `tasks/cancel` moves a working task to `cancelled`, an unknown `taskId` is a protocol error, and the same task method without the declared capability is `-32021` instead. The repository's wire checker also validates the lesson's transcript against the 2026-07-28 rules:
+测试验证本课的主张：未声明扩展的调用仍返回普通结果；声明扩展的调用返回任务句柄；轮询可观察状态从 `working` 推进到 `input_required`；`input_required` 快照包含形态正确的 `inputRequests` 项；`tasks/update` 让任务继续；`completed` 快照内嵌原始结果；`tasks/cancel` 将运行中任务变为 `cancelled`；未知 `taskId` 产生协议错误；相同任务方法若缺少能力声明则返回 `-32021`。仓库的报文检查器还会按 2026-07-28 规则验证本课记录：
 
 ```bash
 python3 scripts/check_mcpa_wire.py certifications/mcpa/lessons/21-long-running-work-and-tasks
 ```
 
-## Capstone Connection
+## 与综合实践的联系（Capstone Connection）
 
-The capstone's audited tool call may run long enough, or need enough mid-flight approval, to justify becoming a task rather than a plain call. When it does, the same four questions from this lesson apply directly: has the client declared the extension on this request, has the server advertised it, is the handle durable before it is returned, and does every poll distinguish the wrapper's own `resultType` from the job's nested `status`.
+综合实践中的受审计工具调用，可能因为耗时或执行中的审批需求而采用任务。此时直接应用本课的四个问题：客户端是否在当前请求声明扩展？服务器是否发布扩展支持？返回句柄前，任务是否已经持久可查？每次轮询是否区分了封装层自身的 `resultType` 与作业内部的 `status`？
 
-## Key Terms
+## 关键术语（Key Terms）
 
-| Term | Meaning |
+| 术语（Term） | 含义（Meaning） |
 |------|---------|
-| `io.modelcontextprotocol/tasks` | The official extension identifier for durable, server-directed async work |
-| `CreateTaskResult` | The `resultType: "task"` response a server may return instead of a normal result |
-| `tasks/get` | Polls a full, current snapshot of one task by `taskId` |
-| `tasks/update` | Submits `inputResponses` for a task's outstanding `inputRequests` |
-| `tasks/cancel` | Signals cooperative cancellation intent for one task |
-| `input_required` | The task status meaning the server needs client input before it can continue |
-| `pollIntervalMs` | The server's current suggested minimum delay between polls |
-| `ttlMs` | The task's expiry duration measured from its creation |
-| Durable before return | The rule that a `taskId` must already resolve before it is handed to the client |
-| Cooperative cancellation | `tasks/cancel` records intent; the server is not obligated to stop the work |
+| `io.modelcontextprotocol/tasks` | 面向持久、由服务器决定创建的异步工作的官方扩展标识 |
+| `CreateTaskResult` | 服务器可用于替代普通结果的 `resultType: "task"` 响应 |
+| `tasks/get` | 根据 `taskId` 轮询单个任务完整的当前快照 |
+| `tasks/update` | 为任务尚未满足的 `inputRequests` 提交 `inputResponses` |
+| `tasks/cancel` | 向单个任务表达协作式取消意图 |
+| `input_required` | 表示服务器需要客户端输入后才能继续的任务状态 |
+| `pollIntervalMs` | 服务器当前建议的两次轮询之间的最短间隔 |
+| `ttlMs` | 从任务创建时刻起计算的存续时长 |
+| 返回前持久可查（Durable before return） | 将 `taskId` 交给客户端前，必须已能通过它找到任务的规则 |
+| 协作式取消（Cooperative cancellation） | `tasks/cancel` 记录取消意图；服务器不保证停止工作 |
 
-## Further Reading
+## 延伸阅读（Further Reading）
 
-- [Tasks, MCP extensions](https://modelcontextprotocol.io/extensions/tasks/overview)
-- [SEP-2663: Tasks Extension](https://modelcontextprotocol.io/seps/2663-tasks-extension)
-- [SEP-1686: Tasks (2025-11-25 experimental, historical record)](https://modelcontextprotocol.io/seps/1686-tasks)
-- [Stateful Tools, MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#stateful-tools)
-- `certifications/mcpa/research/mcp-2026-07-28-brief.md`, sections 4 and 14
-- `phases/13-tools-and-protocols/13-mcp-async-tasks`, which builds a task-backed worker with restart recovery and a shared durable store
+- [任务：MCP 扩展（Tasks）](https://modelcontextprotocol.io/extensions/tasks/overview)
+- [SEP-2663：任务扩展（Tasks Extension）](https://modelcontextprotocol.io/seps/2663-tasks-extension)
+- [SEP-1686：任务（2025-11-25 实验性版本，历史记录）](https://modelcontextprotocol.io/seps/1686-tasks)
+- [MCP 规范 2026-07-28：有状态工具（Stateful Tools）](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#stateful-tools)
+- `certifications/mcpa/research/mcp-2026-07-28-brief.md`，第 4、14 节
+- `phases/13-tools-and-protocols/13-mcp-async-tasks`，构建支持重启恢复与共享持久存储的任务工作进程

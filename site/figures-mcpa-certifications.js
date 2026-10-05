@@ -993,11 +993,11 @@
     }
     svg.appendChild(spot(boxes[1][0], boxes[1][1], boxes[1][2], boxes[1][3], D, 0.04, 0.10));
     var edges = [
-      [6, 105, 'needs input', [[95, 185], [95, 71]], BP, 0.10, 0.20, 0],
+      [6, 105, '需要输入', [[95, 185], [95, 71]], BP, 0.10, 0.20, 0],
       [132, 155, 'tasks/update', [[118, 71], [118, 185]], BP, 0.26, 0.36, 1],
-      [250, 128, 'work finishes', [[183, 193], [377, 42]], BP, 0.42, 0.54, 2],
+      [250, 128, '工作完成', [[183, 193], [377, 42]], BP, 0.42, 0.54, 2],
       [250, 169, 'tasks/cancel', [[183, 210], [377, 130]], MUTE, 0.64, 0.72, -1],
-      [250, 208, 'protocol error', [[183, 227], [377, 218]], MUTE, 0.70, 0.78, -1]
+      [250, 208, '协议错误', [[183, 227], [377, 218]], MUTE, 0.70, 0.78, -1]
     ];
     for (i = 0; i < edges.length; i++) {
       e = edges[i];
@@ -1005,9 +1005,9 @@
       svg.appendChild(send(e[3], D, e[5], e[6], e[4]));
       if (e[7] >= 0) svg.appendChild(spot(boxes[e[7]][0], boxes[e[7]][1], boxes[e[7]][2], boxes[e[7]][3], D, e[6], e[6] + 0.06));
     }
-    card(host, D, svg, 'Task Status Lifecycle', 'working pauses at input_required until tasks/update resumes it, then ends in one terminal status',
-      'State diagram of an MCP task. Working moves to input_required when the server needs client input, and back to working after a tasks/update call. Working moves to completed when the work finishes, to cancelled after tasks/cancel, or to failed on a protocol error. Completed, cancelled, and failed are terminal and shown with a dashed border.',
-      'Every tasks/get poll repeats a working snapshot until a terminal status arrives; that self-loop is not drawn. A cancel or a protocol error can also end a task directly from input_required. SEP-2663 inlines the completed result and the failed error into this same tasks/get response; there is no separate tasks/result call.');
+    card(host, D, svg, '任务状态生命周期', 'working 可暂停为 input_required，经 tasks/update 恢复，最终进入终态',
+      'MCP 任务状态图：服务器需要输入时，working 变为 input_required；tasks/update 提交答案后恢复 working。工作完成进入 completed，取消进入 cancelled，协议错误进入 failed；三个终态使用虚线边框。',
+      'tasks/get 在终态前持续返回任务快照，图中省略重复轮询的自环。任务也可从 input_required 直接取消或失败。SEP-2663 将最终结果与错误内嵌到同一个 tasks/get 响应，不再单独调用 tasks/result。');
   }
 
   function trustZonesFigure(host) {

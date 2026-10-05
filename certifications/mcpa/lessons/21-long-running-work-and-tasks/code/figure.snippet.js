@@ -15,11 +15,11 @@ function taskStateLifecycleFigure(host) {
     parts.push('<text class="l21t" x="' + b.tx + '" y="' + b.ty + '">' + b.label + '</text>');
   }
   var edges = [
-    ['95', '185', '95', '71', '6', '105', 'needs input'],
+    ['95', '185', '95', '71', '6', '105', '需要输入'],
     ['118', '71', '118', '185', '132', '155', 'tasks/update'],
-    ['183', '193', '377', '42', '250', '128', 'work finishes'],
+    ['183', '193', '377', '42', '250', '128', '工作完成'],
     ['183', '210', '377', '130', '250', '169', 'tasks/cancel'],
-    ['183', '227', '377', '218', '250', '208', 'protocol error']
+    ['183', '227', '377', '218', '250', '208', '协议错误']
   ];
   for (i = 0; i < edges.length; i++) {
     var e = edges[i];
@@ -29,16 +29,16 @@ function taskStateLifecycleFigure(host) {
   var shell = document.createElement('div');
   shell.className = 'mf-shell';
   shell.innerHTML = [
-    '<div class="mf-head"><strong>Task Status Lifecycle</strong> working pauses at input_required until tasks/update resumes it, then ends in one terminal status</div>',
+    '<div class="mf-head"><strong>任务状态生命周期</strong> working 可暂停为 input_required，经 tasks/update 恢复，最终进入终态</div>',
     '<div class="mf-body">',
-    '<svg viewBox="0 0 560 260" role="img" aria-label="State diagram of an MCP task. Working moves to input_required when the server needs client input, and back to working after a tasks/update call. Working moves to completed when the work finishes, to cancelled after tasks/cancel, or to failed on a protocol error. Completed, cancelled, and failed are terminal and shown with a dashed border.">',
+    '<svg viewBox="0 0 560 260" role="img" aria-label="MCP 任务状态图：服务器需要输入时，working 变为 input_required；tasks/update 提交答案后恢复 working。工作完成进入 completed，取消进入 cancelled，协议错误进入 failed；三个终态使用虚线边框。">',
     '<defs><marker id="l21arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="l21p" d="M0,0 L10,5 L0,10 Z"/></marker></defs>',
     '<style>.l21x{fill:var(--bg-surface,#eee);stroke:var(--ink-soft,#999);stroke-width:1.2}.l21f{stroke-dasharray:4,2}.l21t{fill:var(--ink,#111);font:12px var(--font-mono,monospace);text-anchor:middle}.l21a{stroke:var(--blueprint,#3553ff);stroke-width:1.6;fill:none}.l21p{fill:var(--blueprint,#3553ff)}.l21e{fill:var(--ink-mute,#666);font:11px var(--font-mono,monospace)}</style>',
     parts.join(''),
     '</svg>',
     '</div>',
-    '<div class="mf-caption">Every tasks/get poll repeats a working snapshot until a terminal status arrives; that self-loop is not drawn. A cancel or a protocol error can also end a task directly from input_required. SEP-2663 inlines the completed result and the failed error into this same tasks/get response; there is no separate tasks/result call.</div>'
+    '<div class="mf-caption">tasks/get 在终态前持续返回任务快照，图中省略重复轮询的自环。任务也可从 input_required 直接取消或失败。SEP-2663 将最终结果与错误内嵌到同一个 tasks/get 响应，不再单独调用 tasks/result。</div>'
   ].join('');
   host.appendChild(shell);
 }
-// register as: mcpa-21-task-states
+// 注册标识： mcpa-21-task-states
