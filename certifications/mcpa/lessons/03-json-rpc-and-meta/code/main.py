@@ -1,7 +1,8 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/03-json-rpc-and-meta/docs/en.md
-Classify JSON-RPC message shapes and validate _meta keys.
-Sources: JSON-RPC 2.0; MCP 2026-07-28 basic protocol and _meta rules; SEP-414.
+分类 JSON-RPC 消息结构并校验 _meta 键。
+来源：JSON-RPC 2.0；MCP 2026-07-28 基础协议与 _meta 规则；SEP-414。
+报文、错误、分类枚举和违规夹具保留原值，中文说明不改变校验行为。
 """
 
 from __future__ import annotations
@@ -224,7 +225,7 @@ def transcript() -> list[Any]:
 
 
 def demo() -> None:
-    print("classifying raw JSON-RPC messages")
+    print("分类原始 JSON-RPC 消息")
     samples = [
         ("request", {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {}}),
         ("notification", {"jsonrpc": "2.0", "method": "notifications/progress", "params": {}}),
@@ -235,7 +236,7 @@ def demo() -> None:
     for label, message in samples:
         print(f"  {label:16s} -> {classify_message(message)}")
 
-    print("\nchecking _meta key names against the prefix rules")
+    print("\n按照前缀规则检查 _meta 键名")
     keys = [
         "io.modelcontextprotocol/protocolVersion",
         "dev.mcp/experimentalHint",
@@ -248,10 +249,10 @@ def demo() -> None:
     for key in keys:
         print(f"  {key:42s} -> {meta_key_status(key)}")
 
-    print("\nrunning the envelope demo scenario")
+    print("\n运行消息封套演示场景")
     for message in run_scenario():
         if isinstance(message, dict) and "violation" in message:
-            print(f"  [violation] {message['violation']}")
+            print(f"  [违规示例] {message['violation']}")
             print("    " + json.dumps(message["message"], sort_keys=True)[:140])
         else:
             print("  " + json.dumps(message, sort_keys=True)[:140])

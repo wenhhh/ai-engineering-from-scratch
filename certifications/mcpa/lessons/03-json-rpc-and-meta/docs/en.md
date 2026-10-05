@@ -1,122 +1,122 @@
-# The JSON-RPC Envelope
+# JSON-RPC 消息封套（The JSON-RPC Envelope）
 
-> A server that has never talked to you before still has to know, from this one message alone, whether you expect an answer, which protocol version you speak, and where your metadata ends and your arguments begin.
+> 即使服务器此前从未与你通信，也必须仅凭当前这条消息判断：你是否期待回答、使用哪个协议版本，以及元数据在哪里结束、工具参数又从哪里开始。
 
 **Type:** Reference
 **Languages:** Python
-**Prerequisites:** Lesson 02
-**Time:** ~45 minutes
+**Prerequisites:** 第 02 课
+**Time:** ~45 分钟
 
-## Learning Objectives
+## 学习目标（Learning Objectives）
 
-- Classify any 2026-07-28 message on the wire as a request, a notification, a result response, or an error response, and state the id rule that makes each one what it is
-- Explain what resultType means, why complete and input_required are the two core values, and how a client must treat an unrecognized or an absent one
-- Validate a `_meta` key name against the prefix and name grammar, and tell a reserved MCP prefix from a merely similar one by checking its second label, not its first
-- Name the reserved `_meta` keys a request, a notification, and a result each carry, and the one exception the prefix rule makes for OpenTelemetry trace context
-- Explain why a request missing a required `_meta` field is rejected with `-32602`, and why no two MCP messages ever travel together in one batch
+- 将任意一条采用 2026-07-28 版本的线上消息归类为请求、通知、结果响应或错误响应，并说明区分它们的 id 规则
+- 解释 resultType 的含义、complete 与 input_required 成为两个核心取值的原因，以及客户端应如何处理无法识别或缺失的取值
+- 按照前缀与名称语法校验 `_meta` 键，检查前缀的第二个标签而非第一个，区分 MCP 保留前缀与外观相近的普通前缀
+- 列出请求、通知和结果各自携带的保留 `_meta` 键，并说明 OpenTelemetry 跟踪上下文为什么成为前缀规则的例外
+- 解释缺少必需 `_meta` 字段的请求为何以 `-32602` 被拒绝，以及 MCP 为何从不把两条消息放在同一个批次中传输
 
-## The Problem
+## 问题（The Problem）
 
-Lesson 02 showed one client discovering two servers it had never seen before and calling a tool on each. Underneath that exchange sits a smaller, sharper question the exam expects you to answer without hesitating: handed an arbitrary bag of JSON that just arrived over stdio or landed in a Streamable HTTP POST body, what kind of message is it, and what is a receiver allowed to assume about it?
+第 02 课展示了一个客户端如何发现两个此前从未接触过的服务器，并调用各自的工具。在这段交互之下，还有一个更基础、更明确的问题，考试要求你能够毫不迟疑地回答：面对刚从 stdio 收到、或刚到达 Streamable HTTP POST 请求体中的任意一份 JSON，它究竟是哪类消息？接收方可以对它做出哪些假设？
 
-JSON-RPC 2.0 gives MCP four shapes to choose from, and the specification is strict about how a receiver tells them apart, because a stateless server has no connection-level agreement to fall back on. There was never an opening handshake that pinned down "this connection speaks version X" or "this stream only carries requests from client Y." Every message has to carry enough of its own identity that a receiver processing it in isolation, quite possibly on a completely different replica of the server than the one that handled the message before it, reaches the same conclusion every time.
+JSON-RPC 2.0 为 MCP 提供了四种消息形态。由于无状态服务器无法依赖连接级约定，规范对接收方如何区分这些形态作出了严格要求。通信开始时并不存在一个握手过程，预先确定“这条连接使用版本 X”或“这条流只承载客户端 Y 的请求”。每条消息都必须携带足够的身份信息，使接收方在独立处理它时始终得出相同结论，即使处理它的服务器副本与处理上一条消息的副本完全不同。
 
-That self-description happens on two layers. The outer layer is the envelope itself: is this a request that expects a reply, a notification that does not, a result that finished the job, or an error that did not? Get the `id` field wrong and a server cannot tell a request from a notification, or a client cannot match a response back to the call that produced it. The inner layer is `_meta`, the property a request, a notification, or a result can use to carry protocol-level facts, such as which protocol version a request claims to speak, without those facts colliding with whatever the application itself happens to call `version` or `capabilities` in its own arguments. Get the `_meta` naming rules wrong and a server-specific field can silently shadow, or be shadowed by, a field the protocol itself depends on.
+这种自描述分为两层。外层是消息封套本身：这是期待回复的请求、不需要回复的通知、完成工作的结果，还是表示未能完成的错误？`id` 字段一旦出错，服务器就可能无法区分请求与通知，客户端也可能无法把响应关联回产生它的调用。内层是 `_meta`：请求、通知或结果通过这个属性携带协议级信息，例如请求声明的协议版本，同时避免与应用自己在参数中使用的 `version` 或 `capabilities` 等名称发生冲突。如果 `_meta` 命名不符合规则，服务器自定义字段就可能在没有明显提示的情况下覆盖协议所依赖的字段，或被这些字段覆盖。
 
-## The Concept
+## 概念（The Concept）
 
-**Four shapes, one rule each.** A request carries `id`, `method`, and optional `params`; the id must be a string or an integer, must never be `null`, and must not repeat an id the sender is still waiting to hear back about.
+**四种形态，各有关键规则。** 请求携带 `id`、`method` 和可选的 `params`；id 必须是字符串或整数，不能为 `null`，也不能与发送方仍在等待回复的请求 id 重复。
 
 ```json
 {"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "get_weather", "arguments": {"location": "Pune"}}}
 ```
 
-A notification carries `method` and optional `params`, and must not include an `id` at all. The receiver must not send any reply, ever, success or failure.
+通知携带 `method` 和可选的 `params`，但完全不能包含 `id`。无论成功还是失败，接收方都不能发送任何回复。
 
 ```json
 {"jsonrpc": "2.0", "method": "notifications/progress", "params": {"progressToken": 7, "progress": 1, "total": 2}}
 ```
 
-A result response echoes the request's `id` and carries a `result` object. That object must include a `resultType` field.
+结果响应回传请求的 `id`，并携带 `result` 对象。该对象必须包含 `resultType` 字段。
 
 ```json
 {"jsonrpc": "2.0", "id": 7, "result": {"resultType": "complete", "content": [{"type": "text", "text": "Pune: sunny, 26C"}], "isError": false}}
 ```
 
-An error response also echoes the request's `id`, except in the one case where the id could not be read at all because the request itself was too malformed to parse; it carries an `error` object with an integer `code` and a string `message`, and may add a `data` field.
+错误响应同样回传请求的 `id`，唯一例外是请求格式损坏到无法解析，以至于根本读不出 id 的情况。它携带一个 `error` 对象，其中包含整数 `code` 和字符串 `message`，还可以附加 `data` 字段。
 
 ```json
 {"jsonrpc": "2.0", "id": 3, "error": {"code": -32602, "message": "Missing required _meta field(s): io.modelcontextprotocol/protocolVersion"}}
 ```
 
-**resultType tells the client how to read what follows.** A value of `"complete"` means the result holds the final content and there is nothing more to do. A value of `"input_required"` means the result is an `InputRequiredResult`, the shape the multi round-trip pattern uses to ask the client for more before the original call can finish; that retry mechanic is its own lesson later in this route. Extensions may register further values, such as `"task"` for long-running work, but only when the client has advertised the matching capability. A client that receives a resultType it does not recognize must treat the result as invalid rather than guess at its shape, and a client talking to a server on an earlier protocol version that never sent resultType at all must treat the missing field as `"complete"`, which is the one piece of backward compatibility this otherwise strict rule makes room for.
+**resultType 告诉客户端如何解读后续内容。** `"complete"` 表示结果已经包含最终内容，无须继续操作。`"input_required"` 表示这是 `InputRequiredResult`，多轮往返模式通过这种结构向客户端索取更多信息，原始调用随后才能完成；相关重试机制将在本路线的后续课程中单独讲解。扩展可以注册其他取值，例如用于长时间任务的 `"task"`，但前提是客户端已经声明相应能力。收到无法识别的 resultType 时，客户端必须将结果视为无效，不能猜测其结构。如果对端使用从未发送 resultType 的更早协议版本，客户端则必须把缺失值当作 `"complete"`；这是这条严格规则为向后兼容保留的处理方式。
 
-**`_meta` keeps protocol facts out of the application's own namespace.** A `_meta` key has two parts: an optional prefix, and a name. When present, the prefix is one or more dot-separated labels followed by a slash; each label starts with a letter, ends with a letter or a digit, and may use letters, digits, or hyphens in between. The name, when non-empty, starts and ends with an alphanumeric character and may use letters, digits, hyphens, underscores, and dots in between. A prefix is reserved for MCP's own use whenever its second label, not its first, is `modelcontextprotocol` or `mcp`. That single word, second, is where most exam traps live: `io.modelcontextprotocol/protocolVersion` and `dev.mcp/anything` are both reserved, because `modelcontextprotocol` and `mcp` sit in the second position. `com.example.mcp/scanId` is not reserved, because its second label is `example`; `mcp` only shows up third. A key such as `mcp.example/thing`, where `mcp` is the first label and nothing reserved sits second, is not reserved by this rule either. Implementations are encouraged to use reverse DNS notation for their own prefixes, such as `com.example/` rather than `example.com/`, precisely so a namespace collision is a choice, not an accident.
+**`_meta` 将协议级信息与应用自己的命名空间分开。** `_meta` 键由可选前缀和名称两部分组成。存在前缀时，它包含一个或多个以点分隔的标签，并以斜杠结尾；每个标签以字母开头，以字母或数字结尾，中间可以包含字母、数字或连字符。名称非空时，必须以字母或数字开头和结尾，中间可以包含字母、数字、连字符、下划线和点。如果前缀的第二个标签为 `modelcontextprotocol` 或 `mcp`，这个前缀就保留给 MCP 使用。这里的“第二个”最容易成为考题陷阱：`io.modelcontextprotocol/protocolVersion` 和 `dev.mcp/anything` 都属于保留键，因为 `modelcontextprotocol` 和 `mcp` 位于第二个位置。`com.example.mcp/scanId` 则不保留，因为它的第二个标签为 `example`，`mcp` 直到第三个位置才出现。同样，`mcp.example/thing` 中的 `mcp` 位于第一个标签，第二个位置没有保留名称，因此也不受这条规则保留。规范鼓励实现为自己的前缀采用反向 DNS 记法，例如使用 `com.example/` 而非 `example.com/`，让命名空间冲突成为可明确判断的设计选择，避免意外碰撞。
 
-**Every request states its own version and capabilities; every result may say who answered.** Three `_meta` keys under `io.modelcontextprotocol/` matter on every request: `protocolVersion` (a string, required), `clientCapabilities` (an object, required, and allowed to be empty), and `clientInfo` (an `Implementation` naming the client, not strictly required but expected on every request unless a client is deliberately configured to omit it). A fourth, `logLevel`, opts a single request into log notifications for the deprecated logging feature; a later lesson on deprecated client features covers it in full. A request missing either required field is malformed, and a conformant server must reject it with JSON-RPC error `-32602` and, on an HTTP transport, a `400 Bad Request` status. On the way back, a server should attach `io.modelcontextprotocol/serverInfo` to a result's `_meta` so the response names the implementation that produced it. Both `clientInfo` and `serverInfo` are self-reported by whichever side sends them and are never verified by the protocol; they exist for display, logging, and debugging, and a server or a gateway that lets either one influence an authorization or routing decision has confused a courtesy field for a credential.
+**每个请求声明自己的版本和能力；每个结果可以说明由谁作答。** 每个请求都需要关注 `io.modelcontextprotocol/` 下的三个 `_meta` 键：`protocolVersion` 是必需的字符串；`clientCapabilities` 是必需的对象，允许为空；`clientInfo` 是描述客户端名称等信息的 `Implementation`，虽然不是严格必需，但除非客户端被明确配置为省略它，否则预期每个请求都应携带。第四个键 `logLevel` 为单次请求启用已弃用日志功能的通知，后续关于已弃用客户端功能的课程会完整介绍。缺少任一必需字段都会使请求格式无效，符合规范的服务器必须返回 JSON-RPC 错误 `-32602`；使用 HTTP 传输时，还必须返回 `400 Bad Request` 状态。返回结果时，服务器应在结果的 `_meta` 中附加 `io.modelcontextprotocol/serverInfo`，标明生成响应的实现。`clientInfo` 与 `serverInfo` 都由发送方自行报告，协议从不验证它们；这些字段用于展示、日志和调试。服务器或网关若让其中任何一个字段影响授权或路由决策，就混淆了说明性信息与身份凭据。
 
-**A short list of other keys is reserved outright.** `progressToken`, carried without any prefix, opts a request into progress notifications. `io.modelcontextprotocol/subscriptionId` appears on every notification delivered over a `subscriptions/listen` stream so the client can tell which subscription produced it, a mechanic a later lesson on notifications and subscriptions builds out fully. The keys `traceparent`, `tracestate`, and `baggage` are the one deliberate exception to the prefix rule: OpenTelemetry's own trace-context convention expects those exact bare names, so MCP reserves them without a namespace prefix rather than break interoperability with existing tracing tooling, a choice documented in SEP-414.
+**还有少量键直接被保留。** 不带前缀的 `progressToken` 用于让请求接收进度通知。经由 `subscriptions/listen` 流交付的每条通知都携带 `io.modelcontextprotocol/subscriptionId`，使客户端能够识别产生通知的订阅；后续通知与订阅课程会完整展开这一机制。`traceparent`、`tracestate` 和 `baggage` 则是前缀规则中有意设置的例外：OpenTelemetry 的跟踪上下文约定要求使用这些确切的裸键名，因此 MCP 直接保留它们，不添加命名空间前缀，以兼容现有跟踪工具。SEP-414 记录了这一选择。
 
-**No message ever travels with company.** JSON-RPC batching was removed from MCP in the 2025-06-18 revision and has not returned. On Streamable HTTP, one POST body carries exactly one request or one notification; on stdio, one newline-delimited line carries exactly one message. If a client has three requests ready to go, it sends three POST bodies, not one array of three.
+**每次只传输一条消息。** MCP 在 2025-06-18 版本中移除了 JSON-RPC 批处理，此后没有重新引入。在 Streamable HTTP 中，一个 POST 请求体只携带一个请求或一个通知；在 stdio 中，每一条以换行符分隔的记录只携带一条消息。客户端准备好三个请求时，应发送三个 POST 请求体，不能把三者放入同一个数组发送。
 
 ```figure
 mcpa-03-envelope
 ```
 
-## Interactive Lab
+## 交互实验（Interactive Lab）
 
-The figure's top row lines up the four shapes side by side with the field each one lives or dies by: a request's non-null id, a notification's complete absence of one, a result's resultType, an error's code and message. The bottom half zooms into a single `_meta` key twice, splitting each one at the slash into its labels and its name. `io.modelcontextprotocol/protocolVersion` highlights its second label, `modelcontextprotocol`, to show why it is reserved. `com.example.mcp/scanId` highlights its second label too, but that label is `example`, so nothing is reserved even though `mcp` does appear later in the string. Read the two highlighted rows side by side and the trap explains itself: position, not presence, decides whether a prefix belongs to MCP.
+图的上半部分并列展示四种消息形态及其关键字段：请求必须有非空 id，通知必须完全没有 id，结果需要 resultType，错误需要 code 和 message。下半部分放大了两个 `_meta` 键，分别以斜杠为界拆成前缀标签与名称。`io.modelcontextprotocol/protocolVersion` 高亮第二个标签 `modelcontextprotocol`，说明它为何被保留。`com.example.mcp/scanId` 也高亮第二个标签，但该标签为 `example`，因此即使后面出现 `mcp`，这个前缀也不保留。并排查看两行高亮内容就能理解陷阱：决定前缀是否属于 MCP 的是标签位置，仅仅出现相同文字还不够。
 
-## Practice Lab
+## 实践实验（Practice Lab）
 
-Open `code/main.py`. It has no network calls and no SDK, just the message shapes this lesson teaches. `classify_message` looks at a raw dict and returns `"request"`, `"notification"`, `"result"`, `"error"`, or `"invalid"`, using exactly the id rule described above: a `method` with no `id` is a notification, a `method` with a well-formed id is a request, and a `method` with a `null` id is neither, so it comes back invalid. `meta_key_status` takes a key string and returns `"reserved"`, `"free"`, or `"invalid"`, applying the prefix grammar and the second-label rule to decide.
+打开 `code/main.py`。它没有网络调用，也不使用 SDK，只实现本课介绍的消息结构。`classify_message` 检查原始字典，依据上文的 id 规则返回 `"request"`、`"notification"`、`"result"`、`"error"` 或 `"invalid"`：有 `method` 而没有 `id` 的消息是通知；有 `method` 且 id 合法的消息是请求；有 `method` 但 id 为 `null` 的消息不属于前两者，因此判为无效。`meta_key_status` 接收一个键字符串，应用前缀语法和第二标签规则，返回 `"reserved"`、`"free"` 或 `"invalid"`。
 
 ```bash
 python3 code/main.py
 ```
 
-Read the printed classification list against the concept section first, then watch `run_scenario` play out a short exchange: a well-formed `tools/call` request answered with a complete result, a `notifications/progress` notification that gets no reply, and three deliberate mistakes the wire checker treats as violations rather than as real traffic, each labeled with the reason it is wrong. One is a notification carrying an id it should never have. One is a request whose id is `null`. One is a request whose `_meta` is missing entirely; that one is followed by the real `-32602` error a conformant server sends back, produced by the same `handle_request` function the well-formed call used. Change the missing field to `clientCapabilities` instead of `protocolVersion` and rerun to see the error message name the other key.
+先将输出的分类列表与概念部分对照，再观察 `run_scenario` 演示的短交互：合法的 `tools/call` 请求收到完整结果，`notifications/progress` 通知没有回复，还有三个故意构造的错误。报文检查器将它们识别为违规示例，不当作真实流量，每个示例都标注了错误原因。其中一个通知携带了本不该存在的 id；一个请求的 id 为 `null`；另一个请求完全缺少 `_meta`。最后一种错误后面紧跟符合规范的服务器实际应返回的 `-32602` 响应，由处理合法调用的同一个 `handle_request` 函数生成。把缺失字段从 `protocolVersion` 改为 `clientCapabilities` 后重新运行，观察错误消息如何指出另一个键。
 
-## Shipped Artifact
+## 交付物（Shipped Artifact）
 
-`outputs/message-shapes-reference.md` is a one-page reference for the four message shapes, the resultType values, the `_meta` grammar with the second-label test spelled out, and the full reserved-key table, each row citing the brief. Keep it open while reading raw MCP traffic; it answers "is this shape valid" and "is this key mine to use" faster than paging back through the specification.
+`outputs/message-shapes-reference.md` 提供一页速查资料，包含四种消息结构、resultType 取值、明确说明第二标签检查的 `_meta` 语法，以及完整保留键表。表中每行都引用研究简报。查看原始 MCP 流量时可将它保持打开，比反复翻查规范更快地回答“这个结构是否合法”和“这个键是否可由我使用”。
 
-## Verify It
+## 验证结果（Verify It）
 
-Run the tests from the lesson directory:
+在本课目录运行测试：
 
 ```bash
 python3 -m unittest discover code/tests
 ```
 
-They check the claims in this lesson: all four shapes classify correctly, a null request id and an id-bearing notification are both rejected, a result without resultType is flagged, `io.modelcontextprotocol/protocolVersion` and `dev.mcp/anything` come back reserved while `com.example.mcp/anything` comes back free, the four bare reserved keys are recognized, a malformed key name is invalid, a request missing `protocolVersion` or missing `clientCapabilities` each comes back as `-32602`, a well-formed request completes normally, and every unwrapped result in the transcript carries a resultType. The repository's wire checker validates the same transcript against the full set of 2026-07-28 rules, including how the three deliberate violations are wrapped:
+测试验证本课的各项主张：四种结构都能正确分类；id 为 null 的请求和携带 id 的通知均被拒绝；缺少 resultType 的结果被标记；`io.modelcontextprotocol/protocolVersion` 与 `dev.mcp/anything` 判为保留，而 `com.example.mcp/anything` 判为可用；四个不带前缀的保留键可以被识别；格式损坏的键名判为无效；请求无论缺少 `protocolVersion` 还是 `clientCapabilities`，都会得到 `-32602`；合法请求正常完成；报文记录中所有未加包装的结果都包含 resultType。仓库的报文检查器还会依据完整的 2026-07-28 规则验证同一记录，包括三个故意违规示例的包装方式：
 
 ```bash
 python3 scripts/check_mcpa_wire.py certifications/mcpa/lessons/03-json-rpc-and-meta
 ```
 
-## Capstone Connection
+## 与综合实践的联系（Capstone Connection）
 
-Lesson 04 builds statelessness directly on top of the envelope this lesson defines: a server can only treat every request as self-contained because every request already carries its own version and capabilities in `_meta`, with nothing left over to infer from the connection. Lesson 18's error taxonomy assumes you already know that `-32602` is the code a malformed `_meta` produces and that an error response's `data` field is optional. The capstone's end-to-end exchange opens with a request built exactly like the one in this lesson's practice lab, `_meta` and all, and nothing later in the route works if that first envelope is wrong.
+第 04 课在本课定义的消息封套之上构建无状态模型：每个请求已经通过 `_meta` 携带自己的版本和能力，服务器才可以将其独立处理，无须再从连接推断其他信息。第 18 课的错误分类则假定你已经知道：无效 `_meta` 产生 `-32602`，错误响应的 `data` 字段可省略。综合实践的端到端交互从一个与本课实践实验结构完全相同的请求开始，其中也包含 `_meta`；如果第一个消息封套就不正确，后续路线便无法正常工作。
 
-## Key Terms
+## 关键术语（Key Terms）
 
-| Term | Meaning |
+| 术语（Term） | 含义（Meaning） |
 |------|---------|
-| Request | A message with `id`, `method`, and optional `params`; expects exactly one reply |
-| Notification | A message with `method` and optional `params`, never an `id`; gets no reply |
-| Result response | A reply that echoes the request id and carries a `result` object with resultType |
-| Error response | A reply that carries an `error` object with an integer `code` and a string `message` |
-| resultType | The field naming what kind of result this is: complete, input_required, or an extension value |
-| `_meta` | The property carrying protocol-level metadata, keyed by an optional dotted prefix plus a name |
-| Reserved prefix | A `_meta` prefix whose second dot-separated label is `modelcontextprotocol` or `mcp` |
-| protocolVersion | The required `_meta` field naming the protocol version a request speaks |
-| clientCapabilities | The required `_meta` field naming the capabilities relevant to one request |
-| Self-reported field | clientInfo and serverInfo: sender-supplied identity, never verified, never a security signal |
+| 请求（Request） | 包含 `id`、`method` 和可选 `params` 的消息；期待恰好一次回复 |
+| 通知（Notification） | 包含 `method` 和可选 `params`，但不能有 `id` 的消息；不接收回复 |
+| 结果响应（Result response） | 回传请求 id，并携带含 resultType 的 `result` 对象的回复 |
+| 错误响应（Error response） | 携带 `error` 对象的回复，其中包含整数 `code` 和字符串 `message` |
+| resultType | 标识结果类别的字段：complete、input_required 或某个扩展值 |
+| `_meta` | 承载协议级元数据的属性，其键由可选的点分前缀与名称组成 |
+| 保留前缀（Reserved prefix） | 第二个点分标签为 `modelcontextprotocol` 或 `mcp` 的 `_meta` 前缀 |
+| protocolVersion | 声明请求所用协议版本的必需 `_meta` 字段 |
+| clientCapabilities | 声明与当前请求相关能力的必需 `_meta` 字段 |
+| 自报字段（Self-reported field） | clientInfo 与 serverInfo：由发送方提供、从未验证的身份信息，不能作为安全信号 |
 
-## Further Reading
+## 延伸阅读（Further Reading）
 
-- [MCP specification 2026-07-28, Base Protocol](https://modelcontextprotocol.io/specification/2026-07-28/basic), especially Messages and the `_meta` general field
-- [SEP-414, OpenTelemetry trace context in `_meta`](https://modelcontextprotocol.io/seps/414-request-meta)
-- [TypeScript schema, source of truth for every message shape](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/schema/2026-07-28/schema.ts)
-- `certifications/mcpa/research/mcp-2026-07-28-brief.md`, sections 2 and 3
+- [MCP 规范 2026-07-28：基础协议（Base Protocol）](https://modelcontextprotocol.io/specification/2026-07-28/basic)，重点阅读消息与 `_meta` 通用字段部分
+- [SEP-414：`_meta` 中的 OpenTelemetry 跟踪上下文](https://modelcontextprotocol.io/seps/414-request-meta)
+- [TypeScript 模式：所有消息结构的权威定义](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/schema/2026-07-28/schema.ts)
+- `certifications/mcpa/research/mcp-2026-07-28-brief.md`，第 2、3 节

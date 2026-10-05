@@ -292,14 +292,14 @@
   function envelopeFigure(host) {
     var D = 8;
     var shapes = [
-      ['request', 'id required', 'not null'],
-      ['notification', 'no id field', 'no reply sent'],
-      ['result', 'id matches call', 'has resultType'],
-      ['error', 'id if readable', 'code + message']
+      ['请求', '必须有 id', '不能为 null'],
+      ['通知', '不能有 id', '不发送回复'],
+      ['结果', 'id 对应请求', '包含 resultType'],
+      ['错误', '可读时回传 id', 'code + message']
     ];
     var cardW = 120, gap = 12, startX = 18;
     var svg = stage(560, 220);
-    svg.appendChild(txt(18, 14, 'four message shapes share one envelope', INK, BOLD));
+    svg.appendChild(txt(18, 14, '四种消息结构共用消息封套', INK, BOLD));
     var i, x, a;
     for (i = 0; i < shapes.length; i++) {
       x = startX + i * (cardW + gap);
@@ -311,24 +311,24 @@
         txt(x + 8, 80, shapes[i][2], MUTE)
       ], x + cardW / 2, 57, D, a));
     }
-    svg.appendChild(txt(18, 112, 'is a _meta key reserved for MCP?', INK, BOLD));
+    svg.appendChild(txt(18, 112, '_meta 键是否保留给 MCP？', INK, BOLD));
     svg.appendChild(pop([rct(36.6, 124, 157.2, 16, 'none', BP, { 'fill-opacity': 0.22 })], 115.2, 132, D, 0.47, 0.54));
     svg.appendChild(show(grp([
       txt(18, 136, 'io.', SOFT, { 'font-size': 12 }),
       txt(39.6, 136, 'modelcontextprotocol', INK, { 'font-size': 12, 'font-weight': 700 }),
       txt(190.8, 136, '/protocolVersion', SOFT, { 'font-size': 12 })
     ]), D, 0.4, 0.46));
-    svg.appendChild(show(txt(18, 154, 'second label is modelcontextprotocol: reserved', MUTE), D, 0.55, 0.61));
+    svg.appendChild(show(txt(18, 154, '第二标签为 modelcontextprotocol：保留', MUTE), D, 0.55, 0.61));
     svg.appendChild(pop([rct(43.8, 170, 56.4, 16, 'none', RULE, { 'fill-opacity': 0.6 })], 72, 178, D, 0.72, 0.79));
     svg.appendChild(show(grp([
       txt(18, 182, 'com.', SOFT, { 'font-size': 12 }),
       txt(46.8, 182, 'example', INK, { 'font-size': 12, 'font-weight': 700 }),
       txt(97.2, 182, '.mcp/scanId', SOFT, { 'font-size': 12 })
     ]), D, 0.65, 0.71));
-    svg.appendChild(show(txt(18, 200, 'second label is example, not mcp: not reserved', MUTE), D, 0.8, 0.86));
-    card(host, D, svg, 'The JSON-RPC Envelope', 'four message shapes and the _meta key anatomy',
-      'Top row: four message shape cards, request, notification, result, and error, each with the field that defines it. Bottom: two _meta keys split into prefix labels and a name, with the second label highlighted. io dot modelcontextprotocol is reserved because its second label is modelcontextprotocol. com dot example dot mcp is not reserved because its second label is example.',
-      'A request always carries a non-null id, a notification never carries one, and a result or error echoes the id it answers. A _meta key is reserved for MCP only when its second dot-separated label is modelcontextprotocol or mcp, wherever mcp itself might also appear.');
+    svg.appendChild(show(txt(18, 200, '第二标签为 example：不保留', MUTE), D, 0.8, 0.86));
+    card(host, D, svg, 'JSON-RPC 消息封套', '四种消息结构与 _meta 键的组成',
+      '上方：请求、通知、结果和错误四种消息卡片，分别列出关键字段。下方：两个 _meta 键拆为前缀标签和名称，并高亮第二个标签。io.modelcontextprotocol 的第二标签为 modelcontextprotocol，因此保留；com.example.mcp 的第二标签为 example，因此不保留。',
+      '请求必须携带非 null 的 id，通知不能携带 id，结果或错误回传所回答请求的 id。只有 _meta 键前缀的第二个点分标签为 modelcontextprotocol 或 mcp 时，该前缀才保留给 MCP；mcp 在其他位置出现不影响判断。');
   }
 
   function statelessRequestsFigure(host) {
