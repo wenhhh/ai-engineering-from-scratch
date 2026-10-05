@@ -383,10 +383,10 @@
 
   function eraMatrixFigure(host) {
     var D = 8;
-    var mid = [['DiscoverResult', 95], ['-32022 (recognized)', 280], ['other error / timeout', 465]];
-    var out = [['Modern: use it', 95], ['Modern: retry version', 280], ['Legacy: use initialize', 465]];
+    var mid = [['DiscoverResult', 95], ['-32022（可识别）', 280], ['其他错误 / 超时', 465]];
+    var out = [['现代：直接使用', 95], ['现代：换版本重试', 280], ['旧版：用 initialize', 465]];
     var svg = stage(560, 210);
-    svg.appendChild(pop([rct(190, 10, 180, 30), txt(207, 29, 'server/discover probe')], 280, 25, D, 0.03, 0.1));
+    svg.appendChild(pop([rct(190, 10, 180, 30), txt(207, 29, 'server/discover 探测')], 280, 25, D, 0.03, 0.1));
     var i, cx, t;
     for (i = 0; i < mid.length; i++) {
       cx = mid[i][1];
@@ -397,12 +397,12 @@
       svg.appendChild(pop([rct(cx - 85, 150, 170, 28, BP, SURF, { 'stroke-width': 1.2 }), txt(cx - 77, 168, out[i][0])], cx, 164, D, t + 0.14, t + 0.19));
     }
     svg.appendChild(show(grp([
-      txt(18, 193, 'Era is a property of the server: cache the decision per', SOFT),
-      txt(18, 206, 'process (stdio) or origin (HTTP).', SOFT)
+      txt(18, 193, '时代属于服务器属性，按以下范围缓存判断：', SOFT),
+      txt(18, 206, '进程（stdio）或源站（HTTP）。', SOFT)
     ]), D, 0.76, 0.82));
-    card(host, D, svg, 'Protocol Era Probe', 'one server/discover probe, three outcomes, no handshake required to ask',
-      'A server/discover probe fans out to three outcomes: a DiscoverResult means the server is modern, a recognized -32022 UnsupportedProtocolVersion error means modern with a different version to retry, and any other error or a timeout means legacy, falling back to the initialize handshake.',
-      'The same probe sorts every stdio server into modern, modern with a different version, or legacy. A recognized modern error never falls back; only an unrecognized error or a timeout does.');
+    card(host, D, svg, '协议时代探测', '一次 server/discover 探测，三种结果，无须预先握手',
+      'server/discover 探测产生三类结果：DiscoverResult 表示现代服务器；可识别的 -32022 UnsupportedProtocolVersion 错误表示现代服务器需要以其他版本重试；其他错误或超时则按旧版处理，回退到 initialize 握手。',
+      '同一探测将 stdio 服务器分为现代、不同版本的现代和旧版。可识别的现代错误不会触发回退；只有无法识别的错误或超时才会回退。');
   }
 
   function topologyFigure(host) {

@@ -1,7 +1,8 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/05-protocol-eras-and-compatibility/docs/en.md
-A dual-era client probing modern, modern-with-a-different-version, and legacy stdio servers.
-Sources: MCP 2026-07-28 versioning, stdio transport, and Streamable HTTP transport pages.
+双时代客户端探测现代、不同版本的现代及旧版 stdio 服务器。
+来源：MCP 2026-07-28 的版本、stdio 与 Streamable HTTP 传输页面。
+旧版报文包装、虚构后续版本及错误字符串保持原值；本课不发起真实网络请求。
 """
 
 from __future__ import annotations
@@ -243,14 +244,14 @@ def _preview(entry: Any) -> str:
 
 def demo() -> None:
     client, result = run_scenario()
-    print("modern server probe:               ", result["modern"])
-    print("modern-other-version server probe:  ", result["modern_other"])
-    print("legacy server probe (bad error):    ", result["legacy_error"])
-    print("legacy server probe (timeout):      ", result["legacy_timeout"])
-    print("second probe of modern server:      ", result["modern_cached"], "(served from cache, no new request)")
-    print("\nmodern-only server rejecting a legacy initialize:")
+    print("现代服务器探测：              ", result["modern"])
+    print("其他现代版本服务器探测：      ", result["modern_other"])
+    print("旧版服务器探测（未知错误）：  ", result["legacy_error"])
+    print("旧版服务器探测（超时）：      ", result["legacy_timeout"])
+    print("再次探测现代服务器：          ", result["modern_cached"], "（读取缓存，不发送新请求）")
+    print("\n现代专用服务器拒绝旧版 initialize：")
     print(" ", json.dumps(result["reject_response"], sort_keys=True))
-    print("\nfull transcript")
+    print("\n完整报文记录")
     for entry in client.log:
         print("  " + _preview(entry))
 

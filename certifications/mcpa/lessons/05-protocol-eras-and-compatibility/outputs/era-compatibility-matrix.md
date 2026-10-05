@@ -1,57 +1,57 @@
-# Protocol Era Compatibility Matrix
+# 协议时代兼容性矩阵（Protocol Era Compatibility Matrix）
 
-A one-page reference for the MCPA "MCP Fundamentals" domain, aligned to MCP 2026-07-28.
+面向 MCPA“MCP 基础”领域的一页参考，对齐 MCP 2026-07-28。
 
-## Revision timeline
+## 版本时间线
 
-| Revision | Era | Headline change |
+| 版本 | 时代 | 主要变化 |
 |---|---|---|
-| 2024-11-05 | Legacy | First public revision: stdio and HTTP+SSE transports, plus the legacy handshake that opened every connection. |
-| 2025-03-26 | Legacy | Streamable HTTP replaces HTTP+SSE; OAuth 2.1 authorization; tool annotations; audio content. |
-| 2025-06-18 | Legacy | Structured tool output; resource links; elicitation; OAuth resource server classification; MCP-Protocol-Version header; JSON-RPC batching removed. |
-| 2025-11-25 | Legacy | Icons; incremental scope consent; tool name guidance; URL mode elicitation; experimental tasks; validation errors become tool execution errors. |
-| 2026-07-28 | Modern | Stateless core, no more handshake or sessions; adds server/discover, Multi Round-Trip Requests, resultType, and subscriptions/listen; moves tasks to an extension; deprecates roots, sampling, logging, and Dynamic Client Registration. |
+| 2024-11-05 | 旧版（Legacy） | 首个公开版本：stdio 与 HTTP+SSE 传输，以及每次建立连接时的旧式握手。 |
+| 2025-03-26 | 旧版（Legacy） | Streamable HTTP 替代 HTTP+SSE；引入 OAuth 2.1 授权、工具注解与音频内容。 |
+| 2025-06-18 | 旧版（Legacy） | 结构化工具输出、资源链接、信息征询、OAuth 资源服务器分类、MCP-Protocol-Version 请求头；移除 JSON-RPC 批处理。 |
+| 2025-11-25 | 旧版（Legacy） | 图标、增量权限范围同意、工具命名指引、URL 模式信息征询、实验性任务；校验错误成为工具执行错误。 |
+| 2026-07-28 | 现代（Modern） | 无状态核心，移除握手和会话；增加 server/discover、多轮往返请求、resultType 和 subscriptions/listen；任务移入扩展；弃用 roots、sampling、logging 和动态客户端注册。 |
 
-## Terms
+## 术语
 
-- **Modern**: 2026-07-28 and later. Version, identity, and capabilities travel as per-request metadata.
-- **Legacy**: 2025-11-25 and earlier. A connection opens with a handshake that creates a session.
-- **Dual-era**: an implementation that supports both, with an explicit era decision before parsing.
+- **现代（Modern）**：2026-07-28 及后续版本。版本、身份与能力通过每请求元数据传递。
+- **旧版（Legacy）**：2025-11-25 及更早版本。连接以创建会话的握手开始。
+- **双时代（Dual-era）**：同时支持两者的实现，在解析前明确判定时代。
 
-## The stdio probe
+## stdio 探测
 
-Send `server/discover` before any other request, carrying the client's preferred version in `_meta`:
+发送其他请求前，先发送 `server/discover`，在 `_meta` 中携带客户端首选版本：
 
-1. A `DiscoverResult` comes back: the server is modern. Use a version from `supportedVersions`.
-2. A recognized modern error comes back (for example `UnsupportedProtocolVersionError`, code -32022): the server is modern but wants a different version. Retry with one of `data.supported`. Do not fall back.
-3. Any other error, or no answer within a reasonable timeout: the server is legacy. Fall back to the legacy handshake.
+1. 返回 `DiscoverResult`：服务器属于现代时代。从 `supportedVersions` 中选择版本。
+2. 返回可识别的现代错误（例如 `UnsupportedProtocolVersionError`，代码 -32022）：服务器属于现代时代，但需要其他版本。从 `data.supported` 中选择版本重试，不回退。
+3. 其他错误，或在合理超时内没有回答：按旧版服务器处理，回退到旧版握手。
 
-Never key the fallback to one specific error code: an unrecognized error and a timeout both mean the same thing.
+不能把回退绑定到某个特定错误码：无法识别的错误和超时具有相同的时代判断结果。
 
-## The HTTP probe
+## HTTP 探测
 
-Attempt a modern request first. On `400 Bad Request`, read the body before deciding:
+先尝试现代请求。收到 `400 Bad Request` 时，先读正文再判断：
 
-- A recognized modern JSON-RPC error in the body: the server is modern. Retry or correct the request; do not fall back.
-- An empty body, or a body that is not a recognized modern error: the server is legacy. Fall back to the legacy handshake, and possibly further to the deprecated HTTP+SSE transport.
+- 正文中有可识别的现代 JSON-RPC 错误：仍为现代服务器。重试或修正请求，不回退。
+- 正文为空，或不是可识别的现代错误：按旧版处理。回退到旧版握手，还可能继续回退到已弃用的 HTTP+SSE 传输。
 
-## Compatibility matrix
+## 兼容性矩阵
 
-| Client | Server | Outcome |
+| 客户端 | 服务器 | 结果 |
 |---|---|---|
-| Modern | Modern | Works. server/discover is optional; a version mismatch surfaces as UnsupportedProtocolVersionError and the client retries with a mutually supported version. |
-| Modern | Legacy | Fails. The legacy server has no per-request metadata to read; a dual-era probe would have caught this before the request that mattered. |
-| Dual-era | Modern | Works. The probe returns a DiscoverResult or a recognized modern error, so the client stays modern. |
-| Dual-era | Legacy | Works. The probe returns an unrecognized error or times out, so the client falls back to the legacy handshake. |
-| Legacy | Modern | Fails. The legacy client's opening request is a method the modern server does not implement, and it lacks the metadata a modern server requires. |
-| Legacy | Dual-era | Works. The server answers the legacy handshake and serves that client under the negotiated legacy revision. |
-| Legacy | Legacy | Works, entirely under the legacy revision's own rules. |
+| 现代 | 现代 | 可用。server/discover 可选；版本不匹配表现为 UnsupportedProtocolVersionError，客户端使用双方共同支持的版本重试。 |
+| 现代 | 旧版 | 失败。旧版服务器不按每请求元数据处理；双时代探测本可在重要请求之前发现这一差异。 |
+| 双时代 | 现代 | 可用。探测返回 DiscoverResult 或可识别的现代错误，客户端继续使用现代路径。 |
+| 双时代 | 旧版 | 可用。探测返回无法识别的错误或超时，客户端回退到旧版握手。 |
+| 旧版 | 现代 | 失败。旧版客户端的开场请求调用了现代服务器未实现的方法，也缺少现代服务器必需的元数据。 |
+| 旧版 | 双时代 | 可用。服务器回答旧版握手，并按协商出的旧版本服务该客户端。 |
+| 旧版 | 旧版 | 可用，完全遵守对应旧版本自身的规则。 |
 
-## Remember for the exam
+## 考试要点
 
-- There is no handshake and no session in 2026-07-28; every request is self-describing.
-- The era decision is a property of the server, cached per process (stdio) or origin (HTTP), and may be re-probed if it later fails.
-- A modern-only server should still name its supported versions in any error it returns to a legacy connection attempt, since a legacy-only client has no other way to learn what would work.
-- A recognized modern error never triggers a legacy fallback. Only an unrecognized error or a timeout does.
+- 2026-07-28 没有握手和会话，每个请求都能自描述。
+- 时代判断描述服务器，按进程（stdio）或源站（HTTP）缓存；后来失效时可以重新探测。
+- 现代专用服务器在拒绝旧版连接尝试时，仍应在错误中列出支持版本，因为仅支持旧版的客户端没有其他办法得知可用版本。
+- 可识别的现代错误从不触发旧版回退；只有无法识别的错误或超时才触发。
 
-Source: `certifications/mcpa/research/mcp-2026-07-28-brief.md`, sections 1 and 6.
+来源：`certifications/mcpa/research/mcp-2026-07-28-brief.md`，第 1、6 节。
