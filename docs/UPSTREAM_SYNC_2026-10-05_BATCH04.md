@@ -1,5 +1,7 @@
 # 增量汉化：2026-10-05，第 4 批
 
+> 最新进度见[第 5 批报告](UPSTREAM_SYNC_2026-10-06_BATCH05.md)：MCPA 00—26 已登记，下一课为 27；下文保留为历史记录。
+
 ## 当前状态
 
 从中文提交 `71ff8d9fc822ab2bada2f8574f21d65d5e47b5e9` 接续，在 `/workspace/ai-engineering-from-scratch` 的 `translation/zh-cn-full` 分支完成 MCPA 第 15—20 课本批汉化。英文上游固定为 `c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca`，未重新抓取或切换上游快照，原第 00—14 课的 90 条文件回执全部复核一致。

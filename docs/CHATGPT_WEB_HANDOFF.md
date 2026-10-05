@@ -1,8 +1,8 @@
-## 当前续接位置：2026-10-05，第 4 批
+## 当前续接位置：2026-10-06，第 5 批
 
-固定上游 `c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca`。MCPA 第 00—20 课已登记，共 21 课；下一课为 `certifications/mcpa/lessons/21-long-running-work-and-tasks`。先阅读[第 4 批报告](UPSTREAM_SYNC_2026-10-05_BATCH04.md)和 `i18n/zh-upstream-sync.json`。剩余 13 节 MCPA 课、48 个新增项目、4 套评估共 210 题及其他材料。无推送或部署。
+固定上游为 `c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca`。MCPA 第 00—26 课已登记，共 27 课；下一课为 `certifications/mcpa/lessons/27-auditability-and-observability`。先阅读[第 5 批报告](UPSTREAM_SYNC_2026-10-06_BATCH05.md)和 `i18n/zh-upstream-sync.json`。剩余 7 节 MCPA 课、48 个新增项目、4 套评估共 210 题及其他材料。没有推送或部署。
 
-本批原版／译版六课各 79 项测试通过，六份场景报文逐字节一致；229 项 Node、95 项 Python 项目回归通过。126 条课程文件回执与实际文件相符。第 17 课第三题保留了与正文及测试冲突的上游索引，题面和解析已提示，knownUpstreamIssues 登记待勘误；后续不能删除告知或把结构通过当作答案正确。图表仍缺浏览器视觉验收，下方记录均为历史。
+本批 241 项 Node、95 项 Python 项目回归通过，原版与译版六课各 93 项测试通过。第 21 课比较需在独立进程固定时钟与 UUID，其他五课报文使用自然夹具。162 条文件回执均与当前文件相符。第 17 课答案键冲突未关闭；教学模拟缺口、独立语义和浏览器视觉验收均保留明确边界。
 
 ---
 

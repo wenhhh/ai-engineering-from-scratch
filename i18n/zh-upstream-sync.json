@@ -28,15 +28,15 @@
     "certifications/mcpa/lessons/17-tool-invocation-lifecycle",
     "certifications/mcpa/lessons/18-error-handling",
     "certifications/mcpa/lessons/19-transports-and-http-headers",
-    "certifications/mcpa/lessons/20-caching-and-pagination"
-  ],
-  "pendingMCPALessons": [
+    "certifications/mcpa/lessons/20-caching-and-pagination",
     "certifications/mcpa/lessons/21-long-running-work-and-tasks",
     "certifications/mcpa/lessons/22-trust-boundaries",
     "certifications/mcpa/lessons/23-oauth-authorization",
     "certifications/mcpa/lessons/24-client-registration-and-identity",
     "certifications/mcpa/lessons/25-consent-and-least-privilege",
-    "certifications/mcpa/lessons/26-risk-and-safety-controls",
+    "certifications/mcpa/lessons/26-risk-and-safety-controls"
+  ],
+  "pendingMCPALessons": [
     "certifications/mcpa/lessons/27-auditability-and-observability",
     "certifications/mcpa/lessons/28-roles-and-adoption",
     "certifications/mcpa/lessons/29-operational-use-cases",
@@ -107,7 +107,7 @@
     "新增实践项目页面、项目元数据与各阶段材料",
     "新增维护脚本及其说明性注释"
   ],
-  "completionBoundary": "MCPA 00—20 课正文、测验、交付物、主程序说明、适用展示标签和实际交互图已译；协议报文、算法、测试夹具与必要枚举保留。第 17 课第三题存在已标注的上游答案键冲突，保留对应关系并待勘误；自动检查不代替独立语义、浏览器视觉或生产环境验收。",
+  "completionBoundary": "MCPA 00—26 课正文、测验、交付物、主程序说明、适用展示标签和实际交互图已译；协议报文、算法、测试夹具与必要枚举保留。第 17 课第三题存在已标注的上游答案键冲突，保留对应关系并待勘误；自动检查不代替独立语义、浏览器视觉或生产环境验收。",
   "completedLessonFiles": [
     {
       "path": "certifications/mcpa/lessons/00-mcp-exam-strategy/code/figure.snippet.js",
@@ -864,39 +864,255 @@
       "upstreamSha256": "c414f1fcbbf313b52b9199d0811acc4081f2219963c3829b010ccd4d2b5e132f",
       "localizedSha256": "cb376b83005b21a71439afbc1108e721be8f2cee511cb2b00b3d2142c4f3f6f6",
       "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/21-long-running-work-and-tasks/code/figure.snippet.js",
+      "upstreamSha256": "b16bf95719a475518950354f1c1fd02fdbae22514099a40d9ff3e14cb4fe1090",
+      "localizedSha256": "db7a5df55bcf72ca5e676515598520d623afcd504c9b5b4791cdcd8d1fc32886",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/21-long-running-work-and-tasks/code/main.py",
+      "upstreamSha256": "2c234baba8d04af730219156ed4b41152a1d38df7894f5a2c0c41f105741d699",
+      "localizedSha256": "5f2892073c14a1b27be5e56eb8706c18d9a93b96aa36beaeadce040b89e9c733",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/21-long-running-work-and-tasks/code/tests/test_main.py",
+      "upstreamSha256": "b0ecf7cc640188ddeaefb4828497a1abfa354abccf5662da94e461b8572fe2ee",
+      "localizedSha256": "b0ecf7cc640188ddeaefb4828497a1abfa354abccf5662da94e461b8572fe2ee",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "certifications/mcpa/lessons/21-long-running-work-and-tasks/docs/en.md",
+      "upstreamSha256": "a1f90db809634e446e8f3c3390c08ef252597088879ba4305bd5b0c6912befcf",
+      "localizedSha256": "90d7a97e1b08cc954d2f67651c0a58d674af934b5bf7de266eec8247587d431d",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/21-long-running-work-and-tasks/outputs/long-running-work-patterns.md",
+      "upstreamSha256": "fc233ac0ea0e33c6a6a7da4cb19bd04a8fbe505775144a264d31dd07fe661b42",
+      "localizedSha256": "cd6f6c31d2cb492087d344919b192f07ceb2570c5c23d4c2a2a79da335962280",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/21-long-running-work-and-tasks/quiz.json",
+      "upstreamSha256": "8f4314aada7e56758358448d44cf4f4a94c411864189a4963d982ec350c375c8",
+      "localizedSha256": "a97a1baf4e1ed74273693aa438214932a7574646da8ae44cfcb471568fde253d",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/22-trust-boundaries/code/figure.snippet.js",
+      "upstreamSha256": "ace97fe38ae0df5f39398e8eb3027796247162f4f828dae094d83210a341d9da",
+      "localizedSha256": "7a4598422513d693367e5fd21e9114628ae4d843e72a68394239884550ba6acb",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/22-trust-boundaries/code/main.py",
+      "upstreamSha256": "89adfb41b2eed298be539bc7fee4a7eb720b1c091fcbc700f9317623c198d14f",
+      "localizedSha256": "87b39f7f5f7c4ec1b2e73900b26b7d2abfc0d440cf46acd2fd16720f4a4c36d4",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/22-trust-boundaries/code/tests/test_main.py",
+      "upstreamSha256": "b6b4174bc62d8c6deb20cb210c44003682258f1732b3b1194646ee25db606508",
+      "localizedSha256": "b6b4174bc62d8c6deb20cb210c44003682258f1732b3b1194646ee25db606508",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "certifications/mcpa/lessons/22-trust-boundaries/docs/en.md",
+      "upstreamSha256": "17da3ee6dbc652c2a6f2a12d36f00790c8a764ef97a947a10dc87fb00b40b35d",
+      "localizedSha256": "d2274f648057abb85ea4164f52329ae7bc861ba8a3bebf2ebfc527d71baf32a0",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/22-trust-boundaries/outputs/trust-boundary-map.md",
+      "upstreamSha256": "33d5c4bd134664be61ca4604c4c0399468ee4c06fe3bc7f740aba8b35408e176",
+      "localizedSha256": "8b89fb107465a7394ea463fd9bb0926b23883a7bb52221b79e429dfeacd3b487",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/22-trust-boundaries/quiz.json",
+      "upstreamSha256": "076cb51b5fe57754d7ebc3652b4679dedb1774313593221ab7a3565a00df949b",
+      "localizedSha256": "6bfa236798356cca783fcfe543d980b9a2932478bf077d0eeee8ac1eac91716f",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/23-oauth-authorization/code/figure.snippet.js",
+      "upstreamSha256": "a142c39fcc3029e27b82ecd70fc3ab86359a0b9c1b490679b8d51c892cdeb02c",
+      "localizedSha256": "ab97d67b42209d077732720f9cecce8584adb379171a92ba63aa30d9a81f0c99",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/23-oauth-authorization/code/main.py",
+      "upstreamSha256": "cb167155578cc2fd6b942c3cb9f32c41e5263504a15cd552c1b3435211c8f306",
+      "localizedSha256": "4fc1d84846287a1aa514c2a163998eace1ff9a567d8d427338e4b6d6ef1b5f9e",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/23-oauth-authorization/code/tests/test_main.py",
+      "upstreamSha256": "bb35385619641ded6bd6eaa1156ded82fa5fa647346ba40813c5d53d865288ab",
+      "localizedSha256": "bb35385619641ded6bd6eaa1156ded82fa5fa647346ba40813c5d53d865288ab",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "certifications/mcpa/lessons/23-oauth-authorization/docs/en.md",
+      "upstreamSha256": "634ca0f683bbf4582fa32874c83aa2056ef748e4c6e3d38685bdf003d137e022",
+      "localizedSha256": "05e9500d3104277124133e5f166d392bb7e175d03554a477c9fd1bf0c7ae5fe1",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/23-oauth-authorization/outputs/authorization-flow-checklist.md",
+      "upstreamSha256": "3a8d2576deeb1e5deaa07df92036eb9cf9f18e13e879e3930f49b11c055ecd38",
+      "localizedSha256": "336f63679d489046ed4589446bf20d21f5bbddeaf4a543b797c890d906df1770",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/23-oauth-authorization/quiz.json",
+      "upstreamSha256": "4c1c56afe6171d46598b9be8e58ac62f0d567ae287b3e2480f429e4bf01a5aef",
+      "localizedSha256": "c2aab3d8a1f455b00ba111b22a55f819c5c8c66c845cf16a1dbf0c95c68b2de1",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/24-client-registration-and-identity/code/figure.snippet.js",
+      "upstreamSha256": "7849ad8fcbf0b1533d14bd9f7c0a89df2d326146f4b8133bb62cac30f34b4b7d",
+      "localizedSha256": "4f21b4bf6e672074b9e38db684169f1df09d36fcf6e2a261075ae117b2f6d7a3",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/24-client-registration-and-identity/code/main.py",
+      "upstreamSha256": "94ab606c8367c73e417ba649a30aae415f12bcd0a81707a86b282fc32c71f86a",
+      "localizedSha256": "4064e2fe0d0b9f3ef60415a505cfeaa0100b1b6471386ed82f14a7f3ba20d80c",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/24-client-registration-and-identity/code/tests/test_main.py",
+      "upstreamSha256": "8eab4f13138ec49d15cab7b73b7a478768d9a9adf1dee72daeff9f8dd7d04b52",
+      "localizedSha256": "8eab4f13138ec49d15cab7b73b7a478768d9a9adf1dee72daeff9f8dd7d04b52",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "certifications/mcpa/lessons/24-client-registration-and-identity/docs/en.md",
+      "upstreamSha256": "699db7c45b21251b7e1945cb23ef251ef5f4e96c5b3f8de6a320684ae4a24e7a",
+      "localizedSha256": "36a856d999412164e87fe2ff7d13be0031818c40d250ab321ba02645d3f3b2aa",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/24-client-registration-and-identity/outputs/client-registration-guide.md",
+      "upstreamSha256": "83c3db36117282e5bfe2a7aff83932f96bfc67bd0e51a8767809fc3c65b4fad3",
+      "localizedSha256": "d8d9d3aa88bc51888f24ec5031aa2c0e3cdc1aa8d247bcd37f846c2d844ab406",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/24-client-registration-and-identity/quiz.json",
+      "upstreamSha256": "e07889029b5c3a899050c2e9fced4ba659bdce9bfd84bccc9c40c5e3b013d880",
+      "localizedSha256": "61af65e56e7c54473d7176fa3f2c0f28e5c08aafe21488e73ff1f28962e480c8",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/25-consent-and-least-privilege/code/figure.snippet.js",
+      "upstreamSha256": "6b4109ffaa09936f1bd01f6989af63b3443db8a230627a5771c8b34e91491b27",
+      "localizedSha256": "c39cc5e54ade23c053ef12fd1d19837c8f93ae9cefd606b394ff11d8d413242f",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/25-consent-and-least-privilege/code/main.py",
+      "upstreamSha256": "3d5073831e8c6f32b19969769882cc0ac91c04221cdfd902f2410ef5099223a8",
+      "localizedSha256": "3989719f82a64658af803198646db032d315a33ec3b2463bd66e64fcc4b3695e",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/25-consent-and-least-privilege/code/tests/test_main.py",
+      "upstreamSha256": "9a2e653ab10e9ad006523af493c35319b2f24dbaf04e8dc3e60ea69a75d20a15",
+      "localizedSha256": "9a2e653ab10e9ad006523af493c35319b2f24dbaf04e8dc3e60ea69a75d20a15",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "certifications/mcpa/lessons/25-consent-and-least-privilege/docs/en.md",
+      "upstreamSha256": "5fa2d49e32134b8c5f2139a0f530dfc3a4bcfc572b985dfc60f7fc7d14b0a4c0",
+      "localizedSha256": "30860420be40ff483a76dabc5587949fd22ee17d3ceb313649966eb42420d1f4",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/25-consent-and-least-privilege/outputs/consent-design-checklist.md",
+      "upstreamSha256": "f37b72175a05dc861aea61e5ffa6b7d3f4a0e8fc3f96cd6415bbf7bdb92f36db",
+      "localizedSha256": "33d7ce224161ca3ba500af96a72ca5502ec91aec9619c59ce106b1ff71d7bb17",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/25-consent-and-least-privilege/quiz.json",
+      "upstreamSha256": "7b5d11e1eabf01f451e3564039d5aaaf5855d8482cce5c2defed35be1a959e8e",
+      "localizedSha256": "a95c64da001596ae94fb4779ab3b54177440ffc871d4089e2b4ffa64bec7ddc4",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/26-risk-and-safety-controls/code/figure.snippet.js",
+      "upstreamSha256": "f32b7da3710a093cf9b62106eca6b679b22d5f2596b665ab961857ac407f7589",
+      "localizedSha256": "b568b7659fd2189773f9723ac55e74f6d4b02908e0de9c09d0f494bc88ea7dad",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/26-risk-and-safety-controls/code/main.py",
+      "upstreamSha256": "ddf3cbb36d694f81d2081aa5e36dfae4c3022a29d3950765630bd35dbce8dbfa",
+      "localizedSha256": "60118edf2189ce569d70ceee6240e1fa656afcbb7c55b8e27ad3f7eff079b816",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/26-risk-and-safety-controls/code/tests/test_main.py",
+      "upstreamSha256": "b791a620b0ba064e5254caa87233e6908137c1726fa50f830859d530fcc3b867",
+      "localizedSha256": "b791a620b0ba064e5254caa87233e6908137c1726fa50f830859d530fcc3b867",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "certifications/mcpa/lessons/26-risk-and-safety-controls/docs/en.md",
+      "upstreamSha256": "5e427803b64ab6be7b05b86caef90ddf5b384647f27710ebe749799250d74f94",
+      "localizedSha256": "9107da1d19c17dda4f9529ffeac8752042cdedcbc77cb279536238de21c49e81",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/26-risk-and-safety-controls/outputs/threat-control-matrix.md",
+      "upstreamSha256": "a47fa53671ba8ff6f506b3b0842ece79900f3caf8c21ca5ecfcced1ee532ea74",
+      "localizedSha256": "dc0660ed2837dc0fefa0d44cfe0307078b5fe3ba70866fcd4919539c6fcac120",
+      "status": "translated"
+    },
+    {
+      "path": "certifications/mcpa/lessons/26-risk-and-safety-controls/quiz.json",
+      "upstreamSha256": "ffaf07111930f552014ee62865d1abfc6e370ccf7ad91fd96627edf79fb8359f",
+      "localizedSha256": "7032b7ac8e1a484cae38bdb8e9be3e03c2fe7a6dcdc0bc09173ab5f64465cf08",
+      "status": "translated"
     }
   ],
   "validation": {
-    "batch": "2026-10-05-04",
-    "status": "checks-passed-with-disclosed-upstream-erratum",
-    "nodeTests": 229,
+    "batch": "2026-10-06-05",
+    "status": "passed-with-stated-scope",
+    "nodeTests": 241,
     "pythonProjectTests": 95,
-    "newLessonUnitTestsPerVersion": 79,
+    "newLessonUnitTestsPerVersion": 93,
     "newLessonVersionsTested": [
       "upstream",
       "chinese"
     ],
     "newLessonDemoRuns": 12,
     "newLessonWireChecks": 6,
-    "byteIdenticalTranscripts": 6,
+    "naturalDeterministicTranscriptMatches": 5,
+    "controlledClockAndUUIDTranscriptMatches": 1,
     "newLessonTranslationFiles": 18,
     "translationStructuralFindings": 0,
-    "newFigureRegressionCases": 12,
-    "totalFigureRegressionCases": 36,
-    "newErratumRegressionCases": 1,
-    "openUpstreamAnswerKeyIssues": 1,
+    "newFigureRuntimeAndSnippetTests": 12,
+    "totalFigureRuntimeAndSnippetTests": 48,
     "phaseStructureLessons": 523,
     "certificationStructureLessons": 67,
     "certificationAssessments": 12,
     "certificationQuestions": 505,
-    "logDirectory": ".git/zh-sync-20261005-batch04/",
+    "openUpstreamAnswerKeyErrata": 1,
+    "logDirectory": ".git/zh-sync-20261006-batch05/",
     "limitations": [
-      "第 17 课第三题上游 correct=3 与正文、解析及测试相反；保留索引并在题面和解析告知，未完成答案键勘误",
-      "图表仅验证实际运行函数的 DOM/SVG 结构及动画属性，未做浏览器像素、窄屏与全部动画时刻的视觉验收",
-      "课程测试与报文一致性不证明生产隔离、密码学状态保护、持久化或真实网络互操作",
-      "本批不执行电子书构建、全量训练或 GPU 课程，不安装额外运行时依赖",
-      "按固定上游快照翻译，未逐项联网重新核实外部规范及考试事实",
-      "无远端推送、线上部署、付费 API 调用或模型权重下载"
+      "固定上游内容的增量翻译，本批未逐条联网复核外部规范和考试事实",
+      "第 21 课对照在测试进程固定 datetime.now 与 uuid.uuid4；其他五课使用自然确定性夹具。不能称六课自然运行报文均逐字节相同",
+      "图表仅验证真实挂载函数的 SVG 结构与动画属性，未完成浏览器排版、窄屏和所有动画时刻的视觉验收",
+      "教学模拟仍有持久化、授权和同意范围等限制，译注不修改这些原有行为，也不构成生产安全验收",
+      "未执行全量训练、GPU 课程、电子书重建或真实外部服务互操作；未新增运行依赖",
+      "未推送 GitHub、部署网站、调用付费 API 或下载模型权重"
     ]
   },
   "pendingAssessmentQuestions": 210,
@@ -986,179 +1202,269 @@
           "无 GitHub 推送、线上部署、模型权重下载或真实付费 API 调用"
         ]
       }
+    },
+    {
+      "batch": "2026-10-05-04",
+      "validation": {
+        "batch": "2026-10-05-04",
+        "status": "checks-passed-with-disclosed-upstream-erratum",
+        "nodeTests": 229,
+        "pythonProjectTests": 95,
+        "newLessonUnitTestsPerVersion": 79,
+        "newLessonVersionsTested": [
+          "upstream",
+          "chinese"
+        ],
+        "newLessonDemoRuns": 12,
+        "newLessonWireChecks": 6,
+        "byteIdenticalTranscripts": 6,
+        "newLessonTranslationFiles": 18,
+        "translationStructuralFindings": 0,
+        "newFigureRegressionCases": 12,
+        "totalFigureRegressionCases": 36,
+        "newErratumRegressionCases": 1,
+        "openUpstreamAnswerKeyIssues": 1,
+        "phaseStructureLessons": 523,
+        "certificationStructureLessons": 67,
+        "certificationAssessments": 12,
+        "certificationQuestions": 505,
+        "logDirectory": ".git/zh-sync-20261005-batch04/",
+        "limitations": [
+          "第 17 课第三题上游 correct=3 与正文、解析及测试相反；保留索引并在题面和解析告知，未完成答案键勘误",
+          "图表仅验证实际运行函数的 DOM/SVG 结构及动画属性，未做浏览器像素、窄屏与全部动画时刻的视觉验收",
+          "课程测试与报文一致性不证明生产隔离、密码学状态保护、持久化或真实网络互操作",
+          "本批不执行电子书构建、全量训练或 GPU 课程，不安装额外运行时依赖",
+          "按固定上游快照翻译，未逐项联网重新核实外部规范及考试事实",
+          "无远端推送、线上部署、付费 API 调用或模型权重下载"
+        ]
+      }
     }
   ],
   "latestBatch": {
-    "id": "2026-10-05-04",
+    "id": "2026-10-06-05",
     "completedLessons": [
-      "certifications/mcpa/lessons/15-deprecated-client-features",
-      "certifications/mcpa/lessons/16-notifications-and-subscriptions",
-      "certifications/mcpa/lessons/17-tool-invocation-lifecycle",
-      "certifications/mcpa/lessons/18-error-handling",
-      "certifications/mcpa/lessons/19-transports-and-http-headers",
-      "certifications/mcpa/lessons/20-caching-and-pagination"
+      "certifications/mcpa/lessons/21-long-running-work-and-tasks",
+      "certifications/mcpa/lessons/22-trust-boundaries",
+      "certifications/mcpa/lessons/23-oauth-authorization",
+      "certifications/mcpa/lessons/24-client-registration-and-identity",
+      "certifications/mcpa/lessons/25-consent-and-least-privilege",
+      "certifications/mcpa/lessons/26-risk-and-safety-controls"
     ],
-    "nextLesson": "certifications/mcpa/lessons/21-long-running-work-and-tasks",
-    "report": "docs/UPSTREAM_SYNC_2026-10-05_BATCH04.md",
+    "nextLesson": "certifications/mcpa/lessons/27-auditability-and-observability",
+    "report": "docs/UPSTREAM_SYNC_2026-10-06_BATCH05.md",
     "lessonValidation": [
       {
-        "lesson": "certifications/mcpa/lessons/15-deprecated-client-features",
-        "behavioralASTEqual": true,
+        "lesson": "certifications/mcpa/lessons/21-long-running-work-and-tasks",
+        "behavioralASTEqualAfterDisplayReversal": true,
         "testFilesByteIdentical": true,
-        "translationFiles": 3,
-        "versions": {
-          "upstream": {
-            "testsExit": 0,
-            "tests": 13,
-            "demoExit": 0,
-            "transcriptExit": 0,
-            "transcriptSha256": "e1f482b6ce1c97ac4c4e1b1f2ef8fd284c6f41c0e6a261e43d03a2ae573c3ddc",
-            "transcriptEntries": 16
-          },
-          "chinese": {
-            "testsExit": 0,
-            "tests": 13,
-            "demoExit": 0,
-            "transcriptExit": 0,
-            "transcriptSha256": "e1f482b6ce1c97ac4c4e1b1f2ef8fd284c6f41c0e6a261e43d03a2ae573c3ddc",
-            "transcriptEntries": 16
-          }
-        },
-        "transcriptByteIdentical": true,
-        "wireExit": 0
-      },
-      {
-        "lesson": "certifications/mcpa/lessons/16-notifications-and-subscriptions",
-        "behavioralASTEqual": true,
-        "testFilesByteIdentical": true,
-        "translationFiles": 3,
         "versions": {
           "upstream": {
             "testsExit": 0,
             "tests": 12,
             "demoExit": 0,
             "transcriptExit": 0,
-            "transcriptSha256": "2396f88dab4d2e5beeaa8f13976244dee738a40843364f82e0110c53aa579f01",
-            "transcriptEntries": 15
+            "transcriptSha256": "1e6bfdd3510f0cbbcbd5afc0fbe3b7341d512dbcad7d9041c216a8545b5bbd82",
+            "transcriptEntries": 28
           },
           "chinese": {
             "testsExit": 0,
             "tests": 12,
             "demoExit": 0,
             "transcriptExit": 0,
-            "transcriptSha256": "2396f88dab4d2e5beeaa8f13976244dee738a40843364f82e0110c53aa579f01",
-            "transcriptEntries": 15
+            "transcriptSha256": "1e6bfdd3510f0cbbcbd5afc0fbe3b7341d512dbcad7d9041c216a8545b5bbd82",
+            "transcriptEntries": 28
           }
         },
-        "transcriptByteIdentical": true,
-        "wireExit": 0
+        "transcriptComparisonMode": "fixed-clock-and-uuid-test-inputs",
+        "transcriptsEqual": true,
+        "wireExit": 0,
+        "translationFiles": 3
       },
       {
-        "lesson": "certifications/mcpa/lessons/17-tool-invocation-lifecycle",
-        "behavioralASTEqual": true,
+        "lesson": "certifications/mcpa/lessons/22-trust-boundaries",
+        "behavioralASTEqualAfterDisplayReversal": true,
         "testFilesByteIdentical": true,
-        "translationFiles": 3,
-        "versions": {
-          "upstream": {
-            "testsExit": 0,
-            "tests": 13,
-            "demoExit": 0,
-            "transcriptExit": 0,
-            "transcriptSha256": "917c86599f225a0e6a5624b27ab30aa6f8e7383c0af4b25c939d966fe08d7679",
-            "transcriptEntries": 55
-          },
-          "chinese": {
-            "testsExit": 0,
-            "tests": 13,
-            "demoExit": 0,
-            "transcriptExit": 0,
-            "transcriptSha256": "917c86599f225a0e6a5624b27ab30aa6f8e7383c0af4b25c939d966fe08d7679",
-            "transcriptEntries": 55
-          }
-        },
-        "transcriptByteIdentical": true,
-        "wireExit": 0
-      },
-      {
-        "lesson": "certifications/mcpa/lessons/18-error-handling",
-        "behavioralASTEqual": true,
-        "testFilesByteIdentical": true,
-        "translationFiles": 3,
         "versions": {
           "upstream": {
             "testsExit": 0,
             "tests": 16,
             "demoExit": 0,
             "transcriptExit": 0,
-            "transcriptSha256": "373922ed580982bd892842eefdfcdeb3722dc73dd0c23ffa0959750884595248",
-            "transcriptEntries": 25
+            "transcriptSha256": "16ca6dee2c3c53054f5bf9c7e969d2159dc2503e4a0945aec31192e10fa419f8",
+            "transcriptEntries": 13
           },
           "chinese": {
             "testsExit": 0,
             "tests": 16,
             "demoExit": 0,
             "transcriptExit": 0,
-            "transcriptSha256": "373922ed580982bd892842eefdfcdeb3722dc73dd0c23ffa0959750884595248",
-            "transcriptEntries": 25
+            "transcriptSha256": "16ca6dee2c3c53054f5bf9c7e969d2159dc2503e4a0945aec31192e10fa419f8",
+            "transcriptEntries": 13
           }
         },
-        "transcriptByteIdentical": true,
-        "wireExit": 0
+        "transcriptComparisonMode": "natural-deterministic-fixtures",
+        "transcriptsEqual": true,
+        "wireExit": 0,
+        "translationFiles": 3
       },
       {
-        "lesson": "certifications/mcpa/lessons/19-transports-and-http-headers",
-        "behavioralASTEqual": true,
+        "lesson": "certifications/mcpa/lessons/23-oauth-authorization",
+        "behavioralASTEqualAfterDisplayReversal": true,
         "testFilesByteIdentical": true,
-        "translationFiles": 3,
+        "versions": {
+          "upstream": {
+            "testsExit": 0,
+            "tests": 19,
+            "demoExit": 0,
+            "transcriptExit": 0,
+            "transcriptSha256": "fd5aff97cb78476513d3ba5ac8e82bdcc567e4a05f267ebb8c553affe065dad2",
+            "transcriptEntries": 3
+          },
+          "chinese": {
+            "testsExit": 0,
+            "tests": 19,
+            "demoExit": 0,
+            "transcriptExit": 0,
+            "transcriptSha256": "fd5aff97cb78476513d3ba5ac8e82bdcc567e4a05f267ebb8c553affe065dad2",
+            "transcriptEntries": 3
+          }
+        },
+        "transcriptComparisonMode": "natural-deterministic-fixtures",
+        "transcriptsEqual": true,
+        "wireExit": 0,
+        "translationFiles": 3
+      },
+      {
+        "lesson": "certifications/mcpa/lessons/24-client-registration-and-identity",
+        "behavioralASTEqualAfterDisplayReversal": true,
+        "testFilesByteIdentical": true,
+        "versions": {
+          "upstream": {
+            "testsExit": 0,
+            "tests": 15,
+            "demoExit": 0,
+            "transcriptExit": 0,
+            "transcriptSha256": "6c52261d30dfd9523592f3aacd0af96e37a93ff74ab3d3ce4e33217f91f05b88",
+            "transcriptEntries": 4
+          },
+          "chinese": {
+            "testsExit": 0,
+            "tests": 15,
+            "demoExit": 0,
+            "transcriptExit": 0,
+            "transcriptSha256": "6c52261d30dfd9523592f3aacd0af96e37a93ff74ab3d3ce4e33217f91f05b88",
+            "transcriptEntries": 4
+          }
+        },
+        "transcriptComparisonMode": "natural-deterministic-fixtures",
+        "transcriptsEqual": true,
+        "wireExit": 0,
+        "translationFiles": 3
+      },
+      {
+        "lesson": "certifications/mcpa/lessons/25-consent-and-least-privilege",
+        "behavioralASTEqualAfterDisplayReversal": true,
+        "testFilesByteIdentical": true,
+        "versions": {
+          "upstream": {
+            "testsExit": 0,
+            "tests": 18,
+            "demoExit": 0,
+            "transcriptExit": 0,
+            "transcriptSha256": "fe6c537d5f570f6731d928b7775fc3b02c962d241ef93ab9cf7833d5a9ee5242",
+            "transcriptEntries": 27
+          },
+          "chinese": {
+            "testsExit": 0,
+            "tests": 18,
+            "demoExit": 0,
+            "transcriptExit": 0,
+            "transcriptSha256": "fe6c537d5f570f6731d928b7775fc3b02c962d241ef93ab9cf7833d5a9ee5242",
+            "transcriptEntries": 27
+          }
+        },
+        "transcriptComparisonMode": "natural-deterministic-fixtures",
+        "transcriptsEqual": true,
+        "wireExit": 0,
+        "translationFiles": 3
+      },
+      {
+        "lesson": "certifications/mcpa/lessons/26-risk-and-safety-controls",
+        "behavioralASTEqualAfterDisplayReversal": true,
+        "testFilesByteIdentical": true,
         "versions": {
           "upstream": {
             "testsExit": 0,
             "tests": 13,
             "demoExit": 0,
             "transcriptExit": 0,
-            "transcriptSha256": "f5d13182652dbb690ffed2a2b06e146b422f2cb81b2aaa55c5013b43f162531a",
-            "transcriptEntries": 6
+            "transcriptSha256": "1a0892bce29a883af78d94975da79163dadf42685c5b2ad91a73ed69b0939798",
+            "transcriptEntries": 20
           },
           "chinese": {
             "testsExit": 0,
             "tests": 13,
             "demoExit": 0,
             "transcriptExit": 0,
-            "transcriptSha256": "f5d13182652dbb690ffed2a2b06e146b422f2cb81b2aaa55c5013b43f162531a",
-            "transcriptEntries": 6
+            "transcriptSha256": "1a0892bce29a883af78d94975da79163dadf42685c5b2ad91a73ed69b0939798",
+            "transcriptEntries": 20
           }
         },
-        "transcriptByteIdentical": true,
-        "wireExit": 0
-      },
-      {
-        "lesson": "certifications/mcpa/lessons/20-caching-and-pagination",
-        "behavioralASTEqual": true,
-        "testFilesByteIdentical": true,
-        "translationFiles": 3,
-        "versions": {
-          "upstream": {
-            "testsExit": 0,
-            "tests": 12,
-            "demoExit": 0,
-            "transcriptExit": 0,
-            "transcriptSha256": "a82d33e22d18c08fbb5a35c720406c5abe9fea49acf1e63e28c7e1473bca8a9a",
-            "transcriptEntries": 27
-          },
-          "chinese": {
-            "testsExit": 0,
-            "tests": 12,
-            "demoExit": 0,
-            "transcriptExit": 0,
-            "transcriptSha256": "a82d33e22d18c08fbb5a35c720406c5abe9fea49acf1e63e28c7e1473bca8a9a",
-            "transcriptEntries": 27
-          }
-        },
-        "transcriptByteIdentical": true,
-        "wireExit": 0
+        "transcriptComparisonMode": "natural-deterministic-fixtures",
+        "transcriptsEqual": true,
+        "wireExit": 0,
+        "translationFiles": 3
       }
     ],
     "figureLayouts": {
+      "mcpa-03-envelope": {
+        "runtime": "1664b3d8fb07d95f9e71022237ea10221836a1c9b15d38edea8808e2e5ebe41f",
+        "snippet": "919fdcb908257d4423e266170a6b02d1e59bfc4d31574760a8743a76d064f55f"
+      },
+      "mcpa-04-stateless-requests": {
+        "runtime": "56173955ac09bd79074af5c1285fbb2e9c541120ba0e288f52f8130057384e3a",
+        "snippet": "550ba26bc287e74ac8c10d20515a75e3af6f02dd8576bf03d80bfd5b6e9495b9"
+      },
+      "mcpa-05-era-matrix": {
+        "runtime": "7f867eda0b99971ad649e4725352df5a7f55811a059b231cd3d25246f57ece83",
+        "snippet": "ff40f1fd61da4dfbe6e09cb4516fffde3617995c158ec31e4321fd7c9cd9d18e"
+      },
+      "mcpa-06-topology": {
+        "runtime": "60f7b7bad10a07f4dfaaafe1dca433f40c302ea4182f0f194c8181d9ff473b60",
+        "snippet": "cb2a12ad9b5321b8b921d1306ef52593b6b886a1da760e38c3867d6bc42490f0"
+      },
+      "mcpa-07-discover": {
+        "runtime": "febfe58c71697b20356058b89ddc23d914ea48bc77187b2ce31b38a78c16d3c4",
+        "snippet": "373ea0b55f020b14498c76e165459564673230afc86c585f0066f2f79f67639a"
+      },
+      "mcpa-08-schema-contract": {
+        "runtime": "939ca4ebf83ccebb87f1f7e9092dfd4499127b1a561327b62bd3eb4a362d6c1a",
+        "snippet": "daf3b87d33fc6538a6e93c49528bec9ade91a456f85762d304ac348a12294483"
+      },
+      "mcpa-09-manifest-anatomy": {
+        "runtime": "ddc5c1fd0ad2767e4a778cef939fe22c4867b465aabc9a948e7eeca94af0561d",
+        "snippet": "f18de3327e4efc69a0b109419c0513149cabc0614093bc297f0840bcd08d431d"
+      },
+      "mcpa-10-interaction-flow": {
+        "runtime": "5b6f9db94901ee7af7128a41839b889257cd497584a9e37237f10bd5a09f98d2",
+        "snippet": "cf7af1bbd533184d3c2d68188ca2660ff5d5fc6789918d916ca2387dc99f83b6"
+      },
+      "mcpa-11-tool-call": {
+        "runtime": "5ee88106a405077e142cc9f90dfe40bc272f0389024db92eab233abe3ebc8c2c",
+        "snippet": "8c5701cf7374478d3d21d35900e4aa037e99cb8011955d70385735a671bb523c"
+      },
+      "mcpa-12-resource-read": {
+        "runtime": "29fbe4166925979c81c68a13a8a223bf8e8fdfc160d65e99b5f720ff3e67ca53",
+        "snippet": "a44724a1c82cc82ae2702192e771e5fd5d3b8e3b8e7d14a1eb42fdf262977579"
+      },
+      "mcpa-13-prompt-template": {
+        "runtime": "c127aff2b2e2dde55155f84d2fb3d1f23a56e45fd91bb3fbfe683fc29720b50d",
+        "snippet": "740ad551a9f31f7807626c821d32276d70fd29eb4193b33bda76ced3ae65d9b5"
+      },
+      "mcpa-14-mrtr": {
+        "runtime": "45152e19a720157f8d46ee26a42e7b7ee9643a957b153b6f760067846f0a5034",
+        "snippet": "8aaf648479755a7d55831380a9a61eb2ed514dc06ed12d939424aa5efa6aae2c"
+      },
       "mcpa-15-deprecation-timeline": {
         "runtime": "24aca2f03f3380e49544884314793b8d220ab81c5cb9409342a93824683ee08f",
         "snippet": "9f013d6ca489ab3f8d536875d2572977d051c874ff21fa1e4f9f2ee5854fe86b"
@@ -1182,40 +1488,88 @@
       "mcpa-20-cache-freshness": {
         "runtime": "b89d36e21c4c9ba704aa4b075ed479551cb70029f704d5803c99a2c8a0ede409",
         "snippet": "bef5064c2706b5fe0dcbe0eb97471f5ba7607d4004e2566bd1cfd2112ea192b7"
+      },
+      "mcpa-21-task-states": {
+        "runtime": "675e2b14dc58f8dadb7f31dad5004b084bb8cf037b22f9e02c33f1eba0f36ae0",
+        "snippet": "1a1ba17cc1c0a57123f3af2a2c0c594a537818fb84a305d7176e00f0e49321d3"
+      },
+      "mcpa-22-trust-zones": {
+        "runtime": "c74c5fbca6a8b10edbcbf0306314657449fff74f8ac1d5893efb28b6c8644d03",
+        "snippet": "7e71d5887dddd9b2c5b653c9f6ac5b686b7ff4fa3162c5cd7379baa5dda84815"
+      },
+      "mcpa-23-oauth-flow": {
+        "runtime": "dd52a6bf0b8129e54cb577e479795803324e60f89351bab6235689a6e30352df",
+        "snippet": "ecc51703ed3d0505561bc64578e890af1c2f790271de7c45462aaffcc2cdfcf6"
+      },
+      "mcpa-24-registration-paths": {
+        "runtime": "34a4eb4d42018d1e14c5c78c2be2c0af3f30e5414c0a40a90cb4c208000cbffe",
+        "snippet": "a961cb2a0fca9dcfd68786497911d775decd5104b800aed0a69280a67c087c7e"
+      },
+      "mcpa-25-consent-gates": {
+        "runtime": "b3c1fc24d05f29edec6c34d53c0cbc36692595a9d72f290ffb1721afc7711e70",
+        "snippet": "600adc7719c3e6b8442880c07337cf6090e1b3041055a08d859f6d4b94e31fed"
+      },
+      "mcpa-26-attack-surface": {
+        "runtime": "dfc766b35e9e5eb3c6d7c072e83fae0d69ac17a94a3cfab49e7a63538d8423e6",
+        "snippet": "131456148ce58969dab0862eff3711da6f6d96120ba1d09a01ff43a4bf193f11"
       }
     },
     "sourceCommits": [
       {
-        "commit": "34cc853794cc77f079fcfa5ca257d3f288bbb7c9",
-        "subject": "feat(mcpa/15): translate deprecated client features into Chinese"
+        "commit": "79fc4c3c56a2648559e6baf6a1962c54f6350aeb",
+        "subject": "feat(mcpa/21): translate tasks and long-running work into Chinese"
       },
       {
-        "commit": "8ac07ed9d8cea975dbc8877a756fdf07fc0cd43b",
-        "subject": "feat(mcpa/16): translate notifications and subscriptions"
+        "commit": "d21de3106662d2d4ba5da85c9c53e0416cacdbb0",
+        "subject": "feat(mcpa/22): translate trust boundaries into Chinese"
       },
       {
-        "commit": "158d7fe7b104089b274b7611632f6efa50e6dc79",
-        "subject": "feat(mcpa/17): translate invocation lifecycle with erratum notice"
+        "commit": "0d7a4da94282c3ab70bc9fd037bcad8cbe521080",
+        "subject": "feat(mcpa/23): translate OAuth authorization into Chinese"
       },
       {
-        "commit": "77942ea05957b71edc79579a62a3bc28b620c0b5",
-        "subject": "feat(mcpa/18): translate error handling into Chinese"
+        "commit": "9fd6febe5fba1d1937ca0869998bb005745f1b36",
+        "subject": "feat(mcpa/24): translate client registration into Chinese"
       },
       {
-        "commit": "1c1b2c2431781cb5b3cd4164efeaa8d7211cffe3",
-        "subject": "feat(mcpa/19): translate transports and HTTP headers"
+        "commit": "c642a8773799cf3bf0f382311791d8674ccce5b3",
+        "subject": "feat(mcpa/25): translate consent and least privilege into Chinese"
       },
       {
-        "commit": "a67a27012b77efec5d36c34951e683a81c7250a4",
-        "subject": "feat(mcpa/20): translate caching and pagination into Chinese"
+        "commit": "df38b400d78c9ca0db55b0d758f4c0ffaff2a779",
+        "subject": "feat(mcpa/26): translate risk and safety controls into Chinese"
       },
       {
-        "commit": "2a40d2d98a73f05944f90632bc13d8cf52c5e603",
-        "subject": "test(i18n): cover MCPA 15-20 and disclose upstream erratum"
+        "commit": "d7135e599d7421036a71ac30e39c26b8949d2e0c",
+        "subject": "test(i18n): cover MCPA 21-26 figures and answer positions"
       }
     ],
-    "knownIssueIds": [
-      "mcpa-17-q03-upstream-answer-key"
+    "independentSemanticAndVisualReviewComplete": false,
+    "educationalBoundaries": [
+      {
+        "lesson": "21",
+        "note": "任务只在内存字典中，未实现持久化、TTL 到期或主体隔离；批准输入未验证 approved 内容。"
+      },
+      {
+        "lesson": "22",
+        "note": "只识别显式 CALL 正则和图标前缀，不实现通用注入识别、SVG 消毒或真实命令审批。"
+      },
+      {
+        "lesson": "23",
+        "note": "本地令牌表仅演示查找和 audience 检查，无真实签名、有效期、scope 及完整回调 state 验证。"
+      },
+      {
+        "lesson": "24",
+        "note": "注册、SSO 与令牌均为模拟；示例令牌由字符串拼接，服务器并未实际验证它。"
+      },
+      {
+        "lesson": "25",
+        "note": "批准按工具名在服务器保存，后续同名调用可复用；未绑定用户、参数和有效期，公开演示 HMAC 密钥不能生产复用。"
+      },
+      {
+        "lesson": "26",
+        "note": "注入扫描固定短语，防透传只比较字符串，限额为累计次数；approve 未将新定义安装到处理器。"
+      }
     ]
   },
   "knownUpstreamIssues": [
@@ -1235,5 +1589,6 @@
       ],
       "notice": "上游第三题正确索引为第四项，但正文、原解析及测试支持第二项。题面及解析已提示，本轮保留索引和选项顺序，不将自动判分视为语义正确性证据。"
     }
-  ]
+  ],
+  "lastProgressDate": "2026-10-06"
 }
