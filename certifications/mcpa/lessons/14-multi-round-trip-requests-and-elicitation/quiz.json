@@ -1,78 +1,78 @@
 {
   "lesson": "14-multi-round-trip-requests-and-elicitation",
-  "title": "Multi Round-Trip Requests and Elicitation",
+  "title": "多轮往返请求与信息征询（Multi Round-Trip Requests and Elicitation）",
   "questions": [
     {
       "stage": "pre",
-      "question": "A tool call needs the user to confirm a destructive action before a stateless 2026-07-28 server can finish it. What happens?",
+      "question": "无状态的 2026-07-28 服务器执行破坏性工具前需要用户确认，应如何交互？",
       "options": [
-        "The server blocks in place until a background worker resolves the confirmation for it",
-        "The server stores the call in memory and waits for a separate confirmation endpoint to eventually be hit",
-        "The server ends the call with an input_required result and the client retries as a new request",
-        "The server opens a stream and pushes a server-initiated request while the original call stays open"
+        "服务器原地阻塞，直到后台工作进程替它完成确认",
+        "服务器在内存保存调用，等待独立确认端点后来被访问",
+        "以 input_required 结束调用，客户端随后用新请求重试",
+        "保持原调用打开，同时沿流主动向客户端推送新请求"
       ],
       "correct": 2,
-      "explanation": "MRTR replaces server-initiated requests: the server ends the original call with resultType input_required, and the client gathers input, then retries the request independently."
+      "explanation": "MRTR 替代服务器主动发起请求的旧模式。服务器以 resultType input_required 结束原调用，客户端收集输入后，再独立重试，不维持原调用等待。"
     },
     {
       "stage": "check",
-      "question": "When the client retries a tools/call after collecting the answers listed in inputRequests, what must be true of the JSON-RPC id?",
+      "question": "客户端收集完 inputRequests 中的答案后重试 tools/call。JSON-RPC id 必须满足什么要求？",
       "options": [
-        "It is left out entirely because the retry is answered on the original response stream",
-        "It reuses the id from the input_required response so the server can match up its state",
-        "It is chosen by the server and returned to the client inside requestState itself",
-        "It is a brand new id, because the retry counts as an independent request entirely"
+        "完全省略 id，因为答案仍在原响应流上返回",
+        "复用 input_required 响应的 id，让服务器关联状态",
+        "采用服务器放在 requestState 里为客户端选择的 id",
+        "使用全新 id，因为这次重试是完全独立的新请求"
       ],
       "correct": 3,
-      "explanation": "The retry is a completely independent request, so its JSON-RPC id must differ from the id used on the original call that received input_required."
+      "explanation": "重试是独立请求，JSON-RPC id 必须不同于收到 input_required 的原始调用 id。关联重试内容依靠指定的状态和答案字段，不通过复用原 id 完成。"
     },
     {
       "stage": "check",
-      "question": "What is a client required to do with the requestState field carried on an input_required result?",
+      "question": "input_required 结果携带 requestState 时，客户端必须怎样处理？",
       "options": [
-        "Echo it back on the retry exactly, without inspecting or altering its contents",
-        "Merge it into clientInfo so the server can read it back from a trusted field",
-        "Cache it alongside the tool definition so future calls can reuse the same value",
-        "Decode it locally to check whether the encoded expiry timestamp has already passed"
+        "重试时准确原样回传，不检查也不修改其中内容",
+        "将它合并到 clientInfo，让服务器从可信字段中读取",
+        "与工具定义一起缓存，让之后的其他调用继续复用",
+        "先在本地解码，确认里面的过期时间是否已经到达"
       ],
       "correct": 0,
-      "explanation": "requestState is opaque to the client; the client must echo it back unchanged on the retry and must not parse, inspect, or modify it in any way."
+      "explanation": "requestState 对客户端是不透明值。客户端必须在对应重试中保持原样，不解析、检查或修改；验证状态内容的责任属于生成并使用它的服务器。"
     },
     {
       "stage": "check",
-      "question": "Which set of client requests may a server answer with an input_required result under MRTR?",
+      "question": "MRTR 允许服务器对哪些客户端请求返回 input_required？",
       "options": [
-        "Only requests that already carry a progressToken value inside their _meta block",
-        "tools/call, prompts/get, and resources/read, and nothing else at all in the protocol",
-        "Any client request, since input_required works as a general purpose pause signal here",
-        "Only server/discover, because it is treated as the sole protocol entry point for it"
+        "仅允许对 _meta 中已经包含 progressToken 的请求返回",
+        "仅限 tools/call、prompts/get 和 resources/read 三种请求",
+        "任意客户端请求都可以，因为它是通用暂停信号",
+        "仅限 server/discover，因为它是该机制唯一入口"
       ],
       "correct": 1,
-      "explanation": "Servers may send InputRequiredResult only on tools/call, prompts/get, and resources/read; every other client request must always finish as resultType complete."
+      "explanation": "InputRequiredResult 仅可用于 tools/call、prompts/get 和 resources/read。其他客户端方法正常完成时使用 resultType complete，不能任意借此暂停索取输入。"
     },
     {
       "stage": "post",
-      "question": "A retry's requestState carries a valid signature and has not expired, but it was minted for a different authenticated principal than the one presenting it now. What should the server do?",
+      "question": "重试的 requestState 签名有效且未过期，但绑定主体与当前已认证调用方不同。服务器应怎样处理？",
       "options": [
-        "Accept it, since an unbroken HMAC signature already proves the state is trustworthy",
-        "Accept it only after asking the model to confirm the principal in plain text first",
-        "Reject it, because requestState stays bound to the one principal it was issued to",
-        "Accept it once, then flag the mismatch for a human to review during a later audit"
+        "接受，因为未破坏的 HMAC 签名已经证明状态完全可信",
+        "先让模型用普通文本确认主体，然后接受这次调用",
+        "拒绝，requestState 绑定原主体",
+        "先允许一次，再把主体不匹配留给之后的人工审计"
       ],
       "correct": 2,
-      "explanation": "Integrity alone is not enough: requestState must be bound to the authenticated principal it was minted for, and a mismatch must be rejected even when the signature verifies."
+      "explanation": "完整性验证并不足够。requestState 必须绑定到获签发的已认证主体，当前调用方不匹配时，即使签名正确、尚未过期，也必须拒绝。"
     },
     {
       "stage": "post",
-      "question": "A deploy tool needs the user's payment card number before it can continue. How should it collect that value under 2026-07-28?",
+      "question": "部署工具需要用户的支付卡号才能继续。2026-07-28 下应怎样收集？",
       "options": [
-        "Skip elicitation and let the model infer a plausible value from the conversation",
-        "Place the request inside clientInfo so the client can prefill it for the model",
-        "Send a form mode elicitation/create request with a requestedSchema for the card fields",
-        "Use URL mode elicitation so the interaction stays outside the MCP client itself"
+        "跳过信息征询，让模型从对话推断一个可能的卡号",
+        "把请求放在 clientInfo 中，让客户端替模型预先填写",
+        "发送 form 模式 elicitation/create，并定义卡号 requestedSchema",
+        "使用 URL 模式信息征询，让敏感交互不经过 MCP 客户端"
       ],
       "correct": 3,
-      "explanation": "Servers must not use form mode for sensitive data such as payment credentials; URL mode elicitation keeps the interaction out of band so the value never transits the MCP client."
+      "explanation": "服务器不能用表单模式收集支付凭据等敏感数据。URL 模式将交互移到带外，使该值不经过 MCP 客户端，不能通过其他协议说明字段绕过这一边界。"
     }
   ]
 }

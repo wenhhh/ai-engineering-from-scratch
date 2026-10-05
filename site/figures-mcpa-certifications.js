@@ -653,26 +653,26 @@
     [100, 460].forEach(function (x, i) {
       svg.appendChild(ln(x, 40, x, 272, RULE, { 'stroke-width': 1, 'stroke-dasharray': '3 3' }));
       svg.appendChild(rct(x - 36, 16, 72, 22));
-      svg.appendChild(txt(x, 31, i ? 'Server' : 'Client', INK, { 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700 }));
+      svg.appendChild(txt(x, 31, i ? '服务器' : '客户端', INK, { 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700 }));
     });
     svg.appendChild(pop([rct(188, 229, 184, 18, BP, BP, { 'fill-opacity': 0.1, rx: 9 })], 280, 238, D, 0.78));
     [
       [70, 100, 460, 'tools/call (id 1): deploy_release', 0.04, undefined],
-      [118, 460, 100, 'input_required: confirm + requestState', 0.2, null],
-      [206, 100, 460, 'tools/call (id 2): new id, inputResponses', 0.5, null],
+      [118, 460, 100, 'input_required: 确认 + requestState', 0.2, null],
+      [206, 100, 460, 'tools/call (id 2): 新 id，inputResponses', 0.5, null],
       [254, 460, 100, 'complete: deployed = true', 0.66, undefined]
     ].forEach(function (row) {
       svg.appendChild(show(txt(280, row[0] - 13, row[3], INK, MID), D, row[4]));
       svg.appendChild(send([[row[1], row[0]], [row[2], row[0]]], D, row[4], row[4] + 0.12, BP, null, row[5]));
     });
-    svg.appendChild(show(txt(296, 160, 'client gathers confirmation from the user', MUTE, { 'text-anchor': 'middle', 'font-style': 'italic' }), D, 0.34));
+    svg.appendChild(show(txt(296, 160, '客户端向用户收集确认', MUTE, { 'text-anchor': 'middle', 'font-style': 'italic' }), D, 0.34));
     var token = grp([rct(-47, -9, 94, 18, BP, BG, { rx: 9 }), txt(0, 4, 'requestState', BP, MID)], { opacity: '0' });
     token.appendChild(anim('opacity', '0;1;0;0', D, { calcMode: 'discrete', keyTimes: '0;0.2;0.62;1' }));
     token.appendChild(svgEl('animateMotion', { path: 'M460 118L100 118L100 206L460 206', dur: D + 's', repeatCount: 'indefinite', calcMode: 'linear', keyPoints: '0;0;0.446;0.554;1;1', keyTimes: '0;0.2;0.32;0.48;0.62;1' }));
     svg.appendChild(token);
-    card(host, D, svg, 'Multi Round-Trip Requests', 'one call, an input_required pause, a fresh retry that echoes requestState',
-      'A client sends tools/call with id 1. The server ends that request with an input_required result carrying inputRequests and requestState instead of holding a stream open. The client gathers the confirmation from the user, then sends an independent tools/call with a new id 2 that carries inputResponses and echoes requestState exactly. The server replies complete.',
-      'The server never pushes a request to the client. It ends the first call with input_required, and the client starts an independent second call, with a new JSON-RPC id, that echoes requestState byte for byte and supplies inputResponses.');
+    card(host, D, svg, '多轮往返请求', 'input_required 结束本轮，再用原样 requestState 发起新请求',
+      '客户端发送 id 1 的 tools/call。服务器用包含 inputRequests 和 requestState 的 input_required 结束该请求，不维持原流等待。客户端收集用户确认，再发起 id 2 的独立 tools/call，携带 inputResponses 并准确回传 requestState，服务器随后返回 complete。',
+      '服务器不主动向客户端推送请求，而是以 input_required 结束第一轮。客户端使用新 JSON-RPC id 发起独立的第二轮调用，逐字节回传 requestState，并提供 inputResponses。');
   }
 
   function deprecationTimelineFigure(host) {

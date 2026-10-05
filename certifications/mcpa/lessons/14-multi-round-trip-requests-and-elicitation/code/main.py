@@ -1,7 +1,8 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/14-multi-round-trip-requests-and-elicitation/docs/en.md
-A deploy tool gated by MRTR elicitation and HMAC-protected requestState.
-Sources: SEP-2322 (multi round-trip requests); MCP 2026-07-28 Elicitation page.
+使用 MRTR 信息征询与 HMAC 保护的 requestState 为部署工具设置确认门禁。
+来源：SEP-2322（多轮往返请求）及 MCP 2026-07-28 Elicitation 页面。
+签名载荷、状态校验、拒绝夹具和测试断言保持原值，本例不执行真实远程部署。
 """
 
 from __future__ import annotations
@@ -360,29 +361,29 @@ def transcript() -> list[Any]:
 def demo() -> None:
     scenario = run_scenario()
     results = scenario["results"]
-    print("guest declared no elicitation capability:")
+    print("访客未声明 elicitation 能力：")
     print(" ", json.dumps(results["refused"]["error"], sort_keys=True))
     print()
-    print("alice confirms a deploy (form elicitation, accept):")
-    print("  ask     ->", results["ask_accept"]["result"]["resultType"])
-    print("  retry   ->", json.dumps(results["accepted"]["result"], sort_keys=True)[:220])
+    print("alice 确认部署（表单信息征询，accept）：")
+    print("  询问    ->", results["ask_accept"]["result"]["resultType"])
+    print("  重试    ->", json.dumps(results["accepted"]["result"], sort_keys=True)[:220])
     print()
-    print("alice declines a deploy (non destructive result):")
-    print("  retry   ->", json.dumps(results["declined"]["result"], sort_keys=True)[:220])
+    print("alice 拒绝部署（结果不产生破坏性动作）：")
+    print("  重试    ->", json.dumps(results["declined"]["result"], sort_keys=True)[:220])
     print()
-    print("tampered requestState signature:")
-    print("  retry   ->", json.dumps(results["tampered"]["result"], sort_keys=True)[:220])
+    print("requestState 签名被篡改：")
+    print("  重试    ->", json.dumps(results["tampered"]["result"], sort_keys=True)[:220])
     print()
-    print("expired requestState:")
-    print("  retry   ->", json.dumps(results["expired"]["result"], sort_keys=True)[:220])
+    print("requestState 已过期：")
+    print("  重试    ->", json.dumps(results["expired"]["result"], sort_keys=True)[:220])
     print()
-    print("mallory replays alice's requestState:")
-    print("  retry   ->", json.dumps(results["stolen"]["result"], sort_keys=True)[:220])
+    print("mallory 重放 alice 的 requestState：")
+    print("  重试    ->", json.dumps(results["stolen"]["result"], sort_keys=True)[:220])
     print()
-    print("retry retargeted to a different environment than the state was bound to:")
-    print("  retry   ->", json.dumps(results["retargeted"]["result"], sort_keys=True)[:220])
+    print("重试目标环境与状态绑定的环境不同：")
+    print("  重试    ->", json.dumps(results["retargeted"]["result"], sort_keys=True)[:220])
     print()
-    print("deployments actually performed:", scenario["server"].deployed)
+    print("场景中实际记录的部署：", scenario["server"].deployed)
 
 
 if __name__ == "__main__":
