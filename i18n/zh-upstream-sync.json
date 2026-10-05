@@ -217,5 +217,22 @@
       "localizedSha256": "b8f2b24736e38bdd70669eb6c5e1206b61526fa821f3b91ba2200b8433a96153",
       "status": "translated"
     }
-  ]
+  ],
+  "validation": {
+    "nodeTests": 190,
+    "pythonProjectTests": 89,
+    "newLessonUnitTests": 38,
+    "selectedSecurityTests": 35,
+    "phaseStructureLessons": 523,
+    "certificationStructureLessons": 67,
+    "certificationAssessments": 12,
+    "certificationQuestions": 505,
+    "limitations": [
+      "未执行全量训练与 GPU 课程；当前 Python 无 torch 和 numpy",
+      "书籍测试需 pandoc，当前容器未安装",
+      "未执行完整浏览器视觉与所有图表动画验收",
+      "无 GitHub 推送、线上部署或真实付费 API 调用"
+    ]
+  },
+  "pendingAssessmentQuestions": 210
 }

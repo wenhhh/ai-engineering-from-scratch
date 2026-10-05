@@ -1317,3 +1317,8 @@ python3 scripts/audit_lessons.py --json    # CI-friendly output
   <a href="https://aiengineeringfromscratch.com">课程网站</a> &nbsp;·&nbsp;
   <a href="https://github.com/rohitg00/ai-engineering-from-scratch/issues/new/choose">报告问题 / 提出建议</a>
 </sub>
+
+
+## 中文同步状态（2026-10-05）
+
+本分支已同步 2026-10-04 的上游 `c02ca08d`，并完成 MCPA 第 00—02 课的本批汉化。新增内容仍在增量处理，未将英文材料计作已完成译文。范围、验证与接续位置见[同步报告](docs/UPSTREAM_SYNC_2026-10-05.md)及 [TRANSLATION.md](TRANSLATION.md)。
