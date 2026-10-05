@@ -1,31 +1,31 @@
-# Finding, Routing To, and Trusting a Server
+# 发现服务器、路由请求与判断可信度（Finding, Routing To, and Trusting a Server）
 
-> A name in the registry is a claim about who published a server, not a guarantee about what it does. A gateway decides whether a request may reach that server at all. An SDK's tier says how much of the protocol its implementation actually speaks. Three separate questions, three separate answers.
+> 注册目录中的名称说明谁发布了服务器；网关决定请求能否到达它；SDK 等级描述实现覆盖与维护承诺。这三个问题需要分别判断。
 
 **Type:** Reference
 **Languages:** Python
-**Prerequisites:** Lesson 31
-**Time:** ~45 minutes
+**Prerequisites:** 第 31 课
+**Time:** ~45 分钟
 
-## Learning Objectives
+## 学习目标（Learning Objectives）
 
-- Explain what the MCP Registry stores and what it deliberately does not store, why it only accepts publicly accessible servers, and why it is currently a preview surface
-- Verify a server's reverse DNS namespace the way the registry does, through GitHub or domain based authentication, and separate that from the ownership proof a package registry checks
-- Read a server.json entry's packages and remotes, and explain why its schema version is independent of the protocol version the server actually speaks at runtime
-- Explain what a stateless gateway is responsible for: validating Mcp-Method and Mcp-Name against the request body, routing on that header pair, and respecting cacheScope instead of inventing its own cache authority
-- Use an SDK's conformance tier as a portability and trust signal, and explain how a tier is earned and how it can be lost
+- 解释 MCP Registry 保存什么、有意不保存什么，为何只接纳公开可访问服务器，以及本课资料所述预览阶段的含义
+- 按 GitHub 或域名认证验证反向 DNS 命名空间，并将它与软件包所有权证明分开
+- 阅读 server.json 的 packages 与 remotes，解释其模式版本为何独立于运行服务器协商的协议版本
+- 说明无状态网关的职责：核对 Mcp-Method、Mcp-Name 与请求体，利用请求头路由，并遵守 cacheScope 的共享限制
+- 将 SDK 符合性等级作为可移植性和维护信号，解释如何取得等级以及何时可能降级
 
-## The Problem
+## 问题（The Problem）
 
-A team decides to add a third party MCP server to an internal assistant. Three separate questions show up immediately, and they do not share an answer. Where does the team find a candidate server, and how do they know the name it publishes under actually belongs to the company it claims to be, rather than to whoever typed that name into a form first. Once the server is approved, how does every internal client reach it through one front door, with one place to enforce who may call what, without that front door becoming a second parser that has to fully understand every request body just to route it. Once the team is ready to build its own server instead of only consuming one, which SDK is safe to build on, given that the protocol itself has moved four times in two years.
+团队决定给内部助手添加第三方 MCP 服务器时，会遇到三个不同问题。在哪里寻找候选，如何确认名称真的属于其声称代表的组织？服务器获准接入后，如何让内部客户端通过统一入口访问并执行策略，而不要求快速路由路径完整理解每个 JSON-RPC 请求体？准备自己编写服务器时，面对持续变化的协议，又应该选择哪个 SDK？
 
-Those three questions map to three different pieces of infrastructure that sit around the protocol rather than inside it: the MCP Registry, a gateway, and the SDK tiering system. It is tempting to treat them as one continuous supply chain, publish to the registry, route through the gateway, trust the SDK, but each layer proves a narrow and different thing, and the exam rewards knowing exactly where one layer's guarantee ends and the next one's begins. The registry proves who published a name. It does not scan the code behind that name for vulnerabilities, and it does not run the server to see whether it behaves. A gateway proves a request is well formed and permitted to proceed. It does not know or vouch for who originally published the backend it is routing to. An SDK's tier is a maintenance and completeness signal about one implementation. It says nothing about any particular server built with that SDK, and nothing about a specific published listing. Conflating these three is exactly the kind of scenario question the Use Cases and Ecosystem domain is built to test.
+它们分别对应协议外围三种基础设施：MCP Registry、网关和 SDK 分级体系。虽然可以把发布、路由、SDK 选型串成一条供应链，但每层提供的保证范围不同。注册目录验证谁能发布某个名称，不自动扫描代码漏洞，也不运行服务器确认行为。网关核查请求并执行准入策略，不替后端出版者背书。SDK 等级是某个实现的完整性和维护信号，不证明基于它构建的具体服务器或某条注册信息安全。理解这些界限，正是用例与生态领域场景题考查的重点。
 
-## The Concept
+## 概念（The Concept）
 
-### The registry: metadata, not code
+### 注册目录：保存元数据，不托管代码
 
-The MCP Registry is the official, centrally hosted metadata index for publicly accessible MCP servers, and it is explicitly a preview: its maintainers warn that breaking changes or data resets can happen before it reaches general availability. What it stores is a `server.json` document per published version: a reverse DNS name, a title and description, a version string, and either a `packages` array, a `remotes` array, or both. The registry never hosts the server itself. A `packages` entry names a `registryType` (`npm`, `pypi`, `nuget`, `cargo`, or `oci`, plus `mcpb` for a prebuilt binary release) and an `identifier` that a package registry such as npm, PyPI, or Docker Hub actually serves. A `remotes` entry names a transport, `streamable-http` or the deprecated `sse`, and a URL the server answers on directly, optionally with `variables` for multi tenant URL templates and `headers` for values the client must send. The registry can carry both at once so a host can choose whichever installation path it prefers.
+按本课固定资料，MCP Registry 是集中托管的官方公开服务器元数据索引，仍处于预览阶段，维护者提示正式可用前可能发生破坏性变更或数据重置。每个发布版本对应一份 `server.json`：包含反向 DNS 名称、标题、描述、版本，以及 `packages`、`remotes` 数组之一或两者。目录不托管服务器本身。`packages` 指定 `registryType`（`npm`、`pypi`、`nuget`、`cargo`、`oci`，或用于预构建二进制的 `mcpb`）和实际由 npm、PyPI、Docker Hub 等提供的 `identifier`。`remotes` 指定 `streamable-http` 或已弃用的 `sse` 传输，以及直接提供服务的 URL，还可包含多租户模板用 `variables` 和客户端必需发送的 `headers`。两种路径可并存，让宿主选择安装方式。
 
 ```json
 {
@@ -42,17 +42,17 @@ The MCP Registry is the official, centrally hosted metadata index for publicly a
 }
 ```
 
-Notice the `$schema` field: it names a schema revision, `2025-12-11` in this example, that describes the shape of `server.json` itself. That date has nothing to do with the MCP protocol version, `2026-07-28`, that the running server actually negotiates at the wire level once a client calls `server/discover`. A registry entry can validate against a newer or older schema revision while the server behind it speaks any protocol version it likes; the two dates are tracked and versioned completely separately, and reading them as the same fact is exactly the kind of trap a scenario question sets.
+注意 `$schema`：示例中的 `2025-12-11` 描述 `server.json` 自身结构。它与运行服务器在 `server/discover` 及报文中协商的 MCP 协议版本 `2026-07-28` 无关。目录条目可使用较新或较旧模式，后端则实现另一个协议版本；两者分别维护，不能把两个日期当成同一事实。
 
-The name itself is the registry's trust mechanism. Names follow a reverse DNS format, `io.github.username/server` or `io.github.orgname/server` for GitHub authenticated publishers, or `com.example/server` for a publisher who proved they control the `example.com` domain, through a DNS TXT record or an HTTP file at a well known path. This namespace authentication is what stops an unrelated party from publishing a server named after a company they do not represent: the registry only accepts a publish under a given authority from the publisher who proved they own that authority, at publish time, every time. That check is separate from the ownership check a package registry performs on the underlying artifact: npm looks for an `mcpName` field in `package.json`, PyPI, NuGet, and Cargo look for an `mcp-name: name` string in the rendered README (Cargo needs it as visible text, since crates.io strips HTML comments that PyPI and NuGet preserve), and Docker or OCI images look for an `io.modelcontextprotocol.server.name` label. Two separate proofs, one for the name in the registry and one for the artifact the name points at, both have to agree with `server.json` before a listing is trustworthy.
+名称所有权是目录的核心验证点。GitHub 认证发布者使用 `io.github.username/server` 或 `io.github.orgname/server`；通过 DNS TXT 或 well-known HTTP 文件证明控制 `example.com` 的发布者，可使用 `com.example/server`。目录在每次发布时校验相应权限，阻止无关方冒用他人组织名称。它与底层软件包的所有权标记不同：npm 检查 `package.json` 中的 `mcpName`；PyPI、NuGet、Cargo 检查渲染 README 中的 `mcp-name: name`（Cargo 必须使用可见文本，因为 crates.io 会移除其他两者保留的 HTML 注释）；Docker 或 OCI 使用 `io.modelcontextprotocol.server.name` 标签。目录名称与其指向的制品是两项不同证明，均需与 `server.json` 一致。
 
-Versioning has its own narrow rules worth knowing cold. A version string must be unique per publish and is immutable once published; semantic versioning is recommended and lets the registry mark a listing "latest" automatically, but strings that look like a version range rather than one exact version, `^1.2.3`, `~1.2.3`, `>=1.2.3`, or `1.x`, are prohibited outright, because the registry has no way to resolve a range to one artifact. The registry is also deliberately narrow about what it will list at all: it accepts only publicly accessible servers, meaning the package is on a public package registry or the remote URL answers to the public internet. A server reachable only inside a private network or a private package feed cannot be published here; a team that needs that runs its own registry implementing the same published OpenAPI interface. Security scanning is delegated outward, to the underlying package registries and to downstream aggregators, and the registry's own moderation is deliberately permissive: it removes illegal content, malware, spam, and non functioning servers, but explicitly does not remove a server merely for being low quality, buggy, vulnerable, or a duplicate of something else. A host application is not meant to query the official registry directly at all; it is meant to consume a downstream aggregator or marketplace, which polls the registry's read only REST API on an infrequent schedule, keeps its own copy, and may add curation, ratings, or a security scan of its own on top.
+版本也有明确限制：每次发布的版本字符串必须唯一，发布后不可变。推荐使用语义化版本，便于自动标记 latest；`^1.2.3`、`~1.2.3`、`>=1.2.3`、`1.x` 等范围字符串不允许，因为它们不能唯一指向制品。公开目录只接纳公开可访问服务器：软件包位于公开包仓库，或远程 URL 可从公网访问。仅能在私网或私有源访问的服务，应使用实现相同 OpenAPI 接口的自建目录。安全扫描交给底层包仓库和下游聚合方，目录审核本身较宽松：移除违法内容、恶意软件、垃圾信息和不可用服务器，但不会仅因质量差、缺陷、漏洞或重复而移除。宿主应用也不应直接频繁查询官方目录，而应使用下游聚合器或市场；聚合器低频轮询只读 REST API，维护副本，并可叠加人工筛选、评价与安全扫描。
 
-### Gateways: routing on the wire, not on trust
+### 网关：基于报文路由，不继承注册信任
 
-A gateway sits in front of one or more backend MCP servers and presents one MCP endpoint to every client behind it. Because the stateless core removed sessions, a gateway does not need to pin a client to one backend replica the way a session aware design once did; any healthy instance can answer any self contained request, the same guarantee that let lesson 04's replicas trade requests freely. What the gateway does need is a fast way to decide where a request goes and whether it is allowed to go there at all, and this is exactly what the Streamable HTTP header mirror from lesson 19 is for. Every POST carries `MCP-Protocol-Version`, `Mcp-Method`, and, for `tools/call`, `resources/read`, and `prompts/get`, `Mcp-Name`. A gateway reads those headers to pick a route and apply policy without first deserializing and fully understanding the JSON-RPC body on its fast path.
+网关在一个或多个后端前提供统一 MCP 端点。无状态核心移除会话后，无需将客户端固定到特定副本；任意健康实例都可处理自描述请求，沿用第 04 课的副本模型。网关仍需要快速判断请求去向及是否允许，而第 19 课的 HTTP 请求头镜像正用于此。POST 携带 `MCP-Protocol-Version` 和 `Mcp-Method`；`tools/call`、`resources/read`、`prompts/get` 还带 `Mcp-Name`。快速路由路径可读取这些头，无需先完整反序列化并理解业务正文。
 
-Headers are a routing shortcut, never a second source of truth. Before a gateway (or the backend behind it) treats a request as valid, it has to confirm the header values agree with the corresponding body fields, `Mcp-Method` against `method`, `Mcp-Name` against `params.name` or `params.uri`, `MCP-Protocol-Version` against `params._meta["io.modelcontextprotocol/protocolVersion"]`. A mismatch is rejected as `HeaderMismatch`, code `-32020`, HTTP `400`, before any backend lookup happens at all. Skipping that check is not a small shortcut: a gateway that routed on the header alone and executed on the body could be tricked into logging and rate limiting one tool while a completely different, more sensitive tool actually ran.
+请求头只是路由捷径，不能产生第二套权威值。将请求视为有效前，网关或后端必须核对：`Mcp-Method` 对应 `method`；`Mcp-Name` 对应 `params.name` 或 `params.uri`；`MCP-Protocol-Version` 对应 `params._meta["io.modelcontextprotocol/protocolVersion"]`。不一致时在访问后端前返回 `HeaderMismatch`、`-32020` 和 HTTP `400`。跳过核对会让攻击者用请求头让网关记录或限流一个工具，却让正文执行另一个更敏感工具。
 
 ```http
 POST /mcp HTTP/1.1
@@ -67,75 +67,77 @@ Mcp-Name: lookup_account
 {"jsonrpc": "2.0", "id": 7, "error": {"code": -32020, "message": "Header mismatch: Mcp-Method", "data": {"headers": ["Mcp-Method"]}}}
 ```
 
-A gateway's other responsibilities all follow from the same discipline of adding policy without adding authority the protocol never granted it. It enforces which principal may reach which backend and tool, and it never re-emits a legacy `-32000` through `-32019` code or invents a new one inside the `-32020` through `-32099` reserved band on top of what the specification already defines. When it forwards a cacheable result, `server/discover`, `tools/list`, `prompts/list`, `resources/list`, `resources/templates/list`, or `resources/read`, it passes `ttlMs` and `cacheScope` through unchanged rather than stripping them, because the calling client depends on those hints. The exam favorite detail sits inside `cacheScope` itself: a `"private"` result must never be served across two different callers even when the request otherwise looks identical, while a `"public"` result may be shared freely. A gateway's own cache is an optimization layered on top of the origin server's hint, never a new authority that can promote a private result to shared just because that would be convenient, and it partitions every private cache entry by the authenticated caller, never by the request shape alone. Finally, a gateway is not the place to terminate one caller's token and mint or reuse a different one when calling upstream; token passthrough is forbidden for the same reason it is forbidden anywhere else in the protocol, covered fully in lesson 23, and a gateway that logs or partitions cache entries by the caller's identity still must not place that identity inside the JSON-RPC message it forwards to the backend.
+网关的其他责任遵循同一原则：增加策略，但不擅自取得协议未赋予的权限。它控制哪个主体可访问哪些后端和工具，不重新发出旧版 `-32000` 至 `-32019` 错误，也不在规范保留的 `-32020` 至 `-32099` 区间发明新代码。转发 `server/discover`、`tools/list`、`prompts/list`、`resources/list`、`resources/templates/list` 或 `resources/read` 的可缓存结果时，应保留 `ttlMs` 与 `cacheScope`，因为调用方依赖这些提示。`cacheScope` 的关键规则是：`"private"` 结果不能跨不同授权调用方复用，即使请求表面完全相同；`"public"` 可共享。网关缓存只是在源站提示上的优化，不能为了方便把私有结果提升为公开。私有项必须按已认证调用方分区，不能只按请求结构索引。令牌处理也必须保持第 23 课的边界：不得把入站令牌直接透传到不属于其受众的上游，不能凭空制造或复用不匹配凭据；调用方身份用于日志和缓存分区，也不能因此被随意塞入转发的 JSON-RPC 消息。
 
-### SDK tiers: a portability signal, not a scan
+> 译注：原文关于网关“终止令牌并另发令牌”的概括容易与分跳授权混淆。入站认证、受众校验和对后端的独立授权应分别设计；本课模拟只使用调用方标识划分缓存，没有实现完整 OAuth 网关，不能从其报文中不含令牌推导出真实部署已安全授权。
 
-Every server or client in this curriculum is written against some SDK, and the SDK Tiering System is how the ecosystem measures whether a given SDK build is safe to build long lived infrastructure on. Tier 1 requires a 100 percent pass rate on the automated conformance test suite, shipping new protocol features before or alongside the next spec release, triaging issues (confirming and labeling them, not necessarily fixing them) within two business days, fixing a critical severity bug within seven days, at least one stable, non prerelease version with a documented breaking change policy, comprehensive documentation, a published dependency update policy, and a published roadmap. Tier 2 asks for 80 percent conformance, new features within six months, triage within a month, critical bug fixes within two weeks, one stable release, basic documentation, and either a plan toward Tier 1 or a stated reason for staying at Tier 2. Tier 3 has no minimum on any of it: experimental, partially implemented, or narrowly specialized SDKs live here with no timeline commitment at all. Extensions such as Tasks or MCP Apps are never required for any tier; an SDK can be a fully conformant Tier 1 implementation of the core protocol while simply not implementing a given extension, since extensions are opt in by design.
+### SDK 等级：可移植性与维护信号
 
-A tier is not a one time certificate. Conformance is measured continuously against the current stable release, and an SDK that fails any conformance test continuously for four weeks drops from Tier 1 to Tier 2, while one that fails more than 20 percent of tests for four weeks drops from Tier 2 to Tier 3; unresolved issues sitting for two months can trigger relegation as well. Advancing a tier runs the opposite direction: the maintainers self assess against the published requirements, open an issue with supporting evidence, pass the automated conformance suite, and get sign off from the SDK Working Group. This is the connective tissue back to the N plus M portability argument from lesson 02. The wire format claiming compliance is not the same thing as an SDK actually implementing every required behavior correctly; a Tier 2 or Tier 3 SDK might silently mishandle `_meta`, skip a required header, or misbehave on an MRTR retry from lesson 14. Portability across clients is not a fixed table memorized in advance. It is the combination of two things checked at run time and at build time: the per-request capability declaration a client makes on `server/discover` from lesson 07, and the tier of the SDK actually sitting behind whichever client or server you are relying on.
+选择服务器或客户端 SDK 时，SDK Tiering System 用于衡量实现覆盖与维护承诺。按固定资料，Tier 1 要求自动符合性测试全部通过，在规范发布前或同时支持新功能，两个工作日内分诊 issue，七天内修复关键缺陷，至少发布一个稳定版本并说明破坏性变更政策，还需完整文档、依赖更新政策和公开路线图。Tier 2 要求至少 80% 符合性，六个月内支持新功能，一个月内分诊，两周内修复关键缺陷，有稳定版、基础文档，以及提升至 Tier 1 的计划或留在 Tier 2 的理由。Tier 3 没有这些最低承诺，适用于实验、部分实现或专门用途。Tasks、MCP Apps 等扩展不影响任何等级的核心要求：完整符合核心协议的 Tier 1 SDK 仍可选择不实现某个扩展。
+
+等级并非一次性证书。符合性持续针对当前稳定版本测量：Tier 1 若连续四周未通过任意符合性测试，将降为 Tier 2；Tier 2 若连续四周超过 20% 失败，将降为 Tier 3；问题两个月无人处理也可能触发降级。晋级则由维护者自评，附证据提出 issue，通过自动测试并获得 SDK 工作组确认。这连接第 02 课的 N 加 M 可移植性论点：声明报文兼容与正确实现所有必需行为是两回事，部分实现可能遗漏 `_meta`、必需头或第 14 课的 MRTR 重试行为。判断可移植性应同时查看运行时能力声明、`server/discover` 发现信息及构建所用 SDK 的等级，不能只背一张静态支持表。
 
 ```figure
 mcpa-32-registry-flow
 ```
 
-## Interactive Lab
+## 交互实验（Interactive Lab）
 
-The figure traces one server from publication to a live call. On the left, a publisher who has proven ownership of a namespace submits a `server.json`, and the registry admits it only after the namespace check and the public-only check both pass; an aggregator polls the registry on its own schedule and republishes toward host applications, never the other way around. On the right, a client's request to a gateway carries `Mcp-Method` and `Mcp-Name` alongside the body; the gateway's header-versus-body check branches two ways, a match proceeds to the correct backend, and a mismatch turns into `-32020` before any backend is touched. Underneath, three tier badges show the same conformance percentage this lesson's code encodes as data. Follow one name from the left edge to the right edge and notice that nothing about being correctly registered gives a request special treatment at the gateway. Those are two separate gates.
+图中追踪服务器从发布到实际调用。左侧，证明命名空间所有权的发布者提交 `server.json`；目录在命名空间和公开可访问条件通过后接纳；聚合器按自己的节奏轮询并向宿主提供信息。右侧，客户端向网关发送带 `Mcp-Method`、`Mcp-Name` 的请求；核对头与正文后，一致则访问正确后端，不一致则在触及后端前返回 `-32020`。下方三个等级徽标显示代码中保存的符合性比例。注意，正确注册的名称不会让请求获得网关特权，两道检查相互独立。
 
-## Practice Lab
+## 实践实验（Practice Lab）
 
-Open `code/main.py`. `admit_to_registry` models the registry's own admission check as a small pure function: it splits a claimed name into an authority and a slug with `split_namespace`, rejects a namespace the calling publisher never verified, rejects a `visibility` of `"private"`, and rejects a version string that `looks_like_version_range` flags. Run it once for a publisher against their own verified namespace and once for a different publisher against the same claimed name, and compare the `reason` string each time. `resolve_install_target` reads a `packages` or `remotes` entry the way a host deciding how to install a server would. `schema_version_from_url` pulls the schema date out of a `$schema` URL so you can see it sitting next to, and independent of, `PROTOCOL_VERSION`.
+打开 `code/main.py`。纯函数 `admit_to_registry` 用 `split_namespace` 拆分名称的 authority 与 slug，拒绝发布者未验证的命名空间、`visibility` 为 `"private"` 的条目，以及被 `looks_like_version_range` 判为范围的版本。让同一名称分别由其已验证所有者和另一发布者提交，比较 `reason`。`resolve_install_target` 从 `packages` 或 `remotes` 选择安装路径；`schema_version_from_url` 从 `$schema` URL 提取模式日期，可与独立的 `PROTOCOL_VERSION` 对照。
 
-The `Gateway` class is the part that speaks real MCP. `call_tool` and `read_resource` build a normal request, compute the headers a Streamable HTTP client would send with `_headers_for`, and route using `self.routes.get(headers["Mcp-Name"])`, the header value itself, not a second read of the body, which is the entire point of mirroring the name into a header in the first place. Read `_validate_headers` and confirm it checks all three fields before anything reaches a backend. Then read `call_tool_with_mismatched_method_header`: it changes only the `Mcp-Method` header after building a perfectly valid request body, and logs that one entry wrapped with `"violation"` so you can see exactly what a gateway operator would see on the wire, immediately followed by the real `-32020` response. Run the scenario and watch `accounts.read_count` after `token-alice` reads a private resource twice and `token-bob` reads the same URI once: the count is two, not three, because alice's second read was a cache hit and bob's was not, proof that the private cache never crossed between them. Compare that against `status.read_count` after the same two callers read a public resource: the count stays at one. Finally, search every entry in `gateway.log` for the literal string `"secret-token-value"` after calling `call_tool` with that token; it never appears, because the token exists only inside the gateway's own cache-partitioning logic, never inside the message it forwards.
+`Gateway` 实现模拟 MCP 交互。`call_tool` 和 `read_resource` 构造普通请求，使用 `_headers_for` 生成 Streamable HTTP 请求头，并通过 `self.routes.get(headers["Mcp-Name"])` 选择路由。路由读取镜像头而非重新读取正文，正体现镜像用途；但 `_validate_headers` 必须先核对三个字段，再访问后端。`call_tool_with_mismatched_method_header` 只修改合法请求的 `Mcp-Method`，用 `"violation"` 包装故意错误的条目，紧跟真实 `-32020` 响应。运行后查看 `accounts.read_count`：`token-alice` 两次读取私有资源，`token-bob` 读取同一 URI 一次，计数为二，因为 alice 第二次命中缓存，bob 不共享。对照公开资源的 `status.read_count`，两位调用方共享一个缓存，计数为一。最后以 `"secret-token-value"` 调用 `call_tool`，搜索 `gateway.log`，确认字面令牌没有写入转发消息；它仅用于本例网关内部的缓存分区逻辑。
 
 ```bash
 python3 code/main.py
 ```
 
-## Shipped Artifact
+## 交付物（Shipped Artifact）
 
-`outputs/registry-and-gateway-guide.md` is a one-page reference: the registry admission checklist, the packages-versus-remotes decision, the header-validation order a gateway must enforce before routing, the cacheScope rule stated as a single sentence you can quote back on the exam, and the SDK tier requirement table with its relegation thresholds.
+`outputs/registry-and-gateway-guide.md` 提供目录准入清单、packages 与 remotes 选择、路由前头部核对顺序、cacheScope 规则，以及 SDK 等级要求与降级阈值。
 
-## Verify It
+## 验证结果（Verify It）
 
-Run the tests from the lesson directory:
+在本课目录运行测试：
 
 ```bash
 python3 -m unittest discover code/tests
 ```
 
-They check the claims in this lesson: a publisher is admitted only under a namespace they verified, a spoofed claim against someone else's namespace is rejected, a private-visibility server is rejected from the public registry even with a verified namespace, a version string that looks like a range is prohibited, the server.json schema version and the protocol version are independent facts, `resolve_install_target` prefers a remote and falls back to a package, a gateway call reaches the backend the `Mcp-Name` header names, a header-body mismatch comes back as `-32020` and never reaches the backend, a private resource's cache never crosses two different callers while a public resource's cache is shared between them, a caller's token never appears inside the JSON-RPC message the gateway forwards, the SDK tier table answers exactly what the specification states, and the relegation rule only fires after four continuous weeks of failure. The repository's wire checker also validates the lesson's transcript against the 2026-07-28 rules:
+测试验证：发布者只能使用已验证命名空间，冒用他人名称被拒绝；即使名称合法，私有条目也不能进入公共目录；范围版本被拒绝；server.json 模式与协议版本独立；`resolve_install_target` 优先远程并回退软件包；网关按 `Mcp-Name` 路由；头体不一致返回 `-32020` 且后端不被调用；私有资源不跨调用方缓存，公开资源可以共享；令牌不出现在转发的 JSON-RPC 中；SDK 表符合本课固定规则；降级阈值只在连续四周失败后触发。仓库报文检查器也会按 2026-07-28 规则验证本课记录：
 
 ```bash
 python3 scripts/check_mcpa_wire.py certifications/mcpa/lessons/32-registry-gateways-and-sdk-tiers
 ```
 
-## Capstone Connection
+## 与综合实践的联系（Capstone Connection）
 
-The capstone's end-to-end exchange assumes a server the candidate could plausibly have found and trusted before the first request is ever sent, and this lesson is where that trust gets decomposed into checkable parts instead of one vague feeling. When the capstone scenario asks you to defend why a request reached the right backend, you are pointing at the same header-versus-body check this lesson builds by hand. When it asks why a cached result was or was not reused, you are quoting the same `cacheScope` rule. And when it asks whether a given implementation can be relied on to speak the full 2026-07-28 surface, the honest answer runs through the SDK tier of whatever sits behind it, not through hope.
+综合交互从第一条请求前，就假定候选服务器已被发现并评估。本课把这种判断拆为可核查环节。解释请求为何到达正确后端，应指出头体核对；解释缓存为何复用或不复用，应引用 `cacheScope`；判断某实现是否覆盖 2026-07-28 核心能力，应查看真实测试与 SDK 等级，而非凭期待。
 
-## Key Terms
+## 关键术语（Key Terms）
 
-| Term | Meaning |
+| 术语（Term） | 含义（Meaning） |
 |------|---------|
-| MCP Registry | The official, preview-stage metadata index of publicly accessible server.json listings |
-| server.json | The metadata document a registry entry stores: name, version, and packages or remotes |
-| Namespace verification | Proof, via GitHub or a domain challenge, that a publisher controls the authority in a claimed name |
-| Aggregator | A downstream consumer that polls the registry's REST API and republishes toward host applications |
-| Subregistry | An aggregator that also implements the registry's own OpenAPI interface for host applications |
-| Gateway | A single MCP endpoint in front of one or more backends that routes and enforces policy per request |
-| HeaderMismatch | The `-32020` error a gateway or server returns when a mirrored header disagrees with the request body |
-| cacheScope | The `public` or `private` hint on a cacheable result; private entries must never cross callers |
-| SDK tier | A conformance and maintenance rating (Tier 1, 2, or 3) measured continuously against test results |
-| Relegation | The rule that drops an SDK's tier after sustained conformance failure over four continuous weeks |
+| MCP Registry | 本课资料中的官方预览阶段公开 server.json 元数据索引 |
+| server.json | 保存名称、版本及 packages／remotes 的目录元数据文档 |
+| 命名空间验证（Namespace verification） | 经 GitHub 或域名挑战证明发布者控制所声明 authority |
+| 聚合器（Aggregator） | 轮询目录 REST API，再向宿主提供信息的下游消费者 |
+| 子目录（Subregistry） | 同时实现目录 OpenAPI 接口的聚合器 |
+| 网关（Gateway） | 为一个或多个后端提供统一入口，逐请求路由并实施策略 |
+| HeaderMismatch | 镜像头与正文不一致时返回的 `-32020` 错误 |
+| cacheScope | 可缓存结果的 `public` 或 `private` 提示，私有项不能跨调用方共享 |
+| SDK 等级（SDK tier） | 根据符合性和维护水平持续测量的 Tier 1、2、3 等级 |
+| 降级（Relegation） | 连续四周出现规定程度的符合性失败时降低 SDK 等级的规则 |
 
-## Further Reading
+## 延伸阅读（Further Reading）
 
-- [The MCP Registry](https://modelcontextprotocol.io/registry/about)
-- [Registry package types](https://modelcontextprotocol.io/registry/package-types)
-- [Registry authentication](https://modelcontextprotocol.io/registry/authentication)
-- [Registry aggregators](https://modelcontextprotocol.io/registry/registry-aggregators)
-- [SDK tiering system](https://modelcontextprotocol.io/community/sdk-tiers)
-- `certifications/mcpa/research/mcp-2026-07-28-brief.md`, sections 9, 10, and 15
-- `phases/13-tools-and-protocols/17-mcp-gateways-and-registries`, which builds a full gateway policy engine in more depth
+- [MCP Registry](https://modelcontextprotocol.io/registry/about)
+- [注册目录软件包类型](https://modelcontextprotocol.io/registry/package-types)
+- [注册目录认证](https://modelcontextprotocol.io/registry/authentication)
+- [注册目录聚合器](https://modelcontextprotocol.io/registry/registry-aggregators)
+- [SDK 分级体系](https://modelcontextprotocol.io/community/sdk-tiers)
+- `certifications/mcpa/research/mcp-2026-07-28-brief.md`，第 9、10、15 节
+- `phases/13-tools-and-protocols/17-mcp-gateways-and-registries`，深入构建完整网关策略引擎

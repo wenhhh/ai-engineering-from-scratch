@@ -1325,28 +1325,28 @@
     var D = 8;
     var svg = stage(560, 320);
     function stat(b) { svg.appendChild(box(b[0], b[1], b[2], b[3], b[4], b[5], BP, SURF)); }
-    [[30, 20, 120, 44, 'Publisher', 'proves owner'], [200, 20, 150, 44, 'Registry', 'server.json'], [420, 20, 120, 44, 'Aggregator', 'polls hourly'],
-      [30, 104, 110, 44, 'Client', 'the caller'], [190, 104, 170, 44, 'Gateway', 'header = body?'], [410, 104, 120, 44, 'Backend', 'Tier 1 SDK']].forEach(stat);
-    svg.appendChild(txt(30, 78, 'public listings only; the registry is a preview', SOFT));
-    svg.appendChild(txt(30, 246, 'SDK conformance tiers, checked continuously', SOFT));
+    [[30, 20, 120, 44, '发布者', '证明所有权'], [200, 20, 150, 44, '注册目录', 'server.json'], [420, 20, 120, 44, '聚合器', '按小时轮询'],
+      [30, 104, 110, 44, '客户端', '调用方'], [190, 104, 170, 44, '网关', '头部 = 正文？'], [410, 104, 120, 44, '后端', 'Tier 1 SDK']].forEach(stat);
+    svg.appendChild(txt(30, 78, '固定资料：公开条目，目录处于预览阶段', SOFT));
+    svg.appendChild(txt(30, 246, 'SDK 符合性等级：持续检查', SOFT));
     svg.appendChild(send([[150, 42], [200, 42]], D, 0.03, 0.09, MUTE));
-    svg.appendChild(show(txt(148, 14, 'verified', SOFT), D, 0.03));
+    svg.appendChild(show(txt(148, 14, '已核验', SOFT), D, 0.03));
     svg.appendChild(send([[350, 42], [420, 42]], D, 0.11, 0.17, MUTE));
-    svg.appendChild(show(txt(358, 14, 'polled', SOFT), D, 0.11));
+    svg.appendChild(show(txt(358, 14, '已获取', SOFT), D, 0.11));
     svg.appendChild(send([[140, 126], [190, 126]], D, 0.22, 0.28, MUTE));
     svg.appendChild(spot(188, 102, 174, 48, D, 0.28, 0.34));
     svg.appendChild(send([[360, 126], [410, 126]], D, 0.36, 0.42));
-    svg.appendChild(show(txt(370, 118, 'match', SOFT), D, 0.36));
+    svg.appendChild(show(txt(370, 118, '匹配', SOFT), D, 0.36));
     svg.appendChild(send([[140, 126], [190, 126]], D, 0.47, 0.53, MUTE));
     svg.appendChild(send([[275, 148], [275, 180]], D, 0.55, 0.61, ERR));
-    svg.appendChild(show(txt(283, 172, 'mismatch', SOFT), D, 0.55));
-    svg.appendChild(pop([rct(190, 180, 170, 40, MUTE, SURF, DASH), txt(200, 198, '-32020', INK, BOLD), txt(200, 214, 'header != body', MUTE)], 275, 200, D, 0.61));
-    [[30, 'Tier 1', '100% conformance'], [210, 'Tier 2', '80% conformance'], [390, 'Tier 3', 'experimental']].forEach(function (t, i) {
+    svg.appendChild(show(txt(283, 172, '不匹配', SOFT), D, 0.55));
+    svg.appendChild(pop([rct(190, 180, 170, 40, MUTE, SURF, DASH), txt(200, 198, '-32020', INK, BOLD), txt(200, 214, '头部与正文不符', MUTE)], 275, 200, D, 0.61));
+    [[30, 'Tier 1', '100% 符合性'], [210, 'Tier 2', '80% 符合性'], [390, 'Tier 3', '实验性']].forEach(function (t, i) {
       svg.appendChild(pop([rct(t[0], 256, 160, 46), txt(t[0] + 10, 274, t[1], BP, BOLD), txt(t[0] + 10, 290, t[2], MUTE)], t[0] + 80, 279, D, 0.68 + i * 0.05));
     });
-    card(host, D, svg, 'Finding, Routing To, and Trusting a Server', 'registry admission, gateway header checks, and SDK tiers as three separate gates',
-      'A publisher proves namespace ownership before the registry admits a server.json entry, which an aggregator polls on its own schedule. Separately, a client request to a gateway is routed only after its Mcp-Method and Mcp-Name headers are checked against the request body: a match reaches a Tier 1 backend, a mismatch is rejected as error -32020 before any backend is touched. Below, three SDK conformance tier badges show the pass rate each tier requires, checked continuously rather than once.',
-      'A verified namespace gets a server.json into the registry, where only an aggregator reads it on its own schedule. That is unrelated to whether any one request later reaches a backend: a gateway checks Mcp-Method and Mcp-Name against the request body first, routes a match to the backend, and rejects a mismatch as -32020 before it goes further. An SDK tier badge is a third, independent fact, re-measured continuously rather than granted once.');
+    card(host, D, svg, '发现、路由与判断服务器', '目录准入、网关头部检查、SDK 等级分别判断',
+      '发布者先证明命名空间所有权，目录才接纳 server.json，再由聚合器按节奏读取。另一路径中，网关核对 Mcp-Method、Mcp-Name 与正文，一致才访问后端，不一致在进入后端前返回 -32020。下方列出持续测量的三个 SDK 符合性等级。',
+      '验证命名空间使 server.json 可以进入目录，但不保证每个请求都获准访问后端。网关独立核对请求头与正文，匹配后路由，不匹配则返回 -32020。SDK 等级又是独立的实现覆盖与维护信号，需要持续测量。');
   }
 
   function capstoneFlowFigure(host) {

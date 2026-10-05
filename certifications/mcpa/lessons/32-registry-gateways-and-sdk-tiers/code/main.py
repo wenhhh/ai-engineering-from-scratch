@@ -1,8 +1,9 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/32-registry-gateways-and-sdk-tiers/docs/en.md
-A registry admission check, an SDK tier lookup, and a gateway that routes on headers and
-partitions its cache by caller.
-Sources: MCP Registry documentation; SEP-1730 (SDK tiers); SEP-2243.
+模拟注册目录准入、SDK 等级查询，以及按头部路由和按调用方分区的网关。
+来源：MCP Registry 资料、SEP-1730、SEP-2243。
+译注：所有权由预置映射提供，没有真实 GitHub 或 DNS 验证；令牌哈希只作分区标识，不构成认证。
+缓存保存 ttlMs 但未实现到期检查；没有真实网络、完整头解析或 OAuth 后端授权，不能直接用作生产网关。
 """
 
 from __future__ import annotations
@@ -403,27 +404,27 @@ def demo() -> None:
         packages=[ServerPackage("npm", "@acme/weather-mcp", "1.0.0", "stdio")],
     )
     owned_result = admit_to_registry(owned_entry, "acme-org", verified_owners)
-    print(f"registry admission: {owned_entry.name} published by acme-org -> accepted={owned_result.accepted} ({owned_result.reason})")
+    print(f'目录准入：{owned_entry.name} 由 acme-org 发布 -> 接纳={owned_result.accepted} ({owned_result.reason})')
 
     spoofed_entry = ServerEntry(schema_url=REGISTRY_SCHEMA_URL, name="io.github.acme/weather-mcp", version="1.0.0", visibility="public")
     spoofed_result = admit_to_registry(spoofed_entry, "mallory", verified_owners)
-    print(f"registry admission: {spoofed_entry.name} published by mallory -> accepted={spoofed_result.accepted} ({spoofed_result.reason})")
+    print(f'目录准入：{spoofed_entry.name} 由 mallory 发布 -> 接纳={spoofed_result.accepted} ({spoofed_result.reason})')
 
     private_entry = ServerEntry(schema_url=REGISTRY_SCHEMA_URL, name="com.example/internal-tool", version="1.0.0", visibility="private")
     private_result = admit_to_registry(private_entry, "example-domain-owner", verified_owners)
-    print(f"registry admission: {private_entry.name} (private) -> accepted={private_result.accepted} ({private_result.reason})")
+    print(f'目录准入：{private_entry.name}（私有）-> 接纳={private_result.accepted} ({private_result.reason})')
 
-    print(f"server.json schema version {schema_version_from_url(REGISTRY_SCHEMA_URL)!r} is independent of protocol version {PROTOCOL_VERSION!r}")
-    print("install target (prefer remote):", resolve_install_target(owned_entry, prefer="remote"))
+    print(f'server.json 模式版本 {schema_version_from_url(REGISTRY_SCHEMA_URL)!r} 独立于协议版本 {PROTOCOL_VERSION!r}')
+    print("安装目标（优先远程）：", resolve_install_target(owned_entry, prefer="remote"))
 
     print()
-    print("SDK tier requirements")
+    print("SDK 等级要求")
     for tier in (1, 2, 3):
-        print(f"  tier {tier}: {TIER_REQUIREMENTS[tier]}")
-    print("  tier 1 sustained failure for 4 weeks relegates to tier", relegate(1, 99, 4))
+        print(f'  等级 {tier}: {TIER_REQUIREMENTS[tier]}')
+    print("  Tier 1 连续失败 4 周后降为等级", relegate(1, 99, 4))
 
     print()
-    print("gateway: routing, header validation, and cache scoping")
+    print("网关：路由、头部校验与缓存范围")
     gateway, accounts, status = run_scenario()
     for entry in gateway.log:
         message = entry["message"] if isinstance(entry, dict) and "message" in entry else entry
