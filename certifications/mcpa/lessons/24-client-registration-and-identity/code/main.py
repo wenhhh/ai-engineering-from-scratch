@@ -1,8 +1,9 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/24-client-registration-and-identity/docs/en.md
-A registration planner and a CIMD validator for an MCP client an authorization server has never
-met.
-Sources: MCP 2026-07-28 Client Registration page; Client ID Metadata Documents; RFC 7591.
+为尚无既有关系的 MCP 客户端规划注册路径，并检查 CIMD 文档。
+来源：MCP 2026-07-28 客户端注册、客户端 ID 元数据文档与 RFC 7591。
+译注：文档、凭据与同意记录都在内存中，不执行真实注册、SSO 或网络获取。
+令牌由示例字符串拼接，服务器没有实际验证该令牌，不能作为生产认证实现。
 """
 
 from __future__ import annotations
@@ -331,44 +332,44 @@ def transcript() -> list[dict[str, Any]]:
 
 
 def render_decision(issuer: str, decision: RegistrationDecision) -> None:
-    tag = " (deprecated)" if decision.deprecated else ""
+    tag = "（已弃用）" if decision.deprecated else ""
     print(f"  {issuer}: {decision.path}{tag}, {decision.reason}")
 
 
 def demo() -> None:
     scenario = run_scenario()
 
-    print("registration path chosen per authorization server")
+    print("各授权服务器选用的注册路径")
     for issuer, decision in scenario["decisions"].items():
         render_decision(issuer, decision)
 
-    print("\nClient ID Metadata Document validation")
+    print("\n客户端 ID 元数据文档检查")
     for label, problems in scenario["cimd_reports"].items():
-        status = "no problems" if not problems else "; ".join(problems)
+        status = "未发现问题" if not problems else "; ".join(problems)
         print(f"  {label}: {status}")
 
-    print("\napplication_type by redirect URI")
+    print("\n根据重定向 URI 选择 application_type")
     for uri in ("http://127.0.0.1:8945/callback", "https://ops-cli.example.com/callback", "com.acme.opscli:/callback"):
         print(f"  {uri}: {application_type_for(uri)}")
 
-    print("\nauthorization server binding")
+    print("\n授权服务器绑定")
     creds = scenario["acme_creds"]
-    print(f"  credentials {creds.client_id!r} are bound to {creds.issuer!r}")
+    print(f'  凭据 {creds.client_id!r} 绑定到 {creds.issuer!r}')
     try:
         scenario["store"].use("https://login.legacy-crm.example", creds)
     except ValueError as exc:
-        print(f"  cross-issuer reuse rejected: {exc}")
+        print(f'  已拒绝跨签发者复用：{exc}')
 
-    print("\nconfused deputy: a proxy forwarding a dynamically registered downstream client")
-    print(f"  before consent, may_forward = {scenario['ledger_before_consent']}")
-    print(f"  after consent,  may_forward = {scenario['ledger_after_consent']}")
+    print("\n混淆代理防护：转发动态注册下游客户端")
+    print(f"  同意前，may_forward = {scenario['ledger_before_consent']}")
+    print(f"  同意后，may_forward = {scenario['ledger_after_consent']}")
 
-    print("\nauthorization extension recommended by scenario")
-    print("  unattended CI pipeline:      ", recommend_auth_extension(has_interactive_user=False, enterprise_idp=False))
-    print("  employee behind a corporate IdP:", recommend_auth_extension(has_interactive_user=True, enterprise_idp=True))
-    print("  ordinary interactive signup: ", recommend_auth_extension(has_interactive_user=True, enterprise_idp=False))
+    print("\n按场景选择授权扩展")
+    print("  无人值守 CI 流水线：", recommend_auth_extension(has_interactive_user=False, enterprise_idp=False))
+    print("  通过企业 IdP 登录的员工：", recommend_auth_extension(has_interactive_user=True, enterprise_idp=True))
+    print("  普通交互式注册：", recommend_auth_extension(has_interactive_user=True, enterprise_idp=False))
 
-    print("\nwire exchange once acme-ops-cli holds a client-credentials token")
+    print("\nacme-ops-cli 持有示例客户端凭据令牌后的报文")
     for message in scenario["client"].log:
         print("  " + json.dumps(message, sort_keys=True)[:160])
 

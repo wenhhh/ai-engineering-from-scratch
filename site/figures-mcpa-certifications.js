@@ -1067,10 +1067,10 @@
     var D = 8;
     var svg = stage(560, 300);
     var steps = [
-      ['1', 'Pre-registered credentials', 'client id already on file', false],
-      ['2', 'Client ID Metadata Document', 'AS advertises CIMD support', false],
-      ['3', 'Dynamic Client Registration', 'deprecated fallback via DCR', true],
-      ['4', 'Ask the user', 'no automated path available', false]
+      ['1', '预注册凭据', '已有保存的 client id', false],
+      ['2', '客户端 ID 元数据文档', '授权服务器声明支持 CIMD', false],
+      ['3', '动态客户端注册', '已弃用的 DCR 回退', true],
+      ['4', '询问用户', '没有可用自动注册路径', false]
     ];
     var rowH = 54, gapY = 16, top = 18, colX = 8, colW = 300, midX = colX + colW / 2;
     var seq = [0.04, 0.2, 0.36, 0.52];
@@ -1086,23 +1086,23 @@
         var y2 = y1 + gapY - 4;
         var a = seq[i] + 0.08;
         svg.appendChild(send([[midX, y1], [midX, y2]], D, a, seq[i + 1] - 0.02, MUTE));
-        svg.appendChild(show(txt(midX + 10, y1 + gapY / 2 + 4, 'if unavailable', SOFT), D, a));
+        svg.appendChild(show(txt(midX + 10, y1 + gapY / 2 + 4, '不可用时', SOFT), D, a));
       }
     });
     var panelX = colX + colW + 18;
     var panelW = 560 - panelX - 8;
     var panelH = steps.length * (rowH + gapY) - gapY;
     svg.appendChild(rct(panelX, top, panelW, panelH, RULE, SURF));
-    svg.appendChild(txt(panelX + 12, top + 22, 'a CIMD checked like this', INK, BOLD));
-    var checklist = ['client_id equals the URL', 'https scheme with a path', 'redirect_uris validated', 'kept keyed by issuer'];
+    svg.appendChild(txt(panelX + 12, top + 22, 'CIMD 检查项', INK, BOLD));
+    var checklist = ['client_id 与 URL 相同', 'HTTPS 且包含路径', '校验 redirect_uris', '按 issuer 保存'];
     checklist.forEach(function (item, i) {
       var cy = top + 46 + i * 46;
       var a = 0.6 + i * 0.06;
       svg.appendChild(pop([svgEl('circle', { cx: panelX + 18, cy: cy, r: 5, fill: BP }), txt(panelX + 32, cy + 4, item, MUTE)], panelX + 18, cy, D, a));
     });
-    card(host, D, svg, 'Client Registration Paths', 'priority order for a client an authorization server has never met',
-      'A four step priority ladder: pre-registered credentials, Client ID Metadata Document, Dynamic Client Registration marked deprecated, and asking the user, each tried in order when the one above is unavailable. Beside it, a checklist of what an authorization server verifies in a Client ID Metadata Document and why credentials are kept per issuer.',
-      'A client tries each path in order and stops at the first one available: pre-registered credentials, then a Client ID Metadata Document if the authorization server advertises it, then Dynamic Client Registration as a deprecated fallback, then asking the user. Credentials from any path are kept keyed by the issuing authorization server and are never reused against a different one.');
+    card(host, D, svg, '客户端注册路径', '客户端与授权服务器尚无既有关系时，按优先级选择',
+      '四层优先级：预注册凭据、客户端 ID 元数据文档、标为已弃用的动态客户端注册，以及询问用户。只有上层不可用时才尝试下一层。右侧列出 CIMD 校验内容，以及凭据按签发者保存的原则。',
+      '客户端依次尝试并采用首个可用路径：预注册信息、授权服务器声明支持的 CIMD、已弃用 DCR 回退，最后询问用户。凭据按签发它们的授权服务器保存，不能向其他签发者复用。');
   }
 
   function consentGatesFigure(host) {

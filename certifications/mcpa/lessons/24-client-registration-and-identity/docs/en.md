@@ -1,33 +1,33 @@
-# Proving a Client's Identity to an Authorization Server
+# 向授权服务器证明客户端身份（Proving a Client's Identity to an Authorization Server）
 
-> An MCP client and the authorization server guarding a new server have usually never met, so before anything is authorized, the authorization server first has to decide whether it believes the client is who it claims to be.
+> MCP 客户端与新服务器背后的授权服务器通常没有既有关系。因此，开始授权之前，授权服务器首先要判断客户端是否确实具有它所声称的身份。
 
 **Type:** Reference
 **Languages:** Python
-**Prerequisites:** Lesson 23
-**Time:** ~45 minutes
+**Prerequisites:** 第 23 课
+**Time:** ~45 分钟
 
-## Learning Objectives
+## 学习目标（Learning Objectives）
 
-- Explain why MCP's interoperability promise means a client and an authorization server often have no pre-existing relationship, and how that shapes registration
-- Apply the specification's four-path registration priority: pre-registered credentials, Client ID Metadata Documents, Dynamic Client Registration, and asking the user
-- Validate a Client ID Metadata Document the way an authorization server must: an exact client_id match, an https URL with a path, and the required metadata fields
-- Bind persisted client credentials to the authorization server that issued them, and explain why an authorization server change forces re-registration
-- Recognize the confused deputy risk a static-client-id proxy creates, and choose between the OAuth Client Credentials and Enterprise-Managed Authorization extensions for unattended or enterprise access
+- 解释 MCP 的互操作目标为何使客户端与授权服务器通常没有既有关系，以及这如何影响注册设计
+- 应用规范规定的四条注册路径优先级：预注册凭据、客户端 ID 元数据文档、动态客户端注册，以及询问用户
+- 按授权服务器要求校验客户端 ID 元数据文档：client_id 精确匹配、HTTPS URL 含路径，以及必需元数据字段齐全
+- 将持久保存的客户端凭据绑定到签发它们的授权服务器，并解释授权服务器变化为何需要重新注册
+- 识别共享静态 client id 的代理带来的混淆代理风险，为无人值守或企业访问场景选择 OAuth 客户端凭据扩展或企业托管授权扩展
 
-## The Problem
+## 问题（The Problem）
 
-The whole case for MCP rests on one idea: a client written today should be able to use a server it has never seen before, and a server written today should be usable by a client its author never heard of. That is exactly the scenario ordinary OAuth was not built for. OAuth 2.1 assumes a client registers with an authorization server ahead of time, gets back a client id, and reuses that id for every later request. Registering ahead of time is easy when one company writes the one mobile app that talks to its own authorization server. It is not easy when any MCP client someone builds might need to talk to any MCP server someone else runs, through whatever authorization server that server's operator happens to use.
+MCP 的价值建立在一个目标之上：今天编写的客户端，应能使用此前从未见过的服务器；今天编写的服务器，也应能被作者从未听说过的客户端访问。而普通 OAuth 并未直接围绕这种场景设计。OAuth 2.1 通常假定客户端提前向授权服务器注册，获得客户端 id，并在后续请求中复用。某家公司编写自己的移动应用并连接自己的授权服务器时，预先注册很容易；开放 MCP 生态中，任何人构建的客户端都可能需要使用其他人运营的服务器，并经过其运营者选择的授权服务器，预先逐对协调就困难得多。
 
-The prior lesson covered the roles: the MCP server is an OAuth resource server, the MCP client is an OAuth client, and a separate authorization server issues tokens. This lesson covers the step that has to happen before any of that: how the client gets a client id the authorization server will accept in the first place, when the two sides may never have coordinated. Get this step wrong and the rest of the authorization flow never starts, an attacker who fakes a client identity gets a head start on impersonation, and a client that reuses the wrong credentials against the wrong authorization server hands out tokens that were never meant for it.
+上一课介绍了角色划分：MCP 服务器是 OAuth 资源服务器，MCP 客户端是 OAuth 客户端，另有授权服务器签发令牌。本课处理更早发生的一步：双方可能从未协调时，客户端怎样首先获得授权服务器认可的 client id？这一步出错，后续授权流程无法开始；伪造身份的攻击者也可能借机冒充客户端；复用错误授权服务器凭据的客户端，还可能把凭据带到不应接收它们的一方。
 
-## The Concept
+## 概念（The Concept）
 
-The specification gives a client exactly one priority order to follow, and the order matters because each option only makes sense once the one before it has failed: first, use pre-registered client information if the client already has it for this authorization server; second, use a Client ID Metadata Document if the authorization server advertises support for one; third, fall back to Dynamic Client Registration if the authorization server offers a registration endpoint; fourth, and only then, ask the person using the client to type in client information by hand.
+规范规定了唯一的优先顺序，只有前一种不可用时才尝试后一种：首先，使用客户端已为该授权服务器保存的预注册信息；其次，如果授权服务器声明支持，采用客户端 ID 元数据文档；再次，如果授权服务器提供注册端点，回退到动态客户端注册；最后才请用户手动输入客户端信息。
 
-**Pre-registration** is the simple case: a client developer hardcodes a client id for a specific, known authorization server, or a server operator hands a user a client id through a configuration screen after the user registers by hand. It works well when the two sides already know about each other, which is common for an enterprise's own internal servers but rare for the open ecosystem MCP was built for.
+**预注册（Pre-registration）**适合最简单的情况：开发者为已知的特定授权服务器内置 client id，或者用户手工注册后，由服务器运营者通过配置界面提供 client id。双方已经相互了解时，这种方式很有效，企业内部服务器常见如此；MCP 面向的开放生态中则较少具备这种前提。
 
-**Client ID Metadata Documents (CIMD)** are the answer for the common MCP case: no prior relationship at all. A CIMD client uses an HTTPS URL as its client id instead of an opaque string an authorization server issued. That URL, for example `https://app.example.com/oauth/client-metadata.json`, points at a JSON document the client hosts itself:
+**客户端 ID 元数据文档（Client ID Metadata Documents，CIMD）**面向双方完全没有既有关系的常见 MCP 场景。CIMD 客户端使用 HTTPS URL 作为 client id，替代授权服务器签发的不透明字符串。这个 URL，例如 `https://app.example.com/oauth/client-metadata.json`，指向客户端自己托管的 JSON 文档：
 
 ```json
 {
@@ -41,17 +41,17 @@ The specification gives a client exactly one priority order to follow, and the o
 }
 ```
 
-When an authorization server sees a URL-shaped client id in an authorization request, it fetches that URL and treats the document as the client's registration. The document must contain at least `client_id`, `client_name`, and `redirect_uris`, and the authorization server must confirm the `client_id` field inside the document matches the URL it fetched, exactly. That equality check is what makes the URL a trustworthy identifier instead of a self-asserted claim: only whoever controls that HTTPS path can put a matching `client_id` at the end of it. The authorization server also validates every redirect URI in the authorization request against the ones listed in the document, and it should cache the fetched document respecting ordinary HTTP cache headers rather than fetching it on every login. A server that supports this path advertises it in its own metadata with `"client_id_metadata_document_supported": true`, which is exactly what a client checks before it tries a CIMD login.
+授权服务器在授权请求中看到 URL 形式的 client id 后，会获取该 URL，并将文档作为客户端注册信息。文档至少包含 `client_id`、`client_name` 和 `redirect_uris`。授权服务器必须确认文档内的 `client_id` 与实际获取的 URL 完全一致：只有控制该 HTTPS 路径的一方，才能在该位置放置匹配的文档，因此这种比较将标识绑定到路径控制者。授权服务器还要按文档中的列表验证授权请求使用的重定向 URI，并应遵守普通 HTTP 缓存头缓存文档，避免每次登录都重新获取。支持该路径的授权服务器通过自身元数据声明 `"client_id_metadata_document_supported": true`，客户端开始 CIMD 登录之前正是检查这个字段。
 
-Two risks come with fetching a client-supplied URL. The authorization server is making an outbound HTTP request based on attacker-reachable input, so it has to guard against server-side request forgery: validating the URL and the address it resolves to before fetching, limiting response size, and applying a timeout. And a CIMD client id cannot, by itself, stop someone from impersonating a legitimate client on `localhost`: an attacker can claim the real client's metadata URL and bind to the same loopback port, so the specification asks authorization servers to show extra warnings for localhost-only redirect URIs and to always display the redirect hostname during the consent screen. Despite those caveats, CIMD ids have a real advantage DCR ids never had: they are portable. Because the id is just a URL the authorization server resolves on demand, the same client id works unchanged across every authorization server the client ever talks to.
+获取客户端提供的 URL 带来两类风险。首先，授权服务器根据攻击者可能影响的输入发起出站 HTTP 请求，因此必须防御服务器端请求伪造：获取前验证 URL 和解析得到的地址，限制响应大小并设置超时。其次，CIMD client id 本身不能阻止 `localhost` 上的冒充：攻击者可以声称使用真实客户端的元数据 URL，并占用相同的回环端口。规范因此要求授权服务器对仅有 localhost 重定向 URI 的客户端给出额外警告，并在同意授权界面始终显示重定向主机名。尽管如此，CIMD id 仍有 DCR id 不具备的优势：可移植性。授权服务器按需解析 URL，同一个 URL 形式的 client id 就能在不同授权服务器之间保持不变。
 
-**Dynamic Client Registration (DCR)** is what MCP relied on before CIMD existed, and the specification now marks it deprecated, kept only so a client can still register with an authorization server that has not added CIMD support yet. A client that falls through to DCR sends its metadata to a `registration_endpoint` and gets back a freshly minted, authorization-server-specific client id. One detail still matters here for the exam: when an authorization server implements OpenID Connect on top of DCR, it can enforce different redirect URI rules depending on the `application_type` a client declares. A native application, meaning a desktop app, a mobile app, a CLI tool, or a locally hosted app reached through `localhost`, should declare `application_type: "native"`. A remote browser-based application should declare `"web"`. Leaving the field out defaults to `"web"` under OIDC, which is exactly wrong for a CLI tool redirecting to a loopback port, and the registration can be rejected as a result.
+**动态客户端注册（Dynamic Client Registration，DCR）**是 MCP 在 CIMD 出现之前依赖的机制，如今已标记为弃用，保留它是为了兼容尚未加入 CIMD 支持的授权服务器。客户端走到 DCR 回退路径后，将自己的元数据提交到 `registration_endpoint`，得到该授权服务器专门签发的新 client id。考试仍会关注一个细节：授权服务器在 DCR 之上实现 OpenID Connect 时，可以按 `application_type` 对重定向 URI 实施不同规则。本地应用，包括桌面应用、移动应用、CLI 或通过 `localhost` 访问的本地托管应用，应声明 `application_type: "native"`；远程浏览器应用应声明 `"web"`。OIDC 对省略该字段的情况默认按 `"web"` 处理，这可能使回调到回环端口的 CLI 注册失败。
 
-Whichever path produced them, persisted credentials belong to one authorization server, never to an MCP server or a deployment in the abstract. The specification requires a client to key stored credentials by the issuer that issued them, and it forbids reusing credentials from one authorization server against another. A client detects an authorization server change by watching the protected resource metadata for the MCP server it is calling: if that metadata now names a different authorization server, the old credentials are for the wrong issuer, and the client must re-register rather than silently trying them anyway. CIMD credentials mostly sidestep this problem, since the same URL-based id is valid everywhere; DCR credentials do not, since each authorization server minted its own id.
+无论采用哪条路径，持久保存的凭据都属于具体的授权服务器，不能笼统归属于某台 MCP 服务器或某次部署。规范要求按签发者索引已保存凭据，并禁止将某台授权服务器的凭据拿到另一台使用。客户端通过监测 MCP 服务器的受保护资源元数据发现授权服务器变化：元数据若改为指向另一授权服务器，原凭据就属于错误的签发者，需要重新注册，不能悄悄继续尝试。CIMD 的 URL 形式 id 在不同支持方之间具有可移植性，能避开许多此类问题；DCR id 则由各授权服务器分别签发，不具备这种属性。
 
-Registration identity also shapes a specific attack the specification calls out by name: the confused deputy problem. An MCP proxy that forwards many downstream, dynamically registered clients to a third-party authorization server using one shared, static client id can be tricked into forwarding an authorization code that belongs to a different downstream client than the one the user actually approved. The mitigation is procedural, not cryptographic: the proxy must obtain the user's consent for each dynamically registered downstream client individually before it forwards that client's request onward, rather than treating consent to the static client id as consent for every client hiding behind it.
+注册身份还与规范明确指出的**混淆代理问题（Confused deputy）**有关。一个 MCP 代理代表多个动态注册的下游客户端，使用共享静态 client id 与第三方授权服务器交互时，可能被诱导转发并非属于用户实际批准客户端的授权码。缓解措施着重于授权流程：代理在转发每个动态注册下游客户端的请求之前，都必须分别取得用户同意，不能把用户对共享静态 client id 的批准，视为对其背后所有客户端的统一批准。
 
-Every path so far assumes a person is present to click approve. Two official authorization extensions cover the cases where that assumption breaks down, and both are negotiated exactly like any other MCP extension: a client declares support in `io.modelcontextprotocol/clientCapabilities.extensions` on each request, a server advertises its own support in the capabilities `server/discover` returns, and neither side is required to support them.
+到这里，各条路径都假定有人能够点击批准。两个官方授权扩展处理不适合这一前提的场景。它们与其他 MCP 扩展一样逐请求协商：客户端在每次请求的 `io.modelcontextprotocol/clientCapabilities.extensions` 中声明支持，服务器在 `server/discover` 返回的能力中发布支持；双方都没有必须实现这些扩展的义务。
 
 ```json
 {
@@ -63,67 +63,67 @@ Every path so far assumes a person is present to click approve. Two official aut
 }
 ```
 
-**OAuth Client Credentials** fits a background service, a CI pipeline, or a daemon that needs to call an MCP server on a schedule with nobody available to approve anything interactively. The client authenticates directly to the authorization server with its own credentials, either a JWT bearer assertion it signs itself, which the specification recommends because the signing key never has to leave the client, or a client secret sent to the token endpoint, which is simpler but is a long-lived credential that grants access to anyone who steals it. **Enterprise-Managed Authorization** fits the opposite shape of problem: an organization wants its own identity provider, not each individual MCP server's authorization server, to be the place that decides who can reach what. An employee signs into the MCP client with their normal corporate SSO session, the client exchanges that identity for a short-lived token called an ID-JAG from the enterprise identity provider, and it trades the ID-JAG for an MCP access token without ever redirecting the user to the MCP authorization server's own login page. Centralizing the decision there means an administrator revokes access once, at the identity provider, instead of hunting down every MCP client and server pairing an employee ever authorized individually.
+**OAuth 客户端凭据（OAuth Client Credentials）**适合后台服务、CI 流水线或守护进程：它们需要定时调用 MCP 服务器，却没有用户可进行交互式批准。客户端使用自己的凭据直接向授权服务器认证，可以提交自己签名的 JWT bearer assertion，也可以向令牌端点发送 client secret。规范推荐前者，因为签名私钥不必离开客户端；后者更简单，但属于长期凭据，窃取者可能凭它获得访问能力。**企业托管授权（Enterprise-Managed Authorization）**解决组织集中管理的问题：企业希望由自己的身份提供方统一决定谁能访问什么，而非分别依赖各个 MCP 授权服务器。员工通过企业单点登录会话登录 MCP 客户端，客户端从企业身份提供方换取称为 ID-JAG 的短期令牌，再用它交换 MCP 访问令牌，无须把用户重定向到 MCP 授权服务器自己的登录页面。管理员因此可在身份提供方一次撤销访问，而不必逐一寻找员工曾经授权的每组客户端与服务器。
 
 ```figure
 mcpa-24-registration-paths
 ```
 
-## Interactive Lab
+## 交互实验（Interactive Lab）
 
-The figure lays out the four-path priority order top to bottom, each box marked with the condition that has to hold before a client tries it, and an arrow labeled "if unavailable" showing where a client falls through to the next path. The third box, Dynamic Client Registration, is drawn with a dashed border to mark it deprecated, not removed: it still works, it is just no longer where a client should start. Beside the ladder, a small checklist repeats what an authorization server actually verifies about a Client ID Metadata Document and why credentials end up keyed by issuer rather than by server. Trace a client's decision through the boxes before you open the code: does it have something on file for this authorization server already, does the authorization server's own metadata mention CIMD support, does it expose a registration endpoint, or is asking a person the only option left.
+图中从上到下排列四条注册路径，每个方框标明尝试条件，“不可用时”的箭头指向下一条路径。第三项动态客户端注册使用虚线边框，表示已弃用但仍可使用，不应再作为首选。右侧的小检查表列出授权服务器实际如何验证客户端 ID 元数据文档，以及凭据为何按签发者索引。打开代码前先追踪决策：是否已经为该授权服务器保存信息？其元数据是否声明 CIMD？是否提供注册端点？还是只能询问用户？
 
-## Practice Lab
+## 实践实验（Practice Lab）
 
-Open `code/main.py`. It models three authorization servers with different capabilities: one advertises CIMD support, one only offers a DCR `registration_endpoint`, and one offers neither. `choose_registration_path` walks the same priority order as the concept section: run it against the first authorization server with an empty pre-registered store and it picks `cimd`; run it again with that authorization server's issuer already present in the pre-registered store and pre-registration wins instead, even though CIMD is available, exactly because pre-registration is checked first. The second authorization server has no CIMD support, so the planner falls back to `dcr` and marks the decision deprecated. The third has neither, so the planner reports `ask-user`.
+打开 `code/main.py`。它模拟三种授权服务器：支持 CIMD、只提供 DCR `registration_endpoint`，以及两者都不提供。`choose_registration_path` 按概念部分的顺序判断：对第一种服务器使用空的预注册存储，得到 `cimd`；若存储中已有该签发者的预注册信息，则优先选择预注册，即使 CIMD 也可用。第二种不支持 CIMD，规划器回退到 `dcr` 并标记为弃用路径。第三种两者都没有，结果为 `ask-user`。
 
 ```bash
 python3 code/main.py
 ```
 
-`validate_cimd` plays the authorization server's part when it receives a URL-shaped client id: it checks the URL uses https with a real path, checks the document contains `client_id`, `client_name`, and `redirect_uris`, checks the document's `client_id` matches the fetched URL exactly, and checks every redirect URI is https or a loopback address. Run the demo and compare four documents against it: one valid one passes with no problems, one has a `client_id` that does not match its own URL, one uses `http` instead of `https`, and one is missing `redirect_uris` entirely. `CredentialStore` then enforces authorization server binding: it registers credentials under the issuer that issued them, and calling `.use()` with a different issuer raises a `ValueError` naming exactly which issuer the credentials actually belong to. `ProxyConsentLedger` models the confused deputy mitigation as a small set of static-client-id and downstream-client-id pairs a proxy has explicit consent to forward; `may_forward` reports false until `record_consent` has been called for that exact pair. Finally, `recommend_auth_extension` picks between the two authorization extensions from a scenario description, and the demo's last exchange shows the registered `acme-ops-cli` client, already carrying a client-credentials token, sending a real `server/discover` and `tools/call` over the wire with the token noted in the request's HTTP headers, the same headers a Streamable HTTP request actually carries.
+`validate_cimd` 模拟授权服务器接收 URL 形式 client id 后的检查：确认 URL 使用 HTTPS 且含实际路径，文档包含 `client_id`、`client_name` 和 `redirect_uris`，文档内 `client_id` 与获取 URL 精确匹配，并检查重定向 URI 是否使用 HTTPS 或回环地址。演示比较四份文档：合法文档无问题；其他三份分别存在 `client_id` 不匹配、使用 `http` 而非 `https`，以及完全缺少 `redirect_uris` 的错误。随后，`CredentialStore` 按签发者保存凭据；用不同签发者调用 `.use()` 会抛出 `ValueError`，指出凭据实际属于谁。`ProxyConsentLedger` 用一组静态 client id 与下游 client id 配对记录，模拟混淆代理防护；为该精确配对调用 `record_consent` 前，`may_forward` 始终为 false。最后，`recommend_auth_extension` 根据场景选择两种授权扩展之一，演示中的 `acme-ops-cli` 已携带客户端凭据令牌，通过请求头标记该令牌，发送 `server/discover` 和 `tools/call` 报文，与 Streamable HTTP 所需的头部结构一致。
 
-## Shipped Artifact
+## 交付物（Shipped Artifact）
 
-`outputs/client-registration-guide.md` is the one-page version: the priority order, the CIMD requirements an authorization server checks, the `application_type` rule, the authorization-server-binding rule, the confused deputy mitigation, and a table contrasting the two authorization extensions. Keep it next to you when you are deciding how a new MCP client should register itself.
+`outputs/client-registration-guide.md` 是一页参考材料：注册优先级、授权服务器检查的 CIMD 要求、`application_type` 规则、授权服务器绑定规则、混淆代理缓解措施，以及两种授权扩展对照表。决定新 MCP 客户端如何注册时，可以据此核查。
 
-## Verify It
+## 验证结果（Verify It）
 
-Run the tests from the lesson directory:
+在本课目录运行测试：
 
 ```bash
 python3 -m unittest discover code/tests
 ```
 
-They check the claims in this lesson: that pre-registered credentials win even when CIMD is advertised, that CIMD is chosen over a deprecated DCR fallback, that an authorization server with neither leaves the client asking the user, that a valid Client ID Metadata Document passes with no problems, that a client_id mismatch and an http-scheme client_id are each rejected with a specific reason, that a document missing a required field is rejected, that `application_type` comes out native for a loopback redirect and web for a remote one, that credentials registered for one issuer cannot be used against another, that a confused-deputy proxy cannot forward a downstream client until consent is recorded for that exact pair, that the two authorization extensions are recommended for the right scenario, and that the registered client's wire exchange carries its bearer token and the required HTTP headers. The repository's wire checker also validates the lesson's transcript against the 2026-07-28 rules:
+测试验证本课的主张：预注册凭据优先于可用 CIMD；CIMD 优先于已弃用 DCR；两者都没有时询问用户；有效 CIMD 文档通过；`client_id` 不匹配、使用 HTTP 以及缺少必需字段分别被拒绝；`application_type` 对回环重定向给出 native，对远程重定向给出 web；某签发者的凭据不能用于其他签发者；代理未经精确配对的同意记录不能转发下游客户端；两种授权扩展与对应场景匹配；已注册客户端的报文含 bearer 令牌和所需 HTTP 请求头。仓库的报文检查器还会按照 2026-07-28 规则验证本课记录：
 
 ```bash
 python3 scripts/check_mcpa_wire.py certifications/mcpa/lessons/24-client-registration-and-identity
 ```
 
-## Capstone Connection
+## 与综合实践的联系（Capstone Connection）
 
-The capstone's end-to-end exchange includes an authorized call, and that call only has a token to present because some registration path from this lesson already ran: a pre-registered id, a fetched and validated CIMD, or, less often now, a DCR round trip. Whichever path the capstone's client took, its credentials should be sitting in a store keyed by issuer, the same shape `CredentialStore` builds here. The next lesson picks up right where this one stops: once a client has proven who it is, consent decides what it is actually allowed to do.
+综合实践包含授权调用；调用之所以有令牌可用，是因为此前已经走过本课的某条注册路径：预注册 id、获取并验证 CIMD，或如今较少采用的 DCR 往返。无论哪条路径，凭据都应存放在按签发者索引的存储中，就像本课的 `CredentialStore`。下一课从这里继续：客户端证明身份之后，同意授权决定它实际能做什么。
 
-## Key Terms
+## 关键术语（Key Terms）
 
-| Term | Meaning |
+| 术语（Term） | 含义（Meaning） |
 |------|---------|
-| Client registration | How an MCP client obtains a client id an authorization server will recognize before it requests a token |
-| Client ID Metadata Document (CIMD) | An HTTPS document, self-hosted by the client at its client_id URL, that an authorization server fetches and validates on demand |
-| Dynamic Client Registration (DCR) | The deprecated RFC 7591 registration-endpoint flow, kept for authorization servers that have not added CIMD support |
-| Pre-registration | Client information established with an authorization server ahead of time, hardcoded or entered by a person |
-| Authorization server binding | Persisted client credentials keyed by the issuer that issued them, never reused against a different authorization server |
-| application_type | The DCR parameter, native or web, that tells an OIDC authorization server what redirect URI shape to expect |
-| Confused deputy | A proxy using one static client id on behalf of many downstream clients without per-client consent |
-| Authorization extension | An opt-in, negotiated mechanism that changes how a client obtains a token, such as OAuth Client Credentials or Enterprise-Managed Authorization |
+| 客户端注册（Client registration） | MCP 客户端申请令牌之前，获得授权服务器认可的 client id 的过程 |
+| 客户端 ID 元数据文档（CIMD） | 客户端在其 client_id URL 自行托管的 HTTPS 文档，授权服务器按需获取并校验 |
+| 动态客户端注册（DCR） | 已弃用的 RFC 7591 注册端点流程，用于尚不支持 CIMD 的授权服务器 |
+| 预注册（Pre-registration） | 提前与授权服务器建立的客户端信息，可内置或由用户录入 |
+| 授权服务器绑定（Authorization server binding） | 将持久凭据按签发者索引，禁止向其他授权服务器复用 |
+| application_type | DCR 的 native 或 web 参数，告知 OIDC 授权服务器预期的重定向 URI 形态 |
+| 混淆代理（Confused deputy） | 代理用一个静态 client id 代表多个下游客户端，却缺少逐客户端同意授权的风险 |
+| 授权扩展（Authorization extension） | 经协商启用、改变令牌获取方式的机制，如 OAuth 客户端凭据或企业托管授权 |
 
-## Further Reading
+## 延伸阅读（Further Reading）
 
-- [MCP specification 2026-07-28: Client Registration](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration)
-- [MCP specification 2026-07-28: Authorization Security Considerations](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations)
-- [MCP Authorization Extensions overview](https://modelcontextprotocol.io/extensions/auth/overview)
-- [OAuth Client Credentials extension](https://modelcontextprotocol.io/extensions/auth/oauth-client-credentials)
-- [Enterprise-Managed Authorization extension](https://modelcontextprotocol.io/extensions/auth/enterprise-managed-authorization)
-- [SEP-991: Enable URL-based Client Registration using OAuth Client ID Metadata Documents](https://modelcontextprotocol.io/seps/991-enable-url-based-client-registration-using-oauth-c)
-- `certifications/mcpa/research/mcp-2026-07-28-brief.md`, section 12
+- [MCP 规范 2026-07-28：客户端注册](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration)
+- [MCP 规范 2026-07-28：授权安全注意事项](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations)
+- [MCP 授权扩展概览](https://modelcontextprotocol.io/extensions/auth/overview)
+- [OAuth 客户端凭据扩展](https://modelcontextprotocol.io/extensions/auth/oauth-client-credentials)
+- [企业托管授权扩展](https://modelcontextprotocol.io/extensions/auth/enterprise-managed-authorization)
+- [SEP-991：使用 OAuth 客户端 ID 元数据文档启用基于 URL 的注册](https://modelcontextprotocol.io/seps/991-enable-url-based-client-registration-using-oauth-c)
+- `certifications/mcpa/research/mcp-2026-07-28-brief.md`，第 12 节
