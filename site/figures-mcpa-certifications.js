@@ -1110,26 +1110,26 @@
     var svg = stage(560, 210);
     var loop1 = 'M172 80 C150 132 245 132 222 80';
     var loop2 = 'M334 80 C310 132 410 132 386 80';
-    svg.appendChild(grp([rct(8, 40, 96, 40), txt(14, 57, 'tools/call'), txt(14, 72, 'client sends', MUTE)]));
-    svg.appendChild(box(140, 40, 112, 40, 'scope check', '403 if short'));
-    svg.appendChild(box(304, 40, 112, 40, 'consent check', 'input_required'));
+    svg.appendChild(grp([rct(8, 40, 96, 40), txt(14, 57, 'tools/call'), txt(14, 72, '客户端发送', MUTE)]));
+    svg.appendChild(box(140, 40, 112, 40, '权限检查', '不足返回 403'));
+    svg.appendChild(box(304, 40, 112, 40, '同意检查', 'input_required'));
     svg.appendChild(pth(loop1, MUTE, DASH));
     svg.appendChild(pth(loop2, MUTE, DASH));
     svg.appendChild(send([[104, 60], [138, 60]], D, 0.03, 0.11, BP));
     svg.appendChild(spot(140, 40, 112, 40, D, 0.13, 0.2, BP));
-    svg.appendChild(show(txt(137, 150, '403: union + retry', SOFT), D, 0.22));
+    svg.appendChild(show(txt(137, 150, '403：取并集后重试', SOFT), D, 0.22));
     svg.appendChild(packet(loop1, D, 0.22, 0.34, MUTE));
     svg.appendChild(send([[252, 60], [302, 60]], D, 0.37, 0.45, BP));
-    svg.appendChild(show(txt(278, 32, 'scope ok', SOFT, { 'text-anchor': 'middle' }), D, 0.37));
+    svg.appendChild(show(txt(278, 32, '权限满足', SOFT, { 'text-anchor': 'middle' }), D, 0.37));
     svg.appendChild(spot(304, 40, 112, 40, D, 0.47, 0.54, BP));
-    svg.appendChild(show(txt(273, 150, 'no consent: elicit, retry', SOFT), D, 0.57));
+    svg.appendChild(show(txt(273, 150, '未同意：征询后重试', SOFT), D, 0.57));
     svg.appendChild(packet(loop2, D, 0.57, 0.69, MUTE));
     svg.appendChild(send([[416, 60], [438, 60]], D, 0.71, 0.79, BP));
-    svg.appendChild(show(txt(428, 32, 'consent ok', SOFT, { 'text-anchor': 'middle' }), D, 0.71));
-    svg.appendChild(pop([box(440, 40, 104, 40, 'tool runs', 'isError: false')], 492, 60, D, 0.8));
-    card(host, D, svg, 'Consent and Least Privilege', 'one tools/call, two independent gates before it runs',
-      'A client tools/call first meets a scope check. Insufficient scope returns HTTP 403 and the client retries with the union of its old and challenged scopes. Once scope is sufficient the call meets a consent check. If consent is required the server returns input_required and the client retries after an elicitation round trip. Only then does the tool run.',
-      'A tools/call meets the scope gate first: insufficient scope comes back as HTTP 403, and the client retries with the union of its old and newly challenged scopes, capped at a few attempts. Only once scope clears does the call meet the consent gate: a tool needing approval comes back input_required, and the client retries after an elicitation round trip. Either gate can turn a call away on its own.');
+    svg.appendChild(show(txt(428, 32, '已同意', SOFT, { 'text-anchor': 'middle' }), D, 0.71));
+    svg.appendChild(pop([box(440, 40, 104, 40, '执行工具', 'isError: false')], 492, 60, D, 0.8));
+    card(host, D, svg, '同意授权与最小权限', '一次 tools/call 在执行前经过两道独立门禁',
+      'tools/call 首先接受权限范围检查。不足时返回 HTTP 403，客户端取已有与新要求范围的并集后重试。权限满足后再检查同意；需要批准时返回 input_required，收集用户答案后重试，最终才执行工具。',
+      '先检查权限范围：不足时返回 HTTP 403，客户端对已有及新增要求取并集，并在有界次数内重新授权。通过后再检查用户同意，需要批准的调用通过 input_required 与信息征询往返完成。两道门禁都能独立阻止操作。');
   }
 
   function attackSurfaceFigure(host) {

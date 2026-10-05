@@ -1,53 +1,53 @@
-# Consent and Least Privilege Design Checklist
+# 同意授权与最小权限设计检查清单（Consent and Least Privilege Design Checklist）
 
-A one-page reference for the MCPA Security and Governance domain, aligned to MCP 2026-07-28. Use it to review a design, not just to memorize it. Source: `certifications/mcpa/research/mcp-2026-07-28-brief.md`, sections 7, 11, and 12.
+面向 MCPA“安全与治理”领域的一页参考，对齐 MCP 2026-07-28。用于评审设计，不仅用于记忆。来源：`certifications/mcpa/research/mcp-2026-07-28-brief.md`，第 7、11、12 节。
 
-## When to ask a human
+## 何时询问用户
 
-- [ ] A call that only reads or reports (read-only, closed-world) may proceed without a prompt.
-- [ ] A call that writes, deletes, sends, purchases, or otherwise changes something outside the conversation needs explicit, informed approval before it runs.
-- [ ] A call that reaches into the open world (the public internet, a third-party system) is treated as needing approval even when it is read-only, because openWorldHint defaults to true.
-- [ ] A tool that ships no annotations at all is treated as destructive and open-world by default, never as safe by default.
+- [ ] 只读、封闭环境中的读取或报告调用，可以不弹出提示。
+- [ ] 写入、删除、发送、购买或其他改变对话外部状态的调用，在运行前取得明确、知情的批准。
+- [ ] 访问公共互联网或第三方系统等开放环境的调用，即使只读，也按需要批准处理；openWorldHint 默认为 true。
+- [ ] 完全没有注解的工具，默认按具有破坏性、面向开放环境处理，不能默认视为安全。
 
-## How consent is collected
+## 如何收集同意
 
-- [ ] Consent travels through a Multi Round-Trip Request: the server answers with `resultType: "input_required"`, an `inputRequests` entry whose method is `elicitation/create`, and usually a `requestState`.
-- [ ] The client's retry uses a brand new JSON-RPC id, carries the answer under `inputResponses` keyed the way the server named it, and echoes `requestState` back exactly.
-- [ ] The user's answer is one of three actions: `accept` (with matching `content` for form mode), `decline`, or `cancel`. Only `accept` is consent; the other two both block the call but are not the same event.
-- [ ] `requestState` is treated as attacker-controlled input. When it matters, it is signed, bound to the specific call it was issued for, and accepted only once.
-- [ ] A withheld or refused consent is reported as a normal tool result with `isError: true`, never as a JSON-RPC error and never as an invented error code.
+- [ ] 通过 MRTR 收集：服务器返回 `resultType: "input_required"`，`inputRequests` 中含 `elicitation/create`，通常还携带 `requestState`。
+- [ ] 客户端重试使用全新 JSON-RPC id，将回答放入键名匹配的 `inputResponses`，并原样回传 `requestState`。
+- [ ] 用户动作包括 `accept`（表单模式附上匹配的 `content`）、`decline` 和 `cancel`。只有有效 `accept` 构成同意；后两者都阻止执行，但表示不同事件。
+- [ ] 将 `requestState` 作为攻击者可控制输入。影响执行时，保护其完整性、绑定具体调用，并只接受一次。
+- [ ] 未获或被拒同意时，本课使用带 `isError: true` 的普通工具结果，不使用 JSON-RPC 错误或自创错误码。
 
-## How consent is scoped
+## 如何限定同意范围
 
-- [ ] A grant is recorded against one named tool, never against a server, a category, or a naming pattern.
-- [ ] Approving one destructive tool never authorizes a different destructive tool, even on the same server, even moments later.
-- [ ] A tool's `readOnlyHint`, `destructiveHint`, and `openWorldHint` inform when to prompt, but they are server-declared and untrusted unless the server itself is trusted. The client's own record of what a human actually approved is what enforces the boundary, not the server's claim about its tools.
+- [ ] 批准记录针对一个工具名，不针对整台服务器、类别或名称模式。
+- [ ] 批准一个破坏性工具，不会授权另一工具，即使位于同一服务器且相隔片刻。
+- [ ] `readOnlyHint`、`destructiveHint` 和 `openWorldHint` 只辅助决定是否提示；服务器不可信时，其注解同样不可信。执行边界由客户端实际保存的用户批准记录落实。
 
-## Step-up authorization (a separate, lower gate)
+## 增量授权（独立的下层门禁）
 
-- [ ] Insufficient scope is answered with HTTP `403` and a `WWW-Authenticate` header naming every required scope in one challenge, not one scope per round trip.
-- [ ] The client's next request uses the union of its previously held scopes and the challenged scopes, never a replacement of one set with the other.
-- [ ] Choosing an initial scope (no prior grant yet) is a different rule: use the `scope` from the first challenge if one was given, otherwise fall back to `scopes_supported` as the minimal starting set.
-- [ ] Step-up retries are capped at a small number of attempts; past the cap, treat the operation as a permanent authorization failure instead of looping.
+- [ ] 权限范围不足时返回 HTTP `403`，通过 `WWW-Authenticate` 一次指出所有必需范围，不逐次零散索取。
+- [ ] 客户端后续申请范围为已有与新要求的并集，不能用新集合替换旧集合。
+- [ ] 初始申请尚无既有授权：优先使用首个挑战的 `scope`，缺失时回退参考 `scopes_supported`。
+- [ ] 增量授权设置少量重试上限；超过后报告持续性授权失败，停止循环。
 
-## Least privilege in what a server admits
+## 服务器列表中的最小权限
 
-- [ ] `tools/list` (and similar list results) may vary by the authorization presented on the request, even though it must never vary as a side effect of some other, unrelated request.
-- [ ] A list result that differs by caller authorization is cached with `cacheScope: "private"`, never `"public"`.
-- [ ] A caller only sees the tools its current scopes actually permit, rather than seeing everything and being rejected only once it tries to call something out of reach.
+- [ ] `tools/list` 等列表可随当前请求的授权变化，但不因其他不相关请求的副作用变化。
+- [ ] 根据调用方授权变化的列表，使用 `cacheScope: "private"`，不使用 `"public"`。
+- [ ] 仅展示当前权限允许的工具，避免先向所有人暴露全部工具，再等其调用时拒绝。
 
-## Failure patterns to reject in a design review
+## 设计评审中应拒绝的模式
 
-- A single "connect to this server" prompt that silently covers every tool the server will ever expose.
-- A custom error code (for example something in the `-32000` to `-32019` legacy range, or an undefined code in `-32020` to `-32099`) invented to mean "consent required."
-- A step-up retry that requests only the newly challenged scope and drops scopes the client already held.
-- Scope challenges that trickle out one scope at a time across several round trips instead of naming everything the operation needs at once.
-- A `tools/list` result that shows every tool to every caller regardless of granted scope.
-- Trusting a tool's own annotations as the enforcement mechanism instead of treating them as a prompting hint.
-- An unbounded step-up retry loop with no cap and no path to a permanent failure.
+- 一次“连接服务器”提示，悄悄覆盖该服务器现在及未来的全部工具。
+- 自创“需要同意”代码，例如使用 `-32000` 至 `-32019` 旧版范围，或 `-32020` 至 `-32099` 内未定义的保留代码。
+- 增量重试只申请新要求的范围，丢掉原有授权。
+- 多次往返逐个索取权限，而未一次说明操作所需的完整集合。
+- 不论获授权限，`tools/list` 对每个调用方展示所有工具。
+- 将服务器注解本身视为执行门禁，而非提示策略的参考。
+- 增量授权无限重试，没有次数上限或明确失败出口。
 
-## Exam facts for this domain
+## 本领域考试信息
 
-- Security and Governance carries the largest single share of the MCPA blueprint.
-- The exam is aligned to MCP specification 2026-07-28, a stateless protocol with no `initialize` handshake and no session.
-- Two error channels exist for tools: a JSON-RPC error for a malformed request, and a result with `isError: true` for anything the model can read and act on, including a withheld consent.
+- 原参考材料称“安全与治理”占 MCPA 大纲最大比例；具体权重应与项目固定大纲对照使用。
+- 课程对齐 MCP 规范 2026-07-28，无状态核心不包含 `initialize` 握手和协议会话。
+- 工具有两个错误通道：请求格式错误使用 JSON-RPC 错误；希望模型读取并处理的问题，包括本例未获同意，使用 `isError: true` 结果。

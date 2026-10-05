@@ -1,8 +1,10 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/25-consent-and-least-privilege/docs/en.md
-A consent broker that elicits approval for sensitive tool calls and steps up OAuth scope on a
-403 challenge.
-Sources: MCP 2026-07-28 Elicitation page and Authorization page (step-up authorization).
+模拟敏感工具的同意征询，以及 403 挑战后的 OAuth 权限范围并集。
+来源：MCP 2026-07-28 信息征询与授权页面的增量授权流程。
+译注：文件与付款仅作内存模拟；公开的演示 HMAC 密钥不可在生产环境复用。
+批准记录在服务器上按工具名保存，未绑定用户或参数，后续同名调用会复用批准。
+签名状态未绑定已认证主体或有效期，单次消费记录也不具备跨进程持久性。
 """
 
 from __future__ import annotations
@@ -441,17 +443,17 @@ def transcript() -> list[Any]:
 
 def demo() -> None:
     scenario = run_scenario()
-    print("read-only list_files, no prompt ->", scenario["read_only"]["result"]["resultType"], scenario["read_only"]["result"]["isError"])
-    print("delete_file with no consent on record ->", scenario["denied"]["result"]["resultType"])
-    print("decline ->", scenario["declined"]["result"]["content"][0]["text"])
-    print("tampered retry (different arguments) ->", scenario["tampered"]["result"]["content"][0]["text"])
-    print("accept after re-elicitation ->", scenario["approved"]["result"]["isError"], scenario["server"].filesystem)
-    print("send_payment prompt even though delete_file is approved ->", scenario["different_tool_prompt"]["result"]["resultType"])
-    print("send_payment after step-up scopes ->", sorted(scenario["final_scopes"]))
-    print("send_payment approved ->", scenario["payment_approved"]["result"]["content"][0]["text"])
-    print("tools/list with payments:read only ->", [tool["name"] for tool in scenario["scoped_tools_before"]])
-    print("tools/list with payments:read and payments:write ->", [tool["name"] for tool in scenario["scoped_tools_after"]])
-    print("union of scopes ->", sorted(union_scopes({"payments:read"}, {"payments:write"})))
+    print("只读 list_files，无提示 ->", scenario["read_only"]["result"]["resultType"], scenario["read_only"]["result"]["isError"])
+    print("delete_file 尚无同意记录 ->", scenario["denied"]["result"]["resultType"])
+    print("拒绝 ->", scenario["declined"]["result"]["content"][0]["text"])
+    print("篡改重试（参数改变）->", scenario["tampered"]["result"]["content"][0]["text"])
+    print("重新征询后接受 ->", scenario["approved"]["result"]["isError"], scenario["server"].filesystem)
+    print("delete_file 已批准，send_payment 仍需提示 ->", scenario["different_tool_prompt"]["result"]["resultType"])
+    print("send_payment 增量授权后的范围 ->", sorted(scenario["final_scopes"]))
+    print("send_payment 已批准 ->", scenario["payment_approved"]["result"]["content"][0]["text"])
+    print("仅有 payments:read 时的 tools/list ->", [tool["name"] for tool in scenario["scoped_tools_before"]])
+    print("同时有 payments:read 与 payments:write 时的 tools/list ->", [tool["name"] for tool in scenario["scoped_tools_after"]])
+    print("权限范围并集 ->", sorted(union_scopes({"payments:read"}, {"payments:write"})))
     stubborn_server = build_files_server()
     stubborn_client = Client(stubborn_server)
     try:
@@ -460,8 +462,8 @@ def demo() -> None:
             authorize=lambda requested: frozenset({"payments:read"}),
         )
     except PermissionError as exc:
-        print("retry cap enforced ->", exc)
-    print("\nfull transcript")
+        print("达到重试上限 ->", exc)
+    print("\n完整报文记录")
     for message in transcript():
         print("  " + json.dumps(message, sort_keys=True)[:170])
 

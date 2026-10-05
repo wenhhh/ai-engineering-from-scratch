@@ -1,31 +1,31 @@
-# Consent and Least Privilege
+# 同意授权与最小权限（Consent and Least Privilege）
 
-> A tool call that changes something in the world should not run just because a model decided to call it. It should run because a human said yes to that specific call, and the client should hold no more access than that call actually needs.
+> 工具会改变外部世界时，执行依据不能仅是模型选择了它。需要由用户批准这个具体操作，客户端也应只持有完成该操作所需的访问权限。
 
 **Type:** Reference
 **Languages:** Python
-**Prerequisites:** Lesson 24
-**Time:** ~45 minutes
+**Prerequisites:** 第 24 课
+**Time:** ~45 分钟
 
-## Learning Objectives
+## 学习目标（Learning Objectives）
 
-- Explain why MCP has no server-to-client push for approvals, and how a multi round-trip request (MRTR) elicitation carries a consent question instead
-- Distinguish per-tool consent scoping from a blanket "trust this server" grant, and explain why a tool's annotations inform that decision without being allowed to enforce it
-- Read an HTTP 403 insufficient_scope challenge and compute the scope a client should request next, as the union of what it already held and what the challenge demands
-- Apply a retry cap to a step-up authorization loop so a client with no path to the needed scope fails loudly instead of retrying forever
-- Explain why a result like tools/list can vary by the caller's granted scopes without ever varying for the same caller on the same request twice
+- 解释 MCP 为何不再通过服务器主动推送请求获取批准，以及多轮往返请求（MRTR）如何承载同意授权问题
+- 区分逐工具同意与笼统的“信任这台服务器”，解释工具注解如何辅助决策，以及为何不能据此保证执行安全
+- 读懂 HTTP 403 insufficient_scope 挑战，将客户端已有权限范围与新要求的权限范围取并集，计算后续申请范围
+- 为增量授权循环设置重试上限，让无法获得所需权限的客户端明确失败，避免无限重试
+- 解释 tools/list 为何可随调用方获授权限变化，同时对同一授权条件下的相同请求保持稳定
 
-## The Problem
+## 问题（The Problem）
 
-An agent with tool access can do things a person cannot easily undo: delete a file, send a payment, message a customer, revoke an account. The tool that does any of that runs on a server the client did not write, driven by a model choosing when to call it. Two designs both fail. Treat every call as pre-approved the moment a server connects, and a single careless or compromised server can act with the user's full authority, with no point where a human looks at what is about to happen. Treat every call, including the ones that only read data, as needing a fresh prompt, and the prompt becomes noise the user clicks through without reading, which is not consent, it is fatigue wearing the costume of consent.
+具备工具访问能力的智能体，可以删除文件、发送付款、联系客户或撤销账户，这些操作往往难以恢复。工具运行在客户端未必自行编写的服务器上，调用时机由模型选择。两种设计都容易失败：连接服务器时就预先批准全部调用，会让粗心或被攻陷的服务器使用用户权限行动，缺少人工查看即将发生之事的环节；每个调用，包括纯读取操作，都重新弹出确认框，又会让用户疲于点击，最终不再阅读内容，批准退化为机械动作。
 
-Getting this right in MCP is harder than picking a policy, because the protocol gives you no shortcut to lean on. There is no session and no server-initiated push in the 2026-07-28 revision: a server cannot simply interrupt the client mid-call and ask a question the way an older, connection-oriented protocol might. And there is a second, easily confused gate sitting underneath the human one: even before anyone is asked to approve anything, the client's own access token has to carry enough OAuth scope for the operation at all. Consent answers "should this specific action happen." Scope answers "is this client even allowed to attempt actions like it." A lesson that only covers one of the two leaves half the Security and Governance domain untouched.
+MCP 中的正确设计不止是选定一条提示策略。2026-07-28 没有会话，也没有服务器主动发起的请求；服务器不能沿用旧式面向连接的模式，在调用中途直接打断客户端追问。人工批准之下还存在另一道容易混淆的门禁：用户看到确认问题之前，客户端访问令牌就必须具备足够的 OAuth 权限范围。同意授权回答“这个具体操作应不应该发生”，权限范围回答“客户端是否具备尝试这类操作的资格”。只处理其中一层，会留下另一层缺口。
 
-## The Concept
+## 概念（The Concept）
 
-### Asking without a session: elicitation over MRTR
+### 无会话追问：通过 MRTR 进行信息征询
 
-Tools are model-controlled: the model decides when to call one. The specification does not mandate a particular interaction model, but it is explicit that there should always be a human in the loop with the ability to deny a call, and that an application should show which tools are exposed, mark when one runs, and confirm sensitive operations before they happen. Because there is no server push, that confirmation travels through the same mechanism every server-needs-more-information case uses: a Multi Round-Trip Request. The server answers `tools/call` not with a result, but with `resultType: "input_required"`, an `inputRequests` map whose entries are `elicitation/create` requests, and (when the answer needs to come back to the same call) a `requestState` string. The client gathers the answer, and retries the exact same operation with a brand new JSON-RPC id, the answer under `inputResponses` keyed the same way the server named it, and `requestState` echoed back byte for byte.
+工具由模型控制，模型决定何时调用。规范不强制具体界面，但明确建议让用户始终能够拒绝调用，应用应展示可用工具、标明执行过程，并在敏感操作前确认。服务器不能主动推送请求，因此需要追问时采用多轮往返模式：用 `resultType: "input_required"` 结果回答 `tools/call`，其中 `inputRequests` 的各项为 `elicitation/create` 请求，必要时再附上 `requestState`，用于将答案绑定回具体调用。客户端收集回答后，用新的 JSON-RPC id 重试相同操作；答案放入键名与服务器要求一致的 `inputResponses`，`requestState` 则逐字节原样回传。
 
 ```json
 {
@@ -52,17 +52,17 @@ Tools are model-controlled: the model decides when to call one. The specificatio
 }
 ```
 
-The user's answer comes back as one of three actions, never a bare yes or no: `accept` (with `content` matching the requested schema, for form mode), `decline` (the user explicitly said no), or `cancel` (the user walked away without deciding). All three block the call from running, but only `accept` is consent; a client that treats `cancel` as `decline`, or either as something to retry silently, is guessing at what the user meant. None of this is a protocol error. A server that refuses to run a tool because consent was withheld reports that the way it reports any business refusal: a normal `tools/call` result with `isError: true` and text the model can read, not a JSON-RPC error and never an invented code. Nothing in the 2026-07-28 error table has a slot for "consent required," and nothing should.
+用户通过三种动作之一作答：`accept`，表单模式下附带符合要求结构的 `content`；`decline`，表示明确拒绝；`cancel`，表示用户离开而未作决定。调用必须在处理这些动作后才决定是否继续，只有有效的 `accept` 才构成同意。客户端若把 `cancel` 混同于 `decline`，或对两者悄悄重试，都是在猜测用户意图。它们均不属于协议错误。本课服务器因未获同意而拒绝执行工具时，使用正常 `tools/call` 结果、`isError: true` 和可供模型阅读的说明，遵循业务拒绝的处理方式，不返回 JSON-RPC 错误，也不发明新的错误码。2026-07-28 的错误表中没有专门的“需要同意”代码。
 
-`requestState` deserves the same suspicion you would give any value that crosses the trust boundary and comes back later: it is attacker-controlled input the moment it leaves the server. If it is allowed to influence what runs, sign it (HMAC or AEAD is enough for most servers), bind it to the specific call it was issued for, and consume it once. A retry that presents a `requestState` from one call while asking to run a different set of arguments is not a legitimate retry, it is a request that changed after the human looked at it, and the server's own signature check, not the wire format, is what has to catch that.
+`requestState` 离开服务器、跨越信任边界再返回后，必须作为可能受攻击者控制的输入处理。如果它影响执行行为，应通过 HMAC 或 AEAD 等方式保护完整性，绑定到最初签发时的具体调用，并限制为单次使用。重试带回一项调用的 `requestState`，却换成另一组参数，意味着用户看过内容之后请求发生变化；捕捉这一点依赖服务器的状态校验，单靠报文形态无法保证。
 
-### Scoping consent to one tool, not one server
+### 将同意限定到具体工具
 
-Consent that a user grants has to be scoped to exactly the tool it was granted for. Approving `delete_file` does not approve `send_payment`, even on the same server, even in the same conversation, even moments later. A "trust this server" grant collapses the entire point of naming tools individually: it turns one specific, informed decision into a blanket one the user never actually made. This is where a tool's `annotations` earn their keep and immediately show their limit. `readOnlyHint`, `destructiveHint`, and `openWorldHint` are exactly the signal a client needs to decide when a prompt belongs: a call that only reads data can often proceed without one, and a call that writes, deletes, sends, or reaches into the open world usually should not. But annotations are hints a server sets about itself, and the specification is direct that a client must treat them as untrusted unless the server itself is trusted. A tool that lies about being read-only does not become safe because its `annotations` say so. Whatever policy a client builds on top of annotations, the actual enforcement, the record of which named tool a human actually approved, has to live in the client, not in whatever the server claims about its own tools. Note too what the defaults imply: `destructiveHint` and `openWorldHint` both default to true, `readOnlyHint` defaults to false. A tool that ships no annotations at all is treated as destructive and open-world by default, not as safe. The protocol is deliberately conservative when a server says nothing.
+用户给予的同意，必须准确限定到获批工具。批准 `delete_file` 不会同时批准 `send_payment`，即使两者位于同一服务器、同一对话，而且只间隔片刻。笼统的“信任这台服务器”会把一次具体、知情的决定扩大成用户从未作出的通用许可。这也是工具 `annotations` 有价值又有限制的地方：`readOnlyHint`、`destructiveHint` 和 `openWorldHint` 可辅助判断何时应提示。纯读取通常可以不再确认；写入、删除、发送或访问开放环境的调用，通常需要确认。但这些都是服务器对自己的声明，规范要求在服务器不可信时将其视为不可信。工具谎称只读，不会因为 `annotations` 如此填写就变得安全。无论客户端如何利用注解设计提示策略，真正记录用户批准了哪个工具、并据此执行门禁的机制，都应由客户端负责。默认值同样重要：`destructiveHint` 与 `openWorldHint` 默认为 true，`readOnlyHint` 默认为 false。完全没有注解的工具，会按可能具有破坏性且面向开放环境处理，体现协议在信息缺失时的保守选择。
 
-### Step-up authorization: a different gate, one level down
+### 增量授权：位于更低一层的独立门禁
 
-Before consent is even reached, a call can fail for a completely different reason: the token backing it does not carry enough scope. This is transport-level, governed by OAuth, and it answers a different question than consent does. When a request arrives with insufficient scope, the server responds `403 Forbidden` with a `WWW-Authenticate` header naming every scope the operation needs in one challenge, not one at a time across several round trips:
+请求尚未进入同意授权环节，就可能因访问令牌权限范围不足而失败。这属于 OAuth 控制的传输授权层。服务器发现权限不足时返回 `403 Forbidden`，通过 `WWW-Authenticate` 一次列出本操作需要的全部权限范围，避免分多次往返逐个索取：
 
 ```http
 HTTP/1.1 403 Forbidden
@@ -71,68 +71,68 @@ WWW-Authenticate: Bearer error="insufficient_scope",
                          resource_metadata="https://mcp.example.com/.well-known/oauth-protected-resource"
 ```
 
-The client's response is to compute the union of the scopes it already held and the scopes in this challenge, never to replace one set with the other. A server that challenges per operation should never cost the client a scope it earned earlier. The client then re-authorizes for that unioned set and retries. This is not the same flow as choosing an initial scope: when a client is authorizing for the very first time and the initial `401` carried no `scope` parameter at all, it falls back to `scopes_supported` from the server's Protected Resource Metadata as the minimal starting set, rather than requesting everything the server has ever defined. Both rules exist for the same reason: request only what is needed, when it is needed, and step up in one clean jump instead of trickling out extra permission over many round trips. A step-up loop also needs a limit. A client should retry re-authorization only a small, bounded number of times; past that cap, it should treat the operation as a permanent authorization failure rather than looping against a scope it is never going to receive.
+客户端将原先持有的权限范围与此次挑战要求取并集，不用新集合替换旧集合。按操作进行的增量授权，不应使客户端丢失此前已获得的权限。随后，客户端为并集重新授权并重试。这与首次选择权限范围不同：第一次授权时，初始 `401` 若没有 `scope` 参数，客户端会回退参考受保护资源元数据中的 `scopes_supported`，确定起始申请范围，避免随意申请额外权限。两条规则都要求在需要时申请必要权限，尽量一次完成增量申请，而不反复零散扩大授权。循环还必须有上限：重新授权只尝试少量、有界次数；超过上限后，应将该操作报告为持续性的授权失败，不能无限等待根本无法取得的权限。
 
-### Least privilege in what a server admits it has
+### 列表结果也应遵循最小权限
 
-Statelessness means `tools/list` must never change as a side effect of some other request, and it must return the same tools for the same caller under the same authorization every time. But it is explicitly allowed to differ between two different callers, because the scopes on the request are part of the input, not connection state. A server that only ever shows every tool to everyone, then rejects the ones a caller cannot use once they try to call one, is leaking the existence and shape of capabilities a caller was never meant to see, and training the model to attempt calls that will only fail. The least-privilege move is to filter `tools/list` by the scopes actually presented, and to mark that result `cacheScope: "private"` rather than `"public"`, since a cached public copy would leak one user's tool surface to another.
+无状态性要求 `tools/list` 不因其他请求的副作用改变，并在相同调用方、相同授权条件下稳定返回同一组工具。但不同调用方可以看到不同结果，因为请求上的权限范围本身是输入，不属于连接记忆。若服务器把所有工具都展示给所有人，再等调用时拒绝不具备权限的工具，就泄露了用户本不应看到的能力及结构，也会诱导模型尝试必然失败的调用。最小权限设计应按当前实际权限过滤 `tools/list`，并标注 `cacheScope: "private"`，避免用 `"public"` 缓存把某个用户可见的工具列表共享给另一个用户。
 
 ```figure
 mcpa-25-consent-gates
 ```
 
-## Interactive Lab
+## 交互实验（Interactive Lab）
 
-The figure follows one `tools/call` through both gates it can meet before it does anything. It first crosses the authorization boundary: if the token's scope is insufficient, the server bounces it with `403` and the required scope, the client unions that scope with what it already had, and tries again. Only once authorization clears does the call reach the consent gate: if the tool needs a human decision and none is on record for that exact tool, the server answers `input_required` instead of running anything, and the client resolves it through an `elicitation/create` round trip before retrying. Notice the two gates are independent and ordered: a fully authorized client can still be asked for consent, and a client with no consent problem at all can still be short on scope. A tool can sit behind either gate, both, or neither.
+图中跟踪一次 `tools/call` 在执行前可能遇到的两道门禁。先经过授权边界：令牌权限范围不足时，服务器返回 `403` 与所需范围；客户端与已有范围取并集，重新授权后重试。通过这层后才进入同意门禁：工具需要人工决定，但没有对应的具体批准记录时，服务器返回 `input_required`，暂不执行；客户端通过 `elicitation/create` 往返收集答案后再试。两道门禁独立且有顺序：权限充分的客户端仍可能需要人工批准，没有人工同意问题的客户端也可能缺少权限。工具可以受任一道、两道或都不受这两道门禁约束。
 
-## Practice Lab
+## 实践实验（Practice Lab）
 
-Open `code/main.py`. It builds one server with four tools: `list_files` (read-only, closed-world, runs immediately), `search_web` (read-only but open-world, and still gated on consent because openWorldHint is true), `delete_file` (destructive, gated on consent, backed by a small in-memory filesystem so you can see a decline leave a file untouched), and `send_payment` (destructive and gated on the `payments:write` scope, so it exercises both gates at once).
+打开 `code/main.py`。它构建含四个工具的服务器：`list_files` 只读且局限于封闭环境，直接运行；`search_web` 虽只读，但 openWorldHint 为 true，仍要求用户同意；`delete_file` 具有破坏性，使用小型内存文件系统，便于观察拒绝后文件是否保持不变；`send_payment` 同时具有破坏性并要求 `payments:write`，因此会经过两道门禁。
 
 ```bash
 python3 code/main.py
 ```
 
-Read the transcript against the walkthrough above. Find the `input_required` result for `delete_file`, the `decline` that leaves `notes.txt` in place, the fresh elicitation that follows (consent for a decline is not remembered), and the accepted retry that finally deletes it. Then find the deliberately wrong entry: a retry that echoes a valid `requestState` but asks to delete a different file than the one the user was shown. It is marked `violation` in the transcript because the server's signature check catches the mismatch instead of trusting the retry. Separately, watch `send_payment` get bounced with a scope challenge, watch the client compute the union of `payments:read` and the challenged `payments:write`, and only then reach its own, independent consent prompt. Finally, compare what `tools/list` returns with only `payments:read` against what it returns once `payments:write` is granted too.
+对照上文阅读记录。先找到 `delete_file` 的 `input_required`，观察 `decline` 使 `notes.txt` 保持原样；随后是新的信息征询，先前拒绝不会被记作批准，直到接受后的重试才删除文件。再找出故意错误的请求：它回传有效 `requestState`，却要求删除与用户看到的不同文件。该项标为 `violation`，因为服务器对 `requestState` 的检查会拦截不匹配，而不盲信重试。另一边，`send_payment` 先收到权限范围挑战，客户端将 `payments:read` 与新要求的 `payments:write` 合并，之后才进入自己的独立同意提示。最后比较只持有 `payments:read` 与同时持有 `payments:write` 时，`tools/list` 返回的内容。
 
-## Shipped Artifact
+## 交付物（Shipped Artifact）
 
-`outputs/consent-design-checklist.md` is a one-page reference for reviewing a consent and authorization design: when to prompt, how to scope a grant, how to shape a step-up challenge, and the failure patterns worth rejecting on sight.
+`outputs/consent-design-checklist.md` 是一页设计评审参考：何时提示、如何限定批准范围、如何构造增量授权挑战，以及应直接拒绝的常见错误模式。
 
-## Verify It
+## 验证结果（Verify It）
 
-Run the tests from the lesson directory:
+在本课目录运行测试：
 
 ```bash
 python3 -m unittest discover code/tests
 ```
 
-They check the claims in this lesson: a read-only tool runs without any prompt, a destructive tool triggers an elicitation, a decline (and a cancel) leaves no side effect, consent for one tool never covers a different one, a tampered retry is rejected without burning the legitimate `requestState`, a consumed `requestState` cannot be replayed, step-up authorization computes the union of scopes and enforces a retry cap, and `tools/list` is filtered by the scopes actually granted. The repository's wire checker also validates this lesson's transcript against the 2026-07-28 rules:
+测试验证本课的主张：只读工具无需提示；破坏性工具触发信息征询；拒绝与取消不产生副作用；对一个工具的同意不覆盖其他工具；篡改后的重试被拒，且不消耗合法 `requestState`；已消费状态不能重放；增量授权正确计算权限并集并实施重试上限；`tools/list` 按实际获授权限过滤。仓库的报文检查器还会按照 2026-07-28 规则验证本课记录：
 
 ```bash
 python3 scripts/check_mcpa_wire.py certifications/mcpa/lessons/25-consent-and-least-privilege
 ```
 
-## Capstone Connection
+## 与综合实践的联系（Capstone Connection）
 
-Every side-effecting tool in the capstone system needs a consent decision scoped to its own name, never inherited from a sibling tool and never assumed from an annotation the server itself supplied. Every scope-gated tool needs a step-up path that unions rather than replaces, and a limit on how long it keeps trying. When the capstone asks you to defend what a caller can see and do, answer from both gates in this lesson: what a human explicitly approved, and what the token in hand actually authorizes, and be ready to say which one a given failure belongs to.
+综合系统中，每个有副作用的工具都需要针对自身名称的同意决定，不能继承其他工具的批准，也不能仅由服务器注解推定。每个受权限范围约束的工具，都需要取并集的增量授权路径及重试上限。论证调用方能看什么、能做什么时，应同时说明用户明确批准的具体操作和令牌实际授予的范围，并指出失败发生在哪道门禁。
 
-## Key Terms
+## 关键术语（Key Terms）
 
-| Term | Meaning |
+| 术语（Term） | 含义（Meaning） |
 |------|---------|
-| Elicitation | An MRTR request from a server for user input, delivered as an `elicitation/create` entry inside `inputRequests` |
-| requestState | An opaque, server-issued string that a retry must echo exactly; treated as untrusted input and, when it matters, signed and single-use |
-| Per-tool consent scoping | An approval recorded against one named tool, never against a server, a category, or a naming pattern |
-| Annotation hint | A server-declared property such as `destructiveHint` that informs a client's prompting policy but is never trusted as an enforcement guarantee |
-| Step-up authorization | Re-authorizing for the union of previously held and newly challenged OAuth scopes after a `403 insufficient_scope` response |
-| Scope union | The combination of a client's prior scopes and a challenge's required scopes, so re-authorization never drops an earlier grant |
-| Least privilege in list results | A `tools/list` (or similar) result filtered to what the caller's current authorization permits, cached with `cacheScope: "private"` |
+| 信息征询（Elicitation） | 服务器索取用户输入的 MRTR 机制，通过 `inputRequests` 内的 `elicitation/create` 项交付 |
+| requestState | 服务器签发、重试时必须原样回传的不透明字符串；按不可信输入处理，涉及决策时保护完整性并限制单次使用 |
+| 逐工具同意范围（Per-tool consent scoping） | 将批准记录绑定到具体工具名，不扩大到服务器、类别或名称模式 |
+| 注解提示（Annotation hint） | 如 `destructiveHint` 的服务器声明，可辅助客户端提示策略，不能视为执行保证 |
+| 增量授权（Step-up authorization） | 收到 `403 insufficient_scope` 后，为已有与新增所需 OAuth 权限范围的并集重新授权 |
+| 权限范围并集（Scope union） | 合并已有范围与挑战要求，避免重新授权丢失此前许可 |
+| 列表结果最小权限（Least privilege in list results） | 按当前授权过滤 `tools/list` 等结果，并使用 `cacheScope: "private"` 缓存 |
 
-## Further Reading
+## 延伸阅读（Further Reading）
 
-- [Model Context Protocol specification 2026-07-28, Tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools), for the User Interaction Model and the two tool error channels
-- [Model Context Protocol specification 2026-07-28, Elicitation](https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation), for form mode, URL mode, and the three response actions
-- [Model Context Protocol specification 2026-07-28, Authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization), for the Scope Selection Strategy and the Step-Up Authorization Flow
-- `certifications/mcpa/research/mcp-2026-07-28-brief.md`, sections 7, 11, and 12
-- `phases/13-tools-and-protocols/12-mcp-roots-and-elicitation`, for elicitation built up from first principles
+- [MCP 规范 2026-07-28：工具（Tools）](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)，了解用户交互模型与两个工具错误通道
+- [MCP 规范 2026-07-28：信息征询（Elicitation）](https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation)，了解表单模式、URL 模式与三种响应动作
+- [MCP 规范 2026-07-28：授权（Authorization）](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)，了解权限范围选择与增量授权流程
+- `certifications/mcpa/research/mcp-2026-07-28-brief.md`，第 7、11、12 节
+- `phases/13-tools-and-protocols/12-mcp-roots-and-elicitation`，从基本机制逐步构建信息征询
