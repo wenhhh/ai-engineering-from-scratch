@@ -1,49 +1,49 @@
-# MCP Apps Review Checklist
+# MCP Apps 审阅清单（MCP Apps Review Checklist）
 
-A one-page reference for reviewing a UI-capable tool before a host renders what it points at, aligned to MCP 2026-07-28 and the MCP Apps specification (2026-01-26).
+宿主渲染 UI 工具引用内容前的一页参考，对齐 MCP 2026-07-28 和 MCP Apps 2026-01-26 规范。
 
-## Before you trust a `ui://` resource
+## 接纳 `ui://` 资源之前
 
-- The extension is negotiated on this request: the client declared `io.modelcontextprotocol/ui` in `io.modelcontextprotocol/clientCapabilities.extensions`, and the server named the same identifier in `capabilities.extensions` from `server/discover`.
-- The tool definition carries `_meta.ui.resourceUri`, and that field, like the rest of the tool's definition, does not change depending on who is asking.
-- The tool's `_meta.ui.visibility` (default `["model", "app"]` when omitted) decides who may reach it: drop `"model"` and the agent's own tool list must never show it; drop `"app"` and the host must reject a `tools/call` the app itself tries to place against it. A cross-server call to an app-only tool is always blocked.
-- The resource was fetched through an ordinary `resources/read`, not a special method; nothing in the base wire fetches a `ui://` resource any other way.
-- The result's `mimeType` is exactly `text/html;profile=mcp-app`. Plain `text/html`, with or without a `charset` parameter, is not a renderable app, no matter how well-formed the markup is. This one is a hard MUST, not a policy choice.
-- The result's `_meta.ui.csp` is an object, not a list: `connectDomains`, `resourceDomains`, `frameDomains`, and `baseUriDomains`, each an optional array of origins. The host MUST construct its Content Security Policy from exactly those domains and MUST NOT allow one the resource never declared; it MAY further restrict what it actually honors as its own policy. Omit `csp` entirely and the host MUST fall back to a restrictive default (no outbound connections, same-origin scripts and styles only); omit `frameDomains` and `frame-src` is `'none'`; omit `baseUriDomains` and `base-uri` is `'self'`.
-- The result's `_meta.ui.permissions` is an object of empty-object flags: `camera`, `microphone`, `geolocation`, `clipboardWrite`. The host MAY honor any of them through the iframe `allow` attribute; it is never required to, and a missing grant is not a reason to reject the resource. A well-built app SHOULD NOT assume a requested permission was granted.
-- The result carries `ttlMs` and `cacheScope`, and a private-scoped read is never reused across a different authorization context.
+- 当前请求已协商扩展：客户端在 `io.modelcontextprotocol/clientCapabilities.extensions` 声明 `io.modelcontextprotocol/ui`，服务器在 `server/discover` 的 `capabilities.extensions` 声明同一标识。
+- 工具定义含 `_meta.ui.resourceUri`，它与其他工具定义字段一样，不随询问方任意变化。
+- `_meta.ui.visibility` 缺省为 `["model", "app"]`。去掉 `"model"` 则不进入智能体列表；去掉 `"app"` 则拒绝应用提出的 `tools/call`。跨服务器调用 app-only 工具始终阻止。
+- 用普通 `resources/read` 获取 `ui://`，没有专用核心读取方法。
+- `mimeType` 精确为 `text/html;profile=mcp-app`。普通 `text/html` 无论是否带 `charset` 都不满足应用类型要求；这是硬性 MIME 检查。
+- `_meta.ui.csp` 是含可选数组 `connectDomains`、`resourceDomains`、`frameDomains`、`baseUriDomains` 的对象。宿主 MUST 按声明构造策略，不扩大外部域；可以进一步收紧。完全省略 `csp` 时采用严格默认值，不允许出站连接；省略 `frameDomains` 时 `frame-src` 为 `'none'`；省略 `baseUriDomains` 时 `base-uri` 为 `'self'`。
+- `_meta.ui.permissions` 使用空对象标志：`camera`、`microphone`、`geolocation`、`clipboardWrite`。宿主 MAY 通过 iframe `allow` 授予子集，不保证全额授予；拒绝某项权限不应单独阻止整个资源渲染。
+- 结果携带 `ttlMs` 和 `cacheScope`，私有读取不得跨授权上下文复用。
 
-## Rendering and the bridge
+## 渲染与桥接
 
-- The app renders inside a sandboxed iframe the host controls. It cannot read the host page's cookies, local storage, or DOM, and it cannot navigate the parent page.
-- If the host is a web page, it MUST NOT talk to the view directly: it wraps the view in a sandbox proxy on a different origin from the host's own, and that proxy is what forwards bridge messages in both directions.
-- All app-to-host communication crosses a `postMessage` JSON-RPC dialect, separate from the client-server connection: some method names are shared (`tools/call`), most are new with a `ui/` prefix (`ui/initialize`).
-- That bridge handshake is not the core protocol's removed `initialize` request. It sets up one iframe's channel to its host frame; it does not negotiate a protocol version or create a session.
-- An app-initiated tool call must clear two independent gates before it reaches the server: the target tool's `visibility` must include `"app"`, and the host's own consent must be given. Either gate alone can stop it. A forwarded call is an ordinary `tools/call` with a fresh id and full `_meta`.
+- 应用在宿主控制的沙箱 iframe 内运行，不直接读取宿主 cookies、存储或 DOM，也不能任意导航父页面。
+- Web 宿主 MUST 使用不同源的中间沙箱代理，不能直接与视图通信。
+- 双向桥接是 `postMessage` 上的 JSON-RPC 方言，独立于客户端—服务器连接；部分方法同名，如 `tools/call`，多数使用 `ui/`，如 `ui/initialize`。
+- 该桥接初始化不同于已移除的核心 `initialize`，只建立 iframe 与宿主间通道，不创建核心协议会话。
+- 应用调用先通过两道独立门禁：工具 `visibility` 包含 `"app"`，并取得宿主的用户同意。转发时采用新 ID 和完整 `_meta` 的普通 `tools/call`。
 
-## Fallback
+## 回退
 
-- A UI-capable tool still returns a useful `content` text answer from every `tools/call`, independent of whether the extension was ever declared.
-- A host that does not support the extension never reads the `ui://` resource at all; it uses the tool's text content the way it would for any other tool.
-- The general extension rule applies here like everywhere else: the side without support falls back to core behavior rather than the request failing outright.
+- 不论是否声明扩展，UI 工具每次 `tools/call` 都应保留有用的 `content` 文本。
+- 不支持扩展的宿主不读取 `ui://`，直接使用文本结果。
+- 沿用扩展框架原则：没有支持时回退核心，不让普通调用无故失败。
 
-## Decision table
+## 决策表
 
-| Check | Passes | Fails |
+| 检查 | 通过 | 不通过 |
 |-------|--------|-------|
-| Extension negotiated on this request | Continue to the resource fetch | Use the tool's text content; never fetch the resource |
-| Tool `visibility` includes the caller (`model` or `app`) | Continue (agent sees it, or the app may call it) | Agent's tool list omits it, or the app's call is refused |
-| `mimeType` is `text/html;profile=mcp-app` | Continue to CSP construction | Treat as an ordinary resource, not an app; fall back to text |
-| Every declared CSP domain is inside host policy | Render with a CSP built from the declared domains | Fall back to text, as a matter of host policy, not a protocol failure |
-| Requested `permissions` | Grant the subset host policy allows; render either way | Never a reason to reject the resource |
-| App-initiated tool call has both visibility and consent | Forward as an ordinary `tools/call` | Do not forward; nothing reaches the server |
+| 当前请求已协商扩展 | 继续获取资源 | 使用文本，不读取 UI |
+| 工具 `visibility` 包含 `model` 或 `app` 中的当前调用方 | 继续展示或允许请求 | 从智能体列表移除，或拒绝应用调用 |
+| `mimeType` 为 `text/html;profile=mcp-app` | 继续构造 CSP | 不按应用渲染，回退文本 |
+| 所声明 CSP 域均在宿主策略内 | 按收紧后的策略渲染 | 按宿主策略回退文本，不等于协议格式失败 |
+| 请求的 `permissions` | 授予策略允许的子集 | 缺少授权不单独阻止渲染 |
+| 应用调用同时满足可见性与同意 | 转发普通 `tools/call` | 不转发，不触及服务器 |
 
-## Remember for the exam
+## 考试要点
 
-- The extension identifier is `io.modelcontextprotocol/ui`, negotiated per request like every other extension, never once per connection.
-- `_meta.ui.csp` is an object of domain-list keys, not a flat array; `_meta.ui.permissions` is an object of empty-object flags, not a list of strings.
-- A wrong mime type is a hard MUST failure; an out-of-policy CSP domain is the host exercising its own further-restrict latitude, not a spec-mandated rejection; a missing permission grant never blocks rendering at all.
-- `visibility` defaults to `["model", "app"]`; dropping either name gates a different caller, and cross-server app-only calls are always blocked.
-- `ui/initialize` is part of the app-to-host bridge, not the removed core `initialize` request, and a web host reaches the view only through an intermediate, different-origin sandbox proxy.
+- `io.modelcontextprotocol/ui` 每请求协商，不按连接声明一次。
+- `_meta.ui.csp` 是域列表对象，`_meta.ui.permissions` 是空对象标志集合，都不能误写成扁平数组。
+- MIME 不符是硬性条件失败；域超出策略是宿主进一步收紧；拒绝某项设备权限不等于禁止整个应用。
+- `visibility` 缺省 `["model", "app"]`，两个名称限制不同访问路径；跨服务器 app-only 调用不允许。
+- `ui/initialize` 属于桥接，不是核心 `initialize`；Web 宿主通过不同源沙箱代理访问视图。
 
-Source: `certifications/mcpa/research/mcp-2026-07-28-brief.md`, section 14, and the MCP Apps specification (2026-01-26).
+来源：`certifications/mcpa/research/mcp-2026-07-28-brief.md` 第 14 节，以及 MCP Apps 规范（2026-01-26）。本课加载计划和 CSP 测试不代替真实浏览器隔离验收。

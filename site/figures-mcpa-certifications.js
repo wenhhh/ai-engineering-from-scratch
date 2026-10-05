@@ -1298,27 +1298,27 @@
   function appSandboxFigure(host) {
     var D = 9;
     var svg = stage(560, 260);
-    svg.appendChild(txt(10, 16, 'negotiate the ui extension per request, then review before rendering', MUTE));
-    svg.appendChild(box(8, 92, 84, 56, 'server', 'tool + ui'));
-    svg.appendChild(box(126, 92, 104, 56, 'review', 'mime + csp'));
-    svg.appendChild(box(426, 92, 110, 56, 'consent', 'tool call'));
+    svg.appendChild(txt(10, 16, '逐请求协商 UI 扩展，渲染前审阅资源', MUTE));
+    svg.appendChild(box(8, 92, 84, 56, '服务器', '工具 + UI'));
+    svg.appendChild(box(126, 92, 104, 56, '审阅', 'MIME + CSP'));
+    svg.appendChild(box(426, 92, 110, 56, '同意', '工具调用'));
     svg.appendChild(send([[92, 120], [126, 120]], D, 0.03, 0.11));
     svg.appendChild(show(txt(40, 84, 'resources/read', MUTE), D, 0.03));
     svg.appendChild(spot(124, 90, 108, 60, D, 0.11, 0.18));
     svg.appendChild(send([[230, 120], [270, 120]], D, 0.2, 0.28));
-    svg.appendChild(show(txt(200, 84, 'review passes', MUTE), D, 0.2));
-    svg.appendChild(pop([box(270, 92, 120, 56, 'app view', 'in sandbox')], 330, 120, D, 0.28));
+    svg.appendChild(show(txt(200, 84, '审阅通过', MUTE), D, 0.2));
+    svg.appendChild(pop([box(270, 92, 120, 56, '应用视图', '沙箱内')], 330, 120, D, 0.28));
     svg.appendChild(send([[390, 120], [426, 120]], D, 0.37, 0.45));
-    svg.appendChild(show(txt(355, 84, 'app requests call', MUTE), D, 0.37));
+    svg.appendChild(show(txt(355, 84, '应用请求调用', MUTE), D, 0.37));
     svg.appendChild(spot(424, 90, 114, 60, D, 0.45, 0.52));
     svg.appendChild(send([[481, 148], [481, 240], [50, 240], [50, 148]], D, 0.55, 0.66));
-    svg.appendChild(show(txt(250, 232, 'tools/call, new id', MUTE), D, 0.55));
+    svg.appendChild(show(txt(250, 232, 'tools/call，新 ID', MUTE), D, 0.55));
     svg.appendChild(send([[178, 148], [178, 190]], D, 0.69, 0.76, MUTE));
-    svg.appendChild(show(txt(186, 172, 'reject', MUTE), D, 0.69));
-    svg.appendChild(pop([rct(128, 190, 100, 38, BP, SURF, DASH), txt(136, 206, 'fallback'), txt(136, 220, 'no ui ext', MUTE)], 178, 209, D, 0.76));
-    card(host, D, svg, 'Rendering an Interactive Interface', 'negotiate, review, then render or fall back',
-      'A tool\'s ui resource flows from the server through a host review of its mime type and CSP origins, either rendering inside a sandboxed iframe that requests further tool calls through a consent gate back to the server, or falling back to plain text when the extension is not declared or the review fails.',
-      'A tool\'s ui:// resource only becomes a sandboxed app after the host checks its mime type and CSP origins against its own allowlist; failing either check, or never declaring the extension at all, routes to the same text fallback every tool already returns. An app-initiated tool call still crosses the host\'s consent gate before it reaches the server as an ordinary tools/call.');
+    svg.appendChild(show(txt(186, 172, '拒绝', MUTE), D, 0.69));
+    svg.appendChild(pop([rct(128, 190, 100, 38, BP, SURF, DASH), txt(136, 206, '文本回退'), txt(136, 220, '无 UI 扩展', MUTE)], 178, 209, D, 0.76));
+    card(host, D, svg, '渲染交互界面', '先协商和审阅，再渲染或回退',
+      '工具的 UI 资源从服务器进入宿主的 MIME 和 CSP 域审阅。通过后在沙箱 iframe 渲染，应用继续请求工具调用时经过同意门禁；未声明扩展或审阅失败则回退文本。',
+      '宿主核对 MIME，并将 CSP 域与自身允许列表比较，之后才把 ui:// 资源作为沙箱应用加载。检查失败或未声明扩展时回退普通文本。应用发起的工具调用还须满足可见性与同意要求，再作为普通 tools/call 送达服务器。');
   }
 
   function registryGatewayFigure(host) {

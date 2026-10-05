@@ -1,78 +1,78 @@
 {
   "lesson": "31-mcp-apps",
-  "title": "Interactive Interfaces Inside the Conversation",
+  "title": "对话中的交互界面（Interactive Interfaces Inside the Conversation）",
   "questions": [
     {
       "stage": "pre",
-      "question": "Why would a server reach for an interactive interface instead of returning ordinary tool content?",
+      "question": "服务器为什么会选择交互界面，而不只返回普通工具内容？",
       "options": [
-        "To let a user explore or configure something a paragraph of text cannot",
-        "To require a login step that completes before any tool call can run",
-        "To let the model silently rewrite the tool's own arguments before each call",
-        "To replace every text response in the conversation with one binary block"
+        "让用户探索或配置纯文本难以表达的内容",
+        "强制每次调用工具前都先完成额外登录流程",
+        "允许模型在用户不知情时改写工具输入参数",
+        "将对话中所有文本统一替换成单个二进制块"
       ],
       "correct": 0,
-      "explanation": "MCP Apps exists for results a user wants to explore or configure directly, such as drilling into a chart or filling out a form, not for content a plain text answer already serves well."
+      "explanation": "MCP Apps 适合钻取图表、填写表单等需要直接探索或配置的结果。普通文本已经足够的场景无需使用它，交互界面也不授予偷偷改写参数的权限。"
     },
     {
       "stage": "check",
-      "question": "Where does a client declare that it supports interactive interfaces before any resource is fetched?",
+      "question": "获取任何 UI 资源之前，客户端在哪里声明支持交互界面？",
       "options": [
-        "In a dedicated `ui/register` call the client sends before any tool list",
-        "In `io.modelcontextprotocol/clientCapabilities.extensions` on the request",
-        "In the HTTP `Accept` header, listed alongside `text/event-stream` always",
-        "In a one-time `initialize` handshake both sides complete before any request"
+        "在工具列表之前发送的专用 `ui/register` 调用中",
+        "在当前请求的 `io.modelcontextprotocol/clientCapabilities.extensions` 中",
+        "在 HTTP `Accept` 中，与 `text/event-stream` 永远并列",
+        "在所有请求之前只执行一次的 `initialize` 握手中"
       ],
       "correct": 1,
-      "explanation": "Extension support is declared per request in clientCapabilities.extensions, the same stateless pattern every capability in the 2026-07-28 protocol follows; there is no handshake or one-time registration call."
+      "explanation": "扩展通过每请求 clientCapabilities.extensions 声明，沿用 2026-07-28 的无状态能力机制。没有必须先执行的一次性 UI 注册或核心初始化握手。"
     },
     {
       "stage": "check",
-      "question": "A tool definition carries `_meta.ui.resourceUri`. What does a host do with that field?",
+      "question": "工具定义携带 `_meta.ui.resourceUri`。宿主应如何使用这个字段？",
       "options": [
-        "Treat it as a local template path bundled with the host application",
-        "Store it as the cache key for the tool's next `structuredContent` result",
-        "Fetch the `ui://` resource it names through an ordinary `resources/read`",
-        "Open the address in a new browser tab outside the conversation entirely"
+        "当作预先随宿主应用打包的本地模板路径",
+        "当作工具下次 `structuredContent` 结果的缓存键",
+        "通过普通 `resources/read` 获取它指向的 `ui://` 资源",
+        "始终在对话外新开浏览器标签访问该地址"
       ],
       "correct": 2,
-      "explanation": "The field points at a ui:// resource, and a host resolves it the same way it resolves any other MCP resource, through resources/read, not through a special fetch method."
+      "explanation": "该字段指向 ui:// 资源，宿主沿用普通 resources/read 获取。它不是客户端本地文件路径，也不需要额外发明一种资源读取方法。"
     },
     {
       "stage": "check",
-      "question": "A host fetches a `ui://` resource and its `mimeType` comes back as plain `text/html`. What should the host conclude?",
+      "question": "宿主获取 `ui://` 资源后，`mimeType` 仅为 `text/html`。应得出什么结论？",
       "options": [
-        "The resource is a valid app already, since its scheme is `ui://` at all",
-        "The resource is valid as long as its `_meta.ui.csp` domains are all trusted",
-        "The resource is valid because plain `text/html` is a safe default type",
-        "The resource is not a valid app; the required profile parameter is missing"
+        "既然 URI 采用 `ui://`，它已经是合法应用",
+        "只要 `_meta.ui.csp` 声明域可信，就可作为应用",
+        "普通 `text/html` 足够安全，因此可按应用加载",
+        "缺少必需 profile 参数，不能当作合法 MCP App"
       ],
       "correct": 3,
-      "explanation": "Only text/html;profile=mcp-app marks a fetched resource as a renderable app; plain text/html is an ordinary HTML document the host should not treat as one, whatever the scheme says."
+      "explanation": "可渲染应用的类型必须精确为 text/html;profile=mcp-app。普通 text/html 仍是普通 HTML 文档，正确的 URI 方案或 CSP 无法补足 MIME 类型要求。"
     },
     {
       "stage": "post",
-      "question": "A host that never declared the interactive-interface extension calls a UI-capable tool anyway. What happens?",
+      "question": "宿主没有声明交互界面扩展，却调用了具备 UI 的工具，会发生什么？",
       "options": [
-        "The tool still returns a normal result whose text content stays useful",
-        "The server silently upgrades the request as though the extension were declared",
-        "The call fails immediately with the unknown-method error `-32601`",
-        "The host receives an `input_required` result asking it to add the extension"
+        "工具仍返回普通结果，文本内容保持有用",
+        "服务器静默提升能力，视为已声明扩展",
+        "立即失败并返回未知方法错误 `-32601`",
+        "返回 `input_required` 要求宿主添加扩展"
       ],
       "correct": 0,
-      "explanation": "A UI-capable tool keeps a meaningful text result for hosts that never declare the extension, and the side without support simply falls back to core behavior instead of the request failing."
+      "explanation": "UI 工具应为没有扩展的宿主保留有意义的文本结果。缺少可选界面支持时回退核心路径，不擅自提升能力，也不把普通调用变成未知方法。"
     },
     {
       "stage": "post",
-      "question": "Why does an interactive interface render inside a sandboxed iframe instead of a directly embedded page?",
+      "question": "为什么交互界面要放在沙箱 iframe 中，而不直接嵌入宿主页面上下文？",
       "options": [
-        "So the app can freely reach the host page's cookies and local storage",
-        "So the app stays isolated from the host while privileged actions need consent",
-        "So the model can execute the app's own JavaScript in the host's context",
-        "So the server is allowed to skip returning any text content at all"
+        "让应用自由读取宿主 cookies 和本地存储",
+        "隔离应用与宿主，让特权操作仍经过同意门禁",
+        "让模型在宿主上下文直接执行应用的 JavaScript",
+        "让服务器从此完全省略所有工具文本结果"
       ],
       "correct": 1,
-      "explanation": "The sandbox keeps the app from reaching the host page's cookies, storage, or DOM directly, so a host can render a server's app without auditing it line by line, while any privileged action still crosses a consent-gated bridge."
+      "explanation": "正确配置的沙箱阻止应用直接接触宿主存储、cookies 和 DOM。需要权限的操作通过宿主中介与同意流程，而不是由 iframe 自己批准；文本回退仍应保留。"
     }
   ]
 }

@@ -1,8 +1,9 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/31-mcp-apps/docs/en.md
-A host-side loader that constructs CSP from declared domains, grants only the permissions its
-own policy allows, enforces tool visibility, and falls back to text otherwise.
-Sources: SEP-1865; MCP Apps specification 2026-01-26 (ext-apps).
+构造宿主 CSP 和权限计划，检查工具可见性并提供文本回退。
+来源：SEP-1865、MCP Apps 规范 2026-01-26。
+译注：本例不运行浏览器、iframe、不同源代理或 postMessage 桥接；计划通过不证明浏览器隔离。
+加载器接收外部 declare_ui 标志；应用调用只检查本地 visibility 与 approved，未独立实现跨服务器身份校验。
 """
 
 from __future__ import annotations
@@ -407,18 +408,18 @@ def transcript() -> list[dict]:
 
 def demo() -> None:
     client, info = run_scenario()
-    print("mcp apps: csp construction, permission grants, and tool visibility")
-    print("  negotiated extensions:  ", sorted(info["negotiated"]))
-    print("  agent-visible tools:    ", info["visible_tool_names"])
-    print("  app-aware plan:         ", info["app_plan"])
-    print("  text-only plan:         ", info["text_plan"])
-    print("  legacy mime review:     ", info["legacy_review"])
-    print("  untrusted domain review:", info["untrusted_review"])
-    print("  omitted-csp default:    ", info["minimal_csp"])
-    print("  app call declined:      ", info["declined"])
-    print("  app call approved:      ", {"routed": info["approved"]["routed"], "id": info["approved"]["response"]["id"]})
-    print("  app call blocked by visibility:", info["blocked_by_visibility"])
-    print("\nfull transcript")
+    print("MCP Apps：CSP 构造、权限授予与工具可见性")
+    print("  已协商扩展：      ", sorted(info["negotiated"]))
+    print("  智能体可见工具：  ", info["visible_tool_names"])
+    print("  应用加载计划：    ", info["app_plan"])
+    print("  纯文本计划：      ", info["text_plan"])
+    print("  旧 MIME 审查：    ", info["legacy_review"])
+    print("  非信任域审查：    ", info["untrusted_review"])
+    print("  未声明 CSP 的默认值：", info["minimal_csp"])
+    print("  已拒绝应用调用：  ", info["declined"])
+    print("  已批准应用调用：  ", {"routed": info["approved"]["routed"], "id": info["approved"]["response"]["id"]})
+    print("  因可见性而阻止的应用调用：", info["blocked_by_visibility"])
+    print("\n完整报文记录")
     for message in client.log:
         print("  " + json.dumps(message, sort_keys=True)[:200])
 
