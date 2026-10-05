@@ -1,5 +1,7 @@
 # 增量汉化：2026-10-06，第 5 批
 
+> 最新进度：MCPA 第 00 至 33 课的课程层已登记，下一项转入评估题；请先阅读[第 6 批报告](UPSTREAM_SYNC_2026-10-06_BATCH06.md)。本文保留为历史记录。
+
 ## 当前状态
 
 从中文提交 `a5be2ffbdd86b07b93246e697c314b41cae5743d` 接续，固定上游仍为 `c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca`。工作目录 `/workspace/ai-engineering-from-scratch`，分支 `translation/zh-cn-full`。本批没有重新抓取或切换外部规范快照。
