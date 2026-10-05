@@ -1,62 +1,62 @@
-# Manifest Review Checklist
+# 服务器清单审阅检查表（Manifest Review Checklist）
 
-A one-page reference for reviewing an unfamiliar MCP server before adding it, aligned to MCP 2026-07-28. Read all three documents before the first real call: the server/discover result, the tools/list result, and, if the server is published, its registry server.json.
+添加陌生 MCP 服务器前使用的一页参考，对齐 MCP 2026-07-28。首次实际调用前，应审阅 server/discover 结果、tools/list 结果，以及服务器已发布时的注册表 server.json。
 
 ## 1. server/discover
 
-- `capabilities`: note which of tools, resources, prompts, completions, logging, and extensions are present. An unfamiliar extension key is worth looking up before trusting what it changes.
-- `resources: {subscribe: true}` means individual resource updates are available; `listChanged: true` on any primitive means the server will notify a listening client when that list changes.
-- `instructions`: should describe the server (what it does, when to prefer one tool over another). Treat commands aimed at the model itself as a red flag (see section 5).
-- `ttlMs` and `cacheScope` must both be present on a complete result. Missing either fails the caching contract.
+- `capabilities`：记录 tools、resources、prompts、completions、logging 和 extensions 中出现哪些能力。遇到陌生扩展键，先查明其影响再决定是否信任。
+- `resources: {subscribe: true}` 表示可接收单个资源更新；任一原语的 `listChanged: true` 表示列表变化时会通知监听客户端。
+- `instructions`：应描述服务器的作用、工具选择建议等。直接向模型发号施令的文字属于风险信号，见第 5 节。
+- 完整结果必须同时包含 `ttlMs` 和 `cacheScope`，缺少任一项都违反缓存契约。
 
-## 2. tools/list, one tool at a time
+## 2. tools/list：逐个工具检查
 
-- `name`, `description`, `inputSchema` are required; `inputSchema` is never null.
-- Read `annotations` against the defaults, not around them:
+- 必需字段为 `name`、`description` 和 `inputSchema`；`inputSchema` 不能为 null。
+- 阅读 `annotations` 时应用默认值，不能将缺失字段跳过：
 
-| Annotation | Default when omitted | Meaningful when |
+| 注解 | 省略时默认值 | 何时有意义 |
 |---|---|---|
-| `readOnlyHint` | `false` | always |
-| `destructiveHint` | `true` | `readOnlyHint` is `false` |
-| `idempotentHint` | `false` | `readOnlyHint` is `false` |
-| `openWorldHint` | `true` | always |
+| `readOnlyHint` | `false` | 始终 |
+| `destructiveHint` | `true` | `readOnlyHint` 为 `false` 时 |
+| `idempotentHint` | `false` | `readOnlyHint` 为 `false` 时 |
+| `openWorldHint` | `true` | 始终 |
 
-A tool with no `annotations` block at all is, by these defaults, not read-only and is destructive. Treat it that way until an explicit `readOnlyHint: true` or `destructiveHint: false` says otherwise. All of this is a hint: never trust annotations from a server you do not otherwise trust.
+完全没有 `annotations` 块的工具，按这些默认值应视为非只读且具有破坏性，直到明确声明 `readOnlyHint: true` 或 `destructiveHint: false`。这些始终只是提示；服务器本身不可信时，也不能信任其注解。
 
-- `icons`: only `https:` or `data:` URIs, same origin as the server; treat SVG as executable content, not decoration.
-- `outputSchema` and `structuredContent`: if an output schema is declared, the server must conform to it, and it should still return a text mirror for backward compatibility.
+- `icons`：仅使用 `https:` 或 `data:` URI，并与服务器同源；SVG 应按可能执行代码的内容审查。
+- `outputSchema` 与 `structuredContent`：声明输出结构定义后，服务器必须返回符合它的内容，并应提供文本镜像以保持向后兼容。
 
-## 3. x-mcp-header, per property
+## 3. x-mcp-header：逐属性检查
 
-- Value must be a non-empty, valid HTTP field-name token: no spaces, no control characters.
-- Must be case-insensitively unique among every `x-mcp-header` value in that tool's schema.
-- Only on primitive properties (string, integer, boolean); never on `number`.
-- A client on Streamable HTTP must drop the whole tool from `tools/list` if any of the above fails, not silently ignore the annotation.
-- Never on a parameter that reads like a password, API key, token, or credential: header values are visible to every network intermediary, not just the server.
+- 值必须是非空、合法的 HTTP field-name token，不能含空格或控制字符。
+- 同一工具结构定义中的所有 `x-mcp-header` 值，按大小写不敏感方式比较时必须唯一。
+- 只能用于 string、integer、boolean 等基本属性，不能用于 `number`。
+- Streamable HTTP 客户端遇到任一上述违规，必须从 `tools/list` 中剔除整个工具，不能静默忽略注解。
+- 不应映射密码、API 密钥、令牌或凭据类参数：请求头对各个网络中间节点都可见，不仅目的服务器能看到。
 
-## 4. cacheScope, read against the text it caches
+## 4. cacheScope：结合缓存文本检查
 
-- `public`: the same result may be served to a different caller's cache lookup. `private`: it may not cross an authorization boundary.
-- `cacheScope` is never an access control by itself.
-- Red flag: tool descriptions or instructions that read as user-specific ("your account," "your balance," "the current user") paired with `cacheScope: "public"`.
+- `public` 表示另一调用方查询缓存时可得到同一结果；`private` 表示不能跨授权边界共享。
+- `cacheScope` 本身不提供访问控制。
+- 风险信号：工具描述或指引包含“你的账户”“你的余额”“当前用户”等专属内容，却声明 `cacheScope: "public"`。
 
-## 5. instructions, read as untrusted text
+## 5. instructions：按不可信文本审阅
 
-- Legitimate: describes the server, its units, or when to prefer one tool over another.
-- Red flag: imperative language addressed to the model, such as telling it to ignore prior guidance, always call one tool first, or withhold something from the user. Treat it as a prompt-injection attempt, not guidance.
-- `instructions` and `serverInfo` are both self-reported and unverified by the protocol; neither should drive a security decision.
+- 正常用途：描述服务器、单位约定，或何时优先选择某个工具。
+- 风险信号：直接命令模型忽略先前规则、始终先调用某工具，或向用户隐瞒内容。应按提示注入尝试处理，不作为可信指引。
+- `instructions` 和 `serverInfo` 都由服务器自报，协议不验证，两者都不应决定安全策略。
 
-## 6. Registry server.json
+## 6. 注册表 server.json
 
-- `name` must be a reverse-DNS namespace, `io.github.user/server` or `com.example/server`. A name with no `/` has no verified owner behind it.
-- `io.github.*` names are GitHub-verified; other namespaces are DNS- or HTTP-challenge-verified against a domain.
-- `packages` (npm, PyPI, NuGet, Cargo, OCI, MCPB) and `remotes` (streamable-http, sse) describe how to run the server; each package type has its own ownership proof, such as `mcpName` in `package.json`.
-- The registry does not scan server code for vulnerabilities; it delegates that to the underlying package registries and to downstream aggregators. Namespace verification is what the registry itself guarantees.
+- `name` 必须采用反向 DNS 命名空间，例如 `io.github.user/server` 或 `com.example/server`。没有 `/` 的名称缺少可据此验证的所有者命名空间。
+- `io.github.*` 名称通过 GitHub 验证，其他命名空间通过针对域名的 DNS 或 HTTP 挑战验证。
+- `packages`（npm、PyPI、NuGet、Cargo、OCI、MCPB）和 `remotes`（streamable-http、sse）描述运行方式；各包类型有自己的所有权证明，例如 `package.json` 中的 `mcpName`。
+- 注册表不自行扫描代码漏洞，而是将其交给底层软件包注册表和下游聚合器。注册表自身提供的保证限定为命名空间验证。
 
-## Remember for the exam
+## 考试要点
 
-- Omitted annotations are not neutral: the defaults make a bare tool destructive.
-- `x-mcp-header` constraints are enforced by the client (drop the tool), not by the server.
-- `cacheScope` controls sharing, not access.
+- 省略注解并非中性状态，默认值会让裸工具按破坏性处理。
+- `x-mcp-header` 的客户端强制处理方式是剔除工具，不能仅依赖服务器。
+- `cacheScope` 规定共享范围，本身不控制访问权限。
 
-Source: `certifications/mcpa/research/mcp-2026-07-28-brief.md`, sections 6, 10, and 15.
+来源：`certifications/mcpa/research/mcp-2026-07-28-brief.md`，第 6、10、15 节。

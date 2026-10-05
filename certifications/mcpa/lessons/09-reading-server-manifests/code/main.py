@@ -1,8 +1,8 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/09-reading-server-manifests/docs/en.md
-A manifest linter that reads a discover result, a tools/list page, and a server.json like a
-reviewer.
-Sources: MCP 2026-07-28 Tools and server/discover pages; MCP Registry server.json documentation.
+像评审者一样检查发现结果、工具列表及注册表 server.json。
+来源：MCP 2026-07-28 Tools、server/discover 页面及 Registry server.json 文档。
+检查发现、清单样本与协议值保持原文，便于与测试夹具对照。
 """
 
 from __future__ import annotations
@@ -403,29 +403,29 @@ def transcript() -> list[dict[str, Any]]:
 
 
 def render_report(label: str, report: ManifestReport) -> None:
-    print(f"\n{label} manifest report")
-    print("  capabilities:", json.dumps(report.capabilities, sort_keys=True))
+    print(f"\n{label} 清单检查报告")
+    print("  能力：", json.dumps(report.capabilities, sort_keys=True))
     for tool in report.tools:
-        print("  tool", tool["name"], "effective annotations", tool["annotations"])
+        print("  工具", tool["name"], "生效注解", tool["annotations"])
     if report.namespace is not None:
-        print("  namespace:", report.namespace.authority, "verified via", report.namespace.verification)
+        print("  命名空间：", report.namespace.authority, "验证方式", report.namespace.verification)
     if report.is_clean():
-        print("  no findings")
+        print("  未发现问题")
     else:
         for finding in report.findings:
-            print(f"  FINDING [{finding.area}] {finding.tool or '-'}: {finding.message}")
+            print(f"  发现 [{finding.area}] {finding.tool or '-'}: {finding.message}")
 
 
 def demo() -> None:
     acme_client, acme_report, docs_client, docs_report = run_scenario()
     render_report("acme-tools", acme_report)
     render_report("docs-search", docs_report)
-    print("\nwire exchanges")
+    print("\n报文交互")
     for label, client in (("acme-tools", acme_client), ("docs-search", docs_client)):
         print(f"\n{label}")
         for message in client.log:
             print("  " + json.dumps(message, sort_keys=True)[:160])
-    print("\na non-conformant discover reply a reviewer might receive")
+    print("\n评审者可能收到的不合规发现响应")
     print("  " + json.dumps(MALFORMED_DISCOVER_EXAMPLE["message"], sort_keys=True))
 
 

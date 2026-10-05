@@ -503,7 +503,7 @@
     var svg = stage(560, 200);
     var panels = [
       { t: 'server/discover', x: 8, rows: [['capabilities', 0], ['instructions', 1], ['cacheScope, ttlMs', 0]] },
-      { t: 'tools/list', x: 196, rows: [['annotations: none', 1], ['x-mcp-header', 1], ['cacheScope: public', 1]] },
+      { t: 'tools/list', x: 196, rows: [['annotations: 未声明', 1], ['x-mcp-header', 1], ['cacheScope: public', 1]] },
       { t: 'server.json', x: 384, rows: [['name: acme-tools', 1], ['packages: npm', 0], ['remotes: http', 0]] }
     ];
     var bodyHeight = 138;
@@ -528,10 +528,10 @@
       a = 0.33 + i * 0.08;
       svg.appendChild(spot(flags[i][0] - 10, flags[i][1] - 10, 20, 20, D, a, a + 0.08, ERR));
     }
-    svg.appendChild(show(txt(8, 188, 'circle marks a field; the exclamation is one a reviewer should not skip', SOFT), D, 0.78));
-    card(host, D, svg, 'Manifest Anatomy', 'three documents, read before the first call',
-      'Three panels: a server/discover result with capabilities and instructions, a tools/list result with a tool\'s annotations and x-mcp-header, and a registry server.json with its namespaced name. Flagged fields mark what a reviewer checks first: steering instructions, a tool with no annotations, a header exposing a secret-looking parameter, and a name with no namespace.',
-      'A manifest is three documents: what a server claims to support, what it currently offers, and how the registry names it. Marked fields, steering instructions, a tool with no annotations, a header exposing a secret-looking parameter, and a namespace-free name, are the ones a reviewer checks before the first real call.');
+    svg.appendChild(show(txt(8, 188, '圆点标记字段；带感叹号的内容需要重点审查', SOFT), D, 0.78));
+    card(host, D, svg, '服务器清单结构', '首次调用前审阅三份材料',
+      '三个面板分别展示发现结果的能力与指引、工具列表中的注解和 x-mcp-header，以及注册表 server.json 的命名空间。标记指出优先审阅的内容：操纵模型的指引、缺少注解的工具、暴露疑似秘密参数的请求头，以及缺少命名空间的名称。',
+      '清单包含三份材料：服务器声称支持什么、当前提供什么，以及注册表如何命名它。首次实际调用前，应重点检查操纵模型的指引、未声明注解的工具、暴露疑似秘密参数的请求头，以及没有命名空间的名称。');
   }
 
   function modelInteractionFlowFigure(host) {
