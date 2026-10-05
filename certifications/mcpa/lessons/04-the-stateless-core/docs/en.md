@@ -1,29 +1,29 @@
-# The Stateless Core of MCP
+# MCP 的无状态核心（The Stateless Core of MCP）
 
-> Every request carries everything a server needs to answer it; nothing carries over from the request before it, not even on the same connection.
+> 每个请求都携带服务器作答所需的全部信息；即使沿用同一条连接，也不会从上一个请求继承任何协议状态。
 
 **Type:** Reference
 **Languages:** Python
-**Prerequisites:** Lesson 03
-**Time:** ~45 minutes
+**Prerequisites:** 第 03 课
+**Time:** ~45 分钟
 
-## Learning Objectives
+## 学习目标（Learning Objectives）
 
-- Explain statelessness as a protocol invariant: every request is self-describing, and a server must not infer capabilities, version, or identity from any request that came before it on the same connection
-- Explain why statelessness matters operationally: any replica can answer any request, retries are safe to route anywhere, and load balancers need no stickiness
-- Distinguish a connection or a stdio process from a session or conversation, and state how list results relate to connection identity versus the authorization presented on a request
-- Design cross-request state with an explicit, opaque, server-minted handle that the client passes back as an ordinary tool argument, following the SEP-2567 pattern
-- Identify what 2026-07-28 removed to make statelessness the default, and name what replaced each removed piece
+- 将无状态性解释为协议不变条件：每个请求都能自描述，服务器不得根据同一连接上的先前请求推断能力、版本或身份
+- 解释无状态性的运维价值：任意副本都能响应任意请求，重试可被路由到其他副本，负载均衡器无须维持会话粘性
+- 区分连接或 stdio 进程与会话或对话，说明列表结果与连接身份、当前请求所呈现授权之间的关系
+- 按照 SEP-2567 模式，使用服务器生成的不透明显式句柄设计跨请求状态，让客户端将句柄作为普通工具参数传回
+- 指出 2026-07-28 为将无状态设为默认而移除了哪些机制，并列出各自的替代方式
 
-## The Problem
+## 问题（The Problem）
 
-Before 2026-07-28, opening a connection to an MCP server meant sending an `initialize` request. That request negotiated a protocol version, exchanged capabilities, and recorded client and server identity, and the result was held as session state for as long as the connection lasted. Every later request on that connection leaned on what the handshake had established. The server never had to repeat "which version are we speaking" or "what can this client do" because it already knew, as long as it remembered.
+在 2026-07-28 之前，连接 MCP 服务器意味着首先发送 `initialize` 请求。该请求协商协议版本、交换能力，并记录客户端和服务器身份；只要连接仍然存在，这些结果就作为会话状态保存。之后，同一连接上的每个请求都依赖握手建立的约定。只要还记得这些信息，服务器就无须反复确认“当前使用哪个版本”或“这个客户端支持什么”。
 
-That memory is the problem. A session tied to one connection is also tied to whichever process happens to be holding that connection open. Put a fleet of servers behind an ordinary load balancer and the second request from a client can land on a different replica than the first one did, a replica that never saw the handshake and has no idea what version or capabilities were agreed. The common fix was sticky routing: pin a client to one specific backend for the life of its session. Sticky routing works until that backend restarts, deploys a new version, or simply gets overloaded while its neighbors sit idle, at which point the client's session state is gone and it has to reconnect and redo the handshake from scratch. Every server author also had to write code to create, track, and eventually garbage collect that per client session state, and every client author had to write matching code to survive a dropped connection. None of this complexity was about the actual work the server did. It was overhead the session created and then made mandatory.
+问题恰好在于这份记忆。绑定某条连接的会话，也绑定着维持该连接的进程。如果将一组服务器放在普通负载均衡器后，客户端的第二个请求可能落到另一个副本；这个副本从未见过握手，不知道先前协商了什么版本和能力。常见补救办法是粘性路由：在会话存续期间，把客户端固定到同一个后端。它通常能工作，直到该后端重启、部署新版本，或者相邻后端仍很空闲时它已过载。此时客户端的会话状态丢失，只能重新连接并再次握手。每个服务器作者都得编写代码，创建、跟踪并最终回收逐客户端的会话状态；每个客户端作者也得实现配套逻辑，以应对连接中断。这些复杂性并不服务于服务器真正承担的业务工作，而是会话机制引入并强制要求承担的额外开销。
 
-## The Concept
+## 概念（The Concept）
 
-MCP 2026-07-28 is a stateless protocol: all the information needed to process a request is contained in the request itself. A server processes each request independently, and it must not infer capabilities, protocol version, or client identity from any request that arrived earlier, even one sent over the same connection or stream. Lesson 03 already showed the mechanism this depends on: every request carries `io.modelcontextprotocol/protocolVersion` and `io.modelcontextprotocol/clientCapabilities` in `params._meta`, so nothing about who is asking or what they support has to be remembered between requests.
+MCP 2026-07-28 采用无状态协议：处理请求所需的信息全部包含在该请求中。服务器独立处理每个请求，不得根据任何先前请求推断能力、协议版本或客户端身份，即使先前请求来自同一连接或流。第 03 课已经介绍支撑这一点的机制：每个请求都在 `params._meta` 中携带 `io.modelcontextprotocol/protocolVersion` 和 `io.modelcontextprotocol/clientCapabilities`，因此无须跨请求记住调用方是谁、支持什么。
 
 ```json
 {
@@ -41,15 +41,15 @@ MCP 2026-07-28 is a stateless protocol: all the information needed to process a 
 }
 ```
 
-A server could answer that request having never seen this client before, on a process that has handled a thousand unrelated requests in between, and the answer would be identical. That is the whole point: the request is a complete, standalone description of what to do.
+服务器即使此前从未见过这个客户端，即使进程中间处理过一千个不相关请求，也能够响应当前请求，并给出相同答案。关键就在这里：请求完整、独立地描述了需要完成的工作。
 
-One consequence follows directly: an open connection is not a conversation. A stdio process or an HTTP connection is a transport, and a transport is not a session boundary. Clients may interleave unrelated requests belonging to different tasks, different users, or different conversations on the same transport, and a server must not treat connection or process identity as a stand in for conversation continuity. A single stdio process could carry a request for one user immediately followed by an unrelated request for a different user, and the server must handle both correctly without assuming they belong together just because they arrived on the same pipe.
+由此可以直接得出一个结论：打开的连接并不构成一段对话。stdio 进程或 HTTP 连接承载的是传输，传输本身不界定会话。客户端可以在同一传输通道上交错发送属于不同任务、用户或对话的不相关请求，服务器不得把连接或进程身份当作对话连续性的依据。同一个 stdio 进程中，某个用户的请求后面可能紧跟另一个用户的不相关请求；服务器必须正确处理两者，不能仅因它们从同一管道到达就假设彼此关联。
 
-The same rule shapes list results. `tools/list`, `resources/list`, and `prompts/list` must not vary depending on which connection asked, and a server must not mutate what those lists return as a side effect of some other request, the way a legacy-era server might have made `query` appear in `tools/list` only after `connect_database` had been called earlier on that connection. Lists are allowed to vary for a real reason: the authorization presented on the request itself. A server that returns fewer tools to a lower privileged token is reading that scope from the current request, which is exactly what statelessness asks for. What it may never do is read that scope from a memory of what an earlier request on the same connection declared.
+这一规则同样约束列表结果。`tools/list`、`resources/list` 和 `prompts/list` 的返回值不得因连接不同而变化，服务器也不得因为另一个请求的副作用而改变这些列表。例如，旧版服务器可能只有在同一连接上先调用 `connect_database` 后，才让 `query` 出现在 `tools/list` 中。允许列表变化的合理依据，是当前请求自身呈现的授权。如果服务器向低权限令牌返回较少工具，它读取的是当前请求的权限范围，这正符合无状态要求。绝不能做的是根据记忆中同一连接的先前请求所声明的信息，判断当前请求的权限范围。
 
-Statelessness is worth the discipline because of what it buys operationally. Since no request depends on anything held in process memory, any replica behind a load balancer can answer any request, so ordinary round robin routing works and sticky sessions become unnecessary. A request that fails partway through is safe to retry against a different replica, because retrying does not require finding the one process that remembers the earlier state. A crashed or restarted replica loses nothing that mattered to the protocol, because nothing that mattered to the protocol was stored there in the first place.
+无状态约束带来的运维收益值得这些设计纪律。既然请求不依赖任何进程内保存的协议记忆，负载均衡器后的任意副本就可以回答任意请求，普通轮询路由即可工作，无须粘性会话。某个请求中途失败后，也可以路由到另一个副本重试，无须寻找唯一记得先前状态的进程。副本崩溃或重启不会丢失协议所需的信息，因为这些信息本来就没有保存在那里。
 
-None of this means a server can never remember anything. A shopping basket, an open browser context, or a long running job all need to survive across more than one tool call, and MCP handles that with explicit, server-minted handles instead of an implicit session. A creation tool mints an opaque identifier and returns it in `structuredContent`; the model carries that identifier forward and passes it back as an ordinary argument on every later call that needs it.
+这并不意味着服务器完全不能保存任何状态。购物篮、已打开的浏览器上下文、长时间运行的任务，都需要跨越多个工具调用持续存在。MCP 用显式的服务器生成句柄来处理这些状态，替代隐式会话。创建工具生成一个不透明标识符，通过 `structuredContent` 返回；模型随后携带这个标识符，在每次需要访问该状态的调用中，将其作为普通参数传回。
 
 ```json
 // tools/call: create_basket
@@ -63,69 +63,69 @@ None of this means a server can never remember anything. A shopping basket, an o
 }
 ```
 
-Nothing about `basket_id` is a protocol feature. It is an ordinary string in a tool result and an ordinary string in a tool argument, indistinguishable to the wire from any other piece of data a tool returns. The design guidance that makes handles work well is not enforced by the protocol, so it falls on the server author: keep the handle opaque rather than encoding structure a client could parse or guess, authorize the caller against the handle on every call since possession of a name is not the same as being allowed to use it, and state the handle's lifetime in the creation tool's description so the model can see the policy before it decides to create state. When a call arrives for a handle that has expired, never existed, or belongs to a different caller, the correct response is a tool execution error, a normal result with `isError: true` that names the problem, not a JSON-RPC protocol error. An expired or foreign handle is a business outcome the model can recover from by creating a new basket, not a malformed request.
+`basket_id` 的任何部分都不是协议专有机制。它只是工具结果中的普通字符串，以及工具参数中的普通字符串；从报文角度看，与工具返回的其他数据没有区别。协议不强制执行让句柄可靠工作的设计建议，因此这些责任落在服务器作者身上：保持句柄不透明，不在其中编码客户端可以解析或猜测的结构；每次调用都检查调用方是否有权访问该句柄，因为持有一个名称不等于获准使用它；在创建工具的描述中说明句柄存续时间，让模型决定是否创建状态之前就能看到策略。如果调用引用的句柄已经过期、从未存在，或属于其他调用方，应返回工具执行错误，即带有 `isError: true` 并解释问题的正常结果，不应返回 JSON-RPC 协议错误。句柄过期或不属于当前调用方，是模型可通过创建新购物篮来恢复的业务结果，并不意味着请求格式损坏。
 
-This also answers a question that matters for orchestrators running several subagents: since list results cannot depend on which connection asked, a second connection belonging to the same authenticated principal, such as a subagent spun up by an orchestrator, sees exactly the same `tools/list` result the orchestrator saw and can safely reuse a cached copy instead of asking again. A session-scoped list result could never offer that guarantee, because the whole point of a session was that it was tied to one particular connection.
+这也回答了运行多个子智能体的编排器所关心的问题：列表结果不能取决于连接，因此同一已认证主体的第二条连接，例如编排器创建的子智能体，看到的 `tools/list` 与编排器相同，可以安全复用已缓存的列表，不必再次查询。按会话保存的列表无法提供这一保证，因为会话的设计本身就将它绑定到某一特定连接。
 
-Making statelessness the default meant removing the machinery that statefulness depended on. There is no opening handshake: the `initialize` request and `notifications/initialized` are both gone, replaced by per-request `_meta` and the optional `server/discover` call from lesson 03. There is no `Mcp-Session-Id` header, because there is no session for a header to name. Capabilities are no longer scoped to a connection; they are declared fresh on every request, so a server never has to wonder whether a capability it remembers from three requests ago is still current.
+将无状态设为默认，需要移除有状态机制所依赖的基础设施。开场握手不复存在：`initialize` 请求和 `notifications/initialized` 均已移除，由每请求 `_meta` 和第 03 课涉及的可选 `server/discover` 调用替代。`Mcp-Session-Id` 请求头也已移除，因为不再有协议会话需要标识。能力不再以连接为范围保存，而是在每个请求中重新声明；服务器无须猜测三个请求之前记住的能力是否仍然有效。
 
 ```figure
 mcpa-04-stateless-requests
 ```
 
-## Interactive Lab
+## 交互实验（Interactive Lab）
 
-The figure shows two clients, alice and bob, sending requests through a round robin router to two replicas, A and B. Neither replica keeps basket state in memory. Both read and write the same shared store, keyed by the opaque handle a creation tool returned, so whichever replica the router happens to pick next answers correctly regardless of which replica handled the call before it. Follow one basket from creation through a call that lands on the other replica: the answer does not change, and nothing about the exchange reveals that two different processes were involved.
+图中两个客户端 alice 和 bob 经由轮询路由器，向 A、B 两个副本发送请求。两个副本都不在自身内存中保存购物篮状态，而是读写同一个共享存储，以创建工具返回的不透明句柄为键。因此，无论路由器下一次选择哪个副本，也无论此前由谁处理调用，结果都保持正确。追踪一个购物篮从创建到后续调用落在另一副本上的过程：答案不发生变化，交互本身也不会暴露其间涉及了两个不同进程。
 
-## Practice Lab
+## 实践实验（Practice Lab）
 
-Open `code/main.py`. It builds two replicas that share one `SharedStore` and a `Router` that dispatches to them round robin, then runs three callers against that deployment: alice, a second connection for alice with the same principal, and bob, a different principal entirely.
+打开 `code/main.py`。它创建共享同一个 `SharedStore` 的两个副本，并用 `Router` 轮询分派请求，随后让三个调用方访问这套部署：alice、属于同一主体的 alice 第二条连接，以及属于另一主体的 bob。
 
 ```bash
 python3 code/main.py
 ```
 
-Read the printed exchanges against the concept section. Alice's first connection and her second connection call `tools/list` and get back an identical tool list, even though the round robin router answered them from two different replicas: read each result's `_meta` to see the `serverInfo.name` change between `basket-replica-A` and `basket-replica-B` while the `tools` array itself stays byte for byte the same. Watch alice create a basket on one replica and add an item to it through a call the router happens to route to the other replica; the item is added correctly because the basket lives in the shared store, not in either replica's memory. Then find the two deliberate failures. Bob tries to add an item to alice's basket and gets back a normal result with `isError: true` explaining that the basket belongs to a different principal. Later, after the clock in the scenario advances past the basket's lifetime, alice's second connection tries to check that same basket out and gets `isError: true` again, this time explaining that the basket expired. Neither failure is a JSON-RPC error, because both are outcomes the model can act on: create a new basket and continue.
+将打印出的交互与概念部分对照。Alice 的两条连接分别调用 `tools/list`，即使轮询路由器把请求交给不同副本，也会得到完全相同的工具列表。读取每个结果的 `_meta`，可以看到 `serverInfo.name` 在 `basket-replica-A` 与 `basket-replica-B` 之间变化，而 `tools` 数组逐字节保持一致。继续观察 alice 在一个副本上创建购物篮，再通过恰好路由到另一个副本的调用添加商品：添加成功，因为购物篮保存在共享存储中，而不局限于某一副本的内存。随后找出两个故意构造的失败。Bob 尝试向 alice 的购物篮添加商品，收到带有 `isError: true` 的正常结果，说明购物篮属于另一主体。之后，场景时钟推进至购物篮有效期之外，alice 的第二条连接尝试结算同一个购物篮，再次得到 `isError: true`，这次说明购物篮已经过期。两次失败都没有返回 JSON-RPC 错误，因为模型都可以据此采取行动：创建一个新购物篮后继续。
 
-## Shipped Artifact
+## 交付物（Shipped Artifact）
 
-`outputs/stateless-design-checklist.md` is a one-page checklist you can run a server design against before shipping it: the invariant itself, the difference between what may vary by connection and what may vary by authorization, five steps for designing a handle-based stateful tool, a pre-ship checklist, and the three pieces 2026-07-28 removed to make statelessness the default.
+`outputs/stateless-design-checklist.md` 是发布前用于检查服务器设计的一页清单：包含无状态不变条件、哪些内容不能因连接变化而变化、哪些内容可以随授权变化、设计基于句柄的有状态工具的五个步骤、发布前检查项，以及 2026-07-28 为将无状态设为默认而移除的三类机制。
 
-## Verify It
+## 验证结果（Verify It）
 
-Run the tests from the lesson directory:
+在本课目录运行测试：
 
 ```bash
 python3 -m unittest discover code/tests
 ```
 
-They check the claims in this lesson: that two replicas sharing one store answer an identical `tools/list`, that a handle minted on one replica works when it is used against the other, that a handle used by a different principal comes back as a tool execution error, that a handle used after it expires comes back as a tool execution error, that two connections belonging to the same principal see an identical cacheable list result, that a request missing its `_meta` protocol fields is rejected with `-32602`, that interleaved requests from two principals never leak one principal's items into the other's basket, and that every request in the scenario's transcript carries its protocol version and capabilities. The repository's wire checker also validates the lesson's transcript against the 2026-07-28 rules:
+测试验证本课的主张：共享同一存储的两个副本返回相同的 `tools/list`；一个副本生成的句柄可在另一副本使用；不同主体使用该句柄时返回工具执行错误；句柄过期后使用也返回工具执行错误；同一主体的两条连接得到相同、可缓存的列表结果；缺少 `_meta` 协议字段的请求以 `-32602` 被拒绝；交错处理两个主体的请求时，不会将一方商品泄露到另一方购物篮；场景报文中的每个请求都携带协议版本和能力。仓库的报文检查器还会依据 2026-07-28 规则验证该记录：
 
 ```bash
 python3 scripts/check_mcpa_wire.py certifications/mcpa/lessons/04-the-stateless-core
 ```
 
-## Capstone Connection
+## 与综合实践的联系（Capstone Connection）
 
-The capstone's end to end exchange has to work no matter which replica answers which request, and its long running task and its consent flow both need to survive across more than one round trip. Both rest on this lesson: state that a server owns has to be either absent from the protocol layer entirely or referenced by an explicit handle the client threads through its own requests. When the capstone asks you to justify why a design is safe to scale horizontally, you will point back to the stateless core and to the handle pattern that lets state exist without a session to hold it.
+综合实践的端到端交互必须不受副本分配影响；其中长时间运行的任务和同意授权流程，都需要跨越多次往返。这些要求都建立在本课之上：服务器持有的状态，要么完全位于协议层之外，要么通过客户端在请求中显式传递的句柄引用。综合实践要求你说明设计为何能够安全水平扩展时，你将引用无状态核心，以及让状态能够脱离会话存在的句柄模式。
 
-## Key Terms
+## 关键术语（Key Terms）
 
-| Term | Meaning |
+| 术语（Term） | 含义（Meaning） |
 |------|---------|
-| Statelessness | The protocol invariant that every request is self-describing and independent of earlier requests |
-| Connection | A transport-level channel (a stdio process or an HTTP connection) that is not a session or conversation |
-| Replica | One of several interchangeable server processes that can answer any request because none holds private state |
-| Server-minted handle | An opaque identifier a creation tool returns, passed back as an ordinary argument to reference state across calls |
-| Shared store | Durable storage every replica reads and writes, so state does not live inside any one process |
-| Tool execution error | A normal result with `isError: true`, the correct channel for an expired, unknown, or foreign handle |
-| `Mcp-Session-Id` | The legacy header that named a protocol-level session; removed in 2026-07-28 |
+| 无状态性（Statelessness） | 每个请求都能自描述，并独立于先前请求的协议不变条件 |
+| 连接（Connection） | 传输层通道，例如 stdio 进程或 HTTP 连接，本身不构成会话或对话 |
+| 副本（Replica） | 一组可互换服务器进程中的一个；因为不持有私有协议状态，任意副本都能响应任意请求 |
+| 服务器生成句柄（Server-minted handle） | 创建工具返回的不透明标识符，后续作为普通参数传回，用于跨调用引用状态 |
+| 共享存储（Shared store） | 所有副本共同读写的持久存储，使状态不局限于某一个进程内部 |
+| 工具执行错误（Tool execution error） | 带有 `isError: true` 的正常结果，是报告过期、未知或他人句柄的正确通道 |
+| `Mcp-Session-Id` | 旧版用于标识协议级会话的请求头，在 2026-07-28 中移除 |
 
-## Further Reading
+## 延伸阅读（Further Reading）
 
-- [Statelessness, MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic#statelessness)
-- [Stateful Tools, MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#stateful-tools)
-- [SEP-2575: Make MCP Stateless](https://modelcontextprotocol.io/seps/2575-stateless-mcp)
-- [SEP-2567: Sessionless MCP via Explicit State Handles](https://modelcontextprotocol.io/seps/2567-sessionless-mcp)
-- `certifications/mcpa/research/mcp-2026-07-28-brief.md`, section 4
-- `phases/13-tools-and-protocols/06-mcp-fundamentals`, which builds the per-request JSON-RPC model this lesson assumes
+- [MCP 规范 2026-07-28：无状态性（Statelessness）](https://modelcontextprotocol.io/specification/2026-07-28/basic#statelessness)
+- [MCP 规范 2026-07-28：有状态工具（Stateful Tools）](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#stateful-tools)
+- [SEP-2575：使 MCP 无状态（Make MCP Stateless）](https://modelcontextprotocol.io/seps/2575-stateless-mcp)
+- [SEP-2567：通过显式状态句柄实现无会话 MCP（Sessionless MCP via Explicit State Handles）](https://modelcontextprotocol.io/seps/2567-sessionless-mcp)
+- `certifications/mcpa/research/mcp-2026-07-28-brief.md`，第 4 节
+- `phases/13-tools-and-protocols/06-mcp-fundamentals`，深入构建本课所依赖的每请求 JSON-RPC 模型

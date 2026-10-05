@@ -339,15 +339,15 @@
     svg.appendChild(rct(14, 140, 76, 26));
     svg.appendChild(txt(22, 157, 'bob'));
     svg.appendChild(rct(150, 80, 100, 40));
-    svg.appendChild(txt(158, 97, 'router'));
-    svg.appendChild(txt(158, 112, 'round robin'));
+    svg.appendChild(txt(158, 97, '路由器'));
+    svg.appendChild(txt(158, 112, '轮询'));
     svg.appendChild(rct(300, 14, 100, 30));
-    svg.appendChild(txt(308, 33, 'replica A'));
+    svg.appendChild(txt(308, 33, '副本 A'));
     svg.appendChild(rct(300, 156, 100, 30));
-    svg.appendChild(txt(308, 175, 'replica B'));
+    svg.appendChild(txt(308, 175, '副本 B'));
     svg.appendChild(rct(452, 60, 96, 80, BP, BG, DASH));
-    svg.appendChild(txt(460, 95, 'shared'));
-    svg.appendChild(txt(460, 113, 'store'));
+    svg.appendChild(txt(460, 95, '共享'));
+    svg.appendChild(txt(460, 113, '存储'));
     var links = [
       [[90, 39], [148, 90]],
       [[90, 153], [148, 110]],
@@ -373,12 +373,12 @@
       svg.appendChild(spot(452, 60, 96, 80, D, t + 0.16, t + 0.2, BP));
     }
     svg.appendChild(show(grp([
-      txt(14, 222, 'same handle, either replica', MUTE),
-      txt(300, 222, 'state lives in the store', MUTE)
+      txt(14, 222, '同一句柄，任意副本', MUTE),
+      txt(300, 222, '状态保存在共享存储中', MUTE)
     ]), D, 0.74, 0.8));
-    card(host, D, svg, 'The Stateless Core', 'any replica answers, because state lives off the process',
-      'Two clients, alice and bob, send requests through a round robin router to two interchangeable server replicas, A and B. Both replicas read and write the same shared handle store, so whichever replica gets the next request answers it correctly.',
-      'Alice\'s and bob\'s requests are routed round robin, with no stickiness to either replica. Neither replica keeps basket state in memory; both read and write the same shared store keyed by the opaque handle a tool call returned, so whichever replica answers the next request answers it correctly.');
+    card(host, D, svg, '无状态核心', '状态独立于副本，任意副本均可作答',
+      'alice 和 bob 经轮询路由器向可互换的 A、B 两个服务器副本发送请求。两个副本读写同一个共享句柄存储，因此无论下一个请求到达哪个副本，都能正确回答。',
+      'alice 和 bob 的请求按轮询分派，不固定到某个副本。购物篮状态不属于任一副本私有内存；两者都以工具返回的不透明句柄为键，读写同一共享存储，所以任意副本都可正确回答后续请求。');
   }
 
   function eraMatrixFigure(host) {

@@ -1,7 +1,8 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/04-the-stateless-core/docs/en.md
-Two stateless replicas sharing one handle store answer any client's call.
-Sources: SEP-2575 (stateless MCP); SEP-2567 (sessionless MCP); MCP 2026-07-28 basic protocol.
+两个无状态副本共享句柄存储，以处理任意客户端的调用。
+来源：SEP-2575（无状态 MCP）、SEP-2567（无会话 MCP）与 MCP 2026-07-28 基础协议。
+教学边界：副本和共享存储均为进程内对象，不涉及真实数据库或跨进程持久化。
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ CLIENT_INFO_KEY = "io.modelcontextprotocol/clientInfo"
 SERVER_INFO_KEY = "io.modelcontextprotocol/serverInfo"
 
 METHOD_NOT_FOUND = -32601
-INVALID_PARAMS = -32602  # JSON-RPC: Invalid params
+INVALID_PARAMS = -32602  # JSON-RPC：参数无效（Invalid params）
 
 
 def make_request(request_id: int, method: str, params: dict | None = None, capabilities: dict | None = None,
@@ -66,7 +67,8 @@ class Basket:
 
 
 class SharedStore:
-    """Durable storage every replica reads and writes; no basket lives inside a replica process."""
+    """模拟各副本共同读写的持久存储，购物篮不属于某个副本私有状态。
+    译注：本教学实现使用内存字典，尚未实现磁盘持久化。"""
 
     def __init__(self, clock: Clock) -> None:
         self.clock = clock
@@ -226,7 +228,7 @@ class Replica:
 
 
 class Router:
-    """Round robin dispatch across replicas that share one SharedStore; no replica is sticky to a client."""
+    """在共享同一 SharedStore 的副本间轮询分派，不将客户端固定到某个副本。"""
 
     def __init__(self, replicas: list[Replica]) -> None:
         self.replicas = replicas
@@ -293,11 +295,11 @@ def demo() -> None:
     clock, alice, alice2, bob = run_scenario()
     same_list = [tool["name"] for tool in alice.log[1]["result"]["tools"]]
     other_list = [tool["name"] for tool in alice2.log[1]["result"]["tools"]]
-    print("alice's first connection and her second connection see the identical tools/list:")
+    print("alice 的两条连接看到相同的 tools/list：")
     print(" ", same_list, "==", other_list)
-    print("each result's _meta names whichever replica answered; the client never had to care.\n")
+    print("每个结果的 _meta 标明作答副本；客户端无须依赖副本身份。\n")
     for label, client in (("alice (connection 1)", alice), ("alice (connection 2)", alice2), ("bob", bob)):
-        print(f"{label} exchanges")
+        print(f"{label} 交互")
         for message in client.log:
             print("  " + json.dumps(message, sort_keys=True)[:170])
         print()
