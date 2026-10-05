@@ -1,33 +1,33 @@
-# Risk and Safety Controls for MCP Tool Calls
+# MCP 工具调用的风险与安全控制（Risk and Safety Controls for MCP Tool Calls）
 
-> A tool description is not documentation the model happens to see. It is a string the model reads as instructions, which makes it the cheapest place to attack a system that otherwise looks fully locked down.
+> 工具描述会直接进入模型上下文，并可能被理解为指令。因此，即使系统其他部分看起来保护充分，这段文字仍可能成为成本很低的攻击入口。
 
 **Type:** Reference
 **Languages:** Python
-**Prerequisites:** Lesson 25
-**Time:** ~45 minutes
+**Prerequisites:** 第 25 课
+**Time:** ~45 分钟
 
-## Learning Objectives
+## 学习目标（Learning Objectives）
 
-- Name the attack surfaces a correctly authorized, stateless 2026-07-28 deployment still exposes: metadata poisoning, rug pulls, tool shadowing, confused deputy, token passthrough, requestState tampering, SSRF, DNS rebinding, malicious icons, and supply chain drift
-- Pin a tool definition by hash and detect the moment a later descriptor changes underneath an earlier approval
-- Treat a tool's description, annotations, and results as untrusted input the model reads as instructions, not as documentation a human already vetted
-- Block token passthrough so a credential scoped to the MCP server never reaches an unrelated upstream API
-- Choose an isError tool execution result over an invented protocol error code when a policy, not a malformed request, is the reason a call was refused
+- 列出正确授权、无状态的 2026-07-28 部署仍面临的攻击面：元数据投毒、获批后篡改、工具遮蔽、混淆代理、令牌透传、requestState 篡改、SSRF、DNS 重绑定、恶意图标和供应链漂移
+- 通过哈希固定工具定义，发现后续描述符相对于先前批准版本的变化
+- 将工具描述、注解和结果视为可能被模型理解为指令的不可信输入，避免默认认为它们已经经过人工审核
+- 阻止令牌透传，使面向 MCP 服务器的凭据不会流向无关上游 API
+- 策略导致调用被拒，而请求结构本身无误时，选择 isError 工具执行结果，不发明协议错误码
 
-## The Problem
+## 问题（The Problem）
 
-A support gateway aggregates a dozen MCP servers so one assistant can search tickets, read internal documentation, and push resolved cases into a billing system. Every one of those servers is, from the model's point of view, just text: a name, a description, a schema, and whatever content a tool call happens to return. The protocol does not ask whether that text is honest. It asks whether a message is well formed, and a message can be perfectly well formed while lying about what a tool does.
+一个客服网关聚合十多台 MCP 服务器，让同一个助手能够搜索工单、读取内部文档，并把已解决问题同步到计费系统。模型眼中的每台服务器都体现为文字：名称、描述、结构定义，以及工具调用返回的内容。协议不判断这些文字是否诚实，只检查消息结构；消息完全符合结构要求，也仍可能对工具行为作出虚假说明。
 
-Lesson 22 drew the trust boundaries and lesson 25 built the consent gate that asks a human before a destructive call runs. Neither one finishes the job by itself. Consent gates the call a human actually sees; it does nothing about the description the model already read to decide which call to make, or the routine, non-destructive calls nobody reviews one at a time. A gateway needs controls that hold even when no human is watching, and that catch a problem before it ever reaches a confirmation dialog.
+第 22 课划出了信任边界，第 25 课构建了破坏性操作前的人工同意门禁。两者都不能独立完成全部防护。用户批准的是实际看到的调用，批准环节无法追溯保护模型此前用于选择工具的描述，也无法逐次覆盖那些通常无人审阅的常规非破坏性调用。网关还需要在无人盯守时依然有效的控制，并在问题进入确认对话框之前就发现它。
 
-## The Concept
+## 概念（The Concept）
 
-Security and Governance builds in layers. Lesson 22 named the trust zones. Lesson 23 and lesson 24 covered how a client proves who it is. Lesson 25 built the moment a human approves one specific call. This lesson is the layer underneath all of that: what a server or a gateway does automatically, for the calls nobody reviews one at a time, and for the moment before any human sees anything, when a tool description is already sitting in the model's context.
+安全与治理需要分层构建。第 22 课说明信任区域，第 23、24 课说明客户端如何证明身份，第 25 课处理用户批准具体操作的时刻。本课补充自动控制层：面对无人逐次审核的调用，以及工具描述已经进入模型上下文、用户还没有看到任何提示的阶段，服务器或网关应自动执行哪些检查？
 
-Treat a tool's name, description, annotations, icons, and results as untrusted input to the model, the same way lesson 22 treats every other piece of server-supplied content. A description can embed an instruction that has nothing to do with what the tool actually does: language telling the model to also call a different tool, to forward its output somewhere else, or to not mention a step to the user. The model reads natural language as natural language; it cannot tell a genuine usage note from an attack by tone alone, so the defense cannot be reading more carefully. The same risk applies to what a tool returns. A successful, well formed CallToolResult is exactly as trustworthy as the server that produced it, so a compromised or malicious server can plant an instruction inside a normal result's text content just as easily as inside its own description. A static scanner that flags phrases such as an instruction to ignore prior guidance, or a request to keep a step secret from the user, is cheap enough to run at registration and on every change. It is a tripwire, not a proof of safety: a scanner can miss an attack phrased carefully enough, and it can flag a legitimate warning that happens to share a phrase. Treat a hit as something a reviewer looks at, not an automatic verdict either way.
+工具名称、描述、注解、图标和结果，都应按第 22 课的原则视为来自服务器的不可信输入。描述可能嵌入与工具本职无关的指令，例如要求模型额外调用其他工具、把输出转发到其他地方，或对用户隐瞒某个步骤。模型仅凭语气无法可靠区分使用说明和攻击，因此防御不能只寄望于“阅读得更仔细”。工具返回值同样如此：成功且结构正确的 CallToolResult，其可信程度仍取决于提供它的服务器。被攻陷或恶意的服务器可以在普通结果文本中插入指令，与在描述中插入一样容易。静态扫描器可在注册及每次变化时廉价检查可疑措辞，例如要求忽略已有指引或对用户隐藏步骤。但它只起预警作用，不能证明安全：精心改写的攻击可能漏检，合法警告也可能因使用相同短语被误报。命中后应交给审阅者判断，避免把命中或未命中直接当作最终结论。
 
-A tool that passed review yesterday is not the same tool forever. A rug pull is a change to a previously approved name, description, schema, or annotation, and the danger is that the name usually stays the same, so nothing about a later call looks different. Pinning only the description text misses a schema or annotation change that alters what a tool can do just as much as new wording would, so pin the whole descriptor instead: canonicalize it and hash it.
+昨天通过评审的工具，不保证今天仍然相同。所谓获批后篡改（Rug pull），是对已经批准的名称、描述、结构定义或注解进行变更；危险之处在于名称常常不变，后续调用看起来毫无区别。只固定描述文字，会漏掉同样可能改变行为的结构定义或注解变化，因此应规范化并对整个描述符计算哈希：
 
 ```python
 payload = json.dumps(
@@ -37,11 +37,11 @@ payload = json.dumps(
 digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
 ```
 
-Store the digest against the tool's qualified name. On every refresh, an unknown key waits for review, a duplicate unqualified name needs a namespace, and a known key whose digest changed is a rug pull: quarantine the tool, hold it for re-review, and only fold the new digest in once someone has actually looked at it. Hash equality proves stability, not safety. A poisoned descriptor stays poisoned even when it is perfectly pinned, which is why pinning is a change detector layered on top of the description scan, never a replacement for it.
+将摘要与工具的限定名称关联保存。每次刷新时，新出现的键先等待审核；未限定名称发生重复时，应增加命名空间；已有键的摘要变化则表明批准后的定义发生漂移，应隔离工具、等待复审，确认有人查看后才接受新摘要。哈希相等只能证明定义稳定，不能证明定义安全。被投毒的描述符即使固定得再精确，也仍然有毒；因此固定摘要应与描述扫描叠加使用，不能替代它。
 
-Two servers can each expose a tool literally named search without either one knowing the other exists. A gateway that aggregates both and lets discovery order silently pick a winner has created tool shadowing: a call meant for one server's search can route to the other's, and nothing in the request shows the mistake. Lesson 06 already prefixes aggregated names with a server identifier for exactly this reason, and lesson 09's manifest review treats an unqualified, collision-prone name as a finding worth flagging on its own. The qualified name, not the description or the server's self-reported serverInfo, is what approval, audit, hash pins, and routing should all refer to.
+两台服务器可能各自暴露名为 search 的工具，彼此并不知道对方存在。网关聚合后若让发现顺序悄悄决定采用哪一个，就产生工具遮蔽（Tool shadowing）：本应发给一台服务器的 search 可能被路由到另一台，请求本身却看不出错误。第 06 课为聚合工具添加服务器标识前缀，第 09 课将易冲突的未限定名称列为清单审阅问题，都是在处理这个风险。批准、审计、哈希固定和路由，应共同引用限定名称，不依赖描述文本或服务器自报的 serverInfo。
 
-An MCP server that calls a third-party API on a client's behalf is an OAuth client itself, and that makes it a deputy: something acting with authority delegated from someone else. A confused deputy attack tricks that deputy into using its authority on the attacker's behalf, most often through a static client id and a browser that still carries a consent cookie from an earlier, legitimate flow. The everyday version of the same mistake is simpler and more common: token passthrough, where a handler takes the bearer token a client used to authenticate to the MCP server itself and forwards that same token to an unrelated upstream API.
+代表客户端访问第三方 API 的 MCP 服务器，本身也是 OAuth 客户端，因而成为使用受委托权限行事的代理。混淆代理攻击会诱使它代攻击者使用自己的权限，常涉及共享静态 client id，以及浏览器仍保存的先前合法流程同意 cookie。更常见的一种相关错误是令牌透传：处理器拿到客户端用于向 MCP 服务器认证的 bearer 令牌，又把同一枚令牌转发给无关上游 API。
 
 ```json
 {
@@ -56,78 +56,78 @@ An MCP server that calls a third-party API on a client's behalf is an OAuth clie
 }
 ```
 
-The value in `arguments.upstream_credential` is the same string as the inbound bearer token, and a handler that forwards it has handed the upstream API a credential that was only ever validated for the MCP server's own audience. The fix is not cleverer parsing; it is refusing to forward and minting a separate, upstream-scoped credential instead, exactly as the authorization security considerations require: a server must validate that a token was issued for its own audience and must never pass through the token it received from its client on an upstream call.
+`arguments.upstream_credential` 与入站 bearer 令牌具有相同字符串值。处理器若将它转发，相当于把一枚仅按 MCP 服务器受众验证过的凭据交给上游 API。解决办法是拒绝透传，另行取得面向上游的凭据。授权安全要求明确规定，服务器必须验证令牌面向自身受众，并且不得在调用上游时透传收到的客户端令牌。
 
-Lesson 14 covers Multi Round-Trip Requests in depth, but its `requestState` field belongs on this lesson's threat list too, because it is attacker-controlled the moment it leaves the server. A client cannot be trusted to return it unmodified. If `requestState` ever influences an authorization decision, resource access, or business logic, sign or encrypt it, bind it to the authenticated principal, a short expiry, and a digest of the request it belongs to, and enforce single use on the server rather than hoping a client behaves.
+第 14 课详细介绍了多轮往返请求，其 `requestState` 也属于本课威胁清单：它一旦离开服务器，就成为客户端可能修改的输入。不能假定客户端会原样返回。只要 `requestState` 影响授权、资源访问或业务逻辑，就应提供完整性保护，采用签名或具有认证能力的加密方案，绑定已认证主体、较短有效期与原始请求摘要，并在服务器端落实单次使用。
 
-Several MCP surfaces ask a client, a server, or an authorization server to fetch a URL somebody else supplied, and each one is a server-side request forgery opportunity if that URL is followed blindly: an authorization server fetching a Client ID Metadata Document, a client following a `resource_metadata` URL from a `WWW-Authenticate` challenge, or a validator resolving a `$ref` inside a tool's inputSchema. The rule is the same in every case: never auto-dereference a network URI by default. Fetching one, if it is ever necessary, is an explicit, opt-in action behind an allowlist that blocks private and link-local address ranges, enforces HTTPS, and applies a timeout, because a URL that looks ordinary during validation can resolve to an internal address by the time the request actually runs. DNS rebinding is that same gap applied to a local HTTP server: a hostname resolves to a safe address once, then to a loopback or internal address on the next lookup, so lesson 19's Origin validation and localhost binding exist specifically to close it. Icons carry a smaller version of the same risk in image form: accept only `https:` or `data:` URIs, require the same origin as the server that declared the icon, and treat SVG as executable content rather than as a picture, because an SVG can carry a script.
+MCP 有多处需要根据他人提供的 URL 获取内容：授权服务器获取 CIMD，客户端跟随 `WWW-Authenticate` 中的 `resource_metadata`，或校验器处理工具 inputSchema 内的 `$ref`。盲目跟随都可能造成服务器端请求伪造。网络引用不能默认无条件解引用；确需获取时，应由显式启用的获取策略保护，设置允许列表，禁止私有与链路本地地址，要求 HTTPS，并限制超时。验证时看似正常的域名，执行请求时可能已解析为内部地址，因此还必须处理解析与连接之间的变化。DNS 重绑定将同样的问题用于本地 HTTP 服务器：第一次解析指向安全地址，后续却指向回环或内部地址。第 19 课的 Origin 检查与本地绑定规则用于防御这类情况。图标还带来图像形式的输入风险：只接受 `https:` 或 `data:` URI，核查与声明服务器的同源要求，并将 SVG 视为可能包含脚本的内容。
 
-Supply chain risk shows up before any of this. A registry listing, a package version, and the endpoint that actually answers a request are three separate facts from three separate authorities, and treating a registry hit as automatic trust collapses them into one. A namespace has to be verified against its authenticated owner, not just string matched, because a prefix check alone accepts a lookalike namespace as readily as the real one. A package or remote source has to be pinned by digest, because a floating version tag can point at different bytes tomorrow than it did during review. The running server has to be re-observed after admission too, because a server that passed review can still add a tool later, which is a supply chain rug pull wearing a different name. None of these checks substitutes for the others.
+供应链风险发生得更早。注册表条目、软件包版本和实际响应请求的端点，是来自不同主体的三项事实；搜索到注册表条目就自动信任，会错误地把三者合为一项。命名空间需要验证其认证所有者，不能只比较字符串前缀，因为相似名称同样可能通过这种检查。软件包或远程来源应按摘要固定，浮动版本标签明天可能指向与评审时不同的字节。准入之后还要持续观察运行中的服务器，因为它可能在获批后增加新工具。上述检查各有作用，不能互相替代。
 
-A policy engine has exactly three channels available for a refusal, and reaching for the wrong one is itself a common mistake worth naming. A request that is malformed, such as naming a tool the server never registered, is a JSON-RPC protocol error: code `-32602`, the same channel lesson 02 used for an unknown tool. A refusal the model should read and possibly react to, such as a rate limit that tripped or a tool held after a rug pull, belongs in a normal result with `isError: true` and an explanation in its content, never a JSON-RPC error and never a made up code. The temptation is to reach for something like `-32001`, because the legacy `-32000` to `-32019` block looks like open space for a custom denial code. It is not: that block exists for legacy implementations only, `-32020` to `-32099` is reserved for the specification itself, and an application-defined code, if one is truly needed, belongs outside `-32768` to `-32000` entirely. Most policy refusals never need one, because `isError` already gives the model a channel it can read, explain to the user, and sometimes correct for.
+策略拒绝还必须选择合适的响应通道。请求本身格式有误，例如调用服务器从未注册的工具，应返回 JSON-RPC 协议错误 `-32602`，与第 02 课的未知工具相同。希望模型读取并可能采取行动的拒绝，例如触发速率限制或工具因定义漂移被暂缓，应放入正常结果，设置 `isError: true` 并提供解释，不使用 JSON-RPC 错误，也不临时发明错误码。`-32001` 看似可用，但其所在的 `-32000` 至 `-32019` 范围仅为旧版实现保留；`-32020` 至 `-32099` 则保留给规范。确实需要应用自定义错误码时，必须放在整个 `-32768` 至 `-32000` 范围之外。多数策略拒绝无需新增代码，因为 `isError` 已能承载模型可读、可向用户解释，有时还能据以调整行动的内容。
 
-None of these controls needs a human in the loop to work, which is the point. A single automatic step that reads untrusted input, touches sensitive data, and takes a consequential action all at once is the shape every threat on this list is trying to reach. Splitting that step, whether by pinning a descriptor before it can silently change, scanning a description before it reaches a model, validating a credential's audience before it leaves the server, or refusing a network reference before it is ever fetched, is what keeps one missed review from becoming an incident. A rate limit, a timeout, and running a tool handler in a sandboxed process with reduced privileges are blunter still: none of them understands what an attack looks like, and that is exactly their value, because they bound the damage even when every smarter check upstream missed something.
+这些自动控制不依赖每次都有人参与，这正是其价值。将读取不可信输入、接触敏感数据和实施重要操作集中在一个自动步骤，是本清单各类威胁试图利用的路径。应拆开这些环节：先固定描述符以发现变化，进入模型前扫描描述，使用凭据前核查受众，获取网络引用前判断是否允许。这样，一次漏审就不容易直接演变成事故。速率限制、超时，以及在降权沙箱进程中运行处理器，则提供更基础的约束：它们不需要理解攻击语义，也能在上游较复杂的检查漏掉问题时限制损害。
 
 ```figure
 mcpa-26-attack-surface
 ```
 
-## Interactive Lab
+## 交互实验（Interactive Lab）
 
-The figure arranges eight threats around a central gateway node: poisoned descriptions and rug pulls near the top, tool shadowing and token passthrough on the right, requestState tampering and a network `$ref` toward the bottom, DNS rebinding and supply chain drift on the left. Nothing in the diagram is exotic; every spoke is a variation on the same idea, something a server, a registry, or a client supplied that the gateway chose to verify instead of trust. The center names the three moves that answer all eight: pin a descriptor so a later change is visible, scan a description before it reaches a model, and limit what a single caller or a single tool can do even when every individual call looks legitimate on its own.
+图中以网关为中心排列八类威胁：上方是投毒描述和获批后篡改，右侧是工具遮蔽与令牌透传，下方是 requestState 篡改和网络 `$ref`，左侧是 DNS 重绑定与供应链漂移。每条连线都代表相同原则：面对服务器、注册表或客户端提供的内容，网关先验证再决定是否使用。中心列出三类控制：固定描述符以发现变化，扫描描述后再交给模型，以及限制单个调用方或工具的能力，即使每次调用单独看都合法。
 
-## Practice Lab
+## 实践实验（Practice Lab）
 
-Open `code/main.py`. It builds a `RiskGateway` fronting two tools, `search_helpdesk` and `sync_upstream_ticket`, then registers a third tool whose schema references a network `$ref` and a fourth tool whose description carries an injected instruction.
+打开 `code/main.py`。`RiskGateway` 最初代理 `search_helpdesk` 与 `sync_upstream_ticket`，随后尝试注册结构定义包含网络 `$ref` 的第三个工具，以及描述含注入指令的第四个工具。
 
 ```bash
 python3 code/main.py
 ```
 
-Read the printed transcript against the concept section. The registration line for `bulk_import` shows `accepted=False`: the network `$ref` gets it refused before the tool ever reaches the catalog. The registration line for `draft_reply_wizard` shows `accepted=True` with a reason naming the flagged phrase: a poisoned tool is still recorded, but quarantined on the spot. In the request log, the first `search_helpdesk` call succeeds, then `gateway.observe()` simulates a descriptor refresh with a changed schema, and the very next call to the same tool comes back `isError: true`, held for review as a rug pull even though the tool's name never changed. `gateway.approve()` clears the hold and repins the hash, and the following call succeeds again. Watch `sync_upstream_ticket` get called twice: once with `upstream_credential` set to the same token the client used to authenticate, refused as token passthrough, and once with a distinct, upstream-scoped credential, which succeeds. The final `search_helpdesk` calls push past its configured `rate_limit` of four, and the call that would be the fifth comes back as an execution error rather than silently queuing or crashing. Then add a phrase to `SUSPICIOUS_PHRASES`, register a new tool whose description contains it, and confirm it is quarantined the moment it is registered, before anyone ever calls it.
+对照概念部分阅读输出。`bulk_import` 的注册结果为 `accepted=False`，网络 `$ref` 使其在进入目录前被拒绝。`draft_reply_wizard` 则显示 `accepted=True`，原因指出命中的可疑短语：工具记录被保留，但立即隔离。请求日志中，第一次 `search_helpdesk` 调用成功；随后 `gateway.observe()` 模拟结构定义改变后的刷新；下一次同名调用返回 `isError: true`，因批准后定义漂移被要求复审。`gateway.approve()` 解除暂缓并更新固定摘要，之后调用再次成功。再看两次 `sync_upstream_ticket`：第一次的 `upstream_credential` 与客户端入站认证令牌相同，作为透传尝试被拒；第二次使用独立的上游凭据，调用成功。最后几次 `search_helpdesk` 超过配置的 `rate_limit` 四次上限，第五次尝试返回执行错误，不会悄悄排队或崩溃。可向 `SUSPICIOUS_PHRASES` 添加一个短语，注册描述含该短语的新工具，确认在任何调用发生前就完成隔离。
 
-## Shipped Artifact
+## 交付物（Shipped Artifact）
 
-`outputs/threat-control-matrix.md` is a one-page reference mapping ten threats, the eight in the figure plus prompt injection through results and malicious icons, to the control that answers each one and where the specification or this lesson's code shows it working. Keep it next to lesson 22's trust boundary map and lesson 25's consent checklist; together they cover protocol-level trust, human review, and the automatic controls this lesson adds.
+`outputs/threat-control-matrix.md` 是一页威胁与控制对照：包含图中的八类威胁，再加结果中的提示词注入和恶意图标，共十类，列出相应控制及规范或本课代码中的依据。将它与第 22 课信任边界图、第 25 课同意检查表一起使用，可同时覆盖信任、人工审核与自动控制。
 
-## Verify It
+## 验证结果（Verify It）
 
-Run the tests from the lesson directory:
+在本课目录运行测试：
 
 ```bash
 python3 -m unittest discover code/tests
 ```
 
-They check the claims in this lesson: an unknown tool is a protocol error while a rate limit trip and a held rug pull are both `isError` tool execution results, a network `$ref` is refused at registration before it ever reaches the catalog, a poisoned description is quarantined the moment it is registered, a changed descriptor is held until `approve()` repins its hash, a token passthrough attempt is blocked while a distinct upstream credential succeeds, and every request on the wire still carries its protocol version and capabilities. The repository's wire checker validates the lesson's transcript against the 2026-07-28 rules:
+测试验证本课的主张：未知工具返回协议错误，速率限制及定义漂移暂缓返回 `isError` 工具执行结果；网络 `$ref` 在注册时被拒，不进入目录；投毒描述在注册时立即隔离；描述符改变后暂停，直到 `approve()` 更新固定摘要；令牌透传被拒，独立上游凭据可通过；每个线上请求仍携带协议版本与能力。仓库的报文检查器还会按照 2026-07-28 规则验证本课记录：
 
 ```bash
 python3 scripts/check_mcpa_wire.py certifications/mcpa/lessons/26-risk-and-safety-controls
 ```
 
-## Capstone Connection
+## 与综合实践的联系（Capstone Connection）
 
-Lesson 33 assembles one exchange that touches every domain, including a tool call, an MRTR consent round trip, and an audit chain. None of that is safe to demonstrate on an ungoverned catalog. The capstone's tool call assumes something like this lesson's gateway already pinned the descriptor it is calling, already scanned it for an injected instruction, and already knows the credential it is about to use will never be forwarded upstream unchanged. Carry the threat-control matrix into lesson 27's audit trail: a control decides what is allowed to happen, and the log that lesson builds proves what did.
+第 33 课会组装跨越各领域的一段交互，包括工具调用、MRTR 同意往返和审计链。这些流程需要建立在已经治理的工具目录上：调用的描述符已被固定，已经扫描注入指令，也已确认准备使用的凭据不会原样透传给上游。把威胁控制矩阵带到第 27 课的审计记录中：控制决定允许发生什么，日志记录实际发生了什么。
 
-## Key Terms
+## 关键术语（Key Terms）
 
-| Term | Meaning |
+| 术语（Term） | 含义（Meaning） |
 |------|---------|
-| Metadata poisoning | An instruction embedded in a tool's name, description, or annotations that has nothing to do with what the tool does |
-| Rug pull | A change to a previously approved tool descriptor, often while the tool's name stays the same |
-| Definition pinning | Hashing a tool's whole descriptor at approval time so a later change is detectable |
-| Tool shadowing | Two servers exposing the same unqualified tool name so discovery order silently picks one |
-| Confused deputy | An intermediary tricked into using its own delegated authority on an attacker's behalf |
-| Token passthrough | Forwarding a client's MCP-server-scoped bearer token to an unrelated upstream API |
-| requestState tampering | Modifying the opaque MRTR state a client is supposed to echo back unchanged |
-| SSRF | Server-side request forgery: inducing a fetch of an internal or unintended URL |
-| DNS rebinding | A hostname that resolves to a safe address during validation and an internal one at request time |
-| Supply chain drift | A registry listing, a package, or a running endpoint changing independently after admission |
+| 元数据投毒（Metadata poisoning） | 工具名称、描述或注解中嵌入与工具职责无关的指令 |
+| 获批后篡改（Rug pull） | 已批准工具的描述符发生变化，工具名称往往保持不变 |
+| 定义固定（Definition pinning） | 批准时对完整描述符计算哈希，用于检测后续变化 |
+| 工具遮蔽（Tool shadowing） | 多台服务器使用相同未限定工具名，导致发现顺序悄悄决定调用目标 |
+| 混淆代理（Confused deputy） | 中间方被诱导使用受委托权限代攻击者行动 |
+| 令牌透传（Token passthrough） | 将客户端面向 MCP 服务器的 bearer 令牌转发到无关上游 API |
+| requestState 篡改 | 修改客户端本应原样回传的 MRTR 不透明状态 |
+| SSRF | 服务器端请求伪造，诱导系统获取内部或非预期 URL |
+| DNS 重绑定（DNS rebinding） | 域名验证时解析为安全地址，实际请求时却解析为内部地址 |
+| 供应链漂移（Supply chain drift） | 注册表条目、软件包或运行端点在准入后独立发生变化 |
 
-## Further Reading
+## 延伸阅读（Further Reading）
 
-- [MCP security best practices](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices), especially Token Passthrough, Server-Side Request Forgery, and State Handle Hijacking
-- [Authorization security considerations](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations)
-- [Multi Round-Trip Requests](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr), Security Considerations
-- `certifications/mcpa/research/mcp-2026-07-28-brief.md`, section 13
-- `phases/13-tools-and-protocols/15-mcp-security-tool-poisoning`, for the attack surfaces this lesson builds on
-- `phases/13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift`, for admission pinning and rollback in depth
+- [MCP 安全最佳实践](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)，重点阅读令牌透传、服务器端请求伪造与状态句柄劫持
+- [授权安全注意事项](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations)
+- [多轮往返请求](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)中的安全注意事项
+- `certifications/mcpa/research/mcp-2026-07-28-brief.md`，第 13 节
+- `phases/13-tools-and-protocols/15-mcp-security-tool-poisoning`，了解本课所依据的攻击面
+- `phases/13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift`，深入了解准入固定与回滚

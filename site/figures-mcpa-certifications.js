@@ -1135,7 +1135,7 @@
   function attackSurfaceFigure(host) {
     var D = 8;
     var svg = stage(560, 300);
-    var threats = ['poisoned description', 'rug pull', 'tool shadowing', 'token passthrough', 'requestState tamper', 'network $ref (SSRF)', 'DNS rebinding', 'supply chain drift'];
+    var threats = ['描述投毒', '获批后篡改', '工具遮蔽', '令牌透传', 'requestState 篡改', '网络 $ref（SSRF）', 'DNS 重绑定', '供应链漂移'];
     var cx = 280, cy = 150, r = 128;
     var spokes = threats.map(function (label, i) {
       var angle = (Math.PI * 2 * i) / threats.length - Math.PI / 2;
@@ -1147,8 +1147,8 @@
     ring.appendChild(anim('opacity', '0.15;0.45;0.15', D));
     svg.appendChild(ring);
     svg.appendChild(svgEl('circle', { cx: cx, cy: cy, r: 56, fill: BG, stroke: BP, 'stroke-width': 1.6 }));
-    svg.appendChild(txt(cx, cy - 4, 'gateway', INK, { 'text-anchor': 'middle', 'font-weight': 600 }));
-    svg.appendChild(txt(cx, cy + 12, 'pin . scan . limit', SOFT, { 'text-anchor': 'middle', 'font-size': 10 }));
+    svg.appendChild(txt(cx, cy - 4, '网关', INK, { 'text-anchor': 'middle', 'font-weight': 600 }));
+    svg.appendChild(txt(cx, cy + 12, '固定 · 扫描 · 限制', SOFT, { 'text-anchor': 'middle', 'font-size': 10 }));
     threats.forEach(function (label, i) {
       var p = spokes[i];
       var a = 0.04 + i * 0.075;
@@ -1156,9 +1156,9 @@
       svg.appendChild(pop([rct(p[0] - 70, p[1] - 12, 140, 24, RULE, SURF, { rx: 3 }), txt(p[0] - 60, p[1] + 4, label, INK, { 'font-size': 10 })], p[0], p[1], D, a));
     });
     svg.appendChild(spot(cx - 64, cy - 64, 128, 128, D, 0.68, 0.78, BP, { rx: 64 }));
-    card(host, D, svg, 'Attack Surface Around a Tool Call', 'eight threats a gateway still faces after consent and OAuth are both correct',
-      'A central gateway node surrounded by eight labeled threats: poisoned description, rug pull, tool shadowing, token passthrough, requestState tamper, network dollar-ref SSRF, DNS rebinding, and supply chain drift, each connected to the gateway by a spoke.',
-      'Each spoke names one threat this lesson covers. The gateway at the center holds the controls that answer them: definition pinning and quarantine for rug pulls, an injection scanner for poisoned descriptions, server-qualified names against shadowing, audience validation against passthrough, integrity-protected state, a refusal to auto-dereference network references, and admission pinning against supply chain drift, so no single control has to catch everything alone.');
+    card(host, D, svg, '工具调用周围的攻击面', '即使同意门禁与 OAuth 正确，网关仍需应对八类威胁',
+      '网关位于中心，周围八个节点分别表示投毒描述、获批后篡改、工具遮蔽、令牌透传、requestState 篡改、网络引用 SSRF、DNS 重绑定和供应链漂移，各自以连线连接中心。',
+      '各连线代表一种威胁。对应控制包括定义固定与隔离、注入扫描、服务器限定名称、令牌受众与独立上游凭据、状态完整性保护、受限网络引用获取和供应链准入固定。需要叠加控制，不能要求单一机制识别所有问题。');
   }
 
   function tracePropagationFigure(host) {

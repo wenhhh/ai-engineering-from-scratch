@@ -1,7 +1,10 @@
-"""Companion code for:
+"""配套课程：
 certifications/mcpa/lessons/26-risk-and-safety-controls/docs/en.md
-Risk and safety controls for the MCP 2026-07-28 tool-call boundary.
-Sources: MCP Security Best Practices; MCP 2026-07-28 Authorization Security Considerations.
+演示 MCP 2026-07-28 工具调用边界上的风险控制。
+来源：MCP 安全最佳实践与授权安全注意事项。
+译注：扫描只匹配固定短语，令牌防透传只比较字符串，不验证受众或签名。
+速率限制是累计次数上限，没有时间窗口；网络引用只检查 http/https 前缀。
+approve 更新固定摘要但未把新定义安装到实际处理器，不能代替完整准入与执行隔离。
 """
 
 from __future__ import annotations
@@ -298,8 +301,8 @@ def transcript() -> list[dict[str, Any]]:
 
 def demo() -> None:
     client, rejected_ref, poisoned = run_scenario()
-    print("registration: bulk_import ->", rejected_ref.accepted, "|", rejected_ref.reason)
-    print("registration: draft_reply_wizard ->", poisoned.accepted, "|", poisoned.reason)
+    print("注册：bulk_import ->", rejected_ref.accepted, "|", rejected_ref.reason)
+    print("注册：draft_reply_wizard ->", poisoned.accepted, "|", poisoned.reason)
     print()
     for message in client.log:
         print(" ", json.dumps(message, sort_keys=True)[:170])

@@ -1,14 +1,14 @@
 function attackSurfaceFigure(host) {
   ensureStyles();
   var threats = [
-    'poisoned description',
-    'rug pull',
-    'tool shadowing',
-    'token passthrough',
-    'requestState tamper',
-    'network $ref (SSRF)',
-    'DNS rebinding',
-    'supply chain drift'
+    '描述投毒',
+    '获批后篡改',
+    '工具遮蔽',
+    '令牌透传',
+    'requestState 篡改',
+    '网络 $ref（SSRF）',
+    'DNS 重绑定',
+    '供应链漂移'
   ];
   var cx = 280;
   var cy = 150;
@@ -33,20 +33,20 @@ function attackSurfaceFigure(host) {
   var shell = document.createElement('div');
   shell.className = 'mf-shell';
   shell.innerHTML = [
-    '<div class="mf-head"><strong>Attack Surface Around a Tool Call</strong> eight threats a gateway still faces after consent and OAuth are both correct</div>',
+    '<div class="mf-head"><strong>工具调用周围的攻击面</strong> 即使同意门禁与 OAuth 正确，网关仍需应对八类威胁</div>',
     '<div class="mf-body">',
-    '<svg viewBox="0 0 560 300" role="img" aria-label="A central gateway node surrounded by eight labeled threats: poisoned description, rug pull, tool shadowing, token passthrough, requestState tamper, network dollar-ref SSRF, DNS rebinding, and supply chain drift, each connected to the gateway by a spoke.">',
+    '<svg viewBox="0 0 560 300" role="img" aria-label="网关位于中心，周围八个节点分别表示投毒描述、获批后篡改、工具遮蔽、令牌透传、requestState 篡改、网络引用 SSRF、DNS 重绑定和供应链漂移，各自以连线连接中心。">',
     '<style>.l26x{fill:var(--bg-surface,#eee);stroke:var(--rule-soft,#ccc)}.l26t{fill:var(--ink,#111);font:11px var(--font-mono,monospace)}.l26l{stroke:var(--ink-mute,#999);stroke-width:1;opacity:.8}.l26g{fill:var(--bg,#fff);stroke:var(--blueprint,#3553ff);stroke-width:1.6}.l26gt{fill:var(--ink,#111);font:11px var(--font-mono,monospace);font-weight:600}.l26gc{fill:var(--ink-soft,#555);font:11px var(--font-mono,monospace)}</style>',
     spokes.join(''),
     '<circle class="l26g" cx="' + cx + '" cy="' + cy + '" r="46"/>',
-    '<text class="l26gt" x="' + (cx - 28) + '" y="' + (cy - 4) + '">gateway</text>',
-    '<text class="l26gc" x="' + (cx - 38) + '" y="' + (cy + 13) + '">pin . scan . limit</text>',
+    '<text class="l26gt" x="' + (cx - 28) + '" y="' + (cy - 4) + '">网关</text>',
+    '<text class="l26gc" x="' + (cx - 38) + '" y="' + (cy + 13) + '">固定 · 扫描 · 限制</text>',
     nodes.join(''),
     labels.join(''),
     '</svg>',
     '</div>',
-    '<div class="mf-caption">Each spoke names one threat this lesson covers. The gateway at the center holds the controls that answer them: definition pinning and quarantine for rug pulls, an injection scanner for poisoned descriptions, server-qualified names against shadowing, audience validation against passthrough, integrity-protected state, a refusal to auto-dereference network references, and admission pinning against supply chain drift, so no single control has to catch everything alone.</div>'
+    '<div class="mf-caption">各连线代表一种威胁。对应控制包括定义固定与隔离、注入扫描、服务器限定名称、令牌受众与独立上游凭据、状态完整性保护、受限网络引用获取和供应链准入固定。需要叠加控制，不能要求单一机制识别所有问题。</div>'
   ].join('');
   host.appendChild(shell);
 }
-// register as: mcpa-26-attack-surface
+// 注册标识： mcpa-26-attack-surface
