@@ -10,16 +10,16 @@ import (
 )
 
 func run() error {
-	casesPath := flag.String("cases", "fixtures/orchard-cases.json", "case JSON array")
-	recordingPath := flag.String("recording", "fixtures/orchard-recording.json", "bounded response recording")
-	endpoint := flag.String("endpoint", "", "optional chat-completions HTTP endpoint; disables recordings")
-	modelName := flag.String("model", "", "HTTP model identifier")
-	keyEnv := flag.String("key-env", "", "environment variable holding the provider key")
-	temperature := flag.Float64("temperature", 0, "HTTP sampling temperature")
-	maxTokens := flag.Int("max-tokens", 128, "HTTP output token ceiling")
-	budget := flag.Int("budget", 4, "model calls available to each policy")
-	timeout := flag.Duration("timeout", 30*time.Second, "total deadline per policy")
-	output := flag.String("out", "", "write JSON receipt and per-call traces")
+	casesPath := flag.String("cases", "fixtures/orchard-cases.json", "用例 JSON 数组")
+	recordingPath := flag.String("recording", "fixtures/orchard-recording.json", "有限响应记录")
+	endpoint := flag.String("endpoint", "", "可选 chat-completions HTTP 端点；启用后停用响应记录")
+	modelName := flag.String("model", "", "HTTP 模型标识")
+	keyEnv := flag.String("key-env", "", "保存服务商密钥的环境变量名")
+	temperature := flag.Float64("temperature", 0, "HTTP 采样温度")
+	maxTokens := flag.Int("max-tokens", 128, "HTTP 输出词元上限")
+	budget := flag.Int("budget", 4, "每种策略可用的模型调用次数")
+	timeout := flag.Duration("timeout", 30*time.Second, "每种策略的总期限")
+	output := flag.String("out", "", "写入 JSON 凭据和每次调用的轨迹")
 	flag.Parse()
 	if *budget < 0 || *budget > 10000 || *timeout <= 0 || *timeout > 5*time.Minute {
 		return ErrInvalid

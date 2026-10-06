@@ -1,15 +1,15 @@
-# Harness Bench
+# 执行框架评测台（Harness Bench）
 
-Compare baseline, error-retry and evidence policies against the same ordered cases and model configuration. Count actual calls, reject incomparable receipts, replay finite recordings or call a configured HTTP model.
+使用相同且顺序固定的用例和模型配置，对比基线、错误重试与证据补充三种策略。统计实际调用次数，拒绝不可比较的凭据，并支持回放有限响应记录或调用已配置的 HTTP 模型。
 
-Go 1.22 or later, standard library only. Four stages, about eight hours. You need structs, slices, callbacks, errors and basic JSON; the stage prerequisites link to the relevant curriculum. Start with the offline example before connecting a provider.
+需要 Go 1.22 或更新版本，仅使用标准库。共四个阶段，预计约八小时。你需要掌握结构体、切片、回调、错误处理和基本 JSON；各阶段的先修要求链接到相关课程。连接服务商之前，先运行离线示例。
 
-## Build it
+## 动手构建
 
-1. [Load unseen benchmark cases](stages/01-load-unseen-benchmark-cases/docs/en.md)
-2. [Define exactly what a correct answer means](stages/02-define-exactly-what-a-correct-answer-means/docs/en.md)
-3. [Run a harness under a call budget](stages/03-run-a-harness-under-a-call-budget/docs/en.md)
-4. [Compare runs on equal denominators](stages/04-compare-runs-on-equal-denominators/docs/en.md)
+1. [加载未见过的基准用例](stages/01-load-unseen-benchmark-cases/docs/en.md)
+2. [精确定义正确答案](stages/02-define-exactly-what-a-correct-answer-means/docs/en.md)
+3. [在调用预算内运行执行框架](stages/03-run-a-harness-under-a-call-budget/docs/en.md)
+4. [在相同分母下比较运行结果](stages/04-compare-runs-on-equal-denominators/docs/en.md)
 
 ```bash
 python3 scripts/project_test.py harness-bench --init /tmp/harness-bench-work
@@ -17,41 +17,43 @@ python3 scripts/project_test.py harness-bench --stage 1 --path /tmp/harness-benc
 python3 scripts/project_test.py harness-bench --all --solution --strict
 ```
 
-The clean starter fails clearly until you implement the stages. All adapters and fixtures are copied into the learner workspace. The grader calls your workspace functions, including the functions used by the CLI.
+全新的起始代码会明确报错，直到你完成各阶段实现。所有适配器和测试夹具都会复制到学习者工作区。评分器调用工作区中的函数，包括命令行程序使用的函数。
 
-## Run your own comparison
+## 运行自己的对比实验
 
 ```bash
 cd projects/harness-bench/solution
 go run . --cases fixtures/orchard-cases.json --recording fixtures/orchard-recording.json --budget 4 --out /tmp/orchard-runs.json
 ```
 
-The authored Orchard scenario exposes three different failure modes: stale expiry knowledge, a transient restore error, and a price that is absent. One shared response recording produces baseline 1/3 with three calls, error-retry 2/3 with four, and evidence 3/3 with three. These deliberately constructed answers teach policy behavior; they are not model-performance evidence.
+Orchard 原创场景展示三种不同的失败模式：过期时间知识陈旧、恢复操作暂时出错，以及价格信息缺失。同一份响应记录使基线策略调用三次得到 1/3，错误重试策略调用四次得到 2/3，证据策略调用三次得到 3/3。这些答案是为讲解策略行为而特意构造的，不能作为模型性能证据。
 
-Create a JSON array with `ID`, `Prompt`, `Expected` and optional `Evidence` string arrays. Files are limited to one MiB and 1000 cases. Scoring ignores case and whitespace, while preserving punctuation, numbers and units. It does not judge semantic equivalence or normalize composed Unicode accents.
+创建 JSON 数组，包含 `ID`、`Prompt`、`Expected`，以及可选的 `Evidence` 字符串数组。文件上限为一 MiB，最多包含 1000 个用例。评分忽略大小写和空白差异，同时保留标点、数字与单位。它不判断语义等价，也不对组合形式的 Unicode 重音字符做规范化。
 
-Recordings declare `kind` (`authored_fixture` or `recorded_provider`), `model`, generation `settings`, and `responses`: exact prompts mapped to finite arrays of `{answer, error?}`. Each policy starts a fresh cursor over the same recording. Missing prompts or exhausted arrays produce counted errors. Evidence requests append `\n\nEvidence:\n` plus newline-joined evidence. The example recording contains those exact requests.
+响应记录声明 `kind`（`authored_fixture` 或 `recorded_provider`）、`model`、生成 `settings`，以及 `responses`：将精确提示词映射到有限的 `{answer, error?}` 数组。每种策略都从同一份记录的新游标开始。缺失的提示词或已耗尽的响应数组产生错误，并计入调用次数。证据请求在提示词后追加 `\n\nEvidence:\n`，再追加以换行连接的证据。示例记录包含这些精确请求。
 
 ```bash
 go run . --cases fixtures/orchard-cases.json --endpoint http://127.0.0.1:11434/v1/chat/completions --model YOUR_LOCAL_MODEL --budget 4 --timeout 30s --out /tmp/live-runs.json
 ```
 
-For a remote HTTPS service, provide its full chat-completions endpoint and `--key-env YOUR_PROVIDER_KEY_VARIABLE`. The key must already exist in your environment; it is not written into receipts. `--temperature` defaults to 0 and `--max-tokens` to 128. HTTP requests are capped at ten seconds within the per-policy deadline; response bodies are limited to one MiB. Redirects and query-bearing endpoints are rejected. External providers may charge for every attempted request.
+连接远程 HTTPS 服务时，提供完整的 chat-completions 端点和 `--key-env YOUR_PROVIDER_KEY_VARIABLE`。密钥必须预先存在于环境中，不会写入凭据。`--temperature` 默认为 0，`--max-tokens` 默认为 128。每个 HTTP 请求最长十秒，且受该策略的总期限约束；响应体上限为一 MiB。程序拒绝重定向及带查询参数的端点。外部服务商可能对每次尝试的请求收费。
 
-## Read the receipt
+## 阅读运行凭据
 
-The JSON contains model configuration, dataset/configuration SHA-256 digests and each call's prompt, answer, error flag and score. Dataset serialization ignores JSON whitespace and key order while preserving execution order. Model configuration includes endpoint or recording digest, model identifier and generation settings. The leaderboard requires matching receipts and call budgets, so a same-sized replacement dataset cannot silently join a comparison.
+JSON 包含模型配置、数据集与配置的 SHA-256 摘要，以及每次调用的提示词、答案、错误标记和分数。数据集序列化会忽略 JSON 空白和键顺序，同时保留执行顺序。模型配置包含端点或响应记录摘要、模型标识及生成设置。排行榜要求凭据和调用预算一致，因此无法悄悄混入大小相同但内容不同的数据集。
 
-`Attempted` counts cases; `Calls` counts actual model invocations; `Errors` counts final case failures. Unattempted cases remain in `Total`. Error retries never inspect the expected answer. Exact score is applied only after a response.
+`Attempted` 统计已尝试的用例；`Calls` 统计实际模型调用；`Errors` 统计最终失败的用例。尚未尝试的用例仍计入 `Total`。错误重试绝不查看预期答案。只有收到响应后才应用精确匹配评分。
 
-The library entry points are `Cases`, `Correct`, `EvaluatePolicy` and `Leaderboard`. `Evaluate` preserves the simple baseline callback API and uses a legacy model label; callers needing configuration evidence should use `EvaluatePolicy` with an explicit receipt. Manually constructed legacy results without receipts retain counter-only ranking for compatibility. Receipts are unsigned local evidence, not proof of a remote model's identity or a controlled statistical experiment. Live policies run sequentially; repeat and rotate order when estimating variance.
+库的入口为 `Cases`、`Correct`、`EvaluatePolicy` 和 `Leaderboard`。`Evaluate` 保留简单的基线回调 API，并使用旧版模型标签；需要配置证据的调用方应使用带明确凭据的 `EvaluatePolicy`。为兼容旧接口，手动构造且没有凭据的旧版结果仍仅根据计数器排名。凭据是未经签名的本地证据，不能证明远程模型身份，也不足以建立受控统计实验。在线策略按顺序运行；估计方差时应重复实验并轮换策略顺序。
 
-## Completion evidence
+## 完成证据
 
 ```bash
 python3 scripts/project_test.py harness-bench --all --path /tmp/harness-bench-work --strict --report /tmp/harness-bench-result.json
 ```
 
-Reference passes do not grant a learner certificate. Local reports are unsigned, self-reported evidence. Browser figures calculate from editable inputs; they illustrate the algorithms and do not issue model calls.
+参考实现通过测试不会授予学习者证书。本地报告是未经签名的自报证据。浏览器图表根据可编辑输入计算结果，用于演示算法，不会调用模型。
 
-[Go HTTP package](https://pkg.go.dev/net/http), [Go contexts](https://pkg.go.dev/context), and [JSON decoding](https://pkg.go.dev/encoding/json) describe the standard-library boundaries used here. All sample scenarios and exercises are original.
+[Go HTTP 包](https://pkg.go.dev/net/http)、[Go 上下文](https://pkg.go.dev/context)和 [JSON 解码](https://pkg.go.dev/encoding/json)说明了本项目所用标准库的边界。所有示例场景与练习均为原创。
+
+译注：提示词、响应记录、状态和命令行报告字段参与评分或程序集成，保留原值；命令行参数帮助已译。

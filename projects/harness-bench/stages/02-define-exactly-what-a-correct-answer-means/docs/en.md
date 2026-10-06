@@ -1,50 +1,50 @@
-# Define exactly what a correct answer means
+# 精确定义正确答案
 
-> Define the answer contract before seeing the scores.
+> 看到分数之前，先定义答案契约。
 
 **Type:** Build
 **Languages:** Go
-**Stage:** 2 of 4
-**Prerequisites:** Stage 1 and string processing. The scorer deliberately uses an exact answer contract.
-**Time:** ~2 hours
+**Stage:** 第 2 阶段，共 4 阶段
+**Prerequisites:** 完成第 1 阶段并掌握字符串处理。评分器刻意采用精确答案契约。
+**Time:** 约 2 小时
 
-## What you build
+## 构建目标
 
-Implement `Correct(actual, expected)` as lowercase plus collapsed whitespace, followed by equality. Empty expected answers never pass. Keep numbers, units and punctuation: an expiry of 15 minutes and 150 minutes have different operational consequences.
+实现 `Correct(actual, expected)`：先转小写、合并连续空白，再比较是否相等。空的预期答案永远不能通过。保留数字、单位和标点：15 分钟与 150 分钟的有效期会带来不同的实际后果。
 
-This metric is appropriate when prompts request a duration, state or explicit abstention. It does not measure the factual quality of free-form essays.
+当提示词要求返回时长、状态或明确表示无法作答时，这项指标适用。它不衡量自由形式长文的事实质量。
 
-## Worked example
+## 示例推演
 
-For `actual = " 15   MINUTES\n"`, split the text into `["15", "MINUTES"]`, join it as `15 MINUTES`, then lowercase it to `15 minutes`. The normalized expected answer is also `15 minutes`, so the case earns one point.
+对于 `actual = " 15   MINUTES\n"`，先拆分为 `["15", "MINUTES"]`，连接成 `15 MINUTES`，再转小写得到 `15 minutes`。规范化后的预期答案也是 `15 minutes`，因此该用例得一分。
 
-`15 min` fails against `15 minutes`. That is a declared metric limitation, not evidence that the model is wrong. Add accepted variants through a separately specified contract if your application needs them; do not loosen equality after inspecting the winners.
+用 `15 min` 对比 `15 minutes` 会失败。这是已声明的指标局限，不能据此判定模型错误。应用需要接受其他表达时，应通过另行制定的契约加入可接受变体；不要在查看获胜结果后放宽相等判断。
 
 ```figure
 pj-harness-bench-2
 ```
 
-## Implement the contract
+## 实现契约
 
 ```go
 func Correct(actual, expected string) bool
 ```
 
-`strings.Fields` handles runs of whitespace. `strings.ToLower` handles Unicode case, but does not compose canonically equivalent accents. Record that boundary rather than claiming semantic or full Unicode normalization.
+`strings.Fields` 处理连续空白。`strings.ToLower` 处理 Unicode 大小写，但不会合并规范等价的重音字符。应记录这一边界，不宣称实现了语义规范化或完整 Unicode 规范化。
 
-## Run your work
+## 运行你的实现
 
-From the repository root, initialize once; the grader preserves existing workspace files:
+从仓库根目录初始化一次；评分器会保留工作区中已有的文件：
 
 ```bash
 python3 scripts/project_test.py harness-bench --init /tmp/harness-bench-work
 python3 scripts/project_test.py harness-bench --stage 2 --path /tmp/harness-bench-work --strict
 ```
 
-Your implementation belongs in `stage2.go` in that workspace. Provided adapters call those learner functions; they do not import the reference solution. Stage tests include cases separate from the Orchard demonstration.
+在该工作区的 `stage2.go` 中编写实现。随附适配器调用学习者实现的函数，不会导入参考解答。阶段测试包含独立于 Orchard 演示的用例。
 
-## Inspect and extend
+## 检查与扩展
 
-Test `10 ms` against `100 ms`, and `ready!` against `ready`. Which should pass under this contract? Write the answer before running the scorer. For open-ended answers, use the [Report Judge](../../../../report-judge/README.md) with source evidence instead of this metric.
+测试 `10 ms` 与 `100 ms`，以及 `ready!` 与 `ready`。根据此契约，哪些应当通过？先写下判断，再运行评分器。对于开放式答案，改用带来源证据的[报告评审器](../../../../report-judge/README.md)。
 
-[Go standard-library reference](https://pkg.go.dev/encoding/json). The runnable core uses only Go's standard library. External model calls are optional and do not run during ordinary grading.
+[Go 标准库参考](https://pkg.go.dev/encoding/json)。可运行核心仅使用 Go 标准库。外部模型调用为可选项，常规评分不会执行。
