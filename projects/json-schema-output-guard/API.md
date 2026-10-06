@@ -1,8 +1,8 @@
-# Public implementation contract
+# 公开实现契约
 
-Call guard(raw,schema) at the application boundary, or repair(generate,schema,maxAttempts) where generate receives structured Issue[] and a one-based attempt number.
+在应用边界调用 guard(raw,schema)，或调用 repair(generate,schema,maxAttempts)；其中 generate 接收结构化的 Issue[] 反馈，以及从 1 开始的尝试编号。
 
-This is an explicit JSON Schema subset. $ref, format and combinators are rejected. Schema acceptance does not establish whether an answer is factually correct. Recorded repair is not a live model call.
+本项目只实现明确限定的 JSON Schema 子集，拒绝 $ref、format 和组合关键字。通过结构定义校验并不能证明答案事实正确。回放响应记录进行修复，也不属于在线模型调用。
 
 ### main.ts
 
@@ -14,6 +14,6 @@ export function guard( raw: string, schema: Schema, ):
 export async function repair( generate: (feedback: Issue[], attempt: number) => Promise<string>, schema: Schema, maxAttempts = 3, )
 ```
 
-Record and class interfaces are supplied in the starter. Methods deliberately throw until implemented.
+起始代码已提供记录与类的接口。方法在完成实现之前会故意抛出异常。
 
-The stage tests specify ordinary results and rejected inputs. Do not replace the learner imports with reference imports. The final stage also runs the supplied input driver against your cumulative implementation.
+阶段测试规定正常结果与应拒绝的输入。不要将学习者实现的导入替换为参考实现。最终阶段还会使用随附输入驱动程序运行你的累计实现。

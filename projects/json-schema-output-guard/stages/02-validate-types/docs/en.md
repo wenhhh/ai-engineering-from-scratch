@@ -1,54 +1,56 @@
-# Walk a schema recursively
+# 递归遍历结构定义
 
-Stage 2 of 4. Read the [project prerequisites](../../../README.md) before starting; this stage builds on the preceding contracts.
+第 2 阶段，共 4 阶段。开始前阅读[项目先修要求](../../../README.md)；本阶段建立在此前契约之上。
 
-## What changes
+## 本阶段变化
 
-Implement object, array and primitive validation. Required properties are checked with own-property semantics. An inherited property does not satisfy the contract. Treat integer as a refinement of number, reject non-finite numbers, and preserve a path for every failure. Bound recursive descent at depth 32 so a schema and value cannot consume the stack indefinitely.
+实现对象、数组及基本值校验。使用自有属性语义检查必填属性；继承的属性不满足契约。将 integer 视为 number 的更严格子类型，拒绝非有限数值，并为每次失败保留路径。将递归下降深度限制为 32，防止结构定义和值无限消耗调用栈。
 
-The boundary for this stage is `validate`. Keep earlier stage behavior intact: the final grader runs every stage against the same workspace.
+本阶段的接口边界为 `validate`。保持前面阶段的行为不变：最终评分器会在同一个工作区运行所有阶段。
 
-## Work through one concrete case
+## 推演一个具体用例
 
-For schema properties.results.items.type=integer, the value {results:[1,"2"]} produces an issue at $/results/1. The text "2" does not become a number simply because coercion would be possible.
+当结构定义为 properties.results.items.type=integer 时，值 {results:[1,"2"]} 会在 $/results/1 产生问题。即便文本 "2" 可以强制转换为数字，也不能因此自动转换。
 
 ```figure
 pj-json-schema-output-guard-2
 ```
 
-Change the lab inputs and calculate the result before reading its metrics. The figure computes from those inputs; the implementation tests below remain the source of completion evidence.
+译注：图表限制：此共享计算器仅演示固定对象的简化校验，未执行完整递归、字节上限或实际修复循环，且先解析数据再检查可选关键字。完整 TypeScript 实现在读取模型输出前预检结构定义；实现行为以源码测试为准。
 
-## Implement the contract
+改变实验输入，在阅读指标前先自行计算结果。图表根据这些输入进行计算；实现完成与否仍以下方测试为证据。
 
-Implement `validate` in your workspace `main.ts`. Read the exported types in the reference only after attempting the contract. Preserve the starter's public names so tests can call your implementation. Return structured values instead of printing inside the core function; the CLI prints the final result.
+## 实现契约
 
-Use the [public API contract](../../../API.md) and the typed starter signatures. Return values from core functions and let the supplied driver own file input, argument parsing and presentation.
+在工作区的 `main.ts` 中实现 `validate`。先尝试完成契约，再查阅参考实现导出的类型。保留起始代码的公开名称，便于测试调用你的实现。核心函数应返回结构化值，不在内部打印；最终结果由命令行程序打印。
 
-Carry the property path down recursion rather than rebuilding it after failure. Use own-property checks for required fields, and reject a schema subtree even when its optional value is absent.
+使用[公开 API 契约](../../../API.md)和带类型的起始签名。核心函数负责返回值；文件输入、参数解析与展示由随附驱动程序负责。
 
-## Verify and inspect
+在递归过程中向下传递属性路径，不要等失败后重新构造。对必填字段检查自有属性；即使可选值未出现，也要拒绝无效的结构定义子树。
 
-From the repository root, initialize once with `python3 scripts/project_test.py json-schema-output-guard --init learning-artifacts/json-schema-output-guard`. Then grade cumulatively:
+## 验证与检查
+
+从仓库根目录执行一次 `python3 scripts/project_test.py json-schema-output-guard --init learning-artifacts/json-schema-output-guard` 完成初始化，再进行累计评分：
 
 ```bash
 python3 scripts/project_test.py json-schema-output-guard --stage 2 --path learning-artifacts/json-schema-output-guard --strict
 ```
 
-A fresh workspace should fail until you implement the contract. After every stage is complete, run your actual artifact from the supplied sample:
+在完成契约之前，全新工作区应当失败。完成全部阶段后，使用随附样本运行你的实际交付物：
 
 ```bash
 cd learning-artifacts/json-schema-output-guard
 node cli.ts --schema samples/schema.json --attempts samples/attempts.json --output guard.json --html guard.html
 ```
 
-## Investigate the failure boundary
+## 探究失败边界
 
-Add an unsupported keyword under properties.unused and validate {}. Schema preflight must reject the configuration before declaring the empty object valid.
-
-
+在 properties.unused 下加入不支持的关键字，再校验 {}。结构定义预检必须先拒绝该配置，不能宣称空对象有效。
 
 
-## References
 
-[JSON Schema validation vocabulary](https://json-schema.org/draft/2020-12/json-schema-validation)
-[Node TypeScript execution](https://nodejs.org/api/typescript.html)
+
+## 参考资料
+
+[JSON Schema 校验词汇表](https://json-schema.org/draft/2020-12/json-schema-validation)
+[Node TypeScript 执行说明](https://nodejs.org/api/typescript.html)

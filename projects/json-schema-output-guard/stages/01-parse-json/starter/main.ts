@@ -1,3 +1,4 @@
+// 起始接口：在对应阶段补全实现，保留公开名称及未实现错误值。
 export type Schema = {
   type?:
     | "object"

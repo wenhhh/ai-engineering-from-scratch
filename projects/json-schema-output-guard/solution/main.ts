@@ -1,8 +1,9 @@
 /*
- * JSON Schema Output Guard reference implementation.
- * Follow stages in projects/json-schema-output-guard/stages/.
- * The demo is deterministic and requires no provider credentials.
- * Protocol references are listed in the project README.
+ * JSON 结构输出守卫的参考实现。
+ * 按 projects/json-schema-output-guard/stages/ 中的阶段学习。
+ * 演示具有确定性，无需服务商凭据。
+ * 协议参考资料列在项目 README 中。
+ * Issue.message、异常和示例响应参与反馈及测试，保留原值。
  */
 import { pathToFileURL } from "node:url";
 import path from "node:path";

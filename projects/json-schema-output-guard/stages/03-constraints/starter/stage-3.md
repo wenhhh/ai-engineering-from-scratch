@@ -1,1 +1,1 @@
-Implement stage 3: Reject ambiguous and unsupported contracts. Keep earlier behavior passing.
+实现第 3 阶段：拒绝含糊或不支持的契约。保持前面阶段的行为通过测试。

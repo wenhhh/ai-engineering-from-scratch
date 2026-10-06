@@ -1,1 +1,1 @@
-Implement stage 1: Parse the untrusted boundary. Keep earlier behavior passing.
+实现第 1 阶段：解析不可信输入边界。保持前面阶段的行为通过测试。

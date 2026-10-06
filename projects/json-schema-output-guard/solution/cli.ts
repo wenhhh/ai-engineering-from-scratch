@@ -12,7 +12,7 @@ const { values } = parseArgs({
 });
 if (!values.schema || (!values.input && !values.attempts))
   throw new Error(
-    "Usage: node cli.ts --schema samples/schema.json --input response.json OR --attempts samples/attempts.json",
+    "用法：node cli.ts --schema samples/schema.json --input response.json 或 --attempts samples/attempts.json",
   );
 const schema = JSON.parse(readFileSync(values.schema, "utf8"));
 const outputs = values.attempts
@@ -38,12 +38,13 @@ const report = {
   mode: outputs ? "recorded-repair" : "validate",
   ...result,
 };
+// 报告字段与问题消息用于程序集成和修复反馈，保留原值。
 const text = JSON.stringify(report, null, 2);
 if (values.output) writeFileSync(values.output, text + "\n");
 if (values.html)
   writeFileSync(
     values.html,
-    '<!doctype html><meta charset="utf-8"><title>Output guard</title><h1>Structured output evidence</h1><pre>' +
+    '<!doctype html><meta charset="utf-8"><title>输出守卫</title><h1>结构化输出证据</h1><pre>' +
       text.replaceAll("&", "&amp;").replaceAll("<", "&lt;") +
       "</pre>",
   );

@@ -1,1 +1,1 @@
-Implement stage 2: Walk a schema recursively. Keep earlier behavior passing.
+实现第 2 阶段：递归遍历结构定义。保持前面阶段的行为通过测试。
