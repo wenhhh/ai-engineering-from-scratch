@@ -1,56 +1,56 @@
-# Classify conventional subjects
+# 分类约定式提交主题（Classify conventional subjects）
 
-> feat(api)!: remove v1 -> type feat, scope api, breaking true
+> feat(api)!: remove v1 -> 类型 feat、范围 api、破坏性变更标记 true
 
 **Type:** Build
 **Languages:** Go
 **Stage:** 2 of 4
-**Time:** ~2 hours
+**Time:** ~2 小时
 
-## Classify a subject without discarding migration risk
+## 分类主题时保留迁移风险（Classify a subject without discarding migration risk）
 
-Conventional subjects are a useful language with a small grammar: type, optional scope, optional exclamation mark, colon-space, description. Real repositories also have merge commits and ordinary prose. Preserve those records as Other so the release editor can inspect them.
+约定式提交主题采用一套小型语法：类型、可选范围、可选感叹号、冒号加空格、描述。真实仓库还会包含合并提交和普通文字。将这些记录保留在 Other 分组，供发布编辑者检查。
 
-## Work through one case
+## 推演一个案例（Work through one case）
 
-`fix(api)!: rename timeout` gives kind fix, scope api, breaking true and description rename timeout. A separate `BREAKING CHANGE: Rename config.` footer also sets breaking true before this function runs. Your classifier must preserve that existing signal instead of overwriting it with the absence of an exclamation mark.
+`fix(api)!: rename timeout` 得到 kind fix、scope api、breaking true 和描述 rename timeout。独立尾注 `BREAKING CHANGE: Rename config.` 也会在本函数运行前将 breaking 设为 true。分类器必须保留已有信号，不能因为主题缺少感叹号，就覆盖该标记。
 
 ```figure
 pj-changelog-writer-from-git-2
 ```
 
-## Your task
+## 实现任务（Your task）
 
 ```go
 func Classify(c Commit)(Commit,error)
 ```
 
-Implement these public signatures in your workspace. Keep invalid input separate from a budget limit or state conflict. Preserve the original evidence or input record whenever an operation fails. Tests load your workspace directly, so implementing a different function in the checked-in solution does not advance your stage.
+在自己的工作区实现这些公开签名。区分输入无效、超出额度和状态冲突。操作失败时，保留原始证据或输入记录。测试直接加载你的工作区，因此只在仓库参考解答中实现另一个函数，不会使你的阶段进度前进。
 
-## Run the tests
+## 运行测试（Run the tests）
 
 ```bash
 python3 scripts/project_test.py changelog-writer-from-git --stage 2 --path /tmp/changelog-writer-from-git-work
 ```
 
-The stage checks Feature, Scope, Breaking, Other, Blank. Use the failing case to locate the invariant you violated. Passing the normal example alone does not establish the boundary behavior.
+本阶段检查 Feature、Scope、Breaking、Other、Blank，覆盖功能提交、范围、破坏性变更、其他主题和空主题。根据失败案例定位被破坏的不变条件；仅通过正常示例，无法证明边界行为正确。
 
-## Implementation hints
+## 实现提示（Implementation hints）
 
-Match the subject grammar once. Keep an unrecognized nonblank subject intact. Combine the incoming breaking flag with the marker using logical OR. An empty subject is invalid, not an Other entry.
+对主题执行一次语法匹配。无法识别但非空的主题应原样保留。将传入的 breaking 标记与主题中的感叹号信号作逻辑或。空主题属于无效输入，不能归入 Other。
 
-Start with one valid record, then add the rejection case before optimizing. Keep source data unchanged on failure so the caller can diagnose what happened. Use the smallest function that expresses the boundary; an extra framework would hide the mechanism you are learning.
+先处理一条合法记录，再补上拒绝案例，最后考虑优化。失败时保持源数据不变，便于调用方诊断。用足够小的函数表达边界，避免额外框架掩盖正在学习的机制。
 
-## Check your understanding
+## 检查理解（Check your understanding）
 
-Classify the same subject with the incoming breaking flag false and true. Which fields change, and why would replacing the flag lose migration evidence?
+分别让传入的 breaking 标记为 false 和 true，再分类同一主题。哪些字段会变化？为什么直接替换标记会丢失迁移证据？
 
-Write your prediction before running the test. If the result surprises you, trace the input through validation, state construction and output. A passing reference implementation is a comparison tool; your own workspace must pass the cumulative grader to establish completion.
+运行测试前先写下预测。结果不符合预期时，沿校验、状态构造和输出逐步追踪输入。通过测试的参考实现用于比较；你的工作区仍需通过累计评分，才能建立完成证据。
 
-## Use it with your own data
+## 使用自己的数据（Use it with your own data）
 
-`--repo PATH --from REV --to REV` reads an immutable Git range. Alternatively, `--input FILE` accepts `git log --format=%H%x00%s%x00%b%x00 FROM..TO` output. Add `--output release.md --receipt release.json` for reusable artifacts. No argument means an original two-commit fixture. The supported repository profile uses SHA-1 commit IDs; SHA-256 repositories require a hash-format extension.
+`--repo PATH --from REV --to REV` 读取固定的 Git 提交范围。也可以使用 `--input FILE` 接收 `git log --format=%H%x00%s%x00%b%x00 FROM..TO` 的输出。添加 `--output release.md --receipt release.json` 即可保存可复用的交付物。不传参数时，运行包含两个提交的原创测试样本。当前支持使用 SHA-1 提交 ID 的仓库；SHA-256 仓库需要扩展哈希格式支持。
 
-## Sources
+## 来源（Sources）
 
-[Git pretty formats](https://git-scm.com/docs/pretty-formats).
+[Git 格式化输出](https://git-scm.com/docs/pretty-formats)。

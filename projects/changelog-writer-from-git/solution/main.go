@@ -10,13 +10,13 @@ import (
 )
 
 func main() {
-	repo := flag.String("repo", "", "read-only repository path")
-	from := flag.String("from", "", "exclusive starting revision")
-	to := flag.String("to", "HEAD", "inclusive ending revision")
-	input := flag.String("input", "", "NUL-delimited Git export")
-	label := flag.String("label", "v0.2.0", "release label")
-	output := flag.String("output", "", "Markdown output path; stdout if omitted")
-	receipt := flag.String("receipt", "", "JSON source receipt path")
+	repo := flag.String("repo", "", "只读仓库路径")
+	from := flag.String("from", "", "不包含在范围内的起始版本")
+	to := flag.String("to", "HEAD", "包含在范围内的结束版本")
+	input := flag.String("input", "", "以 NUL 分隔的 Git 导出")
+	label := flag.String("label", "v0.2.0", "发布标签")
+	output := flag.String("output", "", "Markdown 输出路径；省略时写入标准输出")
+	receipt := flag.String("receipt", "", "JSON 来源记录路径")
 	flag.Parse()
 	var snapshot GitSnapshot
 	var err error

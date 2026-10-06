@@ -136,7 +136,7 @@ func ReleaseSnapshot(label string, snapshot GitSnapshot, max int) (string, error
 		return "", err
 	}
 	escape := strings.NewReplacer("\\", "\\\\", "[", "\\[", "]", "\\]", "<", "&lt;", ">", "&gt;", "*", "\\*", "_", "\\_", "`", "\\`", "\n", " ", "\r", " ")
-	output += "\n## Migration and revert review\n"
+	output += "\n## 迁移与回退审阅（Migration and revert review）\n"
 	found := false
 	for _, record := range snapshot.Records {
 		if record.Migration != "" {
@@ -144,13 +144,13 @@ func ReleaseSnapshot(label string, snapshot GitSnapshot, max int) (string, error
 			found = true
 		}
 		if record.Reverts != "" {
-			output += fmt.Sprintf("- %s reverts %s. Both records remain visible; review the final behavior.\n", record.Commit.Hash, record.Reverts)
+			output += fmt.Sprintf("- %s 回退了 %s。两条记录均保留，请检查最终行为。\n", record.Commit.Hash, record.Reverts)
 			found = true
 		}
 	}
 	if !found {
-		output += "No migration footer or explicit revert reference was supplied. Review breaking subjects manually.\n"
+		output += "未提供迁移尾注或显式回退引用。请手动审阅破坏性变更主题。\n"
 	}
-	output += fmt.Sprintf("\nSource range: %s..%s\nExport SHA-256: %s\n", escape.Replace(snapshot.From), escape.Replace(snapshot.To), escape.Replace(snapshot.SHA256))
+	output += fmt.Sprintf("\n来源范围（Source range）: %s..%s\n导出 SHA-256（Export SHA-256）: %s\n", escape.Replace(snapshot.From), escape.Replace(snapshot.To), escape.Replace(snapshot.SHA256))
 	return output, nil
 }
