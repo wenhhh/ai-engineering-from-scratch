@@ -1,3 +1,3 @@
-# Stage 3
+# 第 3 阶段
 
-Implement `schedule(tasks, events, window, bufferMinutes=0)` in the workspace main module.
+在工作区主模块中实现 `schedule(tasks, events, window, bufferMinutes=0)`。

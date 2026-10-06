@@ -1,3 +1,3 @@
-# Stage 2
+# 第 2 阶段
 
-Implement `availableSlots(events, window, bufferMinutes=0)` in the workspace main module.
+在工作区主模块中实现 `availableSlots(events, window, bufferMinutes=0)`。

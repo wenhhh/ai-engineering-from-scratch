@@ -1,3 +1,3 @@
-# Stage 1
+# 第 1 阶段
 
-Implement `parseCalendar(text)` in the workspace main module.
+在工作区主模块中实现 `parseCalendar(text)`。
