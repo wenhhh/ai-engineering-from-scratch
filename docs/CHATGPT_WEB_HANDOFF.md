@@ -1,4 +1,20 @@
-## 当前续接位置：2026-10-06，第 13 批
+## 当前续接位置：2026-10-06，第 14 批
+
+固定上游 c02ca08d，每批四个实践项目。内容进度 18/48，剩余 30 项。875 条内容文件记录已核对，其中实践项目 658 条；此前 727 条全部未变。MCPA 34 课和 210 道评估题保持原版本。
+
+本批完成 harness-bench、inbox-triage-desk、json-schema-output-guard、llm-gateway-with-fallbacks：21 篇完整文档、8 份起始提示、16 个实际交互图；50 个源文件发生汉化变化，24 份历史媒体原样保留。
+
+全站与项目严格构建通过，Node 429 项、Python 195 项回归通过。原版／最终译版各 127 项阶段测试通过，零跳过；32 次 CLI 比较覆盖正常与失败情景，JSON／.eml／标准流逐字一致。Go 网关实际经过三个本地回环服务器。四处上游已有样式的 Markdown 双空格硬换行触发源差异空白告警，单独记录。
+
+阅读[第 14 批报告](UPSTREAM_SYNC_2026-10-06_BATCH14.md)、[完整执行证据](validation/2026-10-06-batch14.json)和 i18n/zh-upstream-sync.json。本批未重新运行学习者初始化／修改保留专项验证；已加入 pendingProjectValidation。可选 SDK、真实浏览器视觉及中文录屏仍待处理。邮件 Unicode 图与结构预检简化图的差异保持可见，未改算法。
+
+上轮 Go／Rust 验证材料已正式提交为 64c0541f，详见[运行报告](RDC_RUNTIME_VERIFICATION_2026-10-06.md)；214 次旧执行的封存没有被当作本轮重跑。旧 report-worktree 的暂存删除保持原状，不得 reset 或覆盖。
+
+下一批四项：local-model-eval-harness、mcp-at-scale、meeting-notes-to-actions、memory-server。入口 `projects/local-model-eval-harness/README.md`。主工作区仅保留四份预期构建差异；没有推送或部署。
+
+---
+
+## 历史续接位置：2026-10-06，第 13 批
 
 固定上游 c02ca08d，每批处理四个实践项目。累计 14 项内容已译，34 项待处理，727 条文件记录已核对，原 585 条没有变化。MCPA 34 课与 210 道评估题保持此前版本。
 
