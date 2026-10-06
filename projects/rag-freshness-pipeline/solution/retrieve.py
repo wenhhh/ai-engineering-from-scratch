@@ -1,8 +1,7 @@
-"""Exclude expired evidence at query time.
+"""查询时排除过期证据
 
-Lesson: projects/rag-freshness-pipeline/stages/04-retrieve/docs/en.md
-The implementation is original and uses explicit local data contracts.
-Run its tests through scripts/project_test.py.
+配套课程：projects/rag-freshness-pipeline/stages/04-retrieve/docs/en.md
+本原创实现使用明确的本地数据契约。通过 scripts/project_test.py 运行测试。
 """
 
 import re

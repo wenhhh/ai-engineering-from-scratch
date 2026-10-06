@@ -1,8 +1,7 @@
-"""Persist an index with atomic replacement.
+"""使用原子替换持久化索引
 
-Lesson: projects/rag-freshness-pipeline/stages/03-snapshot/docs/en.md
-The implementation is original and uses explicit local data contracts.
-Run its tests through scripts/project_test.py.
+配套课程：projects/rag-freshness-pipeline/stages/03-snapshot/docs/en.md
+本原创实现使用明确的本地数据契约。通过 scripts/project_test.py 运行测试。
 """
 
 import json

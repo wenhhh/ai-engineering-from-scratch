@@ -1,4 +1,4 @@
-"""A complete-corpus ingestion contract, with durable POSIX snapshots."""
+"""完整语料导入契约，使用持久化的 POSIX 快照。"""
 
 import argparse, json
 from pathlib import Path

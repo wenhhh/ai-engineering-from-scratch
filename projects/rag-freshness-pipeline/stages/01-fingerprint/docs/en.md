@@ -1,27 +1,27 @@
-# Normalize documents and fingerprint content
+# 规范化文档并生成内容指纹
 
-**Stage 1 of 4.** Python. Plan about 2 hours.
+**第 1 阶段，共 4 阶段。** Python。预计约 2 小时。
 
-Identity and content are different keys. Preserve the caller id while hashing normalized Unicode content, so equivalent encodings do not trigger unnecessary indexing. Timestamps remain metadata: changing a timestamp must not pretend that the document content changed.
+标识与内容采用不同的键。保留调用方的 ID，对规范化后的 Unicode 内容计算哈希，避免等价编码触发不必要的索引更新。时间戳属于元数据；时间变化不能被当作文档正文变化。
 
 ```figure
 pj-rag-freshness-pipeline-1
 ```
 
-## Implementation boundary
+## 实现边界
 
 ```python
 def normalize(doc):
     raise NotImplementedError("Implement the stage contract")
 ```
 
-Primary reference: [Reference 1](https://docs.python.org/3/library/os.html#os.replace).
+权威参考：[参考资料 1](https://docs.python.org/3/library/os.html#os.replace).
 
-## Worked Orchard case
+## Orchard 示例推演
 
-Before coding, review [Python data structures](https://docs.python.org/3/tutorial/datastructures.html) and [Data management](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md).
+编码前，先学习 [Python 数据结构](https://docs.python.org/3/tutorial/datastructures.html)和[数据管理](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md).
 
-The Orchard policy keeps the same document id when its timeout changes. Normalize Unicode and line endings before hashing the body, and retain updated time separately. A later observation of unchanged content is a refresh, not a rewrite.
+Orchard 策略的超时值发生变化时，文档 ID 保持不变。对正文计算哈希前，先规范化 Unicode 和换行，并单独保存更新时间。内容未变但观察时间较晚时，只刷新元数据，无须重写内容。
 
 ```text
 id=orchard-auth
@@ -30,19 +30,19 @@ updated: 100 -> 200
 content hash: unchanged
 ```
 
-## Build and inspect
+## 构建与检查
 
-Hash normalized UTF-8 bytes. Do not hash the timestamp into content identity.
+对规范化后的 UTF-8 字节计算哈希，不将时间戳混入内容标识。
 
-Implement the stage in your learner workspace. The CLI helpers are provided adapters and import your functions; they do not substitute the reference solution.
+在学习者工作区实现本阶段。随附命令行辅助程序通过适配器导入你的函数，不会用参考解答代替未完成的实现。
 
 ```bash
 python3 scripts/project_test.py rag-freshness-pipeline --init learning-artifacts/rag-freshness-pipeline
 python3 scripts/project_test.py rag-freshness-pipeline --stage 1 --path learning-artifacts/rag-freshness-pipeline
 ```
 
-Predict the intermediate state above, then run the stage. A fresh stub fails; a passing reference run does not establish completion of your learner workspace.
+先预测上面的中间状态，再运行本阶段。全新起始代码应当失败；参考实现运行通过，不能证明你的学习者工作区已经完成。
 
-## Investigate next
+## 继续探究
 
-Why should two differently encoded versions of café produce the same fingerprint?
+为什么采用两种不同编码形式的 café 应得到相同内容指纹？

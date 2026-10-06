@@ -1,27 +1,27 @@
-# Plan inserts updates deletions and refreshes
+# 规划插入、更新、删除与刷新
 
-**Stage 2 of 4.** Python. Plan about 2 hours.
+**第 2 阶段，共 4 阶段。** Python。预计约 2 小时。
 
-Compute the whole plan before changing the index. A missing id is a deletion, a changed hash is an update, and unchanged content with new metadata is a refresh. Treat duplicate ids as an error because silently keeping one would make ingestion depend on input order.
+修改索引前，先计算完整变更计划。原有 ID 在新快照中消失时删除，内容哈希变化时更新，内容未变但元数据变化时刷新。重复 ID 必须报错；静默保留其中一个会使导入结果依赖输入顺序。
 
 ```figure
 pj-rag-freshness-pipeline-2
 ```
 
-## Implementation boundary
+## 实现边界
 
 ```python
 def diff(previous,incoming):
     raise NotImplementedError("Implement the stage contract")
 ```
 
-Primary reference: [Reference 1](https://docs.python.org/3/library/os.html#os.replace).
+权威参考：[参考资料 1](https://docs.python.org/3/library/os.html#os.replace).
 
-## Worked Orchard case
+## Orchard 示例推演
 
-Before coding, review [Python data structures](https://docs.python.org/3/tutorial/datastructures.html) and [Data management](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md). Complete [stage 1](../../01-fingerprint/docs/en.md) first.
+编码前，先学习 [Python 数据结构](https://docs.python.org/3/tutorial/datastructures.html)和[数据管理](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md). 请先完成 [第 1 阶段](../../01-fingerprint/docs/en.md)。
 
-Ingestion receives a complete corpus snapshot. The after fixture replaces a retired backup note and edits the token lifetime. Missing ids must be deleted so obsolete evidence cannot remain searchable.
+导入接收完整语料快照。after 夹具替换已停用的备份说明，并修改令牌有效期。必须删除新快照中缺失的 ID，避免过时证据继续被检索到。
 
 ```text
 before ids: orchard-auth, retired-backup
@@ -29,18 +29,18 @@ after ids: orchard-auth, restore-runbook
 update: orchard-auth; delete: retired-backup; insert: restore-runbook
 ```
 
-## Build and inspect
+## 构建与检查
 
-Build the incoming id map before deciding any operation. A duplicate incoming id is an error, not last-write-wins.
+决定任何操作前，先构建传入数据的 ID 映射。重复 ID 应报错，不能采用后写覆盖前写的处理方式。
 
-Implement the stage in your learner workspace. The CLI helpers are provided adapters and import your functions; they do not substitute the reference solution.
+在学习者工作区实现本阶段。随附命令行辅助程序通过适配器导入你的函数，不会用参考解答代替未完成的实现。
 
 ```bash
 python3 scripts/project_test.py rag-freshness-pipeline --stage 2 --path learning-artifacts/rag-freshness-pipeline
 ```
 
-Predict the intermediate state above, then run the stage. A fresh stub fails; a passing reference run does not establish completion of your learner workspace.
+先预测上面的中间状态，再运行本阶段。全新起始代码应当失败；参考实现运行通过，不能证明你的学习者工作区已经完成。
 
-## Investigate next
+## 继续探究
 
-How would the contract change if the importer received only a partial change feed?
+导入器若只接收部分变更流，契约需要怎样调整？

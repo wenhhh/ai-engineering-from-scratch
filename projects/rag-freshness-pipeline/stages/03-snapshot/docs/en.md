@@ -1,27 +1,29 @@
-# Persist an index with atomic replacement
+# 使用原子替换持久化索引
 
-**Stage 3 of 4.** Python. Plan about 2 hours.
+**第 3 阶段，共 4 阶段。** Python。预计约 2 小时。
 
-Write the complete next snapshot beside the destination, flush it, then replace the destination atomically. A version precondition rejects stale writers. The persistent sibling lock uses POSIX flock to serialize local writer processes around the version check and replacement. Atomic replacement protects readers from partial files, not from every distributed race.
+先在目标文件旁写入完整的新快照并刷新到存储，再原子替换目标。版本前置条件用于拒绝基于旧版本写入的进程。同目录的持久锁文件通过 POSIX flock，将版本检查和替换操作串行化。原子替换可避免读到半写文件，但不能防止所有分布式竞态。
 
 ```figure
 pj-rag-freshness-pipeline-3
 ```
 
-## Implementation boundary
+译注：图表范围：控件只模拟单文档变化、版本条件与年龄判断，不执行文件锁、fsync、原子替换或真实进程竞争。
+
+## 实现边界
 
 ```python
 def read_snapshot(path):
     raise NotImplementedError("Implement the stage contract")
 ```
 
-Primary reference: [Reference 1](https://docs.python.org/3/library/os.html#os.replace).
+权威参考：[参考资料 1](https://docs.python.org/3/library/os.html#os.replace).
 
-## Worked Orchard case
+## Orchard 示例推演
 
-Before coding, review [Python data structures](https://docs.python.org/3/tutorial/datastructures.html) and [Data management](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md). Complete [stage 2](../../02-changes/docs/en.md) first.
+编码前，先学习 [Python 数据结构](https://docs.python.org/3/tutorial/datastructures.html)和[数据管理](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md). 请先完成 [第 2 阶段](../../02-changes/docs/en.md)。
 
-Two ingestion processes can read version 1 simultaneously. A persistent sibling lock serializes their version checks and replacement writes. Exactly one may commit with expected_version=1; the next writer must reread.
+两个导入进程可能同时读到版本 1。同目录的持久锁文件将版本检查与替换写入串行化。对于 expected_version=1，只有一个进程能够提交；下一个写入者必须重新读取。
 
 ```text
 writer A expects 1 -> commits version 2
@@ -29,18 +31,18 @@ writer B expects 1 -> stale index version
 index.json.lock remains as the stable lock inode
 ```
 
-## Build and inspect
+## 构建与检查
 
-On POSIX, hold flock across read, compare, fsync and rename. Never unlink the lock after release: waiting processes could then lock different files.
+在 POSIX 中，读取、比较、fsync 和重命名期间始终持有 flock。释放锁后也不要删除锁文件，否则等待中的进程可能锁定不同文件。
 
-Implement the stage in your learner workspace. The CLI helpers are provided adapters and import your functions; they do not substitute the reference solution.
+在学习者工作区实现本阶段。随附命令行辅助程序通过适配器导入你的函数，不会用参考解答代替未完成的实现。
 
 ```bash
 python3 scripts/project_test.py rag-freshness-pipeline --stage 3 --path learning-artifacts/rag-freshness-pipeline
 ```
 
-Predict the intermediate state above, then run the stage. A fresh stub fails; a passing reference run does not establish completion of your learner workspace.
+先预测上面的中间状态，再运行本阶段。全新起始代码应当失败；参考实现运行通过，不能证明你的学习者工作区已经完成。
 
-## Investigate next
+## 继续探究
 
-What happens if a process exits after writing the temporary file but before rename?
+进程写完临时文件后、重命名之前退出，会发生什么？

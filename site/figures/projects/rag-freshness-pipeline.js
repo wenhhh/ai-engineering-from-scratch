@@ -41,15 +41,15 @@
 
   const buildLab = (stage) => ({
     controls: [
-      text("before", "Previous policy", "tokens expire after 60 minutes"),
-      text("after", "Incoming policy", "tokens expire after 15 minutes"),
-      check("present", "Document present in incoming corpus", true),
-      number("oldTime", "Previous timestamp", 100, 0, 500),
-      number("updated", "Incoming timestamp", 200, 0, 500),
-      number("now", "Query time", 210, 0, 600),
-      number("maxAge", "Maximum age", 60, 0, 300),
-      number("expected", "Expected version", 1, 0, 5),
-      number("current", "Current version", 1, 0, 5),
+      text("before", "原策略", "tokens expire after 60 minutes"),
+      text("after", "传入策略", "tokens expire after 15 minutes"),
+      check("present", "文档存在于传入语料", true),
+      number("oldTime", "原时间戳", 100, 0, 500),
+      number("updated", "传入时间戳", 200, 0, 500),
+      number("now", "查询时间", 210, 0, 600),
+      number("maxAge", "最大年龄", 60, 0, 300),
+      number("expected", "预期版本", 1, 0, 5),
+      number("current", "当前版本", 1, 0, 5),
     ],
     calculate(v) {
       const normal = (s) => s.normalize("NFC").replace(/\r\n/g, "\n").trim();
@@ -67,32 +67,32 @@
         summary:
           stage === 3
             ? commit
-              ? "Version matches: next snapshot " + (v.current + 1)
-              : "Stale writer: preserve version " + v.current
+              ? "版本匹配：下一快照 " + (v.current + 1)
+              : "旧版写入者：保留版本 " + v.current
             : stage === 4
               ? eligible
-                ? "Current source eligible"
-                : "Source excluded at query time"
-              : "Planned operation: " + operation,
+                ? "当前来源符合条件"
+                : "查询时排除该来源"
+              : "计划操作：" + operation,
         metrics: [
-          metric("Operation", operation),
-          metric("Age", age),
-          metric("Citation eligible", eligible),
-          metric("CAS accepted", commit),
+          metric("操作", operation),
+          metric("年龄", age),
+          metric("允许引用", eligible),
+          metric("CAS 已接受", commit),
         ],
         bars: [
-          bar("Source age", Math.max(0, age), v.maxAge),
-          bar("Allowed age", v.maxAge),
+          bar("来源年龄", Math.max(0, age), v.maxAge),
+          bar("允许年龄", v.maxAge),
         ],
-        columns: ["Field", "Before", "After"],
+        columns: ["字段", "之前", "之后"],
         rows: [
           [
-            "Normalized text",
+            "规范化文本",
             normal(v.before),
             v.present ? normal(v.after) : "(deleted)",
           ],
-          ["Timestamp", v.oldTime, v.updated],
-          ["Snapshot version", v.current, commit ? v.current + 1 : v.current],
+          ["时间戳", v.oldTime, v.updated],
+          ["快照版本", v.current, commit ? v.current + 1 : v.current],
         ],
       };
     },
@@ -101,26 +101,26 @@
     "pj-rag-freshness-pipeline-1",
     Object.assign(
       {
-        title: "Normalize documents and fingerprint content",
+        title: "规范化文档并生成内容指纹",
         steps: [
           {
-            label: "Input",
+            label: "输入",
             detail:
-              "The Orchard policy keeps the same document id when its timeout changes. Normalize Unicode and line endings before hashing the body, and retain updated time separately. A later observation of unchanged content is a refresh, not a rewrite.",
+              "Orchard 策略的超时值发生变化时，文档 ID 保持不变。对正文计算哈希前，先规范化 Unicode 和换行，并单独保存更新时间。内容未变但观察时间较晚时，只刷新元数据，无须重写内容。",
           },
           {
-            label: "Transform",
+            label: "转换",
             detail:
               "id=orchard-auth\ntext: tokens expire after 60 minutes\nupdated: 100 -> 200\ncontent hash: unchanged",
           },
           {
-            label: "Verify",
+            label: "验证",
             detail:
-              "Hash normalized UTF-8 bytes. Do not hash the timestamp into content identity.",
+              "对规范化后的 UTF-8 字节计算哈希，不将时间戳混入内容标识。",
           },
         ],
         caption:
-          "Why should two differently encoded versions of café produce the same fingerprint?",
+          "为什么采用两种不同编码形式的 café 应得到相同内容指纹？",
       },
       { lab: buildLab(1) },
     ),
@@ -129,26 +129,26 @@
     "pj-rag-freshness-pipeline-2",
     Object.assign(
       {
-        title: "Plan inserts updates deletions and refreshes",
+        title: "规划插入、更新、删除与刷新",
         steps: [
           {
-            label: "Input",
+            label: "输入",
             detail:
-              "Ingestion receives a complete corpus snapshot. The after fixture replaces a retired backup note and edits the token lifetime. Missing ids must be deleted so obsolete evidence cannot remain searchable.",
+              "导入接收完整语料快照。after 夹具替换已停用的备份说明，并修改令牌有效期。必须删除新快照中缺失的 ID，避免过时证据继续被检索到。",
           },
           {
-            label: "Transform",
+            label: "转换",
             detail:
               "before ids: orchard-auth, retired-backup\nafter ids: orchard-auth, restore-runbook\nupdate: orchard-auth; delete: retired-backup; insert: restore-runbook",
           },
           {
-            label: "Verify",
+            label: "验证",
             detail:
-              "Build the incoming id map before deciding any operation. A duplicate incoming id is an error, not last-write-wins.",
+              "决定任何操作前，先构建传入数据的 ID 映射。重复 ID 应报错，不能采用后写覆盖前写的处理方式。",
           },
         ],
         caption:
-          "How would the contract change if the importer received only a partial change feed?",
+          "导入器若只接收部分变更流，契约需要怎样调整？",
       },
       { lab: buildLab(2) },
     ),
@@ -157,26 +157,26 @@
     "pj-rag-freshness-pipeline-3",
     Object.assign(
       {
-        title: "Persist an index with atomic replacement",
+        title: "使用原子替换持久化索引",
         steps: [
           {
-            label: "Input",
+            label: "输入",
             detail:
-              "Two ingestion processes can read version 1 simultaneously. A persistent sibling lock serializes their version checks and replacement writes. Exactly one may commit with expected_version=1; the next writer must reread.",
+              "两个导入进程可能同时读到版本 1。同目录的持久锁文件将版本检查与替换写入串行化。对于 expected_version=1，只有一个进程能够提交；下一个写入者必须重新读取。",
           },
           {
-            label: "Transform",
+            label: "转换",
             detail:
               "writer A expects 1 -> commits version 2\nwriter B expects 1 -> stale index version\nindex.json.lock remains as the stable lock inode",
           },
           {
-            label: "Verify",
+            label: "验证",
             detail:
-              "On POSIX, hold flock across read, compare, fsync and rename. Never unlink the lock after release: waiting processes could then lock different files.",
+              "在 POSIX 中，读取、比较、fsync 和重命名期间始终持有 flock。释放锁后也不要删除锁文件，否则等待中的进程可能锁定不同文件。",
           },
         ],
         caption:
-          "What happens if a process exits after writing the temporary file but before rename?",
+          "进程写完临时文件后、重命名之前退出，会发生什么？ 图表范围：控件只模拟单文档变化、版本条件与年龄判断，不执行文件锁、fsync、原子替换或真实进程竞争。",
       },
       { lab: buildLab(3) },
     ),
@@ -185,26 +185,26 @@
     "pj-rag-freshness-pipeline-4",
     Object.assign(
       {
-        title: "Exclude expired evidence at query time",
+        title: "查询时排除过期证据",
         steps: [
           {
-            label: "Input",
+            label: "输入",
             detail:
-              "After the edit, a query must return the 15-minute policy and never the retired 60-minute text. Freshness is enforced when answering, even if no ingestion job has run since the last snapshot.",
+              "修改后，查询必须返回 15 分钟策略，不能再返回已停用的 60 分钟正文。即使最近一次快照后没有执行导入任务，回答时仍须检查时效性。",
           },
           {
-            label: "Transform",
+            label: "转换",
             detail:
               "updated=200; now=210; max_age=60 -> age 10, eligible\nupdated=200; now=500; max_age=60 -> age 300, excluded",
           },
           {
-            label: "Verify",
+            label: "验证",
             detail:
-              "Read one committed snapshot for the query. Return its version and the source hash with each hit so callers can detect stale citations.",
+              "一次查询读取一个已提交快照。为每个命中项返回快照版本与来源哈希，使调用方能够发现过期引用。",
           },
         ],
         caption:
-          "Should a future-dated document receive a negative age and become the best result?",
+          "时间位于未来的文档，是否应该获得负年龄并成为最佳结果？",
       },
       { lab: buildLab(4) },
     ),
