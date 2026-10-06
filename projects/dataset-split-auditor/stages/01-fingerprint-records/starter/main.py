@@ -1,4 +1,4 @@
-"""Fill in the stage interfaces in your own workspace."""
+"""在自己的工作区中实现各阶段接口。"""
 
 
 def fingerprint(text):

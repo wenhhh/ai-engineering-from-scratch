@@ -1,53 +1,53 @@
-# Report split size and leakage together
+# 同时报告划分规模与泄漏（Report split size and leakage together）
 
-Stage 4 of 4. Read the [project prerequisites](../../../README.md) before starting; this stage builds on the preceding contracts.
+第 4 阶段，共 4 阶段。开始前阅读[项目前置要求](../../../README.md)，本阶段延续前面的契约。
 
-## What changes
+## 新增能力（What changes）
 
-A clean split can still be useless when nearly all records land in training. Report row counts, group counts, and leakage in one artifact. Keeping these numbers together prevents a clean-leakage claim from hiding an empty test set.
+即使没有泄漏，当几乎所有记录都落入训练集时，划分仍可能没有评估价值。将行数、组数和泄漏信息放进同一交付物，避免“无泄漏”的声明掩盖空测试集。
 
-The checker does not certify statistical representativeness. Time-dependent tasks often need a chronological split, which this project deliberately leaves as a later extension.
+检查器不能证明统计代表性。依赖时间的任务通常需要按时间顺序划分，本项目将这一能力留作后续扩展。
 
-## Work through one concrete case
+## 推演一个具体案例（Work through one concrete case）
 
-A report with zero leaks and test_rows=0 is unusable. The supplied dirty fixture has both partitions but still fails because content and group evidence remain. These are distinct reasons for the same gate outcome.
+零泄漏但 test_rows=0 的报告仍不可用。随附的有泄漏夹具虽然两侧都有数据，也会因为内容和组别证据仍存在而不通过。这些不同原因会导致同一个门禁结果。
 
 ```figure
 pj-dataset-split-auditor-4
 ```
 
-Change the lab inputs and calculate the result before reading its metrics. The figure computes from those inputs; the implementation tests below remain the source of completion evidence.
+修改实验输入，先计算预期结果，再查看指标。图表根据这些输入计算；项目完成证据仍来自下方的实现测试。
 
-## Implement the contract
+## 实现契约（Implement the contract）
 
-Implement `summarize` against the stated contract.
+按照所述契约实现 `summarize`。
 
-Use the [public API contract](../../../API.md) and the typed starter signatures. Return values from core functions and let the supplied driver own file input, argument parsing and presentation.
+参考[公开 API 契约](../../../API.md)和起始签名。核心函数负责返回值，文件读取、参数解析和展示交给提供的驱动。
 
-The CLI composes summarize with provenance indexes and optionally returns exit 2. A CI job should retain the JSON artifact even when the gate fails so a reviewer can locate the problem.
+CLI 将 summarize 与来源索引组合，并可按选项返回退出码 2。即使门禁失败，CI 任务也应保留 JSON 交付物，让审阅者能够定位问题。
 
-## Verify and inspect
+## 验证与检查（Verify and inspect）
 
-From the repository root, initialize once with `python3 scripts/project_test.py dataset-split-auditor --init learning-artifacts/dataset-split-auditor`. Then grade cumulatively:
+从仓库根目录用 `python3 scripts/project_test.py dataset-split-auditor --init learning-artifacts/dataset-split-auditor` 初始化一次，然后进行累计评分：
 
 ```bash
 python3 scripts/project_test.py dataset-split-auditor --stage 4 --path learning-artifacts/dataset-split-auditor --strict
 ```
 
-A fresh workspace should fail until you implement the contract. After every stage is complete, run your actual artifact from the supplied sample:
+在你实现契约之前，新工作区的测试应当失败。完成全部阶段后，使用提供的样本运行自己的实际交付物：
 
 ```bash
 cd learning-artifacts/dataset-split-auditor
 python3 cli.py samples/input.json --output split-audit.json --html split-audit.html
 ```
 
-## Investigate the failure boundary
+## 检查失败边界（Investigate the failure boundary）
 
-Create an authored clean pair, run --check and confirm exit 0. Add a normalized copy under a new id and confirm exit 2 with both original ids in the artifact.
+自行构造一对无泄漏分区，运行 --check 并确认退出码为 0。再用新 id 加入一份规范化后相同的副本，确认退出码为 2，且交付物中保留两个原始 id。
 
-Normalization finds exact normalized copies, not paraphrases. Stable group hashing does not guarantee balanced classes or time-aware evaluation. Source text remains present in exported partitions.
+规范化能够识别规范化后完全相同的副本，不能识别改写。稳定的组哈希不保证类别平衡，也不保证评估符合时间顺序。导出的分区仍保留来源文本。
 
 
-## References
+## 参考资料（References）
 
-[Primary technical reference](https://scikit-learn.org/stable/common_pitfalls.html)
+[主要技术参考](https://scikit-learn.org/stable/common_pitfalls.html)

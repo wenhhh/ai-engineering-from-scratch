@@ -1,4 +1,4 @@
-"""Audit supplied partitions or build and audit a deterministic group split."""
+"""审计给定分区，或创建并审计确定性的按组划分。"""
 
 import argparse
 import html
@@ -39,7 +39,7 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument("--html", type=Path)
     parser.add_argument(
-        "--check", action="store_true", help="exit2 when the audit is not usable"
+        "--check", action="store_true", help="审计结果不可用时以 2 退出"
     )
     args = parser.parse_args()
     if args.train or args.test:
@@ -73,7 +73,7 @@ def main():
         args.output.write_text(text + "\n")
     if args.html:
         args.html.write_text(
-            '<!doctype html><meta charset="utf-8"><title>Split evidence</title><h1>Dataset split evidence</h1><p>Usable: '
+            '<!doctype html><meta charset="utf-8"><title>划分证据</title><h1>数据集划分证据</h1><p>是否可用：'
             + str(report["usable"])
             + "</p><pre>"
             + html.escape(text)

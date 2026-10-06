@@ -142,7 +142,7 @@ test("missing Web Crypto and invalid UTF-8 fail explicitly instead of fabricatin
 });
 
 test("content-only, group-only, both and clean audits match Python with inspectable record links", async () => {
-  for (const scenario of lab(2).scenarios.filter(scenario => scenario.label !== "Duplicate ID")) {
+  for (const scenario of lab(2).scenarios.filter(scenario => scenario.label !== "重复 ID")) {
     const values = inputs(2, scenario.values);
     const result = await calculate(2, scenario.values);
     assert.deepEqual(receipt(result).audit, python({ op: "audit", args: auditRows(values) }), scenario.label);
@@ -195,7 +195,7 @@ test("the default group trace uses exact seed-NUL-group hashes and produces nine
     assert.equal(group.sha256, createHash("sha256").update(group.hash_input).digest("hex"));
   }
   validateFrames(result);
-  const moveA = result.frames.find(frame => frame.label === "Move incident-A");
+  const moveA = result.frames.find(frame => frame.label === "移动 incident-A");
   assert.equal(moveA.lanes.find(lane => lane.id === "test").items[0].id, "group:incident-A");
   assert.match(moveA.lanes.find(lane => lane.id === "test").items[0].detail, /A-01, A-02.*A-09/);
   assert.equal(moveA.lanes.find(lane => lane.id === "pending").items[0].id, "group:incident-B");

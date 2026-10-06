@@ -1,53 +1,53 @@
-# Audit duplicate and group leakage
+# 审计重复内容和组别泄漏（Audit duplicate and group leakage）
 
-Stage 2 of 4. Read the [project prerequisites](../../../README.md) before starting; this stage builds on the preceding contracts.
+第 2 阶段，共 4 阶段。开始前阅读[项目前置要求](../../../README.md)，本阶段延续前面的契约。
 
-## What changes
+## 新增能力（What changes）
 
-Content leakage and group leakage are different. Two distinct support messages from the same incident can leak the answer even when their text differs. Track both normalized content hashes and group ids across partitions.
+内容泄漏与组别泄漏需要分别检查。同一事件中的两条不同支持消息，即使文本不同，也可能泄漏答案。应同时跟踪各分区的规范化内容哈希和组 id。
 
-Return the colliding hashes and group names, not just a percentage. The reviewer needs to locate the records. Reject duplicate record ids because they make that evidence ambiguous.
+返回发生冲突的哈希与组名，不能只给一个百分比。审阅者需要据此定位记录。拒绝重复记录 id，避免证据的指向产生歧义。
 
-## Work through one concrete case
+## 推演一个具体案例（Work through one concrete case）
 
-train-a and test-a share normalized text across different incidents. train-a and test-b have different text but share incident-1. The report keeps two independent evidence lists with the exact record ids involved.
+train-a 与 test-a 来自不同事件，但规范化文本相同；train-a 与 test-b 文本不同，却都属于 incident-1。报告保留两份独立证据列表，并列出所涉记录的准确 id。
 
 ```figure
 pj-dataset-split-auditor-2
 ```
 
-Change the lab inputs and calculate the result before reading its metrics. The figure computes from those inputs; the implementation tests below remain the source of completion evidence.
+修改实验输入，先计算预期结果，再查看指标。图表根据这些输入计算；项目完成证据仍来自下方的实现测试。
 
-## Implement the contract
+## 实现契约（Implement the contract）
 
-Implement `audit` against the stated contract.
+按照所述契约实现 `audit`。
 
-Use the [public API contract](../../../API.md) and the typed starter signatures. Return values from core functions and let the supplied driver own file input, argument parsing and presentation.
+参考[公开 API 契约](../../../API.md)和起始签名。核心函数负责返回值，文件读取、参数解析和展示交给提供的驱动。
 
-Build value-to-record-id indexes for both sides, then intersect keys. The hash alone proves a collision but does not tell a beginner which source rows to inspect.
+为两侧分别建立从值到记录 id 的索引，再求键的交集。只有哈希能够表明碰撞，却不足以让初学者找到应检查的来源行。
 
-## Verify and inspect
+## 验证与检查（Verify and inspect）
 
-From the repository root, initialize once with `python3 scripts/project_test.py dataset-split-auditor --init learning-artifacts/dataset-split-auditor`. Then grade cumulatively:
+从仓库根目录用 `python3 scripts/project_test.py dataset-split-auditor --init learning-artifacts/dataset-split-auditor` 初始化一次，然后进行累计评分：
 
 ```bash
 python3 scripts/project_test.py dataset-split-auditor --stage 2 --path learning-artifacts/dataset-split-auditor --strict
 ```
 
-A fresh workspace should fail until you implement the contract. After every stage is complete, run your actual artifact from the supplied sample:
+在你实现契约之前，新工作区的测试应当失败。完成全部阶段后，使用提供的样本运行自己的实际交付物：
 
 ```bash
 cd learning-artifacts/dataset-split-auditor
 python3 cli.py samples/input.json --output split-audit.json --html split-audit.html
 ```
 
-## Investigate the failure boundary
+## 检查失败边界（Investigate the failure boundary）
 
-Give two records the same id. Reject before constructing evidence because the resulting location would be ambiguous.
-
-
+让两条记录使用同一个 id。构造证据之前就应拒绝，因为此时来源位置会产生歧义。
 
 
-## References
 
-[Primary technical reference](https://scikit-learn.org/stable/common_pitfalls.html)
+
+## 参考资料（References）
+
+[主要技术参考](https://scikit-learn.org/stable/common_pitfalls.html)
