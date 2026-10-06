@@ -1,9 +1,9 @@
-"""Build a catalog of 250 read-only tools.
+"""构建包含 250 个只读工具的目录。
 
-Lesson: projects/mcp-at-scale/stages/01-registry/docs/en.md
-The implementation is original and uses explicit local data contracts.
-Run its tests through scripts/project_test.py.
-"""
+课程：projects/mcp-at-scale/stages/01-registry/docs/en.md
+原创实现，使用明确的本地数据契约。
+通过 scripts/project_test.py 运行测试。
+工具描述、协议值与错误消息参与检索、预算及互操作，保留原值。"""
 
 RESOURCES = (
     "pods jobs nodes services routes volumes events queues topics messages buckets objects files directories users groups roles policies tokens sessions agents tasks runs spans traces metrics logs alerts dashboards reports notes documents chunks embeddings indexes models prompts skills hooks workflows schedules workers functions triggers deployments releases images artifacts registries clusters"

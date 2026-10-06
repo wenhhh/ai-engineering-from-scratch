@@ -1,3 +1,4 @@
+# 教学协议夹具：保留请求 id、旧版协议枚举及机器错误，避免将展示翻译混入通信。
 import json
 from audit import audit_catalog
 from discovery import discover

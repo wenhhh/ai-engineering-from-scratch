@@ -1,10 +1,10 @@
 (function () {
   "use strict";
   const controls = [
-    { key: "query", label: "Tool query", type: "text", value: "pods count" },
+    { key: "query", label: "工具查询", type: "text", value: "pods count" },
     {
       key: "budget",
-      label: "Serialized tools array budget",
+      label: "序列化工具数组预算",
       type: "range",
       value: 700,
       min: 0,
@@ -13,7 +13,7 @@
     },
     {
       key: "families",
-      label: "Resource families",
+      label: "资源类别数",
       type: "range",
       value: 3,
       min: 1,
@@ -22,7 +22,7 @@
     },
     {
       key: "initialized",
-      label: "Client initialized",
+      label: "客户端已初始化",
       type: "checkbox",
       value: true,
     },
@@ -63,17 +63,17 @@
     const used = selected.length ? JSON.stringify(selected).length : 0;
     return {
       summary: v.initialized
-        ? "Metadata selected before tool invocation"
-        : "Protocol error -32002: initialize before tools",
+        ? "调用工具前先选择元数据"
+        : "协议错误 -32002：使用工具前须初始化",
       metrics: [
-        { label: "Generated registry tools", value: v.families * 5 },
-        { label: "32-tool pages", value: Math.ceil((v.families * 5) / 32) },
-        { label: "Selected schema characters", value: used },
+        { label: "估算注册表工具数", value: v.families * 5 },
+        { label: "每页 32 工具的页数", value: Math.ceil((v.families * 5) / 32) },
+        { label: "所选结构定义字符数", value: used },
       ],
       bars: [
-        { label: "Used character budget", value: used, max: v.budget || 1 },
+        { label: "已用字符预算", value: used, max: v.budget || 1 },
       ],
-      columns: ["selected tool", "schema characters"],
+      columns: ["选中的工具", "结构定义字符数"],
       rows: selected.map((x) => [x.name, JSON.stringify(x).length]),
     };
   };
@@ -81,24 +81,24 @@
     "pj-mcp-at-scale-1",
     Object.assign(
       {
-        title: "Build a catalog of 250 read-only tools",
+        title: "构建包含 250 个只读工具的目录",
         steps: [
           {
-            label: "Input",
+            label: "输入",
             detail:
-              "Create five narrowly scoped read operations for each of 50 resource kinds.",
+              "为 50 类资源分别创建五种范围明确的读取操作。",
           },
           {
-            label: "Transform",
+            label: "转换",
             detail:
-              "Create five narrowly scoped read operations for each of 50 resource kinds. The names and schemas are stable; execution reads an injected inventory rather than contacting a cluster. A tool schema defines the exact accepted keys and values, so an unknown argument never reaches a handler by accident.",
+              "为 50 类资源分别创建五种范围明确的读取操作。名称和结构定义保持稳定；执行时读取注入的清单，不连接集群。工具结构定义精确规定可接受的键和值，避免未知参数意外进入处理器。",
           },
           {
-            label: "Verify",
-            detail: "The generated catalog contains exactly 250 unique tools.",
+            label: "验证",
+            detail: "生成的目录恰好包含 250 个唯一工具。 图表限制：控件最多可设为 50 类，但简化计算器实际只生成前六类资源的候选工具；工具数和页数按控件值估算，不能作为实际目录覆盖证据。字符预算针对本图的简化结构定义，完整 Python 目录的描述与必填约束不同。",
           },
         ],
-        caption: "The generated catalog contains exactly 250 unique tools.",
+        caption: "生成的目录恰好包含 250 个唯一工具。 图表限制：控件最多可设为 50 类，但简化计算器实际只生成前六类资源的候选工具；工具数和页数按控件值估算，不能作为实际目录覆盖证据。字符预算针对本图的简化结构定义，完整 Python 目录的描述与必填约束不同。",
       },
       { lab: { controls, calculate } },
     ),
@@ -107,25 +107,25 @@
     "pj-mcp-at-scale-2",
     Object.assign(
       {
-        title: "Select tools under an explicit context budget",
+        title: "在明确上下文预算内选择工具",
         steps: [
           {
-            label: "Input",
-            detail: "Rank metadata before sending tools into a context window.",
+            label: "输入",
+            detail: "把工具送入上下文窗口前，先对元数据排序。",
           },
           {
-            label: "Transform",
+            label: "转换",
             detail:
-              "Rank metadata before sending tools into a context window. Count the actual compact JSON characters of each selected schema and stop at the explicit budget. This is a character budget, not a model-token estimate; keep the units honest. Stable name ties make discovery reproducible.",
+              "把工具送入上下文窗口前，先对元数据排序。统计选中结构定义实际紧凑 JSON 的字符数，并在达到明确预算时停止。这是字符预算，不是模型词元估算；务必准确说明单位。分数相同时按名称稳定排序，使发现过程可复现。",
           },
           {
-            label: "Verify",
+            label: "验证",
             detail:
-              "The query pods count selects pods_count first and never exceeds the serialized budget.",
+              "查询 pods count 首先选中 pods_count，且不超过序列化预算。 图表限制：控件最多可设为 50 类，但简化计算器实际只生成前六类资源的候选工具；工具数和页数按控件值估算，不能作为实际目录覆盖证据。字符预算针对本图的简化结构定义，完整 Python 目录的描述与必填约束不同。",
           },
         ],
         caption:
-          "The query pods count selects pods_count first and never exceeds the serialized budget.",
+          "查询 pods count 首先选中 pods_count，且不超过序列化预算。 图表限制：控件最多可设为 50 类，但简化计算器实际只生成前六类资源的候选工具；工具数和页数按控件值估算，不能作为实际目录覆盖证据。字符预算针对本图的简化结构定义，完整 Python 目录的描述与必填约束不同。",
       },
       { lab: { controls, calculate } },
     ),
@@ -134,26 +134,26 @@
     "pj-mcp-at-scale-3",
     Object.assign(
       {
-        title: "Implement initialized JSON-RPC over stdio",
+        title: "通过 stdio 实现带初始化的 JSON-RPC",
         steps: [
           {
-            label: "Input",
+            label: "输入",
             detail:
-              "The protocol has a lifecycle: negotiate a version, receive the initialized notification, then list or call tools.",
+              "协议具有生命周期：先协商版本、接收 initialized 通知，再列出或调用工具。",
           },
           {
-            label: "Transform",
+            label: "转换",
             detail:
-              "The protocol has a lifecycle: negotiate a version, receive the initialized notification, then list or call tools. Notifications have no response. Separate transport errors from tool execution errors, preserve the request id, and paginate the catalog instead of returning all 250 schemas at once.",
+              "协议具有生命周期：先协商版本、接收 initialized 通知，再列出或调用工具。通知不接收响应。区分传输错误与工具执行错误，保留请求 id，并对目录分页，避免一次返回全部 250 个结构定义。",
           },
           {
-            label: "Verify",
+            label: "验证",
             detail:
-              "A call before initialization returns -32002; an initialized tools/list returns 32 tools and a cursor.",
+              "初始化前调用返回 -32002；初始化后的 tools/list 返回 32 个工具及游标。 图表限制：控件最多可设为 50 类，但简化计算器实际只生成前六类资源的候选工具；工具数和页数按控件值估算，不能作为实际目录覆盖证据。字符预算针对本图的简化结构定义，完整 Python 目录的描述与必填约束不同。",
           },
         ],
         caption:
-          "A call before initialization returns -32002; an initialized tools/list returns 32 tools and a cursor.",
+          "初始化前调用返回 -32002；初始化后的 tools/list 返回 32 个工具及游标。 图表限制：控件最多可设为 50 类，但简化计算器实际只生成前六类资源的候选工具；工具数和页数按控件值估算，不能作为实际目录覆盖证据。字符预算针对本图的简化结构定义，完整 Python 目录的描述与必填约束不同。",
       },
       { lab: { controls, calculate } },
     ),
@@ -162,25 +162,25 @@
     "pj-mcp-at-scale-4",
     Object.assign(
       {
-        title: "Audit catalog coverage through protocol pages",
+        title: "通过协议分页审计目录覆盖情况",
         steps: [
           {
-            label: "Input",
-            detail: "Treat pagination as a client-visible contract.",
+            label: "输入",
+            detail: "将分页视为客户端可见契约。",
           },
           {
-            label: "Transform",
+            label: "转换",
             detail:
-              "Treat pagination as a client-visible contract. Traverse every page through the handler and track duplicate names across page boundaries. A finite page guard catches accidental cursor loops. This audit validates the protocol inventory, while the final typed client will exercise the separate operating-system process boundary.",
+              "将分页视为客户端可见契约。通过处理器遍历每一页，并跨页跟踪重复名称。有限页数保护可以发现意外的游标循环。此审计验证协议清单；最后的带类型客户端还会实际跨越独立操作系统进程边界。",
           },
           {
-            label: "Verify",
+            label: "验证",
             detail:
-              "An exhaustive traversal returns 250 unique names across 8 pages.",
+              "完整遍历八页，返回 250 个唯一名称。 图表限制：控件最多可设为 50 类，但简化计算器实际只生成前六类资源的候选工具；工具数和页数按控件值估算，不能作为实际目录覆盖证据。字符预算针对本图的简化结构定义，完整 Python 目录的描述与必填约束不同。",
           },
         ],
         caption:
-          "An exhaustive traversal returns 250 unique names across 8 pages.",
+          "完整遍历八页，返回 250 个唯一名称。 图表限制：控件最多可设为 50 类，但简化计算器实际只生成前六类资源的候选工具；工具数和页数按控件值估算，不能作为实际目录覆盖证据。字符预算针对本图的简化结构定义，完整 Python 目录的描述与必填约束不同。",
       },
       { lab: { controls, calculate } },
     ),
@@ -189,24 +189,24 @@
     "pj-mcp-at-scale-5",
     Object.assign(
       {
-        title: "Typed stdio boundary",
+        title: "带类型的 stdio 边界",
         steps: [
           {
-            label: "Encode",
-            detail: "Write newline-delimited requests with unique ids.",
+            label: "编码",
+            detail: "写入换行分隔、具有唯一 id 的请求。",
           },
           {
-            label: "Process",
+            label: "进程",
             detail:
-              "Python handles initialization and tool calls in a separate process.",
+              "Python 在独立进程中处理初始化和工具调用。",
           },
           {
-            label: "Correlate",
+            label: "关联",
             detail:
-              "Parse and validate ids, notifications, timeout and output budgets.",
+              "解析并校验 id、通知、超时和输出预算。",
           },
         ],
-        caption: "The Node tests exercise the actual built process boundary.",
+        caption: "Node 测试会实际跨越已构建的进程边界。 图表限制：控件最多可设为 50 类，但简化计算器实际只生成前六类资源的候选工具；工具数和页数按控件值估算，不能作为实际目录覆盖证据。字符预算针对本图的简化结构定义，完整 Python 目录的描述与必填约束不同。",
       },
       { lab: { controls, calculate } },
     ),

@@ -1,7 +1,7 @@
-// Typed stdio client for the local MCP fixture server.
-// Lesson: projects/mcp-at-scale/stages/05-typed-client/docs/en.md
-// Each request has a correlated response; notifications do not.
-// Child process output and time are bounded independently of the server.
+// 本地 MCP 夹具服务器的带类型 stdio 客户端。
+// 课程：projects/mcp-at-scale/stages/05-typed-client/docs/en.md
+// 请求有对应响应；通知没有响应。
+// 客户端独立限制子进程输出量与运行时间。
 import { spawn } from 'node:child_process';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';

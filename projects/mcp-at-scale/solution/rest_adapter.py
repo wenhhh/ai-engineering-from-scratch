@@ -1,4 +1,5 @@
-"""Import a narrow OpenAPI GET surface; preserve schema provenance and explicit recordings."""
+"""导入有限的 OpenAPI GET 接口，保留结构定义来源与明确的响应记录。
+导入描述及规范指纹参与检索和证据比较，保持原值。"""
 
 import hashlib
 import json

@@ -1,4 +1,4 @@
-"""Serve a scoped MCP inventory or print a context-budgeted tool selection."""
+"""提供限定范围的 MCP 清单服务，或打印满足上下文预算的工具选择。"""
 
 import argparse
 import json
@@ -46,7 +46,7 @@ def main():
     parser.add_argument("--serve", action="store_true")
     parser.add_argument("--openapi", type=Path)
     parser.add_argument(
-        "--base-url", help="opt-in loopback HTTP origin; omitted means recordings only"
+        "--base-url", help="显式启用回环 HTTP 源站；省略时只使用响应记录"
     )
     parser.add_argument("--query", default="pods count")
     parser.add_argument("--max-chars", type=int, default=1500)
