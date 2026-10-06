@@ -1,3 +1,4 @@
+// 在自己的工作区实现阶段接口；未实现错误和公开标识保持原值。
 export type AddedLine = { file: string; line: number; text: string };
 export type Finding = {
   file: string;

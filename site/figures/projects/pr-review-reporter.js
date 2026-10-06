@@ -3,7 +3,7 @@
   const controls = [
     {
       key: "start",
-      label: "New hunk start line",
+      label: "新文件差异块起始行",
       type: "range",
       value: 10,
       min: 1,
@@ -12,7 +12,7 @@
     },
     {
       key: "context",
-      label: "Context rows before addition",
+      label: "新增行之前的上下文行数",
       type: "range",
       value: 2,
       min: 0,
@@ -21,7 +21,7 @@
     },
     {
       key: "removed",
-      label: "Deleted rows before addition",
+      label: "新增行之前的删除行数",
       type: "range",
       value: 3,
       min: 0,
@@ -30,19 +30,19 @@
     },
     {
       key: "line",
-      label: "Added source line",
+      label: "新增源码行",
       type: "text",
       value: "eval(input);",
     },
     {
       key: "quote",
-      label: "Reviewer quote",
+      label: "评审者引文",
       type: "text",
       value: "eval(input)",
     },
     {
       key: "comment",
-      label: "Line is a comment",
+      label: "该行是注释",
       type: "checkbox",
       value: false,
     },
@@ -54,28 +54,28 @@
         !/^\s*(?:\/\/|\*|#)/.test(source) && /\beval\s*\(/.test(source);
     return {
       summary: !anchored
-        ? "Reject fabricated quote"
+        ? "拒绝伪造引文"
         : detected
-          ? "Anchored lexical candidate for human review"
-          : "No dynamic-eval candidate from this line",
+          ? "已有定位的词法候选，供人工审阅"
+          : "本行没有 dynamic-eval 候选问题",
       metrics: [
-        { label: "New-file addition line", value: v.start + v.context },
-        { label: "Deletions affecting new line", value: 0 },
-        { label: "Quote supported", value: anchored },
+        { label: "新文件新增行号", value: v.start + v.context },
+        { label: "影响新行号的删除行数", value: 0 },
+        { label: "引文有来源支持", value: anchored },
       ],
       bars: [
-        { label: "Old rows consumed", value: v.context + v.removed, max: 16 },
+        { label: "已消费的旧文件行数", value: v.context + v.removed, max: 16 },
         {
-          label: "New rows consumed before addition",
+          label: "新增之前已消费的新文件行数",
           value: v.context,
           max: 16,
         },
       ],
-      columns: ["field", "value"],
+      columns: ["字段", "值"],
       rows: [
-        ["location", "src/run.ts:" + (v.start + v.context)],
-        ["source", source],
-        ["quote", v.quote],
+        ["位置", "src/run.ts:" + (v.start + v.context)],
+        ["源码", source],
+        ["引文", v.quote],
       ],
     };
   };
@@ -83,21 +83,21 @@
     "pj-pr-review-reporter-1",
     Object.assign(
       {
-        title: "Recover new-file line numbers",
+        title: "恢复新文件行号",
         steps: [
-          { label: "Input contract", detail: "parseDiff" },
+          { label: "输入契约", detail: "parseDiff" },
           {
-            label: "Recover new-file line numbers",
+            label: "恢复新文件行号",
             detail:
-              "Parse hunk headers into old and new counters. Context consumes both counters, deletions consume only the old counter, and additions consume the new counter while producing a reviewable location. Reject truncated hunks and parent-traversing paths. The parser is deliberately for text unified diffs; binary patches and combined merge diffs are outside the contract. Wire Python into TypeScript using execFileSync and stdin, never an interpolated shell command.",
+              "从差异块头解析旧文件与新文件的行计数。上下文行同时推进两个计数器；删除行只推进旧文件计数器；新增行推进新文件计数器，并产生可审阅的位置。拒绝截断的差异块和向父目录穿越的路径。解析器仅处理文本统一 diff；二进制补丁与合并提交的 combined diff 不在契约内。通过 execFileSync 和标准输入将 Python 接入 TypeScript，不要拼接 shell 命令。",
           },
           {
-            label: "Observe the result",
+            label: "观察结果",
             detail:
-              "A replacement stays on the new file line even when the old side removes several lines.",
+              "即使旧文件侧删除多行，替换内容仍定位到新文件行号。",
           },
         ],
-        caption: "Advance to inspect the boundary before the next effect.",
+        caption: "继续前进，在下一次副作用发生前检查边界。 图表范围：此处只演示单条新增行的行号与 dynamic-eval 检查；完整 diff 解析、其余检测规则、候选对象校验和 SARIF 导出由实际程序执行。",
       },
       { lab: { controls, calculate } },
     ),
@@ -106,21 +106,21 @@
     "pj-pr-review-reporter-2",
     Object.assign(
       {
-        title: "Generate narrow review candidates",
+        title: "生成范围明确的评审候选问题",
         steps: [
-          { label: "Input contract", detail: "inspect" },
+          { label: "输入契约", detail: "inspect" },
           {
-            label: "Generate narrow review candidates",
+            label: "生成范围明确的评审候选问题",
             detail:
-              "Build explicit static detectors for dynamic eval, shell exec, disabled TLS validation and empty catch handlers. Inspect only added lines. These patterns produce review candidates rather than proof of exploitable behavior. Keeping rule ids stable makes deduplication possible when a later model reviewer reports the same concern.",
+              "为动态 eval、shell exec、禁用 TLS 校验和空 catch 处理器构建明确的静态检测规则，只检查新增行。这些模式产生评审候选问题，不能证明存在可利用行为。保持规则 ID 稳定，便于后续模型评审者提出相同疑点时去重。",
           },
           {
-            label: "Observe the result",
+            label: "观察结果",
             detail:
-              "The fixture emits a high-severity eval candidate with an exact quote and new-file line 2.",
+              "夹具产生高严重程度的 eval 候选问题，保留逐字引文及新文件第 2 行定位。",
           },
         ],
-        caption: "Advance to inspect the boundary before the next effect.",
+        caption: "继续前进，在下一次副作用发生前检查边界。 图表范围：此处只演示单条新增行的行号与 dynamic-eval 检查；完整 diff 解析、其余检测规则、候选对象校验和 SARIF 导出由实际程序执行。",
       },
       { lab: { controls, calculate } },
     ),
@@ -129,21 +129,21 @@
     "pj-pr-review-reporter-3",
     Object.assign(
       {
-        title: "Verify and merge findings",
+        title: "校验并合并问题",
         steps: [
-          { label: "Input contract", detail: "verify, merge" },
+          { label: "输入契约", detail: "verify, merge" },
           {
-            label: "Verify and merge findings",
+            label: "校验并合并问题",
             detail:
-              "Require an existing added-line location and a nonempty exact source substring for every candidate. Reject fabricated files, deleted-line locations, empty quotes and invalid severity values. Merge findings by file, line and rule; keep the stronger severity when reviewers disagree. The quote gate establishes location support, not the truth of a security claim, which still needs review.",
+              "每个候选问题都必须对应确实存在的新增行位置，并提供非空、逐字匹配的源码子串。拒绝虚构文件、已删除行的位置、空引文和无效严重程度。按文件、行号和规则合并问题；评审者意见不同时保留更高严重程度。引文校验只能确认位置有证据支持，安全判断是否成立仍需审阅。",
           },
           {
-            label: "Observe the result",
+            label: "观察结果",
             detail:
-              "Unsupported candidates stay in a rejected collection; duplicate supported candidates collapse into one finding.",
+              "无来源支持的候选保留在拒绝集合中，有来源支持的重复候选合并成一个问题。",
           },
         ],
-        caption: "Advance to inspect the boundary before the next effect.",
+        caption: "继续前进，在下一次副作用发生前检查边界。 图表范围：此处只演示单条新增行的行号与 dynamic-eval 检查；完整 diff 解析、其余检测规则、候选对象校验和 SARIF 导出由实际程序执行。",
       },
       { lab: { controls, calculate } },
     ),
@@ -152,21 +152,21 @@
     "pj-pr-review-reporter-4",
     Object.assign(
       {
-        title: "Publish a local escaped report",
+        title: "发布经过转义的本地报告",
         steps: [
-          { label: "Input contract", detail: "escapeHTML, render" },
+          { label: "输入契约", detail: "escapeHTML, render" },
           {
-            label: "Publish a local escaped report",
+            label: "发布经过转义的本地报告",
             detail:
-              "Render a self-contained report with source locations, quoted evidence, severity and message. Escape source text as carefully as prose: a diff can contain executable HTML. Keep external publication outside the tool. The CLI writes review.html locally and prints a machine-readable summary for automation.",
+              "渲染自包含报告，包含源码位置、证据引文、严重程度和消息。对源码文本与说明文字同样仔细转义，因为 diff 中可能包含可执行 HTML。工具不负责向外发布。命令行程序在本地写入 review.html，并打印机器可读摘要供自动化使用。",
           },
           {
-            label: "Observe the result",
+            label: "观察结果",
             detail:
-              "Open review.html to inspect the anchored finding. The source quote renders as text even when it contains HTML.",
+              "打开 review.html 检查已定位的问题。源码引文即使包含 HTML，也会按文本显示。",
           },
         ],
-        caption: "Advance to inspect the boundary before the next effect.",
+        caption: "继续前进，在下一次副作用发生前检查边界。 图表范围：此处只演示单条新增行的行号与 dynamic-eval 检查；完整 diff 解析、其余检测规则、候选对象校验和 SARIF 导出由实际程序执行。",
       },
       { lab: { controls, calculate } },
     ),

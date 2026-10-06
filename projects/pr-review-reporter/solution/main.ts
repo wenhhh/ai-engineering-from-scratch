@@ -1,8 +1,9 @@
 /*
- * PR Review Reporter reference implementation.
- * Follow stages in projects/pr-review-reporter/stages/.
- * The demo is deterministic and requires no provider credentials.
- * Protocol references are listed in the project README.
+ * PR 评审报告器的参考实现。
+ * 按 projects/pr-review-reporter/stages/ 中的阶段学习。
+ * 演示具有确定性，不需要服务商凭据。
+ * 协议参考资料列于项目 README。
+ * 规则、错误、严重程度、样本及机器输出保持原契约。
  */
 import { pathToFileURL } from "node:url";
 import path from "node:path";
@@ -130,11 +131,11 @@ export function escapeHTML(value: string): string {
 }
 export function render(findings: Finding[], rejected = 0): string {
   return (
-    '<!doctype html><meta charset="utf-8"><title>PR Review</title><h1>Anchored review</h1><p>' +
+    '<!doctype html><meta charset="utf-8"><title>PR 评审</title><h1>具有源码定位的评审</h1><p>' +
     findings.length +
     " findings; " +
     rejected +
-    " rejected</p><ol>" +
+    " rejected</p><p>计数中的 findings 表示候选问题，rejected 表示已拒绝条目。检测结果仅供审阅。high、medium、low 表示高、中、低严重程度；规则消息与源码引文保留原值。</p><ol>" +
     findings
       .map(
         (f) =>

@@ -1,1 +1,1 @@
-Implement stage 3: Verify and merge findings. Keep earlier behavior passing.
+实现第 3 阶段：校验并合并问题。保持前面阶段的行为通过测试。

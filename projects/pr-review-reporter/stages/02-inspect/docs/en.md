@@ -1,54 +1,56 @@
-# Generate narrow review candidates
+# 生成范围明确的评审候选问题
 
-Stage 2 of 4. Read the [project prerequisites](../../../README.md) before starting; this stage builds on the preceding contracts.
+第 2 阶段，共 4 阶段。开始前阅读[项目先修要求](../../../README.md)；本阶段建立在此前契约之上。
 
-## What changes
+## 本阶段变化
 
-Build explicit static detectors for dynamic eval, shell exec, disabled TLS validation and empty catch handlers. Inspect only added lines. These patterns produce review candidates rather than proof of exploitable behavior. Keeping rule ids stable makes deduplication possible when a later model reviewer reports the same concern.
+为动态 eval、shell exec、禁用 TLS 校验和空 catch 处理器构建明确的静态检测规则，只检查新增行。这些模式产生评审候选问题，不能证明存在可利用行为。保持规则 ID 稳定，便于后续模型评审者提出相同疑点时去重。
 
-The boundary for this stage is `inspect`. Keep earlier stage behavior intact: the final grader runs every stage against the same workspace.
+本阶段的接口边界为 `inspect`。保持前面阶段的行为不变：最终评分器会在同一个工作区运行所有阶段。
 
-## Work through one concrete case
+## 推演一个具体用例
 
-The patch adds eval(input) and a comment saying // eval(input) is dangerous. The executable-looking line emits a dynamic-eval candidate; the leading comment is suppressed.
+补丁加入 eval(input)，以及注释 // eval(input) is dangerous。看起来可执行的那行产生 dynamic-eval 候选问题；以注释标记开头的行被过滤。
 
 ```figure
 pj-pr-review-reporter-2
 ```
 
-Change the lab inputs and calculate the result before reading its metrics. The figure computes from those inputs; the implementation tests below remain the source of completion evidence.
+译注：图表范围：此处只演示单条新增行的行号与 dynamic-eval 检查；完整 diff 解析、其余检测规则、候选对象校验和 SARIF 导出由实际程序执行。
 
-## Implement the contract
+修改实验输入，先自行计算结果，再阅读指标。图表根据这些输入计算；实现是否完成，仍以下方测试为证据。
 
-Implement `inspect` in your workspace `main.ts`. Read the exported types in the reference only after attempting the contract. Preserve the starter's public names so tests can call your implementation. Return structured values instead of printing inside the core function; the CLI prints the final result.
+## 实现契约
 
-Use the [public API contract](../../../API.md) and the typed starter signatures. Return values from core functions and let the supplied driver own file input, argument parsing and presentation.
+在工作区的 `main.ts` 中实现 `inspect`。先尝试完成契约，再查阅参考实现导出的类型。保留起始代码的公开名称，便于测试调用你的实现。核心函数应返回结构化值，不在内部打印；最终结果由命令行程序打印。
 
-Stable rule ids let another reviewer report the same concern without creating duplicate findings. These regexes still lack an AST and can misread strings or multiline constructs; name that limitation in every report.
+使用[公开 API 契约](../../../API.md)和带类型的起始签名。核心函数负责返回值；文件输入、参数解析与展示由随附驱动程序负责。
 
-## Verify and inspect
+稳定的规则 ID 允许其他评审者报告同一疑点而不产生重复问题。这些正则表达式没有 AST，仍可能误读字符串或跨行结构；每份报告都应说明这一限制。
 
-From the repository root, initialize once with `python3 scripts/project_test.py pr-review-reporter --init learning-artifacts/pr-review-reporter`. Then grade cumulatively:
+## 验证与检查
+
+从仓库根目录执行一次 `python3 scripts/project_test.py pr-review-reporter --init learning-artifacts/pr-review-reporter` 完成初始化，再进行累计评分：
 
 ```bash
 python3 scripts/project_test.py pr-review-reporter --stage 2 --path learning-artifacts/pr-review-reporter --strict
 ```
 
-A fresh workspace should fail until you implement the contract. After every stage is complete, run your actual artifact from the supplied sample:
+在完成契约之前，全新工作区应当失败。完成全部阶段后，使用随附样本运行你的实际交付物：
 
 ```bash
 cd learning-artifacts/pr-review-reporter
 node cli.ts --diff samples/change.diff --output review.json --html review.html --sarif review.sarif
 ```
 
-## Investigate the failure boundary
+## 探究失败边界
 
-Try a string literal containing eval(. Decide whether to add lexical-state parsing or leave it as a documented candidate requiring review.
-
-
+尝试包含 eval( 的字符串字面量。决定是加入词法状态解析，还是将其保留为已说明局限、需要审阅的候选问题。
 
 
-## References
 
-[Git diff format](https://git-scm.com/docs/diff-format)
-[Python subprocess and JSON](https://docs.python.org/3/library/json.html)
+
+## 参考资料
+
+[Git diff 格式](https://git-scm.com/docs/diff-format)
+[Python 子进程与 JSON](https://docs.python.org/3/library/json.html)

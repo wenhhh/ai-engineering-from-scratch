@@ -1,4 +1,5 @@
-"""Parse ordinary textual Git unified diffs; retain physical new-file line numbers."""
+"""解析普通文本 Git 统一 diff，保留新文件的物理行号。
+二进制和 combined diff 不在教学契约内；错误字符串保留原值。"""
 
 import ast
 import json

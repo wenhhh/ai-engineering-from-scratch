@@ -1,3 +1,4 @@
+// Git 模式只读；保留 JSON／SARIF 字段与原始检测消息，不发布远程评论。
 import { parseDiff, inspect, verify, merge, render } from "./main.ts";
 import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";

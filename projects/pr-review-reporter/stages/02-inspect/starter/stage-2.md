@@ -1,1 +1,1 @@
-Implement stage 2: Generate narrow review candidates. Keep earlier behavior passing.
+实现第 2 阶段：生成范围明确的评审候选问题。保持前面阶段的行为通过测试。

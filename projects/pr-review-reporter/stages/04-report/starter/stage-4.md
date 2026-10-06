@@ -1,1 +1,1 @@
-Implement stage 4: Publish a local escaped report. Keep earlier behavior passing.
+实现第 4 阶段：发布经过转义的本地报告。保持前面阶段的行为通过测试。

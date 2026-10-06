@@ -1,12 +1,15 @@
 {
   "id": "pr-review-reporter",
-  "title": "PR Review Reporter",
+  "title": "PR 评审报告器（PR Review Reporter）",
   "level": 2,
   "levelName": "Builder",
-  "tagline": "A local patch-review artifact that preserves Git line evidence and can enter CI as SARIF.",
-  "summary": "A local patch-review artifact that preserves Git line evidence and can enter CI as SARIF. Use --diff - for stdin, --repo /path --base REF --head REF for a read-only Git diff, or --candidates recorded-findings.json to validate another reviewer's findings against the supplied patch.",
+  "tagline": "保留 Git 行级证据的本地补丁评审工具，可通过 SARIF 接入持续集成。",
+  "summary": "保留 Git 行级证据的本地补丁评审工具，可通过 SARIF 接入持续集成。 使用 --diff - 从标准输入读取；使用 --repo /path --base REF --head REF 只读获取 Git diff；或使用 --candidates recorded-findings.json，将其他评审者的问题记录与所提供的补丁对照校验。",
   "hours": 8,
-  "languages": ["Python", "TypeScript"],
+  "languages": [
+    "Python",
+    "TypeScript"
+  ],
   "status": "ready",
   "source": "core",
   "author": {
@@ -14,18 +17,18 @@
     "github": "rohitg00"
   },
   "skills": [
-    "Recover new-file line numbers",
-    "Generate narrow review candidates",
-    "Verify and merge findings",
-    "Publish a local escaped report"
+    "恢复新文件行号",
+    "生成范围明确的评审候选问题",
+    "校验并合并问题",
+    "发布经过转义的本地报告"
   ],
   "prerequisites": [
-    "Node 22.18+, Python 3 and Git only for --repo mode",
-    "unified diff counters, JSON, exact source quotes and HTML escaping."
+    "需要 Node 22.18+ 和 Python 3，仅 --repo 模式需要 Git",
+    "掌握统一 diff 的计数器、JSON、逐字源码引文和 HTML 转义。"
   ],
-  "youWillBuild": "A local patch-review artifact that preserves Git line evidence and can enter CI as SARIF.",
+  "youWillBuild": "保留 Git 行级证据的本地补丁评审工具，可通过 SARIF 接入持续集成。",
   "usefulFor": [
-    "Use --diff - for stdin, --repo /path --base REF --head REF for a read-only Git diff, or --candidates recorded-findings.json to validate another reviewer's findings against the supplied patch."
+    "使用 --diff - 从标准输入读取；使用 --repo /path --base REF --head REF 只读获取 Git diff；或使用 --candidates recorded-findings.json，将其他评审者的问题记录与所提供的补丁对照校验。"
   ],
   "demo": {
     "cwd": "solution",
@@ -45,53 +48,75 @@
   "stages": [
     {
       "id": "01-diff-lines",
-      "title": "Recover new-file line numbers",
-      "summary": "Parse hunk headers into old and new counters. Context consumes both counters, deletions consume only the old counter, and additions consume the new counter while producing a reviewable location. Reject truncated hunks and parent-traversing paths. The parser is deliberately for text unified diffs; binary patches and combined merge diffs are outside the contract. Wire Python into TypeScript using execFileSync and stdin, never an interpolated shell command.",
+      "title": "恢复新文件行号",
+      "summary": "从差异块头解析旧文件与新文件的行计数。上下文行同时推进两个计数器；删除行只推进旧文件计数器；新增行推进新文件计数器，并产生可审阅的位置。拒绝截断的差异块和向父目录穿越的路径。解析器仅处理文本统一 diff；二进制补丁与合并提交的 combined diff 不在契约内。通过 execFileSync 和标准输入将 Python 接入 TypeScript，不要拼接 shell 命令。",
       "hours": 2,
       "language": "typescript",
-      "languageWhy": "Python handles a streaming text grammar while TypeScript consumes a typed JSON boundary.",
-      "concepts": ["parseDiff"],
+      "languageWhy": "Python 处理流式文本语法，TypeScript 通过带类型的 JSON 边界接收结果。",
+      "concepts": [
+        "parseDiff"
+      ],
       "difficulty": "starter",
-      "requires": ["node", "python3"],
+      "requires": [
+        "node",
+        "python3"
+      ],
       "timeout": 90,
       "figure": "pj-pr-review-reporter-1"
     },
     {
       "id": "02-inspect",
-      "title": "Generate narrow review candidates",
-      "summary": "Build explicit static detectors for dynamic eval, shell exec, disabled TLS validation and empty catch handlers. Inspect only added lines. These patterns produce review candidates rather than proof of exploitable behavior. Keeping rule ids stable makes deduplication possible when a later model reviewer reports the same concern.",
+      "title": "生成范围明确的评审候选问题",
+      "summary": "为动态 eval、shell exec、禁用 TLS 校验和空 catch 处理器构建明确的静态检测规则，只检查新增行。这些模式产生评审候选问题，不能证明存在可利用行为。保持规则 ID 稳定，便于后续模型评审者提出相同疑点时去重。",
       "hours": 2,
       "language": "typescript",
-      "languageWhy": "Typed findings require a source quote, location and rule id before entering the report pipeline.",
-      "concepts": ["inspect"],
+      "languageWhy": "带类型的问题记录必须具有源码引文、位置和规则 ID，才能进入报告流程。",
+      "concepts": [
+        "inspect"
+      ],
       "difficulty": "core",
-      "requires": ["node", "python3"],
+      "requires": [
+        "node",
+        "python3"
+      ],
       "timeout": 90,
       "figure": "pj-pr-review-reporter-2"
     },
     {
       "id": "03-anchors",
-      "title": "Verify and merge findings",
-      "summary": "Require an existing added-line location and a nonempty exact source substring for every candidate. Reject fabricated files, deleted-line locations, empty quotes and invalid severity values. Merge findings by file, line and rule; keep the stronger severity when reviewers disagree. The quote gate establishes location support, not the truth of a security claim, which still needs review.",
+      "title": "校验并合并问题",
+      "summary": "每个候选问题都必须对应确实存在的新增行位置，并提供非空、逐字匹配的源码子串。拒绝虚构文件、已删除行的位置、空引文和无效严重程度。按文件、行号和规则合并问题；评审者意见不同时保留更高严重程度。引文校验只能确认位置有证据支持，安全判断是否成立仍需审阅。",
       "hours": 2,
       "language": "typescript",
-      "languageWhy": "A typed verification result keeps rejected model suggestions out of the renderer.",
-      "concepts": ["verify", "merge"],
+      "languageWhy": "带类型的校验结果阻止被拒绝的模型建议进入渲染器。",
+      "concepts": [
+        "verify",
+        "merge"
+      ],
       "difficulty": "core",
-      "requires": ["node", "python3"],
+      "requires": [
+        "node",
+        "python3"
+      ],
       "timeout": 90,
       "figure": "pj-pr-review-reporter-3"
     },
     {
       "id": "04-report",
-      "title": "Publish a local escaped report",
-      "summary": "Render a self-contained report with source locations, quoted evidence, severity and message. Escape source text as carefully as prose: a diff can contain executable HTML. Keep external publication outside the tool. The CLI writes review.html locally and prints a machine-readable summary for automation.",
+      "title": "发布经过转义的本地报告",
+      "summary": "渲染自包含报告，包含源码位置、证据引文、严重程度和消息。对源码文本与说明文字同样仔细转义，因为 diff 中可能包含可执行 HTML。工具不负责向外发布。命令行程序在本地写入 review.html，并打印机器可读摘要供自动化使用。",
       "hours": 2,
       "language": "typescript",
-      "languageWhy": "TypeScript joins verified data to HTML while escaping every untrusted string.",
-      "concepts": ["escapeHTML", "render"],
+      "languageWhy": "TypeScript 将已校验数据组合为 HTML，并转义每个不可信字符串。",
+      "concepts": [
+        "escapeHTML",
+        "render"
+      ],
       "difficulty": "core",
-      "requires": ["node", "python3"],
+      "requires": [
+        "node",
+        "python3"
+      ],
       "timeout": 90,
       "figure": "pj-pr-review-reporter-4"
     }
@@ -100,14 +125,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by all reference-solution stages passing. Reference passes do not earn learner certificates."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "上游原始录屏：先记录起始代码失败，再记录参考实现全部阶段通过。参考实现通过不授予学习者证书。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect the output",
-      "caption": "Actual output from the local deterministic demo command. See the README for fixture and live-adapter limits."
+      "title": "检查输出（上游原始录屏）",
+      "caption": "上游原始录屏中的本地确定性演示实际输出。测试夹具及在线适配器限制见 README。"
     }
   ]
 }

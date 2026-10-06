@@ -1,54 +1,56 @@
-# Recover new-file line numbers
+# 恢复新文件行号
 
-Stage 1 of 4. Read the [project prerequisites](../../../README.md) before starting; this stage builds on the preceding contracts.
+第 1 阶段，共 4 阶段。开始前阅读[项目先修要求](../../../README.md)；本阶段建立在此前契约之上。
 
-## What changes
+## 本阶段变化
 
-Parse hunk headers into old and new counters. Context consumes both counters, deletions consume only the old counter, and additions consume the new counter while producing a reviewable location. Reject truncated hunks and parent-traversing paths. The parser is deliberately for text unified diffs; binary patches and combined merge diffs are outside the contract. Wire Python into TypeScript using execFileSync and stdin, never an interpolated shell command.
+从差异块头解析旧文件与新文件的行计数。上下文行同时推进两个计数器；删除行只推进旧文件计数器；新增行推进新文件计数器，并产生可审阅的位置。拒绝截断的差异块和向父目录穿越的路径。解析器仅处理文本统一 diff；二进制补丁与合并提交的 combined diff 不在契约内。通过 execFileSync 和标准输入将 Python 接入 TypeScript，不要拼接 shell 命令。
 
-The boundary for this stage is `parseDiff`. Keep earlier stage behavior intact: the final grader runs every stage against the same workspace.
+本阶段的接口边界为 `parseDiff`。保持前面阶段的行为不变：最终评分器会在同一个工作区运行所有阶段。
 
-## Work through one concrete case
+## 推演一个具体用例
 
-A hunk starts at new line 10, includes two context rows, deletes three old rows and adds eval(input). The addition belongs to new line 12: deletions never advance the new-file counter.
+一个差异块从新文件第 10 行开始，含两行上下文，删除三行旧内容，再加入 eval(input)。新增内容位于新文件第 12 行，因为删除行不会推进新文件计数器。
 
 ```figure
 pj-pr-review-reporter-1
 ```
 
-Change the lab inputs and calculate the result before reading its metrics. The figure computes from those inputs; the implementation tests below remain the source of completion evidence.
+译注：图表范围：此处只演示单条新增行的行号与 dynamic-eval 检查；完整 diff 解析、其余检测规则、候选对象校验和 SARIF 导出由实际程序执行。
 
-## Implement the contract
+修改实验输入，先自行计算结果，再阅读指标。图表根据这些输入计算；实现是否完成，仍以下方测试为证据。
 
-Implement `parseDiff` in your workspace `main.ts`. Read the exported types in the reference only after attempting the contract. Preserve the starter's public names so tests can call your implementation. Return structured values instead of printing inside the core function; the CLI prints the final result.
+## 实现契约
 
-Use the [public API contract](../../../API.md) and the typed starter signatures. Return values from core functions and let the supplied driver own file input, argument parsing and presentation.
+在工作区的 `main.ts` 中实现 `parseDiff`。先尝试完成契约，再查阅参考实现导出的类型。保留起始代码的公开名称，便于测试调用你的实现。核心函数应返回结构化值，不在内部打印；最终结果由命令行程序打印。
 
-While a hunk has remaining rows, a line beginning +++ is still added content, not a new filename header. Decode Git quoted paths before validating traversal.
+使用[公开 API 契约](../../../API.md)和带类型的起始签名。核心函数负责返回值；文件输入、参数解析与展示由随附驱动程序负责。
 
-## Verify and inspect
+当差异块仍有待消费的行时，以 +++ 开头的行仍属于新增内容，不能当作新文件名头。检查目录穿越前先解码 Git 带引号的路径。
 
-From the repository root, initialize once with `python3 scripts/project_test.py pr-review-reporter --init learning-artifacts/pr-review-reporter`. Then grade cumulatively:
+## 验证与检查
+
+从仓库根目录执行一次 `python3 scripts/project_test.py pr-review-reporter --init learning-artifacts/pr-review-reporter` 完成初始化，再进行累计评分：
 
 ```bash
 python3 scripts/project_test.py pr-review-reporter --stage 1 --path learning-artifacts/pr-review-reporter --strict
 ```
 
-A fresh workspace should fail until you implement the contract. After every stage is complete, run your actual artifact from the supplied sample:
+在完成契约之前，全新工作区应当失败。完成全部阶段后，使用随附样本运行你的实际交付物：
 
 ```bash
 cd learning-artifacts/pr-review-reporter
 node cli.ts --diff samples/change.diff --output review.json --html review.html --sarif review.sarif
 ```
 
-## Investigate the failure boundary
+## 探究失败边界
 
-Use a filename containing a space and an added line whose source starts with ++. Both must retain their exact evidence without confusing parser states.
-
-
+使用包含空格的文件名，以及源码本身以 ++ 开头的新增行。二者都必须保留精确证据，不能使解析器混淆状态。
 
 
-## References
 
-[Git diff format](https://git-scm.com/docs/diff-format)
-[Python subprocess and JSON](https://docs.python.org/3/library/json.html)
+
+## 参考资料
+
+[Git diff 格式](https://git-scm.com/docs/diff-format)
+[Python 子进程与 JSON](https://docs.python.org/3/library/json.html)
