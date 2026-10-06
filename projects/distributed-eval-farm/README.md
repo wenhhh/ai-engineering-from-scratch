@@ -1,21 +1,21 @@
-# Distributed Eval Farm Coordinator
+# 分布式评估集群协调器（Distributed Eval Farm Coordinator）
 
-Turn a file of recorded model predictions into a resumable evaluation run. Separate worker processes acquire persisted shards, compare answers and publish fenced receipts. Kill a worker after its claim, restart the run and prove an old worker cannot overwrite the replacement's result.
+将记录了模型预测的文件转为可恢复的评估运行。独立工作进程领取持久化分片，比较答案，并发布经过版本令牌校验的凭据。在领取后终止一个工作进程，再重新启动运行，证明旧工作进程无法覆盖接替者的结果。 译注：本轮汉化环境没有 Go 工具链，本项目编译、阶段测试和命令行运行尚未完成；以下演示描述沿用上游，历史录屏不作为本轮实跑证据。
 
-Go fits the coordinator because the same dependency-free binary can launch child workers, bound concurrency and coordinate filesystem state. This implementation distributes work across processes on one Linux or macOS host. It does not provide a multi-machine transport or perform model inference.
+Go 适合这类协调器：同一个不依赖第三方库的二进制程序可以启动子工作进程、限制并发，并协调文件系统状态。本实现将工作分配到同一台 Linux 或 macOS 主机上的多个进程，不提供跨机器传输，也不执行模型推理。
 
-Four stages take about 8 hours. You need Go 1.22+, Python 3.10+ for the grader, structs, errors, JSON, goroutines, channels and cancellation. Start with [A Tour of Go](https://go.dev/tour/) and [Go pipelines](https://go.dev/blog/pipelines) if channels are unfamiliar. Completing [Durable Agent Jobs](../durable-agent-jobs/README.md) makes the persistence stage easier.
+四阶段约需 8 小时。需要 Go 1.22+、用于评分器的 Python 3.10+，以及结构体、错误、JSON、goroutine、channel 和取消机制知识。若不熟悉 channel，可先学习 [Go 语言之旅](https://go.dev/tour/)与 [Go 流水线](https://go.dev/blog/pipelines)。完成[持久化智能体任务](../durable-agent-jobs/README.md)会让持久化阶段更容易上手。
 
-## Build and run your version
+## 构建并运行自己的版本（Build and run your version）
 
-From the repository root:
+从仓库根目录运行：
 
 ```bash
 python3 scripts/project_test.py distributed-eval-farm --init /tmp/distributed-eval-farm-work
 python3 scripts/project_test.py distributed-eval-farm --stage 1 --path /tmp/distributed-eval-farm-work --strict
 ```
 
-Initialization supplies types, process glue and sample predictions. The first test intentionally fails until you implement `stage1.go`. Finish all four stages, then run your composed artifact:
+初始化会提供类型、进程衔接代码和预测样本。实现 `stage1.go` 之前，第一个测试会有意失败。完成全部四阶段后，再运行组装出的交付物：
 
 ```bash
 python3 scripts/project_test.py distributed-eval-farm --all --path /tmp/distributed-eval-farm-work --strict --report /tmp/farm-learner.json
@@ -24,9 +24,9 @@ go build -o /tmp/farm-learner .
 /tmp/farm-learner demo --input samples/cases.json --workers 2 --shards 4
 ```
 
-The demo crashes a real worker after its durable claim, prints the incomplete snapshot, then starts replacement workers at the expiry boundary. The supplied coordinator calls your stage implementations. A reference pass is instructor evidence, not learner completion.
+演示让一个真实工作进程在持久化领取信息后崩溃，打印未完成快照，再在到期边界启动接替进程。随附协调器调用你实现的阶段函数。参考实现通过属于教学验证，不能当作学习者完成的证据。
 
-## Run the reference on a prediction file
+## 用预测文件运行参考实现
 
 ```bash
 cd projects/distributed-eval-farm/solution
@@ -37,13 +37,13 @@ STORE=$(mktemp -d /tmp/eval-farm.XXXXXX)
 /tmp/eval-farm status --store "$STORE"
 ```
 
-Each input record has id, prompt, expected and response. Pass your own JSON array or edit a copy of the sample. Scoring lowercases and collapses whitespace before comparing expected with response. The four authored records score 3/4. Before run, completed_shards and evaluated are 0. Afterwards, complete is true, completed_shards is 4, evaluated is 4 and correct is 3.
+每条输入记录包含 id、prompt、expected 和 response。可以传入自己的 JSON 数组，或编辑样本副本。评分先转为小写并合并空白，再比较 expected 和 response。四条原创样本记录得分为 3/4。run 之前，completed_shards 和 evaluated 都为 0；之后 complete 为 true、completed_shards 为 4、evaluated 为 4、correct 为 3。
 
-The report retains the SHA256 of the ordered dataset and per-shard case results, owners, versions and actual worker PIDs. With the sample and workers 2, two bounded waves launch four short-lived processes. PIDs vary; the concurrency cap remains 2. A finished rerun emits no new worker events and preserves receipts. Recorded sample answers demonstrate coordination, not a model benchmark.
+报告保留有序数据集的 SHA256、各分片的用例结果、持有者、版本和实际工作进程 PID。使用样本并配置 workers 2 时，两批有界执行会启动四个短生命周期进程。PID 会变化，并发上限仍为 2。已完成运行再次执行时不产生新的工作进程事件，并保留已有凭据。记录好的样本答案用于演示协调机制，不构成模型基准成绩。
 
-## Recover a crashed worker
+## 恢复崩溃的工作进程
 
-Use a separate store and one shard so the recovery is easy to follow:
+使用独立存储和一个分片，让恢复过程容易追踪：
 
 ```bash
 CRASH_STORE=$(mktemp -d /tmp/eval-crash.XXXXXX)
@@ -53,23 +53,23 @@ CRASH_STORE=$(mktemp -d /tmp/eval-crash.XXXXXX)
 /tmp/eval-farm run --store "$CRASH_STORE" --input samples/cases.json --shards 1 --workers 2 --now-ms 110 --lease-ms 10
 ```
 
-The crash intentionally exits 86. Status shows owner old, version 1, expiry 110 and Done false. Recovery at 110 finishes version 2 with all four case results. Recovery at 109 instead reports a pending run and exits 1; it does not steal a live lease. Omit now-ms for wall-clock operation. `--delay-ms` pauses after a claim to expose a stale-worker race without changing the scoring function.
+崩溃会有意返回退出码 86。状态显示 owner 为 old、version 为 1、到期时间为 110、Done 为 false。在 110 恢复后，版本 2 完成并包含全部四个用例结果；在 109 恢复则报告仍有待完成工作，并以 1 退出，不会抢占有效租约。省略 now-ms 可使用实际时钟。`--delay-ms` 在领取后暂停，用于暴露旧工作进程竞态，不改变评分函数。
 
-## Learn and integrate
+## 学习与集成
 
-1. [Partition stable case identities](stages/01-partition-stable-case-identities/docs/en.md).
-2. [Persist and fence shard leases](stages/02-fence-each-shard-lease/docs/en.md).
-3. [Accept idempotent receipts](stages/03-accept-idempotent-completion-receipts/docs/en.md).
-4. [Compose a bounded process coordinator](stages/04-run-a-bounded-local-worker-pool/docs/en.md).
+1. [按稳定用例标识分片](stages/01-partition-stable-case-identities/docs/en.md).
+2. [持久化分片租约并校验版本令牌](stages/02-fence-each-shard-lease/docs/en.md).
+3. [接收幂等凭据](stages/03-accept-idempotent-completion-receipts/docs/en.md).
+4. [组装有并发上限的进程协调器](stages/04-run-a-bounded-local-worker-pool/docs/en.md).
 
-[API.md](API.md) documents the JSON and process boundary. Any language can write a prediction file and parse the report. Final-stage tests build the selected learner binary, use actual worker processes, test crash recovery, delayed stale writers, dataset changes and corrupt-state preservation:
+[API.md](API.md) 说明 JSON 和进程边界。任意语言都能写入预测文件并解析报告。最后一阶段的测试会构建所选学习者二进制程序，启动实际工作进程，验证崩溃恢复、延迟的过期写入、数据集变化和损坏状态保留：
 
 ```bash
 python3 scripts/project_test.py distributed-eval-farm --all --solution --strict
 ```
 
-## Honest limits
+## 明确限制
 
-The coordinator uses a 4 MiB whole-run snapshot and a local POSIX advisory lock. All writers must cooperate. Network filesystems, untrusted store writers and multi-host clocks are outside the contract. File sync and atomic rename demonstrate process-crash recovery; directory sync and power-loss guarantees are not implemented.
+协调器使用 4 MiB 的整次运行快照和本地 POSIX 建议锁，所有写入者都必须配合遵守锁规则。网络文件系统、不可信存储写入者和多主机时钟均不在契约范围内。文件同步与原子重命名用于演示进程崩溃恢复；目录同步及断电保证尚未实现。
 
-Predictions are already recorded. Exact-match scoring does not judge semantic quality, citations or fairness, and no model API is called. There is no network worker protocol, lease heartbeat, dynamic resharding, retry backoff or scheduling daemon. `run` makes bounded waves and reports pending leases instead of waiting indefinitely; invoke it again after expiry. Context cancellation bounds cooperative callbacks; the CLI additionally gives the run a two-minute deadline. These are visible starting points for an advanced extension, not hidden production guarantees.
+预测已提前记录。精确匹配评分不评判语义质量、引用或公平性，也不调用任何模型 API。这里没有网络工作进程协议、租约心跳、动态重分片、重试退避或调度守护进程。`run` 分批执行有界工作并报告待完成租约，不无限等待；到期后可再次调用。上下文取消约束配合取消的回调，CLI 另外为运行设置两分钟截止时间。这些都是可见的高级扩展起点，不能视为隐藏的生产保证。

@@ -1,57 +1,57 @@
-# Run a bounded local worker pool
+# 运行有并发上限的本地工作池（Run a bounded local worker pool）
 
-> Concurrency becomes useful when every dispatched worker uses the same durable claim and receipt path.
+> 每个派发的工作进程都采用相同的持久化领取和凭据提交流程，并发才真正有用。
 
 **Type:** Build
 **Languages:** Go
-**Prerequisites:** Complete stages 1 through 3; understand their exported types and failure contracts.
+**Prerequisites:** 完成第 1 至 3 阶段，并理解其导出类型和失败契约。
 **Stage:** 4 of 4
-**Time:** ~2 hours
+**Time:** ~2 小时
 
-## What you build
+## 构建目标
 
-Run the whole farm across processes. Implement `stage4.go` in your initialized workspace. The supplied CLI calls your implementation; it does not import the reference solution.
+让整个评估集群跨进程运行。在已初始化的工作区实现 `stage4.go`。随附 CLI 调用你的实现，不导入参考解答。
 
-## Work through the mechanism
+## 理解运行机制
 
-Implement a bounded goroutine pool around an injected callback. A channel carries unique work IDs; at most the configured worker count calls the callback simultaneously. Collect successful Items and sort by ID. If one callback fails, return its error alongside the successes you actually collected. Cancellation stops new useful work and is passed into every callback.
+围绕注入回调实现有并发上限的 goroutine 池。channel 传递唯一工作 ID，同时调用回调的数量最多为配置的工作者数。收集成功的 Item 并按 ID 排序。若一个回调失败，将它的错误与实际收集到的成功结果一起返回。取消操作阻止继续开展新工作，并传入每个回调。
 
-The final `run` command uses this pool to launch operating-system worker processes. Each callback executes this same compiled binary with the worker command. Each process acquires one persisted shard, evaluates its recorded predictions and submits through the current lease. Work runs in bounded waves until all shards finish or every remaining shard has an unexpired owner.
+最终的 `run` 命令用这个池启动操作系统工作进程。每个回调以 worker 命令执行同一个已编译二进制程序；每个进程领取一个持久化分片，评估已记录预测，并使用当前租约提交。工作分批有界运行，直到所有分片完成，或每个剩余分片都有尚未到期的持有者。
 
-For the four-case sample and workers 2, two waves create four short-lived processes. The bound 2 describes simultaneous processes, not total process count. The resulting report shows 3 correct out of 4, complete coverage, the dataset hash, shard owners and actual process IDs. PIDs vary between runs; the scores come from the supplied responses.
+四用例样本配合 workers 2，会分两批创建四个短生命周期进程。上限 2 描述同时运行的进程数，不能当作总进程数。结果报告显示四个答案中三个正确、完整覆盖、数据集哈希、分片持有者和实际进程 ID。PID 每次可能不同，分数来自提供的响应。
 
-The final-stage tests run a delayed old worker alongside a replacement. After the replacement commits, the old process exits with a fencing error and the persisted snapshot remains unchanged. The tests also crash a worker, restart from disk, reject changed datasets and preserve corrupt input for diagnosis. This is same-host coordination, not a multi-machine transport.
+最后一阶段的测试让延迟的旧工作进程与接替者同时运行。接替者提交后，旧进程因版本令牌校验失败退出，持久化快照保持不变。测试还会让进程崩溃、从磁盘恢复、拒绝变化的数据集，并保留损坏输入用于诊断。这些属于同主机协调，不包含跨机器传输。
 
 ```figure
 pj-distributed-eval-farm-4
 ```
 
-## Your contract
+## 实现契约
 
 ```go
 func Parallel(ctx context.Context, ids []string, workers int, run func(context.Context, string) (string, error)) ([]Item, error)
 ```
 
-Keep the public signature and errors in `types.go`. Rejected calls must preserve the caller's prior state. Read [the project API](../../../API.md) for the final artifact's file and process boundaries.
+保留 `types.go` 中的公开签名和错误定义。拒绝调用时，必须保持调用方先前状态不变。阅读[项目 API](../../../API.md)，了解最终交付物的文件与进程边界。
 
-## Implementation hint
+## 实现提示
 
-Only the dispatch goroutine closes the jobs channel. Close results after all workers exit. Give result collection enough capacity or keep draining it after an error to avoid stranding senders.
+只有派发 goroutine 负责关闭 jobs channel；全部工作者退出后再关闭 results。为结果收集保留足够容量，或在出错后继续消费结果，避免发送者阻塞无法退出。
 
-## Verify your work
+## 验证实现
 
-From the repository root:
+从仓库根目录运行：
 
 ```bash
 python3 scripts/project_test.py distributed-eval-farm --stage 4 --path /tmp/distributed-eval-farm-work --strict
 ```
 
-The grader exercises your selected workspace, including the earlier stages. Its reference mode is a separate instructor check and does not earn learner completion.
+评分器检查你选择的工作区，包括前面阶段。参考模式属于独立的教学检查，不计为学习者完成。
 
-## Investigate a failure
+## 检查失败边界
 
-Run the sample with workers 1 and 2 and compare coverage and receipts, not wall-clock speed. Try workers 0 and a canceled context. Explain why a callback that ignores context can still delay pool shutdown.
+分别用 workers 1 和 2 运行样本，比较覆盖情况与凭据，不以实际运行速度作为结论。尝试 workers 0 和已取消的 context，说明为何忽略 context 的回调仍可能延迟工作池关闭。
 
-## Sources and limits
+## 来源与限制
 
-Study the standard-library [os package](https://pkg.go.dev/os), [context](https://pkg.go.dev/context) and [Go pipelines guide](https://go.dev/blog/pipelines) as needed. These exercises and samples are original. Process recovery is demonstrated on one host; the README names the filesystem and evaluation limits you must preserve when adapting the artifact.
+按需学习标准库的 [os 包](https://pkg.go.dev/os)、[context](https://pkg.go.dev/context) 和 [Go 流水线指南](https://go.dev/blog/pipelines)。练习与样本均为原创。进程恢复只在单主机范围演示；改造交付物时，应保留 README 中明确列出的文件系统与评估限制。

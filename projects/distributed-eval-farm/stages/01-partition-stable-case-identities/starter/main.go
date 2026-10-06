@@ -21,15 +21,15 @@ func runCLI() error {
 	}
 	command := os.Args[1]
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
-	directory := flags.String("store", "farm-data", "persistent same-host directory")
-	input := flags.String("input", "samples/cases.json", "recorded prediction JSON array")
-	shards := flags.Int("shards", 4, "fixed partition count")
-	workers := flags.Int("workers", 2, "maximum concurrent worker processes")
-	worker := flags.String("worker-id", "manual-worker", "lease owner")
-	now := flags.Int64("now-ms", -1, "logical test clock; default is wall-clock milliseconds")
-	ttl := flags.Int64("lease-ms", 30000, "claim duration")
-	delay := flags.Int64("delay-ms", 0, "injected delay after claim for failure experiments")
-	crash := flags.Bool("crash-after-claim", false, "abruptly exit86 after durable claim")
+	directory := flags.String("store", "farm-data", "同主机持久化目录")
+	input := flags.String("input", "samples/cases.json", "已记录预测的 JSON 数组")
+	shards := flags.Int("shards", 4, "固定分片数")
+	workers := flags.Int("workers", 2, "最大并发工作进程数")
+	worker := flags.String("worker-id", "manual-worker", "租约持有者")
+	now := flags.Int64("now-ms", -1, "测试用逻辑时钟；默认使用实际时钟的毫秒值")
+	ttl := flags.Int64("lease-ms", 30000, "领取后的租约时长")
+	delay := flags.Int64("delay-ms", 0, "领取后注入的延迟，用于故障实验")
+	crash := flags.Bool("crash-after-claim", false, "领取信息持久化后立即以 86 退出")
 	if err := flags.Parse(os.Args[2:]); err != nil {
 		return err
 	}

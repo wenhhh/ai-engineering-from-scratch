@@ -1,57 +1,57 @@
-# Partition stable case identities
+# 按稳定用例标识分片（Partition stable case identities）
 
-> A restarted evaluation should know which cases belong to each shard before any worker starts.
+> 恢复后的评估应在任何工作进程启动之前，明确每个分片包含哪些用例。
 
 **Type:** Build
 **Languages:** Go
-**Prerequisites:** Go structs, pointers, errors, JSON files and a shell; complete earlier stages in order.
+**Prerequisites:** Go 结构体、指针、错误、JSON 文件和 shell；按顺序完成前面阶段。
 **Stage:** 1 of 4
-**Time:** ~2 hours
+**Time:** ~2 小时
 
-## What you build
+## 构建目标
 
-Make dataset placement reproducible. Implement `stage1.go` in your initialized workspace. The supplied CLI calls your implementation; it does not import the reference solution.
+使数据集分配可复现。在已初始化的工作区实现 `stage1.go`。随附 CLI 调用你的实现，不导入参考解答。
 
-## Work through the mechanism
+## 理解运行机制
 
-Partitioning assigns identifiers to buckets. Start the FNV-1a32 hash at 2166136261, XOR each UTF-8 byte and multiply by 16777619 with 32-bit wraparound. Take hash modulo shard count. Go's `hash/fnv` implements this primitive; the learning work is defining and testing the identity contract around it.
+分片把标识符分配到桶。FNV-1a32 从 2166136261 开始，对每个 UTF-8 字节执行异或，再乘以 16777619，并按 32 位回绕，最后对分片数取模。Go 的 `hash/fnv` 实现了这一原语，学习重点在于定义并测试其外围的标识契约。
 
-With four shards, the sample identifiers land as case-d in 0, case-c in 1, case-b in 2 and case-a in 3. Reordering the input changes each bucket's local order but never an identifier's bucket. Do not assert that every bucket has equal size: deterministic assignment is not a load-balancing guarantee.
+四分片情况下，样本标识符分别落入 case-d→0、case-c→1、case-b→2、case-a→3。重新排列输入会改变桶内顺序，但不会改变某个标识符所属的桶。不要断言每个桶大小相同：确定性分配不保证负载均衡。
 
-Reject empty identifiers, duplicates and shard counts outside 1..1024. The supplied persistent store also fingerprints the ordered input records, including prompts, expected answers and recorded responses. A changed prediction or shard count needs a different store. Otherwise a resumed run could combine results from two experiments while keeping one apparent dataset name.
+拒绝空标识符、重复标识符，以及超出 1..1024 的分片数。随附持久化存储还会对有序输入记录计算指纹，包括提示词、预期答案和已记录响应。预测或分片数发生变化时，需要使用另一个存储，否则恢复的运行可能把两次实验的结果混在一起，却仍沿用一个表面上的数据集名称。
 
-Empty partitions need no lease and are omitted from the stored active shard list. Coverage still counts every actual case. A sample with one record and four buckets has one active shard, not four artificial completed tasks.
+空分区无需租约，也不会加入持久化的活动分片列表；覆盖率仍计算每个实际用例。一个记录、四个桶的样本只有一个活动分片，不会凭空生成四个已完成任务。
 
 ```figure
 pj-distributed-eval-farm-1
 ```
 
-## Your contract
+## 实现契约
 
 ```go
 func Partition(ids []string, shards int) ([][]string, error)
 ```
 
-Keep the public signature and errors in `types.go`. Rejected calls must preserve the caller's prior state. Read [the project API](../../../API.md) for the final artifact's file and process boundaries.
+保留 `types.go` 中的公开签名和错误定义。拒绝调用时，必须保持调用方先前状态不变。阅读[项目 API](../../../API.md)，了解最终交付物的文件与进程边界。
 
-## Implementation hint
+## 实现提示
 
-Allocate all requested buckets first, track seen identifiers, hash bytes and append to exactly one bucket. Keep IDs intact; normalization can merge distinct cases.
+先分配请求的全部桶，跟踪已经出现的标识符，对字节计算哈希，并将每项追加到恰好一个桶。保持 ID 原样，规范化可能合并原本不同的用例。
 
-## Verify your work
+## 验证实现
 
-From the repository root:
+从仓库根目录运行：
 
 ```bash
 python3 scripts/project_test.py distributed-eval-farm --stage 1 --path /tmp/distributed-eval-farm-work --strict
 ```
 
-The grader exercises your selected workspace, including the earlier stages. Its reference mode is a separate instructor check and does not earn learner completion.
+评分器检查你选择的工作区，包括前面阶段。参考模式属于独立的教学检查，不计为学习者完成。
 
-## Investigate a failure
+## 检查失败边界
 
-Partition the sample into 4 and 3 buckets. Which case IDs move? Explain why changing only a prompt also changes the run fingerprint even though its shard assignment remains stable.
+分别将样本划为 4 个和 3 个桶。哪些用例 ID 会移动？说明为何即使分片归属不变，只修改提示词也会改变整次运行的指纹。
 
-## Sources and limits
+## 来源与限制
 
-Study the standard-library [os package](https://pkg.go.dev/os), [context](https://pkg.go.dev/context) and [Go pipelines guide](https://go.dev/blog/pipelines) as needed. These exercises and samples are original. Process recovery is demonstrated on one host; the README names the filesystem and evaluation limits you must preserve when adapting the artifact.
+按需学习标准库的 [os 包](https://pkg.go.dev/os)、[context](https://pkg.go.dev/context) 和 [Go 流水线指南](https://go.dev/blog/pipelines)。练习与样本均为原创。进程恢复只在单主机范围演示；改造交付物时，应保留 README 中明确列出的文件系统与评估限制。
