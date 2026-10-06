@@ -45,10 +45,6 @@
   ],
   "pendingMCPALessons": [],
   "pendingProjects": [
-    "rust-agent-shell",
-    "sandbox-ladder",
-    "self-improving-skill-loop",
-    "semantic-notes-search",
     "skill-installer",
     "skill-router",
     "skill-scanner",
@@ -67,7 +63,7 @@
   "pendingAssessments": [],
   "otherPendingScope": [
     "MCPA 学习路线剩余考试展示枚举及认证目录新增界面文案；机器字段保留，需在渲染层汉化",
-    "剩余 18 个实践项目页面、元数据与各阶段材料；每批处理四项",
+    "剩余 14 个实践项目页面、元数据与各阶段材料；每批处理四项",
     "已译项目的中文新录屏、共享项目界面及浏览器视觉验收；历史英文记录保持不变",
     "运行环境组合及可选SDK验证缺口以pendingProjectValidation为准；已完成的工作区与Go／Rust验证见completedProjectValidation",
     "新增维护脚本及其说明性注释；已登记上游问题仍待单独修正"
@@ -1300,56 +1296,56 @@
     }
   ],
   "validation": {
-    "batch": "2026-10-07-17",
-    "status": "passed-with-explicit-language-and-visual-boundaries",
-    "nodeTests": 549,
-    "pythonProjectTests": 238,
+    "batch": "2026-10-07-18",
+    "status": "passed-with-explicit-runtime-and-visual-gaps",
+    "nodeTests": 588,
+    "pythonProjectTests": 251,
     "siteBuildExit": 0,
     "strictProjectsBuildExit": 0,
     "translatedProjects": [
-      "rag-freshness-pipeline",
-      "report-judge",
-      "research-report-agent",
-      "retrieval-evaluation-lab"
+      "rust-agent-shell",
+      "sandbox-ladder",
+      "self-improving-skill-loop",
+      "semantic-notes-search"
     ],
-    "projectStages": 19,
-    "interactiveMechanisms": 20,
+    "projectStages": 16,
     "referenceStageTestsPerVersion": {
-      "rag-freshness-pipeline": 23,
-      "report-judge": 28,
-      "research-report-agent": 82,
-      "retrieval-evaluation-lab": 21
+      "rust-agent-shell": 32,
+      "sandbox-ladder": 20,
+      "self-improving-skill-loop": 25,
+      "semantic-notes-search": 27
     },
-    "pairedReferenceTestExecutions": 308,
-    "ordinaryPairedCLIRuns": 58,
-    "cliScenarioPairs": 29,
-    "naturalResearchCLIRuns": 2,
+    "pairedReferenceTestExecutions": 208,
+    "ordinaryCLIRuns": 64,
+    "cliScenarioPairs": 32,
+    "nativeGrammarProbeExecutions": 2,
     "newLearnerWorkspaceChecks": 4,
     "referenceCertificateEligibility": false,
-    "newFigureAndPageRegressionTests": 45,
-    "newProjectContractRegressionTests": 15,
+    "newFigureAndBehaviorRegressionTests": 39,
+    "newContractEvidenceRegressionTests": 13,
     "strictMarkdownFiles": 26,
-    "unchangedPriorContentReceipts": 1180,
-    "registeredProjectFileReceipts": 172,
-    "translatedProjectSourceFiles": 86,
+    "unchangedPriorContentReceipts": 1352,
+    "registeredProjectFileReceipts": 126,
+    "translatedProjectSourceFiles": 57,
     "retainedOriginalRecordingFiles": 24,
     "sourceWhitespaceCheckExit": 0,
     "phaseStructureLessons": 523,
     "certificationStructureLessons": 67,
     "bookTestsIncluded": false,
-    "executionReceipt": "docs/validation/2026-10-07-batch17.json",
-    "logDirectory": ".git/zh-sync-20261007-batch17/",
+    "executionReceipt": "docs/validation/2026-10-07-batch18.json",
+    "logDirectory": ".git/zh-sync-20261007-batch18/",
     "limits": [
-      "参考阶段验收为原版/译版各154项，合计308次，零跳过；只使用solution模式，不授予学习者资格。",
-      "29种配对CLI场景合计58次；另有2次自然计时研究报告运行。注入测试时钟和UUID的对照只验证确定性契约，真实运行ID、时间戳与耗时另存，不宣称其逐字节相同。",
-      "配对机器标准输出、JSON、快照和变化清单完整一致；HTML精确逆转登记的展示文字后一致。错误堆栈原样保存，路径/行号不同者比较最终异常行。",
-      "研究报告完整公开评估重复得到87.5/100，仍属于已签入公开夹具结果；不能证明未见数据上的泛化。",
-      "原始语料、问题、标签、提示词、规划模板、通信字段与评分规则不翻译，避免改变词汇检索和回放哈希。纯中文研究查询未获得检索结果，已明确记录语言边界。",
-      "图表评分权重/缺失标注默认值和删除句子后的静态状态与实际实现不同，已加可见说明并复现，原算法未改。部分预算在工作后扣除，不能作为事前资源准入保证。",
-      "本批四个新建工作区实测首阶段预期失败及重新初始化保留修改；没有改写用户作业。",
-      "未调用外部模型、未执行在线LiveModel互操作和安全验收；未验证可选SDK、浏览器布局/全部动画、新中文录屏、电子书、全量训练或生产系统保证。",
-      "任务日期使用2026-10-07；远端设备原始UTC时钟仍返回2026-10-06，证据保留原值，没有改写时间记录。",
-      "没有远端推送或部署；四份生成差异未混入源码提交。"
+      "四项目原版/译版各104项必需阶段测试，208次配对执行；不将构建、辅助子进程或重复回归叠加为项目测试。",
+      "32情景两版共64次CLI运行；机器标准输出和完整JSON/JSONL/规则/SKILL草稿文件逐字节一致，原始失败堆栈分别保存，仅在路径/行号不同的情况下比较明确末行异常。",
+      "另编译并执行两个Rust原生语法探针，read缺参与pwd附参均被拒绝。该执行不能证明操作系统沙箱或恶意并发替换安全。",
+      "Rust循环逐行刷新，但Python适配器capture_output在进程完成后输出凭据。not-executed只说明未收到响应，不证明动作未发生。",
+      "Docker未安装，未执行容器或微型虚拟机探针；图表观察开关为手动输入。",
+      "技能审批与导出仅在本批临时目录执行；正确摘要保留旧文件，错误摘要不写入。没有安装、启用或修改用户技能。导出SKILL.md的代理行为指令保持原值。",
+      "内容/分组隔离不自动去重同一分区中的支持样本；两条重复开发记录抬高支持数的既有行为保持可见。",
+      "纯词汇Unicode匹配不等于中文分词或语义理解；图中小写转换和别名简化与实际casefold差异已测试并说明。",
+      "Query terms指标名称被既有测试作为定位键，保留精确英文名称并附中文解释；没有修改原有消费者断言。",
+      "四个新建、仅本批拥有的学习者工作区验证了未实现预期失败和重新初始化保留修改。没有给参考实现授予学习者证书。",
+      "历史24份媒体保持原样；未做中文新录屏、浏览器逐页排版及全部动画状态、书籍构建、全量训练、外部模型/网络调用、SDK验证或部署。"
     ]
   },
   "pendingAssessmentQuestions": 0,
@@ -2052,493 +2048,445 @@
           "批次日期使用会话日期2026-10-07；设备报告的时钟与此不同，原始日志和证据保留设备时间，不回写虚构时间戳。"
         ]
       }
+    },
+    {
+      "batch": "2026-10-07-17",
+      "validation": {
+        "batch": "2026-10-07-17",
+        "status": "passed-with-explicit-language-and-visual-boundaries",
+        "nodeTests": 549,
+        "pythonProjectTests": 238,
+        "siteBuildExit": 0,
+        "strictProjectsBuildExit": 0,
+        "translatedProjects": [
+          "rag-freshness-pipeline",
+          "report-judge",
+          "research-report-agent",
+          "retrieval-evaluation-lab"
+        ],
+        "projectStages": 19,
+        "interactiveMechanisms": 20,
+        "referenceStageTestsPerVersion": {
+          "rag-freshness-pipeline": 23,
+          "report-judge": 28,
+          "research-report-agent": 82,
+          "retrieval-evaluation-lab": 21
+        },
+        "pairedReferenceTestExecutions": 308,
+        "ordinaryPairedCLIRuns": 58,
+        "cliScenarioPairs": 29,
+        "naturalResearchCLIRuns": 2,
+        "newLearnerWorkspaceChecks": 4,
+        "referenceCertificateEligibility": false,
+        "newFigureAndPageRegressionTests": 45,
+        "newProjectContractRegressionTests": 15,
+        "strictMarkdownFiles": 26,
+        "unchangedPriorContentReceipts": 1180,
+        "registeredProjectFileReceipts": 172,
+        "translatedProjectSourceFiles": 86,
+        "retainedOriginalRecordingFiles": 24,
+        "sourceWhitespaceCheckExit": 0,
+        "phaseStructureLessons": 523,
+        "certificationStructureLessons": 67,
+        "bookTestsIncluded": false,
+        "executionReceipt": "docs/validation/2026-10-07-batch17.json",
+        "logDirectory": ".git/zh-sync-20261007-batch17/",
+        "limits": [
+          "参考阶段验收为原版/译版各154项，合计308次，零跳过；只使用solution模式，不授予学习者资格。",
+          "29种配对CLI场景合计58次；另有2次自然计时研究报告运行。注入测试时钟和UUID的对照只验证确定性契约，真实运行ID、时间戳与耗时另存，不宣称其逐字节相同。",
+          "配对机器标准输出、JSON、快照和变化清单完整一致；HTML精确逆转登记的展示文字后一致。错误堆栈原样保存，路径/行号不同者比较最终异常行。",
+          "研究报告完整公开评估重复得到87.5/100，仍属于已签入公开夹具结果；不能证明未见数据上的泛化。",
+          "原始语料、问题、标签、提示词、规划模板、通信字段与评分规则不翻译，避免改变词汇检索和回放哈希。纯中文研究查询未获得检索结果，已明确记录语言边界。",
+          "图表评分权重/缺失标注默认值和删除句子后的静态状态与实际实现不同，已加可见说明并复现，原算法未改。部分预算在工作后扣除，不能作为事前资源准入保证。",
+          "本批四个新建工作区实测首阶段预期失败及重新初始化保留修改；没有改写用户作业。",
+          "未调用外部模型、未执行在线LiveModel互操作和安全验收；未验证可选SDK、浏览器布局/全部动画、新中文录屏、电子书、全量训练或生产系统保证。",
+          "任务日期使用2026-10-07；远端设备原始UTC时钟仍返回2026-10-06，证据保留原值，没有改写时间记录。",
+          "没有远端推送或部署；四份生成差异未混入源码提交。"
+        ]
+      }
     }
   ],
   "latestBatch": {
-    "id": "2026-10-07-17",
+    "id": "2026-10-07-18",
     "completedProjects": [
-      "rag-freshness-pipeline",
-      "report-judge",
-      "research-report-agent",
-      "retrieval-evaluation-lab"
-    ],
-    "nextWorkType": "project-translation",
-    "nextWorkItem": "projects/rust-agent-shell/README.md",
-    "nextProjects": [
       "rust-agent-shell",
       "sandbox-ladder",
       "self-improving-skill-loop",
       "semantic-notes-search"
     ],
-    "report": "docs/UPSTREAM_SYNC_2026-10-07_BATCH17.md",
+    "nextWorkType": "project-translation",
+    "nextWorkItem": "projects/skill-installer/README.md",
+    "nextProjects": [
+      "skill-installer",
+      "skill-router",
+      "skill-scanner",
+      "skill-validator"
+    ],
+    "report": "docs/UPSTREAM_SYNC_2026-10-07_BATCH18.md",
     "referenceStageTestsPerVersion": {
-      "rag-freshness-pipeline": 23,
-      "report-judge": 28,
-      "research-report-agent": 82,
-      "retrieval-evaluation-lab": 21
+      "rust-agent-shell": 32,
+      "sandbox-ladder": 20,
+      "self-improving-skill-loop": 25,
+      "semantic-notes-search": 27
     },
     "executionValidation": {
       "projects": [
         {
-          "project": "rag-freshness-pipeline",
-          "referenceTestsPerVersion": 23,
+          "project": "rust-agent-shell",
+          "referenceTestsPerVersion": 32,
           "referenceAllStagesPassed": true,
           "certificateEligible": false,
           "freshStarterInitializationChecked": true,
           "reinitializationPreservationChecked": true
         },
         {
-          "project": "report-judge",
-          "referenceTestsPerVersion": 28,
+          "project": "sandbox-ladder",
+          "referenceTestsPerVersion": 20,
           "referenceAllStagesPassed": true,
           "certificateEligible": false,
           "freshStarterInitializationChecked": true,
           "reinitializationPreservationChecked": true
         },
         {
-          "project": "research-report-agent",
-          "referenceTestsPerVersion": 82,
+          "project": "self-improving-skill-loop",
+          "referenceTestsPerVersion": 25,
           "referenceAllStagesPassed": true,
           "certificateEligible": false,
           "freshStarterInitializationChecked": true,
           "reinitializationPreservationChecked": true
         },
         {
-          "project": "retrieval-evaluation-lab",
-          "referenceTestsPerVersion": 21,
+          "project": "semantic-notes-search",
+          "referenceTestsPerVersion": 27,
           "referenceAllStagesPassed": true,
           "certificateEligible": false,
           "freshStarterInitializationChecked": true,
           "reinitializationPreservationChecked": true
         }
       ],
-      "pairedCLIRuns": 58,
-      "naturalResearchCLIRuns": 2,
+      "cliRuns": 64,
       "outputs": [
         {
-          "project": "rag-freshness-pipeline",
-          "scenario": "initial-ingest",
-          "exit": 0,
+          "project": "rust-agent-shell",
+          "scenario": "sample",
+          "expectedExit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "errorComparison": "exact-bytes",
-          "files": [
-            "index.json",
-            "index.json.lock"
-          ],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "natural"
+          "lastExceptionEqual": false,
+          "allArtifactBytesEqual": true
         },
         {
-          "project": "rag-freshness-pipeline",
-          "scenario": "old-query",
-          "exit": 0,
+          "project": "rust-agent-shell",
+          "scenario": "after-quit",
+          "expectedExit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "errorComparison": "exact-bytes",
-          "files": [
-            "index.json",
-            "index.json.lock"
-          ],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "natural"
+          "lastExceptionEqual": false,
+          "allArtifactBytesEqual": true
         },
         {
-          "project": "rag-freshness-pipeline",
-          "scenario": "update-and-delete",
-          "exit": 0,
+          "project": "rust-agent-shell",
+          "scenario": "budget",
+          "expectedExit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "errorComparison": "exact-bytes",
-          "files": [
-            "index.json",
-            "index.json.lock"
-          ],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "natural"
+          "lastExceptionEqual": false,
+          "allArtifactBytesEqual": true
         },
         {
-          "project": "rag-freshness-pipeline",
-          "scenario": "new-query",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "errorComparison": "exact-bytes",
-          "files": [
-            "index.json",
-            "index.json.lock"
-          ],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "natural"
-        },
-        {
-          "project": "rag-freshness-pipeline",
-          "scenario": "expired-query",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "errorComparison": "exact-bytes",
-          "files": [
-            "index.json",
-            "index.json.lock"
-          ],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "natural"
-        },
-        {
-          "project": "rag-freshness-pipeline",
-          "scenario": "future-query",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "errorComparison": "exact-bytes",
-          "files": [
-            "index.json",
-            "index.json.lock"
-          ],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "natural"
-        },
-        {
-          "project": "rag-freshness-pipeline",
-          "scenario": "stale-write",
-          "exit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": false,
-          "errorComparison": "exact-final-exception-line; raw stacks retained",
-          "files": [
-            "index.json",
-            "index.json.lock"
-          ],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "natural"
-        },
-        {
-          "project": "rag-freshness-pipeline",
-          "scenario": "duplicate-write",
-          "exit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": false,
-          "errorComparison": "exact-final-exception-line; raw stacks retained",
-          "files": [
-            "index.json",
-            "index.json.lock"
-          ],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "natural"
-        },
-        {
-          "project": "rag-freshness-pipeline",
-          "scenario": "unicode-ingest",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "errorComparison": "exact-bytes",
-          "files": [
-            "index.json",
-            "index.json.lock"
-          ],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "natural"
-        },
-        {
-          "project": "rag-freshness-pipeline",
-          "scenario": "unicode-query",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "errorComparison": "exact-bytes",
-          "files": [
-            "index.json",
-            "index.json.lock"
-          ],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "natural"
-        },
-        {
-          "project": "rag-freshness-pipeline",
-          "scenario": "delete-all",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "errorComparison": "exact-bytes",
-          "files": [
-            "index.json",
-            "index.json.lock"
-          ],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "natural"
-        },
-        {
-          "project": "retrieval-evaluation-lab",
-          "scenario": "baseline",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "errorComparison": "exact-bytes",
-          "files": [
-            "report.json"
-          ],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "natural"
-        },
-        {
-          "project": "retrieval-evaluation-lab",
-          "scenario": "regression-gate",
-          "exit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "errorComparison": "exact-bytes",
-          "files": [
-            "report.json"
-          ],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "natural"
-        },
-        {
-          "project": "retrieval-evaluation-lab",
-          "scenario": "cutoff-one",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "errorComparison": "exact-bytes",
-          "files": [
-            "report.json"
-          ],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "natural"
-        },
-        {
-          "project": "retrieval-evaluation-lab",
-          "scenario": "bad-cutoff",
-          "exit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": false,
-          "errorComparison": "exact-final-exception-line; raw stacks retained",
-          "files": [],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "natural"
-        },
-        {
-          "project": "retrieval-evaluation-lab",
-          "scenario": "duplicate",
-          "exit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": false,
-          "errorComparison": "exact-final-exception-line; raw stacks retained",
-          "files": [],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "natural"
-        },
-        {
-          "project": "retrieval-evaluation-lab",
-          "scenario": "missing-query",
-          "exit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": false,
-          "errorComparison": "exact-final-exception-line; raw stacks retained",
-          "files": [],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "natural"
-        },
-        {
-          "project": "research-report-agent",
-          "scenario": "before",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "errorComparison": "exact-bytes",
-          "files": [
-            "before/report.json",
-            "before/trace.json",
-            "before/report.html"
-          ],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "injected-test-clock-and-uuid"
-        },
-        {
-          "project": "research-report-agent",
-          "scenario": "after",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "errorComparison": "exact-bytes",
-          "files": [
-            "after/report.json",
-            "after/trace.json",
-            "after/report.html",
-            "after/changes.json"
-          ],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "injected-test-clock-and-uuid"
-        },
-        {
-          "project": "research-report-agent",
-          "scenario": "replay",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "errorComparison": "exact-bytes",
-          "files": [
-            "replay/report.json",
-            "replay/trace.json",
-            "replay/report.html"
-          ],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "injected-test-clock-and-uuid"
-        },
-        {
-          "project": "research-report-agent",
-          "scenario": "replay-fallback",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "errorComparison": "exact-bytes",
-          "files": [
-            "replay-fallback/report.json",
-            "replay-fallback/trace.json",
-            "replay-fallback/report.html"
-          ],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "injected-test-clock-and-uuid"
-        },
-        {
-          "project": "research-report-agent",
-          "scenario": "chinese-empty",
-          "exit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "errorComparison": "exact-bytes",
-          "files": [
-            "chinese-empty/report.json",
-            "chinese-empty/trace.json",
-            "chinese-empty/report.html"
-          ],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "injected-test-clock-and-uuid"
-        },
-        {
-          "project": "research-report-agent",
-          "scenario": "tiny-budget",
-          "exit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "errorComparison": "exact-bytes",
-          "files": [
-            "tiny-budget/report.json",
-            "tiny-budget/trace.json",
-            "tiny-budget/report.html"
-          ],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "injected-test-clock-and-uuid"
-        },
-        {
-          "project": "research-report-agent",
-          "scenario": "public-eval",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "errorComparison": "exact-bytes",
-          "files": [],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "natural"
-        },
-        {
-          "project": "report-judge",
-          "scenario": "original",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "errorComparison": "exact-bytes",
-          "files": [
-            "original.json",
-            "original.html"
-          ],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "natural"
-        },
-        {
-          "project": "report-judge",
-          "scenario": "no-labels",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "errorComparison": "exact-bytes",
-          "files": [
-            "no-labels.json",
-            "no-labels.html"
-          ],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "natural"
-        },
-        {
-          "project": "report-judge",
-          "scenario": "empty",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "errorComparison": "exact-bytes",
-          "files": [
-            "empty.json",
-            "empty.html"
-          ],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "natural"
-        },
-        {
-          "project": "report-judge",
+          "project": "rust-agent-shell",
           "scenario": "unicode",
-          "exit": 0,
+          "expectedExit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "errorComparison": "exact-bytes",
-          "files": [
-            "unicode.json",
-            "unicode.html"
-          ],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "natural"
+          "lastExceptionEqual": false,
+          "allArtifactBytesEqual": true
         },
         {
-          "project": "report-judge",
-          "scenario": "research-after",
-          "exit": 0,
+          "project": "rust-agent-shell",
+          "scenario": "symlink",
+          "expectedExit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "errorComparison": "exact-bytes",
-          "files": [
-            "research-after.json",
-            "research-after.html"
-          ],
-          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
-          "clockMode": "natural"
+          "lastExceptionEqual": false,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "rust-agent-shell",
+          "scenario": "oversized",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "lastExceptionEqual": false,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "rust-agent-shell",
+          "scenario": "control-character",
+          "expectedExit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": false,
+          "lastExceptionEqual": true,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "rust-agent-shell",
+          "scenario": "duplicate-id",
+          "expectedExit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": false,
+          "lastExceptionEqual": true,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "sandbox-ladder",
+          "scenario": "default",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "lastExceptionEqual": false,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "sandbox-ladder",
+          "scenario": "process",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "lastExceptionEqual": false,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "sandbox-ladder",
+          "scenario": "kernel-enough",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "lastExceptionEqual": false,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "sandbox-ladder",
+          "scenario": "kernel-underbudget",
+          "expectedExit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": false,
+          "lastExceptionEqual": true,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "sandbox-ladder",
+          "scenario": "duplicate-key",
+          "expectedExit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": false,
+          "lastExceptionEqual": true,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "sandbox-ladder",
+          "scenario": "invalid-boolean",
+          "expectedExit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": false,
+          "lastExceptionEqual": true,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "sandbox-ladder",
+          "scenario": "preview",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "lastExceptionEqual": false,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "sandbox-ladder",
+          "scenario": "reject-kernel-preview",
+          "expectedExit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": false,
+          "lastExceptionEqual": true,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "self-improving-skill-loop",
+          "scenario": "sample",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "lastExceptionEqual": false,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "self-improving-skill-loop",
+          "scenario": "approve",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "lastExceptionEqual": false,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "self-improving-skill-loop",
+          "scenario": "wrong-approval",
+          "expectedExit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": false,
+          "lastExceptionEqual": true,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "self-improving-skill-loop",
+          "scenario": "export-draft",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "lastExceptionEqual": false,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "self-improving-skill-loop",
+          "scenario": "content-leak",
+          "expectedExit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": false,
+          "lastExceptionEqual": true,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "self-improving-skill-loop",
+          "scenario": "group-leak",
+          "expectedExit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": false,
+          "lastExceptionEqual": true,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "self-improving-skill-loop",
+          "scenario": "dataset-audit",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "lastExceptionEqual": false,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "self-improving-skill-loop",
+          "scenario": "duplicate-support",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "lastExceptionEqual": false,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "semantic-notes-search",
+          "scenario": "sample",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "lastExceptionEqual": false,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "semantic-notes-search",
+          "scenario": "no-alias",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "lastExceptionEqual": false,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "semantic-notes-search",
+          "scenario": "accent",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "lastExceptionEqual": false,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "semantic-notes-search",
+          "scenario": "uppercase-alias",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "lastExceptionEqual": false,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "semantic-notes-search",
+          "scenario": "chinese-full",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "lastExceptionEqual": false,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "semantic-notes-search",
+          "scenario": "chinese-partial",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "lastExceptionEqual": false,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "semantic-notes-search",
+          "scenario": "symlink",
+          "expectedExit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": false,
+          "lastExceptionEqual": true,
+          "allArtifactBytesEqual": true
+        },
+        {
+          "project": "semantic-notes-search",
+          "scenario": "oversized",
+          "expectedExit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": false,
+          "lastExceptionEqual": true,
+          "allArtifactBytesEqual": true
         }
       ],
-      "optionalSDKTestsExecuted": 0,
-      "externalModelCalls": false,
+      "nativeGrammarExecutions": 2,
+      "dockerExecuted": false,
+      "networkCallsMade": false,
+      "skillInstalledOrActivated": false,
       "browserVisualValidation": false,
-      "receipt": "docs/validation/2026-10-07-batch17.json"
+      "receipt": "docs/validation/2026-10-07-batch18.json"
     },
     "sourceCommits": [
       {
-        "commit": "c64465465e78641a29b52d3784fa051c38799eab",
-        "subject": "feat(project): translate rag-freshness-pipeline into Chinese"
+        "commit": "c10bd9434ba8c6a11b68fc699f51a035b6c40353",
+        "subject": "feat(project): translate rust-agent-shell into Chinese",
+        "files": 13
       },
       {
-        "commit": "b5b39a581bb26b9ec149f87cb03d4225ed6665a5",
-        "subject": "feat(project): translate report-judge into Chinese"
+        "commit": "e255a7ca40c1f9933886c35a382f263c2e83671a",
+        "subject": "feat(project): translate sandbox-ladder into Chinese",
+        "files": 13
       },
       {
-        "commit": "c598b228ae3123728a94e6404960301f914e1d8e",
-        "subject": "feat(project): translate research-report-agent into Chinese"
+        "commit": "4f790b307fc4a2e927ee86b67bde2a5ee7a0d27a",
+        "subject": "feat(project): translate self-improving-skill-loop into Chinese",
+        "files": 17
       },
       {
-        "commit": "61d9469189e25d92c84d55634ca7b079f0de6420",
-        "subject": "feat(project): translate retrieval-evaluation-lab into Chinese"
+        "commit": "9833e2dbfcdf9efde077f433f9fcf14a249ca80e",
+        "subject": "feat(project): translate semantic-notes-search into Chinese",
+        "files": 14
       },
       {
-        "commit": "c9e9c4f8430f436f37f405779cb108a647acec8a",
-        "subject": "test(i18n): preserve batch17 research and retrieval contracts"
+        "commit": "7be579323111ae3688ed91ce9ceb0be668db095d",
+        "subject": "test(i18n): preserve batch18 execution and translation contracts",
+        "files": 5
       }
     ]
   },
@@ -2656,6 +2604,56 @@
       "description": "gather与write先执行工作后才调用budget.charge；预算计数限制不能解释为这些操作执行前的准入保证。两步预算下gather已被调用后才失败，模块译注与测试保留此边界。",
       "evidence": "scripts/test_project_translation_batch17.py::Batch17TranslationTests.test_pipeline_budget_note_matches_work_before_gather_charge",
       "localizedNotice": "译注：gather 与 write 在完成相应工作后才扣预算；不能将其当作事前资源预留保证。",
+      "status": "unresolved-preserved-with-visible-warning",
+      "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca"
+    },
+    {
+      "id": "skill-proposer-duplicate-content-support",
+      "kind": "independent-support-boundary",
+      "path": "projects/self-improving-skill-loop/solution/propose.py",
+      "description": "内容和分组划分避免跨分区泄漏，但保留同一分区内的重复记录。propose 逐记录累计支持，不同 ID 的同一规范化消息可达到 min_support=2。独立样本支持需要额外去重。",
+      "evidence": "site/test_project_translation_batch18.js::duplicated development content still inflates proposer support and remains disclosed",
+      "localizedNotice": "译注：当前实现按记录累计支持，同一分区内的重复内容未自动去重。两个不同 ID 的重复消息可能满足 min_support=2；因此上文的“独立支持”需要额外的数据去重保证。此限制保留原算法，并在汉化回归中复现。",
+      "status": "unresolved-preserved-with-visible-warning",
+      "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca"
+    },
+    {
+      "id": "rust-shell-figure-argument-grammar",
+      "kind": "figure-implementation-scope-difference",
+      "path": "site/figures/projects/rust-agent-shell.js",
+      "description": "图中 read 缺参与 pwd extra 显示接受，而两个实际 Rust 二进制探针均返回 rejected；图也不执行真实文件、符号链接或持久会话检查。",
+      "evidence": "site/test_project_translation_batch18.js::native Rust rejects missing or extra arguments that the teaching figure simplifies",
+      "localizedNotice": "图表边界：这是单步语法与预算示意，不访问文件、不解析符号链接，也没有持久会话。它对 read 缺参或 pwd 附参的判断与真实 Rust 解析器不同；错误枚举和样本命令保留英文，实际边界以程序测试为准。",
+      "status": "unresolved-preserved-with-visible-warning",
+      "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca"
+    },
+    {
+      "id": "skill-loop-figure-casefold-leakage",
+      "kind": "figure-implementation-scope-difference",
+      "path": "site/figures/projects/self-improving-skill-loop.js",
+      "description": "图用 JavaScript 小写转换，对 Straße/STRASSE 不报告内容相同；Python NFKC+casefold 指纹审计会报告泄漏。",
+      "evidence": "site/test_project_translation_batch18.js::skill graph lowercasing discrepancy is reproducible against actual casefold audit",
+      "localizedNotice": "图表边界：只演示两条消息与手填正确性数组，不执行真实候选生成和文件晋升。JavaScript 小写转换不等同于 Python casefold；如 Straße 与 STRASSE，图中可能漏报实现能识别的内容重复。",
+      "status": "unresolved-preserved-with-visible-warning",
+      "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca"
+    },
+    {
+      "id": "notes-figure-alias-canonicalization",
+      "kind": "figure-implementation-scope-difference",
+      "path": "site/figures/projects/semantic-notes-search.js",
+      "description": "图没有完整规范化别名键，且使用 lowercase 而非 casefold。大写 RELEASE=DEPLOY 和 Straße/strasse 情景在图中不命中，实际 Python 索引返回结果。",
+      "evidence": "site/test_project_translation_batch18.js::notes graph unnormalized alias keys differ from complete Python normalization",
+      "localizedNotice": "图表边界：采用简化小写转换，且别名键没有执行完整规范化；大写别名或 Straße／STRASSE 可能与 Python 的 casefold 结果不同。图上编号排序也不同于文件 ID 排序，精度与输入词项均按各自实现保留。 指标 Query terms 表示查询词项数，保留该名称供既有消费者定位。",
+      "status": "unresolved-preserved-with-visible-warning",
+      "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca"
+    },
+    {
+      "id": "skill-split-doc-id-versus-content-hash",
+      "kind": "source-description-drift",
+      "path": "projects/self-improving-skill-loop/stages/01-dataset/docs/en.md",
+      "description": "上游阶段开头仍描述按稳定 ID 哈希分区；当前实现按内容/分组连通分量的最小内容指纹选择分区。译文保留原描述并在同页说明差异，算法未变。",
+      "evidence": "projects/self-improving-skill-loop/solution/dataset.py::split_cases",
+      "localizedNotice": "译注：上面的 ID 哈希概述来自上游早期描述。当前 split_cases 在合并内容和分组后，使用连通分量中最小的内容指纹选择分区；ID 用于验证身份与确定输出顺序，不能用逐 ID 独立分区替代现实现。",
       "status": "unresolved-preserved-with-visible-warning",
       "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca"
     }
@@ -2809,7 +2807,11 @@
     "rag-freshness-pipeline",
     "report-judge",
     "research-report-agent",
-    "retrieval-evaluation-lab"
+    "retrieval-evaluation-lab",
+    "rust-agent-shell",
+    "sandbox-ladder",
+    "self-improving-skill-loop",
+    "semantic-notes-search"
   ],
   "completedProjectFiles": [
     {
@@ -10756,6 +10758,888 @@
       "upstreamSha256": "7540b2c39990354ce31250742aa2562681bfc80a3bca0bd7e58cc93bdbe0c936",
       "localizedSha256": "4cf9ee60687a4620cf743a93be0f0878f96a128f804c9ce2ffef18aae2f69ffb",
       "status": "translated"
+    },
+    {
+      "path": "projects/rust-agent-shell/README.md",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "70519f83e1cf2b7fd7bbe2ff49d77c8e78ab0882b98bc5447a27b30ff76e4a84",
+      "localizedSha256": "c6b0a0ed115c75caf9339811099c89013d043bac20c4ba1cdd98f30a5fcaea5c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rust-agent-shell/examples/requests.jsonl",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "e5f4da6f2999ea0404cff1c916ac07e9c577a4000ba733e8dfd0bb60152f5722",
+      "localizedSha256": "e5f4da6f2999ea0404cff1c916ac07e9c577a4000ba733e8dfd0bb60152f5722",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/rust-agent-shell/examples/workspace/release.md",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "7a3f865f96cd0dd1e1cff9c459c941f2deefa9ea61d1b60c341f8e36260351aa",
+      "localizedSha256": "7a3f865f96cd0dd1e1cff9c459c941f2deefa9ea61d1b60c341f8e36260351aa",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/rust-agent-shell/media/output.gif",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "7aeaaf6c268665c447d47062a5d49ebb2e1887c45ab55f05d2216a91257d1c7a",
+      "localizedSha256": "7aeaaf6c268665c447d47062a5d49ebb2e1887c45ab55f05d2216a91257d1c7a",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/rust-agent-shell/media/output.json",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "98fedbfceb71e601d4eb3615eeaa116446c0f1ce653ff7297d7bb2caddd15eef",
+      "localizedSha256": "98fedbfceb71e601d4eb3615eeaa116446c0f1ce653ff7297d7bb2caddd15eef",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/rust-agent-shell/media/output.png",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "e444eaa114c622ea49dfdc8ea38bc414d528ee3e5a2ad271ab8a98176e368cad",
+      "localizedSha256": "e444eaa114c622ea49dfdc8ea38bc414d528ee3e5a2ad271ab8a98176e368cad",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/rust-agent-shell/media/run.gif",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "83673b941d128cdea48f804a6874114d9e39ebccc8e80b7d4209374a2be2fbb5",
+      "localizedSha256": "83673b941d128cdea48f804a6874114d9e39ebccc8e80b7d4209374a2be2fbb5",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/rust-agent-shell/media/run.json",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "2b2c9c5fc4b29966d56359e8da9b75d3deada23e5a566d52c7abe6dcf5025081",
+      "localizedSha256": "2b2c9c5fc4b29966d56359e8da9b75d3deada23e5a566d52c7abe6dcf5025081",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/rust-agent-shell/media/run.png",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "558412789f241bdc19153457001090f4dda185bf5872ccb403b663746ed696be",
+      "localizedSha256": "558412789f241bdc19153457001090f4dda185bf5872ccb403b663746ed696be",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/rust-agent-shell/project.json",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "eb92fa5cdf8776bd91fd7ead41d52cb734a6c7c87e18292d2296014f54c12306",
+      "localizedSha256": "5826df435e7cd656a12da52753d36c951145845d08588b85416fb4257d04bc06",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rust-agent-shell/solution/client.py",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "42e33ca44e34ef5d526227a190d995711b998b6e396e9ed78b70582a4114d3e8",
+      "localizedSha256": "b7c06d44e1c66e1f0a50a868e67e85a5c27f01914d331241dac1bf86ce03d28a",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rust-agent-shell/solution/demo.py",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "68e851689c133401fac10419cea5142c72c9800a52ae1c57c7f9e9a71bf88a91",
+      "localizedSha256": "68e851689c133401fac10419cea5142c72c9800a52ae1c57c7f9e9a71bf88a91",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/rust-agent-shell/solution/main.rs",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "4207af019f5210e30fce8a86af5084b1af79a2e928862bdea85bf80f04fd629d",
+      "localizedSha256": "1c29a30e02e6ff0cbdebe6f4cf877aef97b1a15094e8d07919979ccf87b33c2d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rust-agent-shell/stages/01-grammar/docs/en.md",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "fa5f618bd8934dc352be42f3f7fbcf371ef660c09065c236dc04cc5b6e3407f2",
+      "localizedSha256": "603517f62446b0ce9b2837f1a62c2593a8909ae7ea8efb2b56b96986e5368fc5",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rust-agent-shell/stages/01-grammar/starter/client.py",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "42e33ca44e34ef5d526227a190d995711b998b6e396e9ed78b70582a4114d3e8",
+      "localizedSha256": "7ec36858a15b2b60eceb2f4de1d5d9157e6aec19fd856a11f719b4a9261194c4",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rust-agent-shell/stages/01-grammar/starter/demo.py",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "a0c727748189d9dbea9f8df7a4f60996716fc0cb87b9941a23573a7f5df484ab",
+      "localizedSha256": "a0c727748189d9dbea9f8df7a4f60996716fc0cb87b9941a23573a7f5df484ab",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/rust-agent-shell/stages/01-grammar/starter/main.rs",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "f1c85b0c7427bb90648ef24d1eedb7a35d51468d9080da2d3c5523fb2aa3a6bc",
+      "localizedSha256": "f1c85b0c7427bb90648ef24d1eedb7a35d51468d9080da2d3c5523fb2aa3a6bc",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/rust-agent-shell/stages/01-grammar/tests/stage.rs",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "09431dd8cd39e38e3e18fd9e44286be74d255de2e76b09630733633b30573f30",
+      "localizedSha256": "09431dd8cd39e38e3e18fd9e44286be74d255de2e76b09630733633b30573f30",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/rust-agent-shell/stages/02-filesystem/docs/en.md",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "3ee1ec957dca5306dbf4d3d8c29b95dd34047ef266f71ea91b994dce46651436",
+      "localizedSha256": "0e1b69328f6f9fe5a9a72b1ba7f593e834b9f878783b4e7c68a63aa66b5febc8",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rust-agent-shell/stages/02-filesystem/starter/stage-2.md",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "a8a136498f8fee6812428e2a58f16d7c42a629ba3705b8d5d150076dd865d147",
+      "localizedSha256": "3e661cc2df081038c9585754f0dd1dada1ea17ef0d5bad29b183fbeaf22df7f5",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rust-agent-shell/stages/02-filesystem/tests/stage.rs",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "3602fabbc5eafb1b512bb1eb7df35a154e5742d8ac676863f47b385046d6f82e",
+      "localizedSha256": "3602fabbc5eafb1b512bb1eb7df35a154e5742d8ac676863f47b385046d6f82e",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/rust-agent-shell/stages/03-session/docs/en.md",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "f5121c345ee1f553603ef41b847a6a580e4f8d6cdbf22a022ef6dce5340237ce",
+      "localizedSha256": "93777f5abec0f04412252056af7e3269b1d6c3db7268f8e402725325c42d153f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rust-agent-shell/stages/03-session/starter/stage-3.md",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "8820ea18b22aed85e8df8bfe8aca0d3283a3e0d7a40fdd48ca679caeb8a4c723",
+      "localizedSha256": "84b0a55706401ec754092be8c827a9b02f87412e58cc640f3580cdcacd25d764",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rust-agent-shell/stages/03-session/tests/stage.rs",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "68c0becc7f20f005e3fe0b163391a872220341d9c14fa93caa1190d2496f37f2",
+      "localizedSha256": "68c0becc7f20f005e3fe0b163391a872220341d9c14fa93caa1190d2496f37f2",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/rust-agent-shell/stages/04-streaming/docs/en.md",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "a7910136bd7b0dd70a7faa919503df420089e7dc495610e9b269ede2391c01c8",
+      "localizedSha256": "59d14dcfc4a5ac2b4263d17668b1dc857ccf52e746c968f5d757009ec1cc5086",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rust-agent-shell/stages/04-streaming/starter/stage-4.md",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "1b95c43efd025fca261068edb88f10c397c9c4131a8bc609f520779ba092f1ef",
+      "localizedSha256": "6a7c552084c2f1c22bb6298de0ad85227a0c8142f5d86cf85a1bfb3e9d5e6649",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rust-agent-shell/stages/04-streaming/tests/stage.rs",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "a54e3b8476eb84ed1f1b32667d9c47920b0368b4b7b373c5a5bfc41668a3241d",
+      "localizedSha256": "a54e3b8476eb84ed1f1b32667d9c47920b0368b4b7b373c5a5bfc41668a3241d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/rust-agent-shell/stages/04-streaming/tests/test_client.py",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "c6cb16eff9abd0212dfc7bd4647b7463d1515a27498699be8e3241751d0fabb8",
+      "localizedSha256": "c6cb16eff9abd0212dfc7bd4647b7463d1515a27498699be8e3241751d0fabb8",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/rust-agent-shell/stages/04-streaming/tests/test_interrupted_receipts.py",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "cec80f72f707c992c14d4c8a48b8459d42bc4f86b6c5468a040162fecc44fdc9",
+      "localizedSha256": "cec80f72f707c992c14d4c8a48b8459d42bc4f86b6c5468a040162fecc44fdc9",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/sandbox-ladder/README.md",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "06297331d343904ebe468db285431b9199dd3cea249eb1cde6eb475cf246b0f1",
+      "localizedSha256": "e468e89cb474e367af7e7f11266960578d8affa8780043ff8f4d6e0ab20fe515",
+      "status": "translated"
+    },
+    {
+      "path": "projects/sandbox-ladder/media/output.gif",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "3d682e15b23d44a084c842779c8a55a9718dac5887e5ead587696d6464272f73",
+      "localizedSha256": "3d682e15b23d44a084c842779c8a55a9718dac5887e5ead587696d6464272f73",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/sandbox-ladder/media/output.json",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "19c18001156d073a2776d02dbbd52c59c9c84869ec7538ed2273b51f8d639b59",
+      "localizedSha256": "19c18001156d073a2776d02dbbd52c59c9c84869ec7538ed2273b51f8d639b59",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/sandbox-ladder/media/output.png",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "c2645ad6b0e6f62d81fbffe50f5f001fdc302f01168c56e978bc8d26ca80d4ed",
+      "localizedSha256": "c2645ad6b0e6f62d81fbffe50f5f001fdc302f01168c56e978bc8d26ca80d4ed",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/sandbox-ladder/media/run.gif",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "964adff07e04e132430cfb19c83622a3308ce7d04ac75a42e1ee58dce227ce86",
+      "localizedSha256": "964adff07e04e132430cfb19c83622a3308ce7d04ac75a42e1ee58dce227ce86",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/sandbox-ladder/media/run.json",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "a2fa2010f9e8a9e239affd0a9351f713d37d66f9eb4daf5ed721c82243608b2d",
+      "localizedSha256": "a2fa2010f9e8a9e239affd0a9351f713d37d66f9eb4daf5ed721c82243608b2d",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/sandbox-ladder/media/run.png",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "bb745255f109863d0241a9005c6e5f2a7a7a80c9a84a017a8e7422a82f315bbf",
+      "localizedSha256": "bb745255f109863d0241a9005c6e5f2a7a7a80c9a84a017a8e7422a82f315bbf",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/sandbox-ladder/project.json",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "3b4f6aa734f1df34bef6f49045661af9923b87a902cd5fd73232b82af46f499a",
+      "localizedSha256": "5c8d7504d3657ef9331d360b57bf7654ad1f9ae65d682f8a4a27e30b04b38a7e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/sandbox-ladder/solution/cli.py",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "0a663c6da1b2278b886b71914a1be859fc49a9cc7d69afe6954ba81b48cd0bbd",
+      "localizedSha256": "80198cebff0a3bc50670992819cc981c2c345959bd09a819ccc870b8519873b1",
+      "status": "translated"
+    },
+    {
+      "path": "projects/sandbox-ladder/solution/cli.rs",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "feafa52ae33bfefbf1a73cfc11d84f3a223750166e14b0ee2f8de480ef391a27",
+      "localizedSha256": "feafa52ae33bfefbf1a73cfc11d84f3a223750166e14b0ee2f8de480ef391a27",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/sandbox-ladder/solution/demo.py",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "873c7a71a1dabda300bdefea0dfe94eea65076f393a5c62e7dfb4d5b01944b28",
+      "localizedSha256": "873c7a71a1dabda300bdefea0dfe94eea65076f393a5c62e7dfb4d5b01944b28",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/sandbox-ladder/solution/main.rs",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "893bc21cfea4c67b6141138faf33aa48f744d61d81652d9cc0d7be82e696cac8",
+      "localizedSha256": "893bc21cfea4c67b6141138faf33aa48f744d61d81652d9cc0d7be82e696cac8",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/sandbox-ladder/solution/stage1.rs",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "28d0f31f5f82d4c4aecbc03a65657329344893725382241595ce4e56b50ef343",
+      "localizedSha256": "3eb6a77b2aa122d0128bbdf2b34444672a3ce30845d943dce21fd70d16b1ee66",
+      "status": "translated"
+    },
+    {
+      "path": "projects/sandbox-ladder/solution/stage2.rs",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "d19105f928197483a974b4d652c53883959aa826e7741f054d2d4d6f928bc027",
+      "localizedSha256": "30b0f330c8cf780f8f44a559c09c26b1a443a21eba7298d255d0ceb2038e5bc4",
+      "status": "translated"
+    },
+    {
+      "path": "projects/sandbox-ladder/solution/stage3.rs",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "9bcdf26de24446ec20aa886799f1a546547ed22ef397d084e5fea179a775c038",
+      "localizedSha256": "9395789ec3ab435576efccc61a54329ac3487fd7f75b998f56fd9e885717e584",
+      "status": "translated"
+    },
+    {
+      "path": "projects/sandbox-ladder/solution/stage4.rs",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "d9bd300f158e11e40d8e405917cb50f8f6a237d4b98eb2e0f7c6df61229053af",
+      "localizedSha256": "06ab2fe1a8e857025227aaeb6634e33322b16de8d7077d1b200ae54eea8cfda9",
+      "status": "translated"
+    },
+    {
+      "path": "projects/sandbox-ladder/solution/types.rs",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "84da0d9baa7da586b2e2ebb0ccc6876c8469141be0678e674cb37d3288f4a65d",
+      "localizedSha256": "84da0d9baa7da586b2e2ebb0ccc6876c8469141be0678e674cb37d3288f4a65d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/sandbox-ladder/stages/01-parse-the-capability-request/docs/en.md",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "d68d66605054bd1bb86d459b3776207357f997127c89d55c46248a14b388b020",
+      "localizedSha256": "d3a2e173dc898e3600a5cd61b424e8553774b090b8477911e06b528bacff4f1c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/sandbox-ladder/stages/01-parse-the-capability-request/starter/cli.py",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "0a663c6da1b2278b886b71914a1be859fc49a9cc7d69afe6954ba81b48cd0bbd",
+      "localizedSha256": "80198cebff0a3bc50670992819cc981c2c345959bd09a819ccc870b8519873b1",
+      "status": "translated"
+    },
+    {
+      "path": "projects/sandbox-ladder/stages/01-parse-the-capability-request/starter/cli.rs",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "feafa52ae33bfefbf1a73cfc11d84f3a223750166e14b0ee2f8de480ef391a27",
+      "localizedSha256": "feafa52ae33bfefbf1a73cfc11d84f3a223750166e14b0ee2f8de480ef391a27",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/sandbox-ladder/stages/01-parse-the-capability-request/starter/main.rs",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "893bc21cfea4c67b6141138faf33aa48f744d61d81652d9cc0d7be82e696cac8",
+      "localizedSha256": "893bc21cfea4c67b6141138faf33aa48f744d61d81652d9cc0d7be82e696cac8",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/sandbox-ladder/stages/01-parse-the-capability-request/starter/stage1.rs",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "5b4c13f43ed74ce5ba78f7ae64783e0c16dd1d8c72c01187024868adea8f0f56",
+      "localizedSha256": "5b4c13f43ed74ce5ba78f7ae64783e0c16dd1d8c72c01187024868adea8f0f56",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/sandbox-ladder/stages/01-parse-the-capability-request/starter/types.rs",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "84da0d9baa7da586b2e2ebb0ccc6876c8469141be0678e674cb37d3288f4a65d",
+      "localizedSha256": "84da0d9baa7da586b2e2ebb0ccc6876c8469141be0678e674cb37d3288f4a65d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/sandbox-ladder/stages/01-parse-the-capability-request/tests/stage.rs",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "6e872a62d58eaf66a102c6198f2883db3d07c8dfea4c31ef43b2552a09f0823a",
+      "localizedSha256": "6e872a62d58eaf66a102c6198f2883db3d07c8dfea4c31ef43b2552a09f0823a",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/sandbox-ladder/stages/02-define-modeled-control-profiles/docs/en.md",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "66b45815c053ba6128e0b54f63bdf3c00a9c7be23d0f7b6e7e7ceb60d7688f1b",
+      "localizedSha256": "caeaa229ed6fa7d0ca3f3d78d761a8f5ba4ef3ee18f8bb695f6a6ce44ce373f0",
+      "status": "translated"
+    },
+    {
+      "path": "projects/sandbox-ladder/stages/02-define-modeled-control-profiles/starter/stage2.rs",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "8ffcc8c17819621e71cfc6137721fc8d8dbf1f96330a49f3aaebd864c545ba9c",
+      "localizedSha256": "8ffcc8c17819621e71cfc6137721fc8d8dbf1f96330a49f3aaebd864c545ba9c",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/sandbox-ladder/stages/02-define-modeled-control-profiles/tests/stage.rs",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "ea10af9a6b2d9ca9037510476c61642e1a9df9ad0b0223f0b939b8ea13ced4e9",
+      "localizedSha256": "ea10af9a6b2d9ca9037510476c61642e1a9df9ad0b0223f0b939b8ea13ced4e9",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/sandbox-ladder/stages/03-select-the-least-costly-sufficient-profile/docs/en.md",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "4ab88c229048a32a0f78a9e89aa2f04f933c1e306ba9a1da736cfccaa13db2a8",
+      "localizedSha256": "41cacf9b2bc869a5d3a327eef1f7eba53cd495bf1d0563a3080c6b10221de1ff",
+      "status": "translated"
+    },
+    {
+      "path": "projects/sandbox-ladder/stages/03-select-the-least-costly-sufficient-profile/starter/stage3.rs",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "70ddeda18492e1677c814d67f1a248f621ee1b298e1f10d8e1186bccd9381114",
+      "localizedSha256": "70ddeda18492e1677c814d67f1a248f621ee1b298e1f10d8e1186bccd9381114",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/sandbox-ladder/stages/03-select-the-least-costly-sufficient-profile/tests/stage.rs",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "5f8db04a8d42f57575993970469922f07f80bc30d3124df3c8b739486e91f78f",
+      "localizedSha256": "5f8db04a8d42f57575993970469922f07f80bc30d3124df3c8b739486e91f78f",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/sandbox-ladder/stages/04-report-residual-assumptions/docs/en.md",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "da8551322e5428ce072c766966a877606ac1e3b30bf3d542256ecfade20b310b",
+      "localizedSha256": "069324348e2d80b8f4fb1e3a291243db35d4e67df35f1ed4c778d2679f6831de",
+      "status": "translated"
+    },
+    {
+      "path": "projects/sandbox-ladder/stages/04-report-residual-assumptions/starter/stage4.rs",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "a018cdcecc9dbeb1f18698a79d07ab3804da64924c617a2e4f89e1b630e28eab",
+      "localizedSha256": "a018cdcecc9dbeb1f18698a79d07ab3804da64924c617a2e4f89e1b630e28eab",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/sandbox-ladder/stages/04-report-residual-assumptions/tests/stage.rs",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "929533d715b1c4fe1da987a3b9f6c5b18295cf185cbd78fbb9bf4200af9a38c3",
+      "localizedSha256": "929533d715b1c4fe1da987a3b9f6c5b18295cf185cbd78fbb9bf4200af9a38c3",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/README.md",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "3b1df60f4513f6a8a25c3e38970049c3c4049e56b875c9a75ff34262f86487bc",
+      "localizedSha256": "af102620ea559a584bdbbbac6e3df66c6d1b52def5c394970fb546895107604f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/examples/support-cases.json",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "253e8ecaaa6ad9e3b35ff49f3da6d1454924a3b44df7fe7d7928129a99369524",
+      "localizedSha256": "253e8ecaaa6ad9e3b35ff49f3da6d1454924a3b44df7fe7d7928129a99369524",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/media/output.gif",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "27df51fd521f0ead8ea0dde1ca7fb146e0d793dd45b2ffac5e36c602fe87c932",
+      "localizedSha256": "27df51fd521f0ead8ea0dde1ca7fb146e0d793dd45b2ffac5e36c602fe87c932",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/media/output.json",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "db0d55b27e12f0346319babdc43509a61d136e8233f4e4538c18390014d79e77",
+      "localizedSha256": "db0d55b27e12f0346319babdc43509a61d136e8233f4e4538c18390014d79e77",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/media/output.png",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "96dc5ed3b14175dc7dfad038ff953f750c45f4b398fe25503ca9283fedc001c7",
+      "localizedSha256": "96dc5ed3b14175dc7dfad038ff953f750c45f4b398fe25503ca9283fedc001c7",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/media/run.gif",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "9a700b4d4ddcc9a9491f5d508282f4789b5a3e581fdb80305d952bf07f0501ba",
+      "localizedSha256": "9a700b4d4ddcc9a9491f5d508282f4789b5a3e581fdb80305d952bf07f0501ba",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/media/run.json",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "8049fade2e8c4058d63a72ae6e52069e1c5de254b017a733d41381b7a61d7728",
+      "localizedSha256": "8049fade2e8c4058d63a72ae6e52069e1c5de254b017a733d41381b7a61d7728",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/media/run.png",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "3715c76a659c36fee6dd6bd2b2ad799a6a5ad6869a9624f619604f462f9bbb1a",
+      "localizedSha256": "3715c76a659c36fee6dd6bd2b2ad799a6a5ad6869a9624f619604f462f9bbb1a",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/project.json",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "6e94c89a103c05bf6d90a965b7d7b0a2bd84391cac7bacd81ce092059b67ae54",
+      "localizedSha256": "153f753d11727cb628d221cbc1111b9514228eec412e32c154398da4e7ada423",
+      "status": "translated"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/solution/cli.py",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "02ed99d629643dc7a65d3866d3c336a4389cefeb9d81a25edf318ddcf2005920",
+      "localizedSha256": "58b200640c52c578b6e6048fa36f7b762cdb7fe99b747a076c0b2605683a2835",
+      "status": "translated"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/solution/dataset.py",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "4b54e5b1affaa931559a77206e6fed3e07fff11b9238faef9485d70738f79d04",
+      "localizedSha256": "551fcc1e7fe85bd9457a40e167a3d75201f095070c08dd4a6eac1ce0021203db",
+      "status": "translated"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/solution/demo.py",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "3406d83bdd1718f511d9639de5c3b0cb9c5859c63f4948545d91192eb0a59f87",
+      "localizedSha256": "3406d83bdd1718f511d9639de5c3b0cb9c5859c63f4948545d91192eb0a59f87",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/solution/promotion.py",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "21519cfd8101b8c423d13668cf8f90d10f3300ba8df2c2147be1b7414c34f8fd",
+      "localizedSha256": "a64847d0a55ea95e287c73b911e3743165477e0d44d9dd93d5657fd0c68478e1",
+      "status": "translated"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/solution/propose.py",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "62daa20d238245421b95b8d15929c0b05aa281034460f63a4c11bb4b3bff1378",
+      "localizedSha256": "84e74b49cfc0fe17bcfff0774e71fc4cca499a5c01c78fb65ea7a6f36ee459d7",
+      "status": "translated"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/solution/skill.py",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "157f4a15822b26bf28b708952f110d84e8f75bd112fa0e7dea401a563fadd8cf",
+      "localizedSha256": "ccfa22b69375dbb93281035949a345e6bcb2a54daa0de80ebdff9159faf893bf",
+      "status": "translated"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/stages/01-dataset/docs/en.md",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "c14887613c022952e666c4d72687c03d5972658b3411afdb045927445888e32a",
+      "localizedSha256": "ad5b0a3fc28795c65ac036c28663147f2714653290178e7877b7e194250cbd4b",
+      "status": "translated"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/stages/01-dataset/starter/cli.py",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "02ed99d629643dc7a65d3866d3c336a4389cefeb9d81a25edf318ddcf2005920",
+      "localizedSha256": "58b200640c52c578b6e6048fa36f7b762cdb7fe99b747a076c0b2605683a2835",
+      "status": "translated"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/stages/01-dataset/starter/dataset.py",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "ba3428bcb7c41a3c3de071dfe071c46815d537b14fc9e42b3e209e3d7ca65904",
+      "localizedSha256": "344c0848758fa7119e7664f7fbfe3986c8d76216d1c1ed91d9f536f053e740cf",
+      "status": "translated"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/stages/01-dataset/tests/test_dataset.py",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "a586fe0d2cb3251af6ae98ca5e78cdbe5b48eea1f5d61f9aaacc64323f74902c",
+      "localizedSha256": "a586fe0d2cb3251af6ae98ca5e78cdbe5b48eea1f5d61f9aaacc64323f74902c",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/stages/01-dataset/tests/test_leakage.py",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "98c6857d07e5c217785b6900cb22a716b6245242d0186f66b87be4fa09fc4c68",
+      "localizedSha256": "98c6857d07e5c217785b6900cb22a716b6245242d0186f66b87be4fa09fc4c68",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/stages/02-skill/docs/en.md",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "f3437f1db3d450d671283bd4839575c2b946cae9a7b544e41981cc5ae0b1b50c",
+      "localizedSha256": "d5ead442531c5aaa03fe33996e498fccc1a6cb0bccb78f76d749956f657dfe22",
+      "status": "translated"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/stages/02-skill/starter/skill.py",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "7270237b77077fe3be90860ae5ee94d3f6e6a47e53c2655b305fa9ef96ac7400",
+      "localizedSha256": "de36f2828a2bc8256e08fe016b396f2c49b89cf75d78f186d0a3ab8d5f5c5c3c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/stages/02-skill/tests/test_skill.py",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "c24000e8a6a79b4847f3c31c0d0616b86dbd88dae8699380e8d3dee11037635f",
+      "localizedSha256": "c24000e8a6a79b4847f3c31c0d0616b86dbd88dae8699380e8d3dee11037635f",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/stages/03-propose/docs/en.md",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "8d3175921d5e6613c1b8daeb98394c546d8e927bd146c95ca0210b95c8fe4954",
+      "localizedSha256": "7d9920c7184df6fa8c69125f3da04f4c950f5c29b576d971667cf47b9b6bc402",
+      "status": "translated"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/stages/03-propose/starter/propose.py",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "b65f176f1807490e17d2106218f9bc40d427df4596e0388ea63331674da7e521",
+      "localizedSha256": "52021458ad7d6b994661ab39ebc6c85d1fb4d9162af321f59a44c8867f3269b3",
+      "status": "translated"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/stages/03-propose/tests/test_propose.py",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "ad04490f1cf1cf5fa7ad2190d5b8495c78d58e3951aba043c59d49f93ab56f68",
+      "localizedSha256": "ad04490f1cf1cf5fa7ad2190d5b8495c78d58e3951aba043c59d49f93ab56f68",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/stages/04-promotion/docs/en.md",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "028a43dc0f663fe2f84717264325bf624d05f211dd76317548d657742b326057",
+      "localizedSha256": "0152f8ac59597a92f1f4c405fb7bf39e6128f4a80f9567f7878a739e3ad9494f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/stages/04-promotion/starter/promotion.py",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "501199c5a850b4f114617cf84886b72274121451e117b2b7be83c46e5027df14",
+      "localizedSha256": "1fd65af989df68b116ad817e6b4a5b267e27b4a5d89b6b6863d28fb647f621d4",
+      "status": "translated"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/stages/04-promotion/tests/test_pipeline.py",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "bd425174276629a0cbb78ca8c1acb84a8f6248099ac59b88e2e94b978b7003f4",
+      "localizedSha256": "bd425174276629a0cbb78ca8c1acb84a8f6248099ac59b88e2e94b978b7003f4",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/self-improving-skill-loop/stages/04-promotion/tests/test_promotion.py",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "5ad12a1b64a71e818b25cfeefc06bbd7ff839618c6bc7a39a0ddbf35f145ada6",
+      "localizedSha256": "5ad12a1b64a71e818b25cfeefc06bbd7ff839618c6bc7a39a0ddbf35f145ada6",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/semantic-notes-search/README.md",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "0d293fbf34b00194e44982270222e3ab319ce8aa99df8459b0bc3e8e75122968",
+      "localizedSha256": "c3c3e0ab338eb1ac5dd2ec664a49347233747f8751c6227b3fb0e4a103e774fb",
+      "status": "translated"
+    },
+    {
+      "path": "projects/semantic-notes-search/examples/aliases.json",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "566701eaebd55ddfa86228a50cb1108b0cce7785761fda4ed0db295458e41c40",
+      "localizedSha256": "566701eaebd55ddfa86228a50cb1108b0cce7785761fda4ed0db295458e41c40",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/semantic-notes-search/examples/notes/backup.md",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "6e0684513716b05c8b558f283528e1defbae04c3992803c5185f3a17afe82c60",
+      "localizedSha256": "6e0684513716b05c8b558f283528e1defbae04c3992803c5185f3a17afe82c60",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/semantic-notes-search/examples/notes/café.md",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "c01fbd8210867ea92e9a72e37614cb8743df96058b2af71a660d044489a921b5",
+      "localizedSha256": "c01fbd8210867ea92e9a72e37614cb8743df96058b2af71a660d044489a921b5",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/semantic-notes-search/examples/notes/release.md",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "d7aa99c5b25ef4be2ffca1d6afa303c12544f98c7ce537759589c20f00b48a07",
+      "localizedSha256": "d7aa99c5b25ef4be2ffca1d6afa303c12544f98c7ce537759589c20f00b48a07",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/semantic-notes-search/media/output.gif",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "49df98ea414aafedd28c905df7438bb80b6828c7de84bcdc4af89ba3b9120a48",
+      "localizedSha256": "49df98ea414aafedd28c905df7438bb80b6828c7de84bcdc4af89ba3b9120a48",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/semantic-notes-search/media/output.json",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "d76d3e93169453ce377e7f91ec038b567d3b666ccbc88f261e2a4893791f163d",
+      "localizedSha256": "d76d3e93169453ce377e7f91ec038b567d3b666ccbc88f261e2a4893791f163d",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/semantic-notes-search/media/output.png",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "c5c7f5e6058036bac2491c8c9c16948361239648388104105325301ef2386376",
+      "localizedSha256": "c5c7f5e6058036bac2491c8c9c16948361239648388104105325301ef2386376",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/semantic-notes-search/media/run.gif",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "cda510dfcd85ab0378d78ec02f01b10e01a98445238a58643ebfed4834e498e8",
+      "localizedSha256": "cda510dfcd85ab0378d78ec02f01b10e01a98445238a58643ebfed4834e498e8",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/semantic-notes-search/media/run.json",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "d5962853af85629a09055e5379ab5b4e9f105edb7c3baeaa9d02a0ddfa1c7728",
+      "localizedSha256": "d5962853af85629a09055e5379ab5b4e9f105edb7c3baeaa9d02a0ddfa1c7728",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/semantic-notes-search/media/run.png",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "a4fdbb71110c4b860741bebcda7500521c80d0a41068e171f69a7796f597bef8",
+      "localizedSha256": "a4fdbb71110c4b860741bebcda7500521c80d0a41068e171f69a7796f597bef8",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/semantic-notes-search/project.json",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "8f1057579a72ac135d4b3697e9d479dadf875eb094d843d0fc98eaa2d80ad873",
+      "localizedSha256": "680e59df91c9db64508ad83badf15132b62dc13c9123088ceb27a9be40bfdacb",
+      "status": "translated"
+    },
+    {
+      "path": "projects/semantic-notes-search/solution/cli.py",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "ff382586c7d0501c7b1a1cec5f21fa989bdbd151eb0da44a3b7d24a8569b8137",
+      "localizedSha256": "668c71961abd1c17a25e54364fb4f2a47d218a4989d5f8b32ef948a1a9089c4c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/semantic-notes-search/solution/demo.py",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "204a2053a06f3d74fb15a49ef360b9bcb2dbf225c84c89cc6bd08ba5e2f6db19",
+      "localizedSha256": "204a2053a06f3d74fb15a49ef360b9bcb2dbf225c84c89cc6bd08ba5e2f6db19",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/semantic-notes-search/solution/main.py",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "467a1d8d62224cfd06ffb323ff9676487e5512f5abfeecb6ff30a19ef4f9fc45",
+      "localizedSha256": "42b2ac406e3a52836a13a16cc4487e7639305d78a351b70e1364331ce39ff58e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/semantic-notes-search/stages/01-normalize-notes/docs/en.md",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "7f6d7db7f2ee16147fb86dbffa473edc04031fab9dd8f77af5aa5c4168b5af42",
+      "localizedSha256": "a6daa24d2e0a64a78e42570c8fdba23817c428769d7739ef6544cc53e5d295a1",
+      "status": "translated"
+    },
+    {
+      "path": "projects/semantic-notes-search/stages/01-normalize-notes/starter/cli.py",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "ff382586c7d0501c7b1a1cec5f21fa989bdbd151eb0da44a3b7d24a8569b8137",
+      "localizedSha256": "668c71961abd1c17a25e54364fb4f2a47d218a4989d5f8b32ef948a1a9089c4c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/semantic-notes-search/stages/01-normalize-notes/starter/main.py",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "7f52c748c284c9f3328fb9e4c92d6cf13dcbcc2775b024d7fde2e45e52e3786f",
+      "localizedSha256": "1ce0d0a2f435e9c764d37ad57560160572da574930f2b3292fe4314e07304ce8",
+      "status": "translated"
+    },
+    {
+      "path": "projects/semantic-notes-search/stages/01-normalize-notes/tests/test_equivalence.py",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "7c1f0c2537905a7d99e3b375bded1837ad5934488899cdc039a3d3a182d04975",
+      "localizedSha256": "7c1f0c2537905a7d99e3b375bded1837ad5934488899cdc039a3d3a182d04975",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/semantic-notes-search/stages/01-normalize-notes/tests/test_stage_01.py",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "4128da020348ac7869b11348f84c9c21f38ea606ac35b834a77362f563b658dd",
+      "localizedSha256": "4128da020348ac7869b11348f84c9c21f38ea606ac35b834a77362f563b658dd",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/semantic-notes-search/stages/02-weight-the-index/docs/en.md",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "f8041d10010e220767a038914f3e76857edd5ca429fe0df83d4f99b98bb700f7",
+      "localizedSha256": "97f05ec0cee4b78a14192a9dc4644b8af9a1e32e24302bbf6ad0ac96f2c0d6b7",
+      "status": "translated"
+    },
+    {
+      "path": "projects/semantic-notes-search/stages/02-weight-the-index/starter/STAGE.md",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "de87d556ff420651ca3f56779d9ccc5ad04b3d08f79de33927207ae35b0562c4",
+      "localizedSha256": "0f21473ad1c534debc7b5aa27f26fdd0ba4d84f6a63a8375d7cdfc6b5a8e6644",
+      "status": "translated"
+    },
+    {
+      "path": "projects/semantic-notes-search/stages/02-weight-the-index/tests/test_stage_02.py",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "f42f68aeace4c6e3cae1b56a0734744eafb85faaa2ebfca6bad1bcb90fc75768",
+      "localizedSha256": "f42f68aeace4c6e3cae1b56a0734744eafb85faaa2ebfca6bad1bcb90fc75768",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/semantic-notes-search/stages/03-rank-queries/docs/en.md",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "03ba19d3697be4ad59e6b0743f173b3c2ffaaa927c82cf7476a0a4c9a50e5c08",
+      "localizedSha256": "f55081edc545907661d0b8dd1e7d65d0acf2ab324e82c13d96d6062b184b7ef8",
+      "status": "translated"
+    },
+    {
+      "path": "projects/semantic-notes-search/stages/03-rank-queries/starter/STAGE.md",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "de87d556ff420651ca3f56779d9ccc5ad04b3d08f79de33927207ae35b0562c4",
+      "localizedSha256": "0f21473ad1c534debc7b5aa27f26fdd0ba4d84f6a63a8375d7cdfc6b5a8e6644",
+      "status": "translated"
+    },
+    {
+      "path": "projects/semantic-notes-search/stages/03-rank-queries/tests/test_stage_03.py",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "1d756ca757974c574d8b29633de254c85ab4e0d2fdfe1d2b79478a001c314e30",
+      "localizedSha256": "1d756ca757974c574d8b29633de254c85ab4e0d2fdfe1d2b79478a001c314e30",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/semantic-notes-search/stages/04-measure-recall/docs/en.md",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "19f470411518b66753f0cf3ceadd23602ea1dd47d966b56d18e627712ade97b2",
+      "localizedSha256": "db175331e61480791260885fe947a0811d41334b484ce305ab0d4b9582a62746",
+      "status": "translated"
+    },
+    {
+      "path": "projects/semantic-notes-search/stages/04-measure-recall/starter/STAGE.md",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "de87d556ff420651ca3f56779d9ccc5ad04b3d08f79de33927207ae35b0562c4",
+      "localizedSha256": "0f21473ad1c534debc7b5aa27f26fdd0ba4d84f6a63a8375d7cdfc6b5a8e6644",
+      "status": "translated"
+    },
+    {
+      "path": "projects/semantic-notes-search/stages/04-measure-recall/tests/test_folder_cli.py",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "ee593eaa1b620a878690eefcd902ae9e16fe339c0a8f3a0b2b70272865763295",
+      "localizedSha256": "ee593eaa1b620a878690eefcd902ae9e16fe339c0a8f3a0b2b70272865763295",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/semantic-notes-search/stages/04-measure-recall/tests/test_stage_04.py",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "e4d455472bacaf4623b13cc4e1a4588310509831b159e4a6cdc9aff7c1430734",
+      "localizedSha256": "e4d455472bacaf4623b13cc4e1a4588310509831b159e4a6cdc9aff7c1430734",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "site/figures/projects/rust-agent-shell.js",
+      "project": "rust-agent-shell",
+      "upstreamSha256": "d5c4f370b4acde4ebcbe400d36fce89cfd93de2124623df8c3ec55f1f36a6cb1",
+      "localizedSha256": "7f94ee6c17d20113d7c96cc5f07cb9cfab93c0896d63dc49f6d6906e93813c20",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/sandbox-ladder.js",
+      "project": "sandbox-ladder",
+      "upstreamSha256": "fb9112c4cbb081a1ae74c24c9bdb8acbaac658749341e619c77fef56ebec7e6a",
+      "localizedSha256": "809f87876f0eeb6b6a151f739b33be4fbd87b0dc8c0337c3a68ab9370ac30679",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/self-improving-skill-loop.js",
+      "project": "self-improving-skill-loop",
+      "upstreamSha256": "2aadeb2530060fe97a27a5f7c23414555d09c9c27564ae6c0597cdf3c0c61f38",
+      "localizedSha256": "8b69ea0ddd754a8848b451280a85d1c2038454d356acf036887b5b22f75f0b0f",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/semantic-notes-search.js",
+      "project": "semantic-notes-search",
+      "upstreamSha256": "1af4c5bd304d4573faaccd1ddce69200dfcbff23ce731bdd7f2074aec24dcdf6",
+      "localizedSha256": "9e410b0a6fec231909edc52bf80bd5beb680ec7b8e6775696756b5887325edab",
+      "status": "translated"
     }
   ],
   "pendingProjectMedia": [
@@ -11124,6 +12008,54 @@
         "projects/retrieval-evaluation-lab/media/run.json",
         "projects/retrieval-evaluation-lab/media/run.png"
       ]
+    },
+    {
+      "project": "rust-agent-shell",
+      "scope": "保留历史 GIF/PNG/JSON 原始媒体；中文新录屏、真实浏览器排版和全部动画状态验收未执行",
+      "sourceFiles": [
+        "projects/rust-agent-shell/media/output.gif",
+        "projects/rust-agent-shell/media/output.json",
+        "projects/rust-agent-shell/media/output.png",
+        "projects/rust-agent-shell/media/run.gif",
+        "projects/rust-agent-shell/media/run.json",
+        "projects/rust-agent-shell/media/run.png"
+      ]
+    },
+    {
+      "project": "sandbox-ladder",
+      "scope": "保留历史 GIF/PNG/JSON 原始媒体；中文新录屏、真实浏览器排版和全部动画状态验收未执行",
+      "sourceFiles": [
+        "projects/sandbox-ladder/media/output.gif",
+        "projects/sandbox-ladder/media/output.json",
+        "projects/sandbox-ladder/media/output.png",
+        "projects/sandbox-ladder/media/run.gif",
+        "projects/sandbox-ladder/media/run.json",
+        "projects/sandbox-ladder/media/run.png"
+      ]
+    },
+    {
+      "project": "self-improving-skill-loop",
+      "scope": "保留历史 GIF/PNG/JSON 原始媒体；中文新录屏、真实浏览器排版和全部动画状态验收未执行",
+      "sourceFiles": [
+        "projects/self-improving-skill-loop/media/output.gif",
+        "projects/self-improving-skill-loop/media/output.json",
+        "projects/self-improving-skill-loop/media/output.png",
+        "projects/self-improving-skill-loop/media/run.gif",
+        "projects/self-improving-skill-loop/media/run.json",
+        "projects/self-improving-skill-loop/media/run.png"
+      ]
+    },
+    {
+      "project": "semantic-notes-search",
+      "scope": "保留历史 GIF/PNG/JSON 原始媒体；中文新录屏、真实浏览器排版和全部动画状态验收未执行",
+      "sourceFiles": [
+        "projects/semantic-notes-search/media/output.gif",
+        "projects/semantic-notes-search/media/output.json",
+        "projects/semantic-notes-search/media/output.png",
+        "projects/semantic-notes-search/media/run.gif",
+        "projects/semantic-notes-search/media/run.json",
+        "projects/semantic-notes-search/media/run.png"
+      ]
     }
   ],
   "projectTranslationBoundary": "已登记项目的 README、存在的 API 文档、阶段正文、起始提示、展示型元数据、适用源码说明与实际交互图已汉化。机器接口、输入样本、错误值、状态枚举和测试断言保留；原始录屏未改写。内容完成与实际运行验证分开登记，交互图测试不替代原生执行或浏览器视觉验收。",
@@ -11160,6 +12092,13 @@
       "status": "not-verified-declared-version-combination",
       "reason": "原版与译版各29项Go阶段测试均在Python3.11.2评分器下通过；README指定Python3.12+，本批未验证该声明的版本组合，不把当前通过当作全部推荐环境覆盖。",
       "receipt": "docs/validation/2026-10-07-batch16.json"
+    },
+    {
+      "project": "sandbox-ladder",
+      "kind": "docker-runtime-probe",
+      "status": "not-executed-missing-docker",
+      "reason": "未发现 Docker 可执行文件。本批验证策略模拟与命令预览，未执行 Docker 容器探针，不把手动图表开关或模型配置当作操作系统隔离证据。",
+      "receipt": "docs/validation/2026-10-07-batch18.json"
     }
   ],
   "practiceProjectsPerBatch": 4,
@@ -11404,6 +12343,46 @@
       "status": "passed-on-new-batch-owned-workspace",
       "receipt": "docs/validation/2026-10-07-batch17.json",
       "actualInitialTests": 5,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
+    },
+    {
+      "project": "rust-agent-shell",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch18.json",
+      "actualInitialTests": 6,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
+    },
+    {
+      "project": "sandbox-ladder",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch18.json",
+      "actualInitialTests": 5,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
+    },
+    {
+      "project": "self-improving-skill-loop",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch18.json",
+      "actualInitialTests": 6,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
+    },
+    {
+      "project": "semantic-notes-search",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch18.json",
+      "actualInitialTests": 8,
       "expectedFailureObserved": true,
       "reinitializationPreservesEdit": true,
       "certificateEligible": false

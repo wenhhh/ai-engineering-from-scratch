@@ -1,4 +1,18 @@
-## 当前续接位置：2026-10-07，第17批
+## 当前续接位置：2026-10-07，第18批
+
+固定上游c02ca08d，四项目一批。RDC进入时第17批已完成；本批继续完成rust-agent-shell、sandbox-ladder、self-improving-skill-loop、semantic-notes-search。内容34/48，剩余14项；1478条内容哈希（项目1261条），此前1352条未变。20篇完整文档、6份起始提示、16个实际图表、23份源码说明，57个源文件发生变化，24份历史媒体保留。
+
+588项Node、251项Python回归通过；原版/译版各104项必需测试，64次CLI对照及两次原生Rust语法探针完成。机器标准流及全部导出文件相同，失败堆栈分别保留。四个新建学习者检查工作区验证预期失败及重新初始化保留修改。未发放学习者资格。
+
+Docker未安装，沙箱只运行策略模拟和命令预览；技能草稿与晋升只写入本批临时目录，没有安装启用。重复开发内容抬高规则支持、旧ID哈希文字与现实现差异、图表casefold/别名/语法简化均有可见说明。Query terms指标保留精确名称并给中文解释，原测试不改。
+
+先读[第18批报告](UPSTREAM_SYNC_2026-10-07_BATCH18.md)、[执行证据](validation/2026-10-07-batch18.json)和i18n/zh-upstream-sync.json。可选SDK、Python3.12组合、Docker探针、浏览器视觉与中文新录屏继续待办。任务日期与设备原始时钟分别保留。
+
+下一批skill-installer、skill-router、skill-scanner、skill-validator；入口 `projects/skill-installer/README.md`。无推送或部署，仅保留四份预期构建差异。旧隔离报告worktree保持原状。
+
+---
+
+## 历史续接位置：2026-10-07，第17批
 
 固定上游c02ca08d，四项目一批。本批完成rag-freshness-pipeline、report-judge、research-report-agent、retrieval-evaluation-lab的内容汉化。累计30/48项目，剩余18项；1352条内容文件哈希记录（项目1135条），此前1180条未变。23篇完整文档、3份起始提示、20个实际交互机制，86个源文件发生变化，24份历史媒体不改写。
 
