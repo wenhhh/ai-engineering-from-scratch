@@ -1,4 +1,4 @@
-"""Fill in the stage interfaces in your own workspace."""
+"""在自己的工作区中完成各阶段接口；起始实现预期测试失败。"""
 
 
 def nonnegative(value):

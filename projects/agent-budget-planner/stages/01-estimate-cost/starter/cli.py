@@ -1,4 +1,4 @@
-"""Read jobs, reserve before execution, and retain a machine-readable receipt."""
+"""读取任务，在执行前预留额度，并保留机器可读的用量凭据。"""
 
 import argparse
 import hashlib
@@ -33,7 +33,7 @@ def execute_jobs(jobs, limit, deadline_ms, invoke=None):
             value, actual = invoke(job)
             updated = settle(state, job["id"], actual)
         except Exception as error:
-            # An unknown receipt retains the reservation until reconciliation.
+            # 凭据未知时保留预留额度，等待核对；不能把异常当作零费用。
             events.append(
                 {
                     "id": job["id"],

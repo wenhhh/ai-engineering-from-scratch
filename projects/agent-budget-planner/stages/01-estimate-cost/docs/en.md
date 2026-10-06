@@ -1,53 +1,53 @@
-# Estimate requests in integer microcredits
+# 用整数微额度估算请求（Estimate requests in integer microcredits）
 
-Stage 1 of 4. Read the [project prerequisites](../../../README.md) before starting; this stage builds on the preceding contracts.
+第 1 阶段，共 4 阶段。开始前阅读[项目先修要求](../../../README.md)，本阶段在前述契约基础上继续构建。
 
-## What changes
+## 本阶段的变化（What changes）
 
-Floating point costs accumulate rounding errors. Represent rates and costs as integers in a documented unit. A request estimate charges prompt tokens and an output ceiling at separate per-token rates.
+浮点费用计算会累积舍入误差。应明确计量单位，并用整数表示费率与费用。请求估算分别采用输入词元费率和输出词元费率，计算提示词成本与输出上限成本。
 
-Rates in this fixture are arbitrary teaching units, not provider prices. Output ceilings reserve worst-case cost so the scheduler can decide before invoking a model. Actual usage is settled later.
+样本中的费率使用人为设定的教学单位，不代表服务商价格。按输出上限预留最坏情况下的费用，让调度器能够在调用模型前作出决策；实际用量随后再结算。
 
-## Work through one concrete case
+## 推演一个具体案例（Work through one concrete case）
 
-A prompt has 120 tokens and allows 40 output tokens. At integer rates 2 and 5, its ceiling is 120*2+40*5=440 units. With output_limit=0 the ceiling is still 240.
+提示词含 120 个词元，最多允许输出 40 个词元。整数费率分别为 2 和 5 时，费用上限为 120*2+40*5=440 单位。即使 output_limit=0，上限仍为 240。
 
 ```figure
 pj-agent-budget-planner-1
 ```
 
-Change the lab inputs and calculate the result before reading its metrics. The figure computes from those inputs; the implementation tests below remain the source of completion evidence.
+修改交互实验的输入，在查看指标之前先自行计算结果。图表根据输入进行计算；完成证据仍应来自下方针对实际实现的测试。
 
-## Implement the contract
+## 实现契约（Implement the contract）
 
-Implement `estimate` against the stated contract.
+根据规定的契约实现 `estimate`。
 
-Use the [public API contract](../../../API.md) and the typed starter signatures. Return values from core functions and let the supplied driver own file input, argument parsing and presentation.
+依据[公开 API 契约](../../../API.md)和起始代码中的类型签名实现。核心函数负责返回值，文件读取、参数解析和结果展示交给配套驱动程序。
 
-Validate booleans separately from integers in Python: True must not become one token. Check every operand before multiplying, then retain the caller's unit beside the result.
+在 Python 中区分布尔值与整数：不能把 True 当成一个词元。乘法之前先验证每个操作数，并在结果旁保留调用方使用的计量单位。
 
-## Verify and inspect
+## 验证并检查（Verify and inspect）
 
-From the repository root, initialize once with `python3 scripts/project_test.py agent-budget-planner --init learning-artifacts/agent-budget-planner`. Then grade cumulatively:
+从仓库根目录执行一次初始化：`python3 scripts/project_test.py agent-budget-planner --init learning-artifacts/agent-budget-planner`。随后进行累计评分：
 
 ```bash
 python3 scripts/project_test.py agent-budget-planner --stage 1 --path learning-artifacts/agent-budget-planner --strict
 ```
 
-A fresh workspace should fail until you implement the contract. After every stage is complete, run your actual artifact from the supplied sample:
+新工作区在契约实现前应当测试失败。完成全部阶段后，用配套样本运行你实际构建的成果：
 
 ```bash
 cd learning-artifacts/agent-budget-planner
 python3 cli.py samples/input.json --mode execute --output budget.json
 ```
 
-## Investigate the failure boundary
+## 探查失效边界（Investigate the failure boundary）
 
-Change the output ceiling from 40 to 400. The estimate becomes 2240 units. With 40 actual output tokens the invoice is 440, a gap of 1800; with zero actual output tokens the invoice is 240, the maximum gap of 2000. Explain why reserving a ceiling differs from settling a receipt.
-
-
+将输出上限从 40 改为 400，估算费用变为 2240 单位。实际输出 40 个词元时，账单为 440，差额为 1800；没有实际输出时，账单为 240，达到最大差额 2000。解释按上限预留与按实际凭据结算为何不同。
 
 
-## References
 
-[Primary technical reference](https://docs.python.org/3/library/decimal.html)
+
+## 参考资料（References）
+
+[一手技术资料](https://docs.python.org/3/library/decimal.html)

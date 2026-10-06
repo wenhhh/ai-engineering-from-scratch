@@ -1,1 +1,1 @@
-Continue editing main.py in the workspace created at stage 1.
+继续编辑第 1 阶段创建的工作区中的 main.py。

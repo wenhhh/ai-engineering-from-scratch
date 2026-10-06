@@ -1,53 +1,53 @@
-# Reserve capacity before dispatch
+# 派发前预留额度（Reserve capacity before dispatch）
 
-Stage 2 of 4. Read the [project prerequisites](../../../README.md) before starting; this stage builds on the preceding contracts.
+第 2 阶段，共 4 阶段。开始前阅读[项目先修要求](../../../README.md)，本阶段在前述契约基础上继续构建。
 
-## What changes
+## 本阶段的变化（What changes）
 
-Checking available budget without reserving it allows multiple queued requests to spend the same capacity. Store reservations separately from settled spending. A new request must fit after both quantities are counted.
+只检查可用预算而不预留，会让多个排队请求占用同一份额度。将预留额度与已结算支出分开保存；接纳新请求时，必须同时计入这两部分。
 
-This single-process state machine teaches the invariant. It does not claim distributed concurrency safety. A service version needs an atomic transaction or lock around this exact transition.
+这个单进程状态机用于讲解不变条件，不提供分布式并发安全保证。改成服务时，必须用原子事务或锁保护这一状态转换。
 
-## Work through one concrete case
+## 推演一个具体案例（Work through one concrete case）
 
-Start at limit 100, spent 20, holds={A:30}. Available capacity is 50, so reserving B:60 fails without changing A. A second reservation using id A also fails even if its amount is 1.
+初始 limit 为 100、spent 为 20、holds={A:30}。可用额度为 50，因此预留 B:60 会失败，A 的状态保持不变。再次用 ID A 申请预留也会失败，即使只申请 1 单位。
 
 ```figure
 pj-agent-budget-planner-2
 ```
 
-Change the lab inputs and calculate the result before reading its metrics. The figure computes from those inputs; the implementation tests below remain the source of completion evidence.
+修改交互实验的输入，在查看指标之前先自行计算结果。图表根据输入进行计算；完成证据仍应来自下方针对实际实现的测试。
 
-## Implement the contract
+## 实现契约（Implement the contract）
 
-Implement `reserve` against the stated contract.
+根据规定的契约实现 `reserve`。
 
-Use the [public API contract](../../../API.md) and the typed starter signatures. Return values from core functions and let the supplied driver own file input, argument parsing and presentation.
+依据[公开 API 契约](../../../API.md)和起始代码中的类型签名实现。核心函数负责返回值，文件读取、参数解析和结果展示交给配套驱动程序。
 
-Build a new holds dictionary only after validating the identity and amount. Admission and reservation must be one state transition; an earlier available() check alone permits double spending.
+验证标识和金额后，才构建新的 holds 字典。准入判断与额度预留必须构成一次状态转换；仅在此前调用 available() 检查，仍可能导致同一额度被重复占用。
 
-## Verify and inspect
+## 验证并检查（Verify and inspect）
 
-From the repository root, initialize once with `python3 scripts/project_test.py agent-budget-planner --init learning-artifacts/agent-budget-planner`. Then grade cumulatively:
+从仓库根目录执行一次初始化：`python3 scripts/project_test.py agent-budget-planner --init learning-artifacts/agent-budget-planner`。随后进行累计评分：
 
 ```bash
 python3 scripts/project_test.py agent-budget-planner --stage 2 --path learning-artifacts/agent-budget-planner --strict
 ```
 
-A fresh workspace should fail until you implement the contract. After every stage is complete, run your actual artifact from the supplied sample:
+新工作区在契约实现前应当测试失败。完成全部阶段后，用配套样本运行你实际构建的成果：
 
 ```bash
 cd learning-artifacts/agent-budget-planner
 python3 cli.py samples/input.json --mode execute --output budget.json
 ```
 
-## Investigate the failure boundary
+## 探查失效边界（Investigate the failure boundary）
 
-Trace two callers both observing 50 free units. Name the lock or database transaction a service needs around reserve.
-
-
+推演两个调用方同时读到 50 单位可用额度的情况。说明服务应在 reserve 周围使用哪种锁或数据库事务。
 
 
-## References
 
-[Primary technical reference](https://docs.python.org/3/library/decimal.html)
+
+## 参考资料（References）
+
+[一手技术资料](https://docs.python.org/3/library/decimal.html)
