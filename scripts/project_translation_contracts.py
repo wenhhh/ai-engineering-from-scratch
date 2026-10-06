@@ -62,7 +62,7 @@ def manifest_contract(value):
             field(stage, key)
         # Function/API names are machine associations. Only these courses'
         # explicitly known natural-language concepts are localizable.
-        if obj.get('id') in ('agent-budget-planner', 'calendar-focus-planner') and 'concepts' in stage:
+        if obj.get('id') in ('agent-budget-planner', 'calendar-focus-planner', 'changelog-writer-from-git') and 'concepts' in stage:
             if not isinstance(stage['concepts'], list) or not all(isinstance(s, str) and s for s in stage['concepts']):
                 raise ValueError('concepts must preserve list structure')
             stage['concepts'] = [DISPLAY for _ in stage['concepts']]

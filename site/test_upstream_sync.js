@@ -17,7 +17,10 @@ function assertProjectTranslationCoverage() {
   assert.deepEqual([...recorded].sort(), actual);
   for (const item of sync.pendingProjectMedia || []) {
     assert.ok(sync.completedProjects.includes(item.project));
-    assert.equal(item.sourceFiles.length, 6);
+    const mediaDir = path.join(root, 'projects', item.project, 'media');
+    const actualMedia = fs.readdirSync(mediaDir).filter(name => fs.statSync(path.join(mediaDir, name)).isFile()).map(name => 'projects/' + item.project + '/media/' + name).sort();
+    assert.equal(new Set(item.sourceFiles).size, item.sourceFiles.length);
+    assert.deepEqual([...item.sourceFiles].sort(), actualMedia, 'all original media must remain explicitly pending');
   }
 }
 
