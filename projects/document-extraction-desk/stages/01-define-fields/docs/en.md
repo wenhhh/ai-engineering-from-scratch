@@ -1,71 +1,71 @@
-# Define the fields before extracting values
+# 抽取前先定义字段
 
 **Type:** Build
 **Language:** Python
 **Stage:** 1 of 4
-**Time:** ~2 hours, after the linked prerequisites
-**Prerequisites:** [development environment](../../../../../phases/00-setup-and-tooling/01-dev-environment/docs/en.md), [data management](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md).
+**Time:** ~2 小时，需先完成链接中的先修内容
+**Prerequisites:** [开发环境](../../../../../phases/00-setup-and-tooling/01-dev-environment/docs/en.md)、[数据管理](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md)。
 
-## What you build
+## 构建内容
 
-This stage contributes to Document Extraction Review Desk: extract structured fields from a text document, inspect exact source spans, and approve ambiguous values before export.
+本阶段属于文档抽取审阅台：从文本文档抽取结构化字段，检查精确来源区间，并在导出前批准存在歧义的值。
 
-Your public contract is `validate_schema(schema)`. The supplied CLI and sample files live in your workspace; implement the domain functions in `main.py`. Keep their signatures so another application can call the same boundary.
+公共契约为 `validate_schema(schema)`。随附 CLI 和样本文件位于你的工作区；在 `main.py` 实现领域函数。保留函数签名，让其他应用也能通过同一接口调用。
 
-## Work through the mechanism
+## 推演实现机制
 
-The schema is the agreement between the document reader and the consuming application. Each field has a stable machine name, accepted line labels, a type and a required flag. A label may belong to only one field; otherwise a source line would have two incompatible destinations before any model is involved.
+模式规定文档读取器与下游应用之间的约定。每个字段都有稳定的机器名称、接受的行标签、类型及必需标记。一个标签只能属于一个字段，否则尚未涉及模型，同一来源行便已经有两个互不相容的目标。
 
-Keep schema validation separate from extraction. A missing required value is a document issue, while an invalid field type is an authoring issue. That distinction produces a useful error rather than an empty answer that looks successful.
+模式校验与抽取分开执行。必需值缺失属于文档问题，字段类型无效属于模式编写问题。区分两者，才能给出有用错误，避免返回貌似成功的空答案。
 
-| Field | Labels | Type | Required |
+| 字段 | 标签 | 类型 | 必需 |
 |---|---|---|---|
-| requester | Requester, Requested by | text | yes |
-| seats | Seats, Attendees | integer | yes |
-| delivery | Delivery, Delivery date | date | yes |
+| requester | Requester, Requested by | text | 是 |
+| seats | Seats, Attendees | integer | 是 |
+| delivery | Delivery, Delivery date | date | 是 |
 
-## Predict before running
+## 运行前先预测
 
-Add the label Seats to two fields and predict where the program should stop. No source reading is needed to find this conflict.
+将 Seats 标签同时加入两个字段，预测程序应在哪里停止。不必读取来源文档，就能发现这项冲突。
 
 ```figure
 pj-document-extraction-desk-1
 ```
 
-Change the figure input and check the computed values. Relate one changed result to a line in your implementation; the figure is an explanatory model, not a replacement for the real program.
+修改图表输入并检查计算值。将一项结果变化对应到实现中的某行代码；图表用于说明机制，不能替代真实程序。
 
-## Build and verify
+## 构建与验证
 
-From the repository root, initialize once. This copies public types, function stubs, a real command wrapper and original sample input. A fresh first-stage run should fail because the domain functions are not implemented.
+从仓库根目录执行一次初始化，复制公共类型、函数占位实现、可运行的命令包装器和原始样本输入。领域函数尚未实现时，第一次阶段测试应失败。
 
 ```bash
 python3 scripts/project_test.py document-extraction-desk --init my-document-extraction-desk
 python3 scripts/project_test.py document-extraction-desk --stage 1 --path my-document-extraction-desk --strict
 ```
 
-Implement the contract with the standard library. Trace the worked example by hand first. Keep caller inputs unchanged and reject malformed data with an actionable error. Tests import your workspace, never the reference solution.
+使用标准库实现契约。先手工推演示例，保持调用方输入不变，并用能够指导修正的错误拒绝畸形数据。测试导入你的工作区，不导入参考解答。
 
-## Hint ladder
+## 分步提示
 
-1. Validate field shapes before iterating labels.
-2. Track field names and normalized label identities separately.
-3. Preserve display labels while comparing their case-folded form.
+1. 遍历标签前先校验字段结构。
+2. 分别跟踪字段名称与规范化后的标签标识。
+3. 保留展示标签原文，以大小写折叠后的形式比较。
 
-## What you should see
+## 预期结果
 
-At this stage the grader reports real passing tests for stages 1 through 1. After completing all four stages, run the shipped tool on the supplied sample, then substitute your own input:
+本阶段完成后，评分器应报告第 1 阶段的真实测试通过。全部四阶段完成后，先用随附样本运行工具，再换成自己的输入：
 
 ```bash
 cd my-document-extraction-desk
 python3 cli.py sample.txt --schema schema.json --output output/review.html
 ```
 
-The final artifact is a local HTML review desk that downloads source-bound approval decisions and an approved JSON value map. Open the HTML and inspect the companion JSON instead of trusting an exit code alone. Change one input and explain exactly which result must change.
+最终交付物是本地 HTML 审阅台，可下载与来源绑定的审批决定，以及已批准值的 JSON 映射。打开 HTML 并检查配套 JSON，不要只相信退出码。改变一项输入，准确说明哪项结果必须随之变化。
 
-## Extend it
+## 扩展练习
 
-Add an optional contact field and show why its absence must not block required-field completion.
+增加可选的联系人字段，说明缺少它为何不应阻止必需字段的完成。
 
-Scope: The core consumes UTF-8 text and explicitly labelled fields; it does not claim OCR or PDF parsing. External OCR or model adapters may supply proposals through --proposals, but every quote and offset is checked. Correct provenance alone does not establish correct field meaning.
+范围：核心接收 UTF-8 文本和带明确标签的字段，不提供 OCR 或 PDF 解析。外部 OCR 或模型适配器可通过 --proposals 提交候选，但每个引文及偏移量都须接受检查。来源位置正确仍不足以证明字段含义正确。
 
-Primary reference: [Python regular expression match offsets](https://docs.python.org/3/library/re.html#match-objects). The implementation and exercise data are original teaching examples.
+权威参考：[Python 正则表达式匹配偏移量](https://docs.python.org/3/library/re.html#match-objects)。实现和练习数据均为原创教学示例。

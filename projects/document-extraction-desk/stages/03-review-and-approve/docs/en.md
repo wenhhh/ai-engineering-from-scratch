@@ -1,73 +1,73 @@
-# Bind approval to one document version
+# 将审批绑定到单个文档版本
 
 **Type:** Build
 **Language:** Python
 **Stage:** 3 of 4
-**Time:** ~2 hours, after the linked prerequisites
-**Prerequisites:** The previous stage and [development environment](../../../../../phases/00-setup-and-tooling/01-dev-environment/docs/en.md), [data management](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md).
+**Time:** ~2 小时，需先完成链接中的先修内容
+**Prerequisites:** 前一阶段，以及[开发环境](../../../../../phases/00-setup-and-tooling/01-dev-environment/docs/en.md)、[数据管理](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md)。
 
-## What you build
+## 构建内容
 
-This stage contributes to Document Extraction Review Desk: extract structured fields from a text document, inspect exact source spans, and approve ambiguous values before export.
+本阶段属于文档抽取审阅台：从文本文档抽取结构化字段，检查精确来源区间，并在导出前批准存在歧义的值。
 
-Your public contract is `typed_value(quote, kind); review_document(text, schema, candidates, decisions=None)`. The supplied CLI and sample files live in your workspace; implement the domain functions in `main.py`. Keep their signatures so another application can call the same boundary.
+公共契约为 `typed_value(quote, kind); review_document(text, schema, candidates, decisions=None)`。随附 CLI 和样本文件位于你的工作区；在 `main.py` 实现领域函数。保留函数签名，让其他应用也能通过同一接口调用。
 
-## Work through the mechanism
+## 推演实现机制
 
-Type validation checks whether a quote can become the requested value: an ISO date must be a real calendar date and a number must be finite. Evidence validation checks that the quote exists at the declared position. A human still decides whether that value belongs to the intended field. These are three separate judgments.
+类型校验检查引文能否转换成要求的值：ISO 日期须对应真实日历日期，数字须为有限值。证据校验检查引文是否确实位于声明的位置。人工仍需判断该值是否属于目标字段。这是三项独立判断。
 
-For `number`, accept Python `float` text syntax, including signs, decimal fractions, exponents and underscores between digits: `-2.5`, `.5`, `1e3` and `1_000` are valid. Commas and unit suffixes such as `1,000` or `3.5 kg` are invalid. Reject nonfinite results, including `inf`, `NaN` and overflow such as `1e309`. The `integer` type remains stricter: an optional sign followed by digits.
+`number` 接受 Python `float` 的文本语法，包括符号、小数、指数及数字间下划线：`-2.5`、`.5`、`1e3` 和 `1_000` 均有效。带逗号或单位后缀的 `1,000`、`3.5 kg` 无效。拒绝非有限结果，包括 `inf`、`NaN` 和 `1e309` 这样的溢出。`integer` 类型更严格，只接受可选符号后跟数字。
 
-Approval contains the source fingerprint and the selected start/end pair for each field. If the document changes, the old decision cannot silently approve a different value at the same location. Missing, invalid, ambiguous, proposed and approved states keep the workflow inspectable.
+审批包含来源指纹和每个字段选中的 start/end 对。文档变化后，旧决定不能静默批准相同位置的新值。通过 missing、invalid、ambiguous、proposed 和 approved 状态，让工作流保持可检查。
 
-| Situation | State | Export consequence |
+| 情况 | 状态 | 对导出的影响 |
 |---|---|---|
-| One valid quote, no decision | proposed | Not approved |
-| Two Seats quotes | ambiguous | Reviewer chooses |
-| Chosen span and matching fingerprint | approved | Value can be exported |
+| 一个有效引文，尚无决定 | proposed | 未获批准 |
+| 两个 Seats 引文 | ambiguous | 由审阅者选择 |
+| 已选区间且指纹匹配 | approved | 可以导出该值 |
 
-## Predict before running
+## 运行前先预测
 
-Approve 18 seats, insert a new line at the top, and predict why the old approval must be rejected.
+批准 18 个席位，再在文档顶部插入一行，预测旧审批为何必须被拒绝。
 
 ```figure
 pj-document-extraction-desk-3
 ```
 
-Change the figure input and check the computed values. Relate one changed result to a line in your implementation; the figure is an explanatory model, not a replacement for the real program.
+修改图表输入并检查计算值。将一项结果变化对应到实现中的某行代码；图表用于说明机制，不能替代真实程序。
 
-## Build and verify
+## 构建与验证
 
-From the repository root, initialize once. This copies public types, function stubs, a real command wrapper and original sample input. A fresh first-stage run should fail because the domain functions are not implemented.
+从仓库根目录执行一次初始化，复制公共类型、函数占位实现、可运行的命令包装器和原始样本输入。领域函数尚未实现时，第一次阶段测试应失败。
 
 ```bash
 python3 scripts/project_test.py document-extraction-desk --init my-document-extraction-desk
 python3 scripts/project_test.py document-extraction-desk --stage 3 --path my-document-extraction-desk --strict
 ```
 
-Implement the contract with the standard library. Trace the worked example by hand first. Keep caller inputs unchanged and reject malformed data with an actionable error. Tests import your workspace, never the reference solution.
+使用标准库实现契约。先手工推演示例，保持调用方输入不变，并用能够指导修正的错误拒绝畸形数据。测试导入你的工作区，不导入参考解答。
 
-## Hint ladder
+## 分步提示
 
-1. Check the fingerprint before reading choices.
-2. A choice must identify one valid existing candidate.
-3. Compute readiness from all required fields, not the count of decisions.
+1. 读取选择之前先检查指纹。
+2. 每项选择须标识一个有效且已存在的候选。
+3. 根据全部必需字段判断就绪状态，不能只数审批条目。
 
-## What you should see
+## 预期结果
 
-At this stage the grader reports real passing tests for stages 1 through 3. After completing all four stages, run the shipped tool on the supplied sample, then substitute your own input:
+本阶段完成后，评分器应报告第 1—3 阶段的真实测试通过。全部四阶段完成后，先用随附样本运行工具，再换成自己的输入：
 
 ```bash
 cd my-document-extraction-desk
 python3 cli.py sample.txt --schema schema.json --output output/review.html
 ```
 
-The final artifact is a local HTML review desk that downloads source-bound approval decisions and an approved JSON value map. Open the HTML and inspect the companion JSON instead of trusting an exit code alone. Change one input and explain exactly which result must change.
+最终交付物是本地 HTML 审阅台，可下载与来源绑定的审批决定，以及已批准值的 JSON 映射。打开 HTML 并检查配套 JSON，不要只相信退出码。改变一项输入，准确说明哪项结果必须随之变化。
 
-## Extend it
+## 扩展练习
 
-Add a separate reviewer identity and decision timestamp without treating either as cryptographic authentication.
+另行添加审阅者标识和决定时间戳，但不要将这两个字段当作密码学身份认证。
 
-Scope: The core consumes UTF-8 text and explicitly labelled fields; it does not claim OCR or PDF parsing. External OCR or model adapters may supply proposals through --proposals, but every quote and offset is checked. Correct provenance alone does not establish correct field meaning.
+范围：核心接收 UTF-8 文本和带明确标签的字段，不提供 OCR 或 PDF 解析。外部 OCR 或模型适配器可通过 --proposals 提交候选，但每个引文及偏移量都须接受检查。来源位置正确仍不足以证明字段含义正确。
 
-Primary reference: [Python regular expression match offsets](https://docs.python.org/3/library/re.html#match-objects). The implementation and exercise data are original teaching examples.
+权威参考：[Python 正则表达式匹配偏移量](https://docs.python.org/3/library/re.html#match-objects)。实现和练习数据均为原创教学示例。

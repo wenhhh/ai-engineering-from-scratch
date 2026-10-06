@@ -1,3 +1,3 @@
-# Stage 4
+# 第 4 阶段
 
-Implement `render_review(report)` in the workspace main module.
+在工作区主模块中实现 `render_review(report)`。

@@ -1,3 +1,3 @@
-# Stage 2
+# 第 2 阶段
 
-Implement `extract_candidates(text, schema)` in the workspace main module.
+在工作区主模块中实现 `extract_candidates(text, schema)`。

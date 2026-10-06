@@ -1,3 +1,3 @@
-# Stage 3
+# 第 3 阶段
 
-Implement `typed_value(quote, kind); review_document(text, schema, candidates, decisions=None)` in the workspace main module.
+在工作区主模块中实现 `typed_value(quote, kind); review_document(text, schema, candidates, decisions=None)`。

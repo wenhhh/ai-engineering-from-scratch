@@ -1,73 +1,73 @@
-# Show evidence and export reviewed values
+# 展示证据并导出已审阅值
 
 **Type:** Build
 **Language:** Python
 **Stage:** 4 of 4
-**Time:** ~2 hours, after the linked prerequisites
-**Prerequisites:** The previous stage and [development environment](../../../../../phases/00-setup-and-tooling/01-dev-environment/docs/en.md), [data management](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md).
+**Time:** ~2 小时，需先完成链接中的先修内容
+**Prerequisites:** 前一阶段，以及[开发环境](../../../../../phases/00-setup-and-tooling/01-dev-environment/docs/en.md)、[数据管理](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md)。
 
-## What you build
+## 构建内容
 
-This stage contributes to Document Extraction Review Desk: extract structured fields from a text document, inspect exact source spans, and approve ambiguous values before export.
+本阶段属于文档抽取审阅台：从文本文档抽取结构化字段，检查精确来源区间，并在导出前批准存在歧义的值。
 
-Your public contract is `render_review(report)`. The supplied CLI and sample files live in your workspace; implement the domain functions in `main.py`. Keep their signatures so another application can call the same boundary.
+公共契约为 `render_review(report)`。随附 CLI 和样本文件位于你的工作区；在 `main.py` 实现领域函数。保留函数签名，让其他应用也能通过同一接口调用。
 
-## Work through the mechanism
+## 推演实现机制
 
-Build the interface around the unresolved choice. Selecting a candidate highlights its exact source span, while the source remains visible beside the fields. Downloading decisions creates a local JSON file; it does not submit values anywhere. Run the CLI again with --approve to revalidate and export approved values.
+围绕尚未解决的选择设计界面。选中候选时高亮其精确来源区间，字段旁始终显示原文。下载决定只创建本地 JSON 文件，不向其他地方提交值。再次以 --approve 运行 CLI，重新校验并导出已批准值。
 
-Retain the approved candidate as a `selected` start/end pair in each field. Render that candidate with its radio input checked when reopening an approved report. Downloading again without edits must preserve the decision.
+在每个字段中以 `selected` 的 start/end 对保留已批准候选。重新打开已批准报告时，对应候选的单选控件应保持选中。未修改内容直接再次下载，决定必须保持不变。
 
-Use safe DOM text operations and escaped HTML. The document may contain markup that must remain ordinary text. Keep the source fingerprint in the decision file so the CLI can reject stale choices even if the review page was left open.
+使用安全的 DOM 文本操作和经过转义的 HTML。文档可能含有标记语法，必须按普通文本处理。在决定文件中保留来源指纹，即使审阅页一直开着，CLI 也能拒绝过期选择。
 
-| Artifact | Consumer |
+| 交付物 | 使用方 |
 |---|---|
-| review.html | Human reads source and chooses |
-| approvals.json | CLI validates selected spans |
-| review.json approvedValues | Another application imports reviewed fields |
+| review.html | 人工阅读来源并选择 |
+| approvals.json | CLI 校验所选区间 |
+| review.json approvedValues | 其他应用导入已审阅字段 |
 
-## Predict before running
+## 运行前先预测
 
-Select a Seats candidate in the browser and verify the highlighted text exactly matches it. Download and inspect the decision JSON before applying it.
+在浏览器选中一个 Seats 候选，确认高亮文本与其完全一致。应用决定前，先下载并检查决定 JSON。
 
 ```figure
 pj-document-extraction-desk-4
 ```
 
-Change the figure input and check the computed values. Relate one changed result to a line in your implementation; the figure is an explanatory model, not a replacement for the real program.
+修改图表输入并检查计算值。将一项结果变化对应到实现中的某行代码；图表用于说明机制，不能替代真实程序。
 
-## Build and verify
+## 构建与验证
 
-From the repository root, initialize once. This copies public types, function stubs, a real command wrapper and original sample input. A fresh first-stage run should fail because the domain functions are not implemented.
+从仓库根目录执行一次初始化，复制公共类型、函数占位实现、可运行的命令包装器和原始样本输入。领域函数尚未实现时，第一次阶段测试应失败。
 
 ```bash
 python3 scripts/project_test.py document-extraction-desk --init my-document-extraction-desk
 python3 scripts/project_test.py document-extraction-desk --stage 4 --path my-document-extraction-desk --strict
 ```
 
-Implement the contract with the standard library. Trace the worked example by hand first. Keep caller inputs unchanged and reject malformed data with an actionable error. Tests import your workspace, never the reference solution.
+使用标准库实现契约。先手工推演示例，保持调用方输入不变，并用能够指导修正的错误拒绝畸形数据。测试导入你的工作区，不导入参考解答。
 
-## Hint ladder
+## 分步提示
 
-1. Bind controls to offsets rather than copied labels.
-2. Escape both document content and serialized script data.
-3. Leave missing fields visible instead of hiding them.
+1. 将控件绑定到偏移量，不绑定复制的标签。
+2. 同时转义文档内容和序列化的脚本数据。
+3. 缺失字段仍须可见，不能将其隐藏。
 
-## What you should see
+## 预期结果
 
-At this stage the grader reports real passing tests for stages 1 through 4. After completing all four stages, run the shipped tool on the supplied sample, then substitute your own input:
+本阶段完成后，评分器应报告第 1—4 阶段的真实测试通过。全部四阶段完成后，先用随附样本运行工具，再换成自己的输入：
 
 ```bash
 cd my-document-extraction-desk
 python3 cli.py sample.txt --schema schema.json --output output/review.html
 ```
 
-The final artifact is a local HTML review desk that downloads source-bound approval decisions and an approved JSON value map. Open the HTML and inspect the companion JSON instead of trusting an exit code alone. Change one input and explain exactly which result must change.
+最终交付物是本地 HTML 审阅台，可下载与来源绑定的审批决定，以及已批准值的 JSON 映射。打开 HTML 并检查配套 JSON，不要只相信退出码。改变一项输入，准确说明哪项结果必须随之变化。
 
-## Extend it
+## 扩展练习
 
-Write a small consumer that refuses reports with status needs_review.
+编写一个小型消费程序，拒绝状态为 needs_review 的报告。
 
-Scope: The core consumes UTF-8 text and explicitly labelled fields; it does not claim OCR or PDF parsing. External OCR or model adapters may supply proposals through --proposals, but every quote and offset is checked. Correct provenance alone does not establish correct field meaning.
+范围：核心接收 UTF-8 文本和带明确标签的字段，不提供 OCR 或 PDF 解析。外部 OCR 或模型适配器可通过 --proposals 提交候选，但每个引文及偏移量都须接受检查。来源位置正确仍不足以证明字段含义正确。
 
-Primary reference: [Python regular expression match offsets](https://docs.python.org/3/library/re.html#match-objects). The implementation and exercise data are original teaching examples.
+权威参考：[Python 正则表达式匹配偏移量](https://docs.python.org/3/library/re.html#match-objects)。实现和练习数据均为原创教学示例。

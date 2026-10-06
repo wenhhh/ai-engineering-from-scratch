@@ -1,3 +1,3 @@
-# Stage 1
+# 第 1 阶段
 
-Implement `validate_schema(schema)` in the workspace main module.
+在工作区主模块中实现 `validate_schema(schema)`。

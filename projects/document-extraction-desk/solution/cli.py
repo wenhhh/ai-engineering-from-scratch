@@ -7,11 +7,11 @@ from main import extract_candidates, render_review, review_document
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Review structured fields with exact document evidence.')
+    parser = argparse.ArgumentParser(description='依据精确文档证据审阅结构化字段。')
     parser.add_argument('document', type=Path)
     parser.add_argument('--schema', type=Path, required=True)
-    parser.add_argument('--proposals', type=Path, help='Optional extractor/model JSON candidates; every span is independently checked')
-    parser.add_argument('--approve', type=Path, help='Reviewer decisions downloaded from the local HTML desk')
+    parser.add_argument('--proposals', type=Path, help='可选的抽取器／模型 JSON 候选；每个来源区间独立检查')
+    parser.add_argument('--approve', type=Path, help='从本地 HTML 审阅台下载的审阅决定')
     parser.add_argument('--output', type=Path, default=Path('extraction-review.html'))
     args = parser.parse_args()
     try:

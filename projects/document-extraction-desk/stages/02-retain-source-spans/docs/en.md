@@ -1,71 +1,71 @@
-# Extract candidates without losing their evidence
+# 抽取候选值并保留证据
 
 **Type:** Build
 **Language:** Python
 **Stage:** 2 of 4
-**Time:** ~2 hours, after the linked prerequisites
-**Prerequisites:** The previous stage and [development environment](../../../../../phases/00-setup-and-tooling/01-dev-environment/docs/en.md), [data management](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md).
+**Time:** ~2 小时，需先完成链接中的先修内容
+**Prerequisites:** 前一阶段，以及[开发环境](../../../../../phases/00-setup-and-tooling/01-dev-environment/docs/en.md)、[数据管理](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md)。
 
-## What you build
+## 构建内容
 
-This stage contributes to Document Extraction Review Desk: extract structured fields from a text document, inspect exact source spans, and approve ambiguous values before export.
+本阶段属于文档抽取审阅台：从文本文档抽取结构化字段，检查精确来源区间，并在导出前批准存在歧义的值。
 
-Your public contract is `extract_candidates(text, schema)`. The supplied CLI and sample files live in your workspace; implement the domain functions in `main.py`. Keep their signatures so another application can call the same boundary.
+公共契约为 `extract_candidates(text, schema)`。随附 CLI 和样本文件位于你的工作区；在 `main.py` 实现领域函数。保留函数签名，让其他应用也能通过同一接口调用。
 
-## Work through the mechanism
+## 推演实现机制
 
-Read a candidate as a proposal, not a fact. A repeated Seats label yields two candidates rather than silently choosing the last occurrence. Each proposal contains the exact quote and a half-open character interval: text[start:end] must equal quote.
+将候选值视为待审阅的提议，不直接当作事实。重复的 Seats 标签应产生两个候选，不能静默选取最后一次出现的值。每项提议包含逐字引文及左闭右开的字符区间：text[start:end] 必须等于 quote。
 
-Offsets refer to Python Unicode character positions in the original text. Do not normalize the entire document and then use those offsets against the original. Trimming a candidate changes its start and end, so calculate the offset after accounting for leading whitespace.
+偏移量对应原文中的 Python Unicode 字符位置。不要先规范化整篇文档，再将所得偏移量用于原文。修剪候选值会改变起止位置，因此计算偏移量时应计入被移除的前导空白。
 
-| Source | Candidate state |
+| 来源 | 候选状态 |
 |---|---|
-| Seats: 18 | First seats proposal |
-| Seats: 24 | Second seats proposal |
-| Delivery: 2026-10-14 | One dated proposal |
+| Seats: 18 | 第一项 seats 候选 |
+| Seats: 24 | 第二项 seats 候选 |
+| Delivery: 2026-10-14 | 一项日期候选 |
 
-## Predict before running
+## 运行前先预测
 
-Place a non-ASCII name before Seats and manually count the candidate span. Verify slicing, not byte-count arithmetic.
+在 Seats 前放置非 ASCII 姓名，手工计算候选区间。通过切片验证，避免用字节数代替字符位置。
 
 ```figure
 pj-document-extraction-desk-2
 ```
 
-Change the figure input and check the computed values. Relate one changed result to a line in your implementation; the figure is an explanatory model, not a replacement for the real program.
+修改图表输入并检查计算值。将一项结果变化对应到实现中的某行代码；图表用于说明机制，不能替代真实程序。
 
-## Build and verify
+## 构建与验证
 
-From the repository root, initialize once. This copies public types, function stubs, a real command wrapper and original sample input. A fresh first-stage run should fail because the domain functions are not implemented.
+从仓库根目录执行一次初始化，复制公共类型、函数占位实现、可运行的命令包装器和原始样本输入。领域函数尚未实现时，第一次阶段测试应失败。
 
 ```bash
 python3 scripts/project_test.py document-extraction-desk --init my-document-extraction-desk
 python3 scripts/project_test.py document-extraction-desk --stage 2 --path my-document-extraction-desk --strict
 ```
 
-Implement the contract with the standard library. Trace the worked example by hand first. Keep caller inputs unchanged and reject malformed data with an actionable error. Tests import your workspace, never the reference solution.
+使用标准库实现契约。先手工推演示例，保持调用方输入不变，并用能够指导修正的错误拒绝畸形数据。测试导入你的工作区，不导入参考解答。
 
-## Hint ladder
+## 分步提示
 
-1. Use match.start for the captured value.
-2. Preserve every recognized occurrence.
-3. Compare the slice to the quote before any approval.
+1. 对捕获的值使用 match.start。
+2. 保留每一次识别到的出现位置。
+3. 任何审批之前，先比较切片与引文。
 
-## What you should see
+## 预期结果
 
-At this stage the grader reports real passing tests for stages 1 through 2. After completing all four stages, run the shipped tool on the supplied sample, then substitute your own input:
+本阶段完成后，评分器应报告第 1—2 阶段的真实测试通过。全部四阶段完成后，先用随附样本运行工具，再换成自己的输入：
 
 ```bash
 cd my-document-extraction-desk
 python3 cli.py sample.txt --schema schema.json --output output/review.html
 ```
 
-The final artifact is a local HTML review desk that downloads source-bound approval decisions and an approved JSON value map. Open the HTML and inspect the companion JSON instead of trusting an exit code alone. Change one input and explain exactly which result must change.
+最终交付物是本地 HTML 审阅台，可下载与来源绑定的审批决定，以及已批准值的 JSON 映射。打开 HTML 并检查配套 JSON，不要只相信退出码。改变一项输入，准确说明哪项结果必须随之变化。
 
-## Extend it
+## 扩展练习
 
-Feed a fabricated quote from an external extractor and require a visible rejection.
+输入外部抽取器编造的引文，并要求程序明确拒绝。
 
-Scope: The core consumes UTF-8 text and explicitly labelled fields; it does not claim OCR or PDF parsing. External OCR or model adapters may supply proposals through --proposals, but every quote and offset is checked. Correct provenance alone does not establish correct field meaning.
+范围：核心接收 UTF-8 文本和带明确标签的字段，不提供 OCR 或 PDF 解析。外部 OCR 或模型适配器可通过 --proposals 提交候选，但每个引文及偏移量都须接受检查。来源位置正确仍不足以证明字段含义正确。
 
-Primary reference: [Python regular expression match offsets](https://docs.python.org/3/library/re.html#match-objects). The implementation and exercise data are original teaching examples.
+权威参考：[Python 正则表达式匹配偏移量](https://docs.python.org/3/library/re.html#match-objects)。实现和练习数据均为原创教学示例。
