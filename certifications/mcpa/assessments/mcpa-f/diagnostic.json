@@ -2,7 +2,7 @@
   "id": "mcpa-f-diagnostic",
   "track": "mcpa-f",
   "kind": "diagnostic",
-  "title": "MCPA Foundations Diagnostic",
+  "title": "MCPA 基础诊断测评（MCPA Foundations Diagnostic）",
   "timeLimitMinutes": 30,
   "version": 1,
   "questions": [
@@ -11,17 +11,17 @@
       "domain": "mcp-fundamentals",
       "objective": "Explain the purpose and scope of MCP and the integration problem it standardizes between AI applications and external systems",
       "type": "single",
-      "prompt": "Without a shared protocol, an organization connecting N AI applications to M external systems must build and maintain roughly how many custom integrations?",
+      "prompt": "没有统一协议时，一个组织要将 N 个 AI 应用连接到 M 个外部系统，大约需要构建和维护多少个定制集成？",
       "options": [
-        "M minus N separate integrations",
-        "N multiplied by M separate integrations",
-        "A single integration shared by every application",
-        "N plus M separate integrations"
+        "M 减 N 个独立集成",
+        "N 乘 M 个独立集成",
+        "所有应用共用一个集成",
+        "N 加 M 个独立集成"
       ],
       "correct": [
         1
       ],
-      "explanation": "Each application-system pair needs its own custom connector without a shared protocol, so the integration count grows as N times M. A standard protocol like MCP turns that multiplicative cost into an additive N plus M relationship.",
+      "explanation": "没有统一协议时，每一对应用与系统都需要独立的定制连接器，因此集成数量按 N 乘 M 增长。MCP 这类标准协议将乘法成本转为 N 加 M 的加法关系。",
       "references": [
         "certifications/mcpa/lessons/02-the-integration-problem"
       ]
@@ -31,17 +31,17 @@
       "domain": "mcp-fundamentals",
       "objective": "Describe the core MCP concepts of hosts, clients, servers, primitives, and the stateless JSON-RPC request model",
       "type": "single",
-      "prompt": "In MCP 2026-07-28, what may a server use to decide how to answer a new request?",
+      "prompt": "在 MCP 2026-07-28 中，服务器可以依据什么决定如何回答一个新请求？",
       "options": [
-        "The sequence of earlier calls made on the same connection",
-        "Assumptions carried over from the previous request it answered",
-        "The fields inside that request, plus any handle it names",
-        "A session object created when the connection was first opened"
+        "同一连接上此前各次调用的顺序",
+        "从刚刚回答的上一个请求继承的假设",
+        "当前请求自身的字段与显式句柄",
+        "首次打开连接时创建的会话对象"
       ],
       "correct": [
         2
       ],
-      "explanation": "MCP 2026-07-28 is stateless: a server must treat each request as self-describing and must not infer identity, version, or capabilities from earlier traffic on the same connection. Any state that spans calls travels explicitly as a server-minted handle passed back as an argument.",
+      "explanation": "MCP 2026-07-28 采用无状态模型：服务器必须把每个请求视为自描述消息，不能根据同一连接上的先前通信推断身份、版本或能力。跨调用状态通过服务器生成的句柄显式引用，客户端将句柄作为参数传回。",
       "references": [
         "certifications/mcpa/lessons/04-the-stateless-core"
       ]
@@ -51,17 +51,17 @@
       "domain": "mcp-fundamentals",
       "objective": "Reason about interoperability, protocol versioning, and the value of one open protocol over per-system custom integrations",
       "type": "single",
-      "prompt": "A client sends a request and receives UnsupportedProtocolVersionError. What should it do next?",
+      "prompt": "客户端发送请求后收到 UnsupportedProtocolVersionError。接下来应该怎样做？",
       "options": [
-        "Resend the identical unchanged request and simply wait for a new result",
-        "Fall back permanently to the older 2024-11-05 initialize handshake flow",
-        "Close the connection permanently and refuse to contact that server again",
-        "Retry the request once using a version from the error's supported list"
+        "原封不动重发同一请求，等待出现不同结果",
+        "永久回退到旧版 2024-11-05 的 initialize 握手流程",
+        "永久关闭连接，此后不再联系这台服务器",
+        "从错误的 supported 列表选一个版本重试该请求"
       ],
       "correct": [
         3
       ],
-      "explanation": "UnsupportedProtocolVersionError carries the versions the server supports in its data, so a client negotiates by retrying with one of those values rather than guessing, giving up, or assuming a legacy handshake is required.",
+      "explanation": "UnsupportedProtocolVersionError 的数据中列出服务器支持的版本。客户端应从中选择版本重试，以此完成协商，无须猜测、放弃连接或直接假定必须使用旧版握手。",
       "references": [
         "certifications/mcpa/lessons/05-protocol-eras-and-compatibility",
         "https://modelcontextprotocol.io/specification/2026-07-28/changelog"
@@ -72,17 +72,17 @@
       "domain": "mcp-fundamentals",
       "objective": "Read the MCP specification, its revision history, and its feature lifecycle to tell current, deprecated, and removed behavior apart",
       "type": "single",
-      "prompt": "In the MCP specification's use of RFC 2119 keywords, what does a requirement written with MUST mean for an implementation?",
+      "prompt": "MCP 规范使用 RFC 2119 关键词时，以 MUST 表述的要求对实现意味着什么？",
       "options": [
-        "The behavior is mandatory, and non-conformant implementations fail",
-        "The behavior is recommended but implementations may reasonably skip it",
-        "The behavior is one optional idea among several equally valid designs",
-        "The behavior is only a suggestion for future specification drafts"
+        "该行为是强制要求，不符合它的实现不合规",
+        "该行为属于建议，实现可以在合理情况下省略",
+        "该行为只是多个同样有效设计中的可选方案",
+        "该行为只为未来规范草案提供参考建议"
       ],
       "correct": [
         0
       ],
-      "explanation": "RFC 2119 and RFC 8174 define MUST as an absolute requirement. Reading requirement strength correctly separates mandatory behavior from SHOULD recommendations and MAY options, which is essential for interpreting any specification clause precisely.",
+      "explanation": "RFC 2119 和 RFC 8174 将 MUST 定义为绝对要求。准确识别要求强度，才能区分强制行为、SHOULD 建议与 MAY 选项，进而正确理解规范中的每一条约束。",
       "references": [
         "certifications/mcpa/lessons/01-reading-the-specification"
       ]
@@ -92,18 +92,18 @@
       "domain": "mcp-fundamentals",
       "objective": "Describe the core MCP concepts of hosts, clients, servers, primitives, and the stateless JSON-RPC request model",
       "type": "multiple",
-      "prompt": "Which two statements correctly describe MCP's JSON-RPC message shapes? Select two.",
+      "prompt": "以下哪两项正确描述了 MCP 的 JSON-RPC 消息结构？请选择两项。",
       "options": [
-        "Several requests may still be batched together inside one array",
-        "A request's id must be non-null and cannot repeat a still-pending id",
-        "A result response may safely omit resultType whenever a server prefers",
-        "A notification never carries an id and never gets a reply"
+        "仍可将多个请求放入同一个数组批量发送",
+        "请求 id 必须非 null，不能重复仍在等待回复的 id",
+        "服务器愿意时，结果响应可以随意省略 resultType",
+        "通知不能携带 id，接收方也不能向它发送回复"
       ],
       "correct": [
         1,
         3
       ],
-      "explanation": "A notification has no id and the receiver must never answer it, while a request id must be non-null and must not repeat while an earlier request with that id is still awaiting a response. Batching was removed, and a modern result must include resultType.",
+      "explanation": "通知没有 id，接收方绝不能回复；请求 id 必须非 null，并且不能与仍在等待响应的请求 id 重复。批处理已经移除，现代协议的结果必须包含 resultType。",
       "references": [
         "certifications/mcpa/lessons/03-json-rpc-and-meta"
       ]
@@ -113,17 +113,17 @@
       "domain": "architecture-and-components",
       "objective": "Read the schemas and structured data that define MCP messages, tool definitions, capabilities, and server manifests",
       "type": "single",
-      "prompt": "A tool definition omits its annotations object entirely. Under the default values, how should a client treat that tool?",
+      "prompt": "一个工具定义完全省略了 annotations 对象。按照默认值，客户端应怎样看待这个工具？",
       "options": [
-        "As destructive, read-only, idempotent, and closed-world",
-        "As destructive, not read-only, not idempotent, and open-world",
-        "As non-destructive, non-idempotent, closed-world, and read-only",
-        "As read-only, non-destructive, idempotent, and closed-world"
+        "具有破坏性、只读、幂等，且属于封闭世界",
+        "具有破坏性、非只读、非幂等，且属于开放世界",
+        "无破坏性、非幂等、封闭世界，且为只读",
+        "只读、无破坏性、幂等，且属于封闭世界"
       ],
       "correct": [
         1
       ],
-      "explanation": "When annotations are omitted, the defaults apply: readOnlyHint false, destructiveHint true, idempotentHint false, and openWorldHint true. Clients must treat these as untrusted hints from the server, not enforced guarantees, when deciding whether to prompt for confirmation.",
+      "explanation": "省略注解时使用默认值：readOnlyHint 为 false、destructiveHint 为 true、idempotentHint 为 false、openWorldHint 为 true。客户端决定是否请求确认时，应将它们视为服务器提供的不可信提示，不能当作已强制落实的保证。",
       "references": [
         "certifications/mcpa/lessons/09-reading-server-manifests",
         "certifications/mcpa/lessons/08-tool-schemas-and-structured-content"
@@ -134,17 +134,17 @@
       "domain": "architecture-and-components",
       "objective": "Read the schemas and structured data that define MCP messages, tool definitions, capabilities, and server manifests",
       "type": "single",
-      "prompt": "A server publishes a tool that takes no parameters. Which inputSchema value is correct for that tool under 2026-07-28?",
+      "prompt": "服务器发布一个不接收参数的工具。按照 2026-07-28，以下哪种 inputSchema 合适？",
       "options": [
-        "An empty JSON array standing in for the schema",
-        "A null value marking the tool as taking no arguments",
-        "An object schema with type object and additionalProperties false",
-        "Leaving inputSchema absent from the tool definition entirely"
+        "使用空 JSON 数组来代替整个模式",
+        "使用 null，表示该工具不接受任何参数",
+        "使用 type object，并设置 additionalProperties false",
+        "直接从工具定义中完全省略 inputSchema"
       ],
       "correct": [
         2
       ],
-      "explanation": "inputSchema is never null and is never left out; a tool that takes no parameters still declares an object schema, conventionally type object with additionalProperties false, so only an empty arguments object validates against it.",
+      "explanation": "inputSchema 不能为 null，也不能省略。无参数工具仍需声明对象模式，通常使用 type object 配合 additionalProperties false，使其只接受空的 arguments 对象。",
       "references": [
         "certifications/mcpa/lessons/08-tool-schemas-and-structured-content"
       ]
@@ -154,18 +154,18 @@
       "domain": "architecture-and-components",
       "objective": "Distinguish the responsibilities of MCP hosts, clients, and servers and how discovery and capability negotiation connect them",
       "type": "multiple",
-      "prompt": "Which two statements correctly describe how a host manages connections to multiple MCP servers? Select two.",
+      "prompt": "以下哪两项正确描述了宿主管理多台 MCP 服务器连接的方式？请选择两项。",
       "options": [
-        "Colliding tool names from different servers are disambiguated with a server prefix",
-        "A server's self-reported serverInfo.name is guaranteed unique for routing",
-        "One client instance is shared across every server connection",
-        "The host embeds a separate client for each server connection"
+        "不同服务器的同名工具通过添加服务器前缀消除冲突",
+        "服务器自报的 serverInfo.name 保证唯一，可直接用于路由",
+        "所有服务器连接共用同一个客户端实例",
+        "宿主为每条服务器连接嵌入独立的客户端"
       ],
       "correct": [
         0,
         3
       ],
-      "explanation": "A host binds one client to each server so responsibilities and trust stay separated, and it commonly prefixes tool names by server identifier to resolve collisions, since serverInfo is self-reported and not guaranteed unique.",
+      "explanation": "宿主为每台服务器绑定一个客户端，以保持职责与信任隔离。聚合工具时通常使用服务器标识添加前缀，因为 serverInfo 由服务器自报，不保证名称唯一。",
       "references": [
         "certifications/mcpa/lessons/06-hosts-clients-and-servers",
         "certifications/mcpa/lessons/07-discovery-and-capability-negotiation"
@@ -176,17 +176,17 @@
       "domain": "architecture-and-components",
       "objective": "Trace the model interaction flow from a user request through the host, model, client, and server and back into model context",
       "type": "single",
-      "prompt": "A tool call returns a result with isError true because the arguments failed validation. What should the host do with that result?",
+      "prompt": "一次工具调用因参数校验失败，返回 isError true 的结果。宿主应该怎样处理？",
       "options": [
-        "Silently drop the call without ever informing the model",
-        "Treat it exactly like a protocol error and stop all retries",
-        "Discard the conversation and restart the request from scratch",
-        "Feed the error content back so the model can retry correctly"
+        "静默丢弃调用，始终不向模型说明情况",
+        "完全按协议错误处理，并停止所有重试",
+        "丢弃整段对话，再从头发起原始请求",
+        "将错误内容送回模型，让它修正后重试"
       ],
       "correct": [
         3
       ],
-      "explanation": "Tool execution errors are ordinary results carrying isError and explanatory content, designed to flow back into the model's context so the model can revise its arguments and try again, unlike a protocol-level failure.",
+      "explanation": "工具执行错误属于普通结果，携带 isError 和解释内容。它应回到模型上下文，让模型调整参数后再尝试；这一恢复方式与协议层失败的处理不同。",
       "references": [
         "certifications/mcpa/lessons/10-model-interaction-flow"
       ]
@@ -196,17 +196,17 @@
       "domain": "interactions-and-execution",
       "objective": "Apply the request, notification, subscription, and multi round-trip interaction patterns and handle each result type",
       "type": "single",
-      "prompt": "A client answers an input_required result from a tools/call request. How should it send its answers back to the server?",
+      "prompt": "客户端要回答 tools/call 返回的 input_required 结果。应如何把答案送回服务器？",
       "options": [
-        "Retry the same request with a new id and matching requestState",
-        "Open a brand-new elicitation/create request completely on its own",
-        "Reply by reusing the original request id the server first saw",
-        "Send it as a notification, since no server reply is expected"
+        "使用新 id 重试原请求，并携带一致的 requestState",
+        "自行新建一个独立的 elicitation/create 请求",
+        "回复时复用服务器最初收到的那个请求 id",
+        "改发通知，因为此时不再需要服务器回复"
       ],
       "correct": [
         0
       ],
-      "explanation": "Multi round-trip requests require the retry to carry a new JSON-RPC id along with inputResponses and the requestState echoed exactly as received; reusing the old id or inventing a fresh state value breaks the round trip.",
+      "explanation": "多轮往返请求的重试必须使用新的 JSON-RPC id，同时携带 inputResponses，并原样回传收到的 requestState。复用旧 id 或自行编造状态值都会破坏这一往返模式。",
       "references": [
         "certifications/mcpa/lessons/14-multi-round-trip-requests-and-elicitation"
       ]
@@ -216,17 +216,17 @@
       "domain": "interactions-and-execution",
       "objective": "Apply the request, notification, subscription, and multi round-trip interaction patterns and handle each result type",
       "type": "single",
-      "prompt": "What must be the first message a server sends after accepting a subscriptions/listen request?",
+      "prompt": "服务器接受 subscriptions/listen 请求后，首先必须发送什么消息？",
       "options": [
-        "A progress notification carrying the newly assigned subscriptionId",
-        "An acknowledged message naming the filters the server will honor",
-        "The first list_changed notification that happens to be pending",
-        "An empty result that closes the stream right after it opens"
+        "携带新分配 subscriptionId 的进度通知",
+        "说明实际采用哪些过滤条件的 acknowledged 消息",
+        "当前恰好处于待发送状态的第一条 list_changed 通知",
+        "立即关闭刚打开流的空结果响应"
       ],
       "correct": [
         1
       ],
-      "explanation": "The stream must open with an acknowledgment naming the subset of requested notification types the server will actually honor, before any list-changed or resource-updated events, so the client knows exactly what it will receive.",
+      "explanation": "通知流必须先发送确认，列出服务器实际支持的已请求通知类型子集，再发送列表变化或资源更新事件。这样客户端才能确切知道自己将接收哪些通知。",
       "references": [
         "certifications/mcpa/lessons/16-notifications-and-subscriptions"
       ]
@@ -236,18 +236,18 @@
       "domain": "interactions-and-execution",
       "objective": "Apply the request, notification, subscription, and multi round-trip interaction patterns and handle each result type",
       "type": "multiple",
-      "prompt": "Which two statements are true about the tasks extension in 2026-07-28? Select two.",
+      "prompt": "以下关于 2026-07-28 任务扩展的哪两项说法正确？请选择两项。",
       "options": [
-        "A client polls task progress by repeatedly calling tasks/list",
-        "tasks/cancel asks the server to stop cooperatively, not instantly",
-        "A client must declare the extension before a server returns a task",
-        "Tasks belong to the required core protocol every server implements"
+        "客户端通过反复调用 tasks/list 轮询任务进度",
+        "tasks/cancel 请求服务器协作式停止，不保证立即结束",
+        "服务器返回任务之前，客户端必须先声明扩展支持",
+        "任务属于所有服务器都必须实现的核心协议"
       ],
       "correct": [
         1,
         2
       ],
-      "explanation": "Tasks moved out of the core protocol into an opt-in extension, so a server only returns a task result when the client has declared support, the client polls with tasks/get rather than a list method, and cancellation is cooperative rather than instant.",
+      "explanation": "任务已从核心协议移入按需启用的扩展，因此服务器只有在客户端声明支持时才返回任务结果。客户端使用 tasks/get 轮询，取消则采用协作方式，不保证瞬间完成。",
       "references": [
         "certifications/mcpa/lessons/21-long-running-work-and-tasks"
       ]
@@ -257,17 +257,17 @@
       "domain": "interactions-and-execution",
       "objective": "Handle protocol errors and tool execution errors, including version, capability, header, and validation failures",
       "type": "single",
-      "prompt": "An unknown tool name, an invalid prompt name, and a missing required prompt argument all map to which JSON-RPC error code in 2026-07-28?",
+      "prompt": "在 2026-07-28 中，未知工具名、无效提示词名和缺少必需提示词参数，都对应哪个 JSON-RPC 错误码？",
       "options": [
-        "-32021, because the client is missing a required capability",
-        "-32601, because each names a method the server does not recognize",
-        "-32602, because each is an invalid-parameters failure before any execution",
-        "-32002, the legacy not-found code every current server should still emit"
+        "-32021，因为客户端缺少所需能力",
+        "-32601，因为这些情况都表示未知方法",
+        "-32602，因为它们都属于执行前的参数无效",
+        "-32002，所有现代服务器仍应返回的旧版未找到代码"
       ],
       "correct": [
         2
       ],
-      "explanation": "All three failures are recognized before any tool or prompt runs, so 2026-07-28 groups them under Invalid params rather than treating them as unknown methods, legacy not-found errors, or a missing client capability.",
+      "explanation": "这三类失败均发生在工具或提示词运行之前，2026-07-28 将它们归入 Invalid params。它们不表示 JSON-RPC 方法未知，也不应使用旧版未找到代码或缺失客户端能力的错误码。",
       "references": [
         "certifications/mcpa/lessons/18-error-handling",
         "certifications/mcpa/lessons/13-prompts-and-completion"
@@ -278,17 +278,17 @@
       "domain": "interactions-and-execution",
       "objective": "Handle protocol errors and tool execution errors, including version, capability, header, and validation failures",
       "type": "single",
-      "prompt": "An HTTP request's Mcp-Method header names tools/call, but the JSON body's method field says prompts/get. What should the server do?",
+      "prompt": "HTTP 请求的 Mcp-Method 头为 tools/call，但 JSON 正文的 method 为 prompts/get。服务器应该怎样处理？",
       "options": [
-        "Merge both methods and attempt to satisfy each partially",
-        "Process the request as tools/call because headers take precedence",
-        "Trust the JSON body and silently ignore the header value",
-        "Reject it with -32020 because the header disagrees with the body"
+        "合并两种方法，尝试分别完成其中一部分",
+        "以请求头优先，将请求作为 tools/call 执行",
+        "只相信 JSON 正文，静默忽略请求头值",
+        "返回 -32020，拒绝头与正文不一致的请求"
       ],
       "correct": [
         3
       ],
-      "explanation": "Required headers exist so gateways can route without parsing bodies, so a server must reject a request whose header disagrees with its body using the HeaderMismatch code rather than picking one side or blending both methods.",
+      "explanation": "镜像请求头让网关能够快速选择路由，因此头与正文必须一致。发现不一致时应返回 HeaderMismatch，不能自行挑选一方，也不能混合执行两种方法。",
       "references": [
         "certifications/mcpa/lessons/19-transports-and-http-headers"
       ]
@@ -298,17 +298,17 @@
       "domain": "interactions-and-execution",
       "objective": "Walk the tool invocation lifecycle from discovery and selection through call, user input, progress, cancellation, and result",
       "type": "single",
-      "prompt": "A tool call's Streamable HTTP response stream breaks before a result arrives. What is the correct recovery?",
+      "prompt": "某次工具调用的 Streamable HTTP 响应流在结果到达前断开。正确的恢复方式是什么？",
       "options": [
-        "Reissue the same call as a new request with a new id",
-        "Treat the broken stream as a successful empty result",
-        "Abandon the tool entirely and remove it from the tool list",
-        "Wait indefinitely on the same stream since the result is still coming"
+        "用新 id 重新发起相同调用",
+        "将断流当作成功返回了一个空结果",
+        "完全弃用该工具，并把它从工具列表移除",
+        "无限等待原来的流，假定结果仍将到达"
       ],
       "correct": [
         0
       ],
-      "explanation": "A broken stream loses whatever response was in flight, and since MCP dropped stream resumability, the only correct recovery is reissuing the call as a fresh request with a new id rather than waiting forever or assuming success.",
+      "explanation": "流中断后，正在传输的响应已经丢失。MCP 移除了流恢复机制，因此在本题给出的选项中，应以新 id 重新发起请求，不能无限等待原流，也不能据此认定调用成功。 译注：断流不能证明原操作未执行；实际重试前仍需检查幂等性、去重机制和副作用，同组模拟卷也单独讨论了破坏性调用结果未知的情形。",
       "references": [
         "certifications/mcpa/lessons/17-tool-invocation-lifecycle",
         "certifications/mcpa/lessons/11-the-tools-primitive"
@@ -319,18 +319,18 @@
       "domain": "interactions-and-execution",
       "objective": "Identify the protocol primitives and utilities, including tools, resources, prompts, completion, caching, pagination, transports, and deprecated client features",
       "type": "multiple",
-      "prompt": "Which two features are deprecated but still functional in MCP 2026-07-28? Select two.",
+      "prompt": "以下哪两项功能在 MCP 2026-07-28 中已弃用，但仍然可用？请选择两项。",
       "options": [
-        "Roots, reached now through a multi round-trip input request",
-        "Sampling, reached now through a multi round-trip input request",
-        "The subscriptions/listen request used to open a notification stream",
-        "The server/discover request every server must implement"
+        "Roots，如今通过多轮往返输入请求访问",
+        "Sampling，如今通过多轮往返输入请求访问",
+        "用于打开通知流的 subscriptions/listen 请求",
+        "所有服务器必须实现的 server/discover 请求"
       ],
       "correct": [
         0,
         1
       ],
-      "explanation": "Roots and sampling were deprecated in 2026-07-28 but keep working through multi round-trip input requests of type roots/list and sampling/createMessage, unlike server/discover and subscriptions/listen, which remain current, non-deprecated parts of the core protocol.",
+      "explanation": "Roots 与 sampling 在 2026-07-28 中已弃用，但仍可通过 roots/list 和 sampling/createMessage 类型的多轮往返输入请求使用。server/discover 与 subscriptions/listen 则仍是当前核心协议中未弃用的功能。",
       "references": [
         "certifications/mcpa/lessons/15-deprecated-client-features",
         "https://modelcontextprotocol.io/specification/2026-07-28/deprecated"
@@ -341,17 +341,17 @@
       "domain": "interactions-and-execution",
       "objective": "Identify the protocol primitives and utilities, including tools, resources, prompts, completion, caching, pagination, transports, and deprecated client features",
       "type": "single",
-      "prompt": "A resources/read result is marked cacheScope public. What does that scope actually control?",
+      "prompt": "resources/read 结果标记为 cacheScope public。这个范围实际上控制什么？",
       "options": [
-        "Whether the server enforces access control before returning the resource",
-        "Whether the cached entry may be shared across different users and tokens",
-        "Whether the resource content itself is readable by any user",
-        "Whether the underlying file on disk is writable by the client"
+        "服务器返回资源前是否执行访问控制",
+        "缓存是否可跨用户及令牌共享",
+        "资源内容是否允许任何用户直接读取",
+        "客户端能否写入磁盘中的底层文件"
       ],
       "correct": [
         1
       ],
-      "explanation": "cacheScope only governs whether a cached response may be reused across different callers; it is never an access-control mechanism, so a server must still authorize every read independent of whether the result happens to be publicly cacheable.",
+      "explanation": "cacheScope 只控制缓存响应是否可以在不同调用者间复用，不能代替访问控制。服务器仍需独立检查读取权限，不能因为结果允许公共缓存就跳过授权。",
       "references": [
         "certifications/mcpa/lessons/20-caching-and-pagination",
         "certifications/mcpa/lessons/12-the-resources-primitive"
@@ -362,17 +362,17 @@
       "domain": "security-and-governance",
       "objective": "Locate the trust boundaries between host, client, server, model, and the tools and content a server exposes",
       "type": "single",
-      "prompt": "A server's discover result reports serverInfo with a trustworthy-sounding name. What role may serverInfo correctly play?",
+      "prompt": "服务器在发现结果的 serverInfo 中声明了一个听起来很可信的名称。serverInfo 可以恰当地用于什么？",
       "options": [
-        "Proof that the server's tool descriptions are safe to trust",
-        "Granting that server elevated access without further checks",
-        "Display and logging only, never an authorization decision",
-        "A substitute for validating the server's OAuth token audience"
+        "证明该服务器的工具描述值得安全信任",
+        "无需进一步检查，就授予该服务器更高权限",
+        "用于展示和日志，不能据此作出授权决策",
+        "代替对服务器 OAuth 令牌 audience 的校验"
       ],
       "correct": [
         2
       ],
-      "explanation": "clientInfo and serverInfo are self-reported fields meant for display, logging, and debugging. A host must never use them to grant access, vouch for tool safety, or replace audience validation, since any server can claim any name.",
+      "explanation": "clientInfo 与 serverInfo 都是自报字段，用于展示、日志和调试。任何服务器都能声明任意名称，因此宿主不能据此授权、保证工具安全，或替代令牌受众校验。",
       "references": [
         "certifications/mcpa/lessons/22-trust-boundaries"
       ]
@@ -382,17 +382,17 @@
       "domain": "security-and-governance",
       "objective": "Apply OAuth-based authorization, client registration, scopes, and user consent so a user approves what a server may see and do",
       "type": "single",
-      "prompt": "An authorization server's metadata does not list code_challenge_methods_supported. What must a compliant MCP client do?",
+      "prompt": "授权服务器的元数据没有列出 code_challenge_methods_supported。合规的 MCP 客户端必须怎样做？",
       "options": [
-        "Fall back to sending the client secret in the URL",
-        "Assume S256 support and continue the flow as normal",
-        "Proceed without PKCE since the field is optional for legacy servers",
-        "Refuse to proceed with authorization against that server"
+        "回退为在 URL 中发送客户端密钥",
+        "直接假定支持 S256，照常继续授权",
+        "跳过 PKCE，因为旧服务器可省略该字段",
+        "拒绝继续使用该授权服务器完成授权"
       ],
       "correct": [
         3
       ],
-      "explanation": "PKCE is mandatory for every MCP authorization flow, so when an authorization server does not advertise its supported challenge methods the client cannot confirm PKCE support and must refuse to continue rather than guessing or skipping it.",
+      "explanation": "本题所述 MCP 授权流程要求使用 PKCE。授权服务器未公布支持的挑战方法时，客户端无法确认其 PKCE 支持，必须停止，不能靠猜测继续，也不能直接跳过保护。",
       "references": [
         "certifications/mcpa/lessons/23-oauth-authorization"
       ]
@@ -402,17 +402,17 @@
       "domain": "security-and-governance",
       "objective": "Apply OAuth-based authorization, client registration, scopes, and user consent so a user approves what a server may see and do",
       "type": "single",
-      "prompt": "An MCP client has no pre-registered credentials, and the authorization server advertises client_id_metadata_document_supported. What should it try next?",
+      "prompt": "MCP 客户端没有预注册凭据，而授权服务器声明支持 client_id_metadata_document_supported。下一步应尝试什么？",
       "options": [
-        "Register using a Client ID Metadata Document at an HTTPS URL",
-        "Wait for the server to push credentials to the client",
-        "Skip straight to Dynamic Client Registration since it is fastest",
-        "Ask the end user to type in a client id manually"
+        "使用 HTTPS URL 上的客户端 ID 元数据文档注册",
+        "等待服务器主动向客户端推送注册凭据",
+        "直接跳到动态客户端注册，认为它更快捷",
+        "让最终用户直接手工输入一个 client id"
       ],
       "correct": [
         0
       ],
-      "explanation": "The registration priority places pre-registration first, then Client ID Metadata Documents whenever the authorization server advertises support for them, ahead of the deprecated Dynamic Client Registration path and asking the user as a last resort.",
+      "explanation": "注册优先顺序是先使用预注册凭据；没有时，若授权服务器声明支持，则使用客户端 ID 元数据文档。它优先于已弃用的动态客户端注册，询问用户则是最后的回退路径。",
       "references": [
         "certifications/mcpa/lessons/24-client-registration-and-identity"
       ]
@@ -422,17 +422,17 @@
       "domain": "security-and-governance",
       "objective": "Apply OAuth-based authorization, client registration, scopes, and user consent so a user approves what a server may see and do",
       "type": "single",
-      "prompt": "A request fails with 403 and error insufficient_scope, listing three required scopes the client never held. What should the client request on retry?",
+      "prompt": "请求返回 403 和 insufficient_scope，列出客户端从未获授的三个必需权限范围。重试授权时应申请什么？",
       "options": [
-        "The same original scope set, unchanged, retried again until it works",
-        "The union of its earlier granted scopes and the newly required ones",
-        "Every scope the authorization server has ever defined, just to be safe",
-        "Only the three newly required scopes, dropping what it already held"
+        "始终重复申请原权限集合，直到请求成功",
+        "原先已获授权的范围与此次必需范围的并集",
+        "一次申请授权服务器定义过的全部权限范围",
+        "只申请新列出的三个范围，丢弃原有权限"
       ],
       "correct": [
         1
       ],
-      "explanation": "Step-up authorization asks for the union of the client's prior scopes and the scopes named in the challenge, within a limited number of retries, so access grows precisely rather than shrinking, over-requesting, or repeating an insufficient request unchanged.",
+      "explanation": "权限升级授权应申请先前范围与挑战列出的新范围的并集，并限制重试次数。这样只增加所需权限，不会丢弃原有权限、过度申请，或不断重发同一个不足的请求。",
       "references": [
         "certifications/mcpa/lessons/25-consent-and-least-privilege"
       ]
@@ -442,18 +442,18 @@
       "domain": "security-and-governance",
       "objective": "Choose risk and safety controls against tool poisoning, injection, token misuse, and over-broad access",
       "type": "multiple",
-      "prompt": "Which two practices help a host defend against a tool definition changing maliciously after a user first approved it? Select two.",
+      "prompt": "工具定义在用户首次批准后被恶意更改。以下哪两种做法有助于宿主防范这种情况？请选择两项。",
       "options": [
-        "Trusting every list_changed notification as automatically re-approved",
-        "Disabling tools/list caching entirely so nothing is ever pinned",
-        "Treating a changed listing as a rug pull until it is re-reviewed",
-        "Pinning approved tool definitions and reviewing any change before reuse"
+        "把每条 list_changed 通知都视为自动重新批准",
+        "完全禁用 tools/list 缓存，不再固定任何定义",
+        "把变更后的定义视为潜在 rug pull，复核前暂停使用",
+        "固定已批准的工具定义，复用前审查所有变化"
       ],
       "correct": [
         2,
         3
       ],
-      "explanation": "A rug pull happens when a previously approved tool's definition drifts silently, so defenses pin the approved definition and hold any change for re-review rather than auto-trusting every update or abandoning caching altogether, which would not by itself detect drift.",
+      "explanation": "Rug pull 指已批准工具的定义被悄然替换。防护应固定批准时的定义，并在发现变化后暂停使用、重新审查；自动信任更新或单纯禁用缓存，都不能提供同样的变更检测与复核。",
       "references": [
         "certifications/mcpa/lessons/26-risk-and-safety-controls"
       ]
@@ -463,17 +463,17 @@
       "domain": "security-and-governance",
       "objective": "Design auditability and observability so protocol activity can be traced, attributed, and reviewed",
       "type": "single",
-      "prompt": "A request carries traceparent in its _meta and calls through to an upstream system. What should happen to that trace context?",
+      "prompt": "请求在 _meta 中携带 traceparent，并进一步调用上游系统。这个追踪上下文应如何处理？",
       "options": [
-        "It is stored only in server logs and never forwarded onward",
-        "It is regenerated at every hop so each hop gets a new trace",
-        "It propagates through the call chain so spans share one trace id",
-        "It is discarded once the request leaves the originating client"
+        "只记录在服务器日志中，不再向上游传递",
+        "每跳都重新生成，使各跳属于不同追踪",
+        "沿调用链传播，让各跨度共享同一个 trace id",
+        "请求离开发起客户端后立即丢弃该字段"
       ],
       "correct": [
         2
       ],
-      "explanation": "W3C Trace Context fields such as traceparent are meant to propagate across the whole call chain so that spans in the host, client, server, and any upstream system can be correlated under one shared trace id for observability.",
+      "explanation": "traceparent 等 W3C Trace Context 字段用于沿整条调用链传播，使宿主、客户端、服务器与上游系统的跨度能够通过共同的 trace id 关联，支持端到端可观测性。",
       "references": [
         "certifications/mcpa/lessons/27-auditability-and-observability"
       ]
@@ -483,17 +483,17 @@
       "domain": "security-and-governance",
       "objective": "Design auditability and observability so protocol activity can be traced, attributed, and reviewed",
       "type": "single",
-      "prompt": "An audit log needs to prove that no earlier record was altered after the fact. What technique gives that tamper evidence?",
+      "prompt": "审计日志需要发现早期记录在事后被修改的情况。哪种技术能够提供这类篡改证据？",
       "options": [
-        "Encrypting the log so only an administrator can open the file",
-        "Rotating the log file each day and deleting the old copies",
-        "Storing every record in a plain text file with no structure",
-        "Chaining each record's checksum to the one stored before it"
+        "加密日志文件，只允许管理员解密打开",
+        "每天轮转日志文件，并删除之前的副本",
+        "把所有记录保存在没有结构的纯文本文件中",
+        "将每条记录的校验和与前一条的校验和连接"
       ],
       "correct": [
         3
       ],
-      "explanation": "A hash chain links each audit record to the hash of its predecessor, so altering or removing any earlier entry breaks the chain and is detectable, which plain storage, rotation, or encryption alone do not guarantee.",
+      "explanation": "哈希链让每条审计记录关联前一条的摘要；早期条目被修改或移除，而后续链未同步重写时，校验会发现不一致。单纯存储、轮转或加密日志，并不能提供这种关联校验。",
       "references": [
         "certifications/mcpa/lessons/27-auditability-and-observability"
       ]
@@ -503,17 +503,17 @@
       "domain": "use-cases-and-ecosystem",
       "objective": "Map the roles, responsibilities, governance, and adoption patterns of teams building and deploying MCP",
       "type": "single",
-      "prompt": "A proposed change to the MCP specification has been merged as a Final SEP, and its deprecation window has now elapsed. Who decides to actually remove that feature?",
+      "prompt": "某项 MCP 规范提案已作为 Final SEP 合并，其弃用窗口如今也已届满。由谁决定真正移除该功能？",
       "options": [
-        "The Core Maintainers, after the minimum deprecation window has passed",
-        "An automated script once the deprecation window elapses",
-        "Any single contributor who opens a pull request",
-        "The end users of the AI application, by majority vote"
+        "核心维护者在最短弃用窗口结束后作出决定",
+        "自动脚本在弃用窗口一结束时立即移除",
+        "任何单独提交拉取请求的贡献者都可决定",
+        "AI 应用的最终用户以多数投票作出决定"
       ],
       "correct": [
         0
       ],
-      "explanation": "The feature lifecycle sets a minimum deprecation window, but reaching that window only makes removal eligible; the Core Maintainers still decide when a deprecated feature is actually removed, rather than an individual contributor, a vote, or automation.",
+      "explanation": "功能生命周期规定的是最短弃用窗口；期限届满只意味着具备移除资格。具体何时移除，仍由核心维护者决定，不会由个人贡献者、用户投票或自动脚本直接触发。",
       "references": [
         "certifications/mcpa/lessons/28-roles-and-adoption",
         "https://modelcontextprotocol.io/specification/2026-07-28/deprecated"
@@ -524,17 +524,17 @@
       "domain": "use-cases-and-ecosystem",
       "objective": "Map the roles, responsibilities, governance, and adoption patterns of teams building and deploying MCP",
       "type": "single",
-      "prompt": "A team deploys an MCP server that runs as a local stdio subprocess. Whose responsibility is it to supply that server's credentials?",
+      "prompt": "团队将 MCP 服务器部署为本地 stdio 子进程。由谁负责提供该服务器的凭据？",
       "options": [
-        "The model, which requests them through a tool call",
-        "The operator, who provides them through the local environment",
-        "The end user, typed into the model's chat window",
-        "The authorization server, through a browser redirect flow"
+        "模型通过一次工具调用主动索取凭据",
+        "运维人员通过配置本地环境提供凭据",
+        "最终用户直接把凭据输入模型聊天窗口",
+        "授权服务器通过浏览器重定向流程提供"
       ],
       "correct": [
         1
       ],
-      "explanation": "stdio servers should not run the OAuth browser flow and instead read credentials from the environment the operator controls, which is a deployment responsibility distinct from asking the end user directly or routing credentials through the model or a redirect.",
+      "explanation": "stdio 服务器不应运行 OAuth 浏览器流程，应从运维人员控制的环境读取凭据。这属于部署职责，不应通过模型传递凭据，也无须让用户在聊天中输入或通过重定向获取。",
       "references": [
         "certifications/mcpa/lessons/28-roles-and-adoption"
       ]
@@ -544,19 +544,19 @@
       "domain": "use-cases-and-ecosystem",
       "objective": "Select operational use cases and the primitives or extensions that fit each one",
       "type": "multiple",
-      "prompt": "Which three recommendations correctly match a use case to its fitting MCP mechanism? Select three.",
+      "prompt": "以下哪三项正确匹配了用例与适合的 MCP 机制？请选择三项。",
       "options": [
-        "A read of one user's private data should cache with a private cacheScope",
-        "A user-initiated slash-command template should be exposed as a tool",
-        "A multi-minute build job should use the tasks extension",
-        "A machine-to-machine integration with no human present should use the client credentials extension"
+        "读取某用户的私有数据时，应采用 private cacheScope",
+        "用户主动选择的斜杠命令模板应暴露为工具",
+        "运行数分钟的构建作业应采用 tasks 扩展",
+        "没有人在场的机器间集成应采用客户端凭据扩展"
       ],
       "correct": [
         0,
         2,
         3
       ],
-      "explanation": "Long jobs fit the tasks extension, unattended service-to-service calls fit the client credentials authorization extension, and private per-user reads should cache with a private scope; a user-triggered template belongs to the user-controlled prompts primitive, not tools.",
+      "explanation": "长作业适合 tasks 扩展；无人值守的服务间调用适合客户端凭据授权扩展；按用户隔离的私有读取应采用 private 缓存范围。用户主动选择的模板属于用户控制的提示词原语，应与工具区分。",
       "references": [
         "certifications/mcpa/lessons/29-operational-use-cases"
       ]
@@ -566,17 +566,17 @@
       "domain": "use-cases-and-ecosystem",
       "objective": "Select operational use cases and the primitives or extensions that fit each one",
       "type": "single",
-      "prompt": "In the MCP Apps extension, a tool's _meta.ui object carries resourceUri together with which other field?",
+      "prompt": "在 MCP Apps 扩展中，工具的 _meta.ui 对象除了 resourceUri，还包含以下哪个字段？",
       "options": [
-        "csp, listing which domains the rendered iframe may contact",
-        "domain, naming the origin that the UI resource is served from",
-        "visibility, controlling whether the model or the app may call it",
-        "permissions, granting the iframe access to a camera or microphone"
+        "csp，列出渲染后的 iframe 可连接哪些域",
+        "domain，说明 UI 资源由哪个源提供",
+        "visibility，控制模型或应用能否调用该工具",
+        "permissions，授予 iframe 摄像头或麦克风访问权"
       ],
       "correct": [
         2
       ],
-      "explanation": "A tool's _meta.ui carries resourceUri plus visibility, which defaults to both model and app; a host must not list the tool to the model when visibility lacks model, and must reject an app-originated call when it lacks app. The csp, permissions, and domain fields describe the UI resource itself, not the tool.",
+      "explanation": "工具的 _meta.ui 包含 resourceUri 与 visibility，后者默认允许 model 和 app。缺少 model 时不得向模型列出工具，缺少 app 时须拒绝应用发起的调用；csp、permissions 与 domain 描述的是 UI 资源本身。",
       "references": [
         "certifications/mcpa/lessons/31-mcp-apps"
       ]
@@ -586,17 +586,17 @@
       "domain": "use-cases-and-ecosystem",
       "objective": "Reason about ecosystem portability across clients, servers, SDKs, extensions, gateways, and registries",
       "type": "single",
-      "prompt": "A third party wants to define a new MCP extension identifier. Which form is correct under the naming rules?",
+      "prompt": "第三方准备定义新的 MCP 扩展标识符。以下哪种形式符合命名规则？",
       "options": [
-        "Any string at all, since extension names are not validated",
-        "A single word with no domain or prefix at all",
-        "The reserved io.modelcontextprotocol prefix, used for any extension author",
-        "A reversed domain the author owns, such as com.example/my-extension"
+        "任意字符串都可使用，因为扩展名称不校验",
+        "只使用一个单词，不带域名或任何前缀",
+        "所有作者都使用保留的 io.modelcontextprotocol 前缀",
+        "使用自己控制的反向域名，如 com.example/my-extension"
       ],
       "correct": [
         3
       ],
-      "explanation": "Extension identifiers follow the _meta naming rules: official extensions use io.modelcontextprotocol, while third parties must use a reversed domain they actually own, so a single unvalidated word or the reserved official prefix would both be incorrect choices.",
+      "explanation": "扩展标识符遵循带前缀的命名规则：官方扩展使用 io.modelcontextprotocol，第三方使用自己实际控制的反向域名。没有前缀的单词，以及冒用官方保留前缀，都不符合该要求。",
       "references": [
         "certifications/mcpa/lessons/30-the-extensions-framework"
       ]
@@ -606,17 +606,17 @@
       "domain": "use-cases-and-ecosystem",
       "objective": "Reason about ecosystem portability across clients, servers, SDKs, extensions, gateways, and registries",
       "type": "single",
-      "prompt": "What percentage of the conformance test suite must an SDK pass to qualify for Tier 1?",
+      "prompt": "SDK 要达到 Tier 1，必须通过符合性测试套件的多少比例？",
       "options": [
-        "A full one hundred percent, plus very early feature delivery",
-        "Fifty percent, with the remainder scheduled for a later release",
-        "Sixty percent, matching the floor set for any listed SDK",
-        "Eighty percent, the same bar that Tier 2 must clear"
+        "百分之百通过，并及时交付新协议功能",
+        "通过百分之五十，其余留待以后补齐",
+        "通过百分之六十，采用所有 SDK 的统一底线",
+        "通过百分之八十，与 Tier 2 的门槛相同"
       ],
       "correct": [
         0
       ],
-      "explanation": "Tier 1 is the strongest SDK tier: it requires passing the full conformance suite, shipping features before the related spec release, and meeting fast triage and bug-fix windows, which is a stricter bar than the eighty percent required for Tier 2.",
+      "explanation": "Tier 1 要求通过完整符合性测试，并在相关规范发布前及时交付功能，同时满足快速问题分诊和严重缺陷修复要求。它的测试门槛高于 Tier 2 所要求的百分之八十。",
       "references": [
         "certifications/mcpa/lessons/32-registry-gateways-and-sdk-tiers"
       ]
