@@ -1,27 +1,29 @@
-# Execute and score a transparent routing skill
+# 执行并评估透明的路由技能
 
-**Stage 2 of 4.** Python. Plan about 2 hours.
+**第 2 阶段，共 4 阶段。** Python。预计约 2 小时。
 
-A routing skill is an ordered list of conjunctions. Matching every term makes multiword rules more specific than a bag of independent keywords, and first-match order is part of the contract. Evaluation stores predicted and expected labels per case so an aggregate cannot hide who regressed.
+路由技能是一组有序的合取规则。要求每个词项都匹配，使多词规则比独立关键词集合更具体；首个匹配优先的顺序也是契约的一部分。评估为每个用例保存预测标签和预期标签，避免汇总掩盖具体退化。
 
 ```figure
 pj-self-improving-skill-loop-2
 ```
 
-## Implementation boundary
+译注：图表边界：只演示两条消息与手填正确性数组，不执行真实候选生成和文件晋升。JavaScript 小写转换不等同于 Python casefold；如 Straße 与 STRASSE，图中可能漏报实现能识别的内容重复。
+
+## 实现边界
 
 ```python
 def route(text,rules,default='unknown'):
     raise NotImplementedError("Implement the stage contract")
 ```
 
-Primary reference: [Reference 1](https://docs.python.org/3/library/hashlib.html).
+权威参考：[参考 1](https://docs.python.org/3/library/hashlib.html)。
 
-## Worked Orchard case
+## Orchard 示例推演
 
-Before coding, review [Python data structures](https://docs.python.org/3/tutorial/datastructures.html) and [Model evaluation](../../../../../phases/02-ml-fundamentals/09-model-evaluation/docs/en.md). Complete [stage 1](../../01-dataset/docs/en.md) first.
+编码前，阅读 [Python 数据结构](https://docs.python.org/3/tutorial/datastructures.html) 和 [模型评估](../../../../../phases/02-ml-fundamentals/09-model-evaluation/docs/en.md)。先完成[第 1 阶段](../../01-dataset/docs/en.md)。
 
-The routing skill is a transparent ordered list. A rule requires every term, and the first matching rule wins. Record each expected/predicted pair before calculating accuracy so errors can drive a proposal.
+路由技能是透明的有序列表。一条规则要求所有词项均出现，首个匹配规则获胜。计算准确率前，先记录每个预期／预测对，使错误能够驱动候选提案。
 
 ```text
 rule terms=[password,reset], label=access
@@ -29,18 +31,18 @@ rule terms=[password,reset], label=access
 "password rejected" -> unknown
 ```
 
-## Build and inspect
+## 构建并检查
 
-Normalize input words once. Empty term sets must never become match-everything rules.
+对输入词项执行一次规范化。空词项集绝不能成为匹配一切的规则。
 
-Implement the stage in your learner workspace. The CLI helpers are provided adapters and import your functions; they do not substitute the reference solution.
+在学习者工作区中实现本阶段。随附的 CLI 辅助代码是适配器，会导入你的函数，不会用参考解答替代它们。
 
 ```bash
 python3 scripts/project_test.py self-improving-skill-loop --stage 2 --path learning-artifacts/self-improving-skill-loop
 ```
 
-Predict the intermediate state above, then run the stage. A fresh stub fails; a passing reference run does not establish completion of your learner workspace.
+先预测上面的中间状态，再运行阶段测试。全新的桩代码应当失败；参考实现通过测试不代表你的学习者工作区已完成。
 
-## Investigate next
+## 接着探究
 
-What happens when a broad early rule shadows a more precise later rule?
+宽泛的前置规则遮蔽更精确的后置规则时，会发生什么？

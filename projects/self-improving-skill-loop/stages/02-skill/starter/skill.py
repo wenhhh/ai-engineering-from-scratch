@@ -1,8 +1,8 @@
-"""Execute and score a transparent routing skill.
+"""执行并评估透明的路由技能。
 
-Lesson: projects/self-improving-skill-loop/stages/02-skill/docs/en.md
-The implementation is original and uses explicit local data contracts.
-Run its tests through scripts/project_test.py.
+课程： projects/self-improving-skill-loop/stages/02-skill/docs/en.md
+实现为原创，采用明确的本地数据契约。
+通过 scripts/project_test.py 运行测试。
 """
 
 import re

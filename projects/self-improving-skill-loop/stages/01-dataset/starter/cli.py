@@ -1,4 +1,4 @@
-"""Inspect a candidate, then promote only its exact approved digest."""
+"""检查候选，只有精确摘要得到批准后才晋升。"""
 
 import argparse, hashlib, json, os, re, tempfile
 from pathlib import Path
@@ -91,6 +91,8 @@ def export_skill(result, directory):
         raise ValueError("export destination must be new")
     root.mkdir(parents=True)
     (root / "references").mkdir()
+    # 导出的 SKILL.md 会被代理读取；英文行为指令、规则内容和摘要保留上游契约。
+    # 这里只导出草稿，不将其安装到用户技能目录。
     instructions = (
         "---\nname: "
         + json.dumps(root.name)

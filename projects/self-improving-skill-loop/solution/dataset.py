@@ -1,4 +1,4 @@
-"""Leakage-aware development split: identities, content and groups form components."""
+"""防泄漏开发集划分：身份、内容与分组组成连通分量。"""
 
 import hashlib
 import unicodedata

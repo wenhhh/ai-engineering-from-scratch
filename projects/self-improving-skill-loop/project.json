@@ -1,10 +1,10 @@
 {
   "id": "self-improving-skill-loop",
-  "title": "Self-Improving Skill Loop",
+  "title": "自改进技能循环（Self-Improving Skill Loop）",
   "level": 5,
   "levelName": "Frontier",
-  "tagline": "Improve an explicit routing skill from labeled development errors, then require a separate evaluation gate before promotion.",
-  "summary": "Improve an explicit routing skill from labeled development errors, then require a separate evaluation gate before promotion.",
+  "tagline": "从已标注的开发集错误改进显式路由技能，晋升前再要求通过独立评估门禁。",
+  "summary": "从已标注的开发集错误改进显式路由技能，晋升前再要求通过独立评估门禁。",
   "hours": 8,
   "languages": [
     "Python"
@@ -15,35 +15,35 @@
     "name": "AI Engineering from Scratch",
     "github": "rohitg00"
   },
-  "youWillBuild": "A correction-to-skill experiment runner preserving sources, preventing leakage and supporting rollback.",
+  "youWillBuild": "构建从纠错到技能的实验运行器，保留来源、防止泄漏，并支持回退。",
   "usefulFor": [
-    "A correction-to-skill experiment runner preserving sources, preventing leakage and supporting rollback.",
-    "The experiment proposes deterministic routing rules from development data."
+    "构建从纠错到技能的实验运行器，保留来源、防止泄漏，并支持回退。",
+    "实验从开发数据提出确定性路由规则。"
   ],
   "skills": [
-    "Split labeled cases without identity leakage",
-    "Execute and score a transparent routing skill",
-    "Propose rules from development errors only",
-    "Require a separate gate before promotion"
+    "划分标注用例并避免身份泄漏",
+    "执行并评估透明的路由技能",
+    "仅从开发集错误中提出规则",
+    "晋升前要求独立门禁"
   ],
   "prerequisites": [
     {
-      "title": "Model evaluation",
+      "title": "模型评估",
       "path": "phases/02-ml-fundamentals/09-model-evaluation"
     },
     {
-      "title": "Repository memory and state",
+      "title": "仓库记忆与状态",
       "path": "phases/14-agent-engineering/34-repo-memory-and-state"
     },
     {
-      "title": "Verification gates",
+      "title": "验证门禁",
       "path": "phases/14-agent-engineering/38-verification-gates"
     }
   ],
   "figures": true,
   "overviewFigure": "pj-self-improving-skill-loop-1",
   "languageWhy": {
-    "Python": "Stdlib data structures, explicit algorithms and deterministic local tests."
+    "Python": "采用标准库数据结构、明确算法和确定性本地测试。"
   },
   "demo": {
     "command": [
@@ -55,66 +55,66 @@
   "stages": [
     {
       "id": "01-dataset",
-      "title": "Split labeled cases without identity leakage",
-      "summary": "Every case appears in exactly one partition; a repeated id stops the run.",
+      "title": "划分标注用例并避免身份泄漏",
+      "summary": "每个用例恰好进入一个分区，ID 重复会停止运行。",
       "language": "python",
-      "languageWhy": "Python standard-library collections, bytes and file operations expose this stage directly.",
+      "languageWhy": "Python 标准库集合、字节和文件操作直接展示本阶段机制。",
       "hours": 2,
       "difficulty": "starter",
       "figure": "pj-self-improving-skill-loop-1",
       "concepts": [
-        "split",
-        "labeled",
-        "cases",
-        "without"
+        "划分",
+        "已标注",
+        "用例",
+        "避免"
       ]
     },
     {
       "id": "02-skill",
-      "title": "Execute and score a transparent routing skill",
-      "summary": "The rule [reset, password] matches reset password but does not match reset only.",
+      "title": "执行并评估透明的路由技能",
+      "summary": "规则 [reset, password] 匹配 reset password，但不匹配仅含 reset 的文本。",
       "language": "python",
-      "languageWhy": "Python standard-library collections, bytes and file operations expose this stage directly.",
+      "languageWhy": "Python 标准库集合、字节和文件操作直接展示本阶段机制。",
       "hours": 2,
       "difficulty": "core",
       "figure": "pj-self-improving-skill-loop-2",
       "concepts": [
-        "execute",
-        "and",
-        "score",
-        "a"
+        "执行",
+        "与",
+        "评分",
+        "一个"
       ]
     },
     {
       "id": "03-propose",
-      "title": "Propose rules from development errors only",
-      "summary": "A repeated refund token proposes billing; a token shared by two labels is rejected.",
+      "title": "仅从开发集错误中提出规则",
+      "summary": "重复出现的 refund 词项会提出 billing 规则；两个标签共用的词项会被拒绝。",
       "language": "python",
-      "languageWhy": "Python standard-library collections, bytes and file operations expose this stage directly.",
+      "languageWhy": "Python 标准库集合、字节和文件操作直接展示本阶段机制。",
       "hours": 2,
       "difficulty": "core",
       "figure": "pj-self-improving-skill-loop-3",
       "concepts": [
-        "propose",
-        "rules",
-        "from",
-        "development"
+        "提出",
+        "规则",
+        "来自",
+        "开发集"
       ]
     },
     {
       "id": "04-promotion",
-      "title": "Require a separate gate before promotion",
-      "summary": "A candidate that fixes one case but breaks a previously correct case cannot be promoted.",
+      "title": "晋升前要求独立门禁",
+      "summary": "修复一个用例、却破坏另一个原本正确用例的候选不能晋升。",
       "language": "python",
-      "languageWhy": "Python standard-library collections, bytes and file operations expose this stage directly.",
+      "languageWhy": "Python 标准库集合、字节和文件操作直接展示本阶段机制。",
       "hours": 2,
       "difficulty": "stretch",
       "figure": "pj-self-improving-skill-loop-4",
       "concepts": [
-        "require",
-        "a",
-        "separate",
-        "gate"
+        "要求",
+        "一个",
+        "独立",
+        "门禁"
       ]
     }
   ],
@@ -122,14 +122,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by all reference-solution stages passing. Reference passes do not earn learner certificates."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "上游原始录屏：先记录起始代码失败，再记录参考实现全部阶段通过。参考实现通过不授予学习者证书。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect the output",
-      "caption": "Actual output from the local deterministic demo command. See the README for fixture and live-adapter limits."
+      "title": "检查输出（上游原始录屏）",
+      "caption": "上游原始录屏中的本地确定性演示实际输出。测试夹具与在线适配器限制见 README。"
     }
   ]
 }

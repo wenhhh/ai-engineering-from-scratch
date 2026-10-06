@@ -1,8 +1,8 @@
-"""Require a separate gate before promotion.
+"""晋升之前要求独立门禁。
 
-Lesson: projects/self-improving-skill-loop/stages/04-promotion/docs/en.md
-The implementation is original and uses explicit local data contracts.
-Run its tests through scripts/project_test.py.
+课程： projects/self-improving-skill-loop/stages/04-promotion/docs/en.md
+实现为原创，采用明确的本地数据契约。
+通过 scripts/project_test.py 运行测试。
 """
 
 import hashlib

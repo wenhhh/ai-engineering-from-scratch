@@ -1,8 +1,8 @@
-"""Propose rules from development errors only.
+"""仅从开发集错误提出规则。
 
-Lesson: projects/self-improving-skill-loop/stages/03-propose/docs/en.md
-The implementation is original and uses explicit local data contracts.
-Run its tests through scripts/project_test.py.
+课程： projects/self-improving-skill-loop/stages/03-propose/docs/en.md
+实现为原创，采用明确的本地数据契约。
+通过 scripts/project_test.py 运行测试。
 """
 
 from collections import defaultdict

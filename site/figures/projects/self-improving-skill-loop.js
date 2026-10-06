@@ -41,13 +41,13 @@
 
   const buildLab = (stage) => ({
     controls: [
-      text("development", "Development message", "Invoice wrong"),
-      text("holdout", "Holdout message", "INVOICE wrong"),
-      text("groups", "Development/holdout group ids", "june,august"),
-      text("baseline", "Baseline correctness per case", "0,1,0"),
-      text("candidate", "Candidate correctness per case", "1,1,1"),
-      number("minimum", "Minimum accuracy gain", 0.05, 0, 1, 0.05),
-      check("approved", "Exact candidate approved", false),
+      text("development", "开发集消息", "Invoice wrong"),
+      text("holdout", "留出集消息", "INVOICE wrong"),
+      text("groups", "开发集／留出集分组 ID", "june,august"),
+      text("baseline", "各用例的基线正确性", "0,1,0"),
+      text("candidate", "各用例的候选正确性", "1,1,1"),
+      number("minimum", "最小准确率增益", 0.05, 0, 1, 0.05),
+      check("approved", "精确候选已批准", false),
     ],
     calculate(v) {
       const normalize = (s) =>
@@ -73,23 +73,23 @@
       return {
         summary:
           contentLeak || groupLeak
-            ? "Leakage blocks evaluation"
+            ? "泄漏导致评估被阻止"
             : eligible
               ? v.approved
-                ? "Candidate eligible and explicitly approved"
-                : "Candidate eligible; awaiting exact approval"
-              : "Gate blocks promotion",
+                ? "候选符合条件且已明确批准"
+                : "候选符合条件，等待精确批准"
+              : "门禁阻止晋升",
         metrics: [
-          metric("Content leak", contentLeak),
-          metric("Group leak", groupLeak),
-          metric("Gain", (after - before).toFixed(3)),
-          metric("Regressions", regressions),
+          metric("内容泄漏", contentLeak),
+          metric("分组泄漏", groupLeak),
+          metric("增益", (after - before).toFixed(3)),
+          metric("退化数", regressions),
         ],
         bars: [
-          bar("Baseline accuracy", before, 1),
-          bar("Candidate accuracy", after, 1),
+          bar("基线准确率", before, 1),
+          bar("候选准确率", after, 1),
         ],
-        columns: ["Case", "Baseline correct", "Candidate correct"],
+        columns: ["用例", "基线正确", "候选正确"],
         rows: old.map((x, i) => [i + 1, x, now[i]]),
       };
     },
@@ -98,26 +98,26 @@
     "pj-self-improving-skill-loop-1",
     Object.assign(
       {
-        title: "Split labeled cases without identity leakage",
+        title: "划分标注用例并避免身份泄漏",
         steps: [
           {
-            label: "Input",
+            label: "输入",
             detail:
-              "Holdout separation must follow content and groups, not just ids. Two tickets with different ids can repeat the same customer message. Normalize content and union related records before assigning the component to a partition.",
+              "留出集隔离必须依据内容和分组，不能只看 ID。两个 ID 不同的工单也可能重复同一条客户消息。先规范化内容并合并相关记录，再将整个连通分量分配到一个分区。",
           },
           {
-            label: "Transform",
+            label: "变换",
             detail:
               'id d1: "Invoice wrong"\nid h1: "INVOICE   wrong"\nfingerprint equal -> one partition, or reject explicit split',
           },
           {
-            label: "Verify",
+            label: "验证",
             detail:
-              "Union both duplicate-content edges and group edges before hashing a component. Reject conflicting labels for identical normalized content.",
+              "对连通分量计算哈希前，同时合并内容重复边和分组边。相同规范化内容若具有冲突标签，必须拒绝。",
           },
         ],
         caption:
-          "Can two distinct messages from one customer thread safely be treated as independent examples?",
+          "同一个客户线程中的两条不同消息，能否安全地视为独立样例？ 图表边界：只演示两条消息与手填正确性数组，不执行真实候选生成和文件晋升。JavaScript 小写转换不等同于 Python casefold；如 Straße 与 STRASSE，图中可能漏报实现能识别的内容重复。",
       },
       { lab: buildLab(1) },
     ),
@@ -126,26 +126,26 @@
     "pj-self-improving-skill-loop-2",
     Object.assign(
       {
-        title: "Execute and score a transparent routing skill",
+        title: "执行并评估透明的路由技能",
         steps: [
           {
-            label: "Input",
+            label: "输入",
             detail:
-              "The routing skill is a transparent ordered list. A rule requires every term, and the first matching rule wins. Record each expected/predicted pair before calculating accuracy so errors can drive a proposal.",
+              "路由技能是透明的有序列表。一条规则要求所有词项均出现，首个匹配规则获胜。计算准确率前，先记录每个预期／预测对，使错误能够驱动候选提案。",
           },
           {
-            label: "Transform",
+            label: "变换",
             detail:
               'rule terms=[password,reset], label=access\n"password reset expired" -> access\n"password rejected" -> unknown',
           },
           {
-            label: "Verify",
+            label: "验证",
             detail:
-              "Normalize input words once. Empty term sets must never become match-everything rules.",
+              "对输入词项执行一次规范化。空词项集绝不能成为匹配一切的规则。",
           },
         ],
         caption:
-          "What happens when a broad early rule shadows a more precise later rule?",
+          "宽泛的前置规则遮蔽更精确的后置规则时，会发生什么？ 图表边界：只演示两条消息与手填正确性数组，不执行真实候选生成和文件晋升。JavaScript 小写转换不等同于 Python casefold；如 Straße 与 STRASSE，图中可能漏报实现能识别的内容重复。",
       },
       { lab: buildLab(2) },
     ),
@@ -154,26 +154,26 @@
     "pj-self-improving-skill-loop-3",
     Object.assign(
       {
-        title: "Propose rules from development errors only",
+        title: "仅从开发集错误中提出规则",
         steps: [
           {
-            label: "Input",
+            label: "输入",
             detail:
-              "Propose from development errors only. Invoice appears in two billing examples and can become a rule; a term used by both billing and access examples is ambiguous. Keep the holdout text out of this function.",
+              "仅从开发集错误提出候选。Invoice 出现在两个 billing 样例中，可以成为规则；同时用于 billing 和 access 样例的词项则存在歧义。不要将留出文本传入该函数。",
           },
           {
-            label: "Transform",
+            label: "变换",
             detail:
               "development: invoice wrong; invoice late -> billing\nmin_support=2 -> candidate terms=[invoice]\nholdout: invoice missing -> used only after proposal",
           },
           {
-            label: "Verify",
+            label: "验证",
             detail:
-              "Count each term once per case and collect all associated labels. Require a unique label and enough independent support before proposing it.",
+              "每个词项在每个用例中只计一次，收集其关联的全部标签。提出规则前，要求标签唯一且具有足够的独立支持。",
           },
         ],
         caption:
-          "What failure would repeated copies of one development message cause without deduplication?",
+          "如果不去重，同一条开发消息被多次复制会导致什么问题？ 图表边界：只演示两条消息与手填正确性数组，不执行真实候选生成和文件晋升。JavaScript 小写转换不等同于 Python casefold；如 Straße 与 STRASSE，图中可能漏报实现能识别的内容重复。",
       },
       { lab: buildLab(3) },
     ),
@@ -182,26 +182,26 @@
     "pj-self-improving-skill-loop-4",
     Object.assign(
       {
-        title: "Require a separate gate before promotion",
+        title: "晋升前要求独立门禁",
         steps: [
           {
-            label: "Input",
+            label: "输入",
             detail:
-              "A passing holdout gate produces a candidate digest for human review. Promotion requires that exact digest, writes a versioned rules file, and preserves the previous file for rollback. Published sample tickets are examples, not an unseen benchmark.",
+              "留出门禁通过后，生成候选摘要供人工审阅。晋升要求精确匹配该摘要，写入带版本的规则文件，并保留旧文件用于回退。公开样本工单属于示例，不是未公开基准。",
           },
           {
-            label: "Transform",
+            label: "变换",
             detail:
               "baseline accuracy=0; candidate accuracy=1; no regression -> eligible\nwrong digest -> no write\nexact digest -> promote and retain .previous",
           },
           {
-            label: "Verify",
+            label: "验证",
             detail:
-              "Bind approval to serialized rule content and recompute the digest before writing. Never infer approval from a good score.",
+              "将批准绑定到序列化规则内容，并在写入前重新计算摘要。不能从高分推断用户已经批准。",
           },
         ],
         caption:
-          "How would you freeze the next holdout before editing the skill again?",
+          "再次编辑技能前，你会如何固定下一批留出数据？ 图表边界：只演示两条消息与手填正确性数组，不执行真实候选生成和文件晋升。JavaScript 小写转换不等同于 Python casefold；如 Straße 与 STRASSE，图中可能漏报实现能识别的内容重复。",
       },
       { lab: buildLab(4) },
     ),
