@@ -1,5 +1,7 @@
 # 2026-10-06 增量汉化，第 7 批：MCPA 四套评估
 
+> 最新接续已转到[第 8 批报告](UPSTREAM_SYNC_2026-10-06_BATCH08.md)：MCPA 配套资料完成，本批已重新运行全部 34 课实验；下一项为 agent-budget-planner。以下保留第 7 批历史记录。
+
 ## 当前状态
 
 工作目录 `/workspace/ai-engineering-from-scratch`，分支 `translation/zh-cn-full`。从 `a1c196c4efb9cf84777768353c1497eb17f10de7` 接续，固定上游仍为 `c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca`。本批没有重新抓取或合并移动中的上游分支。

@@ -96,12 +96,11 @@
   ],
   "pendingAssessments": [],
   "otherPendingScope": [
-    "MCPA 项目 README、入门指南、导师技能与研究材料",
-    "MCPA 学习路线的剩余考试展示字段；领域、目标、深入学习条目与评估标题本批已完成",
+    "MCPA 学习路线的剩余考试展示枚举及认证目录新增界面文案；原始机器字段保留，需在渲染层汉化",
     "新增实践项目页面、项目元数据与各阶段材料",
     "新增维护脚本及其说明性注释"
   ],
-  "completionBoundary": "MCPA 00—33 课及四套评估共 210 题的数据层已汉化；领域、目标、深入学习条目与评估标题已关联更新，原文目标完整保留为英文后缀。第 17 课答案键勘误仍未关闭；原有教学代码边界、外部事实核实、独立语义校对和浏览器视觉验收仍有保留范围。MCPA 配套资料与 48 个新增项目仍待处理。",
+  "completionBoundary": "MCPA 00—33 课、四套评估共 210 题，以及 README、入门指南、双入口导师技能与启动描述、协议简报和来源台账已汉化。34 课全部离线主程序与 456 项课内单元测试已实跑。第 17 课上游答案键勘误仍未关闭；外部事实重核、独立语义、真实导师教学过程和浏览器视觉验收尚未完成。48 个新增项目、部分界面展示文案及维护脚本仍待处理。",
   "completedLessonFiles": [
     {
       "path": "certifications/mcpa/lessons/00-mcp-exam-strategy/code/figure.snippet.js",
@@ -1329,38 +1328,30 @@
     }
   ],
   "validation": {
-    "batch": "2026-10-06-07",
+    "batch": "2026-10-06-08",
     "status": "passed-with-stated-scope",
     "nodeTests": 274,
-    "pythonProjectTests": 109,
-    "newNodeContractTests": 18,
-    "newPythonAssociationTests": 14,
-    "translatedAssessments": 4,
-    "translatedAssessmentQuestions": 210,
-    "answerSubsetComparisons": 3360,
-    "optionSubsetsPerQuestion": 16,
-    "verbatimWireExamples": 25,
-    "localizedDomains": 5,
-    "localizedObjectives": 18,
-    "localizedDeepDiveEntries": 17,
-    "strictTranslationFiles": 5,
+    "pythonProjectTests": 121,
+    "supportRegressionTests": 12,
+    "translatedMarkdownFiles": 6,
+    "translatedLauncherFiles": 2,
+    "allMCPALessonDemos": 34,
+    "allMCPALessonUnitTests": 456,
+    "allMCPAWireCheckExit": 0,
     "translationStructuralFindings": 0,
+    "unchangedPriorContentReceipts": 209,
+    "totalContentReceipts": 217,
     "phaseStructureLessons": 523,
     "certificationStructureLessons": 67,
-    "certificationAssessments": 12,
-    "certificationQuestions": 505,
-    "unchangedLessonFileReceipts": 204,
-    "newAssessmentFileReceipts": 4,
-    "newTrackFileReceipts": 1,
-    "openUpstreamAnswerKeyErrata": 1,
-    "logDirectory": ".git/zh-sync-20261006-batch07/",
+    "logDirectory": ".git/zh-sync-20261006-batch08/",
     "limitations": [
-      "翻译固定上游题库，未逐条联网重新核实协议、SDK 等级或官方考试事实",
-      "评分对照调用现有阅读器的纯函数，验证机械评分一致，不证明上游答案本身全部正确",
-      "已保留第 17 课既有答案键勘误；诊断卷断流重试题增加明确的幂等性与副作用译注",
-      "没有新增浏览器视觉、真实 localStorage 用户数据、完整端到端点击或所有设备排版验收",
-      "未执行电子书重建、GPU 课程、全量训练或真实外部服务器互操作",
-      "没有推送 GitHub、部署网站、调用付费 API 或下载模型权重"
+      "来源沿用上游 2026-09-24 核验记录，本批没有联网重核考试及协议信息",
+      "导师规则通过静态正反例回归，未进行真实学习者教学会话或新安装技能测试",
+      "浏览器逐页视觉、窄屏排版及全部动画状态尚未验收",
+      "课程实验均为离线教学程序，其测试通过不构成生产安全、互操作或性能证明",
+      "本批未运行电子书构建或全量训练，未安装依赖或调用付费服务",
+      "第 17 课第三题既有上游答案键错误仍保留可见提示，未修正",
+      "没有推送 GitHub 或部署网站"
     ]
   },
   "pendingAssessmentQuestions": 0,
@@ -1568,130 +1559,283 @@
           "无电子书构建、全量训练、真实服务互操作、远端推送、线上部署、付费 API 或模型权重下载"
         ]
       }
+    },
+    {
+      "batch": "2026-10-06-07",
+      "validation": {
+        "batch": "2026-10-06-07",
+        "status": "passed-with-stated-scope",
+        "nodeTests": 274,
+        "pythonProjectTests": 109,
+        "newNodeContractTests": 18,
+        "newPythonAssociationTests": 14,
+        "translatedAssessments": 4,
+        "translatedAssessmentQuestions": 210,
+        "answerSubsetComparisons": 3360,
+        "optionSubsetsPerQuestion": 16,
+        "verbatimWireExamples": 25,
+        "localizedDomains": 5,
+        "localizedObjectives": 18,
+        "localizedDeepDiveEntries": 17,
+        "strictTranslationFiles": 5,
+        "translationStructuralFindings": 0,
+        "phaseStructureLessons": 523,
+        "certificationStructureLessons": 67,
+        "certificationAssessments": 12,
+        "certificationQuestions": 505,
+        "unchangedLessonFileReceipts": 204,
+        "newAssessmentFileReceipts": 4,
+        "newTrackFileReceipts": 1,
+        "openUpstreamAnswerKeyErrata": 1,
+        "logDirectory": ".git/zh-sync-20261006-batch07/",
+        "limitations": [
+          "翻译固定上游题库，未逐条联网重新核实协议、SDK 等级或官方考试事实",
+          "评分对照调用现有阅读器的纯函数，验证机械评分一致，不证明上游答案本身全部正确",
+          "已保留第 17 课既有答案键勘误；诊断卷断流重试题增加明确的幂等性与副作用译注",
+          "没有新增浏览器视觉、真实 localStorage 用户数据、完整端到端点击或所有设备排版验收",
+          "未执行电子书重建、GPU 课程、全量训练或真实外部服务器互操作",
+          "没有推送 GitHub、部署网站、调用付费 API 或下载模型权重"
+        ]
+      }
     }
   ],
   "latestBatch": {
-    "id": "2026-10-06-07",
-    "completedAssessments": [
-      "certifications/mcpa/assessments/mcpa-f/diagnostic.json",
-      "certifications/mcpa/assessments/mcpa-f/mock-01.json",
-      "certifications/mcpa/assessments/mcpa-f/mock-02.json",
-      "certifications/mcpa/assessments/mcpa-f/mock-03.json"
+    "id": "2026-10-06-08",
+    "completedSupportFiles": [
+      "certifications/mcpa/README.md",
+      "certifications/mcpa/GETTING_STARTED.md",
+      "certifications/mcpa/research/mcp-2026-07-28-brief.md",
+      "certifications/mcpa/research/source-verification-ledger.md",
+      "skills/mcpa-certification/SKILL.md",
+      ".claude/skills/mcpa-certification/SKILL.md",
+      "skills/mcpa-certification/agents/openai.yaml",
+      ".claude/skills/mcpa-certification/agents/openai.yaml"
     ],
-    "nextWorkType": "mcpa-supporting-material",
-    "nextWorkItem": "certifications/mcpa/README.md",
-    "report": "docs/UPSTREAM_SYNC_2026-10-06_BATCH07.md",
-    "checks": [
-      {
-        "name": "build",
-        "exit": 0,
-        "log": ".git/zh-sync-20261006-batch07/build.log"
-      },
-      {
-        "name": "node-tests",
-        "exit": 0,
-        "log": ".git/zh-sync-20261006-batch07/node-tests.log",
-        "tests": 274,
-        "pass": 274,
-        "fail": 0,
-        "skipped": 0
-      },
-      {
-        "name": "python-project-tests",
-        "exit": 0,
-        "log": ".git/zh-sync-20261006-batch07/python-project-tests.log",
-        "tests": 109
-      },
-      {
-        "name": "phase-audit",
-        "exit": 0,
-        "log": ".git/zh-sync-20261006-batch07/phase-audit.log"
-      },
-      {
-        "name": "certification-audit",
-        "exit": 0,
-        "log": ".git/zh-sync-20261006-batch07/certification-audit.log"
-      },
-      {
-        "name": "assessments-strict",
-        "exit": 0,
-        "log": ".git/zh-sync-20261006-batch07/assessments-strict.log"
-      },
-      {
-        "name": "track-strict",
-        "exit": 0,
-        "log": ".git/zh-sync-20261006-batch07/track-strict.log"
-      },
-      {
-        "name": "whitespace",
-        "exit": 0,
-        "log": ".git/zh-sync-20261006-batch07/whitespace.log"
-      },
-      {
-        "name": "built-assessment-data",
-        "exit": 0,
-        "log": ".git/zh-sync-20261006-batch07/built-assessment-data.log"
-      }
-    ],
-    "translationNotes": [
-      {
-        "id": "diagnostic-stream-loss-retry-boundary",
-        "path": "certifications/mcpa/assessments/mcpa-f/diagnostic.json",
-        "questionId": "mcpa-f-diag-015",
-        "kind": "explicit-translator-clarification",
-        "note": "断流不证明操作未执行，重试需考虑幂等性、去重及副作用；保留答案键和选项顺序。",
-        "relatedQuestions": [
-          "mcpa-f-m3-022",
-          "mcpa-f-m3-034"
-        ]
-      }
-    ],
-    "nextLesson": null,
+    "nextWorkType": "project-translation",
+    "nextWorkItem": "projects/agent-budget-planner/README.md",
+    "report": "docs/UPSTREAM_SYNC_2026-10-06_BATCH08.md",
     "sourceCommits": [
       {
-        "commit": "fa059d172ed36817c1732fa1915ef19579b8f248",
-        "subject": "feat(mcpa): translate the 30-question diagnostic assessment",
-        "files": [
-          "certifications/mcpa/assessments/mcpa-f/diagnostic.json"
-        ]
+        "commit": "4c8d63e0f518949dd6644e54e5389f93cdaa26df",
+        "subject": "docs(mcpa): translate learner guides and lesson index"
       },
       {
-        "commit": "37b20c4e08cf1733e2238917b3b67288b41cf9af",
-        "subject": "feat(mcpa): translate mock exam 1 operational scenarios",
-        "files": [
-          "certifications/mcpa/assessments/mcpa-f/mock-01.json"
-        ]
+        "commit": "d718507077daa7726e4ab78b1f59e6448d5faf5e",
+        "subject": "docs(mcpa): translate portable tutor and launcher metadata"
       },
       {
-        "commit": "1c79172c3668cb8302afc392e3344a474e92bb7b",
-        "subject": "feat(mcpa): translate mock exam 2 wire-level questions",
-        "files": [
-          "certifications/mcpa/assessments/mcpa-f/mock-02.json"
-        ]
+        "commit": "bb0cc1516d4e29ccde8c1092a3fa7a6e1ff1426f",
+        "subject": "docs(mcpa): translate protocol brief and source ledger"
       },
       {
-        "commit": "942501aacf9777ab223e7b8a3ed8742ca8ce72d8",
-        "subject": "feat(mcpa): translate mock exam 3 design and safety decisions",
-        "files": [
-          "certifications/mcpa/assessments/mcpa-f/mock-03.json"
-        ]
+        "commit": "aa9691493719254b419be152f667714c321c6346",
+        "subject": "test(i18n): protect MCPA tutor and support document contracts"
+      }
+    ],
+    "mcpaLessonValidation": [
+      {
+        "path": "certifications/mcpa/lessons/00-mcp-exam-strategy",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 14
       },
       {
-        "commit": "cf78de80a2859908970f3463b3c4f964b0ebc972",
-        "subject": "feat(i18n): link MCPA objectives and verify assessment contracts",
-        "files": [
-          "certifications/mcpa/assessments/mcpa-f/diagnostic.json",
-          "certifications/mcpa/assessments/mcpa-f/mock-01.json",
-          "certifications/mcpa/assessments/mcpa-f/mock-02.json",
-          "certifications/mcpa/assessments/mcpa-f/mock-03.json",
-          "certifications/mcpa/tracks/mcpa-f.json",
-          "i18n/zh-upstream-sync.json",
-          "scripts/audit_chinese_translation.py",
-          "scripts/test_mcpa_assessment_translation.py",
-          "site/test_mcpa_assessments_contract.js",
-          "site/fixtures/mcpa-assessment-contracts.json",
-          "site/test_upstream_sync.js"
-        ]
+        "path": "certifications/mcpa/lessons/01-reading-the-specification",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 14
+      },
+      {
+        "path": "certifications/mcpa/lessons/02-the-integration-problem",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 10
+      },
+      {
+        "path": "certifications/mcpa/lessons/03-json-rpc-and-meta",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 12
+      },
+      {
+        "path": "certifications/mcpa/lessons/04-the-stateless-core",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 9
+      },
+      {
+        "path": "certifications/mcpa/lessons/05-protocol-eras-and-compatibility",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 10
+      },
+      {
+        "path": "certifications/mcpa/lessons/06-hosts-clients-and-servers",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 10
+      },
+      {
+        "path": "certifications/mcpa/lessons/07-discovery-and-capability-negotiation",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 11
+      },
+      {
+        "path": "certifications/mcpa/lessons/08-tool-schemas-and-structured-content",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 12
+      },
+      {
+        "path": "certifications/mcpa/lessons/09-reading-server-manifests",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 14
+      },
+      {
+        "path": "certifications/mcpa/lessons/10-model-interaction-flow",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 10
+      },
+      {
+        "path": "certifications/mcpa/lessons/11-the-tools-primitive",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 15
+      },
+      {
+        "path": "certifications/mcpa/lessons/12-the-resources-primitive",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 10
+      },
+      {
+        "path": "certifications/mcpa/lessons/13-prompts-and-completion",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 12
+      },
+      {
+        "path": "certifications/mcpa/lessons/14-multi-round-trip-requests-and-elicitation",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 12
+      },
+      {
+        "path": "certifications/mcpa/lessons/15-deprecated-client-features",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 13
+      },
+      {
+        "path": "certifications/mcpa/lessons/16-notifications-and-subscriptions",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 12
+      },
+      {
+        "path": "certifications/mcpa/lessons/17-tool-invocation-lifecycle",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 13
+      },
+      {
+        "path": "certifications/mcpa/lessons/18-error-handling",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 16
+      },
+      {
+        "path": "certifications/mcpa/lessons/19-transports-and-http-headers",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 13
+      },
+      {
+        "path": "certifications/mcpa/lessons/20-caching-and-pagination",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 12
+      },
+      {
+        "path": "certifications/mcpa/lessons/21-long-running-work-and-tasks",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 12
+      },
+      {
+        "path": "certifications/mcpa/lessons/22-trust-boundaries",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 16
+      },
+      {
+        "path": "certifications/mcpa/lessons/23-oauth-authorization",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 19
+      },
+      {
+        "path": "certifications/mcpa/lessons/24-client-registration-and-identity",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 15
+      },
+      {
+        "path": "certifications/mcpa/lessons/25-consent-and-least-privilege",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 18
+      },
+      {
+        "path": "certifications/mcpa/lessons/26-risk-and-safety-controls",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 13
+      },
+      {
+        "path": "certifications/mcpa/lessons/27-auditability-and-observability",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 16
+      },
+      {
+        "path": "certifications/mcpa/lessons/28-roles-and-adoption",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 13
+      },
+      {
+        "path": "certifications/mcpa/lessons/29-operational-use-cases",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 15
+      },
+      {
+        "path": "certifications/mcpa/lessons/30-the-extensions-framework",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 12
+      },
+      {
+        "path": "certifications/mcpa/lessons/31-mcp-apps",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 18
+      },
+      {
+        "path": "certifications/mcpa/lessons/32-registry-gateways-and-sdk-tiers",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 16
+      },
+      {
+        "path": "certifications/mcpa/lessons/33-mcpa-capstone-readiness",
+        "demoExit": 0,
+        "testExit": 0,
+        "tests": 19
       }
     ]
   },
@@ -1766,6 +1910,70 @@
         "assessments.title"
       ],
       "remainingScope": "部分考试展示枚举、说明材料及导师工作流不属于本批验收范围"
+    },
+    {
+      "path": "certifications/mcpa/README.md",
+      "upstreamSha256": "6530731488389f439f6de3ca2f4de87187da4fb3f0ae287b68782b363fc9b795",
+      "localizedSha256": "378120060466d1bbb456fbdd4832495b1003b738278cd54fc77793c3c4954cd0",
+      "status": "translated",
+      "batch": "2026-10-06-08",
+      "scope": "自然语言、学习提示与展示标签已译；命令、路径、协议值和技能标识保留"
+    },
+    {
+      "path": "certifications/mcpa/GETTING_STARTED.md",
+      "upstreamSha256": "151627be20270a29c0f2f3aaa3ac74c2effb27a37d20fc8bbf662a31b766db11",
+      "localizedSha256": "422b687685510e28bfd0f4c4400cf3cc94226c1bea9f20862276db5e5c631845",
+      "status": "translated",
+      "batch": "2026-10-06-08",
+      "scope": "自然语言、学习提示与展示标签已译；命令、路径、协议值和技能标识保留"
+    },
+    {
+      "path": "certifications/mcpa/research/mcp-2026-07-28-brief.md",
+      "upstreamSha256": "7e7f13145f946764320b895a18cc2958ea163182bafe4e4c96c935ef005154b3",
+      "localizedSha256": "27dd8e5f314ade3d827201db3a3595d059fba1fa6aafefcf37a7077d0d1dd8b7",
+      "status": "translated",
+      "batch": "2026-10-06-08",
+      "scope": "自然语言、学习提示与展示标签已译；命令、路径、协议值和技能标识保留"
+    },
+    {
+      "path": "certifications/mcpa/research/source-verification-ledger.md",
+      "upstreamSha256": "7e1f0f0431ac09a471cd906c76d1af6a251c531225cb99cbcd563a38fde88d7b",
+      "localizedSha256": "d069c8c3572849c01eb46366c6e53f425d5b5365324e08d7d5e39b1d979e97de",
+      "status": "translated",
+      "batch": "2026-10-06-08",
+      "scope": "自然语言、学习提示与展示标签已译；命令、路径、协议值和技能标识保留"
+    },
+    {
+      "path": "skills/mcpa-certification/SKILL.md",
+      "upstreamSha256": "61aa9168f7c7304c175c5666d00b0807010a66693b701982cb697492ad8f1b87",
+      "localizedSha256": "69db72625f6f7fa95f6a83669a1aa0c6809ee0306ae7021f844682e01f2ea609",
+      "status": "translated",
+      "batch": "2026-10-06-08",
+      "scope": "自然语言、学习提示与展示标签已译；命令、路径、协议值和技能标识保留"
+    },
+    {
+      "path": ".claude/skills/mcpa-certification/SKILL.md",
+      "upstreamSha256": "61aa9168f7c7304c175c5666d00b0807010a66693b701982cb697492ad8f1b87",
+      "localizedSha256": "69db72625f6f7fa95f6a83669a1aa0c6809ee0306ae7021f844682e01f2ea609",
+      "status": "translated",
+      "batch": "2026-10-06-08",
+      "scope": "自然语言、学习提示与展示标签已译；命令、路径、协议值和技能标识保留"
+    },
+    {
+      "path": "skills/mcpa-certification/agents/openai.yaml",
+      "upstreamSha256": "d9af46e109409a8ca5f0336572352201de808477a95f6b857797974fc3534d6d",
+      "localizedSha256": "580f1885d515fe869a098bb3215aba5294772aa5af903d16461eaf1d9cd8218d",
+      "status": "translated",
+      "batch": "2026-10-06-08",
+      "scope": "自然语言、学习提示与展示标签已译；命令、路径、协议值和技能标识保留"
+    },
+    {
+      "path": ".claude/skills/mcpa-certification/agents/openai.yaml",
+      "upstreamSha256": "d9af46e109409a8ca5f0336572352201de808477a95f6b857797974fc3534d6d",
+      "localizedSha256": "580f1885d515fe869a098bb3215aba5294772aa5af903d16461eaf1d9cd8218d",
+      "status": "translated",
+      "batch": "2026-10-06-08",
+      "scope": "自然语言、学习提示与展示标签已译；命令、路径、协议值和技能标识保留"
     }
   ]
 }
