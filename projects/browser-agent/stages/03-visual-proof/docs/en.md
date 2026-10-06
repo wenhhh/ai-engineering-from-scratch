@@ -1,55 +1,55 @@
-# Verify screenshot pixels in Python
+# 用 Python 检查截图像素
 
-Stage 3 of 4. Read the [project prerequisites](../../../README.md) before starting; this stage builds on the preceding contracts.
+共四个阶段，这是第 3 阶段。开始前先阅读[项目前提条件](../../../README.md)，本阶段依赖先前契约。
 
-## What changes
+## 本阶段的变化（What changes）
 
-Read the PNG signature, chunk lengths and CRCs, then decompress a bounded image payload. Reverse PNG row filters and count green success pixels. Combine this visual signal with the DOM flag; neither alone is sufficient. This is a narrow pixel-state detector for the authored fixture, not OCR or general vision. Corrupt, oversized, interlaced and unsupported color formats fail explicitly.
+读取 PNG 签名、数据块长度与 CRC，再在大小限制内解压图像数据。逆向恢复 PNG 行滤波，统计绿色成功像素。将该视觉信号与 DOM 标记结合，任何单项都不足以证明完成。此处只检测教学测试页面的特定像素状态，不进行 OCR 或通用视觉推断。损坏、超大、交错扫描或不支持的颜色格式均明确失败。
 
-The boundary for this stage is `inspectPNG`. Keep earlier stage behavior intact: the final grader runs every stage against the same workspace.
+本阶段的接口边界为 `inspectPNG`。保持之前阶段的行为不变，最终评分器会对同一工作区运行所有阶段测试。
 
-## Work through one concrete case
+## 推演一个具体案例（Work through one concrete case）
 
-A4x4 RGB screenshot contains 16 pixels. Four green pixels produce 0.25, while zero green pixels produce 0.0. A valid PNG signature is only the beginning: changing an IHDR byte without changing CRC must fail.
+一张 4×4 RGB 截图含 16 个像素。四个绿色像素的占比为 0.25，没有绿色像素则为 0.0。有效 PNG 签名只是第一步：修改 IHDR 字节却不更新 CRC 时，检查必须失败。
 
 ```figure
 pj-browser-agent-3
 ```
 
-Change the lab inputs and calculate the result before reading its metrics. The figure computes from those inputs; the implementation tests below remain the source of completion evidence.
+改变实验输入，在查看指标前先算出结果。交互图会根据这些输入计算；下方实现测试仍是判断是否完成的证据来源。
 
-## Implement the contract
+## 实现契约（Implement the contract）
 
-Implement `inspectPNG` in your workspace `main.ts`. Read the exported types in the reference only after attempting the contract. Preserve the starter's public names so tests can call your implementation. Return structured values instead of printing inside the core function; the CLI prints the final result.
+在工作区 `main.ts` 中实现 `inspectPNG`。先尝试实现契约，再查阅参考解答的导出类型。保留起始代码的公共名称，便于测试调用你的实现。核心函数返回结构化值，不在其中打印；最终结果由 CLI 输出。
 
-Use the [public API contract](../../../API.md) and the typed starter signatures. Return values from core functions and let the supplied driver own file input, argument parsing and presentation.
+依据[公共 API 契约](../../../API.md)和起始代码中的类型签名实现。核心函数负责返回值，文件输入、参数解析和展示交给提供的驱动程序。
 
-For filter 1, reconstructed byte = stored byte + reconstructed left byte modulo 256. For filter 2, use the previous row. RGB has three bytes per pixel, so left means index-3, not index-1.
+滤波类型 1 的恢复公式为：恢复字节 =（存储字节 + 已恢复的左侧字节）模 256。类型 2 使用上一行。RGB 每像素占三字节，因此左侧指 index-3，不能使用 index-1。
 
-## Verify and inspect
+## 验证与检查（Verify and inspect）
 
-From the repository root, initialize once with `python3 scripts/project_test.py browser-agent --init learning-artifacts/browser-agent`. Then grade cumulatively:
+从仓库根目录执行一次 `python3 scripts/project_test.py browser-agent --init learning-artifacts/browser-agent` 初始化，再按累积阶段评分：
 
 ```bash
 python3 scripts/project_test.py browser-agent --stage 3 --path learning-artifacts/browser-agent --strict
 ```
 
-A fresh workspace should fail until you implement the contract. After every stage is complete, run your actual artifact from the supplied sample:
+新工作区在契约实现前应测试失败。完成所有阶段后，用提供的样本运行你实际构建的交付物：
 
 ```bash
 cd learning-artifacts/browser-agent
 node cli.ts --task samples/contact.json --output browser-run.json
 ```
 
-## Investigate the failure boundary
+## 探查失效边界（Investigate the failure boundary）
 
-Construct one row with pixels(20,140,80) and(30,150,90). For the red bytes, filter 1 stores 20 then 10; reconstruction must recover 20 then 30. General color detection remains outside this fixture contract.
-
-
+构造包含 (20,140,80) 和 (30,150,90) 两个像素的一行。红色通道经滤波类型 1 存为 20、10，恢复后必须为 20、30。通用颜色检测仍不属于本测试契约。
 
 
-## References
 
-[Chrome DevTools Protocol](https://chromedevtools.github.io/devtools-protocol/)
-[PNG specification](https://www.w3.org/TR/png-3/)
-[HTML form controls](https://html.spec.whatwg.org/multipage/forms.html)
+
+## 参考资料（References）
+
+[Chrome 开发者工具协议](https://chromedevtools.github.io/devtools-protocol/)
+[PNG 规范](https://www.w3.org/TR/png-3/)
+[HTML 表单控件](https://html.spec.whatwg.org/multipage/forms.html)

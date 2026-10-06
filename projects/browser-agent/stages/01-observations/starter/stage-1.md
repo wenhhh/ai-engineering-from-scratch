@@ -1,1 +1,1 @@
-Implement stage 1: Turn DOM state into constrained actions. Keep earlier behavior passing.
+实现第 1 阶段：将 DOM 状态转为受约束的动作。保持之前的行为仍通过测试。

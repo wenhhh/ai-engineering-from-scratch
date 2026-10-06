@@ -1,1 +1,1 @@
-Implement stage 3: Verify screenshot pixels in Python. Keep earlier behavior passing.
+实现第 3 阶段：用 Python 检查截图像素。保持之前的行为仍通过测试。

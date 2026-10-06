@@ -1,1 +1,1 @@
-Implement stage 4: Drive the real fixture and score the run. Keep earlier behavior passing.
+实现第 4 阶段：驱动真实测试页面并为运行评分。保持之前的行为仍通过测试。

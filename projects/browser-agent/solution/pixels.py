@@ -1,7 +1,7 @@
-"""Browser Agent screenshot verifier using the Python standard library.
-See ../stages/03-visual-proof/docs/en.md for the RGB PNG subset.
-Unfilter Chromium screenshot pixels and count green success pixels.
-This is visual state evidence, not OCR or a general vision model.
+"""使用 Python 标准库检查浏览器智能体截图。
+支持的 RGB PNG 子集见 ../stages/03-visual-proof/docs/en.md。
+逆向恢复截图行滤波，统计测试页面的绿色成功像素。
+该信号仅反映特定像素状态，不执行 OCR，也不代表通用视觉理解。
 """
 import json, struct, sys, zlib
 

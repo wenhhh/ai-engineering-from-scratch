@@ -1,8 +1,8 @@
 /*
- * Browser Agent reference implementation.
- * Follow stages in projects/browser-agent/stages/.
- * The demo is deterministic and requires no provider credentials.
- * Protocol references are listed in the project README.
+ * 浏览器智能体参考实现。按 projects/browser-agent/stages/ 的阶段学习。
+ * 离线演示使用确定性测试场景，无须服务商凭据；真实模式另需 gstack。
+ * 协议资料见项目 README。Full name、Email address、Save request 为匹配契约。
+ * 绿色像素只验证此测试页面；步骤额度不等于统一的异步超时或通用浏览器隔离。
  */
 import { pathToFileURL } from "node:url";
 import path from "node:path";

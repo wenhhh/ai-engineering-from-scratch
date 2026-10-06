@@ -1,1 +1,1 @@
-Implement stage 2: Stop on completion, stalling or budget. Keep earlier behavior passing.
+实现第 2 阶段：在完成、停滞或额度耗尽时停止。保持之前的行为仍通过测试。
