@@ -3,7 +3,7 @@
   const controls = [
     {
       key: "x",
-      label: "Screenshot x coordinate",
+      label: "截图 x 坐标",
       type: "range",
       value: 200,
       min: 0,
@@ -12,7 +12,7 @@
     },
     {
       key: "y",
-      label: "Screenshot y coordinate",
+      label: "截图 y 坐标",
       type: "range",
       value: 100,
       min: 0,
@@ -21,7 +21,7 @@
     },
     {
       key: "scale",
-      label: "Display scale",
+      label: "显示缩放倍率",
       type: "range",
       value: 2,
       min: 1,
@@ -30,7 +30,7 @@
     },
     {
       key: "captured",
-      label: "Captured generation",
+      label: "已捕获的 generation",
       type: "range",
       value: 2,
       min: 0,
@@ -39,7 +39,7 @@
     },
     {
       key: "current",
-      label: "Required generation",
+      label: "所需 generation",
       type: "range",
       value: 2,
       min: 0,
@@ -48,7 +48,7 @@
     },
     {
       key: "calls",
-      label: "Calls already consumed",
+      label: "已消耗调用数",
       type: "range",
       value: 4,
       min: 0,
@@ -61,20 +61,20 @@
       stale = v.captured !== v.current;
     return {
       summary: !valid
-        ? "Reject point outside frame"
+        ? "拒绝帧外坐标"
         : stale
-          ? "Reject stale observation"
+          ? "拒绝过期观察"
           : v.calls >= 8
-            ? "Reject exhausted action budget"
-            : "Allow click using converted logical coordinates",
+            ? "拒绝已耗尽的动作额度"
+            : "允许使用转换后的逻辑坐标点击",
       metrics: [
-        { label: "Logical x", value: Math.floor(v.x / v.scale) },
-        { label: "Logical y", value: Math.floor(v.y / v.scale) },
-        { label: "Generation matches", value: !stale },
+        { label: "逻辑 x", value: Math.floor(v.x / v.scale) },
+        { label: "逻辑 y", value: Math.floor(v.y / v.scale) },
+        { label: "generation 一致", value: !stale },
       ],
       bars: [
-        { label: "Consumed calls", value: v.calls, max: 8 },
-        { label: "Remaining calls", value: 8 - v.calls, max: 8 },
+        { label: "已消耗调用", value: v.calls, max: 8 },
+        { label: "剩余调用", value: 8 - v.calls, max: 8 },
       ],
     };
   };
@@ -82,24 +82,24 @@
     "pj-desktop-control-1",
     Object.assign(
       {
-        title: "Validate frames and coordinate spaces",
+        title: "校验图像帧与坐标空间",
         steps: [
           {
-            label: "Validate input",
+            label: "校验输入",
             detail: "Frame.validate, Frame.logical_point",
           },
           {
-            label: "Apply the boundary",
+            label: "执行边界检查",
             detail:
-              "A screenshot has physical pixel dimensions while native desktop clicks may use logical coordinates. Validate positive bounded dimensions and a finite display scale, then reject points outside the frame before converting by floor division. The frame generation identifies which observation justified an action.",
+              "截图尺寸使用物理像素，原生桌面点击则可能使用逻辑坐标。先校验尺寸为有上限的正数、显示缩放为有限值，再拒绝帧外坐标，最后进行除法并向下取整。帧的 generation 标明该动作依据的是哪一次观察。",
           },
           {
-            label: "Inspect output",
+            label: "检查输出",
             detail:
-              "A pixel at 200,100 on a scale-two display maps to logical point 100,50; a point exactly on the right boundary is rejected.",
+              "缩放倍率为 2 时，像素 (200,100) 映射到逻辑坐标 (100,50)；恰好位于右边界的点会被拒绝。",
           },
         ],
-        caption: "Reject invalid input before the side effect.",
+        caption: "在副作用发生前拒绝无效输入。",
       },
       { lab: { controls, calculate } },
     ),
@@ -108,21 +108,21 @@
     "pj-desktop-control-2",
     Object.assign(
       {
-        title: "Render and manipulate a fixture scene",
+        title: "渲染并操作测试场景",
         steps: [
-          { label: "Validate input", detail: "Backend, FixtureBackend" },
+          { label: "校验输入", detail: "Backend, FixtureBackend" },
           {
-            label: "Apply the boundary",
+            label: "执行边界检查",
             detail:
-              "Define capture, click and type_text behind one Backend trait. The fixture draws a real PPM image from its state: a text field, a submit region and a green completed scene. Clicking the field changes focus, typing requires focus, and clicking submit completes only after text exists. The fixture makes transition bugs reproducible without controlling the user desktop.",
+              "用一个 Backend trait 统一定义 capture、click 和 type_text。测试后端根据自身状态绘制实际 PPM 图像，包含文本框、提交区域和绿色完成场景。点击文本框改变焦点，输入要求先获得焦点，提交也只有在存在文本后才会完成。这样的夹具无需控制用户桌面，就能复现状态转换错误。",
           },
           {
-            label: "Inspect output",
+            label: "检查输出",
             detail:
-              "The final PPM is a real rendered artifact. Fixture completion establishes backend logic only, not native OS control.",
+              "最终 PPM 是实际渲染的交付物。测试场景完成只验证后端逻辑，不证明原生操作系统控制。",
           },
         ],
-        caption: "Reject invalid input before the side effect.",
+        caption: "在副作用发生前拒绝无效输入。",
       },
       { lab: { controls, calculate } },
     ),
@@ -131,25 +131,25 @@
     "pj-desktop-control-3",
     Object.assign(
       {
-        title: "Reject stale observations and exhausted budgets",
+        title: "拒绝过期观察和耗尽的额度",
         steps: [
           {
-            label: "Validate input",
+            label: "校验输入",
             detail:
               "Controller.capture, Controller.click, Controller.type_text",
           },
           {
-            label: "Apply the boundary",
+            label: "执行边界检查",
             detail:
-              "Place a Controller around the backend. Reserve action budget before each backend call, require a captured frame before clicks, and invalidate that frame after a mutation. A stale generation must fail before clicking. Keep a trace of successful actions and count attempted backend calls even when the backend returns an error.",
+              "在后端外包一层 Controller。每次后端调用前先预留动作额度，点击前必须已有捕获帧，修改状态后令该帧失效。过期 generation 必须在点击前被拒绝。记录成功动作的轨迹，即使后端返回错误，也应计入已经尝试的调用次数。",
           },
           {
-            label: "Inspect output",
+            label: "检查输出",
             detail:
-              "A second click cannot reuse the pre-click screenshot. The caller must capture the changed scene first.",
+              "第二次点击不能复用点击前的截图，调用方必须先捕获变化后的场景。",
           },
         ],
-        caption: "Reject invalid input before the side effect.",
+        caption: "在副作用发生前拒绝无效输入。",
       },
       { lab: { controls, calculate } },
     ),
@@ -158,24 +158,24 @@
     "pj-desktop-control-4",
     Object.assign(
       {
-        title: "Build an opt-in native boundary",
+        title: "构建显式启用的原生操作边界",
         steps: [
           {
-            label: "Validate input",
+            label: "校验输入",
             detail: "click_argv, text_argv, png_dimensions, MacBackend",
           },
           {
-            label: "Apply the boundary",
+            label: "执行边界检查",
             detail:
-              "Construct macOS screencapture and AppleScript argument arrays without a shell. Pass typed text as an argument, never as executable script content. Read PNG dimensions from native screenshot headers and preserve the actual image payload. The default demo remains the fixture. Native capture requires an explicit --native-capture flag, OS permissions and a caller-supplied DESKTOP_SCALE when the display is scaled. Native click and typing are library methods, not automatic demo actions.",
+              "使用参数数组构造 macOS screencapture 和 AppleScript 调用，不经过 shell。把待输入文本作为参数传递，绝不能把它作为可执行脚本内容。读取原生截图头部中的 PNG 尺寸，并保留实际图像载荷。默认演示仍使用夹具。原生捕获必须显式提供 --native-capture、获得操作系统权限；显示缩放启用时，还需由调用方提供 DESKTOP_SCALE。原生点击和输入仅作为库方法提供，不是演示会自动执行的动作。",
           },
           {
-            label: "Inspect output",
+            label: "检查输出",
             detail:
-              "The tests verify native argument construction and image metadata parsing. Native macOS execution is explicitly unverified by the fixture suite; use it only against a disposable test application.",
+              "测试校验原生参数构造和图像元数据解析；夹具测试明确不验证原生 macOS 执行，只应对可丢弃的测试应用尝试原生功能。",
           },
         ],
-        caption: "Reject invalid input before the side effect.",
+        caption: "在副作用发生前拒绝无效输入。",
       },
       { lab: { controls, calculate } },
     ),

@@ -1,1 +1,1 @@
-Implement Reject stale observations and exhausted budgets. Keep earlier behavior passing.
+实现对过期观察和耗尽额度的拒绝，并保持此前功能通过测试。

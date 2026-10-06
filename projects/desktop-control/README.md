@@ -1,19 +1,19 @@
-# Desktop Control Backend
+# 桌面控制后端（Desktop Control Backend）
 
-An auditable coordinate-and-frame action runner with reproducible before/after pixel artifacts.
+构建可审计的坐标与图像帧动作运行器，生成可复现的操作前后像素交付物。 译注：本轮汉化环境没有 Rust 编译器，本项目编译、阶段测试和命令行运行尚未完成；以下演示描述沿用上游，历史录屏不作为本轮实跑证据。
 
-Rust 2021 toolchain; structs, traits, generics, Result, mutable borrowing and byte vectors. Python 3 runs the grader and demo wrapper. The core uses standard libraries. The grader checks your selected workspace; it never fills in missing behavior from the reference.
+需要 Rust 2021 工具链，以及结构体、trait、泛型、Result、可变借用和字节向量知识。Python 3 用于运行评分器和演示包装程序。核心使用标准库。评分器检查你选择的工作区，绝不会从参考实现中补齐尚未实现的行为。
 
-## Build and run your version
+## 构建并运行自己的版本（Build and run your version）
 
-From the repository root, initialize once. A fresh starter fails intentionally.
+从仓库根目录执行一次初始化。新起始代码尚未实现，测试应当失败。
 
 ```bash
 python3 scripts/project_test.py desktop-control --init learning-artifacts/desktop-control
 python3 scripts/project_test.py desktop-control --stage 1 --path learning-artifacts/desktop-control --strict
 ```
 
-Implement each stage, then run the cumulative grader and the supplied input driver:
+逐阶段完成实现，然后运行累计评分器和提供的输入驱动：
 
 ```bash
 python3 scripts/project_test.py desktop-control --all --path learning-artifacts/desktop-control --strict
@@ -22,11 +22,11 @@ rustc --edition 2021 cli.rs -o desktop-cli
 ./desktop-cli samples/actions.tsv desktop-frames
 ```
 
-The driver and offline samples are provided scaffolding. Its imports resolve to your implementation. Public input types and function signatures live in the starter and [API contract](API.md).
+驱动和离线样本属于已提供的脚手架，导入会指向你的实现。公开输入类型和函数签名见起始代码及 [API 契约](API.md)。
 
-## Inspect the reference separately
+## 单独检查参考实现（Inspect the reference separately）
 
-From the repository root:
+从仓库根目录运行：
 
 ```bash
 python3 scripts/project_test.py desktop-control --all --solution --strict
@@ -35,28 +35,28 @@ rustc --edition 2021 cli.rs -o desktop-cli
 ./desktop-cli samples/actions.tsv desktop-frames
 ```
 
-## Observe the change
+## 观察变化（Observe the change）
 
-Six TSV actions produce three real PPM captures and trace.txt. The final line reports complete=true calls=6. Changing the first click generation from 0 to 9 fails at line 2 before clicking.
+六条 TSV 动作生成三份实际 PPM 图像和 trace.txt，最后一行报告 complete=true calls=6。将首次点击的 generation 从 0 改成 9，会在第 2 行点击之前失败。
 
-Edit a copy of the sample and rerun the command. Keep the input beside the output so someone else can reproduce the result; the supplied samples are authored teaching data.
+编辑样本副本后重新运行命令。将输入与输出一起保存，便于他人复现；提供的样本是专门编写的教学数据。
 
-## Integration and limits
+## 集成与限制（Integration and limits）
 
-The Backend trait is the reusable boundary. TSV uses capture, click<TAB>x<TAB>y<TAB>generation and type<TAB>text; the runner refuses unknown actions and caps 32 calls.
+Backend trait 是可复用接口边界。TSV 使用 capture、click<TAB>x<TAB>y<TAB>generation 和 type<TAB>text；运行器拒绝未知动作，并将调用次数限制为 32。
 
-The CLI uses the fixture backend. Native capture is a separate opt-in main.rs command; macOS click/type methods require OS permission and remain unverified here. Generation invalidation detects this controller's mutations, not arbitrary external desktop changes.
+CLI 使用测试后端。原生截图通过 main.rs 的独立显式选项启用；macOS 点击和输入方法需要操作系统权限，此处仍未验证。代际失效只能检测本控制器造成的变化，无法检测任意外部桌面变化。
 
-## Stages
+## 阶段（Stages）
 
-1. [Validate frames and coordinate spaces](stages/01-frame-contract/docs/en.md)
-2. [Render and manipulate a fixture scene](stages/02-backend-trait/docs/en.md)
-3. [Reject stale observations and exhausted budgets](stages/03-controller/docs/en.md)
-4. [Build an opt-in native boundary](stages/04-native-adapter/docs/en.md)
+1. [校验图像帧与坐标空间](stages/01-frame-contract/docs/en.md)
+2. [渲染并操作测试场景](stages/02-backend-trait/docs/en.md)
+3. [拒绝过期观察和耗尽的额度](stages/03-controller/docs/en.md)
+4. [构建显式启用的原生操作边界](stages/04-native-adapter/docs/en.md)
 
 
-## Primary references
+## 一手参考资料（Primary references）
 
-[Rust process commands](https://doc.rust-lang.org/std/process/struct.Command.html)
-[AppleScript language guide](https://developer.apple.com/library/archive/documentation/AppleScript/Conceptual/AppleScriptLangGuide/)
-[PNG specification](https://www.w3.org/TR/png-3/)
+[Rust 进程命令](https://doc.rust-lang.org/std/process/struct.Command.html)
+[AppleScript 语言指南](https://developer.apple.com/library/archive/documentation/AppleScript/Conceptual/AppleScriptLangGuide/)
+[PNG 规范](https://www.w3.org/TR/png-3/)

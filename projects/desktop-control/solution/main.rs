@@ -1,7 +1,7 @@
-// Desktop Control Backend from the standard library.
-// Stage contracts live under projects/desktop-control/stages/.
-// The default demo is bounded and uses only the local fixture.
-// Official references are listed in README.md.
+// 仅使用标准库实现的桌面控制后端。
+// 阶段契约见 projects/desktop-control/stages/。
+// 默认演示有执行上限，只使用本地测试夹具，不控制真实桌面。
+// 官方参考见 README.md；当前汉化环境无 Rust 编译器，原生执行尚未验证。
 
 use std::fs;
 use std::process::Command;

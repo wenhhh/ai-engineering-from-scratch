@@ -1,9 +1,9 @@
-# Public implementation contract
+# 公开实现契约（Public implementation contract）
 
-The Backend trait is the reusable boundary. TSV uses capture, click<TAB>x<TAB>y<TAB>generation and type<TAB>text; the runner refuses unknown actions and caps 32 calls.
+Backend trait 是可复用接口边界。TSV 使用 capture、click<TAB>x<TAB>y<TAB>generation 和 type<TAB>text；运行器拒绝未知动作，并将调用次数限制为 32。
 
-The CLI uses the fixture backend. Native capture is a separate opt-in main.rs command; macOS click/type methods require OS permission and remain unverified here. Generation invalidation detects this controller's mutations, not arbitrary external desktop changes.
+CLI 使用测试后端。原生截图通过 main.rs 的独立显式选项启用；macOS 点击和输入方法需要操作系统权限，此处仍未验证。代际失效只能检测本控制器造成的变化，无法检测任意外部桌面变化。
 
-The typed `main.rs` starter defines Frame, Point, Backend, FixtureBackend, Controller and MacBackend, including every method signature. `cli.rs` imports your module and implements only bounded TSV input and artifact output. Coordinates are physical pixels before scale conversion; frame and PPM dimensions are bounded integers.
+带类型的 `main.rs` 起始代码定义了 Frame、Point、Backend、FixtureBackend、Controller 和 MacBackend，包含所有方法签名。`cli.rs` 导入你的模块，仅负责有边界的 TSV 输入和交付物输出。缩放转换前的坐标采用物理像素；帧与 PPM 的尺寸使用有上限的整数。
 
-The stage tests specify ordinary results and rejected inputs. Do not replace the learner imports with reference imports. The final stage also runs the supplied input driver against your cumulative implementation.
+阶段测试规定正常结果和必须拒绝的输入。不要将学习者实现的导入替换为参考实现导入。最后一个阶段还会用提供的输入驱动验证你的累计实现。

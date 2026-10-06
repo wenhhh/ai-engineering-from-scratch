@@ -1,38 +1,38 @@
-# Validate frames and coordinate spaces
+# 校验图像帧与坐标空间（Validate frames and coordinate spaces）
 
-Stage 1 of 4. Read the [project prerequisites](../../../README.md) before starting; this stage builds on the preceding contracts.
+第 1 阶段，共 4 阶段。开始前阅读[项目前置要求](../../../README.md)，本阶段延续前面的契约。
 
-## What changes
+## 新增能力（What changes）
 
-A screenshot has physical pixel dimensions while native desktop clicks may use logical coordinates. Validate positive bounded dimensions and a finite display scale, then reject points outside the frame before converting by floor division. The frame generation identifies which observation justified an action.
+截图尺寸使用物理像素，原生桌面点击则可能使用逻辑坐标。先校验尺寸为有上限的正数、显示缩放为有限值，再拒绝帧外坐标，最后进行除法并向下取整。帧的 generation 标明该动作依据的是哪一次观察。
 
-## Work through one concrete case
+## 推演一个具体案例（Work through one concrete case）
 
-A screenshot is640x400 physical pixels at scale 2. Pixel(200,100) maps to logical(100,50). Pixel(640,100) is already outside the image and must not become a plausible logical coordinate through division.
+截图为 640×400 个物理像素，缩放倍率为 2。像素坐标 (200,100) 映射到逻辑坐标 (100,50)。像素坐标 (640,100) 已经位于图像之外，不能通过除法变成一个看似合理的逻辑坐标而绕过检查。
 
 ```figure
 pj-desktop-control-1
 ```
 
-Change the lab inputs and calculate the result before reading its metrics. The figure computes from those inputs; the implementation tests below remain the source of completion evidence.
+修改实验输入，先计算预期结果，再查看指标。图表根据这些输入计算；项目完成证据仍来自下方的实现测试。
 
-## Implement the contract
+## 实现契约（Implement the contract）
 
-Implement `Frame.validate, Frame.logical_point` in your workspace `main.rs`. Keep earlier stages working. Read the function signatures and tests first, then implement one boundary at a time. The fixture is a deterministic test backend, and its results do not establish native operating-system behavior.
+在工作区的 `main.rs` 中实现 `Frame.validate, Frame.logical_point`，保持此前阶段仍可运行。先读函数签名和测试，再逐个实现边界。该夹具是确定性测试后端，其结果不能证明原生操作系统行为。
 
-Use the [public API contract](../../../API.md) and the typed starter signatures. Return values from core functions and let the supplied driver own file input, argument parsing and presentation.
+参考[公开 API 契约](../../../API.md)和起始签名。核心函数负责返回值，文件读取、参数解析和展示交给提供的驱动。
 
-Validate bounds in physical space first; then floor each coordinate divided by scale. Check finiteness before converting floats to unsigned integers.
+先在物理坐标空间校验边界，再将每个坐标除以缩放倍率并向下取整。将浮点数转为无符号整数前，先检查其是否为有限值。
 
-## Verify and inspect
+## 验证与检查（Verify and inspect）
 
-From the repository root, initialize once with `python3 scripts/project_test.py desktop-control --init learning-artifacts/desktop-control`. Then grade cumulatively:
+从仓库根目录用 `python3 scripts/project_test.py desktop-control --init learning-artifacts/desktop-control` 初始化一次，然后进行累计评分：
 
 ```bash
 python3 scripts/project_test.py desktop-control --stage 1 --path learning-artifacts/desktop-control --strict
 ```
 
-A fresh workspace should fail until you implement the contract. After every stage is complete, run your actual artifact from the supplied sample:
+在你实现契约之前，新工作区的测试应当失败。完成全部阶段后，使用提供的样本运行自己的实际交付物：
 
 ```bash
 cd learning-artifacts/desktop-control
@@ -40,15 +40,15 @@ rustc --edition 2021 cli.rs -o desktop-cli
 ./desktop-cli samples/actions.tsv desktop-frames
 ```
 
-## Investigate the failure boundary
+## 检查失败边界（Investigate the failure boundary）
 
-Try NaN, negative coordinates and scale 0. Each error must occur before Backend.click is called.
-
-
+尝试 NaN、负坐标和缩放倍率 0。每种错误都必须在调用 Backend.click 之前被发现。
 
 
-## References
 
-[Rust process commands](https://doc.rust-lang.org/std/process/struct.Command.html)
-[AppleScript language guide](https://developer.apple.com/library/archive/documentation/AppleScript/Conceptual/AppleScriptLangGuide/)
-[PNG specification](https://www.w3.org/TR/png-3/)
+
+## 参考资料（References）
+
+[Rust 进程命令](https://doc.rust-lang.org/std/process/struct.Command.html)
+[AppleScript 语言指南](https://developer.apple.com/library/archive/documentation/AppleScript/Conceptual/AppleScriptLangGuide/)
+[PNG 规范](https://www.w3.org/TR/png-3/)

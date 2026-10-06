@@ -1,1 +1,1 @@
-Implement Render and manipulate a fixture scene. Keep earlier behavior passing.
+实现测试场景的渲染和操作，并保持此前功能通过测试。

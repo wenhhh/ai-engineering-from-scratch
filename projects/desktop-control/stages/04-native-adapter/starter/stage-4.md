@@ -1,1 +1,1 @@
-Implement Build an opt-in native boundary. Keep earlier behavior passing.
+构建显式启用的原生操作边界，并保持此前功能通过测试。
