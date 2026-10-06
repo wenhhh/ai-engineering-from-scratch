@@ -1,6 +1,14 @@
 # 全量中文翻译说明
 
-## 当前接续状态：2026-10-06 第 11 批，Git 更新日志与 Strands 项目
+## 当前接续状态：2026-10-06 第 12 批，每批四个实践项目
+
+本批完成 CSV 问答工作台、数据集划分审计器、桌面控制后端与分布式评估协调器的主体文字、适用展示层和 16 个实际交互图。累计已登记 10 个项目，剩余 38 项。后续每批处理四个实践项目，设置保存在 practiceProjectsPerBatch。累计 585 条文件记录中包含未改动的代码、样本与媒体，不能全部计作译文。
+
+359 项 Node、163 项 Python 项目回归通过；两个 Python 项目原版与中文版各 54 项阶段测试通过，26 次 CLI 对照的机器输出一致。桌面项目缺 Rust、评估项目缺 Go，零编译运行测试，缺口已单独登记。原两处上游勘误、中文新录屏和浏览器视觉验收继续保留。
+
+下一批：doc-qa-with-citations、document-extraction-desk、durable-agent-jobs、feedback-theme-board。先阅读[第 12 批报告](docs/UPSTREAM_SYNC_2026-10-06_BATCH12.md)及 i18n/zh-upstream-sync.json。无推送或部署；下方为历史记录。
+
+## 历史接续状态：2026-10-06 第 11 批，Git 更新日志与 Strands 项目
 
 本批完成 changelog-writer-from-git 和 cloud-agent-with-aws-strands 的主体文字、展示元数据、适用源码文案和八个交互图。累计六项目登记内容汉化，剩余 42 项；新增 74 条记录后累计 451 条，原 377 条均未改动。
 

@@ -1,5 +1,7 @@
 # 2026-10-06 增量汉化，第 11 批：Git 更新日志与 Strands 云端智能体
 
+> 后续已完成每批四项的第 12 批。当前进度和下一批以[第 12 批报告](UPSTREAM_SYNC_2026-10-06_BATCH12.md)及同步清单为准；下文为第 11 批历史记录。
+
 ## 状态和接续位置
 
 目录 `/workspace/ai-engineering-from-scratch`，分支 `translation/zh-cn-full`。从 `2bd539cc6675f5f884d27d465f03056c0f1706a2` 接续，固定上游为 `c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca`。本批没有重新抓取或切换原文快照。

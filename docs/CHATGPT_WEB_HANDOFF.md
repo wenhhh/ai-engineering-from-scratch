@@ -1,10 +1,12 @@
-## 当前续接位置：2026-10-06，第 11 批
+## 当前续接位置：2026-10-06，第 12 批
 
-固定上游 c02ca08d，MCPA 34 课、210 题和主要配套资料未变。六个实践项目主体内容已登记，剩余 42 个项目，累计 451 条文件记录。
+固定上游 c02ca08d；用户明确要求每次处理 4 个实践项目。累计 10 项内容已译，38 项待处理，585 条文件记录已核对。旧 MCPA 和之前六个项目文件不变，两处上游问题仍有可见勘误。
 
-下一项：`projects/csv-sql-question-workbench/README.md`。先读[第 11 批报告](UPSTREAM_SYNC_2026-10-06_BATCH11.md)和同步清单。325 项 Node、151 项 Python 项目回归通过；Strands 核心 30 项测试汉化前后通过。Git 项目无 Go：四阶段 skip、零测试；真实 Strands SDK 缺失：严格可选模式失败。两项仍在 pendingProjectValidation，未安装依赖或执行云调用。
+下一批四项：doc-qa-with-citations、document-extraction-desk、durable-agent-jobs、feedback-theme-board。入口 projects/doc-qa-with-citations/README.md。先读[第 12 批报告](UPSTREAM_SYNC_2026-10-06_BATCH12.md)及同步清单。
 
-新增原图范围外缓存命中计数警告，既有 MCPA 第 17 课答案键勘误保留，共两项未关闭。媒体、共享界面和浏览器视觉仍有待办。无推送或部署；以下为历史检查点。
+本批 359 项 Node、163 项 Python 项目回归通过；两个 Python 项目原版／译版各 54 项阶段测试通过，26 次 CLI 对照覆盖成功与预期失败。桌面 Rust 和评估 Go 尚未编译运行，不能把 JavaScript 图表或静态对照当作实跑通过。中文新录屏、视觉验收、共享界面、旧 Go／SDK 缺口继续保留。
+
+无远端推送或部署；以下为历史检查点。
 
 ---
 

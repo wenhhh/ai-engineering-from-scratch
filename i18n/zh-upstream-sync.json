@@ -45,10 +45,6 @@
   ],
   "pendingMCPALessons": [],
   "pendingProjects": [
-    "csv-sql-question-workbench",
-    "dataset-split-auditor",
-    "desktop-control",
-    "distributed-eval-farm",
     "doc-qa-with-citations",
     "document-extraction-desk",
     "durable-agent-jobs",
@@ -90,13 +86,13 @@
   ],
   "pendingAssessments": [],
   "otherPendingScope": [
-    "MCPA 学习路线剩余考试展示枚举及认证目录新增界面文案；机器字段保留，需在渲染层汉化",
-    "剩余 42 个实践项目页面、元数据与各阶段材料",
-    "已译六项目的中文新录屏、共享项目界面及浏览器视觉验收；历史英文记录保留",
-    "Git 更新日志项目的 Go 编译与运行验证，Strands 可选 SDK 验证；见 pendingProjectValidation",
+    "MCPA 学习路线剩余考试展示枚举及认证目录新增界面文案；保留机器字段，在渲染层汉化",
+    "剩余 38 个实践项目页面、元数据与阶段材料；后续每批处理 4 项",
+    "已译 10 个项目的中文新录屏、共享项目界面及浏览器视觉验收；保留历史原始媒体",
+    "Git 更新日志与分布式评估的 Go 编译运行、桌面控制的 Rust 编译及原生验证、Strands 可选 SDK 验证；见 pendingProjectValidation",
     "新增维护脚本及其说明性注释"
   ],
-  "completionBoundary": "MCPA 34 课、四套评估共 210 题及主要配套材料已登记汉化；第 17 课答案键勘误仍未关闭。六个实践项目主体文字与实际交互图已汉化，42 个项目仍待处理。Git 更新日志项目缺少 Go 运行验证；Strands 的可选真实 SDK 未验证，四个图的范围外缓存命中问题已有可见说明。历史英文录屏、共享界面及其他验收边界另列。",
+  "completionBoundary": "MCPA 34 课、四套评估共 210 题及主要配套资料已登记汉化，原有两处上游勘误仍未关闭。10 个实践项目的主体文字、适用展示层和实际交互图已汉化；38 个项目、中文新录屏、共享界面及维护说明仍待处理。部分 Go/Rust 项目和可选 Strands SDK 尚缺运行验证，详见 pendingProjectValidation。",
   "completedLessonFiles": [
     {
       "path": "certifications/mcpa/lessons/00-mcp-exam-strategy/code/figure.snippet.js",
@@ -1324,43 +1320,89 @@
     }
   ],
   "validation": {
-    "batch": "2026-10-06-11",
-    "status": "passed-with-explicit-runtime-gaps",
-    "nodeTests": 325,
-    "pythonProjectTests": 151,
+    "batch": "2026-10-06-12",
+    "status": "passed-with-stated-scope",
+    "nodeTests": 359,
+    "pythonProjectTests": 163,
     "translatedProjects": [
-      "changelog-writer-from-git",
-      "cloud-agent-with-aws-strands"
+      "csv-sql-question-workbench",
+      "dataset-split-auditor",
+      "desktop-control",
+      "distributed-eval-farm"
     ],
-    "projectStages": 8,
-    "cloudCoreTestsPerVersion": 30,
-    "goStageTestsExecuted": 0,
-    "goStageStatus": "skip-missing-go",
-    "realStrandsSDKTestsExecuted": 0,
-    "strictOptionalExpectedExit": 1,
-    "ordinaryCLIRuns": 8,
-    "callbackComparisonRuns": 2,
-    "callbackCases": 5,
-    "awsArgumentCases": 3,
-    "newFigureRegressionTests": 17,
-    "newProjectContractRegressionTests": 11,
-    "strictMarkdownFiles": 11,
-    "unchangedPriorContentReceipts": 377,
-    "newProjectFileReceipts": 74,
-    "translatedProjectSourceFiles": 30,
-    "retainedOriginalRecordingFiles": 15,
+    "projectStages": 16,
+    "referenceStageTestsPerVersion": {
+      "csv-sql-question-workbench": 29,
+      "dataset-split-auditor": 25,
+      "desktop-control": 0,
+      "distributed-eval-farm": 0
+    },
+    "referenceExecution": [
+      {
+        "project": "csv-sql-question-workbench",
+        "referenceTestsPerVersion": 29,
+        "referenceExit": 0,
+        "referenceAllStagesPassed": true,
+        "freshStarterStatus": "intentional-unimplemented-starter-failure",
+        "freshStarterTests": 9,
+        "reinitPreservesEdits": true,
+        "certificateEligible": false
+      },
+      {
+        "project": "dataset-split-auditor",
+        "referenceTestsPerVersion": 25,
+        "referenceExit": 0,
+        "referenceAllStagesPassed": true,
+        "freshStarterStatus": "intentional-unimplemented-starter-failure",
+        "freshStarterTests": 5,
+        "reinitPreservesEdits": true,
+        "certificateEligible": false
+      },
+      {
+        "project": "desktop-control",
+        "referenceTestsPerVersion": 0,
+        "referenceExit": 1,
+        "referenceAllStagesPassed": false,
+        "freshStarterStatus": "not-executed-missing-runtime",
+        "freshStarterTests": 0,
+        "reinitPreservesEdits": true,
+        "certificateEligible": false
+      },
+      {
+        "project": "distributed-eval-farm",
+        "referenceTestsPerVersion": 0,
+        "referenceExit": 1,
+        "referenceAllStagesPassed": false,
+        "freshStarterStatus": "not-executed-missing-runtime",
+        "freshStarterTests": 0,
+        "reinitPreservesEdits": true,
+        "certificateEligible": false
+      }
+    ],
+    "ordinaryCLIRuns": 26,
+    "freshStarterActualFailureChecks": 2,
+    "freshStarterMissingRuntimeSkips": 2,
+    "reinitPreservesEdits": 4,
+    "newFigureRegressionTests": 34,
+    "newProjectContractRegressionTests": 12,
+    "existingDatasetFigureTests": 13,
+    "strictMarkdownFiles": 33,
+    "unchangedPriorContentReceipts": 451,
+    "registeredProjectFileReceipts": 134,
+    "translatedProjectSourceFiles": 50,
+    "retainedOriginalRecordingFiles": 24,
     "phaseStructureLessons": 523,
     "certificationStructureLessons": 67,
-    "logDirectory": ".git/zh-sync-20261006-batch11/",
+    "logDirectory": ".git/zh-sync-20261006-batch12/",
     "limits": [
-      "Go 未安装：四个阶段均跳过、零项 Go 测试，没有 Go CLI 或真实仓库读取运行验证。",
-      "Strands SDK 未安装：可选五项 SDK 测试未运行，严格可选模式失败；未调用 AWS 或 Bedrock。",
-      "Python 实际运行环境为本机版本；未另行满足 Git 项目文档所列 Python 3.12+ 环境组合。",
-      "云端交互图范围外缓存命中计数存在上游问题，算法未修改，正文和图注均显示提示。",
-      "历史英文录屏保持原样，本批未制作中文录屏或进行浏览器逐页视觉验收。",
-      "参考解答不构成学习者完成证据；翻译改变 manifestHash，旧评分记录需重跑，不伪造迁移。",
-      "未重建电子书、执行全量训练、验证生产安全或重新核实全部外部事实。",
-      "未安装新依赖，未推送 GitHub，未部署网站。"
+      "Rust 与 Go 均未安装：桌面控制和分布式评估的严格运行检查退出 1，零编译测试，不算通过",
+      "CSV 模型接线测试仅使用本地 HTTP 夹具；未调用外部模型 API，也未使用真实账号数据",
+      "历史录屏日期、命令、输出与原始像素保持不变；未制作中文新录屏",
+      "图表使用真实函数比较且等待异步哈希；不表示已做浏览器排版、窄屏或全部动画时刻验收",
+      "参考解答通过不等于学习者完成；未给参考运行发放学习者证书，未重写旧评分记录",
+      "未运行书籍构建、全量训练、原生桌面控制或真实分布式工作进程",
+      "固定上游未重新抓取；没有逐条联网重新核实外部规范",
+      "没有推送 GitHub 或部署网站"
     ]
   },
   "pendingAssessmentQuestions": 0,
@@ -1719,78 +1761,258 @@
           "没有推送 GitHub 或部署网站"
         ]
       }
+    },
+    {
+      "batch": "2026-10-06-11",
+      "validation": {
+        "batch": "2026-10-06-11",
+        "status": "passed-with-explicit-runtime-gaps",
+        "nodeTests": 325,
+        "pythonProjectTests": 151,
+        "translatedProjects": [
+          "changelog-writer-from-git",
+          "cloud-agent-with-aws-strands"
+        ],
+        "projectStages": 8,
+        "cloudCoreTestsPerVersion": 30,
+        "goStageTestsExecuted": 0,
+        "goStageStatus": "skip-missing-go",
+        "realStrandsSDKTestsExecuted": 0,
+        "strictOptionalExpectedExit": 1,
+        "ordinaryCLIRuns": 8,
+        "callbackComparisonRuns": 2,
+        "callbackCases": 5,
+        "awsArgumentCases": 3,
+        "newFigureRegressionTests": 17,
+        "newProjectContractRegressionTests": 11,
+        "strictMarkdownFiles": 11,
+        "unchangedPriorContentReceipts": 377,
+        "newProjectFileReceipts": 74,
+        "translatedProjectSourceFiles": 30,
+        "retainedOriginalRecordingFiles": 15,
+        "phaseStructureLessons": 523,
+        "certificationStructureLessons": 67,
+        "logDirectory": ".git/zh-sync-20261006-batch11/",
+        "limits": [
+          "Go 未安装：四个阶段均跳过、零项 Go 测试，没有 Go CLI 或真实仓库读取运行验证。",
+          "Strands SDK 未安装：可选五项 SDK 测试未运行，严格可选模式失败；未调用 AWS 或 Bedrock。",
+          "Python 实际运行环境为本机版本；未另行满足 Git 项目文档所列 Python 3.12+ 环境组合。",
+          "云端交互图范围外缓存命中计数存在上游问题，算法未修改，正文和图注均显示提示。",
+          "历史英文录屏保持原样，本批未制作中文录屏或进行浏览器逐页视觉验收。",
+          "参考解答不构成学习者完成证据；翻译改变 manifestHash，旧评分记录需重跑，不伪造迁移。",
+          "未重建电子书、执行全量训练、验证生产安全或重新核实全部外部事实。",
+          "未安装新依赖，未推送 GitHub，未部署网站。"
+        ]
+      }
     }
   ],
   "latestBatch": {
-    "id": "2026-10-06-11",
+    "id": "2026-10-06-12",
+    "requestedProjectsPerBatch": 4,
     "completedProjects": [
-      "changelog-writer-from-git",
-      "cloud-agent-with-aws-strands"
+      "csv-sql-question-workbench",
+      "dataset-split-auditor",
+      "desktop-control",
+      "distributed-eval-farm"
     ],
     "nextWorkType": "project-translation",
-    "nextWorkItem": "projects/csv-sql-question-workbench/README.md",
-    "report": "docs/UPSTREAM_SYNC_2026-10-06_BATCH11.md",
+    "nextWorkItem": "projects/doc-qa-with-citations/README.md",
+    "nextProjects": [
+      "doc-qa-with-citations",
+      "document-extraction-desk",
+      "durable-agent-jobs",
+      "feedback-theme-board"
+    ],
+    "report": "docs/UPSTREAM_SYNC_2026-10-06_BATCH12.md",
     "executionValidation": {
       "projects": [
         {
-          "project": "changelog-writer-from-git",
-          "starterOutcome": "not-executed-missing-go",
-          "reinitializationPreservesEdits": true,
-          "referenceCertificateEligible": false
+          "project": "csv-sql-question-workbench",
+          "referenceTestsPerVersion": 29,
+          "referenceExit": 0,
+          "referenceAllStagesPassed": true,
+          "freshStarterStatus": "intentional-unimplemented-starter-failure",
+          "freshStarterTests": 9,
+          "reinitPreservesEdits": true,
+          "certificateEligible": false
         },
         {
-          "project": "cloud-agent-with-aws-strands",
-          "starterOutcome": "intentional-unimplemented-starter-failure",
-          "reinitializationPreservesEdits": true,
-          "referenceCertificateEligible": false
+          "project": "dataset-split-auditor",
+          "referenceTestsPerVersion": 25,
+          "referenceExit": 0,
+          "referenceAllStagesPassed": true,
+          "freshStarterStatus": "intentional-unimplemented-starter-failure",
+          "freshStarterTests": 5,
+          "reinitPreservesEdits": true,
+          "certificateEligible": false
+        },
+        {
+          "project": "desktop-control",
+          "referenceTestsPerVersion": 0,
+          "referenceExit": 1,
+          "referenceAllStagesPassed": false,
+          "freshStarterStatus": "not-executed-missing-runtime",
+          "freshStarterTests": 0,
+          "reinitPreservesEdits": true,
+          "certificateEligible": false
+        },
+        {
+          "project": "distributed-eval-farm",
+          "referenceTestsPerVersion": 0,
+          "referenceExit": 1,
+          "referenceAllStagesPassed": false,
+          "freshStarterStatus": "not-executed-missing-runtime",
+          "freshStarterTests": 0,
+          "reinitPreservesEdits": true,
+          "certificateEligible": false
         }
       ],
-      "ordinaryCLIRuns": 8,
-      "callbackComparisonRuns": 2,
-      "callbackCases": 5,
-      "awsArgumentCases": 3,
-      "outputs": {
-        "sample": {
-          "fullJSONBytesEqual": true,
-          "stdoutBytesEqual": true
+      "cliRuns": 26,
+      "outputs": [
+        {
+          "project": "csv-sql-question-workbench",
+          "scenario": "sum",
+          "expectedExit": 0,
+          "fullStdoutAndStderrEqual": true,
+          "jsonBytesEqual": true,
+          "htmlExactAfterRecordedLabelReversal": true,
+          "jsonSha256": "092c2c84a2ed293d043a22fa04851fac0e9fb62570be5b3ad50d1613d8ecadce"
         },
-        "zero-steps": {
-          "fullJSONBytesEqual": true,
-          "stdoutBytesEqual": true
+        {
+          "project": "csv-sql-question-workbench",
+          "scenario": "count",
+          "expectedExit": 0,
+          "fullStdoutAndStderrEqual": true,
+          "jsonBytesEqual": true,
+          "htmlExactAfterRecordedLabelReversal": true,
+          "jsonSha256": "dfcedd02898f48d16d3c7d9b41b769fecfebdc93c7875ef1ffe463b57d5fed0e"
         },
-        "tiny-output-budget": {
-          "fullJSONBytesEqual": true,
-          "stdoutBytesEqual": true
+        {
+          "project": "csv-sql-question-workbench",
+          "scenario": "capped",
+          "expectedExit": 0,
+          "fullStdoutAndStderrEqual": true,
+          "jsonBytesEqual": true,
+          "htmlExactAfterRecordedLabelReversal": true,
+          "jsonSha256": "ee4f9c7c7fb0c945cadda8e71dc71aff534bbddb5bbb4867e9d60bb36e76cdca"
         },
-        "unicode-recording": {
-          "fullJSONBytesEqual": true,
-          "stdoutBytesEqual": true
+        {
+          "project": "csv-sql-question-workbench",
+          "scenario": "unicode",
+          "expectedExit": 0,
+          "fullStdoutAndStderrEqual": true,
+          "jsonBytesEqual": true,
+          "htmlExactAfterRecordedLabelReversal": true,
+          "jsonSha256": "ecfeebe2cc5d3d59ba18eb9ad76c091d9920120ab62e8902adb3226b0f9806bb"
+        },
+        {
+          "project": "csv-sql-question-workbench",
+          "scenario": "large-identifiers",
+          "expectedExit": 0,
+          "fullStdoutAndStderrEqual": true,
+          "jsonBytesEqual": true,
+          "htmlExactAfterRecordedLabelReversal": true,
+          "jsonSha256": "75b69bf9adc9e7b99e7800946c75f481e94e3ef4c95f1c671f90862647a2ab49"
+        },
+        {
+          "project": "csv-sql-question-workbench",
+          "scenario": "write-denied",
+          "expectedExit": 2,
+          "fullStdoutAndStderrEqual": true,
+          "jsonBytesEqual": true,
+          "htmlExactAfterRecordedLabelReversal": false,
+          "jsonSha256": null
+        },
+        {
+          "project": "csv-sql-question-workbench",
+          "scenario": "unknown-question",
+          "expectedExit": 2,
+          "fullStdoutAndStderrEqual": true,
+          "jsonBytesEqual": true,
+          "htmlExactAfterRecordedLabelReversal": false,
+          "jsonSha256": null
+        },
+        {
+          "project": "dataset-split-auditor",
+          "scenario": "dirty",
+          "expectedExit": 0,
+          "fullStdoutAndStderrEqual": true,
+          "jsonBytesEqual": true,
+          "htmlExactAfterRecordedLabelReversal": true,
+          "jsonSha256": "ba59c0ca606040ca8121d4e8ce046b73acedac5bdc23d03e783cd1b0110453c1"
+        },
+        {
+          "project": "dataset-split-auditor",
+          "scenario": "dirty-check",
+          "expectedExit": 2,
+          "fullStdoutAndStderrEqual": true,
+          "jsonBytesEqual": true,
+          "htmlExactAfterRecordedLabelReversal": true,
+          "jsonSha256": "ba59c0ca606040ca8121d4e8ce046b73acedac5bdc23d03e783cd1b0110453c1"
+        },
+        {
+          "project": "dataset-split-auditor",
+          "scenario": "clean-check",
+          "expectedExit": 0,
+          "fullStdoutAndStderrEqual": true,
+          "jsonBytesEqual": true,
+          "htmlExactAfterRecordedLabelReversal": true,
+          "jsonSha256": "4182af2a48862463bae11cd65087ee76f92615dcdcc699f4464e73e99b85e1cd"
+        },
+        {
+          "project": "dataset-split-auditor",
+          "scenario": "jsonl-check",
+          "expectedExit": 0,
+          "fullStdoutAndStderrEqual": true,
+          "jsonBytesEqual": true,
+          "htmlExactAfterRecordedLabelReversal": true,
+          "jsonSha256": "4182af2a48862463bae11cd65087ee76f92615dcdcc699f4464e73e99b85e1cd"
+        },
+        {
+          "project": "dataset-split-auditor",
+          "scenario": "split",
+          "expectedExit": 0,
+          "fullStdoutAndStderrEqual": true,
+          "jsonBytesEqual": true,
+          "htmlExactAfterRecordedLabelReversal": true,
+          "jsonSha256": "cd65161279b61c0d11b09435f2c64beb3fbb61bac3c3f3d9aab31d63f7197d30"
+        },
+        {
+          "project": "dataset-split-auditor",
+          "scenario": "duplicate-id",
+          "expectedExit": 1,
+          "fullStdoutAndStderrEqual": true,
+          "jsonBytesEqual": true,
+          "htmlExactAfterRecordedLabelReversal": false,
+          "jsonSha256": null
         }
-      },
-      "callbackAndArgumentJSONIdentical": true,
-      "goRuntimeExecuted": false,
-      "realStrandsSDKExecuted": false,
-      "liveAWSCalls": false
-    },
-    "contentCounts": {
-      "markdown": 11,
-      "original-recording": 15,
-      "manifest": 2,
-      "preserved-contract": 29,
-      "code-prose": 15
+      ],
+      "goTestsExecuted": 0,
+      "rustTestsExecuted": 0,
+      "nativeDesktopExecuted": false,
+      "externalModelCalls": false,
+      "loopbackModelWireCoveredByCSVStageTests": true
     },
     "sourceCommits": [
       {
-        "commit": "13e7848082991b6d6937d72502bb44512a78fc2c",
-        "subject": "feat(project): translate changelog-writer-from-git into Chinese"
+        "commit": "384a097225ba2f6084e85dd88664d2ec9c723fd3",
+        "subject": "feat(project): translate csv-sql-question-workbench into Chinese"
       },
       {
-        "commit": "0d8d18cfd1260d4ef9158d4e7853944f5f972ca0",
-        "subject": "feat(project): translate cloud-agent-with-aws-strands into Chinese"
+        "commit": "9bf95ab61db9b2ec0a2e1acb8b694b4a574254d5",
+        "subject": "feat(project): translate dataset-split-auditor into Chinese"
       },
       {
-        "commit": "2b64296c167745e87dc4d7b59667e79b224e64a8",
-        "subject": "test(i18n): protect changelog and cloud translation contracts"
+        "commit": "451445301df6529800b3962d8ed4cc6baf5e61e5",
+        "subject": "feat(project): translate desktop-control into Chinese"
+      },
+      {
+        "commit": "fc9b6cd6ea94d87f64afb21421e3f2f99c1247c9",
+        "subject": "feat(project): translate distributed-eval-farm into Chinese"
+      },
+      {
+        "commit": "a7dc3a41391b0849048d38324e4e37ea93a239f1",
+        "subject": "test(i18n): protect four-project batch and async figure evidence"
       }
     ]
   },
@@ -1947,7 +2169,11 @@
     "browser-agent",
     "calendar-focus-planner",
     "changelog-writer-from-git",
-    "cloud-agent-with-aws-strands"
+    "cloud-agent-with-aws-strands",
+    "csv-sql-question-workbench",
+    "dataset-split-auditor",
+    "desktop-control",
+    "distributed-eval-farm"
   ],
   "completedProjectFiles": [
     {
@@ -3587,6 +3813,944 @@
       "upstreamSha256": "db52faf9c01cab305a9388f628bf0189b4d1480f039baf7ae657131085ca22b6",
       "localizedSha256": "a6378809cce623e6ba9969897c23b8cb1caa5b03ba760231a5d3c61f1a1e6297",
       "status": "translated"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/README.md",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "004bed208d71a1387f9f54396157a97a427cc48dd77720818a6bdcc6d1e4e93b",
+      "localizedSha256": "8c9fbdff7771e2aa51828ba2cad373a10e7ef1bce7b07a8aabdc8c5c8a545f74",
+      "status": "translated"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/media/output.gif",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "64743c0d904f3d8c08692305065c7c7dbc55cb69f05aacd7ce58102a576aa854",
+      "localizedSha256": "64743c0d904f3d8c08692305065c7c7dbc55cb69f05aacd7ce58102a576aa854",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/media/output.json",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "9d938ac5e2f92d08697e7c4c1cd9a00347339bb8326b3828acc4a11a97c1924d",
+      "localizedSha256": "9d938ac5e2f92d08697e7c4c1cd9a00347339bb8326b3828acc4a11a97c1924d",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/media/output.png",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "49c844ba8bdb81adbf38747bf5191cad023052b802ebd0a5152a7794a0a6e981",
+      "localizedSha256": "49c844ba8bdb81adbf38747bf5191cad023052b802ebd0a5152a7794a0a6e981",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/media/run.gif",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "88666a73bac63526d0a786be73215b8439d1e10cfebe01295e64245dc4448715",
+      "localizedSha256": "88666a73bac63526d0a786be73215b8439d1e10cfebe01295e64245dc4448715",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/media/run.json",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "e9148fe2dd5c71736b4d907ccf45c19ae0def720ee365b490134f65305a2588e",
+      "localizedSha256": "e9148fe2dd5c71736b4d907ccf45c19ae0def720ee365b490134f65305a2588e",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/media/run.png",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "07f74f61bbfac854a6dcbaf59834fa3efeb8bc3761d330b58e5d826a6070d01d",
+      "localizedSha256": "07f74f61bbfac854a6dcbaf59834fa3efeb8bc3761d330b58e5d826a6070d01d",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/project.json",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "1d7588aa6dcf152ffd185eecc39183391a7ea52679da03dd8adeff267d9b0006",
+      "localizedSha256": "783c9fcff1c2debcb8a69303a08d982508d4f59e81eb4d6a61f916dc87c8a114",
+      "status": "translated"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/solution/cli.py",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "8fdb3993da968f31cf2652c88d55a6bce815a0e00bf8fd5307ac3dca1bc7b872",
+      "localizedSha256": "8fcfa6e65321316a3485d6b011d25e756aec6e172e8eb7b4b7799bdbf746ddd2",
+      "status": "translated"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/solution/main.py",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "fb647941f042c03f5bfef59b15ac931b3d87b2391289dd4ad2a4688a41491d01",
+      "localizedSha256": "319dbab7bd65390551e3c0359c87662fcc908e87a2ebf5af9169637b4701057f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/solution/sample.csv",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "1ee96571d615cdb49e6afc5b9d1f4c84af2aaad94b33186a0585a3eb8bbc1454",
+      "localizedSha256": "1ee96571d615cdb49e6afc5b9d1f4c84af2aaad94b33186a0585a3eb8bbc1454",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/stages/01-import-table/docs/en.md",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "dc124976ea7d9560353d074a7a5eba158db54dddfefae7040612e66f09587924",
+      "localizedSha256": "5bf416cce14f194c2a78c78e8fba108213e17e034210124fbbcf9aa942eb0dee",
+      "status": "translated"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/stages/01-import-table/starter/cli.py",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "8fdb3993da968f31cf2652c88d55a6bce815a0e00bf8fd5307ac3dca1bc7b872",
+      "localizedSha256": "8fcfa6e65321316a3485d6b011d25e756aec6e172e8eb7b4b7799bdbf746ddd2",
+      "status": "translated"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/stages/01-import-table/starter/main.py",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "8d42ce60f39c4f7819694c432eae3aba9d910ccd2fc7d9b0acb8d65193672003",
+      "localizedSha256": "8d42ce60f39c4f7819694c432eae3aba9d910ccd2fc7d9b0acb8d65193672003",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/stages/01-import-table/starter/sample.csv",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "1ee96571d615cdb49e6afc5b9d1f4c84af2aaad94b33186a0585a3eb8bbc1454",
+      "localizedSha256": "1ee96571d615cdb49e6afc5b9d1f4c84af2aaad94b33186a0585a3eb8bbc1454",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/stages/01-import-table/starter/stage-1.md",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "144bc55fdef39860bfe315487c66c6afea03353aa184bc1713f8cbcc65698f77",
+      "localizedSha256": "38fb8102d01f0d19e3892503371fa829c2fa595692fb8eb2f00c215be1e76e58",
+      "status": "translated"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/stages/01-import-table/tests/test_identifiers.py",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "f74b194051e3612298163363de2ffbe5a12ea3d79be96e1227ade34db1ba9207",
+      "localizedSha256": "f74b194051e3612298163363de2ffbe5a12ea3d79be96e1227ade34db1ba9207",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/stages/01-import-table/tests/test_stage.py",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "34bfb3cb7d3d6a08e75c467bc024dfbb38180fef2b5e54d53a90f690fc52a917",
+      "localizedSha256": "34bfb3cb7d3d6a08e75c467bc024dfbb38180fef2b5e54d53a90f690fc52a917",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/stages/02-plan-question/docs/en.md",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "5d79392f9c1f4c539acb8843ecbc8774edf013f6e0ca589a20fe315799ef3512",
+      "localizedSha256": "c406483d217705f35d68314036aee9b1c90fb237c5f04464ef8862b10b1311ef",
+      "status": "translated"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/stages/02-plan-question/starter/stage-2.md",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "fdbd4562ba7b5ff30297fc3127f41c10def02d7bc7092fd4c1c73e9c1a0d4e10",
+      "localizedSha256": "3f74a760fed89f692df5a519fd804967cb6d4d74ed06f819cba678d1c1589549",
+      "status": "translated"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/stages/02-plan-question/tests/test_stage.py",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "0025f6283aff7907be667bb91a2cca4a6265afe49abc7553bef89d0e2551ac55",
+      "localizedSha256": "0025f6283aff7907be667bb91a2cca4a6265afe49abc7553bef89d0e2551ac55",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/stages/03-enforce-read-boundary/docs/en.md",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "9724b485be0c3d0b162d1355578ed0de22ff429f553d01a8af8d049d1637506a",
+      "localizedSha256": "b5024f95c79bd41af56c672aea3835e8b67017503483810267cffdfdcd57805e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/stages/03-enforce-read-boundary/starter/stage-3.md",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "c0bca701d8f4a847995300978293637cbcaeb56fec264c936198263ec7bf6e34",
+      "localizedSha256": "cdc37507ea4d0e775ef9bdb9a04fadd9fe28c8653daa13be52a7d68451ae6895",
+      "status": "translated"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/stages/03-enforce-read-boundary/tests/test_stage.py",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "93827eee53a4704571de735d83133291c93df5c4f9ad351893030ad5d329c064",
+      "localizedSha256": "93827eee53a4704571de735d83133291c93df5c4f9ad351893030ad5d329c064",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/stages/04-publish-receipt/docs/en.md",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "e617dab788e90cae2b8b5d06abbb50a6a2857cf6a8141b9c0a8505ee85318823",
+      "localizedSha256": "885e02b5cf03db780c540390ed6e07eb146f3d4f0b3bd23ad433506bd7b58024",
+      "status": "translated"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/stages/04-publish-receipt/starter/stage-4.md",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "e7235c3ec467c2875f4cc54112e1fe1353aaecb4fcb28523e518d09a36b9b469",
+      "localizedSha256": "f7c466a15cbe7c7f61ab66a72245554dea75ae2e0f001e19ac7b42655f9441ce",
+      "status": "translated"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/stages/04-publish-receipt/tests/test_model_wire.py",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "b09b875e7fdebefef9444f3ae79f12fc46bdf4e2b57764be942fbf224049be00",
+      "localizedSha256": "b09b875e7fdebefef9444f3ae79f12fc46bdf4e2b57764be942fbf224049be00",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/csv-sql-question-workbench/stages/04-publish-receipt/tests/test_stage.py",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "919b37bf44eebe18785405e52b69972e5740cd8588e56820f7feff5407622d9b",
+      "localizedSha256": "919b37bf44eebe18785405e52b69972e5740cd8588e56820f7feff5407622d9b",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/dataset-split-auditor/.gitignore",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "727160a967a68b9ddf12803a5810d1f1bc8f425c34e315ea9810cdc9beb6ce4f",
+      "localizedSha256": "727160a967a68b9ddf12803a5810d1f1bc8f425c34e315ea9810cdc9beb6ce4f",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/dataset-split-auditor/API.md",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "88f8779e00e1c47274708fb2f46f1bd44e87a96f873063f72bb55f6fc00bc30e",
+      "localizedSha256": "01c7b77b9f8207a47acb2256ca609aae48976e5b7b55e093bdf0edb00fd81500",
+      "status": "translated"
+    },
+    {
+      "path": "projects/dataset-split-auditor/README.md",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "f0653f98ccca04e22f21879b632c51c156904e06918ff096cccc96bfe5e539c4",
+      "localizedSha256": "df821123ffd54392def1b5267ed4948f029dc595556d03d3b2aa9e5932d64da2",
+      "status": "translated"
+    },
+    {
+      "path": "projects/dataset-split-auditor/media/output.gif",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "9f2d96107772ca697ed5b24a8389ad4f2dbd472b5dd7f50a74bcafdf972a92ae",
+      "localizedSha256": "9f2d96107772ca697ed5b24a8389ad4f2dbd472b5dd7f50a74bcafdf972a92ae",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/dataset-split-auditor/media/output.json",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "277d4feca4a9d50ffbb5d0668f04ce537bd1c867cff8778975d952e9a48ae1ed",
+      "localizedSha256": "277d4feca4a9d50ffbb5d0668f04ce537bd1c867cff8778975d952e9a48ae1ed",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/dataset-split-auditor/media/output.png",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "990b745ea68c1e5d14780ff6a22dc334abcaaecfaf129de8d364a32d573371ae",
+      "localizedSha256": "990b745ea68c1e5d14780ff6a22dc334abcaaecfaf129de8d364a32d573371ae",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/dataset-split-auditor/media/run.gif",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "a4fc6756a4b9799e264b32514e1650d6ef3b0d9aa5a6f913a65a9f1eba2dd172",
+      "localizedSha256": "a4fc6756a4b9799e264b32514e1650d6ef3b0d9aa5a6f913a65a9f1eba2dd172",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/dataset-split-auditor/media/run.json",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "6a0ac361a91a7267450a8aae04da4af5acdce130d85987e6fdbedad14af3e9d6",
+      "localizedSha256": "6a0ac361a91a7267450a8aae04da4af5acdce130d85987e6fdbedad14af3e9d6",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/dataset-split-auditor/media/run.png",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "4c64fb355871ce38350e9bf3a49c9a107ffbf16ab893a306be4ad75f549f75b4",
+      "localizedSha256": "4c64fb355871ce38350e9bf3a49c9a107ffbf16ab893a306be4ad75f549f75b4",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/dataset-split-auditor/project.json",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "d0351b2052ececa8f47114c9f8e17f07c49118ced87b64896c3a2843d29e1527",
+      "localizedSha256": "6d7f5cdb27e409550e193c58669ef52f32d42556d70c84d38490c119a9557aa5",
+      "status": "translated"
+    },
+    {
+      "path": "projects/dataset-split-auditor/solution/cli.py",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "e75e93658c4c06550516cbecd5e4eb2ce9c2af05c689506579e4a789dcfb430b",
+      "localizedSha256": "32b648cb280c86fb3ae7f275d877ce65f8d4dd5d71184cc6276c7c8f84e2dffc",
+      "status": "translated"
+    },
+    {
+      "path": "projects/dataset-split-auditor/solution/demo.py",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "d1870d9603be7a6c1d8b596306ab45ba83a22693afb793ffa3b79d7b251751f9",
+      "localizedSha256": "d1870d9603be7a6c1d8b596306ab45ba83a22693afb793ffa3b79d7b251751f9",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/dataset-split-auditor/solution/main.py",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "09963047ceb66f92571f1992afc6750d4aee4ba02ac4cbe4ce1ac79918ab44ac",
+      "localizedSha256": "09963047ceb66f92571f1992afc6750d4aee4ba02ac4cbe4ce1ac79918ab44ac",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/dataset-split-auditor/solution/samples/input.json",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "fe898c6635415ac989914a6173c165a68c94ac031bc17a7279ca5bf066ed98d8",
+      "localizedSha256": "fe898c6635415ac989914a6173c165a68c94ac031bc17a7279ca5bf066ed98d8",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/dataset-split-auditor/stages/01-fingerprint-records/docs/en.md",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "4ebde56f1f496bc0d1ed1141b10aef74cb1ca6b5548c4d228efbb3785567b656",
+      "localizedSha256": "dd3738a4441ec3822ecbb00c31c38f2580ea07576985b5a57abb9fd3e9176f56",
+      "status": "translated"
+    },
+    {
+      "path": "projects/dataset-split-auditor/stages/01-fingerprint-records/starter/cli.py",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "e75e93658c4c06550516cbecd5e4eb2ce9c2af05c689506579e4a789dcfb430b",
+      "localizedSha256": "32b648cb280c86fb3ae7f275d877ce65f8d4dd5d71184cc6276c7c8f84e2dffc",
+      "status": "translated"
+    },
+    {
+      "path": "projects/dataset-split-auditor/stages/01-fingerprint-records/starter/main.py",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "9ce56aa26c50e80cdcc1e2c4287991a88420d07e003e8e81c844c528725ab3ce",
+      "localizedSha256": "e05cf9b0a2827041b4b0016cc80d1fff4e378aacd0b7bbaf43ab4b84d2919358",
+      "status": "translated"
+    },
+    {
+      "path": "projects/dataset-split-auditor/stages/01-fingerprint-records/starter/samples/input.json",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "fe898c6635415ac989914a6173c165a68c94ac031bc17a7279ca5bf066ed98d8",
+      "localizedSha256": "fe898c6635415ac989914a6173c165a68c94ac031bc17a7279ca5bf066ed98d8",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/dataset-split-auditor/stages/01-fingerprint-records/tests/test_stage_01.py",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "90d24d358eafddfc8b70764c1f731cb3b4e40f605030be880485f749433f5c8d",
+      "localizedSha256": "90d24d358eafddfc8b70764c1f731cb3b4e40f605030be880485f749433f5c8d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/dataset-split-auditor/stages/02-audit-leakage/docs/en.md",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "f6ffe360f5365712bfbee41ba4304d5ec6ec817fbcbe9705d6f438ab13301cbf",
+      "localizedSha256": "7d06e215970684725b7c874d82acb57192aafb70fcb74c217b65ac235e6e66ac",
+      "status": "translated"
+    },
+    {
+      "path": "projects/dataset-split-auditor/stages/02-audit-leakage/starter/STAGE.md",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "de87d556ff420651ca3f56779d9ccc5ad04b3d08f79de33927207ae35b0562c4",
+      "localizedSha256": "cc45f43580f80796c85a27d3057e0e07eb48fbf3bea2b1f82383143ce9238ee7",
+      "status": "translated"
+    },
+    {
+      "path": "projects/dataset-split-auditor/stages/02-audit-leakage/tests/test_stage_02.py",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "32c577ec8f651e843c2f88609e66d2da177eba5c9108708523b5fc043ad8e795",
+      "localizedSha256": "32c577ec8f651e843c2f88609e66d2da177eba5c9108708523b5fc043ad8e795",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/dataset-split-auditor/stages/03-split-groups/docs/en.md",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "0356b43dcac35af392c789f5e6de6bc4ee0f4c78cd95e80c9878a37d845a42d5",
+      "localizedSha256": "40322af7636d637be5738d75b8d4b7bf84890a1fb721883a53cf9cbb3b67f004",
+      "status": "translated"
+    },
+    {
+      "path": "projects/dataset-split-auditor/stages/03-split-groups/starter/STAGE.md",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "de87d556ff420651ca3f56779d9ccc5ad04b3d08f79de33927207ae35b0562c4",
+      "localizedSha256": "cc45f43580f80796c85a27d3057e0e07eb48fbf3bea2b1f82383143ce9238ee7",
+      "status": "translated"
+    },
+    {
+      "path": "projects/dataset-split-auditor/stages/03-split-groups/tests/test_stage_03.py",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "f73554a80b5af8ead62af0f4751b5cecf28e0ebe6dd9b81e2f8468c2674703f3",
+      "localizedSha256": "f73554a80b5af8ead62af0f4751b5cecf28e0ebe6dd9b81e2f8468c2674703f3",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/dataset-split-auditor/stages/04-report-distribution/docs/en.md",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "9b855e1db37f2573a11210689b39c6a6c2f42e9182d1b0fbfb896584b438d323",
+      "localizedSha256": "37df8abb67f61f57d217140e39af99c34f3ae98be7b39af6a777bec697085b6f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/dataset-split-auditor/stages/04-report-distribution/starter/STAGE.md",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "de87d556ff420651ca3f56779d9ccc5ad04b3d08f79de33927207ae35b0562c4",
+      "localizedSha256": "cc45f43580f80796c85a27d3057e0e07eb48fbf3bea2b1f82383143ce9238ee7",
+      "status": "translated"
+    },
+    {
+      "path": "projects/dataset-split-auditor/stages/04-report-distribution/tests/test_integration.py",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "977f48f9c80c994ffc8111b665052dbbf8e58e0fbc2450fb1029459d229a756d",
+      "localizedSha256": "977f48f9c80c994ffc8111b665052dbbf8e58e0fbc2450fb1029459d229a756d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/dataset-split-auditor/stages/04-report-distribution/tests/test_stage_04.py",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "576fea887e021c17985596e577c07759f37d40f3d735f202052180277643a453",
+      "localizedSha256": "576fea887e021c17985596e577c07759f37d40f3d735f202052180277643a453",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/desktop-control/.gitignore",
+      "project": "desktop-control",
+      "upstreamSha256": "a7cb43d7e85784cde9bc3a49840aea1668bbf650a9016cf7852553b831437b8c",
+      "localizedSha256": "a7cb43d7e85784cde9bc3a49840aea1668bbf650a9016cf7852553b831437b8c",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/desktop-control/API.md",
+      "project": "desktop-control",
+      "upstreamSha256": "a71494451fa23cdb5bfcf429ffeae517d27197a7994fcb63bb28c501da99f48e",
+      "localizedSha256": "a5f634e2be4bdaf710244c2a1b19bbe48c84c6852702ab47bfa5aca2f746b4a0",
+      "status": "translated"
+    },
+    {
+      "path": "projects/desktop-control/README.md",
+      "project": "desktop-control",
+      "upstreamSha256": "a1c8ecc4d4b8cf2128e5dd8594b559432438d452055edaaa298720562de5deb3",
+      "localizedSha256": "3ba32a497818bf94b2f87cf3fa17668447cb802abe1e75b2a19e588beb8b77e0",
+      "status": "translated"
+    },
+    {
+      "path": "projects/desktop-control/media/output.gif",
+      "project": "desktop-control",
+      "upstreamSha256": "fed76c8f630d4368f1cb0f8d38a97e6d1103ce3f2ff33f8f535083c623dfdddc",
+      "localizedSha256": "fed76c8f630d4368f1cb0f8d38a97e6d1103ce3f2ff33f8f535083c623dfdddc",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/desktop-control/media/output.json",
+      "project": "desktop-control",
+      "upstreamSha256": "1c8e7d1f725c85b64ead287c98bc74ce01d8848e6ad3a62aafacc06952716fc8",
+      "localizedSha256": "1c8e7d1f725c85b64ead287c98bc74ce01d8848e6ad3a62aafacc06952716fc8",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/desktop-control/media/output.png",
+      "project": "desktop-control",
+      "upstreamSha256": "726d8cbd43ca73c3a901e350732471a26626d2ee27151594f7d84e97257ec605",
+      "localizedSha256": "726d8cbd43ca73c3a901e350732471a26626d2ee27151594f7d84e97257ec605",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/desktop-control/media/run.gif",
+      "project": "desktop-control",
+      "upstreamSha256": "038846804377852156baae1801f955ccf786363783fc6f8502307e741e54318c",
+      "localizedSha256": "038846804377852156baae1801f955ccf786363783fc6f8502307e741e54318c",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/desktop-control/media/run.json",
+      "project": "desktop-control",
+      "upstreamSha256": "98d89193aa72d18a71ef1e58c9a44be69b8cc9887f38112c147d5112cda48ac5",
+      "localizedSha256": "98d89193aa72d18a71ef1e58c9a44be69b8cc9887f38112c147d5112cda48ac5",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/desktop-control/media/run.png",
+      "project": "desktop-control",
+      "upstreamSha256": "a22b2bfa58cf46e285a70e8c5cc8ccc10ef6d4b7cfd7d43ec98f4b4fff15f767",
+      "localizedSha256": "a22b2bfa58cf46e285a70e8c5cc8ccc10ef6d4b7cfd7d43ec98f4b4fff15f767",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/desktop-control/project.json",
+      "project": "desktop-control",
+      "upstreamSha256": "6240eeaf5276d56a9e5eb104ab790128cc62505a4528e5332e8ae198854c4180",
+      "localizedSha256": "28d7f84412dbcb6e15111b865f5f70ac76c312879d01ceb2bbbb69bc9a1b305b",
+      "status": "translated"
+    },
+    {
+      "path": "projects/desktop-control/solution/.gitignore",
+      "project": "desktop-control",
+      "upstreamSha256": "4c35f70a833476431632c6382bf5ef27cc613ab3893f28ccc8724db77c00ec51",
+      "localizedSha256": "4c35f70a833476431632c6382bf5ef27cc613ab3893f28ccc8724db77c00ec51",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/desktop-control/solution/cli.rs",
+      "project": "desktop-control",
+      "upstreamSha256": "60838ec52a63fe693458e518c8a3ff593076e1628b1ea856b0cdea37a58217b1",
+      "localizedSha256": "60838ec52a63fe693458e518c8a3ff593076e1628b1ea856b0cdea37a58217b1",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/desktop-control/solution/demo.py",
+      "project": "desktop-control",
+      "upstreamSha256": "e3076852eccab89cee64d30096ac855c7fe3cb503fa9a403a4cd38c1e196e8eb",
+      "localizedSha256": "e3076852eccab89cee64d30096ac855c7fe3cb503fa9a403a4cd38c1e196e8eb",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/desktop-control/solution/main.rs",
+      "project": "desktop-control",
+      "upstreamSha256": "76e92730d2b7a36022477cdc7b3c1cb2d9939ac9881c45d810a4ac4410378881",
+      "localizedSha256": "b8e29011e434c6dd3c747d26d5fc4259132ef935444cfee8fe90a53e3d5af434",
+      "status": "translated"
+    },
+    {
+      "path": "projects/desktop-control/solution/samples/actions.tsv",
+      "project": "desktop-control",
+      "upstreamSha256": "dbf482050d28235771013f1e2909b98cfa91d88eb300f5885064ec7d2aaa4bb2",
+      "localizedSha256": "dbf482050d28235771013f1e2909b98cfa91d88eb300f5885064ec7d2aaa4bb2",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/desktop-control/stages/01-frame-contract/docs/en.md",
+      "project": "desktop-control",
+      "upstreamSha256": "6ad0e74f2a1acd5d20172449beb4e5920bcb1f022365d7c67ba3be0cee8dadbd",
+      "localizedSha256": "e69206b392b3277616591b67755011a0cafe2ca2c58d3a80b5c0024e3c80bbd9",
+      "status": "translated"
+    },
+    {
+      "path": "projects/desktop-control/stages/01-frame-contract/starter/cli.rs",
+      "project": "desktop-control",
+      "upstreamSha256": "60838ec52a63fe693458e518c8a3ff593076e1628b1ea856b0cdea37a58217b1",
+      "localizedSha256": "60838ec52a63fe693458e518c8a3ff593076e1628b1ea856b0cdea37a58217b1",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/desktop-control/stages/01-frame-contract/starter/demo.py",
+      "project": "desktop-control",
+      "upstreamSha256": "e3076852eccab89cee64d30096ac855c7fe3cb503fa9a403a4cd38c1e196e8eb",
+      "localizedSha256": "e3076852eccab89cee64d30096ac855c7fe3cb503fa9a403a4cd38c1e196e8eb",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/desktop-control/stages/01-frame-contract/starter/main.rs",
+      "project": "desktop-control",
+      "upstreamSha256": "edf9578fb0379d88f452c50316c4c88cd963619f5341e1d750dc603c0ce89def",
+      "localizedSha256": "edf9578fb0379d88f452c50316c4c88cd963619f5341e1d750dc603c0ce89def",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/desktop-control/stages/01-frame-contract/starter/samples/actions.tsv",
+      "project": "desktop-control",
+      "upstreamSha256": "dbf482050d28235771013f1e2909b98cfa91d88eb300f5885064ec7d2aaa4bb2",
+      "localizedSha256": "dbf482050d28235771013f1e2909b98cfa91d88eb300f5885064ec7d2aaa4bb2",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/desktop-control/stages/01-frame-contract/tests/stage.rs",
+      "project": "desktop-control",
+      "upstreamSha256": "1335fe55b610c1b44a17342f78d0403a1e07bf449c5f8eede923dd4069b46b29",
+      "localizedSha256": "1335fe55b610c1b44a17342f78d0403a1e07bf449c5f8eede923dd4069b46b29",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/desktop-control/stages/02-backend-trait/docs/en.md",
+      "project": "desktop-control",
+      "upstreamSha256": "c0cac73fc9aa17092b32f2cf23aa3f879ccf84e6a6939037fd1a657c28cdea98",
+      "localizedSha256": "f20b0c2384d8d8b5d0bcf0985d5548786ac15485cce4611e9b04847fc2ccf3d2",
+      "status": "translated"
+    },
+    {
+      "path": "projects/desktop-control/stages/02-backend-trait/starter/stage-2.md",
+      "project": "desktop-control",
+      "upstreamSha256": "ac36ed213974f55e6e87d04df2beb1c56ab0b2840f60d0aaf2f438758b281d8d",
+      "localizedSha256": "21961065340666c23b5a2a37d581cfd83b4ff4eb3e4ecfcef76c09eccd76cf89",
+      "status": "translated"
+    },
+    {
+      "path": "projects/desktop-control/stages/02-backend-trait/tests/stage.rs",
+      "project": "desktop-control",
+      "upstreamSha256": "664d9d57158894e687ccea172829f5483cd4c7ab2fb86f609213e473d78c64c1",
+      "localizedSha256": "664d9d57158894e687ccea172829f5483cd4c7ab2fb86f609213e473d78c64c1",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/desktop-control/stages/03-controller/docs/en.md",
+      "project": "desktop-control",
+      "upstreamSha256": "624b24f89d3d193583af219358847670da720928a40915703e70f1c3bb12e5f5",
+      "localizedSha256": "5ea795209604393735df1bd801319c6feb7af61efe210894bb18e105b1311b57",
+      "status": "translated"
+    },
+    {
+      "path": "projects/desktop-control/stages/03-controller/starter/stage-3.md",
+      "project": "desktop-control",
+      "upstreamSha256": "8ab3694e81d3782d0c20a8964034d2845a4961b054721b5827559188d5748089",
+      "localizedSha256": "32ca28be11f1b3eba74f5e811b1df6bacc133ce70d97fd97053bdb930f266039",
+      "status": "translated"
+    },
+    {
+      "path": "projects/desktop-control/stages/03-controller/tests/stage.rs",
+      "project": "desktop-control",
+      "upstreamSha256": "b33edab6fd03c478f2a5f29fb1a5fafafe595cfdc92a8488129770a9b5405e61",
+      "localizedSha256": "b33edab6fd03c478f2a5f29fb1a5fafafe595cfdc92a8488129770a9b5405e61",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/desktop-control/stages/04-native-adapter/docs/en.md",
+      "project": "desktop-control",
+      "upstreamSha256": "e44f616b99628657fd0e8006b2cc950df1e997821d307f972ae725606c6ad979",
+      "localizedSha256": "368c80b508b50f95fd543c0500422ee7daaf6ad020cc35ba1dc58a62b818e49c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/desktop-control/stages/04-native-adapter/starter/stage-4.md",
+      "project": "desktop-control",
+      "upstreamSha256": "04c6a3f4ca7a44ce4d403c19f3a372d6cb7148badc84ed79205f028916414dca",
+      "localizedSha256": "cd6a67841a4329e5fdf86785e319c979ac2986eb58a10b89dd0422b47b6923bf",
+      "status": "translated"
+    },
+    {
+      "path": "projects/desktop-control/stages/04-native-adapter/tests/integration.rs",
+      "project": "desktop-control",
+      "upstreamSha256": "033e0746ae079a8a9648183b6890b77bc9ee8d68dc068d680b5376d8f9cbb318",
+      "localizedSha256": "033e0746ae079a8a9648183b6890b77bc9ee8d68dc068d680b5376d8f9cbb318",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/desktop-control/stages/04-native-adapter/tests/stage.rs",
+      "project": "desktop-control",
+      "upstreamSha256": "f344039f1d15866d265dd162afaccd290fd1e54afa7b8bf33dd7f7c4626535c8",
+      "localizedSha256": "f344039f1d15866d265dd162afaccd290fd1e54afa7b8bf33dd7f7c4626535c8",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/API.md",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "96911142a60b6aa3a8282b4e98c574a30977941d8ade8c86602528fde9c980bd",
+      "localizedSha256": "4269ef1ffc5a8c5af8488f7970e2d7c82e2a7de2a0db8d6361be3947a10b5485",
+      "status": "translated"
+    },
+    {
+      "path": "projects/distributed-eval-farm/README.md",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "95bebbe66672440c3a3b7c3c975a4631db48dff2eab0a4c5067ea7fc9a19d53f",
+      "localizedSha256": "1b77b6a4ac92ed70fd95c9dbad97921c83f3f55df8e63422347766b32b4aef08",
+      "status": "translated"
+    },
+    {
+      "path": "projects/distributed-eval-farm/media/output.gif",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "c86679ade5b225efa85ada9bb1530d2196516a5db5302cb3c48d2d6107e9dc1d",
+      "localizedSha256": "c86679ade5b225efa85ada9bb1530d2196516a5db5302cb3c48d2d6107e9dc1d",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/media/output.json",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "c31ffe4a53fb6a88026d012c6fea03bba0997bca524afb81ef5a107b0b66edca",
+      "localizedSha256": "c31ffe4a53fb6a88026d012c6fea03bba0997bca524afb81ef5a107b0b66edca",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/media/output.png",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "6eb6782e9434a37256e11ed3c0d43c170e3ad5a822ac8579fba40f13ccc4e8f5",
+      "localizedSha256": "6eb6782e9434a37256e11ed3c0d43c170e3ad5a822ac8579fba40f13ccc4e8f5",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/media/run.gif",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "d60212e55efa00c053fedb78fcd17996a42f06bd5a5af53274960c7a4604c924",
+      "localizedSha256": "d60212e55efa00c053fedb78fcd17996a42f06bd5a5af53274960c7a4604c924",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/media/run.json",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "a76a51fa5930a5e44ef12d5b41b2c802cc6966451b80d417ea9cdc370f2649fd",
+      "localizedSha256": "a76a51fa5930a5e44ef12d5b41b2c802cc6966451b80d417ea9cdc370f2649fd",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/media/run.png",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "389af4dfb60849782e35eef885841d8d02b384282f6e997be317653737b6f926",
+      "localizedSha256": "389af4dfb60849782e35eef885841d8d02b384282f6e997be317653737b6f926",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/project.json",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "273c19e25aef0f789ca87c8123d0e225ca7949f5db7433fa6b239a828a35a104",
+      "localizedSha256": "b09637445ce16fa6335a6dca7c1dda1ffcb0a104f8446036070d3cb302a87713",
+      "status": "translated"
+    },
+    {
+      "path": "projects/distributed-eval-farm/solution/go.mod",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "92acb016359a197e476da3a39083b199789d619a283b0edf54bd956fc77b51c9",
+      "localizedSha256": "92acb016359a197e476da3a39083b199789d619a283b0edf54bd956fc77b51c9",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/solution/lock_other.go",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "ba32e899ce3974be287e0a32dd8cc42770f0df05d5e6ad0b0bc40f2cc63c8894",
+      "localizedSha256": "ba32e899ce3974be287e0a32dd8cc42770f0df05d5e6ad0b0bc40f2cc63c8894",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/solution/lock_unix.go",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "37cfca3d4c4e14839faa8d76389abd35fab7fe099c27af1ecdda956fd3d31915",
+      "localizedSha256": "37cfca3d4c4e14839faa8d76389abd35fab7fe099c27af1ecdda956fd3d31915",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/solution/main.go",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "ffec96a3ead182409bc61e74c2da949e63b6844539bbd9a40976a0222394075b",
+      "localizedSha256": "6f1956f7da3950249483e4453e09a631833b5768de1dad20c7da4cffba0798d3",
+      "status": "translated"
+    },
+    {
+      "path": "projects/distributed-eval-farm/solution/samples/cases.json",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "c3d42f8eb47dadd4d9312d75fec29c5cbb7a4754d74c1f1c0f500f2f1f5e7490",
+      "localizedSha256": "c3d42f8eb47dadd4d9312d75fec29c5cbb7a4754d74c1f1c0f500f2f1f5e7490",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/solution/stage1.go",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "48e2ffa336b97d25bb9bacf4b0f4e08c9e50e93d4e6ca2a44badc0f4641bd0fb",
+      "localizedSha256": "48e2ffa336b97d25bb9bacf4b0f4e08c9e50e93d4e6ca2a44badc0f4641bd0fb",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/solution/stage2.go",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "98c0c43bd53266bcaf2b8a2dbddaf85b4d35e5704fec6f6f3dc099bfd7bbba92",
+      "localizedSha256": "98c0c43bd53266bcaf2b8a2dbddaf85b4d35e5704fec6f6f3dc099bfd7bbba92",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/solution/stage3.go",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "fe68fa5e8bf94b813cf4061b6f76f4d1a00cb1768799fe01892f382795c7c601",
+      "localizedSha256": "fe68fa5e8bf94b813cf4061b6f76f4d1a00cb1768799fe01892f382795c7c601",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/solution/stage4.go",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "672cbc4bdcd49764dbe9740534c4d0b4b2c9d659225b002cee2db2200abc12d5",
+      "localizedSha256": "672cbc4bdcd49764dbe9740534c4d0b4b2c9d659225b002cee2db2200abc12d5",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/solution/store.go",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "2a52f1b8b3f3ac6673c23f550ad83e238c352c13d13f3e2fbbb648f2b3a5625b",
+      "localizedSha256": "2a52f1b8b3f3ac6673c23f550ad83e238c352c13d13f3e2fbbb648f2b3a5625b",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/solution/types.go",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "7262362471512249379cf3b989da8e1068f421f0ff4be1717affc0a820c97ac7",
+      "localizedSha256": "7262362471512249379cf3b989da8e1068f421f0ff4be1717affc0a820c97ac7",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/solution/worker.go",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "c14482850ab4c58ba06bc2b9aaafb2fac2f40d12aa045d8392488332fdbb6ecf",
+      "localizedSha256": "c14482850ab4c58ba06bc2b9aaafb2fac2f40d12aa045d8392488332fdbb6ecf",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/stages/01-partition-stable-case-identities/docs/en.md",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "f0be26f331dcba61f955f39fc01a62b848dd562ccd205ef431d31196ab4feeb4",
+      "localizedSha256": "e11cefabe0caf00c68bd66432d9a066f2ea07bbc63c3a64bec79698ef5988198",
+      "status": "translated"
+    },
+    {
+      "path": "projects/distributed-eval-farm/stages/01-partition-stable-case-identities/starter/go.mod",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "92acb016359a197e476da3a39083b199789d619a283b0edf54bd956fc77b51c9",
+      "localizedSha256": "92acb016359a197e476da3a39083b199789d619a283b0edf54bd956fc77b51c9",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/stages/01-partition-stable-case-identities/starter/lock_other.go",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "ba32e899ce3974be287e0a32dd8cc42770f0df05d5e6ad0b0bc40f2cc63c8894",
+      "localizedSha256": "ba32e899ce3974be287e0a32dd8cc42770f0df05d5e6ad0b0bc40f2cc63c8894",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/stages/01-partition-stable-case-identities/starter/lock_unix.go",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "37cfca3d4c4e14839faa8d76389abd35fab7fe099c27af1ecdda956fd3d31915",
+      "localizedSha256": "37cfca3d4c4e14839faa8d76389abd35fab7fe099c27af1ecdda956fd3d31915",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/stages/01-partition-stable-case-identities/starter/main.go",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "ffec96a3ead182409bc61e74c2da949e63b6844539bbd9a40976a0222394075b",
+      "localizedSha256": "6f1956f7da3950249483e4453e09a631833b5768de1dad20c7da4cffba0798d3",
+      "status": "translated"
+    },
+    {
+      "path": "projects/distributed-eval-farm/stages/01-partition-stable-case-identities/starter/samples/cases.json",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "c3d42f8eb47dadd4d9312d75fec29c5cbb7a4754d74c1f1c0f500f2f1f5e7490",
+      "localizedSha256": "c3d42f8eb47dadd4d9312d75fec29c5cbb7a4754d74c1f1c0f500f2f1f5e7490",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/stages/01-partition-stable-case-identities/starter/stage1.go",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "6b7d7a2c4eabed657f75bba77774a594e0c85f7a936d919175d19a0cd51ff8fc",
+      "localizedSha256": "6b7d7a2c4eabed657f75bba77774a594e0c85f7a936d919175d19a0cd51ff8fc",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/stages/01-partition-stable-case-identities/starter/store.go",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "2a52f1b8b3f3ac6673c23f550ad83e238c352c13d13f3e2fbbb648f2b3a5625b",
+      "localizedSha256": "2a52f1b8b3f3ac6673c23f550ad83e238c352c13d13f3e2fbbb648f2b3a5625b",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/stages/01-partition-stable-case-identities/starter/types.go",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "7262362471512249379cf3b989da8e1068f421f0ff4be1717affc0a820c97ac7",
+      "localizedSha256": "7262362471512249379cf3b989da8e1068f421f0ff4be1717affc0a820c97ac7",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/stages/01-partition-stable-case-identities/starter/worker.go",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "c14482850ab4c58ba06bc2b9aaafb2fac2f40d12aa045d8392488332fdbb6ecf",
+      "localizedSha256": "c14482850ab4c58ba06bc2b9aaafb2fac2f40d12aa045d8392488332fdbb6ecf",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/stages/01-partition-stable-case-identities/tests/stage_test.go",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "43de68da5c8a7ac5cde2f18d82a1ce8ffb3d34c63a4e110d353aca65b0f99419",
+      "localizedSha256": "43de68da5c8a7ac5cde2f18d82a1ce8ffb3d34c63a4e110d353aca65b0f99419",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/stages/02-fence-each-shard-lease/docs/en.md",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "414da3d2a102ba3edb3bec3687fbdb84c72c4613c479b961ebb878b57b3b752b",
+      "localizedSha256": "2c9ed75967d47199f124a9b3c75912e2192b322d4a48ef841815125c69b5b136",
+      "status": "translated"
+    },
+    {
+      "path": "projects/distributed-eval-farm/stages/02-fence-each-shard-lease/starter/stage2.go",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "9b925b15ae3c560b7209d03271f8c6590c797d52c67658dcad894f24030eb9d9",
+      "localizedSha256": "9b925b15ae3c560b7209d03271f8c6590c797d52c67658dcad894f24030eb9d9",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/stages/02-fence-each-shard-lease/tests/stage_test.go",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "62ef4e501852b235c058feaa75daa5fc8bb7c2278156821cc6af651d9dd0caac",
+      "localizedSha256": "62ef4e501852b235c058feaa75daa5fc8bb7c2278156821cc6af651d9dd0caac",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/stages/03-accept-idempotent-completion-receipts/docs/en.md",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "49b2249ff5f46cfe5ad959b7985e8a8e46221d9d096700f0924e97df88dee9bf",
+      "localizedSha256": "1c7d2e28bfd7559d7b20f02f5dee5d605eb3f79b716ea14ec1f83c765536b22e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/distributed-eval-farm/stages/03-accept-idempotent-completion-receipts/starter/stage3.go",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "17a59a9bf799f0bac6c826e5ed995596dd1f118b5afe530dcfe3fd10d4dde926",
+      "localizedSha256": "17a59a9bf799f0bac6c826e5ed995596dd1f118b5afe530dcfe3fd10d4dde926",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/stages/03-accept-idempotent-completion-receipts/tests/stage_test.go",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "b33614fbc8c76c5ed832e818478977eea0aacbbeb838331f7d56297f8cb41663",
+      "localizedSha256": "b33614fbc8c76c5ed832e818478977eea0aacbbeb838331f7d56297f8cb41663",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/stages/04-run-a-bounded-local-worker-pool/docs/en.md",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "411278b4714c7a702b1be3f3f1d6f4afa233c3f1d7d9361e2c3bb373de6e4811",
+      "localizedSha256": "e5144bf396026867ab02af3909be599c34df5c9917621aca512e1e2e126192b4",
+      "status": "translated"
+    },
+    {
+      "path": "projects/distributed-eval-farm/stages/04-run-a-bounded-local-worker-pool/starter/stage4.go",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "e8eb5ef02927be5abfe8cf80678eafcacef3e7c9babb4a1f81c7ff6a02efaf31",
+      "localizedSha256": "e8eb5ef02927be5abfe8cf80678eafcacef3e7c9babb4a1f81c7ff6a02efaf31",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/stages/04-run-a-bounded-local-worker-pool/tests/integration_test.go",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "47f6cb91cd79e848a562e605cf925e0e0f2401c29d7c45ac18b154f4bec912ae",
+      "localizedSha256": "47f6cb91cd79e848a562e605cf925e0e0f2401c29d7c45ac18b154f4bec912ae",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/distributed-eval-farm/stages/04-run-a-bounded-local-worker-pool/tests/stage_test.go",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "99b48e73e9baeaafa5551d9b509e3814a8579afdb3951888225def02049018ad",
+      "localizedSha256": "99b48e73e9baeaafa5551d9b509e3814a8579afdb3951888225def02049018ad",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "site/figures/projects/csv-sql-question-workbench.js",
+      "project": "csv-sql-question-workbench",
+      "upstreamSha256": "ac80028fa7d95babf86f14e1b34e5107fbd4af503cc4628dd5dd116eaf9827e4",
+      "localizedSha256": "886e2c51e0d0fae571239afadf9447b90cbf290c1fadf10ea13d1bc66724ae4e",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/dataset-split-auditor.js",
+      "project": "dataset-split-auditor",
+      "upstreamSha256": "6f133237f991152b57f0d1de639ee591da164248a5684d82368a3ea3d66967dc",
+      "localizedSha256": "c3e31a5750c43afab0841f62132b21fae1048d97447bc8115b766a8d753cf2a8",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/desktop-control.js",
+      "project": "desktop-control",
+      "upstreamSha256": "a77b8314cb7ca1f2147363f44a21574ed4032a93c3b48cc5fdc43ece14a5f596",
+      "localizedSha256": "c7eaa49b724b7794e07d70e2b4256f26dda4d758f7a07717134b7cf5e40b0ae7",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/distributed-eval-farm.js",
+      "project": "distributed-eval-farm",
+      "upstreamSha256": "f571b43032315976b9fbc0741c7e001f087721d1f99ef0ea0aa8223a172c3c14",
+      "localizedSha256": "6efb7341de7ce79c85ce84c35780544a7e009d00aa1dd9a9c805b6ae887f8445",
+      "status": "translated"
     }
   ],
   "pendingProjectMedia": [
@@ -3664,9 +4828,57 @@
         "projects/cloud-agent-with-aws-strands/media/run.json",
         "projects/cloud-agent-with-aws-strands/media/run.png"
       ]
+    },
+    {
+      "project": "csv-sql-question-workbench",
+      "scope": "历史 GIF/PNG/JSON 记录原样保留；中文新录屏及浏览器视觉验收尚未完成",
+      "sourceFiles": [
+        "projects/csv-sql-question-workbench/media/output.gif",
+        "projects/csv-sql-question-workbench/media/output.json",
+        "projects/csv-sql-question-workbench/media/output.png",
+        "projects/csv-sql-question-workbench/media/run.gif",
+        "projects/csv-sql-question-workbench/media/run.json",
+        "projects/csv-sql-question-workbench/media/run.png"
+      ]
+    },
+    {
+      "project": "dataset-split-auditor",
+      "scope": "历史 GIF/PNG/JSON 记录原样保留；中文新录屏及浏览器视觉验收尚未完成",
+      "sourceFiles": [
+        "projects/dataset-split-auditor/media/output.gif",
+        "projects/dataset-split-auditor/media/output.json",
+        "projects/dataset-split-auditor/media/output.png",
+        "projects/dataset-split-auditor/media/run.gif",
+        "projects/dataset-split-auditor/media/run.json",
+        "projects/dataset-split-auditor/media/run.png"
+      ]
+    },
+    {
+      "project": "desktop-control",
+      "scope": "历史 GIF/PNG/JSON 记录原样保留；中文新录屏及浏览器视觉验收尚未完成",
+      "sourceFiles": [
+        "projects/desktop-control/media/output.gif",
+        "projects/desktop-control/media/output.json",
+        "projects/desktop-control/media/output.png",
+        "projects/desktop-control/media/run.gif",
+        "projects/desktop-control/media/run.json",
+        "projects/desktop-control/media/run.png"
+      ]
+    },
+    {
+      "project": "distributed-eval-farm",
+      "scope": "历史 GIF/PNG/JSON 记录原样保留；中文新录屏及浏览器视觉验收尚未完成",
+      "sourceFiles": [
+        "projects/distributed-eval-farm/media/output.gif",
+        "projects/distributed-eval-farm/media/output.json",
+        "projects/distributed-eval-farm/media/output.png",
+        "projects/distributed-eval-farm/media/run.gif",
+        "projects/distributed-eval-farm/media/run.json",
+        "projects/distributed-eval-farm/media/run.png"
+      ]
     }
   ],
-  "projectTranslationBoundary": "completedProjects 仅登记主体文字、展示型元数据、适用代码文案和实际交互图的汉化范围。机器接口、算法、样本、断言和原始录屏保留；pendingProjectValidation 单列缺失的 Go/SDK 运行验证。共享界面、中文新录屏、独立语义及浏览器视觉验收仍待处理。",
+  "projectTranslationBoundary": "已登记项目的 README、存在的 API 文档、阶段正文、起始提示、展示型元数据、适用源码说明与实际交互图已汉化。机器接口、输入样本、错误值、状态枚举和测试断言保留；原始录屏未改写。内容完成与实际运行验证分开登记，交互图测试不替代原生执行或浏览器视觉验收。",
   "pendingProjectValidation": [
     {
       "project": "changelog-writer-from-git",
@@ -3679,6 +4891,19 @@
       "kind": "strands-sdk",
       "status": "blocked-missing-dependency",
       "reason": "未安装固定 Strands SDK；30 项离线核心测试通过，可选 SDK 的五项测试未运行，严格可选模式退出 1。"
+    },
+    {
+      "project": "desktop-control",
+      "kind": "rust-runtime",
+      "status": "blocked-missing-runtime",
+      "reason": "设备未安装 rustc；四阶段严格评分均为 skip，实际运行零项 Rust 测试；未编译、未生成新 PPM、未执行原生桌面操作。"
+    },
+    {
+      "project": "distributed-eval-farm",
+      "kind": "go-runtime",
+      "status": "blocked-missing-runtime",
+      "reason": "设备未安装 Go；四阶段严格评分均为 skip，实际运行零项 Go 测试；未运行工作进程、租约持久化或崩溃恢复实验。"
     }
-  ]
+  ],
+  "practiceProjectsPerBatch": 4
 }
