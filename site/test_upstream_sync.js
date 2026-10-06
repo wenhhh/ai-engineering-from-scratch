@@ -5,6 +5,22 @@ const path = require('node:path');
 const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 const sync = JSON.parse(fs.readFileSync(path.join(root, 'i18n/zh-upstream-sync.json'), 'utf8'));
+
+function assertProjectTranslationCoverage() {
+  const base = path.join(root, 'projects');
+  const actual = fs.readdirSync(base).filter(name => {
+    const file = path.join(base, name, 'project.json');
+    return fs.existsSync(file) && JSON.parse(fs.readFileSync(file, 'utf8')).status === 'ready';
+  }).sort();
+  const recorded = [...sync.pendingProjects, ...(sync.completedProjects || [])];
+  assert.equal(new Set(recorded).size, recorded.length);
+  assert.deepEqual([...recorded].sort(), actual);
+  for (const item of sync.pendingProjectMedia || []) {
+    assert.ok(sync.completedProjects.includes(item.project));
+    assert.equal(item.sourceFiles.length, 6);
+  }
+}
+
 const picker = fs.readFileSync(path.join(__dirname, 'lang-picker.js'), 'utf8');
 function load(search, metadata = sync) {
   const document = { documentElement: {}, readyState: 'complete', getElementById: () => null };
@@ -37,7 +53,7 @@ test('every new MCPA lesson has exactly one explicit translation status', () => 
   assert.equal(new Set(recorded).size, recorded.length);
   assert.deepEqual(recorded.sort(), actual);
   assert.match(sync.upstreamCommit, /^[a-f0-9]{40}$/);
-  assert.equal(sync.pendingProjects.length, 48);
+  assertProjectTranslationCoverage();
 });
 test('pending lessons have a visible notice and certification readers keep source selection', () => {
   const source = fs.readFileSync(path.join(__dirname, 'lesson.html'), 'utf8');
@@ -62,7 +78,7 @@ test('completed lesson layer accounts for every assessment and retains other unf
   assert.equal(sync.completedAssessmentQuestions || 0, questionCount(completed));
   assert.equal(sync.pendingAssessmentQuestions, questionCount(sync.pendingAssessments));
   assert.ok(sync.otherPendingScope.length > 0, 'supporting material has not been declared finished');
-  assert.equal(sync.pendingProjects.length, 48);
+  assertProjectTranslationCoverage();
   const source = fs.readFileSync(path.join(__dirname, 'lesson.html'), 'utf8');
   const expression = source.match(/var pending = (currentLang\(\) !== 'en' && sync && Array\.isArray\(sync\.pendingMCPALessons\)[\s\S]*?);/);
   assert.ok(expression, 'evaluate the real reader notice expression');

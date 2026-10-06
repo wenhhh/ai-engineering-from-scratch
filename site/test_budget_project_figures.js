@@ -112,7 +112,7 @@ test('reservation counts existing holds, preserves rejected state and moves acce
   assert.deepEqual(rejected.receipt.after, ledger(100, 20, { A: 30 }));
   const accepted = calculate(2, { amount: 50 });
   assert.deepEqual(accepted.receipt.after.holds, { A: 30, B: 50 });
-  assert.equal(accepted.bars.find(bar => bar.label === 'Available').value, 0);
+  assert.equal(accepted.bars.find(bar => bar.label === '可用额度（Available）').value, 0);
   assert.equal(itemLane(accepted.frames[0], 'new-request'), 'pending');
   assert.equal(itemLane(accepted.frames.at(-1), 'new-request'), 'held');
   assert.deepEqual(accepted.frames[0].receipt.holds, { A: 30 });
@@ -139,7 +139,7 @@ test('settlement moves identified actual and unused portions to persistent desti
   assert.equal(itemLane(result.frames.at(-1), 'unused-A'), 'available');
   assert.deepEqual(result.receipt.after, { limit: 100, spent: 40, holds: {}, closed: ['A'] });
   assert.equal(result.receipt.released, 50);
-  assert.equal(result.bars.find(bar => bar.label === 'Available').value, 60);
+  assert.equal(result.bars.find(bar => bar.label === '可用额度（Available）').value, 60);
   assert.equal(calculate(3, { actual: 0 }).receipt.released, 70);
   assert.equal(calculate(3, { actual: 70 }).receipt.released, 0);
 });
@@ -179,10 +179,10 @@ test('ordered replay exposes deadline then budget, preserves rejected state and 
   assert.equal(result.receipt.ledger.spent, 80);
   assert.equal(result.receipt.elapsed_ms, 60);
   assert.deepEqual(result.receipt.events.map(event => [event.id, event.status, event.reason]), [['A', 'completed', undefined], ['B', 'rejected', 'budget exceeded'], ['C', 'rejected', 'deadline'], ['D', 'completed', undefined]]);
-  assert.equal(result.frames.some(frame => frame.label === 'C: check budget'), false);
+  assert.equal(result.frames.some(frame => frame.label === 'C：检查预算'), false);
   for (let index = 1; index < result.frames.length; index++) {
     const frame = result.frames[index];
-    if (frame.label.includes('reject for')) {
+    if (frame.label.includes('拒绝')) {
       assert.deepEqual(frame.receipt.ledger, result.frames[index - 1].receipt.ledger);
       assert.equal(frame.receipt.elapsed_ms, result.frames[index - 1].receipt.elapsed_ms);
     }
