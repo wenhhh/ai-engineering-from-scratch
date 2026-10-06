@@ -1,8 +1,8 @@
-"""Rank chunks with an inspectable keyword score.
+"""用可检查的关键词分数排列文本块
 
-Lesson: projects/doc-qa-with-citations/stages/02-retrieval/docs/en.md
-The implementation is original and uses explicit local data contracts.
-Run its tests through scripts/project_test.py.
+阶段：projects/doc-qa-with-citations/stages/02-retrieval/docs/en.md
+原创实现，采用明确的本地数据契约。
+通过 scripts/project_test.py 运行测试。
 """
 
 import math

@@ -1,7 +1,7 @@
 import json
 from adapter import framework_qa
 
-print("Real LangChain splitter and FakeListLLM, no network calls")
+print("通过真实 LangChain 组件运行本地夹具；不调用云服务（Real LangChain splitter and FakeListLLM, no network calls）")
 print(
     json.dumps(
         framework_qa(

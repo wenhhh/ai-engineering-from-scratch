@@ -1,4 +1,4 @@
-"""Search local text documents and retain exact source evidence."""
+"""搜索本地文本文档并保留精确来源证据。"""
 
 import argparse
 import hashlib
@@ -71,7 +71,7 @@ def main():
     parser.add_argument(
         "--response",
         type=Path,
-        help="recorded model JSON, checked against retrieved sources",
+        help="预先记录的模型 JSON，按检索来源核查",
     )
     parser.add_argument("--output", type=Path, default=Path("answer.json"))
     parser.add_argument("--html", type=Path, default=Path("answer.html"))
@@ -85,7 +85,7 @@ def main():
     text = json.dumps(result, indent=2)
     args.output.write_text(text + "\n")
     args.html.write_text(
-        '<!doctype html><meta charset="utf-8"><title>Citation receipt</title><h1>Citation receipt</h1><pre>'
+        '<!doctype html><meta charset="utf-8"><title>引用凭据（Citation receipt）</title><h1>引用凭据（Citation receipt）</h1><pre>'
         + html.escape(text)
         + "</pre>"
     )

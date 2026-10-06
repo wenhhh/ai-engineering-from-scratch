@@ -1,8 +1,8 @@
-"""Use a framework splitter without losing offsets.
+"""使用框架切分器并保留偏移量
 
-Lesson: projects/doc-qa-with-citations/stages/04-adapter/docs/en.md
-The implementation is original and uses explicit local data contracts.
-Run its tests through scripts/project_test.py.
+阶段：projects/doc-qa-with-citations/stages/04-adapter/docs/en.md
+原创实现，采用明确的本地数据契约。
+通过 scripts/project_test.py 运行测试。
 """
 
 from answer import answer

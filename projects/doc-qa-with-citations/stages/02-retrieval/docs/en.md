@@ -1,51 +1,53 @@
-# Rank chunks with an inspectable keyword score
+# 用可检查的关键词分数排列文本块
 
-Stage 2 of 4. Read the [project prerequisites](../../../README.md) before starting; this stage builds on the preceding contracts.
+第 2 阶段，共 4 阶段。开始前先阅读[项目先修要求](../../../README.md)；本阶段沿用此前建立的契约。
 
-## What changes
+## 本阶段的变化
 
-Term frequency saturates through a logarithm, and document frequency reduces the weight of common words. Return the whole chunk contract with its score, not just the text, because the next stage needs source offsets. This lexical baseline will miss synonyms; measure it before adding an embedding service.
+词频通过对数抑制重复出现带来的增益，文档频率降低常见词的权重。返回分数时保留完整文本块契约，不能只返回文本，因为下一阶段需要来源偏移量。这种词汇基线会漏掉同义词；接入嵌入服务前，先测量其表现。
 
-## Work through one concrete case
+## 推演一个具体案例
 
-A query cache should rank the cache policy above the request deadline document. Repeating cache raises term frequency logarithmically; a term seen in many chunks contributes less than a rare term.
+查询 cache 时，缓存策略的排名应高于请求截止时间文档。重复 cache 会按对数提高词频分量；在多个文本块出现的词，其单次贡献低于少见词。
 
 ```figure
 pj-doc-qa-with-citations-2
 ```
 
-Change the lab inputs and calculate the result before reading its metrics. The figure computes from those inputs; the implementation tests below remain the source of completion evidence.
+译注：图表限制：此 JavaScript 示例按 UTF-16 位置切片，并使用 ASCII 词匹配；Python 正文实现按 Unicode 字符切片和分词。emoji 或中文输入时不可将两者的位置与分数直接对等。
 
-## Implement the contract
+修改实验输入，先自行计算结果，再查看指标。图表根据输入计算；下方实现测试仍是完成证据的来源。
 
-Implement `retrieval.py`: `retrieve`. This artifact is stage 2 of Document QA With Citations and LangChain. It consumes explicit inputs and returns an inspectable result that the next stage can use.
+## 实现契约
 
-Use the [public API contract](../../../API.md) and the typed starter signatures. Return values from core functions and let the supplied driver own file input, argument parsing and presentation.
+实现 `retrieval.py` 中的 `retrieve`。这是“带引用的文档问答与 LangChain”项目的第 2 阶段：接收明确输入，返回可供下一阶段使用、能够检查的结果。
 
-Tokenize and case-fold both sides consistently. Only positive scores enter the result; an unknown query must return an empty candidate list so stage 3 can abstain.
+依据[公共 API 契约](../../../API.md)和起始代码的类型签名实现。核心函数负责返回值，文件输入、参数解析和展示交给随附驱动程序。
 
-## Verify and inspect
+对查询与文本采用一致的分词和大小写折叠。只将正分数条目放入结果；未知查询必须返回空候选列表，让第 3 阶段能够放弃作答。
 
-From the repository root, initialize once with `python3 scripts/project_test.py doc-qa-with-citations --init learning-artifacts/doc-qa-with-citations`. Then grade cumulatively:
+## 验证与检查
+
+从仓库根目录执行一次 `python3 scripts/project_test.py doc-qa-with-citations --init learning-artifacts/doc-qa-with-citations` 完成初始化，然后按阶段累积评分：
 
 ```bash
 python3 scripts/project_test.py doc-qa-with-citations --stage 2 --path learning-artifacts/doc-qa-with-citations --strict
 ```
 
-A fresh workspace should fail until you implement the contract. After every stage is complete, run your actual artifact from the supplied sample:
+实现契约之前，新工作区应测试失败。全部阶段完成后，使用随附样本运行自己的实际作品：
 
 ```bash
 cd learning-artifacts/doc-qa-with-citations
 python3 cli.py samples/docs "When does cache expire?" --output answer.json --html answer.html
 ```
 
-## Investigate the failure boundary
+## 探查失败边界
 
-Add a document containing many repetitions of an irrelevant word. Confirm that its length alone does not make it relevant.
-
-
+增加一篇大量重复无关词语的文档。确认单凭篇幅长，不会使它变得相关。
 
 
-## References
 
-[Reference 1](https://docs.langchain.com/oss/python/integrations/splitters/recursive_text_splitter)
+
+## 参考资料
+
+[参考资料 1](https://docs.langchain.com/oss/python/integrations/splitters/recursive_text_splitter)

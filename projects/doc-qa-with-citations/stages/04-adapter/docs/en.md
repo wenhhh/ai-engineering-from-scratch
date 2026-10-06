@@ -1,53 +1,55 @@
-# Use a framework splitter without losing offsets
+# 使用框架切分器并保留偏移量
 
-Stage 4 of 4. Read the [project prerequisites](../../../README.md) before starting; this stage builds on the preceding contracts.
+第 4 阶段，共 4 阶段。开始前先阅读[项目先修要求](../../../README.md)；本阶段沿用此前建立的契约。
 
-## What changes
+## 本阶段的变化
 
-The adapter keeps the from-scratch retrieval and answer validator. The optional LangChain path contributes recursive splitting and a fake model interface, then converts every chunk back to exact source offsets. If a splitter rewrites text, reject it instead of inventing provenance. Repeated overlapping substrings must advance the search cursor by one position, not by the full chunk length.
+适配器保留从零实现的检索器与回答校验器。可选 LangChain 路径提供递归切分和模拟模型接口，再将每个文本块映射回精确来源偏移量。切分器若改写文本，应拒绝结果，不能编造来源。处理重复且重叠的子串时，搜索游标只向前移动一个位置，不能跳过整个文本块长度。
 
-## Work through one concrete case
+## 推演一个具体案例
 
-A framework splitter returns two overlapping copies of "aba" from "ababa". Their positions are 0 and 2; advancing the search cursor by the full chunk length would miss the second valid occurrence.
+框架切分器从 "ababa" 返回两个重叠的 "aba"，它们位于 0 和 2。按整个文本块长度推进搜索游标，会漏掉第二个合法位置。
 
 ```figure
 pj-doc-qa-with-citations-4
 ```
 
-Change the lab inputs and calculate the result before reading its metrics. The figure computes from those inputs; the implementation tests below remain the source of completion evidence.
+译注：图表限制：此 JavaScript 示例按 UTF-16 位置切片，并使用 ASCII 词匹配；Python 正文实现按 Unicode 字符切片和分词。emoji 或中文输入时不可将两者的位置与分数直接对等。
 
-## Implement the contract
+修改实验输入，先自行计算结果，再查看指标。图表根据输入计算；下方实现测试仍是完成证据的来源。
 
-Implement `adapter.py`: `adapt_splits`, `framework_qa`. This artifact is stage 4 of Document QA With Citations and LangChain. It consumes explicit inputs and returns an inspectable result that the next stage can use.
+## 实现契约
 
-Use the [public API contract](../../../API.md) and the typed starter signatures. Return values from core functions and let the supplied driver own file input, argument parsing and presentation.
+实现 `adapter.py` 中的 `adapt_splits`、`framework_qa`。这是“带引用的文档问答与 LangChain”项目的第 4 阶段：接收明确输入，返回可供后续使用、能够检查的结果。
 
-Move the cursor one character past the last match and verify every returned part against the original text. Keep the from-scratch retrieval and citation validator around the optional SDK path.
+依据[公共 API 契约](../../../API.md)和起始代码的类型签名实现。核心函数负责返回值，文件输入、参数解析和展示交给随附驱动程序。
 
-## Verify and inspect
+将游标移至上一次匹配起点之后一个字符，并针对原文核查返回的每个片段。在可选 SDK 路径两侧继续保留从零实现的检索器和引用校验器。
 
-From the repository root, initialize once with `python3 scripts/project_test.py doc-qa-with-citations --init learning-artifacts/doc-qa-with-citations`. Then grade cumulatively:
+## 验证与检查
+
+从仓库根目录执行一次 `python3 scripts/project_test.py doc-qa-with-citations --init learning-artifacts/doc-qa-with-citations` 完成初始化，然后按阶段累积评分：
 
 ```bash
 python3 scripts/project_test.py doc-qa-with-citations --stage 4 --path learning-artifacts/doc-qa-with-citations --strict
 ```
 
-A fresh workspace should fail until you implement the contract. After every stage is complete, run your actual artifact from the supplied sample:
+实现契约之前，新工作区应测试失败。全部阶段完成后，使用随附样本运行自己的实际作品：
 
 ```bash
 cd learning-artifacts/doc-qa-with-citations
 python3 cli.py samples/docs "When does cache expire?" --output answer.json --html answer.html
 ```
 
-## Investigate the failure boundary
+## 探查失败边界
 
-Run the folder CLI with your own two text files. Then install the pinned optional dependencies and compare chunk offsets, not merely the number of chunks.
+使用自己的两个文本文件运行目录 CLI。随后安装固定版本的可选依赖，对比文本块偏移量，不要仅比较块数。
 
-The default answerer is local and extractive. Lexical overlap cannot establish semantic entailment. A valid citation can still be irrelevant or outdated; the content hash lets a reader detect source changes.
+默认回答器在本地运行，采用抽取式回答。词汇重叠无法证明语义蕴含。有效引用仍可能与问题无关或已经过时；内容哈希让读者能够检测来源变化。
 
-## Verify the actual framework
+## 验证真实框架
 
-The five default stage tests check the adapter contract without importing the SDK. Install the pinned optional dependency, then include the five real-SDK tests explicitly:
+默认阶段测试中有五项不导入 SDK 的适配器契约检查。安装固定版本的可选依赖后，显式加入五项真实 SDK 测试：
 
 ```bash
 python3 -m venv .venv
@@ -56,8 +58,8 @@ python3 -m venv .venv
 .venv/bin/python projects/doc-qa-with-citations/solution/framework_demo.py
 ```
 
-Use `--path my-doc-qa-with-citations` instead of `--solution` to grade your implementation. Missing dependencies produce a skip in optional mode and a failure in strict optional mode. The verified SDK version is `langchain-text-splitters==1.1.2`; all model replies are local fixtures.
+使用 `--path my-doc-qa-with-citations` 替代 `--solution` 来评分自己的实现。缺依赖时，可选模式报告跳过，严格可选模式报告失败。上游记录的验证版本为 `langchain-text-splitters==1.1.2`；模型回复全部来自本地夹具。
 
-## References
+## 参考资料
 
-[Reference 1](https://docs.langchain.com/oss/python/integrations/splitters/recursive_text_splitter)
+[参考资料 1](https://docs.langchain.com/oss/python/integrations/splitters/recursive_text_splitter)

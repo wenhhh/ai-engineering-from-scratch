@@ -1,8 +1,8 @@
-# Public implementation contract
+# 公共实现契约
 
-Import query(directory, question, model). A model callback returns JSON {source:chunk_id,quote:exact_text}. --response accepts a recorded response and applies the same gate.
+导入 query(directory, question, model)。模型回调返回 JSON {source:chunk_id,quote:exact_text}。--response 接受预先记录的响应，并应用相同的校验门禁。
 
-The default answerer is local and extractive. Lexical overlap cannot establish semantic entailment. A valid citation can still be irrelevant or outdated; the content hash lets a reader detect source changes.
+默认回答器在本地运行，采用抽取式回答。词汇重叠无法证明语义蕴含。有效引用仍可能与问题无关或已经过时；内容哈希让读者能够检测来源变化。
 
 ### adapter.py
 
@@ -30,4 +30,4 @@ def chunk_document(doc, size=200, overlap=30)
 def retrieve(chunks, query, k=3)
 ```
 
-The stage tests specify ordinary results and rejected inputs. Do not replace the learner imports with reference imports. The final stage also runs the supplied input driver against your cumulative implementation.
+阶段测试规定正常结果和应拒绝的输入。不要将学习者代码的导入替换为参考解答的导入。最后一个阶段还会通过随附的输入驱动程序测试你的累积实现。

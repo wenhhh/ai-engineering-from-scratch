@@ -1,22 +1,22 @@
 (function () {
   "use strict";
   const controls = [
-    { key: "question", label: "Question", type: "text", value: "cache expire" },
+    { key: "question", label: "问题", type: "text", value: "cache expire" },
     {
       key: "text",
-      label: "Source text",
+      label: "来源文本",
       type: "text",
       value: "Cache entries expire after sixty seconds. Bananas are yellow.",
     },
     {
       key: "quote",
-      label: "Proposed quote",
+      label: "候选引文",
       type: "text",
       value: "Bananas are yellow.",
     },
     {
       key: "size",
-      label: "Chunk characters",
+      label: "文本块字符数",
       type: "range",
       value: 35,
       min: 10,
@@ -25,7 +25,7 @@
     },
     {
       key: "overlap",
-      label: "Chunk overlap",
+      label: "文本块重叠量",
       type: "range",
       value: 5,
       min: 0,
@@ -42,7 +42,7 @@
       valid = offset >= 0 && v.quote.trim().length > 0;
     if (v.overlap >= v.size)
       return {
-        summary: "Reject overlap at or above chunk size",
+        summary: "拒绝大于或等于文本块大小的重叠量",
         metrics: [],
         bars: [],
       };
@@ -54,16 +54,16 @@
     }
     return {
       summary: !valid
-        ? "Reject unsupported quote"
+        ? "拒绝缺少来源支持的引文"
         : matches === 0
-          ? "Exact quote exists, but query relevance needs review"
-          : "Exact quote with lexical query overlap",
+          ? "存在逐字引文，但与问题的相关性仍需审阅"
+          : "逐字引文与查询词存在重叠",
       metrics: [
-        { label: "Quote start", value: offset },
-        { label: "Query terms supported", value: matches },
+        { label: "引文起点", value: offset },
+        { label: "有对应词的查询词数", value: matches },
       ],
       bars: [
-        { label: "Matched query terms", value: matches, max: terms.size || 1 },
+        { label: "匹配查询词数", value: matches, max: terms.size || 1 },
       ],
       columns: ["start", "end", "chunk"],
       rows: chunks,
@@ -73,26 +73,26 @@
     "pj-doc-qa-with-citations-1",
     Object.assign(
       {
-        title: "Load local documents with stable provenance",
+        title: "加载本地文档并保留稳定来源",
         steps: [
           {
-            label: "Input",
+            label: "输入",
             detail:
-              "Keep source identity, content hash and exact offsets before retrieving anything.",
+              "检索前先保留来源标识、内容哈希和精确偏移量。",
           },
           {
-            label: "Transform",
+            label: "处理",
             detail:
-              "Keep source identity, content hash and exact offsets before retrieving anything. Character windows are an intentionally simple baseline: overlap preserves context near boundaries but does not create new evidence. The loader refuses symlinks that escape its root, so a document scan cannot silently read another directory.",
+              "检索前先保留来源标识、内容哈希和精确偏移量。字符窗口是刻意保持简单的基线：重叠可保留边界附近的上下文，但不会创造新证据。加载器拒绝指向根目录之外的符号链接，防止文档扫描在不知情的情况下读取其他目录。",
           },
           {
-            label: "Verify",
+            label: "验证",
             detail:
-              "The second overlapping chunk of abcdef starts at offset 3 when size=4 and overlap=1.",
+              "size=4、overlap=1 时，abcdef 的第二个重叠文本块从偏移量 3 开始。 图表限制：此 JavaScript 示例按 UTF-16 位置切片，并使用 ASCII 词匹配；Python 正文实现按 Unicode 字符切片和分词。emoji 或中文输入时不可将两者的位置与分数直接对等。",
           },
         ],
         caption:
-          "The second overlapping chunk of abcdef starts at offset 3 when size=4 and overlap=1.",
+          "size=4、overlap=1 时，abcdef 的第二个重叠文本块从偏移量 3 开始。 图表限制：此 JavaScript 示例按 UTF-16 位置切片，并使用 ASCII 词匹配；Python 正文实现按 Unicode 字符切片和分词。emoji 或中文输入时不可将两者的位置与分数直接对等。",
       },
       { lab: { controls, calculate } },
     ),
@@ -101,26 +101,26 @@
     "pj-doc-qa-with-citations-2",
     Object.assign(
       {
-        title: "Rank chunks with an inspectable keyword score",
+        title: "用可检查的关键词分数排列文本块",
         steps: [
           {
-            label: "Input",
+            label: "输入",
             detail:
-              "Term frequency saturates through a logarithm, and document frequency reduces the weight of common words.",
+              "词频通过对数抑制重复增益，文档频率降低常见词权重。",
           },
           {
-            label: "Transform",
+            label: "处理",
             detail:
-              "Term frequency saturates through a logarithm, and document frequency reduces the weight of common words. Return the whole chunk contract with its score, not just the text, because the next stage needs source offsets. This lexical baseline will miss synonyms; measure it before adding an embedding service.",
+              "词频通过对数抑制重复出现带来的增益，文档频率降低常见词的权重。返回分数时保留完整文本块契约，不能只返回文本，因为下一阶段需要来源偏移量。这种词汇基线会漏掉同义词；接入嵌入服务前，先测量其表现。",
           },
           {
-            label: "Verify",
+            label: "验证",
             detail:
-              "A socket query selects the socket chunk, while an unknown term abstains.",
+              "查询 socket 时选中对应文本块，遇到未知词则放弃作答。 图表限制：此 JavaScript 示例按 UTF-16 位置切片，并使用 ASCII 词匹配；Python 正文实现按 Unicode 字符切片和分词。emoji 或中文输入时不可将两者的位置与分数直接对等。",
           },
         ],
         caption:
-          "A socket query selects the socket chunk, while an unknown term abstains.",
+          "查询 socket 时选中对应文本块，遇到未知词则放弃作答。 图表限制：此 JavaScript 示例按 UTF-16 位置切片，并使用 ASCII 词匹配；Python 正文实现按 Unicode 字符切片和分词。emoji 或中文输入时不可将两者的位置与分数直接对等。",
       },
       { lab: { controls, calculate } },
     ),
@@ -129,26 +129,26 @@
     "pj-doc-qa-with-citations-3",
     Object.assign(
       {
-        title: "Accept only answers grounded in retrieved spans",
+        title: "只接受检索区间能够支持的回答",
         steps: [
           {
-            label: "Input",
+            label: "输入",
             detail:
-              "Ask the model to select an exact quote and a source id, then validate both.",
+              "要求模型选择逐字引文和来源 id，再分别校验。",
           },
           {
-            label: "Transform",
+            label: "处理",
             detail:
-              "Ask the model to select an exact quote and a source id, then validate both. A quoted substring gives a checkable span; it does not guarantee the source is true. Empty retrieval returns an explicit abstention without calling the model. A later paraphrasing writer would need a different support gate.",
+              "要求模型选择逐字引文和来源 id，然后分别校验。引文子串提供可核对的区间，但不能保证来源本身真实。检索为空时明确放弃作答，不调用模型。以后若加入改写回答的生成器，需要另行设计证据支持门禁。",
           },
           {
-            label: "Verify",
+            label: "验证",
             detail:
-              "A model response containing words absent from its cited chunk is rejected.",
+              "模型回复包含被引用文本块中不存在的文字时，拒绝该回复。 图表限制：此 JavaScript 示例按 UTF-16 位置切片，并使用 ASCII 词匹配；Python 正文实现按 Unicode 字符切片和分词。emoji 或中文输入时不可将两者的位置与分数直接对等。",
           },
         ],
         caption:
-          "A model response containing words absent from its cited chunk is rejected.",
+          "模型回复包含被引用文本块中不存在的文字时，拒绝该回复。 图表限制：此 JavaScript 示例按 UTF-16 位置切片，并使用 ASCII 词匹配；Python 正文实现按 Unicode 字符切片和分词。emoji 或中文输入时不可将两者的位置与分数直接对等。",
       },
       { lab: { controls, calculate } },
     ),
@@ -157,26 +157,26 @@
     "pj-doc-qa-with-citations-4",
     Object.assign(
       {
-        title: "Use a framework splitter without losing offsets",
+        title: "使用框架切分器并保留偏移量",
         steps: [
           {
-            label: "Input",
+            label: "输入",
             detail:
-              "The adapter keeps the from-scratch retrieval and answer validator.",
+              "适配器保留从零实现的检索器与回答校验器。",
           },
           {
-            label: "Transform",
+            label: "处理",
             detail:
-              "The adapter keeps the from-scratch retrieval and answer validator. The optional LangChain path contributes recursive splitting and a fake model interface, then converts every chunk back to exact source offsets. If a splitter rewrites text, reject it instead of inventing provenance. Repeated overlapping substrings must advance the search cursor by one position, not by the full chunk length.",
+              "适配器保留从零实现的检索器与回答校验器。可选 LangChain 路径提供递归切分和模拟模型接口，再将每个文本块映射回精确来源偏移量。切分器若改写文本，应拒绝结果，不能编造来源。处理重复且重叠的子串时，搜索游标只向前移动一个位置，不能跳过整个文本块长度。",
           },
           {
-            label: "Verify",
+            label: "验证",
             detail:
-              "Framework chunks are converted to the same source-span contract used by the baseline.",
+              "将框架生成的文本块转换为基础实现采用的同一来源区间契约。 图表限制：此 JavaScript 示例按 UTF-16 位置切片，并使用 ASCII 词匹配；Python 正文实现按 Unicode 字符切片和分词。emoji 或中文输入时不可将两者的位置与分数直接对等。",
           },
         ],
         caption:
-          "Framework chunks are converted to the same source-span contract used by the baseline.",
+          "将框架生成的文本块转换为基础实现采用的同一来源区间契约。 图表限制：此 JavaScript 示例按 UTF-16 位置切片，并使用 ASCII 词匹配；Python 正文实现按 Unicode 字符切片和分词。emoji 或中文输入时不可将两者的位置与分数直接对等。",
       },
       { lab: { controls, calculate } },
     ),

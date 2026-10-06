@@ -1,36 +1,38 @@
 {
   "id": "doc-qa-with-citations",
-  "title": "Document QA With Citations and LangChain",
+  "title": "带引用的文档问答与 LangChain（Document QA With Citations and LangChain）",
   "level": 2,
   "levelName": "Builder",
-  "tagline": "A citation receipt that separates exact source support from relevance to the question.",
-  "summary": "A citation receipt that separates exact source support from relevance to the question. Import query(directory, question, model). A model callback returns JSON {source:chunk_id,quote:exact_text}. --response accepts a recorded response and applies the same gate.",
+  "tagline": "生成引用凭据，分别检查原文精确支持与问题相关性。",
+  "summary": "生成引用凭据，分别检查原文精确支持与问题相关性。 导入 query(directory, question, model)。模型回调返回 JSON {source:chunk_id,quote:exact_text}。--response 接受预先记录的响应，并应用相同的校验门禁。",
   "hours": 8,
-  "languages": ["Python"],
+  "languages": [
+    "Python"
+  ],
   "status": "ready",
   "source": "core",
   "author": {
     "name": "AI Engineering from Scratch",
     "github": "rohitg00"
   },
-  "youWillBuild": "A citation receipt that separates exact source support from relevance to the question.",
+  "youWillBuild": "生成引用凭据，分别检查原文精确支持与问题相关性。",
   "usefulFor": [
-    "Import query(directory, question, model). A model callback returns JSON {source:chunk_id,quote:exact_text}. --response accepts a recorded response and applies the same gate."
+    "导入 query(directory, question, model)。模型回调返回 JSON {source:chunk_id,quote:exact_text}。--response 接受预先记录的响应，并应用相同的校验门禁。"
   ],
   "skills": [
-    "Load local documents with stable provenance",
-    "Rank chunks with an inspectable keyword score",
-    "Accept only answers grounded in retrieved spans",
-    "Use a framework splitter without losing offsets"
+    "加载本地文档并保留稳定来源",
+    "用可检查的关键词分数排列文本块",
+    "只接受检索区间能够支持的回答",
+    "使用框架切分器并保留偏移量"
   ],
   "prerequisites": [
     "Python 3.10+",
-    "pathlib, strings, offsets, dictionaries and callback functions. Optional LangChain dependencies are pinned separately."
+    "掌握 pathlib、字符串、偏移量、字典和回调函数；可选 LangChain 依赖另行固定版本。"
   ],
   "figures": true,
   "overviewFigure": "pj-doc-qa-with-citations-1",
   "languageWhy": {
-    "Python": "Stdlib data structures, explicit algorithms and deterministic local tests."
+    "Python": "使用标准库数据结构、显式算法和确定性本地测试。"
   },
   "demo": {
     "cwd": "solution",
@@ -48,47 +50,67 @@
   "stages": [
     {
       "id": "01-documents",
-      "title": "Load local documents with stable provenance",
-      "summary": "The second overlapping chunk of abcdef starts at offset 3 when size=4 and overlap=1.",
+      "title": "加载本地文档并保留稳定来源",
+      "summary": "size=4、overlap=1 时，abcdef 的第二个重叠文本块从偏移量 3 开始。",
       "language": "python",
-      "languageWhy": "Python standard-library collections, bytes and file operations expose this stage directly.",
+      "languageWhy": "Python 标准库的集合、字节和文件操作让本阶段机制直接可见。",
       "hours": 2,
       "difficulty": "starter",
       "figure": "pj-doc-qa-with-citations-1",
-      "concepts": ["load", "local", "documents", "with"]
+      "concepts": [
+        "load",
+        "local",
+        "documents",
+        "with"
+      ]
     },
     {
       "id": "02-retrieval",
-      "title": "Rank chunks with an inspectable keyword score",
-      "summary": "A socket query selects the socket chunk, while an unknown term abstains.",
+      "title": "用可检查的关键词分数排列文本块",
+      "summary": "查询 socket 时选中对应文本块，遇到未知词则放弃作答。",
       "language": "python",
-      "languageWhy": "Python standard-library collections, bytes and file operations expose this stage directly.",
+      "languageWhy": "Python 标准库的集合、字节和文件操作让本阶段机制直接可见。",
       "hours": 2,
       "difficulty": "core",
       "figure": "pj-doc-qa-with-citations-2",
-      "concepts": ["rank", "chunks", "with", "an"]
+      "concepts": [
+        "rank",
+        "chunks",
+        "with",
+        "an"
+      ]
     },
     {
       "id": "03-answer",
-      "title": "Accept only answers grounded in retrieved spans",
-      "summary": "A model response containing words absent from its cited chunk is rejected.",
+      "title": "只接受检索区间能够支持的回答",
+      "summary": "模型回复包含被引用文本块中不存在的文字时，拒绝该回复。",
       "language": "python",
-      "languageWhy": "Python standard-library collections, bytes and file operations expose this stage directly.",
+      "languageWhy": "Python 标准库的集合、字节和文件操作让本阶段机制直接可见。",
       "hours": 2,
       "difficulty": "core",
       "figure": "pj-doc-qa-with-citations-3",
-      "concepts": ["accept", "only", "answers", "grounded"]
+      "concepts": [
+        "accept",
+        "only",
+        "answers",
+        "grounded"
+      ]
     },
     {
       "id": "04-adapter",
-      "title": "Use a framework splitter without losing offsets",
-      "summary": "Framework chunks are converted to the same source-span contract used by the baseline.",
+      "title": "使用框架切分器并保留偏移量",
+      "summary": "将框架生成的文本块转换为基础实现采用的同一来源区间契约。",
       "language": "python",
-      "languageWhy": "Python standard-library collections, bytes and file operations expose this stage directly.",
+      "languageWhy": "Python 标准库的集合、字节和文件操作让本阶段机制直接可见。",
       "hours": 2,
       "difficulty": "stretch",
       "figure": "pj-doc-qa-with-citations-4",
-      "concepts": ["use", "a", "framework", "splitter"],
+      "concepts": [
+        "use",
+        "a",
+        "framework",
+        "splitter"
+      ],
       "runners": [
         {
           "language": "python"
@@ -96,7 +118,9 @@
         {
           "language": "python",
           "optional": true,
-          "requires": ["python:langchain_text_splitters"],
+          "requires": [
+            "python:langchain_text_splitters"
+          ],
           "argv": [
             "{python}",
             "-m",
@@ -115,20 +139,20 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by all reference-solution stages passing. Reference passes do not earn learner certificates."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "保留上游录制的起始代码失败和参考解答评分输出；参考通过不授予学习者证书。本批未重录中文视频。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect the output",
-      "caption": "Actual output from the local deterministic demo command. See the README for fixture and live-adapter limits."
+      "title": "查看交付物输出（上游原始录屏）",
+      "caption": "保留上游输入、计算输出及本地交付物的原始记录；适用范围见 README，本批未将旧日志改写成新运行证据。"
     },
     {
       "gif": "media/framework.gif",
       "poster": "media/framework.png",
-      "title": "Verify the real SDK",
-      "caption": "Actual optional SDK tests with installed dependencies and deterministic local models. No live cloud or model provider calls."
+      "title": "可选真实 SDK 验证（上游原始录屏）",
+      "caption": "上游使用已安装 SDK 与确定性本地模型录制；没有真实云服务调用。本批可选依赖缺失，尚未重跑此 SDK 记录。"
     }
   ]
 }

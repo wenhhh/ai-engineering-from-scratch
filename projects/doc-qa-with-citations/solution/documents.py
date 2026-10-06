@@ -1,8 +1,8 @@
-"""Load local documents with stable provenance.
+"""加载本地文档并保留稳定来源
 
-Lesson: projects/doc-qa-with-citations/stages/01-documents/docs/en.md
-The implementation is original and uses explicit local data contracts.
-Run its tests through scripts/project_test.py.
+阶段：projects/doc-qa-with-citations/stages/01-documents/docs/en.md
+原创实现，采用明确的本地数据契约。
+通过 scripts/project_test.py 运行测试。
 """
 
 from pathlib import Path
