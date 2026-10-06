@@ -1,51 +1,51 @@
-# Validate a scoped cloud inspection plan
+# 校验允许范围内的云端检查计划（Validate a scoped cloud inspection plan）
 
-Stage 1 of 4. Read the [project prerequisites](../../../README.md) before starting; this stage builds on the preceding contracts.
+第 1 阶段，共 4 阶段。开始前阅读[项目前置要求](../../../README.md)，本阶段延续前面的契约。
 
-## What changes
+## 新增能力（What changes）
 
-The model proposes intent; a deterministic validator grants authority. Accept only explicitly named read operations and resource ids from the caller scope. Reject unknown keys and oversized plans so additional model-generated instructions cannot silently become executable parameters.
+模型提出意图，确定性校验器依据调用方范围决定能否放行。只接受明确列出的读取操作及范围内的资源 ID。拒绝未知键和过大的计划，防止模型附加的指令悄悄变成执行参数。
 
-## Work through one concrete case
+## 推演一个具体案例（Work through one concrete case）
 
-A checkout incident plan contains metrics.read checkout and logs.read checkout. Both fit scope={checkout}. Replacing logs.read with logs.delete must reject the complete proposal before the first provider call.
+checkout 事故检查计划包含 metrics.read checkout 和 logs.read checkout，两者都在 scope={checkout} 内。将 logs.read 换成 logs.delete 后，必须在首次调用 provider 前拒绝整个计划。
 
 ```figure
 pj-cloud-agent-with-aws-strands-1
 ```
 
-Change the lab inputs and calculate the result before reading its metrics. The figure computes from those inputs; the implementation tests below remain the source of completion evidence.
+修改实验输入，先计算预期结果，再查看指标。图表根据这些输入计算；项目完成证据仍来自下方的实现测试。 译注：原图在资源超出范围时仍可能显示缓存命中；这是保留的上游简化模型问题，不代表实际发生了调用或复用。
 
-## Implement the contract
+## 实现契约（Implement the contract）
 
-Implement `plan.py`: `validate_plan`. This artifact is stage 1 of Cloud Agent With AWS Strands. It consumes explicit inputs and returns an inspectable result that the next stage can use.
+实现 `plan.py`: `validate_plan`。这是 AWS Strands 云端智能体的第 1 阶段，接收明确输入，并返回可由后续阶段使用、可检查的结果。
 
-Use the [public API contract](../../../API.md) and the typed starter signatures. Return values from core functions and let the supplied driver own file input, argument parsing and presentation.
+参考[公开 API 契约](../../../API.md)和起始签名。核心函数负责返回值，文件读取、参数解析和展示交给提供的驱动。
 
-Require exactly operation and resource keys. Do not let an extra shell or region property become an execution parameter because the model included it.
+要求字段恰好为 operation 和 resource。模型即使添加了 shell 或 region，也不能因此将它们接受为执行参数。
 
-## Verify and inspect
+## 验证与检查（Verify and inspect）
 
-From the repository root, initialize once with `python3 scripts/project_test.py cloud-agent-with-aws-strands --init learning-artifacts/cloud-agent-with-aws-strands`. Then grade cumulatively:
+从仓库根目录用 `python3 scripts/project_test.py cloud-agent-with-aws-strands --init learning-artifacts/cloud-agent-with-aws-strands` 初始化一次，然后进行累计评分：
 
 ```bash
 python3 scripts/project_test.py cloud-agent-with-aws-strands --stage 1 --path learning-artifacts/cloud-agent-with-aws-strands --strict
 ```
 
-A fresh workspace should fail until you implement the contract. After every stage is complete, run your actual artifact from the supplied sample:
+在你实现契约之前，新工作区的测试应当失败。完成全部阶段后，使用提供的样本运行自己的实际交付物：
 
 ```bash
 cd learning-artifacts/cloud-agent-with-aws-strands
 python3 cli.py samples/input.json --output incident.json
 ```
 
-## Investigate the failure boundary
+## 检查失败边界（Investigate the failure boundary）
 
-Add a second resource inventory-api outside scope. The provider-call spy should remain empty after validation fails.
-
-
+加入范围之外的第二个资源 inventory-api。校验失败后，用于记录 provider 调用的列表应仍为空。
 
 
-## References
 
-[Reference 1](https://strandsagents.com/docs/user-guide/concepts/model-providers/custom_model_provider/)
+
+## 参考资料（References）
+
+[参考资料 1](https://strandsagents.com/docs/user-guide/concepts/model-providers/custom_model_provider/)

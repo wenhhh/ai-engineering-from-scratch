@@ -1,8 +1,8 @@
-"""Validate a scoped cloud inspection plan.
+"""校验允许范围内的云端检查计划。
 
-Lesson: projects/cloud-agent-with-aws-strands/stages/01-plan/docs/en.md
-The implementation is original and uses explicit local data contracts.
-Run its tests through scripts/project_test.py.
+课程：projects/cloud-agent-with-aws-strands/stages/01-plan/docs/en.md
+本实现为原创，使用明确的本地数据契约。
+通过 scripts/project_test.py 运行测试。
 """
 
 ALLOWED = {"inventory.list", "metrics.read", "logs.read"}

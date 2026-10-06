@@ -1,8 +1,9 @@
-"""Execute reads within step and response budgets.
+"""在步骤和响应额度内执行读取。
 
-Lesson: projects/cloud-agent-with-aws-strands/stages/02-executor/docs/en.md
-The implementation is original and uses explicit local data contracts.
-Run its tests through scripts/project_test.py.
+课程：projects/cloud-agent-with-aws-strands/stages/02-executor/docs/en.md
+本实现为原创，使用明确的本地数据契约。
+通过 scripts/project_test.py 运行测试。
+译注：输出额度在 provider 返回后检查，不是网络接收量或内存硬上限。
 """
 
 import json

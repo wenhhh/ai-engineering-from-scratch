@@ -1,8 +1,9 @@
-"""Drive the actual Strands loop with a local model.
+"""用本地模型驱动真实 Strands 循环。
 
-Lesson: projects/cloud-agent-with-aws-strands/stages/04-strands-adapter/docs/en.md
-The implementation is original and uses explicit local data contracts.
-Run its tests through scripts/project_test.py.
+课程：projects/cloud-agent-with-aws-strands/stages/04-strands-adapter/docs/en.md
+本实现为原创，使用明确的本地数据契约。
+通过 scripts/project_test.py 运行测试。
+译注：真实 SDK 本地模型测试与真实 AWS/Bedrock 调用分别验证，默认测试不覆盖后者。
 """
 
 import json

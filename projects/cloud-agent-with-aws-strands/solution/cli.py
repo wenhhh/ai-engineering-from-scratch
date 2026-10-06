@@ -1,4 +1,4 @@
-"""Execute a validated read-only plan against local recordings or explicit AWS CLI reads."""
+"""通过本地记录或显式 AWS CLI 读取，执行已校验的只读计划。"""
 
 import argparse
 import json

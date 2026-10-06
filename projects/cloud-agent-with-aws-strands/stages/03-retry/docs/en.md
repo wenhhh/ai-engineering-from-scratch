@@ -1,51 +1,51 @@
-# Retry transient reads and reuse completed requests
+# 重试暂时失败的读取并复用已完成请求（Retry transient reads and reuse completed requests）
 
-Stage 3 of 4. Read the [project prerequisites](../../../README.md) before starting; this stage builds on the preceding contracts.
+第 3 阶段，共 4 阶段。开始前阅读[项目前置要求](../../../README.md)，本阶段延续前面的契约。
 
-## What changes
+## 新增能力（What changes）
 
-Retry only transient timeout failures and cache successful reads by a canonical action identity. A permission failure is not transient and must escape immediately. This cache is request-local: real cloud state changes, so a long-lived cache needs an explicit TTL or version instead of silently reusing old data.
+仅重试暂时性的超时失败，并按规范化动作标识缓存成功读取。权限失败应立即向上传播，不能按暂时故障反复重试。这里的缓存仅在单次请求内有效；真实云状态会变化，长期缓存需要明确的 TTL 或版本，不能静默复用旧数据。
 
-## Work through one concrete case
+## 推演一个具体案例（Work through one concrete case）
 
-The plan reads checkout metrics twice. The first call times out once and then succeeds; the second logical read reuses the cached value. Provider calls=2, completed logical reads=2, cache hits=1.
+计划两次读取 checkout 指标。首次调用超时一次后成功，第二次逻辑读取复用缓存值。最终 provider 调用数为 2，已完成逻辑读取数为 2，缓存命中数为 1。
 
 ```figure
 pj-cloud-agent-with-aws-strands-3
 ```
 
-Change the lab inputs and calculate the result before reading its metrics. The figure computes from those inputs; the implementation tests below remain the source of completion evidence.
+修改实验输入，先计算预期结果，再查看指标。图表根据这些输入计算；项目完成证据仍来自下方的实现测试。 译注：原图在资源超出范围时仍可能显示缓存命中；这是保留的上游简化模型问题，不代表实际发生了调用或复用。
 
-## Implement the contract
+## 实现契约（Implement the contract）
 
-Implement `retry.py`: `request_key`, `cached_read`. This artifact is stage 3 of Cloud Agent With AWS Strands. It consumes explicit inputs and returns an inspectable result that the next stage can use.
+实现 `retry.py`: `request_key`, `cached_read`。这是 AWS Strands 云端智能体的第 3 阶段，接收明确输入，并返回可由后续阶段使用、可检查的结果。
 
-Use the [public API contract](../../../API.md) and the typed starter signatures. Return values from core functions and let the supplied driver own file input, argument parsing and presentation.
+参考[公开 API 契约](../../../API.md)和起始签名。核心函数负责返回值，文件读取、参数解析和展示交给提供的驱动。
 
-Cache only successful results under a canonical pair of operation and resource. Permission errors bypass the timeout retry loop; repeating them cannot grant authority.
+只按规范化的 operation、resource 二元组缓存成功结果。权限错误直接离开超时重试循环，重复请求不会获得额外权限。
 
-## Verify and inspect
+## 验证与检查（Verify and inspect）
 
-From the repository root, initialize once with `python3 scripts/project_test.py cloud-agent-with-aws-strands --init learning-artifacts/cloud-agent-with-aws-strands`. Then grade cumulatively:
+从仓库根目录用 `python3 scripts/project_test.py cloud-agent-with-aws-strands --init learning-artifacts/cloud-agent-with-aws-strands` 初始化一次，然后进行累计评分：
 
 ```bash
 python3 scripts/project_test.py cloud-agent-with-aws-strands --stage 3 --path learning-artifacts/cloud-agent-with-aws-strands --strict
 ```
 
-A fresh workspace should fail until you implement the contract. After every stage is complete, run your actual artifact from the supplied sample:
+在你实现契约之前，新工作区的测试应当失败。完成全部阶段后，使用提供的样本运行自己的实际交付物：
 
 ```bash
 cd learning-artifacts/cloud-agent-with-aws-strands
 python3 cli.py samples/input.json --output incident.json
 ```
 
-## Investigate the failure boundary
+## 检查失败边界（Investigate the failure boundary）
 
-Change the second resource to another scoped service. It must produce a different cache key even though the operation is identical.
-
-
+将第二个资源改为允许范围内的另一服务。即使操作相同，也必须得到不同缓存键。
 
 
-## References
 
-[Reference 1](https://strandsagents.com/docs/user-guide/concepts/model-providers/custom_model_provider/)
+
+## 参考资料（References）
+
+[参考资料 1](https://strandsagents.com/docs/user-guide/concepts/model-providers/custom_model_provider/)

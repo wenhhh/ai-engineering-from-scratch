@@ -1,8 +1,8 @@
-# Public implementation contract
+# 公开实现契约（Public implementation contract）
 
-Import run(payload, provider). The provider receives only a validated operation and scoped resource. The optional Strands model proposes a plan; it never bypasses the deterministic validator.
+导入 run(payload, provider)。provider 只接收经过校验的操作和允许范围内的资源。可选 Strands 模型负责提出计划，不能绕过确定性校验器。
 
-Default mode reads the supplied recording. --mode aws is an opt-in AWS CLI adapter for ECS services, CloudWatch CPU and bounded log reads; it requires caller configuration, credentials and AWS permissions. No deployment or live verification is implied.
+默认模式读取提供的记录。--mode aws 显式启用 AWS CLI 适配器，可读取 ECS 服务、CloudWatch CPU 指标和有限日志；它需要调用方提供配置、凭据及 AWS 权限。这些示例不表示已经部署或完成真实云端验证。
 
 ### executor.py
 
@@ -31,4 +31,4 @@ def run_strands(prompt, reply)
 def bedrock_agent(model_id, region)
 ```
 
-The stage tests specify ordinary results and rejected inputs. Do not replace the learner imports with reference imports. The final stage also runs the supplied input driver against your cumulative implementation.
+阶段测试规定正常结果和必须拒绝的输入。不要将学习者实现的导入替换为参考实现导入。最后一个阶段还会用提供的输入驱动验证你的累计实现。

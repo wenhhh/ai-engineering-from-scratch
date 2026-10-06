@@ -1,8 +1,8 @@
-"""Retry transient reads and reuse completed requests.
+"""重试暂时失败的读取并复用已完成请求。
 
-Lesson: projects/cloud-agent-with-aws-strands/stages/03-retry/docs/en.md
-The implementation is original and uses explicit local data contracts.
-Run its tests through scripts/project_test.py.
+课程：projects/cloud-agent-with-aws-strands/stages/03-retry/docs/en.md
+本实现为原创，使用明确的本地数据契约。
+通过 scripts/project_test.py 运行测试。
 """
 
 import hashlib

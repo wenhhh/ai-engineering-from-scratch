@@ -1,19 +1,19 @@
-# Cloud Agent With AWS Strands
+# AWS Strands 云端智能体（Cloud Agent With AWS Strands）
 
-A scoped cloud incident reader with an execution receipt for every cache hit and retry.
+在明确允许范围内读取云端事故信息，并记录每次缓存命中和重试的执行情况。
 
-Python 3.10+; JSON, sets, exceptions, callbacks and environment configuration. Optional SDK comparisons use requirements-framework.txt. The core uses standard libraries. The grader checks your selected workspace; it never fills in missing behavior from the reference.
+需要 Python 3.10 或更新版本，并熟悉 JSON、集合、异常、回调和环境配置。可选 SDK 对照使用 requirements-framework.txt。核心实现仅依赖标准库。评分器检查你选择的工作区，不会从参考解答补齐缺失行为。
 
-## Build and run your version
+## 构建并运行自己的版本（Build and run your version）
 
-From the repository root, initialize once. A fresh starter fails intentionally.
+从仓库根目录执行一次初始化。新起始代码尚未实现，测试应当失败。
 
 ```bash
 python3 scripts/project_test.py cloud-agent-with-aws-strands --init learning-artifacts/cloud-agent-with-aws-strands
 python3 scripts/project_test.py cloud-agent-with-aws-strands --stage 1 --path learning-artifacts/cloud-agent-with-aws-strands --strict
 ```
 
-Implement each stage, then run the cumulative grader and the supplied input driver:
+逐阶段完成实现，然后运行累计评分器和提供的输入驱动：
 
 ```bash
 python3 scripts/project_test.py cloud-agent-with-aws-strands --all --path learning-artifacts/cloud-agent-with-aws-strands --strict
@@ -21,11 +21,11 @@ cd learning-artifacts/cloud-agent-with-aws-strands
 python3 cli.py samples/input.json --output incident.json
 ```
 
-The driver and offline samples are provided scaffolding. Its imports resolve to your implementation. Public input types and function signatures live in the starter and [API contract](API.md).
+驱动和离线样本属于已提供的脚手架，导入会指向你的实现。公开输入类型和函数签名见起始代码及 [API 契约](API.md)。
 
-## Inspect the reference separately
+## 单独检查参考实现（Inspect the reference separately）
 
-From the repository root:
+从仓库根目录运行：
 
 ```bash
 python3 scripts/project_test.py cloud-agent-with-aws-strands --all --solution --strict
@@ -33,28 +33,28 @@ cd projects/cloud-agent-with-aws-strands/solution
 python3 cli.py samples/input.json --output incident.json
 ```
 
-## Observe the change
+## 观察变化（Observe the change）
 
-Three planned reads produce three retained results but only two provider reads because repeated metrics.read uses the request-local cache. The receipt exposes both calls and reuse.
+计划中的三次读取保留三条结果，但只进行两次服务提供方读取，因为重复的 metrics.read 使用请求内缓存。执行记录同时展示实际调用与结果复用。
 
-Edit a copy of the sample and rerun the command. Keep the input beside the output so someone else can reproduce the result; the supplied samples are authored teaching data.
+编辑样本副本后重新运行命令。将输入与输出一起保存，便于他人复现；提供的样本是专门编写的教学数据。
 
-## Integration and limits
+## 集成与限制（Integration and limits）
 
-Import run(payload, provider). The provider receives only a validated operation and scoped resource. The optional Strands model proposes a plan; it never bypasses the deterministic validator.
+导入 run(payload, provider)。provider 只接收经过校验的操作和允许范围内的资源。可选 Strands 模型负责提出计划，不能绕过确定性校验器。
 
-Default mode reads the supplied recording. --mode aws is an opt-in AWS CLI adapter for ECS services, CloudWatch CPU and bounded log reads; it requires caller configuration, credentials and AWS permissions. No deployment or live verification is implied.
+默认模式读取提供的记录。--mode aws 显式启用 AWS CLI 适配器，可读取 ECS 服务、CloudWatch CPU 指标和有限日志；它需要调用方提供配置、凭据及 AWS 权限。这些示例不表示已经部署或完成真实云端验证。 译注：响应大小是在子进程输出已收集后检查，不能视为流式内存硬上限；本轮未安装 Strands SDK，也未使用任何云端凭据。
 
-## Stages
+## 阶段（Stages）
 
-1. [Validate a scoped cloud inspection plan](stages/01-plan/docs/en.md)
-2. [Execute reads within step and response budgets](stages/02-executor/docs/en.md)
-3. [Retry transient reads and reuse completed requests](stages/03-retry/docs/en.md)
-4. [Drive the actual Strands loop with a local model](stages/04-strands-adapter/docs/en.md)
+1. [校验允许范围内的云端检查计划](stages/01-plan/docs/en.md)
+2. [在步骤和响应额度内执行读取](stages/02-executor/docs/en.md)
+3. [重试暂时失败的读取并复用已完成请求](stages/03-retry/docs/en.md)
+4. [用本地模型驱动真实 Strands 循环](stages/04-strands-adapter/docs/en.md)
 
-## Optional framework integration
+## 可选框架集成（Optional framework integration）
 
-The baseline stages use only the standard library. The framework adapter is implemented and has a separate smoke test that uses the real installed SDK with a local fake model. It never contacts a cloud service.
+基础阶段仅使用标准库。框架适配器已提供实现，并有独立冒烟测试：通过真实安装的 SDK 使用本地模拟模型，不联系云服务。
 
 ```bash
 python3 -m venv .venv
@@ -63,16 +63,16 @@ python3 -m venv .venv
 .venv/bin/python projects/cloud-agent-with-aws-strands/solution/framework_demo.py
 ```
 
-The integration was verified against `strands-agents==1.57.1`. The cloud-provider path, where present, remains opt-in and requires your own environment credentials; no cloud deployment is performed.
+上游曾针对 `strands-agents==1.57.1` 验证该集成。涉及云服务的调用路径仍需显式启用，并使用你自己环境中的凭据；不会执行云端部署。
 
-The default grader covers the offline core and input integration. `--optional` adds 5 tests that use the real SDK and a deterministic local model. A missing SDK is reported as SKIP with an install hint; `--optional --strict` fails when the dependency is missing. Passing only the default tests does not claim framework verification.
+默认评分覆盖离线核心和输入集成。`--optional` 增加五项使用真实 SDK 与确定性本地模型的测试。SDK 缺失时报告 SKIP 并给出安装提示；缺少依赖时，`--optional --strict` 会失败。仅通过默认测试，不能声称框架集成已验证。
 
-## Primary references
+## 一手参考资料（Primary references）
 
-[Strands custom model providers](https://strandsagents.com/docs/user-guide/concepts/model-providers/custom_model_provider/) explains the optional deterministic model adapter.
+[Strands 自定义模型提供方](https://strandsagents.com/docs/user-guide/concepts/model-providers/custom_model_provider/)介绍了可选确定性模型适配器的机制。
 
-## Configure the optional AWS reader
+## 配置可选 AWS 读取器（Configure the optional AWS reader）
 
-Before --mode aws, add an aws object keyed by each scoped service. Every entry needs region. inventory.list and metrics.read also need cluster; logs.read needs log_group. metrics.read requires start and end as timezone-aware ISO timestamps, such as 2026-01-01T00:00:00Z and 2026-01-01T01:00:00Z. logs.read accepts the same optional pair, converted to epoch milliseconds for --start-time and --end-time. Omitting both preserves an unwindowed log read; supplying only one is an error. Both operations reject invalid, timezone-free, pre-epoch or non-increasing windows. The adapter issues ECS describe-services, CloudWatch get-metric-statistics for CPUUtilization and Logs filter-log-events with limit 20.
+启用 --mode aws 前，添加以允许范围内各服务为键的 aws 对象。每项都需要 region；inventory.list 和 metrics.read 还需要 cluster，logs.read 需要 log_group。metrics.read 要求 start 和 end 为含时区的 ISO 时间戳，例如 2026-01-01T00:00:00Z 与 2026-01-01T01:00:00Z。logs.read 也接受这一对可选参数，并将其转为纪元毫秒数，传给 --start-time 和 --end-time。两者都省略时保持不限定窗口的日志读取；只提供其中一个会报错。两种操作均拒绝无效、缺少时区、早于纪元或结束不晚于开始的窗口。适配器调用 ECS describe-services、读取 CPUUtilization 的 CloudWatch get-metric-statistics，以及 limit 为 20 的 Logs filter-log-events。
 
-Credentials come from the AWS CLI's environment or configured credential chain. Scope validation does not replace IAM: configure permission for only the intended reads and service resources. Region and time window are caller configuration, not model-supplied executable arguments. Each CLI call has a ten-second timeout; only timeout errors are retried.
+凭据来自 AWS CLI 环境或已配置的凭据链。范围校验不能替代 IAM，应仅授权预期读取及对应服务资源。区域和时间窗口由调用方配置，不由模型生成可执行参数。每次 CLI 调用有十秒超时，只有超时错误会重试。
