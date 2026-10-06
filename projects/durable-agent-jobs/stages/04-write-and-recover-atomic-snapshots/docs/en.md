@@ -1,32 +1,32 @@
-# Write and recover atomic snapshots
+# 写入与恢复原子快照
 
-> A crash can happen after an output exists but before the queue records completion. Make that gap reproducible.
+> 输出已经存在、队列尚未记录完成时，也可能发生崩溃。让这一间隙可以稳定复现。
 
 **Type:** Build
 **Languages:** Go
-**Prerequisites:** Complete stages 1 through 3; understand their exported types and failure contracts.
+**Prerequisites:** 完成第 1—3 阶段，理解其导出类型和失败契约。
 **Stage:** 4 of 4
-**Time:** ~2 hours
+**Time:** ~2 小时
 
-## What you build
+## 构建内容
 
-Recover the effect and the ledger. Implement `stage4.go` in your initialized workspace. The supplied CLI calls your implementation; it does not import the reference solution.
+恢复执行结果和账本。在初始化后的工作区实现 `stage4.go`。随附 CLI 调用你的实现，不导入参考解答。
 
-## Work through the mechanism
+## 推演实现机制
 
-Validate every job and reject duplicate identifiers before opening a temporary snapshot. Write in the destination directory, sync the file, close it, then rename it over `jobs.json`. The loader bounds the file at 4 MiB and rejects truncated JSON, unknown fields and trailing documents. A failed validation must preserve the previous snapshot.
+打开临时快照前，校验每个任务并拒绝重复标识符。在目标目录写入，同步并关闭文件，然后重命名以替换 `jobs.json`。加载器将文件限制为 4 MiB，拒绝截断 JSON、未知字段和尾随文档。校验失败必须保留之前的快照。
 
-The composed worker persists its claim, reads its immutable input, creates `effects/<id>.json`, then persists completion. The receipt contains the input SHA256, byte count and word count. A temporary receipt is synced, then linked into its final name without replacement. If that final receipt already contains the expected values, recovery reuses it.
+组合后的工作进程先持久化领取记录，再读取不可变输入，创建 `effects/<id>.json`，最后持久化完成状态。凭据包含输入 SHA256、字节数和词数。同步临时凭据后，通过不允许替换的硬链接发布最终文件。最终凭据已含预期值时，恢复流程直接复用。
 
-Run `go run . demo` from your completed workspace. The demo starts a real worker that exits 86 after writing the first effect. Status shows running v1 with one receipt. The next worker uses logical time 111, reclaims and claims v3, observes the existing receipt and completes v4 with `reused_effect: true`. The second sample job completes normally.
+在自己的完整工作区运行 `go run . demo`。演示启动真实工作进程，在写出第一个执行结果后以 86 退出。status 显示 running v1 和一份凭据。下一工作进程使用逻辑时间 111，回收后领取 v3，发现已有凭据，再以 `reused_effect: true` 完成 v4。第二个样本任务正常完成。
 
-Atomic rename protects readers from partial JSON. It does not turn the input, receipt and ledger into one transaction. A producer crash can leave an unreferenced input file; an identical enqueue safely adopts it. File sync without directory sync is not a proof of power-loss durability. These exercises establish process-crash recovery on a local filesystem.
+原子重命名避免读者看到不完整 JSON，但不会把输入、凭据和账本合成一个事务。生产方崩溃可能留下未被引用的输入文件，内容相同的入队可以安全接纳它。缺少目录同步时，仅文件同步不能证明断电持久性。练习所验证的范围是本地文件系统上的进程崩溃恢复。
 
 ```figure
 pj-durable-agent-jobs-4
 ```
 
-## Your contract
+## 实现契约
 
 ```go
 func ValidateJobs(jobs []Job) error
@@ -34,26 +34,26 @@ func Save(file string, jobs []Job) error
 func Load(file string) ([]Job, error)
 ```
 
-Keep the public signature and errors in `types.go`. Rejected calls must preserve the caller's prior state. Read [the project API](../../../API.md) for the final artifact's file and process boundaries.
+保留公共签名及 `types.go` 中的错误。调用被拒绝时，调用方先前状态必须保持不变。最终交付物的文件与进程边界见[项目 API](../../../API.md)。
 
-## Implementation hint
+## 实现提示
 
-Keep the old snapshot until every operation on the temporary file succeeds. Do not defer away a Close error. Follow `runner.go` to see how your functions compose under one lock.
+临时文件上的每项操作成功之前，保留旧快照。不要因使用 defer 而忽略 Close 错误。阅读 `runner.go`，了解各函数如何在同一把锁下组合。
 
-## Verify your work
+## 验证你的实现
 
-From the repository root:
+从仓库根目录运行：
 
 ```bash
 python3 scripts/project_test.py durable-agent-jobs --stage 4 --path /tmp/durable-agent-jobs-work --strict
 ```
 
-The grader exercises your selected workspace, including the earlier stages. Its reference mode is a separate instructor check and does not earn learner completion.
+评分器测试你选定的工作区，包括之前的阶段。参考模式是独立的教师检查，不能获得学习者完成资格。
 
-## Investigate a failure
+## 探查失败情况
 
-Run the crash-after-claim experiment from the README, then crash-after-effect. Count receipt files before and after each recovery. Replace the receipt with an HTTP payment call on paper: what idempotency key and durable receiver contract would you need?
+先运行 README 中的领取后崩溃实验，再运行写出结果后崩溃实验。分别统计恢复前后的凭据文件数。纸面上将写凭据替换成 HTTP 付款调用：需要什么幂等键及接收方持久化契约？
 
-## Sources and limits
+## 来源与限制
 
-Study the standard-library [os package](https://pkg.go.dev/os), [context](https://pkg.go.dev/context) and [Go pipelines guide](https://go.dev/blog/pipelines) as needed. These exercises and samples are original. Process recovery is demonstrated on one host; the README names the filesystem and evaluation limits you must preserve when adapting the artifact.
+按需学习标准库 [os 包](https://pkg.go.dev/os)、[context](https://pkg.go.dev/context) 和 [Go 流水线指南](https://go.dev/blog/pipelines)。练习和样本均为原创。进程恢复只在单台主机演示；修改交付物时，必须保留 README 所列文件系统与评估边界。

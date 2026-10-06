@@ -62,14 +62,14 @@ func runCLI() error {
 	}
 	command := os.Args[1]
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
-	directory := flags.String("store", "jobs-data", "persistent local directory")
-	input := flags.String("input", "samples/jobs.json", "JSON array of id/text records")
-	nowMS := flags.Int64("now-ms", -1, "explicit logical clock for recovery experiments; default uses wall time")
-	lease := flags.Int64("lease-ms", 30000, "claim lease milliseconds")
-	attempts := flags.Int("max-attempts", 3, "attempt limit")
-	maximum := flags.Int("max-jobs", 1, "maximum jobs handled by this worker invocation")
-	delay := flags.Int64("delay-ms", 0, "controlled delay after claiming for stale-worker experiments")
-	crash := flags.String("crash-after", "", "claim or effect; abrupt exit86")
+	directory := flags.String("store", "jobs-data", "持久化本地目录")
+	input := flags.String("input", "samples/jobs.json", "包含 id/text 记录的 JSON 数组")
+	nowMS := flags.Int64("now-ms", -1, "恢复实验的显式逻辑时钟；默认使用墙上时钟")
+	lease := flags.Int64("lease-ms", 30000, "领取租约的毫秒数")
+	attempts := flags.Int("max-attempts", 3, "尝试次数上限")
+	maximum := flags.Int("max-jobs", 1, "本次工作进程调用处理的最大任务数")
+	delay := flags.Int64("delay-ms", 0, "领取后的受控延迟，用于旧工作进程实验")
+	crash := flags.String("crash-after", "", "claim 或 effect；直接以 86 退出")
 	if err := flags.Parse(os.Args[2:]); err != nil {
 		return err
 	}
