@@ -1,4 +1,4 @@
-"""Audit a research report JSON payload and publish inspectable claim evidence."""
+"""审计研究报告 JSON 载荷，并发布可检查的论断证据。"""
 
 import argparse, html, json
 from pathlib import Path
@@ -74,16 +74,16 @@ def render(result):
         for v in result["verdicts"]
     )
     return (
-        '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Evidence audit</title>'
+        '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>证据审计</title>'
         "<style>body{max-width:1000px;margin:32px auto;padding:16px;font:17px/1.6 system-ui;color:#202020;background:#fafaf5}table{width:100%;border-collapse:collapse}td,th{padding:12px;border-bottom:1px solid #aaa;text-align:left;vertical-align:top;overflow-wrap:anywhere}blockquote{margin:8px 0}details{max-width:400px}label{display:block;margin:20px 0}@media(prefers-color-scheme:dark){body{background:#191919;color:#eee}}</style>"
-        "<h1>Evidence audit</h1><p>Lexical checks identify review candidates; they do not establish truth.</p><p>State: "
+        "<h1>证据审计</h1><p>词汇检查识别需审阅的候选，不能证明真实性。</p><p>状态："
         + html.escape(result["state"])
-        + ". Claims: "
+        + "。论断数："
         + str(result["claims"])
-        + ". Unavailable labels: "
+        + "。缺失的标注："
         + html.escape(", ".join(result["unavailable"]))
         + "</p>"
-        '<label><input id="review" type="checkbox"> Show only claims requiring review</label><table><tr><th>Claim</th><th>Expand cited evidence</th><th>Check</th></tr>'
+        '<label><input id="review" type="checkbox"> 仅显示需要审阅的论断</label><table><tr><th>论断</th><th>展开引用证据</th><th>检查结果</th></tr>'
         + rows
         + "</table>"
         '<script>document.getElementById("review").addEventListener("change",function(){document.querySelectorAll("tr[data-supported]").forEach(row=>{row.hidden=this.checked&&row.dataset.supported==="true"})});</script></html>'

@@ -1,4 +1,4 @@
-"""Evidence score contract for stage 3; unavailable labels are explicit."""
+"""第 3 阶段的证据评分契约；缺失的标注显式表示为不可用。"""
 
 from claims import parse_claims
 from support import judge_claim

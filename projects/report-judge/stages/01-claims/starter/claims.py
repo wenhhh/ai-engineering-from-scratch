@@ -1,8 +1,7 @@
-"""Parse claims and citation references.
+"""解析论断与引用标记
 
-Lesson: projects/report-judge/stages/01-claims/docs/en.md
-The implementation is original and uses explicit local data contracts.
-Run its tests through scripts/project_test.py.
+配套课程：projects/report-judge/stages/01-claims/docs/en.md
+本原创实现使用明确的本地数据契约。通过 scripts/project_test.py 运行测试。
 """
 
 import re
