@@ -32,9 +32,22 @@ def manifest_contract(value):
         field(obj, key)
     for key in TOP_LISTS:
         if key in obj:
-            if not isinstance(obj[key], list) or not all(isinstance(x, str) and x.strip() for x in obj[key]):
+            if not isinstance(obj[key], list):
                 raise ValueError('display string list required: ' + key)
-            obj[key] = [DISPLAY for _ in obj[key]]
+            items = []
+            for value in obj[key]:
+                if isinstance(value, str) and value.strip():
+                    items.append(DISPLAY)
+                elif key == 'prerequisites' and isinstance(value, dict) and isinstance(value.get('path'), str) and value['path']:
+                    # A linked prerequisite is an object, not a free-text string.
+                    # Only its title is display text; path and all other keys stay exact.
+                    if not isinstance(value.get('title'), str) or not value['title'].strip():
+                        raise ValueError('prerequisite title must be nonempty')
+                    field(value, 'title')
+                    items.append(value)
+                else:
+                    raise ValueError('invalid display list entry: ' + key)
+            obj[key] = items
     if 'languageWhy' in obj:
         if not isinstance(obj['languageWhy'], dict):
             raise ValueError('languageWhy must preserve language keys')
@@ -47,9 +60,9 @@ def manifest_contract(value):
             raise ValueError('stage must be an object')
         for key in STAGE_TEXT:
             field(stage, key)
-        # Function/API names are machine associations. Only the budget course's
-        # explicitly listed natural-language concepts are localizable.
-        if obj.get('id') == 'agent-budget-planner' and 'concepts' in stage:
+        # Function/API names are machine associations. Only these courses'
+        # explicitly known natural-language concepts are localizable.
+        if obj.get('id') in ('agent-budget-planner', 'calendar-focus-planner') and 'concepts' in stage:
             if not isinstance(stage['concepts'], list) or not all(isinstance(s, str) and s for s in stage['concepts']):
                 raise ValueError('concepts must preserve list structure')
             stage['concepts'] = [DISPLAY for _ in stage['concepts']]
