@@ -45,8 +45,6 @@
   ],
   "pendingMCPALessons": [],
   "pendingProjects": [
-    "browser-agent",
-    "calendar-focus-planner",
     "changelog-writer-from-git",
     "cloud-agent-with-aws-strands",
     "csv-sql-question-workbench",
@@ -95,11 +93,11 @@
   "pendingAssessments": [],
   "otherPendingScope": [
     "MCPA 学习路线剩余考试展示枚举及认证目录新增界面文案；机器字段保留，需在渲染层汉化",
-    "剩余 46 个实践项目页面、元数据与各阶段材料",
-    "已译两项目的中文新录屏、共享项目界面及浏览器视觉验收；历史英文记录保留",
+    "剩余 44 个实践项目页面、元数据与各阶段材料",
+    "已译四项目的中文新录屏、共享项目界面及浏览器视觉验收；历史英文记录保留",
     "新增维护脚本及其说明性注释"
   ],
-  "completionBoundary": "MCPA 第 00—33 课、四套评估共 210 题及主要配套材料已登记汉化，既有第 17 课答案键勘误仍未关闭。两个实践项目的主体文字、阶段提示、适用源码展示文案与实际交互图已汉化；46 个项目、两个项目的中文新录屏、共享界面及维护说明仍待处理。历史录屏保留原始英文证据。",
+  "completionBoundary": "MCPA 第 00—33 课、四套评估共 210 题及主要配套资料已登记汉化；既有第 17 课答案键勘误仍未关闭。前四个实践项目的主体文字、适用展示文案和实际交互图已汉化；剩余 44 个项目、已译项目的中文新录屏、共享界面及维护说明仍待处理。原始英文录屏保持原始证据性质，真实浏览器和生产安全验收未完成。",
   "completedLessonFiles": [
     {
       "path": "certifications/mcpa/lessons/00-mcp-exam-strategy/code/figure.snippet.js",
@@ -1327,41 +1325,42 @@
     }
   ],
   "validation": {
-    "batch": "2026-10-06-09",
+    "batch": "2026-10-06-10",
     "status": "passed-with-stated-scope",
-    "nodeTests": 290,
-    "pythonProjectTests": 130,
+    "nodeTests": 308,
+    "pythonProjectTests": 140,
     "translatedProjects": [
-      "agent-budget-planner",
-      "agent-trace-debugger"
+      "browser-agent",
+      "calendar-focus-planner"
     ],
     "projectStages": 8,
     "referenceStageTestsPerVersion": {
-      "agent-budget-planner": 27,
-      "agent-trace-debugger": 30
+      "browser-agent": 32,
+      "calendar-focus-planner": 26
     },
-    "ordinaryCLIRuns": 8,
+    "ordinaryCLIRuns": 14,
     "freshStarterFailureChecks": 2,
     "reinitPreservesEdits": 2,
     "referenceCertificateEligibility": false,
-    "newFigureRegressionTests": 16,
-    "newProjectContractRegressionTests": 9,
+    "newFigureRegressionTests": 18,
+    "newProjectContractRegressionTests": 10,
     "strictMarkdownFiles": 19,
-    "unchangedPriorContentReceipts": 217,
-    "registeredProjectFileReceipts": 77,
-    "translatedProjectSourceFiles": 27,
+    "unchangedPriorContentReceipts": 294,
+    "registeredProjectFileReceipts": 83,
+    "translatedProjectSourceFiles": 29,
     "retainedOriginalRecordingFiles": 12,
     "phaseStructureLessons": 523,
     "certificationStructureLessons": 67,
-    "logDirectory": ".git/zh-sync-20261006-batch09/",
+    "logDirectory": ".git/zh-sync-20261006-batch10/",
     "limits": [
-      "历史英文录屏未重新制作；记录时间与日志未改写",
-      "共享项目界面仍有待译内容；本批未执行浏览器逐页视觉验收",
-      "预算执行的实际耗时不可保证逐字相等，另在固定测试时钟下对照完整结果；源码时钟未修改",
-      "参考实现验证不代表用户完成作业；旧清单哈希的评分记录应重跑，不伪造迁移",
-      "未运行所有 48 项目的参考解答、书籍构建、全量训练或生产网络集成",
-      "未重新抓取或切换固定上游，也未逐条联网核实外部来源",
-      "未推送 GitHub 或部署网站"
+      "未执行真实 Chromium/gstack 运行；远端未检测到相关可执行程序，驱动测试采用离线或注入方式",
+      "历史英文录屏和截图未重新录制，日期与日志未改写",
+      "浏览器匹配标签、原始数据样本和错误值保留，程序行为未借翻译修改",
+      "日历只生成本地 JSON、HTML 和 ICS 建议，没有连接账号日历；UTC 时间语义保留",
+      "参考解答通过不代表学习者完成；修改清单哈希后旧评分凭据须重跑，不能伪造迁移",
+      "未逐页进行浏览器排版、窄屏和全部动画状态验收，未运行全量训练、电子书或生产网络集成",
+      "沿用固定上游，未在本批重新抓取或逐条联网核实外部资料",
+      "没有推送 GitHub 或部署网站"
     ]
   },
   "pendingAssessmentQuestions": 0,
@@ -1637,74 +1636,127 @@
           "没有推送 GitHub 或部署网站"
         ]
       }
+    },
+    {
+      "batch": "2026-10-06-09",
+      "validation": {
+        "batch": "2026-10-06-09",
+        "status": "passed-with-stated-scope",
+        "nodeTests": 290,
+        "pythonProjectTests": 130,
+        "translatedProjects": [
+          "agent-budget-planner",
+          "agent-trace-debugger"
+        ],
+        "projectStages": 8,
+        "referenceStageTestsPerVersion": {
+          "agent-budget-planner": 27,
+          "agent-trace-debugger": 30
+        },
+        "ordinaryCLIRuns": 8,
+        "freshStarterFailureChecks": 2,
+        "reinitPreservesEdits": 2,
+        "referenceCertificateEligibility": false,
+        "newFigureRegressionTests": 16,
+        "newProjectContractRegressionTests": 9,
+        "strictMarkdownFiles": 19,
+        "unchangedPriorContentReceipts": 217,
+        "registeredProjectFileReceipts": 77,
+        "translatedProjectSourceFiles": 27,
+        "retainedOriginalRecordingFiles": 12,
+        "phaseStructureLessons": 523,
+        "certificationStructureLessons": 67,
+        "logDirectory": ".git/zh-sync-20261006-batch09/",
+        "limits": [
+          "历史英文录屏未重新制作；记录时间与日志未改写",
+          "共享项目界面仍有待译内容；本批未执行浏览器逐页视觉验收",
+          "预算执行的实际耗时不可保证逐字相等，另在固定测试时钟下对照完整结果；源码时钟未修改",
+          "参考实现验证不代表用户完成作业；旧清单哈希的评分记录应重跑，不伪造迁移",
+          "未运行所有 48 项目的参考解答、书籍构建、全量训练或生产网络集成",
+          "未重新抓取或切换固定上游，也未逐条联网核实外部来源",
+          "未推送 GitHub 或部署网站"
+        ]
+      }
     }
   ],
   "latestBatch": {
-    "id": "2026-10-06-09",
+    "id": "2026-10-06-10",
     "completedProjects": [
-      "agent-budget-planner",
-      "agent-trace-debugger"
+      "browser-agent",
+      "calendar-focus-planner"
     ],
     "nextWorkType": "project-translation",
-    "nextWorkItem": "projects/browser-agent/README.md",
-    "report": "docs/UPSTREAM_SYNC_2026-10-06_BATCH09.md",
+    "nextWorkItem": "projects/changelog-writer-from-git/README.md",
+    "report": "docs/UPSTREAM_SYNC_2026-10-06_BATCH10.md",
     "executionValidation": {
       "projects": [
         {
-          "project": "agent-budget-planner",
-          "freshStarterExpectedExit": 1,
-          "freshStarterTests": 5,
-          "reinitializationPreservesEdits": true,
-          "referenceCertificateEligible": false
-        },
-        {
-          "project": "agent-trace-debugger",
+          "project": "browser-agent",
           "freshStarterExpectedExit": 1,
           "freshStarterTests": 6,
           "reinitializationPreservesEdits": true,
           "referenceCertificateEligible": false
+        },
+        {
+          "project": "calendar-focus-planner",
+          "freshStarterExpectedExit": 1,
+          "freshStarterTests": 9,
+          "reinitializationPreservesEdits": true,
+          "referenceCertificateEligible": false
         }
       ],
-      "ordinaryDemoRuns": 8,
+      "cliRuns": 14,
       "outputs": {
-        "agent-budget-planner/replay": {
-          "fullJSONEqual": true
+        "browser-agent/contact": {
+          "fullReceiptAndStdoutByteIdentical": true,
+          "status": "complete"
         },
-        "agent-budget-planner/execute": {
-          "ordinaryDataEqualExceptMeasuredElapsedTime": true,
-          "actualElapsedMs": {
-            "upstream": 0.024,
-            "chinese": 0.025
-          },
-          "fixedClockFullJSONEqual": true,
-          "comparisonSha256": "f124557f5970bbc785dbc7bdb7fe4d2659cd62189309067f58476ed0717d25db"
+        "browser-agent/accessibility": {
+          "fullReceiptAndStdoutByteIdentical": true,
+          "status": "complete"
         },
-        "agent-trace-debugger/jsonl": {
-          "fullJSONEqual": true,
-          "htmlIdenticalAfterLabelReversal": true
+        "browser-agent/corrupt-screenshot": {
+          "fullReceiptAndStdoutByteIdentical": true,
+          "status": "screenshot-error"
         },
-        "agent-trace-debugger/otlp": {
-          "fullJSONEqual": true,
-          "htmlIdenticalAfterLabelReversal": true
+        "browser-agent/wrong-origin": {
+          "fullReceiptAndStdoutByteIdentical": true,
+          "status": "blocked"
+        },
+        "browser-agent/budget-exhausted": {
+          "fullReceiptAndStdoutByteIdentical": true,
+          "status": "budget-exhausted"
+        },
+        "calendar-focus-planner/sample": {
+          "planJSONAndICSAndStdoutByteIdentical": true,
+          "htmlEqualAfterDisplayReversal": true,
+          "icsLinesWithin75Bytes": true
+        },
+        "calendar-focus-planner/chinese-text": {
+          "planJSONAndICSAndStdoutByteIdentical": true,
+          "htmlEqualAfterDisplayReversal": true,
+          "icsLinesWithin75Bytes": true
         }
-      }
+      },
+      "liveBrowserRun": false,
+      "reason": "No gstack/BROWSE_BIN or Chromium executable detected; fixture and injected-driver tests only."
     },
     "referenceStageTestsPerVersion": {
-      "agent-budget-planner": 27,
-      "agent-trace-debugger": 30
+      "browser-agent": 32,
+      "calendar-focus-planner": 26
     },
     "sourceCommits": [
       {
-        "commit": "bae4900982a1a75653ff100f978c37121ef78c1e",
-        "subject": "feat(project): translate agent-budget-planner into Chinese"
+        "commit": "f9aa8ac05f8505f494d4808e99222d26f8aeb963",
+        "subject": "feat(project): translate browser-agent into Chinese"
       },
       {
-        "commit": "f72999305fc160117f3efeb765e8cb88c0c0e2d2",
-        "subject": "feat(project): translate agent-trace-debugger into Chinese"
+        "commit": "16f573e6f588f845f9ecb1291f998ed19b26a9cc",
+        "subject": "feat(project): translate calendar-focus-planner into Chinese"
       },
       {
-        "commit": "8e0e6c2cba8db35261d1960338c8546833d99d1d",
-        "subject": "test(i18n): protect project interfaces and calculator evidence"
+        "commit": "b60bb8084f39fe88fb9e7217a4e32ac5e6c4680d",
+        "subject": "test(i18n): protect browser and calendar translation contracts"
       }
     ]
   },
@@ -1847,7 +1899,9 @@
   ],
   "completedProjects": [
     "agent-budget-planner",
-    "agent-trace-debugger"
+    "agent-trace-debugger",
+    "browser-agent",
+    "calendar-focus-planner"
   ],
   "completedProjectFiles": [
     {
@@ -2388,6 +2442,587 @@
       "upstreamSha256": "9baf8eae55d6db206d875a5034520a7197fe0fd7da84ffe6af76b97e778bc063",
       "localizedSha256": "c1a094333a590c32ee2e26f58868f97ac08546657c7337840d6da2d0e14c893a",
       "status": "translated"
+    },
+    {
+      "path": "projects/browser-agent/.gitignore",
+      "project": "browser-agent",
+      "upstreamSha256": "f5cf5725dcd3c3d023d1854d9914f61144d76c99966f01675cbffaa3c11b0129",
+      "localizedSha256": "f5cf5725dcd3c3d023d1854d9914f61144d76c99966f01675cbffaa3c11b0129",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/API.md",
+      "project": "browser-agent",
+      "upstreamSha256": "3f4ae63490c4faff7baaca362a7af474ae8e2a891623dbbe9219686bb54eb02b",
+      "localizedSha256": "d1b79422583514b4254292dddd01ca8f92ced9846c8e3e6ac87476cfe4253f6b",
+      "status": "translated"
+    },
+    {
+      "path": "projects/browser-agent/README.md",
+      "project": "browser-agent",
+      "upstreamSha256": "1345a114ea1a1a5263c6e2ac31a6eb51454e4a56e62f5323267ba3d6f31e1db3",
+      "localizedSha256": "7c92cca1da9ae6d6f90ee6b866709fbc046a8344109dbd483314339126f6478c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/browser-agent/media/output.gif",
+      "project": "browser-agent",
+      "upstreamSha256": "23047cf0774a35763e875706a62c50f2972ed7685959012dd5d92d6c64993d38",
+      "localizedSha256": "23047cf0774a35763e875706a62c50f2972ed7685959012dd5d92d6c64993d38",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/browser-agent/media/output.json",
+      "project": "browser-agent",
+      "upstreamSha256": "ae9daa9e350f183128041ef8ce4008e357dfe02249523999654dc9ceb48e1f94",
+      "localizedSha256": "ae9daa9e350f183128041ef8ce4008e357dfe02249523999654dc9ceb48e1f94",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/browser-agent/media/output.png",
+      "project": "browser-agent",
+      "upstreamSha256": "63b7c4556cc5a69ef36115661215629c658cd7ff3ee27b8e7ccb611c425fef46",
+      "localizedSha256": "63b7c4556cc5a69ef36115661215629c658cd7ff3ee27b8e7ccb611c425fef46",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/browser-agent/media/run.gif",
+      "project": "browser-agent",
+      "upstreamSha256": "c2afcc56027a415454ba607f81e8fc34b6895c0ecad0d27d827d92fe94e30e74",
+      "localizedSha256": "c2afcc56027a415454ba607f81e8fc34b6895c0ecad0d27d827d92fe94e30e74",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/browser-agent/media/run.json",
+      "project": "browser-agent",
+      "upstreamSha256": "1fdb3b2203beb1b1aeb757312d34d68259551e8af6a1803ef7151232aa71f8a0",
+      "localizedSha256": "1fdb3b2203beb1b1aeb757312d34d68259551e8af6a1803ef7151232aa71f8a0",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/browser-agent/media/run.png",
+      "project": "browser-agent",
+      "upstreamSha256": "095304324ed187974f344d9a21e3aaffca7a75af5e5fc90b8d36ab37bb9be5a5",
+      "localizedSha256": "095304324ed187974f344d9a21e3aaffca7a75af5e5fc90b8d36ab37bb9be5a5",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/browser-agent/project.json",
+      "project": "browser-agent",
+      "upstreamSha256": "fb9597179670c235f172bb4bf038a43a509d82993557267d932e62ed85b41fac",
+      "localizedSha256": "97898f78c782632264af1e0baed226e9289eef76fa6ab5a967c39341792d5464",
+      "status": "translated"
+    },
+    {
+      "path": "projects/browser-agent/solution/.gitignore",
+      "project": "browser-agent",
+      "upstreamSha256": "05c2324df94a1ce6516867b993aa05a6376dea6bc12d0cdba6a26fb5008c5dcd",
+      "localizedSha256": "05c2324df94a1ce6516867b993aa05a6376dea6bc12d0cdba6a26fb5008c5dcd",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/solution/cli.ts",
+      "project": "browser-agent",
+      "upstreamSha256": "b431e7fbb74096425afdbc4a16e2d68e6ef0649966ef83d2a4d5fd92493628bf",
+      "localizedSha256": "b431e7fbb74096425afdbc4a16e2d68e6ef0649966ef83d2a4d5fd92493628bf",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/solution/failure.png",
+      "project": "browser-agent",
+      "upstreamSha256": "7dcdcda70bb2672deca8fddeefa9665ff96ef7afe607260582fb072a2e8e150b",
+      "localizedSha256": "7dcdcda70bb2672deca8fddeefa9665ff96ef7afe607260582fb072a2e8e150b",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/solution/fixture.html",
+      "project": "browser-agent",
+      "upstreamSha256": "77c15602d22ddd98fa5c3ee262a44cc4a9aa30d6eebc1f6cface57b9a203364b",
+      "localizedSha256": "92534b8073273d807712efc6b2d23d7d97fced70590074b08701fe359e13a64d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/browser-agent/solution/main.ts",
+      "project": "browser-agent",
+      "upstreamSha256": "529cc5eb2137516e842726281c2064c798a4e68dc2a2b2f13b182fff64316374",
+      "localizedSha256": "cb640446b337bb3fbd2e587b5e14f7dee88dc691c1c1bf5eed768ec23d95f9ec",
+      "status": "translated"
+    },
+    {
+      "path": "projects/browser-agent/solution/package.json",
+      "project": "browser-agent",
+      "upstreamSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "localizedSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/solution/pixels.py",
+      "project": "browser-agent",
+      "upstreamSha256": "ea607ca763df7cf6aa7f9762bf29638282b1c8c5f2fb7dd081564ca06293e6b6",
+      "localizedSha256": "9000d80ea2bf6686721734b8583e53fa7c1766bcf72d7d9c6f5a9be616f53878",
+      "status": "translated"
+    },
+    {
+      "path": "projects/browser-agent/solution/samples/accessibility.json",
+      "project": "browser-agent",
+      "upstreamSha256": "bc85cc7612930f877a41400c64d9b41a1751faca56e09eb7bd5259f5518d18c3",
+      "localizedSha256": "bc85cc7612930f877a41400c64d9b41a1751faca56e09eb7bd5259f5518d18c3",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/solution/samples/contact.json",
+      "project": "browser-agent",
+      "upstreamSha256": "6acf6031e7834fe77795cd991b520de0faa9ef53762d1b7d9f4d75bb3c43f8f3",
+      "localizedSha256": "6acf6031e7834fe77795cd991b520de0faa9ef53762d1b7d9f4d75bb3c43f8f3",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/solution/success.png",
+      "project": "browser-agent",
+      "upstreamSha256": "93f8fdb5fd70f338783117a404a18c9f0b8c5e2bdd6851f497360037c7534258",
+      "localizedSha256": "93f8fdb5fd70f338783117a404a18c9f0b8c5e2bdd6851f497360037c7534258",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/stages/01-observations/docs/en.md",
+      "project": "browser-agent",
+      "upstreamSha256": "437ea9f6c0c68a84c64d62c5e150dc0382ccc3f905d43d5703ea91adabda48ce",
+      "localizedSha256": "d4340faa062b28db9f96b548e9d8f483fd69a25974e47a37283179fbef3a91c1",
+      "status": "translated"
+    },
+    {
+      "path": "projects/browser-agent/stages/01-observations/starter/cli.ts",
+      "project": "browser-agent",
+      "upstreamSha256": "b431e7fbb74096425afdbc4a16e2d68e6ef0649966ef83d2a4d5fd92493628bf",
+      "localizedSha256": "b431e7fbb74096425afdbc4a16e2d68e6ef0649966ef83d2a4d5fd92493628bf",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/stages/01-observations/starter/failure.png",
+      "project": "browser-agent",
+      "upstreamSha256": "7dcdcda70bb2672deca8fddeefa9665ff96ef7afe607260582fb072a2e8e150b",
+      "localizedSha256": "7dcdcda70bb2672deca8fddeefa9665ff96ef7afe607260582fb072a2e8e150b",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/stages/01-observations/starter/fixture.html",
+      "project": "browser-agent",
+      "upstreamSha256": "77c15602d22ddd98fa5c3ee262a44cc4a9aa30d6eebc1f6cface57b9a203364b",
+      "localizedSha256": "92534b8073273d807712efc6b2d23d7d97fced70590074b08701fe359e13a64d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/browser-agent/stages/01-observations/starter/main.ts",
+      "project": "browser-agent",
+      "upstreamSha256": "bb47a56568e807ec4e0154c91e772b7b4e90c1da7598c7baee38d9aee51e4861",
+      "localizedSha256": "bb47a56568e807ec4e0154c91e772b7b4e90c1da7598c7baee38d9aee51e4861",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/stages/01-observations/starter/package.json",
+      "project": "browser-agent",
+      "upstreamSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "localizedSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/stages/01-observations/starter/pixels.py",
+      "project": "browser-agent",
+      "upstreamSha256": "3567ab46aa05e462a27628a417624802161c41b071a936d4dd02c9470cacf9e5",
+      "localizedSha256": "3567ab46aa05e462a27628a417624802161c41b071a936d4dd02c9470cacf9e5",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/stages/01-observations/starter/samples/accessibility.json",
+      "project": "browser-agent",
+      "upstreamSha256": "bc85cc7612930f877a41400c64d9b41a1751faca56e09eb7bd5259f5518d18c3",
+      "localizedSha256": "bc85cc7612930f877a41400c64d9b41a1751faca56e09eb7bd5259f5518d18c3",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/stages/01-observations/starter/samples/contact.json",
+      "project": "browser-agent",
+      "upstreamSha256": "6acf6031e7834fe77795cd991b520de0faa9ef53762d1b7d9f4d75bb3c43f8f3",
+      "localizedSha256": "6acf6031e7834fe77795cd991b520de0faa9ef53762d1b7d9f4d75bb3c43f8f3",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/stages/01-observations/starter/stage-1.md",
+      "project": "browser-agent",
+      "upstreamSha256": "7a76b0beb4b6ab78a32794a45a0d424ede39b7426f709804b27c5f459ac96dcf",
+      "localizedSha256": "611e9ac6e2a95a086d2cfa3c4cdcf02c522b3a197dc8b7ac8d796c8036b6ff7e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/browser-agent/stages/01-observations/starter/success.png",
+      "project": "browser-agent",
+      "upstreamSha256": "93f8fdb5fd70f338783117a404a18c9f0b8c5e2bdd6851f497360037c7534258",
+      "localizedSha256": "93f8fdb5fd70f338783117a404a18c9f0b8c5e2bdd6851f497360037c7534258",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/stages/01-observations/tests/stage.test.ts",
+      "project": "browser-agent",
+      "upstreamSha256": "dc8c5caa29e112bd06e1747ac6f6cf30557a82905181608aad39c38ac83abf20",
+      "localizedSha256": "dc8c5caa29e112bd06e1747ac6f6cf30557a82905181608aad39c38ac83abf20",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/stages/02-bounded-loop/docs/en.md",
+      "project": "browser-agent",
+      "upstreamSha256": "1ecbefed1a3ce80acd9dab6f90d182e04e1594acf4f645e03b390312abf82313",
+      "localizedSha256": "0043cc0ce6b5755ab5def3da23c96c024ad37b8bda195a3c63e0839ce8e6b8b2",
+      "status": "translated"
+    },
+    {
+      "path": "projects/browser-agent/stages/02-bounded-loop/starter/stage-2.md",
+      "project": "browser-agent",
+      "upstreamSha256": "09dcf828ecfacd5ae245f90d6439fb123de6bb122796e2694e0a870f181d3374",
+      "localizedSha256": "7159a708a7119397f0311f92ecc3cea2b7e0134f7e83edc43c51e2d78d0b73c5",
+      "status": "translated"
+    },
+    {
+      "path": "projects/browser-agent/stages/02-bounded-loop/tests/stage.test.ts",
+      "project": "browser-agent",
+      "upstreamSha256": "fef977ecec1d5636fd28877c927d293bf5123f61a4a43914299d576733eb05b8",
+      "localizedSha256": "fef977ecec1d5636fd28877c927d293bf5123f61a4a43914299d576733eb05b8",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/stages/03-visual-proof/docs/en.md",
+      "project": "browser-agent",
+      "upstreamSha256": "db3d85b03fba33a37409188389e256e54e9c9f69fec678df682c72db6e32892c",
+      "localizedSha256": "62564b753a325e50e00d47942a29f3f63ea42727391a807f5fde1077a0cdda04",
+      "status": "translated"
+    },
+    {
+      "path": "projects/browser-agent/stages/03-visual-proof/starter/stage-3.md",
+      "project": "browser-agent",
+      "upstreamSha256": "3e1ee0825745266cd6b8d1666043d127e058910e82257d8f90f05dfd56450441",
+      "localizedSha256": "2723cd244eac505be3ef1d9740dace668fbcd64fc481873111fea9363ee14bc7",
+      "status": "translated"
+    },
+    {
+      "path": "projects/browser-agent/stages/03-visual-proof/tests/screenshot-errors.test.ts",
+      "project": "browser-agent",
+      "upstreamSha256": "8476bf9529cf379bf618f8755701a22dc308b72c28a4ddf4465fea77e1e4298f",
+      "localizedSha256": "8476bf9529cf379bf618f8755701a22dc308b72c28a4ddf4465fea77e1e4298f",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/stages/03-visual-proof/tests/stage.test.ts",
+      "project": "browser-agent",
+      "upstreamSha256": "11aaf2cc8f8d323dd403fddb52b0915bf49660f9450a99e9fc2205771eea08d9",
+      "localizedSha256": "11aaf2cc8f8d323dd403fddb52b0915bf49660f9450a99e9fc2205771eea08d9",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/stages/04-real-browser/docs/en.md",
+      "project": "browser-agent",
+      "upstreamSha256": "34160b7940f693cf958ff562cc19ea106766b600760a1ba28b51f5b7ab1466b2",
+      "localizedSha256": "bb4f795870a57d23b5ecaa2a20ec394e2d6ba0b4d1f5a64094a5c8649dfc878a",
+      "status": "translated"
+    },
+    {
+      "path": "projects/browser-agent/stages/04-real-browser/starter/stage-4.md",
+      "project": "browser-agent",
+      "upstreamSha256": "8109f3b5dab90a09a827ded1f499f5608dcd21752c84781495db5d99d69fcb97",
+      "localizedSha256": "b97b5bc13273b8689a20c069b089a16bcdbf6beddbc16f7b40fdb3503738f5f8",
+      "status": "translated"
+    },
+    {
+      "path": "projects/browser-agent/stages/04-real-browser/tests/integration.test.ts",
+      "project": "browser-agent",
+      "upstreamSha256": "900b534e137227cd585d5c755a1543c2143bbacf76e875d42fc9a39cabd52c12",
+      "localizedSha256": "900b534e137227cd585d5c755a1543c2143bbacf76e875d42fc9a39cabd52c12",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/stages/04-real-browser/tests/screenshot-cli.test.ts",
+      "project": "browser-agent",
+      "upstreamSha256": "18f67433b91c47df698ab92786d2a8b4a49ba0daa57e73ac555cca51aebf6198",
+      "localizedSha256": "18f67433b91c47df698ab92786d2a8b4a49ba0daa57e73ac555cca51aebf6198",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/stages/04-real-browser/tests/stage.test.ts",
+      "project": "browser-agent",
+      "upstreamSha256": "2e3400969b4bfe7fa1b312012948f24ad018bc777013cd8aa7ea862986777326",
+      "localizedSha256": "2e3400969b4bfe7fa1b312012948f24ad018bc777013cd8aa7ea862986777326",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/starter/cli.ts",
+      "project": "browser-agent",
+      "upstreamSha256": "b431e7fbb74096425afdbc4a16e2d68e6ef0649966ef83d2a4d5fd92493628bf",
+      "localizedSha256": "b431e7fbb74096425afdbc4a16e2d68e6ef0649966ef83d2a4d5fd92493628bf",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/starter/failure.png",
+      "project": "browser-agent",
+      "upstreamSha256": "7dcdcda70bb2672deca8fddeefa9665ff96ef7afe607260582fb072a2e8e150b",
+      "localizedSha256": "7dcdcda70bb2672deca8fddeefa9665ff96ef7afe607260582fb072a2e8e150b",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/starter/fixture.html",
+      "project": "browser-agent",
+      "upstreamSha256": "77c15602d22ddd98fa5c3ee262a44cc4a9aa30d6eebc1f6cface57b9a203364b",
+      "localizedSha256": "92534b8073273d807712efc6b2d23d7d97fced70590074b08701fe359e13a64d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/browser-agent/starter/main.ts",
+      "project": "browser-agent",
+      "upstreamSha256": "bb47a56568e807ec4e0154c91e772b7b4e90c1da7598c7baee38d9aee51e4861",
+      "localizedSha256": "bb47a56568e807ec4e0154c91e772b7b4e90c1da7598c7baee38d9aee51e4861",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/starter/package.json",
+      "project": "browser-agent",
+      "upstreamSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "localizedSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/starter/pixels.py",
+      "project": "browser-agent",
+      "upstreamSha256": "3567ab46aa05e462a27628a417624802161c41b071a936d4dd02c9470cacf9e5",
+      "localizedSha256": "3567ab46aa05e462a27628a417624802161c41b071a936d4dd02c9470cacf9e5",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/starter/samples/accessibility.json",
+      "project": "browser-agent",
+      "upstreamSha256": "bc85cc7612930f877a41400c64d9b41a1751faca56e09eb7bd5259f5518d18c3",
+      "localizedSha256": "bc85cc7612930f877a41400c64d9b41a1751faca56e09eb7bd5259f5518d18c3",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/starter/samples/contact.json",
+      "project": "browser-agent",
+      "upstreamSha256": "6acf6031e7834fe77795cd991b520de0faa9ef53762d1b7d9f4d75bb3c43f8f3",
+      "localizedSha256": "6acf6031e7834fe77795cd991b520de0faa9ef53762d1b7d9f4d75bb3c43f8f3",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/browser-agent/starter/success.png",
+      "project": "browser-agent",
+      "upstreamSha256": "93f8fdb5fd70f338783117a404a18c9f0b8c5e2bdd6851f497360037c7534258",
+      "localizedSha256": "93f8fdb5fd70f338783117a404a18c9f0b8c5e2bdd6851f497360037c7534258",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/calendar-focus-planner/README.md",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "cce85f558804dc794e29c44a6e2d0cf7c3a3216942cb62ede072085b7747e82a",
+      "localizedSha256": "67ec8620dd2271f56173b1fceb94625444d3ca37774d8b2b03fbb56266e73dfe",
+      "status": "translated"
+    },
+    {
+      "path": "projects/calendar-focus-planner/media/output.gif",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "8d66a8168d2098a56d16380e4e7a8da63c9083c970f25ea126cc1153f2d19d3e",
+      "localizedSha256": "8d66a8168d2098a56d16380e4e7a8da63c9083c970f25ea126cc1153f2d19d3e",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/calendar-focus-planner/media/output.json",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "e23747a1d767bbbeaeabbb17d641227930c8cd24f09aa6eac1875850addd77f8",
+      "localizedSha256": "e23747a1d767bbbeaeabbb17d641227930c8cd24f09aa6eac1875850addd77f8",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/calendar-focus-planner/media/output.png",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "c0b50847a1f0644a8ee0d0a1b9dddfc65eb332fd1eb15c9c156bf349fca9f0f6",
+      "localizedSha256": "c0b50847a1f0644a8ee0d0a1b9dddfc65eb332fd1eb15c9c156bf349fca9f0f6",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/calendar-focus-planner/media/run.gif",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "ae4911967b19741d0356cc512d0cd96fccf539f83bb919dd41722e16a5a863dd",
+      "localizedSha256": "ae4911967b19741d0356cc512d0cd96fccf539f83bb919dd41722e16a5a863dd",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/calendar-focus-planner/media/run.json",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "38a701c867219ce021ef5d1f5fb531b9e2a553600c4edcae118cca73bbee4b18",
+      "localizedSha256": "38a701c867219ce021ef5d1f5fb531b9e2a553600c4edcae118cca73bbee4b18",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/calendar-focus-planner/media/run.png",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "c8144d5f014c26bdba18e378f5123df225be72e6e3393958f2a1ec028dddfcb4",
+      "localizedSha256": "c8144d5f014c26bdba18e378f5123df225be72e6e3393958f2a1ec028dddfcb4",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/calendar-focus-planner/project.json",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "2fe5a4d4a4c672bf4212654b93728c5d1340aaa665ed9b486ba22ac99b76f5ad",
+      "localizedSha256": "009ffef073d6709f3fd65242993b7787dc90fa369ff6795d049c1a507cfe9455",
+      "status": "translated"
+    },
+    {
+      "path": "projects/calendar-focus-planner/solution/cli.ts",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "e560666e81a0004d5fa1d029990c4a4c0100f0991b28f30f158441675fdf9c27",
+      "localizedSha256": "e560666e81a0004d5fa1d029990c4a4c0100f0991b28f30f158441675fdf9c27",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/calendar-focus-planner/solution/main.ts",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "3f0ceb7417e1ec6d2761a5c57df32c948fe5ef3f6b8be5cdd4e3e78ebf293480",
+      "localizedSha256": "367e01599196800002ba4a07ac9b24f913c3ee89a9f4536bf0dcb3a65f442170",
+      "status": "translated"
+    },
+    {
+      "path": "projects/calendar-focus-planner/solution/sample.ics",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "d5a8f2b442fbec69559370b98875b0a10fd400b965e983a1aeb91f943306bdff",
+      "localizedSha256": "d5a8f2b442fbec69559370b98875b0a10fd400b965e983a1aeb91f943306bdff",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/calendar-focus-planner/solution/tasks.json",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "43213ce30a420926e11e7d9f5c96d6546fe03c5f64022102b093742b13d4d020",
+      "localizedSha256": "43213ce30a420926e11e7d9f5c96d6546fe03c5f64022102b093742b13d4d020",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/calendar-focus-planner/stages/01-read-calendar/docs/en.md",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "019ab7941fc3ca21b69ca380579cb8625b07e0051be77d84c864a0021e7ad33f",
+      "localizedSha256": "6612cc728f1abc95921428d8c47d8f31636e6cb92cfbfb19c9d63eb98ac044bb",
+      "status": "translated"
+    },
+    {
+      "path": "projects/calendar-focus-planner/stages/01-read-calendar/starter/cli.ts",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "e560666e81a0004d5fa1d029990c4a4c0100f0991b28f30f158441675fdf9c27",
+      "localizedSha256": "e560666e81a0004d5fa1d029990c4a4c0100f0991b28f30f158441675fdf9c27",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/calendar-focus-planner/stages/01-read-calendar/starter/main.ts",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "e9651f8195f752ba6ff10dfd491dc62fa9dfa3ff6d5c5a711b41195ba9034262",
+      "localizedSha256": "e9651f8195f752ba6ff10dfd491dc62fa9dfa3ff6d5c5a711b41195ba9034262",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/calendar-focus-planner/stages/01-read-calendar/starter/sample.ics",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "d5a8f2b442fbec69559370b98875b0a10fd400b965e983a1aeb91f943306bdff",
+      "localizedSha256": "d5a8f2b442fbec69559370b98875b0a10fd400b965e983a1aeb91f943306bdff",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/calendar-focus-planner/stages/01-read-calendar/starter/stage-1.md",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "f2761572f4f64f804082251580ada20817d3b186d980e67b5fd52a03799930c0",
+      "localizedSha256": "30d0edcab4b81e42a03fa8c2b1426defb40e7f0a4bb3641caa9142bf951359a0",
+      "status": "translated"
+    },
+    {
+      "path": "projects/calendar-focus-planner/stages/01-read-calendar/starter/tasks.json",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "43213ce30a420926e11e7d9f5c96d6546fe03c5f64022102b093742b13d4d020",
+      "localizedSha256": "43213ce30a420926e11e7d9f5c96d6546fe03c5f64022102b093742b13d4d020",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/calendar-focus-planner/stages/01-read-calendar/tests/stage.test.mjs",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "a4a132a9acc8fb322ea4d98fb80405c7fa363f86b15eae7c44fa540b1483a094",
+      "localizedSha256": "a4a132a9acc8fb322ea4d98fb80405c7fa363f86b15eae7c44fa540b1483a094",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/calendar-focus-planner/stages/02-compute-free-time/docs/en.md",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "bc1ba1e65ff3c981ac365e1ca5208bd09f17779a42a307b592a866c55e5acc57",
+      "localizedSha256": "0ac5604c573dec36f10df76eda071fad21b12831321bf6effba563edf2f38ad7",
+      "status": "translated"
+    },
+    {
+      "path": "projects/calendar-focus-planner/stages/02-compute-free-time/starter/stage-2.md",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "80a79f8950dcea30323fefc9316594d9931181a1b5d8ebc17bfe24b9f2d02af1",
+      "localizedSha256": "398a76209c100c5e62dfdc5ba4741bd9b5c8fa8f567947863b8522638006c1ee",
+      "status": "translated"
+    },
+    {
+      "path": "projects/calendar-focus-planner/stages/02-compute-free-time/tests/stage.test.mjs",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "e6504fd92b2572dca2641305aa3f01e621034c7d5d551cdad2d18eecff9a6f95",
+      "localizedSha256": "e6504fd92b2572dca2641305aa3f01e621034c7d5d551cdad2d18eecff9a6f95",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/calendar-focus-planner/stages/03-place-tasks/docs/en.md",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "5c85f147bf68d4d96524a6d9be7378cb9a34b64b5c0429ab24ecb6abb6ebd908",
+      "localizedSha256": "87ebb71051699cb400f9fd707c0c51439308f7d99f529749740ef74ab7f270fd",
+      "status": "translated"
+    },
+    {
+      "path": "projects/calendar-focus-planner/stages/03-place-tasks/starter/stage-3.md",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "2c317ad0b2184e7b504a12013083bcb01c0bb6ead8cd7a2b9b295bcd56c0f3ff",
+      "localizedSha256": "d7cb0820ff8443b6483533e7ec1c4d8c4a8dad414eb87ee4961075352f80bb44",
+      "status": "translated"
+    },
+    {
+      "path": "projects/calendar-focus-planner/stages/03-place-tasks/tests/stage.test.mjs",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "56d62b413f29620a6ef76a61bf0b5b32dcdc85eeca5da20a9761005902760e18",
+      "localizedSha256": "56d62b413f29620a6ef76a61bf0b5b32dcdc85eeca5da20a9761005902760e18",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/calendar-focus-planner/stages/04-export-proposals/docs/en.md",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "93c524c9e80d0e0451c5892aefadf16f62d460de55dd205e35258f71e72ce3d6",
+      "localizedSha256": "4c648a418e52bc7c72451b74a318668ced780fab0e9a4caee0e75eac1d2615d5",
+      "status": "translated"
+    },
+    {
+      "path": "projects/calendar-focus-planner/stages/04-export-proposals/starter/stage-4.md",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "7896be809edd6adef9490aafc378e33bb6cf01fdd0d8aa70334f28180a799575",
+      "localizedSha256": "e0050ab24deb48dbd96954efe6b747bb469cad1a0c0bb363231091090702c956",
+      "status": "translated"
+    },
+    {
+      "path": "projects/calendar-focus-planner/stages/04-export-proposals/tests/stage.test.mjs",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "aef2fa3990b6f634ba9787c1530c5b18b9bf29199a67bbd5528f97fff673dddf",
+      "localizedSha256": "aef2fa3990b6f634ba9787c1530c5b18b9bf29199a67bbd5528f97fff673dddf",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "site/figures/projects/browser-agent.js",
+      "project": "browser-agent",
+      "upstreamSha256": "4e582a38645a61e21fe608dafc523e49984054b527135ef6fa779a3472b9cbb2",
+      "localizedSha256": "242ad6419fa4f4f27f302d5a2ccac200425ef103d8fe53962fe7e65c90c48161",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/calendar-focus-planner.js",
+      "project": "calendar-focus-planner",
+      "upstreamSha256": "fe209de20d1994cad34cef52a0a9eaaa389f103651fb2b65c32b83738b1f9991",
+      "localizedSha256": "671dbe2158d1936fa55aed578270e05d3d4bf2f3cda739bde55b5cdad667d8c5",
+      "status": "translated"
     }
   ],
   "pendingProjectMedia": [
@@ -2414,7 +3049,31 @@
         "projects/agent-trace-debugger/media/run.json",
         "projects/agent-trace-debugger/media/run.png"
       ]
+    },
+    {
+      "project": "browser-agent",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；中文新录屏与浏览器视觉验收尚未完成",
+      "sourceFiles": [
+        "projects/browser-agent/media/output.gif",
+        "projects/browser-agent/media/output.json",
+        "projects/browser-agent/media/output.png",
+        "projects/browser-agent/media/run.gif",
+        "projects/browser-agent/media/run.json",
+        "projects/browser-agent/media/run.png"
+      ]
+    },
+    {
+      "project": "calendar-focus-planner",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；中文新录屏与浏览器视觉验收尚未完成",
+      "sourceFiles": [
+        "projects/calendar-focus-planner/media/output.gif",
+        "projects/calendar-focus-planner/media/output.json",
+        "projects/calendar-focus-planner/media/output.png",
+        "projects/calendar-focus-planner/media/run.gif",
+        "projects/calendar-focus-planner/media/run.json",
+        "projects/calendar-focus-planner/media/run.png"
+      ]
     }
   ],
-  "projectTranslationBoundary": "已完成项目的 README、API、阶段正文、起始提示、展示型元数据、适用源码说明和实际交互图已汉化。机器接口、数据样本和测试断言保留，历史录屏作为英文原始证据未改写；共享项目界面、中文新录屏和浏览器视觉验收仍在待办。"
+  "projectTranslationBoundary": "已登记项目的 README、存在的 API 说明、阶段正文、起始提示、展示型元数据、适用源码说明及实际交互图已汉化。程序接口、匹配标签、机器字段、样本和测试断言保留；历史录屏未改写。交互图对照验证不代表浏览器排版或真实页面控制验证。"
 }

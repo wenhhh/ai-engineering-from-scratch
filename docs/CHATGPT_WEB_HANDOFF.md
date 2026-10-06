@@ -1,8 +1,10 @@
-## 当前续接位置：2026-10-06，第 9 批
+## 当前续接位置：2026-10-06，第 10 批
 
-固定上游 `c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca`。MCPA 34 课、210 道评估题与主要配套资料保留。新增两个实践项目主体文字及实际交互图；46 项正文与两个项目的中文新录屏仍待办，历史英文录屏未改写。当前 294 条内容记录一致。
+固定上游 c02ca08d，MCPA 34 课、210 道评估题和主要配套资料保持不变。已登记四个实践项目：agent-budget-planner、agent-trace-debugger、browser-agent、calendar-focus-planner；剩余 44 项。累计 377 条文件记录包含保留的程序输入与原始媒体，不能都计为译文。
 
-下一项：`projects/browser-agent/README.md`。先读[第 9 批报告](UPSTREAM_SYNC_2026-10-06_BATCH09.md)与 `i18n/zh-upstream-sync.json`，尤其注意浏览器项目的样本／模拟／真实浏览器边界。290 项 Node、130 项 Python 项目回归通过；两个参考实现前后各 27／30 项阶段测试通过。起始失败、初始化保护与参考资格隔离均已实跑。未推送或部署；四份预期构建差异保留。以下均为历史。
+下一项：`projects/changelog-writer-from-git/README.md`。先读[第 10 批报告](UPSTREAM_SYNC_2026-10-06_BATCH10.md)及 `i18n/zh-upstream-sync.json`。308 项 Node、140 项 Python 项目回归通过；两项目原版／译版各 58 项阶段测试通过。14 次 CLI 对照覆盖成功和预期失败，没有真实浏览器或账号日历操作。历史录屏、浏览器视觉、共享界面及第 17 课答案键勘误仍有待办。
+
+无远端推送或部署；以下均为历史检查点。
 
 ---
 

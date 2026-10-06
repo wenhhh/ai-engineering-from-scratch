@@ -1,5 +1,7 @@
 # 2026-10-06 增量汉化，第 9 批：预算规划器与追踪调试器
 
+> 后续已完成第 10 批浏览器与日历项目。当前进度和下一项以[第 10 批报告](UPSTREAM_SYNC_2026-10-06_BATCH10.md)及同步清单为准；下文保留第 9 批历史记录。
+
 ## 当前状态
 
 工作目录 `/workspace/ai-engineering-from-scratch`，分支 `translation/zh-cn-full`。从 `6a9f244955bdb8dbf8bc601460781e04fb3c2ca2` 接续，固定上游仍为 `c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca`，本批没有重新抓取或切换上游版本。
