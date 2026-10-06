@@ -1,3 +1,4 @@
+// 事故复盘命令行入口；调用相同阶段函数，原始事件、凭据文本及错误保持原值。
 package main
 
 import (
@@ -9,9 +10,9 @@ import (
 )
 
 func main() {
-	events := flag.String("events", "", "JSONL event file")
-	review := flag.String("review", "", "impact, claims and actions JSON")
-	output := flag.String("out", "", "directory for HTML, JSON and text packet")
+	events := flag.String("events", "", "JSONL 事件文件")
+	review := flag.String("review", "", "影响、论断和行动项 JSON")
+	output := flag.String("out", "", "保存 HTML、JSON 和文本材料包的目录")
 	flag.Parse()
 	raw := []byte("{\"id\":\"e1\",\"second\":0,\"kind\":\"deploy\",\"message\":\"version B started\"}\n{\"id\":\"e2\",\"second\":35,\"kind\":\"alert\",\"message\":\"latency exceeded SLO\"}\n")
 	decision := []byte(`{"impact":"Example incident: latency alert; customer impact has not been measured.","claims":[{"text":"An alert followed the deployment; causality is unconfirmed.","evidence":["e1","e2"],"quotes":{"e1":"version B started","e2":"latency exceeded SLO"},"state":"pending","reviewer":""}],"actions":[{"task":"Measure affected requests from access logs","owner":"service-team","state":"open"}]}`)

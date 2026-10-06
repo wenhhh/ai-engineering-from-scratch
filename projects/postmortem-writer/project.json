@@ -1,15 +1,15 @@
 {
   "id": "postmortem-writer",
-  "title": "Incident Postmortem Writer",
+  "title": "事故复盘编写器（Incident Postmortem Writer）",
   "level": 2,
   "levelName": "Builder",
-  "tagline": "Turn incident events into a timeline with evidence-backed claims.",
-  "summary": "Turn your JSONL incident logs and review decisions into an HTML evidence desk, exact-quote checks, owned actions and a source-bound approval receipt.",
+  "tagline": "将事故事件整理为时间线，并为论断保留证据支持。",
+  "summary": "将 JSONL 事故日志和审阅决策转换为 HTML 证据工作台，校验逐字引文，保留负责人明确的行动项，并生成绑定来源的审批凭据。",
   "usefulFor": [
-    "Turn your JSONL incident logs and review decisions into an HTML evidence desk, exact-quote checks, owned actions and a source-bound approval receipt.",
-    "Pipe portable JSON receipts into your own review or publishing workflow."
+    "将 JSONL 事故日志和审阅决策转换为 HTML 证据工作台，校验逐字引文，保留负责人明确的行动项，并生成绑定来源的审批凭据。",
+    "将可移植 JSON 凭据接入自己的审阅或发布流程。"
   ],
-  "youWillBuild": "Turn your JSONL incident logs and review decisions into an HTML evidence desk, exact-quote checks, owned actions and a source-bound approval receipt.",
+  "youWillBuild": "将 JSONL 事故日志和审阅决策转换为 HTML 证据工作台，校验逐字引文，保留负责人明确的行动项，并生成绑定来源的审批凭据。",
   "hours": 8,
   "languages": [
     "Go"
@@ -21,18 +21,18 @@
     "github": "rohitg00"
   },
   "skills": [
-    "Parse an incident event ledger",
-    "Build a stable bounded timeline",
-    "Require evidence for each claim",
-    "Publish a deterministic incident packet"
+    "解析事故事件台账",
+    "构建稳定且有界的时间线",
+    "为每项论断要求证据",
+    "发布确定性的事故材料包"
   ],
   "prerequisites": [
     {
-      "title": "Development environment",
+      "title": "开发环境",
       "path": "phases/00-setup-and-tooling/01-dev-environment"
     },
     {
-      "title": "Data management",
+      "title": "数据管理",
       "path": "phases/00-setup-and-tooling/09-data-management"
     }
   ],
@@ -48,58 +48,58 @@
   "stages": [
     {
       "id": "01-parse-an-incident-event-ledger",
-      "title": "Parse an incident event ledger",
-      "summary": "Use one tab-separated record per event: stable ID, nonnegative second, event kind and message.",
+      "title": "解析事故事件台账",
+      "summary": "每个事件使用一条制表符分隔记录，包含稳定 ID、非负秒数、事件类型和消息。",
       "hours": 2,
       "language": "go",
       "difficulty": "starter",
       "concepts": [
-        "Split record",
-        "Parse time",
-        "Unique identity",
-        "Validated ledger"
+        "拆分记录",
+        "解析时间",
+        "唯一标识",
+        "已校验台账"
       ]
     },
     {
       "id": "02-build-a-stable-bounded-timeline",
-      "title": "Build a stable bounded timeline",
-      "summary": "Sort a copy by elapsed seconds and then ID to make tied timestamps deterministic.",
+      "title": "构建稳定且有界的时间线",
+      "summary": "对副本先按经过秒数、再按 ID 排序，使同时间戳事件的顺序确定。",
       "hours": 2,
       "language": "go",
       "difficulty": "core",
       "concepts": [
-        "Copy ledger",
-        "Horizon gate",
-        "Time sort",
-        "ID tie break"
+        "复制台账",
+        "时间上界检查",
+        "按时间排序",
+        "同时间戳按 ID 排序"
       ]
     },
     {
       "id": "03-require-evidence-for-each-claim",
-      "title": "Require evidence for each claim",
-      "summary": "A claim needs nonblank text and at least one distinct known event ID.",
+      "title": "为每项论断要求证据",
+      "summary": "论断需要非空白文本，以及至少一个已知且不重复的事件 ID。",
       "hours": 2,
       "language": "go",
       "difficulty": "core",
       "concepts": [
-        "Claim text",
-        "Evidence list",
-        "Known IDs",
-        "Provenance gate"
+        "论断文本",
+        "证据列表",
+        "已知 ID",
+        "来源校验"
       ]
     },
     {
       "id": "04-publish-a-deterministic-incident-packet",
-      "title": "Publish a deterministic incident packet",
-      "summary": "Render the validated timeline and claims with quoted message text and explicit references.",
+      "title": "发布确定性的事故材料包",
+      "summary": "渲染已校验的时间线和论断，并保留消息引文及明确引用。",
       "hours": 2,
       "language": "go",
       "difficulty": "core",
       "concepts": [
-        "Validate claims",
-        "Bound output",
-        "Order evidence",
-        "Publish packet"
+        "校验论断",
+        "限制输出",
+        "排列证据",
+        "发布材料包"
       ]
     }
   ],
@@ -107,14 +107,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by all reference-solution stages passing. Reference passes do not earn learner certificates."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "上游原始录屏：先记录起始代码失败，再记录参考实现全部阶段通过。参考实现通过不授予学习者证书。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect the output",
-      "caption": "Actual output from the local deterministic demo command. See the README for fixture and live-adapter limits."
+      "title": "检查输出（上游原始录屏）",
+      "caption": "上游原始录屏中的本地确定性演示实际输出。测试夹具及在线适配器限制见 README。"
     }
   ],
   "figures": true,

@@ -1,56 +1,58 @@
-# Require evidence for each claim
+# 为每项论断要求证据
 
-> claim cites e99 but ledger contains e1 -> invalid
+> 论断引用 e99，但台账只有 e1，判为无效
 
 **Type:** Build
 **Languages:** Go
-**Stage:** 3 of 4
-**Time:** ~2 hours
+**Stage:** 第 3 阶段，共 4 阶段
+**Time:** 约 2 小时
 
-## Distinguish a citation from a conclusion
+## 区分引用和结论
 
-A valid citation points to a distinct known event. That proves the source exists. It does not prove that the event logically establishes a causal claim. The composed review desk also checks exact quotations, keeps claims pending and requires an explicit reviewer and matching source hash for approved records.
+有效引用指向已知且不重复的事件，只能证明来源存在，不能证明该事件在逻辑上足以建立因果论断。组合后的审阅台还会校验逐字引文，保留待审阅论断，并要求已批准记录具有明确审阅者和匹配的来源哈希。
 
-## Work through one case
+## 推演一个用例
 
-The claim "An alert followed deployment" cites e1 and e2. Both IDs exist, so provenance passes. The stronger claim "Deployment caused the outage" can cite the same two IDs and still require investigation. A quote saying "database failed" is rejected when the source only says "latency high".
+论断“部署后出现了告警”引用 e1 和 e2。两个 ID 都存在，来源校验因此通过。更强的论断“部署导致了故障”即使引用相同 ID，也仍需调查。若来源只写了“latency high”，却引用“database failed”，必须拒绝该引文。
 
 ```figure
 pj-postmortem-writer-3
 ```
 
-## Your task
+译注：图表范围：这里只演示事件时间、引用和审批状态；不实际导入 JSONL、计算来源哈希或校验所有整数与文件写入边界。完整来源及批准检查由 Go 实现执行。
+
+## 你的任务
 
 ```go
 func Verify(claim Claim,events []Event)error
 ```
 
-Implement these public signatures in your workspace. Keep invalid input separate from a budget limit or state conflict. Preserve the original evidence or input record whenever an operation fails. Tests load your workspace directly, so implementing a different function in the checked-in solution does not advance your stage.
+在工作区中实现这些公开签名。区分无效输入、预算上限和状态冲突。操作失败时保留原始证据或输入记录。测试直接加载你的工作区，因此在已纳入版本库的参考实现中编写另一个函数，并不会推进你的阶段进度。
 
-## Run the tests
+## 运行测试
 
 ```bash
 python3 scripts/project_test.py postmortem-writer --stage 3 --path /tmp/postmortem-writer-work
 ```
 
-The stage checks Supported, Dangling, NoEvidence, Duplicate, Blank. Use the failing case to locate the invariant you violated. Passing the normal example alone does not establish the boundary behavior.
+本阶段检查 Supported、Dangling、NoEvidence、Duplicate、Blank。使用失败用例定位违反的不变条件；仅通过正常示例不足以说明边界行为。
 
-## Implementation hints
+## 实现提示
 
-Build a set of known event IDs and a separate set for evidence IDs within the claim. Reject blank claim text, missing evidence, duplicate citations and dangling references. Never fill in a missing source with a plausible substitute.
+构建已知事件 ID 集合，并为论断中的证据 ID 维护独立集合。拒绝空白论断、缺少证据、重复引用及悬空引用。绝不为缺失来源填入看似合理的替代项。
 
-Start with one valid record, then add the rejection case before optimizing. Keep source data unchanged on failure so the caller can diagnose what happened. Use the smallest function that expresses the boundary; an extra framework would hide the mechanism you are learning.
+先处理一个有效记录，再加入应拒绝的用例，之后才做优化。失败时保持源数据不变，便于调用方诊断。用能表达边界的最小函数实现；额外框架会掩盖当前要学习的机制。
 
-## Check your understanding
+## 检查理解
 
-Invent two different claims that cite the same events. Explain which checks your code can perform and which judgment remains with a reviewer. Why must an approved decision become stale when the underlying log changes?
+构造两项引用相同事件的不同论断。说明代码能够检查哪些内容，哪些判断仍需要审阅者完成。底层日志变化后，为什么已批准决策必须视为过期？
 
-Write your prediction before running the test. If the result surprises you, trace the input through validation, state construction and output. A passing reference implementation is a comparison tool; your own workspace must pass the cumulative grader to establish completion.
+运行测试前先写下预测。若结果出乎意料，沿校验、状态构建和输出逐步跟踪输入。通过测试的参考实现用于比较；只有自己的工作区通过累计评分，才能作为完成证据。
 
-## Use it with your own data
+## 使用自己的数据
 
-`--events FILE --review FILE --out DIRECTORY` produces index.html, packet.json and packet.txt. Run the supplied files with `--events ../examples/events.jsonl --review ../examples/review.json --out /tmp/incident-packet`. With no arguments, the CLI prints a small original fixture. Evidence checks establish source provenance; causal judgment and reviewer identity remain human responsibilities.
+`--events FILE --review FILE --out DIRECTORY` 会生成 index.html、packet.json 和 packet.txt。使用 `--events ../examples/events.jsonl --review ../examples/review.json --out /tmp/incident-packet` 运行随附文件。不传参数时，命令行程序打印一个小型原创夹具。证据检查确认来源；因果判断和审阅者身份仍需人工负责。
 
-## Sources
+## 来源
 
-[Google SRE postmortem practice](https://sre.google/workbook/postmortem-culture/).
+[Google SRE 事故复盘实践](https://sre.google/workbook/postmortem-culture/)。
