@@ -1,7 +1,7 @@
-// Memory Server cosine scoring kernel.
-// Read the vector contract in ../stages/03-hybrid-search/docs/en.md.
-// The process receives finite comma-separated vectors over stdin.
-// Rust stdlib only; compiled with rustc --edition 2021.
+// 记忆服务器的余弦评分内核。
+// 向量契约见 ../stages/03-hybrid-search/docs/en.md。
+// 进程经 stdin 接收有限数值组成、以逗号分隔的向量。
+// 仅用 Rust 标准库，使用 rustc --edition 2021 编译。
 use std::io::{self, Read};
 fn vector(line: &str) -> Result<Vec<f64>, String> {
     let out: Result<Vec<f64>, _> = line.split(',').map(|v| v.parse::<f64>()).collect();

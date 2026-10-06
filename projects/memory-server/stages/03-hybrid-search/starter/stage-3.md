@@ -1,1 +1,1 @@
-Implement stage 3: Score vectors in a real Rust process. Keep earlier behavior passing.
+实现第 3 阶段：在实际 Rust 进程中计算向量分数。保持前面阶段的行为通过测试。

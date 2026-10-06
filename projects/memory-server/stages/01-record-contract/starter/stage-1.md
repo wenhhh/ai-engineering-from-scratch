@@ -1,1 +1,1 @@
-Implement stage 1: Keep text, namespace and provenance together. Keep earlier behavior passing.
+实现第 1 阶段：同时保留文本、命名空间与来源。保持前面阶段的行为通过测试。

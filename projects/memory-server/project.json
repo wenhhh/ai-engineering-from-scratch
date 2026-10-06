@@ -1,12 +1,15 @@
 {
   "id": "memory-server",
-  "title": "Persistent Memory Server",
+  "title": "持久化记忆服务器（Persistent Memory Server）",
   "level": 3,
   "levelName": "Engineer",
-  "tagline": "A persistent memory workbench with revision history and one boundary for REST and MCP.",
-  "summary": "A persistent memory workbench with revision history and one boundary for REST and MCP. Set MEMORY_TOKEN in the environment and run node cli.ts --data-dir memory-data --serve --port 8788. REST and MCP share the same store; no token is written into files.",
+  "tagline": "带有修订历史的持久化记忆工作台，为 REST 和 MCP 提供同一套访问边界。",
+  "summary": "带有修订历史的持久化记忆工作台，为 REST 和 MCP 提供同一套访问边界。 在环境中设置 MEMORY_TOKEN，然后运行 node cli.ts --data-dir memory-data --serve --port 8788。REST 和 MCP 共用同一个存储；令牌不会写入文件。",
   "hours": 8,
-  "languages": ["TypeScript", "Rust"],
+  "languages": [
+    "TypeScript",
+    "Rust"
+  ],
   "status": "ready",
   "source": "core",
   "author": {
@@ -14,32 +17,38 @@
     "github": "rohitg00"
   },
   "skills": [
-    "Keep text, namespace and provenance together",
-    "Serialize revisioned writes",
-    "Score vectors in a real Rust process",
-    "Expose REST and MCP tools"
+    "同时保留文本、命名空间与来源",
+    "串行执行带修订版的写入",
+    "在实际 Rust 进程中计算向量分数",
+    "提供 REST 与 MCP 工具"
   ],
   "prerequisites": [
-    "Node 22.18+, Rust 2021 and Python 3 for the grader",
-    "promises, append logs, HTTP, namespaces, revisions and vector dot products."
+    "评分器需要 Node 22.18+、Rust 2021 和 Python 3",
+    "掌握 Promise、追加日志、HTTP、命名空间、修订版和向量点积。"
   ],
-  "youWillBuild": "A persistent memory workbench with revision history and one boundary for REST and MCP.",
+  "youWillBuild": "带有修订历史的持久化记忆工作台，为 REST 和 MCP 提供同一套访问边界。",
   "usefulFor": [
-    "Set MEMORY_TOKEN in the environment and run node cli.ts --data-dir memory-data --serve --port 8788. REST and MCP share the same store; no token is written into files."
+    "在环境中设置 MEMORY_TOKEN，然后运行 node cli.ts --data-dir memory-data --serve --port 8788。REST 和 MCP 共用同一个存储；令牌不会写入文件。"
   ],
   "demo": {
-    "command": ["node", "demo-persistent.ts"],
+    "command": [
+      "node",
+      "demo-persistent.ts"
+    ],
     "cwd": "solution"
   },
   "stages": [
     {
       "id": "01-record-contract",
-      "title": "Keep text, namespace and provenance together",
-      "summary": "Every memory needs a bounded id, namespace, text and source locator. Never return a detached string without its provenance. The small feature-hashing embedding maps normalized terms into a fixed vector; it is a deterministic lexical projection, not a pretrained semantic model. Hash collisions are expected and explain why lexical evidence remains part of retrieval.",
+      "title": "同时保留文本、命名空间与来源",
+      "summary": "每条记忆都需要有长度边界的 id、命名空间、文本和来源定位信息。不要返回与来源脱离的孤立字符串。小型特征哈希嵌入将规范化词项映射到固定向量，是确定性的词汇投影，不是预训练语义模型。哈希碰撞在预期之中，因此检索仍需保留词汇证据。",
       "hours": 2,
       "language": "typescript",
-      "languageWhy": "TypeScript provides typed memory records; runtime validation protects JSON inputs.",
-      "concepts": ["validateMemory", "embed"],
+      "languageWhy": "TypeScript 提供带类型的记忆记录，运行时校验保护 JSON 输入。",
+      "concepts": [
+        "validateMemory",
+        "embed"
+      ],
       "difficulty": "starter",
       "runner": [
         "node",
@@ -47,18 +56,24 @@
         "--test",
         "{tests}/stage.test.ts"
       ],
-      "requires": ["node", "rustc"],
+      "requires": [
+        "node",
+        "rustc"
+      ],
       "timeout": 90,
       "figure": "pj-memory-server-1"
     },
     {
       "id": "02-durable-log",
-      "title": "Serialize revisioned writes",
-      "summary": "Load a versioned event log and reconstruct the latest record for each namespace/id pair. An update must name its expected revision. Serialize writes so two callers racing from revision zero cannot both succeed. Append before mutating the in-memory map. This is a single-process store: append completion is not a power-loss durability guarantee, and multiple server processes require an external lock or database.",
+      "title": "串行执行带修订版的写入",
+      "summary": "加载带版本的事件日志，为每个 namespace/id 组合重建最新记录。更新必须声明预期修订版。将写入串行化，防止两个调用方同时从修订版零开始竞争，却都成功。先追加日志，再修改内存映射。这是单进程存储：追加完成不保证断电持久性；多个服务器进程需要外部锁或数据库。",
       "hours": 2,
       "language": "typescript",
-      "languageWhy": "Promises serialize local writes while JSONL makes the durable history inspectable.",
-      "concepts": ["MemoryStore.put", "MemoryStore.list"],
+      "languageWhy": "Promise 将本地写入串行化，JSONL 让持久化历史可以检查。",
+      "concepts": [
+        "MemoryStore.put",
+        "MemoryStore.list"
+      ],
       "difficulty": "core",
       "runner": [
         "node",
@@ -66,18 +81,24 @@
         "--test",
         "{tests}/stage.test.ts"
       ],
-      "requires": ["node", "rustc"],
+      "requires": [
+        "node",
+        "rustc"
+      ],
       "timeout": 90,
       "figure": "pj-memory-server-2"
     },
     {
       "id": "03-hybrid-search",
-      "title": "Score vectors in a real Rust process",
-      "summary": "Compile score.rs with the standard Rust toolchain and send query and document vectors over stdin. Compute cosine similarity, returning zero for a zero-norm vector. Combine 60 percent lexical query coverage with 40 percent cosine score and use ids to break ties. Test dimensions and finite values before crossing the process boundary. The Rust binary is compiled into a private temporary directory and removed on normal process exit.",
+      "title": "在实际 Rust 进程中计算向量分数",
+      "summary": "使用标准 Rust 工具链编译 score.rs，经 stdin 传送查询和文档向量。计算余弦相似度，零范数向量返回零。将 60% 的词汇查询覆盖率与 40% 的余弦分数组合，分数相同时用 id 决定顺序。跨越进程边界前检查维度及有限数值。Rust 二进制编译到私有临时目录，并在进程正常退出时清除。",
       "hours": 2,
       "language": "typescript",
-      "languageWhy": "Rust handles the numerical kernel through a narrow line protocol; TypeScript owns retrieval and provenance.",
-      "concepts": ["cosineScores", "MemoryStore.search"],
+      "languageWhy": "Rust 通过简洁的行协议处理数值内核；TypeScript 负责检索和来源记录。",
+      "concepts": [
+        "cosineScores",
+        "MemoryStore.search"
+      ],
       "difficulty": "core",
       "runner": [
         "node",
@@ -85,20 +106,28 @@
         "--test",
         "{tests}/stage.test.ts"
       ],
-      "requires": ["node", "rustc"],
+      "requires": [
+        "node",
+        "rustc"
+      ],
       "timeout": 90,
       "figure": "pj-memory-server-3"
     },
     {
       "id": "04-transports",
-      "title": "Expose REST and MCP tools",
-      "summary": "Bind a local server, require a bearer token, bound request bodies, and implement health, REST writes/search and the MCP initialization/tools subset over JSON-RPC POST. Tool execution failures use isError inside a successful JSON-RPC response; unknown protocol methods use a JSON-RPC error. This is a teaching subset without sessions, streaming or production authentication. Test actual HTTP bytes so serialization cannot drop source or revision.",
+      "title": "提供 REST 与 MCP 工具",
+      "summary": "绑定本地服务器，要求持有者令牌，限制请求体，并通过 JSON-RPC POST 实现健康检查、REST 写入／搜索，以及 MCP 初始化／工具子集。工具执行失败在成功的 JSON-RPC 响应中使用 isError；未知协议方法使用 JSON-RPC 错误。这是教学子集，不提供会话、流式传输或生产级认证。通过实际 HTTP 字节测试，防止序列化丢失来源或修订版。",
       "hours": 2,
       "language": "typescript",
-      "languageWhy": "Node HTTP serves the same MemoryStore methods across two wire formats.",
-      "concepts": ["createMemoryServer"],
+      "languageWhy": "Node HTTP 经两种通信格式提供同一组 MemoryStore 方法。",
+      "concepts": [
+        "createMemoryServer"
+      ],
       "difficulty": "core",
-      "requires": ["node", "rustc"],
+      "requires": [
+        "node",
+        "rustc"
+      ],
       "timeout": 90,
       "figure": "pj-memory-server-4",
       "runners": [
@@ -115,7 +144,9 @@
         {
           "language": "python",
           "optional": true,
-          "requires": ["python:mcp"],
+          "requires": [
+            "python:mcp"
+          ],
           "argv": [
             "{python}",
             "-m",
@@ -134,14 +165,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by all reference-solution stages passing. Reference passes do not earn learner certificates."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "上游原始录屏：先记录起始代码失败，再记录参考实现全部阶段通过。参考实现通过不授予学习者证书。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect the output",
-      "caption": "Actual output from the local deterministic demo command. See the README for fixture and live-adapter limits."
+      "title": "检查输出（上游原始录屏）",
+      "caption": "上游原始录屏中的本地确定性演示实际输出。测试夹具及在线适配器限制见 README。"
     }
   ]
 }

@@ -1,3 +1,4 @@
+// 使用持久化目录读写与查询记忆；令牌只从环境读取，不打印或写入文件。
 import { MemoryStore, createMemoryServer } from "./main.ts";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
@@ -61,7 +62,7 @@ if (values.history) {
         .replaceAll(">", "&gt;");
     await writeFile(
       values.html,
-      '<!doctype html><meta charset="utf-8"><title>Memory revisions</title><h1>Source and revision comparison</h1><table><tr><th>Revision</th><th>Source</th><th>Text</th></tr>' +
+      '<!doctype html><meta charset="utf-8"><title>记忆修订历史</title><h1>来源与修订版比较</h1><table><tr><th>修订版</th><th>来源</th><th>文本</th></tr>' +
         history
           .map(
             (r: any) =>

@@ -1,1 +1,1 @@
-Implement stage 2: Serialize revisioned writes. Keep earlier behavior passing.
+实现第 2 阶段：串行执行带修订版的写入。保持前面阶段的行为通过测试。

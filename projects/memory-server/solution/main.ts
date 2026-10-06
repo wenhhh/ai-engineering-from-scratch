@@ -1,8 +1,10 @@
 /*
- * Persistent Memory Server reference implementation.
- * Follow stages in projects/memory-server/stages/.
- * The demo is deterministic and requires no provider credentials.
- * Protocol references are listed in the project README.
+ * 持久化记忆服务器参考实现。
+ * 按 projects/memory-server/stages/ 中的阶段学习。
+ * 演示无需外部服务商凭据；协议参考见项目 README。
+ * 词汇分词仅匹配 a-z 与数字；纯中文查询不会产生非零检索分数。
+ * 共享令牌不提供分命名空间授权；JSONL 只支持单写入进程。
+ * 协议描述、样本、错误和数值保留原契约。
  */
 import { pathToFileURL } from "node:url";
 import path from "node:path";

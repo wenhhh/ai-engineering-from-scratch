@@ -1,16 +1,16 @@
 (function () {
   "use strict";
   const controls = [
-    { key: "query", label: "Query", type: "text", value: "cache policy" },
+    { key: "query", label: "查询", type: "text", value: "cache policy" },
     {
       key: "text",
-      label: "Memory text",
+      label: "记忆文本",
       type: "text",
       value: "cache policy expires quickly",
     },
     {
       key: "revision",
-      label: "Stored revision",
+      label: "已存修订版",
       type: "range",
       value: 1,
       min: 0,
@@ -19,7 +19,7 @@
     },
     {
       key: "expected",
-      label: "Caller expected revision",
+      label: "调用方预期修订版",
       type: "range",
       value: 1,
       min: 0,
@@ -28,7 +28,7 @@
     },
     {
       key: "namespace",
-      label: "Namespace differs",
+      label: "命名空间不同",
       type: "checkbox",
       value: false,
     },
@@ -60,21 +60,21 @@
     return {
       summary:
         v.expected === v.revision
-          ? "Write may append revision " + (v.revision + 1)
-          : "Reject stale write before append",
+          ? "写入可追加修订版 " + (v.revision + 1)
+          : "追加前拒绝过期写入",
       metrics: [
-        { label: "Lexical coverage", value: lex.toFixed(3) },
-        { label: "Cosine of feature hashes", value: cos.toFixed(3) },
-        { label: "Returned score", value: score.toFixed(3) },
+        { label: "词汇覆盖率", value: lex.toFixed(3) },
+        { label: "特征哈希的余弦相似度", value: cos.toFixed(3) },
+        { label: "返回分数", value: score.toFixed(3) },
       ],
       bars: [
         {
-          label: "Lexical contribution",
+          label: "词汇部分贡献",
           value: v.namespace ? 0 : 0.6 * lex,
           max: 1,
         },
         {
-          label: "Cosine contribution",
+          label: "余弦部分贡献",
           value: v.namespace ? 0 : 0.4 * cos,
           max: 1,
         },
@@ -85,21 +85,21 @@
     "pj-memory-server-1",
     Object.assign(
       {
-        title: "Keep text, namespace and provenance together",
+        title: "同时保留文本、命名空间与来源",
         steps: [
-          { label: "Input contract", detail: "validateMemory, embed" },
+          { label: "输入契约", detail: "validateMemory, embed" },
           {
-            label: "Keep text, namespace and provenance together",
+            label: "同时保留文本、命名空间与来源",
             detail:
-              "Every memory needs a bounded id, namespace, text and source locator. Never return a detached string without its provenance. The small feature-hashing embedding maps normalized terms into a fixed vector; it is a deterministic lexical projection, not a pretrained semantic model. Hash collisions are expected and explain why lexical evidence remains part of retrieval.",
+              "每条记忆都需要有长度边界的 id、命名空间、文本和来源定位信息。不要返回与来源脱离的孤立字符串。小型特征哈希嵌入将规范化词项映射到固定向量，是确定性的词汇投影，不是预训练语义模型。哈希碰撞在预期之中，因此检索仍需保留词汇证据。",
           },
           {
-            label: "Observe the result",
+            label: "观察结果",
             detail:
-              "The vector has 32 buckets, while each record retains a readable source locator.",
+              "向量包含 32 个桶，每条记录同时保留可阅读的来源定位信息。",
           },
         ],
-        caption: "Advance to inspect the boundary before the next effect.",
+        caption: "继续前进，在下一次副作用发生前检查边界。 图表与实现均只按英文字符和数字分词，纯中文查询没有非零检索分数。本图不执行 Rust 编译、文件持久化或 HTTP；实际行为由对应阶段测试验证。",
       },
       { lab: { controls, calculate } },
     ),
@@ -108,24 +108,24 @@
     "pj-memory-server-2",
     Object.assign(
       {
-        title: "Serialize revisioned writes",
+        title: "串行执行带修订版的写入",
         steps: [
           {
-            label: "Input contract",
+            label: "输入契约",
             detail: "MemoryStore.put, MemoryStore.list",
           },
           {
-            label: "Serialize revisioned writes",
+            label: "串行执行带修订版的写入",
             detail:
-              "Load a versioned event log and reconstruct the latest record for each namespace/id pair. An update must name its expected revision. Serialize writes so two callers racing from revision zero cannot both succeed. Append before mutating the in-memory map. This is a single-process store: append completion is not a power-loss durability guarantee, and multiple server processes require an external lock or database.",
+              "加载带版本的事件日志，为每个 namespace/id 组合重建最新记录。更新必须声明预期修订版。将写入串行化，防止两个调用方同时从修订版零开始竞争，却都成功。先追加日志，再修改内存映射。这是单进程存储：追加完成不保证断电持久性；多个服务器进程需要外部锁或数据库。",
           },
           {
-            label: "Observe the result",
+            label: "观察结果",
             detail:
-              "Two concurrent creates return one success and one revision conflict; reopening recovers the successful record.",
+              "两个并发创建返回一次成功和一次修订冲突；重新打开存储可恢复成功记录。",
           },
         ],
-        caption: "Advance to inspect the boundary before the next effect.",
+        caption: "继续前进，在下一次副作用发生前检查边界。 图表与实现均只按英文字符和数字分词，纯中文查询没有非零检索分数。本图不执行 Rust 编译、文件持久化或 HTTP；实际行为由对应阶段测试验证。",
       },
       { lab: { controls, calculate } },
     ),
@@ -134,24 +134,24 @@
     "pj-memory-server-3",
     Object.assign(
       {
-        title: "Score vectors in a real Rust process",
+        title: "在实际 Rust 进程中计算向量分数",
         steps: [
           {
-            label: "Input contract",
+            label: "输入契约",
             detail: "cosineScores, MemoryStore.search",
           },
           {
-            label: "Score vectors in a real Rust process",
+            label: "在实际 Rust 进程中计算向量分数",
             detail:
-              "Compile score.rs with the standard Rust toolchain and send query and document vectors over stdin. Compute cosine similarity, returning zero for a zero-norm vector. Combine 60 percent lexical query coverage with 40 percent cosine score and use ids to break ties. Test dimensions and finite values before crossing the process boundary. The Rust binary is compiled into a private temporary directory.",
+              "使用标准 Rust 工具链编译 score.rs，经 stdin 传送查询和文档向量。计算余弦相似度，零范数向量返回零。将 60% 的词汇查询覆盖率与 40% 的余弦分数组合，分数相同时用 id 决定顺序。跨越进程边界前检查维度及有限数值。Rust 二进制编译到私有临时目录。",
           },
           {
-            label: "Observe the result",
+            label: "观察结果",
             detail:
-              "The Rust kernel scores identical vectors as 1.0 and search returns the matching memory with its source intact.",
+              "Rust 内核对相同向量给出 1.0；搜索返回匹配记忆，并完整保留来源。",
           },
         ],
-        caption: "Advance to inspect the boundary before the next effect.",
+        caption: "继续前进，在下一次副作用发生前检查边界。 图表与实现均只按英文字符和数字分词，纯中文查询没有非零检索分数。本图不执行 Rust 编译、文件持久化或 HTTP；实际行为由对应阶段测试验证。",
       },
       { lab: { controls, calculate } },
     ),
@@ -160,21 +160,21 @@
     "pj-memory-server-4",
     Object.assign(
       {
-        title: "Expose REST and MCP tools",
+        title: "提供 REST 与 MCP 工具",
         steps: [
-          { label: "Input contract", detail: "createMemoryServer" },
+          { label: "输入契约", detail: "createMemoryServer" },
           {
-            label: "Expose REST and MCP tools",
+            label: "提供 REST 与 MCP 工具",
             detail:
-              "Bind a local server, require a bearer token, bound request bodies, and implement health, REST writes/search and the MCP initialization/tools subset over JSON-RPC POST. Tool execution failures use isError inside a successful JSON-RPC response; unknown protocol methods use a JSON-RPC error. This is a teaching subset without sessions, streaming or production authentication. Test actual HTTP bytes so serialization cannot drop source or revision.",
+              "绑定本地服务器，要求持有者令牌，限制请求体，并通过 JSON-RPC POST 实现健康检查、REST 写入／搜索，以及 MCP 初始化／工具子集。工具执行失败在成功的 JSON-RPC 响应中使用 isError；未知协议方法使用 JSON-RPC 错误。这是教学子集，不提供会话、流式传输或生产级认证。通过实际 HTTP 字节测试，防止序列化丢失来源或修订版。",
           },
           {
-            label: "Observe the result",
+            label: "观察结果",
             detail:
-              "The demo performs an actual REST write and MCP search over loopback, then prints source, revision and score.",
+              "演示通过回环地址执行实际 REST 写入和 MCP 搜索，再打印来源、修订版与分数。",
           },
         ],
-        caption: "Advance to inspect the boundary before the next effect.",
+        caption: "继续前进，在下一次副作用发生前检查边界。 图表与实现均只按英文字符和数字分词，纯中文查询没有非零检索分数。本图不执行 Rust 编译、文件持久化或 HTTP；实际行为由对应阶段测试验证。",
       },
       { lab: { controls, calculate } },
     ),

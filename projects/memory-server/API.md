@@ -1,8 +1,8 @@
-# Public implementation contract
+# 公开实现契约
 
-Set MEMORY_TOKEN in the environment and run node cli.ts --data-dir memory-data --serve --port 8788. REST and MCP share the same store; no token is written into files.
+在环境中设置 MEMORY_TOKEN，然后运行 node cli.ts --data-dir memory-data --serve --port 8788。REST 和 MCP 共用同一个存储；令牌不会写入文件。
 
-Use one writer process per data directory. Appended JSONL is restart persistence, not a power-loss or multi-process transaction guarantee. Hashed lexical vectors are not semantic embeddings. MCP HTTP is a documented tools subset without streaming or sessions.
+每个数据目录只使用一个写入进程。追加式 JSONL 提供重启后的恢复能力，不保证断电持久性或跨进程事务。基于哈希的词汇向量不属于语义嵌入。MCP HTTP 实现的是文档说明的工具子集，不含流式传输或会话。
 
 ### main.ts
 
@@ -13,6 +13,6 @@ export function cosineScores(query: number[], vectors: number[][]): number[]
 export function createMemoryServer(store: MemoryStore, token: string)
 ```
 
-Record and class interfaces are supplied in the starter. Methods deliberately throw until implemented.
+起始代码已提供记录与类的接口。方法在完成实现之前会故意抛出异常。
 
-The stage tests specify ordinary results and rejected inputs. Do not replace the learner imports with reference imports. The final stage also runs the supplied input driver against your cumulative implementation.
+阶段测试规定正常结果与应拒绝的输入。不要将学习者实现的导入替换为参考实现。最终阶段还会使用随附输入驱动程序运行你的累计实现。

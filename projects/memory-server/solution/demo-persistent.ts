@@ -1,3 +1,4 @@
+// 以不同子进程验证日志重启恢复；仅操作本演示创建的临时目录，退出后清理。
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

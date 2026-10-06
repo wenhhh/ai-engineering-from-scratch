@@ -1,40 +1,42 @@
-# Score vectors in a real Rust process
+# 在实际 Rust 进程中计算向量分数
 
-Stage 3 of 4. Read the [project prerequisites](../../../README.md) before starting; this stage builds on the preceding contracts.
+第 3 阶段，共 4 阶段。开始前阅读[项目先修要求](../../../README.md)；本阶段建立在此前契约之上。
 
-## What changes
+## 本阶段变化
 
-Compile score.rs with the standard Rust toolchain and send query and document vectors over stdin. Compute cosine similarity, returning zero for a zero-norm vector. Combine 60 percent lexical query coverage with 40 percent cosine score and use ids to break ties. Test dimensions and finite values before crossing the process boundary. Compile the Rust binary into a private temporary directory and remove it on normal process exit. Never trust an executable already present at a predictable shared temporary path.
+使用标准 Rust 工具链编译 score.rs，经 stdin 传送查询和文档向量。计算余弦相似度，零范数向量返回零。将 60% 的词汇查询覆盖率与 40% 的余弦分数组合，分数相同时用 id 决定顺序。跨越进程边界前，检查维度及数值是否有限。将 Rust 二进制编译到私有临时目录，并在进程正常退出时清除它。绝不信任预先出现在可预测共享临时路径上的可执行文件。
 
-The boundary for this stage is `cosineScores, MemoryStore.search`. Keep earlier stage behavior intact: the final grader runs every stage against the same workspace.
+本阶段的接口边界为 `cosineScores, MemoryStore.search`。保持前面阶段的行为不变：最终评分器会在同一个工作区运行所有阶段。
 
-## Work through one concrete case
+## 推演一个具体用例
 
-Query vector[1,1] and document[1,0] have cosine 1/sqrt(2), about 0.707. With lexical coverage 0.5, the hybrid score is0.6*0.5+0.4*0.707, about 0.583.
+查询向量 [1,1] 与文档向量 [1,0] 的余弦相似度为 1/sqrt(2)，约 0.707。词汇覆盖率为 0.5 时，混合分数为 0.6*0.5+0.4*0.707，约 0.583。
 
 ```figure
 pj-memory-server-3
 ```
 
-Change the lab inputs and calculate the result before reading its metrics. The figure computes from those inputs; the implementation tests below remain the source of completion evidence.
+译注：图表与实现均只按英文字符和数字分词，纯中文查询没有非零检索分数。本图不执行 Rust 编译、文件持久化或 HTTP；实际行为由对应阶段测试验证。
 
-## Implement the contract
+修改实验输入，先自行计算结果，再阅读指标。图表根据这些输入计算；实现是否完成，仍以下方测试为证据。
 
-Implement `cosineScores, MemoryStore.search` in your workspace `main.ts`. Read the exported types in the reference only after attempting the contract. Preserve the starter's public names so tests can call your implementation. Return structured values instead of printing inside the core function; the CLI prints the final result.
+## 实现契约
 
-Use the [public API contract](../../../API.md) and the typed starter signatures. Return values from core functions and let the supplied driver own file input, argument parsing and presentation.
+在工作区的 `main.ts` 中实现 `cosineScores, MemoryStore.search`。先尝试完成契约，再查阅参考实现导出的类型。保留起始代码的公开名称，便于测试调用你的实现。核心函数应返回结构化值，不在内部打印；最终结果由命令行程序打印。
 
-Validate finite, equal-length vectors before sending comma-separated rows to Rust. Treat zero norm as score 0 and check the real subprocess result count.
+使用[公开 API 契约](../../../API.md)和带类型的起始签名。核心函数负责返回值；文件输入、参数解析与展示由随附驱动程序负责。
 
-## Verify and inspect
+向 Rust 发送逗号分隔的行之前，先校验向量数值有限且维度相等。零范数的分数按 0 处理，并检查实际子进程返回的结果数量。
 
-From the repository root, initialize once with `python3 scripts/project_test.py memory-server --init learning-artifacts/memory-server`. Then grade cumulatively:
+## 验证与检查
+
+从仓库根目录执行一次 `python3 scripts/project_test.py memory-server --init learning-artifacts/memory-server` 完成初始化，再进行累计评分：
 
 ```bash
 python3 scripts/project_test.py memory-server --stage 3 --path learning-artifacts/memory-server --strict
 ```
 
-A fresh workspace should fail until you implement the contract. After every stage is complete, run your actual artifact from the supplied sample:
+在完成契约之前，全新工作区应当失败。完成全部阶段后，使用随附样本运行你的实际交付物：
 
 ```bash
 cd learning-artifacts/memory-server
@@ -43,15 +45,15 @@ node cli.ts --data-dir memory-data --query "cache policy"
 node cli.ts --data-dir memory-data --history cache-policy
 ```
 
-## Investigate the failure boundary
+## 探究失败边界
 
-Change the query in the lab and inspect both contributions. A high hash cosine with no literal overlap may be a collision, not semantic support.
-
-
+修改实验查询，查看两部分分数的贡献。哈希余弦分数很高却没有字面重叠，可能源于碰撞，不代表语义支持。
 
 
-## References
 
-[MCP tools specification](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)
-[Rust standard library](https://doc.rust-lang.org/std/)
+
+## 参考资料
+
+[MCP 工具规范](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)
+[Rust 标准库](https://doc.rust-lang.org/std/)
 [Node HTTP API](https://nodejs.org/api/http.html)

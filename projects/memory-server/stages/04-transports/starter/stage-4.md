@@ -1,1 +1,1 @@
-Implement stage 4: Expose REST and MCP tools. Keep earlier behavior passing.
+实现第 4 阶段：提供 REST 与 MCP 工具。保持前面阶段的行为通过测试。
