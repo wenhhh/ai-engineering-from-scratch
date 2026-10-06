@@ -1,9 +1,7 @@
-"""Model interface with a replay cassette and an optional live client.
-
-Lesson: projects/research-report-agent/stages/03-plan-the-research/docs/en.md
-Tests use ReplayModel only. LiveModel talks to any chat-completions-compatible
-/chat/completions endpoint and is never required. Stdlib only.
-"""
+"""模型接口，包含回放记录与可选在线客户端。
+测试只使用 ReplayModel。LiveModel 访问 chat-completions 兼容的 /chat/completions 端点，
+不是必需依赖。仅使用标准库；在线端点、安全策略与网络故障需另行验证。
+配套课程：projects/research-report-agent/stages/03-plan-the-research/docs/en.md"""
 
 import hashlib
 import json

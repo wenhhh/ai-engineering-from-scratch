@@ -1,9 +1,7 @@
-"""Command line entry point for the Research Report Agent.
-
-Lesson: projects/research-report-agent/README.md
-Usage: python3 solution/run_report.py "question" --out out/
-       python3 solution/run_report.py --eval heldout/questions.json [--code DIR]
-"""
+"""研究报告智能体的命令行入口。
+用法：python3 solution/run_report.py "question" --out out/
+      python3 solution/run_report.py --eval heldout/questions.json [--code DIR]
+配套课程：projects/research-report-agent/README.md"""
 
 import argparse
 import json
@@ -16,33 +14,33 @@ DEFAULT_CORPUS = HERE.parent / "fixtures" / "corpus"
 
 def parse_args(argv):
     parser = argparse.ArgumentParser(
-        description="Generate a cited research report from a local corpus."
+        description="从本地语料生成带引用的研究报告。"
     )
-    parser.add_argument("question", nargs="?", help="research question")
+    parser.add_argument("question", nargs="?", help="研究问题")
     parser.add_argument(
-        "--corpus", default=str(DEFAULT_CORPUS), help="directory of markdown documents"
+        "--corpus", default=str(DEFAULT_CORPUS), help="Markdown 文档目录"
     )
     parser.add_argument(
-        "--out", default="out", help="output directory for report.html and trace.json"
+        "--out", default="out", help="report.html 与 trace.json 的输出目录"
     )
     parser.add_argument(
         "--eval",
         dest="eval_path",
-        help="score a questions.json file instead of one question",
+        help="对 questions.json 评分，而非处理单个问题",
     )
     parser.add_argument(
         "--code",
         default=str(HERE),
-        help="directory holding the report_agent package to run",
+        help="待运行 report_agent 包所在目录",
     )
     parser.add_argument(
         "--model",
         choices=["rules", "replay", "live"],
         default="rules",
-        help="planner adapter; writing remains extractive",
+        help="规划适配器；写作仍为抽取式",
     )
-    parser.add_argument("--cassette", help="recorded planner cassette for replay")
-    parser.add_argument("--compare", help="previous report.json for the same question")
+    parser.add_argument("--cassette", help="供回放的规划调用记录")
+    parser.add_argument("--compare", help="相同问题的上一份 report.json")
     args = parser.parse_args(argv)
     if not args.eval_path and not args.question:
         parser.error("give a question or --eval")

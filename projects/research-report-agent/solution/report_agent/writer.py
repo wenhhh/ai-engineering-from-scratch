@@ -1,9 +1,6 @@
-"""Cited writer: compose report sections only from retrieved snippets.
-
-Lesson: projects/research-report-agent/stages/04-write-with-citations/docs/en.md
-The writer is extractive, so every sentence is a snippet plus its citation.
-A model-backed writer can replace it later without changing the contract.
-"""
+"""带引用写作器：仅使用检索片段组织报告章节。
+采用抽取式写作，每句为来源片段加引用；后续可换用模型写作器，同时保持契约。
+配套课程：projects/research-report-agent/stages/04-write-with-citations/docs/en.md"""
 
 from dataclasses import dataclass, field
 

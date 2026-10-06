@@ -1,28 +1,28 @@
-# Verify every claim
+# 验证每项论断
 
-> A citation is a claim about a claim. Check it, and let the harness decide when the run is done.
+> 引用本身也作出了一项断言：来源支持论断。检查这层关系，再由执行框架决定何时结束运行。
 
 **Type:** Build
 **Languages:** Python
-**Stage:** 5 of 7 (core)
-**Time:** ~2 hours
+**Stage:** 第 5 阶段，共 7 阶段（core）
+**Time:** 约 2 小时
 
-## What you build
+## 构建目标
 
-`report_agent/critic.py`:
+`report_agent/critic.py`：
 
-- `support_score(sentence, snippet_text)` returns a score and a reason.
-- `review(markdown, snippets)` returns one `Verdict` per sentence.
-- `apply_verdicts(report, verdicts)` drops unsupported sentences.
-- `Budget` limits steps and tokens, and `decide_state` picks the terminal state: `completed`, `needs_review` or `failed`.
+- `support_score(sentence, snippet_text)` 返回得分与原因。
+- `review(markdown, snippets)` 为每个句子返回一个 `Verdict`。
+- `apply_verdicts(report, verdicts)` 删除没有支持的句子。
+- `Budget` 限制步骤与词元，`decide_state` 决定终止状态：`completed`、`needs_review` 或 `failed`。
 
-## Why it matters
+## 为什么重要
 
-Your writer in stage 4 is honest because it copies. The moment a model writes the prose, citations drift: a name gets swapped, a "not" disappears, a number changes, or a real snippet gets attached to a claim it never made. A second pass checks the cited evidence independently of the writer. A marker resolving to a source is a syntactic guarantee; source support is a separate judgment.
+第 4 阶段写作器通过复制维持来源一致性。一旦让模型写作，引用就可能偏离：名称被替换、not 被遗漏、数字被修改，或真实片段被附到其没有表达过的论断。独立于写作器的第二轮检查负责核查引用证据。标记能解析到来源只是语法保证，来源是否支持论断仍需单独判断。
 
-The checked-in public fixture file `heldout/poisoned_drafts.json` contains drafts with each of these attacks, plus faithful paraphrases that must pass. The legacy folder name does not make these hidden tests. Your critic has to catch the first without flagging the second.
+已签入的公开夹具 `heldout/poisoned_drafts.json` 包含上述各种篡改草稿，也包含应当通过的忠实改写。目录名是历史遗留，不能因此把这些测试说成隐藏测试。评审器需要识别前者，同时避免误报后者。
 
-## Support, in three rules
+## 三条支持规则
 
 ```python
 def support_score(sentence, snippet_text):
@@ -31,42 +31,44 @@ def support_score(sentence, snippet_text):
     # 3. otherwise: share of the claim's content tokens found in the source
 ```
 
-| Attack | Rule that catches it |
+| 篡改方式 | 识别规则 |
 |---|---|
-| "The Hypervisor component intercepts system calls" cited to an interceptor sentence | Hypervisor is a strict term missing from the source |
-| "Denylists are a security boundary" cited to "Denylists are not a security boundary." | negation differs |
-| "allows 5 destinations" cited to "allows 10 destinations" | the number 5 is missing |
-| A real snippet attached to an unrelated claim | low overlap or a negation mismatch |
-| A sentence with no marker, or a marker to `S9` | uncited or dangling |
+| “The Hypervisor component intercepts system calls” 引用描述 interceptor 的句子 | Hypervisor 是来源中缺失的严格词项 |
+| “Denylists are a security boundary” 引用“Denylists are not a security boundary.” | 否定不同 |
+| “allows 5 destinations” 引用“allows 10 destinations” | 数字 5 缺失 |
+| 将真实片段附到无关论断 | 词汇重叠低，或否定不匹配 |
+| 句子没有标记，或标记指向 `S9` | uncited 或 dangling |
 
-Strict terms are words with digits, words with a capital after the first letter (`microVMs`), and capitalized words after the first position. Lexical checks are crude, but they are fast, free and explainable. They also set the bar a model-based judge has to beat.
+严格词项包括带数字的词、首字母之后仍含大写字母的词（如 `microVMs`），以及非首位出现的大写开头单词。词汇检查较粗糙，但快速、无需调用费用且便于解释，也为模型评审器设定了需要超越的基线。
 
-## Budgets and terminal states
+## 预算与终止状态
 
-The model never decides when the run is over. The harness does:
+运行是否结束由执行框架决定，不交给模型决定：
 
 ```python
 budget = Budget(max_steps=50, max_tokens=20000)
 budget.charge("plan", estimate_tokens(question))   # raises BudgetExceeded when over
 ```
 
-| State | When |
+| 状态 | 条件 |
 |---|---|
-| `completed` | every sentence is supported |
-| `needs_review` | some sentences were dropped |
-| `failed` | the budget ran out, or nothing was supported |
+| `completed` | 每个句子均有支持 |
+| `needs_review` | 有部分句子被删除 |
+| `failed` | 预算耗尽，或没有任何句子获得支持 |
 
-A run that says `needs_review` is not a failure. It is a report that tells a human exactly where to look.
+`needs_review` 不等于整体失败，它明确告诉人工审阅者哪里需要检查。
 
 ```figure
 pj-rra-critic
 ```
 
-## Follow the mechanism
+译注：图表勘误：评分控件使用 0.5／0.25／0.25 权重且缺少标注时返回不可用；本项目实际评分器采用 0.4／0.3／0.3，并将缺少来源或事实标注的项默认设为 1。静态评审图仍显示“completed · 2 sentences dropped”，与实际有删除项时的 needs_review 状态不符。这里只翻译说明，保留原计算与图例，并以运行测试为准。
 
-Lexical overlap is a heuristic, not an entailment model. A copied false source can pass, and a faithful paraphrase can fail. Keep the score, threshold and rejection reason in each verdict so a later semantic judge can be compared with this baseline rather than silently replacing it.
+## 跟随执行机制
 
-## Your task
+词汇重叠只是启发式方法，无法完成语义蕴含判断。照抄错误来源可能通过，忠实改写也可能失败。每个判定都应保留分数、阈值与拒绝原因，使后来的语义评审器可以与基线比较，而非静默替换它。
+
+## 你的任务
 
 ```python
 class Budget:
@@ -79,34 +81,34 @@ def decide_state(verdicts, budget_exceeded=False) -> str: ...
 def apply_verdicts(report, verdicts) -> Report: ...
 ```
 
-`snippets` may map ids to `Snippet` objects or to plain strings. `snippet_text()` handles both.
+`snippets` 可以将 ID 映射到 `Snippet` 对象，也可映射到普通字符串。`snippet_text()` 同时处理两者。
 
-## Run the tests
+## 运行测试
 
 ```bash
 python3 scripts/project_test.py research-report-agent --stage 5 --path my-report-agent
 ```
 
-## What you should see
+## 预期结果
 
-Stage 5 passes 9 Python tests, and all preceding stages still pass. All six poisoned drafts receive their expected verdict sequences. Entity swaps, changed numbers, negation changes and dangling markers are rejected; faithful paraphrases pass. A two-step budget stops before the third charge.
+第 5 阶段应通过 9 项 Python 测试，此前阶段继续通过。六份带篡改的草稿都应得到预期判定序列。实体替换、数字变化、否定变化及无对应来源的标记被拒绝，忠实改写通过。两步预算会在第三次计费前停止。
 
-## Check yourself
+## 检查理解
 
-1. Your writer copies snippets. Why build a critic at all?
-2. Find a paraphrase that your critic wrongly rejects. What would a model judge do better, and what would it cost?
-3. Why is `needs_review` safer than silently dropping sentences and reporting `completed`?
+1. 写作器已经复制片段，为什么还要构建评审器？
+2. 找一个被误拒的忠实改写。模型评审器能改善什么，又会增加哪些成本？
+3. 为什么 `needs_review` 比静默删除句子后报告 `completed` 更安全？
 
-## Going further
+## 进一步扩展
 
-- Add a model judge behind the `Model` protocol for sentences whose lexical score falls between 0.4 and 0.6, and record its answers in a cassette.
-- Write three new poisoned drafts that fool your critic, then fix the critic.
+- 在 `Model` 协议后加入模型评审器，处理词汇得分位于 0.4 至 0.6 的句子，并记录回答用于回放。
+- 编写三份能骗过评审器的新篡改草稿，再修复评审器。
 
-## Worked Orchard case
+## Orchard 示例推演
 
-Before coding, review [Python data structures](https://docs.python.org/3/tutorial/datastructures.html) and [Retrieval augmented generation](../../../../../phases/11-llm-engineering/06-rag/docs/en.md). Complete [stage 4](../../04-write-with-citations/docs/en.md) first.
+编码前，先学习 [Python 数据结构](https://docs.python.org/3/tutorial/datastructures.html)和[检索增强生成](../../../../../phases/11-llm-engineering/06-rag/docs/en.md). 请先完成 [第 4 阶段](../../04-write-with-citations/docs/en.md)。
 
-Verification checks lexical support, numbers and negation under a finite work budget. The critic can reject a changed timeout, but it cannot prove that a source is true or current in the real world.
+验证在有限工作预算内检查词汇支持、数字与否定。评审器可以拒绝被修改的超时值，却不能证明来源在现实中真实或仍然有效。
 
 ```text
 source timeout=15; draft timeout=60 -> reject number
@@ -114,18 +116,18 @@ no evidence -> failed or needs_review according to verdict state
 budget exhausted -> named terminal state
 ```
 
-## Build and inspect
+## 构建与检查
 
-Charge work before starting the next operation. Preserve rejected claims in the trace rather than erasing the reason a report became shorter.
+开始下一操作前先计入工作量。在轨迹中保留被拒论断，不要抹去报告变短的原因。
 
-Implement the stage in your learner workspace. The CLI helpers are provided adapters and import your functions; they do not substitute the reference solution.
+在学习者工作区实现本阶段。随附命令行辅助程序通过适配器导入你的函数，不会用参考解答代替未完成的实现。
 
 ```bash
 python3 scripts/project_test.py research-report-agent --stage 5 --path learning-artifacts/research-report-agent
 ```
 
-Predict the intermediate state above, then run the stage. A fresh stub fails; a passing reference run does not establish completion of your learner workspace.
+先预测上面的中间状态，再运行本阶段。全新起始代码应当失败；参考实现运行通过，不能证明你的学习者工作区已经完成。
 
-## Investigate next
+## 继续探究
 
-What independent check would you add before acting on a deployment recommendation?
+根据部署建议采取行动之前，你会增加哪项独立检查？

@@ -1,9 +1,7 @@
-"""Serialize verified evidence and render it with the typed Node viewer.
-
-Lesson: projects/research-report-agent/stages/06-publish-the-report/docs/en.md
-Python owns the report and trace; TypeScript validates source spans and escapes
-HTML. Node 22.18+ runs erasable types without a third-party transpiler.
-"""
+"""序列化经验证据，由带类型的 Node 阅读器渲染。
+Python 管理报告与轨迹，TypeScript 校验来源区间并转义 HTML。
+Node 22.18+ 无需第三方转译器即可运行可剥离的类型。
+配套课程：projects/research-report-agent/stages/06-publish-the-report/docs/en.md"""
 
 import json
 import subprocess

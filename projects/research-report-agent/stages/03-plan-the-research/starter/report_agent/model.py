@@ -1,9 +1,7 @@
-"""Model interface with a replay cassette and an optional live client.
-
-Lesson: projects/research-report-agent/stages/03-plan-the-research/docs/en.md
-Tests use ReplayModel only. LiveModel talks to any chat-completions-compatible
-/chat/completions endpoint and is never required. Stdlib only.
-"""
+"""模型接口，包含回放记录与可选在线客户端。
+测试只使用 ReplayModel。LiveModel 访问 chat-completions 兼容的 /chat/completions 端点，
+不是必需依赖。仅使用标准库；在线端点、安全策略与网络故障需另行验证。
+配套课程：projects/research-report-agent/stages/03-plan-the-research/docs/en.md"""
 
 import hashlib
 import json
@@ -28,16 +26,14 @@ def prompt_key(purpose, prompt):
 
 class ReplayModel:
     def __init__(self, cassette_path):
-        """Load the cassette JSON and index entries by prompt_key(purpose, prompt).
-
-        Keep a `calls` list of keys requested.
-        """
+        """加载调用记录 JSON，按 prompt_key(purpose, prompt) 建索引。
+        用 `calls` 列表保留请求过的键。"""
         raise NotImplementedError(
             "Stage 3: implement ReplayModel.__init__ in report_agent/model.py"
         )
 
     def complete(self, prompt, *, purpose):
-        """Return the recorded response or raise CassetteMiss."""
+        """返回已记录响应，否则抛出 CassetteMiss。"""
         raise NotImplementedError(
             "Stage 3: implement ReplayModel.complete in report_agent/model.py"
         )

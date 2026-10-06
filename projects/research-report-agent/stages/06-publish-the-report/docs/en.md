@@ -1,23 +1,23 @@
-# Publish the report
+# 发布报告
 
-> A readable report and a machine-readable trace serve different readers.
+> 供人阅读的报告和供机器读取的轨迹服务于不同使用者。
 
 **Type:** Build
 **Languages:** Python, TypeScript
-**Stage:** 6 of 7 (core)
-**Time:** ~2 hours
+**Stage:** 第 6 阶段，共 7 阶段（core）
+**Time:** 约 2 小时
 
-## What you build
+## 构建目标
 
-Python runs the pipeline and serializes `report.json` plus `trace.json`. `viewer/render.ts` consumes the JSON and produces a self-contained `report.html`. The viewer is actual TypeScript with interfaces for sections, sentences, snippets, documents and traces. Use Node 22.18 or newer with built-in type stripping; the verified local runtime was Node 25.6.1.
+Python 运行流水线，将 `report.json` 与 `trace.json` 序列化。`viewer/render.ts` 消费 JSON 并生成自包含的 `report.html`。阅读器使用真正的 TypeScript，为章节、句子、片段、文档和轨迹定义接口。请使用内置类型剥离功能的 Node 22.18 或更新版本；上游记录的已验证本地运行时为 Node 25.6.1。
 
 ```figure
 pj-rra-publish
 ```
 
-A JSON boundary forces the publishing contract to survive serialization. Passing a Python object directly into a template would not test that boundary. TypeScript's type annotations document the contract, while runtime validation rejects malformed files because types do not validate JSON.
+JSON 边界要求发布契约在序列化后仍然成立。直接将 Python 对象传给模板无法验证该边界。TypeScript 类型注解用于描述契约；JSON 数据本身仍需运行时校验，才能拒绝格式损坏的文件。
 
-## Keep the evidence contract intact
+## 保持证据契约完整
 
 ```json
 {
@@ -30,25 +30,25 @@ A JSON boundary forces the publishing contract to survive serialization. Passing
 }
 ```
 
-Every rendered citation must resolve to a snippet and a document. Verify that the original document slice equals the snippet text. Python offsets count Unicode code points; JavaScript string slices count UTF-16 units. Use `[...source.text].slice(start, end).join('')` so a preceding emoji does not shift the evidence span.
+每个渲染出的引用都必须对应片段和文档，并校验原文切片等于片段文本。Python 偏移量按 Unicode 码点计数，JavaScript 字符串切片按 UTF-16 单元计数。应使用 `[...source.text].slice(start, end).join('')`，防止前面的 emoji 导致证据区间错位。
 
-Number footnotes by first appearance. Reusing `S4` in two sentences should produce two reference links and one footnote. Tooltip ids must remain unique even when the footnote is reused. Escape question text, section headings, source titles, snippets and trace details. Restrict source links to HTTP or HTTPS; HTML escaping alone does not neutralize a `javascript:` URL.
+按首次出现顺序编号脚注。两个句子复用 `S4` 时，生成两个引用链接和一个脚注。即使复用脚注，提示框 ID 仍须唯一。对问题、章节标题、来源标题、片段和轨迹详情进行转义。来源链接仅允许 HTTP 或 HTTPS；单纯 HTML 转义无法消除 `javascript:` URL 的风险。
 
-## Make the artifact usable
+## 让交付物可用
 
-A citation reveals its exact source sentence on hover or keyboard focus. Clicking it jumps to the numbered note. Native `<details>` exposes the run trace without requiring a client framework or JavaScript. The page honors light and dark color preferences and fits a phone viewport.
+鼠标悬停或键盘聚焦引用时，展示精确来源句子；点击后跳转到编号脚注。原生 `<details>` 展开运行轨迹，无需客户端框架或 JavaScript。页面适配浅色、深色偏好及手机视口。
 
-The report still works as a local file. Its interaction uses HTML and CSS, so there is no network service or package installation required to read it.
+报告作为本地文件仍然可用。交互仅依赖 HTML 和 CSS，阅读不需要网络服务，也无须安装软件包。
 
-## Trace the pipeline
+## 跟踪流水线
 
-Run and charge these steps in order: `index`, `plan`, `gather`, `write`, `verify`. Each record contains a name, elapsed milliseconds and structured details. Preserve `run_id`, `question`, `started_at`, `counts`, `budget` and `terminal_state` in the trace.
+按顺序执行并计费：`index`、`plan`、`gather`、`write`、`verify`。每条记录包含名称、耗时毫秒数与结构化详情。轨迹中保留 `run_id`、`question`、`started_at`、`counts`、`budget` 和 `terminal_state`。
 
-A budget exhaustion appends `budget_exceeded`, produces state `failed`, and renders the evidence collected so far. Distinguish a useful failed artifact from a renderer crash. Empty reports are valid when a run could not collect supported claims.
+预算耗尽时追加 `budget_exceeded`，状态设为 `failed`，并渲染目前已经收集的证据。要区分有用的失败交付物与渲染器崩溃。运行未能收集到受支持论断时，空报告也属于合法结果。
 
-## Your task
+## 你的任务
 
-Complete the pipeline, Python payload serializer and process adapter, plus the typed renderer. `run_pipeline` returns `(report, trace, html)` and writes all three files when an output directory is supplied.
+补全流水线、Python 载荷序列化器与进程适配器，以及带类型的渲染器。`run_pipeline` 返回 `(report, trace, html)`；提供输出目录时，还需写入三个文件。
 
 ```bash
 python3 scripts/project_test.py research-report-agent --stage 6 --path my-report-agent
@@ -59,25 +59,25 @@ node my-report-agent/viewer/render.ts out/report.json out/report.html
 open out/report.html
 ```
 
-## What you should see
+## 预期结果
 
-The reference command produces state `completed`, 4 sections and 10 sentences with 0 dropped. The directory contains `report.json`, `report.html` and `trace.json`. Hover or focus `[1]` to see an exact quote, then open the run trace to inspect all five steps. Timings and run ids differ between executions.
+参考命令生成 `completed` 状态、4 个章节、10 个句子，没有删除项。目录包含 `report.json`、`report.html` 和 `trace.json`。悬停或聚焦 `[1]` 查看精确引文，再展开轨迹检查五个步骤。耗时与运行 ID 会随执行变化。
 
-Stage 6 has 7 Node tests and 7 Python integration tests. They check Unicode offsets, escaping, unsafe URLs, duplicate citations, dangling evidence and a tiny-budget failure.
+第 6 阶段有 7 项 Node 测试和 7 项 Python 集成测试，覆盖 Unicode 偏移、转义、不安全 URL、重复引用、缺失证据及极小预算下的失败。
 
-## Check yourself
+## 检查理解
 
-Why must JSON receive runtime validation even when the renderer is typed? Why do the Python and JavaScript offsets disagree after an emoji? What would an engineer need from the trace when a report has no sections?
+渲染器已有类型，为什么仍需对 JSON 做运行时校验？emoji 后的 Python 与 JavaScript 偏移为什么不同？报告没有章节时，工程师需要从轨迹中看到什么？
 
-## Going further
+## 进一步扩展
 
-Add a print stylesheet with page-aware footnotes, or render dropped claims in a separate review section. Keep unsupported claims visibly distinct from published evidence.
+增加打印样式表，让脚注适配分页；也可在独立审阅区显示被删除论断。没有支持的论断必须与已发布证据明显区分。
 
-## Worked Orchard case
+## Orchard 示例推演
 
-Before coding, review [Python data structures](https://docs.python.org/3/tutorial/datastructures.html) and [Retrieval augmented generation](../../../../../phases/11-llm-engineering/06-rag/docs/en.md). Complete [stage 5](../../05-verify-every-claim/docs/en.md) first.
+编码前，先学习 [Python 数据结构](https://docs.python.org/3/tutorial/datastructures.html)和[检索增强生成](../../../../../phases/11-llm-engineering/06-rag/docs/en.md). 请先完成 [第 5 阶段](../../05-verify-every-claim/docs/en.md)。
 
-Publish one versioned report payload for the TypeScript viewer and the separate report judge. The Orchard before/after walkthrough writes changes.json listing removed claims, added claims and changed source spans.
+发布一个版本化报告载荷，同时交给 TypeScript 阅读器和独立报告评审器。Orchard 前后版本演示会生成 changes.json，列出删除的论断、新增的论断，以及变化的来源区间。
 
 ```text
 report.json -> viewer + judge
@@ -85,18 +85,18 @@ report.json -> viewer + judge
 15-minute sentence -> added_claims
 ```
 
-## Build and inspect
+## 构建与检查
 
-Validate source slices again at publication. Escape text before HTML rendering; source content is data, not executable markup.
+发布时再次校验来源切片。渲染 HTML 前先转义，来源内容只能作为数据处理，不能成为可执行标记。
 
-Implement the stage in your learner workspace. The CLI helpers are provided adapters and import your functions; they do not substitute the reference solution.
+在学习者工作区实现本阶段。随附命令行辅助程序通过适配器导入你的函数，不会用参考解答代替未完成的实现。
 
 ```bash
 python3 scripts/project_test.py research-report-agent --stage 6 --path learning-artifacts/research-report-agent
 ```
 
-Predict the intermediate state above, then run the stage. A fresh stub fails; a passing reference run does not establish completion of your learner workspace.
+先预测上面的中间状态，再运行本阶段。全新起始代码应当失败；参考实现运行通过，不能证明你的学习者工作区已经完成。
 
-## Investigate next
+## 继续探究
 
-How can a reviewer distinguish a changed claim from unchanged wording supported by changed evidence?
+审阅者如何区分“论断文字变化”，与“文字未变但支持证据变化”？

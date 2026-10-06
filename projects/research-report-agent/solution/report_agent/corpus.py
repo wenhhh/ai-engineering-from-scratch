@@ -1,9 +1,6 @@
-"""Corpus loading for the Research Report Agent.
-
-Lesson: projects/research-report-agent/stages/01-search-the-corpus/docs/en.md
-Reads markdown documents with a small key: value header block.
-Stdlib only.
-"""
+"""研究报告智能体的语料加载。
+读取带有简短 key: value 头部的 Markdown 文档，仅使用标准库。
+配套课程：projects/research-report-agent/stages/01-search-the-corpus/docs/en.md"""
 
 from dataclasses import dataclass
 from pathlib import Path

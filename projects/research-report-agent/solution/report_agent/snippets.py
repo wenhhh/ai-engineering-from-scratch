@@ -1,9 +1,7 @@
-"""Snippet extraction with exact source offsets.
-
-Lesson: projects/research-report-agent/stages/02-extract-snippets/docs/en.md
-Every snippet keeps (start, end) so its text equals document.text[start:end],
-which is what makes a citation checkable later. Stdlib only.
-"""
+"""使用精确来源偏移量抽取片段。
+每个片段保留 (start, end)，使文本等于 document.text[start:end]，供后续引用检查。
+仅使用标准库。
+配套课程：projects/research-report-agent/stages/02-extract-snippets/docs/en.md"""
 
 import re
 from dataclasses import dataclass

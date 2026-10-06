@@ -1,7 +1,7 @@
-// Typed report renderer for stage 6; executed by Node with built-in type stripping.
-// Lesson: projects/research-report-agent/stages/06-publish-the-report/docs/en.md
-// Input is the Python report.json contract, not executable markup.
-// Native HTML details and CSS focus/hover provide interaction without dependencies.
+// 第 6 阶段的带类型报告渲染器，使用 Node 内置类型剥离功能执行。
+// 配套课程：projects/research-report-agent/stages/06-publish-the-report/docs/en.md
+// 输入遵循 Python report.json 数据契约，不作为可执行标记处理。
+// 原生 HTML details 与 CSS 聚焦／悬停实现无需额外依赖的交互。
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -33,7 +33,7 @@ export function validatePayload(data: unknown): asserts data is ReportPayload {
         const snippet = p.snippets[id];
         const source = snippet && sources.get(snippet.doc_id);
         if (!snippet || !source) throw new Error(`unresolved citation: ${id}`);
-        // Python offsets count Unicode code points; JavaScript strings count UTF-16 units.
+        // Python 偏移量按 Unicode 码点计数；JavaScript 字符串按 UTF-16 单元计数。
         if (!Number.isInteger(snippet.start) || !Number.isInteger(snippet.end) || snippet.start < 0 || snippet.end < snippet.start || [...source.text].slice(snippet.start, snippet.end).join('') !== snippet.text) throw new Error(`source span mismatch: ${id}`);
       }
     }
@@ -59,19 +59,19 @@ export function renderReport(input: unknown): string {
       const sn = p.snippets[id];
       const doc = docs.get(sn.doc_id)!;
       const marker = `evidence-${++occurrence}`;
-      return `<span class="citation"><sup><a href="#fn-${n}" aria-describedby="${marker}">[${n}]</a></sup><span id="${marker}" role="tooltip" class="popover"><strong>Source ${n}: ${escapeHtml(doc.title)}</strong>${escapeHtml(sn.text)}<span class="meta"> · chars ${sn.start}-${sn.end}</span></span></span>`;
+      return `<span class="citation"><sup><a href="#fn-${n}" aria-describedby="${marker}">[${n}]</a></sup><span id="${marker}" role="tooltip" class="popover"><strong>来源 ${n}：${escapeHtml(doc.title)}</strong>${escapeHtml(sn.text)}<span class="meta"> · 字符 ${sn.start}-${sn.end}</span></span></span>`;
     }).join('');
     return escapeHtml(sentence.text.replace(/[.!?]+$/, '')) + refs + '.';
   }).join(' ')}</p></section>`).join('\n');
   const notes = [...numbers].map(([id, n]) => {
     const sn = p.snippets[id]; const doc = docs.get(sn.doc_id)!;
-    return `<li id="fn-${n}"><blockquote>${escapeHtml(sn.text)}</blockquote><a href="${safeUrl(doc.source_url)}">${escapeHtml(doc.title)}</a> <span class="meta">${escapeHtml(sn.doc_id)} chars ${sn.start}-${sn.end}</span></li>`;
+    return `<li id="fn-${n}"><blockquote>${escapeHtml(sn.text)}</blockquote><a href="${safeUrl(doc.source_url)}">${escapeHtml(doc.title)}</a> <span class="meta">${escapeHtml(sn.doc_id)} 字符 ${sn.start}-${sn.end}</span></li>`;
   }).join('\n');
   const used = [...new Set([...numbers.keys()].map(id => p.snippets[id].doc_id))];
   const sources = used.map(id => { const d = docs.get(id)!; return `<li><a href="${safeUrl(d.source_url)}">${escapeHtml(d.title)}</a> <span class="meta">${escapeHtml(d.published)}</span></li>`; }).join('\n');
   const trace = p.trace;
-  const traceHtml = trace ? `<details><summary>Run trace: ${trace.steps.length} steps · ${escapeHtml(trace.run_id)}</summary><table><thead><tr><th>Step</th><th>Time</th><th>Details</th></tr></thead><tbody>${trace.steps.map(s => `<tr><td>${escapeHtml(s.name)}</td><td>${s.ms.toFixed(2)} ms</td><td class="trace-detail">${escapeHtml(JSON.stringify(s.detail))}</td></tr>`).join('')}</tbody></table><p class="meta">Budget: ${escapeHtml(JSON.stringify(trace.budget))}</p></details>` : '';
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(p.question)}</title><style>${style}</style></head><body><article><div class="eyebrow">RESEARCH REPORT / EVIDENCE LEDGER</div><h1>${escapeHtml(p.question)}</h1><div class="summary"><span class="status">${escapeHtml(trace?.terminal_state ?? 'untraced')}</span><span class="meta">${numbers.size} citations · ${used.length} sources</span><span class="meta">Hover or focus a reference to inspect evidence</span></div>${sections}${traceHtml}<h2>Notes</h2><ol class="footnotes">${notes}</ol><h2>Sources</h2><ul class="sources">${sources}</ul><footer>Extracted claims are checked against exact source spans. Lexical support does not establish real-world truth.</footer></article></body></html>`;
+  const traceHtml = trace ? `<details><summary>运行轨迹：${trace.steps.length} 个步骤 · ${escapeHtml(trace.run_id)}</summary><table><thead><tr><th>步骤</th><th>耗时</th><th>详情</th></tr></thead><tbody>${trace.steps.map(s => `<tr><td>${escapeHtml(s.name)}</td><td>${s.ms.toFixed(2)} ms</td><td class="trace-detail">${escapeHtml(JSON.stringify(s.detail))}</td></tr>`).join('')}</tbody></table><p class="meta">预算：${escapeHtml(JSON.stringify(trace.budget))}</p></details>` : '';
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(p.question)}</title><style>${style}</style></head><body><article><div class="eyebrow">研究报告 / 证据账本</div><h1>${escapeHtml(p.question)}</h1><div class="summary"><span class="status">${escapeHtml(trace?.terminal_state ?? 'untraced')}</span><span class="meta">${numbers.size} 条引用 · ${used.length} 个来源</span><span class="meta">悬停或聚焦引用以检查证据</span></div>${sections}${traceHtml}<h2>脚注</h2><ol class="footnotes">${notes}</ol><h2>来源</h2><ul class="sources">${sources}</ul><footer>抽取的论断已对照精确来源区间检查。词汇支持不能证明现实世界中的真实性。</footer></article></body></html>`;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

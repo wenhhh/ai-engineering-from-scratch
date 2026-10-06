@@ -1,42 +1,42 @@
-# Write only from evidence
+# 只根据证据写作
 
-> The writer is not allowed to know anything. It may only arrange what search found.
+> 写作器不能自行引入知识，只能组织检索到的内容。
 
 **Type:** Build
 **Languages:** Python
-**Stage:** 4 of 7 (core)
-**Time:** ~2 hours
+**Stage:** 第 4 阶段，共 7 阶段（core）
+**Time:** 约 2 小时
 
-## What you build
+## 构建目标
 
-- `report_agent/citations.py`: read citation markers, split report sentences, and validate that every sentence cites a snippet that exists.
-- `report_agent/writer.py`: gather snippets for every facet, write sections from them, and render markdown.
+- `report_agent/citations.py`：读取引用标记、拆分报告句子，并校验每个句子引用的片段确实存在。
+- `report_agent/writer.py`：为每个研究方面收集片段，由此写出章节，再渲染 Markdown。
 
-A finished sentence looks like this:
+完成的句子如下所示：
 
 ```text
 Each microVM runs its own guest kernel [S4].
 ```
 
-## Why it matters
+## 为什么重要
 
-The most common failure in generated reports is a fluent sentence with no source, or a source attached to a sentence it does not support. The fix is structural, not a better prompt: define a citation format, then reject any output that breaks it. Strong report systems enforce grounding in code, for example by making the writer work only from extracted, numbered evidence. Weak ones ask the model nicely and hope.
+生成报告最常见的失败，是句子流畅却没有来源，或来源无法支持其所附着的句子。应通过结构约束解决：先定义引用格式，再拒绝违反格式的输出。可靠的报告系统在代码中强制证据关联，例如让写作器只能使用已抽取并编号的证据；仅在提示词中请求模型遵守，无法提供相同保证。
 
-This stage builds an extractive writer: every sentence is a snippet, copied, with its id. It is boring on purpose. It gives you a report that is correct by construction, and a validator you will keep when you swap in a model that writes real prose.
+本阶段实现抽取式写作器：复制片段作为句子，并附上对应 ID。这里有意采用简单方式，使报告与来源的关联由构造过程保证。将来换成真正改写文章的模型时，仍可继续使用这套校验器。
 
-## The citation contract
+## 引用契约
 
-| Rule | Example that fails |
+| 规则 | 不符合规则的示例 |
 |---|---|
-| Every sentence ends with one or more markers, then a period | `Containers share a kernel.` |
-| Every marker names a known snippet | `Containers share a kernel [S99].` |
-| Headings are not sentences | `## Overview` is skipped |
+| 每个句子以一个或多个标记结尾，随后是句点 | `Containers share a kernel.` |
+| 每个标记都对应已知片段 | `Containers share a kernel [S99].` |
+| 标题不按句子处理 | 跳过 `## Overview` |
 
-`validate_citations(markdown, snippet_ids)` returns a list of `CitationError(sentence, reason)` with reasons `uncited` or `dangling:S99`. An empty list means valid.
+`validate_citations(markdown, snippet_ids)` 返回 `CitationError(sentence, reason)` 列表，原因为 `uncited` 或 `dangling:S99`。空列表表示有效。
 
-One subtle split: `user-space kernel` starts lowercase, so "... workloads [S1]. user-space kernel is ..." must still split after `[S1].`. Treat a closing marker plus period as a boundary no matter what comes next.
+有一个容易遗漏的分句细节：`user-space kernel` 以小写开头，因此“... workloads [S1]. user-space kernel is ...”仍必须在 `[S1].` 后拆分。闭合引用标记加句点始终构成边界，不受后文影响。
 
-## Gathering snippets per facet
+## 按研究方面收集片段
 
 ```python
 top_docs = [doc_id for doc_id, _ in index.search(plan.question, k=k_docs)]
@@ -47,17 +47,17 @@ for facet in plan.facets:
     # keep per_facet, renumber S1, S2, ... across the whole report
 ```
 
-Searching the whole question once keeps every section on topic. The facet only changes which sentences win inside those documents. Renumbering across facets means `S3` means one thing in the whole report.
+先用完整问题检索一次，使所有章节保持主题一致。各研究方面只改变这些文档中哪些句子胜出。跨方面统一编号，确保 `S3` 在整份报告中只对应一条证据。
 
 ```figure
 pj-rra-cited-writer
 ```
 
-## Follow the mechanism
+## 跟随执行机制
 
-The snippet registry is a primary-key table. The writer uses ids as foreign keys, and the validator checks referential integrity. Deduplicate by `(doc_id, start, end)` before assigning ids across facets, because separately numbered duplicates look like independent evidence when they are not.
+片段注册表相当于主键表。写作器将 ID 用作外键，校验器检查引用完整性。跨方面分配 ID 前，先按 `(doc_id, start, end)` 去重，避免同一证据被赋予不同编号后看起来像独立支持。
 
-## Your task
+## 你的任务
 
 ```python
 # citations.py
@@ -74,52 +74,52 @@ def write_report(plan, snippets_by_facet, max_sentences=3) -> Report: ...
 def to_markdown(report) -> str: ...
 ```
 
-## Run the tests
+## 运行测试
 
 ```bash
 python3 scripts/project_test.py research-report-agent --stage 4 --path my-report-agent
 ```
 
-One test checks that the writer invents nothing: every sentence must equal its snippet text with whitespace collapsed.
+其中一个测试验证写作器没有虚构内容：合并连续空白后，每个句子必须与其片段文本相等。
 
-## What you should see
+## 预期结果
 
-Stage 4 passes 12 Python tests, and all preceding stages still pass. A clean extractive report yields no citation errors. A sentence without a marker yields `uncited`; `[S99]` yields `dangling:S99`. Every report sentence equals its source snippet after whitespace normalization.
+第 4 阶段应通过 12 项 Python 测试，此前阶段继续通过。合规的抽取式报告不产生引用错误；无标记句子产生 `uncited`，`[S99]` 产生 `dangling:S99`。每个报告句子在空白规范化后，都与来源片段相等。
 
-## Check yourself
+## 检查理解
 
-1. Why does the validator live in its own module instead of inside the writer?
-2. What does an extractive writer lose compared with a model that paraphrases?
-3. How would you let a model rewrite sentences while keeping the contract?
+1. 为什么将校验器放在独立模块，而不内嵌于写作器？
+2. 与能改写句子的模型相比，抽取式写作器损失了什么？
+3. 如何允许模型改写句子，同时维持引用契约？
 
-## Going further
+## 进一步扩展
 
-- Add a model-backed writer that receives only the numbered snippets and must return sentences in the citation format. Run the validator on its output and retry once on failure.
-- Merge two snippets that say the same thing into one sentence with two markers, `[S2][S5]`.
+- 增加模型写作器，只向它提供编号片段，要求按引用格式返回句子。校验其输出，失败时重试一次。
+- 将表达相同内容的两个片段合并为一个句子，并附上 `[S2][S5]` 两个标记。
 
-## Worked Orchard case
+## Orchard 示例推演
 
-Before coding, review [Python data structures](https://docs.python.org/3/tutorial/datastructures.html) and [Retrieval augmented generation](../../../../../phases/11-llm-engineering/06-rag/docs/en.md). Complete [stage 3](../../03-plan-the-research/docs/en.md) first.
+编码前，先学习 [Python 数据结构](https://docs.python.org/3/tutorial/datastructures.html)和[检索增强生成](../../../../../phases/11-llm-engineering/06-rag/docs/en.md). 请先完成 [第 3 阶段](../../03-plan-the-research/docs/en.md)。
 
-A sentence in the report must carry snippet ids that exist in the evidence ledger. The writer selects evidence for each facet; it does not invent a new 15-minute policy when only the 60-minute source exists.
+报告句子必须携带存在于证据账本中的片段 ID。写作器为各方面选择证据；只有 60 分钟来源时，不能编造新的 15 分钟策略。
 
 ```text
 before corpus -> "tokens expire after 60 minutes" [S1]
 after corpus -> "tokens expire after 15 minutes" [S1]
 ```
 
-## Build and inspect
+## 构建与检查
 
-Track citation ids with source spans, not just their display number. Deduplicate repeated sentences across sections without losing evidence.
+将引用 ID 与来源区间一起跟踪，不只保存展示编号。跨章节去重重复句子时，不能丢失证据。
 
-Implement the stage in your learner workspace. The CLI helpers are provided adapters and import your functions; they do not substitute the reference solution.
+在学习者工作区实现本阶段。随附命令行辅助程序通过适配器导入你的函数，不会用参考解答代替未完成的实现。
 
 ```bash
 python3 scripts/project_test.py research-report-agent --stage 4 --path learning-artifacts/research-report-agent
 ```
 
-Predict the intermediate state above, then run the stage. A fresh stub fails; a passing reference run does not establish completion of your learner workspace.
+先预测上面的中间状态，再运行本阶段。全新起始代码应当失败；参考实现运行通过，不能证明你的学习者工作区已经完成。
 
-## Investigate next
+## 继续探究
 
-Why can the same display id S1 refer to different evidence in two separate runs?
+为什么在两次独立运行中，相同的展示 ID S1 可以指向不同证据？

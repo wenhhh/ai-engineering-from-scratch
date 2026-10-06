@@ -1,9 +1,7 @@
-"""BM25 keyword search over the corpus.
-
-Lesson: projects/research-report-agent/stages/01-search-the-corpus/docs/en.md
-Scoring follows Robertson and Zaragoza, "The Probabilistic Relevance Framework:
-BM25 and Beyond" (2009). Stdlib only.
-"""
+"""语料库上的 BM25 关键词检索。
+评分遵循 Robertson 与 Zaragoza 的 The Probabilistic Relevance Framework:
+BM25 and Beyond（2009）。仅使用标准库。英文分词规则保留原值。
+配套课程：projects/research-report-agent/stages/01-search-the-corpus/docs/en.md"""
 
 import functools
 import atexit
@@ -53,7 +51,7 @@ class BM25Index:
         self.k1, self.b = k1, b
         self._corpus = tempfile.TemporaryDirectory(prefix="rra-corpus-")
         for position, doc in enumerate(self.documents):
-            # File names are generated locally; arbitrary caller ids never become paths.
+            # 文件名由本地生成，任意调用方 ID 都不会直接变成路径。
             Path(self._corpus.name, f"{position:06d}.md").write_text(
                 f"title: {doc.title}\nsource_url: {doc.source_url}\npublished: {doc.published}\n\n{doc.text}\n",
                 encoding="utf-8",
@@ -86,6 +84,6 @@ class BM25Index:
         if not isinstance(k, int) or isinstance(k, bool) or not 0 <= k <= 10000:
             raise ValueError("k must be an integer between 0 and 10000")
         hits = self._request({"query": query, "k": len(self.documents)})["results"]
-        # Restore caller ids before tie-breaking: generated file names are an IPC detail.
+        # 同分排序前恢复调用方 ID；生成的文件名只是进程通信细节。
         results = [(self._ids[hit["doc_id"]], hit["score"]) for hit in hits]
         return sorted(results, key=lambda item: (-item[1], item[0]))[:k]

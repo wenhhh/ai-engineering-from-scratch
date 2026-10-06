@@ -1,8 +1,8 @@
-// Research Report Agent, stage 1: the corpus search engine.
-// Lesson: projects/research-report-agent/stages/01-search-the-corpus/docs/en.md
-// Loads a folder of markdown documents, builds a BM25 index, and answers one JSON
-// request per line on stdin with one JSON line on stdout. Stdlib only.
-// Build: rustc --edition 2021 -O main.rs -o rra-search   Run: ./rra-search <corpus_dir>
+// 研究报告智能体第 1 阶段：语料检索引擎。
+// 配套课程：projects/research-report-agent/stages/01-search-the-corpus/docs/en.md
+// 加载 Markdown 目录，构建 BM25 索引；从标准输入逐行读取 JSON 请求，
+// 在标准输出逐行返回 JSON 响应。仅使用标准库。
+// 构建：rustc --edition 2021 -O main.rs -o rra-search   运行：./rra-search <corpus_dir>
 
 use std::collections::{BTreeMap, HashMap};
 use std::fs;

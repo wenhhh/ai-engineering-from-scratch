@@ -1,9 +1,6 @@
-"""Score reports on checked-in public evaluation fixtures.
-
-Lesson: projects/research-report-agent/stages/07-score-the-report/docs/en.md
-Metrics follow the spirit of citation support with
-simple, inspectable definitions. Stdlib only.
-"""
+"""对已签入的公开评估夹具评分。
+指标采用简单、可检查的引用支持定义，仅使用标准库。
+配套课程：projects/research-report-agent/stages/07-score-the-report/docs/en.md"""
 
 import json
 from dataclasses import dataclass, field
@@ -30,50 +27,48 @@ class Scorecard:
     questions: list = field(default_factory=list)
 
     def mean(self, metric):
-        """Return the mean of `metric` over all questions, rounded to 4 places."""
+        """返回所有问题的 `metric` 平均值，保留四位小数。"""
         raise NotImplementedError(
             "Stage 7: implement Scorecard.mean in report_agent/evaluate.py"
         )
 
     def score(self):
-        """Return the weighted score out of 100 using WEIGHTS, rounded to 1 place."""
+        """根据 WEIGHTS 返回百分制加权得分，保留一位小数。"""
         raise NotImplementedError(
             "Stage 7: implement Scorecard.score in report_agent/evaluate.py"
         )
 
 
 def citation_precision(report, threshold=0.8):
-    """Share of published sentences whose best support_score over their cites is
-    at least `threshold`. 0.0 for an empty report.
-    """
+    """计算已发布句子中，其引用的最佳 support_score 至少达到 `threshold` 的比例。
+    空报告返回 0.0。"""
     raise NotImplementedError(
         "Stage 7: implement citation_precision in report_agent/evaluate.py"
     )
 
 
 def source_recall(report, expected_docs):
-    """Share of expected documents that the report cites. 1.0 if none expected."""
+    """报告引用的预期文档比例；没有预期文档时返回 1.0。"""
     raise NotImplementedError(
         "Stage 7: implement source_recall in report_agent/evaluate.py"
     )
 
 
 def fact_coverage(report, key_facts):
-    """Share of key facts (lists of terms) where one sentence contains every term,
-    case-insensitive. 1.0 if there are no key facts.
-    """
+    """关键事实由词项列表表示；计算至少一个句子包含全部词项的事实比例，不区分大小写。
+    没有关键事实时返回 1.0。"""
     raise NotImplementedError(
         "Stage 7: implement fact_coverage in report_agent/evaluate.py"
     )
 
 
 def evaluate(questions_path, corpus_dir, model=None):
-    """Run the pipeline for every question in the JSON file and return a Scorecard."""
+    """为 JSON 文件中的每个问题运行流水线，返回 Scorecard。"""
     raise NotImplementedError("Stage 7: implement evaluate in report_agent/evaluate.py")
 
 
 def format_scorecard(card):
-    """Return a table of per-question metrics, the means, and 'score N / 100'."""
+    """返回逐题指标表、平均值和 'score N / 100'。"""
     raise NotImplementedError(
         "Stage 7: implement format_scorecard in report_agent/evaluate.py"
     )

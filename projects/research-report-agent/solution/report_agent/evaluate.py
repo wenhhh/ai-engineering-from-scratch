@@ -1,9 +1,6 @@
-"""Score reports on checked-in public evaluation fixtures.
-
-Lesson: projects/research-report-agent/stages/07-score-the-report/docs/en.md
-Metrics follow the spirit of citation support with
-simple, inspectable definitions. Stdlib only.
-"""
+"""对已签入的公开评估夹具评分。
+指标采用简单、可检查的引用支持定义，仅使用标准库。
+配套课程：projects/research-report-agent/stages/07-score-the-report/docs/en.md"""
 
 import json
 from dataclasses import dataclass, field

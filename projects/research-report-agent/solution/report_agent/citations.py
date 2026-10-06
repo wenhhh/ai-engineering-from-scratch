@@ -1,9 +1,6 @@
-"""Citation format and validation.
-
-Lesson: projects/research-report-agent/stages/04-write-with-citations/docs/en.md
-A cited sentence ends with one or more markers such as [S3] or [S3][S7],
-then a period. Stdlib only.
-"""
+"""引用格式与校验。
+带引用句子以 [S3] 或 [S3][S7] 等标记结尾，随后为句点。仅使用标准库。
+配套课程：projects/research-report-agent/stages/04-write-with-citations/docs/en.md"""
 
 import re
 from dataclasses import dataclass

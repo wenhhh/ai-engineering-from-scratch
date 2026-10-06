@@ -1,9 +1,7 @@
-"""Research planning: turn one question into facets to search for.
-
-Lesson: projects/research-report-agent/stages/03-plan-the-research/docs/en.md
-A deterministic rule planner is the default. A Model can replace it, and any
-bad model output falls back to the rules. Stdlib only.
-"""
+"""研究规划：将一个问题拆成待检索的多个方面。
+默认采用确定性规则规划器，可用 Model 替换；受支持的错误输出回退至规则。
+仅使用标准库。规划模板和关键词参与检索与回放契约，保留原值。
+配套课程：projects/research-report-agent/stages/03-plan-the-research/docs/en.md"""
 
 import json
 import re
@@ -40,7 +38,7 @@ class Facet:
     label: str = ""
 
     def query(self):
-        """Return the search text for this facet: sub_question plus keywords."""
+        """返回该方面的检索文本：sub_question 加 keywords。"""
         raise NotImplementedError(
             "Stage 3: implement Facet.query in report_agent/planner.py"
         )
@@ -55,18 +53,15 @@ class Plan:
 
 
 def subject_of(question):
-    """Strip the trailing punctuation and leading question words from `question`."""
+    """移除 `question` 末尾标点及开头疑问词。"""
     raise NotImplementedError(
         "Stage 3: implement subject_of in report_agent/planner.py"
     )
 
 
 def rule_plan(question, max_facets=4):
-    """Build facets from FACET_TEMPLATES.
-
-    Ids are F1, F2, ... Keywords are the question tokens plus the template
-    extras, without duplicates. Labels come from the template.
-    """
+    """根据 FACET_TEMPLATES 构建研究方面。
+    ID 为 F1、F2 等。关键词为问题词元与模板附加词，去除重复；标签来自模板。"""
     raise NotImplementedError("Stage 3: implement rule_plan in report_agent/planner.py")
 
 
@@ -80,26 +75,19 @@ def build_planner_prompt(question, max_facets=4):
 
 
 def parse_model_facets(raw, max_facets):
-    """Parse a model reply into Facets.
-
-    The reply must be JSON with a non-empty `facets` list; each item needs a
-    string `sub_question` and a list of string `keywords` (label optional).
-    Raise ValueError on anything else.
-    """
+    """将模型回答解析为 Facet 列表。
+    回答必须为 JSON，包含非空 `facets` 列表；每项须有字符串 `sub_question` 和字符串
+    列表 `keywords`，label 可选。其他情况抛出 ValueError。"""
     raise NotImplementedError(
         "Stage 3: implement parse_model_facets in report_agent/planner.py"
     )
 
 
 def plan_research(question, model=None, max_facets=4):
-    """Plan the research for `question`.
-
-    Raise ValueError for an empty question. Without a model, return a
-    rule plan (source 'rules'). With a model, send build_planner_prompt()
-    with purpose='plan' and parse the reply (source 'model'). If the call or
-    the parse fails, fall back to the rule plan with source 'rules-fallback'
-    and record why in notes.
-    """
+    """为 `question` 规划研究。
+    空问题抛出 ValueError。没有模型时返回规则计划，source 为 rules。
+    有模型时以 purpose=plan 发送 build_planner_prompt() 并解析回答，source 为 model。
+    调用或解析出现受支持的异常时，回退到规则计划，source 为 rules-fallback，并在 notes 记录原因。"""
     raise NotImplementedError(
         "Stage 3: implement plan_research in report_agent/planner.py"
     )

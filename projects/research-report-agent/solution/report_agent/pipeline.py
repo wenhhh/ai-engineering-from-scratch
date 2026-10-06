@@ -1,9 +1,7 @@
-"""End-to-end pipeline: plan, gather, write, verify, publish.
-
-Lesson: projects/research-report-agent/stages/06-publish-the-report/docs/en.md
-Each step is traced and charged to the budget. The run always ends in one
-terminal state: completed, needs_review, or failed.
-"""
+"""端到端流水线：规划、收集、写作、验证和发布。
+各步骤记录轨迹并计入预算，最终状态为 completed、needs_review 或 failed。
+译注：gather 与 write 在完成相应工作后才扣预算；不能将其当作事前资源预留保证。
+配套课程：projects/research-report-agent/stages/06-publish-the-report/docs/en.md"""
 
 from report_agent.corpus import load_corpus
 from report_agent.critic import (

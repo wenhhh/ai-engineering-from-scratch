@@ -1,9 +1,7 @@
-"""Research planning: turn one question into facets to search for.
-
-Lesson: projects/research-report-agent/stages/03-plan-the-research/docs/en.md
-A deterministic rule planner is the default. A Model can replace it, and any
-bad model output falls back to the rules. Stdlib only.
-"""
+"""研究规划：将一个问题拆成待检索的多个方面。
+默认采用确定性规则规划器，可用 Model 替换；受支持的错误输出回退至规则。
+仅使用标准库。规划模板和关键词参与检索与回放契约，保留原值。
+配套课程：projects/research-report-agent/stages/03-plan-the-research/docs/en.md"""
 
 import json
 import re

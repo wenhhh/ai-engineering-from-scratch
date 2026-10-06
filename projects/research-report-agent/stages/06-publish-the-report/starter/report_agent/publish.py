@@ -1,9 +1,6 @@
-"""Publish a verified report as HTML with footnotes, plus a JSON trace.
-
-Lesson: projects/research-report-agent/stages/06-publish-the-report/docs/en.md
-Footnotes are numbered in order of first use, and every footnote quotes the
-exact snippet text and links its source. Stdlib only.
-"""
+"""将经验证报告发布为带脚注的 HTML，并附加 JSON 轨迹。
+脚注按首次使用顺序编号，每个脚注引用精确片段并链接来源。仅使用标准库。
+配套课程：projects/research-report-agent/stages/06-publish-the-report/docs/en.md"""
 
 import html
 import json
@@ -56,22 +53,22 @@ class Tracer:
 
 
 def footnote_numbers(report):
-    """Map each cited snippet id to a footnote number in order of first use."""
+    """按首次使用顺序，将每个引用片段 ID 映射到脚注编号。"""
     raise NotImplementedError(
         "Stage 6: implement footnote_numbers in report_agent/publish.py"
     )
 
 
 def report_payload(report, documents, trace=None):
-    """Return the version 1 JSON contract consumed by viewer/render.ts."""
+    """返回供 viewer/render.ts 使用的版本 1 JSON 契约。"""
     raise NotImplementedError("Stage 6: implement report_payload")
 
 
 def render_html(report, documents, trace=None):
-    """Send the serialized payload to Node viewer/render.ts; return its HTML."""
+    """将序列化载荷交给 Node viewer/render.ts，返回生成的 HTML。"""
     raise NotImplementedError("Stage 6: implement the TypeScript process adapter")
 
 
 def write_outputs(out_dir, html_text, trace_dict, report_data=None):
-    """Write report.html, trace.json and report.json; return HTML and trace paths."""
+    """写入 report.html、trace.json 和 report.json，返回 HTML 与轨迹路径。"""
     raise NotImplementedError("Stage 6: implement write_outputs")

@@ -1,9 +1,6 @@
-"""Corpus loading for the Research Report Agent.
-
-Lesson: projects/research-report-agent/stages/01-search-the-corpus/docs/en.md
-Reads markdown documents with a small key: value header block.
-Stdlib only.
-"""
+"""研究报告智能体的语料加载。
+读取带有简短 key: value 头部的 Markdown 文档，仅使用标准库。
+配套课程：projects/research-report-agent/stages/01-search-the-corpus/docs/en.md"""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,23 +18,17 @@ class Document:
 
 
 def parse_document(doc_id, raw):
-    """Parse one markdown file into a Document.
-
-    The file starts with `key: value` lines (title, source_url, published),
-    then a blank line, then the body. Raise ValueError if any header key is
-    missing. Document.text is the stripped body without the header.
-    """
+    """将一份 Markdown 文件解析为 Document。
+    文件依次包含 `key: value` 头部（title、source_url、published）、空行和正文。
+    缺少任何头部键时抛出 ValueError；Document.text 为不含头部且去掉两端空白的正文。"""
     raise NotImplementedError(
         "Stage 1: implement parse_document in report_agent/corpus.py"
     )
 
 
 def load_corpus(path):
-    """Load every *.md file under `path`, sorted by file name.
-
-    The document id is the file stem, for example `04-user-space-kernel`.
-    Raise FileNotFoundError if the directory does not exist.
-    """
+    """按文件名排序，加载 `path` 下的所有 *.md 文件。
+    文档 ID 为文件名主干，例如 `04-user-space-kernel`。目录不存在时抛出 FileNotFoundError。"""
     raise NotImplementedError(
         "Stage 1: implement load_corpus in report_agent/corpus.py"
     )

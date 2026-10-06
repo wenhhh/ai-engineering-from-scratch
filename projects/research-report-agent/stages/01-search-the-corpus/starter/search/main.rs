@@ -8,10 +8,10 @@ pub const STOPWORDS: &[&str] = &[
 use std::fs;
 use std::io::{self, BufRead, Write};
 use std::path::Path;
-// Stage 1: implement the Rust search engine.
-// Lesson: projects/research-report-agent/stages/01-search-the-corpus/docs/en.md
-// JSON requests enter stdin; JSON replies leave stdout. RFC 8259 defines strings.
-// Python's search adapter must call this binary, rather than duplicate BM25.
+// 第 1 阶段：实现 Rust 检索引擎。
+// 配套课程：projects/research-report-agent/stages/01-search-the-corpus/docs/en.md
+// 标准输入接收 JSON 请求，标准输出返回 JSON；字符串规则由 RFC 8259 定义。
+// Python 检索适配器调用该二进制，不重复实现 BM25。
 use std::collections::BTreeMap;
 #[derive(Debug, Clone, PartialEq)]
 pub struct Document {

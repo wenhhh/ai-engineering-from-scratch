@@ -1,20 +1,20 @@
-# Score the public fixtures
+# 对公开夹具评分
 
-> If you cannot put a number on it, you cannot tell whether your next change helped.
+> 没有可比较的测量，就难以判断下一次修改是否有帮助。
 
 **Type:** Build
 **Languages:** Python
-**Stage:** 7 of 7 (stretch)
-**Time:** ~2 hours
+**Stage:** 第 7 阶段，共 7 阶段（stretch）
+**Time:** 约 2 小时
 
-## What you build
+## 构建目标
 
-`report_agent/evaluate.py`:
+`report_agent/evaluate.py`：
 
-- `citation_precision(report)`: share of published sentences that pass the lexical citation-support check.
-- `source_recall(report, expected_docs)`: share of the expected documents supplied with each question that you cited.
-- `fact_coverage(report, key_facts)`: share of key facts that appear in some sentence.
-- `evaluate(questions_path, corpus_dir)` returns a `Scorecard`, and `format_scorecard` prints it with one final number out of 100.
+- `citation_precision(report)`：已发布句子中，通过词汇引用支持检查的比例。
+- `source_recall(report, expected_docs)`：每个问题提供的预期文档中，被引用的比例。
+- `fact_coverage(report, key_facts)`：关键事实在至少一个句子中出现的比例。
+- `evaluate(questions_path, corpus_dir)` 返回 `Scorecard`，`format_scorecard` 将其输出，并给出满分为 100 的最终分数。
 
 ```text
 id      precision   recall   facts  state
@@ -30,29 +30,31 @@ mean         1.00     0.92    0.67
 score 87.5 / 100
 ```
 
-## Why it matters
+## 为什么重要
 
-Precision alone is easy to max out: publish one safe sentence and every citation is correct. Recall and coverage alone are easy too: copy every sentence in the corpus. A useful report needs all three, which is why the score weights them 0.4, 0.3 and 0.3.
+单独把精确率拉满很容易：只发布一个安全句子，就能让每条引用都正确。单独提高召回率或覆盖率也不难：复制语料库中所有句子即可。有用的报告需要同时兼顾三者，因此总分权重分别设为 0.4、0.3、0.3。
 
-The metrics ask different questions. Precision tests published support, recall tests source selection, and fact coverage tests useful content. Report each component alongside the weighted score so one improvement cannot hide a regression elsewhere.
+三项指标回答不同问题：精确率检查已发布支持，召回率检查来源选择，事实覆盖率检查有用内容。加权分数旁应报告各组成指标，防止一项提升掩盖其他方面退步。
 
-## Public fixtures make the baseline reproducible
+## 公开夹具使基线可以复现
 
-`heldout/questions.json` contains six checked-in public evaluation questions, each with expected documents and key facts. The folder name is historical: these questions are visible to learners and the reference implementation was developed with them available. The secrets-proxy demo is exactly question h4, so the score is not a blind or unseen evaluation.
+`heldout/questions.json` 包含六个已签入的公开评估问题，每题提供预期文档和关键事实。目录名属于历史遗留：学习者可以看到这些题，开发参考实现时它们也已可用。secrets-proxy 演示正是 h4，因此得分不属于盲测或未见评估。
 
-Inspect both this file and `fixtures/questions.json` while learning the metrics. Keep the public evaluation inputs fixed when comparing changes, record all three metrics, and treat improvements as regression evidence on these examples. Repeatedly tuning against them does not establish generalization.
+学习指标时，同时查看本文件与 `fixtures/questions.json`。比较修改时固定公开评估输入，记录三项指标，并将提升视为在这些例子上的回归证据。反复针对它们调参，不能证明泛化能力。
 
-The reference baseline scores 87.5 / 100 on these six public fixtures. Every published sentence passes the lexical precision check, but several questions miss expected facts. This score does not establish performance on arbitrary corpora or model-written prose.
+参考基线在六个公开夹具上得分为 87.5 / 100。所有发布句子都通过词汇精确率检查，但若干问题遗漏了预期事实。该分数不能证明系统在任意语料或模型撰写的文章上具有同样表现。
 
 ```figure
 pj-rra-scorecard
 ```
 
-## Follow the mechanism
+译注：图表勘误：评分控件使用 0.5／0.25／0.25 权重且缺少标注时返回不可用；本项目实际评分器采用 0.4／0.3／0.3，并将缺少来源或事实标注的项默认设为 1。静态评审图仍显示“completed · 2 sentences dropped”，与实际有删除项时的 needs_review 状态不符。这里只翻译说明，保留原计算与图例，并以运行测试为准。
 
-A macro average gives each question equal weight. A micro average would instead favor questions with more sentences. This project uses the former so a long easy report cannot drown out a short difficult question. Keep the evaluation questions fixed while comparing changes.
+## 跟随执行机制
 
-## Your task
+宏平均给予每题相同权重；微平均则更偏向句子多的问题。本项目采用宏平均，避免较长的简单报告压过简短的困难问题。比较修改时必须固定评估问题。
+
+## 你的任务
 
 ```python
 class Scorecard:
@@ -65,7 +67,7 @@ def evaluate(questions_path, corpus_dir, model=None) -> Scorecard: ...
 def format_scorecard(card) -> str: ...
 ```
 
-## Run the tests
+## 运行测试
 
 ```bash
 python3 scripts/project_test.py research-report-agent --stage 7 --path my-report-agent
@@ -73,29 +75,29 @@ python3 projects/research-report-agent/solution/run_report.py \
   --eval projects/research-report-agent/heldout/questions.json --code my-report-agent
 ```
 
-The tests require precision of at least 0.9, source recall of at least 0.6, fact coverage of at least 0.4, and a score of at least 70.
+测试要求精确率至少 0.9、来源召回率至少 0.6、事实覆盖率至少 0.4，且总分至少 70。
 
-## What you should see
+## 预期结果
 
-Stage 7 passes 8 Python tests, and all preceding stages still pass. The reference baseline on the checked-in public fixtures prints the scorecard shown above: precision 1.00, source recall 0.92, fact coverage 0.67, and score 87.5 / 100. These are measured fixture results, not guarantees for other inputs.
+第 7 阶段应通过 8 项 Python 测试，此前阶段继续通过。参考基线在已签入的公开夹具上输出上表：精确率 1.00、来源召回率 0.92、事实覆盖率 0.67、总分 87.5 / 100。这些是夹具测量结果，不保证适用于其他输入。
 
-## Check yourself
+## 检查理解
 
-1. Why is the precision threshold here (0.8) stricter than the critic threshold (0.6)?
-2. Your score went up 5 points after a change. What would you check before believing it?
-3. Which metric would a report that only says "Containers are containers [S1]." max out?
+1. 为什么这里的精确率阈值 0.8 比评审器阈值 0.6 更严格？
+2. 修改后总分提高 5 分，相信结果前你会检查什么？
+3. 如果报告只写“Containers are containers [S1].”，哪项指标可能被拉满？
 
-## Going further
+## 进一步扩展
 
-- Improve the public fixture score without lowering precision, and document which examples improved and which regressed.
-- Add a model judge that scores readability, and report it separately from the grounded metrics.
-- To measure generalization, have someone else prepare separate private questions and labels for a new corpus. Freeze your implementation and thresholds before evaluating them, then disclose when you review or tune against those results.
+- 在不降低精确率的前提下提高公开夹具分数，记录哪些例子改善、哪些退步。
+- 加入模型评审器评价可读性，并与证据支持指标分开报告。
+- 测量泛化时，请其他人为新语料准备独立的私有问题与标注。评估前冻结实现和阈值，并说明何时查看或针对结果调参。
 
-## Worked Orchard case
+## Orchard 示例推演
 
-Before coding, review [Python data structures](https://docs.python.org/3/tutorial/datastructures.html) and [Retrieval augmented generation](../../../../../phases/11-llm-engineering/06-rag/docs/en.md). Complete [stage 6](../../06-publish-the-report/docs/en.md) first.
+编码前，先学习 [Python 数据结构](https://docs.python.org/3/tutorial/datastructures.html)和[检索增强生成](../../../../../phases/11-llm-engineering/06-rag/docs/en.md). 请先完成 [第 6 阶段](../../06-publish-the-report/docs/en.md)。
 
-The checked-in questions are public regression fixtures. Keep their score separate from an independently prepared corpus evaluation. The new Orchard scenario tests a policy update without changing the public isolation questions.
+已签入的问题是公开回归夹具。其分数要与独立准备的语料评估分开。新的 Orchard 场景检查策略更新，不改变公开隔离概念问题。
 
 ```text
 same question + before corpus -> 60-minute claim
@@ -103,25 +105,25 @@ same question + after corpus -> 15-minute claim
 comparison question mismatch -> reject
 ```
 
-## Build and inspect
+## 构建与检查
 
-Freeze your evaluation questions before tuning retrieval. Save component metrics and question-level failures with the aggregate.
+调整检索之前冻结评估问题。汇总结果同时保存组成指标和问题级失败记录。
 
-Implement the stage in your learner workspace. The CLI helpers are provided adapters and import your functions; they do not substitute the reference solution.
+在学习者工作区实现本阶段。随附命令行辅助程序通过适配器导入你的函数，不会用参考解答代替未完成的实现。
 
 ```bash
 python3 scripts/project_test.py research-report-agent --stage 7 --path learning-artifacts/research-report-agent
 ```
 
-After the cumulative stages pass, run your artifact on the original sample input from the repository root:
+累计阶段全部通过后，从仓库根目录用原创样例输入运行你的交付物：
 
 ```bash
 python3 projects/research-report-agent/solution/run_report.py "How long do Orchard guest tokens last?" --code learning-artifacts/research-report-agent --corpus projects/research-report-agent/examples/orchard/before --out orchard-before
 python3 projects/research-report-agent/solution/run_report.py "How long do Orchard guest tokens last?" --code learning-artifacts/research-report-agent --corpus projects/research-report-agent/examples/orchard/after --compare orchard-before/report.json --out orchard-after
 ```
 
-The default uses deterministic planning and extractive writing. --model replay needs --cassette. --model live uses RRA_LLM_BASE_URL, RRA_LLM_MODEL and optional RRA_LLM_API_KEY for planning only. Live service behavior requires a separate run with caller credentials. Public fixture scores do not measure unseen generalization.
+默认采用确定性规划和抽取式写作。--model replay 需要配合 --cassette；--model live 通过 RRA_LLM_BASE_URL、RRA_LLM_MODEL 和可选的 RRA_LLM_API_KEY，仅为规划阶段调用模型。在线服务行为需要使用调用方凭据另行运行验证。公开夹具得分不能衡量未见数据上的泛化能力。
 
-## Investigate next
+## 继续探究
 
-What would justify a claim that the agent generalizes beyond the published fixtures?
+需要什么证据，才能声称智能体能泛化到公开夹具之外？

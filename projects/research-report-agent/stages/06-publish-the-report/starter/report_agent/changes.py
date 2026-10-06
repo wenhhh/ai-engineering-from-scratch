@@ -1,4 +1,4 @@
-"""Compare published claims and their exact evidence across local corpus revisions."""
+"""比较本地语料版本中的已发布论断及其精确证据。"""
 
 import hashlib
 

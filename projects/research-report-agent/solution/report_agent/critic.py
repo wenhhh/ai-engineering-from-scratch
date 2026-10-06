@@ -1,9 +1,6 @@
-"""Critic: check every sentence against the snippet it cites, under a budget.
-
-Lesson: projects/research-report-agent/stages/05-verify-every-claim/docs/en.md
-Support is lexical: content overlap plus strict rules for names, numbers and
-negation. The harness, not the writer, decides the terminal state.
-"""
+"""评审器在预算内逐句检查所引用片段。
+支持检查基于词汇重叠及名称、数字、否定规则。执行框架决定终止状态。
+配套课程：projects/research-report-agent/stages/05-verify-every-claim/docs/en.md"""
 
 import re
 from dataclasses import dataclass, replace

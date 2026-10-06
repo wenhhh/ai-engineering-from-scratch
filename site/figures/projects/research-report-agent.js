@@ -44,13 +44,13 @@
     if (label === "BM25 RANKING")
       return {
         controls: [
-          n("N", "Documents in corpus", 12, 1, 30),
-          n("df", "Documents containing term", 3, 1, 30),
-          n("tf", "Term occurrences", 2, 0, 12),
-          n("length", "Document length", 80, 1, 300),
-          n("average", "Average document length", 100, 1, 300),
-          n("k1", "Frequency saturation k1", 1.5, 0.1, 3, 0.1),
-          n("b", "Length correction b", 0.75, 0, 1, 0.05),
+          n("N", "语料文档数", 12, 1, 30),
+          n("df", "包含该词的文档数", 3, 1, 30),
+          n("tf", "词语出现次数", 2, 0, 12),
+          n("length", "文档长度", 80, 1, 300),
+          n("average", "平均文档长度", 100, 1, 300),
+          n("k1", "词频饱和参数 k1", 1.5, 0.1, 3, 0.1),
+          n("b", "长度修正参数 b", 0.75, 0, 1, 0.05),
         ],
         calculate: function (v) {
           if (v.df > v.N)
@@ -64,15 +64,15 @@
           };
           return {
             summary:
-              "BM25 contribution is computed from frequency, rarity and length.",
+              "根据词频、稀有程度与长度计算 BM25 贡献。",
             metrics: [
               m("IDF", idf.toFixed(4)),
-              m("Score", contribution(v.tf).toFixed(4)),
+              m("分数", contribution(v.tf).toFixed(4)),
             ],
             bars: [
               b("tf=" + v.tf, contribution(v.tf)),
-              b("tf doubled", contribution(v.tf * 2)),
-              b("tf tripled", contribution(v.tf * 3)),
+              b("词频加倍", contribution(v.tf * 2)),
+              b("词频三倍", contribution(v.tf * 3)),
             ],
           };
         },
@@ -80,10 +80,10 @@
     if (label === "SNIPPETS WITH EXACT OFFSETS")
       return {
         controls: [
-          t("source", "Source body", "Old rule. New rule."),
-          n("start", "Start character offset", 10, 0, 100),
-          n("end", "End character offset", 19, 0, 100),
-          t("quote", "Stored quote", "New rule."),
+          t("source", "来源正文", "Old rule. New rule."),
+          n("start", "起始字符偏移", 10, 0, 100),
+          n("end", "结束字符偏移", 19, 0, 100),
+          t("quote", "保存的引文", "New rule."),
         ],
         calculate: function (v) {
           var points = Array.from(v.source),
@@ -92,21 +92,21 @@
             v.start <= v.end && v.end <= points.length && slice === v.quote;
           return {
             summary: valid
-              ? "Exact source span matches"
-              : "Source span changed or offset invalid",
+              ? "精确来源区间匹配"
+              : "来源区间变化或偏移无效",
             metrics: [
-              m("Source characters", points.length),
-              m("Span length", Math.max(0, v.end - v.start)),
-              m("Exact match", valid),
+              m("来源字符数", points.length),
+              m("区间长度", Math.max(0, v.end - v.start)),
+              m("精确匹配", valid),
             ],
             bars: [
-              b("Span characters", Math.max(0, v.end - v.start), points.length),
-              b("Source characters", points.length),
+              b("区间字符数", Math.max(0, v.end - v.start), points.length),
+              b("来源字符数", points.length),
             ],
-            columns: ["Field", "Value"],
+            columns: ["字段", "值"],
             rows: [
-              ["Slice", slice],
-              ["Stored quote", v.quote],
+              ["切片", slice],
+              ["保存的引文", v.quote],
             ],
           };
         },
@@ -116,16 +116,16 @@
         controls: [
           t(
             "question",
-            "Research question",
+            "研究问题",
             "How do Orchard guest tokens expire?",
           ),
-          n("count", "Maximum facets", 4, 1, 4),
+          n("count", "最大方面数", 4, 1, 4),
           t(
             "reply",
-            "Optional planner reply",
+            "可选规划器回答",
             '{"facets":[{"sub_question":"When do guest tokens expire?","keywords":["tokens","expire"]}]}',
           ),
-          c("useModel", "Use supplied planner reply", true),
+          c("useModel", "使用提供的规划器回答", true),
         ],
         calculate: function (v) {
           var facets = [],
@@ -170,13 +170,13 @@
                 ];
               });
           return {
-            summary: source + ": " + facets.length + " facets",
+            summary: source + ": " + facets.length + " 个研究方面",
             metrics: [
-              m("Planner source", source),
-              m("Facet count", facets.length),
+              m("规划来源", source),
+              m("方面数量", facets.length),
             ],
-            bars: [b("Facets", facets.length, 4)],
-            columns: ["Subquestion", "Query keywords"],
+            bars: [b("研究方面", facets.length, 4)],
+            columns: ["子问题", "查询关键词"],
             rows: facets,
           };
         },
@@ -186,11 +186,11 @@
         controls: [
           t(
             "text",
-            "Proposed report text",
+            "候选报告文本",
             "Tokens expire after 15 minutes [S1].",
           ),
-          t("ids", "Available snippet ids", "S1,S2"),
-          n("maximum", "Sentence budget", 3, 1, 8),
+          t("ids", "可用片段 ID", "S1,S2"),
+          n("maximum", "句子预算", 3, 1, 8),
         ],
         calculate: function (v) {
           var ids = v.ids.split(",").map(function (x) {
@@ -223,16 +223,16 @@
           return {
             summary:
               kept.length +
-              " structurally cited sentences remain; support still needs verification.",
+              " 个结构上具有引用的句子保留；支持关系仍需验证。",
             metrics: [
-              m("Input sentences", rows.length),
-              m("Kept within budget", kept.length),
+              m("输入句子数", rows.length),
+              m("预算内保留数", kept.length),
             ],
             bars: [
-              b("Input", rows.length),
-              b("Structurally eligible", kept.length),
+              b("输入", rows.length),
+              b("结构合格数", kept.length),
             ],
-            columns: ["Sentence", "Citations", "Citation check"],
+            columns: ["句子", "引用", "引用检查"],
             rows: rows,
           };
         },
@@ -240,10 +240,10 @@
     if (label === "VERIFY EVERY CLAIM")
       return {
         controls: [
-          t("source", "Source sentence", "Tokens expire after 15 minutes."),
-          t("claim", "Draft sentence", "Tokens expire after 60 minutes."),
-          n("used", "Work units used", 4, 0, 12),
-          n("budget", "Work budget", 5, 1, 12),
+          t("source", "来源句子", "Tokens expire after 15 minutes."),
+          t("claim", "草稿句子", "Tokens expire after 60 minutes."),
+          n("used", "已用工作单元", 4, 0, 12),
+          n("budget", "工作预算", 5, 1, 12),
         ],
         calculate: function (v) {
           var token = function (s) {
@@ -277,15 +277,15 @@
                     ? "insufficient lexical overlap"
                     : "lexical match";
           return {
-            summary: reason + "; source truth is outside this check.",
+            summary: reason + "；来源真实性不属于本项检查。",
             metrics: [
-              m("Overlap", overlap.toFixed(3)),
-              m("Numbers agree", numbers),
-              m("Remaining work", Math.max(0, v.budget - v.used)),
+              m("重叠率", overlap.toFixed(3)),
+              m("数字一致", numbers),
+              m("剩余工作预算", Math.max(0, v.budget - v.used)),
             ],
             bars: [
-              b("Lexical overlap", overlap, 1),
-              b("Work used", v.used, v.budget),
+              b("词汇重叠", overlap, 1),
+              b("已用工作量", v.used, v.budget),
             ],
           };
         },
@@ -293,10 +293,10 @@
     if (label === "PUBLISH THE REPORT")
       return {
         controls: [
-          t("source", "Document source", "Tokens expire after 15 minutes."),
-          t("snippet", "Snippet text", "Tokens expire after 15 minutes."),
-          t("title", "Report title", "Orchard <policy> audit"),
-          n("version", "Payload schema version", 1, 0, 3),
+          t("source", "文档来源", "Tokens expire after 15 minutes."),
+          t("snippet", "片段文本", "Tokens expire after 15 minutes."),
+          t("title", "报告标题", "Orchard <policy> audit"),
+          n("version", "载荷模式版本", 1, 0, 3),
         ],
         calculate: function (v) {
           var escaped = v.title
@@ -307,21 +307,21 @@
           var valid = v.version === 1 && v.source === v.snippet;
           return {
             summary: valid
-              ? "Version and exact evidence are valid for rendering"
-              : "Reject payload before publication",
+              ? "版本与精确证据满足渲染要求"
+              : "发布前拒绝该载荷",
             metrics: [
-              m("Schema supported", v.version === 1),
-              m("Source matches", v.source === v.snippet),
+              m("支持该模式", v.version === 1),
+              m("来源匹配", v.source === v.snippet),
             ],
             bars: [
-              b("Source characters", Array.from(v.source).length),
-              b("Snippet characters", Array.from(v.snippet).length),
+              b("来源字符数", Array.from(v.source).length),
+              b("片段字符数", Array.from(v.snippet).length),
             ],
-            columns: ["Boundary", "Serialized value"],
+            columns: ["边界", "序列化值"],
             rows: [
-              ["HTML text", escaped],
-              ["Evidence", v.snippet],
-              ["Publish", valid ? "eligible" : "blocked"],
+              ["HTML 文本", escaped],
+              ["证据", v.snippet],
+              ["发布", valid ? "eligible" : "blocked"],
             ],
           };
         },
@@ -329,12 +329,12 @@
     if (label === "SCORE THE PUBLIC FIXTURES")
       return {
         controls: [
-          n("claims", "Claims", 10, 0, 20),
-          n("supported", "Supported claims", 8, 0, 20),
-          n("expected", "Expected sources", 4, 0, 10),
-          n("found", "Supported expected sources found", 3, 0, 10),
-          n("facts", "Labeled facts", 6, 0, 12),
-          n("covered", "Supported facts covered", 4, 0, 12),
+          n("claims", "论断数", 10, 0, 20),
+          n("supported", "受支持论断数", 8, 0, 20),
+          n("expected", "预期来源数", 4, 0, 10),
+          n("found", "已找到的受支持预期来源", 3, 0, 10),
+          n("facts", "已标注事实数", 6, 0, 12),
+          n("covered", "已覆盖的受支持事实", 4, 0, 12),
         ],
         calculate: function (v) {
           if (
@@ -357,32 +357,32 @@
             : 0;
           return {
             summary:
-              "Computed sample score " +
+              "计算出的样例得分 " +
               score.toFixed(2) +
-              "; public fixtures do not measure unseen generalization.",
+              "；公开夹具不衡量未见数据泛化。",
             metrics: [
-              m("Precision", precision.toFixed(3)),
-              m("Recall", recall === null ? "unavailable" : recall.toFixed(3)),
+              m("精确率", precision.toFixed(3)),
+              m("召回率", recall === null ? "unavailable" : recall.toFixed(3)),
               m(
-                "Coverage",
+                "覆盖率",
                 coverage === null ? "unavailable" : coverage.toFixed(3),
               ),
             ],
             bars: [
-              b("Precision", precision, 1),
-              b("Recall", recall || 0, 1),
-              b("Coverage", coverage || 0, 1),
+              b("精确率", precision, 1),
+              b("召回率", recall || 0, 1),
+              b("覆盖率", coverage || 0, 1),
             ],
           };
         },
       };
     return {
       controls: [
-        n("documents", "Corpus documents", 12, 0, 40),
-        n("facets", "Research facets", 4, 1, 6),
-        n("perFacet", "Snippets per facet", 3, 0, 6),
-        n("sentenceLimit", "Sentences per section", 3, 1, 6),
-        n("budget", "Work budget", 5, 0, 8),
+        n("documents", "语料文档数", 12, 0, 40),
+        n("facets", "研究方面数", 4, 1, 6),
+        n("perFacet", "每方面片段数", 3, 0, 6),
+        n("sentenceLimit", "每章节句子数", 3, 1, 6),
+        n("budget", "工作预算", 5, 0, 8),
       ],
       calculate: function (v) {
         var snippets = v.documents
@@ -392,19 +392,19 @@
         return {
           summary:
             v.budget < 5
-              ? "Budget stops the five-step pipeline"
+              ? "预算使五步流水线停止"
               : !sentences
-                ? "No evidence available for a report"
-                : "Bounded pipeline can gather and verify evidence",
+                ? "没有可供报告使用的证据"
+                : "有界流水线可以收集并验证证据",
           metrics: [
-            m("Candidate snippets", snippets),
-            m("Maximum sentences", sentences),
-            m("Required steps", 5),
+            m("候选片段数", snippets),
+            m("最大句子数", sentences),
+            m("必需步骤数", 5),
           ],
           bars: [
-            b("Gathered candidates", snippets),
-            b("Sentence cap", sentences),
-            b("Work budget", v.budget, 5),
+            b("已收集候选", snippets),
+            b("句子上限", sentences),
+            b("工作预算", v.budget, 5),
           ],
         };
       },
@@ -545,9 +545,9 @@
     var D = "9s";
     var svg = svgEl("svg", { viewBox: "0 0 520 300" });
     var lanes = [
-      { y: 18, name: "RUST", why: "fast, safe index", color: WARN },
-      { y: 118, name: "PYTHON", why: "model glue", color: BP },
-      { y: 218, name: "TYPESCRIPT", why: "web viewer", color: INK },
+      { y: 18, name: "RUST", why: "高效安全的索引", color: WARN },
+      { y: 118, name: "PYTHON", why: "模型编排", color: BP },
+      { y: 218, name: "TYPESCRIPT", why: "网页阅读器", color: INK },
     ];
     lanes.forEach(function (l) {
       svg.appendChild(box(6, l.y, 508, 76, RULE, SURF));
@@ -559,8 +559,8 @@
       svg.appendChild(txt(x + w / 2, y + 21, label, INK, 10));
     }
     stage(126, 39, 88, "corpus", WARN);
-    stage(250, 39, 88, "BM25 index", WARN);
-    stage(374, 39, 118, "JSON on stdout", WARN);
+    stage(250, 39, 88, "BM25 索引", WARN);
+    stage(374, 39, 118, "标准输出 JSON", WARN);
     svg.appendChild(arrow(214, 56, 248, 56));
     svg.appendChild(arrow(338, 56, 372, 56));
     var py = [
@@ -613,13 +613,13 @@
       }),
     );
     svg.appendChild(reveal(rep, 0.64, 0.92, D));
-    svg.appendChild(txt(260, 111, "one JSON line per request", MUTE, 9));
+    svg.appendChild(txt(260, 111, "每个请求一行 JSON", MUTE, 9));
     card(
       host,
       "THREE LANGUAGES, ONE PIPELINE",
-      "each part in the language that fits it",
+      "各部分采用适合的语言",
       svg,
-      "Rust owns the search engine because indexing is tight loops over bytes. Python owns the parts that talk to models, and TypeScript renders the report in the browser. The lanes only meet through plain JSON, so each side can be tested and replaced on its own.",
+      "Rust 实现检索引擎，高效处理字节与索引循环；Python 负责与模型交互，TypeScript 在浏览器中渲染报告。各部分只通过普通 JSON 相接，因此可独立测试和替换。",
     );
   }
 
@@ -677,7 +677,7 @@
       svg.appendChild(g);
     });
     svg.appendChild(line(320, 12, 320, 238, RULE, "3 3"));
-    svg.appendChild(txt(420, 30, "term frequency saturates", SOFT, 10));
+    svg.appendChild(txt(420, 30, "词频贡献逐渐饱和", SOFT, 10));
     var ox = 345,
       oy = 120,
       w = 150,
@@ -708,7 +708,7 @@
     svg.appendChild(curve);
     svg.appendChild(txt(ox + w, oy + 14, "tf", MUTE, 9, "end"));
     svg.appendChild(txt(ox - 4, oy - h + 4, "score", MUTE, 9, "end"));
-    svg.appendChild(txt(420, 160, "rare words weigh more (idf)", SOFT, 10));
+    svg.appendChild(txt(420, 160, "稀有词权重更高（IDF）", SOFT, 10));
     svg.appendChild(txt(350, 186, "kernel", INK, 10, "start"));
     svg.appendChild(box(410, 176, 90, 14, RULE, SURF));
     svg.appendChild(
@@ -729,9 +729,9 @@
     card(
       host,
       "BM25 RANKING",
-      "score, then sort",
+      "先评分，再排序",
       svg,
-      "Each document gets a score from every query word it contains. Repeating a word helps less and less, and a word that appears in few documents counts for more than a common one. The bars settle into the final ranking the search engine returns.",
+      "文档中每个命中的查询词都贡献分数。重复词的收益逐渐降低，出现在较少文档中的词比常见词权重更高。柱形图最终按检索引擎返回的排名排列。",
     );
   }
 
@@ -778,9 +778,9 @@
     card(
       host,
       "SNIPPETS WITH EXACT OFFSETS",
-      "source span verification",
+      "来源区间验证",
       svg,
-      "The extractor splits each document into sentences and keeps where every sentence starts and ends in the source. A snippet is only valid if slicing the source at those offsets gives back the exact text. That makes every later citation checkable by code.",
+      "抽取器将文档拆成句子，保存每句在来源中的起止位置。只有按这些偏移切片能够得到精确原文时，片段才有效，使后续每条引用都可以用代码检查。",
     );
   }
 
@@ -814,7 +814,7 @@
     svg.appendChild(txt(55, 140, "replies", MUTE, 9));
     svg.appendChild(box(200, 66, 120, 50, BP, BG));
     svg.appendChild(txt(260, 88, "planner", BP, 12, "middle", "700"));
-    svg.appendChild(txt(260, 104, "model interface", MUTE, 9));
+    svg.appendChild(txt(260, 104, "模型接口", MUTE, 9));
     svg.appendChild(arrow(260, 40, 260, 64));
     svg.appendChild(arrow(92, 92, 198, 92));
     var badReply = group([
@@ -823,11 +823,11 @@
     ]);
     var strike = line(342, 77, 500, 77, BAD, null, "2");
     badReply.appendChild(strike);
-    badReply.appendChild(txt(421, 102, "not JSON: rejected", BAD, 9));
+    badReply.appendChild(txt(421, 102, "非 JSON：已拒绝", BAD, 9));
     svg.appendChild(reveal(badReply, 0.1, 0.38, D));
     var fallback = group([
       box(336, 70, 170, 34, BP, BG),
-      txt(421, 91, "rule-based fallback", BP, 10),
+      txt(421, 91, "回退到规则", BP, 10),
     ]);
     svg.appendChild(reveal(fallback, 0.4, 0.99, D));
     var facets = ["what", "how", "risks", "tradeoffs"];
@@ -841,14 +841,14 @@
       svg.appendChild(reveal(g, 0.5 + i * 0.08, 0.99, D));
     });
     svg.appendChild(
-      txt(260, 236, "each facet becomes one report section", MUTE, 9),
+      txt(260, 236, "每个研究方面形成一个报告章节", MUTE, 9),
     );
     card(
       host,
       "PLAN THE RESEARCH",
-      "question to facets",
+      "将问题拆成多个方面",
       svg,
-      "The planner turns one question into the few angles a good report must cover. It talks to models through one interface, so tests replay recorded replies instead of calling a live model. When a reply is not valid JSON, the plan falls back to rules instead of failing.",
+      "规划器将问题拆成报告需要覆盖的几个角度。通过统一接口与模型交互，测试回放已记录回答，无需在线调用。回答不符合 JSON 格式时，计划回退到规则。",
     );
   }
 
@@ -876,7 +876,7 @@
         ),
       );
     });
-    svg.appendChild(txt(200, 20, "report sentences", MUTE, 10, "start"));
+    svg.appendChild(txt(200, 20, "报告句子", MUTE, 10, "start"));
     var rows = [
       { t: "Containers share the host kernel [S1].", ok: true },
       { t: "Each microVM has its own kernel [S4].", ok: true },
@@ -906,19 +906,19 @@
       }),
     );
     svg.appendChild(reveal(dot, 0.02, 0.32, D));
-    svg.appendChild(txt(260, 180, "validator rules", MUTE, 10));
+    svg.appendChild(txt(260, 180, "校验规则", MUTE, 10));
     svg.appendChild(
-      txt(260, 200, "every sentence ends with a marker", SOFT, 10),
+      txt(260, 200, "每句末尾都要有引用标记", SOFT, 10),
     );
     svg.appendChild(
-      txt(260, 218, "every marker names a real snippet", SOFT, 10),
+      txt(260, 218, "每个标记都要对应真实片段", SOFT, 10),
     );
     card(
       host,
       "WRITE ONLY FROM EVIDENCE",
-      "no marker, no sentence",
+      "没有标记就不发布句子",
       svg,
-      "The writer may only arrange snippets that search found, and every sentence carries the id of its snippet. A separate validator rejects sentences with no marker and markers that point at nothing. Grounding is enforced by code, not by asking nicely.",
+      "写作器只能组织检索得到的片段，每句都携带片段 ID。独立校验器拒绝无标记句子及没有对应片段的标记，通过代码约束实现证据关联。",
     );
   }
 
@@ -927,7 +927,7 @@
     var svg = svgEl("svg", { viewBox: "0 0 520 250" });
     svg.appendChild(txt(20, 20, "sentence", MUTE, 10, "start"));
     svg.appendChild(
-      txt(330, 20, "overlap with cited snippet", MUTE, 10, "start"),
+      txt(330, 20, "与引用片段的重叠", MUTE, 10, "start"),
     );
     var rows = [
       { t: "Containers share the host kernel [S1].", v: 0.92, ok: true },
@@ -935,7 +935,7 @@
         t: "A microVM has no guest kernel [S4].",
         v: 0.38,
         ok: false,
-        why: "negation flipped",
+        why: "否定被翻转",
       },
       {
         t: "Boot takes 900 ms [S6].",
@@ -987,7 +987,7 @@
           ),
         );
     });
-    svg.appendChild(txt(20, 184, "run budget", MUTE, 10, "start"));
+    svg.appendChild(txt(20, 184, "运行预算", MUTE, 10, "start"));
     svg.appendChild(box(100, 173, 260, 16, RULE, BG));
     var budget = svgEl("rect", {
       x: 100,
@@ -1003,7 +1003,7 @@
       }),
     );
     svg.appendChild(budget);
-    svg.appendChild(txt(370, 185, "steps left", MUTE, 9, "start"));
+    svg.appendChild(txt(370, 185, "剩余步骤", MUTE, 9, "start"));
     var badge = group([
       box(100, 206, 260, 30, BP, BG),
       txt(230, 226, "completed · 2 sentences dropped", BP, 11, "middle", "700"),
@@ -1012,9 +1012,9 @@
     card(
       host,
       "VERIFY EVERY CLAIM",
-      "the critic reads the source",
+      "评审器读取来源",
       svg,
-      "The critic compares each sentence with the snippet it cites and flags sentences the source does not support, like a flipped negation or a changed number. It runs inside a budget and always ends in a named state, so a run never just stops silently.",
+      "评审器逐句对照引用片段，标记来源不支持的内容，例如否定翻转或数字变化。运行受预算约束，并以具名状态结束，避免静默停止。 图表勘误：评分控件使用 0.5／0.25／0.25 权重且缺少标注时返回不可用；本项目实际评分器采用 0.4／0.3／0.3，并将缺少来源或事实标注的项默认设为 1。静态评审图仍显示“completed · 2 sentences dropped”，与实际有删除项时的 needs_review 状态不符。这里只翻译说明，保留原计算与图例，并以运行测试为准。",
     );
   }
 
@@ -1096,16 +1096,16 @@
     card(
       host,
       "PUBLISH THE REPORT",
-      "footnotes quote the source",
+      "脚注展示来源引文",
       svg,
-      "TypeScript turns report.json into a page where every footnote marker opens the exact source sentence it cites. Next to the report, trace.json records each step, how long it took, and how the run ended, so a reader can audit both the claims and the process.",
+      "TypeScript 将 report.json 转为页面，每个脚注标记都展示对应的精确来源句子。trace.json 在报告之外记录各步骤、耗时及终止情况，使读者能同时审计论断和过程。",
     );
   }
 
   function scorecard(host) {
     var D = "9s";
     var svg = svgEl("svg", { viewBox: "0 0 520 240" });
-    svg.appendChild(txt(20, 20, "public fixtures", MUTE, 10, "start"));
+    svg.appendChild(txt(20, 20, "公开夹具", MUTE, 10, "start"));
     for (var i = 0; i < 6; i++) {
       var y = 30 + i * 26;
       svg.appendChild(box(20, y, 120, 20, RULE, SURF));
@@ -1120,9 +1120,9 @@
       );
     }
     var gauges = [
-      ["citation precision", 1.0, "1.00"],
-      ["source recall", 0.92, "0.92"],
-      ["fact coverage", 0.67, "0.67"],
+      ["引用精确率", 1.0, "1.00"],
+      ["来源召回率", 0.92, "0.92"],
+      ["事实覆盖率", 0.67, "0.67"],
     ];
     gauges.forEach(function (g, i) {
       var y = 34 + i * 40;
@@ -1159,7 +1159,7 @@
       );
     });
     svg.appendChild(txt(470, 110, "87.5", BP, 26, "middle", "700"));
-    svg.appendChild(txt(470, 130, "score / 100", MUTE, 9));
+    svg.appendChild(txt(470, 130, "得分 / 100", MUTE, 9));
     var sy = 200;
     svg.appendChild(line(20, sy, 500, sy, MUTE));
     [0, 25, 50, 75, 100].forEach(function (t) {
@@ -1185,15 +1185,15 @@
           (sy - 3),
         fill: WARN,
       }),
-      txt(mx, sy - 20, "beat this", WARN, 10, "middle", "700"),
+      txt(mx, sy - 20, "改进基线", WARN, 10, "middle", "700"),
     ]);
     svg.appendChild(reveal(marker, 0.78, 0.99, D));
     card(
       host,
       "SCORE THE PUBLIC FIXTURES",
-      "reference baseline",
+      "参考基线",
       svg,
-      "The scorecard runs the whole pipeline on six checked-in public evaluation questions. It checks lexical citation support, expected sources and key facts. The reference baseline scores 87.5 on these fixtures; the demo also uses question h4. Compare all three metrics, and use separate private questions to measure generalization.",
+      "评分表对六个已签入的公开评估问题运行完整流水线，检查词汇引用支持、预期来源和关键事实。参考基线得分 87.5，演示也使用其中的 h4。比较时应同时查看三项指标，泛化能力则使用独立私有问题测量。 图表勘误：评分控件使用 0.5／0.25／0.25 权重且缺少标注时返回不可用；本项目实际评分器采用 0.4／0.3／0.3，并将缺少来源或事实标注的项默认设为 1。静态评审图仍显示“completed · 2 sentences dropped”，与实际有删除项时的 needs_review 状态不符。这里只翻译说明，保留原计算与图例，并以运行测试为准。",
     );
   }
 
