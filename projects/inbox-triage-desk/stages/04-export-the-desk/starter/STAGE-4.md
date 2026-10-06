@@ -1,3 +1,3 @@
-# Export an auditable inbox desk
+# 导出可审计的邮件审阅台
 
-Continue your existing main implementation. Read the stage documentation for new contracts and tests.
+继续扩展已有的 main 实现。阅读本阶段文档，了解新增契约与测试。

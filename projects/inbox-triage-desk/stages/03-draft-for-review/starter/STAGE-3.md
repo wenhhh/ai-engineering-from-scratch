@@ -1,3 +1,3 @@
-# Create an unsent draft with a source quote
+# 生成带来源引文的未发送草稿
 
-Continue your existing main implementation. Read the stage documentation for new contracts and tests.
+继续扩展已有的 main 实现。阅读本阶段文档，了解新增契约与测试。

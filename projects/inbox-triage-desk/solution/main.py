@@ -14,6 +14,7 @@ from email.message import EmailMessage
 from email.utils import parseaddr
 from pathlib import Path
 
+# 异常、类别、方法和理由字段构成机器契约；英文规则短语与模型提示保留原值。
 MAX_MESSAGE_BYTES = 1_000_000
 CATEGORIES = ("action", "information", "uncertain")
 
@@ -35,6 +36,7 @@ def parse_message(raw: bytes) -> dict:
             raise ValueError("Unsupported message encoding") from exc
     if not isinstance(text, str):
         text = ""
+    # 后续引文区间以规范化换行且去除两端空白后的正文为准。
     text = text.replace("\r\n", "\n").replace("\r", "\n").strip()
     identity = str(message.get("Message-ID", "")).strip()
     if not re.fullmatch(r"<[^\s<>]+@[^\s<>]+>", identity):
@@ -149,6 +151,7 @@ def build_draft(message: dict, decision: dict) -> dict:
         if message["text"]
         else "[No plain-text body available]"
     )
+    # 草稿正文及 .eml 序列化模板保持原契约，所有回复都需要人工填写和检查。
     body = (
         "Draft for review\n\nI am following up on your message:\n> "
         + quoted
@@ -301,10 +304,10 @@ def export_desk(messages: list[dict], out: Path, rules: dict | None = None) -> d
     for entry in entries:
         m, d = entry["message"], entry["decision"]
         cards.append(
-            f'<article><h2>{esc(m["subject"])}</h2><p>{esc(m["sender"])} | {esc(d["category"])} | {esc(d["reason"])}</p><pre>{esc(m["text"])}</pre><p>Evidence: {esc(", ".join(h["quote"] for h in d["evidence"]) or "No phrase matched")}</p><a href="{entry["draft_file"]}" download>Download unsent draft</a></article>'
+            f'<article><h2>{esc(m["subject"])}</h2><p>{esc(m["sender"])} | {esc(d["category"])} | {esc(d["reason"])}</p><pre>{esc(m["text"])}</pre><p>证据：{esc(", ".join(h["quote"] for h in d["evidence"]) or "没有匹配的短语")}</p><a href="{entry["draft_file"]}" download>下载未发送草稿</a></article>'
         )
     page = (
-        '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Inbox triage desk</title><style>body{font:17px system-ui;max-width:850px;margin:3rem auto;padding:0 1rem}article{border-top:1px solid #aaa;padding:1rem 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#164c90}</style><h1>Inbox triage desk</h1><p>Local phrase rules. Review every classification and draft. Nothing has been sent.</p>'
+        '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>邮件分流审阅台</title><style>body{font:17px system-ui;max-width:850px;margin:3rem auto;padding:0 1rem}article{border-top:1px solid #aaa;padding:1rem 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#164c90}</style><h1>邮件分流审阅台</h1><p>采用本地短语规则。请检查每项分类和草稿。尚未发送任何邮件。类别 action 表示行动请求，uncertain 表示待确认，information 表示信息类；机器类别与理由保留原值。</p>'
         + "".join(cards)
         + "</html>"
     )
@@ -316,7 +319,7 @@ def main():
     import os
 
     parser = argparse.ArgumentParser(
-        description="Build a local, reviewable desk from exported .eml files. Never sends mail."
+        description="从导出的 .eml 文件生成可审阅的本地工作台。绝不发送邮件。"
     )
     parser.add_argument(
         "--input", type=Path, default=Path(__file__).parent / "fixtures"

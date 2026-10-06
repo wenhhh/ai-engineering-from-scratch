@@ -1,3 +1,3 @@
-# Read MIME without losing message identity
+# 读取 MIME 并保留邮件标识
 
-Implement the contracts in main.py using this stage's lesson. Initialization preserves your existing source files.
+根据本阶段课程，在 main.py 中实现契约。初始化会保留已有源文件。

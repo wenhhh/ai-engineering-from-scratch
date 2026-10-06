@@ -1,67 +1,67 @@
-# Create an unsent draft with a source quote
+# 生成带来源引文的未发送草稿
 
-> Generate reviewable email drafts without inventing commitments.
+> 生成可审阅的邮件草稿，不虚构承诺。
 
 **Type:** Build  
 **Language:** Python  
-**Stage:** 3 of 4  
-**Time:** About 2 hours
+**Stage:** 第 3 阶段，共 4 阶段  
+**Time:** 约 2 小时
 
-## What you are building
+## 构建目标
 
-A classification does not tell you what the reply should promise. The offline draft quotes the first source line, then leaves a clearly marked place for your response. Use EmailMessage to serialize headers and line endings. Do not assemble raw headers by string concatenation.
+分类结果并不能决定回复应承诺什么。离线草稿引用来源的第一行，再留下明确标注的回复位置。使用 EmailMessage 序列化邮件头和行结束符，不要用字符串拼接原始邮件头。
 
 ```figure
 pj-inbox-triage-desk-3
 ```
 
-## Work through an example
+## 示例推演
 
-For a sender asking Could you lend two chairs?, the draft points to that sentence and contains [Write and check your response here.]. It does not say that chairs are available. X-Unsent: 1 identifies the intended draft workflow; the project has no SMTP call.
+发件人询问 Could you lend two chairs? 时，草稿引用该句，并包含 [Write and check your response here.] 占位提示。它不会声称有椅子可借。X-Unsent: 1 标记预期的草稿工作流；项目中没有 SMTP 调用。
 
-Before coding, write down the returned fields for that example and one input that should fail. Keep the expected result beside your implementation so you can distinguish a contract change from a bug.
+编码前，写下该示例应返回的字段，以及一个应当失败的输入。将预期结果放在实现旁边，便于区分契约变化和程序缺陷。
 
-## Implement the contract
+## 实现契约
 
 - `build_draft(message: dict, decision: dict) -> dict`
 - `provider_proposal(message, endpoint, model, api_key="") -> dict`
 
-Check that the decision belongs to the message and every supplied evidence span matches. Return message_id, to, subject, body, eml, status=draft-only and source_quote. Add In-Reply-To and deduplicated References. The optional HTTP classifier must reject unsupported categories, empty quotes and quotes absent from the body. It returns review_required=True. Require HTTPS for remote endpoints. Permit HTTP only for localhost or an explicit loopback IP address (IPv4 or IPv6), with a valid hostname and port. Reject URL credentials, fragments and whitespace. Use a dedicated urllib opener whose HTTPRedirectHandler.redirect_request returns None, so all redirects fail before a second request can forward credentials.
+检查决策属于当前邮件，且每段提供的证据区间均匹配。返回 message_id、to、subject、body、eml、status=draft-only 和 source_quote。加入 In-Reply-To 及去重后的 References。可选 HTTP 分类器必须拒绝不支持的类别、空引文，以及正文中不存在的引文；返回 review_required=True。远程端点必须使用 HTTPS。HTTP 仅允许 localhost 或明确的回环 IP 地址（IPv4 或 IPv6），且主机名和端口必须有效。拒绝 URL 内嵌凭据、片段和空白。使用专用 urllib opener，使 HTTPRedirectHandler.redirect_request 返回 None，让所有重定向在第二个请求可能转发凭据之前失败。
 
-Keep earlier stages working. Implement these functions in your learner workspace, leaving the reference solution closed while you work through the example.
+保持前面阶段继续正常工作。在学习者工作区实现这些函数；推演示例时，先不打开参考解答。
 
-## Hints and failure cases
+## 提示与失败情况
 
-Parse your generated .eml again with BytesParser and inspect the recipient and thread headers. For the adapter, test the serialized request against a local server or a mocked transport; an offline test does not establish live model quality.
+再次用 BytesParser 解析生成的 .eml，检查收件人及线程相关邮件头。对于适配器，通过本地服务器或模拟传输测试序列化请求；离线测试不能证明在线模型质量。
 
-## Run your stage
+## 运行本阶段
 
-Initialize once from the repository root, then run the cumulative tests:
+从仓库根目录初始化一次，然后运行累计测试：
 
 ```bash
 python3 scripts/project_test.py inbox-triage-desk --init my-inbox-triage-desk
 python3 scripts/project_test.py inbox-triage-desk --stage 3 --path my-inbox-triage-desk
 ```
 
-The starter deliberately raises an implementation error. Later initialization preserves your source rather than replacing it. A passing result requires every selected test to run; a skipped test is not completion evidence.
+起始代码故意抛出未实现错误。再次初始化会保留已有源码，不会将其替换。要通过评分，所选测试必须全部实际执行；跳过测试不构成完成证据。
 
-## Check your reasoning
+## 检查你的推理
 
-Why is a grounded quote insufficient to verify a model's chosen category? Which component would you change to draft more useful replies while preserving review?
+为什么有来源支持的引文仍不足以验证模型选择的类别？在保留人工审阅的前提下，要生成更实用的回复，应修改哪个组件？
 
-## Connect it to the finished artifact
+## 接入最终交付物
 
-An HTML review desk, triage.json, and downloadable unsent .eml drafts. The default classifier uses explicit phrase rules, not an LLM. It handles a folder of exported messages and never connects to your mailbox or sends replies. Dates, urgency and promised actions are not inferred.
+HTML 审阅台、triage.json，以及可下载但尚未发送的 .eml 草稿。默认分类器使用明确的短语规则，不依赖大语言模型。它处理一个导出邮件文件夹，绝不连接邮箱或发送回复，也不会推断日期、紧急程度或承诺执行的操作。
 
-After completing the project, try your own inputs:
+完成项目后，尝试自己的输入：
 
 ```bash
 cd my-inbox-triage-desk
 python3 main.py --input ./fixtures --out ./inbox-output
 ```
 
-Compare model proposals with your phrase baseline on a held-out set you label yourself. Report disagreements; do not call every model output an improvement.
+在自己标注的留出集上，对比模型建议与短语基线。报告分歧，不要把每条模型输出都称为改进。
 
-## Primary reference
+## 权威参考资料
 
-[Official API documentation](https://docs.python.org/3/library/email.parser.html). The implementation, examples and fixtures are original. The reference explains the underlying API; the project-specific policies are stated above.
+[官方 API 文档](https://docs.python.org/3/library/email.parser.html)。实现、示例与夹具均为原创。参考资料解释底层 API，项目特定策略已在上文说明。

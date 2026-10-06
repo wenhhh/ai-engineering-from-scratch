@@ -1,66 +1,66 @@
-# Export an auditable inbox desk
+# 导出可审计的邮件审阅台
 
-> Write portable HTML, JSON and draft files from the same review records.
+> 基于同一批审阅记录导出可移植的 HTML、JSON 和草稿文件。
 
 **Type:** Build  
 **Language:** Python  
-**Stage:** 4 of 4  
-**Time:** About 2 hours
+**Stage:** 第 4 阶段，共 4 阶段  
+**Time:** 约 2 小时
 
-## What you are building
+## 构建目标
 
-The export is the useful end product. Someone should be able to inspect the input, category, reason and exact matched phrase without running Python. Sort entries by priority and then message ID so repeated exports are easy to compare. Keep the JSON report as the integration boundary for another app.
+导出文件是最终有用的交付物。使用者不运行 Python，也应能检查输入、类别、理由及精确匹配短语。先按优先级、再按邮件 ID 排序，便于比较重复导出。保留 JSON 报告，作为与其他应用集成的接口边界。
 
 ```figure
 pj-inbox-triage-desk-4
 ```
 
-## Work through an example
+## 示例推演
 
-The authored repair-event fixture has one action message, one informational reply and one unclear note. It becomes two threads and three queue entries. Opening index.html shows each full body and a downloadable unsent draft; triage.json retains thread membership and evidence offsets.
+原创维修活动夹具包含一封行动请求、一封信息类回复和一封含义不明的便笺。处理后形成两个线程及三条队列记录。打开 index.html 可查看每封完整正文，并下载未发送草稿；triage.json 保留线程成员关系与证据偏移量。
 
-Before coding, write down the returned fields for that example and one input that should fail. Keep the expected result beside your implementation so you can distinguish a contract change from a bug.
+编码前，写下该示例应返回的字段，以及一个应当失败的输入。将预期结果放在实现旁边，便于区分契约变化和程序缺陷。
 
-## Implement the contract
+## 实现契约
 
 - `export_desk(messages, out: Path, rules=None) -> dict`
 
-Write index.html and triage.json plus one digest-named .eml per unique message. Never use a subject or sender directly as a filename. Escape all message text and subjects in HTML. Include a schema version, rule method and review-required status. Empty input still exports a valid empty desk.
+写入 index.html 和 triage.json，并为每封唯一邮件生成一份以摘要命名的 .eml。绝不直接用主题或发件人作为文件名。在 HTML 中转义所有邮件文本及主题。包含结构版本、规则方法和需要审阅的状态。即使输入为空，也应导出有效的空审阅台。
 
-Keep earlier stages working. Implement these functions in your learner workspace, leaving the reference solution closed while you work through the example.
+保持前面阶段继续正常工作。在学习者工作区实现这些函数；推演示例时，先不打开参考解答。
 
-## Hints and failure cases
+## 提示与失败情况
 
-Use one report structure for JSON and HTML rendering to prevent divergent totals. Put an HTML-like string in a test subject and verify it is escaped. Verify a draft file actually exists rather than only testing its displayed link.
+让 JSON 和 HTML 渲染共用同一报告结构，避免总数出现分歧。在测试主题中加入类似 HTML 的字符串，确认已转义。验证草稿文件确实存在，不要只测试显示出来的链接。
 
-## Run your stage
+## 运行本阶段
 
-Initialize once from the repository root, then run the cumulative tests:
+从仓库根目录初始化一次，然后运行累计测试：
 
 ```bash
 python3 scripts/project_test.py inbox-triage-desk --init my-inbox-triage-desk
 python3 scripts/project_test.py inbox-triage-desk --stage 4 --path my-inbox-triage-desk
 ```
 
-The starter deliberately raises an implementation error. Later initialization preserves your source rather than replacing it. A passing result requires every selected test to run; a skipped test is not completion evidence.
+起始代码故意抛出未实现错误。再次初始化会保留已有源码，不会将其替换。要通过评分，所选测试必须全部实际执行；跳过测试不构成完成证据。
 
-## Check your reasoning
+## 检查你的推理
 
-What survives if you move the output directory to another computer? What additional agreement would a consumer need before depending on your JSON format?
+将输出目录移动到另一台电脑后，哪些内容仍可用？其他程序要依赖你的 JSON 格式，还需要达成哪些约定？
 
-## Connect it to the finished artifact
+## 接入最终交付物
 
-An HTML review desk, triage.json, and downloadable unsent .eml drafts. The default classifier uses explicit phrase rules, not an LLM. It handles a folder of exported messages and never connects to your mailbox or sends replies. Dates, urgency and promised actions are not inferred.
+HTML 审阅台、triage.json，以及可下载但尚未发送的 .eml 草稿。默认分类器使用明确的短语规则，不依赖大语言模型。它处理一个导出邮件文件夹，绝不连接邮箱或发送回复，也不会推断日期、紧急程度或承诺执行的操作。
 
-After completing the project, try your own inputs:
+完成项目后，尝试自己的输入：
 
 ```bash
 cd my-inbox-triage-desk
 python3 main.py --input ./fixtures --out ./inbox-output
 ```
 
-Import triage.json into a local dashboard, or add a reviewed decision file keyed by message ID. Keep edits distinct from the original evidence.
+将 triage.json 导入本地仪表盘，或新增以邮件 ID 为键的已审阅决策文件。将修改与原始证据清楚分开。
 
-## Primary reference
+## 权威参考资料
 
-[Official API documentation](https://docs.python.org/3/library/email.parser.html). The implementation, examples and fixtures are original. The reference explains the underlying API; the project-specific policies are stated above.
+[官方 API 文档](https://docs.python.org/3/library/email.parser.html)。实现、示例与夹具均为原创。参考资料解释底层 API，项目特定策略已在上文说明。
