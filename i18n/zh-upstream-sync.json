@@ -45,10 +45,6 @@
   ],
   "pendingMCPALessons": [],
   "pendingProjects": [
-    "multi-agent-code-review-panel",
-    "postmortem-writer",
-    "pr-review-reporter",
-    "prompt-regression-tester",
     "rag-freshness-pipeline",
     "report-judge",
     "research-report-agent",
@@ -75,9 +71,9 @@
   "pendingAssessments": [],
   "otherPendingScope": [
     "MCPA 学习路线剩余考试展示枚举及认证目录新增界面文案；机器字段保留，需在渲染层汉化",
-    "剩余 26 个实践项目页面、元数据与各阶段材料；每批处理四项",
+    "剩余 22 个实践项目页面、元数据与各阶段材料；每批处理四项",
     "已译项目的中文新录屏、共享项目界面及浏览器视觉验收；历史英文记录保持不变",
-    "可选 SDK 验证缺口以 pendingProjectValidation 为准；已完成 Go／Rust 与本批八项工作区检查见 completedProjectValidation",
+    "运行环境组合及可选SDK验证缺口以pendingProjectValidation为准；已完成的工作区与Go／Rust验证见completedProjectValidation",
     "新增维护脚本及其说明性注释；已登记上游问题仍待单独修正"
   ],
   "completionBoundary": "MCPA 34 课、四套评估共 210 题及主要配套资料保持既有汉化。累计 14 个实践项目主体文字、适用展示内容及实际交互图已译，剩余 34 个项目。历史录屏保留原始证据；原生运行、可选 SDK、中文新录屏、共享界面及浏览器视觉验收仍有明确待办。现有答案键及计算器问题未关闭，新增两项 Unicode 图表范围差异已有可见说明。",
@@ -1308,55 +1304,53 @@
     }
   ],
   "validation": {
-    "batch": "2026-10-06-15",
-    "status": "passed-with-explicit-optional-and-visual-gaps",
-    "nodeTests": 466,
-    "pythonProjectTests": 209,
+    "batch": "2026-10-07-16",
+    "status": "passed-with-explicit-runtime-combination-and-visual-gaps",
+    "nodeTests": 504,
+    "pythonProjectTests": 223,
     "siteBuildExit": 0,
     "strictProjectsBuildExit": 0,
     "translatedProjects": [
-      "local-model-eval-harness",
-      "mcp-at-scale",
-      "meeting-notes-to-actions",
-      "memory-server"
+      "multi-agent-code-review-panel",
+      "postmortem-writer",
+      "pr-review-reporter",
+      "prompt-regression-tester"
     ],
-    "projectStages": 17,
+    "projectStages": 16,
     "referenceStageTestsPerVersion": {
-      "local-model-eval-harness": 25,
-      "mcp-at-scale": 35,
-      "meeting-notes-to-actions": 36,
-      "memory-server": 32
+      "multi-agent-code-review-panel": 30,
+      "postmortem-writer": 29,
+      "pr-review-reporter": 33,
+      "prompt-regression-tester": 25
     },
-    "pairedReferenceTestExecutions": 256,
-    "ordinaryCLIRuns": 60,
-    "cliScenarioPairs": 30,
-    "recorderRealLoopbackRequests": 4,
+    "pairedReferenceTestExecutions": 234,
+    "ordinaryCLIRuns": 64,
+    "cliScenarioPairs": 32,
     "newLearnerWorkspaceChecks": 4,
-    "previousBatchWorkspaceFollowups": 4,
     "referenceCertificateEligibility": false,
-    "newFigureAndPageRegressionTests": 37,
+    "newFigureAndPageRegressionTests": 38,
     "newProjectContractRegressionTests": 14,
-    "strictMarkdownFiles": 35,
-    "unchangedPriorContentReceipts": 875,
-    "registeredProjectFileReceipts": 158,
-    "translatedProjectSourceFiles": 82,
+    "strictMarkdownFiles": 33,
+    "unchangedPriorContentReceipts": 1033,
+    "registeredProjectFileReceipts": 147,
+    "translatedProjectSourceFiles": 73,
     "retainedOriginalRecordingFiles": 24,
     "sourceWhitespaceCheckExit": 0,
     "phaseStructureLessons": 523,
     "certificationStructureLessons": 67,
     "bookTestsIncluded": false,
-    "executionReceipt": "docs/validation/2026-10-06-batch15.json",
-    "logDirectory": ".git/zh-sync-20261006-batch15/",
+    "executionReceipt": "docs/validation/2026-10-07-batch16.json",
+    "logDirectory": ".git/zh-sync-20261007-batch16/",
     "limits": [
-      "四项目必需路线两版各 128 项测试通过；严格可选模式重复执行的核心测试不叠加到 256 次配对验收数。",
-      "mcp-at-scale 与 memory-server 缺少 python:mcp；可选标准客户端测试未执行，严格可选模式失败。此前 Strands 与 LangChain 可选依赖缺口继续保留。",
-      "30 情景、60 次顶层 CLI 执行；内部子进程不额外增加此计数。成功机器标准输出与 JSON／CSV／JSONL 字节相同；HTML 仅逆转登记文案后相同。失败堆栈原样保存，按明确异常行或末行比较，不宣称 stderr 全部字节相同。",
-      "本地记录器额外执行四次真实回环 POST；真实延迟分别保留，未通过删除或固定测量字段声称完全相同。注入时钟的独立回调实验仅验证确定性契约。",
-      "八个全新、仅由本批创建的学习者工作区验证预期失败及重复初始化保留修改；没有修改用户作业，也没有发放完成资格。",
-      "MCP 仍为声明的 2025-06-18／2025-11-25 工具子集。词汇检索、协议描述、错误值、模型提示与测试夹具保留原值。",
-      "记忆可保存中文，但分词仅处理英文字符与数字；纯中文查询无非零检索分数。共享令牌不提供逐命名空间授权，追加日志不保证断电或多写入方事务。",
-      "图表结构和计算器、审批页面实际脚本已验证；未进行真实浏览器布局、全部动画状态、中文新录屏、电子书构建或全量训练。",
-      "未使用外部模型、真实邮箱／日历／任务系统、云服务账户、原生桌面操作，也没有推送或部署。"
+      "验收采用最终配对：原版与译版各117项，合计234次，零跳过；早期显示计数兼容性失败及调试预跑不计入验收总数。原测试断言未修改。",
+      "32种CLI情景、两版共64次执行。标准输出与JSON／SARIF／文本凭据一致；HTML／Markdown按登记的文案与模板标签逆转后完整比较，行号和负责人值保留。",
+      "原始失败堆栈逐份保存；位置或行号因不同副本而变化时比较明确异常内容，不声称所有stderr字节相同。",
+      "Git只读模式在本批新建的夹具仓库验证，状态和未跟踪文件保持不变；不访问真实远程PR，也不发布评论。",
+      "全部阶段评分为solution模式；四个新建工作区验证未实现失败与重复初始化保留修改，没有改写用户作业或授予学习者资格。",
+      "事故复盘声明Python3.12+评分器，本批实际使用Python3.11.2；该版本组合已单列待验证，Go测试实际通过不被抹去。",
+      "图表均为限定机制演示。评审者ID不同不证明模型独立，引用不证明因果关系，审批标签不等于身份认证；原算法未改。",
+      "24份历史媒体保留原样；未执行中文录屏、真实浏览器视觉、全量训练、电子书构建、外部模型、生产安全认证、GitHub推送或部署。",
+      "批次日期使用会话日期2026-10-07；设备报告的时钟与此不同，原始日志和证据保留设备时间，不回写虚构时间戳。"
     ]
   },
   "pendingAssessmentQuestions": 0,
@@ -1951,521 +1945,547 @@
           "可选 Strands／LangChain SDK 仍未安装；未执行书籍构建、全量训练、外部规范重新核实、GitHub 推送或部署。"
         ]
       }
+    },
+    {
+      "batch": "2026-10-06-15",
+      "validation": {
+        "batch": "2026-10-06-15",
+        "status": "passed-with-explicit-optional-and-visual-gaps",
+        "nodeTests": 466,
+        "pythonProjectTests": 209,
+        "siteBuildExit": 0,
+        "strictProjectsBuildExit": 0,
+        "translatedProjects": [
+          "local-model-eval-harness",
+          "mcp-at-scale",
+          "meeting-notes-to-actions",
+          "memory-server"
+        ],
+        "projectStages": 17,
+        "referenceStageTestsPerVersion": {
+          "local-model-eval-harness": 25,
+          "mcp-at-scale": 35,
+          "meeting-notes-to-actions": 36,
+          "memory-server": 32
+        },
+        "pairedReferenceTestExecutions": 256,
+        "ordinaryCLIRuns": 60,
+        "cliScenarioPairs": 30,
+        "recorderRealLoopbackRequests": 4,
+        "newLearnerWorkspaceChecks": 4,
+        "previousBatchWorkspaceFollowups": 4,
+        "referenceCertificateEligibility": false,
+        "newFigureAndPageRegressionTests": 37,
+        "newProjectContractRegressionTests": 14,
+        "strictMarkdownFiles": 35,
+        "unchangedPriorContentReceipts": 875,
+        "registeredProjectFileReceipts": 158,
+        "translatedProjectSourceFiles": 82,
+        "retainedOriginalRecordingFiles": 24,
+        "sourceWhitespaceCheckExit": 0,
+        "phaseStructureLessons": 523,
+        "certificationStructureLessons": 67,
+        "bookTestsIncluded": false,
+        "executionReceipt": "docs/validation/2026-10-06-batch15.json",
+        "logDirectory": ".git/zh-sync-20261006-batch15/",
+        "limits": [
+          "四项目必需路线两版各 128 项测试通过；严格可选模式重复执行的核心测试不叠加到 256 次配对验收数。",
+          "mcp-at-scale 与 memory-server 缺少 python:mcp；可选标准客户端测试未执行，严格可选模式失败。此前 Strands 与 LangChain 可选依赖缺口继续保留。",
+          "30 情景、60 次顶层 CLI 执行；内部子进程不额外增加此计数。成功机器标准输出与 JSON／CSV／JSONL 字节相同；HTML 仅逆转登记文案后相同。失败堆栈原样保存，按明确异常行或末行比较，不宣称 stderr 全部字节相同。",
+          "本地记录器额外执行四次真实回环 POST；真实延迟分别保留，未通过删除或固定测量字段声称完全相同。注入时钟的独立回调实验仅验证确定性契约。",
+          "八个全新、仅由本批创建的学习者工作区验证预期失败及重复初始化保留修改；没有修改用户作业，也没有发放完成资格。",
+          "MCP 仍为声明的 2025-06-18／2025-11-25 工具子集。词汇检索、协议描述、错误值、模型提示与测试夹具保留原值。",
+          "记忆可保存中文，但分词仅处理英文字符与数字；纯中文查询无非零检索分数。共享令牌不提供逐命名空间授权，追加日志不保证断电或多写入方事务。",
+          "图表结构和计算器、审批页面实际脚本已验证；未进行真实浏览器布局、全部动画状态、中文新录屏、电子书构建或全量训练。",
+          "未使用外部模型、真实邮箱／日历／任务系统、云服务账户、原生桌面操作，也没有推送或部署。"
+        ]
+      }
     }
   ],
   "latestBatch": {
-    "id": "2026-10-06-15",
+    "id": "2026-10-07-16",
     "completedProjects": [
-      "local-model-eval-harness",
-      "mcp-at-scale",
-      "meeting-notes-to-actions",
-      "memory-server"
-    ],
-    "nextWorkType": "project-translation",
-    "nextWorkItem": "projects/multi-agent-code-review-panel/README.md",
-    "nextProjects": [
       "multi-agent-code-review-panel",
       "postmortem-writer",
       "pr-review-reporter",
       "prompt-regression-tester"
     ],
-    "report": "docs/UPSTREAM_SYNC_2026-10-06_BATCH15.md",
+    "nextWorkType": "project-translation",
+    "nextWorkItem": "projects/rag-freshness-pipeline/README.md",
+    "nextProjects": [
+      "rag-freshness-pipeline",
+      "report-judge",
+      "research-report-agent",
+      "retrieval-evaluation-lab"
+    ],
+    "report": "docs/UPSTREAM_SYNC_2026-10-07_BATCH16.md",
     "referenceStageTestsPerVersion": {
-      "local-model-eval-harness": 25,
-      "mcp-at-scale": 35,
-      "meeting-notes-to-actions": 36,
-      "memory-server": 32
+      "multi-agent-code-review-panel": 30,
+      "postmortem-writer": 29,
+      "pr-review-reporter": 33,
+      "prompt-regression-tester": 25
     },
     "executionValidation": {
       "projects": [
         {
-          "project": "local-model-eval-harness",
+          "project": "multi-agent-code-review-panel",
+          "referenceTestsPerVersion": 30,
+          "referenceAllStagesPassed": true,
+          "certificateEligible": false,
+          "freshStarterInitializationChecked": true,
+          "reinitializationPreservationChecked": true
+        },
+        {
+          "project": "postmortem-writer",
+          "referenceTestsPerVersion": 29,
+          "referenceAllStagesPassed": true,
+          "certificateEligible": false,
+          "freshStarterInitializationChecked": true,
+          "reinitializationPreservationChecked": true
+        },
+        {
+          "project": "pr-review-reporter",
+          "referenceTestsPerVersion": 33,
+          "referenceAllStagesPassed": true,
+          "certificateEligible": false,
+          "freshStarterInitializationChecked": true,
+          "reinitializationPreservationChecked": true
+        },
+        {
+          "project": "prompt-regression-tester",
           "referenceTestsPerVersion": 25,
           "referenceAllStagesPassed": true,
           "certificateEligible": false,
           "freshStarterInitializationChecked": true,
           "reinitializationPreservationChecked": true
-        },
-        {
-          "project": "mcp-at-scale",
-          "referenceTestsPerVersion": 35,
-          "referenceAllStagesPassed": true,
-          "certificateEligible": false,
-          "freshStarterInitializationChecked": true,
-          "reinitializationPreservationChecked": true
-        },
-        {
-          "project": "meeting-notes-to-actions",
-          "referenceTestsPerVersion": 36,
-          "referenceAllStagesPassed": true,
-          "certificateEligible": false,
-          "freshStarterInitializationChecked": true,
-          "reinitializationPreservationChecked": true
-        },
-        {
-          "project": "memory-server",
-          "referenceTestsPerVersion": 32,
-          "referenceAllStagesPassed": true,
-          "certificateEligible": false,
-          "freshStarterInitializationChecked": true,
-          "reinitializationPreservationChecked": true
         }
       ],
-      "cliRuns": 60,
+      "cliRuns": 64,
       "outputs": [
         {
-          "project": "local-model-eval-harness",
+          "project": "pr-review-reporter",
           "scenario": "sample",
           "expectedExit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "terminalExceptionEqual": null,
-          "expectedExceptionSuffix": null,
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
+          "matchingFailureText": null,
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
           "files": [
-            "scorecard.json",
+            "report.json",
+            "report.sarif",
             "report.html"
           ]
         },
         {
-          "project": "local-model-eval-harness",
-          "scenario": "same-baseline",
+          "project": "pr-review-reporter",
+          "scenario": "stdin",
           "expectedExit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "terminalExceptionEqual": null,
-          "expectedExceptionSuffix": null,
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
+          "matchingFailureText": null,
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
           "files": [
-            "scorecard.json",
+            "report.json",
+            "report.sarif",
             "report.html"
           ]
         },
         {
-          "project": "local-model-eval-harness",
-          "scenario": "ci-threshold",
-          "expectedExit": 2,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "terminalExceptionEqual": null,
-          "expectedExceptionSuffix": null,
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
-          "files": [
-            "scorecard.json",
-            "report.html"
-          ]
-        },
-        {
-          "project": "local-model-eval-harness",
-          "scenario": "missing-predictions",
+          "project": "pr-review-reporter",
+          "scenario": "mixed-candidates",
           "expectedExit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "terminalExceptionEqual": null,
-          "expectedExceptionSuffix": null,
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
+          "matchingFailureText": null,
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
           "files": [
-            "scorecard.json",
+            "report.json",
+            "report.sarif",
             "report.html"
           ]
         },
         {
-          "project": "local-model-eval-harness",
-          "scenario": "different-labels",
+          "project": "pr-review-reporter",
+          "scenario": "empty-candidates",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "matchingFailureText": null,
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "files": [
+            "report.json",
+            "report.sarif",
+            "report.html"
+          ]
+        },
+        {
+          "project": "pr-review-reporter",
+          "scenario": "invalid-container",
           "expectedExit": 1,
           "stdoutByteEqual": true,
           "stderrByteEqual": false,
-          "terminalExceptionEqual": true,
-          "expectedExceptionSuffix": "ValueError: cannot compare different datasets",
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
+          "matchingFailureText": "candidates must be an array",
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
           "files": []
         },
         {
-          "project": "local-model-eval-harness",
-          "scenario": "invalid-confidence",
-          "expectedExit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": false,
-          "terminalExceptionEqual": true,
-          "expectedExceptionSuffix": "ValueError: confidence in [0,1] required",
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
-          "files": []
-        },
-        {
-          "project": "local-model-eval-harness",
-          "scenario": "portable-jsonl",
+          "project": "pr-review-reporter",
+          "scenario": "quoted-unicode",
           "expectedExit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "terminalExceptionEqual": null,
-          "expectedExceptionSuffix": null,
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
+          "matchingFailureText": null,
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
           "files": [
-            "scorecard.json",
+            "report.json",
+            "report.sarif",
             "report.html"
           ]
         },
         {
-          "project": "mcp-at-scale",
-          "scenario": "inventory",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "terminalExceptionEqual": null,
-          "expectedExceptionSuffix": null,
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
-          "files": []
-        },
-        {
-          "project": "mcp-at-scale",
-          "scenario": "empty-selection",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "terminalExceptionEqual": null,
-          "expectedExceptionSuffix": null,
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
-          "files": []
-        },
-        {
-          "project": "mcp-at-scale",
-          "scenario": "zero-budget",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "terminalExceptionEqual": null,
-          "expectedExceptionSuffix": null,
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
-          "files": []
-        },
-        {
-          "project": "mcp-at-scale",
-          "scenario": "stdio-lifecycle",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "terminalExceptionEqual": null,
-          "expectedExceptionSuffix": null,
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
-          "files": []
-        },
-        {
-          "project": "mcp-at-scale",
-          "scenario": "typed-client",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "terminalExceptionEqual": null,
-          "expectedExceptionSuffix": null,
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
-          "files": []
-        },
-        {
-          "project": "mcp-at-scale",
-          "scenario": "exhaustive-audit",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "terminalExceptionEqual": null,
-          "expectedExceptionSuffix": null,
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
-          "files": []
-        },
-        {
-          "project": "mcp-at-scale",
-          "scenario": "openapi-query",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "terminalExceptionEqual": null,
-          "expectedExceptionSuffix": null,
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
-          "files": []
-        },
-        {
-          "project": "mcp-at-scale",
-          "scenario": "openapi-recording-wire",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "terminalExceptionEqual": null,
-          "expectedExceptionSuffix": null,
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
-          "files": []
-        },
-        {
-          "project": "meeting-notes-to-actions",
-          "scenario": "pending",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "terminalExceptionEqual": null,
-          "expectedExceptionSuffix": null,
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
-          "files": [
-            "actions.json",
-            "actions.html",
-            "approved.csv"
-          ]
-        },
-        {
-          "project": "meeting-notes-to-actions",
-          "scenario": "approved",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "terminalExceptionEqual": null,
-          "expectedExceptionSuffix": null,
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
-          "files": [
-            "actions.json",
-            "actions.html",
-            "approved.csv"
-          ]
-        },
-        {
-          "project": "meeting-notes-to-actions",
-          "scenario": "stale-decision",
+          "project": "pr-review-reporter",
+          "scenario": "truncated",
           "expectedExit": 1,
           "stdoutByteEqual": true,
           "stderrByteEqual": false,
-          "terminalExceptionEqual": true,
-          "expectedExceptionSuffix": "ValueError: unknown or stale action ids: stale-id",
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
+          "matchingFailureText": "truncated hunk",
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
           "files": []
         },
         {
-          "project": "meeting-notes-to-actions",
-          "scenario": "incomplete-approval",
+          "project": "pr-review-reporter",
+          "scenario": "git-repository",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "matchingFailureText": null,
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "files": [
+            "report.json",
+            "report.sarif",
+            "report.html"
+          ]
+        },
+        {
+          "project": "multi-agent-code-review-panel",
+          "scenario": "sample",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "matchingFailureText": null,
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "files": [
+            "report.json",
+            "report.html"
+          ]
+        },
+        {
+          "project": "multi-agent-code-review-panel",
+          "scenario": "budget-one",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "matchingFailureText": null,
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "files": [
+            "report.json",
+            "report.html"
+          ]
+        },
+        {
+          "project": "multi-agent-code-review-panel",
+          "scenario": "quorum-three",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "matchingFailureText": null,
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "files": [
+            "report.json",
+            "report.html"
+          ]
+        },
+        {
+          "project": "multi-agent-code-review-panel",
+          "scenario": "import-pr",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "matchingFailureText": null,
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "files": [
+            "report.json",
+            "report.html"
+          ]
+        },
+        {
+          "project": "multi-agent-code-review-panel",
+          "scenario": "stale-pr",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "matchingFailureText": null,
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "files": [
+            "report.json",
+            "report.html"
+          ]
+        },
+        {
+          "project": "multi-agent-code-review-panel",
+          "scenario": "duplicate-reviewers",
           "expectedExit": 1,
           "stdoutByteEqual": true,
           "stderrByteEqual": false,
-          "terminalExceptionEqual": true,
-          "expectedExceptionSuffix": "ValueError: cannot approve missing owner or due date",
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
+          "matchingFailureText": "duplicate reviewer",
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
           "files": []
         },
         {
-          "project": "meeting-notes-to-actions",
+          "project": "multi-agent-code-review-panel",
+          "scenario": "zero-cost",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "matchingFailureText": null,
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "files": [
+            "report.json",
+            "report.html"
+          ]
+        },
+        {
+          "project": "multi-agent-code-review-panel",
           "scenario": "unicode",
           "expectedExit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "terminalExceptionEqual": null,
-          "expectedExceptionSuffix": null,
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
+          "matchingFailureText": null,
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
           "files": [
-            "actions.json",
-            "actions.html",
-            "approved.csv"
+            "report.json",
+            "report.html"
           ]
         },
         {
-          "project": "meeting-notes-to-actions",
-          "scenario": "invalid-date",
-          "expectedExit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": false,
-          "terminalExceptionEqual": true,
-          "expectedExceptionSuffix": "ValueError: day is out of range for month",
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
-          "files": []
-        },
-        {
-          "project": "memory-server",
-          "scenario": "create",
+          "project": "postmortem-writer",
+          "scenario": "default",
           "expectedExit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "terminalExceptionEqual": null,
-          "expectedExceptionSuffix": null,
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
-          "files": []
-        },
-        {
-          "project": "memory-server",
-          "scenario": "restart-query",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "terminalExceptionEqual": null,
-          "expectedExceptionSuffix": null,
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
-          "files": []
-        },
-        {
-          "project": "memory-server",
-          "scenario": "update",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "terminalExceptionEqual": null,
-          "expectedExceptionSuffix": null,
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
-          "files": []
-        },
-        {
-          "project": "memory-server",
-          "scenario": "history",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "terminalExceptionEqual": null,
-          "expectedExceptionSuffix": null,
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
+          "matchingFailureText": null,
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
           "files": [
-            "history.html"
+            "out/index.html",
+            "out/packet.json",
+            "out/packet.txt"
           ]
         },
         {
-          "project": "memory-server",
-          "scenario": "stale-revision",
+          "project": "postmortem-writer",
+          "scenario": "pending",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "matchingFailureText": null,
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "files": [
+            "out/index.html",
+            "out/packet.json",
+            "out/packet.txt"
+          ]
+        },
+        {
+          "project": "postmortem-writer",
+          "scenario": "approved",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "matchingFailureText": null,
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "files": [
+            "out/index.html",
+            "out/packet.json",
+            "out/packet.txt"
+          ]
+        },
+        {
+          "project": "postmortem-writer",
+          "scenario": "stale",
+          "expectedExit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "matchingFailureText": "review source changed: conflict",
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "files": []
+        },
+        {
+          "project": "postmortem-writer",
+          "scenario": "forged",
+          "expectedExit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "matchingFailureText": "quote for e2: invalid input",
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "files": []
+        },
+        {
+          "project": "postmortem-writer",
+          "scenario": "missing-time",
+          "expectedExit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "matchingFailureText": "line 1: invalid input",
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "files": []
+        },
+        {
+          "project": "postmortem-writer",
+          "scenario": "missing-reviewer",
+          "expectedExit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "matchingFailureText": "approval requires matching source and reviewer: invalid input",
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "files": []
+        },
+        {
+          "project": "postmortem-writer",
+          "scenario": "unicode",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "matchingFailureText": null,
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "files": [
+            "out/index.html",
+            "out/packet.json",
+            "out/packet.txt"
+          ]
+        },
+        {
+          "project": "prompt-regression-tester",
+          "scenario": "candidate",
+          "expectedExit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "matchingFailureText": null,
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "files": [
+            "report.json",
+            "report.md"
+          ]
+        },
+        {
+          "project": "prompt-regression-tester",
+          "scenario": "regressed",
+          "expectedExit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "matchingFailureText": null,
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "files": [
+            "report.json",
+            "report.md"
+          ]
+        },
+        {
+          "project": "prompt-regression-tester",
+          "scenario": "configuration-denied",
           "expectedExit": 1,
           "stdoutByteEqual": true,
           "stderrByteEqual": false,
-          "terminalExceptionEqual": true,
-          "expectedExceptionSuffix": null,
-          "expectedExceptionLine": "Error: revision conflict",
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
+          "matchingFailureText": "model/settings changed; explicitly allow this experiment",
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
           "files": []
         },
         {
-          "project": "memory-server",
-          "scenario": "chinese-query",
+          "project": "prompt-regression-tester",
+          "scenario": "configuration-allowed",
           "expectedExit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "terminalExceptionEqual": null,
-          "expectedExceptionSuffix": null,
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
+          "matchingFailureText": null,
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "files": [
+            "report.json",
+            "report.md"
+          ]
+        },
+        {
+          "project": "prompt-regression-tester",
+          "scenario": "template-tampered",
+          "expectedExit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": false,
+          "matchingFailureText": "recorded prompt template and matching digest required",
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
           "files": []
         },
         {
-          "project": "memory-server",
-          "scenario": "other-namespace",
-          "expectedExit": 0,
+          "project": "prompt-regression-tester",
+          "scenario": "cases-tampered",
+          "expectedExit": 1,
           "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "terminalExceptionEqual": null,
-          "expectedExceptionSuffix": null,
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
+          "stderrByteEqual": false,
+          "matchingFailureText": "recording does not match cases",
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
           "files": []
         },
         {
-          "project": "memory-server",
-          "scenario": "separate-process-demo",
-          "expectedExit": 0,
+          "project": "prompt-regression-tester",
+          "scenario": "empty",
+          "expectedExit": 1,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "terminalExceptionEqual": null,
-          "expectedExceptionSuffix": null,
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
-          "files": []
+          "matchingFailureText": null,
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "files": [
+            "report.json",
+            "report.md"
+          ]
         },
         {
-          "project": "memory-server",
-          "scenario": "http-mcp-demo",
+          "project": "prompt-regression-tester",
+          "scenario": "unicode",
           "expectedExit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "terminalExceptionEqual": null,
-          "expectedExceptionSuffix": null,
-          "expectedExceptionLine": null,
-          "machineFilesByteEqual": true,
-          "htmlEqualAfterDeclaredReversal": true,
-          "files": []
+          "matchingFailureText": null,
+          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "files": [
+            "report.json",
+            "report.md"
+          ]
         }
       ],
-      "optionalSDKTestsExecuted": 0,
-      "realRecorderHTTPRequests": 4,
       "externalModelCalls": false,
       "browserVisualValidation": false,
-      "receipt": "docs/validation/2026-10-06-batch15.json"
+      "readOnlyGitFixturePreserved": true,
+      "crossProjectPRImportVerified": true,
+      "receipt": "docs/validation/2026-10-07-batch16.json"
     },
     "sourceCommits": [
       {
-        "commit": "0d2262abaa2193a2795a9bc1e00ccb16eba16225",
-        "subject": "feat(project): translate local-model-eval-harness into Chinese"
+        "commit": "0152f9d2e712b3668d7d22574bcaf436e6a5b9b5",
+        "subject": "feat(project): translate multi-agent-code-review-panel into Chinese"
       },
       {
-        "commit": "100968797c61176cc872915142315b58743db1bc",
-        "subject": "feat(project): translate mcp-at-scale into Chinese"
+        "commit": "bb202d84890575c309ac9da8b1b0b9d83884af3f",
+        "subject": "feat(project): translate postmortem-writer into Chinese"
       },
       {
-        "commit": "29e0f57f86cf55d9a6dc5ec084c6f151896eccf0",
-        "subject": "feat(project): translate meeting-notes-to-actions into Chinese"
+        "commit": "beb628631646eabb55cf3e381f4056c64dcf6cb8",
+        "subject": "feat(project): translate pr-review-reporter into Chinese"
       },
       {
-        "commit": "31385fd9abb33ffd57333fff0996cc655c483074",
-        "subject": "feat(project): translate memory-server into Chinese"
+        "commit": "26a38618df62ff78cf132b45ab088561f89d3263",
+        "subject": "feat(project): translate prompt-regression-tester into Chinese"
       },
       {
-        "commit": "4fd7511fded1280263a102843aa42c8dd2748037",
-        "subject": "test(i18n): preserve batch15 contracts and runtime evidence"
+        "commit": "e492116e386c2bf1d03bd73beff51fd695f3761f",
+        "subject": "test(i18n): preserve batch16 review and approval contracts"
       }
-    ],
-    "previousBatchWorkspaceFollowupsResolved": [
-      "harness-bench",
-      "inbox-triage-desk",
-      "json-schema-output-guard",
-      "llm-gateway-with-fallbacks"
     ]
   },
   "knownUpstreamIssues": [
@@ -2544,9 +2564,19 @@
       "description": "图表允许设置 50 类并显示估算的 250 工具，但只生成六类资源候选；clusters 查询在图上为空，实际 Python 250 工具目录返回五个工具。图上简化结构定义与实际序列化预算也不同。",
       "evidence": "site/test_project_translation_batch15.js::MCP graph estimated family count cannot masquerade as actual catalog coverage",
       "localizedNotice": "图表限制：控件最多可设为 50 类，但简化计算器实际只生成前六类资源的候选工具；工具数和页数按控件值估算，不能作为实际目录覆盖证据。字符预算针对本图的简化结构定义，完整 Python 目录的描述与必填约束不同。"
+    },
+    {
+      "id": "review-panel-figure-unit-cost-assumption",
+      "kind": "figure-implementation-scope-difference",
+      "status": "unresolved-preserved-with-visible-warning",
+      "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca",
+      "path": "site/figures/projects/multi-agent-code-review-panel.js",
+      "description": "图表以min(支持人数,预算)估计获准支持者，隐含每人成本为1。实际runPanel允许零成本评审者；两位成本0、预算0时可形成共识，而图表显示0支持者。已通过实际函数复现，保持原算法。",
+      "evidence": "site/test_project_translation_batch16.js::panel unit-cost illustration does not hide real zero-cost reviewer behavior",
+      "localizedNotice": "图表范围：仅按每位评审者成本为 1 简化计算支持人数和指标；不执行源码引文校验、不同成本调度或超时取消。零成本评审者等实际行为以 runPanel 测试为准。"
     }
   ],
-  "lastProgressDate": "2026-10-06",
+  "lastProgressDate": "2026-10-07",
   "completedAssessments": [
     "certifications/mcpa/assessments/mcpa-f/diagnostic.json",
     "certifications/mcpa/assessments/mcpa-f/mock-01.json",
@@ -2687,7 +2717,11 @@
     "local-model-eval-harness",
     "mcp-at-scale",
     "meeting-notes-to-actions",
-    "memory-server"
+    "memory-server",
+    "multi-agent-code-review-panel",
+    "postmortem-writer",
+    "pr-review-reporter",
+    "prompt-regression-tester"
   ],
   "completedProjectFiles": [
     {
@@ -8401,6 +8435,1035 @@
       "upstreamSha256": "900d4ab3a2f0461339c7258c50629a9fafa43453180e835dc1fc3fd378f3db45",
       "localizedSha256": "662c40bccac965a2845dfa62828d7be1af47e140ead0373ef6bfee43a96c1367",
       "status": "translated"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/.gitignore",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "a1ddd58a2a3555335cde618ed5643b5aa0872b1c64314a2f52580044f875e231",
+      "localizedSha256": "a1ddd58a2a3555335cde618ed5643b5aa0872b1c64314a2f52580044f875e231",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/API.md",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "43378766d9e69f9b0e5c35d467729d24a165f620d72bfedaaf0b72fa0a8fc5c4",
+      "localizedSha256": "8d272f6be4f28646b7556f4172675663b0adfa1039d86c76bd46776b5af549da",
+      "status": "translated"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/README.md",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "2c3496006b29b27f9bb0fed6beb5ecabca24371dcde592df3fe9f941d80c13e9",
+      "localizedSha256": "a853b269836e28894ba6354a160faa874031a15285da389fc8566721f69337e1",
+      "status": "translated"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/media/output.gif",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "e64e2db2867594de21980ce71872686d892606f3e529e72cb16fff7be5619afa",
+      "localizedSha256": "e64e2db2867594de21980ce71872686d892606f3e529e72cb16fff7be5619afa",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/media/output.json",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "32b944938a4868c4b50b601f71e0fa52a79d35b8880574024e9cd1403e9316b6",
+      "localizedSha256": "32b944938a4868c4b50b601f71e0fa52a79d35b8880574024e9cd1403e9316b6",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/media/output.png",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "598f05c470bad6cb04bfbcbdf053d55649821f86211eeace73a0a20e3ff3fe8e",
+      "localizedSha256": "598f05c470bad6cb04bfbcbdf053d55649821f86211eeace73a0a20e3ff3fe8e",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/media/run.gif",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "106ec050100836594678884de44e51b5fe012921ee260b7971eae86b71f2c8c1",
+      "localizedSha256": "106ec050100836594678884de44e51b5fe012921ee260b7971eae86b71f2c8c1",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/media/run.json",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "92ebd03a35d735ca6557efd878db5ed844f730356b930d132dc9088d362b83ac",
+      "localizedSha256": "92ebd03a35d735ca6557efd878db5ed844f730356b930d132dc9088d362b83ac",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/media/run.png",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "42af791e4a44cf3beda4f039639b474c03c636b9760c74c6a48c0345a71ed13a",
+      "localizedSha256": "42af791e4a44cf3beda4f039639b474c03c636b9760c74c6a48c0345a71ed13a",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/project.json",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "31874b1209c7241be317a858b48f9b957cd4a8dfcd0e289f3ed090e7495257e1",
+      "localizedSha256": "ef5e0bd3ca4a8125bcecc6e0a7c2e10b603166a8205060b61645754075837119",
+      "status": "translated"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/solution/cli.ts",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "921aece033885b83dfb4348a21dac673a6cc60db3f85462102d97236b6081887",
+      "localizedSha256": "b0262318a570ea74bf10162de065ec2f657faadf6619ce3175732e8072afd5a5",
+      "status": "translated"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/solution/main.ts",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "27d77560fe77fd04251baf1038df26b6f2f1cb6ce80838ceaad96db3049b5a96",
+      "localizedSha256": "a052cfdfa40cfac9a70a32dcff094b78466bb0ff856a18662e1746be6ad0aaec",
+      "status": "translated"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/solution/package.json",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "localizedSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/solution/samples/pr-snapshot.json",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "8b11ece7791751e848d8a24bbf88ec989e93e42fee2873ccdb5f406a5b54df9d",
+      "localizedSha256": "8b11ece7791751e848d8a24bbf88ec989e93e42fee2873ccdb5f406a5b54df9d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/solution/samples/review.json",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "b1b9f5cded6aa251608a677e38d90cb0c4acc61889d3975074f5987d482e4c1a",
+      "localizedSha256": "b1b9f5cded6aa251608a677e38d90cb0c4acc61889d3975074f5987d482e4c1a",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/stages/01-evidence/docs/en.md",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "22484c1117d4989871ec4664c6bcb587d4dc9cf59ffff6666998a921db62042c",
+      "localizedSha256": "9bed4e10d95313221199eea5bfc6079c0a43653affa793fdffcdd1feeecd422f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/stages/01-evidence/starter/cli.ts",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "921aece033885b83dfb4348a21dac673a6cc60db3f85462102d97236b6081887",
+      "localizedSha256": "b0262318a570ea74bf10162de065ec2f657faadf6619ce3175732e8072afd5a5",
+      "status": "translated"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/stages/01-evidence/starter/main.ts",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "7a6bb689b582f323618e1002572275d88fc8f82a272ffcfb71bd63799f0f8f19",
+      "localizedSha256": "60ba3761a3e18dfb187a779b4ab5912ce472f66193b60c02358b3c4675b0333c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/stages/01-evidence/starter/package.json",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "localizedSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/stages/01-evidence/starter/samples/pr-snapshot.json",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "8b11ece7791751e848d8a24bbf88ec989e93e42fee2873ccdb5f406a5b54df9d",
+      "localizedSha256": "8b11ece7791751e848d8a24bbf88ec989e93e42fee2873ccdb5f406a5b54df9d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/stages/01-evidence/starter/samples/review.json",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "b1b9f5cded6aa251608a677e38d90cb0c4acc61889d3975074f5987d482e4c1a",
+      "localizedSha256": "b1b9f5cded6aa251608a677e38d90cb0c4acc61889d3975074f5987d482e4c1a",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/stages/01-evidence/starter/stage-1.md",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "e911ef02f9c3a7fa8d325046bb14d5c018590f4076047f025b6e64d112c58617",
+      "localizedSha256": "0a0b5470d6a840695f003f68d421d5d2f7f3f4a734d80491c9bf75de2f3cde2b",
+      "status": "translated"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/stages/01-evidence/tests/stage.test.ts",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "6bcca6ab2c4762182c0d87c8b565af1c1f9ec789613a7d9fbf5e005b3e877c40",
+      "localizedSha256": "6bcca6ab2c4762182c0d87c8b565af1c1f9ec789613a7d9fbf5e005b3e877c40",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/stages/02-agreement/docs/en.md",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "29b90b4e0166f0a35dfafae912b073c355f845149f3e70273ca3ac0bd4ce95ea",
+      "localizedSha256": "fbbefe19087cfdaed18237493bebaef2d47c4edf0e2a860ed2a9ce73e3e2573c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/stages/02-agreement/starter/stage-2.md",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "fc37d585bea1027671973c43aaea9644fbfd80f639ec0a0d66f6290ef31c218e",
+      "localizedSha256": "70f4f67a21c485b01412899b28bb5ad35876df95940bd5198f758fd8e05d6275",
+      "status": "translated"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/stages/02-agreement/tests/stage.test.ts",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "8985bdeb72d6de277bc78c28396cb139df20f0529013fdcc3f71eec75ca46994",
+      "localizedSha256": "8985bdeb72d6de277bc78c28396cb139df20f0529013fdcc3f71eec75ca46994",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/stages/03-budgets/docs/en.md",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "e4f52698a675bad17dc81ae1c4a28a86975e3041735da872bd330c558d4e8da4",
+      "localizedSha256": "e4a31a5c88b973c6217eb3310fdeb1c9406d1bb4aeeebd7e2e999b257bc8223c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/stages/03-budgets/starter/stage-3.md",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "3801ecbfc9519bd65983722f4c8b289a8c2836c98cd1d79d51fffebcbed73503",
+      "localizedSha256": "62756bba6aadc67dc089605f5a0c5e976e086c9baff768df534f98453922a66f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/stages/03-budgets/tests/stage.test.ts",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "4a12b91d37a19aa64f1a2226b2684d1852162aa1b33dd75342bc9763bb34a35d",
+      "localizedSha256": "4a12b91d37a19aa64f1a2226b2684d1852162aa1b33dd75342bc9763bb34a35d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/stages/04-evaluate/docs/en.md",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "14ff8190a8896d92b60b5a0491e8ec174ec5e73484f68ac64551b19698038afd",
+      "localizedSha256": "33b61f2fd48a1aaa7ce1f56cb0ccb94736fe89d256a304e7c08c5af70dbd56a3",
+      "status": "translated"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/stages/04-evaluate/starter/stage-4.md",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "f912bcd8f43534c92fe6f462d5d69f20dc88be6ff366f9635d1e385fb1a09c57",
+      "localizedSha256": "1be863ccaaa2d087b417803e6c7620c71dca2cd8e20751c0acf07be729a28ce9",
+      "status": "translated"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/stages/04-evaluate/tests/integration.test.ts",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "fbbfa04c8c29bf6589b374e58d646ebefd1e07b4d8f64029781707a2fd6726dc",
+      "localizedSha256": "fbbfa04c8c29bf6589b374e58d646ebefd1e07b4d8f64029781707a2fd6726dc",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/stages/04-evaluate/tests/stage.test.ts",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "c320e581e8bc80ef4cd4b1f5a7e8583dbf963e286ae0b62f9ff728422b2a0d76",
+      "localizedSha256": "c320e581e8bc80ef4cd4b1f5a7e8583dbf963e286ae0b62f9ff728422b2a0d76",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/starter/cli.ts",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "921aece033885b83dfb4348a21dac673a6cc60db3f85462102d97236b6081887",
+      "localizedSha256": "b0262318a570ea74bf10162de065ec2f657faadf6619ce3175732e8072afd5a5",
+      "status": "translated"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/starter/main.ts",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "7a6bb689b582f323618e1002572275d88fc8f82a272ffcfb71bd63799f0f8f19",
+      "localizedSha256": "60ba3761a3e18dfb187a779b4ab5912ce472f66193b60c02358b3c4675b0333c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/starter/package.json",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "localizedSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/starter/samples/pr-snapshot.json",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "8b11ece7791751e848d8a24bbf88ec989e93e42fee2873ccdb5f406a5b54df9d",
+      "localizedSha256": "8b11ece7791751e848d8a24bbf88ec989e93e42fee2873ccdb5f406a5b54df9d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/multi-agent-code-review-panel/starter/samples/review.json",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "b1b9f5cded6aa251608a677e38d90cb0c4acc61889d3975074f5987d482e4c1a",
+      "localizedSha256": "b1b9f5cded6aa251608a677e38d90cb0c4acc61889d3975074f5987d482e4c1a",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/postmortem-writer/README.md",
+      "project": "postmortem-writer",
+      "upstreamSha256": "0c56ded49d1d8a7b3f6a2e80845391205b7c8b556dfe10cd57fca425fb677eca",
+      "localizedSha256": "df54ac6098b97d52aa4c1ba62046d8f0ea38b6b0881cb096ff2ef5861a3d61be",
+      "status": "translated"
+    },
+    {
+      "path": "projects/postmortem-writer/examples/events.jsonl",
+      "project": "postmortem-writer",
+      "upstreamSha256": "e18df1af586d9bf8e62e0ec2bced156bb25eb3ae702881d50c5ab240a78bdd54",
+      "localizedSha256": "e18df1af586d9bf8e62e0ec2bced156bb25eb3ae702881d50c5ab240a78bdd54",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/postmortem-writer/examples/review.json",
+      "project": "postmortem-writer",
+      "upstreamSha256": "1fd897d8f9f6092b098f77be1fec4289264cc67ca8e1a463b9a817dd2800b503",
+      "localizedSha256": "1fd897d8f9f6092b098f77be1fec4289264cc67ca8e1a463b9a817dd2800b503",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/postmortem-writer/media/output.gif",
+      "project": "postmortem-writer",
+      "upstreamSha256": "ec9f626deca03ba1cd9638a74b3bec6515252194720480389aeb5b46a87cdce8",
+      "localizedSha256": "ec9f626deca03ba1cd9638a74b3bec6515252194720480389aeb5b46a87cdce8",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/postmortem-writer/media/output.json",
+      "project": "postmortem-writer",
+      "upstreamSha256": "24aef5b0178f205f296d9304e5928aab43fdd3fbe3f5c68c770ac0dfcfb92320",
+      "localizedSha256": "24aef5b0178f205f296d9304e5928aab43fdd3fbe3f5c68c770ac0dfcfb92320",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/postmortem-writer/media/output.png",
+      "project": "postmortem-writer",
+      "upstreamSha256": "3b8c609ee1b3d5890e63a8e0fea6f11f3baedb8c1d7ee37b9a4d619c6a4780da",
+      "localizedSha256": "3b8c609ee1b3d5890e63a8e0fea6f11f3baedb8c1d7ee37b9a4d619c6a4780da",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/postmortem-writer/media/run.gif",
+      "project": "postmortem-writer",
+      "upstreamSha256": "ea86602f0805f58cc567996bf92ddb07025680b602ac2998e54a03d559f3b1ea",
+      "localizedSha256": "ea86602f0805f58cc567996bf92ddb07025680b602ac2998e54a03d559f3b1ea",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/postmortem-writer/media/run.json",
+      "project": "postmortem-writer",
+      "upstreamSha256": "fa3f72944eb8c6af9a01dacb1a5960b44db5040ec08dfb332f8dbaa51ae8cdda",
+      "localizedSha256": "fa3f72944eb8c6af9a01dacb1a5960b44db5040ec08dfb332f8dbaa51ae8cdda",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/postmortem-writer/media/run.png",
+      "project": "postmortem-writer",
+      "upstreamSha256": "4907595b93a758e86f35ab10d22f090056e6f51c449c01b75d2899658150427d",
+      "localizedSha256": "4907595b93a758e86f35ab10d22f090056e6f51c449c01b75d2899658150427d",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/postmortem-writer/project.json",
+      "project": "postmortem-writer",
+      "upstreamSha256": "bb00bd363ae862b83c864e5868eac3569447865b4d490b1dfc1385fc4f64ddc9",
+      "localizedSha256": "f465cdd94f9ca75c9395cc30839d31148e7a6cc922958af258d8de0f7b8c769f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/postmortem-writer/solution/go.mod",
+      "project": "postmortem-writer",
+      "upstreamSha256": "486b2d0a91c11d839e2e1cabdc37288e92b3488a01076f562dd61f1accf8281d",
+      "localizedSha256": "486b2d0a91c11d839e2e1cabdc37288e92b3488a01076f562dd61f1accf8281d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/postmortem-writer/solution/integration.go",
+      "project": "postmortem-writer",
+      "upstreamSha256": "2a0b35071294bc2c230424e74f8f20b75fa0fd50f1ae5eca4b4026c75d0a4c1d",
+      "localizedSha256": "23b6c812cdd8da33c2c3025b60c0c1283cd1f548539d25d3550df7158d7bc34f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/postmortem-writer/solution/main.go",
+      "project": "postmortem-writer",
+      "upstreamSha256": "97b6feb6d6fe29f460399d6367ee3208a50160819df9e4942023ad53d608190f",
+      "localizedSha256": "92596e963dae816a017c3dc926661b66cd0d7e392ecbe936d5f9a0e39637b9e6",
+      "status": "translated"
+    },
+    {
+      "path": "projects/postmortem-writer/solution/stage1.go",
+      "project": "postmortem-writer",
+      "upstreamSha256": "905d1faeeb1d8cd8c8597c7ca76553dcb19b491c8c922e6678197d25e7752cfc",
+      "localizedSha256": "84925fba37748f495e0ca65b2e02083f8509c620323a19eb3a5c1ece4413b6c2",
+      "status": "translated"
+    },
+    {
+      "path": "projects/postmortem-writer/solution/stage2.go",
+      "project": "postmortem-writer",
+      "upstreamSha256": "c180d70e99944de6f1e178d7091d72a5903015014c1600c4aadd79fc110f2ead",
+      "localizedSha256": "f37aa8e41d04da338d1986afe33d059b7231075ae36310e9204e83b1593e6f9c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/postmortem-writer/solution/stage3.go",
+      "project": "postmortem-writer",
+      "upstreamSha256": "534820d4bc6879719c96ec924a06d5b958cdb074fe48866d5b75c852b03cbd19",
+      "localizedSha256": "9d63e918e9bb68164b89e18468a9ef5a372bf432ffeb06e8a91b132461ff1e2e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/postmortem-writer/solution/stage4.go",
+      "project": "postmortem-writer",
+      "upstreamSha256": "2821b06dcdb0cc4b746de01ad92a623f57e1bec607adb9f14330597048fa2d4f",
+      "localizedSha256": "f5b72532559a7f6585a83a90129b68bbf261b896250adbf3d18a448d5377a7c1",
+      "status": "translated"
+    },
+    {
+      "path": "projects/postmortem-writer/solution/types.go",
+      "project": "postmortem-writer",
+      "upstreamSha256": "b549127ad11cebe78b8cdcc1347152ff37fccdf19751274eddb5f5163902b040",
+      "localizedSha256": "b549127ad11cebe78b8cdcc1347152ff37fccdf19751274eddb5f5163902b040",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/postmortem-writer/stages/01-parse-an-incident-event-ledger/docs/en.md",
+      "project": "postmortem-writer",
+      "upstreamSha256": "0467f2c73596b97036112f994d6b355b2ab858ba73ae2ab1ef7d085471fa324f",
+      "localizedSha256": "04cb897c46daf4a1a409955e76effdf956510b62f2dde8a81a60d4ff3a040053",
+      "status": "translated"
+    },
+    {
+      "path": "projects/postmortem-writer/stages/01-parse-an-incident-event-ledger/starter/go.mod",
+      "project": "postmortem-writer",
+      "upstreamSha256": "486b2d0a91c11d839e2e1cabdc37288e92b3488a01076f562dd61f1accf8281d",
+      "localizedSha256": "486b2d0a91c11d839e2e1cabdc37288e92b3488a01076f562dd61f1accf8281d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/postmortem-writer/stages/01-parse-an-incident-event-ledger/starter/integration.go",
+      "project": "postmortem-writer",
+      "upstreamSha256": "2a0b35071294bc2c230424e74f8f20b75fa0fd50f1ae5eca4b4026c75d0a4c1d",
+      "localizedSha256": "23b6c812cdd8da33c2c3025b60c0c1283cd1f548539d25d3550df7158d7bc34f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/postmortem-writer/stages/01-parse-an-incident-event-ledger/starter/main.go",
+      "project": "postmortem-writer",
+      "upstreamSha256": "97b6feb6d6fe29f460399d6367ee3208a50160819df9e4942023ad53d608190f",
+      "localizedSha256": "92596e963dae816a017c3dc926661b66cd0d7e392ecbe936d5f9a0e39637b9e6",
+      "status": "translated"
+    },
+    {
+      "path": "projects/postmortem-writer/stages/01-parse-an-incident-event-ledger/starter/stage1.go",
+      "project": "postmortem-writer",
+      "upstreamSha256": "1a357a4735b17c3e694a4adf5da49abf3d8c0e7be302032be0905a8e0f119c9f",
+      "localizedSha256": "b5cde93942a0b0ffdd7ae08869541541768c945160df4894bc0802cb65be7838",
+      "status": "translated"
+    },
+    {
+      "path": "projects/postmortem-writer/stages/01-parse-an-incident-event-ledger/starter/types.go",
+      "project": "postmortem-writer",
+      "upstreamSha256": "b549127ad11cebe78b8cdcc1347152ff37fccdf19751274eddb5f5163902b040",
+      "localizedSha256": "b549127ad11cebe78b8cdcc1347152ff37fccdf19751274eddb5f5163902b040",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/postmortem-writer/stages/01-parse-an-incident-event-ledger/tests/stage_test.go",
+      "project": "postmortem-writer",
+      "upstreamSha256": "2ce1622ca10e5504f75d6450a93626f81b530c20fdc397f08604ef6f6273eda6",
+      "localizedSha256": "2ce1622ca10e5504f75d6450a93626f81b530c20fdc397f08604ef6f6273eda6",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/postmortem-writer/stages/02-build-a-stable-bounded-timeline/docs/en.md",
+      "project": "postmortem-writer",
+      "upstreamSha256": "749d531234577dd45b3815c94d40b52cd20c726840612ae926eb235511ac8ac3",
+      "localizedSha256": "9dd21210636f465072e32dd7d39ac97e3cc10e800b6ec17ac3b2bd26204e9932",
+      "status": "translated"
+    },
+    {
+      "path": "projects/postmortem-writer/stages/02-build-a-stable-bounded-timeline/starter/stage2.go",
+      "project": "postmortem-writer",
+      "upstreamSha256": "abee9cc37153fa0250407d75f4cfb213a7ee916f055a693a3024e35a5c12fed5",
+      "localizedSha256": "e1f32b779e8cfb5aff8520d0c60e6bc6a0b256dd615ac9c4b67c86a21e9a265b",
+      "status": "translated"
+    },
+    {
+      "path": "projects/postmortem-writer/stages/02-build-a-stable-bounded-timeline/tests/stage_test.go",
+      "project": "postmortem-writer",
+      "upstreamSha256": "490ee40ea1899dab0f8c21ca25e0330cc57d7ce871f2987665f6ce79aef2b3c0",
+      "localizedSha256": "490ee40ea1899dab0f8c21ca25e0330cc57d7ce871f2987665f6ce79aef2b3c0",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/postmortem-writer/stages/03-require-evidence-for-each-claim/docs/en.md",
+      "project": "postmortem-writer",
+      "upstreamSha256": "47dc6dcf5e985558033f70ea39541789fd96514fb9ab2f34a68fd6e412a6c718",
+      "localizedSha256": "de72a1314ad3ad3d144c1e2575c3ee640626626978ceae6399287e64bb79520e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/postmortem-writer/stages/03-require-evidence-for-each-claim/starter/stage3.go",
+      "project": "postmortem-writer",
+      "upstreamSha256": "ae25a932d8c01dde85e82d2a4d0bc9761e23a9a3335ff4353aa4739fc0cdd6c3",
+      "localizedSha256": "0021aba644cf8793802e356e237039fa5bbeda17a11dbf9ff0ab4a2a3e02c14b",
+      "status": "translated"
+    },
+    {
+      "path": "projects/postmortem-writer/stages/03-require-evidence-for-each-claim/tests/stage_test.go",
+      "project": "postmortem-writer",
+      "upstreamSha256": "82c247e9852cd0c371c4536ecf7b16e1c55f63cd400bdc6f2e822a913892e776",
+      "localizedSha256": "82c247e9852cd0c371c4536ecf7b16e1c55f63cd400bdc6f2e822a913892e776",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/postmortem-writer/stages/04-publish-a-deterministic-incident-packet/docs/en.md",
+      "project": "postmortem-writer",
+      "upstreamSha256": "0af34ecf36074b7f767d1b11c7566439200dae1189d039d5024da0b8705ebdf4",
+      "localizedSha256": "68bc70e4d81e84c9a19e55db23d67883874e7c584fcbd14aef6f43e483966fdf",
+      "status": "translated"
+    },
+    {
+      "path": "projects/postmortem-writer/stages/04-publish-a-deterministic-incident-packet/starter/stage4.go",
+      "project": "postmortem-writer",
+      "upstreamSha256": "ce9746f4c068cad3d80258743f6294b1db1e60f465ba85c100b15aedfc8a5bf6",
+      "localizedSha256": "49e79bbfd3ecb1b1583b9ef08e36cdefcafe02fa89c11d82ef7425dff70ce8a2",
+      "status": "translated"
+    },
+    {
+      "path": "projects/postmortem-writer/stages/04-publish-a-deterministic-incident-packet/tests/integration_test.go",
+      "project": "postmortem-writer",
+      "upstreamSha256": "f484e6fee9f88fde936e24becc20cc183a8bc8fb1c986bdd5e394c8953dabe5f",
+      "localizedSha256": "f484e6fee9f88fde936e24becc20cc183a8bc8fb1c986bdd5e394c8953dabe5f",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/postmortem-writer/stages/04-publish-a-deterministic-incident-packet/tests/stage_test.go",
+      "project": "postmortem-writer",
+      "upstreamSha256": "e00ba069a72446b58e926acd17a10315a37278c267044718953d9e208364ec70",
+      "localizedSha256": "e00ba069a72446b58e926acd17a10315a37278c267044718953d9e208364ec70",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/pr-review-reporter/.gitignore",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "736afb76f19bb5ba587b9fac66a32b555c3923f58f28e88e6aad62f097647fa7",
+      "localizedSha256": "736afb76f19bb5ba587b9fac66a32b555c3923f58f28e88e6aad62f097647fa7",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/pr-review-reporter/API.md",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "0f1124d18806b660f18b6b4c8137ececb0c3ca4729fc6a9f546186ff033a0d49",
+      "localizedSha256": "883df55515db2e05314a357d44c8cf5d1afa7c1921bdd905b9d7db1ce45c75af",
+      "status": "translated"
+    },
+    {
+      "path": "projects/pr-review-reporter/README.md",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "82baed27e74aa4db7ec5e4c6c865c6923676d556300f7a70fd1086993ab0b21d",
+      "localizedSha256": "5307db505cfd3abfa8ec49fd66ac23fa24b47a43e3379cb749fa3065b78e9710",
+      "status": "translated"
+    },
+    {
+      "path": "projects/pr-review-reporter/media/output.gif",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "d423435b19a964fd6232a4b9f1507c90b5740d35b23e9c7394747bdd7cd483fa",
+      "localizedSha256": "d423435b19a964fd6232a4b9f1507c90b5740d35b23e9c7394747bdd7cd483fa",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/pr-review-reporter/media/output.json",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "1c9c386cd2a69e3bffeff32baabfadb31074ebefc628243a76c0370b690e9ede",
+      "localizedSha256": "1c9c386cd2a69e3bffeff32baabfadb31074ebefc628243a76c0370b690e9ede",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/pr-review-reporter/media/output.png",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "288fcd492f97acfb499d9e142fbc6c4e8579e1d3ca491356d808d894853e6ac8",
+      "localizedSha256": "288fcd492f97acfb499d9e142fbc6c4e8579e1d3ca491356d808d894853e6ac8",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/pr-review-reporter/media/run.gif",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "adc3eb06e57572e9985d594e3a32b69853dd780fdf1723e613c83179329b8771",
+      "localizedSha256": "adc3eb06e57572e9985d594e3a32b69853dd780fdf1723e613c83179329b8771",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/pr-review-reporter/media/run.json",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "6c216b5e15711699188159feae582bf0c27dd648e05a6d0d0e27c8a6b3535635",
+      "localizedSha256": "6c216b5e15711699188159feae582bf0c27dd648e05a6d0d0e27c8a6b3535635",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/pr-review-reporter/media/run.png",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "0030faacf19c54c7e18634dbff7ad323cef95e3a54b5993f82a983a76163ebd5",
+      "localizedSha256": "0030faacf19c54c7e18634dbff7ad323cef95e3a54b5993f82a983a76163ebd5",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/pr-review-reporter/project.json",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "e7e470954ea3ab9517370a63034b98ac82efec0d1e1619ae98ea1ec3e04acd9b",
+      "localizedSha256": "f7eef713a3d070367b317ef3f50eb928582afdf3037be2347e7673059f6939df",
+      "status": "translated"
+    },
+    {
+      "path": "projects/pr-review-reporter/solution/.gitignore",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "e1eb0e3240d3de884f872d9f094db61699618b1fff7020dcc375b0eeff3d8d0c",
+      "localizedSha256": "e1eb0e3240d3de884f872d9f094db61699618b1fff7020dcc375b0eeff3d8d0c",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/pr-review-reporter/solution/cli.ts",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "d81da7b2375074416ff54957646b099d8a49deea95e4b6815435ee3cbd8951ff",
+      "localizedSha256": "49c9bd842c31dd0a1f55546b41abe17604f28270c722717721275072d5d5074b",
+      "status": "translated"
+    },
+    {
+      "path": "projects/pr-review-reporter/solution/diff_parser.py",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "5db3bb45f6c8a9aad9136fadeb9218f1496e049046e8a9aa9f43c42461fd20f4",
+      "localizedSha256": "edebdf5b4ba3d2291d152f6c0483aa4df48a1c2df9f171f2bda95af871fe330e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/pr-review-reporter/solution/main.ts",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "f98d5c9d8c03a48f40e9aa68184879b8232295271766c1511f78bbe594e7646d",
+      "localizedSha256": "a919601230a11a94b5510cb91bc2c6e9f3dc79f31f4c7f3b5b5639b4f5d6260f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/pr-review-reporter/solution/package.json",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "localizedSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/pr-review-reporter/solution/samples/change.diff",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "adbbb6a617939dc7448de34db7e3be098205cd7b32876e9385d8f702b447af7c",
+      "localizedSha256": "adbbb6a617939dc7448de34db7e3be098205cd7b32876e9385d8f702b447af7c",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/pr-review-reporter/stages/01-diff-lines/docs/en.md",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "48e1ceb7b7dcfeb2d2f1180844c41d6849b645adad00bd12446d74663d47af9f",
+      "localizedSha256": "5d28b7bb8fb261c895118c2e0d60962d2ba06d12a5bb0346ec76655084b10d14",
+      "status": "translated"
+    },
+    {
+      "path": "projects/pr-review-reporter/stages/01-diff-lines/starter/cli.ts",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "d81da7b2375074416ff54957646b099d8a49deea95e4b6815435ee3cbd8951ff",
+      "localizedSha256": "49c9bd842c31dd0a1f55546b41abe17604f28270c722717721275072d5d5074b",
+      "status": "translated"
+    },
+    {
+      "path": "projects/pr-review-reporter/stages/01-diff-lines/starter/diff_parser.py",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "1b04b886fcb9830f4437ffbd147a091dfcccaa0bcc34786dc4b669864c79b126",
+      "localizedSha256": "75a650a7be981d5933e474f87e190e5364e90850e78c80472e7b95a6223012d3",
+      "status": "translated"
+    },
+    {
+      "path": "projects/pr-review-reporter/stages/01-diff-lines/starter/main.ts",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "52304892735070927f27bb0ea23a4938d24eb943e1d7e90ce03791da6b098773",
+      "localizedSha256": "22e8b1ea2a5e1249d4c5e26f6d0eee27cee96ca12ace09f9e10ec13165e93033",
+      "status": "translated"
+    },
+    {
+      "path": "projects/pr-review-reporter/stages/01-diff-lines/starter/package.json",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "localizedSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/pr-review-reporter/stages/01-diff-lines/starter/samples/change.diff",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "adbbb6a617939dc7448de34db7e3be098205cd7b32876e9385d8f702b447af7c",
+      "localizedSha256": "adbbb6a617939dc7448de34db7e3be098205cd7b32876e9385d8f702b447af7c",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/pr-review-reporter/stages/01-diff-lines/starter/stage-1.md",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "03e2b39c6c19030421fea8cdcd43d8e0017a8dd78a57e4b1b953b2640a2cc113",
+      "localizedSha256": "54d8deee7145d7530e206e6eeaabb753be78bda2d9f1135c0ca0f82e0eb10472",
+      "status": "translated"
+    },
+    {
+      "path": "projects/pr-review-reporter/stages/01-diff-lines/tests/stage.test.ts",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "ff3a9d93ee333484d95a30ef205d93dc2d172eb682ab318886e758cd02abbd83",
+      "localizedSha256": "ff3a9d93ee333484d95a30ef205d93dc2d172eb682ab318886e758cd02abbd83",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/pr-review-reporter/stages/02-inspect/docs/en.md",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "5d8ed0b8fef2d36bbd7f8da8549235cc0ac98b94445354469fa9d8dce44a340d",
+      "localizedSha256": "a1c50a45e68666ecfb899bf15c85a1b01b23021a1d6fa6a44bb08f6cf3f79d41",
+      "status": "translated"
+    },
+    {
+      "path": "projects/pr-review-reporter/stages/02-inspect/starter/stage-2.md",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "78fda68c4fbf18df441a5cf33cf725649c59433f13d4d99b5a0a6b5b7a21b983",
+      "localizedSha256": "925bb4b15f05834a218d611b01e318f3ab90c5e8a20856d442d918500d9b9f32",
+      "status": "translated"
+    },
+    {
+      "path": "projects/pr-review-reporter/stages/02-inspect/tests/stage.test.ts",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "0c9f8e08586577902f05002a0f6817189ea9a6476019cf2f3fab271eab442893",
+      "localizedSha256": "0c9f8e08586577902f05002a0f6817189ea9a6476019cf2f3fab271eab442893",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/pr-review-reporter/stages/03-anchors/docs/en.md",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "4849d530008ba3cce837e4e6a752d3ac3507aecfe2230c9a6fefc3f374012087",
+      "localizedSha256": "ea661714fc836dcd2a99cb5f20da8d8cfca996587c551ea16f307dfdb60e2612",
+      "status": "translated"
+    },
+    {
+      "path": "projects/pr-review-reporter/stages/03-anchors/starter/stage-3.md",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "07c06d1cf6cb91aee2fea18e16564b434f3788c7e3d1a56979f27b0ca326e580",
+      "localizedSha256": "c7a5586d09a99602851446d1047e8e679d27aff701ed67fcf6e9df2b846a9a35",
+      "status": "translated"
+    },
+    {
+      "path": "projects/pr-review-reporter/stages/03-anchors/tests/candidate-shapes.test.ts",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "20a88529781229ee327a007671ccdbe485ed77806556193587c0c72263ab9703",
+      "localizedSha256": "20a88529781229ee327a007671ccdbe485ed77806556193587c0c72263ab9703",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/pr-review-reporter/stages/03-anchors/tests/stage.test.ts",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "93f2fd5e806b8de0845611b019abe8773d7dfe0a5df3333ba88b7727b04033b1",
+      "localizedSha256": "93f2fd5e806b8de0845611b019abe8773d7dfe0a5df3333ba88b7727b04033b1",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/pr-review-reporter/stages/04-report/docs/en.md",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "261099e36b0fcb160f19bfd877d83e7785a6076b1862c704fd58fa363a97a51e",
+      "localizedSha256": "e1fae4e3bc6422a9e1c315c14be0299a8cff961e442fc3ffef6da4ffb1b315d3",
+      "status": "translated"
+    },
+    {
+      "path": "projects/pr-review-reporter/stages/04-report/starter/stage-4.md",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "6039f293125e27005fd6d741111a191a1714ab6745d569f0cdc1066a99ecd236",
+      "localizedSha256": "a0295774255eaff9c74f1de44ff05a450a5baa70cde8c762335707f11270883d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/pr-review-reporter/stages/04-report/tests/candidate-cli.test.ts",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "0d7a5629ba12b468b948ae4ebbe2d030fa44f9eba65773cddb7d6fd4d619b4a9",
+      "localizedSha256": "0d7a5629ba12b468b948ae4ebbe2d030fa44f9eba65773cddb7d6fd4d619b4a9",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/pr-review-reporter/stages/04-report/tests/integration.test.ts",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "25e61dc3a3c35991066f189d10ebfec915271c1e2f114a603bb1c08758301eb5",
+      "localizedSha256": "25e61dc3a3c35991066f189d10ebfec915271c1e2f114a603bb1c08758301eb5",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/pr-review-reporter/stages/04-report/tests/stage.test.ts",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "84c0b72b8784d3286fd5e766180a9534fbcd146db24dcc817d59420c85d6a795",
+      "localizedSha256": "84c0b72b8784d3286fd5e766180a9534fbcd146db24dcc817d59420c85d6a795",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/pr-review-reporter/starter/cli.ts",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "d81da7b2375074416ff54957646b099d8a49deea95e4b6815435ee3cbd8951ff",
+      "localizedSha256": "49c9bd842c31dd0a1f55546b41abe17604f28270c722717721275072d5d5074b",
+      "status": "translated"
+    },
+    {
+      "path": "projects/pr-review-reporter/starter/diff_parser.py",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "1b04b886fcb9830f4437ffbd147a091dfcccaa0bcc34786dc4b669864c79b126",
+      "localizedSha256": "75a650a7be981d5933e474f87e190e5364e90850e78c80472e7b95a6223012d3",
+      "status": "translated"
+    },
+    {
+      "path": "projects/pr-review-reporter/starter/main.ts",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "52304892735070927f27bb0ea23a4938d24eb943e1d7e90ce03791da6b098773",
+      "localizedSha256": "22e8b1ea2a5e1249d4c5e26f6d0eee27cee96ca12ace09f9e10ec13165e93033",
+      "status": "translated"
+    },
+    {
+      "path": "projects/pr-review-reporter/starter/package.json",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "localizedSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/pr-review-reporter/starter/samples/change.diff",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "adbbb6a617939dc7448de34db7e3be098205cd7b32876e9385d8f702b447af7c",
+      "localizedSha256": "adbbb6a617939dc7448de34db7e3be098205cd7b32876e9385d8f702b447af7c",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/prompt-regression-tester/README.md",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "026917b90de9d6a0fd3b3741df8c3bcd497fe4552e49bbfa80362c2180959afb",
+      "localizedSha256": "c54cbcf7a484f7f29ce37e90b092c276dc31b8be73e171aa841bc5c22c24c052",
+      "status": "translated"
+    },
+    {
+      "path": "projects/prompt-regression-tester/examples/baseline.json",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "f941628b81e3fb632bdd06a536f8c52f18bf5930c8188459b55a1959380d2112",
+      "localizedSha256": "f941628b81e3fb632bdd06a536f8c52f18bf5930c8188459b55a1959380d2112",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/prompt-regression-tester/examples/candidate.json",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "563f54321288421a3733193fb8a3bfac7f6b55133fc57fa5717bc347546b190f",
+      "localizedSha256": "563f54321288421a3733193fb8a3bfac7f6b55133fc57fa5717bc347546b190f",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/prompt-regression-tester/examples/cases.json",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "00cd06fcdc9b81ec4d61f8854c31253984ebaf2effe6cf5ec63b042c4458eb87",
+      "localizedSha256": "00cd06fcdc9b81ec4d61f8854c31253984ebaf2effe6cf5ec63b042c4458eb87",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/prompt-regression-tester/examples/regressed.json",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "e148c41b68a52793fe962798d91f834cc1633884612bee467e3566bde144386d",
+      "localizedSha256": "e148c41b68a52793fe962798d91f834cc1633884612bee467e3566bde144386d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/prompt-regression-tester/media/output.gif",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "5efb35dc2db708cf19db3a501eb38a728b45a43daa9a67edf8125ebab8fa812c",
+      "localizedSha256": "5efb35dc2db708cf19db3a501eb38a728b45a43daa9a67edf8125ebab8fa812c",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/prompt-regression-tester/media/output.json",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "b8914fdf35238357d30d43edd22a23fe14f244f62409f85ff3d8ed3704ca2010",
+      "localizedSha256": "b8914fdf35238357d30d43edd22a23fe14f244f62409f85ff3d8ed3704ca2010",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/prompt-regression-tester/media/output.png",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "d94b1f7f296f5bb7336556c21b7df11ec3786e269367758c9d0eae79b869844f",
+      "localizedSha256": "d94b1f7f296f5bb7336556c21b7df11ec3786e269367758c9d0eae79b869844f",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/prompt-regression-tester/media/run.gif",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "9ed8cbd85060f598da5e605a09d9adee2821961b64474141a1dcc4c15e2be5cb",
+      "localizedSha256": "9ed8cbd85060f598da5e605a09d9adee2821961b64474141a1dcc4c15e2be5cb",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/prompt-regression-tester/media/run.json",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "db918ec40d13d47b6cfa19dfcb0b8e7224e4499f2ccfefc63d7bc3602c226739",
+      "localizedSha256": "db918ec40d13d47b6cfa19dfcb0b8e7224e4499f2ccfefc63d7bc3602c226739",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/prompt-regression-tester/media/run.png",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "74a47966aee79a1862f3f78f9248169b86950dd665c377a1263ff1686554ebc2",
+      "localizedSha256": "74a47966aee79a1862f3f78f9248169b86950dd665c377a1263ff1686554ebc2",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/prompt-regression-tester/project.json",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "07cbf1dc8f32a9c895cabe7c1ea45d2629ba3fb709a9c3da9174626b93f065c1",
+      "localizedSha256": "9c3245ca1d5cdc6f59598fab652c63046c5f8bf18305d061c0e9824c7dcca354",
+      "status": "translated"
+    },
+    {
+      "path": "projects/prompt-regression-tester/solution/cli.py",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "d0b283f7603e714073a7cf184409d7118d9dc6b0eb4268302b287dad097fd691",
+      "localizedSha256": "44b01c007b71c47f405cbe7fe77f7abe4ba4451c2d5ec67bf4e87f3f97a5c6fc",
+      "status": "translated"
+    },
+    {
+      "path": "projects/prompt-regression-tester/solution/demo.py",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "aef51c9e159889277236a2f34fcf3494a4e4a66e57bd09ee65fdc38bc4ed6545",
+      "localizedSha256": "4c1d1c1f70d42846224650e6570303124b917cbb8170f0693ea395bab9355d23",
+      "status": "translated"
+    },
+    {
+      "path": "projects/prompt-regression-tester/solution/main.py",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "a07d834c63723e71b3c14acb8a5398d06ef0bd2bdd998ace1db8a079c4d879d1",
+      "localizedSha256": "a84bcaeee4adee08ca526ed6fb239df3b152da21fab167793b0d7feb7feae8e7",
+      "status": "translated"
+    },
+    {
+      "path": "projects/prompt-regression-tester/stages/01-validate-cases/docs/en.md",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "6ab969bcb9702183b7be956b580f7008de7968f8d93d6ec271a689f60a9c1894",
+      "localizedSha256": "1f75af6c44c3f226822d7a2bc8798349b21ba3a1eda93d856baa08212070e340",
+      "status": "translated"
+    },
+    {
+      "path": "projects/prompt-regression-tester/stages/01-validate-cases/starter/cli.py",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "d0b283f7603e714073a7cf184409d7118d9dc6b0eb4268302b287dad097fd691",
+      "localizedSha256": "44b01c007b71c47f405cbe7fe77f7abe4ba4451c2d5ec67bf4e87f3f97a5c6fc",
+      "status": "translated"
+    },
+    {
+      "path": "projects/prompt-regression-tester/stages/01-validate-cases/starter/main.py",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "c39cd31f7364446be390214d4aabaa38e70b06da385cc8f4ecd5786ceb6ba6ca",
+      "localizedSha256": "f8e228c54c87d44836cc619e1fa6c9d5db50b679a1fed1e6e03c9171db5b7545",
+      "status": "translated"
+    },
+    {
+      "path": "projects/prompt-regression-tester/stages/01-validate-cases/tests/test_stage_01.py",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "6c9be6437fd9a7fd657d794a69ba76b057791e09b8e2e30c910c4e709605ea37",
+      "localizedSha256": "6c9be6437fd9a7fd657d794a69ba76b057791e09b8e2e30c910c4e709605ea37",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/prompt-regression-tester/stages/02-score-recordings/docs/en.md",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "249713da54ddc5280da53235dcb65e2a0e9ef6e65fcccf4a136abeb51e2efa7d",
+      "localizedSha256": "a009bb392065213260c18206a9667f8dff5fe5bf684afd6d965d2283dc938de8",
+      "status": "translated"
+    },
+    {
+      "path": "projects/prompt-regression-tester/stages/02-score-recordings/starter/STAGE.md",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "de87d556ff420651ca3f56779d9ccc5ad04b3d08f79de33927207ae35b0562c4",
+      "localizedSha256": "32d7472579f64db2c83d693631cf101f7b4d06c0422a8bb6a98a69d3d67496cd",
+      "status": "translated"
+    },
+    {
+      "path": "projects/prompt-regression-tester/stages/02-score-recordings/tests/test_stage_02.py",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "1bbca31750e17e98d31b4b5cd5cf61e71adce37da694f02a6581ecbe333e5dbe",
+      "localizedSha256": "1bbca31750e17e98d31b4b5cd5cf61e71adce37da694f02a6581ecbe333e5dbe",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/prompt-regression-tester/stages/03-pair-revisions/docs/en.md",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "46c579eeffc2d68530b830744f398eabb20c0f3db954303c63c6cdd8b9dc77da",
+      "localizedSha256": "8fb388e1ce1b4f9c8623de71afa1cdca86217cccebaac9decf5f3933cbdd1a9a",
+      "status": "translated"
+    },
+    {
+      "path": "projects/prompt-regression-tester/stages/03-pair-revisions/starter/STAGE.md",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "de87d556ff420651ca3f56779d9ccc5ad04b3d08f79de33927207ae35b0562c4",
+      "localizedSha256": "32d7472579f64db2c83d693631cf101f7b4d06c0422a8bb6a98a69d3d67496cd",
+      "status": "translated"
+    },
+    {
+      "path": "projects/prompt-regression-tester/stages/03-pair-revisions/tests/test_stage_03.py",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "76d7ca14c3829a0ee05734100e8079dd68dabcc0b4d38b6dc25abf0a0fef9d5f",
+      "localizedSha256": "76d7ca14c3829a0ee05734100e8079dd68dabcc0b4d38b6dc25abf0a0fef9d5f",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/prompt-regression-tester/stages/04-gate-releases/docs/en.md",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "e9cd5d2bd4eaac2c3c669bf2a32a86d5a8ca2ba477e698d53c362088a9da288b",
+      "localizedSha256": "f0f1f3c7cf8af3dac770c84ae94445f325c5f97f3d7a53c6601ea16614c4e756",
+      "status": "translated"
+    },
+    {
+      "path": "projects/prompt-regression-tester/stages/04-gate-releases/starter/STAGE.md",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "de87d556ff420651ca3f56779d9ccc5ad04b3d08f79de33927207ae35b0562c4",
+      "localizedSha256": "32d7472579f64db2c83d693631cf101f7b4d06c0422a8bb6a98a69d3d67496cd",
+      "status": "translated"
+    },
+    {
+      "path": "projects/prompt-regression-tester/stages/04-gate-releases/tests/test_recording_contract.py",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "5a03f0ff8b1feaf6c00e3258c9dd15b0e8ce529e95409c04136690321cac6f0f",
+      "localizedSha256": "5a03f0ff8b1feaf6c00e3258c9dd15b0e8ce529e95409c04136690321cac6f0f",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/prompt-regression-tester/stages/04-gate-releases/tests/test_stage_04.py",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "0f0406b253d0a11448abbff802c46d67269976dec87c3d45e1e663a931c11c91",
+      "localizedSha256": "0f0406b253d0a11448abbff802c46d67269976dec87c3d45e1e663a931c11c91",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "site/figures/projects/multi-agent-code-review-panel.js",
+      "project": "multi-agent-code-review-panel",
+      "upstreamSha256": "43a8edad5d3c49276993692854e6bc6a8d196cccd858723c9959ea4d32c2de82",
+      "localizedSha256": "ec4162e7d83dc1673cd97d4a386a46a08b4d78884668ca8c555cc039dbfa67d5",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/postmortem-writer.js",
+      "project": "postmortem-writer",
+      "upstreamSha256": "b7a873433d62d71b8e74760fe3e67a6b50b8eb197acee58db3d123d23bf8ec54",
+      "localizedSha256": "a3a810c558103ae8b4bbed91e8ade0f0e501f894d10af44b4a9c0ba584c6b86f",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/pr-review-reporter.js",
+      "project": "pr-review-reporter",
+      "upstreamSha256": "f9c2da0b59e17d7bfb0684dbce28935160cdfbc79bf01ad982d88d42a03e51f5",
+      "localizedSha256": "d5bf67a09f3ddd0e42d3442d9461a7c4ddfacd541d2e170282a7d91db3cb5bfe",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/prompt-regression-tester.js",
+      "project": "prompt-regression-tester",
+      "upstreamSha256": "b7fee2d16b6821ce172f5e4cbaa8d72c16f2f45a4eb968912559b5afd51d0c95",
+      "localizedSha256": "f31ea5a67c59fec5ab15d4bc97be96783f14a5f988ae2f1e3fe5547cfdeced63",
+      "status": "translated"
     }
   ],
   "pendingProjectMedia": [
@@ -8673,6 +9736,54 @@
         "projects/memory-server/media/run.json",
         "projects/memory-server/media/run.png"
       ]
+    },
+    {
+      "project": "multi-agent-code-review-panel",
+      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器布局和全部动画状态验收尚未完成",
+      "sourceFiles": [
+        "projects/multi-agent-code-review-panel/media/output.gif",
+        "projects/multi-agent-code-review-panel/media/output.json",
+        "projects/multi-agent-code-review-panel/media/output.png",
+        "projects/multi-agent-code-review-panel/media/run.gif",
+        "projects/multi-agent-code-review-panel/media/run.json",
+        "projects/multi-agent-code-review-panel/media/run.png"
+      ]
+    },
+    {
+      "project": "postmortem-writer",
+      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器布局和全部动画状态验收尚未完成",
+      "sourceFiles": [
+        "projects/postmortem-writer/media/output.gif",
+        "projects/postmortem-writer/media/output.json",
+        "projects/postmortem-writer/media/output.png",
+        "projects/postmortem-writer/media/run.gif",
+        "projects/postmortem-writer/media/run.json",
+        "projects/postmortem-writer/media/run.png"
+      ]
+    },
+    {
+      "project": "pr-review-reporter",
+      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器布局和全部动画状态验收尚未完成",
+      "sourceFiles": [
+        "projects/pr-review-reporter/media/output.gif",
+        "projects/pr-review-reporter/media/output.json",
+        "projects/pr-review-reporter/media/output.png",
+        "projects/pr-review-reporter/media/run.gif",
+        "projects/pr-review-reporter/media/run.json",
+        "projects/pr-review-reporter/media/run.png"
+      ]
+    },
+    {
+      "project": "prompt-regression-tester",
+      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器布局和全部动画状态验收尚未完成",
+      "sourceFiles": [
+        "projects/prompt-regression-tester/media/output.gif",
+        "projects/prompt-regression-tester/media/output.json",
+        "projects/prompt-regression-tester/media/output.png",
+        "projects/prompt-regression-tester/media/run.gif",
+        "projects/prompt-regression-tester/media/run.json",
+        "projects/prompt-regression-tester/media/run.png"
+      ]
     }
   ],
   "projectTranslationBoundary": "已登记项目的 README、存在的 API 文档、阶段正文、起始提示、展示型元数据、适用源码说明与实际交互图已汉化。机器接口、输入样本、错误值、状态枚举和测试断言保留；原始录屏未改写。内容完成与实际运行验证分开登记，交互图测试不替代原生执行或浏览器视觉验收。",
@@ -8702,6 +9813,13 @@
       "status": "blocked-missing-dependency",
       "reason": "本批必需标准库路线通过；未安装 python:mcp，可选官方 MCP 客户端测试未执行，严格可选模式退出 1。不能由旧版协议子集测试推断完整协议兼容。",
       "receipt": "docs/validation/2026-10-06-batch15.json"
+    },
+    {
+      "project": "postmortem-writer",
+      "kind": "declared-python312-grader-combination",
+      "status": "not-verified-declared-version-combination",
+      "reason": "原版与译版各29项Go阶段测试均在Python3.11.2评分器下通过；README指定Python3.12+，本批未验证该声明的版本组合，不把当前通过当作全部推荐环境覆盖。",
+      "receipt": "docs/validation/2026-10-07-batch16.json"
     }
   ],
   "practiceProjectsPerBatch": 4,
@@ -8869,6 +9987,46 @@
         "status": "not-executed-in-batch14",
         "reason": "本批参考实现阶段测试与 CLI 对照通过；未重新执行全新学习者工作区的预期失败，以及重复初始化保留已有修改的专项检查。未授予学习者资格。"
       }
+    },
+    {
+      "project": "multi-agent-code-review-panel",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch16.json",
+      "actualInitialTests": 6,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
+    },
+    {
+      "project": "postmortem-writer",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch16.json",
+      "actualInitialTests": 1,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
+    },
+    {
+      "project": "pr-review-reporter",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch16.json",
+      "actualInitialTests": 6,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
+    },
+    {
+      "project": "prompt-regression-tester",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch16.json",
+      "actualInitialTests": 5,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
     }
   ]
 }

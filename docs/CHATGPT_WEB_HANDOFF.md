@@ -1,4 +1,16 @@
-## 当前续接位置：2026-10-06，第 15 批
+## 当前续接位置：2026-10-07，第16批
+
+固定上游c02ca08d，每批四个实践项目。本批完成multi-agent-code-review-panel、postmortem-writer、pr-review-reporter、prompt-regression-tester，内容进度26/48，剩余22项。22篇完整文档、11份起始提示、16个实际交互图、32份源码的适用展示说明已登记，73个源文件发生变化。1180条内容记录中实践项目为963条；此前1033条全部未变。
+
+全站／项目严格构建通过，Node504项、Python223项回归通过。四项目原版和最终译版各117项阶段测试，32种场景共64次CLI对照；四个新建学习者工作区验证预期失败与重复初始化保留修改。机器输出保持一致，HTML和Markdown只逆转登记展示文字后比较；失败堆栈分别保留。
+
+先读[第16批报告](UPSTREAM_SYNC_2026-10-07_BATCH16.md)、[执行证据](validation/2026-10-07-batch16.json)和i18n/zh-upstream-sync.json。复盘声明Python3.12+，实际测试用3.11.2，环境组合缺口单列；可选SDK、浏览器视觉和新中文录屏仍待处理。图表成本假设与实际零成本评审行为的差异已披露，算法未改。设备原始时钟保存在证据中，不伪造执行日期。
+
+下一批：rag-freshness-pipeline、report-judge、research-report-agent、retrieval-evaluation-lab。入口`projects/rag-freshness-pipeline/README.md`。主工作区只保留四份预期构建差异，无推送或部署。旧report-worktree暂存删除不得reset或覆盖。下方为历史。
+
+---
+
+## 历史续接位置：2026-10-06，第 15 批
 
 固定上游 c02ca08d，四项目一批。内容进度 22/48，剩余 26 项。1033 条内容哈希记录（实践项目 816 条），原 875 条未变。MCPA 34 课与 210 道评估题保持此前版本。
 
