@@ -1,0 +1,220 @@
+{"crash_after":"claim","shard":"shard-0","version":1}
+{
+  "phase": "after_worker_crash",
+  "snapshot": {
+    "active_shards": 4,
+    "complete": false,
+    "completed_shards": 0,
+    "correct": 0,
+    "dataset_cases": 4,
+    "dataset_sha256": "60eb5c9ae5c3fce2a328d662094c3204689130101ad85c1f4563ce0cd27dd267",
+    "evaluated": 0,
+    "receipts": [],
+    "schema_version": 1,
+    "scope": "same-host POSIX processes evaluating supplied recorded predictions",
+    "shards": [
+      {
+        "lease": {
+          "Shard": "shard-0",
+          "Worker": "lost-worker",
+          "Version": 1,
+          "Until": 110,
+          "Result": "",
+          "Done": false
+        },
+        "case_ids": [
+          "case-d"
+        ]
+      },
+      {
+        "lease": {
+          "Shard": "shard-1",
+          "Worker": "",
+          "Version": 0,
+          "Until": 0,
+          "Result": "",
+          "Done": false
+        },
+        "case_ids": [
+          "case-c"
+        ]
+      },
+      {
+        "lease": {
+          "Shard": "shard-2",
+          "Worker": "",
+          "Version": 0,
+          "Until": 0,
+          "Result": "",
+          "Done": false
+        },
+        "case_ids": [
+          "case-b"
+        ]
+      },
+      {
+        "lease": {
+          "Shard": "shard-3",
+          "Worker": "",
+          "Version": 0,
+          "Until": 0,
+          "Result": "",
+          "Done": false
+        },
+        "case_ids": [
+          "case-a"
+        ]
+      }
+    ],
+    "worker_processes": 0
+  }
+}
+{
+  "phase": "after_recovery",
+  "snapshot": {
+    "active_shards": 4,
+    "complete": true,
+    "completed_shards": 4,
+    "correct": 3,
+    "dataset_cases": 4,
+    "dataset_sha256": "60eb5c9ae5c3fce2a328d662094c3204689130101ad85c1f4563ce0cd27dd267",
+    "evaluated": 4,
+    "receipts": [
+      {
+        "worker_pid": 490640,
+        "cases": [
+          {
+            "id": "case-d",
+            "correct": true
+          }
+        ],
+        "correct": 1,
+        "total": 1
+      },
+      {
+        "worker_pid": 490639,
+        "cases": [
+          {
+            "id": "case-c",
+            "correct": true
+          }
+        ],
+        "correct": 1,
+        "total": 1
+      },
+      {
+        "worker_pid": 490648,
+        "cases": [
+          {
+            "id": "case-b",
+            "correct": false
+          }
+        ],
+        "correct": 0,
+        "total": 1
+      },
+      {
+        "worker_pid": 490649,
+        "cases": [
+          {
+            "id": "case-a",
+            "correct": true
+          }
+        ],
+        "correct": 1,
+        "total": 1
+      }
+    ],
+    "schema_version": 1,
+    "scope": "same-host POSIX processes evaluating supplied recorded predictions",
+    "shards": [
+      {
+        "lease": {
+          "Shard": "shard-0",
+          "Worker": "worker-1",
+          "Version": 2,
+          "Until": 140,
+          "Result": "{\"worker_pid\":490640,\"cases\":[{\"id\":\"case-d\",\"correct\":true}],\"correct\":1,\"total\":1}",
+          "Done": true
+        },
+        "case_ids": [
+          "case-d"
+        ]
+      },
+      {
+        "lease": {
+          "Shard": "shard-1",
+          "Worker": "worker-2",
+          "Version": 1,
+          "Until": 140,
+          "Result": "{\"worker_pid\":490639,\"cases\":[{\"id\":\"case-c\",\"correct\":true}],\"correct\":1,\"total\":1}",
+          "Done": true
+        },
+        "case_ids": [
+          "case-c"
+        ]
+      },
+      {
+        "lease": {
+          "Shard": "shard-2",
+          "Worker": "worker-2",
+          "Version": 1,
+          "Until": 140,
+          "Result": "{\"worker_pid\":490648,\"cases\":[{\"id\":\"case-b\",\"correct\":false}],\"correct\":0,\"total\":1}",
+          "Done": true
+        },
+        "case_ids": [
+          "case-b"
+        ]
+      },
+      {
+        "lease": {
+          "Shard": "shard-3",
+          "Worker": "worker-1",
+          "Version": 1,
+          "Until": 140,
+          "Result": "{\"worker_pid\":490649,\"cases\":[{\"id\":\"case-a\",\"correct\":true}],\"correct\":1,\"total\":1}",
+          "Done": true
+        },
+        "case_ids": [
+          "case-a"
+        ]
+      }
+    ],
+    "worker_events": [
+      {
+        "claimed": true,
+        "correct": 1,
+        "shard": "shard-0",
+        "total": 1,
+        "version": 2,
+        "worker_pid": 490640
+      },
+      {
+        "claimed": true,
+        "correct": 1,
+        "shard": "shard-1",
+        "total": 1,
+        "version": 1,
+        "worker_pid": 490639
+      },
+      {
+        "claimed": true,
+        "correct": 1,
+        "shard": "shard-3",
+        "total": 1,
+        "version": 1,
+        "worker_pid": 490649
+      },
+      {
+        "claimed": true,
+        "correct": 0,
+        "shard": "shard-2",
+        "total": 1,
+        "version": 1,
+        "worker_pid": 490648
+      }
+    ],
+    "worker_processes": 4
+  }
+}

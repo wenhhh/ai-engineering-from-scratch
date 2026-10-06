@@ -1,0 +1,85 @@
+{
+  "enqueued_or_already_present": 2,
+  "store": "/workspace/ai-engineering-from-scratch/.git/rdc-runtime-verification-20261006/tmp/durable-demo-1224055260"
+}
+{"crash_after":"effect","id":"incident-summary","version":1}
+{
+  "effects": [
+    {
+      "id": "incident-summary",
+      "input_sha256": "00d10f911cf30d22a459820abca95d3a9b819e5a500c8258966bfe5666e92418",
+      "bytes": 95,
+      "words": 11
+    }
+  ],
+  "jobs": [
+    {
+      "ID": "incident-summary",
+      "State": "running",
+      "Version": 1,
+      "LeaseUntil": 110,
+      "Attempts": 1
+    },
+    {
+      "ID": "followup-checklist",
+      "State": "queued",
+      "Version": 0,
+      "LeaseUntil": 0,
+      "Attempts": 0
+    }
+  ],
+  "schema_version": 1,
+  "scope": "same-host local POSIX filesystem; immutable local text receipts"
+}
+{
+  "clock": "milliseconds; explicit now-ms uses a logical test clock",
+  "events": [
+    {
+      "id": "incident-summary",
+      "version": 3,
+      "reused_effect": true,
+      "state": "completed"
+    },
+    {
+      "id": "followup-checklist",
+      "version": 1,
+      "reused_effect": false,
+      "state": "completed"
+    }
+  ],
+  "schema_version": 1
+}
+{
+  "effects": [
+    {
+      "id": "incident-summary",
+      "input_sha256": "00d10f911cf30d22a459820abca95d3a9b819e5a500c8258966bfe5666e92418",
+      "bytes": 95,
+      "words": 11
+    },
+    {
+      "id": "followup-checklist",
+      "input_sha256": "7f59b477c227769a0cbed25bbb8761fb77eb75f2e113156b32063800acb32233",
+      "bytes": 79,
+      "words": 12
+    }
+  ],
+  "jobs": [
+    {
+      "ID": "incident-summary",
+      "State": "completed",
+      "Version": 4,
+      "LeaseUntil": 0,
+      "Attempts": 2
+    },
+    {
+      "ID": "followup-checklist",
+      "State": "completed",
+      "Version": 2,
+      "LeaseUntil": 0,
+      "Attempts": 1
+    }
+  ],
+  "schema_version": 1,
+  "scope": "same-host local POSIX filesystem; immutable local text receipts"
+}

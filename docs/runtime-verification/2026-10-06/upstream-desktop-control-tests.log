@@ -1,0 +1,70 @@
+Desktop Control Backend: grading solution
+  PASS stage 1: Validate frames and coordinate spaces (6 tests)
+  PASS stage 2: Render and manipulate a fixture scene (6 tests)
+  PASS stage 3: Reject stale observations and exhausted budgets (6 tests)
+  PASS stage 4: Build an opt-in native boundary (11 tests)
+report: /workspace/ai-engineering-from-scratch/.git/rdc-runtime-verification-20261006/upstream-desktop-control-report.json
+
+
+running 6 tests
+test negative_rejected ... ok
+test invalid_scale ... ok
+test retina_coordinates ... ok
+test valid_frame ... ok
+test right_edge_rejected ... ok
+test nan_rejected ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+
+
+running 6 tests
+test click_focuses_field ... ok
+test control_characters_rejected ... ok
+test complete_scene ... ok
+test submit_requires_text ... ok
+test typing_needs_focus ... ok
+test ppm_capture ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+
+
+running 6 tests
+test capture_before_click ... ok
+test invalid_budget_rejected ... ok
+test failed_backend_consumes_call ... ok
+test mutation_invalidates_frame ... ok
+test budget_enforced ... ok
+test stale_generation_rejected ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+
+
+running 5 tests
+test type_without_focus_fails ... ok
+test unknown_action_is_not_executed ... ok
+test stale_generation_reports_input_line ... ok
+test executes_input_and_writes_pixels ... ok
+test input_budget_is_enforced ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+
+
+
+running 6 tests
+test click_arguments_are_numeric ... ok
+test invalid_png_rejected ... ok
+test png_header_parsed ... ok
+test newline_rejected ... ok
+test text_is_argument_not_script ... ok
+test zero_dimension_rejected ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+

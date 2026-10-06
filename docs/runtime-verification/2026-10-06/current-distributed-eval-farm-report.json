@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-06T07:13:12.460120+00:00",
+  "projects": [
+    {
+      "id": "distributed-eval-farm",
+      "title": "\u5206\u5e03\u5f0f\u8bc4\u4f30\u96c6\u7fa4\u534f\u8c03\u5668\uff08Distributed Eval Farm Coordinator\uff09",
+      "mode": "solution",
+      "optionalIncluded": false,
+      "manifestHash": "b09637445ce16fa6335a6dca7c1dda1ffcb0a104f8446036070d3cb302a87713",
+      "selectedStages": [
+        "01-partition-stable-case-identities",
+        "02-fence-each-shard-lease",
+        "03-accept-idempotent-completion-receipts",
+        "04-run-a-bounded-local-worker-pool"
+      ],
+      "stages": [
+        {
+          "id": "01-partition-stable-case-identities",
+          "number": 1,
+          "language": "go",
+          "status": "pass",
+          "tests": 5,
+          "skippedTests": 0,
+          "durationMs": 267,
+          "reason": "",
+          "runners": [
+            {
+              "language": "go",
+              "status": "pass",
+              "tests": 5,
+              "skippedTests": 0,
+              "reason": "",
+              "durationMs": 267
+            }
+          ]
+        },
+        {
+          "id": "02-fence-each-shard-lease",
+          "number": 2,
+          "language": "go",
+          "status": "pass",
+          "tests": 5,
+          "skippedTests": 0,
+          "durationMs": 269,
+          "reason": "",
+          "runners": [
+            {
+              "language": "go",
+              "status": "pass",
+              "tests": 5,
+              "skippedTests": 0,
+              "reason": "",
+              "durationMs": 269
+            }
+          ]
+        },
+        {
+          "id": "03-accept-idempotent-completion-receipts",
+          "number": 3,
+          "language": "go",
+          "status": "pass",
+          "tests": 5,
+          "skippedTests": 0,
+          "durationMs": 268,
+          "reason": "",
+          "runners": [
+            {
+              "language": "go",
+              "status": "pass",
+              "tests": 5,
+              "skippedTests": 0,
+              "reason": "",
+              "durationMs": 268
+            }
+          ]
+        },
+        {
+          "id": "04-run-a-bounded-local-worker-pool",
+          "number": 4,
+          "language": "go",
+          "status": "pass",
+          "tests": 11,
+          "skippedTests": 0,
+          "durationMs": 3470,
+          "reason": "",
+          "runners": [
+            {
+              "language": "go",
+              "status": "pass",
+              "tests": 11,
+              "skippedTests": 0,
+              "reason": "",
+              "durationMs": 3470
+            }
+          ]
+        }
+      ],
+      "allStagesPassed": true,
+      "certificateEligible": false
+    }
+  ],
+  "certificateEligible": false
+}

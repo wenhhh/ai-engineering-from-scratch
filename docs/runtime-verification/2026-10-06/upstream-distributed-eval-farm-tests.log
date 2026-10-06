@@ -1,0 +1,130 @@
+Distributed Eval Farm Coordinator: grading solution
+  PASS stage 1: Partition stable case identities (5 tests)
+  PASS stage 2: Fence each shard lease (5 tests)
+  PASS stage 3: Accept idempotent completion receipts (5 tests)
+  PASS stage 4: Run a bounded local worker pool (11 tests)
+report: /workspace/ai-engineering-from-scratch/.git/rdc-runtime-verification-20261006/upstream-distributed-eval-farm-report.json
+{"Time":"2026-10-06T07:13:02.127415235Z","Action":"start","Package":"aifs.local/distributed-eval-farm"}
+{"Time":"2026-10-06T07:13:02.130195239Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestOnce"}
+{"Time":"2026-10-06T07:13:02.130232281Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestOnce","Output":"=== RUN   TestOnce\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.130433114Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestOnce","Output":"--- PASS: TestOnce (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.130437906Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestOnce","Elapsed":0}
+{"Time":"2026-10-06T07:13:02.130442448Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestDeterministic"}
+{"Time":"2026-10-06T07:13:02.130443823Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestDeterministic","Output":"=== RUN   TestDeterministic\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.130448114Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestDeterministic","Output":"--- PASS: TestDeterministic (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.130449364Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestDeterministic","Elapsed":0}
+{"Time":"2026-10-06T07:13:02.130450531Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestDuplicate"}
+{"Time":"2026-10-06T07:13:02.130452948Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestDuplicate","Output":"=== RUN   TestDuplicate\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.13045449Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestDuplicate","Output":"--- PASS: TestDuplicate (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.130456115Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestDuplicate","Elapsed":0}
+{"Time":"2026-10-06T07:13:02.130457198Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestZero"}
+{"Time":"2026-10-06T07:13:02.130458073Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestZero","Output":"=== RUN   TestZero\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.130459531Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestZero","Output":"--- PASS: TestZero (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.130460573Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestZero","Elapsed":0}
+{"Time":"2026-10-06T07:13:02.130462115Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestEmptyID"}
+{"Time":"2026-10-06T07:13:02.130463115Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestEmptyID","Output":"=== RUN   TestEmptyID\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.130464323Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestEmptyID","Output":"--- PASS: TestEmptyID (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.130465406Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestEmptyID","Elapsed":0}
+{"Time":"2026-10-06T07:13:02.130466448Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.13058199Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Output":"ok  \taifs.local/distributed-eval-farm\t0.003s\n"}
+{"Time":"2026-10-06T07:13:02.131748575Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Elapsed":0.004}
+
+{"Time":"2026-10-06T07:13:02.40501041Z","Action":"start","Package":"aifs.local/distributed-eval-farm"}
+{"Time":"2026-10-06T07:13:02.407919289Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestClaim"}
+{"Time":"2026-10-06T07:13:02.407948248Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestClaim","Output":"=== RUN   TestClaim\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.407956956Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestClaim","Output":"--- PASS: TestClaim (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.407958789Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestClaim","Elapsed":0}
+{"Time":"2026-10-06T07:13:02.407963664Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestBusy"}
+{"Time":"2026-10-06T07:13:02.407966164Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestBusy","Output":"=== RUN   TestBusy\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.407968248Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestBusy","Output":"--- PASS: TestBusy (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.407969414Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestBusy","Elapsed":0}
+{"Time":"2026-10-06T07:13:02.407970581Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestExpiry"}
+{"Time":"2026-10-06T07:13:02.407972873Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestExpiry","Output":"=== RUN   TestExpiry\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.407974789Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestExpiry","Output":"--- PASS: TestExpiry (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.407976206Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestExpiry","Elapsed":0}
+{"Time":"2026-10-06T07:13:02.407977456Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestDone"}
+{"Time":"2026-10-06T07:13:02.407978414Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestDone","Output":"=== RUN   TestDone\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.407980164Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestDone","Output":"--- PASS: TestDone (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.407981498Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestDone","Elapsed":0}
+{"Time":"2026-10-06T07:13:02.407982539Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestEmptyWorker"}
+{"Time":"2026-10-06T07:13:02.407983539Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestEmptyWorker","Output":"=== RUN   TestEmptyWorker\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.407985039Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestEmptyWorker","Output":"--- PASS: TestEmptyWorker (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.407986914Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestEmptyWorker","Elapsed":0}
+{"Time":"2026-10-06T07:13:02.407987956Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.408153873Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Output":"ok  \taifs.local/distributed-eval-farm\t0.003s\n"}
+{"Time":"2026-10-06T07:13:02.410393084Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Elapsed":0.005}
+
+{"Time":"2026-10-06T07:13:02.681935834Z","Action":"start","Package":"aifs.local/distributed-eval-farm"}
+{"Time":"2026-10-06T07:13:02.684809172Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestComplete"}
+{"Time":"2026-10-06T07:13:02.684829922Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestComplete","Output":"=== RUN   TestComplete\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.684839505Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestComplete","Output":"--- PASS: TestComplete (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.684842172Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestComplete","Elapsed":0}
+{"Time":"2026-10-06T07:13:02.684846005Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestDuplicate"}
+{"Time":"2026-10-06T07:13:02.684848463Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestDuplicate","Output":"=== RUN   TestDuplicate\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.684850463Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestDuplicate","Output":"--- PASS: TestDuplicate (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.684852922Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestDuplicate","Elapsed":0}
+{"Time":"2026-10-06T07:13:02.684854297Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestConflict"}
+{"Time":"2026-10-06T07:13:02.684855297Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestConflict","Output":"=== RUN   TestConflict\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.68485713Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestConflict","Output":"--- PASS: TestConflict (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.684858213Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestConflict","Elapsed":0}
+{"Time":"2026-10-06T07:13:02.684860255Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestStale"}
+{"Time":"2026-10-06T07:13:02.684861338Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestStale","Output":"=== RUN   TestStale\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.684862922Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestStale","Output":"--- PASS: TestStale (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.684864005Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestStale","Elapsed":0}
+{"Time":"2026-10-06T07:13:02.68486513Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestExpired"}
+{"Time":"2026-10-06T07:13:02.684865963Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestExpired","Output":"=== RUN   TestExpired\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.684867838Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestExpired","Output":"--- PASS: TestExpired (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.684869005Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestExpired","Elapsed":0}
+{"Time":"2026-10-06T07:13:02.684870005Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:02.685023547Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Output":"ok  \taifs.local/distributed-eval-farm\t0.003s\n"}
+{"Time":"2026-10-06T07:13:02.686048423Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Elapsed":0.004}
+
+{"Time":"2026-10-06T07:13:02.973571195Z","Action":"start","Package":"aifs.local/distributed-eval-farm"}
+{"Time":"2026-10-06T07:13:02.977003242Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestTwoActualWorkersPersistMeasuredReceipts"}
+{"Time":"2026-10-06T07:13:02.977044117Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestTwoActualWorkersPersistMeasuredReceipts","Output":"=== RUN   TestTwoActualWorkersPersistMeasuredReceipts\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:03.472242967Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestTwoActualWorkersPersistMeasuredReceipts","Output":"--- PASS: TestTwoActualWorkersPersistMeasuredReceipts (0.50s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:03.472289259Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestTwoActualWorkersPersistMeasuredReceipts","Elapsed":0.5}
+{"Time":"2026-10-06T07:13:03.472327718Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestFarmProcessCrashAndLeaseRecovery"}
+{"Time":"2026-10-06T07:13:03.472330343Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestFarmProcessCrashAndLeaseRecovery","Output":"=== RUN   TestFarmProcessCrashAndLeaseRecovery\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:03.907368068Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestFarmProcessCrashAndLeaseRecovery","Output":"--- PASS: TestFarmProcessCrashAndLeaseRecovery (0.43s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:03.90741661Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestFarmProcessCrashAndLeaseRecovery","Elapsed":0.43}
+{"Time":"2026-10-06T07:13:03.907439402Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestFarmStaleProcessCannotReplaceReceipt"}
+{"Time":"2026-10-06T07:13:03.907441652Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestFarmStaleProcessCannotReplaceReceipt","Output":"=== RUN   TestFarmStaleProcessCannotReplaceReceipt\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:04.856051295Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestFarmStaleProcessCannotReplaceReceipt","Output":"--- PASS: TestFarmStaleProcessCannotReplaceReceipt (0.95s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:04.858602799Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestFarmStaleProcessCannotReplaceReceipt","Elapsed":0.95}
+{"Time":"2026-10-06T07:13:04.858639424Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestChangedDatasetCannotResumeExistingFarm"}
+{"Time":"2026-10-06T07:13:04.858644382Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestChangedDatasetCannotResumeExistingFarm","Output":"=== RUN   TestChangedDatasetCannotResumeExistingFarm\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:05.299193365Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestChangedDatasetCannotResumeExistingFarm","Output":"--- PASS: TestChangedDatasetCannotResumeExistingFarm (0.44s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:05.299288657Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestChangedDatasetCannotResumeExistingFarm","Elapsed":0.44}
+{"Time":"2026-10-06T07:13:05.299327532Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestCorruptFarmFailsWithoutReset"}
+{"Time":"2026-10-06T07:13:05.299335657Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestCorruptFarmFailsWithoutReset","Output":"=== RUN   TestCorruptFarmFailsWithoutReset\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:05.716412733Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestCorruptFarmFailsWithoutReset","Output":"--- PASS: TestCorruptFarmFailsWithoutReset (0.42s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:05.716438983Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestCorruptFarmFailsWithoutReset","Elapsed":0.42}
+{"Time":"2026-10-06T07:13:05.716446608Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestUnexpiredFarmReturnsPendingWithoutStealing"}
+{"Time":"2026-10-06T07:13:05.7164504Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestUnexpiredFarmReturnsPendingWithoutStealing","Output":"=== RUN   TestUnexpiredFarmReturnsPendingWithoutStealing\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:06.145913076Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestUnexpiredFarmReturnsPendingWithoutStealing","Output":"--- PASS: TestUnexpiredFarmReturnsPendingWithoutStealing (0.43s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:06.146017743Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestUnexpiredFarmReturnsPendingWithoutStealing","Elapsed":0.43}
+{"Time":"2026-10-06T07:13:06.146052702Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestStableOrder"}
+{"Time":"2026-10-06T07:13:06.146055285Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestStableOrder","Output":"=== RUN   TestStableOrder\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:06.146109243Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestStableOrder","Output":"--- PASS: TestStableOrder (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:06.14613691Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestStableOrder","Elapsed":0}
+{"Time":"2026-10-06T07:13:06.146150202Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestBounded"}
+{"Time":"2026-10-06T07:13:06.146156993Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestBounded","Output":"=== RUN   TestBounded\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:06.149707373Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestBounded","Output":"--- PASS: TestBounded (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:06.149900207Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestBounded","Elapsed":0}
+{"Time":"2026-10-06T07:13:06.149905082Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestCancelled"}
+{"Time":"2026-10-06T07:13:06.149906499Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestCancelled","Output":"=== RUN   TestCancelled\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:06.149908582Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestCancelled","Output":"--- PASS: TestCancelled (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:06.149910082Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestCancelled","Elapsed":0}
+{"Time":"2026-10-06T07:13:06.149911124Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestErrorVisible"}
+{"Time":"2026-10-06T07:13:06.149913165Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestErrorVisible","Output":"=== RUN   TestErrorVisible\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:06.149914582Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestErrorVisible","Output":"--- PASS: TestErrorVisible (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:06.14991579Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestErrorVisible","Elapsed":0}
+{"Time":"2026-10-06T07:13:06.149916832Z","Action":"run","Package":"aifs.local/distributed-eval-farm","Test":"TestDuplicateRejected"}
+{"Time":"2026-10-06T07:13:06.149917749Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestDuplicateRejected","Output":"=== RUN   TestDuplicateRejected\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:06.149919499Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Test":"TestDuplicateRejected","Output":"--- PASS: TestDuplicateRejected (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:06.149920957Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Test":"TestDuplicateRejected","Elapsed":0}
+{"Time":"2026-10-06T07:13:06.149922332Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:06.150232332Z","Action":"output","Package":"aifs.local/distributed-eval-farm","Output":"ok  \taifs.local/distributed-eval-farm\t3.176s\n"}
+{"Time":"2026-10-06T07:13:06.153508295Z","Action":"pass","Package":"aifs.local/distributed-eval-farm","Elapsed":3.18}
+

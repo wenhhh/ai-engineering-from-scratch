@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-06T07:13:06.202404+00:00",
+  "projects": [
+    {
+      "id": "desktop-control",
+      "title": "Desktop Control Backend",
+      "mode": "solution",
+      "optionalIncluded": false,
+      "manifestHash": "6240eeaf5276d56a9e5eb104ab790128cc62505a4528e5332e8ae198854c4180",
+      "selectedStages": [
+        "01-frame-contract",
+        "02-backend-trait",
+        "03-controller",
+        "04-native-adapter"
+      ],
+      "stages": [
+        {
+          "id": "01-frame-contract",
+          "number": 1,
+          "language": "rust",
+          "status": "pass",
+          "tests": 6,
+          "skippedTests": 0,
+          "durationMs": 155,
+          "reason": "",
+          "runners": [
+            {
+              "language": "rust",
+              "status": "pass",
+              "tests": 6,
+              "skippedTests": 0,
+              "reason": "",
+              "durationMs": 155
+            }
+          ]
+        },
+        {
+          "id": "02-backend-trait",
+          "number": 2,
+          "language": "rust",
+          "status": "pass",
+          "tests": 6,
+          "skippedTests": 0,
+          "durationMs": 90,
+          "reason": "",
+          "runners": [
+            {
+              "language": "rust",
+              "status": "pass",
+              "tests": 6,
+              "skippedTests": 0,
+              "reason": "",
+              "durationMs": 90
+            }
+          ]
+        },
+        {
+          "id": "03-controller",
+          "number": 3,
+          "language": "rust",
+          "status": "pass",
+          "tests": 6,
+          "skippedTests": 0,
+          "durationMs": 99,
+          "reason": "",
+          "runners": [
+            {
+              "language": "rust",
+              "status": "pass",
+              "tests": 6,
+              "skippedTests": 0,
+              "reason": "",
+              "durationMs": 99
+            }
+          ]
+        },
+        {
+          "id": "04-native-adapter",
+          "number": 4,
+          "language": "rust",
+          "status": "pass",
+          "tests": 11,
+          "skippedTests": 0,
+          "durationMs": 384,
+          "reason": "",
+          "runners": [
+            {
+              "language": "rust",
+              "status": "pass",
+              "tests": 11,
+              "skippedTests": 0,
+              "reason": "",
+              "durationMs": 384
+            }
+          ]
+        }
+      ],
+      "allStagesPassed": true,
+      "certificateEligible": false
+    }
+  ],
+  "certificateEligible": false
+}

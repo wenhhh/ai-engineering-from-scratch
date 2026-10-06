@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-06T07:13:17.432334+00:00",
+  "projects": [
+    {
+      "id": "durable-agent-jobs",
+      "title": "\u6301\u4e45\u5316\u667a\u80fd\u4f53\u4efb\u52a1\uff08Durable Agent Jobs\uff09",
+      "mode": "solution",
+      "optionalIncluded": false,
+      "manifestHash": "0c7e1151637f21796cfd0e87a24517cdd51c39d255b400e9bd4e8440a865ba10",
+      "selectedStages": [
+        "01-create-jobs-with-stable-identity",
+        "02-claim-with-a-lease-and-version",
+        "03-finish-or-reclaim-expired-work",
+        "04-write-and-recover-atomic-snapshots"
+      ],
+      "stages": [
+        {
+          "id": "01-create-jobs-with-stable-identity",
+          "number": 1,
+          "language": "go",
+          "status": "pass",
+          "tests": 5,
+          "skippedTests": 0,
+          "durationMs": 266,
+          "reason": "",
+          "runners": [
+            {
+              "language": "go",
+              "status": "pass",
+              "tests": 5,
+              "skippedTests": 0,
+              "reason": "",
+              "durationMs": 266
+            }
+          ]
+        },
+        {
+          "id": "02-claim-with-a-lease-and-version",
+          "number": 2,
+          "language": "go",
+          "status": "pass",
+          "tests": 5,
+          "skippedTests": 0,
+          "durationMs": 268,
+          "reason": "",
+          "runners": [
+            {
+              "language": "go",
+              "status": "pass",
+              "tests": 5,
+              "skippedTests": 0,
+              "reason": "",
+              "durationMs": 267
+            }
+          ]
+        },
+        {
+          "id": "03-finish-or-reclaim-expired-work",
+          "number": 3,
+          "language": "go",
+          "status": "pass",
+          "tests": 5,
+          "skippedTests": 0,
+          "durationMs": 268,
+          "reason": "",
+          "runners": [
+            {
+              "language": "go",
+              "status": "pass",
+              "tests": 5,
+              "skippedTests": 0,
+              "reason": "",
+              "durationMs": 268
+            }
+          ]
+        },
+        {
+          "id": "04-write-and-recover-atomic-snapshots",
+          "number": 4,
+          "language": "go",
+          "status": "pass",
+          "tests": 12,
+          "skippedTests": 0,
+          "durationMs": 3549,
+          "reason": "",
+          "runners": [
+            {
+              "language": "go",
+              "status": "pass",
+              "tests": 12,
+              "skippedTests": 0,
+              "reason": "",
+              "durationMs": 3549
+            }
+          ]
+        }
+      ],
+      "allStagesPassed": true,
+      "certificateEligible": false
+    }
+  ],
+  "certificateEligible": false
+}

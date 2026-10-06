@@ -1,0 +1,134 @@
+持久化智能体任务（Durable Agent Jobs）: grading solution
+  PASS stage 1: 创建具有稳定标识的任务 (5 tests)
+  PASS stage 2: 使用租约和版本领取任务 (5 tests)
+  PASS stage 3: 完成任务或回收过期工作 (5 tests)
+  PASS stage 4: 写入与恢复原子快照 (12 tests)
+report: /workspace/ai-engineering-from-scratch/.git/rdc-runtime-verification-20261006/current-durable-agent-jobs-report.json
+{"Time":"2026-10-06T07:13:17.6703612Z","Action":"start","Package":"aifs.local/durable-agent-jobs"}
+{"Time":"2026-10-06T07:13:17.673281537Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestQueued"}
+{"Time":"2026-10-06T07:13:17.673325329Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestQueued","Output":"=== RUN   TestQueued\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:17.673337996Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestQueued","Output":"--- PASS: TestQueued (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:17.673339954Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestQueued","Elapsed":0}
+{"Time":"2026-10-06T07:13:17.673343746Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestEmpty"}
+{"Time":"2026-10-06T07:13:17.673344787Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestEmpty","Output":"=== RUN   TestEmpty\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:17.673346204Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestEmpty","Output":"--- PASS: TestEmpty (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:17.673347412Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestEmpty","Elapsed":0}
+{"Time":"2026-10-06T07:13:17.673348412Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestTraversal"}
+{"Time":"2026-10-06T07:13:17.673349329Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestTraversal","Output":"=== RUN   TestTraversal\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:17.673350621Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestTraversal","Output":"--- PASS: TestTraversal (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:17.673351704Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestTraversal","Elapsed":0}
+{"Time":"2026-10-06T07:13:17.673352621Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestBound"}
+{"Time":"2026-10-06T07:13:17.673354496Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestBound","Output":"=== RUN   TestBound\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:17.673356121Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestBound","Output":"--- PASS: TestBound (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:17.673357162Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestBound","Elapsed":0}
+{"Time":"2026-10-06T07:13:17.673358162Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestWhitespace"}
+{"Time":"2026-10-06T07:13:17.673358996Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestWhitespace","Output":"=== RUN   TestWhitespace\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:17.673360746Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestWhitespace","Output":"--- PASS: TestWhitespace (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:17.673362162Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestWhitespace","Elapsed":0}
+{"Time":"2026-10-06T07:13:17.673363079Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:17.673499329Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Output":"ok  \taifs.local/durable-agent-jobs\t0.003s\n"}
+{"Time":"2026-10-06T07:13:17.674555247Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Elapsed":0.004}
+
+{"Time":"2026-10-06T07:13:17.942683076Z","Action":"start","Package":"aifs.local/durable-agent-jobs"}
+{"Time":"2026-10-06T07:13:17.945920039Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestClaim"}
+{"Time":"2026-10-06T07:13:17.945959997Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestClaim","Output":"=== RUN   TestClaim\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:17.945973164Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestClaim","Output":"--- PASS: TestClaim (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:17.945975955Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestClaim","Elapsed":0}
+{"Time":"2026-10-06T07:13:17.945980205Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestStale"}
+{"Time":"2026-10-06T07:13:17.945981872Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestStale","Output":"=== RUN   TestStale\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:17.945983997Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestStale","Output":"--- PASS: TestStale (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:17.945985414Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestStale","Elapsed":0}
+{"Time":"2026-10-06T07:13:17.94598708Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestAlreadyRunning"}
+{"Time":"2026-10-06T07:13:17.945988205Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestAlreadyRunning","Output":"=== RUN   TestAlreadyRunning\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:17.945992414Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestAlreadyRunning","Output":"--- PASS: TestAlreadyRunning (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:17.945994372Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestAlreadyRunning","Elapsed":0}
+{"Time":"2026-10-06T07:13:17.945995539Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestAttemptLimit"}
+{"Time":"2026-10-06T07:13:17.945996622Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestAttemptLimit","Output":"=== RUN   TestAttemptLimit\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:17.946168122Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestAttemptLimit","Output":"--- PASS: TestAttemptLimit (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:17.946180622Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestAttemptLimit","Elapsed":0}
+{"Time":"2026-10-06T07:13:17.946184164Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestBadLease"}
+{"Time":"2026-10-06T07:13:17.946185872Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestBadLease","Output":"=== RUN   TestBadLease\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:17.946189164Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestBadLease","Output":"--- PASS: TestBadLease (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:17.946190539Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestBadLease","Elapsed":0}
+{"Time":"2026-10-06T07:13:17.946191956Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:17.946402206Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Output":"ok  \taifs.local/durable-agent-jobs\t0.003s\n"}
+{"Time":"2026-10-06T07:13:17.947443416Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Elapsed":0.005}
+
+{"Time":"2026-10-06T07:13:18.210428196Z","Action":"start","Package":"aifs.local/durable-agent-jobs"}
+{"Time":"2026-10-06T07:13:18.213279366Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestFinish"}
+{"Time":"2026-10-06T07:13:18.213322408Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestFinish","Output":"=== RUN   TestFinish\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:18.213443783Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestFinish","Output":"--- PASS: TestFinish (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:18.213465742Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestFinish","Elapsed":0}
+{"Time":"2026-10-06T07:13:18.213814825Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestExpiryBoundary"}
+{"Time":"2026-10-06T07:13:18.213822867Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestExpiryBoundary","Output":"=== RUN   TestExpiryBoundary\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:18.213826325Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestExpiryBoundary","Output":"--- PASS: TestExpiryBoundary (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:18.213828784Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestExpiryBoundary","Elapsed":0}
+{"Time":"2026-10-06T07:13:18.213830242Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestReclaim"}
+{"Time":"2026-10-06T07:13:18.213831159Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestReclaim","Output":"=== RUN   TestReclaim\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:18.213832534Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestReclaim","Output":"--- PASS: TestReclaim (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:18.213833617Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestReclaim","Elapsed":0}
+{"Time":"2026-10-06T07:13:18.213834659Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestEarly"}
+{"Time":"2026-10-06T07:13:18.213835492Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestEarly","Output":"=== RUN   TestEarly\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:18.213836867Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestEarly","Output":"--- PASS: TestEarly (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:18.213837867Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestEarly","Elapsed":0}
+{"Time":"2026-10-06T07:13:18.213838825Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestFenced"}
+{"Time":"2026-10-06T07:13:18.213839784Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestFenced","Output":"=== RUN   TestFenced\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:18.2138412Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestFenced","Output":"--- PASS: TestFenced (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:18.2138432Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestFenced","Elapsed":0}
+{"Time":"2026-10-06T07:13:18.213844159Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:18.214034951Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Output":"ok  \taifs.local/durable-agent-jobs\t0.003s\n"}
+{"Time":"2026-10-06T07:13:18.215109577Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Elapsed":0.005}
+
+{"Time":"2026-10-06T07:13:18.490687708Z","Action":"start","Package":"aifs.local/durable-agent-jobs"}
+{"Time":"2026-10-06T07:13:18.493701712Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestProcessCrashAfterClaimRecovers"}
+{"Time":"2026-10-06T07:13:18.493739545Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestProcessCrashAfterClaimRecovers","Output":"=== RUN   TestProcessCrashAfterClaimRecovers\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:18.993784986Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestProcessCrashAfterClaimRecovers","Output":"--- PASS: TestProcessCrashAfterClaimRecovers (0.50s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:18.993826194Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestProcessCrashAfterClaimRecovers","Elapsed":0.5}
+{"Time":"2026-10-06T07:13:18.993837819Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestProcessCrashAfterEffectReusesReceipt"}
+{"Time":"2026-10-06T07:13:18.993841528Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestProcessCrashAfterEffectReusesReceipt","Output":"=== RUN   TestProcessCrashAfterEffectReusesReceipt\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:19.435734554Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestProcessCrashAfterEffectReusesReceipt","Output":"--- PASS: TestProcessCrashAfterEffectReusesReceipt (0.44s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:19.43576668Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestProcessCrashAfterEffectReusesReceipt","Elapsed":0.44}
+{"Time":"2026-10-06T07:13:19.435772263Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestStaleProcessCannotCompleteNewLease"}
+{"Time":"2026-10-06T07:13:19.435773638Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestStaleProcessCannotCompleteNewLease","Output":"=== RUN   TestStaleProcessCannotCompleteNewLease\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:20.364520879Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestStaleProcessCannotCompleteNewLease","Output":"--- PASS: TestStaleProcessCannotCompleteNewLease (0.93s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:20.364692504Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestStaleProcessCannotCompleteNewLease","Elapsed":0.93}
+{"Time":"2026-10-06T07:13:20.364727462Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestTwoWorkerProcessesClaimDistinctJobs"}
+{"Time":"2026-10-06T07:13:20.364771046Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestTwoWorkerProcessesClaimDistinctJobs","Output":"=== RUN   TestTwoWorkerProcessesClaimDistinctJobs\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:20.87925984Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestTwoWorkerProcessesClaimDistinctJobs","Output":"--- PASS: TestTwoWorkerProcessesClaimDistinctJobs (0.52s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:20.87930359Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestTwoWorkerProcessesClaimDistinctJobs","Elapsed":0.52}
+{"Time":"2026-10-06T07:13:20.87930984Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestIdentityConflictPreservesInput"}
+{"Time":"2026-10-06T07:13:20.879312715Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestIdentityConflictPreservesInput","Output":"=== RUN   TestIdentityConflictPreservesInput\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:21.314274107Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestIdentityConflictPreservesInput","Output":"--- PASS: TestIdentityConflictPreservesInput (0.44s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:21.314343524Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestIdentityConflictPreservesInput","Elapsed":0.44}
+{"Time":"2026-10-06T07:13:21.314362482Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestCorruptLedgerIsNotOverwrittenByCLI"}
+{"Time":"2026-10-06T07:13:21.314364607Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestCorruptLedgerIsNotOverwrittenByCLI","Output":"=== RUN   TestCorruptLedgerIsNotOverwrittenByCLI\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:21.747484997Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestCorruptLedgerIsNotOverwrittenByCLI","Output":"--- PASS: TestCorruptLedgerIsNotOverwrittenByCLI (0.43s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:21.747516955Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestCorruptLedgerIsNotOverwrittenByCLI","Elapsed":0.43}
+{"Time":"2026-10-06T07:13:21.74752233Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestRoundtrip"}
+{"Time":"2026-10-06T07:13:21.747523622Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestRoundtrip","Output":"=== RUN   TestRoundtrip\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:21.750323876Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestRoundtrip","Output":"--- PASS: TestRoundtrip (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:21.750333834Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestRoundtrip","Elapsed":0}
+{"Time":"2026-10-06T07:13:21.750336209Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestDuplicate"}
+{"Time":"2026-10-06T07:13:21.750337418Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestDuplicate","Output":"=== RUN   TestDuplicate\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:21.750338918Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestDuplicate","Output":"--- PASS: TestDuplicate (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:21.750340126Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestDuplicate","Elapsed":0}
+{"Time":"2026-10-06T07:13:21.750341293Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestTruncated"}
+{"Time":"2026-10-06T07:13:21.750342126Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestTruncated","Output":"=== RUN   TestTruncated\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:21.750804043Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestTruncated","Output":"--- PASS: TestTruncated (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:21.75082096Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestTruncated","Elapsed":0}
+{"Time":"2026-10-06T07:13:21.75082946Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestUnknownField"}
+{"Time":"2026-10-06T07:13:21.750833377Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestUnknownField","Output":"=== RUN   TestUnknownField\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:21.751718836Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestUnknownField","Output":"--- PASS: TestUnknownField (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:21.751750836Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestUnknownField","Elapsed":0}
+{"Time":"2026-10-06T07:13:21.751762878Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestPreserveOnInvalid"}
+{"Time":"2026-10-06T07:13:21.751767961Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestPreserveOnInvalid","Output":"=== RUN   TestPreserveOnInvalid\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:21.754049339Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestPreserveOnInvalid","Output":"--- PASS: TestPreserveOnInvalid (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:21.754088339Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestPreserveOnInvalid","Elapsed":0}
+{"Time":"2026-10-06T07:13:21.754102173Z","Action":"run","Package":"aifs.local/durable-agent-jobs","Test":"TestOversizedSnapshotIsRejected"}
+{"Time":"2026-10-06T07:13:21.754103881Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestOversizedSnapshotIsRejected","Output":"=== RUN   TestOversizedSnapshotIsRejected\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:21.758241845Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Test":"TestOversizedSnapshotIsRejected","Output":"--- PASS: TestOversizedSnapshotIsRejected (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:21.758273637Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Test":"TestOversizedSnapshotIsRejected","Elapsed":0}
+{"Time":"2026-10-06T07:13:21.758284304Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:21.758757679Z","Action":"output","Package":"aifs.local/durable-agent-jobs","Output":"ok  \taifs.local/durable-agent-jobs\t3.268s\n"}
+{"Time":"2026-10-06T07:13:21.762611393Z","Action":"pass","Package":"aifs.local/durable-agent-jobs","Elapsed":3.2720000000000002}
+

@@ -6050,41 +6050,79 @@
   "projectTranslationBoundary": "已登记项目的 README、存在的 API 文档、阶段正文、起始提示、展示型元数据、适用源码说明与实际交互图已汉化。机器接口、输入样本、错误值、状态枚举和测试断言保留；原始录屏未改写。内容完成与实际运行验证分开登记，交互图测试不替代原生执行或浏览器视觉验收。",
   "pendingProjectValidation": [
     {
-      "project": "changelog-writer-from-git",
-      "kind": "go-runtime",
-      "status": "blocked-missing-runtime",
-      "reason": "当前设备无 Go，严格评分的四个阶段均为 skip、零测试；不得将静态源对照记为运行通过。"
-    },
-    {
       "project": "cloud-agent-with-aws-strands",
       "kind": "strands-sdk",
       "status": "blocked-missing-dependency",
       "reason": "未安装固定 Strands SDK；30 项离线核心测试通过，可选 SDK 的五项测试未运行，严格可选模式退出 1。"
     },
     {
-      "project": "desktop-control",
-      "kind": "rust-runtime",
-      "status": "blocked-missing-runtime",
-      "reason": "设备未安装 rustc；四阶段严格评分均为 skip，实际运行零项 Rust 测试；未编译、未生成新 PPM、未执行原生桌面操作。"
-    },
-    {
-      "project": "distributed-eval-farm",
-      "kind": "go-runtime",
-      "status": "blocked-missing-runtime",
-      "reason": "设备未安装 Go；四阶段严格评分均为 skip，实际运行零项 Go 测试；未运行工作进程、租约持久化或崩溃恢复实验。"
-    },
-    {
       "project": "doc-qa-with-citations",
       "kind": "langchain-sdk",
       "status": "blocked-missing-dependency",
       "reason": "未安装固定可选 LangChain 依赖；25 项离线核心测试通过，5 项真实 SDK 测试未执行，严格可选模式报告跳过并退出 1。"
+    }
+  ],
+  "practiceProjectsPerBatch": 4,
+  "completedProjectValidation": [
+    {
+      "project": "changelog-writer-from-git",
+      "kind": "go-runtime",
+      "status": "passed-isolated-native-runtime",
+      "receipt": "docs/runtime-verification/2026-10-06.json",
+      "testsPerVariant": 25,
+      "sourceCommit": "6b07ea6d58803f8d7567fea69bfad182727279e7",
+      "resolvedHistoricalEntry": {
+        "project": "changelog-writer-from-git",
+        "kind": "go-runtime",
+        "status": "blocked-missing-runtime",
+        "reason": "当前设备无 Go，严格评分的四个阶段均为 skip、零测试；不得将静态源对照记为运行通过。"
+      },
+      "boundary": "参考实现原版／译版在隔离 Linux ARM64 工具链中实跑；不含真实 macOS 桌面、云服务或学习者资格。"
+    },
+    {
+      "project": "desktop-control",
+      "kind": "rust-runtime",
+      "status": "passed-isolated-native-runtime",
+      "receipt": "docs/runtime-verification/2026-10-06.json",
+      "testsPerVariant": 29,
+      "sourceCommit": "6b07ea6d58803f8d7567fea69bfad182727279e7",
+      "resolvedHistoricalEntry": {
+        "project": "desktop-control",
+        "kind": "rust-runtime",
+        "status": "blocked-missing-runtime",
+        "reason": "设备未安装 rustc；四阶段严格评分均为 skip，实际运行零项 Rust 测试；未编译、未生成新 PPM、未执行原生桌面操作。"
+      },
+      "boundary": "参考实现原版／译版在隔离 Linux ARM64 工具链中实跑；不含真实 macOS 桌面、云服务或学习者资格。"
+    },
+    {
+      "project": "distributed-eval-farm",
+      "kind": "go-runtime",
+      "status": "passed-isolated-native-runtime",
+      "receipt": "docs/runtime-verification/2026-10-06.json",
+      "testsPerVariant": 26,
+      "sourceCommit": "6b07ea6d58803f8d7567fea69bfad182727279e7",
+      "resolvedHistoricalEntry": {
+        "project": "distributed-eval-farm",
+        "kind": "go-runtime",
+        "status": "blocked-missing-runtime",
+        "reason": "设备未安装 Go；四阶段严格评分均为 skip，实际运行零项 Go 测试；未运行工作进程、租约持久化或崩溃恢复实验。"
+      },
+      "boundary": "参考实现原版／译版在隔离 Linux ARM64 工具链中实跑；不含真实 macOS 桌面、云服务或学习者资格。"
     },
     {
       "project": "durable-agent-jobs",
       "kind": "go-runtime",
-      "status": "blocked-missing-runtime",
-      "reason": "Go 未安装，四阶段严格评分全部 skip，零项 Go 测试；未编译、未运行工作进程、并发领取或进程崩溃恢复。"
+      "status": "passed-isolated-native-runtime",
+      "receipt": "docs/runtime-verification/2026-10-06.json",
+      "testsPerVariant": 27,
+      "sourceCommit": "6b07ea6d58803f8d7567fea69bfad182727279e7",
+      "resolvedHistoricalEntry": {
+        "project": "durable-agent-jobs",
+        "kind": "go-runtime",
+        "status": "blocked-missing-runtime",
+        "reason": "Go 未安装，四阶段严格评分全部 skip，零项 Go 测试；未编译、未运行工作进程、并发领取或进程崩溃恢复。"
+      },
+      "boundary": "参考实现原版／译版在隔离 Linux ARM64 工具链中实跑；不含真实 macOS 桌面、云服务或学习者资格。"
     }
-  ],
-  "practiceProjectsPerBatch": 4
+  ]
 }

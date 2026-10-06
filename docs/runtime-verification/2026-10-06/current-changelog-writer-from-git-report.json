@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-06T07:13:11.360643+00:00",
+  "projects": [
+    {
+      "id": "changelog-writer-from-git",
+      "title": "Git \u66f4\u65b0\u65e5\u5fd7\u751f\u6210\u5668\uff08Changelog Writer From Git\uff09",
+      "mode": "solution",
+      "optionalIncluded": false,
+      "manifestHash": "1f8cdd1e15fa46b5decbe673e4557cd1ba09f836b641b778c79a1fd094c205b2",
+      "selectedStages": [
+        "01-read-an-immutable-git-export",
+        "02-classify-conventional-subjects",
+        "03-group-commits-with-stable-ordering",
+        "04-render-bounded-release-notes"
+      ],
+      "stages": [
+        {
+          "id": "01-read-an-immutable-git-export",
+          "number": 1,
+          "language": "go",
+          "status": "pass",
+          "tests": 5,
+          "skippedTests": 0,
+          "durationMs": 262,
+          "reason": "",
+          "runners": [
+            {
+              "language": "go",
+              "status": "pass",
+              "tests": 5,
+              "skippedTests": 0,
+              "reason": "",
+              "durationMs": 262
+            }
+          ]
+        },
+        {
+          "id": "02-classify-conventional-subjects",
+          "number": 2,
+          "language": "go",
+          "status": "pass",
+          "tests": 5,
+          "skippedTests": 0,
+          "durationMs": 254,
+          "reason": "",
+          "runners": [
+            {
+              "language": "go",
+              "status": "pass",
+              "tests": 5,
+              "skippedTests": 0,
+              "reason": "",
+              "durationMs": 254
+            }
+          ]
+        },
+        {
+          "id": "03-group-commits-with-stable-ordering",
+          "number": 3,
+          "language": "go",
+          "status": "pass",
+          "tests": 5,
+          "skippedTests": 0,
+          "durationMs": 250,
+          "reason": "",
+          "runners": [
+            {
+              "language": "go",
+              "status": "pass",
+              "tests": 5,
+              "skippedTests": 0,
+              "reason": "",
+              "durationMs": 250
+            }
+          ]
+        },
+        {
+          "id": "04-render-bounded-release-notes",
+          "number": 4,
+          "language": "go",
+          "status": "pass",
+          "tests": 10,
+          "skippedTests": 0,
+          "durationMs": 304,
+          "reason": "",
+          "runners": [
+            {
+              "language": "go",
+              "status": "pass",
+              "tests": 10,
+              "skippedTests": 0,
+              "reason": "",
+              "durationMs": 303
+            }
+          ]
+        }
+      ],
+      "allStagesPassed": true,
+      "certificateEligible": false
+    }
+  ],
+  "certificateEligible": false
+}

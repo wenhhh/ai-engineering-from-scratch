@@ -1,0 +1,126 @@
+Changelog Writer From Git: grading solution
+  PASS stage 1: Read an immutable Git export (5 tests)
+  PASS stage 2: Classify conventional subjects (5 tests)
+  PASS stage 3: Group commits with stable ordering (5 tests)
+  PASS stage 4: Render bounded release notes (10 tests)
+report: /workspace/ai-engineering-from-scratch/.git/rdc-runtime-verification-20261006/upstream-changelog-writer-from-git-report.json
+{"Time":"2026-10-06T07:13:00.99888451Z","Action":"start","Package":"aifs.local/changelog-writer-from-git"}
+{"Time":"2026-10-06T07:13:01.001698847Z","Action":"run","Package":"aifs.local/changelog-writer-from-git","Test":"TestValid"}
+{"Time":"2026-10-06T07:13:01.001740972Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestValid","Output":"=== RUN   TestValid\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.001756097Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestValid","Output":"--- PASS: TestValid (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.001758264Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Test":"TestValid","Elapsed":0}
+{"Time":"2026-10-06T07:13:01.001762806Z","Action":"run","Package":"aifs.local/changelog-writer-from-git","Test":"TestDuplicate"}
+{"Time":"2026-10-06T07:13:01.001763972Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestDuplicate","Output":"=== RUN   TestDuplicate\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.001765972Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestDuplicate","Output":"--- PASS: TestDuplicate (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.001768139Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Test":"TestDuplicate","Elapsed":0}
+{"Time":"2026-10-06T07:13:01.001769306Z","Action":"run","Package":"aifs.local/changelog-writer-from-git","Test":"TestBadHash"}
+{"Time":"2026-10-06T07:13:01.001770181Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestBadHash","Output":"=== RUN   TestBadHash\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.001771931Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestBadHash","Output":"--- PASS: TestBadHash (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.001773514Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Test":"TestBadHash","Elapsed":0}
+{"Time":"2026-10-06T07:13:01.001774639Z","Action":"run","Package":"aifs.local/changelog-writer-from-git","Test":"TestNoSubject"}
+{"Time":"2026-10-06T07:13:01.001775639Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestNoSubject","Output":"=== RUN   TestNoSubject\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.001777014Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestNoSubject","Output":"--- PASS: TestNoSubject (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.001778139Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Test":"TestNoSubject","Elapsed":0}
+{"Time":"2026-10-06T07:13:01.001779764Z","Action":"run","Package":"aifs.local/changelog-writer-from-git","Test":"TestEmpty"}
+{"Time":"2026-10-06T07:13:01.001780764Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestEmpty","Output":"=== RUN   TestEmpty\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.001782347Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestEmpty","Output":"--- PASS: TestEmpty (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.001783431Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Test":"TestEmpty","Elapsed":0}
+{"Time":"2026-10-06T07:13:01.001784472Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.001965056Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Output":"ok  \taifs.local/changelog-writer-from-git\t0.003s\n"}
+{"Time":"2026-10-06T07:13:01.002967766Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Elapsed":0.004}
+
+{"Time":"2026-10-06T07:13:01.256380574Z","Action":"start","Package":"aifs.local/changelog-writer-from-git"}
+{"Time":"2026-10-06T07:13:01.259678537Z","Action":"run","Package":"aifs.local/changelog-writer-from-git","Test":"TestFeature"}
+{"Time":"2026-10-06T07:13:01.259718954Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestFeature","Output":"=== RUN   TestFeature\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.259736037Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestFeature","Output":"--- PASS: TestFeature (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.259739912Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Test":"TestFeature","Elapsed":0}
+{"Time":"2026-10-06T07:13:01.259744037Z","Action":"run","Package":"aifs.local/changelog-writer-from-git","Test":"TestScope"}
+{"Time":"2026-10-06T07:13:01.259745079Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestScope","Output":"=== RUN   TestScope\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.259748329Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestScope","Output":"--- PASS: TestScope (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.259749745Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Test":"TestScope","Elapsed":0}
+{"Time":"2026-10-06T07:13:01.259751079Z","Action":"run","Package":"aifs.local/changelog-writer-from-git","Test":"TestBreaking"}
+{"Time":"2026-10-06T07:13:01.259751954Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestBreaking","Output":"=== RUN   TestBreaking\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.259753287Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestBreaking","Output":"--- PASS: TestBreaking (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.259754329Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Test":"TestBreaking","Elapsed":0}
+{"Time":"2026-10-06T07:13:01.259755579Z","Action":"run","Package":"aifs.local/changelog-writer-from-git","Test":"TestOther"}
+{"Time":"2026-10-06T07:13:01.259756495Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestOther","Output":"=== RUN   TestOther\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.259758662Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestOther","Output":"--- PASS: TestOther (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.259759829Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Test":"TestOther","Elapsed":0}
+{"Time":"2026-10-06T07:13:01.259761037Z","Action":"run","Package":"aifs.local/changelog-writer-from-git","Test":"TestBlank"}
+{"Time":"2026-10-06T07:13:01.259761954Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestBlank","Output":"=== RUN   TestBlank\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.259765204Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestBlank","Output":"--- PASS: TestBlank (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.25976637Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Test":"TestBlank","Elapsed":0}
+{"Time":"2026-10-06T07:13:01.259767495Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.259871204Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Output":"ok  \taifs.local/changelog-writer-from-git\t0.003s\n"}
+{"Time":"2026-10-06T07:13:01.26093083Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Elapsed":0.005}
+
+{"Time":"2026-10-06T07:13:01.510885676Z","Action":"start","Package":"aifs.local/changelog-writer-from-git"}
+{"Time":"2026-10-06T07:13:01.514196972Z","Action":"run","Package":"aifs.local/changelog-writer-from-git","Test":"TestFeatures"}
+{"Time":"2026-10-06T07:13:01.514227389Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestFeatures","Output":"=== RUN   TestFeatures\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.514238389Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestFeatures","Output":"--- PASS: TestFeatures (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.514241764Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Test":"TestFeatures","Elapsed":0}
+{"Time":"2026-10-06T07:13:01.514245264Z","Action":"run","Package":"aifs.local/changelog-writer-from-git","Test":"TestBreakingFirst"}
+{"Time":"2026-10-06T07:13:01.514246347Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestBreakingFirst","Output":"=== RUN   TestBreakingFirst\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.514248347Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestBreakingFirst","Output":"--- PASS: TestBreakingFirst (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.514249514Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Test":"TestBreakingFirst","Elapsed":0}
+{"Time":"2026-10-06T07:13:01.514250972Z","Action":"run","Package":"aifs.local/changelog-writer-from-git","Test":"TestStable"}
+{"Time":"2026-10-06T07:13:01.514251972Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestStable","Output":"=== RUN   TestStable\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.514253347Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestStable","Output":"--- PASS: TestStable (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.514254472Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Test":"TestStable","Elapsed":0}
+{"Time":"2026-10-06T07:13:01.514255389Z","Action":"run","Package":"aifs.local/changelog-writer-from-git","Test":"TestUnknown"}
+{"Time":"2026-10-06T07:13:01.514256264Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestUnknown","Output":"=== RUN   TestUnknown\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.514257555Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestUnknown","Output":"--- PASS: TestUnknown (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.514259139Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Test":"TestUnknown","Elapsed":0}
+{"Time":"2026-10-06T07:13:01.514260139Z","Action":"run","Package":"aifs.local/changelog-writer-from-git","Test":"TestEmpty"}
+{"Time":"2026-10-06T07:13:01.514260972Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestEmpty","Output":"=== RUN   TestEmpty\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.514262972Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestEmpty","Output":"--- PASS: TestEmpty (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.514264055Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Test":"TestEmpty","Elapsed":0}
+{"Time":"2026-10-06T07:13:01.514265305Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.514421972Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Output":"ok  \taifs.local/changelog-writer-from-git\t0.003s\n"}
+{"Time":"2026-10-06T07:13:01.515514807Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Elapsed":0.005}
+
+{"Time":"2026-10-06T07:13:01.779436963Z","Action":"start","Package":"aifs.local/changelog-writer-from-git"}
+{"Time":"2026-10-06T07:13:01.782345009Z","Action":"run","Package":"aifs.local/changelog-writer-from-git","Test":"TestMigrationFooter"}
+{"Time":"2026-10-06T07:13:01.782416051Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestMigrationFooter","Output":"=== RUN   TestMigrationFooter\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.782438926Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestMigrationFooter","Output":"--- PASS: TestMigrationFooter (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.782445967Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Test":"TestMigrationFooter","Elapsed":0}
+{"Time":"2026-10-06T07:13:01.782457176Z","Action":"run","Package":"aifs.local/changelog-writer-from-git","Test":"TestTruncatedExport"}
+{"Time":"2026-10-06T07:13:01.782462134Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestTruncatedExport","Output":"=== RUN   TestTruncatedExport\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.782467467Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestTruncatedExport","Output":"--- PASS: TestTruncatedExport (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.782472134Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Test":"TestTruncatedExport","Elapsed":0}
+{"Time":"2026-10-06T07:13:01.782477051Z","Action":"run","Package":"aifs.local/changelog-writer-from-git","Test":"TestRevertPreserved"}
+{"Time":"2026-10-06T07:13:01.782481092Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestRevertPreserved","Output":"=== RUN   TestRevertPreserved\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.782486134Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestRevertPreserved","Output":"--- PASS: TestRevertPreserved (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.782491592Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Test":"TestRevertPreserved","Elapsed":0}
+{"Time":"2026-10-06T07:13:01.782496259Z","Action":"run","Package":"aifs.local/changelog-writer-from-git","Test":"TestGitInputBound"}
+{"Time":"2026-10-06T07:13:01.782500634Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestGitInputBound","Output":"=== RUN   TestGitInputBound\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.783083926Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestGitInputBound","Output":"--- PASS: TestGitInputBound (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.78310501Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Test":"TestGitInputBound","Elapsed":0}
+{"Time":"2026-10-06T07:13:01.783112093Z","Action":"run","Package":"aifs.local/changelog-writer-from-git","Test":"TestRealReadOnlyRange"}
+{"Time":"2026-10-06T07:13:01.783113718Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestRealReadOnlyRange","Output":"=== RUN   TestRealReadOnlyRange\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.82519086Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestRealReadOnlyRange","Output":"--- PASS: TestRealReadOnlyRange (0.04s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.825221651Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Test":"TestRealReadOnlyRange","Elapsed":0.04}
+{"Time":"2026-10-06T07:13:01.825227526Z","Action":"run","Package":"aifs.local/changelog-writer-from-git","Test":"TestOutput"}
+{"Time":"2026-10-06T07:13:01.825229026Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestOutput","Output":"=== RUN   TestOutput\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.825230985Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestOutput","Output":"--- PASS: TestOutput (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.825233068Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Test":"TestOutput","Elapsed":0}
+{"Time":"2026-10-06T07:13:01.82523436Z","Action":"run","Package":"aifs.local/changelog-writer-from-git","Test":"TestBadLabel"}
+{"Time":"2026-10-06T07:13:01.825235235Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestBadLabel","Output":"=== RUN   TestBadLabel\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.82523661Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestBadLabel","Output":"--- PASS: TestBadLabel (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.825238151Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Test":"TestBadLabel","Elapsed":0}
+{"Time":"2026-10-06T07:13:01.825239318Z","Action":"run","Package":"aifs.local/changelog-writer-from-git","Test":"TestLimit"}
+{"Time":"2026-10-06T07:13:01.825240193Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestLimit","Output":"=== RUN   TestLimit\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.825241735Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestLimit","Output":"--- PASS: TestLimit (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.825242901Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Test":"TestLimit","Elapsed":0}
+{"Time":"2026-10-06T07:13:01.825243776Z","Action":"run","Package":"aifs.local/changelog-writer-from-git","Test":"TestEscape"}
+{"Time":"2026-10-06T07:13:01.82524461Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestEscape","Output":"=== RUN   TestEscape\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.825245901Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestEscape","Output":"--- PASS: TestEscape (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.825246985Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Test":"TestEscape","Elapsed":0}
+{"Time":"2026-10-06T07:13:01.82524786Z","Action":"run","Package":"aifs.local/changelog-writer-from-git","Test":"TestSectionOrder"}
+{"Time":"2026-10-06T07:13:01.825248693Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestSectionOrder","Output":"=== RUN   TestSectionOrder\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.825249985Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Test":"TestSectionOrder","Output":"--- PASS: TestSectionOrder (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.825251026Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Test":"TestSectionOrder","Elapsed":0}
+{"Time":"2026-10-06T07:13:01.825253068Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-10-06T07:13:01.82564386Z","Action":"output","Package":"aifs.local/changelog-writer-from-git","Output":"ok  \taifs.local/changelog-writer-from-git\t0.046s\n"}
+{"Time":"2026-10-06T07:13:01.828080322Z","Action":"pass","Package":"aifs.local/changelog-writer-from-git","Elapsed":0.049}
+
