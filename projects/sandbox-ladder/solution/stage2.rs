@@ -1,3 +1,4 @@
+// 能力配置仅是模型；配置名称与示意成本不证明实际隔离。
 use super::*;
 pub fn profiles() -> Vec<Profile> {
     vec![

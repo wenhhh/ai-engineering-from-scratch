@@ -1,3 +1,4 @@
+// 解析精确布尔需求，拒绝重复键与未知能力。
 use super::*;
 pub fn needs(text: &str) -> Result<Needs, Error> {
     let mut n = Needs {

@@ -1,4 +1,4 @@
-"""Choose a modeled policy; optionally verify one local Docker container boundary."""
+"""选择模拟策略；可选验证一个本地 Docker 容器边界。"""
 
 import argparse, json, subprocess, tempfile
 from pathlib import Path
