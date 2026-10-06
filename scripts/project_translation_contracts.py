@@ -62,10 +62,18 @@ def manifest_contract(value):
             field(stage, key)
         # Function/API names are machine associations. Only these courses'
         # explicitly known natural-language concepts are localizable.
-        if obj.get('id') in ('agent-budget-planner', 'calendar-focus-planner', 'changelog-writer-from-git', 'csv-sql-question-workbench', 'dataset-split-auditor', 'distributed-eval-farm', 'document-extraction-desk', 'durable-agent-jobs', 'feedback-theme-board', 'harness-bench', 'inbox-triage-desk', 'llm-gateway-with-fallbacks', 'local-model-eval-harness', 'meeting-notes-to-actions', 'postmortem-writer', 'prompt-regression-tester') and 'concepts' in stage:
+        if obj.get('id') in ('agent-budget-planner', 'calendar-focus-planner', 'changelog-writer-from-git', 'csv-sql-question-workbench', 'dataset-split-auditor', 'distributed-eval-farm', 'document-extraction-desk', 'durable-agent-jobs', 'feedback-theme-board', 'harness-bench', 'inbox-triage-desk', 'llm-gateway-with-fallbacks', 'local-model-eval-harness', 'meeting-notes-to-actions', 'postmortem-writer', 'prompt-regression-tester', 'rag-freshness-pipeline', 'report-judge', 'research-report-agent', 'retrieval-evaluation-lab') and 'concepts' in stage:
             if not isinstance(stage['concepts'], list) or not all(isinstance(s, str) and s for s in stage['concepts']):
                 raise ValueError('concepts must preserve list structure')
             stage['concepts'] = [DISPLAY for _ in stage['concepts']]
+    # This project additionally names why each language is used; language ids remain exact.
+    if obj.get('id') == 'research-report-agent' and 'languageReasons' in obj:
+        if not isinstance(obj['languageReasons'], list):
+            raise ValueError('languageReasons must preserve list structure')
+        for row in obj['languageReasons']:
+            if not isinstance(row, dict) or not isinstance(row.get('language'), str):
+                raise ValueError('language reason needs a language id')
+            field(row, 'why')
     if 'demos' in obj:
         if not isinstance(obj['demos'], list):
             raise ValueError('demos must remain an array')
