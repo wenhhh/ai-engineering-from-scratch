@@ -1,4 +1,16 @@
-## 当前续接位置：2026-10-07，第16批
+## 当前续接位置：2026-10-07，第17批
+
+固定上游c02ca08d，四项目一批。本批完成rag-freshness-pipeline、report-judge、research-report-agent、retrieval-evaluation-lab的内容汉化。累计30/48项目，剩余18项；1352条内容文件哈希记录（项目1135条），此前1180条未变。23篇完整文档、3份起始提示、20个实际交互机制，86个源文件发生变化，24份历史媒体不改写。
+
+549项Node、238项Python回归通过；原版/译版各154项必需阶段测试，零跳过。58次配对CLI与2次自然计时CLI分别记录，UUID/时间/耗时不伪装成确定值。公开研究评估仍为87.5/100。四个全新学习者检查工作区均验证预期失败与重复初始化保留修改。
+
+先读[第17批报告](UPSTREAM_SYNC_2026-10-07_BATCH17.md)、[完整执行证据](validation/2026-10-07-batch17.json)和i18n/zh-upstream-sync.json。研究图评分权重、缺失标注默认值及删除句子后的静态状态与实际代码不同，正文和图注已标示；gather/write后扣预算的边界有模块译注和测试。中文界面不代表中文语义检索可用。可选SDK、Python3.12组合、浏览器视觉、新录屏继续待办。
+
+下一批rust-agent-shell、sandbox-ladder、self-improving-skill-loop、semantic-notes-search；入口 `projects/rust-agent-shell/README.md`。仅保留四份预期构建差异，没有推送或部署。旧隔离报告worktree保持原样。远端设备原始时钟与任务日期不同，证据均保留未改写。
+
+---
+
+## 历史续接位置：2026-10-07，第16批
 
 固定上游c02ca08d，每批四个实践项目。本批完成multi-agent-code-review-panel、postmortem-writer、pr-review-reporter、prompt-regression-tester，内容进度26/48，剩余22项。22篇完整文档、11份起始提示、16个实际交互图、32份源码的适用展示说明已登记，73个源文件发生变化。1180条内容记录中实践项目为963条；此前1033条全部未变。
 

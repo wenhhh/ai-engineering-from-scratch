@@ -45,10 +45,6 @@
   ],
   "pendingMCPALessons": [],
   "pendingProjects": [
-    "rag-freshness-pipeline",
-    "report-judge",
-    "research-report-agent",
-    "retrieval-evaluation-lab",
     "rust-agent-shell",
     "sandbox-ladder",
     "self-improving-skill-loop",
@@ -71,7 +67,7 @@
   "pendingAssessments": [],
   "otherPendingScope": [
     "MCPA 学习路线剩余考试展示枚举及认证目录新增界面文案；机器字段保留，需在渲染层汉化",
-    "剩余 22 个实践项目页面、元数据与各阶段材料；每批处理四项",
+    "剩余 18 个实践项目页面、元数据与各阶段材料；每批处理四项",
     "已译项目的中文新录屏、共享项目界面及浏览器视觉验收；历史英文记录保持不变",
     "运行环境组合及可选SDK验证缺口以pendingProjectValidation为准；已完成的工作区与Go／Rust验证见completedProjectValidation",
     "新增维护脚本及其说明性注释；已登记上游问题仍待单独修正"
@@ -1304,53 +1300,56 @@
     }
   ],
   "validation": {
-    "batch": "2026-10-07-16",
-    "status": "passed-with-explicit-runtime-combination-and-visual-gaps",
-    "nodeTests": 504,
-    "pythonProjectTests": 223,
+    "batch": "2026-10-07-17",
+    "status": "passed-with-explicit-language-and-visual-boundaries",
+    "nodeTests": 549,
+    "pythonProjectTests": 238,
     "siteBuildExit": 0,
     "strictProjectsBuildExit": 0,
     "translatedProjects": [
-      "multi-agent-code-review-panel",
-      "postmortem-writer",
-      "pr-review-reporter",
-      "prompt-regression-tester"
+      "rag-freshness-pipeline",
+      "report-judge",
+      "research-report-agent",
+      "retrieval-evaluation-lab"
     ],
-    "projectStages": 16,
+    "projectStages": 19,
+    "interactiveMechanisms": 20,
     "referenceStageTestsPerVersion": {
-      "multi-agent-code-review-panel": 30,
-      "postmortem-writer": 29,
-      "pr-review-reporter": 33,
-      "prompt-regression-tester": 25
+      "rag-freshness-pipeline": 23,
+      "report-judge": 28,
+      "research-report-agent": 82,
+      "retrieval-evaluation-lab": 21
     },
-    "pairedReferenceTestExecutions": 234,
-    "ordinaryCLIRuns": 64,
-    "cliScenarioPairs": 32,
+    "pairedReferenceTestExecutions": 308,
+    "ordinaryPairedCLIRuns": 58,
+    "cliScenarioPairs": 29,
+    "naturalResearchCLIRuns": 2,
     "newLearnerWorkspaceChecks": 4,
     "referenceCertificateEligibility": false,
-    "newFigureAndPageRegressionTests": 38,
-    "newProjectContractRegressionTests": 14,
-    "strictMarkdownFiles": 33,
-    "unchangedPriorContentReceipts": 1033,
-    "registeredProjectFileReceipts": 147,
-    "translatedProjectSourceFiles": 73,
+    "newFigureAndPageRegressionTests": 45,
+    "newProjectContractRegressionTests": 15,
+    "strictMarkdownFiles": 26,
+    "unchangedPriorContentReceipts": 1180,
+    "registeredProjectFileReceipts": 172,
+    "translatedProjectSourceFiles": 86,
     "retainedOriginalRecordingFiles": 24,
     "sourceWhitespaceCheckExit": 0,
     "phaseStructureLessons": 523,
     "certificationStructureLessons": 67,
     "bookTestsIncluded": false,
-    "executionReceipt": "docs/validation/2026-10-07-batch16.json",
-    "logDirectory": ".git/zh-sync-20261007-batch16/",
+    "executionReceipt": "docs/validation/2026-10-07-batch17.json",
+    "logDirectory": ".git/zh-sync-20261007-batch17/",
     "limits": [
-      "验收采用最终配对：原版与译版各117项，合计234次，零跳过；早期显示计数兼容性失败及调试预跑不计入验收总数。原测试断言未修改。",
-      "32种CLI情景、两版共64次执行。标准输出与JSON／SARIF／文本凭据一致；HTML／Markdown按登记的文案与模板标签逆转后完整比较，行号和负责人值保留。",
-      "原始失败堆栈逐份保存；位置或行号因不同副本而变化时比较明确异常内容，不声称所有stderr字节相同。",
-      "Git只读模式在本批新建的夹具仓库验证，状态和未跟踪文件保持不变；不访问真实远程PR，也不发布评论。",
-      "全部阶段评分为solution模式；四个新建工作区验证未实现失败与重复初始化保留修改，没有改写用户作业或授予学习者资格。",
-      "事故复盘声明Python3.12+评分器，本批实际使用Python3.11.2；该版本组合已单列待验证，Go测试实际通过不被抹去。",
-      "图表均为限定机制演示。评审者ID不同不证明模型独立，引用不证明因果关系，审批标签不等于身份认证；原算法未改。",
-      "24份历史媒体保留原样；未执行中文录屏、真实浏览器视觉、全量训练、电子书构建、外部模型、生产安全认证、GitHub推送或部署。",
-      "批次日期使用会话日期2026-10-07；设备报告的时钟与此不同，原始日志和证据保留设备时间，不回写虚构时间戳。"
+      "参考阶段验收为原版/译版各154项，合计308次，零跳过；只使用solution模式，不授予学习者资格。",
+      "29种配对CLI场景合计58次；另有2次自然计时研究报告运行。注入测试时钟和UUID的对照只验证确定性契约，真实运行ID、时间戳与耗时另存，不宣称其逐字节相同。",
+      "配对机器标准输出、JSON、快照和变化清单完整一致；HTML精确逆转登记的展示文字后一致。错误堆栈原样保存，路径/行号不同者比较最终异常行。",
+      "研究报告完整公开评估重复得到87.5/100，仍属于已签入公开夹具结果；不能证明未见数据上的泛化。",
+      "原始语料、问题、标签、提示词、规划模板、通信字段与评分规则不翻译，避免改变词汇检索和回放哈希。纯中文研究查询未获得检索结果，已明确记录语言边界。",
+      "图表评分权重/缺失标注默认值和删除句子后的静态状态与实际实现不同，已加可见说明并复现，原算法未改。部分预算在工作后扣除，不能作为事前资源准入保证。",
+      "本批四个新建工作区实测首阶段预期失败及重新初始化保留修改；没有改写用户作业。",
+      "未调用外部模型、未执行在线LiveModel互操作和安全验收；未验证可选SDK、浏览器布局/全部动画、新中文录屏、电子书、全量训练或生产系统保证。",
+      "任务日期使用2026-10-07；远端设备原始UTC时钟仍返回2026-10-06，证据保留原值，没有改写时间记录。",
+      "没有远端推送或部署；四份生成差异未混入源码提交。"
     ]
   },
   "pendingAssessmentQuestions": 0,
@@ -2000,491 +1999,546 @@
           "未使用外部模型、真实邮箱／日历／任务系统、云服务账户、原生桌面操作，也没有推送或部署。"
         ]
       }
+    },
+    {
+      "batch": "2026-10-07-16",
+      "validation": {
+        "batch": "2026-10-07-16",
+        "status": "passed-with-explicit-runtime-combination-and-visual-gaps",
+        "nodeTests": 504,
+        "pythonProjectTests": 223,
+        "siteBuildExit": 0,
+        "strictProjectsBuildExit": 0,
+        "translatedProjects": [
+          "multi-agent-code-review-panel",
+          "postmortem-writer",
+          "pr-review-reporter",
+          "prompt-regression-tester"
+        ],
+        "projectStages": 16,
+        "referenceStageTestsPerVersion": {
+          "multi-agent-code-review-panel": 30,
+          "postmortem-writer": 29,
+          "pr-review-reporter": 33,
+          "prompt-regression-tester": 25
+        },
+        "pairedReferenceTestExecutions": 234,
+        "ordinaryCLIRuns": 64,
+        "cliScenarioPairs": 32,
+        "newLearnerWorkspaceChecks": 4,
+        "referenceCertificateEligibility": false,
+        "newFigureAndPageRegressionTests": 38,
+        "newProjectContractRegressionTests": 14,
+        "strictMarkdownFiles": 33,
+        "unchangedPriorContentReceipts": 1033,
+        "registeredProjectFileReceipts": 147,
+        "translatedProjectSourceFiles": 73,
+        "retainedOriginalRecordingFiles": 24,
+        "sourceWhitespaceCheckExit": 0,
+        "phaseStructureLessons": 523,
+        "certificationStructureLessons": 67,
+        "bookTestsIncluded": false,
+        "executionReceipt": "docs/validation/2026-10-07-batch16.json",
+        "logDirectory": ".git/zh-sync-20261007-batch16/",
+        "limits": [
+          "验收采用最终配对：原版与译版各117项，合计234次，零跳过；早期显示计数兼容性失败及调试预跑不计入验收总数。原测试断言未修改。",
+          "32种CLI情景、两版共64次执行。标准输出与JSON／SARIF／文本凭据一致；HTML／Markdown按登记的文案与模板标签逆转后完整比较，行号和负责人值保留。",
+          "原始失败堆栈逐份保存；位置或行号因不同副本而变化时比较明确异常内容，不声称所有stderr字节相同。",
+          "Git只读模式在本批新建的夹具仓库验证，状态和未跟踪文件保持不变；不访问真实远程PR，也不发布评论。",
+          "全部阶段评分为solution模式；四个新建工作区验证未实现失败与重复初始化保留修改，没有改写用户作业或授予学习者资格。",
+          "事故复盘声明Python3.12+评分器，本批实际使用Python3.11.2；该版本组合已单列待验证，Go测试实际通过不被抹去。",
+          "图表均为限定机制演示。评审者ID不同不证明模型独立，引用不证明因果关系，审批标签不等于身份认证；原算法未改。",
+          "24份历史媒体保留原样；未执行中文录屏、真实浏览器视觉、全量训练、电子书构建、外部模型、生产安全认证、GitHub推送或部署。",
+          "批次日期使用会话日期2026-10-07；设备报告的时钟与此不同，原始日志和证据保留设备时间，不回写虚构时间戳。"
+        ]
+      }
     }
   ],
   "latestBatch": {
-    "id": "2026-10-07-16",
+    "id": "2026-10-07-17",
     "completedProjects": [
-      "multi-agent-code-review-panel",
-      "postmortem-writer",
-      "pr-review-reporter",
-      "prompt-regression-tester"
-    ],
-    "nextWorkType": "project-translation",
-    "nextWorkItem": "projects/rag-freshness-pipeline/README.md",
-    "nextProjects": [
       "rag-freshness-pipeline",
       "report-judge",
       "research-report-agent",
       "retrieval-evaluation-lab"
     ],
-    "report": "docs/UPSTREAM_SYNC_2026-10-07_BATCH16.md",
+    "nextWorkType": "project-translation",
+    "nextWorkItem": "projects/rust-agent-shell/README.md",
+    "nextProjects": [
+      "rust-agent-shell",
+      "sandbox-ladder",
+      "self-improving-skill-loop",
+      "semantic-notes-search"
+    ],
+    "report": "docs/UPSTREAM_SYNC_2026-10-07_BATCH17.md",
     "referenceStageTestsPerVersion": {
-      "multi-agent-code-review-panel": 30,
-      "postmortem-writer": 29,
-      "pr-review-reporter": 33,
-      "prompt-regression-tester": 25
+      "rag-freshness-pipeline": 23,
+      "report-judge": 28,
+      "research-report-agent": 82,
+      "retrieval-evaluation-lab": 21
     },
     "executionValidation": {
       "projects": [
         {
-          "project": "multi-agent-code-review-panel",
-          "referenceTestsPerVersion": 30,
+          "project": "rag-freshness-pipeline",
+          "referenceTestsPerVersion": 23,
           "referenceAllStagesPassed": true,
           "certificateEligible": false,
           "freshStarterInitializationChecked": true,
           "reinitializationPreservationChecked": true
         },
         {
-          "project": "postmortem-writer",
-          "referenceTestsPerVersion": 29,
+          "project": "report-judge",
+          "referenceTestsPerVersion": 28,
           "referenceAllStagesPassed": true,
           "certificateEligible": false,
           "freshStarterInitializationChecked": true,
           "reinitializationPreservationChecked": true
         },
         {
-          "project": "pr-review-reporter",
-          "referenceTestsPerVersion": 33,
+          "project": "research-report-agent",
+          "referenceTestsPerVersion": 82,
           "referenceAllStagesPassed": true,
           "certificateEligible": false,
           "freshStarterInitializationChecked": true,
           "reinitializationPreservationChecked": true
         },
         {
-          "project": "prompt-regression-tester",
-          "referenceTestsPerVersion": 25,
+          "project": "retrieval-evaluation-lab",
+          "referenceTestsPerVersion": 21,
           "referenceAllStagesPassed": true,
           "certificateEligible": false,
           "freshStarterInitializationChecked": true,
           "reinitializationPreservationChecked": true
         }
       ],
-      "cliRuns": 64,
+      "pairedCLIRuns": 58,
+      "naturalResearchCLIRuns": 2,
       "outputs": [
         {
-          "project": "pr-review-reporter",
-          "scenario": "sample",
-          "expectedExit": 0,
+          "project": "rag-freshness-pipeline",
+          "scenario": "initial-ingest",
+          "exit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "matchingFailureText": null,
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "errorComparison": "exact-bytes",
           "files": [
-            "report.json",
-            "report.sarif",
-            "report.html"
-          ]
+            "index.json",
+            "index.json.lock"
+          ],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "natural"
         },
         {
-          "project": "pr-review-reporter",
-          "scenario": "stdin",
-          "expectedExit": 0,
+          "project": "rag-freshness-pipeline",
+          "scenario": "old-query",
+          "exit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "matchingFailureText": null,
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "errorComparison": "exact-bytes",
           "files": [
-            "report.json",
-            "report.sarif",
-            "report.html"
-          ]
+            "index.json",
+            "index.json.lock"
+          ],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "natural"
         },
         {
-          "project": "pr-review-reporter",
-          "scenario": "mixed-candidates",
-          "expectedExit": 0,
+          "project": "rag-freshness-pipeline",
+          "scenario": "update-and-delete",
+          "exit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "matchingFailureText": null,
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "errorComparison": "exact-bytes",
           "files": [
-            "report.json",
-            "report.sarif",
-            "report.html"
-          ]
+            "index.json",
+            "index.json.lock"
+          ],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "natural"
         },
         {
-          "project": "pr-review-reporter",
-          "scenario": "empty-candidates",
-          "expectedExit": 0,
+          "project": "rag-freshness-pipeline",
+          "scenario": "new-query",
+          "exit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "matchingFailureText": null,
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "errorComparison": "exact-bytes",
           "files": [
-            "report.json",
-            "report.sarif",
-            "report.html"
-          ]
+            "index.json",
+            "index.json.lock"
+          ],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "natural"
         },
         {
-          "project": "pr-review-reporter",
-          "scenario": "invalid-container",
-          "expectedExit": 1,
+          "project": "rag-freshness-pipeline",
+          "scenario": "expired-query",
+          "exit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "errorComparison": "exact-bytes",
+          "files": [
+            "index.json",
+            "index.json.lock"
+          ],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "natural"
+        },
+        {
+          "project": "rag-freshness-pipeline",
+          "scenario": "future-query",
+          "exit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "errorComparison": "exact-bytes",
+          "files": [
+            "index.json",
+            "index.json.lock"
+          ],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "natural"
+        },
+        {
+          "project": "rag-freshness-pipeline",
+          "scenario": "stale-write",
+          "exit": 1,
           "stdoutByteEqual": true,
           "stderrByteEqual": false,
-          "matchingFailureText": "candidates must be an array",
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
-          "files": []
-        },
-        {
-          "project": "pr-review-reporter",
-          "scenario": "quoted-unicode",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "matchingFailureText": null,
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "errorComparison": "exact-final-exception-line; raw stacks retained",
           "files": [
-            "report.json",
-            "report.sarif",
-            "report.html"
-          ]
+            "index.json",
+            "index.json.lock"
+          ],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "natural"
         },
         {
-          "project": "pr-review-reporter",
-          "scenario": "truncated",
-          "expectedExit": 1,
+          "project": "rag-freshness-pipeline",
+          "scenario": "duplicate-write",
+          "exit": 1,
           "stdoutByteEqual": true,
           "stderrByteEqual": false,
-          "matchingFailureText": "truncated hunk",
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
-          "files": []
+          "errorComparison": "exact-final-exception-line; raw stacks retained",
+          "files": [
+            "index.json",
+            "index.json.lock"
+          ],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "natural"
         },
         {
-          "project": "pr-review-reporter",
-          "scenario": "git-repository",
-          "expectedExit": 0,
+          "project": "rag-freshness-pipeline",
+          "scenario": "unicode-ingest",
+          "exit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "matchingFailureText": null,
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "errorComparison": "exact-bytes",
           "files": [
-            "report.json",
-            "report.sarif",
-            "report.html"
-          ]
+            "index.json",
+            "index.json.lock"
+          ],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "natural"
         },
         {
-          "project": "multi-agent-code-review-panel",
-          "scenario": "sample",
-          "expectedExit": 0,
+          "project": "rag-freshness-pipeline",
+          "scenario": "unicode-query",
+          "exit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "matchingFailureText": null,
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "errorComparison": "exact-bytes",
           "files": [
-            "report.json",
-            "report.html"
-          ]
+            "index.json",
+            "index.json.lock"
+          ],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "natural"
         },
         {
-          "project": "multi-agent-code-review-panel",
-          "scenario": "budget-one",
-          "expectedExit": 0,
+          "project": "rag-freshness-pipeline",
+          "scenario": "delete-all",
+          "exit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "matchingFailureText": null,
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "errorComparison": "exact-bytes",
           "files": [
-            "report.json",
-            "report.html"
-          ]
+            "index.json",
+            "index.json.lock"
+          ],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "natural"
         },
         {
-          "project": "multi-agent-code-review-panel",
-          "scenario": "quorum-three",
-          "expectedExit": 0,
+          "project": "retrieval-evaluation-lab",
+          "scenario": "baseline",
+          "exit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "matchingFailureText": null,
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "errorComparison": "exact-bytes",
           "files": [
-            "report.json",
-            "report.html"
-          ]
+            "report.json"
+          ],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "natural"
         },
         {
-          "project": "multi-agent-code-review-panel",
-          "scenario": "import-pr",
-          "expectedExit": 0,
+          "project": "retrieval-evaluation-lab",
+          "scenario": "regression-gate",
+          "exit": 1,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "matchingFailureText": null,
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "errorComparison": "exact-bytes",
           "files": [
-            "report.json",
-            "report.html"
-          ]
+            "report.json"
+          ],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "natural"
         },
         {
-          "project": "multi-agent-code-review-panel",
-          "scenario": "stale-pr",
-          "expectedExit": 0,
+          "project": "retrieval-evaluation-lab",
+          "scenario": "cutoff-one",
+          "exit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "matchingFailureText": null,
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "errorComparison": "exact-bytes",
           "files": [
-            "report.json",
-            "report.html"
-          ]
+            "report.json"
+          ],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "natural"
         },
         {
-          "project": "multi-agent-code-review-panel",
-          "scenario": "duplicate-reviewers",
-          "expectedExit": 1,
+          "project": "retrieval-evaluation-lab",
+          "scenario": "bad-cutoff",
+          "exit": 1,
           "stdoutByteEqual": true,
           "stderrByteEqual": false,
-          "matchingFailureText": "duplicate reviewer",
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
-          "files": []
+          "errorComparison": "exact-final-exception-line; raw stacks retained",
+          "files": [],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "natural"
         },
         {
-          "project": "multi-agent-code-review-panel",
-          "scenario": "zero-cost",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "matchingFailureText": null,
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
-          "files": [
-            "report.json",
-            "report.html"
-          ]
-        },
-        {
-          "project": "multi-agent-code-review-panel",
-          "scenario": "unicode",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "matchingFailureText": null,
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
-          "files": [
-            "report.json",
-            "report.html"
-          ]
-        },
-        {
-          "project": "postmortem-writer",
-          "scenario": "default",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "matchingFailureText": null,
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
-          "files": [
-            "out/index.html",
-            "out/packet.json",
-            "out/packet.txt"
-          ]
-        },
-        {
-          "project": "postmortem-writer",
-          "scenario": "pending",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "matchingFailureText": null,
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
-          "files": [
-            "out/index.html",
-            "out/packet.json",
-            "out/packet.txt"
-          ]
-        },
-        {
-          "project": "postmortem-writer",
-          "scenario": "approved",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "matchingFailureText": null,
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
-          "files": [
-            "out/index.html",
-            "out/packet.json",
-            "out/packet.txt"
-          ]
-        },
-        {
-          "project": "postmortem-writer",
-          "scenario": "stale",
-          "expectedExit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "matchingFailureText": "review source changed: conflict",
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
-          "files": []
-        },
-        {
-          "project": "postmortem-writer",
-          "scenario": "forged",
-          "expectedExit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "matchingFailureText": "quote for e2: invalid input",
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
-          "files": []
-        },
-        {
-          "project": "postmortem-writer",
-          "scenario": "missing-time",
-          "expectedExit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "matchingFailureText": "line 1: invalid input",
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
-          "files": []
-        },
-        {
-          "project": "postmortem-writer",
-          "scenario": "missing-reviewer",
-          "expectedExit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "matchingFailureText": "approval requires matching source and reviewer: invalid input",
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
-          "files": []
-        },
-        {
-          "project": "postmortem-writer",
-          "scenario": "unicode",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "matchingFailureText": null,
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
-          "files": [
-            "out/index.html",
-            "out/packet.json",
-            "out/packet.txt"
-          ]
-        },
-        {
-          "project": "prompt-regression-tester",
-          "scenario": "candidate",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "matchingFailureText": null,
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
-          "files": [
-            "report.json",
-            "report.md"
-          ]
-        },
-        {
-          "project": "prompt-regression-tester",
-          "scenario": "regressed",
-          "expectedExit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "matchingFailureText": null,
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
-          "files": [
-            "report.json",
-            "report.md"
-          ]
-        },
-        {
-          "project": "prompt-regression-tester",
-          "scenario": "configuration-denied",
-          "expectedExit": 1,
+          "project": "retrieval-evaluation-lab",
+          "scenario": "duplicate",
+          "exit": 1,
           "stdoutByteEqual": true,
           "stderrByteEqual": false,
-          "matchingFailureText": "model/settings changed; explicitly allow this experiment",
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
-          "files": []
+          "errorComparison": "exact-final-exception-line; raw stacks retained",
+          "files": [],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "natural"
         },
         {
-          "project": "prompt-regression-tester",
-          "scenario": "configuration-allowed",
-          "expectedExit": 0,
+          "project": "retrieval-evaluation-lab",
+          "scenario": "missing-query",
+          "exit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": false,
+          "errorComparison": "exact-final-exception-line; raw stacks retained",
+          "files": [],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "natural"
+        },
+        {
+          "project": "research-report-agent",
+          "scenario": "before",
+          "exit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "matchingFailureText": null,
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "errorComparison": "exact-bytes",
           "files": [
-            "report.json",
-            "report.md"
-          ]
+            "before/report.json",
+            "before/trace.json",
+            "before/report.html"
+          ],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "injected-test-clock-and-uuid"
         },
         {
-          "project": "prompt-regression-tester",
-          "scenario": "template-tampered",
-          "expectedExit": 1,
+          "project": "research-report-agent",
+          "scenario": "after",
+          "exit": 0,
           "stdoutByteEqual": true,
-          "stderrByteEqual": false,
-          "matchingFailureText": "recorded prompt template and matching digest required",
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
-          "files": []
+          "stderrByteEqual": true,
+          "errorComparison": "exact-bytes",
+          "files": [
+            "after/report.json",
+            "after/trace.json",
+            "after/report.html",
+            "after/changes.json"
+          ],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "injected-test-clock-and-uuid"
         },
         {
-          "project": "prompt-regression-tester",
-          "scenario": "cases-tampered",
-          "expectedExit": 1,
+          "project": "research-report-agent",
+          "scenario": "replay",
+          "exit": 0,
           "stdoutByteEqual": true,
-          "stderrByteEqual": false,
-          "matchingFailureText": "recording does not match cases",
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
-          "files": []
+          "stderrByteEqual": true,
+          "errorComparison": "exact-bytes",
+          "files": [
+            "replay/report.json",
+            "replay/trace.json",
+            "replay/report.html"
+          ],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "injected-test-clock-and-uuid"
         },
         {
-          "project": "prompt-regression-tester",
+          "project": "research-report-agent",
+          "scenario": "replay-fallback",
+          "exit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "errorComparison": "exact-bytes",
+          "files": [
+            "replay-fallback/report.json",
+            "replay-fallback/trace.json",
+            "replay-fallback/report.html"
+          ],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "injected-test-clock-and-uuid"
+        },
+        {
+          "project": "research-report-agent",
+          "scenario": "chinese-empty",
+          "exit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "errorComparison": "exact-bytes",
+          "files": [
+            "chinese-empty/report.json",
+            "chinese-empty/trace.json",
+            "chinese-empty/report.html"
+          ],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "injected-test-clock-and-uuid"
+        },
+        {
+          "project": "research-report-agent",
+          "scenario": "tiny-budget",
+          "exit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "errorComparison": "exact-bytes",
+          "files": [
+            "tiny-budget/report.json",
+            "tiny-budget/trace.json",
+            "tiny-budget/report.html"
+          ],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "injected-test-clock-and-uuid"
+        },
+        {
+          "project": "research-report-agent",
+          "scenario": "public-eval",
+          "exit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "errorComparison": "exact-bytes",
+          "files": [],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "natural"
+        },
+        {
+          "project": "report-judge",
+          "scenario": "original",
+          "exit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "errorComparison": "exact-bytes",
+          "files": [
+            "original.json",
+            "original.html"
+          ],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "natural"
+        },
+        {
+          "project": "report-judge",
+          "scenario": "no-labels",
+          "exit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "errorComparison": "exact-bytes",
+          "files": [
+            "no-labels.json",
+            "no-labels.html"
+          ],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "natural"
+        },
+        {
+          "project": "report-judge",
           "scenario": "empty",
-          "expectedExit": 1,
+          "exit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "matchingFailureText": null,
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "errorComparison": "exact-bytes",
           "files": [
-            "report.json",
-            "report.md"
-          ]
+            "empty.json",
+            "empty.html"
+          ],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "natural"
         },
         {
-          "project": "prompt-regression-tester",
+          "project": "report-judge",
           "scenario": "unicode",
-          "expectedExit": 0,
+          "exit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "matchingFailureText": null,
-          "artifactsByteEqualAfterRegisteredDisplayReversal": true,
+          "errorComparison": "exact-bytes",
           "files": [
-            "report.json",
-            "report.md"
-          ]
+            "unicode.json",
+            "unicode.html"
+          ],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "natural"
+        },
+        {
+          "project": "report-judge",
+          "scenario": "research-after",
+          "exit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "errorComparison": "exact-bytes",
+          "files": [
+            "research-after.json",
+            "research-after.html"
+          ],
+          "completeArtifactsEqualAfterRegisteredDisplayReversal": true,
+          "clockMode": "natural"
         }
       ],
+      "optionalSDKTestsExecuted": 0,
       "externalModelCalls": false,
       "browserVisualValidation": false,
-      "readOnlyGitFixturePreserved": true,
-      "crossProjectPRImportVerified": true,
-      "receipt": "docs/validation/2026-10-07-batch16.json"
+      "receipt": "docs/validation/2026-10-07-batch17.json"
     },
     "sourceCommits": [
       {
-        "commit": "0152f9d2e712b3668d7d22574bcaf436e6a5b9b5",
-        "subject": "feat(project): translate multi-agent-code-review-panel into Chinese"
+        "commit": "c64465465e78641a29b52d3784fa051c38799eab",
+        "subject": "feat(project): translate rag-freshness-pipeline into Chinese"
       },
       {
-        "commit": "bb202d84890575c309ac9da8b1b0b9d83884af3f",
-        "subject": "feat(project): translate postmortem-writer into Chinese"
+        "commit": "b5b39a581bb26b9ec149f87cb03d4225ed6665a5",
+        "subject": "feat(project): translate report-judge into Chinese"
       },
       {
-        "commit": "beb628631646eabb55cf3e381f4056c64dcf6cb8",
-        "subject": "feat(project): translate pr-review-reporter into Chinese"
+        "commit": "c598b228ae3123728a94e6404960301f914e1d8e",
+        "subject": "feat(project): translate research-report-agent into Chinese"
       },
       {
-        "commit": "26a38618df62ff78cf132b45ab088561f89d3263",
-        "subject": "feat(project): translate prompt-regression-tester into Chinese"
+        "commit": "61d9469189e25d92c84d55634ca7b079f0de6420",
+        "subject": "feat(project): translate retrieval-evaluation-lab into Chinese"
       },
       {
-        "commit": "e492116e386c2bf1d03bd73beff51fd695f3761f",
-        "subject": "test(i18n): preserve batch16 review and approval contracts"
+        "commit": "c9e9c4f8430f436f37f405779cb108a647acec8a",
+        "subject": "test(i18n): preserve batch17 research and retrieval contracts"
       }
     ]
   },
@@ -2574,6 +2628,36 @@
       "description": "图表以min(支持人数,预算)估计获准支持者，隐含每人成本为1。实际runPanel允许零成本评审者；两位成本0、预算0时可形成共识，而图表显示0支持者。已通过实际函数复现，保持原算法。",
       "evidence": "site/test_project_translation_batch16.js::panel unit-cost illustration does not hide real zero-cost reviewer behavior",
       "localizedNotice": "图表范围：仅按每位评审者成本为 1 简化计算支持人数和指标；不执行源码引文校验、不同成本调度或超时取消。零成本评审者等实际行为以 runPanel 测试为准。"
+    },
+    {
+      "id": "research-score-figure-weight-and-label-defaults",
+      "kind": "figure-implementation-scope-difference",
+      "path": "site/figures/projects/research-report-agent.js",
+      "description": "评分控件采用0.5/0.25/0.25，缺失标注为null；实际evaluate.py采用0.4/0.3/0.3，缺失来源/事实标注默认1。已复现实验控件75.42对实际评分器74.5。",
+      "evidence": "site/test_project_translation_batch17.js::research score illustration retains disclosed different weights and missing-label defaults",
+      "localizedNotice": "图表勘误：评分控件使用 0.5／0.25／0.25 权重且缺少标注时返回不可用；本项目实际评分器采用 0.4／0.3／0.3，并将缺少来源或事实标注的项默认设为 1。静态评审图仍显示“completed · 2 sentences dropped”，与实际有删除项时的 needs_review 状态不符。这里只翻译说明，保留原计算与图例，并以运行测试为准。",
+      "status": "unresolved-preserved-with-visible-warning",
+      "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca"
+    },
+    {
+      "id": "research-critic-static-completed-after-drops",
+      "kind": "figure-implementation-scope-difference",
+      "path": "site/figures/projects/research-report-agent.js",
+      "description": "静态SVG保留completed · 2 sentences dropped字样，实际部分句子删除时decide_state返回needs_review。原图未改，图注和第五阶段正文已明确标注。",
+      "evidence": "site/test_project_translation_batch17.js::research static dropped-sentence badge is not the actual terminal-state contract",
+      "localizedNotice": "图表勘误：评分控件使用 0.5／0.25／0.25 权重且缺少标注时返回不可用；本项目实际评分器采用 0.4／0.3／0.3，并将缺少来源或事实标注的项默认设为 1。静态评审图仍显示“completed · 2 sentences dropped”，与实际有删除项时的 needs_review 状态不符。这里只翻译说明，保留原计算与图例，并以运行测试为准。",
+      "status": "unresolved-preserved-with-visible-warning",
+      "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca"
+    },
+    {
+      "id": "research-gather-write-postwork-budget-accounting",
+      "kind": "budget-admission-boundary",
+      "path": "projects/research-report-agent/solution/report_agent/pipeline.py",
+      "description": "gather与write先执行工作后才调用budget.charge；预算计数限制不能解释为这些操作执行前的准入保证。两步预算下gather已被调用后才失败，模块译注与测试保留此边界。",
+      "evidence": "scripts/test_project_translation_batch17.py::Batch17TranslationTests.test_pipeline_budget_note_matches_work_before_gather_charge",
+      "localizedNotice": "译注：gather 与 write 在完成相应工作后才扣预算；不能将其当作事前资源预留保证。",
+      "status": "unresolved-preserved-with-visible-warning",
+      "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca"
     }
   ],
   "lastProgressDate": "2026-10-07",
@@ -2721,7 +2805,11 @@
     "multi-agent-code-review-panel",
     "postmortem-writer",
     "pr-review-reporter",
-    "prompt-regression-tester"
+    "prompt-regression-tester",
+    "rag-freshness-pipeline",
+    "report-judge",
+    "research-report-agent",
+    "retrieval-evaluation-lab"
   ],
   "completedProjectFiles": [
     {
@@ -9464,6 +9552,1210 @@
       "upstreamSha256": "b7fee2d16b6821ce172f5e4cbaa8d72c16f2f45a4eb968912559b5afd51d0c95",
       "localizedSha256": "f31ea5a67c59fec5ab15d4bc97be96783f14a5f988ae2f1e3fe5547cfdeced63",
       "status": "translated"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/README.md",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "adac683e807d5a0e0d05aae0707a6a646b16f18a197635e4faefdac35ad3f38a",
+      "localizedSha256": "0c229bc0cb71add8dab01ae658463aa42ae184f87ad4ae9bcf54c9bbec23139e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/examples/after.json",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "8efd057745d9cb64a1478f3522f848853060b2809cf3e2bf8a0c78f808540f66",
+      "localizedSha256": "8efd057745d9cb64a1478f3522f848853060b2809cf3e2bf8a0c78f808540f66",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/examples/before.json",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "64f92cd4e3e75f9c48cbe47bab1b1b0cd3a524411208ec2b394a4efd8c4e466a",
+      "localizedSha256": "64f92cd4e3e75f9c48cbe47bab1b1b0cd3a524411208ec2b394a4efd8c4e466a",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/media/output.gif",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "fa54bf8e978f7434671bb5000fcd1bf07a11a78426da7a58a9e7fbdcb5c3e1ff",
+      "localizedSha256": "fa54bf8e978f7434671bb5000fcd1bf07a11a78426da7a58a9e7fbdcb5c3e1ff",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/media/output.json",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "2d8ed683b1dae7a15b558159bf6d5b82d03a59b7f9acd871c903766faa835dd1",
+      "localizedSha256": "2d8ed683b1dae7a15b558159bf6d5b82d03a59b7f9acd871c903766faa835dd1",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/media/output.png",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "87b5ab5e4e5b4717adff73e82dc2979a42a4df29c443c4956a1dca899904e589",
+      "localizedSha256": "87b5ab5e4e5b4717adff73e82dc2979a42a4df29c443c4956a1dca899904e589",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/media/run.gif",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "5d02ebb6eb286daac00e4b5d04d04ff70128d326e251e987eaf2262dd300f6d5",
+      "localizedSha256": "5d02ebb6eb286daac00e4b5d04d04ff70128d326e251e987eaf2262dd300f6d5",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/media/run.json",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "eb350967e776199169344ff6566413ecda55976d097c2bc3fce78cb63411136c",
+      "localizedSha256": "eb350967e776199169344ff6566413ecda55976d097c2bc3fce78cb63411136c",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/media/run.png",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "ff6974888f9605ab7e14dab9b7fe31df84df884453f72ea8cce9e5a2d8e05452",
+      "localizedSha256": "ff6974888f9605ab7e14dab9b7fe31df84df884453f72ea8cce9e5a2d8e05452",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/project.json",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "245036972309da76e8c0e765243f2ceb085f1d224172f4def4971fea6cd19783",
+      "localizedSha256": "fb4def846e87341ec1e47deb21b33a061a8fba4aba3cdd2dcf456b4b928d299d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/solution/changes.py",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "a8046673b50a046505dacf062458d3ddd17a1d202501510f77046c75d26f63fb",
+      "localizedSha256": "c43c32b0a30eeeb01341eb44aec6b78c4eb05b1274a616dd6e24e483a496dd64",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/solution/cli.py",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "a62c0427eb37a030475ae741f41d4a39fbbd2bfccb3a942a3c85e26a64d6f7a7",
+      "localizedSha256": "4f1140a721e0899ac62955311ab8aab71a01bcfa36f6c892ac45231125863001",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/solution/demo.py",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "1176b6895945aeb4053631abc45e37c2dbb3e3038d7c22117f2eca5008ccbd7d",
+      "localizedSha256": "1176b6895945aeb4053631abc45e37c2dbb3e3038d7c22117f2eca5008ccbd7d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/solution/fingerprint.py",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "38b4afbf99262fb9b8ebf7530e3a12b2702451174648369c2e6e363e9b297319",
+      "localizedSha256": "c3c9011127e1bb9da31aacd2e2b74eb94cc4fd07476afd0983208440f38848c5",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/solution/retrieve.py",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "a0fc48cf5ff881245a19e851a8c5387df830a4ccbffa4651ed127d30ac3f7744",
+      "localizedSha256": "08cd08ed0d060ed029078c7b927f27f1b9d3be9d44cbe4188a929ac38fbcf2a2",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/solution/snapshot.py",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "14d45bd345f422806b498648612d7853e36ae039e4a815888b7aa0996c1b4d61",
+      "localizedSha256": "90c5632221a6fa44ea6d2cdafeeb9568c78bc9a6b7d33e08f899ee368ec40251",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/stages/01-fingerprint/docs/en.md",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "baf67c8f03d4d3561736d9f49e4084af47c42b307c993b740b7412b198add709",
+      "localizedSha256": "7018652e16091223ae0665e2d873f7f0e4ead8cc3c6db35b9ce82308ef238032",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/stages/01-fingerprint/starter/cli.py",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "a62c0427eb37a030475ae741f41d4a39fbbd2bfccb3a942a3c85e26a64d6f7a7",
+      "localizedSha256": "4f1140a721e0899ac62955311ab8aab71a01bcfa36f6c892ac45231125863001",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/stages/01-fingerprint/starter/fingerprint.py",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "1cfe2afe21388fbc3e5838de47791a2fe0ae7f6112fb8a90648ebf105a7f4a8d",
+      "localizedSha256": "fdaaf236780f770445a73b018cfb50e8549f883a022114e2af7ec236c572232f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/stages/01-fingerprint/tests/test_fingerprint.py",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "05d530dddfef1f9d24f5a28a8daf9c464673accb8ec66c56a6732c3b39d3c70a",
+      "localizedSha256": "05d530dddfef1f9d24f5a28a8daf9c464673accb8ec66c56a6732c3b39d3c70a",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/stages/02-changes/docs/en.md",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "fbafc64998fcc4e97874169b322df4289c36de50c8f56a26c3581fa04dd186da",
+      "localizedSha256": "24687e2c241f460906e82f80ac9d435e07616bac74015619c0a7b7f3b3570e61",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/stages/02-changes/starter/changes.py",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "c05267056ff14f97fe31c0af852c2887173182a56db658753eeb19c53e7bb565",
+      "localizedSha256": "d3868d654350b44c1d46e647b206f5da33d2a1ad6a00d691fcbc9497b2c69129",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/stages/02-changes/tests/test_changes.py",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "be72c08cacb1df4ef96d485a11e7827397b8ea204b05facdf5c798d4df91a0f9",
+      "localizedSha256": "be72c08cacb1df4ef96d485a11e7827397b8ea204b05facdf5c798d4df91a0f9",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/stages/03-snapshot/docs/en.md",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "c07358d7cf200436de68990a5477d3a3b3fdaceebe5f392bda53b05541e36864",
+      "localizedSha256": "4edebab8de9aa33b11d77dde6e8b38ce881fba41dba0c82f4a40e4fd04ec2df5",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/stages/03-snapshot/starter/snapshot.py",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "9284eb2e4a2321a9e7230ac35e7ce473697fba27ddd04e4522de9918f28ece64",
+      "localizedSha256": "572352eecc9314773b2c759ee64868313fdfeb621af14521b0d5b702414b826c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/stages/03-snapshot/tests/test_process_writers.py",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "66bf609f074caca83ff811ec1b6523b5385938b90c25323d768197f9009f2689",
+      "localizedSha256": "66bf609f074caca83ff811ec1b6523b5385938b90c25323d768197f9009f2689",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/stages/03-snapshot/tests/test_snapshot.py",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "2adc8235ec17a5aa2fcfe760304ef73d7fafaaa74bc83f7d389edc4b1e49037d",
+      "localizedSha256": "2adc8235ec17a5aa2fcfe760304ef73d7fafaaa74bc83f7d389edc4b1e49037d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/stages/04-retrieve/docs/en.md",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "682a3ec19d72670a9b6d5d59e8a7aca47a667df981f0c8bddc111f5fc57b4564",
+      "localizedSha256": "074cc0b8f82ab78054f57a35974866347930d7d3cb6569ff4c7e100985e92f43",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/stages/04-retrieve/starter/retrieve.py",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "c7f8ddf84f145e6bdf0070dcb56b509bf79cd13994f5dcca2f6a8b45bdb6cb2f",
+      "localizedSha256": "bba8ffbf8cfbd903f2541bcc2dab0d61896f1f5d9b178f691a4ea6c641734848",
+      "status": "translated"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/stages/04-retrieve/tests/test_pipeline.py",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "4a8a0d2178a74a9ba9a2c688e822b82415495e9290e2e96b18c2c8eab8333ae5",
+      "localizedSha256": "4a8a0d2178a74a9ba9a2c688e822b82415495e9290e2e96b18c2c8eab8333ae5",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/rag-freshness-pipeline/stages/04-retrieve/tests/test_retrieve.py",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "8d2a59bfe9f0ea82de38ab0aca85bb939e252e511e794276a06719df1bf07f9d",
+      "localizedSha256": "8d2a59bfe9f0ea82de38ab0aca85bb939e252e511e794276a06719df1bf07f9d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/report-judge/README.md",
+      "project": "report-judge",
+      "upstreamSha256": "4b189968f6e3dd7ea6b6a0e2e0a1077f69cd4802ad357b52a11db801de9e36e2",
+      "localizedSha256": "f33870c9e88f0cea5ad12ed74d5c4f33766953d522a462cc083cd28bdff71425",
+      "status": "translated"
+    },
+    {
+      "path": "projects/report-judge/examples/claims.json",
+      "project": "report-judge",
+      "upstreamSha256": "1321c9e9673ea9f89666bdc02f570377c4d8bbb3ac5d5b04625e39bb6725ab53",
+      "localizedSha256": "1321c9e9673ea9f89666bdc02f570377c4d8bbb3ac5d5b04625e39bb6725ab53",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/report-judge/media/output.gif",
+      "project": "report-judge",
+      "upstreamSha256": "cfbeaa4c214da57e7b73c665b26d94b40530f3566a480a62f58cb8e17e13e1f4",
+      "localizedSha256": "cfbeaa4c214da57e7b73c665b26d94b40530f3566a480a62f58cb8e17e13e1f4",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/report-judge/media/output.json",
+      "project": "report-judge",
+      "upstreamSha256": "3a6925f3cb55084c4c7071c213f6dbc910e47efbc81de9756bcd39999244b83e",
+      "localizedSha256": "3a6925f3cb55084c4c7071c213f6dbc910e47efbc81de9756bcd39999244b83e",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/report-judge/media/output.png",
+      "project": "report-judge",
+      "upstreamSha256": "ed2cbc4b050d262c7395fd8eca1128e74c5b02224e12604f8fa79c4bdb6375c8",
+      "localizedSha256": "ed2cbc4b050d262c7395fd8eca1128e74c5b02224e12604f8fa79c4bdb6375c8",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/report-judge/media/run.gif",
+      "project": "report-judge",
+      "upstreamSha256": "8b8e1e5b84365698c927b3bca2a62639259fa7a53d00deaf2d532530102d9b29",
+      "localizedSha256": "8b8e1e5b84365698c927b3bca2a62639259fa7a53d00deaf2d532530102d9b29",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/report-judge/media/run.json",
+      "project": "report-judge",
+      "upstreamSha256": "aca7d499e3fc651017efdf49447211a26bcc9c4754b581c26e376a7a4a5a8528",
+      "localizedSha256": "aca7d499e3fc651017efdf49447211a26bcc9c4754b581c26e376a7a4a5a8528",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/report-judge/media/run.png",
+      "project": "report-judge",
+      "upstreamSha256": "f2d021d5373b355f2763aeb62a4961f9c75efb5ef3fd9a8af3601394485c9337",
+      "localizedSha256": "f2d021d5373b355f2763aeb62a4961f9c75efb5ef3fd9a8af3601394485c9337",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/report-judge/project.json",
+      "project": "report-judge",
+      "upstreamSha256": "5cb056afe212478c0b432c8884b4fcd21b75ef39eef4b6b3a5b47b7d2f9f9af0",
+      "localizedSha256": "b488a93ae7caa3b219bac126f3d5073d7622538f41e430535d2a87bd0b8dd425",
+      "status": "translated"
+    },
+    {
+      "path": "projects/report-judge/solution/claims.py",
+      "project": "report-judge",
+      "upstreamSha256": "8358a2b817b4280ea12277f70120c6bb90f1d3b41b955e40d7557689df75f82a",
+      "localizedSha256": "bead02bf435f72a063c48d3f91d35c8e253c2220d7b84399499344e89ac5fd00",
+      "status": "translated"
+    },
+    {
+      "path": "projects/report-judge/solution/cli.py",
+      "project": "report-judge",
+      "upstreamSha256": "b1d9c1d5d830ab660baded49fec2f3ef259e769c3f1ccf84ac8a2e39433cb908",
+      "localizedSha256": "8d71fdcc9445c4e17f3b16c902903f86632ff0ff90e0f317c8fb4f161c8b826a",
+      "status": "translated"
+    },
+    {
+      "path": "projects/report-judge/solution/compare.py",
+      "project": "report-judge",
+      "upstreamSha256": "47990a1c5f8986828fc34b0f2d8fca5b5dbac49ebc59670a4b5672d00a692faf",
+      "localizedSha256": "fe037f2a7d391fc91b22f6a58a21707aa06c2d35e38a74e100b56eeb319e0ed9",
+      "status": "translated"
+    },
+    {
+      "path": "projects/report-judge/solution/demo.py",
+      "project": "report-judge",
+      "upstreamSha256": "e80fdf9d782611054e9b19b89b19aa664a287ebca6bbf23487a5a960bacc1d39",
+      "localizedSha256": "e80fdf9d782611054e9b19b89b19aa664a287ebca6bbf23487a5a960bacc1d39",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/report-judge/solution/metrics.py",
+      "project": "report-judge",
+      "upstreamSha256": "8ecb11eafa7a07cf4961da31b256976b056987cba993c07966baa6b6bcd8bcfb",
+      "localizedSha256": "0d5a7610fca4fe70c3d4b0f7f129ac311b3b1d57ed25379a811cb0c4f8929d54",
+      "status": "translated"
+    },
+    {
+      "path": "projects/report-judge/solution/support.py",
+      "project": "report-judge",
+      "upstreamSha256": "206daf2eecd9f8d8715d7a9d071ec08a664816dc40b50927f91876ddc943c93b",
+      "localizedSha256": "f7942937d2ba77de4399d6dede22610a54597cd00aa8779ff7de7d84be72c9e7",
+      "status": "translated"
+    },
+    {
+      "path": "projects/report-judge/stages/01-claims/docs/en.md",
+      "project": "report-judge",
+      "upstreamSha256": "6fe12a8e9ba06006b983c39605adc73c5f40032f6128adc251db482bf626c988",
+      "localizedSha256": "35379055c17d3574b81f121868c3c6cb7e42f17bf321df139254a0f728018eb2",
+      "status": "translated"
+    },
+    {
+      "path": "projects/report-judge/stages/01-claims/starter/claims.py",
+      "project": "report-judge",
+      "upstreamSha256": "74c311d4ebe29350dde447527754de3dabae6bbff01a08cbdccad36c6ffd7f3c",
+      "localizedSha256": "65627326dff42c2f54680cce2a3c0931175a1cfb9aa3376d4ac9d5e79119e5fb",
+      "status": "translated"
+    },
+    {
+      "path": "projects/report-judge/stages/01-claims/starter/cli.py",
+      "project": "report-judge",
+      "upstreamSha256": "b1d9c1d5d830ab660baded49fec2f3ef259e769c3f1ccf84ac8a2e39433cb908",
+      "localizedSha256": "8d71fdcc9445c4e17f3b16c902903f86632ff0ff90e0f317c8fb4f161c8b826a",
+      "status": "translated"
+    },
+    {
+      "path": "projects/report-judge/stages/01-claims/tests/test_claims.py",
+      "project": "report-judge",
+      "upstreamSha256": "cbd5ab3c5aa3067e0a96ddd34866897bd357b1b37879235b28bd2c0c9ac9d354",
+      "localizedSha256": "cbd5ab3c5aa3067e0a96ddd34866897bd357b1b37879235b28bd2c0c9ac9d354",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/report-judge/stages/02-support/docs/en.md",
+      "project": "report-judge",
+      "upstreamSha256": "3bfc3b5ca692a267c5c87de4f49321ec1ac85aeb8fedb21e28a2b03b4a1cbbff",
+      "localizedSha256": "79bbe400d0290a79a2da62331fdee72fc054e604395e71b8f5d58fdf14def992",
+      "status": "translated"
+    },
+    {
+      "path": "projects/report-judge/stages/02-support/starter/support.py",
+      "project": "report-judge",
+      "upstreamSha256": "f9907131b4f80e9dd4e14de5e02eb14e92d2b683ce4cf4a8131d41d34457ba14",
+      "localizedSha256": "0f6e546b99a03916d5b7953c8ed7c57fadc9f8c9b817f6bc06743b437efe855f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/report-judge/stages/02-support/tests/test_relation_order.py",
+      "project": "report-judge",
+      "upstreamSha256": "f2e82367e2dc420bbb67f6431068149dbc9c8dbf9a83232ef607f6f370b2e138",
+      "localizedSha256": "f2e82367e2dc420bbb67f6431068149dbc9c8dbf9a83232ef607f6f370b2e138",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/report-judge/stages/02-support/tests/test_support.py",
+      "project": "report-judge",
+      "upstreamSha256": "5eb28c04a098a45e7a807a65950c74d6e5573fbff1b91e09a6ce6410b8b2fb49",
+      "localizedSha256": "5eb28c04a098a45e7a807a65950c74d6e5573fbff1b91e09a6ce6410b8b2fb49",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/report-judge/stages/03-metrics/docs/en.md",
+      "project": "report-judge",
+      "upstreamSha256": "4c5bc106075e4decc6f857636998dbcfb270375abf50367018fd602f1d4fb539",
+      "localizedSha256": "3127030dbc709fa81e19875dbe7b2eb4c2bc18fb355d75f520b857ea4a7b0973",
+      "status": "translated"
+    },
+    {
+      "path": "projects/report-judge/stages/03-metrics/starter/metrics.py",
+      "project": "report-judge",
+      "upstreamSha256": "9f03c30aefe1422db5357be9a7fd3d73adb00cc1afa7596ea5e718854500722f",
+      "localizedSha256": "1b485f9b1d5ebd53fb8ff32331919e9cc272af547255411c9aa2bbabf8f38b7e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/report-judge/stages/03-metrics/tests/test_evidence_contract.py",
+      "project": "report-judge",
+      "upstreamSha256": "d0196cf637feb9793c86e90570f20ef97cf67c96bb792342d16e84782b7c8454",
+      "localizedSha256": "d0196cf637feb9793c86e90570f20ef97cf67c96bb792342d16e84782b7c8454",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/report-judge/stages/03-metrics/tests/test_metrics.py",
+      "project": "report-judge",
+      "upstreamSha256": "203560c1396b7f9390f4612f869d2089c5dcd8f6db7a7797794d68e9943db30e",
+      "localizedSha256": "203560c1396b7f9390f4612f869d2089c5dcd8f6db7a7797794d68e9943db30e",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/report-judge/stages/04-compare/docs/en.md",
+      "project": "report-judge",
+      "upstreamSha256": "49d6e5a16e9599e73f2fb1825740d8d8f76d69568b37491988c394f073665682",
+      "localizedSha256": "24d38a73d723e05f0e11c9d081b23bfd95569920803afc51e8dbba140318511c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/report-judge/stages/04-compare/starter/compare.py",
+      "project": "report-judge",
+      "upstreamSha256": "310b8aee58f8afc416130ee58f53f06de36f6a7e7e03f0f5161cd50199234826",
+      "localizedSha256": "4b523a3a19b97122a13cca69a3aa24e261cbe1c01c6587b31c16f2d4b6d261fb",
+      "status": "translated"
+    },
+    {
+      "path": "projects/report-judge/stages/04-compare/tests/test_compare.py",
+      "project": "report-judge",
+      "upstreamSha256": "3287df02fe04740fad6f799427091c610e1e3d6514366f01f16a7335ab044db3",
+      "localizedSha256": "3287df02fe04740fad6f799427091c610e1e3d6514366f01f16a7335ab044db3",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/report-judge/stages/04-compare/tests/test_report_payload.py",
+      "project": "report-judge",
+      "upstreamSha256": "5db0f6d3758601c5b0187aabfe3bf3eda8cf21e0436a61bdf8b94af42a544d55",
+      "localizedSha256": "5db0f6d3758601c5b0187aabfe3bf3eda8cf21e0436a61bdf8b94af42a544d55",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/.gitignore",
+      "project": "research-report-agent",
+      "upstreamSha256": "3b3a2001857cb38c89bc182534b42a917fb0810461598a68d3307225ca8a037e",
+      "localizedSha256": "3b3a2001857cb38c89bc182534b42a917fb0810461598a68d3307225ca8a037e",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/README.md",
+      "project": "research-report-agent",
+      "upstreamSha256": "5acf693b71d19bc2d83cb4d9ab38c2408f5841877dccefc2fa864ca0aa135577",
+      "localizedSha256": "8704d410c8b5ffcd5191b10df2404d8492ed278936c707dbb5f842561e10adbf",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/examples/orchard/after/guest-tokens.md",
+      "project": "research-report-agent",
+      "upstreamSha256": "aaab8e2feace8b6e1039b22c13157f6a9fda60949c6d1a632b7b4eeebf7b50de",
+      "localizedSha256": "aaab8e2feace8b6e1039b22c13157f6a9fda60949c6d1a632b7b4eeebf7b50de",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/examples/orchard/after/restore.md",
+      "project": "research-report-agent",
+      "upstreamSha256": "c37228392e1702aa8d6570abf67b320be8e9157494ef0eadffb742cf21bfea3e",
+      "localizedSha256": "c37228392e1702aa8d6570abf67b320be8e9157494ef0eadffb742cf21bfea3e",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/examples/orchard/before/guest-tokens.md",
+      "project": "research-report-agent",
+      "upstreamSha256": "0c77524cf560d4c5f2c5b038557c00ac28c8f5c20b7142b7c4bf9d226303e9f8",
+      "localizedSha256": "0c77524cf560d4c5f2c5b038557c00ac28c8f5c20b7142b7c4bf9d226303e9f8",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/examples/orchard/before/restore.md",
+      "project": "research-report-agent",
+      "upstreamSha256": "c37228392e1702aa8d6570abf67b320be8e9157494ef0eadffb742cf21bfea3e",
+      "localizedSha256": "c37228392e1702aa8d6570abf67b320be8e9157494ef0eadffb742cf21bfea3e",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/fixtures/cassettes/planner.json",
+      "project": "research-report-agent",
+      "upstreamSha256": "2cf87f70058d5084382d7d5728962285669388255ee49c56133fd38189db35bc",
+      "localizedSha256": "2cf87f70058d5084382d7d5728962285669388255ee49c56133fd38189db35bc",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/fixtures/corpus/01-process-denylists.md",
+      "project": "research-report-agent",
+      "upstreamSha256": "8709fb50a40d2a6aab6f780583debeb285552f2478af23f284ad2e53b868ddce",
+      "localizedSha256": "8709fb50a40d2a6aab6f780583debeb285552f2478af23f284ad2e53b868ddce",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/fixtures/corpus/02-containers-shared-kernel.md",
+      "project": "research-report-agent",
+      "upstreamSha256": "f22cb7bee6896335768a7ef90c0de860ce1d65e6a0d7c8ac35e2cc912d53474a",
+      "localizedSha256": "f22cb7bee6896335768a7ef90c0de860ce1d65e6a0d7c8ac35e2cc912d53474a",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/fixtures/corpus/03-daemon-socket-escape.md",
+      "project": "research-report-agent",
+      "upstreamSha256": "2d87ec4eb1a6b8951e904f76c96a5c6f47086cba3f708e2cb15e06751db96153",
+      "localizedSha256": "2d87ec4eb1a6b8951e904f76c96a5c6f47086cba3f708e2cb15e06751db96153",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/fixtures/corpus/04-user-space-kernel.md",
+      "project": "research-report-agent",
+      "upstreamSha256": "9ef0ec9c01b9f6db8bd5c87baee880a6f1dce64060804433c66e87ce8fe49009",
+      "localizedSha256": "9ef0ec9c01b9f6db8bd5c87baee880a6f1dce64060804433c66e87ce8fe49009",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/fixtures/corpus/05-microvm-monitor.md",
+      "project": "research-report-agent",
+      "upstreamSha256": "4a0872004b3d620bf8ddf5d63bae2a1d8dc6db130c50bca55d3f40b6a33b6bfd",
+      "localizedSha256": "4a0872004b3d620bf8ddf5d63bae2a1d8dc6db130c50bca55d3f40b6a33b6bfd",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/fixtures/corpus/06-virtualized-containers.md",
+      "project": "research-report-agent",
+      "upstreamSha256": "ac8dd38754dd3d0772f17e1c135e8f42e4f338d0cd684f3a11bdd3824a24c3c6",
+      "localizedSha256": "ac8dd38754dd3d0772f17e1c135e8f42e4f338d0cd684f3a11bdd3824a24c3c6",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/fixtures/corpus/07-secrets-proxy.md",
+      "project": "research-report-agent",
+      "upstreamSha256": "2a20de27bb25619883c36e397d524edfa7ce909d0f584058948985c2507a3cb3",
+      "localizedSha256": "2a20de27bb25619883c36e397d524edfa7ce909d0f584058948985c2507a3cb3",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/fixtures/corpus/08-egress-network-policy.md",
+      "project": "research-report-agent",
+      "upstreamSha256": "29df6eae4dc0aed312ea033a2cd277a72be70dc8e6da6de4fb7dffcd5a1c37ec",
+      "localizedSha256": "29df6eae4dc0aed312ea033a2cd277a72be70dc8e6da6de4fb7dffcd5a1c37ec",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/fixtures/corpus/09-remote-sandboxes.md",
+      "project": "research-report-agent",
+      "upstreamSha256": "4582413edae36b2b97de1f65b1ba0557f11c2a021367f4d16c0f06ad727765cc",
+      "localizedSha256": "4582413edae36b2b97de1f65b1ba0557f11c2a021367f4d16c0f06ad727765cc",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/fixtures/corpus/10-stateful-sandbox.md",
+      "project": "research-report-agent",
+      "upstreamSha256": "da5e3f45e8e727f2edd6522218c6ca366f4f4b58737a778e5bb5895c04d49eda",
+      "localizedSha256": "da5e3f45e8e727f2edd6522218c6ca366f4f4b58737a778e5bb5895c04d49eda",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/fixtures/corpus/11-disposable-sessions.md",
+      "project": "research-report-agent",
+      "upstreamSha256": "1d7a6196af1ae840059bb6a9278f9ed6dc28052a419248c7f7f336ca657ca7ad",
+      "localizedSha256": "1d7a6196af1ae840059bb6a9278f9ed6dc28052a419248c7f7f336ca657ca7ad",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/fixtures/corpus/12-prompt-injection-tool-output.md",
+      "project": "research-report-agent",
+      "upstreamSha256": "12be8249bd9b4a9e3a2b8ed9cc7e2809252314659529198a952b55e93d8c8a40",
+      "localizedSha256": "12be8249bd9b4a9e3a2b8ed9cc7e2809252314659529198a952b55e93d8c8a40",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/fixtures/questions.json",
+      "project": "research-report-agent",
+      "upstreamSha256": "737cda27ea59542320c090c7ab8467dfe967c85ca7e2aaa9c6db52a965e904f4",
+      "localizedSha256": "737cda27ea59542320c090c7ab8467dfe967c85ca7e2aaa9c6db52a965e904f4",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/heldout/poisoned_drafts.json",
+      "project": "research-report-agent",
+      "upstreamSha256": "ecbf85a0f6878c67bbbc0452c848d037c924c76207fa9330580eb5f18c79e9a6",
+      "localizedSha256": "ecbf85a0f6878c67bbbc0452c848d037c924c76207fa9330580eb5f18c79e9a6",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/heldout/questions.json",
+      "project": "research-report-agent",
+      "upstreamSha256": "98d6ada8ffc0a5b5b4c43a39182d5ee53bca77cc5a89c7ec1de3bfbac33e67bc",
+      "localizedSha256": "98d6ada8ffc0a5b5b4c43a39182d5ee53bca77cc5a89c7ec1de3bfbac33e67bc",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/media/output.gif",
+      "project": "research-report-agent",
+      "upstreamSha256": "1a045c1db7e082cb079a0a53deaf0cf69b4c0cfaaf6fd7fe6529af09b46a7de2",
+      "localizedSha256": "1a045c1db7e082cb079a0a53deaf0cf69b4c0cfaaf6fd7fe6529af09b46a7de2",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/media/output.json",
+      "project": "research-report-agent",
+      "upstreamSha256": "322cae77bbb080c8569a7c5a2c25de41d312c5a097c8e882b6f59aff1c7c275f",
+      "localizedSha256": "322cae77bbb080c8569a7c5a2c25de41d312c5a097c8e882b6f59aff1c7c275f",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/media/output.png",
+      "project": "research-report-agent",
+      "upstreamSha256": "e1aa96630946464f4de8bfb67fcc490637e8b60bc14d4e21ca8c6775849ed807",
+      "localizedSha256": "e1aa96630946464f4de8bfb67fcc490637e8b60bc14d4e21ca8c6775849ed807",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/media/run.gif",
+      "project": "research-report-agent",
+      "upstreamSha256": "5744e0460d2b4d20ebb64b071a6dbad57e53bd0c2b0833c24803a8f5d1b93c88",
+      "localizedSha256": "5744e0460d2b4d20ebb64b071a6dbad57e53bd0c2b0833c24803a8f5d1b93c88",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/media/run.json",
+      "project": "research-report-agent",
+      "upstreamSha256": "444cf1acecb782409e9d06533a029441248bc6bbe7d2bd7c166004b463e8a4f2",
+      "localizedSha256": "444cf1acecb782409e9d06533a029441248bc6bbe7d2bd7c166004b463e8a4f2",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/media/run.png",
+      "project": "research-report-agent",
+      "upstreamSha256": "a20cdcd1e26132178c8f4900753a25ae5d2c5fd67144a85b6ba5b0ba312c0ec2",
+      "localizedSha256": "a20cdcd1e26132178c8f4900753a25ae5d2c5fd67144a85b6ba5b0ba312c0ec2",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/project.json",
+      "project": "research-report-agent",
+      "upstreamSha256": "20774624f7853dc3ad3b5c9c5527381f13aa9f5b05a6a554d5f5e55a1b4a5d17",
+      "localizedSha256": "121be07f2ddba7b1057d76df72943ea3ce78d466e830d254b611f9c8e677c8b3",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/solution/report_agent/__init__.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "localizedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/solution/report_agent/changes.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "d761372f07a43b51e8fa740545711780683f5c3cb6865570556bf24be26d0e23",
+      "localizedSha256": "b78b3c20f24d907063313ebbb6aea4d6e31d66f8068ddfa70e37eb45986cce39",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/solution/report_agent/citations.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "ab3fb4162c3b214d687c8f5da6c6efaa6417ac3282290199b72ebc0647e4acf9",
+      "localizedSha256": "daea917008f4a274cf52437819c6953f0e6559a23e772feaabb3b4aba4a309cb",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/solution/report_agent/corpus.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "ac89292ad1c5d1ff3d2bb3e4a17d1c2eeed4404b18280a2b8f29d4d053304b6e",
+      "localizedSha256": "eaed47f6ebae54c7dc3cf15f0f79a3065ac15eba32a920eaa697930c60f59fc7",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/solution/report_agent/critic.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "0f858f3a8e721653f76970fcaf2fdfba1dedbdabb7cf1f545691fff57f00bf56",
+      "localizedSha256": "9faaf34f4c70a40d6c64b99f4e3ad27797d2fb0c274489dd4d5ce8c5b231eacf",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/solution/report_agent/evaluate.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "1a22243446f6255a1baa1f92b8324e733bde5db1c48468b29e72ca404252ff7e",
+      "localizedSha256": "695199475a787fc4f53d2857ec792438a4b3ab07d31463aac1e3eef61a47f21b",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/solution/report_agent/model.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "a52897f8677ac18b605a5aebf6796472d22a952d4e0b5610f0a2ce821720123a",
+      "localizedSha256": "71c9919bcc58487b237d464abbba9ac7a8e547ceefa3cc3e2141d3b231ec2be0",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/solution/report_agent/pipeline.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "43015e54cfd427873b35ae0db790a24d27aa1c4294b01433972da73e091cc5de",
+      "localizedSha256": "c0dadb1bfd4abc008b71ff7cb3a1d9ded33a8e2a33e4d6dcc797404e6fde7a55",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/solution/report_agent/planner.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "c98e388dbd33b17f3ace27e4af19105f39c888eb7b510e0df98a74197e912bf8",
+      "localizedSha256": "a285e1db13ba1c653a538987bd45c4c783abb090ffcbb341c76fa2e927eaec80",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/solution/report_agent/publish.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "864d8cc3d75956cf1bad1c171974e1f62308d885ff9919328b14e68bf071ce49",
+      "localizedSha256": "d52a0d6b0a7bc7b7dfe09cd92af00828f1e2f07b8837bf4c9bd66af85ffb56db",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/solution/report_agent/search.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "332a42c6222ed1c52280452a20c556c7a114cac24d8923dc4ae6282d0cc22429",
+      "localizedSha256": "9fbee37a77a5d869958e7f6f31bfa371e7be0c68194275a2bb0090c2e3227927",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/solution/report_agent/snippets.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "7a1b86a7591f7c1a67aa181db2f5b86067355fe90760a5eb68d3f229ba3ce0e1",
+      "localizedSha256": "6c166294a7e3ac409cd10d40a8112c694f0ba12834df80f4eb80f7b14449511b",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/solution/report_agent/writer.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "d8724bdc24c84b6bfde5d32ae0582d8dbdd7ad20071e0f38ea68225c08d2a579",
+      "localizedSha256": "f8426327d63c5a257d19dc1f82005c26761efc1d6b72cca43af8a39e1e65ca27",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/solution/run_report.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "de730f77b4e4d12a71bbd91971b1706f30cf128cf1efdb7ccfa4dbc540fa3d78",
+      "localizedSha256": "a57555fe2010de876c64eac9399852918a5fa3354e22ac26ccb6cf2cf5a4302d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/solution/search/main.rs",
+      "project": "research-report-agent",
+      "upstreamSha256": "32105a9d62587ba2f3db57590fb23060d059c6a1b5ad029ad4c22d4fa7531207",
+      "localizedSha256": "22ef72891107c5c37f3ec0b9c3af203d77c0a58033477ab0d3a28497d57a89f4",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/solution/viewer/render.ts",
+      "project": "research-report-agent",
+      "upstreamSha256": "cce4e5e25de926a58608a70fe363c9b8b90a0217deb03c5fe7fd97d15b0d73af",
+      "localizedSha256": "1169cec4e423b1178490d0c817c49e8faf26ac9c3dcbbb77ae2755ac10eb67f3",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/stages/01-search-the-corpus/docs/en.md",
+      "project": "research-report-agent",
+      "upstreamSha256": "83068dd62a886450d1a15f709a7419c1fb0e7e0515f165728f0a0d5337f00e2e",
+      "localizedSha256": "ecd0d2f1f5e538203f451bce80e6ad2636d1af3cf670c795f94c341924fb7e1f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/stages/01-search-the-corpus/starter/report_agent/__init__.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "localizedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/stages/01-search-the-corpus/starter/report_agent/corpus.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "e841eb4e1e69c9fc6b2b474506af16556d6bbbf502e3771d8a110f759d941010",
+      "localizedSha256": "d08815dd2def98e8a18cbca75501f73318c0d3bad35cb0fe15205bf7d3194d1a",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/stages/01-search-the-corpus/starter/report_agent/search.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "811a760a0cb71628e120fc6bcf6942e60729dbc5366ced334b5356cf4c86007f",
+      "localizedSha256": "07b5ca9f20a199ecec588ba79266c7f471b48038ed4e46cb81dfdbbb86cfe987",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/stages/01-search-the-corpus/starter/search/main.rs",
+      "project": "research-report-agent",
+      "upstreamSha256": "13edb79acf859a5849cd4615aab52ab69a8bdebb3c0ab58a644ad5ef5b0e5907",
+      "localizedSha256": "02754f3dc65ac8b66541778ea8f1c0906e761e25a15d85819911c7c99646b91e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/stages/01-search-the-corpus/starter/search/wire.rs",
+      "project": "research-report-agent",
+      "upstreamSha256": "fc3693b37d8c528455ac3b58521898028fd52a9add5799afc8dbbde4dfd04af1",
+      "localizedSha256": "fc3693b37d8c528455ac3b58521898028fd52a9add5799afc8dbbde4dfd04af1",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/stages/01-search-the-corpus/tests/search.rs",
+      "project": "research-report-agent",
+      "upstreamSha256": "777e5818f95db63cf62b192c730e4fa3e2299cbbf24a19ec8a72ab4364d1aac4",
+      "localizedSha256": "777e5818f95db63cf62b192c730e4fa3e2299cbbf24a19ec8a72ab4364d1aac4",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/stages/01-search-the-corpus/tests/test_private_binary.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "4cc400c29bd25a9c43e9e2d6aa84b0064e433ad96c189dc2069875d3c2590b73",
+      "localizedSha256": "4cc400c29bd25a9c43e9e2d6aa84b0064e433ad96c189dc2069875d3c2590b73",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/stages/01-search-the-corpus/tests/test_stage_01.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "6e492b1b95a90e420e93c245fdb39a5f5646dbf43c2b734f8b590b752bf9e42a",
+      "localizedSha256": "6e492b1b95a90e420e93c245fdb39a5f5646dbf43c2b734f8b590b752bf9e42a",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/stages/02-extract-snippets/docs/en.md",
+      "project": "research-report-agent",
+      "upstreamSha256": "1c00ece989cecf849ab861522f5558465ac49737ef2ccf5d0cbd49f9a89bd73c",
+      "localizedSha256": "c3f962c8c62e946c3d66535b91e8fa463d9359a11d00fac5b97b2cd4ca63bb3b",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/stages/02-extract-snippets/starter/report_agent/snippets.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "1afa94eea003ac41282b65e233150747592085ad2b7388adc077451a256e3022",
+      "localizedSha256": "ca1b7c88d81210a00aa9c4158ac63556449e9c684eb6d33026f8b3f889e2a876",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/stages/02-extract-snippets/tests/test_stage_02.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "318b1527324d4d4826bb41e4f9b002c38371b24a8ad1b8bfe184730f8b7445c0",
+      "localizedSha256": "318b1527324d4d4826bb41e4f9b002c38371b24a8ad1b8bfe184730f8b7445c0",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/stages/03-plan-the-research/docs/en.md",
+      "project": "research-report-agent",
+      "upstreamSha256": "62abb8e0f701da13fb8e59dcf73509188a0405c53bde5cd39e3111ad7420c1f1",
+      "localizedSha256": "242c0f941bc88927df860e17d81fec3f83fc6df88f4360ce5bbf74e3faaca30b",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/stages/03-plan-the-research/starter/report_agent/model.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "5c30ab86393cc268e00d138f8f6b4c5b2b252933af1b87259ef9e2bd7de644a3",
+      "localizedSha256": "8e2b4ba961c9f3846477e3248ab7603606b6250ac1dce6dd7e2af34d4ee43a96",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/stages/03-plan-the-research/starter/report_agent/planner.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "e9ab440463f79021b2a6a0d676b4aa1721555990168c5d437da967c43d638a42",
+      "localizedSha256": "823b6fb5825c5f16d5a83ad2ffd22c7b083e5c0cc9eab129682ab7979931a6bc",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/stages/03-plan-the-research/tests/test_stage_03.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "42cb7b53b6d4127a51f7aa6f942832ba1b2087ffb1fd6f743b52e85c335d5570",
+      "localizedSha256": "42cb7b53b6d4127a51f7aa6f942832ba1b2087ffb1fd6f743b52e85c335d5570",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/stages/04-write-with-citations/docs/en.md",
+      "project": "research-report-agent",
+      "upstreamSha256": "16cbe9a86c65dcb0adae201a92f6b67c20d6db24033d1b99684667ac27a3c419",
+      "localizedSha256": "b55d32d1798a073c2d58b9c92533721b8b89448a73715bd7b898b59fceff3e4e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/stages/04-write-with-citations/starter/report_agent/citations.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "dd68e5f412d8208110f7294730be4254d7b3e939750245ef08e452a321070459",
+      "localizedSha256": "003b176c1fc64c71a8b92037d2268181546c19162b49fc372d19dc2ae2057b20",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/stages/04-write-with-citations/starter/report_agent/writer.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "80d742b521cca7b514c6e278a080797b3de64943c3830cb1eb201c847c2e8983",
+      "localizedSha256": "94ac12afd7c3ba81a2fddfb35b89730af4134f28c9dcc3b4829f643f1128ea2f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/stages/04-write-with-citations/tests/test_stage_04.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "e070a7d82172f34ee6785e7530777a46425b2e34c0e73b08dc0aa45d1a513619",
+      "localizedSha256": "e070a7d82172f34ee6785e7530777a46425b2e34c0e73b08dc0aa45d1a513619",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/stages/05-verify-every-claim/docs/en.md",
+      "project": "research-report-agent",
+      "upstreamSha256": "7efc2c7a10bd394e9999125290563b9fc4995aa8aee2239d54999052b65574d3",
+      "localizedSha256": "bfbd3cf972e92e3dc926fdd76c9a632b28b8e36dbdfc23facef9c05226ea7ed4",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/stages/05-verify-every-claim/starter/report_agent/critic.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "ecc5d7e956a82fcffb906d02983a4a2d1f806284ade9e1486acbcba57c91dc11",
+      "localizedSha256": "9147b6230566320438847526a374b3be7a1b9686fd8e9fdb20c8fbeb2d4eb42f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/stages/05-verify-every-claim/tests/test_stage_05.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "9c57cb84b5f28cfb30ce7f567e57efa6985322e95728aa96b01a84816b880fff",
+      "localizedSha256": "9c57cb84b5f28cfb30ce7f567e57efa6985322e95728aa96b01a84816b880fff",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/stages/06-publish-the-report/docs/en.md",
+      "project": "research-report-agent",
+      "upstreamSha256": "3e1db814e9fba81f13922f00858ab40a16d3c08b5d970adac23cd34197a6c67f",
+      "localizedSha256": "c6ae7a8cc007a6eb5dc2f7b699d1e76868967c725540b76f9249f3dbd90e4d6e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/stages/06-publish-the-report/starter/report_agent/changes.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "d761372f07a43b51e8fa740545711780683f5c3cb6865570556bf24be26d0e23",
+      "localizedSha256": "b78b3c20f24d907063313ebbb6aea4d6e31d66f8068ddfa70e37eb45986cce39",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/stages/06-publish-the-report/starter/report_agent/pipeline.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "a6d704b5a3cb03e1a7799dd0b69a374bb207442b3178d68257f062b48970357e",
+      "localizedSha256": "3aab6a5cb9f9359b1ffe4074f9adeeede958a23aa0e8ea861696c2d67ef53942",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/stages/06-publish-the-report/starter/report_agent/publish.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "2684ded424ac95a9c7a2d85974190036e9866de4159ad572a26763ce323d53ce",
+      "localizedSha256": "b754eacf9b8ac3be2b0b9c3cd864611c9e8679675150794adc8f9cba410be10c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/stages/06-publish-the-report/starter/viewer/render.ts",
+      "project": "research-report-agent",
+      "upstreamSha256": "9a16f6f1a7af75a55dd3085104819ef58b689f80191772ef70de19254e370451",
+      "localizedSha256": "90f89ce43b1c07f8c0ef80398c09a634b2934cb52fa3aba470cbd3be45ef3539",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/stages/06-publish-the-report/tests/test_stage_06.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "d388d663b435d340ef78ff73ff4c0e24eb128d3268cfea0b39d8f2780c64bc7d",
+      "localizedSha256": "d388d663b435d340ef78ff73ff4c0e24eb128d3268cfea0b39d8f2780c64bc7d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/stages/06-publish-the-report/tests/viewer.test.ts",
+      "project": "research-report-agent",
+      "upstreamSha256": "2b6c54b8bb2a131920c2a8ef8e8fa73f409ef2e7a9bcccaf3ccdb07c72c84409",
+      "localizedSha256": "2b6c54b8bb2a131920c2a8ef8e8fa73f409ef2e7a9bcccaf3ccdb07c72c84409",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/research-report-agent/stages/07-score-the-report/docs/en.md",
+      "project": "research-report-agent",
+      "upstreamSha256": "9669a387263616bbcec25160c91c0cbf058996a07e8be71f6749c9e1dac25a2b",
+      "localizedSha256": "d7550eaca5f86e350a689f2491b987110befebd8c212833e84223deecce34e01",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/stages/07-score-the-report/starter/report_agent/evaluate.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "87a633a509ae13b941c7e52895c6eeff72e4779bba3176a9c682ca5cf4fbeb5b",
+      "localizedSha256": "e4a753d49c4959c390f882063387624a8f2ef805aff85b9e0106c726346242ec",
+      "status": "translated"
+    },
+    {
+      "path": "projects/research-report-agent/stages/07-score-the-report/tests/test_stage_07.py",
+      "project": "research-report-agent",
+      "upstreamSha256": "16f84f46bf5fa86244c85f53c219545f2e3e47df550d52f3421c713d3ef703d3",
+      "localizedSha256": "16f84f46bf5fa86244c85f53c219545f2e3e47df550d52f3421c713d3ef703d3",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/README.md",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "567be2152761bb9ec3a62823a26ba4f525d803da059a71a64cce0e1e3ac08ac0",
+      "localizedSha256": "061a5b1e4acd2d34f2bb171ea06a19c25b9e55f0736af632fa5614662100ce5b",
+      "status": "translated"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/examples/baseline.json",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "21e11c649064df99b98afe4ffc00aec85ede8e4ba3177f61a3d77b5ce849082d",
+      "localizedSha256": "21e11c649064df99b98afe4ffc00aec85ede8e4ba3177f61a3d77b5ce849082d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/examples/candidate.json",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "af23a0ca4ac185cb91a57efbf59c44797f8ef71e54214584c9846eb84a737bcc",
+      "localizedSha256": "af23a0ca4ac185cb91a57efbf59c44797f8ef71e54214584c9846eb84a737bcc",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/examples/judgments.json",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "f6bb9c22cddd37b4bec659ea7e7d15e8dffdae2b1645f8ea58fc748cc52efd62",
+      "localizedSha256": "f6bb9c22cddd37b4bec659ea7e7d15e8dffdae2b1645f8ea58fc748cc52efd62",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/media/output.gif",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "38e1d2ebfa767173caf7b603592f9244c1b9b86f8bd554a6657f8953068434a1",
+      "localizedSha256": "38e1d2ebfa767173caf7b603592f9244c1b9b86f8bd554a6657f8953068434a1",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/media/output.json",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "9db9fb0de9fa12da7f4ef1b155a71942d17c8af123d05b1bf91df49902d8ee1b",
+      "localizedSha256": "9db9fb0de9fa12da7f4ef1b155a71942d17c8af123d05b1bf91df49902d8ee1b",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/media/output.png",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "22147b1c9367378a9a53bdf63e72cab1a373b5bde99335d7ce1c9b38fac30a4e",
+      "localizedSha256": "22147b1c9367378a9a53bdf63e72cab1a373b5bde99335d7ce1c9b38fac30a4e",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/media/run.gif",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "eb27e29302e72bb132e6fb0a46c4a1dbe848e8f32f068fe1aff38bd99ad86d97",
+      "localizedSha256": "eb27e29302e72bb132e6fb0a46c4a1dbe848e8f32f068fe1aff38bd99ad86d97",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/media/run.json",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "f81a99652f07f3155de004b6a232a08d6eeef330bedb8622883d39265bbb862e",
+      "localizedSha256": "f81a99652f07f3155de004b6a232a08d6eeef330bedb8622883d39265bbb862e",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/media/run.png",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "e8093247f3a6bbc3242a1069ea73fa5fea72aaf91fd080f5f35d9b0456b303b9",
+      "localizedSha256": "e8093247f3a6bbc3242a1069ea73fa5fea72aaf91fd080f5f35d9b0456b303b9",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/project.json",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "f7554882ed64a7fc8c7d00e6f68cff9465a7807dcb0f3dd85302625da1bf75c0",
+      "localizedSha256": "fb286176e0bf92cc2982dd6e284b9200922f975d47f78a6e429cf17335599c40",
+      "status": "translated"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/solution/cli.py",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "8ad4be239bbfb7231d7ec85cfeb0f0b95f30dc8bbbb4928150dd753d2b34fc01",
+      "localizedSha256": "e529b3ed004cd4e76d305349ce4ba04162e3c5f30aff3cefb44317b5c04ea4a5",
+      "status": "translated"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/solution/demo.py",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "f7f62fdea6518650a9e7e493322e6074e9c7952afade02669b1d327a998bdda2",
+      "localizedSha256": "f7f62fdea6518650a9e7e493322e6074e9c7952afade02669b1d327a998bdda2",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/solution/main.py",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "26761a81e91e89e4825b2a853e31a4a94dcc40d7d90249d668cc275b9e502b8d",
+      "localizedSha256": "26761a81e91e89e4825b2a853e31a4a94dcc40d7d90249d668cc275b9e502b8d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/stages/01-validate-rankings/docs/en.md",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "66bc538f1272af29fdc5f7a823faaa52850effb435ca54392ca821f88f475376",
+      "localizedSha256": "22713a579a36224a3c9c65dd779acad19ea8cf31ba1d886550d783d14a8a671f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/stages/01-validate-rankings/starter/cli.py",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "8ad4be239bbfb7231d7ec85cfeb0f0b95f30dc8bbbb4928150dd753d2b34fc01",
+      "localizedSha256": "e529b3ed004cd4e76d305349ce4ba04162e3c5f30aff3cefb44317b5c04ea4a5",
+      "status": "translated"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/stages/01-validate-rankings/starter/main.py",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "4d50aae176743ff15f3ca22af966354d4cb80a8d196df8c59313e030a7235cff",
+      "localizedSha256": "4aced7967e895de61035e438ec27ea55d8a45795962a92765eec919ef6a4d7b2",
+      "status": "translated"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/stages/01-validate-rankings/tests/test_stage_01.py",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "211740710e55fb97a9dccf9a3dd59d2418bfc8d9d4220a24edd44572e083d394",
+      "localizedSha256": "211740710e55fb97a9dccf9a3dd59d2418bfc8d9d4220a24edd44572e083d394",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/stages/02-precision-and-recall/docs/en.md",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "6a03401c28acecdafc03aad9e449934dc41cb492f57b9c43ed4a6c70a5c08679",
+      "localizedSha256": "54bd973b64a4c5769304a8882cf02c41e7b109dd9518ba25163afe064212ed19",
+      "status": "translated"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/stages/02-precision-and-recall/starter/STAGE.md",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "de87d556ff420651ca3f56779d9ccc5ad04b3d08f79de33927207ae35b0562c4",
+      "localizedSha256": "1506e1644bc235631443acec246670e86aeb7e08d63501d31be94b7c13eaaa8f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/stages/02-precision-and-recall/tests/test_stage_02.py",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "9b04d6574db217ad4ead99f87db2424fc7bced37f52ad52463dc4660d674aced",
+      "localizedSha256": "9b04d6574db217ad4ead99f87db2424fc7bced37f52ad52463dc4660d674aced",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/stages/03-rank-sensitive-metrics/docs/en.md",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "12dfe33dcf2e1025b51f146d038915fdc603cdc0970dc53e1c2d057ac06b7adb",
+      "localizedSha256": "38fe7859e3fccc293dfcf0f1aba43327621bbee5adad5b34bd5bad13299ea586",
+      "status": "translated"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/stages/03-rank-sensitive-metrics/starter/STAGE.md",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "de87d556ff420651ca3f56779d9ccc5ad04b3d08f79de33927207ae35b0562c4",
+      "localizedSha256": "1506e1644bc235631443acec246670e86aeb7e08d63501d31be94b7c13eaaa8f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/stages/03-rank-sensitive-metrics/tests/test_stage_03.py",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "6c8bff39d8507cd8dc0ce16d41f68bf33abb9baee5e60fef87a7c5f96b497787",
+      "localizedSha256": "6c8bff39d8507cd8dc0ce16d41f68bf33abb9baee5e60fef87a7c5f96b497787",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/stages/04-compare-systems/docs/en.md",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "e0db232df285e343a8fa0e69a30506cb05484423a5b296e73e76f226efb35c7e",
+      "localizedSha256": "0a5b08f806e74edb6abf0929f5ccbbab5be58fd73dd610354d21576419acaf21",
+      "status": "translated"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/stages/04-compare-systems/starter/STAGE.md",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "de87d556ff420651ca3f56779d9ccc5ad04b3d08f79de33927207ae35b0562c4",
+      "localizedSha256": "1506e1644bc235631443acec246670e86aeb7e08d63501d31be94b7c13eaaa8f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/stages/04-compare-systems/tests/test_query_delta.py",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "7abfd887ec7a33dbff96367fcf60d35fe2e8710f14fc8e8bbcc5fddd4c7d73e9",
+      "localizedSha256": "7abfd887ec7a33dbff96367fcf60d35fe2e8710f14fc8e8bbcc5fddd4c7d73e9",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/retrieval-evaluation-lab/stages/04-compare-systems/tests/test_stage_04.py",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "060168f3fd1a902d4208817e56282b6b28027b74ee3eba77fd63a2aa4ea305ee",
+      "localizedSha256": "060168f3fd1a902d4208817e56282b6b28027b74ee3eba77fd63a2aa4ea305ee",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "site/figures/projects/rag-freshness-pipeline.js",
+      "project": "rag-freshness-pipeline",
+      "upstreamSha256": "ed4dfc615ffcaeb66758f36ad6e627aed4a105fe2aa917d3675a8a99f3bdddc5",
+      "localizedSha256": "fad653207dec50fdcc4c9706ccff47ccf545d799ed3c1556503d377681068d51",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/report-judge.js",
+      "project": "report-judge",
+      "upstreamSha256": "4c1ffb845f34acef7834c22bb695cdc734a2acfcdab1239229205149f4ca538a",
+      "localizedSha256": "f9cf0f4c8102d7e30626b7902b22ca95f9ae3dbc4c8d16a977a6b0d1a86f55df",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/research-report-agent.js",
+      "project": "research-report-agent",
+      "upstreamSha256": "91993e1461344350f5832ebe6b5cfa44c9169aee28dcd93aff3bf8f9528625e6",
+      "localizedSha256": "384c97a43bd904a6f4bb5ff17b0af60a16e68785307966dcf0bdea7d44000f76",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/retrieval-evaluation-lab.js",
+      "project": "retrieval-evaluation-lab",
+      "upstreamSha256": "7540b2c39990354ce31250742aa2562681bfc80a3bca0bd7e58cc93bdbe0c936",
+      "localizedSha256": "4cf9ee60687a4620cf743a93be0f0878f96a128f804c9ce2ffef18aae2f69ffb",
+      "status": "translated"
     }
   ],
   "pendingProjectMedia": [
@@ -9784,6 +11076,54 @@
         "projects/prompt-regression-tester/media/run.json",
         "projects/prompt-regression-tester/media/run.png"
       ]
+    },
+    {
+      "project": "rag-freshness-pipeline",
+      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器布局与全部动画状态验收尚未完成",
+      "sourceFiles": [
+        "projects/rag-freshness-pipeline/media/output.gif",
+        "projects/rag-freshness-pipeline/media/output.json",
+        "projects/rag-freshness-pipeline/media/output.png",
+        "projects/rag-freshness-pipeline/media/run.gif",
+        "projects/rag-freshness-pipeline/media/run.json",
+        "projects/rag-freshness-pipeline/media/run.png"
+      ]
+    },
+    {
+      "project": "report-judge",
+      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器布局与全部动画状态验收尚未完成",
+      "sourceFiles": [
+        "projects/report-judge/media/output.gif",
+        "projects/report-judge/media/output.json",
+        "projects/report-judge/media/output.png",
+        "projects/report-judge/media/run.gif",
+        "projects/report-judge/media/run.json",
+        "projects/report-judge/media/run.png"
+      ]
+    },
+    {
+      "project": "research-report-agent",
+      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器布局与全部动画状态验收尚未完成",
+      "sourceFiles": [
+        "projects/research-report-agent/media/output.gif",
+        "projects/research-report-agent/media/output.json",
+        "projects/research-report-agent/media/output.png",
+        "projects/research-report-agent/media/run.gif",
+        "projects/research-report-agent/media/run.json",
+        "projects/research-report-agent/media/run.png"
+      ]
+    },
+    {
+      "project": "retrieval-evaluation-lab",
+      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器布局与全部动画状态验收尚未完成",
+      "sourceFiles": [
+        "projects/retrieval-evaluation-lab/media/output.gif",
+        "projects/retrieval-evaluation-lab/media/output.json",
+        "projects/retrieval-evaluation-lab/media/output.png",
+        "projects/retrieval-evaluation-lab/media/run.gif",
+        "projects/retrieval-evaluation-lab/media/run.json",
+        "projects/retrieval-evaluation-lab/media/run.png"
+      ]
     }
   ],
   "projectTranslationBoundary": "已登记项目的 README、存在的 API 文档、阶段正文、起始提示、展示型元数据、适用源码说明与实际交互图已汉化。机器接口、输入样本、错误值、状态枚举和测试断言保留；原始录屏未改写。内容完成与实际运行验证分开登记，交互图测试不替代原生执行或浏览器视觉验收。",
@@ -10023,6 +11363,46 @@
       "kind": "learner-workspace-roundtrip",
       "status": "passed-on-new-batch-owned-workspace",
       "receipt": "docs/validation/2026-10-07-batch16.json",
+      "actualInitialTests": 5,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
+    },
+    {
+      "project": "rag-freshness-pipeline",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch17.json",
+      "actualInitialTests": 5,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
+    },
+    {
+      "project": "report-judge",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch17.json",
+      "actualInitialTests": 5,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
+    },
+    {
+      "project": "research-report-agent",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch17.json",
+      "actualInitialTests": 19,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
+    },
+    {
+      "project": "retrieval-evaluation-lab",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch17.json",
       "actualInitialTests": 5,
       "expectedFailureObserved": true,
       "reinitializationPreservesEdit": true,
