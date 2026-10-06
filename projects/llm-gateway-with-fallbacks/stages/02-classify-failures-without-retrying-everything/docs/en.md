@@ -1,50 +1,50 @@
-# Classify failures without retrying everything
+# 对故障分类，避免无差别重试
 
-> Separate a repairable outage from a broken request.
+> 区分可以恢复的服务故障与有问题的请求。
 
 **Type:** Build
 **Languages:** Go
-**Stage:** 2 of 4
-**Prerequisites:** Stage 1 and HTTP status-code classes.
-**Time:** ~2 hours
+**Stage:** 第 2 阶段，共 4 阶段
+**Prerequisites:** 完成第 1 阶段，并了解 HTTP 状态码分类。
+**Time:** 约 2 小时
 
-## What you build
+## 构建目标
 
-Implement `ClassifyStatus(status)` with three outcomes. A 2xx response succeeds; 429 and 5xx permit fallback; all other valid codes are terminal. Integers outside 100 through 599 are invalid.
+实现 `ClassifyStatus(status)`，产生三类结果：2xx 响应成功；429 和 5xx 允许故障切换；其余有效状态码终止路由。小于 100 或大于 599 的整数无效。
 
-A 401 usually means the configured credential needs repair. Sending the same request to several providers can hide that mistake, so this project stops. A 503 indicates that a provider cannot serve the request right now, so another configured provider may help.
+401 通常意味着配置的凭据需要修正。把相同请求继续发送给多个服务商可能掩盖这个错误，因此本项目选择停止。503 表示服务商暂时无法处理请求，此时尝试另一个已配置服务商可能有效。
 
-## Worked example
+## 示例推演
 
-Follow statuses `[503, 200]`: classify the first as `retry`, then the second as `success`. Follow `[401, 200]`: the 401 is `terminal` and the second provider is never contacted. A 307 is also terminal because the request layer refuses redirects.
+跟踪状态序列 `[503, 200]`：先将第一个分类为 `retry`，再将第二个分类为 `success`。对于 `[401, 200]`，401 被分类为 `terminal`，不会联系第二个服务商。307 同样终止，因为请求层拒绝重定向。
 
-This routing policy visits each provider at most once. It does not sleep for `Retry-After`, retry the same endpoint, or promise that a timed-out generation was never billed.
+此路由策略最多访问每个服务商一次，不等待 `Retry-After`，不重试同一端点，也不保证超时的生成从未计费。
 
 ```figure
 pj-llm-gateway-with-fallbacks-2
 ```
 
-## Implement the contract
+## 实现契约
 
 ```go
 func ClassifyStatus(status int) (string, error)
 ```
 
-Validate the numeric range first, then test success, then the two retry conditions. Do not use `status >= 400` as the retry rule: it would include malformed requests and authentication failures.
+先校验数值范围，再检查成功状态，最后检查两个允许重试的条件。不要用 `status >= 400` 作为重试规则，否则会把格式错误的请求和认证失败也包括进来。
 
-## Run your work
+## 运行你的实现
 
-From the repository root, initialize once; the grader preserves existing workspace files:
+从仓库根目录初始化一次；评分器会保留工作区中已有的文件：
 
 ```bash
 python3 scripts/project_test.py llm-gateway-with-fallbacks --init /tmp/llm-gateway-with-fallbacks-work
 python3 scripts/project_test.py llm-gateway-with-fallbacks --stage 2 --path /tmp/llm-gateway-with-fallbacks-work --strict
 ```
 
-Your implementation belongs in `stage2.go` in that workspace. Provided adapters call those learner functions; they do not import the reference solution. Stage tests include cases separate from the Orchard demonstration.
+在该工作区的 `stage2.go` 中编写实现。随附适配器调用学习者实现的函数，不会导入参考解答。阶段测试包含独立于 Orchard 演示的用例。
 
-## Inspect and extend
+## 检查与扩展
 
-Predict the outcomes for 204, 301, 408, 429, 500 and 600. In this policy, 408 is terminal. If you choose to retry it in a future extension, write the new contract and side-effect assumptions before changing the implementation.
+预测 204、301、408、429、500 和 600 的结果。本策略中 408 会终止路由。将来扩展为允许重试时，应先写下新契约及副作用假设，再修改实现。
 
-[Go standard-library reference](https://pkg.go.dev/context). The runnable core uses only Go's standard library. External model calls are optional and do not run during ordinary grading.
+[Go 标准库参考](https://pkg.go.dev/context)。可运行核心仅使用 Go 标准库。外部模型调用为可选项，常规评分不会执行。

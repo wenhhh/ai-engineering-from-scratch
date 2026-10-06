@@ -45,9 +45,9 @@ func demo() error {
 	return nil
 }
 func run() error {
-	configPath := flag.String("config", "", "provider JSON configuration")
-	requestPath := flag.String("request", "", "non-streaming JSON request file")
-	listen := flag.String("listen", "", "loopback bind address, for example 127.0.0.1:8088")
+	configPath := flag.String("config", "", "服务商 JSON 配置")
+	requestPath := flag.String("request", "", "非流式 JSON 请求文件")
+	listen := flag.String("listen", "", "回环绑定地址，例如 127.0.0.1:8088")
 	flag.Parse()
 	if *configPath == "" {
 		if *requestPath != "" || *listen != "" {

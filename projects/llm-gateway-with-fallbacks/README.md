@@ -1,15 +1,15 @@
-# LLM Gateway With Fallbacks
+# 支持故障切换的 LLM 网关（LLM Gateway With Fallbacks）
 
-Build a local non-streaming HTTP proxy with real provider fallback, per-provider environment credentials, response limits, and one overall deadline. Verify the complete wire path with loopback servers.
+构建本地非流式 HTTP 代理，实现服务商故障切换、各服务商独立的环境变量凭据、响应大小限制，以及统一的总期限。通过回环服务器验证完整的 HTTP 通信链路。
 
-Go 1.22 or later, standard library only. Four stages, about eight hours. You need structs, slices, callbacks, errors and basic JSON; the stage prerequisites link to the relevant curriculum. Start with the offline example before connecting a provider.
+需要 Go 1.22 或更新版本，仅使用标准库。共四个阶段，预计约八小时。你需要掌握结构体、切片、回调、错误处理和基本 JSON；各阶段的先修要求链接到相关课程。连接服务商之前，先运行离线示例。
 
-## Build it
+## 动手构建
 
-1. [Validate provider endpoints](stages/01-validate-provider-endpoints/docs/en.md)
-2. [Classify failures without retrying everything](stages/02-classify-failures-without-retrying-everything/docs/en.md)
-3. [Send one bounded HTTP request](stages/03-send-one-bounded-http-request/docs/en.md)
-4. [Route with a total-attempt budget](stages/04-route-with-a-total-attempt-budget/docs/en.md)
+1. [校验服务商端点](stages/01-validate-provider-endpoints/docs/en.md)
+2. [对故障分类，避免无差别重试](stages/02-classify-failures-without-retrying-everything/docs/en.md)
+3. [发送一次有界 HTTP 请求](stages/03-send-one-bounded-http-request/docs/en.md)
+4. [在总尝试预算内路由](stages/04-route-with-a-total-attempt-budget/docs/en.md)
 
 ```bash
 python3 scripts/project_test.py llm-gateway-with-fallbacks --init /tmp/llm-gateway-with-fallbacks-work
@@ -17,50 +17,52 @@ python3 scripts/project_test.py llm-gateway-with-fallbacks --stage 1 --path /tmp
 python3 scripts/project_test.py llm-gateway-with-fallbacks --all --solution --strict
 ```
 
-The clean starter fails clearly until you implement the stages. All adapters and fixtures are copied into the learner workspace. The grader calls your workspace functions, including the functions used by the CLI.
+全新的起始代码会明确报错，直到你完成各阶段实现。所有适配器和测试夹具都会复制到学习者工作区。评分器调用工作区中的函数，包括命令行程序使用的函数。
 
-## Run the actual HTTP demo
+## 运行实际 HTTP 演示
 
 ```bash
 cd projects/llm-gateway-with-fallbacks/solution
 go run .
 ```
 
-The demo starts three temporary loopback HTTP servers: a primary returning 503, a backup returning a chat-completions response, and the gateway. An actual request crosses the proxy and both providers, prints `HTTP 200`, `ATTEMPTS 2`, `PROVIDER backup`, then closes every server. Provider answers are authored fixtures; the wire path is real.
+演示启动三个临时回环 HTTP 服务器：返回 503 的主服务商、返回 chat-completions 响应的备用服务商，以及网关。一个实际请求经过代理和两个服务商，打印 `HTTP 200`、`ATTEMPTS 2`、`PROVIDER backup`，然后关闭所有服务器。服务商答案采用人工编写的夹具；HTTP 通信链路实际执行。
 
-## Connect your own providers
+## 连接自己的服务商
 
-Copy `fixtures/providers.example.json` to `/tmp/providers.json` and replace the URLs and model identifiers. Each provider has a unique `name`, `url`, optional `model` override, and optional `key_env` naming an existing environment variable. Omit `key_env` for a local service that needs no key. The example names placeholder models and does not assume they are installed.
+将 `fixtures/providers.example.json` 复制为 `/tmp/providers.json`，替换其中的 URL 和模型标识。每个服务商具有唯一的 `name`、`url`、可选的 `model` 覆盖值，以及可选的 `key_env`，用于指向已存在的环境变量。本地服务不需要密钥时，省略 `key_env`。示例使用占位模型名称，不假定这些模型已经安装。
 
 ```bash
 go run . --config /tmp/providers.json --request fixtures/request.json
 go run . --config /tmp/providers.json --listen 127.0.0.1:8088
 ```
 
-The first command sends your request file and prints a JSON route trace. The second runs a local proxy until you stop it. In another terminal:
+第一条命令发送请求文件并打印 JSON 路由轨迹；第二条命令启动本地代理，直到你将其停止。在另一个终端运行：
 
 ```bash
 curl --fail-with-body http://127.0.0.1:8088/v1/chat/completions -H 'Content-Type: application/json' --data-binary @fixtures/request.json
 ```
 
-Existing clients can use `http://127.0.0.1:8088/v1` as their base URL, with streaming disabled. Caller Authorization headers are discarded; each provider receives only its own configured environment credential. No caller headers are copied. Missing configured keys fail before the first upstream call. Query strings, URL credentials and redirects are refused.
+现有客户端可将 `http://127.0.0.1:8088/v1` 设为基础 URL，并关闭流式输出。调用方的 Authorization 请求头会被丢弃；每个服务商只接收为其单独配置的环境变量凭据。程序不复制任何调用方请求头。缺少已配置的密钥时，在第一次上游调用前失败。查询字符串、URL 内嵌凭据和重定向均被拒绝。
 
-## Contract and limits
+## 契约与限制
 
-`max_attempts` is 1 through 16; each provider is visited at most once. `max_response_bytes` is 1 through 16 MiB. `timeout_ms` is 1 through 5000 and applies to the whole route, including all fallback attempts. Incoming request JSON is limited to one MiB and must be a non-streaming object. Both standalone `Attempt` and `Route` add a five-second deadline when the caller provides none; earlier deadlines still win. Custom transports must honor Go context cancellation.
+`max_attempts` 为 1 至 16，每个服务商最多访问一次。`max_response_bytes` 为 1 字节至 16 MiB。`timeout_ms` 为 1 至 5000，约束整条路由，包括所有故障切换尝试。传入请求 JSON 上限为一 MiB，且必须是非流式对象。单独调用 `Attempt` 或 `Route` 时，若调用方没有设置期限，均添加五秒期限；调用方更早的期限仍优先。自定义传输必须遵守 Go 上下文取消机制。
 
-2xx completes, 429 and 5xx permit fallback, and other HTTP statuses stop. Response overflow stops. A transport error may permit fallback, but cancellation stops immediately. This policy does not repeat calls to the same provider, wait for `Retry-After`, or promise that cancelled generations were not billed.
+2xx 表示完成；429 和 5xx 允许切换到备用服务商；其他 HTTP 状态停止路由。响应超限也会停止。传输错误可能允许切换，但取消必须立即停止。本策略不会重复调用同一服务商，不等待 `Retry-After`，也不保证已取消的生成不被计费。
 
-Successful proxy responses retain the upstream status/body and add `X-Gateway-Attempts` and `X-Gateway-Provider`. Failures become a local 502, or 504 for cancellation, without echoing upstream error bodies. CLI receipts contain endpoint, status, duration and failure kind. The library interfaces are `Endpoints`, `ClassifyStatus`, `Attempt`, `Route`, `RouteConfigured` and `GatewayHandler`.
+成功的代理响应保留上游状态和正文，并添加 `X-Gateway-Attempts` 与 `X-Gateway-Provider`。失败时返回本地 502；取消时返回 504，不回显上游错误正文。命令行凭据包含端点、状态、耗时和故障类别。库接口为 `Endpoints`、`ClassifyStatus`、`Attempt`、`Route`、`RouteConfigured` 和 `GatewayHandler`。
 
-The listening server binds only to loopback and has no client authentication, streaming, shared rate limit, persistent trace store or high-availability claim. Use it as a local integration component. Real loopback tests cover provider authentication separation, overall deadlines, redirects, request/response limits and model rewriting. No external account is needed for grading.
+监听服务器只绑定回环地址，不提供客户端认证、流式输出、共享限流、持久化轨迹存储或高可用保证。将其作为本地集成组件使用。实际回环测试覆盖服务商认证隔离、总期限、重定向、请求与响应上限，以及模型改写。评分不需要任何外部账户。
 
-## Completion evidence
+## 完成证据
 
 ```bash
 python3 scripts/project_test.py llm-gateway-with-fallbacks --all --path /tmp/llm-gateway-with-fallbacks-work --strict --report /tmp/llm-gateway-with-fallbacks-result.json
 ```
 
-Reference passes do not grant a learner certificate. Local reports are unsigned, self-reported evidence. Browser figures calculate from editable inputs; they illustrate the algorithms and do not issue model calls.
+参考实现通过测试不会授予学习者证书。本地报告是未经签名的自报证据。浏览器图表根据可编辑输入计算结果，用于演示算法，不会调用模型。
 
-[Go HTTP package](https://pkg.go.dev/net/http), [Go contexts](https://pkg.go.dev/context), and [JSON decoding](https://pkg.go.dev/encoding/json) describe the standard-library boundaries used here. All sample scenarios and exercises are original.
+[Go HTTP 包](https://pkg.go.dev/net/http)、[Go 上下文](https://pkg.go.dev/context)和 [JSON 解码](https://pkg.go.dev/encoding/json)说明了本项目所用标准库的边界。所有示例场景与练习均为原创。
+
+译注：HTTP 字段、状态、失败类别、示例请求与响应，以及命令行通信记录保留原值；参数帮助已译。回环 HTTP 验证不需要连接真实服务商。

@@ -21,10 +21,10 @@
     return {
       title,
       steps: [
-        { label: "Inspect the boundary", detail },
+        { label: "检查边界", detail },
         {
-          label: "Change the input",
-          detail: "The result below is computed from the current controls.",
+          label: "改变输入",
+          detail: "下方结果根据当前控件值计算。",
         },
       ],
       caption: detail,
@@ -34,13 +34,13 @@
   window.AIFSProjectFigures.register(
     "pj-llm-gateway-with-fallbacks-1",
     config(
-      "Validate provider order",
-      "Only configured endpoints are eligible; duplicate URLs do not create extra attempts.",
+      "校验服务商顺序",
+      "只允许已配置端点；重复 URL 不会带来额外尝试。",
       {
         controls: [
           text(
             "urls",
-            "Comma-separated provider URLs",
+            "服务商 URL（逗号分隔）",
             "https://primary.example/v1/chat/completions, http://127.0.0.1:11434/v1/chat/completions",
           ),
         ],
@@ -73,13 +73,13 @@
           const invalid = rows.some((r) => r[1] === "invalid");
           return {
             summary: invalid
-              ? "Reject the provider list before any request"
-              : `${accepted} distinct providers in input order`,
-            metrics: [{ label: "Eligible", value: invalid ? 0 : accepted }],
+              ? "发送请求前拒绝服务商列表"
+              : `按输入顺序保留 ${accepted} 个不同服务商`,
+            metrics: [{ label: "可用数量", value: invalid ? 0 : accepted }],
             bars: [
-              { label: "Accepted entries", value: accepted, max: rows.length },
+              { label: "已接受条目", value: accepted, max: rows.length },
             ],
-            columns: ["Endpoint", "Decision"],
+            columns: ["端点", "决策"],
             rows,
           };
         },
@@ -89,15 +89,15 @@
   window.AIFSProjectFigures.register(
     "pj-llm-gateway-with-fallbacks-2",
     config(
-      "Classify an observed status",
-      "429 and server errors allow fallback; other errors stop this route.",
+      "对观察到的状态分类",
+      "429 和服务器错误允许故障切换；其他错误停止当前路由。",
       {
-        controls: [number("status", "HTTP status", 503, 0, 650)],
+        controls: [number("status", "HTTP 状态", 503, 0, 650)],
         calculate(v) {
           const kind = classify(v.status);
           return {
             summary: `${v.status} → ${kind}`,
-            metrics: [{ label: "Can fall back", value: kind === "retry" }],
+            metrics: [{ label: "允许故障切换", value: kind === "retry" }],
             bars: ["success", "retry", "terminal", "invalid"].map((label) => ({
               label,
               value: kind === label ? 1 : 0,
@@ -111,45 +111,45 @@
   window.AIFSProjectFigures.register(
     "pj-llm-gateway-with-fallbacks-3",
     config(
-      "Bound response reading",
-      "Byte limits and deadlines are independent. The timing here is a model, not a network measurement.",
+      "限制响应读取",
+      "字节限制与期限分别约束。本图时间来自模拟，不代表网络测量。",
       {
         controls: [
-          text("body", "Response body", '{"answer":"ready"}'),
-          number("limit", "Response byte limit", 24, 1, 128),
-          number("delay", "Modeled response time (ms)", 70, 0, 200),
-          number("deadline", "Remaining deadline (ms)", 100, 1, 200),
+          text("body", "响应正文", '{"answer":"ready"}'),
+          number("limit", "响应字节上限", 24, 1, 128),
+          number("delay", "模拟响应耗时（毫秒）", 70, 0, 200),
+          number("deadline", "剩余期限（毫秒）", 100, 1, 200),
         ],
         calculate(v) {
           const bytes = new TextEncoder().encode(v.body).length;
           const read = Math.min(bytes, v.limit + 1);
-          let summary = "Response accepted";
+          let summary = "响应已接受";
           if (v.delay > v.deadline)
-            summary = "Cancelled before the response completes";
+            summary = "在响应完成前取消";
           else if (bytes > v.limit)
-            summary = "Response rejected: byte limit exceeded";
+            summary = "响应已拒绝：超过字节上限";
           return {
             summary,
             metrics: [
-              { label: "UTF-8 bytes", value: bytes },
-              { label: "Bounded bytes read if complete", value: read },
+              { label: "UTF-8 字节数", value: bytes },
+              { label: "完成时最多读取的字节数", value: read },
             ],
             bars: [
               {
-                label: "Response bytes",
+                label: "响应字节数",
                 value: bytes,
                 max: Math.max(bytes, v.limit),
               },
               {
-                label: "Time consumed",
+                label: "已用时间",
                 value: Math.min(v.delay, v.deadline),
                 max: v.deadline,
               },
             ],
-            columns: ["Limit", "Value"],
+            columns: ["限制", "值"],
             rows: [
-              ["Body read ceiling", v.limit + 1],
-              ["Remaining time", Math.max(0, v.deadline - v.delay)],
+              ["正文读取上限", v.limit + 1],
+              ["剩余时间", Math.max(0, v.deadline - v.delay)],
             ],
           };
         },
@@ -159,18 +159,18 @@
   window.AIFSProjectFigures.register(
     "pj-llm-gateway-with-fallbacks-4",
     config(
-      "Share one deadline across fallbacks",
-      "Simulate ordered observed responses; each attempt spends the same overall time budget.",
+      "所有故障切换共享同一期限",
+      "模拟按顺序观察到的响应；每次尝试都消耗同一个总时间预算。",
       {
         controls: [
           text(
             "providers",
-            "Provider observations JSON",
+            "服务商观察记录 JSON",
             '[{"status":503,"ms":35,"bytes":40},{"status":200,"ms":50,"bytes":90}]',
           ),
-          number("attempts", "Maximum attempts", 2, 1, 5),
-          number("deadline", "Total deadline (ms)", 65, 1, 250),
-          number("limit", "Maximum response bytes", 128, 1, 256),
+          number("attempts", "最大尝试次数", 2, 1, 5),
+          number("deadline", "总期限（毫秒）", 65, 1, 250),
+          number("limit", "最大响应字节数", 128, 1, 256),
         ],
         calculate(v) {
           const providers = JSON.parse(v.providers);
@@ -214,13 +214,13 @@
             }
           }
           return {
-            summary: `${state} after ${attempts} attempts and ${elapsed} ms`,
-            metrics: [{ label: "Time remaining", value: v.deadline - elapsed }],
+            summary: `${state}：经过 ${attempts} 次尝试，耗时 ${elapsed} 毫秒`,
+            metrics: [{ label: "剩余时间", value: v.deadline - elapsed }],
             bars: [
-              { label: "Spent milliseconds", value: elapsed, max: v.deadline },
-              { label: "Attempts", value: attempts, max: v.attempts },
+              { label: "已用毫秒数", value: elapsed, max: v.deadline },
+              { label: "尝试次数", value: attempts, max: v.attempts },
             ],
-            columns: ["Attempt", "Outcome", "Elapsed ms", "Remaining ms"],
+            columns: ["尝试", "结果", "已用毫秒", "剩余毫秒"],
             rows,
           };
         },
