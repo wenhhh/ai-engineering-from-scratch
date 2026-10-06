@@ -1,4 +1,4 @@
-"""Compare JSON ranking runs against graded judgments with query-level deltas."""
+"""根据分级标注比较 JSON 排名结果，并返回查询级差值。"""
 
 import argparse, json
 from pathlib import Path
