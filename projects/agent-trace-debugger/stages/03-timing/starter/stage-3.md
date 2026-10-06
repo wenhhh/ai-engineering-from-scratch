@@ -1,1 +1,1 @@
-Implement stage 3: Separate work time from waiting time. Keep earlier behavior passing.
+实现第 3 阶段：区分自身耗时与等待时间。保持先前阶段的测试通过。

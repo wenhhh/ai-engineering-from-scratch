@@ -1,1 +1,1 @@
-Implement stage 1: Read a JSONL trace. Keep earlier behavior passing.
+实现第 1 阶段：读取 JSONL 追踪记录。保持先前阶段的测试通过。

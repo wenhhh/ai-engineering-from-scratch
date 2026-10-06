@@ -1,54 +1,54 @@
-# Render an inspectable timeline
+# 渲染可检查的时间线（Render an inspectable timeline）
 
-Stage 4 of 4. Read the [project prerequisites](../../../README.md) before starting; this stage builds on the preceding contracts.
+第 4 阶段，共 4 阶段。开始前阅读[项目先修要求](../../../README.md)，本阶段在前述契约基础上继续构建。
 
-## What changes
+## 本阶段的变化（What changes）
 
-Generate a standalone HTML timeline with one row per span, scaled bars and error coloring. Escape span names before inserting them into markup. Include own time, total time, wall time, tokens and error count. Empty traces still produce a readable artifact. The output is a local static report and does not load third-party scripts.
+生成独立 HTML 时间线，每个跨度占一行，用按比例缩放的条形和错误颜色展示。跨度名称插入 HTML 前必须转义。报告包含自身耗时、总耗时、总历时、词元数和错误数。空追踪也应生成可读成果。输出为本地静态报告，不加载第三方脚本。
 
-The boundary for this stage is `render`. Keep earlier stage behavior intact: the final grader runs every stage against the same workspace.
+本阶段的实现边界为 `render`。保留先前阶段的行为；最终评分器会针对同一工作区运行所有阶段测试。
 
-## Work through one concrete case
+## 推演一个具体案例（Work through one concrete case）
 
-The supplied baseline and changed trace both have 100 ms wall time. The changed model span spends 200 additional tokens and fails. Looking only at total latency would conceal that regression.
+配套基准与变更后追踪的总历时都为 100 ms。变更后的模型跨度额外消耗 200 个词元，并且执行失败。仅观察总延迟会掩盖这次回归。
 
 ```figure
 pj-agent-trace-debugger-4
 ```
 
-Change the lab inputs and calculate the result before reading its metrics. The figure computes from those inputs; the implementation tests below remain the source of completion evidence.
+修改交互实验的输入，在查看指标之前先自行计算结果。图表根据输入进行计算；完成证据仍应来自下方针对实际实现的测试。
 
-## Implement the contract
+## 实现契约（Implement the contract）
 
-Implement `render` in your workspace `main.ts`. Read the exported types in the reference only after attempting the contract. Preserve the starter's public names so tests can call your implementation. Return structured values instead of printing inside the core function; the CLI prints the final result.
+在工作区 `main.ts` 中实现 `render`。先尝试完成契约，再查看参考实现的导出类型。保留起始代码中的公开名称，方便测试调用你的实现。核心函数返回结构化值，不直接打印；最终结果由命令行程序输出。
 
-Use the [public API contract](../../../API.md) and the typed starter signatures. Return values from core functions and let the supplied driver own file input, argument parsing and presentation.
+依据[公开 API 契约](../../../API.md)和起始代码中的类型签名实现。核心函数负责返回值，文件读取、参数解析和结果展示交给配套驱动程序。
 
-The CLI analyzes each input independently, then subtracts matching aggregate metrics. Escape span names before embedding them in HTML, and keep the JSON receipt for automated comparisons.
+命令行程序分别分析每份输入，再对对应的汇总指标求差。跨度名称嵌入 HTML 前必须转义，同时保留 JSON 结果记录供自动比较。
 
-## Verify and inspect
+## 验证并检查（Verify and inspect）
 
-From the repository root, initialize once with `python3 scripts/project_test.py agent-trace-debugger --init learning-artifacts/agent-trace-debugger`. Then grade cumulatively:
+从仓库根目录执行一次初始化：`python3 scripts/project_test.py agent-trace-debugger --init learning-artifacts/agent-trace-debugger`。随后进行累计评分：
 
 ```bash
 python3 scripts/project_test.py agent-trace-debugger --stage 4 --path learning-artifacts/agent-trace-debugger --strict
 ```
 
-A fresh workspace should fail until you implement the contract. After every stage is complete, run your actual artifact from the supplied sample:
+新工作区在契约实现前应当测试失败。完成全部阶段后，用配套样本运行你实际构建的成果：
 
 ```bash
 cd learning-artifacts/agent-trace-debugger
 node cli.ts --input samples/trace.jsonl --baseline samples/before.jsonl --output trace.html --json trace.json
 ```
 
-## Investigate the failure boundary
+## 探查失效边界（Investigate the failure boundary）
 
-Add a span named <script>alert(1)</script>. It must be visible as text while the token/error delta remains numeric.
+加入一个名为 <script>alert(1)</script> 的跨度。它必须以文本形式显示，词元与错误数的差值仍保持数值类型。
 
-Input is the documented JSONL Span contract, not a native OTLP export. Tokens must be exclusive per-span usage. Cross-machine clocks must be normalized before import.
+本阶段核心输入采用文档定义的 JSONL Span 契约，不能直接把原生 OTLP 导出交给核心解析器。每个跨度的词元数只计算自身用量，跨机器时钟须在导入前归一化。译注：配套命令行已通过 --format otlp 提供有限的 JSON 转换入口，具体范围见 API 文档；它并不改变核心解析器的输入契约。
 
 
-## References
+## 参考资料（References）
 
-[OpenTelemetry traces concepts](https://opentelemetry.io/docs/concepts/signals/traces/)
-[Node test runner](https://nodejs.org/api/test.html)
+[OpenTelemetry 追踪概念](https://opentelemetry.io/docs/concepts/signals/traces/)
+[Node 测试运行器](https://nodejs.org/api/test.html)

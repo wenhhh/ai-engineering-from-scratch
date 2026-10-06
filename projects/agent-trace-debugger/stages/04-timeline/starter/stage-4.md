@@ -1,1 +1,1 @@
-Implement stage 4: Render an inspectable timeline. Keep earlier behavior passing.
+实现第 4 阶段：渲染可检查的时间线。保持先前阶段的测试通过。

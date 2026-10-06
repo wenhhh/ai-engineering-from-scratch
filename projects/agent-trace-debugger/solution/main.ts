@@ -1,8 +1,8 @@
 /*
- * Agent Trace Debugger reference implementation.
- * Follow stages in projects/agent-trace-debugger/stages/.
- * The demo is deterministic and requires no provider credentials.
- * Protocol references are listed in the project README.
+ * 智能体追踪调试器参考实现。
+ * 按 projects/agent-trace-debugger/stages/ 中的阶段逐步学习。
+ * 演示使用确定性样本，无须服务商凭据。
+ * 协议来源见项目 README；参考解答通过不代表学习者完成。
  */
 import { pathToFileURL } from "node:url";
 import path from "node:path";
@@ -120,11 +120,11 @@ export function render(spans: Span[]): string {
   const start = Math.min(0, ...spans.map((s) => s.start));
   const end = Math.max(1, ...spans.map((s) => s.end));
   return (
-    `<!doctype html><meta charset="utf-8"><title>Agent trace</title><style>body{font:15px system-ui;max-width:1000px;margin:40px auto;background:#10151c;color:#e8edf5}article{margin:12px 0}.track{height:18px;background:#263344}.bar{height:100%;background:#59b7b2}.error{background:#e78284}pre{white-space:pre-wrap}</style><h1>Agent trace</h1><p>${report.wallTime} ms wall time | ${report.totalTokens} tokens | ${report.errors.length} errors</p>` +
+    `<!doctype html><meta charset="utf-8"><title>Agent trace · 智能体追踪</title><style>body{font:15px system-ui;max-width:1000px;margin:40px auto;background:#10151c;color:#e8edf5}article{margin:12px 0}.track{height:18px;background:#263344}.bar{height:100%;background:#59b7b2}.error{background:#e78284}pre{white-space:pre-wrap}</style><h1>智能体追踪（Agent trace）</h1><p>${report.wallTime} ms wall time（总历时） | ${report.totalTokens} tokens（词元） | ${report.errors.length} errors（错误）</p>` +
     report.rows
       .map(
         (s) =>
-          `<article><b>${escape(s.name)}</b> <small>${s.exclusive} ms own / ${s.inclusive} ms total</small><div class="track"><div class="bar ${s.status === "error" ? "error" : ""}" style="margin-left:${(100 * (s.start - start)) / (end - start)}%;width:${(100 * s.inclusive) / (end - start)}%"></div></div></article>`,
+          `<article><b>${escape(s.name)}</b> <small>${s.exclusive} ms own（自身耗时） / ${s.inclusive} ms total（总耗时）</small><div class="track"><div class="bar ${s.status === "error" ? "error" : ""}" style="margin-left:${(100 * (s.start - start)) / (end - start)}%;width:${(100 * s.inclusive) / (end - start)}%"></div></div></article>`,
       )
       .join("")
   );

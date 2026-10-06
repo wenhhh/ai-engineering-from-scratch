@@ -1,19 +1,19 @@
-# Agent Trace Debugger
+# 智能体追踪调试器（Agent Trace Debugger）
 
-A before-and-after regression report that explains overlap, own time and failed-token spending.
+生成前后对照的回归报告，解释时间区间重叠、自身耗时，以及失败调用消耗的词元。
 
-Node 22.18+ and Python 3 for the grader; TypeScript objects, arrays, Map, sorting and interval arithmetic. The core uses standard libraries. The grader checks your selected workspace; it never fills in missing behavior from the reference.
+需要 Node 22.18+，评分器还需要 Python 3；应掌握 TypeScript 对象、数组、Map、排序和区间运算。核心使用标准库。评分器只检查你指定的工作区，不会借用参考实现来补全缺失功能。
 
-## Build and run your version
+## 构建并运行自己的版本（Build and run your version）
 
-From the repository root, initialize once. A fresh starter fails intentionally.
+在仓库根目录执行一次初始化。起始代码尚未实现所需功能，因此新工作区的测试预期失败。
 
 ```bash
 python3 scripts/project_test.py agent-trace-debugger --init learning-artifacts/agent-trace-debugger
 python3 scripts/project_test.py agent-trace-debugger --stage 1 --path learning-artifacts/agent-trace-debugger --strict
 ```
 
-Implement each stage, then run the cumulative grader and the supplied input driver:
+依次实现各阶段，再运行累计评分器和配套输入驱动程序：
 
 ```bash
 python3 scripts/project_test.py agent-trace-debugger --all --path learning-artifacts/agent-trace-debugger --strict
@@ -21,11 +21,11 @@ cd learning-artifacts/agent-trace-debugger
 node cli.ts --input samples/trace.jsonl --baseline samples/before.jsonl --output trace.html --json trace.json
 ```
 
-The driver and offline samples are provided scaffolding. Its imports resolve to your implementation. Public input types and function signatures live in the starter and [API contract](API.md).
+驱动程序和离线样本属于配套脚手架，其导入指向你的实现。公开输入类型和函数签名见起始代码及 [API 契约](API.md)。
 
-## Inspect the reference separately
+## 单独检查参考实现（Inspect the reference separately）
 
-From the repository root:
+从仓库根目录运行：
 
 ```bash
 python3 scripts/project_test.py agent-trace-debugger --all --solution --strict
@@ -33,37 +33,37 @@ cd projects/agent-trace-debugger/solution
 node cli.ts --input samples/trace.jsonl --baseline samples/before.jsonl --output trace.html --json trace.json
 ```
 
-## Observe the change
+## 观察变化（Observe the change）
 
-The supplied run keeps 100 ms wall time while failed-span tokens rise by 200 and the error count rises by one. The timeline exposes the changed span instead of treating unchanged wall time as unchanged behavior.
+配套样本的总历时仍为 100 ms，但失败跨度的词元消耗增加 200，错误数增加 1。时间线揭示发生变化的跨度，避免把总历时未变误判为行为未变。录屏及其记录文件保留上游英文原始证据，不将其中的时间或输出改写成新一次运行。
 
-Edit a copy of the sample and rerun the command. Keep the input beside the output so someone else can reproduce the result; the supplied samples are authored teaching data.
+修改样本副本后重新执行命令。将输入与输出一起保存，方便其他人复现结果；配套样本是专门编写的教学数据。
 
-## Integration and limits
+## 集成方式与限制（Integration and limits）
 
-Export one Span JSON object per line from your instrumentation and retain trace.json beside trace.html in CI.
+从埋点系统逐行导出 Span JSON 对象，并在持续集成中将 trace.json 与 trace.html 一起保存。
 
-Input is the documented JSONL Span contract or the bounded OTLP JSON adapter described below. Tokens must be exclusive per-span usage. Cross-machine clocks must be normalized before import.
+输入采用文档定义的 JSONL Span 契约，或下文说明的有限 OTLP JSON 适配器。每个跨度的词元数必须只计算该跨度自身的用量。来自不同机器的时钟必须在导入前完成归一化。
 
-## Stages
+## 分阶段构建（Stages）
 
-1. [Read a JSONL trace](stages/01-parse/docs/en.md)
-2. [Validate parent relationships](stages/02-tree/docs/en.md)
-3. [Separate work time from waiting time](stages/03-timing/docs/en.md)
-4. [Render an inspectable timeline](stages/04-timeline/docs/en.md)
+1. [读取 JSONL 追踪记录](stages/01-parse/docs/en.md)
+2. [校验父子关系](stages/02-tree/docs/en.md)
+3. [区分自身耗时与等待时间](stages/03-timing/docs/en.md)
+4. [渲染可检查的时间线](stages/04-timeline/docs/en.md)
 
 
-## Primary references
+## 一手参考资料（Primary references）
 
-[OpenTelemetry traces concepts](https://opentelemetry.io/docs/concepts/signals/traces/)
-[Node test runner](https://nodejs.org/api/test.html)
+[OpenTelemetry 追踪概念](https://opentelemetry.io/docs/concepts/signals/traces/)
+[Node 测试运行器](https://nodejs.org/api/test.html)
 
-## Import OTLP JSON
+## 导入 OTLP JSON（Import OTLP JSON）
 
-`otlp.ts` accepts the resourceSpans/scopeSpans/spans JSON shape. It normalizes nanosecond timestamps with BigInt before converting differences to milliseconds, prefixes span ids with trace ids and reads gen_ai.usage.input_tokens/output_tokens attributes. Missing parents still fail the tree validator; this is a JSON adapter, not a collector or protobuf decoder.
+`otlp.ts` 接受 resourceSpans/scopeSpans/spans 这一 JSON 结构。它先用 BigInt 将纳秒时间戳归一化，再把差值转换为毫秒；以追踪 ID 作为跨度 ID 的前缀，并读取 gen_ai.usage.input_tokens/output_tokens 属性。缺少父节点仍会被树校验器拒绝。该适配器仅处理此处的 JSON 子集，不提供采集器或 protobuf 解码能力。
 
 ```bash
 node cli.ts --format otlp --input samples/otlp.json --output otlp-trace.html --json otlp-trace.json
 ```
 
-The authored export has one 15 ms error span and 60 tokens. Keep token attributes local to each span to avoid double counting.
+编写好的导出样本含一个耗时 15 ms 的错误跨度，共消耗 60 个词元。各跨度的词元属性应只记录自身用量，避免重复计数。

@@ -1,1 +1,1 @@
-Implement stage 2: Validate parent relationships. Keep earlier behavior passing.
+实现第 2 阶段：校验父子关系。保持先前阶段的测试通过。
