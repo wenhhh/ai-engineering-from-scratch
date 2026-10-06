@@ -1,4 +1,4 @@
-"""Score a reproducible recording and optionally compare it with a prior run."""
+"""为可复现响应记录评分，并可与先前运行比较。"""
 
 import argparse
 import hashlib
@@ -113,7 +113,7 @@ def main():
             for b in report["calibration"]["bins"]
         )
         args.html.write_text(
-            '<!doctype html><meta charset="utf-8"><title>Local evaluation</title><h1>Evaluation evidence</h1><table><tr><th>Bin</th><th>Count</th><th>Confidence</th><th>Accuracy</th></tr>'
+            '<!doctype html><meta charset="utf-8"><title>本地模型评估</title><h1>评估证据</h1><table><tr><th>分箱</th><th>样本数</th><th>置信度（Confidence）</th><th>准确率</th></tr>'
             + bars
             + "</table><pre>"
             + html.escape(text)

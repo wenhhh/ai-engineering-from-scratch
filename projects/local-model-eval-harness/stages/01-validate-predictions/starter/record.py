@@ -1,4 +1,5 @@
-"""Record actual latency and structured answers from a local OpenAI-compatible server."""
+"""从本地 OpenAI 兼容服务器记录实际延迟和结构化答案。
+只发送提示词；标签留在本地。模型提示及置信度来源字段保留原值。"""
 
 import argparse
 import json

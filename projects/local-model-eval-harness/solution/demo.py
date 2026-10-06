@@ -1,3 +1,4 @@
+# 合成离线响应夹具，仅用于演示指标，不代表实际模型或硬件基准。
 import json
 from main import *
 
