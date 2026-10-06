@@ -1,5 +1,7 @@
 # 2026-10-06 增量汉化，第 10 批：浏览器智能体与日历专注规划器
 
+> 后续第 11 批已完成 Git 更新日志与 Strands 项目的内容汉化，但 Go 和可选 SDK 运行验证仍有缺口。当前进度以[第 11 批报告](UPSTREAM_SYNC_2026-10-06_BATCH11.md)及同步清单为准；下文保留第 10 批记录。
+
 ## 当前状态
 
 目录 `/workspace/ai-engineering-from-scratch`，分支 `translation/zh-cn-full`。从 `94e36beef91ccb6b9b51ce005f27489f97c6da91` 接续，固定上游仍为 `c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca`；本批未重新抓取或切换上游快照。

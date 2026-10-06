@@ -45,8 +45,6 @@
   ],
   "pendingMCPALessons": [],
   "pendingProjects": [
-    "changelog-writer-from-git",
-    "cloud-agent-with-aws-strands",
     "csv-sql-question-workbench",
     "dataset-split-auditor",
     "desktop-control",
@@ -93,11 +91,12 @@
   "pendingAssessments": [],
   "otherPendingScope": [
     "MCPA 学习路线剩余考试展示枚举及认证目录新增界面文案；机器字段保留，需在渲染层汉化",
-    "剩余 44 个实践项目页面、元数据与各阶段材料",
-    "已译四项目的中文新录屏、共享项目界面及浏览器视觉验收；历史英文记录保留",
+    "剩余 42 个实践项目页面、元数据与各阶段材料",
+    "已译六项目的中文新录屏、共享项目界面及浏览器视觉验收；历史英文记录保留",
+    "Git 更新日志项目的 Go 编译与运行验证，Strands 可选 SDK 验证；见 pendingProjectValidation",
     "新增维护脚本及其说明性注释"
   ],
-  "completionBoundary": "MCPA 第 00—33 课、四套评估共 210 题及主要配套资料已登记汉化；既有第 17 课答案键勘误仍未关闭。前四个实践项目的主体文字、适用展示文案和实际交互图已汉化；剩余 44 个项目、已译项目的中文新录屏、共享界面及维护说明仍待处理。原始英文录屏保持原始证据性质，真实浏览器和生产安全验收未完成。",
+  "completionBoundary": "MCPA 34 课、四套评估共 210 题及主要配套材料已登记汉化；第 17 课答案键勘误仍未关闭。六个实践项目主体文字与实际交互图已汉化，42 个项目仍待处理。Git 更新日志项目缺少 Go 运行验证；Strands 的可选真实 SDK 未验证，四个图的范围外缓存命中问题已有可见说明。历史英文录屏、共享界面及其他验收边界另列。",
   "completedLessonFiles": [
     {
       "path": "certifications/mcpa/lessons/00-mcp-exam-strategy/code/figure.snippet.js",
@@ -1325,42 +1324,43 @@
     }
   ],
   "validation": {
-    "batch": "2026-10-06-10",
-    "status": "passed-with-stated-scope",
-    "nodeTests": 308,
-    "pythonProjectTests": 140,
+    "batch": "2026-10-06-11",
+    "status": "passed-with-explicit-runtime-gaps",
+    "nodeTests": 325,
+    "pythonProjectTests": 151,
     "translatedProjects": [
-      "browser-agent",
-      "calendar-focus-planner"
+      "changelog-writer-from-git",
+      "cloud-agent-with-aws-strands"
     ],
     "projectStages": 8,
-    "referenceStageTestsPerVersion": {
-      "browser-agent": 32,
-      "calendar-focus-planner": 26
-    },
-    "ordinaryCLIRuns": 14,
-    "freshStarterFailureChecks": 2,
-    "reinitPreservesEdits": 2,
-    "referenceCertificateEligibility": false,
-    "newFigureRegressionTests": 18,
-    "newProjectContractRegressionTests": 10,
-    "strictMarkdownFiles": 19,
-    "unchangedPriorContentReceipts": 294,
-    "registeredProjectFileReceipts": 83,
-    "translatedProjectSourceFiles": 29,
-    "retainedOriginalRecordingFiles": 12,
+    "cloudCoreTestsPerVersion": 30,
+    "goStageTestsExecuted": 0,
+    "goStageStatus": "skip-missing-go",
+    "realStrandsSDKTestsExecuted": 0,
+    "strictOptionalExpectedExit": 1,
+    "ordinaryCLIRuns": 8,
+    "callbackComparisonRuns": 2,
+    "callbackCases": 5,
+    "awsArgumentCases": 3,
+    "newFigureRegressionTests": 17,
+    "newProjectContractRegressionTests": 11,
+    "strictMarkdownFiles": 11,
+    "unchangedPriorContentReceipts": 377,
+    "newProjectFileReceipts": 74,
+    "translatedProjectSourceFiles": 30,
+    "retainedOriginalRecordingFiles": 15,
     "phaseStructureLessons": 523,
     "certificationStructureLessons": 67,
-    "logDirectory": ".git/zh-sync-20261006-batch10/",
+    "logDirectory": ".git/zh-sync-20261006-batch11/",
     "limits": [
-      "未执行真实 Chromium/gstack 运行；远端未检测到相关可执行程序，驱动测试采用离线或注入方式",
-      "历史英文录屏和截图未重新录制，日期与日志未改写",
-      "浏览器匹配标签、原始数据样本和错误值保留，程序行为未借翻译修改",
-      "日历只生成本地 JSON、HTML 和 ICS 建议，没有连接账号日历；UTC 时间语义保留",
-      "参考解答通过不代表学习者完成；修改清单哈希后旧评分凭据须重跑，不能伪造迁移",
-      "未逐页进行浏览器排版、窄屏和全部动画状态验收，未运行全量训练、电子书或生产网络集成",
-      "沿用固定上游，未在本批重新抓取或逐条联网核实外部资料",
-      "没有推送 GitHub 或部署网站"
+      "Go 未安装：四个阶段均跳过、零项 Go 测试，没有 Go CLI 或真实仓库读取运行验证。",
+      "Strands SDK 未安装：可选五项 SDK 测试未运行，严格可选模式失败；未调用 AWS 或 Bedrock。",
+      "Python 实际运行环境为本机版本；未另行满足 Git 项目文档所列 Python 3.12+ 环境组合。",
+      "云端交互图范围外缓存命中计数存在上游问题，算法未修改，正文和图注均显示提示。",
+      "历史英文录屏保持原样，本批未制作中文录屏或进行浏览器逐页视觉验收。",
+      "参考解答不构成学习者完成证据；翻译改变 manifestHash，旧评分记录需重跑，不伪造迁移。",
+      "未重建电子书、执行全量训练、验证生产安全或重新核实全部外部事实。",
+      "未安装新依赖，未推送 GitHub，未部署网站。"
     ]
   },
   "pendingAssessmentQuestions": 0,
@@ -1677,86 +1677,120 @@
           "未推送 GitHub 或部署网站"
         ]
       }
+    },
+    {
+      "batch": "2026-10-06-10",
+      "validation": {
+        "batch": "2026-10-06-10",
+        "status": "passed-with-stated-scope",
+        "nodeTests": 308,
+        "pythonProjectTests": 140,
+        "translatedProjects": [
+          "browser-agent",
+          "calendar-focus-planner"
+        ],
+        "projectStages": 8,
+        "referenceStageTestsPerVersion": {
+          "browser-agent": 32,
+          "calendar-focus-planner": 26
+        },
+        "ordinaryCLIRuns": 14,
+        "freshStarterFailureChecks": 2,
+        "reinitPreservesEdits": 2,
+        "referenceCertificateEligibility": false,
+        "newFigureRegressionTests": 18,
+        "newProjectContractRegressionTests": 10,
+        "strictMarkdownFiles": 19,
+        "unchangedPriorContentReceipts": 294,
+        "registeredProjectFileReceipts": 83,
+        "translatedProjectSourceFiles": 29,
+        "retainedOriginalRecordingFiles": 12,
+        "phaseStructureLessons": 523,
+        "certificationStructureLessons": 67,
+        "logDirectory": ".git/zh-sync-20261006-batch10/",
+        "limits": [
+          "未执行真实 Chromium/gstack 运行；远端未检测到相关可执行程序，驱动测试采用离线或注入方式",
+          "历史英文录屏和截图未重新录制，日期与日志未改写",
+          "浏览器匹配标签、原始数据样本和错误值保留，程序行为未借翻译修改",
+          "日历只生成本地 JSON、HTML 和 ICS 建议，没有连接账号日历；UTC 时间语义保留",
+          "参考解答通过不代表学习者完成；修改清单哈希后旧评分凭据须重跑，不能伪造迁移",
+          "未逐页进行浏览器排版、窄屏和全部动画状态验收，未运行全量训练、电子书或生产网络集成",
+          "沿用固定上游，未在本批重新抓取或逐条联网核实外部资料",
+          "没有推送 GitHub 或部署网站"
+        ]
+      }
     }
   ],
   "latestBatch": {
-    "id": "2026-10-06-10",
+    "id": "2026-10-06-11",
     "completedProjects": [
-      "browser-agent",
-      "calendar-focus-planner"
+      "changelog-writer-from-git",
+      "cloud-agent-with-aws-strands"
     ],
     "nextWorkType": "project-translation",
-    "nextWorkItem": "projects/changelog-writer-from-git/README.md",
-    "report": "docs/UPSTREAM_SYNC_2026-10-06_BATCH10.md",
+    "nextWorkItem": "projects/csv-sql-question-workbench/README.md",
+    "report": "docs/UPSTREAM_SYNC_2026-10-06_BATCH11.md",
     "executionValidation": {
       "projects": [
         {
-          "project": "browser-agent",
-          "freshStarterExpectedExit": 1,
-          "freshStarterTests": 6,
+          "project": "changelog-writer-from-git",
+          "starterOutcome": "not-executed-missing-go",
           "reinitializationPreservesEdits": true,
           "referenceCertificateEligible": false
         },
         {
-          "project": "calendar-focus-planner",
-          "freshStarterExpectedExit": 1,
-          "freshStarterTests": 9,
+          "project": "cloud-agent-with-aws-strands",
+          "starterOutcome": "intentional-unimplemented-starter-failure",
           "reinitializationPreservesEdits": true,
           "referenceCertificateEligible": false
         }
       ],
-      "cliRuns": 14,
+      "ordinaryCLIRuns": 8,
+      "callbackComparisonRuns": 2,
+      "callbackCases": 5,
+      "awsArgumentCases": 3,
       "outputs": {
-        "browser-agent/contact": {
-          "fullReceiptAndStdoutByteIdentical": true,
-          "status": "complete"
+        "sample": {
+          "fullJSONBytesEqual": true,
+          "stdoutBytesEqual": true
         },
-        "browser-agent/accessibility": {
-          "fullReceiptAndStdoutByteIdentical": true,
-          "status": "complete"
+        "zero-steps": {
+          "fullJSONBytesEqual": true,
+          "stdoutBytesEqual": true
         },
-        "browser-agent/corrupt-screenshot": {
-          "fullReceiptAndStdoutByteIdentical": true,
-          "status": "screenshot-error"
+        "tiny-output-budget": {
+          "fullJSONBytesEqual": true,
+          "stdoutBytesEqual": true
         },
-        "browser-agent/wrong-origin": {
-          "fullReceiptAndStdoutByteIdentical": true,
-          "status": "blocked"
-        },
-        "browser-agent/budget-exhausted": {
-          "fullReceiptAndStdoutByteIdentical": true,
-          "status": "budget-exhausted"
-        },
-        "calendar-focus-planner/sample": {
-          "planJSONAndICSAndStdoutByteIdentical": true,
-          "htmlEqualAfterDisplayReversal": true,
-          "icsLinesWithin75Bytes": true
-        },
-        "calendar-focus-planner/chinese-text": {
-          "planJSONAndICSAndStdoutByteIdentical": true,
-          "htmlEqualAfterDisplayReversal": true,
-          "icsLinesWithin75Bytes": true
+        "unicode-recording": {
+          "fullJSONBytesEqual": true,
+          "stdoutBytesEqual": true
         }
       },
-      "liveBrowserRun": false,
-      "reason": "No gstack/BROWSE_BIN or Chromium executable detected; fixture and injected-driver tests only."
+      "callbackAndArgumentJSONIdentical": true,
+      "goRuntimeExecuted": false,
+      "realStrandsSDKExecuted": false,
+      "liveAWSCalls": false
     },
-    "referenceStageTestsPerVersion": {
-      "browser-agent": 32,
-      "calendar-focus-planner": 26
+    "contentCounts": {
+      "markdown": 11,
+      "original-recording": 15,
+      "manifest": 2,
+      "preserved-contract": 29,
+      "code-prose": 15
     },
     "sourceCommits": [
       {
-        "commit": "f9aa8ac05f8505f494d4808e99222d26f8aeb963",
-        "subject": "feat(project): translate browser-agent into Chinese"
+        "commit": "13e7848082991b6d6937d72502bb44512a78fc2c",
+        "subject": "feat(project): translate changelog-writer-from-git into Chinese"
       },
       {
-        "commit": "16f573e6f588f845f9ecb1291f998ed19b26a9cc",
-        "subject": "feat(project): translate calendar-focus-planner into Chinese"
+        "commit": "0d8d18cfd1260d4ef9158d4e7853944f5f972ca0",
+        "subject": "feat(project): translate cloud-agent-with-aws-strands into Chinese"
       },
       {
-        "commit": "b60bb8084f39fe88fb9e7217a4e32ac5e6c4680d",
-        "subject": "test(i18n): protect browser and calendar translation contracts"
+        "commit": "2b64296c167745e87dc4d7b59667e79b224e64a8",
+        "subject": "test(i18n): protect changelog and cloud translation contracts"
       }
     ]
   },
@@ -1776,6 +1810,16 @@
         "certifications/mcpa/lessons/17-tool-invocation-lifecycle/code/tests/test_main.py::ToolInvocationLifecycleTests.test_validation_failure_lands_as_is_error_at_execute_stage"
       ],
       "notice": "上游第三题正确索引为第四项，但正文、原解析及测试支持第二项。题面及解析已提示，本轮保留索引和选项顺序，不将自动判分视为语义正确性证据。"
+    },
+    {
+      "id": "cloud-agent-figure-out-of-scope-cache-hits",
+      "status": "unresolved-preserved-with-visible-warning",
+      "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca",
+      "path": "site/figures/projects/cloud-agent-with-aws-strands.js",
+      "scope": "四个阶段共用的简化计算器",
+      "description": "默认输入只将 scope 改为 true，图上 provider 调用数为 0、保留结果为 0，但缓存命中仍为 2。真实 run 的范围校验会在调用 provider 前失败。",
+      "evidence": "site/test_project_translation_batch11.js 与本批隔离回调对照",
+      "localizedNotice": "四份阶段正文及四处图注均说明该原图问题；没有修改算法或将图上计数当作真实执行证据。"
     }
   ],
   "lastProgressDate": "2026-10-06",
@@ -1901,7 +1945,9 @@
     "agent-budget-planner",
     "agent-trace-debugger",
     "browser-agent",
-    "calendar-focus-planner"
+    "calendar-focus-planner",
+    "changelog-writer-from-git",
+    "cloud-agent-with-aws-strands"
   ],
   "completedProjectFiles": [
     {
@@ -3023,6 +3069,524 @@
       "upstreamSha256": "fe209de20d1994cad34cef52a0a9eaaa389f103651fb2b65c32b83738b1f9991",
       "localizedSha256": "671dbe2158d1936fa55aed578270e05d3d4bf2f3cda739bde55b5cdad667d8c5",
       "status": "translated"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/README.md",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "0f3f5d5523baf72938bf632c6de330ce4976d7c8e2a51aca18466edf5b3b2982",
+      "localizedSha256": "266349d80a2712b2cfb1a8f9f6a1ed27bb1e9002ff717a10a1201d465cb04239",
+      "status": "translated"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/media/output.gif",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "d9294e8c069e1ad704ecf80f8c248918cfffc10c0c58ceda97f2c29cef40c855",
+      "localizedSha256": "d9294e8c069e1ad704ecf80f8c248918cfffc10c0c58ceda97f2c29cef40c855",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/media/output.json",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "7bcfbf740dc6662afb934953c46d01690f0cbf942f950463c341288267b20330",
+      "localizedSha256": "7bcfbf740dc6662afb934953c46d01690f0cbf942f950463c341288267b20330",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/media/output.png",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "7def1f76a3bb1a206d981089082049b577e8f6e731ea1099436b515c70229a80",
+      "localizedSha256": "7def1f76a3bb1a206d981089082049b577e8f6e731ea1099436b515c70229a80",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/media/run.gif",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "315b71da6053d7cf2b588138b1e1e41a128e2c4376b04feea2cb4fbb9fe6f846",
+      "localizedSha256": "315b71da6053d7cf2b588138b1e1e41a128e2c4376b04feea2cb4fbb9fe6f846",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/media/run.json",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "863c9f161dfae0b3193fa8b7fc5a7b207962c0d3c0d58a81a6d4a01a843f74f0",
+      "localizedSha256": "863c9f161dfae0b3193fa8b7fc5a7b207962c0d3c0d58a81a6d4a01a843f74f0",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/media/run.png",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "04327df32227e5e8e63f916cdceb5820a6d16c03a60fe20bccb818a1cd0b2fde",
+      "localizedSha256": "04327df32227e5e8e63f916cdceb5820a6d16c03a60fe20bccb818a1cd0b2fde",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/project.json",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "4366722c3e489ee49d564dc7dc9f385a726dbf718e8bf3e5f138879c362503bd",
+      "localizedSha256": "1f8cdd1e15fa46b5decbe673e4557cd1ba09f836b641b778c79a1fd094c205b2",
+      "status": "translated"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/solution/go.mod",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "03fb4d0d69058f3086a917c8e4b76f6b6a4c9b2fd12146bc147b4f0c56ccd28e",
+      "localizedSha256": "03fb4d0d69058f3086a917c8e4b76f6b6a4c9b2fd12146bc147b4f0c56ccd28e",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/solution/integration.go",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "343681356f861922677b60095089f2129642938d40d9e9acc1fb3388f1816092",
+      "localizedSha256": "63b710fedc05a4c9b0837a452fad0f0c51b394b6afe7c8532acc08ff5c38adf4",
+      "status": "translated"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/solution/main.go",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "d17070c324617562b2e6bb595856fcb33d990fbeb2b3f1b55d59b0654cc6265c",
+      "localizedSha256": "b4bef2e6b4c4d4b3a8c6ab345155f70df2b77f8d9a3848a1ee247e3504461e7e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/solution/stage1.go",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "726650403e78e33c1fbe96abaf9d37ef80d96f1574acb74a1ec28b43fadf6025",
+      "localizedSha256": "726650403e78e33c1fbe96abaf9d37ef80d96f1574acb74a1ec28b43fadf6025",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/solution/stage2.go",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "44bc3f77d00fa04fe7353de8e35ea4ec693f3311da6b0100c61baead078b59b7",
+      "localizedSha256": "44bc3f77d00fa04fe7353de8e35ea4ec693f3311da6b0100c61baead078b59b7",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/solution/stage3.go",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "277b99feeb1be50a482f2e794c72d87b2f6ebb346ee6869d4ae548604b24bc3b",
+      "localizedSha256": "277b99feeb1be50a482f2e794c72d87b2f6ebb346ee6869d4ae548604b24bc3b",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/solution/stage4.go",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "acd14cdd1277c9f4df8f84ec2e0290c3a707ad0a839bd52a0da74b46fa5edcdb",
+      "localizedSha256": "acd14cdd1277c9f4df8f84ec2e0290c3a707ad0a839bd52a0da74b46fa5edcdb",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/solution/types.go",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "aa8a3652589fc2596d1082a0528dd60abed43c9441748de3faac56a7e2548952",
+      "localizedSha256": "aa8a3652589fc2596d1082a0528dd60abed43c9441748de3faac56a7e2548952",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/stages/01-read-an-immutable-git-export/docs/en.md",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "ea34bdba5dedf5be449da1954f8129bf34380f206953e80db78eee77e21abf03",
+      "localizedSha256": "910e66a335583aaeae42823c9a299d4f1fa5ef293173e678d494ebd7537b1d27",
+      "status": "translated"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/stages/01-read-an-immutable-git-export/starter/go.mod",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "03fb4d0d69058f3086a917c8e4b76f6b6a4c9b2fd12146bc147b4f0c56ccd28e",
+      "localizedSha256": "03fb4d0d69058f3086a917c8e4b76f6b6a4c9b2fd12146bc147b4f0c56ccd28e",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/stages/01-read-an-immutable-git-export/starter/integration.go",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "343681356f861922677b60095089f2129642938d40d9e9acc1fb3388f1816092",
+      "localizedSha256": "63b710fedc05a4c9b0837a452fad0f0c51b394b6afe7c8532acc08ff5c38adf4",
+      "status": "translated"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/stages/01-read-an-immutable-git-export/starter/main.go",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "d17070c324617562b2e6bb595856fcb33d990fbeb2b3f1b55d59b0654cc6265c",
+      "localizedSha256": "b4bef2e6b4c4d4b3a8c6ab345155f70df2b77f8d9a3848a1ee247e3504461e7e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/stages/01-read-an-immutable-git-export/starter/stage1.go",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "0b1f26e6642cb99a3228ccdaf569f5ca123445bd4072ce9f00634200647e6eef",
+      "localizedSha256": "0b1f26e6642cb99a3228ccdaf569f5ca123445bd4072ce9f00634200647e6eef",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/stages/01-read-an-immutable-git-export/starter/types.go",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "aa8a3652589fc2596d1082a0528dd60abed43c9441748de3faac56a7e2548952",
+      "localizedSha256": "aa8a3652589fc2596d1082a0528dd60abed43c9441748de3faac56a7e2548952",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/stages/01-read-an-immutable-git-export/tests/stage_test.go",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "0113df08590a55a3ae31290e70e3f4d7da05d754e2b5939e751554353cd8b0e2",
+      "localizedSha256": "0113df08590a55a3ae31290e70e3f4d7da05d754e2b5939e751554353cd8b0e2",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/stages/02-classify-conventional-subjects/docs/en.md",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "59dbed145220f9fea4d929f2bab3d9a756b385d3dd418637bdfc7f48df36270e",
+      "localizedSha256": "c250316181e0106488c3d93d7b12d64604d28640bbe0bdc33c7b3c499bcc7f87",
+      "status": "translated"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/stages/02-classify-conventional-subjects/starter/stage2.go",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "a2c9d42eb460e655168a9921eaf4a84524983b5b264a0d758b9d6239272214a6",
+      "localizedSha256": "a2c9d42eb460e655168a9921eaf4a84524983b5b264a0d758b9d6239272214a6",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/stages/02-classify-conventional-subjects/tests/stage_test.go",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "b9d81dfc1bfea82c683a43c54987cd39b6a2423e006422f991fdcff4dd8aa204",
+      "localizedSha256": "b9d81dfc1bfea82c683a43c54987cd39b6a2423e006422f991fdcff4dd8aa204",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/stages/03-group-commits-with-stable-ordering/docs/en.md",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "0b72699ffcb8906bdcc70569ea5f51b0d82d11fd2837f05b11a6e9b162c88b6f",
+      "localizedSha256": "816770ea2495d4f9624b87dd26a0041d0696bd4d592458ab28d33a4274e5eb09",
+      "status": "translated"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/stages/03-group-commits-with-stable-ordering/starter/stage3.go",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "3b9427369bd51333ec247d194b6c667857853839b0a237fa861723d6c5be30b0",
+      "localizedSha256": "3b9427369bd51333ec247d194b6c667857853839b0a237fa861723d6c5be30b0",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/stages/03-group-commits-with-stable-ordering/tests/stage_test.go",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "6d90b58279e2429a5d329df253a148a0cb9087a7321c7a13aeb9ff736f9c3a8a",
+      "localizedSha256": "6d90b58279e2429a5d329df253a148a0cb9087a7321c7a13aeb9ff736f9c3a8a",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/stages/04-render-bounded-release-notes/docs/en.md",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "dae08d7f3e8c4d7f72ed4e255400da20765d6babb540204d435ecb33291c7258",
+      "localizedSha256": "f8cf6a0a4360f1131a748f42459c6c12029b1fce6e37f714743dc1f284ce45e8",
+      "status": "translated"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/stages/04-render-bounded-release-notes/starter/stage4.go",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "0571784c68893f7b1f85bc6e67c65d088aee130d810be05e2a64c4e50171f6fa",
+      "localizedSha256": "0571784c68893f7b1f85bc6e67c65d088aee130d810be05e2a64c4e50171f6fa",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/stages/04-render-bounded-release-notes/tests/integration_test.go",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "51ba8e5acdb4fae5fa9cae4c007f409451cb8133db09613baa2848170a5a7268",
+      "localizedSha256": "51ba8e5acdb4fae5fa9cae4c007f409451cb8133db09613baa2848170a5a7268",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/changelog-writer-from-git/stages/04-render-bounded-release-notes/tests/stage_test.go",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "238d3fb6cb9f3e34aceccec113860118c9bc67104b96465a657cdd59f1619d4d",
+      "localizedSha256": "238d3fb6cb9f3e34aceccec113860118c9bc67104b96465a657cdd59f1619d4d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/.gitignore",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "562a3c14a4e25c275a35d0dbb74d0c87197a2b17690017c71e16c4c5b2777e04",
+      "localizedSha256": "562a3c14a4e25c275a35d0dbb74d0c87197a2b17690017c71e16c4c5b2777e04",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/API.md",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "19280cfc73cb2d2344b3d172c7eb7f24769f16d1285b26539803ea3617a4ca5c",
+      "localizedSha256": "5a2222a25c1093e4471bf2be5c936b4617c5335c59237c25bf01dc43b1132fe1",
+      "status": "translated"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/README.md",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "2e9ccc4d38caa45d7c2bf7cc948d41170939f0f16953d43131f13e4a54e16b7c",
+      "localizedSha256": "f9eb35de5afda187e8c5dbd3ea8b67a9b34186bec8fa956a4134093ee4f0c827",
+      "status": "translated"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/media/framework.gif",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "deee99bfa16dce79c5c2a6e1ee6742cf329c7bb0f88b55b509a1ddd0cd23ecc2",
+      "localizedSha256": "deee99bfa16dce79c5c2a6e1ee6742cf329c7bb0f88b55b509a1ddd0cd23ecc2",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/media/framework.json",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "e23d07fafa0c45b1f8ce94e552f3aefe8699990cff80a37144a0356c168bf947",
+      "localizedSha256": "e23d07fafa0c45b1f8ce94e552f3aefe8699990cff80a37144a0356c168bf947",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/media/framework.png",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "1de9dcdaeacaf338a4ecf06e8cc59c1481f50dc9b81733f6d2809decb98a1d2c",
+      "localizedSha256": "1de9dcdaeacaf338a4ecf06e8cc59c1481f50dc9b81733f6d2809decb98a1d2c",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/media/output.gif",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "916bd8edb6f7a1411800b98d208a05799fcbac7f8940f7f42d06181a899e0eb1",
+      "localizedSha256": "916bd8edb6f7a1411800b98d208a05799fcbac7f8940f7f42d06181a899e0eb1",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/media/output.json",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "1eb0307fcf46cc1c49c0cf41cf4825b574e9b8eb7809c7549aad96e792a93d0c",
+      "localizedSha256": "1eb0307fcf46cc1c49c0cf41cf4825b574e9b8eb7809c7549aad96e792a93d0c",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/media/output.png",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "41f7b933c207adb1269d51e87a765b4901f43ff2885d292d20bb77c916fef11b",
+      "localizedSha256": "41f7b933c207adb1269d51e87a765b4901f43ff2885d292d20bb77c916fef11b",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/media/run.gif",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "dd1af053edfd5b9367416ae64c5168b6380da32780ccb3817fe90b962207e17d",
+      "localizedSha256": "dd1af053edfd5b9367416ae64c5168b6380da32780ccb3817fe90b962207e17d",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/media/run.json",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "f434be55007c5a1e75cb7230b0956ed1df5e2f9e8c1d4bbb1d0ca4c12a9aef73",
+      "localizedSha256": "f434be55007c5a1e75cb7230b0956ed1df5e2f9e8c1d4bbb1d0ca4c12a9aef73",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/media/run.png",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "cedd3b1064f1d28c1625c7542fb6928e44fed1446a95da560271cbe82417673d",
+      "localizedSha256": "cedd3b1064f1d28c1625c7542fb6928e44fed1446a95da560271cbe82417673d",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/project.json",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "c8567bff2e1cc675022ad25e52d9be9647f3536ac21181f2314dca925794e247",
+      "localizedSha256": "572687924f2ba48be625e1317a07c674f4ab60e43212bd4901b2d7c09fba817d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/requirements-framework.txt",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "ee85f7a0335922320621863488d8d0ec6c61316051f371ed8108e8b197f2e67a",
+      "localizedSha256": "ee85f7a0335922320621863488d8d0ec6c61316051f371ed8108e8b197f2e67a",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/solution/cli.py",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "3b762c1f5b40b80f789c227d9400d24b9766e5adbc5a45bb65c46738ad5f2865",
+      "localizedSha256": "dd308bfcb2dc36c875f6a1ca60048bd2c0373cc8fbec62cb91c7fbb8d822fa71",
+      "status": "translated"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/solution/demo.py",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "2bf76af8257ac74c46c7a14c2aa380142c116b4f5356cfbb3d370c2f0b93c6de",
+      "localizedSha256": "2bf76af8257ac74c46c7a14c2aa380142c116b4f5356cfbb3d370c2f0b93c6de",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/solution/executor.py",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "e4993bad5015c3856a67833ca3f780c6faff8a8ad2d86f6ef8862aa2824be60a",
+      "localizedSha256": "2373797d4c9fcfd27c7fb79948bcf31c5cd34ea2fde3602d5221882b7889d538",
+      "status": "translated"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/solution/framework_demo.py",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "843a1bd40da2cd481acc8909a70ab538562e297c8ceb5f4d43258b2430f1f391",
+      "localizedSha256": "94e96d667d13197326e6c0b4e1a863924c191581384813f2a4f3e25963b8c09a",
+      "status": "translated"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/solution/plan.py",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "f2e0874e2b0cc6d4301a9f386b434007d0caf961bfdf5c0c32d60718315c0217",
+      "localizedSha256": "5dbd5936972ccdebf6b32d00cdd5ee327f71fcb178d0990fc50baf6091adca79",
+      "status": "translated"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/solution/retry.py",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "9d75dff0b7511a8d10f088ffff1d62291a73ceb77b7a688e1e871cdb3f82863a",
+      "localizedSha256": "ec7dbb0d526b5a5912799964267bb76c1b889dfdd0cfc52f491d6dd631df855f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/solution/samples/input.json",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "426713e4eb75738510c67374c5b369b5593c039a831951032e86a607c368ea1d",
+      "localizedSha256": "426713e4eb75738510c67374c5b369b5593c039a831951032e86a607c368ea1d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/solution/strands_adapter.py",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "94c4154b603e4aac37bf89ebf7b4afadc1615932c62e9156d19859a06ee3d61a",
+      "localizedSha256": "54920329d28a4679520f823ae83ace0bb348683004d28f3742149d7b453e1a68",
+      "status": "translated"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/stages/01-plan/docs/en.md",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "884df4fa76cd284dfc4090e27304871107fa5426f186f969bc5f5076e48d844c",
+      "localizedSha256": "9b525b0955993b8c7ac044d41e222bb0758a9d038473744799a703b0ba4c321e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/stages/01-plan/starter/cli.py",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "3b762c1f5b40b80f789c227d9400d24b9766e5adbc5a45bb65c46738ad5f2865",
+      "localizedSha256": "dd308bfcb2dc36c875f6a1ca60048bd2c0373cc8fbec62cb91c7fbb8d822fa71",
+      "status": "translated"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/stages/01-plan/starter/plan.py",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "d7dd3d48414361d5dc5ea9951114490ace5eabc1ebfbb87d4d3f56e4204e1488",
+      "localizedSha256": "dd47e1fd2dc440a0967cb0793f36a41b582df9435b48cdd4a1957318dee0621e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/stages/01-plan/starter/samples/input.json",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "426713e4eb75738510c67374c5b369b5593c039a831951032e86a607c368ea1d",
+      "localizedSha256": "426713e4eb75738510c67374c5b369b5593c039a831951032e86a607c368ea1d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/stages/01-plan/tests/test_plan.py",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "f2e8ff5c62c6dc354dd1802c2c836829495194e0a59dda383db719617b009579",
+      "localizedSha256": "f2e8ff5c62c6dc354dd1802c2c836829495194e0a59dda383db719617b009579",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/stages/02-executor/docs/en.md",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "24d67b89c15c65fddf4f7c1657b9e422aef0c6533c9ad4cc43e331ef314d9a5d",
+      "localizedSha256": "2f90922e3b21630b048b02dd25063c8e3dc0649b5413bac98216ac109cbef5b2",
+      "status": "translated"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/stages/02-executor/starter/executor.py",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "958dad64f937e64573cc97586d8b20b77c61d9e5d20eb84b08850093cbc8e1c3",
+      "localizedSha256": "816f5eb9ca0691dbbc7902cf5b93c4c81ad6f4a905caee8c741ceea11e13e201",
+      "status": "translated"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/stages/02-executor/tests/test_executor.py",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "eb9ed06522b2abb609e0340e667eb36bdcd98ee9c796544c0e72503c44660aab",
+      "localizedSha256": "eb9ed06522b2abb609e0340e667eb36bdcd98ee9c796544c0e72503c44660aab",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/stages/03-retry/docs/en.md",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "f2c497339ccc2d4fe54cf431ace6adff9e65c9e149e024d24412af7f91262a18",
+      "localizedSha256": "85fb7f0eea436f32820919acab80da9dd2e58610a60106ed9be79209703aff60",
+      "status": "translated"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/stages/03-retry/starter/retry.py",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "f5dff4b980c57d478d19b5c2c7829da7f4f2d52c02a3f147310129dce125b26d",
+      "localizedSha256": "10dfb117a88b079aab9823e45159115878008c0ffeeb05d4761b8fac153da713",
+      "status": "translated"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/stages/03-retry/tests/test_retry.py",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "f17670a41575e4916f93305f2f329ddd008136fe8c2c9ba1fb69654bbb55007d",
+      "localizedSha256": "f17670a41575e4916f93305f2f329ddd008136fe8c2c9ba1fb69654bbb55007d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/stages/04-strands-adapter/docs/en.md",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "bedb2013559a77a34d60bb108369935c87e8389cdcec7eccd43c0c45df5e3e3c",
+      "localizedSha256": "625a2479b1922e071d93ad013affa466d2a2c55fc25e27045df8fe73722e8796",
+      "status": "translated"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/stages/04-strands-adapter/starter/strands_adapter.py",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "737eee5b1cb28fe228348f3860a83b8a1eb0f341a635b06011cdd707f2b66550",
+      "localizedSha256": "de3776044f69894d67f43f02ff9483eb66bd59ff592c0c2464377a921ad50cd6",
+      "status": "translated"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/stages/04-strands-adapter/tests-framework/test_framework.py",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "8f6c1196e4daf76f9022027c4a5a7ede2fd708db94986ea70f9f2d911fcad58d",
+      "localizedSha256": "8f6c1196e4daf76f9022027c4a5a7ede2fd708db94986ea70f9f2d911fcad58d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/stages/04-strands-adapter/tests/test_aws_windows.py",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "f84151dcc1dd755e4efb23277e124f7428b7b7003725a62048100cb81d184e65",
+      "localizedSha256": "f84151dcc1dd755e4efb23277e124f7428b7b7003725a62048100cb81d184e65",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/stages/04-strands-adapter/tests/test_integration.py",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "a8921be70c80d9957feef5121e08801505dc27768729e08e163e01fb59f690b5",
+      "localizedSha256": "a8921be70c80d9957feef5121e08801505dc27768729e08e163e01fb59f690b5",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/cloud-agent-with-aws-strands/stages/04-strands-adapter/tests/test_strands_adapter.py",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "3363261dace6c2e5d9f6fce46bf1c4ab97f74cbadfc7b2312c3fd735ef28c578",
+      "localizedSha256": "3363261dace6c2e5d9f6fce46bf1c4ab97f74cbadfc7b2312c3fd735ef28c578",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "site/figures/projects/changelog-writer-from-git.js",
+      "project": "changelog-writer-from-git",
+      "upstreamSha256": "ee0064e764263e20a4439d8783575bdf23eaf17847e57fe76c18a9404cba95c1",
+      "localizedSha256": "d6df86630b668de8ef1d462e4b3900c98f3a02ad77c43cf77205d57bebea2a14",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/cloud-agent-with-aws-strands.js",
+      "project": "cloud-agent-with-aws-strands",
+      "upstreamSha256": "db52faf9c01cab305a9388f628bf0189b4d1480f039baf7ae657131085ca22b6",
+      "localizedSha256": "a6378809cce623e6ba9969897c23b8cb1caa5b03ba760231a5d3c61f1a1e6297",
+      "status": "translated"
     }
   ],
   "pendingProjectMedia": [
@@ -3073,7 +3637,48 @@
         "projects/calendar-focus-planner/media/run.json",
         "projects/calendar-focus-planner/media/run.png"
       ]
+    },
+    {
+      "project": "changelog-writer-from-git",
+      "scope": "英文原始 GIF/PNG 与录屏记录保持不变，中文新录屏尚未制作",
+      "sourceFiles": [
+        "projects/changelog-writer-from-git/media/output.gif",
+        "projects/changelog-writer-from-git/media/output.json",
+        "projects/changelog-writer-from-git/media/output.png",
+        "projects/changelog-writer-from-git/media/run.gif",
+        "projects/changelog-writer-from-git/media/run.json",
+        "projects/changelog-writer-from-git/media/run.png"
+      ]
+    },
+    {
+      "project": "cloud-agent-with-aws-strands",
+      "scope": "英文原始 GIF/PNG 与录屏记录保持不变，中文新录屏尚未制作",
+      "sourceFiles": [
+        "projects/cloud-agent-with-aws-strands/media/framework.gif",
+        "projects/cloud-agent-with-aws-strands/media/framework.json",
+        "projects/cloud-agent-with-aws-strands/media/framework.png",
+        "projects/cloud-agent-with-aws-strands/media/output.gif",
+        "projects/cloud-agent-with-aws-strands/media/output.json",
+        "projects/cloud-agent-with-aws-strands/media/output.png",
+        "projects/cloud-agent-with-aws-strands/media/run.gif",
+        "projects/cloud-agent-with-aws-strands/media/run.json",
+        "projects/cloud-agent-with-aws-strands/media/run.png"
+      ]
     }
   ],
-  "projectTranslationBoundary": "已登记项目的 README、存在的 API 说明、阶段正文、起始提示、展示型元数据、适用源码说明及实际交互图已汉化。程序接口、匹配标签、机器字段、样本和测试断言保留；历史录屏未改写。交互图对照验证不代表浏览器排版或真实页面控制验证。"
+  "projectTranslationBoundary": "completedProjects 仅登记主体文字、展示型元数据、适用代码文案和实际交互图的汉化范围。机器接口、算法、样本、断言和原始录屏保留；pendingProjectValidation 单列缺失的 Go/SDK 运行验证。共享界面、中文新录屏、独立语义及浏览器视觉验收仍待处理。",
+  "pendingProjectValidation": [
+    {
+      "project": "changelog-writer-from-git",
+      "kind": "go-runtime",
+      "status": "blocked-missing-runtime",
+      "reason": "当前设备无 Go，严格评分的四个阶段均为 skip、零测试；不得将静态源对照记为运行通过。"
+    },
+    {
+      "project": "cloud-agent-with-aws-strands",
+      "kind": "strands-sdk",
+      "status": "blocked-missing-dependency",
+      "reason": "未安装固定 Strands SDK；30 项离线核心测试通过，可选 SDK 的五项测试未运行，严格可选模式退出 1。"
+    }
+  ]
 }

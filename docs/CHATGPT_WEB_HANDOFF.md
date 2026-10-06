@@ -1,10 +1,10 @@
-## 当前续接位置：2026-10-06，第 10 批
+## 当前续接位置：2026-10-06，第 11 批
 
-固定上游 c02ca08d，MCPA 34 课、210 道评估题和主要配套资料保持不变。已登记四个实践项目：agent-budget-planner、agent-trace-debugger、browser-agent、calendar-focus-planner；剩余 44 项。累计 377 条文件记录包含保留的程序输入与原始媒体，不能都计为译文。
+固定上游 c02ca08d，MCPA 34 课、210 题和主要配套资料未变。六个实践项目主体内容已登记，剩余 42 个项目，累计 451 条文件记录。
 
-下一项：`projects/changelog-writer-from-git/README.md`。先读[第 10 批报告](UPSTREAM_SYNC_2026-10-06_BATCH10.md)及 `i18n/zh-upstream-sync.json`。308 项 Node、140 项 Python 项目回归通过；两项目原版／译版各 58 项阶段测试通过。14 次 CLI 对照覆盖成功和预期失败，没有真实浏览器或账号日历操作。历史录屏、浏览器视觉、共享界面及第 17 课答案键勘误仍有待办。
+下一项：`projects/csv-sql-question-workbench/README.md`。先读[第 11 批报告](UPSTREAM_SYNC_2026-10-06_BATCH11.md)和同步清单。325 项 Node、151 项 Python 项目回归通过；Strands 核心 30 项测试汉化前后通过。Git 项目无 Go：四阶段 skip、零测试；真实 Strands SDK 缺失：严格可选模式失败。两项仍在 pendingProjectValidation，未安装依赖或执行云调用。
 
-无远端推送或部署；以下均为历史检查点。
+新增原图范围外缓存命中计数警告，既有 MCPA 第 17 课答案键勘误保留，共两项未关闭。媒体、共享界面和浏览器视觉仍有待办。无推送或部署；以下为历史检查点。
 
 ---
 
