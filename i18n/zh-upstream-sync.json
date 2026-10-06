@@ -1646,7 +1646,54 @@
         ]
       }
     ],
-    "nextLesson": null
+    "nextLesson": null,
+    "sourceCommits": [
+      {
+        "commit": "fa059d172ed36817c1732fa1915ef19579b8f248",
+        "subject": "feat(mcpa): translate the 30-question diagnostic assessment",
+        "files": [
+          "certifications/mcpa/assessments/mcpa-f/diagnostic.json"
+        ]
+      },
+      {
+        "commit": "37b20c4e08cf1733e2238917b3b67288b41cf9af",
+        "subject": "feat(mcpa): translate mock exam 1 operational scenarios",
+        "files": [
+          "certifications/mcpa/assessments/mcpa-f/mock-01.json"
+        ]
+      },
+      {
+        "commit": "1c79172c3668cb8302afc392e3344a474e92bb7b",
+        "subject": "feat(mcpa): translate mock exam 2 wire-level questions",
+        "files": [
+          "certifications/mcpa/assessments/mcpa-f/mock-02.json"
+        ]
+      },
+      {
+        "commit": "942501aacf9777ab223e7b8a3ed8742ca8ce72d8",
+        "subject": "feat(mcpa): translate mock exam 3 design and safety decisions",
+        "files": [
+          "certifications/mcpa/assessments/mcpa-f/mock-03.json"
+        ]
+      },
+      {
+        "commit": "cf78de80a2859908970f3463b3c4f964b0ebc972",
+        "subject": "feat(i18n): link MCPA objectives and verify assessment contracts",
+        "files": [
+          "certifications/mcpa/assessments/mcpa-f/diagnostic.json",
+          "certifications/mcpa/assessments/mcpa-f/mock-01.json",
+          "certifications/mcpa/assessments/mcpa-f/mock-02.json",
+          "certifications/mcpa/assessments/mcpa-f/mock-03.json",
+          "certifications/mcpa/tracks/mcpa-f.json",
+          "i18n/zh-upstream-sync.json",
+          "scripts/audit_chinese_translation.py",
+          "scripts/test_mcpa_assessment_translation.py",
+          "site/test_mcpa_assessments_contract.js",
+          "site/fixtures/mcpa-assessment-contracts.json",
+          "site/test_upstream_sync.js"
+        ]
+      }
+    ]
   },
   "knownUpstreamIssues": [
     {

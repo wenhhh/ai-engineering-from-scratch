@@ -1,5 +1,7 @@
 # 2026-10-06 增量汉化，第 6 批：MCPA 课程层收尾
 
+> 最新接续已到[第 7 批](UPSTREAM_SYNC_2026-10-06_BATCH07.md)：四套评估共 210 题已汉化，下一项为 MCPA README；下文保留为第 6 批历史记录。
+
 ## 当前状态
 
 工作目录 `/workspace/ai-engineering-from-scratch`，分支 `translation/zh-cn-full`。从 `7b2df420e86ba688350e1ecfd988929ab01cde67` 接续，固定上游仍为 `c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca`，没有切换快照或重做同步。

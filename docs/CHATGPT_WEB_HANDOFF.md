@@ -1,8 +1,8 @@
-## 当前续接位置：2026-10-06，第 6 批已保存
+## 当前续接位置：2026-10-06，第 7 批已保存
 
-固定上游 `c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca`。MCPA 第 00 至 33 课共 34 课的课程层翻译已登记，204 条文件记录一致。下一项为 `certifications/mcpa/assessments/mcpa-f/diagnostic.json`，属于评估翻译；`latestBatch.nextLesson` 为 null，`nextWorkItem` 指向该文件。仍有 4 套评估共 210 题、48 个项目及其他材料待办。
+固定上游 `c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca`。MCPA 第 00 至 33 课共 34 课，以及诊断卷和三套模拟卷共 210 题的数据层已登记。评估待办已清零；下一项为 `certifications/mcpa/README.md`，然后处理配套指南、导师技能、研究材料与剩余路线字段。48 个项目等其他待办不变。
 
-先读[第 6 批报告](UPSTREAM_SYNC_2026-10-06_BATCH06.md)和 `i18n/zh-upstream-sync.json`。本批 256 项 Node、95 项 Python 项目测试，原版／译版各 109 项课程测试通过。保留第 17 课上游答案键勘误；随机报文比较与视觉、安全验收边界见报告。无远端推送或部署。以下检查点均为历史。
+先读[第 7 批报告](UPSTREAM_SYNC_2026-10-06_BATCH07.md)和 `i18n/zh-upstream-sync.json`。本批 274 项 Node、109 项 Python 项目测试通过，3,360 组评分组合一致。课程文件记录 204 条不变，新增评估 4 条、局部路线 1 条。第 17 课上游答案键勘误仍保留，诊断卷断流重试题加入副作用边界译注。无推送或部署，以下检查点均为历史。
 
 ---
 
