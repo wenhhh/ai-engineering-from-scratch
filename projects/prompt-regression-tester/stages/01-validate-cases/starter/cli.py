@@ -1,4 +1,4 @@
-"""Compare provenance-bound recorded prompt runs and return a CI exit status."""
+"""比较绑定来源的提示词运行记录，并返回持续集成退出状态。"""
 
 import argparse, hashlib, json
 from pathlib import Path
@@ -79,9 +79,9 @@ def main():
         Path(a.out).write_text(text + "\n")
     if a.markdown:
         lines = [
-            "# Prompt revision comparison",
+            "# 提示词修订版对比",
             "",
-            "| Case | Change |",
+            "| 用例 | 变化 |",
             "|---|---|",
         ] + [
             "| " + row["id"].replace("|", "\\|") + " | " + row["state"] + " |"

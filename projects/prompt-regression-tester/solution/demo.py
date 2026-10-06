@@ -1,3 +1,4 @@
+# 比较原创 candidate 和 regressed 记录；不调用模型，不改写样本。
 from pathlib import Path
 import json, subprocess, tempfile, sys, shutil
 
