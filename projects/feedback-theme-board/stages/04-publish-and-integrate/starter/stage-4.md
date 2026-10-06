@@ -1,3 +1,3 @@
-# Stage 4
+# 第 4 阶段
 
-Implement `draftIssue(theme); renderBoard(board)` in the workspace main module.
+在工作区主模块中实现 `draftIssue(theme); renderBoard(board)`。

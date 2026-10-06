@@ -1,71 +1,73 @@
-# Match phrases while preserving original spans
+# 匹配短语并保留原文区间
 
 **Type:** Build
 **Language:** TypeScript
 **Stage:** 2 of 4
-**Time:** ~2 hours, after the linked prerequisites
-**Prerequisites:** The previous stage and [development environment](../../../../../phases/00-setup-and-tooling/01-dev-environment/docs/en.md), [data management](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md).
+**Time:** ~2 小时，需先完成链接中的先修内容
+**Prerequisites:** 前一阶段，以及[开发环境](../../../../../phases/00-setup-and-tooling/01-dev-environment/docs/en.md)、[数据管理](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md)。
 
-## What you build
+## 构建内容
 
-This stage contributes to Feedback Theme Board: group product feedback with inspectable phrase evidence, count distinct sources, and export local issue drafts.
+本阶段属于反馈主题看板：依据可检查的短语证据归类产品反馈，统计不同来源，并导出本地问题草稿。
 
-Your public contract is `findEvidence(row, phrase)`. The supplied CLI and sample files live in your workspace; implement the domain functions in `main.ts`. Keep their signatures so another application can call the same boundary.
+公共契约为 `findEvidence(row, phrase)`。随附 CLI 和样本文件位于你的工作区；在 `main.ts` 实现领域函数。保留函数签名，让其他应用也能通过同一接口调用。
 
-## Work through the mechanism
+## 推演实现机制
 
-Tokenize the original text while retaining each token’s start and end. Normalize token values for matching, but derive the quote from the original string. Consecutive token comparison avoids substring mistakes such as matching slow inside slowdown.
+对原始文本分词时保留每个词的起止位置。规范化词值用于匹配，但引文从原始字符串提取。连续词比较可以避免子串误匹配，例如把 slowdown 中的 slow 当作独立词。
 
-This stage establishes why a rule matched; it does not establish the feedback is factually correct or that its sentiment is negative. A negated sentence can still contain the phrase. That limitation should remain visible so later users can review evidence rather than trust a category label blindly.
+本阶段说明规则为何匹配，不证明反馈事实正确或情感消极。否定句也可能包含目标短语。应让这种限制保持可见，便于后续使用者审阅证据，而非盲信分类标签。
 
-| Text | Phrase | Result |
+| 文本 | 短语 | 结果 |
 |---|---|---|
-| Search results show old pages. | old pages | Exact source quote |
-| The old homepage changed. | old pages | No match |
-| No more old pages appear. | old pages | Match requiring interpretation |
+| Search results show old pages. | old pages | 精确来源引文 |
+| The old homepage changed. | old pages | 未匹配 |
+| No more old pages appear. | old pages | 匹配，但仍需解释含义 |
 
-## Predict before running
+## 运行前先预测
 
-Add an emoji before the matching phrase. Verify JavaScript slice still reproduces the quote using UTF-16 offsets.
+在匹配短语前增加 emoji。确认 JavaScript slice 使用 UTF-16 偏移量仍能还原引文。
 
 ```figure
 pj-feedback-theme-board-2
 ```
 
-Change the figure input and check the computed values. Relate one changed result to a line in your implementation; the figure is an explanatory model, not a replacement for the real program.
+译注：图表限制：本示例只转小写，未执行实际 TypeScript 实现的 NFKC 规范化；全角等兼容字符可能得到不同匹配结果。
 
-## Build and verify
+修改图表输入并检查计算值。将一项结果变化对应到实现中的某行代码；图表用于说明机制，不能替代真实程序。
 
-From the repository root, initialize once. This copies public types, function stubs, a real command wrapper and original sample input. A fresh first-stage run should fail because the domain functions are not implemented.
+## 构建与验证
+
+从仓库根目录执行一次初始化，复制公共类型、函数占位实现、可运行的命令包装器和原始样本输入。领域函数尚未实现时，第一次阶段测试应失败。
 
 ```bash
 python3 scripts/project_test.py feedback-theme-board --init my-feedback-theme-board
 python3 scripts/project_test.py feedback-theme-board --stage 2 --path my-feedback-theme-board --strict
 ```
 
-Implement the contract with the standard library. Trace the worked example by hand first. Keep caller inputs unchanged and reject malformed data with an actionable error. Tests import your workspace, never the reference solution.
+使用标准库实现契约。先手工推演示例，保持调用方输入不变，并用能够指导修正的错误拒绝畸形数据。测试导入你的工作区，不导入参考解答。
 
-## Hint ladder
+## 分步提示
 
-1. Keep match.index for each original token.
-2. Compare normalized token values, not normalized whole-text offsets.
-3. Return the smallest matched span.
+1. 为每个原始词保留 match.index。
+2. 比较规范化后的词值，不使用规范化整篇文本所得的偏移量。
+3. 返回最小的匹配区间。
 
-## What you should see
+## 预期结果
 
-At this stage the grader reports real passing tests for stages 1 through 2. After completing all four stages, run the shipped tool on the supplied sample, then substitute your own input:
+本阶段完成后，评分器应报告第 1—2 阶段的真实测试通过。全部四阶段完成后，先用随附样本运行工具，再换成自己的输入：
 
 ```bash
 cd my-feedback-theme-board
 node cli.ts sample.jsonl themes.json output
 ```
 
-The final artifact is a portable evidence board, JSON summary and unsent Markdown investigation drafts. Open the HTML and inspect the companion JSON instead of trusting an exit code alone. Change one input and explain exactly which result must change.
+最终交付物是可移植的证据看板、JSON 汇总，以及尚未发送的 Markdown 调查草稿。打开 HTML 并检查配套 JSON，不要只相信退出码。改变一项输入，准确说明哪项结果必须随之变化。
 
-## Extend it
+## 扩展练习
 
-Add a review flag for negation as a separate heuristic and measure its false positives.
+另用启发式规则标记需审阅的否定表达，并测量误报。
 
-Scope: The baseline matches explicit word phrases, not semantic sentiment or truth. Distinct source labels are not verified people or market size. Optional model suggestions produce a separate proposed configuration that must be reviewed before use; nothing posts to an issue tracker.
+范围：基线匹配明确的词语短语，不判断语义情感或事实真伪。不同来源标签不等同于已核实的人员或市场规模。可选模型建议保存成独立配置提案，使用前须审阅；不会向问题追踪系统发布内容。
 
-Primary reference: [JSON text interchange, RFC 8259](https://www.rfc-editor.org/rfc/rfc8259). The implementation and exercise data are original teaching examples.
+权威参考：[JSON 文本交换，RFC 8259](https://www.rfc-editor.org/rfc/rfc8259)。实现和练习数据均为原创教学示例。

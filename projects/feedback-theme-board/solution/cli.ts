@@ -38,7 +38,7 @@ async function suggestThemes(text: string) {
 async function main() {
   const args = process.argv.slice(2);
   if (args.length < 2 || args.includes('--help')) {
-    console.log('node cli.ts feedback.jsonl themes.json [output-directory]\nnode cli.ts feedback.jsonl --suggest [output-directory] (sends supplied text to configured model)');
+    console.log('node cli.ts feedback.jsonl themes.json [output-directory]\nnode cli.ts feedback.jsonl --suggest [output-directory] （将所提供文本发送到配置的模型）');
     return args.includes('--help') ? 0 : 2;
   }
   const [input, config, output = 'feedback-output'] = args;
@@ -47,7 +47,7 @@ async function main() {
   if (config === '--suggest') {
     const proposed = await suggestThemes(text);
     await writeFile(path.join(output, 'themes.proposed.json'), JSON.stringify(proposed, null, 2) + '\n');
-    console.log('Saved themes.proposed.json. Review it, then use it as the theme configuration.');
+    console.log('已保存 themes.proposed.json。请先审阅，再将其用作主题配置。');
     return 0;
   }
   const board = buildBoard(parseFeedback(text), validateThemes(JSON.parse(await readFile(config, 'utf8'))));

@@ -1,3 +1,3 @@
-# Stage 2
+# 第 2 阶段
 
-Implement `findEvidence(row, phrase)` in the workspace main module.
+在工作区主模块中实现 `findEvidence(row, phrase)`。

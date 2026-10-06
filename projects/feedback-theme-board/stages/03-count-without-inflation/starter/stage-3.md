@@ -1,3 +1,3 @@
-# Stage 3
+# 第 3 阶段
 
-Implement `buildBoard(rows, themes)` in the workspace main module.
+在工作区主模块中实现 `buildBoard(rows, themes)`。
