@@ -1,5 +1,7 @@
 # 2026-10-06 增量汉化，第 8 批：MCPA 配套资料
 
+> 已接续第 9 批：两个实践项目主体文字已完成，下一项为 browser-agent。当前范围见[第 9 批报告](UPSTREAM_SYNC_2026-10-06_BATCH09.md)；本文保留第 8 批历史状态。
+
 ## 状态与边界
 
 目录：`/workspace/ai-engineering-from-scratch`。分支：`translation/zh-cn-full`。

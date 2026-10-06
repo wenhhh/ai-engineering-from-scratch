@@ -45,8 +45,6 @@
   ],
   "pendingMCPALessons": [],
   "pendingProjects": [
-    "agent-budget-planner",
-    "agent-trace-debugger",
     "browser-agent",
     "calendar-focus-planner",
     "changelog-writer-from-git",
@@ -96,11 +94,12 @@
   ],
   "pendingAssessments": [],
   "otherPendingScope": [
-    "MCPA 学习路线的剩余考试展示枚举及认证目录新增界面文案；原始机器字段保留，需在渲染层汉化",
-    "新增实践项目页面、项目元数据与各阶段材料",
+    "MCPA 学习路线剩余考试展示枚举及认证目录新增界面文案；机器字段保留，需在渲染层汉化",
+    "剩余 46 个实践项目页面、元数据与各阶段材料",
+    "已译两项目的中文新录屏、共享项目界面及浏览器视觉验收；历史英文记录保留",
     "新增维护脚本及其说明性注释"
   ],
-  "completionBoundary": "MCPA 00—33 课、四套评估共 210 题，以及 README、入门指南、双入口导师技能与启动描述、协议简报和来源台账已汉化。34 课全部离线主程序与 456 项课内单元测试已实跑。第 17 课上游答案键勘误仍未关闭；外部事实重核、独立语义、真实导师教学过程和浏览器视觉验收尚未完成。48 个新增项目、部分界面展示文案及维护脚本仍待处理。",
+  "completionBoundary": "MCPA 第 00—33 课、四套评估共 210 题及主要配套材料已登记汉化，既有第 17 课答案键勘误仍未关闭。两个实践项目的主体文字、阶段提示、适用源码展示文案与实际交互图已汉化；46 个项目、两个项目的中文新录屏、共享界面及维护说明仍待处理。历史录屏保留原始英文证据。",
   "completedLessonFiles": [
     {
       "path": "certifications/mcpa/lessons/00-mcp-exam-strategy/code/figure.snippet.js",
@@ -1328,30 +1327,41 @@
     }
   ],
   "validation": {
-    "batch": "2026-10-06-08",
+    "batch": "2026-10-06-09",
     "status": "passed-with-stated-scope",
-    "nodeTests": 274,
-    "pythonProjectTests": 121,
-    "supportRegressionTests": 12,
-    "translatedMarkdownFiles": 6,
-    "translatedLauncherFiles": 2,
-    "allMCPALessonDemos": 34,
-    "allMCPALessonUnitTests": 456,
-    "allMCPAWireCheckExit": 0,
-    "translationStructuralFindings": 0,
-    "unchangedPriorContentReceipts": 209,
-    "totalContentReceipts": 217,
+    "nodeTests": 290,
+    "pythonProjectTests": 130,
+    "translatedProjects": [
+      "agent-budget-planner",
+      "agent-trace-debugger"
+    ],
+    "projectStages": 8,
+    "referenceStageTestsPerVersion": {
+      "agent-budget-planner": 27,
+      "agent-trace-debugger": 30
+    },
+    "ordinaryCLIRuns": 8,
+    "freshStarterFailureChecks": 2,
+    "reinitPreservesEdits": 2,
+    "referenceCertificateEligibility": false,
+    "newFigureRegressionTests": 16,
+    "newProjectContractRegressionTests": 9,
+    "strictMarkdownFiles": 19,
+    "unchangedPriorContentReceipts": 217,
+    "registeredProjectFileReceipts": 77,
+    "translatedProjectSourceFiles": 27,
+    "retainedOriginalRecordingFiles": 12,
     "phaseStructureLessons": 523,
     "certificationStructureLessons": 67,
-    "logDirectory": ".git/zh-sync-20261006-batch08/",
-    "limitations": [
-      "来源沿用上游 2026-09-24 核验记录，本批没有联网重核考试及协议信息",
-      "导师规则通过静态正反例回归，未进行真实学习者教学会话或新安装技能测试",
-      "浏览器逐页视觉、窄屏排版及全部动画状态尚未验收",
-      "课程实验均为离线教学程序，其测试通过不构成生产安全、互操作或性能证明",
-      "本批未运行电子书构建或全量训练，未安装依赖或调用付费服务",
-      "第 17 课第三题既有上游答案键错误仍保留可见提示，未修正",
-      "没有推送 GitHub 或部署网站"
+    "logDirectory": ".git/zh-sync-20261006-batch09/",
+    "limits": [
+      "历史英文录屏未重新制作；记录时间与日志未改写",
+      "共享项目界面仍有待译内容；本批未执行浏览器逐页视觉验收",
+      "预算执行的实际耗时不可保证逐字相等，另在固定测试时钟下对照完整结果；源码时钟未修改",
+      "参考实现验证不代表用户完成作业；旧清单哈希的评分记录应重跑，不伪造迁移",
+      "未运行所有 48 项目的参考解答、书籍构建、全量训练或生产网络集成",
+      "未重新抓取或切换固定上游，也未逐条联网核实外部来源",
+      "未推送 GitHub 或部署网站"
     ]
   },
   "pendingAssessmentQuestions": 0,
@@ -1597,245 +1607,104 @@
           "没有推送 GitHub、部署网站、调用付费 API 或下载模型权重"
         ]
       }
+    },
+    {
+      "batch": "2026-10-06-08",
+      "validation": {
+        "batch": "2026-10-06-08",
+        "status": "passed-with-stated-scope",
+        "nodeTests": 274,
+        "pythonProjectTests": 121,
+        "supportRegressionTests": 12,
+        "translatedMarkdownFiles": 6,
+        "translatedLauncherFiles": 2,
+        "allMCPALessonDemos": 34,
+        "allMCPALessonUnitTests": 456,
+        "allMCPAWireCheckExit": 0,
+        "translationStructuralFindings": 0,
+        "unchangedPriorContentReceipts": 209,
+        "totalContentReceipts": 217,
+        "phaseStructureLessons": 523,
+        "certificationStructureLessons": 67,
+        "logDirectory": ".git/zh-sync-20261006-batch08/",
+        "limitations": [
+          "来源沿用上游 2026-09-24 核验记录，本批没有联网重核考试及协议信息",
+          "导师规则通过静态正反例回归，未进行真实学习者教学会话或新安装技能测试",
+          "浏览器逐页视觉、窄屏排版及全部动画状态尚未验收",
+          "课程实验均为离线教学程序，其测试通过不构成生产安全、互操作或性能证明",
+          "本批未运行电子书构建或全量训练，未安装依赖或调用付费服务",
+          "第 17 课第三题既有上游答案键错误仍保留可见提示，未修正",
+          "没有推送 GitHub 或部署网站"
+        ]
+      }
     }
   ],
   "latestBatch": {
-    "id": "2026-10-06-08",
-    "completedSupportFiles": [
-      "certifications/mcpa/README.md",
-      "certifications/mcpa/GETTING_STARTED.md",
-      "certifications/mcpa/research/mcp-2026-07-28-brief.md",
-      "certifications/mcpa/research/source-verification-ledger.md",
-      "skills/mcpa-certification/SKILL.md",
-      ".claude/skills/mcpa-certification/SKILL.md",
-      "skills/mcpa-certification/agents/openai.yaml",
-      ".claude/skills/mcpa-certification/agents/openai.yaml"
+    "id": "2026-10-06-09",
+    "completedProjects": [
+      "agent-budget-planner",
+      "agent-trace-debugger"
     ],
     "nextWorkType": "project-translation",
-    "nextWorkItem": "projects/agent-budget-planner/README.md",
-    "report": "docs/UPSTREAM_SYNC_2026-10-06_BATCH08.md",
+    "nextWorkItem": "projects/browser-agent/README.md",
+    "report": "docs/UPSTREAM_SYNC_2026-10-06_BATCH09.md",
+    "executionValidation": {
+      "projects": [
+        {
+          "project": "agent-budget-planner",
+          "freshStarterExpectedExit": 1,
+          "freshStarterTests": 5,
+          "reinitializationPreservesEdits": true,
+          "referenceCertificateEligible": false
+        },
+        {
+          "project": "agent-trace-debugger",
+          "freshStarterExpectedExit": 1,
+          "freshStarterTests": 6,
+          "reinitializationPreservesEdits": true,
+          "referenceCertificateEligible": false
+        }
+      ],
+      "ordinaryDemoRuns": 8,
+      "outputs": {
+        "agent-budget-planner/replay": {
+          "fullJSONEqual": true
+        },
+        "agent-budget-planner/execute": {
+          "ordinaryDataEqualExceptMeasuredElapsedTime": true,
+          "actualElapsedMs": {
+            "upstream": 0.024,
+            "chinese": 0.025
+          },
+          "fixedClockFullJSONEqual": true,
+          "comparisonSha256": "f124557f5970bbc785dbc7bdb7fe4d2659cd62189309067f58476ed0717d25db"
+        },
+        "agent-trace-debugger/jsonl": {
+          "fullJSONEqual": true,
+          "htmlIdenticalAfterLabelReversal": true
+        },
+        "agent-trace-debugger/otlp": {
+          "fullJSONEqual": true,
+          "htmlIdenticalAfterLabelReversal": true
+        }
+      }
+    },
+    "referenceStageTestsPerVersion": {
+      "agent-budget-planner": 27,
+      "agent-trace-debugger": 30
+    },
     "sourceCommits": [
       {
-        "commit": "4c8d63e0f518949dd6644e54e5389f93cdaa26df",
-        "subject": "docs(mcpa): translate learner guides and lesson index"
+        "commit": "bae4900982a1a75653ff100f978c37121ef78c1e",
+        "subject": "feat(project): translate agent-budget-planner into Chinese"
       },
       {
-        "commit": "d718507077daa7726e4ab78b1f59e6448d5faf5e",
-        "subject": "docs(mcpa): translate portable tutor and launcher metadata"
+        "commit": "f72999305fc160117f3efeb765e8cb88c0c0e2d2",
+        "subject": "feat(project): translate agent-trace-debugger into Chinese"
       },
       {
-        "commit": "bb0cc1516d4e29ccde8c1092a3fa7a6e1ff1426f",
-        "subject": "docs(mcpa): translate protocol brief and source ledger"
-      },
-      {
-        "commit": "aa9691493719254b419be152f667714c321c6346",
-        "subject": "test(i18n): protect MCPA tutor and support document contracts"
-      }
-    ],
-    "mcpaLessonValidation": [
-      {
-        "path": "certifications/mcpa/lessons/00-mcp-exam-strategy",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 14
-      },
-      {
-        "path": "certifications/mcpa/lessons/01-reading-the-specification",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 14
-      },
-      {
-        "path": "certifications/mcpa/lessons/02-the-integration-problem",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 10
-      },
-      {
-        "path": "certifications/mcpa/lessons/03-json-rpc-and-meta",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 12
-      },
-      {
-        "path": "certifications/mcpa/lessons/04-the-stateless-core",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 9
-      },
-      {
-        "path": "certifications/mcpa/lessons/05-protocol-eras-and-compatibility",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 10
-      },
-      {
-        "path": "certifications/mcpa/lessons/06-hosts-clients-and-servers",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 10
-      },
-      {
-        "path": "certifications/mcpa/lessons/07-discovery-and-capability-negotiation",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 11
-      },
-      {
-        "path": "certifications/mcpa/lessons/08-tool-schemas-and-structured-content",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 12
-      },
-      {
-        "path": "certifications/mcpa/lessons/09-reading-server-manifests",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 14
-      },
-      {
-        "path": "certifications/mcpa/lessons/10-model-interaction-flow",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 10
-      },
-      {
-        "path": "certifications/mcpa/lessons/11-the-tools-primitive",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 15
-      },
-      {
-        "path": "certifications/mcpa/lessons/12-the-resources-primitive",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 10
-      },
-      {
-        "path": "certifications/mcpa/lessons/13-prompts-and-completion",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 12
-      },
-      {
-        "path": "certifications/mcpa/lessons/14-multi-round-trip-requests-and-elicitation",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 12
-      },
-      {
-        "path": "certifications/mcpa/lessons/15-deprecated-client-features",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 13
-      },
-      {
-        "path": "certifications/mcpa/lessons/16-notifications-and-subscriptions",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 12
-      },
-      {
-        "path": "certifications/mcpa/lessons/17-tool-invocation-lifecycle",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 13
-      },
-      {
-        "path": "certifications/mcpa/lessons/18-error-handling",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 16
-      },
-      {
-        "path": "certifications/mcpa/lessons/19-transports-and-http-headers",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 13
-      },
-      {
-        "path": "certifications/mcpa/lessons/20-caching-and-pagination",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 12
-      },
-      {
-        "path": "certifications/mcpa/lessons/21-long-running-work-and-tasks",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 12
-      },
-      {
-        "path": "certifications/mcpa/lessons/22-trust-boundaries",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 16
-      },
-      {
-        "path": "certifications/mcpa/lessons/23-oauth-authorization",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 19
-      },
-      {
-        "path": "certifications/mcpa/lessons/24-client-registration-and-identity",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 15
-      },
-      {
-        "path": "certifications/mcpa/lessons/25-consent-and-least-privilege",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 18
-      },
-      {
-        "path": "certifications/mcpa/lessons/26-risk-and-safety-controls",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 13
-      },
-      {
-        "path": "certifications/mcpa/lessons/27-auditability-and-observability",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 16
-      },
-      {
-        "path": "certifications/mcpa/lessons/28-roles-and-adoption",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 13
-      },
-      {
-        "path": "certifications/mcpa/lessons/29-operational-use-cases",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 15
-      },
-      {
-        "path": "certifications/mcpa/lessons/30-the-extensions-framework",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 12
-      },
-      {
-        "path": "certifications/mcpa/lessons/31-mcp-apps",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 18
-      },
-      {
-        "path": "certifications/mcpa/lessons/32-registry-gateways-and-sdk-tiers",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 16
-      },
-      {
-        "path": "certifications/mcpa/lessons/33-mcpa-capstone-readiness",
-        "demoExit": 0,
-        "testExit": 0,
-        "tests": 19
+        "commit": "8e0e6c2cba8db35261d1960338c8546833d99d1d",
+        "subject": "test(i18n): protect project interfaces and calculator evidence"
       }
     ]
   },
@@ -1975,5 +1844,577 @@
       "batch": "2026-10-06-08",
       "scope": "自然语言、学习提示与展示标签已译；命令、路径、协议值和技能标识保留"
     }
-  ]
+  ],
+  "completedProjects": [
+    "agent-budget-planner",
+    "agent-trace-debugger"
+  ],
+  "completedProjectFiles": [
+    {
+      "path": "projects/agent-budget-planner/.gitignore",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "b881abad27176241c77bcbba575ea48f85de2179164cae9005c484976ff80185",
+      "localizedSha256": "b881abad27176241c77bcbba575ea48f85de2179164cae9005c484976ff80185",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-budget-planner/API.md",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "49a9130120abd7496851e693151661172ce440200bf85b4f71e7f2137cd2905a",
+      "localizedSha256": "06260dc52e479bbafdd30e6cc06acbe0217855bda9a8d53b9d9a7f3bd57aa6f6",
+      "status": "translated"
+    },
+    {
+      "path": "projects/agent-budget-planner/README.md",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "a9517aba38b73f8ea6aa36b58e314835ef11b4bcd02cf0716955874116a8e9e4",
+      "localizedSha256": "9774ce13410c113c7c9a7674559df8bbbd449ad88e44fc6d3bd2da78ee0d1338",
+      "status": "translated"
+    },
+    {
+      "path": "projects/agent-budget-planner/media/output.gif",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "2818967f23d5a8955014ef885dd5907a42e990f25e76a00b635e31d702b5e02f",
+      "localizedSha256": "2818967f23d5a8955014ef885dd5907a42e990f25e76a00b635e31d702b5e02f",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/agent-budget-planner/media/output.json",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "b7a6466a5c88576cd7b81c6bcd5bca2b247bd427bc397393f019f0b71f972a46",
+      "localizedSha256": "b7a6466a5c88576cd7b81c6bcd5bca2b247bd427bc397393f019f0b71f972a46",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/agent-budget-planner/media/output.png",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "41931c1bf6db0a9507728cabe592a9ed410be87496f7810405c6bd8672a61a47",
+      "localizedSha256": "41931c1bf6db0a9507728cabe592a9ed410be87496f7810405c6bd8672a61a47",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/agent-budget-planner/media/run.gif",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "9368751c5a1ab0aae2dfe2d1fe3e2654512a23e5a982914cb6a4440bcfca29af",
+      "localizedSha256": "9368751c5a1ab0aae2dfe2d1fe3e2654512a23e5a982914cb6a4440bcfca29af",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/agent-budget-planner/media/run.json",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "5ea30363fba01f4235e1021415e716141bac9fb807ff5a3c6d97bb5416c176d9",
+      "localizedSha256": "5ea30363fba01f4235e1021415e716141bac9fb807ff5a3c6d97bb5416c176d9",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/agent-budget-planner/media/run.png",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "3f6b549ec575968bd10c7198c5d124d9812e5f08c63132b3e5b43ca291fc73fe",
+      "localizedSha256": "3f6b549ec575968bd10c7198c5d124d9812e5f08c63132b3e5b43ca291fc73fe",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/agent-budget-planner/project.json",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "42eddaa16fb5ed72898a248062b680c06d20e27b71b8566fa8e9573513c1a85d",
+      "localizedSha256": "49d13ff58a0bcacee2cfde140bf1c5993285d2f36f202e5dad6b04a8aab85d28",
+      "status": "translated"
+    },
+    {
+      "path": "projects/agent-budget-planner/solution/cli.py",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "1d09bb905e6ec3a51872253d59298078b22405184a35d19e1f6884f4daace38b",
+      "localizedSha256": "0b65d0f5dcef93f9c9b456481d7140b3e260c714a8a2fd5359a3c95967837ce3",
+      "status": "translated"
+    },
+    {
+      "path": "projects/agent-budget-planner/solution/demo.py",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "02e056b761cdcafdd616a32fffabe07949a7c02851b2f2bdbef60fcd231048df",
+      "localizedSha256": "02e056b761cdcafdd616a32fffabe07949a7c02851b2f2bdbef60fcd231048df",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-budget-planner/solution/main.py",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "2b7add7a138c7168e337f6b5f3cb338755e1e3d32e53ef4a160c8014e267540d",
+      "localizedSha256": "2b7add7a138c7168e337f6b5f3cb338755e1e3d32e53ef4a160c8014e267540d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-budget-planner/solution/samples/input.json",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "bf3ffaab228fcd562976e0cb8b9d4a60f83b32f1771864b7b379b438e601ba99",
+      "localizedSha256": "bf3ffaab228fcd562976e0cb8b9d4a60f83b32f1771864b7b379b438e601ba99",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-budget-planner/stages/01-estimate-cost/docs/en.md",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "584350315edfc55c3245f52d3dca73f351eef89a50276c19051ac71776d85448",
+      "localizedSha256": "351be05f4f9b75f122178eb1b121d472134ec5c21b153c95649c6535a90d6b3d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/agent-budget-planner/stages/01-estimate-cost/starter/cli.py",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "1d09bb905e6ec3a51872253d59298078b22405184a35d19e1f6884f4daace38b",
+      "localizedSha256": "0b65d0f5dcef93f9c9b456481d7140b3e260c714a8a2fd5359a3c95967837ce3",
+      "status": "translated"
+    },
+    {
+      "path": "projects/agent-budget-planner/stages/01-estimate-cost/starter/main.py",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "b7816be50536e10d6d4c55d8f3724295daa46b7baea5f0a0e1514f4cfb681111",
+      "localizedSha256": "d16d249678c926826f387bc2cb2dab3e22b4a3de1c6978f2371744f6eebaa70d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/agent-budget-planner/stages/01-estimate-cost/starter/samples/input.json",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "bf3ffaab228fcd562976e0cb8b9d4a60f83b32f1771864b7b379b438e601ba99",
+      "localizedSha256": "bf3ffaab228fcd562976e0cb8b9d4a60f83b32f1771864b7b379b438e601ba99",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-budget-planner/stages/01-estimate-cost/tests/test_stage_01.py",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "89f2c7c262608c6648c2730233068345c6369c5f8fff49b696b4659fc1ff5619",
+      "localizedSha256": "89f2c7c262608c6648c2730233068345c6369c5f8fff49b696b4659fc1ff5619",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-budget-planner/stages/02-reserve-capacity/docs/en.md",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "50d4ca52e5961556cc2d97c18cf83598f548f6ccc35a3f15264e635e18bbfd42",
+      "localizedSha256": "d0434057289dcdf951daf47b86f3b4f0246028ddae53146a73205ded362fc2c2",
+      "status": "translated"
+    },
+    {
+      "path": "projects/agent-budget-planner/stages/02-reserve-capacity/starter/STAGE.md",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "de87d556ff420651ca3f56779d9ccc5ad04b3d08f79de33927207ae35b0562c4",
+      "localizedSha256": "cc45f43580f80796c85a27d3057e0e07eb48fbf3bea2b1f82383143ce9238ee7",
+      "status": "translated"
+    },
+    {
+      "path": "projects/agent-budget-planner/stages/02-reserve-capacity/tests/test_stage_02.py",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "09a565e20e1575c7f2ab0460e3b52c06714cbaa39e2979e22df98cf4edb2c075",
+      "localizedSha256": "09a565e20e1575c7f2ab0460e3b52c06714cbaa39e2979e22df98cf4edb2c075",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-budget-planner/stages/03-settle-and-release/docs/en.md",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "45f133896310f4c3cca7a2b39746333085d27a43d82a44219c7e25da851229e7",
+      "localizedSha256": "e97ffb575ddfa3c7aa66d828a727aaddb02393acbf1e26a2510eba6dc020f899",
+      "status": "translated"
+    },
+    {
+      "path": "projects/agent-budget-planner/stages/03-settle-and-release/starter/STAGE.md",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "de87d556ff420651ca3f56779d9ccc5ad04b3d08f79de33927207ae35b0562c4",
+      "localizedSha256": "cc45f43580f80796c85a27d3057e0e07eb48fbf3bea2b1f82383143ce9238ee7",
+      "status": "translated"
+    },
+    {
+      "path": "projects/agent-budget-planner/stages/03-settle-and-release/tests/test_stage_03.py",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "4e52867a8bbb327982bb04f97a207a6e56e76ef9ca153be3d03b50f637ff7b8c",
+      "localizedSha256": "4e52867a8bbb327982bb04f97a207a6e56e76ef9ca153be3d03b50f637ff7b8c",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-budget-planner/stages/04-schedule-under-deadlines/docs/en.md",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "89c558af907d4921704e8689c3cd65675885a1a106108a70a4b63bbc8da19571",
+      "localizedSha256": "b75a3cd84d312c0d70fc5c311f2b08050cf22e017ae03c00b33719a9c3e33b1b",
+      "status": "translated"
+    },
+    {
+      "path": "projects/agent-budget-planner/stages/04-schedule-under-deadlines/starter/STAGE.md",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "de87d556ff420651ca3f56779d9ccc5ad04b3d08f79de33927207ae35b0562c4",
+      "localizedSha256": "cc45f43580f80796c85a27d3057e0e07eb48fbf3bea2b1f82383143ce9238ee7",
+      "status": "translated"
+    },
+    {
+      "path": "projects/agent-budget-planner/stages/04-schedule-under-deadlines/tests/test_event_status.py",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "f6cb46a2fa4312bfce1cacdc43c523f7ad4a5aac19a1c9b8e39435c4cd7dc30d",
+      "localizedSha256": "f6cb46a2fa4312bfce1cacdc43c523f7ad4a5aac19a1c9b8e39435c4cd7dc30d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-budget-planner/stages/04-schedule-under-deadlines/tests/test_integration.py",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "5eb1b2d813ce81f637cd8883c67cecfae661e5df7a8fbd5c04febddbf645b9e4",
+      "localizedSha256": "5eb1b2d813ce81f637cd8883c67cecfae661e5df7a8fbd5c04febddbf645b9e4",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-budget-planner/stages/04-schedule-under-deadlines/tests/test_stage_04.py",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "fe68a328d568441b0824157f071fb2b686537bbf57879f2c3c877170dbc07054",
+      "localizedSha256": "fe68a328d568441b0824157f071fb2b686537bbf57879f2c3c877170dbc07054",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/.gitignore",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "08055db8b3a6c027e09eff89878ecb56a172bd47973274df04f5d85aa491f112",
+      "localizedSha256": "08055db8b3a6c027e09eff89878ecb56a172bd47973274df04f5d85aa491f112",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/API.md",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "bbc19939299886ece7a558eac5f5824a0c35c688e8d047e2499b9ed8793a4b58",
+      "localizedSha256": "1e67285dc604b0accf4b32673a10d9fef55567f81f933639a5de8b28c9b50992",
+      "status": "translated"
+    },
+    {
+      "path": "projects/agent-trace-debugger/README.md",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "b3eddada3f750bc35c9cb9493dd526853ded3a45f075dea19a9abb6e58934613",
+      "localizedSha256": "dc063b96745e26eea0270c6d009785867e1c662dffd2c9bdf4826aa381d1603e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/agent-trace-debugger/media/output.gif",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "dfb293ad13c41d4bd64c105036fcab37a0ed5c0799c7b5cc7047c5a265ba6b7c",
+      "localizedSha256": "dfb293ad13c41d4bd64c105036fcab37a0ed5c0799c7b5cc7047c5a265ba6b7c",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/media/output.json",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "2d79d19ee7c9731009f1b56fe741be601dc0b7e2f494e2abadfa6d70dd1f15d4",
+      "localizedSha256": "2d79d19ee7c9731009f1b56fe741be601dc0b7e2f494e2abadfa6d70dd1f15d4",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/media/output.png",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "fdf32fe420d7dfdbed50c9fe302433634bfc4e1a6d6d9634f43ad810f973a3b6",
+      "localizedSha256": "fdf32fe420d7dfdbed50c9fe302433634bfc4e1a6d6d9634f43ad810f973a3b6",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/media/run.gif",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "3cb32b34d2d3ad18f3a0f294f11b056e9d1d336630844b1afcbaef3a611be4a1",
+      "localizedSha256": "3cb32b34d2d3ad18f3a0f294f11b056e9d1d336630844b1afcbaef3a611be4a1",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/media/run.json",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "b039badf454d7840bfc42361569175d5bb42090bff35a4c2ccdddd039a25b573",
+      "localizedSha256": "b039badf454d7840bfc42361569175d5bb42090bff35a4c2ccdddd039a25b573",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/media/run.png",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "a0b203cd00bc64602a9d852bcbbcbed232d4f3786603687f83c8f695b13f053c",
+      "localizedSha256": "a0b203cd00bc64602a9d852bcbbcbed232d4f3786603687f83c8f695b13f053c",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/project.json",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "277a00541103ffa8f21683042c19a223345e0cb3de240c2dcc1bad6e12b031b7",
+      "localizedSha256": "de8ded58dc1ea1ccb64ac114688206c0a4d2f2756bd1ae24458b7a73a448c298",
+      "status": "translated"
+    },
+    {
+      "path": "projects/agent-trace-debugger/solution/.gitignore",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "04b27f9fafba7caa46b785c7f32a962a5d7112523da0342d62082f36ebbc0fe8",
+      "localizedSha256": "04b27f9fafba7caa46b785c7f32a962a5d7112523da0342d62082f36ebbc0fe8",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/solution/cli.ts",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "dbbb9c8bd881837fefc2d03d6a2e14fdd0cdcd287e24a99eaf2f158cfa879cc4",
+      "localizedSha256": "dbbb9c8bd881837fefc2d03d6a2e14fdd0cdcd287e24a99eaf2f158cfa879cc4",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/solution/main.ts",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "f9dba690ef22911263228bed49e728f241d62c0bdec4ff4c92ce978fa6572d99",
+      "localizedSha256": "d2fa6a7246c844fbd7b768dee55ab1aaf7b2ab465aebc2402d1e1d74670318eb",
+      "status": "translated"
+    },
+    {
+      "path": "projects/agent-trace-debugger/solution/otlp.ts",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "39f9c73b3e4b40eaa5fbf16eae44f24b9860455c49f6020b5f37ef83468807dd",
+      "localizedSha256": "39f9c73b3e4b40eaa5fbf16eae44f24b9860455c49f6020b5f37ef83468807dd",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/solution/package.json",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "localizedSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/solution/samples/before.jsonl",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "de5ecb9a2bec418c8bc31c133ed53492bd8dde86201aeb806c82ef2ef1442131",
+      "localizedSha256": "de5ecb9a2bec418c8bc31c133ed53492bd8dde86201aeb806c82ef2ef1442131",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/solution/samples/otlp.json",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "c44836badffe2b5a26c1765506df2daa5e7ea6f1855c5451f32255ac0f0f0eb5",
+      "localizedSha256": "c44836badffe2b5a26c1765506df2daa5e7ea6f1855c5451f32255ac0f0f0eb5",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/solution/samples/trace.jsonl",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "a0ad4a09006638cb6b0bd72902a1af5f08b026cf936a44dca1dadc972b72b207",
+      "localizedSha256": "a0ad4a09006638cb6b0bd72902a1af5f08b026cf936a44dca1dadc972b72b207",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/stages/01-parse/docs/en.md",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "f927197c8392eb69d5a3a6f4d3668a9e7059916e70913acf7ee038f7d9cd1ec1",
+      "localizedSha256": "c8fc71991a47d25be39889767894d791ffc2644d6a52068e19a475aa72e99939",
+      "status": "translated"
+    },
+    {
+      "path": "projects/agent-trace-debugger/stages/01-parse/starter/cli.ts",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "dbbb9c8bd881837fefc2d03d6a2e14fdd0cdcd287e24a99eaf2f158cfa879cc4",
+      "localizedSha256": "dbbb9c8bd881837fefc2d03d6a2e14fdd0cdcd287e24a99eaf2f158cfa879cc4",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/stages/01-parse/starter/main.ts",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "aa356b33f21ae85c21c2d339211d788c4e45e7247de9ec24283bea7f513014ce",
+      "localizedSha256": "aa356b33f21ae85c21c2d339211d788c4e45e7247de9ec24283bea7f513014ce",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/stages/01-parse/starter/otlp.ts",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "39f9c73b3e4b40eaa5fbf16eae44f24b9860455c49f6020b5f37ef83468807dd",
+      "localizedSha256": "39f9c73b3e4b40eaa5fbf16eae44f24b9860455c49f6020b5f37ef83468807dd",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/stages/01-parse/starter/package.json",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "localizedSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/stages/01-parse/starter/samples/before.jsonl",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "de5ecb9a2bec418c8bc31c133ed53492bd8dde86201aeb806c82ef2ef1442131",
+      "localizedSha256": "de5ecb9a2bec418c8bc31c133ed53492bd8dde86201aeb806c82ef2ef1442131",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/stages/01-parse/starter/samples/otlp.json",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "c44836badffe2b5a26c1765506df2daa5e7ea6f1855c5451f32255ac0f0f0eb5",
+      "localizedSha256": "c44836badffe2b5a26c1765506df2daa5e7ea6f1855c5451f32255ac0f0f0eb5",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/stages/01-parse/starter/samples/trace.jsonl",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "a0ad4a09006638cb6b0bd72902a1af5f08b026cf936a44dca1dadc972b72b207",
+      "localizedSha256": "a0ad4a09006638cb6b0bd72902a1af5f08b026cf936a44dca1dadc972b72b207",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/stages/01-parse/starter/stage-1.md",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "69047b8063d0ce26f29521fbb5ae79d10bee1397339975f8478a11276db34bf7",
+      "localizedSha256": "435ed65b0885c0347b34d67ee2a343a8e08bfc6b9897be0d7e008b775e1b6ba3",
+      "status": "translated"
+    },
+    {
+      "path": "projects/agent-trace-debugger/stages/01-parse/tests/stage.test.ts",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "0c980c08df3ad9bf01ccbfa6a22cd4a1ccec2127b1cc4defab3f9a8e315c0580",
+      "localizedSha256": "0c980c08df3ad9bf01ccbfa6a22cd4a1ccec2127b1cc4defab3f9a8e315c0580",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/stages/02-tree/docs/en.md",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "efd004017ce0efcd11fdee38231aefc19011f74d4f5fa9b411408095dbe3ed55",
+      "localizedSha256": "f188eb5e4ebe4e104a69673f84060e02c54f49a14222ea8325662372e57c8dc7",
+      "status": "translated"
+    },
+    {
+      "path": "projects/agent-trace-debugger/stages/02-tree/starter/stage-2.md",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "45b59f2f0f4dfc897c7645b5f2acb0bc96d4346abe38ea93d8cfd4dd0732abf1",
+      "localizedSha256": "12c930e028151b2dbbec5106f7562a5f51dc735da5a19f4534313420f1064429",
+      "status": "translated"
+    },
+    {
+      "path": "projects/agent-trace-debugger/stages/02-tree/tests/stage.test.ts",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "76952c252fbd6467d07896d42dd966aa43050d6538669d3696db58118f268d53",
+      "localizedSha256": "76952c252fbd6467d07896d42dd966aa43050d6538669d3696db58118f268d53",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/stages/03-timing/docs/en.md",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "6cd68ff13e3b3170550836a2d267e519930839fb6e4107dd989ffb4d64f9a94a",
+      "localizedSha256": "cedc56cf0dff9938ec2d9cbd983ae523127591f565b1adb53c4cee2343229bdc",
+      "status": "translated"
+    },
+    {
+      "path": "projects/agent-trace-debugger/stages/03-timing/starter/stage-3.md",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "235425d032343f0bc36e7b8a82ea245f42eb8debdd12ac093a5f299d719448ab",
+      "localizedSha256": "72786b286737e399251ff081e7957aa8bb3a821ef8f0f1da7a7728bf51b74a2a",
+      "status": "translated"
+    },
+    {
+      "path": "projects/agent-trace-debugger/stages/03-timing/tests/stage.test.ts",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "1b22ca43bfefe2b5951304fdff05990e419a1530de2327984ce06d49b70d126d",
+      "localizedSha256": "1b22ca43bfefe2b5951304fdff05990e419a1530de2327984ce06d49b70d126d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/stages/04-timeline/docs/en.md",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "5b8e545a83d941d912bd6aeb9b9995fb0ea79a102b8e28e1d296f69fc47ca4af",
+      "localizedSha256": "d80dc4674daff835089ff73386405f4fbcaacaf5042eefc73469f0e51409579d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/agent-trace-debugger/stages/04-timeline/starter/stage-4.md",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "bebf6f62da5e439ae76603d560ab96040040ff326f7fdcdc200cecd1cb2c2fc9",
+      "localizedSha256": "d2ca3de6ff0001fd76dd8da274466a8af61b41c891d072471102e614c47d1cb7",
+      "status": "translated"
+    },
+    {
+      "path": "projects/agent-trace-debugger/stages/04-timeline/tests/integration.test.ts",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "e98cac9b18287b589f0012ea2efcf50fcbbebb1109aea10f165a46545aefe0a9",
+      "localizedSha256": "e98cac9b18287b589f0012ea2efcf50fcbbebb1109aea10f165a46545aefe0a9",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/stages/04-timeline/tests/stage.test.ts",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "c5bc50ff4ff0ca1e3df30773971d53cfdb613971aaf5540ab281aa186ad647eb",
+      "localizedSha256": "c5bc50ff4ff0ca1e3df30773971d53cfdb613971aaf5540ab281aa186ad647eb",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/starter/cli.ts",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "dbbb9c8bd881837fefc2d03d6a2e14fdd0cdcd287e24a99eaf2f158cfa879cc4",
+      "localizedSha256": "dbbb9c8bd881837fefc2d03d6a2e14fdd0cdcd287e24a99eaf2f158cfa879cc4",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/starter/main.ts",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "aa356b33f21ae85c21c2d339211d788c4e45e7247de9ec24283bea7f513014ce",
+      "localizedSha256": "aa356b33f21ae85c21c2d339211d788c4e45e7247de9ec24283bea7f513014ce",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/starter/otlp.ts",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "39f9c73b3e4b40eaa5fbf16eae44f24b9860455c49f6020b5f37ef83468807dd",
+      "localizedSha256": "39f9c73b3e4b40eaa5fbf16eae44f24b9860455c49f6020b5f37ef83468807dd",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/starter/package.json",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "localizedSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/starter/samples/before.jsonl",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "de5ecb9a2bec418c8bc31c133ed53492bd8dde86201aeb806c82ef2ef1442131",
+      "localizedSha256": "de5ecb9a2bec418c8bc31c133ed53492bd8dde86201aeb806c82ef2ef1442131",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/starter/samples/otlp.json",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "c44836badffe2b5a26c1765506df2daa5e7ea6f1855c5451f32255ac0f0f0eb5",
+      "localizedSha256": "c44836badffe2b5a26c1765506df2daa5e7ea6f1855c5451f32255ac0f0f0eb5",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/agent-trace-debugger/starter/samples/trace.jsonl",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "a0ad4a09006638cb6b0bd72902a1af5f08b026cf936a44dca1dadc972b72b207",
+      "localizedSha256": "a0ad4a09006638cb6b0bd72902a1af5f08b026cf936a44dca1dadc972b72b207",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "site/figures/projects/agent-budget-planner.js",
+      "project": "agent-budget-planner",
+      "upstreamSha256": "32726e3dd4fab89b903ed63af711f990d339c8c618329afeeb7fb931e838c18b",
+      "localizedSha256": "f03792fa12085b3e4127b2d57dd5d84f601f0cc04d2be12c2f52a6ac472cee2e",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/agent-trace-debugger.js",
+      "project": "agent-trace-debugger",
+      "upstreamSha256": "9baf8eae55d6db206d875a5034520a7197fe0fd7da84ffe6af76b97e778bc063",
+      "localizedSha256": "c1a094333a590c32ee2e26f58868f97ac08546657c7337840d6da2d0e14c893a",
+      "status": "translated"
+    }
+  ],
+  "pendingProjectMedia": [
+    {
+      "project": "agent-budget-planner",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/agent-budget-planner/media/output.gif",
+        "projects/agent-budget-planner/media/output.json",
+        "projects/agent-budget-planner/media/output.png",
+        "projects/agent-budget-planner/media/run.gif",
+        "projects/agent-budget-planner/media/run.json",
+        "projects/agent-budget-planner/media/run.png"
+      ]
+    },
+    {
+      "project": "agent-trace-debugger",
+      "scope": "原始英文 GIF/PNG 及录屏记录保持不变；尚未制作对应中文新录屏",
+      "sourceFiles": [
+        "projects/agent-trace-debugger/media/output.gif",
+        "projects/agent-trace-debugger/media/output.json",
+        "projects/agent-trace-debugger/media/output.png",
+        "projects/agent-trace-debugger/media/run.gif",
+        "projects/agent-trace-debugger/media/run.json",
+        "projects/agent-trace-debugger/media/run.png"
+      ]
+    }
+  ],
+  "projectTranslationBoundary": "已完成项目的 README、API、阶段正文、起始提示、展示型元数据、适用源码说明和实际交互图已汉化。机器接口、数据样本和测试断言保留，历史录屏作为英文原始证据未改写；共享项目界面、中文新录屏和浏览器视觉验收仍在待办。"
 }
