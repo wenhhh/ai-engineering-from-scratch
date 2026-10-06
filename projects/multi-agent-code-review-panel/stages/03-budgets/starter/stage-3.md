@@ -1,1 +1,1 @@
-Implement stage 3: Reserve costs and enforce deadlines. Keep earlier behavior passing.
+实现第 3 阶段：预留成本并执行期限约束。保持前面阶段的行为通过测试。

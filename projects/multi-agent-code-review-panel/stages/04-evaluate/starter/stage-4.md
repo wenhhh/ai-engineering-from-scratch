@@ -1,1 +1,1 @@
-Implement stage 4: Measure panel precision and recall. Keep earlier behavior passing.
+实现第 4 阶段：测量评审组的精确率与召回率。保持前面阶段的行为通过测试。

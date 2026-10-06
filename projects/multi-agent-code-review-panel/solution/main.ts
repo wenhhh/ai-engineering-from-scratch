@@ -1,8 +1,9 @@
 /*
- * Multi-Agent Code Review Panel reference implementation.
- * Follow stages in projects/multi-agent-code-review-panel/stages/.
- * The demo is deterministic and requires no provider credentials.
- * Protocol references are listed in the project README.
+ * 多智能体代码评审组的参考实现。
+ * 按 projects/multi-agent-code-review-panel/stages/ 中的阶段学习。
+ * 演示具有确定性，不需要服务商凭据。
+ * 协议参考资料列于项目 README。
+ * 规则、错误、严重程度、样本及机器输出保持原契约。
  */
 import { pathToFileURL } from "node:url";
 import path from "node:path";

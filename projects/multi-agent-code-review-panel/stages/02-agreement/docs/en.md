@@ -1,54 +1,56 @@
-# Aggregate independent support
+# 汇总独立评审者的支持
 
-Stage 2 of 4. Read the [project prerequisites](../../../README.md) before starting; this stage builds on the preceding contracts.
+第 2 阶段，共 4 阶段。开始前阅读[项目先修要求](../../../README.md)；本阶段建立在此前契约之上。
 
-## What changes
+## 本阶段变化
 
-Group valid findings by file, line and rule. Count one vote per reviewer per group, reject duplicate reviewer identities, and retain every severity vote. A quorum produces consensus; a singleton remains visible as needs-review. A disagreement flag survives consensus so the user can inspect conflicting severity judgments.
+按文件、行号和规则对有效问题分组。每位评审者在每组只计一票，拒绝重复的评审者标识，并保留所有严重程度投票。达到最低支持人数后形成共识；只有一位评审者支持的问题仍以 needs-review 显示。形成共识后也保留分歧标记，便于用户检查严重程度判断的冲突。
 
-The boundary for this stage is `aggregate`. Keep earlier stage behavior intact: the final grader runs every stage against the same workspace.
+本阶段的接口边界为 `aggregate`。保持前面阶段的行为不变：最终评分器会在同一个工作区运行所有阶段。
 
-## Work through one concrete case
+## 推演一个具体用例
 
-One reviewer repeats a finding five times and a second reviewer reports it once. Support is two distinct reviewer ids, not six reports. Severities[3,2] produce consensus with disagreement=true.
+一位评审者重复报告同一问题五次，另一位报告一次。支持人数是两个不同的评审者 ID，不能按六份报告计数。严重程度 [3,2] 会形成共识，同时保留 disagreement=true。
 
 ```figure
 pj-multi-agent-code-review-panel-2
 ```
 
-Change the lab inputs and calculate the result before reading its metrics. The figure computes from those inputs; the implementation tests below remain the source of completion evidence.
+译注：图表范围：仅按每位评审者成本为 1 简化计算支持人数和指标；不执行源码引文校验、不同成本调度或超时取消。零成本评审者等实际行为以 runPanel 测试为准。
 
-## Implement the contract
+修改实验输入，先自行计算结果，再阅读指标。图表根据这些输入计算；实现是否完成，仍以下方测试为证据。
 
-Implement `aggregate` in your workspace `main.ts`. Read the exported types in the reference only after attempting the contract. Preserve the starter's public names so tests can call your implementation. Return structured values instead of printing inside the core function; the CLI prints the final result.
+## 实现契约
 
-Use the [public API contract](../../../API.md) and the typed starter signatures. Return values from core functions and let the supplied driver own file input, argument parsing and presentation.
+在工作区的 `main.ts` 中实现 `aggregate`。先尝试完成契约，再查阅参考实现导出的类型。保留起始代码的公开名称，便于测试调用你的实现。核心函数应返回结构化值，不在内部打印；最终结果由命令行程序打印。
 
-Group by the stable tuple(file,line,rule). Keep severity votes and supporter ids in the output rather than collapsing the decision into one boolean.
+使用[公开 API 契约](../../../API.md)和带类型的起始签名。核心函数负责返回值；文件输入、参数解析与展示由随附驱动程序负责。
 
-## Verify and inspect
+以稳定元组 (file,line,rule) 分组。输出保留严重程度投票和支持者 ID，不要将决策压缩成单个布尔值。
 
-From the repository root, initialize once with `python3 scripts/project_test.py multi-agent-code-review-panel --init learning-artifacts/multi-agent-code-review-panel`. Then grade cumulatively:
+## 验证与检查
+
+从仓库根目录执行一次 `python3 scripts/project_test.py multi-agent-code-review-panel --init learning-artifacts/multi-agent-code-review-panel` 完成初始化，再进行累计评分：
 
 ```bash
 python3 scripts/project_test.py multi-agent-code-review-panel --stage 2 --path learning-artifacts/multi-agent-code-review-panel --strict
 ```
 
-A fresh workspace should fail until you implement the contract. After every stage is complete, run your actual artifact from the supplied sample:
+在完成契约之前，全新工作区应当失败。完成全部阶段后，使用随附样本运行你的实际交付物：
 
 ```bash
 cd learning-artifacts/multi-agent-code-review-panel
 node cli.ts --input samples/review.json --output panel.json --html panel.html
 ```
 
-## Investigate the failure boundary
+## 探究失败边界
 
-Raise quorum from 2 to3 on the sample. Identify which true finding becomes needs-review and which false positive was already a singleton.
-
-
+将样本的最低支持人数从 2 提高到 3。找出哪个真实问题变成 needs-review，哪个误报此前就只有单一支持者。
 
 
-## References
 
-[AbortController in Node](https://nodejs.org/api/globals.html#class-abortcontroller)
-[Node test runner](https://nodejs.org/api/test.html)
+
+## 参考资料
+
+[Node 中的 AbortController](https://nodejs.org/api/globals.html#class-abortcontroller)
+[Node 测试运行器](https://nodejs.org/api/test.html)

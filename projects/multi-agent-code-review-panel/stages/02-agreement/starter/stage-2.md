@@ -1,1 +1,1 @@
-Implement stage 2: Aggregate independent support. Keep earlier behavior passing.
+实现第 2 阶段：汇总独立评审者的支持。保持前面阶段的行为通过测试。

@@ -1,12 +1,14 @@
 {
   "id": "multi-agent-code-review-panel",
-  "title": "Multi-Agent Code Review Panel",
+  "title": "多智能体代码评审组（Multi-Agent Code Review Panel）",
   "level": 3,
   "levelName": "Engineer",
-  "tagline": "A review disagreement workbench that measures when quorum helps and when it hides findings.",
-  "summary": "A review disagreement workbench that measures when quorum helps and when it hides findings. Input files maps names to text or lines. Optional reviewers contain id,cost,findings recordings. Expected labels use {file,line,rule}; the report records the source fingerprint and per-reviewer versus consensus metrics.",
+  "tagline": "用于审阅评审分歧的工作台，测量最低支持人数何时有帮助，以及何时会掩盖问题。",
+  "summary": "用于审阅评审分歧的工作台，测量最低支持人数何时有帮助，以及何时会掩盖问题。 输入中的 files 将文件名映射到文本或行数组。可选 reviewers 包含 id、cost 和 findings 记录。预期标签使用 {file,line,rule}；报告记录源码指纹，并对比各评审者与共识结果的指标。",
   "hours": 8,
-  "languages": ["TypeScript"],
+  "languages": [
+    "TypeScript"
+  ],
   "status": "ready",
   "source": "core",
   "author": {
@@ -14,18 +16,18 @@
     "github": "rohitg00"
   },
   "skills": [
-    "Validate reviewer evidence",
-    "Aggregate independent support",
-    "Reserve costs and enforce deadlines",
-    "Measure panel precision and recall"
+    "校验评审证据",
+    "汇总独立评审者的支持",
+    "预留成本并执行期限约束",
+    "测量评审组的精确率与召回率"
   ],
   "prerequisites": [
-    "Node22.18+ and Python3 for the grader",
-    "TypeScript objects, sets, promises, AbortSignal and precision/recall."
+    "评分器需要 Node 22.18+ 和 Python 3",
+    "掌握 TypeScript 对象、集合、Promise、AbortSignal，以及精确率和召回率。"
   ],
-  "youWillBuild": "A review disagreement workbench that measures when quorum helps and when it hides findings.",
+  "youWillBuild": "用于审阅评审分歧的工作台，测量最低支持人数何时有帮助，以及何时会掩盖问题。",
   "usefulFor": [
-    "Input files maps names to text or lines. Optional reviewers contain id,cost,findings recordings. Expected labels use {file,line,rule}; the report records the source fingerprint and per-reviewer versus consensus metrics."
+    "输入中的 files 将文件名映射到文本或行数组。可选 reviewers 包含 id、cost 和 findings 记录。预期标签使用 {file,line,rule}；报告记录源码指纹，并对比各评审者与共识结果的指标。"
   ],
   "demo": {
     "cwd": "solution",
@@ -43,12 +45,14 @@
   "stages": [
     {
       "id": "01-evidence",
-      "title": "Validate reviewer evidence",
-      "summary": "Require a file present in the supplied snapshot, a positive one-based line, an exact nonempty quote, a stable rule id and a severity from one through three. Evidence validation is shared across all reviewers. It protects the aggregation boundary against fabricated locations, but agreement and quoted text still do not prove a finding is correct.",
+      "title": "校验评审证据",
+      "summary": "要求文件存在于所提供的快照中，行号为从 1 开始的正整数，引文逐字匹配且非空，规则 ID 稳定，严重程度为 1 至 3。所有评审者共用证据校验，阻止虚构位置进入聚合流程；即使多方同意且文本有出处，也不足以证明问题判断正确。",
       "hours": 2,
       "language": "typescript",
-      "languageWhy": "Unknown reviewer output must become a typed finding only after runtime validation.",
-      "concepts": ["validateFinding"],
+      "languageWhy": "未知的评审输出必须通过运行时校验，才能转换为带类型的问题记录。",
+      "concepts": [
+        "validateFinding"
+      ],
       "difficulty": "starter",
       "runner": [
         "node",
@@ -56,18 +60,22 @@
         "--test",
         "{tests}/stage.test.ts"
       ],
-      "requires": ["node"],
+      "requires": [
+        "node"
+      ],
       "timeout": 90,
       "figure": "pj-multi-agent-code-review-panel-1"
     },
     {
       "id": "02-agreement",
-      "title": "Aggregate independent support",
-      "summary": "Group valid findings by file, line and rule. Count one vote per reviewer per group, reject duplicate reviewer identities, and retain every severity vote. A quorum produces consensus; a singleton remains visible as needs-review. A disagreement flag survives consensus so the user can inspect conflicting severity judgments.",
+      "title": "汇总独立评审者的支持",
+      "summary": "按文件、行号和规则对有效问题分组。每位评审者在每组只计一票，拒绝重复的评审者标识，并保留所有严重程度投票。达到最低支持人数后形成共识；只有一位评审者支持的问题仍以 needs-review 显示。形成共识后也保留分歧标记，便于用户检查严重程度判断的冲突。",
       "hours": 2,
       "language": "typescript",
-      "languageWhy": "Sets make reviewer identity and per-review deduplication explicit.",
-      "concepts": ["aggregate"],
+      "languageWhy": "集合明确表达评审者标识及单次评审中的去重。",
+      "concepts": [
+        "aggregate"
+      ],
       "difficulty": "core",
       "runner": [
         "node",
@@ -75,18 +83,22 @@
         "--test",
         "{tests}/stage.test.ts"
       ],
-      "requires": ["node"],
+      "requires": [
+        "node"
+      ],
       "timeout": 90,
       "figure": "pj-multi-agent-code-review-panel-2"
     },
     {
       "id": "03-budgets",
-      "title": "Reserve costs and enforce deadlines",
-      "summary": "Reserve each reviewer cost before launching it. Skip work that cannot fit the remaining budget and record the decision. Race each reviewer against a deadline and abort its signal when time expires. Failures remain in the trace while completed reviews can still be aggregated. Adapters must honor AbortSignal to stop external work; the runner cannot force a remote service to cancel.",
+      "title": "预留成本并执行期限约束",
+      "summary": "启动每位评审者之前先预留其成本。剩余预算不足时跳过该工作并记录决策。为每位评审者设置期限，超时后中止其信号。失败记录保留在轨迹中，已完成的评审仍可聚合。适配器必须遵守 AbortSignal 才能停止外部工作；运行器无法强制远程服务取消。",
       "hours": 2,
       "language": "typescript",
-      "languageWhy": "Promises and AbortSignal allow parallel reviewer calls with explicit terminal states.",
-      "concepts": ["runPanel"],
+      "languageWhy": "Promise 和 AbortSignal 支持并发评审调用，并保留明确的终止状态。",
+      "concepts": [
+        "runPanel"
+      ],
       "difficulty": "core",
       "runner": [
         "node",
@@ -94,18 +106,22 @@
         "--test",
         "{tests}/stage.test.ts"
       ],
-      "requires": ["node"],
+      "requires": [
+        "node"
+      ],
       "timeout": 90,
       "figure": "pj-multi-agent-code-review-panel-3"
     },
     {
       "id": "04-evaluate",
-      "title": "Measure panel precision and recall",
-      "summary": "Evaluate unique finding ids against an expected set. Precision measures how many predicted findings are expected; recall measures how much of the expected set was found. Deduplicate both sets so repeated reviewers cannot inflate the metric. Zero predictions produce precision zero rather than a misleading perfect score. Try held-out inputs before adjusting quorum.",
+      "title": "测量评审组的精确率与召回率",
+      "summary": "将唯一的问题 ID 与预期集合对照。精确率衡量预测问题中有多少属于预期；召回率衡量预期集合中有多少被发现。两个集合都要去重，避免重复评审者抬高指标。没有预测时精确率记为零，避免出现误导性的满分。调整最低支持人数前，先尝试留出输入。",
       "hours": 2,
       "language": "typescript",
-      "languageWhy": "Small pure metrics let deterministic fixtures establish a baseline before model integrations.",
-      "concepts": ["evaluate"],
+      "languageWhy": "通过简洁的纯函数指标，在接入模型前用确定性夹具建立基线。",
+      "concepts": [
+        "evaluate"
+      ],
       "difficulty": "core",
       "runner": [
         "node",
@@ -114,7 +130,9 @@
         "{tests}/stage.test.ts",
         "{tests}/integration.test.ts"
       ],
-      "requires": ["node"],
+      "requires": [
+        "node"
+      ],
       "timeout": 90,
       "figure": "pj-multi-agent-code-review-panel-4"
     }
@@ -123,14 +141,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by all reference-solution stages passing. Reference passes do not earn learner certificates."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "上游原始录屏：先记录起始代码失败，再记录参考实现全部阶段通过。参考实现通过不授予学习者证书。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect the output",
-      "caption": "Actual output from the local deterministic demo command. See the README for fixture and live-adapter limits."
+      "title": "检查输出（上游原始录屏）",
+      "caption": "上游原始录屏中的本地确定性演示实际输出。测试夹具及在线适配器限制见 README。"
     }
   ]
 }

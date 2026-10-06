@@ -1,3 +1,4 @@
+// 只生成本地报告；规则记录与源码指纹不随界面翻译改变。
 import { runPanel, aggregate, evaluate, validateFinding } from "./main.ts";
 import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
@@ -117,7 +118,7 @@ const text = JSON.stringify(report, null, 2);
 writeFileSync(values.output!, text + "\n");
 writeFileSync(
   values.html!,
-  '<!doctype html><meta charset="utf-8"><title>Review disagreement</title><h1>Single review versus quorum</h1><pre>' +
+  '<!doctype html><meta charset="utf-8"><title>评审分歧</title><h1>单次评审与最低支持人数门槛对比</h1><p>consensus 表示达到支持人数门槛，needs-review 表示待审阅。静态评审者并非独立模型；下方保留机器字段和证据原文。</p><pre>' +
     text.replaceAll("&", "&amp;").replaceAll("<", "&lt;") +
     "</pre>",
 );
