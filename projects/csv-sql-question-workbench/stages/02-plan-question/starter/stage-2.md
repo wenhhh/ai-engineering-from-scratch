@@ -1,3 +1,3 @@
-# Stage 2
+# 第 2 阶段
 
-Implement `plan_question(question, data)` in the workspace main module.
+在工作区的主模块中实现 `plan_question(question, data)`。

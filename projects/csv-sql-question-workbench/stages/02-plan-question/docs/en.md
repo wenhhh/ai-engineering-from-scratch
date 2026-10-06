@@ -1,71 +1,71 @@
-# Translate a small question into an inspectable plan
+# 将简单问题转成可检查的计划（Translate a small question into an inspectable plan）
 
 **Type:** Build
 **Language:** Python
 **Stage:** 2 of 4
-**Time:** ~2 hours, after the linked prerequisites
-**Prerequisites:** The previous stage and [development environment](../../../../../phases/00-setup-and-tooling/01-dev-environment/docs/en.md), [data management](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md).
+**Time:** ~2 小时，需先完成链接中的前置学习
+**Prerequisites:** 前一阶段，以及[开发环境](../../../../../phases/00-setup-and-tooling/01-dev-environment/docs/en.md)、[数据管理](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md)。
 
-## What you build
+## 构建目标
 
-This stage contributes to CSV Question Workbench: ask a CSV a question, inspect the executed SQL, and keep a reproducible read-only answer receipt.
+本阶段为 CSV 问答工作台添加功能：向 CSV 提问，检查实际执行的 SQL，并保留可复现的只读答案凭据。
 
-Your public contract is `plan_question(question, data)`. The supplied CLI and sample files live in your workspace; implement the domain functions in `main.py`. Keep their signatures so another application can call the same boundary.
+公开契约为 `plan_question(question, data)`。随附 CLI 和样本文件位于工作区，请在 `main.py` 中实现领域函数。保持签名不变，使其他应用能够调用同一接口。
 
-## Work through the mechanism
+## 理解运行机制
 
-A question planner proposes a query. It does not execute one. The baseline intentionally understands count rows, show rows, and grouped aggregates such as sum units by region. An unsupported question fails with examples rather than producing a plausible invented answer.
+问句规划器提出查询，不负责执行查询。基线有意只理解 count rows、show rows，以及 sum units by region 这样的分组聚合。遇到不支持的问题时，会报错并给出示例，不会编造一个貌似合理的答案。
 
-Resolve field names against the imported schema and quote the resolved identifiers. Do not insert an arbitrary user substring into SQL. For an optional model, make the same proposal/execution separation: a model response is untrusted text until the next stage authorizes it.
+根据导入的模式解析字段名，再为解析后的标识符加引号。不得将用户输入中的任意子串直接插入 SQL。可选模型也应沿用这种提案与执行分离：模型响应在下一阶段获得授权之前，始终作为不可信文本处理。
 
-| Question part | Resolved meaning |
+| 问句部分 | 解析后的含义 |
 |---|---|
-| sum | SQL aggregate SUM |
-| units | Existing numeric column |
-| by region | GROUP BY the existing region column |
+| sum | SQL 聚合函数 SUM |
+| units | 已存在的数值列 |
+| by region | 对已存在的 region 列执行 GROUP BY |
 
-## Predict before running
+## 先预测，再运行
 
-Predict the SQL for count by product. Then try sum region by product and explain the type rejection before execution.
+预测 count by product 对应的 SQL。然后尝试 sum region by product，说明为何应在执行前因类型不符而拒绝。
 
 ```figure
 pj-csv-sql-question-workbench-2
 ```
 
-Change the figure input and check the computed values. Relate one changed result to a line in your implementation; the figure is an explanatory model, not a replacement for the real program.
+改变交互图输入并检查计算值，将一个发生变化的结果对应到实现中的某一行。交互图用于解释机制，不能替代真实程序。
 
-## Build and verify
+## 构建并验证
 
-From the repository root, initialize once. This copies public types, function stubs, a real command wrapper and original sample input. A fresh first-stage run should fail because the domain functions are not implemented.
+从仓库根目录执行一次初始化，复制公共类型、函数桩、实际命令包装器和原创样本输入。由于业务函数尚未实现，新工作区的第一阶段测试应失败。
 
 ```bash
 python3 scripts/project_test.py csv-sql-question-workbench --init my-csv-sql-question-workbench
 python3 scripts/project_test.py csv-sql-question-workbench --stage 2 --path my-csv-sql-question-workbench --strict
 ```
 
-Implement the contract with the standard library. Trace the worked example by hand first. Keep caller inputs unchanged and reject malformed data with an actionable error. Tests import your workspace, never the reference solution.
+使用标准库实现契约，先手工推演示例。保持调用方输入不变，对格式错误的数据给出可操作的错误提示。测试只导入你的工作区，不导入参考解答。
 
-## Hint ladder
+## 分层提示
 
-1. Normalize only the question grammar.
-2. Map accepted field tokens back to actual column names.
-3. Keep query generation pure so tests require no database.
+1. 只对问句语法进行规范化。
+2. 将通过检查的字段词元映射回实际列名。
+3. 保持查询生成函数为纯函数，使测试无须依赖数据库。
 
-## What you should see
+## 预期结果
 
-At this stage the grader reports real passing tests for stages 1 through 2. After completing all four stages, run the shipped tool on the supplied sample, then substitute your own input:
+本阶段评分器会报告第 1 至 2 阶段实际通过的测试。完成全部四阶段后，先用随附样本运行工具，再换成自己的输入：
 
 ```bash
 cd my-csv-sql-question-workbench
 python3 cli.py sample.csv --question "sum units by region" --output output/report.html
 ```
 
-The final artifact is a self-contained HTML result table and JSON receipt containing the exact SQL and source fingerprint. Open the HTML and inspect the companion JSON instead of trusting an exit code alone. Change one input and explain exactly which result must change.
+最终交付独立 HTML 结果表和 JSON 凭据，其中包含准确的 SQL 与来源指纹。打开 HTML 并检查配套 JSON，不能仅凭退出码判断正确性。修改一项输入，准确解释哪项结果必须随之变化。
 
-## Extend it
+## 扩展练习
 
-Add one new question form with an explicit ambiguity rule and tests.
+增加一种问句形式，明确其歧义处理规则并添加测试。
 
-Scope: The offline planner accepts a small explicit question grammar. The optional real model proposes SQL but receives only schema and question. SQLite authorization still controls execution. Source-level provenance does not imply inferred per-result-row lineage.
+范围：离线规划器只接受一套简小而明确的问句语法。可选的真实模型负责提出 SQL，只接收模式和问题。执行仍受 SQLite 授权机制约束。文件级来源追踪不意味着已经推导出每个结果行的数据血缘。
 
-Primary reference: [SQLite authorization callbacks](https://www.sqlite.org/c3ref/set_authorizer.html). The implementation and exercise data are original teaching examples.
+主要参考：[SQLite 授权回调](https://www.sqlite.org/c3ref/set_authorizer.html)。实现与练习数据均为原创教学示例。

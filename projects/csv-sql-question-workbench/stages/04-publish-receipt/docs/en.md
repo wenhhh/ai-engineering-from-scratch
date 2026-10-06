@@ -1,71 +1,71 @@
-# Publish an answer another developer can reproduce
+# 发布其他开发者可复现的答案（Publish an answer another developer can reproduce）
 
 **Type:** Build
 **Language:** Python
 **Stage:** 4 of 4
-**Time:** ~2 hours, after the linked prerequisites
-**Prerequisites:** The previous stage and [development environment](../../../../../phases/00-setup-and-tooling/01-dev-environment/docs/en.md), [data management](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md).
+**Time:** ~2 小时，需先完成链接中的前置学习
+**Prerequisites:** 前一阶段，以及[开发环境](../../../../../phases/00-setup-and-tooling/01-dev-environment/docs/en.md)、[数据管理](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md)。
 
-## What you build
+## 构建目标
 
-This stage contributes to CSV Question Workbench: ask a CSV a question, inspect the executed SQL, and keep a reproducible read-only answer receipt.
+本阶段为 CSV 问答工作台添加功能：向 CSV 提问，检查实际执行的 SQL，并保留可复现的只读答案凭据。
 
-Your public contract is `render_report(report)`. The supplied CLI and sample files live in your workspace; implement the domain functions in `main.py`. Keep their signatures so another application can call the same boundary.
+公开契约为 `render_report(report)`。随附 CLI 和样本文件位于工作区，请在 `main.py` 中实现领域函数。保持签名不变，使其他应用能够调用同一接口。
 
-## Work through the mechanism
+## 理解运行机制
 
-A useful data answer carries its query and input identity. Render the executed SQL above the table and preserve the machine-readable receipt beside the HTML. The report must disclose truncation and the scope of provenance. A database result is evidence about this file under this query, not evidence that the file is accurate.
+有用的数据答案应带上查询和输入标识。将实际执行的 SQL 显示在表格上方，并在 HTML 旁保存机器可读凭据。报告必须说明是否截断，以及来源追踪的范围。数据库结果只能证明这份文件在该查询下返回了什么，不能证明文件本身准确。
 
-Treat every cell and column heading as untrusted text when producing HTML. The browser should display a cell containing a script tag, never execute it. The same JSON receipt lets a notebook, CI check or another agent consume the answer without scraping the visual report.
+生成 HTML 时，将每个单元格和列标题视为不可信文本。浏览器应显示包含脚本标签的单元格内容，绝不能执行它。同一份 JSON 凭据还允许 notebook、CI 检查或其他智能体直接消费答案，无须抓取可视化报告。
 
-| Region | SUM(units) |
+| 区域（Region） | SUM(units) |
 |---|---|
 | East | 10 |
 | South | 9 |
 | West | 21 |
 
-## Predict before running
+## 先预测，再运行
 
-Change one West input from 4 to 6. Predict the changed aggregate and fingerprint, then compare both receipts.
+将一条 West 输入中的 4 改为 6。预测聚合值与指纹的变化，再比较两份凭据。
 
 ```figure
 pj-csv-sql-question-workbench-4
 ```
 
-Change the figure input and check the computed values. Relate one changed result to a line in your implementation; the figure is an explanatory model, not a replacement for the real program.
+改变交互图输入并检查计算值，将一个发生变化的结果对应到实现中的某一行。交互图用于解释机制，不能替代真实程序。
 
-## Build and verify
+## 构建并验证
 
-From the repository root, initialize once. This copies public types, function stubs, a real command wrapper and original sample input. A fresh first-stage run should fail because the domain functions are not implemented.
+从仓库根目录执行一次初始化，复制公共类型、函数桩、实际命令包装器和原创样本输入。由于业务函数尚未实现，新工作区的第一阶段测试应失败。
 
 ```bash
 python3 scripts/project_test.py csv-sql-question-workbench --init my-csv-sql-question-workbench
 python3 scripts/project_test.py csv-sql-question-workbench --stage 4 --path my-csv-sql-question-workbench --strict
 ```
 
-Implement the contract with the standard library. Trace the worked example by hand first. Keep caller inputs unchanged and reject malformed data with an actionable error. Tests import your workspace, never the reference solution.
+使用标准库实现契约，先手工推演示例。保持调用方输入不变，对格式错误的数据给出可操作的错误提示。测试只导入你的工作区，不导入参考解答。
 
-## Hint ladder
+## 分层提示
 
-1. Use html.escape for data inserted into markup.
-2. Show the SQL that actually ran, not the original question alone.
-3. Keep JSON and HTML derived from the same report object.
+1. 使用 html.escape 处理要插入标记的数据。
+2. 展示实际运行的 SQL，不能仅展示原始问题。
+3. 让 JSON 与 HTML 始终源自同一个报告对象。
 
-## What you should see
+## 预期结果
 
-At this stage the grader reports real passing tests for stages 1 through 4. After completing all four stages, run the shipped tool on the supplied sample, then substitute your own input:
+本阶段评分器会报告第 1 至 4 阶段实际通过的测试。完成全部四阶段后，先用随附样本运行工具，再换成自己的输入：
 
 ```bash
 cd my-csv-sql-question-workbench
 python3 cli.py sample.csv --question "sum units by region" --output output/report.html
 ```
 
-The final artifact is a self-contained HTML result table and JSON receipt containing the exact SQL and source fingerprint. Open the HTML and inspect the companion JSON instead of trusting an exit code alone. Change one input and explain exactly which result must change.
+最终交付独立 HTML 结果表和 JSON 凭据，其中包含准确的 SQL 与来源指纹。打开 HTML 并检查配套 JSON，不能仅凭退出码判断正确性。修改一项输入，准确解释哪项结果必须随之变化。
 
-## Extend it
+## 扩展练习
 
-Integrate the JSON receipt into a simple regression check comparing a known aggregate.
+将 JSON 凭据接入一个比较已知聚合值的简单回归检查。
 
-Scope: The offline planner accepts a small explicit question grammar. The optional real model proposes SQL but receives only schema and question. SQLite authorization still controls execution. Source-level provenance does not imply inferred per-result-row lineage.
+范围：离线规划器只接受一套简小而明确的问句语法。可选的真实模型负责提出 SQL，只接收模式和问题。执行仍受 SQLite 授权机制约束。文件级来源追踪不意味着已经推导出每个结果行的数据血缘。
 
-Primary reference: [SQLite authorization callbacks](https://www.sqlite.org/c3ref/set_authorizer.html). The implementation and exercise data are original teaching examples.
+主要参考：[SQLite 授权回调](https://www.sqlite.org/c3ref/set_authorizer.html)。实现与练习数据均为原创教学示例。

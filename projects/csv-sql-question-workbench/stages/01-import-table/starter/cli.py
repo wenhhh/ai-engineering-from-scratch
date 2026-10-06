@@ -41,12 +41,12 @@ def propose_sql(question, data):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Ask a small CSV a read-only question and keep the SQL receipt.')
+    parser = argparse.ArgumentParser(description='对小型 CSV 进行只读提问，并保留 SQL 凭据。')
     parser.add_argument('csv', type=Path)
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--question')
     source.add_argument('--sql')
-    parser.add_argument('--model', action='store_true', help='Use the configured real model to propose SQL; the same read-only boundary still applies')
+    parser.add_argument('--model', action='store_true', help='使用已配置的真实模型提出 SQL，仍须经过相同的只读边界。')
     parser.add_argument('--output', type=Path, default=Path('data-report.html'))
     parser.add_argument('--limit', type=int, default=100)
     args = parser.parse_args()

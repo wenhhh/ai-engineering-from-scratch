@@ -1,3 +1,3 @@
-# Stage 1
+# 第 1 阶段
 
-Implement `load_csv(text, max_rows=10000)` in the workspace main module.
+在工作区的主模块中实现 `load_csv(text, max_rows=10000)`。

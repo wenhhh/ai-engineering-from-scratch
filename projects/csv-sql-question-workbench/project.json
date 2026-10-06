@@ -1,20 +1,20 @@
 {
   "id": "csv-sql-question-workbench",
-  "title": "CSV Question Workbench",
+  "title": "CSV 问答工作台（CSV Question Workbench）",
   "level": 2,
   "levelName": "Builder",
-  "tagline": "Ask a CSV a question, inspect the executed SQL, and keep a reproducible read-only answer receipt.",
-  "summary": "Ask a CSV a question, inspect the executed SQL, and keep a reproducible read-only answer receipt.",
-  "youWillBuild": "A self-contained HTML result table and JSON receipt containing the exact SQL and source fingerprint.",
+  "tagline": "向 CSV 提问，检查实际执行的 SQL，并保留可复现的只读答案凭据。",
+  "summary": "向 CSV 提问，检查实际执行的 SQL，并保留可复现的只读答案凭据。",
+  "youWillBuild": "包含准确 SQL 与来源指纹的独立 HTML 结果表和 JSON 凭据。",
   "usefulFor": [
-    "Use your own input to produce a reviewable artifact another application can consume."
+    "使用自己的输入生成可审阅、可供其他应用消费的交付物。"
   ],
   "hours": 8,
   "languages": [
     "Python"
   ],
   "languageWhy": {
-    "Python": "Standard-library parsing, explicit contracts and portable artifacts keep the mechanism visible."
+    "Python": "标准库解析、明确的契约和可移植交付物，使运行机制清晰可见。"
   },
   "status": "ready",
   "source": "core",
@@ -23,22 +23,22 @@
     "github": "rohitg00"
   },
   "skills": [
-    "Import a table without guessing away errors",
-    "Translate a small question into an inspectable plan",
-    "Execute a proposal inside a read-only boundary",
-    "Publish an answer another developer can reproduce"
+    "导入表格并明确拒绝错误",
+    "将简单问题转成可检查的计划",
+    "在只读边界内执行提案",
+    "发布其他开发者可复现的答案"
   ],
   "prerequisites": [
     {
-      "title": "Development environment",
+      "title": "开发环境",
       "path": "phases/00-setup-and-tooling/01-dev-environment"
     },
     {
-      "title": "Data management",
+      "title": "数据管理",
       "path": "phases/00-setup-and-tooling/09-data-management"
     },
     {
-      "title": "Structured outputs",
+      "title": "结构化输出",
       "path": "phases/11-llm-engineering/03-structured-outputs"
     }
   ],
@@ -59,49 +59,49 @@
   "stages": [
     {
       "id": "01-import-table",
-      "title": "Import a table without guessing away errors",
+      "title": "导入表格并明确拒绝错误",
       "summary": "load_csv(text, max_rows=10000)",
       "hours": 2,
       "difficulty": "starter",
       "language": "python",
       "concepts": [
-        "Import a table without guessing away errors"
+        "导入表格并明确拒绝错误"
       ],
       "figure": "pj-csv-sql-question-workbench-1"
     },
     {
       "id": "02-plan-question",
-      "title": "Translate a small question into an inspectable plan",
+      "title": "将简单问题转成可检查的计划",
       "summary": "plan_question(question, data)",
       "hours": 2,
       "difficulty": "core",
       "language": "python",
       "concepts": [
-        "Translate a small question into an inspectable plan"
+        "将简单问题转成可检查的计划"
       ],
       "figure": "pj-csv-sql-question-workbench-2"
     },
     {
       "id": "03-enforce-read-boundary",
-      "title": "Execute a proposal inside a read-only boundary",
+      "title": "在只读边界内执行提案",
       "summary": "run_query(data, sql, max_rows=100, max_steps=100000)",
       "hours": 2,
       "difficulty": "core",
       "language": "python",
       "concepts": [
-        "Execute a proposal inside a read-only boundary"
+        "在只读边界内执行提案"
       ],
       "figure": "pj-csv-sql-question-workbench-3"
     },
     {
       "id": "04-publish-receipt",
-      "title": "Publish an answer another developer can reproduce",
+      "title": "发布其他开发者可复现的答案",
       "summary": "render_report(report)",
       "hours": 2,
       "difficulty": "stretch",
       "language": "python",
       "concepts": [
-        "Publish an answer another developer can reproduce"
+        "发布其他开发者可复现的答案"
       ],
       "figure": "pj-csv-sql-question-workbench-4"
     }
@@ -110,14 +110,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Build and verify",
-      "caption": "Actual starter failure and reference grader output; reference passes do not earn a learner certificate."
+      "title": "上游原始录屏：初始化与评分",
+      "caption": "保留上游原始录屏、日期与日志。其中参考实现通过不计为学习者完成。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Use the finished artifact",
-      "caption": "Recorded real input, computed output and the resulting portable report."
+      "title": "上游原始录屏：检查输出",
+      "caption": "保留上游原始录屏、日期与日志。演示来自上游本地样本，本轮未重录；实际范围以 README 与本批验证记录为准。"
     }
   ]
 }

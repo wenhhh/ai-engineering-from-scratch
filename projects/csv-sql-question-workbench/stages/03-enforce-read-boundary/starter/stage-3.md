@@ -1,3 +1,3 @@
-# Stage 3
+# 第 3 阶段
 
-Implement `run_query(data, sql, max_rows=100, max_steps=100000)` in the workspace main module.
+在工作区的主模块中实现 `run_query(data, sql, max_rows=100, max_steps=100000)`。
