@@ -1,4 +1,4 @@
-"""Search a caller-owned markdown folder; no service or model required."""
+"""检索调用方拥有的 Markdown 目录，无需服务或模型。"""
 
 import argparse, json
 from pathlib import Path

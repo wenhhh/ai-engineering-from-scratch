@@ -1,48 +1,50 @@
-# Semantic Notes Search
+# 语义笔记检索（Semantic Notes Search）
 
-Local notes search explaining each match and showing when aliases help or harm.
+在本地检索笔记，解释每次匹配，并展示别名何时有益、何时有害。
 
-Orchard operators type café with different Unicode encodings. Apply case folding and NFC normalization to both text and alias keys so equivalent spellings share tokens. An alias is one explicit lexical substitution.
+Orchard 操作者输入 café 时可能使用不同 Unicode 编码。对文本和别名键都执行大小写折叠与 NFC 规范化，让等价写法得到相同词项。一个别名只执行一次明确的词汇替换。
 
-## Start with a learner workspace
+## 从学习者工作区开始
 
-[Data management](../../phases/00-setup-and-tooling/09-data-management/docs/en.md), [Retrieval augmented generation](../../phases/11-llm-engineering/06-rag/docs/en.md). Language foundation: [Python data structures](https://docs.python.org/3/tutorial/datastructures.html).
+[数据管理](../../phases/00-setup-and-tooling/09-data-management/docs/en.md)、[检索增强生成](../../phases/11-llm-engineering/06-rag/docs/en.md)。语言基础：[Python 数据结构](https://docs.python.org/3/tutorial/datastructures.html)。
 
-Use Python 3.10+ and its standard library. POSIX is required where the project uses file locks or process-group supervision.
+使用 Python 3.10+ 及其标准库。项目使用文件锁或进程组管理的部分需要 POSIX 环境。
 
 ```bash
 python3 scripts/project_test.py semantic-notes-search --init learning-artifacts/semantic-notes-search
 python3 scripts/project_test.py semantic-notes-search --stage 1 --path learning-artifacts/semantic-notes-search
 ```
 
-## Build route
+## 构建路线
 
-1. [Normalize notes without losing identity](stages/01-normalize-notes/docs/en.md)
-2. [Weight terms by document rarity](stages/02-weight-the-index/docs/en.md)
-3. [Rank queries with a stable tie rule](stages/03-rank-queries/docs/en.md)
-4. [Measure retrieval before adding embeddings](stages/04-measure-recall/docs/en.md)
+1. [规范化笔记并保留标识](stages/01-normalize-notes/docs/en.md)
+2. [按文档稀有程度为词项加权](stages/02-weight-the-index/docs/en.md)
+3. [用稳定的同分规则排列查询结果](stages/03-rank-queries/docs/en.md)
+4. [引入嵌入前先测量检索效果](stages/04-measure-recall/docs/en.md)
 
-## Run with your own inputs
+## 使用自己的输入运行
 
-After completing the stages, these commands run your workspace code on the original Orchard examples. Replace the sample paths with your own files.
+完成各阶段后，以下命令会用你的工作区代码运行原创 Orchard 示例。将样本路径替换为你自己的文件。
 
 ```bash
 python3 learning-artifacts/semantic-notes-search/cli.py projects/semantic-notes-search/examples/notes "release replicas" --aliases projects/semantic-notes-search/examples/aliases.json --out matches.json
 ```
 
-To inspect the complete reference first, replace `learning-artifacts/semantic-notes-search` with `projects/semantic-notes-search/solution` in the same command. JSON results use `schema_version: 1`; paths and argument examples are explicit so another tool can consume them.
+先查看完整参考实现时，将同一命令中的 `learning-artifacts/semantic-notes-search` 替换为 `projects/semantic-notes-search/solution`。JSON 结果使用 `schema_version: 1`；路径与参数示例明确列出，便于其他工具消费。
 
-## Integration boundary
+## 集成边界
 
-This is an explainable lexical TF-IDF baseline with explicit aliases, not a learned embedding model. The title preserves the project route; every match exposes its lexical terms. The folder reader accepts bounded UTF-8 markdown and rejects symlink files.
+这是带明确别名的可解释词汇 TF-IDF 基线，不是学习得到的嵌入模型。标题保留项目路线名称；每条匹配都展示词汇依据。目录读取器接受大小受限的 UTF-8 Markdown，并拒绝符号链接文件。
 
 ```bash
 python3 scripts/project_test.py semantic-notes-search --all --solution --strict
 python3 scripts/project_test.py semantic-notes-search --all --path learning-artifacts/semantic-notes-search --strict
 ```
 
-The first command checks the reference. The second checks your implementation. The published examples and tests are regression evidence, not a production certification or an unseen benchmark.
+第一条命令检查参考实现，第二条检查你的实现。公开示例与测试属于回归证据，不构成生产认证，也不是未公开的基准测试。
 
-## Primary references
+## 权威参考资料
 
-- [Mechanism and API reference](https://nlp.stanford.edu/IR-book/html/htmledition/the-vector-space-model-for-scoring-1.html)
+- [机制与 API 参考](https://nlp.stanford.edu/IR-book/html/htmledition/the-vector-space-model-for-scoring-1.html)
+
+译注：示例 Markdown 是检索输入，正文与文件名保留原值。Unicode 词项匹配不包含中文分词：无空格的连续中文可能作为一个词项，局部词语查询不一定命中。它也不做词干提取；别名是单次显式替换，不是学习得到的语义关系。

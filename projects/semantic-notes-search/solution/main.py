@@ -1,3 +1,4 @@
+# 可解释的词汇 TF-IDF 基线：Unicode 词项不等于中文分词或语义嵌入。
 import math
 import re
 import unicodedata

@@ -1,22 +1,24 @@
-# Normalize notes without losing identity
+# 规范化笔记并保留标识
 
-**Stage 1 of 4.** Python. Plan about 2 hours.
+**第 1 阶段，共 4 阶段。** Python。预计约 2 小时。
 
-A search index is a contract between the note you wrote and the query you will type later. Tokenize Unicode words with case folding, but keep each original document id. Repeated terms carry frequency information; a set would destroy it.
+搜索索引连接你现在写下的笔记与未来输入的查询。使用大小写折叠切分 Unicode 词项，同时保留每份原始文档 ID。重复词项携带频率信息，改成集合会丢失这些信息。
 
-Use a small explicit synonym map to map deploy and release to the same canonical term. This demonstrates controlled semantic expansion. It is not an embedding model and cannot infer arbitrary paraphrases.
+使用小型显式同义词映射，将 deploy 和 release 映射到同一规范词项。这展示受控语义扩展，不是嵌入模型，也不能推断任意改述。
 
 ```figure
 pj-semantic-notes-search-1
 ```
 
-Primary reference: [Primary technical reference](https://nlp.stanford.edu/IR-book/html/htmledition/the-vector-space-model-for-scoring-1.html).
+译注：图表边界：采用简化小写转换，且别名键没有执行完整规范化；大写别名或 Straße／STRASSE 可能与 Python 的 casefold 结果不同。图上编号排序也不同于文件 ID 排序，精度与输入词项均按各自实现保留。 指标 Query terms 表示查询词项数，保留该名称供既有消费者定位。
 
-## Worked Orchard case
+权威参考：[权威技术参考](https://nlp.stanford.edu/IR-book/html/htmledition/the-vector-space-model-for-scoring-1.html)。
 
-Before coding, review [Python data structures](https://docs.python.org/3/tutorial/datastructures.html) and [Data management](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md).
+## Orchard 示例推演
 
-Orchard operators type café with different Unicode encodings. Apply case folding and NFC normalization to both text and alias keys so equivalent spellings share tokens. An alias is one explicit lexical substitution.
+编码前，阅读 [Python 数据结构](https://docs.python.org/3/tutorial/datastructures.html) 和 [数据管理](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md)。
+
+Orchard 操作者输入 café 时可能使用不同 Unicode 编码。对文本和别名键都执行大小写折叠与 NFC 规范化，让等价写法得到相同词项。一个别名只执行一次明确的词汇替换。
 
 ```text
 "CAFE\u0301" -> ["café"]
@@ -24,19 +26,19 @@ alias release -> deploy
 "release café" -> ["deploy","café"]
 ```
 
-## Build and inspect
+## 构建并检查
 
-Normalize before the Unicode word regex; otherwise a combining mark can disappear. Do not recursively expand aliases into cycles.
+在 Unicode 单词正则表达式之前进行规范化，否则组合附加符号可能丢失。不要递归扩展别名，以免形成循环。
 
-Implement the stage in your learner workspace. The CLI helpers are provided adapters and import your functions; they do not substitute the reference solution.
+在学习者工作区中实现本阶段。随附的 CLI 辅助代码是适配器，会导入你的函数，不会用参考解答替代它们。
 
 ```bash
 python3 scripts/project_test.py semantic-notes-search --init learning-artifacts/semantic-notes-search
 python3 scripts/project_test.py semantic-notes-search --stage 1 --path learning-artifacts/semantic-notes-search
 ```
 
-Predict the intermediate state above, then run the stage. A fresh stub fails; a passing reference run does not establish completion of your learner workspace.
+先预测上面的中间状态，再运行阶段测试。全新的桩代码应当失败；参考实现通过测试不代表你的学习者工作区已完成。
 
-## Investigate next
+## 接着探究
 
-When would mapping release to deploy harm retrieval rather than help it?
+什么情况下，将 release 映射到 deploy 会损害检索，而不是改善它？

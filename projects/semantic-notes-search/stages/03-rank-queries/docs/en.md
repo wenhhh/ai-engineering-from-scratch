@@ -1,22 +1,24 @@
-# Rank queries with a stable tie rule
+# 用稳定的同分规则排列查询结果
 
-**Stage 3 of 4.** Python. Plan about 2 hours.
+**第 3 阶段，共 4 阶段。** Python。预计约 2 小时。
 
-Cosine similarity measures vector direction, so a long note does not win merely by repeating all its words. Ignore query terms that never appeared in the corpus, then normalize in the same weighted space.
+余弦相似度比较向量方向，因此长笔记不能只靠重复所有词项获胜。忽略语料库中未出现的查询词，再在同一加权空间中归一化。
 
-Sort by descending score and then document id. This tie rule makes regression tests and demo recordings reproducible. Return only positive matches; an empty list is more honest than unrelated zero-score hits.
+按分数降序排列，再按文档 ID 决定同分顺序，使回归测试和演示记录可以复现。只返回正分匹配；空列表比无关的零分结果更诚实。
 
 ```figure
 pj-semantic-notes-search-3
 ```
 
-Primary reference: [Primary technical reference](https://nlp.stanford.edu/IR-book/html/htmledition/the-vector-space-model-for-scoring-1.html).
+译注：图表边界：采用简化小写转换，且别名键没有执行完整规范化；大写别名或 Straße／STRASSE 可能与 Python 的 casefold 结果不同。图上编号排序也不同于文件 ID 排序，精度与输入词项均按各自实现保留。 指标 Query terms 表示查询词项数，保留该名称供既有消费者定位。
 
-## Worked Orchard case
+权威参考：[权威技术参考](https://nlp.stanford.edu/IR-book/html/htmledition/the-vector-space-model-for-scoring-1.html)。
 
-Before coding, review [Python data structures](https://docs.python.org/3/tutorial/datastructures.html) and [Data management](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md). Complete [stage 2](../../02-weight-the-index/docs/en.md) first.
+## Orchard 示例推演
 
-The CLI returns paths, previews and matching tokens for your own markdown folder. Query and note vectors use the same alias map and IDF table; unknown terms contribute no weight.
+编码前，阅读 [Python 数据结构](https://docs.python.org/3/tutorial/datastructures.html) 和 [数据管理](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md)。先完成[第 2 阶段](../../02-weight-the-index/docs/en.md)。
+
+CLI 为你自己的 Markdown 目录返回路径、预览和匹配词项。查询与笔记向量使用同一别名映射和 IDF 表，未知词项没有权重。
 
 ```text
 query=release replicas
@@ -24,20 +26,20 @@ alias release=deploy
 matching note: release.md; matched terms: deploy
 ```
 
-The supplied note contains singular `replica`, so plural `replicas` does not match. This lexical tokenizer does not stem words. The editable figure starts with a shorter note containing the literal phrase `deploy replicas`, so its two-term match is a different input.
+随附笔记使用单数 `replica`，所以复数 `replicas` 不匹配。这个词汇分词器不执行词干提取。可编辑图表的初始笔记更短，包含字面短语 `deploy replicas`；因此图中的双词项匹配使用的是不同输入。
 
-## Build and inspect
+## 构建并检查
 
-Compute the query vector using index IDF, then dot products against note vectors. Break equal scores by document id.
+使用索引 IDF 计算查询向量，再与笔记向量求点积。分数相同时，按文档 ID 决定顺序。
 
-Implement the stage in your learner workspace. The CLI helpers are provided adapters and import your functions; they do not substitute the reference solution.
+在学习者工作区中实现本阶段。随附的 CLI 辅助代码是适配器，会导入你的函数，不会用参考解答替代它们。
 
 ```bash
 python3 scripts/project_test.py semantic-notes-search --stage 3 --path learning-artifacts/semantic-notes-search
 ```
 
-Predict the intermediate state above, then run the stage. A fresh stub fails; a passing reference run does not establish completion of your learner workspace.
+先预测上面的中间状态，再运行阶段测试。全新的桩代码应当失败；参考实现通过测试不代表你的学习者工作区已完成。
 
-## Investigate next
+## 接着探究
 
-What does an empty result mean if the note uses a synonym absent from the alias map?
+笔记使用了别名映射中没有的同义词时，空结果意味着什么？

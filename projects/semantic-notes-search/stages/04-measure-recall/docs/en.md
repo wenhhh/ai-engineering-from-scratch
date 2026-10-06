@@ -1,22 +1,24 @@
-# Measure retrieval before adding embeddings
+# 引入嵌入前先测量检索效果
 
-**Stage 4 of 4.** Python. Plan about 2 hours.
+**第 4 阶段，共 4 阶段。** Python。预计约 2 小时。
 
-A retrieval demo needs a score tied to a task. For each labeled query, measure whether the expected document appears in the first k results. Average these independent hits for recall at k.
+检索演示需要与任务绑定的分数。对每个已标注查询，检查预期文档是否出现在前 k 个结果中。将这些独立命中取平均，得到 recall at k。
 
-This tiny labeled fixture is public and deterministic. A perfect score here cannot establish quality on new notes. Keep a separate set of your own paraphrases before deciding whether synonym expansion is sufficient.
+这个小型标注夹具公开且确定。在这里满分不代表对新笔记也有效。判断同义词扩展是否足够之前，应另留一组自己的改述。
 
 ```figure
 pj-semantic-notes-search-4
 ```
 
-Primary reference: [Primary technical reference](https://nlp.stanford.edu/IR-book/html/htmledition/the-vector-space-model-for-scoring-1.html).
+译注：图表边界：采用简化小写转换，且别名键没有执行完整规范化；大写别名或 Straße／STRASSE 可能与 Python 的 casefold 结果不同。图上编号排序也不同于文件 ID 排序，精度与输入词项均按各自实现保留。 指标 Query terms 表示查询词项数，保留该名称供既有消费者定位。
 
-## Worked Orchard case
+权威参考：[权威技术参考](https://nlp.stanford.edu/IR-book/html/htmledition/the-vector-space-model-for-scoring-1.html)。
 
-Before coding, review [Python data structures](https://docs.python.org/3/tutorial/datastructures.html) and [Data management](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md). Complete [stage 3](../../03-rank-queries/docs/en.md) first.
+## Orchard 示例推演
 
-Measure whether the intended note appears near the top before adding a different retrieval backend. The supplied notes span deployment, restore and guest Wi-Fi so an alias can help one topic while harming another.
+编码前，阅读 [Python 数据结构](https://docs.python.org/3/tutorial/datastructures.html) 和 [数据管理](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md)。先完成[第 3 阶段](../../03-rank-queries/docs/en.md)。
+
+加入不同检索后端前，先测量目标笔记是否靠前。随附笔记涵盖部署、恢复和访客 Wi-Fi，因此别名可能改善一个主题，却损害另一个主题。
 
 ```text
 labels: restore -> backup.md; café -> café.md
@@ -24,24 +26,24 @@ hits=2,total=2,k=1 -> recall=1
 add a misleading alias -> inspect changed hit ids
 ```
 
-## Build and inspect
+## 构建并检查
 
-Keep labeled queries outside the tuning examples. Call the actual search function inside evaluation instead of reconstructing a separate scorer.
+将已标注查询与调参示例分开。在评估中调用真实搜索函数，不要另外重建一个评分器。
 
-Implement the stage in your learner workspace. The CLI helpers are provided adapters and import your functions; they do not substitute the reference solution.
+在学习者工作区中实现本阶段。随附的 CLI 辅助代码是适配器，会导入你的函数，不会用参考解答替代它们。
 
 ```bash
 python3 scripts/project_test.py semantic-notes-search --stage 4 --path learning-artifacts/semantic-notes-search
 ```
 
-After the cumulative stages pass, run your artifact on the original sample input from the repository root:
+累计阶段通过后，从仓库根目录使用原创样本输入运行你的交付物：
 
 ```bash
 python3 learning-artifacts/semantic-notes-search/cli.py projects/semantic-notes-search/examples/notes "release replicas" --aliases projects/semantic-notes-search/examples/aliases.json --out matches.json
 ```
 
-This is an explainable lexical TF-IDF baseline with explicit aliases, not a learned embedding model. The title preserves the project route; every match exposes its lexical terms. The folder reader accepts bounded UTF-8 markdown and rejects symlink files.
+这是带明确别名的可解释词汇 TF-IDF 基线，不是学习得到的嵌入模型。标题保留项目路线名称；每条匹配都展示词汇依据。目录读取器接受大小受限的 UTF-8 Markdown，并拒绝符号链接文件。
 
-## Investigate next
+## 接着探究
 
-How many new labels would you collect before claiming improved retrieval for beginners?
+声称改善新手的检索效果之前，你会再收集多少新标签？
