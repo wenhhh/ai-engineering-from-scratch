@@ -1,1 +1,1 @@
-Implement Track budgets and terminal state. Keep earlier behavior passing.
+实现“跟踪预算与终止状态”。保持前面阶段的行为通过测试。

@@ -1,4 +1,4 @@
-"""Send versioned JSON requests through the bounded Rust action loop."""
+"""通过有界 Rust 动作循环发送带版本的 JSON 请求。"""
 
 import argparse, json, subprocess, tempfile
 from pathlib import Path
@@ -46,6 +46,7 @@ def encode(request):
     return tool
 
 
+# 缺失响应只说明没有执行证据；not-executed 名称不能证明外部动作从未发生。
 def receipts(rows, stdout, reason, abnormal=False):
     responses = []
     protocol_error = False

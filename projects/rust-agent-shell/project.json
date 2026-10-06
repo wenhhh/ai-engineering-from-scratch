@@ -1,10 +1,10 @@
 {
   "id": "rust-agent-shell",
-  "title": "Streaming Agent Shell in Rust",
+  "title": "Rust 流式智能体执行器（Streaming Agent Shell in Rust）",
   "level": 4,
   "levelName": "Systems",
-  "tagline": "Build a real stdin/stdout Rust action loop with bounded reads, an explicit command grammar, path containment, and streamed JSON events.",
-  "summary": "Build a real stdin/stdout Rust action loop with bounded reads, an explicit command grammar, path containment, and streamed JSON events.",
+  "tagline": "构建实际使用标准输入／输出的 Rust 动作循环，包含有界读取、明确命令语法、路径范围约束和流式 JSON 事件。",
+  "summary": "构建实际使用标准输入／输出的 Rust 动作循环，包含有界读取、明确命令语法、路径范围约束和流式 JSON 事件。",
   "hours": 8,
   "languages": [
     "Rust"
@@ -16,25 +16,25 @@
     "github": "rohitg00"
   },
   "skills": [
-    "Parse a deliberately small action language",
-    "Confine file tools to a bounded root",
-    "Track budgets and terminal state",
-    "Stream bounded JSON events through real stdin"
+    "解析刻意限定的动作语言",
+    "将文件工具限制在有界根目录内",
+    "跟踪预算与终止状态",
+    "通过实际标准输入流式输出有界 JSON 事件"
   ],
   "prerequisites": [
     {
-      "title": "Data management",
+      "title": "数据管理",
       "path": "phases/00-setup-and-tooling/09-data-management"
     },
     {
-      "title": "Tool schema design",
+      "title": "工具结构定义设计",
       "path": "phases/13-tools-and-protocols/05-tool-schema-design"
     }
   ],
-  "youWillBuild": "An inspectable repository-observation process usable by different coding agents.",
+  "youWillBuild": "构建可检查的仓库观察进程，供不同编程智能体使用。",
   "usefulFor": [
-    "An inspectable repository-observation process usable by different coding agents.",
-    "JSONL requests use caller ids and explicit tool argument objects."
+    "构建可检查的仓库观察进程，供不同编程智能体使用。",
+    "JSONL 请求使用调用方 ID 和明确的工具参数对象。"
   ],
   "demo": {
     "command": [
@@ -46,11 +46,11 @@
   "stages": [
     {
       "id": "01-grammar",
-      "title": "Parse a deliberately small action language",
-      "summary": "Define an action enum for help, pwd, list, read, literal search and quit.",
+      "title": "解析刻意限定的动作语言",
+      "summary": "为 help、pwd、list、read、字面搜索和 quit 定义动作枚举。",
       "hours": 2,
       "language": "rust",
-      "languageWhy": "Rust makes state ownership and fallible system calls explicit while keeping the implementation in the standard library.",
+      "languageWhy": "Rust 明确表达状态所有权和可能失败的系统调用，同时让实现只依赖标准库。",
       "requires": [
         "rustc"
       ],
@@ -64,11 +64,11 @@
     },
     {
       "id": "02-filesystem",
-      "title": "Confine file tools to a bounded root",
-      "summary": "Canonicalize the workspace root and requested targets, reject absolute and parent-traversing paths, and verify that symlinks remain inside the root.",
+      "title": "将文件工具限制在有界根目录内",
+      "summary": "对工作区根目录和请求目标求规范路径，拒绝绝对路径与父目录跳转，并确认符号链接仍位于根目录内。",
       "hours": 2,
       "language": "rust",
-      "languageWhy": "Rust makes state ownership and fallible system calls explicit while keeping the implementation in the standard library.",
+      "languageWhy": "Rust 明确表达状态所有权和可能失败的系统调用，同时让实现只依赖标准库。",
       "requires": [
         "rustc"
       ],
@@ -83,11 +83,11 @@
     },
     {
       "id": "03-session",
-      "title": "Track budgets and terminal state",
-      "summary": "Wrap the tools in a session that owns its root, request count and closed state.",
+      "title": "跟踪预算与终止状态",
+      "summary": "将工具包装在会话中，由会话持有根目录、请求计数与关闭状态。",
       "hours": 2,
       "language": "rust",
-      "languageWhy": "Rust makes state ownership and fallible system calls explicit while keeping the implementation in the standard library.",
+      "languageWhy": "Rust 明确表达状态所有权和可能失败的系统调用，同时让实现只依赖标准库。",
       "requires": [
         "rustc"
       ],
@@ -101,15 +101,19 @@
     },
     {
       "id": "04-streaming",
-      "title": "Stream bounded JSON events through real stdin",
-      "summary": "Read input incrementally with BufRead and cap each line before allocating an unbounded string.",
+      "title": "通过实际标准输入流式输出有界 JSON 事件",
+      "summary": "使用 BufRead 增量读取输入，在分配可能无限增长的字符串之前限制每行大小。",
       "hours": 2,
       "language": "rust+python",
       "runners": [
-        {"language": "rust"},
-        {"language": "python"}
+        {
+          "language": "rust"
+        },
+        {
+          "language": "python"
+        }
       ],
-      "languageWhy": "Rust makes state ownership and fallible system calls explicit while keeping the implementation in the standard library.",
+      "languageWhy": "Rust 明确表达状态所有权和可能失败的系统调用，同时让实现只依赖标准库。",
       "requires": [
         "rustc"
       ],
@@ -128,14 +132,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by all reference-solution stages passing. Reference passes do not earn learner certificates."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "上游原始录屏：先记录起始代码失败，再记录参考实现全部阶段通过。参考实现通过不授予学习者证书。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect the output",
-      "caption": "Actual output from the local deterministic demo command. See the README for fixture and live-adapter limits."
+      "title": "检查输出（上游原始录屏）",
+      "caption": "上游原始录屏中的本地确定性演示实际输出。测试夹具与在线适配器限制见 README。"
     }
   ]
 }

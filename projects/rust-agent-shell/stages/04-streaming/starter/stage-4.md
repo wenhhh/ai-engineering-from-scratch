@@ -1,1 +1,1 @@
-Implement Stream bounded JSON events through real stdin. Keep earlier behavior passing.
+实现“通过实际标准输入流式输出有界 JSON 事件”。保持前面阶段的行为通过测试。

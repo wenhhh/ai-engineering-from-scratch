@@ -1,4 +1,4 @@
-"""Send versioned JSON requests through the bounded Rust action loop."""
+"""通过有界 Rust 动作循环发送带版本的 JSON 请求。"""
 
 import argparse, json, subprocess, tempfile
 from pathlib import Path

@@ -1,18 +1,20 @@
-# Confine file tools to a bounded root
+# 将文件工具限制在有界根目录内
 
-**Stage 2 of 4.** Rust. Plan about 2 hours.
+**第 2 阶段，共 4 阶段。** Rust。预计约 2 小时。
 
-Canonicalize the workspace root and requested targets, reject absolute and parent-traversing paths, and verify that symlinks remain inside the root. Limit text reads to 16 KiB, directory results to 100 entries and searches to 50 matching lines. These are application-level constraints for a trusted local workspace; hostile concurrent symlink replacement requires stronger OS primitives or isolation.
+对工作区根目录与请求目标求规范路径，拒绝绝对路径和包含父目录跳转的路径，并确认符号链接仍指向根目录内。文本读取上限为 16 KiB，目录结果最多 100 项，搜索最多返回 50 个匹配行。这些是面向可信本地工作区的应用层约束；恶意并发替换符号链接需要更强的操作系统原语或隔离。
 
 ```figure
 pj-rust-agent-shell-2
 ```
 
-## Worked Orchard case
+译注：图表边界：这是单步语法与预算示意，不访问文件、不解析符号链接，也没有持久会话。它对 read 缺参或 pwd 附参的判断与真实 Rust 解析器不同；错误枚举和样本命令保留英文，实际边界以程序测试为准。
 
-Before coding, review [Rust ownership and Result](https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html) and [Data management](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md). Complete [stage 1](../../01-grammar/docs/en.md) first.
+## Orchard 示例推演
 
-Resolve release.md under the workspace root before reading it. A lexical path can look harmless while a symlink targets a file outside the workspace. The result is application-level containment, not a process sandbox.
+编码前，阅读 [Rust 所有权与 Result](https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html) 和 [数据管理](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md)。先完成[第 1 阶段](../../01-grammar/docs/en.md)。
+
+读取 release.md 前，先在工作区根目录下解析它。路径字符串可能看似无害，但符号链接可能指向工作区外的文件。这提供应用层范围约束，不构成进程沙箱。
 
 ```text
 workspace=/work/orchard
@@ -20,18 +22,18 @@ release.md -> /work/orchard/release.md -> allowed
 link.md -> /outside/credentials -> rejected
 ```
 
-## Build and inspect
+## 构建并检查
 
-Canonicalize the root and target, then compare path components. Bound the bytes read as well as the initial metadata length.
+规范化根目录和目标后，比较路径组成部分。除最初元数据记录的长度外，也要限制实际读取字节数。
 
-Implement the stage in your learner workspace. The CLI helpers are provided adapters and import your functions; they do not substitute the reference solution.
+在学习者工作区中实现本阶段。随附的 CLI 辅助代码是适配器，会导入你的函数，不会用参考解答替代它们。
 
 ```bash
 python3 scripts/project_test.py rust-agent-shell --stage 2 --path learning-artifacts/rust-agent-shell
 ```
 
-Predict the intermediate state above, then run the stage. A fresh stub fails; a passing reference run does not establish completion of your learner workspace.
+先预测上面的中间状态，再运行阶段测试。全新的桩代码应当失败；参考实现通过测试不代表你的学习者工作区已完成。
 
-## Investigate next
+## 接着探究
 
-Which race remains if another process replaces a path after canonicalization?
+若另一个进程在路径规范化之后替换该路径，还会存在什么竞态？

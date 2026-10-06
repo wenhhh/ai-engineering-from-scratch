@@ -1,1 +1,1 @@
-Implement Confine file tools to a bounded root. Keep earlier behavior passing.
+实现“将文件工具限制在有界根目录内”。保持前面阶段的行为通过测试。

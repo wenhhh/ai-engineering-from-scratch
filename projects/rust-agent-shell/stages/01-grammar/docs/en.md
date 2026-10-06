@@ -1,37 +1,39 @@
-# Parse a deliberately small action language
+# 解析刻意限定的动作语言
 
-**Stage 1 of 4.** Rust. Plan about 2 hours.
+**第 1 阶段，共 4 阶段。** Rust。预计约 2 小时。
 
-Define an action enum for help, pwd, list, read, literal search and quit. Unknown commands are rejected, including shell-like instructions. Search separates its pattern and path with a tab so spaces remain valid inside either argument. Parsing never invokes a subprocess and has a 4096-byte input limit. This is a model-agnostic tool loop, not a natural-language model or an operating-system shell.
+为 help、pwd、list、read、字面搜索和 quit 定义动作枚举。拒绝未知命令，包括类似 shell 的指令。搜索的模式与路径通过制表符分隔，让两个参数内部仍可包含空格。解析不会启动子进程，输入上限为 4096 字节。这是与模型无关的工具循环，不是自然语言模型，也不是操作系统 shell。
 
 ```figure
 pj-rust-agent-shell-1
 ```
 
-## Worked Orchard case
+译注：图表边界：这是单步语法与预算示意，不访问文件、不解析符号链接，也没有持久会话。它对 read 缺参或 pwd 附参的判断与真实 Rust 解析器不同；错误枚举和样本命令保留英文，实际边界以程序测试为准。
 
-Before coding, review [Rust ownership and Result](https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html) and [Data management](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md).
+## Orchard 示例推演
 
-The Rust process accepts a deliberately small tool language. Its Python adapter accepts JSONL with caller ids and tool arguments, then translates only known commands. No argument becomes an operating-system shell command.
+编码前，阅读 [Rust 所有权与 Result](https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html) 和 [数据管理](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md)。
+
+Rust 进程只接受刻意限定的工具语言。Python 适配器接收含调用方 ID 与工具参数的 JSONL，再仅转换已知命令。任何参数都不会变成操作系统 shell 命令。
 
 ```text
 {"id":"evidence","tool":"search","arguments":{"pattern":"Restore","path":"release.md"}}
 wire: search Restore<TAB>release.md
 ```
 
-## Build and inspect
+## 构建并检查
 
-Reject control characters in adapter arguments so a path cannot inject a second command. Distinguish parse rejection from execution failure.
+拒绝适配器参数中的控制字符，避免路径注入第二条命令。区分解析拒绝和执行失败。
 
-Implement the stage in your learner workspace. The CLI helpers are provided adapters and import your functions; they do not substitute the reference solution.
+在学习者工作区中实现本阶段。随附的 CLI 辅助代码是适配器，会导入你的函数，不会用参考解答替代它们。
 
 ```bash
 python3 scripts/project_test.py rust-agent-shell --init learning-artifacts/rust-agent-shell
 python3 scripts/project_test.py rust-agent-shell --stage 1 --path learning-artifacts/rust-agent-shell
 ```
 
-Predict the intermediate state above, then run the stage. A fresh stub fails; a passing reference run does not establish completion of your learner workspace.
+先预测上面的中间状态，再运行阶段测试。全新的桩代码应当失败；参考实现通过测试不代表你的学习者工作区已完成。
 
-## Investigate next
+## 接着探究
 
-Why must a literal newline in a caller path be rejected before stdin serialization?
+为什么必须在标准输入序列化之前拒绝调用方路径中的字面换行符？

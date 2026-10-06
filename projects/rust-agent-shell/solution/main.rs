@@ -1,7 +1,7 @@
-// Streaming Agent Shell in Rust from the standard library.
-// Stage contracts live under projects/rust-agent-shell/stages/.
-// The default demo is bounded and uses only the local fixture.
-// Official references are listed in README.md.
+// 使用标准库实现的 Rust 流式智能体执行器。
+// 阶段契约位于 projects/rust-agent-shell/stages/。
+// 默认演示有界，只使用本地测试夹具。
+// 官方参考资料见 README.md；命令与事件字符串保留原值。
 
 use std::fs;
 use std::io::{self, BufRead, Read, Write};

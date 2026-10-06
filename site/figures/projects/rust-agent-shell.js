@@ -41,15 +41,15 @@
 
   const buildLab = (stage) => ({
     controls: [
-      text("command", "Proposed action", "search Restore\trelease.md"),
+      text("command", "候选动作", "search Restore\trelease.md"),
       text(
         "content",
-        "release.md text",
+        "release.md 文本",
         "Orchard release. Restore evidence verified.",
       ),
-      number("used", "Actions already used", 1, 0, 10),
-      number("limit", "Action limit", 3, 1, 10),
-      number("byteLimit", "File byte budget", 64, 1, 200),
+      number("used", "已用动作数", 1, 0, 10),
+      number("limit", "动作上限", 3, 1, 10),
+      number("byteLimit", "文件字节预算", 64, 1, 200),
     ],
     calculate(v) {
       const match = v.command.match(
@@ -88,21 +88,21 @@
       return {
         summary: reason + (result ? ": " + result : ""),
         metrics: [
-          metric("Input bytes", new TextEncoder().encode(v.command).length),
-          metric("File bytes", bytes),
-          metric("Next sequence", Math.min(v.used + 1, v.limit)),
-          metric("Path model", "lexical only; runtime also canonicalizes"),
+          metric("输入字节数", new TextEncoder().encode(v.command).length),
+          metric("文件字节数", bytes),
+          metric("下个序号", Math.min(v.used + 1, v.limit)),
+          metric("路径模型", "图中仅检查路径字符串；运行时还会求规范路径"),
         ],
         bars: [
-          bar("Actions used", v.used, v.limit),
-          bar("Action limit", v.limit),
-          bar("File bytes", bytes, v.byteLimit),
+          bar("已用动作数", v.used, v.limit),
+          bar("动作上限", v.limit),
+          bar("文件字节数", bytes, v.byteLimit),
         ],
-        columns: ["Boundary", "Value"],
+        columns: ["边界", "值"],
         rows: [
-          ["Grammar", match?.[1] || "rejected"],
-          ["Path", file],
-          ["Result", result || reason],
+          ["语法", match?.[1] || "rejected"],
+          ["路径", file],
+          ["结果", result || reason],
         ],
       };
     },
@@ -111,26 +111,26 @@
     "pj-rust-agent-shell-1",
     Object.assign(
       {
-        title: "Parse a deliberately small action language",
+        title: "解析刻意限定的动作语言",
         steps: [
           {
-            label: "Validate input",
+            label: "校验输入",
             detail:
-              "The Rust process accepts a deliberately small tool language. Its Python adapter accepts JSONL with caller ids and tool arguments, then translates only known commands. No argument becomes an operating-system shell command.",
+              "Rust 进程只接受刻意限定的工具语言。Python 适配器接收含调用方 ID 与工具参数的 JSONL，再仅转换已知命令。任何参数都不会变成操作系统 shell 命令。",
           },
           {
-            label: "Apply the boundary",
+            label: "应用边界",
             detail:
               '{"id":"evidence","tool":"search","arguments":{"pattern":"Restore","path":"release.md"}}\nwire: search Restore<TAB>release.md',
           },
           {
-            label: "Inspect output",
+            label: "检查输出",
             detail:
-              "Reject control characters in adapter arguments so a path cannot inject a second command. Distinguish parse rejection from execution failure.",
+              "拒绝适配器参数中的控制字符，避免路径注入第二条命令。区分解析拒绝和执行失败。",
           },
         ],
         caption:
-          "Why must a literal newline in a caller path be rejected before stdin serialization?",
+          "为什么必须在标准输入序列化之前拒绝调用方路径中的字面换行符？ 图表边界：这是单步语法与预算示意，不访问文件、不解析符号链接，也没有持久会话。它对 read 缺参或 pwd 附参的判断与真实 Rust 解析器不同；错误枚举和样本命令保留英文，实际边界以程序测试为准。",
       },
       { lab: buildLab(1) },
     ),
@@ -139,26 +139,26 @@
     "pj-rust-agent-shell-2",
     Object.assign(
       {
-        title: "Confine file tools to a bounded root",
+        title: "将文件工具限制在有界根目录内",
         steps: [
           {
-            label: "Validate input",
+            label: "校验输入",
             detail:
-              "Resolve release.md under the workspace root before reading it. A lexical path can look harmless while a symlink targets a file outside the workspace. The result is application-level containment, not a process sandbox.",
+              "读取 release.md 前，先在工作区根目录下解析它。路径字符串可能看似无害，但符号链接可能指向工作区外的文件。这提供应用层范围约束，不构成进程沙箱。",
           },
           {
-            label: "Apply the boundary",
+            label: "应用边界",
             detail:
               "workspace=/work/orchard\nrelease.md -> /work/orchard/release.md -> allowed\nlink.md -> /outside/credentials -> rejected",
           },
           {
-            label: "Inspect output",
+            label: "检查输出",
             detail:
-              "Canonicalize the root and target, then compare path components. Bound the bytes read as well as the initial metadata length.",
+              "规范化根目录和目标后，比较路径组成部分。除最初元数据记录的长度外，也要限制实际读取字节数。",
           },
         ],
         caption:
-          "Which race remains if another process replaces a path after canonicalization?",
+          "若另一个进程在路径规范化之后替换该路径，还会存在什么竞态？ 图表边界：这是单步语法与预算示意，不访问文件、不解析符号链接，也没有持久会话。它对 read 缺参或 pwd 附参的判断与真实 Rust 解析器不同；错误枚举和样本命令保留英文，实际边界以程序测试为准。",
       },
       { lab: buildLab(2) },
     ),
@@ -167,26 +167,26 @@
     "pj-rust-agent-shell-3",
     Object.assign(
       {
-        title: "Track budgets and terminal state",
+        title: "跟踪预算与终止状态",
         steps: [
           {
-            label: "Validate input",
+            label: "校验输入",
             detail:
-              "The session owns a request budget and terminal state. Invalid requests consume an attempt too. Expose the budget through the executable argument and adapter --limit so callers can reason about bounded work.",
+              "会话持有请求预算和终止状态。无效请求也消耗一次尝试。通过可执行程序参数和适配器 --limit 暴露预算，让调用方能够判断工作的上限。",
           },
           {
-            label: "Apply the boundary",
+            label: "应用边界",
             detail:
               "limit=2\nrequest 1: list -> step 1\nrequest 2: rejected grammar -> step 2\nrequest 3 -> terminal budget_exhausted",
           },
           {
-            label: "Inspect output",
+            label: "检查输出",
             detail:
-              "Increment once per received request, before dispatch. Once closed, the session must not read more files.",
+              "每收到一个请求，在分派前增加一次计数。会话关闭后，不得继续读取文件。",
           },
         ],
         caption:
-          "How should a client handle output ending before its request id receives an event?",
+          "若输出在某个请求 ID 收到事件前就结束，客户端应怎样处理？ 图表边界：这是单步语法与预算示意，不访问文件、不解析符号链接，也没有持久会话。它对 read 缺参或 pwd 附参的判断与真实 Rust 解析器不同；错误枚举和样本命令保留英文，实际边界以程序测试为准。",
       },
       { lab: buildLab(3) },
     ),
@@ -195,25 +195,25 @@
     "pj-rust-agent-shell-4",
     Object.assign(
       {
-        title: "Stream bounded JSON events through real stdin",
+        title: "通过实际标准输入流式输出有界 JSON 事件",
         steps: [
           {
-            label: "Validate input",
+            label: "校验输入",
             detail:
-              "A client reads one JSON event at a time and matches it to the request id added by the adapter. Flushing every line allows a UI to display observations without waiting for the process to exit.",
+              "客户端每次读取一个 JSON 事件，并将其与适配器添加的请求 ID 对应。每行刷新让界面无须等待进程退出，就能显示观察结果。",
           },
           {
-            label: "Apply the boundary",
+            label: "应用边界",
             detail:
               "request evidence -> {request_id:evidence, seq:2, kind:ok}\noutput: 2:Restore evidence: rehearsal completed at 09:20 UTC.",
           },
           {
-            label: "Inspect output",
+            label: "检查输出",
             detail:
-              "Use BufRead chunks to bound allocation before constructing a command string. JSON-escape tool output rather than concatenating raw file text.",
+              "使用 BufRead 数据块，在构造命令字符串前限制分配量。工具输出必须进行 JSON 转义，不得直接拼接原始文件文本。",
           },
         ],
-        caption: "What happens if a file contains quotes, tabs or a newline?",
+        caption: "文件包含引号、制表符或换行符时，会发生什么？ 图表边界：这是单步语法与预算示意，不访问文件、不解析符号链接，也没有持久会话。它对 read 缺参或 pwd 附参的判断与真实 Rust 解析器不同；错误枚举和样本命令保留英文，实际边界以程序测试为准。",
       },
       { lab: buildLab(4) },
     ),
