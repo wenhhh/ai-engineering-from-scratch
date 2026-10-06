@@ -1,3 +1,4 @@
+# 使用原创会议文本演示提取；输入语法与输出状态保留原值，不创建外部任务。
 import json
 from main import *
 from pathlib import Path

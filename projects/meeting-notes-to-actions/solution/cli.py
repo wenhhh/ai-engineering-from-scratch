@@ -1,4 +1,4 @@
-"""Create a source-linked commitment inbox; export only explicitly approved actions."""
+"""创建关联来源的承诺收件箱；只导出明确批准的行动项。"""
 
 import argparse
 import csv
@@ -75,7 +75,7 @@ def inbox(text, today, decisions):
         )
         + '</select> <a href="#line-'
         + str(r["lines"][0])
-        + '">source</a><code>'
+        + '">来源</a><code>'
         + r["id"]
         + "</code></li>"
         for r in report["actions"]
@@ -91,9 +91,9 @@ def inbox(text, today, decisions):
         for n, line in enumerate(text.splitlines(), 1)
     )
     report["html"] = (
-        '<!doctype html><meta charset="utf-8"><title>Commitment inbox</title><h1>Review commitments</h1><p>Approve by adding the displayed id to a decisions JSON file. Unknown commitments cannot be approved.</p><button id="download">Download review decisions</button><ul>'
+        '<!doctype html><meta charset="utf-8"><title>承诺收件箱</title><h1>审阅承诺</h1><p>将显示的 id 加入决策 JSON 文件以批准行动项。信息不完整的承诺不能批准。pending 表示待审阅，approved 表示已批准，rejected 表示已拒绝。</p><button id="download">下载审阅决策</button><ul>'
         + items
-        + "</ul><h2>Original notes</h2><pre>"
+        + "</ul><h2>原始会议记录</h2><pre>"
         + source
         + '</pre><script>document.getElementById("download").onclick=()=>{const decisions=Object.fromEntries([...document.querySelectorAll("select[data-id]")].map(e=>[e.dataset.id,e.value]));const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(decisions,null,2)],{type:"application/json"}));a.download="decisions.json";a.click();URL.revokeObjectURL(a.href);};</script>'
     )

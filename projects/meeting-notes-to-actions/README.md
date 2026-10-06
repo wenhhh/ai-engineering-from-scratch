@@ -1,19 +1,19 @@
-# Meeting Notes to Actions
+# 从会议记录生成行动项（Meeting Notes to Actions）
 
-A source-linked commitment inbox whose export requires an explicit review decision.
+将承诺整理成关联来源的待办收件箱，只有明确审阅并作出决定后才能导出。
 
-Python 3.10+; line-oriented parsing, dictionaries, ISO dates, escaping and JSON files. The core uses standard libraries. The grader checks your selected workspace; it never fills in missing behavior from the reference.
+需要 Python 3.10+；先掌握按行解析、字典、ISO 日期、转义和 JSON 文件。核心使用标准库。评分器检查你选择的工作区，绝不会从参考实现中补入缺失行为。
 
-## Build and run your version
+## 构建并运行自己的版本
 
-From the repository root, initialize once. A fresh starter fails intentionally.
+从仓库根目录初始化一次。新的起始代码按设计应当失败。
 
 ```bash
 python3 scripts/project_test.py meeting-notes-to-actions --init learning-artifacts/meeting-notes-to-actions
 python3 scripts/project_test.py meeting-notes-to-actions --stage 1 --path learning-artifacts/meeting-notes-to-actions --strict
 ```
 
-Implement each stage, then run the cumulative grader and the supplied input driver:
+逐阶段完成实现，再运行累计评分器和随附输入驱动程序：
 
 ```bash
 python3 scripts/project_test.py meeting-notes-to-actions --all --path learning-artifacts/meeting-notes-to-actions --strict
@@ -21,11 +21,11 @@ cd learning-artifacts/meeting-notes-to-actions
 python3 cli.py samples/notes.txt --today 2026-09-29 --output actions.json --html actions.html --csv approved.csv
 ```
 
-The driver and offline samples are provided scaffolding. Its imports resolve to your implementation. Public input types and function signatures live in the starter and [API contract](API.md).
+驱动程序和离线样本属于随附脚手架，其导入会解析到你的实现。公开输入类型与函数签名位于起始代码及 [API 契约](API.md)中。
 
-## Inspect the reference separately
+## 单独检查参考实现
 
-From the repository root:
+从仓库根目录执行：
 
 ```bash
 python3 scripts/project_test.py meeting-notes-to-actions --all --solution --strict
@@ -33,26 +33,28 @@ cd projects/meeting-notes-to-actions/solution
 python3 cli.py samples/notes.txt --today 2026-09-29 --output actions.json --html actions.html --csv approved.csv
 ```
 
-## Observe the change
+## 观察变化
 
-The first run proposes three commitments and exports zero approved rows. Review actions.html, choose decisions and download decisions.json; rerun with --decisions decisions.json to export only approved complete actions.
+第一次运行提出三条候选承诺，导出的已批准行数为零。审阅 actions.html，选择决策并下载 decisions.json；然后加上 --decisions decisions.json 重新运行，只导出已批准且信息完整的行动项。
 
-Edit a copy of the sample and rerun the command. Keep the input beside the output so someone else can reproduce the result; the supplied samples are authored teaching data.
+修改样本副本并再次运行命令。将输入与输出保存在一起，便于他人复现；随附样本是人工编写的教学数据。
 
-## Integration and limits
+## 集成与限制
 
-Use the schema_version1 actions.json receipt with stable action ids and original source lines. CSV columns are id, owner, due and task, and contain approved actions only.
+使用 schema_version 为 1 的 actions.json 凭据，其中包含稳定的行动项 id 和原始来源行。CSV 列为 id、owner、due 和 task，且只包含已批准的行动项。
 
-ACTION lines are authoritative candidates; NAME will TASK by YYYY-MM-DD is a conservative proposal grammar. Unstructured suggestions outside those grammars stay unassigned. HTML review does not post tasks or send messages.
+ACTION 行作为明确标记的候选项；NAME will TASK by YYYY-MM-DD 是一种保守的建议提取语法。不符合这些语法的非结构化建议保持未分配状态。HTML 审阅不会发布任务或发送消息。
 
-## Stages
+## 阶段
 
-1. [Parse explicit action records with line provenance](stages/01-parse-lines/docs/en.md)
-2. [Validate owners and calendar dates](stages/02-validate-commitments/docs/en.md)
-3. [Deduplicate exact commitments without losing citations](stages/03-deduplicate-actions/docs/en.md)
-4. [Publish an escaped HTML checklist and summary](stages/04-publish-checklist/docs/en.md)
+1. [解析明确行动记录并保留来源行](stages/01-parse-lines/docs/en.md)
+2. [校验负责人和日历日期](stages/02-validate-commitments/docs/en.md)
+3. [精确去重承诺并保留引文](stages/03-deduplicate-actions/docs/en.md)
+4. [发布经过转义的 HTML 清单与摘要](stages/04-publish-checklist/docs/en.md)
 
 
-## Primary references
+## 权威参考资料
 
-[Mechanism and API reference](https://docs.python.org/3/library/datetime.html)
+[机制与 API 参考](https://docs.python.org/3/library/datetime.html)
+
+译注：ACTION 标记、英文建议提取语法、决策枚举和已选 option 文本参与解析或审批文件生成，保留原值；页面提供中文说明。批准记录不验证审批人身份，CSV 是本地导出，不会发布真实任务。

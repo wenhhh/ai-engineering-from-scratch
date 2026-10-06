@@ -1,3 +1,4 @@
+# 从明确的 ACTION 行提取承诺、校验与去重；状态枚举及来源字段保持原值。
 from datetime import date
 import html
 import re
@@ -87,7 +88,7 @@ def publish(actions, today):
             + "</small></li>"
         )
     return {
-        "html": '<!doctype html><meta charset="utf-8"><title>Action review</title><h1>Meeting actions</h1><ul>'
+        "html": '<!doctype html><meta charset="utf-8"><title>行动项审阅</title><h1>会议行动项</h1><p>ready：信息完整；review：需要审阅；overdue：逾期。lines 表示原始行号，needs_owner／needs_date 表示缺少负责人／日期。</p><ul>'
         + "".join(parts)
         + "</ul>",
         "ready": ready,

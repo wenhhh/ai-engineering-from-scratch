@@ -1,55 +1,55 @@
-# Validate owners and calendar dates
+# 校验负责人和日历日期
 
-Stage 2 of 4. Read the [project prerequisites](../../../README.md) before starting; this stage builds on the preceding contracts.
+第 2 阶段，共 4 阶段。开始前阅读[项目先修要求](../../../README.md)；本阶段建立在此前契约之上。
 
-## What changes
+## 本阶段变化
 
-An action list is operational data. Reject impossible calendar dates rather than accepting a shape that merely resembles a date. A missing owner or date is not a parser crash; it is a review flag.
+行动清单属于业务数据。应拒绝不存在的日历日期，不能仅因格式像日期就接受。缺少负责人或日期应产生审阅标记，不应让解析器崩溃。
 
-Use the literal ? marker for unknown fields. This keeps uncertainty visible in structured output. Date parsing uses ISO calendar dates without inventing a timezone for all-day commitments.
+使用字面标记 ? 表示未知字段，让不确定性在结构化输出中保持可见。按 ISO 日历日期解析，不为全天承诺虚构时区。
 
-Require source citations to be a nonempty list of positive integers. Reject booleans even though Python treats them as integers. Invalid or missing citations cannot become trustworthy evidence in the published checklist.
+要求来源引文行号是非空的正整数列表。虽然 Python 将布尔值视为整数，也必须拒绝它。无效或缺失的行号不能成为发布清单中的可信证据。
 
-## Work through one concrete case
+## 推演一个具体用例
 
-2026-02-30 has the right digit pattern but is not a calendar date. The marker ? means a missing commitment field and creates needs_date or needs_owner instead of guessing a value.
+2026-02-30 的数字格式正确，但不是有效日历日期。标记 ? 表示承诺字段缺失，应产生 needs_date 或 needs_owner，而不是猜测值。
 
 ```figure
 pj-meeting-notes-to-actions-2
 ```
 
-Change the lab inputs and calculate the result before reading its metrics. The figure computes from those inputs; the implementation tests below remain the source of completion evidence.
+修改实验输入，先自行计算结果，再阅读指标。图表根据这些输入计算；实现是否完成，仍以下方测试为证据。
 
-## Implement the contract
+## 实现契约
 
-Implement `validate_action` against the stated contract.
+按已声明契约实现 `validate_action`。
 
-Use the [public API contract](../../../API.md) and the typed starter signatures. Return values from core functions and let the supplied driver own file input, argument parsing and presentation.
+使用[公开 API 契约](../../../API.md)和带类型的起始签名。核心函数负责返回值；文件输入、参数解析与展示由随附驱动程序负责。
 
-Parse dates with date.fromisoformat after enforcing the intended ISO shape. Validate source lines as positive integers and explicitly reject bool, empty lists and HTML-like values.
+先限制为预期的 ISO 日期形式，再用 date.fromisoformat 解析。来源行号必须是正整数，明确拒绝 bool、空列表及类似 HTML 的值。
 
-## Verify and inspect
+## 验证与检查
 
-From the repository root, initialize once with `python3 scripts/project_test.py meeting-notes-to-actions --init learning-artifacts/meeting-notes-to-actions`. Then grade cumulatively:
+从仓库根目录执行一次 `python3 scripts/project_test.py meeting-notes-to-actions --init learning-artifacts/meeting-notes-to-actions` 完成初始化，再进行累计评分：
 
 ```bash
 python3 scripts/project_test.py meeting-notes-to-actions --stage 2 --path learning-artifacts/meeting-notes-to-actions --strict
 ```
 
-A fresh workspace should fail until you implement the contract. After every stage is complete, run your actual artifact from the supplied sample:
+在完成契约之前，全新工作区应当失败。完成全部阶段后，使用随附样本运行你的实际交付物：
 
 ```bash
 cd learning-artifacts/meeting-notes-to-actions
 python3 cli.py samples/notes.txt --today 2026-09-29 --output actions.json --html actions.html --csv approved.csv
 ```
 
-## Investigate the failure boundary
+## 探究失败边界
 
-Try approving an action whose owner is?. The inbox must reject approval, leaving the incomplete commitment for review.
-
-
+尝试批准负责人为 ? 的行动项。收件箱必须拒绝批准，将这项不完整承诺留待审阅。
 
 
-## References
 
-[Primary technical reference](https://docs.python.org/3/library/datetime.html)
+
+## 参考资料
+
+[权威技术参考](https://docs.python.org/3/library/datetime.html)

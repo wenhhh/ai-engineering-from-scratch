@@ -1,53 +1,53 @@
-# Deduplicate exact commitments without losing citations
+# 精确去重承诺并保留引文
 
-Stage 3 of 4. Read the [project prerequisites](../../../README.md) before starting; this stage builds on the preceding contracts.
+第 3 阶段，共 4 阶段。开始前阅读[项目先修要求](../../../README.md)；本阶段建立在此前契约之上。
 
-## What changes
+## 本阶段变化
 
-Repeated notes can duplicate a task. Group by normalized owner, due date, and normalized task text, then merge all source line numbers. Two people assigned the same task are still two commitments.
+重复记录可能造成任务重复。按规范化的负责人、截止日期和任务文本分组，再合并全部来源行号。相同任务若分配给两个人，仍属于两项承诺。
 
-This is exact normalization, not semantic deduplication. Avoid merging paraphrases automatically because their deadlines or scope may differ. Human review is safer than quietly deleting a distinct obligation.
+这里采用精确规范化，不进行语义去重。不要自动合并不同措辞，因为它们的期限或范围可能不同。交给人工审阅比静默删除一项独立义务更稳妥。
 
-## Work through one concrete case
+## 推演一个具体用例
 
-Two identical commitments on lines 2 and 8 collapse to one row with citations[2,8]. Changing either the owner or the due date creates a second commitment even if the task text remains identical.
+第 2 行和第 8 行的完全相同承诺合并为一条，来源行号为 [2,8]。改变负责人或截止日期，就会形成第二项承诺，即使任务文本仍完全相同。
 
 ```figure
 pj-meeting-notes-to-actions-3
 ```
 
-Change the lab inputs and calculate the result before reading its metrics. The figure computes from those inputs; the implementation tests below remain the source of completion evidence.
+修改实验输入，先自行计算结果，再阅读指标。图表根据这些输入计算；实现是否完成，仍以下方测试为证据。
 
-## Implement the contract
+## 实现契约
 
-Implement `deduplicate` against the stated contract.
+按已声明契约实现 `deduplicate`。
 
-Use the [public API contract](../../../API.md) and the typed starter signatures. Return values from core functions and let the supplied driver own file input, argument parsing and presentation.
+使用[公开 API 契约](../../../API.md)和带类型的起始签名。核心函数负责返回值；文件输入、参数解析与展示由随附驱动程序负责。
 
-Build the key from normalized owner, due and task, while preserving the displayed text. Merge citation sets in sorted order so repeated imports produce deterministic output.
+根据规范化的 owner、due 和 task 构造键，同时保留展示文本。按排序后的顺序合并引文行号集合，使重复导入产生确定性输出。
 
-## Verify and inspect
+## 验证与检查
 
-From the repository root, initialize once with `python3 scripts/project_test.py meeting-notes-to-actions --init learning-artifacts/meeting-notes-to-actions`. Then grade cumulatively:
+从仓库根目录执行一次 `python3 scripts/project_test.py meeting-notes-to-actions --init learning-artifacts/meeting-notes-to-actions` 完成初始化，再进行累计评分：
 
 ```bash
 python3 scripts/project_test.py meeting-notes-to-actions --stage 3 --path learning-artifacts/meeting-notes-to-actions --strict
 ```
 
-A fresh workspace should fail until you implement the contract. After every stage is complete, run your actual artifact from the supplied sample:
+在完成契约之前，全新工作区应当失败。完成全部阶段后，使用随附样本运行你的实际交付物：
 
 ```bash
 cd learning-artifacts/meeting-notes-to-actions
 python3 cli.py samples/notes.txt --today 2026-09-29 --output actions.json --html actions.html --csv approved.csv
 ```
 
-## Investigate the failure boundary
+## 探究失败边界
 
-Write a paraphrase with a later deadline. Explain why an automatic semantic merge could delete an actual obligation.
-
-
+用不同措辞写下一个截止日期更晚的任务。解释为什么自动语义合并可能删除一项实际义务。
 
 
-## References
 
-[Primary technical reference](https://docs.python.org/3/library/datetime.html)
+
+## 参考资料
+
+[权威技术参考](https://docs.python.org/3/library/datetime.html)
