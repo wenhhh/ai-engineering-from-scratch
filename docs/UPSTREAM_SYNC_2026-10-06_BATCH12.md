@@ -1,5 +1,7 @@
 # 2026-10-06 增量汉化，第 12 批：四个实践项目
 
+> 后续已完成第 13 批。当前范围与下一项以[第 13 批报告](UPSTREAM_SYNC_2026-10-06_BATCH13.md)及同步清单为准；下文保留第 12 批历史记录。
+
 ## 保存点与范围
 
 目录 `/workspace/ai-engineering-from-scratch`，分支 `translation/zh-cn-full`。本批从 `261d8988593b0650f5d0620ad6bab6b33116e958` 接续，固定上游为 `c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca`，未重新抓取或切换原文快照。

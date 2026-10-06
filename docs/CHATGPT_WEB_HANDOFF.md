@@ -1,12 +1,12 @@
-## 当前续接位置：2026-10-06，第 12 批
+## 当前续接位置：2026-10-06，第 13 批
 
-固定上游 c02ca08d；用户明确要求每次处理 4 个实践项目。累计 10 项内容已译，38 项待处理，585 条文件记录已核对。旧 MCPA 和之前六个项目文件不变，两处上游问题仍有可见勘误。
+固定上游 c02ca08d，每批处理四个实践项目。累计 14 项内容已译，34 项待处理，727 条文件记录已核对，原 585 条没有变化。MCPA 34 课与 210 道评估题保持此前版本。
 
-下一批四项：doc-qa-with-citations、document-extraction-desk、durable-agent-jobs、feedback-theme-board。入口 projects/doc-qa-with-citations/README.md。先读[第 12 批报告](UPSTREAM_SYNC_2026-10-06_BATCH12.md)及同步清单。
+下一批四项：harness-bench、inbox-triage-desk、json-schema-output-guard、llm-gateway-with-fallbacks。入口 `projects/harness-bench/README.md`。先读[第 13 批报告](UPSTREAM_SYNC_2026-10-06_BATCH13.md)及 `i18n/zh-upstream-sync.json`。
 
-本批 359 项 Node、163 项 Python 项目回归通过；两个 Python 项目原版／译版各 54 项阶段测试通过，26 次 CLI 对照覆盖成功与预期失败。桌面 Rust 和评估 Go 尚未编译运行，不能把 JavaScript 图表或静态对照当作实跑通过。中文新录屏、视觉验收、共享界面、旧 Go／SDK 缺口继续保留。
+本批 394 项 Node、175 项 Python 项目回归通过；三个可运行项目原版／译版各 77 项阶段测试通过，30 次 CLI 对照包含正常与预期失败。持久化任务缺 Go、文档问答缺可选 LangChain SDK，不能将静态或图表检查当作原生实跑。审批页事件用轻量 DOM 夹具验证，视觉、中文录屏和共享界面仍未验收。两项新 Unicode 范围差异及原有问题均保留可见说明。
 
-无远端推送或部署；以下为历史检查点。
+没有远端推送或部署；以下为历史检查点。
 
 ---
 

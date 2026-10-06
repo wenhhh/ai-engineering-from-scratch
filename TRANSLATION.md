@@ -1,6 +1,14 @@
 # 全量中文翻译说明
 
-## 当前接续状态：2026-10-06 第 12 批，每批四个实践项目
+## 当前接续状态：2026-10-06 第 13 批，四个证据与任务项目
+
+本批完成 doc-qa-with-citations、document-extraction-desk、durable-agent-jobs、feedback-theme-board 的主体文字及适用展示内容。累计 14 个项目已译，34 项待处理；30 份文档、16 个实际交互图及代码说明已登记，文件记录累计 727 条，此前 585 条未变。
+
+394 项 Node、175 项 Python 项目回归通过；三项可运行项目原版／译版各 77 项阶段测试通过，30 次 CLI 对照的机器输出逐字节一致。持久化任务因缺 Go 未编译运行，可选 LangChain SDK 缺失。审批页事件在 DOM 夹具验证，浏览器视觉与中文新录屏仍待执行。两项 Unicode 图表范围差异已披露，既有两处勘误未关闭。
+
+下一批仍为四项：harness-bench、inbox-triage-desk、json-schema-output-guard、llm-gateway-with-fallbacks。入口 `projects/harness-bench/README.md`。详见[第 13 批报告](docs/UPSTREAM_SYNC_2026-10-06_BATCH13.md)和同步清单。没有推送或部署；下方均为历史记录。
+
+## 历史接续状态：2026-10-06 第 12 批，每批四个实践项目
 
 本批完成 CSV 问答工作台、数据集划分审计器、桌面控制后端与分布式评估协调器的主体文字、适用展示层和 16 个实际交互图。累计已登记 10 个项目，剩余 38 项。后续每批处理四个实践项目，设置保存在 practiceProjectsPerBatch。累计 585 条文件记录中包含未改动的代码、样本与媒体，不能全部计作译文。
 

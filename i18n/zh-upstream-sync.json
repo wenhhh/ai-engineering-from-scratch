@@ -45,10 +45,6 @@
   ],
   "pendingMCPALessons": [],
   "pendingProjects": [
-    "doc-qa-with-citations",
-    "document-extraction-desk",
-    "durable-agent-jobs",
-    "feedback-theme-board",
     "harness-bench",
     "inbox-triage-desk",
     "json-schema-output-guard",
@@ -86,13 +82,13 @@
   ],
   "pendingAssessments": [],
   "otherPendingScope": [
-    "MCPA 学习路线剩余考试展示枚举及认证目录新增界面文案；保留机器字段，在渲染层汉化",
-    "剩余 38 个实践项目页面、元数据与阶段材料；后续每批处理 4 项",
-    "已译 10 个项目的中文新录屏、共享项目界面及浏览器视觉验收；保留历史原始媒体",
-    "Git 更新日志与分布式评估的 Go 编译运行、桌面控制的 Rust 编译及原生验证、Strands 可选 SDK 验证；见 pendingProjectValidation",
-    "新增维护脚本及其说明性注释"
+    "MCPA 学习路线剩余考试展示枚举及认证目录新增界面文案；机器字段保留，需在渲染层汉化",
+    "剩余 34 个实践项目页面、元数据与各阶段材料；每批处理四项",
+    "已译项目的中文新录屏、共享项目界面及浏览器视觉验收；历史英文记录保持不变",
+    "已译项目的 Go、Rust 和可选 SDK 运行缺口，以 pendingProjectValidation 为准",
+    "新增维护脚本及其说明性注释；已登记上游问题仍待单独修正"
   ],
-  "completionBoundary": "MCPA 34 课、四套评估共 210 题及主要配套资料已登记汉化，原有两处上游勘误仍未关闭。10 个实践项目的主体文字、适用展示层和实际交互图已汉化；38 个项目、中文新录屏、共享界面及维护说明仍待处理。部分 Go/Rust 项目和可选 Strands SDK 尚缺运行验证，详见 pendingProjectValidation。",
+  "completionBoundary": "MCPA 34 课、四套评估共 210 题及主要配套资料保持既有汉化。累计 14 个实践项目主体文字、适用展示内容及实际交互图已译，剩余 34 个项目。历史录屏保留原始证据；原生运行、可选 SDK、中文新录屏、共享界面及浏览器视觉验收仍有明确待办。现有答案键及计算器问题未关闭，新增两项 Unicode 图表范围差异已有可见说明。",
   "completedLessonFiles": [
     {
       "path": "certifications/mcpa/lessons/00-mcp-exam-strategy/code/figure.snippet.js",
@@ -1320,89 +1316,49 @@
     }
   ],
   "validation": {
-    "batch": "2026-10-06-12",
+    "batch": "2026-10-06-13",
     "status": "passed-with-stated-scope",
-    "nodeTests": 359,
-    "pythonProjectTests": 163,
+    "nodeTests": 394,
+    "pythonProjectTests": 175,
     "translatedProjects": [
-      "csv-sql-question-workbench",
-      "dataset-split-auditor",
-      "desktop-control",
-      "distributed-eval-farm"
+      "doc-qa-with-citations",
+      "document-extraction-desk",
+      "durable-agent-jobs",
+      "feedback-theme-board"
     ],
     "projectStages": 16,
     "referenceStageTestsPerVersion": {
-      "csv-sql-question-workbench": 29,
-      "dataset-split-auditor": 25,
-      "desktop-control": 0,
-      "distributed-eval-farm": 0
+      "doc-qa-with-citations": 25,
+      "document-extraction-desk": 27,
+      "durable-agent-jobs": 0,
+      "feedback-theme-board": 25
     },
-    "referenceExecution": [
-      {
-        "project": "csv-sql-question-workbench",
-        "referenceTestsPerVersion": 29,
-        "referenceExit": 0,
-        "referenceAllStagesPassed": true,
-        "freshStarterStatus": "intentional-unimplemented-starter-failure",
-        "freshStarterTests": 9,
-        "reinitPreservesEdits": true,
-        "certificateEligible": false
-      },
-      {
-        "project": "dataset-split-auditor",
-        "referenceTestsPerVersion": 25,
-        "referenceExit": 0,
-        "referenceAllStagesPassed": true,
-        "freshStarterStatus": "intentional-unimplemented-starter-failure",
-        "freshStarterTests": 5,
-        "reinitPreservesEdits": true,
-        "certificateEligible": false
-      },
-      {
-        "project": "desktop-control",
-        "referenceTestsPerVersion": 0,
-        "referenceExit": 1,
-        "referenceAllStagesPassed": false,
-        "freshStarterStatus": "not-executed-missing-runtime",
-        "freshStarterTests": 0,
-        "reinitPreservesEdits": true,
-        "certificateEligible": false
-      },
-      {
-        "project": "distributed-eval-farm",
-        "referenceTestsPerVersion": 0,
-        "referenceExit": 1,
-        "referenceAllStagesPassed": false,
-        "freshStarterStatus": "not-executed-missing-runtime",
-        "freshStarterTests": 0,
-        "reinitPreservesEdits": true,
-        "certificateEligible": false
-      }
-    ],
-    "ordinaryCLIRuns": 26,
-    "freshStarterActualFailureChecks": 2,
-    "freshStarterMissingRuntimeSkips": 2,
+    "goTestsExecuted": 0,
+    "realOptionalSDKTestsExecuted": 0,
+    "ordinaryCLIRuns": 30,
+    "freshStarterFailureChecks": 3,
+    "missingRuntimeStarterChecks": 1,
     "reinitPreservesEdits": 4,
-    "newFigureRegressionTests": 34,
+    "referenceCertificateEligibility": false,
+    "newFigureAndPageRegressionTests": 35,
     "newProjectContractRegressionTests": 12,
-    "existingDatasetFigureTests": 13,
-    "strictMarkdownFiles": 33,
-    "unchangedPriorContentReceipts": 451,
-    "registeredProjectFileReceipts": 134,
-    "translatedProjectSourceFiles": 50,
-    "retainedOriginalRecordingFiles": 24,
+    "strictMarkdownFiles": 30,
+    "unchangedPriorContentReceipts": 585,
+    "registeredProjectFileReceipts": 142,
+    "translatedProjectSourceFiles": 57,
+    "retainedOriginalRecordingFiles": 27,
     "phaseStructureLessons": 523,
     "certificationStructureLessons": 67,
-    "logDirectory": ".git/zh-sync-20261006-batch12/",
+    "logDirectory": ".git/zh-sync-20261006-batch13/",
     "limits": [
-      "Rust 与 Go 均未安装：桌面控制和分布式评估的严格运行检查退出 1，零编译测试，不算通过",
-      "CSV 模型接线测试仅使用本地 HTTP 夹具；未调用外部模型 API，也未使用真实账号数据",
-      "历史录屏日期、命令、输出与原始像素保持不变；未制作中文新录屏",
-      "图表使用真实函数比较且等待异步哈希；不表示已做浏览器排版、窄屏或全部动画时刻验收",
-      "参考解答通过不等于学习者完成；未给参考运行发放学习者证书，未重写旧评分记录",
-      "未运行书籍构建、全量训练、原生桌面控制或真实分布式工作进程",
-      "固定上游未重新抓取；没有逐条联网重新核实外部规范",
-      "没有推送 GitHub 或部署网站"
+      "Go 未安装；持久化任务四阶段全部跳过，不能将 JS 图表对照当作工作进程崩溃恢复验证",
+      "可选 LangChain 依赖未安装，五项真实 SDK 测试未运行",
+      "没有真实外部模型调用；反馈主题模型接口只用本地回环 HTTP 夹具测试",
+      "审批页面实际事件处理器在轻量 DOM 夹具中运行，未进行浏览器像素或排版验收",
+      "JSON、标准输出和错误输出逐字节相同；HTML/Markdown 仅逆转登记展示文字后比较，不删除数据字段",
+      "图表与实现的两项 Unicode 范围差异已披露，算法仍保留原版",
+      "历史录屏和核验日期未改写；引用不等于语义正确，审批不等于审批人身份认证",
+      "未运行全量训练、电子书构建、云服务集成、GitHub 推送或网站部署"
     ]
   },
   "pendingAssessmentQuestions": 0,
@@ -1804,215 +1760,359 @@
           "未安装新依赖，未推送 GitHub，未部署网站。"
         ]
       }
+    },
+    {
+      "batch": "2026-10-06-12",
+      "validation": {
+        "batch": "2026-10-06-12",
+        "status": "passed-with-stated-scope",
+        "nodeTests": 359,
+        "pythonProjectTests": 163,
+        "translatedProjects": [
+          "csv-sql-question-workbench",
+          "dataset-split-auditor",
+          "desktop-control",
+          "distributed-eval-farm"
+        ],
+        "projectStages": 16,
+        "referenceStageTestsPerVersion": {
+          "csv-sql-question-workbench": 29,
+          "dataset-split-auditor": 25,
+          "desktop-control": 0,
+          "distributed-eval-farm": 0
+        },
+        "referenceExecution": [
+          {
+            "project": "csv-sql-question-workbench",
+            "referenceTestsPerVersion": 29,
+            "referenceExit": 0,
+            "referenceAllStagesPassed": true,
+            "freshStarterStatus": "intentional-unimplemented-starter-failure",
+            "freshStarterTests": 9,
+            "reinitPreservesEdits": true,
+            "certificateEligible": false
+          },
+          {
+            "project": "dataset-split-auditor",
+            "referenceTestsPerVersion": 25,
+            "referenceExit": 0,
+            "referenceAllStagesPassed": true,
+            "freshStarterStatus": "intentional-unimplemented-starter-failure",
+            "freshStarterTests": 5,
+            "reinitPreservesEdits": true,
+            "certificateEligible": false
+          },
+          {
+            "project": "desktop-control",
+            "referenceTestsPerVersion": 0,
+            "referenceExit": 1,
+            "referenceAllStagesPassed": false,
+            "freshStarterStatus": "not-executed-missing-runtime",
+            "freshStarterTests": 0,
+            "reinitPreservesEdits": true,
+            "certificateEligible": false
+          },
+          {
+            "project": "distributed-eval-farm",
+            "referenceTestsPerVersion": 0,
+            "referenceExit": 1,
+            "referenceAllStagesPassed": false,
+            "freshStarterStatus": "not-executed-missing-runtime",
+            "freshStarterTests": 0,
+            "reinitPreservesEdits": true,
+            "certificateEligible": false
+          }
+        ],
+        "ordinaryCLIRuns": 26,
+        "freshStarterActualFailureChecks": 2,
+        "freshStarterMissingRuntimeSkips": 2,
+        "reinitPreservesEdits": 4,
+        "newFigureRegressionTests": 34,
+        "newProjectContractRegressionTests": 12,
+        "existingDatasetFigureTests": 13,
+        "strictMarkdownFiles": 33,
+        "unchangedPriorContentReceipts": 451,
+        "registeredProjectFileReceipts": 134,
+        "translatedProjectSourceFiles": 50,
+        "retainedOriginalRecordingFiles": 24,
+        "phaseStructureLessons": 523,
+        "certificationStructureLessons": 67,
+        "logDirectory": ".git/zh-sync-20261006-batch12/",
+        "limits": [
+          "Rust 与 Go 均未安装：桌面控制和分布式评估的严格运行检查退出 1，零编译测试，不算通过",
+          "CSV 模型接线测试仅使用本地 HTTP 夹具；未调用外部模型 API，也未使用真实账号数据",
+          "历史录屏日期、命令、输出与原始像素保持不变；未制作中文新录屏",
+          "图表使用真实函数比较且等待异步哈希；不表示已做浏览器排版、窄屏或全部动画时刻验收",
+          "参考解答通过不等于学习者完成；未给参考运行发放学习者证书，未重写旧评分记录",
+          "未运行书籍构建、全量训练、原生桌面控制或真实分布式工作进程",
+          "固定上游未重新抓取；没有逐条联网重新核实外部规范",
+          "没有推送 GitHub 或部署网站"
+        ]
+      }
     }
   ],
   "latestBatch": {
-    "id": "2026-10-06-12",
-    "requestedProjectsPerBatch": 4,
+    "id": "2026-10-06-13",
     "completedProjects": [
-      "csv-sql-question-workbench",
-      "dataset-split-auditor",
-      "desktop-control",
-      "distributed-eval-farm"
-    ],
-    "nextWorkType": "project-translation",
-    "nextWorkItem": "projects/doc-qa-with-citations/README.md",
-    "nextProjects": [
       "doc-qa-with-citations",
       "document-extraction-desk",
       "durable-agent-jobs",
       "feedback-theme-board"
     ],
-    "report": "docs/UPSTREAM_SYNC_2026-10-06_BATCH12.md",
+    "nextWorkType": "project-translation",
+    "nextWorkItem": "projects/harness-bench/README.md",
+    "nextProjects": [
+      "harness-bench",
+      "inbox-triage-desk",
+      "json-schema-output-guard",
+      "llm-gateway-with-fallbacks"
+    ],
+    "report": "docs/UPSTREAM_SYNC_2026-10-06_BATCH13.md",
     "executionValidation": {
       "projects": [
         {
-          "project": "csv-sql-question-workbench",
-          "referenceTestsPerVersion": 29,
-          "referenceExit": 0,
-          "referenceAllStagesPassed": true,
-          "freshStarterStatus": "intentional-unimplemented-starter-failure",
-          "freshStarterTests": 9,
-          "reinitPreservesEdits": true,
-          "certificateEligible": false
-        },
-        {
-          "project": "dataset-split-auditor",
+          "project": "doc-qa-with-citations",
           "referenceTestsPerVersion": 25,
-          "referenceExit": 0,
           "referenceAllStagesPassed": true,
-          "freshStarterStatus": "intentional-unimplemented-starter-failure",
+          "freshStarterStatus": "intentional-failure",
           "freshStarterTests": 5,
           "reinitPreservesEdits": true,
           "certificateEligible": false
         },
         {
-          "project": "desktop-control",
+          "project": "document-extraction-desk",
+          "referenceTestsPerVersion": 27,
+          "referenceAllStagesPassed": true,
+          "freshStarterStatus": "intentional-failure",
+          "freshStarterTests": 6,
+          "reinitPreservesEdits": true,
+          "certificateEligible": false
+        },
+        {
+          "project": "durable-agent-jobs",
           "referenceTestsPerVersion": 0,
-          "referenceExit": 1,
           "referenceAllStagesPassed": false,
-          "freshStarterStatus": "not-executed-missing-runtime",
+          "freshStarterStatus": "missing-go-no-tests",
           "freshStarterTests": 0,
           "reinitPreservesEdits": true,
           "certificateEligible": false
         },
         {
-          "project": "distributed-eval-farm",
-          "referenceTestsPerVersion": 0,
-          "referenceExit": 1,
-          "referenceAllStagesPassed": false,
-          "freshStarterStatus": "not-executed-missing-runtime",
-          "freshStarterTests": 0,
+          "project": "feedback-theme-board",
+          "referenceTestsPerVersion": 25,
+          "referenceAllStagesPassed": true,
+          "freshStarterStatus": "intentional-failure",
+          "freshStarterTests": 6,
           "reinitPreservesEdits": true,
           "certificateEligible": false
         }
       ],
-      "cliRuns": 26,
+      "cliRuns": 30,
       "outputs": [
         {
-          "project": "csv-sql-question-workbench",
-          "scenario": "sum",
+          "project": "doc-qa-with-citations",
+          "scenario": "sample",
           "expectedExit": 0,
-          "fullStdoutAndStderrEqual": true,
+          "stdoutStderrEqual": true,
           "jsonBytesEqual": true,
-          "htmlExactAfterRecordedLabelReversal": true,
-          "jsonSha256": "092c2c84a2ed293d043a22fa04851fac0e9fb62570be5b3ad50d1613d8ecadce"
+          "displayFilesEqualAfterRegisteredReversal": true,
+          "outputFiles": [
+            "report.html",
+            "report.json"
+          ]
         },
         {
-          "project": "csv-sql-question-workbench",
-          "scenario": "count",
+          "project": "doc-qa-with-citations",
+          "scenario": "unknown",
           "expectedExit": 0,
-          "fullStdoutAndStderrEqual": true,
+          "stdoutStderrEqual": true,
           "jsonBytesEqual": true,
-          "htmlExactAfterRecordedLabelReversal": true,
-          "jsonSha256": "dfcedd02898f48d16d3c7d9b41b769fecfebdc93c7875ef1ffe463b57d5fed0e"
+          "displayFilesEqualAfterRegisteredReversal": true,
+          "outputFiles": [
+            "report.html",
+            "report.json"
+          ]
         },
         {
-          "project": "csv-sql-question-workbench",
-          "scenario": "capped",
+          "project": "doc-qa-with-citations",
+          "scenario": "irrelevant",
           "expectedExit": 0,
-          "fullStdoutAndStderrEqual": true,
+          "stdoutStderrEqual": true,
           "jsonBytesEqual": true,
-          "htmlExactAfterRecordedLabelReversal": true,
-          "jsonSha256": "ee4f9c7c7fb0c945cadda8e71dc71aff534bbddb5bbb4867e9d60bb36e76cdca"
+          "displayFilesEqualAfterRegisteredReversal": true,
+          "outputFiles": [
+            "report.html",
+            "report.json"
+          ]
         },
         {
-          "project": "csv-sql-question-workbench",
+          "project": "doc-qa-with-citations",
+          "scenario": "unsupported",
+          "expectedExit": 1,
+          "stdoutStderrEqual": true,
+          "jsonBytesEqual": true,
+          "displayFilesEqualAfterRegisteredReversal": true,
+          "outputFiles": []
+        },
+        {
+          "project": "doc-qa-with-citations",
           "scenario": "unicode",
           "expectedExit": 0,
-          "fullStdoutAndStderrEqual": true,
+          "stdoutStderrEqual": true,
           "jsonBytesEqual": true,
-          "htmlExactAfterRecordedLabelReversal": true,
-          "jsonSha256": "ecfeebe2cc5d3d59ba18eb9ad76c091d9920120ab62e8902adb3226b0f9806bb"
+          "displayFilesEqualAfterRegisteredReversal": true,
+          "outputFiles": [
+            "report.html",
+            "report.json"
+          ]
         },
         {
-          "project": "csv-sql-question-workbench",
-          "scenario": "large-identifiers",
+          "project": "document-extraction-desk",
+          "scenario": "sample",
           "expectedExit": 0,
-          "fullStdoutAndStderrEqual": true,
+          "stdoutStderrEqual": true,
           "jsonBytesEqual": true,
-          "htmlExactAfterRecordedLabelReversal": true,
-          "jsonSha256": "75b69bf9adc9e7b99e7800946c75f481e94e3ef4c95f1c671f90862647a2ab49"
+          "displayFilesEqualAfterRegisteredReversal": true,
+          "outputFiles": [
+            "report.html",
+            "report.json"
+          ]
         },
         {
-          "project": "csv-sql-question-workbench",
-          "scenario": "write-denied",
+          "project": "document-extraction-desk",
+          "scenario": "approved",
+          "expectedExit": 0,
+          "stdoutStderrEqual": true,
+          "jsonBytesEqual": true,
+          "displayFilesEqualAfterRegisteredReversal": true,
+          "outputFiles": [
+            "report.html",
+            "report.json"
+          ]
+        },
+        {
+          "project": "document-extraction-desk",
+          "scenario": "stale",
           "expectedExit": 2,
-          "fullStdoutAndStderrEqual": true,
+          "stdoutStderrEqual": true,
           "jsonBytesEqual": true,
-          "htmlExactAfterRecordedLabelReversal": false,
-          "jsonSha256": null
+          "displayFilesEqualAfterRegisteredReversal": true,
+          "outputFiles": []
         },
         {
-          "project": "csv-sql-question-workbench",
-          "scenario": "unknown-question",
+          "project": "document-extraction-desk",
+          "scenario": "forged",
           "expectedExit": 2,
-          "fullStdoutAndStderrEqual": true,
+          "stdoutStderrEqual": true,
           "jsonBytesEqual": true,
-          "htmlExactAfterRecordedLabelReversal": false,
-          "jsonSha256": null
+          "displayFilesEqualAfterRegisteredReversal": true,
+          "outputFiles": []
         },
         {
-          "project": "dataset-split-auditor",
-          "scenario": "dirty",
+          "project": "document-extraction-desk",
+          "scenario": "unicode",
           "expectedExit": 0,
-          "fullStdoutAndStderrEqual": true,
+          "stdoutStderrEqual": true,
           "jsonBytesEqual": true,
-          "htmlExactAfterRecordedLabelReversal": true,
-          "jsonSha256": "ba59c0ca606040ca8121d4e8ce046b73acedac5bdc23d03e783cd1b0110453c1"
+          "displayFilesEqualAfterRegisteredReversal": true,
+          "outputFiles": [
+            "report.html",
+            "report.json"
+          ]
         },
         {
-          "project": "dataset-split-auditor",
-          "scenario": "dirty-check",
-          "expectedExit": 2,
-          "fullStdoutAndStderrEqual": true,
-          "jsonBytesEqual": true,
-          "htmlExactAfterRecordedLabelReversal": true,
-          "jsonSha256": "ba59c0ca606040ca8121d4e8ce046b73acedac5bdc23d03e783cd1b0110453c1"
-        },
-        {
-          "project": "dataset-split-auditor",
-          "scenario": "clean-check",
+          "project": "feedback-theme-board",
+          "scenario": "sample",
           "expectedExit": 0,
-          "fullStdoutAndStderrEqual": true,
+          "stdoutStderrEqual": true,
           "jsonBytesEqual": true,
-          "htmlExactAfterRecordedLabelReversal": true,
-          "jsonSha256": "4182af2a48862463bae11cd65087ee76f92615dcdcc699f4464e73e99b85e1cd"
+          "displayFilesEqualAfterRegisteredReversal": true,
+          "outputFiles": [
+            "board.html",
+            "board.json",
+            "first-run.md",
+            "search-latency.md",
+            "stale-search.md"
+          ]
         },
         {
-          "project": "dataset-split-auditor",
-          "scenario": "jsonl-check",
+          "project": "feedback-theme-board",
+          "scenario": "unicode",
           "expectedExit": 0,
-          "fullStdoutAndStderrEqual": true,
+          "stdoutStderrEqual": true,
           "jsonBytesEqual": true,
-          "htmlExactAfterRecordedLabelReversal": true,
-          "jsonSha256": "4182af2a48862463bae11cd65087ee76f92615dcdcc699f4464e73e99b85e1cd"
+          "displayFilesEqualAfterRegisteredReversal": true,
+          "outputFiles": [
+            "board.html",
+            "board.json",
+            "old-pages.md"
+          ]
         },
         {
-          "project": "dataset-split-auditor",
-          "scenario": "split",
+          "project": "feedback-theme-board",
+          "scenario": "empty",
           "expectedExit": 0,
-          "fullStdoutAndStderrEqual": true,
+          "stdoutStderrEqual": true,
           "jsonBytesEqual": true,
-          "htmlExactAfterRecordedLabelReversal": true,
-          "jsonSha256": "cd65161279b61c0d11b09435f2c64beb3fbb61bac3c3f3d9aab31d63f7197d30"
+          "displayFilesEqualAfterRegisteredReversal": true,
+          "outputFiles": [
+            "board.html",
+            "board.json",
+            "old-pages.md"
+          ]
         },
         {
-          "project": "dataset-split-auditor",
+          "project": "feedback-theme-board",
           "scenario": "duplicate-id",
-          "expectedExit": 1,
-          "fullStdoutAndStderrEqual": true,
+          "expectedExit": 2,
+          "stdoutStderrEqual": true,
           "jsonBytesEqual": true,
-          "htmlExactAfterRecordedLabelReversal": false,
-          "jsonSha256": null
+          "displayFilesEqualAfterRegisteredReversal": true,
+          "outputFiles": []
+        },
+        {
+          "project": "feedback-theme-board",
+          "scenario": "malformed",
+          "expectedExit": 2,
+          "stdoutStderrEqual": true,
+          "jsonBytesEqual": true,
+          "displayFilesEqualAfterRegisteredReversal": true,
+          "outputFiles": []
         }
       ],
+      "optionalSDKTestsExecuted": 0,
       "goTestsExecuted": 0,
-      "rustTestsExecuted": 0,
-      "nativeDesktopExecuted": false,
       "externalModelCalls": false,
-      "loopbackModelWireCoveredByCSVStageTests": true
+      "localHTTPModelTestsIncludedInFeedbackStageTests": 2,
+      "approvalPageEventHandlerTest": true,
+      "browserVisualValidation": false
+    },
+    "referenceStageTestsPerVersion": {
+      "doc-qa-with-citations": 25,
+      "document-extraction-desk": 27,
+      "durable-agent-jobs": 0,
+      "feedback-theme-board": 25
     },
     "sourceCommits": [
       {
-        "commit": "384a097225ba2f6084e85dd88664d2ec9c723fd3",
-        "subject": "feat(project): translate csv-sql-question-workbench into Chinese"
+        "commit": "d8393dd276db022ac311c9ab34ed7072434556fd",
+        "subject": "feat(project): translate doc-qa-with-citations into Chinese"
       },
       {
-        "commit": "9bf95ab61db9b2ec0a2e1acb8b694b4a574254d5",
-        "subject": "feat(project): translate dataset-split-auditor into Chinese"
+        "commit": "153e72621736905eac94ac48750173ec44ca0c1f",
+        "subject": "feat(project): translate document-extraction-desk into Chinese"
       },
       {
-        "commit": "451445301df6529800b3962d8ed4cc6baf5e61e5",
-        "subject": "feat(project): translate desktop-control into Chinese"
+        "commit": "b2b86c8c07e11b41e7fccc1245c045fff2b6a4c9",
+        "subject": "feat(project): translate durable-agent-jobs into Chinese"
       },
       {
-        "commit": "fc9b6cd6ea94d87f64afb21421e3f2f99c1247c9",
-        "subject": "feat(project): translate distributed-eval-farm into Chinese"
+        "commit": "fdd6f388db92ba88e0fc5d84446b7f5b6a4a8f9b",
+        "subject": "feat(project): translate feedback-theme-board into Chinese"
       },
       {
-        "commit": "a7dc3a41391b0849048d38324e4e37ea93a239f1",
-        "subject": "test(i18n): protect four-project batch and async figure evidence"
+        "commit": "4aa7c8aafadc00cdb7d05f00aea87be2347ee1b2",
+        "subject": "test(i18n): protect evidence, approval and job translation contracts"
       }
     ]
   },
@@ -2042,6 +2142,26 @@
       "description": "默认输入只将 scope 改为 true，图上 provider 调用数为 0、保留结果为 0，但缓存命中仍为 2。真实 run 的范围校验会在调用 provider 前失败。",
       "evidence": "site/test_project_translation_batch11.js 与本批隔离回调对照",
       "localizedNotice": "四份阶段正文及四处图注均说明该原图问题；没有修改算法或将图上计数当作真实执行证据。"
+    },
+    {
+      "id": "doc-qa-figure-unicode-offset-model",
+      "kind": "figure-implementation-scope-difference",
+      "status": "unresolved-preserved-with-visible-warning",
+      "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca",
+      "path": "site/figures/projects/doc-qa-with-citations.js",
+      "description": "JavaScript 图表按 UTF-16 位置切片并使用 ASCII 词匹配，Python 主程序按 Unicode 字符切片与分词。对于 emoji 后的 cache，图上起点为 3，Python 引用起点为 2。",
+      "evidence": "site/test_project_translation_batch13.js::QA original Unicode figure discrepancy remains demonstrable and disclosed",
+      "localizedNotice": "四份阶段正文和四个图表说明均标明 Unicode 范围差异；未改动原算法。"
+    },
+    {
+      "id": "feedback-figure-nfkc-scope",
+      "kind": "figure-implementation-scope-difference",
+      "status": "unresolved-preserved-with-visible-warning",
+      "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca",
+      "path": "site/figures/projects/feedback-theme-board.js",
+      "description": "图表短语匹配只转小写，实际 TypeScript 实现还执行 NFKC。全角 ｏｌｄ pages 与 old pages 在实际函数中匹配，在原图中不匹配。",
+      "evidence": "site/test_project_translation_batch13.js::feedback original simplified figure omits actual NFKC normalization",
+      "localizedNotice": "四份阶段正文和四处图注标明简化模型的范围差异；未改动原算法。"
     }
   ],
   "lastProgressDate": "2026-10-06",
@@ -2173,7 +2293,11 @@
     "csv-sql-question-workbench",
     "dataset-split-auditor",
     "desktop-control",
-    "distributed-eval-farm"
+    "distributed-eval-farm",
+    "doc-qa-with-citations",
+    "document-extraction-desk",
+    "durable-agent-jobs",
+    "feedback-theme-board"
   ],
   "completedProjectFiles": [
     {
@@ -4751,6 +4875,1000 @@
       "upstreamSha256": "f571b43032315976b9fbc0741c7e001f087721d1f99ef0ea0aa8223a172c3c14",
       "localizedSha256": "6efb7341de7ce79c85ce84c35780544a7e009d00aa1dd9a9c805b6ae887f8445",
       "status": "translated"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/.gitignore",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "e9961373d82abc70897edcee8c52159baf98a1dfa97fc41d4e5f0685244fa264",
+      "localizedSha256": "e9961373d82abc70897edcee8c52159baf98a1dfa97fc41d4e5f0685244fa264",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/API.md",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "79b8c6d6278ff098f8fd1bad61a375ba6c09eea442bec4f5a62da278b1a1a59d",
+      "localizedSha256": "67fb96d08ea339c16af2c5c8c59df97f1bead04dc5c5a1f7e6ac2aaef307f89a",
+      "status": "translated"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/README.md",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "99db65af3fbb671c34ac0397a6c3ff2f1e9d1dbccbaacc709cb4df05b2b57862",
+      "localizedSha256": "645fef2406b1b9c5fca8f51684878d1669d4720ae8a6e5cb020d1c84672b4d33",
+      "status": "translated"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/media/framework.gif",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "3ad3c491ba891166232ec864de6d726c0441947ab04d778ec36467a7740850cf",
+      "localizedSha256": "3ad3c491ba891166232ec864de6d726c0441947ab04d778ec36467a7740850cf",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/media/framework.json",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "85a60c5036564ec7e62889cbc4bef95cf2b2767387aae4ab9cc41e2ed99d51f3",
+      "localizedSha256": "85a60c5036564ec7e62889cbc4bef95cf2b2767387aae4ab9cc41e2ed99d51f3",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/media/framework.png",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "7a14e0539541cf733bc8f318a7fbac83f05eaa686ddfeac379d1fffff81a4645",
+      "localizedSha256": "7a14e0539541cf733bc8f318a7fbac83f05eaa686ddfeac379d1fffff81a4645",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/media/output.gif",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "c713a1768a19a7fcd21a62479f3c982f55cd3a5fede7036c11b032669bf44933",
+      "localizedSha256": "c713a1768a19a7fcd21a62479f3c982f55cd3a5fede7036c11b032669bf44933",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/media/output.json",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "d3148c606b7f3ef5adf7bab2bb567de8ffe42442a1f04018d9f8b4c46c467050",
+      "localizedSha256": "d3148c606b7f3ef5adf7bab2bb567de8ffe42442a1f04018d9f8b4c46c467050",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/media/output.png",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "0c942bc511a4926e3004c773ef0ea03fcf0ee910e6380208e4783560648a07f8",
+      "localizedSha256": "0c942bc511a4926e3004c773ef0ea03fcf0ee910e6380208e4783560648a07f8",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/media/run.gif",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "c9fa527804ad3ac61284f0de52e644b341f1c0b6b2962f1a80ffb2ccbeb5d16b",
+      "localizedSha256": "c9fa527804ad3ac61284f0de52e644b341f1c0b6b2962f1a80ffb2ccbeb5d16b",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/media/run.json",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "fbdfffe5ca71f2cf1945961292f0b914aec4526b8eecf157167aca0ac59ae399",
+      "localizedSha256": "fbdfffe5ca71f2cf1945961292f0b914aec4526b8eecf157167aca0ac59ae399",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/media/run.png",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "1dc66ba65ef2c4cc871f0d78000b881c96f84a72f08682fd3bbe92e864646138",
+      "localizedSha256": "1dc66ba65ef2c4cc871f0d78000b881c96f84a72f08682fd3bbe92e864646138",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/project.json",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "52bf3ac5edbd02323f3fd6c68b05eb7d286f7ca2ccbaed4eb92c6af14dc8d687",
+      "localizedSha256": "6792a9e7f27ce1e77e808f88d6117ee589eefbd3d3e2afca5b70d7cb35db3043",
+      "status": "translated"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/requirements-framework.txt",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "8633e1bfa88a578e28df9527ab211c48ac1893ffb5fdb870b8044c14a88a4443",
+      "localizedSha256": "8633e1bfa88a578e28df9527ab211c48ac1893ffb5fdb870b8044c14a88a4443",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/solution/adapter.py",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "f105f1f6d5bdc0f3a18658f6b98dc392eb895c40b5c9c0b01971ed60669b5187",
+      "localizedSha256": "899f2d90cf52fa1e822109be7660d62c16a529596c7edb8e1a549e41917c80c8",
+      "status": "translated"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/solution/answer.py",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "cb82c06a1b88a1db2b2fe4a5902ed0a4b85863f4bb2de5cc5fdffd091ade9ae3",
+      "localizedSha256": "9d21b308f69792a6e2b82f7ca953152117a5e03c797eb84393fcb52c3f8d0b2d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/solution/cli.py",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "903dfc0a6535009a6e261b7582566c08de5e9e9a7c44ba1d3f86842b5ed94c21",
+      "localizedSha256": "48878069d65904392c11aa75b06cfbf167af1ef9ca3203aaa85aa6ca9f1fd2ad",
+      "status": "translated"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/solution/demo.py",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "4035c3605b5f66a019d6caa0ba1cc121dfdc2e86f020042c34221e26013f372e",
+      "localizedSha256": "4035c3605b5f66a019d6caa0ba1cc121dfdc2e86f020042c34221e26013f372e",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/solution/documents.py",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "8721c2d0abaf55212f38fd60f79154e95ae9fb4410c260eb397d7eeac9240d3c",
+      "localizedSha256": "5a87a493cb7bfc5ff09ab1ca980bacb0e987aad053de51f2a20c82e7ccf465a5",
+      "status": "translated"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/solution/framework_demo.py",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "7385f1af7af119a5bd3b355e149bd04e62be24c942333d6dca2c2fee15b0307f",
+      "localizedSha256": "918b284201110cf9567973334d5c3ab17294d9040380cf9d3699d634078701bc",
+      "status": "translated"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/solution/retrieval.py",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "e139ce2e99563269ce8ea14ee76dd7b9884669dbd272f39bea24aebf05136331",
+      "localizedSha256": "9f23139130c14974ac0441f14af9d74b7618e7afff805aec40e07165879e0de8",
+      "status": "translated"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/solution/samples/docs/cache.txt",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "a79d26e83e350f271a671f10a819d5d78e3e6bbd27da328396c999cdab9d6591",
+      "localizedSha256": "a79d26e83e350f271a671f10a819d5d78e3e6bbd27da328396c999cdab9d6591",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/solution/samples/docs/limits.txt",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "d057a636d143dd6ece5555c3ca7275d3ddca34ae5e9779fe46d4a37cf0e76c58",
+      "localizedSha256": "d057a636d143dd6ece5555c3ca7275d3ddca34ae5e9779fe46d4a37cf0e76c58",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/stages/01-documents/docs/en.md",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "588745df20e36e67f80c84d47e9d7c8c928566a9dc1f6e01ca57403e3e3e8254",
+      "localizedSha256": "4c8b5c41342bd383a37c0c03f033cb65f617028c3c243b58ddd4ed423dec4d20",
+      "status": "translated"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/stages/01-documents/starter/cli.py",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "903dfc0a6535009a6e261b7582566c08de5e9e9a7c44ba1d3f86842b5ed94c21",
+      "localizedSha256": "48878069d65904392c11aa75b06cfbf167af1ef9ca3203aaa85aa6ca9f1fd2ad",
+      "status": "translated"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/stages/01-documents/starter/documents.py",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "23d3c0cb3bb16a15f15bf8979d8d302e59f29dd530e7b8ad1831ebe24c872aad",
+      "localizedSha256": "c807acd5a4232759641c8b8c9403c3fb6721bd66d9c24d484a481c9c45b735da",
+      "status": "translated"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/stages/01-documents/starter/samples/docs/cache.txt",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "a79d26e83e350f271a671f10a819d5d78e3e6bbd27da328396c999cdab9d6591",
+      "localizedSha256": "a79d26e83e350f271a671f10a819d5d78e3e6bbd27da328396c999cdab9d6591",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/stages/01-documents/starter/samples/docs/limits.txt",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "d057a636d143dd6ece5555c3ca7275d3ddca34ae5e9779fe46d4a37cf0e76c58",
+      "localizedSha256": "d057a636d143dd6ece5555c3ca7275d3ddca34ae5e9779fe46d4a37cf0e76c58",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/stages/01-documents/tests/test_documents.py",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "f0858473ebef8e4552445bbae8a2774835774204dadd62ac5c8ee8f42e3c6d86",
+      "localizedSha256": "f0858473ebef8e4552445bbae8a2774835774204dadd62ac5c8ee8f42e3c6d86",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/stages/02-retrieval/docs/en.md",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "e178eb32876b0079685b0356eefea7ebf57055b3811c5954e408627cc90f8eb6",
+      "localizedSha256": "ff9da4653f2304835f00c434b38f7bac73d16303dced94a0d1b6e2885897902d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/stages/02-retrieval/starter/retrieval.py",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "80d7f763f180eb11fc5fc1f51877fda3562661e7063e6c39dff1f9a66e227081",
+      "localizedSha256": "ebcfdf69188b01aa7869e94bba93f9c8e0fd9408d433673271464837d225ecbc",
+      "status": "translated"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/stages/02-retrieval/tests/test_retrieval.py",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "84a19277c4070e1dbfc916ad0e5eeeaef47bf197c6d01c3b8310266584487e9d",
+      "localizedSha256": "84a19277c4070e1dbfc916ad0e5eeeaef47bf197c6d01c3b8310266584487e9d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/stages/03-answer/docs/en.md",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "ce3eb69a79cbb52c96c601f4f2bedb46532351c834c55105813e0062dfc2f478",
+      "localizedSha256": "dca6c74c1befe5c8d056cb526b929dda23027b97ef0f30ec5120207c9ed98a10",
+      "status": "translated"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/stages/03-answer/starter/answer.py",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "e941e1a686387b195eb1caa67852953dec06787f45de17a450fc62dee79acaf1",
+      "localizedSha256": "2a73306fad9aecffd73f01368a23bd995955a4448215fd490c09ab53d8993736",
+      "status": "translated"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/stages/03-answer/tests/test_answer.py",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "73d10e1a4f2234f6d763a5e0d7c01d00df75fa816cfe4125c66a90b8090ddd2f",
+      "localizedSha256": "73d10e1a4f2234f6d763a5e0d7c01d00df75fa816cfe4125c66a90b8090ddd2f",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/stages/04-adapter/docs/en.md",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "f7d1aa77fd4192a6d64cda96af3a31a119f589476193e1ec5cdcd9ef1b6988fc",
+      "localizedSha256": "0583c41adf926d9bcce6fb18a7e03d172158dc17ad216f416f66a44166bc5261",
+      "status": "translated"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/stages/04-adapter/starter/adapter.py",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "768c1728ac741df09bc74b84b6198762e71f2a5ecbad49b72e0611730a181c4c",
+      "localizedSha256": "308bf4c0f2e785137c4fb563d18cb855d68bd73b18d317cbdf3cdd0e07bd6a8f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/stages/04-adapter/tests-framework/test_framework.py",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "956a8e2bd5706eae5fc9c2f90958145706f43541758be4fbe1e992c6f912a32a",
+      "localizedSha256": "956a8e2bd5706eae5fc9c2f90958145706f43541758be4fbe1e992c6f912a32a",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/stages/04-adapter/tests/test_adapter.py",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "2e2bde0e869fdc93d77b6f2746fa3efca6ff44217ff9a14d83b51e65259c6ace",
+      "localizedSha256": "2e2bde0e869fdc93d77b6f2746fa3efca6ff44217ff9a14d83b51e65259c6ace",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/doc-qa-with-citations/stages/04-adapter/tests/test_integration.py",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "34d7ed0cad2acbc7861f3f9037641313bcd7ec060420b4c0b20023ad0df84fd7",
+      "localizedSha256": "34d7ed0cad2acbc7861f3f9037641313bcd7ec060420b4c0b20023ad0df84fd7",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/document-extraction-desk/README.md",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "a29d52bd87e1ef332c98c9cc358b884783eab20ad5f50ed355c93b303d5dfd64",
+      "localizedSha256": "7b7d02a80a0188930ae293f2ab565052db133f33e9a6fc4868d18193d08ee0de",
+      "status": "translated"
+    },
+    {
+      "path": "projects/document-extraction-desk/media/output.gif",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "7d5552c9f484983c35430a501819767525e17ddac1e3b0a32c0e0e312c215df0",
+      "localizedSha256": "7d5552c9f484983c35430a501819767525e17ddac1e3b0a32c0e0e312c215df0",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/document-extraction-desk/media/output.json",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "9add8ee75a20f4fecb3430030433962ecff29bca742523d6d646d19afa7c83c1",
+      "localizedSha256": "9add8ee75a20f4fecb3430030433962ecff29bca742523d6d646d19afa7c83c1",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/document-extraction-desk/media/output.png",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "598cb6025afce3c39c65d6ec2446379e61da1b9a24d99b65eb9a3f3e612eb349",
+      "localizedSha256": "598cb6025afce3c39c65d6ec2446379e61da1b9a24d99b65eb9a3f3e612eb349",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/document-extraction-desk/media/run.gif",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "0f6df67229f1b8320df72683c19461ddd8b2c658de9f38721f2d981868d0ba80",
+      "localizedSha256": "0f6df67229f1b8320df72683c19461ddd8b2c658de9f38721f2d981868d0ba80",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/document-extraction-desk/media/run.json",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "7ba28f2410543e57b6b96f7741653191623bcef7087de8171ff9a608ce6dd514",
+      "localizedSha256": "7ba28f2410543e57b6b96f7741653191623bcef7087de8171ff9a608ce6dd514",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/document-extraction-desk/media/run.png",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "b924c967e04bfc79aa6c3d2c20c7765e9254cf9a5bfa98bd17779e40509f3875",
+      "localizedSha256": "b924c967e04bfc79aa6c3d2c20c7765e9254cf9a5bfa98bd17779e40509f3875",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/document-extraction-desk/project.json",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "5333f1c187424ce400ea649d193b5e27fcc408acaca7176eda61f45e5750410e",
+      "localizedSha256": "2c2446cb31b0d8dfbdb7fd36acac9da3aa410692dac0d9de8a78aaad99cca5c1",
+      "status": "translated"
+    },
+    {
+      "path": "projects/document-extraction-desk/solution/cli.py",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "b10b0a0515f0a76034f882571d516d7fdcb1f90ec2acd21bb6831abe98438b41",
+      "localizedSha256": "a66d6e36687a8dfaca9b4387c9d70548ecdfbe6b622101a8430df394b28d376c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/document-extraction-desk/solution/main.py",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "c775c7ddc82a5ba214ccebb223c7ad6fc54ceeed438f92e38827b51c330e7e7e",
+      "localizedSha256": "09a869a2678d29f2400f91f01191454e9d058b148eb729dec4c97d54ffbc6d3a",
+      "status": "translated"
+    },
+    {
+      "path": "projects/document-extraction-desk/solution/sample.txt",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "d5cadf6cd3769fc0c52072dd059a9a1e8839e873aee316430122f50e4f0699ee",
+      "localizedSha256": "d5cadf6cd3769fc0c52072dd059a9a1e8839e873aee316430122f50e4f0699ee",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/document-extraction-desk/solution/schema.json",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "d38359cc648c6ae917b92008a92b25cb2baebe662086882aa891dcb822c842c1",
+      "localizedSha256": "d38359cc648c6ae917b92008a92b25cb2baebe662086882aa891dcb822c842c1",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/document-extraction-desk/stages/01-define-fields/docs/en.md",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "db6985f1e54d2101fda4eb7384fc89423d00e2ce25efab3e7a9d9cbe19be208d",
+      "localizedSha256": "97e6e02df8d31e0595bd01fd972b2f9987a64646cc0baf30e49bb3835e1a29ba",
+      "status": "translated"
+    },
+    {
+      "path": "projects/document-extraction-desk/stages/01-define-fields/starter/cli.py",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "b10b0a0515f0a76034f882571d516d7fdcb1f90ec2acd21bb6831abe98438b41",
+      "localizedSha256": "a66d6e36687a8dfaca9b4387c9d70548ecdfbe6b622101a8430df394b28d376c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/document-extraction-desk/stages/01-define-fields/starter/main.py",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "88f323655e1d6fec89c23dc3898ae789f7557530000c43915a63a9691f89d360",
+      "localizedSha256": "88f323655e1d6fec89c23dc3898ae789f7557530000c43915a63a9691f89d360",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/document-extraction-desk/stages/01-define-fields/starter/sample.txt",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "d5cadf6cd3769fc0c52072dd059a9a1e8839e873aee316430122f50e4f0699ee",
+      "localizedSha256": "d5cadf6cd3769fc0c52072dd059a9a1e8839e873aee316430122f50e4f0699ee",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/document-extraction-desk/stages/01-define-fields/starter/schema.json",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "d38359cc648c6ae917b92008a92b25cb2baebe662086882aa891dcb822c842c1",
+      "localizedSha256": "d38359cc648c6ae917b92008a92b25cb2baebe662086882aa891dcb822c842c1",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/document-extraction-desk/stages/01-define-fields/starter/stage-1.md",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "688d7f01690a712553ec4d52126b3da4e77240754cb304198a0ce827931c2660",
+      "localizedSha256": "8894f8155da03a9a747ebaa4b1010754725cbf200c5c633dd00332630de64c3b",
+      "status": "translated"
+    },
+    {
+      "path": "projects/document-extraction-desk/stages/01-define-fields/tests/test_stage.py",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "14b7857bb9f9e1eef7431486e511b3a5bda1257b12b68d33c5f43d12b331dcf5",
+      "localizedSha256": "14b7857bb9f9e1eef7431486e511b3a5bda1257b12b68d33c5f43d12b331dcf5",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/document-extraction-desk/stages/02-retain-source-spans/docs/en.md",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "12ad2bf245d6b521a3192757046b60d8e83256032031709410bd6cb41dadff81",
+      "localizedSha256": "d13a128e23b2cc13b87b185300aeda6d0dd2b363e004b08849a7702c4436b291",
+      "status": "translated"
+    },
+    {
+      "path": "projects/document-extraction-desk/stages/02-retain-source-spans/starter/stage-2.md",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "d12e8728d5459bda51f173c55d5e6e6097d6e783d1baff62333f9947fd206599",
+      "localizedSha256": "6b03c67ea94186bc55d510189e9f51f857ea77897b239f57876b2e5d3c73bc35",
+      "status": "translated"
+    },
+    {
+      "path": "projects/document-extraction-desk/stages/02-retain-source-spans/tests/test_stage.py",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "cf469aa49ed00eacfe7f22ad97473e169eb52a492b0f2a489e428783725859cc",
+      "localizedSha256": "cf469aa49ed00eacfe7f22ad97473e169eb52a492b0f2a489e428783725859cc",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/document-extraction-desk/stages/03-review-and-approve/docs/en.md",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "1a0bf04c02d27afcff585b3a5e4b75409ea5ebb1567ac3368bf833bb6f11a786",
+      "localizedSha256": "c4637356e8ff7377e0f29424527687d0bccf7a5c12f81159d775401eb8589bac",
+      "status": "translated"
+    },
+    {
+      "path": "projects/document-extraction-desk/stages/03-review-and-approve/starter/stage-3.md",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "ce4296f7a3ff4d5e4976f15f425bdac94659d9d1370905c945c613a8e665211b",
+      "localizedSha256": "0a9020c86dd9739651fe2d4214ea0b32f3bec48cb0de2f206edb80aeac88126c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/document-extraction-desk/stages/03-review-and-approve/tests/test_numeric_syntax.py",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "ee20dc9ae3e63b2c19ca990ffff1c3c0e7df6dab9183714b340336141b47b8e2",
+      "localizedSha256": "ee20dc9ae3e63b2c19ca990ffff1c3c0e7df6dab9183714b340336141b47b8e2",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/document-extraction-desk/stages/03-review-and-approve/tests/test_stage.py",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "dcef7e7efeae3817cf41568e583d3e906fd9a792d560fc661e3cebebc131745d",
+      "localizedSha256": "dcef7e7efeae3817cf41568e583d3e906fd9a792d560fc661e3cebebc131745d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/document-extraction-desk/stages/04-export-review-desk/docs/en.md",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "e6f16ead8210181814d11a8ddd3acb2417a869005c90d24b6e3190325e591561",
+      "localizedSha256": "3b97a39eaa5751f5afac3a144a0245c2dbe95ef2b4186fb26e3096a500c30701",
+      "status": "translated"
+    },
+    {
+      "path": "projects/document-extraction-desk/stages/04-export-review-desk/starter/stage-4.md",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "1263a9daa036111fb4b37f4963434d42883b633ae57a60d7301a5b85d6cc7a04",
+      "localizedSha256": "1de6023646e0e6c8d38201db146adc5a03b45dce057c35be32a72f1ed8bd25c4",
+      "status": "translated"
+    },
+    {
+      "path": "projects/document-extraction-desk/stages/04-export-review-desk/tests/test_stage.py",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "540d60fc359140d28802ce62d55c197ebee09f154653e2aec75593bc326df18e",
+      "localizedSha256": "540d60fc359140d28802ce62d55c197ebee09f154653e2aec75593bc326df18e",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/API.md",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "91f146a8680ef3cb48ff42f78a474773606b14b72c4056a63e590de8a7d12165",
+      "localizedSha256": "27e0384d68f931a88302e32a6bb26de8e74e946d650585437bf1a7644cb3f5da",
+      "status": "translated"
+    },
+    {
+      "path": "projects/durable-agent-jobs/README.md",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "7f21b29523dbad2efd8b8e286d07af30de178fbeb009009402b820bd63154905",
+      "localizedSha256": "91b8cac2f277ca1b73b3e1d8d7fadb1264d0f0027d7aa0c94c8a1702557858f2",
+      "status": "translated"
+    },
+    {
+      "path": "projects/durable-agent-jobs/media/output.gif",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "7c2652eaa52837c45e5f1a563db6c7f578efd0cd48868c644bed14b1176e1610",
+      "localizedSha256": "7c2652eaa52837c45e5f1a563db6c7f578efd0cd48868c644bed14b1176e1610",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/media/output.json",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "f141caada8ce9ee43d03e9dca6022f6ec8418c3526c72985b14aec24967a1878",
+      "localizedSha256": "f141caada8ce9ee43d03e9dca6022f6ec8418c3526c72985b14aec24967a1878",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/media/output.png",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "87fbcc26c2d005c2ddd4988a5a5c5f56afa6cc23f151dcd8e06c3277d264e67b",
+      "localizedSha256": "87fbcc26c2d005c2ddd4988a5a5c5f56afa6cc23f151dcd8e06c3277d264e67b",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/media/run.gif",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "fd9eb846ae6730de639f4acea46ecb75446780228b8f6dc9513c2c7211f0f934",
+      "localizedSha256": "fd9eb846ae6730de639f4acea46ecb75446780228b8f6dc9513c2c7211f0f934",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/media/run.json",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "bdd17aa4d531e762fe2a86654233820037aca2ebff6693f71764509e5634ff32",
+      "localizedSha256": "bdd17aa4d531e762fe2a86654233820037aca2ebff6693f71764509e5634ff32",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/media/run.png",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "7bef82bdd74d5d4c8709e687cf83a8d2b7ff2d2e6eefcb3c1b207343462ebf84",
+      "localizedSha256": "7bef82bdd74d5d4c8709e687cf83a8d2b7ff2d2e6eefcb3c1b207343462ebf84",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/project.json",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "9c08dd5d707202b61e5f9de9ee72520cdf257c686b653cd6da863c891b4aa052",
+      "localizedSha256": "0c7e1151637f21796cfd0e87a24517cdd51c39d255b400e9bd4e8440a865ba10",
+      "status": "translated"
+    },
+    {
+      "path": "projects/durable-agent-jobs/solution/go.mod",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "baeb66d716e1dd6c1fdda8d2c629630163f1aaa3f7bf3e4d714375f9dfae0dce",
+      "localizedSha256": "baeb66d716e1dd6c1fdda8d2c629630163f1aaa3f7bf3e4d714375f9dfae0dce",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/solution/lock_other.go",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "ba32e899ce3974be287e0a32dd8cc42770f0df05d5e6ad0b0bc40f2cc63c8894",
+      "localizedSha256": "ba32e899ce3974be287e0a32dd8cc42770f0df05d5e6ad0b0bc40f2cc63c8894",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/solution/lock_unix.go",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "37cfca3d4c4e14839faa8d76389abd35fab7fe099c27af1ecdda956fd3d31915",
+      "localizedSha256": "37cfca3d4c4e14839faa8d76389abd35fab7fe099c27af1ecdda956fd3d31915",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/solution/main.go",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "930af0961ca8a15f95fa3b868b067354ba43f9d069d076b272de40c3ee6ce748",
+      "localizedSha256": "c71536e219d03d80031c57f8a600c28d0a20d0146029e70eabc657dabd81a1e3",
+      "status": "translated"
+    },
+    {
+      "path": "projects/durable-agent-jobs/solution/runner.go",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "a5da67ce6361fe4d7f352df24ba57167c174ce698b3046c43f3b2e439646a69f",
+      "localizedSha256": "a5da67ce6361fe4d7f352df24ba57167c174ce698b3046c43f3b2e439646a69f",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/solution/samples/jobs.json",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "2a7e6b632be5626f576f5f93506c7eba310f90509b9f8f16e3ab1845b5a06906",
+      "localizedSha256": "2a7e6b632be5626f576f5f93506c7eba310f90509b9f8f16e3ab1845b5a06906",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/solution/stage1.go",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "cc64d1278702b51a7c5df2b0d1ceb44526ee953a0f6bcce9b8cc6b5f17836397",
+      "localizedSha256": "cc64d1278702b51a7c5df2b0d1ceb44526ee953a0f6bcce9b8cc6b5f17836397",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/solution/stage2.go",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "ece5ef065be07f6dddf7e9fe8d2000655a9d8572300d3594f0b90111376ba81c",
+      "localizedSha256": "ece5ef065be07f6dddf7e9fe8d2000655a9d8572300d3594f0b90111376ba81c",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/solution/stage3.go",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "067318374a122b00e4417218fac4dab3b4f71d11af8c0e5fd42d405df684b394",
+      "localizedSha256": "067318374a122b00e4417218fac4dab3b4f71d11af8c0e5fd42d405df684b394",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/solution/stage4.go",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "1efde6938206d264c45386b2186d74a52843a6339da693ea4dd15e2ca697ca4a",
+      "localizedSha256": "1efde6938206d264c45386b2186d74a52843a6339da693ea4dd15e2ca697ca4a",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/solution/types.go",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "ea78f3d7879c9270bc7cd41e578c0d5d7e8377187a26776cbf26f656e7f13c03",
+      "localizedSha256": "ea78f3d7879c9270bc7cd41e578c0d5d7e8377187a26776cbf26f656e7f13c03",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/stages/01-create-jobs-with-stable-identity/docs/en.md",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "705727c41f71048bbcfc26938532886324bfe256cfdebcf22ab3616a811e3f8d",
+      "localizedSha256": "159c8a5f5608bf21c9b4770d936495691e4dea0679632b44568cb42ce605dc95",
+      "status": "translated"
+    },
+    {
+      "path": "projects/durable-agent-jobs/stages/01-create-jobs-with-stable-identity/starter/go.mod",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "baeb66d716e1dd6c1fdda8d2c629630163f1aaa3f7bf3e4d714375f9dfae0dce",
+      "localizedSha256": "baeb66d716e1dd6c1fdda8d2c629630163f1aaa3f7bf3e4d714375f9dfae0dce",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/stages/01-create-jobs-with-stable-identity/starter/lock_other.go",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "ba32e899ce3974be287e0a32dd8cc42770f0df05d5e6ad0b0bc40f2cc63c8894",
+      "localizedSha256": "ba32e899ce3974be287e0a32dd8cc42770f0df05d5e6ad0b0bc40f2cc63c8894",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/stages/01-create-jobs-with-stable-identity/starter/lock_unix.go",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "37cfca3d4c4e14839faa8d76389abd35fab7fe099c27af1ecdda956fd3d31915",
+      "localizedSha256": "37cfca3d4c4e14839faa8d76389abd35fab7fe099c27af1ecdda956fd3d31915",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/stages/01-create-jobs-with-stable-identity/starter/main.go",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "930af0961ca8a15f95fa3b868b067354ba43f9d069d076b272de40c3ee6ce748",
+      "localizedSha256": "c71536e219d03d80031c57f8a600c28d0a20d0146029e70eabc657dabd81a1e3",
+      "status": "translated"
+    },
+    {
+      "path": "projects/durable-agent-jobs/stages/01-create-jobs-with-stable-identity/starter/runner.go",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "a5da67ce6361fe4d7f352df24ba57167c174ce698b3046c43f3b2e439646a69f",
+      "localizedSha256": "a5da67ce6361fe4d7f352df24ba57167c174ce698b3046c43f3b2e439646a69f",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/stages/01-create-jobs-with-stable-identity/starter/samples/jobs.json",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "2a7e6b632be5626f576f5f93506c7eba310f90509b9f8f16e3ab1845b5a06906",
+      "localizedSha256": "2a7e6b632be5626f576f5f93506c7eba310f90509b9f8f16e3ab1845b5a06906",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/stages/01-create-jobs-with-stable-identity/starter/stage1.go",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "a374a5ab50d97d1b0fa0f76aabbf3db53fffa6b0fd2eeebbbccb3b2b8c3431fe",
+      "localizedSha256": "a374a5ab50d97d1b0fa0f76aabbf3db53fffa6b0fd2eeebbbccb3b2b8c3431fe",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/stages/01-create-jobs-with-stable-identity/starter/types.go",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "ea78f3d7879c9270bc7cd41e578c0d5d7e8377187a26776cbf26f656e7f13c03",
+      "localizedSha256": "ea78f3d7879c9270bc7cd41e578c0d5d7e8377187a26776cbf26f656e7f13c03",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/stages/01-create-jobs-with-stable-identity/tests/stage_test.go",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "139f8a4c8ccc60664d4a9ea492a208f3806d340da0aa0020e440d40297d7596f",
+      "localizedSha256": "139f8a4c8ccc60664d4a9ea492a208f3806d340da0aa0020e440d40297d7596f",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/stages/02-claim-with-a-lease-and-version/docs/en.md",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "c9f88c715d47c003a26cb778807c1c3929e6569d0e6a5e926bf73fae5c2b9f4b",
+      "localizedSha256": "e9233a7167fae3f85a601d0e82a44b26a8d9c259edd1debe3ca3880b4605d3f5",
+      "status": "translated"
+    },
+    {
+      "path": "projects/durable-agent-jobs/stages/02-claim-with-a-lease-and-version/starter/stage2.go",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "644d3ad95fa161bb37319d031e5486bf5d5ada885393f07c9ea68f39757dd0c9",
+      "localizedSha256": "644d3ad95fa161bb37319d031e5486bf5d5ada885393f07c9ea68f39757dd0c9",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/stages/02-claim-with-a-lease-and-version/tests/stage_test.go",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "14101389059bf14a5dc9239c68465e5c26c23fd12cdab4d420014076289a8a16",
+      "localizedSha256": "14101389059bf14a5dc9239c68465e5c26c23fd12cdab4d420014076289a8a16",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/stages/03-finish-or-reclaim-expired-work/docs/en.md",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "23dfaf4cce8605163ccf40d320d59f0007cf76d8e36cd40c7e8e725d82b8ea0e",
+      "localizedSha256": "5838869b66e92db54bb887fddb5aef4f1390044863ececd2dec609a8348e3230",
+      "status": "translated"
+    },
+    {
+      "path": "projects/durable-agent-jobs/stages/03-finish-or-reclaim-expired-work/starter/stage3.go",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "95365b8362bb6d5c93468d6baf01c9b1e682dd7e10c084aa6a631c148ece56fc",
+      "localizedSha256": "95365b8362bb6d5c93468d6baf01c9b1e682dd7e10c084aa6a631c148ece56fc",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/stages/03-finish-or-reclaim-expired-work/tests/stage_test.go",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "c1838ee3e3038826e2b92d511fcf063b751d1b622a20c451e7492cb76f343bbb",
+      "localizedSha256": "c1838ee3e3038826e2b92d511fcf063b751d1b622a20c451e7492cb76f343bbb",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/stages/04-write-and-recover-atomic-snapshots/docs/en.md",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "f2d5b48811ab4b65aa80b5fbf742f21134313c973c6cac86e7e5ec1d3a080c9c",
+      "localizedSha256": "694435fcd65de42b7cc61b3e8cea59482753b8e3e7c90fb9efa3a0f5a3483871",
+      "status": "translated"
+    },
+    {
+      "path": "projects/durable-agent-jobs/stages/04-write-and-recover-atomic-snapshots/starter/stage4.go",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "842d0ba9ff60d2f8bf27750dce1988e436c9f78846f84cc98050f04cc61d009d",
+      "localizedSha256": "842d0ba9ff60d2f8bf27750dce1988e436c9f78846f84cc98050f04cc61d009d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/stages/04-write-and-recover-atomic-snapshots/tests/integration_test.go",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "c96f92458e4e4f7d59339e37b727ffd3236e1009e609a3ed93dd8407305b0b0d",
+      "localizedSha256": "c96f92458e4e4f7d59339e37b727ffd3236e1009e609a3ed93dd8407305b0b0d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/durable-agent-jobs/stages/04-write-and-recover-atomic-snapshots/tests/stage_test.go",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "ce3e3fbedf7da648d194741bbf4e57cd28dfd19d220e0bafcea543ff682bcacb",
+      "localizedSha256": "ce3e3fbedf7da648d194741bbf4e57cd28dfd19d220e0bafcea543ff682bcacb",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/feedback-theme-board/README.md",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "772c0f570f47a07d640aaadc4aac7f9ea0f1823021ad45c35ca522603beeb133",
+      "localizedSha256": "a8bc157295cc5e1caef4c00659d3b9ef7178d5e8101f9915c3ce421c9b47d976",
+      "status": "translated"
+    },
+    {
+      "path": "projects/feedback-theme-board/media/output.gif",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "b0c27399c2f2ac0e5a4e70162889a4eaf7fd74d73486df61b9a2215a854771b8",
+      "localizedSha256": "b0c27399c2f2ac0e5a4e70162889a4eaf7fd74d73486df61b9a2215a854771b8",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/feedback-theme-board/media/output.json",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "1725ddb535aadd26366dd66023df02d1d3c2598baa7e43698d39beb9990d113d",
+      "localizedSha256": "1725ddb535aadd26366dd66023df02d1d3c2598baa7e43698d39beb9990d113d",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/feedback-theme-board/media/output.png",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "279f3f556292f5c5fdbc5cea7a5d23298f78f595627ef17f50ac89e160bc1fc9",
+      "localizedSha256": "279f3f556292f5c5fdbc5cea7a5d23298f78f595627ef17f50ac89e160bc1fc9",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/feedback-theme-board/media/run.gif",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "fa374169ac784f43ba4f2084aee84357f1704930ba18ab7fcc61742ee9e320a9",
+      "localizedSha256": "fa374169ac784f43ba4f2084aee84357f1704930ba18ab7fcc61742ee9e320a9",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/feedback-theme-board/media/run.json",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "ac922066680378a56d4da6060e77a80e40ad8587f672006cb005258c1be8d2d2",
+      "localizedSha256": "ac922066680378a56d4da6060e77a80e40ad8587f672006cb005258c1be8d2d2",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/feedback-theme-board/media/run.png",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "1a547636653a23265e34951fafeba4aa2bdd255dae04c558f5ce56506fa05002",
+      "localizedSha256": "1a547636653a23265e34951fafeba4aa2bdd255dae04c558f5ce56506fa05002",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/feedback-theme-board/project.json",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "88550dee841cc662c7b1a20924a259d59fd51f3b60a7be641a37cd6db0f34ca2",
+      "localizedSha256": "d61fb090eb0ab38ef9637b943ff5ae755b9350843ac185bf42f530367ed11bfe",
+      "status": "translated"
+    },
+    {
+      "path": "projects/feedback-theme-board/solution/cli.ts",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "b5f61fa39515f4a7a28b445105e828b2098f8da5748bf433602bb51f037bed50",
+      "localizedSha256": "09386d396835f17c236d7b9fd89aa704e70b935d4455090865047eb95258b778",
+      "status": "translated"
+    },
+    {
+      "path": "projects/feedback-theme-board/solution/main.ts",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "006bac979562639ab59467cd76935a7ae0c07a04998623610e53128ac9ecaaaf",
+      "localizedSha256": "643089a8f1e9e4b6af39361cc260185215dc9c43a57a0660042e3e028fa53314",
+      "status": "translated"
+    },
+    {
+      "path": "projects/feedback-theme-board/solution/sample.jsonl",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "2202a0b56631d2c96c27ba8bfc7ad8ccbc6c902624fd55d15e1b992a977d77e4",
+      "localizedSha256": "2202a0b56631d2c96c27ba8bfc7ad8ccbc6c902624fd55d15e1b992a977d77e4",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/feedback-theme-board/solution/themes.json",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "341def7c04e95dac1e4027e8c9701418cb062af4396b0c54355bd11a1ec5a428",
+      "localizedSha256": "341def7c04e95dac1e4027e8c9701418cb062af4396b0c54355bd11a1ec5a428",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/feedback-theme-board/stages/01-import-feedback/docs/en.md",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "643ef5a9c2c38af4ec5819dc0ae29eda49ad1ee5a58cdb44029b336929f07814",
+      "localizedSha256": "6660ba2990745cb52b87d630da5afb1b67dea243b780d71cd2445c193fa7f203",
+      "status": "translated"
+    },
+    {
+      "path": "projects/feedback-theme-board/stages/01-import-feedback/starter/cli.ts",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "b5f61fa39515f4a7a28b445105e828b2098f8da5748bf433602bb51f037bed50",
+      "localizedSha256": "09386d396835f17c236d7b9fd89aa704e70b935d4455090865047eb95258b778",
+      "status": "translated"
+    },
+    {
+      "path": "projects/feedback-theme-board/stages/01-import-feedback/starter/main.ts",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "f6664375c83acb7097f680e139ba7270741c0130488281964a2fced4678324b4",
+      "localizedSha256": "f6664375c83acb7097f680e139ba7270741c0130488281964a2fced4678324b4",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/feedback-theme-board/stages/01-import-feedback/starter/sample.jsonl",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "2202a0b56631d2c96c27ba8bfc7ad8ccbc6c902624fd55d15e1b992a977d77e4",
+      "localizedSha256": "2202a0b56631d2c96c27ba8bfc7ad8ccbc6c902624fd55d15e1b992a977d77e4",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/feedback-theme-board/stages/01-import-feedback/starter/stage-1.md",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "8e40072ee74e72f22c914b0c1a44f59de7ed7325d6d628c711395bfe5d9414dc",
+      "localizedSha256": "28e0f84eeeb2251a0784dc7da3f108a05c9456cf653206bda4154616a28f4d27",
+      "status": "translated"
+    },
+    {
+      "path": "projects/feedback-theme-board/stages/01-import-feedback/starter/themes.json",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "341def7c04e95dac1e4027e8c9701418cb062af4396b0c54355bd11a1ec5a428",
+      "localizedSha256": "341def7c04e95dac1e4027e8c9701418cb062af4396b0c54355bd11a1ec5a428",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/feedback-theme-board/stages/01-import-feedback/tests/stage.test.mjs",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "ba0a48457d8183de390f84a9d95b70056d4b2dc6a2b772d9d51de4a410404c66",
+      "localizedSha256": "ba0a48457d8183de390f84a9d95b70056d4b2dc6a2b772d9d51de4a410404c66",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/feedback-theme-board/stages/02-match-evidence/docs/en.md",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "4b84a8ffa549ff6acccd536c8b2d10671d98dedf29960634d3ae7070df829544",
+      "localizedSha256": "0334b8bdfb7041d629cef7ee1733b321f02b61e68c04e65684e97c878d071636",
+      "status": "translated"
+    },
+    {
+      "path": "projects/feedback-theme-board/stages/02-match-evidence/starter/stage-2.md",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "a327a6ca42d1525340b570d960cdf46681d7f2d814107adce86507260a1d1940",
+      "localizedSha256": "5b55284a4d992cd5028869291b43a0e16027f71dc51ac17ff6c36d40573d5d24",
+      "status": "translated"
+    },
+    {
+      "path": "projects/feedback-theme-board/stages/02-match-evidence/tests/stage.test.mjs",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "b0b8fb2fec0583f8e48149fda8cf62fe17f916332174f4083a18eafbf278a3e6",
+      "localizedSha256": "b0b8fb2fec0583f8e48149fda8cf62fe17f916332174f4083a18eafbf278a3e6",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/feedback-theme-board/stages/03-count-without-inflation/docs/en.md",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "222e104f655c60d425f5f2adca9292c12af14cab85c5664b0a6164941ad912e9",
+      "localizedSha256": "0bbe79b45b4601ba4607f5ed4143342a206530ad26c8573bbdf2aae2096e0048",
+      "status": "translated"
+    },
+    {
+      "path": "projects/feedback-theme-board/stages/03-count-without-inflation/starter/stage-3.md",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "f88f41eead2d6bdc43423e60be059ebc933a89b2e40321ecebad077eeff2d5d0",
+      "localizedSha256": "824489947431325050fcf5c21affa21a5acd6f199170c9381f20c297179b0bc1",
+      "status": "translated"
+    },
+    {
+      "path": "projects/feedback-theme-board/stages/03-count-without-inflation/tests/stage.test.mjs",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "8520bebaa7250bb882277fc0636913ce0b69fcbe3fcd8b12e335e400959482a2",
+      "localizedSha256": "8520bebaa7250bb882277fc0636913ce0b69fcbe3fcd8b12e335e400959482a2",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/feedback-theme-board/stages/04-publish-and-integrate/docs/en.md",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "e372fe78ac6a400bf7b60acce1c3e68814af3319471fbee391f0811b1e41d41a",
+      "localizedSha256": "dc33328d188baaccd7add7ba7c85e0e3af807b2a5510348538b2b4cd2fd82685",
+      "status": "translated"
+    },
+    {
+      "path": "projects/feedback-theme-board/stages/04-publish-and-integrate/starter/stage-4.md",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "4bd4f9ca8968516e76130dbc9b87f000f066b85ca99489acd509994de261bf19",
+      "localizedSha256": "e85d3bb66ae204e08673044aee3db407713992d79188f86fb1eb54be6dc84650",
+      "status": "translated"
+    },
+    {
+      "path": "projects/feedback-theme-board/stages/04-publish-and-integrate/tests/model-wire.test.mjs",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "6376d8d56133745506b2119850aa4959eba9d3e22f17ff3d01cc9e635474a9f5",
+      "localizedSha256": "6376d8d56133745506b2119850aa4959eba9d3e22f17ff3d01cc9e635474a9f5",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/feedback-theme-board/stages/04-publish-and-integrate/tests/stage.test.mjs",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "0072f9cdcdf64a1fa6ab5521b9431623056774a0617d32492e140a4f41dd8316",
+      "localizedSha256": "0072f9cdcdf64a1fa6ab5521b9431623056774a0617d32492e140a4f41dd8316",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "site/figures/projects/doc-qa-with-citations.js",
+      "project": "doc-qa-with-citations",
+      "upstreamSha256": "9219e3e476b1998e0e4e80d71498d4a191fe3745539398b68d16986ff63db951",
+      "localizedSha256": "4efce2bd085969c398c7d3474d056c2f5e7acfada81ee5096912c5e893824a48",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/document-extraction-desk.js",
+      "project": "document-extraction-desk",
+      "upstreamSha256": "c8ab4b758d84b5eab033ad5b64b6c1ac32855978cf0cb76d614a24a798d2d3df",
+      "localizedSha256": "93f7037c2eeb842b99f4013e8edbfc19d2b8b57e96c23805ab1a92a9aae1f4ae",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/durable-agent-jobs.js",
+      "project": "durable-agent-jobs",
+      "upstreamSha256": "f32f0507593d99d37e764215ef8197fb6cbd9916f49650e9a2b4a48d4c746d7e",
+      "localizedSha256": "079e3775ccd6c0116520aa554d14d695b95921484cd7058bd370459a4dbcdd0e",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/feedback-theme-board.js",
+      "project": "feedback-theme-board",
+      "upstreamSha256": "98aab01d5453085015ab5afe0b92b6908cdfb4997e52ffccf33239efb5c32245",
+      "localizedSha256": "32c9af5f80940528e14fc42c8f8d624e4c296e6eab8ea9e0e54c14e76ac73465",
+      "status": "translated"
     }
   ],
   "pendingProjectMedia": [
@@ -4876,6 +5994,57 @@
         "projects/distributed-eval-farm/media/run.json",
         "projects/distributed-eval-farm/media/run.png"
       ]
+    },
+    {
+      "project": "doc-qa-with-citations",
+      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、逐页浏览器排版及全部动画状态验收尚未完成",
+      "sourceFiles": [
+        "projects/doc-qa-with-citations/media/framework.gif",
+        "projects/doc-qa-with-citations/media/framework.json",
+        "projects/doc-qa-with-citations/media/framework.png",
+        "projects/doc-qa-with-citations/media/output.gif",
+        "projects/doc-qa-with-citations/media/output.json",
+        "projects/doc-qa-with-citations/media/output.png",
+        "projects/doc-qa-with-citations/media/run.gif",
+        "projects/doc-qa-with-citations/media/run.json",
+        "projects/doc-qa-with-citations/media/run.png"
+      ]
+    },
+    {
+      "project": "document-extraction-desk",
+      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、逐页浏览器排版及全部动画状态验收尚未完成",
+      "sourceFiles": [
+        "projects/document-extraction-desk/media/output.gif",
+        "projects/document-extraction-desk/media/output.json",
+        "projects/document-extraction-desk/media/output.png",
+        "projects/document-extraction-desk/media/run.gif",
+        "projects/document-extraction-desk/media/run.json",
+        "projects/document-extraction-desk/media/run.png"
+      ]
+    },
+    {
+      "project": "durable-agent-jobs",
+      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、逐页浏览器排版及全部动画状态验收尚未完成",
+      "sourceFiles": [
+        "projects/durable-agent-jobs/media/output.gif",
+        "projects/durable-agent-jobs/media/output.json",
+        "projects/durable-agent-jobs/media/output.png",
+        "projects/durable-agent-jobs/media/run.gif",
+        "projects/durable-agent-jobs/media/run.json",
+        "projects/durable-agent-jobs/media/run.png"
+      ]
+    },
+    {
+      "project": "feedback-theme-board",
+      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、逐页浏览器排版及全部动画状态验收尚未完成",
+      "sourceFiles": [
+        "projects/feedback-theme-board/media/output.gif",
+        "projects/feedback-theme-board/media/output.json",
+        "projects/feedback-theme-board/media/output.png",
+        "projects/feedback-theme-board/media/run.gif",
+        "projects/feedback-theme-board/media/run.json",
+        "projects/feedback-theme-board/media/run.png"
+      ]
     }
   ],
   "projectTranslationBoundary": "已登记项目的 README、存在的 API 文档、阶段正文、起始提示、展示型元数据、适用源码说明与实际交互图已汉化。机器接口、输入样本、错误值、状态枚举和测试断言保留；原始录屏未改写。内容完成与实际运行验证分开登记，交互图测试不替代原生执行或浏览器视觉验收。",
@@ -4903,6 +6072,18 @@
       "kind": "go-runtime",
       "status": "blocked-missing-runtime",
       "reason": "设备未安装 Go；四阶段严格评分均为 skip，实际运行零项 Go 测试；未运行工作进程、租约持久化或崩溃恢复实验。"
+    },
+    {
+      "project": "doc-qa-with-citations",
+      "kind": "langchain-sdk",
+      "status": "blocked-missing-dependency",
+      "reason": "未安装固定可选 LangChain 依赖；25 项离线核心测试通过，5 项真实 SDK 测试未执行，严格可选模式报告跳过并退出 1。"
+    },
+    {
+      "project": "durable-agent-jobs",
+      "kind": "go-runtime",
+      "status": "blocked-missing-runtime",
+      "reason": "Go 未安装，四阶段严格评分全部 skip，零项 Go 测试；未编译、未运行工作进程、并发领取或进程崩溃恢复。"
     }
   ],
   "practiceProjectsPerBatch": 4
