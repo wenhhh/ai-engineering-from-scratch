@@ -1,111 +1,92 @@
-# Learn the MCPA Certification From GitHub
+# 在 GitHub 上学习 MCPA 认证课程（Learn the MCPA Certification From GitHub）
 
-The repository and the website are equal learning surfaces. The website adds
-interactive figures and browser progress. GitHub gives your AI coding harness
-the lesson source, scenario code, tests, artifacts, quizzes, diagnostics, and
-route order it needs to teach you step by step.
+仓库与网站都能承载完整学习过程。网站提供交互图表和浏览器进度；GitHub 则向你的 AI 编程框架提供课程原文、场景代码、测试、交付物、测验、诊断题库和路线顺序，使它能够逐步授课。中文分支应优先读取本地已译内容；下面的克隆及安装示例仍指向上游，执行后获取的内容可能是英文，不能将其视为本中文分支的发布地址。
 
-## Start With an AI Tutor
+## 从 AI 导师开始（Start With an AI Tutor）
 
-Clone the repository so the tutor can run every lab and test:
+克隆仓库，让导师能够运行全部实验和测试：
 
 ```bash
 git clone https://github.com/rohitg00/ai-engineering-from-scratch.git
 cd ai-engineering-from-scratch
 ```
 
-Claude Code discovers the repository tutor automatically. Start with:
+Claude Code 会自动发现仓库中的导师技能。使用以下命令开始：
 
 ```text
 /mcpa-certification
 ```
 
-For Codex, Cursor, or another local agent that reads `SKILL.md`, install the
-portable course skills:
+对于 Codex、Cursor 或其他能够阅读 `SKILL.md` 的本地智能体，安装可跨框架使用的课程技能：
 
 ```bash
 npx skills add rohitg00/ai-engineering-from-scratch
 ```
 
-Then invoke `/mcpa-certification`. For ChatGPT or any harness that does not
-install local skills or support slash commands, attach or open this
-repository and paste this prompt:
+然后调用 `/mcpa-certification`。对于 ChatGPT 或其他不安装本地技能、也不支持斜杠命令的框架，附加或打开这个仓库，再粘贴下面的提示词：
 
 ```text
-Read skills/mcpa-certification/SKILL.md completely. Use it to prepare me for
-the MCPA certification, create my learning plan, and teach me one lesson at a
-time with the real labs, artifacts, quizzes, and remediation in this repo.
+完整阅读 skills/mcpa-certification/SKILL.md。按其中的流程帮助我准备
+MCPA 认证，创建学习计划，每次教授一课，并使用本仓库的真实实验、
+交付物、测验和补强学习流程。
 ```
 
-The tutor asks about your MCP experience, your pace, and whether you want the
-diagnostic now. It writes `MCPA-CERTIFICATION.md`, then resumes from that file
-in later sessions. Each lesson requires you to:
+导师会询问你的 MCP 经验、学习节奏，以及是否立即参加诊断测评，然后创建 `MCPA-CERTIFICATION.md`，并在之后的会话中从该文件恢复。每一课都要求你：
 
-1. explain the decision in your own words;
-2. predict and manipulate the lesson scenario;
-3. run the checked-in lab and tests;
-4. build or defend your own artifact;
-5. pass the lesson quiz;
-6. remediate weak exam domains before advancing.
+1. 用自己的话解释决策；
+2. 预测并调整课程场景；
+3. 运行仓库保存的实验和测试；
+4. 构建自己的交付物，或为自己的作品说明理由；
+5. 通过课内测验；
+6. 在前进之前补强薄弱考试领域。
 
-Your work belongs under `learning-artifacts/mcpa/`, separate from the
-completed reference artifacts in each lesson.
+你的作品应放在 `learning-artifacts/mcpa/` 下，与每课已完成的参考交付物分开保存。
 
-## The Track
+## 学习路线（The Track）
 
-MCPA is one track, not a menu of options.
+MCPA 只有一条路线，无须从多种认证路线中选择。
 
-| Field | Value |
+| 字段（Field） | 值（Value） |
 |-------|-------|
-| Exam code | MCPA |
-| Credential | Model Context Protocol Associate |
-| Provider | Agentic AI Foundation, via Linux Foundation Training and Certification |
-| Level | Beginner, vendor-neutral |
-| Protocol revision | 2026-07-28, the stateless core, summarized with sources in [the protocol brief](research/mcp-2026-07-28-brief.md) |
-| Route | [34-lesson route](tracks/mcpa-f.json) |
-| Diagnostic | a 30-question diagnostic at `assessments/mcpa-f/diagnostic.json` |
-| Full mocks | three 60-question original mocks, `mock-01.json`, `mock-02.json`, and `mock-03.json` in `assessments/mcpa-f/` |
+| 考试代码 | MCPA |
+| 认证名称 | 模型上下文协议助理认证（Model Context Protocol Associate） |
+| 提供方 | Agentic AI Foundation，由 Linux Foundation Training and Certification 提供考试 |
+| 级别 | 入门，厂商中立 |
+| 协议版本 | 2026-07-28，无状态核心；带来源的概要见[协议简报](research/mcp-2026-07-28-brief.md) |
+| 路线 | [34 课学习路线](tracks/mcpa-f.json) |
+| 诊断测评 | `assessments/mcpa-f/diagnostic.json` 中的 30 道诊断题 |
+| 完整模拟卷 | `assessments/mcpa-f/` 下的 `mock-01.json`、`mock-02.json` 和 `mock-03.json`，三套各 60 题的原创模拟卷 |
 
-The track JSON is the machine-readable source for route order, domain
-weights, and the assessment paths it declares. The tutor reads it instead of
-guessing from a generic study plan.
+路线 JSON 是课程顺序、领域权重及评估路径的机器可读来源。导师应读取它，不能凭通用学习计划猜测路线。
 
-## Use Guided No-Code Mode for MCPA
+## 使用 MCPA 引导式无代码模式（Use Guided No-Code Mode for MCPA）
 
-MCPA does not require software-development experience; it is a knowledge
-exam. Its lessons still ship Python because a deterministic mock and
-validator make the protocol behavior, schema, lifecycle, and consent rubrics
-testable. The tutor can run that code for you; you are not required to write
-it.
+MCPA 属于知识考试，不要求软件开发经验。课程仍提供 Python 代码，因为确定性的模拟实现和校验器能够检验协议行为、模式、生命周期及同意授权规则。导师可以代你运行代码，你无须亲自编写。
 
-Paste this after installing or opening the tutor:
+安装或打开导师后，粘贴以下内容：
 
 ```text
-Start me on MCPA in guided no-code mode. Run the local mocks and validators
-for me, teach every scenario interactively, and help me create each
-learner-owned artifact from my decisions. Do not skip the practical work or
-quizzes, and do not require me to write Python.
+以引导式无代码模式带我学习 MCPA。请代我运行本地模拟程序和校验器，
+交互式讲解每个场景，并依据我作出的判断，帮助我创建属于自己的交付物。
+不要跳过实践或测验，也不要要求我编写 Python。
 ```
 
-You will still predict outcomes, manipulate scenarios, defend choices, revise
-failed artifacts, and take the original assessments. The interface changes;
-the evidence standard does not.
+你仍需预测结果、调整场景、说明选择理由、修改未通过的交付物，并参加原创测评。操作方式发生变化，证据标准保持不变。
 
-## Learn One Lesson Manually
+## 手动学习一课（Learn One Lesson Manually）
 
-Every certification lesson has the same GitHub contract:
+每节认证课都遵循相同的 GitHub 文件约定：
 
 ```text
 certifications/mcpa/lessons/NN-lesson/
-├── docs/en.md          full lesson and interactive-lab reasoning
-├── code/main.py        scenario runner, simulator, scorer, or validator
-├── code/tests/         deterministic verification
-├── outputs/            completed reference artifact
-└── quiz.json           six grounded questions with explanations
+├── docs/en.md          完整讲解与交互实验分析
+├── code/main.py        场景运行器、模拟器、评分器或校验器
+├── code/tests/         确定性验证
+├── outputs/            已完成的参考交付物
+└── quiz.json           六道有依据且带解析的题目
 ```
 
-Open the next lesson path from the route. Read `docs/en.md`, predict the
-scenario result, then run:
+从路线中打开下一课的路径。阅读 `docs/en.md`，先预测场景结果，再运行：
 
 ```bash
 LESSON=certifications/mcpa/lessons/14-multi-round-trip-requests-and-elicitation
@@ -113,23 +94,13 @@ python3 "$LESSON/code/main.py"
 python3 -m unittest discover -s "$LESSON/code/tests" -v
 ```
 
-Lesson 14 is a multi round-trip example: a deploy tool answers with
-`input_required`, asks a human to confirm through elicitation, and only
-deploys when the retry arrives with a new request id and the server's
-`requestState` echoed intact. Its runner also shows a tampered, expired,
-replayed, and retargeted `requestState` each being refused. It does not add
-artificial provider code to a conceptual topic. Other lessons ship schema
-validators, a discovery and caching runner, error-channel and lifecycle
-mocks, an OAuth flow model, an audit-chain checker, and a full capstone
-exchange verifier.
+第 14 课演示多轮往返请求：部署工具返回 `input_required`，通过信息征询请求人工确认，只有重试使用新的请求 id、并原样回传服务器给出的 `requestState` 时，才继续部署。运行器也会展示遭到篡改、过期、重放或被改作其他目标的 `requestState` 如何分别被拒绝。这个概念实验没有为显得技术化而生硬加入服务商 API 代码。其他课程提供模式校验器、发现与缓存运行器、错误通道和生命周期模拟程序、OAuth 流程模型、审计链检查器，以及完整的综合交互校验器。
 
-Use `outputs/` as the completed example. Create your own version in
-`learning-artifacts/mcpa/<lesson-slug>/`, run the validator against a copy
-when supported, and record the evidence in `MCPA-CERTIFICATION.md`.
+将 `outputs/` 作为完成示例参考。在 `learning-artifacts/mcpa/<lesson-slug>/` 中创建自己的版本；校验器支持指定副本时，对你的副本运行校验，并把证据记录在 `MCPA-CERTIFICATION.md`。
 
-## Run the Whole Local Verification Suite
+## 运行完整本地验证套件（Run the Whole Local Verification Suite）
 
-From the repository root:
+从仓库根目录运行：
 
 ```bash
 python3 scripts/audit_certifications.py
@@ -143,65 +114,38 @@ find certifications/mcpa/lessons -path '*/code/tests/test_*.py' -print0 \
 python3 scripts/check_mcpa_wire.py
 ```
 
-The wire checker imports every lesson's transcript and flags any message
-that lacks the 2026-07-28 shape: a request without its protocol version and
-client capabilities in `_meta`, a result without `resultType`, a legacy
-method such as `initialize` presented as current, or an error code the
-specification does not define.
+报文检查器导入各课的交互记录，标记不符合 2026-07-28 结构的消息，例如请求的 `_meta` 缺少协议版本或客户端能力、结果缺少 `resultType`、把 `initialize` 等旧版方法当作当前方法，或使用规范未定义的错误码。
 
-Every MCPA lab is an offline standard-library mock. None of them call a
-network API or need a key, and none has a live-wire mode. The suite is fully
-local and credential-free by design.
+每个 MCPA 实验都是仅使用标准库的离线模拟实现，不调用网络 API、不需要密钥，也不包含真实网络报文模式。整套验证按设计在本地完成，无须凭据。运行通过只证明被测试的教学行为，不等于已经实现生产持久化、真实令牌验证或浏览器隔离。
 
-## Take Assessments From GitHub
+## 在 GitHub 上参加测评（Take Assessments From GitHub）
 
-The `mcpa-f` track declares one diagnostic and three original full mocks.
-Each mock leans on a different skill: operational scenarios, wire-level
-messages, and design and security trade-offs. Use a mock you have not seen
-for each retake. An AI tutor can read the JSON and administer it one
-question at a time:
+`mcpa-f` 路线声明一套诊断测评和三套原创完整模拟卷。各模拟卷分别侧重运行场景、报文分析，以及设计与安全取舍。每次重测选用尚未做过的卷子。AI 导师可以读取 JSON，每次呈现一题：
 
-- answer `single` questions with one letter;
-- answer `multiple` questions with the full set of letters;
-- use exact-set scoring with no partial credit;
-- keep answers and explanations hidden until submission;
-- report raw percentage and per-domain results;
-- follow internal lesson references for every miss.
+- `single` 单选题回答一个字母；
+- `multiple` 多选题回答完整的字母集合；
+- 按集合完全一致计分，不给部分分；
+- 提交前隐藏答案和解析；
+- 报告原始百分比及各领域表现；
+- 每道错题都沿内部课程参考链接复习。
 
-Practice percentages are course scores. They are not official MCPA scores,
-credentials, or guarantees of passing, and the official item count and
-passing score are not published, so practice results cannot predict an
-official outcome.
+练习百分比只反映本课程得分，不能代替官方 MCPA 分数、认证或通过保证。按所保存的官方核验记录，考试题数与及格分数未公布，因此不能由练习结果预测官方结果。中文分支另在同步清单中登记已知勘误：导师应核对相关可见提示，不能把保留的上游错误答案键当作知识依据。
 
-## Use the Website Too
+## 也可以使用网站（Use the Website Too）
 
-The same curriculum is available on the website at
-[aiengineeringfromscratch.com/certification?id=mcpa-f](https://aiengineeringfromscratch.com/certification?id=mcpa-f).
-Use it for direct-manipulation figures, local browser progress, timers, and
-visual assessment remediation. GitHub remains the better surface when you want
-an AI tutor to run code, inspect artifacts, and preserve a detailed learning
-plan.
+同一课程的上游网站位于 [aiengineeringfromscratch.com/certification?id=mcpa-f](https://aiengineeringfromscratch.com/certification?id=mcpa-f)。可以在那里操作图表、保存本地浏览器进度、使用计时器和查看可视化错题补强。需要 AI 导师运行代码、检查交付物并保存详细学习计划时，GitHub 更合适；本地中文改动不会自动发布到上游网站。
 
-For a local website preview:
+本地预览网站：
 
 ```bash
 node site/build.js
 python3 -m http.server 4173 --bind 127.0.0.1
 ```
 
-Open `http://127.0.0.1:4173/site/certification.html?id=mcpa-f`.
+打开 `http://127.0.0.1:4173/site/certification.html?id=mcpa-f`。
 
-## Independence and Publishing Boundary
+## 独立性与发布边界（Independence and Publishing Boundary）
 
-This is independent community preparation. It is not affiliated with,
-endorsed by, sponsored by, or authorized by the Agentic AI Foundation or the
-Linux Foundation. It derives its objectives from the published domain and
-sub-competency names and the MCP specification, uses original scenarios, does
-not contain live exam questions, and does not issue a credential or guarantee
-a passing result. Check the current official page and eligibility rules
-before registering.
+本课程由独立社区编写，与 Agentic AI Foundation 或 Linux Foundation 无隶属关系，未获其背书、赞助或授权。学习目标依据公开领域、子能力名称和 MCP 规范编写；场景均为原创，不包含真实考试试题，也不颁发认证或保证通过。报名之前，请核对当前官方页面与报考资格规则；汉化不会刷新来源的原核验日期。
 
-Certification content is published through GitHub and the website. It is
-intentionally not included in the repository's EPUB/PDF book workflow because
-the labs, assessments, route state, and interactive mechanisms are the
-course.
+认证内容通过 GitHub 和网站发布，有意不纳入仓库的 EPUB/PDF 电子书流程，因为实验、测评、路线状态和交互机制共同构成这套课程。
