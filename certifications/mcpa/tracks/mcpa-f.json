@@ -40,55 +40,55 @@
   "domains": [
     {
       "id": "mcp-fundamentals",
-      "name": "MCP Fundamentals",
+      "name": "MCP 基础（MCP Fundamentals）",
       "weight": 16,
       "objectives": [
-        "Explain the purpose and scope of MCP and the integration problem it standardizes between AI applications and external systems",
-        "Describe the core MCP concepts of hosts, clients, servers, primitives, and the stateless JSON-RPC request model",
-        "Reason about interoperability, protocol versioning, and the value of one open protocol over per-system custom integrations",
-        "Read the MCP specification, its revision history, and its feature lifecycle to tell current, deprecated, and removed behavior apart"
+        "解释 MCP 的目的与范围，以及它统一 AI 应用和外部系统集成的方式（Explain the purpose and scope of MCP and the integration problem it standardizes between AI applications and external systems）",
+        "描述宿主、客户端、服务器、原语及无状态 JSON-RPC 请求模型等核心概念（Describe the core MCP concepts of hosts, clients, servers, primitives, and the stateless JSON-RPC request model）",
+        "分析互操作性、协议版本管理，以及开放协议相较定制集成的价值（Reason about interoperability, protocol versioning, and the value of one open protocol over per-system custom integrations）",
+        "阅读规范、修订历史与功能生命周期，区分当前、已弃用和已移除行为（Read the MCP specification, its revision history, and its feature lifecycle to tell current, deprecated, and removed behavior apart）"
       ]
     },
     {
       "id": "architecture-and-components",
-      "name": "Architecture and Components",
+      "name": "架构与组件（Architecture and Components）",
       "weight": 14,
       "objectives": [
-        "Read the schemas and structured data that define MCP messages, tool definitions, capabilities, and server manifests",
-        "Distinguish the responsibilities of MCP hosts, clients, and servers and how discovery and capability negotiation connect them",
-        "Trace the model interaction flow from a user request through the host, model, client, and server and back into model context"
+        "阅读定义 MCP 消息、工具、能力与服务器清单的模式和结构化数据（Read the schemas and structured data that define MCP messages, tool definitions, capabilities, and server manifests）",
+        "区分宿主、客户端与服务器的职责，以及发现和能力协商如何连接各方（Distinguish the responsibilities of MCP hosts, clients, and servers and how discovery and capability negotiation connect them）",
+        "追踪用户请求经宿主、模型、客户端和服务器后返回模型上下文的交互流程（Trace the model interaction flow from a user request through the host, model, client, and server and back into model context）"
       ]
     },
     {
       "id": "interactions-and-execution",
-      "name": "Interactions and Execution",
+      "name": "交互与执行（Interactions and Execution）",
       "weight": 26,
       "objectives": [
-        "Apply the request, notification, subscription, and multi round-trip interaction patterns and handle each result type",
-        "Handle protocol errors and tool execution errors, including version, capability, header, and validation failures",
-        "Walk the tool invocation lifecycle from discovery and selection through call, user input, progress, cancellation, and result",
-        "Identify the protocol primitives and utilities, including tools, resources, prompts, completion, caching, pagination, transports, and deprecated client features"
+        "应用请求、通知、订阅和多轮往返模式，并处理各类结果（Apply the request, notification, subscription, and multi round-trip interaction patterns and handle each result type）",
+        "处理协议错误与工具执行错误，包括版本、能力、请求头和校验失败（Handle protocol errors and tool execution errors, including version, capability, header, and validation failures）",
+        "分析工具从发现、选择、调用到用户输入、进度、取消和结果的完整生命周期（Walk the tool invocation lifecycle from discovery and selection through call, user input, progress, cancellation, and result）",
+        "识别工具、资源、提示词、补全、缓存、分页、传输及已弃用客户端功能（Identify the protocol primitives and utilities, including tools, resources, prompts, completion, caching, pagination, transports, and deprecated client features）"
       ]
     },
     {
       "id": "security-and-governance",
-      "name": "Security and Governance",
+      "name": "安全与治理（Security and Governance）",
       "weight": 24,
       "objectives": [
-        "Locate the trust boundaries between host, client, server, model, and the tools and content a server exposes",
-        "Apply OAuth-based authorization, client registration, scopes, and user consent so a user approves what a server may see and do",
-        "Choose risk and safety controls against tool poisoning, injection, token misuse, and over-broad access",
-        "Design auditability and observability so protocol activity can be traced, attributed, and reviewed"
+        "定位宿主、客户端、服务器、模型及服务器工具和内容之间的信任边界（Locate the trust boundaries between host, client, server, model, and the tools and content a server exposes）",
+        "应用 OAuth 授权、客户端注册、权限范围与用户同意，限定服务器可见数据和操作（Apply OAuth-based authorization, client registration, scopes, and user consent so a user approves what a server may see and do）",
+        "选择防范工具投毒、注入、令牌滥用及过度授权的风险控制措施（Choose risk and safety controls against tool poisoning, injection, token misuse, and over-broad access）",
+        "设计可审计性与可观测性，使协议活动可以追踪、归因和复核（Design auditability and observability so protocol activity can be traced, attributed, and reviewed）"
       ]
     },
     {
       "id": "use-cases-and-ecosystem",
-      "name": "Use Cases and Ecosystem",
+      "name": "用例与生态（Use Cases and Ecosystem）",
       "weight": 20,
       "objectives": [
-        "Map the roles, responsibilities, governance, and adoption patterns of teams building and deploying MCP",
-        "Select operational use cases and the primitives or extensions that fit each one",
-        "Reason about ecosystem portability across clients, servers, SDKs, extensions, gateways, and registries"
+        "梳理 MCP 建设与部署团队的角色、职责、治理和采用模式（Map the roles, responsibilities, governance, and adoption patterns of teams building and deploying MCP）",
+        "选择实际用例及与之匹配的原语或扩展（Select operational use cases and the primitives or extensions that fit each one）",
+        "分析客户端、服务器、SDK、扩展、网关和注册目录之间的生态可移植性（Reason about ecosystem portability across clients, servers, SDKs, extensions, gateways, and registries）"
       ]
     }
   ],
@@ -375,88 +375,88 @@
   "deepDives": [
     {
       "path": "phases/13-tools-and-protocols/06-mcp-fundamentals",
-      "label": "Stateless Requests and Discovery",
-      "reason": "Build the per-request metadata model and server/discover from first principles"
+      "label": "无状态请求与发现（Stateless Requests and Discovery）",
+      "reason": "从原理构建每请求元数据模型与 server/discover。"
     },
     {
       "path": "phases/13-tools-and-protocols/07-building-an-mcp-server",
-      "label": "Building a Server",
-      "reason": "Implement tools, resources, and prompts on the stateless core"
+      "label": "构建服务器（Building a Server）",
+      "reason": "在无状态核心之上实现工具、资源与提示词。"
     },
     {
       "path": "phases/13-tools-and-protocols/08-building-an-mcp-client",
-      "label": "Building a Client",
-      "reason": "Drive servers you did not write through discovery and capability negotiation"
+      "label": "构建客户端（Building a Client）",
+      "reason": "通过发现和能力协商驱动他人实现的服务器。"
     },
     {
       "path": "phases/13-tools-and-protocols/09-mcp-transports",
-      "label": "Transports",
-      "reason": "Frame stdio and Streamable HTTP correctly, including the required headers"
+      "label": "传输方式（Transports）",
+      "reason": "正确实现 stdio 与 Streamable HTTP 分帧，包括必需请求头。"
     },
     {
       "path": "phases/13-tools-and-protocols/10-mcp-resources-and-prompts",
-      "label": "Resources and Prompts",
-      "reason": "Application-driven context and user-controlled templates in depth"
+      "label": "资源与提示词（Resources and Prompts）",
+      "reason": "深入理解应用驱动的上下文和用户控制的模板。"
     },
     {
       "path": "phases/13-tools-and-protocols/11-mcp-sampling",
-      "label": "Model Completions Through the Client",
-      "reason": "The deprecated sampling feature, how it works under MRTR, and its migration"
+      "label": "通过客户端调用模型（Model Completions Through the Client）",
+      "reason": "理解已弃用 sampling 在 MRTR 下的行为与迁移路径。"
     },
     {
       "path": "phases/13-tools-and-protocols/12-mcp-roots-and-elicitation",
-      "label": "Scope and User Input",
-      "reason": "Roots, elicitation, and multi round-trip requests in depth"
+      "label": "访问范围与用户输入（Scope and User Input）",
+      "reason": "深入理解 roots、信息征询和多轮往返请求。"
     },
     {
       "path": "phases/13-tools-and-protocols/13-mcp-async-tasks",
-      "label": "Durable Long-Running Work",
-      "reason": "Task handles, polling, and mid-flight input"
+      "label": "可持续跟踪的长工作（Durable Long-Running Work）",
+      "reason": "掌握任务句柄、轮询和执行中的输入交互。"
     },
     {
       "path": "phases/13-tools-and-protocols/14-mcp-apps",
-      "label": "Interactive Interfaces",
-      "reason": "Sandboxed UI resources rendered by the host"
+      "label": "交互界面（Interactive Interfaces）",
+      "reason": "理解宿主如何在沙箱中渲染 UI 资源。"
     },
     {
       "path": "phases/13-tools-and-protocols/15-mcp-security-tool-poisoning",
-      "label": "Tool Poisoning Defenses",
-      "reason": "Untrusted descriptions, results, and definition drift"
+      "label": "防范工具投毒（Tool Poisoning Defenses）",
+      "reason": "处理不可信描述、结果和工具定义变化。"
     },
     {
       "path": "phases/13-tools-and-protocols/16-mcp-security-oauth-2-1",
-      "label": "Authorization",
-      "reason": "OAuth 2.1, protected resource metadata, and audience binding"
+      "label": "授权机制（Authorization）",
+      "reason": "掌握 OAuth 2.1、受保护资源元数据和受众绑定。"
     },
     {
       "path": "phases/13-tools-and-protocols/18-mcp-auth-production",
-      "label": "Production Tokens",
-      "reason": "Token handling, rotation, and step-up authorization in deployed systems"
+      "label": "生产环境令牌管理（Production Tokens）",
+      "reason": "处理部署系统中的令牌、轮换与权限升级授权。"
     },
     {
       "path": "phases/13-tools-and-protocols/17-mcp-gateways-and-registries",
-      "label": "Gateways and Registries",
-      "reason": "Routing, policy enforcement, and registry admission"
+      "label": "网关与注册目录（Gateways and Registries）",
+      "reason": "理解路由、策略执行与目录准入。"
     },
     {
       "path": "phases/13-tools-and-protocols/28-mcp-tool-contracts-and-content",
-      "label": "Tool Contracts and Content",
-      "reason": "Schemas, structured content, and content blocks under load"
+      "label": "工具契约与内容（Tool Contracts and Content）",
+      "reason": "检查实际负载下的模式、结构化内容及内容块。"
     },
     {
       "path": "phases/13-tools-and-protocols/29-mcp-reliability-cancellation-and-flow-control",
-      "label": "Reliability and Flow Control",
-      "reason": "Cancellation races, progress, and timeouts"
+      "label": "可靠性与流量控制（Reliability and Flow Control）",
+      "reason": "处理取消竞态、进度和超时。"
     },
     {
       "path": "phases/13-tools-and-protocols/30-mcp-registry-supply-chain-and-drift",
-      "label": "Supply Chain and Drift",
-      "reason": "Registry trust and definition drift detection"
+      "label": "供应链与定义变化（Supply Chain and Drift）",
+      "reason": "检查目录信任与定义变化检测。"
     },
     {
       "path": "phases/13-tools-and-protocols/31-mcp-conformance-versioning-and-operations",
-      "label": "Conformance and Operations",
-      "reason": "Versioning, conformance tests, and release evidence"
+      "label": "符合性与运维（Conformance and Operations）",
+      "reason": "管理版本、符合性测试和发布证据。"
     }
   ],
   "assessments": [
@@ -464,28 +464,28 @@
       "id": "mcpa-f-diagnostic",
       "path": "certifications/mcpa/assessments/mcpa-f/diagnostic.json",
       "kind": "diagnostic",
-      "title": "MCPA Foundations Diagnostic",
+      "title": "MCPA 基础诊断测评（MCPA Foundations Diagnostic）",
       "timeLimitMinutes": 30
     },
     {
       "id": "mcpa-f-mock-01",
       "path": "certifications/mcpa/assessments/mcpa-f/mock-01.json",
       "kind": "mock",
-      "title": "MCPA Full-Length Mock 1: Operational Scenarios",
+      "title": "MCPA 全长模拟卷 1：运行场景（MCPA Full-Length Mock 1: Operational Scenarios）",
       "timeLimitMinutes": 90
     },
     {
       "id": "mcpa-f-mock-02",
       "path": "certifications/mcpa/assessments/mcpa-f/mock-02.json",
       "kind": "mock",
-      "title": "MCPA Full-Length Mock 2: Wire-Level Messages",
+      "title": "MCPA 全长模拟卷 2：报文分析（MCPA Full-Length Mock 2: Wire-Level Messages）",
       "timeLimitMinutes": 90
     },
     {
       "id": "mcpa-f-mock-03",
       "path": "certifications/mcpa/assessments/mcpa-f/mock-03.json",
       "kind": "mock",
-      "title": "MCPA Full-Length Mock 3: Design and Security Trade-offs",
+      "title": "MCPA 全长模拟卷 3：设计与安全取舍（MCPA Full-Length Mock 3: Design and Security Trade-offs）",
       "timeLimitMinutes": 90
     }
   ]

@@ -47,11 +47,21 @@ test('pending lessons have a visible notice and certification readers keep sourc
 });
 
 // An empty lesson backlog must not turn the whole fork into a completion claim.
-test('completed MCPA lesson layer retains assessment and project backlog', () => {
+test('completed lesson layer accounts for every assessment and retains other unfinished scope', () => {
   assert.equal(sync.completedMCPALessons.length, 34);
   assert.deepEqual(sync.pendingMCPALessons, []);
-  assert.equal(sync.pendingAssessments.length, 4);
-  assert.equal(sync.pendingAssessmentQuestions, 210);
+  const folder = 'certifications/mcpa/assessments/mcpa-f';
+  const actual = fs.readdirSync(path.join(root, folder)).filter(name => name.endsWith('.json')).map(name => folder + '/' + name).sort();
+  const completed = sync.completedAssessments || [];
+  const recorded = [...completed, ...sync.pendingAssessments];
+  assert.equal(actual.length, 4);
+  assert.equal(new Set(recorded).size, recorded.length, 'no duplicate completion or pending entries');
+  assert.deepEqual(recorded.sort(), actual, 'completion and pending lists cover the actual four banks');
+  const questionCount = files => files.reduce((sum, file) => sum + JSON.parse(fs.readFileSync(path.join(root, file), 'utf8')).questions.length, 0);
+  assert.equal(questionCount(actual), 210);
+  assert.equal(sync.completedAssessmentQuestions || 0, questionCount(completed));
+  assert.equal(sync.pendingAssessmentQuestions, questionCount(sync.pendingAssessments));
+  assert.ok(sync.otherPendingScope.length > 0, 'supporting material has not been declared finished');
   assert.equal(sync.pendingProjects.length, 48);
   const source = fs.readFileSync(path.join(__dirname, 'lesson.html'), 'utf8');
   const expression = source.match(/var pending = (currentLang\(\) !== 'en' && sync && Array\.isArray\(sync\.pendingMCPALessons\)[\s\S]*?);/);

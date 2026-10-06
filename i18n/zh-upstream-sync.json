@@ -94,19 +94,14 @@
     "web-change-brief",
     "workflow-hooks"
   ],
-  "pendingAssessments": [
-    "certifications/mcpa/assessments/mcpa-f/diagnostic.json",
-    "certifications/mcpa/assessments/mcpa-f/mock-01.json",
-    "certifications/mcpa/assessments/mcpa-f/mock-02.json",
-    "certifications/mcpa/assessments/mcpa-f/mock-03.json"
-  ],
+  "pendingAssessments": [],
   "otherPendingScope": [
     "MCPA 项目 README、入门指南、导师技能与研究材料",
-    "MCPA 学习路线剩余自然语言字段",
+    "MCPA 学习路线的剩余考试展示字段；领域、目标、深入学习条目与评估标题本批已完成",
     "新增实践项目页面、项目元数据与各阶段材料",
     "新增维护脚本及其说明性注释"
   ],
-  "completionBoundary": "固定上游的 MCPA 第 00 至 33 课，正文、课内测验、参考材料、适用源码说明与展示标签、图表示例和运行图已译。协议报文、算法、测试夹具及必要枚举保留。课程层完成不代表整个 MCPA 或项目全部汉化：4 套评估共 210 题、48 个新增项目及其他材料仍待办；第 17 课第三题保留可见上游答案键勘误。自动检查不替代独立语义、浏览器视觉或生产环境验收。",
+  "completionBoundary": "MCPA 00—33 课及四套评估共 210 题的数据层已汉化；领域、目标、深入学习条目与评估标题已关联更新，原文目标完整保留为英文后缀。第 17 课答案键勘误仍未关闭；原有教学代码边界、外部事实核实、独立语义校对和浏览器视觉验收仍有保留范围。MCPA 配套资料与 48 个新增项目仍待处理。",
   "completedLessonFiles": [
     {
       "path": "certifications/mcpa/lessons/00-mcp-exam-strategy/code/figure.snippet.js",
@@ -1334,49 +1329,41 @@
     }
   ],
   "validation": {
-    "batch": "2026-10-06-06",
-    "status": "lesson-layer-complete-with-disclosed-erratum",
-    "nodeTests": 256,
-    "pythonProjectTests": 95,
-    "newLessonUnitTestsPerVersion": 109,
-    "newLessonVersionsTested": [
-      "upstream",
-      "chinese"
-    ],
-    "newLessonDemoRuns": 14,
-    "newLessonWireChecks": 7,
-    "newLessonTranslationFiles": 21,
+    "batch": "2026-10-06-07",
+    "status": "passed-with-stated-scope",
+    "nodeTests": 274,
+    "pythonProjectTests": 109,
+    "newNodeContractTests": 18,
+    "newPythonAssociationTests": 14,
+    "translatedAssessments": 4,
+    "translatedAssessmentQuestions": 210,
+    "answerSubsetComparisons": 3360,
+    "optionSubsetsPerQuestion": 16,
+    "verbatimWireExamples": 25,
+    "localizedDomains": 5,
+    "localizedObjectives": 18,
+    "localizedDeepDiveEntries": 17,
+    "strictTranslationFiles": 5,
     "translationStructuralFindings": 0,
-    "naturalTranscriptComparisons": 5,
-    "controlledTranscriptComparisons": 2,
-    "controlledTranscriptLessons": [
-      "certifications/mcpa/lessons/27-auditability-and-observability",
-      "certifications/mcpa/lessons/33-mcpa-capstone-readiness"
-    ],
-    "newFigureRegressionCases": 14,
-    "totalFigureRegressionCases": 62,
-    "newEmptyBacklogRegressionCases": 1,
-    "completedMCPALessonCount": 34,
-    "remainingMCPALessonCount": 0,
-    "fileReceipts": 204,
-    "openUpstreamAnswerKeyIssues": 1,
     "phaseStructureLessons": 523,
     "certificationStructureLessons": 67,
     "certificationAssessments": 12,
     "certificationQuestions": 505,
-    "logDirectory": ".git/zh-sync-20261006-batch06/",
+    "unchangedLessonFileReceipts": 204,
+    "newAssessmentFileReceipts": 4,
+    "newTrackFileReceipts": 1,
+    "openUpstreamAnswerKeyErrata": 1,
+    "logDirectory": ".git/zh-sync-20261006-batch07/",
     "limitations": [
-      "第 17 课第三题的原答案索引与正文、解析及测试冲突，保留可见提示并待独立勘误",
-      "第 27、33 课含随机追踪或任务 ID 及时间；完整报文比较仅在独立进程固定随机输入和时钟，不删除字段、不修改源码随机行为",
-      "图表检查覆盖真实运行函数的 DOM/SVG 结构及动画属性，未作浏览器像素、窄屏及全部动画状态视觉验收",
-      "哈希链只演示局部篡改检测；同一可写位置的全链重算或尾部截断需要外部可信检查点",
-      "第 27 课上游调用复用 headers，审计只脱敏部分参数；第 32 课模拟网关没有缓存到期及完整 OAuth 校验",
-      "第 31 课不运行浏览器或沙箱代理；第 33 课状态时钟为常数、任务为内存对象、令牌来自静态字典",
-      "固定上游资料的外部规范、注册目录状态及 SDK 等级未在本批逐项联网核实",
-      "无电子书构建、全量训练、真实服务互操作、远端推送、线上部署、付费 API 或模型权重下载"
+      "翻译固定上游题库，未逐条联网重新核实协议、SDK 等级或官方考试事实",
+      "评分对照调用现有阅读器的纯函数，验证机械评分一致，不证明上游答案本身全部正确",
+      "已保留第 17 课既有答案键勘误；诊断卷断流重试题增加明确的幂等性与副作用译注",
+      "没有新增浏览器视觉、真实 localStorage 用户数据、完整端到端点击或所有设备排版验收",
+      "未执行电子书重建、GPU 课程、全量训练或真实外部服务器互操作",
+      "没有推送 GitHub、部署网站、调用付费 API 或下载模型权重"
     ]
   },
-  "pendingAssessmentQuestions": 210,
+  "pendingAssessmentQuestions": 0,
   "validationHistory": [
     {
       "batch": "2026-10-05-01",
@@ -1535,381 +1522,131 @@
           "未推送 GitHub、部署网站、调用付费 API 或下载模型权重"
         ]
       }
+    },
+    {
+      "batch": "2026-10-06-06",
+      "validation": {
+        "batch": "2026-10-06-06",
+        "status": "lesson-layer-complete-with-disclosed-erratum",
+        "nodeTests": 256,
+        "pythonProjectTests": 95,
+        "newLessonUnitTestsPerVersion": 109,
+        "newLessonVersionsTested": [
+          "upstream",
+          "chinese"
+        ],
+        "newLessonDemoRuns": 14,
+        "newLessonWireChecks": 7,
+        "newLessonTranslationFiles": 21,
+        "translationStructuralFindings": 0,
+        "naturalTranscriptComparisons": 5,
+        "controlledTranscriptComparisons": 2,
+        "controlledTranscriptLessons": [
+          "certifications/mcpa/lessons/27-auditability-and-observability",
+          "certifications/mcpa/lessons/33-mcpa-capstone-readiness"
+        ],
+        "newFigureRegressionCases": 14,
+        "totalFigureRegressionCases": 62,
+        "newEmptyBacklogRegressionCases": 1,
+        "completedMCPALessonCount": 34,
+        "remainingMCPALessonCount": 0,
+        "fileReceipts": 204,
+        "openUpstreamAnswerKeyIssues": 1,
+        "phaseStructureLessons": 523,
+        "certificationStructureLessons": 67,
+        "certificationAssessments": 12,
+        "certificationQuestions": 505,
+        "logDirectory": ".git/zh-sync-20261006-batch06/",
+        "limitations": [
+          "第 17 课第三题的原答案索引与正文、解析及测试冲突，保留可见提示并待独立勘误",
+          "第 27、33 课含随机追踪或任务 ID 及时间；完整报文比较仅在独立进程固定随机输入和时钟，不删除字段、不修改源码随机行为",
+          "图表检查覆盖真实运行函数的 DOM/SVG 结构及动画属性，未作浏览器像素、窄屏及全部动画状态视觉验收",
+          "哈希链只演示局部篡改检测；同一可写位置的全链重算或尾部截断需要外部可信检查点",
+          "第 27 课上游调用复用 headers，审计只脱敏部分参数；第 32 课模拟网关没有缓存到期及完整 OAuth 校验",
+          "第 31 课不运行浏览器或沙箱代理；第 33 课状态时钟为常数、任务为内存对象、令牌来自静态字典",
+          "固定上游资料的外部规范、注册目录状态及 SDK 等级未在本批逐项联网核实",
+          "无电子书构建、全量训练、真实服务互操作、远端推送、线上部署、付费 API 或模型权重下载"
+        ]
+      }
     }
   ],
   "latestBatch": {
-    "id": "2026-10-06-06",
-    "completedLessons": [
-      "certifications/mcpa/lessons/27-auditability-and-observability",
-      "certifications/mcpa/lessons/28-roles-and-adoption",
-      "certifications/mcpa/lessons/29-operational-use-cases",
-      "certifications/mcpa/lessons/30-the-extensions-framework",
-      "certifications/mcpa/lessons/31-mcp-apps",
-      "certifications/mcpa/lessons/32-registry-gateways-and-sdk-tiers",
-      "certifications/mcpa/lessons/33-mcpa-capstone-readiness"
+    "id": "2026-10-06-07",
+    "completedAssessments": [
+      "certifications/mcpa/assessments/mcpa-f/diagnostic.json",
+      "certifications/mcpa/assessments/mcpa-f/mock-01.json",
+      "certifications/mcpa/assessments/mcpa-f/mock-02.json",
+      "certifications/mcpa/assessments/mcpa-f/mock-03.json"
     ],
-    "nextLesson": null,
-    "nextWorkItem": "certifications/mcpa/assessments/mcpa-f/diagnostic.json",
-    "report": "docs/UPSTREAM_SYNC_2026-10-06_BATCH06.md",
-    "nextWorkType": "assessment-translation",
-    "lessonValidation": [
+    "nextWorkType": "mcpa-supporting-material",
+    "nextWorkItem": "certifications/mcpa/README.md",
+    "report": "docs/UPSTREAM_SYNC_2026-10-06_BATCH07.md",
+    "checks": [
       {
-        "lesson": "certifications/mcpa/lessons/27-auditability-and-observability",
-        "behavioralASTEqual": true,
-        "proseEditsReversible": true,
-        "testFilesByteIdentical": true,
-        "transcriptComparisonMode": "fixed-clock-and-random-inputs-in-comparison-process",
-        "versions": {
-          "upstream": {
-            "testsExit": 0,
-            "tests": 16,
-            "demoExit": 0,
-            "transcriptExit": 0,
-            "transcriptSha256": "5c28aaf4043464f963e97916c45ee704fd808cec467ced4b3b5858edf0e01091",
-            "transcriptEntries": 12
-          },
-          "chinese": {
-            "testsExit": 0,
-            "tests": 16,
-            "demoExit": 0,
-            "transcriptExit": 0,
-            "transcriptSha256": "5c28aaf4043464f963e97916c45ee704fd808cec467ced4b3b5858edf0e01091",
-            "transcriptEntries": 12
-          }
-        },
-        "transcriptsEqual": true,
-        "wireExit": 0,
-        "translationFiles": 3
+        "name": "build",
+        "exit": 0,
+        "log": ".git/zh-sync-20261006-batch07/build.log"
       },
       {
-        "lesson": "certifications/mcpa/lessons/28-roles-and-adoption",
-        "behavioralASTEqual": true,
-        "proseEditsReversible": true,
-        "testFilesByteIdentical": true,
-        "transcriptComparisonMode": "natural-deterministic-fixtures",
-        "versions": {
-          "upstream": {
-            "testsExit": 0,
-            "tests": 13,
-            "demoExit": 0,
-            "transcriptExit": 0,
-            "transcriptSha256": "91b2068a6eea341d712102d32cdfb13fc91329eb6d24ee8528397df35d3965e7",
-            "transcriptEntries": 2
-          },
-          "chinese": {
-            "testsExit": 0,
-            "tests": 13,
-            "demoExit": 0,
-            "transcriptExit": 0,
-            "transcriptSha256": "91b2068a6eea341d712102d32cdfb13fc91329eb6d24ee8528397df35d3965e7",
-            "transcriptEntries": 2
-          }
-        },
-        "transcriptsEqual": true,
-        "wireExit": 0,
-        "translationFiles": 3
+        "name": "node-tests",
+        "exit": 0,
+        "log": ".git/zh-sync-20261006-batch07/node-tests.log",
+        "tests": 274,
+        "pass": 274,
+        "fail": 0,
+        "skipped": 0
       },
       {
-        "lesson": "certifications/mcpa/lessons/29-operational-use-cases",
-        "behavioralASTEqual": true,
-        "proseEditsReversible": true,
-        "testFilesByteIdentical": true,
-        "transcriptComparisonMode": "natural-deterministic-fixtures",
-        "versions": {
-          "upstream": {
-            "testsExit": 0,
-            "tests": 15,
-            "demoExit": 0,
-            "transcriptExit": 0,
-            "transcriptSha256": "313f5d298e6854e24e8a8413d60b63576f946b4bae5d1bf45fcd0aed0e93bba0",
-            "transcriptEntries": 12
-          },
-          "chinese": {
-            "testsExit": 0,
-            "tests": 15,
-            "demoExit": 0,
-            "transcriptExit": 0,
-            "transcriptSha256": "313f5d298e6854e24e8a8413d60b63576f946b4bae5d1bf45fcd0aed0e93bba0",
-            "transcriptEntries": 12
-          }
-        },
-        "transcriptsEqual": true,
-        "wireExit": 0,
-        "translationFiles": 3
+        "name": "python-project-tests",
+        "exit": 0,
+        "log": ".git/zh-sync-20261006-batch07/python-project-tests.log",
+        "tests": 109
       },
       {
-        "lesson": "certifications/mcpa/lessons/30-the-extensions-framework",
-        "behavioralASTEqual": true,
-        "proseEditsReversible": true,
-        "testFilesByteIdentical": true,
-        "transcriptComparisonMode": "natural-deterministic-fixtures",
-        "versions": {
-          "upstream": {
-            "testsExit": 0,
-            "tests": 12,
-            "demoExit": 0,
-            "transcriptExit": 0,
-            "transcriptSha256": "29142f1b85ebdf572594062275c7a9a7b0783057773480ff6f5a68ebcd70a537",
-            "transcriptEntries": 16
-          },
-          "chinese": {
-            "testsExit": 0,
-            "tests": 12,
-            "demoExit": 0,
-            "transcriptExit": 0,
-            "transcriptSha256": "29142f1b85ebdf572594062275c7a9a7b0783057773480ff6f5a68ebcd70a537",
-            "transcriptEntries": 16
-          }
-        },
-        "transcriptsEqual": true,
-        "wireExit": 0,
-        "translationFiles": 3
+        "name": "phase-audit",
+        "exit": 0,
+        "log": ".git/zh-sync-20261006-batch07/phase-audit.log"
       },
       {
-        "lesson": "certifications/mcpa/lessons/31-mcp-apps",
-        "behavioralASTEqual": true,
-        "proseEditsReversible": true,
-        "testFilesByteIdentical": true,
-        "transcriptComparisonMode": "natural-deterministic-fixtures",
-        "versions": {
-          "upstream": {
-            "testsExit": 0,
-            "tests": 18,
-            "demoExit": 0,
-            "transcriptExit": 0,
-            "transcriptSha256": "db9a9f94e58781754ec5f8c85bcf0fb7f39c01ae0c9cc80280e13c2f23ffe671",
-            "transcriptEntries": 22
-          },
-          "chinese": {
-            "testsExit": 0,
-            "tests": 18,
-            "demoExit": 0,
-            "transcriptExit": 0,
-            "transcriptSha256": "db9a9f94e58781754ec5f8c85bcf0fb7f39c01ae0c9cc80280e13c2f23ffe671",
-            "transcriptEntries": 22
-          }
-        },
-        "transcriptsEqual": true,
-        "wireExit": 0,
-        "translationFiles": 3
+        "name": "certification-audit",
+        "exit": 0,
+        "log": ".git/zh-sync-20261006-batch07/certification-audit.log"
       },
       {
-        "lesson": "certifications/mcpa/lessons/32-registry-gateways-and-sdk-tiers",
-        "behavioralASTEqual": true,
-        "proseEditsReversible": true,
-        "testFilesByteIdentical": true,
-        "transcriptComparisonMode": "natural-deterministic-fixtures",
-        "versions": {
-          "upstream": {
-            "testsExit": 0,
-            "tests": 16,
-            "demoExit": 0,
-            "transcriptExit": 0,
-            "transcriptSha256": "13c397e4e750feb1805459f33dc4b0bd11f3daa38392ae678d2b281604d4324b",
-            "transcriptEntries": 14
-          },
-          "chinese": {
-            "testsExit": 0,
-            "tests": 16,
-            "demoExit": 0,
-            "transcriptExit": 0,
-            "transcriptSha256": "13c397e4e750feb1805459f33dc4b0bd11f3daa38392ae678d2b281604d4324b",
-            "transcriptEntries": 14
-          }
-        },
-        "transcriptsEqual": true,
-        "wireExit": 0,
-        "translationFiles": 3
+        "name": "assessments-strict",
+        "exit": 0,
+        "log": ".git/zh-sync-20261006-batch07/assessments-strict.log"
       },
       {
-        "lesson": "certifications/mcpa/lessons/33-mcpa-capstone-readiness",
-        "behavioralASTEqual": true,
-        "proseEditsReversible": true,
-        "testFilesByteIdentical": true,
-        "transcriptComparisonMode": "fixed-clock-and-random-inputs-in-comparison-process",
-        "versions": {
-          "upstream": {
-            "testsExit": 0,
-            "tests": 19,
-            "demoExit": 0,
-            "transcriptExit": 0,
-            "transcriptSha256": "a29e69ef32ba3d507396e5175d7f9447a9e97d93cd2be5c414e1b990aef74919",
-            "transcriptEntries": 46
-          },
-          "chinese": {
-            "testsExit": 0,
-            "tests": 19,
-            "demoExit": 0,
-            "transcriptExit": 0,
-            "transcriptSha256": "a29e69ef32ba3d507396e5175d7f9447a9e97d93cd2be5c414e1b990aef74919",
-            "transcriptEntries": 46
-          }
-        },
-        "transcriptsEqual": true,
-        "wireExit": 0,
-        "translationFiles": 3
+        "name": "track-strict",
+        "exit": 0,
+        "log": ".git/zh-sync-20261006-batch07/track-strict.log"
+      },
+      {
+        "name": "whitespace",
+        "exit": 0,
+        "log": ".git/zh-sync-20261006-batch07/whitespace.log"
+      },
+      {
+        "name": "built-assessment-data",
+        "exit": 0,
+        "log": ".git/zh-sync-20261006-batch07/built-assessment-data.log"
       }
     ],
-    "figureLayouts": {
-      "mcpa-03-envelope": {
-        "runtime": "1664b3d8fb07d95f9e71022237ea10221836a1c9b15d38edea8808e2e5ebe41f",
-        "snippet": "919fdcb908257d4423e266170a6b02d1e59bfc4d31574760a8743a76d064f55f"
-      },
-      "mcpa-04-stateless-requests": {
-        "runtime": "56173955ac09bd79074af5c1285fbb2e9c541120ba0e288f52f8130057384e3a",
-        "snippet": "550ba26bc287e74ac8c10d20515a75e3af6f02dd8576bf03d80bfd5b6e9495b9"
-      },
-      "mcpa-05-era-matrix": {
-        "runtime": "7f867eda0b99971ad649e4725352df5a7f55811a059b231cd3d25246f57ece83",
-        "snippet": "ff40f1fd61da4dfbe6e09cb4516fffde3617995c158ec31e4321fd7c9cd9d18e"
-      },
-      "mcpa-06-topology": {
-        "runtime": "60f7b7bad10a07f4dfaaafe1dca433f40c302ea4182f0f194c8181d9ff473b60",
-        "snippet": "cb2a12ad9b5321b8b921d1306ef52593b6b886a1da760e38c3867d6bc42490f0"
-      },
-      "mcpa-07-discover": {
-        "runtime": "febfe58c71697b20356058b89ddc23d914ea48bc77187b2ce31b38a78c16d3c4",
-        "snippet": "373ea0b55f020b14498c76e165459564673230afc86c585f0066f2f79f67639a"
-      },
-      "mcpa-08-schema-contract": {
-        "runtime": "939ca4ebf83ccebb87f1f7e9092dfd4499127b1a561327b62bd3eb4a362d6c1a",
-        "snippet": "daf3b87d33fc6538a6e93c49528bec9ade91a456f85762d304ac348a12294483"
-      },
-      "mcpa-09-manifest-anatomy": {
-        "runtime": "ddc5c1fd0ad2767e4a778cef939fe22c4867b465aabc9a948e7eeca94af0561d",
-        "snippet": "f18de3327e4efc69a0b109419c0513149cabc0614093bc297f0840bcd08d431d"
-      },
-      "mcpa-10-interaction-flow": {
-        "runtime": "5b6f9db94901ee7af7128a41839b889257cd497584a9e37237f10bd5a09f98d2",
-        "snippet": "cf7af1bbd533184d3c2d68188ca2660ff5d5fc6789918d916ca2387dc99f83b6"
-      },
-      "mcpa-11-tool-call": {
-        "runtime": "5ee88106a405077e142cc9f90dfe40bc272f0389024db92eab233abe3ebc8c2c",
-        "snippet": "8c5701cf7374478d3d21d35900e4aa037e99cb8011955d70385735a671bb523c"
-      },
-      "mcpa-12-resource-read": {
-        "runtime": "29fbe4166925979c81c68a13a8a223bf8e8fdfc160d65e99b5f720ff3e67ca53",
-        "snippet": "a44724a1c82cc82ae2702192e771e5fd5d3b8e3b8e7d14a1eb42fdf262977579"
-      },
-      "mcpa-13-prompt-template": {
-        "runtime": "c127aff2b2e2dde55155f84d2fb3d1f23a56e45fd91bb3fbfe683fc29720b50d",
-        "snippet": "740ad551a9f31f7807626c821d32276d70fd29eb4193b33bda76ced3ae65d9b5"
-      },
-      "mcpa-14-mrtr": {
-        "runtime": "45152e19a720157f8d46ee26a42e7b7ee9643a957b153b6f760067846f0a5034",
-        "snippet": "8aaf648479755a7d55831380a9a61eb2ed514dc06ed12d939424aa5efa6aae2c"
-      },
-      "mcpa-15-deprecation-timeline": {
-        "runtime": "24aca2f03f3380e49544884314793b8d220ab81c5cb9409342a93824683ee08f",
-        "snippet": "9f013d6ca489ab3f8d536875d2572977d051c874ff21fa1e4f9f2ee5854fe86b"
-      },
-      "mcpa-16-subscription-stream": {
-        "runtime": "032fc802f9e4ebf4a279d4632e04e994df1f2592c9df4a1f07fd6a4cf855c653",
-        "snippet": "142d35c35dd6d513b4c9101576eae548639e581fe3abfe9ba1f793cbfce16594"
-      },
-      "mcpa-17-lifecycle": {
-        "runtime": "86a5fcbaccf6d20f15ef4d3c21f43e35c4e19eb8af6d4061e360c49929d37099",
-        "snippet": "7f77ef88e12724fe93c1ac7fda8059a0073d4ff6d27087846d0c4709b72fbd90"
-      },
-      "mcpa-18-error-taxonomy": {
-        "runtime": "c02c876385a5d5bf7c73d80b82468ca32c5ab8d9c7d3bd348b93c1c21ba05f85",
-        "snippet": "920b3a235a61ccaac9d03ae5718c1ffa9f90c628ee66c8e5d68a0231a76f6bb0"
-      },
-      "mcpa-19-transports": {
-        "runtime": "103d59283af1fbf3c8a83bc4bc807a4b93f4fffecf41894cf4ee23b30f7f8b52",
-        "snippet": "a5475c9f51d6097297f31a0787974d8fe6f27b99b4f382c5ae7c65dbbc0a3c10"
-      },
-      "mcpa-20-cache-freshness": {
-        "runtime": "b89d36e21c4c9ba704aa4b075ed479551cb70029f704d5803c99a2c8a0ede409",
-        "snippet": "bef5064c2706b5fe0dcbe0eb97471f5ba7607d4004e2566bd1cfd2112ea192b7"
-      },
-      "mcpa-21-task-states": {
-        "runtime": "675e2b14dc58f8dadb7f31dad5004b084bb8cf037b22f9e02c33f1eba0f36ae0",
-        "snippet": "1a1ba17cc1c0a57123f3af2a2c0c594a537818fb84a305d7176e00f0e49321d3"
-      },
-      "mcpa-22-trust-zones": {
-        "runtime": "c74c5fbca6a8b10edbcbf0306314657449fff74f8ac1d5893efb28b6c8644d03",
-        "snippet": "7e71d5887dddd9b2c5b653c9f6ac5b686b7ff4fa3162c5cd7379baa5dda84815"
-      },
-      "mcpa-23-oauth-flow": {
-        "runtime": "dd52a6bf0b8129e54cb577e479795803324e60f89351bab6235689a6e30352df",
-        "snippet": "ecc51703ed3d0505561bc64578e890af1c2f790271de7c45462aaffcc2cdfcf6"
-      },
-      "mcpa-24-registration-paths": {
-        "runtime": "34a4eb4d42018d1e14c5c78c2be2c0af3f30e5414c0a40a90cb4c208000cbffe",
-        "snippet": "a961cb2a0fca9dcfd68786497911d775decd5104b800aed0a69280a67c087c7e"
-      },
-      "mcpa-25-consent-gates": {
-        "runtime": "b3c1fc24d05f29edec6c34d53c0cbc36692595a9d72f290ffb1721afc7711e70",
-        "snippet": "600adc7719c3e6b8442880c07337cf6090e1b3041055a08d859f6d4b94e31fed"
-      },
-      "mcpa-26-attack-surface": {
-        "runtime": "dfc766b35e9e5eb3c6d7c072e83fae0d69ac17a94a3cfab49e7a63538d8423e6",
-        "snippet": "131456148ce58969dab0862eff3711da6f6d96120ba1d09a01ff43a4bf193f11"
-      },
-      "mcpa-27-trace-propagation": {
-        "runtime": "91d05f9ff57ae96adcd324ccf0fc0b64703ebe95ce072173d422ffef0222c214",
-        "snippet": "6bedbf91a347df2e61ea27e207a138b1a450c32e9c05732d5b531e48af5c2cf3"
-      },
-      "mcpa-28-roles-map": {
-        "runtime": "2da0eb0349a82eb34d5c4ccfad6d22df5806437986fccdfe025a616bed3a6ee9",
-        "snippet": "a823f6c76da37008359c633a64a3f462454f1c22d1eaad22824731b223fa4561"
-      },
-      "mcpa-29-use-case-matrix": {
-        "runtime": "1e21598bce1bc9621e9b55bbe0347e4ce56602d55dcc9bbf6827aab1b46bf352",
-        "snippet": "1436684d269f53bbeb680ce5532e6899f9839bb0469aeec62527159c94b923c2"
-      },
-      "mcpa-30-extension-negotiation": {
-        "runtime": "24cdecf83a2026f908c992d7795d9edf62e43d6af35c6c98e0ae758d7d997f38",
-        "snippet": "9d57cc5cb44fa579f302c7a0c3586c8574e471a66b6dd3c03350d99ace62d97f"
-      },
-      "mcpa-31-app-sandbox": {
-        "runtime": "78dab97b120bbbf30055a3c1ae54e66adaea9d6c83635147334d013a1940f3a3",
-        "snippet": "4f051289577790a3727e3cfeb08e082e2470f047a94bcd1129ff3c7b7340ce59"
-      },
-      "mcpa-32-registry-flow": {
-        "runtime": "cab75b632d3efe12992a68026da3ad7c0a3e4f51dde5e9d7980079998a1be38b",
-        "snippet": "92c7b2c7bd4873ef8451ee656489110b0c8af4e1634395d193d7ed8232ae15e8"
-      },
-      "mcpa-33-capstone-flow": {
-        "runtime": "eaebbce8c521a1f55f5bf6e4126d1c78fdc3c6ff1d7b9c56ae4f6e45cf00a5ea",
-        "snippet": "868679484c03c4014d9ba37db488efa4743e61d568a9ea7eaa10a5b21b61592a"
+    "translationNotes": [
+      {
+        "id": "diagnostic-stream-loss-retry-boundary",
+        "path": "certifications/mcpa/assessments/mcpa-f/diagnostic.json",
+        "questionId": "mcpa-f-diag-015",
+        "kind": "explicit-translator-clarification",
+        "note": "断流不证明操作未执行，重试需考虑幂等性、去重及副作用；保留答案键和选项顺序。",
+        "relatedQuestions": [
+          "mcpa-f-m3-022",
+          "mcpa-f-m3-034"
+        ]
       }
-    },
-    "sourceCommits": [
-      {
-        "commit": "99c92c649367f8db4ef200de6d83471bf1df4776",
-        "subject": "feat(mcpa/27): translate auditability and observability"
-      },
-      {
-        "commit": "43114710154f3b23c98d2c3e95ff61066c51d82a",
-        "subject": "feat(mcpa/28): translate roles and adoption into Chinese"
-      },
-      {
-        "commit": "ca184f5021ecfaeae04ad609d22dab7ea2e6e719",
-        "subject": "feat(mcpa/29): translate operational use cases into Chinese"
-      },
-      {
-        "commit": "c68b6dc3edcda410288fb0f0b73589b9cab0ef28",
-        "subject": "feat(mcpa/30): translate the extensions framework into Chinese"
-      },
-      {
-        "commit": "b31b65a4ddb891382c08edc77d054a3675f30ea7",
-        "subject": "feat(mcpa/31): translate MCP Apps into Chinese"
-      },
-      {
-        "commit": "ae7bf614423ef3abb0a82bf1d5f1966aaacd553d",
-        "subject": "feat(mcpa/32): translate registry and gateway guidance"
-      },
-      {
-        "commit": "b88b8441e1ed6cfcaafe83c7aec6c6458e903ffc",
-        "subject": "feat(mcpa/33): translate capstone readiness into Chinese"
-      },
-      {
-        "commit": "af469383aeacdbedd22a6c0c37e0e0bb12909e63",
-        "subject": "test(i18n): cover final MCPA lessons and empty lesson backlog"
-      }
-    ]
+    ],
+    "nextLesson": null
   },
   "knownUpstreamIssues": [
     {
@@ -1929,5 +1666,59 @@
       "notice": "上游第三题正确索引为第四项，但正文、原解析及测试支持第二项。题面及解析已提示，本轮保留索引和选项顺序，不将自动判分视为语义正确性证据。"
     }
   ],
-  "lastProgressDate": "2026-10-06"
+  "lastProgressDate": "2026-10-06",
+  "completedAssessments": [
+    "certifications/mcpa/assessments/mcpa-f/diagnostic.json",
+    "certifications/mcpa/assessments/mcpa-f/mock-01.json",
+    "certifications/mcpa/assessments/mcpa-f/mock-02.json",
+    "certifications/mcpa/assessments/mcpa-f/mock-03.json"
+  ],
+  "completedAssessmentFiles": [
+    {
+      "path": "certifications/mcpa/assessments/mcpa-f/diagnostic.json",
+      "upstreamSha256": "3402c24ff677b44d82d6c6f2824cac50d7927e592beb6eacdef3ad17369112b5",
+      "localizedSha256": "18f299cdfbc03f9ab6c09401310b6ca5986dcf2b4c33a1bea9410898541e1627",
+      "status": "translated",
+      "questions": 30
+    },
+    {
+      "path": "certifications/mcpa/assessments/mcpa-f/mock-01.json",
+      "upstreamSha256": "65c7f974bb8f3b37e3f3c139e73a8ba45a32fc4a0f758ffb491c4c742ab824f1",
+      "localizedSha256": "3550c20e7dae4bed1afd00b3941626c5ae71069efce1cbbdb6d3a3525f358390",
+      "status": "translated",
+      "questions": 60
+    },
+    {
+      "path": "certifications/mcpa/assessments/mcpa-f/mock-02.json",
+      "upstreamSha256": "76f3b97d3154dcdff59e7d6acb1c6dd7d55af93d7a6e8d18771911b3070bdddc",
+      "localizedSha256": "78106d91c51e196d1aa15ac77227fc24744f9b8f2b7ac32cbecf38260d2e0fca",
+      "status": "translated",
+      "questions": 60
+    },
+    {
+      "path": "certifications/mcpa/assessments/mcpa-f/mock-03.json",
+      "upstreamSha256": "f34b31dc1e59af9e48f56d7da23fe65d09099a67895b2f75f0cbcbeb218cb295",
+      "localizedSha256": "c75ce3cb84cb3423622162736ed5f30cf6f22197910b1d49e5e9ba7bef05a5d4",
+      "status": "translated",
+      "questions": 60
+    }
+  ],
+  "completedAssessmentQuestions": 210,
+  "completedSupportFiles": [
+    {
+      "path": "certifications/mcpa/tracks/mcpa-f.json",
+      "upstreamSha256": "abf60571e60df92aded328337d3b1ff4e952d4bf86ef6b292d3069452f590855",
+      "previousLocalizedSha256": "01b90ae68b3689dab22a3793c7c00790659a33158a96dc47cac716294ce43198",
+      "localizedSha256": "dac95a6c00d1550f1516551a2b6007e462bb330cfe66cfb4863059185e230319",
+      "status": "partially-translated",
+      "completedFields": [
+        "domains.name",
+        "domains.objectives",
+        "deepDives.label",
+        "deepDives.reason",
+        "assessments.title"
+      ],
+      "remainingScope": "部分考试展示枚举、说明材料及导师工作流不属于本批验收范围"
+    }
+  ]
 }
