@@ -1,4 +1,20 @@
-## 当前续接位置：2026-10-06，第 14 批
+## 当前续接位置：2026-10-06，第 15 批
+
+固定上游 c02ca08d，四项目一批。内容进度 22/48，剩余 26 项。1033 条内容哈希记录（实践项目 816 条），原 875 条未变。MCPA 34 课与 210 道评估题保持此前版本。
+
+本批完成 local-model-eval-harness、mcp-at-scale、meeting-notes-to-actions、memory-server：25 篇完整文档、10 份起始提示、17 个实际交互图；82 个源文件发生汉化变化，24 份原始媒体不改写。
+
+全站及项目严格构建、466 项 Node、209 项 Python 回归通过。两版必需阶段测试各 128 项，零跳过；30 情景、60 次 CLI 对照通过。错误堆栈分别保留并比较明确异常，不宣称所有 stderr 字节相同。另有四次实际回环记录请求；真实延迟不改写。
+
+八个新建学习者工作区验证了预期失败与重新初始化保留修改，包括上批四个待补验项目，对应缺口已关闭。可选 MCP SDK 缺失使两项目严格可选验证失败；Strands／LangChain、视觉及中文录屏继续待办。MCP 图的资源数量估算和实际候选范围不同；记忆纯中文检索无非零分数，均有可见说明。
+
+先读[第 15 批报告](UPSTREAM_SYNC_2026-10-06_BATCH15.md)、[完整执行证据](validation/2026-10-06-batch15.json)和 i18n/zh-upstream-sync.json。旧隔离报告 worktree 的暂存删除保持原状。
+
+下一批：multi-agent-code-review-panel、postmortem-writer、pr-review-reporter、prompt-regression-tester。入口 `projects/multi-agent-code-review-panel/README.md`。没有推送或部署；主工作区只应留下四份预期构建差异。
+
+---
+
+## 历史续接位置：2026-10-06，第 14 批
 
 固定上游 c02ca08d，每批四个实践项目。内容进度 18/48，剩余 30 项。875 条内容文件记录已核对，其中实践项目 658 条；此前 727 条全部未变。MCPA 34 课和 210 道评估题保持原版本。
 

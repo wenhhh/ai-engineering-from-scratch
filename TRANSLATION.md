@@ -1,6 +1,14 @@
 # 全量中文翻译说明
 
-## 当前接续状态：2026-10-06 第 13 批，四个证据与任务项目
+## 当前接续状态：2026-10-06 第 15 批，评估与持久化工作流
+
+本批四项目内容汉化完成：local-model-eval-harness、mcp-at-scale、meeting-notes-to-actions、memory-server。累计 22 个实践项目，剩余 26 个；1033 条内容文件记录中包含保留的程序、测试和媒体，不能全部计为译文。
+
+466 项 Node、209 项 Python 回归通过；两版各 128 项必需阶段测试，60 次 CLI 对照。可选 MCP 客户端因缺依赖未验证；图表范围、中文检索、单写入进程及浏览器视觉边界均单独说明。上批四项学习者初始化／修改保留检查已补验并更新待办。
+
+下一批为 multi-agent-code-review-panel、postmortem-writer、pr-review-reporter、prompt-regression-tester，入口 `projects/multi-agent-code-review-panel/README.md`。详见[第 15 批报告](docs/UPSTREAM_SYNC_2026-10-06_BATCH15.md)、[执行证据](docs/validation/2026-10-06-batch15.json)和同步清单。没有推送或部署；下方均为历史记录。
+
+## 历史接续状态：2026-10-06 第 13 批，四个证据与任务项目
 
 本批完成 doc-qa-with-citations、document-extraction-desk、durable-agent-jobs、feedback-theme-board 的主体文字及适用展示内容。累计 14 个项目已译，34 项待处理；30 份文档、16 个实际交互图及代码说明已登记，文件记录累计 727 条，此前 585 条未变。
 
