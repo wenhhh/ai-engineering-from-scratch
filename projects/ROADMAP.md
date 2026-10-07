@@ -1,1291 +1,1291 @@
-# Project roadmap
+# 实践项目规划
 
-The catalog contains **100 projects: 48 ready to build and 52 planned**. The plans below describe future work; they do not have runnable stages, completion tests or certificates yet.
+目录共包含 **100 个项目：48 个可构建、52 个规划中**。下列规划描述未来工作，尚无可运行阶段、完成测试或完成证明。
 
-`roadmap.json` is the catalog source of truth. These briefs give each plan a concrete deliverable, a starting path through existing projects and four proposed milestones. Milestones can expand into four to eight tested stages during implementation. No delivery dates are promised.
+`roadmap.json` 是目录的权威数据源。每份简介提供具体交付物、通过已有项目入门的路径，以及四个拟议里程碑。实现时可将里程碑展开为四至八个带测试的阶段。不承诺交付日期。
 
-| Level | Ready | Planned | Total |
+| 级别 | 可构建 | 规划中 | 合计 |
 |---|---:|---:|---:|
-| 1. Starter | 7 | 6 | 13 |
-| 2. Builder | 15 | 15 | 30 |
-| 3. Engineer | 16 | 13 | 29 |
-| 4. Systems | 7 | 14 | 21 |
-| 5. Frontier | 3 | 4 | 7 |
+| 1. 入门 | 7 | 6 | 13 |
+| 2. 构建 | 15 | 15 | 30 |
+| 3. 工程 | 16 | 13 | 29 |
+| 4. 系统 | 7 | 14 | 21 |
+| 5. 前沿 | 3 | 4 | 7 |
 
-## Build order
+## 构建顺序
 
-Start with a project at your level and complete its linked prerequisites. Links identify whether a prerequisite is ready or also planned. Starter plans with no project prerequisite assume basic familiarity with their chosen language. Every future implementation should first produce a useful result on an authored local fixture, then explain one visible failure, and finally add a reusable export or adapter. External SDK and provider checks stay explicit.
+选择适合当前水平的项目，先完成链接指向的先修项目。链接注明先修项目是已可构建还是同样处于规划中。没有先修项目的入门规划，默认学习者熟悉所选语言的基础。每项未来实现都应先在原创本地夹具上产生实用结果，再解释一个可见失败，最后添加可复用导出或适配器。外部 SDK 和服务商验证仍需明确说明。
 
-Each brief defines its own task and acceptance boundary. During implementation, add original fixtures, a held-out case, source-backed explanations, an editable mechanism figure and a recording of the real output. Reference links describe protocols and formats, not evidence that the planned tool is already implemented.
+每份简介定义独立任务和验收边界。实现时应添加原创夹具、留出用例、有来源支持的讲解、可编辑机制图，以及真实输出录屏。参考链接用于说明协议和格式，不能据此认定规划工具已经实现。
 
-## Level 1: Starter
+## 第 1 级：入门
 
 <a id="bookmark-path-organizer"></a>
 
-### Bookmark Path Organizer
+### 书签阅读路径整理器
 
-Help a reader recover a useful collection from an exported bookmark pile. Normalize URLs conservatively, merge exact duplicates, score user-defined topics from saved titles and notes, and export an editable reading path as HTML and JSON.
+帮助读者从导出的杂乱书签中整理出实用集合。审慎规范化 URL，合并完全重复的链接，根据已保存的标题和笔记为用户定义的主题评分，再将可编辑的阅读路径导出为 HTML 和 JSON。
 
-**Distinct focus:** Semantic Notes Search retrieves passages; this organizes link collections and produces an ordered reading artifact.
+**独立重点：** 语义笔记检索用于查找段落；本项目整理链接集合，生成有顺序的阅读交付物。
 
-**First demo to build:** Turn twelve authored links about community mapping into a short beginner reading path with duplicate explanations.
+**首个待实现演示：** 将十二条原创社区制图链接整理成简短的入门阅读路径，并解释重复项。
 
 **Languages:** TypeScript
 
-**Deliverable:** A standalone reading-path page and bookmarks.json with retained original URLs
+**交付物：** 独立阅读路径页面，以及保留原始 URL 的 bookmarks.json
 
-**Builds on:** None; begin with the basics of the selected language.
+**先修项目：** 无；从所选语言基础开始。
 
-Proposed milestones:
+拟议里程碑：
 
-1. Import bookmarks with their original hierarchy
-2. Normalize links and explain duplicate groups
-3. Rank topics and assemble a reading path
-4. Export an editable collection and progress file
+1. 导入书签并保留原层级
+2. 规范化链接并解释重复组
+3. 为主题排序并组装阅读路径
+4. 导出可编辑集合和进度文件
 
 <a id="csv-repair-workbench"></a>
 
-### CSV Repair Workbench
+### CSV 修复工作台
 
-Help a spreadsheet owner repair inconsistent labels, dates and missing values through an explicit sequence of transformations. Preview every changed cell, keep ambiguous cases for review, and export a cleaned CSV with a reusable transformation recipe and HTML comparison.
+帮助表格所有者通过明确的变换顺序，修复不一致的标签、日期和缺失值。预览每个被修改的单元格，将含糊情况留待审阅，再导出清理后的 CSV、可复用的变换配方和 HTML 对照页。
 
-**Distinct focus:** CSV Question Workbench queries a table; this project creates a reviewed, replayable data-cleaning workflow.
+**独立重点：** CSV 问答工作台用于查询表格；本项目构建经过审阅、可以重放的数据清理流程。
 
-**First demo to build:** Normalize three spellings of a community garden location while preserving two ambiguous dates for review.
+**首个待实现演示：** 统一社区花园位置的三种拼写，同时保留两个含义不明的日期供审阅。
 
 **Languages:** Python
 
-**Deliverable:** cleaned.csv, recipe.json and a cell-level HTML before/after report
+**交付物：** cleaned.csv、recipe.json 和单元格级 HTML 前后对照报告
 
-**Builds on:** None; begin with the basics of the selected language.
+**先修项目：** 无；从所选语言基础开始。
 
-Proposed milestones:
+拟议里程碑：
 
-1. Profile columns and retain original cells
-2. Propose explicit normalization rules
-3. Preview changes and review ambiguous values
-4. Export a reusable repair recipe and cleaned table
+1. 分析各列并保留原始单元格
+2. 提出明确的规范化规则
+3. 预览变化并审阅含糊值
+4. 导出可复用的修复配方和清理后的表格
 
 <a id="download-folder-sort-desk"></a>
 
-### Download Folder Sort Desk
+### 下载目录整理台
 
-Help someone organize local downloads by combining file metadata, content hashes and an explainable category score. Generate collision-free destination proposals and duplicate groups, then export an HTML review desk and a JSON move plan that another file manager can consume.
+结合文件元数据、内容哈希和可解释的类别评分，帮助用户整理本地下载。生成无冲突的目标路径建议和重复文件组，再导出 HTML 审阅台及其他文件管理器可读取的 JSON 移动计划。
 
-**Distinct focus:** Inbox Triage Desk works with message threads and replies; this handles local file identity, duplicate content and destination planning.
+**独立重点：** 邮件分流审阅台处理邮件线程和回复；本项目处理本地文件标识、重复内容与目标路径规划。
 
-**First demo to build:** Organize an authored folder of workshop handouts, images and duplicate attachments into an inspectable plan.
+**首个待实现演示：** 将原创示例目录中的活动讲义、图片和重复附件整理成可检查的计划。
 
 **Languages:** Python
 
-**Deliverable:** A searchable HTML filing plan, duplicate groups and moves.json
+**交付物：** 可搜索的 HTML 归档计划、重复组和 moves.json
 
-**Builds on:** None; begin with the basics of the selected language.
+**先修项目：** 无；从所选语言基础开始。
 
-Proposed milestones:
+拟议里程碑：
 
-1. Inventory files and compute content identities
-2. Score categories from visible file features
-3. Plan destinations and surface naming conflicts
-4. Export a reviewed filing plan for a file manager
+1. 清点文件并计算内容标识
+2. 根据可见文件特征为类别评分
+3. 规划目标位置并显示命名冲突
+4. 导出经审阅、可供文件管理器使用的归档计划
 
 <a id="glossary-hovercard-publisher"></a>
 
-### Glossary Hovercard Publisher
+### 术语悬浮卡片发布器
 
-Help an educator add contextual definitions to existing lesson HTML using a reviewed glossary and longest-phrase matching. Preserve code and links, support keyboard-accessible definitions, and export a standalone annotated lesson with a reusable glossary file.
+使用经过审阅的术语表和最长短语匹配，帮助教育者在现有课程 HTML 中加入上下文定义。保留代码与链接，让定义支持键盘访问，并导出独立的注释课程及可复用术语表文件。
 
-**Distinct focus:** Source-Grounded Study Coach schedules practice; this improves comprehension inside an existing reading surface.
+**独立重点：** 基于来源证据的学习教练安排练习；本项目帮助读者理解当前阅读页面中的内容。
 
-**First demo to build:** Add five original mapping definitions to a short lesson while leaving its code example untouched.
+**首个待实现演示：** 在简短课程中加入五条原创制图术语定义，保持代码示例不变。
 
 **Languages:** TypeScript
 
-**Deliverable:** An annotated HTML lesson, glossary.json and a term-coverage report
+**交付物：** 带注释的 HTML 课程、glossary.json 和术语覆盖报告
 
-**Builds on:** None; begin with the basics of the selected language.
+**先修项目：** 无；从所选语言基础开始。
 
-Proposed milestones:
+拟议里程碑：
 
-1. Validate terms, aliases and original definitions
-2. Match phrases inside eligible text nodes
-3. Render accessible definitions in context
-4. Export the lesson and a reusable glossary bundle
+1. 校验术语、别名和原创定义
+2. 在符合条件的文本节点中匹配短语
+3. 在上下文中渲染可访问的定义
+4. 导出课程和可复用术语表包
 
 <a id="photo-burst-contact-sheet"></a>
 
-### Photo Burst Contact Sheet
+### 连拍照片对照表
 
-Help a creator review repeated shots by computing simple pixel fingerprints and an inspectable sharpness measure. Group candidate duplicates, preserve the photographer's final choice, and export a contact sheet plus a selection manifest for an editor.
+计算简单的像素指纹和可检查的清晰度指标，帮助创作者审阅重复照片。对可能重复的图片分组，保留摄影者的最终选择，并导出缩略图对照表和编辑器可用的选择清单。
 
-**Distinct focus:** Visual Evidence Library searches supplied text regions; this compares actual image pixels for photo selection.
+**独立重点：** 视觉证据库搜索已提供的文本区域；本项目比较实际图像像素，辅助照片选择。
 
-**First demo to build:** Group original geometric scene images with blur, crop and exposure variations while leaving a different scene separate.
+**首个待实现演示：** 将具有模糊、裁切和曝光变化的原创几何场景图片分组，同时把不同场景单独保留。
 
 **Languages:** Python
 
-**Deliverable:** HTML and PNG contact sheets, similarity explanations and selections.json
+**交付物：** HTML 与 PNG 缩略图对照表、相似度说明和 selections.json
 
-**Builds on:** None; begin with the basics of the selected language.
+**先修项目：** 无；从所选语言基础开始。
 
-Proposed milestones:
+拟议里程碑：
 
-1. Decode images and preserve source dimensions
-2. Compute pixel fingerprints and sharpness measures
-3. Group similar shots for manual selection
-4. Export a contact sheet and editor selection manifest
+1. 解码图片并保留来源尺寸
+2. 计算像素指纹和清晰度指标
+3. 对相似照片分组供人工选择
+4. 导出缩略图对照表及编辑器选择清单
 
 <a id="vocabulary-autocomplete-pad"></a>
 
-### Vocabulary Autocomplete Pad
+### 词汇自动补全编辑器
 
-Help a writer reuse their own terminology with a small local autocomplete model built from token counts, prefixes and short word histories. Show the evidence behind each suggestion and export an interactive writing pad plus a portable vocabulary model for another editor.
+通过词元计数、前缀和短词序列建立小型本地自动补全模型，帮助写作者复用自己的术语。展示每条建议的依据，导出交互式写作页面，以及其他编辑器可用的便携词汇模型。
 
-**Distinct focus:** Semantic Notes Search returns documents; this learns conditional next-word suggestions for a text input.
+**独立重点：** 语义笔记检索返回文档；本项目为文本输入学习带条件的下一词建议。
 
-**First demo to build:** Teach the pad a fictional garden club's vocabulary and inspect why a two-word continuation appears.
+**首个待实现演示：** 让编辑器学习虚构园艺社团的词汇，检查为何出现某个双词续写建议。
 
 **Languages:** TypeScript
 
-**Deliverable:** A local autocomplete writing page and vocabulary-model.json
+**交付物：** 本地自动补全写作页面和 vocabulary-model.json
 
-**Builds on:** None; begin with the basics of the selected language.
+**先修项目：** 无；从所选语言基础开始。
 
-Proposed milestones:
+拟议里程碑：
 
-1. Tokenize an authored corpus and count word histories
-2. Rank prefix and next-word candidates
-3. Accept suggestions in a local writing pad
-4. Export the learned model and editor-facing suggestion function
+1. 对原创语料分词并统计词序列
+2. 为前缀和下一词候选排序
+3. 在本地写作页面中接受建议
+4. 导出学习所得模型及面向编辑器的建议函数
 
-## Level 2: Builder
+## 第 2 级：构建
 
 <a id="api-tutorial-runner"></a>
 
-### API Tutorial Runner
+### API 教程运行器
 
-Help a documentation author verify a sequence of HTTP examples. Parse explicit request blocks, substitute only declared variables from prior responses, and run against a local fixture or an opted-in test endpoint. Produce a source-linked report that exposes stale examples and lets an assistant propose a reviewed correction.
+帮助文档作者验证一组 HTTP 示例。解析明确的请求块，仅替换此前响应中已声明的变量，并对本地夹具或明确选用的测试端点执行请求。生成关联来源的报告，找出过期示例，并允许助手提出待审阅的修正建议。
 
-**Distinct focus:** MCP Tool Discovery imports endpoint descriptions; this executes an ordered tutorial with response variables and source-linked assertions.
+**独立重点：** MCP 工具发现工作台导入端点描述；本项目执行有顺序的教程，处理响应变量及关联来源的断言。
 
-**First demo to build:** Replay a fictional lending API tutorial and identify the first request broken by an outdated field name.
+**首个待实现演示：** 重放虚构借阅 API 教程，定位因过期字段名而失败的第一个请求。
 
 **Languages:** TypeScript
 
-**Deliverable:** Replayable request manifest, JUnit results and annotated tutorial HTML
+**交付物：** 可重放的请求清单、JUnit 结果和带注释的教程 HTML
 
-**Builds on:** [JSON Schema Output Guard](json-schema-output-guard/)
+**先修项目：** [JSON 结构输出守卫（JSON Schema Output Guard）](json-schema-output-guard/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Extract explicit requests from an authored tutorial
-2. Resolve typed variables across steps
-3. Run bounded requests against a test service
-4. Export source-linked failures and correction proposals
+1. 从原创教程提取明确的请求
+2. 跨步骤解析带类型的变量
+3. 向测试服务执行有界请求
+4. 导出关联来源的失败记录和修正建议
 
 <a id="catalog-record-linker"></a>
 
-### Catalog Record Linker
+### 目录记录关联器
 
-Help a librarian or organizer reconcile inconsistent item records from two CSV exports. Generate candidate pairs using normalized fields and token similarity, collect explicit match decisions, and export a source-preserving crosswalk and reviewed merged catalog.
+帮助图书管理员或组织者核对两份 CSV 导出中不一致的物品记录。利用规范化字段和词元相似度生成候选配对，收集明确的匹配决策，并导出保留来源的对应表及经审阅的合并目录。
 
-**Distinct focus:** CSV Repair Workbench transforms individual cells; this resolves entity identity across separate collections.
+**独立重点：** CSV 修复工作台变换单个单元格；本项目判断不同集合中的实体是否为同一对象。
 
-**First demo to build:** Link differently named items in two original lending-library catalogs and preserve a near-match as a separate item.
+**首个待实现演示：** 关联两份原创借阅目录中名称不同的物品，同时把一个近似匹配项保留为独立物品。
 
 **Languages:** Python
 
-**Deliverable:** An HTML pair-review queue, crosswalk.csv and merged-catalog.json
+**交付物：** HTML 配对审阅队列、crosswalk.csv 和 merged-catalog.json
 
-**Builds on:** [CSV Repair Workbench](#csv-repair-workbench) (planned)
+**先修项目：** [CSV 修复工作台](#csv-repair-workbench)（规划中）
 
-Proposed milestones:
+拟议里程碑：
 
-1. Import two catalogs with stable source identifiers
-2. Generate candidate pairs and explain similarity
-3. Review matches and resolve conflicting fields
-4. Export the crosswalk and merged catalog
+1. 导入两份目录并保留稳定来源标识
+2. 生成候选配对并解释相似度
+3. 审阅匹配并解决字段冲突
+4. 导出对应表和合并目录
 
 <a id="chart-storyboard-builder"></a>
 
-### Chart Storyboard Builder
+### 图表分镜构建器
 
-Help a community organizer explain a small dataset by selecting explicit aggregations and chart forms from column roles. Tie each annotation to the plotted values, expose missing data and axis choices, and export an SVG chart sequence with HTML and machine-readable chart specifications.
+帮助社区组织者根据各列的作用选择明确的聚合方式和图表形式，以解释小型数据集。每条注释都关联实际绘制值，展示缺失数据及坐标轴选择，再导出 SVG 图表序列、HTML 和机器可读的图表规范。
 
-**Distinct focus:** CSV Question Workbench answers with a query and table; this teaches visual encoding, annotation grounding and portable chart publication.
+**独立重点：** CSV 问答工作台通过查询和表格回答问题；本项目讲授视觉编码、注释依据和可移植图表发布。
 
-**First demo to build:** Explain an authored repair-event attendance dataset with two charts and reveal how a missing week changes the story.
+**首个待实现演示：** 使用两张图解释原创维修活动出席数据，并展示缺失一周数据如何改变叙述。
 
 **Languages:** Python
 
-**Deliverable:** SVG charts, a standalone HTML storyboard and chart-specs.json
+**交付物：** SVG 图表、独立 HTML 分镜和 chart-specs.json
 
-**Builds on:** [CSV Question Workbench](csv-sql-question-workbench/)
+**先修项目：** [CSV 问答工作台（CSV Question Workbench）](csv-sql-question-workbench/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Profile columns and declare their roles and units
-2. Compute aggregates and choose a chart grammar
-3. Attach annotations to the actual plotted values
-4. Export an accessible visual storyboard and data receipt
+1. 分析各列并声明其作用与单位
+2. 计算聚合并选择图表语法
+3. 将注释关联到实际绘制值
+4. 导出可访问的可视化分镜和数据凭据
 
 <a id="configuration-drift-explainer"></a>
 
-### Configuration Drift Explainer
+### 配置差异解释器
 
-Help a developer compare declared defaults, environment overrides and observed JSON configuration. Preserve precedence and redaction rules, expose shadowed values, and attach every explanation to its source file or variable name. Export a drift report that an assistant can consume without receiving secret values.
+帮助开发者比较声明的默认值、环境覆盖值和实际观察到的 JSON 配置。保留优先级与脱敏规则，指出被覆盖的值，并将每项解释关联到来源文件或变量名。导出的配置差异报告可供助手使用，无需向其提供密钥值。
 
-**Distinct focus:** JSON Schema Output Guard checks data shape; this explains effective values through layered precedence and environment drift.
+**独立重点：** JSON 结构输出守卫检查数据结构；本项目通过分层优先级和环境差异解释最终生效值。
 
-**First demo to build:** Compare two authored environments and reveal a stale override that shadows the shared timeout setting.
+**首个待实现演示：** 比较两个原创环境，找出遮蔽共享超时设置的过期覆盖项。
 
 **Languages:** Go
 
-**Deliverable:** Redacted configuration diff and precedence evidence JSON
+**交付物：** 脱敏配置差异和优先级证据 JSON
 
-**Builds on:** [JSON Schema Output Guard](json-schema-output-guard/)
+**先修项目：** [JSON 结构输出守卫（JSON Schema Output Guard）](json-schema-output-guard/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Load named configuration layers
-2. Resolve precedence with provenance
-3. Compare expected and observed effective values
-4. Export a redacted explanation and CI result
+1. 加载具名配置层
+2. 按优先级解析值并保留来源
+3. 比较预期与实际生效值
+4. 导出脱敏解释和 CI 结果
 
 <a id="dependency-upgrade-impact-map"></a>
 
-### Dependency Upgrade Impact Map
+### 依赖升级影响图
 
-Help a maintainer review an upgrade using supplied before/after API signatures and a bounded source parser. Map changed symbols to actual call sites, distinguish confirmed incompatibilities from unresolved uses, and emit a targeted test checklist. An optional model can explain evidence but cannot invent removed APIs.
+使用提供的升级前后 API 签名和范围受限的源码解析器，帮助维护者审阅依赖升级。将变更符号关联到实际调用位置，区分已确认的不兼容与无法判定的用法，并输出定向测试清单。可选模型可以解释证据，但不能虚构被移除的 API。
 
-**Distinct focus:** PR Review Reporter checks changed lines; this connects old and new dependency contracts to call sites throughout a repository.
+**独立重点：** PR 评审报告器检查变更行；本项目将新旧依赖契约关联到整个仓库中的调用位置。
 
-**First demo to build:** Change an authored library signature and identify two affected callers plus one unresolved dynamic call.
+**首个待实现演示：** 修改原创库的函数签名，找出两个受影响的调用方，并保留一个无法解析的动态调用。
 
 **Languages:** Python, TypeScript
 
-**Deliverable:** Call-site impact graph, SARIF findings and targeted test checklist
+**交付物：** 调用位置影响图、SARIF 问题记录和定向测试清单
 
-**Builds on:** [PR Review Reporter](pr-review-reporter/)
+**先修项目：** [PR 评审报告器（PR Review Reporter）](pr-review-reporter/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Read supplied old and new API contracts
-2. Index supported import and call-site forms
-3. Link changed signatures to affected code
-4. Export findings with unresolved cases visible
+1. 读取提供的新旧 API 契约
+2. 索引支持的导入与调用形式
+3. 将变化的签名关联到受影响代码
+4. 导出问题并明确列出无法判定的情况
 
 <a id="diagram-reading-companion"></a>
 
-### Diagram Reading Companion
+### 图解阅读助手
 
-Help an educator turn an authored SVG diagram and an explicit node-edge manifest into a keyboard-navigable explanation. Check that referenced nodes exist, expose branches and cycles, let the author review the reading order, and export an accessible HTML walkthrough plus graph JSON.
+帮助教育者将原创 SVG 图解和明确的节点—边清单转成可用键盘浏览的说明。检查引用节点是否存在，显示分支和循环，让作者审阅阅读顺序，并导出可访问的 HTML 导览和图结构 JSON。
 
-**Distinct focus:** Visual Evidence Library indexes text rectangles; this works with explicitly declared diagram relationships and reading order.
+**独立重点：** 视觉证据库索引文本矩形；本项目处理明确声明的图解关系和阅读顺序。
 
-**First demo to build:** Navigate an original seed-exchange process diagram and reveal a branch that a linear paragraph would omit.
+**首个待实现演示：** 浏览原创种子交换流程图，指出线性段落可能遗漏的分支。
 
 **Languages:** TypeScript
 
-**Deliverable:** A navigable HTML diagram walkthrough and a reviewed graph manifest
+**交付物：** 可导航的 HTML 图解导览及经审阅的图结构清单
 
-**Builds on:** [Glossary Hovercard Publisher](#glossary-hovercard-publisher) (planned)
+**先修项目：** [术语悬浮卡片发布器](#glossary-hovercard-publisher)（规划中）
 
-Proposed milestones:
+拟议里程碑：
 
-1. Load an SVG and validate its declared nodes and edges
-2. Compute branches, cycles and candidate reading order
-3. Review explanations beside highlighted diagram parts
-4. Export the navigable walkthrough and graph data
+1. 加载 SVG 并校验声明的节点与边
+2. 计算分支、循环和候选阅读顺序
+3. 在高亮图解部件旁审阅说明
+4. 导出可导航的导览和图结构数据
 
-Primary references: [Reference 1](https://svgwg.org/svg2-draft/struct.html).
+权威参考资料： [参考资料 1](https://svgwg.org/svg2-draft/struct.html).
 
 <a id="field-notes-map-builder"></a>
 
-### Field Notes Map Builder
+### 实地笔记地图构建器
 
-Help a community mapping group explore observations supplied as coordinates, notes and optional photos. Validate locations, group nearby records using an explicit distance rule, preserve original observations during review, and export GeoJSON with a standalone map and observation table.
+帮助社区制图小组探索用户提供的坐标、笔记及可选照片。校验位置，使用明确的距离规则对相邻记录分组，在审阅中保留原始观察记录，再导出 GeoJSON、独立地图和观察记录表。
 
-**Distinct focus:** Visual Evidence Library locates text inside images; this organizes supplied geographic observations and produces a mapping interchange artifact.
+**独立重点：** 视觉证据库定位图片内的文字；本项目组织用户提供的地理观察记录，输出可用于地图交换的交付物。
 
-**First demo to build:** Map authored bench and shade observations, then inspect why two nearby records are grouped without merging their evidence.
+**首个待实现演示：** 将原创长椅与遮阴观察记录绘制到地图上，检查为何两条近邻记录被分为一组，同时不合并其证据。
 
 **Languages:** TypeScript
 
-**Deliverable:** A GeoJSON FeatureCollection, a standalone HTML map and reviewed observation groups
+**交付物：** GeoJSON FeatureCollection、独立 HTML 地图及经审阅的观察记录组
 
-**Builds on:** [CSV Repair Workbench](#csv-repair-workbench) (planned)
+**先修项目：** [CSV 修复工作台](#csv-repair-workbench)（规划中）
 
-Proposed milestones:
+拟议里程碑：
 
-1. Import coordinates, timestamps and observation evidence
-2. Compute distances and explain nearby-record groups
-3. Review the map alongside the original observations
-4. Export GeoJSON and a portable map report
+1. 导入坐标、时间戳和观察证据
+2. 计算距离并解释近邻记录分组
+3. 对照原始观察记录审阅地图
+4. 导出 GeoJSON 和可移植地图报告
 
-Primary references: [Reference 1](https://www.rfc-editor.org/rfc/rfc7946).
+权威参考资料： [参考资料 1](https://www.rfc-editor.org/rfc/rfc7946).
 
 <a id="gesture-shortcut-pad"></a>
 
-### Gesture Shortcut Pad
+### 手势快捷操作面板
 
-Help a presenter or educator control a local practice application with a few self-recorded gestures. Normalize pointer strokes, compare them with an explicit sequence-distance algorithm, expose uncertain matches, and export a portable gesture profile plus a small browser integration demo.
+帮助演示者或教育者用少量自行录制的手势控制本地练习应用。规范化指针笔画，使用明确的序列距离算法比较，显示不确定的匹配，并导出可移植手势配置及小型浏览器集成演示。
 
-**Distinct focus:** Desktop Control executes coordinate actions; this learns labels from pointer gestures and integrates them into a local application.
+**独立重点：** 桌面控制执行坐标操作；本项目从指针手势学习标签，并将其接入本地应用。
 
-**First demo to build:** Draw three original gesture classes to navigate a fictional slide deck and inspect an ambiguous stroke.
+**首个待实现演示：** 绘制三类原创手势来浏览虚构幻灯片，并检查一条含糊笔画。
 
 **Languages:** TypeScript
 
-**Deliverable:** An interactive gesture pad, gesture-profile.json and label events for another browser app
+**交付物：** 交互式手势面板、gesture-profile.json，以及供其他浏览器应用使用的标签事件
 
-**Builds on:** None; begin with the basics of the selected language.
+**先修项目：** 无；从所选语言基础开始。
 
-Proposed milestones:
+拟议里程碑：
 
-1. Capture and normalize original pointer strokes
-2. Compare strokes with an inspectable distance function
-3. Review uncertain matches and add better examples
-4. Export the gesture profile and demonstrate app integration
+1. 采集并规范化原创指针笔画
+2. 用可检查的距离函数比较笔画
+3. 审阅不确定匹配并补充更好的示例
+4. 导出手势配置并演示应用集成
 
 <a id="infrastructure-plan-explainer"></a>
 
-### Infrastructure Plan Explainer
+### 基础设施计划解释器
 
-Read a saved Terraform plan JSON for a developer reviewing a proposed change. Preserve unknown and sensitive-value markers, separate replacement from in-place updates, and trace declared dependencies. Produce a review brief whose explanations link to exact plan addresses; never apply the plan.
+为审阅拟议变更的开发者读取已保存的 Terraform 计划 JSON。保留未知值和敏感值标记，区分替换与原地更新，并追踪声明的依赖。生成审阅简报，每项解释都关联精确的计划地址；绝不应用该计划。
 
-**Distinct focus:** Cloud Agent reads runtime state; this explains proposed infrastructure changes and values that cannot yet be known.
+**独立重点：** 云端智能体读取运行状态；本项目解释拟议基础设施变更，以及尚无法得知的值。
 
-**First demo to build:** Inspect a plan that replaces a service dependency while one computed endpoint remains unknown.
+**首个待实现演示：** 检查一份会替换服务依赖的计划，其中一个计算得到的端点仍为未知值。
 
 **Languages:** Python
 
-**Deliverable:** Markdown change brief and JSON resource-impact graph
+**交付物：** Markdown 变更简报和 JSON 资源影响图
 
-**Builds on:** [JSON Schema Output Guard](json-schema-output-guard/)
+**先修项目：** [JSON 结构输出守卫（JSON Schema Output Guard）](json-schema-output-guard/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Load a versioned plan without exposing sensitive values
-2. Classify create, update, replace and delete actions
-3. Trace declared dependencies and unknown outcomes
-4. Export address-linked review explanations
+1. 加载带版本的计划且不暴露敏感值
+2. 区分创建、更新、替换和删除操作
+3. 追踪声明的依赖与未知结果
+4. 导出关联资源地址的审阅说明
 
-Primary references: [Reference 1](https://developer.hashicorp.com/terraform/internals/json-format).
+权威参考资料： [参考资料 1](https://developer.hashicorp.com/terraform/internals/json-format).
 
 <a id="log-volume-reduction-lab"></a>
 
-### Log Volume Reduction Lab
+### 日志减量实验室
 
-Help an engineer build compact log context for an assistant. Learn bounded template grouping, counts and representative examples, then compare uniform and rarity-aware sampling on authored failure fixtures. Export compressed JSONL and a coverage report showing which important events were lost.
+帮助工程师为助手构建紧凑的日志上下文。学习有界模板分组、计数和代表性样例，再使用原创故障夹具比较均匀采样与稀有事件感知采样。导出压缩的 JSONL 和覆盖报告，指出丢失了哪些重要事件。
 
-**Distinct focus:** Agent Trace Debugger analyzes structured spans; this compresses repetitive log text and measures loss of rare diagnostic events.
+**独立重点：** 智能体追踪调试器分析结构化跨度；本项目压缩重复日志文本，并测量罕见诊断事件的丢失情况。
 
-**First demo to build:** Shrink an authored 200-line retry burst while retaining a single disk-full event that uniform sampling misses.
+**首个待实现演示：** 压缩一份原创的 200 行重试突发日志，同时保留均匀采样遗漏的单个磁盘已满事件。
 
 **Languages:** Rust, Python
 
-**Deliverable:** Compact log context JSONL and rare-event coverage comparison
+**交付物：** 紧凑日志上下文 JSONL 和稀有事件覆盖对照
 
-**Builds on:** [Token Counter and Cost Meter](token-counter-and-cost-meter/)
+**先修项目：** [词元计数与成本计量器（Token Counter and Cost Meter）](token-counter-and-cost-meter/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Parse and bound log records
-2. Group repeated templates with source locators
-3. Compare sampling policies on rare events
-4. Export compact context with retained-coverage evidence
+1. 解析日志并限制记录数量
+2. 按重复模板分组并保留来源定位信息
+3. 比较采样策略对稀有事件的覆盖
+4. 导出紧凑上下文及保留覆盖的证据
 
 <a id="plain-language-rewrite-desk"></a>
 
-### Plain Language Rewrite Desk
+### 通俗表达改写台
 
-Help a technical author revise dense prose using visible sentence and vocabulary measures, protected terms and an optional real rewriting provider. Compare original and proposed paragraphs, surface changed numbers and missing definitions, and export only the author's accepted revisions with a Markdown change record.
+通过可见的句子与词汇指标、受保护术语，以及可选的真实改写服务，帮助技术作者修改晦涩文字。对比原段落与候选段落，指出被改变的数字和缺失定义，仅导出作者接受的修订，并附带 Markdown 变更记录。
 
-**Distinct focus:** Report Judge audits citations across reports; this is an authoring workflow for paragraph revisions and technical vocabulary preservation.
+**独立重点：** 报告证据评审器审计报告中的引用；本项目面向段落修订和技术词汇保留的写作流程。
 
-**First demo to build:** Rewrite an original map-projection explanation while catching a changed numeric example before acceptance.
+**首个待实现演示：** 改写原创地图投影说明，在接受前发现数值示例被改动。
 
 **Languages:** TypeScript
 
-**Deliverable:** Accepted Markdown, a paragraph-level HTML comparison and revision-decisions.json
+**交付物：** 已接受的 Markdown、段落级 HTML 对照和 revision-decisions.json
 
-**Builds on:** [Glossary Hovercard Publisher](#glossary-hovercard-publisher) (planned)
+**先修项目：** [术语悬浮卡片发布器](#glossary-hovercard-publisher)（规划中）
 
-Proposed milestones:
+拟议里程碑：
 
-1. Segment prose and record protected terms and facts
-2. Produce simpler candidate paragraphs
-3. Compare omissions, numbers and readability measures
-4. Export accepted revisions and an editorial change record
+1. 划分段落并记录受保护术语与事实
+2. 生成更易读的候选段落
+3. 比较遗漏、数字和可读性指标
+4. 导出已接受的修订及编辑变更记录
 
 <a id="service-ownership-navigator"></a>
 
-### Service Ownership Navigator
+### 服务责任人导航器
 
-Combine an authored service catalog, repository ownership rules and runbook links into a local directory. Resolve ownership at the requested path, surface conflicts and missing runbooks, and answer handoff questions with file-level evidence. Export a static site and JSON lookup interface without sending notifications.
+将原创服务目录、仓库责任归属规则和操作手册链接整合为本地目录。解析请求路径的责任归属，指出冲突和缺失手册，并以文件级证据回答交接问题。导出静态网站与 JSON 查询接口，不发送通知。
 
-**Distinct focus:** Document QA searches prose; this resolves explicit ownership rules and service relationships with conflict handling.
+**独立重点：** 文档问答搜索正文；本项目依据明确的责任归属规则和服务关系进行解析，并处理冲突。
 
-**First demo to build:** Find the owner and runbook of a fictional image service while surfacing two conflicting path rules.
+**首个待实现演示：** 查找虚构图像服务的责任人和操作手册，同时指出两条相互冲突的路径规则。
 
 **Languages:** TypeScript
 
-**Deliverable:** Static service directory and source-backed ownership lookup JSON
+**交付物：** 静态服务目录及有来源支持的责任归属查询 JSON
 
-**Builds on:** [Semantic Notes Search](semantic-notes-search/), [Document QA With Citations and LangChain](doc-qa-with-citations/)
+**先修项目：** [语义笔记检索（Semantic Notes Search）](semantic-notes-search/), [带引用的文档问答与 LangChain（Document QA With Citations and LangChain）](doc-qa-with-citations/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Load service metadata and a documented ownership-rule subset
-2. Resolve paths and conflicting ownership evidence
-3. Check runbook references
-4. Export a searchable directory and cited handoff packet
+1. 加载服务元数据及有文档说明的责任规则子集
+2. 解析路径与冲突的责任归属证据
+3. 检查操作手册引用
+4. 导出可搜索目录及带引用的交接包
 
 <a id="subtitle-localization-desk"></a>
 
-### Subtitle Localization Desk
+### 字幕本地化工作台
 
-Help a course creator localize supplied WebVTT captions through a glossary, an optional real translation provider and an explicit review step. Preserve cue identities and timestamps, flag text that exceeds the chosen reading budget, and export reviewed captions with a side-by-side HTML desk.
+通过术语表、可选的真实翻译服务和明确的审阅步骤，帮助课程创作者本地化已提供的 WebVTT 字幕。保留字幕标识和时间戳，标出超过所选阅读预算的文本，导出已审阅字幕和并排 HTML 工作台。
 
-**Distinct focus:** Voice Note Transcriber Pipeline obtains and reviews source speech; this starts from captions and manages language localization and timing constraints.
+**独立重点：** 语音备忘录转录流水线获取并审阅源语音；本项目从字幕开始，处理语言本地化和时间约束。
 
-**First demo to build:** Review an authored six-cue lesson translation and fix one overlong caption without shifting the audio timeline.
+**首个待实现演示：** 审阅六条原创课程字幕的译文，在不移动音频时间轴的前提下修正一条过长字幕。
 
 **Languages:** Python
 
-**Deliverable:** Reviewed WebVTT files, translation-decisions.json and a bilingual HTML review page
+**交付物：** 经审阅的 WebVTT 文件、translation-decisions.json 和双语 HTML 审阅页面
 
-**Builds on:** None; begin with the basics of the selected language.
+**先修项目：** 无；从所选语言基础开始。
 
-Proposed milestones:
+拟议里程碑：
 
-1. Parse subtitle cues and preserve their timing
-2. Apply a glossary to translation proposals
-3. Review cue length, terminology and meaning
-4. Export localized captions and their review decisions
+1. 解析字幕片段并保留时间信息
+2. 将术语表用于候选译文
+3. 审阅字幕长度、术语和含义
+4. 导出本地化字幕及审阅决策
 
-Primary references: [Reference 1](https://www.w3.org/TR/webvtt1/).
+权威参考资料： [参考资料 1](https://www.w3.org/TR/webvtt1/).
 
 <a id="ui-string-localization-workbench"></a>
 
-### UI String Localization Workbench
+### 界面字符串本地化工作台
 
-Help a small product team localize JSON message catalogs while retaining stable keys, variable placeholders and contextual notes. Compare recorded or real provider proposals in a UI preview, require review of ambiguous strings, and export an approved locale catalog and unresolved-string queue.
+帮助小型产品团队本地化 JSON 文案目录，同时保留稳定键、变量占位符和上下文备注。在界面预览中比较录制的或真实服务商提供的候选译文，要求审阅含糊文本，导出已批准的语言目录和待解决字符串队列。
 
-**Distinct focus:** Subtitle Localization Desk preserves temporal cues; this preserves message keys, interpolation contracts and interface context.
+**独立重点：** 字幕本地化工作台保留时间片段；本项目保留文案键、插值契约和界面上下文。
 
-**First demo to build:** Translate a fictional borrowing app's strings and catch a proposal that drops its item-count placeholder.
+**首个待实现演示：** 翻译虚构借阅应用的字符串，发现一个遗漏物品数量占位符的候选译文。
 
 **Languages:** TypeScript
 
-**Deliverable:** Reviewed locale JSON, an interactive message preview and unresolved-strings.json
+**交付物：** 经审阅的语言 JSON、交互式文案预览和 unresolved-strings.json
 
-**Builds on:** [Glossary Hovercard Publisher](#glossary-hovercard-publisher) (planned)
+**先修项目：** [术语悬浮卡片发布器](#glossary-hovercard-publisher)（规划中）
 
-Proposed milestones:
+拟议里程碑：
 
-1. Read message keys, placeholders and context
-2. Generate bounded translation proposals
-3. Review strings in a rendered interface preview
-4. Export the approved locale catalog and remaining questions
+1. 读取文案键、占位符和上下文
+2. 在预算内生成候选译文
+3. 在渲染的界面预览中审阅字符串
+4. 导出已批准语言目录及剩余问题
 
-Primary references: [Reference 1](https://html.spec.whatwg.org/multipage/dom.html#the-lang-and-xml:lang-attributes).
+权威参考资料： [参考资料 1](https://html.spec.whatwg.org/multipage/dom.html#the-lang-and-xml:lang-attributes).
 
 <a id="workshop-materials-planner"></a>
 
-### Workshop Materials Planner
+### 活动材料规划器
 
-Help a workshop host reconcile per-participant materials, reusable equipment and an inventory snapshot. Use explicit unit conversions and declared sharing rules to compute shortages, keep unconvertible quantities visible, and export a packing list with a participant-count comparison.
+帮助活动主持人核对每位参与者所需材料、可复用设备和库存快照。使用明确的单位换算和共享规则计算短缺，让无法换算的数量保持可见，并导出打包清单及不同参与人数的对照。
 
-**Distinct focus:** Calendar Focus Planner allocates time; this reconciles material quantities and equipment-sharing constraints.
+**独立重点：** 日历专注规划器分配时间；本项目核对材料数量和设备共享约束。
 
-**First demo to build:** Change an original paper-craft workshop from eight participants to twelve and inspect the exact extra supplies required.
+**首个待实现演示：** 将原创纸艺活动从八人改为十二人，检查需要额外补充的具体物资。
 
 **Languages:** Python
 
-**Deliverable:** packing-list.csv, shortages.json and an HTML what-if planner
+**交付物：** packing-list.csv、shortages.json 和 HTML 情景规划器
 
-**Builds on:** [CSV Repair Workbench](#csv-repair-workbench) (planned)
+**先修项目：** [CSV 修复工作台](#csv-repair-workbench)（规划中）
 
-Proposed milestones:
+拟议里程碑：
 
-1. Model participants, materials and inventory units
-2. Scale consumables and shared equipment separately
-3. Compute shortages and review uncertain conversions
-4. Export packing lists and participant-count scenarios
+1. 建立参与者、材料和库存单位模型
+2. 分别按规模计算消耗品与共享设备
+3. 计算短缺并审阅不确定换算
+4. 导出打包清单和不同参与人数情景
 
-## Level 3: Engineer
+## 第 3 级：工程
 
 <a id="ci-failure-reproducer"></a>
 
-### CI Failure Reproducer
+### CI 故障复现器
 
-Help a contributor reproduce a failed job from an exported workflow log, commit identity and declared environment. Identify the first failing command, distinguish infrastructure failures from test failures, and produce an allowlisted local replay recipe. Retain the original log lines beside every generated instruction.
+依据导出的工作流日志、提交标识和声明的环境，帮助贡献者复现失败任务。定位第一个失败命令，区分基础设施故障与测试失败，生成限定于允许列表的本地重放配方。每条生成指令旁都保留原日志行。
 
-**Distinct focus:** Tiny Coding Agent patches a local workspace; this recovers the environment and minimal replay steps from a failed CI job.
+**独立重点：** 微型编程智能体修改本地工作区；本项目从失败的 CI 任务恢复环境及最少重放步骤。
 
-**First demo to build:** Reduce an authored failed job to a three-step local reproduction while retaining the original failure lines.
+**首个待实现演示：** 将原创失败任务缩减为三个本地复现步骤，同时保留原始失败日志行。
 
 **Languages:** Python, TypeScript
 
-**Deliverable:** Reproduction manifest, shell-free replay CLI and HTML failure brief
+**交付物：** 复现清单、不经过 shell 的重放命令行程序和 HTML 故障简报
 
-**Builds on:** [Tiny Coding Agent](tiny-coding-agent/), [PR Review Reporter](pr-review-reporter/)
+**先修项目：** [微型编程智能体（Tiny Coding Agent）](tiny-coding-agent/), [PR 评审报告器（PR Review Reporter）](pr-review-reporter/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Normalize job steps and source line ranges
-2. Separate the initiating failure from downstream noise
-3. Build an explicit replay recipe
-4. Run an approved local command and compare evidence
+1. 规范化任务步骤和来源行范围
+2. 区分初始故障与后续噪声
+3. 构建明确的重放配方
+4. 执行获批的本地命令并比较证据
 
-Primary references: [Reference 1](https://docs.github.com/en/actions/how-tos/monitor-workflows/use-workflow-run-logs).
+权威参考资料： [参考资料 1](https://docs.github.com/en/actions/how-tos/monitor-workflows/use-workflow-run-logs).
 
 <a id="community-learning-path-finder"></a>
 
-### Community Learning Path Finder
+### 社区学习路径查找器
 
-Help a learner choose a feasible sequence from an explicit catalog of workshops and resources. Combine prerequisite graphs, stated goals and a time budget, explain why each resource was selected, and export an editable HTML learning map with a machine-readable path for another course platform.
+帮助学习者从明确的活动和资源目录中选择可行顺序。结合先修关系图、声明的目标和时间预算，解释每项资源的入选原因，并导出可编辑的 HTML 学习地图及其他课程平台可用的机器可读路径。
 
-**Distinct focus:** Source-Grounded Study Coach schedules cards within a reading; this plans prerequisite-aware progression across complete learning resources.
+**独立重点：** 基于来源证据的学习教练安排阅读材料内的题卡练习；本项目为完整学习资源规划符合先修关系的学习顺序。
 
-**First demo to build:** Plan a short route through an authored neighborhood-mapping curriculum and explain the extra prerequisite required for one advanced workshop.
+**首个待实现演示：** 为原创社区制图课程规划短路径，解释某个进阶活动为何需要额外先修内容。
 
 **Languages:** Python
 
-**Deliverable:** An HTML learning map, path.json and unmet-prerequisites.json
+**交付物：** HTML 学习地图、path.json 和 unmet-prerequisites.json
 
-**Builds on:** [Bookmark Path Organizer](#bookmark-path-organizer) (planned), [Semantic Notes Search](semantic-notes-search/)
+**先修项目：** [书签阅读路径整理器](#bookmark-path-organizer)（规划中）, [语义笔记检索（Semantic Notes Search）](semantic-notes-search/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Model resources, goals and prerequisite relationships
-2. Find feasible paths and expose missing prerequisites
-3. Rank alternatives under an explicit time budget
-4. Export an editable learning map and integration contract
+1. 建立资源、目标和先修关系模型
+2. 寻找可行路径并指出缺少的先修条件
+3. 在明确时间预算内为替代方案排序
+4. 导出可编辑学习地图及集成契约
 
 <a id="database-migration-rehearsal"></a>
 
-### Database Migration Rehearsal
+### 数据库迁移演练器
 
-Let a developer or coding agent propose SQLite migrations against a disposable database copy. Record schema and row-count invariants before and after, test declared rollback steps, and expose irreversible changes. Export a machine-readable rehearsal receipt and review page without touching the source database.
+让开发者或编程智能体在可丢弃的数据库副本上提出 SQLite 迁移。记录迁移前后的结构和行数不变条件，测试声明的回滚步骤，并指出不可逆变化。导出机器可读的演练凭据和审阅页面，不接触源数据库。
 
-**Distinct focus:** CSV Question Workbench performs read-only queries; this rehearses schema writes and checks rollback on a disposable database.
+**独立重点：** CSV 问答工作台执行只读查询；本项目在可丢弃数据库上演练结构写入并检查回滚。
 
-**First demo to build:** Rehearse an authored column migration, catch a lost row and demonstrate the failed rollback check.
+**首个待实现演示：** 演练原创列迁移，发现一行数据丢失，并展示失败的回滚检查。
 
 **Languages:** Python
 
-**Deliverable:** Schema diff, invariant results and reversible-migration receipt
+**交付物：** 结构差异、不变条件检查结果和可回滚迁移凭据
 
-**Builds on:** [CSV Question Workbench](csv-sql-question-workbench/), [JSON Schema Output Guard](json-schema-output-guard/)
+**先修项目：** [CSV 问答工作台（CSV Question Workbench）](csv-sql-question-workbench/), [JSON 结构输出守卫（JSON Schema Output Guard）](json-schema-output-guard/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Snapshot a local database and define invariants
-2. Apply migrations only to the disposable copy
-3. Exercise rollback and detect data loss
-4. Export evidence for an explicit release decision
+1. 为本地数据库创建快照并定义不变条件
+2. 只向可丢弃副本应用迁移
+3. 执行回滚并检测数据丢失
+4. 导出支持明确发布决策的证据
 
 <a id="decision-tradeoff-explorer"></a>
 
-### Decision Tradeoff Explorer
+### 决策取舍分析器
 
-Help a community team compare practical project options using a user-supplied criteria table and supporting notes. Apply explicit constraints, weighted scores and sensitivity analysis, keep missing values visible, and export an interactive HTML decision board and a reusable decision record.
+帮助社区团队使用用户提供的标准表和支持性笔记比较实际项目方案。应用明确约束、加权评分和敏感性分析，让缺失值保持可见，并导出交互式 HTML 决策看板及可复用决策记录。
 
-**Distinct focus:** Research Report Agent gathers and cites evidence; this begins with an explicit evidence table and computes how stated preferences affect a decision.
+**独立重点：** 研究报告智能体收集并引用证据；本项目从明确的证据表出发，计算已声明偏好如何影响决策。
 
-**First demo to build:** Compare three original community exhibition layouts and reveal which priority change reverses their ranking.
+**首个待实现演示：** 比较三个原创社区展览布局，指出哪项优先级变化会反转排名。
 
 **Languages:** TypeScript
 
-**Deliverable:** An interactive tradeoff board, criteria.csv and decision-record.json
+**交付物：** 交互式取舍看板、criteria.csv 和 decision-record.json
 
-**Builds on:** [CSV Question Workbench](csv-sql-question-workbench/), [Chart Storyboard Builder](#chart-storyboard-builder) (planned)
+**先修项目：** [CSV 问答工作台（CSV Question Workbench）](csv-sql-question-workbench/), [图表分镜构建器](#chart-storyboard-builder)（规划中）
 
-Proposed milestones:
+拟议里程碑：
 
-1. Declare options, criteria, constraints and source notes
-2. Compute comparable scores while preserving unknowns
-3. Explore weight sensitivity and dominated options
-4. Export the chosen scenario and its assumptions
+1. 声明方案、标准、约束和来源笔记
+2. 计算可比较分数并保留未知项
+3. 分析权重敏感性和被支配方案
+4. 导出所选情景及其假设
 
 <a id="kubernetes-event-storyboard"></a>
 
-### Kubernetes Event Storyboard
+### Kubernetes 事件分镜
 
-Help an on-call engineer inspect exported Kubernetes events and workload snapshots. Group repeated events, distinguish observation time from occurrence time, and link each suggested investigation to object identity and rollout revision. Export an HTML timeline and a redacted JSON context pack for an assistant.
+帮助值班工程师检查导出的 Kubernetes 事件与工作负载快照。合并重复事件，区分观察时间与发生时间，将每条排查建议关联到对象标识和发布修订版本。导出 HTML 时间线及供助手使用的脱敏 JSON 上下文包。
 
-**Distinct focus:** Incident Postmortem Writer reviews an incident ledger; this reconstructs workload context from raw Kubernetes objects and event repetitions.
+**独立重点：** 事故复盘编写器审阅事故台账；本项目从原始 Kubernetes 对象及重复事件重建工作负载上下文。
 
-**First demo to build:** Replay an authored rollout with a failed image pull, repeated warnings and a later successful pod.
+**首个待实现演示：** 重放原创发布过程，其中包含镜像拉取失败、重复警告及随后成功启动的 Pod。
 
 **Languages:** Go, TypeScript
 
-**Deliverable:** HTML workload timeline and versioned JSON context pack
+**交付物：** HTML 工作负载时间线和带版本的 JSON 上下文包
 
-**Builds on:** [Agent Trace Debugger](agent-trace-debugger/), [Incident Postmortem Writer](postmortem-writer/)
+**先修项目：** [智能体追踪调试器（Agent Trace Debugger）](agent-trace-debugger/), [事故复盘编写器（Incident Postmortem Writer）](postmortem-writer/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Parse event and workload snapshots
-2. Group repetitions without losing timestamps
-3. Connect evidence to workload revisions
-4. Export a redacted assistant context pack
+1. 解析事件与工作负载快照
+2. 合并重复项且不丢失时间戳
+3. 将证据关联到工作负载修订版本
+4. 导出供助手使用的脱敏上下文包
 
-Primary references: [Reference 1](https://kubernetes.io/docs/reference/kubernetes-api/core/event-v1/).
+权威参考资料： [参考资料 1](https://kubernetes.io/docs/reference/kubernetes-api/core/event-v1/).
 
 <a id="label-adjudication-desk"></a>
 
-### Label Adjudication Desk
+### 标注裁决工作台
 
-Help a small team create useful evaluation labels without silently replacing disagreement with majority vote. Import independently labeled records, blind annotator identities during review, group disagreements and capture an explicit final decision with its evidence. Export a local review page and versioned JSONL that preserves both original labels and adjudication history.
+帮助小团队创建有用的评估标签，避免用多数票静默替代分歧。导入独立标注的记录，在审阅中隐藏标注者身份，对分歧分组，并记录明确的最终决策及其证据。导出本地审阅页面和带版本的 JSONL，同时保留原始标签与裁决历史。
 
-**Distinct focus:** Dataset Split Auditor checks dataset separation and Feedback Theme Board groups comments; this project produces accountable human reference labels for evaluations.
+**独立重点：** 数据集划分审计器检查数据分离，反馈主题看板对评论分组；本项目为评估生成责任可追溯的人工参考标签。
 
-**First demo to build:** Review three disagreements in an authored annotation set and export both accepted decisions and one unresolved case.
+**首个待实现演示：** 审阅原创标注集中的三处分歧，导出已接受的决策，并保留一个未解决情况。
 
 **Languages:** Python, TypeScript
 
-**Deliverable:** Local adjudication UI, agreement report and provenance-preserving labeled JSONL
+**交付物：** 本地裁决界面、一致性报告和保留来源的标注 JSONL
 
-**Builds on:** [Dataset Split Auditor](dataset-split-auditor/), [Feedback Theme Board](feedback-theme-board/)
+**先修项目：** [数据集划分审计器（Dataset Split Auditor）](dataset-split-auditor/), [反馈主题看板（Feedback Theme Board）](feedback-theme-board/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Import independent labels and preserve record provenance
-2. Measure agreement and build a blinded review queue
-3. Capture evidence-backed adjudication decisions
-4. Export versioned labels with unresolved cases visible
+1. 导入独立标签并保留记录来源
+2. 测量一致性并构建匿名审阅队列
+3. 记录有证据支持的裁决决策
+4. 导出带版本的标签并明确保留未解决情况
 
-**Scope boundary:** Retain unresolved judgments and raw agreement counts. Inter-annotator agreement measures consistency, not the objective truth of a label.
+**范围限制：** 保留未解决判断和原始一致性计数。标注者间一致性衡量的是一致程度，不能证明标签客观正确。
 
 <a id="lost-item-match-desk"></a>
 
-### Lost Item Match Desk
+### 失物匹配工作台
 
-Help a community venue match lost-item descriptions with photographed found objects. Combine explicit text features, simple image-color descriptors and optional reviewed vision proposals, then export an HTML candidate-pair desk and a decision file for the venue's existing records.
+帮助社区场所将失物描述与拍照记录的拾得物匹配。结合明确的文本特征、简单图像颜色描述和经过审阅的可选视觉建议，导出 HTML 候选配对工作台及可供现有记录系统使用的决策文件。
 
-**Distinct focus:** Catalog Record Linker reconciles structured records; this teaches multimodal candidate matching with separate text and image evidence.
+**独立重点：** 目录记录关联器核对结构化记录；本项目讲授多模态候选匹配，分别保留文本和图像证据。
 
-**First demo to build:** Compare original photos of two similar bottles and one umbrella against authored descriptions and leave an ambiguous bottle unresolved.
+**首个待实现演示：** 用原创的两个相似瓶子和一把雨伞的照片，对照原创描述，并将无法确定的瓶子匹配保留为未解决。
 
 **Languages:** Python
 
-**Deliverable:** An HTML object-pair review desk, feature explanations and match-decisions.json
+**交付物：** HTML 物品配对审阅台、特征说明和 match-decisions.json
 
-**Builds on:** [Catalog Record Linker](#catalog-record-linker) (planned), [Photo Burst Contact Sheet](#photo-burst-contact-sheet) (planned)
+**先修项目：** [目录记录关联器](#catalog-record-linker)（规划中）, [连拍照片对照表](#photo-burst-contact-sheet)（规划中）
 
-Proposed milestones:
+拟议里程碑：
 
-1. Import object descriptions, photos and intake identifiers
-2. Compute text and image features independently
-3. Rank candidate pairs and review conflicting evidence
-4. Export match decisions with their source records
+1. 导入物品描述、照片和接收标识
+2. 分别计算文本与图像特征
+3. 为候选配对排序并审阅冲突证据
+4. 导出匹配决策及其来源记录
 
 <a id="presentation-rehearsal-coach"></a>
 
-### Presentation Rehearsal Coach
+### 演示排练教练
 
-Help a speaker improve a rehearsal by aligning supplied slide text and timed transcript segments. Compute explicit pacing and topic-coverage signals, show the source phrases behind suggested practice targets, and export a slide-by-slide HTML report with a reusable rehearsal comparison file.
+通过对齐提供的幻灯片文字与带时间的转录片段，帮助演讲者改进排练。计算明确的节奏和主题覆盖指标，为建议练习的内容显示来源短语，并导出逐页 HTML 报告和可复用的排练对照文件。
 
-**Distinct focus:** Meeting Notes to Actions extracts commitments; this aligns a speaker's delivery to planned visual material and supports deliberate rehearsal.
+**独立重点：** 从会议记录生成行动项用于提取承诺；本项目将演讲内容与计划中的视觉材料对齐，支持有目的的排练。
 
-**First demo to build:** Compare two original three-slide rehearsals and identify a skipped definition with its supporting transcript ranges.
+**首个待实现演示：** 比较两次原创三页幻灯片排练，指出被跳过的定义及支持判断的转录区间。
 
 **Languages:** Python
 
-**Deliverable:** A slide-linked HTML rehearsal report, coverage.json and a comparison between two rehearsals
+**交付物：** 关联幻灯片的 HTML 排练报告、coverage.json 和两次排练对照
 
-**Builds on:** [Voice Note Transcriber Pipeline](voice-note-transcriber-pipeline/), [Semantic Notes Search](semantic-notes-search/)
+**先修项目：** [语音备忘录转录流水线（Voice Note Transcriber Pipeline）](voice-note-transcriber-pipeline/), [语义笔记检索（Semantic Notes Search）](semantic-notes-search/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Import slide text and timed rehearsal segments
-2. Align spoken segments to candidate slides
-3. Measure pacing and review apparent coverage gaps
-4. Export a rehearsal report and compare a second attempt
+1. 导入幻灯片文字和带时间的排练片段
+2. 将语音片段对齐到候选幻灯片
+3. 测量节奏并审阅疑似覆盖缺口
+4. 导出排练报告并对比第二次尝试
 
 <a id="retry-storm-lab"></a>
 
-### Retry Storm Lab
+### 重试风暴实验室
 
-Help SDK authors choose retry behavior when many clients fail together. Replay concurrent clients against a deterministic service model, compare bounded backoff and jitter with a shared retry budget, then run the same policy against a local HTTP fixture. Export amplification and recovery timelines with a reusable client policy.
+帮助 SDK 作者在许多客户端同时失败时选择重试策略。使用确定性服务模型重放并发客户端，结合共享重试预算比较有界退避与抖动，再对本地 HTTP 夹具运行相同策略。导出负载放大和恢复时间线，以及可复用客户端策略。
 
-**Distinct focus:** LLM Gateway With Fallbacks follows one request through provider failures; this project measures the aggregate load created by many clients retrying together.
+**独立重点：** 支持故障切换的 LLM 网关跟踪单个请求如何经历服务商故障；本项目测量大量客户端一起重试产生的总负载。
 
-**First demo to build:** Start twenty fixture clients at the same failure instant and compare synchronized retries with seeded jitter and a shared retry cap.
+**首个待实现演示：** 让二十个夹具客户端在同一时刻遇到故障，对比同步重试与使用固定种子抖动和共享重试上限的结果。
 
 **Languages:** Go, TypeScript
 
-**Deliverable:** Retry policy library, deterministic workload replay and amplification timeline
+**交付物：** 重试策略库、确定性工作负载重放和负载放大时间线
 
-**Builds on:** [LLM Gateway With Fallbacks](llm-gateway-with-fallbacks/), [Agent Budget Planner](agent-budget-planner/)
+**先修项目：** [支持故障切换的 LLM 网关（LLM Gateway With Fallbacks）](llm-gateway-with-fallbacks/), [智能体预算规划器（Agent Budget Planner）](agent-budget-planner/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Model concurrent failures with a deterministic clock
-2. Compare bounded backoff and jitter
-3. Enforce shared retry budgets and server delays
-4. Replay the policy against a local HTTP service
+1. 使用确定性时钟模拟并发故障
+2. 比较有界退避与抖动
+3. 执行共享重试预算和服务端等待要求
+4. 向本地 HTTP 服务重放策略
 
-**Scope boundary:** Seeded simulation explains mechanisms; local measurements do not establish the capacity or recovery behavior of an external service.
+**范围限制：** 固定种子的模拟用于解释机制；本地测量不能证明外部服务的容量或恢复行为。
 
 <a id="semantic-cache-correctness-lab"></a>
 
-### Semantic Cache Correctness Lab
+### 语义缓存正确性实验室
 
-Build an opt-in answer cache that binds entries to tenant, model, source revision and expiry. Compare exact and semantic candidate matching using authored near-miss questions, including changed numbers and negation. Export a local HTTP adapter and a false-hit report; similarity alone must not authorize cross-user reuse.
+构建明确选择后才启用的答案缓存，将条目绑定到租户、模型、来源版本和过期时间。使用原创近似问题，包括数字变化和否定关系，比较精确匹配与语义候选匹配。导出本地 HTTP 适配器和错误命中报告；不能仅凭相似度授权跨用户复用。
 
-**Distinct focus:** RAG Freshness Pipeline versions source content; this decides whether a prior answer can be reused for a new query under identity and freshness constraints.
+**独立重点：** RAG 时效维护流水线为来源内容记录版本；本项目依据身份与新鲜度约束，判断旧答案能否用于新查询。
 
-**First demo to build:** Show a cache hit for a paraphrase and a miss when the question changes a critical number or tenant.
+**首个待实现演示：** 展示改写问题可命中缓存，而关键数字或租户变化时不命中。
 
 **Languages:** Go, Python
 
-**Deliverable:** Local cache adapter and false-hit, latency and invalidation report
+**交付物：** 本地缓存适配器，以及错误命中、延迟和失效报告
 
-**Builds on:** [Semantic Notes Search](semantic-notes-search/), [RAG Freshness Pipeline](rag-freshness-pipeline/)
+**先修项目：** [语义笔记检索（Semantic Notes Search）](semantic-notes-search/), [RAG 时效维护流水线（RAG Freshness Pipeline）](rag-freshness-pipeline/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Define identity, freshness and privacy boundaries
-2. Implement exact-match lookup and invalidation
-3. Evaluate semantic candidates against adversarial pairs
-4. Export a bounded HTTP adapter and reuse evidence
+1. 定义身份、新鲜度和隐私边界
+2. 实现精确匹配查询和失效机制
+3. 用对抗配对评估语义候选
+4. 导出有界 HTTP 适配器及复用证据
 
-Primary references: [Reference 1](https://www.rfc-editor.org/rfc/rfc9111.html).
+权威参考资料： [参考资料 1](https://www.rfc-editor.org/rfc/rfc9111.html).
 
 <a id="streaming-answer-recovery"></a>
 
-### Streaming Answer Recovery
+### 流式回答恢复器
 
-Build a browser answer view and local event stream for developers integrating assistant output. Handle split UTF-8 bytes, event IDs, reconnection, cancellation and partial citations. Preserve the difference between an interrupted draft and a completed answer, with a downloadable event trace to reproduce rendering failures.
+为集成助手输出的开发者构建浏览器回答视图和本地事件流。处理被拆开的 UTF-8 字节、事件 ID、重连、取消和未完成引用。明确区分中断草稿与已完成回答，并提供可下载事件轨迹，用于复现渲染故障。
 
-**Distinct focus:** Streaming Agent Shell handles a terminal tool loop; this teaches browser rendering, reconnection and partial-answer state over an event stream.
+**独立重点：** Rust 流式智能体执行器处理终端工具循环；本项目讲授事件流中的浏览器渲染、重连和部分回答状态。
 
-**First demo to build:** Disconnect an authored answer midway through a Unicode character, reconnect and replay without duplicate text.
+**首个待实现演示：** 在原创回答的一个 Unicode 字符传输到一半时断开，重连并重放，避免重复文本。
 
 **Languages:** TypeScript, Go
 
-**Deliverable:** Reusable browser component, SSE fixture server and replayable event trace
+**交付物：** 可复用浏览器组件、SSE 夹具服务器和可重放事件轨迹
 
-**Builds on:** [Agent Trace Debugger](agent-trace-debugger/), [JSON Schema Output Guard](json-schema-output-guard/)
+**先修项目：** [智能体追踪调试器（Agent Trace Debugger）](agent-trace-debugger/), [JSON 结构输出守卫（JSON Schema Output Guard）](json-schema-output-guard/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Decode chunked bytes into complete events
-2. Render text and citations by stable event identity
-3. Handle reconnect and cancellation without duplicate output
-4. Export and replay an interrupted-answer trace
+1. 将分块字节解码为完整事件
+2. 依据稳定事件标识渲染文本和引用
+3. 处理重连与取消且不重复输出
+4. 导出并重放中断回答轨迹
 
-Primary references: [Reference 1](https://html.spec.whatwg.org/multipage/server-sent-events.html).
+权威参考资料： [参考资料 1](https://html.spec.whatwg.org/multipage/server-sent-events.html).
 
 <a id="tool-contract-migration-checker"></a>
 
-### Tool Contract Migration Checker
+### 工具契约迁移检查器
 
-Help tool authors evolve a callable interface while existing agents still hold old argument shapes. Compare a documented subset of before-and-after schemas, generate counterexamples for required fields and narrowed values, and replay saved calls through both validators. Export a compatibility report and reviewable migration fixtures for CI.
+帮助工具作者在已有智能体仍使用旧参数结构时演进可调用接口。比较有文档说明的新旧模式子集，为必填字段和收窄取值生成反例，并通过两个校验器重放已保存调用。导出兼容性报告和可审阅的 CI 迁移夹具。
 
-**Distinct focus:** JSON Schema Output Guard validates one payload; this project reasons about compatibility between two tool contracts and supplies concrete calls that change validity. It does not map package upgrades to source call sites.
+**独立重点：** JSON 结构输出守卫校验单个数据载荷；本项目分析两份工具契约的兼容性，提供有效性发生变化的具体调用。它不将软件包升级映射到源码调用位置。
 
-**First demo to build:** Add a required argument to a fictional catalog tool and generate a saved call that passes the old contract but fails the new one.
+**首个待实现演示：** 为虚构目录工具增加一个必填参数，生成在旧契约下通过、在新契约下失败的已保存调用。
 
 **Languages:** TypeScript, Python
 
-**Deliverable:** Schema compatibility CLI, breaking-call fixtures and CI report
+**交付物：** 模式兼容性命令行程序、破坏性调用夹具和 CI 报告
 
-**Builds on:** [JSON Schema Output Guard](json-schema-output-guard/)
+**先修项目：** [JSON 结构输出守卫（JSON Schema Output Guard）](json-schema-output-guard/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Load versioned tool contracts and saved calls
-2. Classify supported schema changes
-3. Generate and replay breaking-call counterexamples
-4. Export migration fixtures and a compatibility gate
+1. 加载带版本的工具契约及已保存调用
+2. 分类支持的模式变化
+3. 生成并重放破坏兼容性的调用反例
+4. 导出迁移夹具和兼容性检查关卡
 
-**Scope boundary:** Publish the supported schema subset and mark unhandled keywords unresolved instead of declaring full JSON Schema compatibility.
+**范围限制：** 公布支持的模式子集，将未处理的关键字标为未解决，不能宣称完全符合 JSON Schema 兼容性。
 
 <a id="video-highlight-storyboard"></a>
 
-### Video Highlight Storyboard
+### 视频精彩片段分镜
 
-Help a tutorial creator assemble short excerpts from a supplied video, frame samples and timed transcript. Combine visible shot changes with transcript topic scores, preserve exact source time ranges, and export a playable storyboard and edit-decision JSON for a video editor.
+帮助教程创作者从提供的视频、抽样画面和带时间的转录中组装短片段。结合可见的镜头变化与转录主题评分，保留精确来源时间范围，并导出可播放分镜及视频编辑器可用的剪辑决策 JSON。
 
-**Distinct focus:** Voice Note Transcriber Pipeline creates captions; this combines visual and transcript timing to select an editable video sequence.
+**独立重点：** 语音备忘录转录流水线生成字幕；本项目结合视觉和转录时间信息，选择可编辑的视频片段序列。
 
-**First demo to build:** Select a concise introduction and demonstration from an original paper-folding tutorial without cutting a sentence midway.
+**首个待实现演示：** 从原创折纸教程中选出简洁的介绍和演示，避免在句子中间截断。
 
 **Languages:** Python
 
-**Deliverable:** A timestamped HTML storyboard, selected thumbnails and edit-decisions.json
+**交付物：** 带时间戳的 HTML 分镜、选定缩略图和 edit-decisions.json
 
-**Builds on:** [Voice Note Transcriber Pipeline](voice-note-transcriber-pipeline/), [Photo Burst Contact Sheet](#photo-burst-contact-sheet) (planned)
+**先修项目：** [语音备忘录转录流水线（Voice Note Transcriber Pipeline）](voice-note-transcriber-pipeline/), [连拍照片对照表](#photo-burst-contact-sheet)（规划中）
 
-Proposed milestones:
+拟议里程碑：
 
-1. Align video metadata, frame samples and transcript time
-2. Generate shot and topic boundary candidates
-3. Review clip selections under a duration budget
-4. Export the storyboard and editor-facing time ranges
+1. 对齐视频元数据、抽样画面和转录时间
+2. 生成镜头与主题边界候选
+3. 在时长预算内审阅片段选择
+4. 导出分镜及面向编辑器的时间范围
 
-## Level 4: Systems
+## 第 4 级：系统
 
 <a id="a2a-task-handoff-workbench"></a>
 
-### A2A Task Handoff Workbench
+### A2A 任务交接工作台
 
-Help teams connect agents that expose different capabilities and task lifecycles. Read Agent Cards, choose a mutually supported binding, and run a handoff that includes a request for more input, cancellation and a final artifact. Export a local client-server pair and a replayable receipt showing every state transition and artifact owner.
+帮助团队连接能力和任务生命周期不同的智能体。读取 Agent Cards，选择双方支持的协议绑定，执行包含补充输入请求、取消和最终交付物的交接。导出本地客户端与服务端，以及可重放凭据，展示每次状态变化和交付物所有者。
 
-**Distinct focus:** Multi-Agent Code Review Panel coordinates local reviewers for one purpose; this project tests task exchange between independent protocol participants.
+**独立重点：** 多智能体代码评审组为特定目的协调本地评审者；本项目测试独立协议参与者之间的任务交换。
 
-**First demo to build:** Have two local agents assemble an authored workshop brief, pause for one missing input and exchange the final artifact.
+**首个待实现演示：** 让两个本地智能体共同生成原创活动简报，因缺少一项输入暂停，再交换最终交付物。
 
 **Languages:** Python, TypeScript
 
-**Deliverable:** Two local agent endpoints, handoff client and task/artifact replay bundle
+**交付物：** 两个本地智能体端点、交接客户端和任务／交付物重放包
 
-**Builds on:** [Typed Workflow Agent with Mastra](typed-workflow-agent-with-mastra/), [Agent Trace Debugger](agent-trace-debugger/)
+**先修项目：** [使用 Mastra 的类型化工作流智能体（Typed Workflow Agent with Mastra）](typed-workflow-agent-with-mastra/), [智能体追踪调试器（Agent Trace Debugger）](agent-trace-debugger/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Read Agent Cards and select supported interfaces
-2. Create a task and preserve message identity
-3. Handle input requests and cancellation
-4. Exchange artifacts and replay the complete handoff
+1. 读取 Agent Cards 并选择支持的接口
+2. 创建任务并保留消息标识
+3. 处理输入请求和取消
+4. 交换交付物并重放完整交接
 
-**Scope boundary:** Select and pin the A2A protocol revision, binding and SDK versions at implementation time. Verify their wire compatibility and capability declarations with real local endpoints before claiming support; optional extensions remain explicit.
+**范围限制：** 实现时选择并固定 A2A 协议修订版、绑定和 SDK 版本。宣称支持前，必须用真实本地端点验证报文兼容性与能力声明；可选扩展仍需明确列出。
 
-Primary references: [Reference 1](https://a2a-protocol.org/latest/specification/).
+权威参考资料： [参考资料 1](https://a2a-protocol.org/latest/specification/).
 
 <a id="abstention-calibration-workbench"></a>
 
-### Abstention Calibration Workbench
+### 拒答校准工作台
 
-Help teams set a defensible accept-or-defer rule for a bounded task. Tune a score threshold on labeled development records under explicit error costs, freeze that policy, and evaluate held-out risk and coverage across slices. Export a decision-policy file and audit that shows how many requests need human review.
+帮助团队为限定任务制定有依据的接受或转交规则。依据明确的错误成本，在带标签开发记录上调整分数阈值，冻结策略，再对留出数据的不同切片评估风险和覆盖率。导出决策策略文件及审计结果，显示需要人工审阅的请求数量。
 
-**Distinct focus:** Local Model Evaluation Harness reports model performance and calibration; this project turns scores into an operational defer policy with a separate threshold-selection phase.
+**独立重点：** 本地模型评估执行框架报告模型表现和校准；本项目通过独立的阈值选择阶段，将分数转成实际转交策略。
 
-**First demo to build:** Tune a defer threshold on an authored development split, freeze it and reveal its different coverage on the held-out split.
+**首个待实现演示：** 在原创开发分区上调节转交阈值，冻结后展示留出分区中的不同覆盖率。
 
 **Languages:** Python
 
-**Deliverable:** Frozen accept/defer policy JSON, risk-coverage curves and held-out slice audit
+**交付物：** 冻结的接受／转交策略 JSON、风险—覆盖曲线和留出切片审计
 
-**Builds on:** [Dataset Split Auditor](dataset-split-auditor/), [Local Model Evaluation Harness](local-model-eval-harness/)
+**先修项目：** [数据集划分审计器（Dataset Split Auditor）](dataset-split-auditor/), [本地模型评估执行框架（Local Model Evaluation Harness）](local-model-eval-harness/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Validate separated development and holdout records
-2. Tune thresholds under declared error costs
-3. Freeze and evaluate the policy on holdout slices
-4. Export a decision adapter and review-volume estimate
+1. 校验相互分离的开发与留出记录
+2. 依据声明的错误成本调整阈值
+3. 冻结策略并在留出切片上评估
+4. 导出决策适配器及审阅量估算
 
-**Scope boundary:** Input scores are not automatically probabilities. Report empirical results and uncertainty without promising a deployment-wide error bound from a small dataset.
+**范围限制：** 输入分数不自动等同于概率。应报告经验结果和不确定性，不能用小数据集承诺整个部署范围的错误上限。
 
 <a id="artifact-provenance-gate"></a>
 
-### Artifact Provenance Gate
+### 交付物来源校验关卡
 
-Help a maintainer inspect a downloaded agent plugin or release artifact before integrating it. Verify the subject digest and attestation signature, evaluate declared builder and source identities against an explicit policy, and preserve the reason for every rejection. Export a CI gate with authored signed fixtures and a separately verified external-verifier adapter.
+帮助维护者在集成前检查下载的智能体插件或发布交付物。验证主体摘要与证明签名，依据明确策略评估声明的构建者和来源身份，并保留每次拒绝的原因。导出 CI 检查关卡、原创签名夹具，以及单独验证的外部验证器适配器。
 
-**Distinct focus:** Cross-Agent Skill Installer writes a local skill package; this project checks artifact origin and build evidence before accepting a package or binary from an external build process.
+**独立重点：** 跨智能体技能安装器写入本地技能包；本项目在接受外部构建流程产出的软件包或二进制文件前，检查交付物来源与构建证据。
 
-**First demo to build:** Verify an authored signed artifact, then change one byte and separately reject a signature from an untrusted builder.
+**首个待实现演示：** 验证原创签名交付物，随后改动一个字节，并另行拒绝不受信任构建者的签名。
 
 **Languages:** Go, Python
 
-**Deliverable:** Artifact verification CLI, trust-policy file and provenance decision JSON
+**交付物：** 交付物验证命令行程序、信任策略文件和来源决策 JSON
 
-**Builds on:** [Cross-Agent Skill Installer](skill-installer/), [SKILL.md Validator and Loader](skill-validator/)
+**先修项目：** [跨智能体技能安装器（Cross-Agent Skill Installer）](skill-installer/), [SKILL.md 校验器与加载器（SKILL.md Validator and Loader）](skill-validator/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Bind artifact bytes to the attestation subject
-2. Verify signatures against an explicit trust root
-3. Evaluate builder and source-material policies
-4. Export a CI gate with reproducible rejection fixtures
+1. 将交付物字节绑定到证明主体
+2. 根据明确的信任根验证签名
+3. 评估构建者及来源材料策略
+4. 导出 CI 关卡和可复现的拒绝夹具
 
-**Scope boundary:** Pin the supported attestation formats and verifier versions. Provenance verification establishes particular origin claims, not content safety or automatic SLSA certification.
+**范围限制：** 固定支持的证明格式和验证器版本。来源验证只能确认特定来源声明，不能证明内容安全，也不会自动授予 SLSA 认证。
 
-Primary references: [Reference 1](https://slsa.dev/spec/v1.2/provenance).
+权威参考资料： [参考资料 1](https://slsa.dev/spec/v1.2/provenance).
 
 <a id="context-compaction-verifier"></a>
 
-### Context Compaction Verifier
+### 上下文压缩验证器
 
-Help agent developers avoid losing a user constraint during a long session. Track explicit facts and constraints with source locators, create an extractive compressed context, and test candidate summaries against a declared retention contract. Export compaction middleware that keeps the prior snapshot when required evidence disappears.
+帮助智能体开发者避免在长会话中丢失用户约束。用来源定位信息追踪明确事实和约束，创建抽取式压缩上下文，并按声明的保留契约测试候选摘要。导出压缩中间件，必需证据丢失时保留旧快照。
 
-**Distinct focus:** Persistent Memory Server stores persistent records; this project validates one active-session compression step against explicit constraints before replacing working context.
+**独立重点：** 持久化记忆服务器保存长期记录；本项目在替换工作上下文前，按明确约束验证当前会话的一次压缩。
 
-**First demo to build:** Compress an authored session whose required output format is easy to omit and restore the previous snapshot when that constraint disappears.
+**首个待实现演示：** 压缩一段容易遗漏必需输出格式的原创会话，发现约束丢失时恢复旧快照。
 
 **Languages:** Python, Rust
 
-**Deliverable:** Compaction middleware, constraint-retention receipt and restorable context snapshots
+**交付物：** 压缩中间件、约束保留凭据和可恢复上下文快照
 
-**Builds on:** [Persistent Memory Server](memory-server/), [Token Counter and Cost Meter](token-counter-and-cost-meter/)
+**先修项目：** [持久化记忆服务器（Persistent Memory Server）](memory-server/), [词元计数与成本计量器（Token Counter and Cost Meter）](token-counter-and-cost-meter/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Build a source-linked fact and constraint ledger
-2. Create a bounded extractive context snapshot
-3. Check retention and authored contradiction cases
-4. Commit or restore context with an audit receipt
+1. 建立关联来源的事实与约束台账
+2. 创建有界抽取式上下文快照
+3. 检查保留情况和原创矛盾用例
+4. 提交或恢复上下文并保留审计凭据
 
-**Scope boundary:** The baseline verifies explicit structured constraints and authored lexical relations. Optional model summaries require separate evaluation and do not turn these checks into general semantic-equivalence proof.
+**范围限制：** 基线验证明确的结构化约束及原创词汇关系。可选模型摘要需要单独评估，这些检查不能据此证明普遍的语义等价。
 
 <a id="hedged-request-lab"></a>
 
-### Hedged Request Lab
+### 冗余请求实验室
 
-Help client developers evaluate delayed duplicate requests for safe reads. Send a second attempt only after a configurable delay, accept the first valid response, and record cancellation, late completion and duplicate service work separately. Export a bounded HTTP client and a latency-versus-work report from controlled local endpoints.
+帮助客户端开发者评估安全读取的延迟冗余请求。仅在可配置延迟后发送第二次尝试，接受第一个有效响应，并分别记录取消、延后完成和重复服务工作。导出有界 HTTP 客户端，以及受控本地端点的延迟与工作量对照报告。
 
-**Distinct focus:** LLM Gateway With Fallbacks makes sequential attempts after failure; this project studies overlapping attempts triggered by slowness and their additional resource cost.
+**独立重点：** 支持故障切换的 LLM 网关在失败后按顺序尝试；本项目研究因缓慢触发的重叠尝试及其额外资源成本。
 
-**First demo to build:** Delay one local read endpoint and measure how a second attempt changes both latency and total service work.
+**首个待实现演示：** 延迟一个本地读取端点，测量第二次尝试如何同时改变延迟和总服务工作量。
 
 **Languages:** Go
 
-**Deliverable:** Hedged-read client, controllable endpoint fixtures and latency/work comparison receipt
+**交付物：** 冗余读取客户端、可控端点夹具和延迟／工作量对照凭据
 
-**Builds on:** [LLM Gateway With Fallbacks](llm-gateway-with-fallbacks/), [Agent Trace Debugger](agent-trace-debugger/)
+**先修项目：** [支持故障切换的 LLM 网关（LLM Gateway With Fallbacks）](llm-gateway-with-fallbacks/), [智能体追踪调试器（Agent Trace Debugger）](agent-trace-debugger/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Measure the latency distribution of safe reads
-2. Schedule delayed duplicate attempts
-3. Validate winners and account for late work
-4. Export latency and duplicate-work tradeoffs
+1. 测量安全读取的延迟分布
+2. 安排延迟后的冗余尝试
+3. 校验胜出响应并统计延后工作
+4. 导出延迟与重复工作量的取舍
 
-**Scope boundary:** Restrict the default adapter to declared safe reads. Client cancellation does not prove that an upstream service stopped computation or billing.
+**范围限制：** 默认适配器只允许明确声明的安全读取。客户端取消不能证明上游服务已停止计算或计费。
 
 <a id="local-inference-capacity-planner"></a>
 
-### Local Inference Capacity Planner
+### 本地推理容量规划器
 
-Help a team choose a concurrency limit for its own model endpoint. Replay an authored arrival schedule, record queue wait separately from service time, and compare observed percentiles and timeouts across bounded runs. Export a capacity curve and editable operating limit based on measured requests, not model-name lookup tables.
+帮助团队为自己的模型端点选择并发上限。重放原创请求到达计划，分别记录排队等待与服务时间，在有界运行中比较观察到的百分位数和超时。依据实测请求导出容量曲线及可编辑运行上限，不依赖模型名称查询表。
 
-**Distinct focus:** Local Model Evaluation Harness scores outputs; this measures queue behavior under controlled arrival schedules and concurrency.
+**独立重点：** 本地模型评估执行框架为输出评分；本项目在受控请求到达计划和并发条件下测量排队行为。
 
-**First demo to build:** Replay the same authored arrivals at three concurrency limits and compare queue wait with service latency.
+**首个待实现演示：** 在三个并发上限下重放同一份原创请求到达计划，比较排队等待与服务延迟。
 
 **Languages:** Python, Go
 
-**Deliverable:** Load-replay manifest, capacity curve and measured operating-limit receipt
+**交付物：** 负载重放清单、容量曲线和实测运行上限凭据
 
-**Builds on:** [Local Model Evaluation Harness](local-model-eval-harness/), [Agent Budget Planner](agent-budget-planner/)
+**先修项目：** [本地模型评估执行框架（Local Model Evaluation Harness）](local-model-eval-harness/), [智能体预算规划器（Agent Budget Planner）](agent-budget-planner/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Define an arrival schedule and resource limits
-2. Measure queue and service time independently
-3. Compare concurrency settings on the same workload
-4. Export a reproducible capacity decision
+1. 定义请求到达计划和资源限制
+2. 分别测量排队与服务时间
+3. 用相同工作负载比较并发设置
+4. 导出可复现的容量决策
 
 <a id="mcp-protocol-compatibility-doctor"></a>
 
-### MCP Compatibility Doctor
+### MCP 兼容性诊断器
 
-Help an integration author diagnose a client that connects but cannot use a server correctly. Run authored negotiation, request-correlation and capability probes through a bounded transport adapter. Export a compatibility matrix and the smallest wire transcript that explains a failure, with credentials removed.
+帮助集成作者诊断能够连接、却无法正确使用服务器的客户端。通过有界传输适配器运行原创协商、请求关联和能力探针。导出兼容性矩阵，以及能够解释故障的最小报文记录，并移除凭据。
 
-**Distinct focus:** MCP Tool Discovery Workbench teaches serving and discovering a tool inventory; this project diagnoses disagreements between independently implemented clients and servers.
+**独立重点：** MCP 工具发现工作台讲授工具清单的提供与发现；本项目诊断独立实现的客户端和服务器之间的分歧。
 
-**First demo to build:** Connect two authored local participants whose declared capabilities disagree and export the first failing exchange.
+**首个待实现演示：** 连接两个能力声明不一致的原创本地参与者，导出第一次失败的交互。
 
 **Languages:** TypeScript, Python
 
-**Deliverable:** Protocol probe CLI, compatibility JSON and redacted reproduction transcript
+**交付物：** 协议探针命令行程序、兼容性 JSON 和脱敏复现报文
 
-**Builds on:** [MCP Tool Discovery Workbench](mcp-at-scale/), [Agent Trace Debugger](agent-trace-debugger/)
+**先修项目：** [MCP 工具发现工作台（MCP Tool Discovery Workbench）](mcp-at-scale/), [智能体追踪调试器（Agent Trace Debugger）](agent-trace-debugger/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Record initialization and negotiated capabilities
-2. Probe supported operations and request correlation
-3. Reduce a failing exchange to its required messages
-4. Export a client-server compatibility receipt
+1. 记录初始化和协商后的能力
+2. 探测支持的操作及请求关联
+3. 将失败交互缩减到必需消息
+4. 导出客户端—服务器兼容性凭据
 
-**Scope boundary:** Pin the selected MCP specification revision and transport during implementation; validate probes against that revision and report unsupported capabilities explicitly. Planned probes are not a universal conformance certification.
+**范围限制：** 实现时固定所选 MCP 规范修订版和传输方式；依据该版本校验探针，并明确报告不支持的能力。规划中的探针不构成通用符合性认证。
 
-Primary references: [Reference 1](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle).
+权威参考资料： [参考资料 1](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle).
 
 <a id="metamorphic-evaluation-workbench"></a>
 
-### Metamorphic Evaluation Workbench
+### 蜕变评估工作台
 
-Help evaluators catch inconsistent behavior across related inputs. Author transformations such as unit conversion, record reordering and equivalent formatting, define the output relationship each should preserve, and shrink violating examples. Export a property-based evaluation runner and small failure bundles that can be consumed by CI.
+帮助评估者发现关联输入之间的行为不一致。编写单位换算、记录重排和等价格式化等变换，定义各变换应保留的输出关系，并缩减违反关系的样例。导出基于性质的评估运行器，以及 CI 可使用的小型失败包。
 
-**Distinct focus:** Prompt Regression Tester compares known cases across prompt revisions; this project generates related inputs and checks domain invariants between their outputs.
+**独立重点：** 提示词回归测试器跨提示词版本比较已知用例；本项目生成关联输入，检查其输出之间的领域不变条件。
 
-**First demo to build:** Reorder an authored table, change equivalent unit notation and isolate the transformation that violates the answer contract.
+**首个待实现演示：** 重排原创表格，改变等价单位表示，找出违反答案契约的变换。
 
 **Languages:** Python, TypeScript
 
-**Deliverable:** Transformation/property runner, minimized counterexample JSON and CI results
+**交付物：** 变换／性质运行器、精简反例 JSON 和 CI 结果
 
-**Builds on:** [Prompt Regression Tester](prompt-regression-tester/), [JSON Schema Output Guard](json-schema-output-guard/)
+**先修项目：** [提示词回归测试器（Prompt Regression Tester）](prompt-regression-tester/), [JSON 结构输出守卫（JSON Schema Output Guard）](json-schema-output-guard/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Define input transformations and expected relations
-2. Run paired cases with recorded response provenance
-3. Check relations and shrink violations
-4. Export reproducible property failures for CI
+1. 定义输入变换和预期关系
+2. 运行配对用例并记录响应来源
+3. 检查关系并缩减违规样例
+4. 导出可供 CI 使用的可复现性质失败
 
-**Scope boundary:** Relations are authored assumptions about a particular task. Passing them does not establish general model quality, and stochastic adapters must retain repeated-run evidence.
+**范围限制：** 这些关系是针对特定任务编写的假设。通过检查不能证明模型整体质量；随机适配器必须保留重复运行证据。
 
 <a id="oauth-resource-boundary-lab"></a>
 
-### OAuth Resource Boundary Lab
+### OAuth 资源边界实验室
 
-Help developers integrate delegated authorization without accepting a token intended for another service. Build local authorization and resource fixtures, follow metadata discovery, bind authorization to the requested resource, and check audience and scope at the server. Export reusable validation middleware and a redacted explanation of rejected requests.
+帮助开发者集成委托授权，避免接受面向其他服务的令牌。构建本地授权与资源夹具，执行元数据发现，将授权绑定到请求资源，并在服务器端检查受众和权限范围。导出可复用校验中间件及被拒绝请求的脱敏说明。
 
-**Distinct focus:** Tool Call Firewall checks a proposed tool action; this project establishes which resource and permissions a delegated credential actually authorizes.
+**独立重点：** 工具调用防火墙检查拟议工具操作；本项目确认委托凭据究竟授权了哪些资源和权限。
 
-**First demo to build:** Use a locally issued token against two fictional resources and explain why the second resource rejects it.
+**首个待实现演示：** 将本地签发令牌用于两个虚构资源，解释第二个资源为何拒绝它。
 
 **Languages:** Go, TypeScript
 
-**Deliverable:** Local authorization fixture, resource-server middleware and authorization decision transcript
+**交付物：** 本地授权夹具、资源服务器中间件和授权决策记录
 
-**Builds on:** [MCP Tool Discovery Workbench](mcp-at-scale/), [Tool Call Firewall](tool-call-firewall/)
+**先修项目：** [MCP 工具发现工作台（MCP Tool Discovery Workbench）](mcp-at-scale/), [工具调用防火墙（Tool Call Firewall）](tool-call-firewall/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Model the client, issuer and resource identities
-2. Discover metadata and bind a proof-key authorization flow
-3. Reject wrong audiences and insufficient scopes
-4. Integrate middleware and export redacted decisions
+1. 建立客户端、签发方和资源身份模型
+2. 发现元数据并绑定使用证明密钥的授权流程
+3. 拒绝错误受众和不足的权限范围
+4. 集成中间件并导出脱敏决策
 
-**Scope boundary:** Pin the MCP authorization revision and underlying OAuth requirements before coding. Use a local issuer by default and verify any external identity-provider adapter separately; do not describe OAuth 2.1 draft material as a finalized RFC.
+**范围限制：** 编码前固定 MCP 授权修订版及底层 OAuth 要求。默认使用本地签发方，外部身份提供方适配器需单独验证；不得把 OAuth 2.1 草案材料描述为已定稿 RFC。
 
-Primary references: [Reference 1](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization), [Reference 2](https://www.rfc-editor.org/info/rfc8707/).
+权威参考资料： [参考资料 1](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization), [参考资料 2](https://www.rfc-editor.org/info/rfc8707/).
 
 <a id="outbound-request-policy-proxy"></a>
 
-### Outbound Request Policy Proxy
+### 出站请求策略代理
 
-Help developers constrain a fetch tool that follows URLs supplied by untrusted documents. Evaluate the scheme, host, resolved address and each redirect, then connect using the validated destination under explicit size and time limits. Export a local egress adapter and loopback cases that reveal redirect and address-policy mistakes.
+帮助开发者约束会跟随不可信文档中 URL 的抓取工具。检查协议、主机、解析地址和每次重定向，然后在明确的大小与时间限制内连接到已验证目标。导出本地出站适配器及回环用例，揭示重定向和地址策略错误。
 
-**Distinct focus:** LLM Gateway With Fallbacks selects configured providers; this project constrains network destinations for arbitrary URL-fetch operations, including redirect transitions.
+**独立重点：** 支持故障切换的 LLM 网关选择已配置服务商；本项目约束任意 URL 抓取操作的网络目标，包括重定向过程。
 
-**First demo to build:** Follow an authored local redirect chain whose final destination violates the declared address policy and inspect the blocked hop.
+**首个待实现演示：** 跟随一条原创本地重定向链，其最终目标违反声明的地址策略，检查被阻止的跳转。
 
 **Languages:** Go
 
-**Deliverable:** Policy-aware HTTP adapter, destination decision receipts and adversarial local fixtures
+**交付物：** 遵循策略的 HTTP 适配器、目标地址决策凭据和本地对抗夹具
 
-**Builds on:** [LLM Gateway With Fallbacks](llm-gateway-with-fallbacks/), [Tool Call Firewall](tool-call-firewall/)
+**先修项目：** [支持故障切换的 LLM 网关（LLM Gateway With Fallbacks）](llm-gateway-with-fallbacks/), [工具调用防火墙（Tool Call Firewall）](tool-call-firewall/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Parse destinations and define address policies
-2. Bind resolution decisions to actual connections
-3. Revalidate redirects and bound responses
-4. Export an adapter and replay denied requests
+1. 解析目标并定义地址策略
+2. 将解析决策绑定到实际连接
+3. 重新校验重定向并限制响应
+4. 导出适配器并重放被拒绝请求
 
-**Scope boundary:** Document the supported DNS, proxy and network assumptions. A process-level adapter is not an operating-system sandbox or a guarantee about traffic that bypasses it.
+**范围限制：** 说明支持的 DNS、代理和网络假设。进程级适配器不提供操作系统沙箱，也不能保证绕过该适配器的流量行为。
 
 <a id="release-canary-decision-lab"></a>
 
-### Release Canary Decision Lab
+### 灰度发布决策实验室
 
-Help a team decide whether an agent behavior change is ready for wider exposure. Assign stable request cohorts, compare candidate and baseline error and latency windows, and distinguish insufficient evidence from a failed gate. Export replayable decision receipts and a local shadow adapter that exercises the policy without deploying anything.
+帮助团队判断智能体行为变化是否适合扩大流量。为请求分配稳定分组，对比候选与基线的错误和延迟窗口，区分证据不足与检查失败。导出可重放决策凭据及本地影子适配器，不执行部署也能运行策略。
 
-**Distinct focus:** Harness Bench compares policies on a fixed dataset; this project studies sequential release decisions, cohort assignment and evidence accumulated over time.
+**独立重点：** 执行框架评测台在固定数据集上比较策略；本项目研究序贯发布决策、分组分配和随时间积累的证据。
 
-**First demo to build:** Replay authored baseline and candidate requests through windows that first lack evidence and then trigger an explicit stop decision.
+**首个待实现演示：** 按窗口重放原创基线与候选请求，先显示证据不足，再触发明确停止决策。
 
 **Languages:** Python, Go
 
-**Deliverable:** Canary policy runner, local shadow adapter and stop/continue/insufficient-evidence receipts
+**交付物：** 灰度策略运行器、本地影子适配器，以及停止／继续／证据不足凭据
 
-**Builds on:** [Harness Bench](harness-bench/), [Agent Trace Debugger](agent-trace-debugger/)
+**先修项目：** [执行框架评测台（Harness Bench）](harness-bench/), [智能体追踪调试器（Agent Trace Debugger）](agent-trace-debugger/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Assign stable cohorts and define release signals
-2. Accumulate comparable baseline and candidate windows
-3. Apply minimum-sample and stopping rules
-4. Replay decisions through a local shadow adapter
+1. 分配稳定分组并定义发布信号
+2. 积累可比较的基线与候选窗口
+3. 应用最小样本量和停止规则
+4. 通过本地影子适配器重放决策
 
-**Scope boundary:** Export recommendations only. State the chosen statistical assumptions and do not interpret a small passing window as universal release safety.
+**范围限制：** 只导出建议。声明所选统计假设，不要把小窗口通过解释为普遍的发布安全保证。
 
 <a id="secret-injection-sidecar"></a>
 
-### Secret Injection Sidecar
+### 密钥注入辅助进程
 
-Help developers keep service credentials out of model-visible tool arguments and routine traces. Build a local broker that resolves opaque handles, binds each handle to a destination and operation, and inserts environment-supplied credentials at the network boundary. Test echoed credential markers and export decision receipts with bounded response filtering.
+帮助开发者将服务凭据排除在模型可见的工具参数和常规轨迹之外。构建本地代理，解析不透明句柄，将每个句柄绑定到目标与操作，并在网络边界注入环境变量提供的凭据。测试被回显的凭据标记，导出带有界响应过滤的决策凭据。
 
-**Distinct focus:** Tool Call Firewall authorizes actions, while this project removes raw credentials from the agent-facing interface and tests the broker's observable boundaries.
+**独立重点：** 工具调用防火墙授权操作；本项目从面向智能体的接口中移除原始凭据，并测试代理的可观察边界。
 
-**First demo to build:** Call a local fixture using an opaque handle and demonstrate that its exact echoed credential marker is absent from the returned trace.
+**首个待实现演示：** 使用不透明句柄调用本地夹具，证明返回轨迹中没有出现被精确回显的凭据标记。
 
 **Languages:** Rust, Python
 
-**Deliverable:** Local credential broker, handle-based client adapter and redacted request receipts
+**交付物：** 本地凭据代理、基于句柄的客户端适配器和脱敏请求凭据
 
-**Builds on:** [Tool Call Firewall](tool-call-firewall/), [Streaming Agent Shell in Rust](rust-agent-shell/)
+**先修项目：** [工具调用防火墙（Tool Call Firewall）](tool-call-firewall/), [Rust 流式智能体执行器（Streaming Agent Shell in Rust）](rust-agent-shell/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Define opaque handles and destination-bound grants
-2. Inject credentials inside the broker boundary
-3. Exercise response and trace redaction fixtures
-4. Integrate a client using handles alone
+1. 定义不透明句柄及绑定目标的授权
+2. 在代理边界内部注入凭据
+3. 运行响应与轨迹脱敏夹具
+4. 集成只使用句柄的客户端
 
-**Scope boundary:** Use environment secrets and loopback test services. Exact-marker filtering demonstrates a bounded property and cannot guarantee that an arbitrary upstream service never leaks a transformed secret.
+**范围限制：** 使用环境变量中的密钥和回环测试服务。精确标记过滤只能展示有限性质，不能保证任意上游服务绝不泄漏变形后的密钥。
 
 <a id="signed-webhook-inbox"></a>
 
-### Signed Webhook Inbox
+### 签名 Webhook 收件箱
 
-Help developers feed external events into an agent workflow without losing retries or accepting altered payloads. Verify an authored signature scheme over the raw body, enforce timestamp bounds, and store stable delivery identities before dispatch. Export an HTTP receiver and a replay CLI that distinguishes a transport retry from a new business event.
+帮助开发者将外部事件输入智能体工作流，既不丢失重试，也不接受被篡改的载荷。按原创签名方案验证原始正文，执行时间戳范围限制，并在派发前保存稳定投递标识。导出 HTTP 接收器和重放命令行程序，区分传输重试与新的业务事件。
 
-**Distinct focus:** Durable Agent Jobs handles work after submission; this project establishes delivery authenticity, identity and replay behavior at the inbound HTTP boundary.
+**独立重点：** 持久化智能体任务处理提交后的工作；本项目在入站 HTTP 边界建立投递真实性、标识和重放行为。
 
-**First demo to build:** Deliver the same authored event twice, alter one payload byte and inspect which deliveries enter the durable inbox.
+**首个待实现演示：** 将同一原创事件投递两次，再修改载荷中的一个字节，检查哪些投递进入持久化收件箱。
 
 **Languages:** Go
 
-**Deliverable:** Local webhook receiver, delivery ledger and explicit replay CLI
+**交付物：** 本地 Webhook 接收器、投递台账和显式重放命令行程序
 
-**Builds on:** [Self-Correcting Workflow Hooks](workflow-hooks/), [Durable Agent Jobs](durable-agent-jobs/)
+**先修项目：** [自纠正工作流钩子（Self-Correcting Workflow Hooks）](workflow-hooks/), [持久化智能体任务（Durable Agent Jobs）](durable-agent-jobs/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Preserve raw request bytes and delivery identity
-2. Verify signatures and bounded timestamps
-3. Deduplicate retries with a durable inbox
-4. Replay accepted deliveries with processing receipts
+1. 保留原始请求字节和投递标识
+2. 验证签名并检查时间戳范围
+3. 用持久化收件箱去重重试
+4. 重放已接受的投递并生成处理凭据
 
-**Scope boundary:** The default signature format is an explicitly authored teaching contract. Any provider adapter must implement and test that provider's actual signature rules.
+**范围限制：** 默认签名格式是明确编写的教学契约。任何服务商适配器都必须实现并测试该服务商的实际签名规则。
 
 <a id="tenant-fairness-scheduler"></a>
 
-### Tenant Fairness Scheduler
+### 租户公平调度器
 
-Help platform developers share a finite worker pool across tenants with different job sizes. Implement weighted deficit scheduling, bounded admission and aging, then compare per-tenant wait distributions under authored bursts. Export a queue adapter and workload receipts that make starvation and unused capacity visible.
+帮助平台开发者在任务大小不同的租户间共享有限工作进程池。实现加权亏空调度、有界准入和老化机制，使用原创突发负载比较各租户的等待分布。导出队列适配器及工作负载凭据，明确展示饥饿和未使用容量。
 
-**Distinct focus:** Agent Budget Planner accounts for caller-supplied usage and deadlines; this project decides which tenant receives the next shared execution slot and measures fairness.
+**独立重点：** 智能体预算规划器统计调用方提供的用量和期限；本项目决定哪个租户获得下一个共享执行槽，并测量公平性。
 
-**First demo to build:** Replay a burst from one fictional tenant while a second submits small jobs, then compare their waits under two queue policies.
+**首个待实现演示：** 重放一个虚构租户的突发请求，同时让第二个租户提交小任务，比较两种队列策略下的等待时间。
 
 **Languages:** Rust, Python
 
-**Deliverable:** Fair queue adapter, workload replay CLI and per-tenant wait/throughput report
+**交付物：** 公平队列适配器、工作负载重放命令行程序和逐租户等待／吞吐报告
 
-**Builds on:** [Durable Agent Jobs](durable-agent-jobs/), [Agent Budget Planner](agent-budget-planner/)
+**先修项目：** [持久化智能体任务（Durable Agent Jobs）](durable-agent-jobs/), [智能体预算规划器（Agent Budget Planner）](agent-budget-planner/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Represent tenant queues and declared job costs
-2. Implement weighted deficit scheduling
-3. Bound admission and detect starvation
-4. Compare fairness on replayed burst workloads
+1. 表示租户队列及声明的任务成本
+2. 实现加权亏空调度
+3. 限制准入并检测饥饿
+4. 在重放的突发工作负载上比较公平性
 
-**Scope boundary:** Define fairness against declared or measured service units and expose errors in cost estimates. The local adapter does not claim distributed consensus.
+**范围限制：** 依据声明或实测的服务单位定义公平性，并显示成本估算误差。本地适配器不宣称提供分布式共识。
 
-## Level 5: Frontier
+## 第 5 级：前沿
 
 <a id="agent-resource-deadlock-lab"></a>
 
-### Agent Resource Deadlock Lab
+### 智能体资源死锁实验室
 
-Help developers coordinate agents that need several exclusive resources, such as a browser session and a workspace. Build wait-for graphs, explore bounded schedules, and compare ordered acquisition with timeout-and-release policies. Export deadlock traces and a resource-coordinator adapter with explicit acquisition receipts.
+帮助开发者协调需要多个独占资源的智能体，例如浏览器会话与工作区。构建等待图，探索有界调度，比较有序获取与超时释放策略。导出死锁轨迹和资源协调器适配器，并提供明确的资源获取凭据。
 
-**Distinct focus:** Durable Agent Jobs coordinates queue leases; this project studies circular wait when tasks hold multiple scarce resources while requesting others.
+**独立重点：** 持久化智能体任务协调队列租约；本项目研究任务持有多个稀缺资源并继续请求其他资源时出现的循环等待。
 
-**First demo to build:** Replay two local agents acquiring a browser and workspace in opposite order, then demonstrate a schedule that completes.
+**首个待实现演示：** 重放两个本地智能体以相反顺序获取浏览器和工作区的过程，再演示一个能够完成的调度。
 
 **Languages:** Rust, TypeScript
 
-**Deliverable:** Bounded schedule explorer, deadlock replay traces and resource-coordinator adapter
+**交付物：** 有界调度探索器、死锁重放轨迹和资源协调器适配器
 
-**Builds on:** [Durable Agent Jobs](durable-agent-jobs/), [Multi-Agent Code Review Panel](multi-agent-code-review-panel/)
+**先修项目：** [持久化智能体任务（Durable Agent Jobs）](durable-agent-jobs/), [多智能体代码评审组（Multi-Agent Code Review Panel）](multi-agent-code-review-panel/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Model resource ownership and wait-for edges
-2. Explore bounded interleavings and detect cycles
-3. Compare ordering and timeout-release policies
-4. Export a coordinator and replayable deadlock evidence
+1. 建立资源所有权与等待边模型
+2. 探索有界交错执行并检测循环
+3. 比较有序获取和超时释放策略
+4. 导出协调器及可重放死锁证据
 
-**Scope boundary:** A bounded explorer proves only the schedules it actually examines. Define resource semantics explicitly and distinguish deadlock from slow work, starvation and crashed ownership.
+**范围限制：** 有界探索器只能证明实际检查过的调度。应明确定义资源语义，区分死锁、工作缓慢、饥饿，以及所有者崩溃后仍占用资源的情况。
 
 <a id="judge-bias-calibration-lab"></a>
 
-### Judge Bias Calibration Lab
+### 评审器偏差校准实验室
 
-Help evaluators decide whether an automated pairwise judge is useful for their task. Blind candidate identities, swap answer positions, run authored length counterfactuals and compare decisions with held-out human anchors. Export disagreement and bias breakdowns plus a versioned rubric and judge configuration receipt.
+帮助评估者判断自动配对评审器是否适合自己的任务。隐藏候选身份，交换答案位置，运行原创长度反事实用例，并将决策与留出的人工参考判断比较。导出分歧和偏差明细，以及带版本的评分标准和评审器配置凭据。
 
-**Distinct focus:** Report Judge checks report evidence and citation support; this project evaluates the reliability and biases of the evaluator itself.
+**独立重点：** 报告证据评审器检查报告证据和引用支持；本项目评估评估者自身的可靠性与偏差。
 
-**First demo to build:** Swap the positions of two authored answers and expose a recorded judge that changes preference without new evidence.
+**首个待实现演示：** 交换两个原创答案的位置，找出没有新证据却改变偏好的录制评审器。
 
 **Languages:** Python, TypeScript
 
-**Deliverable:** Pairwise judging runner, bias scorecard and versioned rubric/configuration bundle
+**交付物：** 配对评审运行器、偏差评分表和带版本的评分标准／配置包
 
-**Builds on:** [Report Judge](report-judge/), [Dataset Split Auditor](dataset-split-auditor/), [Local Model Evaluation Harness](local-model-eval-harness/)
+**先修项目：** [报告证据评审器（Report Judge）](report-judge/), [数据集划分审计器（Dataset Split Auditor）](dataset-split-auditor/), [本地模型评估执行框架（Local Model Evaluation Harness）](local-model-eval-harness/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Create blinded pairs and separated human anchors
-2. Run position swaps and length counterfactuals
-3. Measure disagreement and slice-specific bias
-4. Export a rubric with held-out validation evidence
+1. 创建匿名配对并隔离人工参考判断
+2. 运行位置交换和长度反事实用例
+3. 测量分歧及各切片偏差
+4. 导出评分标准和留出验证证据
 
-**Scope boundary:** Recorded judge responses form the offline baseline. Any live model judge must retain its model/configuration receipt, and calibration findings apply only to the tested task distribution.
+**范围限制：** 录制的评审器响应构成离线基线。任何在线模型评审器都必须保留模型与配置凭据；校准发现只适用于已测试的任务分布。
 
 <a id="trajectory-counterexample-minimizer"></a>
 
-### Trajectory Counterexample Minimizer
+### 轨迹反例精简器
 
-Help agent developers diagnose failures that depend on action order. Express bounded temporal rules such as approval preceding an effect, check event traces, and remove irrelevant events while preserving declared causal dependencies. Export a minimal replay bundle with the violated rule and exact event identities.
+帮助智能体开发者诊断依赖操作顺序的故障。表达审批先于副作用等有界时序规则，检查事件轨迹，在保留声明的因果依赖时移除无关事件。导出最小重放包，包含被违反的规则和精确事件标识。
 
-**Distinct focus:** Agent Trace Debugger explains execution timing; this project checks event-order properties and automatically reduces a failing trajectory.
+**独立重点：** 智能体追踪调试器解释执行时间；本项目检查事件顺序性质，并自动缩减失败轨迹。
 
-**First demo to build:** Reduce a twenty-event authored run to the approval and effect events that reproduce a stale-approval violation.
+**首个待实现演示：** 将二十个事件的原创运行缩减到能复现过期审批违规的审批与副作用事件。
 
 **Languages:** Rust, Python
 
-**Deliverable:** Temporal trace checker, dependency-preserving reducer and minimal replay bundle
+**交付物：** 时序轨迹检查器、保留依赖的缩减器和最小重放包
 
-**Builds on:** [Agent Trace Debugger](agent-trace-debugger/), [Tool Call Firewall](tool-call-firewall/)
+**先修项目：** [智能体追踪调试器（Agent Trace Debugger）](agent-trace-debugger/), [工具调用防火墙（Tool Call Firewall）](tool-call-firewall/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Normalize events and declared causal dependencies
-2. Check bounded temporal rules
-3. Minimize failures without breaking prerequisites
-4. Export the smallest reproducible violation
+1. 规范化事件和声明的因果依赖
+2. 检查有界时序规则
+3. 在不破坏先修条件的前提下缩减失败
+4. 导出最小可复现违规记录
 
-**Scope boundary:** Causal preservation depends on recorded dependencies and the supported rule language. A minimal trace is relative to the chosen reducer and replay oracle, not a proof of global minimality.
+**范围限制：** 因果关系保留依赖已记录的依赖和支持的规则语言。最小轨迹仅相对于所选缩减器与重放判定器成立，不能证明全局最小。
 
 <a id="transactional-workspace-patch-broker"></a>
 
-### Transactional Workspace Patch Broker
+### 事务式工作区补丁协调器
 
-Help concurrent coding agents avoid overwriting each other's files halfway through a multi-file change. Bind a patch bundle to content hashes, apply it to a private versioned workspace, run declared checks, and publish by switching one workspace pointer. Export a transaction API with conflict evidence and an explicit rollback journal.
+帮助并发编程智能体避免在多文件变更中途互相覆盖文件。将补丁包绑定到内容哈希，在私有版本化工作区应用，运行声明的检查，再通过切换一个工作区指针发布。导出事务 API、冲突证据和明确的回滚日志。
 
-**Distinct focus:** Tiny Coding Agent teaches a coding loop; this project makes publication and conflicts explicit when several agents produce overlapping multi-file changes.
+**独立重点：** 微型编程智能体讲授编程循环；本项目明确多个智能体产生相互重叠的多文件修改时的发布与冲突处理。
 
-**First demo to build:** Let two local workers propose overlapping edits and show one complete publication alongside the other worker's revision conflict.
+**首个待实现演示：** 让两个本地工作进程提出重叠修改，展示一次完整发布及另一个进程的版本冲突。
 
 **Languages:** Rust, TypeScript
 
-**Deliverable:** Workspace transaction API, reviewable patch bundle and conflict/rollback journal
+**交付物：** 工作区事务 API、可审阅补丁包和冲突／回滚日志
 
-**Builds on:** [Tiny Coding Agent](tiny-coding-agent/), [Sandbox Policy Planner](sandbox-ladder/)
+**先修项目：** [微型编程智能体（Tiny Coding Agent）](tiny-coding-agent/), [沙箱策略规划器（Sandbox Policy Planner）](sandbox-ladder/)
 
-Proposed milestones:
+拟议里程碑：
 
-1. Bind a multi-file patch to its input revision
-2. Stage edits in a private versioned workspace
-3. Reject conflicts and run declared validation
-4. Publish a workspace pointer and record rollback
+1. 将多文件补丁绑定到输入修订版本
+2. 在私有版本化工作区暂存修改
+3. 拒绝冲突并运行声明的验证
+4. 发布工作区指针并记录回滚
 
-**Scope boundary:** Atomicity applies to the versioned workspace pointer and readers that honor it. Do not claim arbitrary multi-file writes into an existing checkout are atomic.
+**范围限制：** 原子性只适用于版本化工作区指针及遵循该指针的读取方。不得宣称向已有检出目录进行任意多文件写入都是原子的。
