@@ -1,4 +1,18 @@
-## 当前续接位置：2026-10-07，第19批
+## 当前续接位置：2026-10-07，第20批，每批五个实践项目
+
+用户已将处理规模改为五项，practiceProjectsPerBatch=5。固定上游c02ca08d。本批完成source-grounded-study-coach、support-agent-with-google-adk、tiny-coding-agent、token-counter-and-cost-meter、tool-call-firewall，内容43/48，剩余5项。25篇完整文档、7份起始提示、20个实际图表、50份适用源码文字，92个源文件变化。1790条内容哈希（项目1573条），此前1623条未变；33份历史媒体保留原样。
+
+674项Node、279项Python回归通过；原版／译版各129项必需测试。80次CLI、两个实际页面脚本、四次回环HTTP请求、两个原生Rust探针及五个新建学习者工作区保护检查完成。机器数据保留，原始耗时／堆栈分别保存，只对照明确字段。四处Markdown硬换行空白告警如实记录，未宣称该源差异检查全绿。
+
+Google ADK依赖未安装，严格可选验证退出1。ADK图Unicode路由差异和防火墙图审计满后的预测状态已复现并加可见说明；其他旧问题不自动关闭。没有真实用户文件修改、外部模型／账户调用、技能启用、邮件发送、书籍构建或浏览器视觉验收。
+
+先读[第20批报告](UPSTREAM_SYNC_2026-10-07_BATCH20.md)、[完整执行证据](validation/2026-10-07-batch20.json)及i18n/zh-upstream-sync.json。下一批五项：typed-workflow-agent-with-mastra、visual-evidence-library、voice-note-transcriber-pipeline、web-change-brief、workflow-hooks；入口 `projects/typed-workflow-agent-with-mastra/README.md`。
+
+无推送或部署，仅保留四份预期构建差异。旧隔离报告worktree保持原样。
+
+---
+
+## 历史续接位置：2026-10-07，第19批
 
 RDC真实命令恢复后从d7fe6bec接续。固定上游c02ca08d，内容38/48，剩余10项；1623条内容哈希记录，其中项目1406条，此前1478条未变。四项目skill-installer、skill-router、skill-scanner、skill-validator完成20篇正文、8份起始提示、16个实际交互图及36份源码说明，共72个源文件变化；24份历史媒体不改。
 

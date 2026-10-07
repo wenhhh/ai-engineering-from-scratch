@@ -45,11 +45,6 @@
   ],
   "pendingMCPALessons": [],
   "pendingProjects": [
-    "source-grounded-study-coach",
-    "support-agent-with-google-adk",
-    "tiny-coding-agent",
-    "token-counter-and-cost-meter",
-    "tool-call-firewall",
     "typed-workflow-agent-with-mastra",
     "visual-evidence-library",
     "voice-note-transcriber-pipeline",
@@ -59,7 +54,7 @@
   "pendingAssessments": [],
   "otherPendingScope": [
     "MCPA 学习路线剩余考试展示枚举及认证目录新增界面文案；机器字段保留，需在渲染层汉化",
-    "剩余 10 个实践项目页面、元数据与各阶段材料；每批处理四项",
+    "剩余 5 个实践项目页面、元数据与各阶段材料；每批处理五项",
     "已译项目的中文新录屏、共享项目界面及浏览器视觉验收；历史英文记录保持不变",
     "运行环境组合及可选SDK验证缺口以pendingProjectValidation为准；已完成的工作区与Go／Rust验证见completedProjectValidation",
     "新增维护脚本及其说明性注释；已登记上游问题仍待单独修正"
@@ -1292,54 +1287,60 @@
     }
   ],
   "validation": {
-    "batch": "2026-10-07-19",
+    "batch": "2026-10-07-20",
     "status": "passed-with-explicit-scope",
-    "nodeTests": 627,
-    "pythonProjectTests": 264,
+    "nodeTests": 674,
+    "pythonProjectTests": 279,
     "siteBuildExit": 0,
     "strictProjectsBuildExit": 0,
     "translatedProjects": [
-      "skill-installer",
-      "skill-router",
-      "skill-scanner",
-      "skill-validator"
+      "source-grounded-study-coach",
+      "support-agent-with-google-adk",
+      "tiny-coding-agent",
+      "token-counter-and-cost-meter",
+      "tool-call-firewall"
     ],
-    "projectStages": 16,
+    "practiceProjectsPerBatch": 5,
+    "projectStages": 20,
     "referenceStageTestsPerVersion": {
-      "skill-installer": 23,
-      "skill-router": 30,
-      "skill-scanner": 20,
-      "skill-validator": 24
+      "source-grounded-study-coach": 30,
+      "support-agent-with-google-adk": 25,
+      "tiny-coding-agent": 31,
+      "token-counter-and-cost-meter": 20,
+      "tool-call-firewall": 23
     },
-    "pairedReferenceTestExecutions": 194,
-    "ordinaryCLIRuns": 64,
-    "cliScenarioPairs": 32,
-    "setupCLIRuns": 4,
-    "crossProjectCLIRuns": 6,
-    "newLearnerWorkspaceChecks": 4,
+    "pairedReferenceTestExecutions": 258,
+    "ordinaryCLIRuns": 80,
+    "cliScenarioPairs": 40,
+    "nativeRustProbes": 2,
+    "pageScriptExecutions": 2,
+    "separateLoopbackRequests": 4,
+    "newLearnerWorkspaceChecks": 5,
     "referenceCertificateEligibility": false,
-    "newFigureAndBehaviorRegressionTests": 39,
-    "newProjectContractRegressionTests": 13,
-    "strictMarkdownFiles": 28,
-    "unchangedPriorContentReceipts": 1478,
-    "registeredProjectFileReceipts": 145,
-    "translatedProjectSourceFiles": 72,
-    "retainedOriginalRecordingFiles": 24,
-    "sourceWhitespaceCheckExit": 0,
+    "newFigureAndBehaviorRegressionTests": 47,
+    "newProjectContractRegressionTests": 15,
+    "strictMarkdownFiles": 32,
+    "unchangedPriorContentReceipts": 1623,
+    "registeredProjectFileReceipts": 167,
+    "translatedProjectSourceFiles": 92,
+    "retainedOriginalRecordingFiles": 33,
+    "sourceWhitespaceCheckExit": 2,
+    "retainedMarkdownHardBreakWarnings": 4,
     "phaseStructureLessons": 523,
     "certificationStructureLessons": 67,
     "bookTestsIncluded": false,
-    "executionReceipt": "docs/validation/2026-10-07-batch19.json",
-    "logDirectory": ".git/zh-sync-20261007-batch19/",
+    "executionReceipt": "docs/validation/2026-10-07-batch20.json",
+    "logDirectory": ".git/zh-sync-20261007-batch20/",
     "limits": [
-      "原版和译版各97项必需阶段测试通过，合计194次；未将此前中断的对照器运行计入最终64次CLI验收。",
-      "32种情景、两版64次主CLI执行之外，另有4次前置安装与6次跨项目读取；全部只写本批创建的隔离目录，没有修改真实用户技能目录或启用外部智能体。",
-      "安装产物逐字节相同；标准输出与错误输出保留原文，比较时只替换明确定义的隔离工作目录前缀，不掩盖摘要、状态、文件内容或其他字段。",
-      "来源摘要不绑定顶层元数据；根路径的符号链接处理、并发替换与两步升级重命名的边界已说明，未当作生产安全认证。",
-      "四个图表与真实实现的差异由具体测试复现并在正文和图注明示，原算法不改。ASCII路由不代表中文语义能力。",
-      "四个新建学习者检查目录确认预期失败与重复初始化保留修改，不改用户作业、不颁发完成资格。",
-      "24份历史媒体保持原样；未执行新录屏、浏览器视觉、外部模型或服务、电子书构建、全量训练、GitHub推送或部署。",
-      "既有可选SDK、Docker及Python3.12运行环境组合缺口继续保留，没有因本批内容完成而自动关闭。"
+      "本批按用户新要求处理五个项目，后续practiceProjectsPerBatch=5；此前四项批次的历史记录保留。",
+      "两版各129项必需阶段测试、合计258次执行；40种情景两版80次主CLI。未把重复回归或可选SDK检查重复加入必需测试计数。",
+      "原标准流、运行耗时和失败堆栈完整保留；对照只替换各记录明确的隔离路径和unittest实际经过时间。异常堆栈路径/行号不一致时比较最终异常，不能宣称全部stderr逐字一致。",
+      "HTML只逆转登记的固定展示文案及带数字的明确标签后比较；JSON、测试数据、模型提示、单位和审批字段不变。",
+      "学习页面实际脚本在DOM夹具中运行，不等于真实浏览器排版或视觉验收；另有四次真实回环HTTP请求、两个实际Rust探针，没有外部服务商或真实账户调用。",
+      "Google ADK依赖缺失，严格可选模式退出1；没有安装依赖或绕过框架测试。此前其他SDK、Python3.12组合与Docker探针缺口继续保留。",
+      "所有修复、写入和审批实验仅触及本批创建的临时测试目录。五个新建学习者检查目录验证预期失败与再次初始化保留修改，没有改用户作业或授予资格。",
+      "四处Stage元信息保留上游双空格Markdown硬换行，源差异git diff --check退出2；严格文档结构检查通过，不把空白检查宣称为零告警。",
+      "33份历史媒体未改写，新中文录屏、浏览器视觉、电子书重建、全量训练、外部规范重新核实、推送和部署未执行。"
     ]
   },
   "pendingAssessmentQuestions": 0,
@@ -2154,420 +2155,130 @@
           "历史24份媒体保持原样；未做中文新录屏、浏览器逐页排版及全部动画状态、书籍构建、全量训练、外部模型/网络调用、SDK验证或部署。"
         ]
       }
+    },
+    {
+      "batch": "2026-10-07-19",
+      "validation": {
+        "batch": "2026-10-07-19",
+        "status": "passed-with-explicit-scope",
+        "nodeTests": 627,
+        "pythonProjectTests": 264,
+        "siteBuildExit": 0,
+        "strictProjectsBuildExit": 0,
+        "translatedProjects": [
+          "skill-installer",
+          "skill-router",
+          "skill-scanner",
+          "skill-validator"
+        ],
+        "projectStages": 16,
+        "referenceStageTestsPerVersion": {
+          "skill-installer": 23,
+          "skill-router": 30,
+          "skill-scanner": 20,
+          "skill-validator": 24
+        },
+        "pairedReferenceTestExecutions": 194,
+        "ordinaryCLIRuns": 64,
+        "cliScenarioPairs": 32,
+        "setupCLIRuns": 4,
+        "crossProjectCLIRuns": 6,
+        "newLearnerWorkspaceChecks": 4,
+        "referenceCertificateEligibility": false,
+        "newFigureAndBehaviorRegressionTests": 39,
+        "newProjectContractRegressionTests": 13,
+        "strictMarkdownFiles": 28,
+        "unchangedPriorContentReceipts": 1478,
+        "registeredProjectFileReceipts": 145,
+        "translatedProjectSourceFiles": 72,
+        "retainedOriginalRecordingFiles": 24,
+        "sourceWhitespaceCheckExit": 0,
+        "phaseStructureLessons": 523,
+        "certificationStructureLessons": 67,
+        "bookTestsIncluded": false,
+        "executionReceipt": "docs/validation/2026-10-07-batch19.json",
+        "logDirectory": ".git/zh-sync-20261007-batch19/",
+        "limits": [
+          "原版和译版各97项必需阶段测试通过，合计194次；未将此前中断的对照器运行计入最终64次CLI验收。",
+          "32种情景、两版64次主CLI执行之外，另有4次前置安装与6次跨项目读取；全部只写本批创建的隔离目录，没有修改真实用户技能目录或启用外部智能体。",
+          "安装产物逐字节相同；标准输出与错误输出保留原文，比较时只替换明确定义的隔离工作目录前缀，不掩盖摘要、状态、文件内容或其他字段。",
+          "来源摘要不绑定顶层元数据；根路径的符号链接处理、并发替换与两步升级重命名的边界已说明，未当作生产安全认证。",
+          "四个图表与真实实现的差异由具体测试复现并在正文和图注明示，原算法不改。ASCII路由不代表中文语义能力。",
+          "四个新建学习者检查目录确认预期失败与重复初始化保留修改，不改用户作业、不颁发完成资格。",
+          "24份历史媒体保持原样；未执行新录屏、浏览器视觉、外部模型或服务、电子书构建、全量训练、GitHub推送或部署。",
+          "既有可选SDK、Docker及Python3.12运行环境组合缺口继续保留，没有因本批内容完成而自动关闭。"
+        ]
+      }
     }
   ],
   "latestBatch": {
-    "id": "2026-10-07-19",
+    "id": "2026-10-07-20",
     "completedProjects": [
-      "skill-installer",
-      "skill-router",
-      "skill-scanner",
-      "skill-validator"
-    ],
-    "nextWorkType": "project-translation",
-    "nextWorkItem": "projects/source-grounded-study-coach/README.md",
-    "nextProjects": [
       "source-grounded-study-coach",
       "support-agent-with-google-adk",
       "tiny-coding-agent",
-      "token-counter-and-cost-meter"
+      "token-counter-and-cost-meter",
+      "tool-call-firewall"
     ],
-    "report": "docs/UPSTREAM_SYNC_2026-10-07_BATCH19.md",
+    "practiceProjectsPerBatch": 5,
+    "nextWorkType": "project-translation",
+    "nextWorkItem": "projects/typed-workflow-agent-with-mastra/README.md",
+    "nextProjects": [
+      "typed-workflow-agent-with-mastra",
+      "visual-evidence-library",
+      "voice-note-transcriber-pipeline",
+      "web-change-brief",
+      "workflow-hooks"
+    ],
+    "report": "docs/UPSTREAM_SYNC_2026-10-07_BATCH20.md",
     "referenceStageTestsPerVersion": {
-      "skill-installer": 23,
-      "skill-router": 30,
-      "skill-scanner": 20,
-      "skill-validator": 24
+      "source-grounded-study-coach": 30,
+      "support-agent-with-google-adk": 25,
+      "tiny-coding-agent": 31,
+      "token-counter-and-cost-meter": 20,
+      "tool-call-firewall": 23
     },
     "executionValidation": {
-      "projects": [
-        {
-          "project": "skill-installer",
-          "referenceTestsPerVersion": 23,
-          "referenceAllStagesPassed": true,
-          "certificateEligible": false,
-          "freshStarterInitializationChecked": true,
-          "reinitializationPreservationChecked": true
-        },
-        {
-          "project": "skill-router",
-          "referenceTestsPerVersion": 30,
-          "referenceAllStagesPassed": true,
-          "certificateEligible": false,
-          "freshStarterInitializationChecked": true,
-          "reinitializationPreservationChecked": true
-        },
-        {
-          "project": "skill-scanner",
-          "referenceTestsPerVersion": 20,
-          "referenceAllStagesPassed": true,
-          "certificateEligible": false,
-          "freshStarterInitializationChecked": true,
-          "reinitializationPreservationChecked": true
-        },
-        {
-          "project": "skill-validator",
-          "referenceTestsPerVersion": 24,
-          "referenceAllStagesPassed": true,
-          "certificateEligible": false,
-          "freshStarterInitializationChecked": true,
-          "reinitializationPreservationChecked": true
-        }
-      ],
-      "cliRuns": 64,
-      "outputs": [
-        {
-          "project": "skill-installer",
-          "scenario": "inspect",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-installer",
-          "scenario": "codex-roundtrip",
-          "exit": 0,
-          "stdoutByteEqual": false,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-installer",
-          "scenario": "claude",
-          "exit": 0,
-          "stdoutByteEqual": false,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-installer",
-          "scenario": "cursor",
-          "exit": 0,
-          "stdoutByteEqual": false,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-installer",
-          "scenario": "wrong-digest",
-          "exit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-installer",
-          "scenario": "local-edit",
-          "exit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": true
-        },
-        {
-          "project": "skill-installer",
-          "scenario": "unmanaged",
-          "exit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": true
-        },
-        {
-          "project": "skill-installer",
-          "scenario": "unsafe-path",
-          "exit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-installer",
-          "scenario": "metadata-only",
-          "exit": 0,
-          "stdoutByteEqual": false,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-router",
-          "scenario": "sample",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-router",
-          "scenario": "blocked",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-router",
-          "scenario": "permitted",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-router",
-          "scenario": "no-match",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-router",
-          "scenario": "ambiguous",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-router",
-          "scenario": "invalid-margin",
-          "exit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-router",
-          "scenario": "repeated-path",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-scanner",
-          "scenario": "benign",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-scanner",
-          "scenario": "reviewable",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-scanner",
-          "scenario": "unicode-crlf",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-scanner",
-          "scenario": "symlink-child",
-          "exit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-scanner",
-          "scenario": "top-level-symlink",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-scanner",
-          "scenario": "oversized",
-          "exit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-scanner",
-          "scenario": "bad-utf8",
-          "exit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-scanner",
-          "scenario": "zero-threshold",
-          "exit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-validator",
-          "scenario": "discovery",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-validator",
-          "scenario": "activation",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-validator",
-          "scenario": "unicode",
-          "exit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-validator",
-          "scenario": "tiny-budget",
-          "exit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-validator",
-          "scenario": "blank",
-          "exit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-validator",
-          "scenario": "duplicate",
-          "exit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-validator",
-          "scenario": "multiline",
-          "exit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        },
-        {
-          "project": "skill-validator",
-          "scenario": "traversal",
-          "exit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "equalAfterKnownWorkdirReplacement": true,
-          "filesByteEqual": true,
-          "refusalPreservesFiles": false
-        }
-      ],
-      "setupCLIRuns": 4,
-      "crossProjectCLIRuns": 6,
-      "externalModelCalls": false,
-      "browserVisualValidation": false,
-      "realUserSkillsModified": false,
-      "receipt": "docs/validation/2026-10-07-batch19.json"
+      "receipt": "docs/validation/2026-10-07-batch20.json",
+      "ordinaryCLIRuns": 80,
+      "scenarioPairs": 40,
+      "separateLoopbackRequests": 4,
+      "nativeRustProbes": 2,
+      "pageScriptExecutions": 2,
+      "newLearnerWorkspaceChecks": 5,
+      "optionalADKFrameworkExecuted": false,
+      "realBrowserVisualReview": false,
+      "certificateEligible": false
     },
     "sourceCommits": [
       {
-        "commit": "7ae50f760a1205106dab0bca27341c009179cc82",
-        "subject": "feat(project): translate skill-installer into Chinese",
-        "files": 18
+        "commit": "52a8571ea88b86baf4a8b54c99a2d6fff1833ddb",
+        "subject": "feat(project): translate source-grounded-study-coach into Chinese",
+        "files": 14
       },
       {
-        "commit": "871c9e772b361b5c6dc2e00cbf08821c5bf51362",
-        "subject": "feat(project): translate skill-router into Chinese",
-        "files": 18
+        "commit": "44872b4b08da458133d7a4e9c5a51fe098dfb697",
+        "subject": "feat(project): translate support-agent-with-google-adk into Chinese",
+        "files": 21
       },
       {
-        "commit": "2c11d697624617bac12fe0fa9ca1efa113a65682",
-        "subject": "feat(project): translate skill-scanner into Chinese",
-        "files": 18
+        "commit": "f4ef2ebf62a29bdc6ddfd5713d2bf58177fdd827",
+        "subject": "feat(project): translate tiny-coding-agent into Chinese",
+        "files": 15
       },
       {
-        "commit": "0d5e654599b8f86aa114e5a02ae7f6f3b4209b98",
-        "subject": "feat(project): translate skill-validator into Chinese",
-        "files": 18
+        "commit": "d8ab212cb17ab19fe2299b5f1726a5386070072a",
+        "subject": "feat(project): translate token-counter-and-cost-meter into Chinese",
+        "files": 22
       },
       {
-        "commit": "3d47be168e8413f8453536f3b961a2b87b8fa16a",
-        "subject": "test(i18n): preserve batch19 skill contracts and execution evidence",
+        "commit": "0742c63c93120a87c75b3a6e1f2593545fbaf065",
+        "subject": "feat(project): translate tool-call-firewall into Chinese",
+        "files": 20
+      },
+      {
+        "commit": "cd9af851f4add6af3c7c7cc8f51bb221e14d401e",
+        "subject": "test(i18n): protect batch20 execution and five-project contracts",
         "files": 5
       }
     ]
@@ -2793,6 +2504,26 @@
       "description": "图允许空描述且未加载真实参考文件；原生校验器拒绝空描述，并对完整返回上下文检查字符预算。",
       "evidence": "site/test_project_translation_batch19.js::validator figure blank description differs from real native validation",
       "localizedNotice": "图表范围：不解析真实元数据头，不检查描述非空及 1024 字符上限，也不访问资源文件；资源正文不计入图中预算。完整加载与路径校验由 Rust 实现执行。"
+    },
+    {
+      "id": "support-adk-figure-unicode-word-boundary",
+      "kind": "figure-implementation-scope-difference",
+      "status": "unresolved-preserved-with-visible-warning",
+      "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca",
+      "path": "site/figures/projects/support-agent-with-google-adk.js",
+      "description": "JavaScript 图表的 ASCII 词边界会将中文invoice识别为billing；Python实际Unicode词元把它视为一个词，返回human。图表的输入长度也是UTF-16单元，不能当作Python字符数。",
+      "evidence": "site/test_project_translation_batch20.js::ADK route figure Unicode mismatch and missing optional SDK remain explicit",
+      "localizedNotice": "图表范围：JavaScript 字符长度采用 UTF-16，词边界为 ASCII；Python 的长度和词元采用 Unicode 字符语义。四图为本地模型，显示两次调用不代表实际执行 ADK 或验证脱敏完整性。"
+    },
+    {
+      "id": "firewall-figure-audit-full-predicted-consumption",
+      "kind": "figure-implementation-scope-difference",
+      "status": "unresolved-preserved-with-visible-warning",
+      "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca",
+      "path": "site/figures/projects/tool-call-firewall.js",
+      "description": "图表审计容量已满时返回audit limit，但仍可能显示可授权及used=true；实际CLI先调用audit，失败后不执行dispatch。两版原生Rust探针验证审批未消费且文件未变。",
+      "evidence": "site/test_project_translation_batch20.js::full-audit figure predictions are not actual dispatch or consumed approval",
+      "localizedNotice": "图表范围：只演示角色、词法路径和布尔审批输入，不访问文件系统。审计已满时可能仍显示可授权或 used=true 的预测；真实 CLI 在审计失败时不会执行 dispatch，不能把该显示视为实际副作用证据。"
     }
   ],
   "lastProgressDate": "2026-10-07",
@@ -2952,7 +2683,12 @@
     "skill-installer",
     "skill-router",
     "skill-scanner",
-    "skill-validator"
+    "skill-validator",
+    "source-grounded-study-coach",
+    "support-agent-with-google-adk",
+    "tiny-coding-agent",
+    "token-counter-and-cost-meter",
+    "tool-call-firewall"
   ],
   "completedProjectFiles": [
     {
@@ -12796,6 +12532,1175 @@
       "upstreamSha256": "fcdc7b79d5e0f374370297cf9e709fbfeb680da5be969abc2b7650ba8a9ea473",
       "localizedSha256": "3a67ce199a3bb55c00f97b9d99e098aeda13c32c24d83fe82befe28f643be7c2",
       "status": "translated"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/README.md",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "06d86b2027347d86f1f7abfc89e7a28bf28f208e40a63b5f6e871ea3b10f39d0",
+      "localizedSha256": "ca7a108ab36e02728ddf68e4a81b7d0c7cd236849dc3d125f0abb4050bae425e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/media/output.gif",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "3efdd09c34a62ffbf251e41886c43bc649628ca8df17675a86a0657c6f6f81b7",
+      "localizedSha256": "3efdd09c34a62ffbf251e41886c43bc649628ca8df17675a86a0657c6f6f81b7",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/media/output.json",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "5045afb04a23835cde6cd37b920c28c0a85c200ead5680ccd7988e1d0b4c528f",
+      "localizedSha256": "5045afb04a23835cde6cd37b920c28c0a85c200ead5680ccd7988e1d0b4c528f",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/media/output.png",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "bb460f069c47c95b3b927364b44663f3e6468ca13025ab8952044f426ae49a69",
+      "localizedSha256": "bb460f069c47c95b3b927364b44663f3e6468ca13025ab8952044f426ae49a69",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/media/run.gif",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "1fa6f1d680a03e7583ddb1daa449e4de958b049d8e66756e104196b079d4dec1",
+      "localizedSha256": "1fa6f1d680a03e7583ddb1daa449e4de958b049d8e66756e104196b079d4dec1",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/media/run.json",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "996709e9c9cbe95e339eb4341c66de9a3dd9362651d668a8d2621531f036e1e0",
+      "localizedSha256": "996709e9c9cbe95e339eb4341c66de9a3dd9362651d668a8d2621531f036e1e0",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/media/run.png",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "caffc5ecba49401f6a593c3541793921ae99169a32f23158abd14d828ba0521f",
+      "localizedSha256": "caffc5ecba49401f6a593c3541793921ae99169a32f23158abd14d828ba0521f",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/project.json",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "50ad9e76a6dcd4d458514dc25fe234bc56fa0eb6f7f944bc924d98d5aefa82e8",
+      "localizedSha256": "f21ee596656fb30f439a903dcb9a57dc344f49d8e43be8cd8bf18c40c8b5f6c9",
+      "status": "translated"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/solution/demo.ts",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "3bfbf7b4bfe7d8f7a1eb4bd94461dc4af3761c517d10cf97fa2a93396dd7af7d",
+      "localizedSha256": "9b1382a2e43ff5d59e9431091c05972f4c78470b440e467165e25f95089e19c1",
+      "status": "translated"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/solution/fixtures/attempts.json",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "7bcb73b1e7a1350af199ecd23b19328a0e3f238d434a43199208d7a127d27041",
+      "localizedSha256": "7bcb73b1e7a1350af199ecd23b19328a0e3f238d434a43199208d7a127d27041",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/solution/fixtures/deck.json",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "489a56ef59c20f32e8292991266ac0debb383c3d1d3d5d7c09bc078354650cd8",
+      "localizedSha256": "489a56ef59c20f32e8292991266ac0debb383c3d1d3d5d7c09bc078354650cd8",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/solution/main.ts",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "7a3a1780c0f2121b7f22a4b8ec299f7bad15c849a96a755bbd6fc2da065c7e8c",
+      "localizedSha256": "987a9e2cb97709b5bbea0c13e90d3e4f6030737a8482c91e16a16959928b5cf5",
+      "status": "translated"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/stages/01-ground-the-deck/docs/en.md",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "b8c75b381df51205d81b447522ac93c0e2c5fdfc97678a5d0ac557fa1da99be7",
+      "localizedSha256": "be9e04e04cb19c894c0b7b9690f3609ad8ce538c8814b7d28940bb9b384a473c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/stages/01-ground-the-deck/starter/STAGE.md",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "f35939b8648a90a5a0938af8528385fcaed2de7e21cc349834cf8d7d13f2ab45",
+      "localizedSha256": "d23aba8773d6b1971524004828555747f57edad825d80082edd459fe24118563",
+      "status": "translated"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/stages/01-ground-the-deck/starter/fixtures/attempts.json",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "7bcb73b1e7a1350af199ecd23b19328a0e3f238d434a43199208d7a127d27041",
+      "localizedSha256": "7bcb73b1e7a1350af199ecd23b19328a0e3f238d434a43199208d7a127d27041",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/stages/01-ground-the-deck/starter/fixtures/deck.json",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "489a56ef59c20f32e8292991266ac0debb383c3d1d3d5d7c09bc078354650cd8",
+      "localizedSha256": "489a56ef59c20f32e8292991266ac0debb383c3d1d3d5d7c09bc078354650cd8",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/stages/01-ground-the-deck/starter/main.ts",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "f04bc39ab9feae646a464757e87e325a04770dceebae85b9965f60d5023a26fe",
+      "localizedSha256": "27de720df354c3722a4204e9d24db5d1c8978dab9b6630f8f3f1f933ddcb74b9",
+      "status": "translated"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/stages/01-ground-the-deck/tests/stage.test.mjs",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "093d3e0fe335d21e3a7a79817373011dfde900e24fb36ec8fd0f5810d186e8ae",
+      "localizedSha256": "093d3e0fe335d21e3a7a79817373011dfde900e24fb36ec8fd0f5810d186e8ae",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/stages/02-grade-with-evidence/docs/en.md",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "4f866b4004a2c8f742b118d9f4b1ad5c5a72248d3b19596439125fbbb3749647",
+      "localizedSha256": "a183e95fe868fdaad1f02bc349806ac4492a76c6118aad45de651421ebee8f99",
+      "status": "translated"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/stages/02-grade-with-evidence/starter/STAGE-2.md",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "b6d22e823f1dea5786bc2aca20ec280c10855e462f6d675bad549d81d8953d19",
+      "localizedSha256": "586fff73488e6dd031d249d70116c2b8e256d3f60855bca41d0e3fbc8551cc8a",
+      "status": "translated"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/stages/02-grade-with-evidence/tests/stage.test.mjs",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "45dbc046d26c81bc0df83fe7059c41131741fb4a9bfc61ea42c518bd153b020f",
+      "localizedSha256": "45dbc046d26c81bc0df83fe7059c41131741fb4a9bfc61ea42c518bd153b020f",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/stages/03-schedule-review/docs/en.md",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "a0626289b4dbde5bd7da37060434d16525057b0e4d0d1f1cd484612139bf38ed",
+      "localizedSha256": "edf54d909b72b21423c448395e1d9a781367be1ef65eb5a248b360a359e00320",
+      "status": "translated"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/stages/03-schedule-review/starter/STAGE-3.md",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "4535fe83e6359eba56ec5ab0a2e9c9cde644edfe1467fbe2c002b1405e1b9482",
+      "localizedSha256": "05c135990202add3f99ee01948fd3c9d0f76b5fc2cd224da0b5c78ec8fa90501",
+      "status": "translated"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/stages/03-schedule-review/tests/stage.test.mjs",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "261b117b08748212b34e3b8c637c3fea20c1f1d2f9de5395ef9c180727df5848",
+      "localizedSha256": "261b117b08748212b34e3b8c637c3fea20c1f1d2f9de5395ef9c180727df5848",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/stages/04-export-practice/docs/en.md",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "4f90cfdc410b53772941ded24e9562eb87d07964f25f2388ab3158ae8c0d4598",
+      "localizedSha256": "75d2b6e90ab0e604b5559b2c4c114222638da9ecd40953733a6fd1b7c693170e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/stages/04-export-practice/starter/STAGE-4.md",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "3262be62f6d5136d240c7dfd60bce4f64c22e2406e9191af16a329d6b6642682",
+      "localizedSha256": "731eb962281dac08dee0e3f0fcb72d10f68404c35e98e5ccb73d920fc394ef41",
+      "status": "translated"
+    },
+    {
+      "path": "projects/source-grounded-study-coach/stages/04-export-practice/tests/stage.test.mjs",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "337b79c3315098a4e7162ebaad8fe73d67a13e70afeb7979264ae8c7a10154f4",
+      "localizedSha256": "337b79c3315098a4e7162ebaad8fe73d67a13e70afeb7979264ae8c7a10154f4",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/README.md",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "3e29da95c682a02859bac695044b0b1ce79892014d14bce7313160670ac5b6bd",
+      "localizedSha256": "7a3a6729aba8866f19570f60680fc3b428400465726efc6eb6e3dd8bfecd0df4",
+      "status": "translated"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/media/framework.gif",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "2409d5e39bb951383904fd173c88340d92f304bba8034f0dfa6b66cea13b1b92",
+      "localizedSha256": "2409d5e39bb951383904fd173c88340d92f304bba8034f0dfa6b66cea13b1b92",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/media/framework.json",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "e5fcf4371d63c9eb0ad08c6faebe85166664950a12b79ccfd2eff97fc42ae4cc",
+      "localizedSha256": "e5fcf4371d63c9eb0ad08c6faebe85166664950a12b79ccfd2eff97fc42ae4cc",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/media/framework.png",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "cd5907b0e179e70f23d183201b8ac29ca5d8413c15c32c7e320094852f62c915",
+      "localizedSha256": "cd5907b0e179e70f23d183201b8ac29ca5d8413c15c32c7e320094852f62c915",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/media/output.gif",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "afa4a5024620522d3320d7d4a68e0391b25aeb5c9d381f103d5b65f96a6fe30f",
+      "localizedSha256": "afa4a5024620522d3320d7d4a68e0391b25aeb5c9d381f103d5b65f96a6fe30f",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/media/output.json",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "10b597a11b7ec5d2a0eb4198ba79e53ee8d8988fd78d20c62e568da973e00ee5",
+      "localizedSha256": "10b597a11b7ec5d2a0eb4198ba79e53ee8d8988fd78d20c62e568da973e00ee5",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/media/output.png",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "5a8eed3693d16a7c649a26e10a254f4feb70a7f53ff3e9081cedda511edf5ed4",
+      "localizedSha256": "5a8eed3693d16a7c649a26e10a254f4feb70a7f53ff3e9081cedda511edf5ed4",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/media/run.gif",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "52f79683ff436106c0766d1e4262dbb4b7b6b128ea21d3235c783b890821f49b",
+      "localizedSha256": "52f79683ff436106c0766d1e4262dbb4b7b6b128ea21d3235c783b890821f49b",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/media/run.json",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "e263516fd43ec3b097daaf67068f4467c81b5a04b49883c97c78043eec2aaf49",
+      "localizedSha256": "e263516fd43ec3b097daaf67068f4467c81b5a04b49883c97c78043eec2aaf49",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/media/run.png",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "77e64d8ccd62e0ad2e5ba03c6a05e0b446070d4daef15a10649b5a6fd95bc63b",
+      "localizedSha256": "77e64d8ccd62e0ad2e5ba03c6a05e0b446070d4daef15a10649b5a6fd95bc63b",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/project.json",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "d47f80a4c0bd07517f38bd8c8cee362d34bf5481f2ae38734b10808ca691bca0",
+      "localizedSha256": "5b4e8d0ad25f28deb5066c817abb596ec9d958f881960a953459bb202822ca17",
+      "status": "translated"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/requirements-framework.txt",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "20b075cc21d3e806285af00b3acd4f64729e5c97b62891865d1f347bd32218ab",
+      "localizedSha256": "20b075cc21d3e806285af00b3acd4f64729e5c97b62891865d1f347bd32218ab",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/solution/adk_adapter.py",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "1fc22eeda33d9d049166c3e30bfbdbd0a7765f88091ed4f7dfa219f8c1abbd36",
+      "localizedSha256": "7efd02431c77fe0529ab79228e705e803fa2854a775c255fbbe179d2ebf5c71c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/solution/demo.py",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "3577208ad9a516a61b89c25b30e6d2d68404383ae255fbc939f9c8f5225eb853",
+      "localizedSha256": "40fa52cf06c9296724fd010cf2e43f7aad7c7fb5931ae8dd1b1cfdac3dbb4815",
+      "status": "translated"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/solution/fixtures/ticket.json",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "b2d2fbc8498b342f0fd1e6af034b4679936f074bd51ac3f96fe9d718847d2e30",
+      "localizedSha256": "b2d2fbc8498b342f0fd1e6af034b4679936f074bd51ac3f96fe9d718847d2e30",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/solution/framework_demo.py",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "e6e079fc72c4bd691acddfb909259e1a9baa849ff9c968fb571a1fad6445bc01",
+      "localizedSha256": "3ef9d7b886bb78832ef0938ffcd069b354fc0ced625d97c73eff74503fce9be1",
+      "status": "translated"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/solution/handoff.py",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "9f39b000e8e262358cb697b1c2f3b4cbe3c9deff4833567c17e800ad27747c70",
+      "localizedSha256": "0f921c46a7b7d511ce0f75daa416b06fc2e3a8c8eaddcb4803bf1afef1a61806",
+      "status": "translated"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/solution/intake.py",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "e795d4fc54aad3c28175a9c4f118d4375584908ea2812f9289fb6a55b95476f7",
+      "localizedSha256": "aad948b93514588e01da722e06578852e6a51293e43cf2fa5f2de41a30f3a436",
+      "status": "translated"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/solution/main.py",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "e8d4cb910b7b83ce8307dfd461fbeb4e1a26bac4d4f53814a5c6eca2e0c29236",
+      "localizedSha256": "53ba70c69f65afb7351bdbfa7914b485eb5bb969dd6e58dcf2e4ecbde817ae71",
+      "status": "translated"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/solution/routing.py",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "0c9f4dfba36fa8e378fe9d16d985ff8c29558004d1cea0a33a33daa75c937c52",
+      "localizedSha256": "124d8a2286592476bed9c0bc3810461b3df6c89bfab2c42f6267da537338d508",
+      "status": "translated"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/solution/support.py",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "437a854216dfbb315a79a70df50b5d814937b7c50add5a4eb73f8406cfb049ef",
+      "localizedSha256": "a7411dbe4944fed3ab087a1e10029f340ae63efd53c22a6b90b2568fecc4b8d6",
+      "status": "translated"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/stages/01-intake/docs/en.md",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "b91b0f8a8444d5d71356d93d622acbcd9ab18aa2e1337a1e122a085462001c48",
+      "localizedSha256": "a5ac29388abf8fd6f6b614d529f4a12e73a241b92dc49d8e4f1bfa4d214c1ef2",
+      "status": "translated"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/stages/01-intake/starter/intake.py",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "f0ec198e8bde6c77917b8b5bf9884d670bd2f4f988448b866c137b4d0466ca72",
+      "localizedSha256": "04cccb067767f6541838b600138b6ff00f0cbc20f148e6b29b2a2ba679b20746",
+      "status": "translated"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/stages/01-intake/tests/test_intake.py",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "4eb513e6f5ff86d9b02bc3e7340cbc53757ba6af359268ad1dd312db06d19461",
+      "localizedSha256": "4eb513e6f5ff86d9b02bc3e7340cbc53757ba6af359268ad1dd312db06d19461",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/stages/02-routing/docs/en.md",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "d67f69f517e3d0d53222041e46685816e9ebd72b80000afe4889ac2b8325169e",
+      "localizedSha256": "5bd5a84c3d31c7e774e3f06def4e05f1412b153a43ae515fc4d62a5b84984c13",
+      "status": "translated"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/stages/02-routing/starter/routing.py",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "fc9f0bcb0f63f3381f9949cdf0ff9aa523daf9098863247cdb2157f64f6a1a8a",
+      "localizedSha256": "a61eecdb302c0fc29ca29c9984292b2a682408a6d57675158e7ecf49e3cfa498",
+      "status": "translated"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/stages/02-routing/tests/test_routing.py",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "5bd210780be2b6bff2a2d05b094f1fb8d85dd0c03d8cd267e605158e7565b982",
+      "localizedSha256": "5bd210780be2b6bff2a2d05b094f1fb8d85dd0c03d8cd267e605158e7565b982",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/stages/03-handoff/docs/en.md",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "48021f5491cf2bbe6cd226e4c8d257ce372b58be3f5bb3dbb0dec5ea198d2445",
+      "localizedSha256": "e99f9d2d477cabfb5b4a618caeec25951e1e9b54dc74c3962ee57da864ba3e04",
+      "status": "translated"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/stages/03-handoff/starter/handoff.py",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "770d9d35d92fb5df5494dea7cd727978b55fc1084b152e48b266c78939d48801",
+      "localizedSha256": "7bb5e70b114c8cdb82da68bec6a40166c4b7182107e5f1623f642d41536af023",
+      "status": "translated"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/stages/03-handoff/tests/test_handoff.py",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "9f09cdf9cd81bc060113fad1042ea8a38b3a6ad4d70058a91e14e66eda93aa47",
+      "localizedSha256": "9f09cdf9cd81bc060113fad1042ea8a38b3a6ad4d70058a91e14e66eda93aa47",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/stages/04-adk-adapter/docs/en.md",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "51d9a3fd1f17d8500cc497c0c1eb623a97bb20dc012e61e7c53880a19f8f5a5a",
+      "localizedSha256": "423339a2e9399f9b2bdde48315e7a022fb91fe25c23f9c1fc117bd8facfbd244",
+      "status": "translated"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/stages/04-adk-adapter/starter/adk_adapter.py",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "c04d6f1f00c3c30ad0557b6a48c24e0fc0b626384e0f555f7b64d8bb7e07abf6",
+      "localizedSha256": "f0910de4f4deca0634fdce788c52444f8be9ddb703e4be6a04a53a2355a89c4d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/stages/04-adk-adapter/starter/fixtures/ticket.json",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "b2d2fbc8498b342f0fd1e6af034b4679936f074bd51ac3f96fe9d718847d2e30",
+      "localizedSha256": "b2d2fbc8498b342f0fd1e6af034b4679936f074bd51ac3f96fe9d718847d2e30",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/stages/04-adk-adapter/starter/main.py",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "e8d4cb910b7b83ce8307dfd461fbeb4e1a26bac4d4f53814a5c6eca2e0c29236",
+      "localizedSha256": "53ba70c69f65afb7351bdbfa7914b485eb5bb969dd6e58dcf2e4ecbde817ae71",
+      "status": "translated"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/stages/04-adk-adapter/starter/support.py",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "f55f7be906133aad4f7d2e3c397c68d3e5a107372cb45a1ec2ec3f2dcbdf0d8b",
+      "localizedSha256": "e4572252994d20e639dec581940d96ac95fa1a45008fd88ed57e5769786f1f93",
+      "status": "translated"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/stages/04-adk-adapter/tests-framework/test_framework.py",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "6166892e0fd227919c73889108f60643859ebeb677ced556303cb44b87621b1d",
+      "localizedSha256": "6166892e0fd227919c73889108f60643859ebeb677ced556303cb44b87621b1d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/stages/04-adk-adapter/tests/test_adk_adapter.py",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "42906f518e1e73ff8276af9be733149307c224ccdcb00a80b70fc4b4e34c8f84",
+      "localizedSha256": "42906f518e1e73ff8276af9be733149307c224ccdcb00a80b70fc4b4e34c8f84",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/support-agent-with-google-adk/stages/04-adk-adapter/tests/test_support.py",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "92ba537f40d84d6e95e93c3dcfdd11d68b346c442fb8701733395fdb08206393",
+      "localizedSha256": "92ba537f40d84d6e95e93c3dcfdd11d68b346c442fb8701733395fdb08206393",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/tiny-coding-agent/README.md",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "9b98516b32f34fd719d04b16c8fda4dd927d26836108e441923585b0e40d99f2",
+      "localizedSha256": "c3f856a4f4c137c3268d50b9848e1a1881bbd94b91a4e8dd2e1b3b3644fdca32",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tiny-coding-agent/examples/proposals.json",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "9962ef8096aa2480d20595ad2e520739fb234468acf78465b4cf98ef7ebdddd3",
+      "localizedSha256": "9962ef8096aa2480d20595ad2e520739fb234468acf78465b4cf98ef7ebdddd3",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/tiny-coding-agent/examples/workspace/basket.py",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "678893c982c56d6b9cd51689a0f80c49e6b9b78ce5cf7dbe8fe7415e00ee6c2e",
+      "localizedSha256": "678893c982c56d6b9cd51689a0f80c49e6b9b78ce5cf7dbe8fe7415e00ee6c2e",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/tiny-coding-agent/examples/workspace/tests/test_basket.py",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "c5d24fab9b736fd4ab21105af607d55d9a7b1767bcccf4e42dbd79b9a91e672a",
+      "localizedSha256": "c5d24fab9b736fd4ab21105af607d55d9a7b1767bcccf4e42dbd79b9a91e672a",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/tiny-coding-agent/media/output.gif",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "07f0446800192102670d71ca1b4b0fc4c3909cc264323274fd6b5fe99ee8691b",
+      "localizedSha256": "07f0446800192102670d71ca1b4b0fc4c3909cc264323274fd6b5fe99ee8691b",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/tiny-coding-agent/media/output.json",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "55db8c2dc78a00b3ea8b93c1c50913c81848f5adfb2c5b66fafc740a3d098b18",
+      "localizedSha256": "55db8c2dc78a00b3ea8b93c1c50913c81848f5adfb2c5b66fafc740a3d098b18",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/tiny-coding-agent/media/output.png",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "1cdddd61454d5d2084238a4343460d2420ff20118574a424040e87564acaebc0",
+      "localizedSha256": "1cdddd61454d5d2084238a4343460d2420ff20118574a424040e87564acaebc0",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/tiny-coding-agent/media/run.gif",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "3300bb17d3b0a48d5923a96baa8947546a149be6448bd6c8ab2829f330c2f3db",
+      "localizedSha256": "3300bb17d3b0a48d5923a96baa8947546a149be6448bd6c8ab2829f330c2f3db",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/tiny-coding-agent/media/run.json",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "494cac3b2299d51e972aeb5c44638c6ba235646c07176e8138ac3db741ac89bb",
+      "localizedSha256": "494cac3b2299d51e972aeb5c44638c6ba235646c07176e8138ac3db741ac89bb",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/tiny-coding-agent/media/run.png",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "74250f135eba1ed9c98be90b60a89fc00f4e415ee6f08687142214b39231bc9f",
+      "localizedSha256": "74250f135eba1ed9c98be90b60a89fc00f4e415ee6f08687142214b39231bc9f",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/tiny-coding-agent/project.json",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "15be15305d1dabe7edf3cafa45bdfb3de8a0aa27a168d01e33346c53a592b928",
+      "localizedSha256": "48fbf8477aca2e5d726ec7fcfeceb63e2acead127a71c2d8f7e720b3a526aedd",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tiny-coding-agent/solution/cli.py",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "82e3e101a358585e92cf7820229036e81054c20bf09e2dcde84bc1a59a80bc89",
+      "localizedSha256": "9bc2478d9d53731a5b9dd1256e18bb337859caf9334568751c2c8258d59110ff",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tiny-coding-agent/solution/demo.py",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "7bac5bd0d5d8018d3a646e58e1ba6e7077dff39a260c0d7442e1b148071ed3f4",
+      "localizedSha256": "198c3427d3704aa2f7cb34fef20486446fb04546da6ec87df312cca873eceef3",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tiny-coding-agent/solution/main.py",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "ecba3a18ffa84063ae00d44fd0e66e3802431cfa6b563998c27e3c845e4e06eb",
+      "localizedSha256": "ebd991ba5b8a4a99c92e7fe35ec94ebf39d993e99f51e54b3796cddbcf51f6e6",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tiny-coding-agent/stages/01-confine-paths/docs/en.md",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "0f81eb60714ecf46189378a7709c0f4d292fe97300a1cad9d5fca4ff73a9f0b2",
+      "localizedSha256": "c1a94f0216130114f26f7c2d6289c938c3c589b7f583f6ffbeb1fb45a63e2981",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tiny-coding-agent/stages/01-confine-paths/starter/cli.py",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "82e3e101a358585e92cf7820229036e81054c20bf09e2dcde84bc1a59a80bc89",
+      "localizedSha256": "9bc2478d9d53731a5b9dd1256e18bb337859caf9334568751c2c8258d59110ff",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tiny-coding-agent/stages/01-confine-paths/starter/main.py",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "cc8f331059d222a9eb206ef60010887f792ef8ea59eb0bd00d9263a0b4e1e9c5",
+      "localizedSha256": "54d1b6b984c99679d07446ccf154fcabc48956d26b8117a0bfbbff5d0decdaec",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tiny-coding-agent/stages/01-confine-paths/tests/test_stage_01.py",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "cc95e5854871103242cd458f6d883394f074b19fb2e5806617ff01151ee81d7f",
+      "localizedSha256": "cc95e5854871103242cd458f6d883394f074b19fb2e5806617ff01151ee81d7f",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/tiny-coding-agent/stages/02-apply-exact-patches/docs/en.md",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "28a22c227d5d26438da43be86383e24e65c8810d348ff9e2b952aeb411d40830",
+      "localizedSha256": "baff72e8156dedcda68028f592dcb948c5b64b44be535b9ae09fa04b8c2b45ec",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tiny-coding-agent/stages/02-apply-exact-patches/starter/STAGE.md",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "de87d556ff420651ca3f56779d9ccc5ad04b3d08f79de33927207ae35b0562c4",
+      "localizedSha256": "32d7472579f64db2c83d693631cf101f7b4d06c0422a8bb6a98a69d3d67496cd",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tiny-coding-agent/stages/02-apply-exact-patches/tests/test_cleanup.py",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "c965b54ad135015ddbdb77b301dcb80ef4b7131702e0c177ad18e87abce74740",
+      "localizedSha256": "c965b54ad135015ddbdb77b301dcb80ef4b7131702e0c177ad18e87abce74740",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/tiny-coding-agent/stages/02-apply-exact-patches/tests/test_stage_02.py",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "2061bdf9ec2ffcd7ad82d3eccf4ff76da95a811d43146d0c2fc006fe7674b64f",
+      "localizedSha256": "2061bdf9ec2ffcd7ad82d3eccf4ff76da95a811d43146d0c2fc006fe7674b64f",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/tiny-coding-agent/stages/03-run-real-tests/docs/en.md",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "b42616e684bb6ccf5eb72c436ca55281abc0079a8b1b59fa477b92444d497d3b",
+      "localizedSha256": "b1508e2da87a294309a236a4352fb39a6d9fa27db44a5bd39cf91dead3b403ba",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tiny-coding-agent/stages/03-run-real-tests/starter/STAGE.md",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "de87d556ff420651ca3f56779d9ccc5ad04b3d08f79de33927207ae35b0562c4",
+      "localizedSha256": "32d7472579f64db2c83d693631cf101f7b4d06c0422a8bb6a98a69d3d67496cd",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tiny-coding-agent/stages/03-run-real-tests/tests/test_stage_03.py",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "51466e82792ba013eb821b697feb4e6d7524ec4a2cec5842e58fdbdfc1b325fd",
+      "localizedSha256": "51466e82792ba013eb821b697feb4e6d7524ec4a2cec5842e58fdbdfc1b325fd",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/tiny-coding-agent/stages/04-bound-the-loop/docs/en.md",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "1d38a358119dfe9ce31d9d9320076158063c7970a1c8ae3b96637c6f8e7f4463",
+      "localizedSha256": "517d6aad7395ae76064c9bd4c080d0ab9ae131bd7f464eacfaab9a6b39319f84",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tiny-coding-agent/stages/04-bound-the-loop/starter/STAGE.md",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "de87d556ff420651ca3f56779d9ccc5ad04b3d08f79de33927207ae35b0562c4",
+      "localizedSha256": "32d7472579f64db2c83d693631cf101f7b4d06c0422a8bb6a98a69d3d67496cd",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tiny-coding-agent/stages/04-bound-the-loop/tests/test_feedback.py",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "190e2a94e1f50925ce0a9e38c2941346d6f70d276041fbc872a72fa2db1f5d71",
+      "localizedSha256": "190e2a94e1f50925ce0a9e38c2941346d6f70d276041fbc872a72fa2db1f5d71",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/tiny-coding-agent/stages/04-bound-the-loop/tests/test_stage_04.py",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "f86ed24163ab86881aa4f05ee62af7529c44a3082bde8241c55d0420c74a4d2e",
+      "localizedSha256": "f86ed24163ab86881aa4f05ee62af7529c44a3082bde8241c55d0420c74a4d2e",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/README.md",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "25fa8a340c080754f64d8f1521efce84fd5af0cf001971fa509c32e794a5050c",
+      "localizedSha256": "2d4796573b4034a28957f22d87e065956bfd7098bbee93cc0eb5fda8da5171ae",
+      "status": "translated"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/examples/usage.json",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "fb346fe856b078e24094544085a3ed05c3eeb11243e2ef01e507fc13c7877f83",
+      "localizedSha256": "fb346fe856b078e24094544085a3ed05c3eeb11243e2ef01e507fc13c7877f83",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/media/output.gif",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "c986ae11a19059ee71e850df8c41f80013735c151dae953f6d4df1369d4f92c3",
+      "localizedSha256": "c986ae11a19059ee71e850df8c41f80013735c151dae953f6d4df1369d4f92c3",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/media/output.json",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "2f5f34d8ac3737f83465df990f6c93613aa9f06d90a969ea366ad31eed2ec5e4",
+      "localizedSha256": "2f5f34d8ac3737f83465df990f6c93613aa9f06d90a969ea366ad31eed2ec5e4",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/media/output.png",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "9007c3419390e92fd14308a2fc11d3ae883ea93ffd5baa220bc47c31bc48fc4b",
+      "localizedSha256": "9007c3419390e92fd14308a2fc11d3ae883ea93ffd5baa220bc47c31bc48fc4b",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/media/run.gif",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "5f0a5d50676f72beace7c55af133ed2cb07f2c15ecde1e25beaec7b74eeaf919",
+      "localizedSha256": "5f0a5d50676f72beace7c55af133ed2cb07f2c15ecde1e25beaec7b74eeaf919",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/media/run.json",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "b581ebdfd74e99e9a9b142f5cc756885c3ab596d6e3ce13bbba15aaf26efcc83",
+      "localizedSha256": "b581ebdfd74e99e9a9b142f5cc756885c3ab596d6e3ce13bbba15aaf26efcc83",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/media/run.png",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "5fe4859f784f2dfcbfbab615c3b03ac5394c8f03b985078e87faad12d8486522",
+      "localizedSha256": "5fe4859f784f2dfcbfbab615c3b03ac5394c8f03b985078e87faad12d8486522",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/project.json",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "6cfbeb44d0678b44030963ae22b189716af3cc9b3de31086f123c14c21b44199",
+      "localizedSha256": "0bbcaeeb5efa15a04c94c3e0f9e57df92cd37b129273f69c3684b1bfd954f54c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/solution/cli.rs",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "5c8442bd9dffc7a0e9a3894cbb53bfadbc7c34e8a98b7a38f882ba4976414c27",
+      "localizedSha256": "8261ee9fab0b27e553bce43997a576e6dd0cad3d29860dc00fae8bf813372041",
+      "status": "translated"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/solution/demo.py",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "fe6d349eb04566075192238e4b80c0ae0c7acecd56cf25f6219789d2478bf37e",
+      "localizedSha256": "f2693c225d3877520937b1cca577386941a60e73489aeb28e8d20aa1e13b6523",
+      "status": "translated"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/solution/main.rs",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "d28cd77172322f47deb107dadf57bdc04c9c64f0fae7c68d69777742e10b1d6c",
+      "localizedSha256": "a508e9deb185b8ea5765f7df2dbea2678c94a22c9a403d96907a7d6c4b43a578",
+      "status": "translated"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/solution/stage1.rs",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "88eae34c6c6f1e41bccfa17a0648209ff76a6a2861fbc08962c5ac947a22a99b",
+      "localizedSha256": "f237404961505d839cd81bfb727460f6e4dfe6daa23a6704ec662f769dc9b2be",
+      "status": "translated"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/solution/stage2.rs",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "613ffc06b7c31cba39e4d970248bbd728183c540c8321797d1234af52bf1bd20",
+      "localizedSha256": "95d3acff7c0c1f10b8ebae5638ffc34ca1d0e694c7ad8aa1bf6f5be480ab4b99",
+      "status": "translated"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/solution/stage3.rs",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "340ab70f94ae012de478042e268f18ab8e7357169541ec2f448597276125aff2",
+      "localizedSha256": "f56dd3cad771fe0ad1ff944abe8b1e16b876daa2eba288f777237f0028fae76a",
+      "status": "translated"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/solution/stage4.rs",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "356171bb1b217a72b53696da1b172a5348110f7e614db692c031f4f1e3644761",
+      "localizedSha256": "093e05f15c6934d5d52d51ccc4f892615bd18672d56b5f103acbd876fee0c812",
+      "status": "translated"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/solution/types.rs",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "264e678780dc5efeb85f8b31f622f0f2b175459f31de674a4eb114cc84ab51b4",
+      "localizedSha256": "264e678780dc5efeb85f8b31f622f0f2b175459f31de674a4eb114cc84ab51b4",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/solution/usage.py",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "545141b24c28ef761ab7ab50c9240241297962335352196c1fc81400e62532f1",
+      "localizedSha256": "7d9318893ade8ee3635c8f20e844b81ae382cae06d5f0192ed70a18201b2de4f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/stages/01-estimate-text-with-a-documented-bound/docs/en.md",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "e59a814fa2b8d76038fffac812dd48de9552649c9623c95bc64f01d065496f69",
+      "localizedSha256": "87459b8fb393ede8ef0e47c6f7f5fe61f467f29b487b383c4fd39a0dad31e339",
+      "status": "translated"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/stages/01-estimate-text-with-a-documented-bound/starter/cli.rs",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "5c8442bd9dffc7a0e9a3894cbb53bfadbc7c34e8a98b7a38f882ba4976414c27",
+      "localizedSha256": "8261ee9fab0b27e553bce43997a576e6dd0cad3d29860dc00fae8bf813372041",
+      "status": "translated"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/stages/01-estimate-text-with-a-documented-bound/starter/main.rs",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "d28cd77172322f47deb107dadf57bdc04c9c64f0fae7c68d69777742e10b1d6c",
+      "localizedSha256": "a508e9deb185b8ea5765f7df2dbea2678c94a22c9a403d96907a7d6c4b43a578",
+      "status": "translated"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/stages/01-estimate-text-with-a-documented-bound/starter/stage1.rs",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "a7572501657f624455038b6f9875773fe28fea81e890af572623645784009c1d",
+      "localizedSha256": "4616c8c145a262ce0a047176159686172bd177422f4f99b0db9ae6634c6c5365",
+      "status": "translated"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/stages/01-estimate-text-with-a-documented-bound/starter/types.rs",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "264e678780dc5efeb85f8b31f622f0f2b175459f31de674a4eb114cc84ab51b4",
+      "localizedSha256": "264e678780dc5efeb85f8b31f622f0f2b175459f31de674a4eb114cc84ab51b4",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/stages/01-estimate-text-with-a-documented-bound/starter/usage.py",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "545141b24c28ef761ab7ab50c9240241297962335352196c1fc81400e62532f1",
+      "localizedSha256": "7d9318893ade8ee3635c8f20e844b81ae382cae06d5f0192ed70a18201b2de4f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/stages/01-estimate-text-with-a-documented-bound/tests/stage.rs",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "a37b0c1d1874e73d74f0ee4c133ce08caf6ecbacfb346a2928514fc05dfc3a09",
+      "localizedSha256": "a37b0c1d1874e73d74f0ee4c133ce08caf6ecbacfb346a2928514fc05dfc3a09",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/stages/02-validate-recorded-usage/docs/en.md",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "79fa8765b8e25ca93e4a88c51fc2fae9fc51729064c1d01d9552cec9e74b1ab5",
+      "localizedSha256": "16ff53f6bc54607f0cb12c9897d60db02987fffa12fd0f1a0b20d333d23ceee5",
+      "status": "translated"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/stages/02-validate-recorded-usage/starter/stage2.rs",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "2a97e57957b48ba212cb8dadec7d0f47afb046b8e1c41f4469b91534cbac44d7",
+      "localizedSha256": "f8e168604999e2cfb350579d0cdb76fd9d3bec4237f4d657d46f80db7a6cf151",
+      "status": "translated"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/stages/02-validate-recorded-usage/tests/stage.rs",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "28d8a6122fb987eff7e418d2dc42321d7df2176629af1e551705317e31be5044",
+      "localizedSha256": "28d8a6122fb987eff7e418d2dc42321d7df2176629af1e551705317e31be5044",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/stages/03-price-with-checked-integers/docs/en.md",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "ea8e15a7c3372bd37517d009b0d1a51464636d84434c7ecf48edfec0a1d14193",
+      "localizedSha256": "49d6894cfdabfa58955800964f7d5687dda09bf394cc96468d470c507ba47618",
+      "status": "translated"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/stages/03-price-with-checked-integers/starter/stage3.rs",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "cd6c3c62908db5400e93239ed315ad56842b12de3c5b49aed4a4514307150618",
+      "localizedSha256": "d206230be47d933dd242984168607e758555e32babdf43eee86489c2b47fbf59",
+      "status": "translated"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/stages/03-price-with-checked-integers/tests/stage.rs",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "60f137940045c59f095ee0be261312d02f1ea799263f7ae89ecae7b2462b6e46",
+      "localizedSha256": "60f137940045c59f095ee0be261312d02f1ea799263f7ae89ecae7b2462b6e46",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/stages/04-admit-work-against-a-ledger/docs/en.md",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "fe9749eb216794fcba995e4c26a816609d9ddd28ce8fe87ba5274aea40822ea4",
+      "localizedSha256": "b9f0e5a899fba9771b4a040223310e73e12a7d5708c05cc076e22f766d76dbe4",
+      "status": "translated"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/stages/04-admit-work-against-a-ledger/starter/stage4.rs",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "16cdc3263389f38c97c515acf0f3dd1cea1ff01bfc98235706532ba12256fea2",
+      "localizedSha256": "5313f50340beb85fe7707013753dad89b6e4ad323cd430c48d4d257cf94f86f7",
+      "status": "translated"
+    },
+    {
+      "path": "projects/token-counter-and-cost-meter/stages/04-admit-work-against-a-ledger/tests/stage.rs",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "bf358714000873002314166192b0bc5272fee9eceb3c5c31eee85634336aff4c",
+      "localizedSha256": "bf358714000873002314166192b0bc5272fee9eceb3c5c31eee85634336aff4c",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/tool-call-firewall/README.md",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "368522166b2da22456626dd9fd6357da279540e6b17376ef0b11456edb8aa843",
+      "localizedSha256": "04ec2fd64a9de5deb87d4bae4a4957d1a8b1dfeb89cbad86d95bc33a36a073fe",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tool-call-firewall/examples/approved-note.md",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "464e228735dc7d8a3e4a36f085347a8fe1162c2f2c6196a5969ff8831172dd3b",
+      "localizedSha256": "464e228735dc7d8a3e4a36f085347a8fe1162c2f2c6196a5969ff8831172dd3b",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/tool-call-firewall/examples/workspace/notes.md",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "156ee606eb96be1176aaf4b06a9c5c012556fda0ecd32b2df925b01fa9cab410",
+      "localizedSha256": "156ee606eb96be1176aaf4b06a9c5c012556fda0ecd32b2df925b01fa9cab410",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/tool-call-firewall/media/output.gif",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "8884240e2e728586e7233329f7c873031bb783756f78eaf5d0e07936dff30361",
+      "localizedSha256": "8884240e2e728586e7233329f7c873031bb783756f78eaf5d0e07936dff30361",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/tool-call-firewall/media/output.json",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "1a26ec8f79d7c03c4152fdc725a135342d276da93736a2f5b426c35110f9ec2c",
+      "localizedSha256": "1a26ec8f79d7c03c4152fdc725a135342d276da93736a2f5b426c35110f9ec2c",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/tool-call-firewall/media/output.png",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "399325dab69e8059083ce3c46de80340003617b014f1771c4188170ec483f610",
+      "localizedSha256": "399325dab69e8059083ce3c46de80340003617b014f1771c4188170ec483f610",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/tool-call-firewall/media/run.gif",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "04a5767f1a90171a3c8cef0f47ece58ab14c14fde9e702f855c0d6b3ddbec397",
+      "localizedSha256": "04a5767f1a90171a3c8cef0f47ece58ab14c14fde9e702f855c0d6b3ddbec397",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/tool-call-firewall/media/run.json",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "cf97488477a0f27d85787479c839a83d7cecb866ac77483dca0de335b8c5db3f",
+      "localizedSha256": "cf97488477a0f27d85787479c839a83d7cecb866ac77483dca0de335b8c5db3f",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/tool-call-firewall/media/run.png",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "d5906b6bf1c32aa4897f6fdbd0e9ce81f1be1ac9c56af7ff45a71e7845f3fdc8",
+      "localizedSha256": "d5906b6bf1c32aa4897f6fdbd0e9ce81f1be1ac9c56af7ff45a71e7845f3fdc8",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/tool-call-firewall/project.json",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "3e4f332fb9fd481b04e31874c4baa2ddb52875d2bbad1a25db10a3e44934a28c",
+      "localizedSha256": "46848bfde8a64455806ead6a58ed97a2c5c256b1bcd19112bf93ff67ec04caa0",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tool-call-firewall/solution/cli.rs",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "1f88fed78e6d838338024f50323c531e124f8f91c1df95a4928d874a5e1d2007",
+      "localizedSha256": "1560c51466a1a0bbeb0ca2db0a29069b4fc009092b1ab66526fd22826d161ab8",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tool-call-firewall/solution/demo.py",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "d7597354927d48e23a43a192d83d9d80e42d4a8efb33a9da9ef1945621c47fad",
+      "localizedSha256": "d595afa2804eca081ee13b118b78282b8c8e66260fb06e8a613e083924c188a6",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tool-call-firewall/solution/main.rs",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "089e1f3434a826eb7cf47a56a49edffd181caeb028549611c24f9df068552b85",
+      "localizedSha256": "64712fb51b90ed522cb7a5df5ded9d36995c5285f13dba3b1c4e6fb0c0c1dec4",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tool-call-firewall/solution/stage1.rs",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "d821612ac5c00fc81b9ce62df014a7d98e3052b3196ee65b3ee74a0ad4669182",
+      "localizedSha256": "8824f572c35595060607e7461a0d13845049f427565a03e3a4042ec8047fc6b6",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tool-call-firewall/solution/stage2.rs",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "b5e1c886dc663b643cfb7a0f8f4a71f5269cec9c8cccb76772a395edfb411bca",
+      "localizedSha256": "60c9cc2ec8ad77cc60c8eb59e1964b3eab8888b7e0b1953d5d45f913c8c2041e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tool-call-firewall/solution/stage3.rs",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "2a73c9e0dfad523e5dc7cca23f7e2762d88d1ed807d83c0cfe3bd32e551c9b29",
+      "localizedSha256": "c453ecf029408af17acd57a7b935cf3e9ab5295543a11c6e5b6e453a6dbfede8",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tool-call-firewall/solution/stage4.rs",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "c88253780499ccf2ae682793a9d08142d094a897baf761c851ce348cccb7e767",
+      "localizedSha256": "bd92f0f49a30e0575bd0732f28bad6e87c26bcc795a127f90908bf0bf3971b54",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tool-call-firewall/solution/types.rs",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "796137ceba16bf343d5751c1b806d8b17856c6c2b1bbd1bd167f10e87d650dfe",
+      "localizedSha256": "796137ceba16bf343d5751c1b806d8b17856c6c2b1bbd1bd167f10e87d650dfe",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/tool-call-firewall/stages/01-validate-an-unambiguous-call-envelope/docs/en.md",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "651e48cbf1303b963b2d2292059d6228378b90193ee0c1306c3dcd7b11d26800",
+      "localizedSha256": "42fbb84abcd4fb29192f00540c648503baca0ae9547d26a7817906c9f65d5cb1",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tool-call-firewall/stages/01-validate-an-unambiguous-call-envelope/starter/cli.rs",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "1f88fed78e6d838338024f50323c531e124f8f91c1df95a4928d874a5e1d2007",
+      "localizedSha256": "1560c51466a1a0bbeb0ca2db0a29069b4fc009092b1ab66526fd22826d161ab8",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tool-call-firewall/stages/01-validate-an-unambiguous-call-envelope/starter/main.rs",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "089e1f3434a826eb7cf47a56a49edffd181caeb028549611c24f9df068552b85",
+      "localizedSha256": "64712fb51b90ed522cb7a5df5ded9d36995c5285f13dba3b1c4e6fb0c0c1dec4",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tool-call-firewall/stages/01-validate-an-unambiguous-call-envelope/starter/stage1.rs",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "ec6e736e174511456609c5c007fd2fde1660173791c2d5561daa55de2eb37fcd",
+      "localizedSha256": "efe53e1a322369eba902f64bdc2375c46e72688140d5de97fae30838475c1cab",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tool-call-firewall/stages/01-validate-an-unambiguous-call-envelope/starter/types.rs",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "796137ceba16bf343d5751c1b806d8b17856c6c2b1bbd1bd167f10e87d650dfe",
+      "localizedSha256": "796137ceba16bf343d5751c1b806d8b17856c6c2b1bbd1bd167f10e87d650dfe",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/tool-call-firewall/stages/01-validate-an-unambiguous-call-envelope/tests/stage.rs",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "2e348f339a159d8f2b8f74cdd55c516e22afd4d0cb85cc6c692b9b8faf37d2c1",
+      "localizedSha256": "2e348f339a159d8f2b8f74cdd55c516e22afd4d0cb85cc6c692b9b8faf37d2c1",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/tool-call-firewall/stages/02-evaluate-role-and-path-policy/docs/en.md",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "e6c712c5229b7d7d33afac39e09a8b0250d52fe23e1f25fc41dd3a6400ffd21e",
+      "localizedSha256": "eed53212a68ae6018f3514ec60169d90ac910997b76b8c1fd92f87e1764a0c2d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tool-call-firewall/stages/02-evaluate-role-and-path-policy/starter/stage2.rs",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "7535e71573d7ab923b4f1e8200d902964a3fcf3a5f671fc611a5342e406878db",
+      "localizedSha256": "1fbd02af1a1e1abd4aadfd6a3838d788629053ec635c6f521b0046ee6516cd6c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tool-call-firewall/stages/02-evaluate-role-and-path-policy/tests/stage.rs",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "a595efdcbb82b2b90d6034a8b2a971902df90a03eb144a9505f8b88e81c8192c",
+      "localizedSha256": "a595efdcbb82b2b90d6034a8b2a971902df90a03eb144a9505f8b88e81c8192c",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/tool-call-firewall/stages/03-consume-a-request-bound-approval-once/docs/en.md",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "3bb58017bdd5630c6f83dcac5d317338f9fb34661ef99694fa7f717af289799f",
+      "localizedSha256": "8e92248ee5976d5df2b6c3ba26d1267f46ba46bbd80e555e7f40800d9fe30990",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tool-call-firewall/stages/03-consume-a-request-bound-approval-once/starter/stage3.rs",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "863615994aef5b203986f25057a4f98eb71777292ed81ff90d95781e9cf80448",
+      "localizedSha256": "af14d2a0c0ea948c2cb69203757281b61cd3af5bedf18369066fdac67c3fdc42",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tool-call-firewall/stages/03-consume-a-request-bound-approval-once/tests/dispatch.rs",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "953df81530a0222b1121a4e972260adcac4862d8fe54be665497dc7780bb2cc1",
+      "localizedSha256": "953df81530a0222b1121a4e972260adcac4862d8fe54be665497dc7780bb2cc1",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/tool-call-firewall/stages/03-consume-a-request-bound-approval-once/tests/stage.rs",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "509178bc22e0bddd8a5c6e3b5dd53493727b9567b7bbbae435e008880b95b53c",
+      "localizedSha256": "509178bc22e0bddd8a5c6e3b5dd53493727b9567b7bbbae435e008880b95b53c",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/tool-call-firewall/stages/04-record-bounded-audit-evidence/docs/en.md",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "d85c57723df5946fcf422feb53ed483ad13f9f4d9004243a68e36b3521335b9d",
+      "localizedSha256": "273b8c631e31570e5d50a66da7aa669223e75822f99df49f98694a3a19cfdd25",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tool-call-firewall/stages/04-record-bounded-audit-evidence/starter/stage4.rs",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "c11d85189880ba078d0a13cc6ac78fc6d00d8da049a662ead1eba78b88b30162",
+      "localizedSha256": "9c6420401e4b3fcd015b205929ec6779a3b123c12455a942fa4e455535d5a70d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/tool-call-firewall/stages/04-record-bounded-audit-evidence/tests/stage.rs",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "cc312cf20442c2f6a31656b4e4d9d2daefe08dc62b56bf3e020df7fd0b7bf8fc",
+      "localizedSha256": "cc312cf20442c2f6a31656b4e4d9d2daefe08dc62b56bf3e020df7fd0b7bf8fc",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "site/figures/projects/source-grounded-study-coach.js",
+      "project": "source-grounded-study-coach",
+      "upstreamSha256": "5bc343c3ae85cc2c9336421aab2412aaa1d544147f92b0e9268e2f5947480926",
+      "localizedSha256": "b4b9f9ab3b7621b66dbd0a0ef19df6f54b9c4f2767a0f4b718513c66561d96a4",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/support-agent-with-google-adk.js",
+      "project": "support-agent-with-google-adk",
+      "upstreamSha256": "e3f8c9fe8c8b34b95f37d40e75c62ddaf179716455f774579e3d5ee9b45f198e",
+      "localizedSha256": "9e87786dae5af0d545ca1f8d83226835d7df66ba8d71714c381ac914c7ec8c7a",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/tiny-coding-agent.js",
+      "project": "tiny-coding-agent",
+      "upstreamSha256": "91237e779a3a1c8c28fb0219d8ab120ef3aa450a472cedce2a61fd3f00c9d698",
+      "localizedSha256": "56f48e8a80a18d74b195b4c04b78fe6b8eac42d0ae6801cf5c206157c113027f",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/token-counter-and-cost-meter.js",
+      "project": "token-counter-and-cost-meter",
+      "upstreamSha256": "85bb5d6d0256181db025005c83cfa9a15e08dbd4ed9123c470e1570c542f6896",
+      "localizedSha256": "cff6621da13310a268211f31beb7a556009302b799f8f60a29f997597a0edd47",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/tool-call-firewall.js",
+      "project": "tool-call-firewall",
+      "upstreamSha256": "28f0fac5a61810c426625ce43396ac98d6ff762cb40053340c79ca6202713c9d",
+      "localizedSha256": "b360e4a7058362784920ac49ca2f97f975d90ca3359693c1d346bc7c4d065b1c",
+      "status": "translated"
     }
   ],
   "pendingProjectMedia": [
@@ -13260,6 +14165,69 @@
         "projects/skill-validator/media/run.json",
         "projects/skill-validator/media/run.png"
       ]
+    },
+    {
+      "project": "source-grounded-study-coach",
+      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器逐页排版和全部动画状态视觉验收仍待处理",
+      "sourceFiles": [
+        "projects/source-grounded-study-coach/media/output.gif",
+        "projects/source-grounded-study-coach/media/output.json",
+        "projects/source-grounded-study-coach/media/output.png",
+        "projects/source-grounded-study-coach/media/run.gif",
+        "projects/source-grounded-study-coach/media/run.json",
+        "projects/source-grounded-study-coach/media/run.png"
+      ]
+    },
+    {
+      "project": "support-agent-with-google-adk",
+      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器逐页排版和全部动画状态视觉验收仍待处理",
+      "sourceFiles": [
+        "projects/support-agent-with-google-adk/media/framework.gif",
+        "projects/support-agent-with-google-adk/media/framework.json",
+        "projects/support-agent-with-google-adk/media/framework.png",
+        "projects/support-agent-with-google-adk/media/output.gif",
+        "projects/support-agent-with-google-adk/media/output.json",
+        "projects/support-agent-with-google-adk/media/output.png",
+        "projects/support-agent-with-google-adk/media/run.gif",
+        "projects/support-agent-with-google-adk/media/run.json",
+        "projects/support-agent-with-google-adk/media/run.png"
+      ]
+    },
+    {
+      "project": "tiny-coding-agent",
+      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器逐页排版和全部动画状态视觉验收仍待处理",
+      "sourceFiles": [
+        "projects/tiny-coding-agent/media/output.gif",
+        "projects/tiny-coding-agent/media/output.json",
+        "projects/tiny-coding-agent/media/output.png",
+        "projects/tiny-coding-agent/media/run.gif",
+        "projects/tiny-coding-agent/media/run.json",
+        "projects/tiny-coding-agent/media/run.png"
+      ]
+    },
+    {
+      "project": "token-counter-and-cost-meter",
+      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器逐页排版和全部动画状态视觉验收仍待处理",
+      "sourceFiles": [
+        "projects/token-counter-and-cost-meter/media/output.gif",
+        "projects/token-counter-and-cost-meter/media/output.json",
+        "projects/token-counter-and-cost-meter/media/output.png",
+        "projects/token-counter-and-cost-meter/media/run.gif",
+        "projects/token-counter-and-cost-meter/media/run.json",
+        "projects/token-counter-and-cost-meter/media/run.png"
+      ]
+    },
+    {
+      "project": "tool-call-firewall",
+      "scope": "历史 GIF/PNG/JSON 原样保留；中文新录屏、真实浏览器逐页排版和全部动画状态视觉验收仍待处理",
+      "sourceFiles": [
+        "projects/tool-call-firewall/media/output.gif",
+        "projects/tool-call-firewall/media/output.json",
+        "projects/tool-call-firewall/media/output.png",
+        "projects/tool-call-firewall/media/run.gif",
+        "projects/tool-call-firewall/media/run.json",
+        "projects/tool-call-firewall/media/run.png"
+      ]
     }
   ],
   "projectTranslationBoundary": "已登记项目的 README、存在的 API 文档、阶段正文、起始提示、展示型元数据、适用源码说明与实际交互图已汉化。机器接口、输入样本、错误值、状态枚举和测试断言保留；原始录屏未改写。内容完成与实际运行验证分开登记，交互图测试不替代原生执行或浏览器视觉验收。",
@@ -13303,9 +14271,16 @@
       "status": "not-executed-missing-docker",
       "reason": "未发现 Docker 可执行文件。本批验证策略模拟与命令预览，未执行 Docker 容器探针，不把手动图表开关或模型配置当作操作系统隔离证据。",
       "receipt": "docs/validation/2026-10-07-batch18.json"
+    },
+    {
+      "project": "support-agent-with-google-adk",
+      "kind": "google-adk-sdk",
+      "status": "blocked-missing-dependency",
+      "reason": "未安装 python:google.adk。本批两版必需核心各25项测试通过；严格可选模式因缺少框架包退出1，真实ADK Workflow/LlmAgent测试未执行。human转人工在导入SDK前返回，不能据此认定SDK可用。",
+      "receipt": "docs/validation/2026-10-07-batch20.json"
     }
   ],
-  "practiceProjectsPerBatch": 4,
+  "practiceProjectsPerBatch": 5,
   "completedProjectValidation": [
     {
       "project": "changelog-writer-from-git",
@@ -13627,6 +14602,56 @@
       "status": "passed-on-new-batch-owned-workspace",
       "receipt": "docs/validation/2026-10-07-batch19.json",
       "actualInitialTests": 3,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
+    },
+    {
+      "project": "source-grounded-study-coach",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch20.json",
+      "actualInitialTests": 7,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
+    },
+    {
+      "project": "support-agent-with-google-adk",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch20.json",
+      "actualInitialTests": 5,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
+    },
+    {
+      "project": "tiny-coding-agent",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch20.json",
+      "actualInitialTests": 5,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
+    },
+    {
+      "project": "token-counter-and-cost-meter",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch20.json",
+      "actualInitialTests": 5,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
+    },
+    {
+      "project": "tool-call-firewall",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch20.json",
+      "actualInitialTests": 5,
       "expectedFailureObserved": true,
       "reinitializationPreservesEdit": true,
       "certificateEligible": false
