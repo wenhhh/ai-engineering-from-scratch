@@ -822,6 +822,7 @@
 
   function startTimer(mount, assessment, track, questions, draft) {
     if (assessmentTimer) clearInterval(assessmentTimer);
+    assessmentTimer = null;
     if (!draft.deadlineAt) return;
     function tick() {
       var remaining = draft.deadlineAt - Date.now();
@@ -835,8 +836,9 @@
         submitAssessment(mount, assessment, track, questions, draft, true);
       }
     }
-    tick();
+    // Register before the initial tick so an already-expired draft can clear it.
     assessmentTimer = setInterval(tick, 1000);
+    tick();
   }
 
   function submitAssessment(mount, assessment, track, questions, draft, timedOut) {
