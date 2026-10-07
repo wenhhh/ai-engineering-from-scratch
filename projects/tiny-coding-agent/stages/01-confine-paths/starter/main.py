@@ -1,4 +1,4 @@
-"""Fill in the stage interfaces in your own workspace."""
+"""在自己的工作区补全各阶段接口。"""
 
 
 def safe_path(workspace, relative):

@@ -1,3 +1,4 @@
+# 演示与测试在调用方指定的本地目录中运行；输入、机器输出及错误契约保持原值。
 from pathlib import Path
 import os
 import re
@@ -129,7 +130,7 @@ def agent_loop(workspace, actions, max_steps=6):
 
 
 def drive(workspace, planner, max_steps=6):
-    """Call the planner after every observation. Tests are executable trusted code."""
+    """每次观察后调用规划器。测试是可执行的可信代码，不是沙箱输入。"""
     if not isinstance(max_steps, int) or max_steps < 1:
         raise ValueError("positive step budget required")
     trace = []
@@ -149,7 +150,7 @@ def drive(workspace, planner, max_steps=6):
 
 
 def proposal_planner(proposals):
-    """Select an exact repair only when its failure marker appears in a test result."""
+    """只有测试结果出现相应失败标记时，才选择该精确修复。"""
 
     def json_key(action):
         return tuple(action.get(key) for key in ("path", "old", "new"))

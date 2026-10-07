@@ -1,4 +1,4 @@
-"""Repair a disposable copy of a trusted Python workspace using observed failures."""
+"""根据观察到的失败，修复可信 Python 工作区的可丢弃副本。"""
 
 import argparse, json, shutil
 from pathlib import Path

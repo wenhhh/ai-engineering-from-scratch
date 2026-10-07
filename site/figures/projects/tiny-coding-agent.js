@@ -43,17 +43,17 @@
     controls: [
       text(
         "file",
-        "Workspace file text",
+        "工作区文件文本",
         "def total(price, quantity): return price + quantity",
       ),
-      text("old", "Exact old expression", "price + quantity"),
-      text("replacement", "Proposed replacement", "price * quantity"),
-      text("failure", "Observed test output", "AssertionError: 10 != 21"),
-      text("marker", "Proposal failure marker", "AssertionError"),
-      number("used", "Actions used", 1, 0, 6),
-      number("budget", "Action budget", 4, 1, 6),
-      number("price", "Test price", 7, 0, 20),
-      number("quantity", "Test quantity", 3, 0, 10),
+      text("old", "精确的旧表达式", "price + quantity"),
+      text("replacement", "候选替换内容", "price * quantity"),
+      text("failure", "观察到的测试输出", "AssertionError: 10 != 21"),
+      text("marker", "提案的失败标记", "AssertionError"),
+      number("used", "已用动作数", 1, 0, 6),
+      number("budget", "动作预算", 4, 1, 6),
+      number("price", "测试单价", 7, 0, 20),
+      number("quantity", "测试数量", 3, 0, 10),
     ],
     calculate(v) {
       const count = v.old ? v.file.split(v.old).length - 1 : 0,
@@ -67,33 +67,33 @@
           v.used >= v.budget
             ? "budget_exhausted"
             : !observed
-              ? "Planner abstains: marker absent"
+              ? "规划器放弃：缺少标记"
               : count !== 1
-                ? "Patch precondition fails: " + count + " matches"
+                ? "补丁前置条件失败：" + count + " 处匹配"
                 : allowed
-                  ? "Apply exact proposal, then rerun real tests"
+                  ? "应用精确提案，再运行真实测试"
                   : "rejected",
         metrics: [
-          metric("Exact matches", count),
-          metric("Observed failure matches", observed),
-          metric("Expected test value", expected),
+          metric("精确匹配次数", count),
+          metric("观察到的失败匹配", observed),
+          metric("预期测试值", expected),
           metric(
-            "Predicted proposed value",
-            multiply ? expected : "not interpreted",
+            "预测的提案值",
+            multiply ? expected : "未解释",
           ),
         ],
         bars: [
-          bar("Broken addition output", before),
-          bar("Expected product", expected),
+          bar("错误的加法输出", before),
+          bar("预期乘积", expected),
         ],
-        columns: ["Observation", "State"],
+        columns: ["观察", "状态"],
         rows: [
           [
-            "Test before",
-            before === expected ? "fixture passes accidentally" : "failure",
+            "修改前测试",
+            before === expected ? "夹具偶然通过" : "failure",
           ],
-          ["Patch", allowed ? "eligible" : "blocked"],
-          ["Test after", "must execute; prediction is not proof"],
+          ["补丁", allowed ? "eligible" : "blocked"],
+          ["修改后测试", "必须执行；预测不是证明"],
         ],
       };
     },
@@ -102,26 +102,26 @@
     "pj-tiny-coding-agent-1",
     Object.assign(
       {
-        title: "Confine file tools to a workspace",
+        title: "将文件工具限制在工作区内",
         steps: [
           {
-            label: "Relative path",
+            label: "相对路径",
             detail:
-              "The Orchard basket repair runs in a disposable copy of a trusted Python workspace. Resolve every requested file under that root before opening it. A path may look local while a symlink redirects it outside the workspace.",
+              "Orchard 购物篮修复在可信 Python 工作区的可丢弃副本中运行。打开文件前，将每个请求路径解析到该根目录之下。路径看起来位于本地，符号链接却可能将其重定向到工作区之外。",
           },
           {
-            label: "Resolve",
+            label: "解析",
             detail:
               "basket.py -> contained existing file\n../basket.py -> reject\nsymlink to external file -> reject",
           },
           {
-            label: "Containment",
+            label: "范围限制",
             detail:
-              "Compare resolved path components, not string prefixes. The caller chooses the workspace; a model response must not choose a new root.",
+              "比较解析后的路径组件，不要比较字符串前缀。工作区由调用方选择，模型响应不能选择新根目录。",
           },
         ],
         caption:
-          "Why does copying a trusted repository not turn its tests into sandboxed code?",
+          "复制可信仓库为什么不能让其中测试自动成为沙箱内代码？ 图表范围：只估算词法补丁条件与固定加法／乘法结果，不读取文件或运行测试，也不验证符号链接、文件权限或进程组超时。实际路径、替换和完成证据以 Python 运行结果为准。",
       },
       { lab: buildLab(1) },
     ),
@@ -130,26 +130,26 @@
     "pj-tiny-coding-agent-2",
     Object.assign(
       {
-        title: "Apply exact patches with preconditions",
+        title: "按前置条件应用精确补丁",
         steps: [
           {
-            label: "Precondition",
+            label: "前置条件",
             detail:
-              "A patch states exactly what it expects to replace. The broken basket multiplies neither price nor quantity: it returns price + quantity. Replace that expression only when it appears once.",
+              "补丁明确声明要替换的内容。出错的购物篮函数没有将单价乘以数量，而是返回 price + quantity。仅当该表达式出现一次时才替换。",
           },
           {
-            label: "Replacement",
+            label: "替换",
             detail:
               "old: price + quantity\nnew: price * quantity\noccurrences=1 -> write; occurrences=0 or 2 -> reject",
           },
           {
-            label: "Atomic write",
+            label: "原子写入",
             detail:
-              "Count exact matches before opening a temporary output file. Preserve file permissions when replacing the original.",
+              "打开临时输出文件前统计精确匹配次数。替换原文件时保留权限。",
           },
         ],
         caption:
-          "What should happen when another editor fixes the file after the planner proposes a patch?",
+          "规划器提出补丁后，另一位编辑者先修好了文件，此时应该怎样处理？ 图表范围：只估算词法补丁条件与固定加法／乘法结果，不读取文件或运行测试，也不验证符号链接、文件权限或进程组超时。实际路径、替换和完成证据以 Python 运行结果为准。",
       },
       { lab: buildLab(2) },
     ),
@@ -158,26 +158,26 @@
     "pj-tiny-coding-agent-3",
     Object.assign(
       {
-        title: "Run real tests through one allowed command",
+        title: "通过唯一允许的命令运行真实测试",
         steps: [
           {
-            label: "Argv",
+            label: "参数数组",
             detail:
-              "Run the actual unittest suite before claiming a repair. In the original basket example, total(7,3) returns 10 instead of 21; total(7,0) returns 7 instead of 0. Both failures should disappear after the patch.",
+              "声明修复成功前，运行真实 unittest 测试。原始购物篮示例的 total(7,3) 返回 10 而非 21，total(7,0) 返回 7 而非 0。应用补丁后，这两个失败都应消失。",
           },
           {
-            label: "Timeout",
+            label: "超时",
             detail:
               "before: 2 failed assertions\nafter: 2 executed tests, OK\nzero tests or skipped tests -> not success",
           },
           {
-            label: "Evidence",
+            label: "证据",
             detail:
-              "Read the final unittest summary from stderr and require a positive executed test count. On POSIX, stop the process group when the test deadline expires.",
+              "从 stderr 读取最终 unittest 摘要，要求实际测试数量大于零。在 POSIX 上，测试期限到达时停止整个进程组。",
           },
         ],
         caption:
-          'Why must a printed "Ran 999 tests" line not count as test evidence?',
+          '为什么打印的“Ran 999 tests”不能被当作测试证据？ 图表范围：只估算词法补丁条件与固定加法／乘法结果，不读取文件或运行测试，也不验证符号链接、文件权限或进程组超时。实际路径、替换和完成证据以 Python 运行结果为准。',
       },
       { lab: buildLab(3) },
     ),
@@ -186,26 +186,26 @@
     "pj-tiny-coding-agent-4",
     Object.assign(
       {
-        title: "Stop the coding loop on evidence or budget",
+        title: "根据证据或预算停止编程循环",
         steps: [
           {
-            label: "Action",
+            label: "动作",
             detail:
-              "The planner now receives each observation. It tests first, selects a supplied exact repair only when its failure marker appears, then tests again. This transparent rule planner does not claim to invent code from a model.",
+              "规划器现在接收每次观察结果。先运行测试，只在失败标记出现时选择随附精确修复，再运行测试。这个透明的规则规划器不声称通过模型创造代码。",
           },
           {
-            label: "Observation",
+            label: "观察",
             detail:
               "test -> AssertionError\nproposal marker matches -> patch\ntest -> OK -> completed",
           },
           {
-            label: "Stop",
+            label: "停止",
             detail:
-              "Call the planner again after every tool result. Retain the requested action with each observation and stop on abstention or exhausted steps.",
+              "每次工具返回结果后重新调用规划器。保留每次请求的动作及其观察；规划器放弃或步数耗尽时停止。",
           },
         ],
         caption:
-          "How would you plug in a model while keeping the same patch preconditions and completion rule?",
+          "如何接入模型，同时保留相同的补丁前置条件和完成规则？ 图表范围：只估算词法补丁条件与固定加法／乘法结果，不读取文件或运行测试，也不验证符号链接、文件权限或进程组超时。实际路径、替换和完成证据以 Python 运行结果为准。",
       },
       { lab: buildLab(4) },
     ),

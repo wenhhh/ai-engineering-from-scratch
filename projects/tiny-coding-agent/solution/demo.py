@@ -1,3 +1,4 @@
+# 演示与测试在调用方指定的本地目录中运行；输入、机器输出及错误契约保持原值。
 from pathlib import Path
 import json, subprocess, tempfile, sys, shutil
 
