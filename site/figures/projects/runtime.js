@@ -1,5 +1,6 @@
 (function () {
   'use strict';
+  var ui = window.AIFSProjectUI ? window.AIFSProjectUI.text : function (value) { return value; };
   var serial = 0;
   var tones = ['neutral', 'active', 'good', 'warn', 'bad'];
   function text(value) { return value == null ? '' : String(value); }
@@ -25,34 +26,34 @@
     var itemNodes = new Map();
     var rowNodes = new Map();
     var form = LF.el('div', { class: 'pj-lab-inputs' });
-    var presets = LF.el('div', { class: 'pj-lab-presets', 'aria-label': 'Example inputs' });
+    var presets = LF.el('div', { class: 'pj-lab-presets', 'aria-label': ui('Example inputs') });
     var message = LF.el('p', { class: 'pj-lab-message', 'aria-live': 'polite', 'aria-atomic': 'true' });
     var summary = LF.el('p', { class: 'pj-lab-summary' });
     var metrics = LF.el('dl', { class: 'pj-lab-metrics' });
-    var chart = LF.el('div', { class: 'pj-lab-bars', 'aria-label': 'Computed comparisons' });
+    var chart = LF.el('div', { class: 'pj-lab-bars', 'aria-label': ui('Computed comparisons') });
     var table = LF.el('table');
     var tableHead = LF.el('tr');
     var tableBody = LF.el('tbody');
     table.append(LF.el('thead', {}, [tableHead]), tableBody);
     var tableHost = LF.el('div', { class: 'pj-lab-table' }, [table]);
     var lanes = LF.el('div', { class: 'pj-trace-lanes' });
-    var links = LF.el('ul', { class: 'pj-trace-links', 'aria-label': 'Connections between records' });
+    var links = LF.el('ul', { class: 'pj-trace-links', 'aria-label': ui('Connections between records') });
     var formula = LF.el('pre', { class: 'pj-trace-formula' });
     var receiptBody = LF.el('pre');
-    var receipt = LF.el('details', { class: 'pj-trace-receipt' }, [LF.el('summary', {}, ['Inspect the receipt']), receiptBody]);
+    var receipt = LF.el('details', { class: 'pj-trace-receipt' }, [LF.el('summary', {}, [ui('Inspect the receipt')]), receiptBody]);
     var label = LF.el('h3', { class: 'pj-trace-label' });
     var explanation = LF.el('p', { class: 'pj-trace-explanation' });
-    var steps = LF.el('div', { class: 'pj-trace-steps', 'aria-label': 'Computation steps' });
-    var previous = LF.el('button', { type: 'button', class: 'pj-chip' }, ['Previous']);
-    var next = LF.el('button', { type: 'button', class: 'pj-chip' }, ['Next step']);
-    var play = LF.el('button', { type: 'button', class: 'pj-chip', 'aria-pressed': 'false' }, ['Play steps']);
+    var steps = LF.el('div', { class: 'pj-trace-steps', 'aria-label': ui('Computation steps') });
+    var previous = LF.el('button', { type: 'button', class: 'pj-chip' }, [ui('Previous')]);
+    var next = LF.el('button', { type: 'button', class: 'pj-chip' }, [ui('Next step')]);
+    var play = LF.el('button', { type: 'button', class: 'pj-chip', 'aria-pressed': 'false' }, [ui('Play steps')]);
     var count = LF.el('span', { class: 'pj-small' });
-    var motionHint = LF.el('p', { class: 'pj-small' }, ['Reduced motion is on. Use the step buttons to explore each state.']);
+    var motionHint = LF.el('p', { class: 'pj-small' }, [ui('Reduced motion is on. Use the step buttons to explore each state.')]);
     var controls = LF.el('div', { class: 'pj-trace-controls' }, [steps, LF.el('div', { class: 'pj-figure-controls' }, [previous, play, next, count]), motionHint]);
     var state = LF.el('div', { class: 'pj-trace-state' }, [label, explanation, lanes, links, summary, formula, metrics, chart, tableHost, receipt]);
-    var reset = LF.el('button', { type: 'button', class: 'pj-chip' }, ['Reset inputs']);
-    var root = LF.el('section', { class: 'pj-mechanism-lab', 'aria-label': 'Interactive mechanism' }, [
-      LF.el('p', { class: 'pj-lab-question' }, [config.question || 'Change an input and inspect what the calculation produces.']),
+    var reset = LF.el('button', { type: 'button', class: 'pj-chip' }, [ui('Reset inputs')]);
+    var root = LF.el('section', { class: 'pj-mechanism-lab', 'aria-label': ui('Interactive mechanism') }, [
+      LF.el('p', { class: 'pj-lab-question' }, [config.question || ui('Change an input and inspect what the calculation produces.')]),
       presets, form, reset, message, controls, state
     ]);
 
@@ -69,10 +70,10 @@
       previous.disabled = !frames.length || index === 0;
       next.disabled = !frames.length || index === frames.length - 1;
       play.disabled = frames.length < 2 || reduced.matches || offscreen || printing || document.hidden;
-      play.textContent = timer ? 'Pause' : index === frames.length - 1 && frames.length > 1 ? 'Replay steps' : 'Play steps';
+      play.textContent = timer ? ui('Pause') : index === frames.length - 1 && frames.length > 1 ? ui('Replay steps') : ui('Play steps');
       play.setAttribute('aria-pressed', String(!!timer));
       motionHint.hidden = !reduced.matches;
-      count.textContent = frames.length ? 'Step ' + (index + 1) + ' of ' + frames.length : '';
+      count.textContent = frames.length ? ui('Step ') + (index + 1) + ui(' of ') + frames.length : '';
       Array.from(steps.children).forEach(function (button, n) {
         if (n === index) button.setAttribute('aria-current', 'step');
         else button.removeAttribute('aria-current');
@@ -217,36 +218,36 @@
       }
       if (announce) {
         message.setAttribute('data-announcement', 'true');
-        message.textContent = 'Step ' + (index + 1) + ': ' + text(frames[index].label) + '. ' + text(frames[index].explanation);
+        message.textContent = ui('Step ') + (index + 1) + ': ' + text(frames[index].label) + '. ' + text(frames[index].explanation);
       }
     }
     function select(n) { stop(); showFrame(n, true); }
     function read(control, input) {
       if (control.type === 'checkbox') return input.checked;
       if (!control.type || control.type === 'range' || control.type === 'number') {
-        if (input.value.trim() === '') throw new Error(control.label + ' needs a number.');
+        if (input.value.trim() === '') throw new Error(control.label + ui(' needs a number.'));
         var n = Number(input.value);
-        if (!Number.isFinite(n)) throw new Error(control.label + ' needs a finite number.');
-        if (control.min !== undefined && n < control.min || control.max !== undefined && n > control.max) throw new Error(control.label + ' is outside the declared range.');
+        if (!Number.isFinite(n)) throw new Error(control.label + ui(' needs a finite number.'));
+        if (control.min !== undefined && n < control.min || control.max !== undefined && n > control.max) throw new Error(control.label + ui(' is outside the declared range.'));
         return n;
       }
       return input.value;
     }
     function validateTrace(trace) {
       trace.forEach(function (frame) {
-        if (!frame || !frame.label || !frame.explanation) throw new Error('Each computation step needs a label and explanation.');
+        if (!frame || !frame.label || !frame.explanation) throw new Error(ui('Each computation step needs a label and explanation.'));
         var ids = new Set();
         var laneIds = new Set();
         (frame.lanes || []).forEach(function (lane) {
-          if (!lane.id || laneIds.has(text(lane.id))) throw new Error('Each lane needs a unique identity.');
+          if (!lane.id || laneIds.has(text(lane.id))) throw new Error(ui('Each lane needs a unique identity.'));
           laneIds.add(text(lane.id));
           (lane.items || []).forEach(function (item) {
-            if (!item.id || ids.has(text(item.id))) throw new Error('Each record needs a unique identity.');
+            if (!item.id || ids.has(text(item.id))) throw new Error(ui('Each record needs a unique identity.'));
             ids.add(text(item.id));
           });
         });
         (frame.links || []).forEach(function (link) {
-          if (!ids.has(text(link.from)) || !ids.has(text(link.to))) throw new Error('A connection must identify two records in this step.');
+          if (!ids.has(text(link.from)) || !ids.has(text(link.to))) throw new Error(ui('A connection must identify two records in this step.'));
         });
       });
     }
@@ -260,7 +261,7 @@
       steps.replaceChildren();
       updateControls();
       state.hidden = true;
-      message.textContent = 'Computing the state…';
+      message.textContent = ui('Computing the state…');
       message.removeAttribute('data-error');
       message.removeAttribute('data-announcement');
       root.setAttribute('aria-busy', 'true');
@@ -270,7 +271,7 @@
         steps.replaceChildren();
         updateControls();
         state.hidden = true;
-        message.textContent = 'Check the input: ' + error.message;
+        message.textContent = ui('Check the input: ') + error.message;
         message.setAttribute('data-error', 'true');
         root.setAttribute('aria-busy', 'false');
       }
@@ -408,10 +409,10 @@
       var body = LF.el('div', { class: 'lf-body' });
       host.appendChild(LF.el('div', { class: 'lf' }, [
         LF.el('div', { class: 'lf-head' }, [LF.el('span', { class: 'lf-label' }, [config.title || id])]), body,
-        LF.el('div', { class: 'lf-cap' }, [config.caption || 'Inspect the result and explain which input caused it.'])
+        LF.el('div', { class: 'lf-cap' }, [config.caption || ui('Inspect the result and explain which input caused it.')])
       ]));
       if ((config.steps || []).length) {
-        body.appendChild(LF.el('details', { class: 'pj-method' }, [LF.el('summary', {}, ['Method at a glance']), LF.el('ol', {}, config.steps.map(function (step) {
+        body.appendChild(LF.el('details', { class: 'pj-method' }, [LF.el('summary', {}, [ui('Method at a glance')]), LF.el('ol', {}, config.steps.map(function (step) {
           return LF.el('li', {}, [LF.el('strong', {}, [text(step.label) + '. ']), text(step.detail)]);
         }))]));
       }
