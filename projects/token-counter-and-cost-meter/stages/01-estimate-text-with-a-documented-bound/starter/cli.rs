@@ -1,3 +1,4 @@
+// 词元计量教学实现：整数单位、费用字段和错误保持原值；费率来自调用方夹具。
 pub mod types;
 pub use types::*;
 pub mod stage1;

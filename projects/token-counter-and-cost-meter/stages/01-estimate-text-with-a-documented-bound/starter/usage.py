@@ -1,4 +1,4 @@
-"""Replay recorded provider usage through Rust integer arithmetic and a reservation ledger."""
+"""通过 Rust 整数运算和预留账本回放已记录服务商用量。"""
 
 import argparse, json, subprocess, tempfile
 from pathlib import Path

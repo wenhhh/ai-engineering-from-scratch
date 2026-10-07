@@ -1,3 +1,4 @@
+// 词元计量教学实现：整数单位、费用字段和错误保持原值；费率来自调用方夹具。
 use super::*;
 pub fn cost(usage: &Usage, rates: &Rates) -> Result<u64, Error> {
     if usage.cached > usage.input {
