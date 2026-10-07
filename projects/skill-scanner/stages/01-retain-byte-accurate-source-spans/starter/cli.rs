@@ -1,3 +1,4 @@
+// 阶段接口：只读扫描调用方文件，输出版本化 JSON；文本中的命令不执行。 保留未实现占位与诊断，完成实现后再评分。
 pub mod types;
 pub use types::*;
 pub mod stage1;

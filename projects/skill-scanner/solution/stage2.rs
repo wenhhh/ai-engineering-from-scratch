@@ -1,3 +1,4 @@
+// 以显式具名模式给出风险提示；原始引文、规则字符串与偏移不改。
 use super::*;
 pub fn scan(lines: &[Span]) -> Vec<Finding> {
     let mut out = Vec::new();

@@ -1,3 +1,4 @@
+# 在私有临时目录编译原生程序，原始扫描或上下文输出保持机器契约。
 from pathlib import Path
 import json, subprocess, tempfile, sys, shutil
 

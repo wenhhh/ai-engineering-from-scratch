@@ -1,3 +1,4 @@
+// 校验来源切片、数量与阈值，输出人工审阅提示，不执行技能内容。
 use super::*;
 pub fn review(
     text: &str,

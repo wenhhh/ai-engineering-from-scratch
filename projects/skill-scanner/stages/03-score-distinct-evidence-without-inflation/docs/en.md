@@ -1,44 +1,46 @@
-# Score distinct evidence without inflation
+# 对不同证据计分，避免重复抬分
 
-**Stage 3 of 4.** Rust. Plan about 2 hours.
+**第 3 阶段，共 4 阶段。** Rust。预计约 2 小时。
 
-Count each rule once per source line even if a collector repeats a finding. Sum severity with checked arithmetic. Reject out-of-range severities and impossible offsets so malformed scanner data cannot masquerade as a low score.
+同一规则在同一来源行中只计一次，即使收集器重复提交了该问题。使用溢出检查加法累加严重程度。拒绝超出范围的严重程度和不可能的偏移量，防止格式损坏的扫描数据伪装成低分。
 
 ```figure
 pj-skill-scanner-3
 ```
 
-## Implementation boundary
+译注：图表范围：竖线被替换为换行，仅扫描一个文本框，不检查目录、文件数量与真实路径；直接输入 CRLF 时，图中引文会保留 CR，真实 Rust 区间不包含行结束符。
+
+## 实现边界
 
 ```rust
 pub fn risk_score(findings:&[Finding])->Result<u32,Error>
 ```
 
-Primary reference: [Official reference](https://agentskills.io/specification).
+权威参考：[官方参考资料](https://agentskills.io/specification)。
 
-## Worked Orchard case
+## Orchard 示例推演
 
-Before coding, review [Rust ownership and Result](https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html) and [Data management](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md). Complete [stage 2](../../02-detect-named-advisory-patterns/docs/en.md) first.
+编码前，复习 [Rust 所有权与 Result](https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html)和[数据管理](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md)。先完成[第 2 阶段](../../02-detect-named-advisory-patterns/docs/en.md)。
 
-A finding earns its severity once per rule and source line. Duplicating the same detection must not increase risk, while two distinct capabilities on one line remain separate evidence.
+同一规则在同一来源行中只获得一次对应严重程度分数。重复检测不能增加风险分，但一行中的两种不同能力仍属于不同证据。
 
 ```text
 line 7 secret-access severity 2, repeated twice -> 2
 line 7 network-command severity 2 -> total 4
 ```
 
-## Build and inspect
+## 构建与检查
 
-Deduplicate by rule and line after validating ranges and severity. Use checked addition for the total.
+校验区间与严重程度后，再按规则和行号去重。累加总分时检查溢出。
 
-Implement the stage in your learner workspace. The CLI helpers are provided adapters and import your functions; they do not substitute the reference solution.
+在学习者工作区实现本阶段。随附命令行辅助程序是调用你的函数的适配器，不会用参考实现替代你的代码。
 
 ```bash
 python3 scripts/project_test.py skill-scanner --stage 3 --path learning-artifacts/skill-scanner
 ```
 
-Predict the intermediate state above, then run the stage. A fresh stub fails; a passing reference run does not establish completion of your learner workspace.
+先预测上面的中间状态，再运行本阶段。全新的未实现代码应当失败；参考实现通过不代表你的学习者工作区已经完成。
 
-## Investigate next
+## 继续探究
 
-Why would deduplicating only by line hide a second capability?
+为什么只按行去重会掩盖第二种能力？

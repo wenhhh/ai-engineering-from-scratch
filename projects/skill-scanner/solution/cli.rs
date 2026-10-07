@@ -1,3 +1,4 @@
+// 只读扫描调用方文件，输出版本化 JSON；文本中的命令不执行。
 pub mod types;
 pub use types::*;
 pub mod stage1;

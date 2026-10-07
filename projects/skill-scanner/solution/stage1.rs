@@ -1,3 +1,4 @@
+// 保留原始 UTF-8 字节区间，逐行拆分并处理行结束符。
 use super::*;
 pub fn spans(text: &str, max_bytes: usize) -> Result<Vec<Span>, Error> {
     if text.len() > max_bytes {

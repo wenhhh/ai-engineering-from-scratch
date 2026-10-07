@@ -1,3 +1,4 @@
+// 按规则与行号去重，检查严重程度范围并对累加值检测溢出。
 use super::*;
 pub fn risk_score(findings: &[Finding]) -> Result<u32, Error> {
     let mut seen = std::collections::BTreeSet::new();
