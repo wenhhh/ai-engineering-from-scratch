@@ -1,3 +1,4 @@
+# 语音流水线教学实现；原音频、方法标签、字幕数据和协议字段保留原值。
 import argparse
 import base64
 import hashlib
@@ -42,13 +43,13 @@ def export_transcript(wav, rows, out, method):
         for row in rows
     )
     page = (
-        '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Voice note review</title><style>body{font:18px system-ui;max-width:850px;margin:3rem auto;padding:0 1rem}audio{width:100%}li{margin:1rem 0}button{font:inherit;cursor:pointer}</style><h1>Voice note review</h1><p>'
+        '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>语音备忘录审阅</title><style>body{font:18px system-ui;max-width:850px;margin:3rem auto;padding:0 1rem}audio{width:100%}li{margin:1rem 0}button{font:inherit;cursor:pointer}</style><h1>语音备忘录审阅</h1><p>'
         + html.escape(method)
         + '</p><audio id="audio" controls src="'
         + audio_uri
         + '"></audio><ol>'
         + cues
-        + '</ol><p>Review the words against playback. Edit transcript.json and rerender to apply corrections. Timestamps mark segment boundaries, not word alignments.</p><a href="captions.vtt" download>Download WebVTT</a><script>document.querySelectorAll("[data-seek]").forEach(button=>button.addEventListener("click",()=>{const audio=document.getElementById("audio");audio.currentTime=Number(button.dataset.seek);audio.play();}));</script></html>'
+        + '</ol><p>对照播放内容检查文字。编辑 transcript.json 后重新渲染以应用修正。时间戳标记片段边界，不表示逐词对齐。</p><a href="captions.vtt" download>下载 WebVTT</a><script>document.querySelectorAll("[data-seek]").forEach(button=>button.addEventListener("click",()=>{const audio=document.getElementById("audio");audio.currentTime=Number(button.dataset.seek);audio.play();}));</script></html>'
     )
     (out / "index.html").write_text(page, encoding="utf-8")
     return report
@@ -56,30 +57,30 @@ def export_transcript(wav, rows, out, method):
 
 def main():
     p = argparse.ArgumentParser(
-        description="Transcribe a selected WAV through an explicit HTTP recognizer or review supplied transcript evidence."
+        description="通过明确指定的 HTTP 识别器转录 WAV，或审阅给定的转录证据。"
     )
     p.add_argument("--input", type=Path, required=True)
     p.add_argument("--out", type=Path, default=Path("voice-output"))
     mode = p.add_mutually_exclusive_group(required=True)
     mode.add_argument(
         "--endpoint",
-        help="Explicit multipart audio/transcriptions endpoint; uploads the selected audio",
+        help="明确的 multipart audio/transcriptions 端点；将上传选定音频",
     )
     mode.add_argument(
         "--transcript-file",
         type=Path,
-        help="Supplied reference transcript bound to an audio SHA256; no recognition occurs",
+        help="与音频 SHA256 绑定的给定参考转录；不执行识别",
     )
     mode.add_argument(
         "--review-file",
         type=Path,
-        help="Edited transcript.json from an earlier run, bound to the original audio hash",
+        help="此前导出后编辑的 transcript.json，绑定原始音频哈希",
     )
     p.add_argument("--model", default="whisper-1")
     p.add_argument(
         "--segment",
         action="store_true",
-        help="Split by acoustic energy before real recognition; may cut quiet speech",
+        help="真实识别前按声学能量切分，可能截断轻声语音",
     )
     p.add_argument("--threshold", type=float, default=0.02)
     args = p.parse_args()

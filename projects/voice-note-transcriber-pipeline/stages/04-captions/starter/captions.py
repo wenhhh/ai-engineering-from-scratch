@@ -1,8 +1,8 @@
-"""Export validated WebVTT captions.
+"""导出经过校验的 WebVTT 字幕。
 
-Lesson: projects/voice-note-transcriber-pipeline/stages/04-captions/docs/en.md
-The implementation is original and uses explicit local data contracts.
-Run its tests through scripts/project_test.py.
+课程： projects/voice-note-transcriber-pipeline/stages/04-captions/docs/en.md
+实现为原创，使用明确的本地数据契约。
+通过 scripts/project_test.py 运行测试。
 """
 
 import html

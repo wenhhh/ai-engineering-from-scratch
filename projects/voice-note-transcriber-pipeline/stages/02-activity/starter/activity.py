@@ -1,8 +1,8 @@
-"""Segment speech candidates with RMS energy.
+"""使用均方根能量划分候选活动片段。
 
-Lesson: projects/voice-note-transcriber-pipeline/stages/02-activity/docs/en.md
-The implementation is original and uses explicit local data contracts.
-Run its tests through scripts/project_test.py.
+课程： projects/voice-note-transcriber-pipeline/stages/02-activity/docs/en.md
+实现为原创，使用明确的本地数据契约。
+通过 scripts/project_test.py 运行测试。
 """
 
 import math

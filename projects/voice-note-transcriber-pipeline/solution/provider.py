@@ -1,3 +1,4 @@
+# 语音流水线教学实现；原音频、方法标签、字幕数据和协议字段保留原值。
 import json
 import ipaddress
 import re

@@ -1,57 +1,57 @@
-# Send real WAV bytes through a recognizer boundary
+# 通过识别器接口发送真实 WAV 字节
 
-> A provider timeout followed by success records attempts=2. Each output row retains start, end, text and the SHA256 of the exact encoded segment. A second segment cannot overlap the previous one, and fractional sample indices are invalid.
+> 服务商先超时后成功时，记录 attempts=2。每行输出保留 start、end、text 及准确编码片段的 SHA256。第二个片段不能与前一个重叠，采样索引也不能是小数。
 
 **Type:** Build
-**Stage:** 3 of 4
-**Time:** About 2 hours
+**Stage:** 第 3 阶段，共 4 阶段
+**Time:** 约 2 小时
 
-## The useful boundary
+## 有用的边界
 
-Encode each selected span as a complete WAV before calling the provider. The real HTTP adapter sends multipart form data with model and file fields to an explicitly configured audio/transcriptions endpoint. It parses the returned text and rejects an empty or malformed result. Endpoint selection is the explicit upload boundary.
+调用服务商之前，将每个选定区间编码为完整 WAV。真实 HTTP 适配器向明确配置的 audio/transcriptions 端点发送 multipart 表单，其中包含 model 和 file 字段。解析返回文本，拒绝空结果或格式损坏的结果。选择端点就是明确的上传边界。
 
 ```figure
 pj-voice-note-transcriber-pipeline-3
 ```
 
-## Work the example
+## 示例推演
 
-A provider timeout followed by success records attempts=2. Each output row retains start, end, text and the SHA256 of the exact encoded segment. A second segment cannot overlap the previous one, and fractional sample indices are invalid.
+服务商先超时后成功时，记录 attempts=2。每行输出保留 start、end、text 及准确编码片段的 SHA256。第二个片段不能与前一个重叠，采样索引也不能是小数。
 
-Write the returned fields and the expected side-effect count before coding. Keep a second input that should fail so the successful example cannot become a hard-coded answer.
+编码前写出返回字段及预期副作用次数。另保留一个应失败的输入，防止把成功示例写成硬编码答案。
 
-## Build the contract
+## 实现契约
 
-Implement `transcribe(...) in transcribe.py; http_recognizer(endpoint, model, api_key, timeout) in provider.py` in your learner workspace. Preserve the exported names and continue using earlier stages rather than duplicating their policies.
+在学习者工作区实现 `transcribe(...) in transcribe.py; http_recognizer(endpoint, model, api_key, timeout) in provider.py`。保留导出名称，继续复用前面阶段，不要复制一套相同策略。
 
-Allow zero through five retries, retry only TimeoutError, and count attempts. The adapter requires HTTPS remotely and permits HTTP only for localhost or an explicit loopback IPv4/IPv6 address. Validate a hostname and port, rejecting URL credentials, fragments and whitespace. Reject every redirect with a dedicated urllib opener whose HTTPRedirectHandler.redirect_request returns None; credentials and audio stay tied to the selected endpoint. It also checks a WAV signature, a 20 MB upload bound, a 1 MB response bound and a timeout of at most 120 seconds. TRANSCRIPTION_API_KEY supplies optional authentication. Controlled transport tests verify real multipart serialization; they do not measure recognition accuracy.
+允许零至五次重试，仅重试 TimeoutError，并记录尝试次数。适配器要求远程端点使用 HTTPS；HTTP 仅允许 localhost 或明确的 IPv4／IPv6 回环地址。校验主机名及端口，拒绝 URL 内嵌凭据、片段和空白。通过专用 urllib opener 拒绝每次重定向，其 HTTPRedirectHandler.redirect_request 返回 None，使凭据和音频始终绑定所选端点。另检查 WAV 签名、20 MB 上传上限、1 MB 响应上限，以及最长 120 秒超时。TRANSCRIPTION_API_KEY 提供可选认证。受控传输测试验证真实 multipart 序列化，不测量识别准确率。
 
-## Hints
+## 提示
 
-Capture the outgoing request in a test and confirm it contains the WAV bytes rather than a filename string. Return a distinct held-out sentence from the test endpoint. Keep source hashes next to text so a reviewed transcript can be related to its actual audio.
+在测试中捕获发出的请求，确认其中是 WAV 字节而非文件名字符串。让测试端点返回另一句留出文本。将来源哈希与文本放在一起，使经过审阅的转录能关联到真实音频。
 
-## Verify your work
+## 验证你的实现
 
 ```bash
 python3 scripts/project_test.py voice-note-transcriber-pipeline --init my-voice-note-transcriber-pipeline
 python3 scripts/project_test.py voice-note-transcriber-pipeline --stage 3 --path my-voice-note-transcriber-pipeline --strict
 ```
 
-Initialize once. Cumulative tests import your workspace and preserve your earlier source. A reference-solution run verifies the teaching implementation and never grants a learner certificate. Optional SDK checks require the dependencies and commands in the project README.
+只初始化一次。累计测试导入你的工作区，保留此前源码。参考实现运行用于验证教学实现，绝不授予学习者证书。可选 SDK 检查所需依赖与命令见项目 README。
 
-## Inspect the result
+## 检查结果
 
-Why should an authentication error fail immediately instead of consuming the timeout retry budget? What does the audio hash establish, and what does it not establish?
+为什么认证错误应立即失败，而不是消耗超时重试预算？音频哈希能证明什么，又不能证明什么？
 
-The completed project produces audio.wav, captions.vtt, transcript.json and an HTML page with embedded playback and cue-seek buttons.
+完成后的项目生成audio.wav、captions.vtt、transcript.json，以及内嵌播放和字幕片段跳转按钮的 HTML 页面。
 
 ```bash
 cd projects/voice-note-transcriber-pipeline/solution
 python3 pipeline.py --input fixtures/repair-note.wav --transcript-file fixtures/reference.json --out voice-output
 ```
 
-Replace the fixture with a small input from your own workflow. Keep expected outcomes and observed evidence together, then retain a separate set of cases for evaluation. Provider request tests establish serialization and control flow; they do not establish model quality.
+用自己工作流中的少量输入替换夹具。将预期结果与观察到的证据放在一起，另保留一组用例用于评估。服务商请求测试验证序列化和控制流程，不能证明模型质量。
 
-## Primary reference
+## 权威参考资料
 
-[Official API documentation](https://docs.python.org/3/library/wave.html). The implementation, policy choices and examples are original.
+[官方 API 文档](https://docs.python.org/3/library/wave.html)。实现、策略选择和示例均为原创。

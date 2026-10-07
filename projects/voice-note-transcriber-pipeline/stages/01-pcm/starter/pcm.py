@@ -1,8 +1,8 @@
-"""Decode and validate PCM WAV samples.
+"""解码并校验 PCM WAV 采样。
 
-Lesson: projects/voice-note-transcriber-pipeline/stages/01-pcm/docs/en.md
-The implementation is original and uses explicit local data contracts.
-Run its tests through scripts/project_test.py.
+课程： projects/voice-note-transcriber-pipeline/stages/01-pcm/docs/en.md
+实现为原创，使用明确的本地数据契约。
+通过 scripts/project_test.py 运行测试。
 """
 
 import io

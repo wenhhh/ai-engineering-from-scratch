@@ -1,59 +1,61 @@
-# Export a transcript you can hear and correct
+# 导出可试听并修正的转录
 
-> The fixture CLI pairs the original spoken clip with its supplied reference text and labels the method clearly. Real recognition instead uses --endpoint. After inspecting playback, edit the rows in transcript.json and run --review-file to rerender; the report must match the original audio hash.
+> 夹具 CLI 将原创语音片段与提供的参考文本配对，并清楚标记方法。真实识别使用 --endpoint。检查播放内容后，编辑 transcript.json 中的行，再通过 --review-file 重新渲染；报告必须匹配原始音频哈希。
 
 **Type:** Build
-**Stage:** 4 of 4
-**Time:** About 2 hours
+**Stage:** 第 4 阶段，共 4 阶段
+**Time:** 约 2 小时
 
-## The useful boundary
+## 有用的边界
 
-Render segment times as WebVTT at the output boundary. Validate finite, ordered, nonoverlapping cues with nonempty text. Save the original WAV and a JSON report, then build a local review page with embedded audio and buttons that seek to each segment. The captions describe segment boundaries, not inferred word alignment.
+在输出边界将片段时间渲染为 WebVTT。校验字幕时间有限、有序、不重叠且文本非空。保存原始 WAV 和 JSON 报告，再创建内嵌音频及片段跳转按钮的本地审阅页。字幕表示片段边界，不代表推断出的逐词对齐。
 
 ```figure
 pj-voice-note-transcriber-pipeline-4
 ```
 
-## Work the example
+图表限制：WebVTT 示意使用 JavaScript Math.round，真实 Python stamp 使用 round；恰好半毫秒时，向上舍入与偶数舍入可能产生 1 毫秒差异。声学图、请求计数和手动开关不能证明语音识别已经执行。
 
-The fixture CLI pairs the original spoken clip with its supplied reference text and labels the method clearly. Real recognition instead uses --endpoint. After inspecting playback, edit the rows in transcript.json and run --review-file to rerender; the report must match the original audio hash.
+## 示例推演
 
-Write the returned fields and the expected side-effect count before coding. Keep a second input that should fail so the successful example cannot become a hard-coded answer.
+夹具 CLI 将原创语音片段与提供的参考文本配对，并清楚标记方法。真实识别使用 --endpoint。检查播放内容后，编辑 transcript.json 中的行，再通过 --review-file 重新渲染；报告必须匹配原始音频哈希。
 
-## Build the contract
+编码前写出返回字段及预期副作用次数。另保留一个应失败的输入，防止把成功示例写成硬编码答案。
 
-Implement `stamp, captions in captions.py; export_transcript and the CLI in pipeline.py` in your learner workspace. Preserve the exported names and continue using earlier stages rather than duplicating their policies.
+## 实现契约
 
-Write audio.wav, captions.vtt, transcript.json and index.html. Reject cues ending beyond the audio duration. Escape transcription text and method labels in HTML. A supplied transcript-file is a hash-bound reference mode and cannot be combined with segmentation. No provider call occurs in reference or review mode.
+在学习者工作区实现 `stamp, captions in captions.py; export_transcript and the CLI in pipeline.py`。保留导出名称，继续复用前面阶段，不要复制一套相同策略。
 
-`export_transcript` returns the same object written to transcript.json: `schema_version=1`, the supplied `method`, `audio_sha256` of the original WAV bytes, `duration_seconds` and the unchanged `rows`. Each row contains start and end in seconds plus text; provider rows can also carry segment hashes and attempt counts. Keep those extra fields when exporting. Compute duration from the decoded sample count divided by the actual sample rate. Embed the WAV as a base64 audio source so playback continues to work when the HTML is opened locally.
+写入 audio.wav、captions.vtt、transcript.json 和 index.html。拒绝结束时间超出音频时长的字幕。在 HTML 中转义转录文本和方法标签。提供 transcript-file 表示哈希绑定的参考模式，不能与分段同时使用。参考模式和审阅模式都不调用服务商。
 
-## Hints
+`export_transcript` 返回的对象与写入 transcript.json 的对象相同：包含 `schema_version=1`、给定的 `method`、原始 WAV 字节的 `audio_sha256`、`duration_seconds` 和保持不变的 `rows`。每行包含以秒计的 start、end 及 text；服务商结果行还可带有片段哈希和尝试次数。导出时保留这些附加字段。时长按解码采样数除以实际采样率计算。将 WAV 编码为 base64 音频源嵌入页面，保证本地打开 HTML 时仍可播放。
 
-Open the exported page, play the actual audio and click a cue. Compare the JSON row with its WebVTT timestamp. Change a caption to an HTML-like string in a test and confirm it renders as text.
+## 提示
 
-## Verify your work
+打开导出的页面，播放真实音频并点击字幕。比较 JSON 行及对应 WebVTT 时间戳。在测试中将字幕改成类似 HTML 的字符串，确认它按文本渲染。
+
+## 验证你的实现
 
 ```bash
 python3 scripts/project_test.py voice-note-transcriber-pipeline --init my-voice-note-transcriber-pipeline
 python3 scripts/project_test.py voice-note-transcriber-pipeline --stage 4 --path my-voice-note-transcriber-pipeline --strict
 ```
 
-Initialize once. Cumulative tests import your workspace and preserve your earlier source. A reference-solution run verifies the teaching implementation and never grants a learner certificate. Optional SDK checks require the dependencies and commands in the project README.
+只初始化一次。累计测试导入你的工作区，保留此前源码。参考实现运行用于验证教学实现，绝不授予学习者证书。可选 SDK 检查所需依赖与命令见项目 README。
 
-## Inspect the result
+## 检查结果
 
-Which fields would need updating after trimming the audio? Why is an editable reference transcript a useful integration test without being a speech-recognition benchmark?
+裁剪音频后需要更新哪些字段？为什么可编辑的参考转录是有用的集成测试，却不构成语音识别基准？
 
-The completed project produces audio.wav, captions.vtt, transcript.json and an HTML page with embedded playback and cue-seek buttons.
+完成后的项目生成audio.wav、captions.vtt、transcript.json，以及内嵌播放和字幕片段跳转按钮的 HTML 页面。
 
 ```bash
 cd projects/voice-note-transcriber-pipeline/solution
 python3 pipeline.py --input fixtures/repair-note.wav --transcript-file fixtures/reference.json --out voice-output
 ```
 
-Replace the fixture with a small input from your own workflow. Keep expected outcomes and observed evidence together, then retain a separate set of cases for evaluation. Provider request tests establish serialization and control flow; they do not establish model quality.
+用自己工作流中的少量输入替换夹具。将预期结果与观察到的证据放在一起，另保留一组用例用于评估。服务商请求测试验证序列化和控制流程，不能证明模型质量。
 
-## Primary reference
+## 权威参考资料
 
-[Official API documentation](https://docs.python.org/3/library/wave.html). The implementation, policy choices and examples are original.
+[官方 API 文档](https://docs.python.org/3/library/wave.html)。实现、策略选择和示例均为原创。
