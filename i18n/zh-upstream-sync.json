@@ -47,13 +47,14 @@
   "pendingProjects": [],
   "pendingAssessments": [],
   "otherPendingScope": [
-    "实践共用入口与创作／投稿／导师材料仍为英文：projects/README.md、projects/AUTHORING.md、projects/SUBMITTING.md、skills/build-project/SKILL.md及.claude对应入口；下一项projects/README.md",
-    "实践与认证共享界面显示和DOM回归已完成；源文件／相对链接的仓库分支策略、真实浏览器视觉及无障碍验收仍待完成",
-    "已译项目中文新录屏和全部动画时刻视觉验收；历史英文记录保持不变",
-    "运行环境组合及可选SDK验证缺口以pendingProjectValidation为准；已完成工作区与Go／Rust验证见completedProjectValidation",
-    "新增维护脚本及说明性注释、其他共用文档残留审计；已登记上游问题仍待单独修正；书籍构建和最终全库验收尚未完成"
+    "真实浏览器桌面／移动端排版、全部动画状态、键盘及屏幕阅读器验收；本次DOM及结构回归不替代这些检查。",
+    "原有八项可选SDK／运行环境验证，详见pendingProjectValidation；条目原样保留。",
+    "中文新录屏、原音频及图片的本地化制作；历史英文媒体保留原始证据。",
+    "已登记答案键和图表／实现缺陷，详见knownUpstreamIssues；翻译结项不关闭缺陷。",
+    "源码链接与远程材料的分支策略、中文导师触发和章节定位属于行为适配；两份build-project指令未修改，全文翻译不再是必做项。",
+    "电子书重建、发布前全运行环境验收、GitHub推送、PR／合并和部署。当前仅保存本地提交。"
   ],
-  "completionBoundary": "MCPA 34 课、四套评估共 210 题及主要配套资料保持既有汉化。累计 14 个实践项目主体文字、适用展示内容及实际交互图已译，剩余 34 个项目。历史录屏保留原始证据；原生运行、可选 SDK、中文新录屏、共享界面及浏览器视觉验收仍有明确待办。现有答案键及计算器问题未关闭，新增两项 Unicode 图表范围差异已有可见说明。",
+  "completionBoundary": "固定上游c02ca08d的读者向增量翻译已完成：MCPA34课、4套210题评估、48个实践项目及共用界面／读者文档。必译积压为空。代理规则、代码和协议值、测试样本、模板、其他语言和历史媒体按用途保留。发布验收、可选环境、媒体制作、功能适配及已知缺陷独立跟踪，不因翻译完成而宣称已通过。",
   "completedLessonFiles": [
     {
       "path": "certifications/mcpa/lessons/00-mcp-exam-strategy/code/figure.snippet.js",
@@ -1281,45 +1282,30 @@
     }
   ],
   "validation": {
-    "batch": "2026-10-07-23",
-    "status": "passed-with-explicit-scope",
-    "workType": "shared-certification-ui",
-    "nodeTests": 799,
-    "pythonProjectTests": 314,
-    "newBehaviorTests": 38,
-    "newStructureTests": 10,
+    "batch": "2026-10-07-25-closeout",
+    "status": "passed-for-translation-closeout",
+    "workType": "translation-closeout",
+    "nodeTests": 800,
+    "pythonProjectTests": 335,
+    "newNodeTests": 1,
+    "newPythonTests": 12,
     "siteBuildExit": 0,
     "strictProjectsBuildExit": 0,
     "sourceWhitespaceCheckExit": 0,
-    "programsRendered": 2,
-    "tracksRendered": 5,
-    "assessmentBanksRendered": 12,
-    "assessmentQuestionsRendered": 505,
-    "scoringSubsetsChecked": 8080,
-    "unchangedCertificationJSONFiles": 116,
-    "unchangedReaderFunctions": 17,
-    "previousContentFileHashesUnchanged": 1969,
-    "previousSharedUIFileHashesUnchanged": 6,
-    "newCertificationUIFileReceipts": 6,
     "phaseStructureLessons": 523,
     "certificationStructureLessons": 67,
+    "coverageUnresolvedItems": 0,
+    "coverageFile": "docs/validation/2026-10-07-translation-coverage.json",
+    "executionReceipt": "docs/validation/2026-10-07-closeout.json",
     "bookTestsIncluded": false,
     "allProjectStageSuitesRerun": false,
-    "fixedReaderIssues": [
-      "expired-draft-duplicate-attempt",
-      "verification-calendar-date-timezone"
-    ],
-    "executionReceipt": "docs/validation/2026-10-07-batch23.json",
-    "contractFixture": "site/fixtures/certification-ui-zh.json",
-    "logDirectory": ".git/zh-sync-20261007-batch23/",
+    "actualBrowserReview": false,
+    "externalSourcesReverified": false,
     "limits": [
-      "38项新增Node界面测试和10项Python结构测试包含在799／314项回归总数中，不另行叠加。505道题的8080组选项子集用于验证原计分规则；不是新增题库或官方考试成绩。",
-      "使用轻量DOM、可控计时器和内存localStorage执行真实阅读器及certification-progress代码；没有访问用户真实浏览器记录，也没有真实浏览器排版或屏幕阅读器验收。",
-      "1969条内容与6条既有实践界面记录全部不变；116份认证JSON原值不变，包含题干、答案、ID、版本、考试数值和来源核验日期。",
-      "纯日期显示修复不构成重新核验官方考试信息；核验日期仍来自仓库原值。MCPA未公开题数／及格分数的显示规则保留。",
-      "只提交certifications.html的自有页面外壳；构建产生的目录正文仍为未暂存生成差异。该文件使用排除生成块的单独投影哈希，不能当作完整生成页哈希。",
-      "未重跑48项目全部算法阶段套件，既有8项可选SDK与环境缺口、中文录屏、原有上游问题、电子书和最终全库验收不因界面回归通过而关闭。",
-      "无外部网络请求、依赖安装、真实用户作业修改、证书授予、远端推送或部署。"
+      "本批仅执行翻译收尾、构建与回归，未重跑全部项目阶段或未安装的SDK。",
+      "历史上游验证文档保留来源日期和主体，不计为本次实测。",
+      "12项新增Python检查和1项新增Node检查已包含在335／800总数中。",
+      "覆盖扫描与结构检查不保证每句译文在语义上完美；支持后续纠错。"
     ]
   },
   "pendingAssessmentQuestions": 0,
@@ -2348,104 +2334,88 @@
           "可选SDK、既有8项运行环境缺口及已登记上游问题未由界面回归关闭；没有外部请求、依赖安装、书籍构建、GitHub推送或部署。"
         ]
       }
+    },
+    {
+      "batch": "2026-10-07-23",
+      "validation": {
+        "batch": "2026-10-07-23",
+        "status": "passed-with-explicit-scope",
+        "workType": "shared-certification-ui",
+        "nodeTests": 799,
+        "pythonProjectTests": 314,
+        "newBehaviorTests": 38,
+        "newStructureTests": 10,
+        "siteBuildExit": 0,
+        "strictProjectsBuildExit": 0,
+        "sourceWhitespaceCheckExit": 0,
+        "programsRendered": 2,
+        "tracksRendered": 5,
+        "assessmentBanksRendered": 12,
+        "assessmentQuestionsRendered": 505,
+        "scoringSubsetsChecked": 8080,
+        "unchangedCertificationJSONFiles": 116,
+        "unchangedReaderFunctions": 17,
+        "previousContentFileHashesUnchanged": 1969,
+        "previousSharedUIFileHashesUnchanged": 6,
+        "newCertificationUIFileReceipts": 6,
+        "phaseStructureLessons": 523,
+        "certificationStructureLessons": 67,
+        "bookTestsIncluded": false,
+        "allProjectStageSuitesRerun": false,
+        "fixedReaderIssues": [
+          "expired-draft-duplicate-attempt",
+          "verification-calendar-date-timezone"
+        ],
+        "executionReceipt": "docs/validation/2026-10-07-batch23.json",
+        "contractFixture": "site/fixtures/certification-ui-zh.json",
+        "logDirectory": ".git/zh-sync-20261007-batch23/",
+        "limits": [
+          "38项新增Node界面测试和10项Python结构测试包含在799／314项回归总数中，不另行叠加。505道题的8080组选项子集用于验证原计分规则；不是新增题库或官方考试成绩。",
+          "使用轻量DOM、可控计时器和内存localStorage执行真实阅读器及certification-progress代码；没有访问用户真实浏览器记录，也没有真实浏览器排版或屏幕阅读器验收。",
+          "1969条内容与6条既有实践界面记录全部不变；116份认证JSON原值不变，包含题干、答案、ID、版本、考试数值和来源核验日期。",
+          "纯日期显示修复不构成重新核验官方考试信息；核验日期仍来自仓库原值。MCPA未公开题数／及格分数的显示规则保留。",
+          "只提交certifications.html的自有页面外壳；构建产生的目录正文仍为未暂存生成差异。该文件使用排除生成块的单独投影哈希，不能当作完整生成页哈希。",
+          "未重跑48项目全部算法阶段套件，既有8项可选SDK与环境缺口、中文录屏、原有上游问题、电子书和最终全库验收不因界面回归通过而关闭。",
+          "无外部网络请求、依赖安装、真实用户作业修改、证书授予、远端推送或部署。"
+        ]
+      }
+    },
+    {
+      "batch": "2026-10-07-24",
+      "validation": {
+        "batch": "2026-10-07-24",
+        "status": "passed-with-explicit-scope",
+        "nodeTests": 799,
+        "pythonProjectTests": 323,
+        "translatedHumanGuides": 4,
+        "executionReceipt": "docs/validation/2026-10-07-batch24.json",
+        "recordedRetrospectively": true,
+        "referenceSmokeTests": 27,
+        "agentInstructionsModified": false
+      }
     }
   ],
   "latestBatch": {
-    "id": "2026-10-07-23",
-    "workType": "shared-certification-ui",
-    "report": "docs/UPSTREAM_SYNC_2026-10-07_BATCH23.md",
-    "completedProductionFiles": [
-      "site/certifications.js",
-      "site/build.js",
-      "site/certifications.html",
-      "site/certification.html",
-      "site/assessment.html",
-      "site/certification-ui.js"
-    ],
-    "practiceProjectsPerBatch": 5,
-    "nextWorkType": "shared-project-support-translation",
-    "nextWorkItem": "projects/README.md",
-    "nextFiles": [
+    "id": "2026-10-07-25-closeout",
+    "status": "complete",
+    "workType": "translation-closeout",
+    "report": "docs/UPSTREAM_SYNC_2026-10-07_CLOSEOUT.md",
+    "executionReceipt": "docs/validation/2026-10-07-closeout.json",
+    "coverage": "docs/validation/2026-10-07-translation-coverage.json",
+    "completedHumanGuides": [
       "projects/README.md",
       "projects/AUTHORING.md",
       "projects/SUBMITTING.md",
-      "skills/build-project/SKILL.md",
-      ".claude/skills/build-project/SKILL.md"
+      "projects/ROADMAP.md",
+      "projects/PLAN.md",
+      "projects/VALIDATION.md"
     ],
-    "sourceCommits": [
-      {
-        "commit": "516edede386773c34438b6c5263db133612f7981",
-        "subject": "feat(i18n): localize certification shared interfaces",
-        "files": [
-          "site/assessment.html",
-          "site/build.js",
-          "site/certification-ui.js",
-          "site/certification.html",
-          "site/certifications.html",
-          "site/certifications.js"
-        ]
-      },
-      {
-        "commit": "689863d0dddf4ea5d5770aebe37eb53391536666",
-        "subject": "fix(certifications): stop duplicate submissions on expired drafts",
-        "files": [
-          "site/certifications.js"
-        ]
-      },
-      {
-        "commit": "abda691c2db8823a67cf628d36d046e0b4dbc166",
-        "subject": "test(i18n): verify certification UI and persisted drafts",
-        "files": [
-          "docs/validation/2026-10-07-batch23.json",
-          "scripts/test_certification_ui_translation.py",
-          "site/fixtures/certification-ui-dom.cjs",
-          "site/fixtures/certification-ui-zh.json",
-          "site/test_certification_ui.js"
-        ]
-      }
-    ],
-    "executionValidation": {
-      "batch": "2026-10-07-23",
-      "status": "passed-with-explicit-scope",
-      "workType": "shared-certification-ui",
-      "nodeTests": 799,
-      "pythonProjectTests": 314,
-      "newBehaviorTests": 38,
-      "newStructureTests": 10,
-      "siteBuildExit": 0,
-      "strictProjectsBuildExit": 0,
-      "sourceWhitespaceCheckExit": 0,
-      "programsRendered": 2,
-      "tracksRendered": 5,
-      "assessmentBanksRendered": 12,
-      "assessmentQuestionsRendered": 505,
-      "scoringSubsetsChecked": 8080,
-      "unchangedCertificationJSONFiles": 116,
-      "unchangedReaderFunctions": 17,
-      "previousContentFileHashesUnchanged": 1969,
-      "previousSharedUIFileHashesUnchanged": 6,
-      "newCertificationUIFileReceipts": 6,
-      "phaseStructureLessons": 523,
-      "certificationStructureLessons": 67,
-      "bookTestsIncluded": false,
-      "allProjectStageSuitesRerun": false,
-      "fixedReaderIssues": [
-        "expired-draft-duplicate-attempt",
-        "verification-calendar-date-timezone"
-      ],
-      "executionReceipt": "docs/validation/2026-10-07-batch23.json",
-      "contractFixture": "site/fixtures/certification-ui-zh.json",
-      "logDirectory": ".git/zh-sync-20261007-batch23/",
-      "limits": [
-        "38项新增Node界面测试和10项Python结构测试包含在799／314项回归总数中，不另行叠加。505道题的8080组选项子集用于验证原计分规则；不是新增题库或官方考试成绩。",
-        "使用轻量DOM、可控计时器和内存localStorage执行真实阅读器及certification-progress代码；没有访问用户真实浏览器记录，也没有真实浏览器排版或屏幕阅读器验收。",
-        "1969条内容与6条既有实践界面记录全部不变；116份认证JSON原值不变，包含题干、答案、ID、版本、考试数值和来源核验日期。",
-        "纯日期显示修复不构成重新核验官方考试信息；核验日期仍来自仓库原值。MCPA未公开题数／及格分数的显示规则保留。",
-        "只提交certifications.html的自有页面外壳；构建产生的目录正文仍为未暂存生成差异。该文件使用排除生成块的单独投影哈希，不能当作完整生成页哈希。",
-        "未重跑48项目全部算法阶段套件，既有8项可选SDK与环境缺口、中文录屏、原有上游问题、电子书和最终全库验收不因界面回归通过而关闭。",
-        "无外部网络请求、依赖安装、真实用户作业修改、证书授予、远端推送或部署。"
-      ]
-    }
+    "nextWorkType": null,
+    "nextWorkItem": null,
+    "nextProjects": [],
+    "requiredTranslationBacklog": [],
+    "postTranslationWork": "postTranslationBacklog",
+    "practiceProjectsPerBatch": 5
   },
   "knownUpstreamIssues": [
     {
@@ -15755,7 +15725,7 @@
       ]
     }
   ],
-  "projectTranslationBoundary": "固定上游c02ca08d增量中的48项实践项目主体已登记：README、阶段正文、起始提示、展示元数据、适用源码说明／固定展示及实际交互图。机器字段、模型提示、规则、原样本和媒体保持契约。共享项目界面、中文新录屏、浏览器视觉、可选环境和已登记问题独立待办；内容完成不等于生产或学习者资格验收。",
+  "projectTranslationBoundary": "固定增量内48/48实践主体、共享目录／阅读器及六份共用说明已汉化；52个规划条目只有文案，不提升实现状态。代理指令全文不列为必译；无新的待译实践入口。",
   "pendingProjectValidation": [
     {
       "project": "cloud-agent-with-aws-strands",
@@ -16446,5 +16416,130 @@
       "optional dependencies, media and previously registered issues",
       "book build and final full-repository acceptance"
     ]
+  },
+  "completedSharedGuideFiles": [
+    {
+      "path": "projects/README.md",
+      "sourceCommit": "a0e66d592f386879b262739a5ca0df2960ffdf71",
+      "sourceSha256": "bebad4e4e269594cb731dd17ddcc09b273dffe89bb7834d1b3181dad7acdef1d",
+      "localizedSha256": "bcf52978ebb73b9432d0a2e3dc31618497fcb7150b5e9eb5ab38e77705470942",
+      "status": "translated-human-guide",
+      "batch": "2026-10-07-24"
+    },
+    {
+      "path": "projects/AUTHORING.md",
+      "sourceCommit": "a0e66d592f386879b262739a5ca0df2960ffdf71",
+      "sourceSha256": "95556920a7c9119ef0a286aa26b692c329a2c80097989008c58618788a66cb31",
+      "localizedSha256": "0564644d320a9d379c2a26ababfbd35e4f8ae90f2da28fefc66da8dff07b36ce",
+      "status": "translated-human-guide",
+      "batch": "2026-10-07-24"
+    },
+    {
+      "path": "projects/SUBMITTING.md",
+      "sourceCommit": "a0e66d592f386879b262739a5ca0df2960ffdf71",
+      "sourceSha256": "5cee50bc2569181e92e3b3387f7fa03841b61995f13f27bbc6366070c45c5563",
+      "localizedSha256": "0af893dba120b7e3e29e4be3cfc8927fd3ca0a16c504d09081e96e54ddfb6752",
+      "status": "translated-human-guide",
+      "batch": "2026-10-07-24"
+    },
+    {
+      "path": "projects/ROADMAP.md",
+      "sourceCommit": "a0e66d592f386879b262739a5ca0df2960ffdf71",
+      "sourceSha256": "26bb29df2aa7e3ff7852e585081e8f33b4b230672592393101a94820a8af1331",
+      "localizedSha256": "43ed37871a10d31b8fb5b3f5cd1f702150d6e4b0bb2c1838694bc67ce257008b",
+      "status": "translated-human-guide",
+      "batch": "2026-10-07-24"
+    },
+    {
+      "path": "projects/PLAN.md",
+      "sourceCommit": "a41d4590dbe23494d5774640425e481a3fa11607",
+      "sourceSha256": "52eb44074898bf6920ea0ea3bcd3851ea81e8e3e31367d5fac6e9730f7e74d0b",
+      "localizedSha256": "fb667b49490c43fd7a31359938a609195ee47ba8fb3d1222e08eeb2142deb517",
+      "status": "translated-human-guide",
+      "batch": "2026-10-07-25"
+    },
+    {
+      "path": "projects/VALIDATION.md",
+      "sourceCommit": "a41d4590dbe23494d5774640425e481a3fa11607",
+      "sourceSha256": "22cb3d3484fb9e66d5e56633ac98b4dadfbf915d757a4dd568a8c12846b24662",
+      "localizedSha256": "3d54889829c45bc807b49a9d79cc5b45fa7696593625040af7d8f5c5a8783f7a",
+      "status": "translated-human-guide",
+      "batch": "2026-10-07-25"
+    }
+  ],
+  "completedChineseEntryFiles": [
+    {
+      "path": "README.md",
+      "sourceCommit": "a41d4590dbe23494d5774640425e481a3fa11607",
+      "sourceSha256": "11c222268e4ca5a5cd3b989280aef77c2535ad54818185468bfa83d958d762d9",
+      "localizedSha256": "07974093c5d697d7d5aee0c7af32bfefe8187d9beb78c49b08cbb734c6eb14da",
+      "status": "localized-entry-or-status",
+      "batch": "2026-10-07-25"
+    },
+    {
+      "path": "i18n/zh/README.md",
+      "sourceCommit": "a41d4590dbe23494d5774640425e481a3fa11607",
+      "sourceSha256": "1b75d527991786bf94be5258f8c5065fb1357a6583ceeea6b370f0e987085397",
+      "localizedSha256": "b6fdd91bb6a9a62ff7e1f939e387615d22aa4d0aaaaa1eccfc42988b7ad9815a",
+      "status": "localized-entry-or-status",
+      "batch": "2026-10-07-25"
+    },
+    {
+      "path": "scripts/readme_translations.py",
+      "sourceCommit": "a41d4590dbe23494d5774640425e481a3fa11607",
+      "sourceSha256": "d4c8d6695e59dc60cf5cd3f49262ac0c4d1a3ceea9abcc2ff07a90d06e89cadf",
+      "localizedSha256": "dc634104e08fc6e0cd2c7e6d2001d5136b9d93548a6e133fc4198681f3ee6bf0",
+      "status": "localized-entry-or-status",
+      "batch": "2026-10-07-25"
+    }
+  ],
+  "postTranslationBacklog": [
+    {
+      "id": "browser-release-acceptance",
+      "status": "not-complete",
+      "scope": "真实浏览器桌面／移动端排版、全部动画状态、键盘及屏幕阅读器验收；本次DOM及结构回归不替代这些检查。"
+    },
+    {
+      "id": "optional-runtime-verification",
+      "status": "separately-tracked",
+      "scope": "原有八项可选SDK／运行环境验证，详见pendingProjectValidation；条目原样保留。"
+    },
+    {
+      "id": "chinese-media-production",
+      "status": "not-complete",
+      "scope": "中文新录屏、原音频及图片的本地化制作；历史英文媒体保留原始证据。"
+    },
+    {
+      "id": "known-upstream-fixes",
+      "status": "separately-tracked",
+      "scope": "已登记答案键和图表／实现缺陷，详见knownUpstreamIssues；翻译结项不关闭缺陷。"
+    },
+    {
+      "id": "source-routing-and-tutor-localization",
+      "status": "not-complete",
+      "scope": "源码链接与远程材料的分支策略、中文导师触发和章节定位属于行为适配；两份build-project指令未修改，全文翻译不再是必做项。"
+    },
+    {
+      "id": "book-and-publication",
+      "status": "not-complete",
+      "scope": "电子书重建、发布前全运行环境验收、GitHub推送、PR／合并和部署。当前仅保存本地提交。"
+    }
+  ],
+  "translationCloseout": {
+    "status": "complete",
+    "scope": "pinned-reader-facing-incremental-translation",
+    "completedAt": "2026-10-07",
+    "previousUpstreamCommit": "d18b8fe5a913c46011a3b06cb6ebd6a924414fd3",
+    "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca",
+    "requiredPendingFiles": [],
+    "report": "docs/UPSTREAM_SYNC_2026-10-07_CLOSEOUT.md",
+    "coverage": "docs/validation/2026-10-07-translation-coverage.json",
+    "evidence": "docs/validation/2026-10-07-closeout.json",
+    "upstreamChangedFiles": 2179,
+    "readerMarkdownFiles": 469,
+    "chineseMirrorFiles": 1,
+    "agentInstructionFullTranslationRequired": false,
+    "newerUpstreamIncluded": false,
+    "published": false
   }
 }
