@@ -1172,6 +1172,7 @@ function renderCatalogDiscovery(phases, lessonManifest) {
 }
 
 function renderCertificationTrackDiscovery(track, certificationManifest) {
+  const certUI = require('./certification-ui.js').create('zh-CN');
   const seo = certificationManifest.tracks[track.id];
   if (!seo) return '';
   const links = seo.lessons.map(lesson =>
@@ -1180,18 +1181,19 @@ function renderCertificationTrackDiscovery(track, certificationManifest) {
   return `            <article class="cert-track-card" data-generated-discovery="certification">\n` +
     `              <h3><a href="${htmlEscape(certificationHref(track.id))}">${htmlEscape(seo.title)}</a></h3>\n` +
     `              <p>${htmlEscape(seo.description)}</p>\n` +
-    `              <ul aria-label="${htmlEscape(seo.title)} lessons">\n${links}\n              </ul>\n` +
+    `              <ul aria-label="${htmlEscape(seo.title + certUI.text(' lessons'))}">\n${links}\n              </ul>\n` +
     `            </article>`;
 }
 
 function renderCertificationProgramLinks(program) {
+  const certUI = require('./certification-ui.js').create('zh-CN');
   const label = program.shortName || program.name;
   const links = [];
   if (program.learnerGuidePath) {
-    links.push(`<a class="cert-action secondary" href="${htmlEscape(GITHUB_BLOB_BASE + program.learnerGuidePath)}" target="_blank" rel="noopener" aria-label="${htmlEscape(`Learn ${label} with an AI tutor on GitHub, opens in a new tab`)}">Learn with an AI tutor on GitHub</a>`);
+    links.push(`<a class="cert-action secondary" href="${htmlEscape(GITHUB_BLOB_BASE + program.learnerGuidePath)}" target="_blank" rel="noopener" aria-label="${htmlEscape(certUI.text('Learn ') + label + certUI.text(' with an AI tutor on GitHub, opens in a new tab'))}">${htmlEscape(certUI.text('Learn with an AI tutor on GitHub'))}</a>`);
   }
   if (program.tutorSkillPath) {
-    links.push(`<a class="cert-action secondary" href="${htmlEscape(GITHUB_BLOB_BASE + program.tutorSkillPath)}" target="_blank" rel="noopener" aria-label="${htmlEscape(`Read the ${label} tutor skill on GitHub, opens in a new tab`)}">Read the tutor skill</a>`);
+    links.push(`<a class="cert-action secondary" href="${htmlEscape(GITHUB_BLOB_BASE + program.tutorSkillPath)}" target="_blank" rel="noopener" aria-label="${htmlEscape(certUI.text('Read the ') + label + certUI.text(' tutor skill on GitHub, opens in a new tab'))}">${htmlEscape(certUI.text('Read the tutor skill'))}</a>`);
   }
   return links.length ? `          <div class="cert-track-hero-actions cert-program-actions">${links.join('')}</div>\n` : '';
 }
@@ -1206,7 +1208,7 @@ function renderCertificationDiscovery(certifications, certificationManifest) {
     if (!cards) return '';
     const headingId = `certProgram-${program.id}`;
     return `        <section class="cert-container cert-section cert-program-section" data-generated-discovery="certification-program" aria-labelledby="${htmlEscape(headingId)}">\n` +
-      `          <div class="cert-section-heading"><div><div class="cert-eyebrow">${htmlEscape(program.provider || 'Certification program')}</div><h2 id="${htmlEscape(headingId)}">${htmlEscape(program.name || program.id)}</h2></div><p>${htmlEscape(program.summary || '')}</p></div>\n` +
+      `          <div class="cert-section-heading"><div><div class="cert-eyebrow">${htmlEscape(program.provider || '认证项目')}</div><h2 id="${htmlEscape(headingId)}">${htmlEscape(program.name || program.id)}</h2></div><p>${htmlEscape(program.summary || '')}</p></div>\n` +
       renderCertificationProgramLinks(program) +
       `          <div class="cert-track-grid">\n${cards}\n          </div>\n` +
       `        </section>`;
