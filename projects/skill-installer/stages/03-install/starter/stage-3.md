@@ -1,1 +1,1 @@
-Implement stage 3: Install atomically within a root. Keep earlier behavior passing.
+实现第 3 阶段：在指定根目录内原子安装。保持前面阶段的行为通过测试。

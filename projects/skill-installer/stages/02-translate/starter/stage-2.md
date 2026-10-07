@@ -1,1 +1,1 @@
-Implement stage 2: Translate metadata and hash content. Keep earlier behavior passing.
+实现第 2 阶段：转换元数据并计算内容哈希。保持前面阶段的行为通过测试。

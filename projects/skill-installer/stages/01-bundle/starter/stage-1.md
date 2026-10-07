@@ -1,1 +1,1 @@
-Implement stage 1: Validate a portable bundle. Keep earlier behavior passing.
+实现第 1 阶段：校验可移植技能包。保持前面阶段的行为通过测试。

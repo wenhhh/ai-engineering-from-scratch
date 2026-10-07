@@ -1,1 +1,1 @@
-Implement stage 4: Protect edits during upgrades. Keep earlier behavior passing.
+实现第 4 阶段：升级时保护本地修改。保持前面阶段的行为通过测试。
