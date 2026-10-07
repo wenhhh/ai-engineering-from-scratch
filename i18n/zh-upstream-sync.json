@@ -44,20 +44,14 @@
     "certifications/mcpa/lessons/33-mcpa-capstone-readiness"
   ],
   "pendingMCPALessons": [],
-  "pendingProjects": [
-    "typed-workflow-agent-with-mastra",
-    "visual-evidence-library",
-    "voice-note-transcriber-pipeline",
-    "web-change-brief",
-    "workflow-hooks"
-  ],
+  "pendingProjects": [],
   "pendingAssessments": [],
   "otherPendingScope": [
-    "MCPA 学习路线剩余考试展示枚举及认证目录新增界面文案；机器字段保留，需在渲染层汉化",
-    "剩余 5 个实践项目页面、元数据与各阶段材料；每批处理五项",
-    "已译项目的中文新录屏、共享项目界面及浏览器视觉验收；历史英文记录保持不变",
-    "运行环境组合及可选SDK验证缺口以pendingProjectValidation为准；已完成的工作区与Go／Rust验证见completedProjectValidation",
-    "新增维护脚本及其说明性注释；已登记上游问题仍待单独修正"
+    "MCPA 学习路线剩余考试展示枚举及认证目录新增界面文案；机器字段保留，在渲染层汉化",
+    "48项实践项目主体内容已完成；下一步从site/projects.js审核共享目录／阅读器文案、级别枚举、按钮及复制提示",
+    "已译项目的中文新录屏和浏览器视觉验收；历史英文记录保持不变",
+    "运行环境组合及可选SDK验证缺口以pendingProjectValidation为准；已完成工作区与Go／Rust验证见completedProjectValidation",
+    "新增维护脚本及说明性注释；已登记上游问题仍待单独修正；书籍构建和最终全库验收尚未完成"
   ],
   "completionBoundary": "MCPA 34 课、四套评估共 210 题及主要配套资料保持既有汉化。累计 14 个实践项目主体文字、适用展示内容及实际交互图已译，剩余 34 个项目。历史录屏保留原始证据；原生运行、可选 SDK、中文新录屏、共享界面及浏览器视觉验收仍有明确待办。现有答案键及计算器问题未关闭，新增两项 Unicode 图表范围差异已有可见说明。",
   "completedLessonFiles": [
@@ -1287,60 +1281,59 @@
     }
   ],
   "validation": {
-    "batch": "2026-10-07-20",
+    "batch": "2026-10-07-21",
     "status": "passed-with-explicit-scope",
-    "nodeTests": 674,
-    "pythonProjectTests": 279,
+    "nodeTests": 722,
+    "pythonProjectTests": 294,
     "siteBuildExit": 0,
     "strictProjectsBuildExit": 0,
     "translatedProjects": [
-      "source-grounded-study-coach",
-      "support-agent-with-google-adk",
-      "tiny-coding-agent",
-      "token-counter-and-cost-meter",
-      "tool-call-firewall"
+      "typed-workflow-agent-with-mastra",
+      "visual-evidence-library",
+      "voice-note-transcriber-pipeline",
+      "web-change-brief",
+      "workflow-hooks"
     ],
-    "practiceProjectsPerBatch": 5,
     "projectStages": 20,
     "referenceStageTestsPerVersion": {
-      "source-grounded-study-coach": 30,
-      "support-agent-with-google-adk": 25,
-      "tiny-coding-agent": 31,
-      "token-counter-and-cost-meter": 20,
-      "tool-call-firewall": 23
+      "typed-workflow-agent-with-mastra": 24,
+      "visual-evidence-library": 24,
+      "voice-note-transcriber-pipeline": 33,
+      "web-change-brief": 35,
+      "workflow-hooks": 27
     },
-    "pairedReferenceTestExecutions": 258,
-    "ordinaryCLIRuns": 80,
-    "cliScenarioPairs": 40,
-    "nativeRustProbes": 2,
-    "pageScriptExecutions": 2,
+    "pairedReferenceTestExecutions": 286,
+    "topLevelShippedDemos": 10,
+    "referenceExportCommands": 10,
+    "separateBaselineProbeRuns": 2,
     "separateLoopbackRequests": 4,
+    "pageScriptExecutions": 2,
     "newLearnerWorkspaceChecks": 5,
     "referenceCertificateEligibility": false,
-    "newFigureAndBehaviorRegressionTests": 47,
+    "newFigureAndBehaviorRegressionTests": 48,
     "newProjectContractRegressionTests": 15,
-    "strictMarkdownFiles": 32,
-    "unchangedPriorContentReceipts": 1623,
-    "registeredProjectFileReceipts": 167,
-    "translatedProjectSourceFiles": 92,
+    "strictMarkdownFiles": 41,
+    "unchangedPriorContentReceipts": 1790,
+    "registeredProjectFileReceipts": 179,
+    "translatedProjectSourceFiles": 88,
     "retainedOriginalRecordingFiles": 33,
     "sourceWhitespaceCheckExit": 2,
-    "retainedMarkdownHardBreakWarnings": 4,
+    "retainedMarkdownHardBreakWarnings": 8,
     "phaseStructureLessons": 523,
     "certificationStructureLessons": 67,
     "bookTestsIncluded": false,
-    "executionReceipt": "docs/validation/2026-10-07-batch20.json",
-    "logDirectory": ".git/zh-sync-20261007-batch20/",
+    "executionReceipt": "docs/validation/2026-10-07-batch21.json",
+    "logDirectory": ".git/zh-sync-20261007-batch21/",
     "limits": [
-      "本批按用户新要求处理五个项目，后续practiceProjectsPerBatch=5；此前四项批次的历史记录保留。",
-      "两版各129项必需阶段测试、合计258次执行；40种情景两版80次主CLI。未把重复回归或可选SDK检查重复加入必需测试计数。",
-      "原标准流、运行耗时和失败堆栈完整保留；对照只替换各记录明确的隔离路径和unittest实际经过时间。异常堆栈路径/行号不一致时比较最终异常，不能宣称全部stderr逐字一致。",
-      "HTML只逆转登记的固定展示文案及带数字的明确标签后比较；JSON、测试数据、模型提示、单位和审批字段不变。",
-      "学习页面实际脚本在DOM夹具中运行，不等于真实浏览器排版或视觉验收；另有四次真实回环HTTP请求、两个实际Rust探针，没有外部服务商或真实账户调用。",
-      "Google ADK依赖缺失，严格可选模式退出1；没有安装依赖或绕过框架测试。此前其他SDK、Python3.12组合与Docker探针缺口继续保留。",
-      "所有修复、写入和审批实验仅触及本批创建的临时测试目录。五个新建学习者检查目录验证预期失败与再次初始化保留修改，没有改用户作业或授予资格。",
-      "四处Stage元信息保留上游双空格Markdown硬换行，源差异git diff --check退出2；严格文档结构检查通过，不把空白检查宣称为零告警。",
-      "33份历史媒体未改写，新中文录屏、浏览器视觉、电子书重建、全量训练、外部规范重新核实、推送和部署未执行。"
+      "完成的是固定上游增量中的48项实践项目主体内容，不是全库最终验收。共享界面、中文新录屏、浏览器视觉、可选依赖和已登记问题仍开放。",
+      "原版与译版各143项必需阶段测试，配对共286次。另执行10次仓库随附顶层演示、10次文档化离线导出；嵌套命令和回归重跑不叠加成额外验收场景。",
+      "JSON、WAV和WebVTT导出逐字节一致；HTML逆转已登记固定文案后完整一致；标准输出仅归一化明确的批次目录前缀和固定网页报告标签。",
+      "额外四次HTTP请求全部指向本地基线探针服务器；没有运行外部模型、视觉识别或语音识别，没有真实账户或用户工作区操作。",
+      "两个字幕跳转脚本在轻量DOM夹具中实际执行，内嵌音频哈希已核验；未验证真实播放、浏览器布局或逐像素视觉质量。",
+      "五个新建学习者检查目录确认未实现行为失败及重复初始化保留修改，未授予学习者证书。",
+      "Mastra SDK未安装，严格可选模式退出1，真实SQLite暂停／恢复仍待验证；此前七项可选依赖和运行环境缺口保留。",
+      "八处Markdown元信息行保留上游双空格硬换行，提交前源码差异git diff --check退出2；严格内容结构通过，空白告警不隐瞒。",
+      "33份历史媒体、模型提示、规则原文、参考字幕、样本图像、机器字段和原断言保留；未重新录制媒体、重建书籍、执行全量训练、推送或部署。"
     ]
   },
   "pendingAssessmentQuestions": 0,
@@ -2209,76 +2202,130 @@
           "既有可选SDK、Docker及Python3.12运行环境组合缺口继续保留，没有因本批内容完成而自动关闭。"
         ]
       }
+    },
+    {
+      "batch": "2026-10-07-20",
+      "validation": {
+        "batch": "2026-10-07-20",
+        "status": "passed-with-explicit-scope",
+        "nodeTests": 674,
+        "pythonProjectTests": 279,
+        "siteBuildExit": 0,
+        "strictProjectsBuildExit": 0,
+        "translatedProjects": [
+          "source-grounded-study-coach",
+          "support-agent-with-google-adk",
+          "tiny-coding-agent",
+          "token-counter-and-cost-meter",
+          "tool-call-firewall"
+        ],
+        "practiceProjectsPerBatch": 5,
+        "projectStages": 20,
+        "referenceStageTestsPerVersion": {
+          "source-grounded-study-coach": 30,
+          "support-agent-with-google-adk": 25,
+          "tiny-coding-agent": 31,
+          "token-counter-and-cost-meter": 20,
+          "tool-call-firewall": 23
+        },
+        "pairedReferenceTestExecutions": 258,
+        "ordinaryCLIRuns": 80,
+        "cliScenarioPairs": 40,
+        "nativeRustProbes": 2,
+        "pageScriptExecutions": 2,
+        "separateLoopbackRequests": 4,
+        "newLearnerWorkspaceChecks": 5,
+        "referenceCertificateEligibility": false,
+        "newFigureAndBehaviorRegressionTests": 47,
+        "newProjectContractRegressionTests": 15,
+        "strictMarkdownFiles": 32,
+        "unchangedPriorContentReceipts": 1623,
+        "registeredProjectFileReceipts": 167,
+        "translatedProjectSourceFiles": 92,
+        "retainedOriginalRecordingFiles": 33,
+        "sourceWhitespaceCheckExit": 2,
+        "retainedMarkdownHardBreakWarnings": 4,
+        "phaseStructureLessons": 523,
+        "certificationStructureLessons": 67,
+        "bookTestsIncluded": false,
+        "executionReceipt": "docs/validation/2026-10-07-batch20.json",
+        "logDirectory": ".git/zh-sync-20261007-batch20/",
+        "limits": [
+          "本批按用户新要求处理五个项目，后续practiceProjectsPerBatch=5；此前四项批次的历史记录保留。",
+          "两版各129项必需阶段测试、合计258次执行；40种情景两版80次主CLI。未把重复回归或可选SDK检查重复加入必需测试计数。",
+          "原标准流、运行耗时和失败堆栈完整保留；对照只替换各记录明确的隔离路径和unittest实际经过时间。异常堆栈路径/行号不一致时比较最终异常，不能宣称全部stderr逐字一致。",
+          "HTML只逆转登记的固定展示文案及带数字的明确标签后比较；JSON、测试数据、模型提示、单位和审批字段不变。",
+          "学习页面实际脚本在DOM夹具中运行，不等于真实浏览器排版或视觉验收；另有四次真实回环HTTP请求、两个实际Rust探针，没有外部服务商或真实账户调用。",
+          "Google ADK依赖缺失，严格可选模式退出1；没有安装依赖或绕过框架测试。此前其他SDK、Python3.12组合与Docker探针缺口继续保留。",
+          "所有修复、写入和审批实验仅触及本批创建的临时测试目录。五个新建学习者检查目录验证预期失败与再次初始化保留修改，没有改用户作业或授予资格。",
+          "四处Stage元信息保留上游双空格Markdown硬换行，源差异git diff --check退出2；严格文档结构检查通过，不把空白检查宣称为零告警。",
+          "33份历史媒体未改写，新中文录屏、浏览器视觉、电子书重建、全量训练、外部规范重新核实、推送和部署未执行。"
+        ]
+      }
     }
   ],
   "latestBatch": {
-    "id": "2026-10-07-20",
+    "id": "2026-10-07-21",
     "completedProjects": [
-      "source-grounded-study-coach",
-      "support-agent-with-google-adk",
-      "tiny-coding-agent",
-      "token-counter-and-cost-meter",
-      "tool-call-firewall"
-    ],
-    "practiceProjectsPerBatch": 5,
-    "nextWorkType": "project-translation",
-    "nextWorkItem": "projects/typed-workflow-agent-with-mastra/README.md",
-    "nextProjects": [
       "typed-workflow-agent-with-mastra",
       "visual-evidence-library",
       "voice-note-transcriber-pipeline",
       "web-change-brief",
       "workflow-hooks"
     ],
-    "report": "docs/UPSTREAM_SYNC_2026-10-07_BATCH20.md",
+    "practiceProjectsPerBatch": 5,
+    "projectContentPhaseComplete": true,
+    "nextWorkType": "shared-ui-and-remaining-scope-audit",
+    "nextWorkItem": "site/projects.js",
+    "nextProjects": [],
+    "report": "docs/UPSTREAM_SYNC_2026-10-07_BATCH21.md",
     "referenceStageTestsPerVersion": {
-      "source-grounded-study-coach": 30,
-      "support-agent-with-google-adk": 25,
-      "tiny-coding-agent": 31,
-      "token-counter-and-cost-meter": 20,
-      "tool-call-firewall": 23
+      "typed-workflow-agent-with-mastra": 24,
+      "visual-evidence-library": 24,
+      "voice-note-transcriber-pipeline": 33,
+      "web-change-brief": 35,
+      "workflow-hooks": 27
     },
     "executionValidation": {
-      "receipt": "docs/validation/2026-10-07-batch20.json",
-      "ordinaryCLIRuns": 80,
-      "scenarioPairs": 40,
-      "separateLoopbackRequests": 4,
-      "nativeRustProbes": 2,
+      "receipt": "docs/validation/2026-10-07-batch21.json",
+      "topLevelShippedDemos": 10,
+      "referenceExportCommands": 10,
+      "separateBaselineLoopbackRequests": 4,
       "pageScriptExecutions": 2,
       "newLearnerWorkspaceChecks": 5,
-      "optionalADKFrameworkExecuted": false,
+      "optionalMastraSDKExecuted": false,
       "realBrowserVisualReview": false,
       "certificateEligible": false
     },
     "sourceCommits": [
       {
-        "commit": "52a8571ea88b86baf4a8b54c99a2d6fff1833ddb",
-        "subject": "feat(project): translate source-grounded-study-coach into Chinese",
-        "files": 14
-      },
-      {
-        "commit": "44872b4b08da458133d7a4e9c5a51fe098dfb697",
-        "subject": "feat(project): translate support-agent-with-google-adk into Chinese",
-        "files": 21
-      },
-      {
-        "commit": "f4ef2ebf62a29bdc6ddfd5713d2bf58177fdd827",
-        "subject": "feat(project): translate tiny-coding-agent into Chinese",
-        "files": 15
-      },
-      {
-        "commit": "d8ab212cb17ab19fe2299b5f1726a5386070072a",
-        "subject": "feat(project): translate token-counter-and-cost-meter into Chinese",
+        "commit": "e645a98590551e66bd9e572f8670a684fce517dd",
+        "subject": "feat(project): translate typed-workflow-agent-with-mastra into Chinese",
         "files": 22
       },
       {
-        "commit": "0742c63c93120a87c75b3a6e1f2593545fbaf065",
-        "subject": "feat(project): translate tool-call-firewall into Chinese",
+        "commit": "ae0dfb10fc4b6ef345b946f209e8bac152728d72",
+        "subject": "feat(project): translate visual-evidence-library into Chinese",
+        "files": 14
+      },
+      {
+        "commit": "c48d89ec27d6e61c5c856b0cc9d22acd7fbaed1e",
+        "subject": "feat(project): translate voice-note-transcriber-pipeline into Chinese",
         "files": 20
       },
       {
-        "commit": "cd9af851f4add6af3c7c7cc8f51bb221e14d401e",
-        "subject": "test(i18n): protect batch20 execution and five-project contracts",
+        "commit": "7bbc2bc3191f74b3b8c3ea1faa67621b8f0b7fa9",
+        "subject": "feat(project): translate web-change-brief into Chinese",
+        "files": 14
+      },
+      {
+        "commit": "8a32be681ee8c1bbb02cb638d05dd03853bd248c",
+        "subject": "feat(project): translate workflow-hooks into Chinese",
+        "files": 18
+      },
+      {
+        "commit": "cd02b3538c23b9cec5ad65092386f3fd11e3530f",
+        "subject": "test(i18n): verify final project batch and export evidence",
         "files": 5
       }
     ]
@@ -2524,6 +2571,46 @@
       "description": "图表审计容量已满时返回audit limit，但仍可能显示可授权及used=true；实际CLI先调用audit，失败后不执行dispatch。两版原生Rust探针验证审批未消费且文件未变。",
       "evidence": "site/test_project_translation_batch20.js::full-audit figure predictions are not actual dispatch or consumed approval",
       "localizedNotice": "图表范围：只演示角色、词法路径和布尔审批输入，不访问文件系统。审计已满时可能仍显示可授权或 used=true 的预测；真实 CLI 在审计失败时不会执行 dispatch，不能把该显示视为实际副作用证据。"
+    },
+    {
+      "id": "visual-figure-coordinate-and-casefold-scope",
+      "kind": "figure-implementation-scope-difference",
+      "status": "unresolved-preserved-with-visible-warning",
+      "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca",
+      "path": "site/figures/projects/visual-evidence-library.js",
+      "description": "矩形图未拒绝负的左上坐标，检索图采用小写而非Python casefold。负坐标及Straße／STRASSE差异已由原生函数与实际图表测试复现。",
+      "evidence": "site/test_project_translation_batch21.js::visual coordinate slider is not full manifest validation",
+      "localizedNotice": "图表限制：矩形控件模型未检查负的左上坐标；检索图使用 JavaScript 小写转换，实际 Python 实现使用 Unicode casefold。超出控件范围或涉及 ß 等字符时，两者结果可能不同。完整路径、类型及索引校验以实际实现为准。"
+    },
+    {
+      "id": "voice-figure-half-millisecond-rounding",
+      "kind": "figure-implementation-scope-difference",
+      "status": "unresolved-preserved-with-visible-warning",
+      "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca",
+      "path": "site/figures/projects/voice-note-transcriber-pipeline.js",
+      "description": "图表Math.round与Python round在半毫秒边界不同：0.0005秒分别显示00:00:00.001和00:00:00.000。未修改原舍入算法。",
+      "evidence": "site/test_project_translation_batch21.js::caption half-millisecond rounding remains disclosed",
+      "localizedNotice": "图表限制：WebVTT 示意使用 JavaScript Math.round，真实 Python stamp 使用 round；恰好半毫秒时，向上舍入与偶数舍入可能产生 1 毫秒差异。声学图、请求计数和手动开关不能证明语音识别已经执行。"
+    },
+    {
+      "id": "web-baseline-output-alias-overwrite",
+      "kind": "upstream-baseline-preservation-bug",
+      "status": "unresolved-preserved-with-visible-warning",
+      "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca",
+      "path": "projects/web-change-brief/solution/main.go",
+      "description": "CLI先无条件保存输出目录/baseline.json，随后才检查--accept。原版与译版的独立本地HTTP探针均确认，输出目录与旧基线同址时，没有--accept也会覆盖；不同输出目录保持基线不变。",
+      "evidence": "site/test_project_translation_batch21.js::baseline alias reproduction is preserved without hiding the no-accept overwrite",
+      "localizedNotice": "译注：实际 CLI 无条件把新快照写到输出目录的 baseline.json。若 --out 与已有 --baseline 的目录相同，即使没有 --accept，也会覆盖该基线。使用不同的新输出目录；本问题按上游原行为保留，未通过翻译修改。"
+    },
+    {
+      "id": "workflow-hooks-figure-intake-and-approval-scope",
+      "kind": "figure-implementation-scope-difference",
+      "status": "unresolved-preserved-with-visible-warning",
+      "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca",
+      "path": "site/figures/projects/workflow-hooks.js",
+      "description": "图表不执行真实ingest长度检查、摘要审批或文件存储，501字符规则能显示，而原实现拒绝；手动选择approved不证明实际审批存在。",
+      "evidence": "site/test_project_translation_batch21.js::hook figure cannot replace intake bounds or activate a real hook",
+      "localizedNotice": "图表限制：控件展示会话支持和规则状态，不执行 ingest 的凭据模式／长度检查、真实摘要审批或持久存储。批准状态来自手动选择，不证明存在人工审批记录。"
     }
   ],
   "lastProgressDate": "2026-10-07",
@@ -2688,7 +2775,12 @@
     "support-agent-with-google-adk",
     "tiny-coding-agent",
     "token-counter-and-cost-meter",
-    "tool-call-firewall"
+    "tool-call-firewall",
+    "typed-workflow-agent-with-mastra",
+    "visual-evidence-library",
+    "voice-note-transcriber-pipeline",
+    "web-change-brief",
+    "workflow-hooks"
   ],
   "completedProjectFiles": [
     {
@@ -13701,6 +13793,1259 @@
       "upstreamSha256": "28f0fac5a61810c426625ce43396ac98d6ff762cb40053340c79ca6202713c9d",
       "localizedSha256": "b360e4a7058362784920ac49ca2f97f975d90ca3359693c1d346bc7c4d065b1c",
       "status": "translated"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/README.md",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "82a44843dbe2b44b04065dd7ec1d3fa9d7b9711b38c2d9b0be6bf741abb8b27c",
+      "localizedSha256": "1d2e9cf3adc08e8618e8934740e1326a5f8c81a22e8d50a7f8bed838f6aaee0c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/media/framework.gif",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "4e899a6d0e41711f098ec61bf5199d05861c21196422024018f28e256052f4c6",
+      "localizedSha256": "4e899a6d0e41711f098ec61bf5199d05861c21196422024018f28e256052f4c6",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/media/framework.json",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "dd6b64ae63f4417f84957c3ac04fe134f64fdb525cb5898a4a2ebce26b615633",
+      "localizedSha256": "dd6b64ae63f4417f84957c3ac04fe134f64fdb525cb5898a4a2ebce26b615633",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/media/framework.png",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "8297dcf59aaf1c87a8d80481b7f1a75971acd99f3bc5da477a703806067aa145",
+      "localizedSha256": "8297dcf59aaf1c87a8d80481b7f1a75971acd99f3bc5da477a703806067aa145",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/media/output.gif",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "09bc8744897d2c7992941516918505cc1dabcb6d0eeebbbbf76ea21c3c70142d",
+      "localizedSha256": "09bc8744897d2c7992941516918505cc1dabcb6d0eeebbbbf76ea21c3c70142d",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/media/output.json",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "e80e5fa41d32ab94734bd61eed19cd9bafde8af3b50d29086f71139ef8cd8824",
+      "localizedSha256": "e80e5fa41d32ab94734bd61eed19cd9bafde8af3b50d29086f71139ef8cd8824",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/media/output.png",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "3a0b3b59906743ad64061637e22d73927dd849add9ab8243aa6d5b168f19251d",
+      "localizedSha256": "3a0b3b59906743ad64061637e22d73927dd849add9ab8243aa6d5b168f19251d",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/media/run.gif",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "dd6618e4ea8d9c3395ac951e8f0dcf64b64d3126345923429b2b9f1034b6e8b8",
+      "localizedSha256": "dd6618e4ea8d9c3395ac951e8f0dcf64b64d3126345923429b2b9f1034b6e8b8",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/media/run.json",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "1cb4bb60178dc2537fba6974894fff886ef04f06011230c16c14ed912667dd6c",
+      "localizedSha256": "1cb4bb60178dc2537fba6974894fff886ef04f06011230c16c14ed912667dd6c",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/media/run.png",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "a13dbbc94722c00557bf290cc64778fb2735ebf9b4af50f6eae9de7bd1232ebb",
+      "localizedSha256": "a13dbbc94722c00557bf290cc64778fb2735ebf9b4af50f6eae9de7bd1232ebb",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/project.json",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "010e265cdbfb3e2750ba9fda4956e7c4a43a89b6b1e26ad64813bc2178f51dfa",
+      "localizedSha256": "bfc754a221db6a2f77bef6818ae8b36c0b521041a29312b290da4173becd0a71",
+      "status": "translated"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/solution/cli.ts",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "18188663edb4ffaa403e233db02729739f80fab1b2abc744947b2a5d66ae7d97",
+      "localizedSha256": "14af051298c1e92e2243eed0ccc75eda10742358008893458d5c7db813a2eacb",
+      "status": "translated"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/solution/demo.ts",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "7a0bd8f6ccb21f34186c5becbbd455e21c4c7eb873e234a388f34d530fdacfad",
+      "localizedSha256": "523fcbf22a20455526590846ef0fa48e4b24cb7c35be2315fd68eac9ebd15bfb",
+      "status": "translated"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/solution/fixtures/ticket.json",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "cfd3035098825aae49c058457721248c7480d4d02e98538a594ddd6bd66256f4",
+      "localizedSha256": "cfd3035098825aae49c058457721248c7480d4d02e98538a594ddd6bd66256f4",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/solution/main.ts",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "50ce92b9e01777fef28cb6ce06ed7149d51c5ffb761871e68ae02b1cd79dcd0e",
+      "localizedSha256": "bd7c4133f1b42816c4050bfeb8160bd1656d3e206d7492d122f0823a67a39762",
+      "status": "translated"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/solution/optional-mastra/.gitignore",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "88b6b09796bc021a6f46b5964be1cbe30ef7a25d613ee43f868e720ee4d15587",
+      "localizedSha256": "88b6b09796bc021a6f46b5964be1cbe30ef7a25d613ee43f868e720ee4d15587",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/solution/optional-mastra/adapter.ts",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "75964e70c55fce1d1aa949e04100b1601fe2f18db47f7ab0f79cbf5799c897fa",
+      "localizedSha256": "6f0be70ab7717e3cdebf0a223affe28661ad8cf8c6db4ccb14171b0855adf6ae",
+      "status": "translated"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/solution/optional-mastra/cli.ts",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "623ebab98dcaae5bb9e6e9f4de946b001f971b2ce270f8a77ccf0755f554315d",
+      "localizedSha256": "3ca006b5252ebcf4013f591779df6cff9a4474eeba1f272b9ff7ff10eb0c5f2e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/solution/optional-mastra/package.json",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "b20244a6b2983a3a7bd6ea1cc9dc0daaeae653614d3e9df414407186d24a7e23",
+      "localizedSha256": "b20244a6b2983a3a7bd6ea1cc9dc0daaeae653614d3e9df414407186d24a7e23",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/solution/package.json",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "eeae59c65f61a49c48ef9efe37e08b2da7bdcdd29535f7770cf4d3a626423ad4",
+      "localizedSha256": "eeae59c65f61a49c48ef9efe37e08b2da7bdcdd29535f7770cf4d3a626423ad4",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/stages/01-contracts/docs/en.md",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "18e65d0fffc00364851696f57383306f70e8245798058b46935a3e30c8ee9223",
+      "localizedSha256": "a2e513d63318a468efcdc4a60f21832d91776432aead2922663b9e3ace1a0b00",
+      "status": "translated"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/stages/01-contracts/starter/fixtures/ticket.json",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "cfd3035098825aae49c058457721248c7480d4d02e98538a594ddd6bd66256f4",
+      "localizedSha256": "cfd3035098825aae49c058457721248c7480d4d02e98538a594ddd6bd66256f4",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/stages/01-contracts/starter/main.ts",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "af0d2951512963a7ae40af33e26a3666cc47e36674cd2a6f700c2d21b256e241",
+      "localizedSha256": "d9d4ce55670d800816336fe231a585945eb41fec71e3b677c60d7d2c6e1028f4",
+      "status": "translated"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/stages/01-contracts/starter/package.json",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "eeae59c65f61a49c48ef9efe37e08b2da7bdcdd29535f7770cf4d3a626423ad4",
+      "localizedSha256": "eeae59c65f61a49c48ef9efe37e08b2da7bdcdd29535f7770cf4d3a626423ad4",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/stages/01-contracts/starter/stage-1.md",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "261a8ac58dedc3ebb325b0317d423069806d2bb71df5e1a48d0976e491cf2229",
+      "localizedSha256": "3a996c53721c701fb6fb9ca248edf5914b7d1850d635edc52da6b1198dec0a40",
+      "status": "translated"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/stages/01-contracts/tests/stage.test.ts",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "7a37bc4c2dbc1c27c841064bea294fb1ddd6774109bfc8a9e43a52dd05dc5ead",
+      "localizedSha256": "7a37bc4c2dbc1c27c841064bea294fb1ddd6774109bfc8a9e43a52dd05dc5ead",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/stages/02-plan/docs/en.md",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "c0a18a2e158af1a476b151cbc10729c1ed4dde6244a25a7f2690a3c858fa0dc0",
+      "localizedSha256": "f9412db4416328a50da462ff05dece5869ffd450f76b34fdbdde6c2900bb409a",
+      "status": "translated"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/stages/02-plan/starter/stage-2.md",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "2793933047271a21cfaf3137d19dc65be62a9afcbd3d608bb5fb84bb4044ec87",
+      "localizedSha256": "19950df800254d12eb8ca9429482dd6b7e0b36fc961174eec4b54b25c05da325",
+      "status": "translated"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/stages/02-plan/tests/stage.test.ts",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "21a46b5a654007d51cd96ddd21fb0899355769efcd48994d39aa737e187d8fd5",
+      "localizedSha256": "21a46b5a654007d51cd96ddd21fb0899355769efcd48994d39aa737e187d8fd5",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/stages/03-runtime/docs/en.md",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "667c8369721ee33142387ec8697fcb33d6bd2192062bb14b51f9682457849e4e",
+      "localizedSha256": "591e89e7635e6c05f79bc209ce91b425b1746189ceff5e06f556a476c2dd6bc1",
+      "status": "translated"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/stages/03-runtime/starter/stage-3.md",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "659818d7bfdbbe5814a72c2f6f351b2f1781659eb1adcf322d826ae584d2ab72",
+      "localizedSha256": "30934ab7d11802264d54df8a2e24281e0257932feb2ca54cd85fd708fcacd3b9",
+      "status": "translated"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/stages/03-runtime/tests/stage.test.ts",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "b314d0761eb37f910df6a05a3f5b7eaf32e041a2a4827681a9172c899724c94f",
+      "localizedSha256": "b314d0761eb37f910df6a05a3f5b7eaf32e041a2a4827681a9172c899724c94f",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/stages/04-framework-boundary/docs/en.md",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "01a3b9e5a37712d931c6170e1d7ea6e51d13292a7872bfc09abb38ca8e63b322",
+      "localizedSha256": "e062968ecd7741e1d4219b34b124ce097d7eadba19e1e163c4d6730c11f34c54",
+      "status": "translated"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/stages/04-framework-boundary/starter/cli.ts",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "18188663edb4ffaa403e233db02729739f80fab1b2abc744947b2a5d66ae7d97",
+      "localizedSha256": "14af051298c1e92e2243eed0ccc75eda10742358008893458d5c7db813a2eacb",
+      "status": "translated"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/stages/04-framework-boundary/starter/optional-mastra/adapter.ts",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "ee18c6fda4e60d6206aae8844b31f65aa440ba372dafc6cdeee9a5a2b0004708",
+      "localizedSha256": "202c31b155bd1dab0ab79ab217e4aa1fa860380427460e679a0b968f6b03a7b9",
+      "status": "translated"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/stages/04-framework-boundary/starter/optional-mastra/cli.ts",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "623ebab98dcaae5bb9e6e9f4de946b001f971b2ce270f8a77ccf0755f554315d",
+      "localizedSha256": "3ca006b5252ebcf4013f591779df6cff9a4474eeba1f272b9ff7ff10eb0c5f2e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/stages/04-framework-boundary/starter/optional-mastra/package.json",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "b20244a6b2983a3a7bd6ea1cc9dc0daaeae653614d3e9df414407186d24a7e23",
+      "localizedSha256": "b20244a6b2983a3a7bd6ea1cc9dc0daaeae653614d3e9df414407186d24a7e23",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/stages/04-framework-boundary/starter/stage-4.md",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "cfc7f24ceecd9a51dca5499ceb68dd66285c790227c2b57411d496a13855393a",
+      "localizedSha256": "c4c897effb11607e0719bd83f8b4aa1eaa43f7972f63e2b070fb3a89ca2a1962",
+      "status": "translated"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/stages/04-framework-boundary/tests-framework/adapter.test.ts",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "a77e83394a980145e9e2b96a960655320d2b77fb11125d94da14d070455f4672",
+      "localizedSha256": "a77e83394a980145e9e2b96a960655320d2b77fb11125d94da14d070455f4672",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/stages/04-framework-boundary/tests-framework/package.json",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "609158e6c5fbc237939fa3ddf7faab80ab690bdc0c8d584414a885130103c4e8",
+      "localizedSha256": "609158e6c5fbc237939fa3ddf7faab80ab690bdc0c8d584414a885130103c4e8",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/stages/04-framework-boundary/tests/stage.test.ts",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "5225a1717fd53d8c793ee57716d1ce6fc79182e8f425978da1fb88da488b1e17",
+      "localizedSha256": "5225a1717fd53d8c793ee57716d1ce6fc79182e8f425978da1fb88da488b1e17",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/starter/main.ts",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "af0d2951512963a7ae40af33e26a3666cc47e36674cd2a6f700c2d21b256e241",
+      "localizedSha256": "d9d4ce55670d800816336fe231a585945eb41fec71e3b677c60d7d2c6e1028f4",
+      "status": "translated"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/starter/optional-mastra/adapter.ts",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "ee18c6fda4e60d6206aae8844b31f65aa440ba372dafc6cdeee9a5a2b0004708",
+      "localizedSha256": "202c31b155bd1dab0ab79ab217e4aa1fa860380427460e679a0b968f6b03a7b9",
+      "status": "translated"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/starter/optional-mastra/package.json",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "b20244a6b2983a3a7bd6ea1cc9dc0daaeae653614d3e9df414407186d24a7e23",
+      "localizedSha256": "b20244a6b2983a3a7bd6ea1cc9dc0daaeae653614d3e9df414407186d24a7e23",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/typed-workflow-agent-with-mastra/starter/package.json",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "eeae59c65f61a49c48ef9efe37e08b2da7bdcdd29535f7770cf4d3a626423ad4",
+      "localizedSha256": "eeae59c65f61a49c48ef9efe37e08b2da7bdcdd29535f7770cf4d3a626423ad4",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/visual-evidence-library/README.md",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "d2e52bb98e389bcab3f6e8ef7565250795c63bf9b7f49b5ce5206a47d4ea5d1d",
+      "localizedSha256": "da05c39f4ce1cd49b5d52df1ae9415e142743149e3b12fa145524ead13c9303e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/visual-evidence-library/media/output.gif",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "5bdac9f57b61fd9ff167c06cd136726409e9916786ca6dcd556f929d84fd75d0",
+      "localizedSha256": "5bdac9f57b61fd9ff167c06cd136726409e9916786ca6dcd556f929d84fd75d0",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/visual-evidence-library/media/output.json",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "29a927d3ccc8e771b4b2584991803d4d496b205f582c12c493d720e7451a8448",
+      "localizedSha256": "29a927d3ccc8e771b4b2584991803d4d496b205f582c12c493d720e7451a8448",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/visual-evidence-library/media/output.png",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "1700e645c19d72d0233279d8f7a3486f6972ff920c0554f730f711fc0318fb78",
+      "localizedSha256": "1700e645c19d72d0233279d8f7a3486f6972ff920c0554f730f711fc0318fb78",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/visual-evidence-library/media/run.gif",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "6f98d4dc7f2b58b2b19c0c6b5c026d921dba121d4a70899a89876eb5779db640",
+      "localizedSha256": "6f98d4dc7f2b58b2b19c0c6b5c026d921dba121d4a70899a89876eb5779db640",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/visual-evidence-library/media/run.json",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "04e7af851616be80914a0df587770fe025e64f00ba8d06c5845830126124f2da",
+      "localizedSha256": "04e7af851616be80914a0df587770fe025e64f00ba8d06c5845830126124f2da",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/visual-evidence-library/media/run.png",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "db88e777db81bfeee66fb14fdc4cda9989b1dd81526d92070d5a60b056fd857c",
+      "localizedSha256": "db88e777db81bfeee66fb14fdc4cda9989b1dd81526d92070d5a60b056fd857c",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/visual-evidence-library/project.json",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "680154754b4f1950c43e8c38d97f978f2c4abebb2cf464f8d0c44c6520b91ae5",
+      "localizedSha256": "df8264c24b142d275361cb268dc67003312094d48dcdd0fdb94f54edaaa0704d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/visual-evidence-library/solution/demo.py",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "3ac1f22ca745b391c862ad87cce8858014d284cd3a6dd8a289d6a172252644ee",
+      "localizedSha256": "6ad18b8f0cfb3211fa7fb1c8ace73a3ece25cbdfdaa681e733d10319bfe3eab7",
+      "status": "translated"
+    },
+    {
+      "path": "projects/visual-evidence-library/solution/fixtures/manifest.json",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "e9216bf3c641ff3944fe1f882209ec45f62f4e46c010bb8d88af3f2de3cd99a8",
+      "localizedSha256": "e9216bf3c641ff3944fe1f882209ec45f62f4e46c010bb8d88af3f2de3cd99a8",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/visual-evidence-library/solution/fixtures/seed-sign.svg",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "bb370f82393c94758bcd1cef81d68eb227a01ef5e9c0a8b383d891d8fb268bb8",
+      "localizedSha256": "bb370f82393c94758bcd1cef81d68eb227a01ef5e9c0a8b383d891d8fb268bb8",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/visual-evidence-library/solution/fixtures/tool-sign.svg",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "80c056e6dc6e8198c5a997cfb0edd57ec3ca98f79bd266b2a7f0a5812d77e7f0",
+      "localizedSha256": "80c056e6dc6e8198c5a997cfb0edd57ec3ca98f79bd266b2a7f0a5812d77e7f0",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/visual-evidence-library/solution/main.py",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "88f175a3548ad055f41031fee975e7692780c4fe449b89b72d013160fbcd4547",
+      "localizedSha256": "410dc7a0ab8371961c9e425d2b622cda176dacf2c5d796ec09766abdccaed307",
+      "status": "translated"
+    },
+    {
+      "path": "projects/visual-evidence-library/stages/01-validate-evidence/docs/en.md",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "0f9565764a21aec7a3d5f1bfeda8b11ca5147171e84689f0b81ae886c357c915",
+      "localizedSha256": "f007732e5b22fa91ef95409428c830dc10c0dbfa418b7336c542abcb9ff15c6d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/visual-evidence-library/stages/01-validate-evidence/starter/STAGE.md",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "4555b8661466de41ba6df217498bfe27cc5478cc6edead3c889e84d3f0777bb8",
+      "localizedSha256": "9c9dabdde2032c297f2ef75c69906d934721e82b3323defa23f2e55a5236f065",
+      "status": "translated"
+    },
+    {
+      "path": "projects/visual-evidence-library/stages/01-validate-evidence/starter/fixtures/manifest.json",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "e9216bf3c641ff3944fe1f882209ec45f62f4e46c010bb8d88af3f2de3cd99a8",
+      "localizedSha256": "e9216bf3c641ff3944fe1f882209ec45f62f4e46c010bb8d88af3f2de3cd99a8",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/visual-evidence-library/stages/01-validate-evidence/starter/fixtures/seed-sign.svg",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "bb370f82393c94758bcd1cef81d68eb227a01ef5e9c0a8b383d891d8fb268bb8",
+      "localizedSha256": "bb370f82393c94758bcd1cef81d68eb227a01ef5e9c0a8b383d891d8fb268bb8",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/visual-evidence-library/stages/01-validate-evidence/starter/fixtures/tool-sign.svg",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "80c056e6dc6e8198c5a997cfb0edd57ec3ca98f79bd266b2a7f0a5812d77e7f0",
+      "localizedSha256": "80c056e6dc6e8198c5a997cfb0edd57ec3ca98f79bd266b2a7f0a5812d77e7f0",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/visual-evidence-library/stages/01-validate-evidence/starter/main.py",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "49d52e6f0e2942e7150f922a90a236a3cb22b605ab665f1113b43f7aaefd78e8",
+      "localizedSha256": "2de31671b5f389a287962015fc66b92de15858d8f82c84d40549471da56da7c4",
+      "status": "translated"
+    },
+    {
+      "path": "projects/visual-evidence-library/stages/01-validate-evidence/tests/test_stage.py",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "0e2da33b25f1a539d09154a61f5be5623c9cd061ca07fd30db573f2926df7986",
+      "localizedSha256": "0e2da33b25f1a539d09154a61f5be5623c9cd061ca07fd30db573f2926df7986",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/visual-evidence-library/stages/02-search-text-regions/docs/en.md",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "0517b8d5db7b6ffc323fee9a3e45f3251f0f8dc8ba3fdeec3722aee888f0d9bf",
+      "localizedSha256": "b0356a3a4238d0953cd4122ed96536df74aea50cf11c137273ef59309cc0d5ec",
+      "status": "translated"
+    },
+    {
+      "path": "projects/visual-evidence-library/stages/02-search-text-regions/starter/STAGE-2.md",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "048a2bfb9bdf78f9f72b84dfc1d1d9fbfab9016c0249a5152a5ae162e5333ab4",
+      "localizedSha256": "d9cc4eb2979f5e11b94d1c7e6546ec81018ea23c0603062997adcb9b7aebfd00",
+      "status": "translated"
+    },
+    {
+      "path": "projects/visual-evidence-library/stages/02-search-text-regions/tests/test_stage.py",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "40d284086b4c9ee23fa038e7edd0af026895a1e12651cd2a105f634ee28bb809",
+      "localizedSha256": "40d284086b4c9ee23fa038e7edd0af026895a1e12651cd2a105f634ee28bb809",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/visual-evidence-library/stages/03-review-vision-proposals/docs/en.md",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "ae041138d21ea391b60c8379a61ac11d6dfc5c526442fea9e6c2efe05f2a4cb4",
+      "localizedSha256": "8800e79d6f9b68cc6a7eacb5485dcbb9ee474daee6135c9c8b73b9c01735d869",
+      "status": "translated"
+    },
+    {
+      "path": "projects/visual-evidence-library/stages/03-review-vision-proposals/starter/STAGE-3.md",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "0385e4dbfb00064f3fd0d9aa5494d4cbe7596ccb4057a4b37df695a530939257",
+      "localizedSha256": "25c16c8d61a92cc77cfdd1b3cb779d08aea7e81aeb746f8f98937199e703cca1",
+      "status": "translated"
+    },
+    {
+      "path": "projects/visual-evidence-library/stages/03-review-vision-proposals/tests/test_stage.py",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "2e8d33c0e9b9a29a346006de5b810487c0c5b5d6b86cc0dc211b45b158abdd75",
+      "localizedSha256": "2e8d33c0e9b9a29a346006de5b810487c0c5b5d6b86cc0dc211b45b158abdd75",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/visual-evidence-library/stages/04-export-the-gallery/docs/en.md",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "187d7f73ee61f408da03bf94eb098937e14366b1ebf312688e02a4d7eca496b2",
+      "localizedSha256": "9ae2e7100a75c10006f2ce2e31e683b32102277660bd00f8a1c239ede2be7859",
+      "status": "translated"
+    },
+    {
+      "path": "projects/visual-evidence-library/stages/04-export-the-gallery/starter/STAGE-4.md",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "4b5e043824c31bb9cf851f542a4e2ff83578b93c9930d3111790fabfdd433997",
+      "localizedSha256": "e7c5cd333ea42b711331e7a6c11147458cb25634d5667eac2f13d45c54e16995",
+      "status": "translated"
+    },
+    {
+      "path": "projects/visual-evidence-library/stages/04-export-the-gallery/tests/test_stage.py",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "133a001e55c92e4edc2a1309d415b54c5854e0b5214ed8ae8e04f735ce574095",
+      "localizedSha256": "133a001e55c92e4edc2a1309d415b54c5854e0b5214ed8ae8e04f735ce574095",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/README.md",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "2c30f9c375b9aed6ed76a99e20ebca0cc0db495a2dc6369e875eb3ddd9940e86",
+      "localizedSha256": "b7aac27a798c1a93a060d8df1c93b4ab3f776f47bfe48878821615d9279ac456",
+      "status": "translated"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/media/output.gif",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "224a5e723d1c33c8171da28285dd274e7fded52d3ce1213495a5d71be09cd43e",
+      "localizedSha256": "224a5e723d1c33c8171da28285dd274e7fded52d3ce1213495a5d71be09cd43e",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/media/output.json",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "a3009516389cc2603fc27139c811fa08cae98b6e71a51532078c63a7c43775f5",
+      "localizedSha256": "a3009516389cc2603fc27139c811fa08cae98b6e71a51532078c63a7c43775f5",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/media/output.png",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "2131f148f0723c52d5d90f9dddff5a28f830b714cb86b945a9607de738596291",
+      "localizedSha256": "2131f148f0723c52d5d90f9dddff5a28f830b714cb86b945a9607de738596291",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/media/run.gif",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "eb00e52061e7d24eef37e8b77173949811e76c5bf7a15c61ac022f5ed3296372",
+      "localizedSha256": "eb00e52061e7d24eef37e8b77173949811e76c5bf7a15c61ac022f5ed3296372",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/media/run.json",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "7f0f9b6d87d312e5768f0b0423b953f975ff17deae445d33a8ee6c9f6b51af09",
+      "localizedSha256": "7f0f9b6d87d312e5768f0b0423b953f975ff17deae445d33a8ee6c9f6b51af09",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/media/run.png",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "bcb154fdb37865a8bc0bb87f2bc5316abdbfd44fa6dbaf42346bab8e8014ca1f",
+      "localizedSha256": "bcb154fdb37865a8bc0bb87f2bc5316abdbfd44fa6dbaf42346bab8e8014ca1f",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/project.json",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "060f7a2edbc57db89fdb16830f18d845a0337c3d73617192ef8d8c7538a0db6d",
+      "localizedSha256": "3c59443cc702715a0c64248cf5d054b68e97930cc24a09a558a2319ab78fed97",
+      "status": "translated"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/solution/activity.py",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "ae1a996ac113b9c4ddac10cba4cd74eb8772e1e7ce783a2a8eadf242512d84b9",
+      "localizedSha256": "e4b2e6c1a188e23a524c2beeba07de6cc4ee293c2c2f6e162a4fb4575f0da4ee",
+      "status": "translated"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/solution/captions.py",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "9c8e0c88a0f643591160ba504a14b6a2d433db99add0f6d22fa8a2e13acb52be",
+      "localizedSha256": "f0db0b4509f551a9c516fc87027958984c54d2412ec72d34a160ad70d14a2f4c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/solution/demo.py",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "331e6127063f4c6cee53d2ca19350cfb4c48dc6a614084ba562cded543f88c55",
+      "localizedSha256": "5345503ba5fa4bb0fdb897b537b53d20cb71d5224ff97b2ca05c2c099c1524d4",
+      "status": "translated"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/solution/fixtures/reference.json",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "3a27fea80c4a89f8664aa9c49e02df20eeb38d9fc94566e012c63954ef275c8d",
+      "localizedSha256": "3a27fea80c4a89f8664aa9c49e02df20eeb38d9fc94566e012c63954ef275c8d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/solution/fixtures/repair-note.wav",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "0c875531008b10ec0f2b27b1b0e6cba6b7867276312eb24b85807c9e90d0e34d",
+      "localizedSha256": "0c875531008b10ec0f2b27b1b0e6cba6b7867276312eb24b85807c9e90d0e34d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/solution/pcm.py",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "92a5ca7cfecadaf9603883556e083d78d932037c6c2b3cad24e43f4cd7220263",
+      "localizedSha256": "2ddb857755eb3c2d96c25d85344bba57e58fd8b09b58806cff1aea4a966f778d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/solution/pipeline.py",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "6c4f5aaa503db8845a71edefe00a3a06f18c7db7adc4a429314199eeb0cfc377",
+      "localizedSha256": "753128eacff094398be418adcb73dc4ebddfd342d5fba08f7751e17a1278c6ef",
+      "status": "translated"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/solution/provider.py",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "44df4438744a281e5aa8d3460d13f49b8896cccae1af89d678d09e6d00d5f31d",
+      "localizedSha256": "10c73404e49f7ecfa70b368a774fc1f6f68a9b0ddf42b0f50aa38e62d8667ca3",
+      "status": "translated"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/solution/transcribe.py",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "05cc65a5a00380534a0bacb2125287c2a4f0f436c666ce420ad748c7bc95ed81",
+      "localizedSha256": "2a85c58549e9fd52181237b5199a754d8d29ebd6c12f58348e6d20b2bf9480cc",
+      "status": "translated"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/stages/01-pcm/docs/en.md",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "6b6a559d94ddd0da582178c725eacec14c3fb0d8fdf64ac3439570062e434481",
+      "localizedSha256": "d343758e7a3167d20f19571d41de8674c293cd052219ca2eb6890c99a4ac1fbb",
+      "status": "translated"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/stages/01-pcm/starter/fixtures/reference.json",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "3a27fea80c4a89f8664aa9c49e02df20eeb38d9fc94566e012c63954ef275c8d",
+      "localizedSha256": "3a27fea80c4a89f8664aa9c49e02df20eeb38d9fc94566e012c63954ef275c8d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/stages/01-pcm/starter/fixtures/repair-note.wav",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "0c875531008b10ec0f2b27b1b0e6cba6b7867276312eb24b85807c9e90d0e34d",
+      "localizedSha256": "0c875531008b10ec0f2b27b1b0e6cba6b7867276312eb24b85807c9e90d0e34d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/stages/01-pcm/starter/pcm.py",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "fe622410aad38ea703ec2f58b6d14ac5e6db232a90ae63adea40a0520648be40",
+      "localizedSha256": "b67e77e9a4806ddd06e9d5f6b06e4b7746c32832f70c1ea46a83ac11c874071d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/stages/01-pcm/tests/test_pcm.py",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "643c8801a516cbb615bd9ccc05f5345dc8495da51be5aa3916be7b78def8c465",
+      "localizedSha256": "643c8801a516cbb615bd9ccc05f5345dc8495da51be5aa3916be7b78def8c465",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/stages/02-activity/docs/en.md",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "719ca21f94bccffb08a3f824717a77f9397767b0654a165f3f28393373666edd",
+      "localizedSha256": "6f4224e8bd49b50e0e46f248fa87e3590bb8abf026ed4cd7f29009b7aacef4a1",
+      "status": "translated"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/stages/02-activity/starter/activity.py",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "36aaf6ffad2cb90652cb05b45a1596efb80ff18a95c4d86fe295365beddb29fe",
+      "localizedSha256": "fa3af7a27e187e7fefc534a10705c1bd08eed42b07ebc4cea811194abd321683",
+      "status": "translated"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/stages/02-activity/tests/test_activity.py",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "31650a44ff7b64b9f0cd374d74115bfe96191ec8d0e27e3dec296710433cfd70",
+      "localizedSha256": "31650a44ff7b64b9f0cd374d74115bfe96191ec8d0e27e3dec296710433cfd70",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/stages/03-transcribe/docs/en.md",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "dd162ce728c20f9f50d26ba6e3b324bc36c2566206fc2fa13239ec63a0818898",
+      "localizedSha256": "397de84abdd99ea02d3c16df0c8c6f185100f88678df57bf26347d32169ac2ad",
+      "status": "translated"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/stages/03-transcribe/starter/provider.py",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "1fa1def85b4ea35da4934a957bd0e6f3c96933bad9670e9044f0298d5b5304f1",
+      "localizedSha256": "7963401f93c432c5c081412377a0bb1a8618eeda3fcf0cad0549bd17c465ebcd",
+      "status": "translated"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/stages/03-transcribe/starter/transcribe.py",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "e2944a7bb3d2b32a1769fb878419ff7b58f54200b06c2c59939e5feaecd934a1",
+      "localizedSha256": "3371c5363b76382c6e17f475bde7a779f7406aa63e453dff90eb69c483487071",
+      "status": "translated"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/stages/03-transcribe/tests/test_endpoint.py",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "ef39fa9f929bec2870dc27b09be60098281b06f8d85d928a6d1780b1d4e5baf3",
+      "localizedSha256": "ef39fa9f929bec2870dc27b09be60098281b06f8d85d928a6d1780b1d4e5baf3",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/stages/03-transcribe/tests/test_provider.py",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "d9834c1b93b7555478b1342f1f78ba3c9c54cc9496a191aa288725b710f488b9",
+      "localizedSha256": "d9834c1b93b7555478b1342f1f78ba3c9c54cc9496a191aa288725b710f488b9",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/stages/03-transcribe/tests/test_transcribe.py",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "56233fa215ea8af78eb028caaa8823cce23134af86869760d5554f2f809879d5",
+      "localizedSha256": "56233fa215ea8af78eb028caaa8823cce23134af86869760d5554f2f809879d5",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/stages/04-captions/docs/en.md",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "60a4684b1831c68858b9921a64697d15b83de2026d536a82779f134f8f3a544d",
+      "localizedSha256": "8baf7a455af1ac860e21aa56725b13265ed7a88d9cf008afc96eaadf9ef0d9b8",
+      "status": "translated"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/stages/04-captions/starter/captions.py",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "1f80c9b04e145a78cd48b400f095fbb88e0503d4ffa993a2ec9dd07a99a99d6c",
+      "localizedSha256": "69ccecc6568fd90860857265b1518faef1c60f2406063a96719c779c77c721fc",
+      "status": "translated"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/stages/04-captions/starter/pipeline.py",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "31aab1c02f7a46937791ceaa4a89151d53f6781a9def7c8af92e8663672d7909",
+      "localizedSha256": "cdb1bd2ed5b682a6d0a335b173b985b39d73053a4904a008bf343225aa36af12",
+      "status": "translated"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/stages/04-captions/tests/test_captions.py",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "7ec6d3bba6d155d83988369731e4345e2325cee5be539895f8e46daf100f87fe",
+      "localizedSha256": "7ec6d3bba6d155d83988369731e4345e2325cee5be539895f8e46daf100f87fe",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/voice-note-transcriber-pipeline/stages/04-captions/tests/test_export.py",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "761435b8c31087b759ab3cf88d8df513ee68a59419438ef579a47fa4f23252ce",
+      "localizedSha256": "761435b8c31087b759ab3cf88d8df513ee68a59419438ef579a47fa4f23252ce",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/web-change-brief/README.md",
+      "project": "web-change-brief",
+      "upstreamSha256": "11e5632b396064b4b4e0d822d7162e5bbe32d2fcc01ce2dcf0029d67825b4759",
+      "localizedSha256": "c725fde8ac3cb3e624a8b875b507e29fcf1fa9d86d986f6e0a79eb3d13b15ec6",
+      "status": "translated"
+    },
+    {
+      "path": "projects/web-change-brief/media/output.gif",
+      "project": "web-change-brief",
+      "upstreamSha256": "02dfa47be1b9a7b92bc975b500597d429f06988622fe18456f226ff97d4bf584",
+      "localizedSha256": "02dfa47be1b9a7b92bc975b500597d429f06988622fe18456f226ff97d4bf584",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/web-change-brief/media/output.json",
+      "project": "web-change-brief",
+      "upstreamSha256": "9990e6e4342668e0a53ade135de82ae9821f290279fee40feaaaca2fcb886a14",
+      "localizedSha256": "9990e6e4342668e0a53ade135de82ae9821f290279fee40feaaaca2fcb886a14",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/web-change-brief/media/output.png",
+      "project": "web-change-brief",
+      "upstreamSha256": "f2a1f9b0d10aab54ced18d44b05b6fc44bb17b40026072b90c7f46b3de482a4f",
+      "localizedSha256": "f2a1f9b0d10aab54ced18d44b05b6fc44bb17b40026072b90c7f46b3de482a4f",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/web-change-brief/media/run.gif",
+      "project": "web-change-brief",
+      "upstreamSha256": "7d8afbf8496805405389897920878d5d6f2bb4eb361e7748a05156812ec8c431",
+      "localizedSha256": "7d8afbf8496805405389897920878d5d6f2bb4eb361e7748a05156812ec8c431",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/web-change-brief/media/run.json",
+      "project": "web-change-brief",
+      "upstreamSha256": "0fd5f0ab9a43b725860d70cee911bc234965917a328aa55b04377adf80f27e7f",
+      "localizedSha256": "0fd5f0ab9a43b725860d70cee911bc234965917a328aa55b04377adf80f27e7f",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/web-change-brief/media/run.png",
+      "project": "web-change-brief",
+      "upstreamSha256": "191459636079cf9edc214c43b6125927c8001451bd4f299aa262509b479f0e0f",
+      "localizedSha256": "191459636079cf9edc214c43b6125927c8001451bd4f299aa262509b479f0e0f",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/web-change-brief/project.json",
+      "project": "web-change-brief",
+      "upstreamSha256": "c71e86b9dfab5f059b871a741500797810234433d03b577573d7c038dee832e4",
+      "localizedSha256": "bc0d5ec80a52ba13f722330f44381478d6bd9558f5cd02f6641cf75ac77182ed",
+      "status": "translated"
+    },
+    {
+      "path": "projects/web-change-brief/solution/demo.py",
+      "project": "web-change-brief",
+      "upstreamSha256": "a95d66986f16a5e917074497480f877ad01baf946cb522ddb846ce54520e5d7a",
+      "localizedSha256": "d5b59e9a7c1f1598d70352f44e11d98e73eee430f9c3538cd941d20bd2f9de25",
+      "status": "translated"
+    },
+    {
+      "path": "projects/web-change-brief/solution/fixtures/after.html",
+      "project": "web-change-brief",
+      "upstreamSha256": "e2f1fec30ccc6d014f9fb90c256adfd6f6bda2af526fc04e6283db746694bbe0",
+      "localizedSha256": "e2f1fec30ccc6d014f9fb90c256adfd6f6bda2af526fc04e6283db746694bbe0",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/web-change-brief/solution/fixtures/before.html",
+      "project": "web-change-brief",
+      "upstreamSha256": "699daf95d39ba0edc22af8e9caad360bf4960b5b36ae22a19045598a745f6938",
+      "localizedSha256": "699daf95d39ba0edc22af8e9caad360bf4960b5b36ae22a19045598a745f6938",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/web-change-brief/solution/go.mod",
+      "project": "web-change-brief",
+      "upstreamSha256": "fcc9dcf5fb8444b1abacd302756ea9ae92af34d06ff31c2ee881b9566acade89",
+      "localizedSha256": "fcc9dcf5fb8444b1abacd302756ea9ae92af34d06ff31c2ee881b9566acade89",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/web-change-brief/solution/main.go",
+      "project": "web-change-brief",
+      "upstreamSha256": "118f4844ae6cbccd86643c6a13e8e841c2ca9c41ee8bbcd3f07ce74f69f69f09",
+      "localizedSha256": "239a1674cadf450bd70a79e5a4de2fea23f6824adcef1408b81dac4cd2f6dbc4",
+      "status": "translated"
+    },
+    {
+      "path": "projects/web-change-brief/stages/01-extract-readable-blocks/docs/en.md",
+      "project": "web-change-brief",
+      "upstreamSha256": "de75f93265e04d15c3cd81a5f5d142bca6377ab9acd6ae16cadd2fd1cc13a1a4",
+      "localizedSha256": "2f75b09a5bf0f2804dfa9f2958ef44e617dfda9ddaf4a211ed3bc121080f5c06",
+      "status": "translated"
+    },
+    {
+      "path": "projects/web-change-brief/stages/01-extract-readable-blocks/starter/STAGE.md",
+      "project": "web-change-brief",
+      "upstreamSha256": "eea6c938716aaeb7cc97e3cd9a6db995e8ee5a3c58f6da2630908ea64bc8f819",
+      "localizedSha256": "30e94b698dc6b7352fada988af97a167c888754c10f00a553a76c1e09fc1ea31",
+      "status": "translated"
+    },
+    {
+      "path": "projects/web-change-brief/stages/01-extract-readable-blocks/starter/fixtures/after.html",
+      "project": "web-change-brief",
+      "upstreamSha256": "e2f1fec30ccc6d014f9fb90c256adfd6f6bda2af526fc04e6283db746694bbe0",
+      "localizedSha256": "e2f1fec30ccc6d014f9fb90c256adfd6f6bda2af526fc04e6283db746694bbe0",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/web-change-brief/stages/01-extract-readable-blocks/starter/fixtures/before.html",
+      "project": "web-change-brief",
+      "upstreamSha256": "699daf95d39ba0edc22af8e9caad360bf4960b5b36ae22a19045598a745f6938",
+      "localizedSha256": "699daf95d39ba0edc22af8e9caad360bf4960b5b36ae22a19045598a745f6938",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/web-change-brief/stages/01-extract-readable-blocks/starter/go.mod",
+      "project": "web-change-brief",
+      "upstreamSha256": "fcc9dcf5fb8444b1abacd302756ea9ae92af34d06ff31c2ee881b9566acade89",
+      "localizedSha256": "fcc9dcf5fb8444b1abacd302756ea9ae92af34d06ff31c2ee881b9566acade89",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/web-change-brief/stages/01-extract-readable-blocks/starter/main.go",
+      "project": "web-change-brief",
+      "upstreamSha256": "773df38dbe609417e9e0d8ee08df2ca4bfcb70c226640e368f05175f26648795",
+      "localizedSha256": "9516bc3a1ee5037f7064580c8d378c70a2dd00886199f6f70025ab4fa45c782b",
+      "status": "translated"
+    },
+    {
+      "path": "projects/web-change-brief/stages/01-extract-readable-blocks/tests/stage_test.go",
+      "project": "web-change-brief",
+      "upstreamSha256": "1a4bc7ff417e04bed503ed2266697705050a238eb77e6d58e91fe542dae2aea8",
+      "localizedSha256": "1a4bc7ff417e04bed503ed2266697705050a238eb77e6d58e91fe542dae2aea8",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/web-change-brief/stages/02-compare-snapshots/docs/en.md",
+      "project": "web-change-brief",
+      "upstreamSha256": "482c64439b07f73482fa236ff8999afb31b7481c38e91824f88d9e4154cbf786",
+      "localizedSha256": "29c21017a6574c4beb50e6458e54598918297444776ffb3e05dedeb20e46b18b",
+      "status": "translated"
+    },
+    {
+      "path": "projects/web-change-brief/stages/02-compare-snapshots/starter/STAGE-2.md",
+      "project": "web-change-brief",
+      "upstreamSha256": "41e3b399b9bddcb90e8399cb9b51912a249f41f049bc037e9b077ae280b2dd70",
+      "localizedSha256": "90458708e195e6a6d2620ac2308e5605f18a5803bb72ace54be9d98938e3f9db",
+      "status": "translated"
+    },
+    {
+      "path": "projects/web-change-brief/stages/02-compare-snapshots/tests/stage_test.go",
+      "project": "web-change-brief",
+      "upstreamSha256": "536adf0f39f6cff06086ba5026d9c7e40751ed0d596f3191aee4ca6125f9f129",
+      "localizedSha256": "536adf0f39f6cff06086ba5026d9c7e40751ed0d596f3191aee4ca6125f9f129",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/web-change-brief/stages/03-fetch-and-save/docs/en.md",
+      "project": "web-change-brief",
+      "upstreamSha256": "13d7a82022cc279a6535f97da539f25205c36020456a1a6c7e667fe18302e737",
+      "localizedSha256": "f64c58faaab6404f3e2a610784c1ba8d965b1d8b6550e5bbe8b628b82a5d3167",
+      "status": "translated"
+    },
+    {
+      "path": "projects/web-change-brief/stages/03-fetch-and-save/starter/STAGE-3.md",
+      "project": "web-change-brief",
+      "upstreamSha256": "4667ce346452d87fa63f87b656d3e65b67a48e6a9259ccd0e817370bc9673764",
+      "localizedSha256": "04131e47a0d582274dd200d995f59dc51c51795c565140c3cf5e57462e8cbf4c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/web-change-brief/stages/03-fetch-and-save/tests/redirect_test.go",
+      "project": "web-change-brief",
+      "upstreamSha256": "164aba973146ddd53cd3913d17583f63a6090d630a2de461d6820661b6646f27",
+      "localizedSha256": "164aba973146ddd53cd3913d17583f63a6090d630a2de461d6820661b6646f27",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/web-change-brief/stages/03-fetch-and-save/tests/stage_test.go",
+      "project": "web-change-brief",
+      "upstreamSha256": "f2b6f848af3043518fa878d5957715a84523b9a75c5fc034e37136d64cd50950",
+      "localizedSha256": "f2b6f848af3043518fa878d5957715a84523b9a75c5fc034e37136d64cd50950",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/web-change-brief/stages/04-export-change-evidence/docs/en.md",
+      "project": "web-change-brief",
+      "upstreamSha256": "94edfb0163a264d81753927d490abfc6edfa3891bebd270fc11b3ba4717dd042",
+      "localizedSha256": "9ba9d351f862bb7fffbebcab55ec3ecbd35d070682335c63162bb81df0ff2de1",
+      "status": "translated"
+    },
+    {
+      "path": "projects/web-change-brief/stages/04-export-change-evidence/starter/STAGE-4.md",
+      "project": "web-change-brief",
+      "upstreamSha256": "b46e962864c06f8b4eeb66521156b778c5aa633c21b8cc5ef1a6b2a3fce50cd6",
+      "localizedSha256": "419155a027aa0375891feb3a716beb77a11b345d37f9c429c2872a0a019a566d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/web-change-brief/stages/04-export-change-evidence/tests/stage_test.go",
+      "project": "web-change-brief",
+      "upstreamSha256": "b1ac6cfef88d3751f217ba71291caec79a8a6d812787dc631f1149953f1af497",
+      "localizedSha256": "b1ac6cfef88d3751f217ba71291caec79a8a6d812787dc631f1149953f1af497",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/workflow-hooks/README.md",
+      "project": "workflow-hooks",
+      "upstreamSha256": "41c7524e80cf301447c1d30a92adbe4fdef9ed603d3ab364a1a82efa563bb470",
+      "localizedSha256": "6655dcc2cd97601d44744bd57c32a52c29e524ac0360bc73443185672d975cca",
+      "status": "translated"
+    },
+    {
+      "path": "projects/workflow-hooks/examples/corrections.jsonl",
+      "project": "workflow-hooks",
+      "upstreamSha256": "71a8e2617fb19080781f52cf67a4ef4eb61e027fe7fd43e1ba5f450921a148c8",
+      "localizedSha256": "71a8e2617fb19080781f52cf67a4ef4eb61e027fe7fd43e1ba5f450921a148c8",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/workflow-hooks/media/output.gif",
+      "project": "workflow-hooks",
+      "upstreamSha256": "f037098ec26c83bc83d8a6c5aef17b96cd8b7d45e3e942a92d0a799cf06ef60c",
+      "localizedSha256": "f037098ec26c83bc83d8a6c5aef17b96cd8b7d45e3e942a92d0a799cf06ef60c",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/workflow-hooks/media/output.json",
+      "project": "workflow-hooks",
+      "upstreamSha256": "26c8d12018c439273e5454faab2fd9d1ae5ea109d505995a366dcb9f515c42b1",
+      "localizedSha256": "26c8d12018c439273e5454faab2fd9d1ae5ea109d505995a366dcb9f515c42b1",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/workflow-hooks/media/output.png",
+      "project": "workflow-hooks",
+      "upstreamSha256": "74e1f9bb3144caf59a7799806358552c98d2a672d5c0b9dce2643e49f1755601",
+      "localizedSha256": "74e1f9bb3144caf59a7799806358552c98d2a672d5c0b9dce2643e49f1755601",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/workflow-hooks/media/run.gif",
+      "project": "workflow-hooks",
+      "upstreamSha256": "3e590eb5c033e640e60d5784db5cadef156cba310ab763e6e97bee208b7834a3",
+      "localizedSha256": "3e590eb5c033e640e60d5784db5cadef156cba310ab763e6e97bee208b7834a3",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/workflow-hooks/media/run.json",
+      "project": "workflow-hooks",
+      "upstreamSha256": "ca5013ce541570d1e949d814047110d3498cf7480386333b8d4ca417d876c862",
+      "localizedSha256": "ca5013ce541570d1e949d814047110d3498cf7480386333b8d4ca417d876c862",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/workflow-hooks/media/run.png",
+      "project": "workflow-hooks",
+      "upstreamSha256": "0b2b3b37745354b83319538aa70a73450d741ecdfb5b7a34b44acb89e5b1fba4",
+      "localizedSha256": "0b2b3b37745354b83319538aa70a73450d741ecdfb5b7a34b44acb89e5b1fba4",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/workflow-hooks/project.json",
+      "project": "workflow-hooks",
+      "upstreamSha256": "c0c89405d1f2ba3306514557b6f2f59d7f835b4251ce48858703062841f2d466",
+      "localizedSha256": "0090061144a36cf3a9fd9de0bbe065913030f640a74b03db9f4623a0ddb27806",
+      "status": "translated"
+    },
+    {
+      "path": "projects/workflow-hooks/solution/.gitignore",
+      "project": "workflow-hooks",
+      "upstreamSha256": "0c91aca599582433ca7d64e2347f71fe1f580d21b7bd05c8888732ca22cacb59",
+      "localizedSha256": "0c91aca599582433ca7d64e2347f71fe1f580d21b7bd05c8888732ca22cacb59",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/workflow-hooks/solution/cli.ts",
+      "project": "workflow-hooks",
+      "upstreamSha256": "0941be87196b5d2e8f27b93b87335e63fea775883e35470b2e396ff01cabe0d4",
+      "localizedSha256": "40bf80ff9eaf19fd0928471e7dfd7dca0170a7c25c246c0e473cb0c8dccce8c2",
+      "status": "translated"
+    },
+    {
+      "path": "projects/workflow-hooks/solution/demo.ts",
+      "project": "workflow-hooks",
+      "upstreamSha256": "ae16625af64cd67a17cd06b41bbb546f3866e4d4745bda9f0a0fb1452922bb06",
+      "localizedSha256": "a962dc38643f3b12ba9612df9ccda50626b1d79b80d758b696eaef7bbc4cebbd",
+      "status": "translated"
+    },
+    {
+      "path": "projects/workflow-hooks/solution/main.ts",
+      "project": "workflow-hooks",
+      "upstreamSha256": "ef3cc06e224b64e3a0046b3e1a0994af87629c7bc01dc925ad39e7b7ddf45749",
+      "localizedSha256": "5895a0851832c7503797666a02b9dff594983c089cc446ad751fbf87db040719",
+      "status": "translated"
+    },
+    {
+      "path": "projects/workflow-hooks/solution/package.json",
+      "project": "workflow-hooks",
+      "upstreamSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "localizedSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/workflow-hooks/stages/01-corrections/docs/en.md",
+      "project": "workflow-hooks",
+      "upstreamSha256": "008d478f729c0098ba25a1af6a75656ef766ceeecf7753f263c9e23ac5d7a24d",
+      "localizedSha256": "cb93b4ad9bc8750cf1b865fc6735a9a74081e373cb320cf4e429c6e71cd0a8d0",
+      "status": "translated"
+    },
+    {
+      "path": "projects/workflow-hooks/stages/01-corrections/starter/cli.ts",
+      "project": "workflow-hooks",
+      "upstreamSha256": "0941be87196b5d2e8f27b93b87335e63fea775883e35470b2e396ff01cabe0d4",
+      "localizedSha256": "40bf80ff9eaf19fd0928471e7dfd7dca0170a7c25c246c0e473cb0c8dccce8c2",
+      "status": "translated"
+    },
+    {
+      "path": "projects/workflow-hooks/stages/01-corrections/starter/main.ts",
+      "project": "workflow-hooks",
+      "upstreamSha256": "9ba354a6633ee523ab9853f6dd1e72d3ffbd40289a0c850a859c19578b26eb4b",
+      "localizedSha256": "598b4004a4367ebb01c51143089133d88c463f6a4fd0794d225f9bdc92f807d0",
+      "status": "translated"
+    },
+    {
+      "path": "projects/workflow-hooks/stages/01-corrections/starter/package.json",
+      "project": "workflow-hooks",
+      "upstreamSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "localizedSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/workflow-hooks/stages/01-corrections/starter/stage-1.md",
+      "project": "workflow-hooks",
+      "upstreamSha256": "910a5735544e758c1e990ce387cd81e8cfd0c56f92f66c013337d52f6dd7fad6",
+      "localizedSha256": "e4af2ab68500063336733048065c4bcec4310006d707bc72e20764e38d44611d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/workflow-hooks/stages/01-corrections/tests/stage.test.ts",
+      "project": "workflow-hooks",
+      "upstreamSha256": "f57d67466d94af4a07e41467927d2b3aaca0af31e54662d725f3a613b80df379",
+      "localizedSha256": "f57d67466d94af4a07e41467927d2b3aaca0af31e54662d725f3a613b80df379",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/workflow-hooks/stages/02-consolidate/docs/en.md",
+      "project": "workflow-hooks",
+      "upstreamSha256": "0ef3bbd27546c9fcd32f7952039e31581a31529c4fe0b72531db0e03593e6b43",
+      "localizedSha256": "22253396e8f5601ec6c70198028e1098d00a730569f05aa38db0574153f18ca1",
+      "status": "translated"
+    },
+    {
+      "path": "projects/workflow-hooks/stages/02-consolidate/starter/stage-2.md",
+      "project": "workflow-hooks",
+      "upstreamSha256": "e79e3f492474bcbac7c759bb2c6fe09a06e1664c77dcfb3764e1a37c896d8d28",
+      "localizedSha256": "4c2a604d73e94bfe9b63a0adc2afaa4b6a68fc1410ccc810cf3aeddd8f2ca29b",
+      "status": "translated"
+    },
+    {
+      "path": "projects/workflow-hooks/stages/02-consolidate/tests/provenance.test.ts",
+      "project": "workflow-hooks",
+      "upstreamSha256": "e1b4c3e78760a8f704e5981e869e876fcf43cb45de8d67a42d16415a24d874c0",
+      "localizedSha256": "e1b4c3e78760a8f704e5981e869e876fcf43cb45de8d67a42d16415a24d874c0",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/workflow-hooks/stages/02-consolidate/tests/stage.test.ts",
+      "project": "workflow-hooks",
+      "upstreamSha256": "59b6b0f16426b330eddb7227aca0f9c1abb81d0fa07d187498f3ef087b2ad923",
+      "localizedSha256": "59b6b0f16426b330eddb7227aca0f9c1abb81d0fa07d187498f3ef087b2ad923",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/workflow-hooks/stages/03-policy/docs/en.md",
+      "project": "workflow-hooks",
+      "upstreamSha256": "a3a98632648f15261d88b0681e14811af123d91d3820464f78c9e50a39a5a528",
+      "localizedSha256": "3b1cbd2bf3db53b0a22ca26bbf5142d6253ec046a04801c616a4d5c1f0ac05ca",
+      "status": "translated"
+    },
+    {
+      "path": "projects/workflow-hooks/stages/03-policy/starter/stage-3.md",
+      "project": "workflow-hooks",
+      "upstreamSha256": "9f0d8f5ede55b00cc0f1a4cc5cb759415e83cbde114ce0989109012706cdad0c",
+      "localizedSha256": "39422b6d2213c9d2164d33215b4f53265666959b9240b0807a108f3de6e6e59e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/workflow-hooks/stages/03-policy/tests/stage.test.ts",
+      "project": "workflow-hooks",
+      "upstreamSha256": "e92165120f4e8eed0597dca6f8b352f49612fecbc2bc62170c1fdd2548b1f7e1",
+      "localizedSha256": "e92165120f4e8eed0597dca6f8b352f49612fecbc2bc62170c1fdd2548b1f7e1",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/workflow-hooks/stages/04-durability/docs/en.md",
+      "project": "workflow-hooks",
+      "upstreamSha256": "ee3918027a127880fe73ff3f90ccccbe8a5d9a785a7a3cb556bd27ad5557c7b3",
+      "localizedSha256": "5042e9a6662a2437a1c82ac67faf3ccce5d66e8ccf5d100a88bc64b01be81204",
+      "status": "translated"
+    },
+    {
+      "path": "projects/workflow-hooks/stages/04-durability/starter/stage-4.md",
+      "project": "workflow-hooks",
+      "upstreamSha256": "b0f4e7038fdda8d3158d13d8ee932a0801730d2aa942404184177bb3a2106729",
+      "localizedSha256": "d81462e08033ee158a84b06a60d06d64f7363f3916cbfed94a2631a219d66317",
+      "status": "translated"
+    },
+    {
+      "path": "projects/workflow-hooks/stages/04-durability/tests/cli.test.ts",
+      "project": "workflow-hooks",
+      "upstreamSha256": "19faaed0cecaa0205a78e4f6191287fe8ab292d5ad0a581d9afaffa353cbebaa",
+      "localizedSha256": "19faaed0cecaa0205a78e4f6191287fe8ab292d5ad0a581d9afaffa353cbebaa",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/workflow-hooks/stages/04-durability/tests/stage.test.ts",
+      "project": "workflow-hooks",
+      "upstreamSha256": "09649704087b59a9caec437293039b8a5a23c85fd638467a390b091b18cb1e50",
+      "localizedSha256": "09649704087b59a9caec437293039b8a5a23c85fd638467a390b091b18cb1e50",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/workflow-hooks/starter/cli.ts",
+      "project": "workflow-hooks",
+      "upstreamSha256": "0941be87196b5d2e8f27b93b87335e63fea775883e35470b2e396ff01cabe0d4",
+      "localizedSha256": "40bf80ff9eaf19fd0928471e7dfd7dca0170a7c25c246c0e473cb0c8dccce8c2",
+      "status": "translated"
+    },
+    {
+      "path": "projects/workflow-hooks/starter/main.ts",
+      "project": "workflow-hooks",
+      "upstreamSha256": "9ba354a6633ee523ab9853f6dd1e72d3ffbd40289a0c850a859c19578b26eb4b",
+      "localizedSha256": "598b4004a4367ebb01c51143089133d88c463f6a4fd0794d225f9bdc92f807d0",
+      "status": "translated"
+    },
+    {
+      "path": "projects/workflow-hooks/starter/package.json",
+      "project": "workflow-hooks",
+      "upstreamSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "localizedSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "site/figures/projects/typed-workflow-agent-with-mastra.js",
+      "project": "typed-workflow-agent-with-mastra",
+      "upstreamSha256": "d866453b80add32da02f9b57c438eed1a43ea45da41e293fa69300c18e18c313",
+      "localizedSha256": "71a15bd223190f3144c1592f30bcb6e4b9ccf143f94b2de1e66a2fbdc51bc90a",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/visual-evidence-library.js",
+      "project": "visual-evidence-library",
+      "upstreamSha256": "d32108c61e75b14efad9ed971f310838bbc320f88a0c5a4e2a351e7ef3998317",
+      "localizedSha256": "81a7d79d54d65cdbb1e5404a60aec34b1be75bade66d0dcbc72f5c92dcaa82b4",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/voice-note-transcriber-pipeline.js",
+      "project": "voice-note-transcriber-pipeline",
+      "upstreamSha256": "180213c49629a149119724337aac105fb2cdf23aa220417affdd3bf48fa73cc3",
+      "localizedSha256": "99d4e882694620dc005cb68cadb135c4196ade3d1704b5e9bc63a405b0871827",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/web-change-brief.js",
+      "project": "web-change-brief",
+      "upstreamSha256": "e91438f607807ec33edbaaa82ad12e7df048c925ab60e5729793927c12d93c63",
+      "localizedSha256": "80fb0a69afb74fcb0e23698d6f07172f30fa59dbc00d4e7e89d8f01987b88c6d",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/workflow-hooks.js",
+      "project": "workflow-hooks",
+      "upstreamSha256": "8d90615811a6e5f8daf3337082239eaeeae3208b6c8db42d67a4139d7808adec",
+      "localizedSha256": "118dc830e5707a5046f2d46e7f1685e8a05024bb59bdf98deb4da34ea1ffb34f",
+      "status": "translated"
     }
   ],
   "pendingProjectMedia": [
@@ -14228,9 +15573,72 @@
         "projects/tool-call-firewall/media/run.json",
         "projects/tool-call-firewall/media/run.png"
       ]
+    },
+    {
+      "project": "typed-workflow-agent-with-mastra",
+      "scope": "历史 GIF/PNG/JSON 保持原样；新中文录屏、共享界面、浏览器逐页排版和全部动画状态验收尚未完成",
+      "sourceFiles": [
+        "projects/typed-workflow-agent-with-mastra/media/framework.gif",
+        "projects/typed-workflow-agent-with-mastra/media/framework.json",
+        "projects/typed-workflow-agent-with-mastra/media/framework.png",
+        "projects/typed-workflow-agent-with-mastra/media/output.gif",
+        "projects/typed-workflow-agent-with-mastra/media/output.json",
+        "projects/typed-workflow-agent-with-mastra/media/output.png",
+        "projects/typed-workflow-agent-with-mastra/media/run.gif",
+        "projects/typed-workflow-agent-with-mastra/media/run.json",
+        "projects/typed-workflow-agent-with-mastra/media/run.png"
+      ]
+    },
+    {
+      "project": "visual-evidence-library",
+      "scope": "历史 GIF/PNG/JSON 保持原样；新中文录屏、共享界面、浏览器逐页排版和全部动画状态验收尚未完成",
+      "sourceFiles": [
+        "projects/visual-evidence-library/media/output.gif",
+        "projects/visual-evidence-library/media/output.json",
+        "projects/visual-evidence-library/media/output.png",
+        "projects/visual-evidence-library/media/run.gif",
+        "projects/visual-evidence-library/media/run.json",
+        "projects/visual-evidence-library/media/run.png"
+      ]
+    },
+    {
+      "project": "voice-note-transcriber-pipeline",
+      "scope": "历史 GIF/PNG/JSON 保持原样；新中文录屏、共享界面、浏览器逐页排版和全部动画状态验收尚未完成",
+      "sourceFiles": [
+        "projects/voice-note-transcriber-pipeline/media/output.gif",
+        "projects/voice-note-transcriber-pipeline/media/output.json",
+        "projects/voice-note-transcriber-pipeline/media/output.png",
+        "projects/voice-note-transcriber-pipeline/media/run.gif",
+        "projects/voice-note-transcriber-pipeline/media/run.json",
+        "projects/voice-note-transcriber-pipeline/media/run.png"
+      ]
+    },
+    {
+      "project": "web-change-brief",
+      "scope": "历史 GIF/PNG/JSON 保持原样；新中文录屏、共享界面、浏览器逐页排版和全部动画状态验收尚未完成",
+      "sourceFiles": [
+        "projects/web-change-brief/media/output.gif",
+        "projects/web-change-brief/media/output.json",
+        "projects/web-change-brief/media/output.png",
+        "projects/web-change-brief/media/run.gif",
+        "projects/web-change-brief/media/run.json",
+        "projects/web-change-brief/media/run.png"
+      ]
+    },
+    {
+      "project": "workflow-hooks",
+      "scope": "历史 GIF/PNG/JSON 保持原样；新中文录屏、共享界面、浏览器逐页排版和全部动画状态验收尚未完成",
+      "sourceFiles": [
+        "projects/workflow-hooks/media/output.gif",
+        "projects/workflow-hooks/media/output.json",
+        "projects/workflow-hooks/media/output.png",
+        "projects/workflow-hooks/media/run.gif",
+        "projects/workflow-hooks/media/run.json",
+        "projects/workflow-hooks/media/run.png"
+      ]
     }
   ],
-  "projectTranslationBoundary": "已登记项目的 README、存在的 API 文档、阶段正文、起始提示、展示型元数据、适用源码说明与实际交互图已汉化。机器接口、输入样本、错误值、状态枚举和测试断言保留；原始录屏未改写。内容完成与实际运行验证分开登记，交互图测试不替代原生执行或浏览器视觉验收。",
+  "projectTranslationBoundary": "固定上游c02ca08d增量中的48项实践项目主体已登记：README、阶段正文、起始提示、展示元数据、适用源码说明／固定展示及实际交互图。机器字段、模型提示、规则、原样本和媒体保持契约。共享项目界面、中文新录屏、浏览器视觉、可选环境和已登记问题独立待办；内容完成不等于生产或学习者资格验收。",
   "pendingProjectValidation": [
     {
       "project": "cloud-agent-with-aws-strands",
@@ -14278,6 +15686,13 @@
       "status": "blocked-missing-dependency",
       "reason": "未安装 python:google.adk。本批两版必需核心各25项测试通过；严格可选模式因缺少框架包退出1，真实ADK Workflow/LlmAgent测试未执行。human转人工在导入SDK前返回，不能据此认定SDK可用。",
       "receipt": "docs/validation/2026-10-07-batch20.json"
+    },
+    {
+      "project": "typed-workflow-agent-with-mastra",
+      "kind": "mastra-sdk",
+      "status": "blocked-missing-dependency",
+      "reason": "两版各24项必需手写运行时测试通过。未安装 node:@mastra/core，可选真实 SDK 检查跳过，严格可选模式退出1；未验证真实 Mastra SQLite 暂停／恢复，不能将手写检查点和图表当作 SDK 证据。",
+      "receipt": "docs/validation/2026-10-07-batch21.json"
     }
   ],
   "practiceProjectsPerBatch": 5,
@@ -14652,6 +16067,56 @@
       "status": "passed-on-new-batch-owned-workspace",
       "receipt": "docs/validation/2026-10-07-batch20.json",
       "actualInitialTests": 5,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
+    },
+    {
+      "project": "typed-workflow-agent-with-mastra",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch21.json",
+      "actualInitialTests": 6,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
+    },
+    {
+      "project": "visual-evidence-library",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch21.json",
+      "actualInitialTests": 6,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
+    },
+    {
+      "project": "voice-note-transcriber-pipeline",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch21.json",
+      "actualInitialTests": 5,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
+    },
+    {
+      "project": "web-change-brief",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch21.json",
+      "actualInitialTests": 1,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
+    },
+    {
+      "project": "workflow-hooks",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch21.json",
+      "actualInitialTests": 6,
       "expectedFailureObserved": true,
       "reinitializationPreservesEdit": true,
       "certificateEligible": false

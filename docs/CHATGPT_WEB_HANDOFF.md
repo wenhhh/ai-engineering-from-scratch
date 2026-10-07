@@ -1,4 +1,14 @@
-## 当前续接位置：2026-10-07，第20批，每批五个实践项目
+## 当前接续位置：2026-10-07 第21批，实践主体48/48
+
+固定上游c02ca08d，已完成最后五项：typed-workflow-agent-with-mastra、visual-evidence-library、voice-note-transcriber-pipeline、web-change-brief、workflow-hooks。pendingProjects为空，每批五项设置保留。1969条内容文件哈希匹配，先前1790条未变。
+
+本批25篇完整文档、16份起始提示、20个实际交互图及37份适用源码完成汉化，88个源文件变化，33份历史媒体保持原样。全站／项目严格构建、722项Node、294项Python回归通过。原版／译版各143项必需测试通过，10次随附演示和10次离线导出完成；这些顶层次数不重复计算内嵌子命令。
+
+阅读[第21批报告](UPSTREAM_SYNC_2026-10-07_BATCH21.md)、[完整执行证据](validation/2026-10-07-batch21.json)和i18n/zh-upstream-sync.json。网页输出与旧基线同址的覆盖问题已在两版本地HTTP探针复现；Mastra真实SDK缺依赖，未验证SQLite恢复。字幕脚本仅轻量DOM执行，不是浏览器视觉或真实播放验收。源码8处硬换行空白告警已明示。
+
+下一项不是虚构的新项目：从site/projects.js审核共享项目目录／阅读器文案，再核对认证显示枚举与维护脚本。媒体重录、浏览器视觉、可选环境、已知问题、书籍与全库验收仍开放。没有推送或部署，主工作区仅应保留四份预期生成差异。以下均为历史。
+
+## 历史续接位置：2026-10-07，第20批，每批五个实践项目
 
 用户已将处理规模改为五项，practiceProjectsPerBatch=5。固定上游c02ca08d。本批完成source-grounded-study-coach、support-agent-with-google-adk、tiny-coding-agent、token-counter-and-cost-meter、tool-call-firewall，内容43/48，剩余5项。25篇完整文档、7份起始提示、20个实际图表、50份适用源码文字，92个源文件变化。1790条内容哈希（项目1573条），此前1623条未变；33份历史媒体保留原样。
 
