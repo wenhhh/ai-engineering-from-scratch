@@ -1,3 +1,4 @@
+# 源码与模型提示、错误和状态保持原契约；只添加中文说明，不连接真实账户。
 import argparse
 import asyncio
 import json
@@ -7,7 +8,7 @@ from support import support_ticket, export_support
 
 def main():
     p = argparse.ArgumentParser(
-        description="Prepare a redacted support reply or a human escalation. Never sends messages."
+        description="准备脱敏支持回复或转人工结果。绝不发送消息。"
     )
     p.add_argument(
         "--ticket", type=Path, default=Path(__file__).parent / "fixtures/ticket.json"
@@ -16,9 +17,9 @@ def main():
     p.add_argument("--adk", action="store_true")
     p.add_argument(
         "--model",
-        help="Explicit live ADK model; requires provider credentials and --adk",
+        help="显式选择在线 ADK 模型；需要服务商凭据和 --adk",
     )
-    p.add_argument("--tool", help="Optional requested read capability to check")
+    p.add_argument("--tool", help="可选：指定需要检查的只读能力")
     args = p.parse_args()
     raw = json.loads(args.ticket.read_text())
     if args.model and not args.adk:

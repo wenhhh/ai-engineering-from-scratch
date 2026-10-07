@@ -1,10 +1,10 @@
 {
   "id": "support-agent-with-google-adk",
-  "title": "Support Agent With Google ADK",
+  "title": "使用 Google ADK 的支持智能体（Support Agent With Google ADK）",
   "level": 3,
   "levelName": "Engineer",
-  "tagline": "Build a redacted, authorized support review with retained replies and evidence, then run the same policy through real Google ADK agents.",
-  "summary": "Build a redacted, authorized support review with retained replies and evidence, then run the same policy through real Google ADK agents.",
+  "tagline": "构建脱敏且经过授权的支持审阅结果，保留回复和证据，再通过真实 Google ADK 智能体运行同一策略。",
+  "summary": "构建脱敏且经过授权的支持审阅结果，保留回复和证据，再通过真实 Google ADK 智能体运行同一策略。",
   "hours": 8,
   "languages": [
     "Python"
@@ -15,25 +15,25 @@
     "name": "AI Engineering from Scratch",
     "github": "rohitg00"
   },
-  "youWillBuild": "An HTML review page and support.json with the redacted ticket, selected capability, source guidance, reply or escalation and state history.",
+  "youWillBuild": "HTML 审阅页面和 support.json，包含脱敏工单、所选能力、来源指引、回复或转人工结果，以及状态历史。",
   "usefulFor": [
-    "An HTML review page and support.json with the redacted ticket, selected capability, source guidance, reply or escalation and state history."
+    "HTML 审阅页面和 support.json，包含脱敏工单、所选能力、来源指引、回复或转人工结果，以及状态历史。"
   ],
   "skills": [
-    "Validate before starting a session",
-    "Route and authorize as separate decisions",
-    "Retain the actual response in the handoff",
-    "Reuse the policy inside the real ADK path"
+    "创建会话前先校验",
+    "将路由与授权分开决策",
+    "在交接状态中保留实际回复",
+    "在真实 ADK 路径中复用策略"
   ],
   "prerequisites": [
-    "Python dictionaries, exceptions and module imports.",
-    "An async function and an iterator of model events.",
-    "The distinction between classifying a request and authorizing a capability."
+    "掌握 Python 字典、异常和模块导入。",
+    "理解异步函数和模型事件迭代器。",
+    "区分请求分类与能力授权。"
   ],
   "figures": true,
   "overviewFigure": "pj-support-agent-with-google-adk-1",
   "languageWhy": {
-    "Python": "Stdlib data structures, explicit algorithms and deterministic local tests."
+    "Python": "使用标准库数据结构、明确算法和确定性的本地测试。"
   },
   "demo": {
     "command": [
@@ -45,62 +45,62 @@
   "stages": [
     {
       "id": "01-intake",
-      "title": "Validate before starting a session",
-      "summary": "For invoice for sam@example.invalid api_key=EXAMPLE_TOKEN, the usable ticket text becomes invoice for [email] api_key=[redacted]. An empty string fails before routing. The same cleaned text must reach both the baseline and ADK path.",
+      "title": "创建会话前先校验",
+      "summary": "输入 invoice for sam@example.invalid api_key=EXAMPLE_TOKEN 时，可用工单文本变为 invoice for [email] api_key=[redacted]。空字符串在路由前失败。基线与 ADK 路径必须接收同一份清理后的文本。",
       "language": "python",
-      "languageWhy": "Python standard-library collections, bytes and file operations expose this stage directly.",
+      "languageWhy": "Python 标准库的容器、字节和文件操作直接展示本阶段的机制。",
       "hours": 2,
       "difficulty": "starter",
       "figure": "pj-support-agent-with-google-adk-1",
       "concepts": [
-        "input validation",
-        "redaction",
-        "source handling"
+        "输入校验",
+        "脱敏",
+        "来源处理"
       ]
     },
     {
       "id": "02-routing",
-      "title": "Route and authorize as separate decisions",
-      "summary": "invoice refund selects billing and can use read_invoice. invoice login ties billing and access, so it escalates. A billing route requesting read_account is rejected even though that tool is valid for another specialist.",
+      "title": "将路由与授权分开决策",
+      "summary": "invoice refund 选择 billing，可使用 read_invoice；invoice login 使 billing 与 access 同分，因此转人工。billing 路由请求 read_account 时被拒绝，即使另一专员可以使用该工具。",
       "language": "python",
-      "languageWhy": "Python standard-library collections, bytes and file operations expose this stage directly.",
+      "languageWhy": "Python 标准库的容器、字节和文件操作直接展示本阶段的机制。",
       "hours": 2,
       "difficulty": "core",
       "figure": "pj-support-agent-with-google-adk-2",
       "concepts": [
-        "routing scores",
-        "ties",
-        "capability allowlists"
+        "路由评分",
+        "同分",
+        "能力允许列表"
       ]
     },
     {
       "id": "03-handoff",
-      "title": "Retain the actual response in the handoff",
-      "summary": "begin followed by classify on invoice then respond with Check the invoice reference produces answered and retains response=\"Check the invoice reference\". The history records classify and respond. Classifying invoice login followed by respond fails; escalate is the valid transition.",
+      "title": "在交接状态中保留实际回复",
+      "summary": "对 invoice 依次执行 begin、classify，再以 Check the invoice reference 执行 respond，得到 answered，并保留 response=\"Check the invoice reference\"。历史记录包含 classify 与 respond。对 invoice login 分类后执行 respond 会失败；有效转换应为 escalate。",
       "language": "python",
-      "languageWhy": "Python standard-library collections, bytes and file operations expose this stage directly.",
+      "languageWhy": "Python 标准库的容器、字节和文件操作直接展示本阶段的机制。",
       "hours": 2,
       "difficulty": "core",
       "figure": "pj-support-agent-with-google-adk-3",
       "concepts": [
-        "state transitions",
-        "immutable history",
-        "response retention"
+        "状态转换",
+        "不可变历史",
+        "回复保留"
       ]
     },
     {
       "id": "04-adk-adapter",
-      "title": "Reuse the policy inside the real ADK path",
-      "summary": "A login ticket chooses read_account and access-recovery guidance. The fixture specialist replies using that guidance, and the final handoff stores the reply. A request for read_invoice under the access route raises PermissionError before a graph is run. Optional tests inspect model requests to ensure raw email and example keys did not cross the boundary.",
+      "title": "在真实 ADK 路径中复用策略",
+      "summary": "login 工单选择 read_account 及 access-recovery 指引。夹具专员根据指引回复，最终交接状态保存该回复。在 access 路由下请求 read_invoice，会在运行图之前抛出 PermissionError。可选测试检查模型请求，确保原始邮箱和示例密钥没有越过边界。",
       "language": "python",
-      "languageWhy": "Python standard-library collections, bytes and file operations expose this stage directly.",
+      "languageWhy": "Python 标准库的容器、字节和文件操作直接展示本阶段的机制。",
       "hours": 2,
       "difficulty": "stretch",
       "figure": "pj-support-agent-with-google-adk-4",
       "concepts": [
         "ADK Workflow",
-        "shared policy boundary",
-        "provider injection"
+        "共用策略边界",
+        "服务商注入"
       ],
       "runners": [
         {
@@ -130,20 +130,20 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by all reference-solution stages passing. Reference passes do not earn learner certificates."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "上游原始录屏：先记录起始代码失败，再记录参考实现全部阶段通过。参考实现通过不授予学习者证书。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect the output",
-      "caption": "Actual output from the local deterministic demo command. See the README for fixture and live-adapter limits."
+      "title": "检查输出（上游原始录屏）",
+      "caption": "上游原始录屏中的本地确定性演示实际输出。夹具和在线适配器限制见 README。"
     },
     {
       "gif": "media/framework.gif",
       "poster": "media/framework.png",
-      "title": "Verify the real SDK",
-      "caption": "Actual optional SDK tests with installed dependencies and deterministic local models. No live cloud or model provider calls."
+      "title": "验证真实 SDK（上游原始录屏）",
+      "caption": "上游原始录屏：已安装依赖后执行可选 SDK 测试，使用确定性本地模型，没有调用在线云服务或模型服务商。"
     }
   ]
 }

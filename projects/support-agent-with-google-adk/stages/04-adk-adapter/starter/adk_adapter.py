@@ -1,8 +1,8 @@
-"""Run two actual ADK agents with a session handoff.
+"""通过会话交接运行两个真实 ADK 智能体。
 
-Lesson: projects/support-agent-with-google-adk/stages/04-adk-adapter/docs/en.md
-The implementation is original and uses explicit local data contracts.
-Run its tests through scripts/project_test.py.
+课程：projects/support-agent-with-google-adk/stages/04-adk-adapter/docs/en.md
+实现为原创，使用明确的本地数据契约。
+通过 scripts/project_test.py 运行测试。
 """
 
 

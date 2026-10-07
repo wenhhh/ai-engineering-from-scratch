@@ -1,3 +1,4 @@
+# 源码与模型提示、错误和状态保持原契约；只添加中文说明，不连接真实账户。
 import html
 import json
 from pathlib import Path
@@ -64,21 +65,21 @@ def export_support(result, out):
     session = result["session"]
     response = (
         session.get("response")
-        or "A person must review this ticket before a reply is drafted."
+        or "生成回复草稿前，必须由人工审阅该工单。"
     )
     evidence = result.get("evidence") or {}
     page = (
-        '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Support review</title><style>body{font:18px system-ui;max-width:800px;margin:3rem auto;padding:0 1rem}pre{white-space:pre-wrap}blockquote{border-left:3px solid #368;padding:1rem}</style><h1>Support review</h1><p>State: '
+        '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>支持工单审阅</title><style>body{font:18px system-ui;max-width:800px;margin:3rem auto;padding:0 1rem}pre{white-space:pre-wrap}blockquote{border-left:3px solid #368;padding:1rem}</style><h1>支持工单审阅</h1><p>状态：'
         + html.escape(session["state"])
-        + " | Route: "
+        + " | 路由："
         + html.escape(session["route"])
-        + "</p><h2>Redacted ticket</h2><pre>"
+        + "</p><h2>脱敏工单</h2><pre>"
         + html.escape(result["ticket"]["text"])
-        + "</pre><h2>Draft response</h2><blockquote>"
+        + "</pre><h2>回复草稿</h2><blockquote>"
         + html.escape(response)
-        + "</blockquote><p>Source: "
-        + html.escape(evidence.get("source_id", "human review"))
-        + "</p><p>Review before sending. No email or account changes were performed.</p></html>"
+        + "</blockquote><p>来源："
+        + html.escape(evidence.get("source_id", "人工审阅"))
+        + "</p><p>发送前必须审阅。没有发送邮件或更改账户。</p></html>"
     )
     (out / "index.html").write_text(page, encoding="utf-8")
     return result

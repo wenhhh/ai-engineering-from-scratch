@@ -1,59 +1,61 @@
-# Retain the actual response in the handoff
+# 在交接状态中保留实际回复
 
-> begin followed by classify on invoice then respond with Check the invoice reference produces answered and retains response="Check the invoice reference". The history records classify and respond. Classifying invoice login followed by respond fails; escalate is the valid transition.
+> 对 invoice 依次执行 begin、classify，再以 Check the invoice reference 执行 respond，得到 answered，并保留 response="Check the invoice reference"。历史记录包含 classify 与 respond。对 invoice login 分类后执行 respond 会失败；有效转换应为 escalate。
 
 **Type:** Build
-**Stage:** 3 of 4
-**Time:** About 2 hours
+**Stage:** 第 3 阶段，共 4 阶段
+**Time:** 约 2 小时
 
-## The useful boundary
+## 实用边界
 
-Model the ticket as received, routed, then answered or escalated. A response before classification is invalid. A human route cannot become answered automatically. Return a new state and copy its history so a failed operation does not partially mutate the caller's prior state.
+将工单建模为 received、routed，再到 answered 或 escalated。分类前回复无效；human 路由不能自动进入 answered。返回新状态并复制历史，使失败操作不会部分修改调用方先前的状态。
 
 ```figure
 pj-support-agent-with-google-adk-3
 ```
 
-## Work the example
+译注：图表范围：JavaScript 字符长度采用 UTF-16，词边界为 ASCII；Python 的长度和词元采用 Unicode 字符语义。四图为本地模型，显示两次调用不代表实际执行 ADK 或验证脱敏完整性。
 
-begin followed by classify on invoice then respond with Check the invoice reference produces answered and retains response="Check the invoice reference". The history records classify and respond. Classifying invoice login followed by respond fails; escalate is the valid transition.
+## 推演示例
 
-Write the returned fields and the expected side-effect count before coding. Keep a second input that should fail so the successful example cannot become a hard-coded answer.
+对 invoice 依次执行 begin、classify，再以 Check the invoice reference 执行 respond，得到 answered，并保留 response="Check the invoice reference"。历史记录包含 classify 与 respond。对 invoice login 分类后执行 respond 会失败；有效转换应为 escalate。
 
-## Build the contract
+编码前写下返回字段及预期副作用次数。保留另一个应失败的输入，避免把成功示例硬编码为答案。
 
-Implement `begin(ticket), transition(session, event, payload=None) in handoff.py` in your learner workspace. Preserve the exported names and continue using earlier stages rather than duplicating their policies.
+## 构建契约
 
-Respond requires nonempty text and stores that text in response. Escalation stores an escalation_reason. Answered and escalated are terminal states. The exported response must come from this state, so successful execution produces a usable draft instead of only a transition log.
+在自己的学习者工作区实现 `begin(ticket), transition(session, event, payload=None) in handoff.py`。保留导出名称，并继续复用前面阶段，避免重复实现其策略。
 
-`begin` returns `ticket_id`, `state="received"`, `route=None` and an empty `history`. Each successful transition appends `{"event": event, "state": next_state}` to a copied history. Classification sets `route` using stage 2. Respond trims and stores `response`; escalation stores the supplied reason or `Human review required` when none is given. Invalid transitions raise `ValueError` without changing the input session.
+Respond 要求非空文本，并将其保存到 response。转人工时保存 escalation_reason。answered 和 escalated 都是终止状态。导出的回复必须来自该状态，使成功执行得到可用草稿，而不仅是转换日志。
 
-## Hints
+`begin` 返回 `ticket_id`、`state="received"`、`route=None` 和空的 `history`。每次成功转换向复制后的历史追加 `{"event": event, "state": next_state}`。分类通过第 2 阶段设置 `route`；Respond 去除两端空白后保存 `response`；转人工保存所给理由，未提供时使用 `Human review required`。无效转换抛出 `ValueError`，不改变输入会话。
 
-Compare the original state before and after a transition. Assert that it is unchanged and the returned history grew by one. Then assert that the response text survived, not just that state equals answered.
+## 提示
 
-## Verify your work
+比较转换前后的原状态，断言其未被改变，返回历史则增加一条。再断言回复正文得到保留，不能只检查 state 等于 answered。
+
+## 验证你的实现
 
 ```bash
 python3 scripts/project_test.py support-agent-with-google-adk --init my-support-agent-with-google-adk
 python3 scripts/project_test.py support-agent-with-google-adk --stage 3 --path my-support-agent-with-google-adk --strict
 ```
 
-Initialize once. Cumulative tests import your workspace and preserve your earlier source. A reference-solution run verifies the teaching implementation and never grants a learner certificate. Optional SDK checks require the dependencies and commands in the project README.
+只初始化一次。累计测试导入你的工作区，并保留此前源码。运行参考实现只验证教学代码，绝不授予学习者证书。可选 SDK 检查需要项目 README 中规定的依赖和命令。
 
-## Inspect the result
+## 检查结果
 
-What would you store to recover this state after a process restart? Does a retained answer prove that a model generated it from authorized evidence?
+进程重启后恢复状态需要保存什么？保留的答案能证明模型根据已授权证据生成了回复吗？
 
-The completed project produces an HTML review page and support.json with the redacted ticket, selected capability, source guidance, reply or escalation and state history.
+完成的项目生成 HTML 审阅页面和 support.json，包含脱敏工单、所选能力、来源指引、回复或转人工结果，以及状态历史。
 
 ```bash
 cd projects/support-agent-with-google-adk/solution
 python3 main.py --ticket fixtures/ticket.json --out support-output
 ```
 
-Replace the fixture with a small input from your own workflow. Keep expected outcomes and observed evidence together, then retain a separate set of cases for evaluation. Provider request tests establish serialization and control flow; they do not establish model quality.
+将夹具替换为工作流中的少量输入。将预期结果和观察证据一起保存，另留一组用例用于评估。服务商请求测试验证序列化和控制流，不验证模型质量。
 
-## Primary reference
+## 权威参考资料
 
-[Official API documentation](https://google.github.io/adk-docs/). The implementation, policy choices and examples are original.
+[官方 API 文档](https://google.github.io/adk-docs/)。实现、策略选择及示例均为原创。
