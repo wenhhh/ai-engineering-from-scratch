@@ -1,3 +1,3 @@
-# Export evidence you can point to
+# 导出可明确指认的证据
 
-Continue your existing main implementation. Read the stage documentation for new contracts and tests.
+继续扩展已有的 main 实现。阅读阶段文档，了解新增契约及测试。

@@ -1,3 +1,4 @@
+# 给定文本区域的证据库；不执行 OCR，模型提议必须经人工审阅。
 from pathlib import Path
 
 

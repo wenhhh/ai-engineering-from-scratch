@@ -1,3 +1,3 @@
-# Rank matches and preserve the rectangle
+# 排序匹配结果并保留矩形
 
-Continue your existing main implementation. Read the stage documentation for new contracts and tests.
+继续扩展已有的 main 实现。阅读阶段文档，了解新增契约及测试。

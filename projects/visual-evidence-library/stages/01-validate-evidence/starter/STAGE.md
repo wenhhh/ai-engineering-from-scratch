@@ -1,3 +1,3 @@
-# Validate image paths and text rectangles
+# 校验图片路径与文本矩形
 
-Implement the contracts in main.py using this stage's lesson. Initialization preserves your existing source files.
+根据本阶段课程在 main.py 中实现契约。初始化保留已有源文件。

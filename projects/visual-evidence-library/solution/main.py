@@ -1,3 +1,4 @@
+# 给定文本区域的证据库；不执行 OCR，模型提议必须经人工审阅。
 from __future__ import annotations
 
 import argparse
@@ -286,13 +287,13 @@ def export_library(assets: list[dict], query: str, out: Path) -> dict:
         asset = by_id[match["asset_id"]]
         x, y, w, h = match["bbox"]
         cards.append(
-            f'<article><h2>{html.escape(asset["id"])}</h2><div class="image"><img alt="{html.escape(asset["id"], quote=True)}" src="{image_data(asset)}"><span class="box" style="left:{100 * x / asset["width"]}%;top:{100 * y / asset["height"]}%;width:{100 * w / asset["width"]}%;height:{100 * h / asset["height"]}%"></span></div><p>{html.escape(match["text"])}</p><p>Region {html.escape(match["region_id"])} | {html.escape(match["origin"])} | Query coverage {match["score"]:.0%}</p></article>'
+            f'<article><h2>{html.escape(asset["id"])}</h2><div class="image"><img alt="{html.escape(asset["id"], quote=True)}" src="{image_data(asset)}"><span class="box" style="left:{100 * x / asset["width"]}%;top:{100 * y / asset["height"]}%;width:{100 * w / asset["width"]}%;height:{100 * h / asset["height"]}%"></span></div><p>{html.escape(match["text"])}</p><p>区域 {html.escape(match["region_id"])} | {html.escape(match["origin"])} | 查询覆盖率 {match["score"]:.0%}</p></article>'
         )
     page = (
-        '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Visual evidence library</title><style>body{font:17px system-ui;max-width:880px;margin:3rem auto;padding:0 1rem}article{border-top:1px solid #aaa;padding:1rem 0}.image{position:relative;max-width:650px}.image img{display:block;width:100%}.box{position:absolute;box-sizing:border-box;border:3px solid #b43b12;background:#ffd16644;pointer-events:none}</style><h1>Visual evidence library</h1><p>Query: '
+        '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>视觉证据库</title><style>body{font:17px system-ui;max-width:880px;margin:3rem auto;padding:0 1rem}article{border-top:1px solid #aaa;padding:1rem 0}.image{position:relative;max-width:650px}.image img{display:block;width:100%}.box{position:absolute;box-sizing:border-box;border:3px solid #b43b12;background:#ffd16644;pointer-events:none}</style><h1>视觉证据库</h1><p>查询：'
         + html.escape(query)
-        + "</p><p>Text and coordinates come from supplied metadata or explicit human review. Labels are not text evidence. This offline core does not perform OCR.</p>"
-        + ("".join(cards) or "<p>No matching evidence regions.</p>")
+        + "</p><p>文本与坐标来自给定元数据或明确的人工审阅。分类标签不属于文本证据。离线核心不执行 OCR。</p>"
+        + ("".join(cards) or "<p>没有匹配的证据区域。No matching evidence regions.</p>")
         + "</html>"
     )
     (out / "index.html").write_text(page, encoding="utf-8")
@@ -303,7 +304,7 @@ def main():
     import os
 
     parser = argparse.ArgumentParser(
-        description="Search explicitly supplied image text regions and export a portable evidence gallery."
+        description="检索明确给定的图片文本区域，并导出可移植证据图库。"
     )
     parser.add_argument(
         "--manifest",

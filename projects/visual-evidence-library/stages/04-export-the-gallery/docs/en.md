@@ -1,67 +1,67 @@
-# Export evidence you can point to
+# 导出可明确指认的证据
 
-> Render a portable gallery with exact region overlays and JSON results.
+> 渲染可移植图库，包含精确区域叠加和 JSON 结果。
 
 **Type:** Build  
 **Language:** Python  
-**Stage:** 4 of 4  
-**Time:** About 2 hours
+**Stage:** 第 4 阶段，共 4 阶段  
+**Time:** 约 2 小时
 
-## What you are building
+## 构建目标
 
-The final report should make a result inspectable in one glance. Embed the image and draw a rectangle above it. Convert pixel coordinates to percentages so the overlay remains aligned when the page is narrower than the source image. Keep the original pixel box in JSON for downstream tools.
+最终报告应让人一眼检查结果。嵌入图片并在上方画出矩形。将像素坐标转成百分比，使页面窄于原图时叠加层仍保持对齐。JSON 保留原始像素框，供下游工具使用。
 
 ```figure
 pj-visual-evidence-library-4
 ```
 
-## Work through an example
+## 示例推演
 
-The seed sign is 600 pixels wide. A box beginning at x=45 starts at 7.5% of the displayed image width; a width of 510 becomes 85%. Resizing the browser changes the displayed pixels while preserving the same image region.
+种子标牌宽 600 像素。x=45 的框起点对应显示宽度的 7.5%，宽 510 对应 85%。调整浏览器尺寸会改变显示像素，但仍保留同一图片区域。
 
-Before coding, write down the returned fields for that example and one input that should fail. Keep the expected result beside your implementation so you can distinguish a contract change from a bug.
+编码前写出该示例的返回字段及一个应失败的输入。将预期结果放在实现旁，便于区分契约变化和程序缺陷。
 
-## Implement the contract
+## 实现契约
 
 - `image_data(asset: dict) -> str`
 - `export_library(assets, query: str, out: Path) -> dict`
 
-Write index.html and evidence.json. Include query, method, matches and portable asset metadata, excluding resolved filesystem paths. Escape all textual fields. Embed image data so the HTML can travel alone. For SVG, allow only a small documented shape/text subset and strip unsupported attributes; reject unsupported elements such as scripts or foreignObject. Do not render extracted text as HTML.
+写入 index.html 和 evidence.json。包含 query、method、matches 及可移植资源元数据，不包含解析后的文件系统路径。转义所有文本字段。将图片数据嵌入，使 HTML 能独立携带。SVG 只允许明确列出的小型图形／文本子集，移除不支持属性；拒绝 script 或 foreignObject 等不支持元素。提取文本不能作为 HTML 渲染。
 
-Keep earlier stages working. Implement these functions in your learner workspace, leaving the reference solution closed while you work through the example.
+保持前面阶段继续工作。在学习者工作区实现这些函数；推演示例时先不打开参考解答。
 
-## Hints and failure cases
+## 提示与失败情况
 
-Use a positioned wrapper around an image with width:100% and an absolutely positioned overlay. Compare left=x/width and top=y/height separately. A test should decode the embedded SVG and verify event-handler attributes are absent.
+为宽度 width:100% 的图片设置定位容器，再加入绝对定位叠加层。分别检查 left=x/width、top=y/height。测试应解码嵌入 SVG，验证事件处理器属性不存在。
 
-## Run your stage
+## 运行本阶段
 
-Initialize once from the repository root, then run the cumulative tests:
+从仓库根目录初始化一次，然后运行累计测试：
 
 ```bash
 python3 scripts/project_test.py visual-evidence-library --init my-visual-evidence-library
 python3 scripts/project_test.py visual-evidence-library --stage 4 --path my-visual-evidence-library
 ```
 
-The starter deliberately raises an implementation error. Later initialization preserves your source rather than replacing it. A passing result requires every selected test to run; a skipped test is not completion evidence.
+起始代码故意抛出未实现错误。再次初始化保留已有源文件，不会将其替换。通过结果要求每项所选测试都实际运行；跳过测试不构成完成证据。
 
-## Check your reasoning
+## 检查你的推理
 
-Which information can a reader verify in the report, and which still depends on the input manifest? What breaks if a rectangle uses screen coordinates rather than source-image coordinates?
+读者能在报告中验证什么，哪些信息仍依赖输入清单？矩形使用屏幕坐标而非原图坐标会出什么问题？
 
-## Connect it to the finished artifact
+## 接入最终交付物
 
-A standalone HTML evidence gallery with highlighted rectangles and evidence.json for reuse. The offline core indexes provided OCR metadata; it does not read pixels or perform OCR. The included SVG signs and metadata were authored for this project. Query coverage is lexical overlap, not confidence that the image says something. Dimensions and supplied text remain human assertions.
+带高亮矩形的独立 HTML 证据图库，以及可复用的 evidence.json。 离线核心索引给定的 OCR 元数据，不读取像素或执行 OCR。随附 SVG 标牌及元数据为本项目原创。查询覆盖率只表示词项重叠，不是图片确实表达某种含义的置信度。尺寸和给定文本仍属于人的声明。
 
-After completing the project, try your own inputs:
+完成项目后，尝试自己的输入：
 
 ```bash
 cd my-visual-evidence-library
 python3 main.py --manifest ./fixtures/manifest.json --query "return dry seeds" --out ./visual-output
 ```
 
-Add a query form that reads an embedded index locally. Keep model extraction outside the viewer so opening a saved report never initiates an upload.
+增加读取本地内嵌索引的查询表单。把模型提取放在查看器之外，保证打开保存的报告不会触发上传。
 
-## Primary reference
+## 权威参考资料
 
-[Official API documentation](https://docs.python.org/3/library/xml.etree.elementtree.html). The implementation, examples and fixtures are original. The reference explains the underlying API; the project-specific policies are stated above.
+[官方 API 文档](https://docs.python.org/3/library/xml.etree.elementtree.html)。实现、示例与夹具均为原创。参考资料解释底层 API，项目特定策略已在上文说明。
