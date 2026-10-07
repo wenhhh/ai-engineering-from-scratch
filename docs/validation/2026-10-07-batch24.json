@@ -1,0 +1,1398 @@
+{
+  "schemaVersion": 1,
+  "batch": "2026-10-07-24",
+  "workType": "reader-facing-shared-project-documentation",
+  "entryState": {
+    "head": "a0e66d592f386879b262739a5ca0df2960ffdf71",
+    "branch": "translation/zh-cn-full",
+    "startedAt": "2026-10-07T07:19:38.052098+00:00",
+    "files": [
+      {
+        "path": "projects/README.md",
+        "sha256": "bebad4e4e269594cb731dd17ddcc09b273dffe89bb7834d1b3181dad7acdef1d"
+      },
+      {
+        "path": "projects/AUTHORING.md",
+        "sha256": "95556920a7c9119ef0a286aa26b692c329a2c80097989008c58618788a66cb31"
+      },
+      {
+        "path": "projects/SUBMITTING.md",
+        "sha256": "5cee50bc2569181e92e3b3387f7fa03841b61995f13f27bbc6366070c45c5563"
+      },
+      {
+        "path": "projects/ROADMAP.md",
+        "sha256": "26bb29df2aa7e3ff7852e585081e8f33b4b230672592393101a94820a8af1331"
+      },
+      {
+        "path": "projects/roadmap.json",
+        "sha256": "09918b5c5d39dfe8d81e32fe8cff71d37798ddfbe27f1e5a3b0da6a81152040e"
+      },
+      {
+        "path": "skills/build-project/SKILL.md",
+        "sha256": "6e3962779e30f74361e24e5f262a8505768a37082e1d2804961c3263eada85bc"
+      },
+      {
+        "path": ".claude/skills/build-project/SKILL.md",
+        "sha256": "6e3962779e30f74361e24e5f262a8505768a37082e1d2804961c3263eada85bc"
+      },
+      {
+        "path": "i18n/zh-upstream-sync.json",
+        "sha256": "7c3e894f020e7d39bf9f2d3cc3bae1c3295ffdb1541e2021e23db9f9943d379d"
+      },
+      {
+        "path": "docs/CHATGPT_WEB_HANDOFF.md",
+        "sha256": "40f3f72d0339f02648b8562438a4bdd282c0f2528b49e47ba3e64c2d693b1384"
+      },
+      {
+        "path": "TRANSLATION.md",
+        "sha256": "3d60a64bc6ae4a57bebf2a1ecaca32b2f560d01361cad813bb1410aaad9086ac"
+      },
+      {
+        "path": "scripts/project_test.py",
+        "sha256": "a10754ff5050df1e7a32299142940c7895dec94c3d974f2b6a2b0c11bf60f5b9"
+      },
+      {
+        "path": "site/certifications.html",
+        "sha256": "598ed80b68236fbd32d5f370acd54d5839f321b791c42f867e80a12f460c3607"
+      },
+      {
+        "path": "site/data.js",
+        "sha256": "8a1c157b5ef7ed768e4a91eef2213e592f042095e1acb48a5f970edf83f57b18"
+      },
+      {
+        "path": "site/lesson.html",
+        "sha256": "7e7f60ec0e31d9030babafb1ec739ccc30758b604cba67b0a9ab2f4ba9d821bc"
+      },
+      {
+        "path": "site/sponsors.html",
+        "sha256": "6a343d12287f5b44c72ccf3fb4942dbcb10c10fc357d30b3d79aa495d3a66db8"
+      }
+    ],
+    "indexSha256": "726530c3aa87ac83e299205929229dc1af64aca932e27735d20a0f10a717563b"
+  },
+  "documents": {
+    "projects/README.md": {
+      "sourceSha256": "bebad4e4e269594cb731dd17ddcc09b273dffe89bb7834d1b3181dad7acdef1d",
+      "localizedSha256": "bcf52978ebb73b9432d0a2e3dc31618497fcb7150b5e9eb5ab38e77705470942",
+      "contract": {
+        "fences": [
+          [
+            "bash",
+            "python3 scripts/project_test.py semantic-notes-search --list\npython3 scripts/project_test.py semantic-notes-search --init my-semantic-notes-search\npython3 scripts/project_test.py semantic-notes-search --stage 1 --path my-semantic-notes-search\n"
+          ],
+          [
+            "bash",
+            "python3 scripts/project_test.py research-report-agent --all --solution --strict\npython3 scripts/project_test.py --all --solution --strict --report project-results.json\n"
+          ],
+          [
+            "bash",
+            "python3 scripts/project_test.py semantic-notes-search --all --strict --path my-semantic-notes-search --report completion.json\n"
+          ]
+        ],
+        "inlineCode": [
+          [
+            "`",
+            "--optional --strict"
+          ],
+          [
+            "`",
+            "/build-project <id>"
+          ],
+          [
+            "`",
+            "PROJECTS-LEARNING.md"
+          ],
+          [
+            "`",
+            "build-project"
+          ],
+          [
+            "`",
+            "completion.json"
+          ],
+          [
+            "`",
+            "node site/build-projects.js --strict"
+          ]
+        ],
+        "links": [
+          "AUTHORING.md",
+          "ROADMAP.md",
+          "ROADMAP.md",
+          "SUBMITTING.md",
+          "_template/",
+          "agent-budget-planner/",
+          "agent-trace-debugger/",
+          "browser-agent/",
+          "calendar-focus-planner/",
+          "changelog-writer-from-git/",
+          "cloud-agent-with-aws-strands/",
+          "csv-sql-question-workbench/",
+          "dataset-split-auditor/",
+          "desktop-control/",
+          "distributed-eval-farm/",
+          "doc-qa-with-citations/",
+          "document-extraction-desk/",
+          "durable-agent-jobs/",
+          "feedback-theme-board/",
+          "harness-bench/",
+          "inbox-triage-desk/",
+          "json-schema-output-guard/",
+          "llm-gateway-with-fallbacks/",
+          "local-model-eval-harness/",
+          "mcp-at-scale/",
+          "meeting-notes-to-actions/",
+          "memory-server/",
+          "multi-agent-code-review-panel/",
+          "postmortem-writer/",
+          "pr-review-reporter/",
+          "prompt-regression-tester/",
+          "rag-freshness-pipeline/",
+          "report-judge/",
+          "research-report-agent/",
+          "retrieval-evaluation-lab/",
+          "rust-agent-shell/",
+          "sandbox-ladder/",
+          "self-improving-skill-loop/",
+          "semantic-notes-search/",
+          "skill-installer/",
+          "skill-router/",
+          "skill-scanner/",
+          "skill-validator/",
+          "source-grounded-study-coach/",
+          "support-agent-with-google-adk/",
+          "tiny-coding-agent/",
+          "token-counter-and-cost-meter/",
+          "tool-call-firewall/",
+          "typed-workflow-agent-with-mastra/",
+          "visual-evidence-library/",
+          "voice-note-transcriber-pipeline/",
+          "web-change-brief/",
+          "workflow-hooks/"
+        ],
+        "math": [],
+        "headings": [
+          "#",
+          "##",
+          "##",
+          "##",
+          "##",
+          "##",
+          "##",
+          "##",
+          "##",
+          "##"
+        ],
+        "tableRows": 50,
+        "listItems": 0
+      }
+    },
+    "projects/AUTHORING.md": {
+      "sourceSha256": "95556920a7c9119ef0a286aa26b692c329a2c80097989008c58618788a66cb31",
+      "localizedSha256": "0564644d320a9d379c2a26ababfbd35e4f8ae90f2da28fefc66da8dff07b36ce",
+      "contract": {
+        "fences": [
+          [
+            "json",
+            "{\n  \"id\": \"example-project\",\n  \"title\": \"Example Project\",\n  \"tagline\": \"A concrete useful artifact.\",\n  \"summary\": \"What you build and how you verify it.\",\n  \"level\": 2,\n  \"hours\": 8,\n  \"languages\": [\"Python\", \"TypeScript\"],\n  \"status\": \"draft\",\n  \"source\": \"community\",\n  \"author\": {\"name\": \"Your Name\", \"github\": \"your-handle\"},\n  \"demo\": {\"command\": [\"python3\", \"demo.py\"], \"cwd\": \"solution\"},\n  \"stages\": [\n    {\n      \"id\": \"01-first-stage\",\n      \"title\": \"First stage\",\n      \"summary\": \"One specific new capability.\",\n      \"hours\": 2,\n      \"difficulty\": \"starter\",\n      \"concepts\": [\"input validation\"],\n      \"language\": \"python\",\n      \"timeout\": 60\n    }\n  ]\n}\n"
+          ],
+          [
+            "bash",
+            "python3 scripts/project_test.py example-project --init /tmp/example-work\npython3 scripts/project_test.py example-project --stage 2 --path /tmp/example-work\npython3 scripts/project_test.py example-project --all --solution --strict\npython3 scripts/project_test.py --all --solution --strict\npython3 scripts/project_test.py example-project --all --path /tmp/example-work --strict --report /tmp/example-result.json\n"
+          ],
+          [
+            "javascript",
+            "lab: {\n  controls: [\n    {key: 'events', label: 'Completed events', type: 'range', value: 3, min: 0, max: 10, step: 1}\n  ],\n  calculate(values, stepIndex) {\n    return {\n      summary: values.events + ' receipts remain available for inspection.',\n      metrics: [{label: 'Receipts', value: values.events}],\n      bars: [{label: 'Completed events', value: values.events, max: 10}]\n    };\n  }\n}\n"
+          ],
+          [
+            "json",
+            "{\n  \"runners\": [\n    {\"language\": \"python\"},\n    {\n      \"language\": \"python\",\n      \"optional\": true,\n      \"requires\": [\"python:google.adk\"],\n      \"argv\": [\"{python}\", \"-m\", \"unittest\", \"discover\", \"-s\", \"{stage}/tests-framework\", \"-p\", \"test_framework.py\"]\n    }\n  ]\n}\n"
+          ]
+        ],
+        "inlineCode": [
+          [
+            "`",
+            "\"runner\": [\"node\", \"--experimental-strip-types\", \"--test\", \"{tests}/stage.test.ts\"]"
+          ],
+          [
+            "`",
+            "\"runners\": [{\"language\":\"python\",\"argv\":[\"python3\",\"-m\",\"unittest\",\"discover\",\"-s\",\"{tests}\"]}]"
+          ],
+          [
+            "`",
+            "--all"
+          ],
+          [
+            "`",
+            "--all --solution --strict"
+          ],
+          [
+            "`",
+            "--experimental-strip-types"
+          ],
+          [
+            "`",
+            "--force"
+          ],
+          [
+            "`",
+            "--only"
+          ],
+          [
+            "`",
+            "--optional"
+          ],
+          [
+            "`",
+            "--optional --strict"
+          ],
+          [
+            "`",
+            "--stage N"
+          ],
+          [
+            "`",
+            "--strict"
+          ],
+          [
+            "`",
+            ".go"
+          ],
+          [
+            "`",
+            ".rs"
+          ],
+          [
+            "`",
+            ".ts"
+          ],
+          [
+            "`",
+            "GO111MODULE=off"
+          ],
+          [
+            "`",
+            "PROJECT_ROOT"
+          ],
+          [
+            "`",
+            "PROJECT_STAGE"
+          ],
+          [
+            "`",
+            "PROJECT_WORKSPACE"
+          ],
+          [
+            "`",
+            "PROJECT_WORKSPACE"
+          ],
+          [
+            "`",
+            "PYTHONPATH"
+          ],
+          [
+            "`",
+            "allStagesPassed"
+          ],
+          [
+            "`",
+            "certificateEligible"
+          ],
+          [
+            "`",
+            "certificateEligible"
+          ],
+          [
+            "`",
+            "checkbox"
+          ],
+          [
+            "`",
+            "columns"
+          ],
+          [
+            "`",
+            "command"
+          ],
+          [
+            "`",
+            "community"
+          ],
+          [
+            "`",
+            "core"
+          ],
+          [
+            "`",
+            "cwd"
+          ],
+          [
+            "`",
+            "distinctFrom"
+          ],
+          [
+            "`",
+            "docs/en.md"
+          ],
+          [
+            "`",
+            "draft"
+          ],
+          [
+            "`",
+            "durationMs"
+          ],
+          [
+            "`",
+            "fail"
+          ],
+          [
+            "`",
+            "figure"
+          ],
+          [
+            "`",
+            "figure"
+          ],
+          [
+            "`",
+            "figureScripts"
+          ],
+          [
+            "`",
+            "figures"
+          ],
+          [
+            "`",
+            "firstDemo"
+          ],
+          [
+            "`",
+            "generatedAt"
+          ],
+          [
+            "`",
+            "go"
+          ],
+          [
+            "`",
+            "go test -json ./..."
+          ],
+          [
+            "`",
+            "go.mod"
+          ],
+          [
+            "`",
+            "hours"
+          ],
+          [
+            "`",
+            "id"
+          ],
+          [
+            "`",
+            "id"
+          ],
+          [
+            "`",
+            "id"
+          ],
+          [
+            "`",
+            "id"
+          ],
+          [
+            "`",
+            "include!(concat!(env!(\"PROJECT_WORKSPACE\"), \"/main.rs\"));"
+          ],
+          [
+            "`",
+            "lab"
+          ],
+          [
+            "`",
+            "label"
+          ],
+          [
+            "`",
+            "language"
+          ],
+          [
+            "`",
+            "language"
+          ],
+          [
+            "`",
+            "language: \"rust+python\""
+          ],
+          [
+            "`",
+            "languages"
+          ],
+          [
+            "`",
+            "languages"
+          ],
+          [
+            "`",
+            "level"
+          ],
+          [
+            "`",
+            "level"
+          ],
+          [
+            "`",
+            "manifestHash"
+          ],
+          [
+            "`",
+            "milestones"
+          ],
+          [
+            "`",
+            "mode"
+          ],
+          [
+            "`",
+            "node --test"
+          ],
+          [
+            "`",
+            "node --test site/test_projects_data.js site/test_project_certificates.js"
+          ],
+          [
+            "`",
+            "node site/build-projects.js --strict"
+          ],
+          [
+            "`",
+            "node:package-name"
+          ],
+          [
+            "`",
+            "number"
+          ],
+          [
+            "`",
+            "number"
+          ],
+          [
+            "`",
+            "output"
+          ],
+          [
+            "`",
+            "pass"
+          ],
+          [
+            "`",
+            "path"
+          ],
+          [
+            "`",
+            "pathToFileURL(path.join(process.env.PROJECT_WORKSPACE, 'main.ts'))"
+          ],
+          [
+            "`",
+            "planned"
+          ],
+          [
+            "`",
+            "poster"
+          ],
+          [
+            "`",
+            "prerequisiteProjects"
+          ],
+          [
+            "`",
+            "projects"
+          ],
+          [
+            "`",
+            "projects/<id>/project.json"
+          ],
+          [
+            "`",
+            "projects/roadmap.json"
+          ],
+          [
+            "`",
+            "python"
+          ],
+          [
+            "`",
+            "python:module.name"
+          ],
+          [
+            "`",
+            "range"
+          ],
+          [
+            "`",
+            "ready"
+          ],
+          [
+            "`",
+            "ready"
+          ],
+          [
+            "`",
+            "reason"
+          ],
+          [
+            "`",
+            "requires"
+          ],
+          [
+            "`",
+            "requires: [\"rustc\"]"
+          ],
+          [
+            "`",
+            "rows"
+          ],
+          [
+            "`",
+            "runners"
+          ],
+          [
+            "`",
+            "runners: [{\"language\":\"rust\"},{\"language\":\"python\"}]"
+          ],
+          [
+            "`",
+            "rust"
+          ],
+          [
+            "`",
+            "rustc --edition 2021 --test"
+          ],
+          [
+            "`",
+            "schemaVersion: 1"
+          ],
+          [
+            "`",
+            "select"
+          ],
+          [
+            "`",
+            "selectedStages"
+          ],
+          [
+            "`",
+            "site/figures/projects/<id>.js"
+          ],
+          [
+            "`",
+            "site/projects-data.js"
+          ],
+          [
+            "`",
+            "skip"
+          ],
+          [
+            "`",
+            "skip"
+          ],
+          [
+            "`",
+            "skip"
+          ],
+          [
+            "`",
+            "skippedTests"
+          ],
+          [
+            "`",
+            "solution"
+          ],
+          [
+            "`",
+            "solution/"
+          ],
+          [
+            "`",
+            "source"
+          ],
+          [
+            "`",
+            "source"
+          ],
+          [
+            "`",
+            "stages"
+          ],
+          [
+            "`",
+            "stages"
+          ],
+          [
+            "`",
+            "stages/<stage-id>/"
+          ],
+          [
+            "`",
+            "starter/"
+          ],
+          [
+            "`",
+            "status"
+          ],
+          [
+            "`",
+            "status"
+          ],
+          [
+            "`",
+            "status: \"planned\""
+          ],
+          [
+            "`",
+            "summary"
+          ],
+          [
+            "`",
+            "summary"
+          ],
+          [
+            "`",
+            "tagline"
+          ],
+          [
+            "`",
+            "tagline"
+          ],
+          [
+            "`",
+            "tests"
+          ],
+          [
+            "`",
+            "tests-framework/"
+          ],
+          [
+            "`",
+            "tests/"
+          ],
+          [
+            "`",
+            "tests/"
+          ],
+          [
+            "`",
+            "tests/"
+          ],
+          [
+            "`",
+            "tests/*.go"
+          ],
+          [
+            "`",
+            "tests/*.rs"
+          ],
+          [
+            "`",
+            "tests/*.test.mjs"
+          ],
+          [
+            "`",
+            "tests/*.test.ts"
+          ],
+          [
+            "`",
+            "tests/test_*.py"
+          ],
+          [
+            "`",
+            "text"
+          ],
+          [
+            "`",
+            "timeout"
+          ],
+          [
+            "`",
+            "title"
+          ],
+          [
+            "`",
+            "title"
+          ],
+          [
+            "`",
+            "title"
+          ],
+          [
+            "`",
+            "typescript"
+          ],
+          [
+            "`",
+            "unittest"
+          ],
+          [
+            "`",
+            "value"
+          ],
+          [
+            "`",
+            "video"
+          ],
+          [
+            "`",
+            "window.AIFSProjectFigures.mountLab(host, lab)"
+          ],
+          [
+            "`",
+            "window.AIFSProjectFigures.register('pj-<id>-1', {title, steps: [{label, detail}], caption})"
+          ],
+          [
+            "`",
+            "{project}"
+          ],
+          [
+            "`",
+            "{python}"
+          ],
+          [
+            "`",
+            "{stage}"
+          ],
+          [
+            "`",
+            "{tests}"
+          ],
+          [
+            "`",
+            "{workspace}"
+          ]
+        ],
+        "links": [
+          "ROADMAP.md"
+        ],
+        "math": [],
+        "headings": [
+          "#",
+          "##",
+          "##",
+          "##",
+          "##",
+          "##",
+          "##",
+          "##"
+        ],
+        "tableRows": 0,
+        "listItems": 4
+      }
+    },
+    "projects/SUBMITTING.md": {
+      "sourceSha256": "5cee50bc2569181e92e3b3387f7fa03841b61995f13f27bbc6366070c45c5563",
+      "localizedSha256": "0af893dba120b7e3e29e4be3cfc8927fd3ca0a16c504d09081e96e54ddfb6752",
+      "contract": {
+        "fences": [
+          [
+            "bash",
+            "cp -R projects/_template projects/your-project-id\n"
+          ],
+          [
+            "bash",
+            "python3 scripts/project_test.py your-project-id --all --solution --strict\npython3 scripts/project_test.py your-project-id --init /tmp/your-project-check\npython3 scripts/project_test.py your-project-id --stage 1 --path /tmp/your-project-check\nnode --test site/test_projects_data.js\nnode site/build-projects.js --strict\n"
+          ]
+        ],
+        "inlineCode": [
+          [
+            "`",
+            "--force"
+          ],
+          [
+            "`",
+            "author"
+          ],
+          [
+            "`",
+            "community"
+          ],
+          [
+            "`",
+            "demo"
+          ],
+          [
+            "`",
+            "demos"
+          ],
+          [
+            "`",
+            "draft"
+          ],
+          [
+            "`",
+            "media/"
+          ],
+          [
+            "`",
+            "site/project-content/"
+          ],
+          [
+            "`",
+            "site/projects-data.js"
+          ],
+          [
+            "`",
+            "source"
+          ],
+          [
+            "`",
+            "status"
+          ],
+          [
+            "`",
+            "{\"command\":[\"python3\",\"demo.py\"],\"cwd\":\"solution\"}"
+          ]
+        ],
+        "links": [
+          "AUTHORING.md"
+        ],
+        "math": [],
+        "headings": [
+          "#",
+          "##",
+          "##",
+          "##",
+          "##",
+          "##"
+        ],
+        "tableRows": 0,
+        "listItems": 0
+      }
+    },
+    "projects/ROADMAP.md": {
+      "sourceSha256": "26bb29df2aa7e3ff7852e585081e8f33b4b230672592393101a94820a8af1331",
+      "localizedSha256": "43ed37871a10d31b8fb5b3f5cd1f702150d6e4b0bb2c1838694bc67ce257008b",
+      "contract": {
+        "fences": [],
+        "inlineCode": [
+          [
+            "`",
+            "roadmap.json"
+          ]
+        ],
+        "links": [
+          "#bookmark-path-organizer",
+          "#catalog-record-linker",
+          "#chart-storyboard-builder",
+          "#csv-repair-workbench",
+          "#csv-repair-workbench",
+          "#csv-repair-workbench",
+          "#glossary-hovercard-publisher",
+          "#glossary-hovercard-publisher",
+          "#glossary-hovercard-publisher",
+          "#photo-burst-contact-sheet",
+          "#photo-burst-contact-sheet",
+          "agent-budget-planner/",
+          "agent-budget-planner/",
+          "agent-budget-planner/",
+          "agent-trace-debugger/",
+          "agent-trace-debugger/",
+          "agent-trace-debugger/",
+          "agent-trace-debugger/",
+          "agent-trace-debugger/",
+          "agent-trace-debugger/",
+          "agent-trace-debugger/",
+          "csv-sql-question-workbench/",
+          "csv-sql-question-workbench/",
+          "csv-sql-question-workbench/",
+          "dataset-split-auditor/",
+          "dataset-split-auditor/",
+          "dataset-split-auditor/",
+          "doc-qa-with-citations/",
+          "durable-agent-jobs/",
+          "durable-agent-jobs/",
+          "durable-agent-jobs/",
+          "feedback-theme-board/",
+          "harness-bench/",
+          "https://a2a-protocol.org/latest/specification/",
+          "https://developer.hashicorp.com/terraform/internals/json-format",
+          "https://docs.github.com/en/actions/how-tos/monitor-workflows/use-workflow-run-logs",
+          "https://html.spec.whatwg.org/multipage/dom.html#the-lang-and-xml:lang-attributes",
+          "https://html.spec.whatwg.org/multipage/server-sent-events.html",
+          "https://kubernetes.io/docs/reference/kubernetes-api/core/event-v1/",
+          "https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization",
+          "https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle",
+          "https://slsa.dev/spec/v1.2/provenance",
+          "https://svgwg.org/svg2-draft/struct.html",
+          "https://www.rfc-editor.org/info/rfc8707/",
+          "https://www.rfc-editor.org/rfc/rfc7946",
+          "https://www.rfc-editor.org/rfc/rfc9111.html",
+          "https://www.w3.org/TR/webvtt1/",
+          "json-schema-output-guard/",
+          "json-schema-output-guard/",
+          "json-schema-output-guard/",
+          "json-schema-output-guard/",
+          "json-schema-output-guard/",
+          "json-schema-output-guard/",
+          "json-schema-output-guard/",
+          "llm-gateway-with-fallbacks/",
+          "llm-gateway-with-fallbacks/",
+          "llm-gateway-with-fallbacks/",
+          "local-model-eval-harness/",
+          "local-model-eval-harness/",
+          "local-model-eval-harness/",
+          "mcp-at-scale/",
+          "mcp-at-scale/",
+          "memory-server/",
+          "multi-agent-code-review-panel/",
+          "postmortem-writer/",
+          "pr-review-reporter/",
+          "pr-review-reporter/",
+          "prompt-regression-tester/",
+          "rag-freshness-pipeline/",
+          "report-judge/",
+          "rust-agent-shell/",
+          "sandbox-ladder/",
+          "semantic-notes-search/",
+          "semantic-notes-search/",
+          "semantic-notes-search/",
+          "semantic-notes-search/",
+          "skill-installer/",
+          "skill-validator/",
+          "tiny-coding-agent/",
+          "tiny-coding-agent/",
+          "token-counter-and-cost-meter/",
+          "token-counter-and-cost-meter/",
+          "tool-call-firewall/",
+          "tool-call-firewall/",
+          "tool-call-firewall/",
+          "tool-call-firewall/",
+          "typed-workflow-agent-with-mastra/",
+          "voice-note-transcriber-pipeline/",
+          "voice-note-transcriber-pipeline/",
+          "workflow-hooks/"
+        ],
+        "math": [],
+        "headings": [
+          "#",
+          "##",
+          "##",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "##",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "##",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "##",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "###",
+          "##",
+          "###",
+          "###",
+          "###",
+          "###"
+        ],
+        "tableRows": 7,
+        "listItems": 208
+      }
+    }
+  },
+  "fixture": "site/fixtures/project-guides-zh.json",
+  "regressions": [
+    {
+      "name": "build",
+      "exit": 0,
+      "sha256": "48c023eaa5ec7e599f0b68b6f7da4ef4cc8229be1d3456fae83243eaf2301bbe",
+      "log": ".git/zh-sync-20261007-batch24/initial-build.log",
+      "rawLog": "📖 Reading source files...\n   wrote build-meta.js (ref: main)\n   wrote langs.js (9 languages)\n   wrote figure-manifest.js (582 routed figures)\n🔍 Parsing ROADMAP.md...\n🔍 Parsing README.md...\nParsing focused learning paths...\n🔍 Parsing glossary/terms.md...\n🔍 Discovering outputs + Phase 14 missions...\n🎓 Parsing certification programs...\n   wrote certification-data.js (5 tracks)\n📚 Extracting lesson summaries + keywords from docs/en.md...\n🔎 Generating lesson and certification SEO manifests...\n   wrote lesson-seo.json (590 lessons)\n   wrote certification-seo.json (5 tracks)\n   refreshed no-JavaScript catalog discovery links\n   rendered sponsors.html from SPONSORS.md\n\n📊 Stats:\n   Phases: 20\n   Lessons: 523\n   Complete: 523\n   Summaries: 523, Keywords: 456\n   Glossary terms: 250\n   Artifacts: 507\n   Curriculum edges: 21\n   Focused learning paths: 12\n   Certification tracks: 5\n   Certification lessons: 67\n   Practice assessments: 12\n\n✅ Generated /workspace/ai-engineering-from-scratch/site/data.js\n   wrote sitemap.xml (606 URLs)\n   wrote llms.txt\n"
+    },
+    {
+      "name": "projects-build",
+      "exit": 0,
+      "sha256": "8669ad18d56dfd1b3bdb882a44f7e1e0c768c08f877c2f133ddc5dcbf20139f5",
+      "log": ".git/zh-sync-20261007-batch24/initial-projects-build.log",
+      "rawLog": "projects-data.js: 48 ready, 52 planned\n"
+    },
+    {
+      "name": "node-tests",
+      "exit": 0,
+      "sha256": "8a7c0e40b43dca7ab6b87f46d1f45e695918a5bea05f32252cad4c38be660ac5",
+      "log": ".git/zh-sync-20261007-batch24/initial-node-tests.log",
+      "tests": 799,
+      "rawLog": "✔ serves Markdown for the canonical homepage when preferred (2.814047ms)\n✔ keeps HTML when HTML has the higher quality value (0.589542ms)\n✔ returns 406 when the client rejects both supported types (0.537626ms)\n✔ returns an agent-readable 404 for an unknown negotiated route (0.12175ms)\n✔ versioned API keeps the same success and error contract (4.268383ms)\n✔ unknown paths preserve HTML and Markdown recovery and offer typed API errors (4.24805ms)\n✔ explicit rejections take precedence over wildcard preferences (3.073964ms)\n✔ GET and HEAD return identical metadata with no HEAD body (3.973674ms)\n✔ public resource API only permits reads (0.45125ms)\n✔ lesson route renders unique crawlable HTML with a path-only canonical (4.965009ms)\n✔ lesson route keeps certification navigation inside the selected track (0.592543ms)\n✔ lesson route serves every certification program and keeps its track navigation (6.654637ms)\n✔ lesson route disambiguates duplicate H1 values across pages (1.806337ms)\n✔ production lesson manifest yields one distinct server heading per URL (137.126714ms)\n✔ legacy lesson route keeps one navigation mode plus language and local TTS state (0.442917ms)\n✔ lesson route normalizes unknown or unsupported query context before caching HTML (0.889001ms)\n✔ lesson route canonicalizes valid query parameter order before caching HTML (0.208167ms)\n✔ lesson route keeps certification return context on supplemental course lessons (0.630293ms)\n✔ lesson route rejects certification return context outside its actual supplemental lessons (4.247091ms)\n✔ lesson route rejects learning paths that do not contain the lesson (2.658672ms)\n✔ lesson route redirects the former MCP path name to the canonical path ID (0.428959ms)\n✔ lesson route redirects equivalent raw path encodings to one cache key (0.233376ms)\n✔ lesson route supports HEAD and rejects unsupported methods (2.117712ms)\n✔ lesson route returns recoverable 404s and reloads injected fixture assets (8.167099ms)\n✔ certification route renders a crawlable track with an id-only canonical (2.195337ms)\n✔ certification route links a second program's own lessons in track context (0.888585ms)\n✔ certification route strips unknown query parameters before serving cached HTML (0.72196ms)\n✔ certification route redirects legacy and alias URLs to the canonical ID (0.197875ms)\n✔ certification route returns recoverable 404s and rejects unsupported methods (0.214125ms)\n✔ certification route fails closed and reloads injected fixture assets (0.223708ms)\n✔ deployment routes extensionless pages through handlers and redirects legacy HTML URLs (1.954962ms)\n✔ site runtime sources use canonical lesson and certification routes (6.689554ms)\n✔ GitHub source links use immutable preview revisions and main in production (6.090261ms)\n✔ server and browser source links honor generated repository identity (2.964089ms)\n✔ new navigation bytes replace an already-cached legacy URL on every page (23.786503ms)\n✔ styles are versioned independently, preserving query options and fragments (3.925716ms)\n✔ remote assets, inline code, comments and page links are unchanged (13.216983ms)\n✔ missing assets or paths outside the site fail before any page is rewritten (3.714756ms)\n✔ HTML and mutable scripts/styles must revalidate, including old query strings (1.360377ms)\n✔ server-rendered pages revalidate in browsers while keeping CDN reuse and errors uncached (4.056757ms)\n✔ the four stages have distinct questions and controls (1.259752ms)\n✔ all presets produce valid independent causal frames with visible link endpoints (6.651345ms)\n✔ estimation reveals the two actual products before their sum (0.486918ms)\n✔ costs and validation agree with the Python estimation contract (37.846904ms)\n✔ every numeric field rejects negatives, fractions and booleans without coercion (2.277046ms)\n✔ reservation counts existing holds, preserves rejected state and moves accepted request identity (0.677085ms)\n✔ reservation decisions match Python including empty, duplicate and zero reservations (34.294105ms)\n✔ settlement moves identified actual and unused portions to persistent destinations (0.66596ms)\n✔ settlement and exactly-once receipt handling match Python (36.79311ms)\n✔ missing and over-ceiling receipts retain the same unresolved capacity as execute_jobs (29.550555ms)\n✔ ordered replay exposes deadline then budget, preserves rejected state and separates units (4.444133ms)\n✔ all scheduler presets match the Python replay, including exact deadlines and job order (29.019388ms)\n✔ shared site asset families use the expected cache keys on every page (48.828591ms)\n✔ build-time SEO manifests cover every readable lesson and expose canonical no-JavaScript discovery links (885.505981ms)\n✔ site discovery emits one bundle linked to SKILL.md and preserves flat records (6.092969ms)\n✔ site discovery rejects bundle symlinks instead of following escapes (5.054009ms)\n✔ site discovery rejects a bundle reached through an escaping parent symlink (4.073049ms)\n✔ site discovery rejects an in-repository outputs directory symlink (5.80126ms)\n✔ lesson output merging preserves bundle identity and unmatched live files (3.704341ms)\n✔ remote content source rejects dot-segment repositories and revisions (4.356884ms)\n✔ learning path manifests preserve route order and use canonical lesson titles (2.096045ms)\n✔ learning path manifests reject duplicate and unresolved prerequisite checks (8.939225ms)\n✔ learning path manifests reject invalid prerequisite path graphs (3.342465ms)\n✔ repository Agent Skills path routes 22 to 24 and keeps 23 optional (50.01151ms)\n✔ optional MCP capstone keeps its prerequisite gate in every lesson reader surface (2.555629ms)\n✔ Agent Skills knowledge preflight persists per path and gates Lesson 26 deterministically (2.469922ms)\n✔ learning path navigation selects the first actually unmet knowledge check (0.99421ms)\n✔ generic course skills dispatch every supported state to an installed owner (2.213421ms)\n✔ terminal quiz skills isolate answer keys and use neutral reply formats (4.933051ms)\n✔ the vectors and matrices quiz has parallel choices and varied answer positions (0.661793ms)\n✔ new Phase 14 quizzes use one pre, three check, and two post questions (3.754673ms)\n✔ course guide shape count matches its six routing bullets in both mirrors (0.78371ms)\n✔ public curriculum counts match the canonical lesson and artifact inventory (177.335038ms)\n✔ repository exposes the canonical Model Context Protocol learning path only (39.613782ms)\n✔ repository exposes the four core AI engineering learning paths (30.60014ms)\n✔ homepage preserves live GitHub CTAs and the motion-aware learner marquee (2.017962ms)\n✔ homepage uses consistent responsive grids for controls, routes, and curriculum rows (0.564335ms)\n✔ reader prose stays ragged-right without browser-inserted hyphens (2.393505ms)\n✔ shared header keeps its menu at desktop widths without hiding GitHub stars or search (1.229003ms)\n✔ website motion contracts keep interaction state stable and compositor-friendly (2.439047ms)\n✔ TTS continuation accepts canonical and legacy lesson routes under one route key (2.344963ms)\n✔ learning path query and Enter fallback open the first result predictably (0.105042ms)\n✔ career lessons return to their exact learning paths guide without a fake catalog search (1.227294ms)\n✔ exact Agent Skills search ranks the focused path before individual lessons (0.575876ms)\n✔ lesson reader keeps learning-path context and renders a copyable full-depth install (4.850134ms)\n✔ MCP lesson labs override legacy figures with modern inspectable protocol outcomes (876.323088ms)\n✔ MCP evaluators expose each protocol boundary in its owning scenario (3.545424ms)\n✔ every Agent Skills figure mounts through the shared lesson runtime (818.844899ms)\n✔ figure manifest deterministically routes only providers needed by lesson figure IDs (1712.532727ms)\n✔ epsilon-greedy renders a finite zero-regret curve without exploration (2.850838ms)\n✔ new figure provider modules are appended deterministically without disturbing legacy order (1.345002ms)\n✔ progress v2 migrates quiz completion and keeps workflow checkpoints distinct (1.794545ms)\n✔ lesson figure runtime mounts once and disposes its animation frame and control (1.166711ms)\n✔ reduced motion holds SMIL figures on a meaningful static frame (1.389795ms)\n✔ MCP contract evaluator follows empty cursors and validates every structuredContent JSON type (5.925344ms)\n✔ MCP progress is server-to-client and every reliability Task snapshot is complete (2.402963ms)\n✔ MCP registry drift quarantines and deactivates only the drifted release (1.610253ms)\n✔ lesson page includes completion panel and button contract (3.607465ms)\n✔ display lookup translates only registered labels and never rewrites raw metadata (7.488889ms)\n✔ verification date-only labels stay on the source day in west and east time zones (227.253715ms)\n✔ all three page shells load display module before the existing reader (1.448253ms)\n✔ catalog renders all real programs and routes in Chinese without mutating catalog data (78.665396ms)\n✔ empty catalog and unknown track show readable fallback without starting assessment state (24.560087ms)\n✔ claude-ccao-f: real route renders exam facts lessons study plans and safe local progress (47.886881ms)\n✔ claude-ccdv-f: real route renders exam facts lessons study plans and safe local progress (32.005352ms)\n✔ claude-ccar-f: real route renders exam facts lessons study plans and safe local progress (25.440964ms)\n✔ claude-ccar-p: real route renders exam facts lessons study plans and safe local progress (26.234466ms)\n✔ mcpa-f: real route renders exam facts lessons study plans and safe local progress (63.871077ms)\n✔ static no-JavaScript discovery uses the same Chinese labels and keeps source links (677.067218ms)\n✔ claude-ccao-f-diagnostic: full real question bank renders with exact options and no premature answers (15.472154ms)\n✔ claude-ccao-f-mock-01: full real question bank renders with exact options and no premature answers (17.341157ms)\n✔ claude-ccdv-f-diagnostic: full real question bank renders with exact options and no premature answers (10.840645ms)\n✔ claude-ccdv-f-mock-01: full real question bank renders with exact options and no premature answers (30.734932ms)\n✔ claude-ccar-f-diagnostic: full real question bank renders with exact options and no premature answers (10.811561ms)\n✔ claude-ccar-f-mock-01: full real question bank renders with exact options and no premature answers (14.786778ms)\n✔ claude-ccar-p-diagnostic: full real question bank renders with exact options and no premature answers (10.321228ms)\n✔ claude-ccar-p-mock-01: full real question bank renders with exact options and no premature answers (21.252539ms)\n✔ mcpa-f-diagnostic: full real question bank renders with exact options and no premature answers (20.125162ms)\n✔ mcpa-f-mock-01: full real question bank renders with exact options and no premature answers (27.769052ms)\n✔ mcpa-f-mock-02: full real question bank renders with exact options and no premature answers (15.301529ms)\n✔ mcpa-f-mock-03: full real question bank renders with exact options and no premature answers (31.583725ms)\n✔ all 505 real questions preserve grading for every four-option subset and old draft shapes (60.696571ms)\n✔ single and multiple selection persist original question ids; partial selections stay wrong (8.924059ms)\n✔ review retake and reload preserve history and clear only the current draft (21.365373ms)\n✔ legacy v1 draft resumes exact answers with the existing deadline (2.162254ms)\n✔ invalid or stale draft answers are rejected without changing bank version or options (16.425781ms)\n✔ storage unavailable remains explicitly temporary and still grades without server calls (7.058096ms)\n✔ normal timer expiry submits once, stops timer and marks automatic submission (3.250881ms)\n✔ expired draft restored on load submits exactly once without leaving a new interval (7.816972ms)\n✔ fetch fallback loads the specified local bank, failure remains readable (4.075882ms)\n✔ supplemental reference keeps fromTrack and uses translated label after submission (3.132506ms)\n✔ expired restore followed by retake starts one fresh timer and retains one old attempt (2.913881ms)\n✔ untimed assessment never installs a timer and retains zero deadline (2.527129ms)\n✔ two tabs with different assessments retain independent drafts and histories (10.74352ms)\n✔ theme change preserves the existing browser storage key and does not start a test (12.50444ms)\n✔ unknown exam labels are escaped and displayed unchanged without modifying actual numbers (20.191121ms)\nPASS: Chinese table, types, URLs, roadmap, language and no upstream translation fallback.\n✔ site/test_chinese_translation.js (94.586051ms)\n✔ all four registered figures expose different questions, controls and causal traces (31.507351ms)\n✔ normalization, casefold, whitespace, UTF-8 and real fingerprints match Python (42.717704ms)\n✔ the generated casefold table covers every folding character in the Python reference (178.713666ms)\n✔ early normalization frames expose only the current transformation and retain record identities (2.449421ms)\n✔ missing Web Crypto and invalid UTF-8 fail explicitly instead of fabricating a fingerprint (3.837715ms)\n✔ content-only, group-only, both and clean audits match Python with inspectable record links (103.285317ms)\n✔ group equality preserves original case and whitespace (60.314363ms)\n✔ duplicate or incomplete record identities block the audit before hashing (1.34692ms)\n✔ the default group trace uses exact seed-NUL-group hashes and produces nine test rows (18.882285ms)\n✔ seed changes, reordered rows, and threshold boundaries agree with the Python split (230.063803ms)\n✔ changing group size preserves buckets, and zero records never invent a group (5.274968ms)\n✔ all report presets exactly match Python summarize and derive evidence from visible rows (108.865661ms)\n✔ empty partitions cannot contribute phantom rows, groups, fingerprints or leakage (68.675669ms)\n✔ homepage nodes open the expanded learning paths domains (1.051877ms)\n✔ homepage actions switch to two columns when the masthead column narrows (2.666088ms)\n✔ every core learning path exposes clickable child competencies (0.471376ms)\n✔ software foundations follows five capability branches backed by lessons (0.139626ms)\n✔ domain route totals match their canonical manifests (2.382005ms)\n✔ every child node resolves to a real local lesson (2.754464ms)\n✔ career chooser opens detailed work-family guides before lessons (0.377709ms)\n✔ career route manifests are honest evidence-building overlays (3.165631ms)\n✔ career guidance states the prerequisite and employment boundaries (0.730459ms)\n✔ learning paths stays navigable on narrow screens and uses a neutral root (7.702639ms)\n✔ career chooser hash navigation reveals and focuses a guide (0.359584ms)\n✔ learning paths shares the site theme preference (0.212626ms)\n✔ MCPA track display translation preserves all other metadata and exactly 18 source objectives (1.41192ms)\n✔ four completed MCPA assessments account for all 210 questions and exact current file bytes (8.621766ms)\n✔ mcpa-f-diagnostic: protected fields and all literal wire examples match source (4.037133ms)\n✔ mcpa-f-diagnostic: real scorer agrees for every question and all 16 answer subsets (27.723593ms)\n✔ mcpa-f-diagnostic: prior draft answer ids, full marks, blanks and partial domain scores remain compatible (0.809002ms)\n✔ mcpa-f-diagnostic: track metadata cannot overwrite the translated title in the fetch fallback (0.129626ms)\n✔ mcpa-f-mock-01: protected fields and all literal wire examples match source (2.956588ms)\n✔ mcpa-f-mock-01: real scorer agrees for every question and all 16 answer subsets (23.684669ms)\n✔ mcpa-f-mock-01: prior draft answer ids, full marks, blanks and partial domain scores remain compatible (1.841878ms)\n✔ mcpa-f-mock-01: track metadata cannot overwrite the translated title in the fetch fallback (1.444169ms)\n✔ mcpa-f-mock-02: protected fields and all literal wire examples match source (4.264258ms)\n✔ mcpa-f-mock-02: real scorer agrees for every question and all 16 answer subsets (24.581254ms)\n✔ mcpa-f-mock-02: prior draft answer ids, full marks, blanks and partial domain scores remain compatible (0.914002ms)\n✔ mcpa-f-mock-02: track metadata cannot overwrite the translated title in the fetch fallback (0.079917ms)\n✔ mcpa-f-mock-03: protected fields and all literal wire examples match source (5.234176ms)\n✔ mcpa-f-mock-03: real scorer agrees for every question and all 16 answer subsets (26.317632ms)\n✔ mcpa-f-mock-03: prior draft answer ids, full marks, blanks and partial domain scores remain compatible (1.08971ms)\n✔ mcpa-f-mock-03: track metadata cannot overwrite the translated title in the fetch fallback (0.057ms)\n✔ mcpa-03-envelope: Chinese runtime keeps upstream geometry and animation (4.923593ms)\n✔ mcpa-03-envelope: Chinese snippet keeps upstream SVG geometry (3.261756ms)\n✔ mcpa-04-stateless-requests: Chinese runtime keeps upstream geometry and animation (3.223214ms)\n✔ mcpa-04-stateless-requests: Chinese snippet keeps upstream SVG geometry (1.287252ms)\n✔ mcpa-05-era-matrix: Chinese runtime keeps upstream geometry and animation (3.555465ms)\n✔ mcpa-05-era-matrix: Chinese snippet keeps upstream SVG geometry (1.87692ms)\n✔ mcpa-06-topology: Chinese runtime keeps upstream geometry and animation (2.492672ms)\n✔ mcpa-06-topology: Chinese snippet keeps upstream SVG geometry (1.142002ms)\n✔ mcpa-07-discover: Chinese runtime keeps upstream geometry and animation (2.979672ms)\n✔ mcpa-07-discover: Chinese snippet keeps upstream SVG geometry (1.838962ms)\n✔ mcpa-08-schema-contract: Chinese runtime keeps upstream geometry and animation (6.899554ms)\n✔ mcpa-08-schema-contract: Chinese snippet keeps upstream SVG geometry (1.308544ms)\n✔ mcpa-09-manifest-anatomy: Chinese runtime keeps upstream geometry and animation (7.272221ms)\n✔ mcpa-09-manifest-anatomy: Chinese snippet keeps upstream SVG geometry (4.005882ms)\n✔ mcpa-10-interaction-flow: Chinese runtime keeps upstream geometry and animation (4.997551ms)\n✔ mcpa-10-interaction-flow: Chinese snippet keeps upstream SVG geometry (2.773297ms)\n✔ mcpa-11-tool-call: Chinese runtime keeps upstream geometry and animation (10.339603ms)\n✔ mcpa-11-tool-call: Chinese snippet keeps upstream SVG geometry (1.063419ms)\n✔ mcpa-12-resource-read: Chinese runtime keeps upstream geometry and animation (3.235506ms)\n✔ mcpa-12-resource-read: Chinese snippet keeps upstream SVG geometry (0.685251ms)\n✔ mcpa-13-prompt-template: Chinese runtime keeps upstream geometry and animation (1.495419ms)\n✔ mcpa-13-prompt-template: Chinese snippet keeps upstream SVG geometry (2.612089ms)\n✔ mcpa-14-mrtr: Chinese runtime keeps upstream geometry and animation (5.797469ms)\n✔ mcpa-14-mrtr: Chinese snippet keeps upstream SVG geometry (1.217627ms)\n✔ mcpa-15-deprecation-timeline: Chinese runtime keeps upstream geometry and animation (1.528877ms)\n✔ mcpa-15-deprecation-timeline: Chinese snippet keeps upstream SVG geometry (0.881544ms)\n✔ mcpa-16-subscription-stream: Chinese runtime keeps upstream geometry and animation (18.36166ms)\n✔ mcpa-16-subscription-stream: Chinese snippet keeps upstream SVG geometry (4.011216ms)\n✔ mcpa-17-lifecycle: Chinese runtime keeps upstream geometry and animation (2.490338ms)\n✔ mcpa-17-lifecycle: Chinese snippet keeps upstream SVG geometry (4.281841ms)\n✔ mcpa-18-error-taxonomy: Chinese runtime keeps upstream geometry and animation (8.26989ms)\n✔ mcpa-18-error-taxonomy: Chinese snippet keeps upstream SVG geometry (4.793633ms)\n✔ mcpa-19-transports: Chinese runtime keeps upstream geometry and animation (5.905969ms)\n✔ mcpa-19-transports: Chinese snippet keeps upstream SVG geometry (1.54867ms)\n✔ mcpa-20-cache-freshness: Chinese runtime keeps upstream geometry and animation (3.812799ms)\n✔ mcpa-20-cache-freshness: Chinese snippet keeps upstream SVG geometry (1.852254ms)\n✔ mcpa-21-task-states: Chinese runtime keeps upstream geometry and animation (2.64438ms)\n✔ mcpa-21-task-states: Chinese snippet keeps upstream SVG geometry (4.303633ms)\n✔ mcpa-22-trust-zones: Chinese runtime keeps upstream geometry and animation (5.840969ms)\n✔ mcpa-22-trust-zones: Chinese snippet keeps upstream SVG geometry (1.102669ms)\n✔ mcpa-23-oauth-flow: Chinese runtime keeps upstream geometry and animation (3.531006ms)\n✔ mcpa-23-oauth-flow: Chinese snippet keeps upstream SVG geometry (0.949002ms)\n✔ mcpa-24-registration-paths: Chinese runtime keeps upstream geometry and animation (6.253554ms)\n✔ mcpa-24-registration-paths: Chinese snippet keeps upstream SVG geometry (6.193095ms)\n✔ mcpa-25-consent-gates: Chinese runtime keeps upstream geometry and animation (14.40786ms)\n✔ mcpa-25-consent-gates: Chinese snippet keeps upstream SVG geometry (2.190629ms)\n✔ mcpa-26-attack-surface: Chinese runtime keeps upstream geometry and animation (3.461173ms)\n✔ mcpa-26-attack-surface: Chinese snippet keeps upstream SVG geometry (2.628255ms)\n✔ mcpa-27-trace-propagation: Chinese runtime keeps upstream geometry and animation (2.333046ms)\n✔ mcpa-27-trace-propagation: Chinese snippet keeps upstream SVG geometry (2.221212ms)\n✔ mcpa-28-roles-map: Chinese runtime keeps upstream geometry and animation (5.27351ms)\n✔ mcpa-28-roles-map: Chinese snippet keeps upstream SVG geometry (3.236756ms)\n✔ mcpa-29-use-case-matrix: Chinese runtime keeps upstream geometry and animation (6.527262ms)\n✔ mcpa-29-use-case-matrix: Chinese snippet keeps upstream SVG geometry (3.72034ms)\n✔ mcpa-30-extension-negotiation: Chinese runtime keeps upstream geometry and animation (1.435753ms)\n✔ mcpa-30-extension-negotiation: Chinese snippet keeps upstream SVG geometry (2.433421ms)\n✔ mcpa-31-app-sandbox: Chinese runtime keeps upstream geometry and animation (4.993385ms)\n✔ mcpa-31-app-sandbox: Chinese snippet keeps upstream SVG geometry (4.852218ms)\n✔ mcpa-32-registry-flow: Chinese runtime keeps upstream geometry and animation (6.236554ms)\n✔ mcpa-32-registry-flow: Chinese snippet keeps upstream SVG geometry (1.186377ms)\n✔ mcpa-33-capstone-flow: Chinese runtime keeps upstream geometry and animation (2.778922ms)\n✔ mcpa-33-capstone-flow: Chinese snippet keeps upstream SVG geometry (1.713587ms)\n✔ completed MCPA file receipts cover each lesson and match current bytes (47.294547ms)\n✔ MCPA 09-33 translated quizzes preserve the pinned source stages and answer positions (5.348552ms)\n✔ MCPA upstream answer-key conflict remains explicitly disclosed (0.554418ms)\n✔ full learner evidence is accepted (0.679668ms)\n✔ reference solution evidence cannot earn a certificate (0.275ms)\n✔ partial reports are rejected despite a forged summary (0.118625ms)\n✔ skipped checks are rejected (0.105167ms)\n✔ zero tests are rejected (0.098792ms)\n✔ stage order and identity are checked (0.086458ms)\n✔ stale manifest hash is rejected (0.179959ms)\n✔ duplicate matching results are rejected (0.090333ms)\n✔ certificate escapes learner and project text (1.248252ms)\n✔ copy completion preserves keyboard focus without disabling the button (1.261044ms)\n✔ a delayed copy never takes focus back from another control (0.791668ms)\n✔ repeated activation waits for the existing copy and then allows another (1.206252ms)\n✔ legacy calculators expose live results and method notes without fake playback (6.635845ms)\n✔ manual frame navigation consumes one computed trace and preserves visible record, metric, bar and table identities (7.430347ms)\n✔ older asynchronous computations cannot overwrite newer inputs or errors (1.146127ms)\n✔ an outdated asynchronous rejection stays silent and teardown ignores pending results (1.474086ms)\n✔ input edits, presets and reset stop playback, reset to frame zero and update accessible slider values (1.914337ms)\n✔ direct step selection stops playback without recomputing (1.16946ms)\n✔ step navigation reveals the active button by scrolling only the overflowing step strip (2.021838ms)\n✔ mixed bar units use each declared domain and retain readable values (2.018337ms)\n✔ zero budget and deadline domains stay zero in visible and accessible output with empty tracks (3.269589ms)\n✔ reduced motion disables timed play while preserving every manual frame (2.086879ms)\n✔ hidden, offscreen and printing states stop playback; detaching releases listeners, observers and timers (2.207504ms)\n✔ invalid inputs and invalid trace links hide stale results and keep errors visible (6.350304ms)\n✔ links visibly name both connected records and include their stable IDs (0.736918ms)\n✔ mountLab remains a callable updater and registers cleanup with the enclosing figure (0.58871ms)\n✔ pj-browser-agent-1: translated controls retain exact machine schema and defaults (1.372919ms)\n✔ pj-browser-agent-1: actual calculations preserve numeric values, states and table evidence (7.339931ms)\n✔ pj-browser-agent-2: translated controls retain exact machine schema and defaults (0.145792ms)\n✔ pj-browser-agent-2: actual calculations preserve numeric values, states and table evidence (5.709302ms)\n✔ pj-browser-agent-3: translated controls retain exact machine schema and defaults (0.266543ms)\n✔ pj-browser-agent-3: actual calculations preserve numeric values, states and table evidence (9.847768ms)\n✔ pj-browser-agent-4: translated controls retain exact machine schema and defaults (1.198793ms)\n✔ pj-browser-agent-4: actual calculations preserve numeric values, states and table evidence (3.746215ms)\n✔ pj-calendar-focus-planner-1: translated controls retain exact machine schema and defaults (0.671251ms)\n✔ pj-calendar-focus-planner-1: actual calculations preserve numeric values, states and table evidence (5.429844ms)\n✔ pj-calendar-focus-planner-2: translated controls retain exact machine schema and defaults (0.133459ms)\n✔ pj-calendar-focus-planner-2: actual calculations preserve numeric values, states and table evidence (5.375635ms)\n✔ pj-calendar-focus-planner-3: translated controls retain exact machine schema and defaults (0.129875ms)\n✔ pj-calendar-focus-planner-3: actual calculations preserve numeric values, states and table evidence (4.322467ms)\n✔ pj-calendar-focus-planner-4: translated controls retain exact machine schema and defaults (0.117792ms)\n✔ pj-calendar-focus-planner-4: actual calculations preserve numeric values, states and table evidence (0.993252ms)\n✔ browser translated labels cannot change complete, blocked, budget or visual decisions (1.082419ms)\n✔ calendar escaping evidence remains exact for Chinese text and UTF-8 folding (1.499086ms)\n✔ pj-changelog-writer-from-git-1: all localized labels reverse and controls retain exact defaults (1.127169ms)\n✔ pj-changelog-writer-from-git-1: numeric evidence and decision strings match under varied inputs (4.215925ms)\n✔ pj-changelog-writer-from-git-2: all localized labels reverse and controls retain exact defaults (0.162125ms)\n✔ pj-changelog-writer-from-git-2: numeric evidence and decision strings match under varied inputs (2.573088ms)\n✔ pj-changelog-writer-from-git-3: all localized labels reverse and controls retain exact defaults (0.200126ms)\n✔ pj-changelog-writer-from-git-3: numeric evidence and decision strings match under varied inputs (9.783102ms)\n✔ pj-changelog-writer-from-git-4: all localized labels reverse and controls retain exact defaults (0.573042ms)\n✔ pj-changelog-writer-from-git-4: numeric evidence and decision strings match under varied inputs (2.248629ms)\n✔ pj-cloud-agent-with-aws-strands-1: all localized labels reverse and controls retain exact defaults (0.660418ms)\n✔ pj-cloud-agent-with-aws-strands-1: numeric evidence and decision strings match under varied inputs (5.902136ms)\n✔ pj-cloud-agent-with-aws-strands-2: all localized labels reverse and controls retain exact defaults (0.279708ms)\n✔ pj-cloud-agent-with-aws-strands-2: numeric evidence and decision strings match under varied inputs (36.901402ms)\n✔ pj-cloud-agent-with-aws-strands-3: all localized labels reverse and controls retain exact defaults (0.141167ms)\n✔ pj-cloud-agent-with-aws-strands-3: numeric evidence and decision strings match under varied inputs (4.208257ms)\n✔ pj-cloud-agent-with-aws-strands-4: all localized labels reverse and controls retain exact defaults (0.104375ms)\n✔ pj-cloud-agent-with-aws-strands-4: numeric evidence and decision strings match under varied inputs (7.356347ms)\n✔ the unchanged cloud calculator scope/cache discrepancy remains disclosed (1.420836ms)\n✔ pj-csv-sql-question-workbench-1: labels are Chinese and all control/default contracts remain exact (2.337088ms)\n✔ pj-csv-sql-question-workbench-1: awaited real calculations preserve all evidence and state (1.60142ms)\n✔ pj-csv-sql-question-workbench-2: labels are Chinese and all control/default contracts remain exact (0.126334ms)\n✔ pj-csv-sql-question-workbench-2: awaited real calculations preserve all evidence and state (2.810089ms)\n✔ pj-csv-sql-question-workbench-3: labels are Chinese and all control/default contracts remain exact (0.240375ms)\n✔ pj-csv-sql-question-workbench-3: awaited real calculations preserve all evidence and state (1.259794ms)\n✔ pj-csv-sql-question-workbench-4: labels are Chinese and all control/default contracts remain exact (0.210209ms)\n✔ pj-csv-sql-question-workbench-4: awaited real calculations preserve all evidence and state (0.750918ms)\n✔ pj-dataset-split-auditor-1: labels are Chinese and all control/default contracts remain exact (0.826543ms)\n✔ pj-dataset-split-auditor-1: awaited real calculations preserve all evidence and state (39.525824ms)\n✔ pj-dataset-split-auditor-2: labels are Chinese and all control/default contracts remain exact (0.224292ms)\n✔ pj-dataset-split-auditor-2: awaited real calculations preserve all evidence and state (45.025375ms)\n✔ pj-dataset-split-auditor-3: labels are Chinese and all control/default contracts remain exact (0.848502ms)\n✔ pj-dataset-split-auditor-3: awaited real calculations preserve all evidence and state (22.621375ms)\n✔ pj-dataset-split-auditor-4: labels are Chinese and all control/default contracts remain exact (0.291251ms)\n✔ pj-dataset-split-auditor-4: awaited real calculations preserve all evidence and state (23.539794ms)\n✔ pj-desktop-control-1: labels are Chinese and all control/default contracts remain exact (0.418251ms)\n✔ pj-desktop-control-1: awaited real calculations preserve all evidence and state (0.713418ms)\n✔ pj-desktop-control-2: labels are Chinese and all control/default contracts remain exact (0.264042ms)\n✔ pj-desktop-control-2: awaited real calculations preserve all evidence and state (0.808585ms)\n✔ pj-desktop-control-3: labels are Chinese and all control/default contracts remain exact (0.071375ms)\n✔ pj-desktop-control-3: awaited real calculations preserve all evidence and state (0.452376ms)\n✔ pj-desktop-control-4: labels are Chinese and all control/default contracts remain exact (0.09175ms)\n✔ pj-desktop-control-4: awaited real calculations preserve all evidence and state (0.740293ms)\n✔ pj-distributed-eval-farm-1: labels are Chinese and all control/default contracts remain exact (0.120167ms)\n✔ pj-distributed-eval-farm-1: awaited real calculations preserve all evidence and state (1.598961ms)\n✔ pj-distributed-eval-farm-2: labels are Chinese and all control/default contracts remain exact (2.283004ms)\n✔ pj-distributed-eval-farm-2: awaited real calculations preserve all evidence and state (0.446209ms)\n✔ pj-distributed-eval-farm-3: labels are Chinese and all control/default contracts remain exact (0.070084ms)\n✔ pj-distributed-eval-farm-3: awaited real calculations preserve all evidence and state (0.574293ms)\n✔ pj-distributed-eval-farm-4: labels are Chinese and all control/default contracts remain exact (0.059209ms)\n✔ pj-distributed-eval-farm-4: awaited real calculations preserve all evidence and state (0.990835ms)\n✔ dataset async calculations resolve to actual 64-character hashes, not empty promise objects (7.517931ms)\n✔ missing crypto still rejects rather than manufacturing a translated fingerprint (2.686422ms)\n✔ pj-doc-qa-with-citations-1: Chinese displays preserve every key, control and default (2.360588ms)\n✔ pj-doc-qa-with-citations-1: actual calculations retain full evidence for varied inputs (9.664101ms)\n✔ pj-doc-qa-with-citations-2: Chinese displays preserve every key, control and default (0.263959ms)\n✔ pj-doc-qa-with-citations-2: actual calculations retain full evidence for varied inputs (6.073594ms)\n✔ pj-doc-qa-with-citations-3: Chinese displays preserve every key, control and default (0.277709ms)\n✔ pj-doc-qa-with-citations-3: actual calculations retain full evidence for varied inputs (5.498594ms)\n✔ pj-doc-qa-with-citations-4: Chinese displays preserve every key, control and default (0.41496ms)\n✔ pj-doc-qa-with-citations-4: actual calculations retain full evidence for varied inputs (1.558045ms)\n✔ pj-document-extraction-desk-1: Chinese displays preserve every key, control and default (0.188584ms)\n✔ pj-document-extraction-desk-1: actual calculations retain full evidence for varied inputs (0.76671ms)\n✔ pj-document-extraction-desk-2: Chinese displays preserve every key, control and default (0.113917ms)\n✔ pj-document-extraction-desk-2: actual calculations retain full evidence for varied inputs (0.782752ms)\n✔ pj-document-extraction-desk-3: Chinese displays preserve every key, control and default (0.080875ms)\n✔ pj-document-extraction-desk-3: actual calculations retain full evidence for varied inputs (0.858334ms)\n✔ pj-document-extraction-desk-4: Chinese displays preserve every key, control and default (0.093792ms)\n✔ pj-document-extraction-desk-4: actual calculations retain full evidence for varied inputs (1.01446ms)\n✔ pj-durable-agent-jobs-1: Chinese displays preserve every key, control and default (0.111709ms)\n✔ pj-durable-agent-jobs-1: actual calculations retain full evidence for varied inputs (1.505002ms)\n✔ pj-durable-agent-jobs-2: Chinese displays preserve every key, control and default (0.103ms)\n✔ pj-durable-agent-jobs-2: actual calculations retain full evidence for varied inputs (8.084099ms)\n✔ pj-durable-agent-jobs-3: Chinese displays preserve every key, control and default (0.097709ms)\n✔ pj-durable-agent-jobs-3: actual calculations retain full evidence for varied inputs (0.68471ms)\n✔ pj-durable-agent-jobs-4: Chinese displays preserve every key, control and default (0.06925ms)\n✔ pj-durable-agent-jobs-4: actual calculations retain full evidence for varied inputs (0.432043ms)\n✔ pj-feedback-theme-board-1: Chinese displays preserve every key, control and default (0.063375ms)\n✔ pj-feedback-theme-board-1: actual calculations retain full evidence for varied inputs (0.384876ms)\n✔ pj-feedback-theme-board-2: Chinese displays preserve every key, control and default (0.046833ms)\n✔ pj-feedback-theme-board-2: actual calculations retain full evidence for varied inputs (1.66792ms)\n✔ pj-feedback-theme-board-3: Chinese displays preserve every key, control and default (0.09075ms)\n✔ pj-feedback-theme-board-3: actual calculations retain full evidence for varied inputs (0.531668ms)\n✔ pj-feedback-theme-board-4: Chinese displays preserve every key, control and default (0.050542ms)\n✔ pj-feedback-theme-board-4: actual calculations retain full evidence for varied inputs (0.411334ms)\n✔ QA original Unicode figure discrepancy remains demonstrable and disclosed (38.195738ms)\n✔ feedback original simplified figure omits actual NFKC normalization (57.109398ms)\n✔ translated approval page highlights Unicode spans and downloads the same decision (29.737139ms)\n✔ pj-harness-bench-1: Chinese text preserves controls, values and machine keys (1.174544ms)\n✔ pj-harness-bench-1: original and localized actual calculations agree (1.573836ms)\n✔ pj-harness-bench-2: Chinese text preserves controls, values and machine keys (1.224669ms)\n✔ pj-harness-bench-2: original and localized actual calculations agree (3.620382ms)\n✔ pj-harness-bench-3: Chinese text preserves controls, values and machine keys (0.253876ms)\n✔ pj-harness-bench-3: original and localized actual calculations agree (6.502304ms)\n✔ pj-harness-bench-4: Chinese text preserves controls, values and machine keys (0.212042ms)\n✔ pj-harness-bench-4: original and localized actual calculations agree (9.264809ms)\n✔ pj-inbox-triage-desk-1: Chinese text preserves controls, values and machine keys (0.54121ms)\n✔ pj-inbox-triage-desk-1: original and localized actual calculations agree (2.246129ms)\n✔ pj-inbox-triage-desk-2: Chinese text preserves controls, values and machine keys (0.139292ms)\n✔ pj-inbox-triage-desk-2: original and localized actual calculations agree (1.334211ms)\n✔ pj-inbox-triage-desk-3: Chinese text preserves controls, values and machine keys (1.415419ms)\n✔ pj-inbox-triage-desk-3: original and localized actual calculations agree (0.993918ms)\n✔ pj-inbox-triage-desk-4: Chinese text preserves controls, values and machine keys (0.098292ms)\n✔ pj-inbox-triage-desk-4: original and localized actual calculations agree (1.259253ms)\n✔ pj-json-schema-output-guard-1: Chinese text preserves controls, values and machine keys (0.210251ms)\n✔ pj-json-schema-output-guard-1: original and localized actual calculations agree (1.162127ms)\n✔ pj-json-schema-output-guard-2: Chinese text preserves controls, values and machine keys (0.087ms)\n✔ pj-json-schema-output-guard-2: original and localized actual calculations agree (0.738668ms)\n✔ pj-json-schema-output-guard-3: Chinese text preserves controls, values and machine keys (0.08725ms)\n✔ pj-json-schema-output-guard-3: original and localized actual calculations agree (0.596293ms)\n✔ pj-json-schema-output-guard-4: Chinese text preserves controls, values and machine keys (0.084ms)\n✔ pj-json-schema-output-guard-4: original and localized actual calculations agree (0.787918ms)\n✔ pj-llm-gateway-with-fallbacks-1: Chinese text preserves controls, values and machine keys (0.096458ms)\n✔ pj-llm-gateway-with-fallbacks-1: original and localized actual calculations agree (0.800085ms)\n✔ pj-llm-gateway-with-fallbacks-2: Chinese text preserves controls, values and machine keys (0.202167ms)\n✔ pj-llm-gateway-with-fallbacks-2: original and localized actual calculations agree (0.467334ms)\n✔ pj-llm-gateway-with-fallbacks-3: Chinese text preserves controls, values and machine keys (0.1175ms)\n✔ pj-llm-gateway-with-fallbacks-3: original and localized actual calculations agree (5.854136ms)\n✔ pj-llm-gateway-with-fallbacks-4: Chinese text preserves controls, values and machine keys (0.095376ms)\n✔ pj-llm-gateway-with-fallbacks-4: original and localized actual calculations agree (1.203794ms)\n✔ mail figure Unicode discrepancy is reproducible and explicitly disclosed (105.962947ms)\n✔ schema figure simplified ordering and missing byte guard stay visible (79.638732ms)\n✔ mail HTML escapes injected markup and exports real unsent MIME drafts (71.668008ms)\n✔ pj-local-model-eval-harness-1: Chinese text preserves controls, values and machine keys (2.305838ms)\n✔ pj-local-model-eval-harness-1: original and localized actual calculations agree (3.58884ms)\n✔ pj-local-model-eval-harness-2: Chinese text preserves controls, values and machine keys (0.467084ms)\n✔ pj-local-model-eval-harness-2: original and localized actual calculations agree (9.075767ms)\n✔ pj-local-model-eval-harness-3: Chinese text preserves controls, values and machine keys (0.434334ms)\n✔ pj-local-model-eval-harness-3: original and localized actual calculations agree (3.472548ms)\n✔ pj-local-model-eval-harness-4: Chinese text preserves controls, values and machine keys (0.324042ms)\n✔ pj-local-model-eval-harness-4: original and localized actual calculations agree (2.277212ms)\n✔ pj-mcp-at-scale-1: Chinese text preserves controls, values and machine keys (1.12896ms)\n✔ pj-mcp-at-scale-1: original and localized actual calculations agree (15.573446ms)\n✔ pj-mcp-at-scale-2: Chinese text preserves controls, values and machine keys (0.461334ms)\n✔ pj-mcp-at-scale-2: original and localized actual calculations agree (2.751547ms)\n✔ pj-mcp-at-scale-3: Chinese text preserves controls, values and machine keys (0.508459ms)\n✔ pj-mcp-at-scale-3: original and localized actual calculations agree (5.45676ms)\n✔ pj-mcp-at-scale-4: Chinese text preserves controls, values and machine keys (1.907128ms)\n✔ pj-mcp-at-scale-4: original and localized actual calculations agree (1.951545ms)\n✔ pj-mcp-at-scale-5: Chinese text preserves controls, values and machine keys (0.103584ms)\n✔ pj-mcp-at-scale-5: original and localized actual calculations agree (2.97038ms)\n✔ pj-meeting-notes-to-actions-1: Chinese text preserves controls, values and machine keys (0.155958ms)\n✔ pj-meeting-notes-to-actions-1: original and localized actual calculations agree (2.217504ms)\n✔ pj-meeting-notes-to-actions-2: Chinese text preserves controls, values and machine keys (0.085708ms)\n✔ pj-meeting-notes-to-actions-2: original and localized actual calculations agree (3.013672ms)\n✔ pj-meeting-notes-to-actions-3: Chinese text preserves controls, values and machine keys (0.096833ms)\n✔ pj-meeting-notes-to-actions-3: original and localized actual calculations agree (0.756752ms)\n✔ pj-meeting-notes-to-actions-4: Chinese text preserves controls, values and machine keys (0.073959ms)\n✔ pj-meeting-notes-to-actions-4: original and localized actual calculations agree (0.957335ms)\n✔ pj-memory-server-1: Chinese text preserves controls, values and machine keys (0.096167ms)\n✔ pj-memory-server-1: original and localized actual calculations agree (2.730339ms)\n✔ pj-memory-server-2: Chinese text preserves controls, values and machine keys (0.102709ms)\n✔ pj-memory-server-2: original and localized actual calculations agree (6.424512ms)\n✔ pj-memory-server-3: Chinese text preserves controls, values and machine keys (0.118084ms)\n✔ pj-memory-server-3: original and localized actual calculations agree (2.670839ms)\n✔ pj-memory-server-4: Chinese text preserves controls, values and machine keys (0.352209ms)\n✔ pj-memory-server-4: original and localized actual calculations agree (6.583971ms)\n✔ MCP graph estimated family count cannot masquerade as actual catalog coverage (25.82434ms)\n✔ memory ASCII token boundary is retained and visibly disclosed (91.748962ms)\n✔ meeting review executes the actual downloader and preserves selected machine values (35.559608ms)\n✔ pj-multi-agent-code-review-panel-1: Chinese text preserves controls, values and machine keys (2.015837ms)\n✔ pj-multi-agent-code-review-panel-1: original and localized actual calculations agree (5.801095ms)\n✔ pj-multi-agent-code-review-panel-2: Chinese text preserves controls, values and machine keys (0.658751ms)\n✔ pj-multi-agent-code-review-panel-2: original and localized actual calculations agree (2.255837ms)\n✔ pj-multi-agent-code-review-panel-3: Chinese text preserves controls, values and machine keys (0.146708ms)\n✔ pj-multi-agent-code-review-panel-3: original and localized actual calculations agree (2.18288ms)\n✔ pj-multi-agent-code-review-panel-4: Chinese text preserves controls, values and machine keys (0.489668ms)\n✔ pj-multi-agent-code-review-panel-4: original and localized actual calculations agree (1.275544ms)\n✔ pj-postmortem-writer-1: Chinese text preserves controls, values and machine keys (0.478084ms)\n✔ pj-postmortem-writer-1: original and localized actual calculations agree (1.986296ms)\n✔ pj-postmortem-writer-2: Chinese text preserves controls, values and machine keys (0.20525ms)\n✔ pj-postmortem-writer-2: original and localized actual calculations agree (10.077102ms)\n✔ pj-postmortem-writer-3: Chinese text preserves controls, values and machine keys (0.099458ms)\n✔ pj-postmortem-writer-3: original and localized actual calculations agree (1.332752ms)\n✔ pj-postmortem-writer-4: Chinese text preserves controls, values and machine keys (0.090959ms)\n✔ pj-postmortem-writer-4: original and localized actual calculations agree (0.206667ms)\n✔ pj-pr-review-reporter-1: Chinese text preserves controls, values and machine keys (0.127083ms)\n✔ pj-pr-review-reporter-1: original and localized actual calculations agree (1.414461ms)\n✔ pj-pr-review-reporter-2: Chinese text preserves controls, values and machine keys (0.089833ms)\n✔ pj-pr-review-reporter-2: original and localized actual calculations agree (1.78517ms)\n✔ pj-pr-review-reporter-3: Chinese text preserves controls, values and machine keys (0.080084ms)\n✔ pj-pr-review-reporter-3: original and localized actual calculations agree (3.09738ms)\n✔ pj-pr-review-reporter-4: Chinese text preserves controls, values and machine keys (0.107375ms)\n✔ pj-pr-review-reporter-4: original and localized actual calculations agree (0.645418ms)\n✔ pj-prompt-regression-tester-1: Chinese text preserves controls, values and machine keys (0.375667ms)\n✔ pj-prompt-regression-tester-1: original and localized actual calculations agree (3.751798ms)\n✔ pj-prompt-regression-tester-2: Chinese text preserves controls, values and machine keys (0.118125ms)\n✔ pj-prompt-regression-tester-2: original and localized actual calculations agree (1.233502ms)\n✔ pj-prompt-regression-tester-3: Chinese text preserves controls, values and machine keys (0.080291ms)\n✔ pj-prompt-regression-tester-3: original and localized actual calculations agree (1.781045ms)\n✔ pj-prompt-regression-tester-4: Chinese text preserves controls, values and machine keys (0.087375ms)\n✔ pj-prompt-regression-tester-4: original and localized actual calculations agree (2.919797ms)\n✔ panel unit-cost illustration does not hide real zero-cost reviewer behavior (63.283118ms)\n✔ panel keeps duplicate votes and invalid quote evidence out of support totals (1.898837ms)\n✔ PR candidate rejection and English machine count survive Chinese report rendering (7.72714ms)\n✔ PR quoted path and header-like additions keep their exact source positions (35.619025ms)\n✔ prompt figure cannot substitute for the full release-gate threshold contract (23.457044ms)\n✔ display-fragment composition still rejects altered metrics and unregistered text (1.411836ms)\n✔ pj-rag-freshness-pipeline-1: display translation keeps controls, SVG and animation attributes (1.780586ms)\n✔ pj-rag-freshness-pipeline-1: real original and translated calculations agree (6.185928ms)\n✔ pj-rag-freshness-pipeline-2: display translation keeps controls, SVG and animation attributes (0.148709ms)\n✔ pj-rag-freshness-pipeline-2: real original and translated calculations agree (5.432426ms)\n✔ pj-rag-freshness-pipeline-3: display translation keeps controls, SVG and animation attributes (0.389001ms)\n✔ pj-rag-freshness-pipeline-3: real original and translated calculations agree (9.216475ms)\n✔ pj-rag-freshness-pipeline-4: display translation keeps controls, SVG and animation attributes (0.441584ms)\n✔ pj-rag-freshness-pipeline-4: real original and translated calculations agree (1.794711ms)\n✔ pj-report-judge-1: display translation keeps controls, SVG and animation attributes (0.651043ms)\n✔ pj-report-judge-1: real original and translated calculations agree (4.261425ms)\n✔ pj-report-judge-2: display translation keeps controls, SVG and animation attributes (0.230043ms)\n✔ pj-report-judge-2: real original and translated calculations agree (1.391545ms)\n✔ pj-report-judge-3: display translation keeps controls, SVG and animation attributes (0.086125ms)\n✔ pj-report-judge-3: real original and translated calculations agree (3.039214ms)\n✔ pj-report-judge-4: display translation keeps controls, SVG and animation attributes (0.115167ms)\n✔ pj-report-judge-4: real original and translated calculations agree (5.875511ms)\n✔ pj-rra-pipeline: display translation keeps controls, SVG and animation attributes (0.843502ms)\n✔ pj-rra-pipeline: real original and translated calculations agree (2.318588ms)\n✔ pj-rra-bm25: display translation keeps controls, SVG and animation attributes (0.414043ms)\n✔ pj-rra-bm25: real original and translated calculations agree (1.01446ms)\n✔ pj-rra-snippet-offsets: display translation keeps controls, SVG and animation attributes (0.257292ms)\n✔ pj-rra-snippet-offsets: real original and translated calculations agree (1.269544ms)\n✔ pj-rra-plan-facets: display translation keeps controls, SVG and animation attributes (0.371709ms)\n✔ pj-rra-plan-facets: real original and translated calculations agree (4.179008ms)\n✔ pj-rra-cited-writer: display translation keeps controls, SVG and animation attributes (0.426042ms)\n✔ pj-rra-cited-writer: real original and translated calculations agree (4.090841ms)\n✔ pj-rra-critic: display translation keeps controls, SVG and animation attributes (0.331667ms)\n✔ pj-rra-critic: real original and translated calculations agree (2.538505ms)\n✔ pj-rra-publish: display translation keeps controls, SVG and animation attributes (0.359376ms)\n✔ pj-rra-publish: real original and translated calculations agree (1.02671ms)\n✔ pj-rra-scorecard: display translation keeps controls, SVG and animation attributes (0.583043ms)\n✔ pj-rra-scorecard: real original and translated calculations agree (3.814382ms)\n✔ pj-retrieval-evaluation-lab-1: display translation keeps controls, SVG and animation attributes (0.311501ms)\n✔ pj-retrieval-evaluation-lab-1: real original and translated calculations agree (2.337462ms)\n✔ pj-retrieval-evaluation-lab-2: display translation keeps controls, SVG and animation attributes (0.105292ms)\n✔ pj-retrieval-evaluation-lab-2: real original and translated calculations agree (1.239127ms)\n✔ pj-retrieval-evaluation-lab-3: display translation keeps controls, SVG and animation attributes (0.070959ms)\n✔ pj-retrieval-evaluation-lab-3: real original and translated calculations agree (0.866627ms)\n✔ pj-retrieval-evaluation-lab-4: display translation keeps controls, SVG and animation attributes (0.073209ms)\n✔ pj-retrieval-evaluation-lab-4: real original and translated calculations agree (4.180716ms)\n✔ research score illustration retains disclosed different weights and missing-label defaults (53.248558ms)\n✔ research static dropped-sentence badge is not the actual terminal-state contract (35.887775ms)\n✔ judge review-only filter executes without changing data or source escaping (35.555399ms)\n✔ actual research viewer retains Unicode evidence, accessible footnotes and URL gate (115.761924ms)\n✔ display allowance cannot erase altered metrics or machine identifiers (304.725442ms)\n✔ pj-rust-agent-shell-1: Chinese text preserves controls, values and machine keys (2.018712ms)\n✔ pj-rust-agent-shell-1: original and localized actual calculations agree (7.98714ms)\n✔ pj-rust-agent-shell-2: Chinese text preserves controls, values and machine keys (0.276917ms)\n✔ pj-rust-agent-shell-2: original and localized actual calculations agree (1.793003ms)\n✔ pj-rust-agent-shell-3: Chinese text preserves controls, values and machine keys (0.119833ms)\n✔ pj-rust-agent-shell-3: original and localized actual calculations agree (1.599878ms)\n✔ pj-rust-agent-shell-4: Chinese text preserves controls, values and machine keys (0.191542ms)\n✔ pj-rust-agent-shell-4: original and localized actual calculations agree (1.405253ms)\n✔ pj-sandbox-ladder-1: Chinese text preserves controls, values and machine keys (0.65471ms)\n✔ pj-sandbox-ladder-1: original and localized actual calculations agree (2.655213ms)\n✔ pj-sandbox-ladder-2: Chinese text preserves controls, values and machine keys (0.346042ms)\n✔ pj-sandbox-ladder-2: original and localized actual calculations agree (0.827085ms)\n✔ pj-sandbox-ladder-3: Chinese text preserves controls, values and machine keys (0.103834ms)\n✔ pj-sandbox-ladder-3: original and localized actual calculations agree (2.832297ms)\n✔ pj-sandbox-ladder-4: Chinese text preserves controls, values and machine keys (0.094126ms)\n✔ pj-sandbox-ladder-4: original and localized actual calculations agree (1.879711ms)\n✔ pj-self-improving-skill-loop-1: Chinese text preserves controls, values and machine keys (0.153042ms)\n✔ pj-self-improving-skill-loop-1: original and localized actual calculations agree (3.534257ms)\n✔ pj-self-improving-skill-loop-2: Chinese text preserves controls, values and machine keys (0.110667ms)\n✔ pj-self-improving-skill-loop-2: original and localized actual calculations agree (1.121585ms)\n✔ pj-self-improving-skill-loop-3: Chinese text preserves controls, values and machine keys (0.07925ms)\n✔ pj-self-improving-skill-loop-3: original and localized actual calculations agree (2.874589ms)\n✔ pj-self-improving-skill-loop-4: Chinese text preserves controls, values and machine keys (0.100334ms)\n✔ pj-self-improving-skill-loop-4: original and localized actual calculations agree (1.177252ms)\n✔ pj-semantic-notes-search-1: Chinese text preserves controls, values and machine keys (0.152292ms)\n✔ pj-semantic-notes-search-1: original and localized actual calculations agree (4.604383ms)\n✔ pj-semantic-notes-search-2: Chinese text preserves controls, values and machine keys (0.121792ms)\n✔ pj-semantic-notes-search-2: original and localized actual calculations agree (3.559507ms)\n✔ pj-semantic-notes-search-3: Chinese text preserves controls, values and machine keys (0.127417ms)\n✔ pj-semantic-notes-search-3: original and localized actual calculations agree (2.227837ms)\n✔ pj-semantic-notes-search-4: Chinese text preserves controls, values and machine keys (0.101167ms)\n✔ pj-semantic-notes-search-4: original and localized actual calculations agree (2.61338ms)\n✔ native Rust rejects missing or extra arguments that the teaching figure simplifies (6.417054ms)\n✔ sandbox manual observations do not become runtime or microVM verification (2.483088ms)\n✔ duplicated development content still inflates proposer support and remains disclosed (36.826319ms)\n✔ skill graph lowercasing discrepancy is reproducible against actual casefold audit (17.773075ms)\n✔ notes graph unnormalized alias keys differ from complete Python normalization (39.069572ms)\n✔ exported skill remains a draft and exact approval retains previous rules (5.694511ms)\n✔ display reversal cannot accept changed numbers or unregistered prose (1.716711ms)\n✔ pj-skill-installer-1: Chinese text preserves controls, values and machine keys (1.736837ms)\n✔ pj-skill-installer-1: original and localized actual calculations agree (11.951356ms)\n✔ pj-skill-installer-2: Chinese text preserves controls, values and machine keys (0.237959ms)\n✔ pj-skill-installer-2: original and localized actual calculations agree (3.481923ms)\n✔ pj-skill-installer-3: Chinese text preserves controls, values and machine keys (0.573834ms)\n✔ pj-skill-installer-3: original and localized actual calculations agree (2.68363ms)\n✔ pj-skill-installer-4: Chinese text preserves controls, values and machine keys (0.238667ms)\n✔ pj-skill-installer-4: original and localized actual calculations agree (3.917799ms)\n✔ pj-skill-router-1: Chinese text preserves controls, values and machine keys (0.187667ms)\n✔ pj-skill-router-1: original and localized actual calculations agree (5.177426ms)\n✔ pj-skill-router-2: Chinese text preserves controls, values and machine keys (0.144459ms)\n✔ pj-skill-router-2: original and localized actual calculations agree (5.938261ms)\n✔ pj-skill-router-3: Chinese text preserves controls, values and machine keys (0.101542ms)\n✔ pj-skill-router-3: original and localized actual calculations agree (0.90571ms)\n✔ pj-skill-router-4: Chinese text preserves controls, values and machine keys (0.064875ms)\n✔ pj-skill-router-4: original and localized actual calculations agree (0.923293ms)\n✔ pj-skill-scanner-1: Chinese text preserves controls, values and machine keys (0.123ms)\n✔ pj-skill-scanner-1: original and localized actual calculations agree (1.257086ms)\n✔ pj-skill-scanner-2: Chinese text preserves controls, values and machine keys (0.0695ms)\n✔ pj-skill-scanner-2: original and localized actual calculations agree (2.588297ms)\n✔ pj-skill-scanner-3: Chinese text preserves controls, values and machine keys (0.091875ms)\n✔ pj-skill-scanner-3: original and localized actual calculations agree (0.642168ms)\n✔ pj-skill-scanner-4: Chinese text preserves controls, values and machine keys (0.072584ms)\n✔ pj-skill-scanner-4: original and localized actual calculations agree (0.556251ms)\n✔ pj-skill-validator-1: Chinese text preserves controls, values and machine keys (0.13825ms)\n✔ pj-skill-validator-1: original and localized actual calculations agree (1.780378ms)\n✔ pj-skill-validator-2: Chinese text preserves controls, values and machine keys (0.084375ms)\n✔ pj-skill-validator-2: original and localized actual calculations agree (1.172961ms)\n✔ pj-skill-validator-3: Chinese text preserves controls, values and machine keys (0.090875ms)\n✔ pj-skill-validator-3: original and localized actual calculations agree (7.269055ms)\n✔ pj-skill-validator-4: Chinese text preserves controls, values and machine keys (0.108917ms)\n✔ pj-skill-validator-4: original and localized actual calculations agree (1.158377ms)\n✔ installer source digest does not bind top-level metadata and stays disclosed (72.31776ms)\n✔ installer figure omits reserved metadata and NUL path rejection (0.680834ms)\n✔ router graph Unicode matching is not actual ASCII token support (5.036885ms)\n✔ scanner CRLF evidence preserves native byte slices and shows graph boundary (0.215501ms)\n✔ validator figure blank description differs from real native validation (0.145542ms)\n✔ installed quoted Unicode metadata survives all three consumers without activation (0.140917ms)\n✔ display translation checks still reject changes to numeric and unknown values (1.781503ms)\n✔ pj-source-grounded-study-coach-1: Chinese text preserves controls, values and machine keys (1.83317ms)\n✔ pj-source-grounded-study-coach-1: original and localized actual calculations agree (2.131212ms)\n✔ pj-source-grounded-study-coach-2: Chinese text preserves controls, values and machine keys (0.155959ms)\n✔ pj-source-grounded-study-coach-2: original and localized actual calculations agree (2.242379ms)\n✔ pj-source-grounded-study-coach-3: Chinese text preserves controls, values and machine keys (0.155458ms)\n✔ pj-source-grounded-study-coach-3: original and localized actual calculations agree (1.185461ms)\n✔ pj-source-grounded-study-coach-4: Chinese text preserves controls, values and machine keys (0.411043ms)\n✔ pj-source-grounded-study-coach-4: original and localized actual calculations agree (3.090214ms)\n✔ pj-support-agent-with-google-adk-1: Chinese text preserves controls, values and machine keys (1.30596ms)\n✔ pj-support-agent-with-google-adk-1: original and localized actual calculations agree (2.115295ms)\n✔ pj-support-agent-with-google-adk-2: Chinese text preserves controls, values and machine keys (2.149421ms)\n✔ pj-support-agent-with-google-adk-2: original and localized actual calculations agree (12.263772ms)\n✔ pj-support-agent-with-google-adk-3: Chinese text preserves controls, values and machine keys (0.201417ms)\n✔ pj-support-agent-with-google-adk-3: original and localized actual calculations agree (2.458296ms)\n✔ pj-support-agent-with-google-adk-4: Chinese text preserves controls, values and machine keys (0.270584ms)\n✔ pj-support-agent-with-google-adk-4: original and localized actual calculations agree (2.479337ms)\n✔ pj-tiny-coding-agent-1: Chinese text preserves controls, values and machine keys (0.274917ms)\n✔ pj-tiny-coding-agent-1: original and localized actual calculations agree (5.267927ms)\n✔ pj-tiny-coding-agent-2: Chinese text preserves controls, values and machine keys (0.214709ms)\n✔ pj-tiny-coding-agent-2: original and localized actual calculations agree (6.363762ms)\n✔ pj-tiny-coding-agent-3: Chinese text preserves controls, values and machine keys (0.161751ms)\n✔ pj-tiny-coding-agent-3: original and localized actual calculations agree (2.649714ms)\n✔ pj-tiny-coding-agent-4: Chinese text preserves controls, values and machine keys (0.159626ms)\n✔ pj-tiny-coding-agent-4: original and localized actual calculations agree (3.915008ms)\n✔ pj-token-counter-and-cost-meter-1: Chinese text preserves controls, values and machine keys (0.204126ms)\n✔ pj-token-counter-and-cost-meter-1: original and localized actual calculations agree (5.294844ms)\n✔ pj-token-counter-and-cost-meter-2: Chinese text preserves controls, values and machine keys (0.125584ms)\n✔ pj-token-counter-and-cost-meter-2: original and localized actual calculations agree (1.415669ms)\n✔ pj-token-counter-and-cost-meter-3: Chinese text preserves controls, values and machine keys (0.107084ms)\n✔ pj-token-counter-and-cost-meter-3: original and localized actual calculations agree (1.514712ms)\n✔ pj-token-counter-and-cost-meter-4: Chinese text preserves controls, values and machine keys (0.11375ms)\n✔ pj-token-counter-and-cost-meter-4: original and localized actual calculations agree (1.457836ms)\n✔ pj-tool-call-firewall-1: Chinese text preserves controls, values and machine keys (0.156083ms)\n✔ pj-tool-call-firewall-1: original and localized actual calculations agree (2.76688ms)\n✔ pj-tool-call-firewall-2: Chinese text preserves controls, values and machine keys (0.115417ms)\n✔ pj-tool-call-firewall-2: original and localized actual calculations agree (1.635045ms)\n✔ pj-tool-call-firewall-3: Chinese text preserves controls, values and machine keys (0.103292ms)\n✔ pj-tool-call-firewall-3: original and localized actual calculations agree (1.152085ms)\n✔ pj-tool-call-firewall-4: Chinese text preserves controls, values and machine keys (0.115167ms)\n✔ pj-tool-call-firewall-4: original and localized actual calculations agree (1.147794ms)\n✔ Chinese practice executes real local record and download handlers (66.64204ms)\n✔ practice figure fixed due queue is not substituted for actual replay (0.757127ms)\n✔ ADK route figure Unicode mismatch and missing optional SDK remain explicit (17.192657ms)\n✔ meter Number illustration does not erase actual u64 overflow rejection (0.236375ms)\n✔ full-audit figure predictions are not actual dispatch or consumed approval (0.126958ms)\n✔ real patch and test trace records two executed tests rather than predicted success (0.745043ms)\n✔ display reversal still rejects numeric mutations and unregistered prose (6.500054ms)\n✔ pj-typed-workflow-agent-with-mastra-1: Chinese text preserves controls, values and machine keys (13.010024ms)\n✔ pj-typed-workflow-agent-with-mastra-1: original and localized actual calculations agree (3.940591ms)\n✔ pj-typed-workflow-agent-with-mastra-2: Chinese text preserves controls, values and machine keys (0.321917ms)\n✔ pj-typed-workflow-agent-with-mastra-2: original and localized actual calculations agree (6.64922ms)\n✔ pj-typed-workflow-agent-with-mastra-3: Chinese text preserves controls, values and machine keys (0.244584ms)\n✔ pj-typed-workflow-agent-with-mastra-3: original and localized actual calculations agree (0.801669ms)\n✔ pj-typed-workflow-agent-with-mastra-4: Chinese text preserves controls, values and machine keys (0.200542ms)\n✔ pj-typed-workflow-agent-with-mastra-4: original and localized actual calculations agree (1.122127ms)\n✔ pj-visual-evidence-library-1: Chinese text preserves controls, values and machine keys (0.502085ms)\n✔ pj-visual-evidence-library-1: original and localized actual calculations agree (1.840961ms)\n✔ pj-visual-evidence-library-2: Chinese text preserves controls, values and machine keys (0.180958ms)\n✔ pj-visual-evidence-library-2: original and localized actual calculations agree (2.430463ms)\n✔ pj-visual-evidence-library-3: Chinese text preserves controls, values and machine keys (0.976543ms)\n✔ pj-visual-evidence-library-3: original and localized actual calculations agree (1.895337ms)\n✔ pj-visual-evidence-library-4: Chinese text preserves controls, values and machine keys (0.091125ms)\n✔ pj-visual-evidence-library-4: original and localized actual calculations agree (0.825002ms)\n✔ pj-voice-note-transcriber-pipeline-1: Chinese text preserves controls, values and machine keys (0.602835ms)\n✔ pj-voice-note-transcriber-pipeline-1: original and localized actual calculations agree (0.725168ms)\n✔ pj-voice-note-transcriber-pipeline-2: Chinese text preserves controls, values and machine keys (0.083833ms)\n✔ pj-voice-note-transcriber-pipeline-2: original and localized actual calculations agree (2.129129ms)\n✔ pj-voice-note-transcriber-pipeline-3: Chinese text preserves controls, values and machine keys (0.096834ms)\n✔ pj-voice-note-transcriber-pipeline-3: original and localized actual calculations agree (1.526794ms)\n✔ pj-voice-note-transcriber-pipeline-4: Chinese text preserves controls, values and machine keys (0.106875ms)\n✔ pj-voice-note-transcriber-pipeline-4: original and localized actual calculations agree (2.247004ms)\n✔ pj-web-change-brief-1: Chinese text preserves controls, values and machine keys (0.128459ms)\n✔ pj-web-change-brief-1: original and localized actual calculations agree (1.621211ms)\n✔ pj-web-change-brief-2: Chinese text preserves controls, values and machine keys (0.100542ms)\n✔ pj-web-change-brief-2: original and localized actual calculations agree (3.345881ms)\n✔ pj-web-change-brief-3: Chinese text preserves controls, values and machine keys (0.147834ms)\n✔ pj-web-change-brief-3: original and localized actual calculations agree (2.966838ms)\n✔ pj-web-change-brief-4: Chinese text preserves controls, values and machine keys (0.095ms)\n✔ pj-web-change-brief-4: original and localized actual calculations agree (0.634251ms)\n✔ pj-workflow-hooks-1: Chinese text preserves controls, values and machine keys (0.114875ms)\n✔ pj-workflow-hooks-1: original and localized actual calculations agree (2.629547ms)\n✔ pj-workflow-hooks-2: Chinese text preserves controls, values and machine keys (0.100667ms)\n✔ pj-workflow-hooks-2: original and localized actual calculations agree (1.265127ms)\n✔ pj-workflow-hooks-3: Chinese text preserves controls, values and machine keys (0.135376ms)\n✔ pj-workflow-hooks-3: original and localized actual calculations agree (0.992001ms)\n✔ pj-workflow-hooks-4: Chinese text preserves controls, values and machine keys (0.0875ms)\n✔ pj-workflow-hooks-4: original and localized actual calculations agree (2.85313ms)\n✔ visual lowercase illustration differs from real Unicode casefold (57.624066ms)\n✔ visual coordinate slider is not full manifest validation (48.692799ms)\n✔ caption half-millisecond rounding remains disclosed (16.243031ms)\n✔ saved cue script really updates time and invokes the local play handler (7.926598ms)\n✔ baseline alias reproduction is preserved without hiding the no-accept overwrite (0.353834ms)\n✔ scratch workflow pause is checked by observed calls, not SDK claims (53.125724ms)\n✔ hook figure cannot replace intake bounds or activate a real hook (31.937809ms)\n✔ translation comparator still rejects changed numeric output (30.044014ms)\n✔ pj-agent-budget-planner-1: controls, IDs, presets and structure retain source semantics (4.413508ms)\n✔ pj-agent-budget-planner-1: every preset and varied input preserves calculated evidence (22.433292ms)\n✔ pj-agent-budget-planner-2: controls, IDs, presets and structure retain source semantics (0.160626ms)\n✔ pj-agent-budget-planner-2: every preset and varied input preserves calculated evidence (22.445292ms)\n✔ pj-agent-budget-planner-3: controls, IDs, presets and structure retain source semantics (0.165ms)\n✔ pj-agent-budget-planner-3: every preset and varied input preserves calculated evidence (19.841953ms)\n✔ pj-agent-budget-planner-4: controls, IDs, presets and structure retain source semantics (0.530834ms)\n✔ pj-agent-budget-planner-4: every preset and varied input preserves calculated evidence (151.657157ms)\n✔ pj-agent-trace-debugger-1: controls, IDs, presets and structure retain source semantics (0.549876ms)\n✔ pj-agent-trace-debugger-1: every preset and varied input preserves calculated evidence (3.727091ms)\n✔ pj-agent-trace-debugger-2: controls, IDs, presets and structure retain source semantics (0.124292ms)\n✔ pj-agent-trace-debugger-2: every preset and varied input preserves calculated evidence (6.281012ms)\n✔ pj-agent-trace-debugger-3: controls, IDs, presets and structure retain source semantics (0.117ms)\n✔ pj-agent-trace-debugger-3: every preset and varied input preserves calculated evidence (3.524215ms)\n✔ pj-agent-trace-debugger-4: controls, IDs, presets and structure retain source semantics (0.101292ms)\n✔ pj-agent-trace-debugger-4: every preset and varied input preserves calculated evidence (3.479465ms)\n✔ Chinese display labels leave unknown user text and machine values untouched (1.201127ms)\n✔ all actual level and difficulty labels have an explicit Chinese display (0.314668ms)\n✔ translation notice does not turn content completion into verification completion (0.18175ms)\n✔ missing stale duplicate or incomplete translation metadata cannot claim completion (0.105376ms)\n✔ both pages load metadata and locale before consumers while retaining command syntax (2.262671ms)\n✔ catalog renders every actual project and all five translated level descriptions (60.028695ms)\n✔ source filter persists original enum and displays a Chinese empty state (28.831262ms)\n✔ planned and community cards preserve encoded links author handles and language keys (15.178112ms)\n✔ Chinese copy preserves exact command and keyboard focus (6.751096ms)\n✔ pending copy prevents duplicates and never steals focus from another control (14.125693ms)\n✔ clipboard denial falls back without changing the command or focused control (8.14114ms)\n✔ copy failure gives visible Chinese manual instructions and allows retry (27.49301ms)\n✔ every actual project renders prerequisites without undefined links or manifest mutation (519.183633ms)\n✔ linked and text prerequisites use their respective representations (5.773636ms)\n✔ progress toggle writes the existing key and never enables certificate download (24.260212ms)\n✔ stage navigation preserves URL IDs and exact grader commands (14.50261ms)\n✔ latest stage request wins when an earlier response arrives late (8.478641ms)\n✔ fetch failure is readable in Chinese and preserves the source link (9.72556ms)\n✔ unknown project shows Chinese navigation instead of initializing a workspace (1.838545ms)\n✔ recording toggles change only image URL and visible Chinese playback state (3.915591ms)\n✔ Chinese and duplicate headings have nonempty stable unique anchors (3.677382ms)\n✔ all project stage Markdown renders without empty or duplicate heading anchors (40.744742ms)\n✔ certificate validator remains English API while Chinese UI displays exact rejection reason (5.509802ms)\n✔ Chinese proof preview escapes text and retains the unverified local-evidence disclaimer (3.441382ms)\n✔ importing valid synthetic evidence enables a local HTML download with unchanged filename (4.393758ms)\n✔ Chinese certificate boundary still rejects zero skipped reordered stale and partial reports (5.832969ms)\n✔ existing browser progress resumes the first incomplete stage without a migration (6.029303ms)\n✔ invalid saved source filter falls back to all without rewriting storage (7.064055ms)\n✔ theme switching preserves the existing theme storage key (2.881213ms)\n✔ Chinese runtime step controls preserve records and do not recompute on navigation (3.186631ms)\n✔ Chinese runtime reset and play keep original timer and aria behavior (1.384794ms)\n✔ Chinese runtime invalid input messages keep rejected calculations from executing (1.39317ms)\n✔ Chinese runtime rejects invalid trace identities and links without hiding errors (0.875335ms)\n✔ Chinese runtime reduced motion and disposal still release timers and listeners (1.100502ms)\n✔ Chinese runtime keeps stale asynchronous results out of newer input state (0.854876ms)\n✔ all 52 planned cards show translated labels but remain planned and nonclickable (13.875443ms)\n✔ late-mounted completion-report command is copyable without changing its argv (3.205089ms)\n✔ malformed JSON report keeps its diagnostic with a Chinese prefix (3.287798ms)\n✔ all 196 stage documents retain original rendered code payloads and figure IDs (140.845345ms)\n✔ ready metadata preserves author, embeds docs and media, and hashes manifest bytes (61.78324ms)\n✔ drafts are not promoted, and ready roadmap entries disappear without dropping other plans (36.871277ms)\n✔ duplicate stage and roadmap ids fail, traversal and symlink assets cannot escape (51.001803ms)\n✔ readiness requires actual starters, registered mechanisms and recorded demo assets (36.954861ms)\n✔ runner schema rejects shell strings, unknown substitutions, and unbounded timeouts (27.821719ms)\n✔ reference and partial runs cannot issue learner certificates; complete learner evidence can (655.895846ms)\n✔ missing runtime and skipped tests stay incomplete, with strict exit failure (414.344188ms)\n✔ zero tests, failing assertions, and timed out argv commands fail with evidence (273.019425ms)\n✔ initialization copies every file type, preserves learner edits and rejects symlink writes (147.445524ms)\n✔ all-project dispatch and default TypeScript, Rust, and Go runners execute real learner code (235.367438ms)\n✔ Node versions below 22.18 and malformed versions skip before executing tests (39.626866ms)\n✔ optional framework probes resolve dependencies without importing them and require explicit selection (362.502508ms)\n✔ missing Node packages produce an npm hint and fail strict grading (73.408845ms)\n✔ direct and symlinked reference paths never masquerade as learner evidence (300.938435ms)\n✔ token maps treat JavaScript property names as ordinary search terms (1.784211ms)\n✔ missing property-name terms have zero weight without poisoning other matches (0.332959ms)\n✔ editable default keeps its literal plural match (6.374012ms)\n✔ Chinese sponsor-copy normalization preserves destinations and rejects altered policy text (1.173252ms)\n✔ sponsor placement uses approved artwork and destination without a tier label (14.868527ms)\n✔ backer listings are reachable and preserve existing supporters (6.469971ms)\n✔ supporter navigation survives translated README headings (72.004467ms)\n✔ sponsors page is rendered from SPONSORS.md at build time (10.606144ms)\n✔ sponsor markdown keeps only allowlisted HTML and safe links (0.331084ms)\n✔ the hamburger menu and every page footer link to the sponsors page (14.75336ms)\n✔ sponsor changes are reserved for maintainers (2.373629ms)\n✔ plain static preview rewrites every route-producing site surface (12.935524ms)\n✔ shared adapter covers dynamically inserted links, click races, and command palette navigation (0.81071ms)\n✔ deployed routes and canonical SEO URLs remain extensionless (4.02055ms)\n✔ the key list is a trimmed, unique list of English strings (1.034877ms)\n✔ overrides only pin keys from the list and only for registered languages (3.370131ms)\n✔ every key still appears in the site pages or scripts (146.920648ms)\n✔ translateText swaps only the trimmed core and keeps surrounding whitespace (0.320084ms)\n✔ dictionaries come from the translations branch, English and unknown languages resolve to none (0.869918ms)\n✔ Chinese source aliases point to real non-empty localized UI text (38.308613ms)\n✔ Chinese fork UI dictionary does not fetch the upstream translations branch (0.203042ms)\n✔ Chinese remains default and never returns an implicit English fallback (1.294169ms)\n✔ explicit English reads the pinned upstream, not a moving branch or translations branch (1.044835ms)\n✔ English source access rejects traversal and non-curriculum paths (1.262711ms)\n✔ every new MCPA lesson has exactly one explicit translation status (21.567582ms)\n✔ pending lessons have a visible notice and certification readers keep source selection (0.796377ms)\n✔ completed lesson layer accounts for every assessment and retains other unfinished scope (48.817341ms)\nℹ tests 799\nℹ suites 0\nℹ pass 799\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 4858.496706\n"
+    },
+    {
+      "name": "python-tests",
+      "exit": 0,
+      "sha256": "591cc0cf7792d389f1b2b3eba7417f4b7dff82c413d3150ad428bb1bbaa13a69",
+      "log": ".git/zh-sync-20261007-batch24/initial-python-tests.log",
+      "tests": 323,
+      "modules": [
+        "test_agent_readiness",
+        "test_certification_ui_translation",
+        "test_check_mcpa_wire",
+        "test_chinese_translation",
+        "test_mcpa_assessment_translation",
+        "test_mcpa_support_translation",
+        "test_project_guides_translation",
+        "test_project_translation",
+        "test_project_translation_batch10",
+        "test_project_translation_batch11",
+        "test_project_translation_batch12",
+        "test_project_translation_batch13",
+        "test_project_translation_batch14",
+        "test_project_translation_batch15",
+        "test_project_translation_batch16",
+        "test_project_translation_batch17",
+        "test_project_translation_batch18",
+        "test_project_translation_batch19",
+        "test_project_translation_batch20",
+        "test_project_translation_batch21",
+        "test_project_ui_translation",
+        "test_runtime_verification_receipt",
+        "test_skill_artifact_bundles",
+        "test_translate_ui_strings",
+        "test_translate_workflow",
+        "test_translation_schema_math"
+      ],
+      "rawLog": "...........................................................................................................................................................................................................................................................................................................WARNING placeholder mismatch for 'Open SKILL.md'; leaving it English\n........................\n----------------------------------------------------------------------\nRan 323 tests in 2.083s\n\nOK\nes: 1 translated, 0 reused or pinned -> /workspace/ai-engineering-from-scratch/.git/rdc-runtime-verification-20261006/tmp/tmptj1o5npx/es/ui.json\nzh: 1 translated, 177 reused or pinned -> /workspace/ai-engineering-from-scratch/.git/rdc-runtime-verification-20261006/tmp/tmpu2w87rgf/zh/ui.json\ntr: 1 translated, 177 reused or pinned -> /workspace/ai-engineering-from-scratch/.git/rdc-runtime-verification-20261006/tmp/tmpu2w87rgf/tr/ui.json\nes: 1 translated, 1 reused or pinned -> /workspace/ai-engineering-from-scratch/.git/rdc-runtime-verification-20261006/tmp/tmpvje9mprw/es/ui.json\nes: 0 translated, 2 reused or pinned -> /workspace/ai-engineering-from-scratch/.git/rdc-runtime-verification-20261006/tmp/tmpvje9mprw/es/ui.json\nes: 1 translated, 1 reused or pinned -> /workspace/ai-engineering-from-scratch/.git/rdc-runtime-verification-20261006/tmp/tmpvje9mprw/es/ui.json\nes: 2 translated, 0 reused or pinned -> /workspace/ai-engineering-from-scratch/.git/rdc-runtime-verification-20261006/tmp/tmpvje9mprw/es/ui.json\n"
+    },
+    {
+      "name": "phase-audit",
+      "exit": 0,
+      "sha256": "82e5f282c45221af079b4d74380f36e25cc287ac835f69b0f0caf566e9bfde62",
+      "log": ".git/zh-sync-20261007-batch24/initial-phase-audit.log",
+      "rawLog": "audit_lessons.py — 523 lesson(s) checked, 0 issue(s)\n"
+    },
+    {
+      "name": "certification-audit",
+      "exit": 0,
+      "sha256": "3a12a515235ab17cfbf9cc644cc7d496572bb243ab35faa6f003ca9cd8498bf7",
+      "log": ".git/zh-sync-20261007-batch24/initial-certification-audit.log",
+      "rawLog": "audit_certifications.py - 67 lesson(s), 12 assessment(s), 505 assessment question(s), 0 issue(s)\n"
+    },
+    {
+      "name": "whitespace",
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "log": ".git/zh-sync-20261007-batch24/initial-whitespace.log",
+      "rawLog": ""
+    }
+  ],
+  "guideSmoke": {
+    "commands": [
+      {
+        "name": "guide-list",
+        "argv": [
+          "python3",
+          "scripts/project_test.py",
+          "semantic-notes-search",
+          "--list"
+        ],
+        "exit": 0,
+        "expectedExit": 0,
+        "stdout": "语义笔记检索（Semantic Notes Search）  (level 1, ~8h)\n  1. [starter] 规范化笔记并保留标识  ~2h\n  2. [core   ] 按文档稀有程度为词项加权  ~2h\n  3. [core   ] 用稳定的同分规则排列查询结果  ~2h\n  4. [stretch] 引入嵌入前先测量检索效果  ~2h\n",
+        "stderr": ""
+      },
+      {
+        "name": "guide-init",
+        "argv": [
+          "python3",
+          "scripts/project_test.py",
+          "semantic-notes-search",
+          "--init",
+          "/workspace/ai-engineering-from-scratch/.git/zh-sync-20261007-batch24/guide-smoke-workspace"
+        ],
+        "exit": 0,
+        "expectedExit": 0,
+        "stdout": "workspace  /workspace/ai-engineering-from-scratch/.git/zh-sync-20261007-batch24/guide-smoke-workspace\n  created  cli.py\n  created  main.py\n  created  STAGE.md\n  kept     STAGE.md\n  kept     STAGE.md\nnext: python3 scripts/project_test.py semantic-notes-search --stage 1 --path /workspace/ai-engineering-from-scratch/.git/zh-sync-20261007-batch24/guide-smoke-workspace\n",
+        "stderr": ""
+      },
+      {
+        "name": "guide-starter",
+        "argv": [
+          "python3",
+          "scripts/project_test.py",
+          "semantic-notes-search",
+          "--stage",
+          "1",
+          "--path",
+          "/workspace/ai-engineering-from-scratch/.git/zh-sync-20261007-batch24/guide-smoke-workspace",
+          "--strict",
+          "--report",
+          "/workspace/ai-engineering-from-scratch/.git/zh-sync-20261007-batch24/guide-starter-report.json"
+        ],
+        "exit": 1,
+        "expectedExit": 1,
+        "stdout": "语义笔记检索（Semantic Notes Search）: grading learner\n  FAIL stage 1: 规范化笔记并保留标识 (8 tests)\n       not implemented yet: normalize\nreport: /workspace/ai-engineering-from-scratch/.git/zh-sync-20261007-batch24/guide-starter-report.json\n",
+        "stderr": ""
+      },
+      {
+        "name": "guide-reinit",
+        "argv": [
+          "python3",
+          "scripts/project_test.py",
+          "semantic-notes-search",
+          "--init",
+          "/workspace/ai-engineering-from-scratch/.git/zh-sync-20261007-batch24/guide-smoke-workspace"
+        ],
+        "exit": 0,
+        "expectedExit": 0,
+        "stdout": "workspace  /workspace/ai-engineering-from-scratch/.git/zh-sync-20261007-batch24/guide-smoke-workspace\n  kept     cli.py\n  kept     main.py\n  kept     STAGE.md\n  kept     STAGE.md\n  kept     STAGE.md\nnext: python3 scripts/project_test.py semantic-notes-search --stage 1 --path /workspace/ai-engineering-from-scratch/.git/zh-sync-20261007-batch24/guide-smoke-workspace\n",
+        "stderr": ""
+      },
+      {
+        "name": "guide-reference",
+        "argv": [
+          "python3",
+          "scripts/project_test.py",
+          "semantic-notes-search",
+          "--all",
+          "--solution",
+          "--strict",
+          "--report",
+          "/workspace/ai-engineering-from-scratch/.git/zh-sync-20261007-batch24/guide-reference-report.json"
+        ],
+        "exit": 0,
+        "expectedExit": 0,
+        "stdout": "语义笔记检索（Semantic Notes Search）: grading solution\n  PASS stage 1: 规范化笔记并保留标识 (8 tests)\n  PASS stage 2: 按文档稀有程度为词项加权 (6 tests)\n  PASS stage 3: 用稳定的同分规则排列查询结果 (6 tests)\n  PASS stage 4: 引入嵌入前先测量检索效果 (7 tests)\nreport: /workspace/ai-engineering-from-scratch/.git/zh-sync-20261007-batch24/guide-reference-report.json\n",
+        "stderr": ""
+      }
+    ],
+    "starterReport": {
+      "schemaVersion": 1,
+      "generatedAt": "2026-10-07T07:35:15.501997+00:00",
+      "projects": [
+        {
+          "id": "semantic-notes-search",
+          "title": "语义笔记检索（Semantic Notes Search）",
+          "mode": "learner",
+          "optionalIncluded": false,
+          "manifestHash": "680e59df91c9db64508ad83badf15132b62dc13c9123088ceb27a9be40bfdacb",
+          "selectedStages": [
+            "01-normalize-notes"
+          ],
+          "stages": [
+            {
+              "id": "01-normalize-notes",
+              "number": 1,
+              "language": "python",
+              "status": "fail",
+              "tests": 8,
+              "skippedTests": 0,
+              "durationMs": 36,
+              "reason": "not implemented yet: normalize",
+              "runners": [
+                {
+                  "language": "python",
+                  "status": "fail",
+                  "tests": 8,
+                  "skippedTests": 0,
+                  "reason": "not implemented yet: normalize",
+                  "durationMs": 35
+                }
+              ]
+            }
+          ],
+          "allStagesPassed": false,
+          "certificateEligible": false
+        }
+      ],
+      "certificateEligible": false
+    },
+    "referenceReport": {
+      "schemaVersion": 1,
+      "generatedAt": "2026-10-07T07:35:15.595389+00:00",
+      "projects": [
+        {
+          "id": "semantic-notes-search",
+          "title": "语义笔记检索（Semantic Notes Search）",
+          "mode": "solution",
+          "optionalIncluded": false,
+          "manifestHash": "680e59df91c9db64508ad83badf15132b62dc13c9123088ceb27a9be40bfdacb",
+          "selectedStages": [
+            "01-normalize-notes",
+            "02-weight-the-index",
+            "03-rank-queries",
+            "04-measure-recall"
+          ],
+          "stages": [
+            {
+              "id": "01-normalize-notes",
+              "number": 1,
+              "language": "python",
+              "status": "pass",
+              "tests": 8,
+              "skippedTests": 0,
+              "durationMs": 32,
+              "reason": "",
+              "runners": [
+                {
+                  "language": "python",
+                  "status": "pass",
+                  "tests": 8,
+                  "skippedTests": 0,
+                  "reason": "",
+                  "durationMs": 32
+                }
+              ]
+            },
+            {
+              "id": "02-weight-the-index",
+              "number": 2,
+              "language": "python",
+              "status": "pass",
+              "tests": 6,
+              "skippedTests": 0,
+              "durationMs": 29,
+              "reason": "",
+              "runners": [
+                {
+                  "language": "python",
+                  "status": "pass",
+                  "tests": 6,
+                  "skippedTests": 0,
+                  "reason": "",
+                  "durationMs": 28
+                }
+              ]
+            },
+            {
+              "id": "03-rank-queries",
+              "number": 3,
+              "language": "python",
+              "status": "pass",
+              "tests": 6,
+              "skippedTests": 0,
+              "durationMs": 31,
+              "reason": "",
+              "runners": [
+                {
+                  "language": "python",
+                  "status": "pass",
+                  "tests": 6,
+                  "skippedTests": 0,
+                  "reason": "",
+                  "durationMs": 31
+                }
+              ]
+            },
+            {
+              "id": "04-measure-recall",
+              "number": 4,
+              "language": "python",
+              "status": "pass",
+              "tests": 7,
+              "skippedTests": 0,
+              "durationMs": 34,
+              "reason": "",
+              "runners": [
+                {
+                  "language": "python",
+                  "status": "pass",
+                  "tests": 7,
+                  "skippedTests": 0,
+                  "reason": "",
+                  "durationMs": 34
+                }
+              ]
+            }
+          ],
+          "allStagesPassed": true,
+          "certificateEligible": false
+        }
+      ],
+      "certificateEligible": false
+    },
+    "reinitPreservesAllFiles": true,
+    "workspace": "/workspace/ai-engineering-from-scratch/.git/zh-sync-20261007-batch24/guide-smoke-workspace",
+    "workspaceFileHashes": {
+      "STAGE.md": "0f21473ad1c534debc7b5aa27f26fdd0ba4d84f6a63a8375d7cdfc6b5a8e6644",
+      "cli.py": "9b2db4d7ac65047c9fd164f8986d9634b535fdda81b73ee39f5dc86bf5e911d4",
+      "main.py": "1ce0d0a2f435e9c764d37ad57560160572da574930f2b3292fe4314e07304ce8"
+    },
+    "referenceStageTests": 27,
+    "runtime": "Python 3.11.2",
+    "limits": {
+      "humanLearnerWorkModified": false,
+      "learnerCertificateIssued": false,
+      "all48ProjectSuitesRerun": false,
+      "documentedPython312EnvironmentValidated": false
+    },
+    "scopeNote": "Only a new batch-owned workspace and the unchanged semantic-notes reference were executed. Current Python is not a claim of the documented Python3.12+ environment."
+  },
+  "instructionChange": {
+    "applied": false,
+    "originalEntriesIdentical": true,
+    "reason": "The compatibility-patch execution tool call was blocked before execution; the original files were subsequently read and their hashes verified. No alternate write route was attempted.",
+    "fullInstructionTranslationRequired": false
+  },
+  "counts": {
+    "translatedHumanGuides": 4,
+    "readyProjectCatalogRows": 48,
+    "plannedBriefs": 52,
+    "proposedMilestones": 208,
+    "explicitScopeBoundaries": 20,
+    "unchangedFencedExamples": 9,
+    "nodeTests": 799,
+    "pythonTests": 323,
+    "newTranslationTests": 9,
+    "referenceSmokeTests": 27,
+    "priorContentHashesUnchanged": 1969
+  },
+  "limits": {
+    "agentInstructionsModified": false,
+    "skillsInstalledOrActivated": false,
+    "realUserLearningFilesModified": false,
+    "learnerCertificateIssued": false,
+    "all48ProjectStageSuitesRerun": false,
+    "runtimeDependencyInstalled": false,
+    "realBrowserVisualReview": false,
+    "externalSourcesReverified": false,
+    "bookBuildPerformed": false,
+    "githubPushOrDeploymentPerformed": false
+  },
+  "scopeNote": "Human prose and link labels translated; commands, schemas, machine metadata, roadmap status and agent instruction bodies retained. Stored tests are not evidence of agent trigger quality or a live teaching session."
+}
