@@ -47,9 +47,9 @@
   "pendingProjects": [],
   "pendingAssessments": [],
   "otherPendingScope": [
-    "MCPA 学习路线剩余考试展示枚举及认证目录新增界面文案；机器字段保留，在渲染层汉化",
-    "48项实践项目主体内容已完成；下一步从site/projects.js审核共享目录／阅读器文案、级别枚举、按钮及复制提示",
-    "已译项目的中文新录屏和浏览器视觉验收；历史英文记录保持不变",
+    "MCPA 学习路线剩余考试展示枚举及认证目录新增界面文案；机器字段保留，在渲染层汉化；下一入口site/certifications.js",
+    "实践共享目录／阅读器已完成本批显示与DOM回归；源码和相对链接的仓库分支策略另行核对，浏览器视觉／无障碍验收仍待完成",
+    "已译项目的中文新录屏和全部动画时刻视觉验收；历史英文记录保持不变",
     "运行环境组合及可选SDK验证缺口以pendingProjectValidation为准；已完成工作区与Go／Rust验证见completedProjectValidation",
     "新增维护脚本及说明性注释；已登记上游问题仍待单独修正；书籍构建和最终全库验收尚未完成"
   ],
@@ -1281,59 +1281,41 @@
     }
   ],
   "validation": {
-    "batch": "2026-10-07-21",
+    "batch": "2026-10-07-22",
     "status": "passed-with-explicit-scope",
-    "nodeTests": 722,
-    "pythonProjectTests": 294,
+    "workType": "shared-project-ui",
+    "nodeTests": 761,
+    "pythonProjectTests": 304,
     "siteBuildExit": 0,
     "strictProjectsBuildExit": 0,
-    "translatedProjects": [
-      "typed-workflow-agent-with-mastra",
-      "visual-evidence-library",
-      "voice-note-transcriber-pipeline",
-      "web-change-brief",
-      "workflow-hooks"
-    ],
-    "projectStages": 20,
-    "referenceStageTestsPerVersion": {
-      "typed-workflow-agent-with-mastra": 24,
-      "visual-evidence-library": 24,
-      "voice-note-transcriber-pipeline": 33,
-      "web-change-brief": 35,
-      "workflow-hooks": 27
-    },
-    "pairedReferenceTestExecutions": 286,
-    "topLevelShippedDemos": 10,
-    "referenceExportCommands": 10,
-    "separateBaselineProbeRuns": 2,
-    "separateLoopbackRequests": 4,
-    "pageScriptExecutions": 2,
-    "newLearnerWorkspaceChecks": 5,
-    "referenceCertificateEligibility": false,
-    "newFigureAndBehaviorRegressionTests": 48,
-    "newProjectContractRegressionTests": 15,
-    "strictMarkdownFiles": 41,
-    "unchangedPriorContentReceipts": 1790,
-    "registeredProjectFileReceipts": 179,
-    "translatedProjectSourceFiles": 88,
-    "retainedOriginalRecordingFiles": 33,
-    "sourceWhitespaceCheckExit": 2,
-    "retainedMarkdownHardBreakWarnings": 8,
+    "newSharedUIBehaviorTests": 39,
+    "newSharedUIContractTests": 10,
+    "unchangedStandaloneLegacyTests": 26,
+    "readerProjectsExercised": 48,
+    "stageMarkdownsCompared": 196,
+    "plainTextPrerequisitesRendered": 55,
+    "projectsWithPlainTextPrerequisites": 23,
+    "translatedPlannedCardLabelPairs": 52,
+    "plannedStatusesUnchanged": true,
+    "previousContentFileHashesUnchanged": 1969,
+    "newSharedUIFileReceipts": 6,
+    "sourceWhitespaceCheckExit": 0,
     "phaseStructureLessons": 523,
     "certificationStructureLessons": 67,
     "bookTestsIncluded": false,
-    "executionReceipt": "docs/validation/2026-10-07-batch21.json",
-    "logDirectory": ".git/zh-sync-20261007-batch21/",
+    "allProjectStageSuitesRerun": false,
+    "executionReceipt": "docs/validation/2026-10-07-batch22.json",
+    "contractFixture": "site/fixtures/project-ui-zh.json",
+    "logDirectory": ".git/zh-sync-20261007-batch22/",
     "limits": [
-      "完成的是固定上游增量中的48项实践项目主体内容，不是全库最终验收。共享界面、中文新录屏、浏览器视觉、可选依赖和已登记问题仍开放。",
-      "原版与译版各143项必需阶段测试，配对共286次。另执行10次仓库随附顶层演示、10次文档化离线导出；嵌套命令和回归重跑不叠加成额外验收场景。",
-      "JSON、WAV和WebVTT导出逐字节一致；HTML逆转已登记固定文案后完整一致；标准输出仅归一化明确的批次目录前缀和固定网页报告标签。",
-      "额外四次HTTP请求全部指向本地基线探针服务器；没有运行外部模型、视觉识别或语音识别，没有真实账户或用户工作区操作。",
-      "两个字幕跳转脚本在轻量DOM夹具中实际执行，内嵌音频哈希已核验；未验证真实播放、浏览器布局或逐像素视觉质量。",
-      "五个新建学习者检查目录确认未实现行为失败及重复初始化保留修改，未授予学习者证书。",
-      "Mastra SDK未安装，严格可选模式退出1，真实SQLite暂停／恢复仍待验证；此前七项可选依赖和运行环境缺口保留。",
-      "八处Markdown元信息行保留上游双空格硬换行，提交前源码差异git diff --check退出2；严格内容结构通过，空白告警不隐瞒。",
-      "33份历史媒体、模型提示、规则原文、参考字幕、样本图像、机器字段和原断言保留；未重新录制媒体、重建书籍、执行全量训练、推送或部署。"
+      "39项界面行为测试和10项结构检查已包含在761项Node／304项Python回归中，不另行加总。",
+      "48个项目阅读器与196阶段Markdown运行真实渲染代码；这不表示本批重跑了48项目的全部算法／阶段运行测试。",
+      "事件测试使用轻量DOM、内存剪贴板和模拟localStorage；没有访问真实用户的浏览器数据、剪贴板或评分报告。",
+      "完成证明测试仅使用标明测试用途的合成数据，HTML留在测试内存中，没有授予用户完成资格；验证器原函数及三份原英语回归文件保持字节一致。",
+      "52个规划项目仅翻译显示标题和简介；roadmap原文件、项目ID、排序和规划状态未变，没有新增或提升项目完成状态。",
+      "运行器只翻译固定文案；计算数据、轨迹ID、计时器、动画参数和销毁逻辑保留，减少动态效果模式仍支持手动步骤。",
+      "没有可用的真实浏览器程序，本批未做像素／排版／实际屏幕阅读器验收；原媒体未改写或重录。",
+      "可选SDK、既有8项运行环境缺口及已登记上游问题未由界面回归关闭；没有外部请求、依赖安装、书籍构建、GitHub推送或部署。"
     ]
   },
   "pendingAssessmentQuestions": 0,
@@ -2262,71 +2244,145 @@
           "33份历史媒体未改写，新中文录屏、浏览器视觉、电子书重建、全量训练、外部规范重新核实、推送和部署未执行。"
         ]
       }
+    },
+    {
+      "batch": "2026-10-07-21",
+      "validation": {
+        "batch": "2026-10-07-21",
+        "status": "passed-with-explicit-scope",
+        "nodeTests": 722,
+        "pythonProjectTests": 294,
+        "siteBuildExit": 0,
+        "strictProjectsBuildExit": 0,
+        "translatedProjects": [
+          "typed-workflow-agent-with-mastra",
+          "visual-evidence-library",
+          "voice-note-transcriber-pipeline",
+          "web-change-brief",
+          "workflow-hooks"
+        ],
+        "projectStages": 20,
+        "referenceStageTestsPerVersion": {
+          "typed-workflow-agent-with-mastra": 24,
+          "visual-evidence-library": 24,
+          "voice-note-transcriber-pipeline": 33,
+          "web-change-brief": 35,
+          "workflow-hooks": 27
+        },
+        "pairedReferenceTestExecutions": 286,
+        "topLevelShippedDemos": 10,
+        "referenceExportCommands": 10,
+        "separateBaselineProbeRuns": 2,
+        "separateLoopbackRequests": 4,
+        "pageScriptExecutions": 2,
+        "newLearnerWorkspaceChecks": 5,
+        "referenceCertificateEligibility": false,
+        "newFigureAndBehaviorRegressionTests": 48,
+        "newProjectContractRegressionTests": 15,
+        "strictMarkdownFiles": 41,
+        "unchangedPriorContentReceipts": 1790,
+        "registeredProjectFileReceipts": 179,
+        "translatedProjectSourceFiles": 88,
+        "retainedOriginalRecordingFiles": 33,
+        "sourceWhitespaceCheckExit": 2,
+        "retainedMarkdownHardBreakWarnings": 8,
+        "phaseStructureLessons": 523,
+        "certificationStructureLessons": 67,
+        "bookTestsIncluded": false,
+        "executionReceipt": "docs/validation/2026-10-07-batch21.json",
+        "logDirectory": ".git/zh-sync-20261007-batch21/",
+        "limits": [
+          "完成的是固定上游增量中的48项实践项目主体内容，不是全库最终验收。共享界面、中文新录屏、浏览器视觉、可选依赖和已登记问题仍开放。",
+          "原版与译版各143项必需阶段测试，配对共286次。另执行10次仓库随附顶层演示、10次文档化离线导出；嵌套命令和回归重跑不叠加成额外验收场景。",
+          "JSON、WAV和WebVTT导出逐字节一致；HTML逆转已登记固定文案后完整一致；标准输出仅归一化明确的批次目录前缀和固定网页报告标签。",
+          "额外四次HTTP请求全部指向本地基线探针服务器；没有运行外部模型、视觉识别或语音识别，没有真实账户或用户工作区操作。",
+          "两个字幕跳转脚本在轻量DOM夹具中实际执行，内嵌音频哈希已核验；未验证真实播放、浏览器布局或逐像素视觉质量。",
+          "五个新建学习者检查目录确认未实现行为失败及重复初始化保留修改，未授予学习者证书。",
+          "Mastra SDK未安装，严格可选模式退出1，真实SQLite暂停／恢复仍待验证；此前七项可选依赖和运行环境缺口保留。",
+          "八处Markdown元信息行保留上游双空格硬换行，提交前源码差异git diff --check退出2；严格内容结构通过，空白告警不隐瞒。",
+          "33份历史媒体、模型提示、规则原文、参考字幕、样本图像、机器字段和原断言保留；未重新录制媒体、重建书籍、执行全量训练、推送或部署。"
+        ]
+      }
     }
   ],
   "latestBatch": {
-    "id": "2026-10-07-21",
-    "completedProjects": [
-      "typed-workflow-agent-with-mastra",
-      "visual-evidence-library",
-      "voice-note-transcriber-pipeline",
-      "web-change-brief",
-      "workflow-hooks"
+    "id": "2026-10-07-22",
+    "workType": "shared-project-ui",
+    "completedSharedUIFiles": [
+      "site/projects.js",
+      "site/figures/projects/runtime.js",
+      "site/project-certificates.js",
+      "site/projects.html",
+      "site/project.html",
+      "site/project-ui.js"
     ],
+    "completedProjects": [],
     "practiceProjectsPerBatch": 5,
-    "projectContentPhaseComplete": true,
-    "nextWorkType": "shared-ui-and-remaining-scope-audit",
-    "nextWorkItem": "site/projects.js",
+    "nextWorkType": "certification-shared-ui",
+    "nextWorkItem": "site/certifications.js",
     "nextProjects": [],
-    "report": "docs/UPSTREAM_SYNC_2026-10-07_BATCH21.md",
-    "referenceStageTestsPerVersion": {
-      "typed-workflow-agent-with-mastra": 24,
-      "visual-evidence-library": 24,
-      "voice-note-transcriber-pipeline": 33,
-      "web-change-brief": 35,
-      "workflow-hooks": 27
-    },
+    "report": "docs/UPSTREAM_SYNC_2026-10-07_BATCH22.md",
     "executionValidation": {
-      "receipt": "docs/validation/2026-10-07-batch21.json",
-      "topLevelShippedDemos": 10,
-      "referenceExportCommands": 10,
-      "separateBaselineLoopbackRequests": 4,
-      "pageScriptExecutions": 2,
-      "newLearnerWorkspaceChecks": 5,
-      "optionalMastraSDKExecuted": false,
-      "realBrowserVisualReview": false,
-      "certificateEligible": false
+      "batch": "2026-10-07-22",
+      "status": "passed-with-explicit-scope",
+      "workType": "shared-project-ui",
+      "nodeTests": 761,
+      "pythonProjectTests": 304,
+      "siteBuildExit": 0,
+      "strictProjectsBuildExit": 0,
+      "newSharedUIBehaviorTests": 39,
+      "newSharedUIContractTests": 10,
+      "unchangedStandaloneLegacyTests": 26,
+      "readerProjectsExercised": 48,
+      "stageMarkdownsCompared": 196,
+      "plainTextPrerequisitesRendered": 55,
+      "projectsWithPlainTextPrerequisites": 23,
+      "translatedPlannedCardLabelPairs": 52,
+      "plannedStatusesUnchanged": true,
+      "previousContentFileHashesUnchanged": 1969,
+      "newSharedUIFileReceipts": 6,
+      "sourceWhitespaceCheckExit": 0,
+      "phaseStructureLessons": 523,
+      "certificationStructureLessons": 67,
+      "bookTestsIncluded": false,
+      "allProjectStageSuitesRerun": false,
+      "executionReceipt": "docs/validation/2026-10-07-batch22.json",
+      "contractFixture": "site/fixtures/project-ui-zh.json",
+      "logDirectory": ".git/zh-sync-20261007-batch22/",
+      "limits": [
+        "39项界面行为测试和10项结构检查已包含在761项Node／304项Python回归中，不另行加总。",
+        "48个项目阅读器与196阶段Markdown运行真实渲染代码；这不表示本批重跑了48项目的全部算法／阶段运行测试。",
+        "事件测试使用轻量DOM、内存剪贴板和模拟localStorage；没有访问真实用户的浏览器数据、剪贴板或评分报告。",
+        "完成证明测试仅使用标明测试用途的合成数据，HTML留在测试内存中，没有授予用户完成资格；验证器原函数及三份原英语回归文件保持字节一致。",
+        "52个规划项目仅翻译显示标题和简介；roadmap原文件、项目ID、排序和规划状态未变，没有新增或提升项目完成状态。",
+        "运行器只翻译固定文案；计算数据、轨迹ID、计时器、动画参数和销毁逻辑保留，减少动态效果模式仍支持手动步骤。",
+        "没有可用的真实浏览器程序，本批未做像素／排版／实际屏幕阅读器验收；原媒体未改写或重录。",
+        "可选SDK、既有8项运行环境缺口及已登记上游问题未由界面回归关闭；没有外部请求、依赖安装、书籍构建、GitHub推送或部署。"
+      ]
     },
     "sourceCommits": [
       {
-        "commit": "e645a98590551e66bd9e572f8670a684fce517dd",
-        "subject": "feat(project): translate typed-workflow-agent-with-mastra into Chinese",
-        "files": 22
+        "commit": "575f8fdec20c91fb3f68ee354f628e59e32e4401",
+        "subject": "feat(i18n): localize shared project pages and controls",
+        "files": [
+          "site/projects.js",
+          "site/figures/projects/runtime.js",
+          "site/project-certificates.js",
+          "site/projects.html",
+          "site/project.html",
+          "site/project-ui.js"
+        ]
       },
       {
-        "commit": "ae0dfb10fc4b6ef345b946f209e8bac152728d72",
-        "subject": "feat(project): translate visual-evidence-library into Chinese",
-        "files": 14
-      },
-      {
-        "commit": "c48d89ec27d6e61c5c856b0cc9d22acd7fbaed1e",
-        "subject": "feat(project): translate voice-note-transcriber-pipeline into Chinese",
-        "files": 20
-      },
-      {
-        "commit": "7bbc2bc3191f74b3b8c3ea1faa67621b8f0b7fa9",
-        "subject": "feat(project): translate web-change-brief into Chinese",
-        "files": 14
-      },
-      {
-        "commit": "8a32be681ee8c1bbb02cb638d05dd03853bd248c",
-        "subject": "feat(project): translate workflow-hooks into Chinese",
-        "files": 18
-      },
-      {
-        "commit": "cd02b3538c23b9cec5ad65092386f3fd11e3530f",
-        "subject": "test(i18n): verify final project batch and export evidence",
-        "files": 5
+        "commit": "8f79168a0ae1816694f3f37ce2e29e855da17201",
+        "subject": "test(i18n): verify project UI and preserve stored progress",
+        "files": [
+          "scripts/test_project_ui_translation.py",
+          "site/fixtures/project-ui-dom.cjs",
+          "site/fixtures/project-ui-zh.json",
+          "site/test_project_ui.js",
+          "docs/validation/2026-10-07-batch22.json"
+        ]
       }
     ]
   },
@@ -16121,5 +16177,108 @@
       "reinitializationPreservesEdit": true,
       "certificateEligible": false
     }
-  ]
+  ],
+  "completedSharedUIFiles": [
+    {
+      "path": "site/projects.js",
+      "sourceCommit": "b9a67a78dcae6c291fa02cccb273945ed00c99de",
+      "sourceSha256": "7a598204295a97bd8a501004d4c2543b2828829d295bd35e40b189f51cf276cc",
+      "localizedSha256": "22191194ea557496a1e650bd95513606755d4d81b9abb80d31d9c50cade571af",
+      "status": "translated-shared-ui",
+      "batch": "2026-10-07-22"
+    },
+    {
+      "path": "site/figures/projects/runtime.js",
+      "sourceCommit": "b9a67a78dcae6c291fa02cccb273945ed00c99de",
+      "sourceSha256": "233d9784654b37028abe604652b36f81d32722bb51221b6c8b92a05318c4470a",
+      "localizedSha256": "dcf63cf0bb7db0af2cd050b2167e3ba4d2a3395e35788b5c6b25fcc6c8ee3ff1",
+      "status": "translated-shared-ui",
+      "batch": "2026-10-07-22"
+    },
+    {
+      "path": "site/project-certificates.js",
+      "sourceCommit": "b9a67a78dcae6c291fa02cccb273945ed00c99de",
+      "sourceSha256": "bbb197c3116015a5d3875a1cfd2a1e6d7daccee2a1908395d459fc76521cf8ff",
+      "localizedSha256": "2bf86863fc1e435407d9528524bfa85b944211871e347e302689dfcb06665850",
+      "status": "translated-shared-ui",
+      "batch": "2026-10-07-22"
+    },
+    {
+      "path": "site/projects.html",
+      "sourceCommit": "b9a67a78dcae6c291fa02cccb273945ed00c99de",
+      "sourceSha256": "f786c1655feefa5bff38ad737465b9cd60f21c2417d75a6e4897bb8dcc7fc6ef",
+      "localizedSha256": "467ce9ad11c4fa87f5c0b8e2703d395fc202ce6f56ed04d666455a3a250f53f6",
+      "status": "translated-shared-ui",
+      "batch": "2026-10-07-22"
+    },
+    {
+      "path": "site/project.html",
+      "sourceCommit": "b9a67a78dcae6c291fa02cccb273945ed00c99de",
+      "sourceSha256": "77fc7596429238013504f53293253aff6f844bb6f217eceaf7d7630199e38ac9",
+      "localizedSha256": "60fae74168d1c4881999242640b1ccf994b7bab0e5779fa98c0d3602ba50ead5",
+      "status": "translated-shared-ui",
+      "batch": "2026-10-07-22"
+    },
+    {
+      "path": "site/project-ui.js",
+      "sourceCommit": null,
+      "sourceSha256": null,
+      "localizedSha256": "c9b924dcaf8c2e2f2db878323e125576080159be08f4256121432dcd433fa5cd",
+      "status": "added-display-catalog",
+      "batch": "2026-10-07-22"
+    }
+  ],
+  "sharedUIState": {
+    "batch": "2026-10-07-22",
+    "status": "display-and-dom-regression-complete-not-visually-accepted",
+    "locale": "zh-CN",
+    "completedScope": [
+      "shared project catalog",
+      "shared project reader",
+      "copy feedback",
+      "figure controls and validation feedback",
+      "local completion report import and HTML proof view",
+      "five level descriptions and difficulty labels",
+      "52 planned-card titles and taglines"
+    ],
+    "viewOnlyPlannedProjects": 52,
+    "productionFiles": 6,
+    "plannedProjectsPromoted": 0,
+    "contentProjectsCompleted": 48,
+    "metadataNotice": "Counts are derived from generated translation metadata and actual ready-project ids; missing, duplicate or stale inventory does not claim completion.",
+    "compatibility": "Standalone English modules and validate() API errors remain compatible. Actual Chinese pages load the explicit display catalog before consumers.",
+    "resolvedRendererIssues": [
+      {
+        "id": "project-reader-string-prerequisites",
+        "status": "fixed-in-renderer",
+        "description": "先修项同时支持纯文字和路径对象；48项目中23项目的55条文字先修要求不再渲染为path=undefined。",
+        "tests": "site/test_project_ui.js::every actual project renders prerequisites without undefined links or manifest mutation"
+      },
+      {
+        "id": "project-reader-chinese-heading-anchors",
+        "status": "fixed-in-renderer",
+        "description": "中文标题生成非空锚点，重复标题追加稳定后缀；已对196阶段正文检查，未改变代码块、图表标识或既有非冲突英文锚点。",
+        "tests": "site/test_project_ui.js::all project stage Markdown renders without empty or duplicate heading anchors"
+      },
+      {
+        "id": "project-reader-language-metadata-mutation",
+        "status": "fixed-in-renderer",
+        "description": "合并languageReasons时先复制显示数据，避免渲染修改项目元数据。",
+        "tests": "site/test_project_ui.js::every actual project renders prerequisites without undefined links or manifest mutation"
+      },
+      {
+        "id": "project-reader-late-certificate-command-copy",
+        "status": "fixed-in-renderer",
+        "description": "动态挂载评分报告说明后再次增强命令块；命令本身保持原字节，现可通过既有复制按钮复制。",
+        "tests": "site/test_project_ui.js::late-mounted completion-report command is copyable without changing its argv"
+      }
+    ],
+    "uncompletedScope": [
+      "browser pixel, layout, keyboard/screen-reader and complete visual acceptance",
+      "certification shared UI and remaining display enums",
+      "source-link branch routing audit",
+      "optional runtimes and existing upstream issues",
+      "new Chinese recordings and whole-repository final acceptance"
+    ]
+  }
 }
