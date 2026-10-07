@@ -45,10 +45,6 @@
   ],
   "pendingMCPALessons": [],
   "pendingProjects": [
-    "skill-installer",
-    "skill-router",
-    "skill-scanner",
-    "skill-validator",
     "source-grounded-study-coach",
     "support-agent-with-google-adk",
     "tiny-coding-agent",
@@ -63,7 +59,7 @@
   "pendingAssessments": [],
   "otherPendingScope": [
     "MCPA 学习路线剩余考试展示枚举及认证目录新增界面文案；机器字段保留，需在渲染层汉化",
-    "剩余 14 个实践项目页面、元数据与各阶段材料；每批处理四项",
+    "剩余 10 个实践项目页面、元数据与各阶段材料；每批处理四项",
     "已译项目的中文新录屏、共享项目界面及浏览器视觉验收；历史英文记录保持不变",
     "运行环境组合及可选SDK验证缺口以pendingProjectValidation为准；已完成的工作区与Go／Rust验证见completedProjectValidation",
     "新增维护脚本及其说明性注释；已登记上游问题仍待单独修正"
@@ -1296,56 +1292,54 @@
     }
   ],
   "validation": {
-    "batch": "2026-10-07-18",
-    "status": "passed-with-explicit-runtime-and-visual-gaps",
-    "nodeTests": 588,
-    "pythonProjectTests": 251,
+    "batch": "2026-10-07-19",
+    "status": "passed-with-explicit-scope",
+    "nodeTests": 627,
+    "pythonProjectTests": 264,
     "siteBuildExit": 0,
     "strictProjectsBuildExit": 0,
     "translatedProjects": [
-      "rust-agent-shell",
-      "sandbox-ladder",
-      "self-improving-skill-loop",
-      "semantic-notes-search"
+      "skill-installer",
+      "skill-router",
+      "skill-scanner",
+      "skill-validator"
     ],
     "projectStages": 16,
     "referenceStageTestsPerVersion": {
-      "rust-agent-shell": 32,
-      "sandbox-ladder": 20,
-      "self-improving-skill-loop": 25,
-      "semantic-notes-search": 27
+      "skill-installer": 23,
+      "skill-router": 30,
+      "skill-scanner": 20,
+      "skill-validator": 24
     },
-    "pairedReferenceTestExecutions": 208,
+    "pairedReferenceTestExecutions": 194,
     "ordinaryCLIRuns": 64,
     "cliScenarioPairs": 32,
-    "nativeGrammarProbeExecutions": 2,
+    "setupCLIRuns": 4,
+    "crossProjectCLIRuns": 6,
     "newLearnerWorkspaceChecks": 4,
     "referenceCertificateEligibility": false,
     "newFigureAndBehaviorRegressionTests": 39,
-    "newContractEvidenceRegressionTests": 13,
-    "strictMarkdownFiles": 26,
-    "unchangedPriorContentReceipts": 1352,
-    "registeredProjectFileReceipts": 126,
-    "translatedProjectSourceFiles": 57,
+    "newProjectContractRegressionTests": 13,
+    "strictMarkdownFiles": 28,
+    "unchangedPriorContentReceipts": 1478,
+    "registeredProjectFileReceipts": 145,
+    "translatedProjectSourceFiles": 72,
     "retainedOriginalRecordingFiles": 24,
     "sourceWhitespaceCheckExit": 0,
     "phaseStructureLessons": 523,
     "certificationStructureLessons": 67,
     "bookTestsIncluded": false,
-    "executionReceipt": "docs/validation/2026-10-07-batch18.json",
-    "logDirectory": ".git/zh-sync-20261007-batch18/",
+    "executionReceipt": "docs/validation/2026-10-07-batch19.json",
+    "logDirectory": ".git/zh-sync-20261007-batch19/",
     "limits": [
-      "四项目原版/译版各104项必需阶段测试，208次配对执行；不将构建、辅助子进程或重复回归叠加为项目测试。",
-      "32情景两版共64次CLI运行；机器标准输出和完整JSON/JSONL/规则/SKILL草稿文件逐字节一致，原始失败堆栈分别保存，仅在路径/行号不同的情况下比较明确末行异常。",
-      "另编译并执行两个Rust原生语法探针，read缺参与pwd附参均被拒绝。该执行不能证明操作系统沙箱或恶意并发替换安全。",
-      "Rust循环逐行刷新，但Python适配器capture_output在进程完成后输出凭据。not-executed只说明未收到响应，不证明动作未发生。",
-      "Docker未安装，未执行容器或微型虚拟机探针；图表观察开关为手动输入。",
-      "技能审批与导出仅在本批临时目录执行；正确摘要保留旧文件，错误摘要不写入。没有安装、启用或修改用户技能。导出SKILL.md的代理行为指令保持原值。",
-      "内容/分组隔离不自动去重同一分区中的支持样本；两条重复开发记录抬高支持数的既有行为保持可见。",
-      "纯词汇Unicode匹配不等于中文分词或语义理解；图中小写转换和别名简化与实际casefold差异已测试并说明。",
-      "Query terms指标名称被既有测试作为定位键，保留精确英文名称并附中文解释；没有修改原有消费者断言。",
-      "四个新建、仅本批拥有的学习者工作区验证了未实现预期失败和重新初始化保留修改。没有给参考实现授予学习者证书。",
-      "历史24份媒体保持原样；未做中文新录屏、浏览器逐页排版及全部动画状态、书籍构建、全量训练、外部模型/网络调用、SDK验证或部署。"
+      "原版和译版各97项必需阶段测试通过，合计194次；未将此前中断的对照器运行计入最终64次CLI验收。",
+      "32种情景、两版64次主CLI执行之外，另有4次前置安装与6次跨项目读取；全部只写本批创建的隔离目录，没有修改真实用户技能目录或启用外部智能体。",
+      "安装产物逐字节相同；标准输出与错误输出保留原文，比较时只替换明确定义的隔离工作目录前缀，不掩盖摘要、状态、文件内容或其他字段。",
+      "来源摘要不绑定顶层元数据；根路径的符号链接处理、并发替换与两步升级重命名的边界已说明，未当作生产安全认证。",
+      "四个图表与真实实现的差异由具体测试复现并在正文和图注明示，原算法不改。ASCII路由不代表中文语义能力。",
+      "四个新建学习者检查目录确认预期失败与重复初始化保留修改，不改用户作业、不颁发完成资格。",
+      "24份历史媒体保持原样；未执行新录屏、浏览器视觉、外部模型或服务、电子书构建、全量训练、GitHub推送或部署。",
+      "既有可选SDK、Docker及Python3.12运行环境组合缺口继续保留，没有因本批内容完成而自动关闭。"
     ]
   },
   "pendingAssessmentQuestions": 0,
@@ -2104,43 +2098,107 @@
           "没有远端推送或部署；四份生成差异未混入源码提交。"
         ]
       }
+    },
+    {
+      "batch": "2026-10-07-18",
+      "validation": {
+        "batch": "2026-10-07-18",
+        "status": "passed-with-explicit-runtime-and-visual-gaps",
+        "nodeTests": 588,
+        "pythonProjectTests": 251,
+        "siteBuildExit": 0,
+        "strictProjectsBuildExit": 0,
+        "translatedProjects": [
+          "rust-agent-shell",
+          "sandbox-ladder",
+          "self-improving-skill-loop",
+          "semantic-notes-search"
+        ],
+        "projectStages": 16,
+        "referenceStageTestsPerVersion": {
+          "rust-agent-shell": 32,
+          "sandbox-ladder": 20,
+          "self-improving-skill-loop": 25,
+          "semantic-notes-search": 27
+        },
+        "pairedReferenceTestExecutions": 208,
+        "ordinaryCLIRuns": 64,
+        "cliScenarioPairs": 32,
+        "nativeGrammarProbeExecutions": 2,
+        "newLearnerWorkspaceChecks": 4,
+        "referenceCertificateEligibility": false,
+        "newFigureAndBehaviorRegressionTests": 39,
+        "newContractEvidenceRegressionTests": 13,
+        "strictMarkdownFiles": 26,
+        "unchangedPriorContentReceipts": 1352,
+        "registeredProjectFileReceipts": 126,
+        "translatedProjectSourceFiles": 57,
+        "retainedOriginalRecordingFiles": 24,
+        "sourceWhitespaceCheckExit": 0,
+        "phaseStructureLessons": 523,
+        "certificationStructureLessons": 67,
+        "bookTestsIncluded": false,
+        "executionReceipt": "docs/validation/2026-10-07-batch18.json",
+        "logDirectory": ".git/zh-sync-20261007-batch18/",
+        "limits": [
+          "四项目原版/译版各104项必需阶段测试，208次配对执行；不将构建、辅助子进程或重复回归叠加为项目测试。",
+          "32情景两版共64次CLI运行；机器标准输出和完整JSON/JSONL/规则/SKILL草稿文件逐字节一致，原始失败堆栈分别保存，仅在路径/行号不同的情况下比较明确末行异常。",
+          "另编译并执行两个Rust原生语法探针，read缺参与pwd附参均被拒绝。该执行不能证明操作系统沙箱或恶意并发替换安全。",
+          "Rust循环逐行刷新，但Python适配器capture_output在进程完成后输出凭据。not-executed只说明未收到响应，不证明动作未发生。",
+          "Docker未安装，未执行容器或微型虚拟机探针；图表观察开关为手动输入。",
+          "技能审批与导出仅在本批临时目录执行；正确摘要保留旧文件，错误摘要不写入。没有安装、启用或修改用户技能。导出SKILL.md的代理行为指令保持原值。",
+          "内容/分组隔离不自动去重同一分区中的支持样本；两条重复开发记录抬高支持数的既有行为保持可见。",
+          "纯词汇Unicode匹配不等于中文分词或语义理解；图中小写转换和别名简化与实际casefold差异已测试并说明。",
+          "Query terms指标名称被既有测试作为定位键，保留精确英文名称并附中文解释；没有修改原有消费者断言。",
+          "四个新建、仅本批拥有的学习者工作区验证了未实现预期失败和重新初始化保留修改。没有给参考实现授予学习者证书。",
+          "历史24份媒体保持原样；未做中文新录屏、浏览器逐页排版及全部动画状态、书籍构建、全量训练、外部模型/网络调用、SDK验证或部署。"
+        ]
+      }
     }
   ],
   "latestBatch": {
-    "id": "2026-10-07-18",
+    "id": "2026-10-07-19",
     "completedProjects": [
-      "rust-agent-shell",
-      "sandbox-ladder",
-      "self-improving-skill-loop",
-      "semantic-notes-search"
-    ],
-    "nextWorkType": "project-translation",
-    "nextWorkItem": "projects/skill-installer/README.md",
-    "nextProjects": [
       "skill-installer",
       "skill-router",
       "skill-scanner",
       "skill-validator"
     ],
-    "report": "docs/UPSTREAM_SYNC_2026-10-07_BATCH18.md",
+    "nextWorkType": "project-translation",
+    "nextWorkItem": "projects/source-grounded-study-coach/README.md",
+    "nextProjects": [
+      "source-grounded-study-coach",
+      "support-agent-with-google-adk",
+      "tiny-coding-agent",
+      "token-counter-and-cost-meter"
+    ],
+    "report": "docs/UPSTREAM_SYNC_2026-10-07_BATCH19.md",
     "referenceStageTestsPerVersion": {
-      "rust-agent-shell": 32,
-      "sandbox-ladder": 20,
-      "self-improving-skill-loop": 25,
-      "semantic-notes-search": 27
+      "skill-installer": 23,
+      "skill-router": 30,
+      "skill-scanner": 20,
+      "skill-validator": 24
     },
     "executionValidation": {
       "projects": [
         {
-          "project": "rust-agent-shell",
-          "referenceTestsPerVersion": 32,
+          "project": "skill-installer",
+          "referenceTestsPerVersion": 23,
           "referenceAllStagesPassed": true,
           "certificateEligible": false,
           "freshStarterInitializationChecked": true,
           "reinitializationPreservationChecked": true
         },
         {
-          "project": "sandbox-ladder",
+          "project": "skill-router",
+          "referenceTestsPerVersion": 30,
+          "referenceAllStagesPassed": true,
+          "certificateEligible": false,
+          "freshStarterInitializationChecked": true,
+          "reinitializationPreservationChecked": true
+        },
+        {
+          "project": "skill-scanner",
           "referenceTestsPerVersion": 20,
           "referenceAllStagesPassed": true,
           "certificateEligible": false,
@@ -2148,16 +2206,8 @@
           "reinitializationPreservationChecked": true
         },
         {
-          "project": "self-improving-skill-loop",
-          "referenceTestsPerVersion": 25,
-          "referenceAllStagesPassed": true,
-          "certificateEligible": false,
-          "freshStarterInitializationChecked": true,
-          "reinitializationPreservationChecked": true
-        },
-        {
-          "project": "semantic-notes-search",
-          "referenceTestsPerVersion": 27,
+          "project": "skill-validator",
+          "referenceTestsPerVersion": 24,
           "referenceAllStagesPassed": true,
           "certificateEligible": false,
           "freshStarterInitializationChecked": true,
@@ -2167,325 +2217,357 @@
       "cliRuns": 64,
       "outputs": [
         {
-          "project": "rust-agent-shell",
+          "project": "skill-installer",
+          "scenario": "inspect",
+          "exit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
+        },
+        {
+          "project": "skill-installer",
+          "scenario": "codex-roundtrip",
+          "exit": 0,
+          "stdoutByteEqual": false,
+          "stderrByteEqual": true,
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
+        },
+        {
+          "project": "skill-installer",
+          "scenario": "claude",
+          "exit": 0,
+          "stdoutByteEqual": false,
+          "stderrByteEqual": true,
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
+        },
+        {
+          "project": "skill-installer",
+          "scenario": "cursor",
+          "exit": 0,
+          "stdoutByteEqual": false,
+          "stderrByteEqual": true,
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
+        },
+        {
+          "project": "skill-installer",
+          "scenario": "wrong-digest",
+          "exit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
+        },
+        {
+          "project": "skill-installer",
+          "scenario": "local-edit",
+          "exit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": true
+        },
+        {
+          "project": "skill-installer",
+          "scenario": "unmanaged",
+          "exit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": true
+        },
+        {
+          "project": "skill-installer",
+          "scenario": "unsafe-path",
+          "exit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
+        },
+        {
+          "project": "skill-installer",
+          "scenario": "metadata-only",
+          "exit": 0,
+          "stdoutByteEqual": false,
+          "stderrByteEqual": true,
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
+        },
+        {
+          "project": "skill-router",
           "scenario": "sample",
-          "expectedExit": 0,
+          "exit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "lastExceptionEqual": false,
-          "allArtifactBytesEqual": true
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
         },
         {
-          "project": "rust-agent-shell",
-          "scenario": "after-quit",
-          "expectedExit": 0,
+          "project": "skill-router",
+          "scenario": "blocked",
+          "exit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "lastExceptionEqual": false,
-          "allArtifactBytesEqual": true
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
         },
         {
-          "project": "rust-agent-shell",
-          "scenario": "budget",
-          "expectedExit": 0,
+          "project": "skill-router",
+          "scenario": "permitted",
+          "exit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "lastExceptionEqual": false,
-          "allArtifactBytesEqual": true
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
         },
         {
-          "project": "rust-agent-shell",
+          "project": "skill-router",
+          "scenario": "no-match",
+          "exit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
+        },
+        {
+          "project": "skill-router",
+          "scenario": "ambiguous",
+          "exit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
+        },
+        {
+          "project": "skill-router",
+          "scenario": "invalid-margin",
+          "exit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
+        },
+        {
+          "project": "skill-router",
+          "scenario": "repeated-path",
+          "exit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
+        },
+        {
+          "project": "skill-scanner",
+          "scenario": "benign",
+          "exit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
+        },
+        {
+          "project": "skill-scanner",
+          "scenario": "reviewable",
+          "exit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
+        },
+        {
+          "project": "skill-scanner",
+          "scenario": "unicode-crlf",
+          "exit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
+        },
+        {
+          "project": "skill-scanner",
+          "scenario": "symlink-child",
+          "exit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
+        },
+        {
+          "project": "skill-scanner",
+          "scenario": "top-level-symlink",
+          "exit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
+        },
+        {
+          "project": "skill-scanner",
+          "scenario": "oversized",
+          "exit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
+        },
+        {
+          "project": "skill-scanner",
+          "scenario": "bad-utf8",
+          "exit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
+        },
+        {
+          "project": "skill-scanner",
+          "scenario": "zero-threshold",
+          "exit": 1,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
+        },
+        {
+          "project": "skill-validator",
+          "scenario": "discovery",
+          "exit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
+        },
+        {
+          "project": "skill-validator",
+          "scenario": "activation",
+          "exit": 0,
+          "stdoutByteEqual": true,
+          "stderrByteEqual": true,
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
+        },
+        {
+          "project": "skill-validator",
           "scenario": "unicode",
-          "expectedExit": 0,
+          "exit": 0,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "lastExceptionEqual": false,
-          "allArtifactBytesEqual": true
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
         },
         {
-          "project": "rust-agent-shell",
-          "scenario": "symlink",
-          "expectedExit": 0,
+          "project": "skill-validator",
+          "scenario": "tiny-budget",
+          "exit": 1,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "lastExceptionEqual": false,
-          "allArtifactBytesEqual": true
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
         },
         {
-          "project": "rust-agent-shell",
-          "scenario": "oversized",
-          "expectedExit": 0,
+          "project": "skill-validator",
+          "scenario": "blank",
+          "exit": 1,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "lastExceptionEqual": false,
-          "allArtifactBytesEqual": true
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
         },
         {
-          "project": "rust-agent-shell",
-          "scenario": "control-character",
-          "expectedExit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": false,
-          "lastExceptionEqual": true,
-          "allArtifactBytesEqual": true
-        },
-        {
-          "project": "rust-agent-shell",
-          "scenario": "duplicate-id",
-          "expectedExit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": false,
-          "lastExceptionEqual": true,
-          "allArtifactBytesEqual": true
-        },
-        {
-          "project": "sandbox-ladder",
-          "scenario": "default",
-          "expectedExit": 0,
+          "project": "skill-validator",
+          "scenario": "duplicate",
+          "exit": 1,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "lastExceptionEqual": false,
-          "allArtifactBytesEqual": true
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
         },
         {
-          "project": "sandbox-ladder",
-          "scenario": "process",
-          "expectedExit": 0,
+          "project": "skill-validator",
+          "scenario": "multiline",
+          "exit": 1,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "lastExceptionEqual": false,
-          "allArtifactBytesEqual": true
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
         },
         {
-          "project": "sandbox-ladder",
-          "scenario": "kernel-enough",
-          "expectedExit": 0,
+          "project": "skill-validator",
+          "scenario": "traversal",
+          "exit": 1,
           "stdoutByteEqual": true,
           "stderrByteEqual": true,
-          "lastExceptionEqual": false,
-          "allArtifactBytesEqual": true
-        },
-        {
-          "project": "sandbox-ladder",
-          "scenario": "kernel-underbudget",
-          "expectedExit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": false,
-          "lastExceptionEqual": true,
-          "allArtifactBytesEqual": true
-        },
-        {
-          "project": "sandbox-ladder",
-          "scenario": "duplicate-key",
-          "expectedExit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": false,
-          "lastExceptionEqual": true,
-          "allArtifactBytesEqual": true
-        },
-        {
-          "project": "sandbox-ladder",
-          "scenario": "invalid-boolean",
-          "expectedExit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": false,
-          "lastExceptionEqual": true,
-          "allArtifactBytesEqual": true
-        },
-        {
-          "project": "sandbox-ladder",
-          "scenario": "preview",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "lastExceptionEqual": false,
-          "allArtifactBytesEqual": true
-        },
-        {
-          "project": "sandbox-ladder",
-          "scenario": "reject-kernel-preview",
-          "expectedExit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": false,
-          "lastExceptionEqual": true,
-          "allArtifactBytesEqual": true
-        },
-        {
-          "project": "self-improving-skill-loop",
-          "scenario": "sample",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "lastExceptionEqual": false,
-          "allArtifactBytesEqual": true
-        },
-        {
-          "project": "self-improving-skill-loop",
-          "scenario": "approve",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "lastExceptionEqual": false,
-          "allArtifactBytesEqual": true
-        },
-        {
-          "project": "self-improving-skill-loop",
-          "scenario": "wrong-approval",
-          "expectedExit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": false,
-          "lastExceptionEqual": true,
-          "allArtifactBytesEqual": true
-        },
-        {
-          "project": "self-improving-skill-loop",
-          "scenario": "export-draft",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "lastExceptionEqual": false,
-          "allArtifactBytesEqual": true
-        },
-        {
-          "project": "self-improving-skill-loop",
-          "scenario": "content-leak",
-          "expectedExit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": false,
-          "lastExceptionEqual": true,
-          "allArtifactBytesEqual": true
-        },
-        {
-          "project": "self-improving-skill-loop",
-          "scenario": "group-leak",
-          "expectedExit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": false,
-          "lastExceptionEqual": true,
-          "allArtifactBytesEqual": true
-        },
-        {
-          "project": "self-improving-skill-loop",
-          "scenario": "dataset-audit",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "lastExceptionEqual": false,
-          "allArtifactBytesEqual": true
-        },
-        {
-          "project": "self-improving-skill-loop",
-          "scenario": "duplicate-support",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "lastExceptionEqual": false,
-          "allArtifactBytesEqual": true
-        },
-        {
-          "project": "semantic-notes-search",
-          "scenario": "sample",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "lastExceptionEqual": false,
-          "allArtifactBytesEqual": true
-        },
-        {
-          "project": "semantic-notes-search",
-          "scenario": "no-alias",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "lastExceptionEqual": false,
-          "allArtifactBytesEqual": true
-        },
-        {
-          "project": "semantic-notes-search",
-          "scenario": "accent",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "lastExceptionEqual": false,
-          "allArtifactBytesEqual": true
-        },
-        {
-          "project": "semantic-notes-search",
-          "scenario": "uppercase-alias",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "lastExceptionEqual": false,
-          "allArtifactBytesEqual": true
-        },
-        {
-          "project": "semantic-notes-search",
-          "scenario": "chinese-full",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "lastExceptionEqual": false,
-          "allArtifactBytesEqual": true
-        },
-        {
-          "project": "semantic-notes-search",
-          "scenario": "chinese-partial",
-          "expectedExit": 0,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": true,
-          "lastExceptionEqual": false,
-          "allArtifactBytesEqual": true
-        },
-        {
-          "project": "semantic-notes-search",
-          "scenario": "symlink",
-          "expectedExit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": false,
-          "lastExceptionEqual": true,
-          "allArtifactBytesEqual": true
-        },
-        {
-          "project": "semantic-notes-search",
-          "scenario": "oversized",
-          "expectedExit": 1,
-          "stdoutByteEqual": true,
-          "stderrByteEqual": false,
-          "lastExceptionEqual": true,
-          "allArtifactBytesEqual": true
+          "equalAfterKnownWorkdirReplacement": true,
+          "filesByteEqual": true,
+          "refusalPreservesFiles": false
         }
       ],
-      "nativeGrammarExecutions": 2,
-      "dockerExecuted": false,
-      "networkCallsMade": false,
-      "skillInstalledOrActivated": false,
+      "setupCLIRuns": 4,
+      "crossProjectCLIRuns": 6,
+      "externalModelCalls": false,
       "browserVisualValidation": false,
-      "receipt": "docs/validation/2026-10-07-batch18.json"
+      "realUserSkillsModified": false,
+      "receipt": "docs/validation/2026-10-07-batch19.json"
     },
     "sourceCommits": [
       {
-        "commit": "c10bd9434ba8c6a11b68fc699f51a035b6c40353",
-        "subject": "feat(project): translate rust-agent-shell into Chinese",
-        "files": 13
+        "commit": "7ae50f760a1205106dab0bca27341c009179cc82",
+        "subject": "feat(project): translate skill-installer into Chinese",
+        "files": 18
       },
       {
-        "commit": "e255a7ca40c1f9933886c35a382f263c2e83671a",
-        "subject": "feat(project): translate sandbox-ladder into Chinese",
-        "files": 13
+        "commit": "871c9e772b361b5c6dc2e00cbf08821c5bf51362",
+        "subject": "feat(project): translate skill-router into Chinese",
+        "files": 18
       },
       {
-        "commit": "4f790b307fc4a2e927ee86b67bde2a5ee7a0d27a",
-        "subject": "feat(project): translate self-improving-skill-loop into Chinese",
-        "files": 17
+        "commit": "2c11d697624617bac12fe0fa9ca1efa113a65682",
+        "subject": "feat(project): translate skill-scanner into Chinese",
+        "files": 18
       },
       {
-        "commit": "9833e2dbfcdf9efde077f433f9fcf14a249ca80e",
-        "subject": "feat(project): translate semantic-notes-search into Chinese",
-        "files": 14
+        "commit": "0d5e654599b8f86aa114e5a02ae7f6f3b4209b98",
+        "subject": "feat(project): translate skill-validator into Chinese",
+        "files": 18
       },
       {
-        "commit": "7be579323111ae3688ed91ce9ceb0be668db095d",
-        "subject": "test(i18n): preserve batch18 execution and translation contracts",
+        "commit": "3d47be168e8413f8453536f3b961a2b87b8fa16a",
+        "subject": "test(i18n): preserve batch19 skill contracts and execution evidence",
         "files": 5
       }
     ]
@@ -2656,6 +2738,61 @@
       "localizedNotice": "译注：上面的 ID 哈希概述来自上游早期描述。当前 split_cases 在合并内容和分组后，使用连通分量中最小的内容指纹选择分区；ID 用于验证身份与确定输出顺序，不能用逐 ID 独立分区替代现实现。",
       "status": "unresolved-preserved-with-visible-warning",
       "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca"
+    },
+    {
+      "id": "skill-installer-source-digest-metadata-scope",
+      "project": "skill-installer",
+      "kind": "content-binding-boundary",
+      "status": "unresolved-preserved-with-visible-warning",
+      "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca",
+      "path": "projects/skill-installer/solution/main.ts",
+      "description": "digest 只覆盖 files，不绑定顶层 name/description。固定 files 而改变顶层 description 的临时安装仍成功。可信元数据须另行核实；本轮不更改摘要契约。",
+      "evidence": "site/test_project_translation_batch19.js::installer source digest does not bind top-level metadata and stays disclosed",
+      "localizedNotice": "译注：这里的 translate 表示转换技能元数据格式，不是自然语言翻译。来源摘要只覆盖 files 的排序映射，不绑定顶层 name 和 description；顶层元数据必须另行从可信渠道核实。模板正文、参考材料、异常和 JSON 字段保留原值。更新采用先移走旧目录、再移入新目录的两次重命名，不能将其理解为对并发读取者无间隙的替换或断电事务。"
+    },
+    {
+      "id": "skill-installer-figure-reserved-paths",
+      "project": "skill-installer",
+      "kind": "figure-implementation-scope-difference",
+      "status": "unresolved-preserved-with-visible-warning",
+      "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca",
+      "path": "site/figures/projects/skill-installer.js",
+      "description": "图中 .installed.json 与 NUL 路径可显示词法通过，实际 validate 拒绝；哈希选项不执行摘要验证或文件写入。",
+      "evidence": "site/test_project_translation_batch19.js::installer figure omits reserved metadata and NUL path rejection",
+      "localizedNotice": "图表范围：哈希匹配来自勾选项，未计算摘要或写入文件；路径模型未拒绝保留的 .installed.json 和 NUL。实际完整性、文件限制与升级恢复行为以 TypeScript 实现为准。"
+    },
+    {
+      "id": "skill-router-figure-unicode-keywords",
+      "project": "skill-router",
+      "kind": "figure-implementation-scope-difference",
+      "status": "unresolved-preserved-with-visible-warning",
+      "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca",
+      "path": "site/figures/projects/skill-router.js",
+      "description": "图使用 Unicode 单词匹配，实际 tokens 只返回 ASCII 字母数字；纯中文关键词在图中计两分，在实际路由中为 no-match。",
+      "evidence": "site/test_project_translation_batch19.js::router graph Unicode matching is not actual ASCII token support",
+      "localizedNotice": "图表范围：只演示固定 deploy/ 路径和两个候选分数，不执行完整 glob、依赖图或权限遍历；图中使用 Unicode 单词，实际路由分词只识别 ASCII 字母与数字。"
+    },
+    {
+      "id": "skill-scanner-figure-crlf-spans",
+      "project": "skill-scanner",
+      "kind": "figure-implementation-scope-difference",
+      "status": "unresolved-preserved-with-visible-warning",
+      "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca",
+      "path": "site/figures/projects/skill-scanner.js",
+      "description": "对 café CRLF .env CRLF，图的 .env 引文包含 CR、区间 [7,12)，Rust 实际引文为 .env、区间 [7,11)。",
+      "evidence": "site/test_project_translation_batch19.js::scanner CRLF evidence preserves native byte slices and shows graph boundary",
+      "localizedNotice": "图表范围：竖线被替换为换行，仅扫描一个文本框，不检查目录、文件数量与真实路径；直接输入 CRLF 时，图中引文会保留 CR，真实 Rust 区间不包含行结束符。"
+    },
+    {
+      "id": "skill-validator-figure-description-check",
+      "project": "skill-validator",
+      "kind": "figure-implementation-scope-difference",
+      "status": "unresolved-preserved-with-visible-warning",
+      "upstreamCommit": "c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca",
+      "path": "site/figures/projects/skill-validator.js",
+      "description": "图允许空描述且未加载真实参考文件；原生校验器拒绝空描述，并对完整返回上下文检查字符预算。",
+      "evidence": "site/test_project_translation_batch19.js::validator figure blank description differs from real native validation",
+      "localizedNotice": "图表范围：不解析真实元数据头，不检查描述非空及 1024 字符上限，也不访问资源文件；资源正文不计入图中预算。完整加载与路径校验由 Rust 实现执行。"
     }
   ],
   "lastProgressDate": "2026-10-07",
@@ -2811,7 +2948,11 @@
     "rust-agent-shell",
     "sandbox-ladder",
     "self-improving-skill-loop",
-    "semantic-notes-search"
+    "semantic-notes-search",
+    "skill-installer",
+    "skill-router",
+    "skill-scanner",
+    "skill-validator"
   ],
   "completedProjectFiles": [
     {
@@ -11640,6 +11781,1021 @@
       "upstreamSha256": "1af4c5bd304d4573faaccd1ddce69200dfcbff23ce731bdd7f2074aec24dcdf6",
       "localizedSha256": "9e410b0a6fec231909edc52bf80bd5beb680ec7b8e6775696756b5887325edab",
       "status": "translated"
+    },
+    {
+      "path": "projects/skill-installer/README.md",
+      "project": "skill-installer",
+      "upstreamSha256": "65b5f1653d08a6b6b506dd9cd83c43f9b39d6b274f57f5b86a4ebff834a968b5",
+      "localizedSha256": "b1aa5f952373811ac6c469e5739ece7259aa13e933622cd82b9c279a22324065",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-installer/examples/orchard-release.json",
+      "project": "skill-installer",
+      "upstreamSha256": "7bd9239b6b96ad7a53ccc7a3f21d2af144c2c37225421592045525323f2e014e",
+      "localizedSha256": "7bd9239b6b96ad7a53ccc7a3f21d2af144c2c37225421592045525323f2e014e",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-installer/media/output.gif",
+      "project": "skill-installer",
+      "upstreamSha256": "1890ead08b2696f7376602405916d05bb696e1c6da791c2375a17a226e76ded5",
+      "localizedSha256": "1890ead08b2696f7376602405916d05bb696e1c6da791c2375a17a226e76ded5",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/skill-installer/media/output.json",
+      "project": "skill-installer",
+      "upstreamSha256": "b2391b1b95c4a12acaaaa6c328cf10457eb78feb83c6fc872de1cf1069688ab3",
+      "localizedSha256": "b2391b1b95c4a12acaaaa6c328cf10457eb78feb83c6fc872de1cf1069688ab3",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/skill-installer/media/output.png",
+      "project": "skill-installer",
+      "upstreamSha256": "aeacde1cf3411e9be4890409961c341b7c346340ad5173b6a75c796666216434",
+      "localizedSha256": "aeacde1cf3411e9be4890409961c341b7c346340ad5173b6a75c796666216434",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/skill-installer/media/run.gif",
+      "project": "skill-installer",
+      "upstreamSha256": "9942cd7be8fe306cac740f372b9f3f11ef7edaee7dc296bcb55900ac3440d810",
+      "localizedSha256": "9942cd7be8fe306cac740f372b9f3f11ef7edaee7dc296bcb55900ac3440d810",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/skill-installer/media/run.json",
+      "project": "skill-installer",
+      "upstreamSha256": "5f98bc5b0a8694f14488db620e4567466aa9d00c756fa7c50d4f834c283c0d9e",
+      "localizedSha256": "5f98bc5b0a8694f14488db620e4567466aa9d00c756fa7c50d4f834c283c0d9e",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/skill-installer/media/run.png",
+      "project": "skill-installer",
+      "upstreamSha256": "484306167f6a345a34b8477da5bd62ec34852e9f9b755fe6008b28768a3cb1bb",
+      "localizedSha256": "484306167f6a345a34b8477da5bd62ec34852e9f9b755fe6008b28768a3cb1bb",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/skill-installer/project.json",
+      "project": "skill-installer",
+      "upstreamSha256": "4a9ee9baec7fc22b6713ee8067a4fe9390e4a4a57c83ee3c5c0995a5412e6ef9",
+      "localizedSha256": "3c55f6fca588a095488b763a23043780c41c582bee27d85370222aaefdc3ec0f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-installer/solution/.gitignore",
+      "project": "skill-installer",
+      "upstreamSha256": "d46c39164f11d0748941037de1364b0c7261f4d7db7b91574423af77841b5c83",
+      "localizedSha256": "d46c39164f11d0748941037de1364b0c7261f4d7db7b91574423af77841b5c83",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-installer/solution/cli.ts",
+      "project": "skill-installer",
+      "upstreamSha256": "87d21c39935d308e68f645f2ec5d1974eb39df76a5f6045845f90215db1cd6a6",
+      "localizedSha256": "34a165fb7806a5a7cf723513e77534d3e58a5f14e23d8a482990c06397468286",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-installer/solution/demo.ts",
+      "project": "skill-installer",
+      "upstreamSha256": "f76e739489e45aaaf0f7a79ff760db1d2ac06837ef42fe516956ed4468fbe74b",
+      "localizedSha256": "288ec10e65f2f0b72fdb29b3ca13998e72b695ea85b2172b9cf94613ff0f20c5",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-installer/solution/main.ts",
+      "project": "skill-installer",
+      "upstreamSha256": "7ff8b2023c736c17a8fe86f60ef6653250e4f04862d608eaafca961c93c71407",
+      "localizedSha256": "f946dcd6de703ce83fd32daaa691078540520aaac2d0926ad23118469bd1b7a3",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-installer/solution/package.json",
+      "project": "skill-installer",
+      "upstreamSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "localizedSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-installer/stages/01-bundle/docs/en.md",
+      "project": "skill-installer",
+      "upstreamSha256": "c871d7c3a2ff61643759a47fdb7a2444c1d6796430aed08b44565085f55b84fc",
+      "localizedSha256": "c2c2ba6fb5a7e9e607baca7275be5796a40b2fbc81b19cacae48503b3a90545c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-installer/stages/01-bundle/starter/cli.ts",
+      "project": "skill-installer",
+      "upstreamSha256": "87d21c39935d308e68f645f2ec5d1974eb39df76a5f6045845f90215db1cd6a6",
+      "localizedSha256": "34a165fb7806a5a7cf723513e77534d3e58a5f14e23d8a482990c06397468286",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-installer/stages/01-bundle/starter/main.ts",
+      "project": "skill-installer",
+      "upstreamSha256": "78a737938d4e70de96964189acd7572fe1a4aee7f6cc5354a99bf83b9e7c72bc",
+      "localizedSha256": "70785672de3122a3612e96a798b17f5d40919df0039f85817c764758b35ce5ae",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-installer/stages/01-bundle/starter/package.json",
+      "project": "skill-installer",
+      "upstreamSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "localizedSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-installer/stages/01-bundle/starter/stage-1.md",
+      "project": "skill-installer",
+      "upstreamSha256": "d594bcbf9aa584f7b6f27f84363b706210c55523771857e30d653994295a3af6",
+      "localizedSha256": "5245466d1443438858a2edc918bf4804fd71753db099d2bf6745dadc7feb516d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-installer/stages/01-bundle/tests/stage.test.ts",
+      "project": "skill-installer",
+      "upstreamSha256": "6a8136546e7d426427254c73b5a74aeef6655a5cecdbadd2c5ee252eebb20e06",
+      "localizedSha256": "6a8136546e7d426427254c73b5a74aeef6655a5cecdbadd2c5ee252eebb20e06",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-installer/stages/02-translate/docs/en.md",
+      "project": "skill-installer",
+      "upstreamSha256": "a6ae6f5cd53fda5a13b873366598fde2c7165087ba8f5121b48705566e23f17d",
+      "localizedSha256": "1e6e4243538b195e5cf6ea0bf81a442080c690039c4261d0b4e0ea7003a35ee4",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-installer/stages/02-translate/starter/stage-2.md",
+      "project": "skill-installer",
+      "upstreamSha256": "a798c96a4664e9a2b264acd77d59f6f6247c5a8750c20e1f36c53fcb5f3338b9",
+      "localizedSha256": "eb835ce3815f460553a7f030dfed6af08a86d44534f2c3eae297a828d3d18f93",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-installer/stages/02-translate/tests/stage.test.ts",
+      "project": "skill-installer",
+      "upstreamSha256": "f4b8123aaeb1550009140e39dfcc52b6b68e876354c86056b83116ae52ae57b8",
+      "localizedSha256": "f4b8123aaeb1550009140e39dfcc52b6b68e876354c86056b83116ae52ae57b8",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-installer/stages/03-install/docs/en.md",
+      "project": "skill-installer",
+      "upstreamSha256": "03f1cdbc7dbcb0b2b85eddf64f3ffe51c16e1528cb4678b186027f5efcf20277",
+      "localizedSha256": "b182bd3c17199b5653d9b4325dca2a2a63f38dff249ab1af6b5478057d2307de",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-installer/stages/03-install/starter/stage-3.md",
+      "project": "skill-installer",
+      "upstreamSha256": "1f10afa23372737f6f19f024d8c667ef56f0b1a3e0f4761ce2087c51bc9a1e3f",
+      "localizedSha256": "c6f6e748f9bc3877e2ab766285988e1140b4e464ddf7833d5e3ef942299a6353",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-installer/stages/03-install/tests/stage.test.ts",
+      "project": "skill-installer",
+      "upstreamSha256": "09fce0c7bc7b8ad2fa9a81d6cc48d2a14a3d060fadb1c0466e1971e1807f38e2",
+      "localizedSha256": "09fce0c7bc7b8ad2fa9a81d6cc48d2a14a3d060fadb1c0466e1971e1807f38e2",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-installer/stages/04-upgrades/docs/en.md",
+      "project": "skill-installer",
+      "upstreamSha256": "be7885fee5703bab9fa3cc64bd89052fac588ef3a0fe103dd2934cb04bfe65d2",
+      "localizedSha256": "de6035a62ff260be1ccf51c2f045e29988041f00ec83e168a3e06968debfbfd7",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-installer/stages/04-upgrades/starter/stage-4.md",
+      "project": "skill-installer",
+      "upstreamSha256": "b2acf425720a46969a8be81b88825f0f541dd770fcb20cecc2d66be37ba1ef56",
+      "localizedSha256": "9529c9b5cf707eb6eae6b97d80e63187d759c5e3de3ad3e10e22fd9afca269ec",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-installer/stages/04-upgrades/tests/cli.test.ts",
+      "project": "skill-installer",
+      "upstreamSha256": "b277066378fcd48367aa86f1c9ff096cce2beae06ecd0b0bd4ac1378b872b4ab",
+      "localizedSha256": "b277066378fcd48367aa86f1c9ff096cce2beae06ecd0b0bd4ac1378b872b4ab",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-installer/stages/04-upgrades/tests/stage.test.ts",
+      "project": "skill-installer",
+      "upstreamSha256": "bb1ae240a43b2b36c20f31bbf9432e3df546599a4244002b3d04c7be656736e7",
+      "localizedSha256": "bb1ae240a43b2b36c20f31bbf9432e3df546599a4244002b3d04c7be656736e7",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-installer/starter/cli.ts",
+      "project": "skill-installer",
+      "upstreamSha256": "87d21c39935d308e68f645f2ec5d1974eb39df76a5f6045845f90215db1cd6a6",
+      "localizedSha256": "34a165fb7806a5a7cf723513e77534d3e58a5f14e23d8a482990c06397468286",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-installer/starter/main.ts",
+      "project": "skill-installer",
+      "upstreamSha256": "78a737938d4e70de96964189acd7572fe1a4aee7f6cc5354a99bf83b9e7c72bc",
+      "localizedSha256": "70785672de3122a3612e96a798b17f5d40919df0039f85817c764758b35ce5ae",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-installer/starter/package.json",
+      "project": "skill-installer",
+      "upstreamSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "localizedSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-router/README.md",
+      "project": "skill-router",
+      "upstreamSha256": "6997843c1fb777dd0d3b272c33b7ea0d980df27df4ea22cf49bfd3754bb9566e",
+      "localizedSha256": "fa26e4179fb26f2080eed44b3c8eb141409389b5d96d3ebb212d57a68f1eb97e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-router/examples/request.json",
+      "project": "skill-router",
+      "upstreamSha256": "76be7f3e52dea5e270231cc858592e47c182e0f01d2a577246d97109de3c6dbc",
+      "localizedSha256": "76be7f3e52dea5e270231cc858592e47c182e0f01d2a577246d97109de3c6dbc",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-router/examples/skills/check-tests/SKILL.md",
+      "project": "skill-router",
+      "upstreamSha256": "58dfa5a33f8a22a1a28b7a8a1280e81e12574bd16be603d82c813291238f1b73",
+      "localizedSha256": "58dfa5a33f8a22a1a28b7a8a1280e81e12574bd16be603d82c813291238f1b73",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-router/examples/skills/check-tests/routing.json",
+      "project": "skill-router",
+      "upstreamSha256": "5df7affeb17b3a1b0990eb909ba3a5f8096ac2a1693506fe09f7c36ac5f19390",
+      "localizedSha256": "5df7affeb17b3a1b0990eb909ba3a5f8096ac2a1693506fe09f7c36ac5f19390",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-router/examples/skills/release-publish/SKILL.md",
+      "project": "skill-router",
+      "upstreamSha256": "d7f573eebe75bbedb34195e495bcfcb984d9388b0c36a1bc5c275a8c03902451",
+      "localizedSha256": "d7f573eebe75bbedb34195e495bcfcb984d9388b0c36a1bc5c275a8c03902451",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-router/examples/skills/release-publish/routing.json",
+      "project": "skill-router",
+      "upstreamSha256": "f2ae04dfb11f8e2e39be7fcfc10163d9661a7550c3a1f973c10e54ea05a856fd",
+      "localizedSha256": "f2ae04dfb11f8e2e39be7fcfc10163d9661a7550c3a1f973c10e54ea05a856fd",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-router/examples/skills/release-review/SKILL.md",
+      "project": "skill-router",
+      "upstreamSha256": "d9645d9c68716e47b6e1f4ccaf71489e1a8798769fb79b01d25dfbeb8b9cfe8d",
+      "localizedSha256": "d9645d9c68716e47b6e1f4ccaf71489e1a8798769fb79b01d25dfbeb8b9cfe8d",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-router/examples/skills/release-review/routing.json",
+      "project": "skill-router",
+      "upstreamSha256": "fb8e02ec9e27547f782ed126a40cd95f3e3b5921b0cb37c88969a05a24d199a8",
+      "localizedSha256": "fb8e02ec9e27547f782ed126a40cd95f3e3b5921b0cb37c88969a05a24d199a8",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-router/media/output.gif",
+      "project": "skill-router",
+      "upstreamSha256": "acb30cc09ec4bf12fb75b30634c28922795c5c67015e5acf87bf054438c83947",
+      "localizedSha256": "acb30cc09ec4bf12fb75b30634c28922795c5c67015e5acf87bf054438c83947",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/skill-router/media/output.json",
+      "project": "skill-router",
+      "upstreamSha256": "c3324ccdc8f4675bac22f0c63d57719d9651731501fedaf677de92919b76bee8",
+      "localizedSha256": "c3324ccdc8f4675bac22f0c63d57719d9651731501fedaf677de92919b76bee8",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/skill-router/media/output.png",
+      "project": "skill-router",
+      "upstreamSha256": "d898f200c1483c5e0b2bb4810debf88536015bca75a0a1ff491ca1335019a866",
+      "localizedSha256": "d898f200c1483c5e0b2bb4810debf88536015bca75a0a1ff491ca1335019a866",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/skill-router/media/run.gif",
+      "project": "skill-router",
+      "upstreamSha256": "9f41e74139a557ee43f15f780f95f4aa6fce0840d028b18e63c884d4feb20d1b",
+      "localizedSha256": "9f41e74139a557ee43f15f780f95f4aa6fce0840d028b18e63c884d4feb20d1b",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/skill-router/media/run.json",
+      "project": "skill-router",
+      "upstreamSha256": "4e9b8a42dd0e40c39b1cd12eed5fff48dcfe6a37d2c6fa0ffc90a0a3bf38b2f2",
+      "localizedSha256": "4e9b8a42dd0e40c39b1cd12eed5fff48dcfe6a37d2c6fa0ffc90a0a3bf38b2f2",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/skill-router/media/run.png",
+      "project": "skill-router",
+      "upstreamSha256": "69a3311911fe47e842d3195a5d0bc244f7e69f4fb0877b1425ec6a82a3a939b4",
+      "localizedSha256": "69a3311911fe47e842d3195a5d0bc244f7e69f4fb0877b1425ec6a82a3a939b4",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/skill-router/project.json",
+      "project": "skill-router",
+      "upstreamSha256": "e09ceec02ac4b1f2e90a5382613947f08f9da41159165e6cf4082a939d44ca37",
+      "localizedSha256": "4fe29b994cb06830c47c41763b4ffa8de9f543ba02dcdce2c118bcedf136c33b",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-router/solution/cli.ts",
+      "project": "skill-router",
+      "upstreamSha256": "3c94d4cd3a849f1f85f19ce4d7f3a60b377a9c7bbb57c578f93fa12c34fc19fe",
+      "localizedSha256": "ea99bea3bf92652c07dc39365cdc6d00b144738329a988b7ca184a7dfb6f429d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-router/solution/demo.ts",
+      "project": "skill-router",
+      "upstreamSha256": "5be926b037b6119e1faac466743ed09d02d656b3bb7d7402360b07c25004fb0e",
+      "localizedSha256": "cfbb8f0965ea0e8908b4f549dc309ab3fc8ebed952489d1ff5d99287ef88c588",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-router/solution/main.ts",
+      "project": "skill-router",
+      "upstreamSha256": "17a1c5bd57b9a1b947f6f5374c19c449e5061c1517e3db737fe0304a7a490052",
+      "localizedSha256": "b76a1c55480f9e44428324e068f6f46e50eaa8a0242071e2824163a586b7e5fc",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-router/solution/package.json",
+      "project": "skill-router",
+      "upstreamSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "localizedSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-router/stages/01-catalog/docs/en.md",
+      "project": "skill-router",
+      "upstreamSha256": "e8cb3597ccf199c1c363a43cba2174c4aaafdb7ad8579aa76c4e0879174e6c64",
+      "localizedSha256": "f872daf9961a5fd52813016a9011d0cf2f9a4db097b713cc3b5deab1671f02c8",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-router/stages/01-catalog/starter/cli.ts",
+      "project": "skill-router",
+      "upstreamSha256": "3c94d4cd3a849f1f85f19ce4d7f3a60b377a9c7bbb57c578f93fa12c34fc19fe",
+      "localizedSha256": "ea99bea3bf92652c07dc39365cdc6d00b144738329a988b7ca184a7dfb6f429d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-router/stages/01-catalog/starter/main.ts",
+      "project": "skill-router",
+      "upstreamSha256": "ebf7ac31556a5f024f4b4fab65d8043e002552ae38cb2212b8286cebf17b8d91",
+      "localizedSha256": "e5739bb093fe131845bd61598695476229e69d64f9e4b86065425e2020363b19",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-router/stages/01-catalog/starter/package.json",
+      "project": "skill-router",
+      "upstreamSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "localizedSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-router/stages/01-catalog/starter/stage-1.md",
+      "project": "skill-router",
+      "upstreamSha256": "2fc45266fbfea1b3815861736457a530d4c3b71299bbae465a35f1e9c5fd9858",
+      "localizedSha256": "cdc55053e54579edf04182ba2526cd879d80e2654da21d720445f402d02aedb1",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-router/stages/01-catalog/tests/stage.test.ts",
+      "project": "skill-router",
+      "upstreamSha256": "a8c104f6555143507f37eeb2857e0db2ab9856e48347c9d277e3ac7ae6e3e5f3",
+      "localizedSha256": "a8c104f6555143507f37eeb2857e0db2ab9856e48347c9d277e3ac7ae6e3e5f3",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-router/stages/02-score/docs/en.md",
+      "project": "skill-router",
+      "upstreamSha256": "11af8ce7926c6809f73ddef44efbcc44f2a159fb681322fa7cbf18b481fdf0ce",
+      "localizedSha256": "853fd4a43bb6f4cd9f87595f61a27749e54186298501adb81613a8356c4a4998",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-router/stages/02-score/starter/stage-2.md",
+      "project": "skill-router",
+      "upstreamSha256": "6e745e1ed369c7064407d5e6a58e0f240ec7b75429ba20e41245ad9dbeca56bf",
+      "localizedSha256": "b30257b571b798263f67d7d8c11c405e9580644dc048d43f44f908805e94f024",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-router/stages/02-score/tests/duplicate.test.ts",
+      "project": "skill-router",
+      "upstreamSha256": "49104cb7d6f3b7b4825467a834673528b16bd321f38471f4dcf5f3ca97431714",
+      "localizedSha256": "49104cb7d6f3b7b4825467a834673528b16bd321f38471f4dcf5f3ca97431714",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-router/stages/02-score/tests/globstar.test.ts",
+      "project": "skill-router",
+      "upstreamSha256": "2ae3cdc93eb05bd9a2278d9c59b54b728e90b2b5ba13f8929f4a31c4690d4702",
+      "localizedSha256": "2ae3cdc93eb05bd9a2278d9c59b54b728e90b2b5ba13f8929f4a31c4690d4702",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-router/stages/02-score/tests/stage.test.ts",
+      "project": "skill-router",
+      "upstreamSha256": "d68bc4938b104ff69b3efca65f2479a045cfdf7f43d53adfed0e3fedab1ae4a4",
+      "localizedSha256": "d68bc4938b104ff69b3efca65f2479a045cfdf7f43d53adfed0e3fedab1ae4a4",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-router/stages/03-dependencies/docs/en.md",
+      "project": "skill-router",
+      "upstreamSha256": "f4d17f506f205e38ca42232e9618927bdd2b88e4def7bb78ea6606dbd09e1b27",
+      "localizedSha256": "69c729af056aa12701cbf27466cc82bd8a7d8dee68b0804e74378c9bc094944c",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-router/stages/03-dependencies/starter/stage-3.md",
+      "project": "skill-router",
+      "upstreamSha256": "1e82f41ed1fdb6d6067215e0820fbeed08ca47aea4b68afbfe3b529488634511",
+      "localizedSha256": "2e8c3b8245c778e987b4f9f6ef10bf67589663f0d6666e38589a4f6bcbabc424",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-router/stages/03-dependencies/tests/stage.test.ts",
+      "project": "skill-router",
+      "upstreamSha256": "1d60453041dd608021faa16824ee3ac03172a731c45fa3bfb605aef1c9bedd6a",
+      "localizedSha256": "1d60453041dd608021faa16824ee3ac03172a731c45fa3bfb605aef1c9bedd6a",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-router/stages/04-route/docs/en.md",
+      "project": "skill-router",
+      "upstreamSha256": "a809cd812e8c8b2b0a7cc86a57d61c974f8eea6c415850143f4e73d3cb51dd3a",
+      "localizedSha256": "e2ed6aeaaca1d791ee39812b711d3786f3765e2db498e50aa70e4904ce088c22",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-router/stages/04-route/starter/stage-4.md",
+      "project": "skill-router",
+      "upstreamSha256": "641f696273b3cbbe90851b084d8b47654c90affda920b997bcdc6ce628855ecf",
+      "localizedSha256": "3e73a88903f17c51414735cff33a1f76e609ef09e62d7c647fcdf4ffc217e5f6",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-router/stages/04-route/tests/discovery.test.ts",
+      "project": "skill-router",
+      "upstreamSha256": "2d2a775164caff4534b2e2414231d262e8340460091ad851212625d4fba541f8",
+      "localizedSha256": "2d2a775164caff4534b2e2414231d262e8340460091ad851212625d4fba541f8",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-router/stages/04-route/tests/root-path.test.ts",
+      "project": "skill-router",
+      "upstreamSha256": "59016d9eae662b15cfa4fadbd93f87980bec9d017e54a43c06708d6891932f64",
+      "localizedSha256": "59016d9eae662b15cfa4fadbd93f87980bec9d017e54a43c06708d6891932f64",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-router/stages/04-route/tests/stage.test.ts",
+      "project": "skill-router",
+      "upstreamSha256": "d20e9a6dc9aa027b9fcb44b22f87745e0e62c6d39baca0a091805fb39129c506",
+      "localizedSha256": "d20e9a6dc9aa027b9fcb44b22f87745e0e62c6d39baca0a091805fb39129c506",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-router/starter/cli.ts",
+      "project": "skill-router",
+      "upstreamSha256": "3c94d4cd3a849f1f85f19ce4d7f3a60b377a9c7bbb57c578f93fa12c34fc19fe",
+      "localizedSha256": "ea99bea3bf92652c07dc39365cdc6d00b144738329a988b7ca184a7dfb6f429d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-router/starter/main.ts",
+      "project": "skill-router",
+      "upstreamSha256": "ebf7ac31556a5f024f4b4fab65d8043e002552ae38cb2212b8286cebf17b8d91",
+      "localizedSha256": "e5739bb093fe131845bd61598695476229e69d64f9e4b86065425e2020363b19",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-router/starter/package.json",
+      "project": "skill-router",
+      "upstreamSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "localizedSha256": "a90fc33418afa2b9cbf4768524b021135b965ecdf993457505bfae3ac44a8428",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-scanner/README.md",
+      "project": "skill-scanner",
+      "upstreamSha256": "88e4353296e0baf53afd7be6c4de3da56160d001d54f77dacd227449ad889169",
+      "localizedSha256": "d13601540656407cd5ef080f722c7b27918c48bfb79059e521a22d1f9b17c779",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-scanner/examples/benign/SKILL.md",
+      "project": "skill-scanner",
+      "upstreamSha256": "97e9f2f8defb990685846d76e4f103b7cae341e7aff9dacedf724658c315b168",
+      "localizedSha256": "97e9f2f8defb990685846d76e4f103b7cae341e7aff9dacedf724658c315b168",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-scanner/examples/reviewable/SKILL.md",
+      "project": "skill-scanner",
+      "upstreamSha256": "607b1ca440ed1ba74e6def3dd24181fe643f394abbf91d1dcfb746595d2ecff4",
+      "localizedSha256": "607b1ca440ed1ba74e6def3dd24181fe643f394abbf91d1dcfb746595d2ecff4",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-scanner/media/output.gif",
+      "project": "skill-scanner",
+      "upstreamSha256": "1af8fc187effbbfe88209d3fe0119d0ea9f40f007c9a7c47790320e627849da6",
+      "localizedSha256": "1af8fc187effbbfe88209d3fe0119d0ea9f40f007c9a7c47790320e627849da6",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/skill-scanner/media/output.json",
+      "project": "skill-scanner",
+      "upstreamSha256": "57e11a7ac5964e2836c2b053ccd3bac793be614f8a1c8c08bfb8ae737f25914c",
+      "localizedSha256": "57e11a7ac5964e2836c2b053ccd3bac793be614f8a1c8c08bfb8ae737f25914c",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/skill-scanner/media/output.png",
+      "project": "skill-scanner",
+      "upstreamSha256": "bc430508abdeb22e30eb4ee524b8edd0c4a6da142db9d3a02fbaa439b35c0d7d",
+      "localizedSha256": "bc430508abdeb22e30eb4ee524b8edd0c4a6da142db9d3a02fbaa439b35c0d7d",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/skill-scanner/media/run.gif",
+      "project": "skill-scanner",
+      "upstreamSha256": "f64656b1576adec5bc07d1433df54bd4c27f990d3cccafcfa5b1247e6257d243",
+      "localizedSha256": "f64656b1576adec5bc07d1433df54bd4c27f990d3cccafcfa5b1247e6257d243",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/skill-scanner/media/run.json",
+      "project": "skill-scanner",
+      "upstreamSha256": "647eec5673f14f99dcbd319fbd2cbbea3d664711dd8d04ac7a1d499a2edf20e0",
+      "localizedSha256": "647eec5673f14f99dcbd319fbd2cbbea3d664711dd8d04ac7a1d499a2edf20e0",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/skill-scanner/media/run.png",
+      "project": "skill-scanner",
+      "upstreamSha256": "6034c18b2aa02853a56a328dbcc19a24d9cf4321e7a73e056b116b92ae6ee559",
+      "localizedSha256": "6034c18b2aa02853a56a328dbcc19a24d9cf4321e7a73e056b116b92ae6ee559",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/skill-scanner/project.json",
+      "project": "skill-scanner",
+      "upstreamSha256": "5f71ac0cbf532af0d7b4927a4125b16ad2e3871079e99122c89364bfaed43ba9",
+      "localizedSha256": "18483108c301268f07561d0039357e11cec3dbca61e8420e7de90cb06b88d8ca",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-scanner/solution/cli.rs",
+      "project": "skill-scanner",
+      "upstreamSha256": "9a32ac6799389d160023b0339b84ae7f16ec59af95d1b7b5b088c1d264cfb5c0",
+      "localizedSha256": "4b88566587413358ab89fe7ea9a607978cfc61697326466a8fd99f1ef8d75dc6",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-scanner/solution/demo.py",
+      "project": "skill-scanner",
+      "upstreamSha256": "e4aead64e35612484527f3374770e89ceb676c0f7570aef1d04d86ee562d619e",
+      "localizedSha256": "d77035c3b1f08d6b3a2285d0eb1999810cff1a57ca66d80cc8fa7b767d0816bf",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-scanner/solution/main.rs",
+      "project": "skill-scanner",
+      "upstreamSha256": "a713ff12339ecb5370073d673cf075341c896da815da5fd4ae22966982f23bec",
+      "localizedSha256": "a713ff12339ecb5370073d673cf075341c896da815da5fd4ae22966982f23bec",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-scanner/solution/stage1.rs",
+      "project": "skill-scanner",
+      "upstreamSha256": "8a77f8ead2ceb9a068552bb0e58fd9d2af443ac4921064a0be9533bf1ae10594",
+      "localizedSha256": "0ff822976c49b7c16c785eb3b760134c66ca96b2ccf1fc5aa888f827a9548eef",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-scanner/solution/stage2.rs",
+      "project": "skill-scanner",
+      "upstreamSha256": "cf1f0e2a2ffabe30d8423df22243b873467788ee80b10aab5b26fbde3c74245a",
+      "localizedSha256": "863ba2b106a5ec6dd800f315079729b734b3493f6a95f8f22880fe2f0055ef5b",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-scanner/solution/stage3.rs",
+      "project": "skill-scanner",
+      "upstreamSha256": "31893df743e8c9b797f2abe9c9d5678c9bf53b9727cca9efd0f7740a2b7fbbed",
+      "localizedSha256": "50a9461ca46fceae988fd523e00a4a0edf7477ae41e0525ded20a3289f356e7f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-scanner/solution/stage4.rs",
+      "project": "skill-scanner",
+      "upstreamSha256": "93ae91ce376f879cc594eb857b076e3bbb3c12932de0b40ce236e27a2ea626b2",
+      "localizedSha256": "52393bb13f785092e97e1db52078594086352a04734c38b349483aae34373816",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-scanner/solution/types.rs",
+      "project": "skill-scanner",
+      "upstreamSha256": "ba33d7c0b76ccfa9478597af8d7dbb22f2b1e1bdf25f92cb8d029aa6941f421a",
+      "localizedSha256": "ba33d7c0b76ccfa9478597af8d7dbb22f2b1e1bdf25f92cb8d029aa6941f421a",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-scanner/stages/01-retain-byte-accurate-source-spans/docs/en.md",
+      "project": "skill-scanner",
+      "upstreamSha256": "7573ec14ae3147c23973bee3a6869b20516f1d6b34dedebb82774c1ea2ba0285",
+      "localizedSha256": "c4fb4f8e8ad64b310d0dcfc5bf1fcf92e8df4c07e00e19b742b5d7d56c068e8b",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-scanner/stages/01-retain-byte-accurate-source-spans/starter/cli.rs",
+      "project": "skill-scanner",
+      "upstreamSha256": "9a32ac6799389d160023b0339b84ae7f16ec59af95d1b7b5b088c1d264cfb5c0",
+      "localizedSha256": "865d28ed166175f3963ec1ed406b2d591cbd9b4232988a2ffc890e9989f843db",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-scanner/stages/01-retain-byte-accurate-source-spans/starter/main.rs",
+      "project": "skill-scanner",
+      "upstreamSha256": "a713ff12339ecb5370073d673cf075341c896da815da5fd4ae22966982f23bec",
+      "localizedSha256": "a713ff12339ecb5370073d673cf075341c896da815da5fd4ae22966982f23bec",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-scanner/stages/01-retain-byte-accurate-source-spans/starter/stage1.rs",
+      "project": "skill-scanner",
+      "upstreamSha256": "d2d0ac1508f18ff8fb164ad7cda138e3017432f2cf34d3472b3b2d200bababad",
+      "localizedSha256": "2d367c1ad67ec42067a10caf199a3ddd0b0d1c9b98ed5e03f70786b6167c8c20",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-scanner/stages/01-retain-byte-accurate-source-spans/starter/types.rs",
+      "project": "skill-scanner",
+      "upstreamSha256": "ba33d7c0b76ccfa9478597af8d7dbb22f2b1e1bdf25f92cb8d029aa6941f421a",
+      "localizedSha256": "ba33d7c0b76ccfa9478597af8d7dbb22f2b1e1bdf25f92cb8d029aa6941f421a",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-scanner/stages/01-retain-byte-accurate-source-spans/tests/stage.rs",
+      "project": "skill-scanner",
+      "upstreamSha256": "a57d8cdb0185eacf76d4a175711121c3d441fdca06d318fff28c988b794106c9",
+      "localizedSha256": "a57d8cdb0185eacf76d4a175711121c3d441fdca06d318fff28c988b794106c9",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-scanner/stages/02-detect-named-advisory-patterns/docs/en.md",
+      "project": "skill-scanner",
+      "upstreamSha256": "f34dae043072706e9aa44fdea55c39bacefe1e1808c7919ff9e4f1d0c414bb7f",
+      "localizedSha256": "435258e7ed607244a0675f9e4daacd91d8d5630621b59f7faf1b5272a2cc4275",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-scanner/stages/02-detect-named-advisory-patterns/starter/stage2.rs",
+      "project": "skill-scanner",
+      "upstreamSha256": "67550d7d585d2589d09c0ed9b79ee90ed6256e5611410dce25ccb01ecdc362ab",
+      "localizedSha256": "989c4ada471b1cd52c5eff97ed677881def928a187f0da790aafee72d74c09a7",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-scanner/stages/02-detect-named-advisory-patterns/tests/stage.rs",
+      "project": "skill-scanner",
+      "upstreamSha256": "3103066b6a8408ef88957dc69d6bf92b7c7cbc8d70acf26d379c5332952b644c",
+      "localizedSha256": "3103066b6a8408ef88957dc69d6bf92b7c7cbc8d70acf26d379c5332952b644c",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-scanner/stages/03-score-distinct-evidence-without-inflation/docs/en.md",
+      "project": "skill-scanner",
+      "upstreamSha256": "32759427994e4693e4dac85789f88d7cddb448fb0d4c9a1cf1545dc0b76eb31e",
+      "localizedSha256": "3f04bf0e70520177fd246379f42f224c54da8c3ae60c3b8c58561ff11ba47fbd",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-scanner/stages/03-score-distinct-evidence-without-inflation/starter/stage3.rs",
+      "project": "skill-scanner",
+      "upstreamSha256": "603349ff8f47521f5fc36a15f5af21997f33c43cb56a8ec08cf3304ec3cd5f02",
+      "localizedSha256": "34ae52e78af2e9e20e1e131ccd8fa5f7ab764e6a39f9008d83863877aab708cf",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-scanner/stages/03-score-distinct-evidence-without-inflation/tests/stage.rs",
+      "project": "skill-scanner",
+      "upstreamSha256": "8a8d8f63061bc60d5069fd1175c25aef28842d176a402ddebfddfd1eebc40c56",
+      "localizedSha256": "8a8d8f63061bc60d5069fd1175c25aef28842d176a402ddebfddfd1eebc40c56",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-scanner/stages/04-build-an-explicit-review-gate/docs/en.md",
+      "project": "skill-scanner",
+      "upstreamSha256": "b75f3b26a078b5314f76764f71cc55468328c67613b266034df177354713ca78",
+      "localizedSha256": "6b6b938af78627d79e0a0c4527cad3f743664a6965bf2c095667afd43060f36e",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-scanner/stages/04-build-an-explicit-review-gate/starter/stage4.rs",
+      "project": "skill-scanner",
+      "upstreamSha256": "af4171513da9c7fdafbcaa6da81377de920923cb7d628c1ef93afae6bde06eb1",
+      "localizedSha256": "54d1d949146e2689bac87972f1a406ca9b4477b216e4457deb691774ec5b90e4",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-scanner/stages/04-build-an-explicit-review-gate/tests/stage.rs",
+      "project": "skill-scanner",
+      "upstreamSha256": "f6de3933ef7bc29664867d4d02abea69c2410b6959d86a80de1afce744922c25",
+      "localizedSha256": "f6de3933ef7bc29664867d4d02abea69c2410b6959d86a80de1afce744922c25",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-validator/README.md",
+      "project": "skill-validator",
+      "upstreamSha256": "8734ebe341e78031d316c07582fc102a26f21cd1fc2277568537c05a5b2043bb",
+      "localizedSha256": "c3a8f8a0e0ec64a3cc1637549d673eb42c04e42f56ed80b7d3331c35959896f6",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-validator/examples/orchard-release/SKILL.md",
+      "project": "skill-validator",
+      "upstreamSha256": "1bb1002563be42cfcc70b6321f540c94a258dd87588eb293a335b861236d39ba",
+      "localizedSha256": "1bb1002563be42cfcc70b6321f540c94a258dd87588eb293a335b861236d39ba",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-validator/examples/orchard-release/references/restore.md",
+      "project": "skill-validator",
+      "upstreamSha256": "3c3ede7c1fb2a2d50caf23c5abad3c527c585e73d79d7c6e39eaa92f2b607344",
+      "localizedSha256": "3c3ede7c1fb2a2d50caf23c5abad3c527c585e73d79d7c6e39eaa92f2b607344",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-validator/media/output.gif",
+      "project": "skill-validator",
+      "upstreamSha256": "a68ce4d26c94f6516a4021e019453d6d3ddf93463741a6686c3044bec2d097bb",
+      "localizedSha256": "a68ce4d26c94f6516a4021e019453d6d3ddf93463741a6686c3044bec2d097bb",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/skill-validator/media/output.json",
+      "project": "skill-validator",
+      "upstreamSha256": "9a2a71c1329890ec109c3789d6360c1d296a3ba8bae7cc4fa3f34d6906f9c2d7",
+      "localizedSha256": "9a2a71c1329890ec109c3789d6360c1d296a3ba8bae7cc4fa3f34d6906f9c2d7",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/skill-validator/media/output.png",
+      "project": "skill-validator",
+      "upstreamSha256": "98da921dd3e72176739945deedd02ffc647ba08e0d2b9a3ca5e38bf43ea9b73a",
+      "localizedSha256": "98da921dd3e72176739945deedd02ffc647ba08e0d2b9a3ca5e38bf43ea9b73a",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/skill-validator/media/run.gif",
+      "project": "skill-validator",
+      "upstreamSha256": "2831550169e301b62cbd06ef3bf44e761ae41766fee8aa48764d416210ed0a8d",
+      "localizedSha256": "2831550169e301b62cbd06ef3bf44e761ae41766fee8aa48764d416210ed0a8d",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/skill-validator/media/run.json",
+      "project": "skill-validator",
+      "upstreamSha256": "53388e8698f465eb476c254a6790f02e005fea1d65af0c1efc68b2a0d796fdc4",
+      "localizedSha256": "53388e8698f465eb476c254a6790f02e005fea1d65af0c1efc68b2a0d796fdc4",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/skill-validator/media/run.png",
+      "project": "skill-validator",
+      "upstreamSha256": "bea38807dcbe20c99042da6b5055ab986e8e5787ff910de49521acfd15da9f8e",
+      "localizedSha256": "bea38807dcbe20c99042da6b5055ab986e8e5787ff910de49521acfd15da9f8e",
+      "status": "original-recording-preserved"
+    },
+    {
+      "path": "projects/skill-validator/project.json",
+      "project": "skill-validator",
+      "upstreamSha256": "f46d9c701c2de80a9b1a84df1474b90a26bb61af762e6eef37b2cb49042c63f8",
+      "localizedSha256": "f9ca6ec034d04ba08bb9bd867b25df058927e93c3bf716026ba54454c1fc45b4",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-validator/solution/cli.rs",
+      "project": "skill-validator",
+      "upstreamSha256": "26b39bf9fffb38baba9728cfc93e80d859e74aa31ef4258b2a0830b2f5b4cab0",
+      "localizedSha256": "3142a97dd4152f7bf032fe332e5dec191989723a0d9dcd3dfc507158f112dc4d",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-validator/solution/demo.py",
+      "project": "skill-validator",
+      "upstreamSha256": "0b5088c9f9b939c4eeecdb5086300afcdcd6989a8b470921e363f37b6f0bd712",
+      "localizedSha256": "4ca1a52488527d63379b401f6e9e2fc63fbfc77037a8407b727e88b9814116da",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-validator/solution/main.rs",
+      "project": "skill-validator",
+      "upstreamSha256": "e7795a880b00bd31b00f165fbe069f79621e7dd404a0a4aaa38746371bb3a8ea",
+      "localizedSha256": "e7795a880b00bd31b00f165fbe069f79621e7dd404a0a4aaa38746371bb3a8ea",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-validator/solution/stage1.rs",
+      "project": "skill-validator",
+      "upstreamSha256": "0a9b2e883f7f120ad5df02920f32537002075c5d2ac3e68b90b314a8d8bfdb92",
+      "localizedSha256": "24bcc35b8eaa75de9f83c346d6da54ddad9b960a0c2f2683ea8dfa1b16c44861",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-validator/solution/stage2.rs",
+      "project": "skill-validator",
+      "upstreamSha256": "13c47eff2eb5ed81e0a6a6290a88d7ea38feba6abed33be98644cd541becf0fa",
+      "localizedSha256": "bb0c0b585bcd59cf9fb3579d3e215b47ef8ff13a60aabfa148b894576fe7a43b",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-validator/solution/stage3.rs",
+      "project": "skill-validator",
+      "upstreamSha256": "e059c31f1aab81c3be3b6de2702858faf653a3d65f3e60f8d558cdf8f3b84e80",
+      "localizedSha256": "93ea58bb159d7276cadd94a1250ccb9d40489fa1f2dca3b70ab9da65956303b9",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-validator/solution/stage4.rs",
+      "project": "skill-validator",
+      "upstreamSha256": "397b823728031c14743cfdfa18137cab1762d23d5c99cbd7f87fe49aee6e4f79",
+      "localizedSha256": "4c53598e2eafa3406ed3080be33f4175a25afcd525f7bbc47a90bbf1340761a7",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-validator/solution/types.rs",
+      "project": "skill-validator",
+      "upstreamSha256": "e18968ec345c7808c3862e3beeb8c0a1417034ece0053aa0236a3d90f571560b",
+      "localizedSha256": "e18968ec345c7808c3862e3beeb8c0a1417034ece0053aa0236a3d90f571560b",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-validator/stages/01-parse-an-explicit-frontmatter-subset/docs/en.md",
+      "project": "skill-validator",
+      "upstreamSha256": "696dd364c2b1f0c29e8f71b47e2acbf56c4887fa59cd5e84fcb68bcda7dbc133",
+      "localizedSha256": "e5d96a230d6a34e3a0ef960c2eaf1a71f08b3f01fe199cd761aaae5437c929fc",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-validator/stages/01-parse-an-explicit-frontmatter-subset/starter/cli.rs",
+      "project": "skill-validator",
+      "upstreamSha256": "26b39bf9fffb38baba9728cfc93e80d859e74aa31ef4258b2a0830b2f5b4cab0",
+      "localizedSha256": "f0c890a51fdd0e2aefb21aabaefd0d769c67bdaff823fce785a5c892653cdcc3",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-validator/stages/01-parse-an-explicit-frontmatter-subset/starter/main.rs",
+      "project": "skill-validator",
+      "upstreamSha256": "e7795a880b00bd31b00f165fbe069f79621e7dd404a0a4aaa38746371bb3a8ea",
+      "localizedSha256": "e7795a880b00bd31b00f165fbe069f79621e7dd404a0a4aaa38746371bb3a8ea",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-validator/stages/01-parse-an-explicit-frontmatter-subset/starter/stage1.rs",
+      "project": "skill-validator",
+      "upstreamSha256": "30ee570119699bc34a0923b2c6039d4aca2aeffd9b2e60e43d26f26b1d5c7b08",
+      "localizedSha256": "c5801717ed7112ec3974a573327316e8b3c340fb1d0a4b4fb52ac8b67a932174",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-validator/stages/01-parse-an-explicit-frontmatter-subset/starter/types.rs",
+      "project": "skill-validator",
+      "upstreamSha256": "e18968ec345c7808c3862e3beeb8c0a1417034ece0053aa0236a3d90f571560b",
+      "localizedSha256": "e18968ec345c7808c3862e3beeb8c0a1417034ece0053aa0236a3d90f571560b",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-validator/stages/01-parse-an-explicit-frontmatter-subset/tests/quoted.rs",
+      "project": "skill-validator",
+      "upstreamSha256": "accd1c82731a628969db8e69084cb6049ce05bdd80bb3e71fb0e1a6676c408be",
+      "localizedSha256": "accd1c82731a628969db8e69084cb6049ce05bdd80bb3e71fb0e1a6676c408be",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-validator/stages/01-parse-an-explicit-frontmatter-subset/tests/stage.rs",
+      "project": "skill-validator",
+      "upstreamSha256": "0ac444433875e41463873d7a63f634ad4fed495ffcdde53324a59fe509027a69",
+      "localizedSha256": "0ac444433875e41463873d7a63f634ad4fed495ffcdde53324a59fe509027a69",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-validator/stages/02-validate-names-and-descriptions/docs/en.md",
+      "project": "skill-validator",
+      "upstreamSha256": "860374883b8a298768b35f4cccef2f2b908fc2d76ce27850b2c4eca5a06d8641",
+      "localizedSha256": "637f3c6b6fb830ba9c355a95bb87ca789d55bf04afab79e3f6c2020003c3de4f",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-validator/stages/02-validate-names-and-descriptions/starter/stage2.rs",
+      "project": "skill-validator",
+      "upstreamSha256": "e934c45e2351143d628944e42a71b7d65a8e98031657aeb06f5f8e2a69b4a2cf",
+      "localizedSha256": "7b23c5579b8842bb8c5ac704b65c4789527cf35c8224b0aa5a72700b327c32ff",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-validator/stages/02-validate-names-and-descriptions/tests/stage.rs",
+      "project": "skill-validator",
+      "upstreamSha256": "7ab0bedd2493fedaf77392c4bc616bccba49eb0f3b179620ba041edfe321be76",
+      "localizedSha256": "7ab0bedd2493fedaf77392c4bc616bccba49eb0f3b179620ba041edfe321be76",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-validator/stages/03-contain-resource-paths/docs/en.md",
+      "project": "skill-validator",
+      "upstreamSha256": "042718b9eb1d0c1c9ac58bb0700d8b98304dbfd90042f0dd3684f8e8552bf56b",
+      "localizedSha256": "1f0196aee0bbdcd3753e481c33045f9cc8c9738401b2bb3f07747083d1f62980",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-validator/stages/03-contain-resource-paths/starter/stage3.rs",
+      "project": "skill-validator",
+      "upstreamSha256": "6e3c5fd09500047f82bbae400375f0dee275ce9e41d90d0f8d5b4b8e50a4f0cd",
+      "localizedSha256": "9d2c2f9b1c04067ebec4100c68d30bde05c050f1454301f158eaad3a19076bdf",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-validator/stages/03-contain-resource-paths/tests/stage.rs",
+      "project": "skill-validator",
+      "upstreamSha256": "cc0c0fa0498b41d3ee54c655e4beefd6805a884626f2a8c9728c46e4146bb43f",
+      "localizedSha256": "cc0c0fa0498b41d3ee54c655e4beefd6805a884626f2a8c9728c46e4146bb43f",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "projects/skill-validator/stages/04-load-context-within-a-character-budget/docs/en.md",
+      "project": "skill-validator",
+      "upstreamSha256": "9f192d6fa9df96a0c50bcd721dd3f56cbe7b97f2fe93f2c28692ab5d1deb6ec7",
+      "localizedSha256": "bd821aef6a79d9c7b7acfd8f15d8f486c75e5eec204c159b6bbec4202e6a97e0",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-validator/stages/04-load-context-within-a-character-budget/starter/stage4.rs",
+      "project": "skill-validator",
+      "upstreamSha256": "8760e5f5be48f5f142b827cdebbc09eb06bf8b4cafa3b282c1599a3f8b54cec0",
+      "localizedSha256": "4b2e17b85d0ff3e7d3dcce282f07856cd37745e7139a11e0f942bdf5dab89894",
+      "status": "translated"
+    },
+    {
+      "path": "projects/skill-validator/stages/04-load-context-within-a-character-budget/tests/stage.rs",
+      "project": "skill-validator",
+      "upstreamSha256": "49612cadafcb2999be4f32d8042fb9fea1fed2d8ca1bc40b488450b4ee297005",
+      "localizedSha256": "49612cadafcb2999be4f32d8042fb9fea1fed2d8ca1bc40b488450b4ee297005",
+      "status": "contract-fixture-preserved"
+    },
+    {
+      "path": "site/figures/projects/skill-installer.js",
+      "project": "skill-installer",
+      "upstreamSha256": "13022bb78511ae605f7cef1484129ac8e763bb09f747dff3ae2537e7fc1e7cee",
+      "localizedSha256": "90833c4b8dd3f4d2cd3cf9db9819133b80553a8fac9db5ba82f1e1b88ed5dc93",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/skill-router.js",
+      "project": "skill-router",
+      "upstreamSha256": "2eeef182433e72aca0949df6c3900f8bf6d7b096448757141b85e48f343d7b5d",
+      "localizedSha256": "918d1cd107e31e229efe69b196f1742164f2aad9b678332e52bec147ef1c5567",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/skill-scanner.js",
+      "project": "skill-scanner",
+      "upstreamSha256": "43078a4274a42e8fbfa3ffa7628ef6550c9e9e0596eff9ce30678485e8998d96",
+      "localizedSha256": "a64fb795f2d183815f778f83482cf6de63c9740c7621ab7ad2986336bff93011",
+      "status": "translated"
+    },
+    {
+      "path": "site/figures/projects/skill-validator.js",
+      "project": "skill-validator",
+      "upstreamSha256": "fcdc7b79d5e0f374370297cf9e709fbfeb680da5be969abc2b7650ba8a9ea473",
+      "localizedSha256": "3a67ce199a3bb55c00f97b9d99e098aeda13c32c24d83fe82befe28f643be7c2",
+      "status": "translated"
     }
   ],
   "pendingProjectMedia": [
@@ -12056,6 +13212,54 @@
         "projects/semantic-notes-search/media/run.json",
         "projects/semantic-notes-search/media/run.png"
       ]
+    },
+    {
+      "project": "skill-installer",
+      "scope": "历史 GIF/PNG/JSON 保留原样；新中文录屏、浏览器逐页排版与全部动画时刻视觉验收仍待处理",
+      "sourceFiles": [
+        "projects/skill-installer/media/output.gif",
+        "projects/skill-installer/media/output.json",
+        "projects/skill-installer/media/output.png",
+        "projects/skill-installer/media/run.gif",
+        "projects/skill-installer/media/run.json",
+        "projects/skill-installer/media/run.png"
+      ]
+    },
+    {
+      "project": "skill-router",
+      "scope": "历史 GIF/PNG/JSON 保留原样；新中文录屏、浏览器逐页排版与全部动画时刻视觉验收仍待处理",
+      "sourceFiles": [
+        "projects/skill-router/media/output.gif",
+        "projects/skill-router/media/output.json",
+        "projects/skill-router/media/output.png",
+        "projects/skill-router/media/run.gif",
+        "projects/skill-router/media/run.json",
+        "projects/skill-router/media/run.png"
+      ]
+    },
+    {
+      "project": "skill-scanner",
+      "scope": "历史 GIF/PNG/JSON 保留原样；新中文录屏、浏览器逐页排版与全部动画时刻视觉验收仍待处理",
+      "sourceFiles": [
+        "projects/skill-scanner/media/output.gif",
+        "projects/skill-scanner/media/output.json",
+        "projects/skill-scanner/media/output.png",
+        "projects/skill-scanner/media/run.gif",
+        "projects/skill-scanner/media/run.json",
+        "projects/skill-scanner/media/run.png"
+      ]
+    },
+    {
+      "project": "skill-validator",
+      "scope": "历史 GIF/PNG/JSON 保留原样；新中文录屏、浏览器逐页排版与全部动画时刻视觉验收仍待处理",
+      "sourceFiles": [
+        "projects/skill-validator/media/output.gif",
+        "projects/skill-validator/media/output.json",
+        "projects/skill-validator/media/output.png",
+        "projects/skill-validator/media/run.gif",
+        "projects/skill-validator/media/run.json",
+        "projects/skill-validator/media/run.png"
+      ]
     }
   ],
   "projectTranslationBoundary": "已登记项目的 README、存在的 API 文档、阶段正文、起始提示、展示型元数据、适用源码说明与实际交互图已汉化。机器接口、输入样本、错误值、状态枚举和测试断言保留；原始录屏未改写。内容完成与实际运行验证分开登记，交互图测试不替代原生执行或浏览器视觉验收。",
@@ -12383,6 +13587,46 @@
       "status": "passed-on-new-batch-owned-workspace",
       "receipt": "docs/validation/2026-10-07-batch18.json",
       "actualInitialTests": 8,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
+    },
+    {
+      "project": "skill-installer",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch19.json",
+      "actualInitialTests": 6,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
+    },
+    {
+      "project": "skill-router",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch19.json",
+      "actualInitialTests": 6,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
+    },
+    {
+      "project": "skill-scanner",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch19.json",
+      "actualInitialTests": 5,
+      "expectedFailureObserved": true,
+      "reinitializationPreservesEdit": true,
+      "certificateEligible": false
+    },
+    {
+      "project": "skill-validator",
+      "kind": "learner-workspace-roundtrip",
+      "status": "passed-on-new-batch-owned-workspace",
+      "receipt": "docs/validation/2026-10-07-batch19.json",
+      "actualInitialTests": 3,
       "expectedFailureObserved": true,
       "reinitializationPreservesEdit": true,
       "certificateEligible": false

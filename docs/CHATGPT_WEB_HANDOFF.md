@@ -1,4 +1,16 @@
-## 当前续接位置：2026-10-07，第18批
+## 当前续接位置：2026-10-07，第19批
+
+RDC真实命令恢复后从d7fe6bec接续。固定上游c02ca08d，内容38/48，剩余10项；1623条内容哈希记录，其中项目1406条，此前1478条未变。四项目skill-installer、skill-router、skill-scanner、skill-validator完成20篇正文、8份起始提示、16个实际交互图及36份源码说明，共72个源文件变化；24份历史媒体不改。
+
+627项Node、264项Python回归通过。两版各97项必需测试，零跳过；64次主CLI、4次前置安装及6次安装后跨项目读取完成。全部只使用新建隔离目录，未修改用户真实技能目录或启用外部智能体。四个学习者测试工作区保留重初始化前修改。
+
+先读[第19批报告](UPSTREAM_SYNC_2026-10-07_BATCH19.md)、[完整证据](validation/2026-10-07-batch19.json)和i18n/zh-upstream-sync.json。来源摘要不绑定顶层元数据、四项图表简化及现有运行缺口保持可见，算法和原测试不改。生成文件、旧report-worktree与真实技能目录不纳入源码操作。
+
+下一批source-grounded-study-coach、support-agent-with-google-adk、tiny-coding-agent、token-counter-and-cost-meter。入口projects/source-grounded-study-coach/README.md。没有推送或部署，主工作区仅保留四份预期构建差异。
+
+---
+
+## 历史续接位置：2026-10-07，第18批
 
 固定上游c02ca08d，四项目一批。RDC进入时第17批已完成；本批继续完成rust-agent-shell、sandbox-ladder、self-improving-skill-loop、semantic-notes-search。内容34/48，剩余14项；1478条内容哈希（项目1261条），此前1352条未变。20篇完整文档、6份起始提示、16个实际图表、23份源码说明，57个源文件发生变化，24份历史媒体保留。
 
