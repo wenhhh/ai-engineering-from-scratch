@@ -127,8 +127,9 @@ test('supporter navigation survives translated README headings', () => {
     assert.equal(path.resolve(root, path.dirname(file), sponsorLink[1]), path.join(root, 'SPONSORS.md'), file);
     assert.equal((text.match(/>Become a sponsor<\/a>/g) || []).length, 1, file);
     if (file !== 'README.md') {
+      // Residue is checked on the displayed source, not text deliberately translated back for contract comparison.
       assert.doesNotMatch(
-        text,
+        fs.readFileSync(path.join(root, file), 'utf8'),
         /### Sponsors|Thank you to our sponsors\.|Your support keeps every lesson free and open source\.|See all supporters|SerpApi\. Web Search API|## Sponsor the work|Free, MIT-licensed, 523 lessons\.|See all sponsors and backers|Want to support the work\?/
       );
     }
@@ -190,4 +191,16 @@ test('sponsor changes are reserved for maintainers', () => {
     assert.ok(text.includes('Sponsorship changes are not accepted through contributor pull requests.'), file);
     assert.ok(text.includes('names, logos, links, and tier assignments are managed by the maintainer.'), file);
   }
+});
+
+// Canonicalization serves contract comparisons; it must not fabricate locale residue.
+test('locale residue checks use actual translated text and still detect English', () => {
+  const localized = '### 赞助方（Sponsors）\n感谢各位赞助方。';
+  const untranslated = /### Sponsors|Thank you to our sponsors\./;
+  assert.doesNotMatch(localized, untranslated);
+  assert.match(canonicalSponsorText(localized), untranslated);
+  assert.match('### Sponsors\n感谢各位赞助方。', untranslated);
+  const actual = fs.readFileSync(path.join(root, 'i18n/zh/README.md'), 'utf8');
+  assert.doesNotMatch(actual, untranslated);
+  assert.match(actual, /href="\.\.\/\.\.\/SPONSORS\.md"/);
 });
