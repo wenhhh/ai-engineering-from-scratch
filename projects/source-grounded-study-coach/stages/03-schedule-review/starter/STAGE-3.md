@@ -1,3 +1,3 @@
-# Replay attempts into a visible schedule
+# 回放答题事件，生成可见复习计划
 
-Continue your existing main implementation. Read the stage documentation for new contracts and tests.
+继续扩展已有的 main 实现。阅读本阶段文档，了解新增契约和测试。

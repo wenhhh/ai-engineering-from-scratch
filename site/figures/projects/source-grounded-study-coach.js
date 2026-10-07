@@ -2,11 +2,11 @@
   "use strict";
   const steps = [
     {
-      label: "Source",
-      detail: "Keep the passage and authored policy visible.",
+      label: "来源",
+      detail: "保持来源段落和作者设定的规则可见。",
     },
-    { label: "Decision", detail: "Apply the stated deterministic contract." },
-    { label: "Review", detail: "Explain the result with evidence." },
+    { label: "决策", detail: "应用已说明的确定性契约。" },
+    { label: "审阅", detail: "用证据解释结果。" },
   ];
   const norm = (s) =>
     s
@@ -16,27 +16,27 @@
       .replace(/[.!?]+$/u, "")
       .replace(/\s+/gu, " ");
   window.AIFSProjectFigures.register("pj-source-grounded-study-coach-1", {
-    title: "An answer needs a supporting quote",
+    title: "答案需要支持引文",
     steps,
     caption:
-      "The deck validates exact answer evidence before asking a question.",
+      "提问前，题卡集先校验精确的答案证据。 图表范围：前三图分别演示局部证据、字符串匹配和一次间隔计算，第四图使用固定三张卡片到期日，不读取实际题卡与答题日志。它不替代完整去重、版本迁移或页面事件回放。",
     lab: {
       controls: [
         {
           key: "source",
-          label: "Source passage",
+          label: "来源段落",
           type: "text",
           value: "Each packet records the harvest year.",
         },
         {
           key: "answer",
-          label: "Canonical answer",
+          label: "标准答案",
           type: "text",
           value: "harvest year",
         },
         {
           key: "start",
-          label: "Evidence start",
+          label: "证据起点",
           type: "number",
           value: 0,
           min: 0,
@@ -44,7 +44,7 @@
         },
         {
           key: "end",
-          label: "Evidence end",
+          label: "证据终点",
           type: "number",
           value: 37,
           min: 0,
@@ -62,43 +62,43 @@
         const valid = bounds && v.answer.trim() && quote.includes(v.answer);
         return {
           summary: valid
-            ? "The canonical answer has a valid source location."
-            : "Reject this card: repair its offsets or answer evidence.",
+            ? "标准答案具有有效的来源位置。"
+            : "拒绝该卡片：修正偏移量或答案证据。",
           metrics: [
-            { label: "Source UTF-16 length", value: v.source.length },
-            { label: "Valid offsets", value: bounds ? "yes" : "no" },
+            { label: "来源 UTF-16 长度", value: v.source.length },
+            { label: "偏移量有效", value: bounds ? "yes" : "no" },
           ],
           rows: [
-            ["Quote", quote || "(invalid range)"],
-            ["Expected answer", v.answer],
+            ["引文", quote || "（无效区间）"],
+            ["预期答案", v.answer],
           ],
-          columns: ["Field", "Text"],
+          columns: ["字段", "文本"],
         };
       },
     },
   });
   window.AIFSProjectFigures.register("pj-source-grounded-study-coach-2", {
-    title: "Grade the exact answer contract",
+    title: "按精确答案契约评分",
     steps,
     caption:
-      "A correct paraphrase can need manual review. This baseline does not grade arbitrary meaning.",
+      "正确的改写也可能需要人工审阅。本基线不评判任意语义。 图表范围：前三图分别演示局部证据、字符串匹配和一次间隔计算，第四图使用固定三张卡片到期日，不读取实际题卡与答题日志。它不替代完整去重、版本迁移或页面事件回放。",
     lab: {
       controls: [
         {
           key: "answer",
-          label: "Canonical answer",
+          label: "标准答案",
           type: "text",
           value: "paper envelopes",
         },
         {
           key: "response",
-          label: "Learner response",
+          label: "学习者响应",
           type: "text",
           value: " PAPER   ENVELOPES! ",
         },
         {
           key: "variant",
-          label: "Author-approved variant",
+          label: "作者批准的变体",
           type: "text",
           value: "a paper envelope",
         },
@@ -111,29 +111,29 @@
             (Boolean(v.variant.trim()) && response === norm(v.variant)));
         return {
           summary: correct
-            ? "Accepted by the explicit string-matching policy."
-            : "Review the source and compare the expected answer.",
-          metrics: [{ label: "Accepted", value: correct ? "yes" : "no" }],
+            ? "按明确的字符串匹配策略接受。"
+            : "阅读来源，再与预期答案对比。",
+          metrics: [{ label: "已接受", value: correct ? "yes" : "no" }],
           rows: [
-            ["Expected", norm(v.answer)],
-            ["Response", response],
-            ["Approved variant", norm(v.variant)],
+            ["预期", norm(v.answer)],
+            ["响应", response],
+            ["已批准变体", norm(v.variant)],
           ],
-          columns: ["Comparison", "Normalized text"],
+          columns: ["比较", "规范化文本"],
         };
       },
     },
   });
   window.AIFSProjectFigures.register("pj-source-grounded-study-coach-3", {
-    title: "Calculate the next review date",
+    title: "计算下次复习日期",
     steps,
     caption:
-      "This is a visible teaching policy. Correctness changes the interval; it does not establish learning quality.",
+      "这是可见的教学策略。答对与否改变复习间隔，但不能证明学习质量。 图表范围：前三图分别演示局部证据、字符串匹配和一次间隔计算，第四图使用固定三张卡片到期日，不读取实际题卡与答题日志。它不替代完整去重、版本迁移或页面事件回放。",
     lab: {
       controls: [
         {
           key: "box",
-          label: "Current box",
+          label: "当前分盒",
           type: "range",
           value: 1,
           min: 0,
@@ -141,13 +141,13 @@
         },
         {
           key: "correct",
-          label: "Answer accepted",
+          label: "答案已接受",
           type: "checkbox",
           value: true,
         },
         {
           key: "date",
-          label: "Attempt date",
+          label: "答题日期",
           type: "text",
           value: "2026-09-02",
         },
@@ -159,32 +159,32 @@
           Number.isFinite(time) &&
           new Date(time).toISOString().slice(0, 10) === v.date;
         if (!valid)
-          return { summary: "Reject an invalid calendar date.", metrics: [] };
+          return { summary: "拒绝无效日期。", metrics: [] };
         const box = v.correct ? Math.min(5, v.box + 1) : 0;
         const interval = v.correct ? 2 ** (box - 1) : 1;
         return {
           summary:
-            "Next due: " +
+            "下次到期：" +
             new Date(time + interval * 86400000).toISOString().slice(0, 10),
           metrics: [
-            { label: "Next box", value: box },
-            { label: "Interval days", value: interval },
+            { label: "下一分盒", value: box },
+            { label: "间隔天数", value: interval },
           ],
-          bars: [{ label: "Review interval", value: interval, max: 16 }],
+          bars: [{ label: "复习间隔", value: interval, max: 16 }],
         };
       },
     },
   });
   window.AIFSProjectFigures.register("pj-source-grounded-study-coach-4", {
-    title: "Choose the due queue for a report",
+    title: "选择报告的到期队列",
     steps,
     caption:
-      "The source passage remains available on every practice card. The page records actual typed answers locally and downloads the attempt log for the next CLI run.",
+      "每张练习卡片都能查看来源段落。页面在本地记录实际输入，下载答题日志供下一次 CLI 运行使用。 图表范围：前三图分别演示局部证据、字符串匹配和一次间隔计算，第四图使用固定三张卡片到期日，不读取实际题卡与答题日志。它不替代完整去重、版本迁移或页面事件回放。",
     lab: {
       controls: [
         {
           key: "day",
-          label: "Report day in September",
+          label: "9 月报告日期",
           type: "range",
           value: 3,
           min: 1,
@@ -203,13 +203,13 @@
         ]);
         const count = rows.filter((r) => r[2] === "due").length;
         return {
-          summary: `Show ${count} due cards for September ${v.day}.`,
+          summary: `显示 ${count} 张到期卡片，报告日期为 9 月 ${v.day} 日。`,
           metrics: [
-            { label: "Due cards", value: count },
-            { label: "Future cards", value: 3 - count },
+            { label: "到期卡片", value: count },
+            { label: "未到期卡片", value: 3 - count },
           ],
           rows,
-          columns: ["Card", "Due date", "Queue"],
+          columns: ["卡片", "到期日期", "队列"],
         };
       },
     },

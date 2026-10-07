@@ -1,3 +1,3 @@
-# Give every answer a source location
+# 为每个答案标明来源位置
 
-Implement the contracts in main.ts using this stage's lesson. Initialization preserves your existing source files.
+根据本阶段课程，在 main.ts 中实现契约。初始化会保留已有源文件。

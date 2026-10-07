@@ -1,3 +1,4 @@
+// 使用原创固定题卡演示，不连接模型；题目和数值输出保持原值。
 import { readFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve, dirname } from "node:path";

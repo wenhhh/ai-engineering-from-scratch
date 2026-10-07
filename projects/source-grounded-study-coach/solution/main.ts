@@ -1,3 +1,4 @@
+// 学习教练参考实现：正文及步骤见 ../stages/；只翻译页面展示，题目、评分反馈字段和模型提示保持契约。
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -238,12 +239,12 @@ function practiceRuntime() {
         date < data.date
       ) {
         feedback.textContent =
-          "Choose a real review date on or after " + data.date + ".";
+          "请选择不早于 " + data.date + " 的有效复习日期。";
         return;
       }
       const answer = article.querySelector("input[data-answer]").value;
       if (!answer.trim()) {
-        feedback.textContent = "Type an answer before recording this attempt.";
+        feedback.textContent = "记录本次答题前，请先输入答案。";
         return;
       }
       const previous = staged.get(card.id);
@@ -275,16 +276,16 @@ function practiceRuntime() {
       }
       feedback.textContent =
         (correct(card, answer)
-          ? "Accepted by the authored answer policy."
-          : "Review again: this answer did not match an authored answer.") +
-        " Recorded locally. Next due: " +
+          ? "Accepted：按作者设定的答案规则通过。"
+          : "请重新复习：本次答案未匹配作者设定的答案。") +
+        " 已在本地记录。下次到期：" +
         due +
         ".";
       status.textContent =
         staged.size +
         " new attempt" +
         (staged.size === 1 ? "" : "s") +
-        " ready to download. Re-recording a card updates its current attempt.";
+        "，新增答题记录已可下载。同一卡片再次记录会更新当前答题。";
       download.disabled = false;
     });
   }
@@ -303,11 +304,11 @@ function practiceRuntime() {
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     status.textContent =
-      "Downloaded " +
+      "已下载 " +
       attempts.length +
-      " total attempts. Rerun the CLI with --attempts attempts.json and --date " +
+      " 条完整答题记录。重新运行 CLI，使用 --attempts attempts.json 及 --date " +
       dateInput.value +
-      " to save the next schedule.";
+      " 保存下一份复习计划。";
   });
 }
 
@@ -325,7 +326,7 @@ export function renderPractice(
       const source = deck.sources.find((s) => s.id === card.sourceId)!;
       const state = states.get(card.id);
       if (!state) throw new Error("Progress missing a card");
-      return `<article data-card="${escapeHTML(card.id)}"><p>${due.has(card.id) ? "Due now" : "Next due " + escapeHTML(state.due)} | Box ${state.box} | Attempts ${state.attempts}</p><h2>${escapeHTML(card.question)}</h2><label>Your answer <input data-answer aria-label="Your answer" autocomplete="off"></label><details><summary>Reveal answer and evidence</summary><p><strong>${escapeHTML(card.answer)}</strong></p><blockquote>${escapeHTML(source.text.slice(card.start, card.end))}</blockquote><p>Source: ${escapeHTML(source.title)} | UTF-16 offsets ${card.start} to ${card.end}</p><button type="button" data-record>Check and record my answer</button></details><p data-feedback role="status"></p></article>`;
+      return `<article data-card="${escapeHTML(card.id)}"><p>${due.has(card.id) ? "现在到期" : "下次到期 " + escapeHTML(state.due)} | 分盒 ${state.box} | 答题次数 ${state.attempts}</p><h2>${escapeHTML(card.question)}</h2><label>你的答案 <input data-answer aria-label="你的答案" autocomplete="off"></label><details><summary>揭示答案和证据</summary><p><strong>${escapeHTML(card.answer)}</strong></p><blockquote>${escapeHTML(source.text.slice(card.start, card.end))}</blockquote><p>来源：${escapeHTML(source.title)} | UTF-16 偏移 ${card.start} 至 ${card.end}</p><button type="button" data-record>检查并记录我的答案（Check and record my answer）</button></details><p data-feedback role="status"></p></article>`;
     })
     .join("");
   const data = JSON.stringify({ deck, attempts, initialDate, date })
@@ -333,13 +334,13 @@ export function renderPractice(
     .replace(/\u2028/g, "\\u2028")
     .replace(/\u2029/g, "\\u2029");
   return (
-    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Source-grounded practice</title><style>body{font:18px system-ui;max-width:820px;margin:3rem auto;padding:0 1rem}article{padding:1.5rem 0;border-top:1px solid #aaa}input{display:block;font:inherit;width:90%;box-sizing:border-box;padding:.5rem;margin:.5rem 0}button{font:inherit;padding:.6rem 1rem;cursor:pointer}button:disabled{cursor:default}summary{cursor:pointer}blockquote{border-left:4px solid #438168;padding:1rem;background:#eff6f0}[data-feedback]{min-height:1.5rem}</style><h1>Source-grounded practice</h1><p>Type your answer, reveal the source, then check and record it. Exact matching uses the authored answer and its approved variants. All processing stays in this page.</p><label>Review date <input id="attempt-date" type="date" min="' +
+    '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>有来源证据的练习</title><style>body{font:18px system-ui;max-width:820px;margin:3rem auto;padding:0 1rem}article{padding:1.5rem 0;border-top:1px solid #aaa}input{display:block;font:inherit;width:90%;box-sizing:border-box;padding:.5rem;margin:.5rem 0}button{font:inherit;padding:.6rem 1rem;cursor:pointer}button:disabled{cursor:default}summary{cursor:pointer}blockquote{border-left:4px solid #438168;padding:1rem;background:#eff6f0}[data-feedback]{min-height:1.5rem}</style><h1>有来源证据的练习</h1><p>输入答案，揭示来源，再检查并记录。精确匹配使用作者编写的答案及其批准的变体。所有处理均在本页面完成。</p><label>复习日期 <input id="attempt-date" type="date" min="' +
     escapeHTML(date) +
     '" value="' +
     escapeHTML(date) +
     '"></label>' +
     cards +
-    '<section><h2>Save this practice session</h2><p id="session-status" role="status">Record an answer to enable the download. New attempts remain in this page until you download them; reloading discards them.</p><button type="button" id="download-attempts" disabled>Download attempts JSON</button><p>The download includes prior attempts and your actual typed answers in the CLI schema. Rerun with --attempts attempts.json and the review date to save the next schedule.</p></section><script type="application/json" id="practice-data">' +
+    '<section><h2>保存本次练习</h2><p id="session-status" role="status">记录答案后即可下载。新增答题记录在下载前仅保留于当前页面；重新加载会丢失它们。</p><button type="button" id="download-attempts" disabled>下载答题 JSON（Download attempts JSON）</button><p>下载内容使用 CLI 的结构定义，包含先前记录及本次实际输入的答案。使用 --attempts attempts.json 和复习日期重新运行，即可保存下一份计划。</p></section><script type="application/json" id="practice-data">' +
     data +
     "</script><script>(" +
     practiceRuntime.toString() +

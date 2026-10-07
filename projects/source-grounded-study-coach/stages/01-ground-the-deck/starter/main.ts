@@ -1,3 +1,4 @@
+// 按课程补全以下接口；公开类型、未实现错误和运行参数保持不变。
 export type Source = { id: string; title: string; text: string };
 export type Card = {
   id: string;
