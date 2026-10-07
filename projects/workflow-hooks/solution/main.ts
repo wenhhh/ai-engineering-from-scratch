@@ -1,8 +1,8 @@
 /*
- * Self-Correcting Workflow Hooks reference implementation.
- * Follow stages in projects/workflow-hooks/stages/.
- * The demo is deterministic and requires no provider credentials.
- * Protocol references are listed in the project README.
+ * 自纠正工作流钩子参考实现。
+ * 课程：projects/workflow-hooks/stages/。
+ * 演示使用确定性夹具，无需服务商凭据。
+ * 公开接口、规则和错误消息保留原契约。
  */
 import { pathToFileURL } from "node:url";
 import path from "node:path";

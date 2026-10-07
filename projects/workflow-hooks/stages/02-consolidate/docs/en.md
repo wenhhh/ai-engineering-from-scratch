@@ -1,20 +1,20 @@
-# Count independent sessions
+# 统计独立会话
 
-**Stage 2 of 4.** Typescript. Plan about 2 hours.
+**第 2 阶段，共 4 阶段。** Typescript。预计约 2 小时。
 
-Group by scope and case-preserving, whitespace-normalized rule text. Deduplicate event ids and reject a reused id with different content. Count unique sessions rather than event count, so repeated hook delivery cannot promote a rule. Keep every source id attached to the candidate and sort the final output for reproducible files.
+按 scope 及保留大小写、合并空白后的规则文本分组。对事件 ID 去重，拒绝同一 ID 对应不同内容。统计唯一会话，而非事件次数，使重复 hook 投递不能推动规则晋升。每个来源 ID 都保留在候选规则上，最终输出排序，以生成可复现文件。
 
-The boundary for this stage is `consolidate`. Keep earlier stage behavior intact: the final grader runs every stage against the same workspace.
+本阶段的接口边界为 `consolidate`。保持前面阶段的行为不变：最终评分器在同一个工作区运行所有阶段。
 
 ```figure
 pj-workflow-hooks-2
 ```
 
-## Worked Orchard case
+## Orchard 示例推演
 
-Before coding, review [TypeScript object types](https://www.typescriptlang.org/docs/handbook/2/objects.html) and [Repository memory and state](../../../../../phases/14-agent-engineering/34-repo-memory-and-state/docs/en.md). Complete [stage 1](../../01-corrections/docs/en.md) first.
+编码前阅读[TypeScript 对象类型](https://www.typescriptlang.org/docs/handbook/2/objects.html)和[仓库记忆与状态](../../../../../phases/14-agent-engineering/34-repo-memory-and-state/docs/en.md)。先完成[第 1 阶段](../../01-corrections/docs/en.md)。
 
-Repeated delivery is not independent evidence. Two distinct corrections in one session still contribute one supporting session. Keep excerpts and locators with the candidate so its source ids remain resolvable later.
+重复投递不是独立证据。同一会话中的两条不同纠正，仍只贡献一个支持会话。将引文及定位信息与候选规则放在一起，使来源 ID 后续仍可解析。
 
 ```text
 events a1,a2 from session A -> sessions=[A]
@@ -22,18 +22,18 @@ event b1 from session B -> sessions=[A,B]
 rule remains candidate until approval
 ```
 
-## Build and inspect
+## 构建与检查
 
-Deduplicate event ids using their full validated content. Conflicting reuse of an id must fail rather than silently replace provenance.
+根据完整已校验内容对事件 ID 去重。同一 ID 的冲突复用必须失败，不能悄悄覆盖来源证据。
 
-Implement the stage in your learner workspace. The CLI helpers are provided adapters and import your functions; they do not substitute the reference solution.
+在学习者工作区实现本阶段。CLI 辅助程序是随附适配器，导入你的函数，不会替代为参考实现。
 
 ```bash
 python3 scripts/project_test.py workflow-hooks --stage 2 --path learning-artifacts/workflow-hooks
 ```
 
-Predict the intermediate state above, then run the stage. A fresh stub fails; a passing reference run does not establish completion of your learner workspace.
+先预测上述中间状态，再运行本阶段。全新起始代码会失败；参考实现通过不代表你的学习者工作区已经完成。
 
-## Investigate next
+## 继续探究
 
-Why should API_KEY and api_key rules remain separate candidates?
+为什么 API_KEY 与 api_key 规则应保持为不同候选？

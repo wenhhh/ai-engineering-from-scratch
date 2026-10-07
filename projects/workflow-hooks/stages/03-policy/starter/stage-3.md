@@ -1,1 +1,1 @@
-Implement stage 3: Approve and select scoped rules. Keep earlier behavior passing.
+实现第 3 阶段：批准并选择限定范围的规则。保持前面阶段的行为通过测试。

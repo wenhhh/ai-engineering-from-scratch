@@ -1,20 +1,20 @@
-# Persist rules across sessions
+# 跨会话持久化规则
 
-**Stage 4 of 4.** Typescript. Plan about 2 hours.
+**第 4 阶段，共 4 阶段。** Typescript。预计约 2 小时。
 
-Write a versioned JSON snapshot to a unique sibling temporary file with owner-only permissions, then rename it into place. Readers see the old or new complete file. Missing storage means an empty collection, while malformed storage is an error. This snapshot store supports one writer process; cross-process merge and locking are a separate extension.
+将带版本的 JSON 快照写入唯一的同目录临时文件，权限仅限文件所有者，再重命名到目标位置。读者看到旧文件或新完整文件。存储不存在表示空集合；格式损坏则是错误。此快照存储只支持一个写进程，跨进程合并和加锁属于独立扩展。
 
-The boundary for this stage is `save, load`. Keep earlier stage behavior intact: the final grader runs every stage against the same workspace.
+本阶段的接口边界为 `save, load`。保持前面阶段的行为不变：最终评分器在同一个工作区运行所有阶段。
 
 ```figure
 pj-workflow-hooks-4
 ```
 
-## Worked Orchard case
+## Orchard 示例推演
 
-Before coding, review [TypeScript object types](https://www.typescriptlang.org/docs/handbook/2/objects.html) and [Repository memory and state](../../../../../phases/14-agent-engineering/34-repo-memory-and-state/docs/en.md). Complete [stage 3](../../03-policy/docs/en.md) first.
+编码前阅读[TypeScript 对象类型](https://www.typescriptlang.org/docs/handbook/2/objects.html)和[仓库记忆与状态](../../../../../phases/14-agent-engineering/34-repo-memory-and-state/docs/en.md)。先完成[第 3 阶段](../../03-policy/docs/en.md)。
 
-The CLI captures JSONL corrections, saves a versioned store, reloads it in another process and emits a neutral JSON hook payload. It retains evidence, supports retirement and preserves API_KEY exactly across restart.
+CLI 收集 JSONL 纠正并保存带版本的存储，再由另一个进程重新加载，输出中立的 JSON hook 载荷。它保留证据、支持退役，并在重启后精确保留 API_KEY。
 
 ```text
 capture -> store.json
@@ -23,25 +23,25 @@ emit -> additional_context plus evidence locators
 malformed store -> error, not empty success
 ```
 
-## Build and inspect
+## 构建与检查
 
-Write a unique sibling temporary file and rename. This store has a single-writer contract; add locking before using simultaneous writers.
+写入唯一的同目录临时文件后重命名。此存储契约只允许单写者；支持同时写入前先增加锁。
 
-Implement the stage in your learner workspace. The CLI helpers are provided adapters and import your functions; they do not substitute the reference solution.
+在学习者工作区实现本阶段。CLI 辅助程序是随附适配器，导入你的函数，不会替代为参考实现。
 
 ```bash
 python3 scripts/project_test.py workflow-hooks --stage 4 --path learning-artifacts/workflow-hooks
 ```
 
-After the cumulative stages pass, run your artifact on the original sample input from the repository root:
+累计阶段通过后，从仓库根目录用原创输入样例运行你的交付物：
 
 ```bash
 node learning-artifacts/workflow-hooks/cli.ts capture orchard-rules.json projects/workflow-hooks/examples/corrections.jsonl
 node learning-artifacts/workflow-hooks/cli.ts inspect orchard-rules.json
 ```
 
-capture, inspect, approve, retire and emit are file-based commands. emit returns neutral JSON with additional_context and resolvable evidence; an agent integration must map that field to its documented hook interface. Approval requires the current digest. Stores are versioned, atomic and single-writer.
+capture、inspect、approve、retire 和 emit 都是基于文件的命令。emit 返回中立 JSON，包含 additional_context 和可解析的证据；智能体集成必须把该字段映射到其文档规定的 hook 接口。审批必须使用当前摘要。存储带版本、采用原子替换，只支持单写者。
 
-## Investigate next
+## 继续探究
 
-How would your agent integration map additional_context into its documented hook wire format?
+你的智能体集成如何将 additional_context 映射到文档规定的 hook 消息格式？

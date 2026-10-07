@@ -1,1 +1,1 @@
-Implement stage 2: Count independent sessions. Keep earlier behavior passing.
+实现第 2 阶段：统计独立会话。保持前面阶段的行为通过测试。

@@ -43,22 +43,22 @@
     controls: [
       text(
         "rule",
-        "Case-sensitive correction",
+        "区分大小写的纠正",
         "Read API_KEY; never rename it to api_key.",
       ),
       text(
         "sessions",
-        "Source sessions comma-separated",
+        "来源会话（逗号分隔）",
         "review-a,review-a,review-b",
       ),
-      text("scope", "Rule scope", "orchard"),
-      text("activeScope", "Current scope", "orchard"),
-      select("state", "Rule state", "candidate", [
+      text("scope", "规则适用范围", "orchard"),
+      text("activeScope", "当前范围", "orchard"),
+      select("state", "规则状态", "candidate", [
         "candidate",
         "approved",
         "retired",
       ]),
-      number("minimum", "Required independent sessions", 2, 1, 5),
+      number("minimum", "所需独立会话数", 2, 1, 5),
     ],
     calculate(v) {
       const normalized = v.rule.trim().replace(/\s+/g, " "),
@@ -76,31 +76,31 @@
       return {
         summary:
           stage === 1
-            ? "Stored rule preserves case: " + normalized
+            ? "保存规则时保留大小写：" + normalized
             : inject
-              ? "Inject approved scoped rule with its evidence"
+              ? "注入已批准且范围匹配的规则及证据"
               : v.state === "retired"
-                ? "Retired rule is excluded"
+                ? "已退役规则被排除"
                 : !match
-                  ? "Scope mismatch"
+                  ? "范围不匹配"
                   : enough
-                    ? "Enough sessions; explicit approval still required"
-                    : "Insufficient independent sessions",
+                    ? "会话支持足够，仍需明确审批"
+                    : "独立会话不足",
         metrics: [
-          metric("Independent sessions", sessions.length),
+          metric("独立会话数", sessions.length),
           metric(
-            "Repeated deliveries",
+            "重复投递次数",
             v.sessions.split(",").filter((x) => x.trim()).length -
               sessions.length,
           ),
-          metric("Scope matches", match),
-          metric("Inject rule", inject),
+          metric("范围匹配", match),
+          metric("注入规则", inject),
         ],
         bars: [
-          bar("Independent support", sessions.length, v.minimum),
-          bar("Required support", v.minimum),
+          bar("独立支持", sessions.length, v.minimum),
+          bar("所需支持", v.minimum),
         ],
-        columns: ["Session", "Evidence locator"],
+        columns: ["会话", "证据定位信息"],
         rows: sessions.map((s, i) => [
           s,
           "session:" + s + "#correction-" + (i + 1),
@@ -112,26 +112,26 @@
     "pj-workflow-hooks-1",
     Object.assign(
       {
-        title: "Capture corrections with provenance",
+        title: "记录带来源的纠正",
         steps: [
           {
-            label: "Input contract",
+            label: "输入契约",
             detail:
-              "A correction is evidence from a specific session and source locator. Preserve the exact case of API_KEY in the rule; case folding would turn a useful instruction into a contradictory one.",
+              "纠正来自特定会话及来源定位信息，是一条证据。保留规则中 API_KEY 的精确大小写；大小写折叠会把有用指令变成相互矛盾的指令。",
           },
           {
-            label: "Capture corrections with provenance",
+            label: "记录带来源的纠正",
             detail:
               "rule: Read API_KEY; never rename it to api_key.\nscope: Orchard -> orchard\nsource locator: local:orchard/config.py:12",
           },
           {
-            label: "Observe the result",
+            label: "观察结果",
             detail:
-              "Normalize scope for matching, but only collapse rule whitespace. Reject obvious credential-shaped data before it enters the durable store.",
+              "规范化 scope 以便匹配；规则只合并空白。明显类似凭据的内容须在进入持久存储前拒绝。",
           },
         ],
         caption:
-          "Which parts of a source excerpt must the caller sanitize before ingestion?",
+          "调用方必须在导入前清理来源引文中的哪些内容？ 图表限制：控件展示会话支持和规则状态，不执行 ingest 的凭据模式／长度检查、真实摘要审批或持久存储。批准状态来自手动选择，不证明存在人工审批记录。",
       },
       { lab: buildLab(1) },
     ),
@@ -140,26 +140,26 @@
     "pj-workflow-hooks-2",
     Object.assign(
       {
-        title: "Count independent sessions",
+        title: "统计独立会话",
         steps: [
           {
-            label: "Input contract",
+            label: "输入契约",
             detail:
-              "Repeated delivery is not independent evidence. Two distinct corrections in one session still contribute one supporting session. Keep excerpts and locators with the candidate so its source ids remain resolvable later.",
+              "重复投递不是独立证据。同一会话中的两条不同纠正，仍只贡献一个支持会话。将引文及定位信息与候选规则放在一起，使来源 ID 后续仍可解析。",
           },
           {
-            label: "Count independent sessions",
+            label: "统计独立会话",
             detail:
               "events a1,a2 from session A -> sessions=[A]\nevent b1 from session B -> sessions=[A,B]\nrule remains candidate until approval",
           },
           {
-            label: "Observe the result",
+            label: "观察结果",
             detail:
-              "Deduplicate event ids using their full validated content. Conflicting reuse of an id must fail rather than silently replace provenance.",
+              "根据完整已校验内容对事件 ID 去重。同一 ID 的冲突复用必须失败，不能悄悄覆盖来源证据。",
           },
         ],
         caption:
-          "Why should API_KEY and api_key rules remain separate candidates?",
+          "为什么 API_KEY 与 api_key 规则应保持为不同候选？",
       },
       { lab: buildLab(2) },
     ),
@@ -168,26 +168,26 @@
     "pj-workflow-hooks-3",
     Object.assign(
       {
-        title: "Approve and select scoped rules",
+        title: "批准并选择限定范围的规则",
         steps: [
           {
-            label: "Input contract",
+            label: "输入契约",
             detail:
-              "Approval applies to an exact candidate digest. A second source can change that digest and force another review. Retiring a rule removes it from emitted context while keeping its evidence available for inspection.",
+              "审批针对准确的候选摘要。第二条来源可能改变摘要，需要重新审阅。退役规则后，后续输出上下文不再包含它，但证据仍可检查。",
           },
           {
-            label: "Approve and select scoped rules",
+            label: "批准并选择限定范围的规则",
             detail:
               "candidate -> inspect approval_digest\napprove exact digest -> approved\nemit orchard -> original rule + evidence\nretire -> next emit omits rule",
           },
           {
-            label: "Observe the result",
+            label: "观察结果",
             detail:
-              "Apply state and scope filtering together. Never let a global or frequently repeated candidate bypass explicit approval.",
+              "同时应用状态和 scope 过滤。不能让 global 候选或高频重复候选绕过明确审批。",
           },
         ],
         caption:
-          "What should the CLI do when the user supplies yesterday's digest after new evidence arrived?",
+          "新证据到达后，用户仍提供昨天的摘要，CLI 应如何处理？",
       },
       { lab: buildLab(3) },
     ),
@@ -196,26 +196,26 @@
     "pj-workflow-hooks-4",
     Object.assign(
       {
-        title: "Persist rules across sessions",
+        title: "跨会话持久化规则",
         steps: [
           {
-            label: "Input contract",
+            label: "输入契约",
             detail:
-              "The CLI captures JSONL corrections, saves a versioned store, reloads it in another process and emits a neutral JSON hook payload. It retains evidence, supports retirement and preserves API_KEY exactly across restart.",
+              "CLI 收集 JSONL 纠正并保存带版本的存储，再由另一个进程重新加载，输出中立的 JSON hook 载荷。它保留证据、支持退役，并在重启后精确保留 API_KEY。",
           },
           {
-            label: "Persist rules across sessions",
+            label: "跨会话持久化规则",
             detail:
               "capture -> store.json\napprove -> stored state approved\nemit -> additional_context plus evidence locators\nmalformed store -> error, not empty success",
           },
           {
-            label: "Observe the result",
+            label: "观察结果",
             detail:
-              "Write a unique sibling temporary file and rename. This store has a single-writer contract; add locking before using simultaneous writers.",
+              "写入唯一的同目录临时文件后重命名。此存储契约只允许单写者；支持同时写入前先增加锁。",
           },
         ],
         caption:
-          "How would your agent integration map additional_context into its documented hook wire format?",
+          "你的智能体集成如何将 additional_context 映射到文档规定的 hook 消息格式？",
       },
       { lab: buildLab(4) },
     ),

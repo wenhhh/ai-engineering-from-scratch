@@ -1,20 +1,20 @@
-# Approve and select scoped rules
+# 批准并选择限定范围的规则
 
-**Stage 3 of 4.** Typescript. Plan about 2 hours.
+**第 3 阶段，共 4 阶段。** Typescript。预计约 2 小时。
 
-Require independent-session support before an explicit approval transition. Retired rules cannot be silently resurrected. At hook time, include only approved rules matching the current scope or global scope. Return source ids with injected rule text so the user can trace where persistent guidance came from.
+明确转入批准状态前，要求独立会话支持。已退役规则不能悄悄复活。hook 执行时，只纳入已经批准且匹配当前 scope 或 global scope 的规则。将来源 ID 与注入的规则文本一并返回，让用户能追溯持久指引的来源。
 
-The boundary for this stage is `transition, hook`. Keep earlier stage behavior intact: the final grader runs every stage against the same workspace.
+本阶段的接口边界为 `transition, hook`。保持前面阶段的行为不变：最终评分器在同一个工作区运行所有阶段。
 
 ```figure
 pj-workflow-hooks-3
 ```
 
-## Worked Orchard case
+## Orchard 示例推演
 
-Before coding, review [TypeScript object types](https://www.typescriptlang.org/docs/handbook/2/objects.html) and [Repository memory and state](../../../../../phases/14-agent-engineering/34-repo-memory-and-state/docs/en.md). Complete [stage 2](../../02-consolidate/docs/en.md) first.
+编码前阅读[TypeScript 对象类型](https://www.typescriptlang.org/docs/handbook/2/objects.html)和[仓库记忆与状态](../../../../../phases/14-agent-engineering/34-repo-memory-and-state/docs/en.md)。先完成[第 2 阶段](../../02-consolidate/docs/en.md)。
 
-Approval applies to an exact candidate digest. A second source can change that digest and force another review. Retiring a rule removes it from emitted context while keeping its evidence available for inspection.
+审批针对准确的候选摘要。第二条来源可能改变摘要，需要重新审阅。退役规则后，后续输出上下文不再包含它，但证据仍可检查。
 
 ```text
 candidate -> inspect approval_digest
@@ -23,18 +23,18 @@ emit orchard -> original rule + evidence
 retire -> next emit omits rule
 ```
 
-## Build and inspect
+## 构建与检查
 
-Apply state and scope filtering together. Never let a global or frequently repeated candidate bypass explicit approval.
+同时应用状态和 scope 过滤。不能让 global 候选或高频重复候选绕过明确审批。
 
-Implement the stage in your learner workspace. The CLI helpers are provided adapters and import your functions; they do not substitute the reference solution.
+在学习者工作区实现本阶段。CLI 辅助程序是随附适配器，导入你的函数，不会替代为参考实现。
 
 ```bash
 python3 scripts/project_test.py workflow-hooks --stage 3 --path learning-artifacts/workflow-hooks
 ```
 
-Predict the intermediate state above, then run the stage. A fresh stub fails; a passing reference run does not establish completion of your learner workspace.
+先预测上述中间状态，再运行本阶段。全新起始代码会失败；参考实现通过不代表你的学习者工作区已经完成。
 
-## Investigate next
+## 继续探究
 
-What should the CLI do when the user supplies yesterday's digest after new evidence arrived?
+新证据到达后，用户仍提供昨天的摘要，CLI 应如何处理？

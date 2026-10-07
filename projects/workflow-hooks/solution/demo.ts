@@ -1,3 +1,4 @@
+// 纠正台账教学实现；规则原文、来源、大小写和审批摘要保持不变。
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";

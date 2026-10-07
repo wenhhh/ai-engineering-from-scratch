@@ -1,1 +1,1 @@
-Implement stage 4: Persist rules across sessions. Keep earlier behavior passing.
+实现第 4 阶段：跨会话持久化规则。保持前面阶段的行为通过测试。
