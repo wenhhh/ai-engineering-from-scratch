@@ -1,66 +1,66 @@
-# Extract text before comparing pages
+# 比较页面前先提取文本
 
-> Scan HTML into normalized readable blocks and exclude known noise regions.
+> 将 HTML 扫描为规范化的可读文本块，排除已知噪声区域。
 
 **Type:** Build  
 **Language:** Go  
-**Stage:** 1 of 4  
-**Time:** About 2 hours
+**Stage:** 第 1 阶段，共 4 阶段  
+**Time:** 约 2 小时
 
-## What you are building
+## 构建目标
 
-A raw HTML diff is dominated by timestamps, navigation and markup. Extract a sequence of readable text blocks first. This project scans tag boundaries while respecting quoted attributes, drops comments, and ignores head, script, style, nav, footer and noscript regions. Paragraphs, headings, list items and structural containers form block boundaries.
+原始 HTML 差异常被时间戳、导航和标记占据。先提取可读文本块序列。本项目扫描标签边界时识别带引号的属性，丢弃注释，忽略 head、script、style、nav、footer 和 noscript 区域。段落、标题、列表项及结构容器构成块边界。
 
 ```figure
 pj-web-change-brief-1
 ```
 
-## Work through an example
+## 示例推演
 
-For <nav>Visits 12</nav><p>Bring a mug &amp; a spoon.</p>, return one block: Bring a mug & a spoon. Changing the visit count should not change the result. An inline strong tag inside a paragraph should preserve adjacent text without creating another block.
+对于 <nav>Visits 12</nav><p>Bring a mug &amp; a spoon.</p>，只返回 Bring a mug & a spoon. 这一个块。访问计数变化不应影响结果。段落内部的行内 strong 标签应保留相邻文本，不另建一个块。
 
-Before coding, write down the returned fields for that example and one input that should fail. Keep the expected result beside your implementation so you can distinguish a contract change from a bug.
+编码前写出该示例的返回字段及一个应失败的输入。将预期结果放在实现旁，便于区分契约变化和程序缺陷。
 
-## Implement the contract
+## 实现契约
 
 - `ExtractBlocks(input string, ignorePhrases []string) ([]string, error)`
 
-Normalize entities and whitespace. Omit empty blocks. Optional nonempty phrases remove a whole matching block case-insensitively. Reject input beyond 2,000,000 bytes, unclosed tags/comments/ignored regions and more than 10,000 blocks. Keep this scanner's supported subset visible: it is not a full browser parser and cannot infer visual visibility.
+规范化实体和空白，忽略空块。可选的非空过滤短语按不区分大小写匹配，移除整个匹配块。拒绝超过 2,000,000 字节的输入、未闭合标签／注释／忽略区域，以及超过 10,000 个块的输入。明确扫描器支持的子集：它不是完整浏览器解析器，不能推断视觉可见性。
 
-Keep earlier stages working. Implement these functions in your learner workspace, leaving the reference solution closed while you work through the example.
+保持前面阶段继续工作。在学习者工作区实现这些函数；推演示例时先不打开参考解答。
 
-## Hints and failure cases
+## 提示与失败情况
 
-Track whether a quote is open while finding a tag's closing angle bracket. Flush accumulated text only at block boundaries. Skip ignored regions before appending text. An empty tag must produce an error or safe no-op, never an index panic.
+寻找标签闭合尖括号时，跟踪引号是否打开。只有到达块边界才输出累计文本。追加文本前先跳过忽略区域。空标签必须产生错误或安全地不执行操作，绝不能引发索引 panic。
 
-## Run your stage
+## 运行本阶段
 
-Initialize once from the repository root, then run the cumulative tests:
+从仓库根目录初始化一次，然后运行累计测试：
 
 ```bash
 python3 scripts/project_test.py web-change-brief --init my-web-change-brief
 python3 scripts/project_test.py web-change-brief --stage 1 --path my-web-change-brief
 ```
 
-The starter deliberately raises an implementation error. Later initialization preserves your source rather than replacing it. A passing result requires every selected test to run; a skipped test is not completion evidence.
+起始代码故意抛出未实现错误。再次初始化保留已有源文件，不会将其替换。通过结果要求每项所选测试都实际运行；跳过测试不构成完成证据。
 
-## Check your reasoning
+## 检查你的推理
 
-What useful text could a page author place in a footer? Why does removing a whole phrase-matching block need an explicit policy?
+页面作者可能在页脚放入哪些有用文本？为什么删除整个短语命中块需要明确策略？
 
-## Connect it to the finished artifact
+## 接入最终交付物
 
-A standalone change report, changes.json and a reusable baseline.json snapshot. The extractor is a deliberately limited readable-block scanner, not an HTML5 DOM or browser. It does not execute JavaScript, evaluate CSS visibility or fetch linked resources. Block order is ignored; repeated text counts are retained. Filtering phrases can hide useful changes, so use the same explicit filter policy for both snapshots.
+独立变化报告、changes.json，以及可复用的 baseline.json 快照。 提取器是有意限制能力的可读文本块扫描器，不是 HTML5 DOM 或浏览器。它不执行 JavaScript、不判断 CSS 可见性，也不获取链接资源。比较时忽略块顺序，但保留重复文本次数。过滤短语可能隐藏有用变化，因此两个快照须使用同一套明确的过滤策略。
 
-After completing the project, try your own inputs:
+完成项目后，尝试自己的输入：
 
 ```bash
 cd my-web-change-brief
 go run . --before fixtures/before.html --after fixtures/after.html --url https://example.invalid/makerspace --out ./web-change-output
 ```
 
-Add a documented per-site extraction rule and a fixture for the real HTML you want to monitor. Keep a parser failure visible rather than returning an empty successful snapshot.
+为要监测的真实 HTML 增加有文档说明的站点提取规则及夹具。解析失败必须可见，不能返回看似成功的空快照。
 
-## Primary reference
+## 权威参考资料
 
-[Official API documentation](https://pkg.go.dev/net/http). The implementation, examples and fixtures are original. The reference explains the underlying API; the project-specific policies are stated above.
+[官方 API 文档](https://pkg.go.dev/net/http)。实现、示例与夹具均为原创。参考资料解释底层 API，项目特定策略已在上文说明。

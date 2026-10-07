@@ -1,20 +1,20 @@
 {
   "id": "web-change-brief",
-  "title": "Web Change Brief",
+  "title": "网页变化简报（Web Change Brief）",
   "level": 3,
   "levelName": "Engineer",
-  "tagline": "Turn noisy HTML snapshots into a small report of exact readable text changes.",
-  "summary": "Turn noisy HTML snapshots into a small report of exact readable text changes.",
-  "youWillBuild": "A standalone change report, changes.json and a reusable baseline.json snapshot.",
+  "tagline": "将带噪声的 HTML 快照转为精确可读文本变化的简报。",
+  "summary": "将带噪声的 HTML 快照转为精确可读文本变化的简报。",
+  "youWillBuild": "独立变化报告、changes.json，以及可复用的 baseline.json 快照。",
   "usefulFor": [
-    "Two saved HTML snapshots of the same URL, or a saved JSON baseline and one explicit live HTTP(S) URL."
+    "同一 URL 的两份已保存 HTML 快照，或一份 JSON 基线和一个明确指定的在线 HTTP(S) URL。"
   ],
   "hours": 8,
   "languages": [
     "Go"
   ],
   "languageWhy": {
-    "Go": "Go's standard library exposes HTTP limits, context cancellation, atomic file replacement and safe HTML templates with no framework."
+    "Go": "Go 标准库无需框架即可提供 HTTP 限制、上下文取消、原子文件替换和安全 HTML 模板。"
   },
   "status": "ready",
   "source": "core",
@@ -23,15 +23,15 @@
     "github": "rohitg00"
   },
   "skills": [
-    "Extract text before comparing pages",
-    "Compare exact text and preserve duplicates",
-    "Fetch one page without losing the baseline",
-    "Export a brief a person can inspect"
+    "比较页面前先提取文本",
+    "比较精确文本并保留重复次数",
+    "获取单页，同时保留原基线",
+    "导出供人检查的简报"
   ],
   "prerequisites": [
-    "Write Go functions, slices, maps and error returns.",
-    "Understand an HTTP response status, Content-Type and body.",
-    "Understand that a text snapshot and a rendered web page expose different information."
+    "能够编写 Go 函数、切片、映射和错误返回。",
+    "理解 HTTP 响应状态、Content-Type 和响应体。",
+    "理解文本快照与渲染后网页暴露的信息不同。"
   ],
   "figures": true,
   "overviewFigure": "pj-web-change-brief-1",
@@ -45,61 +45,61 @@
   "stages": [
     {
       "id": "01-extract-readable-blocks",
-      "title": "Extract text before comparing pages",
-      "summary": "Scan HTML into normalized readable blocks and exclude known noise regions.",
+      "title": "比较页面前先提取文本",
+      "summary": "将 HTML 扫描为规范化的可读文本块，排除已知噪声区域。",
       "hours": 2,
       "difficulty": "starter",
       "language": "go",
-      "languageWhy": "Go's standard library exposes HTTP limits, context cancellation, atomic file replacement and safe HTML templates with no framework.",
+      "languageWhy": "Go 标准库无需框架即可提供 HTTP 限制、上下文取消、原子文件替换和安全 HTML 模板。",
       "concepts": [
-        "scanning",
-        "normalization",
-        "noise filtering"
+        "扫描",
+        "规范化",
+        "噪声过滤"
       ],
       "figure": "pj-web-change-brief-1"
     },
     {
       "id": "02-compare-snapshots",
-      "title": "Compare exact text and preserve duplicates",
-      "summary": "Build stable snapshots and count added and removed text occurrences.",
+      "title": "比较精确文本并保留重复次数",
+      "summary": "构建稳定快照，统计新增及移除的文本次数。",
       "hours": 2,
       "difficulty": "core",
       "language": "go",
-      "languageWhy": "Go's standard library exposes HTTP limits, context cancellation, atomic file replacement and safe HTML templates with no framework.",
+      "languageWhy": "Go 标准库无需框架即可提供 HTTP 限制、上下文取消、原子文件替换和安全 HTML 模板。",
       "concepts": [
-        "canonical URLs",
-        "content hashes",
-        "multiset diffs"
+        "规范化 URL",
+        "内容哈希",
+        "多重集差异"
       ],
       "figure": "pj-web-change-brief-2"
     },
     {
       "id": "03-fetch-and-save",
-      "title": "Fetch one page without losing the baseline",
-      "summary": "Bound live HTTP work and verify saved snapshot integrity.",
+      "title": "获取单页，同时保留原基线",
+      "summary": "限制在线 HTTP 操作，并校验保存快照的完整性。",
       "hours": 2,
       "difficulty": "core",
       "language": "go",
-      "languageWhy": "Go's standard library exposes HTTP limits, context cancellation, atomic file replacement and safe HTML templates with no framework.",
+      "languageWhy": "Go 标准库无需框架即可提供 HTTP 限制、上下文取消、原子文件替换和安全 HTML 模板。",
       "concepts": [
-        "HTTP bounds",
-        "context cancellation",
-        "atomic writes"
+        "HTTP 边界",
+        "上下文取消",
+        "原子写入"
       ],
       "figure": "pj-web-change-brief-3"
     },
     {
       "id": "04-export-change-evidence",
-      "title": "Export a brief a person can inspect",
-      "summary": "Show exact added and removed statements beside the source and hashes.",
+      "title": "导出供人检查的简报",
+      "summary": "在来源和哈希旁展示新增及移除的精确语句。",
       "hours": 2,
       "difficulty": "stretch",
       "language": "go",
-      "languageWhy": "Go's standard library exposes HTTP limits, context cancellation, atomic file replacement and safe HTML templates with no framework.",
+      "languageWhy": "Go 标准库无需框架即可提供 HTTP 限制、上下文取消、原子文件替换和安全 HTML 模板。",
       "concepts": [
-        "safe templates",
-        "portable reports",
-        "explicit acceptance"
+        "安全模板",
+        "可移植报告",
+        "明确接受"
       ],
       "figure": "pj-web-change-brief-4"
     }
@@ -108,14 +108,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Build and grade",
-      "caption": "A fresh starter fails; the complete original solution passes all four stages."
+      "title": "构建与评分（上游原始录屏）",
+      "caption": "上游原始录屏：全新起始代码失败，完整原始参考实现通过全部四个阶段。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect the application output",
-      "caption": "Actual output from authored offline fixtures. See the README for provider and evidence boundaries."
+      "title": "检查应用输出（上游原始录屏）",
+      "caption": "上游原始录屏中的原创离线夹具实际输出。服务商与证据边界见 README。"
     }
   ]
 }

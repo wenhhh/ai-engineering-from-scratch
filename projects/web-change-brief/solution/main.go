@@ -1,3 +1,4 @@
+// 网页文本变化教学实现；不运行浏览器，不自动接受在线基线。
 package main
 
 import (
@@ -326,7 +327,7 @@ func ExportBrief(brief Brief, directory string) error {
 	if err = os.WriteFile(filepath.Join(directory, "changes.json"), data, 0644); err != nil {
 		return err
 	}
-	page := `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Web change brief</title><style>body{font:18px system-ui;max-width:850px;margin:3rem auto;padding:0 1rem}li{padding:.5rem;overflow-wrap:anywhere}.add{background:#e9f4ec}.remove{background:#fff0ec}code{overflow-wrap:anywhere}</style><h1>Web change brief</h1><p>Source: <a href="{{.After.URL}}">{{.After.URL}}</a></p><p>Exact readable text changes. Navigation, scripts, styles and footer blocks are excluded. Block order changes do not count as text changes.</p><h2>Added</h2><ul class="add">{{range .Added}}<li>{{.Text}} ({{.Count}} occurrence)</li>{{else}}<li>No added text.</li>{{end}}</ul><h2>Removed</h2><ul class="remove">{{range .Removed}}<li>{{.Text}} ({{.Count}} occurrence)</li>{{else}}<li>No removed text.</li>{{end}}</ul><p>Unchanged blocks: {{.Unchanged}}</p><p>Before: <code>{{.Before.Hash}}</code></p><p>After: <code>{{.After.Hash}}</code></p></html>`
+	page := `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>网页变化简报</title><style>body{font:18px system-ui;max-width:850px;margin:3rem auto;padding:0 1rem}li{padding:.5rem;overflow-wrap:anywhere}.add{background:#e9f4ec}.remove{background:#fff0ec}code{overflow-wrap:anywhere}</style><h1>网页变化简报</h1><p>来源：<a href="{{.After.URL}}">{{.After.URL}}</a></p><p>展示精确的可读文本变化。导航、脚本、样式及页脚块已排除。块顺序变化不算文本变化。</p><h2>新增</h2><ul class="add">{{range .Added}}<li>{{.Text}} ({{.Count}} 次出现)</li>{{else}}<li>没有新增文本。No added text.</li>{{end}}</ul><h2>移除</h2><ul class="remove">{{range .Removed}}<li>{{.Text}} ({{.Count}} 次出现)</li>{{else}}<li>没有移除文本。No removed text.</li>{{end}}</ul><p>未变块数 / Unchanged blocks: {{.Unchanged}}</p><p>此前摘要：<code>{{.Before.Hash}}</code></p><p>之后摘要：<code>{{.After.Hash}}</code></p></html>`
 	tmpl, err := template.New("brief").Parse(page)
 	if err != nil {
 		return err
@@ -340,14 +341,14 @@ func ExportBrief(brief Brief, directory string) error {
 }
 
 func run() error {
-	beforePath := flag.String("before", "fixtures/before.html", "Saved HTML baseline")
-	afterPath := flag.String("after", "fixtures/after.html", "Saved new HTML")
-	rawURL := flag.String("url", "https://example.invalid/makerspace", "Source URL for saved files")
-	fetchURL := flag.String("fetch", "", "Explicit live URL; requires --baseline with a previous saved snapshot")
-	baseline := flag.String("baseline", "", "Existing JSON snapshot for fetch mode")
-	out := flag.String("out", "web-change-output", "Report directory")
-	accept := flag.Bool("accept", false, "Explicitly replace baseline after a successful fetch and report")
-	ignore := flag.String("ignore", "", "Optional comma-separated phrases to omit (record your filter policy)")
+	beforePath := flag.String("before", "fixtures/before.html", "已保存的 HTML 基线")
+	afterPath := flag.String("after", "fixtures/after.html", "已保存的新 HTML")
+	rawURL := flag.String("url", "https://example.invalid/makerspace", "已保存文件的来源 URL")
+	fetchURL := flag.String("fetch", "", "明确的在线 URL；必须通过 --baseline 指定此前保存的快照")
+	baseline := flag.String("baseline", "", "获取模式使用的已有 JSON 快照")
+	out := flag.String("out", "web-change-output", "报告目录")
+	accept := flag.Bool("accept", false, "获取并生成报告成功后，明确替换基线")
+	ignore := flag.String("ignore", "", "可选、以逗号分隔的过滤短语（请记录过滤策略）")
 	flag.Parse()
 	ignores := []string{}
 	if *ignore != "" {
@@ -406,14 +407,14 @@ func run() error {
 			return err
 		}
 	}
-	fmt.Printf("Readable blocks: %d before, %d after\n", len(before.Blocks), len(after.Blocks))
+	fmt.Printf("可读块数：此前 %d，之后 %d\n", len(before.Blocks), len(after.Blocks))
 	for _, change := range brief.Removed {
-		fmt.Printf("Removed (%d): %s\n", change.Count, change.Text)
+		fmt.Printf("移除 (%d)：%s\n", change.Count, change.Text)
 	}
 	for _, change := range brief.Added {
-		fmt.Printf("Added (%d): %s\n", change.Count, change.Text)
+		fmt.Printf("新增 (%d)：%s\n", change.Count, change.Text)
 	}
-	fmt.Printf("Unchanged: %d | Report: %s\n", brief.Unchanged, filepath.Join(*out, "index.html"))
+	fmt.Printf("未变：%d | 报告：%s\n", brief.Unchanged, filepath.Join(*out, "index.html"))
 	return nil
 }
 

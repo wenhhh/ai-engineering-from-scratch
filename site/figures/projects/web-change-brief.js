@@ -2,11 +2,11 @@
   "use strict";
   const steps = [
     {
-      label: "Snapshot",
-      detail: "Retain the declared source and extraction policy.",
+      label: "快照",
+      detail: "保留声明的来源和提取策略。",
     },
-    { label: "Compute", detail: "Apply bounded, inspectable transformations." },
-    { label: "Report", detail: "Preserve exact change evidence." },
+    { label: "计算", detail: "应用有边界且可检查的转换。" },
+    { label: "报告", detail: "保留精确变化证据。" },
   ];
   const blocks = (s) =>
     s
@@ -34,21 +34,21 @@
     return { rows, common };
   };
   window.AIFSProjectFigures.register("pj-web-change-brief-1", {
-    title: "Filter readable blocks explicitly",
+    title: "明确过滤可读文本块",
     steps,
     caption:
-      "Use | between already extracted blocks. This lab shows phrase filtering after HTML scanning.",
+      "用 | 分隔已提取块。本实验展示 HTML 扫描之后的短语过滤。",
     lab: {
       controls: [
         {
           key: "text",
-          label: "Extracted blocks separated by |",
+          label: "以 | 分隔的已提取块",
           type: "text",
           value: "Community workshop | Updated today 15:00 | Bring a mug",
         },
         {
           key: "ignore",
-          label: "Ignore phrase",
+          label: "忽略短语",
           type: "text",
           value: "updated today",
         },
@@ -60,32 +60,32 @@
           (x) => !phrase || !x.toLowerCase().includes(phrase),
         );
         return {
-          summary: `Keep ${kept.length} of ${input.length} readable blocks.`,
+          summary: `保留 ${kept.length} 个块，原有 ${input.length} 个可读块。`,
           metrics: [
-            { label: "Removed blocks", value: input.length - kept.length },
+            { label: "移除块数", value: input.length - kept.length },
           ],
           rows: input.map((x) => [x, kept.includes(x) ? "kept" : "filtered"]),
-          columns: ["Block", "Decision"],
+          columns: ["文本块", "决策"],
         };
       },
     },
   });
   window.AIFSProjectFigures.register("pj-web-change-brief-2", {
-    title: "Count text occurrences, not just membership",
+    title: "统计文本出现次数，不只检查是否存在",
     steps,
     caption:
-      "Use | between blocks. Reordering does not count as a text change, but duplicate counts do.",
+      "用 | 分隔文本块。重排不算文本变化，但重复次数变化需要记录。",
     lab: {
       controls: [
         {
           key: "before",
-          label: "Before blocks",
+          label: "此前块数",
           type: "text",
           value: "A | A | B",
         },
         {
           key: "after",
-          label: "After blocks",
+          label: "之后块数",
           type: "text",
           value: "A | B | C",
         },
@@ -95,27 +95,27 @@
           b = blocks(v.after),
           r = diff(a, b);
         return {
-          summary: `${r.common} unchanged block occurrences.`,
+          summary: `共有 ${r.common} 次文本块出现保持不变。`,
           metrics: [
-            { label: "Before blocks", value: a.length },
-            { label: "After blocks", value: b.length },
+            { label: "此前块数", value: a.length },
+            { label: "之后块数", value: b.length },
           ],
           rows: r.rows,
-          columns: ["Exact text", "Before count", "After count", "Change"],
+          columns: ["精确文本", "此前次数", "之后次数", "变化"],
         };
       },
     },
   });
   window.AIFSProjectFigures.register("pj-web-change-brief-3", {
-    title: "Do not accept a failed fetch as a baseline",
+    title: "不要将失败获取当作基线",
     steps,
     caption:
-      "HTTP success, supported media, size and cancellation are independent gates.",
+      "HTTP 成功、受支持媒体、大小和取消分别构成门禁。 译注：实际 CLI 无条件把新快照写到输出目录的 baseline.json。若 --out 与已有 --baseline 的目录相同，即使没有 --accept，也会覆盖该基线。使用不同的新输出目录；本问题按上游原行为保留，未通过翻译修改。",
     lab: {
       controls: [
         {
           key: "status",
-          label: "HTTP status",
+          label: "HTTP 状态",
           type: "select",
           value: "200",
           options: [
@@ -126,7 +126,7 @@
         },
         {
           key: "bytes",
-          label: "Response bytes",
+          label: "响应字节数",
           type: "number",
           value: 125000,
           min: 0,
@@ -135,55 +135,55 @@
         },
         {
           key: "html",
-          label: "HTML Content-Type",
+          label: "HTML 内容类型（Content-Type）",
           type: "checkbox",
           value: true,
         },
         {
           key: "cancelled",
-          label: "Request cancelled",
+          label: "请求已取消",
           type: "checkbox",
           value: false,
         },
       ],
       calculate(v) {
         const checks = [
-          ["Status 200", v.status === "200"],
-          ["HTML type", v.html],
-          ["At most 2 MB", v.bytes <= 2000000],
-          ["Not cancelled", !v.cancelled],
+          ["状态 200", v.status === "200"],
+          ["HTML 类型", v.html],
+          ["最多 2 MB", v.bytes <= 2000000],
+          ["未取消", !v.cancelled],
         ];
         const accepted = checks.every((x) => x[1]);
         return {
           summary: accepted
-            ? "Fetch is eligible for extraction. Baseline replacement remains explicit."
-            : "Keep the prior baseline and report the fetch failure.",
+            ? "获取结果可进入提取步骤；替换基线仍需明确操作。"
+            : "保留原基线并报告获取失败。",
           metrics: [
-            { label: "Passed gates", value: checks.filter((x) => x[1]).length },
-            { label: "Baseline replacements", value: 0 },
+            { label: "通过门禁数", value: checks.filter((x) => x[1]).length },
+            { label: "基线替换次数", value: 0 },
           ],
           rows: checks.map(([k, ok]) => [k, ok ? "pass" : "fail"]),
-          columns: ["Gate", "Result"],
+          columns: ["门禁", "结果"],
         };
       },
     },
   });
   window.AIFSProjectFigures.register("pj-web-change-brief-4", {
-    title: "Show the changed statement itself",
+    title: "展示变化语句本身",
     steps,
     caption:
-      "The report carries exact text and counts. It does not infer the publisher’s intent.",
+      "报告携带精确文本和次数，不推断发布者意图。",
     lab: {
       controls: [
         {
           key: "before",
-          label: "Prior statement",
+          label: "此前语句",
           type: "text",
           value: "The workshop starts at 14:00.",
         },
         {
           key: "after",
-          label: "Current statement",
+          label: "当前语句",
           type: "text",
           value: "The workshop starts at 15:00.",
         },
@@ -193,11 +193,11 @@
         return {
           summary:
             v.before.trim() === v.after.trim()
-              ? "No text change."
-              : "Review the removed and added statements side by side.",
-          metrics: [{ label: "Unchanged occurrences", value: r.common }],
+              ? "文本没有变化。"
+              : "并排审阅移除和新增语句。",
+          metrics: [{ label: "未变出现次数", value: r.common }],
           rows: r.rows,
-          columns: ["Exact evidence", "Before", "After", "Report action"],
+          columns: ["精确证据", "此前", "之后", "报告操作"],
         };
       },
     },

@@ -1,3 +1,4 @@
+// 网页文本变化教学实现；不运行浏览器，不自动接受在线基线。
 package main
 
 import "context"

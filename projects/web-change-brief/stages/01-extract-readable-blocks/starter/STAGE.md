@@ -1,3 +1,3 @@
-# Extract text before comparing pages
+# 比较页面前先提取文本
 
-Implement the contracts in main.go using this stage's lesson. Initialization preserves your existing source files.
+根据本阶段课程在 main.go 中实现契约。初始化保留已有源文件。
