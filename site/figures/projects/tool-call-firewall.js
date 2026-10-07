@@ -41,15 +41,15 @@
 
   const buildLab = (stage) => ({
     controls: [
-      select("role", "Trusted role", "editor", ["reader", "editor", "unknown"]),
-      select("tool", "Requested tool", "write", ["read", "write", "shell"]),
-      text("path", "Relative path", "notes.md"),
-      text("approvedText", "Approved content", "Release after restore"),
-      text("content", "Proposed content", "Release after restore"),
-      check("approved", "Approval receipt exists", true),
-      check("used", "Receipt already used", false),
-      number("entries", "Audit entries", 1, 0, 10),
-      number("cap", "Audit capacity", 4, 1, 10),
+      select("role", "可信角色", "editor", ["reader", "editor", "unknown"]),
+      select("tool", "请求的工具", "write", ["read", "write", "shell"]),
+      text("path", "相对路径", "notes.md"),
+      text("approvedText", "已批准内容", "Release after restore"),
+      text("content", "候选内容", "Release after restore"),
+      check("approved", "审批凭据存在", true),
+      check("used", "凭据已经使用", false),
+      number("entries", "审计条数", 1, 0, 10),
+      number("cap", "审计容量", 4, 1, 10),
     ],
     calculate(v) {
       const safe =
@@ -74,33 +74,33 @@
           v.approvedText === v.content);
       const result =
         v.entries >= v.cap
-          ? "audit limit"
+          ? "审计已达上限"
           : policy === "Deny"
-            ? "policy denied"
+            ? "策略拒绝"
             : !authorized
-              ? "approval missing, changed or consumed"
-              : "eligible for canonical containment and dispatch";
+              ? "审批缺失、变化或已消费"
+              : "可进行规范路径范围检查和分派";
       return {
         summary: result,
         metrics: [
-          metric("Policy", policy),
-          metric("Payload matches", v.approvedText === v.content),
-          metric("Can authorize", authorized),
+          metric("策略", policy),
+          metric("载荷匹配", v.approvedText === v.content),
+          metric("可授权", authorized),
           metric(
-            "After write",
-            authorized && v.tool === "write" ? "used=true" : "no consumption",
+            "写入之后",
+            authorized && v.tool === "write" ? "used=true" : "未消费",
           ),
         ],
         bars: [
-          bar("Audit entries", v.entries, v.cap),
-          bar("Audit capacity", v.cap),
+          bar("审计条数", v.entries, v.cap),
+          bar("审计容量", v.cap),
         ],
-        columns: ["Boundary", "Result"],
+        columns: ["边界", "结果"],
         rows: [
-          ["Identity", v.role],
-          ["Lexical path", safe],
-          ["Approval replay", v.used ? "denied" : "not consumed"],
-          ["Actual filesystem", "checked by native dispatch"],
+          ["身份", v.role],
+          ["词法路径", safe],
+          ["审批重放", v.used ? "denied" : "not consumed"],
+          ["实际文件系统", "由原生 dispatch 检查"],
         ],
       };
     },
@@ -109,26 +109,26 @@
     "pj-tool-call-firewall-1",
     Object.assign(
       {
-        title: "Validate an unambiguous call envelope",
+        title: "校验无歧义的调用封套",
         steps: [
           {
-            label: "Byte budget",
+            label: "字节预算",
             detail:
-              "The caller application supplies identity; the model supplies only a proposed operation. The compact Rust envelope carries a stable request id, role, tool and relative argument without ambiguous delimiters or controls.",
+              "调用方应用提供身份，模型只提出操作建议。紧凑的 Rust 消息封套携带稳定请求 ID、角色、工具和相对参数，不允许有歧义的分隔符或控制字符。",
           },
           {
-            label: "Envelope fields",
+            label: "封套字段",
             detail:
               "r1|reader|read|notes.md -> typed request\nr1|reader|read|notes.md|extra -> reject",
           },
           {
-            label: "Control gate",
+            label: "控制字符门禁",
             detail:
-              "Validate the entire bounded envelope before policy evaluation. In the CLI, trusted-role is an operator argument, not a field accepted from model text.",
+              "评估策略前校验整个有界封套。在 CLI 中，trusted-role 是操作者参数，不是从模型文本接收的字段。",
           },
         ],
         caption:
-          "What would break if a model could replace reader with editor?",
+          "如果模型能把 reader 换成 editor，会破坏什么？ 图表范围：只演示角色、词法路径和布尔审批输入，不访问文件系统。审计已满时可能仍显示可授权或 used=true 的预测；真实 CLI 在审计失败时不会执行 dispatch，不能把该显示视为实际副作用证据。",
       },
       { lab: buildLab(1) },
     ),
@@ -137,26 +137,26 @@
     "pj-tool-call-firewall-2",
     Object.assign(
       {
-        title: "Evaluate role and path policy",
+        title: "评估角色与路径策略",
         steps: [
           {
-            label: "Known role",
+            label: "已知角色",
             detail:
-              "Policy denies unknown roles, unsupported tools and unsafe path components. A reader may read a contained note; an editor write needs approval. A lexical allow is still followed by actual filesystem containment in dispatch.",
+              "策略拒绝未知角色、不支持的工具和不安全路径组件。reader 可读取根目录内的便笺；editor 写入需要审批。词法判断允许后，dispatch 仍要检查实际文件系统路径是否位于根目录内。",
           },
           {
-            label: "Path components",
+            label: "路径组件",
             detail:
               "reader + read notes.md -> Allow\nreader + write notes.md -> Deny\neditor + write notes.md -> ApprovalRequired",
           },
           {
-            label: "Tool permission",
+            label: "工具权限",
             detail:
-              "Make Deny the default branch. Check canonical paths before real file access; do not mistake a policy verdict for OS isolation.",
+              "默认分支为 Deny。真实访问文件前检查规范路径，不要把策略判断当作操作系统隔离。",
           },
         ],
         caption:
-          "Why can a symlink escape even when its relative name contains no parent component?",
+          "相对名称不含父目录组件时，符号链接为何仍可能越界？ 图表范围：只演示角色、词法路径和布尔审批输入，不访问文件系统。审计已满时可能仍显示可授权或 used=true 的预测；真实 CLI 在审计失败时不会执行 dispatch，不能把该显示视为实际副作用证据。",
       },
       { lab: buildLab(2) },
     ),
@@ -165,26 +165,26 @@
     "pj-tool-call-firewall-3",
     Object.assign(
       {
-        title: "Consume a request-bound approval once",
+        title: "一次性消费绑定请求的审批",
         steps: [
           {
-            label: "Decision gate",
+            label: "决策门禁",
             detail:
-              "The real file dispatcher binds approval to the typed request and write content. It consumes the receipt before executing the write. A changed payload or replay fails and cannot write again.",
+              "真实文件分派器把审批绑定到带类型请求及写入内容，在执行写入前消费凭据。载荷变化或重放都会失败，不能再次写入。",
           },
           {
-            label: "Match identity",
+            label: "匹配身份",
             detail:
               'approved content="approved after restore"\nchanged content -> Conflict, file unchanged\nexact content -> write, used=true\nreplay -> Conflict',
           },
           {
-            label: "Check unused",
+            label: "检查未使用",
             detail:
-              "Validate payload size and actual containment before consuming approval. Keep the single-use receipt in the same trusted application boundary as dispatch.",
+              "消费审批前先校验载荷大小和实际路径边界。一次性凭据应与 dispatch 位于同一个可信应用边界。",
           },
         ],
         caption:
-          "What persistent receipt store would you need before allowing approval reuse across process restarts?",
+          "允许在进程重启后继续使用审批之前，需要怎样的持久化凭据存储？ 图表范围：只演示角色、词法路径和布尔审批输入，不访问文件系统。审计已满时可能仍显示可授权或 used=true 的预测；真实 CLI 在审计失败时不会执行 dispatch，不能把该显示视为实际副作用证据。",
       },
       { lab: buildLab(3) },
     ),
@@ -193,26 +193,26 @@
     "pj-tool-call-firewall-4",
     Object.assign(
       {
-        title: "Record bounded audit evidence",
+        title: "记录有界审计证据",
         steps: [
           {
-            label: "Unique call",
+            label: "唯一调用",
             detail:
-              "The compact audit records outcomes without copying file contents. The executable returns request id, relative argument, decision, output and whether approval was consumed and replay denied. Record request identity with the application result when integrating it.",
+              "紧凑审计记录结果，不复制文件内容。可执行程序返回请求 ID、相对参数、决策、输出、审批是否已消费以及重放是否被拒绝。集成时应把请求身份与应用结果一起记录。",
           },
           {
-            label: "Capacity check",
+            label: "容量检查",
             detail:
               "request r1 -> one policy row\nfile write succeeds -> approval_consumed=true\nsecond dispatch -> replay_denied=true",
           },
           {
-            label: "Omit arguments",
+            label: "省略参数",
             detail:
-              "Reject duplicate audit ids and full logs before appending. This bounded in-memory audit is not a durable tamper-evident log.",
+              "追加前拒绝重复审计 ID 和已满日志。有界内存审计不等于持久化防篡改日志。",
           },
         ],
         caption:
-          "Which nonsecret fields would you hash to connect a durable approval receipt with an execution result?",
+          "应对哪些非秘密字段计算哈希，才能关联持久审批凭据与执行结果？ 图表范围：只演示角色、词法路径和布尔审批输入，不访问文件系统。审计已满时可能仍显示可授权或 used=true 的预测；真实 CLI 在审计失败时不会执行 dispatch，不能把该显示视为实际副作用证据。",
       },
       { lab: buildLab(4) },
     ),

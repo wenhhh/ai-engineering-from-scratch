@@ -1,3 +1,4 @@
+// 工具授权教学实现：角色由可信调用方提供；审批、路径与错误字段保持原契约。
 pub mod types;
 pub use types::*;
 pub mod stage1;
@@ -50,7 +51,7 @@ fn run() -> Result<(), Error> {
         &format!("{}|{}|{}|{}", args[2], args[1], args[3], args[4]),
         4096,
     )?;
-    // Role comes from the application invocation, never from an untrusted model response.
+    // 角色来自应用调用，绝不从不可信模型响应中取得。
     let request = Call {
         id: args[2].clone(),
         role: args[1].clone(),
