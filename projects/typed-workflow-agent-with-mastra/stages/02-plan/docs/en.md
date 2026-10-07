@@ -1,57 +1,57 @@
-# Make the approval invariant explicit in the plan
+# 在计划中明确审批不变条件
 
-> An update action with requiresApproval=false fails. A lookup-only plan with requiresApproval=true also violates the stated representation. One through ten actions are allowed, and every action has a supported tool and nonempty query.
+> update 操作搭配 requiresApproval=false 会失败。仅有 lookup 的计划却设置 requiresApproval=true，同样违反约定的表示规则。允许一至十个操作，每个操作都必须使用受支持的工具和非空查询。
 
 **Type:** Build
-**Stage:** 2 of 4
-**Time:** About 2 hours
+**Stage:** 第 2 阶段，共 4 阶段
+**Time:** 约 2 小时
 
-## The useful boundary
+## 有用的边界
 
-A read classification creates lookup; a write classification creates update. Validate the resulting plan again at execution because it may have been serialized or edited. The requiresApproval flag must equal whether any action is update. This prevents one boolean from silently disabling a gate.
+read 分类生成 lookup，write 分类生成 update。执行时再次校验计划，因为计划可能已序列化或被编辑。requiresApproval 必须恰好等于“是否存在 update 操作”。这样可以防止某个布尔值悄悄关闭审批门禁。
 
 ```figure
 pj-typed-workflow-agent-with-mastra-2
 ```
 
-## Work the example
+## 示例推演
 
-An update action with requiresApproval=false fails. A lookup-only plan with requiresApproval=true also violates the stated representation. One through ten actions are allowed, and every action has a supported tool and nonempty query.
+update 操作搭配 requiresApproval=false 会失败。仅有 lookup 的计划却设置 requiresApproval=true，同样违反约定的表示规则。允许一至十个操作，每个操作都必须使用受支持的工具和非空查询。
 
-Write the returned fields and the expected side-effect count before coding. Keep a second input that should fail so the successful example cannot become a hard-coded answer.
+编码前写出返回字段及预期副作用次数。另保留一个应失败的输入，防止把成功示例写成硬编码答案。
 
-## Build the contract
+## 实现契约
 
-Implement `makePlan(classification), validatePlan(plan) in main.ts` in your learner workspace. Preserve the exported names and continue using earlier stages rather than duplicating their policies.
+在学习者工作区实现 `makePlan(classification), validatePlan(plan) in main.ts`。保留导出名称，继续复用前面阶段，不要复制一套相同策略。
 
-The scratch checkpoint is local JSON, not authenticated authorization. The optional framework stores the actual plan and binds approval to its digest and ticket ID. A digest detects mismatched context; it does not identify who approved the operation.
+手写运行时的检查点只是本地 JSON，不构成经过认证的授权。可选框架保存实际计划，并把审批绑定到计划摘要和工单 ID。摘要可以检测上下文不匹配，却无法识别批准操作的人。
 
-## Hints
+## 提示
 
-Test a valid plan, then modify one field at a time. Check the action list before counting write tools. Keep the query unchanged so a resumed workflow cannot quietly execute a rewritten request.
+先测试有效计划，再逐次修改一个字段。统计写工具前先检查操作列表。查询保持原样，防止恢复的工作流悄悄执行改写后的请求。
 
-## Verify your work
+## 验证你的实现
 
 ```bash
 python3 scripts/project_test.py typed-workflow-agent-with-mastra --init my-typed-workflow-agent-with-mastra
 python3 scripts/project_test.py typed-workflow-agent-with-mastra --stage 2 --path my-typed-workflow-agent-with-mastra --strict
 ```
 
-Initialize once. Cumulative tests import your workspace and preserve your earlier source. A reference-solution run verifies the teaching implementation and never grants a learner certificate. Optional SDK checks require the dependencies and commands in the project README.
+只初始化一次。累计测试导入你的工作区，保留此前源码。参考实现运行用于验证教学实现，绝不授予学习者证书。可选 SDK 检查所需依赖与命令见项目 README。
 
-## Inspect the result
+## 检查结果
 
-What additional identity and access controls would a public approval endpoint need? Why is a plan hash alone insufficient?
+公开审批端点还需要哪些身份和访问控制？为什么仅有计划哈希不够？
 
-The completed project produces a scratch HTML/JSON workflow review and a real Mastra run stored in SQLite with a plan-bound approval document.
+完成后的项目生成手写运行时的 HTML／JSON 工作流审阅材料，以及保存在 SQLite 中、带有计划绑定审批文档的真实 Mastra 运行。
 
 ```bash
 cd projects/typed-workflow-agent-with-mastra/solution
 node --experimental-strip-types cli.ts --ticket fixtures/ticket.json --out workflow-output
 ```
 
-Replace the fixture with a small input from your own workflow. Keep expected outcomes and observed evidence together, then retain a separate set of cases for evaluation. Provider request tests establish serialization and control flow; they do not establish model quality.
+用自己工作流中的少量输入替换夹具。将预期结果与观察到的证据放在一起，另保留一组用例用于评估。服务商请求测试验证序列化和控制流程，不能证明模型质量。
 
-## Primary reference
+## 权威参考资料
 
-[Official API documentation](https://mastra.ai/docs/workflows/suspend-and-resume). The implementation, policy choices and examples are original.
+[官方 API 文档](https://mastra.ai/docs/workflows/suspend-and-resume)。实现、策略选择和示例均为原创。

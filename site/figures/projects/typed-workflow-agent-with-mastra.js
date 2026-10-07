@@ -1,21 +1,21 @@
 (function () {
   "use strict";
   const steps = [
-    { label: "Contract", detail: "Validate the input and selected actions." },
-    { label: "State", detail: "Keep waiting distinct from failure." },
-    { label: "Effect", detail: "Invoke tools only after the required gate." },
+    { label: "契约", detail: "校验输入及所选操作。" },
+    { label: "状态", detail: "区分等待和失败。" },
+    { label: "副作用", detail: "通过所需门禁后才调用工具。" },
   ];
   window.AIFSProjectFigures.register("pj-typed-workflow-agent-with-mastra-1", {
-    title: "Types need runtime validation",
+    title: "类型仍需要运行时校验",
     steps,
     caption:
-      "This keyword classifier is an inspectable baseline; it is not an authorization system.",
+      "关键词分类器是可检查的基线，不承担授权。",
     lab: {
       controls: [
-        { key: "id", label: "Ticket ID", type: "text", value: "workshop-42" },
+        { key: "id", label: "工单 ID", type: "text", value: "workshop-42" },
         {
           key: "text",
-          label: "Message",
+          label: "消息",
           type: "text",
           value: "Update the workshop equipment label",
         },
@@ -27,26 +27,26 @@
           : "read";
         return {
           summary: valid
-            ? "Validated ticket with " + intent + " intent."
-            : "Reject malformed ticket before planning.",
+            ? "工单已校验，意图为 " + intent + "。"
+            : "制定计划前拒绝格式无效的工单。",
           metrics: [
-            { label: "Characters", value: v.text.length },
-            { label: "Intent", value: valid ? intent : "none" },
+            { label: "字符数", value: v.text.length },
+            { label: "意图", value: valid ? intent : "none" },
           ],
         };
       },
     },
   });
   window.AIFSProjectFigures.register("pj-typed-workflow-agent-with-mastra-2", {
-    title: "Approval follows the selected tool",
+    title: "审批要求由所选工具决定",
     steps,
     caption:
-      "A saved checkpoint cannot disable approval by changing only its flag.",
+      "不能只修改保存检查点的标志就关闭审批。",
     lab: {
       controls: [
         {
           key: "tool",
-          label: "Selected action",
+          label: "所选操作",
           type: "select",
           value: "update",
           options: [
@@ -56,7 +56,7 @@
         },
         {
           key: "required",
-          label: "requiresApproval flag",
+          label: "requiresApproval 标志",
           type: "checkbox",
           value: true,
         },
@@ -66,40 +66,40 @@
           valid = expected === v.required;
         return {
           summary: valid
-            ? "Plan contract is internally consistent."
-            : "Reject the edited checkpoint.",
+            ? "计划契约内部一致。"
+            : "拒绝被编辑的检查点。",
           metrics: [
-            { label: "Expected flag", value: String(expected) },
-            { label: "Stored flag", value: String(v.required) },
+            { label: "预期标志", value: String(expected) },
+            { label: "保存的标志", value: String(v.required) },
           ],
-          rows: [[v.tool, expected ? "review before effects" : "read-only"]],
-          columns: ["Action", "Policy"],
+          rows: [[v.tool, expected ? "副作用前先审阅" : "只读"]],
+          columns: ["操作", "策略"],
         };
       },
     },
   });
   window.AIFSProjectFigures.register("pj-typed-workflow-agent-with-mastra-3", {
-    title: "Budget failed calls as well as successes",
+    title: "成功和失败调用都计入预算",
     steps,
     caption:
-      "The scratch runtime suspends before mutation. Retrying a real write still needs idempotency.",
+      "手写运行时在修改前暂停。重试真实写入仍需幂等机制。",
     lab: {
       controls: [
         {
           key: "write",
-          label: "Plan contains update",
+          label: "计划包含 update",
           type: "checkbox",
           value: true,
         },
         {
           key: "approved",
-          label: "Approval supplied",
+          label: "已提供审批",
           type: "checkbox",
           value: false,
         },
         {
           key: "failures",
-          label: "Failures before success",
+          label: "成功前的失败次数",
           type: "range",
           value: 1,
           min: 0,
@@ -107,7 +107,7 @@
         },
         {
           key: "budget",
-          label: "Shared call budget",
+          label: "共享调用预算",
           type: "range",
           value: 3,
           min: 1,
@@ -118,48 +118,48 @@
         const paused = v.write && !v.approved;
         const calls = paused ? 0 : Math.min(v.failures + 1, 2, v.budget);
         const ok = !paused && v.failures < 2 && v.failures + 1 <= v.budget;
-        let summary = "Failed after the attempt or call limit.";
-        if (paused) summary = "Suspended before the first tool call.";
-        else if (ok) summary = "Complete with a usable result.";
+        let summary = "达到尝试或调用上限后失败。";
+        if (paused) summary = "第一次工具调用前暂停。";
+        else if (ok) summary = "完成并取得可用结果。";
         return {
           summary,
           metrics: [
-            { label: "Observed calls", value: calls },
-            { label: "Per-action attempts", value: 2 },
+            { label: "调用次数", value: calls },
+            { label: "每操作尝试上限", value: 2 },
           ],
-          bars: [{ label: "Consumed calls", value: calls, max: v.budget }],
+          bars: [{ label: "已消耗调用", value: calls, max: v.budget }],
         };
       },
     },
   });
   window.AIFSProjectFigures.register("pj-typed-workflow-agent-with-mastra-4", {
-    title: "Resume the stored plan, not a new request",
+    title: "恢复保存的计划，而非提交新请求",
     steps,
     caption:
-      "The real SDK stores suspension in SQLite. These controls model the approval gate around the restored plan.",
+      "真实 SDK 将暂停状态保存在 SQLite 中。这些控件仅模拟恢复计划周围的审批门禁。",
     lab: {
       controls: [
         {
           key: "approved",
-          label: "Reviewer approved",
+          label: "审阅人已批准",
           type: "checkbox",
           value: false,
         },
         {
           key: "ticket",
-          label: "Ticket ID matches",
+          label: "工单 ID 匹配",
           type: "checkbox",
           value: true,
         },
         {
           key: "digest",
-          label: "Plan digest matches",
+          label: "计划摘要匹配",
           type: "checkbox",
           value: true,
         },
         {
           key: "stored",
-          label: "Run exists in local store",
+          label: "运行存在于本地存储",
           type: "checkbox",
           value: true,
         },
@@ -169,25 +169,25 @@
         if (!v.stored) status = "missing run";
         else if (!v.approved) status = "suspended";
         else if (!v.ticket || !v.digest) status = "failed";
-        let summary = "Reject recovery or mismatched approval.";
+        let summary = "拒绝无效恢复或不匹配的审批。";
         if (status === "success")
-          summary = "Resume execute with the original action and query.";
+          summary = "使用原始操作和查询恢复 execute。";
         else if (status === "suspended")
-          summary = "Keep the pending approval and perform no effect.";
+          summary = "继续等待审批，不执行副作用。";
         return {
           summary,
           metrics: [
-            { label: "SDK result", value: status },
-            { label: "Tool calls", value: status === "success" ? 1 : 0 },
+            { label: "SDK 结果", value: status },
+            { label: "工具调用数", value: status === "success" ? 1 : 0 },
           ],
           rows: [
-            ["Persistent context", "runId, ticketId, planHash, plan"],
+            ["持久上下文", "runId, ticketId, planHash, plan"],
             [
-              "Reviewer identity",
-              "Must be authenticated by the integrating application",
+              "审阅人身份",
+              "必须由集成应用执行身份认证",
             ],
           ],
-          columns: ["Boundary", "Stored or required data"],
+          columns: ["边界", "已保存或必需的数据"],
         };
       },
     },

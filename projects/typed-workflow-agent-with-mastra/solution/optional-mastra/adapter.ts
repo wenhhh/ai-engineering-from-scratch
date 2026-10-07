@@ -1,3 +1,4 @@
+// 本地审批教学流程；工具响应、计划、摘要与模拟数据保持原契约。
 import { createStep, createWorkflow } from "@mastra/core/workflows";
 import { Mastra } from "@mastra/core/mastra";
 import { InMemoryStore, type MastraCompositeStore } from "@mastra/core/storage";

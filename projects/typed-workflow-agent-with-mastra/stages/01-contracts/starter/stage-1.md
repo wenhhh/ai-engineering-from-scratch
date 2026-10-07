@@ -1,1 +1,1 @@
-Implement stage 1: Define runtime contracts for typed steps. Keep earlier behavior passing.
+实现第 1 阶段：为类型化步骤定义运行时契约。保持前面阶段的行为通过测试。

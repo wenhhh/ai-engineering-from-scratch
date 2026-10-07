@@ -1,3 +1,4 @@
+// 本地审批教学流程；工具响应、计划、摘要与模拟数据保持原契约。
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

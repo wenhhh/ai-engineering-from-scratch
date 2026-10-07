@@ -1,8 +1,8 @@
 /*
- * Typed Workflow Agent with Mastra reference implementation.
- * Follow stages in projects/typed-workflow-agent-with-mastra/stages/.
- * The demo is deterministic and requires no provider credentials.
- * Protocol references are listed in the project README.
+ * 类型化工作流智能体参考实现。
+ * 课程：projects/typed-workflow-agent-with-mastra/stages/。
+ * 演示使用确定性夹具，无需服务商凭据。
+ * 公开接口、规则和错误消息保留原契约。
  */
 import { pathToFileURL } from "node:url";
 import path from "node:path";

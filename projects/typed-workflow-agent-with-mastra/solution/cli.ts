@@ -1,3 +1,4 @@
+// 本地审批教学流程；工具响应、计划、摘要与模拟数据保持原契约。
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { runTicket, executePlan, type Tool } from "./main.ts";
@@ -62,7 +63,7 @@ const escape = (value: string) =>
   );
 writeFileSync(
   resolve(out, "index.html"),
-  '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Workflow review</title><style>body{font:18px system-ui;max-width:850px;margin:3rem auto;padding:0 1rem}pre{white-space:pre-wrap}</style><h1>Workflow review</h1><p>Local simulated tool; no external account changed.</p><h2>' +
+  '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>工作流审阅</title><style>body{font:18px system-ui;max-width:850px;margin:3rem auto;padding:0 1rem}pre{white-space:pre-wrap}</style><h1>工作流审阅</h1><p>本地模拟工具；没有修改外部账户。状态 complete 表示完成，suspended 表示待审暂停，failed 表示失败。</p><h2>' +
     escape(result.status) +
     "</h2><pre>" +
     escape(JSON.stringify(report, null, 2)) +

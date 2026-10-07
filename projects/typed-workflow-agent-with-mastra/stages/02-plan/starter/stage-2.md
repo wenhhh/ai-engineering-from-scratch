@@ -1,1 +1,1 @@
-Implement stage 2: Validate tool plans and approval requirements. Keep earlier behavior passing.
+实现第 2 阶段：校验工具计划与审批要求。保持前面阶段的行为通过测试。
