@@ -1,8 +1,8 @@
 /*
- * Skill Router reference implementation.
- * Follow stages in projects/skill-router/stages/.
- * The demo is deterministic and requires no provider credentials.
- * Protocol references are listed in the project README.
+ * 技能路由器参考实现。
+ * 阶段说明见 projects/skill-router/stages/。
+ * 演示不需要外部服务商凭据；官方参考列于 README。
+ * 路由结果只表示选择建议，不会执行技能。目录中的技能指令、名称、描述、关键词、权限、请求夹具和错误值均保留原值，避免改变评分及返回 JSON。分词只识别 ASCII 字母与数字；纯中文请求不代表具备中文词法或语义路由能力。
  */
 import { pathToFileURL } from "node:url";
 import path from "node:path";

@@ -1,1 +1,1 @@
-Implement stage 2: Score words and repository paths. Keep earlier behavior passing.
+实现第 2 阶段：为关键词与仓库路径评分。保持前面阶段的行为通过测试。

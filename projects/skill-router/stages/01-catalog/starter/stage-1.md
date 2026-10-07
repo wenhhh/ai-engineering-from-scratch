@@ -1,1 +1,1 @@
-Implement stage 1: Parse a typed skill catalog. Keep earlier behavior passing.
+实现第 1 阶段：解析带类型的技能目录。保持前面阶段的行为通过测试。

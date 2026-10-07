@@ -1,1 +1,1 @@
-Implement stage 4: Abstain on ambiguous or blocked requests. Keep earlier behavior passing.
+实现第 4 阶段：遇到歧义或阻断时放弃路由。保持前面阶段的行为通过测试。

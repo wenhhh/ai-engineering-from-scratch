@@ -1,1 +1,1 @@
-Implement stage 3: Resolve dependencies before execution. Keep earlier behavior passing.
+实现第 3 阶段：执行前解析依赖关系。保持前面阶段的行为通过测试。

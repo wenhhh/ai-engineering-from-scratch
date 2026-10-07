@@ -41,20 +41,20 @@
 
   const buildLab = (stage) => ({
     controls: [
-      text("query", "Request", "release replicas"),
+      text("query", "请求", "release replicas"),
       text(
         "keywords",
-        "Skill keywords comma-separated",
+        "技能关键词（逗号分隔）",
         "release,replicas,release",
       ),
       text(
         "files",
-        "Changed paths comma-separated",
+        "变更路径（逗号分隔）",
         "deploy/orchard.yaml,deploy/orchard.yaml",
       ),
-      number("competitor", "Second skill score", 6, 0, 20),
-      number("margin", "Required score margin", 2, 0, 6),
-      check("permission", "Dependency read permission available", true),
+      number("competitor", "第二个技能的分数", 6, 0, 20),
+      number("margin", "必需分数差", 2, 0, 6),
+      check("permission", "依赖项具有读取权限", true),
     ],
     calculate(v) {
       const q = new Set(words(v.query)),
@@ -82,13 +82,13 @@
           status +
           (status === "ready" ? ": check-tests -> release-review" : ""),
         metrics: [
-          metric("Keyword points", keywords.length * 2),
-          metric("Path points", paths.length * 3),
-          metric("Duplicates contribute", "0"),
-          metric("Margin", Math.abs(score - v.competitor)),
+          metric("关键词分", keywords.length * 2),
+          metric("路径分", paths.length * 3),
+          metric("重复项贡献", "0"),
+          metric("分数差", Math.abs(score - v.competitor)),
         ],
-        bars: [bar("Release review", score), bar("Other skill", v.competitor)],
-        columns: ["Evidence", "Contribution"],
+        bars: [bar("发布审阅", score), bar("其他技能", v.competitor)],
+        columns: ["证据", "分数贡献"],
         rows: keywords
           .map((w) => ["keyword:" + w, 2])
           .concat(paths.map((p) => ["path:" + p, 3])),
@@ -99,26 +99,26 @@
     "pj-skill-router-1",
     Object.assign(
       {
-        title: "Parse a typed skill catalog",
+        title: "解析带类型的技能目录",
         steps: [
           {
-            label: "Input contract",
+            label: "输入契约",
             detail:
-              "Discover a skill from its SKILL.md name and description, then read routing.json as a local routing extension. The directory name must match the skill name. Routing metadata is not part of the portable skill format.",
+              "从 SKILL.md 中的名称与描述发现技能，再将 routing.json 作为本地路由扩展读取。目录名必须与技能名一致。路由元数据不属于可移植技能格式。",
           },
           {
-            label: "Parse a typed skill catalog",
+            label: "解析带类型的技能目录",
             detail:
               "skills/release-review/SKILL.md -> name release-review\nrouting.json -> keywords,paths,priority,requires,permissions",
           },
           {
-            label: "Observe the result",
+            label: "观察结果",
             detail:
-              "Validate the merged record with parseSkill. Refuse symlinked or oversized discovery files before parsing them.",
+              "使用 parseSkill 校验合并后的记录。解析发现文件前，拒绝符号链接和超大文件。",
           },
         ],
         caption:
-          "What should happen when directory release-review declares name publish?",
+          "目录 release-review 声明名称为 publish 时，应如何处理？ 图表范围：只演示固定 deploy/ 路径和两个候选分数，不执行完整 glob、依赖图或权限遍历；图中使用 Unicode 单词，实际路由分词只识别 ASCII 字母与数字。",
       },
       { lab: buildLab(1) },
     ),
@@ -127,26 +127,26 @@
     "pj-skill-router-2",
     Object.assign(
       {
-        title: "Score words and repository paths",
+        title: "为关键词与仓库路径评分",
         steps: [
           {
-            label: "Input contract",
+            label: "输入契约",
             detail:
-              "Repeated evidence must not inflate a match. The Orchard request repeats the same changed path, but it should earn its path contribution only once. Keywords contribute two points and distinct matched paths contribute three.",
+              "重复证据不能抬高匹配分数。Orchard 请求重复列出同一条变更路径，但路径分只能计一次。关键词每项计两分，不同的匹配路径每条计三分。",
           },
           {
-            label: "Score words and repository paths",
+            label: "为关键词与仓库路径评分",
             detail:
               "keywords release,replicas -> 4 points\nfiles deploy/orchard.yaml repeated twice -> 3 points\nscore=7, not 10",
           },
           {
-            label: "Observe the result",
+            label: "观察结果",
             detail:
-              "Canonicalize separators and deduplicate before scoring. Keep reasons aligned with the exact evidence counted.",
+              "评分前先规范化路径分隔符并去重。每条计分原因都必须对应实际计入的证据。",
           },
         ],
         caption:
-          "Should two different path rules matching one file count as two independent observations?",
+          "两条不同的路径规则命中同一个文件，应算作两次独立观察吗？ 图表范围：只演示固定 deploy/ 路径和两个候选分数，不执行完整 glob、依赖图或权限遍历；图中使用 Unicode 单词，实际路由分词只识别 ASCII 字母与数字。",
       },
       { lab: buildLab(2) },
     ),
@@ -155,26 +155,26 @@
     "pj-skill-router-3",
     Object.assign(
       {
-        title: "Resolve dependencies before execution",
+        title: "执行前解析依赖关系",
         steps: [
           {
-            label: "Input contract",
+            label: "输入契约",
             detail:
-              "Selecting release-review first requires check-tests. A depth-first traversal emits dependencies before the selected skill and validates permissions throughout the graph. A denied dependency blocks the whole plan.",
+              "选中 release-review 后，需要先处理 check-tests。深度优先遍历将依赖项放在选中技能之前，并检查整个依赖图中的权限。任一依赖项被拒绝，都会阻断整个计划。",
           },
           {
-            label: "Resolve dependencies before execution",
+            label: "执行前解析依赖关系",
             detail:
               "release-review requires check-tests\nallowed=[read]\nplan=[check-tests,release-review]",
           },
           {
-            label: "Observe the result",
+            label: "观察结果",
             detail:
-              "Track active and visited sets separately: active finds cycles, visited prevents repeated execution. Do not append a parent before its dependencies.",
+              "分别维护 active 和 visited 集合：前者检测环，后者避免重复执行。在依赖项之前，不能先把父技能加入输出。",
           },
         ],
         caption:
-          "What would happen if check-tests secretly required a network permission?",
+          "如果 check-tests 还需要网络权限，会发生什么？ 图表范围：只演示固定 deploy/ 路径和两个候选分数，不执行完整 glob、依赖图或权限遍历；图中使用 Unicode 单词，实际路由分词只识别 ASCII 字母与数字。",
       },
       { lab: buildLab(3) },
     ),
@@ -183,26 +183,26 @@
     "pj-skill-router-4",
     Object.assign(
       {
-        title: "Abstain on ambiguous or blocked requests",
+        title: "遇到歧义或阻断时放弃路由",
         steps: [
           {
-            label: "Input contract",
+            label: "输入契约",
             detail:
-              "Abstain when two skills score too closely or the chosen plan needs unavailable permissions. An explanation of why routing stopped is more useful than an arbitrary winning skill.",
+              "两个技能分数过于接近，或选中计划需要尚未授予的权限时，应放弃路由。解释为何停止，比随意指定一个获胜技能更有用。",
           },
           {
-            label: "Abstain on ambiguous or blocked requests",
+            label: "遇到歧义或阻断时放弃路由",
             detail:
               "publish request -> release-publish score 2\nallowed=[read]; publish requires network\nstatus=blocked, no execution plan",
           },
           {
-            label: "Observe the result",
+            label: "观察结果",
             detail:
-              "Apply the score margin before dependency planning. Treat ranking as evidence for selection, not authority to execute a tool.",
+              "依赖规划之前先应用分数差门槛。排名提供选择依据，并不授予工具执行权限。",
           },
         ],
         caption:
-          "How would you tune one ambiguous keyword without overfitting to the example request?",
+          "如何调整一个有歧义的关键词，同时避免对示例请求过拟合？ 图表范围：只演示固定 deploy/ 路径和两个候选分数，不执行完整 glob、依赖图或权限遍历；图中使用 Unicode 单词，实际路由分词只识别 ASCII 字母与数字。",
       },
       { lab: buildLab(4) },
     ),
