@@ -1,26 +1,28 @@
-# Parse an explicit frontmatter subset
+# 解析明确限定的元数据头子集
 
-**Stage 1 of 4.** Rust. Plan about 2 hours.
+**第 1 阶段，共 4 阶段。** Rust。预计约 2 小时。
 
-Split only a leading --- block. Accept plain or JSON-compatible double-quoted single-line key/value pairs; preserve colons inside values, reject duplicate keys, and never interpret YAML tags or aliases. This parser is intentionally a subset of YAML rather than a general-purpose implementation.
+仅分离位于开头的 --- 块。接受普通或与 JSON 兼容的双引号单行键值对；保留值内部的冒号，拒绝重复键，从不解释 YAML 标签和别名。该解析器刻意只支持 YAML 子集，不是通用 YAML 实现。
 
 ```figure
 pj-skill-validator-1
 ```
 
-## Implementation boundary
+译注：图表范围：不解析真实元数据头，不检查描述非空及 1024 字符上限，也不访问资源文件；资源正文不计入图中预算。完整加载与路径校验由 Rust 实现执行。
+
+## 实现边界
 
 ```rust
 pub fn parse(text: &str) -> Result<std::collections::BTreeMap<String,String>, Error>
 ```
 
-Primary reference: [Official reference](https://agentskills.io/specification).
+权威参考：[官方参考资料](https://agentskills.io/specification)。
 
-## Worked Orchard case
+## Orchard 示例推演
 
-Before coding, review [Rust ownership and Result](https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html) and [Data management](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md).
+编码前，复习 [Rust 所有权与 Result](https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html)和[数据管理](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md)。
 
-The installer emits quoted metadata. Accept plain single-line scalars and JSON-compatible double-quoted scalars, including escaped quotes and Unicode. Reject tags, aliases and multiline YAML rather than silently reinterpreting them.
+安装器输出带引号的元数据。接受普通单行标量，以及与 JSON 兼容的双引号标量，包括转义引号和 Unicode。拒绝标签、别名和多行 YAML，避免静默改变其解释。
 
 ```text
 description: "Check \"replicas\" first"
@@ -28,19 +30,19 @@ parsed description: Check "replicas" first
 description: | -> unsupported syntax
 ```
 
-## Build and inspect
+## 构建与检查
 
-Split a header line at its first colon. Decode quoted values before metadata validation; duplicate keys are conflicts.
+在元数据头一行的第一个冒号处分割。元数据校验前先解码带引号的值；重复键视为冲突。
 
-Implement the stage in your learner workspace. The CLI helpers are provided adapters and import your functions; they do not substitute the reference solution.
+在学习者工作区实现本阶段。随附命令行辅助程序是调用你的函数的适配器，不会用参考实现替代你的代码。
 
 ```bash
 python3 scripts/project_test.py skill-validator --init learning-artifacts/skill-validator
 python3 scripts/project_test.py skill-validator --stage 1 --path learning-artifacts/skill-validator
 ```
 
-Predict the intermediate state above, then run the stage. A fresh stub fails; a passing reference run does not establish completion of your learner workspace.
+先预测上面的中间状态，再运行本阶段。全新的未实现代码应当失败；参考实现通过不代表你的学习者工作区已经完成。
 
-## Investigate next
+## 继续探究
 
-Why does a standards-compatible subset need an explicit unsupported-syntax error?
+为什么一个兼容标准的子集解析器需要明确的不支持语法错误？

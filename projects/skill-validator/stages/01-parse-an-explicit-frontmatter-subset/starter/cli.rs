@@ -1,3 +1,4 @@
+// 阶段接口：只读加载元数据、正文与指定参考文件；activate 不会在外部智能体中启用技能。 保留未实现占位与诊断，完成实现后再评分。
 pub mod types;
 pub use types::*;
 pub mod stage1;

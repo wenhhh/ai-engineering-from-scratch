@@ -1,3 +1,4 @@
+// 解析明确限定的元数据头与双引号转义，拒绝不支持的 YAML 语法。
 use super::*;
 pub fn parse(text: &str) -> Result<std::collections::BTreeMap<String, String>, Error> {
     let lines: Vec<&str> = text.lines().collect();

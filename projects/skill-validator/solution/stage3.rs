@@ -1,3 +1,4 @@
+// 限制相对资源路径并检查规范化后的根目录边界，不消除并发替换竞态。
 use super::*;
 pub fn reference_path(root: &std::path::Path, resource: &str) -> Result<std::path::PathBuf, Error> {
     use std::path::Component;

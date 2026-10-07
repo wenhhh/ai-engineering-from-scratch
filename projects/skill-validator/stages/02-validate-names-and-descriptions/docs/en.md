@@ -1,26 +1,28 @@
-# Validate names and descriptions
+# 校验名称和描述
 
-**Stage 2 of 4.** Rust. Plan about 2 hours.
+**第 2 阶段，共 4 阶段。** Rust。预计约 2 小时。
 
-The loader accepts only lowercase names of 1 to 64 bytes with single interior hyphens, no leading digit restriction, and a nonblank description up to 1024 characters. Validate the skill directory name against metadata so discovery cannot silently rename a package.
+加载器只接受长度为 1 至 64 字节的小写名称；内部允许单个连字符，不禁止数字开头。描述必须非空白且不超过 1024 个字符。对照元数据校验技能目录名，防止发现过程静默重命名技能包。
 
 ```figure
 pj-skill-validator-2
 ```
 
-## Implementation boundary
+译注：图表范围：不解析真实元数据头，不检查描述非空及 1024 字符上限，也不访问资源文件；资源正文不计入图中预算。完整加载与路径校验由 Rust 实现执行。
+
+## 实现边界
 
 ```rust
 pub fn validate(fields: &std::collections::BTreeMap<String,String>, directory: &str) -> Result<Skill, Error>
 ```
 
-Primary reference: [Official reference](https://agentskills.io/specification).
+权威参考：[官方参考资料](https://agentskills.io/specification)。
 
-## Worked Orchard case
+## Orchard 示例推演
 
-Before coding, review [Rust ownership and Result](https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html) and [Data management](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md). Complete [stage 1](../../01-parse-an-explicit-frontmatter-subset/docs/en.md) first.
+编码前，复习 [Rust 所有权与 Result](https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html)和[数据管理](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md)。先完成[第 1 阶段](../../01-parse-an-explicit-frontmatter-subset/docs/en.md)。
 
-Metadata identifies a package. Orchard-release with an uppercase letter fails the portable lowercase grammar; orchard-release in a differently named directory fails identity validation.
+元数据标识技能包。Orchard-release 含有大写字母，不符合可移植的小写名称语法；名为 orchard-release 的技能若放在其他名称的目录中，则无法通过身份一致性校验。
 
 ```text
 directory=orchard-release
@@ -28,18 +30,18 @@ name=orchard-release -> valid
 name=orchard--release -> invalid name
 ```
 
-## Build and inspect
+## 构建与检查
 
-Count name bytes and description Unicode scalar values according to the contract. Preserve the human description after parsing.
+按契约统计名称字节数和描述的 Unicode 标量值数量。解析后保留人类可读描述。
 
-Implement the stage in your learner workspace. The CLI helpers are provided adapters and import your functions; they do not substitute the reference solution.
+在学习者工作区实现本阶段。随附命令行辅助程序是调用你的函数的适配器，不会用参考实现替代你的代码。
 
 ```bash
 python3 scripts/project_test.py skill-validator --stage 2 --path learning-artifacts/skill-validator
 ```
 
-Predict the intermediate state above, then run the stage. A fresh stub fails; a passing reference run does not establish completion of your learner workspace.
+先预测上面的中间状态，再运行本阶段。全新的未实现代码应当失败；参考实现通过不代表你的学习者工作区已经完成。
 
-## Investigate next
+## 继续探究
 
-Why should changing a directory name require changing metadata too?
+为什么更改目录名时也需要更改元数据？

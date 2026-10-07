@@ -1,3 +1,4 @@
+// 只读加载元数据、正文与指定参考文件；activate 不会在外部智能体中启用技能。
 pub mod types;
 pub use types::*;
 pub mod stage1;

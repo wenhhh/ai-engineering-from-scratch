@@ -1,26 +1,28 @@
-# Contain resource paths
+# 将资源路径限制在根目录内
 
-**Stage 3 of 4.** Rust. Plan about 2 hours.
+**第 3 阶段，共 4 阶段。** Rust。预计约 2 小时。
 
-Resolve resource names relative to a skill root. Reject absolute paths, parent components and Windows separators before joining, then canonicalize existing paths so a symlink cannot escape. Canonicalization checks the current filesystem; a production adversarial loader needs descriptor-relative opens to close later replacement races.
+相对于技能根目录解析资源名称。拼接之前拒绝绝对路径、父目录路径段和 Windows 分隔符，再规范化现有路径，防止符号链接指向根目录外。规范化只检查当前文件系统状态；面对对抗环境的生产加载器需要相对于目录文件描述符执行打开操作，以消除之后的替换竞态。
 
 ```figure
 pj-skill-validator-3
 ```
 
-## Implementation boundary
+译注：图表范围：不解析真实元数据头，不检查描述非空及 1024 字符上限，也不访问资源文件；资源正文不计入图中预算。完整加载与路径校验由 Rust 实现执行。
+
+## 实现边界
 
 ```rust
 pub fn reference_path(root: &std::path::Path, resource: &str) -> Result<std::path::PathBuf, Error>
 ```
 
-Primary reference: [Official reference](https://agentskills.io/specification).
+权威参考：[官方参考资料](https://agentskills.io/specification)。
 
-## Worked Orchard case
+## Orchard 示例推演
 
-Before coding, review [Rust ownership and Result](https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html) and [Data management](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md). Complete [stage 2](../../02-validate-names-and-descriptions/docs/en.md) first.
+编码前，复习 [Rust 所有权与 Result](https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html)和[数据管理](../../../../../phases/00-setup-and-tooling/09-data-management/docs/en.md)。先完成[第 2 阶段](../../02-validate-names-and-descriptions/docs/en.md)。
 
-Resource lookup is relative to the skill folder. Resolve references/restore.md and verify its canonical path stays within that folder; reject parent traversal before reading anything.
+相对于技能目录查找资源。解析 references/restore.md，并校验规范化路径仍在该目录内；任何读取开始前，先拒绝父目录穿越。
 
 ```text
 resource references/restore.md -> contained file
@@ -28,18 +30,18 @@ resource ../private.md -> invalid component
 symlink outside root -> escapes root
 ```
 
-## Build and inspect
+## 构建与检查
 
-Validate path components before joining, then canonicalize. This educational loader does not close adversarial path-replacement races.
+拼接前校验路径段，再进行路径规范化。这个教学加载器不能消除对抗性的路径替换竞态。
 
-Implement the stage in your learner workspace. The CLI helpers are provided adapters and import your functions; they do not substitute the reference solution.
+在学习者工作区实现本阶段。随附命令行辅助程序是调用你的函数的适配器，不会用参考实现替代你的代码。
 
 ```bash
 python3 scripts/project_test.py skill-validator --stage 3 --path learning-artifacts/skill-validator
 ```
 
-Predict the intermediate state above, then run the stage. A fresh stub fails; a passing reference run does not establish completion of your learner workspace.
+先预测上面的中间状态，再运行本阶段。全新的未实现代码应当失败；参考实现通过不代表你的学习者工作区已经完成。
 
-## Investigate next
+## 继续探究
 
-Why is starts_with on raw path text insufficient for containment?
+为什么仅对原始路径文本使用 starts_with 不足以证明路径被限制在根目录内？

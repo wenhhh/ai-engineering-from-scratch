@@ -1,3 +1,4 @@
+// 校验名称、目录一致性和描述长度，保留原始正文及说明。
 use super::*;
 pub fn validate(
     fields: &std::collections::BTreeMap<String, String>,
