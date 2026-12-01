@@ -64,4 +64,4 @@ updated: 2026-11-03
 
 ## Taught in
 
-[版本与扩展请求头章节](../../../manuals/a2a-101/sections/5-4-version-and-extension-headers.md)展示了录制的 `-32009` 响应及各 SDK 的行为差异，而[从 0.3 到 1.0 迁移章节](../../../manuals/a2a-101/sections/7-4-from-0-3-to-1-0.md)对照列出了全部重命名字段。
+[版本与扩展请求头章节](../../../manuals/a2a-101/sections/5-4-version-and-extension-headers.md)展示了录制的 `-32009` 响应及各 SDK 的行为差异，而[版本迁移章节](../../../manuals/a2a-101/sections/7-4-from-0-3-to-1-0.md)对照列出了全部重命名字段。

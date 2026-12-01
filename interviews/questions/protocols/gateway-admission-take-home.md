@@ -81,4 +81,4 @@ updated: 2026-11-03
 
 ## Taught in
 
-[工具投毒安全课程](../../../phases/13-tools-and-protocols/15-mcp-security-tool-poisoning/)给出了哈希固定与扫描器规则，[工具契约与内容课程](../../../phases/13-tools-and-protocols/28-mcp-tool-contracts-and-content/)规定了请求头与游标规则，而[综合实践 13](../../../phases/19-capstone-projects/13-mcp-server-with-registry/)列明了准入证据清单。
+[工具投毒安全课程](../../../phases/13-tools-and-protocols/15-mcp-security-tool-poisoning/)给出了哈希固定与扫描器规则，[工具契约与内容课程](../../../phases/13-tools-and-protocols/28-mcp-tool-contracts-and-content/)规定了请求头与游标规则，而[MCP 服务器与注册表实战课](../../../phases/19-capstone-projects/13-mcp-server-with-registry/)列明了准入证据清单。

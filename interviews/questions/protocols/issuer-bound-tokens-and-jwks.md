@@ -81,4 +81,4 @@ required scope present
 
 ## Taught in
 
-[MCP 授权 OAuth 2.1 课程](../../../phases/13-tools-and-protocols/16-mcp-security-oauth-2-1/)搭建了客户端登记与授权流，而[生产环境中的 MCP 授权课程](../../../phases/13-tools-and-protocols/18-mcp-auth-production/)补充了 JWKS 刷新、受众重放防护以及故障策略表。
+[MCP 授权 OAuth 课程](../../../phases/13-tools-and-protocols/16-mcp-security-oauth-2-1/)搭建了客户端登记与授权流，而[生产环境中的 MCP 授权课程](../../../phases/13-tools-and-protocols/18-mcp-auth-production/)补充了 JWKS 刷新、受众重放防护以及故障策略表。

@@ -72,4 +72,4 @@ updated: 2026-11-03
 
 ## Taught in
 
-[MCP 传输课程](../../../phases/13-tools-and-protocols/09-mcp-transports/)逐步追踪了隐藏副本状态的故障过程，而[综合实践 13](../../../phases/19-capstone-projects/13-mcp-server-with-registry/)要求在无亲和性条件下运行两个副本。
+[MCP 传输课程](../../../phases/13-tools-and-protocols/09-mcp-transports/)逐步追踪了隐藏副本状态的故障过程，而[MCP 服务器与注册表实战课](../../../phases/19-capstone-projects/13-mcp-server-with-registry/)要求在无亲和性条件下运行两个副本。
