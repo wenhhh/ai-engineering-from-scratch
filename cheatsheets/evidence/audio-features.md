@@ -1,40 +1,40 @@
 # Evidence: cheatsheets/audio-features.md
 
-Abbreviations: P06 = phases/06-speech-and-audio. L01 = P06/01-audio-fundamentals, L02 = P06/02-spectrograms-mel-features, L03 = P06/03-audio-classification, L17 = P06/17-audio-evaluation-metrics. d = docs/en.md, c = code/main.py.
+缩写: P06 = phases/06-speech-and-audio. L01 = P06/01-audio-fundamentals, L02 = P06/02-spectrograms-mel-features, L03 = P06/03-audio-classification, L17 = P06/17-audio-evaluation-metrics. d = docs/en.md, c = code/main.py.
 
-## Waveform to label (architecture, 8 nodes, 7 edges)
-- Waveform, floats in [-1, 1]: L02/d:12, L01/d:26
-- Frames, 400 samples, hop 160: L02/d:22
-- STFT, Hann window, FFT: L02/d:22
-- Mel filterbank, 80 triangles: L02/d:26, 28
-- Log-mel, Whisper input: L02/d:30, 165
-- MFCC, DCT-II, keep 13: L02/d:32
-- Pool, mean + var, 26 dims: L03/d:81
-- Classifier k-NN, CNN, AST, BEATs: L03/d:20-26
-- edge magnitude (STFT magnitude into filterbank): L02/d:28
-- edge cosine (k-NN cosine similarity): L03/c:112-122
+## 从波形到类别标签 (architecture, 8 nodes, 7 edges)
+- 原始波形 [-1, 1] 浮点数: L02/d:12, L01/d:26
+- 分帧 400 采样点、步长 160: L02/d:22
+- STFT 汉宁窗与 FFT: L02/d:22
+- 梅尔滤波器组 80 个三角滤波器: L02/d:26, 28
+- Log-mel 作为 Whisper 输入: L02/d:30, 165
+- MFCC 经 DCT-II 保留 13 维: L02/d:32
+- 池化均值与方差得 26 维: L03/d:81
+- 分类器 k-NN、CNN、AST、BEATs: L03/d:20-26
+- 边 幅度谱（STFT 幅度输入滤波器组）: L02/d:28
+- 边 余弦（k-NN 余弦相似度）: L03/c:112-122
 
-## Formulas (concepts, 8)
-- t = n / sr, 10 s at 16 kHz = 160,000 floats: L01/d:26
-- Nyquist sr/2, aliasing: L01/d:39
-- 7 kHz at 10 kHz folds to 3 kHz: L01/d:97
-- bin k = k · sr / N, resolution sr / N: L01/d:43, 132
-- mel formula: L02/d:26
-- Hann formula: L02/d:57-58
-- frames 1 + (len - frame_len) // hop, 998 frames: L02/d:45-50
-- Mixup formula: L03/d:173
+## 核心公式 (concepts, 8)
+- t = n / sr，16 kHz 下 10 s = 160,000 浮点数: L01/d:26
+- 奈奎斯特 sr/2 与混叠: L01/d:39
+- 10 kHz 采样 7 kHz 折叠至 3 kHz: L01/d:97
+- 频箱 k = k · sr / N，分辨率 sr / N: L01/d:43, 132
+- 梅尔刻度公式: L02/d:26
+- 汉宁窗公式: L02/d:57-58
+- 帧数 1 + (len - frame_len) // hop 得 998 帧: L02/d:45-50
+- Mixup 公式: L03/d:173
 
-## Feature defaults (defaults, 8)
-- Frame length 400, 25 ms at 16 kHz: L02/d:22
-- Hop 160, 10 ms: L02/d:22, 160
-- Window Hann, tapers edges to zero: L02/d:22, 161
-- 80 mel bins, 0 to 8 kHz: L02/d:26
-- 128 log-mels for AST, PANNs, BEATs: L02/d:130
-- MFCC 13, first coefficient energy, dropped: L02/d:32, 120
-- eps 1e-10, log(mel_spec + 1e-10): L02/d:30, 103
-- Keyword spotting 40 MFCCs for tiny devices: L02/d:133
+## 特征默认参数 (defaults, 8)
+- 帧长 400（16 kHz 下 25 ms）: L02/d:22
+- 帧移 160（10 ms）: L02/d:22, 160
+- 汉宁窗将边缘衰减至零: L02/d:22, 161
+- 80 梅尔频箱覆盖 0 至 8 kHz: L02/d:26
+- AST/PANNs/BEATs 用 128 log-mel: L02/d:130
+- MFCC 取 13 维并舍弃能量第 0 维: L02/d:32, 120
+- eps 1e-10 用于 log(mel_spec + 1e-10): L02/d:30, 103
+- 小型设备关键词唤醒用 40 MFCCs: L02/d:133
 
-## Tasks in code (task-table, 8)
+## 代码常用操作 (task-table, 8)
 - sine(freq_hz, sr, seconds, amp=0.5): L01/c:14
 - peak_freq(samples, sr): L01/c:60
 - frame_signal(signal, frame_len, hop): L02/c:43
@@ -44,77 +44,77 @@ Abbreviations: P06 = phases/06-speech-and-audio. L01 = P06/01-audio-fundamentals
 - dct_ii(x, n_coeffs): L02/c:104
 - knn(q, bank, labels, k=3): L03/c:119
 
-## MFCC k-NN baseline (annotated-code, 8 lines)
+## MFCC k-NN 基线实现 (annotated-code, 8 lines)
 - sr = 8000: L03/c:127
-- stft_mag, Hann then DFT: L03/c:47-50, 98
-- mel_filterbank(n_mels, frame_len, sr), half = n_fft // 2 + 1: L03/c:65, 99
-- apply_filterbank weighted sum: L03/c:77-82, 100
-- log_transform log(max(v, eps)): L03/c:85-86, 101
-- dct_ii per frame, n_mfcc=13: L03/c:97, 102
-- summarize mean + var, 26 dims: L03/c:105-109, L03/d:81
-- knn(feat, X_train, y_train, k=3), cosine top k majority vote: L03/c:119-122, 154
+- stft_mag 汉宁窗后逐帧 DFT: L03/c:47-50, 98
+- mel_filterbank(n_mels, frame_len, sr) 与 half = n_fft // 2 + 1: L03/c:65, 99
+- apply_filterbank 加权求和: L03/c:77-82, 100
+- log_transform 计算 log(max(v, eps)): L03/c:85-86, 101
+- 逐帧 dct_ii 取 n_mfcc=13: L03/c:97, 102
+- summarize 均值+方差得 26 维: L03/c:105-109, L03/d:81
+- knn(feat, X_train, y_train, k=3) 余弦前 k 多数投票: L03/c:119-122, 154
 
-## Score a model (annotated-code, 8 lines)
-- jiwer import and Compose transform: L17/d:123-125
-- wer(truth=..., hypothesis=..., transforms), ~0.17: L17/d:126-132
+## 模型评估打分 (annotated-code, 8 lines)
+- jiwer 导入与 Compose 变换: L17/d:123-125
+- wer(truth=..., hypothesis=..., transforms) 约 0.17: L17/d:126-132
 - EncoderClassifier.from_hparams("speechbrain/spkrec-ecapa-voxceleb"): L17/d:150-151
 - cosine_similarity(emb_ref, emb_clone, dim=-1).item(): L17/d:155
-- FrechetAudioDistance, get_fad_score: L17/d:161-163
-- FAD lower better: L17/d:78
+- FrechetAudioDistance 与 get_fad_score: L17/d:161-163
+- FAD 越低越好: L17/d:78
 
-## Libraries (command-table, 8)
-- soundfile, WAV/FLAC/OGG, float32: L01/d:105
-- torchaudio.transforms.Resample, anti-aliasing built in: L01/d:106
+## 常用工具与库 (command-table, 8)
+- soundfile 读 WAV/FLAC/OGG 为 float32: L01/d:105
+- torchaudio.transforms.Resample 内置抗混叠: L01/d:106
 - numpy.fft.rfft: L01/d:89
-- torch.stft vectorized: L02/d:72
-- librosa.power_to_db reference-normalized dB: L02/d:107
-- ffprobe reports sr/channels/codec: L01/d:109
-- jiwer WER/CER with normalization: L17/d:32, 222
+- torch.stft 向量化实现: L02/d:72
+- librosa.power_to_db 参考归一化 dB: L02/d:107
+- ffprobe 报告采样率/声道/编码: L01/d:109
+- jiwer 支持规范化的 WER/CER: L17/d:32, 222
 - ASTForAudioClassification.from_pretrained: L03/d:125-128
 
-## Pick a classifier (concepts, 7)
-- Tiny dataset (<1000 clips) k-NN on MFCC means + augmentation: L03/d:146
-- Medium 1K–100K BEATs or AST fine-tune: L03/d:147
-- Large >100K from scratch or Whisper-encoder: L03/d:148
-- Real-time edge 40-MFCC CNN int8: L03/d:149
-- Multi-label BEATs-iter3 BCE + mixup + SpecAugment: L03/d:150
-- Exclusive: top-1, top-5 accuracy: L03/d:40
-- Imbalanced: per-class recall + macro F1: L03/d:42
+## 选择合适的分类器 (concepts, 7)
+- 小数据集（<1000 片段）用 MFCC 均值 k-NN + 数据增强: L03/d:146
+- 中等规模 1K-100K 微调 BEATs 或 AST: L03/d:147
+- 大规模 >100K 从头训练或微调 Whisper 编码器: L03/d:148
+- 端侧实时用 40-MFCC CNN 量化 int8: L03/d:149
+- 多标签用 BEATs-iter3 配 BCE + mixup + SpecAugment: L03/d:150
+- 互斥类别报告 top-1 与 top-5 准确率: L03/d:40
+- 不均衡类别报告各类召回率与宏平均 F1: L03/d:42
 
-## Metrics (glossary, 9)
+## 评估指标词典 (glossary, 9)
 - WER (S + D + I) / N: L17/d:32, 210
-- CER tone languages: L17/d:34
-- RTFx audio seconds per wall-clock second, higher better: L17/d:36
-- MOS 1-5, 20+ listeners, 100+ samples: L17/d:42
-- UTMOS ~0.9 correlation: L17/d:44
-- SECS ECAPA cosine, > 0.75 recognizable clone: L17/d:46
-- EER FAR = FRR, ECAPA VoxCeleb1-O 0.87%: L17/d:58
+- CER 适用声调语言: L17/d:34
+- RTFx 每墙钟秒处理的音频秒数，越高越好: L17/d:36
+- MOS 1-5 分、20+ 听众、100+ 样本: L17/d:42
+- UTMOS ~0.9 相关性: L17/d:44
+- SECS ECAPA 余弦，> 0.75 可辨识: L17/d:46
+- EER FAR = FRR，ECAPA 在 VoxCeleb1-O 为 0.87%: L17/d:58
 - DER (FA + Miss + Confusion) / total_speaker_time: L17/d:64
-- FAD Fréchet distance on VGGish embeddings, lower better: L17/d:78, 217
+- FAD VGGish 嵌入 Fréchet 距离，越低越好: L17/d:78, 217
 
-## Troubleshooting (troubleshooting, 8)
-- 44.1 kHz stereo into Whisper, 16 kHz mono float32: L01/d:111
-- energy above Nyquist aliased, low-pass before downsampling: L01/d:39
-- mel count mismatch 80 vs 128, log feature shape: L02/d:139
-- mels at 22.05 kHz, fix SR before featurization: L02/d:140
-- dB vs log, custom code will not autodetect: L02/d:141
-- normalization drift doubles WER: L02/d:142
-- zero-padding flat trailing frames, pad symmetrically or replicate: L02/d:143
-- 5% WER hides 30% on accented speech, report by slice: L17/d:193
+## 故障排查 (troubleshooting, 8)
+- 44.1 kHz 立体声输入 Whisper 需转 16 kHz 单声道 float32: L01/d:111
+- 超过奈奎斯特频率混叠需降采样前低通滤波: L01/d:39
+- 梅尔数 80 vs 128 不匹配需记录特征形状: L02/d:139
+- 22.05 kHz 提取的特征需先固定采样率: L02/d:140
+- dB 与 log 混淆，自定义代码不会自动识别: L02/d:141
+- 归一化方式漂移使 WER 翻倍: L02/d:142
+- 补零产生平坦末尾帧，改用对称或复制填充: L02/d:143
+- 5% 总体 WER 掩盖口音 30% 失误，需切片报告: L17/d:193
 
-## Questions (qa, 6)
-- mel matches log pitch perception: L02/d:16
-- window removes spectral leakage: L02/d:61
-- raw magnitudes span 5-6 orders: L02/d:24
-- larger FFT: better frequency, worse time resolution: L02/d:34
-- DFT O(N²), FFT O(N log N): L01/d:45, 89
-- minDCF weighted cost at operating point: L17/d:60
+## 常见问题 (qa, 6)
+- 梅尔刻度符合对数音高感知: L02/d:16
+- 加窗消除频谱泄漏: L02/d:61
+- 原始幅度跨越 5-6 个数量级: L02/d:24
+- 更大 FFT 提升频率分辨率但降低时间分辨率: L02/d:34
+- DFT O(N²)、FFT O(N log N): L01/d:45, 89
+- minDCF 在选定工作点加权代价: L17/d:60
 
-## Tips (tips, 7)
-- match sample rate first: L01/d:111
-- start with 80 log-mels unless music: L02/d:135
-- start with a frozen backbone: L03/d:153
-- balanced sampling in training, not evaluation: L03/d:34
-- normalize before scoring, report the rule: L17/d:184
-- P50/P95/P99 for latency: L17/d:185
-- in-house held-out set, benchmark saturation: L17/d:194
+## 实用提示 (tips, 7)
+- 先对齐采样率: L01/d:111
+- 非音乐任务一律从 80 log-mel 起步: L02/d:135
+- 从冻结主干网络开始: L03/d:153
+- 训练用均衡采样，评估保持原分布: L03/d:34
+- 评分前规范化并报告规则: L17/d:184
+- 延迟报告 P50/P95/P99: L17/d:185
+- 保留内部私有留出集防止公开基准饱和: L17/d:194
