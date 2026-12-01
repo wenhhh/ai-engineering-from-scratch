@@ -1,207 +1,208 @@
-# Modos de fracaso  MAST, pensamiento grupal, monocultura, errores en cascada
+# 失败模式:MAST、群体思维、单一化与级联错误(Modos de falla  MAST, pensamiento grupal, monocultura, errores en cascada)
 
-> La taxonomía de referencia para 2026 es **MAST**(Cemri et al., NeurIPS 2025, arXiv:2503.13657), derivado de 1642 rastros de ejecución en 7 MAS de código abierto de última generación que muestran **41–86.7% failure rate**. Tres categorías raíces: **Specification Problems**(41,77%)  ambigüedad de rol, definiciones poco claras de tareas; **Coordination Failures**(36,94%)  fallos de comunicación, dessincronización de estado; **Verification Gaps**(21,30%)  falta de validación, falta de controles de calidad.**Groupthink**La familia (arXiv:2508.05687) añade: colapso de la monocultura (el mismo modelo base → fallos correlacionados), sesgo de conformidad (los agentes refuerzan los errores de los demás), teoría de la mente deficiente, dinámica de motivos mixtos, fallos de fiabilidad en cascada. Ejemplo en cascada: tormentas de retoma en las que un fallo de pago desencadena retomas de pedidos, que desencadena retomas de inventario, que abruman el servicio de inventario (10 veces la carga en segundos  necesita interruptores de circuito). Envenenamiento de la memoria: la alucinación de un agente entra en la memoria compartida, los agentes aguas abajo la tratan como un hecho; la precisión se descompone gradualmente, haciendo doloroso el diagnóstico de la causa raíz.**STRATUS**(NeurIPS 2025) informa una mejora de 1.5 veces en la mitigación y el éxito a través de agentes especializados de detección / diagnóstico / validación.
+> El sistema de referencia de 2026 es:**MAST**(Cemri 等,NeurIPS 2025,arXiv:2503.13657)  Se deriva de las 7 条 执行轨迹,测得**41–86.7% 的失败率** Tres categorías fundamentales:**规范问题（Specification Problems）**(41,77%), incluido el papel discriminatorio, la tarea definida no está clara;**协调失败（Coordination Failures）**(36,94%), incluido el fallo de comunicación, el estado de ausencia;**验证缺口（Verification Gaps）**(21.30%), incluido el examen de calidad y la falta de pruebas.**群体思维（Groupthink）**Familias(arXiv:2508.05687) más adelante incluyen: unidad de desarrollo  colisión  el mismo modelo de base                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             **STRATUS**(NeurIPS 2025) El informe, utilizando un sistema inteligente especializado de análisis / diagnóstico / verificación, puede aumentar la tasa de éxito de la mitigación hasta 1,5 veces.
 
 **Type:** Learn
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 13 (Shared Memory), Phase 16 · 14 (Consensus and BFT), Phase 16 · 15 (Voting and Debate Topology)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 13 共享记忆（Shared Memory）, Phase 16 · 14 共识与拜占庭容错（Consensus and BFT）, Phase 16 · 15 投票与辩论拓扑（Voting and Debate Topology）
+**Time:** ~75 分钟
 
-## El problema
+## 问题(Problema)
 
-Los sistemas multi-agentes fallan en 41-86,7% del tiempo en tareas reales (Cemri et al. 2025 midió esto en 7 MAS de código abierto). Eso no se puede deshacer por "solo agregar más agentes". Los fallos tienen causas estructurales. La taxonomía MAST le da las categorías. Esta lección mapea cada categoría a un patrón concreto de detección, diagnóstico y mitigación para que los números dejen de parecer arbitrarios.
+El porcentaje de fracaso en tareas reales es de 4186.7% (Cemri 等) para 2025 para 7 MAS de código abierto 测得)  Esto no puede ser por falta de más de un número de sistemas inteligentes 调试解决── fracaso tiene causas estructurales──MAST 分类体系提供类别── 本课将各类映射到具体检查,诊断和缓解模式,让这些数字不再显得任意──
 
-La práctica de producción 2026 es tratar los modos de falla como entradas de diseño.
+La práctica de producción de 2026 es considerar el modelo de fracaso como un modelo de diseño de entrada.
 
-## Concepto
+## 概念(Concepto)
 
-### Categorías de MAST
+### Categorías de MÁST 类别(MÁST)
 
-**Specification Problems (41.77% of failures).**La tarea del agente no fue definida lo suficientemente estrictamente.
+**规范问题（Specification Problems，占失败的 41.77%）。**智能体任务定义不够严密―― por ejemplo:
 
-- Ambigüedad de rol: dos agentes piensan que son los revisores.
-- La tarea se especificó: "resumir esto" cuando el usuario quería un ángulo específico.
-- Criterios de éxito implícitos: el agente no puede decir si ha tenido éxito.
+- 角色歧义: dos cuerpos inteligentes se consideran censores.
+- 任务规则不足: sólo decir 总结这个, mientras que el usuario quiere un ángulo específico
+- Sucesso estándares implica: el cuerpo inteligente no puede juzgar si ha tenido éxito.
 
-Mitigación:
-- Escriba contratos de rol explícitos. El aviso de cada agente indica lo que hace *y lo que no hace*.
-- Pruebas de aceptación por tarea. Antes de que el agente comience, define "hacido parece X".
-- Verificación de especificaciones antes del vuelo: un agente separado revisa la definición de tarea antes de su expedición.
+缓解措施:
+- 编写显式角色契约──每个智能体的提示说明它做什么,*以及不做什么*──
+- Para cada tarea que se realiza, el resultado debe ser el resultado de la presentación.
+- 执行前规范检查:调度前, definido por la misión de revisión del cuerpo inteligente independiente.
 
-**Coordination Failures (36.94%).**Comunicación o averías de estado.
+**协调失败（Coordination Failures，36.94%）。**通信或状态故障──
 
-Ejemplos:
-- Dos agentes actualizan el estado compartido sin sincronización.
-- Mensaje perdido entre agentes (fallo de cola, tiempo de espera).
-- Drift de estado: el agente A cree que la tarea está hecha; el agente B todavía está ejecutando.
+Por ejemplo:
+- Dos cuerpos inteligentes no han sido compatibles con el estado de actualización compartida.
+- 智能体之间消息丢失(队列失败、超时)
+- 状态漂移: inteligentes A 认为任务完成, inteligentes B 仍在执行──
 
-Mitigación:
-- Estado compartido con una concurrencia optimista.
-- Reconocimiento explícito de los mensajes críticos (retrasar hasta que se haya aclarado).
-- Puntos de control periódicos de sincronización de estado; detecta la deriva temprano.
+缓解措施:
+- 具有乐观并发控制的版本化共享状态──
+- 关键消息采用显式确认 (confirmación) 继续重试,直到收到确认 (confirmación) 
+- 定期进行状态同步检查点,提前检测漂移──
 
-**Verification Gaps (21.30%).**No hay control independiente de las salidas.
+**验证缺口（Verification Gaps，21.30%）。**No hay controles independientes para la exportación.
 
-Ejemplos:
-- Un agente afirma el éxito; nadie lo verifica.
-- Cada cadena de agentes confía en la producción del prior.
-- La cobertura de pruebas faltan en el comportamiento compuesto emergente.
+Por ejemplo:
+- Un cuerpo inteligente afirma haber tenido éxito, pero no tiene pruebas humanas.
+- 智能体链中的每环都信任前一环的输出──
+- 涌现的组合行为缺少测试覆盖──
 
-Mitigación:
-- Agente de verificación independiente (lección 13). Acceso de fuente independiente, sólo para lectura.
-- Contrato de entrega explícito: "La salida de A debe pasar el control C antes de que comience B".
-- Registro de resultados para análisis post hoc.
+缓解措施:
+- 独立验证智能体 (第 13 课) ∼ sólo lectura、独立访问来源──
+- 显式交接契约:B 开始前,A de la salida debe pasar por el inspector C。
+- 记录结果, para que las cosas sean analizadas después.
 
-### La familia de pensamiento de grupo (arXiv:2508.05687)
+### 群体思维家族(Grupo de pensamiento familia,arXiv:2508.05687)
 
-Cinco fallas relacionadas cuando los agentes se homogenizan o se imitan entre sí:
+Cuando los cuerpos inteligentes se igualitan o se imitan entre sí, surgen cinco tipos de fracasos relacionados:
 
-**Monoculture collapse.**El mismo modelo base o datos de formación → errores correlacionados. Cuando tres agentes comparten un LLM, comparten sus alucinaciones.
+**单一化坍塌（Monoculture collapse）。**Igual modelo de base o entrenamiento → 相关错误──三智能体共享一个LLM,也共享其幻觉──
 
-**Conformity bias.**Los agentes se adaptan al compañero más fuerte o más seguro, incluso cuando están equivocados.
+**从众偏差（Conformity bias）。**El cuerpo inteligente se dirige a los compañeros más grandes o más seguros de su voz, incluso si el otro es equivocado.
 
-**Deficient ToM.**Los agentes no pueden modelar las creencias de los demás; la coordinación se desmorona (lección 18).
+**心智理论不足（Deficient ToM）。**智能体不能为彼此信仰建模,协调瓦解 (¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡
 
-**Mixed-motive dynamics.**Los agentes con incentivos parcialmente alineados se mueven hacia el medio de compromiso, lo que no satisface a nadie.
+**混合动机动态（Mixed-motive dynamics）。**La parte de la motivación se encuentra en el centro de los resultados, pero no puede satisfacer a ninguna parte.
 
-**Cascading reliability failures.**El patrón de error de un componente desencadena patrones de error en componentes dependientes.
+**级联可靠性失败（Cascading reliability failures）。**Un componente de error de modo de desencadenar dependiente de un componente de error de modo de modo de...
 
-### Ejemplo en cascada  la tormenta de retiro
+### 级联案例:重试风暴(Exemplo de cascada  la tormenta de retraso)
 
-Un patrón clásico de incidentes de 2026:
+典型2026年事故模式:
 
 ```
-payment service fails 10% of requests
+支付服务有 10% 的请求失败
    ↓
-order agent retries payment (exponential backoff but naive)
+订单智能体重试支付（采用指数退避，但做法简单）
    ↓
-each retry is a new order-inventory check
+每次重试都进行新的订单库存检查
    ↓
-inventory service sees 2x normal load
+库存服务承受正常值 2 倍的负载
    ↓
-inventory service starts timing out
+库存服务开始超时
    ↓
-every order retries inventory check
+每个订单都重试库存检查
    ↓
-inventory service sees 10x normal load
+库存服务承受正常值 10 倍的负载
    ↓
-cluster goes down
+集群宕机
 ```
 
-La solución es clásica:**circuit breakers**Cuando la tasa de error en el torrente inferior exceda el umbral, cortocircuito con resultados almacenados en caché o por defecto.
+修复方式很经典:**熔断器（circuit breakers）** Cuando la tasa de error excede el valor, se retorna a la memoria o a la memoria, por ejemplo, a la cantidad de datos que se hayan almacenado en el archivo.
 
-Los interruptores de circuito son una de las pocas mitigantes de fallas multi-agentes que tomas prestadas directamente de sistemas distribuidos sin modificaciones.
+El interruptor es una de las pocas medidas de alivio de los fracasos de los múltiples inteligentes que pueden ser usados directamente de sistemas distribuidos, sin necesidad de modificaciones.
 
-### Envenenamiento por memoria (revisado)
+### Recuperar el proceso de intoxicación de memoria, revisado)
 
-Desde la lección 13: la alucinación de un agente se convierte en un hecho de memoria compartida; los agentes en aguas posteriores razonan sobre el hecho envenenado.
+Recuerdo la 13a 课: Una ilusión de un cuerpo inteligente se convierte en un hecho en memoria compartida, 下游智能体基于受污染事实推理――Use MAST 术语说, this is a validation gap of the shared memory layer――
 
-El síntoma es una degradación gradual de la precisión.
+Los síntomas son la tasa de precisión que disminuye gradualmente. No se derrumbará, sino que se presentará dificultad para localizar la causa de la lenta desviación.
 
-Mitigation: sólo adjunta registro, procedencia, verificador no escriturable. ya cubierto en la lección 13.
+缓解措施: 仅添日志、来源追踪、不可被写入的验证者──第 13 课已介绍──
 
-### STRATUS  agentes especializados para la detección de fallos
+### STRATUS: para el fracaso de pruebas de inteligencia especializada (Agencias especializadas para la detección de fallas)
 
-STRATUS (NeurIPS 2025) informa una mejora de 1,5 veces en el éxito de mitigación cuando se implementa:
+STRATUS(NeurIPS 2025) informe, la siguiente función puede hacer que la tasa de éxito de la mitigación se eleve a 1,5 veces:
 
-- **Detection agent.**Reloj para patrones de síntomas (alto desacuerdo, picos de retoma, deriva de precisión).
-- **Diagnosis agent.**Dados los síntomas, se deduce la causa raíz probable de la taxonomía MAST.
-- **Validation agent.**Después de aplicar una mitigación, compruebe si los síntomas desaparecen.
+- **检测智能体（Detection agent）。**观察症状模式(高分歧、重试突增、准确率漂移)
+- **诊断智能体（Diagnosis agent）。**Según los síntomas, el MAST puede tener una raíz en el diagnóstico.
+- **验证智能体（Validation agent）。** Implementar medidas de alivio, si los síntomas del control se han eliminado o no.
 
-Esta es una respuesta a incidentes de estilo SRE, aplicada a los sistemas de agentes.
+Este es el SRE 风格的应应应应应应用于智能体系统──三个 papeles pueden ser LLM 智能体──
 
-### La auditoría en modo de falla
+### 失败模式审计 (la auditoría en modo de fracaso)
 
-Las mejores prácticas para 2026 son una auditoría anual (o por liberación mayor) en el modo de falla:
+Una de las mejores prácticas del año 2026 es llevar a cabo una auditoría de modelos de fracaso cada trimestre, así como cada edición importante:
 
-1. **Trace sample.**Recoge 1000 huellas reales de ejecución.
-2. **Categorize.**Para los fallos de cada rastro, mapa a las categorías MAST + Groupthink.
-3. **Compute failure-by-category rate.**¿Qué categorías dominan su sistema?
-4. **Rank mitigations.**¿Cuál solución eliminaría la mayoría de los fracasos?
-5. **Pick 2-3 mitigations.**Implementación; reevaluación en el próximo trimestre.
+1. **轨迹样本（Trace sample）。**收集约1000 条真实执行轨迹──
+2. **分类（Categorize）。**Los fracasos en cada trayectoria se proyectan en el MAST + 群体思维类别.
+3. **计算分类失败率（Compute failure-by-category rate）。**¿Qué clases dominan tu sistema?
+4. **排序缓解措施（Rank mitigations）。**¿Cuál es la mejor solución para eliminar los mayores fracasos?
+5. **选择 2–3 项缓解措施（Pick 2-3 mitigations）。**实施, y en la próxima temporada volver a revisar.
 
-La disciplina es más importante que las elecciones específicas. sin auditorías, los fracasos se mezclan en ruido y nunca se abordan sistemáticamente.
+ Continuar ejecutando esta norma, es más importante que la elección concreta  no hay auditoría, el fracaso se confunde con el ruido, siempre no se debe procesar sistemáticamente
 
-### Cuando los sistemas fallan silenciosamente
+### 系统静默失败时(Cuando los sistemas fallan en silencio)
 
-La categoría de fallas más peligrosa es la falla de corrección silenciosa. Un sistema que falla en voz alta (crash, excepción, alerta) se puede monitorear. Un sistema que produce resultados plausibles pero incorrectos no se puede detectar por registros de excepciones. Esta es la razón por la cual las lagunas de verificación son la categoría más cara por fallo aunque son solo del 21,30% en cuenta.
+El sistema de errores más peligroso es el de la falta de seguridad en el tiempo. El sistema de errores en el tiempo puede ser controlado. Se produce un sistema que parece razonable pero que produce errores, no puede pasar por el registro de errores. Por lo tanto, aunque la falta de verificación en el número es del 21,30%, el costo de un solo fracaso es el más alto.
 
-Invertir en:
-- Revisas humanas basadas en muestras.
-- Pruebas de regresión de conjunto de datos dorados.
-- Controlo entre agentes de resultados importantes.
+应投入:
+- 基于抽样的人工审查──
+- 黄金数据集回归测试──
+- Para realizar un control de intercambio entre las importaciones importantes.
 
-### El fracaso vs el fracaso lento
+### 失败与缓慢失败 (Fallo vs lento fracaso)
 
-Algunos fallos son inmediatos; otros son lentos. Los fallos inmediatos (tiempo de espera, desajuste de esquema, error de autor) son baratos de detectar. Los fallos lentos (intoxicación de memoria, deriva de monocultura, ambigüedad de rol) son costosos de detectar y prevenir.
+Algunos fracasos ocurren de inmediato, otros suceden de forma lenta.
 
-El movimiento de ingeniería 2026: los proxies de fallos lentos de los instrumentos para que pueda capturar la deriva antes de que se convierta en un error visible.
+Práctica de ingeniería de 2026: para el punto de enterro de los indicadores de agentes que fracasan lentamente, en la derivación se vuelve visible error previo a capturarlo; la coherencia, la reprobatoriedad, la distribución de salida de longitud, la distancia de edición entre las versiones de los cuerpos inteligentes vecinos, son indicadores de agentes útiles.
 
 ```figure
 a5-retry-cascade
 ```
 
-## Construye el mismo
+## 动手构建(Construirlo)
 
-`code/main.py`los instrumentos:
+`code/main.py`实现:
 
-- `FailureTaxonomy` categorizará los incidentes simulados en categorías de MAST + Groupthink.
-- `CircuitBreaker` patrón clásico; se abre cuando la tasa de error excede el umbral.
-- `RetryStormSimulator` muestra el fallo en cascada; enciende o apaga el interruptor.
-- `DetectionAgent` matching de síntomas de estilo STRATUS.
+- `FailureTaxonomy`:将模拟事故归归 MAST + 群体思维类别──
+- `CircuitBreaker`El error de la tasa de error supera el valor del tiempo de apertura.
+- `RetryStormSimulator`: mostrar el nivel de fracaso;
+- `DetectionAgent`El método de evaluación de los síntomas de la enfermedad
 
-- ¿Qué quieres decir ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Producción esperada:
-- Tormenta de nuevo sin interruptor de circuito: los errores de inventario explotan (simulados).
-- con interruptor de circuito: tapa en el umbral; se sirven respuestas en modo degradado.
-- el agente de detección marca el patrón y nombra la categoría MAST.
+预期输出:
+- 无断器的重试风暴: inventario error暴增(模拟)
+- Hay un interruptor: en el valor de la tapa, proporcionar un modo de respuesta de baja.
+- 检测智能体标记该模式,并指出 MAST 类别──
 
-## Usalo
+## 实际使用(Use It)
 
-`outputs/skill-mast-auditor.md`ejecuta una auditoría de modo de falla de estilo MAST en un sistema multiagente.
+`outputs/skill-mast-auditor.md`Para implementar el MAST 风格失败模式审计──轨迹 → 分类 → 缓解措施排序──
 
-## Envío
+## 交付上线(Envío)
 
-Disciplina en el modo de fallo en la producción:
+Reglas de los modelos de fracaso del medio ambiente de producción:
 
-- **MAST audit per quarter.**Las categorías cambian a medida que tu sistema crece.
-- **Circuit breakers everywhere.**Cada llamada de salida a cualquier servicio dependiente.
-- **Golden datasets.**Pequeña, de alta calidad, auditada a mano, prueba de regresión contra ellos semanalmente.
-- **STRATUS trio.**Detección + diagnóstico + agentes de validación que monitorean la producción.
-- **Failure budget.**Explicito SLO para la tasa de fracaso por categoría.
+- **每季度进行 MAST 审计（MAST audit per quarter）。**No sólo hacer auditoría anual. Cuando el sistema crece, la distribución de clases cambia.
+- **处处部署熔断器（Circuit breakers everywhere）。**Cada emisora de servicio dependiente debe tener un número de veces de error.
+- **黄金数据集（Golden datasets）。**La investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de los resultados de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de los resultados de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de los resultados de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de los resultados de la investigación de la investigación de los resultados de la investigación de la investigación de la investigación de la investigación de los resultados de la investigación de la investigación de los resultados de la investigación de la investigación de la investigación de la investigación de los resultados de la investigación de la investigación de los resultados de la investigación de la investigación de la investigación de los resultados de la investigación de la investigación de la investigación de los resultados de la investigación de la investigación de la investigación de los resultados de la investigación de la investigación de la investigación de la investigación de los resultados de la investigación de los resultados de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de los resultados de los resultados de la investigación de la investigación de los resultados de la investigación de la investigación de la investigación de la investigación de los resultados de la investigación de la investigación de la investigación de la investigación de la investigación de
+- **STRATUS 三角色（STRATUS trio）。**检测 + 诊断 + 验证智能体监控生产── desde que comenzó el examen de los cuerpos inteligentes; los síntomas son más ruidosos cuando se incrementa el diagnóstico──
+- **失败预算（Failure budget）。**Por lo que se refiere a la tasa de fracaso, el Consejo de Ministros de la Unión Europea (CMI) ha decidido establecer el SLO.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`Confirmar el interruptor de circuito, volver a intentar la tormenta, cambiar el umbral de falla y observar el cambio.
-2. Implementar una **slow-failure proxy**Cuando cae de forma brusca, activa una alerta Simula una deriva de monocultivo correlacionando gradualmente las salidas de los agentes.
-3. Leer Cemri et al. (arXiv:2503.13657). elige uno de sus 7 sistemas MAS y mapea sus 3 principales categorías de fallos. ¿Cómo se comparan estos con lo que predice MAST?
-4. En el artículo de GrupoTexto (arXiv:2508.05687) se indica cuál de los cinco patrones es más difícil de detectar en la producción.
-5. Diseñar un trio de detección-diagnóstico-validación al estilo STRATUS para un sistema multi-agente específico que usted conoce. ¿Qué síntomas vigila la detección? ¿Qué mitigantes recomienda el diagnóstico? ¿Cómo confirma la validación que funcionan?
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`── confirma断器限制了重试风暴──改变失败值并观察权衡──
+2.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              **缓慢失败代理指标（slow-failure proxy）**Tres paralelos: la coherencia de los cuerpos inteligentes, la descenso de la coherencia, la disminución de la coherencia, la mejora gradual de la coherencia de los cuerpos inteligentes y la producción, la simulación de la unificación de los cuerpos.
+3. 阅读 Cemri 等(arXiv:2503.13657) ―― seleccionó uno de sus 7 sistemas MAS,映射前三大失败类别── ¿Cómo se compara esto con la predicción de MAST?
+4. 阅读群体思维论文(arXiv:2508.05687) 指出五种模式中,哪种最难在生产环境检测提出一个代理标标
+5. ¿Qué síntomas se deben controlar? ¿Qué medidas de alivio se deben tomar? ¿Cómo se puede confirmar que son efectivas?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| MAST | "The 2026 taxonomy" | Cemri 2025; 3 root categories + 14 sub-types of failures. |
-| Specification Problem | "Role ambiguity" | Task or role under-defined; agents do not know what to do. |
-| Coordination Failure | "State drift" | Communication or sync breakdown between agents. |
-| Verification Gap | "No one checked" | Outputs accepted without independent validation. |
-| Groupthink family | "Homogeneity failures" | Monoculture, conformity, deficient ToM, mixed-motive, cascading. |
-| Monoculture collapse | "Same model, same hallucinations" | Correlated errors from shared base model or training data. |
-| Retry storm | "Cascading error amplification" | One failure triggers retries which amplify load downstream. |
-| Circuit breaker | "Fail fast on error rate" | Open when error rate exceeds threshold; short-circuit with default. |
-| STRATUS | "Incident response trio" | Detection + diagnosis + validation agents. 1.5x mitigation success. |
-| Memory poisoning | "Hallucinations propagate" | Shared-memory fact tainted; downstream agents reason on poison. |
+| MAST | “2026 年分类体系” | Cemri 2025；3 个根本类别 + 14 种失败子类型。 |
+| 规范问题（Specification Problem） | “角色歧义” | 任务或角色定义不足，智能体不知道该做什么。 |
+| 协调失败（Coordination Failure） | “状态漂移” | 智能体之间通信或同步故障。 |
+| 验证缺口（Verification Gap） | “无人检查” | 未经独立验证就接受输出。 |
+| 群体思维家族（Groupthink family） | “同质化失败” | 单一化、从众、ToM 不足、混合动机、级联。 |
+| 单一化坍塌（Monoculture collapse） | “相同模型，相同幻觉” | 共享基础模型或训练数据导致的相关错误。 |
+| 重试风暴（Retry storm） | “级联错误放大” | 一次失败触发重试，放大下游负载。 |
+| 熔断器（Circuit breaker） | “按错误率快速失败” | 错误率超过阈值时断开，以默认结果短路返回。 |
+| STRATUS | “事故响应三角色” | 检测 + 诊断 + 验证智能体。缓解成功率提高到 1.5 倍。 |
+| 记忆投毒（Memory poisoning） | “幻觉传播” | 共享记忆事实被污染，下游智能体据此推理。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Cemri et al. — Why Do Multi-Agent LLM Systems Fail?](https://arxiv.org/abs/2503.13657) Taxonomía MAST, NeurIPS 2025
-- [Groupthink failures in multi-agent LLMs](https://arxiv.org/abs/2508.05687) monocultura, conformidad y taxonomía de cinco familias
-- [STRATUS — specialized agents for MAS incident response](https://neurips.cc/) Entrada en el procedimiento NeurIPS 2025 (detección + diagnóstico + validación)
-- [Release It! — stability patterns (Nygard)](https://pragprog.com/titles/mnee2/release-it-second-edition/) la referencia canónica del interruptor de circuitos
-- [Anthropic — Multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system) Notas de fallas de producción
+- [Cemri 等：多智能体 LLM 系统为何失败？（Why Do Multi-Agent LLM Systems Fail?）](https://arxiv.org/abs/2503.13657)El sistema de trabajo de la empresa es el más importante de todos los sistemas de trabajo.
+- [多智能体 LLM 中的群体思维失败（Groupthink failures in multi-agent LLMs）](https://arxiv.org/abs/2508.05687)Unidad de la población y los cinco tipos de sistemas.
+- [STRATUS：用于 MAS 事故响应的专门智能体（specialized agents for MAS incident response）](https://neurips.cc/):NeurIPS 2025 论文集条目(检测 + 诊断 + 验证)
+- [Release It!：稳定性模式（stability patterns，Nygard）](https://pragprog.com/titles/mnee2/release-it-second-edition/)El artículo se basa en el artículo de la Comisión.
+- [Anthropic：多智能体研究系统（Multi-agent research system）](https://www.anthropic.com/engineering/multi-agent-research-system)Producción de los resultados de la investigación

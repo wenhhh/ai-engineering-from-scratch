@@ -1,150 +1,151 @@
-# Agentes generativos y simulación emergente
+# 生成式智能体与涌现模拟 (Agentes generativos y simulación emergente)
 
-> Park et al. 2023 (UIST '23, arXiv:2304.03442) poblada **Smallville**, una caja de arena de 25 agentes, con una arquitectura de tres partes: **memory stream**(registro de lenguaje natural), **reflection**(síntesis de nivel superior que el agente genera sobre su propio flujo), y **plan**(comportamiento a nivel diario, luego sub-planes). El resultado histórico fue la aparición de la fiesta del Día de San Valentín: un agente sembró con "quiere organizar una fiesta del Día de San Valentín", sin más guiones, produjo invitaciones distribuidas por la población, fechas coordinadas, y la fiesta sucedió  de 24 agentes que comenzaron sin saberlo. Las ablaciones muestran que los tres componentes son necesarios para la credibilidad. Los fallos documentados son errores de norma espacial (entrada en tiendas cerradas, compartido de baños para una sola persona). Esta es la arquitectura de referencia para las simulaciones de agentes y la evaluación social multi-agente en 2026.
+> Parque 等 2023 años (UIST '23, arXiv:2304.03442) con tres partes de arquitectura construirse 25 智能体沙箱 **Smallville**¿Qué es esto ?**记忆流（Memory stream）**Es el lenguaje natural.**反思（Reflection）**Es un cuerpo inteligente que se compone de alto nivel en el flujo de memoria.**计划（Plan）**Antes de organizar el día de la fiesta, el comportamiento se vuelve a desglosar. El resultado es que la fiesta de los enamorados se ha producido: sólo un cuerpo inteligente que quiere organizar la fiesta de los enamorados tiene el objetivo inicial de dejar de organizar un guión, invitar a la promoción, coordinar la fecha, y la reunión se lleva a cabo. El resto de 24 cuerpos inteligentes no tienen conocimiento de ello. El resultado es que los comportamientos de los enamorados requieren de tres personas.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 04 (Primitive Model), Phase 16 · 13 (Shared Memory)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 04 原语模型（Primitive Model）, Phase 16 · 13 共享记忆（Shared Memory）
+**Time:** ~75 分钟
 
-## El problema
+## 问题(Problema)
 
-La mayoría de los sistemas multi-agentes son equipos estrictamente escritos: planes de planificadores, códigos de codificación, revisiones de revisores. Eso funciona para tareas bien definidas. No captura el comportamiento emergente y no scriptado que surge cuando los agentes tienen memoria, prioridades y un mundo abierto. La investigación, la simulación de la sociedad y la IA de juegos cada vez más necesitan este segundo tipo.
+La mayoría de los sistemas inteligentes son equipos de escritura estricta: planificadores, codificadores, revisores, revisores, revisores. Se adapta a tareas específicas, pero no puede capturar los sistemas inteligentes con memoria, prioridad, comportamiento no escriturista que surge en el mundo abierto.
 
-La arquitectura de Smallville es el punto de referencia para ello. Hasta Park 2023, las mejores simulaciones de agentes eran seguidores de guiones superficiales; después de eso, el patrón es el predeterminado para los agentes generativos en mundos abiertos. Si construyes una simulación de agentes en 2026, estás utilizando los tres componentes de Smallville o justificando explícitamente por qué no lo estás haciendo.
+Smallville 架构是这一方向的基准. Hasta el año 2023, el mejor modelo también era el seguidor de un guión de nivel bajo; después, se convirtió en un modelo de modelo de construcción de un sistema inteligente generado por el mundo abierto.
 
-## Concepto
+## 概念(Concepto)
 
-### Los tres componentes
+### Tres componentes
 
-**Memory stream.**Un registro de observaciones, acciones, reflexiones y planes solo en apéndice. Cada entrada tiene un sello de tiempo, un tipo, una descripción (lenguaje natural) y metadatos derivados: **recency**¿ Qué ?**importance**(auto-valorado entre 1 y 10 por el agente), y **relevance**(similaridad de cosina con la consulta actual).
+**记忆流（Memory stream）。**观察、行动、反思、计划的仅仅额外日志──每条含时间、类型、自然语言描述及派生元数据:**近因性（Recency）**¿Qué es esto?**重要性（Importance）**(智能体自评 1-10)**相关性（Relevance）**(con la similaridad de los últimos interrogantes)
 
 ```
-[2026-02-14 09:12:03] observation: Isabella Rodriguez asked me if I like jazz
-[2026-02-14 09:14:22] reflection:   I enjoy long conversations about music
-[2026-02-14 10:05:00] plan:         Attend Isabella's Valentine's Day party tonight
+[2026-02-14 09:12:03] observation: Isabella Rodriguez 问我是否喜欢爵士乐
+[2026-02-14 09:14:22] reflection:   我喜欢长时间谈论音乐
+[2026-02-14 10:05:00] plan:         今晚参加 Isabella 的情人节派对
 ```
 
-La recuperación de memoria combina las tres puntuaciones: `score = w_recency * e^(-decay * age) + w_importance * importance + w_relevance * cos_sim`Las entradas de arriba-k ingresan en el aviso actual.
+检索结合三项分数:`score = w_recency * e^(-decay * age) + w_importance * importance + w_relevance * cos_sim`◊  条进入当前提示词──
 
-**Reflection.**Periódicamente (cada N recuerdos o en eventos importantes), el agente genera síntesis de orden superior de recuerdos recientes. Las entradas de reflexión vuelven al flujo y son recuperables como cualquier otra memoria. Así es como los agentes construyen "entendimientos"  el equivalente de la arquitectura de creencias a largo plazo.
+**反思（Reflection）。**定期(每 N 条记忆或重要事件时) de la memoria de la fecha reciente genera un complejo de alto nivel.
 
-**Plan.**Descomposición de arriba hacia abajo. Primero, un plan de día en grandes trazos ("ir al trabajo, cenar con Klaus"). Luego planes a nivel de hora. Luego planes a nivel de acción. Los planes son revisables: cuando una observación contradice un plan, el agente replania el segmento afectado.
+**计划（Plan）。**Previo trabajo, con Klaus 吃晚饭), re-小时计划, re-行动计划──计划可修改: observar con el plan contradicción, sólo re-规划受影响片段──
 
-### ¿Por qué importan las tres cosas (ablación)
+### 三者为何都重要:消融(Por qué las tres cosas importan, ablación)
 
-Park et al. ejecutaron ablaciones dejando caer cada una de la observación, la reflexión y el plan.
+Parque等分别 mover observación、反思、 planear realizar desmoldamiento, cada vez todos disminuyen la credibilidad del comportamiento:
 
-- Sin ...**observation**El agente pierde el contexto y actúa sobre creencias obsoletas.
-- Sin ...**reflection**El agente no puede formar creencias de orden superior; las interacciones permanecen superficiales.
-- Sin ...**plan**El comportamiento se convierte en ruido reactivo; los objetivos se disipan.
+- No hay**观察**, error sobre error, basado en la fe de la acción del pasado.
+- No hay**反思**, no pueden formar creencias de alto nivel,
+- No hay**计划**, el comportamiento se convierte en un ruido reactivo, objetivo desvanecido.
 
-Los puntajes de credibilidad de los evaluadores humanos son los más altos con los tres; bajar cualquiera produce una regresión medible.
+Cuando los evaluadores humanos dan la mayor credibilidad, cualquier ciudad que se elimine se produce una degradación.
 
-### El día de San Valentín surge
+### 情人节涌现 (La aparición del día de San Valentín)
 
-Una agente, Isabella Rodríguez, es sembrada con el objetivo de "quiere organizar una fiesta de San Valentín en el Hobbs Cafe el 14 de febrero a las 5 pm".
+给伊莎贝拉罗德里格斯初始目标:2月14日下午5点在霍布斯咖啡馆 举办情人节聚会──剩余24 个没有这个目标──在模拟几天内:
 
-1. El plan de Isabella incluye invitar a la gente.
-2. Cada invitación se convierte en una observación en la memoria del vecino.
-3. La reflexión de esa vecina genera creencias: "Isabella está dando una fiesta".
-4. El plan del vecino incluye "asistir a la fiesta el 14 de febrero".
-5. Los vecinos dicen a los demás vecinos.
-6. A las 5 pm del 14 de febrero, varios agentes convergen en el Hobbs Cafe.
+1. Isabella  plan incluye invitar a otras personas.
+2. Cada invitado entra en el proceso de observación de los recuerdos de los vecinos.
+3. La creencia de Isabel está organizando una reunión.
+4. 邻居计划加入 2月14日 participar en la reunión ──
+5. Los vecinos dicen a los demás vecinos, invitan sin necesidad de un centro de coordinación y difusión.
+6. 2 月 14 日下午 5 点, varios cuerpos inteligentes se reunieron en el Hobbs Cafe.
 
-Este es el surgimiento en el sentido técnico: el comportamiento a nivel del sistema (una fiesta) surgió de las interacciones locales (invitaciones bilaterales + planificación individual) sin un orquestrador central.
+Es la emergencia de la significación técnica: el comportamiento de las reuniones de nivel sistémico proviene de la interacción bilateral entre la invitación y la planificación local de los individuos, sin un organizador central.
 
-### Los modos de falla documentados
+### 已记录故障(Los modos de falla documentados)
 
-Park et al. documentan explícitamente:
+Parque y otros detalles:
 
-- **Spatial norm errors.**Los agentes entran en tiendas cerradas. Los agentes intentan usar el mismo baño individual. Los agentes comen en habitaciones no destinadas a comer. El modelo no deducen las normas sociales y físicas solo del medio ambiente.
-- **Memory overflow.**Las simulaciones profundas causan un aumento en el costo de recuperación de la memoria.
-- **Reflection hallucination.**Las reflexiones pueden inventar relaciones que no existen en el flujo de memoria.
+- **空间规范错误（Spatial norm errors）。** entrar en una tienda cerrada  al mismo tiempo utilizar una sola persona  en una habitación de comida  el modelo no puede basarse únicamente en el medio ambiente 
+- **记忆溢出。**Profundidad de la investigación: la reducción de la importancia de la información y la reducción de la información.
+- **反思幻觉。**Reflexión sobre la existencia de un estado de memoria.
 
-Estos son modos de falla relevantes para la producción: cualquier simulación de agente 2026 los hereda.
+Estos problemas relacionados con la producción, cualquier modelo de 2026 se heredará de estos modelos fallidos.
 
-### Reglas de ejecución de tres componentes
+### 三组件实现规则 (Reglas de ejecución de tres componentes)
 
-1. **Memory is append-only.**Nunca mute una entrada de memoria. Las correcciones son nuevas entradas.
-2. **Importance scores are cheap.**Llame al LLM para que califique la importancia 1-10 al momento de escribir.
-3. **Retrieval is ranked, not filtered.**Top-k por puntaje combinado; no utilice filtros duros (que pierden contexto).
-4. **Reflection runs periodically.**Trigger cuando la suma de la importancia de los recuerdos sin procesar exceda un umbral (por ejemplo, 150).
-5. **Plans are revisable.**Cuando una nueva observación contradice un plan, regenera sólo el segmento afectado, no todo el plan.
+1. **记忆仅追加。**Desde no modificado, rectificado para nuevo artículo.
+2. **重要性评分便宜。**写入时调用 LLM 评 1-10 分,缓存结果──
+3. **检索排序，不硬过滤。**综合分前 k 条, no hace falta que pierda el contenido de la siguiente.
+4. **定期反思。**No se trata de memoria de importancia y excede de valor (por ejemplo, 150)
+5. **计划可修改。**Nuevo observado y plan contradicción, sólo se vuelve a la parte afectada, no se vuelve a escribir todo el plan.
 
-### Agentes generativos más allá de Smallville
+### Agentes generativos más allá de Smallville)
 
-La literatura de seguimiento 2024-2026 extiende la arquitectura:
+20242026 años después
 
-- **Multi-agent social simulation for policy / market research.**Las poblaciones similares a Smallville simulan el comportamiento del usuario en respuesta a las características.
-- **NPC AI for games.**Los juegos de rol con agentes de Smallville producen líneas de historia emergentes en lugar de misiones guionadas.
-- **Generative-agent evaluation benchmarks.**En lugar de precisión de tarea, la métrica se convierte en credibilidad + coherencia de comportamiento en largos períodos.
+- **政策/市场研究的多智能体社会模拟。**El grupo de Smallville 式模拟用户对功能的反应,比A/B 测试快,但准确性有争议──
+- **游戏 NPC AI。**Utiliza Smallville 智能体  RPG 产生涌现剧情而不是脚本任务──
+- **生成式智能体评估基准。**Indicador de la precisión de tareas para la credibilidad + 长时间行为连贯性.
 
-La arquitectura es la referencia. las extensiones intercambian componentes (almacenamiento vectorial para la memoria, reflexión aumentada por recuperación, plan neurosímbolico) pero mantienen la estructura de tres partes.
+La estructura es referencia. La estructura es un conjunto de componentes de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de memoria, de la memoria, de la memoria, de la memoria, de la memoria, de la cual se puede utilizar.
 
-### Por qué esto importa para la ingeniería multi-agente
+### Sobre el significado de la ingeniería multi-inteligente (por qué esto importa para la ingeniería multi-agente)
 
-Smallville es la prueba del concepto de que la aparición de múltiples agentes es barata cuando los componentes son correctos. La arquitectura se ha replicado ahora en modelos de código abierto (los LLM más pequeños pierden credibilidad con gracia, no agudamente).**emergent social behavior**Cualquier sistema que necesite**tight task execution**utiliza los patrones de supervisor / roles / primitivos de antes en esta fase.
+La estructura ya está en el modelo de código abierto, la credibilidad del pequeño LLM está lenta y no descendiendo de repente.**涌现社会行为**El sistema de producción adopta esta estructura,**严格任务执行**El sistema de adopción de este estágio anterior del supervisor/角色/原语模式──
 
 ```figure
 a5-memory-reflection
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-`code/main.py`Implementa los tres componentes en stdlib Python con políticas de agente scripted (sin LLM real).
+`code/main.py`Usando la base de datos Python y el guión Inteligente Body estrategia de realización de tres componentes, sin verdad LLM, abreviado
 
-- `MemoryStream` Registro de apéndice con recuperación de actualidad/importancia/relevancia.
-- `reflect(stream)` Reflexión guionada sobre recuerdos recientes de gran importancia.
-- `plan(agent_state)` Planes de día y hora basados en las creencias actuales.
-- El guión: 5 agentes. El agente 1 comienza con "fiesta de lanzamiento a las 5 p.m". A través de tiques simulados, la invitación se propaga y los agentes convergen.
+- `MemoryStream`: sólo extra日志, según la proximidad/importancia/relacionalidad
+- `reflect(stream)`El estudio de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria de la memoria.
+- `plan(agent_state)`: basado en la creencia actual de los planes de día y hora.
+- 场景:5 个智能体,智能体 1 初始目标下午5 点办聚会──模拟时间步进进,邀请传播、智能体聚集──
 
-- ¿Qué quieres decir ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-La producción esperada: rastreo de tick por tick. Al final, al menos 3 de los 5 agentes muestran al partido en su plan, y convergen en el lugar de la fiesta. La semilla única produjo la llegada coordinada sin ningún orquesta.
+预期逐时间步轨迹──最后至少5 个中3 个把聚会写入计划,并到聚会地点聚集──单个初始目标无需编排者即产生协调到达──
 
-## Usalo
+## 实际应用(Use It)
 
-`outputs/skill-simulation-designer.md`diseña una simulación de agente generativo: número de agentes, esquema de memoria, cadencia de reflexión, horizonte de plan y métrica de evaluación.
+`outputs/skill-simulation-designer.md`设计生成式模拟: número de cuerpos inteligentes, memoria, reflexión, ritmo, planificación, evaluación de los indicadores.
 
-## Envío
+## 交付成果(Envío)
 
-Reglas para las simulaciones de producción:
+Reglas de producción:
 
-- **Memory is the database.**Elige una tienda real (vector DB, Postgres) en escala.
-- **Log the retrieval trace.**Para cada acción, registra los recuerdos de la parte superior que lo impulsó.
-- **Budget per-agent tokens.**El plan de cada agente para recoger + reflejar + plan por tick es O(k) llamadas de LLM. N agentes × T ticks × llamadas por tick pueden enarmar su presupuesto.
-- **Compact memory periodically.**Resumen y recorte de poca importancia. La política de retención es una decisión de diseño, no un detalle.
-- **Detect spatial / social norm violations**La arquitectura no las aprende.
+- **记忆就是数据库。**规模化用真实存储 (en inglés: real storage), 量数据库, 后gres,内存标准库, 内存标准库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 内存库, 库, 内存库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库, 库
+- **记录检索轨迹。**Cada registro de acción impulsa su anterior memoria, es la capacidad de la prueba.
+- **为各智能体设词元预算。**Cada paso de tiempo de la investigación + reflexión +  planificación para $O(k)$Siguiente LLM 调用──N 智能体 × T 时间步 × 每步调用数可远超预算──
+- **定期压缩记忆。**Para los artículos de baja importancia resumen y corte.
+- 显式**检测空间/社会规范违规**, la arquitectura no aprenderá estas reglas:.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`Confirmar que 3+ agentes convergen en la fiesta. ¿Aumentar a 10 ?
-2. ¿Cómo se ve el comportamiento? Mapa de la conclusión de ablación en Park 2023.
-3. Introducir un objetivo semillado en competencia ("Klaus quiere dar una charla de investigación a las 5 pm"). ¿Se dividen los agentes o domina un objetivo? ¿Qué lo determina?
-4. Añadir restricciones espaciales: Hobbs Cafe tiene un máximo de 4 agentes. ¿El manejo de simulación se desbordará con gracia, o se encuentra en el patrón de falla del "baño de una sola persona"?
-5. Leer Park et al. (arXiv:2304.03442) Sección 6 (experimentos de comportamiento emergente). Identifique un comportamiento no reproducible en su miniatura. ¿Qué componente de la arquitectura necesitaría mejorar?
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`, confirman al menos 3 reuniones... aumentan a 10 , ¿todavía surgen?
+2. 移除反思步骤, comportamiento ¿cómo?对应 Park 2023 消融发现──
+3. ¿Es que el sistema inteligente es el que dirige el objetivo? ¿Por qué se decide?
+4. ¿Puede tratar bien a los superempleados o volver a tener una fallecimiento?
+5. 阅读 Park等(arXiv:2304.03442) 第6节涌现实验,找一个缩小版无法复现的行为,需要增强哪组件? ¿Qué es lo que hace que el comportamiento sea un poco más difícil de hacer?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Memory stream | "The agent's diary" | Append-only log of observations, actions, reflections, plans. |
-| Recency | "How new is the memory" | Exponential-decay score by age. |
-| Importance | "How much does the agent care" | Self-rated 1-10 at write time. Cached. |
-| Relevance | "How related to the current query" | Cosine similarity (embedding-based). |
-| Reflection | "Higher-order belief" | Synthesis generated from recent memories, re-ingested as a new memory. |
-| Plan | "Day/hour/action decomposition" | Top-down plan tree. Revisable when observations contradict. |
-| Smallville | "Park 2023's sandbox" | 25-agent simulation that produced the Valentine's Day emergence. |
-| Believability | "The quality metric" | Human-rater score for whether behavior seems like a plausible agent. |
+| 记忆流（Memory stream） | “智能体日记” | 观察、行动、反思、计划的仅追加日志。 |
+| 近因性（Recency） | “记忆多新” | 按时间指数衰减评分。 |
+| 重要性（Importance） | “多在意” | 写入时自评 1-10 并缓存。 |
+| 相关性（Relevance） | “与当前查询多相关” | 基于嵌入的余弦相似度。 |
+| 反思（Reflection） | “高阶信念” | 近期记忆的综合，重新作为记忆摄入。 |
+| 计划（Plan） | “日/小时/行动分解” | 自顶向下计划树，观察矛盾时可修订。 |
+| Smallville | “Park 2023 沙箱” | 产生情人节涌现的 25 智能体模拟。 |
+| 行为可信度（Believability） | “质量指标” | 人类评估行为是否像可信智能体的评分。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Park et al. — Generative Agents: Interactive Simulacra of Human Behavior](https://arxiv.org/abs/2304.03442) la arquitectura de referencia
-- [UIST '23 paper page](https://dl.acm.org/doi/10.1145/3586183.3606763) Lugar de publicación
-- [Smallville code release](https://github.com/joonspk-research/generative_agents) implementación de referencia de Python
-- [Hayes-Roth 1985 — A Blackboard Architecture for Control](https://www.sciencedirect.com/science/article/abs/pii/0004370285900639) Arte previo para agentes de memoria estructurada
+- [Park 等：生成式智能体，人类行为交互模拟（Generative Agents: Interactive Simulacra of Human Behavior）](https://arxiv.org/abs/2304.03442): referencia arquitectura
+- [UIST '23 论文页面（paper page）](https://dl.acm.org/doi/10.1145/3586183.3606763): publicar información
+- [Smallville 代码发布（code release）](https://github.com/joonspk-research/generative_agents)Python 参考实现
+- [Hayes-Roth 1985：控制的黑板架构（A Blackboard Architecture for Control）](https://www.sciencedirect.com/science/article/abs/pii/0004370285900639): Trabajo anterior del cuerpo intelectual

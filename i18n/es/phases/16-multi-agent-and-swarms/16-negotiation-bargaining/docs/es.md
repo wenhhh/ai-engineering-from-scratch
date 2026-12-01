@@ -1,169 +1,170 @@
-# Negociación y negociación
+# 协商与议价(Negociación y negociación)
 
-> Los agentes negocian recursos, precios, asignaciones de tareas y términos. El conjunto de puntos de referencia 2026 es claro: NegotiationArena (arXiv:2402.05863) muestra que los LLM pueden mejorar los beneficios ~20% a través de la manipulación de persona ("desesperación"); "Medición de las habilidades de negociación" (arXiv:2402.15813) muestra que el comprador es más difícil que el vendedor y la escala no ayuda  su **OG-Narrator**(generador de ofertas deterministas + narrador de LLM) empujó la tasa de transacciones del 26,67% al 88.88%; la Competencia de Negociación Autónoma a Gran escala (arXiv:2503.06416) llevó a cabo cerca de 180 mil negociaciones y encontró que**chain-of-thought-concealing**Bhattacharya et al. 2025 en Harvard Negotiation Project metrics clasificó a Llama-3 como más eficaz, Claude-3 agresivo, GPT-4 más justo. Esta lección implementa el Protocolo de Contratación Net (el antepasado de FIPA, Lección 02), conecta un comprador/vendedor de estilo LLM, ejecuta una descomposición de estilo OG-Narrador y mide cómo cambia la tasa de transacción con cada elección estructural.
+> 智能体协商资源、价格、任务分配与条款──2026年基准结果明确:NegociationArena(arXiv:2402.05863) muestra, personas设操纵(迫切需求) puede mejorar LLM 收益约20%;衡量议价能力(arXiv:2402.15813) muestra comprar más difícil que vender, tamaño sin ayuda,其**OG-Narrator**(determinación de precios + LLM  narrador) a la tasa de conversión de 26.67% 提至 88.88%;**隐藏思维链（Chain-of-thought-concealing）**Los participantes no se han comprometido a divulgar sus ideas; Bhattacharya etc. 2025 años según el Proyecto de Negociación de Harvard Indicatorio de Llama-3 最有效、Claude-3 激进、GPT-4 最公平。 本课实现契约网协议(FIPA 前身,第 02 课),连接 LLM 风格买卖方,运行 OG-Narrator 式分解,测量各结构选择如何转变成交率──
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 02 (FIPA-ACL Heritage), Phase 16 · 09 (Parallel Swarm Networks)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 02 FIPA-ACL 的传承（FIPA-ACL Heritage）, Phase 16 · 09 并行群体网络（Parallel Swarm Networks）
+**Time:** ~75 分钟
 
-## El problema
+## 问题(Problema)
 
-Los dos agentes deben acordar un precio. Dejo a sí mismos con las instrucciones de lenguaje puro, las LLM 2024-2026 cierran acuerdos a tasas sorprendentemente bajas (~27% en las ofertas estrictamente parametrizadas en arXiv:2402.15813).
+两个智能体需要商定价格――只给自然语言提示词、任其交涉,20242026  LLM 成交率出奇低(arXiv:2402.15813 严格参数化议价中约27%) △规模无济于事:GPT-4 在议价结构上不比GPT-3.5更好,只擅长议价的*语言*──
 
-El problema principal es que los LLM confluyen dos trabajos: decidir la oferta y narrarla. OG-Narrator los separó: un generador de ofertas determinista calcula los movimientos numéricos; el LLM solo narra.
+根因是LLM 混决定报价与表述报价──OG-Narrator Se divide entre dos: determinación de la oferta generador de cálculo de valores
 
-Esto refleja un hallazgo clásico de múltiples agentes: descoplar el mecanismo de la capa de comunicación gana. El Protocolo de Red de Contratos (FIPA, 1996; Smith, 1980) es el mecanismo de referencia del mercado de tareas.
+Este llamado clásico de muchos inteligentes encontró: mecanismo y comunicación de nivel de resolución  mejores.
 
-## Concepto
+## 概念(Concepto)
 
-### En un párrafo, la red de contratos
+### Una frase comprensión de la página de contrato en un párrafo)
 
-El Protocolo Net de Contratos de Smith de 1980: un **manager**transmite a **call for proposals (cfp)**¿ Qué es ?**bidders**Responder con **propose**mensajes que contienen sus ofertas; el gerente elige un ganador y envía **accept-proposal**al ganador y **reject-proposal**El ganador realiza el trabajo.**refuse**La FIPA codificó esto como `fipa-contract-net`protocolo de interacción.
+Smith 1980 契约网协议:**管理者（Manager）**广播**提案征集（cfp）**El artículo 1**竞标者（Bidder）**Utilizando con precio **propose**消息响应; administrador seleccionar a los ganadores, enviar a los mismos **accept-proposal**, a los transatadores**reject-proposal**△ gana el trabajo △ se puede elegir **refuse**Rechazar la propuesta.`fipa-contract-net`交互协议── también
 
-### Por qué gana el narrador de OG
+### OG-Narrador 为何有效 (por qué OG-Narrador gana)
 
-"Medición de las habilidades de negociación de los modelos de lenguaje" (arXiv:2402.15813) observó que:
+衡量语言模型议价能力(arXiv:2402.15813) observa:
 
-- Los LLM suelen infringir las reglas de negociación (ofrecer a precios sin sentido, ignorar el ZOPA de la otra parte).
-- Se anclan mal (aceptan malas ofertas iniciales; contraofertas en cantidades simbólicas en lugar de estratégicas).
-- Los modelos más grandes hacen que el lenguaje sea más plausible con un error estratégico similar.
+- LLM 常反议价规则,如不合理报价、忽略对方的可能协议区间,ZOPA) 
+-                                                                                                                                                                                                                                                               
+-                                                                                                                                                                                                                                                               
 
-La descomposición del narrador OG:
+OG-Narrador 分解如下:
 
 ```
            ┌──────────────────┐        ┌──────────────────┐
-  state  → │ offer generator  │ price → │  LLM narrator    │ → message
-           │  (deterministic) │        │  (writes the     │
-           │                  │        │   human-style    │
-           └──────────────────┘        │   accompaniment) │
+  状态   → │ 报价生成器       │ 价格 → │  LLM 叙述器      │ → 消息
+           │ （确定性）       │        │ （撰写           │
+           │                  │        │  人类风格的      │
+           └──────────────────┘        │  配套表述）      │
                                        └──────────────────┘
 ```
 
-El generador de ofertas es una estrategia de negociación clásica: un modelo de negociación de Rubinstein, una estrategia de Zeuthen o un simple precio de venta por precio.
+报价生成器采用经典协商策略:Rubinstein 议价模型、Zeuthen 策略,或价格上的简单以牙还牙(Tit-for-tat) ・LLM 负责叙述,消息含确定性价格及自然语言表述──
 
-La tasa de negocio se eleva porque:
-- Los precios se mantienen en la zona de negociación.
-- Los anclajes son estratégicos, no emocionales.
-- El LLM hace lo que es bueno: escribir.
+El aumento de las tasas de cambio es debido a:
+- 价格留在议价区间──
+- Tiene estrategias, y no emociones
+- LLM hacer lo que es bueno: escribir.
 
-### NegociaciónConclusiones de Arena
+### NegociaciónArena 发现(NegociaciónArena hallazgos)
 
-El estudio de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la ciencia de la ciencia de los ciencias de los ciencias de los ciencias de la ciencia de la ciencia de los Estados Unidos de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de los Estados Unidos de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de los Estados de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de los Estados de la ciencia de los Estados de la ciencia de la ciencia de los Estados de la ciencia de los Estados de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la
+El proyecto de ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de los Estados de los Estados de los Estados de los Estados de los Estados.
 
-- Las LLM pueden mejorar los pagos ~20% adoptando personas ("Estoy desesperado por vender esto para el viernes")  La manipulación de persona es una táctica real.
-- Los agentes justos/cooperativos son explotados por los adversarios; la defensa requiere una contraposición explícita.
-- Los pares simétricos convergen en resultados inequitados en aproximadamente el 40% de los escenarios de referencia.
+- 采用人设(我迫切需要周五前卖掉) puede aumentar los beneficios aproximadamente un 20%, 人设操纵是真战术──
+- La defensa necesita una estrategia clara de postura opuesta.
+- En el 40% de los casos de base, los resultados parecen ser injustos.
 
-Esto no es "los LLM son malos negociadores". Es "los LLM negocian demasiado como los humanos, incluyendo las partes explotables".
+No es una buena negociación, sino que es muy similar a la negociación humana, incluyendo partes que pueden ser utilizadas.
 
-### El ocultamiento de la cadena del pensamiento
+### Pensamiento oculto
 
-La Gran Competencia de Negociación Autónoma (arXiv:2503.06416) realizó aproximadamente 180 mil negociaciones en muchas estrategias de LLM. Los ganadores ocultaron su razonamiento a sus contrapartes:
+La mayor parte de los proyectos de investigación se han desarrollado en el sector de la gestión de empresas.
 
-- Si un agente imprime "Sólo voy a$75; my reservation price is $70" en un rascacielos visible al público, el oponente lo lee.
-- Los ganadores computaban la estrategia en privado; el canal de salida contiene solo la oferta y la narración mínima requerida.
+- Si el cuerpo inteligente escribe más en el proyecto público$75，保留价格是 $70, ¡¡¡¡¡Por qué no lo ves!
+- 赢家私下计算策略, sólo se ofrece un precio y se cuenta un mínimo de información.
 
-Este es un eco de 2026 de la teoría clásica del juego (Aumann 1976 sobre racionalidad e información): revelar su valoración privada costos de pago. LLM no intuyen esto y felizmente escriben sus reservas en rastros de razonamiento que se vuelven visibles para la contraparte.
+Este es el clásico blog de Aumann 1976  Sobre la razón y la información) en 2026                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
 
-Ingeniería de toma: separar el contexto privado de la plancha de raspado del contexto público de los mensajes. No es opcional.
+Conclusión del proyecto: el texto de abajo en el proyecto privado y el texto de abajo en el proyecto público deben ser separados, no son opciones.
 
-### Bhattacharya et al. 2025  clasificaciones de modelos
+### Bhattacharya 等 2025 年模型排名(clasificación de modelos)
 
-En relación con las métricas del proyecto de negociación de Harvard (negociación en principio, respeto de la BATNA, reciprocidad de intereses):
+根据哈佛谈判项目指标(原则性谈判、尊重最佳替代方案 BATNA、利益互惠):
 
-- **Llama-3**fue más eficaz en las negociaciones (taxa de transacción + pago).
-- **Claude-3**El Consejo de Ministros de la Unión Europea ha adoptado una decisión en el marco de la cual se ha adoptado un nuevo reglamento.
-- **GPT-4**fue la más justa (la menor variación en la remuneración entre los emparejamientos).
+- **Llama-3**Última eficacia, teniendo en cuenta el porcentaje de cambio y los beneficios.
+- **Claude-3**Lo último que hay que hacer es hacer lo mejor.
+- **GPT-4**Lo más justo, el menor de los beneficios.
 
-Este es un instantáneo de 2025. El punto no es qué modelo gana en abril de 2026  es que los diferentes modelos base tienen estilos de negociación persistentes.
+Este es el año 2025 快照. El enfoque no es el de 2026  4 月谁胜出, sino que diferentes modelos de base tienen un estilo de negociación duradero, en cambio, pueden integrarse como una fuente de diversidad.
 
-### Alocamiento de tareas a través de contrato Net + LLM
+### 契约网 + LLM 分配任务(Alocación de tareas a través de Contract Net + LLM)
 
-El uso moderno de Contract Net para LLM multi-agente:
+契约网在 LLM 多智能体中的现代复用:
 
-1. El agente gerente descompone una tarea en unidades.
-2. Las emisiones `cfp`con descripción de tareas a los agentes de los trabajadores.
-3. Cada trabajador devuelve una oferta: `(price, eta, confidence)`donde el precio podría ser tokens, unidades de cálculo o dólares.
-4. El gerente elige los ganadores (un solo o múltiples, dependiendo de la tarea) y los premios.
-5. Los trabajadores rechazados pueden presentar ofertas para otras tareas.
+1. 管理智能体把任务分成单元──
+2. 向工作者广播含任务描述的 `cfp`¿Qué es eso?
+3. Precio de los trabajadores`(price, eta, confidence)`, el precio puede ser un dólar o unidad de cálculo.
+4. El administrador selecciona por tarea a uno o más ganadores y se les otorga un premio.
+5. En el caso de los trabajadores, el trabajo de la empresa es un trabajo de la empresa.
 
-Esto supera a 100 trabajadores porque la coordinación es transmisión y respuesta, no chat sincrónico.
+协调是广播响应而非同步聊天, por lo tanto se expande fácilmente a 100 个以上的工作者――生产使用包括 Microsoft Agent Framework 编排模式、部分 LangGraph 实现――
 
-### Negociación interactiva entre las partes interesadas de la MLL
+### MLL 利益相关者交互协商(MLL-Apartes interesadas Negociación interactiva)
 
-El proyecto de ley de la Comisión de Infraestructuras y Desarrollo de la Información (NIIP)https://proceedings.neurips.cc/paper_files/paper/2024/file/984dd3db213db2d1454a163b65b84d08-Paper-Datasets_and_Benchmarks_Track.pdf) introduce juegos de puntaje multipartíficos con **secret scores**y **minimum-acceptance thresholds**. Cada parte interesada tiene servicios públicos privados; el LLM debe inferirlos a partir de mensajes. Esta es la generalización de la negociación de dos partidos a la formación de coaliciones de partidos N. Relevante para los mercados de tareas de producción con capacidades de trabajadores heterogéneas.
+NeurIPS 2024https://proceedings.neurips.cc/paper_files/paper/2024/file/984dd3db213db2d1454a163b65b84d08-Paper-Datasets_and_Benchmarks_Track.pdf）提出带**秘密评分（Secret scores）**和**最低接受阈值（Minimum-acceptance thresholds）**的可评分多方博弈。各方有私有效用，LLM                                                                                                                                                                                                                                                              
 
-### La regla de narración contra mecanismo
+### 叙述与机制规则 (la regla de la narración contra el mecanismo)
 
-En todos los puntos de referencia de las negociaciones 2024-2026, la regla de ingeniería consistente es:
+20242026 años de negociación
 
-> Deje que el LLM narre. No deje que el LLM compute la oferta.
+> 让LLM 叙述,不让LLM 计算报价──
 
-Si la oferta necesita ser un número (precio, ETA, cantidad), generarla deterministicamente desde el estado de negociación y que el LLM produzca el marco.
+报价为数值 (价格,预计时间,数量) cuando, desde el estado de determinación de la negociación, se genera una nueva propuesta de la MLL, la presentación de una propuesta de la estructura de tareas, la distribución de funciones, la elaboración de una propuesta de la MLL, pero la transmisión previa según el modelo de verificación y la inspección de la estructura.
 
 ```figure
 a5-og-narrator
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-`code/main.py`los instrumentos:
+`code/main.py` realización:
 
-- `ContractNetManager`¿ Qué ?`ContractNetTask`¿ Qué ?`Bid` gerente + licitadores, transmisión de programas, recopilación de propuestas, adjudicación.
-- `og_narrator_bargain(state, rng)` Comprador OG-Narrador: concesión determinista de estilo Zeuthen hacia el punto medio.
-- `seller_response(state, rng)` política determinista de contratiempos de venta (la verdad estructural de los dos estilos).
-- `naive_llm_bargain(state, rng)` simula una negociación de LLM: elige precios con alta variación, a menudo fuera de la ZOPA.
-- Medición: tasa de negociación de más de 1000 ensayos con precios de reserva frescos muestrados por ensayo.
+- `ContractNetManager`¿Qué es esto?`ContractNetTask`¿Qué es esto?`Bid`El proyecto de ley de la Comisión de Derechos Humanos (CPC) se ha desarrollado en el marco de la aplicación de la ley de derechos humanos.
+- `og_narrator_bargain(state, rng)`El narrador se encuentra en el centro de la historia.
+- `seller_response(state, rng)`El precio de venta de la empresa es el precio de venta de la empresa.
+- `naive_llm_bargain(state, rng)`El precio de la LLM es de un nivel elevado, y el precio de la LLM es de un nivel elevado.
+- 测量: 1000 veces el precio de la prueba, por recolección retener el precio.
 
-- ¿Qué quieres decir ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Resultado esperado: tasa de negocio de LLM ingenuo ~65-75%; tasa de negocio de OG-Narrador ~85-95%; la brecha de 15-25 puntos es la ventaja estructural de descomponer la generación de ofertas de la narración.
+预期:朴素 LLM 成交率约65-75%,OG-Narrator约85-95%;15-25个分点差体现分离报价生成和叙述的结构优势――另有三竞标者、一任务的契约网分配示例――
 
-## Usalo
+## 实际应用(Use It)
 
-`outputs/skill-bargainer-designer.md`diseña un protocolo de negociación: quién genera ofertas (determinista o LLM), quién narra, cómo se separan los scratchpads privados de los mensajes públicos y cómo se monitorea la tasa de transacciones.
+`outputs/skill-bargainer-designer.md`设计议价协议: quién genera oferta (确定性或 LLM)  quién narra  cómo se separa el proyecto de información pública  cómo se controla la tasa de conversión
 
-## Envío
+## 交付成果(Envío)
 
-Lista de control de las negociaciones de producción:
+Productos de la industria de la producción
 
-- **Separate scratchpad.**El Estado privado nunca llega al contexto de la contraparte.
-- **Deterministic offer generation.**Precios, cantidades, ETA: calcular, no pedir.
-- **Validate all incoming offers**Rechazar las ofertas fuera de la zona de ZOPA en el límite del protocolo.
-- **Bound rounds.**3-5 disparos máximo; escala a mediador en punto muerto.
-- **Measure deal rate and payoff variance**Una tasa de transacción en caída es un síntoma  a menudo una deriva rápida o un ataque de contraparte.
-- **Log all rejected proposals**Para los administradores de la red de contratos, los licitadores perdedores deben entender por qué.
+- **独立草稿。**El estado privado no entra en el otro, no se puede comprometer.
+- **确定性报价生成。**价格、数量、预计时间应计算, no se basa en la sugerencia.
+- **按模式验证所有传入报价。**En el acuerdo, el gobierno de la República Federal de China rechazó la oferta de ZOPA.
+- **限制轮数。**Última 3-5 rutas, 局升级给调解者──
+- **持续测量成交率与收益方差。**Por lo tanto, el cambio de precio es un síntoma de la disminución de la tasa de cambio.
+- **记录所有被拒提案及确定性理由。**契约网未中标者 necesita entender la razón.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`Confirme que OG-Narrador supera a Naive-LLM en precio de la oferta. ¿Por cuánto?
-2. Implementación **persona-based payoff improvement**(arXiv:2402.05863)  el comprador adopta un personaje "desesperado de comprar esta semana" sólo en la narración, ofrece generador sin cambios. ¿Cambia la tasa de oferta o el pago?
-3. Implementar la cadena de pensamiento **concealment**¿Qué sucede si accidentalmente se filtra (simula al cambiar los canales)?
-4. Extenda el contrato neto a la subasta de N-bidor con precio de reserva. Cuando todas las ofertas superan la reserva, ¿cómo decide el gerente entre el precio más bajo y la más alta calidad? ¿Qué regla de entrega elige y por qué?
-5. Lea Bhattacharya et al. 2025 en Harvard Negotiation Project metrics. Implemente dos negociación con diferentes estilos (agresivos vs. justos).
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`, confirman OG-Narrador 成交率胜过朴素LLM,差多少?
+2.  realización**基于人设的收益提升**(arXiv:2402.05863): ¿Acaso el precio de compra o de venta se ha cambiado?
+3. 实现思维链**隐藏**¿Cómo se puede hacer una mala comunicación?
+4. ¿Cómo elegir entre el precio mínimo y la calidad máxima cuando todas las ofertas superan el precio de retención? ¿Qué reglas de selección de etiquetas, por qué?
+5. 阅读Bhattacharya等 2025 Harvard Negotiation Project 指标研究,实现激进与公平两种风格议议价者,测量对称和非对称配对收益方差──
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Contract Net | "Task market" | Smith 1980, FIPA 1996. cfp + propose + accept/reject. The canonical task-market. |
-| ZOPA | "Zone of possible agreement" | Overlap between buyer's max and seller's min. Offers outside it cannot close. |
-| BATNA | "Best alternative to a negotiated agreement" | Your fallback if this deal fails. Sets your reservation price. |
-| OG-Narrator | "Offer generator + narrator" | Decomposition: deterministic offer, LLM narration. |
-| Zeuthen strategy | "Risk-minimizing concession" | Classical offer-generator that concedes based on risk limits. |
-| Rubinstein bargaining | "Alternating-offer equilibrium" | Game-theoretic model for infinite-horizon bargaining with discounting. |
-| CoT concealment | "Hide your reasoning" | Winners in arXiv:2503.06416 kept private scratchpads; public channel shows offer only. |
-| Persona manipulation | "Emotional posturing" | arXiv:2402.05863: ~20% payoff gain from desperation/urgency personas. |
+| 契约网（Contract Net） | “任务市场” | Smith 1980、FIPA 1996，cfp + propose + accept/reject，标准任务市场。 |
+| 可能协议区间（Zone of possible agreement，ZOPA） | “可能达成协议的区间” | 买方最高价与卖方最低价的重叠，区间外无法成交。 |
+| 谈判协议的最佳替代方案（Best alternative to a negotiated agreement，BATNA） | “最佳替代方案” | 交易失败后的退路，决定保留价格。 |
+| OG-Narrator | “报价生成器 + 叙述者” | 确定性报价与 LLM 叙述分离。 |
+| Zeuthen 策略（Zeuthen strategy） | “风险最小化让步” | 按风险限制让步的经典报价生成器。 |
+| Rubinstein 议价（Rubinstein bargaining） | “交替报价均衡” | 带折扣的无限时域议价博弈模型。 |
+| 思维链隐藏（CoT concealment） | “隐藏推理” | arXiv:2503.06416 赢家保留私有草稿，公开通道只展示报价。 |
+| 人设操纵（Persona manipulation） | “情绪姿态” | arXiv:2402.05863，迫切/紧急人设带来约 20% 收益。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [NegotiationArena](https://arxiv.org/abs/2402.05863) el índice de referencia; resultados de manipulación y explotación de personas
-- [Measuring Bargaining Abilities of Language Models](https://arxiv.org/abs/2402.15813) OG-Narrator y el resultado de comprador-más duro que vendedor
-- [Large-Scale Autonomous Negotiation Competition](https://arxiv.org/abs/2503.06416) ~ 180 mil negociaciones; la ocultación de la cadena de pensamiento gana
-- [LLM-Stakeholders Interactive Negotiation (NeurIPS 2024)](https://proceedings.neurips.cc/paper_files/paper/2024/file/984dd3db213db2d1454a163b65b84d08-Paper-Datasets_and_Benchmarks_Track.pdf) Juegos multipartíticos con utilidades secretas
-- [Smith 1980 — The Contract Net Protocol](https://ieeexplore.ieee.org/document/1675516) el mecanismo clásico, IEEE Transacciones en computadoras
+- [NegotiationArena](https://arxiv.org/abs/2402.05863): base de datos y de información
+- [衡量语言模型议价能力（Measuring Bargaining Abilities of Language Models）](https://arxiv.org/abs/2402.15813):OG-Narrador 、 comprar es más difícil que vender
+- [大规模自主协商竞赛（Large-Scale Autonomous Negotiation Competition）](https://arxiv.org/abs/2503.06416)En el caso de la empresa, el número de empresas que se encuentran en el mercado de la información se reduce a un 80% en el año.
+- [LLM 利益相关者交互协商（LLM-Stakeholders Interactive Negotiation，NeurIPS 2024）](https://proceedings.neurips.cc/paper_files/paper/2024/file/984dd3db213db2d1454a163b65b84d08-Paper-Datasets_and_Benchmarks_Track.pdf):Modo de evaluación de los resultados
+- [Smith 1980：契约网协议（The Contract Net Protocol）](https://ieeexplore.ieee.org/document/1675516): clásico mecanismo,IEEE Transacciones en computadoras

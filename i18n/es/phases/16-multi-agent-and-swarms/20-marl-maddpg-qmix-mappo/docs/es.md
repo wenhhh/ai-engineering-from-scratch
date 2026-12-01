@@ -1,166 +1,167 @@
-# MARL  MADDPG, QMIX, MAPPO
+# Más inteligentes y más inteligentes
 
-> El patrimonio de aprendizaje reforzado de la coordinación multiagente, que todavía informa a los sistemas de LLM-agente en 2026. **MADDPG**(Lowe et al., NeurIPS 2017, arXiv:1706.02275) introdujo la Capacitación Centralizada, Ejecución Descentralizada (CTDE): cada crítico ve todos los estados y acciones de los agentes durante la capacitación; en el momento de la prueba solo ejecutan actores locales. Trabaja para entornos cooperativos, competitivos y mixtos. **QMIX**(Rashid et al., ICML 2018, arXiv:1803.11485) es la descomposición de valor con una red de mezcla monótona; por agente Qs se combinan en conjunto Q así `argmax`distribuye limpiamente  dominante en el StarCraft Multi-Agent Challenge (SMAC). **MAPPO**(Yu et al., NeurIPS 2022, arXiv:2103.01955) es PPO con una función de valor centralizada; "sorprendentemente eficaz" en el mundo de partículas, SMAC, Google Research Football, Hanabi con ajuste mínimo. Estas políticas sustentan las políticas de entrenamiento para equipos de agentes que deben actuar de manera descentralizada.**default 2026 cooperative-MARL baseline**Esta lección construye cada uno de ellos desde un pequeño juguete de la red y aterriza las tres ideas en la memoria muscular antes de tocar el entrenamiento de agente LLM.
+> La tradición de la coordinación de múltiples inteligencias sigue afectando a la LLM  sistemas inteligentes **MADDPG**(Lowe 等,NeurIPS 2017,arXiv:1706.02275) propone un entrenamiento concentrado, ejecutado distribuido, entrenamiento centralizado, ejecución descentralizada, CTDE): durante el entrenamiento, cada comentarista ve el estado y la actividad de todos los cuerpos inteligentes; el test se ejecuta solo en el área de los operadores.**QMIX**(Rashid 等, ICML 2018,arXiv:1803.11485) a través de una red única de combinación de valores para desglosar; Q 合 de cada cuerpo inteligente para convertirse en un Q, hacer `argmax`能直接分解到各智能体, en StarCraft Multi-Agent Challenge (SMAC) ocupa el primer lugar.**MAPPO**(Yu 等,NeurIPS 2022,arXiv:2103.01955) es la adopción de PPO de función de valor centralizado; sólo se necesita una pequeña cantidad de modificación, para lograr una eficacia sorprendente en el mundo de partículas, SMAC, Google Research Football y Hanabi.**2026 年合作式 MARL 的默认基线** Esta clase se basa en el ejemplo de la creación de modelos de juegos en el mundo de la red pequeña, y antes de la formación de la LLM, se ejercitarán estos tres pensamientos en la memoria de la piel.
 
 **Type:** Learn
-**Languages:** Python (stdlib, small NumPy-free implementations)
-**Prerequisites:** Phase 09 (Reinforcement Learning), Phase 16 · 09 (Parallel Swarm Networks)
-**Time:** ~90 minutes
+**Languages:** Python (stdlib, small NumPy-free implementations), TypeScript
+**Prerequisites:** Phase 09 强化学习（Reinforcement Learning）, Phase 16 · 09 并行群体网络（Parallel Swarm Networks）
+**Time:** ~90 分钟
 
-## El problema
+## 问题(Problema)
 
-Los sistemas de LLM-agentes entrenan cada vez más políticas para la coordinación entre agentes: cuándo diferir, cuándo actuar, cuál peer a llamar.
+El sistema de LLM 智能体系统越来越多地为智能体间协调训练策略:何时让渡、何时行动、调用哪个同伴. El campo de la literatura de este tipo de estrategias es el aprendizaje de refuerzo de múltiples agentes, MARL, que fue anterior a la ola de LLM y es dominado por una minoría de algoritmos principales.
 
-La lectura de los artículos MARL sin el vocabulario de patrones es dolorosa.
+缺少模式术语,阅读 MARL 论文会很困难――集中训练、分散执行(CTDE) 价值分解和集中式评论家 no son palabras populares, sino respuestas concretas a problemas concretos:
 
-- El RL independiente (cada agente aprende solo) no es estacionario desde la perspectiva de cada agente.
-- La RL centralizada (un agente controla a todos) no escala y viola las restricciones de ejecución.
-- CTDE obtiene lo mejor de ambos: entrenar con información global, desplegar con políticas locales.
+- 独立强化学习(每个智能体单独学习): desde el punto de vista de cada智能体, el ambiente no es plano.
+- 集中式强化学习 (集中式强化学习) (en inglés: 集中式强化学习) (en inglés: 集中式强化学习) (en inglés: 集中式强化学习) (en inglés: 集中式强化学习) (en inglés: 集中式强化学习) (en inglés: 集中式强化学习) (en inglés: 集中式强化学习) (en inglés: 集中式强化学习) (en inglés: 集中式强化学习) (en inglés: 集中式强化学习) (en inglés: 集中式强化学习) (en inglés: 集中式强化学习) (en inglés: 集中式强化学习) (en inglés: 集中式强化学习) (en inglés: 集中式强化学习) (en inglés: 集中式) (en inglés: 集中式) (en inglés: 集中式) (en inglés: 集中式) (en inglés: 集中式) (en inglés: ), (en inglés: ), (en inglés: ), (en inglés: ).
+- CTDE 兼得两者的优势: utilizar la formación de información general, en la implementación de estrategias locales.
 
-## Concepto
+## 概念(Concepto)
 
-### Tres entornos que utilizan los periódicos
+### 论文使用的三类环境(Tres ambientes que utilizan los artículos)
 
-- **Particle World (multi-agent particle env).**Física 2D simple con tareas cooperativas y competitivas.
-- **StarCraft Multi-Agent Challenge (SMAC).**La micro gestión cooperativa, la observación parcial, el banco de pruebas de QMIX, acciones discretas, estados continuos.
-- **Google Research Football, Hanabi, MPE.**Las líneas de base de MAPPO.
+- **Particle World（多智能体粒子环境）。**包含合作 / 竞争任务的简单二维物理环境――MADDPG plataforma de ensayo inicial――
+- **StarCraft Multi-Agent Challenge（SMAC）。**合作式微操,部分可观测──QMIX 的试验平台──动作离散、状态连续──
+- **Google Research Football、Hanabi、MPE。**MAPPO de la base de la línea de medio ambiente.
 
-Los diferentes entornos tienen diferentes tipos de acción/observación.
+Diferente ambiente tiene diferentes tipos de movimiento / observación, según este algoritmo de selección.
 
-### MADDPG (2017)  el patrón CTDE
+### MADDPG(2017):CTDE 模式(el patrón de CTDE)
 
-Cada agente .`i`Tiene un actor.`mu_i(o_i)`El objetivo de la Comisión es que la Comisión pueda adoptar medidas de seguridad y de seguridad para garantizar que las medidas adoptadas sean eficaces.`Q_i(x, a_1, ..., a_n)`El actor se actualiza por gradiente de política frente a la evaluación del crítico.
-
-```
-actor update:    grad_theta_i J = E[grad_theta mu_i(o_i) * grad_a_i Q_i(x, a_1..n) at a_i=mu_i(o_i)]
-critic update:   TD on Q_i(x, a_1..n) given next-state joint estimate
-```
-
-Por qué CTDE: en el tiempo de entrenamiento, conocemos las acciones de todos; lo utilizamos para reducir la variación en cada crítico.`o_i`y llamadas .`mu_i(o_i)`¿ Qué ?
-
-Modo de falla: los críticos crecen con N agentes (la entrada incluye todas las acciones). No se escala más allá de ~ 10 agentes sin aproximaciones.
-
-### QMIX (2018)  Descomposición de valor
-
-La recompensa global es la suma de una función monótona de valores Q por agente:
+Cada uno de los inteligentes .`i`拥有行动者 (actora)`mu_i(o_i)`,将自观察映射为动作. Cada uno de los miembros del grupo tiene también un crítico.`Q_i(x, a_1, ..., a_n)`, entrenamiento en tiempo para ver todas las observaciones y movimientos.
 
 ```
-Q_tot(tau, a) = f(Q_1(tau_1, a_1), ..., Q_n(tau_n, a_n)),   df/dQ_i >= 0
+行动者更新：    grad_theta_i J = E[grad_theta mu_i(o_i) * grad_a_i Q_i(x, a_1..n) at a_i=mu_i(o_i)]
+评论家更新：    给定下一状态联合估计，对 Q_i(x, a_1..n) 执行时序差分（TD）更新
 ```
 
-La monotonía garantiza `argmax_a Q_tot`puede ser calculado por cada agente que elija`argmax_{a_i} Q_i`¿Qué es lo que se dice?**exactly the decentralized execution property**En el tiempo de entrenamiento, una red de mezcla produce`Q_tot`de los Qs por agente.
+Por qué utilizar CTDE: al entrenar, sabemos el movimiento de todos los cuerpos inteligentes, usándolo para reducir la diferencia entre los críticos.`o_i`No se ha utilizado`mu_i(o_i)`¿Qué es eso?
 
-Por qué QMIX gana en SMAC: la micro gestión cooperativa StarCraft tiene agentes homogéneos, obs local, recompensa global  perfecto para la descomposición de valor.
+失败模式: El tamaño de los comentarios crece con el aumento de N 个智能体 (n) 输入包含所有动作) ⋅ no se adopta la aproximación, difícil de ampliar a unos 10 个智能体以上──
 
-Modo de falla: la restricción de monotonicidad es restrictiva; algunas tareas tienen estructuras de recompensa que no son monótonas descomponibles (un agente sacrificando para el equipo).
+### QMIX(2018): valor descompuesto(descomposición del valor)
 
-### MAPPO (2022)  el incumplimiento no observado
+                                                                                                                                                                                                                                                              `Q_tot`Es la función única de la combinación de Q valores de cada cuerpo inteligente:
 
-PPO multi-agente: PPO con una función de valor centralizada. Cada agente tiene su propia política; todos los agentes comparten (o tienen por agente) funciones de valor que ven el estado completo. Yu et al. 2022 compararon MAPPO con MADDPG, QMIX y sus extensiones en cinco puntos de referencia y encontraron:
+```math
+Q_{\text{tot}}(\tau, a) = f\big(Q_1(\tau_1, a_1), \ldots, Q_n(\tau_n, a_n)\big), \quad \frac{\partial f}{\partial Q_i} \ge 0
+```
 
-- MAPPO coincide o supera los métodos MARL fuera de la política en el mundo de partículas, SMAC, Google Research Football, Hanabi, MPE.
-- Se requiere un ajuste mínimo de los hiperparámetros.
-- Formación estable; reproducible entre semillas.
+单调性保证: Cada uno de los inteligentes tiene una elección independiente `argmax_{a_i} Q_i`, así que podemos calcular .`argmax_a Q_tot`¿Qué es esto?**恰好就是所需的分散执行性质** En el entrenamiento, la red mezclada según el Q de cada cuerpo inteligente`Q_tot`¿Qué es eso?
 
-La comunidad subestimó la política MARL hasta este documento. En 2026, MAPPO es la línea de base predeterminada para la MARL cooperativa; cualquier nuevo método debe vencerlo.
+QMIX ¿Por qué en SMAC? 合作式 StarCraft 微操具有同构智能体、局部观察、全局奖励,完美匹配价值分解──
 
-### ¿Por qué los ingenieros de LLM deben preocuparse
+失败模式:单调性约束较强; la estructura de recompensa de ciertas tareas no puede ser un solo modo de desglosarse (en inglés)  失败模式:单调性约束较强;                                                                                                                                                                                                                                      
+
+### MAPPO(2022):被忽视的默认方案 (el default pasado por alto)
+
+PPO de muchos agentes: PPO con función de valor centralizada. Cada uno de ellos tiene su propia estrategia. Todos los cuerpos inteligentes comparten o tienen una función de valor en el estado completo. En los cinco criterios de base para el año 2022, comparando MAPPO, MADDPG y su expansión, se encuentra:
+
+- MAPPO en el mundo de partículas, SMAC, Google Research Football, Hanabi, MPE, alcanza o supera la estrategia MARL 方法
+- Sólo se necesita una cantidad de más de la cantidad de mejoras.
+- 訓練稳定,可跨随机种子复现──
+
+Antes de este artículo, la comunidad había subestimado la estrategia MARL. En 2026, el MAPPO es la base de la cooperación MARL; cualquier nuevo método debe superarlo.
+
+### LLM 智能体工程师为何应关注(Por qué los ingenieros de LLM-agentes deben preocuparse)
 
 Tres usos directos:
 
-1. **Router training.**Un meta-agente elige qué sub-agente maneja una tarea. Este es un problema MARL con N sub-agentes descentralizados y un router centralizado.
-2. **Role emergence.**En las simulaciones de agentes generativos, los agentes de formación para adoptar roles complementarios con el tiempo es un problema MARL disfrazado.
-3. **Multi-agent tool use.**Cuando los agentes comparten herramientas y compiten por el presupuesto, la formación de ellos a través de CTDE produce políticas locales desplegables que respetan las restricciones de recursos.
+1. **路由器训练（Router training）。**El problema de MARL de un router centralizado y un sistema inteligente distribuido es el problema de MARL de un router centralizado.
+2. **角色涌现（Role emergence）。**En el modelo de un cuerpo inteligente generado, el cuerpo inteligente entrenado asume un papel complementario a medida que pasa el tiempo, en esencia es un problema MARL.
+3. **多智能体工具使用（Multi-agent tool use）。**Cuando los instrumentos de intercambio de inteligencia y el presupuesto compiten, mediante el entrenamiento CTDE, se puede obtener el cumplimiento de las estrategias locales de recursos limitados y desplegables.
 
-En el año 2026, la mayoría de los sistemas de agentes de LLM de producción impulsan sus políticas en lugar de entrenarlos. MARL entra cuando usted tiene (a) muchos datos de interacción, (b) una señal clara de recompensa y (c) la voluntad de invertir en infraestructura de capacitación.
+实际注意点:2026年, la mayoría de las empresas de producción de LLM 智能体系统通过提示设定策略,而不是 entrenamiento.
 
-### CTDE como patrón de diseño más allá de RL
+### 超越强化学习的 CTDE 设计模式(CTDE como un patrón de diseño más allá de RL)
 
-Incluso sin formación, CTDE es un patrón arquitectónico útil:
+Incluso no entrenado, CTDE también es útil arquitectura de modo:
 
-- Durante el diseño, asuma la visibilidad del equipo.
-- En *runtime*, ejecutar la ejecución descentralizada: cada agente sólo ve `o_i`¿ Qué ?
+- En la fase de diseño, supongamos que el equipo completo sea visible.
+- En el tiempo de la ejecución, la fuerza dispersa: cada cuerpo inteligente sólo ve.`o_i`¿Qué es eso?
 
-El patrón te obliga a mantener el estado por agente explícito y a pensar en la observabilidad parcial de antemano.
+Este modelo te obliga a mantener de forma manifiesta cada estado de un cuerpo inteligente, y a pensar de antemano en la observabilidad de la parte.
 
-### El problema de la no estacionalidad
+### Problema de la no estacionalidad)
 
-Cuando varios agentes aprenden simultáneamente, el entorno de cada agente (que incluye las políticas de otros) es no estacionario. Las pruebas clásicas de RL de un solo agente se rompen.
+Cuando muchos cuerpos inteligentes aprenden simultáneamente, cada uno de ellos está tratando este problema:
 
-- MADDPG: el crítico global ve todas las acciones, por lo que su estimación de valor es estacionaria.
-- QMIX: la descomposición de valores traslada el aprendizaje a un espacio de Q conjunta donde la óptimalidad está bien definida.
-- MAPPO: la función de valor centralizado disminuye la variación de los cambios de política de otros.
+- MADDPG: Los críticos de la revista han visto todos los movimientos, por lo que su estimación de valor es estable.
+- QMIX: el valor de la descomposición se desplazará a la definición de un espacio Q ∈ Unified.
+- MAPPO: la función de valor centralizado inhibe los cambios de estrategia de otros inteligentes.
 
-En los sistemas de agentes LLM, la no estacionariedad se manifiesta como "mi agente trabajó el mes pasado, ahora que otro agente en el río arriba cambió, la mina se comporta mal". El entrenamiento MARL con CTDE es la solución de principio; las correcciones de nivel inmediato son más rápidas pero menos duraderas.
+En el sistema de LLM, la apariencia de la estabilidad es: mi cuerpo inteligente se vuelve normal, ahora se ha vuelto otro cuerpo inteligente, mi comportamiento es inusual.
 
-### Lo que esta lección NO abarca
+### 本课不涵盖的内容(Lo que esta lección NO cubre)
 
-El entrenamiento de las redes reales es un tema de la Fase 09 . Esta lección construye versiones de políticas scriptadas que demuestran los patrones de CTDE, de descomposición de valor y de valor centralizado sin actualizaciones de gradientes. El objetivo es internalizar los patrones antes de recoger una biblioteca MARL completa (PyMARL, MARLlib, RLlib multi-agente).
+实际网络训练属于第09 阶段──本课构建脚本化策略版本,不进行梯度更新,演示CTDE、价值分解和集中式价值模式──目的是使用完整的MARL库(PyMARL、MARLlib、RLlib多代理) 之前,先内化这些模式──
 
 ```figure
 sw-ctde
 ```
 
-## Construye el mismo
+## 动手构建(Construirlo)
 
-`code/main.py`Implementa tres demostraciones de patrones, todas en un pequeño mundo de red cooperativa de 2 agentes:
+`code/main.py`En el mundo de la cooperación en red de microtipo binario inteligente se han realizado tres modelos:
 
-- Medio ambiente: 2 agentes en una cuadrícula 4x4, una pelleta de recompensa.
-- `IndependentAgents` cada agente trata a los demás como el medio ambiente.
-- `MADDPGStyle` El crítico centralizado calcula un valor común; las políticas de los actores se actualizan a partir de él.
-- `QMIXStyle` Descomposición de valor con un mezclador monótono.
-- `MAPPOStyle` función de valor centralizada; actualización de las políticas en relación con la línea de base compartida.
+- 环境:4×4 网格 两智能体、一个奖励点──任一智能体到达奖励点,则奖励 = 1,任务结束──
+- `IndependentAgents`Cada uno de ellos será considerado como un medio ambiente.
+- `MADDPGStyle`El análisis de la información de los autores de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la ciencia de los Estados Unidos de la ciencia de la ciencia de los Estados Unidos de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de los Estados Unidos de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de los Estados de la ciencia de los Estados de los Estados de los Estados de los Estados de los Estados de los Estados de los Estados de los Estados de la ciencia de los Estados de la ciencia de los Estados de la ciencia de la ciencia de los Estados de los Estados de la ciencia de la ciencia de los ciencias de la ciencia de los ciencias de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la
+- `QMIXStyle`: utilizar un único módulo de mezclado para realizar la valorización.
+- `MAPPOStyle`: función de valor centralizado; estrategia relativa a la base de la actualización de la información compartida.
 
-Las cuatro versiones de CTDE convergen a caminos más cortos que la línea de base independiente.
+Cuatro métodos de ejecución de la misma recorrido, reportando el número medio de pasos para alcanzar el objetivo.
 
-- ¿Qué quieres decir ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Resultados esperados: los agentes independientes toman ~ 6 pasos en promedio; las variantes CTDE convergen hacia ~ 3.5 pasos (el óptimo para la cuadrícula 4x4 es 3). La diferencia de patrón aparece a pesar de las políticas scriptadas.
+预期输出: independiente inteligente cuerpo necesita un promedio de aproximadamente 6 pasos; CTDE 变体趋向约3.5 pasos(4×4 网格的最佳值为3);; incluso utilizando estrategias de escritura, todavía puede realizar diferencias de modelo;;
 
-## Usalo
+## 实际使用(Use It)
 
-`outputs/skill-marl-picker.md`es una habilidad que elige un algoritmo MARL para una tarea multi-agente dada: cooperativa vs competitiva, homogénea vs heterogénea, tipo de espacio de acción, escala, señal de recompensa.
+`outputs/skill-marl-picker.md`Es para determinar las tareas de múltiples cuerpos inteligentes seleccionar las habilidades de los algoritmos MARL, considerar la cooperación o la competencia, la conformación o la construcción, el tipo de espacio de movimiento, la escala y la recompensa de señales.
 
-## Envío
+## 交付上线(Envío)
 
-El MARL en producción es raro.
+En el ambiente de producción MARL no es habitual.
 
-- **Start with MAPPO.**El documento de 2022 estableció esto como la línea de base; reproducirlo primero ahorra semanas de perseguir métodos más sofisticados.
-- **Log every agent's observation and action stream.**Desarmar el MARL sin rastro de agente es inútil.
-- **Separate training code from execution code.**El CTDE es una disciplina; deja que el camino de ejecución realmente sólo vea `o_i`¿ Qué ?
-- **Reward shaping warning.**MARL es muy sensible al diseño de recompensas. un error de coordinación en la configuración y los agentes aprenden a explotarlo. ejecutar pruebas adversarias.
-- **For LLM agents**En primer lugar, considere las políticas de nivel inmediato.Invertir en la formación MARL sólo cuando los datos de interacción + señal de recompensa + infraestructura están todos presentes.
+- **从 MAPPO 开始（Start with MAPPO）。**El artículo de 2022 estableció su base de la situación; antes de volver a implementarlo, se puede esperar un tiempo de varios semanas para perseguir el método de la expansión.
+- **记录每个智能体的观察与动作流（Log every agent's observation and action stream）。**没有逐智能体轨迹,调试 MARL 几乎无望──
+- **分离训练代码与执行代码（Separate training code from execution code）。**CTDE es una norma; hacer que los caminos de ejecución realmente sólo se puedan ver.`o_i`¿Qué es eso?
+- **奖励塑形警告（Reward shaping warning）。**MARL para el diseño de premios muy sensible. Una de las faltas de coordinación en la forma de plástico será utilizada por la Inteligente Sociedad de Experimentación.
+- **对于 LLM 智能体（For LLM agents）**, primero considere la estrategia de nivel de la información. Sólo cuando el conjunto de datos de intercambio, los señales de incentivos y la infraestructura esté listo, se puede dedicar a la formación MARL.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`. Medir la brecha de pasos a objetivos entre agentes independientes y de tipo MAPPO. ¿La brecha crece o se reduce en una rejilla de 6x6?
-2. Implementar una variante competitiva: dos agentes, una pelleta, sólo el primero en alcanzar recibe una recompensa. ¿Qué patrón maneja la competencia limpio?
-3. Lea MADDPG (arXiv:1706.02275) Sección 3. Implemente simbólicamente la regla de actualización crítica exacta en pseudocodo en sus propias palabras.
-4. ¿Por qué los autores argumentan que el valor centralizado + PPO supera a MARL fuera de la política en sus puntos de referencia?
-5. Aplicar CTDE como patrón de diseño a un sistema hipotético de agentes de LLM (por ejemplo, agente de investigación + resumidor + codificador). ¿Cuál es la información conjunta disponible en el momento del diseño que no está disponible en el tiempo de ejecución?
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`◊ medir la diferencia de números de pasos entre los cuerpos inteligentes independientes y los cuerpos inteligentes de MAPPO ¿En la red de 6×6 ¿se incrementa o disminuye la diferencia?
+2. 实现竞争变体: dos inteligentes, un punto de recompensa, sólo el primero que llega obtiene el premio.
+3. 阅读 MADDPG(arXiv:1706.02275) 第 3 节──Use tu propia expresión, en falso código en forma de símbolo para lograr el comentario de la actualidad.
+4. 阅读MAPPO(arXiv:2103.01955)──autor porqué piensa, que el valor concentrado + PPO 能在其基准上击败离策略 MARL?列出三项最有力的主张──
+5. Para aplicar el CTDE como modelo de diseño, ¿qué información conjunta es útil en el diseño y no útil en la ejecución?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| MARL | "Multi-Agent RL" | Reinforcement learning for multi-agent systems. |
-| CTDE | "Centralized Training, Decentralized Execution" | Train with global info; deploy with local policies. |
-| MADDPG | "Multi-Agent DDPG" | CTDE with per-agent critic seeing all observations + actions. |
-| QMIX | "Value decomposition" | Monotonic mixing of per-agent Qs. Cooperative. |
-| MAPPO | "Multi-Agent PPO" | PPO with centralized value function. 2026 default baseline. |
-| Value decomposition | "Sum of individual Qs" | Joint Q represented as a monotone function of per-agent Qs. |
-| Non-stationarity | "Moving targets" | Each agent's env changes as others learn. The core MARL problem. |
-| On-policy / off-policy | "Learn from current / replay" | PPO is on-policy (MAPPO); DDPG and Q-learning are off-policy. |
-| SMAC | "StarCraft Multi-Agent Challenge" | Cooperative micromanagement benchmark; QMIX's homegrown ground. |
+| 多智能体强化学习（MARL） | “Multi-Agent RL” | 用于多智能体系统的强化学习。 |
+| 集中训练、分散执行（CTDE） | “Centralized Training, Decentralized Execution” | 利用全局信息训练；以局部策略部署。 |
+| MADDPG | “多智能体 DDPG（Multi-Agent DDPG）” | 使用逐智能体评论家的 CTDE；评论家看到所有观察与动作。 |
+| QMIX | “价值分解” | 对逐智能体 Q 做单调混合。用于合作环境。 |
+| MAPPO | “多智能体 PPO（Multi-Agent PPO）” | 具有集中式价值函数的 PPO。2026 年默认基线。 |
+| 价值分解（Value decomposition） | “各个 Q 之和” | 将联合 Q 表示为逐智能体 Q 的单调函数。 |
+| 非平稳性（Non-stationarity） | “移动目标” | 其他智能体学习时，每个智能体的环境随之变化。MARL 的核心问题。 |
+| 同策略 / 离策略（On-policy / off-policy） | “从当前策略 / 回放中学习” | PPO 是同策略（MAPPO）；DDPG 和 Q-learning 是离策略。 |
+| SMAC | “StarCraft Multi-Agent Challenge” | 合作式微操基准，QMIX 最初成长的试验场。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Lowe et al. — Multi-Agent Actor-Critic for Mixed Cooperative-Competitive Environments](https://arxiv.org/abs/1706.02275) MADDPG; NeurIPS 2017
-- [Rashid et al. — QMIX: Monotonic Value Function Factorisation for Deep Multi-Agent Reinforcement Learning](https://arxiv.org/abs/1803.11485) QMIX; ICML 2018
-- [Yu et al. — The Surprising Effectiveness of PPO in Cooperative Multi-Agent Games](https://arxiv.org/abs/2103.01955) MAPPO; NeurIPS 2022
-- [BAIR blog post on MAPPO](https://bair.berkeley.edu/blog/2021/07/14/mappo/) Enmarcado legible del resultado de la MAPPO
-- [SMAC repository](https://github.com/oxwhirl/smac) StarCraft Multi-Agent Challenge
+- [Lowe 等：用于混合合作竞争环境的多智能体行动者评论家（Multi-Agent Actor-Critic for Mixed Cooperative-Competitive Environments）](https://arxiv.org/abs/1706.02275)El proyecto de ley de la Unión Europea (UE) 2017/797, de la Comisión, se ha aprobado en junio de 2017.
+- [Rashid 等：QMIX：深度多智能体强化学习的单调价值函数分解（Monotonic Value Function Factorisation for Deep Multi-Agent Reinforcement Learning）](https://arxiv.org/abs/1803.11485)El proyecto de ley de la Unión Europea (UE) no se ha aprobado en el año 2016.
+- [Yu 等：PPO 在合作多智能体游戏中的意外有效性（The Surprising Effectiveness of PPO in Cooperative Multi-Agent Games）](https://arxiv.org/abs/2103.01955)El proyecto de ley de la Unión Europea (UE) no se ha aprobado.
+- [BAIR 关于 MAPPO 的博客文章（BAIR blog post on MAPPO）](https://bair.berkeley.edu/blog/2021/07/14/mappo/)En el caso de los países de la Unión Europea, el mapa de la región de la Unión Europea (UE) se ha convertido en un documento de referencia.
+- [SMAC 仓库（SMAC repository）](https://github.com/oxwhirl/smac)El desafío multi-agente de StarCraft.

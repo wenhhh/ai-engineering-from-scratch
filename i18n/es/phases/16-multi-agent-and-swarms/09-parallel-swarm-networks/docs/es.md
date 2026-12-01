@@ -1,133 +1,134 @@
-# Arquitecturas paralelas / conjuntas / en red
+# 并行 / 群体 / 网络化架构(Parallel / Swarm / Arquitecturas en red)
 
-> Contraste con el supervisor: no hay un factor central de decisión. Los agentes leen un bus de eventos compartidos, recogen el trabajo sincrónicamente, escriben los resultados. LangGraph admite explícitamente "Arquitectura de la Enredada" para entornos dinámicos y descentralizados. Matrix (arXiv:2511.21686) representa tanto el control como el flujo de datos como mensajes serializados que pasan a través de colas distribuidas para eliminar el cuello de botella del orquestrador. La compensación es explícita: determinismo y trazabilidad para la escalabilidad. El conjunto se adapta a las tareas con muchos subproblemas independientes; no se adapta a las tareas que requieren un solo plan coherente.
+> En cambio, aquí no hay un centro de decisión. En el caso de los supervisores, el sistema de control y los datos se representan en una serie de mensajes distribuidos en filas de secuencias, eliminando los contenidos de redacción. El peso es claro: con determinación y trazabilidad se puede cambiar la expansibilidad.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib, `threading`, `queue`)
-**Prerequisites:** Phase 16 · 05 (Supervisor Pattern), Phase 16 · 04 (Primitive Model)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib, `threading`, `queue`), TypeScript
+**Prerequisites:** Phase 16 · 05 监督者模式（Supervisor Pattern）, Phase 16 · 04 原语模型（Primitive Model）
+**Time:** ~75 分钟
 
-## El problema
+## 问题(Problema)
 
-El supervisor se limita a unos pocos trabajadores. ¿Qué pasa con cientos? El supervisor mismo se convierte en el cuello de botella: cada decisión sobre quién hace qué canaliza a través de un agente. Un paso lento del plan impide todo el sistema.
+El supervisor puede extenderse a varios trabajadores, que son cientos? El supervisor se convierte en un botellón: quien hace cada decisión de qué pasa por un cuerpo inteligente.
 
-Las arquitecturas de conjuntos cambian el diseño. En lugar de un planificador central que despachará el trabajo, los trabajadores eligen el trabajo de una cola compartida. La "coordinación" se incubó en la semántica del bus de eventos.
+群体架构反转设计── no más por el planificador central, sino que el trabajador toma tareas de la línea compartida de la línea de trabajo──协调内置于事件总线语义──没有编排者, el sistema puede continuar expandiéndose hasta que la línea de trabajo alcance el límite──
 
-## Concepto
+## 概念(Concepto)
 
-### La forma
+### 结构(La forma)
 
 ```
-                ┌──── shared queue ────┐
+                ┌──── 共享队列 ───────┐
                 │                      │
        ┌────────┼────────┐  ◄──────┬───┘
        ▼        ▼        ▼         │
-     Worker  Worker  Worker   Worker
-      A       B       C        D
+     工作者   工作者   工作者   工作者
+      A        B        C        D
        │        │        │         │
        └────────┴────────┴─────────┘
                  │
                  ▼
-            results pool
+               结果池
 ```
 
-No hay orquesta. Cada trabajador repite: tirar una tarea, procesar, escribir el resultado (y opcionalmente hacer seguimientos).
+没有编排者──每个工作者重复:拉取任务、处理、写结果,并可将后续任务进入队伍──
 
-### Cuando el enjambre se ajusta
+### 群体何时适合 (cuando el enjambre se ajusta)
 
-- **Many independent tasks.**Descargar, transformar, clasificar, las tareas no dependen de las otras.
-- **Variable-duration work.**Si algunas tareas tardan 100 ms y otras 10s, un enjambre balancea la carga automáticamente  rápidos trabajadores tiran los próximos trabajos.
-- **Throughput over determinism.**Te importa el tiempo total de finalización, no el ordenamiento estricto.
+- **大量独立任务。**抓取、转换、分类, tareas no dependen de los demás.
+- **耗时不同的工作。**Si algunas tareas tardan 100 ms, otras 10 s, el grupo se autoequilibra la carga, el rápido trabajador se lleva a la siguiente tarea; el supervisor debe predecir el tiempo.
+- **吞吐量优先于确定性。**关注总完成时间,而非严格顺序──
 
-### Cuando el enjambre falla
+### 群体何时失败 (cuando el enjambre falla)
 
-- **Ordered workflows.**Si el paso 3 necesita la salida del paso 2, un enjambre corre el riesgo de disparar el paso 3 antes de que se complete el paso 2.
-- **Global-plan tasks.**Las preguntas de investigación complejas se benefician de un planificador.
-- **Debugging.**Sin registro central y trabajo asincrónico, reproducir un error es caro.
+- **有序工作流。**Cuando el segundo paso necesita el segundo paso de salida, el grupo puede terminar el segundo paso antes de iniciar el tercer paso.
+- **需要全局计划的任务。** Los problemas de investigación complejos se benefician de los planificadores  Los grupos de investigadores producen hechos independientes, en lugar de informes coherentes
+- **调试。**没有中心日志,又是异步工作,复现缺陷成本高──
 
-### Matriz (arXiv:2511.21686)
+### Matrix (arXiv) 2511.21686)
 
-Matrix es el documento de 2025 que lleva a swarm a su conclusión natural: tanto el flujo de control como el flujo de datos son mensajes serializados en colas distribuidas. No hay coordinador central. La tolerancia a fallos proviene de la durabilidad del mensaje. La escalabilidad es el problema del corredor de mensajes, no del sistema.
+Matrix es un trabajo de 2025 que llevará la idea del grupo al final natural: el flujo de control y el flujo de datos son mensajes de secuenciación en la fila distribuida.
 
-Contribución: un modelo de programación en el que la coordinación multi-agente es "qué tema de mensaje se suscribe este agente?" en lugar de "qué agente elige el supervisor después?" Esto hace que el sistema parezca una malla de eventos pub/sub.
+贡献 es un modelo de programación:多智能体协调变成这个智能体订阅什么消息主题?, en lugar de监督者接着选哪个智能体?──系统因此像发布/订阅(Pub/sub)事件网格──
 
-### Un montón en los marcos gráficos
+### 图框架中的群体(Cuna en los marcos gráficos)
 
-Los documentos de LangGraph 2025 describen explícitamente "Arquitectura de la Enredada" como uno de los patrones de múltiples agentes: los agentes son nodos, pero los bordes forman un gráfico dirigido con ciclos y cualquier nodo puede ser activado desde el grupo.
+LangGraph 2025 文档明确将群体架构列为多智能体模式之一:智能体是节点,边构构有环有图,任何节点都可从池中激活──工作者根据条件选择可用工作,而不是由监督人分配──
 
-### Modo de falla: hambre y puntos calientes
+### 故障模式: hambre y calor (en inglés: hunger and heat point concentration)
 
-Si todos los trabajadores hacen la tarea más rápida disponible, las tareas de larga duración nunca se seleccionan hasta que no queden las únicas.
+Si todos los trabajadores toman las tareas más rápidas disponibles, las tareas durarán sin que nadie las tome hasta que solo queden.
 
-Mitigación:
-- Colas de prioridad con envejecimiento explícito (aumentar la prioridad con el tiempo de espera).
-- Especialización de los trabajadores: algunos trabajadores solo realizan tareas "longas".
-- Presión de retroceso: limita la cantidad de tareas rápidas que entran en la cola.
+缓解措施:
+- 带显式老化 (se agrega la edad) 带显式老化 (se agrega la edad) 带显式老化 (se agrega la edad) 带显式老化 (se agrega la edad) 带显式老化 (se agrega la edad) 带显式老化 (se agrega la edad) 带显显式老化 (se agrega la edad) 带显显显显老化 (se agrega la edad) 带显显显老化 (se agrega la edad) 带显显老化 (se agrega la edad) 带显显老化 (se agrega la edad) 带显老化 (se agrega la edad) 带显老化 (se agrega la edad) 带等等等等越久,等等等越高,等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等
+- 工作者专门化: ciertos trabajadores sólo reciben tareas de duración limitada.
+- 背压(Back-pressure): limita la cantidad de tareas cortas que pueden entrar en la línea de trabajo.
 
-### El enlace de enrutamiento basado en el contenido
+### Con el enlace de enrutamiento basado en el contenido)
 
-Los pares de conjuntos se realizan naturalmente con el enrutamiento basado en contenido (lección 22). En lugar de una cola genérica, tienen una cola por tipo de mensaje. Los trabajadores especializados se suscriben solo a su tipo. Esta es la base de las arquitecturas de bus de mensajes que se escalan a miles de agentes.
+群体天然适合基于内容的路由 (→ Rutación basada en contenido, n° 22) ⋅ no sólo con la línea general de cuentas, sino para cada tipo de cuentas, los trabajadores especializados sólo suscriben su propio tipo de cuentas.
 
 ```figure
 sw-work-stealing
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-`code/main.py`Implementa un enjambre de 4 hilos de trabajadores tirando de un compartido `queue.Queue`Las tareas tienen duradas variables (algunas rápidas, otras lentas).
+`code/main.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `queue.Queue`拉取任务的4 工作者线程群群──task耗时不同,有快有慢──演示对比:
 
-- **Sequential baseline:**un trabajador procesa todas las tareas en serie.
-- **Fixed assignment:**cada tarea previamente asignada a un trabajador específico (estilo de supervisor).
-- **Swarm:**Los trabajadores se hacen cola compartida.
+- **串行基线：**Un trabajador se encarga de todas las tareas.
+- **固定分配：**Cada tarea se asigna previamente a un trabajador específico, similar a un supervisor.
+- **群体：**工作者 de la co-compartida de la línea de trabajo 
 
-Las balanzas de un montón se cargan automáticamente; la asignación fija deja a los trabajadores rápidos inactivos cuando su tarea asignada es lenta.
+群体自动平衡负载; fijación de la distribución de tareas más lenta, hace que los trabajadores más rápidos se encuentren en la misma situación.
 
-- ¿Qué quieres decir ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-La salida muestra el número de tareas por trabajador (el grupo se distribuye de manera desigual pero óptima) y los tiempos del reloj de pared.
+输出显示各工作者任务数(grupos distribuidos no uniformes pero mejores) y tiempo de trabajo.
 
-## Usalo
+## 实际应用(Use It)
 
-`outputs/skill-swarm-fit.md`evalúa si una tarea debe utilizar enjambre vs supervisor. Ingresos: independencia de tarea, variación de duración, requisitos de orden, necesidades de descomposición.
+`outputs/skill-swarm-fit.md`评估任务应使用群体还是监督者──输入为任务独立性、耗时差、排序要求、可调试性需要──
 
-## Envío
+## 交付成果(Envío)
 
-Lista de control:
+检查清单:
 
-- **Priority queue with aging.**Prevenir el hambre de tareas largas.
-- **Worker idempotency.**La tarea puede ser realizada más de una vez si un trabajador se estrella en medio de la carrera.
-- **Durable queue.**Utilice Kafka, Redis Streams o una cola respaldada por una base de datos para la producción. `queue.Queue`Es sólo en memoria.
-- **Observability per task.**Cada tarea tiene un identificador de rastreo; cada trabajador registra el inicio y el final con él.
-- **Back-pressure.**Si la cola crece más rápido que los trabajadores la drenan, ralentiza al productor.
+- **带老化的优先队列。**防止长任务饥饿──
+- **工作者幂等性（Idempotency）。**工作者中途崩时, las tareas pueden ser retrasadas varias veces.
+- **持久队列（Durable queue）。**Productos de la producción de Kafka, Redis Streams o de la base de datos.`queue.Queue`Sólo en la memoria.
+- **按任务观测。**Cada tarea tiene un ID de seguimiento, cada empleado lo usa para registrarlo.
+- **背压。**La línea de trabajo aumenta rápidamente cuando los trabajadores se consumen, y los productores se retrasan.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`¿Cuánto más rápido es el enjambre que el secuencial en la carga de trabajo de duración variable?
-2. Añadir una variante de la cola de prioridad (uso `queue.PriorityQueue`Se debe asignar prioridad por tarea en el campo "importancia". Observe si las tareas de baja prioridad pasan hambre bajo carga continua.
-3. Implementar un detector de puntos calientes: registro cuando un trabajador procesa 3 veces más tareas que el trabajador más lento. ¿Qué indica eso sobre la distribución de la duración de la tarea?
-4. Lea el resumen del documento de Matrix (arXiv:2511.21686) y la sección 3. Identifique una compensación específica que la Matrix acepta (ganancia de escalabilidad) y una que abandona (trazabilidad, determinismo).
-5. Convierta la demo del enjambre para usar un `queue.Queue`¿Qué reglas de enrutamiento tienen sentido cuando las tareas son heterogéneas?
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`◊ ¿Cuánto más tiempo se tarda en cambiar de carga de trabajo, cuánto más grupos se distribuyen?
+2. 增加优先队列变体(用 `queue.PriorityQueue`)。 en función de la importancia de las tareas  字段 distribución de prioridades, observar si las tareas de baja prioridad están hambrientas bajo la carga continua。
+3. 实现热点检测器:任一工作者处理任务超过最慢工作者 3 veces时记录日志―― ¿Qué características tiene esta distribución de la tarea?
+4. 阅读Matrix 论文(arXiv:2511.21686) resumen y la sección 3, señala una ganancia concreta (extensora) y una sacrificio (tracadibilidad, determinación) ⋅
+5. 把演示改为包含 (task_type, payload) 元组的 `queue.Queue`¿Qué reglas de trabajo son razonables bajo las tareas de trabajo de tipo específico?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Swarm architecture | "Decentralized agents" | Workers pull from shared queue; no central orchestrator. |
-| Event bus | "Agents subscribe to topics" | Message broker that routes tasks to workers by type or content. |
-| Starvation | "Task never runs" | Low-priority task never gets picked because higher-priority work arrives continuously. |
-| Hot-spotting | "One worker drowns" | Load imbalance where one worker gets most tasks. |
-| Back-pressure | "Slow down the producer" | Mechanism that signals upstream to stop producing when the queue fills up. |
-| Idempotent worker | "Safe to re-run" | A task processed twice produces the same result. Required because workers may crash mid-run. |
-| Durable queue | "Survives crashes" | Queue backed by disk or replicated storage; tasks are not lost when a worker crashes. |
-| Matrix framework | "Full message-passing swarm" | Both data and control flow are serialized messages on distributed queues. |
+| 群体架构（Swarm architecture） | “去中心化智能体” | 工作者从共享队列拉取任务，无中心编排者。 |
+| 事件总线（Event bus） | “智能体订阅主题” | 按类型或内容向工作者路由任务的消息代理。 |
+| 饥饿（Starvation） | “任务从不运行” | 高优先级工作持续到达，使低优先级任务一直无人领取。 |
+| 热点集中（Hot-spotting） | “一个工作者被淹没” | 大部分任务落到一个工作者的负载不均。 |
+| 背压（Back-pressure） | “减慢生产者” | 队列满时通知上游停止生产的机制。 |
+| 幂等工作者（Idempotent worker） | “可安全重跑” | 同一任务处理两次产生相同结果；工作者可能中途崩溃，因此必须如此。 |
+| 持久队列（Durable queue） | “崩溃后仍存活” | 磁盘或复制存储支持的队列，工作者崩溃不会丢任务。 |
+| Matrix 框架（Matrix framework） | “完全消息传递的群体” | 数据流和控制流都是分布式队列上的序列化消息。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [LangGraph workflows and agents — Swarm Architecture](https://docs.langchain.com/oss/python/langgraph/workflows-agents) apoyo explícito del enjambre
-- [Matrix — A Decentralized Framework for Multi-Agent Systems](https://arxiv.org/abs/2511.21686) Envuelo de mensajes completos
-- [Anthropic engineering — why supervisor not swarm in Research](https://www.anthropic.com/engineering/multi-agent-research-system) por qué un sistema de producción específico escogió explícitamente a un supervisor sobre un enjambre
-- [AutoGen v0.4 actor-model docs](https://microsoft.github.io/autogen/stable/) el actor impulsado por eventos reescribir, más cerca del enjambre que GroupChat de v0.2
+- [LangGraph 工作流与智能体：群体架构（Swarm Architecture）](https://docs.langchain.com/oss/python/langgraph/workflows-agents): apoyo de grupos
+- [Matrix：多智能体系统去中心化框架（A Decentralized Framework for Multi-Agent Systems）](https://arxiv.org/abs/2511.21686): completa noticias y noticias
+- [Anthropic 工程：Research 为何选监督者而非群体（why supervisor not swarm in Research）](https://www.anthropic.com/engineering/multi-agent-research-system): sistema de producción específico ¿Por qué se ha decidido esta elección
+- [AutoGen v0.4 行为者模型文档（actor-model docs）](https://microsoft.github.io/autogen/stable/): eventos impulsores de los actores reescribir, que en v0.2 de GroupChat más cerca de los grupos

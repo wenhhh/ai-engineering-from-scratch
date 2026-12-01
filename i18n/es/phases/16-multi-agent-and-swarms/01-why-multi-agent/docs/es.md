@@ -1,233 +1,232 @@
-# ¿Por qué multi-agente?
+# ¿Por qué usar multi-inteligente?
 
-> Un agente golpea una pared, el movimiento inteligente no es un agente más grande, sino más agentes.
+> Cuando un agente se encuentra en la frontera de capacidad, la práctica de inteligencia no es cambiar a un cuerpo inteligente más grande, sino usar más cuerpos inteligentes.
 
 **Type:** Learn
 **Languages:** TypeScript
-**Prerequisites:** Phase 14 (Agent Engineering)
-**Time:** ~60 minutes
+**Prerequisites:** Phase 14 智能体工程（Agent Engineering）
+**Time:** ~60 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Identificar el límite máximo de un agente único (desbordamiento de contexto, experiencia mixta, cuello de botella secuencial) y explicar cuándo dividir en múltiples agentes es el movimiento correcto
-- Compara patrones de orquestación (pipelina, ventilador paralelo, supervisor, jerárquico) y seleccione el correcto para una estructura de tarea dada
-- Diseñar un sistema multiagente con límites claros de rol, estado compartido y contrato de comunicación
-- Analiza las diferencias entre la complejidad de varios agentes (latencia, costo, dificultad para deshacerse) y la simplicidad de un solo agente
+- 识别单智能体能力上限 ()                                                                                                                                                                                                                                                         
+- Comparación de los patrones de orquestación: flujo de agua, movimiento de la estructura y la estructura de nivel, y la estructura de tareas determinada.
+- 设计具有明确角色边界、共享状态 (estado compartido) y通信契约 (contrato de comunicación) de un sistema multi-inteligente
+- Análisis de la complejidad de múltiples cuerpos inteligentes (tardamiento, coste, dificultad de prueba) y la simplicidad de un solo cuerpo inteligente
 
-## El problema
+## 问题(El problema)
 
-Construiste un único agente en la Fase 14. Funciona. Puede leer archivos, ejecutar comandos, llamar a las API y razonar sobre los resultados. Luego lo apuntas a una base de código real: 200 archivos, tres idiomas, pruebas que dependen de la infraestructura y un requisito para investigar las API externas antes de escribir código.
+En la etapa 14 se construye un único cuerpo inteligente. Puede trabajar: leer archivos, ejecutar órdenes, convocar API, y analizar los resultados. Luego, se permite que procesen una base de códigos real: 200 archivos, tres idiomas, pruebas de dependencia de la infraestructura, y antes de escribir código también se necesita estudiar API externa.
 
-El agente se ahoga. No porque el LLM sea tonto, sino porque la tarea excede lo que un bucle de agente puede manejar. La ventana de contexto se llena de contenido de archivo. El agente olvida lo que leyó hace 40 llamadas de herramienta. Trata de ser un investigador, un codificador y un revisor a la vez, y hace mal los tres.
+智能体应付不来了── esto no es debido al modelo de lenguaje grande, sino que la tarea va más allá de la capacidad de procesamiento de un solo ciclo de inteligencia, pero el resultado es que los tres elementos no funcionan bien.
 
-Este es el techo de un solo agente.
+Es el límite de la capacidad de un solo cuerpo inteligente. Siempre que la tarea tenga los siguientes requisitos, lo encontrarás:
 
-- **More context than fits in one window**- leer 50 archivos se hace pasar de 200 mil tokens
-- **Different expertise at different stages**- la investigación requiere una motivación diferente a la generación de código
-- **Work that can happen in parallel**- ¿Por qué leer tres archivos secuencialmente cuando puedes leerlos simultáneamente?
+- **上下文超出单个窗口的容量**:读取 50 个文件会突破 200k 词元(Token)
+- **不同阶段需要不同专业能力**: Instituto necesita de sugerencias generar diferentes palabras y códigos
+- **工作可以并行执行**¿Por qué más hacer esto?
 
-## El concepto
+## 概念(El concepto)
 
-### El techo de un solo agente
+### 单智能体能力上限 (el techo de un solo agente)
 
-Un agente único es un bucle, una ventana de contexto, un sistema de instrucciones.
+单智能体只有一个循环、一个上下文窗口和一个系统提示词(System prompt) ――如下图所示:
 
 ```
 ┌─────────────────────────────────────────┐
-│            SINGLE AGENT                 │
+│          单智能体（SINGLE AGENT）        │
 │                                         │
 │  ┌───────────────────────────────────┐  │
-│  │         Context Window            │  │
+│  │      上下文窗口（Context Window） │  │
 │  │                                   │  │
-│  │  research notes                   │  │
-│  │  + code files                     │  │
-│  │  + test output                    │  │
-│  │  + review feedback                │  │
-│  │  + API docs                       │  │
+│  │  研究笔记                         │  │
+│  │  + 代码文件                       │  │
+│  │  + 测试输出                       │  │
+│  │  + 审查反馈                       │  │
+│  │  + API 文档                       │  │
 │  │  + ...                            │  │
 │  │                                   │  │
-│  │  ██████████████████████ FULL ███  │  │
+│  │  ██████████████████████ 已满 ███   │  │
 │  └───────────────────────────────────┘  │
 │                                         │
-│  One system prompt tries to cover       │
-│  research + coding + review + testing   │
+│  一个系统提示试图覆盖                   │
+│  研究 + 编码 + 审查 + 测试              │
 │                                         │
-│  Result: mediocre at everything         │
+│  结果：每个方面都表现平庸               │
 └─────────────────────────────────────────┘
 ```
 
-Tres cosas se rompen:
+Tres aspectos que surgen:
 
-1. **Context saturation**En la curva 30, el agente ha consumido 150 mil tokens de contenido de archivos, salidas de comandos y razonamiento previo.
+1. **上下文饱和（Context saturation）**Hasta la tercera ronda, el contenido del documento, la orden de salida y la previa hipótesis ya habían ocupado 150 mil palabras.
 
-2. **Role confusion**- un mensaje de sistema que dice "es un investigador, codificador, revisor y probador" produce un agente que hace medio estudio, medio código y nunca termina la revisión.
+2. **角色混淆（Role confusion）**El sistema de instrucciones dice que usted es un investigador, un programador, un revisor y un examinador, y el resultado es que el estudio del sistema inteligente hace la mitad, el código escribe la mitad, el examen siempre no puede ser completado.
 
-3. **Sequential bottleneck**- el agente lee el archivo A, luego el archivo B, luego el archivo C. Tres llamadas en serie de LLM.
+3. **串行瓶颈（Sequential bottleneck）**El proyecto de ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de la ley de ley de la ley de ley de ley de la ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de ley de
 
-### La solución multiagente
+### 多智能体解决方案 (la solución multi-agente)
 
-Divide el trabajo. Dale a cada agente un trabajo, una ventana de contexto y una llamada de sistema sintonizada para ese trabajo:
+拆分工作── asignar a cada cuerpo inteligente un trabajo、 una ventana de arriba abajo, así como un sistema de sugerencias dirigido a ese trabajo:
 
 ```
 ┌──────────────────────────────────────────────────────────┐
-│                    ORCHESTRATOR                          │
+│                  编排器（ORCHESTRATOR）                  │
 │                                                          │
-│  "Build a REST API for user management"                  │
+│  “构建用于用户管理的 REST API”                           │
 │                                                          │
 │         ┌──────────┬──────────┬──────────┐               │
 │         │          │          │          │               │
 │         ▼          ▼          ▼          ▼               │
-│   ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐  │
-│   │RESEARCHER│ │  CODER   │ │ REVIEWER │ │  TESTER  │  │
-│   │          │ │          │ │          │ │          │  │
-│   │ Reads    │ │ Writes   │ │ Checks   │ │ Runs     │  │
-│   │ docs,    │ │ code     │ │ code     │ │ tests,   │  │
-│   │ finds    │ │ based on │ │ quality, │ │ reports  │  │
-│   │ patterns │ │ research │ │ finds    │ │ results  │  │
-│   │          │ │ + spec   │ │ bugs     │ │          │  │
-│   └─────┬────┘ └────┬─────┘ └────┬─────┘ └────┬─────┘  │
-│         │           │            │             │         │
-│         └───────────┴────────────┴─────────────┘         │
+│   ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐     │
+│   │  研究者  │ │  编码者  │ │  审查者  │ │  测试者  │     │
+│   │          │ │          │ │          │ │          │     │
+│   │ 阅读     │ │ 根据     │ │ 检查     │ │ 运行     │     │
+│   │ 文档，   │ │ 研究     │ │ 代码     │ │ 测试，   │     │
+│   │ 寻找     │ │ 和规范   │ │ 质量，   │ │ 报告     │     │
+│   │ 模式     │ │ 编写     │ │ 发现     │ │ 结果     │     │
+│   │          │ │ 代码     │ │ 缺陷     │ │          │     │
+│   └─────┬────┘ └────┬─────┘ └────┬─────┘ └────┬─────┘     │
+│         │           │            │            │          │
+│         └───────────┴────────────┴────────────┘          │
 │                          │                               │
-│                     Merge results                        │
+│                       合并结果                           │
 └──────────────────────────────────────────────────────────┘
 ```
 
-Cada agente tiene:
-- Una solicitud de sistema enfocada ("Usted es un revisor de código. Su único trabajo es encontrar errores. ")
-- Su propia ventana de contexto (no contaminada por el trabajo de otros agentes)
-- Un contrato de entrada/salida claro (recibe notas de investigación, código de salida)
+Cada cuerpo inteligente tiene:
+- 聚焦的系统提示词(你是代码评审员──你的唯一工作是找出缺陷──)
+-  propia 上下文窗口( no contaminado contenido de trabajo de otros inteligentes)
+- 明确的输入输出契约(接收研究笔记,输出代码)
 
-### Sistemas reales que hacen esto
+### 采用这种方式的真实系统(Real Sistemas que hacen esto)
 
-**Claude Code subagents**- cuando Claude Code genera un subagente con`Task`El padre mantiene su contexto limpio, el niño hace un trabajo enfocado y devuelve un resumen.
+**Claude Code 子智能体（Subagent）**:Claude Código de uso `Task`创建子智能体时,将为其有限任务范围──父智能体保持自己下文整洁,子智能体专注完成工作并回归摘要──
 
-**Devin**- ejecuta un agente de planificación, un agente de codificación y un agente del navegador. El planificador divide el trabajo en pasos. El codificador escribe código. El navegador investiga la documentación. Cada uno tiene un contexto separado.
+**Devin**:运行规划智能体、编码智能体和浏览器智能体──规划者将工作拆分成步骤,编码者编写代码,浏览器智能体研究文档── cada uno tiene su propia
 
-**Multi-agent coding teams (SWE-bench)**- los sistemas de mejor rendimiento en el banco SWE utilizan un investigador que lee la base de código, un planificador que diseña la corrección y un codificador que la implementa.
+**多智能体编码团队（SWE-bench）**:SWE-bench 上表现领先系统使用研究员读取代码库、规划者设计修方案、编码者实现方案──单智能体系统的分数较低──
 
-**ChatGPT Deep Research**- genera múltiples agentes de búsqueda en paralelo, cada uno explorando un ángulo diferente, y luego sintetiza los resultados.
+**ChatGPT Deep Research**:并行创建多搜索智能体, cada uno explorar diferentes ángulos, luego reunir resultados
 
-### El espectro
+### 复杂度谱系 (El espectro)
 
-El multi-agente no es binario, es un espectro:
+El multi-inteligente no es una elección de él, sino una secuencia de secuencias:
 
 ```
-SIMPLE ──────────────────────────────────────────── COMPLEX
+简单 ──────────────────────────────────────────────── 复杂
 
- Single        Sub-         Pipeline      Team         Swarm
- Agent         agents
+ 单个         子智能体      流水线         团队         群体
+ 智能体
 
  ┌───┐       ┌───┐        ┌───┐───┐    ┌───┐───┐    ┌─┐┌─┐┌─┐
  │ A │       │ A │        │ A │ B │    │ A │ B │    │ ││ ││ │
  └───┘       └─┬─┘        └───┘─┬─┘    └─┬─┘─┬─┘    └┬┘└┬┘└┬┘
                │                │        │   │       ┌┴──┴──┴┐
-             ┌─┴─┐          ┌───┘───┐    │   │       │shared │
-             │ a │          │ C │ D │  ┌─┴───┴─┐    │ state │
-             └───┘          └───┘───┘  │  msg   │    └───────┘
-                                       │  bus   │
- 1 loop      Parent +      Stage by    │       │    N peers,
- 1 context   child tasks   stage       └───────┘    emergent
-                                       Explicit      behavior
-                                       roles
+             ┌─┴─┐          ┌───┘───┐    │   │       │ 共享  │
+             │ a │          │ C │ D │  ┌─┴───┴─┐    │ 状态  │
+             └───┘          └───┘───┘  │  消息  │    └───────┘
+                                       │  总线  │
+ 1 个循环    父任务 +     逐阶段        │        │    N 个对等体，
+ 1 个上下文  子任务       执行          └────────┘    涌现行为
+                                        显式角色
 ```
 
-**Single agent**- Un bucle, un prompt.
+**单智能体（Single agent）**: un ciclo ∙ un consejo, adaptado a una simple tarea ∙
 
-**Subagents**- un padre da a luz a los hijos para subtareas enfocadas el padre mantiene el plan los niños reportan esto es lo que hace Claude Code
+**子智能体（Subagents）**El programa de mantenimiento de los cuerpos inteligentes de los padres es el resultado de la adopción de este método.
 
-**Pipeline**- agentes se ejecutan en secuencia. la salida del agente A se convierte en la entrada del agente B. Es bueno para flujos de trabajo en etapas: investigación -> código -> revisión -> prueba.
+**流水线（Pipeline）**El resultado de la investigación fue el resultado de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de los científicos de la investigación de la investigación de la investigación de los científicos de los científicos de la ciencia de los científicos de la ciencia de los científicos de los científicos de los científicos de los científicos de los científicos de los que se refiere a cuento.
 
-**Team**Los agentes funcionan en paralelo con un bus de mensajes compartidos cada uno tiene un papel un orquestrador coordina es bueno cuando se necesitan diferentes habilidades simultáneamente
+**团队（Team）**El equipo de trabajo de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de las organizaciones de la organización de la organización de la organización de las organizaciones de las organizaciones de la organización de las organizaciones de las organizaciones de las organizaciones de la organización de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las organizaciones de las
 
-**Swarm**- muchos agentes idénticos o casi idénticos con estado compartido. sin orquestaje fijo. agentes recogen el trabajo de una cola. bueno para tareas paralelas de alto rendimiento.
+**群体（Swarm）**Muchos cuerpos inteligentes comparten el mismo estado o similares, sin organizadores fijos.
 
-### Los cuatro patrones multi-agentes
+### El patrón de cuatro agentes múltiples)
 
-#### Modelo 1: oleoductos
-
-```
-Input ──▶ Agent A ──▶ Agent B ──▶ Agent C ──▶ Output
-          (research)  (code)      (review)
-```
-
-Cada agente transforma los datos y los transmite, sencillo de razonar, el fracaso en una etapa bloquea el resto.
-
-#### Modelo 2: Descanso / In-fan
+#### 模式 1: flujo de agua
 
 ```
-                ┌──▶ Agent A ──┐
-                │              │
-Input ──▶ Split ├──▶ Agent B ──├──▶ Merge ──▶ Output
-                │              │
-                └──▶ Agent C ──┘
+输入 ──▶ 智能体 A ──▶ 智能体 B ──▶ 智能体 C ──▶ 输出
+          （研究）     （编码）     （审查）
 ```
 
-Dividir el trabajo en agentes paralelos, luego fusionar los resultados.
+Cada cuerpo inteligente transforma datos y los transmite hacia el siguiente ciclo. Este modelo es fácil de entender; una etapa de fracaso bloquea la otra etapa.
 
-#### Modelo 3: Orquesta-trabajador
+#### 模式 2:扇出 / 扇入(Fan-out / Fan-in)
+
+```
+                ┌──▶ 智能体 A ──┐
+                │                │
+输入 ──▶ 拆分 ──┼──▶ 智能体 B ──┼──▶ 合并 ──▶ 输出
+                │                │
+                └──▶ 智能体 C ──┘
+```
+
+Desmantelar el trabajo y hacer el trabajo inteligente, volver a combinar los resultados.
+
+#### 模式 3:编排者与工作者 (Orquesta-trabajador)
 
 ```
                     ┌──────────┐
-                    │  Orch.   │
+                    │  编排器  │
                     └──┬───┬───┘
-                  task │   │ task
+                  任务 │   │ 任务
                  ┌─────┘   └─────┐
                  ▼               ▼
            ┌──────────┐   ┌──────────┐
-           │ Worker A │   │ Worker B │
+           │ 工作者 A │   │ 工作者 B │
            └──────────┘   └──────────┘
 ```
 
-Un orquestrador inteligente decide qué hacer, delega a los trabajadores y sintetiza los resultados.
+ El organizador que tiene capacidad de juicio decide qué hacer, se encargará de trabajar a los trabajadores, y el resultado es integral.
 
-#### Patrón 4: El grupo de compañeros
+#### 模式 4:对等群体(Peer Swarm)
 
 ```
-         ┌───┐ ◄──── msg ────▶ ┌───┐
+         ┌───┐ ◄──── 消息 ───▶ ┌───┐
          │ A │                  │ B │
          └─┬─┘                  └─┬─┘
            │                      │
-      msg  │    ┌───────────┐     │ msg
-           └───▶│  Shared   │◄────┘
-                │  State    │
-           ┌───▶│  / Queue  │◄────┐
+      消息 │    ┌───────────┐     │ 消息
+           └───▶│   共享    │◄────┘
+                │   状态    │
+           ┌───▶│  / 队列   │◄────┐
            │    └───────────┘     │
-      msg  │                      │ msg
+      消息 │                      │ 消息
          ┌─┴─┐                  ┌─┴─┐
-         │ C │ ◄──── msg ────▶ │ D │
+         │ C │ ◄──── 消息 ───▶ │ D │
          └───┘                  └───┘
 ```
 
-No hay orquestaje central, los agentes se comunican entre pares, las decisiones surgen de la interacción, más difícil de deshacer, pero se extiende a muchos agentes.
+没有中心编排者──智能体之间进行对等通信(Peer-to-peer), la decisión surge de la interacción── este modelo es más difícil de modificar, pero se puede extender a una gran cantidad de cuerpos inteligentes──
 
-### Cuando NO utilizar multi-agentes
+### 何时不应使用多智能体 (cuando no usar multi-agente)
 
-Cada mensaje entre agentes es un punto de falla potencial. Desarreglar pasa de "leer una conversación" a " rastrear mensajes a través de cinco agentes".
+Más inteligencia aumenta la complejidad. Cada mensaje entre los cuerpos inteligentes puede convertirse en un punto de fallo.
 
-**Stay single-agent when:**
-- La tarea se ajusta a una ventana de contexto (bajo ~ 100k tokens de datos de trabajo)
-- No necesitas diferentes instrucciones del sistema para diferentes etapas
-- La ejecución secuencial es lo suficientemente rápida.
-- La tarea es lo suficientemente simple como para que dividirla añade más gastos generales que valor
+**以下情况应继续使用单智能体：**
+- 任务能放进一个上下文窗口(工作数据少于约100k 词元)
+- No necesita para diferentes etapas usar diferentes sistemas de palabras
+- 串行执行已经足够快
+- task is enough simple, descompartir los gastos que trae más que el valor
 
-**The complexity cost:**
-- Cada límite de agente es un paso de compresión perdida: el contexto completo del agente A se resume en un mensaje para el agente B
-- La lógica de coordinación (quién hace qué, cuándo, en qué orden) es su propia fuente de errores
-- Aumenta la latencia: N agentes significa N llamadas de LLM en serie mínimo, más si necesitan hablar de un lado a otro
-- Multiplice de costos: cada agente quema tokens de forma independiente
+**复杂性的代价：**
+- Cada límite del cuerpo inteligente es una compresión perdida: A de la completa sobre la siguiente se generaliza como el mensaje de B
+- 协调逻辑(谁做什么、何时做、按什么顺序) en sí mismo es la fuente de la falta
+- 延迟增加:N 个智能体 significa al menos N veces en la cadena LLM 调用; necesita volver a comunicarse cuando volver a conocer más
+- 成本成倍增加: cada cuerpo inteligente independiente de consumo
 
-Regla de oro: si una tarea requiere menos de 20 llamadas de herramientas y encaja en 100k tokens, manténla un agente único.
+經驗法则: Si la tarea requiere menos de 20 veces el uso de herramientas, y puede colocar en 100k 词元, sigue utilizando un solo cuerpo inteligente.
 
 ```figure
 swarm-messages
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: El agente único sobrecargado
+### ¡El único agente sobrecargado !
 
-Aquí hay un solo agente que intenta hacer todo. Tiene un enorme sistema de respuesta y una ventana de contexto que contiene investigación, código y reseñas:
+El siguiente sistema inteligente intenta organizar todo. Tiene una gran ventana de información de sistema, así como una ventana de código y revisión simultáneamente:
 
 ```typescript
 type AgentResult = {
@@ -277,14 +276,14 @@ Do ALL of these in a single conversation.`;
 }
 ```
 
-Problemas con este enfoque:
-- La ventana de contexto crece con cada etapa.
-- El sistema de instrucción es genérico. No se puede ajustar para cada etapa.
-- Nada funciona en paralelo.
+Este tipo de problemas de práctica:
+- El contenido de la ventana de arriba abajo crece con la progresión de la etapa.
+- 系统提示词过于通用, no puede dirigirse a cada etapa de la escuela.
+- No hay ninguna ejecución.
 
-### Paso 2: Agentes especializados
+### 第 2 步:专职智能体(Agentes especializados)
 
-Ahora lo dividimos.
+Ahora se va a deshacer el trabajo, cada cuerpo inteligente sólo se encarga de un trabajo:
 
 ```typescript
 type SpecialistAgent = {
@@ -324,11 +323,11 @@ const reviewer = createSpecialist(
 );
 ```
 
-Cada especialista tiene un mensaje enfocado, cada uno tiene una ventana de contexto limpia con sólo la entrada que necesita.
+Cada cuerpo inteligente tiene un punto de referencia enfocado, y sólo contiene la entrada necesaria en la ventana siguiente.
 
-### Paso 3: Coordinar a través de mensajes
+### 第 3 步: 通过消息协调 (Coordinar a través de mensajes)
 
-Envía a los especialistas con un mensaje explícito:
+通过显式消息传递(Message passing) conectarse a cada uno de los profesionales inteligentes:
 
 ```typescript
 type AgentMessage = {
@@ -391,9 +390,9 @@ async function multiAgentApproach(task: string): Promise<AgentResult> {
 }
 ```
 
-Cada agente recibe sólo los mensajes dirigidos a él, sin contaminación de contexto, los 50 mil tokens de lectura de documentación del investigador nunca entran en el contexto del revisor.
+Cada cuerpo inteligente sólo recibe sus propios mensajes, no se contaminará con la siguiente.
 
-### Paso 4: Compare
+### Se trata de un proyecto de investigación que se desarrolla en el sector de la energía.
 
 ```typescript
 async function compare() {
@@ -411,33 +410,33 @@ async function compare() {
 }
 ```
 
-La versión multi-agente utiliza más tokens totales (tres agentes, tres llamadas LLM separadas), pero el contexto de cada agente se mantiene limpio.
+La versión de muchos cuerpos inteligentes consume más palabras generales, pero cada uno de ellos se mantiene en su interior.
 
-## Usalo
+## 实际应用(Use It)
 
-Esta lección produce una invitación reutilizable para decidir cuándo ir a multi-agente.`outputs/prompt-multi-agent-decision.md`¿ Qué ?
+Este curso ofrece una recomendación repetible para determinar cuándo se debe utilizar el multi-inteligente.`outputs/prompt-multi-agent-decision.md`¿Qué es eso?
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Añadir un cuarto especialista: un agente "tester" que recibe código del codificador y revisa la retroalimentación del revisor, luego escribe pruebas
-2. Modificar la línea de tubería para que el revisor pueda enviar retroalimentación al codificador para un bucle de revisión (máximo 2 rondas)
-3. Convierta la tubería secuencial en un ventilador: ejecuta el investigador y un agente "analista de requisitos" en paralelo, luego fusione sus salidas antes de pasar al codificador
+1. Añadir cuarto especialidad inteligente:  testeador reciben el código del editor y el reflejo del revisor, y luego redactan el test
+2. 修改流水线, permitir que el revisor pueda hacer un cambio en el código, formar un ciclo de modificación (maximum 2 rounds)
+3. Se puede utilizar el método de análisis de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Swarm | "A hive mind of AI agents" | A set of peer agents with shared state and no fixed leader. Behavior emerges from local interactions. |
-| Orchestrator | "The boss agent" | An agent whose tools include spawning and managing other agents. It plans and delegates but may not do the actual work. |
-| Coordinator | "The traffic cop" | A non-agent component (often just code, not an LLM) that routes messages between agents based on rules. |
-| Consensus | "The agents agree" | A protocol where multiple agents must reach agreement before proceeding. Used when conflicting outputs need resolution. |
-| Emergent behavior | "The agents figured it out themselves" | System-level patterns that arise from agent interactions but were not explicitly programmed. Can be useful or harmful. |
-| Fan-out / fan-in | "Map-reduce for agents" | Splitting a task across parallel agents (fan-out), then combining their results (fan-in). |
-| Message passing | "Agents talk to each other" | The communication mechanism between agents: structured data sent from one agent to another, replacing shared context windows. |
+| 群体（Swarm） | “AI 智能体的集体意识” | 一组共享状态、没有固定领导者的对等智能体。行为由局部交互涌现。 |
+| 编排者（Orchestrator） | “老板智能体” | 工具包括创建和管理其他智能体的智能体。它负责规划与委派，但未必亲自执行工作。 |
+| 协调器（Coordinator） | “交通警察” | 按规则在智能体之间路由消息的非智能体组件（通常只是代码，而非 LLM）。 |
+| 共识（Consensus） | “智能体达成一致” | 要求多个智能体先达成一致才能继续的协议，用于解决输出冲突。 |
+| 涌现行为（Emergent behavior） | “智能体自己想明白了” | 由智能体交互产生、未经显式编程的系统级模式，可能有益，也可能有害。 |
+| 扇出 / 扇入（Fan-out / fan-in） | “智能体的映射归约” | 把任务拆给并行智能体（扇出），再合并它们的结果（扇入）。 |
+| 消息传递（Message passing） | “智能体相互交流” | 智能体间的通信机制：从一个智能体向另一个发送结构化数据，取代共享上下文窗口。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [The Landscape of Emerging AI Agent Architectures](https://arxiv.org/abs/2409.02977)- estudio de patrones de múltiples agentes
-- [AutoGen: Enabling Next-Gen LLM Applications](https://arxiv.org/abs/2308.08155)- El marco de conversación multiagente de Microsoft
-- [Claude Code subagents documentation](https://docs.anthropic.com/en/docs/claude-code)- cómo Claude Code delega con la tarea
-- [CrewAI documentation](https://docs.crewai.com/)- marco multiagente basado en el papel
+- [新兴 AI 智能体架构全景（The Landscape of Emerging AI Agent Architectures）](https://arxiv.org/abs/2409.02977):多智能体模式综述
+- [AutoGen：赋能下一代 LLM 应用（AutoGen: Enabling Next-Gen LLM Applications）](https://arxiv.org/abs/2308.08155)El marco de diálogo de Microsoft para el multi-inteligente
+- [Claude Code 子智能体文档（Claude Code subagents documentation）](https://docs.anthropic.com/en/docs/claude-code)Claude Código  Cómo pasar por la tarea 委派工作
+- [CrewAI 文档（CrewAI documentation）](https://docs.crewai.com/): marco multiinteligente basado en el papel

@@ -1,166 +1,167 @@
-# Votación, autoconcordancia y topología del debate
+# 投票、自一致性与辩论拓(Voto, autoconsistencia y topología del debate)
 
-> La agregación más barata: muestra N de agentes independientes, mayoría-voto. Wang et al. 2022 autoconsistencia hizo esto con un modelo muestrado N veces.**heterogeneous**Los agentes para escapar de la monocultura  diferentes modelos, diferentes indicaciones, diferentes temperaturas, diferentes contextos. Más allá de la mayoría de votos, el debate sobre la topología es importante: MultiAgentBench (arXiv:2503.01935, ACL 2025) evaluó la coordinación estrella / cadena / árbol / gráfico y se encontró **graph best for research**AgentVerse (ICLR 2024) documenta dos patrones emergentes  comportamientos voluntarios y comportamientos de conformidad  y la conformidad es tanto una característica (encontrar consenso) como un riesgo (pensamiento grupal, Lección 24).
+> La mayor parte de los participantes en la reunión de trabajo de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de las organizaciones de las organizaciones de la organización de las organizaciones de la organización de la organización de las organizaciones de la organización de organizaciones de la organización de organizaciones de la organización de las organizaciones de organizaciones de las organizaciones de organizaciones de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de grupos de**异构（Heterogeneous）**成员扩展它,使用不同模型、提示词、温度、上下文摆脱单一模型生态──除多数投票外,辩论拓也重要:MultiAgentBench(arXiv:2503.01935,ACL 2025) evaluación星形/链/树/图协调,发现**图最适合研究**, aproximadamente 4 个智能体以上出现协调税 (tasas de coordinación) ──AgentVerse (ICLR 2024) 记录志愿行为和众行为两种涌现模式, de la multitud tanto es el logro de un consenso, como la función de grupo de pensamiento, 课第 24 课)风险──本课映射拓空间、构建各变体并测协调税──
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 07 (Society of Mind and Debate), Phase 16 · 14 (Consensus and BFT)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 07 心智社会与辩论（Society of Mind and Debate）, Phase 16 · 14 共识与拜占庭容错（Consensus and BFT）
+**Time:** ~75 分钟
 
-## El problema
+## 问题(Problema)
 
-El debate puede mejorar la precisión (Du et al., arXiv:2305.14325). También puede degradarla.
+辩论能提高准确率 (De y,arXiv:2305.14325), también puede disminuir.
 
-1. ¿Quién habla con quién (topología).
-2. Cuántas rondas (Du 2023: ambas rondas y agentes importan de forma independiente).
-3. Si los agentes son heterogéneos (modelos base diferentes rompen la monocultura).
-4. Si hay una voz adversaria (steel-manning vs. straw-manning).
+1. 谁与谁交流, es decir, el contacto.
+2. Más de 2023: número de turones y número de cuerpos inteligentes son importantes independientemente)
+3. Sí o no, diferentes modelos básicos rompen un solo estilo de vida.
+4. ¿Hay contra la voz, es decir, el acero-manning) o el manado de paja-manning)
 
-Los equipos que " ejecutan 5 agentes y votan " en una tarea a menudo regresan frente a un solo agente. Los fracasos no son aleatorios.
+给任务附加运行 5 智能体再投票的团队常比单智能体退步──失败不是随机, sino con la evolución y la variación de la estructura.
 
-## Concepto
+## 概念(Concepto)
 
-### Autoconsistencia, línea de base de un modelo único
+### 自一致性:单模型基线(autoconsecuencia, el modelo de base único)
 
-Wang et al. 2022 ("Autoconsistencia mejora la cadena de razonamiento del pensamiento") muestran el mismo modelo N veces a temperatura > 0 y votan por mayoría en respuestas de la vía de razonamiento. El resultado en GSM8K: ganancias sustanciales con muestras N=40 sobre un solo decodificación codiciosa.
+Wang 等人 2022 自一致性改善思维链推理在温度 > 0 时对同模型采样 N 次,按推理路径答案多数投票。GSM8K 上 N=40 相比单次贪心解码有显著收益──自一致性是多智能体投票的单智能体前身──
 
-Limite: la autoconsistencia utiliza un modelo base. Los errores se correlacionan por construcción. Si el modelo tiene un sesgo sistemático, todas las muestras N lo comparten.
+Limites: sólo con un modelo básico, err errores naturales relacionados.
 
-### Voto multi-agente, extensión heterogénea
+### 多智能体投票:异构扩展(Voto multi-agente, la extensión heterogénea)
 
-Los resultados de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la ciencia de la ciencia de los resultados de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la investigación de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de los científicos de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de la ciencia de cuíman se han cambianananan (clínrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+Es decir, el precio de los productos inteligentes es diferente, la cantidad de productos que se venden en el mercado es diferente.
 
-El nombre canónico para el debate heterogéneo para 2026 es **A-HMAD** Debate heterogéneo multiagente adversario. No es universalmente adoptado, pero los artículos utilizan el término para "debate de modelos diferentes, que reduce los errores correlacionados del colapso de la monocultura".
+El nombre típico del debate de 2026 es**A-HMAD**, contra la construcción de muchos inteligentes (Dibate heterogéneo multiagente) (en inglés) (en inglés) (en inglés) (en inglés)
 
-### Las cuatro topologías
+### Las cuatro topologías)
 
 ```
-star                chain               tree                graph
+星形                链形                树形                图
 
     ┌─A─┐           A─B─C─D         ┌──A──┐              A───B
     │   │                           │     │              │ × │
     B   C                           B     C              D───C
     │   │                          / \   / \
-    D   E                         D   E F   G           (fully connected)
+    D   E                         D   E F   G           （全连接）
 ```
 
-Estrella: un centro, todos los demás hablan solo con el centro.
-Cadena: lineal, cada agente ve la salida de la anterior.
-Árbol: jerárquico, utilizado por los sistemas de agentes jerárquicos (lección 06).
-Grafico: cualquier a cualquier. Incluye clique totalmente conectado y DAG arbitrarios.
+Estrellas: un centro, el resto sólo se comunica con el centro, equivalente a un supervisor-trabajador de comunicación sin salida.
+链(Chain):线性, cada cuerpo inteligente mira el anterior, similar a flujo de agua.
+树(Tree): nivel, nivel de nivel sistema inteligente
+图(Grafo): cualquier intercambio, incluyendo todo el grupo de conexión y cualquier DAG。
 
-### El impuesto de coordinación (MultiAgentBench)
+### 协调税 (la tasa de coordinación,MultiAgentBench)
 
-MultiAgentBench (MARBLE, ACL 2025, arXiv:2503.01935) comparó estrellas, cadenas, árboles, gráficos en un conjunto de tareas que incluyen investigación, codificación y planificación.
+MultiAgentBench(MARBLE,ACL 2025,arXiv:2503.01935) en el estudio, codificación, planificación y otros conjuntos de tareas
 
-- **Graph**La topología gana en las tareas de investigación. La información fluye de cualquiera a cualquiera; los agentes pueden criticarse entre sí.
-- **Star**El centro de filtración y consolidación.
-- **Chain**ganancias en oleoductos graduados (refinamiento por etapas).
-- **Coordination tax**El valor de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de la cuentas de los valores de los valores de los valores de los valores de los valores de la cuentas de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de la cuento de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de la cuento de los valores de los valores de los valores de los valores de los valores de la cuento de los valores de los valores de los valores de los valores de los valores de la cuento de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los valores de los cuento de la cuento de los cuento de los cuento de los cuento de los cuento de los cuento de los cuento de los cuento de los cuento de los cu
+- **图**En el estudio de las tareas, la información se puede compartir, los cuerpos inteligentes se pueden criticar entre sí.
+- **星形**En el caso de los Estados Unidos, el número de personas que han sufrido este tipo de sufrimiento es de aproximadamente un millón de personas.
+- **链**En el paso a paso de la línea de agua, en el paso a paso de la forma en que se vencen.
+- 图拓 más de 4 cuerpos inteligentes aparecieron**协调税**, tiempo y costo de la palabra crecen más rápido que la calidad.
 
-El límite de 4 agentes es empírico, no fundamental. Reflecta la capacidad de contexto de 2026 LLM: el contexto de cada agente se llena de resultados de pares, y el valor marginal de agregar el agente N + 1 disminuye una vez que todos puedan ver a todos.
+4                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
 
-### Estrategias de debate multi-agentes ("¿Deberíamos estar volviéndonos locos?")
+### 多智能体辩论策略(Estrategias de debate multi-agente,¿Deberíamos estar volviendo locos?)
 
-ArXiv:2311.17371 es la encuesta de 2023 de estrategias de MAD. Los hallazgos clave replicados por otros: las variantes de MAD que son *estructuralmente similares* a la autoconsistencia (muestreo independiente + agregación) a menudo tienen un rendimiento inferior a la autoconsistencia cuando se utiliza el mismo presupuesto.
+ArXiv:2311.17371 es un descubrimiento clave de MAD 策略综述──经他人复现的关键发现:* estructura similar*自一致性(独立采样 + 聚合) de MAD 变体, en el mismo presupuesto siempre no como自一致性── verdadero diferente y con contraestructura(un inteligente cuerpo opuesto)
 
-### Los patrones emergentes de agenteVerse
+### AgentVerse 涌现模式(AgentVerse patrones emergentes)
 
-El objetivo de la Comisión es garantizar la seguridad de los trabajadores.https://proceedings.iclr.cc/paper_files/paper/2024/file/578e65cdee35d00c708d4c64bce32971-Paper-Conference.pdf) documenta dos comportamientos que surgen del debate multiagente incluso sin un diseño explícito:
+AgenteVerse(ICLR 2024,https://proceedings.iclr.cc/paper_files/paper/2024/file/578e65cdee35d00c708d4c64bce32971-Paper-Conference.pdf）记录了即使未显式设计也会涌现的两种行为：
 
-- **Volunteer.**Un agente ofrece ayuda ("puedo dar el siguiente paso") sin ser solicitado.
-- **Conformity.**El agente ajusta su postura para que coincida con la de un crítico, incluso cuando el crítico está equivocado.
+- **志愿（Volunteer）。**我可以接下一步──它分配子任务给最有能力的智能体,因此有益──
+- **从众（Conformity）。**Incluso los críticos equivocan, el intelectual también ajusta la posición para que se abrace, es el debate en el debate.
 
-La conformidad es la razón por la que el debate hasta el acuerdo recompensa a los matones.
+Desde el pueblo explicó por qué el debate hasta la concordancia de los ganadores fuertes.
 
-### Heterogeneidad: el botón real que mueve la precisión
+### 异构性: realmente afectar la tasa de precisión de la dimensión
 
-Un patrón 2024-2026 en la literatura práctica: intercambiar uno de sus agentes N por un modelo base diferente da una mayor acceleración que aumentar N por 1. La intuición es monocultura  cada nueva fuente de error independiente vale más que una muestra correlacionada adicional.
+La práctica de la literatura de la actualidad de 20242026: cambiar N 个智能体之一为不同基础模型,比把 N 增加 1 更能提升准确率──直觉在单一一生态:一个新的独立错误来源比额外相关样本更值钱──
 
-En el límite, la heterogeneidad supera a la numerosidad. Tres modelos diferentes superan cinco copias de un modelo en la mayoría de las tareas que tienen verdad en el suelo limpio.
+En conclusión, la mayoría de las tareas tienen una clara base de datos, tres modelos diferentes ganan cinco copias de un modelo.
 
-### Métodos de los jurados
+### 陪审团方法 (Métodos de la jurada)
 
-El marco de la Sibyl (citado en la literatura de Minsky-LLM) formaliza un "jurado"  un pequeño conjunto de agentes especializados que refinan las respuestas votando en cada etapa. A diferencia del voto de mayoría simple, un jurado tiene funciones: un agente interexamina, uno proporciona contexto, uno califica la plausibilidad. Los métodos del jurado son un punto medio entre el voto simple (barato, propenso a la monocultura) y el MAD completo (costo, propenso a la conformidad).
+Sibil 框架(Minsky-LLM 文献引用) forma化陪审团(Jury):少量专职智能体每阶段投票细化答案──不同于普通多数投票,陪审团有角色:一个交叉质询,一个提供上下文,一个评估可信性──它介于普通投票(便宜,单单一生态) 和完整 MAD(昂贵,易从众) 之间──
 
-### Cuando el voto con debate domina
+### 辩论投票何时占优 (cuando el voto con el debate domina)
 
-- La pregunta tiene la verdad fundamental (hechos, matemáticas, comportamiento de código).
-- Los agentes pueden acceder a diferentes fuentes o herramientas (la heterogeneidad está disponible).
-- Las rondas están delimitadas (2-3 típicamente) y hay un juez o verificador separado.
-- El presupuesto permite 3-5 agentes. Más allá de 5-7 en la topología gráfica, el impuesto de coordinación domina.
+- 问题有真实基准 ((facts、mathematics、代码行为), votación recibida 有意义──
+- 智能体可访问不同来源或工具,能够构建──
+- 轮数有界, usualmente 2-3, y también hay jueces o verificadores independientes.
+- 预算支持 3-5 智能体,图拓超过 5-7 时协调税占主导──
 
-### Cuando el voto con el debate duele
+### 辩论投票何时有害 (cuando el voto con el debate duele)
 
-- La pregunta es de opinión, los agentes convergen a la respuesta que parece más segura, no más correcta.
-- Todos los agentes comparten un modelo base.
-- Las rondas son ilimitadas.
-- La tarea es simple: un agente único con autoconsistencia en N=5 es más barato y tan preciso.
+- 问题偏观点,收到最自信而非最正确答案──
+- Como el modelo básico, el estilo de vida único hace que el consenso sea sin sentido.
+- 轮数无界, de la multitud siempre se gana.
+- 任务简单,单智能体 N=5 自一致性更便宜且同样准确──
 
 ```figure
 sw-debate-topology
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-`code/main.py`los instrumentos:
+`code/main.py` realización:
 
-- `run_star(agents, hub, question)` encuestas de cada trabajador, agregados.
-- `run_chain(agents, question)` refinamiento secuencial.
-- `run_tree(root, children, question)` jerárquico con agregación de profundidad-2.
-- `run_graph(agents, question, rounds)`Debate general, rondas limitadas.
-- Un dial de heterogeneidad con guión: cada agente tiene un `error_bias`que indique su error sistemático.
-- Un arnés de medición que ejecuta cada topología en N=3, 5, 7 y informa (acurateza, total_tokens, wallclock_simulated).
+- `run_star(agents, hub, question)`El trabajo de la empresa se ha convertido en un trabajo de la empresa.
+- `run_chain(agents, question)`Por lo tanto, no hay nada que me haga pensar en ello.
+- `run_tree(root, children, question)`La estructura de la profundidad 2 聚合的层级结构──
+- `run_graph(agents, question, rounds)`: Có un número de rondas de todos los debates interrelacionados.
+- 脚本化异构性调节: cada uno de los cuerpos inteligentes`error_bias`Se muestra un error sistémico.
+- 测量框架在 N=3、5、7 运行各拓,报告 (acurate, total_tokens, wallclock_simulated)
 
-- ¿Qué quieres decir ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-Resultado esperado: una tabla de topología × N → (acurateza, tokens, latencia). El gráfico gana en N=3-5 en las tareas de estilo de investigación; la estrella gana en las tareas de hecho rápido; el gráfico en N=7 muestra el impuesto de coordinación (la latencia se infla más rápido que la precisión).
+预期输出:拓 × N →(准确率、词元、延迟)表──研究型任务 N=3-5 时图胜出,快速事实任务星形胜出;N=7 的图体现协调税,延迟比准确率增长更快──
 
-## Usalo
+## 实际应用(Use It)
 
-`outputs/skill-topology-picker.md`es una habilidad que lee una descripción de tarea y recomienda una topología (estrella / cadena / árbol / gráfico), un N (número de agentes), un perfil de heterogeneidad (modelos básicos para usar) y un límite redondo.
+`outputs/skill-topology-picker.md`读取任务描述,推拓(星形/链/树/图)、N(智能体数)、异构性配置(使用哪些基础模型) 与轮数上限──
 
-## Envío
+## 交付成果(Envío)
 
-Para cualquier conjunto:
+任何集成都应:
 
-- Comience con**self-consistency at N=5**El modelo base es el más barato.
-- Actualización a **heterogeneous voting at N=3**Si la precisión importa, mide el delta.
-- Sólo actualizar a **debate topology**si la tarea tiene estructura (investigación, múltiples pasos) y son factibles rondas limitadas.
-- Siempre registren el grupo de minorías. Cuando una minoría está persistentemente en lo correcto, tienen una señal de diversidad.
-- "Mejor precisión a 10 veces el costo" es una decisión comercial.
+- Desde el fuerte modelo de base **N=5 自一致性**開始, como una línea de conveniencia.
+- 准确率                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          **N=3 异构投票**, mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez mez
+-  sólo las tareas tienen estructura                                                                                                                                                                                                                                                           **辩论拓扑**¿Qué es eso?
+- 始终记录少数──少数持续正确多样性信号──
+- Conforme el tiempo de prueba, la cantidad de datos y la precisión de datos.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`. Trazar la curva de coordinación-taxa para la topología del gráfico: exactitud vs N, tokens vs N. ¿A qué N se inclina la curva?
-2. Implementar A-HMAD: tres agentes con prejuicios deliberadamente diferentes. ¿Cómo se compara el mismo prejuicio de base con A-HMAD en el ataque de monocultura de la Lección 14?
-3. Añadir un papel de "juzgador" a la topología del gráfico que no vota, sólo obtiene el consenso final. ¿Cambia esto el comportamiento de conformidad emergente?
-4. En el artículo de AgenVerse (ICLR 2024) se indica qué comportamiento emergente muestra más fuerte su implementación. ¿Puede provocar el comportamiento opuesto mediante un cambio rápido?
-5. Lea MultiAgentBench (arXiv:2503.01935) Sección 4 (experimentos topológicos). Reproduce el resultado de "grafo-ganas-investigación" en una tarea del papel utilizando su arnés.
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`, dibujo de la línea de coordinación de los impuestos: Precisión de la tasa de N 词元对 N 拐点在哪个 N?
+2.  Realizar A-HMAD, tres inteligentes cuerpos están diseñados con diferentes diferencias.
+3. ¿Cambiará la apariencia de la gente en el gráfico si se incrementa la no votación, solo el papel de un juez de consenso final?
+4. 阅读 AgentVerse (ICLR 2024), señalando que lograron los comportamientos más evidentes en la actualidad.
+5. 阅读MultiAgentBench(arXiv:2503.01935) 第4节拓实验, con su propio test framework en una tarea en el texto
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Self-consistency | "Sample N times, vote" | Wang 2022. Single model, N temperature>0 samples, majority vote on reasoning paths. |
-| Heterogeneity | "Different models" | Ensemble of different base models or prompt families. Breaks monoculture. |
-| MAD | "Multi-agent debate" | Generic term for agents exchanging critiques over rounds. See Du 2023. |
-| A-HMAD | "Adversarial Heterogeneous MAD" | MAD variant emphasizing different models + adversarial structure. |
-| Topology | "Who talks to whom" | Star, chain, tree, graph. Determines information flow. |
-| Coordination tax | "Diminishing returns" | Above ~4 agents on graph, cost grows faster than quality. |
-| Volunteer behavior | "Unprompted help" | AgentVerse emergent pattern: an agent offers to take a step. |
-| Conformity behavior | "Agreement under pressure" | AgentVerse emergent pattern: an agent aligns with a critic. |
-| Jury | "Small specialized panel" | Sibyl-style ensemble with roles (examiner, context, scorer). |
+| 自一致性（Self-consistency） | “采样 N 次，投票” | Wang 2022，单模型温度>0 采样 N 次，按推理路径多数投票。 |
+| 异构性（Heterogeneity） | “不同模型” | 不同基础模型或提示词族的集成，打破单一生态。 |
+| 多智能体辩论（Multi-agent debate，MAD） | “多智能体辩论” | 多轮互评的总称，见 Du 2023。 |
+| 对抗异构 MAD（A-HMAD） | “对抗异构多智能体辩论” | 强调不同模型与对抗结构的 MAD 变体。 |
+| 拓扑（Topology） | “谁与谁交流” | 星形、链、树、图，决定信息流。 |
+| 协调税（Coordination tax） | “收益递减” | 图上约 4 个以上智能体，成本比质量增长更快。 |
+| 志愿行为（Volunteer behavior） | “主动帮助” | AgentVerse 涌现模式，智能体主动接一步。 |
+| 从众行为（Conformity behavior） | “压力下同意” | AgentVerse 涌现模式，智能体迎合批评者。 |
+| 陪审团（Jury） | “小型专职小组” | Sibyl 式角色集成：质询者、上下文提供者、评分者。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Wang et al. — Self-Consistency Improves Chain of Thought Reasoning](https://arxiv.org/abs/2203.11171) Línea de base para un modelo único
-- [Du et al. — Improving Factuality and Reasoning via Multiagent Debate](https://arxiv.org/abs/2305.14325) ambos agentes y rondas son importantes de forma independiente
-- [MultiAgentBench / MARBLE](https://arxiv.org/abs/2503.01935) índice de referencia de topología que muestra el gráfico mejor para la investigación, cadena para las tuberías
-- [Should we be going MAD?](https://arxiv.org/abs/2311.17371) Encuesta de estrategia de MAD; encuentra que la MAD a menudo pierde en la autoconsistencia con un presupuesto igual
-- [AgentVerse (ICLR 2024)](https://proceedings.iclr.cc/paper_files/paper/2024/file/578e65cdee35d00c708d4c64bce32971-Paper-Conference.pdf) patrones emergentes de voluntariado y de conformidad
-- [MARBLE repo](https://github.com/ulab-uiuc/MARBLE) Implementación de los índices de referencia
+- [Wang 等：自一致性改善思维链推理（Self-Consistency Improves Chain of Thought Reasoning）](https://arxiv.org/abs/2203.11171)Un modelo base
+- [Du 等：多智能体辩论改善事实性与推理（Improving Factuality and Reasoning via Multiagent Debate）](https://arxiv.org/abs/2305.14325): el número de cuerpos inteligentes y el número de rotas son importantes independientemente
+- [MultiAgentBench / MARBLE](https://arxiv.org/abs/2503.01935): 拓基准,图最适合研究,链最适合流水线
+- [我们应该采用 MAD 吗（Should we be going MAD?）](https://arxiv.org/abs/2311.17371)El mismo presupuesto se transmite a la misma conformidad
+- [AgentVerse（ICLR 2024）](https://proceedings.iclr.cc/paper_files/paper/2024/file/578e65cdee35d00c708d4c64bce32971-Paper-Conference.pdf)El voluntariado y el surgimiento de la gente
+- [MARBLE 仓库（repo）](https://github.com/ulab-uiuc/MARBLE): base de referencia para la realización

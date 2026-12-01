@@ -1,118 +1,119 @@
-# Sociedad de la mente y debate multi-agente
+# 心智社会与多智能体辩论 (Sociedad de la Mente y el debate de múltiples agentes)
 
-> La premisa de Minsky de 1986  inteligencia es una sociedad de especialistas  se redescubre cada década. En 2023 Du et al. la convirtieron en un algoritmo concreto: múltiples instancias de LLM proponen respuestas, leen las respuestas de cada uno, critican y actualizan. Durante N rondas convergen en un consenso que supera la CoT de tiro cero y la reflexión sobre seis tareas de razonamiento y factualidad. Dos hallazgos importan: ambos **multiple agents**y **multiple rounds**La sociedad supera el monólogo de un solo agente; el intercambio de múltiples rondas supera el voto de una sola vez.
+> Minsky propuso en 1986: el intelecto es un grupo de miembros especializados de la sociedad. Este supuesto se vuelve a descubrir cada década. En 2023, Du 等人 se transformará en un algoritmo concreto: varios ejemplos de LLM presentan respuestas, se leen respuestas, se critican y se actualizan.**多个智能体**Y**多轮交互**Cada uno de ellos contribuye a su propio beneficio.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 04 (Primitive Model)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 04 原语模型（Primitive Model）
+**Time:** ~60 分钟
 
-## El problema
+## 问题(Problema)
 
-La autoconstancia  muestra un modelo muchas veces y toma la respuesta mayoritaria  es la mejoría de razonamiento más barata que puedes seguir. Funciona, pero se satura rápidamente. Puedes duplicar tus muestras y no ver otro salto significativo.
+La autoconsistencia (自一致性, autoconsistencia), es decir, la mejoría de un modelo con múltiples muestras y la mayoría de las respuestas, es la mejoría adicional más económica.
 
-El debate rompe la saturación. En lugar de N muestras independientes de un modelo, N agentes leen el razonamiento y revisión de los demás. La correlación entre muestras disminuye (ya no son i.i.d.), y el punto de convergencia es a menudo correcto donde la votación i.i.d. estaba confidentemente equivocada.
+辩论(Debate)打破和── no obtienen N 个独立样本从同一个模型, sino que hagan que N 个智能体阅读彼此推理并修改答案──的相关性降低;;
 
-## Concepto
+## 概念(Concepto)
 
-### El algoritmo de Du et al. 2023
+### Du 等人 2023 年算法 (El algoritmo de Du et al. 2023)
 
-En el caso de las medidas de seguridad, el fabricante deberá tener en cuenta el valor de la información obtenida.
+De la página de archivo:
 
-1. Cada uno de los agentes N produce una respuesta inicial a la pregunta.
-2. Para la ronda r = 2..R: a cada agente se le muestran las respuestas de la ronda r-1 de los otros agentes y se le pide "considerando estas, dé su respuesta actualizada".
-3. Después de las rondas R, la mayoría vota las respuestas finales.
+1. Los individuos inteligentes dieron respuestas iniciales a las preguntas.
+2. En r = 2..R r: a cada cuerpo inteligente mostrar su respuesta a la r-r de la r-r de la r-r de la r-r, requerir que considere estas respuestas, dar respuestas posteriores ──
+3. R 轮后, se realizará la mayoría de votos sobre la respuesta final.
 
-Las pruebas en papel sobre MMLU, GSM8K, biografías, MATH y puntos de referencia de la realidad.
+论文在 MMLU、GSM8K、传记、MATH 和事实性基准上测试──辩论持续胜过思维链(CoT) y el reflejo de sí mismo (Self-Reflection)──
 
-### Dos botones independientes
+### 两个独立调节维度 (dos botones independientes)
 
-Ablaciones del mismo documento:
+Como se dice en el artículo:
 
-- **Agent count alone**En la mayoría de las tareas, el único agente es el mejor, pero en la mayoría de las tasas, el plateau.
-- **Round count alone**(1 agente que ve su propio razonamiento previo) apenas ayuda a la debilidad conocida de la reflexión.
-- **Both together**El intercambio de múltiples rondas entre múltiples agentes impulsa la ganancia.
+- **只增加智能体数量**(1 ronde, por mayoría de votos a favor de N 个答案) en la mayoría de las tareas ganó a un solo cuerpo inteligente, pero entrará en la plataforma period¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬
+- **只增加轮数**(1 个智能体查看自己的先前推理) casi inútil, es una debilidad conocida del reflejo.
+- **两者结合**才产生显著提升――多轮交流驱动收益―― entre varios cuerpos inteligentes
 
-### Por qué funciona
+### ¿qué vale? ¿Por qué funciona?
 
-Dos mecanismos:
+ Dos mecanismos:
 
-1. **Exposure to disagreement.**Cuando un agente ve la cadena de razonamiento de otro agente con una conclusión diferente, tiene que justificar o actualizar.
-2. **Correlated error reduction.**En autoconsistencia, todas las muestras provienen del mismo modelo, por lo que los errores se correlacionan  promedio en una respuesta confidentemente incorrecta. Diferentes modelos o semillas diferentes se descorrela. Diferentes * puntos de vista debatidos * se descorrela más adelante.
+1. **接触分歧。**Cuando el ser inteligente ve otro artículo y llega a diferentes conclusiones, debe explicar su propia respuesta o actualizarla.
+2. **降低相关错误（Correlated error）。**Desde la coincidencia todas las muestras provienen del mismo modelo, por lo tanto, erróneamente relacionados, y la media sigue obteniendo una respuesta errónea de confianza. Diferentes modelos o semillas de coincidencia reducen la correlación; Diferentes perspectivas de debate reducen aún más la correlación.
 
-### El debate es heterogéneo
+### 异构辩论 (debate heterogéneo)
 
-El debate sobre Llama + Claude + GPT reduce el colapso de la monocultura (lección 26) porque los errores correlacionados de una familia de modelos no son compartidos por los demás.
+A-HMAD 及相关后续工作为不同智能体使用*不同基础模型*──Llama + Claude + GPT 辩论可减少单一模型生态塌(Monocultura colapso,第 26 课), pues los errores relacionados de un modelo no serán compartidos por otros modelos。
 
-Desventaja: un modelo débil que participa en un debate puede arrastrar el consenso hacia su respuesta equivocada (ver "¿Deberíamos estar volviéndonos locos?", arXiv:2311.17371).
+缺点: participar en el debate de un modelo débil puede hacer que el consenso se arrastre hacia su propio error.
 
-### NLSOM  la extensión de 129-agente
+### NLSOM:129 智能体扩展 (la extensión de 129)
 
-Zhuge et al. ("Mindstorms in Natural Language-Based Societies of Mind", arXiv:2305.17066) escalaron esta idea a 129 sociedades miembros. El resultado: la especialización y la autoorganización surgen con la escala, y el sistema supera al agente único en tareas como la respuesta a preguntas visuales.
+Zhuge 等人                                                                                                                                                                                                                                                             
 
-### Modo de falla
+### Por ejemplo, el sistema de control de la velocidad de un vehículo puede ser utilizado en el mismo modo.
 
-- **Sycophancy cascade.**Todos los agentes se aplazan a quien suene más seguro. El debate se derrumba con la voz más alta.
-- **Topic drift.**Los debates en muchas rondas se derivan de la pregunta original.
-- **Compute blowup.**N agentes × R rondas = N·R LLM llamadas, cada una con un contexto que crece. Un debate de 5 agentes, 5 rondas es de 25 llamadas en contexto creciente. El costo por pregunta puede exceder 10 veces una sola llamada CoT.
+- **迎合级联（Sycophancy cascade）。**Todos los cuerpos inteligentes son obedientes. Parece que el más seguro de sí mismo es el más inteligente.
+- **话题漂移（Topic drift）。**Muchos debates se han ido haciendo en el debate original.
+- **计算量激增。**N 个智能体 × R 轮 = N·R 次 LLM 调用,每次上下文也会增长──5 个智能体、5 轮辩论就是上下文不断增长的25 次调用──每题成本可能超过单次CoT 调用的10倍──
 
 ```figure
 multi-agent-debate
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-`code/main.py`La respuesta de los agentes es una respuesta diferente (posiblemente incorrecta). Los agentes se escriben  cada "actualización" mediante la media de las respuestas de los vecinos ponderadas por una confianza escrita.
+`code/main.py`针对一题运行 3 智能体 × 3 轮辩论, cada智能体从不同的、可能错误的答案开始──智能体是脚本化的:更新方式是根据脚本设定的信任,对邻答案加权平均──逐轮日志中可见收过程──
 
-La demostración muestra dos efectos clave:
+演示展示 dos efectos clave:
 
-- Una sola ronda de intercambio acerca a los agentes a la respuesta correcta.
-- Las rondas adicionales anteriores a la segunda ronda muestran rendimientos disminuyentes (combina con la meseta de Du et al.).
+-                                                                                                                                                                                                                                                               
+-  Más de la segunda ronda, los ingresos extra rotativos se reducen  con el tiempo de la plataforma de los demás 
 
-- ¿Qué quieres decir ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-`outputs/skill-debate-configurator.md`Configura un debate para una nueva tarea: número de agentes, número de rondas, heterogeneidad (modelo mismo vs mixto), asignación de roles (simétrica vs una adversarial).
+`outputs/skill-debate-configurator.md`Para el nuevo trabajo de configuración debate: número de cuerpos inteligentes, rutas, estructuras diferentes, y el uso de los mismos en la ejecución.
 
-## Envío
+## 交付成果(Envío)
 
-Si usted navega el debate:
+交付辩论系统时:
 
-- **Cap rounds at 3.**Du et al. muestran que 3 rondas capturan la mayor parte de la ganancia.
-- **Cap agents at 5.**Más allá de 5, el contexto y el costo dominan.
-- **Heterogeneous by default.**Al menos dos modelos de base diferentes en la piscina.
-- **Adversarial slot.**Un agente le hizo discrepar sin importar.
-- **Log every round.**Los sistemas de debate que ocultan rondas intermedias no pueden ser desactivados ni auditados.
+- **轮数上限设为 3。**Los otros han indicado que los tres ciclos obtuvieron la mayor parte de los beneficios.
+- **智能体上限设为 5。** Más de 5  后, 上下文膨胀和成本占主导──
+- **默认异构。**池中至少有两种不同的基础模型──
+- **对抗席位。**通过提示词要求一个智能体无论如何都持异议,以打破迎合──
+- **记录每轮。**El sistema de debate oculto en el medio de las rondas no puede ser revisado o revisado.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`, luego fijar el recuento de las rondas a 5 y ver los retornos decrecientes. ¿En qué ronda se detiene la convergencia adicional?
-2. Si se añade un cuarto agente con un papel adversario: siempre no está de acuerdo con la mayoría actual. ¿Rotará o mejorará la convergencia?
-3. En el gráfico (impresión) el puntaje de acuerdo por ronda (fracción de agentes en la respuesta mayoritaria). ¿Cuándo alcanza 1,0 y es eso equivalente a "correcto"?
-4. Leer las ablaciones de la sección 4. Replicar el resultado "sólo para agentes" vs "sólo para rondas" vs "ambos" usando este código.
-5. Lea "¿Deberíamos estar volviéndonos locos?" (arXiv:2311.17371) y enumere dos variantes del debate más allá de la ronda de rotura  por ejemplo, dirigido por un juez, cadena de debate, adversarial.
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`¿Cuál es la siguiente ronda en la que no se recaudará más?
+2. ¿Aumentará el cuarto grupo de personas que oponen a la mayoría actual? ¿Destruirá o mejorará el ingreso?
+3. ¿Cuándo alcanzar 1.0? ¿Es esto igual a 正确?
+4. 阅读 Du 等人 第4节消融实验, using this代码复现仅智能体数仅轮数两者结合的结果──
+5. 阅读 Should we adopt MAD ?(arXiv:2311.17371), list out two kinds of debate variants, such as arbitrar, dirigir, debater, oponente, etc.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Society of Mind | "Minsky's idea" | Intelligence as interacting specialists; 1986 framing now operationalized via LLM debate. |
-| Multi-agent debate | "Agents argue" | N agents propose, critique each other, revise over R rounds, majority-vote. |
-| Consensus | "They agree" | Not epistemic truth — just fraction-on-majority-answer. Can be confidently wrong. |
-| Rounds | "Exchange steps" | One round = each agent reads the others and updates once. |
-| Heterogeneous debate | "Mix model families" | Using different base models to decorrelate errors. |
-| Sycophancy cascade | "Everyone agrees with the loud one" | Debate failure where agents defer to the most confident agent regardless of correctness. |
-| NLSOM | "129-agent society" | Natural-language society of mind; Zhuge et al.'s scaled version. |
-| Correlated error | "Same model, same bug" | Why self-consistency saturates; debate across different views decorrelates. |
+| 心智社会（Society of Mind） | “Minsky 的思想” | 智能来自交互的专职成员；1986 年框架如今通过 LLM 辩论实现。 |
+| 多智能体辩论（Multi-agent debate） | “智能体争论” | N 个智能体提案、互相批评、经 R 轮修改，最后多数投票。 |
+| 共识（Consensus） | “它们同意了” | 不是认识论上的真，只是采用多数答案的比例，可能自信地错误。 |
+| 轮次（Rounds） | “交流步骤” | 一轮即每个智能体阅读其他答案并更新一次。 |
+| 异构辩论（Heterogeneous debate） | “混合模型族” | 使用不同基础模型降低错误相关性。 |
+| 迎合级联（Sycophancy cascade） | “都同意声音最大的” | 智能体不顾正确性，顺从最自信智能体的辩论故障。 |
+| 自然语言心智社会（Natural-language society of mind，NLSOM） | “129 智能体社会” | Zhuge 等人的规模化版本。 |
+| 相关错误（Correlated error） | “同模型，同缺陷” | 自一致性饱和的原因；跨视角辩论可降低相关性。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Du et al. — Improving Factuality and Reasoning in Language Models through Multiagent Debate](https://arxiv.org/abs/2305.14325) el documento de referencia, ICML 2024
-- [Zhuge et al. — Mindstorms in Natural Language-Based Societies of Mind](https://arxiv.org/abs/2305.17066) 129-agente NLSOM
-- [Should we be going MAD? A Look at Multi-Agent Debate Strategies for LLMs](https://arxiv.org/abs/2311.17371) Variancias de debate de valores de referencia
-- [Debate project page](https://composable-models.github.io/llm_debate/) El código, los demos y los detalles de ablación de Du et al.
+- [Du 等：通过多智能体辩论改善语言模型的事实性与推理（Improving Factuality and Reasoning in Language Models through Multiagent Debate）](https://arxiv.org/abs/2305.14325): Referencia, CML 2024
+- [Zhuge 等：自然语言心智社会中的思维风暴（Mindstorms in Natural Language-Based Societies of Mind）](https://arxiv.org/abs/2305.17066):129 智能体 NLSOM
+- [我们应该采用 MAD 吗？LLM 多智能体辩论策略考察（Should we be going MAD? A Look at Multi-Agent Debate Strategies for LLMs）](https://arxiv.org/abs/2311.17371):辩论变体基准测试
+- [辩论项目页面（Debate project page）](https://composable-models.github.io/llm_debate/): Du 等人的代码、演示及消融细节

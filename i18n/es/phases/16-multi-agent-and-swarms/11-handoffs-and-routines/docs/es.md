@@ -1,27 +1,27 @@
-# Las entregas y las rutinas  Orquestación sin estatus
+# 交接与例程:无状态编排                                                                                                                                                                                                                                                          
 
-> OpenAI's Swarm (octubre 2024) destilado multi-agente orquestación a dos primitivos: **routines**(instrucciones + herramientas como un mensaje de sistema) y **handoffs**(una herramienta que devuelve a otro agente). No hay máquina estatal, no hay ramas de DSL  las rutas de LLM llamando a la herramienta de entrega correcta. El SDK OpenAI Agents (marzo 2025) es el sucesor de producción. El mismo cúmulo sigue siendo la referencia conceptual más limpia  su fuente entera encaja en unos cientos de líneas. El patrón es viral porque la superficie de la API es aproximadamente "agente = prompt + herramientas; entrega = agente de devolución de funciones". Limitación: sin estado, por lo que la memoria es el problema del llamador.
+> OpenAI Swarm (OpenAI Swarm) (en inglés) (en inglés)**例程（Routine）**, es decir, como instrucciones de sistema de instrucciones + 工具;**交接（Handoff）**, es decir, regresar a otro agente. No hay ningún tipo de dispositivo de comunicación en el área de comunicación. Los sistemas de comunicación son los principales medios de comunicación de comunicación.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 04 (Primitive Model)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 04 原语模型（Primitive Model）
+**Time:** ~60 分钟
 
-## El problema
+## 问题(Problema)
 
-Cada marco multi-agente quiere que aprendas su DSL: nodos y bordes de LangGraph, equipos y tareas de CrewAI, AutoGen GroupChat y gerentes.
+Cada marco multiinteligente requiere aprender su DSL:LangGraph 节点和边、CrewAI 团队和任务、AutoGen GroupChat 和管理者──DSL es un verdadero abstracto, pero hacer que las cosas se vean más pesadas que las necesidades reales──
 
-El grupo empuja en la dirección opuesta: utiliza la capacidad de llamada de herramientas que el modelo ya tiene. Las entregas se convierten en llamadas de herramientas. El orquestrador es el agente que actualmente sostiene la conversación. La máquina de estado está implícita en las instrucciones del sistema de los agentes.
+Swarm contraste con su camino, utiliza el modelo de herramientas de rotación capacidad.
 
-## Concepto
+## 概念(Concepto)
 
-### Dos primitivos
+### 两种原语(Dos primitivos)
 
-**Routine.**Un sistema de instrucciones que define el papel de un agente y las herramientas disponibles. Piense en ello como un conjunto de instrucciones con un alcance: "es un agente de triaje; si el usuario pregunta sobre reembolsos, entregue a la agente de reembolso".
+**例程（Routine）。**definición de los roles y las herramientas disponibles en el sistema de instrucciones, se puede ver como un conjunto de instrucciones de alcance limitado: 你是分流智能体; si el usuario pregunta por el reembolso, entregue a un reembolso de un dispositivo inteligente。
 
-**Handoff.**Una herramienta que el agente puede llamar que devuelve un nuevo objeto de agente.
+**交接（Handoff）。**智能体可调用、返回新代理对象的工具──Swarm 运行时检测 检测代理 返回值,将下一轮活动智能体切换为它──
 
-Esa es toda la abstracción.
+Eso es todo un abstracto.
 
 ```
 def transfer_to_refunds():
@@ -34,106 +34,107 @@ triage_agent = Agent(
 )
 ```
 
-El sistema de la solicitud del agente de triaje le hace elegir la entrega correcta en función del mensaje del usuario.
+Se puede utilizar el sistema de instrucciones de la información de los usuarios.
 
-### Por qué es viral
+### ¿Por qué es viral?
 
-- **Small API.**Dos conceptos que aprender.
-- **Uses what the model already does.**La llamada a herramientas ya es de producción entre los proveedores.
-- **No state-machine burden.**No describirás el gráfico, las instrucciones de los agentes describen a quiénes entregan.
+- **小型 API。**Sólo necesito aprender dos conceptos.
+- **复用模型已有能力。**El uso de los instrumentos de los diferentes servicios ha alcanzado el nivel de producción.
+- **没有状态机负担。**No es necesario describir el dibujo;
 
-### El comercio sin estado
+### 无状态权衡 (El comercio sin estado)
 
-Swarm es explícitamente sin estado entre las ejecuciones. El marco mantiene un historial de mensajes durante una ejecución, pero no persiste nada. Memoria, continuidad, tareas de larga duración  todo el problema del llamador.
+El marco de ejecución de la operación es el de preservar la historia de la información, pero no tiene ningún contenido.
 
-En la producción (OpenAI Agents SDK, marzo 2025) esto fue una de las principales cosas que cambiaron: el SDK añade gestión de sesiones integrada, barandillas y seguimiento mientras mantiene la entrega primitiva.
+Uno de los principales cambios en el desarrollo de OpenAI Agents SDK (en inglés) (en inglés) es el siguiente: mantener el contacto con el idioma original, a la vez que aumentar el control interno de la conversación, el mecanismo de protección y el seguimiento.
 
-### Cuando el grupo de manadas se ajuste
+### Cuando el grupo/espargos se ajusten)
 
-- **Triage patterns.**El agente de primera línea envía al usuario a un especialista.
-- **Skill-based handoffs.**"Si la tarea necesita código, llame al codificador; si necesita investigación, llame al investigador".
-- **Short, bounded conversations.**Soporte al cliente, preguntas frecuentes, flujos de trabajo simples.
+- **分流模式（Triage patterns）。**Una línea inteligente hace que el usuario se envía a un equipo inteligente especializado.
+- **基于技能的交接。** tareas necesitan código para contratar a un codificador, necesitan investigación para contratar a un investigador.
+- **短而有界的对话。**客服、常见问题到工单、简单工作流──
 
-### Cuando el enjambre lucha
+### La situación es difícil cuando la gente lucha.
 
-- **Long sessions with shared memory.**Las transferencias restablecen el estado de conversación al nuevo agente de la cuenta de espera más el historial.
-- **Parallel execution.**El cambio de mano es uno a la vez  los interruptores del agente activo. Paralelamente, el llamador requiere orquestar múltiples carreras de Swarm.
-- **Audit and replay.**Las carreras sin estatus son difíciles de reproducir exactamente; la elección de entrega del LLM no es determinista.
+- **有共享记忆的长会话。**交接将对话状态重设为新智能体提示词加历史── sin memoria de gestión del usuario, no hay un estado permanente de trans-智能体──
+- **并行执行。**交接每次只换一个活动智能体――并行需要调用者编排多次 Swarm 运行――
+- **审计与重放。**无状态运行难以精确重放; LLM 交接选择不确定性──
 
-### El objetivo de la evaluación es mejorar la calidad de la información y la calidad de la información.
+### OpenAI Agents SDK(2025 年 3 月 / marzo 2025)
 
-El sucesor de producción añade:
+Productos de producción y producción
 
-- **Session state.**Un hilo persistente a través de las carreras.
-- **Guardrails.**Los ganchos de validación de entrada/salida.
-- **Tracing.**Todas las llamadas y entregas de herramientas están registradas.
-- **Handoff filters.**Controlar qué contexto se transfiere en la entrega.
+- **会话状态（Session state）。**跨运行持久对话线程── también se puede hablar de la
+- **防护机制（Guardrails）。**输入输出验证 子。
+- **追踪（Tracing）。**记录每次工具调用和交接── y también en el mismo
+- **交接过滤器（Handoff filters）。**Control de contacto con los demás.
 
-El primitivo de entrega sobrevive; la ergonomía de producción se agrega a su alrededor.
+Se puede conservar el lenguaje original, aumentando la facilidad de producción en torno a la función de uso.
 
-### Swarm vs. grupo chat
+### Swarm vs. GrupoChat
 
-Ambos utilizan el enrutamiento impulsado por el LLM, pero difieren en**who picks next**¿Qué es esto ?
+两者都用LLM 驱动路由, pero**谁选下一位**No es igual:
 
-- GrupoChat: un selector (función o LLM) elige al próximo orador desde fuera.
-- El agente actual elige a su sucesor llamando a una herramienta de entrega.
+- GrupoChat: externa seleccionador (FUNCTION OR LLM) seleccionar el siguiente hablante.
+- Swarm: Ahora el cuerpo inteligente se encuentra en el centro de la historia.
 
-Swarm es "el agente decide lo que viene después"; GroupChat es "el gerente decide lo que viene después". La decisión de Swarm vive en la llamada de herramientas del agente activo; la vida de GroupChat en el `GroupChatManager`¿ Qué ?
+El grupo es el que decide el siguiente paso, el grupo es el que decide el siguiente paso. El grupo es el que decide el siguiente paso.`GroupChatManager`¿Qué es eso?
 
 ```figure
 sw-handoff-routing
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-`code/main.py`Implementa Swarm desde cero: una clase de datos de agente, un mecanismo de entrega (herramienta devuelve agente) y un bucle de ejecución que detecta los interruptores de agente.
+`code/main.py`Desde el 0 realizando Swarm:Agent 数据类、交接机械(工具返回 Agent) 检测智能体切换的运行循环──
 
-Demo: un agente de triaje viaja para reembolsar, ventas o especialistas de soporte. Cada especialista tiene sus propias herramientas.
+演示:分流智能体路由给退款、销售或支持专职智能体── cada uno tiene herramientas, opera un ciclo de impresión en cada contacto──
 
-- ¿Qué quieres decir ?
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-`outputs/skill-handoff-designer.md`diseña una topología de entrega para una tarea determinada: qué agentes existen, qué entregas pueden llamar, qué contextos transfieren.
+`outputs/skill-handoff-designer.md`Para determinar el diseño de las redes de tareas: ¿Qué cuerpos inteligentes?, ¿qué redes pueden ser usadas?, ¿qué redes pueden ser usadas?, ¿qué pueden ser transferidas?
 
-## Envío
+## 交付成果(Envío)
 
-Lista de control:
+检查清单:
 
-- **Handoff logging.**Cada entrega escribe un evento de rastreo con un instantáneo de agente a agente, contexto.
-- **Context transfer rules.**Decida qué se mueve en la entrega: historia completa (cargada), últimos N mensajes, o un resumen.
-- **Guardrail on handoff.**Una entrega a un especialista con diferentes permisos de herramienta debe ser autenticada  de lo contrario, la inyección rápida puede forzar las entregas no deseadas.
-- **Loop detection.**Dos agentes que se entregan de un lado a otro es un fracaso común; detecta con una simple verificación de anillo de último K.
-- **Fallback agent.**Si no existe un objetivo de entrega, vuelva a un defecto seguro.
+- **交接日志。**Cada contacto escrito contiene la fuente de inteligencia, el objetivo de inteligencia, el evento de seguimiento de la siguiente imagen.
+- **上下文转移规则。**Decide transferir la historia completa, recientemente, o también resumen.
+- **交接防护机制。**Se debe reconocer la conexión de un equipo de trabajo con diferentes herramientas, de lo contrario se puede introducir una conexión de trabajo con otros equipos de trabajo con otros equipos de trabajo.
+- **循环检测。**Dos cuerpos inteligentes que vuelven a comunicarse son fallos habituales; con el simple reciente K siguiente ciclo de inspección de inspección.
+- **兜底智能体。**目標不存在時, 回到安全默认智能体──
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`Confirme que el agente activo de la segunda vuelta es el reembolso.
-2. Añadir una regla de detección de bucle: si los mismos dos agentes han entregado 3 veces seguidas, forzar una salida. Diseñar el fallback.
-3. Lea los documentos de OpenAI Agents SDK sobre filtros de entrega. Implemente una versión de "resumen en entrega": el agente saliente comprime el contexto a un resumen de bala antes de que el agente entrante se haga cargo.
-4. Comparar la entrega de Swarm con un selector de GroupChatManager. ¿Qué patrón empeora la inyección rápida, y por qué?
-5. Lea el libro de cocina de los "Swarm" (https://developers.openai.com/cookbook/examples/orchestrating_agentsIdentificar una decisión explícita de diseño que Swarm hace que OpenAI Agents SDK cambiado o mantenido.
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`, distribuir a los cuerpos inteligentes de devolución, confirmar la segunda ronda de actividad de cuerpos inteligentes de devolución.
+2. 增加循环检测规则: Con los dos cuerpos inteligentes连连交 3 times就强制退出, diseño底行为──
+3. 阅读 OpenAI Agents SDK 交接过器文档──实现交接时摘要:移交方先把上下文压缩为要点摘要,再让接收方接管──
+4. Comparar con Swarm 交接与 GroupChatManager 选择器── ¿qué tipo de modalidad hace que los comentarios se injesen más seriamente, por qué?
+5. 阅读 Swarm示例指南(https://developers.openai.com/cookbook/examples/orchestrating_agents），指出OpenAI Agents SDK  modificar o conservar un proyecto definido Swarm  diseño de decisiones。
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Routine | "The agent prompt" | System prompt + tool list. Defines role and available handoffs. |
-| Handoff | "Transfer to another agent" | A tool the active agent can call that returns a new Agent. The runtime switches active agent. |
-| Stateless | "No memory between runs" | Swarm does not persist anything; memory is the caller's responsibility. |
-| Active agent | "Who's speaking now" | The agent currently holding the conversation. Handoff changes this. |
-| Context transfer | "What moves on handoff" | Policy for what history the incoming agent sees: full, last N, or summarized. |
-| Handoff loop | "Agents ping-pong" | Failure mode where two agents keep handing back to each other. |
-| OpenAI Agents SDK | "Production Swarm" | March 2025 successor; adds sessions, guardrails, tracing on top of the handoff primitive. |
-| Handoff filter | "Gate on transfer" | SDK feature to inspect and modify context at the handoff boundary. |
+| 例程（Routine） | “智能体提示词” | 系统提示词 + 工具列表，定义角色和可用交接。 |
+| 交接（Handoff） | “转给另一个智能体” | 活动智能体可调用、返回新 Agent 的工具，运行时切换活动智能体。 |
+| 无状态（Stateless） | “运行间没有记忆” | Swarm 不持久化任何内容，记忆由调用者负责。 |
+| 活动智能体（Active agent） | “现在谁在说” | 当前持有对话的智能体，交接改变它。 |
+| 上下文转移（Context transfer） | “交接带走什么” | 接收智能体可见历史的策略：完整、最近 N 条或摘要。 |
+| 交接循环（Handoff loop） | “智能体来回推” | 两个智能体不断交回彼此的故障模式。 |
+| OpenAI Agents SDK | “生产级 Swarm” | 2025 年 3 月继任者，在交接原语之上增加会话、防护、追踪。 |
+| 交接过滤器（Handoff filter） | “转移关卡” | SDK 在交接边界检查和修改上下文的功能。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [OpenAI cookbook — Orchestrating Agents: Routines and Handoffs](https://developers.openai.com/cookbook/examples/orchestrating_agents) la articulación de referencia
-- [OpenAI Swarm repo](https://github.com/openai/swarm) la aplicación original, conservada como referencia conceptual
-- [OpenAI Agents SDK docs](https://openai.github.io/openai-agents-python/) sucesor de producción con sesiones y seguimiento
-- [Anthropic handoff-in-Claude notes](https://docs.anthropic.com/en/docs/claude-code) cómo los subagentes de código claude utilizan un patrón similar a la entrega a través de `Task`
+- [OpenAI 示例指南：编排智能体，例程与交接（Orchestrating Agents: Routines and Handoffs）](https://developers.openai.com/cookbook/examples/orchestrating_agents): en referencia a la exposición
+- [OpenAI Swarm 仓库（repo）](https://github.com/openai/swarm): conservación de conceptos referencia de la realización original
+- [OpenAI Agents SDK 文档（docs）](https://openai.github.io/openai-agents-python/): proporcionar conversaciones y seguimiento de los sucesores de producción
+- [Anthropic Claude 交接说明（handoff-in-Claude notes）](https://docs.anthropic.com/en/docs/claude-code)Claude Código 子智能体 Cómo pasar `Task`Usar el mismo modo de comunicación
