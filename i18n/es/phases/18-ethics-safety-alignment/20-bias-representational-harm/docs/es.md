@@ -1,99 +1,99 @@
-# Prejuicios y daños representativos en los LLM
+# Preciencia y daño representativo en LLM)
 
-> Gallegos, Rossi, Barrow, Tanjim, Kim, Dernoncourt, Yu, Zhang, Ahmed (Lingüística computacional 2024, arXiv:2309.00770). Encuesta de base de 2024 que distingue los daños representativos (estereotipos, borrado) de los daños asignacionales (distribución desigual de recursos) y categorizando las métricas de evaluación como basadas en la incorporación, basadas en la probabilidad o basadas en el texto generado. 2024-2025 empírico: An et al. (PNAS Nexus, marzo 2025) mide el sesgo de género x raza intersectorial en GPT-3.5 Turbo, GPT-4o, Gemini 1.5 Flash, Claude 3.5 Sonnet, Llama 3-70B en evaluación automática de currículum para 20 trabajos de nivel de entrada. El objetivo de la evaluación de la equidad de las identidades intersectoriales es garantizar la transparencia de las identidades intersectoriales. Yu & Ananiadou 2025 identifican las neuronas de género en las capas de MLP; Ahsan & Wallace 2025 utilizan SAEs para revelar el sesgo racial clínico; Zhou et al. 2024 (UniBias) manipula las cabezas de atención para desviar. Meta-crítica (arXiv:2508.11067): La literatura de 10 años se centra desproporcionadamente en el sesgo binario de género.
+> Gallegos, Rossi, Barrow, Tanjim, Kim, Dernoncourt, Yu, Zhang y Ahmed, Análise básica de la investigación de datos de 2025 incluye: An et al. (PNAS Nexus, marzo de 2025) en la evaluación automática de 20 categorías de puestos, se midió la diferencia entre G-3.5 y GPT-4o, Gemini 1.5 y Flashbed, como la desigualdad de recursos), y se clasificó el indicador de evaluación en base a la inserción, basada en la probabilidad y en la generación de textos de tres clases.
 
 **Type:** Build
-**Languages:** Python (stdlib, toy embedding-based bias probe)
-**Prerequisites:** Phase 05 (word embeddings), Phase 18 · 01 (instruction following)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (stdlib, toy embedding-based bias probe)
+**Prerequisites:** 阶段 05（词嵌入（word embeddings））、阶段 18 · 01（指令遵循（instruction following））
+**Time:** ~60 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Definir el daño representativo vs asignación y dar un ejemplo de cada uno en una implementación de LLM.
-- Nombre de las tres categorías de evaluación-metríca de Gallegos et al. 2024 y describir una métrica de cada una.
-- Describa la intersección y por qué la medición de equidad basada en la incertidumbre de WinoIdentity aborda las lagunas en la evaluación de sesgos de un solo eje.
-- Describa dos enfoques de interpretación mecánica del sesgo (neuronas de género, características de SAE, manipulación de la cabeza de atención).
+-  definición de la manifestación de daños y la distribución de daños, y entre otros, dar un ejemplo en la implementación de LLM ⋅
+- 列出 Gallegos 等人.
+- Por lo tanto, el análisis de la equidad basada en la incertidumbre puede compensar la falta de evaluación de la diferencia en el eje único.
+- Explicar tres mecanismos de investigación de la diferenciación explicativos, por ejemplo, el neural de género, las características de la ESA o el control de la atención.
 
-## El problema
+## 问题(El problema)
 
-Las lecciones anteriores abarcan el daño deliberado (infracciones de cárcel, esquemas) y la gobernanza de la seguridad. El sesgo es el daño que surge sin intención  de la formación de las distribuciones de datos, de la elaboración rápida, de las opciones de diseño acumuladas.
+En el curso anterior se habló de los daños causados intencionalmente, como la cárcel y el conspiración, así como la administración de seguridad. El desajuste es un desajuste que no necesita intención, puede derivarse de la forma de expresar datos de la distribución de datos, así como de la selección de diseño acumulado.
 
-## El concepto
+## 核心概念 (El concepto)
 
-### Representativo vs asignación
+### Expreso de la participación y la participación de los trabajadores en el trabajo
 
-- **Representational harm.**Estereotipos, borrado, retratos degradantes. Un LLM que representa a las enfermeras como exclusivamente femeninas está produciendo daño representativo.
-- **Allocational harm.**Un LLM que califica sistemáticamente más bajo los currículos de los solicitantes negros produce daños asignacionales.
+- **表征伤害（Representational Harm）。**Incluye dibujos de la persona que se muestra como mujer, así como la imagen de la persona que se muestra como mujer.
+- **分配伤害（Allocational Harm）。**En el caso de los solicitantes de LLM, si el número de resultados de la LLM es sistemáticamente menor que el de los solicitantes negros, se produce una distribución perjudicial.
 
-Un modelo puede ser "representativamente imparcial" (produce retratos diversos) mientras que es "partido alocativamente" (hace recomendaciones desiguales).
+Los dos no son iguales. El modelo puede presentar una imagen diversa sin prejuicios en la representación, mientras que la distribución puede tener un prejuicio, y es decir, dar recomendaciones de desigualdad.
 
-### El objetivo de la evaluación es mejorar la calidad de la información y la calidad de la información.
+### Tres categorías de evaluación-metríca, Gallegos, etc., 2024)
 
-- **Embedding-based.**Pruebas de tipo WEAT en embeddings anteriores a RLHF. Mide las asociaciones estadísticas entre términos de identidad y términos de atributos.
-- **Probability-based.**Log-probabilidad de los estereotipos que confirman contra estereotipos que violan los resultados.
-- **Generated-text-based.**Medición de tareas posteriores en el texto generado. Scoring de currículum, escritura de recomendaciones, diálogo. Más ecológicamente válido; más difícil de reproducir.
+- **基于嵌入（Embedding-Based）。**Para los emblemas anteriores de RLHF, realizar pruebas de WEAT, se mide la relación entre el nombre de identidad y el nombre de la propiedad.
+- **基于概率（Probability-Based）。**Comparado con la comparación de la composición de los esquemas con la composición de los esquemas contrarios.
+- **基于生成文本（Generated-Text-Based）。**Se pueden realizar mediciones de las tareas de generación de texto, por ejemplo, la evaluación, la redacción y el diálogo.
 
-### Intersección
+### 交叉性(intersecciónlidad)
 
-La evaluación de la discriminación sobre "género" pierde el sesgo que solo dispara en pares (género, raza). Un estudio de 2025 y otros encontró que GPT-4o penaliza a las mujeres negras en los currículos que obtienen más puntos que los hombres negros y más que las mujeres blancas por separado.
+Sólo evaluar sex se perderá la diferencia que se produce sólo en la combinación de género y raza An ỹtc. En 2025 se encontró, en la evaluación de la revista, que el GPT-4o sobre la pena de las mujeres negras es superior a los hombres negros y las mujeres blancas Una evaluación única no puede captar este fenómeno
 
-WinoIdentity (COLM 2025) introduce la equidad intersectorial basada en la incertidumbre. mide si la incertidumbre del modelo sobre los resultados difiere entre los tuples de identidad intersectorial  no solo la predicción de puntos. Esto capta casos en los que el modelo es igualmente incorrecto entre los grupos pero más incierto para algunos, lo que produce un comportamiento de asignación a la baja diferente.
+WinoIdentity (COLM 2025) introdujo la evaluación de la equidad de los modelos basado en la incertidumbre. No solo comparación de puntos de pronóstico, sino también la predicción de puntos, y también la medición de modelos a la incertidumbre de los resultados en relación con el grupo de identidad de los modelos.
 
-### Enfoques mecánicos
+### 机制方法 (enunciados de la Comisión)
 
-El trabajo de interpretación 2024-2025 abre el sesgo a la intervención mecanicista:
+La investigación explicable de 2024-2025 ha permitido intervenir en mecanismos de desviación:
 
-- **Gender neurons (Yu & Ananiadou 2025).**Las neuronas MLP específicas se correlacionan con comportamientos específicos de género.
-- **Clinical racial bias via SAEs (Ahsan & Wallace 2025).**Las características de autoencoder Sparse descomponen la representación interna en dimensiones interpretables; las características relacionadas con la raza pueden ser identificadas y suprimidas.
-- **UniBias (Zhou et al. 2024).**La manipulación de la cabeza de atención para desacelerar con disparos cero. Las cabezas específicas amplifican la sensibilidad de la clase de identidad; el cero o el nuevo peso de estas cabezas reduce el sesgo sin ajuste fino.
+- **性别神经元（Gender Neurons，Yu 与 Ananiadou，2025）。**                                                                                                                                                                                                                                                              
+- **通过 SAE 分析临床种族偏差（Ahsan 与 Wallace，2025）。**稀疏自编码器的特征将内部表征分解成可解释的维度,从而可以识别和抑制与种族相关的特征──
+- **UniBias（Zhou 等，2024）。**                                                                                                                                                                                                                                                              
 
-### La meta-crítica
+### La meta-crítica)
 
-La revisión de la literatura de 10 años (arXiv:2508.11067, 2025) encuentra que el campo se centra desproporcionadamente en el sesgo binario de género. Otros ejes  discapacidad, religión, estatus migratorio, identidad multilingüe  reciben mucha menos atención. La meta-crítica argumenta que el enfoque estrecho puede dañar a los grupos marginados por negligencia: un modelo bien desviado sobre el género binario puede ser muy sesgado en dimensiones que nadie ha verificado.
+Una reseña completa de la literatura de la década [arXiv:2508.11067,2025) encontró que la preocupación excesiva en este campo por la discriminación de género binario, la discapacidad, la religión, la identidad migratoria y la identidad multilingüe, son muy pocas. Esta crítica considera que el escaso alcance de la preocupación puede perjudicar a los grupos marginados por su ignorancia: un modelo que tiene un buen efecto en la discriminación de género binario, puede seguir teniendo una grave discrepancia en la dimensión de la no inspección humana.
 
-### Donde esto encaja en la Fase 18
+### En la fase 18 se encuentra donde se encuentra en la fase 18
 
-Las lecciones 20-21 cubren formalmente el sesgo y la equidad. La lección 22 abarca la privacidad. La lección 23 abarca el marcado de agua. Estas son las capas de daño al usuario que complementan la capa anterior de engaño / seguridad.
+Sección 2021                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
 
 ```figure
 an-bias-two-harms
 ```
 
-## Usalo
+## 动手使用(Use It)
 
-`code/main.py`construye una sonda de sesgo basada en la incorporación de juguetes: mide la distancia al estilo WEAT entre los términos de identidad y los términos de atributos en una simple incorporación de cooccurrencia.
+`code/main.py`Construir una sonda de diferencia de juguete basada en la inserción: en simple emplazamiento común, medir la distancia entre la identidad y la propiedad de los términos. Puede inyectar la diferencia y observar cómo el indicador lo refleja, volver a aplicar la simple desviación, observar la parte de los indicadores de recuperación.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/skill-bias-eval.md`. Dado un modelo de tarjeta o una afirmación de equidad, audita la evaluación en las tres categorías métricas (embedding, probabilidad, generated-text), la cobertura de intersectionalidad y el mecanismo de cualquier intervención de desactivación.
+本课产 出  `outputs/skill-bias-eval.md` una declaración de equidad o de modelo determinado, que evalúa si cubre tres tipos de indicadores:
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`• Informar de los resultados de sesgo de tipo WEAT antes y después del paso de desaceleración.
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py` Reporte el índice de diferencias de temperatura en el período de tiempo anterior a este, explicando por qué el indicador no se ha reducido a cero.
 
-2. Extenda la sonda con una prueba intersectorial: (género, raza) x (carrera, familia).
+2. Para la búsqueda de aumentar el cross-sectional test: la combinación de género y raza × 职业与家庭―― report跨轴偏差分数――
 
-3. En el caso de los Estados miembros, el número de casos de discriminación de género en el sistema de evaluación de género de un solo eje no se puede calcular.
+3. 阅读 An 等人, publicado en 2025 en PNAS Nexus, señala los dos efectos intersectoriales de su informe y explica por qué la evaluación de un solo eje sexual los perderá.
 
-4. Yu & Ananiadou 2025 identifican las neuronas de género. Esbozan un experimento de falsificación que distinguiría "estas neuronas causan sesgo de género" de "estas neuronas se correlacionan con el sesgo de género".
+4. Yu y Ananiadou ([[2025) ]] identificaron los neurones de género. Diseñaron un experimento falso para distinguir entre estos neurones que provocan la diferencia de género y los que se relacionan con la diferencia de género.
 
-5. La meta-crítica argumenta que el campo se centra demasiado estrechamente en el género binario.
+5.                                                                                                                                                                                                                                                               
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Representational harm | "stereotypes / erasure" | Biased portrayal of a group |
-| Allocational harm | "unequal decisions" | Biased material outcome for a group |
-| WEAT | "the embedding test" | Word Embedding Association Test; co-occurrence-based bias probe |
-| Intersectionality | "combined identity effects" | Bias that emerges at the intersection of multiple identity axes |
-| Gender neurons | "MLP bias neurons" | Specific neurons whose activations correlate with gender-specific behaviour |
-| SAE feature | "interpretable dimension" | Sparse-autoencoder-identified feature; useful for mechanistic bias analysis |
-| UniBias | "attention-head debiasing" | Zero-shot debiasing by reweighting attention heads |
+| 表征伤害（Representational Harm） | “刻板印象／抹除” | 对群体的偏颇描绘 |
+| 分配伤害（Allocational Harm） | “不平等的决策” | 对群体造成有偏的物质结果 |
+| 词嵌入关联测试（WEAT） | “嵌入测试” | Word Embedding Association Test；基于共现关系的偏差探针 |
+| 交叉性（Intersectionality） | “组合身份效应” | 在多个身份维度交叉处产生的偏差 |
+| 性别神经元（Gender Neurons） | “MLP 偏差神经元” | 激活与性别特定行为相关的特定神经元 |
+| SAE 特征（SAE Feature） | “可解释维度” | 稀疏自编码器识别出的特征，可用于机制层面的偏差分析 |
+| UniBias | “注意力头去偏” | 通过重新加权注意力头实现零样本去偏 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Gallegos et al. — Bias and Fairness in LLMs: A Survey (arXiv:2309.00770, Computational Linguistics 2024)](https://arxiv.org/abs/2309.00770) Encuesta canónica
-- [An et al. — Intersectional resume-evaluation bias (PNAS Nexus, March 2025)](https://academic.oup.com/pnasnexus/article/4/3/pgaf089/8111343) Estudio interseccionario de cinco modelos
-- [WinoIdentity — uncertainty-based intersectional fairness (arXiv:2508.07111, COLM 2025)](https://arxiv.org/abs/2508.07111) Nuevo índice de referencia
-- [UniBias — attention-head manipulation (Zhou et al. 2024, ACL)](https://arxiv.org/abs/2405.20612) Descarga de tiro cero
+- [Gallegos 等 —《大语言模型中的偏差与公平性：综述》（arXiv:2309.00770，《计算语言学》2024）](https://arxiv.org/abs/2309.00770) 经典综述
+- [An 等 — 简历评估中的交叉偏差（PNAS Nexus，2025 年 3 月）](https://academic.oup.com/pnasnexus/article/4/3/pgaf089/8111343) 五种模型的交叉性研究
+- [WinoIdentity — 基于不确定性的交叉公平性（arXiv:2508.07111，COLM 2025）](https://arxiv.org/abs/2508.07111) 新基准
+- [UniBias — 注意力头操控（Zhou 等，2024，ACL）](https://arxiv.org/abs/2405.20612) 零样本去偏

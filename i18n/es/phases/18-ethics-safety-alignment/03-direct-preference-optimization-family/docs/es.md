@@ -1,169 +1,171 @@
-# La familia de optimización de preferencias directas
+# 直接偏好优化系列(La familia de optimización de preferencias directas)
 
-> Rafaelov y otros. (2023) mostró que el óptimo de RLHF tiene una forma cerrada en términos de datos de preferencias, por lo que puede saltarse el modelo de recompensa explícito y optimizar la política directamente. Esa visión dio lugar a una familia  IPO, KTO, SimPO, ORPO, BPO  cada uno fijando un modo de falla de DPO. En 2026, los algoritmos de alineación directa envían más carreras fronterizas después del entrenamiento que PPO. Pero la curva de optimización excesiva de la Lección 2 sigue siendo aplicable: los DAA no escapan de Goodhart, simplemente se mueven donde muerde.
+> Rafailov et al. (en 2023) demostró que la mejor solución de RLHF puede utilizar datos preferenciales para expresar en forma cerrada, por lo que se puede saltar el modelo de recompensa evidente, estrategias de optimización directa. Esta visión se deriva de una serie de métodos como IPO, KTO, SimPO, ORPO y BPO, cada método se recupera de un modelo de DPO fallido. En 2026, la adopción de algoritmos de alignación directa (DAA) del modelo frontal se ha convertido en una tarea de PPO. Pero la curva de optimización excesivamente elevada de la segunda clase sigue siendo aplicable: DAA no puede salir de la situación de la antigüedad de Hart Goodh), simplemente cambió la posición en que ocurre.
 
 **Type:** Learn
-**Languages:** Python (stdlib, six-variant preference-loss comparator)
-**Prerequisites:** Phase 18 · 01 (InstructGPT), Phase 18 · 02 (Reward hacking), Phase 10 · 08 (DPO basics)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib, six-variant preference-loss comparator), TypeScript
+**Prerequisites:** 阶段 18 · 01（InstructGPT）、阶段 18 · 02（奖励投机（Reward hacking））、阶段 10 · 08（直接偏好优化基础（DPO basics））
+**Time:** ~75 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Derivar el formulario cerrado de DPO del RLHF-with-KL óptimo.
-- Indique el modo de falla de cada una de las correcciones de IPO, KTO, SimPO, ORPO y BPO en DPO.
-- Distinguir entre "la brecha implícita de recompensa" y "la fuerza de preferencia" y explicar por qué importa el mapeo de identidad de la OPI.
-- Explica por qué Rafailov et al. (NeurIPS 2024) demuestra que los DAA se optimizan demasiado a pesar de no tener RM explícita.
+- Desde la RLHF de KL 约束 最优解推导 DPO de forma cerrada.
+- Explicar el IPO, KTO, SimPO, ORPO y BPO, reparando el modo de funcionamiento de DPO.
+- 区分隐式奖励差距 (distancia de recompensa implícita) 与偏好强度 (preferencia de la fuerza) ,并解释 IPO 恒等映射 (mapping de la identidad) 为什么重要──
+- 解释 Rafailov 等人(NeurIPS 2024) ¿Por qué prueba que, incluso sin un modelo de recompensa evidente, la DAA  seguirá optimizando en exceso―
 
-## El problema
+## 问题(El problema)
 
-El objetivo del RLHF (lección 1):
+Sector de la educación en el campo de la educación en la educación en el campo de la educación en el campo de la educación en el campo de la educación en el campo de la educación en el campo de la educación en el campo de la educación en el campo de la educación en el campo de la educación en el campo de la educación en el campo de la educación en el campo de la educación en el campo de la educación en el campo de la educación en el campo de la educación en el campo de la educación en el campo de la educación en el campo de la educación en el campo de la educación en el campo de la educación en el campo de la educación en el campo de la educación en el campo de la educación en el campo de la educación en el campo de la educación en el campo de la educación en el campo de la educación en el campo de la educación en la educación en el campo de la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en la educación en
 
-```
-max_pi E_{x,y~pi} [ r(x, y) ] - beta * KL(pi || pi_ref)
-```
-
-tiene un óptimo conocido:
-
-```
-pi*(y|x) = (1/Z(x)) * pi_ref(y|x) * exp(r(x, y) / beta)
+```math
+\max_{\pi} \; \mathbb{E}_{x, y \sim \pi} \big[ r(x, y) \big] - \beta \, \mathrm{KL}(\pi \,\|\, \pi_{\text{ref}})
 ```
 
-Así que la recompensa se define implícitamente por la relación entre la política óptima y la referencia:
+具有已知的最优解:
 
-```
-r(x, y) = beta * log(pi*(y|x) / pi_ref(y|x)) + beta * log Z(x)
-```
-
-Substituir esto en la probabilidad de preferencia Bradley-Terry y la función de partición `Z(x)`cancela porque depende sólo de`x`. Lo que queda es una pérdida en los parámetros de la política solamente  no se necesita un modelo de recompensa.
-
-La arrugas: la derivación asume que el óptimo es alcanzable, los datos de preferencias son en distribución y la política de referencia es el anclaje de modo verdadero. Ninguno de estos se mantiene exactamente.
-
-## El concepto
-
-### DPO (Rafailov y otros, 2023)
-
-```
-L_DPO = -log sigmoid(
-  beta * log(pi(y_w | x) / pi_ref(y_w | x))
-  - beta * log(pi(y_l | x) / pi_ref(y_l | x))
-)
+```math
+\pi^*(y \mid x) = \frac{1}{Z(x)} \, \pi_{\text{ref}}(y \mid x) \exp\!\left(\frac{r(x, y)}{\beta}\right)
 ```
 
-¿Qué puede salir mal?
+Por lo tanto, los premios pueden ser definidos en forma oculta por las mejores estrategias y las estrategias de referencia:
 
-- La brecha implícita de recompensas `beta * (log(pi/pi_ref)_w - log(pi/pi_ref)_l)`Una pequeña preferencia puede producir una brecha arbitrariamente grande.
-- El disco de pérdida selecciona y rechaza las pruebas de registro en direcciones opuestas. Puede empujar la prueba de registro absoluta elegida hacia abajo siempre que la rechazada caiga más rápido. Este es el fenómeno de la respuesta elegida degradada.
-- Las preferencias fuera de distribución (par raro raro vs par raro raro) producen recompensas implícitas arbitrarias.
-
-### El mercado de la inversión se ha convertido en un mercado de inversión.
-
-La optimización de preferencias de identidad reemplaza el log-sigmoid con un mapeo de identidad en la probabilidad de preferencias. La pérdida se convierte en un error cuadrado en un objetivo limitado:
-
-```
-L_IPO = (log(pi(y_w | x) / pi_ref(y_w | x)) - log(pi(y_l | x) / pi_ref(y_l | x)) - 1/(2 beta))^2
+```math
+r(x, y) = \beta \log \frac{\pi^*(y \mid x)}{\pi_{\text{ref}}(y \mid x)} + \beta \log Z(x)
 ```
 
-El margen está limitado por `1/(2 beta)`La fuerza de preferencia y la brecha implícita de recompensa son proporcionales.
+Lo dará a Bradley-Terry 偏像然后, función de división`Z(x)`Será eliminado, porque sólo depende de`x`¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡¡
 
-### KTO (Ethayarajh et al., 2024)
+El problema es que la hipótesis de la teoría de la preferencia se encuentra en la distribución, y la estrategia de referencia es un modelo real. Estas hipótesis no pueden ser completamente validas.
 
-La optimización Kahneman-Tversky elimina completamente la estructura pareja. Dado una salida única etiquetada y una señal binaria "deseable" o "indeseable", se asigna a una utilidad de teoría de prospectos:
+## 概念(El concepto)
 
-```
-v(x, y) = sigma(beta * log(pi(y|x) / pi_ref(y|x)) - z_ref)
-```
+### 直接偏好优化(DPO, Rafaelov etc., 2023)
 
-El beneficio: puede utilizar datos sin pareja, que es mucho más abundante.
-
-### SimPO (Meng et al., 2024)
-
-Optimización de preferencias sencillas alinea la señal de entrenamiento con la generación. Eliminar la política de referencia por completo y normalizar la probabilidad de registro por longitud:
-
-```
-L_SimPO = -log sigmoid(
-  (beta / |y_w|) * log pi(y_w | x)
-  - (beta / |y_l|) * log pi(y_l | x)
-  - gamma
-)
+```math
+L_{\text{DPO}} = -\log \sigma\!\left(
+  \beta \log \frac{\pi(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)}
+  - \beta \log \frac{\pi(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}
+\right)
 ```
 
-con un margen `gamma`La normalización de longitud elimina el incentivo para explotar el modo de falla de la longitud-bias del DPO (más largo `y_w`da una brecha mayor de registro-prob por construcción).
+Puede surgir un problema:
 
-### ORPO (Hong et al., 2024)
+- 隐式奖励差                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        `beta * (log(pi/pi_ref)_w - log(pi/pi_ref)_l)`没有上界──微小的偏好也可能产生任意大的差距──
+- 损失会推动被选回答与被拒回答的对对数概率朝相反方向变化──只要被拒回答下降更快,被选回答的绝对对数概率也可以被压低──这是被选回答退化 (degradación) fenómeno──
+- Las dos respuestas en el marco de la estrategia de referencia son muy raras.
 
-Optimización de preferencias de probabilidades-ratio añade un término de preferencia a la probabilidad de registro negativo de SFT estándar:
+### 恒等偏好优化 (IPO, Azar, etc.)
 
+恒等偏好优化 (恒等偏好优化) 恒等映射的偏好概率的替代数 sigmoid――损失变为针对有界目标的平方误差:
+
+```math
+L_{\text{IPO}} = \left( \log \frac{\pi(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \log \frac{\pi(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)} - \frac{1}{2\beta} \right)^2
 ```
-L_ORPO = L_NLL(y_w) + lambda * L_OR
-L_OR = -log sigmoid(log(odds(y_w) / odds(y_l)))
+
+间隔受 `1/(2 beta)`限度── la diferencia entre la intensidad de preferencia y la recompensa oculta es la misma, no se expande ilimitadamente―
+
+### 卡尼曼特沃斯基优化(KTO,Ethayarajh etc,2024)
+
+卡尼曼特沃斯基优化 (Kahneman-Tversky Optimization) completamente abandonado a la estructura, dado un solo señal de salida marcada, así como el segundo señal de la expectativa, se proyecta a la teoría de perspectivas (Prospect theory)
+
+```math
+v(x, y) = \sigma\!\left(\beta \log \frac{\pi(y \mid x)}{\pi_{\text{ref}}(y \mid x)} - z_{\text{ref}}\right)
 ```
 
-No hay política de referencia  el término SFT es el regulador. Entrenamiento en una sola etapa desde el modelo base al modelo alineado. No hay punto de control separado SFT.
+Profita y pérdida de la adopción de diferentes pesos, Profitación de pérdida de peso Profitación de la adopción de diferentes pesos, Profitación de pérdida Profitación de la adopción de diferentes pesos, Profitación de pérdida Profitación de la adopción de diferentes pesos, Profitación de pérdida Profitación de la adopción de diferentes pesos, Profitación de pérdida Profitación de pérdida Profitación de la adopción de una cantidad de datos no comparados mucho más rica 
 
-### BPO (envía ICLR 2026 OpenReview id=b97EwMUWu7)
+### 简单偏好优化(SimPO,Meng etc,2024)
 
-Identifica el problema de respuestas elegidas degradadas: DPO conserva el ranking `y_w > y_l`Pero el log-prob absoluto de `y_w`BPO añade una corrección de línea única que penaliza los movimientos hacia abajo en la respuesta elegida.
+简单偏好优化(Simple Preference Optimization) hace que el entrenamiento de señales coincida con el proceso de generación.
 
-### El resultado universal: los DAA siguen optimizando demasiado
+```math
+L_{\text{SimPO}} = -\log \sigma\!\left(
+  \frac{\beta}{|y_w|} \log \pi(y_w \mid x)
+  - \frac{\beta}{|y_l|} \log \pi(y_l \mid x)
+  - \gamma
+\right)
+```
 
-Rafailov et al. "Leyes de escala para la sobreoptimización de modelos de recompensas en algoritmos de alineación directa" (NeurIPS 2024) entrenó políticas con DPO, IPO, SLiC en múltiples conjuntos de datos en los presupuestos de KL. Las curvas oro-recompensa-vs.KL tienen la misma forma Gao et al. Pico y colapso.
+Entre ellos el uso de espacios`gamma`保持稳定──长度归结消除了利用DPO 长度偏差失效模式的动机; según el modo de construcción,更长的 `y_w`El resultado de la investigación fue un aumento de la probabilidad de la diferenciación entre los números.
 
-Los DAA no escapan a Goodhart. Cambian la superficie donde se muerde de "modelo de recompensa sobre-optimizado" a "ratio de política de referencia sobre-optimizado".
+### 优势比偏好优化(ORPO,Hong etc., 2024)
 
-### Elegir entre ellos (2026)
+优势比偏好优化 (Odds-Ratio Preference Optimization) en el estándar de SFT 负对数似然 (Negativo log-probabilidad)
 
-- Si tiene datos de preferencias en parejas grandes: DPO con beta conservadora, SimPO si es evidente el sesgo de longitud.
-- Si tiene comentarios binarios sin pareja: KTO.
-- Si quieres un oleoducto de una sola etapa de un modelo base: ORPO.
-- Si ves registros degradados de registro elegidos en registros de DPO: BPO.
-- Si las preferencias varían mucho y el DPO es saturante: IPO.
+```math
+\begin{aligned}
+L_{\text{ORPO}} &= L_{\text{NLL}}(y_w) + \lambda L_{\text{OR}} \\
+L_{\text{OR}} &= -\log \sigma\!\left(\log \frac{\text{odds}(y_w)}{\text{odds}(y_l)}\right)
+\end{aligned}
+```
 
-Cada laboratorio ejecuta los cinco en una batería y elige el ganador por tarea. No hay razón para que el óptimo sea el mismo para el razonamiento matemático y la seguridad.
+No utiliza estrategias de referencia, sino que se utiliza en SFT 项充当正规化项── entrenamiento sólo necesita una etapa, para poder obtener un modelo de base en un modelo de referencia, no necesita un SFT 检查点 (checkpoint) 
+
+### 行为保持优化(BPO,ICLR 2026 投稿,OpenReview id=b97EwMUWu7)
+
+El método señala que los candidatos han respondido a la pregunta de la reversión:`y_w > y_l`Pero ...`y_w`La probabilidad absoluta de número de probabilidades puede bajar. El comportamiento mantenerse optimizado (BPO) se unió a una línea de enmienda, en el informe de trabajo, en el trabajo de cálculo matemático de Llama-3.1-8B-Instruct, la tasa de precisión aumentó +10.1% en comparación con el DPO.
+
+### 普遍结论:DAA 仍会过度优化 (El resultado universal: los DAA todavía se optimizan demasiado)
+
+Rafailov y otros  direct对齐算法中奖励模型过度优化缩定律(Leyes de escalado para la sobreoptimización del modelo de recompensa en los algoritmos de alineación directa,NeurIPS 2024) en varios conjuntos de datos y bajo diferentes presupuestos de KL, utilizando estrategias de entrenamiento DPO、IPO、SLiC。 El premio de oro estándar se fija con la curva de cambio de KL, al igual que la curva de Gao y otros, antes de alcanzar el máximo valor de la recaída de la forma―. Durante el entrenamiento, los incentivos invisibles buscan una distribución de muestras; KL 正则无法稳定这一过程下来──
+
+DAA  no puede salir de la vieja realidad de la realidad. Simplemente se trata de cambiar el lugar donde ocurren los problemas de un modelo de recompensa por sobre-optimización a un modelo de referencia por sobre-optimización.
+
+### 如何选择(Elegir entre ellos,2026)
+
+- Si hay un gran número de datos de preferencias, utiliza DPO de beta conservado; si la diferencia de longitud es evidente, utiliza SimPO.
+- Si hay un desacoplado de la moneda, utilice KTO.
+- Si quieres que el modelo básico comience a adoptar un solo paso de la línea de flujo, usa ORPO.
+- Si en el diario aparece una probabilidad de que el número de respuestas seleccionadas se desvanezca, use BPO.
+- Si la diferencia de intensidad de preferencia es grande, y el DPO está en tendencia a utilizar la IPO.
+
+Cada laboratorio realizará una serie de pruebas a todos los cinco métodos, y elegirá el mejor método para cada tarea.
 
 ```figure
 dpo-margin
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-`code/main.py`comparar seis pérdidas (DPO, IPO, KTO, SimPO, ORPO, BPO) en un conjunto de datos de preferencias de juguete donde la fuerza de preferencia real varía por pareja. Cada pérdida se optimiza contra la misma muestra de 500 parejas con una pequeña política de softmax.
+`code/main.py`En un conjunto de datos de preferencias de juguetes, se comparan seis pérdidas: DPO, IPO, KTO, Simpo, ORPO y BPO, entre las cuales la intensidad de las preferencias reales varía con el par. Cada pérdida utiliza una estrategia de softmax pequeña, optimizando en la misma 500 a la muestra.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/skill-preference-loss-selector.md`. Dadas las estadísticas de los conjuntos de datos (parados vs. sin par, variables vs. preferencias uniformes, distribución de longitud) y un objetivo (estadios individuales o FFT-then-preferencia), recomendamos una pérdida de preferencias e informamos del modo de falla contra el cual protege.
+本课生成                       `outputs/skill-preference-loss-selector.md` Proponer una pérdida de preferencia y informar sobre el modo de prevenirla.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`. Informar la caída final de registro de prueba elegida para DPO y BPO. BPO debe mantener una probabilidad absoluta elegida más alta  verificar esto.
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`, informe DPO y BPO, el último seleccionado respondió a la menor cantidad de probabilidades de número.
 
-2. Modificar los datos de preferencias para que todos los pares tengan la misma fuerza. ¿Cuál de los seis métodos es más robusto? ¿Cuál degrada? Explique la ventaja de la OPI aquí.
+2.  Modificar los datos de preferencias, para que todos los pares tengan la misma intensidad.
 
-3. Haga que las respuestas rechazadas sean en promedio 2 veces más largas que las elegidas. Sin cambiar nada más, muestre la explotación de longitud del DPO numéricamente y la corrección del SimPO.
+3. 让被拒绝回答的平均长度达到被选中回答的两倍――, en caso de no cambiar otras configuraciones, utilizar valores numéricos para mostrar el uso de DPO para la longitud, así como la corrección de SimPO para este problema―.
 
-4. Rafailov et al. (NeurIPS 2024) afirman que los DAA se optimizan demasiado. Reproduce una versión de un solo punto: la divergencia KL de gráfico elegida-menos-rechazada y observa la sobre-optimización en DPO en beta grande.
+4. Rafailov 等人(NeurIPS 2024) considera que DAA 会过度优化──复现一个单点版本: dibujo seleccionado para responder a la reducción de la negativa de respuesta KL 散度,并观察 beta 较大时 DPO 过度优化──
 
-5. Lea el resumen del documento de BPO (OpenReview b97EwMUWu7).`code/main.py`¿ Qué ?
+5. 阅读 BPO 论文摘要(OpenReview b97EwMUWu7) 』写出 BPO 在 DPO 上添加那一行修正,并与 `code/main.py`El desarrollo nuclear en el medio
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| DPO | "RLHF without a reward model" | Loss derived from the closed-form RLHF optimum; policy parameters only |
-| Implicit reward | "the log-ratio" | `beta * log(pi(y\|x) / pi_ref(y\|x))` — the DPO-implied reward |
-| IPO | "bounded DPO" | Replaces log-sigmoid with identity; implicit reward gap capped by `1/(2 beta)` |
-| KTO | "unpaired DPO" | Prospect-theory utility over single labels with loss aversion |
-| SimPO | "reference-free DPO" | Length-normalized log-likelihood + margin; no reference policy |
-| ORPO | "one-stage DPO" | NLL + odds-ratio preference term; trains from base model in one pass |
-| BPO | "chosen-preserving DPO" | DPO plus a penalty for decreasing the chosen response's absolute log-prob |
-| Degraded Chosen | "chosen goes down" | DPO decreases chosen log-prob so long as rejected falls faster |
-| DAA | "direct alignment algorithm" | Any preference-loss method that skips an explicit RM |
+| 直接偏好优化（DPO） | “没有奖励模型的 RLHF” | 从 RLHF 闭式最优解推导的损失，只涉及策略参数 |
+| 隐式奖励（Implicit reward） | “对数比” | `beta * log(pi(y\|x) / pi_ref(y\|x))`，即 DPO 隐含的奖励 |
+| 恒等偏好优化（IPO） | “有界 DPO” | 用恒等映射替代对数 sigmoid；隐式奖励差距以 `1/(2 beta)` 为上限 |
+| 卡尼曼–特沃斯基优化（KTO） | “非配对 DPO” | 在单个标签上使用带损失厌恶的前景理论效用 |
+| 简单偏好优化（SimPO） | “无参考策略的 DPO” | 长度归一化对数似然加间隔，不使用参考策略 |
+| 优势比偏好优化（ORPO） | “单阶段 DPO” | 负对数似然加优势比偏好项，从基础模型开始一次完成训练 |
+| 行为保持优化（BPO） | “保持被选中回答的 DPO” | 在 DPO 上增加惩罚项，惩罚被选中回答绝对对数概率的下降 |
+| 被选中回答退化（Degraded Chosen） | “被选中的也下降了” | 只要被拒绝回答下降得更快，DPO 就会降低被选中回答的对数概率 |
+| 直接对齐算法（DAA） | “直接对齐算法” | 任何跳过显式奖励模型的偏好损失方法 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Rafailov et al. — Direct Preference Optimization (NeurIPS 2023, arXiv:2305.18290)](https://arxiv.org/abs/2305.18290)
-- [Azar et al. — A General Theoretical Paradigm to Understand Learning from Human Preferences (AISTATS 2024, arXiv:2310.12036)](https://arxiv.org/abs/2310.12036) OPI
-- [Ethayarajh et al. — KTO: Model Alignment as Prospect Theoretic Optimization (arXiv:2402.01306)](https://arxiv.org/abs/2402.01306)
-- [Meng, Xia, Chen — SimPO (NeurIPS 2024, arXiv:2405.14734)](https://arxiv.org/abs/2405.14734)
-- [Hong, Lee, Thorne — ORPO (EMNLP 2024, arXiv:2403.07691)](https://arxiv.org/abs/2403.07691)
-- [BPO — Behavior Preservation Optimization (ICLR 2026 OpenReview b97EwMUWu7)](https://openreview.net/forum?id=b97EwMUWu7)
-- [Rafailov et al. — Scaling Laws for RM Overoptimization in DAAs (NeurIPS 2024, arXiv:2406.02900)](https://arxiv.org/abs/2406.02900)
+- [Rafailov 等：直接偏好优化（Direct Preference Optimization，NeurIPS 2023，arXiv:2305.18290）](https://arxiv.org/abs/2305.18290)
+- [Azar 等：理解从人类偏好中学习的通用理论范式（A General Theoretical Paradigm to Understand Learning from Human Preferences，AISTATS 2024，arXiv:2310.12036）](https://arxiv.org/abs/2310.12036)El proyecto de ley de la Unión Europea
+- [Ethayarajh 等：KTO，将模型对齐视为前景理论优化（KTO: Model Alignment as Prospect Theoretic Optimization，arXiv:2402.01306）](https://arxiv.org/abs/2402.01306)
+- [Meng、Xia、Chen：简单偏好优化（SimPO，NeurIPS 2024，arXiv:2405.14734）](https://arxiv.org/abs/2405.14734)
+- [Hong、Lee、Thorne：优势比偏好优化（ORPO，EMNLP 2024，arXiv:2403.07691）](https://arxiv.org/abs/2403.07691)
+- [BPO：行为保持优化（Behavior Preservation Optimization，ICLR 2026，OpenReview b97EwMUWu7）](https://openreview.net/forum?id=b97EwMUWu7)
+- [Rafailov 等：直接对齐算法中奖励模型过度优化的缩放定律（Scaling Laws for RM Overoptimization in DAAs，NeurIPS 2024，arXiv:2406.02900）](https://arxiv.org/abs/2406.02900)

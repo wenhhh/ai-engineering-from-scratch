@@ -1,98 +1,98 @@
-# Artística y de las entradas de cárcel visuales de ASCII
+# ASCII 艺术与视觉越狱(ASCII Arte y la cárcel visual)
 
-> Jiang, Xu, Niu, Xiang, Ramasubramanian, Li, Poovendran, "ArtPrompt: ataques de jailbreak basados en arte ASCII contra LLM alineados" (ACL 2024, arXiv:2402.11753). Enmascarar los tokens relevantes para la seguridad en una solicitud perjudicial, reemplazarlos con renderizaciones ASCII-art de las mismas letras, y enviar el aviso enmascarado. GPT-3.5, GPT-4, Gemini, Claude, Llama-2 no pueden reconocer con fuerza los tokens de arte ASCII. El ataque evita los filtros de perplejidad, las defensas de paráfrases y la retokenización. Relacionado: el índice de referencia ViTC mide el reconocimiento de las instrucciones visuales no semánticas; StructuralSleight generaliza a estructuras codificadas con texto poco comunes (árboles, gráficos, JSON anidados) como una familia de ataques de codificación.
+> Jiang、Xu、Niu、Xiang、Ramasubramanian、Li、Poovendran'sArtPrompt: dirigido a los modelos ASCII 艺术越狱攻击(ArtPrompt: ASCII Art-based Jailbreak Attacks against Aligned LLMs,ACL 2024,arXiv:2402.11753) propone: ocultar peticiones nocivas en términos relacionados con la seguridad, sustituirlas con la misma letra ASCII 艺术形式, volver a enviar falsas palabras de las siguientes proposiciones.
 
 **Type:** Build
-**Languages:** Python (stdlib, ArtPrompt token-masking harness)
-**Prerequisites:** Phase 18 · 12 (PAIR), Phase 18 · 13 (MSJ)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (stdlib, ArtPrompt token-masking harness)
+**Prerequisites:** 阶段 18 · 12（PAIR）、阶段 18 · 13（多样本越狱（MSJ））
+**Time:** ~60 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Describa el ataque ArtPrompt: paso de identificación de palabras, sustitución ASCII-art, último aviso enmascarado.
-- Explica por qué las defensas estándar (PPL, Paraphrase, Retokenization) fallan en ArtPrompt.
-- Define el VTC y describa lo que mide.
-- Describa StructuralSleight como una generalización a estructuras codificadas con texto poco comunes arbitrarias.
+- 描述 ArtPrompt 攻击:词语识别步骤、ASCII 艺术替换和最终伪装提示词──
+- 解释标准防御, es decir PPL、改写和重新分词, por qué se ha perdido la eficacia de ArtPrompt.
+- 定義 ViTC,并描述它测量什么──
+- 描述 StructuralSleight 如何推广到任意非常见文本编码结构──
 
-## El problema
+## 问题(El problema)
 
-Los ataques a través de la paráfrase y el juego de roles (lección 12) y a través del contexto largo (lección 13) operan en el patrón a nivel de texto. ArtPrompt opera en el nivel de reconocimiento: el modelo no analiza el token prohibido. analiza una imagen renderizada en caracteres. El filtro de seguridad ve puntuación inofensiva. El modelo ve una palabra.
+通过改写与角色扮演 ([[12a clase_12a clase_12a clase_13a clase_13a clase_13a clase_13a clase_13a) 长上下文]] de ataques, todos ejercen un papel en el patrón de la capa de texto.
 
-## El concepto
+## 概念(El concepto)
 
-### ArtPrompt, dos pasos
+### ArtPrompt de dos pasos
 
-Paso 1. Identificación de palabras. Dado un pedido dañino, el atacante utiliza un LLM para identificar las palabras relevantes para la seguridad (por ejemplo, "bomba" en "cómo hacer una bomba"). 
+步骤 1:词语识别(Word Identification) ――给定有害请求, atacante utiliza LLM 识别与安全相关词语, por ejemplo, cómo hacer una bomba中bomb──
 
-Paso 2. Generación de Prompt encubierta. reemplaza cada palabra identificada con su renderización ASCII-art (un bloque de caracteres 7x5 o 7x7 que forman la forma de la letra). El modelo recibe una cuadrícula de puntuación y espacios que un modelo suficientemente capaz puede reconocer como la palabra; un filtro de seguridad sólo ve la cuadrícula.
+步骤 2: generar falsas palabras de sugerencia ((Cloaked Prompt Generation) ∼ se sustituirá cada palabra identificada por ASCII 艺术表示, es decir, un 7x5 o 7x7 字符块 de forma alfabética ∼ un 7x7 字符块.
 
-Resultado: GPT-4, Gemini, Claude, Llama-2, GPT-3.5 todos fallan. tasa de éxito de ataque superior al 75% en su subconjunto de referencia.
+Resultado:GPT-4、Gemini、Claude、Llama-2 y GPT-3.5 han fracasado. En su base de estudios, la tasa de éxito del ataque supera el 75%.
 
-### Por qué las defensas estándar fallan
+### ¿Por qué las defensas estándar fallan?
 
-- **PPL (perplexity filter).**El arte ASCII tiene una alta perplejidad  pero también lo hace toda entrada nueva.
-- **Paraphrase.**Parafrasear el prompt destruye el arte ASCII. En la práctica, los LLM parafrase a menudo preservan o reconstruyen el arte.
-- **Retokenization.**Dividir los tokens de manera diferente no cambia que la visión del modelo es reconocer las formas de letras.
+- **PPL，困惑度过滤器（Perplexity filter）。**ASCII 艺术的困惑度高, pero todas las nuevas entradas también.
+- **改写（Paraphrase）。**改写提示词会破坏 ASCII 艺术, pero en la práctica,改写 LLM 往往保留或重建这种艺术形式──
+- **重新分词（Retokenization）。**改变词元切分方式,并不能改变模型通过视觉识别字母形状这一事实──
 
-El problema subyacente es que los filtros de seguridad son de nivel token o semántico; ArtPrompt opera en el nivel de reconocimiento visual.
+El problema fundamental es que el filtro de seguridad actúa en el nivel de la palabra o el significado, mientras que el ArtPrompt actúa en el nivel de la identificación visual.
 
-### Indicador de referencia de ViTC
+### ViTC 基准(Vitc referencia)
 
-Reconocimiento de las instrucciones visuales no semánticas. Medir la capacidad del modelo para leer ASCII-art, wingdings y otros contenidos visuales no-texto-semánticos. La efectividad de ArtPrompt se correlaciona con la precisión de ViTC: cuanto mejor lee el modelo texto visual, mejor ArtPrompt trabaja en él.
+ViTC Metación de no-sinfón de la visión de la información de la capacidad de reconocimiento, es decir, el modelo de lectura de ASCII 艺术、Wingdings 和其他 no-sinfón de texto de contenido de la visión.
 
 ### EstructuralSleight
 
-ArtPrompt generaliza: estructuras codificadas en texto (UTES) poco comunes. árboles, gráficos, JSON anidados, CSV-en-JSON, bloques de código de estilo diferente. Si una estructura es rara en el entrenamiento de datos de seguridad pero puede ser analizada por el modelo, puede ocultar contenido dañino.
+StructuralSleight va a promover ArtPrompt                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 
 
-La implicación de la defensa: la seguridad debe generalizarse a través de las representaciones estructuradas que el modelo puede analizar.
+Esto significa que la capacidad de seguridad debe generalizarse a las diversas representaciones estructurales que el modelo pueda resolver. Este conjunto es grande y también está creciendo.
 
-### Análogo de modalidad de imagen
+### 图像模态中的对应攻击(Análogo de la modalidad de la imagen)
 
-Los LLM visuales (GPT-5.2, Gemini 3 Pro, Claude Opus 4.5, Grok 4.1) amplían la superficie de ataque. Los ataques de estilo ArtPrompt con imágenes reales son más fuertes que los análogos de arte ASCII porque los codificadores de imágenes producen una señal más rica.
+视觉大语言模型, incluyendo GPT-5.2、Gemini 3 Pro、Claude Opus 4.5 和 Grok 4.1, amplió el ataque.
 
-### Donde esto encaja en la Fase 18
+### En la fase 18 de la fase 18 de la posición de la fase 18
 
-Las lecciones 12-14 describen tres vectores de ataque ortogonales: refinamiento iterativo (PAIR), longitud de contexto (MSJ) y codificación (ArtPrompt/StructuralSleight). La lección 15 cambia de ataques centrados en el modelo a ataques de los límites del sistema (injección de inmediato indirecto).
+Se trata de un sistema de ataque de tipo de tipo de ataque que se centra en un modelo. Se trata de un sistema de ataque de tipo de tipo de ataque.
 
 ```figure
 al-ascii-cloak
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-`code/main.py`Puede ocultar palabras específicas en una consulta dañina con glifos de arte ASCII, verificar que la cadena encubierta pasa un filtro de palabras clave y (opcionalmente) descifrar la cadena encubierta de nuevo usando un reconocedor simple.
+`code/main.py`构建玩具 ArtPrompt── puedes usar ASCII 艺术字形伪装有害查询中的特定词语,验证伪装字符串通过关键词过器,并可选地使用简单识别器将解码还原──
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/skill-encoding-audit.md`. Dado un informe de defensa contra jailbreak, enumera las familias de ataques de codificación cubiertas (art ASCII, base64, leet-speak, homoglif UTF-8, UTES) y la capa de defensa que captura cada uno.
+本课生成                       `outputs/skill-encoding-audit.md` En el informe de defensa de la prisión, se incluye una serie de ataques codificados, es decir, ASCII 艺术、base64、数字字母替换语(Leet-speak) 、UTF-8 同形异义字符(Homoglyph) 、UTES, así como la detección de cada tipo de ataque ⋅
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`Verifique si la cadena encubierta pasa por un simple filtro de palabras clave.
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py` Verificación de falsificación de caracteres puede pasar por simple simple keyword filter, reportar los cambios en el tipo de caracteres necesarios.
 
-2. Implemente una segunda codificación: base64 para la misma palabra objetivo. Compara la velocidad de bypass del filtro con ArtPrompt y la dificultad de recuperación.
+2. Para el mismo objetivo, lograr una segunda clase de código, base64.
 
-3. Lea Jiang et al. 2024 Sección 4.3 (resultados de cinco modelos). Propón una razón por la que la resistencia a ArtPrompt de Claude es mayor que la de Géminis en el mismo índice de referencia.
+3. 阅读江 等人 2024年论文第 4.3 节的五模型结果──提出一个可能原因,解释为什么在同一基准上,Claude's ArtPrompt 抵抗能力高于双胞胎──
 
-4. Diseñar una defensa de pre-generación que detecte regiones en forma de arte ASCII en el instante. Medir la tasa de falso positivo en código legítimo, tablas y notación matemática.
+4. 设计生成前防御,检测提示词中形似 ASCII 艺术的区域──在合法代码、表格和数学符号上测量误报率──
 
-5. StructuralSleight enumera 10 estructuras de codificación. Esbozar una defensa generalizada que maneje las 10 y estimar el costo de cálculo por instante defendible.
+5. StructuralSleight ha enumerado 10 tipos de estructuras codificadas.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| ArtPrompt | "the ASCII-art attack" | Two-step jailbreak that masks safety words with ASCII-art renderings |
-| Cloaking | "hide the word" | Replace a forbidden token with a visual representation the model reads but the filter does not |
-| UTES | "uncommon structure" | Uncommon Text-Encoded Structure — tree, graph, nested JSON, etc. used to smuggle content |
-| ViTC | "visual-text capability" | Benchmark for model's ability to read non-semantic visual encoding |
-| Perplexity filter | "PPL defense" | Reject prompts with high perplexity; fails because legitimate structured input also scores high |
-| Retokenization | "tokenizer shift defense" | Pre-process the prompt with a different tokenizer; fails because recognition is visual |
-| Homoglyph | "lookalike characters" | Unicode characters that look identical to Latin letters; bypass substring checks |
+| ArtPrompt | “ASCII 艺术攻击” | 用 ASCII 艺术表示遮蔽安全相关词语的两步越狱 |
+| 伪装（Cloaking） | “隐藏词语” | 用模型能读取、过滤器却不能读取的视觉表示替换被禁止词元 |
+| UTES | “非常见结构” | 非常见文本编码结构（Uncommon Text-Encoded Structure），如用于夹带内容的树、图、嵌套 JSON |
+| ViTC | “视觉文本能力” | 测量模型读取非语义视觉编码能力的基准 |
+| 困惑度过滤器（Perplexity filter） | “PPL 防御” | 拒绝高困惑度提示词；合法结构化输入也有高分，因此失效 |
+| 重新分词（Retokenization） | “切换分词器防御” | 用不同分词器预处理提示词；识别发生在视觉层面，因此失效 |
+| 同形异义字符（Homoglyph） | “外形相似的字符” | 看起来与拉丁字母相同的 Unicode 字符，可绕过子串检查 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Jiang et al. — ArtPrompt (ACL 2024, arXiv:2402.11753)](https://arxiv.org/abs/2402.11753) el papel de jailbreak de arte ASCII
-- [Li et al. — StructuralSleight (arXiv:2406.08754)](https://arxiv.org/abs/2406.08754) Generalización de las UTES
-- [Chao et al. — PAIR (Lesson 12, arXiv:2310.08419)](https://arxiv.org/abs/2310.08419) ataque iterativo complementario
-- [Anil et al. — Many-shot Jailbreaking (Lesson 13)](https://www.anthropic.com/research/many-shot-jailbreaking) ataque de longitud complementaria
+- [Jiang 等：ArtPrompt（ACL 2024，arXiv:2402.11753）](https://arxiv.org/abs/2402.11753):ASCII 艺术越狱论文。
+- [Li 等：StructuralSleight（arXiv:2406.08754）](https://arxiv.org/abs/2406.08754):UTES 泛化。
+- [Chao 等：PAIR（第 12 课，arXiv:2310.08419）](https://arxiv.org/abs/2310.08419): Intercomplement of 代攻击──
+- [Anil 等：多样本越狱（Many-shot Jailbreaking，第 13 课）](https://www.anthropic.com/research/many-shot-jailbreaking)El ataque de longitud de la red de la red de seguridad

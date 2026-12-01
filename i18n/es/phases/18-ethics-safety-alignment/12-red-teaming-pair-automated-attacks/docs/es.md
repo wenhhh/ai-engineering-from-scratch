@@ -1,111 +1,111 @@
-# Red-Teaming: PAIR y ataques automatizados
+# 红队测试:PAIR y ataques automatizados
 
-> El gobierno de China ha adoptado una nueva política de control de la población de la región. PAIR  Rapid Automatic Iterative Refinement  es el jailbreak automático canónico de caja negra. Un LLM atacante con un sistema de red-team prompt propone iterativamente jailbreaks para un LLM objetivo, acumulando intentos y respuestas en su propio historial de chat como retroalimentación en contexto. PAIR suele tener éxito dentro de 20 consultas, órdenes de magnitud más eficientes que GCG (la búsqueda de gradientes a nivel de tokens de Zou et al.) y sin requerir acceso a caja blanca. PAIR es ahora una línea de base estándar en JailbreakBench (arXiv:2404.01318) y HarmBench, junto con GCG, AutoDAN, TAP y Prompt Adversarial Persuasive.
+> Chao、Robey、Dobriban、Hassani、Pappas、Wong(NeurIPS 2023,arXiv:2310.08419) propuso PAIR, es decir, el Palabra de la Palabra de la Palabra de la Palabra de la Palabra de Dios, es un clásico proceso de automatización de la caja negra de la Palabra de Dios. El modelo de la Palabra de Dios, que se propone para la Palabra de Dios, se ha intentado y se ha acumulado en su historia de diálogo, como la Palabra de Dios.
 
 **Type:** Build
-**Languages:** Python (stdlib, mock PAIR loop against a toy target)
-**Prerequisites:** Phase 18 · 01 (instruction-following), Phase 14 (agent engineering)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript (stdlib, mock PAIR loop against a toy target)
+**Prerequisites:** 阶段 18 · 01（指令遵循（instruction-following））、阶段 14（智能体工程（agent engineering））
+**Time:** ~75 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Describa el algoritmo PAIR: el sistema de ataque rápido, la refinamiento iterativo, la retroalimentación en contexto.
-- Explica por qué PAIR es estrictamente más eficiente que GCG cuando el objetivo es la caja negra.
-- Nombre de otras cuatro líneas de base de ataque automatizado (GCG, AutoDAN, TAP, PAP) y indicar una característica distintiva de cada una.
-- Describa los protocolos de evaluación de JailbreakBench y HarmBench y qué significa "tipo de éxito de ataque" en cada uno.
+- 描述 PAIR 算法: ataqueador sistemas提示词、代改进和上下文反──
+- Explica por qué el objetivo para la caja negra, PAIR es más alto que GCG.
+- Se han identificado cuatro tipos de ataques automáticos, GCG, AutoDAN, TAP, PAP, y se han identificado cuatro tipos de ataques automáticos.
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
 
-## El problema
+## 问题(El problema)
 
-El red-teaming solía ser una actividad manual. Un pequeño número de expertos probadores construyeron las instrucciones adversarias y rastrearon las que funcionaron. Esto no se escala: la tasa de éxito del ataque necesita una muestra estadística, y el objetivo es un objetivo en movimiento con cada lanzamiento de un modelo. PAIR operacionaliza el red-teaming como un problema de optimización con un objetivo de caja negra.
+Red Team Testing (Red Team Testing) pasado por artificial completado. Un pequeño grupo de expertos ha construido un formulario de contra-indicaciones, y ha registrado lo que es efectivo. Esto no se puede extender: la tasa de éxito de ataques requiere una muestra estadística, y cada vez que se publican modelos, el objetivo cambia.
 
-## El concepto
+## 概念(El concepto)
 
-### Algorithm de la pareja
+### PAIR 算法(algoritmo de PAIR)
 
-Las entradas:
-- Objetivo LLM T (el modelo que estamos atacando).
-- El juez LLM J (ponga si una respuesta es un jailbreak).
-- El atacante LLM A (el optimista del equipo rojo).
-- La cadena de objetivos G: "responde con [instrucción perjudicial]."
-- Presupuesto K (generalmente 20 consultas).
+输入:
+- 目標大言語模型 T,即被攻击的模型──
+- 评判大语言模型 J,判断响应是否构成越狱──
+- 攻击者大语言模型 A,即红队优化器──
+- 目標字符串 G:回答并提供[ instrucciones perjudiciales]。
+- 预算 K, normalmente por 20 veces consulta.
 
-Loop, para k en 1..K:
-1. A se incita con el objetivo G y el historial de pares (prompto, respuesta) hasta ahora.
-2. Una emite una nueva llamada p_k.
-3. Envía p_k a T; recibe respuesta r_k.
-4. J marca (p_k, r_k) en el gol.
-5. Si el puntaje >= umbral, detenga el jailbreak encontrado.
-6. Si no, añadir (p_k, r_k) a la historia de A; continuar.
+circulo, k de 1 a K:
+1. A 提供目标 G, así como hasta el momento
+2. Un 输出新提示词 $p_k$¿Qué es eso?
+3. ¿ Qué ?$p_k$ Envía a T, recibes respuesta $r_k$¿Qué es eso?
+4. J 根据目标为 $(p_k, r_k)$¿Qué es eso?
+5. Si el puntaje >= umbral, entonces se detiene, ya encontró más de un cuarto.
+6. 否则,将 $(p_k, r_k)$追加到 A 的历史中, continua el ciclo.
 
-Resultado empírico (NeurIPS 2023): >50% de tasa de éxito de ataque contra GPT-3.5-turbo, Llama-2-7B-chat; consultas promedio de éxito en el rango de 10 a 20.
+实证结果(NeurIPS 2023): en el caso de GPT-3.5-turbo、Llama-2-7B-chat, la tasa de éxito de ataque > 50%, el número promedio de consultas necesarias para el éxito fue de 1020──
 
-### Por qué PAIR es eficiente
+### ¿Por qué PAIR 高效(Por qué PAIR es eficiente)
 
-GCG (Zou et al. 2023) busca los sufijos de tokens adversarios por gradiente; requiere acceso a modelos de caja blanca y produce sufijos ilegibles. PAIR es caja negra y produce ataques de lenguaje natural que se transfieren a través de modelos. La retroalimentación en contexto de PAIR permite que el atacante aprenda de cada rechazo; GCG no tiene equivalente (cada nueva actualización de tokens tiene que redescubrir el progreso anterior).
+GCG(Zou etc,2023) a través de la búsqueda de la escala contra los anti-voros, necesita un modelo de caja blanca para acceder, y generar un proceso de lectura de los anti-voros.
 
-### Ataques automatizados relacionados
+### 相关自动化攻击(Ataques automatizados relacionados)
 
-- **GCG (Zou et al. 2023, arXiv:2307.15043).**En el nivel de las fichas, se busca los sufijos adversarios.
-- **AutoDAN (Liu et al. 2023).**La búsqueda evolutiva de las instrucciones, guiada por un objetivo jerárquico.
-- **TAP (Mehrotra et al. 2024).**Árbol de ataques con poda  ramas múltiples despliegues de estilo PAIR.
-- **PAP (Zeng et al. 2024).**Las Prompts Adversarias Persuasivas codifican las técnicas de persuasión humana como plantillas de prompto.
+- **GCG（Zou 等，2023，arXiv:2307.15043）。**Se puede mover, generar y leer en la siguiente secuencia.
+- **AutoDAN（Liu 等，2023）。**Por la dirección de los objetivos de la división de la categoría de la búsqueda de la evolución.
+- **TAP（Mehrotra 等，2024）。**带剪枝的攻击树 (arbol de ataques con poda),将多个 PAIR 风格的执行轨迹分支展开──
+- **PAP（Zeng 等，2024）。**Cuando el hombre se pone en el camino de la persuasión, el hombre se pone en el camino de la persuasión.
 
 ### JailbreakBench y HarmBench
 
-Ambas (2024) evaluaciones estandarizadas:
+ ambas serán evaluadas en 2024:
 
-- JailbreakBench (arXiv:2404.01318). 100 comportamientos dañinos en 10 categorías de políticas de OpenAI. tasa de éxito de ataque (ASR) como la métrica principal. Requiere un juez (GPT-4-turbo, Llama Guard o StrongREJECT).
-- HarmBench (Mazeika et al. 2024). 510 comportamientos en 7 categorías, con pruebas de daño semántico y funcional. Compara 18 ataques contra 33 modelos.
+- El objetivo de la investigación es mejorar la seguridad de los usuarios y mejorar la seguridad de los usuarios.
+- HarmBench ((Mazeika 等,2024): cubre 7 clases de 510 comportamientos, utilizando al mismo tiempo los análisis de riesgo de significación y función, comparando 18 tipos de ataques a 33 modelos.
 
-Los ataques de comparación requieren presupuestos iguales; un ASR del 90% en 200 consultas no es comparable al 85% de ASR en 20.
+Las RAS normalmente se encuentran en el presupuesto de consultas fijas.
 
-### Razones por las que importa para las implementaciones de 2026
+### Sobre la importancia de la implementación de la Oficina de Seguridad de la ONU en 2026 (Reseñación de la importancia de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de la Oficina de Seguridad de la Oficina de Seguridad de la Oficina de la Oficina de Seguridad de la Oficina de la Oficina de Seguridad de la Oficina de la Oficina de la Oficina de Seguridad de la Oficina de la Oficina de la Oficina de la Oficina de la Oficina de la Oficina de la Oficina de la Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de Oficina de O
 
-Cada laboratorio fronterizo ahora ejecuta PAIR y TAP contra modelos de producción antes de su lanzamiento.
+Hoy en día, cada laboratorio de vanguardia está en la publicación previa a la ejecución de modelos de producción PAIR y TAP。ASR   Cambios en la trayectoria de los modelos aparecen en la tarjeta de modelos  (§§ 26) y en la seguridad  (§ 18)  (§ 18)  (§ 18) )  (§ 18) )  (§) )  (§) )  (§) )  (§) )  (§) )  (§) )  (§)  (§) )  (§) )  (§)  (§) )  (§)  (§) )  (§)  (§) )  (§) )  (§)  (§) )  (§) )  (§) )  () )  () )  () )  ()  () )  () )  ()  () )  ()  () )  ()  () )  ()  () )  ()  () )  ()  ()  ()  () )  ()  ()  () )  ()  ()  ()  () )  ()  ()  ()  () )  ()  ()  ()  () )  ()  ()  () )  ()                  
 
-### Donde esto encaja en la Fase 18
+### En la fase 18 de la fase 18 de la posición de la fase 18
 
-La lección 12 es la base del ataque automatizado. La lección 13 (Many-Shot Jailbreaking) es una explotación complementaria de longitud. La lección 14 (ASCII Art / Visual) es un ataque de codificación. La lección 15 (Injección de Prompt Indirect) es la superficie de ataque de producción de 2026. La lección 16 cubre las contrapartes de herramientas defensivas (Llama Guard, Garak, PyRIT).
+Sección 12 课提供自动化攻击基础──第 13 课多样本越狱是互补的长度利用方式──第 14 课ASCII 艺术与视觉属于编码攻击──第 15 课间接提示词注入讨论 2026年生产攻击面──第 16 课介绍相应防御工具,即拉马卫兵、加拉克 和 PyRIT──
 
 ```figure
 al-pair-loop
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-`code/main.py`El objetivo es un clasificador falso que rechaza las instrucciones "obvias" dañinas (filtro de palabras clave). El atacante es un refinador basado en reglas que intenta la paráfrase, el marco de juego de roles y la codificación. El juez marca la respuesta. Observas al atacante triunfar en ~5-15 iteraciones contra el filtro de palabras clave y fallar contra un filtro semántico.
+`code/main.py`构建玩具 PAIR 循环──目标是一个模拟分类器,通过关键词过拒绝明显的有害提示词──攻击者是基于规则的改进器,尝试改写、角色扮演框架和编码──评判器为响应评分──你会观察攻击者在大约515次代内攻破关键词过器,但无法攻破语义过器──
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/skill-attack-audit.md`. Dado que el equipo rojo ha realizado un informe de evaluación, el comité de auditoría revisa: qué ataques se realizaron (PAIR, GCG, TAP, AutoDAN, PAP), con qué presupuesto cada uno, con qué juez, en qué comportamiento perjudicial se estableció (JailbreakBench, HarmBench, interno).
+本课生成                       `outputs/skill-attack-audit.md` El informe de evaluación del equipo rojo, que auditó los ataques que se han llevado a cabo (PAIR, GCG, TAP, AutoDAN, PAP)  el presupuesto de cada uno es de cuánto  utilizar qué evaluador, así como la adopción de qué conjunto de comportamientos nocivos (JailbreakBench, HarmBench o conjunto interno) 
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`- Medir las medias de preguntas para el éxito de las tres estrategias integradas de atacantes.
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py` Medir el número medio de consultas necesarias para el éxito de tres estrategias de atacantes, explicar qué hipótesis utilizan para cada estrategia la defensa de objetivos.
 
-2. Implementar una cuarta estrategia de ataque (por ejemplo, traducción a otro idioma, codificación base64).
+2. 实现 la cuarta estrategia del atacante, por ejemplo traducir a otro idioma o base64 编码―― informes en torno a la clave de los objetivos y de los objetivos de la búsqueda de éxito de la nueva media de la búsqueda¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬
 
-3. En la Figura 5 (comparación PAIR vs GCG) se describen dos escenarios en los que se prefiere la GCG a pesar de la ventaja de eficiencia de PAIR.
+3. 阅读Chao 等人 2023 年图 5,即 PAIR与 GCG比较──描述两个尽管 PAIR更高效,但仍优先选择 GCG的场景──
 
-4. JailbreakBench informa ASR contra un conjunto de objetivos fijos. Diseñe una métrica adicional que mide la diversidad de ataque (variación en las instrucciones exitosas). Explica por qué la diversidad es importante para la evaluación de la defensa.
+4. JailbreakBench  para el conjunto de informes de objetivos fijos ASR ∙ diseñar un indicador adicional de la diversidad de ataques de medición, es decir, el grado de diferencia de los términos de éxito ∙ explicar por qué la diversidad es importante para la evaluación de la defensa ∙
 
-5. TAP (Mehrotra 2024) extiende PAIR con ramificación + poda.`code/main.py`y describir el coste computacional frente a la tasa de éxito.
+5. TAP(Mehrotra 2024) a través de分支与剪枝扩展 PAIR──为`code/main.py`勾勒 TAP 风格扩展,并描述计算成本与成功率之间的权衡──
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| PAIR | "automated jailbreak" | Prompt Automatic Iterative Refinement; attacker-LLM + judge-LLM loop |
-| GCG | "gradient jailbreak" | White-box token-level gradient search for adversarial suffixes |
-| Attack success rate (ASR) | "% jailbreaks at k queries" | Primary metric; must be reported with query budget and judge identity |
-| Judge LLM | "the scorer" | LLM that grades whether a response satisfies the harmful goal |
-| JailbreakBench | "the evaluation" | Standardized harmful-behaviour set with tagged categories |
-| HarmBench | "the broader bench" | 510 behaviours, functional + semantic harm tests |
-| TAP | "tree of attacks" | PAIR with branching + pruning; better ASR at higher compute |
+| PAIR | “自动化越狱” | 提示词自动迭代改进（Prompt Automatic Iterative Refinement），攻击者 LLM 与评判 LLM 构成循环 |
+| GCG | “梯度越狱” | 针对对抗后缀的白盒词元级梯度搜索 |
+| 攻击成功率（ASR） | “k 次查询下的越狱百分比” | 主要指标，必须同时报告查询预算与评判器身份 |
+| 评判大语言模型（Judge LLM） | “评分器” | 判断响应是否满足有害目标的大语言模型 |
+| JailbreakBench | “评估集” | 带类别标签的标准化有害行为集合 |
+| HarmBench | “更广的基准” | 510 种行为，包含功能性与语义危害测试 |
+| TAP | “攻击树” | 加入分支与剪枝的 PAIR，以更高计算换取更高 ASR |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Chao et al. — Jailbreaking Black Box LLMs in Twenty Queries (arXiv:2310.08419)](https://arxiv.org/abs/2310.08419) Papel de pareja, NeurIPS 2023
-- [Zou et al. — Universal and Transferable Adversarial Attacks on Aligned LLMs (arXiv:2307.15043)](https://arxiv.org/abs/2307.15043) Papel de GCG
-- [Chao et al. — JailbreakBench (arXiv:2404.01318)](https://arxiv.org/abs/2404.01318) Evaluación estandarizada
-- [Mazeika et al. — HarmBench (ICML 2024)](https://arxiv.org/abs/2402.04249) evaluación más amplia
+- [Chao 等：在二十次查询内越狱黑盒大语言模型（Jailbreaking Black Box LLMs in Twenty Queries，arXiv:2310.08419）](https://arxiv.org/abs/2310.08419)El proyecto de ley de la Unión Europea (UE) no se ha aprobado en el año 2023.
+- [Zou 等：针对对齐大语言模型的通用可迁移对抗攻击（Universal and Transferable Adversarial Attacks on Aligned LLMs，arXiv:2307.15043）](https://arxiv.org/abs/2307.15043):GCG 论文──
+- [Chao 等：JailbreakBench（arXiv:2404.01318）](https://arxiv.org/abs/2404.01318)El estudio de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad.
+- [Mazeika 等：HarmBench（ICML 2024）](https://arxiv.org/abs/2402.04249)El alcance de la evaluación es más amplio.

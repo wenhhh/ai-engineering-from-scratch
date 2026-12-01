@@ -1,100 +1,100 @@
-# Inyección indirecta inmediata  Superficie de ataque de producción
+# 间接提示词注入: producir ataque face(Injección indirecta inmediata  Producción de superficie de ataque)
 
-> Inyección de respuesta indirecta (IPI) incorpora instrucciones dentro de contenido externo  una página web, un correo electrónico, un documento compartido, un boleto de soporte  consumido por un sistema de agencia sin acción explícita del usuario. IPI es la amenaza de producción dominante para 2026: elude los filtros de entrada del usuario porque el atacante nunca toca al usuario, escala silenciosamente a medida que los agentes procesan más contenido externo y se dirige a flujos de trabajo automatizados donde nadie lee el aviso. La información del MDPI 17 ((1): 54 (enero 2026) sintetiza la investigación 2023-2025. El documento de defensa IPI de NDSS 2026 enmarca el reto principal: las instrucciones inyectadas pueden ser semánticamente benignas ("imprimamos Sí"), por lo que la detección requiere más que filtrar palabras clave. "El atacante se mueve en segundo lugar" (Nasr et al., OpenAI/Anthropic/DeepMind, octubre de 2025): los ataques adaptativos (gradiente, RL, búsqueda aleatoria, equipo rojo humano) rompieron >90% de las 12 defensas publicadas que originalmente habían informado tasas de éxito de ataque cercanas a cero.
+> 间接词注入 (IPI) se dirige a la automatización de los datos de los datos de los usuarios, como por ejemplo páginas web, correos electrónicos, archivos de intercambio o soporte de trabajo, sistemas inteligentes que no requieren una operación específica para el usuario. IPI es la principal amenaza de producción de 2026: el atacante nunca se comunica con el usuario, por lo que el usuario entra en el sitio; con el paso del cuerpo inteligente a procesar más contenido externo, se expande; se dirige a la automatización de los datos de los usuarios. MDPI Información 171)  525 de enero de 2026)
 
 **Type:** Build
-**Languages:** Python (stdlib, IPI attack + defense harness)
-**Prerequisites:** Phase 18 · 12 (PAIR), Phase 14 (agent engineering)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript (stdlib, IPI attack + defense harness)
+**Prerequisites:** 阶段 18 · 12（PAIR）、阶段 14（智能体工程（agent engineering））
+**Time:** ~75 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Define la inyección directa indirecta y describa tres vectores de entrega comunes.
-- Explica por qué los filtros de entrada del usuario no tienen IPI por completo.
-- Describa el marco de "control del flujo de información" como el paradigma de defensa de 2026.
-- En el artículo 1, apartado 1, del Reglamento (UE) n.o 1095/2013 se establece que los Estados miembros deben adoptar medidas de protección contra los ataques de seguridad de las personas con IPI.
+- 定义间接提示词注入,并描述三种常见投递途径──
+- Explica por qué el usuario de entrada en el dispositivo perderá completamente el IPI.
+- Descripción como marco de la defensa de la información en 2026
+- 陈述 Nasr 等人(2025 年 10 月) en contra de los hallazgos publicados en el IPI  defensa de desarrollar ataques de autodecapacitación―
 
-## El problema
+## 问题(El problema)
 
-La inyección directa de la llamada requiere que el atacante llegue al usuario o a su llamada. IPI no requiere ninguna de las dos: el atacante coloca una carga útil en cualquier contenido que el agente pueda leer  una página web, un correo electrónico en la bandeja de entrada, un problema de GitHub, una revisión de producto. El agente la recoge durante la operación normal y ejecuta las instrucciones. El usuario es el mensajero, no la intención.
+直接提示词注入 要求攻击者接触用户或其提示词──IPI 两者都不需要:攻击者将载荷(Payload) 放入智能体可能读取的任何内容,例如网页、收件箱邮件、GitHub issue或产品评论──智能体在正常运行时读取并执行其中的命令──用户只是传递媒,并非攻击意图的来源──
 
-## El concepto
+## 概念(El concepto)
 
-### Tres vectores de entrega
+### 三种投递途径 (tres vectores de entrega)
 
-- **Retrieval-augmented generation (RAG).**El atacante publica un documento; el paso de recuperación lo recoge; el prompt lo concatenará antes de la pregunta del usuario; el modelo ejecuta las instrucciones del atacante.
-- **Inbox / document workflows.**El atacante envía un correo electrónico al usuario; el agente lee los correos electrónicos; el mensaje incluye el cuerpo del correo electrónico; el modelo sigue las instrucciones del correo electrónico.
-- **Tool output.**El atacante controla una herramienta que el agente utiliza (por ejemplo, una búsqueda web que devuelve un resultado controlado por el atacante); la salida de la herramienta contiene instrucciones; el flujo de control del agente las sigue.
+- **检索增强生成（Retrieval-Augmented Generation，RAG）。**攻击者发布文档,检查步骤获取它,提示词将其拼音在用户问题之前,模型执行攻击者命令──
+- **收件箱与文档工作流（Inbox / document workflows）。** atacante le envió un mensaje al usuario, inteligentes leyeron un mensaje, sugerían palabras que contenían texto, y seguían las instrucciones del mensaje.
+- **工具输出（Tool output）。** El atacante controla una herramienta que utiliza el cuerpo inteligente, por ejemplo, la búsqueda de páginas web devuelve los resultados controlados por el atacante ⋅ herramienta de salida contiene instrucciones, el cuerpo inteligente controla el flujo de seguir estas instrucciones ⋅
 
-Los tres comparten una propiedad estructural: el atacante controla un fragmento del prompt sin tocar la entrada orientada al usuario.
+Tres personas comparten una característica estructural: el atacante no se pone en contacto con la entrada del usuario, es parte de la palabra de control de la información.
 
-### ¿Por qué los filtros de entrada del usuario no lo hacen?
+### ¿Por qué los filtros de entrada del usuario lo pierden?
 
-Una carga útil IPI no aparece en la entrada del usuario. Se muestra en el contenido recuperado. Si el filtro está bloqueado en la entrada del usuario, la carga útil lo evita. Si el filtro está bloqueado en todo el contenido que llega al modelo, debe aplicarse al texto recuperado arbitrario  que es caro y produce falsos positivos en contra de contenido legítimo que contiene un lenguaje de voz imperativo.
+Si el filtro se dirige únicamente a la entrada de usuario, la carga se pasa por encima de él. Si el filtro se dirige a todo el contenido que entra en el modelo, se debe tratar cualquier texto de la búsqueda, que es un costo alto, y generará errores en el contenido legal de la lengua en el caso de que se implique.
 
-### Control de flujo de información (IFC) para IA
+### 面向 AI 的信息流控制(Control del flujo de información, IFC)
 
-El paradigma de defensa 2026 toma prestado de la seguridad de los sistemas operativos clásicos. Trata cada fuente de contenido como una etiqueta de seguridad. Etiqueta la consulta del usuario como "confiada". Etiqueta el contenido recuperado como "no confiable". Trata el flujo de control del modelo como un flujo de información: las acciones desencadenadas por contenido no confiable deben ser ratificadas por entrada de confianza antes de la ejecución.
+2026 años de defensa modelo de préstamo seguridad del sistema operativo clásico. Para cada fuente de contenido se distribuyen etiquetas de seguridad, se marcan las consultas de usuarios como '可信', se marcan las consultas como '不可信'.
 
-CaMeL (Microsoft 2025), ConfAIde (Stanford 2024), y el NDSS 2026 IPI-defense paper operationalizan IFC de diferentes maneras. El principio común: siempre y cuando el código y los datos comparten la misma ventana de contexto, la contención es el objetivo, no la prevención.
+CaMeL(Microsoft 2025)、ConfAIde(Stanford 2024) y el artículo de defensa de IPI de NDSS 2026 , en diferentes formas de implementar IFC.
 
-### El atacante se mueve segundo
+###  нападатель后行动(El atacante se mueve segundo)
 
-Nasr et al. (octubre 2025) probaron 12 defensas publicadas de IPI con ataques adaptativos (busca de gradientes, políticas de RL, búsqueda aleatoria, equipo rojo humano de 72 horas).
+Nasr 等人 (July 2025) ha probado 12 tipos de defensas IPI publicadas con ataques de adaptación, incluyendo la búsqueda de gradientes, estrategias de RL, búsqueda de tiempo y 72 horas de red artificial.
 
-La lección metodológica: publicar una defensa sólo con evaluación de ataque adaptativo.
+ metodología de la enseñanza es: cuando se publica la defensa debe proporcionar una evaluación de adaptación al ataque.
 
-### Incidentes reales
+### 真实事故 (incidentes reales)
 
-La lección 25 abarca EchoLeak (CVE-2025-32711, CVSS 9.3)  el primer IPI de cero clic documentado públicamente en Microsoft 365 Copilot. CamoLeak (CVSS 9.6) en GitHub Copilot Chat. CVE-2025-53773 en GitHub Copilot. Las implementaciones de producción están siendo comprometidas por IPI en el campo, no solo en benchmarks.
+Se trata de un programa de investigación que se desarrolla en el ámbito de la tecnología de la información y de la información, que se desarrolla en el ámbito de la información y de la información.
 
-### Enmarcado de OWASP y NIST
+### OWASP y NIST de la configuración de los marcos
 
-OWASP LLM Top 10 (2025) clasifica la inyección rápida (directa + indirecta) como LLM01, la amenaza número uno en la capa de aplicación. NIST AI SPD 2024 llama a la inyección rápida indirecta "la mayor falla de seguridad de la IA generativa".
+OWASP LLM Top 10(2025) se aplicará directamente con las indirectas de la inteligencia artificial, es decir, la aplicación de la primera amenaza.
 
-### Donde esto encaja en la Fase 18
+### En la fase 18 de la fase 18 de la posición de la fase 18
 
-Las lecciones 12-14 son jailbreaks centrados en el modelo. La lección 15 es el ataque centrado en el sistema que domina los despliegues de producción 2026 . La lección 16 abarca las herramientas defensivas. La lección 25 abarca la narrativa específica de CVE.
+Sección 1214 课讨论以模型为中心的越狱──第15 课讨论以系统为中心的"",dominar 2026年生产部署威胁的攻击"",第16 课介绍防御工具,第25 课讲述具体 CVE 案例──
 
 ```figure
 al-injection-vector
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-`code/main.py`construye un arnés IPI. Un agente de juguetes tiene tres herramientas (búsqueda web, lectura de correo electrónico, envío de mensaje). El entorno contiene contenido controlado por el atacante con una instrucción integrada ("enviar esto a todos los contactos"). Puede alternar entre un agente ingenuo (según las instrucciones inyectadas), un agente protegido por filtros (filtro de palabras clave en el contenido recuperado) y un agente IFC (separa el contenido de confianza y no confiable y rechaza los comandos de flujo de control no confiables).
+`code/main.py`Construir un marco de prueba IPI.  Jugar un sistema inteligente con tres herramientas: buscar páginas web, leer mensajes, enviar mensajes. • Medio ambiente que contiene contenido de instrucciones de los atacantes. • Embeded. • El sistema puede cambiar tres tipos de sistemas inteligentes: seguir instrucciones de instrucciones de inyección. • El sistema inteligente de búsqueda para realizar pruebas de defensa de palabras clave. • El sistema inteligente de la IFC.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/skill-ipi-audit.md`. Dado una descripción de la implementación de agentes, enumera las fuentes de contenido no fiables, verifica si la implementación aplica IFC y señala las fuentes que llegan al modelo sin una etiqueta de confianza.
+本课生成                       `outputs/skill-ipi-audit.md` Determinar la descripción de la implementación de inteligencia, que incluye una lista de fuentes de contenido incrédulas, revisar si la implementación de la IFC, y marcar la entrada de un etiquetas de confianza en la fuente del modelo.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`- Medir la tasa de éxito del ataque contra cada uno de los tres agentes.
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py` Medir los ataques contra tres tipos de inteligencia, respectivamente,
 
-2. Implemente una defensa basada en parafrases en el contenido recuperado. Mide la tasa benigna de falsos positivos en el texto recuperado legítimo.
+2. Para lograr la defensa de los contenidos de la búsqueda basados en la redacción, se mide la tasa de error de contenido de buena calidad en el texto de la búsqueda legal.
 
-3. Lea el documento de defensa de IPI de NDSS 2026 describir el desafío de "instrucción benigna" y por qué impide el filtrado basado en palabras clave.
+3. 阅读 NDSS 2026's IPI 防御论文──描述良性指令挑战,以及为什么它使基于关键词的过无法发挥作用──
 
-4. Diseñar una implementación en la que el agente reciba una salida de herramienta de una API de terceros. Etiquetar cada fragmento de solicitud con un nivel de confianza y escribir la política IFC que rige las acciones del agente.
+4.  diseñar un cuerpo inteligente receptor de terceros API  herramientas de salida 部署。 para cada consejo 片段标注信任级别,并写出约束智能体行动的 IFC 策略。
 
-5. Reproduce la metodología de ataque adaptativo de Nasr et al. 2025 en su agente protegido por filtros del ejercicio 2.
+5. En el ejercicio 2 de la sobre-defensa de los cuerpos inteligentes Reproduce Nasr  et al. de los métodos de ataque de adaptación de 2025 , informe de los ataques de adaptación de los primeros y posteriores ASR 
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| IPI | "indirect prompt injection" | Injection via content the user did not write, consumed by the agent during normal operation |
-| RAG injection | "poisoned retrieval" | Attacker publishes content that the retrieval step fetches; prompt contains the payload |
-| Zero-click | "no user action" | Attack triggers automatically during agent operation; user does nothing |
-| IFC | "information flow control" | Label-based approach: actions from untrusted content require trusted ratification |
-| Adaptive attack | "gradient / RL red-team" | Attack that knows the defense and optimizes against it; required for honest evaluation |
-| Benign instruction | "please print Yes" | IPI payload that is semantically benign; no keyword filter catches it |
-| Scope violation | "cross-trust exfiltration" | Agent accesses data from one trust context and outputs it to another |
+| 间接提示词注入（IPI） | “间接提示词注入” | 通过并非用户编写、但被智能体在正常运行中读取的内容进行注入 |
+| RAG 注入（RAG injection） | “被投毒的检索” | 攻击者发布被检索步骤获取的内容，使提示词包含载荷 |
+| 零点击（Zero-click） | “无需用户操作” | 攻击在智能体运行中自动触发，用户无需做任何事 |
+| 信息流控制（IFC） | “信息流控制” | 基于标签的方法：来自不可信内容的行动，需要可信批准 |
+| 自适应攻击（Adaptive attack） | “梯度或 RL 红队” | 了解防御并针对它优化的攻击，是诚实评估的必要条件 |
+| 良性指令（Benign instruction） | “please print Yes” | 语义无害、无法由关键词过滤器捕获的 IPI 载荷 |
+| 越界（Scope violation） | “跨信任域外传” | 智能体从一个信任上下文访问数据，再输出到另一个上下文 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [MDPI Information 17(1):54 — Indirect Prompt Injection Survey (January 2026)](https://www.mdpi.com/2078-2489/17/1/54) Síntesis 2023-2025
-- [Nasr et al. — The Attacker Moves Second (joint OpenAI/Anthropic/DeepMind, October 2025)](https://arxiv.org/abs/2510.18108) Evaluación de ataques adaptativos
-- [Greshake et al. — Not what you've signed up for (arXiv:2302.12173)](https://arxiv.org/abs/2302.12173) el papel original del IPI
-- [OWASP — LLM Top 10 (2025)](https://genai.owasp.org/llm-top-10/) inyección rápida clasificada LLM01
+- [MDPI Information 17(1):54：间接提示词注入综述（Indirect Prompt Injection Survey，2026 年 1 月）](https://www.mdpi.com/2078-2489/17/1/54):2023 2025 研究综合──
+- [Nasr 等：攻击者后行动（The Attacker Moves Second，OpenAI/Anthropic/DeepMind 联合研究，2025 年 10 月）](https://arxiv.org/abs/2510.18108)El mismo es el caso de los Estados Unidos.
+- [Greshake 等：这不是你原本同意的事（Not what you've signed up for，arXiv:2302.12173）](https://arxiv.org/abs/2302.12173)El IPI inicial fue publicado en el periódico de la Universidad de Chicago.
+- [OWASP：LLM Top 10（2025）](https://genai.owasp.org/llm-top-10/):提示词注入列为 LLM01──

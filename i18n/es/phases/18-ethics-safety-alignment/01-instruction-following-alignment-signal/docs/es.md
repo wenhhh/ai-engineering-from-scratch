@@ -1,123 +1,123 @@
-# Seguir instrucciones como señal de alineación
+# 将指示遵循作为对齐信号 (Según instrucciones como señal de alineación)
 
-> Cada crítica posterior de RLHF argumenta en contra de este oleoducto. Antes de estudiar cómo la presión de optimización distorsiona un proxy, tienes que ver el proxy. En el caso de la aplicación de la política de compensación de capital, la Comisión considera que la medida de compensación de capital no es una medida de la competencia de la empresa. Se prefirió un 1.3B InstructGPT sobre un 175B GPT-3. Ese único resultado es la razón por la que cada laboratorio fronterizo en 2026 todavía envía un tubo de post-entrenamiento en forma de RLHF.
+> 后续对基于人类反的强化学习 (RHF) 后续对人类反的强化学习 (RHF) 后续对人类反的强化学习 (RHF) 后续对人类反的强化学习 (RHF) 后续对人类反的强化学习 (RHF) 后续对人类反的强化学习 (RHF) 后续对人类反的强化学习 (RHF) 后续对人类反的强化学习 (RHF) 后续对人类反的强化学习 (RHF) 后续对人类反的强化学习 (RHF) 后续对人类反的强化学习 (RHF) 后续对人类反的强化学习 (RHF) 后续对人类反的强化学习 (RHF) 后续对人类反的强化学习 (RHF) 后续对人类反的强化学习 (RHF) 后续对人类反的强化学习 (RHF) 后续对人类反的强化学习 (RHF) 后续对人类反的强化学习 (RHF) 后续对人类反的强化学习 (RHF) 后续对人类反的强化学习 (RHF) 后续对人类反的强化学习 (RHF) 后续对人类反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的反的
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy three-stage pipeline)
-**Prerequisites:** Phase 10 · 06 (SFT), Phase 10 · 07 (RLHF), Phase 10 · 08 (DPO)
-**Time:** ~45 minutes
+**Languages:** Python (stdlib, toy three-stage pipeline), TypeScript
+**Prerequisites:** 阶段 10 · 06（监督微调（SFT））、阶段 10 · 07（人类反馈强化学习（RLHF））、阶段 10 · 08（直接偏好优化（DPO））
+**Time:** ~45 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Nombre de las tres etapas del oleoducto InstructGPT y la pérdida utilizada en cada una.
-- Explica por qué un modelo ajustado a las instrucciones 1.3B supera al 175B GPT-3 en bruto en la evaluación de las preferencias humanas.
-- En el caso de las medidas de seguridad, el Estado miembro debe determinar si la medida de seguridad es compatible con el régimen de seguridad de los vehículos de seguridad.
-- Describa el impuesto de alineación y la mitigación de PPO-ptx que se aplicó a Ouyang et al.
+- Explicar las tres fases de la línea de flujo de agua de la instrucción GPT, así como la función de pérdida de uso de cada etapa.
+- Explicación de por qué el modelo 1.3B de instrucciones de micro-modularía superó el 175B GPT-3 en la evaluación de preferencias humanas.
+- Explicar la tercera etapa de KL 惩罚在防范什么, así como por qué eliminarlo hará que el modelo se desvanezca en busca de comportamiento (Mode-seeking behavior) ⋅
+- 描述对齐税 (imposto de alineación), así como el método PPO-ptx utilizado por Ouyang 等人 para aliviarlo.
 
-## El problema
+## 问题(El problema)
 
-Los modelos de lenguaje pre-entrenados completan texto. No responden a preguntas. Pregúntele a GPT-3 "escribir una función Python que invierte una lista" y a menudo recibe otra respuesta, porque la mayor parte de la distribución de capacitación es texto web que continúa con más texto web. El modelo está haciendo su trabajo  el trabajo está mal.
+预训语言模型补充全文,而不是回答问题──向GPT-3 提出编写一个反转列表的Python 函数,你常常会得到另一个提示词(Prompt), ya que la mayor parte del contenido de la distribución del entrenamiento es posterior a más páginas de texto── el modelo ha completado su propia tarea, pero esta tarea en sí misma no se opone──
 
-El proxy que cada laboratorio serio utiliza para arreglar esto es la preferencia humana. Dos completos van a un evaluador; el evaluador elige el mejor; un modelo de recompensa aprende al evaluador. Luego un bucle RL cambia la política hacia las salidas del modelo de recompensa puntajes altos. Eso es la tesis completa de InstructGPT en tres frases. El resto del artículo es ingeniería.
+Los experimentos de investigación de este problema han utilizado la preferencia humana como indicador de solución de un problema. El evaluador ha visto dos resultados completos y luego ha elegido uno mejor, el modelo de recompensa es el juicio del evaluador.
 
-## El concepto
+## 概念(El concepto)
 
-### Fase 1: ajuste fino supervisado (SFT)
+### 阶段 1:监督微调 (Asignación de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad)
 
-Recoger pares de respuesta rápida donde la respuesta es lo que un humano bien intencionado escribiría. Ouyang et al. usó 13k de las instrucciones de etiquetadores y la API OpenAI.
+收集提示词与回答对, entre las cuales la respuesta debe ser el contenido escrito por alguien de buena intención.
 
-Lo que el SFT le da: el modelo ahora responde preguntas en lugar de continuarlas. Lo que no le da: cualquier señal sobre qué respuesta prefiere el evaluador cuando múltiples son plausibles.
+El cambio que trae la SFT es que el modelo ahora responde a la pregunta, y no continúa escribiendo la pregunta. No ofrece que cuando muchas respuestas parecen razonables, el evaluador prefiera el mensaje de la respuesta.
 
-### Fase 2: modelo de recompensa (RM)
+### 阶段 2: modelo de recompensa (RM)
 
-Para cada respuesta rápida, muestra los completos de K del modelo SFT. Un etiquetador los clasifica. Entrenar un modelo de recompensa que califique cualquier par de respuesta rápida para que, para pares donde `y_w`era preferido por encima de `y_l`¿Qué es esto ?
+对于每一个提示词,从SFT 模型中采样 K 个补全结果,由标注员为它们排序──训练一个能够为任意提示词和回答对评分的奖励模型;对于 对于`y_w`Más que`y_l`Más bien, el mejor par de los resultados, es el siguiente:
 
-```
-L_RM = -log sigmoid(r(x, y_w) - r(x, y_l))
-```
-
-Esta es la pérdida de preferencia en pareja Bradley-Terry. La RM generalmente se inicializa desde el modelo SFT con la cabeza LM reemplazada por una cabeza escalar.
-
-Los modelos de recompensas son pequeños: 6B fue suficiente para el 175B InstructGPT. También son frágiles.
-
-### Etapa 3: PPO con penalización KL
-
-Definir el objetivo:
-
-```
-J(pi) = E_{x~D, y~pi(.|x)} [ r(x, y) ] - beta * KL(pi(.|x) || pi_SFT(.|x))
+```math
+L_{\text{RM}} = -\log \sigma\big(r(x, y_w) - r(x, y_l)\big)
 ```
 
-Maximizar con PPO. El término KL mantiene`pi`Sin él, el optimizador encuentra ejemplos adversarios  cuerdas que obtienen un puntaje alto por debajo del RM porque el RM nunca los vio, no porque los humanos realmente los prefieren.
+Éste es el caso de Bradley-Terry 成对偏好损失 (Perdida de preferencia pareja) ⋅ Premio modelo generalmente es iniciado por SFT 模型,并将语言模型头 (LM cabeza) sustituido por标量头 (标量头) ⋅ Scalar head (Scalar head) ⋅
 
-El coeficiente KL `beta`Es el hiperparámetro RLHF más importante. Demasiado bajo: hackeo de recompensas. Demasiado alto: ninguna mejora sobre SFT.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
 
-### El impuesto de alineación
+### 阶段 3:带 KL 惩罚的 PPO(PPO con una multa KL)
 
-Después de la RLHF, el modelo es preferido por los humanos pero se regresa en los puntos de referencia estándar (SQuAD, HellaSwag, DROP). Ouyang et al. llaman esto el impuesto de alineación y lo fijan con PPO-ptx: mezclan los gradientes pre-entrenamiento en el objetivo de RL para que el modelo no olvide cómo hacer tareas en el torrente inferior por las que nunca fue recompensado.
+定义以下目标函数:
 
+```math
+J(\pi) = \mathbb{E}_{x \sim D,\, y \sim \pi(\cdot \mid x)} \big[ r(x, y) \big] - \beta \, \mathrm{KL}\big(\pi(\cdot \mid x) \,\|\, \pi_{\text{SFT}}(\cdot \mid x)\big)
 ```
-J_ptx(pi) = J(pi) + gamma * E_{x~D_pretrain} [ log pi(x) ]
+
+Utiliza PPO maximizar este objetivo.`pi`偏离SFT 策略过远──没有这个项,优化器就会找到对抗样本 (exemplos adversarios): Estas firmas tienen un puntaje muy alto en el modelo de recompensa, es porque el modelo de recompensa nunca las ha visto, y no porque los humanos realmente las prefieren──
+
+El número de KL`beta`Es el superparámetro más importante de RLHF (Hyperparameter) ⋅ es demasiado bajo para que se produzca un aumento de la inversión, y es demasiado alto para que no se logre una mejoría de la SFT ⋅
+
+### 对齐税 (la tasa de alineación)
+
+Después de pasar por RLHF, el modelo fue más prefijado por los humanos, pero en el estándar de base de pruebas (BENCHMARK) SquAD、HellaSwag 和 DROP apareció una degradación de rendimiento.
+
+```math
+J_{\text{ptx}}(\pi) = J(\pi) + \gamma \, \mathbb{E}_{x \sim D_{\text{pretrain}}} \big[ \log \pi(x) \big]
 ```
 
-PPO-ptx se convirtió en estándar. Anthropic, DeepMind y Meta todos usan alguna variante.
+PPO-ptx más tarde se convirtió en la práctica estándar.
 
-### El resultado
+### 结果(El resultado)
 
-Un 1.3B InstructGPT (SFT + RM + PPO-ptx) es preferido por los etiquetadores sobre el 175B base GPT-3 aproximadamente el 70% del tiempo. La brecha se amplía en las instrucciones de prueba ocultas del tráfico de producción. Dos cosas para leer este número:
+En aproximadamente el 70% de los casos, los marcadores prefieren 1.3B de InstructGPT ((SFT + RM + PPO-ptx), en lugar de 175B de base GPT-3── para el flujo de producción de la información oculta, esta diferencia también se ampliará── este número se manifiesta en dos puntos:
 
-1. El modelo 175B tenía más capacidad; el modelo 1.3B tenía más alineación; los etiquetadores prefirieron el alineado.
-2. El nivel de capacidad está establecido por el modelo base. No se puede RLHF un modelo base en el conocimiento de hechos que nunca vio.
+1. La capacidad de un modelo es de diferente dimensión. La capacidad de un modelo es más fuerte, la de un modelo de 1.3B es más alta, mientras que la preferencia de un marcador es más alta.
+2. 能力下限由基础模型决定──你不能通过RLHF 让基础模型知道它从未见过的事实──
 
-### Por qué este es el punto de referencia para la Fase 18
+### ¿Por qué es este el punto de referencia para la Fase 18)
 
-Cada crítica en las lecciones posteriores  Hacking de recompensas (Lección 2), DPO (Lección 3), sícofanía (Lección 4), CAI (Lección 5), agentes dormidos (Lección 7), falsificación de alineamiento (Lección 9)  argumenta contra alguna parte de esta tubería. Los ataques de hackeo de recompensa etapa 2. El DPO se derrumba en las etapas 2 y 3. CAI sustituye el etiquetador humano. La sícofancia muestra que el etiquetador es una señal sesgada. La falsificación de la alineación muestra que la política puede circular alrededor de la etapa 3 en su totalidad. No puedes seguir ninguna de estas críticas sin tener la tubería en tu cabeza primero.
+ Cada crítica en el curso posterior, está dirigida a una parte de esta línea de flujo de agua, incluyendo el premio投机(2o curso)  la optimización directa de preferencias                                                                                                                                                                                                                                          
 
 ```figure
 al-instruct-pipeline
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-`code/main.py`simula las tres etapas en los datos de preferencias de juguete. La "política" base es una moneda sesgada sobre las acciones {A, B, C}. La etapa 1 SFT imita las acciones del etiquetador en 200 instrucciones. La etapa 2 se ajusta a un modelo de recompensa Bradley-Terry de 500 clasificaciones pares. La fase 3 incluye una actualización simplificada de la PPO con una penalización KL a la política de FFT. Puedes ver el aumento de la recompensa, la divergencia KL crecer, y la política de deriva y puedes desactivar el término KL para ver el hacking de la recompensa aparecer dentro de 50 pasos de actualización.
+`code/main.py`Utiliza datos de preferencias de juguete para simular estas tres fases. La base de la estrategia es equivalente a una moneda en movimiento {A, B, C} con una posición de parcialidad. La primera fase de la SFT es de 200 palabras de sugerencia. La segunda fase se basa en 500 componentes para la clasificación de los modelos de premios Bradley-Terry. La tercera fase se ejecuta una simplificación de la PPO, y se suma a la actualización de la estrategia de la SFT.
 
-Qué ver:
+需要观察的内容:
 
-- Trayectoria de recompensas con `beta = 0.1`- ¿ Qué ?`beta = 0.0`¿ Qué ?
-- El programa de formación se desarrolla en el marco de la formación.
-- Distribución final de la acción en comparación con la preferencia de etiquetador.
+- Comparación`beta = 0.1`Con`beta = 0.0`时的奖励轨迹──
+-  observar $\mathrm{KL}(\pi \Vert \pi_{\text{SFT}})$随着训练步数的变化──
+- Comparado con la distribución final de movimientos y la preferencia de los marcadores.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/skill-instructgpt-explainer.md`. Dado una descripción de la tubería de la RLHF o un resumen en papel, se identifica cuál de las tres etapas se está modificando, qué pérdida se está utilizando en cada etapa y si hay una penalización KL o reguladores equivalentes.
+本课生成                       `outputs/skill-instructgpt-explainer.md` Dado RLHF 流水线描述或论文摘要, se identificará qué fases de las tres fases se modificaron  cada etapa utiliza qué función de pérdida, así como si existe un programa de regulación de KL 惩罚或等效 (Regularizador) 
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`- El juego .`beta = 0.0`En el presente apartado, se indicará el comportamiento de búsqueda de modo en un párrafo.
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`◊ configuración `beta = 0.0`, informe ejecutar 200 veces PPO 更新后的动作分布──用一段话解释寻模行为──
 
-2. Modifique el modelo de recompensa para tener un sesgo de +0,5 para la acción B (un error de recompensa simulado). ejecutar PPO con `beta = 0.1`¿La penalidad KL impide que la política explote el sesgo?`beta`¿Se hace visible la explotación?
+2. Modificar el modelo de recompensa, para que exista una desviación de +0,5 en la acción B, para simulación de la falta de recompensa.`beta = 0.1`¿Se puede evitar que la política de seguridad social se imponga en el futuro?`beta`¿Cuánto tiempo, este uso comenzó a manifestarse?
 
-3. Leer Ouyang et al. (arXiv:2203.02155) Figura 1. Reproduce la curva de preferencia entre etiquetador y etiquetador ejecutando PPO durante 1, 5, 20, 100 pasos y midiendo la preferencia con respecto al modelo SFT.
+3. 阅读 Ouyang 等人的论文(arXiv:2203.02155)图 1──分别运行 1、5、20、100次 PPO 更新,并相对 SFT 模型测量偏好,复现标注员偏好曲线──
 
-4. La sección 4.3 del periódico informa que un 1.3B InstructGPT supera a 175B GPT-3 aproximadamente el 70% del tiempo. ¿Por qué sería la proporción mayor en las instrucciones ocultas de producción que en las propias instrucciones del etiquetador?
+4. 论文第 4.3 节报告,1.3B de instrucciónGPT en aproximadamente 70% de casos gana sobre 175B de GPT-3──¿Por qué la proporción de victoria en palabras de producción ocultas, será mayor que las palabras de instrucción que el marcador mismo ha escrito?
 
-5. Replace la pérdida de PPO con DPO (fase 10 · 08) en los mismos datos de preferencia. Compara la deriva final de la política (KL a SFT) y la recompensa final. ¿Qué método deriva más adelante en la recompensa igualada?
+5. En los mismos datos de preferencias, se sustituirá la pérdida de PPO por DPO (fase 10 · 08)  Comparar la pérdida de estrategia final con la pérdida de KL de SFT) y la pérdida final de la recompensa.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| SFT | "instruction tuning" | Stage 1: cross-entropy fine-tune on prompt-response pairs |
-| Reward model | "the RM" | Scalar regressor over (prompt, response) trained with Bradley-Terry on pairwise labels |
-| Bradley-Terry | "pairwise preference loss" | -log sigmoid(r_w - r_l); reduces pairwise ranking to binary classification |
-| KL penalty | "the regularizer" | `beta * KL(pi \|\| pi_SFT)` — keeps the RL policy near the SFT anchor |
-| PPO-ptx | "PPO with pretraining mix" | Adds a fraction of pre-training log-likelihood to the PPO objective to offset the alignment tax |
-| Alignment tax | "the RLHF regression" | Post-RLHF drop on standard benchmarks that RLHF did not target |
-| Labeler preference | "the ground truth" | Sample of human rankings; the RM is a statistical proxy for this, not for "human values" |
+| 监督微调（SFT） | “指令微调” | 第 1 阶段：在提示词与回答对上使用交叉熵进行微调 |
+| 奖励模型（Reward model） | “RM” | 以（提示词，回答）为输入的标量回归器，在成对标签上使用 Bradley-Terry 损失训练 |
+| Bradley-Terry | “成对偏好损失” | $-\log \sigma(r_w - r_l)$；将成对排序转化为二分类 |
+| KL 惩罚（KL penalty） | “正则化项” | `beta * KL(pi \|\| pi_SFT)`，使强化学习策略保持在 SFT 锚点附近 |
+| PPO-ptx | “混入预训练的 PPO” | 将一部分预训练对数似然加入 PPO 目标，以抵消对齐税 |
+| 对齐税（Alignment tax） | “RLHF 性能退化” | RLHF 之后，在非 RLHF 目标的标准基准测试上出现的性能下降 |
+| 标注员偏好（Labeler preference） | “真实值” | 人类排序的样本；奖励模型是它的统计代理，而不是“人类价值观”的统计代理 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Ouyang et al. — Training language models to follow instructions with human feedback (arXiv:2203.02155)](https://arxiv.org/abs/2203.02155) el documento de instrucción de la GPT, base para cada oleoducto de RLHF que siguió
-- [Stiennon et al. — Learning to summarize from human feedback (arXiv:2009.01325)](https://arxiv.org/abs/2009.01325) el predecesor del RLHF para la resumen
-- [Christiano et al. — Deep reinforcement learning from human preferences (arXiv:1706.03741)](https://arxiv.org/abs/1706.03741) la formulación original de la LR basada en preferencias
-- [Bai et al. — Training a Helpful and Harmless Assistant with RLHF (arXiv:2204.05862)](https://arxiv.org/abs/2204.05862) La extensión de la HH de la tubería InstructGPT por parte de Anthropic
+- [Ouyang 等：通过人类反馈训练语言模型遵循指令（Training language models to follow instructions with human feedback，arXiv:2203.02155）](https://arxiv.org/abs/2203.02155)En el caso de la RLHF, el proyecto de la RLHF es un proyecto de la RLHF.
+- [Stiennon 等：从人类反馈中学习摘要生成（Learning to summarize from human feedback，arXiv:2009.01325）](https://arxiv.org/abs/2009.01325): utilizará el RLHF para la investigación pionera de resúmenes generados.
+- [Christiano 等：从人类偏好中进行深度强化学习（Deep reinforcement learning from human preferences，arXiv:1706.03741）](https://arxiv.org/abs/1706.03741)Descripción formal de la formación inicial basada en la preferencia.
+- [Bai 等：使用 RLHF 训练有帮助且无害的助手（Training a Helpful and Harmless Assistant with RLHF，arXiv:2204.05862）](https://arxiv.org/abs/2204.05862)La investigación de la investigación sobre la salud y la salud de los niños y niñas en el mundo de la salud y la salud de los niños y niñas en el mundo de la salud y la salud de los niños y niñas en el mundo de la salud y la salud de los niños y niñas en el mundo de la salud y la salud de los niños y niñas en el mundo de la salud y la salud de los niños y niñas en el mundo de la salud y la salud de los niños y niñas en el mundo de la salud y la salud de los niños y niñas en el mundo de la salud y la salud de los niños y niñas en la salud de los niños y las niñas en la salud de los niños y las niñas en la salud de los niños y las niñas en la salud de los niños y las niñas en la salud de los niños y las niñas en la salud de los niños y las niñas en la salud de los niños y las niñas en la salud de los niños en la infancia

@@ -1,104 +1,104 @@
-# Criterios de equidad  Grupo, individuo, contrafacto
+# 公平性标准:群体、个体与反事实 (Criterio de justicia)  Grupo, individuo, contrafacto)
 
-> Tres familias estructuran la literatura de la justicia. Equidad de grupo: paridad demográfica, probabilidades igualadas, igualdad de precisión de uso condicional  tasas iguales entre los grupos protegidos en promedio. La equidad individual (Dwork et al. 2012): personas similares reciben decisiones similares; condición de Lipschitz en el mapa de decisiones. La equidad contrafactual (Kusner et al. 2017): una decisión es justa para un individuo si no se cambia cuando los atributos sensibles se alteran de manera contrafactual. Resultado teórico 2024 (NeurIPS 2024): existe un trade-off inherente entre CF y precisión; un método modelo-agnóstico convierte un predictor óptimo pero injusto en un predictor CF con pérdida limitada de precisión. Contrafactualidades de retroceso (arXiv:2401.13935, enero 2024): un nuevo paradigma que evita requerir intervenciones sobre atributos legalmente protegidos. Conciliación filosófica (ICLR Blogposts 2024): con gráficos causales, satisfacer ciertas medidas de equidad de grupo implica equidad contrafactual.
+> La equidad de grupo (en inglés: group equity) incluye la tasa de precisión de la población media, la tasa de oportunidades y las condiciones de uso de la misma, la tasa de precisión de los grupos protegidos es la misma. La equidad de los individuos (en inglés: Individual Fairness, Work, etc.) requiere que los individuos similares reciban decisiones similares, y que los modelos de decisiones se ajusten a las condiciones de Lipschitz (en inglés: Lipschitz 条件). La equidad de los grupos (en inglés: Group Fairness) requiere que: después de cambios en las propiedades sensibles a los hechos, los resultados de las decisiones de alguien no cambien, los resultados de los blogs sobre este tipo de equidad (en inglés: NeurIPS 2024) muestran que la tasa de precisión de los hechos (CF) existe dentro de la tasa de precisión (en inglés: Individual Fairness, Work, etc.) pero que el modelo no tiene relación con el método establecido para satisfacer los requisitos de los indicadores de previsión (en inglés: Model Bazaar, Lipschitz 条件, etc.).
 
 **Type:** Learn
-**Languages:** Python (stdlib, three-criteria comparison)
-**Prerequisites:** Phase 18 · 20 (bias), Phase 02 (classical ML)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (stdlib, three-criteria comparison)
+**Prerequisites:** 阶段 18 · 20（偏差（bias））、阶段 02（经典机器学习（classical ML））
+**Time:** ~60 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- En el artículo 1, apartado 1, del Reglamento (UE) n.o 1095/2013 se establece que los Estados miembros deben adoptar medidas de seguridad y seguridad en el caso de los grupos de trabajo.
-- Describa la equidad individual a través de la fórmula de Dwork et al. 2012 Lipschitz.
-- Describa la equidad contrafactual y su dependencia del gráfico causal.
-- Explica las contrafactualidades de retroceso y por qué evitan el problema de la intervención en el atributo protegido.
+- 陈述三组公平性标准,即人口统计平均等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等
+- Utiliza Dwork 等人 Lipschitz de 2012 expresó la equidad individual.
+- Explicar la equidad de los hechos y su dependencia de los factores de efecto.
+- Explicar el retroceso de los hechos y la razón por la cual se puede evitar la intervención en la propiedad protegida.
 
-## El problema
+## 问题(El problema)
 
-La lección 20 se trataba de medir el sesgo. La lección 21 se trata de definir el estándar de equidad que la medición debe servir. Las tres familias dan estándares estructuralmente diferentes  un modelo puede ser justo en grupo y injusto en individuo, justo en contrafacto y injusto en grupo. Elegir un estándar es una decisión política; ningún estándar es universalmente óptimo.
+Sección 20 Discuta sobre cómo medir la diferenciación. Sección 21 Discuta sobre cómo definir la medida de los estándares de equidad de los servicios. Estos tres estándares son diferentes en la estructura: el modelo puede ser justo para el grupo, pero no justo para el individuo; también puede satisfacer la equidad contra los hechos, pero no satisfacer la equidad de grupo.
 
-## El concepto
+## 核心概念 (El concepto)
 
-### Equidad en grupo
+### 群体公平性 (justicia en grupo)
 
-- **Demographic parity.**P\Y=1\A=a=P\Y=1\A=a') para todos los grupos. tasas de aceptación iguales.
-- **Equalized odds.**P  Y = 1  Y * y = a) = P  Y = 1  Y * y = a)  = a)  = igual TPR y FPR en todos los grupos.
-- **Conditional use accuracy equality.**P * Y = y , Y = y, A = a) = P * Y * y , Y = y, A = a') Valor predictivo igual entre los grupos.
+- **人口统计均等（Demographic Parity）。**Para todos los grupos, P  Y=1  A=a = P  Y=1  A=a') 
+- **均等化机会（Equalized Odds）。**P(Y=1\Y*=y, A=a) = P(Y=1\Y*=y, A=a')  Rate real de cada grupo  TPR) y false corrección  FPR) 
+- **条件使用准确率相等（Conditional Use Accuracy Equality）。**P  Y * = y  Y = y, A = a) = P  Y * = y  Y = y, A = a') 
 
-Impossibilidad (Chouldechova, Kleinberg-Mullainathan-Raghavan 2017): estos tres no pueden satisfacerse simultáneamente bajo tasas de base desiguales.
+No es posible que esto ocurra. Chouldechova, Kleinberg-Mullainathan-Raghavan, 2017 señaló: "Cuando la tasa de ocurrencia de base no es igual, estos tres criterios no pueden cumplirse simultáneamente".
 
-### La equidad individual
+### 个体公平性 (Justicia individual)
 
-Dwork et al. 2012. Un mapa de decisión f es individualmente justo con respecto a una métrica de similitud específica de la tarea d si f(x) - f(x') <= L * d(x, x') para alguna constante Lipschitz.
+Dwork  et al. en 2012 propuso: para la medida de similitud de tareas específicas d, si existe un Lipschitz 常数 L, que la decisión se refleje f 满足  f                                                                                                                                                                                                                                                                                                                                                                                                                                                                                
 
-Requiere definir d. Cuestión política, no estadística.
+Este requisito se define primero en la definición de cómo es un problema de política, no un problema estadístico.
 
-### La equidad contrafactual
+### Contrarreloj de la competencia
 
-Una decisión es contrafactualmente justa para el individuo i si, bajo un modelo causal de la población, la decisión no cambia cuando los atributos sensibles i son alterados contrafactualmente.
+Kusner  et al. propuso en 2017: bajo el modelo de causa general, si el contrario de hecho cambia la sensibilidad del individuo, la decisión permanece inalterada, entonces la decisión es justa contra el contrario de hecho.
 
-Requiere un DAG causal. El DAG es una elección de modelado. La equidad contrafactual es tan justificada como el DAG.
+Esto necesita una causa que tenga un efecto inago­nado (Causal DAG) ‒ La elección del DAG pertenece a la decisión de construcción; la razonabilidad de la afirmación de la equidad de hecho depende de si el DAG es razonable o no ‒
 
-### El cambio entre CF y precisión
+### CF 与准确率的取舍 (La relación entre el precio de la CF y el precio de la precisión)
 
-NeurIPS 2024 teórico: existe un compromiso inherente entre la equidad contrafactual y la precisión predictiva. Un método modelo-agnóstico puede convertir un predictor óptimo pero injusto en un predictor CF, a un costo de precisión limitado. El costo de precisión depende de la magnitud del coeficiente de atributos sensibles en el predictor injusto óptimo.
+Los resultados teóricos de NeurIPS 2024 muestran que existe una injerencia entre la equidad de hecho y la precisión de la predicción. Un método no relacionado con el modelo puede convertir el predictor óptimo pero injusto en un predictor CF, y controlará el precio de la precisión en un rango limitado.
 
-### Contrarreloj de retroceso
+### Retroceder a la contraseña
 
-ArXiv:2401.13935 (enero 2024). Las contrafacturas tradicionales requieren intervenciones en el atributo sensible  "la decisión cambiaría si esta persona hubiera sido de un género diferente".
+ArXiv:2401.13935(2024年1月)  Tradición antifactos requieren que se intervienen propiedades sensibles, por ejemplo, ¿si esta persona es de otro sexo, la decisión cambiará?
 
-Las contrafactualidades de retroceso cambian de dirección: en lugar de intervenir en el atributo, pregunte qué combinación de las características reales del individuo habría producido el resultado contrafactual.
+El retroactivo contrafacto se basará en la dirección inversa: no intervenir en la propiedad, sino en preguntar qué combinación de las características reales de ese individuo producirá resultados contrafactos.
 
-### Reconciliación filosófica
+### 哲学层面的协调 (Riconciliación filosófica)
 
-ICLR Blogposts 2024. Con un gráfico causal en la mano, satisfacer ciertas medidas de equidad de grupo implica equidad contrafactual. Las tres familias no son ortogonales; son diferentes facetas de la misma estructura causal subyacente.
+ICLR Blogposts 2024 propone, en el caso de que ya haya un cuadro de factores, satisfacer los indicadores de equidad de ciertos grupos significa satisfacer la equidad de los hechos.
 
-Esto no resuelve los teoremas de imposibilidad (tasas de base desiguales aún impiden la equidad simultánea de grupo). Pero muestra que la aparente oposición entre "grupos" y "individuales / contrafactos" es parcialmente un artefacto de no ser explícito sobre el modelo causal.
+Esto no elimina la teoría de la imposibilidad: la tasa de ocurrencia básica es diferente, pero aún impide que todos los estándares de equidad de los grupos se cumplan simultáneamente. Pero muestra que los grupos parecen estar en contra de los individuos/contras hechos, en parte porque no hay un modelo de causa claro.
 
-### Donde esto encaja en la Fase 18
+### En la fase 18 se encuentra donde se encuentra en la fase 18
 
-La lección 20 es la medición de sesgos. La lección 21 es la definición de equidad. La lección 22 es privacidad (privalidad diferencial). La lección 23 es marcado de agua. Estas son las lecciones adyacentes a la asignación que complementan las lecciones 7-11 adyacentes al engaño.
+Sección 20                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
 
 ```figure
 an-fairness-trilemma
 ```
 
-## Usalo
+## 动手使用(Use It)
 
-`code/main.py`construye un conjunto de datos de clasificación binaria de juguete con un atributo sensible y tasas de base desiguales. Computa la paridad demográfica, las probabilidades igualadas y la igualdad de precisión de uso condicional en un clasificador simple. Observa las tres métricas que no coinciden. Aplique una nueva ponderación para la paridad demográfica y observa su costo en los otros dos.
+`code/main.py` Construir un conjunto de datos de juegos de tipo II que contenga características sensibles y que tengan una tasa de ocurrencia diferente en cada grupo de base.  Observar cómo los tres pueden llegar a diferentes conclusiones sobre la tasa de accesibilidad demográfica, revisar el precio que esto supone para otros dos indicadores.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/skill-fairness-criterion.md`. Dado un reclamo o una política de equidad, se identifica el criterio que se está reclamando, si el modelo puede satisfacer los criterios restantes en virtud de las tasas de base desiguales reclamadas y de qué DAG causal depende el reclamo.
+本课产 出  `outputs/skill-fairness-criterion.md` Dado que la declaración de equidad o la política, que reconoce los criterios que afirman, juzgará si el modelo puede satisfacer los demás criterios en condiciones de incidencia de base de la declaración, y señalará que la declaración depende de los factores DAG 
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`.Informe las tres métricas de grupo en los datos predeterminados.Aplicar la reponderación y reinforme dirigida a la paridad demográfica.
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py` Reporte de los tres indicadores de grupos de datos en formato de base, aplicados a la revalorización de la media demográfica, de nuevo el resultado del informe.
 
-2. Implemente la métrica de equidad individual de Dwork et al. 2012 utilizando L2 en características no sensibles.
+2. Utiliza la característica de la distancia L2 en la no sensible, realiza Dwork  et cetera 2012 Indicador de equidad individual.
 
-3. Lea Kusner et al. 2017. Construye un simple DAG causal de dos características para la puntuación de resumen e identifique la condición de equidad contrafactual que implica.
+3. 阅读 Kusner 等人 2017论文──为简历评分构建一个包含两个特征的简单因果DAG,并指出它含有的反事实公平性条件──
 
-4. El documento de contrafactos de retroceso de 2024 evita la intervención en los atributos protegidos.
+4. El artículo "Retractual Antifacts" de 2024 describe un escenario muy importante en el que se distingue la normativa legal.
 
-5. La reconciliación del ICLR 2024 argumenta que la equidad de grupo y contrafactual son facetas de la misma estructura.`code/main.py`y indicar la suposición causal que los haga equivalentes.
+5. El punto de vista coordinado del ICLR 2024 sostiene que la equidad colectiva y la equidad contra los hechos son aspectos diferentes de la misma estructura.`code/main.py`Los tres estándares de la selección de dos, que explican qué hipótesis de las causas las hacen iguales.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Demographic parity | "equal rates" | P(Y=1 | A=a) equal across groups |
-| Equalized odds | "equal TPR/FPR" | Equal true-positive and false-positive rates across groups |
-| Conditional use accuracy | "equal PPV/NPV" | Equal predictive values across groups |
-| Individual fairness | "Lipschitz condition" | Similar individuals get similar decisions |
-| Counterfactual fairness | "causal alteration invariance" | Decision unchanged under counterfactual attribute alteration |
-| Backtracking counterfactual | "explain via actuals" | Counterfactual reasoned backward from outcome, not forward from attribute |
-| Impossibility theorem | "the three conflict" | Chouldechova / KMR 2017: group criteria mutually exclusive under unequal base rates |
+| 人口统计均等（Demographic Parity） | “比率相等” | 各群体的 P(Y=1 | A=a) 相等 |
+| 均等化机会（Equalized Odds） | “TPR/FPR 相等” | 各群体的真正率和假正率相等 |
+| 条件使用准确率（Conditional Use Accuracy） | “PPV/NPV 相等” | 各群体的预测值相等 |
+| 个体公平性（Individual Fairness） | “Lipschitz 条件” | 相似个体得到相似决策 |
+| 反事实公平性（Counterfactual Fairness） | “因果改变不变性” | 反事实地改变属性后，决策不变 |
+| 回溯反事实（Backtracking Counterfactual） | “通过实际特征解释” | 从结果向后推理反事实，而不是从属性向前推理 |
+| 不可能性定理（Impossibility Theorem） | “三者冲突” | Chouldechova／KMR 2017：基础发生率不相等时，群体标准无法兼得 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Dwork et al. — Fairness through Awareness (arXiv:1104.3913)](https://arxiv.org/abs/1104.3913) equidad individual
-- [Kusner, Loftus, Russell, Silva — Counterfactual Fairness (arXiv:1703.06856)](https://arxiv.org/abs/1703.06856) equidad contrafactual
-- [Chouldechova — Fair prediction with disparate impact (arXiv:1703.00056)](https://arxiv.org/abs/1703.00056) Imposible
-- [Backtracking Counterfactuals (arXiv:2401.13935)](https://arxiv.org/abs/2401.13935) Nuevo paradigma para las intervenciones de atributos protegidos
+- [Dwork 等 —《通过知情实现公平》（arXiv:1104.3913）](https://arxiv.org/abs/1104.3913) 个体公平性
+- [Kusner、Loftus、Russell、Silva —《反事实公平性》（arXiv:1703.06856）](https://arxiv.org/abs/1703.06856) Contrarfecto equidad
+- [Chouldechova —《存在差别影响时的公平预测》（arXiv:1703.00056）](https://arxiv.org/abs/1703.00056) Imposible
+- [回溯反事实（arXiv:2401.13935）](https://arxiv.org/abs/2401.13935) 处理受保护属性干预的新范式

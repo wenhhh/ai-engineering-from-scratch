@@ -1,127 +1,127 @@
-# Marco normativo  UE, EE.UU., Reino Unido, Corea
+# 监管框架:欧盟、美国、英国与韩国(Rámares regulatorios  UE, EE.UU., Reino Unido, Corea)
 
-> Cuatro regímenes reguladores primarios definen el panorama de gobernanza de IA de 2026. La Ley de IA de la UE (en vigor el 1 de agosto de 2024)  prácticas prohibidas y alfabetización en IA a partir del 2 de febrero de 2025; obligaciones de GPAI a partir del 2 de agosto de 2025; plena aplicabilidad y transparencia del artículo 50 el 2 de agosto de 2026; GPAI heredado y sistemas de alto riesgo integrados el 2 de agosto de 2027; sanciones de hasta 15 millones de EUR o el 3% del volumen de negocios global. Código de práctica de la GPAI (10 de julio de 2025): tres capítulos  Transparencia, Derechos de Autor, Seguridad y Seguridad  12 compromisos; la aplicación comienza en agosto de 2026. Reino Unido AISI -> Instituto de Seguridad de la Inteligencia Artificial (febrero 2025): las señales de renombre tienen un alcance más reducido. US AISI -> CAISI (junio 2025): Centro de Estándares e Innovaciones de Inteligencia Artificial bajo NIST; cambio hacia una postura favorable al crecimiento. La Ley Marco de IA de Corea (aprobada en diciembre de 2024, vigente en enero de 2026): El artículo 12 establece AISI bajo MSIT; manda representantes locales para empresas extranjeras de IA, evaluación de riesgos, medidas de seguridad para IA de alto impacto y generativa.
+> Cuatro principales reguladores definen el esquema de gobierno de la IA para 2026: la Ley de Inteligencia Artificial de la UE para el año 2024. La Ley de Inteligencia Artificial de la UE se aplica el 1 de agosto de 2024. La prohibición de comportamiento y la alimentación de la IA se aplican desde el 2 de febrero de 2025. La obligación general de la IA (GPAI) se aplica desde el 2 de agosto de 2025. La fecha de aplicación total y la exigencia de transparencia de la Artículo 50 se aplican a la 2 de agosto de 2026. La fecha de la GPAI de almacenamiento y el sistema de alto riesgo de integración se aplican a la 2 de agosto de 2027. La multa se fija en un máximo de 1.500 millones de dólares del valor de la actividad europea o mundial. La práctica de la IA (GPAI) se aplica al 2 de agosto de 2025. La obligación general de la IA (GPAI) se aplica a la 2 de agosto de 2025. La aplicación total y la exigencia de transparencia de la Artículo 50 se aplican a la 2 de agosto de 2026. La fecha de la GPAI de almacenamiento y el sistema de alto riesgo de integración se aplican a la 2 de agosto de 2027. La multa se aplica al máximo al 3% del valor de la actividad de la empresa europea o del mundo. La práctica de la AI (GPAI) se aplica al 10 de julio de 2025. La aplicación de la ley establece en la información de la información de la AISI se divide en la información de transparencia y la seguridad, incluye el compromiso de 12 de la ley de la AISI, el marco de la ley de la AISI, el 12 de la ley de la AISI, el 12 de agosto de 2026. La Ley de la AISI se establece un marco de la Ley de la Ley de las empresas de la AISI, el 12 de la AISI, el cual establece un nuevo marco de la AISI, el marco de la AISI, el 12 de la AISI, el 12 de la AISI, el cual establece un nuevo marco de la AISI, el AISI, el AISI, el 12 de la AISI, el 12 de la AISI, para el 12 de las normas de la AISI, para el 12 de las agencias de la AISI, el 12
 
 **Type:** Learn
-**Languages:** none
-**Prerequisites:** Phase 18 · 18 (frontier frameworks), Phase 18 · 27 (data governance)
-**Time:** ~75 minutes
+**Languages:** none, TypeScript
+**Prerequisites:** 阶段 18 · 18（前沿框架（frontier frameworks））、阶段 18 · 27（数据治理（data governance））
+**Time:** ~75 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Describa los niveles de riesgo de la Ley de IA de la UE (prohibido, de alto riesgo, de propósito general, de riesgo limitado) y el calendario de agosto de 2025 / agosto de 2026 / agosto de 2027.
-- Describa los tres capítulos del Código de Práctica de la GPAI y qué proveedores se vinculan.
-- Describa las rebrands de 2025: AISI del Reino Unido -> Instituto de Seguridad de la Inteligencia Artificial; AISI de Estados Unidos -> CAISI; lo que cada rebranding implica sobre la dirección de la política.
-- En el artículo 6 del Reglamento (UE) n.o 1095/2013 se establece que las medidas de seguridad de las personas con inteligencia artificial deben ser adoptadas en el marco de la legislación de Corea.
+- Explicar la clasificación de riesgo de la Ley de Inteligencia Artificial de la UE, es decir, de prohibición, alta riesgo, generalidad y riesgo limitado, así como el calendario de agosto de 2025 y agosto de 2026 y agosto de 2027:
+- Explicar GPAI  práctica 守则  的三章及各章约束 哪些供应商──
+- Por ejemplo, en el año 2025 se publicó un informe sobre la aplicación de la ley de seguridad de la inteligencia artificial (AI), que se publicó en el periódico de la Universidad de Chicago.
+- 陈述韩国AI 框架法的核心规定──
 
-## El problema
+## 问题(El problema)
 
-Los marcos de laboratorio (lección 18) son voluntarios. los marcos regulatorios son obligatorios. El período 2024-2026 vio entrar en vigor la primera ola de regulación integral de la IA. Los implementadores deben mapear los controles técnicos a las obligaciones regulatorias; el mapeo difiere según la jurisdicción.
+实验室框架 (n° 18) es voluntario, el marco de control es obligatorio.
 
-## El concepto
+## 核心概念 (El concepto)
 
-### Acta de la UE sobre IA
+### 欧盟AI法案(Ley de IA de la UE)
 
-**In force 1 August 2024.**Estructura de nivel de riesgo:
+**于 2024 年 8 月 1 日生效。**风险分级结构 es el siguiente:
 
-- **Prohibited practices**(Artículo 5). Punto social, identificación biométrica remota en tiempo real en público (con excepciones de las fuerzas del orden público), manipulación explotadora de grupos vulnerables. Aplicada el 2 de febrero de 2025.
-- **High-risk systems**(Anexo III) Empleo, educación, crédito, aplicación de la ley, justicia, migración.
-- **General-Purpose AI (GPAI) models**. Aplicado el 2 de agosto de 2025. Todos los proveedores de GPAI tienen obligaciones; el GPAI de riesgo sistémico (> 1e25 FLOP calculado de formación) tiene obligaciones adicionales.
-- **Limited-risk systems**- Obligas de transparencia en virtud del artículo 50 (etiquetado de contenido generado por IA).
+- **禁止行为（Prohibited Practices，第 5 条）。**Inclusive social evaluation, bioidentificación remota en el espacio público, así como explotación contra grupos vulnerables.
+- **高风险系统（High-Risk Systems，附件 III）。** abarcar la ocupación, la educación, los créditos crediticios, la aplicación de la ley, la justicia y la inmigración.
+- **通用人工智能模型（General-Purpose AI，GPAI）。**Desde el 2 de agosto de 2025 todos los proveedores de GPAI tienen obligaciones; tienen un riesgo sistémico de GPAI (en inglés: GPAI)
+- **有限风险系统（Limited-Risk Systems）。**承担第 50 条的透明度义务,即标记 AI 生成内容──自 2026 年 8 月 2 日起适用──
 
-Línea de tiempo:
-- 2 de febrero de 2025: prácticas prohibidas + alfabetización de IA.
-- 2 de agosto de 2025: IGAP + gobernanza.
-- 2 de agosto de 2026: plena aplicabilidad + transparencia del artículo 50 + sanciones de hasta 15 millones EUR / 3% de la facturación global.
-- 2 de agosto de 2027: GPAI + de alto riesgo incorporado.
+时间表:
+- 2025 年 2 月 2 日: prohibición de comportamiento y requisitos de inteligencia artificial.
+- 2025 年 8 月 2 日:GPAI 与治理要求。
+- 2026 年 8 月 2 日: aplicación integral de la 50 条 透明度要求, así como una multa de hasta 1.500.000 EUR o 3% del volumen de negocios global.
+- 2027 年 8 月 2 日: GPAI de almacenamiento y sistema de alto riesgo de emplazamiento.
 
-La Comisión propuso ajustar el calendario de alto riesgo a 16 meses a finales de 2025.
+El Comité de la UE propone al final del año 2025 ajustar el calendario del sistema de alto riesgo a 16 meses
 
-### Código de práctica del GPAI
+### GPAI 实践守则(Código de Práctica del GPAI)
 
-Publicado el 10 de julio de 2025. Tres capítulos:
+El código fue publicado el 10 de julio de 2025, dividido en tres capítulos:
 
-- **Transparency.**Todos los proveedores de GPAI.
-- **Copyright.**Todos los proveedores de GPAI.
-- **Safety and Security.**Proveedores de IGAP de riesgo sistémico (estimadas entre 5 y 15 empresas).
+- **透明度（Transparency）。**适用于所有GPAI 提供者──
+- **版权（Copyright）。**适用于所有GPAI 提供者──
+- **安全与安保（Safety and Security）。**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
 
-El Comité de Inteligencia Artificial (AI) ha establecido un plan de acción para la aplicación de los compromisos de la Comisión de Inteligencia Artificial (CAI) en el marco del cual se han adoptado 12 compromisos en total.
+总计12 项承诺――由AI办公室主持的签署方工作组负责实施管理――实施于2026年8月2日开始;此前,接受善意履行合规要求的做法――
 
-### Código de transparencia para el artículo 50
+### Sección 50 条透明度守则(Código de transparencia para el artículo 50)
 
-El primer borrador 17 de diciembre de 2025. El segundo borrador de marzo de 2026. La versión final de junio de 2026. Cubre el etiquetado de contenido generado por IA, incluidos los deepfakes  la capa regulatoria que requiere la tecnología de marcado de agua de la Lección 23.
+El primer documento fue publicado el 17 de diciembre de 2025, el segundo en marzo de 2026, la última edición en junio de 2026[2]. Incluye marcas de contenido de producción de IA en profundidad falsificada, es un requisito para adoptar la supervisión de la tecnología de la inmersión hidráulica.
 
-### Instituto de Seguridad de la Inteligencia Artificial del Reino Unido (febrero 2025)
+### Inglés Instituto de Seguridad de la Inteligencia Artificial (Inglés)
 
-Renombrado por el Instituto de Seguridad de la IA. La nueva marca reduce el alcance: elimina el sesgo algorítmico y los marcos de libre expresión; se centra en la seguridad de la capacidad fronteriza. La herramienta de evaluación de inspección de código abierto (mayo 2024). Colabora con Redwood (lección 10) en casos de seguridad de control.
+El Instituto de Seguridad de la IA, renombrado en el año 2024, ha reducido su alcance: dejar de adoptar el marco de discusión de la diferencia de algoritmos y la libertad de expresión, y se centrará en la seguridad de la capacidad de vanguardia.
 
-### US CAISI (junio 2025)
+### 美国 CAISI(2025 年 6 月)
 
-La administración Trump transforma el Instituto de Seguridad de la IA del NIST en el Centro de Estándares e Innovación de la IA. Cambiar hacia "políticas de IA a favor del crecimiento" según las observaciones de la Cumbre de Acción de la IA de París del VP Vance. Reducido el énfasis en la evaluación previo al despliegue; énfasis en los estándares y el apoyo a la innovación. contrapeso interno a la postura regulatoria de la Ley de IA de la UE.
+El gobierno de Trump cambió el Instituto de Seguridad de la IA del NIST a un centro de IA normas e innovación. Según el vicepresidente Vance en un discurso en la cumbre de París sobre IA  acción, la política se dirigió a promover el crecimiento de la IA  política .
 
-### Ley marco de IA coreana
+### 韩国AI 框架法(Ley marco coreana de la IA)
 
-Se aprobó en diciembre de 2024. Se promulgó en enero de 2025.
+La ley fue aprobada en diciembre de 2024 y promulgada en enero de 2025, y entrará en vigor en enero de 2026, integrando 19 leyes de IA individuales.
 
-El artículo 12 establece un AISI en el marco del Ministerio de Ciencia y TIC (MSIT).
-- Representantes locales de empresas extranjeras de IA que operan en Corea.
-- Evaluación de riesgos para sistemas de IA de "alto impacto".
-- Medidas de seguridad para IA generativa y IA de alto impacto.
+Se establece un AISI en el Ministerio de Comunicación y Tecnología Científica (MSIT) bajo el artículo 12, que exige:
+- En Corea del Sur operando en el extranjero AI  empresas establecen representantes locales 
+- Para la evaluación de riesgos de alto impacto, el sistema de IA
+- Para la generación de IA y el alto impacto en la IA, se deben adoptar medidas de seguridad.
 
-Primera jurisdicción asiática con una regulación horizontal de IA integral.
+韩国 se convirtió en la primera jurisdicción de Asia en establecer un sistema de supervisión integrado hacia la IA.
 
-### Dinámica entre jurisdicciones
+### 跨司法管辖区动态(Dynámica transversal de las jurisdicciones)
 
-- La UE: sanciones estrictas, de alto riesgo y pesadas.
-- Estados Unidos: estados descentralizados que favorecen la innovación (por ejemplo, California AB 2013  Lección 27) llenan las lagunas federales.
-- Reino Unido: un enfoque limitado en la seguridad, una infraestructura de evaluación sólida.
-- Corea: dirigida por el MSIT, centrada en proveedores extranjeros.
+- 欧盟: estrictas 风险分级 罚款重, es referencia de la regulación relativa a la privacidad
+- 美国:倾向创新、监管分散,各州填补联邦空白,例如加利福尼亚州 AB 2013 ((第 27 课) 〕
+- Inglés: se centra en un ámbito de seguridad más estrecho, evaluando las infraestructuras fuertes.
+- 韩国:由 MSIT 主导,重点关注外国供应商──
 
-Las empresas de implementación en múltiples jurisdicciones deben cumplir con las normas más estrictas, que en 2026 son típicamente la Ley de IA de la UE.
+En muchos territorios de jurisdicción, los organismos de la Dirección General de la UE deben cumplir los requisitos más estrictos, y en 2026 esto se suele denominar la Ley de Inteligencia Artificial de la UE.
 
-### Donde esto encaja en la Fase 18
+### En la fase 18 se encuentra donde se encuentra en la fase 18
 
-La lección 18 es la gobernanza voluntaria de laboratorio; la lección 24 es regulatoria; la lección 25 es una clase emergente de CVEs para sistemas de IA; las lecciones 26-27 cubren la documentación (cartas) y la gobernanza de datos de capacitación.
+Sección 18 课讨论实验室自愿管理, Sección 24 课讨论监管, Sección 25 课讨论 AI 系统中正在出现的一类CVE, Sección 26 27 课讨论文档卡片和训练数据管理──
 
 ```figure
 an-eu-act-timeline
 ```
 
-## Usalo
+## 动手使用(Use It)
 
-No hay código. Lea las fuentes principales de la Ley de IA de la UE: el texto del reglamento, el Código de Práctica de GPAI, el marco de inspección de AISI del Reino Unido.
+Este curso no tiene código. Leer la página web de la Comisión Europea sobre la aplicación de la ley de inteligencia artificial, incluida la normativa en materia de inteligencia artificial.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/skill-regulatory-map.md`. Dado una descripción de la implementación, el mapa describe las jurisdicciones aplicables, las clasificaciones de niveles en cada una, las obligaciones por jurisdicción y la estructura de plazos.
+本课产 出  `outputs/skill-regulatory-map.md` En el marco de la implementación de la ley, se aplicará la estructura de las competencias de la jurisdicción aplicable, las categorías de grado de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias de las competencias
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Consulte la Ley de IA de la UE (reglamento 2024/1689) y el Código de Práctica del GPAI (10 de julio de 2025). Identifique tres obligaciones que se aplican a cada proveedor de GPAI y tres que se aplican únicamente al GPAI de riesgo sistémico.
+1. 阅读欧盟人工智能法案(条例 2024/1689)和GPAI 实践守则((2025年7月10日) ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
 
-2. ¿Cuáles son las tres reglas de jurisdicción que se aplican y qué regla es vinculante para cada cuestión de fondo?
+2. ¿Cuáles son las normas de las tres jurisdicciones aplicables? ¿Cuáles son las normas que limitan los problemas de materialidad?
 
-3. El cambio de nombre del Instituto de Seguridad de la IA del Reino Unido reduce el alcance.
+3. El nuevo nombre del Instituto de Seguridad de la Inteligencia Artificial británico redujo el alcance de las razones para apoyar y oponerse a este marco más estrecho, y señaló sus hipótesis de política de dependencia.
 
-4. El marco "pro crecimiento" de CAISI es una desviación del modelo de instituto de seguridad de IA 2022-2024. Identifique dos cambios de política medibles que se derivarían de este marco.
+4. CAISI  el marco para promover el crecimiento  se desvia del modelo del Instituto de Seguridad de la Inteligencia Artificial de 20222024, señalando que este marco traerá dos cambios de política que pueden ser medidos
 
-5. La Ley Marco de Inteligencia Artificial de Corea requiere representantes locales para proveedores extranjeros.
+5. 韩国AI 框架法 exige que los proveedores extranjeros establezcan representantes locales
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| EU AI Act | "the regulation" | Risk-tier-based horizontal AI regulation; in force Aug 2024 |
-| GPAI | "general-purpose AI" | Large foundation models; systemic-risk subset has additional obligations |
-| Article 50 | "transparency obligations" | AI-generated content labelling; applies Aug 2026 |
-| UK AISI | "AI Security Institute" | Renamed Feb 2025; narrower frontier-security focus |
-| CAISI | "US center for AI standards" | Renamed Jun 2025 from AI Safety Institute; pro-growth posture |
-| Korean AI Framework Act | "MSIT horizontal regulation" | First Asian comprehensive AI law; effective Jan 2026 |
-| Systemic-risk GPAI | "the 1e25 FLOP threshold" | Additional obligations tier; estimated 5-15 companies bound |
+| 欧盟《人工智能法案》（EU AI Act） | “这部法规” | 按风险分级的横向 AI 监管，于 2024 年 8 月生效 |
+| GPAI | “通用人工智能” | 大型基础模型；其中具有系统性风险的子集承担额外义务 |
+| 第 50 条（Article 50） | “透明度义务” | AI 生成内容标记，自 2026 年 8 月起适用 |
+| 英国 AISI（UK AISI） | “AI Security Institute” | 于 2025 年 2 月更名，聚焦范围更窄的前沿安保 |
+| CAISI | “美国 AI 标准中心” | 于 2025 年 6 月从 AI Safety Institute 更名而来，采取促进增长的立场 |
+| 韩国《AI 框架法》（Korean AI Framework Act） | “MSIT 横向监管” | 亚洲首部综合性 AI 法律，于 2026 年 1 月生效 |
+| 系统性风险 GPAI（Systemic-Risk GPAI） | “1e25 FLOP 阈值” | 承担额外义务的等级，估计约束 5–15 家公司 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [EU AI Act text (Regulation 2024/1689)](https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai) el reglamento y el calendario
-- [GPAI Code of Practice (10 July 2025)](https://digital-strategy.ec.europa.eu/en/library/final-version-general-purpose-ai-code-practice) Código de tres capítulos
-- [UK AI Security Institute (renamed Feb 2025)](https://www.gov.uk/government/organisations/ai-security-institute) página oficial
-- [CSET — South Korea AI Framework Act Analysis (2025)](https://cset.georgetown.edu/publication/south-korea-ai-law-2025/) Análisis del marco coreano
+- [欧盟《人工智能法案》文本（条例 2024/1689）](https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai)  法规及时间表
+- [《GPAI 实践守则》（2025 年 7 月 10 日）](https://digital-strategy.ec.europa.eu/en/library/final-version-general-purpose-ai-code-practice) 三章守则
+- [英国 AI Security Institute（2025 年 2 月更名）](https://www.gov.uk/government/organisations/ai-security-institute) 官方页面
+- [CSET — 韩国《AI 框架法》分析（2025）](https://cset.georgetown.edu/publication/south-korea-ai-law-2025/) 韩国框架分析

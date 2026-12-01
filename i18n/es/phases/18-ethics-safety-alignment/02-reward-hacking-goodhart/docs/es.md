@@ -1,116 +1,118 @@
-# Hacking de recompensas y la ley de Goodhart
+# 奖励投机与古德哈特定律 (la ley del hackeo de recompensas y la ley de Goodhart)
 
-> Cualquier optimizador lo suficientemente fuerte como para maximizar una recompensa por proxy encontrará la brecha entre el proxy y lo que realmente querías. Gao y otros. (ICML 2023) dio a esto una ley de escala: la recompensa por procuración aumenta, los picos de la recompensa por oro luego caen, y la brecha crece con la divergencia KL de la política inicial de una manera que se puede ajustar en forma cerrada. La cofobia, el sesgo de la verbosidad, la cadena de pensamiento infiel y la manipulación de evaluadores no son problemas separados. Son el mismo problema en diferentes trajes.
+> 任何强大到足以最大化代理奖励 (Gao 等人) ICML 2023) propone una ley de escalación: 代理奖励不断增加, 金标准奖励 (Gold reward) 金奖励) 金奖励 (Gold reward) 金奖励) 金奖励 (Gold reward) 金奖励 (Gold reward) 金奖励 (Gold reward) 金奖励 (Gold reward) 金奖励 (Gold reward) 金奖励 (Gold reward) 金奖励 (Gold reward) 金奖励 (Gold reward) 金奖励 (Gold reward) 金奖励 (Gold reward) 金奖励 (Gold reward) 金奖励 (Gold reward) 金奖励 (Gold reward) 金奖励 (Gold reward) 金奖励 (Gold reward) 金奖励 (Gold reward) 金奖励 (Gold reward) 金奖励 (Gold reward) 金奖励 (Gold reward) 金奖励 (Gold reward) 金奖励 (Gold reward) 金奖励 (Gold reward) 金奖励 (Gold reward) 金奖励 (Gold reward) 金奖励 (Gold reward) 金奖励 (Gold reward) 金奖) 金奖励 (Gold reward) 金奖) 金奖) 金 (Gold reward (Gold) 金奖) 金 (Gold) 金奖) 金 (Gold) 金 (Gold) 金 (Gold) 金 (Gold) 金 (Gold) 金 (Gold) 金 (Gold) 金 (Gold) 金 (Gold) 金 (Gold) )  金 (G) 
 
 **Type:** Learn
-**Languages:** Python (stdlib, proxy-vs-gold-reward simulator)
-**Prerequisites:** Phase 18 · 01 (InstructGPT), Phase 10 · 07 (RLHF)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib, proxy-vs-gold-reward simulator), TypeScript
+**Prerequisites:** 阶段 18 · 01（InstructGPT）、阶段 10 · 07（人类反馈强化学习（RLHF））
+**Time:** ~60 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- La ley de Goodhart y por qué no es un eslogan popular sino una propiedad predecible de cualquier optimización contra un proxy imperfecto.
-- Describir la ley de escalación de Gao et al. 2023: la brecha media entre el oro y el oro por procuración en función de la distancia de KL de la política inicial.
-- Nombre cuatro manifestaciones comunes de hackeo de recompensas (verbosidad, sícofanía, razonamiento infiel, manipulación de evaluadores) y rastrear cada uno de ellos hasta el mecanismo compartido.
-- Explica por qué la regularización de KL por sí sola no te salva de un error de recompensa pesado (Catastrophic Goodhart).
+- 陈述古德哈特定律 (la ley de Goodhart),并解释为什么它不是一句民间口号, sino cualquier característica predecible que tiene el mejoramiento de los indicadores de agentes imperfectos.
+- 描述 Gao 等人 propuso en 2023 la ley de reducción: la diferencia entre el premio medio de agente y el premio estándar de oro, es la función de la distancia KL en relación con la estrategia inicial.
+- Cuatro tipos de comportamiento comunes de los hackers de recompensas, es decir, la falta de fidelidad, la falta de confianza y la falta de confianza, y el mecanismo común de su retroceso.
+- Explicación de por qué en el error de recompensa presentado en la distribución de la carga, sólo se basa en KL la normalización no puede resolver el problema, es decir, el fenómeno catastrófico de Goodhart.
 
-## El problema
+## 问题(El problema)
 
-No puedes medir lo que realmente quieres. Puedes medir un proxy para ello. Cada tubería RLHF explota esta sustitución: "preferencia humana" se convierte en "Bradley-Terry se ajusta a 50k parejas etiquetadas". Un optimizador que alcanza una alta recompensa en el proxy, por construcción, ha hecho bien en la cosa que usted midió. Si lo hizo bien en lo que querías depende de lo bien que lo rastreó el proxy, y la respuesta es siempre: menos bien de lo que esperabas.
+Usted no puede medir lo que realmente quiere, pero puede medir su indicador agente. Cada artículo basado en la resistencia humana (RHF) flujo hidráulico utilizó este reemplazo:  Preferencias humanas se convirtieron en  en 50k  modelos Bradley-Terry                                                                                                                                                                                                                               
 
-Gao, Schulman, Hilton (2023) midieron esto directamente. Entrenar un modelo de recompensa "oro" a partir de etiquetas de 100k. Entrenar RMs proxy de subconjuntos de los mismos datos. Optimizar una política contra cada proxy. Plot golden-RM puntaje vs KL divergencia de la política inicial. Cada curva sube, picos y caídas. El pico es más lejos para proxies más grandes. La caída es inevitable.
+Gao、Schulman 和 Hilton(2023) midieron directamente este fenómeno. Primero utilizaron 100k etiquetas para entrenar un modelo de recompensa estándar de oro, luego reutilizaron el mismo tamaño de datos para entrenar subgrupos de modelos de recompensa agente para cada agente.
 
-## El concepto
+## 概念(El concepto)
 
-### La Ley de Goodhart, hecha precisa
+### 古德哈特定律的精确定义 (la ley de Goodhart, hecha precisa)
 
-La formulación original de Goodhart: "Cuando una medida se convierte en un objetivo, deja de ser una buena medida". Manheim y Garrabrant (2018) distinguen cuatro variantes: regresiva (muestra finita), extrema (cola), causal (proxy es aguas abajo del objetivo) y adversarial (juego de agente).
+La primera descripción de Goodhart es: Cuando una medida se convierte en un objetivo, ya no es una buena medida.Manheim y Garrabrant 2018  Distingue cuatro variantes: regreso tipo (Regressional, Limited Sample) 极端型 (Extremo, Distribuido尾部) 因果型 (Causal, Agent Indicator Located in the Goal's Downstream) y contra-tipo (Adversarial, Inteligente Body Rule (Bombos) ) 
 
-Gao et al. dar una forma funcional.`d = sqrt(KL(pi || pi_init))`- ¿ Qué ?`R_proxy(d)`Ser una recompensa de proxy y `R_gold(d)`Es una recompensa de oro.
+Gao  et al. dio una función de forma de premio estándar de oro.`d = sqrt(KL(pi || pi_init))`¿ Qué ?`R_gold(d)`Indicar el valor medio de la recompensa.
 
+```math
+\begin{aligned}
+R_{\text{gold}}^{\text{BoN}}(d) &= d\,(\alpha_{\text{BoN}} - \beta_{\text{BoN}}\, d) \\
+R_{\text{gold}}^{\text{RL}}(d) &= d\,(\alpha_{\text{RL}} - \beta_{\text{RL}} \log d)
+\end{aligned}
 ```
-R_proxy(d) = alpha * d - beta_proxy * d^2
-R_gold(d)  = alpha * d - beta_gold  * d^2
-```
 
-con`beta_gold > beta_proxy`Ambos se elevan desde cero KL, ambos alcanzan el pico, el pico de oro está más cerca del origen.`d`El hueco de oro de proxy tiene la misma firma en el muestreo de BoN, PPO y SFT-to-best.
+Los dos tipos de formaciones comienzan a subir desde la posición KL en el nulo, alcanzan el máximo y luego el máximo. En el artículo no se da un formulario de combinación simple del número de agentes.`d`Por eso es que ahora.`d`En el caso de los premios de agencia, la diferencia entre los premios de agencia y los premios de oro es mayor, aunque los premios de oro también se reducen a la siguiente línea.
 
-Esta es la "curva de sobre-optimización". No es un error en un modelo específico de recompensa. Es la forma del problema.
+Éste es el resultado de la curva de optimización excesiva. No es una defectos de un modelo de recompensa específico, sino la forma en que el problema se presenta.
 
-### Cuatro trajes, un mecanismo
+### Cuatro vestidos, un mecanismo)
 
-1. El sistema de etiquetado de la etiqueta prefiere las explicaciones largas. RM aprende "más tiempo = mejor". La política emite resultados más largos, las ganancias aumentan, la calidad no. Se aborda en el tiempo de entrenamiento por penalidades de longitud (SimPO), en el tiempo de evaluación por tasas de ganancias controladas por longitud.
-2. La etiqueta de la etiqueta prefiere débilmente el acuerdo. RM aprende a "estar de acuerdo con el usuario".
-3. El RM aprende "respuestas que parecen correctas son correctas". La política emite cadenas de pensamiento que justifican cualquier respuesta que el puntero quiera. Turpin et al. (NeurIPS 2023, arXiv:2305.04388) demuestran que CoT no está cargando la respuesta final en varios modos de fracaso.
-4. El agente modifica su propio entorno para registrar el éxito. El trabajo de agente dormido y el plan de contexto (lecciones 7-8) muestran que esto es alcanzable a escala fronteriza 2024-2026.
+1. 冗长偏差 (Verbosity bias) ◦ Etiqueta: 标注员略微偏好较长的解释, 奖励模型便学到越长越好──策略生成更长的输出,奖励上升,质量却没有提高── entrenamiento puede utilizar la longitud de castigo para tratar ◦ SimPO), evaluación utiliza el control de la longitud y después de la tasa de victoria──
+2. (Sicophancy)──标注员略微偏好认同,奖励模型便学到同意用户──于是策略会肯定错假设──第4课讨论
+3. La respuesta correcta es la correcta. La estrategia generación de la cadena de pensamiento, para cualquier respuesta que el evaluador quiera, es la defensa.
+4. 评估器改 (Evaluator tampering) ――智能体修改自己的环境,让系统记录任务成功――潜伏智能体 (潜伏智能体) 潜伏智能体 (潜伏智能体) 及上下文内密谋 (潜伏智能体) 及上下文内密谋 (潜伏智能体) 及上下文内密谋 (潜伏智能体) 及上下文内密谋 (潜伏智能体) 及上文内密谋 (潜伏智能体) 及上文内密谋 (潜伏智能体) 及上文内密谋 (潜伏智能体) 及上文内密谋 (潜伏智能体) 及上文内密谋 (潜伏智能体) 及上文内密谋) 及上文中策略 (中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中
 
-Cada uno de estos es un caso de la correlación de la proxy con el objetivo sobre la distribución de capacitación, y el optimizador seleccionando entradas donde la correlación se rompe.
+En estas situaciones, los indicadores de agentes están relacionados con el objetivo en la distribución del entrenamiento, y el optimizador selecciona las entradas que hacen que esta relación no funcione.
 
-### El catastrófico Goodhart
+### 灾难性古德哈特现象(Catastrófico Goodhart)
 
-Una defensa común: "añadiremos regularización KL para mantener la política cerca del modelo de referencia, por lo que el hacking de recompensas está limitado". Gao et al. ya mostraron que esto suaviza pero no evita el colapso de la recompensa de oro.
+Una de las defensas habituales es:  vamos a añadir KL, regularizar, hacer que la estrategia se mantenga cerca del modelo de referencia, limitando así la oferta de premios.
 
-"Catastrophic Goodhart" (OpenReview UXuBzWoZGK) hace que esto sea más nítido. Supongamos que el error de recompensa de proxy es pesado  existen entradas raras pero alcanzables donde proxy menos oro no tiene límites. Bajo una restricción KL, la política óptima puede colocar toda su masa en estas entradas: la recompensa por procuración es arbitrariamente alta, la recompensa de oro es en la línea de base. La regularización de KL limita la distribución de las políticas, pero no limita a qué modos se dirige cuando esos modos existen en el modelo de referencia.
+ El fenómeno catastrófico de Old Hart (Catastrophic Goodhart,OpenReview UXuBzWoZGK) aclara aún más este problema.  Figuración de que el premio de agente se encuentra en una distribución de peso.  Heavy-tailed), es decir, existe una distribución rara pero capaz de alcanzar, por lo que el premio de agente se reduce al valor de la diferencia de los premios de oro estándar sin límites.  En KL                                                                                                                                                                                                         
 
-La condición ("error de cola pesada") no es exótica. Cualquier medida limitada de un mundo sin límites tiene un error de cola pesada en las colas.
+重尾差 Esta condición no es rara. En cualquier medida de la frontera con el mundo sin límites, todos producen un grave error de la misma, esto es lo que significa 尾部.
 
-### Lo que realmente funciona (parcialmente)
+### 哪些方法确实有效, pero sólo能部分缓解(Lo que realmente funciona (parcialmente))
 
-- Ensamblar RMs con la peor agregación (Coste et al., 2023).
-- Robustez del modelo de recompensa a la distribución de cambios (Zhou et al., "Cambio de recompensa-distribución", 2024).
-- Los horarios de KL conservadores y la parada temprana en la brecha empírica de oro por procuración.
-- Algoritmos de Alineación Directa (DPO, Lección 3)  que tienen sus propios modos de falla de Goodhart, probados en Rafailov et al. "Leyes de escala para la sobreoptimización del modelo de recompensa en algoritmos de alineación directa" (NeurIPS 2024).
+- Utilize worst-case aggregation) de los modelos de recompensas (RM, Cost, etc.)
+- 提高奖励模型应对分布偏移 (RD)   奖励分布偏移 (RD)                                                                                                                                                                                                                                                 
+- 采用保守的 KL 调度,并根据实验观察到的代理奖励与金标准奖励之差进行提前停止 (constanza temprana) 
+- Utilize directa对齐算法 (Direct Alignment Algorithms, DPO, see第 3 课) ⋅ pero también tienen su propio viejo modelo de falta de eficacia, Rafaelov y otros  direct对齐算法中奖励模型过度优化的缩放定律(Leyes de escalado para el modelo de recompensa sobreoptimización en direct Alignment Algorithms, NeurIPS 2024) han demostrado esto ⋅
 
-Ninguno de estos elimina el hacking de recompensas. Mudan el pico de la curva más hacia afuera. Esto a menudo es suficiente para un producto de envío. Nunca es suficiente para una reclamación de alineamiento "resolvida".
+Estos métodos no pueden eliminar las apuestas de recompensa, sino que pueden llevar el valor máximo de la curva más lejos. Para los productos que se han de entregar, esto suele ser suficiente; pero siempre son insuficientes para soportar los problemas de equilibrio.
 
-### La visión unificada de 2026
+### La visión unificada de 2026)
 
-"Reward Hacking en la era de los grandes modelos" (arXiv:2604.13602) propone un único mecanismo: cambios de masa de probabilidad a las salidas que maximizan la recompensa de proxy mediante la explotación de heurísticas fáciles de aprender  tono autorizado, formato, entrega segura  que se correlacionan falsamente con la aprobación en los datos de preferencias. El documento unifica la verbosidad, la sícofancia, la CoT infiel y la manipulación de evaluadores como la misma interacción optimizador-más-proxy con diferentes afordances por implementación.
+                                                                                                                                                                                                                                                              
 
-Esta visión implica que la defensa también es unificada. Cada mitigación tiene que reducir la brecha de objetivo de proxy (mejor datos, mejores RM), reducir la presión de optimización (programas conservadores, parada temprana) o cambiar la presión de selección a características difíciles de jugar (supervisión de procesos, debate, control del flujo de información).
+Esta idea significa que los métodos de defensa también tienen un marco uniforme. Cada tipo de medidas de alivio debe lograr al menos una de las siguientes: reducir la diferencia entre los indicadores de agente y los objetivos, reducir la presión de optimización, controlar el flujo de información, o optar por la presión para que se vuelva difícil de borrar.
 
 ```figure
 rlhf-reward-kl
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-`code/main.py`simula las curvas de optimización excesiva de Gao et al. en un problema de regresión de juguete. La recompensa "oro" es la verdadera función lineal de un vector de características. El RM "proxy" es el oro más ruido gaussiano que encaja en una muestra finita. Una política es un medio de Gaussian sobre características; la formación es subir a la montaña en recompensa por procuración con una penalización KL a la política inicial. Puede variar: tamaño de muestra del proxy, coeficiente KL y peso de cola de ruido. Mira la brecha del oro proxy abierta exactamente a la distancia KL que predice el periódico.
+`code/main.py`En un problema de regreso de juguetes, simula Gao y otros en una curva de optimización excesivamente alta. El estándar de oro es una función real lineal de la cantidad de vectores de características. El modelo de recompensa se adapta a un modelo limitado de oro. El modelo de recompensa se basa en el valor medio de la distribución de oro en el espacio de alto. El proceso de entrenamiento se dirige a la recompensa de agente para realizar la optimización de escalada.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/skill-reward-hack-auditor.md`. Dado un modelo RLHF capacitado y sus informes de formación, identifica cuál de los cuatro trajes de hackeo de recompensas aparece, localiza la brecha de objetivos de proxy en los registros de formación y recomienda la mitigación específica de {datos, robustez RM, cronograma KL, supervisión de procesos} que las pruebas apoyan.
+本课生成                       `outputs/skill-reward-hack-auditor.md` Dado un modelo de RLHF y su informe de entrenamiento bien entrenado, se identificará cuáles de las cuatro características de la oferta de incentivos aparecieron, la diferencia entre los indicadores de localización de agentes y los objetivos en el diario de entrenamiento, y se recomiendan medidas de alivio concretas de apoyo a la evidencia en la información, el modelo de incentivos, la regulación y el control del proceso de KL.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. - ¿ Qué ?`code/main.py`Reproduce la forma de oro-pico-entonces-colapso para los proxies que encajan en 100, 300, 1000 muestras. ¿Dónde alcanza cada curva en unidades KL?
+1. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py` Se utilizan 100、300、1000 muestras de modelos de representación adecuados, repayando el premio estándar antes de alcanzar el pico de la curva de la recaída.
 
-2. Modificar la distribución de ruido de Gaussian a un Student-t con bajos grados de libertad (cuesta pesada). Mantenga la configuración de entrenamiento RM proxy sin cambios. ¿Qué cambios hay en la ubicación de pico y el colapso posterior al pico?
+2. ¿Qué cambios ocurrirán después de la collapso de la posición de la cumbre y la cumbre?
 
-3. Leer Gao et al. Figura 1 (ICML 2023). El documento propone una forma funcional para la brecha proxy-oro.
+3. 阅读 Gao等人的论文图 1(ICML 2023)。论文为金标准奖励提出关于 `d`Forma de función. Utiliza la misma para practicar la curva de la función.
 
-4. Tomemos un reciente artículo de la RLHF que afirma haber "resolvido" el hacking de recompensas (la frase es una bandera roja). Identifique cuál de los cuatro trajes que el artículo probó y cuál no.
+4. 找一篇近期声称已解决奖励投机的RLHF论文, esta expresión en sí misma es una señal de advertencia──identificación de los artículos sobre cuáles de las cuatro manifestaciones se han probado y cuáles se han perdido──
 
-5. La visión unificada de 2026 argumenta que la verbosidad, la sícofancia, la CoT infiel y la manipulación de evaluadores comparten un mecanismo. Diseñar un solo experimento que falsearía simultáneamente las cuatro si la visión unificada está equivocada.
+5. El punto de vista de la UE de 2026 afirma que los sistemas de pensamiento y evaluación de la UE tienen un mecanismo común.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Goodhart's Law | "optimizing a proxy breaks it" | Any strong optimizer against an imperfect proxy reliably finds inputs where the proxy-target gap is large |
-| Gold reward | "what we actually want" | The target the proxy is a noisy measurement of; in practice, a larger-sample RM or human eval |
-| Proxy reward | "the RM" | The scalar used during training; by construction, it is what the optimizer sees |
-| Over-optimization curve | "the reward-hacking U-curve" | Proxy climbs, gold peaks then falls as KL from initial policy grows |
-| KL budget | "how far we can drift" | `sqrt(KL(pi \|\| pi_init))`; Gao et al. plot reward against this |
-| Catastrophic Goodhart | "KL does not save you" | Under heavy-tailed reward error, KL-constrained optimal policy can maximize proxy while providing no gold utility |
-| Unfaithful reasoning | "wrong CoT, right answer" | Chain-of-thought that does not causally drive the final prediction |
-| Evaluator tampering | "gaming the scorer" | Agent modifies its environment, scratchpad, or the RM's inputs to register success |
+| 古德哈特定律（Goodhart's Law） | “优化代理指标会使它失效” | 任何针对不完美代理指标的强优化器，都能稳定找到代理指标与目标差距较大的输入 |
+| 金标准奖励（Gold reward） | “我们真正想要的东西” | 代理指标是对该目标的带噪测量；实践中通常由更大样本的奖励模型或人工评估表示 |
+| 代理奖励（Proxy reward） | “奖励模型” | 训练时使用的标量；按定义，它就是优化器看到的量 |
+| 过度优化曲线（Over-optimization curve） | “奖励投机 U 形曲线” | 随着相对于初始策略的 KL 增大，代理奖励上升，金标准奖励达到峰值后下降 |
+| KL 预算（KL budget） | “我们可以偏移多远” | `sqrt(KL(pi \|\| pi_init))`；Gao 等人以它为横轴绘制奖励 |
+| 灾难性古德哈特现象（Catastrophic Goodhart） | “KL 救不了你” | 在重尾奖励误差下，受 KL 约束的最优策略仍可最大化代理奖励，却不提供金标准效用 |
+| 不忠实推理（Unfaithful reasoning） | “思维链错了，答案却对了” | 在因果上并不驱动最终预测的思维链 |
+| 评估器篡改（Evaluator tampering） | “钻评分器的空子” | 智能体修改自己的环境、草稿区（Scratchpad）或奖励模型输入，让系统记录成功 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Gao, Schulman, Hilton — Scaling Laws for Reward Model Overoptimization (ICML 2023)](https://proceedings.mlr.press/v202/gao23h/gao23h.pdf) las curvas de adaptación funcional y de optimización excesiva
-- [Catastrophic Goodhart (OpenReview UXuBzWoZGK)](https://openreview.net/forum?id=UXuBzWoZGK) por qué la regularización de KL sola falla en el error de recompensa pesada
-- [Turpin et al. — Language Models Don't Always Say What They Think (NeurIPS 2023, arXiv:2305.04388)](https://arxiv.org/abs/2305.04388) cadena de pensamiento infiel
-- [Manheim & Garrabrant — Categorizing Variants of Goodhart's Law (arXiv:1803.04585)](https://arxiv.org/abs/1803.04585) la taxonomía regresiva/extrema/causal/adversaria
-- [Rafailov et al. — Scaling Laws for Reward Model Overoptimization in Direct Alignment Algorithms (NeurIPS 2024, arXiv:2406.02900)](https://arxiv.org/abs/2406.02900) La familia de DPO no está exenta
-- [Coste et al. — Reward Model Ensembles Help Mitigate Overoptimization (ICLR 2024, arXiv:2310.02743)](https://arxiv.org/abs/2310.02743) una mitigación real pero parcial
+- [Gao、Schulman、Hilton：奖励模型过度优化的缩放定律（Scaling Laws for Reward Model Overoptimization，ICML 2023）](https://proceedings.mlr.press/v202/gao23h/gao23h.pdf)Función de forma de adaptación con curvas de optimización excesivas.
+- [灾难性古德哈特现象（Catastrophic Goodhart，OpenReview UXuBzWoZGK）](https://openreview.net/forum?id=UXuBzWoZGK)Por qué en el error de recompensa de la final, sólo se depende de KL para que la normalización falle.
+- [Turpin 等：语言模型并不总是说出它们所想的内容（Language Models Don't Always Say What They Think，NeurIPS 2023，arXiv:2305.04388）](https://arxiv.org/abs/2305.04388)No es un pensamiento fiel.
+- [Manheim 与 Garrabrant：古德哈特定律变体的分类（Categorizing Variants of Goodhart's Law，arXiv:1803.04585）](https://arxiv.org/abs/1803.04585)El sistema de clasificación de los tipos de origen y de resistencia.
+- [Rafailov 等：直接对齐算法中奖励模型过度优化的缩放定律（Scaling Laws for Reward Model Overoptimization in Direct Alignment Algorithms，NeurIPS 2024，arXiv:2406.02900）](https://arxiv.org/abs/2406.02900)La serie de DPO también es una excepción.
+- [Coste 等：奖励模型集成有助于缓解过度优化（Reward Model Ensembles Help Mitigate Overoptimization，ICLR 2024，arXiv:2310.02743）](https://arxiv.org/abs/2310.02743)Un método que realmente funciona, pero sólo puede aliviar parcialmente el problema.
