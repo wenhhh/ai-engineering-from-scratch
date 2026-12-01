@@ -1,38 +1,38 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 612" role="img" aria-labelledby="fig-4-1-title fig-4-1-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-4-1-title">A v3 descriptor and the image manifest that carries it</title>
-  <desc id="fig-4-1-desc">Left: the nine top-level entries of the kit.yaml of the hello kit, from the syntax line to the capabilities list, each with a note on what it becomes. Right: what the local registry returned for m101/hello-kit:v1, an OCI image index with no annotations and the linux/arm64 image manifest. The manifest carries four vnd.docker.sandbox.kit annotations, the descriptor as JSON with 402 derived deb provides, schema-version 3, the network-policy@2 capability, and built-by sandbox-kit 3.0.0-m.8, plus four org.opencontainers.image keys, the OCI config, and 16 layers with the sources staged at /usr/share/sandbox/kit/kit. Teal lines connect each descriptor row to the annotation or layer it becomes.</desc>
+  <title id="fig-4-1-title">v3 描述符与承载它的镜像清单</title>
+  <desc id="fig-4-1-desc">左侧：hello-kit 的 kit.yaml 中从 syntax 指令到 capabilities 列表的九个顶层条目及各自转换去向。右侧：本地镜像仓库为 m101/hello-kit:v1 返回的内容——一个无注解的 OCI 镜像索引及其 linux/arm64 平台镜像清单。该清单包含四个 vnd.docker.sandbox.kit 注解（含附带 402 条推导 deb provides 的 JSON 描述符、schema-version &quot;3&quot;、network-policy@2 能力与 built-by sandbox-kit 3.0.0-m.8）、四个 org.opencontainers.image 键、OCI 配置以及 16 个镜像层（源码暂存于 /usr/share/sandbox/kit/kit）。青色连线将描述符各行对应至生成的注解或镜像层。</desc>
   <defs><marker id="fig-4-1-head-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-teal-ink, #18696a)"/></marker></defs>
-  <text x="20" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">KIT.YAML OF HELLO-KIT, AS WRITTEN</text>
-  <text x="356" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">WHAT THE REGISTRY RETURNED</text>
+  <text x="20" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">HELLO-KIT 的 KIT.YAML 源文件</text>
+  <text x="356" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">仓库返回的镜像结构</text>
   <rect x="20" y="28" width="306" height="26" fill="var(--m-green-fill, #e5f0e4)" stroke="var(--m-green-ink, #336b40)"/>
   <text x="28" y="44.45" font-size="11.5" font-weight="700">hello-kit/kit.yaml</text>
   <rect x="20" y="54" width="306" height="39" fill="var(--m-paper, #fafaf5)" stroke="var(--m-panel-edge, #e4e1d4)"/>
   <text x="26" y="69" font-size="11"># syntax=docker/sandbox-kit:3</text>
-  <text x="26" y="86" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">dispatches the frontend, sandbox-kit 3.0.0-m.8</text>
+  <text x="26" y="86" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">调度前端 sandbox-kit 3.0.0-m.8</text>
   <rect x="20" y="93" width="306" height="39" fill="var(--m-paper, #fafaf5)" stroke="var(--m-panel-edge, #e4e1d4)"/>
   <text x="26" y="108" font-size="11">schemaVersion: &quot;3&quot;</text>
-  <text x="26" y="125" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">REQUIRED, exactly the string &quot;3&quot; (kitspec 4)</text>
+  <text x="26" y="125" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">必填，必须为字符串 &quot;3&quot; (kitspec 4)</text>
   <rect x="20" y="132" width="306" height="39" fill="var(--m-paper, #fafaf5)" stroke="var(--m-panel-edge, #e4e1d4)"/>
   <text x="26" y="147" font-size="11">kind: workload</text>
-  <text x="26" y="164" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">workload, mixin, or set (kitspec 4)</text>
+  <text x="26" y="164" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">workload、mixin 或 set (kitspec 4)</text>
   <rect x="20" y="171" width="306" height="39" fill="var(--m-paper, #fafaf5)" stroke="var(--m-panel-edge, #e4e1d4)"/>
   <text x="26" y="186" font-size="11">displayName: hello-kit</text>
-  <text x="26" y="203" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">becomes org.opencontainers.image.title</text>
+  <text x="26" y="203" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">转为 org.opencontainers.image.title</text>
   <rect x="20" y="210" width="306" height="54" fill="var(--m-paper, #fafaf5)" stroke="var(--m-panel-edge, #e4e1d4)"/>
   <text x="26" y="225" font-size="11">description: A shell workload with one</text>
   <text x="39.2" y="240" font-size="11">network grant, in the v3 descriptor form.</text>
-  <text x="26" y="257" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">becomes org.opencontainers.image.description</text>
+  <text x="26" y="257" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">转为 org.opencontainers.image.description</text>
   <rect x="20" y="264" width="306" height="39" fill="var(--m-paper, #fafaf5)" stroke="var(--m-panel-edge, #e4e1d4)"/>
   <text x="26" y="279" font-size="11">version: &quot;1.0.0&quot;</text>
-  <text x="26" y="296" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">becomes org.opencontainers.image.version</text>
+  <text x="26" y="296" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">转为 org.opencontainers.image.version</text>
   <rect x="20" y="303" width="306" height="39" fill="var(--m-paper, #fafaf5)" stroke="var(--m-panel-edge, #e4e1d4)"/>
   <text x="26" y="318" font-size="11">licenses: [Apache-2.0]</text>
-  <text x="26" y="335" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">becomes org.opencontainers.image.licenses</text>
+  <text x="26" y="335" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">转为 org.opencontainers.image.licenses</text>
   <rect x="20" y="342" width="306" height="69" fill="var(--m-paper, #fafaf5)" stroke="var(--m-panel-edge, #e4e1d4)"/>
   <text x="26" y="357" font-size="11">build: |</text>
   <text x="39.2" y="372" font-size="11">FROM docker/sandbox-templates:shell</text>
   <text x="39.2" y="387" font-size="11">COPY HELLO.md /home/agent/HELLO.md</text>
-  <text x="26" y="404" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">the recipe of the layers (kitspec 3.2)</text>
+  <text x="26" y="404" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">镜像层的构建配方 (kitspec 3.2)</text>
   <rect x="20" y="411" width="306" height="114" fill="var(--m-paper, #fafaf5)" stroke="var(--m-panel-edge, #e4e1d4)"/>
   <text x="26" y="426" font-size="11">capabilities:</text>
   <text x="39.2" y="441" font-size="11">- type: com.docker.sandbox/network-policy@2</text>
@@ -40,19 +40,19 @@
   <text x="65.6" y="471" font-size="11">runtime:</text>
   <text x="78.8" y="486" font-size="11">allow:</text>
   <text x="92" y="501" font-size="11">- example.com</text>
-  <text x="26" y="518" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">a list of type and config (kitspec 7)</text>
+  <text x="26" y="518" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">type 与 config 列表 (kitspec 7)</text>
   <rect x="356" y="28" width="264" height="72" fill="var(--m-panel, #f3f1e8)" stroke="var(--m-grey-ink, #5e5e59)"/>
-  <text x="364" y="45" font-size="12" font-weight="700">OCI image index, tag v1</text>
+  <text x="364" y="45" font-size="12" font-weight="700">OCI 镜像索引，标签 v1</text>
   <text x="364" y="61" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">application/vnd.oci.image.index.v1+json</text>
-  <text x="364" y="76" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">linux/arm64 and an attestation manifest</text>
-  <text x="364" y="91" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">annotations: none</text>
+  <text x="364" y="76" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">linux/arm64 与一份证明清单</text>
+  <text x="364" y="91" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">annotations：无</text>
   <rect x="356" y="108" width="264" height="414" fill="var(--m-panel, #f3f1e8)" stroke="var(--m-grey-ink, #5e5e59)"/>
-  <text x="364" y="125" font-size="12" font-weight="700">platform manifest, linux/arm64</text>
+  <text x="364" y="125" font-size="12" font-weight="700">平台清单，linux/arm64</text>
   <text x="364" y="141" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">application/vnd.oci.image.manifest.v1+json</text>
-  <text x="364" y="162" font-size="11" fill="var(--m-ink-soft, #4a4a4a)">annotations</text>
+  <text x="364" y="162" font-size="11" fill="var(--m-ink-soft, #4a4a4a)">注解 (annotations)</text>
   <rect x="364" y="168" width="252" height="42" fill="var(--m-teal-fill, #e1efee)" stroke="var(--m-teal-ink, #18696a)"/>
   <text x="366" y="184" font-size="11" fill="var(--m-teal-ink, #18696a)">vnd.docker.sandbox.kit.descriptor</text>
-  <text x="366" y="201" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">kit.yaml as JSON, plus 402 deb/ provides</text>
+  <text x="366" y="201" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">kit.yaml JSON 及 402 条 deb/ provides</text>
   <rect x="364" y="214" width="252" height="42" fill="var(--m-teal-fill, #e1efee)" stroke="var(--m-teal-ink, #18696a)"/>
   <text x="366" y="230" font-size="11" fill="var(--m-teal-ink, #18696a)">vnd.docker.sandbox.kit.schema-version</text>
   <text x="366" y="247" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">&quot;3&quot;</text>
@@ -70,9 +70,9 @@
   <text x="368" y="432" font-size="11" fill="var(--m-ink-soft, #4a4a4a)">config</text>
   <text x="368" y="448" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">application/vnd.oci.image.config.v1+json</text>
   <rect x="364" y="462" width="252" height="54" fill="var(--m-green-fill, #e5f0e4)" stroke="var(--m-green-ink, #336b40)"/>
-  <text x="368" y="478" font-size="11" fill="var(--m-green-ink, #336b40)">16 layers</text>
-  <text x="368" y="494" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">shell template, HELLO.md, and sources</text>
-  <text x="368" y="509" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">staged at /usr/share/sandbox/kit/kit</text>
+  <text x="368" y="478" font-size="11" fill="var(--m-green-ink, #336b40)">16 个镜像层</text>
+  <text x="368" y="494" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">shell 模板、HELLO.md 与源码</text>
+  <text x="368" y="509" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">暂存于 /usr/share/sandbox/kit/kit</text>
   <path d="M326 360 H331 V489 H363" fill="none" stroke="var(--m-teal-ink, #18696a)" stroke-width="1.2" stroke-linejoin="round" marker-end="url(#fig-4-1-head-teal)"/>
   <path d="M326 205 H335 V381 H363" fill="none" stroke="var(--m-teal-ink, #18696a)" stroke-width="1.2" stroke-linejoin="round" marker-end="url(#fig-4-1-head-teal)"/>
   <path d="M326 66 H339 V327 H363" fill="none" stroke="var(--m-teal-ink, #18696a)" stroke-width="1.2" stroke-linejoin="round" marker-end="url(#fig-4-1-head-teal)"/>
@@ -81,6 +81,6 @@
   <path d="M326 461 H351 V281 H363" fill="none" stroke="var(--m-teal-ink, #18696a)" stroke-width="1.2" stroke-linejoin="round" marker-end="url(#fig-4-1-head-teal)"/>
   <text x="20" y="548" font-size="11">docker buildx build -f fixtures/kits/hello-kit/kit.yaml --builder m101-builder</text>
   <text x="33.2" y="564" font-size="11">-t m101-registry:5000/m101/hello-kit:v1 --push fixtures/kits/hello-kit</text>
-  <text x="20" y="584" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">With the default docker driver, the same push kept no annotation (28-manifest-docker-driver.json).</text>
-  <text x="20" y="600" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">The index carries none of the eight, although kitspec 9.3 promotes them there (28-index.json).</text>
+  <text x="20" y="584" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">若使用默认 docker 驱动，同样推送后清单上不保留注解 (28-manifest-docker-driver.json)。</text>
+  <text x="20" y="600" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">尽管 kitspec 9.3 规定应提升至索引层，但实际索引未携带这八项注解 (28-index.json)。</text>
 </svg>
