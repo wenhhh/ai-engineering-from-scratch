@@ -3,7 +3,7 @@
 > 每个生成模型排行榜都引用 FID、CLIP 分数和人类偏好竞技场胜率。每个数字都有可被刻意利用的失效模式。不知道这些失效模式，就分不清真正改进和刷分运行。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 8 · 01（分类），阶段 2 · 04（评估指标）
 **Time:** ~45 分钟
 
@@ -26,13 +26,13 @@
 Heusel 等（2017）。步骤：
 
 1. 提取 N 张真实图像与 N 张生成图像的 Inception-v3 特征（2048 维）。
-2. 为每组拟合高斯分布，计算均值 `μ_r, μ_g` 与协方差 `Σ_r, Σ_g`。
-3. FID = `||μ_r - μ_g||² + Tr(Σ_r + Σ_g - 2 · (Σ_r · Σ_g)^0.5)`。
+2. 为每组拟合高斯分布，计算均值 $\mu_r, \mu_g$ 与协方差 $\Sigma_r, \Sigma_g$。
+3. $\text{FID} = \lVert \mu_r - \mu_g \rVert^2 + \mathop{\mathrm{Tr}}\left(\Sigma_r + \Sigma_g - 2 \cdot (\Sigma_r \cdot \Sigma_g)^{0.5}\right)$。
 
 解释：特征空间中两个多元高斯分布间的弗雷歇距离。越低，分布越相似。
 
 失效模式：
-- **小 N 时有偏。** FID 在特征分布上计算均方，小 N 低估协方差，给出虚低 FID。始终用 N ≥ 10,000。
+- **小 N 时有偏。** FID 在特征分布上计算均方，小 N 低估协方差，给出虚低 FID。始终用 $N \ge 10{,}000$。
 - **依赖 Inception。** Inception-v3 在 ImageNet 上训练。远离 ImageNet 的领域（人脸、美术、文字图像）会得到无意义 FID。应使用领域专用特征提取器。
 - **刷分。** 过拟合 Inception 先验可降低 FID，却不提升视觉质量。用下文 CMMD 应对。
 

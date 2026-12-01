@@ -29,25 +29,25 @@
 
 预计算形状为 `(max_len, d_model)` 的固定矩阵 `PE`：
 
-```
-PE[pos, 2i]   = sin(pos / 10000^(2i / d_model))
-PE[pos, 2i+1] = cos(pos / 10000^(2i / d_model))
+```math
+\begin{aligned}
+PE_{(pos, 2i)} &= \sin\left(pos / 10000^{2i / d_{\text{model}}}\right) \\
+PE_{(pos, 2i+1)} &= \cos\left(pos / 10000^{2i / d_{\text{model}}}\right)
+\end{aligned}
 ```
 
 然后在注意力前计算 `X' = X + PE[:N]`。每个维度是不同频率的正弦波，模型从相位模式学习读取位置。超过 `max_len` 就失效：模型只见过 0–2047 的位置，没有信息告诉它位置 2048 会怎样。
 
 ### 旋转位置嵌入（RoPE）
 
-旋转 Q、K 向量，而非嵌入。对于一对维度 `(2i, 2i+1)`：
+旋转 Q、K 向量，而非嵌入。对于一对维度 $(2i, 2i+1)$：
 
-```
-[q'_2i    ]   [ cos(pos·θ_i)  -sin(pos·θ_i) ] [q_2i   ]
-[q'_2i+1  ] = [ sin(pos·θ_i)   cos(pos·θ_i) ] [q_2i+1 ]
-
-θ_i = base^(-2i / d_head),  base = 10000（默认值）
+```math
+\begin{bmatrix} q'_{2i} \\ q'_{2i+1} \end{bmatrix} = \begin{bmatrix} \cos(pos \cdot \theta_i) & -\sin(pos \cdot \theta_i) \\ \sin(pos \cdot \theta_i) & \cos(pos \cdot \theta_i) \end{bmatrix} \begin{bmatrix} q_{2i} \\ q_{2i+1} \end{bmatrix}
+\qquad \theta_i = \text{base}^{-2i / d_{\text{head}}}, \quad \text{base} = 10000 \text{ by default}
 ```
 
-对位置为 `pos_k` 的键应用相同旋转。点积 `q'_m · k'_n` 变成仅关于 `(m - n)` 的函数。即使旋转由绝对位置决定，**注意力分数也只取决于相对距离**。这是巧妙之处。
+对位置为 `pos_k` 的键应用相同旋转。点积 $q'_m \cdot k'_n$ 变成仅关于 $(m - n)$ 的函数。即使旋转由绝对位置决定，**注意力分数也只取决于相对距离**。这是巧妙之处。
 
 扩展 RoPE：可以缩放 `base`（NTK 感知方法、YaRN、LongRoPE），无需重新训练即可外推至更长上下文。Llama 3 用这种方式从 8K 扩展到 128K 上下文。
 
@@ -55,11 +55,11 @@ PE[pos, 2i+1] = cos(pos / 10000^(2i / d_model))
 
 跳过嵌入技巧，直接对注意力分数加偏置：
 
-```
-attn_score[i, j] = (q_i · k_j) / √d  -  m_h · |i - j|
+```math
+\text{attn\_score}[i, j] = \frac{q_i \cdot k_j}{\sqrt{d}} - m_h \cdot |i - j|
 ```
 
-其中 `m_h` 是各头独有的斜率，例如 `1 / 2^(8·h/H)`。近词元得到提升，远词元受到惩罚。没有训练时间成本。论文显示，其长度外推优于正弦编码，在原训练长度上与 RoPE 相当。
+其中 $m_h$ 是各头独有的斜率，例如 $1 / 2^{8h/H}$。近词元得到提升，远词元受到惩罚。没有训练时间成本。论文显示，其长度外推优于正弦编码，在原训练长度上与 RoPE 相当。
 
 ### 2026 年如何选择（What to pick in 2026）
 
@@ -113,7 +113,7 @@ def apply_rope(x, pos, base=10000):
     return out
 ```
 
-关键是对位置 `m` 的 Q 与位置 `n` 的 K 应用同一个函数。它们的点积在每对坐标上获得 `cos((m-n)·θ_i)` 因子。注意力无需额外成本即可学习相对位置。
+关键是对位置 $m$ 的 Q 与位置 $n$ 的 K 应用同一个函数。它们的点积在每对坐标上获得 $\cos((m-n) \cdot \theta_i)$ 因子。注意力无需额外成本即可学习相对位置。
 
 ### 第 3 步：ALiBi 斜率与偏置（Step 3: ALiBi slopes and bias）
 
@@ -168,7 +168,7 @@ model = AutoModel.from_pretrained("meta-llama/Llama-3.2-3B")
 | 位置编码（Positional encoding） | “告诉注意力顺序” | 添加到嵌入或注意力中、用于编码位置的任何信号。 |
 | 正弦编码（Sinusoidal） | “最初的方案” | 将几何频率上的 `sin/cos` 加入嵌入；不能外推。 |
 | 旋转位置嵌入（RoPE） | “旋转嵌入” | 按位置相关角度旋转 Q、K；点积编码相对距离。 |
-| 线性偏置注意力（ALiBi） | “线性偏置技巧” | 向注意力分数添加 `-m·\|i-j\|`；无需嵌入，外推出色。 |
+| 线性偏置注意力（ALiBi） | “线性偏置技巧” | 向注意力分数添加 $-m \cdot \lvert i-j \rvert$；无需嵌入，外推出色。 |
 | base | “RoPE 的调节参数” | RoPE 中的频率缩放量；增大它可在推理时扩展上下文。 |
 | NTK 感知（NTK-aware） | “RoPE 缩放技巧” | 重缩放 `base`，避免上下文扩展时高频维度被挤压。 |
 | YaRN | “更精巧的方案” | 逐维度插值与外推，保留注意力熵。 |

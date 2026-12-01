@@ -25,13 +25,13 @@
 
 ![RNN 串行计算与 Transformer 并行注意力对比](../assets/rnn-vs-transformer.svg)
 
-**循环构成瓶颈。** RNN 计算 `h_t = f(h_{t-1}, x_t)`。每一步依赖前一步，不能在 `h_4` 前计算 `h_5`。现代 GPU 拥有超过 10,000 个并行核心，处理长序列时，这会浪费 99% 的芯片计算资源。
+**循环构成瓶颈。** RNN 计算 $h_t = f(h_{t-1}, x_t)$。每一步依赖前一步，不能在 $h_4$ 前计算 $h_5$。现代 GPU 拥有超过 10,000 个并行核心，处理长序列时，这会浪费 99% 的芯片计算资源。
 
-**注意力相当于广播。** 自注意力（Self-Attention）同时为每一对 `(i, j)` 计算 `output_i = sum_j(a_ij * v_j)`。整个 N×N 注意力矩阵通过一次批量矩阵乘法填满。各步互不依赖，很适合 GPU。
+**注意力相当于广播。** 自注意力（Self-Attention）同时为每一对 $(i, j)$ 计算 `output_i = sum_j(a_ij * v_j)`。整个 N×N 注意力矩阵通过一次批量矩阵乘法填满。各步互不依赖，很适合 GPU。
 
-**加速并非固定倍数。** 区别在于 `O(N)` 与 `O(1)` 的串行深度。实际中，相同硬件、N=512 时，Transformer 每轮训练快 5–10 倍；差距随序列长度增大，直到撞上注意力的 `O(N²)` 内存墙（后来 Flash Attention 解决了这一问题，见第 12 课）。
+**加速并非固定倍数。** 区别在于 $O(N)$ 与 $O(1)$ 的串行深度。实际中，相同硬件、N=512 时，Transformer 每轮训练快 5–10 倍；差距随序列长度增大，直到撞上注意力的 $O(N^2)$ 内存墙（后来 Flash Attention 解决了这一问题，见第 12 课）。
 
-**Transformer 的代价。** 注意力内存按 `O(N²)` 扩展。2K 上下文没有问题；128K 上下文则需要滑动窗口、旋转位置嵌入（Rotary Position Embedding，RoPE）外推、Flash Attention 分块或线性注意力变体。循环结构的时间和内存均为 `O(N)`；Transformer 权衡时间与内存，再通过并行收回时间成本。
+**Transformer 的代价。** 注意力内存按 $O(N^2)$ 扩展。2K 上下文没有问题；128K 上下文则需要滑动窗口、旋转位置嵌入（Rotary Position Embedding，RoPE）外推、Flash Attention 分块或线性注意力变体。循环结构的时间和内存均为 $O(N)$；Transformer 权衡时间与内存，再通过并行收回时间成本。
 
 **归纳偏置的变化。** RNN 假设局部性和近期信息更重要。Transformer 不作此类假设，每一对位置都可能参与注意力。因此 Transformer 需要更多数据才能训练好，但数据充足后能扩展得更远。Chinchilla（2022）对此进行了形式化：给定足够词元，Transformer 总能胜过参数量相同的 RNN。
 
@@ -58,7 +58,7 @@ def attention_style(xs):
     return sum(xs) / len(xs)  # every x is independent
 ```
 
-我们对最多 100,000 个元素的序列测量两者耗时。RNN 版本为 O(N)，使用单条 CPU 流水线。即使在纯 Python 中，长度 ≥ 1,000 时注意力式归约也更快，因为 Python 的 `sum()` 用 C 实现，迭代时没有每步的解释器开销。
+我们对最多 100,000 个元素的序列测量两者耗时。RNN 版本为 $O(N)$，使用单条 CPU 流水线。即使在纯 Python 中，长度 ≥ 1,000 时注意力式归约也更快，因为 Python 的 `sum()` 用 C 实现，迭代时没有每步的解释器开销。
 
 ### 第 2 步：计算理论操作数（Step 2: count theoretical operations）
 
@@ -66,7 +66,7 @@ def attention_style(xs):
 
 ### 第 3 步：实测长序列扩展情况（Step 3: empirical scaling on long sequences）
 
-我们打印计时表，直观呈现 O(N) 差距。在 2026 年的 Mac 笔记本上，不足 1,000 个元素的序列快到难以测量；100,000 个元素则呈现清晰的线性扫描。将其扩展到 16,384 个词元的 Transformer，并与等效的 12 层 LSTM 比较，就能理解实际训练耗时为何在 2016 年成为障碍。
+我们打印计时表，直观呈现 $O(N)$ 差距。在 2026 年的 Mac 笔记本上，不足 1,000 个元素的序列快到难以测量；100,000 个元素则呈现清晰的线性扫描。将其扩展到 16,384 个词元的 Transformer，并与等效的 12 层 LSTM 比较，就能理解实际训练耗时为何在 2016 年成为障碍。
 
 ## 实际应用（Use It）
 
@@ -79,7 +79,7 @@ def attention_style(xs):
 | 没有矩阵乘法加速器的边缘设备 | 深度可分离 RNN 的每瓦浮点运算性能仍占优 |
 | 其他情形（训练、批量推理、最大 128K 上下文） | Transformer |
 
-Mamba 等状态空间模型（SSM）本质上是结构化参数化的 RNN，兼得两者优点：`O(N)` 扫描内存，以及通过选择性扫描实现的并行训练。它们达到 Transformer 90% 的质量，同时有更好的长上下文扩展性。2026 年，多数前沿实验室训练混合 SSM+Transformer 模型（如 Jamba、Samba）。循环没有消失，而是成为组件。
+Mamba 等状态空间模型（SSM）本质上是结构化参数化的 RNN，兼得两者优点：$O(N)$ 扫描内存，以及通过选择性扫描实现的并行训练。它们达到 Transformer 90% 的质量，同时有更好的长上下文扩展性。2026 年，多数前沿实验室训练混合 SSM+Transformer 模型（如 Jamba、Samba）。循环没有消失，而是成为组件。
 
 ## 交付成果（Ship It）
 
@@ -97,11 +97,11 @@ Mamba 等状态空间模型（SSM）本质上是结构化参数化的 RNN，兼�
 |------|-----------------|-----------------------|
 | 循环（Recurrence） | “RNN 是串行的” | 步骤 `t` 依赖步骤 `t-1` 的计算，迫使时间轴上的执行串行化。 |
 | 串行深度（Serial depth） | “计算图有多深” | 相互依赖操作的最长链；即使硬件无限，它也约束实际耗时。 |
-| 注意力（Attention） | “让词元相互观察” | 加权和 `sum_j a_ij v_j`，其中 `a_ij` 来自位置 i 与 j 的相似度分数。 |
+| 注意力（Attention） | “让词元相互观察” | 加权和 $\sum_j a_{ij} v_j$，其中 $a_{ij}$ 来自位置 $i$ 与 $j$ 的相似度分数。 |
 | 上下文窗口（Context window） | “模型能看到多少” | 注意力层可接收的输入位置数；二次内存成本随此值扩展。 |
 | 归纳偏置（Inductive bias） | “架构内置的假设” | 对数据形态的先验；卷积神经网络（Convolutional Neural Network，CNN）假设平移不变性，RNN 假设近期信息更重要。 |
 | 状态空间模型（State-space model） | “有代数支撑的 RNN” | 通过结构化状态空间矩阵参数化循环，以支持并行训练。 |
-| 二次瓶颈（Quadratic bottleneck） | “上下文为何昂贵” | 注意力内存相对于序列长度为 `O(N²)`；Flash Attention 隐藏的是常数，而非扩展规律。 |
+| 二次瓶颈（Quadratic bottleneck） | “上下文为何昂贵” | 注意力内存相对于序列长度为 $O(N^2)$；Flash Attention 隐藏的是常数，而非扩展规律。 |
 
 ## 延伸阅读（Further Reading）
 

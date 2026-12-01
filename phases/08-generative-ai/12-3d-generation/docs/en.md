@@ -3,7 +3,7 @@
 > 3D 是最能借力二维数据的模态。2023 年的突破是 3D 高斯泼溅。2024 至 2026 年的生成进展在其上叠加多视角扩散与 3D 重建，从单个提示词或照片生成物体与场景。
 
 **Type:** Learn
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 4（视觉），阶段 8 · 07（潜空间扩散）
 **Time:** ~45 分钟
 

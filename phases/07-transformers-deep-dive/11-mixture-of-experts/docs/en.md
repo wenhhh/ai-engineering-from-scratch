@@ -3,7 +3,7 @@
 > 稠密 70B Transformer 为每个词元激活所有参数；671B MoE 每词元仅激活 37B，却在各项基准测试上胜出。稀疏性是这十年最重要的扩展思想。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, Rust
 **Prerequisites:** 阶段 7 · 05（完整 Transformer），阶段 7 · 07（GPT）
 **Time:** ~45 分钟
 
@@ -11,7 +11,7 @@
 
 稠密 Transformer 推理浮点运算量等于参数量乘以 2（前向传播）。扩大稠密模型，每个词元都要支付全部成本。到 2024 年，前沿模型撞上计算墙：要明显变聪明，每词元 FLOPs 就必须指数增长。
 
-混合专家打破这一关联。将每个 FFN 替换为 `E` 个独立专家，加一个为每词元选择 `k` 个专家的路由器。总参数 = `E × FFN_size`，每词元激活参数 = `k × FFN_size`。2026 年典型配置为 `E=256`、`k=8`。存储随 `E` 扩展，计算随 `k` 扩展。
+混合专家打破这一关联。将每个 FFN 替换为 $E$ 个独立专家，加一个为每词元选择 $k$ 个专家的路由器。总参数 = $E \times \text{FFN size}$，每词元激活参数 = $k \times \text{FFN size}$。2026 年典型配置为 $E=256$、$k=8$。存储随 $E$ 扩展，计算随 $k$ 扩展。
 
 2026 年前沿模型几乎全是 MoE：DeepSeek-V3（总计 671B / 激活 37B）、Mixtral 8×22B、Qwen2.5-MoE、Llama 4、Kimi K2、gpt-oss。Artificial Analysis 独立排行榜前 10 名开源模型全部是 MoE。
 
@@ -46,7 +46,7 @@ h = h + sum_{e in top_k}(
 如果路由器把 90% 的词元送入专家 3，其他专家就会饥饿。已有三类尝试：
 
 1. **辅助负载均衡损失（Auxiliary load-balancing loss）**（Switch Transformer、Mixtral）。添加与专家使用率方差成比例的惩罚。有效，但增加一个超参数和第二种梯度信号。
-2. **专家容量与词元丢弃（Expert capacity + token dropping）**（早期 Switch）。每个专家最多处理 `C × N/E` 个词元，溢出词元跳过该层。损害质量。
+2. **专家容量与词元丢弃（Expert capacity + token dropping）**（早期 Switch）。每个专家最多处理 $C \times N/E$ 个词元，溢出词元跳过该层。损害质量。
 3. **无辅助损失均衡（Auxiliary-loss-free balancing）**（DeepSeek-V3）。增加可学习的每专家偏置，改变路由器 top-k 选择。偏置在训练损失之外更新，不惩罚主目标，是 2024 年的重大突破。
 
 DeepSeek-V3 的做法是：每个训练步骤后，检查各专家使用率高于还是低于目标，将偏置调整 `±γ`。选择使用 `scores + bias`，用于门控的专家概率仍使用不变的原始 `scores`。路由与表达由此解耦。
@@ -59,7 +59,7 @@ DeepSeek-V2/V3 还将专家分为*共享*与*路由*两类。每个词元经过�
 
 经典 MoE（GShard、Switch）中，每个专家与完整 FFN 同宽。`E` 较小（8–64），`k` 较小（1–2）。
 
-现代细粒度 MoE（DeepSeek-V3、Qwen-MoE）中，每个专家更窄，为 FFN 大小的 1/8。`E` 较大（256+），`k` 也更大（8+）。总参数相同，组合数却增长得更快，每词元有 `C(256, 8) = 400 trillion` 种可能的“专家”。质量提高，延迟不变。
+现代细粒度 MoE（DeepSeek-V3、Qwen-MoE）中，每个专家更窄，为 FFN 大小的 1/8。$E$ 较大（256+），$k$ 也更大（8+）。总参数相同，组合数却增长得更快，每词元有 $\binom{256}{8} \approx 400$ 万亿种可能的“专家”。质量提高，延迟不变。
 
 ### 成本概况（The cost profile）
 
@@ -90,6 +90,13 @@ expert-routing
 - top-k=2 路由
 - softmax 归一化门控权重
 - 通过每专家偏置实现无辅助损失均衡
+
+`code/main.rs` 是包含相同函数与演示的 Rust 移植版本，仅使用标准库。随机数与 Python 不同，但打印出的结论一致。
+
+```bash
+python3 code/main.py
+rustc --edition 2021 -O code/main.rs -o /tmp/lesson && /tmp/lesson
+```
 
 ### 第 1 步：路由器（Step 1: the router）
 
@@ -159,7 +166,7 @@ model = AutoModelForCausalLM.from_pretrained("mistralai/Mixtral-8x22B-v0.1")
 | 无辅助损失（Auxiliary-loss-free） | “DeepSeek-V3 的技巧” | 只在路由器选择上使用每专家偏置实现均衡，不增加梯度。 |
 | 共享专家（Shared expert） | “始终启用” | 所有词元都经过的额外专家，用于捕捉共同知识。 |
 | 专家并行（Expert parallelism） | “按专家分片” | 将不同专家分布到不同 GPU，经网络路由词元。 |
-| 稀疏性（Sparsity） | “激活参数小于总参数” | 比值 `k × expert_size / (E × expert_size)`；DeepSeek-V3 为 37/671 ≈ 5.5%。 |
+| 稀疏性（Sparsity） | “激活参数小于总参数” | 比值 $k \times \text{expert size} / (E \times \text{expert size})$；DeepSeek-V3 为 37/671 ≈ 5.5%。 |
 
 ## 延伸阅读（Further Reading）
 

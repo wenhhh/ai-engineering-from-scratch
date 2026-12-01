@@ -11,7 +11,7 @@
 
 单个自注意力头计算一个注意力矩阵。这个矩阵捕捉一种关系，通常是在当前训练信号下最能降低损失的关系。如果数据中的主谓一致、共指、长距离篇章关系与句法分块交织在一起，单个头会把它们混成一个 softmax 分布，丢掉一半信号。
 
-2017 年 Vaswani 论文的解决办法是：并行运行多个注意力函数，每个函数使用独立的 Q、K、V 投影，再拼接输出。每个头在维度为 `d_model / n_heads` 的较小子空间中工作。总参数量不变，表达能力增强。
+2017 年 Vaswani 论文的解决办法是：并行运行多个注意力函数，每个函数使用独立的 Q、K、V 投影，再拼接输出。每个头在维度为 $d_{\text{model}} / n_{\text{heads}}$ 的较小子空间中工作。总参数量不变，表达能力增强。
 
 多头注意力是 2026 年所有 Transformer 的默认配置。争论只在于用*多少*个头，以及键和值是否共享投影，例如分组查询注意力（Grouped-Query Attention，GQA）、多查询注意力（Multi-Query Attention，MQA）和多头潜在注意力（Multi-head Latent Attention，MLA）。
 
@@ -19,7 +19,7 @@
 
 ![多头注意力的拆分、注意力计算与拼接](../assets/multi-head-attention.svg)
 
-**拆分。** 取形状为 `(N, d_model)` 的 `X`，投影为形状均为 `(N, d_model)` 的 Q、K、V。重塑为 `(N, n_heads, d_head)`，其中 `d_head = d_model / n_heads`，再转置为 `(n_heads, N, d_head)`。
+**拆分。** 取形状为 `(N, d_model)` 的 `X`，投影为形状均为 `(N, d_model)` 的 Q、K、V。重塑为 `(N, n_heads, d_head)`，其中 $d_{\text{head}} = d_{\text{model}} / n_{\text{heads}}$，再转置为 `(n_heads, N, d_head)`。
 
 **并行计算注意力。** 在每个头内运行缩放点积注意力。每个头产生 `(N, d_head)`。这些头处理嵌入的不同子空间，在注意力计算期间彼此不通信。
 
@@ -36,7 +36,7 @@
 | 分组查询注意力（GQA） | N | G（如 N/8） | Llama 2 70B, Llama 3+, Qwen 2+, Mistral |
 | 多头潜在注意力（MLA） | N | 压缩为低秩 | DeepSeek-V2, V3 |
 
-GQA 是现代默认方案，因为它将键值缓存（Key-Value Cache，KV Cache）内存缩小 `N/G` 倍，质量几乎不变。MLA 更进一步，将 K/V 压缩到潜在空间，计算时再投影回来，以浮点运算量换取更多内存节省。
+GQA 是现代默认方案，因为它将键值缓存（Key-Value Cache，KV Cache）内存缩小 $N/G$ 倍，质量几乎不变。MLA 更进一步，将 K/V 压缩到潜在空间，计算时再投影回来，以浮点运算量换取更多内存节省。
 
 ```figure
 multihead-split
@@ -129,7 +129,7 @@ out = scaled_dot_product_attention(q, k, v, is_causal=True, enable_gqa=True)
 | 大型（~1B） | 2048 | 16 | 128 |
 | 前沿型（~70B） | 8192 | 64 | 128 |
 
-`d_head` 几乎总是 64 或 128，它衡量一个头能“看到”多少。低于 32，各头开始受到缩放因子 `sqrt(d_head)` 的影响；高于 256，则失去“多个小专家”的优势。
+`d_head` 几乎总是 64 或 128，它衡量一个头能“看到”多少。低于 32，各头开始受到缩放因子 $\sqrt{d_{\text{head}}}$ 的影响；高于 256，则失去“多个小专家”的优势。
 
 ## 交付成果（Ship It）
 
@@ -145,7 +145,7 @@ out = scaled_dot_product_attention(q, k, v, is_causal=True, enable_gqa=True)
 
 | 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| 头（Head） | “单个注意力回路” | 维度为 `d_head = d_model / n_heads` 的一组 Q/K/V 投影，拥有独立注意力矩阵。 |
+| 头（Head） | “单个注意力回路” | 维度为 $d_{\text{head}} = d_{\text{model}} / n_{\text{heads}}$ 的一组 Q/K/V 投影，拥有独立注意力矩阵。 |
 | d_head | “头维度” | 每头隐藏宽度；生产环境中几乎总是 64 或 128。 |
 | 拆分/合并（Split / combine） | “重塑技巧” | 注意力前后的 `(N, d_model) ↔ (n_heads, N, d_head)` 重塑与转置。 |
 | W_o | “输出投影” | 拼接各头后应用的 `(d_model, d_model)` 矩阵，各头在此混合。 |

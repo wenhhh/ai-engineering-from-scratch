@@ -3,7 +3,7 @@
 > 单智能体强化学习假设环境平稳。把两个学习中的智能体放在同一世界，这一假设就会失效：每个智能体都是对方环境的一部分，而且两者都在变化。多智能体强化学习（Multi-Agent Reinforcement Learning，MARL）是一组在马尔可夫假设不再成立时使学习收敛的技巧。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 9 · 04（Q 学习），阶段 9 · 06（REINFORCE），阶段 9 · 07（演员—评论家）
 **Time:** 约 45 分钟
 
@@ -21,31 +21,31 @@
 
 ![四种多智能体强化学习范式：独立学习、集中式评论家、自我对弈、联赛](../assets/marl.svg)
 
-**形式化：马尔可夫博弈（Markov Game）。** 它是 MDP 的推广：状态 `S`、联合动作 `a = (a_1, …, a_n)`、转移 `P(s' | s, a)`、每个智能体的奖励 `R_i(s, a, s')`。每个智能体 `i` 在自己的策略 `π_i` 下最大化自己的回报。奖励相同就是**完全合作**，零和就是**对抗**，混合则是**一般和**。
+**形式化：马尔可夫博弈（Markov Game）。** 它是 MDP 的推广：状态 $S$、联合动作 $a = (a_1, \ldots, a_n)$、转移 $P(s' \mid s, a)$、每个智能体的奖励 $R_i(s, a, s')$。每个智能体 $i$ 在自己的策略 $\pi_i$ 下最大化自己的回报。奖励相同就是**完全合作**，零和就是**对抗**，混合则是**一般和**。
 
 **核心挑战：**
 
-- **非平稳性（Non-stationarity）。** 智能体 `i` 看到的 `P(s' | s, a_i)` 依赖不断变化的 `π_{-i}`。
+- **非平稳性（Non-stationarity）。** 智能体 $i$ 看到的 $P(s' \mid s, a_i)$ 依赖不断变化的 $\pi_{-i}$。
 - **信用分配（Credit Assignment）。** 共享奖励时，是哪个智能体带来的？
 - **探索协调。** 智能体必须探索互补策略，而非重复探索同一状态。
-- **可扩展性。** 联合动作空间随 `n` 指数增长。
+- **可扩展性。** 联合动作空间随 $n$ 指数增长。
 - **部分可观测性。** 每个智能体只能看到自己的观测，全局状态隐藏。
 
 **四种主流范式：**
 
 **1. 独立 Q 学习 / 独立 PPO（Independent Q-learning，IQL；Independent PPO，IPPO）。** 各智能体学习自己的 Q 或策略，把其他智能体当作环境的一部分。简单，有时有效，尤其是经验回放起到平滑智能体建模作用时。理论上没有收敛保证。实践中适合松耦合任务，不适合紧耦合任务。
 
-**2. 集中式训练、分散式执行（Centralized Training, Decentralized Execution，CTDE）。** 最常见的现代范式。每个智能体有自己的*策略* `π_i`，以局部观测 `o_i` 为条件；部署时按标准的分散式方式执行。*训练*时，集中式评论家 `Q(s, a_1, …, a_n)` 以完整全局状态和联合动作为条件。例如：
+**2. 集中式训练、分散式执行（Centralized Training, Decentralized Execution，CTDE）。** 最常见的现代范式。每个智能体有自己的*策略* $\pi_i$，以局部观测 $o_i$ 为条件；部署时按标准的分散式方式执行。*训练*时，集中式评论家 $Q(s, a_1, \ldots, a_n)$ 以完整全局状态和联合动作为条件。例如：
 - **MADDPG**（Lowe 等，2017）：每个智能体拥有集中式评论家的 DDPG。
-- **COMA**（Foerster 等，2017）：使用反事实基线，问“如果我改选动作 `a'`，奖励会是多少？”，从而分离自己的贡献。
+- **COMA**（Foerster 等，2017）：使用反事实基线，问“如果我改选动作 $a'$，奖励会是多少？”，从而分离自己的贡献。
 - 共享评论家的 **MAPPO** / **IPPO**（Yu 等，2022）：使用集中式价值函数的 PPO，在 2026 年合作型 MARL 中占主导。
-- **QMIX**（Rashid 等，2018）：价值分解，`Q_tot(s, a) = f(Q_1(s, a_1), …, Q_n(s, a_n))`，采用单调混合。
+- **QMIX**（Rashid 等，2018）：价值分解，$Q_{\text{tot}}(s, a) = f(Q_1(s, a_1), \ldots, Q_n(s, a_n))$，采用单调混合。
 
 **3. 自我对弈（Self-play）。** 同一智能体的两个副本彼此对战。对手策略*就是*我过去的策略快照。AlphaGo、AlphaZero、MuZero 和 OpenAI Five 都使用它。最适合零和游戏，因为训练信号对称。
 
 **4. 联赛训练（League Play）。** 将自我对弈扩展到一般和 / 对抗环境：保留历史与当前策略的种群，从联赛中采样对手并与之训练。加入利用者（专门击败当前最强者）和主要利用者（专门击败利用者）。AlphaStar（StarCraft II）使用这一方法。游戏存在“石头—剪刀—布”式策略循环时就需要它。
 
-**通信（Communication）。** 允许智能体互相发送学习到的消息 `m_i`，适用于合作场景。Foerster 等（2016）展示了智能体间的可微通信可以端到端训练。如今基于大语言模型的多智能体系统（阶段 16）主要用自然语言通信。
+**通信（Communication）。** 允许智能体互相发送学习到的消息 $m_i$，适用于合作场景。Foerster 等（2016）展示了智能体间的可微通信可以端到端训练。如今基于大语言模型的多智能体系统（阶段 16）主要用自然语言通信。
 
 ```figure
 f3-marl-orbit
@@ -86,10 +86,15 @@ def independent_q(env, episodes, alpha, gamma, epsilon):
     Q1, Q2 = defaultdict(default_q), defaultdict(default_q)
     for _ in range(episodes):
         s = env.reset()
+        done = False
         while not done:
             a1 = epsilon_greedy(Q1, s, epsilon)
             a2 = epsilon_greedy(Q2, s, epsilon)
             s_next, r, done = env.step(s, (a1, a2))
+            if done:
+                Q1[s][a1] += alpha * (r - Q1[s][a1])
+                Q2[s][a2] += alpha * (r - Q2[s][a2])
+                break
             target1 = r + gamma * max(Q1[s_next].values())
             target2 = r + gamma * max(Q2[s_next].values())
             Q1[s][a1] += alpha * (target1 - Q1[s][a1])
@@ -101,11 +106,11 @@ def independent_q(env, episodes, alpha, gamma, epsilon):
 
 ### 第 3 步：集中式 Q 与分解价值更新（Step 3: centralized Q with decomposed-value update）
 
-对联合动作使用一个 Q：`Q(s, a_1, a_2)`，根据共享奖励更新。执行时通过边缘化实现分散式选择：`π_i(s) = argmax_{a_i} max_{a_{-i}} Q(s, a_1, a_2)`。以指数级联合动作空间为代价，换取*正确*的全局视角。
+对联合动作使用一个 Q：$Q(s, a_1, a_2)$，根据共享奖励更新。执行时通过边缘化实现分散式选择：$\pi_i(s) = \arg\max_{a_i} \max_{a_{-i}} Q(s, a_1, a_2)$。以指数级联合动作空间为代价，换取*正确*的全局视角。
 
 ### 第 4 步：简单自我对弈，两个对抗智能体（Step 4: simple self-play）
 
-同一智能体、两个角色。训练智能体 A 对抗 B；每隔 `K` 个回合，将 A 的权重复制给 B。对称训练、持续进步，这是 AlphaZero 方案的微缩版。
+同一智能体、两个角色。训练智能体 A 对抗 B；每隔 $K$ 个回合，将 A 的权重复制给 B。对称训练、持续进步，这是 AlphaZero 方案的微缩版。
 
 ## 常见陷阱（Pitfalls）
 
@@ -167,11 +172,11 @@ tags: [rl, multi-agent, marl, self-play]
 
 | 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| 马尔可夫博弈（Markov Game） | “多智能体 MDP” | `(S, A_1, …, A_n, P, R_1, …, R_n)`；每个智能体有自己的奖励。 |
+| 马尔可夫博弈（Markov Game） | “多智能体 MDP” | $(S, A_1, \ldots, A_n, P, R_1, \ldots, R_n)$；每个智能体有自己的奖励。 |
 | CTDE | “集中式训练、分散式执行” | 训练时联合评论家，各智能体策略只使用局部观测。 |
 | IPPO | “独立 PPO” | 各智能体独立运行 PPO，简单且常被低估的基线。 |
 | 多智能体 PPO（Multi-Agent PPO，MAPPO） | “多智能体 PPO” | 以全局状态为条件的集中式价值函数配合 PPO。 |
-| QMIX | “单调价值分解” | `Q_tot = f_monotone(Q_1, …, Q_n)` 允许分散式 argmax。 |
+| QMIX | “单调价值分解” | $Q_{\text{tot}} = f_{\text{monotone}}(Q_1, \ldots, Q_n)$ 允许分散式 argmax。 |
 | COMA | “反事实多智能体” | 优势 = 我的 Q 减去对我的动作边缘化后的期望 Q。 |
 | 自我对弈（Self-play） | “智能体对战过去的自己” | 单个智能体、两个角色，零和游戏的标准方式。 |
 | 联赛训练（League Play） | “种群训练” | 缓存历史策略，从池中采样对手，处理策略循环。 |

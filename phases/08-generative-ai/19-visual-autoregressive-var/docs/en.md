@@ -21,7 +21,7 @@
 
 ### VQ-VAE 多尺度分词器（VQ-VAE Multi-Scale Tokenizer）
 
-VAR 需要**多尺度离散分词器（Multi-scale Discrete Tokenizer）**。对图像 x，它产生分辨率逐步提高的词元网格序列：
+VAR 需要**多尺度离散分词器（Multi-scale Discrete Tokenizer）**。对图像 $x$，它产生分辨率逐步提高的词元网格序列：
 
 ```text
 x -> 编码器（encoder） -> 潜变量 f
@@ -31,13 +31,13 @@ f -> 在此分辨率分词： 2x2: 词元网格 z_2 形状为 (2, 2)
 f -> 在此分辨率分词： (H/p)x(W/p): 词元网格 z_K 形状为 (H/p, W/p)
 ```
 
-各 z_k 使用同一码本（典型大小 4096 至 16384）。各尺度分词并不独立，训练要求各尺度残差求和可重建 f：
+各 $z_k$ 使用同一码本（典型大小 4096 至 16384）。各尺度分词并不独立，训练要求各尺度残差求和可重建 $f$：
 
-```text
-f ≈ upsample(embed(z_1), target_size) + ... + upsample(embed(z_K), target_size)
+```math
+f \approx \mathop{\mathrm{upsample}}(\mathop{\mathrm{embed}}(z_1), \text{target\_size}) + \cdots + \mathop{\mathrm{upsample}}(\mathop{\mathrm{embed}}(z_K), \text{target\_size})
 ```
 
-这是**残差向量量化（Residual Vector Quantization，Residual VQ）**变体。尺度 k 捕获尺度 1..k-1 遗漏的内容。解码器接收所有尺度嵌入之和并产生图像。
+这是**残差向量量化（Residual Vector Quantization，Residual VQ）**变体。尺度 $k$ 捕获尺度 $1 \ldots k-1$ 遗漏的内容。解码器接收所有尺度嵌入之和并产生图像。
 
 多尺度 VQ 分词器只训练一次（类似 VQGAN），然后冻结。全部生成工作由上层自回归模型完成。
 
@@ -50,9 +50,9 @@ f ≈ upsample(embed(z_1), target_size) + ... + upsample(embed(z_K), target_size
 [START, z_1 tokens, z_2 tokens, z_3 tokens, ..., z_K tokens]
 ```
 
-位置嵌入同时编码尺度索引与尺度内空间位置。注意力按尺度顺序因果：尺度 k、位置 (i, j) 的词元可以关注尺度 1..k 的所有词元，以及按某种尺度内顺序排在前面的同尺度词元（VAR 使用固定位置注意力，无尺度内因果性，同尺度所有位置并行预测）。
+位置嵌入同时编码尺度索引与尺度内空间位置。注意力按尺度顺序因果，在尺度内部则分块交互：尺度 $k$、位置 $(i, j)$ 的词元可以关注尺度 $1 \ldots k$ 的所有词元，包括尺度 $k$ 自身的每个位置。这里不存在尺度内顺序，也没有尺度内因果性，因此同尺度所有位置并行预测。
 
-训练损失：每个尺度 k，给定此前所有尺度词元，预测 z_k。对离散 VQ 编码使用交叉熵损失。结构与 GPT 相同，只是“序列”现在具有尺度结构。
+训练损失：每个尺度 $k$，给定此前所有尺度词元，预测 $z_k$。对离散 VQ 编码使用交叉熵损失。结构与 GPT 相同，只是“序列”现在具有尺度结构。
 
 ### 生成（Generation）
 
@@ -66,7 +66,7 @@ f ≈ upsample(embed(z_1), target_size) + ... + upsample(embed(z_K), target_size
 image = VAE_decoder(f)
 ```
 
-K = 10 个尺度时，生成需要 10 次 Transformer 前向传播。每次并行产生整个尺度，没有尺度内逐词元自回归。256x256 图像约需 10 次传播，而 DiT 要 28 至 50 次。
+$K = 10$ 个尺度时，生成需要 10 次 Transformer 前向传播。每次并行产生整个尺度，没有尺度内逐词元自回归。256x256 图像约需 10 次传播，而 DiT 要 28 至 50 次。
 
 ### 下一尺度为何优于下一词元（Why Next-Scale Wins Over Next-Token）
 
@@ -127,7 +127,7 @@ gx-var-next-scale
 | 多尺度 VQ 分词器（Multi-scale VQ Tokenizer） | “残差 VQ” | 产生 K 个递增分辨率词元网格的 VQ-VAE，解码器对所有尺度求和 |
 | 尺度 k（Scale k） | “金字塔第 k 层” | K 个分辨率层之一，从 k=1 的 1x1 到 k=K 的 (H/p)x(W/p) |
 | 尺度内并行（Parallel-within-scale） | “每尺度一次前向传播” | 尺度 k 全部词元在一次 Transformer 传播中预测，而非自回归 |
-| 跨尺度因果（Causal-across-scales） | “尺度顺序注意力” | 尺度 k 词元可关注尺度 1..k 的全部内容，不能关注 k+1..K |
+| 跨尺度因果（Causal-across-scales） | “尺度顺序注意力” | 尺度 $k$ 词元可关注尺度 $1 \ldots k$ 的全部内容，不能关注 $k+1 \ldots K$ |
 | 残差 VQ（Residual VQ） | “相加式分词” | 每尺度词元编码低尺度遗留残差，解码器对所有尺度嵌入求和 |
 | VAR 缩放定律（VAR Scaling Law） | “图像 GPT 缩放” | FID 随计算量遵循可预测幂律，类似语言模型困惑度 |
 | HART | “混合 VAR 与文本” | 文本条件 VAR 变体，将 MaskGIT 式迭代解码与 VAR 尺度结构结合 |

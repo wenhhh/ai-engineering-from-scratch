@@ -3,40 +3,42 @@
 > 2014 至 2017 年的第一个重大突破，是控制 GAN 生成什么：附加标签、图像或句子。Pix2Pix 实现了图像条件版本，在窄领域图像到图像任务上，至今仍胜过所有通用文生图模型。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 8 · 03（GAN），阶段 4 · 06（U-Net），阶段 3 · 07（卷积神经网络）
 **Time:** ~75 分钟
 
 ## 问题（The Problem）
 
-无条件 GAN 随机生成人脸，演示有用，生产无用。你想要的是：*草图转照片*、*地图转航拍照片*、*白天场景转夜晚*、*灰度图上色*。这些任务都给定输入图像 `x`，要求输出具有某种语义对应关系的 `y`。每个 `x` 都有许多合理的 `y`。均方误差（Mean Squared Error，MSE）把它们压成一团模糊；对抗损失不会，因为“看起来真实”要求清晰。
+无条件 GAN 随机生成人脸，演示有用，生产无用。你想要的是：*草图转照片*、*地图转航拍照片*、*白天场景转夜晚*、*灰度图上色*。这些任务都给定输入图像 $x$，要求输出具有某种语义对应关系的 $y$。每个 $x$ 都有许多合理的 $y$。均方误差（Mean Squared Error，MSE）把它们压成一团模糊；对抗损失不会，因为“看起来真实”要求清晰。
 
-条件生成对抗网络（Conditional Generative Adversarial Network，cGAN；Mirza 与 Osindero，2014）将条件 `c` 同时加入 `G` 和 `D` 的输入。Pix2Pix（Isola 等，2017）将其具体化：条件是完整输入图像，生成器是 U-Net，判别器是*基于图块*的分类器（PatchGAN），损失是对抗项加 L1。即使在 2026 年，这套方案在窄领域图像到图像任务上仍优于从零训练的文生图模型，因为它使用*成对数据（Paired Data）*训练，恰好拥有所需信号。
+条件生成对抗网络（Conditional Generative Adversarial Network，cGAN；Mirza 与 Osindero，2014）将条件 $c$ 同时加入 $G$ 和 $D$ 的输入。Pix2Pix（Isola 等，2017）将其具体化：条件是完整输入图像，生成器是 U-Net，判别器是*基于图块*的分类器（PatchGAN），损失是对抗项加 L1。即使在 2026 年，这套方案在窄领域图像到图像任务上仍优于从零训练的文生图模型，因为它使用*成对数据（Paired Data）*训练，恰好拥有所需信号。
 
 ## 概念（The Concept）
 
 ![Pix2Pix：U-Net 生成器与 PatchGAN 判别器](../assets/pix2pix.svg)
 
-**条件 G。** `G(x, z) → y`。在 Pix2Pix 中，`z` 是 G 内部的随机失活（Dropout），没有输入噪声，因为 Isola 发现显式噪声会被忽略。
+**条件 G。** $G(x, z) \to y$。在 Pix2Pix 中，$z$ 是 G 内部的随机失活（Dropout），没有输入噪声，因为 Isola 发现显式噪声会被忽略。
 
-**条件 D。** `D(x, y) → [0, 1]`。输入是（条件，输出）*这一对*。关键区别在此：D 必须判断 `y` 是否与 `x` 一致，而不只是 `y` 是否真实。
+**条件 D。** $D(x, y) \to [0, 1]$。输入是（条件，输出）*这一对*。关键区别在此：D 必须判断 $y$ 是否与 $x$ 一致，而不只是 $y$ 是否真实。
 
 **U-Net 生成器。** 带跨越瓶颈的跳跃连接（Skip Connection）的编码器与解码器。对输入和输出共享低层结构（边缘、轮廓）的任务至关重要。没有跳跃连接，高频细节会消失。
 
-**PatchGAN 判别器。** D 不输出单一真假分数，而输出 `N×N` 网格，每个单元判断约 70×70 像素的感受野，最后取平均。这是马尔可夫随机场（Markov Random Field）假设：真实感是局部的。训练更快，参数更少，输出更清晰。
+**PatchGAN 判别器。** D 不输出单一真假分数，而输出 $N \times N$ 网格，每个单元判断约 70×70 像素的感受野，最后取平均。这是马尔可夫随机场（Markov Random Field）假设：真实感是局部的。训练更快，参数更少，输出更清晰。
 
 **损失。**
 
-```text
-loss_G = -log D(x, G(x)) + λ · ||y - G(x)||_1
-loss_D = -log D(x, y) - log (1 - D(x, G(x)))
+```math
+\begin{aligned}
+\text{loss}_G &= -\log D(x, G(x)) + \lambda \cdot \lVert y - G(x) \rVert_1 \\
+\text{loss}_D &= -\log D(x, y) - \log(1 - D(x, G(x)))
+\end{aligned}
 ```
 
-L1 项稳定训练，将 G 推向已知目标。L1 比 L2 产生更清晰的边缘，因为求的是中位数而非均值。Pix2Pix 默认 `λ = 100`。
+L1 项稳定训练，将 G 推向已知目标。L1 比 L2 产生更清晰的边缘，因为求的是中位数而非均值。Pix2Pix 默认 $\lambda = 100$。
 
 ## CycleGAN：没有成对数据时（CycleGAN — when you don't have pairs）
 
-Pix2Pix 需要成对 `(x, y)` 数据。CycleGAN（Zhu 等，2017）通过加入*循环一致性（Cycle Consistency）*损失取消这一要求。两个生成器分别为 `G: X → Y` 和 `F: Y → X`，训练使 `F(G(x)) ≈ x` 且 `G(F(y)) ≈ y`。这样无需成对示例，也能把马转换成斑马、夏季转换成冬季。
+Pix2Pix 需要成对 $(x, y)$ 数据。CycleGAN（Zhu 等，2017）通过加入*循环一致性（Cycle Consistency）*损失取消这一要求。两个生成器分别为 $G: X \to Y$ 和 $F: Y \to X$，训练使 $F(G(x)) \approx x$ 且 $G(F(y)) \approx y$。这样无需成对示例，也能把马转换成斑马、夏季转换成冬季。
 
 2026 年，无配对图像到图像任务主要使用扩散（ControlNet、IP-Adapter）而不是 CycleGAN，但循环一致性思想仍存在于几乎每篇无配对领域适应论文中。
 
@@ -46,7 +48,7 @@ gx-patchgan
 
 ## 动手实现（Build It）
 
-`code/main.py` 在一维数据上实现微型条件 GAN。条件 `c` 是类别标签（0 或 1）。任务是从给定类别的条件分布生成一个样本。
+`code/main.py` 在一维数据上实现微型条件 GAN。条件 $c$ 是类别标签（0 或 1）。任务是从给定类别的条件分布生成一个样本。
 
 ### 第 1 步：在 G 与 D 的输入中附加条件（Step 1: append condition to both G and D inputs）
 
@@ -84,9 +86,9 @@ for c in [0, 1]:
 ## 常见陷阱（Pitfalls）
 
 - **忽略条件。** G 学会了边缘化，D 因条件信号太弱而从不惩罚。修复：更强地给 D 注入条件（在早期层，而不只在末层），使用投影判别器（Projection Discriminator；Miyato 与 Koyama，2018）。
-- **L1 权重太低。** G 漂向任意看似真实、却不忠实于输入的输出。Pix2Pix 类任务从 λ≈100 开始。
-- **L1 权重太高。** G 生成模糊输出，因为 L1 仍是 L_p 范数。训练稳定后向下退火。
-- **D 中的真实目标泄漏。** 将 `(x, y)` 拼接为 D 输入，而不只是 `y`。否则 D 无法检查一致性。
+- **L1 权重太低。** G 漂向任意看似真实、却不忠实于输入的输出。Pix2Pix 类任务从 $\lambda \approx 100$ 开始。
+- **L1 权重太高。** G 生成模糊输出，因为 L1 仍是 $L_p$ 范数。训练稳定后向下退火。
+- **D 中的真实目标泄漏。** 将 $(x, y)$ 拼接为 D 输入，而不只是 $y$。否则 D 无法检查一致性。
 - **类内模式崩溃（Mode Collapse）。** 每类可独立崩溃。应运行类别条件下的多样性检查。
 
 ## 实际应用（Use It）
