@@ -1,172 +1,172 @@
-# RAG avancé (déchets, réaffectation, recherche hybride)
+# RAG:分块、重排序与混合搜索(RAG avancé: Chunking, Reranking, Recherche hybride)
 
-> RAG de base récupère les plus similaires de la partie supérieure. Cela fonctionne pour les questions simples. Il se décompose pour le raisonnement multi-hop, les requêtes ambiguës et les grandes corporations. RAG avancé est la différence entre une démo qui fonctionne sur 10 documents et un système qui fonctionne sur 10 millions.
+> 基础 RAG 检索最相似的顶-k块―― simple problème utilisable, mais rencontré de nombreuses hypothèses,模糊查询和大型语料就难以胜任――高级 RAG(Advanced RAG) permet de traiter seulement 10 pièces de présentation de documents, devenir capable de traiter 1000 millions de pièces de système de documents――
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 11, Lesson 06 (RAG)
-**Time:** ~90 minutes
-**Related:**La phase 5 · 23 (Strategie de déchiquetage pour RAG) couvre les six algorithmes de déchiquetage  récursif, sémantique, phrase, parent-document, déchiquetage tardif, récupération contextuelle  avec des repères Vectara/Anthropic. Cette leçon s'appuie sur le dessus: recherche hybride, réévaluation, transformation de requête.
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 11，第 06 课（RAG）
+**Time:** ~90 分钟
+**相关课程（Related）:**阶段 5 · 23(RAG 分块策略,Chunking Strategies for RAG)结结合 Vectara/Anthropic 基准, couvre l'ensemble des six types de segments de calculs:
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Mettre en œuvre des stratégies de déchiquetage avancées (sémantique, récursive, parent-enfant) qui préservent la structure et le contexte du document
-- Construire un pipeline de recherche hybride combinant le partage de mots clés BM25 avec la recherche vectorielle sémantique et un réencodeur croisé
-- Appliquer des techniques de transformation des requêtes (HyDE, multi requêtes, step-back) pour améliorer la récupération sur des questions ambiguës ou complexes
-- Diagnostication et réparation des défaillances courantes du RAG: mauvais morceau récupéré, réponse non contextuelle, décomposition du raisonnement multi-hop
+- 实现保留文档结构与上下文的高级分块策略 (→ L'écriture est une structure de référence)
+- Construire un lien avec BM25 关键词匹配、语义向量搜索和交叉编码器 重排器的混合搜索流水线
+- 应用查询变换(Transformation de requête) 技术(HyDE、多查询、退一步), amélioration模糊或复杂问题检查
+- 诊断并修复常见 RAG 失败:检索块错误、上下文没有答案、多跳推理中断
 
-## Le problème
+## 问题(Le problème)
 
-Vous avez construit un pipeline RAG de base dans la leçon 06. Il fonctionne pour des questions simples sur un petit corpus.
+Vous avez construit une base RAG 流水线, capable de traiter les questions directes sur les petits textes.
 
-**Ambiguous query**"Quel était le chiffre d'affaires au dernier trimestre?" La recherche sémantique renvoie des morceaux sur la stratégie de revenus, les projections de revenus et les pensées du directeur financier sur la croissance des revenus. Tout cela est semanticement similaire au mot "revenus". Aucun ne contient le nombre réel.$47.2M in Q3 2025" but uses the word "earnings" instead of "revenue." The embedding model thinks "revenue strategy" is closer to the query than "Q3 earnings were $47,2 M. "
+**模糊查询（Ambiguous query）**Le chiffre d'affaires de la dernière période est de 4,0%, mais il n'y a pas de chiffre d'affaires réel.$47.2M”，但用的是“收益（earnings）”而非“营收（revenue）”。嵌入模型认为“营收策略”比“Q3 收益为 $47,2M à la recherche.
 
-**Multi-hop question**Le rapport de satisfaction de chaque équipe exige de trouver les scores de satisfaction de chaque équipe, de les comparer et d'identifier le maximum.
+**多跳问题（Multi-hop question）**: Le nombre de clients satisfaits par l'équipe augmente le plus? Cela nécessite de rechercher le nombre de clients satisfaits par l'équipe, comparer et trouver la valeur maximale. Il n'y a pas de bloc unique contenant la réponse, l'information est dispersée dans le rapport de l'équipe.
 
-**Large corpus problem**Vous avez 2 millions de blocs. La réponse correcte est dans la partie #1,847,293. Votre recherche de top-5 tire les blocs #14, #89,201, #1,200,000, #44, et #901,333. Fermé dans l'espace d'intégration, mais aucun ne contient la réponse. À cette échelle, la recherche de voisin le plus proche approximatif introduit suffisamment d'erreur pour que les résultats pertinents soient repoussés hors de la partie supérieure.
+**大型语料问题（Large corpus problem）**Il y a 2 millions de blocs, la réponse exacte est dans les blocs #1,847,293 . Le top-5 de la recherche revient à #14 , #89,201 , #1,200,000 , #44 et #901,333 .
 
-Le RAG de base échoue parce que la similitude vectorielle n'est pas la même que la pertinence. Une pièce peut être semantiquement similaire à une requête sans être utile pour la répondre. Le RAG avancé aborde ce problème avec quatre techniques: recherche hybride (ajout de correspondance de mots clés), réévaluation (téléchargement des candidats plus attentivement), transformation de requête (corrigation de la requête avant de la recherche) et meilleure fragmentation (obtention de la bonne granularité).
+La base RAG  Faillite de la cause est: la taille de la comparaison n'est pas égale à la relation. Les blocs peuvent être similaires à la requête, mais sans réponse.
 
-## Le concept
+## 概念(Le concept)
 
-### Recherche hybride: sémantique + mot clé
+### 混合搜索:语义与关键词(Cerche hybride: Sémantique + Mot clé)
 
-La recherche sémantique (semblance vectorielle) est bonne pour comprendre la signification. " Comment annuler mon abonnement ? " correspond à " Pas pour mettre fin à votre plan " même s'ils ne partagent pas de mots. Mais il manque de correspondances exactes. " Code d'erreur E-4021 " peut ne pas correspondre à une pièce contenant " E-4021 " si le modèle d'intégration le traite comme du bruit.
+语义搜索(向量相似度) est très bien compris.  Comment annuler l'abonnement?能匹配终止套餐的步骤, même si les deux ne sont pas en commun.
 
-La recherche de mots clés (BM25) est l'inverse. Elle excelle à des correspondances exactes. "E-4021" correspond parfaitement. Mais "annuler mon abonnement" renvoie zéro résultats si le document dit "terminer votre plan".
+关键词搜索(BM25) À l'inverse,擅长精确匹配──E-4021能完美匹配, mais le document si vous écrivez 终止套餐, 取消订阅就返回零结果──
 
-La recherche hybride fait les deux, puis fusionne les résultats.
+混合搜索 (hybride search) simultanément fonctionnant à deux, re合并结果──
 
-**BM25**(Best Matching 25) est l'algorithme de recherche par mot-clé standard. Il est la colonne vertébrale des moteurs de recherche depuis les années 1990.
+**BM25**(Best Match 25, Best Matching 25) est un algorithme de recherche standard, depuis les années 90 de l'ère 20ème siècle, la base du moteur de recherche.
 
 ```
 BM25(q, d) = sum over terms t in q:
     IDF(t) * (tf(t,d) * (k1 + 1)) / (tf(t,d) + k1 * (1 - b + b * |d| / avgdl))
 ```
 
-Là où tf(t,d) est la fréquence terminale de t dans le document d, IDF(t) est la fréquence inverse du document, \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \
+Parmi les thfs, d) sont les mots t, d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les mots d) sont les autres sont les autres sont les autres sont les mots de l'ontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontontont
 
-En termes simples: BM25 donne des notes plus élevées aux documents lorsqu'ils contiennent des termes de requête (surtout ceux rares), mais avec des rendements moindres pour les termes répétés.
+简单说,文档包含查询词 (尤其是罕见词) 当,BM25 得分更高,但重复词的收益递减──含 50次营收文档,相关性不仅含一次文档的50倍──
 
-### Fusion de rang réciproque (RRF)
+### 倒数排名融合(Fusion de rang réciproque,RRF)
 
-Vous avez deux listes classées: une de recherche vectorielle, une de BM25. Comment les combiner?
+Il y a maintenant deux listes de classement, une provenant de la recherche de masse, une provenant de BM25― comment se compose-t-elle?
 
 ```
 RRF_score(d) = sum over rankings R:
     1 / (k + rank_R(d))
 ```
 
-Où k est une constante (typiquement 60) qui empêche le résultat le plus haut de dominer.
+Parmi eux, k est le nombre constant (généralement 60), empêchant les résultats de la première place de prendre de l'avantage.
 
-Un document classé 1er dans la recherche vectorielle et 5e dans BM25 obtient: 1/(60+1) + 1/(60+5) = 0.0164 + 0.0154 = 0.0318
+Pour les résultats de recherche, le nombre de pages de recherche est de 0,0164 + 0,0154 = 0,0318
 
-Un document classé #3 dans la recherche vectorielle et #2 dans BM25 obtient: 1/(60+3) + 1/(60+2) = 0.0159 + 0.0161 = 0.0320
+Pour les résultats de recherche, le nombre de pages de recherche est de 0,0159 + 0,0161 = 0,0320.
 
-RRF équilibre naturellement les deux signaux. Un document qui se classe bien dans les deux listes obtient le meilleur score. Un document qui se classe #1 dans une liste mais est absent de l'autre obtient un score modéré. Ceci est robuste car il utilise des rangs, pas des scores bruts, de sorte que les différences dans la répartition des scores entre les deux systèmes n'ont pas d'importance.
+RRF naturel équilibre deux types de signaux. Les deux listes sont classées selon le score le plus élevé des documents précédents.
 
-### Rencontre
+### Révision du classement
 
-La récupération (qu'elle soit vectorielle, mot clé ou hybride) est rapide mais imprécise. Elle utilise des bi-encoders: la requête et chaque document sont intégrés indépendamment, puis comparés. Les intégrations sont calculées une fois et mises en cache. Cela équivaut à des millions de documents.
+检索(无论向量、关键词还是混合)快但不精确──它使用双编码器(Bi-encoder):分别嵌入查询和每份文档,再比较──嵌入只计算一次并缓存,可扩展到数百万文档──
 
-Le référencement utilise des encoders croisés: la requête et un document candidat sont alimentés ensemble dans un modèle qui produit un score de pertinence. Le modèle voit les deux textes simultanément et peut capturer des interactions fine-graines entre eux. Un encodateur croisé peut comprendre que "Quels étaient les bénéfices du Q3?" est très pertinent pour une pièce contenant "47.2 millions de dollars au Q3" même si un bi-encodeur a raté la connexion.
+Référencement à l'aide de codeurs intermédiaires: le codeur intermédiaire peut également comprendre le montant des bénéfices de Q3 et le montant des bénéfices de Q3 pour 47,2 M$.
 
-Le compromis: les encoders croisés sont 100 à 1000 fois plus lents que les bi-encoders parce qu'ils traitent le paire requête-document conjointement. Vous ne pouvez pas calculer les scores de codeurs croisés pour un million de documents. La solution: récupérer un ensemble de candidats plus grand (top-50 de recherche hybride), puis réafficher avec un encodeur croisé pour obtenir le top-5 final.
+Le prix est: intermédiaire de codeur de traitement de requêtes 文件对,比双编码器慢100-1000倍──你不能为百万文档预计算交叉编码器分数──解决办法是先检索更大候选集(混合搜索的 top-50),再使用交叉编码器重排得到最终 top-5──
 
 ```mermaid
 graph LR
-    Q["Query"] --> H["Hybrid Search"]
-    H --> C50["Top 50 candidates"]
-    C50 --> RR["Cross-Encoder Reranker"]
-    RR --> C5["Top 5 final results"]
-    C5 --> P["Build prompt"]
-    P --> LLM["Generate answer"]
+    Q["查询"] --> H["混合搜索"]
+    H --> C50["前 50 个候选"]
+    C50 --> RR["交叉编码器重排序器"]
+    RR --> C5["最终前 5 个结果"]
+    C5 --> P["构建提示词"]
+    P --> LLM["生成答案"]
 ```
 
-Modèles communs de réévaluation (2026 ligne):
-- Rencontre de cohérence 3.5: API gérée, multilingue, meilleur gain de rappel sur les corps mixtes
-- Rencontre de Voyage-2.5: API gérée, latence la plus faible des options hébergées
-- Jina-Reranker-v2 Multilingue: poids ouvert, plus de 100 langues
-- bge-renanker-v2-m3: poids ouvert, ligne de départ forte
-- cross-encoder/ms-marco-MiniLM-L-6-v2: poids ouvert, fonctionne sur CPU pour la prototypage
-- ColBERTv2 / Jina-ColBERT-v2: ré-rangers multi-vectoriels d'interaction tardive  O(tokens) pas O(docs) au moment du score
+常见重排序模型(2026 年阵容):
+- Rencontre de cohérence 3.5: API de gestion, plurilinguisme, langage mixte
+- Rencontre de voyage-2.5: API de gestion, retard minimum dans le cadre du programme de gestion
+- Jina-Renanker-v2 Multilingue: open access, plus de 100 langues
+- bge-renanker-v2-m3: ouvert à la charge,
+- - le codeur croisé / ms-marco-MiniLM-L-6-v2: open-weight, utilisable dans le processeur
+- ColBERTv2 / Jina-ColBERT-v2:晚交互(Late-interaction)多向量重排序器,评分时为 $O(\text{tokens})$Il n'y a pas de$O(\text{docs})$
 
-### Transformation de requête
+### 查询变换(Question de transformation)
 
-Parfois, le problème n'est pas la récupération mais la requête elle-même. "Qu'était ce truc sur le nouveau changement de politique?" est une requête de recherche terrible. Il ne contient pas de termes spécifiques. L'intégration est vague. Aucun système de récupération ne peut trouver les bons documents à partir de cela.
+Parfois, le problème n'est pas la recherche, mais la recherche elle-même.
 
-**Query rewriting**Le programme de recherche peut être réalisé par un programme de recherche spécialisé dans les domaines de l'enseignement supérieur et de la recherche.
-
-```
-User: "What was that thing about the new policy change?"
-Rewritten: "Recent policy changes and updates"
-```
-
-**HyDE (Hypothetical Document Embeddings)**: au lieu de rechercher avec la requête, générer une réponse hypothétique, intégrer cela, et de rechercher des documents réels similaires.
+**查询改写（Query rewriting）**: mettre en œuvre une requête utilisateur pour une meilleure requête de recherche.
 
 ```
-Query: "What is the refund policy for enterprise?"
-Hypothetical answer: "Enterprise customers are eligible for a full refund
-within 60 days of purchase. Refunds are pro-rated based on the remaining
-subscription period and processed within 5-7 business days."
+用户：“新政策变化那件事是什么来着？”
+改写：“近期政策变化与更新”
 ```
 
-Encrer la réponse hypothétique et la recherche de documents réels similaires à celui-ci. L'intuition: la réponse hypothétique vit plus près de l'espace d'intégration de la réponse réelle que la question originale. Les questions et les réponses ont des structures linguistiques différentes. En générant une réponse hypothétique, vous comblez l'écart entre "espace de question" et "espace de réponse" dans l'intégration.
+**假设文档嵌入（Hypothetical Document Embeddings，HyDE）**: ne nécessite pas de recherche de requête originale, mais génère une hypothèse de réponse, en le déposant, re-recherche similaire à un document réel.
 
-HyDE ajoute un appel LLM avant la récupération. Cela augmente la latence de 500-2000ms. Cela vaut la peine lorsque la qualité de récupération est mauvaise sur les requêtes brutes.
+```
+查询：“企业版的退款政策是什么？”
+假设答案：“企业客户可在购买后 60 天内获得全额退款。
+退款根据剩余订阅期按比例计算，
+并在 5-7 个工作日内处理。”
+```
 
-### Les parents et les enfants se déchirent
+嵌入假设答案, recherche avec des documents réels similaires à celui-ci. 直觉是: comparé aux questions originales, les questions et réponses sont plus proches de la vraie réponse dans l'espace de mise en place.
 
-Le déchiquetage standard force un compromis: petits morceaux pour une récupération précise, grands morceaux pour un contexte suffisant.
+HyDE en recherche préalable à une augmentation de la durée de la formation LLM, retard augmenté de 500 à 2000 ms.
 
-Indiquez les petits morceaux (128 jetons) pour récupération. Lorsqu'un petit morceau est récupéré, retournez son morceau parent (512 jetons) pour la requête.
+### Père-fils - enfants - parents - enfants
+
+標準分块迫使你取舍:小块检索精确,大块上下文充分──父子分块消除了这个取舍──
+
+Pour un petit bloc, le petit bloc fournit un bon résumé de la requête, ce qui permet à la formation de l'LLM de donner une bonne réponse.
 
 ```mermaid
 graph TD
-    P["Parent chunk (512 tokens)<br/>Full section about refund policy"]
-    C1["Child chunk (128 tokens)<br/>Standard plan: 30-day refund"]
-    C2["Child chunk (128 tokens)<br/>Enterprise: 60-day pro-rated"]
-    C3["Child chunk (128 tokens)<br/>Processing time: 5-7 days"]
-    C4["Child chunk (128 tokens)<br/>How to submit a request"]
+    P["父块（512 词元）<br/>退款政策完整章节"]
+    C1["子块（128 词元）<br/>标准套餐：30 天退款"]
+    C2["子块（128 词元）<br/>企业版：60 天按比例退款"]
+    C3["子块（128 词元）<br/>处理时间：5-7 天"]
+    C4["子块（128 词元）<br/>如何提交请求"]
 
     P --> C1
     P --> C2
     P --> C3
     P --> C4
 
-    Q["Query: enterprise refund?"] -.->|"matches child"| C2
-    C2 -.->|"return parent"| P
+    Q["查询：企业版退款？"] -.->|"匹配子块"| C2
+    C2 -.->|"返回父块"| P
 ```
 
-La requête "Remboursement d'entreprise?" correspond exactement à la partie enfant C2. Mais la requête reçoit la partie mère P complète, qui comprend le contexte environnant sur le temps de traitement et le processus de soumission.
+查询企业版退款?精确匹配子块 C2,但提示词收到完整父块 P,其中包含处理时间和提交流程等周边上下文──
 
-### Filtrage des métadonnées
+### 元数据过(Filtration des métadonnées)
 
-Avant d'exécuter une recherche vectorielle, filtrez le corpus par métadonnées: date, source, catégorie, auteur, langue. Cela réduit l'espace de recherche et empêche les résultats irrélevants.
+Pour les résultats de recherche, il est nécessaire de modifier le nombre de pages de recherche.
 
-"Qu'est-ce qui a changé dans la politique de sécurité le mois dernier?" ne devrait rechercher que des documents des 30 derniers jours dans la catégorie de sécurité. Sans filtrer les métadonnées, vous fouillez l'ensemble du corpus et vous pouvez récupérer un document de sécurité vieux de 2 ans qui se trouve semantiquement similaire.
+ 个月前安全政策改变了什么? 应只搜索安全类别中最近30天的文档──没有元数据过,就会搜索全部语料,可能搜索到恰好语义相似的两年前的安全文档──
 
-Les systèmes RAG de production stockent des métadonnées à côté de chaque pièce: document source, date de création, catégorie, auteur, version.
+Le système de production RAG est basé sur des données de base de données de base pour chaque bloc: source documentation, création de date, catégorie, auteur, version, etc.
 
-### Évaluation
+### 评估(Évaluation)
 
-Vous avez construit un système RAG, comment savez-vous qu'il fonctionne ?
+Après avoir construit un système RAG, comment savoir si c'est efficace ?
 
-**Retrieval relevance (Recall@k)**Si la réponse à une question est dans la partie #47, la partie #47 figure-t-elle dans la partie 5?
+**检索相关性（Retrieval relevance，Recall@k）**: Pour un ensemble de questions de test sur des documents connexes connus, quelle est la proportion de documents connexes qui ont été publiés dans le top-k ?
 
-**Faithfulness**Si les pièces récupérées disent "fenêtre de remboursement de 60 jours" et que le modèle dit "fenêtre de remboursement de 90 jours", c'est un défaut de fidélité.
+**忠实度（Faithfulness）**Le modèle a été créé pour la première fois en 2000 et est actuellement en cours de production en 2000 et est actuellement en cours de production en 2006 et en 2013 et est actuellement en cours de production en 2015.
 
-**Answer correctness**La méthode de mesure est la méthode de mesure de bout en bout qui combine la qualité de récupération et la qualité de génération.
+**答案正确性（Answer correctness）**: est-ce que la réponse générée correspond à la réponse prévue ? c'est un indicateur de bout en bout, combinant la qualité de la demande et la qualité de la production.
 
-Une simple vérification de fidélité: prendre chaque affirmation dans la réponse générée et vérifier qu'elle apparaît (en substance) dans les morceaux récupérés.
+简单的忠实检查: chaque test génère une réponse à la question de savoir si la substance apparaît dans le bloc de recherche.
 
 ```mermaid
 graph TD
-    subgraph "Evaluation Framework"
-        Q["Test questions<br/>+ expected answers<br/>+ relevant doc IDs"]
-        Q --> Ret["Retrieval evaluation<br/>Recall@k: are right<br/>docs retrieved?"]
-        Q --> Faith["Faithfulness evaluation<br/>Is answer grounded<br/>in retrieved docs?"]
-        Q --> Correct["Correctness evaluation<br/>Does answer match<br/>expected answer?"]
+    subgraph "评估框架（Evaluation Framework）"
+        Q["测试问题<br/>+ 预期答案<br/>+ 相关文档 ID"]
+        Q --> Ret["检索评估<br/>Recall@k：是否检索到<br/>正确文档？"]
+        Q --> Faith["忠实度评估<br/>答案是否以<br/>检索文档为依据？"]
+        Q --> Correct["正确性评估<br/>答案是否匹配<br/>预期答案？"]
     end
 ```
 
@@ -174,9 +174,9 @@ graph TD
 agentic-rag-loop
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: mise en œuvre de la BM25
+### 第 1 步:BM25 实现(Étapes 1: Implementation du BM25)
 
 ```python
 import math
@@ -232,7 +232,7 @@ class BM25:
         return scores[:top_k]
 ```
 
-### Étape 2: fusion de rang réciproque
+### 第 2 步:倒数排名融合(Étape 2: Fusion de rang réciproque)
 
 ```python
 def reciprocal_rank_fusion(ranked_lists, k=60):
@@ -246,7 +246,7 @@ def reciprocal_rank_fusion(ranked_lists, k=60):
     return fused
 ```
 
-### Étape 3: Pipeline de recherche hybride
+### 第 3 步:混合搜索流水线(Étapes 3: Pipeline de recherche hybride)
 
 ```python
 def hybrid_search(query, chunks, vector_embeddings, vocab, idf, bm25_index, top_k=5, fusion_k=60):
@@ -257,9 +257,9 @@ def hybrid_search(query, chunks, vector_embeddings, vocab, idf, bm25_index, top_
     return fused[:top_k]
 ```
 
-### Étape 4: Rencontre simple
+### 第 4 步:简单重排序器(Étapes 4: Ranger simple)
 
-Dans la production, vous utiliserez un modèle de cross-encoder. Ici, nous construisons un réranqueur qui note la pertinence du document de requête en utilisant la chevauchement des mots, l'importance des termes et la correspondance des phrases.
+Il est également utilisé pour la répartition des données, la répartition des données et la répartition des données.
 
 ```python
 def rerank(query, candidates, chunks):
@@ -301,7 +301,7 @@ def rerank(query, candidates, chunks):
     return scored
 ```
 
-### Étape 5: HyDE (embedding hypothétique du document)
+### 第 5 步:假设文档嵌入(Étape 5: HyDE / Embedding du document hypothétique)
 
 ```python
 def hyde_generate_hypothesis(query):
@@ -333,7 +333,7 @@ def hyde_search(query, chunks, vector_embeddings, vocab, idf, top_k=5):
     return results, hypothesis
 ```
 
-### Étape 6: Parent-enfant
+### 第 6 步:父子分块(Étapes 6: Parent-Child Chunking)
 
 ```python
 def create_parent_child_chunks(text, parent_size=200, child_size=50):
@@ -364,7 +364,7 @@ def create_parent_child_chunks(text, parent_size=200, child_size=50):
     return parents, children, child_to_parent
 ```
 
-### Étape 7: Évaluer la fidélité
+### 第7 步:忠实度评估(Étapes 7: Évaluation de la fidélité)
 
 ```python
 def evaluate_faithfulness(answer, retrieved_chunks):
@@ -419,9 +419,9 @@ def evaluate_retrieval_recall(queries_with_relevant, retrieval_fn, k=5):
     return avg_recall, results
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-Avec un vrai cross-encoder pour le ré-rangement:
+Utiliser le référencement réel:
 
 ```python
 from sentence_transformers import CrossEncoder
@@ -436,7 +436,7 @@ def rerank_with_cross_encoder(query, candidates, chunks, top_k=5):
     return scored[:top_k]
 ```
 
-Avec le ré-ranger géré par Cohere:
+Utilisation de l'équipement de répartition:
 
 ```python
 import cohere
@@ -454,7 +454,7 @@ def rerank_with_cohere(query, candidates, chunks, top_k=5):
     return [(candidates[r.index][0], r.relevance_score) for r in response.results]
 ```
 
-Pour HyDE avec un vrai LLM:
+Uzal真实 LLM 实现 HyDE:
 
 ```python
 import anthropic
@@ -473,7 +473,7 @@ def hyde_with_llm(query):
     return response.content[0].text
 ```
 
-Pour la recherche hybride de production avec Weaviate:
+Utilisation de l'utilisation de la technologie
 
 ```python
 import weaviate
@@ -488,48 +488,48 @@ response = collection.query.hybrid(
 )
 ```
 
-Le paramètre alpha contrôle l'équilibre: 0,0 = mot clé pur (BM25), 1,0 = vecteur pur, 0,5 = poids égal. La plupart des systèmes de production utilisent alpha entre 0,3 et 0,7.
+alpha 参数控制平衡:0.0 = 纯关键词(BM25),1.0 = 纯向量,0.5 = 等权重──多数生产系统使用 0.3 至 0.7 的 alpha──
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon donne:
-- `outputs/prompt-advanced-rag-debugger.md`-- une demande de diagnostic et de résolution des problèmes de qualité des RAG
-- `outputs/skill-advanced-rag.md`-- une compétence pour construire des RAG de qualité de production avec recherche hybride et réévaluation
+Le programme de formation
+- `outputs/prompt-advanced-rag-debugger.md`: Diagnosis et réparation RAG 质量问题提示词
+- `outputs/skill-advanced-rag.md`: compétences de RAG à l'aide de la recherche mixte et de la réorganisation de la construction de la production de classe
 
-## Exercices
+## 练习(Les exercices)
 
-1. Comparez BM25 vs recherche vectorielle vs recherche hybride sur les documents d'échantillon. Pour chacune des 5 requêtes de test, enregistrer quelle approche renvoie la pièce la plus pertinente à la position #1.
+1. Dans les documents d'exemple, comparez BM25 ≈ recherche à volume et recherche à mélange ⋅ sur 5 requêtes de test, enregistrez quelles méthodes mettre les blocs les plus pertinents en premier position ⋅ recherche à mélange doit être au moins 3 sur 5 gagnants ⋅
 
-2. Implémenter un filtre de métadonnées. Ajoutez un champ "catégorie" à chaque document (sécurité, facturation, api, produit). Avant d'exécuter une recherche vectorielle, filtrez les morceaux à la seule catégorie pertinente. Testez avec "Quel chiffrement est utilisé?" et vérifiez que cela ne recherche que les morceaux de catégorie de sécurité.
+2. 实现元数据过器──为每份文档添加category字段(sécurité、 facturation、api、产品)──向量搜索前只保留相关类别的块──用使用什么加密?测试,验证只搜索安全类别的块──
 
-3. Construisez un pipeline complet d'HyDE en utilisant la fonction générer simple de la leçon 06. Comparer la qualité de récupération (la pertinence du top 3) entre la recherche directe de requête et la recherche HyDE sur les 5 requêtes de test. HyDE devrait améliorer les résultats pour les requêtes vagues.
+3. Utiliser la fonction de génération simple du cours 06 pour construire une HyDE complète 流水线。 pour toutes les 5 requêtes de test, comparer la recherche de recherche directe et la recherche de recherche de HyDE 检查质量(top-3 相关性)。HyDE 应改善模糊查询结果。
 
-4. Appliquez la stratégie de décomposition parent-enfant sur les documents d'échantillon. Utilisez child_size=30 et parent_size=100. Recherchez avec des morceaux d'enfants mais retournez les morceaux de parents dans le prompt. Comparer les réponses générées à la décomposition standard avec chunk_size=50.
+4. Dans l'exemple de documentation, pour réaliser le partage de blocs, utilisez child_size=30、parent_size=100、utiliser le partage de blocs de recherche, mais dans le langage de suggestion retournez le partage de blocs。
 
-5. Créer un ensemble de données d'évaluation: 10 questions avec des éléments de réponse connus. Mesurer Recall@3, Recall@5, et Recall@10 pour (a) la recherche vectorielle uniquement, (b) BM25 uniquement, (c) la recherche hybride, (d) la recherche hybride + réévaluation.
+5. 创建评估数据集:10 个已知答案块问题──分别测量 (a) 仅向量搜索、((b) 仅 BM25、((c) 混合搜索、((d) 混合 + 重排序的 Recall@3、Recall@5、Recall@10──绘图,找出重排序帮助最大的地方──
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| BM25 | "Keyword search" | A probabilistic ranking algorithm that scores documents by term frequency, inverse document frequency, and document length normalization |
-| Hybrid search | "Best of both worlds" | Running semantic (vector) and keyword (BM25) search in parallel, then merging results with rank fusion |
-| Reciprocal Rank Fusion | "Merge ranked lists" | Combining multiple ranked lists by summing 1/(k + rank) for each document across all lists |
-| Reranking | "Second pass scoring" | Using a more expensive cross-encoder model to re-score a candidate set from initial retrieval |
-| Cross-encoder | "Joint query-document model" | A model that takes a query and document as a single input, producing a relevance score; more accurate than bi-encoders but too slow for full corpus search |
-| Bi-encoder | "Independent embedding model" | A model that embeds queries and documents independently; fast because embeddings are precomputed, but less accurate than cross-encoders |
-| HyDE | "Search with a fake answer" | Generate a hypothetical answer to the query, embed it, and search for real documents similar to it |
-| Parent-child chunking | "Small search, big context" | Index small chunks for precise retrieval but return the larger parent chunk to provide sufficient context |
-| Metadata filtering | "Narrow before searching" | Filtering documents by attributes (date, source, category) before running vector search to reduce the search space |
-| Faithfulness | "Did it stay grounded" | Whether the generated answer is supported by the retrieved documents, as opposed to hallucinated from the model's training data |
+| BM25 | “关键词搜索” | 按词频、逆文档频率和文档长度归一化为文档评分的概率排名算法 |
+| 混合搜索（Hybrid search） | “兼取两者之长” | 并行运行语义（向量）搜索与关键词（BM25）搜索，再用排名融合合并结果 |
+| 倒数排名融合（Reciprocal Rank Fusion） | “合并排名列表” | 对每份文档在所有列表中的 1/(k + rank) 求和，组合多个排名列表 |
+| 重排序（Reranking） | “第二轮评分” | 用更昂贵的交叉编码器模型，为初次检索候选集重新评分 |
+| 交叉编码器（Cross-encoder） | “查询—文档联合模型” | 将查询与文档作为一个输入、生成相关性分数的模型；比双编码器准，但用于全语料搜索太慢 |
+| 双编码器（Bi-encoder） | “独立嵌入模型” | 独立嵌入查询和文档的模型；嵌入预计算使其速度快，但不如交叉编码器准确 |
+| HyDE | “用假答案搜索” | 生成查询的假设答案，嵌入后搜索与其相似的真实文档 |
+| 父子分块（Parent-child chunking） | “小块搜索，大块上下文” | 索引小块以精确检索，却返回较大父块以提供充分上下文 |
+| 元数据过滤（Metadata filtering） | “先缩范围再搜索” | 向量搜索前按属性（日期、来源、类别）过滤文档，缩小搜索空间 |
+| 忠实度（Faithfulness） | “是否有依据” | 生成答案是否得到检索文档支持，而非由模型训练数据引发幻觉 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- Robertson & Zaragoza, "Le cadre de pertinence probabiliste: BM25 et au-delà" (2009) - la référence définitive pour BM25, expliquant les fondements probabiliste derrière la formule
-- Cormack et coll., " La fusion de rang réciproque surpasse les méthodes d'apprentissage du condorcet et du rang individuel " (2009) -- le document original RRF montrant qu'elle bat les méthodes de fusion plus complexes
-- Gao et coll., "Récupération précise de la densité de tir zéro sans étiquettes de pertinence" (2022) -- le document HyDE démontrant que les emplacements hypothétiques de documents améliorent la récupération sans aucune formation
-- Nogueira & Cho, " Passage Re-ranking with BERT " (2019) -- a montré que le ré-ranking des encoders croisés en haut de BM25 améliore considérablement la qualité de récupération
-- [Khattab et al., "DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines" (2023)](https://arxiv.org/abs/2310.03714)-- traite la construction rapide et la sélection du poids comme un problème d'optimisation sur les pipelines de récupération; lisez ceci pour " LLM programme " au lieu de " LLM rapide ".
-- [Edge et al., "From Local to Global: A Graph RAG Approach to Query-Focused Summarization" (Microsoft Research 2024)](https://arxiv.org/abs/2404.16130)-- GraphRAG paper: extraction de relation entité + détection de communauté de Leiden pour résumé axé sur la requête; la distinction entre la récupération globale et locale.
-- [Asai et al., "Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection" (ICLR 2024)](https://arxiv.org/abs/2310.11511)-- auto-évaluation RAG avec des jetons de réflexion; la frontière agentique passé récupération statique-alors générer.
-- [LangChain Query Construction blog](https://blog.langchain.dev/query-construction/)-- comment traduire les requêtes en langage naturel en requêtes de base de données structurées (Text-to-SQL, Cypher) comme étape de pré-récupération.
+- Robertson et Zaragoza,概率相关性框架:BM25 及其扩展(Le cadre de pertinence probabiliste:BM25 et au-delà,2009):BM25 权威参考,解释公式背后的概率基础
+- Cormack et autres, 倒数排名融合优于Condorcet 和独立排名学习方法(La fusion réciproque de rang dépasse les méthodes d'apprentissage du condorcet et du rang individuel (2009): un article initial de la RRF, montrant son avantage sur une méthode de fusion plus complexe
+- Gao 等,无需相关性标签的精确零样本密检索(Précises récupération de zéro prise dense sans étiquettes de pertinence,2022):HyDE 论文,展示假设文档嵌入无需训练数据即可改善检索
+- Nogueira et Cho, utiliser BERT pour effectuer un segment de réétablissement(Passage Re-ranking avec BERT,2019): indiquer que le BM25 之上添加交叉编码器重排,可显著提高检索质量
+- [Khattab 等，《DSPy：将声明式语言模型调用编译为自我改进的流水线》（DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines，2023）](https://arxiv.org/abs/2310.03714)Le programme de formation et de formation de l'enseignement supérieur est un programme de formation supérieur à l'enseignement supérieur.
+- [Edge 等，《从局部到全局：面向查询聚焦摘要的图 RAG 方法》（From Local to Global: A Graph RAG Approach to Query-Focused Summarization，Microsoft Research 2024）](https://arxiv.org/abs/2404.16130):GraphRAG 论文, utilisant le lien physique extraire + Leiden 社区检测实现查询聚焦摘要,区分全局与局部检索──
+- [Asai 等，《Self-RAG：通过自我反思学习检索、生成和批评》（Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection，ICLR 2024）](https://arxiv.org/abs/2310.11511)Le RAG est le premier modèle de recherche de l'intelligence.
+- [LangChain 查询构建博文（Query Construction blog）](https://blog.langchain.dev/query-construction/)Comment la recherche de langage naturel peut être transformée en une recherche de base de données structurée ?

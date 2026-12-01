@@ -1,138 +1,138 @@
-# Comptes d'affaires sur le cadre des agents  Graphique, rôle et orchestration des acteurs
+# 智能体框架权衡:图、角色与参与者编排(Tradeoffs du cadre d'agents  Graphique, rôle et orchestration des acteurs)
 
-> Chaque framework vend la même démo (un agent de recherche crée un rapport) et cache le même bug (un schéma d'état lutte avec la couche d'orchestration). Choisissez le framework dont les abstractions correspondent à la forme de votre problème; tout le reste est de la colle que vous écrivez deux fois.
+> Chaque cadre présente la même présentation: étude de la génération de l'intelligence, y compris le même problème: mode d'état et coordonnées de couches de conflit entre elles.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 11 · 09 (Function Calling), Phase 11 · 16 (LangGraph)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 11 · 09（函数调用，Function Calling）、阶段 11 · 16（LangGraph）
+**Time:** 约 45 分钟
 
-## Le problème
+## 问题(Le problème)
 
-Vous avez une tâche qui nécessite plus d'un appel de LLM. Peut-être est-ce un flux de travail de recherche (plan, recherche, résumé, citation). Peut-être est-ce un pipeline de code-révision (parse diff, critique, patch, validation). Peut-être est-ce un assistant multi-tours qui livre des vols, écrit des e-mails, et des rapports de dépenses. Vous choisissez un cadre.
+Vous avez besoin de plusieurs fois de la tâche de MLL. Il peut être un assistant à plusieurs étapes de recherche: planification, recherche, résumé, citation; il peut aussi être un code d'examen: résoudre les différences, évaluer, modifier, vérifier; il peut aussi être un assistant à plusieurs étapes de la préparation de vols, de la rédaction de courriels et de la soumission de billets.
 
-Trois jours plus tard, vous découvrez la fuite d'abstractions du cadre. CrewAI vous donne des rôles mais vous combat quand le "chercheur" doit remettre un plan structuré à l'"écrivain". AutoGen vous donne un chat entre agents mais n'a pas d'état de première classe donc votre point de contrôle est un picot d'un journal de conversation. LangGraph vous donne un graphique de l'état mais vous oblige à nommer chaque transition avant de savoir ce que fera l'agent. Agno vous donne une abstraction à un seul agent qui crie quand vous essayez de diffuser à trois travailleurs concurrents.
+Trois jours plus tard, vous découvrez que l'abstraction du cadre présente des fuites (Leaky Abstraction)  L'équipe d'IAI fournit un rôle, mais  les chercheurs  ont besoin de mettre en place un plan structurel pour le donner à l'auteur  lorsque cet abstraction vous empêche  AutoGen  l'abstraction d'IAI entre les discussions, mais n'a pas un état, donc votre point de contrôle passe simplement par un journal de dialogue en séquence  Longgraph  fournit un état, vous demande de savoir ce que l'IAI fait avant de nommer chaque transfert  Il n'y a pas de nom d'abstraction d'IAI unique, mais lorsque vous essayez de faire émerger  Fanout  L'abstraction est difficile à adapter 
 
-La solution n'est pas de " choisir le meilleur cadre. " Il est de correspondre l'abstraction de base du cadre à la forme de votre problème.
+La solution n'est pas de choisir le meilleur cadre, mais de faire correspondre l'abstraction centrale du cadre à la structure du problème.
 
-## Le concept
+## 概念(Le concept)
 
-![Agent framework matrix: core abstraction vs problem shape](../assets/framework-matrix.svg)
+![智能体框架矩阵：核心抽象与问题结构](../assets/framework-matrix.svg)
 
-Quatre cadres dominent le paysage de 2026 et leurs abstractions fondamentales ne sont pas les mêmes.
+Les quatre cadres prévoient l'édition de 2026 et leur abstraction centrale n'est pas la même.
 
-| Framework | Core abstraction | Best fit | Worst fit |
+| 框架 | 核心抽象 | 最适合 | 最不适合 |
 |-----------|------------------|----------|-----------|
-| **LangGraph** | `StateGraph` — typed state, nodes, conditional edges, checkpointer. | Workflows with explicit state and human-in-the-loop interrupts; production agents needing time-travel debugging. | Loose, role-driven brainstorming where the topology is unknown. |
-| **CrewAI** | `Crew` — roles (goal, backstory), tasks, process (sequential or hierarchical). | Role-playing or persona-driven workflows with a short linear/hierarchical plan. | Anything stateful beyond the crew's turn history; complex branching. |
-| **AutoGen** | `ConversableAgent` pair — two or more agents that speak in turns until an exit condition. | Multi-agent *dialogue* (teacher-student, proposer-critic, actor-reviewer) where the thinking emerges from the chat. | Deterministic workflows with a known DAG; anything needing durable state across restarts. |
-| **Agno** | `Agent` — a single LLM + tools + memory, composable into teams. | Fast-to-build single agents and lightweight teams; strong multi-modality and built-in storage drivers. | Deep, explicitly-branched graphs with custom reducers. |
+| **LangGraph** | `StateGraph`：类型化状态、节点、条件边、检查点保存器（Checkpointer）。 | 具有显式状态和人类在环（Human-in-the-loop）中断的工作流；需要时间旅行（Time-travel）调试的生产智能体。 | 拓扑未知、松散且由角色驱动的头脑风暴。 |
+| **CrewAI** | `Crew`：角色（目标、背景故事）、任务、流程（顺序或层级）。 | 具有简短线性或层级计划的角色扮演、人格驱动工作流。 | 超出团队轮次历史的状态需求；复杂分支。 |
+| **AutoGen** | 成对的 `ConversableAgent`：两个或更多智能体轮流发言，直到满足退出条件。 | 思考从聊天中涌现的多智能体*对话*，例如教师与学生、提案者与批评者、执行者与审查者。 | 已知有向无环图（DAG）的确定性工作流；任何需要跨重启持久状态的场景。 |
+| **Agno** | `Agent`：单个 LLM + 工具 + 记忆，可组合成团队。 | 快速构建单智能体和轻量团队；多模态能力强，且内置存储驱动。 | 具有自定义归约器（Reducer）、深层显式分支的图。 |
 
-### Ce que signifie réellement "abstraction"
+### 抽象的实际含义(Ce que signifie réellement "abstraction")
 
-L'abstraction de base d'un cadre est ce que vous dessinez sur le tableau blanc lorsque vous lancez l'architecture.
+Le concept central du cadre est que vous décrivez l'architecture en peignant sur une planche blanche.
 
-- **LangGraph**→ vous dessinez un graphique. Les nœuds sont des étapes, les bords sont des transitions, et l'objet d'état à chaque point est tapé.
-- **CrewAI**→ vous dessinez un tableau d'org. Chaque rôle a une description de poste et un gestionnaire route les tâches.
-- **AutoGen**Deux agents se font un message, un troisième se joint si vous avez besoin d'un modérateur.
-- **Agno**→ vous dessinez une seule boîte avec des outils suspendus dessus. Placez des boîtes côte à côte pour une équipe. Le modèle mental est "agent avec des batteries inclus".
+- **LangGraph**→ Vous dessinez un diagramme. Le point est un pas, le bord est un transfert. Chaque position est un objet de type.
+- **CrewAI**→ Vous dessinez l'organisation de l'architecture. Chaque rôle a une description, par le gestionnaire délégué des tâches.
+- **AutoGen**→ Tu dessines un passage Slack 私信── deux intelligents se font passer des messages, ils ont besoin d'un présentateur lorsqu'ils rejoignent un troisième── son modèle mental est le chat―
+- **Agno**→ Vous dessinez un cadre suspendu à l'outil. Vous allez placer plusieurs cadres et les mettre en équipe. Son modèle mental est un corps intelligent à usage courant.
 
-### La question de l'État
+### 状态问题 (la question de l'État)
 
-L'État est le point où la plupart des choix de cadre se décomposent dans la production.
+La plupart des cadres de choix sont inefficaces dans l'environnement de production, tout se produit dans la gestion de l'état.
 
-- **LangGraph.**État de type (`TypedDict`Les modèles de calcul de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de
-- **CrewAI.**Les flux d' état sont des chaînes entre les tâches via le `context`Le champ ou structuré par`output_pydantic`Aucun magasin durable par équipage, vous devez vous enfuir si l'équipage doit survivre à un redémarrage.
-- **AutoGen.**L' état est l' historique de chat et toute définition utilisateur `context`. Les transcriptions de conversation persistent; l'état de flux de travail arbitraire ne le fait pas à moins que vous écriviez des adaptateurs.
-- **Agno.**Les pilotes de stockage intégrés (SQLite, Postgres, Mongo, Redis, DynamoDB) sont attachés à un `Agent`par le biais `storage=` Les sessions de conversation et les souvenirs des utilisateurs persistent automatiquement.
+- **LangGraph。**类型化状态`TypedDict`Ou modèle piidantique) 、逐字段归约器, ainsi que l'unité de contrôle des points de conservation (SQLite、Postgres、Redis) ⋅ capacité de récupération、中断和时间旅行自然具备──*
+- **CrewAI。** état par`context`字段以字符串形式 entre les tâches, ou par`output_pydantic`结构化传递──没有开箱即便使用的每团队持久存储; si le groupe doit se rétablir après le redémarrage, vous devez le faire vous-même.
+- **AutoGen。**status est chat historique et définition utilisateur `context`                                                                                                                                                                                                                                                              
+- **Agno。**- Je suis là.`storage=`Pour les données de base, le système de données est utilisé pour les données de base.`Agent`, dialogue conversation et user memory se perpétuent automatiquement. C'est un stockage de conversations, et non un enregistrement de points de vue complet.
 
-### La question de la branche
+### 分支问题 (la question de la branche)
 
-Tous les agents non triviaux sont des branches.
+Chaque corps intelligent avec une certaine complexité est divisé.
 
-- **LangGraph** vous décidez, via des bords conditionnels. Le routage est une fonction Python avec des branches nommées. Les branches sont de première classe dans le graphique compilé; le point de contrôle enregistre la branche qui a été prise.
-- **CrewAI** le gestionnaire décide en mode hiérarchique; en mode séquentiel, vous décidez au moment de la construction. Le routage est implicite dans la liste de tâches; il n'y a pas de "si" de première classe en dehors de la demande du gestionnaire.
-- **AutoGen**Les agents décident par chat.`GroupChatManager`sélectionne le prochain haut-parleur; vous pouvez écrire à la main un `speaker_selection_method`Mais le défaut est basé sur le LLM.
-- **Agno** l'agent décide par quel outil appeler ensuite. les équipes ont un mode coordinateur/router/collaborateur; le développement est responsable de brancher au-delà de cela.
+- **LangGraph**Vous avez besoin de savoir comment le calcul de la structure de Python est effectué.
+- **CrewAI**Le modèle de niveau est déterminé par le gestionnaire, le modèle de ordre est déterminé par vous pendant la construction.
+- **AutoGen**Le nombre de personnes qui ont été interrogées par le porte-parole est de 22 à 25 ans.`GroupChatManager`选择下一位发言人; vous pouvez écrire à la main `speaker_selection_method`Mais il est bien décidé par le LLM.
+- **Agno**Le groupe a un coordonnateur, un routeur, un co-auteur, et le développeur est responsable de la mise en œuvre de ces modèles.
 
-### La question de l'observabilité
+### 可观测性问题 (la question de l'observabilité)
 
-- **LangGraph** OpenTelemetry via LangSmith ou tout exportateur OTel. Chaque transition de nœud est une durée de traçabilité; les points de contrôle sont doubles en tant que traces jouables. LangSmith est l'option de première partie; Langfuse/Phoenix possède également des adaptateurs.
-- **CrewAI** OpenTelemetry de première classe depuis fin 2025; intégrations avec Langfuse, Phoenix, Opik, AgentOps.
-- **AutoGen** L'intégration de OpenTelemetry via `autogen-core`Les connecteurs sont des connecteurs, la granularité de traçage est par message agent, pas par nœud.
-- **Agno** intégré `monitoring=True`flag plus les exportateurs OpenTelemetry; intégration étroite avec Langfuse pour les traces de session.
+- **LangGraph**Le système de suivi est également disponible dans les différents pays de la région.
+- **CrewAI**Depuis la fin de l'année 2025, OpenTelemetry est une capacité de premier ordre, et s'intègre avec Langfuse, Phoenix, Opik, AgentOps.
+- **AutoGen**Par le passé`autogen-core`集成 OpenTelemetry;AgentOps 和 Opik 提供连接器── 追踪粒度是每条智能体消息,而不是每节点──
+- **Agno**:内置 `monitoring=True`标记和 OpenTelemetry 导出器; 与Langfuse 紧密集成提供会话追踪──
 
-### Coût et latence
+### 成本与延迟(Cost et latence)
 
-Les quatre cadres ajoutent des frais généraux par appel (logie du cadre, validation, sérialisation). ordre approximatif d'augmentation des frais généraux: Agno ≈ LangGraph < CrewAI ≈ AutoGen. La différence est dominée par le montant supplémentaire de la mise en route du cadre.`GroupChatManager`LangGraph ne dépense que des jetons là où vous écrivez.`llm.invoke`Le chemin d'Agno est mince.
+Les quatre cadres augmentent les coûts de production, y compris la logique du cadre, les expériences et la séquestration. Les coûts de production vont de bas à haut.`GroupChatManager`C'est aussi ça. Langgraph, c'est à toi de l'écrire.`llm.invoke`Les dépenses locales de consommation de l'Agno sont inférieures à celles des autres États membres.
 
-Lorsque le coût par course est important, préférer le routage explicite (LangGraph edges, AutoGen `speaker_selection_method`) sur le parcours sélectionné par le LLM.
+Lorsque le coût de fonctionnement est important, la priorité est d'utiliser un routage explicite, par exemple LangGraph et AutoGen.`speaker_selection_method`Il est préférable de choisir le chemin de la loi.
 
-### Interopérabilité
+### 互操作性(Interopérabilité)
 
-- **LangGraph** **LangChain**outils, récupérateurs, LLM. Adapteur MCP de première classe (outils importés en tant que serveurs MCP).
-- **CrewAI** les outils hérités de `BaseTool`Les outils LangChain, LlamaIndex et MCP s'adaptent tous à l'équipage.`allow_delegation=True`- Je suis désolé .
-- **AutoGen**- Je suis là.`FunctionTool`Il est possible de mettre en place un adaptateur MCP disponible, un couplage serré avec l'écosystème AG2 pour les modèles agent-agent.
-- **Agno**- Je suis là.`@tool`décorateur ou sous-classe BaseTool; adaptateur MCP; les outils peuvent être partagés entre les agents et les équipes.
+- **LangGraph** **LangChain**Les outils, les examinateurs et les LLM, fournissent un MCP adaptateur, seront utilisés comme un MCP serveur.
+- **CrewAI** 工具继承 `BaseTool`Les outils de langage sont adaptés à l'accès.`allow_delegation=True`实现团队间委派 (Délégation)
+- **AutoGen**- Je suis là.`FunctionTool`Package de Python à utiliser; il existe un MCP 适配器──其智能体间交互模式与AG2 生态紧密合──
+- **Agno**- Je suis là.`@tool`装饰器或BaseTool 子类;MCP 适配器; outils partagés entre les êtres intelligents et les équipes
 
-## La compétence
+## 技能(La compétence)
 
-> Vous pouvez expliquer, en une phrase, pourquoi un cadre donné est bon pour un problème d'agent donné.
+> Tu peux expliquer pourquoi un cadre s'adapte à un problème intellectuel.
 
-Liste de contrôle préconstruite:
+构建前检查清单:
 
-1. **Draw the shape.**Est-ce un graphique (état typé, transitions nommées)? un jeu de rôle (les spécialistes abandonnent le travail)? un chat (les agents parlent jusqu'à ce qu'ils aient fini)? un agent unique avec des outils?
-2. **Decide who branches.**Le développement décide de la branche → LangGraph. Le gestionnaire décide de l'agent → CrewAI hiérarchique.
-3. **Check the state budget.**Si oui, LangGraph est la fonction par défaut; les sessions Agno couvrent l'état de la conversation.
-4. **Check the cost budget.**Le routage sélectionné par LLM coûte des jetons supplémentaires par tour.
-5. **Budget the framework overhead.**Chaque cadre est une autre dépendance. Si la tâche est deux appels LLM et un outil, écrivez 30 lignes de Python simple; aucun cadre est moins cher que aucun cadre.
+1. **画出结构。**C'est un type de type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, un type de travail, etc.
+2. **决定谁选择分支。**开发者决定 → LangGraph;经理智能体决定 → CrewAI 层级模式;聊天中涌现 → AutoGen;工具调用决定 → Agno。
+3. **检查状态需求。**Est-ce que le temps de travail est nécessaire pour effectuer un travail de rétablissement?
+4. **检查成本预算。**LLM 选择路由会在每轮消耗额外词元──如果智能体每天运行数千次,优先使用显式路由──
+5. **计入框架开销。**Chaque cadre est une dépendance supplémentaire. Si la tâche est de ne faire que deux LLM et un outil, écrivez 30 pages en Python pur.
 
-Ne cherchez pas un cadre avant de pouvoir dessiner le graphique, le graphique d'org, le chat ou la boîte d'agents.
+Avant de pouvoir dessiner des diagrammes, des structures organisationnelles, des discussions ou des cadres intelligents, ne vous précipitez pas à utiliser un cadre. Ne choisissez pas un cadre qui vous oblige à résister à son modèle d'état, afin de réaliser les besoins réels.
 
-## La matrice de décision
+## 决策矩阵 (La matrice de décision)
 
-| Problem shape | Preferred framework | Why |
+| 问题结构 | 首选框架 | 原因 |
 |---------------|---------------------|-----|
-| Workflow DAG with typed state, human approvals, long-running | LangGraph | First-class state, checkpointer, interrupts, time-travel. |
-| Research / writing pipeline with distinct roles | CrewAI (sequential) or LangGraph subgraphs | Role-per-task is cheap to express in CrewAI; scale up with LangGraph when branching gets complex. |
-| Proposer-critic or teacher-student dialogue | AutoGen | Two-agent chat is its native shape. |
-| Single agent with tools, sessions, memory | Agno | Thinnest setup, built-in storage and memory. |
-| Thousands of parallel fanouts with reducers | LangGraph + `Send` | The only one with a first-class parallel-dispatch API. |
-| Quick prototype, no framework commitment | Plain Python + provider SDK | No framework is the fastest framework. |
+| 具有类型化状态、人工审批且长时间运行的工作流 DAG | LangGraph | 一等状态、检查点保存器、中断和时间旅行。 |
+| 角色分工明确的研究或写作流水线 | CrewAI 顺序模式，或 LangGraph 子图 | CrewAI 中按任务分配角色很容易表达；分支复杂后用 LangGraph 扩展。 |
+| 提案者与批评者，或教师与学生对话 | AutoGen | 双智能体聊天是其原生结构。 |
+| 具有工具、会话和记忆的单智能体 | Agno | 配置最精简，内置存储和记忆。 |
+| 带归约器的数千路并行扇出 | LangGraph + `Send` | 四者中唯一提供一等并行分派 API 的框架。 |
+| 快速原型，不想绑定框架 | 纯 Python + 供应商 SDK | 不使用框架就是最快的框架。 |
 
 ```figure
 l5-framework-fit
 ```
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Easy.**Prenez la même tâche  "rechercher le siège social d'Anthropic, écrivez un bref de 200 mots, citer des sources"  et mettez-le en œuvre dans LangGraph (quatre nœuds: planifier, rechercher, écrire, citer) et dans CrewAI (trois rôles: chercheur, écrivain, éditeur). Rapporte le coût des jetons par exécution et lignes de code.
-2. **Medium.**Construire la même tâche dans AutoGen (chercheur  chat écrivain, éditeur rejoint via `GroupChat`) et Agno (un seul agent avec `search_tools`et `write_tools`Les quatre mises en œuvre sont classées selon: a) le coût par course, b) la capacité de reprendre après un accident, c) la capacité d'injecter une approbation humaine avant la phase de rédaction.
-3. **Hard.**Construire un script d' arbre de décision `pick_framework.py`qui prend une brève description du problème (JSON: `{has_typed_state, has_roles, has_dialogue, has_parallel_fanout, needs_resume}`Il est nécessaire de vérifier la validité de la recommandation dans six cas que vous avez conçus vous-même.
+1. **简单。**针对同一任务研究人类学总部,撰写一个200 词简报并引用来源,分别使用LangGraph (规划,搜索,写作,引用四节点) 和CrewAI (研究员,作者,编辑三个角色) 实现.
+2. **中等。**Utilisation de l'AutoGen.`GroupChat`加入) 和 Agno(具有 `search_tools`- Je suis là.`write_tools`Etant donné que les données de l'équipe de gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la gestion de la
+3. **困难。**构建决策树脚本 `pick_framework.py`,接收简短问题描述,JSON 为 `{has_typed_state, has_roles, has_dialogue, has_parallel_fanout, needs_resume}`, retourner à la recommandation et à la raison de la phrase.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Orchestration | "How the agents coordinate" | The layer that decides which node/role/agent runs next. |
-| Durable state | "Resume after a restart" | State that survives process death, attached to a checkpoint or session store. |
-| LLM-selected routing | "Let the model decide" | A planner LLM picks the next step each turn; flexible but pays tokens on every decision. |
-| Explicit routing | "Developer decides" | A Python function or static edge picks the next step; cheap and auditable. |
-| Crew | "A CrewAI team" | Roles + tasks + process (sequential or hierarchical) bound into a single runnable. |
-| GroupChat | "AutoGen's multi-agent chat" | A managed conversation between N agents with a speaker selector. |
-| Team (Agno) | "Multi-agent Agno" | Route / coordinate / collaborate mode over a set of agents. |
-| StateGraph | "LangGraph's graph" | Typed-state, node, conditional-edge, checkpointer abstraction. |
+| 编排（Orchestration） | “智能体如何协调” | 决定下一个运行哪个节点、角色或智能体的层。 |
+| 持久状态（Durable state） | “重启后恢复” | 在进程终止后仍保留的状态，附着于检查点或会话存储。 |
+| LLM 选择路由（LLM-selected routing） | “让模型决定” | 规划器 LLM 每轮选择下一步；灵活，但每次决策都消耗词元。 |
+| 显式路由（Explicit routing） | “开发者决定” | Python 函数或静态边选择下一步；成本低且可审计。 |
+| 团队（Crew） | “CrewAI 团队” | 将角色、任务和流程（顺序或层级）绑定成单个可运行对象。 |
+| 群聊（GroupChat） | “AutoGen 的多智能体聊天” | 具有发言者选择器、由 N 个智能体参与的受管理对话。 |
+| 团队（Team，Agno） | “多智能体 Agno” | 在一组智能体上采用路由、协调或协作模式。 |
+| 状态图（StateGraph） | “LangGraph 的图” | 类型化状态、节点、条件边和检查点保存器的抽象。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [LangGraph documentation](https://langchain-ai.github.io/langgraph/) StateGraph, points de contrôle, interruptions, voyage dans le temps.
-- [CrewAI documentation](https://docs.crewai.com/) équipages, flux, agents, tâches, processus.
-- [AutoGen documentation](https://microsoft.github.io/autogen/) ConversableAgent, GroupeChat, équipes, outils.
-- [Agno documentation](https://docs.agno.com/) Agent, équipe, flux de travail, stockage, mémoire.
-- [Anthropic — Building effective agents (Dec 2024)](https://www.anthropic.com/research/building-effective-agents) bibliothèque de modèles (chaîne de commande, routage, parallélisation, orchestrateur-travailleur, évaluateur-optimisateur)
-- [Yao et al., "ReAct: Synergizing Reasoning and Acting" (ICLR 2023)](https://arxiv.org/abs/2210.03629) la boucle chaque cadre s'habille.
-- [Wu et al., "AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation" (2023)](https://arxiv.org/abs/2308.08155) Le papier de conception d'AutoGen.
-- [Park et al., "Generative Agents: Interactive Simulacra of Human Behavior" (UIST 2023)](https://arxiv.org/abs/2304.03442) fondation de jeu de rôle sur laquelle les piles de personnages de style CrewAI s'appuient.
-- La phase 11 · 16 (Langgraph)  le cadre par lequel cette leçon est comparée.
-- Phase 11 · 19 (Réflexion)  un schéma qui correspond bien à LangGraph mais maladroitement à CrewAI.
-- Phase 11 · 22 (observabilité de la production)  comment utiliser l'instrument quel que soit le cadre que vous choisissez.
+- [LangGraph 文档（documentation）](https://langchain-ai.github.io/langgraph/)Le système de contrôle de l'information est un système de contrôle de l'information.
+- [CrewAI 文档（documentation）](https://docs.crewai.com/)Les équipes sont les équipes, les flux, les flux, les agents, les tâches et les processus.
+- [AutoGen 文档（documentation）](https://microsoft.github.io/autogen/):ConversationAgent, Groupe Chat, équipe et outils
+- [Agno 文档（documentation）](https://docs.agno.com/):Agent,équipe, flux de travail, stockage et mémoire
+- [Anthropic：构建有效智能体（Building effective agents，2024 年 12 月）](https://www.anthropic.com/research/building-effective-agents): ne dépend pas du cadre de la base de modèles, y compris les instructions, les chaînes, les routes, les synonymes, les éditeurs et les travailleurs, les évaluateurs et les optimisateurs.
+- [Yao 等，《ReAct：协同推理与行动》（ReAct: Synergizing Reasoning and Acting，ICLR 2023）](https://arxiv.org/abs/2210.03629): chaque cadre de cycle de l'emballage
+- [Wu 等，《AutoGen：通过多智能体对话实现下一代 LLM 应用》（AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation，2023）](https://arxiv.org/abs/2308.08155)Le projet de conception de l'AutoGen
+- [Park 等，《生成式智能体：人类行为的交互式模拟》（Generative Agents: Interactive Simulacra of Human Behavior，UIST 2023）](https://arxiv.org/abs/2304.03442)Le rôle de l'équipe est de la personnalité de l'équipe.
+- 阶段 11 · 16 Langgraph): cette classe est utilisée pour comparer les cadres de base.
+- 阶段 11 · 19(Réflexion): Peut naturellement être projeté sur LangGraph, mais plus difficile à réaliser sur le modèle de CrewAI―
+- 阶段 11 · 22(生产可观测性,Production observability): peu importe le cadre choisi, comment pour lui ajouter l'observation

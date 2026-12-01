@@ -1,72 +1,72 @@
-# Machines de l'État agencées  Graphes, nœuds, points de contrôle
+# 智能体状态机:图、节点与检查点(Machines de l'État de l'agent  Graphes, nœuds, points de contrôle)
 
-> Une boucle ReAct écrite à la main est une `while True`La même boucle écrite comme un graphique explicite est quelque chose que vous pouvez contrôler, interrompre, brancher, et voyager dans le temps.
+> Handwriting de ReAct cycle est un cycle`while True` Vous pouvez enregistrer le même cycle en graphique, puis le même cycle en enregistrant le même point de contrôle, le même point de contrôle, le même point de rupture, le même point de rupture, le même point de rupture, le même point de rupture, le même point de rupture, le même point de rupture, le même point de rupture, le même point de rupture, le même point de rupture, le même point de rupture, le même point de rupture, le même point de rupture, le même point de rupture, le même point de rupture, le même point de rupture, le même point de rupture, le même point de rupture, le même point de rupture, le même point de rupture, le même point de rupture, le même point de rupture, le même point de rupture, le même point de rupture, le même point de rupture, le même point de rupture.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 11 · 09 (Function Calling), Phase 11 · 14 (Model Context Protocol)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 11 · 09（函数调用，Function Calling）、阶段 11 · 14（模型上下文协议，Model Context Protocol）
+**Time:** 约 75 分钟
 
-## Le problème
+## 问题(Le problème)
 
-Vous envoyez un agent qui appelle à la fonction. Il fonctionne pendant trois tours, puis quelque chose ne va pas: le modèle essaie un outil qui rend 500, l'utilisateur change d'avis au milieu de la tâche, ou l'agent décide de rembourser une commande sans qu'un humain signe.`while True:`Vous ne pouvez pas le faire pauser, vous ne pouvez pas le faire retourner, et vous ne pouvez pas brancher en "et si le modèle avait choisi l'autre outil".
+Vous avez mis en ligne un intelligent utilisant une fonction de support. Il fonctionne normalement en trois rounds, puis il y a un problème: le modèle tente de retourner 500 ou le client change d'idée au cours de la tâche, ou le intelligent ne reçoit pas de signature artificielle pour décider de rembourser l'ordre.`while True:`循环没有子(Hook) ――you cannot suspend, cannot return, nor can open a branch to explore If the model chooses another tool ── Once the super-appearance range is delivered, the intelligent body becomes a black box which can only know success or failure──
 
-La prochaine étape est évidente une fois que vous la voyez. L'agent est déjà une machine d'état  système prompt plus l'historique des messages plus les appels d'outil en attente plus l'action suivante. Faites expliciter la machine d'état: les nœuds pour "le modèle pense", "un outil fonctionne", "un humain approuve", et les bords pour les transitions conditionnelles entre eux. Une fois le graphique explicite, le harnais obtient quatre choses gratuitement: le point de contrôle (état de sauvegarde entre les étapes), les interruptions (pause pour un humain), le streaming (tokens de flux et événements intermédiaires) et le voyage dans le temps (retour à un état précédent et essayez une branche différente).
+Après ce point, la prochaine étape est très claire: le corps intelligent était le système de conservation de l'état de la machine, par le système de suggestion de mots, de nouvelles historiques, d'exécution de l'outil de référencement et de la prochaine action.
 
-La mise en œuvre de référence de cette abstraction est LangGraph. Ce n'est pas un cadre d'agent au sens de LangChain (" ici il y a un AgentExecutor, bonne chance "). C'est un graphe runtime avec état de première classe, persistance de première classe et interruptions de première classe. La boucle d'agent est quelque chose que vous dessinez, pas quelque chose que vous écrivez à la main.
+Cette référence abstraite est réalisée par LangGraph. Il ne s'agit pas d'un cadre de corps intelligent au sens de LangChain. Il ne vous donnera pas qu'un agent exécuteur pour vous permettre de traiter le reste des problèmes. Il s'agit d'un diagramme en cours de fonctionnement, de l'état, de la persistance et de la interruption.
 
-## Le concept
+## 概念(Le concept)
 
-![LangGraph StateGraph: nodes, edges, and the checkpointer](../assets/langgraph-stategraph.svg)
+![LangGraph StateGraph：节点、边与检查点保存器](../assets/langgraph-stategraph.svg)
 
-Une .`StateGraph`Il y a trois choses.
+`StateGraph`包含三部分──
 
-1. **State.**Un dicté typé (TypedDict ou modèle Pydantic) qui circule à travers le graphique. Chaque nœud reçoit l'état complet et renvoie une mise à jour partielle, que LangGraph fusionne en utilisant un *réducteur* par champ `operator.add`pour les listes qui devraient s'accumuler, écraser par défaut.
-2. **Nodes.**Fonctions Python `state -> partial_state`Chacun est une étape discrète: "appeler le modèle", "exécuter des outils", "récapituler".
-3. **Edges.**Les tranches entre les nœuds. Les bords statiques vont à un endroit. Les bords conditionnels prennent une fonction de routeur`state -> next_node_name`Donc le graphique peut se brancher sur la sortie du modèle.
+1. **状态（State）。**Dans le diagramme, le type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type de type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type`operator.add`Le comportement de l'homme est couvert.
+2. **节点（Nodes）。**形如 `state -> partial_state`Chaque élément est un processus indépendant, par exemple, le modèle d'exécution.
+3. **边（Edges）。**节点之间的转移──静态边通到固定位置;条件边接收形如 `state -> next_node_name`La fonction de routeur est de faire le diagramme selon le modèle.
 
-Vous compilez le graphique. Compile lie la topologie, attache un point de contrôle (optionnel mais essentiel pour la production), et renvoie un fonctionnable. Vous l'invoquez avec un état initial et un`thread_id`Chaque étape de l' exécution est un point de contrôle à clé .`(thread_id, checkpoint_id)`- Je suis désolé .
+Vous devez compiler ce diagramme. Vous devez compiler ce diagramme. Vous devez revenir à l'objet.`thread_id`◊ chaque étape de l'exécution sera perpétuée en un`(thread_id, checkpoint_id)`Pour les points de contrôle.
 
-### Les quatre superpuissances
+### Les quatre superpuissances)
 
-**Checkpointing.**Chaque transition de nœud écrit le nouvel état dans un magasin (en mémoire pour les tests, Postgres/Redis/SQLite pour prod).`thread_id`Le graphique reprend son parcours.
+**检查点保存（Checkpointing）。**Chaque point de transfert mettra un nouveau état dans le stockage, testera l'utilisation de la mémoire, produira l'utilisation de Postgres、Redis ou SQLite。 utiliser la même `thread_id`La réutilisation est rétablie, la réutilisation continue.
 
-**Interrupts.**Marquez un nœud avec `interrupt_before=["human_review"]`L'API répond à l'utilisateur avec "attendant l'approbation". Une demande ultérieure à la même `thread_id`avec `Command(resume=...)`reprend l'exécution.
+**中断（Interrupts）。**- Je veux le faire .`interrupt_before=["human_review"]`标记节点,执行就会在该节点运行前停止――状态被持久化,API向用户返回等待批准──后续针对相同`thread_id`Les demandes de transport`Command(resume=...)`, est à rétablir.
 
-**Streaming.** `graph.stream(state, mode="updates")`Les zones de delta sont en train de se produire.`mode="messages"`Les jetons LLM sont diffusés à l'intérieur des nœuds du modèle. `mode="values"`Vous choisissez ce qui doit apparaître dans votre interface.
+**流式传输（Streaming）。** `graph.stream(state, mode="updates")`Ils sont immédiatement produits lorsque l'augmentation de l'état apparaît.`mode="messages"`Le programme de formation en médecine est un programme de formation en médecine.`mode="values"`产出完整快照──你来选择在 UI中展示哪些内容──
 
-**Time-travel.** `graph.get_state_history(thread_id)`renvoie le journal complet du point de contrôle.`checkpoint_id`à `graph.invoke`C'est un bon moyen de débogage ("et si le modèle avait choisi l'outil B à la place?") et pour les tests de régression qui reproduisent les traces de production.
+**时间旅行（Time-travel）。** `graph.get_state_history(thread_id)`返回完整检查点日志──将任意先前的 `checkpoint_id`Je vous en prie .`graph.invoke`, on peut partir de ce point de séparation. Ceci est adapté à la réécriture, par exemple, si le modèle modifie l'outil de sélection B, il est également adapté à la réécriture de la production de la trace de retour test (Régression Test)
 
-### Les réducteurs sont le point
+### Les réducteurs sont le point)
 
-Chaque champ d'état a un réducteur. La plupart des paramètres sont bons  une nouvelle valeur surpasse l'ancienne. Mais les listes de messages doivent `operator.add`Les deux nœuds sont mis à jour par la même méthode.`messages`et vous avez oublié le `Annotated[list, add_messages]`Le réducteur est la seule chose subtile dans la bibliothèque; faites-le bien et le reste se compose.
+Chaque élément de l'état a un caractère de référence. Dans la plupart des cas, le comportement de mise en cache est suffisant, c'est-à-dire que la nouvelle valeur couvre l'ancienne valeur.`operator.add`, ajouter de nouvelles nouvelles au lieu de les remplacer.`messages`Tu as oublié .`Annotated[list, add_messages]`, la deuxième fois de l'écriture, la première fois de la couverture, la première fois, la moitié du contenu de cette série, vous la perdez.
 
-### Le graphique ReAct en quatre nœuds
+### Le graphique ReAct en quatre nœuds)
 
-Un agent ReAct de production est constitué de quatre nœuds et de deux bords:
+Un produit ReAct 智能体 est composé de quatre nœuds et deux côtés:
 
-1. `agent` appelle le LLM avec l'historique de message actuel. Retourne le message assistant (qui peut contenir tool_calls).
-2. `tools` exécute tous les appels tool_calls dans le dernier message assistant, ajoute les résultats de l'outil comme messages d'outil.
-3. Un bord conditionnel de `agent`qui se dirige vers `tools`si le dernier message contient des appels à outils, sinon `END`- Je suis désolé .
-4. Un bord statique de `tools`Retour à `agent`- Je suis désolé .
+1. `agent`Les informations suivantes peuvent être fournies par les utilisateurs:
+2. `tools`: exécuter tous les appels à outils dans la dernière phrase de l'assistant,并将工具结果作为工具消息追加──
+3. De `agent`Si la dernière message contient des appels à l'outil, alors la route est terminée.`tools`, sinon route de la`END`Il y a une autre.
+4. De `tools`Retour`agent`Le paysage est en train de changer.
 
-Vous obtenez la boucle ReAct complète (Pensement → Action → Observation → Pensement → ...) avec point de contrôle, interrompt et streaming, en environ 40 lignes de code.
+C'est ainsi que vous pouvez obtenir un cycle complet de réaction: penser, penser, agir, observer, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser, ou penser ou penser ou penser ou penser ou penser ou penser ou penser ou penser ou penser ou penser ou penser ou penser ou penser ou penser ou penser ou penser ou penser ou penser ou penser ou penser ou penser ou penser ou penser ou penser ou penser ou ou penser ou ou
 
-### StateGraph vs Envoyer (fanout)
+### ÉtatGraphe avec Envoyer:扇出(ÉtatGraphe vs Envoyer: fanout)
 
-`Send(node_name, state)`L'agent décide de consulter trois récupérateurs à la fois.`Send`La méthode de LangGraph est de façon à exprimer le modèle orchestrateur-travailleur sans fil de primitives.
+`Send(node_name, state)`让节点分派并行子图 (Subgraph) ⋅ par exemple, le corps intelligent décide de consulter simultanément trois références ⋅ Retriever ⋅ pour chaque`Send`Les résultats de l'exécution de l'équipe de formation sont obtenus en fonction de la structure de l'équipe de formation.
 
-### Les sous-graphes
+### 子图(Subgraphes)
 
-Un graphique compilé peut être un nœud dans un autre graphique. Le graphique externe voit un seul nœud; le graphique interne a son propre état et ses propres points de contrôle. C'est ainsi que les équipes construisent des agents de travail supervisé: le graphique supervisé rote l'intention de l'utilisateur vers un sous-graphe de travail par domaine.
+Le tableau de l'extérieur est un tableau qui possède son propre état et son propre point de contrôle.
 
 ```figure
 l5-state-graph-ledger
 ```
 
-## Faites-le
+## 动手构建(Cachez-le)
 
-### Étape 1: état et nœuds
+### 第 1 步: état et points de contact
 
 ```python
 from typing import Annotated, TypedDict
@@ -99,9 +99,9 @@ graph.add_edge("tools", "agent")
 app = graph.compile(checkpointer=MemorySaver())
 ```
 
-`add_messages`est le réducteur qui fait accumuler la liste de messages au lieu de la supprimer.
+`add_messages`Il est de faire accumuler la liste de messages plutôt que de couvrir le logger.
 
-### Étape 2: courir avec un fil
+### 第 2 步: utiliser un fil de ligne
 
 ```python
 config = {"configurable": {"thread_id": "user-42"}}
@@ -113,11 +113,11 @@ for event in app.stream(
     print(event)
 ```
 
-Chaque mise à jour est un dicton .`{node_name: state_delta}`Votre frontend peut les transmettre à l'interface utilisateur pour que les utilisateurs voient "l'agent pense... appelant search_web... a obtenu le résultat... répondant".
+Chaque mise à jour est une .`{node_name: state_delta}`字典──前端 peut transférer ces mises à jour dans l'interface utilisateur, faire voir aux utilisateurs que les êtres intelligents réfléchissent...
 
-### Étape 3: ajouter une interruption humaine en boucle
+### 第 3 步: Add人类在环中断 (ajouter une interruption humaine dans le circuit)
 
-Marquez un nœud pour que l'exécution s'arrête avant son exécution.
+标记一个节点, faire exécuter le fonctionnement de ce节点前暂停.
 
 ```python
 app = graph.compile(
@@ -134,9 +134,9 @@ app.invoke(Command(resume=True), config)
 app.update_state(config, {"messages": [AIMessage("Blocked by human reviewer.")]})
 ```
 
-L'état, le point de contrôle et le fil persistent tout au long de l'interruption.
+状态、检查点和线程都会跨中断持久保留── sauf pendant la période d'exécution, aucun contenu ne reste uniquement dans l'in-memory──
 
-### Étape 4: Voyage dans le temps pour débogage
+### 第 4 步: Utiliser le temps de voyage pour le débogage)
 
 ```python
 history = list(app.get_state_history(config))
@@ -149,9 +149,9 @@ for event in app.stream(None, target, stream_mode="values"):
     pass  # replay from that point forward
 ```
 
-Passer par là`None`Lorsque l'entrée se reproduit à partir du point de contrôle donné, en passant une valeur, elle est ajoutée comme une mise à jour de l'état de ce point de contrôle avant de reprendre.
+- Je suis là .`None`∞ comme entrée, se ré-placera à partir du point de contrôle désigné; ∞ comme valeur, elle sera ajoutée à cet état du point de contrôle avant la récupération. ∞ ainsi, on pourra ré-constituer le fonctionnement du système intelligent qui a échoué, sans avoir à rediriger tout le dialogue.
 
-### Étape 5: échangez le point de contrôle pour la production
+### 第 5 步: remplacement pour la production de contrôles de point de conservation (swap the checkpointer for production)
 
 ```python
 from langgraph.checkpoint.postgres import PostgresSaver
@@ -161,50 +161,50 @@ with PostgresSaver.from_conn_string("postgresql://...") as checkpointer:
     app = graph.compile(checkpointer=checkpointer)
 ```
 
-SQLite, Redis et Postgres sont expédiés.`MemorySaver`Tout ce qui persiste à travers les redémarrages veut un vrai magasin.
+已有SQLite、Redis 和 Postgres 实现──`MemorySaver`Pour tester, tout ce qui doit être redémarré dans le cas de la conservation des données doit être utilisé en vrac.
 
-## La compétence
+## 技能(La compétence)
 
-> Vous construisez des agents comme des graphiques, pas comme `while True`- Les boucles.
+> Le design est un concept de construction de l'intelligence.`while True`Le cycle
 
-Avant de toucher LangGraph, faites une conception de 60 secondes:
+Utilisation de LangGraph 前,花 60 秒完成设计:
 
-1. **Name the nodes.**Chaque décision discrète ou action secondaire est un nœud. " L'agent pense, " " l'outil fonctionne, " " l'examenateur approuve, " " les flux de réponse. " Si vous ne pouvez pas les énumérer, la tâche n'est pas encore en forme d'agent.
-2. **Declare the state.**Type minimal avec un réducteur pour chaque champ de liste.`messages`; les champs spécifiques à la tâche de levage (un travail `plan`, une `budget`le compteur, un `retrieved_docs`Liste) au niveau supérieur.
-3. **Draw the edges.**La fonction de routeur est statique, sauf si l'étape suivante dépend de la sortie du modèle.
-4. **Choose a checkpointer up front.** `MemorySaver`Pour les tests, Postgres/Redis/SQLite pour tout autre.
-5. **Decide interrupts before tools run, not after.**Les approbations vont sur le bord dans un nœud d'effet secondaire afin que vous puissiez annuler avant le dommage; la validation va sur le bord hors du modèle afin que vous puissiez rejeter les mauvaises appels à bas prix.
-6. **Stream by default.** `mode="updates"`pour l'interface utilisateur, `mode="messages"`pour le streaming au niveau des jetons à l'intérieur des nœuds du modèle, `mode="values"`pour les instantanés complets pendant l'évaluation.
+1. **命名节点。**Chaque décision indépendante ou action ayant des effets secondaires est un élément, par exemple, un outil de pensée intelligent, un outil d'exécution, un outil de révision, un outil de réponse, un outil de production.
+2. **声明状态。**Utilisez le plus petit type de dicton, et ne mettez pas tout le contenu dans la liste.`messages`Les tâches spécifiques sont en cours de promotion au niveau supérieur, par exemple dans le travail.`plan`- Je suis là.`budget`- Le compteur`retrieved_docs`- Je suis en train de faire une liste.
+3. **画出边。**À moins que l'étape suivante ne soit basée sur le modèle de sortie, ou l'utilisation de la position statique.
+4. **预先选择检查点保存器。**测试使用 `MemorySaver`, d'autres scénarios utilisent Postgres、Redis ou SQLite。 sans conservateur, ne pas livrer, car cela signifie impossible à récupérer、 impossible à interrompre、 impossible à voyager dans le temps。
+5. **在工具执行前决定中断，而不是执行后。**L'approbation sera placée sur le côté du point d'utilisation avec des effets secondaires, afin de le supprimer avant de causer des dommages; l'expérience sera placée sur le côté extérieur du modèle, afin de rejeter les erreurs de traitement à faible coût.
+6. **默认使用流式传输。**Utilisation de l' UI `mode="updates"`; modèle de l'utilisation de la même langue`mode="messages"`; complet rapidement utilisé pendant l'évaluation `mode="values"`Il y a une autre.
 
-Ne pas envoyer un agent LangGraph qui n'a pas de point de contrôle, ne pas envoyer un agent qui interrompt après l'effet secondaire, ne pas envoyer un agent LangGraph qui ne peut pas être utilisé.`messages`champ sans `add_messages`comme son réducteur.
+拒绝交付没有检查点保存器的 LangGraph 智能体──拒绝交付后后*才中断的智能体──拒绝交付未使用`add_messages`作为归约器的 `messages`Je suis en train de vous dire:
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Easy.**Implémenter le graphique ReAct à quatre nœuds ci-dessus avec un outil de calculateur et un outil de recherche Web.`list(app.get_state_history(config))`retourne au moins quatre points de contrôle pour une conversation à deux tours.
-2. **Medium.**Ajouter un `planner`Le nœud qui se déplace avant `agent`et écrit un article structuré `plan: list[str]`Je suis dans l'état.`agent`Marquer les étapes du plan comme faites.`plan`est perdu sur un CV du point de contrôle (réducteur incorrect).
-3. **Hard.**Construire un graphique de surveillance qui traverse trois sous-graphes (`researcher`- Je suis là .`writer`- Je suis là .`reviewer`) en utilisant `Send`Chaque sous-graphe a son propre état et son propre point de contrôle.`interrupt_before=["writer"]`Confirmer que le voyage dans le temps depuis un point de contrôle précédent ne refait que la branche fourchée.
+1. **简单。**Utilisation de l'outil de calcul et de l'outil de recherche de pages Web pour réaliser les quatre points ci-dessus ReAct 图──验证两轮对话 `list(app.get_state_history(config))`Au moins, retournez à quatre points de contrôle.
+2. **中等。**- Je suis là.`agent`之前运行的 `planner`节点, sera structurée `plan: list[str]`写入状态――让 `agent`标记已完成计划步骤── si le point de contrôle est rétabli `plan`丢失,即归约器配置错误,则让测试失败.
+3. **困难。**构建监督者图,使用 `Send`Dans trois petits dessins`researcher`- Je suis là.`writer`- Je suis là.`reviewer`) entre les routes. Chaque image a son propre état et un enregistrement de points de contrôle.`interrupt_before=["writer"]`, faire en sorte que l'homme puisse approuver le rapport de recherche.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| StateGraph | "The LangGraph graph" | The builder object you add nodes and edges to before compile. |
-| Reducer | "How the field merges" | A function `(old, new) -> merged` applied when a node returns an update for that field; default is overwrite, `add_messages` appends. |
-| Thread | "A conversation ID" | A `thread_id` string that scopes all checkpoints for one session. |
-| Checkpoint | "A paused state" | A persisted snapshot of the full graph state after a node transition, keyed on `(thread_id, checkpoint_id)`. |
-| Interrupt | "Pause for a human" | `interrupt_before` / `interrupt_after` stop execution at a node boundary; resume with `Command(resume=...)`. |
-| Time-travel | "Fork from a prior step" | `graph.invoke(None, config_with_old_checkpoint_id)` replays from that checkpoint forward. |
-| Send | "Parallel subgraph dispatch" | A constructor a node can return to spawn N parallel executions of a target node. |
-| Subgraph | "A compiled graph as a node" | A compiled StateGraph used as a node in another graph; preserves its own state scope. |
+| 状态图（StateGraph） | “LangGraph 的图” | 编译前用于添加节点和边的构建器对象。 |
+| 归约器（Reducer） | “字段如何合并” | 节点返回该字段的更新时应用的 `(old, new) -> merged` 函数；默认覆盖，`add_messages` 则追加。 |
+| 线程（Thread） | “对话 ID” | 一个 `thread_id` 字符串，用于限定某次会话所有检查点的范围。 |
+| 检查点（Checkpoint） | “暂停的状态” | 节点转移后完整图状态的持久化快照，以 `(thread_id, checkpoint_id)` 为键。 |
+| 中断（Interrupt） | “暂停等待人工” | `interrupt_before` / `interrupt_after` 在节点边界停止执行；通过 `Command(resume=...)` 恢复。 |
+| 时间旅行（Time-travel） | “从先前步骤分叉” | `graph.invoke(None, config_with_old_checkpoint_id)` 从该检查点向前重放。 |
+| 分派（Send） | “并行子图分派” | 节点可以返回的构造器，用于启动目标节点的 N 次并行执行。 |
+| 子图（Subgraph） | “将编译后的图作为节点” | 用作另一张图中节点的已编译 StateGraph，保留自己的状态作用域。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [LangGraph documentation](https://langchain-ai.github.io/langgraph/) référence canonique pour StateGraph, réducteurs, points de contrôle et interruptions.
-- [LangGraph concepts: state, reducers, checkpointers](https://langchain-ai.github.io/langgraph/concepts/low_level/) le modèle mental utilisé dans cette leçon, directement de la source.
-- [LangGraph Persistence and Checkpoints](https://langchain-ai.github.io/langgraph/concepts/persistence/) les détails sur les magasins Postgres/SQLite/Redis, les espaces de noms des points de contrôle et les identifiants de filets.
-- [LangGraph Human-in-the-loop](https://langchain-ai.github.io/langgraph/concepts/human_in_the_loop/) `interrupt_before`- Je suis là .`interrupt_after`- Je suis là .`Command(resume=...)`, et le modèle de modification-état.
-- [Yao et al., "ReAct: Synergizing Reasoning and Acting in Language Models" (ICLR 2023)](https://arxiv.org/abs/2210.03629) le modèle que chaque agent LangGraph implémentera; lisez-le pour le raisonnement de la racine.
-- [Anthropic — Building effective agents (Dec 2024)](https://www.anthropic.com/research/building-effective-agents) quelles formes de graphique (chaîne, routeur, orchestrateur-travailleurs, évaluateur-optimisateur) préférer et quand.
-- Phase 11 · 09 (Appel de fonction)  l'outil-appel primitif chaque nœud de l'agent LangGraph réutilise.
-- Phase 11 · 14 (Model Context Protocol)  Découverte d'outils externes qui se connectent à un LangGraph `ToolNode`par l'adaptateur MCP.
-- Phase 11 · 17 (compromise avec le cadre des agents)  quand choisir LangGraph au lieu de CrewAI, AutoGen ou Agno.
+- [LangGraph 文档（documentation）](https://langchain-ai.github.io/langgraph/):StateGraph、归约器、检查点保存器和中断的权威参考──
+- [LangGraph 概念：状态、归约器、检查点保存器（state, reducers, checkpointers）](https://langchain-ai.github.io/langgraph/concepts/low_level/)Le modèle de l'intelligence est directement issu de cette classe.
+- [LangGraph 持久化与检查点（Persistence and Checkpoints）](https://langchain-ai.github.io/langgraph/concepts/persistence/):Postgres、SQLite、Redis 存储、检查点命名空间和线程 ID 的详细说明──
+- [LangGraph 人类在环（Human-in-the-loop）](https://langchain-ai.github.io/langgraph/concepts/human_in_the_loop/)- Le numéro de la liste:`interrupt_before`- Je suis là.`interrupt_after`- Je suis là.`Command(resume=...)`Et le mode de l'état de l'édition.
+- [Yao 等，《ReAct：协同语言模型中的推理与行动》（ReAct: Synergizing Reasoning and Acting in Language Models，ICLR 2023）](https://arxiv.org/abs/2210.03629): chaque LangGraph   智能体实现的模式; lire pour comprendre la base de la trajectoire de la logique ⋅
+- [Anthropic：构建有效智能体（Building effective agents，2024 年 12 月）](https://www.anthropic.com/research/building-effective-agents): quand choisir la chaîne, le routeur, l'éditeur et le travailleur, l'évaluateur et l'optimisateur, etc.
+- 阶段 11 · 09(函数调用,Function Calling): chaque LangGraph 智能体节点复用工具调用原语。
+- 阶段 11 · 14(模型上下文协议,Model Context Protocol): par le biais de MCP 适配器接入 LangGraph `ToolNode`Les outils externes sont trouvés.
+- 阶段 11 · 17(智能体框架权衡,Agent framework tradeoffs):何时应选择LangGraph,而不是CrewAI、AutoGen或Agno。

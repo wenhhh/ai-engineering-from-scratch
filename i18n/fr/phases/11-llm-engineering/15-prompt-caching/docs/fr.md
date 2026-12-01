@@ -1,60 +1,60 @@
-# Le caching rapide et le caching du contexte
+# 提示词缓存与上下文缓存(Cachage rapide et de contexte)
 
-> Votre système de mise en cache est de 4000 jetons. Votre contexte RAG est de 20.000 jetons. Vous envoyez les deux avec chaque demande. Vous payez également pour les deux  à chaque fois. Le caching rapide permet au fournisseur de garder ce préfixe chaud de son côté et vous facture 10% du taux normal sur la réutilisation.
+> Votre système de commande a 4000 mots (token), de la recherche augmentée génère (RAG) sur le bas de page, de 20 000 mots (environ 20 000 mots). Chaque fois que vous faites une demande, vous envoyez ces deux parties, vous payez également pour elles.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 11 · 01 (Prompt Engineering), Phase 11 · 05 (Context Engineering), Phase 11 · 11 (Caching and Cost)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 11 · 01（提示词工程，Prompt Engineering）、阶段 11 · 05（上下文工程，Context Engineering）、阶段 11 · 11（缓存与成本，Caching and Cost）
+**Time:** 约 60 分钟
 
-## Le problème
+## 问题(Le problème)
 
-Un agent de codage envoie le même message de 15 000 jetons à Claude à chaque tour de conversation.$3/M input tokens is $0,90 en entrée coût seul  avant l'un des messages réels de l'utilisateur. Multipliez par 10 000 conversations quotidiennes et la facture atteint 9 000 $ / jour pour le texte qui ne change jamais.
+Un programmeur intelligent (Coding Agent) envoie à Claude le même partage de 15 000 mots de système de conseils.
 
-Vous ne pouvez pas réduire le prompt sans nuire à la qualité. Vous ne pouvez pas éviter de l'envoyer  le modèle a besoin de lui à chaque tournant. La seule étape est d'arrêter de payer le prix complet pour un préfixe que le fournisseur a déjà vu.
+缩短提示词会损害质量;不发送也不行,因为模型每轮都需要它―― la seule façon, c'est de ne plus payer le prix total des fournisseurs déjà vus.
 
-Cette décision est la mise en cache rapide. Anthropic l'a expédié en août 2024 (avec une variante TTL prolongée de 1 heure en 2025), OpenAI l'a automatisé plus tard cette année-là, Google a expédié la mise en cache explicite de contexte aux côtés de Gemini 1.5, et les trois l'offrent maintenant comme une fonctionnalité de première classe sur leurs modèles frontaliers.
+Cette méthode est de suggérer le caching rapide. Antropic a lancé cette fonction en août 2024, et a lancé le temps de survie en 2025. OpenAI l'a automatisé plus tard en 2024 et Google a lancé le caching graphique avec Gemini 1.5.
 
-## Le concept
+## 概念(Le concept)
 
-![Prompt caching: write once, read cheap](../assets/prompt-caching.svg)
+![提示词缓存：写入一次，低成本读取](../assets/prompt-caching.svg)
 
-**The mechanic.**Lorsque le préfixe d'une demande correspond à celui d'une demande récente, le fournisseur sert le cache KV de la mise en œuvre précédente au lieu de recoder les jetons. Vous payez une petite prime d'écriture la première fois et une grande réduction de lecture chaque fois après.
+**工作机制。**Lorsque la demande est précédemment correspondue à une demande récente, le fournisseur utilise la clé de cache de la première opération (KV-cache) au lieu de recoder les mots.
 
-**Three provider flavors in 2026.**
+**2026 年三家供应商的方案。**
 
-| Provider | API style | Hit discount | Write premium | Default TTL | Min cacheable |
+| 供应商 | API 形式 | 命中折扣 | 写入溢价 | 默认 TTL | 最小可缓存量 |
 |---------|-----------|--------------|---------------|-------------|---------------|
-| Anthropic | Explicit `cache_control` markers on content blocks | 90% off input | 25% surcharge | 5 min (extendable to 1 hour) | 1,024 tokens (Sonnet/Opus), 2,048 (Haiku) |
-| OpenAI | Automatic prefix detection | 50% off input | none | Up to 1 hour (best-effort) | 1,024 tokens |
-| Google (Gemini) | Explicit `CachedContent` API | Storage-billed; read at ~25% of normal | Storage fee per token·hour | User-set (default 1 hour) | 4,096 tokens (Flash), 32,768 (Pro) |
+| Anthropic | 在内容块上显式添加 `cache_control` 标记 | 输入费用减免 90% | 加收 25% | 5 分钟，可延长至 1 小时 | Sonnet/Opus 为 1,024 词元，Haiku 为 2,048 词元 |
+| OpenAI | 自动检测前缀 | 输入费用减免 50% | 无 | 最长 1 小时，尽力保留 | 1,024 词元 |
+| Google（Gemini） | 显式 `CachedContent` API | 存储计费；读取约为正常费用的 25% | 按词元·小时收取存储费 | 用户设置，默认 1 小时 | Flash 为 4,096 词元，Pro 为 32,768 词元 |
 
-**The invariant.**Si un jeton diffère entre les requêtes, tout après le premier jeton diffère est une erreur.
+**不变规则。**Si la requête est différente entre les deux mots, à partir du premier mot, le contenu suivant est totalement inédit. La partie stable est placée au sommet, la partie changeable est placée au bas.
 
-### L' aménagement convivial au cache
+### 适合缓存的布局(La mise en page conviviale pour le cache)
 
 ```
-[system prompt]          <-- cache this
-[tool definitions]       <-- cache this
-[few-shot examples]      <-- cache this
-[retrieved documents]    <-- cache if reused, else don't
-[conversation history]   <-- cache up to last turn
-[current user message]   <-- never cache (different every time)
+[系统提示词]             <-- 缓存这部分
+[工具定义]               <-- 缓存这部分
+[少样本示例（Few-shot）]  <-- 缓存这部分
+[检索得到的文档]         <-- 会复用就缓存，否则不缓存
+[对话历史]               <-- 缓存到上一轮
+[当前用户消息]           <-- 从不缓存，每次都不同
 ```
 
-Violez l'ordre  mettez le message de l'utilisateur au-dessus de la demande du système, interrompez les récupérations dynamiques entre quelques prises de vue  et le cache ne frappe jamais.
+Si ce système est enfreint, par exemple en plaçant les messages des utilisateurs dans les instructions du système, ou en interférant entre quelques exemples, le cache ne sera jamais mis en place.
 
-### Le calcul de l'équilibre
+### 亏平衡计算 (Le calcul du déficit)
 
-Le prix de 25% d'écriture d'Anthropic signifie qu'un bloc caché doit être lu au moins deux fois pour économiser de l'argent net. 1 écrit + 1 lire représente en moyenne 0,675x le coût par requête (économise 32%); 1 écrit + 10 lit en moyenne 0,205x (économise 80%). Règle générale: cache tout ce que vous attendez de réutiliser au moins 3 fois dans le TTL.
+En effet, le contenu de la cache doit être lu deux fois pour une économie nette de coûts. La loi de l'expérience est que tout contenu prévu dans la cache peut être conservé en cache, quel que soit le type de TTL qui peut être utilisé pour dépasser un point de perte.
 
 ```figure
 prompt-cache-hit
 ```
 
-## Faites-le
+## 动手构建(Cachez-le)
 
-### Étape 1: Cachage des demandes anthropographiques avec des marqueurs explicites
+### 第 1 步: utiliser显式标记实现 Anthropic 提示词缓存(Anthropic prompt caching avec des marqueurs explicites)
 
 ```python
 import anthropic
@@ -78,9 +78,9 @@ def review(code: str):
     )
 ```
 
-Le `cache_control`Le marqueur indique à Anthropic de stocker le bloc pendant 5 minutes.
+`cache_control`标记告诉人类将该块保存 5 分钟──在此窗内复用会命中;在窗后复用时,缓存已过期,需要再次写入──
 
-**Response usage fields:**
+**响应中的用量字段：**
 
 ```python
 response = review(code_a)
@@ -98,21 +98,21 @@ response_b.usage
 # cache_read_input_tokens=15023           # paid at 0.1x
 ```
 
-Vérifiez les deux champs dans l' IC  si `cache_read_input_tokens`reste à zéro sur les demandes, vos clés de cache sont à la dérive.
+Dans le cadre de la recherche, il est nécessaire de vérifier ces deux éléments.`cache_read_input_tokens`始终为零,说明缓存键正在漂移──
 
-### Étape 2: TTL prolongé d'une heure
+### 第 2 步:延长至一小时的TTL(une heure de TTL prolongée)
 
-Pour les travaux de longue durée, le délai de 5 minutes expire entre les travaux.`ttl`- Le numéro de la liste:
+Pour les opérations de traitement en série en cours de long terme, la mise en place de la mise en cache de 5 minutes pendant la période de traitement.`ttl`- Le numéro de la liste:
 
 ```python
 {"type": "text", "text": RUBRIC, "cache_control": {"type": "ephemeral", "ttl": "1h"}}
 ```
 
-Le TTL d'une heure coûte deux fois la prime d'écriture (50% par rapport à la valeur de base au lieu de 25%) mais rembourse rapidement sur tout lot réutilisant le préfixe plus de 5 fois.
+Le prix d'écriture de 1 heure TTL est 2 fois plus élevé que le prix d'écriture d'origine, soit 50% au lieu de 25%; mais pour les lots de recyclage de plus de 5 fois, il est rapidement possible de recycler le produit.
 
-### Étape 3: Mise en cache automatique d'OpenAI
+### 第 3 步:OpenAI automatique de mise en cache
 
-OpenAI ne vous donne rien à configurer. Tout préfixe de plus de 1.024 jetons qui correspond à une demande récente obtient automatiquement une réduction de 50%.
+OpenAI 无需配置── Toutes les entreprises qui dépassent les 1024 mots et qui correspondent aux demandes à court terme bénéficient automatiquement d'une réduction de 50%──
 
 ```python
 from openai import OpenAI
@@ -128,11 +128,11 @@ resp = client.chat.completions.create(
 resp.usage.prompt_tokens_details.cached_tokens  # the discounted portion
 ```
 
-La même règle de mise en page de cache est applicable.`user`champ (utilisé comme composant de clé cache) et outils de réorganisation.
+Il y a deux choses qui détruiront la cache d'OpenAI, mais ne détruiront pas la cache d'Anthropic:`user`字段(((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((
 
-### Étape 4: Cachage explicite du contexte de Gémeaux
+### 第 4 步: Gémeaux 显式上下文缓存(Gemini cache explicite du contexte)
 
-Gemini traite le cache comme un objet de première classe que vous créez et nommez:
+Gemini va conserver comme un objet de première classe à créer et à nommer:
 
 ```python
 from google import genai
@@ -141,7 +141,7 @@ from google.genai import types
 client = genai.Client()
 
 cache = client.caches.create(
-    model="gemini-3-pro",
+    model="gemini-3.8-flash",
     config=types.CreateCachedContentConfig(
         display_name="rubric-v3",
         system_instruction=RUBRIC,
@@ -151,92 +151,92 @@ cache = client.caches.create(
 )
 
 resp = client.models.generate_content(
-    model="gemini-3-pro",
+    model="gemini-3.8-flash",
     contents=["Review this code:\n" + code],
     config=types.GenerateContentConfig(cached_content=cache.name),
 )
 ```
 
-Gemini charge le stockage par token·heure aussi longtemps que le cache dure et lit à ~25% du taux d'entrée normal. C'est la bonne forme lorsque vous réutilisez le même prompt géant sur plusieurs sessions sur plusieurs jours.
+Pendant la durée du cache, les Gémeaux reçoivent des frais de stockage en fonction des heures de leur temps, et ils reçoivent environ 25% des frais de livraison normaux.
 
-### Étape 5: Mesurer le taux de production
+### 第 5 étape:测量生产环境命中率 (mesure du taux de production)
 
-Regardez !`code/main.py`Pour un comptable simulé de trois fournisseurs qui suit le calcul de l'écriture/lecture/mal et calcule le coût mixte par 1K de demandes.
+参见 `code/main.py`Le système de calcul de trois fournisseurs suit les enregistrements, les lectures et les demandes de résultat, et calcule le nombre de demandes de résultat par 1K de requêtes.
 
-## Des pièges qui vont encore arriver en 2026
+## Les problèmes de production qui surviendront en 2026
 
-- **Dynamic timestamps at the top.** `"Current time: 2026-04-22 15:30:02"`chaque requête est ratée. déplacer les timestamps en dessous du point de rupture du cache.
-- **Tool reordering.**La sérialisation des outils dans un ordre stable  un réarrangement dicté entre les déploiements casse chaque coup.
-- **Free-text near-duplicates.**"Vous êtes utile". vs "Vous êtes un assistant utile".  une différence de 1 octet = total.
-- **Too-small blocks.**Anthropic impose un plancher de 1.024 jetons (2 048 pour Haiku).
-- **Blind cost dashboards.**Divisez les "tokens d'entrée" en caché et non caché. Sinon, une baisse de trafic ressemble à une victoire caché.
+- **顶部出现动态时间戳。**Il va`"Current time: 2026-04-22 15:30:02"`置于系统提示词顶部, entraînera chaque requête都未命中.
+- **工具重排。**按稳定顺序序列化工具; 两次部署之间字典顺序的变化,会破坏所有命中──
+- **自由文本近似重复。**你乐于助人──与你是一个乐于助人的助手──只要一个字节不同,就会完全未命中──
+- **块太小。**L'anthropique  exige au moins 1 024 词元, Haiku 为 2 048──小块不会缓存,也不会明确报错──
+- **成本仪表盘缺少区分。**Les flux de ces deux catégories sont divisés en deux catégories: les flux de ces deux catégories sont divisés en deux catégories: les flux de ces deux catégories sont divisés en deux catégories: les flux de ces deux catégories sont divisés en deux catégories: les flux de ces deux catégories sont divisés en deux catégories: les flux de ces deux catégories sont divisés en deux catégories: les flux de ces deux catégories sont divisés en deux catégories: les flux de ces deux catégories sont divisés en deux catégories.
 
 ## Utilisez-le
 
-La pile de mise en cache de 2026:
+Technique de stockage de l'année 2026:
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| Agent with stable 10k+ system prompt, many turns | Anthropic `cache_control` with 5-min TTL |
-| Batch job reusing a prefix for 30+ minutes | Anthropic with `ttl: "1h"` |
-| Serverless endpoints on GPT-5, no custom infra | OpenAI automatic (just make your prefix stable and long) |
-| Multi-day reuse of a giant code/doc corpus | Gemini explicit `CachedContent` |
-| Cross-provider fallback | Keep the cacheable prefix layout identical across providers so any hit works |
+| 智能体有稳定的 10k+ 词元系统提示词，且对话轮次多 | Anthropic `cache_control`，使用 5 分钟 TTL |
+| 批处理作业复用同一前缀超过 30 分钟 | Anthropic，设置 `ttl: "1h"` |
+| 基于 GPT-5 的无服务器（Serverless）端点，没有定制基础设施 | OpenAI 自动缓存，只需使前缀稳定且足够长 |
+| 多天复用巨大的代码或文档语料库 | Gemini 显式 `CachedContent` |
+| 跨供应商回退（Fallback） | 各供应商保持相同的可缓存前缀布局，使任意命中都能生效 |
 
-Combiner avec le caching sémantique (phase 11 · 11) pour la couche de message utilisateur: manches de caching prompt *reutilisation identique aux jetons*, manches de caching sémantique *reutilisation identique aux significations*.
+Dans le cas d'un cas, le contenu de l'application est en cache.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-- Ça va .`outputs/skill-prompt-caching-planner.md`- Le numéro de la liste:
+保存为 `outputs/skill-prompt-caching-planner.md`- Le numéro de la liste:
 
 ```markdown
 ---
 name: prompt-caching-planner
-description: Design a cache-friendly prompt layout and pick the right provider caching mode.
+description: 设计适合缓存的提示词布局，并选择合适的供应商缓存模式。
 version: 1.0.0
 phase: 11
 lesson: 15
 tags: [llm-engineering, caching, cost]
 ---
 
-Given a prompt (system + tools + few-shot + retrieval + history + user) and a usage profile (requests per hour, TTL needed, provider), output:
+给定提示词（系统 + 工具 + 少样本示例 + 检索 + 历史 + 用户）和使用特征（每小时请求数、所需 TTL、供应商），输出：
 
-1. Layout. Reordered sections with a single cache breakpoint marked; explain which sections are stable, which are volatile.
-2. Provider mode. Anthropic cache_control, OpenAI automatic, or Gemini CachedContent. Justify from TTL and reuse pattern.
-3. Break-even. Expected reads per write within TTL; net cost vs no-cache with math.
-4. Verification plan. CI assertion that cache_read_input_tokens > 0 on the second identical request; dashboard split by cached vs uncached tokens.
-5. Failure modes. List the three most likely reasons the cache will miss in this setup (dynamic timestamp, tool reorder, near-duplicate text) and how you will prevent each.
+1. 布局（Layout）。重新排序各部分，并标出单一缓存断点；说明哪些部分稳定，哪些容易变化。
+2. 供应商模式（Provider mode）。选择 Anthropic cache_control、OpenAI 自动缓存或 Gemini CachedContent。根据 TTL 和复用模式说明理由。
+3. 盈亏平衡（Break-even）。计算 TTL 内每次写入预期对应的读取次数，以及相较于无缓存的净成本。
+4. 验证方案（Verification plan）。在 CI 中断言第二个相同请求的 cache_read_input_tokens > 0；仪表盘区分已缓存与未缓存词元。
+5. 故障模式（Failure modes）。列出此配置下最可能导致未命中的三个原因：动态时间戳、工具重排、近似重复文本，并说明如何逐一预防。
 
-Refuse to ship a cache plan that places a dynamic field above the breakpoint. Refuse to enable 1h TTL without a reuse count that makes the 2x write premium pay back.
+拒绝交付将动态字段放在断点上方的缓存方案。如果复用次数不足以抵消 2 倍写入溢价，就拒绝启用 1 小时 TTL。
 ```
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Easy.**Faites une conversation de 10 tours avec un système de 5000 jetons contre Claude.`cache_control`Rapporte le projet de loi de jeton d'entrée pour chacun.
-2. **Medium.**Écrivez un harnais de test qui, compte tenu d'un modèle prompt et d'un journal de demande, calcule le taux de réussite et les économies en dollars attendus par fournisseur (Anthropic 5m, Anthropic 1h, OpenAI automatique, Gemini explicite).
-3. **Hard.**Construire un optimisateur de mise en page: une demande et une liste de champs marqués `stable=True/False`, réécrire la demande pour mettre un seul point de rupture de cache à la position maximale de cache-friendly sans perdre des informations.
+1. **简单。**Utilisez 5000 mots pour faire 10 conversations avec Claude.`cache_control`运行, relancer 运行――分别报告输入词元账单――
+2. **中等。**编写测试工具(Test Harness): donné donné des suggestions词模板和请求日志, calculer le taux de réussite et les économies d'euros de chaque programme fournisseur, y compris Anthropic 5 分钟、Anthropic 1 小时、OpenAI Automatic and Gemini 显式缓存──
+3. **困难。**构建布局优化器: donner des conseils et des indications`stable=True/False`Le nombre de cas de l'élément de la liste, à la prémisse de l'information non perdue, sera réécrit à nouveau, et le seul cas de l'élément de la liste sera mis à la position de l'élément de la liste de l'élément de la liste de l'élément de la liste.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Prompt caching | "Makes long prompts cheap" | Reusing a provider-side KV-cache for matching prefixes; 50-90% discount on repeated input tokens. |
-| `cache_control` | "The Anthropic marker" | Content-block attribute that declares "everything up to here is cacheable"; `{"type": "ephemeral"}`. |
-| Cache write | "Paying the premium" | The first request that populates the cache; billed at ~1.25x input rate on Anthropic, free on OpenAI. |
-| Cache read | "The discount" | Subsequent requests matching the prefix; billed at 10% (Anthropic), 50% (OpenAI), ~25% (Gemini). |
-| TTL | "How long it lives" | Seconds the cache stays warm; Anthropic 5m default (extendable 1h), OpenAI best-effort up to 1h, Gemini user-set. |
-| Extended TTL | "1-hour Anthropic cache" | `{"type": "ephemeral", "ttl": "1h"}`; 2x write premium but worth it for batch reuse. |
-| Prefix match | "Why my cache missed" | Caches only hit when every token from the start up to the breakpoint is byte-identical. |
-| Context caching (Gemini) | "The explicit one" | Google's named, storage-billed cache object; best for multi-day reuse of large corpora. |
+| 提示词缓存（Prompt caching） | “让长提示词变便宜” | 对匹配前缀复用供应商侧的 KV-cache；重复输入词元享受 50–90% 费用减免。 |
+| `cache_control` | “Anthropic 的标记” | 声明“到这里为止都可缓存”的内容块属性；`{"type": "ephemeral"}`。 |
+| 缓存写入（Cache write） | “支付溢价” | 首次填充缓存的请求；Anthropic 按约 1.25 倍输入费率计费，OpenAI 不收额外费用。 |
+| 缓存读取（Cache read） | “折扣” | 后续匹配前缀的请求；Anthropic 按 10%、OpenAI 按 50%、Gemini 按约 25% 计费。 |
+| 生存时间（TTL） | “能保留多久” | 缓存保持可用的秒数；Anthropic 默认 5 分钟，可延长至 1 小时；OpenAI 尽力保留最多 1 小时；Gemini 由用户设置。 |
+| 延长 TTL（Extended TTL） | “Anthropic 的 1 小时缓存” | `{"type": "ephemeral", "ttl": "1h"}`；写入溢价翻倍，但批量复用时值得。 |
+| 前缀匹配（Prefix match） | “缓存为什么没命中” | 只有从开头到断点的每个词元在字节层面完全相同，才会命中。 |
+| 上下文缓存（Context caching，Gemini） | “显式的那个” | Google 的命名缓存对象，按存储计费；最适合多天复用大型语料库。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Anthropic — Prompt caching](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching) `cache_control`Une heure TTL, des tables de réparation.
-- [OpenAI — Prompt caching](https://platform.openai.com/docs/guides/prompt-caching) correspondance automatique des préfixes.
-- [Google — Context caching](https://ai.google.dev/gemini-api/docs/caching) `CachedContent`API et prix de stockage.
-- [Anthropic engineering — Prompt caching for long-context workloads](https://www.anthropic.com/news/prompt-caching) poste de lancement original avec numéros de latence.
-- Phase 11 · 05 (ingénierie du contexte)  où couper le prompt pour que le cache puisse atterrir.
-- Phase 11 · 11 (Cachage et coût)  couples de mise en cache avec un cache sémantique sur les messages utilisateurs.
-- [Pope et al., "Efficiently Scaling Transformer Inference" (2022)](https://arxiv.org/abs/2211.05102) le modèle de mémoire KV-cache qui invite à la mise en cache expose aux utilisateurs; explique pourquoi un préfixe en cache est ~ 10 fois moins cher à relire que à recomputer.
-- [Agrawal et al., "SARATHI: Efficient LLM Inference by Piggybacking Decodes with Chunked Prefills" (2023)](https://arxiv.org/abs/2308.16369) préfill est le raccourci de mise en cache de phase rapide; ce document explique pourquoi le TTFT diminue considérablement sur le cache frappé alors que le TPOT n'est pas affecté.
-- [Leviathan et al., "Fast Inference from Transformers via Speculative Decoding" (2023)](https://arxiv.org/abs/2211.17192) le caching rapide se trouve aux côtés du décoding spéculatif, de l'attention flash et de la MQA/GQA comme leviers qui plient la courbe des coûts d'inférence; lisez ceci pour les trois autres.
+- [Anthropic：提示词缓存（Prompt caching）](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching)- Le numéro de la liste:`cache_control`、1 小时 TTL 和 亏平衡表──
+- [OpenAI：提示词缓存（Prompt caching）](https://platform.openai.com/docs/guides/prompt-caching): Automatisation de l'équipement
+- [Google：上下文缓存（Context caching）](https://ai.google.dev/gemini-api/docs/caching)- Le numéro de la liste:`CachedContent`API et prix de stockage
+- [Anthropic 工程：面向长上下文工作负载的提示词缓存（Prompt caching for long-context workloads）](https://www.anthropic.com/news/prompt-caching): contenant la publication initiale de la datation retardée
+- 阶段 11 · 05(上下文工程,Context Engineering): dans le cadre de la rédaction de la présente loi,
+- 阶段 11 · 11(缓存与成本,Caching and Cost):将提示词缓存与用户消息层的语义缓存搭配使用──
+- [Pope 等，《高效扩展 Transformer 推理》（Efficiently Scaling Transformer Inference，2022）](https://arxiv.org/abs/2211.05102):提示词缓存向用户暴露的KV-cache内存模型; expliquer pourquoi reliendre缓存前比重新计算便宜约10倍──
+- [Agrawal 等，《SARATHI：通过分块预填充搭载解码实现高效 LLM 推理》（SARATHI: Efficient LLM Inference by Piggybacking Decodes with Chunked Prefills，2023）](https://arxiv.org/abs/2308.16369): pré remplissage (pré-remplissage) est une étape de saut de la phase de pré-remplissage; le texte explique pourquoi la phase de pré-remplissage (pré-remplissage) réduit considérablement le temps de la phase de saut de la phase de pré-remplissage (pré-remplissage) mais n'affecte pas le temps de chaque phase de saut de la phase de saut de la phase de pré-remplissage (pré-remplissage).
+- [Leviathan 等，《通过推测解码加速 Transformer 推理》（Fast Inference from Transformers via Speculative Decoding，2023）](https://arxiv.org/abs/2211.17192):提示词缓存与推测解码(Décodage spéculatif)、Flash Attention、MQA/GQA 都是降低推理成本的手段;阅读本文以了解其他三者──

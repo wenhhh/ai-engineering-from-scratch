@@ -1,217 +1,217 @@
-# Ajustement avec LoRA et QLoRA
+# Utilisation de LoRA avec QLoRA 微调(Fine-Tuning avec LoRA et QLoRA)
 
-> La mise à jour complète d'un modèle 7B nécessite 56 Go de RAM. Vous n'avez pas cela. La plupart des entreprises ne le font pas non plus. LoRA vous permet de mettre à jour le même modèle en 6 Go en entraînant moins de 1% des paramètres. Ce n'est pas un compromis - il correspond à la qualité de mise à jour complète sur la plupart des tâches. L'ensemble de l'écosystème de mise à jour open source fonctionne sur cette astuce.
+> Pour effectuer des modèles 7B, la modélisation complète nécessite 56 Go de stockage. Vous n'avez pas autant de stockage, la plupart des entreprises non plus. LoRA ne fait que s'entraîner à moins de 1% des paramètres, pour pouvoir modifier le même modèle dans le stockage de 6 Go. Ceci n'est pas un compromis: sur la plupart des tâches, sa qualité et la modélisation complète sont équivalentes.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10, Lesson 06 (Instruction Tuning / SFT)
-**Time:** ~75 minutes
-**Related:**La phase 10 couvre les boucles SFT/DPO à partir de zéro. Cette leçon les branche dans les kits d'outils PEFT 2026 (PEFT, TRL, Unsloth, Axolotl, LLaMA-Factory).
+**Prerequisites:** 阶段 10，第 06 课（指令微调 / SFT）
+**Time:** 约 75 分钟
+**相关内容（Related）：**La première phase de la phase 10 est la réalisation de la phase de cycle de la FSE/DPO.
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Implémentation de l'AER par injection de matrices adaptatrices de basse qualité (A et B) dans les couches d'attention d'un modèle prétrainé
-- Calculer les économies de paramètres de LoRA par rapport à l'ajustement complet: ranger r avec d_modèle dimensions trains 2*r*d paramètres au lieu de d^2
-- Télégraphie d'un modèle à l'aide de QLoRA (4 bits de base quantifiée + adaptateurs LoRA) pour s'intégrer dans la mémoire GPU du consommateur
-- Réunir les poids LoRA dans le modèle de base pour le déploiement et comparer la vitesse d'inférence avec et sans adaptateurs
+- À l'orientation du modèle de formation, il est nécessaire de mettre en place un modèle de formation de niveau de concentration.
+- 计算 LoRA 相比全量微调节省的参数:维度为 $d_{\text{model}}$Il est en train de mourir.$r$时, entraînement $2 \cdot r \cdot d$个参数, plutôt que $d^2$Je suis là.
+- Utilisez QLoRA(4 位量化基座 + LoRA 适配器) petit modèle, pour le rendre capable d'être installé dans le GPU de niveau consommation 显存──
+- Régler le modèle de base de loura pour le déployer et comparer avec la vitesse de calcul de l'adaptateur.
 
-## Le problème
+## 问题(Le problème)
 
-Vous avez un modèle de base. Llama 3 8B. Vous voulez qu'il réponde aux billets de support client dans la voix de votre entreprise. SFT est la réponse. Mais SFT a un problème de coût.
+Vous avez un modèle de base Llama 3 8B, espérons qu'il résoudra le problème, mais il y a des problèmes de coûts.
 
-Llama 3 8B a 8 milliards de paramètres. En fp16, chaque paramètre prend 2 octets. C'est 16 Go juste pour charger les poids. Pendant l'entraînement, vous avez également besoin de gradients (16 Go), d'états d'optimisation pour Adam (32 Go pour la dynamique + variance) et d'activations. Total: environ 56 Go de VRAM pour un seul modèle 8 B.
+L'ensemble des paramètres de l'opération est de 8B, soit 80 milliards de paramètres, fp16 sous chaque paramètre, soit 2 caractères, il faut 16GB pour le chargement.
 
-Un A100 de 80 Go peut à peine s'adapter à ça.$3-4/hour on cloud providers. Training for 3 epochs on 50,000 examples takes 6-10 hours. That's $30-40 par expérience, 10 expériences pour obtenir les hyperparametres correctement et vous avez dépensé 400 $ avant de déployer quoi que ce soit.
+Une centaine de milliers de dollars de dollars ont été versés par les services de cloud.$3-4。在 50,000 个样本上训练 3 个轮次（epoch）需要 6-10 小时，每次实验花费 $30-40: Pour faire fonctionner les superparamètres 10 fois, rien n'a été déployé, on a dépensé 400 $.
 
-Si vous faites passer le nombre à Llama 3 70B, les chiffres deviennent absurdes. 140 Go pour les poids seuls.
+扩展到Llama 3 70B 后,数字更惊人: 仅权重占140GB──你需要一个集群,每次实验花费超过100美元──
 
-Il y a aussi un problème plus profond. L'ajustement complet modifie chaque poids du modèle. Si vous ajustez les données de support client, vous pouvez dégrader les capacités générales du modèle. On appelle cela l'oubli catastrophique. Le modèle s'améliore dans votre tâche et pire dans tout le reste.
+Il y a aussi des problèmes plus profonds. Le pouvoir de modification du modèle est considéré comme plus élevé; si l'on utilise des données de modification de support client, la capacité générale du modèle peut diminuer.
 
-Vous avez besoin d'une méthode qui entraîne moins de paramètres, utilise moins de mémoire et ne détruit pas les connaissances existantes du modèle.
+Vous avez besoin d'un modèle de formation avec moins de paramètres, moins de mémoire et moins de méthodes de connaissance.
 
-## Le concept
+## 概念(Le concept)
 
-### L'adaptation à un niveau inférieur
+### LoRA: bas rang adaptation)
 
-Edward Hu et ses collègues de Microsoft ont publié LoRA en juin 2021. L'idée du papier: les mises à jour de poids lors de la mise à jour fine ont un rang intrinsèque faible. Vous n'avez pas besoin de mettre à jour tous les 16,7 millions de paramètres dans une matrice de poids 4096x4096. Les informations utiles dans la mise à jour peuvent être capturées par une matrice de rang 16 ou 32.
+Edward Hu de Microsoft et ses collègues publié en juin 2021 LoRA。论文的洞见是:微调中的权重更新具有较低的内在排序──不必更新 4096x4096 权重矩阵中的全部1670万参数; les informations valides dans l'actualisation peuvent être capturées par rangées en 16 ou 32 matrices──
 
-Voici les mathématiques. Une couche linéaire standard compute:
+Les résultats de la recherche sont les suivants:
 
-```
+```math
 y = Wx
 ```
 
-où W est une matrice d_out x d_in. pour une projection d'attention 4096x4096, c'est 16 777 216 paramètres.
+Parmi eux $W$Oui $d_{\text{out}} \times d_{\text{in}}$Pour les projections de 4096x4096, il y a 16 777 216 paramètres.
 
-LoRA congèle W et ajoute une décomposition de faible rang:
+LORA 结 $W$,并加入一个低秩分解:
 
-```
+```math
 y = Wx + BAx
 ```
 
-où B est (d_out x r) et A est (r x d_in). Le rang r est beaucoup plus petit que d -- généralement 8, 16 ou 32.
+Parmi eux $B$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $(d_{\text{out}} \times r)$- Je suis désolé .$A$Pour$(r \times d_{\text{in}})$Il y a une autre chose.$r$远小于 $d$Il est généralement de 8 16 ou 32
 
-Pour r=16 sur une couche de 4096x4096:
-- Paramètres originaux: 4096 x 4096 = 16 777 216
-- Paramètres de l'AEM: (4096 x 16) + (16 x 4096) = 65 536 + 65 536 = 131 072
-- Réduction: 131.072 / 16.777.216 = 0,78%
+Pour le$r=16$Les couches de 4096x4096:
+- Parmi les éléments de base:
+- Le nombre de points de vente est de 4096 x 16) + (16 x 4096) = 65 536 + 65 536 = 131 072
+- Résultats de la réduction: 131,072 / 16,777,216 = 0,78%
 
-Vous entraînez 0,78% des paramètres et obtenez 95-100% de la qualité.
+Il suffit de faire 0,78% de formation pour obtenir 95 à 100% de qualité.
 
 ```mermaid
 graph LR
-    X["Input x"] --> W["Frozen W (d x d)"]
+    X["输入 x"] --> W["冻结的 W (d x d)"]
     X --> A["A (r x d)"]
     A --> B["B (d x r)"]
-    W --> Plus["+ (merge)"]
+    W --> Plus["+（合并）"]
     B --> Plus
-    Plus --> Y["Output y"]
+    Plus --> Y["输出 y"]
 
     style W fill:#1a1a2e,stroke:#e94560,color:#fff
     style A fill:#0f3460,stroke:#16213e,color:#fff
     style B fill:#0f3460,stroke:#16213e,color:#fff
 ```
 
-A est initialisé avec un gaussien aléatoire. B est initialisé à zéro. Cela signifie que la contribution LoRA commence à zéro - le modèle commence à s'entraîner à partir de son comportement initial et apprend progressivement l'adaptation.
+Un usage de la distribution de haute fréquence est initialisé, B est initialisé à zéro.
 
-### Le facteur d'échelle: Alpha
+### 缩放因子:Alpha(Le facteur d'échelle:Alpha)
 
-LoRA introduit un facteur d'échelle alpha qui contrôle la quantité d'effet de la mise à jour de basse qualité sur la sortie:
+L' RAE  introduit des facteurs réduits $\alpha$, contrôler les résultats de la production:
 
+```math
+y = Wx + \frac{\alpha}{r} \cdot BAx
 ```
-y = Wx + (alpha / r) * BAx
-```
 
-Lorsque alpha = r, l'échelle est de 1x. Lorsque alpha = 2r (le défaut commun), l'échelle est de 2x. Cet hyperparamètre contrôle le taux d'apprentissage du parcours LoRA indépendamment du taux d'apprentissage de base.
+- Je suis là .$\alpha = r$时, réduire le nombre de fois à 1x.$\alpha = 2r$(connu en valeur) lorsque, réduire le multiplicateur à 2x. Ce superparamètre est indépendant du taux d'apprentissage de base, contrôlant le taux d'apprentissage de la voie LoRA.
 
-Conseils pratiques:
-- alpha = 2 * rank est une convention commune de la communauté (le papier original utilisé alpha = rank dans la plupart des expériences)
-- alpha = rang donne une échelle de 1x, conservatrice mais stable
-- L'alpha plus élevé signifie des mises à jour plus importantes par étape, ce qui peut accélérer la convergence ou provoquer une instabilité
+实践建议:
+- $\alpha = 2 \cdot \text{rank}$Il est également utilisé dans les écoles de la région.$\alpha = \text{rank}$)。
+- $\alpha = \text{rank}$- Je vous en prie, mon ami.
+- Plus haut $\alpha$Cela signifie que chaque étape est plus grande, peut accélérer la réception, peut également provoquer un déséquilibre.
 
-### Où appliquer le LoRA
+### Dans quelles conditions l'application de la LORA est-elle utilisée ?
 
-Un transformateur a de nombreuses couches linéaires. Vous n'avez pas besoin d'ajouter LoRA à toutes.
+Le transformateur a de nombreuses couches de lignes, pas besoin de toutes les ajouter LoRA.
 
-| Target Layers | Trainable Params (7B) | Quality |
+| 目标层（Target Layers） | 可训练参数（7B） | 质量 |
 |--------------|----------------------|---------|
-| q_proj only | 4.7M | Good |
-| q_proj + v_proj | 9.4M | Better |
-| q_proj + k_proj + v_proj + o_proj | 18.9M | Best for attention |
-| All linear (attention + MLP) | 37.7M | Marginal gain, 2x params |
+| 仅 q_proj | 4.7M | 好 |
+| q_proj + v_proj | 9.4M | 更好 |
+| q_proj + k_proj + v_proj + o_proj | 18.9M | 注意力层中最好 |
+| 所有线性层（注意力 + MLP） | 37.7M | 收益有限，参数翻倍 |
 
-Le point de départ pour la plupart des tâches: q_proj + v_proj. Cela cible la requête et les projections de valeur en auto-attention, qui contrôlent ce que le modèle attend et quelles informations il extrait.
+Le meilleur équilibre de la multitude de tâches est q_proj + v_proj. Elle s'adresse à la recherche et à la projection de valeur de l'attention, à la gestion du modèle de concentration et à la production d'informations.
 
-### Sélection de rang
+### 秩的选择(Sélection de rang)
 
-Le rang r contrôle l'expressivité de l'adaptation:
+秩 $r$控制适配的表达能力:
 
-| Rank | Trainable Params (per layer) | Best For |
+| 秩（Rank） | 每层可训练参数 | 最适合 |
 |------|---------------------------|----------|
-| 4 | 32,768 | Simple classification, sentiment |
-| 8 | 65,536 | Single-domain Q&A, summarization |
-| 16 | 131,072 | Multi-domain tasks, instruction following |
-| 32 | 262,144 | Complex reasoning, code generation |
-| 64 | 524,288 | Diminishing returns for most tasks |
-| 128 | 1,048,576 | Rarely justified |
+| 4 | 32,768 | 简单分类、情感分析 |
+| 8 | 65,536 | 单领域问答、摘要 |
+| 16 | 131,072 | 多领域任务、指令遵循 |
+| 32 | 262,144 | 复杂推理、代码生成 |
+| 64 | 524,288 | 多数任务收益递减 |
+| 128 | 1,048,576 | 很少有充分理由使用 |
 
-Hu et coll. ont montré que r=4 capture déjà la plupart de l'adaptation pour des tâches simples. r=8 et r=16 sont les choix les plus courants dans la pratique.
+Hu 等人 a indiqué, pour des tâches simples,$r=4$已能捕获大部分适配──实践中最常选 $r=8$et $r=16$  $r=64$ Très peu améliorer la qualité, et commencer à perdre l'avantage de l'inventaire de LoRA 
 
-### QLoRA: Quantification à 4 bits + LoRA
+### QLoRA:4 位量化 + LoRA(4-bit quantification + LoRA)
 
-Tim Dettmers et ses collègues de l'Université de Washington ont publié QLoRA en mai 2023.
+Tim Dettmers de l'Université de Washington et ses collègues publient en mai 2023 QLoRA。 son idée est de quantifier le modèle de base de l'examen à 4 points d'exactitude, en réinstallant le LoRA adaptateur de fp16.
 
-Cela change considérablement l'équation de mémoire:
+Cela a considérablement changé la demande de mémoire:
 
-| Method | Weight Memory (7B) | Training Memory (7B) | GPU Required |
+| 方法 | 权重内存（7B） | 训练内存（7B） | 所需 GPU |
 |--------|-------------------|---------------------|-------------|
-| Full fine-tune (fp16) | 14GB | ~56GB | 1x A100 80GB |
-| LoRA (fp16 base) | 14GB | ~18GB | 1x A100 40GB |
-| QLoRA (4-bit base) | 3.5GB | ~6GB | 1x RTX 3090 24GB |
+| 全量微调（fp16） | 14GB | ~56GB | 1x A100 80GB |
+| LoRA（fp16 基座） | 14GB | ~18GB | 1x A100 40GB |
+| QLoRA（4 位基座） | 3.5GB | ~6GB | 1x RTX 3090 24GB |
 
-QLoRA apporte trois contributions techniques:
+QLoRA a trois contributions techniques:
 
-**NF4 (Normal Float 4-bit)**Le NF4 place ses 16 niveaux de quantification aux quantiles d'une distribution normale standard. C'est une information théoriquement optimale pour les données normalement distribuées. Il perd moins d'informations que la quantification uniforme à 4 bits (INT4) ou la float4 standard.
+**NF4（正态浮点 4 位，Normal Float 4-bit）**Le pouvoir du réseau neural est un nouveau type de données conçu pour le poids des réseaux de neurones. Le pouvoir du réseau neural est un élément majeur de la répartition normale.
 
-**Double quantization**Les constantes de quantification elles-mêmes prennent la mémoire. Chaque bloc de 64 poids a besoin d'un facteur d'échelle fp32 (4 octets). Pour un modèle 7B, c'est un supplément de 0,4 GB. La double quantification quantifie ces constantes à fp8, réduisant le coût général à 0,1 GB. Petit mais il s'additionne.
+**双重量化（Double quantization）**Le modèle de la double pondération est donc extra-occupation de 0,4 Go. La double pondération va quantifier ces constantes en fp8, la mise en vente est réduite à 0,1 Go.
 
-**Paged optimizers**Les optimistes de pages utilisent la mémoire unifiée de NVIDIA pour automatiquement rediriger les états d'optimisation vers la RAM du processeur lorsque la mémoire du GPU est épuisée et les rediriger au besoin. Cela empêche les pannes OOM au prix d'un certain débit.
+**分页优化器（Paged optimizers）**L'optimisation de la page peut dépasser la GPU 显存. L'optimisation de la page peut utiliser NVIDIA 统一内存, automatiquement transférer l'optimisation de la page à la RAM du processeur, nécessitant une réinstallation.
 
-### La question de la qualité
+### 质量问题 (la question de la qualité)
 
-La réduction des paramètres ou la quantification de la base nuisent-elles à la qualité?
+減量化基座会损害质量?多篇论文的结果如下:
 
-| Method | MMLU (5-shot) | MT-Bench | HumanEval |
+| 方法 | MMLU（5 样本） | MT-Bench | HumanEval |
 |--------|--------------|----------|-----------|
-| Full fine-tune (Llama 2 7B) | 48.3 | 6.72 | 14.6 |
+| 全量微调（Llama 2 7B） | 48.3 | 6.72 | 14.6 |
 | LoRA r=16 | 47.9 | 6.68 | 14.0 |
 | QLoRA r=16 (NF4) | 47.5 | 6.61 | 13.4 |
 | QLoRA r=64 (NF4) | 48.1 | 6.70 | 14.2 |
 
-Le LoRA à r=16 est à moins de 1% de la réglage fine complète sur la plupart des critères de référence.
+$r=16$Le LORA de la plupart des bases de données diffère de 1% par rapport à la totalité des modèles.$r=16$Le QLoRA perd pas plus d'un centime.$r=64$Le QLoRA  fondamentale 追平全量微调, tout en réduisant 90% de la prise en charge du stockage ⋅
 
-### Coûts réels
+###  coûts réels
 
-Llama 3 8B à régler sur 50 000 exemplaires (3 époques):
+Dans 50 000 échantillons, il y a trois séries:
 
-| Method | GPU | Time | Cost |
+| 方法 | GPU | 时间 | 成本 |
 |--------|-----|------|------|
-| Full fine-tune | 2x A100 80GB | 8 hours | ~$32 |
-| LoRA r=16 | 1x A100 40GB | 4 hours | ~$8 |
-| QLoRA r=16 | 1x RTX 4090 24GB | 6 hours | ~$5 |
-| QLoRA r=16 (Unsloth) | 1x RTX 4090 24GB | 2.5 hours | ~$2 |
-| QLoRA r=16 | 1x T4 16GB | 12 hours | ~$4 |
+| 全量微调 | 2x A100 80GB | 8 小时 | ~$32 |
+| LoRA r=16 | 1x A100 40GB | 4 小时 | ~$8 |
+| QLoRA r=16 | 1x RTX 4090 24GB | 6 小时 | ~$5 |
+| QLoRA r=16（Unsloth） | 1x RTX 4090 24GB | 2.5 小时 | ~$2 |
+| QLoRA r=16 | 1x T4 16GB | 12 小时 | ~$4 |
 
-C'est pourquoi la communauté de réglage des poids ouverts a explosé en 2023 et pourquoi chaque cadre de formation inférieur à celui-ci expédie QLoRA par défaut en 2026.
+Le coût de QLoRA au-dessus du GPU de niveau de consommation est inférieur à celui d'un repas de midi. Cela explique pourquoi le secteur de l'ouverture des droits de l'homme a explosé en 2023, et explique également pourquoi chaque cadre d'entraînement ci-dessous fournit de manière implicite QLoRA en 2026.
 
-### La pile PEFT 2026
+### 2026 année PEFT 技术(La pile de PEFT 2026)
 
-| Framework | What it is | Pick when |
+| 框架 | 定义 | 选择时机 |
 |-----------|-----------|-----------|
-| **Hugging Face PEFT** | The canonical LoRA/QLoRA/DoRA/IA3 library | You want raw control and your training loop is already on `transformers.Trainer` |
-| **TRL** | HF's reinforcement-from-feedback trainers (SFT, DPO, GRPO, PPO, ORPO) | You need DPO/GRPO after SFT; built on top of PEFT |
-| **Unsloth** | Triton-kernel rewrite of the forward/backward pass | You want 2-5x speedup + half the VRAM with no accuracy loss; Llama/Mistral/Qwen family |
-| **Axolotl** | YAML-config wrapper over PEFT + TRL + DeepSpeed + Unsloth | You want reproducible, version-controlled training runs |
-| **LLaMA-Factory** | GUI/CLI/API over PEFT + TRL | You want zero-code fine-tuning; 100+ model families supported |
-| **torchtune** | Native PyTorch recipes, no `transformers` dep | You want minimal deps and your org already standardizes on PyTorch |
+| **Hugging Face PEFT** | 标准的 LoRA/QLoRA/DoRA/IA3 库 | 希望直接控制细节，且训练循环已使用 `transformers.Trainer` |
+| **TRL** | HF 基于反馈的强化训练器（SFT、DPO、GRPO、PPO、ORPO） | SFT 后还需要 DPO/GRPO；构建于 PEFT 之上 |
+| **Unsloth** | 以 Triton 内核重写前向/反向传播 | 希望速度提高 2-5 倍、显存减半且不损失准确率；适用 Llama/Mistral/Qwen 系列 |
+| **Axolotl** | PEFT + TRL + DeepSpeed + Unsloth 的 YAML 配置封装 | 需要可复现、受版本控制的训练运行 |
+| **LLaMA-Factory** | PEFT + TRL 之上的 GUI/CLI/API | 希望零代码微调；支持 100 多个模型系列 |
+| **torchtune** | 原生 PyTorch 配方，无 `transformers` 依赖 | 希望依赖最少，且组织已统一使用 PyTorch |
 
-Règle générale: utilisation de la recherche ou expérimentation ponctuelle → PEFT. Pipeline de production répétée → Axolotl avec noyaux Unsloth activés. Prototypage jetable → LLaMA-Factory.
+经验法则:研究或一次性实验 → PEFT──可重复的生产流水线── 启用 Unsloth 内核的 Axolotl──临时原型── LLaMA-Factory──
 
-### Les adaptateurs de fusion
+### 合并适配器(Adapters de fusion)
 
-Après l'entraînement, vous avez deux choses: le modèle de base gelé et un petit adaptateur LoRA (généralement 10 à 100 Mo).
+L'entraînement se déroule en deux parties: un modèle de base et un petit adaptateur LoRA (généralement 10 à 100 Mo).
 
-1. **Keep them separate**: Charger le modèle de base, charger l'adaptateur en haut. Swap adaptateurs pour différentes tâches. C'est ainsi que vous servez plusieurs variantes finement réglées d'un modèle de base.
+1. **保持分离**Pour différentes tâches, un modèle de base peut fournir plusieurs micro-modifications.
 
-2. **Merge them permanently**: Compute W' = W + (alpha/r) * BA et conserve le résultat en tant que nouveau modèle complet. Le modèle fusionné est de la même taille que l'original. Aucun débit d'inférence. Aucun adaptateur à gérer.
+2. **永久合并**: calcul $W' = W + (\alpha/r) \cdot BA$, la résultat est conservé pour un nouveau modèle complet.
 
-Pour effectuer plusieurs tâches (adaptateur de support client, adaptateur de code, adaptateur de traduction), gardez-les séparées.
+服务多个任务 (客服适配器、代码适配器、翻译适配器) 时保持分离;部署单一专用模型时合并──
 
-Techniques de fusion avancées pour combiner plusieurs adaptateurs:
+组合多个适配器的高级合并技术:
 
-- **TIES-Merging**(Yadav et coll. 2023): Trims paramètres de petite taille, résolve les conflits de signalisation, puis fusionne. Réduit l'interférence entre les adaptateurs.
-- **DARE**(Yu et coll. 2023): Il dépose aléatoirement les paramètres de l'adaptateur avant de fusionner et rééchelle le reste.
-- **Task arithmetic**L'ajout d'un adaptateur "code" et d'un adaptateur "mathématique" produit souvent un modèle bon pour les deux.
+- **TIES-Merging**(Yadav et similaire, 2023): réduire la valeur de la taille des paramètres, résoudre les conflits, réunir, réduire les perturbations entre les adaptateurs.
+- **DARE**(Yu 等,2023): le résultat de la capacité de rassemblement est de la bonne volonté des gens.
+- **任务算术（Task arithmetic）**En plus de la taille du modèle, les deux sont très bons.
 
-### Quand ne pas régler
+### 何时不应微调(Quand pas à la réglage fine)
 
-Le réglage est la troisième option, pas la première.
+La petite modification est la troisième option, et non la première.
 
-**First: prompt engineering.**Écrivez une meilleure mise à jour du système. Ajoutez quelques exemples. Utilisez la chaîne de pensée. Cela ne coûte rien et prend des minutes. Si la mise à jour vous obtient 80% du chemin, vous n'avez probablement pas besoin de régler.
+**第一：提示词工程（prompt engineering）。**写更好的系统提示词,添加少样本示例,使用思维链──这不花钱,几分钟就能完成──如果提示词已经满足80%的需求,你很可能不需要微调──
 
-**Second: RAG.**Si le modèle a besoin de connaître vos données spécifiques (documents, base de connaissances, catalogue de produits), la récupération est moins chère et plus maîtrisable que la mise en poids.
+**第二：检索增强生成（RAG）。**Si le modèle a besoin de connaître vos données spécifiques, le processus de recherche est plus facile à maintenir.
 
-**Third: fine-tuning.**Utilisez ceci lorsque vous avez besoin du modèle pour adopter un style, un format ou un motif de raisonnement spécifique qui ne peuvent pas être atteints par la demande. Lorsque vous avez besoin d'une sortie structurée cohérente. Lorsque vous devez distiller un modèle plus grand en un modèle plus petit. Lorsque la latence est importante et que vous ne pouvez pas vous permettre les jetons supplémentaires à partir de quelques coups de demande.
+**第三：微调（fine-tuning）。**Lorsque vous avez besoin de modèles pour utiliser des formules ou des formules spécifiques, vous ne pouvez pas les utiliser; lorsque vous avez besoin de modèles structurés pour les utiliser; lorsque vous avez besoin de petits modèles pour les utiliser; lorsque vous avez besoin de petits modèles pour les utiliser; lorsque vous avez besoin de petits modèles pour les utiliser; lorsque vous avez besoin de petits modèles pour les utiliser; lorsque vous avez besoin de petits modèles pour les utiliser; lorsque vous avez besoin de petits modèles pour les utiliser; lorsque vous avez besoin de petits modèles pour les utiliser; lorsque vous avez besoin de petits modèles pour les utiliser; lorsque vous ne pouvez pas supporter de petits modèles de formules ou de formules supplémentaires pour les utiliser; lorsque vous avez besoin de petits modèles pour les utiliser; lorsque vous avez besoin de petits modèles pour les utiliser; lorsque vous ne pouvez pas supporter de petits modèles pour les utiliser.
 
 ```mermaid
 graph TD
-    Start["Need better model behavior?"] --> PE["Try prompt engineering"]
-    PE -->|"Works"| Done["Ship it"]
-    PE -->|"Not enough"| RAG["Need external knowledge?"]
-    RAG -->|"Yes"| RAGBuild["Build RAG pipeline"]
-    RAG -->|"No, need style/format change"| FT["Fine-tune with LoRA/QLoRA"]
-    RAGBuild -->|"Works"| Done
-    RAGBuild -->|"Also need style change"| FT
+    Start["需要改善模型行为？"] --> PE["尝试提示词工程"]
+    PE -->|"有效"| Done["交付"]
+    PE -->|"还不够"| RAG["需要外部知识？"]
+    RAG -->|"是"| RAGBuild["构建 RAG 流水线"]
+    RAG -->|"否，需要改变风格/格式"| FT["使用 LoRA/QLoRA 微调"]
+    RAGBuild -->|"有效"| Done
+    RAGBuild -->|"还需要改变风格"| FT
     FT --> Done
 
     style Start fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -222,11 +222,11 @@ graph TD
 lora-params
 ```
 
-## Faites-le
+## 动手构建(Cachez-le)
 
-Nous mettons en œuvre LoRA à partir de zéro dans PyTorch pur. Pas de bibliothèques. Pas de magie. Vous construirez la couche LoRA, l'injectez dans un modèle, l'entraînez, et fusionnez les poids.
+Nous utilisons PyTorch pur de zéro pour réaliser LoRA, sans dépendre des réserves supplémentaires, ni de la magie. Vous construirez la couche LoRA, en injecterez le modèle, le modèle d'entraînement, le redépenser.
 
-### Étape 1: L'épaisseur de la LORA
+### 第 1 步: LORA 层 (La couche de la LORA)
 
 ```python
 import torch
@@ -247,9 +247,9 @@ class LoRALayer(nn.Module):
         return (x @ self.A @ self.B) * self.scaling
 ```
 
-A est initialisé avec des valeurs aléatoires à l'échelle. B est initialisé à zéro. Le produit BA commence à zéro, donc le modèle commence avec son comportement original.
+Une utilisation de la valeur de l'aspect B est initiée à zéro.
 
-### Étape 2: Layer linéaire enveloppé en LoRA
+### 第 2 步:LoRA 包装的线性层(LoRA-Wrapped Linear Layer)
 
 ```python
 class LinearWithLoRA(nn.Module):
@@ -267,9 +267,9 @@ class LinearWithLoRA(nn.Module):
         return self.linear(x) + self.lora(x)
 ```
 
-La couche linéaire originale est gelée. Seuls les paramètres LoRA (A et B) sont entraînables.
+Le niveau de formation est de base, seulement le niveau de formation est de base.
 
-### Étape 3: Injecter du LoRA dans un modèle
+### 第 3 步:向模型注入 LoRA (Injecter le LoRA dans un modèle)
 
 ```python
 def inject_lora(model, target_modules, rank=8, alpha=16):
@@ -289,9 +289,9 @@ def inject_lora(model, target_modules, rank=8, alpha=16):
     return lora_layers
 ```
 
-Tout d'abord, congélez tous les paramètres du modèle, puis marchez sur l'arbre du modèle, trouvez des couches linéaires correspondant à vos noms cibles et remplacez-les par des versions enveloppées de LoRA. Les matrices LoRA A et B sont les seuls paramètres entraînables dans l'ensemble du modèle.
+Avant de terminer chaque paramètre du modèle, recommencez à travers le modèle, trouvez le nom correspondant à l'objectif de la couche de ligne, remplacer par la version de l'emballage LoRA.
 
-### Étape 4: Compte des paramètres
+### 第 4 步: statistiques paramètres de comptage)
 
 ```python
 def count_parameters(model):
@@ -306,7 +306,7 @@ def count_parameters(model):
     }
 ```
 
-### Étape 5: Réunir les poids
+### 第 5 步:合并回权重(Merge Poids à la suite)
 
 ```python
 def merge_lora_weights(model):
@@ -326,9 +326,9 @@ def merge_lora_weights(model):
             setattr(parent, child_name, module.linear)
 ```
 
-Après la fusion, les couches LoRA sont perdues. le modèle est de la même taille que l'original avec l'adaptation cuite dans les poids.
+合并后 LoRA 层消失,适配已融入权重,模型大小与原来相同,没有推理开销──
 
-### Étape 6: Quantification QLoRA simulée
+### 第 6 步:模拟 QLoRA 量化(Simulation du QLoRA quantification)
 
 ```python
 def quantize_to_nf4(tensor, block_size=64):
@@ -343,9 +343,9 @@ def dequantize_from_nf4(quantized, scales, original_shape):
     return dequantized.reshape(original_shape)
 ```
 
-Il simule la quantification à 4 bits en cartographiant les poids en 16 niveaux distincts dans des blocs de 64.
+Ce procédé permettra de cartographier 64 poids par groupe à 16 niveaux de séparation pour simuler la quantification à 4 bits.
 
-### Étape 7: La formation
+### 第7 步: cycle de formation
 
 ```python
 def train_lora(model, data, epochs=5, lr=1e-3, batch_size=4):
@@ -381,7 +381,7 @@ def train_lora(model, data, epochs=5, lr=1e-3, batch_size=4):
     return losses
 ```
 
-### Étape 8: Démo complète
+### 第 8 步:完整演示(Préparation complète)
 
 ```python
 def demo():
@@ -425,11 +425,11 @@ def demo():
     }
 ```
 
-La démo crée un petit modèle, injecte le LoRA en deux couches, l'entraîne et regroupe les poids. Le nombre de paramètres passe de plein entraînement à ~1% entraînement pendant la formation LoRA, puis revient à l'architecture originale après la fusion.
+演示 Créer un petit modèle, insérer dans les deux niveaux LoRA, entraîner le poids après le train combiné et revenir à la fois.
 
-## Utilisez-le
+## 实际使用(Use It)
 
-Avec l'écosystème Hugging Face, LoRA sur un modèle réel prend environ 20 lignes:
+借助 Hugging Face 生态, appliqué sur le modèle réel LoRA 约需 20 行代码:
 
 ```python
 from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -450,7 +450,7 @@ model = get_peft_model(model, lora_config)
 model.print_trainable_parameters()
 ```
 
-Pour QLoRA, ajoutez la quantification des bits et des bytes:
+ Pour QLoRA, ajouter des bits et desbytes 量化:
 
 ```python
 from transformers import BitsAndBytesConfig
@@ -471,9 +471,9 @@ model = AutoModelForCausalLM.from_pretrained(
 model = get_peft_model(model, lora_config)
 ```
 
-C'est tout. La même boucle d'entraînement, le même pipeline de données. Le modèle de base vit maintenant en 4 bits, les adaptateurs LoRA s'entraînent en fp16, et tout se passe en 6 Go.
+C'est ainsi que le modèle de base est maintenant utilisé pour le stockage de 4 bits, LoRA  Adapter à fp16  entraînement, entièrement configurable en 6 Go   Big Storage 
 
-Pour l' entraînement avec le coach de visage en étreignant:
+Utilisation de l'entraîneur de visage en étreinte
 
 ```python
 from transformers import TrainingArguments, Trainer
@@ -504,48 +504,48 @@ trainer.train()
 model.save_pretrained("./lora-adapter")
 ```
 
-L'adaptateur enregistré est de 10 à 100 Mo. Le modèle de base reste intact. Vous pouvez partager les adaptateurs sur le Hub Face Hugging sans redistribuer le modèle complet.
+保存的适配器大小为10-100MB,基座模型不变──你可以在 Hugging Face Hub 分享适配器,无需重新分发完整模型──
 
-## La faire partir
+## 交付产物(Envoyez-le)
 
-Cette leçon donne:
-- `outputs/prompt-lora-advisor.md`-- une requête qui vous aide à décider du classement LoRA, des modules cibles et des hyperparametres pour votre tâche spécifique
-- `outputs/skill-fine-tuning-guide.md`- une compétence qui enseigne aux agents l'arbre de décision pour quand et comment affiner
+Le programme de formation
+- `outputs/prompt-lora-advisor.md`: vous aider à décider de la tâche spécifique LoRA 秩、目标模块及超参数的提示词。
+- `outputs/skill-fine-tuning-guide.md`Le savoir-faire de la formation est le plus important dans la formation des personnes intelligentes.
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Rank ablation study.**Exécutez la démo avec les rangs 2, 4, 8, 16, 32 et 64. Plot final perte vs rang. Trouver le point de rendement diminuant où doubler le rang ne réduit plus la perte de moitié. Pour une simple tâche de classification sur les caractéristiques 256-dim, cela devrait être autour de r = 8-16.
+1. **秩消融研究（Rank ablation study）。**Les résultats de la recherche de la position de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de la division de division de la division de la division de division de la division de division de la division de la division de division de division de la division de division de division de la division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division de division
 
-2. **Target module comparison.**Modifiez inject_lora pour cibler uniquement la couche "0", uniquement la couche "2", uniquement la couche "4", et les trois. Exercez chaque variante pendant 20 époques. Comparer la vitesse de convergence et la perte finale. Cela reflète la décision réelle de cibler q_proj vs v_proj vs toutes les couches linéaires.
+2. **目标模块比较（Target module comparison）。** Modifier l'injection_lora, séparément seulement pour le niveau "0" 、 seulement pour le niveau "2" 、 seulement pour le niveau "4" ainsi que pour les trois niveaux ∞.
 
-3. **Quantization error analysis.**Prenez les matrices de poids du modèle formé avant et après quantize_to_nf4 / dequantize_from_nf4. Computez l'erreur carrée moyenne, l'erreur maximale absolue et la corrélation entre les poids originaux et reconstitués.
+3. **量化误差分析（Quantization error analysis）。**获取训练后模型在量化_to_nf4 / dequantize_from_nf4 前后的权重矩阵,计算平均差、最大绝对差以及原始与重建权重的相关性──尝试 block_size 为 32、64、128、256──
 
-4. **Multi-adapter serving.**Prenez deux adaptateurs LoRA sur différents sous-ensembles de données (même indices contre indices imparts). Salvez les deux adaptateurs. Chargez le modèle de base une fois, puis changez les adaptateurs et vérifiez que chacun produit des sorties différentes sur la même entrée. C'est ainsi que les systèmes de production servent plusieurs modèles finement réglés à partir d'une base.
+4. **多适配器服务（Multi-adapter serving）。**Dans différents ensembles de données (index par nombre et index par nombre) entraînent deux LoRA 适配器并保存── seulement charger une seule fois le modèle de base, puis changer l'adaptateur, vérifier que les deux génèrent des sorties différentes à la même entrée── le système de production est de cette façon de fournir plusieurs modèles de micro-réglage à un seul base──
 
-5. **Merge vs. unmerged inference.**Comparez la sortie du modèle LoRA avant et après les poids de merge_lora sur les mêmes entrées 100. Vérifiez que les sorties sont identiques (dans la tolérance à point flottant de 1e-5).
+5. **合并与未合并推理（Merge vs. unmerged inference）。**Pour les mêmes 100 entrées, comparer LoRA 模型在 merge_lora_weights 前后的输出,验证它们一致(浮点容差 1e-5内) ・・・再测试两者推理速度:合并后应略快,因为只需要一次矩阵乘法,而不是两次──
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| LoRA | "Efficient fine-tuning" | Low-Rank Adaptation: freeze base weights, train two small matrices A and B whose product approximates the full weight update |
-| QLoRA | "Fine-tune on a laptop" | Quantized LoRA: load the base model in 4-bit NF4, train LoRA adapters in fp16 on top, enabling 7B fine-tuning in 6GB VRAM |
-| Rank (r) | "How much the model can learn" | The inner dimension of the A and B matrices; controls expressiveness vs. parameter count |
-| Alpha | "LoRA learning rate" | Scaling factor applied to the LoRA output; alpha/r scales the adaptation's contribution to the final output |
-| NF4 | "4-bit quantization" | Normal Float 4: a 4-bit data type with quantization levels at normal distribution quantiles, optimal for neural network weights |
-| Adapter | "The small trained part" | The LoRA A and B matrices saved as a separate file (10-100MB), loadable on top of any copy of the base model |
-| Target modules | "Which layers to LoRA" | The specific linear layers (q_proj, v_proj, etc.) where LoRA adapters are injected |
-| Merging | "Bake it in" | Computing W + (alpha/r) * BA and replacing the original weight, eliminating the adapter overhead at inference |
-| Paged optimizers | "Don't OOM during training" | Offloading optimizer states (Adam momentum, variance) to CPU when GPU memory is exhausted |
-| Catastrophic forgetting | "Fine-tuning broke everything else" | When updating all weights causes the model to lose previously learned capabilities |
+| 低秩适配（LoRA） | “高效微调” | 冻结基座权重，训练两个小矩阵 A、B，其乘积近似完整权重更新 |
+| 量化 LoRA（QLoRA） | “在笔记本上微调” | 以 4 位 NF4 加载基座，在其上以 fp16 训练 LoRA 适配器，使 7B 微调可在 6GB 显存内完成 |
+| 秩（Rank，r） | “模型能学多少” | A、B 矩阵的内维度；控制表达能力与参数量的权衡 |
+| Alpha | “LoRA 学习率” | 应用于 LoRA 输出的缩放因子；$\alpha/r$ 缩放适配对最终输出的贡献 |
+| 正态浮点 4 位（NF4） | “4 位量化” | 量化级别位于正态分布分位点的 4 位数据类型，对神经网络权重最优 |
+| 适配器（Adapter） | “训练得到的小部分” | 独立保存为文件（10-100MB）的 LoRA A、B 矩阵，可加载到基座模型的任意副本上 |
+| 目标模块（Target modules） | “在哪些层使用 LoRA” | 注入 LoRA 适配器的特定线性层（q_proj、v_proj 等） |
+| 合并（Merging） | “融入进去” | 计算 $W + (\alpha/r) \cdot BA$ 并替换原始权重，消除推理时适配器开销 |
+| 分页优化器（Paged optimizers） | “训练别 OOM” | GPU 显存耗尽时，将优化器状态（Adam 动量、方差）卸载到 CPU |
+| 灾难性遗忘（Catastrophic forgetting） | “微调破坏了其他一切” | 更新全部权重导致模型失去先前学会的能力 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- Hu et coll., "LoRA: Adaptation à bas rang de modèles de langage de grande taille" (2021) -- le document original introduisant la méthode de décomposition à bas rang, testé sur GPT-3 175B avec un rang aussi bas que 4
-- Dettmers et coll., "QLoRA: Finetuning efficace des modèles de langage quantifié" (2023) -- introduit NF4, double quantification et optimisateurs page, permettant 65B de finetuning sur un seul GPU de 48 Go
-- Documentation de la bibliothèque PEFT (huggingface.co/docs/peft) - la bibliothèque standard pour les méthodes LoRA, QLoRA et autres méthodes efficaces en termes de paramètres dans l'écosystème Hugging Face
-- Yadav et coll., "TIES-Merging: résoudre les interférences lors de la fusion de modèles" (2023) -- techniques pour combiner plusieurs adaptateurs LoRA sans dégradation de qualité
-- [Rafailov et al., "Direct Preference Optimization: Your Language Model is Secretly a Reward Model" (NeurIPS 2023)](https://arxiv.org/abs/2305.18290)-- dérivation DPO; l'étape de réglage des préférences qui vient après la FTS, pas besoin de modèle de récompense.
-- [TRL documentation](https://huggingface.co/docs/trl/)-- référence officielle pour `SFTTrainer`- Je suis là .`DPOTrainer`- Je suis là .`KTOTrainer`, et la surface d'intégration avec PEFT/bitsandbytes/Unsloth.
-- [Unsloth documentation](https://docs.unsloth.ai/)-- les noyaux fusionnés qui doublent le débit de réglage fin et réduisent de moitié la mémoire; la couche de performance sous TRL.
-- [Axolotl documentation](https://axolotl-ai-cloud.github.io/axolotl/)-- Formateur multi-GPU SFT/DPO/QLoRA configuré par YAML; l'alternative de configuration en code aux scripts écrits à la main.
+- Hu 等,LoRA:大语言模型的低秩适配(LoRA: Adaptation de bas rang des grands modèles de langage)(2021): proposé un original thesis de la méthode de décomposition des faibles langues, en GPT-3 175B 上以低至4 的秩测试──
+- Dettmers 等,QLoRA:量化语言模型的高效微调(QLoRA: Efficient Finetuning of Quantized Language Models)(2023): introduction de NF4、双重量化、分页优化器, faire un seul张 48GB GPU qui peut être micro调 65B 模型──
+- L'équipe de recherche de la société de l'éducation et de la santé (PEFT 库文档(huggingface.co/docs/peft):Hugging Face 生态中 LoRA、QLoRA 及其他参数高效方法的标准库──
+- Yadav 等,TIES-Merger: resolver模型合并中的干扰(TIES-Merger: résoudre les interférences lors de la fusion des modèles)(2023):
+- [Rafailov 等，《直接偏好优化：你的语言模型其实是奖励模型（Direct Preference Optimization: Your Language Model is Secretly a Reward Model）》（NeurIPS 2023）](https://arxiv.org/abs/2305.18290)Le programme de formation est basé sur la formation professionnelle et la formation professionnelle.
+- [TRL 文档](https://huggingface.co/docs/trl/)- Le numéro de la liste:`SFTTrainer`- Je suis là.`DPOTrainer`- Je suis là.`KTOTrainer`及与 PEFT/bitsandbytes/Unsloth 集成接口的官方参考──
+- [Unsloth 文档](https://docs.unsloth.ai/)La capacité de production est réduite de 0,5% à 0,5% en fonction de la densité de production.
+- [Axolotl 文档](https://axolotl-ai-cloud.github.io/axolotl/):YAML 配置的多 GPU SFT/DPO/QLoRA 训练器;以配置即代码替代手写脚本──

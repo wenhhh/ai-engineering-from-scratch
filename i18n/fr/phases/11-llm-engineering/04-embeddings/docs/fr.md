@@ -1,229 +1,229 @@
-# Embeddings et représentations vectorielles
+# 嵌入与向量表示(Émbuées et représentations vectorielles)
 
-> Le texte est discrète. Les mathématiques sont continues. Chaque fois que vous demandez à un LLM de trouver des documents "semblables", de comparer des significations ou de chercher au-delà des mots clés, vous vous appuyez sur un pont entre ces deux mondes. Ce pont est un embed. Si vous ne comprenez pas les embed, vous ne comprenez pas l'IA moderne. Vous l'utilisez simplement.
+> Le texte est dispersé, la mathématique est continuelle. Chaque fois que vous demandez à un LLM de trouver des mots similaires à des documents, de comparer des significations ou de faire une recherche de mots clés, vous êtes tous dépendants du lien entre ces deux mondes. Ce pont est un emplacement.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 11, Lesson 01 (Prompt Engineering)
-**Time:** ~75 minutes
-**Related:**La phase 5 · 22 (Dep Dive Embedding Models) couvre la densité vs. la rareté vs. le multi-vecteur, la troncalisation de Matryoshka et la sélection de modèle par axe.
+**Prerequisites:** 阶段 11，第 01 课（提示词工程，Prompt Engineering）
+**Time:** ~75 分钟
+**相关课程（Related）:**阶段 5 · 22(深入嵌入模型,Embedding Models Deep Dive)介绍密、稀疏与多向量的对比、套娃截断(Matryoshka truncation) 和根据各评估维度选模型。本课聚焦生产流水线(向量数据库、HNSW、相似度数学)。选择模型前请阅读阶段 5 · 22。
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Générer des emblèmes de texte à l'aide de fournisseurs d'API et de modèles open source, et calculer la similitude cosine entre eux
-- Expliquez pourquoi les emblèmes résolvent le problème de l'incohérence du vocabulaire que la recherche de mots clés ne peut pas gérer.
-- Construire un index de recherche sémantique qui récupère les documents par signification plutôt que par correspondance exacte des mots clés
-- Évaluer la qualité de l'intégration à l'aide de critères de récupération (precision@k, rappeler) et choisir le bon modèle d'intégration pour votre tâche
+- Utilisation API provider et modèle open source générer texte emplacement,并计算 emplacement entre les équations de résonance
+- 解释嵌入为什么能解决关键词搜索无法处理的词汇不匹配问题
+- 构建按含义检索文档、而不是按精确关键词匹配的语义搜索(Récherche sémantique) Indice
+- Utilisation de la méthode de recherche et de recherche
 
-## Le problème
+## 问题(Le problème)
 
-Vous avez 10 000 billets de support. Un client écrit " mon paiement n'a pas été effectué. " Vous devez trouver des billets similaires dans le passé. La recherche de mots clés trouve des billets contenant " paiement " et " n'a pas été effectué. " Il manque " transaction échouée, " " charge a été refusée, " et " erreur de facturation. " Ces billets décrivent exactement le même problème avec des mots complètement différents.
+Vous avez 10 000 张支持工单──客户写道我的付款没有成功──你需要搜索类似历史工单──关键词搜索能找到含付款和没成功的工单,却漏掉交易失败扣款被拒和账单错误──这些工单使用完全不同的词来描述同一个问题──
 
-C'est le problème du déséquilibre vocabulaire. Le langage humain a des dizaines de façons de dire la même chose. La recherche de mots clés traite chaque mot comme un symbole indépendant sans signification. Il ne peut pas savoir que "récluse" et "ne pas passé" se réfèrent au même concept.
+C'est le problème du mot non correspondant. Il existe plusieurs façons d'exprimer la même chose.
 
-Vous avez besoin d'une représentation du texte où la signification, et non l'orthographe, détermine la similitude. Vous avez besoin d'un moyen de placer "mon paiement n'a pas été effectué" et "la transaction a été refusée" proches ensemble dans un espace mathématique, tout en repoussant "mon paiement est arrivé à temps" loin malgré le partage du mot "paiement".
+Vous avez besoin d'un texte qui décide de la similitude par le sens et non par l'écriture. Vous avez besoin, dans un espace mathématique, de mes paiements non réussis et de mes transactions refusées, tout en faisant avancer mes paiements par temps, même si ils partagent les mêmes termes.
 
-Cette représentation est une incubation.
+C'est une forme de mise en place.
 
-## Le concept
+## 概念(Le concept)
 
-### Qu'est- ce qu'une implantation?
+### Qu'est-ce qu'un intégré ?
 
-Une intégration est un vecteur dense de nombres à points flottants qui représente la signification du texte. Le mot "dense" compte - chaque dimension porte des informations, contrairement aux représentations rares (sacs de mots, TF-IDF) où la plupart des dimensions sont zéro.
+嵌入是表示文本含义的浮点数密向量(Dense vector) 密很重要: chaque dimension porte des informations, différente de la plupart des dimensions pour le zéro
 
-"Le chat s'est assis sur le tapis" devient quelque chose comme`[0.023, -0.041, 0.087, ..., 0.012]`- une liste de 768 à 3072 numéros selon le modèle. Ces numéros codent la signification. Vous ne les inspectez jamais directement. Vous les comparez.
+Le chat est assis sur son fils.`[0.023, -0.041, 0.087, ..., 0.012]`Les chiffres sont composés de 768 à 3072 chiffres.
 
-### La percée de Word2Vec
+### Le mot2Vec de rupture
 
-En 2013, Tomas Mikolov et ses collègues de Google ont publié Word2Vec. L'idée principale: entraîner un réseau neural à prédire un mot de ses voisins (ou des voisins d'un mot), et les poids de couches cachées deviennent des représentations vectorielles significatives.
+En 2013, Thomas Mikolov de Google et ses collègues publient Word2Vec。
 
-Le résultat célèbre:
+著名的结果是:
 
 ```
 king - man + woman = queen
 ```
 
-L'arithmétique vectorielle sur les emblèmes de mots capture les relations sémantiques. La direction de "homme" à "femme" est à peu près la même que la direction de "roi" à "reine".
+Le développement de la science est un processus de recherche qui permet de comprendre les relations entre hommes et femmes.
 
-Word2Vec a produit des vecteurs 300 dimensions. Chaque mot a obtenu un vecteur indépendamment du contexte. "Banque" dans "banque de la rivière" et "compte bancaire" avaient la même intégration. Cette limitation a conduit à la prochaine décennie de recherche.
+Le terme "Vec" est utilisé pour désigner les banques de la même taille que les banques de la même taille.
 
-### De la parole à la phrase
+### Du mot à la phrase (de la phrase aux phrases)
 
-Les emblèmes de mots représentent des jetons uniques. Les systèmes de production doivent intégrer des phrases entières, des paragraphes ou des documents.
+Le système de production doit intégrer l'ensemble des phrases, des paragraphes ou des documents, et il existe quatre méthodes:
 
-**Averaging**Prenez la moyenne de tous les vecteurs de mots dans la phrase. Cheap, perçu, étonnamment décent pour le texte court. Perde entièrement l'ordre des mots -- " chien mord l'homme " et " homme mord le chien " obtiennent les mêmes emblèmes.
+**取平均（Averaging）**Pour les mots, tous les mots ont une valeur moyenne. Le coût est faible.
 
-**CLS token**: les modèles transformateurs (BERT, 2018) produisent un emballement de jeton [CLS] spécial qui représente l'ensemble de l'entrée.
+**CLS 词元（CLS token）**:Transformer 模型(BERT,2018)输出特殊 [CLS] 词元嵌入, utilisé pour représenter l'ensemble de l'entrée── il est préférable de prendre en moyenne, mais l'objectif de l'entraînement de [CLS] 词元是下一句预测,而不是相似度──
 
-**Contrastive learning**Le modèle de réinitialisation de la carte de réinitialisation est un modèle de réinitialisation de la carte de réinitialisation de la carte de réinitialisation de la carte de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation de réinitialisation.
+**对比学习（Contrastive learning）**Reimers et Gurevych (2019) adoptent cette méthode, devenant la base du modèle moderne de mise en place.
 
-**Instruction-tuned embeddings**: la dernière approche. Les modèles comme E5 et GTE acceptent un préfixe de tâche ("search_query:", "search_document:") qui indique au modèle quel type d'intégration à produire.
+**指令微调嵌入（Instruction-tuned embeddings）**: le dernier moyen. E5、GTE 等模型接收任务前(search_query:、search_document:), dites au modèle quels types de placements il faut générer, pour qu'un modèle puisse servir plusieurs tâches。
 
 ```mermaid
 graph LR
     subgraph "2013: Word2Vec"
-        W1["king"] --> V1["[0.2, -0.1, ...]"]
-        W2["queen"] --> V2["[0.3, -0.2, ...]"]
+        W1["国王（king）"] --> V1["[0.2, -0.1, ...]"]
+        W2["女王（queen）"] --> V2["[0.3, -0.2, ...]"]
     end
 
     subgraph "2019: Sentence-BERT"
-        S1["How do I reset my password?"] --> E1["[0.04, 0.12, ...]"]
-        S2["I need to change my password"] --> E2["[0.05, 0.11, ...]"]
+        S1["如何重置密码？"] --> E1["[0.04, 0.12, ...]"]
+        S2["我需要修改密码"] --> E2["[0.05, 0.11, ...]"]
     end
 
-    subgraph "2024: Instruction-Tuned"
-        I1["search_query: password reset"] --> T1["[0.08, 0.09, ...]"]
-        I2["search_document: To reset your password, click..."] --> T2["[0.07, 0.10, ...]"]
+    subgraph "2024：指令微调（Instruction-Tuned）"
+        I1["search_query: 密码重置"] --> T1["[0.08, 0.09, ...]"]
+        I2["search_document: 要重置密码，请点击……"] --> T2["[0.07, 0.10, ...]"]
     end
 ```
 
 ### Modèles modernes d'intégration
 
-Le marché s'est établi sur une poignée d'options de production (notes MTEB au début de 2026, MTEB v2):
+Le marché a formé quelques catégories de production choisies (MTEB v2) jusqu'au début de l'année 2026:
 
-| Model | Provider | Dimensions | MTEB | Context | Cost / 1M tokens |
+| 模型 | 提供商 | 维度 | MTEB | 上下文 | 每 1M 词元成本 |
 |-------|----------|-----------|------|---------|------------------|
-| Gemini Embedding 2 | Google | 3072 (Matryoshka) | 67.7 (retrieval) | 8192 | $0.15 |
-| embed-v4 | Cohere | 1024 (Matryoshka) | 65.2 | 128K | $0.12 |
-| voyage-4 | Voyage AI | 1024/2048 (Matryoshka) | 66.8 | 32K | $0.12 |
-| text-embedding-3-large | OpenAI | 3072 (Matryoshka) | 64.6 | 8192 | $0.13 |
-| text-embedding-3-small | OpenAI | 1536 (Matryoshka) | 62.3 | 8192 | $0.02 |
-| BGE-M3 | BAAI | 1024 (dense+sparse+ColBERT) | 63.0 multilingual | 8192 | Open-weight |
-| Qwen3-Embedding | Alibaba | 4096 (Matryoshka) | 66.9 | 32K | Open-weight |
-| Nomic-embed-v2 | Nomic | 768 (Matryoshka) | 63.1 | 8192 | Open-weight |
+| Gemini Embedding 2 | Google | 3072（套娃，Matryoshka） | 67.7（检索） | 8192 | $0.15 |
+| embed-v4 | Cohere | 1024（套娃） | 65.2 | 128K | $0.12 |
+| voyage-4 | Voyage AI | 1024/2048（套娃） | 66.8 | 32K | $0.12 |
+| text-embedding-3-large | OpenAI | 3072（套娃） | 64.6 | 8192 | $0.13 |
+| text-embedding-3-small | OpenAI | 1536（套娃） | 62.3 | 8192 | $0.02 |
+| BGE-M3 | BAAI | 1024（稠密+稀疏+ColBERT） | 63.0 多语言 | 8192 | 开放权重 |
+| Qwen3-Embedding | Alibaba | 4096（套娃） | 66.9 | 32K | 开放权重 |
+| Nomic-embed-v2 | Nomic | 768（套娃） | 63.1 | 8192 | 开放权重 |
 
-MTEB (Massive Text Embedding Benchmark) v2 couvre plus de 100 tâches sur la récupération, la classification, le regroupement, le ré-rangement et la résumé. Plus haut c'est mieux. D'ici 2026, les modèles à poids ouvert (Qwen3-Embedding, BGE-M3) correspondent ou battent les modèles à hébergement fermé sur la plupart des axes. Gemini Embedding 2 est le premier à être récupéré; Voyage/Cohere est le premier à être récupéré dans des domaines spécifiques (finance, droit, code). Toujours évaluer vos propres questions avant de s'engager.
+Les résultats de l'étude ont été obtenus en raison de la présence de la population de l'entreprise dans le monde entier. Les résultats de l'étude ont été obtenus en raison de la présence de la population de l'entreprise dans le monde entier.
 
-### Mesures de similitude
+### S'il y a des différences entre les deux types de données, il est possible de les calculer en fonction de la taille de la valeur de la valeur de la valeur.
 
-Compte tenu de deux vecteurs intégrés, trois façons de mesurer leur similitude:
+détablir deux dimensions de l'intégration, trois façons de mesurer la similarité:
 
-**Cosine similarity**Le cossin est l'angle entre deux vecteurs. Il va de -1 (opposé) à 1 (direction identique). Ignore la magnitude - une phrase de 10 mots et un document de 500 mots peuvent obtenir 1,0 si ils pointent dans la même direction. C'est la valeur par défaut pour 90% des cas d'utilisation.
+**余弦相似度（Cosine similarity）**Il est également possible de trouver une résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de résolution de la résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de rés
 
-```
-cosine_sim(a, b) = dot(a, b) / (||a|| * ||b||)
-```
-
-**Dot product**Le produit intérieur brut de deux vecteurs. Identique à la similitude cosine lorsque les vecteurs sont normalisés (longueur d'unité). Plus rapide à calculer.
-
-```
-dot(a, b) = sum(a_i * b_i)
+```math
+\mathop{\mathrm{cosine\_sim}}(a, b) = \frac{\mathop{\mathrm{dot}}(a, b)}{\lVert a \rVert \cdot \lVert b \rVert}
 ```
 
-**Euclidean (L2) distance**: distance en ligne droite dans l'espace vectoriel. Plus petit = plus similaire. sensible aux différences de magnitude. Utilisez lorsque la position absolue dans l'espace est importante, pas seulement la direction.
+**点积（Dot product）**Après le même classement, il est égal à la similitude des deux étoiles, et calculé plus rapidement.
 
+```math
+\mathop{\mathrm{dot}}(a, b) = \sum_i a_i b_i
 ```
-L2(a, b) = sqrt(sum((a_i - b_i)^2))
+
+**欧氏距离（Euclidean distance，L2）**: la distance de ligne directe dans l'espace de dimension.
+
+```math
+\mathop{\mathrm{L2}}(a, b) = \sqrt{\sum_i (a_i - b_i)^2}
 ```
 
-Quand utiliser lequel:
+Pour chaque occasion:
 
-| Metric | Use when | Avoid when |
+| 指标 | 适用情况 | 应避免的情况 |
 |--------|----------|------------|
-| Cosine similarity | Comparing texts of different lengths; most retrieval tasks | Magnitude carries information |
-| Dot product | Embeddings are already normalized; maximum speed | Vectors have varying magnitudes |
-| Euclidean distance | Clustering; spatial nearest-neighbor problems | Comparing documents of wildly different lengths |
+| 余弦相似度 | 比较不同长度文本；多数检索任务 | 模长携带信息 |
+| 点积 | 嵌入已归一化；追求最大速度 | 向量模长不同 |
+| 欧氏距离 | 聚类；空间最近邻问题 | 比较长度悬殊的文档 |
 
-### Les bases de données vectorielles et HNSW
+### 向量数据库与 HNSW(Databases de vecteurs et HNSW)
 
-Une recherche de similitude brute-force compare la requête à chaque vecteur stocké. À 1 million de vecteurs avec 1536 dimensions, c'est 1,5 milliard d'opérations de multiplication-ajout par requête. Trop lent.
+暴力相似度搜索 (Brut-force similarity search) sera une comparaison entre chaque volume de stockage et le volume de stockage.
 
-Les bases de données vectorielles résolvent cela avec des algorithmes Approximate Nearest Neighbor (ANN). L'algorithme dominant est HNSW (Hiérarchique Navigable Small World):
+À l'aide de la base de données de proximité proche du voisinage (ANN)
 
-1. Construire un graphique multi-couches de vecteurs
-2. Les couches supérieures sont rares - des connexions à longue distance entre des amas éloignés
-3. Les couches inférieures sont denses - des connexions fines entre vecteurs proches
-4. La recherche commence à la couche supérieure, en descendant avidement pour affiner
-5. Retourne des résultats approximatifs de top-k en temps O(log n) au lieu d'O(n)
+1.  diagramme à plusieurs couches de la construction
+2. Rares, à long terme, entre les deux parties
+3. La couche inférieure est étroite, établissant une connexion de petite taille entre les volumes voisins.
+4. La recherche commence par le haut, le cœur descend et s'étend progressivement.
+5. É$O(\log n)$Il n'y a pas de$O(n)$Le temps de retour approximatif
 
-HNSW négocie une petite perte de précision (généralement 95-99% de rappel) pour des gains de vitesse massifs.
+Le taux de récupération est généralement de 95 à 99%, en échange d'une augmentation de la vitesse. Pour les milliards de volumes, la recherche violente prend quelques secondes, le HNSW seulement quelques millisecondes.
 
 ```mermaid
 graph TD
-    subgraph "HNSW Layers"
-        L2["Layer 2 (sparse)"] -->|"long jumps"| L1["Layer 1 (medium)"]
-        L1 -->|"shorter jumps"| L0["Layer 0 (dense, all vectors)"]
+    subgraph "HNSW 层级（HNSW Layers）"
+        L2["第 2 层（稀疏）"] -->|"长距离跳转"| L1["第 1 层（中等密度）"]
+        L1 -->|"较短距离跳转"| L0["第 0 层（稠密，全部向量）"]
     end
 
-    Q["Query vector"] -->|"enter at top"| L2
-    L0 -->|"nearest neighbors"| R["Top-k results"]
+    Q["查询向量"] -->|"从顶层进入"| L2
+    L0 -->|"最近邻"| R["Top-k 结果"]
 ```
 
-Options de production:
+生产环境选择:
 
-| Database | Type | Best for | Max scale |
+| 数据库 | 类型 | 最适合 | 最大规模 |
 |----------|------|----------|-----------|
-| Pinecone | Managed SaaS | Zero-ops production | Billions |
-| Weaviate | Open source | Self-hosted, hybrid search | 100M+ |
-| Qdrant | Open source | High performance, filtering | 100M+ |
-| ChromaDB | Embedded | Prototyping, local dev | 1M |
-| pgvector | Postgres extension | Already using Postgres | 10M |
-| FAISS | Library | In-process, research | 1B+ |
+| Pinecone | 托管 SaaS | 零运维生产 | 数十亿 |
+| Weaviate | 开源 | 自托管、混合搜索 | 100M+ |
+| Qdrant | 开源 | 高性能、过滤 | 100M+ |
+| ChromaDB | 嵌入式 | 原型、本地开发 | 1M |
+| pgvector | Postgres 扩展 | 已在使用 Postgres | 10M |
+| FAISS | 库 | 进程内、研究 | 1B+ |
 
-### Des stratégies de déchiquetage
+### 分块策略(Strategie de déchiquetage)
 
-Les documents sont trop longs pour être intégrés en vecteurs simples. Un PDF de 50 pages couvre des dizaines de sujets - son intégration devient une moyenne de tout, semblable à rien de spécifique. Vous divisez les documents en morceaux et vous intégrez chacun.
+Le document est trop long, il ne convient pas à un seul emplacement en taille. Il couvre une dizaine de sujets, dont l'emballage devient la valeur moyenne de tout le contenu, mais ne ressemble à aucun contenu spécifique.
 
-**Fixed-size chunking**: partager tous les tokens N avec des tokens M-sont superposés. Simple et prévisible. Fonctionne bien lorsque les documents n'ont pas de structure claire. Un morceau de 512 tokens avec 50 tokens se superposent: le morceau 1 est des tokens 0-511, le morceau 2 est des tokens 462-973.
+**固定大小分块（Fixed-size chunking）**: chaque N 个词元切分, conserver M 个词元重叠──简单、可预测,适合没有清晰结构的文档──512 词元块、50 词元重叠时,第1 块为词元 0-511,第2 块为 462-973──
 
-**Sentence-based chunking**Chaque morceau est au moins une phrase complète. Mieux que la taille fixe parce que vous ne coupez jamais une pensée en deux.
+**按句分块（Sentence-based chunking）**: dans les limites des phrases, mettre les phrases en groupe jusqu'aux limites des mots. Chaque morceau contient au moins une phrase complète.
 
-**Recursive chunking**Si vous êtes encore trop grand, essayez les limites du paragraphe. Ensuite les limites de la phrase. Ensuite les limites des caractères. C'est la limite de LangChain `RecursiveCharacterTextSplitter`et ça marche bien pour les corps de format mixte.
+**递归分块（Recursive chunking）**Si c'est encore trop grand, réessayez de revenir à la limite, puis la limite des phrases, enfin le caractère au-dessus de la limite.`RecursiveCharacterTextSplitter`,适合混合格式语料──
 
-**Semantic chunking**: incruster chaque phrase, puis regrouper des phrases consécutives dont les incrustations sont similaires. Lorsque la similarité d'incrustation tombe en dessous d'un seuil, démarrez une nouvelle pièce.
+**语义分块（Semantic chunking）**: d'abord empléter chaque phrase, puis empléter un ensemble de phrases de continuité similaire.
 
-| Strategy | Complexity | Quality | Best for |
+| 策略 | 复杂度 | 质量 | 最适合 |
 |----------|-----------|---------|----------|
-| Fixed-size | Low | Decent | Unstructured text, logs |
-| Sentence-based | Low | Good | Articles, emails |
-| Recursive | Medium | Good | Markdown, HTML, mixed docs |
-| Semantic | High | Best | Critical retrieval quality |
+| 固定大小 | 低 | 尚可 | 非结构化文本、日志 |
+| 按句 | 低 | 良好 | 文章、邮件 |
+| 递归 | 中 | 良好 | Markdown、HTML、混合文档 |
+| 语义 | 高 | 最佳 | 检索质量至关重要的场景 |
 
-Le point de départ pour la plupart des systèmes: 256-512 pièces de jetons avec 50 jetons se chevauchant.
+Le nombre de systèmes est de 256 à 512 mots par bloc, 50 mots par bloc.
 
-### Les bi-encoders et les cross-encoders
+### 双编码器与交叉编码器(Bi-Encoders vs Cross-Encoders)
 
-Un bi-encodeur intègre la requête et les documents de manière indépendante, puis compare les vecteurs. Rapide - vous intègrez la requête une fois et comparez avec les intégrations de documents précomputées. C'est ce que vous utilisez pour la récupération.
+双编码器(Bi-encoder) séparément emplacé dans la requête et le document, recomparer à la taille.
 
-Un cross-encoder prend la requête et un document comme une seule entrée et donne un score de pertinence. Lentement - il traite chaque paire requête-document à travers le modèle complet. Mais beaucoup plus précis car il peut participer à travers la requête et les jetons de document simultanément.
+交叉编码器(Cross-encoder) va interroger et documenter en tant qu'entrée, sortie de la connexion.
 
-Le modèle de production: le bi-encoder récupère les 100 candidats les plus performants, le cross-encoder les réordonne aux 10 premiers.
+Le modèle de production est: Double编码器检索 top-100 候选,交叉编码器将其重排为 top-10──这就是先检索后重排序(Retrieve-then-re rank)流水线──
 
 ```mermaid
 graph LR
-    Q["Query"] --> BE["Bi-Encoder: embed query"]
-    BE --> VS["Vector search: top 100"]
-    VS --> CE["Cross-Encoder: rerank"]
-    CE --> R["Top 10 results"]
+    Q["查询"] --> BE["双编码器：嵌入查询"]
+    BE --> VS["向量搜索：前 100 项"]
+    VS --> CE["交叉编码器：重排序"]
+    CE --> R["前 10 项结果"]
 ```
 
-Modèles de réévaluation: Rencontre cohérente 3.5 ($2 par 1000 requêtes), BGE-rencontre-v2 (libre, source ouverte), Jina Reranker v2 (libre, source ouverte).
+Réglage de classement:Cohere Rerank 3.5( par 1000 fois de requête $2) ✓ BGE-renanker-v2(免费、开源) ✓ Jina Reranker v2(免费、开源) ✓
 
-### Les embellissements de matrioshka
+### 套娃嵌入 (Matryoshka Embeddings)
 
-Les embellissements traditionnels sont tout ou rien. Un vecteur de 1536 dimensions utilise 1536 flottes. Vous ne pouvez pas truncer à 256 dimensions sans reentraînement.
+Le nombre de points de transition est de 1536 points, sans refaire de formation, il est impossible de le décomposer à 256 points.
 
-L'apprentissage de la représentation de Matryoshka (Kusupati et coll., 2022) corrige cela. Le modèle est formé de sorte que les premières dimensions N capturent les informations les plus importantes, comme une poupée de nidification russe.
+套娃表示学习(Matryoshka Representation Learning,Kusupati etc,2022) a résolu ce problème.
 
-L'intégration de texte de OpenAI à 3 petits et à 3 grands supporte la tronçage de Matryoshka via le `dimensions`Paramètre: la demande de 256 dimensions au lieu de 1536 réduit le stockage de 6 fois avec une perte d'exactitude d'environ 3-5% sur les benchmarks MTEB.
+OpenAI's text-embedding-3-small 和 text-embedding-3-large 通过`dimensions`参数支持套娃截断── request 256 维而不是 1536 维,可可储存降至六分之一, sur le MTEB 基准, le taux de précision est de 3 à 5% ⋅
 
-### Quantification binaire
+### Deuxièmement, la quantité de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de
 
-Une intégration 1536 dimensions stockée sous forme de float32 utilise 6 144 octets. Multipliez par 10 millions de documents: 61 Go seulement pour les vecteurs.
+1536 维嵌以 float32 存储需要 6,144 字节──乘以1000万份文件,仅向量占据61 GB──
 
-La quantification binaire convertit chaque flot en un seul bit: les valeurs positives deviennent 1, les valeurs négatives deviennent 0. Le stockage diminue de 6 144 octets à 192 octets - une réduction de 32 fois.
+La quantification binaire) transformera chaque élément en un: valeur correcte est 1, valeur négative est 0。 stockage de 6,144 字节 à 192 字节, réduit à 32 倍。 similitude utilisée pour la détermination de la distance (Hamming distance, statistique de différents niveaux de nombre) calcul, CPU 可用单条指令完成。
 
-Le taux de précision est d'environ 5 à 10% lors du rappel de récupération. Le modèle commun: quantification binaire pour la recherche de premier passage sur des millions de vecteurs, puis réévaluer le top-1000 avec des vecteurs de précision complète. Cela vous donne 95% de précision complète à 32 fois moins de mémoire.
+Le taux de récupération est de 5 à 10%. Le modèle habituel est de faire une première recherche sur plusieurs millions de vecteurs en utilisant la quantification de valeur secondaire, puis de recourir à la recherche de la précision totale sur les 1000 premiers.
 
 ```figure
 cosine-similarity
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-Nous avons construit un moteur de recherche sémantique à partir de zéro, pas de base de données vectorielle, pas d'API d'intégration externe, Python pur avec numpy pour les mathématiques.
+Nous avons commencé à utiliser le langage de recherche à partir de zéro. Nous n'avons pas besoin de la base de données à volume, nous n'avons pas besoin d'une API à l'extérieur. Nous utilisons Python pur, et nous n'avons pas besoin de numérique pour traiter les calculs mathématiques.
 
-### Étape 1: Décomposer le texte
+### 第 1 步:文本分块(Étapes 1: Chunking du texte)
 
 ```python
 def chunk_text(text, chunk_size=200, overlap=50):
@@ -257,9 +257,9 @@ def chunk_by_sentences(text, max_chunk_tokens=200):
     return chunks
 ```
 
-### Étape 2: Construire des embellissements à partir de zéro
+### 第 2 步: de la création à partir de zéro
 
-Nous mettons en œuvre une simple intégration dense en utilisant TF-IDF avec normalisation L2. Ce n'est pas une intégration neurale, mais elle suit le même contrat: texte dans, vecteur de taille fixe vers l'extérieur, des textes similaires produisent des vecteurs similaires.
+Nous utilisons TF-IDF et L2 pour réaliser des emplacements simples. Ce n'est pas un emplacement neuronal, mais il suit le même accord:
 
 ```python
 import math
@@ -299,7 +299,7 @@ class SimpleEmbedder:
         return vec
 ```
 
-### Étape 3: Fonctions de similitude
+### 第 3 步:相似度函数(Étape 3: Fonctions de similitude)
 
 ```python
 def cosine_similarity(a, b):
@@ -319,7 +319,7 @@ def euclidean_distance(a, b):
     return float(np.linalg.norm(a - b))
 ```
 
-### Étape 4: Index vectoriel avec recherche brute-force
+### 第 4 步:支持暴力搜索的向量索引(Étapes 4: Indice vectoriel avec recherche par force brute)
 
 ```python
 class VectorIndex:
@@ -360,7 +360,7 @@ class VectorIndex:
         return len(self.vectors)
 ```
 
-### Étape 5: Le moteur de recherche sémantique
+### 第 5 步:语义搜索引擎(Étapes 5: Le moteur de recherche sémantique)
 
 ```python
 class SemanticSearchEngine:
@@ -400,7 +400,7 @@ class SemanticSearchEngine:
         ]
 ```
 
-### Étape 6: Comparer les mesures de similitude
+### 第 6 étape: Comparer les indicateurs de similitude
 
 ```python
 def compare_metrics(engine, query, top_k=3):
@@ -414,9 +414,9 @@ def compare_metrics(engine, query, top_k=3):
     return results
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-Avec une API intégrée en production, l'architecture reste identique. Seul l'embedding change:
+接入生产嵌入 API 时, l'architecture reste cohérente, il suffit de changer le placage:
 
 ```python
 from openai import OpenAI
@@ -431,16 +431,16 @@ def openai_embed(texts, model="text-embedding-3-small", dimensions=None):
     return [item.embedding for item in response.data]
 ```
 
-Truncation de matrioshka avec OpenAI - même modèle, moins de dimensions, moins de stockage:
+Utilisation d'OpenAI  pour effectuer des coupes de filet: le même modèle, moins de dimension, moins de stockage:
 
 ```python
 full = openai_embed(["semantic search query"], dimensions=1536)
 compact = openai_embed(["semantic search query"], dimensions=256)
 ```
 
-Le vecteur 256-d utilise 6 fois moins de stockage. Pour 10 millions de documents, c'est 10 Go contre 61 Go. La perte de précision est d'environ 3-5% sur les critères de référence standard.
+Le stockage de 256 dimensions est réduit à 6%, soit 10 Go par rapport à 61 Go par rapport à 1 000 000 de documents.
 
-Pour le renouvellement de rang avec Cohere:
+Uzz Cohere 重排序:
 
 ```python
 import cohere
@@ -455,7 +455,7 @@ results = co.rerank(
 )
 ```
 
-Pour les emblèmes locaux sans dépendance à l'API:
+Ne dépend pas de l'API de l'intégration locale:
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -464,50 +464,50 @@ model = SentenceTransformer("BAAI/bge-small-en-v1.5")
 embeddings = model.encode(["semantic search query", "another document"])
 ```
 
-La classe VectorIndex de notre construction fonctionne avec l'une de ces fonctionnalités.
+Nous avons construit un vectorindex de classe avec ces programmes sont compatibles.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon donne:
-- `outputs/prompt-embedding-advisor.md`-- une demande de choix de modèles et de stratégies d'intégration pour des cas d'utilisation spécifiques
-- `outputs/skill-embedding-patterns.md`-- une compétence qui enseigne aux agents comment utiliser efficacement les embeddings dans la production
+Le programme de formation
+- `outputs/prompt-embedding-advisor.md`: pour des scénarios spécifiques sélectionner des modèles et des stratégies
+- `outputs/skill-embedding-patterns.md`: apprendre à l'intelligence à utiliser efficacement les compétences de l'intégration dans l'environnement de production
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Metric comparison**Les résultats obtenus par l'analyse de l'échantillon sont les mêmes:: effectuer les mêmes 5 requêtes sur les documents de l'échantillon en utilisant la similitude cosine, le produit des points et la distance euclidienne.
+1. **指标比较**: séparés par la similitude des autres cordes, la distance des points et de l'O.C., 5 requêtes identiques pour les archives d'exemple.
 
-2. **Chunk size experiment**: indiquez les documents d'échantillon avec des tailles de pièces de 50, 100, 200 et 500 mots. Pour chacun, effectuez 5 requêtes et enregistrez le score de similitude top-1.
+2. **块大小实验**: séparément à 50、100、200、500 unités de blocs de taille pour l'exemple de fichier de construction de l'index. Pour chaque type de fonctionnement, 5 requêtes, enregistrer le top-1 de la comparabilité.
 
-3. **Matryoshka simulation**Une nouvelle méthode de calcul est la méthode de calcul de la taille de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de l'image de la image de l'image de l'image de l'image.
+3. **套娃模拟**La construction génère un simple embedder de 500 dimensions, séparément coupé à 50、100、200、500 dimensions, mesurant comment chaque coupé dédégrade le taux de réception et de réception.
 
-4. **Binary quantization**: prendre les emblèmes du moteur de recherche, les convertir en binaires (1 si positif, 0 si négatif), et mettre en œuvre la recherche à distance Hamming. Comparer les 10 premiers résultats par rapport à une similitude cosine de pleine précision. Mesurer le pourcentage de chevauchement.
+4. **二值量化**: le moteur de recherche sera intégré à 2 valeurs (((c'est à 1, négatif à 0), réaliser une recherche à distance déterminée ~~ le top 10 sera comparé aux résultats de la comparaison avec la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de la résolution de résolution de la résolution de résolution de la résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution de résolution
 
-5. **Sentence-based chunking**: remplacer le déchiquetage en taille fixe par `chunk_by_sentences`- Rendre les mêmes requêtes et comparer les résultats de recherche.
+5. **按句分块**: usage `chunk_by_sentences`替换固定大小分块──运行同样查询,比较检索分数──遵循句子边界是否改善结果?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Embedding | "Text to numbers" | A dense vector where geometric proximity encodes semantic similarity |
-| Word2Vec | "The OG embedding" | 2013 model that learned word vectors by predicting context words; proved vector arithmetic encodes meaning |
-| Cosine similarity | "How similar are two vectors" | Cosine of the angle between vectors; 1 = identical direction, 0 = orthogonal, -1 = opposite |
-| HNSW | "Fast vector search" | Hierarchical Navigable Small World graph -- multi-layer structure enabling O(log n) approximate nearest neighbor search |
-| Bi-encoder | "Embed separately, compare fast" | Encodes query and document independently into vectors; enables pre-computation and fast retrieval |
-| Cross-encoder | "Slow but accurate reranker" | Processes query-document pair jointly through the full model; higher accuracy, no pre-computation |
-| Matryoshka embeddings | "Truncatable vectors" | Embeddings trained so the first N dimensions capture the most important information, enabling variable-size storage |
-| Binary quantization | "1-bit embeddings" | Converting float vectors to binary (sign bit only) for 32x storage reduction with Hamming distance search |
-| Chunking | "Split docs for embedding" | Breaking documents into 256-512 token segments so each can be independently embedded and retrieved |
-| Vector database | "Search engine for embeddings" | Data store optimized for storing vectors and performing approximate nearest neighbor search at scale |
-| Contrastive learning | "Train by comparison" | Training approach that pushes similar pair embeddings together and dissimilar pair embeddings apart |
-| MTEB | "The embedding benchmark" | Massive Text Embedding Benchmark -- 56 datasets across 8 tasks; standard for comparing embedding models |
+| 嵌入（Embedding） | “文本转数字” | 用几何邻近性编码语义相似度的稠密向量 |
+| Word2Vec | “最早的经典嵌入” | 2013 年通过预测上下文词学习词向量的模型，证明向量运算可以编码含义 |
+| 余弦相似度（Cosine similarity） | “两个向量有多相似” | 向量夹角的余弦；1 = 同向，0 = 正交，-1 = 反向 |
+| HNSW | “快速向量搜索” | 分层可导航小世界图，多层结构支持 $O(\log n)$ 近似最近邻搜索 |
+| 双编码器（Bi-encoder） | “分别嵌入，快速比较” | 分别将查询与文档编码为向量，支持预计算和快速检索 |
+| 交叉编码器（Cross-encoder） | “慢但准确的重排序器” | 将查询—文档对联合送入完整模型处理，准确率更高，不支持预计算 |
+| 套娃嵌入（Matryoshka embeddings） | “可截断向量” | 训练使前 N 维捕捉最重要信息的嵌入，支持可变大小存储 |
+| 二值量化（Binary quantization） | “1 位嵌入” | 将浮点向量转为二值（仅符号位），配合汉明距离搜索，存储缩小 32 倍 |
+| 分块（Chunking） | “切文档以便嵌入” | 将文档拆为 256-512 词元片段，使每段能独立嵌入和检索 |
+| 向量数据库（Vector database） | “嵌入搜索引擎” | 为向量存储和大规模近似最近邻搜索优化的数据存储 |
+| 对比学习（Contrastive learning） | “通过比较来训练” | 拉近相似对嵌入、推远不相似对嵌入的训练方法 |
+| MTEB | “嵌入基准” | 大规模文本嵌入基准，覆盖 8 类任务的 56 个数据集，是比较嵌入模型的标准 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- Mikolov et coll., "Evaluation efficace des représentations de mots dans l'espace vectoriel" (2013) -- le document Word2Vec qui a commencé la révolution de l'intégration avec l'analogie roi-reine
-- Reimers & Gurevych, "Sentence-BERT: Embeddings de phrases utilisant les réseaux siames BERT" (2019) -- comment former les bi-encoders pour une similitude au niveau de la phrase, fondement des modèles modernes d'embedding
-- Kusupati et coll., "Matryoshka Representation Learning" (2022) -- la technique derrière les embrasements de dimensions variables que OpenAI a adoptées pour l'embedding de texte-3
-- Malkov et Yashunin, "Effifique et robuste approximation proche voisin en utilisant des graphiques hiérarchiques naviguables du petit monde" (2018) -- le papier HNSW, l'algorithme derrière la plupart des recherches vectorielles de production
-- Guide d'intégration d'OpenAI (platform.openai.com/docs/guides/embeddings) -- référence pratique pour les modèles de texte intégré à l'intérieur de l'application 3, y compris la réduction des dimensions Matryoshka
-- Tableau de référence MTEB (huggingface.co/spaces/mteb/leaderboard) - référence en direct comparant tous les modèles d'intégration entre les tâches et les langues
-- [Muennighoff et al., "MTEB: Massive Text Embedding Benchmark" (EACL 2023)](https://arxiv.org/abs/2210.07316)-- le critère de référence définissant 8 catégories de tâches (classification, clustering, classification des paires, réévaluation, récupération, STS, résumé, extraction de bittext) que le tableau de classement rapporte; lire avant de faire confiance à un seul score MTEB.
-- [Sentence Transformers documentation](https://www.sbert.net/)-- référence canonique pour le bi-encodeur vs. le cross-encodeur, les stratégies de pooling, et le pipeline RAG ingest-split-embed-store que cette leçon implique.
+- Mikolov 等,向量空间中词表示的高效估计(Évaluation efficace des représentations de mots dans l'espace vectoriel,2013):Word2Vec 论文,通过国王女王类比开启嵌入革命
+- Reimers et Gurevych,Sentence-BERT: utilisation 生 BERT 网络生成句子嵌入(Sentence-BERT: Embeddings de phrases en utilisant les réseaux siames BERT,2019):介绍 comment entraîner à utiliser un codeur à double similitude de niveau de phrases, est la base du modèle moderne de mise en place
+- Kusupati 等,套娃表示学习(Matryoshka Representation Learning,2022):可变维度嵌入后背的技术,OpenAI 已将其用于文本嵌入-3
+- Malkov et Yashunin, utilisant des plans de petit monde à bord de la navigation à niveau pour réaliser des approximations rapprochées rapprochées rapprochées avec des approximations rapprochées efficaces et robustes à l'aide de graphiques hiérarchiques de petits mondes navigables (2018):HNSW 论文,多数生产向量搜索背后的算法
+- OpenAI 嵌入指南(Embeddings Guide,platform.openai.com/docs/guides/embeddings):text-embedding-3 模型的实践参考,包括套娃降维
+- MTEB 排行榜(Leaderboard,huggingface.co/spaces/mteb/leaderboard):跨任务、跨语言比较所有嵌入模型的实时基准
+- [Muennighoff 等，《MTEB：大规模文本嵌入基准》（MTEB: Massive Text Embedding Benchmark，EACL 2023）](https://arxiv.org/abs/2210.07316): définir les 8 catégories de tâches du rapport de liste de liste de références; croire n'importe quel seul MTEB
+- [Sentence Transformers 文档（Documentation）](https://www.sbert.net/)Le programme de formation de la formation en matière de formation professionnelle et de formation professionnelle a été lancé en juin 2006 par le Comité de la formation professionnelle de la formation professionnelle de la formation professionnelle.

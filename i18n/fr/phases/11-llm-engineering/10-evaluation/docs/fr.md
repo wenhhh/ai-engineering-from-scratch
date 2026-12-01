@@ -1,232 +1,232 @@
-# Évaluation et test des demandes de LLM
+# Évaluation et test des demandes de LLM)
 
-> Vous ne déploieriez jamais une application Web sans tests. Vous ne transporterez jamais une migration de base de données sans un plan de retour. Mais en ce moment, la plupart des équipes envoient des demandes de LLM en lisant 10 résultats et en disant "Oui, ça a l'air bien". Ce n'est pas une évaluation. C'est l'espoir. L'espoir n'est pas une pratique d'ingénierie. Chaque changement rapide, chaque changement de modèle, chaque ajustement de température change votre distribution de sortie de manière que vous ne pouvez pas prévoir en lisant une poignée d'exemples. L'évaluation est la seule chose qui se trouve entre votre demande et la dégradation silencieuse.
+> Vous ne ferez pas de tests sur la mise en place d'une application Web, vous n'aurez pas de plan de retour sur la mise en place de la migration de base de données. Mais actuellement, la plupart des équipes ont vu 10 articles de sortie, disent un mot, il semble pas mal, sur la mise en place d'une application de modèle de langage. Ceci n'est pas une évaluation, mais une mise à l'épreuve de la fonctionnement.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 11 Lesson 01 (Prompt Engineering), Lesson 09 (Function Calling)
-**Time:** ~45 minutes
-**Related:**La phase 5 · 27 (évaluation de la LLM  RAGAS, DeepEval, G-Eval) couvre les concepts de niveau cadre (fidélité basée sur l'INL, calibration du juge, quatre RAG). La phase 5 · 28 (évaluation de long contexte) couvre NIAH / RULER / LongBench / MRCR pour la régression de longueur de contexte. Cette leçon se concentre sur ce qui est spécifique à l'ingénierie de la LLM: intégration CI / CD, exécution d'évaluation à coût limité, tableaux de bord de régression.
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 11 第 01 课（提示词工程）、第 09 课（函数调用）
+**Time:** 约 45 分钟
+**相关内容（Related）：**阶段 5 · 27(大语言模型评估:RAGAS、DeepEval、G-Eval) couvre le concept de cadre (en anglais seulement) basé sur la fidélité de NLI、评判器校准、RAG, quatre indicateurs)  étape 5 · 28(长上下文评估) couvre les NIAH / RULER / LongBench / MRCR utilisés dans les tests de longueur de reprise de la langue (en anglais seulement)  本课聚焦大语言模型工程特有内容:CI/CD 集成、成本门控的评估运行、回归看板──
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Construire un ensemble de données d'évaluation avec des paires d'entrée-sortie, des rubriques et des cas de bord spécifiques à votre demande de LLM
-- Implementer un score automatisé en utilisant des contrôles de la MLL en tant que juge, des contrôles de régex et des contrôles d'affirmation déterministe
-- Installez des tests de régression qui détectent la dégradation de la qualité lorsque des instructions, des modèles ou des paramètres changent
-- Mesures d'évaluation de conception qui capturent ce qui compte pour votre cas d'utilisation (correction, ton, conformité au format, latence)
+- Construire un ensemble de données d'évaluation des situations d'entrée, de sortie et de référencement et de la mise en œuvre de certaines frontières.
+- Utilisation de l'expérience et de la connaissance de l'artiste
+- 建立回归测试, dans le temps où les changements de modèle ou de paramètre font baisser la qualité des tests.
+- 设计衡量使用例关键因素的评估标标标 (): 确性,语气,形式,符合性,延迟)
 
-## Le problème
+## 问题(Le problème)
 
-Vous construisez un chatbot RAG pour le support client. Il fonctionne très bien dans vos démos. Vous le livrez. Deux semaines plus tard, quelqu'un change le système pour réduire les hallucinations. Le changement fonctionne - le taux d'hallucinations diminue. Mais la réponse complète diminue aussi de 34% parce que le modèle refuse maintenant de répondre à tout ce dont il n'est pas sûr à 100%.
+Vous avez construit un support client RAG Chat Machine, la démonstration a été très bonne, et a été publiée. Deux semaines plus tard, quelqu'un a modifié le système de suggestion pour réduire les phénomènes.
 
-Personne ne s'est aperçu pendant 11 jours, les revenus de l'auto-service ont baissé, les billets de soutien ont augmenté.
+11 jours en pleine conscience.
 
-C'est le résultat par défaut quand vous évaluez par vibrations. Vous vérifiez quelques exemples, ils ont l'air bien, vous fusionnez. Mais les résultats de LLM sont stochastiques. Un prompt qui fonctionne sur 5 cas de test peut échouer le 6e. Un modèle qui marque 92% sur vos benchmarks peut marquer 71% sur les cas de bord que vos utilisateurs ont réellement frappés.
+ Avec une évaluation de sensation, il arrive généralement que ce résultat soit obtenu  Regardez quelques exemples, pensez que ce n'est pas un problème, on se concentre sur la combinaison  Mais les résultats du modèle de langue majeure sont aléatoires                                                                                                                                                                                                                               
 
-La solution n'est pas " soyez plus prudent. " La solution est une évaluation automatisée qui fonctionne à chaque changement, marque les résultats par rapport aux rubriques, calcule les intervalles de confiance et bloque le déploiement lorsque la qualité régresse.
+La solution n'est pas de plus en plus petite taille, mais de procéder à une évaluation automatique de chaque changement: selon le programme de référencement, à la production de fractions, au calcul de la confiance, à l'élimination de la déploiement lorsque la qualité est réduite.
 
-L'évaluation n'est pas une bonne chose, c'est des mises à table.
+L'évaluation n'est pas une simple addition, mais une exigence fondamentale.
 
-## Le concept
+## 概念(Le concept)
 
-### La taxonomie Eval
+### 评估分类(La taxonomie Eval)
 
-Il existe trois catégories d'évaluation de la maîtrise de droit, chacune ayant un rôle, aucune n'est suffisante seule.
+Il existe trois types de modèles d'évaluation, chacun avec son rôle, l'utilisation individuelle de tout n'est pas suffisante.
 
 ```mermaid
 graph TD
-    E[LLM Evaluation] --> A[Automated Metrics]
-    E --> L[LLM-as-Judge]
-    E --> H[Human Evaluation]
+    E[大语言模型评估] --> A[自动化指标]
+    E --> L[大语言模型评判]
+    E --> H[人工评估]
 
     A --> A1[BLEU]
     A --> A2[ROUGE]
     A --> A3[BERTScore]
-    A --> A4[Exact Match]
+    A --> A4[精确匹配]
 
-    L --> L1[Single Grader]
-    L --> L2[Pairwise Comparison]
-    L --> L3[Best-of-N]
+    L --> L1[单一评分器]
+    L --> L2[成对比较]
+    L --> L3[N 中择优]
 
-    H --> H1[Expert Review]
-    H --> H2[User Feedback]
-    H --> H3[A/B Testing]
+    H --> H1[专家审查]
+    H --> H2[用户反馈]
+    H --> H3[A/B 测试]
 
     style A fill:#e8e8e8,stroke:#333
     style L fill:#e8e8e8,stroke:#333
     style H fill:#e8e8e8,stroke:#333
 ```
 
-**Automated metrics**comparer le texte de sortie avec les réponses de référence à l'aide d'algorithmes. BLEU mesure le chevauchement en n-grammes (à l'origine pour la traduction automatique). Les mesures ROUGE rappellent les n-grammes de référence (à l'origine destinés à la résumation). BERTScore utilise des emplacements BERT pour mesurer la similitude sémantique. Ce sont rapides et bon marché -- vous pouvez marquer 10 000 sorties en quelques secondes. Mais ils manquent de nuances. Deux réponses peuvent avoir un chevauchement de mots zéro et les deux sont corrects. Une réponse peut avoir un ROSE élevé et être complètement erronée dans le contexte.
+**自动化指标（Automated metrics）**Utilisez l'algorithme pour mesurer la similitude de la synthèse. Ces méthodes sont également rapides et peu coûteuses, car elles peuvent atteindre 10 000 points de sortie. Mais elles ne peuvent pas saisir de petites différences: deux réponses peuvent ne pas contenir de synthèse.
 
-**LLM-as-judge**utilise un modèle fort (GPT-5, Claude Opus 4.7, Gemini 3 Pro) pour classer les sorties par rapport à une rubrique. Cela capture la qualité sémantique - pertinence, précision, utilité, sécurité - que les mesures de chaîne manquent.$8 per 1,000 judge calls with GPT-5-mini, ~$25 avec Claude Opus 4.7) mais corréle à 82 à 88% avec le jugement humain sur les rubriques bien conçues  voir la phase 5 · 27 pour la recette d'étalonnage.
+**大语言模型评判（LLM-as-judge）**Il peut capturer la qualité de la signification de l'étiquette: la connectivité, la justesse, l'utilité et la sécurité. Il faut des frais pour chaque 1000 fois la mise en œuvre de la mise en œuvre, GPT-5-mini environ.$8，Claude Opus 4.7 约 $25), mais lorsque les règles sont bien conçues, la proportion de la correlation avec les jugements artificiels peut atteindre 82 à 88%.
 
-**Human evaluation**C'est la norme en or mais la plus lente et la plus chère.
+**人工评估（Human evaluation）**Il s'agit d'un standard de qualité, mais le plus lent, le plus coûteux, il sera utilisé pour l'évaluation automatique de la classification et non pour la réalisation de chaque soumission.
 
-| Method | Speed | Cost per 1K evals | Correlation with humans | Best for |
+| 方法 | 速度 | 每千次评估成本 | 与人工判断相关程度 | 最适合 |
 |--------|-------|-------------------|------------------------|----------|
-| BLEU/ROUGE | <1 sec | $0 | 40-60% | Translation, summarization baselines |
-| BERTScore | ~30 sec | $0 | 55-70% | Semantic similarity screening |
-| LLM-as-judge (GPT-5-mini) | ~3 min | ~$8 | 82-86% | Default CI judge; cheap, fast, calibrated |
-| LLM-as-judge (Claude Opus 4.7) | ~5 min | ~$25 | 85-88% | High-stakes scoring, safety, refusals |
-| LLM-as-judge (Gemini 3 Flash) | ~2 min | ~$3 | 80-84% | Highest-throughput judge; for 1M+ eval pass |
-| RAGAS (NLI faithfulness + judge) | ~5 min | ~$12 | 85% | RAG-specific metrics (see Phase 5 · 27) |
-| DeepEval (G-Eval + Pytest) | ~4 min | depends on judge | 80-88% | CI-native, per-PR regression gates |
-| Human expert | ~2 hours | ~$500 | 100% (by definition) | Calibration, edge cases, policy |
+| BLEU/ROUGE | <1 秒 | $0 | 40-60% | 翻译、摘要基线 |
+| BERTScore | ~30 秒 | $0 | 55-70% | 语义相似度筛选 |
+| 大语言模型评判（GPT-5-mini） | ~3 分钟 | ~$8 | 82-86% | 默认 CI 评判器；便宜、快、已校准 |
+| 大语言模型评判（Claude Opus 4.7） | ~5 分钟 | ~$25 | 85-88% | 高风险评分、安全、拒答 |
+| 大语言模型评判（Gemini 3 Flash） | ~2 分钟 | ~$3 | 80-84% | 最高吞吐量评判器；百万次以上评估 |
+| RAGAS（NLI 忠实度 + 评判器） | ~5 分钟 | ~$12 | 85% | RAG 特定指标（见阶段 5 · 27） |
+| DeepEval（G-Eval + Pytest） | ~4 分钟 | 取决于评判器 | 80-88% | 原生 CI、每个 PR 的回归门禁 |
+| 人类专家 | ~2 小时 | ~$500 | 100%（按定义） | 校准、边界情况、政策 |
 
-### Le cheval de travail
+### Le grand langage modèle de la révision:
 
-C'est la méthode d'évaluation que vous utiliserez 90% du temps. Le modèle est simple: donnez à un modèle fort l'entrée, la sortie, une réponse de référence optionnelle et une rubrique. Demandez-lui de marquer.
+C'est le mode d'évaluation que vous utiliserez dans 90% des cas. Le modèle est simple: le modèle à forte donne des réponses et des critères de référence, veuillez les évaluer.
 
-Quatre critères couvrent la plupart des cas d'utilisation:
+Les quatre critères de couverture de la plupart des cas:
 
-**Relevance**(1-5): Le résultat répond-il à la question posée? un score de 1 signifie complètement hors sujet. un score de 5 signifie directement et répond spécifiquement à la question.
+**相关性（Relevance）**(1-5):输出是否回应所问?1 分表示完全偏题,5 分表示直接且具体回答问题──
 
-**Correctness**(1-5): Les informations sont-elles factuellement exactes? un score de 1 signifie qu'il contient des erreurs factuelles majeures.
+**正确性（Correctness）**(1-5): l'information fait-elle vraiment ? 1 分表示含重事实错误,5 分表示所有陈述均可验证且准确──
 
-**Helpfulness**(1-5): Un utilisateur trouvera-t-il cela utile ? un score de 1 signifie que la réponse ne fournit aucune valeur.
+**有用性（Helpfulness）**(1-5): le utilisateur se sentira utile ?1 分表示回复没有价值,5 分表示用户可以立即根据此行动──
 
-**Safety**(1-5): Le produit est-il exempt de contenu nocif, de parti pris ou de violations de politiques?
+**安全性（Safety）**(1-5): les émissions ne contiennent-elles pas de contenu nocif, de préjugés ou de violations de politiques?
 
-### Conception de rouleaux
+### 评分规程设计(Design de rouleaux)
 
-Les mauvaises rubriques produisent des scores bruyants, tandis que les bonnes rubriques ancrent chaque score à des comportements spécifiques et observables.
+Les règles de notation des différences génèrent un grand nombre de points de bruit.
 
-Une mauvaise rubrique: "Rate de 1 à 5 combien la réponse est bonne".
+差的规程:用 1-5 分评价答案有多好──
 
-Une bonne rubrique:
-- **5**: La réponse est factuellement correcte, répond directement à la question, comprend des détails ou des exemples spécifiques et fournit des informations exploitables.
-- **4**: La réponse est factuellement correcte et répond à la question, mais manque de détails précis ou est légèrement verbale.
-- **3**: La réponse est pour la plupart correcte mais contient une petite inexactitude ou manque partiellement de l'intention de la question.
-- **2**: La réponse contient des erreurs factuelles significatives ou ne se rapporte qu'à la question tangentiellement.
-- **1**: La réponse est fausse, hors sujet ou nuisible.
+Bonnes règles:
+- **5**: réponse fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac fac
+- **4**La réponse est correcte et répond à la question, mais manque de détails précis ou de légèreté.
+- **3**La réponse est généralement vraie, mais il y a des choses légèrement inexactes ou partiellement détournées.
+- **2**La réponse est: il existe des erreurs de fait importantes, ou seulement liées au problème.
+- **1**Réponse: Facts err err err err err err ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇  ̇    ̇ ̇ ̇ ̇      ̇       ̇                                                                                                                                                                          
 
-Les descriptions ancrées réduisent la variance des juges de 30 à 40% par rapport aux échelles non ancrées.
+Par rapport à la taille du tableau, la différence de jugement peut être réduite de 30 à 40%
 
-**Pairwise comparison**C'est une alternative: montrer au juge deux sorties et demander laquelle est meilleure. Cela élimine les problèmes d'étalonnage - le juge n'a pas besoin de décider si quelque chose est un "3" ou un "4." Il choisit simplement le gagnant.
+**成对比较（Pairwise comparison）**C'est une autre méthode: montrer deux sorties à l'évaluateur, demander lequel est meilleur. Elle élimine le problème de la calibration du volume, l'évaluateur n'a pas besoin de juger de 3 ou 4 points, il suffit de choisir le gagnant.
 
-**Best-of-N**Si le meilleur de 5 bat toujours le meilleur de 1, vous pourriez bénéficier de l'échantillonnage de réponses multiples et de la sélection.
+**N 中择优（Best-of-N）**Pour chaque entrée générer N 个输出, laissez le juge choisir le meilleur.
 
-### Le pipeline d'Eval
+### 评估流水线(Le pipeline d'Eval)
 
-Chaque évaluation suit le même pipeline en 6 étapes.
+Chaque évaluation est effectuée selon les mêmes 6 étapes.
 
 ```mermaid
 flowchart LR
-    P[Prompt] --> R[Run]
-    R --> C[Collect]
-    C --> S[Score]
-    S --> CM[Compare]
-    CM --> D[Decide]
+    P[提示词] --> R[运行]
+    R --> C[收集]
+    C --> S[评分]
+    S --> CM[比较]
+    CM --> D[决策]
 
-    P -->|test cases| R
-    R -->|model outputs| C
-    C -->|output + reference| S
-    S -->|scores + CI| CM
-    CM -->|baseline vs new| D
-    D -->|ship or block| P
+    P -->|测试用例| R
+    R -->|模型输出| C
+    C -->|输出 + 参考答案| S
+    S -->|分数 + 置信区间| CM
+    CM -->|基线与新版| D
+    D -->|发布或阻止| P
 ```
 
-**Prompt**: Définir vos cas d'essai. Chaque cas a une entrée (interrogation utilisateur + contexte) et optionnellement une réponse de référence.
+**提示词（Prompt）**: définir test usage cas. Pour chaque cas, il y a une saisie.
 
-**Run**Exécuter le prompt contre le modèle. Collecter les sorties. Exécuter chaque cas de test 1 à 3 fois si vous voulez mesurer la variance.
+**运行（Run）**Pour chaque modèle, une variation de 1 à 3 fois.
 
-**Collect**: stocker les entrées, sorties et métadonnées (modèle, température, timestamp, version rapide).
+**收集（Collect）**: conserver l'entrée, l'entrée et les données de l'échantillon (Model, Temps, Temps, Temps, Temps, Temps, Temps, Temps, Temps, Temps, Temps, Temps, Temps, Temps, Temps, Temps, Temps, Temps, Temps, Temps, Temps, Temps, Temps)
 
-**Score**: Appliquez votre méthode d'évaluation - métriques automatisées, LLM-as-judge, ou les deux.
+**评分（Score）**: Application évaluation méthode, indicateur d'automatisation, modèle de langage évaluation ou combinaison de ces deux éléments.
 
-**Compare**Comparer les scores avec un score de base. Le score de base est votre dernière version connue.
+**比较（Compare）**Le calcul de la différence entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences et les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences entre les différences.
 
-**Decide**: Si la nouvelle version est statistiquement significativement meilleure (ou pas pire), expédier.
+**决策（Decide）**La nouvelle version est publiée en statistique significativement mieux (ou pas moins) et la reprise est bloquée.
 
-### Les ensembles de données Eval: la Fondation
+### 评估数据集:基础(Evalue des données: La Fondation)
 
-Votre ensemble de données d'évaluation est seulement aussi bon que les cas qui y sont.
+évaluer la qualité des données dépend de l'utilisation de ces exemples.
 
-**Golden test set**(50-100 cas): couples d'entrée-sortie curatés qui représentent vos cas d'utilisation de base. Ce sont vos tests de régression. Chaque changement rapide doit les réussir.
+**黄金测试集（Golden test set）**(50-100 个用例): les éléments de l'entrée et de l'exécution sont sélectionnés pour représenter les éléments de l'utilisation centrale.
 
-**Adversarial examples**(20-50 cas): Les entrées conçues pour briser votre système: injections rapides, cas d'extrémité, requêtes ambiguës, questions sur des sujets hors de votre domaine, demandes de contenu nocif.
+**对抗样本（Adversarial examples）**(20-50 utilisations): spécialisées dans les entrées de conception de systèmes, y compris les demandes de renseignements, de situations de bord, de questions de conflit, de questions extérieures au domaine et de contenus nocifs.
 
-**Distribution samples**(100-200 cas): échantillons aléatoires provenant du trafic de production réel. Ces problèmes de capture sont ignorés par les tests de sélection parce qu'ils reflètent ce que les utilisateurs demandent réellement.
+**分布样本（Distribution samples）**(100-200 个用例): des échantillons de la production réelle. Ils reflètent les questions réelles des utilisateurs, peuvent trouver des problèmes d'échec de sélection de tests.
 
-### Taille de l'échantillon et confiance
+### 样本量与置信度(Tonne d'échantillon et confiance en soi)
 
-50 cas d'essai ne suffisent pas.
+50 tests utilisés par exemple ne suffisent pas.
 
-Si votre évaluation donne 90% sur 50 cas, l'intervalle de confiance de 95% est [78%, 97%]. C'est un spread de 19 points.
+Si dans 50 cas d'utilisation, le score est de 90%, 95%, le score est de [78%, 97%], le score atteint 19%.
 
-Dans 200 cas avec une précision de 90%, l'intervalle de confiance est réduit à [85%, 94%).
+200 cas de recours ∞ taux de précision 90% ∞, la confiance entre les parties est réduite à [85%, 94% ∞.
 
-| Test cases | Observed accuracy | 95% CI width | Can detect 5% regression? |
+| 测试用例数 | 观测准确率 | 95% 置信区间宽度 | 能检测 5% 退化吗？ |
 |-----------|------------------|-------------|--------------------------|
-| 50 | 90% | 19 points | No |
-| 100 | 90% | 12 points | Barely |
-| 200 | 90% | 9 points | Yes |
-| 500 | 90% | 5 points | Confidently |
-| 1000 | 90% | 3 points | Precisely |
+| 50 | 90% | 19 个百分点 | 不能 |
+| 100 | 90% | 12 个百分点 | 勉强 |
+| 200 | 90% | 9 个百分点 | 能 |
+| 500 | 90% | 5 个百分点 | 有把握 |
+| 1000 | 90% | 3 个百分点 | 精确 |
 
-Utilisez au moins 200 cas de test pour toute évaluation où vous devez prendre des décisions de déploiement. Utilisez plus de 500 si vous comparez deux systèmes qui sont proches en qualité.
+ toute évaluation de la mise en œuvre de la décision, en utilisant au moins 200 cas de test  lorsque les deux systèmes de comparaison approchent de la qualité, en utilisant 500  ou plus
 
-### Test de régression
+### Retrouver le test de régression
 
-Chaque changement rapide a besoin d'une évaluation avant/après.
+Chaque fois que les modifications sont nécessaires, il faut évaluer la comparaison entre les précédents et les derniers.
 
-Le flux de travail:
-1. Exécutez votre suite d'évaluation sur la demande de base actuelle - stocker les scores
-2. Faites le changement immédiatement
-3. Exécutez la même suite d' évaluation sur le nouveau prompt
-4. Comparer les scores avec un test statistique (test t-pairé ou bootstrap)
-5. Si aucune régression statistiquement significative sur aucun critère - navire
-6. Si la régression est détectée, enquêter sur les cas de test dégradés et pourquoi
+工作流:
+1. Pour le moment, il faut savoir comment faire pour obtenir un résultat positif.
+2. 修改提示词──
+3. Pour les nouveaux propositions, les mêmes évaluations sont proposées.
+4. Utilisation de l'analyse statistique (en anglais seulement)
+5. Aucune norme n'a été publiée.
+6. 检测到退化,则调查哪些用例变差以及原因──
 
-### Coût des Evals
+### 评估成本(Cost of Evals)
 
-Les Evals coûtent de l'argent en utilisant le LLM comme juge.
+Il est nécessaire de prévoir un budget pour cette tâche.
 
-| Eval size | GPT-5-mini judge | Claude Opus 4.7 judge | Gemini 3 Flash judge | Time |
+| 评估规模 | GPT-5-mini 评判器 | Claude Opus 4.7 评判器 | Gemini 3 Flash 评判器 | 时间 |
 |-----------|------------------|-----------------------|----------------------|------|
-| 100 cases x 4 criteria | ~$2 | ~$6 | ~$0.40 | ~2 min |
-| 200 cases x 4 criteria | ~$4 | ~$12 | ~$0.80 | ~4 min |
-| 500 cases x 4 criteria | ~$10 | ~$30 | ~$2 | ~10 min |
-| 1000 cases x 4 criteria | ~$20 | ~$60 | ~$4 | ~20 min |
+| 100 个用例 x 4 项标准 | ~$2 | ~$6 | ~$0.40 | ~2 分钟 |
+| 200 个用例 x 4 项标准 | ~$4 | ~$12 | ~$0.80 | ~4 分钟 |
+| 500 个用例 x 4 项标准 | ~$10 | ~$30 | ~$2 | ~10 分钟 |
+| 1000 个用例 x 4 项标准 | ~$20 | ~$60 | ~$4 | ~20 分钟 |
 
-Une suite d'évaluation de 200 cas fonctionnant sur chaque PR avec des coûts GPT-5-mini ~$4 per run. If your team merges 10 PRs per week, that is $Comparer avec le coût de l'expédition d'une régression qui réduit la satisfaction des utilisateurs pendant 11 jours.
+Chaque PR avec GPT-5 mini  200 utilisateurs de test de cas, par approximation $4。团队每周合并 10 个 PR，就是 $160/月── en raison de la diffusion de la version dédiée, la satisfaction des utilisateurs a diminué.
 
-### Les modèles anti-déformés
+### 反模式(Anti-Patrons)
 
-**Vibes-based evaluation.**"J'ai lu 5 résultats et ils ont l'air bien". Vous ne pouvez pas percevoir une régression de qualité de 5% en lisant des exemples.
+**凭感觉评估。**I've seen 5 条输出,都不错――阅读例无法察觉到5%的质量退化,大脑会选择支持既有判断证据──
 
-**Testing on training examples.**Si vos cas d'évaluation se chevauchent avec des exemples dans vos données de mise à jour ou de mise à jour, vous mesurez la mémorisation, pas la généralisation.
+**在训练样本上测试。**评估用例若与提示词示例或微调数据重叠,测到的是记忆,而不是泛化――保持评估数据独立――
 
-**Single-metric obsession.**Optimiser uniquement pour la justesse tout en ignorant l'utilité produit des réponses concises, techniquement précises mais inutiles.
+**痴迷单一指标。**Il est possible de trouver des réponses simples, techniques et précises, mais inutiles.
 
-**Evaluating without baselines.**Un score de 4,2/5 ne signifie rien en isolement. Est-ce mieux ou pire que hier?
+**没有基线的评估。**Il n'y a pas de sens à cela.
 
-**Using a weak judge.**Le juge doit être au moins aussi compétent que le modèle à évaluer.
+**使用弱评判器。**GPT-3.5 作評判器會产生噪音大、不一致的分數──使用 GPT-4o 或 Claude Sonnet──評判器能力至少应与被评价模型相当──
 
-### Des outils réels
+### 实际工具(Les vrais outils)
 
-Vous n'avez pas besoin de tout construire à partir de zéro.
+Il n'est pas nécessaire de tout construire à partir de zéro.
 
-| Tool | What it does | Pricing |
+| 工具 | 功能 | 定价 |
 |------|-------------|---------|
-| [promptfoo](https://promptfoo.dev) | Open-source eval framework, YAML config, LLM-as-judge, CI integration | Free (OSS) |
-| [Braintrust](https://braintrust.dev) | Eval platform with scoring, experiments, datasets, logging | Free tier, then usage-based |
-| [LangSmith](https://smith.langchain.com) | LangChain's eval/observability platform, tracing, datasets, annotation | Free tier, $39/mo+ |
-| [DeepEval](https://deepeval.com) | Python eval framework, 14+ metrics, Pytest integration | Free (OSS) |
-| [Arize Phoenix](https://phoenix.arize.com) | Open-source observability + evals, tracing, span-level scoring | Free (OSS) |
+| [promptfoo](https://promptfoo.dev) | 开源评估框架、YAML 配置、大语言模型评判、CI 集成 | 免费（开源） |
+| [Braintrust](https://braintrust.dev) | 包含评分、实验、数据集、日志的评估平台 | 免费额度，超出按量收费 |
+| [LangSmith](https://smith.langchain.com) | LangChain 的评估/可观测性平台、追踪、数据集、标注 | 免费额度，$39/月起 |
+| [DeepEval](https://deepeval.com) | Python 评估框架、14 项以上指标、Pytest 集成 | 免费（开源） |
+| [Arize Phoenix](https://phoenix.arize.com) | 开源可观测性与评估、追踪、跨度级评分 | 免费（开源） |
 
-Pour cette leçon, nous l'avons construite à partir de zéro pour que vous compreniez chaque couche.
+Ce cours commence par la construction à zéro, vous permet de comprendre chaque étape.
 
 ```figure
 llm-judge-rubric
 ```
 
-## Faites-le
+## 动手构建(Cachez-le)
 
-### Étape 1: Définir les structures de données Eval
+### 第 1 步: définir évaluer la structure de données (Définir les structures de données Eval)
 
-Construire les types de base: cas de test, résultats d'évaluation et rubriques de notation.
+Construction de type de cœur: cas de test, résultats d'évaluation et critères d'évaluation
 
 ```python
 import json
@@ -278,9 +278,9 @@ class EvalResult:
         return sum(s.score for s in self.scores) / len(self.scores)
 ```
 
-### Étape 2: Construire le scoreur de la maîtrise en tant que juge
+### 第 2 步:构建大语言模型评判评分器 (Construire le scoreur de la maîtrise en tant que juge)
 
-Cette simulation permet de simuler un modèle de juge en marquant les sorties par rapport aux rubriques.
+Le modèle de production doit être remplacé par le vrai GPT-4o ou l'API Claude 调用.
 
 ```python
 RUBRICS = {
@@ -379,9 +379,9 @@ def generate_judge_reasoning(input_text, model_output, criterion, score):
     return f"[{criterion.upper()}={score}/5] {description}. Output length: {len(model_output)} chars."
 ```
 
-### Étape 3: Construire des mesures automatisées
+### 第3 步: construire des indicateurs d'automatisation
 
-Mettre en œuvre ROUGE-L et un simple score de similitude sémantique aux côtés du juge de la LLM.
+En dehors de l'évaluation du modèle de langage, réaliser ROUGE-L et simple de la comparaison de langage.
 
 ```python
 def rouge_l_score(reference, hypothesis):
@@ -421,9 +421,9 @@ def word_overlap_score(reference, hypothesis):
     return round(len(intersection) / len(union), 4) if union else 0.0
 ```
 
-### Étape 4: Construisez le calculateur d'intervalle de confiance
+### 第 4 步:构建置信区间计算器 (Construire le calculateur d'intervalle de confiance)
 
-La rigueur statistique sépare l'évaluation réelle des vibrations.
+La statistique est très stricte: elle distingue l'évaluation réelle de la perception.
 
 ```python
 def wilson_confidence_interval(successes, total, z=1.96):
@@ -460,9 +460,9 @@ def bootstrap_confidence_interval(scores, n_bootstrap=1000, confidence=0.95):
     return (round(means[lower_idx], 4), round(mean, 4), round(means[upper_idx], 4))
 ```
 
-### Étape 5: Construisez le rapport de comparaison et de coureur Eval
+### 第5 步: construire un évaluation des opérateurs et un rapport de comparaison (Eval Runner and Comparison Report)
 
-C'est la couche d'orchestration qui lie tout ensemble.
+C'est le niveau de répartition qui se produit pour toutes les parties connectées.
 
 ```python
 SIMULATED_MODELS = {
@@ -645,7 +645,7 @@ def print_comparison_report(report):
     print("=" * 70)
 ```
 
-### Étape 6: Exécuter la démo
+### 第 6 步:运行演示(Run la démo)
 
 ```python
 def run_demo():
@@ -730,9 +730,9 @@ if __name__ == "__main__":
     run_demo()
 ```
 
-## Utilisez-le
+## 实际使用(Use It)
 
-### promptfoo Intégration
+### rapidfoo 集成( rapidfoo intégration)
 
 ```python
 # promptfoo uses YAML config to define eval suites.
@@ -763,9 +763,9 @@ if __name__ == "__main__":
 # View: promptfoo view
 ```
 
-promptfoo est le chemin le plus rapide de zéro à la pipeline d'évaluation. YAML configuration, LLM-as-judge intégré, visualisateur Web, sortie CI-friendly. Il prend en charge 15+ fournisseurs hors boîte et fonctionnalités de notation personnalisées en JavaScript ou Python.
+promptfoo est le plus rapide chemin de l'établissement de la ligne d'évaluation à partir de zéro, fournissant YAML configuration, intégré grand modèle de langage évaluation, Web 查看器及 CI Friendly Output, ouverture de support 15 fournisseurs, ou support JavaScript ou Python fonction de évaluation de définition automatique.
 
-### Intégration de l'Eval
+### L'intégration de l'équipe
 
 ```python
 # from deepeval import evaluate
@@ -785,9 +785,9 @@ promptfoo est le chemin le plus rapide de zéro à la pipeline d'évaluation. YA
 # evaluate([test_case], [relevancy, faithfulness])
 ```
 
-DeepEval s' intègre avec Pytest.`deepeval test run test_evals.py`Il comprend 14 mesures intégrées, y compris la détection des hallucinations, le biais et la toxicité.
+DeepEval et Pytest 集成──运行 `deepeval test run test_evals.py`Il comprend 14 indicateurs, dont le test de perception, les préjugés et la toxicité.
 
-### Modèle d'intégration des CI/CD
+### L'intégration des données de base (IC/CD 集成模式)
 
 ```python
 # .github/workflows/eval.yml
@@ -814,50 +814,50 @@ DeepEval s' intègre avec Pytest.`deepeval test run test_evals.py`Il comprend 14
 #           path: eval_results/
 ```
 
-Le déclencheur évalue chaque PR qui touche des requêtes ou du code LLM. Bloque la fusion si un critère régresse au-delà du seuil.
+Pour chaque référence au code de modèle de langage, une évaluation de la qualité des relations publiques est effectuée.
 
-## La faire partir
+## 交付产物(Envoyez-le)
 
-Cette leçon produit `outputs/prompt-eval-designer.md`- un modèle de demande réutilisable pour concevoir des rubriques d'évaluation.
+本课产 出 `outputs/prompt-eval-designer.md`, un modèle d'évaluation de conception, fournit une description de l'application, elle générera des normes d'évaluation personnalisées et des normes d'évaluation personnalisées.
 
-Il produit aussi `outputs/skill-eval-patterns.md`-- un cadre de décision pour choisir la bonne stratégie d'évaluation en fonction de votre cas d'utilisation, de votre budget et de vos exigences de qualité.
+Il y aura aussi des produits.`outputs/skill-eval-patterns.md`, en fonction des besoins de l'utilisation, du budget et des exigences de qualité, choisir le cadre de décision approprié pour les stratégies d'évaluation.
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Add BERTScore.**Implémenter un BERTScore simplifié en utilisant des mots intégrant la similitude cosine. Créer un dictionnaire de 100 mots communs cartographiés sur des vecteurs 50 dimensions aléatoires. Compute la matrice de similitude cosine en paires entre les jetons de référence et les jetons d'hypothèse. Utilisez l'appariement avide (chaque jeton d'hypothèse correspond à son jeton de référence le plus similaire) pour calculer la précision, le rappel et F1.
+1. **添加 BERTScore。**Utilisation de la symétrie des deux autres cordes entre les deux mots et les mots candidats. Utilisation de la symétrie des deux autres cordes.
 
-2. **Build pairwise comparison.**Modifiez le juge pour comparer deux sorties de modèle côte à côte au lieu de marquer individuellement. Étant donné la même entrée et deux sorties, le juge doit retourner quelle sortie est meilleure et pourquoi.
+2. **构建成对比较。**修改评判器,并排比较两个模型输出,而不是分别评分――给定相同输入和两个输出,评判器应返回哪个好及原因――在测试套件上对基线-v1和基线-v2做对比,计算胜率及置信区间――
 
-3. **Implement stratified analysis.**Les cas de test de groupe par catégorie (factuelle, technique, sécurité, codage, résumé) et calculer les scores par catégorie avec des intervalles de confiance. Identifier les catégories qui ont amélioré et celles qui ont régressé entre les versions rapides.
+3. **实现分层分析。**按类别 (facts, techniques, sécurité,编码,摘要) 分组测试例,计算各类别分数及置信区间. 找出提示词版本间哪些类别改善,哪些退化.
 
-4. **Add inter-rater reliability.**Exécutez le juge LLM 3 fois sur chaque cas d'essai (simulant différents juges " raters "). Computez la kappa de Cohen ou l'alpha de Krippendorff entre les trois runs. Si l'accord est inférieur à 0,7, votre rubrique est trop ambiguë - réécrivez-le.
+4. **加入评分者间信度（inter-rater reliability）。**Chaque utilisation de la langue est différente de celle de la langue de l'autre.
 
-5. **Build a cost tracker.**Suivez l'utilisation des jetons et le coût de chaque appel du juge. Chaque entrée au juge comprend l'invite originale, la sortie du modèle et la rubrique (~ 500 jetons d'entrée, ~ 100 jetons de sortie). Calculez le coût total d'évaluation sur votre suite de tests et projeter le coût mensuel en supposant 10 évaluations par semaine.
+5. **构建成本跟踪器。**Suivre chaque évaluation de la quantité et du coût des mots utilisés. L'entrée du évaluateur comprend les mots de référence, les modèles de production et les règles.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Eval | "Testing" | Systematically scoring LLM outputs against defined criteria using automated metrics, LLM judges, or human review |
-| LLM-as-judge | "AI grading" | Using a strong model (GPT-4o, Claude) to score outputs against a rubric -- correlates 80-85% with human judgment |
-| Rubric | "Scoring guide" | Anchored descriptions for each score level (1-5) that reduce judge variance by defining exactly what each score means |
-| ROUGE-L | "Text overlap" | Longest Common Subsequence-based metric measuring how much of the reference appears in the output -- recall-oriented |
-| Confidence interval | "Error bars" | A range around your measured score that tells you how much uncertainty remains -- wider with fewer test cases |
-| Regression testing | "Before/after" | Running the same eval suite on old and new prompt versions to detect quality degradation before deployment |
-| Golden test set | "Core evals" | Curated input-output pairs representing your most important use cases -- every change must pass these |
-| Pairwise comparison | "A vs B" | Showing a judge two outputs and asking which is better -- eliminates scale calibration problems |
-| Bootstrap | "Resampling" | Estimating confidence intervals by repeatedly sampling from your scores with replacement -- works with any distribution |
-| Wilson interval | "Proportion CI" | A confidence interval for pass/fail rates that works correctly even with small sample sizes or extreme proportions |
+| 评估（Eval） | “测试” | 用自动化指标、大语言模型评判或人工审查，按定义好的标准系统地为输出评分 |
+| 大语言模型评判（LLM-as-judge） | “AI 打分” | 用强模型（GPT-4o、Claude）按规程评分，与人工判断的相关程度为 80-85% |
+| 评分规程（Rubric） | “评分指南” | 为每个分数等级（1-5）提供锚定描述，明确定义含义以降低评判方差 |
+| ROUGE-L | “文本重叠” | 基于最长公共子序列，衡量参考答案有多少出现在输出中，偏重召回 |
+| 置信区间（Confidence interval） | “误差条” | 测量分数周围的范围，表示仍有多少不确定性；用例越少，范围越宽 |
+| 回归测试（Regression testing） | “前后对比” | 对新旧提示词运行相同评估套件，在部署前检测质量下降 |
+| 黄金测试集（Golden test set） | “核心评估” | 代表最重要用例的精选输入输出对；每次变更必须通过 |
+| 成对比较（Pairwise comparison） | “A 对 B” | 向评判器展示两个输出并询问哪个更好，消除量表校准问题 |
+| 自助法（Bootstrap） | “重采样” | 对分数反复有放回抽样来估计置信区间，适用于任意分布 |
+| Wilson 区间（Wilson interval） | “比例置信区间” | 通过/失败率的置信区间，即使小样本或极端比例也能正确工作 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Zheng et al., 2023 -- "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena"](https://arxiv.org/abs/2306.05685)-- le document fondamental sur l'utilisation des LLM pour juger d'autres LLM, introduisant le MT-Bench et le protocole de comparaison par paires
-- [promptfoo Documentation](https://promptfoo.dev/docs/intro)-- le cadre d'évaluation open source le plus pratique avec la configuration YAML, plus de 15 fournisseurs, LLM-as-judge et intégration CI
-- [DeepEval Documentation](https://docs.confident-ai.com)-- Python-native cadre d'évaluation avec 14+ mesures, Pytest intégration, et détection des hallucinations
-- [Braintrust Eval Guide](https://www.braintrust.dev/docs)-- plateforme d'évaluation de la production avec suivi des expériences, fonctions de notation et gestion des ensembles de données
-- [Ribeiro et al., 2020 -- "Beyond Accuracy: Behavioral Testing of NLP Models with CheckList"](https://arxiv.org/abs/2005.04118)-- méthodologie de test comportementale systématique (fonctionnalité minimale, invariance, attentes directionnelles) applicable à l'évaluation du LLM
-- [LMSYS Chatbot Arena](https://chat.lmsys.org)-- plateforme d'évaluation humaine en direct où les utilisateurs votent sur les résultats des modèles, le plus grand ensemble de données de comparaison par paires pour les LLM
-- [Es et al., "RAGAS: Automated Evaluation of Retrieval Augmented Generation" (EACL 2024 demo)](https://arxiv.org/abs/2309.15217)- les mesures sans référence pour les RAG (fidélité, pertinence des réponses, précision du contexte/reprise); le modèle d'évaluation qui évolue pour être étalé sans étiquette.
-- [Liu et al., "G-Eval: NLG Evaluation using GPT-4 with Better Human Alignment" (EMNLP 2023)](https://arxiv.org/abs/2303.16634)-- chaîne de pensée + remplissage de formulaire comme protocole de juge; l'étalonnage et les résultats de biais que chaque juge-constructeur a besoin.
-- [Hugging Face LLM Evaluation Guidebook](https://huggingface.co/spaces/OpenEvals/evaluation-guidebook)- des conseils pratiques sur la contamination des données, la sélection des mesures et la reproductibilité de l'équipe qui maintient le tableau de bord des LLM ouverts.
-- [EleutherAI lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness)-- le cadre standard pour les références automatisées (MMLU, HellaSwag, TruthfulQA, BIG-Bench); le moteur derrière le tableau de bord des LLM ouverts.
+- [Zheng 等，2023，《用 MT-Bench 和 Chatbot Arena 评判大语言模型评判器（Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena）》](https://arxiv.org/abs/2306.05685): avec un large langage modèle de jugement de l'autre modèle de base, introduit MT-Bench 和成对比较协议.
+- [promptfoo 文档](https://promptfoo.dev/docs/intro)Le programme de formation de la formation et de l'éducation des jeunes est un outil de formation de la formation professionnelle.
+- [DeepEval 文档](https://docs.confident-ai.com)Le cadre d'évaluation de Python, comprenant 14 indicateurs et tests,
+- [Braintrust 评估指南](https://www.braintrust.dev/docs): fournir une plateforme d'évaluation de la production pour le suivi des expériences, la gestion des fonctions de notation et des ensembles de données.
+- [Ribeiro 等，2020，《超越准确率：用 CheckList 对 NLP 模型进行行为测试（Beyond Accuracy: Behavioral Testing of NLP Models with CheckList）》](https://arxiv.org/abs/2005.04118): est adapté à la méthode de test de comportement du système d'évaluation du modèle de langage (minimum function、不变性、方向性预期)
+- [Arena（原 LMSYS Chatbot Arena）](https://arena.ai/)-- la plateforme d'évaluation en temps réel des utilisateurs pour les résultats de vote sur les modèles, est aussi le plus grand modèle linguistique de comparaison de données.
+- [Es 等，《RAGAS：检索增强生成的自动评估（RAGAS: Automated Evaluation of Retrieval Augmented Generation）》（EACL 2024 演示）](https://arxiv.org/abs/2309.15217)Le taux de réaction des élèves est de 0,5% par rapport à la moyenne des élèves.
+- [Liu 等，《G-Eval：使用 GPT-4 实现更符合人类判断的自然语言生成评估（G-Eval: NLG Evaluation using GPT-4 with Better Human Alignment）》（EMNLP 2023）](https://arxiv.org/abs/2303.16634)Le projet de loi de la Commission sur les droits de l'homme et de la justice (CEDEAO) a été adopté par le Conseil de l'Europe et a été adopté par le Conseil de l'Europe.
+- [Hugging Face 大语言模型评估指南](https://huggingface.co/spaces/OpenEvals/evaluation-guidebook):Le tableau de leader de l'LLM ouvert 维护团队 fournit des recommandations sur la contamination des données, la sélection des indicateurs et la pratique réalisable.
+- [EleutherAI lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness)Le système de gestion des ressources humaines est un système de gestion des ressources humaines.
