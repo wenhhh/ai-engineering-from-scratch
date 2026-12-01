@@ -26,62 +26,62 @@ body:
     attributes:
       label: Category
       options:
-        - Model labs and APIs
-        - Cloud AI platforms
-        - Inference providers
-        - LLM gateways and routers
-        - Inference engines and local runtimes
-        - GPU clouds
-        - Training frameworks
-        - Fine-tuning
-        - Experiment tracking and MLOps
-        - Interpretability
-        - Coding assistants and IDEs
-        - Agent frameworks
-        - Agent harnesses
-        - Agent orchestrators
-        - Spec workflows and skill packs
-        - Agent builders and automation
-        - Workflow orchestration
-        - Protocols and gateways
-        - App builders and UI
-        - Code review and testing
-        - Observability and evaluation
-        - Security and governance
-        - Databases and vector search
-        - Embeddings and rerankers
-        - RAG and enterprise search
-        - Document parsing and OCR
-        - Search and web data APIs
-        - Datasets, labeling and synthetic data
-        - Data platforms and pipelines
-        - Notebooks
-        - Browser infrastructure
-        - Computers and phones for agents
-        - Sandboxes and code runtime
-        - Memory
-        - Context APIs
-        - Connectors and tool marketplaces
-        - Identity, auth and credentials
-        - Email, messaging and phone APIs
-        - Payments and billing
-        - Checkout and commerce APIs
-        - Hosting and deployment
-        - Voice and speech APIs
-        - Voice agent platforms
-        - Image, video and audio generation
-        - Chat assistants
-        - Agents from big labs
-        - Personal assistants
-        - Work and productivity agents
-        - Open source assistants
-        - Email and calendar agents
-        - Finance and money agents
-        - Shopping agents
-        - Travel agents
-        - Home, family and health agents
-        - Group chat agents
-        - Voice and phone agents
+        - 模型实验室与 API
+        - 云端 AI 平台
+        - 推理服务商
+        - LLM 网关与路由器
+        - 推理引擎与本地运行时
+        - GPU 云
+        - 训练框架
+        - 微调
+        - 实验追踪与 MLOps
+        - 可解释性
+        - 编程助手与 IDE
+        - 智能体框架
+        - 智能体运行框架
+        - 智能体编排器
+        - 规范工作流与技能包
+        - 智能体构建与自动化平台
+        - 工作流编排
+        - 协议与网关
+        - 应用构建器与界面
+        - 代码审阅与测试
+        - 可观测性与评估
+        - 安全与治理
+        - 数据库与向量检索
+        - 嵌入与重排模型
+        - RAG 与企业搜索
+        - 文档解析与 OCR
+        - 搜索与网页数据 API
+        - 数据集、标注与合成数据
+        - 数据平台与流水线
+        - 交互式笔记本
+        - 浏览器基础设施
+        - 智能体专用电脑与手机
+        - 沙箱与代码运行时
+        - 记忆层
+        - 上下文 API
+        - 连接器与工具市场
+        - 身份、认证与凭据
+        - 邮件、消息与电话 API
+        - 支付与计费
+        - 结账与电商 API
+        - 托管与部署
+        - 语音与言语 API
+        - 语音智能体平台
+        - 图像、视频与音频生成
+        - 聊天助手
+        - 大厂实验室智能体
+        - 个人助手
+        - 办公与效率智能体
+        - 开源助手
+        - 邮件与日程智能体
+        - 财务与理财智能体
+        - 购物智能体
+        - 出行智能体
+        - 家庭与健康智能体
+        - 群聊智能体
+        - 语音与电话智能体
     validations:
       required: true
   - type: input

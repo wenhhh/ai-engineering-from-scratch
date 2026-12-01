@@ -230,6 +230,13 @@ function parseReadme(content, roadmapStatuses) {
       continue;
     }
 
+    // Also detect capstone table format (# | Project | Combines | Lang)
+    if (currentPhase && line.match(/^\|\s*#\s*\|\s*(?:Project|项目（Project）)/)) {
+      inLessonTable = true;
+      isCapstoneTable = true;
+      continue;
+    }
+
     // Skip table separator
     if (inLessonTable && line.match(/^\|[\s:|-]+\|$/)) {
       continue;
@@ -322,13 +329,6 @@ function parseReadme(content, roadmapStatuses) {
     // End of table
     if (inLessonTable && (line.match(/<\/td>/) || line.match(/<\/details>/) || (line.trim() === '' && i + 1 < lines.length && !lines[i + 1].startsWith('|')))) {
       inLessonTable = false;
-    }
-
-    // Also detect capstone table format (# | Project | Combines | Lang)
-    if (currentPhase && line.match(/^\|\s*#\s*\|\s*(?:Project|项目（Project）)/)) {
-      inLessonTable = true;
-      isCapstoneTable = true;
-      continue;
     }
   }
 
@@ -757,7 +757,7 @@ function extractLessonMeta(relPath) {
     const h3s = [];
     for (const raw of lines) {
       const line = raw.trim();
-      const time = !result.minutes && /^\*\*Time:\*\*\s*~?\s*(\d+(?:\.\d+)?)\s*(小时|分钟|hours?|hrs?|h|minutes?|mins?)\b/i.exec(line);
+      const time = !result.minutes && /^\*\*Time:\*\*\s*~?\s*(\d+(?:\.\d+)?)\s*(小时|分钟|hours?|hrs?|h|minutes?|mins?)(?![A-Za-z0-9_])/i.exec(line);
       if (time) result.minutes = Math.round(Number(time[1]) * (/^(?:小时|h)/i.test(time[2]) ? 60 : 1));
       if (!result.summary && line.startsWith('> ') && line.length > 3) {
         const s = line.slice(2).trim();

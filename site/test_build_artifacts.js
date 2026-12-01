@@ -563,10 +563,10 @@ test('build-time SEO manifests cover every readable lesson and expose canonical 
     lessonManifest.lessons['phases/04-computer-vision/14-vision-transformers'],
     lessonManifest.lessons['phases/07-transformers-deep-dive/09-vision-transformers'],
   ];
-  assert.ok(visionTransformerEntries.every(entry => entry.title === 'Vision Transformers (ViT)'));
+  assert.ok(visionTransformerEntries.every(entry => entry.title === '视觉 Transformer（Vision Transformers，ViT）'));
   assert.equal(new Set(visionTransformerEntries.map(entry => entry.seoTitle)).size, 2);
-  assert.match(visionTransformerEntries[0].seoTitle, /Computer Vision/);
-  assert.match(visionTransformerEntries[1].seoTitle, /Transformers Deep Dive/);
+  assert.match(visionTransformerEntries[0].seoTitle, /计算机视觉|Computer Vision/);
+  assert.match(visionTransformerEntries[1].seoTitle, /深入理解 Transformer|Transformers Deep Dive/);
 
   const expectedLearningPathIds = new Map();
   for (const learningPath of learningPaths) {
@@ -1087,7 +1087,7 @@ test('repository Agent Skills path routes 22 to 24 and keeps 23 optional', () =>
   const poisoningPreflight = learningPath.prerequisites.find(
     entry => entry.id === 'tool-poisoning-and-untrusted-instructions'
   );
-  assert.equal(poisoningPreflight.title, 'Tool poisoning and untrusted instructions');
+  assert.equal(poisoningPreflight.title, '工具投毒（Tool poisoning）与不可信指令（Untrusted instructions）');
   assert.equal(poisoningPreflight.required, true);
   assert.equal(Object.hasOwn(poisoningPreflight, 'path'), false);
 });
@@ -1187,17 +1187,17 @@ test('generic course skills dispatch every supported state to an installed owner
   for (const name of ['learn', 'start-learning']) {
     const source = fs.readFileSync(path.join(root, 'skills', name, 'SKILL.md'), 'utf8');
     const mirror = fs.readFileSync(path.join(root, '.claude', 'skills', name, 'SKILL.md'), 'utf8');
-    const section = source.match(/## Focused Agent Skills handoff\s+([\s\S]*?)(?=\n## |$)/);
+    const section = source.match(/## 转交智能体技能专门路线（Focused Agent Skills Handoff）\s+([\s\S]*?)(?=\n## |$)/);
     assert.ok(section, `${name} is missing the focused Agent Skills handoff`);
     assert.match(section[1], /AGENT-SKILLS-LEARNING\.md/);
     assert.match(section[1], /learn-agent-skills/);
-    assert.match(section[1], /do not\s+(?:copy Agent Skills state into|create)\s+`LEARNING\.md`/);
-    const resume = source.match(/## Resume routing across course modes\s+([\s\S]*?)(?=\n## |$)/);
+    assert.match(section[1], /(?:不要把智能体技能状态复制到|也不创建)\s*`LEARNING\.md`/);
+    const resume = source.match(/(?:## 跨学习模式恢复（Resume Routing Across Course Modes）|进入通用学习引导之前，先根据以下状态文件及其负责技能)\s*([\s\S]*?)(?=\n## |$)/);
     assert.ok(resume, `${name} is missing cross-route resume handling`);
     for (const [stateFile, owner] of routeOwners) {
       assert.match(
         resume[1],
-        new RegExp('`' + stateFile.replace('.', '\\.') + '` belongs to `' + owner + '`'),
+        new RegExp('`' + stateFile.replace('.', '\\.') + '`[^\\n]*`' + owner + '`'),
         `${name} does not dispatch ${stateFile} to ${owner}`
       );
       assert.ok(fs.existsSync(path.join(root, 'skills', owner, 'SKILL.md')), `${owner} is not installed`);
@@ -1205,22 +1205,25 @@ test('generic course skills dispatch every supported state to an installed owner
     }
     assert.match(
       resume[1],
-      /`MCP-ENGINEERING-LEARNING\.md` is the legacy filename[\s\S]*?`learn-mcp` route, not a separate route/
+      /`MCP-ENGINEERING-LEARNING\.md` 是同一条 `learn-mcp` 路线的旧文件名，不是另一条路线/
     );
-    assert.match(resume[1], /names a route[\s\S]*?(?:use|dispatch to)\s+its\s+owner[\s\S]*?even when other state files exist/);
-    assert.match(resume[1], /(?:group the files by route owner|collect the owners whose state files\s+exist)/);
-    assert.match(resume[1], /If exactly one route(?:\s+owner)?\s+(?:is\s+represented|remains)[\s\S]*?(?:resume|invoke)\s+(?:its\s+owner|it|that\s+owner)/);
-    assert.match(resume[1], /If two\s+or more\s+(?:distinct\s+routes\s+are\s+represented|route\s+owners\s+remain)/);
-    assert.match(resume[1], /ask which\s+(?:one|route)\s+to\s+resume/);
-    assert.match(source, /Legacy runtimes[\s\S]*?`learn-mcp-engineering` as an alias[\s\S]*?`learn-mcp`/);
+    assert.match(resume[1], /明确指定路线时[\s\S]*?即使其他状态文件[\s\S]*?也(?:立即)?转交/);
+    assert.match(resume[1], /归集对应的负责技能/);
+    assert.match(resume[1], /如果只剩一个负责技能/);
+    assert.match(resume[1], /如果有两个或更多负责技能/);
+    assert.match(resume[1], /先询问恢复哪条路线|询问恢复哪条路线/);
+    assert.match(source, /`learn-mcp-engineering`[\s\S]*?`learn-mcp`/);
     assert.match(source, /learning-paths\/model-context-protocol\.json/);
     assert.doesNotMatch(source, /learning-paths\/mcp-engineering\.json/);
     assert.equal(source, mirror, `${name} skill mirrors diverged`);
 
     const genericStart = name === 'learn'
-      ? source.indexOf('## Step 0')
-      : source.indexOf('If `LEARNING.md` already exists');
-    assert.ok(source.indexOf('## Resume routing across course modes') < genericStart);
+      ? source.indexOf('## 第 0 步')
+      : source.indexOf('如果 `LEARNING.md` 已存在');
+    const resumeAnchor = name === 'learn'
+      ? source.indexOf('## 跨学习模式恢复（Resume Routing Across Course Modes）')
+      : source.indexOf('进入通用学习引导之前，先根据以下状态文件及其负责技能');
+    assert.ok(resumeAnchor >= 0 && resumeAnchor < genericStart);
   }
 
   assert.ok(fs.existsSync(path.join(root, 'learning-paths', 'model-context-protocol.json')));
@@ -1280,7 +1283,7 @@ test('terminal quiz skills isolate answer keys and use neutral reply formats', (
     );
   }
   for (let round = 1; round <= 5; round++) {
-    assert.match(canonicalKey, new RegExp(`## Round ${round}:`));
+    assert.match(canonicalKey, new RegExp(`## 第 ${round} 轮：`));
   }
   const combined = sources.join('\n');
   assert.match(combined, /Reply with one letter: <A\|B\|C\|D>\./);
@@ -1299,12 +1302,12 @@ test('the vectors and matrices quiz has parallel choices and varied answer posit
   );
   const questions = JSON.parse(fs.readFileSync(file, 'utf8')).questions;
   const expectedAnswers = [
-    "The first matrix's columns must equal the second matrix's rows",
-    'A square matrix that leaves a compatible matrix unchanged when multiplied',
-    'Element-wise multiplication uses matching entries; matrix multiplication uses row-column dot products',
-    'It expands b across compatible batch dimensions before addition',
-    'The matrix is singular and cannot have an inverse',
-    'It exchanges the matrix rows and columns',
+    '第一个矩阵的列数必须等于第二个矩阵的行数',
+    '相乘时不改变兼容矩阵的方阵',
+    '逐元素乘法将对应元素相乘，矩阵乘法计算行与列的点积',
+    '相加前，沿兼容的批次维度扩展 b',
+    '矩阵是奇异矩阵（Singular matrix），不存在逆矩阵',
+    '交换矩阵的行与列',
   ];
 
   assert.equal(questions.length, expectedAnswers.length);
@@ -1314,15 +1317,15 @@ test('the vectors and matrices quiz has parallel choices and varied answer posit
   );
   assert.ok(new Set(questions.map(question => question.correct)).size >= 4);
   assert.match(questions[3].explanation, /b\[:, None\]/);
-  assert.match(questions[3].explanation, /trailing-dimension alignment/);
-  assert.match(questions[3].explanation, /does not reliably broadcast across the batch axis/);
+  assert.match(questions[3].explanation, /按末尾维度对齐/);
+  assert.match(questions[3].explanation, /不能保证沿批次轴正确广播/);
   for (const question of questions) {
-    const wordCounts = question.options.map(option => option.trim().split(/\s+/).length);
-    const correctWords = wordCounts[question.correct];
-    const distractorWords = wordCounts.filter((_, index) => index !== question.correct).sort((a, b) => a - b);
-    const medianDistractor = distractorWords[1];
+    const charCounts = question.options.map(option => option.replace(/（[^（）]+）/g, '').trim().length);
+    const correctChars = charCounts[question.correct];
+    const distractorChars = charCounts.filter((_, index) => index !== question.correct).sort((a, b) => a - b);
+    const medianDistractor = distractorChars[1];
     assert.ok(
-      correctWords <= medianDistractor * 1.6,
+      correctChars <= medianDistractor * 1.6,
       `correct option is an obvious length outlier: ${question.question}`
     );
   }
@@ -1357,9 +1360,9 @@ test('course guide shape count matches its six routing bullets in both mirrors',
     path.join(root, '.claude', 'skills', 'course-guide', 'SKILL.md'),
   ]) {
     const source = fs.readFileSync(file, 'utf8');
-    const routing = source.match(/1\. \*\*Interpret the ask\*\*[\s\S]*?(?=\n2\. \*\*Scan the Contents tables\*\*)/);
+    const routing = source.match(/1\. \*\*判断需求\*\*[\s\S]*?(?=\n2\. \*\*检索目录表格\*\*)/);
     assert.ok(routing, `${file} is missing the routing-shape section`);
-    assert.match(routing[0], /one of six shapes/);
+    assert.match(routing[0], /以下六类/);
     assert.equal(Array.from(routing[0].matchAll(/^\s+- \*[^*]+\*/gm)).length, 6);
   }
 });
@@ -1390,7 +1393,7 @@ test('public curriculum counts match the canonical lesson and artifact inventory
   assert.match(agents, new RegExp(`(?:${lessons} lessons\\. ${phaseCount} phases\\.|${lessons} 课，${phaseCount} 个阶段。)`));
   assert.match(
     banner,
-    new RegExp(`${phaseCount} PHASES\\s+·\\s+${lessons} LESSONS\\s+·\\s+${skills} SKILLS\\s+·\\s+${prompts} PROMPTS`)
+    new RegExp(`${phaseCount} 个阶段\\s+·\\s+${lessons} 课\\s+·\\s+${skills} 项技能\\s+·\\s+${prompts} 份提示词`)
   );
   assert.match(homepage, new RegExp(`${lessons} 课，${phaseCount} 个阶段。`));
   assert.match(lessonPage, new RegExp(`${lessons} 课，${phaseCount} 个阶段`));
@@ -1409,7 +1412,7 @@ test('repository exposes the canonical Model Context Protocol learning path only
   const modelContextProtocol = learningPaths.find(entry => entry.id === 'model-context-protocol');
 
   assert.ok(modelContextProtocol);
-  assert.equal(modelContextProtocol.title, 'Model Context Protocol (MCP)');
+  assert.equal(modelContextProtocol.title, '模型上下文协议（Model Context Protocol，MCP）');
   assert.equal(modelContextProtocol.lessons[0].path, 'phases/13-tools-and-protocols/06-mcp-fundamentals');
   assert.equal(learningPaths.some(entry => entry.id === 'mcp-engineering'), false);
   assert.equal(fs.existsSync(path.join(root, 'learning-paths', 'mcp-engineering.json')), false);
@@ -1423,10 +1426,10 @@ test('repository exposes the four core AI engineering learning paths', () => {
   const learningPaths = parseLearningPaths(root, phases);
   const homepage = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   const domains = [
-    ['building-and-deploying-ai-applications', 'Building and Deploying AI Applications', 12],
-    ['software-engineering-fundamentals', 'Software Engineering Fundamentals', 13],
-    ['using-coding-agents', 'Agent-Assisted Engineering', 16],
-    ['shaping-the-build', 'Product Judgment and Delivery', 8],
+    ['building-and-deploying-ai-applications', '构建与部署 AI 应用（Building and Deploying AI Applications）', 12],
+    ['software-engineering-fundamentals', '软件工程基础（Software Engineering Fundamentals）', 13],
+    ['using-coding-agents', '智能体辅助工程（Agent-Assisted Engineering）', 16],
+    ['shaping-the-build', '产品判断与交付（Product Judgment and Delivery）', 8],
   ];
 
   for (const [id, title, lessonCount] of domains) {
@@ -1434,7 +1437,8 @@ test('repository exposes the four core AI engineering learning paths', () => {
     assert.ok(learningPath, `${id} manifest is missing`);
     assert.equal(learningPath.title, title);
     assert.equal(learningPath.lessons.length, lessonCount);
-    assert.match(homepage, new RegExp(`>${title}<`, 'i'));
+    const shortTitle = title.replace(/（[^（）]+）$/, '');
+    assert.match(homepage, new RegExp(`>${shortTitle}<`, 'i'));
   }
 
   const shaping = learningPaths.find(entry => entry.id === 'shaping-the-build');
@@ -1455,19 +1459,19 @@ test('repository exposes the four core AI engineering learning paths', () => {
   assert.match(homepage, /assets\/figures\/006-ai-engineering-learning-paths-mobile\.svg/);
   assert.equal((homepage.match(/class="learning-paths-node /g) || []).length, domains.length);
   const homepageTargets = new Map([
-    ['building-and-deploying-ai-applications', ['Building and Deploying AI Applications', 'building-and-deploying']],
-    ['software-engineering-fundamentals', ['Software Engineering Fundamentals', 'software-fundamentals']],
-    ['using-coding-agents', ['Agent-Assisted Engineering', 'coding-agents']],
-    ['shaping-the-build', ['Product Judgment and Delivery', 'shaping-the-build']],
+    ['building-and-deploying-ai-applications', ['构建与部署 AI 应用', 'building-and-deploying']],
+    ['software-engineering-fundamentals', ['软件工程基础', 'software-fundamentals']],
+    ['using-coding-agents', ['智能体辅助工程', 'coding-agents']],
+    ['shaping-the-build', ['产品判断与交付', 'shaping-the-build']],
   ]);
   for (const [id] of domains) {
     const [title, anchor] = homepageTargets.get(id);
     assert.match(
       homepage,
-      new RegExp(`class="learning-paths-node [^"]+"[^>]+href="learning-paths\\.html#${anchor}"[^>]+aria-label="Explore the competencies for ${title}"`)
+      new RegExp(`class="learning-paths-node [^"]+"[^>]+href="learning-paths\\.html#${anchor}"[^>]+aria-label="探索${title}的能力图谱"`)
     );
   }
-  assert.match(readme, /<!-- STATS:START[\s\S]*?<p align="center"><sub><b>[^<]+<\/b> readers[\s\S]*?<!-- STATS:END -->/);
+  assert.match(readme, /<!-- STATS:START[\s\S]*?<p align="center"><sub><b>[^<]+<\/b> 位读者[\s\S]*?<!-- STATS:END -->/);
   assert.doesNotMatch(readme, /\[stats-start\]: #/);
   assert.doesNotMatch(readme, /## AI Engineering Learning Paths|site\/assets\/figures\/006-ai-engineering-learning-paths\.svg/);
 });

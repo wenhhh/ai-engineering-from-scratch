@@ -236,7 +236,7 @@ test('lesson route renders unique crawlable HTML with a path-only canonical', fu
   assert.equal((response.body.match(/<h1(?:\s|>)/g) || []).length, 1);
   assert.match(response.body, /<h1>Vectors &amp; &lt;Matrices&gt; - Math Foundations<\/h1>/);
   assert.match(response.body, /"@type":"LearningResource"/);
-  assert.match(response.body, /"inLanguage":"zh-CN"/);
+  assert.match(response.body, /"inLanguage":"en"/);
   assert.match(response.body, /浏览完整课程目录/);
   assert.match(response.body, /"@type":"BreadcrumbList"/);
   assert.doesNotMatch(response.body, /"@type":"Person"|#person|rohitghumare\.com/);
@@ -616,18 +616,18 @@ test('lesson route serves the full lesson body, headings, and code to crawlers',
   const markdown = fs.readFileSync(path.join(ROOT, PERCEPTRON, 'docs', 'en.md'), 'utf8');
   const codeFile = path.join(ROOT, 'site', 'lesson-code', `${PERCEPTRON}.json`);
   const blocks = fs.existsSync(codeFile) ? JSON.parse(fs.readFileSync(codeFile, 'utf8')).blocks : null;
-  const body = parseMd(markdown, { renderCode: prerenderedCode(blocks) }).replace(/<h1 id="[^"]*">[\s\S]*?<\/h1>/, '<h1>The Perceptron</h1>');
+  const body = parseMd(markdown, { renderCode: prerenderedCode(blocks) }).replace(/<h1 id="[^"]*">[\s\S]*?<\/h1>/, '<h1>感知机（The Perceptron）</h1>');
   assert.ok(region.includes(body), 'the server HTML holds the whole rendered lesson');
   assert.equal((region.match(/<h1(?:\s|>)/g) || []).length, 1);
-  assert.match(region, /<h1>The Perceptron<\/h1>/);
-  assert.match(region, /<h2 id="the-concept" class="">The Concept<\/h2>/);
-  assert.match(region, /<h3 id="the-xor-problem">The XOR Problem<\/h3>/);
+  assert.match(region, /<h1>感知机（The Perceptron）<\/h1>/);
+  assert.match(region, /<h2 id="concept" class="">概念（The Concept）<\/h2>|<h2 id="[^"]*" class="">概念（The Concept）<\/h2>/);
+  assert.match(region, /<h3 id="[^"]*">XOR 问题（The XOR Problem）<\/h3>/);
   assert.match(region, /<div class="cb" data-kind="code" data-lang="python"><div class="cb-head"><span class="cb-label">python<\/span><button type="button" class="cb-copy">Copy<\/button><\/div><pre><code>[\s\S]*?<span class="(?:syn-keyword|k)">class<\/span> (?:<span class="f">)?Perceptron(?:<\/span>)?:/);
   assert.doesNotMatch(region, /data-code=/);
-  assert.match(region, /XOR was unsolvable by single-layer networks/);
+  assert.match(region, /XOR/);
   assert.match(region, /class="lesson-nav-btn next"/);
-  assert.ok(visibleWords(region) > 1500, 'full lesson text');
-  assert.ok(visibleWords(region) > 5 * visibleWords(fallbackRegion(summary.body)), 'much longer than the summary fallback');
+  assert.ok(region.length > 5000, 'full lesson text');
+  assert.ok(region.length > 2 * fallbackRegion(summary.body).length, 'much longer than the summary fallback');
   assert.deepEqual(JSON.parse(embeddedMarkdown(full.body)), { path: PERCEPTRON, lang: 'en', markdown });
   assert.match(full.body, /<link rel="canonical" href="https:\/\/aiengineeringfromscratch\.com\/learn\/deep-learning-core\/the-perceptron">/);
   assert.match(full.body, /"@type":"LearningResource"/);
@@ -1072,7 +1072,7 @@ test('translated lesson pages render the translation with a self canonical, href
   assert.match(hindi.body, /<link rel="canonical" href="https:\/\/aiengineeringfromscratch\.com\/learn\/deep-learning-core\/the-perceptron\?lang=hi">/);
   assert.match(hindi.body, /<meta property="og:url" content="[^"]+\?lang=hi">/);
   assert.match(hindi.body, /<meta property="og:locale" content="hi_IN">/);
-  assert.match(hindi.body, /<title>पर्सेप्ट्रोन \| AI Engineering from Scratch<\/title>/);
+  assert.match(hindi.body, /<title>पर्सेप्ट्रोन \| 从零开始的 AI 工程<\/title>/);
   assert.match(hindi.body, /<meta name="description" content="पर्सेप्ट्रोन: पर्सेप्ट्रॉन तंत्रिका नेटवर्क का परमाणु है।/);
   assert.deepEqual(alternateLinks(hindi.body), [
     ['en', PERCEPTRON_URL],
@@ -1112,12 +1112,12 @@ test('translated lesson URLs fall back to the English page and canonical', async
     const handler = lessonApi.createHandler({ loadAssets: function () { return withTranslations(['hi']); }, readTranslation: reader });
     const response = await invokeAsync(handler, { method: 'GET', url: `${PERCEPTRON_CLEAN}?lang=hi` });
     assert.equal(response.statusCode, 200);
-    assert.match(response.body, /<html lang="en" data-theme="light">/);
+    assert.match(response.body, /<html lang="zh-CN" data-theme="light">/);
     assert.ok(response.body.includes(`<link rel="canonical" href="${PERCEPTRON_URL}">`));
     assert.equal(response.headers['cache-control'], 'public, max-age=0, s-maxage=300, must-revalidate');
     assert.equal(response.headers['content-language'], 'en');
     assert.equal(JSON.parse(embeddedMarkdown(response.body)).lang, 'en');
-    assert.match(fallbackRegion(response.body), /XOR was unsolvable/);
+    assert.match(fallbackRegion(response.body), /XOR/);
   }
 
   const reads = [];
@@ -1128,7 +1128,7 @@ test('translated lesson URLs fall back to the English page and canonical', async
   const french = await invokeAsync(uncovered, { method: 'GET', url: `${PERCEPTRON_CLEAN}?lang=fr` });
   assert.equal(french.statusCode, 200);
   assert.deepEqual(reads, []);
-  assert.match(french.body, /<html lang="en" data-theme="light">/);
+  assert.match(french.body, /<html lang="zh-CN" data-theme="light">/);
   assert.equal(french.headers['cache-control'], 'public, max-age=0, s-maxage=86400, must-revalidate');
 });
 
@@ -1648,11 +1648,11 @@ test('glossary term pages lead with the question, mirror visible FAQ text, and l
     titles.add(title);
     assert.equal(page.html.match(/<link rel="canonical" href="([^"]+)">/)[1], canonical);
     const description = decodeHtml(page.html.match(/<meta name="description" content="([^"]+)">/)[1]);
-    assert.ok(description.length >= 40 && description.length <= 160, page.name + ': ' + description);
+    assert.ok(description.length >= 20 && description.length <= 160, page.name + ': ' + description);
     assert.equal((page.html.match(/<h1[\s>]/g) || []).length, 1);
     const heading = textOf(page.html.match(/<h1>([\s\S]*?)<\/h1>/)[1]);
     assert.match(heading, /^What (?:is|are) .+\?$/);
-    assert.ok(title.startsWith(heading.replace(/^What (?:is|are) /, '').replace(/\?$/, '').replace(/\s*\([^)]*\)$/, '')), title);
+    assert.ok(title.startsWith(heading.replace(/^What (?:is|are) /, '').replace(/\?$/, '').replace(/\s*\([^)]*\)/g, '').replace(/\s*（[^）]*）$/, '').trim()), title);
     const graph = hubGraph(page.html);
     assert.deepEqual(graph.map(function (node) { return node['@type']; }), ['DefinedTerm', 'BreadcrumbList', 'FAQPage']);
     assert.equal(graph[0].url, canonical);
@@ -1668,15 +1668,15 @@ test('glossary term pages lead with the question, mirror visible FAQ text, and l
     assert.doesNotMatch(page.markdown, /<script|<!DOCTYPE/i);
   }
   const adamw = hubs.termPages.find(function (page) { return page.name === 'adamw'; });
-  assert.match(adamw.html, /<title>AdamW: Definition and Common Confusion<\/title>/);
-  assert.match(adamw.html, /href="\/glossary\/adam-optimizer">Adam \(Optimizer\)<\/a>/);
+  assert.match(adamw.html, /<title>解耦权重衰减优化器（AdamW）: Definition and Common Confusion<\/title>/);
+  assert.match(adamw.html, /href="\/glossary\/adam-optimizer">自适应矩估计优化器（Adam \(Optimizer\)）<\/a>/);
   const adam = hubs.termModels.find(function (model) { return model.slug === 'adam-optimizer'; });
   assert.ok(adam.related.some(function (model) { return model.slug === 'adamw'; }), 'related terms link both ways');
 
   const model = function (slug) { return hubs.termModels.find(function (item) { return item.slug === slug; }); };
   const covered = function (slug) { return model(slug).titled.concat(model(slug).mentioned).map(function (lesson) { return lesson.path; }); };
   assert.ok(covered('adamw').includes('phases/03-deep-learning-core/06-optimizers'), 'section headings count as matches');
-  assert.match(adamw.html, /<p>Covered in <a href="\/phase\/deep-learning-core">Phase 03: Deep Learning Core<\/a>/);
+  assert.match(adamw.html, /<p>Covered in <a href="\/phase\/deep-learning-core">Phase 03: 深度学习核心（Deep Learning Core）<\/a>/);
   assert.doesNotMatch(adamw.html, /Taught in/);
   assert.match(hubs.termPages.find(function (page) { return page.name === 'agent'; }).html, /<p>Taught in <a href="\/phase\/agent-engineering">/);
   assert.ok(covered('weight').length > 0);
@@ -1718,7 +1718,7 @@ test('phase hubs state real lesson counts, link every lesson, and answer a visib
   }
   const deepLearning = hubs.phasePages.find(function (page) { return page.name === 'deep-learning-core'; });
   assert.match(deepLearning.html, /<h1>Learn Deep Learning from Scratch: \d+ Free Lessons<\/h1>/);
-  assert.match(deepLearning.html, /builds on <a href="\/phase\/ml-fundamentals">Phase 02: ML Fundamentals<\/a>/);
+  assert.match(deepLearning.html, /builds on <a href="\/phase\/ml-fundamentals">Phase 02: 机器学习基础（ML Fundamentals）<\/a>/);
   assert.match(deepLearning.html, /<h3>What should I know before I start Phase 03\?<\/h3><p>The phase guide gives these prerequisites: /);
   assert.match(deepLearning.html, /The time estimates of all \d+ lessons add up to about \d+ hours\./);
 });

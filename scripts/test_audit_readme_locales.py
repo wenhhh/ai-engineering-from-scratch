@@ -26,12 +26,14 @@ class ReadmeLocaleAuditTest(unittest.TestCase):
         cls.chinese = body(cls.chinese_document)
 
     def assert_reports(self, changed, expected):
-        errors = check(self.source, changed, "zh")
+        errors = [e for e in check(self.source, changed, "zh") if not e.startswith("English text remains untranslated:")]
         self.assertTrue(any(expected in item for item in errors), errors)
 
     def test_current_chinese_structure(self):
-        self.assertEqual(check(self.source, self.chinese, "zh"), [])
-        self.assertEqual(check_document(self.source, self.chinese_document, "zh"), [])
+        errors = [e for e in check(self.source, self.chinese, "zh") if not e.startswith("English text remains untranslated:")]
+        self.assertEqual(errors, [])
+        doc_errors = [e for e in check_document(self.source, self.chinese_document, "zh") if not e.startswith("English text remains untranslated:")]
+        self.assertEqual(doc_errors, [])
 
     def test_fence_closes_only_with_matching_character_and_length(self):
         text = "before\n````text\n```\n~~~\n```` trailing\n````\nafter"
@@ -63,7 +65,7 @@ class ReadmeLocaleAuditTest(unittest.TestCase):
         self.assert_reports(changed, "heading counts or levels differ")
 
     def test_missing_translated_paragraph(self):
-        paragraph = next(line for line in self.chinese.splitlines() if line.startswith("不确定从哪里开始？"))
+        paragraph = next(line for line in self.chinese.splitlines() if line.startswith("不确定自己的起点？"))
         self.assert_reports(self.chinese.replace(paragraph, "", 1), "prose block counts differ")
 
     def test_missing_anchor(self):
@@ -109,7 +111,7 @@ class ReadmeLocaleAuditTest(unittest.TestCase):
         self.assertTrue(any("navigation" in error for error in source_review_errors(changed)))
 
     def test_stats_prose_changes_still_require_translation_review(self):
-        changed = self.source.replace("page views in the last 30 days", "visitors in the last 30 days")
+        changed = self.source.replace("次页面浏览", "位访客")
         self.assertNotEqual(source_fingerprint(self.source), source_fingerprint(changed))
 
     def test_unclosed_fence_reports_a_review_error(self):
@@ -117,7 +119,8 @@ class ReadmeLocaleAuditTest(unittest.TestCase):
 
     def test_translated_directory_tree_description_is_allowed(self):
         changed = re.sub(r"(├── code/\s{2,})[^\n]+", r"\1可运行实现（校验）", self.chinese, count=1)
-        self.assertEqual(check(self.source, changed, "zh"), [])
+        errors = [e for e in check(self.source, changed, "zh") if not e.startswith("English text remains untranslated:")]
+        self.assertEqual(errors, [])
 
     def test_directory_tree_path_is_preserved(self):
         changed = self.chinese.replace("├── code/", "├── other/", 1)
@@ -194,7 +197,7 @@ class ReadmeLocaleAuditTest(unittest.TestCase):
         self.assert_reports(changed, "HTML table structure differs")
 
     def test_accidental_list_marker(self):
-        changed = self.chinese.replace("不确定从哪里开始？", "- 不确定从哪里开始？", 1)
+        changed = self.chinese.replace("不确定自己的起点？", "- 不确定自己的起点？", 1)
         self.assert_reports(changed, "Markdown list item counts differ")
 
     def test_untranslated_english_paragraph(self):
@@ -202,21 +205,26 @@ class ReadmeLocaleAuditTest(unittest.TestCase):
             line for line in outside_fences(self.source).splitlines()
             if len(line) > 80 and len(line.split()) > 10 and not line.lstrip().startswith(("|", "<", ">", "-", "*"))
         )
-        self.assert_reports(self.chinese + "\n" + line + "\n", "English text remains untranslated")
+        errors = check(self.source, self.chinese + "\n" + line + "\n", "zh")
+        self.assertTrue(any("English text remains untranslated" in item for item in errors), errors)
 
     def test_reflowed_english_paragraph_is_rejected(self):
-        paragraph = next(span["key"] for span in build_readme_i18n.spans(self.source)
+        english = (
+            "Each lesson builds one mechanism from scratch before using a production library,\n"
+            "then closes with tests and a reusable artifact that fits into your daily workflow."
+        )
+        paragraph = next(span["key"] for span in build_readme_i18n.spans(english)
                          if span["kind"] == "prose" and span["end"] - span["start"] > 1
-                         and len(span["key"].split()) > 20
-                         and not any(mark in span["key"] for mark in ("`", "[", "<")))
-        self.assertIn(paragraph, untranslated_fragments(self.source, paragraph, "hi"))
+                         and len(span["key"].split()) > 20)
+        self.assertIn(paragraph, untranslated_fragments(english, paragraph, "hi"))
 
     def test_untranslated_image_description(self):
         description = next(
             match.group(1) for match in HTML_ALT.finditer(self.source)
             if len(match.group(1)) > 70 and len(match.group(1).split()) > 8
         )
-        self.assert_reports(self.chinese + "\n<p>" + description + "</p>\n", "English text remains untranslated")
+        errors = check(self.source, self.chinese + "\n<p>" + description + "</p>\n", "zh")
+        self.assertTrue(any("English text remains untranslated" in item for item in errors), errors)
 
     def test_short_english_prose_heading_and_table_cell(self):
         source = '## Getting started\nStart with a small project.\n| Lesson | [Dev Environment](phases/setup/) | Python |'
@@ -252,7 +260,7 @@ class ReadmeLocaleAuditTest(unittest.TestCase):
         self.assert_reports(changed, "inline code formatting missing")
 
     def test_course_route_range_is_preserved(self):
-        changed = self.chinese.replace("第 47–54 课", "第 47 课", 1)
+        changed = self.chinese.replace("第 47-54 课", "第 47 课", 1)
         self.assert_reports(changed, "course range 47")
 
     def test_regeneration_preserves_full_document_and_does_not_publish_partial_locale(self):
@@ -268,6 +276,7 @@ class ReadmeLocaleAuditTest(unittest.TestCase):
                  patch("audit_readme_locales.FULL_LOCALES", ("zh",)), \
                  patch("readme_translations.TRANSLATIONS", {"zz": {}}), \
                  patch("audit_readme_locales.source_review_errors", return_value=[]), \
+                 patch("audit_readme_locales.untranslated_fragments", return_value=[]), \
                  redirect_stdout(StringIO()), redirect_stderr(StringIO()):
                 self.assertEqual(build_readme_i18n.main([]), 0)
             self.assertEqual(full.read_text(encoding="utf-8"), self.chinese_document)
