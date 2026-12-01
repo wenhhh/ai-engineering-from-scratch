@@ -1,43 +1,43 @@
-# Diffusion stable  Architecture et réglage
+# Diffusion stable:架构与微调(diffusion stable  architecture et réglage fin)
 
-> La diffusion stable est un DDPM qui fonctionne dans l'espace latent d'un VAE prétrainé, conditionné sur le texte via l'attention croisée, échantillonné avec un déterminateur ODE déterministe rapide, et dirigé par une orientation sans classifiateur.
+> Diffusion stable dans le potentiel de l'espace de fonctionnement de la VAE pré-entraînement DDPM, par le biais de la prise de l'attention de la communication des conditions de texte, avec une rapidité déterminée de l'échantillonnage de l'équation de recherche de résolution, et par le contrôle de la direction de l'inconnu.
 
 **Type:** Learn + Use
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 10 (Diffusion), Phase 7 Lesson 02 (Self-Attention)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 10 课（扩散），阶段 7 第 02 课（自注意力）
+**Time:** ~75 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Tracer les cinq éléments d'un pipeline de diffusion stable: VAE, encodeur de texte, U-Net, planificateur, vérificateur de sécurité  et ce que chacun d'eux fait réellement
-- Expliquer la diffusion latente et expliquer pourquoi l'entraînement dans un espace latente 4x64x64 (au lieu d'une image 3x512x512) réduit le calcul de 48 fois sans perte de qualité
-- Utilisation `diffusers`générer des images, exécuter image-à-image, imprimer et générer des images guidées par ControlNet
-- Diffusion stable avec LoRA sur un petit ensemble de données personnalisé et chargement de l'adaptateur LoRA à l' inférence
+- Réparer la diffusion stable 流水线: 5 éléments: VAE, codeur de texte, U-Net, régulateur, inspecteur de sécurité, ainsi que leur rôle réel
+- Expliquer la propagation potentielle, ainsi que pourquoi il est possible de faire des exercices sur l'image en 4x64x64  espace potentiel et non en 3x512x512 
+- Utilisation `diffusers`Produire des images, exécuter des images, réparer des images et générer des commandes
+- Dans un petit ensemble de données à caractère personnel, utilisez LoRA 微调 Stable Diffusion, et proposez un lourd LoRA 适配器
 
-## Le problème
+## 问题(Le problème)
 
-La formation d'un DDPM directement sur des images RGB 512x512 est coûteuse. Chaque étape de formation se repose à travers un U-Net qui voit 3x512x512 = 786,432 valeurs d'entrée, et le prélèvement d'échantillons prend 50+ passes à travers le même U-Net. Au niveau de qualité de Stable Diffusion 1.5 (développé en 2022), la diffusion de l'espace des pixels nécessiterait environ 256 mois de formation en GPU et 10-30 secondes par image sur un GPU de consommation.
+直接在 512x512 RGB 图像上训练 DDPM 成本高──每步训练都需要反向传播经过看3x512x512 = 786,432 输入值的U-Net,采样则需要同一个U-Net的50多次前向传播──达到2022年发布的稳定扩散1.5质量水平时,像素空间扩散大约需要256 GPU 月训练,在消费级GPU上每张图像生成1030秒──
 
-Le truc qui a rendu le texte à image ouvert pratique était**latent diffusion**(Rombach et coll., CVPR 2022). Exercer une VAE qui cartographient une image 3x512x512 à un tensor latent 4x64x64 et retour, puis faire la diffusion dans cet espace latent.`(3*512*512)/(4*64*64) = 48x`Le prélèvement passe de dix secondes à moins de deux secondes sur le même GPU.
+让开权重重文生图可用的技巧是**潜在扩散（Latent diffusion）**, par Rombach et autres publiés dans CVPR 2022。Pre training VAE,将3x512x512 图像映射为4x64x64 潜在张量并还原,再在潜在空间扩散──计算量减少 `(3*512*512)/(4*64*64) = 48x`Le même GPU est passé de quelques secondes à deux secondes.
 
-Presque tous les modèles modernes de génération d'images  SDXL, SD3, FLUX, HunyuanDiT, Wan-Video  sont un modèle de diffusion latent avec des variations sur l'autoencodeur, le dénoiseur (U-Net ou DiT) et le conditionnement du texte.
+Presque tous les modèles de génération d'images modernes, tels que SDXL、SD3、FLUX、HunyuanDiT、Wan-Video, sont des modèles de propagation potentiels, uniquement modifiés par l'auto-éditeur、 le délaudateur (U-Net ou DiT) et les conditions du texte.
 
-## Le concept
+## 概念(Le concept)
 
-### Le pipeline
+### Le pipeline)
 
 ```mermaid
 flowchart LR
-    TXT["Text prompt"] --> TE["Text encoder<br/>(CLIP-L or T5)"]
-    TE --> CT["Text<br/>embedding"]
+    TXT["文本提示词"] --> TE["文本编码器<br/>（CLIP-L 或 T5）"]
+    TE --> CT["文本<br/>嵌入"]
 
-    NOISE["Noise<br/>4x64x64"] --> UNET["UNet<br/>(denoiser with<br/>cross-attention<br/>to text)"]
+    NOISE["噪声<br/>4x64x64"] --> UNET["UNet<br/>（通过交叉注意力<br/>关注文本的<br/>去噪器）"]
     CT --> UNET
 
-    UNET --> SCHED["Scheduler<br/>(DPM-Solver++,<br/>Euler)"]
-    SCHED --> LATENT["Clean latent<br/>4x64x64"]
-    LATENT --> VAE["VAE decoder"]
-    VAE --> IMG["512x512<br/>RGB image"]
+    UNET --> SCHED["调度器<br/>（DPM-Solver++、<br/>Euler）"]
+    SCHED --> LATENT["干净潜在表示<br/>4x64x64"]
+    LATENT --> VAE["VAE 解码器"]
+    VAE --> IMG["512x512<br/>RGB 图像"]
 
     style TE fill:#dbeafe,stroke:#2563eb
     style UNET fill:#fef3c7,stroke:#d97706
@@ -45,74 +45,74 @@ flowchart LR
     style IMG fill:#dcfce7,stroke:#16a34a
 ```
 
-- **VAE**Le décodeur convertit les images en images latences (utilisées pour l'img2img et l'entraînement).
-- **Text encoder** Codificateur de texte CLIP (SD 1.x/2.x), CLIP-L + CLIP-G (SDXL) ou T5-XXL (SD3/FLUX). Produit une séquence d'embedding de jetons.
-- **U-Net**Le désignateur possède des couches d'attention croisées qui vont des latences au texte intégré à tous les niveaux de résolution.
-- **Scheduler**L'algorithme de prélèvement d'échantillons (DDIM, Euler, DPM-Solver++) choisit sigmas, mélange le bruit prévu dans le latent.
-- **Safety checker** filtre NSFW / contenu illégal optionnel sur l'image de sortie.
+- **变分自编码器（Variational Autoencoder，VAE）**Le codeur transformera l'image en représentation potentielle, pour la formation et la formation; le codeur restituera l'image en représentation potentielle.
+- **文本编码器（Text encoder）**:SD 1.x/2.x Utilisé CLIP 文本编码器,SDXL Utilisé CLIP-L + CLIP-G,SD3/FLUX Utilisé T5-XXL,产生词元嵌入序列──
+- **U-Net**: déla noise­machiner── dans chaque niveau de résolution il y a un niveau de concentration intermédiaire entre les commandes de l'ordre de l'emballage──
+- **调度器（Scheduler）**:采样算法,如DDIM、Euler、DPM-Solver++──选择 sigma,将预测噪声重新混入潜在表示──
+- **安全检查器（Safety checker）**: optionnels de sortie d'images, inspection ne convient pas au travail dans les conditions de travail (NSFW) ou de contenu non conforme à la loi (en anglais).
 
-### Les orientations sans classifiant (CFG)
+### 无分类器引导(Guide sans classifiateur,CFG)
 
-Le conditionnement du texte simple apprend `epsilon_theta(x_t, t, c)`pour chaque demande `c`. La CFG traîne le même réseau avec `c`Il a été réalisé à 10% des cas (replacé par une intégration vide), ce qui a donné un modèle unique qui prédit à la fois le bruit conditionnel et l'inconditionnel.
+Normalement, les conditions sont pour chaque mot.`c`Apprendre à apprendre`epsilon_theta(x_t, t, c)` CFG dans le même réseau de formation, avec 10% de chances de perdre`c`, en remplacement de l'emplacement, en faisant un modèle simultanément prévoir les conditions et le bruit inconditionnel.
 
-```
-eps = eps_uncond + w * (eps_cond - eps_uncond)
-```
-
-`w`est l'échelle de direction. `w=0`est inconditionnelle,`w=1`est clairement conditionnelle, `w>1`Le système de gestion de la décharge est un système de gestion de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de la décharge de décharge de la décharge de décharge de la décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de décharge de`w=7.5`- Je suis désolé .
-
-La CFG est la raison pour laquelle le texte à l'image fonctionne à la qualité de production. Sans elle, les instructions fausses la sortie faible; avec elle, les instructions dominent.
-
-### Géométrie de l'espace latent
-
-Le four-channel latent du VAE n'est pas seulement une image comprimée. Il s'agit d'un manifold où l'arithmétique correspond approximativement aux modifications sémantiques (l'ingénierie rapide + l'interpolation vivent toutes les deux ici), et où la diffusion U-Net a été formée pour dépenser tout son budget de modélisation. Le décoding d'une latente aléatoire 4x64x64 ne produit pas une image aléatoire  il produit des ordures, car seulement un sous-multiple spécifique de latentes décode des images valides.
-
-Deux conséquences:
-
-1. **Img2img**= encoder une image en latente, ajouter un bruit partiel, exécuter le dénonciateur, décoder. La structure de l'image survit parce que le codage est presque inversible; le contenu change en fonction de l'invite.
-2. **Inpainting**= identique à img2img mais le dénonciateur ne met à jour que les régions masquées; les régions non masquées sont conservées au latente codé.
-
-### L'architecture U-Net
-
-Le SD U-Net est une grande version du TinyUNet de la leçon 10 avec trois ajouts:
-
-- **Transformer blocks**à chaque résolution spatiale, contenant une attention personnelle + une attention croisée au texte intégré.
-- **Time embedding**par MLP sur le codage sinusoïdale.
-- **Skip connections**entre le codeur et le décodeur à résolutions correspondantes.
-
-Paramètres totaux dans SD 1.5: ~860M. SDXL: ~2.6B. FLUX: ~12B. Le saut dans les paramètres est principalement dans les couches d'attention.
-
-### L'ajustement fin de la LORA
-
-L'adaptateur LoRA pour SD est généralement de 10 à 50 Mo, fonctionne en 10 à 60 minutes sur un seul GPU de consommation et se charge au moment de l'inférence comme une modification de décomposition.
-
-```
-Original: W_q : (d_in, d_out)   frozen
-LoRA:     W_q + alpha * (A @ B)   where A : (d_in, r), B : (r, d_out)
-
-r is typically 4-32.
+```math
+\epsilon = \epsilon_{\text{uncond}} + w \cdot (\epsilon_{\text{cond}} - \epsilon_{\text{uncond}})
 ```
 
-La LoRA est la façon dont presque toutes les communautés sont distribuées.
+`w`est guidée à la force,`w=0`Pour des raisons inconvénientes,`w=1`Pour des conditions normales,`w>1`¦ Sacrifier la diversité, faire sortir plus d'obéissance ¦`w=7.5`Il y a une autre.
 
-### Les horaires que vous verrez
+CFG utilise le graphique pour atteindre la qualité de production.
 
-- **DDIM** déterministe, ~50 étapes, simple.
-- **Euler ancestral** stochastique, 30 à 50 étapes, échantillons légèrement plus créatifs.
-- **DPM-Solver++ 2M Karras** déterministe, 20 à 30 étapes, production par défaut.
-- **LCM / TCD / Turbo** modèles de consistance et variantes distillées; 1 à 4 étapes au coût d'une certaine qualité.
+### 潜在空间几何(géométrie de l'espace latent)
 
-L' échange de calendriers est un changement à une seule ligne dans `diffusers`et parfois répare les problèmes d'échantillonnage sans recyclage.
+Le potentiel de quatre canaux de l'AEE n'est pas seulement une image compressée, mais un flux, son calcul fonctionne à peu près à l'aide de l'édition de langage, les éléments de commentaire et de l'insertion sont également sur le même point; diffusion U-Net aussi sera entièrement construit budget pour cet espace.
+
+两个推论:
+
+1. **图生图（Img2img）**: image code pour le potentiel, ajouter une partie du bruit, faire un roulement, refaire un roulement, coder une approche inverse, donc conserver la structure de l'image, le contenu est modifié.
+2. **图像修补（Inpainting）**: identique à la figure, mais le déboucheur ne renouvelle que la zone couverte, la zone non couverte conserve le code de la représentation potentielle de la zone codée.
+
+### U-Net 架构(L'architecture de l'U-Net)
+
+SD U-Net est la 10e édition de TinyUNet, en augmentant trois éléments:
+
+- Chaque espace a une résolution.**Transformer 模块**, contenant l'attention personnelle et l'attention croisée vers le texte intégré.
+- **时间嵌入（Time embedding）**: pour le cordon d'accélération à plusieurs niveaux
+- 编码器和解码器在对应分辨率之间**跳跃连接（Skip connections）**Il y a une autre.
+
+SD 1.5  Total de paramètres d'environ 8,6 milliards, SDXL d'environ 26 milliards, FLUX d'environ 120 milliards.
+
+### L'équipe de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de la Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Région de Régi
+
+Diffusion stable  complet  micro-réglage nécessite 20 GB ou plus de réserve, mise à jour 8.6 milliards de paramètres 低秩适配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低級配 低階配 低階配 低級配 低階配 低階配 低階配 低階配 低級配 低階配 低階配 低階配 低階配 低調 低階配 低調 低階配 低調 低階配 低級配 低階配 低階配 低階配 低階配 低階配 低階配 低階配 低級 低階配 低階配 低階配 低階配 低階配 低調 低調 低調 
+
+```
+原始：    W_q : (d_in, d_out)   冻结
+LoRA:     W_q + alpha * (A @ B)   其中 A : (d_in, r), B : (r, d_out)
+
+r 通常为 4–32。
+```
+
+La plupart des communautés sont organisées par la loi, la société civile et les câlins.
+
+### Vous verrez les calendriers
+
+- **DDIM**: détermination, environ 50 étapes, simple
+- **Euler 祖先采样（Euler ancestral）**Avec 30 à 50 étapes, le modèle change beaucoup.
+- **DPM-Solver++ 2M Karras**Le nombre de personnes concernées est de 20 à 30 ans.
+- **LCM / TCD / Turbo**Le modèle de conformité avec le modèle de la qualité est remplacé par le modèle de la qualité.
+
+Dans le`diffusers`Le modulateur de change ne nécessite qu'une ligne, parfois sans formation supplémentaire pour résoudre le problème de l'échantillon.
 
 ```figure
 cv3-latent-compression
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-Cette leçon utilise `diffusers`Les pièces que vous auriez besoin de reconstruire (VAE, encodeur de texte, U-Net, planificateur) sont des sujets de leurs propres leçons; ici, l'objectif est la fluidité avec l'API de production.
+本课端到端使用 `diffusers`, au lieu de reconstruire à zéro la diffusion stable, il faut reconstruire la VAE, le codeur de texte, U-Net et le régulateur, ici l'objectif est de se familiariser avec l'utilisation de l'API de production.
 
-### Étape 1: Textes à images
+### 第 1 步:文生图(Étapes 1: texte à image)
 
 ```python
 import torch
@@ -132,9 +132,9 @@ image = pipe(
 image.save("dog.png")
 ```
 
-`float16`réduit de moitié la RAM sans perte de qualité visible. `num_inference_steps=25`avec les correspondances par défaut DPM-Solver++ `num_inference_steps=50`avec le DDIM.
+`float16`La durée de vie sera réduite de moitié, sans perte de qualité visible.`num_inference_steps=25`, correspondant à la DDIM `num_inference_steps=50`Il y a une autre.
 
-### Étape 2: Changer le calendrier
+### 第 2 步:更换调度器(Étapes 2: Changer le planificateur)
 
 ```python
 from diffusers import DPMSolverMultistepScheduler, EulerAncestralDiscreteScheduler
@@ -143,9 +143,9 @@ pipe.scheduler = DPMSolverMultistepScheduler.from_config(pipe.scheduler.config)
 pipe.scheduler = EulerAncestralDiscreteScheduler.from_config(pipe.scheduler.config)
 ```
 
-L'état du planificateur est déconnecté des poids U-Net. Vous pouvez vous entraîner sur le DDPM et échantillonner avec n'importe quel planificateur.
+调度器状态与 U-Net 权重解, peut être utilisé avec DDPM 训练, reuse arbitrary调度器采样──
 
-### Étape 3: image à image
+### 第 3 步:图生图(Étapes 3: Image à image)
 
 ```python
 from diffusers import StableDiffusionImg2ImgPipeline
@@ -165,9 +165,9 @@ out = img2img(
 ).images[0]
 ```
 
-`strength`est la quantité de bruit à ajouter avant la dénotation (0,0 = inchangé, 1,0 = régénération complète).
+`strength`Préciser le nombre de bruits,0,0 non modifiés,1,0 complètement reproduits.
 
-### Étape 4: Peinture
+### 第 4 步:图像修补(Étapes 4: Peinture)
 
 ```python
 from diffusers import StableDiffusionInpaintPipeline
@@ -188,22 +188,25 @@ out = inpaint(
 ).images[0]
 ```
 
-Les pixels blancs du masque sont la zone à régénérer.
+Les images blanches doivent être ré-générées, les images noires conservées.
 
-### Étape 5: Chargement de la LoRA
+### 第 5 步:加载 LoRA(Étapes 5: Chargement de LoRA)
 
 ```python
-pipe.load_lora_weights("sayakpaul/sd-lora-ghibli")
+pipe.load_lora_weights(
+    "artificialguybr/studioghibli-redmond-1-5v-studio-ghibli-lora-for-liberteredmond-sd-1-5",
+    weight_name="StudioGhibliRedmond-15V-LiberteRedmond-StdGBRedmAF-StudioGhibli.safetensors",
+)
 pipe.fuse_lora(lora_scale=0.8)
 
-image = pipe(prompt="a village square in ghibli style").images[0]
+image = pipe(prompt="a village square, StdGBRedmAF, Studio Ghibli").images[0]
 ```
 
-`lora_scale`Les contrôles de résistance: 0,0 = aucun effet, 1,0 = effet complet. `fuse_lora`Il est possible de faire une commande de la vitesse de l'adaptateur, mais il est impossible de le changer.`pipe.unfuse_lora()`avant de charger un autre adaptateur.
+模型卡中的触发短语(`StdGBRedmAF, Studio Ghibli`) pour mettre en œuvre ce style:`lora_scale`控制强度:0.0 表示无效,1.0 表示完整效果──`fuse_lora`L'adaptateur sera mis en place pour augmenter la vitesse, mais ne peut pas être directement remplacé par l'adaptateur.`pipe.unfuse_lora()`Il y a une autre.
 
-### Étape 6: Formation en LRA (esquisse)
+### 第 6 步:LoRA 训练概要(Étapes 6: Formation en LoRA, croquis)
 
-La formation LoRA réelle vit dans `peft`ou `diffusers.training`Le contour:
+La vraie LoRA est en train de se former.`peft`Ou `diffusers.training`, en général comme suit:
 
 ```python
 # Pseudocode
@@ -224,48 +227,48 @@ for step, batch in enumerate(dataloader):
     optimizer.step()
 ```
 
-Seules les matrices LoRA reçoivent le gradient; le base U-Net, VAE et le codeur de texte sont gelés.
+只有 LoRA 矩阵接收梯度,基础 U-Net、VAE 和文本编码器结──批次为 1 并启用梯度检查点(Gradient checkpointing)时,8 GB 显存即可容纳──
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-Dans la production, les décisions que vous prenez:
+Produit de produits de base:
 
-- **Model family**: SD 1.5 pour les mélodies de communauté open source, SDXL pour une plus grande fidélité, SD3 / FLUX pour l'état de l'art et les exigences strictes de licence.
-- **Scheduler**: DPM-Solver++ 2M Karras pour 20-30 étapes, LCM-LoRA lorsque la latence est inférieure à 1s.
-- **Precision**Le numéro de la liste:`float16`sur 4080/4090, `bfloat16`sur l'A100 et plus récentes, `int8`(via `bitsandbytes`ou `compel`) lorsque le VRAM est serré.
-- **Conditioning**: fonctionne avec du texte simple; pour un contrôle plus solide, ajoutez le ControlNet (puis, profondeur, pose) au-dessus du pipeline de base.
+- **模型家族**:SD 1.5  adapté aux besoins de la communauté ouverte,SDXL  adapté à une plus grande sécurité,SD3 / FLUX  adapté aux exigences de permis optimales et strictes.
+- **调度器**:2030 步用 DPM-Solver++ 2M Karras, retard requis inférieur à 1 seconde avec LCM-LoRA。
+- **精度**Je suis en train de me faire une idée.`float16`,A100 及更新硬件用 `bfloat16`, apparaît en temps réel`bitsandbytes`Utilisation `int8`Il y a une autre.
+- **条件控制**: le texte pur disponible, plus fort contrôle est de renforcer le contrôleNet sur la ligne de base de flux, en utilisant Canny 边缘、深度或姿态。
 
-Pour la génération de lots, `AUTO1111`- Je suis là .`ComfyUI`sont les outils communautaires; pour les API de production, `diffusers`+ `accelerate`ou `optimum-nvidia`avec la compilation TensorRT.
+ outils communautaires de production en masse sont `AUTO1111`- Je suis là .`ComfyUI`; produire des API utilisées `diffusers` `accelerate`, ou en combinaison avec TensorRT 编译的 `optimum-nvidia`Il y a une autre.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon donne:
+Le programme de formation
 
-- `outputs/prompt-sd-pipeline-planner.md` une requête qui choisit SD 1.5 / SDXL / SD3 / FLUX plus planificateur et précision compte tenu d'un budget de latence, d'un objectif de fidélité et de contraintes de licence.
-- `outputs/skill-lora-training-setup.md` une compétence qui écrive une configuration de formation LoRA complète pour un ensemble de données personnalisé, y compris les légendes, le rang, la taille du lot et le taux d'apprentissage.
+- `outputs/prompt-sd-pipeline-planner.md`Selon le budget de retard, le but et la permission sont choisis SD 1.5 / SDXL / SD3 / FLUX 及调度器和精度的提示词──
+- `outputs/skill-lora-training-setup.md`: pour le codage de données auto-définies rédiger un ensemble complet de formation LoRA, contenant des compétences en image description, rangement, taille et taux d'apprentissage
 
-## Exercices
+## 练习(Les exercices)
 
-1. **(Easy)**Générer le même prompt avec `guidance_scale`dans `[1, 3, 5, 7.5, 10, 15]`- Décrivez comment l'image change.
-2. **(Medium)**Prends une photo réelle, passe-la par là.`StableDiffusionImg2ImgPipeline`à`strength`dans `[0.2, 0.4, 0.6, 0.8, 1.0]`Pourquoi 1.0 ignore entièrement l'entrée ?
-3. **(Hard)**Exercez un LoRA sur 10 à 20 images d'un seul sujet (un animal de compagnie, un logo, un personnage) et générez de nouvelles scènes avec ce sujet.
+1. **（简单）**- Je veux le faire .`[1, 3, 5, 7.5, 10, 15]`Le centre`guidance_scale`生成同一提示词,描述图像变化──从什么引导值开始出现伪影?
+2. **（中等）**取任意真实照片, dans `StableDiffusionImg2ImgPipeline`Le directeur`strength`Pour le faire .`[0.2, 0.4, 0.6, 0.8, 1.0]`Quelle force peut conserver une structure en changeant le style ? Pourquoi 1.0 néglige-t-il complètement l'entrée ?
+3. **（困难）**Utilisez 1020 张 images de l'objet même pour entraîner le LoRA, par exemple l'objet, le signe ou le rôle, et générez de nouveaux scénarios contenant le sujet.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Latent diffusion | "Diffuse in latents" | Run the entire DDPM in the VAE latent space (4x64x64) instead of pixel space (3x512x512); 48x compute saving |
-| VAE scale factor | "0.18215" | Constant that rescales the VAE's raw latent to roughly unit variance; hardcoded in every SD pipeline |
-| Classifier-free guidance | "CFG" | Mix conditional and unconditional noise predictions; the single most impactful inference knob |
-| Scheduler | "Sampler" | The algorithm that turns noise + model predictions into a denoised latent trajectory |
-| LoRA | "Low-rank adapter" | Small rank-decomposition matrices that fine-tune attention layers without touching base weights |
-| Cross-attention | "Text-image attention" | Attention from latent tokens to text tokens; injects prompt information at every U-Net level |
-| ControlNet | "Structure conditioning" | A separately-trained adapter that steers SD with an extra input (canny, depth, pose, segmentation) |
-| DPM-Solver++ | "The default scheduler" | Second-order deterministic ODE solver; best quality at low step counts (20-30) in 2026 |
+| 潜在扩散（Latent diffusion） | “在潜在表示中扩散” | 在 VAE 潜在空间 4x64x64 而非像素空间 3x512x512 运行完整 DDPM，节省 48 倍计算 |
+| VAE 缩放因子（VAE scale factor） | “0.18215” | 将 VAE 原始潜在表示缩放到近似单位方差的常数，每条 SD 流水线都硬编码它 |
+| 无分类器引导（Classifier-free guidance） | “CFG” | 混合条件与无条件噪声预测，是影响最大的单项推理调节参数 |
+| 调度器（Scheduler） | “采样器” | 将噪声与模型预测变为去噪潜在轨迹的算法 |
+| 低秩适配（LoRA） | “低秩适配器” | 在不改基础权重的前提下微调注意力层的小型低秩分解矩阵 |
+| 交叉注意力（Cross-attention） | “文本图像注意力” | 从潜在词元到文本词元的注意力，在 U-Net 每层级注入提示词信息 |
+| ControlNet | “结构条件” | 单独训练的适配器，通过额外输入如 Canny、深度、姿态、分割引导 SD |
+| DPM-Solver++ | “默认调度器” | 二阶确定性常微分方程求解器，2026 年低步数 20–30 步下质量最佳 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [High-Resolution Image Synthesis with Latent Diffusion (Rombach et al., 2022)](https://arxiv.org/abs/2112.10752) le papier de diffusion stable; comprend toute ablation qui justifie la conception
-- [Classifier-Free Diffusion Guidance (Ho & Salimans, 2022)](https://arxiv.org/abs/2207.12598) le papier CFG
-- [LoRA: Low-Rank Adaptation of Large Language Models (Hu et al., 2021)](https://arxiv.org/abs/2106.09685) LoRA a été la première PNL; elle a été transférée à SD sans presque aucun changement
-- [diffusers documentation](https://huggingface.co/docs/diffusers) la référence pour chaque pipeline SD/SDXL/SD3/FLUX
+- [使用潜在扩散合成高分辨率图像（Rombach 等，2022）](https://arxiv.org/abs/2112.10752): Dissolution stable 论文, contenant les différentes expériences de consommation de conception
+- [无分类器扩散引导（Ho 与 Salimans，2022）](https://arxiv.org/abs/2207.12598):CFG 论文
+- [LoRA：大语言模型低秩适配（Hu 等，2021）](https://arxiv.org/abs/2106.09685)LoRA a été utilisé à l'origine pour le traitement de langages naturels, sans aucune modification.
+- [diffusers 文档](https://huggingface.co/docs/diffusers): diverses SD / SDXL / SD3 / FLUX 流水线的参考

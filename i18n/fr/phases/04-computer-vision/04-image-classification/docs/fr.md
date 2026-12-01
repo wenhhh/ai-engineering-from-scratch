@@ -1,43 +1,43 @@
-# Classification des images
+# 图像分类(Classification de l'image)
 
-> Un classifiateur est une fonction des pixels à une distribution de probabilité sur les classes.
+> Le classifiateur est une fonction de la distribution de la probabilité de classement de la mise en images. Le reste est responsable de la connexion du processus.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 2 Lesson 09 (Model Evaluation), Phase 3 Lesson 10 (Mini Framework), Phase 4 Lesson 03 (CNNs)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 2 第 09 课（模型评估），阶段 3 第 10 课（微型框架），阶段 4 第 03 课（卷积神经网络）
+**Time:** ~75 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Construire un pipeline de classification d'images de bout en bout sur le CIFAR-10: ensemble de données, augmentation, modèle, cycle de formation, évaluation
-- Expliquer le rôle de chaque composant (chargement de données, perte, optimisateur, planificateur, augmentation) et prédire comment la rupture de l'un d'eux se manifeste dans la courbe de perte
-- Mélanger, couper et étiqueter à partir de zéro et justifier quand chacun vaut la peine d'être ajouté
-- Lire une matrice de confusion et un tableau de précision/reprise par classe pour diagnostiquer les défaillances de l'ensemble de données et des modèles au-delà de la précision globale
+- Dans le CIFAR-10, la construction de bout en bout d'image: données collectives, améliorations, modèles, cycles et évaluations de formation
+- Expliquer le rôle de chaque composant, et prévoir comment la courbe de perte de données peut changer.
+- De la réalisation de la combinaison de force, de l'éclairage et de l'étiquette, indiquez quand il vaut la peine de les ajouter
+- 阅读混矩阵和分类精确率/召回率表, diagnostic总准确率 无法揭示的数据集和模型问题
 
-## Le problème
+## 问题(Le problème)
 
-Chaque tâche de vision qui est effectuée se réduit à une classification d'image à un certain niveau. La détection classifie les régions. La segmentation classifie les pixels. La récupération se classe par similitude avec les classe centroid.
+Chaque tâche visuelle de livraison réelle, à un certain niveau, peut être réduite à des catégories d'images. L'analyse de la catégorie régionale, la division de la catégorie de la catégorie de la catégorie, la séquence de la similitude de la catégorie avec la catégorie de la qualité.
 
-La plupart des bugs de classification ne sont pas dans le modèle. Ils vivent dans le pipeline: une normalisation brisée, un ensemble de formation non mélangé, une augmentation qui déforme les étiquettes, une fraction de validation contaminée par des données de formation, un taux d'apprentissage qui diverge silencieusement après l'époque 30. Une CNN qui atteindrait 93% sur CIFAR-10 avec une configuration correcte marque généralement 70-75% avec une cassée, et la courbe de perte semble plausible tout le temps.
+La plupart des erreurs de catégorie ne sont pas à l'intérieur du modèle, mais dans le flux de l'eau: la réduction de l'erreur, le trainage n'est pas perturbé, l'augmentation de la destruction de l'étiquette, le testage, le mélange des données de formation ou le taux d'apprentissage dans les 30 secondes suivantes provoque la diffusion.
 
-Cette leçon câble l'ensemble du pipeline à la main de sorte que chaque partie est inspectable.`torchvision.datasets`Ça pourrait cacher un insecte.
+Le système de connexion est complet, chaque partie peut être vérifiée.`torchvision.datasets`Les éléments de la question cachée sont possibles.
 
-## Le concept
+## 概念(Le concept)
 
-### Le pipeline de classification
+### 分类流水线(Le pipeline de classification)
 
 ```mermaid
 flowchart LR
-    A["Dataset<br/>(images + labels)"] --> B["Augment<br/>(random transforms)"]
-    B --> C["Normalise<br/>(mean/std)"]
-    C --> D["DataLoader<br/>(batch + shuffle)"]
-    D --> E["Model<br/>(CNN)"]
-    E --> F["Logits<br/>(N, C)"]
-    F --> G["Cross-entropy loss"]
-    F --> H["Argmax<br/>at eval"]
-    G --> I["Backward"]
-    I --> J["Optimizer step"]
-    J --> K["Scheduler step"]
+    A["数据集<br/>（图像 + 标签）"] --> B["增强<br/>（随机变换）"]
+    B --> C["归一化<br/>（均值/标准差）"]
+    C --> D["数据加载器<br/>（分批 + 打乱）"]
+    D --> E["模型<br/>(CNN)"]
+    E --> F["逻辑值<br/>(N, C)"]
+    F --> G["交叉熵损失"]
+    F --> H["评估时<br/>取最大值索引"]
+    G --> I["反向传播"]
+    I --> J["优化器更新"]
+    J --> K["调度器更新"]
     K --> E
 
     style A fill:#dbeafe,stroke:#2563eb
@@ -46,78 +46,80 @@ flowchart LR
     style H fill:#dcfce7,stroke:#16a34a
 ```
 
-Chaque ligne de cette boucle est où un bug peut vivre.`model(x).softmax()`Les augmentations s'appliquent uniquement aux entrées, pas aux étiquettes  à l'exception du mélange, qui les mélange toutes les deux. `optimizer.zero_grad()`Il faut le faire une fois par étape, sauter le code accumule des gradients et semble être un taux d'apprentissage extrêmement instable.
+Chaque ligne du cycle peut contenir des erreurs.`model(x).softmax()`, tout le monde calculera l'erreur de degré. Les améliorations ne fonctionnent que sur l'entrée, ne fonctionnent pas sur les étiquettes, les améliorations mixtes ne sont pas mises en œuvre, elles se combinent simultanément.`optimizer.zero_grad()`Le saut sur le cours accumule des degrés, il semble que le taux d'apprentissage est très instable.
 
-### Entrapée croisée, logites et softmax
+### 交叉、逻辑值与 softmax(Entropie croisée, logits et softmax)
 
-Un classifiant produit `C`Les nombres par image sont appelés logits.
+Pour chaque image, sortez`C`个数值, appelé logique logits) . Applique softmax 后, elles deviennent la distribution de la probabilité:
 
-```
-softmax(z)_i = exp(z_i) / sum_j exp(z_j)
-```
-
-L'entropie croisée mesure la probabilité négative de log de la classe correcte:
-
-```
-CE(z, y) = -log( softmax(z)_y )
-        = -z_y + log( sum_j exp(z_j) )
+```math
+\mathop{\mathrm{softmax}}(z)_i = \frac{\exp(z_i)}{\sum_j \exp(z_j)}
 ```
 
-La forme de droite est celle numériquement stable (log-sum-exp).`nn.CrossEntropyLoss`Il est possible de faire une commande de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de logiciel de
+交叉(Cross-entropie) Mesurer le nombre négatif de probabilités de classe:
 
-### Pourquoi l'augmentation fonctionne
-
-Une CNN a un biais inductif pour la traduction (de partage de poids) mais aucune invariance intégrée aux cultures, aux retours, aux vibrations de couleur ou à l'occlusion. La seule façon de l'enseigner ces invariations est de lui montrer des pixels qui les exercent. Chaque transformation aléatoire pendant l'entraînement est une façon de dire: " ces deux images ont le même étiquette; apprenez les caractéristiques qui ignorent la différence. "
-
-```
-Original crop:  "dog facing left"
-Flip:           "dog facing right"       <- same label, different pixels
-Rotate(+15):    "dog, slight tilt"
-Colour jitter:  "dog in warmer light"
-RandomErasing:  "dog with patch missing"
+```math
+\begin{aligned}
+\mathrm{CE}(z, y) &= -\log\left( \mathop{\mathrm{softmax}}(z)_y \right) \\
+&= -z_y + \log\left( \sum_j \exp(z_j) \right)
+\end{aligned}
 ```
 
-La règle: l'augmentation doit préserver l'étiquette. La coupe et la rotation sur un chiffre peuvent faire passer "6" en "9"; pour ce jeu de données, vous utilisez des intervalles de rotation plus petits et choisissez des augmentations qui respectent les invariations spécifiques aux chiffres.
+Le côté droit forme avec une valeur numérique stable, c'est à dire à l'indice numérique et à la somme log-exp)`nn.CrossEntropyLoss`Pour le logiciel de calcul, la logique de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur est de la valeur de la valeur de la valeur de la valeur de la valeur est de la valeur de la valeur de la valeur$\log(\mathop{\mathrm{softmax}}(\mathop{\mathrm{softmax}}(z)))$, une quantité sans sens.
 
-### mélange et coupure
+### 数据增强为何有效 (pourquoi l'augmentation fonctionne)
 
-L'augmentation ordinaire transforme les pixels mais garde les étiquettes un-chaud. **Mixup**et **cutmix**Vous pouvez le casser en interpolant les deux.
+CNN partage le poids et a des caractéristiques de retraitation des images, mais sans les couper, les transformer, les couper ou les couper. La seule façon de démontrer ces changements est de montrer ces images.
 
 ```
-Mixup:
+原始裁剪：      “朝左的狗”
+翻转：          “朝右的狗”                <- 相同标签，不同像素
+旋转(+15)：     “略微倾斜的狗”
+颜色抖动：      “暖光下的狗”
+随机擦除：      “缺少一块区域的狗”
+```
+
+La règle est: le renforcement doit maintenir le marquage constant. Le nombre doit être coupé ou tourné, peut-être en 9; par conséquent, le nombre de renforts doit être réduit et le nombre de renforts doit être réduit.
+
+### 混合增强与区域混合(Mix et coupe)
+
+Normalement, il faut changer les images, mais garder les étiquettes uniques.**混合增强（Mixup）**和**区域混合（Cutmix）**通过同时插值输入和标签,打破这一做法──
+
+```
+混合增强（Mixup）：
   lambda ~ Beta(a, a)
   x = lambda * x_i + (1 - lambda) * x_j
   y = lambda * y_i + (1 - lambda) * y_j
 
-Cutmix:
-  paste a random rectangle of x_j into x_i
-  y = area-weighted mix of y_i and y_j
+区域混合（Cutmix）：
+  将 x_j 的随机矩形区域粘贴到 x_i 中
+  y = 按面积加权混合 y_i 和 y_j
 ```
 
-Pourquoi cela aide-t-il: le modèle cesse de mémoriser des cibles ponctuelles et apprend à interpolier entre les classes. La perte d'entraînement augmente, la précision des tests augmente. C'est la mise à niveau de robustesse la moins chère pour tout classifiateur.
+Il est essentiel de: le modèle ne se souvient plus de l'objectif unique de la mémoire, mais de l'apprentissage dans les classes.
 
-### Légalisation des étiquettes
+### 标签平滑(Légalisation de l'étiquette)
 
-Un cousin de confusion.`[0, 0, 1, 0, 0]`, train contre `[eps/C, eps/C, 1-eps, eps/C, eps/C]`Pour un petit`eps`Il permet de réduire la production de logits arbitrairement tranchants et d'améliorer l'étalonnage à presque aucun coût.`nn.CrossEntropyLoss(label_smoothing=0.1)`depuis PyTorch 1.10.
+C'est le plus proche de la mélange.`[0, 0, 1, 0, 0]`Pour le but, mais avec moins.`eps`(par exemple 0,1),`[eps/C, eps/C, 1-eps+eps/C, eps/C, eps/C]`Pour l'objectif de formation, l'objectif unique sera mélangé à la distribution moyenne, donc le total reste de 1)♦, il empêche le modèle de produire une valeur logique de toute épreuve, presque pas de coût accru en ce qui concerne l'amélioration de la coordonnée.`nn.CrossEntropyLoss(label_smoothing=0.1)`Il y a une autre.
 
-### Évaluation au-delà de l'exactitude
+### 准确率之外的评估(Évaluation au-delà de l'exactitude)
 
-La précision globale cache un déséquilibre. Un classificateur binaire de 90 à 10 qui prédit toujours la classe majoritaire marque 90%.
+Dans les tâches de classe 2 de 9010, la majorité des classes peut toujours prévoir 90%.
 
-- **Per-class accuracy** un nombre par classe; apparaît immédiatement dans les catégories qui présentent des résultats inférieurs.
-- **Confusion matrix** Grille C x C avec rangée i col j = nombre de vrais classes i prédites comme classe j; la diagonale est correcte, les hors-diagonales sont là où votre modèle vit.
-- **Top-1 / Top-5** si la classe correcte figure dans les prédictions 1 ou 5 premières; Top-5 compte pour ImageNet parce que des classes comme "Norwich Terrier" vs "Norfolk Terrier" sont vraiment ambiguës.
-- **Calibration (ECE)** une prédiction de confiance de 0,8 le rend correct 80% du temps ? les réseaux modernes sont systématiquement trop confiants; résoudre avec l'échelle de température ou l'allumage de l'étiquette.
+- **逐类别准确率（Per-class accuracy）**: pour chaque classe de valeur numérique, immédiatement exposé de mauvaises performances
+- **混淆矩阵（Confusion matrix）**- Le numéro de la liste:$C \times C$网格,第 $i$Résumé$j$列表示真实类别 $i$ 被预测为类别 $j$Le nombre de points de vue est le nombre de points de vue.
+- **首选 / 前五准确率（Top-1 / Top-5）**: correct class est situé dans le premier ou le premier 5 prévisions; Top 5 pour ImageNet  très important, car 诺里奇梗和 诺福克梗 Ce type de catégories est vraiment difficile à distinguer.
+- **校准与期望校准误差（Expected Calibration Error，ECE）**La prédiction de la confiance de 0,8 est-elle 80% correcte ?
 
 ```figure
 receptive-field
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: Un ensemble de données synthétiques déterministes
+### 第 1 步: détermination synthétique données集
 
-CIFAR-10 vit sur le disque. Pour rendre cette leçon reproduisable et rapide, nous construisons un ensemble de données synthétiques qui ressemble à CIFAR  32x32 images RGB avec une structure spécifique à la classe que le modèle doit apprendre. Le même pipeline fonctionne exactement inchangé sur le vrai CIFAR-10.
+CIFAR-10 est stocké sur un disque. Pour rendre cette classe réalisable et fonctionne rapidement, nous avons construit un ensemble de données synthétiques similaire à CIFAR: 32x32 images RGB, contenant des modèles à apprendre.
 
 ```python
 import numpy as np
@@ -165,11 +167,11 @@ class ArrayDataset(Dataset):
         return img, int(self.Y[i])
 ```
 
-Chaque classe obtient sa propre palette de couleurs et son propre motif de fréquence, plus le bruit gaussien pour forcer le modèle à apprendre le signal plutôt que de mémoriser les pixels.
+Chaque classe a son propre mode de couleur et de fréquence, rejoint le bruit élevé, oblige le modèle à apprendre des signaux plutôt que des images de mémoire.
 
-### Étape 2: normalisation et augmentation
+### 第2 步: regrouper et renforcer
 
-Les deux transformations que chaque pipeline de vision a.
+Chaque ligne de vision a ces deux variations.
 
 ```python
 def standardize(mean, std):
@@ -206,11 +208,11 @@ def compose(*fns):
     return _fn
 ```
 
-Réflectez-le avant la récolte, pas le zéro-pad, parce que les frontières noires sont un signal que le modèle apprendrait à ignorer de manière inutile.
+剪裁前使用反射填充, et non complément零, car le bord noir est un moyen permettant au modèle d'apprendre à ignorer ses signaux.
 
-### Étape 3: mélange
+### 第 3 步:混合增强(Étap 3: mélange)
 
-Il mélange deux images et deux étiquettes à l'intérieur de la étape d'entraînement.
+Dans les étapes de formation, l'interface entre deux images et deux étiquettes est mise en œuvre en séries de changements, ce qui la place à côté de la diffusion avant, et non à l'intérieur du ensemble de données.
 
 ```python
 def mixup_batch(x, y, num_classes, alpha=0.2):
@@ -229,11 +231,11 @@ def soft_cross_entropy(logits, soft_targets):
     return -(soft_targets * log_probs).sum(dim=-1).mean()
 ```
 
-`soft_cross_entropy`Il se réduit à la normale de l'un-chaud lorsque la cible est exactement un-chaud.
+`soft_cross_entropy`Il est à l'origine de la distribution de l'étiquette de logiciels.
 
-### Étape 4: La boucle d'entraînement
+### 第 4 步: cycle de formation
 
-La recette complète: une passe sur les données, des gradients une fois par lot, un planificateur une fois par époque.
+Completement de mise en place: à travers une fois les données, chaque lot de calcul une fois la échelle, chaque tour de mise à jour une fois le régulateur.
 
 ```python
 import torch
@@ -287,17 +289,17 @@ def evaluate(model, loader, device, num_classes):
     return loss_sum / total, correct / total, cm
 ```
 
-Cinq invariants que vous vérifiez à chaque fois que vous écrivez une boucle d'entraînement:
+Chaque cycle de formation de rédaction doit être vérifié à cinq niveaux:
 
-1. `model.train()`avant la formation, `model.eval()`avant l'évaluation  renverse le comportement de la démission et de la normalisation du lot.
-2. `.zero_grad()`avant `.backward()`- Je suis désolé .
-3. `.item()`Lorsque vous accumulez des métriques, rien ne maintient le graphique de calcul en vie.
-4. `@torch.no_grad()`Les résultats de l'évaluation permettent d'économiser la mémoire et le temps, d'éviter les accidents subtils.
-5. Argmax contre les logits bruts, pas softmax  le même résultat, une opération en moins.
+1. 训练前调用 `model.train()`, évaluer et évaluer`model.eval()`, le changement de comportement de la disparition de la vie et de la regroupement de la population.
+2. Dans le`.backward()`之前调用 `.zero_grad()`Il y a une autre.
+3. 累计指标时使用 `.item()`, éviter tout objet de continuer à conserver le calcul.
+4. 评估时使用 `@torch.no_grad()`Économiser du temps et de la mémoire, éviter les accidents cachés.
+5. Pour la valeur logique originale et non la valeur logique de softmax, le résultat est le même, moins d'une opération.
 
-### Étape 5: Rassemblez-le
+### 第 5 步:组装完整流程(Étapes 5: Mettez-le ensemble)
 
-Utilisez le `TinyResNet`Je suis en train de faire une évaluation.
+Utilisation de la première classe`TinyResNet`, entraînement quelques séries d'évaluation.
 
 ```python
 from main import synthetic_cifar, ArrayDataset
@@ -337,11 +339,11 @@ for epoch in range(10):
           f"train {tr_loss:.3f}/{tr_acc:.3f}  val {va_loss:.3f}/{va_acc:.3f}")
 ```
 
-Sur le jeu de données synthétique, cela atteint une précision de validation presque parfaite dans cinq époques, ce qui est le point: le pipeline est correct, le modèle peut apprendre ce qui est appréciable.
+Dans les données synthétiques, en cinq séries, on peut atteindre un taux d'exactitude d'essai presque parfait, c'est précisément le but: prouver que le flux d'eau est correct, le modèle peut apprendre à apprendre le contenu.
 
-### Étape 6: Lire la matrice de confusion
+### 第 6 步:阅读混矩阵(Étapes 6: Lire la matrice de confusion)
 
-La précision seule ne vous dit jamais où le modèle échoue.
+On ne sait jamais où est le modèle, on ne peut pas le voir.
 
 ```python
 def print_confusion(cm, labels=None):
@@ -365,11 +367,11 @@ _, _, cm = evaluate(model, val_loader, device, 10)
 print_confusion(cm)
 ```
 
-Les lignes sont des classes vraies, les colonnes sont des prédictions. Un groupe de nombres hors diagonale entre les classes 3 et 5 signifie que le modèle confond ces deux et vous donne un point de départ pour la collecte de données ciblée ou une augmentation spécifique à la classe.
+Le nombre de classes non-controversées regroupées entre les catégories 3 et 5 fournit un point de départ pour la collecte de données ou la promotion spéciale de ces catégories.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-`torchvision`Pour le vrai CIFAR-10, le pipeline complet est de quatre lignes plus une boucle d'entraînement.
+`torchvision`Pour le vrai CIFAR-10, le flux complet d'eau ne nécessite que quatre lignes et un cycle de formation.
 
 ```python
 from torchvision.datasets import CIFAR10
@@ -389,37 +391,37 @@ train_ds = CIFAR10(root="./data", train=True,  download=True, transform=train_tf
 val_ds   = CIFAR10(root="./data", train=False, download=True, transform=eval_tf)
 ```
 
-Deux choses à noter: la moyenne/std est **dataset-specific** calculé sur le jeu de formation CIFAR-10, pas ImageNet  et le pad de reflet est la politique de culture par défaut de la communauté.
+Attention à deux points: la valeur moyenne et la différence de référence**数据集专用的**, dans le CIFAR-10 entraînement ensemble et non ImageNet 上计算; Reflection filing est la stratégie de coupe par défaut communautaire.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon donne:
+Le programme de formation
 
-- `outputs/prompt-classifier-pipeline-auditor.md` une demande qui vérifie un script d'entraînement pour les cinq invariants ci-dessus et met en évidence la première violation.
-- `outputs/skill-classification-diagnostics.md` une compétence qui, compte tenu d'une matrice de confusion et d'une liste de noms de classes, résume les défaillances par classe et propose la solution la plus efficace.
+- `outputs/prompt-classifier-pipeline-auditor.md`Le programme de formation en audits de la qualité des données est basé sur le premier ou le deuxième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le troisième ou le plus.
+- `outputs/skill-classification-diagnostics.md`: la liste des références et des catégories, le résultat par catégorie, et la proposition de compétences qui ont le plus d'impact.
 
-## Exercices
+## 练习(Les exercices)
 
-1. **(Easy)**Expliquer pourquoi la perte de train avec mélange est plus élevée mais que la précision de la val est similaire ou meilleure.
-2. **(Medium)**Implémenter Cutout  zéro un carré aléatoire 8x8 dans chaque image de formation  et exécuter une ablation contre aucune augmentation, hflip+crop, hflip+crop+cutout, hflip+crop+mixup.
-3. **(Hard)**Construire un pipeline CIFAR-100 (100 classes, taille d'entrée identique) et reproduire une formation ResNet-34 avec une précision inférieure à 1% de celle publiée.
+1. **（简单）**Dans le ensemble de données synthétiques, les capacités et les capacités de compression sont différentes. Mixup, entraînement du même modèle, cinq séries.
+2. **（中等）**实现 Cutout: sur chaque image de formation, choisir le cadre de la mise en place de 8x8 块零.
+3. **（困难）**Construire CIFAR-100 流水线(100 类, dimension d'entrée identique), réécrire une fois ResNet-34 训练, contrôler le taux de précision et le résultat public de la différence à 1% en en en en en en en en en en ⋅ expansion:扫描三种学习率和两种权重衰减, enregistré à CSV local, générer le tableau des flux de confusion les plus fréquents dans la matrice finale ⋅
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Logits | "Raw outputs" | The pre-softmax vector of C numbers per image; cross-entropy expects these, not softmaxed values |
-| Cross-entropy | "The loss" | Negative log-probability of the correct class; combines log-softmax and NLL in one stable op |
-| DataLoader | "The batcher" | Wraps a dataset with shuffling, batching, and (optional) multi-worker loading; gets blamed for half of training bugs |
-| Augmentation | "Random transforms" | Any pixel-level transform at training time that preserves the label; teaches invariances the CNN does not have natively |
-| Mixup / Cutmix | "Mix two images" | Blend both inputs and labels so the classifier learns smooth interpolations instead of hard boundaries |
-| Label smoothing | "Softer targets" | Replace one-hot with (1-eps, eps/(C-1), ...); improves calibration and slightly boosts accuracy |
-| Top-k accuracy | "Top-5" | The correct class is in the k highest-probability predictions; used on datasets with genuinely ambiguous classes |
-| Confusion matrix | "Where errors live" | C x C table where entry (i, j) counts images of true class i predicted as j; diagonal is right, off-diagonal tells you what to fix |
+| 逻辑值（Logits） | “原始输出” | 每张图像在 softmax 前的 C 维向量；交叉熵需要它，而不是经过 softmax 的值 |
+| 交叉熵（Cross-entropy） | “损失” | 正确类别概率的负对数；将 log-softmax 和 NLL 合并为一次稳定运算 |
+| 数据加载器（DataLoader） | “批次生成器” | 为数据集封装打乱、分批和可选的多进程加载；半数训练错误常被归咎于它 |
+| 数据增强（Augmentation） | “随机变换” | 训练时保持标签不变的任意像素级变换，教会 CNN 本来不具备的不变性 |
+| 混合增强 / 区域混合（Mixup / Cutmix） | “混合两张图像” | 同时混合输入和标签，让分类器学习平滑插值而非硬边界 |
+| 标签平滑（Label smoothing） | “更软的目标” | 用 (1-eps+eps/C, eps/C, ...) 替代独热标签，改善校准并略微提高准确率 |
+| 前 k 准确率（Top-k accuracy） | “Top-5” | 正确类别在概率最高的 k 个预测中；用于存在真正模糊类别的数据集 |
+| 混淆矩阵（Confusion matrix） | “错误所在” | C x C 表，(i, j) 统计真实类别 i 被预测为 j 的图像数；对角线正确，非对角线指出应修复什么 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [CS231n: Training Neural Networks](https://cs231n.github.io/neural-networks-3/) encore le tour le plus clair du pipeline de formation sur une seule page
-- [Bag of Tricks for Image Classification (He et al., 2019)](https://arxiv.org/abs/1812.01187) chaque petit truc qui ensemble ajoute 3-4% à la précision de ResNet sur ImageNet
-- [mixup: Beyond Empirical Risk Minimization (Zhang et al., 2017)](https://arxiv.org/abs/1710.09412) le papier original de mélange; trois pages de théorie plus des expériences convaincantes
-- [Why temperature scaling matters (Guo et al., 2017)](https://arxiv.org/abs/1706.04599) le papier qui a prouvé que les réseaux modernes sont mal calibrés et fixé avec un paramètre scalaire
+- [CS231n：训练神经网络](https://cs231n.github.io/neural-networks-3/): encore une seule page de l'étude
+- [图像分类技巧集（He 等，2019）](https://arxiv.org/abs/1812.01187)Ces petites techniques permettent à ResNet d'améliorer le taux de précision de 3 à 4% sur ImageNet.
+- [mixup：超越经验风险最小化（Zhang 等，2017）](https://arxiv.org/abs/1710.09412)Le mélange original, trois pages théorie plus expérience persuasive
+- [温度缩放为何重要（Guo 等，2017）](https://arxiv.org/abs/1706.04599): prouver que la formation moderne du réseau est mauvaise, et il n'est pas possible de résoudre le problème avec un paramètre de taille

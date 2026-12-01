@@ -1,42 +1,42 @@
-# Suivi de plusieurs objets et mémoire vidéo
+# 多目标跟踪与视频记忆(Tracking multi-objets et mémoire vidéo)
 
-> Le suivi est la détection plus l'association, détectez chaque cadre, et comparez les détections de ce cadre aux dernières traces par ID.
+> Suivre est la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en œuvre de la mise en en.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 06 (YOLO Detection), Phase 4 Lesson 08 (Mask R-CNN), Phase 4 Lesson 24 (SAM 3)
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 4 第 06 课（YOLO 检测）、阶段 4 第 08 课（Mask R-CNN）、阶段 4 第 24 课（SAM 3）
+**Time:** 约 60 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Distinguer le suivi par détection du suivi basé sur la requête et nommer les familles d'algorithmes (SORT, DeepSORT, ByteTrack, BoT-SORT, SAM 2 mémoire tracker, SAM 3.1 Object Multiplex)
-- Implementer l'UIO + l'affectation hongroise à partir de zéro pour le suivi par détection classique
-- Expliquez la mémoire de SAM 2 et pourquoi elle gère mieux l'occlusion que l'association basée sur l'IoU.
-- Lisez les trois indicateurs de suivi (MOTA, IDF1, HOTA) et choisissez lequel d'entre eux est important pour un cas d'utilisation donné
+- 区分检测基于跟踪与查询基于跟踪,列举算法家族:SORT、DeepSORT、ByteTrack、BoT-SORT、SAM 2 记忆跟踪器、SAM 3.1 Object Multiplex
+- Pour le suivi classique de la recherche, de la réalisation de la répartition de l'Union (UE) à la Hongrie
+- Expliquer la mémoire de SAM 2 et pourquoi elle est mieux traitée que la connexion basée sur IoU
+- 读懂三种跟踪标标标 (MOTA、IDF1、HOTA), selon le cas choisi des indicateurs importants
 
-## Le problème
+## 问题(Le problème)
 
-Un détecteur vous indique où se trouvent les objets dans un seul cadre.`t`est le même objet que la détection dans le cadre `t-1`Sans cela, vous ne pouvez pas compter les objets qui franchissent une ligne, suivre une balle à travers une occlusion, ou savoir "la voiture n°4 est dans la voie depuis 8 secondes".
+Le détecteur vous dit où se trouve l'objet, le traqueur vous dit où se trouve l'objet.`t`的哪条检测与第 `t-1` Les tests sont effectués sur le même objet.  Aucun suivi, on ne peut pas compter le nombre d'objets.  Dans l'ombre, on ne peut pas déterminer si le véhicule s'est arrêté pendant 8 secondes.
 
-Le suivi est essentiel pour tous les produits axés sur la vidéo: analyse sportive, surveillance, conduite autonome, analyse vidéo médicale, surveillance de la faune, compte de mots. Les éléments de base sont partagés: un détecteur par cadre, un modèle de mouvement (filtre Kalman ou quelque chose de plus riche), une étape d'association (algorithme hongrois sur IoU / cosine / caractéristiques apprises) et un cycle de vie de la piste (naissance, mise à jour, mort).
+Suivre tous les produits de vidéo est essentiel: analyse de la santé, surveillance, conduite autonome, analyse de la médecine, surveillance des animaux sauvages, nombre de symboles. Ils partagent des composants principaux: détecteur par détecteur, modèle de mouvement, modèle de Carlmann, ou plus complexe.
 
-En 2026, deux nouveaux modèles ont été introduits: **SAM 2 memory-based tracking**(référence à la mémoire des caractéristiques au lieu d'association à la modélisation du mouvement) et **SAM 3.1 Object Multiplex**Cette leçon suit d'abord la pile classique, puis l'approche basée sur la mémoire.
+En 2026, deux nouveaux modèles seront introduits:**SAM 2 基于记忆的跟踪（Memory-based Tracking）**, étiquette de mémoire substituée; ainsi que **SAM 3.1 对象多路复用（Object Multiplex）**, pour de nombreux exemples du même concept, l'utilisation de la mémoire partagée.
 
-## Le concept
+## 核心概念 (Le concept)
 
-### Tracking par détection
+### 基于检测的跟踪 (tracking-by-detection)
 
 ```mermaid
 flowchart LR
-    F1["Frame t"] --> DET["Detector"] --> D1["Detections at t"]
-    PREV["Tracks up to t-1"] --> PREDICT["Motion predict<br/>(Kalman)"]
-    PREDICT --> PRED["Predicted tracks at t"]
-    D1 --> ASSOC["Hungarian assignment<br/>(IoU / cosine / motion)"]
+    F1["第 t 帧"] --> DET["检测器"] --> D1["第 t 帧检测"]
+    PREV["截至 t-1 的轨迹"] --> PREDICT["运动预测<br/>（卡尔曼）"]
+    PREDICT --> PRED["第 t 帧预测轨迹"]
+    D1 --> ASSOC["匈牙利分配<br/>（IoU / 余弦 / 运动）"]
     PRED --> ASSOC
-    ASSOC --> UPDATE["Update matched tracks"]
-    ASSOC --> NEW["Birth new tracks"]
-    ASSOC --> DEAD["Age unmatched tracks; delete after N"]
-    UPDATE --> NEXT["Tracks at t"]
+    ASSOC --> UPDATE["更新已匹配轨迹"]
+    ASSOC --> NEW["创建新轨迹"]
+    ASSOC --> DEAD["累加未匹配时长；超过 N 后删除"]
+    UPDATE --> NEXT["第 t 帧轨迹"]
     NEW --> NEXT
     DEAD --> NEXT
 
@@ -45,64 +45,64 @@ flowchart LR
     style NEXT fill:#dcfce7,stroke:#16a34a
 ```
 
-Chaque tracker que vous rencontrerez en 2026 est une variation de cette boucle.
+Chaque type de traqueur que vous rencontrerez en 2026 est une variante de ce cycle, avec les différences suivantes:
 
-- **SORT**(2016): Filtre Kalman + IoU hongrois. Modèle simple, rapide, sans apparence.
-- **DeepSORT**(2017): SORT + une fonctionnalité d'apparence basée sur CNN par piste (embedding ReID).
-- **ByteTrack**(2021): associent les détections de faible confiance à une deuxième étape; aucune caractéristique d'apparence n'est nécessaire mais le meilleur acteur sur MOT17.
-- **BoT-SORT**(2022): Byte + compensation du mouvement de la caméra + ReID.
-- **StrongSORT / OC-SORT** Des descendants de ByteTrack avec un meilleur mouvement et une meilleure apparence.
+- **SORT**(2016): Karlmann 波器与 IoU 匈牙利分配──简单、快速,没有外观模型──
+- **DeepSORT**(2017):SORT 加每条轨迹基于卷积神经网络 (CNN) de l'extérieur du réseau neuronal convectionnel, c'est-à-dire la reconnaissance réidentifiée, réidentifiée, réidentifiée)
+- **ByteTrack**(2021): deuxième phase关联低信度检测; sans attributs extérieurs, mais au MOT17 上名列前──
+- **BoT-SORT**(2022):Byte plus réparation avec réparation
+- **StrongSORT / OC-SORT**:Métode de suivi de ByteTrack, amélioration du mouvement et du traitement de l'apparence
 
-### Filtre Kalman dans un paragraphe
+### Un passage pour comprendre Karlman 波器
 
-Un filtre Kalman maintient un état par piste .`(x, y, w, h, dx, dy, dw, dh)`avec une covariance.**predict**l'état utilisant un modèle à vitesse constante, puis **update**La mise à jour fait plus confiance à la détection lorsque l'incertitude de prédiction est élevée. Cela donne des trajectoires lisses et la possibilité de poursuivre une piste à travers une occlusion courte (1-5 images).
+卡尔曼波器(Kalman Filter) pour chaque trajectoire de maintenance de l' état `(x, y, w, h, dx, dy, dw, dh)`及协方差──每先使用速模型**预测（Predict）**état, reusage de l'équivalent**更新（Update）** prédiction incertaine, augmentation, mise à jour, augmentation de la confiance.
 
-Chaque traqueur classique utilise un filtre Kalman dans l'étape de prédiction du mouvement.
+Tous les gadgets de suivi classiques sont utilisés par Carl Mann.
 
-### L'algorithme hongrois
+### 匈牙利算法 (l'algorithme hongrois)
 
-En raison d' une`M x N`La méthode de calcul des coûts (tracks x detections) est de trouver une assignation individuelle qui réduit au minimum le coût total.`1 - IoU(track_bbox, detection_bbox)`ou de similitude cosine négative des caractéristiques d'apparence. Le temps d'exécution est O(((M+N) ^3); pour M, N jusqu'à ~1000 il est assez rapide en Python via `scipy.optimize.linear_sum_assignment`- Je suis désolé .
+- Je suis sûr .`M x N`代价矩阵 (轨迹数乘检测数), chercher à rendre le prix total le plus faible de la distribution.`1 - IoU(track_bbox, detection_bbox)`, ou la similitude des caractéristiques de l'extérieur des lignes négatives.$O((M+N)^3)$- Je suis là .$M, N$Pas plus de 1000 heures, Python en passant par `scipy.optimize.linear_sum_assignment`Le travail est déjà assez rapide.
 
-### L'idée clé de ByteTrack
+### Le mot clé de ByteTrack est:
 
-Les traceurs standard détectent des détections de faible fiabilité (< 0,5).**second-stage candidates**: après avoir associé les pistes à des détections de haute fiabilité, les pistes inégalées tentent de correspondre aux détections de faible fiabilité avec un seuil de l'UIO légèrement plus lourd.
+标准跟踪器丢弃低置信度检测(< 0.5)。ByteTrack le conservera pour**第二阶段候选（Second-stage Candidates）**Le test de tracé est effectué en fonction de la fréquence de l'observation de la trace de l'observation de la trace de l'observation de la trace de l'observation de la trace de l'observation de la trace de l'observation de la trace de l'observation de la trace de l'observation de la trace de l'observation de la trace de l'observation de la trace de l'observation de la trace de l'observation de la trace de l'observation de la trace de l'observation de la trace de l'observation de la trace de l'observation de la trace de l'observation de la trace de l'observation de la trace de l'observation de la trace de l'observation de la trace de l'observation de la trace de l'observation de la trace de l'observation de la trace de l'observation de la trace de la trace de l'observation de la trace de la trace de l'observation de la trace de la trace de la trace de l'observation de la trace de la trace de la trace de la trace de la trace de l'observation de la trace de la trace de la trace de la trace de la trace de la trace de l'observation de la trace de la trace de la trace de la trace de la trace de la trace de l'observation de la trace de la trace de la trace de la trace de la trace.
 
-### SAM 2 suivi basé sur la mémoire
+### SAM 2 基于记忆的跟踪(SAM 2 suivi basé sur la mémoire)
 
-SAM 2 gère la vidéo en conservant une**memory bank**En cas de commande de l'instance, le décodeur produit un masque pour la même instance dans le nouveau cadre.
+SAM 2                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            **记忆库（Memory Bank）**处理视频──给定一上的提示(点击、边界框或掩码), il va coder les exemples dans le souvenir──后续通过记忆与新特征交叉注意力,解码出同例在新中的掩码──
 
-Aucun filtre Kalman, aucune tâche hongroise, l'association est implicite dans l'opération mémoire-attention.
+无需卡尔曼波器,也无需匈牙利分配,关联隐含在记忆注意力操作中──
 
-Les avantages:
-- Robuste à des occlusions de grande taille (la mémoire porte l'identité de l'instance sur de nombreux cadres).
-- Vocabulary ouvert lorsqu'il est combiné avec les instructions de texte de SAM 3.
-- Il fonctionne sans modèle de mouvement séparé.
+优点:
+- Pour une grande stabilité, la mémoire peut être portée à travers plusieurs exemples de personnalité.
+- Avec SAM 3 文本提示结合时支持开放词表──
+- 无需独立运动模型──
 
-Les inconvénients:
-- Plus lent que ByteTrack pour le suivi de nombreux objets.
-- La mémoire augmente, elle limite la fenêtre de contexte.
+缺点:
+- Avec une grande quantité d'objets, le temps est plus lent que le ByteTrack.
+- La mémoire se développe, limite sur la fenêtre.
 
-### SAM 3.1 Objet multiplex
+### SAM 3.1 Objects Multiplex)
 
-Le suivi SAM 2 / SAM 3 précédent conserve une banque de mémoire séparée par instance. Pour 50 objets, 50 banques de mémoire. Object Multiplex (mars 2026) les effondre en une seule mémoire partagée avec **per-instance query tokens**- Les échelles de coûts sublinéaires dans un certain nombre de cas.
+SAM 2 / SAM 3 pour chaque cas de conservation de la mémoire indépendante, 50 objets ont besoin de 50 mémoires.**逐实例查询词元（Per-instance Query Tokens）** Les coûts augmentent de façon exponentielle en fonction du nombre d'exemples.
 
-Le multiplex est la nouvelle norme par défaut pour le suivi de la foule en 2026: les foules de concert, les travailleurs de l'entrepôt, les intersections de la circulation.
+Le "Multiple Route" est un nouveau programme de suivi des groupes de personnes en 2026, qui s'applique aux groupes de personnes de concert, aux travailleurs des entrepôts, aux roues de transport.
 
-### Trois mesures à connaître
+### 必須了解的三个指标(Trois mesures à connaître)
 
-- **MOTA (Multi-Object Tracking Accuracy)** 1 - (interrupteurs FN + FP + ID) / GT. Pise par type d'erreur; une seule métrique qui confond les défaillances de détection et d'association.
-- **IDF1 (ID F1)** moyen harmonieux de précision et de rappel d'identification. Se concentre spécifiquement sur la façon dont chaque piste de vérité au sol maintient son identité au fil du temps.
-- **HOTA (Higher Order Tracking Accuracy)** se décompose en précision de détection (DetA) et précision d'association (AssA).
+- **多目标跟踪准确率（Multi-Object Tracking Accuracy，MOTA）**:1 - (FN + FP + ID switches) / GT── selon le type d'erreur de mise en charge, le test sera mis en place avec un seul indicateur──
+- **身份 F1（ID F1，IDF1）**Le taux de reconnaissance est le taux de reconnaissance de l'identité et le taux de réception de la valeur de l'identité.
+- **高阶跟踪准确率（Higher Order Tracking Accuracy，HOTA）**Le taux de détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de précision, détection de détection de précision, détection de détection de détection, détection de détection de détection, détection de détection de détection, détection de détection, détection de détection de détection, de détection de détection, de détection de détection, de détection, de détection de détection, de détection de détection, de détection, de détection, de détection de détection, de détection, de détection, de détection, de détection, de détection, de détection, de détection, de détection, de détection, de détection, de détection, de détection, de détection, de détection, de détection, de détection, de détection, de détection, de détection, de détection, de détection, de détection, d'accès, de détection, d'accès, d'accès, d'accès,
 
-Pour la surveillance (qui est qui): IDF1 est ce que vous rapportez. Pour l'analyse sportive (passes de comptage): HOTA. Pour la comparaison universitaire générale: HOTA.
+监控场景关心谁是谁,报告 IDF1──体育分析,例如统计传球,报告 HOTA──一般学术比较也使用HOTA──
 
 ```figure
 cv3-track-assoc
 ```
 
-## Faites-le
+## 动手构建(Cachez-le)
 
-### Étape 1: Matrice de coûts basée sur l'IoU
+### 第 1 步: basé sur la matrice de prix de l'UI
 
 ```python
 import numpy as np
@@ -126,9 +126,9 @@ def bbox_iou(a, b):
     return inter / np.clip(union, 1e-8, None)
 ```
 
-### Étape 2: Traqueur de style SORT minimal
+### 第 2 步:最简 SORT 风格跟踪器(Étapes 2: Traqueur de style SORT minimal)
 
-La prédiction de Kalman est essentielle dans la production.`sort`Le paquet Python fournit la version complète.
+Pour simplifier la mise en page, le modèle de calcul fixe est utilisé uniquement pour simplifier la mise en page de calcul.`sort`包提供完整版本──
 
 ```python
 from scipy.optimize import linear_sum_assignment
@@ -186,9 +186,9 @@ class SimpleTracker:
         return [(t.id, t.bbox) for t in self.tracks]
 ```
 
-60 lignes. Prend des détections par cadre, renvoie des identifiants de piste par cadre.
+60 行 Code recevoir par test, retour par trajet identification.
 
-### Étape 3: Essai de trajectoire synthétique
+### 第 3 步:合成轨迹测试(Étape 3: Test de trajectoire synthétique)
 
 ```python
 def synthetic_frames(num_frames=20, num_objects=3, H=240, W=320, seed=0):
@@ -210,9 +210,9 @@ for f, dets in enumerate(synthetic_frames()):
     tracks = tracker.step(dets, f)
 ```
 
-Trois objets se déplaçant en lignes droites devraient garder leurs identifiants sur les 20 cadres.
+Les trois objets du mouvement à la ligne droite doivent conserver leur identité dans les 20 autres.
 
-### Étape 4: métrique de commutateur d'identification
+### 第 4 步: identifiant 切换指标(Étape 4: métrique de commutateur d'identification)
 
 ```python
 def count_id_switches(tracks_per_frame, gt_per_frame):
@@ -239,56 +239,56 @@ def count_id_switches(tracks_per_frame, gt_per_frame):
     return switches
 ```
 
-Il s'agit d'une métrique adjacente simplifiée IDF1: compter combien de fois un objet de vérité au sol modifie son ID de piste prédite attribué.`py-motmetrics`et `TrackEval`- Je suis désolé .
+C'est un indicateur de simplification lié à la FDI: la valeur réelle des objets est répartie.`py-motmetrics`et `TrackEval`Il y a une autre.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-Traceurs de production en 2026:
+2026 année de production suivie:
 
-- `ultralytics` YOLOv8 + ByteTrack / BoT-SORT intégré. `results = model.track(source, tracker="bytetrack.yaml")`- Le défaut.
-- `supervision`(Roboflow)  Enveloppes ByteTrack plus les outils d'annotation.
-- SAM 2 / SAM 3.1  suivi par mémoire via `processor.track()`- Je suis désolé .
-- Stack personnalisé: détecteur (YOLOv8 / RT-DETR) + `sort-tracker`- Je suis là .`OC-SORT`- Je suis là .`StrongSORT`- Je suis désolé .
+- `ultralytics`:内置 YOLOv8 + ByteTrack / BoT-SORT, usage `results = model.track(source, tracker="bytetrack.yaml")`, est un choix de choix.
+- `supervision`(Roboflow):ByteTrack 封装与标注工具──
+- SAM 2 / SAM 3.1: par le biais `processor.track()` effectuer un suivi basé sur la mémoire 
+- Autodécision technique : contrôleur `sort-tracker`- Je suis là .`OC-SORT`- Je suis là .`StrongSORT`Il y a une autre.
 
-Le choix:
+选型:
 
-- Piétons / voitures / boîtes à plus de 30 fps: **ByteTrack with ultralytics**- Je suis désolé .
-- Beaucoup d' instances d' une classe dans une foule:**SAM 3.1 Object Multiplex**- Je suis désolé .
-- Occlusions lourdes avec une apparence identifiable: **DeepSORT / StrongSORT**(Faches de réidentification).
-- Sports / interactions complexes: **BoT-SORT**ou des traqueurs apprentis (MOTRv3).
+- Pour 30 secondes ou plus, suivre les passants, les véhicules, les boîtes:**ultralytics 中的 ByteTrack**Il y a une autre.
+- Des exemples importants de la même catégorie de population:**SAM 3.1 Object Multiplex**Il y a une autre.
+- 遮严重但外观可识别:**DeepSORT / StrongSORT**, utiliser les caractéristiques ReID
+- Sportsport ou complexité:**BoT-SORT**Ou apprendre à suivre les choses.
 
-## La faire partir
+## 交付产物(Envoyez-le)
 
-Cette leçon donne:
+Le programme de formation
 
-- `outputs/prompt-tracker-picker.md` choisit SORT / ByteTrack / BoT-SORT / SAM 2 / SAM 3.1 pour le type de scène, les modèles d'occlusion et le budget de latence.
-- `outputs/skill-mot-evaluator.md` écrit un harnais d'évaluation complet pour MOTA / IDF1 / HOTA contre les pistes de vérité au sol.
+- `outputs/prompt-tracker-picker.md`: Selon le type de scène, le mode de couverture et le budget de retard, choisissez SORT, ByteTrack, BOT-SORT, SAM 2 ou SAM 3.1
+- `outputs/skill-mot-evaluator.md`: édition du cadre d'évaluation complet, pour le calcul de la valeur de la trajectoire MOTA、IDF1 和 HOTA。
 
-## Exercices
+## 练习(Les exercices)
 
-1. **(Easy)**Exécutez le tracker synthétique ci-dessus avec 3, 10 et 30 objets. Rapporte le nombre de commutateurs d'identification dans chaque cas. Identifiez où l'association simple avec uniquement l'UIO commence à échouer.
-2. **(Medium)**Ajouter une vitesse constante Kalman prédiction étape avant l'association. Montrez que les occlusions courtes (2-3 cadres) ne causent plus les interrupteurs d'identification.
-3. **(Hard)**Intégrez le tracker basé sur la mémoire de SAM 2 (via `transformers`Exécutez à la fois SimpleTracker et SAM 2 sur un clip de 30 secondes d'une foule et comparez le nombre de commutateurs d'identification, étiquetant manuellement les identifiants de vérité de base pour 5 personnes importantes.
+1. **（简单）**Partagez les 3 ̊10 ̊30 objets de la mise en œuvre des suivants synthétiques ci-dessus, rapportez leur nombre de changements d'identification, et découvrez simplement où l'UIO 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联 关联
+2. **（中等）**Dans le cadre de la mise en place de la nouvelle stratégie de l'équipe de formation, le programme de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de formation de l'équipe de formation de formation de l'équipe de formation de formation de l'équipe de formation de l'équipe de formation de formation de l'équipe de formation de l'équipe de formation de formation de l'équipe de formation de formation de l'équipe de formation de l'équipe de formation de formation de l'équipe de formation de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de formation de l'équipe de l'équipe de formation de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de l'équipe de la première de la première.
+3. **（困难）**- Je suis là.`transformers`集成 SAM 2 记忆跟踪器作为替代后端──在30秒的人群片段上分别运行 SimpleTracker 和 SAM 2,手工标注 5 名显著人物的真值标识,比较标识切换次数──
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Tracking-by-detection | "Detect then associate" | Per-frame detector + Hungarian assignment on IoU / appearance |
-| Kalman filter | "Motion predict" | Linear dynamics + covariance for smooth track predictions and occlusion handling |
-| Hungarian algorithm | "Optimal assignment" | Solves the minimum-cost bipartite matching problem; `scipy.optimize.linear_sum_assignment` |
-| ByteTrack | "Low-confidence second pass" | Re-match unmatched tracks to low-confidence detections to recover short occlusions |
-| DeepSORT | "SORT + appearance" | Adds a ReID feature for cross-frame matching; better for ID preservation |
-| Memory bank | "SAM 2 trick" | Per-instance spatio-temporal features stored across frames; cross-attention replaces explicit association |
-| Object Multiplex | "SAM 3.1 shared memory" | Single shared memory with per-instance queries for fast many-object tracking |
-| HOTA | "Modern tracking metric" | Decomposes into detection and association accuracy; community standard |
+| 基于检测的跟踪（Tracking-by-detection） | “先检测再关联” | 逐帧检测器，加基于 IoU 或外观的匈牙利分配 |
+| 卡尔曼滤波器（Kalman Filter） | “运动预测” | 用线性动力学与协方差实现平滑轨迹预测和遮挡处理 |
+| 匈牙利算法（Hungarian Algorithm） | “最优分配” | 求解最小代价二分图匹配，使用 `scipy.optimize.linear_sum_assignment` |
+| ByteTrack | “低置信度第二轮” | 将未匹配轨迹与低置信度检测重新匹配，在短暂遮挡后恢复跟踪 |
+| DeepSORT | “SORT 加外观” | 加入 ReID 特征进行跨帧匹配，更善于保持标识 |
+| 记忆库（Memory Bank） | “SAM 2 技巧” | 跨帧保存各实例时空特征，用交叉注意力替代显式关联 |
+| 对象多路复用（Object Multiplex） | “SAM 3.1 共享记忆” | 单个共享记忆配合逐实例查询，快速跟踪大量对象 |
+| 高阶跟踪准确率（Higher Order Tracking Accuracy，HOTA） | “现代跟踪指标” | 分解为检测与关联准确率，是社区标准 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [SORT (Bewley et al., 2016)](https://arxiv.org/abs/1602.00763) le papier de suivi par détection minimal
-- [DeepSORT (Wojke et al., 2017)](https://arxiv.org/abs/1703.07402) ajoute une fonction d'apparence
-- [ByteTrack (Zhang et al., 2022)](https://arxiv.org/abs/2110.06864) faible confiance dans le second passage
-- [BoT-SORT (Aharon et al., 2022)](https://arxiv.org/abs/2206.14651) compensation du mouvement de la caméra
-- [HOTA (Luiten et al., 2020)](https://arxiv.org/abs/2009.07736) métrique de suivi décomposée
-- [SAM 2 video segmentation (Meta, 2024)](https://ai.meta.com/sam2/) Tracker basé sur la mémoire
-- [SAM 3.1 Object Multiplex (Meta, March 2026)](https://ai.meta.com/blog/segment-anything-model-3/)
+- [SORT（Bewley 等，2016）](https://arxiv.org/abs/1602.00763): le plus simple article de suivi basé sur le contrôle
+- [DeepSORT（Wojke 等，2017）](https://arxiv.org/abs/1703.07402):加入外观特征
+- [ByteTrack（Zhang 等，2022）](https://arxiv.org/abs/2110.06864): Low置信度 deuxième cycle
+- [BoT-SORT（Aharon 等，2022）](https://arxiv.org/abs/2206.14651): réparation de la part du gouvernement
+- [HOTA（Luiten 等，2020）](https://arxiv.org/abs/2009.07736): Indicateur de suivi décomposable
+- [SAM 2 视频分割（Meta，2024）](https://ai.meta.com/sam2/): suivi basé sur la mémoire
+- [SAM 3.1 对象多路复用（Meta，2026 年 3 月）](https://ai.meta.com/blog/segment-anything-model-3/)

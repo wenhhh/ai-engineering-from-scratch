@@ -1,94 +1,94 @@
-# Règlement sur les RCR et la compréhension des documents
+# L'écriture de documents est une méthode de communication technique.
 
-> Le système OCR est un pipeline en trois étapes: détecter les boîtes de texte, reconnaître les caractères, puis les déposer.
+> Le système moderne modifie ou réunit ces étapes.
 
 **Type:** Learn + Use
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 06 (Detection), Phase 7 Lesson 02 (Self-Attention)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 4 第 06 课（检测），阶段 7 第 02 课（自注意力）
+**Time:** 约 45 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Tracer le pipeline classique de RCR (détecter -> reconnaître -> mise en page) et les alternatives modernes de bout en bout (Donut, Qwen-VL-OCR)
-- Implementer la perte de CTC (Classification temporelle des connecteurs) pour la formation OCR séquence à séquence
-- Utiliser PaddleOCR ou EasyOCR pour l'analyse des documents de production sans formation
-- Distinguer le RCR, l'analyse de la mise en page et la compréhension des documents  et choisir l'outil approprié par tâche
+- 理经典 OCR 流水线,即检测 -> 识别 -> 版面, ainsi que le modèle moderne de bout en bout Donut、Qwen-VL-OCR
+- 实现连接时序分类(Connectionist Temporal Classification,CTC) Perte, utilisée pour l'entraînement OCR de séquence en séquence
+- 无需训练, utiliser PaddleOCR ou EasyOCR  pour effectuer la production de documents
+- 区分 OCR、版面解析和文档理解, choisir correctement des outils pour chaque tâche
 
-## Le problème
+## 问题(Le problème)
 
-Les images pleines de texte sont partout: reçus, factures, identifiants, livres scannés, formulaires, plaques blanches, panneaux, captures d'écran.
+Les images de caractères sont présentes: reçus, émissions, certificats, brochures, étiquettes, panneaux, panneaux, clichés, clichés, etc. Il faut en tirer des données structurées, non seulement pour identifier les caractères, mais aussi pour comprendre que c'est le montant total, l'une des applications visuelles les plus importantes.
 
-Le domaine est divisé en trois niveaux de compétences:
+Ce domaine est divisé en trois niveaux de compétences:
 
-1. **OCR proper**: transformer les pixels en texte.
-2. **Layout parsing**: sortie de RCR de groupe en régions (titre, corps, table, en-tête).
-3. **Document understanding**: extraire des champs structurés ("facture_total = 42,50 $") de la mise en page.
+1. **光学字符识别本身（Optical Character Recognition，OCR）**:将像素转为文本──
+2. **版面解析（Layout parsing）**: va OCR 输出归归区, par exemple les titres, les textes, les étiquettes, les pages, etc.
+3. **文档理解（Document understanding）**: selon la version face提取结构化字段, par exemple facture_total = $42.50。
 
-Chaque couche a des approches classiques et modernes, et l'écart entre "Je veux du texte d'une image" et "J'ai besoin du montant total de ce reçu" est plus grand que la plupart des équipes ne le réalisent.
+Chaque niveau a des méthodes classiques et modernes, et la différence entre le texte de l'image et le montant total de cette recette est plus grande que la plupart des équipes ne le savent.
 
-## Le concept
+## 概念(Le concept)
 
-### Le pipeline classique
+### Le pipeline classique)
 
 ```mermaid
 flowchart LR
-    IMG["Image"] --> DET["Text detection<br/>(DB, EAST, CRAFT)"]
-    DET --> BOX["Word/line<br/>bounding boxes"]
-    BOX --> CROP["Crop each region"]
-    CROP --> REC["Recognition<br/>(CRNN + CTC)"]
-    REC --> TXT["Text strings"]
-    TXT --> LAY["Layout<br/>ordering"]
-    LAY --> OUT["Reading-order text"]
+    IMG["图像"] --> DET["文本检测<br/>(DB, EAST, CRAFT)"]
+    DET --> BOX["词 / 行<br/>边界框"]
+    BOX --> CROP["裁剪各区域"]
+    CROP --> REC["识别<br/>(CRNN + CTC)"]
+    REC --> TXT["文本字符串"]
+    TXT --> LAY["版面<br/>排序"]
+    LAY --> OUT["按阅读顺序排列的文本"]
 
     style DET fill:#dbeafe,stroke:#2563eb
     style REC fill:#fef3c7,stroke:#d97706
     style OUT fill:#dcfce7,stroke:#16a34a
 ```
 
-- **Text detection**produit des quadrilatères par ligne ou par mot.
-- **Recognition**Il crée chaque région à une hauteur fixe, utilise une CNN + BiLSTM + CTC pour produire une séquence de caractères.
-- **Layout**rétablit l'ordre de lecture (de haut en bas, de gauche à droite pour le latin; différent pour l'arabe, le japonais).
+- **文本检测（Text detection）**产生逐行或逐词四边形──
+- **识别（Recognition）**Le réseau neural convolutif (CNN) est un réseau de mémoire à court terme bidirectionnel (BiLSTM) et CTC (Bi-directional Long Short-Term Memory) génère une séquence de caractères.
+- **版面（Layout）**Les lettres latines sont généralement différentes de la haute à la basse, de la gauche à la droite, en arabe et en japonais.
 
-### CTC dans un seul paragraphe
+### 一段话 comprendre CTC(CTC dans un paragraphe)
 
-La reconnaissance OCR produit une séquence de longueur variable à partir d'une carte de fonctionnalités de longueur fixe. CTC (Graves et coll., 2006) vous permet de le former sans alignement au niveau des caractères. Le modèle produit une distribution sur (vocab + blanc) à chaque étape temporelle; la perte CTC marginalise sur tous les alignements qui se réduisent au texte cible après avoir fusionné les répétitions et supprimé les vides.
+L'identification OCR à partir d'un diagramme de longueur fixe permet de produire des séquences de longueur variables. CTC(Graves etc., 2006) permet de s'entraîner dans des conditions sans caractères et en même temps. Le modèle permet à chaque étape de la sortie de mots de se répartir sur des caractères vides.
 
 ```
-raw output: "h h h _ _ e e l l _ l l o _ _"
-after merge repeats and remove blanks: "hello"
+原始输出： "h h h _ _ e e l l _ l l o _ _"
+合并重复项并移除空白符后： "hello"
 ```
 
-CTC est la raison pour laquelle CRNN a travaillé en 2015 et entraîne toujours la plupart des modèles OCR de production en 2026.
+Le CTC 让卷积循环神经网络 (CRNN) a été un succès en 2015 et est toujours utilisé pour former la plupart des modèles OCR.
 
-### Modèles modernes de bout en bout
+### Modèles modernes de bout en bout)
 
-- **Donut**(Kim et coll., 2022)  un encodeur ViT + un décodeur de texte; lit une image et émet directement JSON.
-- **TrOCR** Décodeur de transformateur ViT + pour le OCR de niveau ligne.
-- **Qwen-VL-OCR / InternVL** modèles complets de langage visuel affinés pour les tâches OCR; meilleure précision en 2026 sur les documents complexes.
-- **PaddleOCR** pipeline classique DB + CRNN dans un ensemble de production mature; encore le cheval de travail open source.
+- **Donut**(Kim 等,2022): Vidéo Transformer(Vision Transformer,ViT)编码器加文本解码器,读取图像后直接输出 JSON,没有文本检测器,也没有版面模块──
+- **TrOCR**:ViT加 Transformer 解码器, utilisé pour le traitement des données OCR de classe
+- **Qwen-VL-OCR / InternVL**: pour le modèle de langage visuel complet de la tâche OCR, le meilleur taux de précision sur les documents complexes de 2026
+- **PaddleOCR**Le CDN est un outil de production mature, toujours à la source principale.
 
-Les modèles de bout en bout ont besoin de plus de données et de calculs, mais ils ne doivent pas accumuler d'erreurs dans les pipelines à plusieurs étapes.
+Le modèle de bout en bout nécessite plus de données et de calcul, mais évitant l'accumulation d'erreurs de plusieurs phases de la ligne de flux.
 
-### Partage de la mise en page
+### 版面解析(parsing de mise en page)
 
-Pour les documents structurés, utilisez un détecteur de mise en page (LayoutLMv3, DocLayNet) qui étiquette chaque région: Titre, paragraphe, figure, tableau, note de bas de page.
+Pour les documents structurés, les versions de la version de modèle (LayoutLMv3, ou les testeurs formés sur les données de DocLayNet), les étiquettes de chaque région sont modifiées en fonction de la version de la page et sont répertoriées en fonction de la région.
 
-Pour les formulaires, utilisez **Key-Value extraction**Les modèles (donut pour les documents riches en visuel, LayoutLMv3 pour les scans simples) prennent des images + texte détecté + positions et prédisent des paires de valeurs de clés structurées.
+表单使用**键值提取（Key-Value Extraction）**模型, 视觉丰富富文档用唐nut,普通扫描件用 LayoutLMv3──它们接收图像、检测文本与位置,预测结构化键值对──
 
-### Mesures d'évaluation
+### 评估指标(Métriques d'évaluation)
 
-- **Character Error Rate (CER)** Distance de référence Levenshtein / longueur de référence. Moins est préférable. Objectif de production: < 2% sur les analyses propres.
-- **Word Error Rate (WER)** le même au niveau des mots.
-- **F1 on structured fields** pour les tâches de valeur clé; mesures de savoir si `{invoice_total: 42.50}`Il semble correct.
-- **Edit distance on JSON** pour l'analyse de documents de bout en bout; le papier Donut a introduit une distance de modification des arbres normalisée.
+- **字符错误率（Character Error Rate，CER）**Levenshtein: distance de séparation en fonction de la longueur du texte, plus basse que meilleure.
+- **词错误率（Word Error Rate，WER）**: le même calcul, mais en mots pour unité:
+- **结构化字段 F1**: pour les tâches de valeur clé, mesure`{invoice_total: 42.50}`Il est vrai qu'il y a des problèmes.
+- **JSON 编辑距离（Edit distance on JSON）**: pour être utilisé à partir de la page de l'article; Donut 论文引入归一化树编辑距离(Normalised Tree Edit Distance) ⋅
 
 ```figure
 cv3-ctc-collapse
 ```
 
-## Faites-le
+## 动手构建(Cachez-le)
 
-### Étape 1: Perte de CTC + décodeur avide
+### 第 1 步:CTC 损失与贪心解码器(Étapes 1: Perte de CTC + décodeur avide)
 
 ```python
 import torch
@@ -125,11 +125,11 @@ def greedy_ctc_decode(log_probs, blank=0):
     return out
 ```
 
-`F.ctc_loss`Le décodeur avide est plus simple qu'une recherche à faisceau et est généralement situé à moins de 1% du CER.
+`F.ctc_loss`Dans le cas présent, la différence entre les taux de CER et les taux de CER ne dépasse pas 1% .
 
-### Étape 2: Petit reconnaisseur CRNN
+### 第 2 步: micro type de reconnaisseur de CRNN 识别器( Étape 2:
 
-Le minimum CNN + BiLSTM pour le OCR de ligne.
+Utilisé pour faire le minimum de CNN de OCR plus BiLSTM.
 
 ```python
 class TinyCRNN(nn.Module):
@@ -156,22 +156,27 @@ class TinyCRNN(nn.Module):
         return F.log_softmax(self.head(h).transpose(0, 1), dim=-1)  # (W', N, vocab)
 ```
 
-Entrée à hauteur fixe (la CNN max-pools hauteur à 1). Largeur est la dimension temporelle pour CTC.
+输入高度固定,CNN 通过最大池化将高度降至1──宽度就是 CTC 的时间维度──
 
-### Étape 3: RCR synthétique
+### 第 3 步: synthétique OCR
 
-Générer des chaînes de chiffres noir sur blanc pour un test de fumée de bout en bout.
+Il est utilisé pour les tests de fumée. Chaque caractère devient un rang de six lignes, avec un code de code de deuxièmement dans le tableau de mots.`a`et `x`La perte s'arrête aussi.
 
 ```python
 import numpy as np
+
+GLYPHS = "0123456789abcdefghijklmnopqrstuvwxyz"
 
 def synthetic_line(text, height=32, char_width=16):
     W = char_width * len(text)
     img = np.ones((height, W), dtype=np.float32)
     for i, c in enumerate(text):
         x = i * char_width
-        shade = 0.0 if c.isalnum() else 0.5
-        img[6:height - 6, x + 2:x + char_width - 2] = shade
+        code = GLYPHS.find(c) + 1
+        for bit in range(6):
+            if code >> bit & 1:
+                y = 4 + 4 * bit
+                img[y:y + 3, x + 2:x + char_width - 2] = 0.0
     return img
 
 
@@ -194,15 +199,15 @@ imgs, targets, lengths = build_batch(["hello", "world"], vocab)
 print(f"images: {imgs.shape}   targets: {targets.shape}   lengths: {lengths.tolist()}")
 ```
 
-Un vrai ensemble de données OCR ajoute des polices, du bruit, de la rotation, du flou et de la couleur.
+Les données de l'OCR augmentent également les caractères, le bruit, le tournement, la pâleur et la couleur.
 
-### Étape 4: Essai de formation
+### 第 4 步: formation概要(Étapes 4: croquis de formation)
 
 ```python
 model = TinyCRNN(vocab_size=len(vocab))
 opt = torch.optim.Adam(model.parameters(), lr=1e-3)
 
-for step in range(200):
+for step in range(400):
     strings = ["abc" + str(step % 10)] * 4 + ["xyz" + str((step + 1) % 10)] * 4
     imgs, targets, target_lens = build_batch(strings, vocab)
     log_probs = model(imgs)  # (W', 8, vocab)
@@ -211,17 +216,17 @@ for step in range(200):
     opt.zero_grad(); loss.backward(); opt.step()
 ```
 
-La perte devrait diminuer de ~3 à ~0,2 sur 200 étapes sur ces données synthétiques triviales.
+Dans cette simple synthèse de données, la perte devrait être réduite de 0,3 à 0,3 en 400 étapes.`code/main.py`Dans son propre ensemble de caractères, il fonctionne le même cycle, puis il décode trois test caractères.
 
-## Utilisez-le
+## 实际使用(Use It)
 
-Trois voies de production:
+3° Le processus de production:
 
-- **PaddleOCR** mature, rapide, multilingue. Utilisation en une ligne: `paddleocr.PaddleOCR(lang="en").ocr(image_path)`- Je suis désolé .
-- **EasyOCR** Python natif, multilingue, épave PyTorch.
-- **Tesseract** classique; encore utile pour les documents scannés anciens lorsque les modèles luttent.
+- **PaddleOCR**: mature、快速、多语言──一行使用:`paddleocr.PaddleOCR(lang="en").ocr(image_path)`Il y a une autre.
+- **EasyOCR**Il est aussi connu pour être le plus grand de tous les films.
+- **Tesseract**: méthode classique; elle est toujours utile dans les archives de scan difficiles à traiter.
 
-Pour analyser des documents de bout en bout, utilisez Donut ou un VLM:
+端到端文档解析可使用 Donut 或视觉语言模型(Vision-Language Model,VLM):
 
 ```python
 from transformers import DonutProcessor, VisionEncoderDecoderModel
@@ -230,37 +235,37 @@ processor = DonutProcessor.from_pretrained("naver-clova-ix/donut-base-finetuned-
 model = VisionEncoderDecoderModel.from_pretrained("naver-clova-ix/donut-base-finetuned-cord-v2")
 ```
 
-Pour les reçus, les factures et les formulaires avec structure répétée, ajustez Donut. Pour les documents arbitraires ou OCR avec raisonnement, un VLM comme Qwen-VL-OCR est la norme par défaut actuelle.
+Pour les documents ou les documents qui nécessitent une évaluation de la RCA, le VLM est actuellement accepté.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon donne:
+Le programme de formation
 
-- `outputs/prompt-ocr-stack-picker.md` une requête qui sélectionne Tesseract / PaddleOCR / Donut / VLM-OCR pour un type, une langue et une structure de document donné.
-- `outputs/skill-ctc-decoder.md` une compétence qui écrit des décodeurs CTC avides et à la recherche de faisceaux à partir de zéro, y compris la normalisation de la longueur.
+- `outputs/prompt-ocr-stack-picker.md`Selon le document type, langue et structure sélection Tesseract / PaddleOCR / Donut / VLM-OCR
+- `outputs/skill-ctc-decoder.md`: des compétences de CTC 解码器, y compris la longueur de la réintégration.
 
-## Exercices
+## 练习(Les exercices)
 
-1. **(Easy)**Exercez le TinyCRNN sur des chaînes numériques aléatoires à 5 chiffres pendant 500 étapes.
-2. **(Medium)**Remplacez le décoding avide par la recherche de faisceau (beam_width=5).
-3. **(Hard)**Utilisez PaddleOCR sur un ensemble de 20 reçus, extraire des éléments de ligne et calculer F1 contre la vérité au sol marquée à la main pour les paires {item_name, prix}.
+1. **（简单）**Utilisez le 5e train de caractères numériques TinyCRNN 500 步, rapportez le CER
+2. **（中等）**Utiliser le flux de recherche pour remplacer le flux de recherche, la largeur de faisceau = 5 .
+3. **（困难）**Pour 20 张收据使用PaddleOCR,提取商品明细,将 {item_name, price} pour comparer avec le marquage artificiel
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| OCR | "Text from pixels" | Turning image regions into character sequences |
-| CTC | "Alignment-free loss" | Loss that trains a sequence model without per-timestep labels; marginalises over alignments |
-| CRNN | "Classic OCR model" | Conv feature extractor + BiLSTM + CTC; the 2015 baseline still used in production |
-| Donut | "End-to-end OCR" | ViT encoder + text decoder; emits JSON directly from image |
-| Layout parsing | "Find regions" | Detect and label Title/Table/Figure/Paragraph regions in a document |
-| Reading order | "Text sequence" | Ordering of recognised regions into a sentence; trivial for Latin, non-trivial for mixed layouts |
-| CER / WER | "Error rates" | Levenshtein distance / reference length at character or word granularity |
-| VLM-OCR | "LLM that reads" | A vision-language model trained or prompted for OCR tasks; current SOTA on complex documents |
+| 光学字符识别（OCR） | “从像素到文字” | 将图像区域转为字符序列 |
+| 连接时序分类（CTC） | “无需对齐的损失” | 没有逐时间步标签也能训练序列模型的损失，对对齐进行边缘化 |
+| 卷积循环神经网络（CRNN） | “经典 OCR 模型” | 卷积特征提取器加 BiLSTM 加 CTC，2015 年的基线至今仍用于生产 |
+| Donut | “端到端 OCR” | ViT 编码器加文本解码器，直接从图像输出 JSON |
+| 版面解析（Layout parsing） | “寻找区域” | 检测并标注文档中的标题、表格、插图、段落区域 |
+| 阅读顺序（Reading order） | “文本序列” | 将识别区域排列成句子的顺序，拉丁文字简单，混合版面复杂 |
+| 字符 / 词错误率（CER / WER） | “错误率” | 在字符或词粒度上计算 Levenshtein 距离除以参考长度 |
+| 视觉语言模型 OCR（VLM-OCR） | “会阅读的大语言模型” | 为 OCR 任务训练或提示的视觉语言模型，在复杂文档上达到当前最优水平 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [CRNN (Shi et al., 2015)](https://arxiv.org/abs/1507.05717) l'architecture originale de CNN+RNN+CTC
-- [CTC (Graves et al., 2006)](https://www.cs.toronto.edu/~graves/icml_2006.pdf) le papier original CTC; densément emballé avec les idées algorithmiques
-- [Donut (Kim et al., 2022)](https://arxiv.org/abs/2111.15664) Transformateur de compréhension des documents sans RCR
-- [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) la pile de production OCR open source
+- [CRNN（Shi 等，2015）](https://arxiv.org/abs/1507.05717): original CNN+RNN+CTC 架构
+- [CTC（Graves 等，2006）](https://www.cs.toronto.edu/~graves/icml_2006.pdf): original CTC 论文, contenant des idées d'algorithmes denses
+- [Donut（Kim 等，2022）](https://arxiv.org/abs/2111.15664): sans besoin de OCR 文档理解 Transformer
+- [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR): ouverture de production de la technologie de la RCR

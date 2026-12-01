@@ -1,36 +1,36 @@
-# Vision de vocabulaire ouvert  CLIP
+# 开放词汇视觉:CLIP(Vision vocabulaire ouvert  CLIP)
 
-> Traînez un encodeur d'image et un encodeur de texte ensemble pour que les paires correspondantes (image, sous-titre) arrivent au même endroit dans un espace partagé.
+> 联合训练图像编码器和文本编码器,让匹配图像"", décrire le même point dans l'espace de partage"." Voilà tout le truc".""
 
 **Type:** Build + Use
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 14 (ViT), Phase 4 Lesson 17 (Self-Supervised)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 4 第 14 课（视觉 Transformer），阶段 4 第 17 课（自监督）
+**Time:** 约 45 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Expliquer l'architecture de deux tours du CLIP et l'objectif de formation en contraste
-- Utiliser un CLIP (ou SigLIP) prétrainé pour la classification à tir zéro sans formation spécifique à la tâche
-- Implémenter la classification à zéro tir à partir de zéro: les instructions de classe de codage, calculer la similitude cosine, prendre argmax
-- Distinguer les modèles de vision CLIP, SigLIP, OpenCLIP et LLaVA/LLaMA  pour ce que chacun est destiné en 2026
+- Expliquer l'architecture des deux tours du CLIP et l'objectif de l'entraînement par rapport à
+- Utiliser un entraînement préalable CLIP ou SigLIP pour effectuer des classes de zéro échantillon, ne pas effectuer de formation spécialisée pour des tâches
+- De la réalisation de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la
+- 区分 CLIP、SigLIP、OpenCLIP et LLaVA/LLaMA-vision 模型, comprendre leur utilisation dans leur propre usage en 2026
 
-## Le problème
+## 问题(Le problème)
 
-Les classifiants traditionnels sont des vocabulaires fermés: un modèle ImageNet de 1000 classes ne peut prédire que 1000 étiquettes.
+传统分类器采用封闭词汇(Closed Vocabulary):1000 类 ImageNet 模型只能预测1000 个标签──每增加一个类别,都需要标注数据并重新训练分类头──
 
-CLIP (Radford et coll., OpenAI 2021) a montré que la formation sur 400M (image, sous-titre) paires grattées du web produit un modèle qui peut se classer dans n'importe quel ensemble de catégories à l'inférence, décrit purement en langage naturel.
+Pour comparer les images et les images à des formations de langue (Contraastive Language-Image Pre-training, CLIP; Radford et autres, OpenAI, 2021) indiquent que 400M d'apprentissage et d'apprentissage de images et de descriptions réalisés sur les pages Web peuvent être utilisés pour décrire un ensemble de catégories, en utilisant uniquement le langage naturel.
 
-Cette capacité  transfert à tirage zéro  est la raison pour laquelle chaque système de vision moderne commence avec un point de contrôle de la famille CLIP. La détection (Grounding DINO, OWL-ViT), la segmentation (CLIPSeg, SAM), la récupération, la modération de contenu, les VLM et la génération de texte à image sont tous basés sur des emblèmes communs de style CLIP.
+Ce type de zéro échantillon de transfert de cliché est la raison pour laquelle chaque système visuel moderne est basé sur le point de départ du CLIP.
 
-## Le concept
+## 概念(Le concept)
 
-### Deux tours
+### 双塔(Deux tours)
 
 ```mermaid
 flowchart LR
-    IMG["Image"] --> IENC["Image encoder<br/>(ViT-L/14)"] --> IEMB["Image embedding<br/>(1024,)"]
-    TXT["Caption"] --> TENC["Text encoder<br/>(transformer)"] --> TEMB["Text embedding<br/>(1024,)"]
-    IEMB --> SIM["Cosine similarity"]
+    IMG["图像"] --> IENC["图像编码器<br/>(ViT-L/14)"] --> IEMB["图像嵌入<br/>(1024,)"]
+    TXT["图像描述"] --> TENC["文本编码器<br/>（Transformer）"] --> TEMB["文本嵌入<br/>(1024,)"]
+    IEMB --> SIM["余弦相似度"]
     TEMB --> SIM
 
     style IENC fill:#dbeafe,stroke:#2563eb
@@ -38,11 +38,11 @@ flowchart LR
     style SIM fill:#dcfce7,stroke:#16a34a
 ```
 
-Les deux encoders se terminent par une projection linéaire vers la même dimension d'embedding (512 pour CLIP-B/32, 1024 pour CLIP-L/14).
+两个编码器都以线性投影结局,输出相同嵌入维度,CLIP-B/32为 512,CLIP-L/14为 1024;;进行L2 归结后计算余弦相似度(Cosine Similarity) 
 
-### L'objectif
+### 优化目标 (l'objectif)
 
-En fonction d'un lot de paires N (image, sous-titre), construisez une matrice de similitude NxN. Traînez les deux encoders de sorte que la diagonale (paires correspondantes) a une grande similitude et les hors-diagonales (non correspondantes) ont une faible similitude.
+给定包含 $N$Pour les images et les descriptions, construire$N \times N$Réglage de similitude. Entrenage deux éditeurs, permettant à la ligne de comparaison de correspondre à la ligne de comparaison de haute, et à la ligne non-correlation de correspondre à la ligne de comparaison de faible.
 
 ```
 sim_matrix = image_embeddings @ text_embeddings.T / tau
@@ -52,51 +52,53 @@ loss_t2i = cross_entropy(sim_matrix.T,     targets=arange(N))
 loss = (loss_i2t + loss_t2i) / 2
 ```
 
-Symétrique car la récupération d'image à texte et de texte à image devraient fonctionner. `tau`(température) est généralement appris comme paramètre scalaire, initialisé à 0,07.
+之所以对称,是因为图搜文与文搜图都应有效.`tau`La température est généralement de 0,07°C.
 
-### Siglip: une meilleure perte
+### Une meilleure perte)
 
-SigLIP (Zhai et coll., 2023) a remplacé le softmax par le sigmoïde par paire:
+SigLIP(Zhai etc,2023) utilisée pour remplacer le sigmoïde par le softmax:
 
+```math
+\begin{aligned}
+\text{loss} &= \mathop{\mathrm{mean}}\limits_{\text{pairs}} \log\left(1 + \exp(-y_{ij} \cdot \text{sim}_{ij})\right) \\
+y_{ij} &= \begin{cases} +1 & \text{if matching} \\ -1 & \text{otherwise} \end{cases}
+\end{aligned}
 ```
-loss = mean over pairs of log(1 + exp(-y_ij * sim_ij))
-y_ij = +1 if matching, -1 otherwise
-```
 
-La perte par paire supprime la normalisation au niveau des lots requise par CLIP. SigLIP entraîne mieux les petits lots et correspond ou dépasse CLIP aux données égales.
+Les classes de frais de CLIP sont classées en un seul groupe.
 
-### Classification à tir zéro
+### 零样本分类(Classification à tir zéro)
 
-En raison d'un CLIP formé:
+给定已训练的 CLIP:
 
-1. Pour chaque classe, composez une demande: "une photo d'une classe".
-2. Encodez toutes les requêtes de classe avec le codeur de texte -> `T`forme (C, d).
-3. Encodez l'image de test -> `I`forme (1, d).
-4. La similitude = `I @ T.T`forme (1, C).
-5. Argmax -> classe prévue.
+1. Pour chaque classe, une photo de la classe.
+2. Utiliser le codeur de texte tous les types de mots -> `T`,形状为 (C, d)
+3. 编码测试图像 -> `I`,形状为 (1, d)
+4. Parallèlement = `I @ T.T`,形状为 (1, C)
+5. 取最大值索引(Argmax) -> 预测类别──
 
-Des questions d'ingénierie rapides. OpenAI a publié 80 modèles de rapides pour ImageNet ("une photo d'un {}", "une photo floue d'un {}", "un croquis d'un {}", ...).
+提示词工程(Prompt Engineering) est très important。OpenAI pour ImageNet a publié 80 提示词模板, par exemple 一张 {} de photos一张模糊的 {} 照片一幅 {} de dessins等── pour chaque catégorie de tous les modèles emplacés en moyenne, il est possible d'améliorer de plus de 1-3% du taux de précision top-1.
 
-### Lorsque des modèles CLIP sont utilisés en 2026
+### 2026 années CLIP 风格模型的应用(où les modèles CLIP sont utilisés en 2026)
 
-- **Zero-shot classification** utilisation directe.
-- **Image retrieval** encoder toutes les images une fois, intégrer la requête à l'inférence.
-- **Text-conditioned detection** Le DINO, OWL-ViT, enveloppent une tour de texte CLIP autour d'un détecteur.
-- **Text-conditioned segmentation** CLIPSeg; SAM utilise des entrées de texte-imprimé via CLIP.
-- **VLMs** LLaVA, Qwen-VL, InternVL câblent un encodeur de vision de la famille CLIP dans un LLM.
-- **Text-to-image gen** Diffusion stable, condition DALL-E 3 sur les intégrations de texte CLIP.
+- **零样本分类（Zero-shot classification）**: directement utiliser
+- **图像检索（Image retrieval）**: une fois de plus, tous les images, suggestion en saisie de requête
+- **文本条件检测（Text-conditioned detection）**Le système de détection de la quantité de gaz de l'air est un système de détection de la quantité de gaz de l'air de l'air.
+- **文本条件分割（Text-conditioned segmentation）**:CLIPSeg;SAM 通过 CLIP 使用文本提示输入。
+- **视觉语言模型（Vision-Language Model，VLM）**:LLaVA、Qwen-VL、InternVL va CLIP 家族视觉编码器连接到大语言模型(Large Language Model,LLM) ・・・
+- **文生图（Text-to-image generation）**: Diffusion stable DATA-E 3 以 CLIP 文本嵌入为条件──
 
-Une fois que vous avez un espace d'intégration partagé, chaque tâche de vision + langage devient un calcul de distance.
+Une fois que l'espace de mise en commun est partagé, chaque tâche de visualisation et de langue est transformée en distance de calcul.
 
 ```figure
 clip-contrastive
 ```
 
-## Faites-le
+## 动手构建(Cachez-le)
 
-### Étape 1: Un petit modèle à deux tours
+### 第 1 步:微型双塔模型(Étapes 1: Un petit modèle à deux tours)
 
-Pour cette leçon, les tours sont de petits MLP sur les fonctionnalités pré-extraites afin que le signal d'entraînement soit visible sur le processeur.
+Le véritable CLIP est le ViT加 Transformer. Les deux tours de ce cours sont des machines de perception à petite couche qui traitent les caractéristiques de pré-téléchargement.
 
 ```python
 import torch
@@ -117,9 +119,9 @@ class TwoTower(nn.Module):
         return i, t, self.logit_scale.exp()
 ```
 
-Deux projections, une sortie partagée, une température apprise, la même forme que la vraie API CLIP.
+两个投影、相同维度输出、可学习温度, interfaces de forme avec réel API CLIP 一致──
 
-### Étape 2: Perte de contraste
+### 第2 步:对比损失 (étape 2: Perte de contraste)
 
 ```python
 def clip_loss(image_emb, text_emb, logit_scale):
@@ -131,9 +133,9 @@ def clip_loss(image_emb, text_emb, logit_scale):
     return (l_i + l_t) / 2
 ```
 
-Symétrique. plus haut logit_scale = plus fort softmax = plus confiant mais risque d'instabilité.
+损失对称──logit_scale 越高,softmax 越尖,置信度越高,但也有不稳风险──
 
-### Étape 3: Classificateur de tir zéro
+### 第 3 步:零样本分类器(Étapes 3: Classificateur à tir zéro)
 
 ```python
 @torch.no_grad()
@@ -149,9 +151,9 @@ def zero_shot_classify(model, image_feats, class_text_feats, class_names):
     return [class_names[p] for p in pred.tolist()]
 ```
 
-C'est la procédure exacte utilisée avec un point de contrôle CLIP de production.
+Chaque étape par étape. C'est le processus de production de CLIP.
 
-### Étape 4: Vérifiez votre état de santé mentale
+### 第 4 步: Basic check(Étapes 4: Vérifiez la santé mentale)
 
 ```python
 torch.manual_seed(0)
@@ -164,11 +166,11 @@ loss = clip_loss(i, t, scale)
 print(f"batch size: {i.size(0)}   loss: {loss.item():.3f}")
 ```
 
-Les pertes devraient être proches de `log(N) = log(8) = 2.08`pour un modèle initialement aléatoire  la cible de l'entropie croisée symétrique lorsqu'aucune structure n'est encore apprise.
+La perte du modèle de démarrage devrait approcher`log(N) = log(8) = 2.08`, c'est une valeur de l'objectif de la structure qui n'a pas encore été apprise.
 
-## Utilisez-le
+## 实际使用(Use It)
 
-OpenCLIP est la norme par défaut de la communauté en 2026:
+OpenCLIP est une option préconisée pour les communautés du 2026:
 
 ```python
 import open_clip
@@ -191,37 +193,37 @@ with torch.no_grad():
 print(probs)
 ```
 
-SigLIP est plus récent, entraîne mieux à petite échelle et est préférable pour les nouveaux travaux: `google/siglip-base-patch16-224`- Ils s'embrassent tous les deux.
+SigLIP 更新, dans la petite échelle, entraînement mieux, nouvelle travail priorité choisir:`google/siglip-base-patch16-224`✿ La face en éclats ✿ ✿
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon donne:
+Le programme de formation
 
-- `outputs/prompt-zero-shot-class-picker.md` une requête qui conçoit des modèles de classe pour CLIP à tirage zéro donné une liste de classes et un domaine.
-- `outputs/skill-image-text-retriever.md` une compétence qui crée un index d'intégration d'image avec n'importe quel point de contrôle CLIP, prend en charge la requête par texte et la requête par image.
+- `outputs/prompt-zero-shot-class-picker.md`: selon la liste et le domaine des catégories, pour zéro échantillon CLIP 设计类别模板的提示词──
+- `outputs/skill-image-text-retriever.md`: utiliser des points de contrôle CLIP à construire des images dans l'indexation des compétences, soutenir la recherche de texte et la recherche d'images
 
-## Exercices
+## 练习(Les exercices)
 
-1. **(Easy)**Utilisez un OpenCLIP ViT-B/32 prétrainé et effectuez une classification à tir zéro sur CIFAR-10 avec le jeu de prompts de modèle 80.
-2. **(Medium)**Comparer un modèle unique ("une photo d'un {}") par rapport à 80 modèles en moyenne incrustations sur la même tâche CIFAR-10.
-3. **(Hard)**Construisez un indice de récupération d'images à tirage nul: incruster 1000 images avec CLIP, construire un indice FAISS, requête avec une description en langage naturel. Rapportez récupération recall@5 pour 20 requêtes retenues que vous écrivez à la main.
+1. **（简单）**Utilisation pré-entraînement OpenCLIP ViT-B/32 avec 80 模板提示词集, effectué dans le CIFAR-10 en zéro échantillonnage分类── rapport top-1 准确率, devrait être d'environ 85-90%──
+2. **（中等）**Dans la même mission CIFAR-10, comparez les photos de la même carte avec les 80 cartes de taille moyenne.
+3. **（困难）**构建零样本图像检查索引: utiliser CLIP 嵌入 1,000张图像, créer FAISS 索引, utiliser naturel语言描述查询──手工编写 20 个留出查询,报告检索回忆@5──
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Two-tower | "Dual encoder" | Separate image and text encoders ending in a shared-dim projection head |
-| Zero-shot | "No task-specific training" | Classify into classes described only by text at inference; no labels touched |
-| Temperature / logit_scale | "tau" | Learned scalar that scales the similarity matrix before softmax |
-| Prompt template | "A photo of a {}" | Natural-language wrapper around class names; averaging many templates boosts zero-shot accuracy |
-| CLIP | "Image+text model" | The 2021 OpenAI model; vocabulary of the field in 2026 |
-| SigLIP | "Sigmoid CLIP" | Swaps softmax for per-pair sigmoid; trains better at small batches |
-| OpenCLIP | "Open reproduction" | Community-trained CLIP variants on LAION; production default for open-source pipelines |
-| VLM | "Vision-language model" | A CLIP-family encoder plus an LLM, trained to answer questions about images |
+| 双塔（Two-tower） | “双编码器” | 独立图像与文本编码器，以相同维度的投影头结束 |
+| 零样本（Zero-shot） | “无需任务专用训练” | 推理时仅根据文本描述的类别分类，不使用标签 |
+| 温度 / logit_scale（Temperature / logit_scale） | “tau” | 在 softmax 前缩放相似度矩阵的可学习标量 |
+| 提示词模板（Prompt template） | “一张 {} 的照片” | 用自然语言包裹类别名，平均多个模板可提高零样本准确率 |
+| 对比语言图像预训练（CLIP） | “图文模型” | OpenAI 2021 年模型，也是 2026 年该领域的通用术语 |
+| SigLIP | “采用 sigmoid 的 CLIP” | 用逐对 sigmoid 替换 softmax，小批量训练更好 |
+| OpenCLIP | “开放复现” | 社区在 LAION 上训练的 CLIP 变体，是开源流水线的生产默认选择 |
+| 视觉语言模型（Vision-Language Model，VLM） | “视觉加语言模型” | CLIP 家族编码器加 LLM，训练后回答图像相关问题 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [CLIP: Learning Transferable Visual Models from Natural Language Supervision (Radford et al., 2021)](https://arxiv.org/abs/2103.00020)
-- [SigLIP: Sigmoid Loss for Language-Image Pre-Training (Zhai et al., 2023)](https://arxiv.org/abs/2303.15343)
-- [OpenCLIP](https://github.com/mlfoundations/open_clip) la base de code communautaire
-- [DINOv2 vs CLIP vs MAE: a features comparison](https://huggingface.co/blog/dinov2) Guide de la FH avec cas d'utilisation côte à côte
+- [CLIP：从自然语言监督学习可迁移视觉模型（Radford 等，2021）](https://arxiv.org/abs/2103.00020)
+- [SigLIP：用于语言图像预训练的 Sigmoid 损失（Zhai 等，2023）](https://arxiv.org/abs/2303.15343)
+- [OpenCLIP](https://github.com/mlfoundations/open_clip): communauté code
+- [Oquab 等（2023）：DINOv2：无监督学习稳健的视觉特征（DINOv2: Learning Robust Visual Features without Supervision）](https://arxiv.org/abs/2304.07193) Le thème original contient des caractéristiques de la classe CLIP et de la classe MAE.

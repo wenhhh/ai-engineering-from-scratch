@@ -1,45 +1,45 @@
-# Transformateurs de diffusion et flux rectifié
+# 扩散 Transformer 与整流流(Transformateurs de diffusion et flux rectifié)
 
-> Le réseau U-Net n'est pas le secret de la diffusion. Replacez-le par un transformateur, changez le calendrier du bruit pour un flux en ligne droite, et soudain vous avez SD3, FLUX, et chaque modèle de texte à image de 2026.
+> U-Net n'est pas un secret de diffusion. Il sera transformé en Transformer, le son sera transformé en flux direct, il obtiendra SD3 ̊ FLUX ainsi que des modèles de tous types de textes de 2026 ̊.
 
 **Type:** Learn + Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 10 (Diffusion DDPM), Phase 4 Lesson 14 (ViT), Phase 7 Lesson 02 (Self-Attention)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 10 课（扩散 DDPM），阶段 4 第 14 课（视觉 Transformer），阶段 7 第 02 课（自注意力）
+**Time:** 约 75 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Suivre l'évolution de la DDPM U-Net (leçon 10) à la Transformateur de diffusion (DiT), à la MMDiT (SD3) et à la DiT à courant unique + double (FLUX)
-- Expliquez le débit rectifié: pourquoi une trajectoire droite entre le bruit et les données permet aux modèles de prendre des échantillons en 20 étapes au lieu de 1000
-- Mettre en œuvre un petit bloc de DiT et une boucle d'entraînement à débit rectifié, tous deux sous 100 lignes
-- Distinguer les variantes de modèle (SD3, FLUX.1-dev, FLUX.1-schnell, Z-Image, Qwen-Image) par architecture, compte de paramètres et licence
+- 理从 U-Net DDPM(第 10 课) jusqu'à la diffusion Transformer (Diffusion Transformer,DiT)
+- Expliquer le flux total: pourquoi le trajet direct entre le bruit et les données, que le modèle ne nécessite que 20 étapes et non 1000 étapes
+- ¢ réaliser un cycle de formation de micro-Trip et de formation de flux complet, les deux ne dépassant pas 100 行
+- À partir de l'architecture, paramètres et licence SD3 ✓ FLUX.1-dev✓ FLUX.1-schnell✓ Z-Image✓ Qwen-Image et autres variants
 
-## Le problème
+## 问题(Le problème)
 
-Leçon 10 construit un DDPM avec un dénonciateur U-Net. Cette recette domine 2020-2023: U-Net + programme bêta + perte de prédiction du bruit.
+Le modèle de probabilité de propagation du bruit de la U-Net pour le dégaugeur de bruit (DDPM) est conçu. Ce programme de prévision du bruit de la U-Net pour la période 2020-2023 a été piloté par le DDPM.
 
-Chaque modèle de 2026 de texte à image de pointe l'a dépassé. Stable Diffusion 3, FLUX, SD4, Z-Image, Qwen-Image, Hunyuan-Image  aucun n'utilise un U-Net. Ils utilisent des Transformateurs de Diffusion (DiT). SD3 et FLUX échangent également le calendrier de bruit DDPM pour un flux rectifié, ce qui redresse le chemin du bruit vers les données et permet une inférence en 1 à 4 étapes avec une cohérence ou des variantes distillées.
+Les modèles de diagrammes les plus avancés de l'année 2026 sont déjà dépassés. Diffusion stable 3、FLUX、SD4、Z-Image、Qwen-Image、Hunyuan-Image ne sont pas utilisés par U-Net, mais utilisent DiT。SD3 et FLUX avec un flux complet (Relicted Flow) pour remplacer la régulation du bruit DDPM, la façon dont le bruit se déplace dans les données est droite, et la cohérence ou la dissipation des variables est réalisée à travers 1 à 4 étapes.
 
-Le changement est important car c'est la raison pour laquelle la génération d'images basée sur la diffusion est devenue contrôlable, rapide et précise (renderage de texte résolu SD3/SD4) et rapide en production.
+Cette transformation est importante car elle permet de contrôler la propagation de la production d'images, de suivre exactement les instructions, SD3/SD4  résoudre le texte et atteindre la vitesse de production nécessaire ⋅ comprendre le flux total de production, ⋅ comprendre la technologie d'images générées en 2026 ⋅
 
-## Le concept
+## 概念(Le concept)
 
-### De l'U-Net au transformateur
+### De l' U-Net à la transformateur
 
 ```mermaid
 flowchart LR
     subgraph UNET["DDPM U-Net (2020)"]
-        U1["Conv encoder"] --> U2["Conv bottleneck"] --> U3["Conv decoder"]
+        U1["卷积编码器"] --> U2["卷积瓶颈"] --> U3["卷积解码器"]
     end
     subgraph DIT["DiT (2023)"]
-        D1["Patch embed"] --> D2["Transformer blocks"] --> D3["Unpatchify"]
+        D1["图像块嵌入"] --> D2["Transformer 模块"] --> D3["还原图像块"]
     end
     subgraph MMDIT["MMDiT (SD3, 2024)"]
-        M1["Text stream"] --> M3["Joint attention<br/>(separate weights per modality)"]
-        M2["Image stream"] --> M3
+        M1["文本流"] --> M3["联合注意力<br/>（各模态独立权重）"]
+        M2["图像流"] --> M3
     end
     subgraph FLUX["FLUX (2024)"]
-        F1["Double-stream blocks<br/>(text + image separate)"] --> F2["Single-stream blocks<br/>(concat + shared weights)"]
+        F1["双流模块<br/>（文本与图像分开）"] --> F2["单流模块<br/>（拼接并共享权重）"]
     end
 
     style UNET fill:#e5e7eb,stroke:#6b7280
@@ -48,83 +48,83 @@ flowchart LR
     style FLUX fill:#dcfce7,stroke:#16a34a
 ```
 
-- **DiT**(Peebles & Xie, 2023)  remplacer le U-Net par un transformateur semblable à ViT sur des patchs latents. Conditionnement via norme de couche adaptative (AdaLN).
-- **MMDiT**(SD3, Esser et coll., 2024)  deux flux avec des poids séparés pour les jetons de texte et d'image qui partagent une attention commune.
-- **FLUX**(Black Forest Labs, 2024)  les premiers blocs N double flux comme SD3, les blocs ultérieurs concatenent et partagent des poids (single-stream) pour une efficacité à plus grande profondeur.
-- **Z-Image**(2025)  une DiT efficace à flux unique à 6B qui met en cause "l'échelle à tout prix".
+- **DiT**(Peebles et Xie, 2023): Utilisation de type ViT Transformer en cours de fonctionnement sur les blocs d'images de la taille de l'image.
+- **多模态扩散 Transformer（MMDiT）**(SD3, Esser et autres, 2024): texte et images
+- **FLUX**(Black Forest Labs, 2024): précédent N 个模块 adopter des deux flux similaires à SD3, suivi module assembler et partager le pouvoir, former un seul flux, pour améliorer l'efficacité de la profondeur.
+- **Z-Image**(2025): 6B: Le défi de l'efficacité de la production de déchets à grande échelle
 
-### Flux rectifié en un paragraphe
+### Un passage pour comprendre le flux complet
 
-Le DDPM définit le processus à l' avance comme un SDE bruyant où `x_t`Le revers appris est une seconde SDE, résolue par 1000 petites étapes.
+DDPM va définir le processus de pré-orientation comme étant une équiva­tion différentielle stochastique, SDE,`x_t`Le processus inversé de l'apprentissage est un autre SDE, avec 1000 petits pas.
 
-Le débit rectifié définit un **straight-line**interpolation entre les données propres et le bruit pur:
+整流在干净数据和纯噪音之间 définition**直线插值**- Le numéro de la liste:
 
+```math
+x_t = (1 - t) \, x_0 + t \, \epsilon, \qquad t \in [0, 1]
 ```
-x_t = (1 - t) * x_0 + t * epsilon,     t in [0, 1]
-```
 
-Formez un réseau pour prédire la vitesse .`v_theta(x_t, t) = epsilon - x_0` la direction vers l'avant le long du chemin en ligne droite des données propres au bruit (`dx_t/dt`L'ODE résultant est beaucoup plus proche d'une ligne droite, de sorte que moins d'étapes d'intégration sont nécessaires pour échantillonner.
+训练网络预测速度 `v_theta(x_t, t) = epsilon - x_0`, c'est-à-dire le long de la ligne direct de données à la ligne direct de bruit`dx_t/dt`)。 en utilisant la vitesse de déplacement du bruit vers les données, le trajet est plus proche de la ligne droite, de sorte que le nombre de étapes de déplacement est beaucoup plus faible。
 
-SD3 appelle ça .**Rectified Flow Matching**. FLUX, Z-Image et la plupart des modèles 2026 utilisent le même objectif.
+SD3 称其为**整流流匹配（Rectified Flow Matching）** FLUX、Z-Image adopte le même objectif que la plupart des modèles de 2026  La théorie typique est de 20-30 étapes de détermination, tandis que l'ancien système de DDPM nécessite 50 étapes ou plus pour le DDIM―蒸、турbo、schnell、LCM 变体 encore réduit à 1-4 étapes 
 
-### Conditionnement AdaLN
+### AdaLN 条件注入(conditionnement AdaLN)
 
-Condition de la classe/texte via **adaptive layer norm**: prévoir `scale`et `shift`Il est beaucoup plus propre que la modulation de style FiLM dans les U-Nets et le défaut dans tous les DiT modernes.
+Je suis passé**自适应层归一化**Introduction à la période de prévision des conditions de classe ou de texte: selon les conditions`scale`Avec `shift`, dans l'application ultérieure de LayerNorm, le mode de configuration est plus simple, c'est le mode de configuration standard de la DiT moderne.
 
 ```
 cond -> MLP -> (scale, shift, gate)
-norm(x) * (1 + scale) + shift, then residual add * gate
+norm(x) * (1 + scale) + shift，随后乘以 gate 再做残差相加
 ```
 
-### Encodeurs de texte dans SD3 et FLUX
+### SD3 avec FLUX 的文本编码器(Encodeurs de texte dans SD3 et FLUX)
 
-- **SD3**utilise trois encoders de texte: deux modèles CLIP + T5-XXL. Les intégrations sont concatenées et alimentées dans le flux d'images en tant que conditionnement de texte.
-- **FLUX**utilise une CLIP-L + T5-XXL.
-- **Qwen-Image / Z-Image**Les variantes utilisent leurs propres encoders de texte internes alignés sur leurs MLL de base.
+- **SD3**Utilisation de trois éditeurs de texte: deux CLIP 模型加 T5-XXL──嵌入拼接后作为文本条件送入图像流──
+- **FLUX**Utilisez un CLIP-L avec T5-XXL.
+- **Qwen-Image / Z-Image**变体使用与其基础大语言模型 (Large Language Model,LLM) à l'aide de codeurs de texte à l'écrit.
 
-Le codeur de texte est une grande partie de la raison pour laquelle SD3/FLUX raisonne sur les demandes beaucoup mieux que SD1.5. T5-XXL seul est de 4,7B paramètres.
+Le codeur de texte est l'une des principales raisons pour lesquelles le SD3/FLUX est plus important que le SD1.5 et ne contient que les paramètres de T5-XXL 4.7B.
 
-### Les directives sans classifiant sont toujours applicables
+### 无分类器引导仍然适用 (les instructions sans classifiateur sont toujours valides)
 
-Le flux rectifié modifie l'échantillonneur, pas le conditionnement. La guidance sans classifiateur (texte de goutte avec 10% de probabilité pendant la formation, mélange des prédictions conditionnelles et inconditionnelles à l'inférence) fonctionne de manière identique avec le flux rectifié. La plupart des modèles 2026 utilisent une échelle de guidage de 3,5 à 5  inférieure à la 7.5 de SD1.5, car les modèles de flux rectifié suivent les instructions plus étroitement par défaut.
+Le système de gestion de l'information et de l'information (CFPG) est un système de gestion de l'information et de l'information qui permet de mieux gérer les données et de mieux gérer les données.
 
-### La répartition des données est également possible.
+### Une homogénéité, un Turbo, un Schnell et un LCM
 
-Quatre noms pour la même idée: distiller un modèle lent à plusieurs étapes en un modèle rapide à quelques étapes.
+Quatre noms expriment le même esprit: le modèle à plusieurs étapes lent se transformera en modèle à plusieurs étapes rapide.
 
-- **LCM (Latent Consistency Model)** former un étudiant qui prédit la finale `x_0`de tout intermédiaire `x_t`En une seule étape.
-- **SDXL Turbo / FLUX schnell** Modèles de 1 à 4 étapes formés par distillation à diffusion adverse.
-- **SD Turbo** Modèles de cohérence de style OpenAI adaptés à la diffusion latente.
+- **潜在一致性模型（Latent Consistency Model，LCM）**: entraîner les étudiants à partir de l'état de l'intermédiaire`x_t`Un premier préavis`x_0`Il y a une autre.
+- **SDXL Turbo / FLUX schnell**Le modèle de 1 à 4 étapes de l'entraînement à la lutte contre la propagation
+- **SD Turbo**:将 OpenAI 风格一致性模型 (Modèle de cohérence) adapté à une éventuelle expansion.
 
-La production de tout nouveau modèle de navire a à la fois un point de contrôle "de qualité complète" et une variante "turbo / rapide". Schnell ("rapide" en allemand, convention des Black Forest Labs) se déroule en 1-4 étapes et s'adapte aux pipelines en temps réel.
+Le nouveau modèle de production de service est également disponible en même temps avec un point de contrôle complet avec un changement rapide.
 
-### Paysage modèle en 2026
+### 2026 年模型格局(Paysage modèle en 2026)
 
-| Model | Size | Architecture | License |
+| 模型 | 规模 | 架构 | 许可 |
 |-------|------|--------------|---------|
 | Stable Diffusion 3 Medium | 2B | MMDiT | SAI Community |
 | Stable Diffusion 3.5 Large | 8B | MMDiT | SAI Community |
-| FLUX.1-dev | 12B | Double + Single Stream DiT | non-commercial |
-| FLUX.1-schnell | 12B | same, distilled | Apache 2.0 |
-| FLUX.2 | — | iterated FLUX.1 | mixed |
-| Z-Image | 6B | S3-DiT (Scalable Single-Stream) | permissive |
-| Qwen-Image | ~20B | DiT + Qwen text tower | Apache 2.0 |
-| Hunyuan-Image-3.0 | ~80B | DiT | research |
-| SD4 Turbo | 3B | DiT + distillation | SAI Commercial |
+| FLUX.1-dev | 12B | 双流加单流 DiT | 非商业用途 |
+| FLUX.1-schnell | 12B | 相同架构，经过蒸馏 | Apache 2.0 |
+| FLUX.2 | — | FLUX.1 的迭代版本 | 混合许可 |
+| Z-Image | 6B | 可扩展单流 DiT（Scalable Single-Stream，S3-DiT） | 宽松许可 |
+| Qwen-Image | 约 20B | DiT 加 Qwen 文本塔 | Apache 2.0 |
+| Hunyuan-Image-3.0 | 约 80B | DiT | 研究用途 |
+| SD4 Turbo | 3B | DiT 加蒸馏 | SAI Commercial |
 
-FLUX.1-schnell est le code source ouvert par défaut de 2026. Z-Image est le leader de l'efficacité. FLUX.2 et SD4 sont les conseils de qualité actuels.
+FLUX.1-schnell est en 2026 à la pointe de l'efficacité.
 
-### Pourquoi ce changement de phase importe
+### Pourquoi cette transition est importante ?
 
-DDPM + U-Net fonctionne.**better, faster, and scales more cleanly**. La transition parallèle à celle des RNN aux transformateurs en PNL: les deux architectures ont résolu le même problème, mais les transformateurs ont évolué et dominent maintenant. Chaque article de 2026 sur la génération d'images, de vidéos ou de 3D utilise un dénonciateur en forme de DiT et généralement un objectif de flux rectifié.
+Le DDPM et le U-Net sont efficaces, tandis que le DiT et le flux général**更好、更快、更易扩展**◊ qui ressemble à la traitement de langage naturel (NLP) du réseau circulaire du système nerveux (RNN) à Transformer: deux types d'architecture pour résoudre le même problème, mais Transformer peut se développer, aujourd'hui en charge du traitement.
 
 ```figure
 cv3-rectified-flow
 ```
 
-## Faites-le
+## 动手构建(Cachez-le)
 
-### Étape 1: Un bloc de DiT avec AdaLN
+### 第 1 步:带 AdaLN 的 DiT 模块(Étapes 1: Un bloc de DiT avec AdaLN)
 
 ```python
 import torch
@@ -171,9 +171,9 @@ class DiTBlock(nn.Module):
         return x
 ```
 
-`AdaLNZero`La formation déplace le bloc de l'identité, ce qui stabilise de manière spectaculaire les modèles de diffusion des transformateurs profonds.
+`AdaLNZero`Le MLP 权重初始化为零, donc初始为恒等映射──训练让模块逐渐偏离恒等映射,显著稳定深层变压器 扩散模型──
 
-### Étape 2: Une petite diète
+### Deuxième étape: un petit coup de pouce
 
 ```python
 def timestep_embedding(t, dim):
@@ -218,7 +218,7 @@ class TinyDiT(nn.Module):
         return x
 ```
 
-### Étape 3: Formation en flux rectifiée
+### 第 3 步:整流流训练(Étapes 3: Formation en flux rectifiée)
 
 ```python
 import torch.nn.functional as F
@@ -241,11 +241,11 @@ def rectified_flow_train_step(model, x0, optimizer, device):
     return loss.item()
 ```
 
-Comparer avec la perte de prédiction du bruit du DDPM (leçon 10): la même structure, une cible différente.`epsilon`On prévoit le**velocity** `epsilon - x_0`, qui pointent des données au bruit le long de l'interpolation en ligne droite.
+Comparaison: structure identique, objectif différent.`epsilon`, et prédiction**速度** `epsilon - x_0`, en continuant à insérer la valeur des données vers le bruit.
 
-### Étape 4: échantillonneur Euler
+### 第 4 步: 欧拉采样器(Étapes 4: échantillonneur d'Euler)
 
-Le flux rectifié est un ODE. La méthode d'Euler est la plus simple et, pour un modèle de flux rectifié bien formé, presque aussi précise que les résolveurs de plus haut ordre à plus de 20 étapes.
+Le modèle de traitement de l'ensemble est le plus simple (à l'instar de la méthode d'Euler), il est pratiquement le même que celui du solliciteur de haut niveau, en 20 étapes ou plus.
 
 ```python
 @torch.no_grad()
@@ -261,9 +261,9 @@ def rectified_flow_sample(model, shape, steps=20, device="cpu"):
     return x
 ```
 
-20 étapes. sur un modèle formé, il produit des échantillons comparables à ceux du DDPM à 1000 étapes.
+Il suffit de 20 étapes pour un modèle déjà formé, ce qui peut générer un échantillon équivalent à 1000 étapes DDPM.
 
-### Étape 5: Essai de fumée de bout en bout
+### 第 5 步:端到端冒烟测试(Étapes 5: Test de fumée de bout en bout)
 
 ```python
 import numpy as np
@@ -282,11 +282,11 @@ def synthetic_blobs(num=200, size=16, seed=0):
     return torch.from_numpy(out)
 ```
 
-- Le train a`TinyDiT`Après 500 étapes, les résultats de l'échantillonnage doivent ressembler à des taches de couleur pâles.
+Dans ces données, utilisez l'entraînement de la circulation.`TinyDiT` 500 étapes, la production et la production sont en pleine couleur.
 
-## Utilisez-le
+## 实际使用(Use It)
 
-Pour la génération d'images réelles avec FLUX / SD3 / Z-Image, `diffusers`les navires disposant chacun d'une API unifiée:
+实际使用 FLUX / SD3 / Z-Image 生成图像时,`diffusers`Pour les fournir une API unifiée:
 
 ```python
 from diffusers import FluxPipeline, StableDiffusion3Pipeline
@@ -306,9 +306,9 @@ out = pipe(
 out.save("surf.png")
 ```
 
-Trois lignes.`FLUX.1-schnell`En quatre étapes, changez l'identifiant de modèle en `black-forest-labs/FLUX.1-dev`pour une qualité supérieure à 20 à 30 étapes avec CFG.
+Je suis un homme.`FLUX.1-schnell`Quatre étapes de production:`black-forest-labs/FLUX.1-dev`, peut être obtenu de meilleure qualité en 20-30 étapes avec CFG 
 
-Pour SD3:
+SD3 UZ法:
 
 ```python
 pipe = StableDiffusion3Pipeline.from_pretrained(
@@ -318,37 +318,37 @@ pipe = StableDiffusion3Pipeline.from_pretrained(
 out = pipe(prompt, guidance_scale=3.5, num_inference_steps=28).images[0]
 ```
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon donne:
+Le programme de formation
 
-- `outputs/prompt-dit-model-picker.md` Choisir entre SD3, FLUX.1-dev, FLUX.1-schnell, Z-Image, SD4 Turbo compte tenu des contraintes de qualité, de latence et de licence.
-- `outputs/skill-rectified-flow-trainer.md` écrit une boucle d'entraînement complète pour le débit rectifié avec l'échantillonnage AdaLN DiT et Euler.
+- `outputs/prompt-dit-model-picker.md`Selon la qualité, la différence entre la mise en service et la mise en service, le choix est fait entre SD3 ̊ FLUX.1-dev ̊ FLUX.1-schnell ̊ Z-Image ̊ SD4 Turbo ̊.
+- `outputs/skill-rectified-flow-trainer.md`: la rédaction contient le cycle de formation complet du flux de l'ADLN et de l'UE.
 
-## Exercices
+## 练习(Les exercices)
 
-1. **(Easy)**Exercez le TinyDiT ci-dessus sur le jeu de données de blob synthétique pendant 500 étapes.
-2. **(Medium)**Ajouter un conditionnement de texte en concatenant une intégration de classe apprise à la intégration de temps (10 taches "classes" par couleur).
-3. **(Hard)**Calculer la distance Fréchet (FID proxy) entre les échantillons générés à partir de versions de flux rectifié et DDPM du même réseau de taille formé sur les mêmes données pour le même nombre d'étapes.
+1. **（简单）**Dans le cadre de l'entraînement sur le synthèse des blocs de données, on peut comparer les échantillons générés à 5 ou 5 étapes de TinyDiT.
+2. **（中等）**Pour les classes, il est possible d'apprendre les classes de type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type type
+3. **（困难）**Pour la même taille de réseau, la version intégrale du flux et la version DDPM, en train de suivre les mêmes étapes sur les mêmes données, calculent la distance de frechette entre les échantillons générés, comme indicateur de rapprochement de la FID.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| DiT | "Diffusion transformer" | Transformer that replaces the U-Net as the diffusion denoiser; operates on patchified latents |
-| AdaLN | "Adaptive layer norm" | Timestep/text conditioning via learned scale, shift, gate applied after LayerNorm; standard in every modern DiT |
-| MMDiT | "Multi-modal DiT (SD3)" | Separate weight streams for text and image tokens that share a joint self-attention |
-| Single-stream / double-stream | "FLUX trick" | First N blocks double-stream (separate weights per modality), later blocks single-stream (concat + shared weights) for efficiency |
-| Rectified flow | "Straight-line noise-to-data" | Linear interpolation between data and noise; network predicts velocity; fewer ODE steps needed at inference |
-| Velocity target | "epsilon - x_0" | The regression target in rectified flow; points from clean data to noise |
-| CFG guidance | "classifier-free guidance" | Mix conditional and unconditional predictions; still used in rectified-flow models |
-| Schnell / turbo / LCM | "1-4 step distillation" | Small-step variants distilled from full-quality models; production real-time |
+| 扩散 Transformer（DiT） | “Transformer 去噪器” | 替代 U-Net 作为扩散去噪器的 Transformer，处理分块潜变量 |
+| 自适应层归一化（AdaLN） | “条件化层归一化” | 在 LayerNorm 后应用可学习缩放、平移、门控，注入时间或文本条件，是现代 DiT 标准 |
+| 多模态 DiT（MMDiT） | “SD3 的多模态 DiT” | 文本与图像词元使用独立权重流，共享联合自注意力 |
+| 单流 / 双流（Single-stream / double-stream） | “FLUX 技巧” | 前 $N$ 个模块双流，各模态独立权重；后续模块单流，拼接并共享权重以提高效率 |
+| 整流流（Rectified flow） | “从噪声直线到数据” | 数据与噪声间线性插值，网络预测速度，推理所需 ODE 步数更少 |
+| 速度目标（Velocity target） | “epsilon - x_0” | 整流流回归目标，从干净数据指向噪声 |
+| 无分类器引导（CFG guidance） | “无分类器的条件引导” | 混合条件与无条件预测，整流流模型仍使用 |
+| Schnell / turbo / LCM | “1-4 步蒸馏” | 从完整质量模型蒸馏的少步变体，用于生产实时生成 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Scalable Diffusion Models with Transformers (Peebles & Xie, 2023)](https://arxiv.org/abs/2212.09748) le papier de la DiT
-- [Scaling Rectified Flow Transformers (Esser et al., SD3 paper)](https://arxiv.org/abs/2403.03206) MMDiT et flux rectifié à l'échelle
-- [FLUX.1 model card and technical report (Black Forest Labs)](https://huggingface.co/black-forest-labs/FLUX.1-dev) double + détails de flux unique
-- [Z-Image: Efficient Image Generation Foundation Model (2025)](https://arxiv.org/html/2511.22699v1) DiT à courant unique à 6B
-- [Elucidating the Design Space of Diffusion (Karras et al., 2022)](https://arxiv.org/abs/2206.00364) la référence pour chaque compromis de conception de diffusion
-- [Latent Consistency Models (Luo et al., 2023)](https://arxiv.org/abs/2310.04378) comment LCM-LoRA vous donne une inférence en 4 étapes
+- [基于 Transformer 的可扩展扩散模型（Peebles 与 Xie，2023）](https://arxiv.org/abs/2212.09748)Le thème de la rédaction
+- [扩展整流流 Transformer（Esser 等，SD3 论文）](https://arxiv.org/abs/2403.03206): MMDiT à grande échelle et flux total
+- [FLUX.1 模型卡与技术报告（Black Forest Labs）](https://huggingface.co/black-forest-labs/FLUX.1-dev)Deuxièmement et uniquement
+- [Z-Image：高效图像生成基础模型（2025）](https://arxiv.org/html/2511.22699v1):6B 单流 DiT
+- [阐明扩散模型的设计空间（Karras 等，2022）](https://arxiv.org/abs/2206.00364): référence à la diffusion de conception
+- [潜在一致性模型（Luo 等，2023）](https://arxiv.org/abs/2310.04378)LCM-LORA  comment mettre en œuvre les quatre étapes
