@@ -2,7 +2,7 @@
   "name": "Relevance AI",
   "url": "https://relevanceai.com",
   "category": "agent-platforms",
-  "description": "Platform for building teams of AI agents.",
+  "description": "用于构建 AI 智能体团队的平台。",
   "open_source": false,
   "logo": "relevance-ai.png"
 }

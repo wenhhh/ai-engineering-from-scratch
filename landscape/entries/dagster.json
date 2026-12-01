@@ -2,7 +2,7 @@
   "name": "Dagster",
   "url": "https://dagster.io",
   "category": "orchestration",
-  "description": "Orchestrator built around data assets.",
+  "description": "围绕数据资产构建的数据流水线编排器。",
   "open_source": true,
   "repo": "https://github.com/dagster-io/dagster",
   "logo": "dagster.png"

@@ -2,7 +2,7 @@
   "name": "Observable",
   "url": "https://observablehq.com",
   "category": "notebooks",
-  "description": "Notebooks and tools for data visualization.",
+  "description": "用于数据可视化的笔记本与开发工具。",
   "open_source": true,
   "repo": "https://github.com/observablehq/framework",
   "logo": "observable.png"

@@ -2,7 +2,7 @@
   "name": "Mastra",
   "url": "https://mastra.ai",
   "category": "agents",
-  "description": "TypeScript framework for agents and workflows.",
+  "description": "用于构建智能体与工作流的 TypeScript 框架。",
   "open_source": true,
   "repo": "https://github.com/mastra-ai/mastra",
   "logo": "mastra.png"

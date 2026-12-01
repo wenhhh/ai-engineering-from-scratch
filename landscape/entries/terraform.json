@@ -2,7 +2,7 @@
   "name": "Terraform",
   "url": "https://developer.hashicorp.com/terraform",
   "category": "hosting",
-  "description": "Infrastructure as code tool.",
+  "description": "基础设施即代码工具。",
   "open_source": true,
   "repo": "https://github.com/hashicorp/terraform",
   "logo": "terraform.png"

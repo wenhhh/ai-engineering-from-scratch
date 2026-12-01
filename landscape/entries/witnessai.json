@@ -2,7 +2,7 @@
   "name": "WitnessAI",
   "url": "https://witness.ai",
   "category": "security",
-  "description": "Guardrails and visibility for enterprise AI use.",
+  "description": "为企业 AI 使用提供安全护栏与可见性管控的平台。",
   "open_source": false,
   "logo": "witnessai.png"
 }

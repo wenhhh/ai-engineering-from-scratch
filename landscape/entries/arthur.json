@@ -2,7 +2,7 @@
   "name": "Arthur",
   "url": "https://arthur.ai",
   "category": "evaluation",
-  "description": "Monitoring and evaluation for AI systems.",
+  "description": "面向 AI 系统的监控与评估平台。",
   "open_source": false,
   "logo": "arthur.png"
 }

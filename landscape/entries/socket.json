@@ -2,7 +2,7 @@
   "name": "Socket",
   "url": "https://socket.dev",
   "category": "security",
-  "description": "Supply chain security for dependencies.",
+  "description": "面向软件依赖项的供应链安全平台。",
   "open_source": false,
   "logo": "socket.png"
 }

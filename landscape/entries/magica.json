@@ -2,7 +2,7 @@
   "name": "Magica",
   "url": "https://magica.com/",
   "category": "work-assistants",
-  "description": "An AI worker for delegated tasks.",
+  "description": "用于处理委派任务的 AI 工作助手。",
   "open_source": false,
   "x": "magica_ai",
   "logo": "magica.png"

@@ -2,7 +2,7 @@
   "name": "Arcjet",
   "url": "https://arcjet.com",
   "category": "identity",
-  "description": "Bot protection and rate limiting for applications.",
+  "description": "面向应用的机器人防护与速率限制工具。",
   "open_source": false,
   "logo": "arcjet.png"
 }

@@ -2,7 +2,7 @@
   "name": "Onyx",
   "url": "https://onyx.app",
   "category": "builders",
-  "description": "Chat and search over company knowledge.",
+  "description": "面向企业知识的对话与搜索平台。",
   "open_source": true,
   "repo": "https://github.com/onyx-dot-app/onyx",
   "logo": "onyx.png"

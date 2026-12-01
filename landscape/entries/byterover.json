@@ -2,7 +2,7 @@
   "name": "ByteRover",
   "url": "https://byterover.dev",
   "category": "memory",
-  "description": "Shared memory layer for coding agents.",
+  "description": "面向编程智能体的共享记忆层。",
   "open_source": false,
   "logo": "byterover.png"
 }

@@ -2,7 +2,7 @@
   "name": "SST",
   "url": "https://sst.dev",
   "category": "hosting",
-  "description": "Framework for building on your own cloud account.",
+  "description": "用于在自有云账户上构建全栈应用的框架。",
   "open_source": true,
   "repo": "https://github.com/sst/sst",
   "logo": "sst.png"

@@ -2,7 +2,7 @@
   "name": "Orb",
   "url": "https://withorb.com",
   "category": "payments",
-  "description": "Usage-based billing platform.",
+  "description": "按用量计费平台。",
   "open_source": false,
   "logo": "orb.png"
 }

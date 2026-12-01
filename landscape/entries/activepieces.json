@@ -2,7 +2,7 @@
   "name": "Activepieces",
   "url": "https://activepieces.com",
   "category": "agent-platforms",
-  "description": "Automation tool with AI agents and many connectors.",
+  "description": "集成 AI 智能体与众多连接器的自动化工具。",
   "open_source": true,
   "repo": "https://github.com/activepieces/activepieces",
   "logo": "activepieces.png"

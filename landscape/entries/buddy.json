@@ -2,7 +2,7 @@
   "name": "Buddy",
   "url": "https://vxbe.space/",
   "category": "personal-assistants",
-  "description": "VXBE's personal agent via iMessage, email and Windows.",
+  "description": "VXBE 推出的个人智能体，支持 iMessage、邮件与 Windows。",
   "open_source": false,
   "logo": "buddy.png"
 }

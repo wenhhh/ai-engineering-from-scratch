@@ -2,7 +2,7 @@
   "name": "BAML",
   "url": "https://boundaryml.com",
   "category": "agents",
-  "description": "Language for typed prompts and structured output.",
+  "description": "用于编写类型化提示词与结构化输出的领域语言。",
   "open_source": true,
   "repo": "https://github.com/BoundaryML/baml",
   "logo": "baml.png"

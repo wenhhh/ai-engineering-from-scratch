@@ -2,7 +2,7 @@
   "name": "CVAT",
   "url": "https://cvat.ai",
   "category": "data",
-  "description": "Annotation tool for images and video.",
+  "description": "用于图像与视频数据标注的工具。",
   "open_source": true,
   "repo": "https://github.com/cvat-ai/cvat",
   "logo": "cvat.png"

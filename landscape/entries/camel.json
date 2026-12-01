@@ -2,7 +2,7 @@
   "name": "CAMEL",
   "url": "https://camel-ai.org",
   "category": "agents",
-  "description": "Framework for multi-agent research and applications.",
+  "description": "用于多智能体研究与应用的框架。",
   "open_source": true,
   "repo": "https://github.com/camel-ai/camel",
   "logo": "camel.png"

@@ -5,7 +5,7 @@
   "also": [
     "harnesses"
   ],
-  "description": "SDK for building agents on the Claude Code harness.",
+  "description": "基于 Claude Code 运行框架构建智能体的 SDK。",
   "open_source": true,
   "repo": "https://github.com/anthropics/claude-agent-sdk-python",
   "logo": "claude-agent-sdk.png"

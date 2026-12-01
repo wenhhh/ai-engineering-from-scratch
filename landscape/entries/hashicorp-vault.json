@@ -2,7 +2,7 @@
   "name": "HashiCorp Vault",
   "url": "https://hashicorp.com/products/vault",
   "category": "identity",
-  "description": "Secrets and encryption management.",
+  "description": "密钥与加密管理系统。",
   "open_source": true,
   "repo": "https://github.com/hashicorp/vault",
   "logo": "hashicorp-vault.png"

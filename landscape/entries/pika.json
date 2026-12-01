@@ -2,7 +2,7 @@
   "name": "Pika",
   "url": "https://pika.art",
   "category": "media",
-  "description": "Video generation from text and images.",
+  "description": "根据文本和图像生成视频的工具。",
   "open_source": false,
   "logo": "pika.png"
 }

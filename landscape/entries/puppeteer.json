@@ -2,7 +2,7 @@
   "name": "Puppeteer",
   "url": "https://pptr.dev",
   "category": "browser-infra",
-  "description": "Node library that controls Chrome.",
+  "description": "用于控制 Chrome 的 Node 库。",
   "open_source": true,
   "repo": "https://github.com/puppeteer/puppeteer",
   "logo": "puppeteer.png"

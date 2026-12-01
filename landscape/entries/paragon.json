@@ -2,7 +2,7 @@
   "name": "Paragon",
   "url": "https://useparagon.com",
   "category": "connectors",
-  "description": "Embedded integrations and agent actions.",
+  "description": "嵌入式集成与智能体动作平台。",
   "open_source": false,
   "logo": "paragon.png"
 }

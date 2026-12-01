@@ -2,7 +2,7 @@
   "name": "Sidekick Pro",
   "url": "https://sidekickpro.com/",
   "category": "work-assistants",
-  "description": "An agent for completing work tasks.",
+  "description": "用于完成工作任务的智能体。",
   "open_source": false,
   "x": "GetSidekickPro",
   "logo": "sidekick-pro.png"

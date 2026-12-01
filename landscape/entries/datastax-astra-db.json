@@ -2,7 +2,7 @@
   "name": "DataStax Astra DB",
   "url": "https://datastax.com",
   "category": "databases",
-  "description": "Managed Cassandra with vector search.",
+  "description": "支持向量检索的托管式 Cassandra 数据库。",
   "open_source": false,
   "logo": "datastax-astra-db.png"
 }

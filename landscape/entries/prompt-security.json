@@ -2,7 +2,7 @@
   "name": "Prompt Security",
   "url": "https://prompt.security",
   "category": "security",
-  "description": "Protection for employee and application use of AI.",
+  "description": "针对员工及应用使用 AI 的安全防护平台。",
   "open_source": false,
   "logo": "prompt-security.png"
 }

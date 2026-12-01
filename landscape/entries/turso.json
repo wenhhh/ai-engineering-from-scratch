@@ -2,7 +2,7 @@
   "name": "Turso",
   "url": "https://turso.tech",
   "category": "databases",
-  "description": "SQLite-compatible database for agents and edge apps.",
+  "description": "面向智能体与边缘应用的 SQLite 兼容数据库。",
   "open_source": true,
   "repo": "https://github.com/tursodatabase/turso",
   "logo": "turso.png"

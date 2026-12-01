@@ -5,7 +5,7 @@
   "also": [
     "harnesses"
   ],
-  "description": "Coding agent for the terminal and editor.",
+  "description": "适用于终端与编辑器的编程智能体。",
   "open_source": false,
   "logo": "amp.png"
 }

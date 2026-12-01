@@ -2,7 +2,7 @@
   "name": "Guidance",
   "url": "https://github.com/guidance-ai/guidance",
   "category": "agents",
-  "description": "Language for controlling model output.",
+  "description": "用于控制模型输出的语言工具。",
   "open_source": true,
   "repo": "https://github.com/guidance-ai/guidance",
   "logo": "guidance.png"

@@ -2,7 +2,7 @@
   "name": "Flyte",
   "url": "https://flyte.org",
   "category": "orchestration",
-  "description": "Workflow orchestrator for data and ML.",
+  "description": "面向数据与机器学习流水线的工作流编排器。",
   "open_source": true,
   "repo": "https://github.com/flyteorg/flyte",
   "logo": "flyte.png"

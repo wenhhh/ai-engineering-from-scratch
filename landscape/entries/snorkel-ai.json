@@ -2,7 +2,7 @@
   "name": "Snorkel AI",
   "url": "https://snorkel.ai",
   "category": "data",
-  "description": "Programmatic data labeling and evaluation.",
+  "description": "编程式数据标注与模型评估平台。",
   "open_source": false,
   "logo": "snorkel-ai.png"
 }

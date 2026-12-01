@@ -2,7 +2,7 @@
   "name": "You.com",
   "url": "https://you.com",
   "category": "search",
-  "description": "Search and research APIs for agents.",
+  "description": "面向智能体的搜索与研究 API。",
   "open_source": false,
   "logo": "you-com.png"
 }

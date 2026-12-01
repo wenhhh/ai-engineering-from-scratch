@@ -2,7 +2,7 @@
   "name": "Voyage AI",
   "url": "https://voyageai.com",
   "category": "embeddings",
-  "description": "Embedding and rerank models for retrieval.",
+  "description": "用于信息检索的嵌入与重排序模型。",
   "open_source": false,
   "logo": "voyage-ai.png"
 }

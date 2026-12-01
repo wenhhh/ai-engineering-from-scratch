@@ -2,7 +2,7 @@
   "name": "Siri",
   "url": "https://www.apple.com/siri/",
   "category": "chat-assistants",
-  "description": "Apple's assistant, rebuilt for Apple Intelligence, across iPhone, iPad and Mac.",
+  "description": "苹果旗下基于 Apple Intelligence 重构的助手，覆盖 iPhone、iPad 与 Mac。",
   "open_source": false,
   "x": "Apple",
   "logo": "siri.png"

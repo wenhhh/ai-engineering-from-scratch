@@ -2,7 +2,7 @@
   "name": "Sarvam AI",
   "url": "https://sarvam.ai",
   "category": "voice-apis",
-  "description": "Speech and language models for Indian languages.",
+  "description": "面向印度语言的语音与语言模型。",
   "open_source": false,
   "logo": "sarvam-ai.png"
 }

@@ -2,7 +2,7 @@
   "name": "Bantr",
   "url": "https://www.socialcompanyofus.com/what-bantr-does",
   "category": "group-chat-agents",
-  "description": "A text-message assistant for planning, budgeting and investing, solo or in a group.",
+  "description": "基于短信的助手，支持个人或群组进行规划、预算与投资管理。",
   "open_source": false,
   "logo": "bantr.png"
 }

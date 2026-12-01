@@ -2,7 +2,7 @@
   "name": "Gemini API",
   "url": "https://ai.google.dev",
   "category": "models",
-  "description": "Multimodal model family from Google, available through an API and AI Studio.",
+  "description": "Google 推出的多模态模型家族，通过 API 与 AI Studio 提供服务。",
   "open_source": false,
   "logo": "gemini-api.png"
 }

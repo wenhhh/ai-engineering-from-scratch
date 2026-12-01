@@ -2,7 +2,7 @@
   "name": "Cua",
   "url": "https://www.trycua.com/",
   "category": "computers",
-  "description": "Computer infrastructure for AI agents.",
+  "description": "面向 AI 智能体的桌面与计算机操作基础设施。",
   "open_source": true,
   "repo": "https://github.com/trycua/cua",
   "x": "trycua",

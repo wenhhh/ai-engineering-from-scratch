@@ -2,7 +2,7 @@
   "name": "SonarQube",
   "url": "https://sonarsource.com",
   "category": "review",
-  "description": "Static analysis for code quality and security.",
+  "description": "用于代码质量与安全检查的静态分析平台。",
   "open_source": true,
   "repo": "https://github.com/SonarSource/sonarqube",
   "logo": "sonarqube.png"

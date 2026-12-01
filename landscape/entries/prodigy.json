@@ -2,7 +2,7 @@
   "name": "Prodigy",
   "url": "https://prodi.gy",
   "category": "data",
-  "description": "Scriptable annotation tool for NLP and vision.",
+  "description": "面向 NLP 与计算机视觉的可编程数据标注工具。",
   "open_source": false,
   "logo": "prodigy.png"
 }

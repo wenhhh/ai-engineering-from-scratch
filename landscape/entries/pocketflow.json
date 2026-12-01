@@ -2,7 +2,7 @@
   "name": "PocketFlow",
   "url": "https://the-pocket.github.io/PocketFlow",
   "category": "agents",
-  "description": "Minimal graph framework for agents.",
+  "description": "极简图结构智能体框架。",
   "open_source": true,
   "repo": "https://github.com/The-Pocket/PocketFlow",
   "logo": "pocketflow.png"

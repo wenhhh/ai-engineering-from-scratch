@@ -2,7 +2,7 @@
   "name": "Determined AI",
   "url": "https://github.com/determined-ai/determined",
   "category": "tracking",
-  "description": "Training platform with hyperparameter search.",
+  "description": "支持超参数搜索的深度学习训练平台。",
   "open_source": true,
   "repo": "https://github.com/determined-ai/determined",
   "logo": "determined-ai.png"

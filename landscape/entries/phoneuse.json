@@ -2,7 +2,7 @@
   "name": "PhoneUse",
   "url": "https://www.phoneuse.com/",
   "category": "computers",
-  "description": "Phones for AI agents.",
+  "description": "面向 AI 智能体的手机环境。",
   "open_source": false,
   "logo": "phoneuse.png"
 }

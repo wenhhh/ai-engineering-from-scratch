@@ -2,7 +2,7 @@
   "name": "Fireworks AI",
   "url": "https://fireworks.ai",
   "category": "inference-providers",
-  "description": "Hosted inference for open models with low latency.",
+  "description": "低延迟的开源模型托管推理平台。",
   "open_source": false,
   "logo": "fireworks-ai.png"
 }

@@ -2,7 +2,7 @@
   "name": "Nebius",
   "url": "https://nebius.com",
   "category": "inference-providers",
-  "description": "AI cloud with GPU clusters and hosted model inference.",
+  "description": "提供 GPU 集群与托管模型推理的 AI 云平台。",
   "open_source": false,
   "logo": "nebius.png"
 }

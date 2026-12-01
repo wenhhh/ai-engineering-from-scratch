@@ -2,7 +2,7 @@
   "name": "tinygrad",
   "url": "https://tinygrad.org",
   "category": "training",
-  "description": "Small deep learning framework with many backends.",
+  "description": "支持多种硬件后端的轻量级深度学习框架。",
   "open_source": true,
   "repo": "https://github.com/tinygrad/tinygrad",
   "logo": "tinygrad.png"

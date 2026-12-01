@@ -2,7 +2,7 @@
   "name": "AgentOps",
   "url": "https://agentops.ai",
   "category": "evaluation",
-  "description": "Session tracing and cost tracking for agents.",
+  "description": "面向智能体的会话追踪与成本监控工具。",
   "open_source": true,
   "repo": "https://github.com/AgentOps-AI/agentops",
   "logo": "agentops.png"

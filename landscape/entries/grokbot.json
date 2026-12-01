@@ -2,7 +2,7 @@
   "name": "GrokBot",
   "url": "https://docs.x.ai/grok-bot/overview",
   "category": "lab-assistants",
-  "description": "A proactive AI teammate with a real computer in the cloud.",
+  "description": "拥有云端真实计算机的主动式 AI 协作伙伴。",
   "open_source": false,
   "x": "bot",
   "logo": "grokbot.png"

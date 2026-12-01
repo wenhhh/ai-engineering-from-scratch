@@ -2,7 +2,7 @@
   "name": "Shadeform",
   "url": "https://shadeform.ai",
   "category": "gpu-clouds",
-  "description": "One API for GPU instances across many clouds.",
+  "description": "跨多家云厂商统一调度 GPU 实例的 API。",
   "open_source": false,
   "logo": "shadeform.png"
 }

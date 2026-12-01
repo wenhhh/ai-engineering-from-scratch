@@ -2,7 +2,7 @@
   "name": "Energy",
   "url": "https://getenergy.com/",
   "category": "work-assistants",
-  "description": "A desktop workspace where AI carries out tasks across apps.",
+  "description": "让 AI 跨应用协同执行任务的桌面工作区。",
   "open_source": false,
   "x": "GetEnergy_",
   "logo": "energy.png"

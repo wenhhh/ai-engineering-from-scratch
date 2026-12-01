@@ -2,7 +2,7 @@
   "name": "Fern",
   "url": "https://buildwithfern.com",
   "category": "connectors",
-  "description": "Generates SDKs and docs from API definitions.",
+  "description": "根据 API 定义自动生成 SDK 与接口文档的工具。",
   "open_source": true,
   "repo": "https://github.com/fern-api/fern",
   "logo": "fern.png"

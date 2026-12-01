@@ -2,7 +2,7 @@
   "name": "Browserless",
   "url": "https://www.browserless.io/",
   "category": "browser-infra",
-  "description": "Hosted browsers for AI agents.",
+  "description": "面向 AI 智能体的托管式浏览器服务。",
   "open_source": true,
   "repo": "https://github.com/browserless/browserless",
   "x": "browserless",

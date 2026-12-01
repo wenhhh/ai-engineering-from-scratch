@@ -2,7 +2,7 @@
   "name": "Symphony",
   "url": "https://github.com/openai/symphony",
   "category": "orchestrators",
-  "description": "Orchestrates coding agents from project work items.",
+  "description": "根据项目工作项编排编程智能体的工具。",
   "open_source": true,
   "repo": "https://github.com/openai/symphony",
   "logo": "symphony.png"

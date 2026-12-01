@@ -2,7 +2,7 @@
   "name": "Agenta",
   "url": "https://agenta.ai",
   "category": "evaluation",
-  "description": "Prompt management and evaluation platform.",
+  "description": "提示词管理与评估平台。",
   "open_source": true,
   "repo": "https://github.com/Agenta-AI/agenta",
   "logo": "agenta.png"

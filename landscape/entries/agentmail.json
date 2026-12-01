@@ -2,7 +2,7 @@
   "name": "AgentMail",
   "url": "https://www.agentmail.to/",
   "category": "messaging",
-  "description": "Email inbox API for AI agents.",
+  "description": "面向 AI 智能体的电子邮件收件箱 API。",
   "open_source": false,
   "x": "agentmail",
   "logo": "agentmail.png"

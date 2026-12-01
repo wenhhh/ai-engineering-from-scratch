@@ -2,7 +2,7 @@
   "name": "T3 Code",
   "url": "https://github.com/pingdotgg/t3code",
   "category": "orchestrators",
-  "description": "Desktop and web interface for running coding agents.",
+  "description": "用于运行编程智能体的桌面端与 Web 界面。",
   "open_source": true,
   "repo": "https://github.com/pingdotgg/t3code",
   "logo": "t3-code.png"

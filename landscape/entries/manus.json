@@ -2,7 +2,7 @@
   "name": "Manus",
   "url": "https://manus.im/",
   "category": "work-assistants",
-  "description": "A general-purpose agent for creating slides, websites, games, and other deliverables.",
+  "description": "可制作幻灯片、网站、游戏及其他交付物的通用智能体。",
   "open_source": false,
   "x": "ManusAI",
   "logo": "manus.png"

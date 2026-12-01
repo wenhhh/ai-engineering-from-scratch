@@ -2,7 +2,7 @@
   "name": "txtai",
   "url": "https://neuml.github.io/txtai",
   "category": "rag",
-  "description": "Embeddings database for search and workflows.",
+  "description": "用于语义检索与工作流的嵌入数据库。",
   "open_source": true,
   "repo": "https://github.com/neuml/txtai",
   "logo": "txtai.png"

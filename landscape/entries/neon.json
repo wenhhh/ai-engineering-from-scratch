@@ -2,7 +2,7 @@
   "name": "Neon",
   "url": "https://neon.com",
   "category": "databases",
-  "description": "Serverless Postgres with branching.",
+  "description": "支持分支功能的无服务器 Postgres 数据库。",
   "open_source": true,
   "repo": "https://github.com/neondatabase/neon",
   "logo": "neon.png"

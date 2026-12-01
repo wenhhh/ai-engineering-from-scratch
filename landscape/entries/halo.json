@@ -2,7 +2,7 @@
   "name": "Halo",
   "url": "https://meethalo.app/",
   "category": "personal-assistants",
-  "description": "An on-device iPhone assistant for everyday automation.",
+  "description": "面向日常自动化的设备端 iPhone 助手。",
   "open_source": false,
   "logo": "halo.png"
 }

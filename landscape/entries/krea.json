@@ -2,7 +2,7 @@
   "name": "Krea",
   "url": "https://krea.ai",
   "category": "media",
-  "description": "Real-time image and video generation.",
+  "description": "实时图像与视频生成平台。",
   "open_source": false,
   "logo": "krea.png"
 }

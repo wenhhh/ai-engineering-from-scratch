@@ -2,7 +2,7 @@
   "name": "Pathway",
   "url": "https://pathway.com",
   "category": "rag",
-  "description": "Stream processing framework with live RAG pipelines.",
+  "description": "支持实时 RAG 流水线的流式数据处理框架。",
   "open_source": true,
   "repo": "https://github.com/pathwaycom/pathway",
   "logo": "pathway.png"

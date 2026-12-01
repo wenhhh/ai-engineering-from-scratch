@@ -2,7 +2,7 @@
   "name": "ChatGPT",
   "url": "https://chatgpt.com",
   "category": "chat-assistants",
-  "description": "Chat assistant from OpenAI for answers, writing and search.",
+  "description": "OpenAI 推出的聊天助手，提供问答、写作与搜索能力。",
   "open_source": false,
   "logo": "chatgpt.png"
 }

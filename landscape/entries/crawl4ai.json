@@ -2,7 +2,7 @@
   "name": "Crawl4AI",
   "url": "https://crawl4ai.com",
   "category": "search",
-  "description": "Web crawler that outputs model-ready markdown.",
+  "description": "输出适合模型处理的 Markdown 格式的网页爬虫。",
   "open_source": true,
   "repo": "https://github.com/unclecode/crawl4ai",
   "logo": "crawl4ai.png"

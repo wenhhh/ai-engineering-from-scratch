@@ -2,7 +2,7 @@
   "name": "HiddenLayer",
   "url": "https://hiddenlayer.com",
   "category": "security",
-  "description": "Security platform for AI models.",
+  "description": "AI 模型安全防护平台。",
   "open_source": false,
   "logo": "hiddenlayer.png"
 }

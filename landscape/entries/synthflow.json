@@ -2,7 +2,7 @@
   "name": "Synthflow",
   "url": "https://synthflow.ai",
   "category": "voice-platforms",
-  "description": "No-code voice agents for phone calls.",
+  "description": "用于电话通话的无代码语音智能体平台。",
   "open_source": false,
   "logo": "synthflow.png"
 }

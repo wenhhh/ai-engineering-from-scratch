@@ -2,7 +2,7 @@
   "name": "cubic",
   "url": "https://cubic.dev",
   "category": "review",
-  "description": "Code review for teams that ship with agents.",
+  "description": "面向使用智能体交付代码的团队的代码审阅平台。",
   "open_source": false,
   "logo": "cubic.png"
 }

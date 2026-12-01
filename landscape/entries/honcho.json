@@ -2,7 +2,7 @@
   "name": "Honcho",
   "url": "https://honcho.dev/",
   "category": "memory",
-  "description": "Open-source AI memory for agents.",
+  "description": "面向智能体的开源 AI 记忆系统。",
   "open_source": true,
   "repo": "https://github.com/plastic-labs/honcho",
   "x": "honchodotdev",

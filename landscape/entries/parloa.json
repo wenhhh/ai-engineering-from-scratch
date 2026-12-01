@@ -2,7 +2,7 @@
   "name": "Parloa",
   "url": "https://parloa.com",
   "category": "voice-platforms",
-  "description": "Platform for customer service voice agents.",
+  "description": "面向客户服务语音智能体的平台。",
   "open_source": false,
   "logo": "parloa.png"
 }

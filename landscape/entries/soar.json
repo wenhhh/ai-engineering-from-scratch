@@ -2,7 +2,7 @@
   "name": "Soar",
   "url": "https://joinsoar.co/",
   "category": "travel-agents",
-  "description": "Personal travel companion that turns your inbox into trips.",
+  "description": "能将收件箱邮件整理为行程安排的个人旅行助手。",
   "open_source": false,
   "x": "soarapp",
   "logo": "soar.png"

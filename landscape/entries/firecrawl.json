@@ -2,7 +2,7 @@
   "name": "Firecrawl",
   "url": "https://www.firecrawl.dev/",
   "category": "search",
-  "description": "Knowledge infrastructure for AI agents that need to read the web.",
+  "description": "为需要读取网页的 AI 智能体提供的网页抓取与知识基础设施。",
   "open_source": true,
   "repo": "https://github.com/firecrawl/firecrawl",
   "x": "firecrawl",

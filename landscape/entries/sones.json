@@ -2,7 +2,7 @@
   "name": "Sones",
   "url": "https://sones.ai/",
   "category": "personal-assistants",
-  "description": "Proactive personal agent for real-world tasks (formerly Lucas).",
+  "description": "处理现实任务的主动式个人智能体（原名 Lucas）。",
   "open_source": false,
   "logo": "sones.png"
 }

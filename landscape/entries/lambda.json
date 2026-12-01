@@ -2,7 +2,7 @@
   "name": "Lambda",
   "url": "https://lambda.ai",
   "category": "gpu-clouds",
-  "description": "GPU cloud and clusters for training and inference.",
+  "description": "面向模型训练与推理的 GPU 云与集群服务。",
   "open_source": false,
   "logo": "lambda.png"
 }

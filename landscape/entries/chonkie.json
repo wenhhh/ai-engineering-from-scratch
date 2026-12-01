@@ -2,7 +2,7 @@
   "name": "Chonkie",
   "url": "https://chonkie.ai",
   "category": "rag",
-  "description": "Library for chunking text.",
+  "description": "轻量高效的文本分块程序库。",
   "open_source": true,
   "repo": "https://github.com/chonkie-inc/chonkie",
   "logo": "chonkie.png"

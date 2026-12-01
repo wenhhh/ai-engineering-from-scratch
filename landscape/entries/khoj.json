@@ -2,7 +2,7 @@
   "name": "Khoj",
   "url": "https://khoj.dev",
   "category": "builders",
-  "description": "Self-hostable personal AI for search and chat.",
+  "description": "可自托管的个人 AI 搜索与对话助手。",
   "open_source": true,
   "repo": "https://github.com/khoj-ai/khoj",
   "logo": "khoj.png"

@@ -2,7 +2,7 @@
   "name": "Alfi",
   "url": "https://www.text.ai/",
   "category": "group-chat-agents",
-  "description": "Bringing Alfi to every group chat, from Text.ai.",
+  "description": "Text.ai 推出的群聊助手 Alfi，可接入各类群聊场景。",
   "open_source": false,
   "x": "textdotai",
   "logo": "alfi.png"

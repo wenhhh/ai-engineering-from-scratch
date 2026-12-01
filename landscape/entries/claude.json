@@ -2,7 +2,7 @@
   "name": "Claude",
   "url": "https://claude.ai",
   "category": "chat-assistants",
-  "description": "Chat assistant from Anthropic for writing, analysis and code.",
+  "description": "Anthropic 推出的聊天助手，擅长写作、分析与编程。",
   "open_source": false,
   "logo": "claude.png"
 }

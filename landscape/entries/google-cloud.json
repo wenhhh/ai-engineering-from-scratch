@@ -2,7 +2,7 @@
   "name": "Google Cloud",
   "url": "https://cloud.google.com",
   "category": "hosting",
-  "description": "Cloud platform with compute, data and AI services.",
+  "description": "提供计算、数据与 AI 服务的云计算平台。",
   "open_source": false,
   "logo": "google-cloud.png"
 }

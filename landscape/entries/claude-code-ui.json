@@ -2,7 +2,7 @@
   "name": "Claude Code UI",
   "url": "https://github.com/siteboon/claudecodeui",
   "category": "orchestrators",
-  "description": "Web and mobile interface for coding agent sessions.",
+  "description": "用于管理编程智能体会话的网页端与移动端界面。",
   "open_source": true,
   "repo": "https://github.com/siteboon/claudecodeui",
   "logo": "claude-code-ui.png"

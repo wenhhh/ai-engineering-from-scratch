@@ -2,7 +2,7 @@
   "name": "Recraft",
   "url": "https://recraft.ai",
   "category": "media",
-  "description": "Image and vector generation for design.",
+  "description": "面向设计领域的位图与矢量图像生成工具。",
   "open_source": false,
   "logo": "recraft.png"
 }

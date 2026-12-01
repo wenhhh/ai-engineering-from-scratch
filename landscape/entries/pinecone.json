@@ -2,7 +2,7 @@
   "name": "Pinecone",
   "url": "https://pinecone.io",
   "category": "databases",
-  "description": "Managed vector database.",
+  "description": "托管向量数据库。",
   "open_source": false,
   "logo": "pinecone.png"
 }

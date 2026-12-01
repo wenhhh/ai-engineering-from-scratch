@@ -2,7 +2,7 @@
   "name": "OpenMail",
   "url": "https://openmail.sh/",
   "category": "messaging",
-  "description": "Email API for AI agents: inboxes, webhooks and delivery.",
+  "description": "面向 AI 智能体的邮件 API，提供收件箱、Webhook 与投递能力。",
   "open_source": false,
   "x": "openmailsh",
   "logo": "openmail.png"

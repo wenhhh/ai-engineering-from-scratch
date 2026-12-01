@@ -2,7 +2,7 @@
   "name": "garak",
   "url": "https://garak.ai",
   "category": "security",
-  "description": "Vulnerability scanner for language models.",
+  "description": "面向大语言模型的开源安全漏洞扫描器。",
   "open_source": true,
   "repo": "https://github.com/NVIDIA/garak",
   "logo": "garak.png"

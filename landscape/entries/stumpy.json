@@ -2,7 +2,7 @@
   "name": "Stumpy",
   "url": "https://stumpy.ai/",
   "category": "personal-assistants",
-  "description": "Persistent AI agents that show up in Telegram, texts and email.",
+  "description": "可在 Telegram、短信与电子邮件中持续协作的 AI 智能体。",
   "open_source": false,
   "logo": "stumpy.png"
 }

@@ -2,7 +2,7 @@
   "name": "Scrapfly",
   "url": "https://scrapfly.io",
   "category": "search",
-  "description": "Web scraping API with anti-bot handling.",
+  "description": "具备反爬处理能力的网页抓取 API。",
   "open_source": false,
   "logo": "scrapfly.png"
 }

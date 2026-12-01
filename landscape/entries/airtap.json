@@ -2,7 +2,7 @@
   "name": "Airtap",
   "url": "https://airtap.ai/",
   "category": "personal-assistants",
-  "description": "Invite-only personal AI that operates real phone apps over chat.",
+  "description": "仅限受邀使用的个人 AI，可通过聊天操作真实手机应用。",
   "open_source": false,
   "x": "airtap_ai",
   "logo": "airtap.png"

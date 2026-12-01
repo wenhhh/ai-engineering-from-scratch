@@ -2,7 +2,7 @@
   "name": "turbopuffer",
   "url": "https://turbopuffer.com",
   "category": "databases",
-  "description": "Serverless vector and full-text search on object storage.",
+  "description": "基于对象存储的无服务器向量与全文检索引擎。",
   "open_source": false,
   "logo": "turbopuffer.png"
 }

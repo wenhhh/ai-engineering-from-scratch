@@ -7,7 +7,7 @@
     "orchestrators",
     "work-assistants"
   ],
-  "description": "An AI software engineer from Cognition.",
+  "description": "Cognition 推出的 AI 软件工程师。",
   "open_source": false,
   "x": "cognition",
   "logo": "devin.png"

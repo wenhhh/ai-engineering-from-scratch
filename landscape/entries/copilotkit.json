@@ -2,7 +2,7 @@
   "name": "CopilotKit",
   "url": "https://copilotkit.ai",
   "category": "builders",
-  "description": "React framework for in-app agents.",
+  "description": "用于在应用内嵌入 AI 智能体的 React 框架。",
   "open_source": true,
   "repo": "https://github.com/CopilotKit/CopilotKit",
   "logo": "copilotkit.png"

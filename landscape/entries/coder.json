@@ -2,7 +2,7 @@
   "name": "Coder",
   "url": "https://coder.com",
   "category": "sandboxes",
-  "description": "Self-hosted cloud development environments.",
+  "description": "可自托管的云端开发环境平台。",
   "open_source": true,
   "repo": "https://github.com/coder/coder",
   "logo": "coder.png"

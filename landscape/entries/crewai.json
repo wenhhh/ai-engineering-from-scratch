@@ -2,7 +2,7 @@
   "name": "CrewAI",
   "url": "https://www.crewai.com",
   "category": "agents",
-  "description": "Framework for running groups of role-based agents on shared tasks.",
+  "description": "让基于角色分工的智能体团队协作完成共享任务的框架。",
   "open_source": true,
   "repo": "https://github.com/crewAIInc/crewAI",
   "logo": "crewai.svg"

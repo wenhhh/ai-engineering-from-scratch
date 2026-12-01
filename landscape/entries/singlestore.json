@@ -2,7 +2,7 @@
   "name": "SingleStore",
   "url": "https://singlestore.com",
   "category": "databases",
-  "description": "Distributed SQL database with vector search.",
+  "description": "支持向量搜索的分布式 SQL 数据库。",
   "open_source": false,
   "logo": "singlestore.png"
 }

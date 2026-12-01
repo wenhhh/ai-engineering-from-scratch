@@ -2,7 +2,7 @@
   "name": "Lakera",
   "url": "https://lakera.ai",
   "category": "security",
-  "description": "Runtime protection against prompt attacks.",
+  "description": "防范提示词攻击的运行时安全防护平台。",
   "open_source": false,
   "logo": "lakera.png"
 }

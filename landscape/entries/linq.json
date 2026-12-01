@@ -2,7 +2,7 @@
   "name": "Linq",
   "url": "https://linqapp.com/",
   "category": "messaging",
-  "description": "Texting and calling infrastructure behind agents like Poke.",
+  "description": "支撑 Poke 等智能体的短信与语音通话基础设施。",
   "open_source": false,
   "x": "thelinqapp",
   "logo": "linq.png"

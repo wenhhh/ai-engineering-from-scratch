@@ -2,7 +2,7 @@
   "name": "Encord",
   "url": "https://encord.com",
   "category": "data",
-  "description": "Data platform for annotating and curating multimodal data.",
+  "description": "用于标注与管理多模态数据的数据平台。",
   "open_source": false,
   "logo": "encord.png"
 }

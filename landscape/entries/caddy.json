@@ -2,7 +2,7 @@
   "name": "Caddy",
   "url": "https://caddy.app/",
   "category": "personal-assistants",
-  "description": "A personal AI assistant in Messages.",
+  "description": "集成在信息应用（Messages）中的个人 AI 助手。",
   "open_source": false,
   "x": "try_caddy",
   "logo": "caddy.png"

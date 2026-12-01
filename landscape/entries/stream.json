@@ -2,7 +2,7 @@
   "name": "Stream",
   "url": "https://getstream.io",
   "category": "messaging",
-  "description": "Chat, video and activity feed APIs.",
+  "description": "提供聊天、视频与动态流能力的 API。",
   "open_source": false,
   "logo": "stream.png"
 }

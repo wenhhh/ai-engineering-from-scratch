@@ -2,7 +2,7 @@
   "name": "Shopify Catalog",
   "url": "https://shopify.dev/docs/agents/catalog/catalog-api",
   "category": "commerce",
-  "description": "Catalog API so agents can search and recommend Shopify products.",
+  "description": "让智能体搜索并推荐 Shopify 商品的目录 API。",
   "open_source": false,
   "x": "shopify",
   "logo": "shopify-catalog.png"

@@ -2,7 +2,7 @@
   "name": "Maxi",
   "url": "https://www.usemaxi.app/",
   "category": "finance-agents",
-  "description": "A personal finance assistant accessed through text messages.",
+  "description": "通过短信访问的个人财务助手。",
   "open_source": false,
   "logo": "maxi.png"
 }

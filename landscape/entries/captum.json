@@ -2,7 +2,7 @@
   "name": "Captum",
   "url": "https://captum.ai",
   "category": "interpretability",
-  "description": "Model interpretability library for PyTorch.",
+  "description": "面向 PyTorch 的模型可解释性程序库。",
   "open_source": true,
   "repo": "https://github.com/pytorch/captum",
   "logo": "captum.png"

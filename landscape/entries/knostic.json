@@ -2,7 +2,7 @@
   "name": "Knostic",
   "url": "https://knostic.ai",
   "category": "security",
-  "description": "Access controls for enterprise AI assistants.",
+  "description": "面向企业 AI 助手的访问控制平台。",
   "open_source": false,
   "logo": "knostic.png"
 }

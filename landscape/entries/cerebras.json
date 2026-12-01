@@ -2,7 +2,7 @@
   "name": "Cerebras",
   "url": "https://cerebras.ai",
   "category": "inference-providers",
-  "description": "Model inference on wafer-scale processors.",
+  "description": "基于晶圆级处理器的高速模型推理服务。",
   "open_source": false,
   "logo": "cerebras.png"
 }

@@ -2,7 +2,7 @@
   "name": "Replit",
   "url": "https://replit.com",
   "category": "coding",
-  "description": "Online IDE with an agent that builds and deploys apps.",
+  "description": "内置应用构建与部署智能体的在线 IDE。",
   "open_source": false,
   "logo": "replit.png"
 }

@@ -2,7 +2,7 @@
   "name": "Gas Town",
   "url": "https://github.com/gastownhall/gastown",
   "category": "orchestrators",
-  "description": "Workspace manager for coordinating many coding agents.",
+  "description": "用于协调多个编程智能体协作的工作区管理工具。",
   "open_source": true,
   "repo": "https://github.com/gastownhall/gastown",
   "logo": "gas-town.png"

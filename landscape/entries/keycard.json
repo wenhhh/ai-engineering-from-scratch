@@ -2,7 +2,7 @@
   "name": "Keycard",
   "url": "https://www.keycard.ai/",
   "category": "identity",
-  "description": "Runtime authorization for agents: identity, authority and policy-scoped access.",
+  "description": "面向智能体的运行时授权平台，提供身份认证、权限授予与基于策略的访问控制。",
   "open_source": false,
   "x": "keycardai",
   "logo": "keycard.png"

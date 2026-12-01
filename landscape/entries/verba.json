@@ -2,7 +2,7 @@
   "name": "Verba",
   "url": "https://github.com/weaviate/Verba",
   "category": "rag",
-  "description": "RAG chat application built on Weaviate.",
+  "description": "基于 Weaviate 构建的 RAG 聊天应用。",
   "open_source": true,
   "repo": "https://github.com/weaviate/Verba",
   "logo": "verba.png"

@@ -2,7 +2,7 @@
   "name": "Momentic",
   "url": "https://momentic.ai",
   "category": "review",
-  "description": "End-to-end tests written in natural language.",
+  "description": "使用自然语言编写的端到端测试平台。",
   "open_source": false,
   "logo": "momentic.png"
 }

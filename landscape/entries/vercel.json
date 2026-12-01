@@ -2,7 +2,7 @@
   "name": "Vercel",
   "url": "https://vercel.com",
   "category": "hosting",
-  "description": "Cloud for web apps and agents.",
+  "description": "面向 Web 应用与智能体的云平台。",
   "open_source": false,
   "logo": "vercel.png"
 }

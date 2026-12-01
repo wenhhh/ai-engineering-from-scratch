@@ -2,7 +2,7 @@
   "name": "Vibe Kanban",
   "url": "https://www.vibekanban.com",
   "category": "orchestrators",
-  "description": "Kanban board for running and reviewing coding agents.",
+  "description": "用于运行与评审编程智能体的看板工具。",
   "open_source": true,
   "repo": "https://github.com/BloopAI/vibe-kanban",
   "logo": "vibe-kanban.png"

@@ -2,7 +2,7 @@
   "name": "Azure AI Document Intelligence",
   "url": "https://azure.microsoft.com/products/ai-services/ai-document-intelligence",
   "category": "docs",
-  "description": "Document extraction service on Azure.",
+  "description": "Azure 上的文档解析与信息提取服务。",
   "open_source": false,
   "logo": "azure-ai-document-intelligence.png"
 }

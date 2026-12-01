@@ -2,7 +2,7 @@
   "name": "OpenFGA",
   "url": "https://openfga.dev",
   "category": "identity",
-  "description": "Fine-grained authorization system.",
+  "description": "细粒度授权系统。",
   "open_source": true,
   "repo": "https://github.com/openfga/openfga",
   "logo": "openfga.png"

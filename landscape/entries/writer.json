@@ -2,7 +2,7 @@
   "name": "Writer",
   "url": "https://writer.com",
   "category": "models",
-  "description": "Palmyra models and an enterprise agent platform.",
+  "description": "提供 Palmyra 模型与企业级智能体平台。",
   "open_source": false,
   "logo": "writer.png"
 }

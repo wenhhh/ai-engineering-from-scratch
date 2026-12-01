@@ -2,7 +2,7 @@
   "name": "Emergent",
   "url": "https://emergent.sh",
   "category": "builders",
-  "description": "Builds and deploys apps with agents.",
+  "description": "借助智能体构建并部署全栈应用的平台。",
   "open_source": false,
   "logo": "emergent.png"
 }

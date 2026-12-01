@@ -2,7 +2,7 @@
   "name": "Apache Iceberg",
   "url": "https://iceberg.apache.org",
   "category": "data-platforms",
-  "description": "Table format for large analytic datasets.",
+  "description": "面向大规模分析数据集的开放表格式。",
   "open_source": true,
   "repo": "https://github.com/apache/iceberg",
   "logo": "apache-iceberg.png"

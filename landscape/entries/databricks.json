@@ -2,7 +2,7 @@
   "name": "Databricks",
   "url": "https://databricks.com",
   "category": "model-clouds",
-  "description": "Data and AI platform with model serving and agent tools.",
+  "description": "集数据管理、AI 训练、模型服务与智能体工具于一体的平台。",
   "open_source": false,
   "logo": "databricks.png"
 }

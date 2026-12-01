@@ -2,7 +2,7 @@
   "name": "Egoist",
   "url": "https://ego.ist/",
   "category": "context",
-  "description": "AI Passport, a personal context layer you carry across the AI apps you use.",
+  "description": "AI Passport 个人上下文层，让你在不同 AI 应用间随身携带个人上下文。",
   "open_source": false,
   "logo": "egoist.png"
 }

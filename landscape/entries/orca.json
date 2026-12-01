@@ -2,7 +2,7 @@
   "name": "Orca",
   "url": "https://orca.dev",
   "category": "orchestrators",
-  "description": "Runs a fleet of coding agents in parallel on your own subscriptions.",
+  "description": "使用你自有订阅并行运行多个编程智能体的工具。",
   "open_source": true,
   "repo": "https://github.com/stablyai/orca",
   "logo": "orca.png"

@@ -2,7 +2,7 @@
   "name": "SHAP",
   "url": "https://shap.readthedocs.io",
   "category": "interpretability",
-  "description": "Explains model output with Shapley values.",
+  "description": "利用 Shapley 值解释模型输出的可解释性库。",
   "open_source": true,
   "repo": "https://github.com/shap/shap",
   "logo": "shap.png"

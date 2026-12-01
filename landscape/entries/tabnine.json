@@ -2,7 +2,7 @@
   "name": "Tabnine",
   "url": "https://tabnine.com",
   "category": "coding",
-  "description": "Code assistant with private deployment options.",
+  "description": "支持私有化部署选项的代码助手。",
   "open_source": false,
   "logo": "tabnine.png"
 }

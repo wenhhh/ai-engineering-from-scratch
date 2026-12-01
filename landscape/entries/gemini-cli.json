@@ -5,7 +5,7 @@
   "also": [
     "harnesses"
   ],
-  "description": "Terminal coding agent from Google.",
+  "description": "Google 推出的终端编程智能体。",
   "open_source": true,
   "repo": "https://github.com/google-gemini/gemini-cli",
   "logo": "gemini-cli.png"

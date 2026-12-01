@@ -2,7 +2,7 @@
   "name": "Liquid AI",
   "url": "https://liquid.ai",
   "category": "models",
-  "description": "Small foundation models built for on-device use.",
+  "description": "专为设备端使用打造的小型基础模型。",
   "open_source": false,
   "logo": "liquid-ai.png"
 }

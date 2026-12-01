@@ -2,7 +2,7 @@
   "name": "Confluent",
   "url": "https://confluent.io",
   "category": "data-platforms",
-  "description": "Managed data streaming platform.",
+  "description": "托管式实时数据流平台。",
   "open_source": false,
   "logo": "confluent.png"
 }

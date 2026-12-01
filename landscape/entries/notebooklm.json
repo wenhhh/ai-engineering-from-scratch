@@ -2,7 +2,7 @@
   "name": "NotebookLM",
   "url": "https://notebooklm.google.com",
   "category": "notebooks",
-  "description": "Research assistant grounded in your sources.",
+  "description": "基于你所提供资料进行问答与整理的研究助手。",
   "open_source": false,
   "logo": "notebooklm.png"
 }

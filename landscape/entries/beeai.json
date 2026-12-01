@@ -2,7 +2,7 @@
   "name": "BeeAI",
   "url": "https://github.com/i-am-bee/beeai-framework",
   "category": "agents",
-  "description": "Framework for production agents in Python and TypeScript.",
+  "description": "支持 Python 与 TypeScript 的生产级智能体框架。",
   "open_source": true,
   "repo": "https://github.com/i-am-bee/beeai-framework",
   "logo": "beeai.png"

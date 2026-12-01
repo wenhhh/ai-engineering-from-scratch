@@ -2,7 +2,7 @@
   "name": "Base44",
   "url": "https://base44.com",
   "category": "builders",
-  "description": "Builds full-stack apps from prompts.",
+  "description": "通过提示词构建全栈应用的平台。",
   "open_source": false,
   "logo": "base44.png"
 }

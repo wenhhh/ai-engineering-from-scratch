@@ -2,7 +2,7 @@
   "name": "ChatGPT Work",
   "url": "https://chatgpt.com/work/",
   "category": "lab-assistants",
-  "description": "A workspace for turning team requests into completed work.",
+  "description": "将团队需求转化为已完成工作的协作工作区。",
   "open_source": false,
   "x": "OpenAI",
   "logo": "chatgpt-work.png"

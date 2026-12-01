@@ -2,7 +2,7 @@
   "name": "Boski",
   "url": "https://boski.com/",
   "category": "personal-assistants",
-  "description": "A personal assistant accessed through text messages.",
+  "description": "通过短信访问的个人助手。",
   "open_source": false,
   "x": "boski",
   "logo": "boski.png"

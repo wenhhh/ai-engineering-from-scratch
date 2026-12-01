@@ -2,7 +2,7 @@
   "name": "Diffblue",
   "url": "https://diffblue.com",
   "category": "review",
-  "description": "Generates Java unit tests.",
+  "description": "自动生成 Java 单元测试的工具。",
   "open_source": false,
   "logo": "diffblue.png"
 }

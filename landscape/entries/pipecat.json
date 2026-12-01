@@ -2,7 +2,7 @@
   "name": "Pipecat",
   "url": "https://pipecat.ai",
   "category": "voice-platforms",
-  "description": "Framework for voice and multimodal agents.",
+  "description": "面向语音与多模态智能体的开发框架。",
   "open_source": true,
   "repo": "https://github.com/pipecat-ai/pipecat",
   "logo": "pipecat.png"

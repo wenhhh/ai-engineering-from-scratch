@@ -2,7 +2,7 @@
   "name": "Flowise",
   "url": "https://flowiseai.com",
   "category": "agent-platforms",
-  "description": "Visual builder for agents and model flows.",
+  "description": "用于构建智能体与模型工作流的可视化编排工具。",
   "open_source": true,
   "repo": "https://github.com/FlowiseAI/Flowise",
   "logo": "flowise.png"

@@ -2,7 +2,7 @@
   "name": "Rye",
   "url": "https://rye.com/",
   "category": "commerce",
-  "description": "Checkout infrastructure for shopping agents.",
+  "description": "面向购物智能体的结账基础设施。",
   "open_source": false,
   "x": "rye",
   "logo": "rye.png"

@@ -2,7 +2,7 @@
   "name": "faster-whisper",
   "url": "https://github.com/SYSTRAN/faster-whisper",
   "category": "voice-apis",
-  "description": "Fast Whisper transcription with CTranslate2.",
+  "description": "基于 CTranslate2 加速的 Whisper 语音转录工具。",
   "open_source": true,
   "repo": "https://github.com/SYSTRAN/faster-whisper",
   "logo": "faster-whisper.png"

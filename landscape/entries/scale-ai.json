@@ -2,7 +2,7 @@
   "name": "Scale AI",
   "url": "https://scale.com",
   "category": "data",
-  "description": "Data labeling and evaluation services for AI teams.",
+  "description": "面向 AI 团队的数据标注与评估服务。",
   "open_source": false,
   "logo": "scale-ai.png"
 }

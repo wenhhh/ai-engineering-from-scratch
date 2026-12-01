@@ -2,7 +2,7 @@
   "name": "Motia",
   "url": "https://motia.dev",
   "category": "agents",
-  "description": "Framework that unifies APIs, jobs and agents.",
+  "description": "统一 API、后台任务与智能体的后端框架。",
   "open_source": true,
   "repo": "https://github.com/MotiaDev/motia",
   "logo": "motia.png"

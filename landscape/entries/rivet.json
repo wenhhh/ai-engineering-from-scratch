@@ -2,7 +2,7 @@
   "name": "Rivet",
   "url": "https://rivet.ironcladapp.com",
   "category": "agent-platforms",
-  "description": "Visual environment for building model graphs.",
+  "description": "用于构建模型工作流图的可视化环境。",
   "open_source": true,
   "repo": "https://github.com/Ironclad/rivet",
   "logo": "rivet.png"

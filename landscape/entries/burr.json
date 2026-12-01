@@ -2,7 +2,7 @@
   "name": "Burr",
   "url": "https://burr.apache.org",
   "category": "agents",
-  "description": "State machine framework for agents and applications.",
+  "description": "用于智能体与应用程序的状态机框架。",
   "open_source": true,
   "repo": "https://github.com/apache/burr",
   "logo": "burr.png"

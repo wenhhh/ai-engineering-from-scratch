@@ -2,7 +2,7 @@
   "name": "Bolt.new",
   "url": "https://bolt.new",
   "category": "builders",
-  "description": "Builds and deploys web apps from prompts in the browser.",
+  "description": "在浏览器中通过提示词构建并部署网页应用的工具。",
   "open_source": true,
   "repo": "https://github.com/stackblitz/bolt.new",
   "logo": "bolt-new.png"

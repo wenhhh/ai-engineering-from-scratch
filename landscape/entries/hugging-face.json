@@ -2,7 +2,7 @@
   "name": "Hugging Face",
   "url": "https://huggingface.co",
   "category": "models",
-  "description": "Model hub and open source libraries for training and running pretrained models.",
+  "description": "模型中心及用于训练和运行预训练模型的开源工具库。",
   "open_source": true,
   "repo": "https://github.com/huggingface/transformers",
   "logo": "hugging-face.png"

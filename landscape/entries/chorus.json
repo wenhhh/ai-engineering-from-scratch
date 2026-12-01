@@ -2,7 +2,7 @@
   "name": "Chorus",
   "url": "https://chorus.com/",
   "category": "work-assistants",
-  "description": "AI employees for marketing, ops, data, finance and engineering.",
+  "description": "覆盖营销、运营、数据、财务与工程岗位的 AI 员工。",
   "open_source": false,
   "x": "chorus_agent",
   "logo": "chorus.png"

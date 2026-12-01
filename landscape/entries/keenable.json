@@ -2,7 +2,7 @@
   "name": "Keenable",
   "url": "https://keenable.ai/",
   "category": "search",
-  "description": "Independent web search API for AI.",
+  "description": "面向 AI 的独立网页搜索 API。",
   "open_source": false,
   "x": "keenableai",
   "logo": "keenable.png"

@@ -2,7 +2,7 @@
   "name": "Smithery",
   "url": "https://smithery.ai",
   "category": "protocols",
-  "description": "Registry and hosting for MCP servers.",
+  "description": "MCP 服务器的注册中心与托管平台。",
   "open_source": false,
   "logo": "smithery.png"
 }

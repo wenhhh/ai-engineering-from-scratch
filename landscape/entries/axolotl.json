@@ -2,7 +2,7 @@
   "name": "Axolotl",
   "url": "https://axolotl.ai",
   "category": "finetuning",
-  "description": "Config-driven tool for fine-tuning language models.",
+  "description": "配置驱动的语言模型微调工具。",
   "open_source": true,
   "repo": "https://github.com/axolotl-ai-cloud/axolotl",
   "logo": "axolotl.png"

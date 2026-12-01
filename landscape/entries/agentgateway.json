@@ -2,7 +2,7 @@
   "name": "agentgateway",
   "url": "https://agentgateway.dev",
   "category": "protocols",
-  "description": "Data plane for agent and MCP traffic.",
+  "description": "面向智能体与 MCP 流量的代理数据平面。",
   "open_source": true,
   "repo": "https://github.com/agentgateway/agentgateway",
   "logo": "agentgateway.png"

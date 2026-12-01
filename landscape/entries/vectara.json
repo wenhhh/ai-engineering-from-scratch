@@ -2,7 +2,7 @@
   "name": "Vectara",
   "url": "https://vectara.com",
   "category": "rag",
-  "description": "Managed retrieval and grounded generation platform.",
+  "description": "托管检索与基于事实依据的生成平台。",
   "open_source": false,
   "logo": "vectara.png"
 }

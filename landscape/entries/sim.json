@@ -2,7 +2,7 @@
   "name": "Sim",
   "url": "https://sim.ai",
   "category": "agent-platforms",
-  "description": "Visual builder for agent workflows.",
+  "description": "智能体工作流可视化构建工具。",
   "open_source": true,
   "repo": "https://github.com/simstudioai/sim",
   "logo": "sim.png"

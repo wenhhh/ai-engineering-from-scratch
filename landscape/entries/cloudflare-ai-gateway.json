@@ -2,7 +2,7 @@
   "name": "Cloudflare AI Gateway",
   "url": "https://developers.cloudflare.com/ai-gateway",
   "category": "gateways",
-  "description": "Caching, rate limits and logs for model requests.",
+  "description": "提供模型请求缓存、速率限制与日志记录的网关。",
   "open_source": false,
   "logo": "cloudflare-ai-gateway.png"
 }

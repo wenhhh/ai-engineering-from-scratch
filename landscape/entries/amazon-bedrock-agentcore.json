@@ -2,7 +2,7 @@
   "name": "Amazon Bedrock AgentCore",
   "url": "https://aws.amazon.com/bedrock/agentcore",
   "category": "agent-platforms",
-  "description": "Runtime and services for deploying agents on AWS.",
+  "description": "在 AWS 上部署与运行智能体的运行时及相关服务。",
   "open_source": false,
   "logo": "amazon-bedrock-agentcore.png"
 }

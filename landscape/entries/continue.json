@@ -2,7 +2,7 @@
   "name": "Continue",
   "url": "https://continue.dev",
   "category": "coding",
-  "description": "Assistant for editors and continuous AI workflows.",
+  "description": "面向代码编辑器与持续 AI 工作流的开源编程助手。",
   "open_source": true,
   "repo": "https://github.com/continuedev/continue",
   "logo": "continue.png"

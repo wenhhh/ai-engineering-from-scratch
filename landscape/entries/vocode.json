@@ -2,7 +2,7 @@
   "name": "Vocode",
   "url": "https://vocode.dev",
   "category": "voice-platforms",
-  "description": "Library for voice agents.",
+  "description": "面向语音智能体的开发库。",
   "open_source": true,
   "repo": "https://github.com/vocodedev/vocode-core",
   "logo": "vocode.png"

@@ -2,7 +2,7 @@
   "name": "Unify",
   "url": "https://unify.ai",
   "category": "gateways",
-  "description": "Routes each prompt to a model by quality, cost and speed.",
+  "description": "按质量、成本与速度为每次提示词请求路由模型的网关。",
   "open_source": false,
   "logo": "unify.png"
 }

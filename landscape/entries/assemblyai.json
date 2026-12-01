@@ -2,7 +2,7 @@
   "name": "AssemblyAI",
   "url": "https://assemblyai.com",
   "category": "voice-apis",
-  "description": "Speech-to-text and audio understanding APIs.",
+  "description": "语音转文本与音频理解 API。",
   "open_source": false,
   "logo": "assemblyai.png"
 }

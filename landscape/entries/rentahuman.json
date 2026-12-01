@@ -2,7 +2,7 @@
   "name": "RentAHuman",
   "url": "https://rentahuman.ai/",
   "category": "connectors",
-  "description": "Marketplace so AI agents can hire people for real-world tasks.",
+  "description": "让 AI 智能体雇佣人类完成现实任务的交易市场。",
   "open_source": false,
   "x": "rentahumanx",
   "logo": "rentahuman.png"

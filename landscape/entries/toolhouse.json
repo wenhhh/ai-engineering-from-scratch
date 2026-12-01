@@ -2,7 +2,7 @@
   "name": "Toolhouse",
   "url": "https://toolhouse.ai",
   "category": "connectors",
-  "description": "Backend and tools for deploying agents.",
+  "description": "用于部署智能体的后端与工具集。",
   "open_source": false,
   "logo": "toolhouse.png"
 }

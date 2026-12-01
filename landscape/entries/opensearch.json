@@ -2,7 +2,7 @@
   "name": "OpenSearch",
   "url": "https://opensearch.org",
   "category": "databases",
-  "description": "Search and analytics suite with vector search.",
+  "description": "支持向量检索的搜索与分析套件。",
   "open_source": true,
   "repo": "https://github.com/opensearch-project/OpenSearch",
   "logo": "opensearch.png"

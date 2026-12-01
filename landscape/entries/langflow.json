@@ -2,7 +2,7 @@
   "name": "Langflow",
   "url": "https://langflow.org",
   "category": "agent-platforms",
-  "description": "Visual builder for agents and retrieval flows.",
+  "description": "智能体与检索流程的可视化构建工具。",
   "open_source": true,
   "repo": "https://github.com/langflow-ai/langflow",
   "logo": "langflow.png"

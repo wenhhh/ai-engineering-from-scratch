@@ -2,7 +2,7 @@
   "name": "Truto",
   "url": "https://truto.one",
   "category": "connectors",
-  "description": "Unified API and MCP servers for integrations.",
+  "description": "用于第三方系统集成的统一 API 与 MCP 服务器平台。",
   "open_source": false,
   "logo": "truto.png"
 }

@@ -2,7 +2,7 @@
   "name": "Anchor Browser",
   "url": "https://anchorbrowser.io/",
   "category": "browser-infra",
-  "description": "Cloud browser infrastructure for AI agents, with managed authentication and isolated browser sessions.",
+  "description": "面向 AI 智能体的云端浏览器基础设施，提供托管认证与隔离浏览器会话。",
   "open_source": false,
   "x": "AnchorBrowser",
   "logo": "anchor-browser.png"

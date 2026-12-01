@@ -2,7 +2,7 @@
   "name": "opcode",
   "url": "https://opcode.sh",
   "category": "orchestrators",
-  "description": "Desktop app for managing Claude Code sessions and custom agents.",
+  "description": "用于管理 Claude Code 会话与自定义智能体的桌面应用。",
   "open_source": true,
   "repo": "https://github.com/winfunc/opcode",
   "logo": "opcode.png"

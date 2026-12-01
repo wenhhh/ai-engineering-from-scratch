@@ -2,7 +2,7 @@
   "name": "Tomo",
   "url": "https://tomo.ai/",
   "category": "personal-assistants",
-  "description": "A personal AI assistant accessed through text messages.",
+  "description": "通过短信访问的个人 AI 助手。",
   "open_source": false,
   "x": "tomo",
   "logo": "tomo.png"

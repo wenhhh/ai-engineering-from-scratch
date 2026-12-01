@@ -2,7 +2,7 @@
   "name": "FlashRAG",
   "url": "https://github.com/RUC-NLPIR/FlashRAG",
   "category": "rag",
-  "description": "Toolkit for RAG research.",
+  "description": "面向检索增强生成（RAG）研究的模块化工具包。",
   "open_source": true,
   "repo": "https://github.com/RUC-NLPIR/FlashRAG",
   "logo": "flashrag.png"

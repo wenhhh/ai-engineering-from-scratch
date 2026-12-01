@@ -2,7 +2,7 @@
   "name": "Baseten",
   "url": "https://baseten.co",
   "category": "inference-providers",
-  "description": "Model deployment and inference for production workloads.",
+  "description": "面向生产工作负载的模型部署与推理平台。",
   "open_source": false,
   "logo": "baseten.png"
 }

@@ -2,7 +2,7 @@
   "name": "Predibase",
   "url": "https://predibase.com",
   "category": "inference-providers",
-  "description": "Fine-tuning and serving of open models with adapters.",
+  "description": "基于适配器的开放模型微调与推理服务平台。",
   "open_source": false,
   "logo": "predibase.png"
 }

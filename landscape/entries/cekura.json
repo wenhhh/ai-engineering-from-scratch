@@ -2,7 +2,7 @@
   "name": "Cekura",
   "url": "https://cekura.ai",
   "category": "voice-platforms",
-  "description": "Testing and monitoring for voice agents.",
+  "description": "面向语音智能体的测试与监控平台。",
   "open_source": false,
   "logo": "cekura.png"
 }

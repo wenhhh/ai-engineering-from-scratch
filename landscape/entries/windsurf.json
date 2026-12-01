@@ -2,7 +2,7 @@
   "name": "Windsurf",
   "url": "https://windsurf.com",
   "category": "coding",
-  "description": "Code editor with an integrated coding agent.",
+  "description": "集成编程智能体的代码编辑器。",
   "open_source": false,
   "logo": "windsurf.png"
 }

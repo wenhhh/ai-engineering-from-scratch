@@ -1,191 +1,191 @@
 [
   {
     "id": "models",
-    "group": "Models and compute",
-    "name": "Model labs and APIs",
-    "summary": "Foundation models, model hubs and the gateways that route requests to them.",
+    "group": "模型与算力",
+    "name": "模型实验室与 API",
+    "summary": "基础模型、模型中心以及负责将请求路由至模型的网关。",
     "phase": "10-llms-from-scratch"
   },
   {
     "id": "model-clouds",
-    "group": "Models and compute",
-    "name": "Cloud AI platforms",
-    "summary": "Cloud services that host many models with tuning and deployment.",
+    "group": "模型与算力",
+    "name": "云端 AI 平台",
+    "summary": "托管多种模型并提供微调与部署能力的云服务。",
     "phase": "17-infrastructure-and-production"
   },
   {
     "id": "inference-providers",
-    "group": "Models and compute",
-    "name": "Inference providers",
-    "summary": "Hosted APIs that run open models for you.",
+    "group": "模型与算力",
+    "name": "推理服务商",
+    "summary": "为你运行开源模型的托管式 API。",
     "phase": "17-infrastructure-and-production"
   },
   {
     "id": "gateways",
-    "group": "Models and compute",
-    "name": "LLM gateways and routers",
-    "summary": "One endpoint that routes, caches and tracks calls to many models.",
+    "group": "模型与算力",
+    "name": "LLM 网关与路由器",
+    "summary": "统一入口，用于路由、缓存与追踪面向多种模型的调用。",
     "phase": "11-llm-engineering"
   },
   {
     "id": "inference",
-    "group": "Models and compute",
-    "name": "Inference engines and local runtimes",
-    "summary": "Engines that load a model and answer requests, on a laptop or a cluster.",
+    "group": "模型与算力",
+    "name": "推理引擎与本地运行时",
+    "summary": "在笔记本电脑或集群上加载模型并响应请求的引擎。",
     "phase": "17-infrastructure-and-production"
   },
   {
     "id": "gpu-clouds",
-    "group": "Models and compute",
-    "name": "GPU clouds",
-    "summary": "Rented GPUs and clusters for training and inference.",
+    "group": "模型与算力",
+    "name": "GPU 云",
+    "summary": "面向训练与推理的租用 GPU 及算力集群。",
     "phase": "17-infrastructure-and-production"
   },
   {
     "id": "training",
-    "group": "Models and compute",
-    "name": "Training frameworks",
-    "summary": "Frameworks that train models and tools that record what each run did.",
+    "group": "模型与算力",
+    "name": "训练框架",
+    "summary": "训练模型的框架以及记录每次运行详情的工具。",
     "phase": "03-deep-learning-core"
   },
   {
     "id": "finetuning",
-    "group": "Models and compute",
-    "name": "Fine-tuning",
-    "summary": "Tools that adapt a pretrained model to your data.",
+    "group": "模型与算力",
+    "name": "微调",
+    "summary": "将预训练模型适配到自有数据的工具。",
     "phase": "10-llms-from-scratch"
   },
   {
     "id": "tracking",
-    "group": "Models and compute",
-    "name": "Experiment tracking and MLOps",
-    "summary": "Tools that record runs, version models and manage pipelines.",
+    "group": "模型与算力",
+    "name": "实验追踪与 MLOps",
+    "summary": "记录运行过程、管理模型版本并编排流水线的工具。",
     "phase": "17-infrastructure-and-production"
   },
   {
     "id": "interpretability",
-    "group": "Models and compute",
-    "name": "Interpretability",
-    "summary": "Libraries that show what happens inside a model.",
+    "group": "模型与算力",
+    "name": "可解释性",
+    "summary": "揭示模型内部运行机制的程序库。",
     "phase": "18-ethics-safety-alignment"
   },
   {
     "id": "coding",
-    "group": "Developer tools",
-    "name": "Coding assistants and IDEs",
-    "summary": "Editors and agents that write, edit and run code with a model.",
+    "group": "开发者工具",
+    "name": "编程助手与 IDE",
+    "summary": "借助模型编写、编辑并运行代码的编辑器与智能体。",
     "phase": "15-autonomous-systems"
   },
   {
     "id": "agents",
-    "group": "Developer tools",
-    "name": "Agent frameworks",
-    "summary": "Libraries that run the agent loop, state and multi-agent work.",
+    "group": "开发者工具",
+    "name": "智能体框架",
+    "summary": "运行智能体循环、管理状态与多智能体协作的框架库。",
     "phase": "14-agent-engineering"
   },
   {
     "id": "harnesses",
-    "group": "Developer tools",
-    "name": "Agent harnesses",
-    "summary": "The loop, tools and context management that turn a model into a working agent.",
+    "group": "开发者工具",
+    "name": "智能体运行框架",
+    "summary": "将模型转化为可用智能体的循环、工具与上下文管理框架。",
     "phase": "14-agent-engineering"
   },
   {
     "id": "orchestrators",
-    "group": "Developer tools",
-    "name": "Agent orchestrators",
-    "summary": "Tools that run many agents in parallel and coordinate their work.",
+    "group": "开发者工具",
+    "name": "智能体编排器",
+    "summary": "并行运行多个智能体并协调其工作的工具。",
     "phase": "16-multi-agent-and-swarms"
   },
   {
     "id": "agent-workflows",
-    "group": "Developer tools",
-    "name": "Spec workflows and skill packs",
-    "summary": "Specs, task systems and skills that steer how a coding agent works.",
+    "group": "开发者工具",
+    "name": "规范工作流与技能包",
+    "summary": "引导编程智能体工作方式的规范、任务系统与技能包。",
     "phase": "14-agent-engineering"
   },
   {
     "id": "agent-platforms",
-    "group": "Developer tools",
-    "name": "Agent builders and automation",
-    "summary": "Visual and low-code platforms for building agents and workflows.",
+    "group": "开发者工具",
+    "name": "智能体构建与自动化平台",
+    "summary": "用于构建智能体与工作流的可视化及低代码平台。",
     "phase": "14-agent-engineering"
   },
   {
     "id": "orchestration",
-    "group": "Developer tools",
-    "name": "Workflow orchestration",
-    "summary": "Engines that run long, multi-step work and survive failure.",
+    "group": "开发者工具",
+    "name": "工作流编排",
+    "summary": "运行长周期、多步骤任务并能在故障中恢复的引擎。",
     "phase": "17-infrastructure-and-production"
   },
   {
     "id": "protocols",
-    "group": "Developer tools",
-    "name": "Protocols and gateways",
-    "summary": "Standards and gateways that connect models to tools and to other agents.",
+    "group": "开发者工具",
+    "name": "协议与网关",
+    "summary": "将模型连接到工具及其他智能体的标准与网关。",
     "phase": "13-tools-and-protocols"
   },
   {
     "id": "builders",
-    "group": "Developer tools",
-    "name": "App builders and UI",
-    "summary": "Tools that turn a prompt or a model into a working interface.",
+    "group": "开发者工具",
+    "name": "应用构建器与界面",
+    "summary": "将提示词或模型转化为可运行界面的工具。",
     "phase": "11-llm-engineering"
   },
   {
     "id": "review",
-    "group": "Developer tools",
-    "name": "Code review and testing",
-    "summary": "Automated review, test generation and verification of generated code.",
+    "group": "开发者工具",
+    "name": "代码审阅与测试",
+    "summary": "自动化审阅、测试生成以及生成代码验证工具。",
     "phase": "15-autonomous-systems"
   },
   {
     "id": "evaluation",
-    "group": "Developer tools",
-    "name": "Observability and evaluation",
-    "summary": "Tracing, evals and monitoring for model and agent behavior.",
+    "group": "开发者工具",
+    "name": "可观测性与评估",
+    "summary": "面向模型与智能体行为的追踪、评估及监控工具。",
     "phase": "17-infrastructure-and-production"
   },
   {
     "id": "security",
-    "group": "Developer tools",
-    "name": "Security and governance",
-    "summary": "Guardrails, policy, red teaming and controls for models and agents.",
+    "group": "开发者工具",
+    "name": "安全与治理",
+    "summary": "面向模型与智能体的护栏、策略、红队测试与控制机制。",
     "phase": "18-ethics-safety-alignment"
   },
   {
     "id": "databases",
-    "group": "Data and retrieval",
-    "name": "Databases and vector search",
-    "summary": "Stores that index embeddings and records for retrieval.",
+    "group": "数据与检索",
+    "name": "数据库与向量检索",
+    "summary": "为检索构建向量索引与记录存储的数据系统。",
     "phase": "11-llm-engineering"
   },
   {
     "id": "embeddings",
-    "group": "Data and retrieval",
-    "name": "Embeddings and rerankers",
-    "summary": "Models and servers that turn text into vectors and rank results.",
+    "group": "数据与检索",
+    "name": "嵌入与重排模型",
+    "summary": "将文本转化为向量并对结果重新排序的模型与服务。",
     "phase": "11-llm-engineering"
   },
   {
     "id": "rag",
-    "group": "Data and retrieval",
-    "name": "RAG and enterprise search",
-    "summary": "Systems that retrieve from your documents and ground answers.",
+    "group": "数据与检索",
+    "name": "RAG 与企业搜索",
+    "summary": "从自有文档中检索信息并为其提供依据的系统。",
     "phase": "11-llm-engineering"
   },
   {
     "id": "docs",
-    "group": "Data and retrieval",
-    "name": "Document parsing and OCR",
-    "summary": "Tools that turn files and scans into text a model can use.",
+    "group": "数据与检索",
+    "name": "文档解析与 OCR",
+    "summary": "将各类文件与扫描件转化为模型可用文本的工具。",
     "phase": "11-llm-engineering"
   },
   {
     "id": "search",
-    "group": "Data and retrieval",
-    "name": "Search and web data APIs",
-    "summary": "Search, crawl and extraction APIs that give an agent current web data.",
+    "group": "数据与检索",
+    "name": "搜索与网页数据 API",
+    "summary": "为智能体提供实时网页数据的搜索、抓取与提取 API。",
     "phase": "11-llm-engineering",
     "pinned": [
       "serpapi"
@@ -199,30 +199,30 @@
   },
   {
     "id": "data",
-    "group": "Data and retrieval",
-    "name": "Datasets, labeling and synthetic data",
-    "summary": "Tools and services that create and clean training data.",
+    "group": "数据与检索",
+    "name": "数据集、标注与合成数据",
+    "summary": "创建和清洗训练数据的工具与服务。",
     "phase": "02-ml-fundamentals"
   },
   {
     "id": "data-platforms",
-    "group": "Data and retrieval",
-    "name": "Data platforms and pipelines",
-    "summary": "Engines and formats that move and transform data.",
+    "group": "数据与检索",
+    "name": "数据平台与流水线",
+    "summary": "搬运与转换数据的引擎与存储格式。",
     "phase": "02-ml-fundamentals"
   },
   {
     "id": "notebooks",
-    "group": "Data and retrieval",
-    "name": "Notebooks",
-    "summary": "Interactive environments for code, data and research.",
+    "group": "数据与检索",
+    "name": "交互式笔记本",
+    "summary": "用于编写代码、处理数据与开展研究的交互式环境。",
     "phase": "00-setup-and-tooling"
   },
   {
     "id": "browser-infra",
-    "group": "Agent infrastructure",
-    "name": "Browser infrastructure",
-    "summary": "Cloud browsers and browser agents that let an agent use the web.",
+    "group": "智能体基础设施",
+    "name": "浏览器基础设施",
+    "summary": "让智能体能够操作网页的云端浏览器与浏览器智能体。",
     "phase": "15-autonomous-systems",
     "pinned": [
       "anchor-browser"
@@ -233,23 +233,23 @@
   },
   {
     "id": "computers",
-    "group": "Agent infrastructure",
-    "name": "Computers and phones for agents",
-    "summary": "Desktops, cloud computers and real phones that an agent can operate.",
+    "group": "智能体基础设施",
+    "name": "智能体专用电脑与手机",
+    "summary": "可供智能体操作的桌面环境、云电脑与真实手机。",
     "phase": "15-autonomous-systems"
   },
   {
     "id": "sandboxes",
-    "group": "Agent infrastructure",
-    "name": "Sandboxes and code runtime",
-    "summary": "Isolated environments where agents run generated code.",
+    "group": "智能体基础设施",
+    "name": "沙箱与代码运行时",
+    "summary": "供智能体运行生成代码的隔离环境。",
     "phase": "15-autonomous-systems"
   },
   {
     "id": "memory",
-    "group": "Agent infrastructure",
-    "name": "Memory",
-    "summary": "Layers that store what an agent learned and bring it back in later sessions.",
+    "group": "智能体基础设施",
+    "name": "记忆层",
+    "summary": "存储智能体所学信息并在后续会话中召回的记忆层。",
     "phase": "14-agent-engineering",
     "pinned": [
       "agentmemory",
@@ -261,156 +261,156 @@
   },
   {
     "id": "context",
-    "group": "Agent infrastructure",
-    "name": "Context APIs",
-    "summary": "Outside context, user preferences and personal data that an agent can read.",
+    "group": "智能体基础设施",
+    "name": "上下文 API",
+    "summary": "供智能体读取的外部上下文、用户偏好与个人数据接口。",
     "phase": "11-llm-engineering"
   },
   {
     "id": "connectors",
-    "group": "Agent infrastructure",
-    "name": "Connectors and tool marketplaces",
-    "summary": "Integrations and hosted tools that let an agent act in other apps.",
+    "group": "智能体基础设施",
+    "name": "连接器与工具市场",
+    "summary": "让智能体在其他应用中执行操作的集成与托管工具。",
     "phase": "13-tools-and-protocols"
   },
   {
     "id": "identity",
-    "group": "Agent infrastructure",
-    "name": "Identity, auth and credentials",
-    "summary": "Login, token and authorization services built for agents.",
+    "group": "智能体基础设施",
+    "name": "身份、认证与凭据",
+    "summary": "专为智能体构建的登录、令牌与授权服务。",
     "phase": "13-tools-and-protocols"
   },
   {
     "id": "messaging",
-    "group": "Agent infrastructure",
-    "name": "Email, messaging and phone APIs",
-    "summary": "Inboxes, chat channels and phone numbers that an agent can use.",
+    "group": "智能体基础设施",
+    "name": "邮件、消息与电话 API",
+    "summary": "供智能体使用的收件箱、聊天渠道与电话号码接口。",
     "phase": "13-tools-and-protocols"
   },
   {
     "id": "payments",
-    "group": "Agent infrastructure",
-    "name": "Payments and billing",
-    "summary": "Cards, billing and payment rails for purchases an agent makes.",
+    "group": "智能体基础设施",
+    "name": "支付与计费",
+    "summary": "供智能体发起采购的银行卡、计费与支付通道。",
     "phase": "13-tools-and-protocols"
   },
   {
     "id": "commerce",
-    "group": "Agent infrastructure",
-    "name": "Checkout and commerce APIs",
-    "summary": "Product catalogs and checkout APIs for shopping agents.",
+    "group": "智能体基础设施",
+    "name": "结账与电商 API",
+    "summary": "面向购物智能体的商品目录与结账 API。",
     "phase": "13-tools-and-protocols"
   },
   {
     "id": "hosting",
-    "group": "Agent infrastructure",
-    "name": "Hosting and deployment",
-    "summary": "Clouds and platforms that run apps and agents.",
+    "group": "智能体基础设施",
+    "name": "托管与部署",
+    "summary": "运行应用与智能体的云平台与托管服务。",
     "phase": "17-infrastructure-and-production"
   },
   {
     "id": "voice-apis",
-    "group": "Voice and media",
-    "name": "Voice and speech APIs",
-    "summary": "Speech recognition and synthesis models and services.",
+    "group": "语音与媒体",
+    "name": "语音与言语 API",
+    "summary": "语音识别与语音合成模型及服务。",
     "phase": "06-speech-and-audio"
   },
   {
     "id": "voice-platforms",
-    "group": "Voice and media",
-    "name": "Voice agent platforms",
-    "summary": "Real-time infrastructure and platforms for agents that talk.",
+    "group": "语音与媒体",
+    "name": "语音智能体平台",
+    "summary": "面向对话型语音智能体的实时基础设施与平台。",
     "phase": "06-speech-and-audio"
   },
   {
     "id": "media",
-    "group": "Voice and media",
-    "name": "Image, video and audio generation",
-    "summary": "Models and tools that generate and edit media.",
+    "group": "语音与媒体",
+    "name": "图像、视频与音频生成",
+    "summary": "生成与编辑多媒体内容的模型及工具。",
     "phase": "08-generative-ai"
   },
   {
     "id": "chat-assistants",
-    "group": "Agent products",
-    "name": "Chat assistants",
-    "summary": "General chat apps that answer, write and search.",
+    "group": "智能体产品",
+    "name": "聊天助手",
+    "summary": "具备问答、写作与搜索能力的通用对话应用。",
     "phase": "14-agent-engineering"
   },
   {
     "id": "lab-assistants",
-    "group": "Agent products",
-    "name": "Agents from big labs",
-    "summary": "Agent products from the large model labs that act on delegated tasks.",
+    "group": "智能体产品",
+    "name": "大厂实验室智能体",
+    "summary": "大型模型实验室推出的、可执行委派任务的智能体产品。",
     "phase": "14-agent-engineering"
   },
   {
     "id": "personal-assistants",
-    "group": "Agent products",
-    "name": "Personal assistants",
-    "summary": "Consumer agents that handle everyday tasks for one person.",
+    "group": "智能体产品",
+    "name": "个人助手",
+    "summary": "为个人用户处理日常任务的消费级智能体。",
     "phase": "14-agent-engineering"
   },
   {
     "id": "work-assistants",
-    "group": "Agent products",
-    "name": "Work and productivity agents",
-    "summary": "Agents that do research, operations and other knowledge work.",
+    "group": "智能体产品",
+    "name": "办公与效率智能体",
+    "summary": "承担研究、运营及其他知识型工作的智能体。",
     "phase": "14-agent-engineering"
   },
   {
     "id": "open-assistants",
-    "group": "Agent products",
-    "name": "Open source assistants",
-    "summary": "Assistants you can read, run and host yourself.",
+    "group": "智能体产品",
+    "name": "开源助手",
+    "summary": "可自行阅读源码、运行并自托管的助手。",
     "phase": "14-agent-engineering"
   },
   {
     "id": "email-calendar-agents",
-    "group": "Agent products",
-    "name": "Email and calendar agents",
-    "summary": "Agents that triage mail and manage schedules.",
+    "group": "智能体产品",
+    "name": "邮件与日程智能体",
+    "summary": "负责分拣邮件与管理日程的智能体。",
     "phase": "14-agent-engineering"
   },
   {
     "id": "finance-agents",
-    "group": "Agent products",
-    "name": "Finance and money agents",
-    "summary": "Agents for budgets, investing and financial research.",
+    "group": "智能体产品",
+    "name": "财务与理财智能体",
+    "summary": "用于预算管理、投资与金融研究的智能体。",
     "phase": "14-agent-engineering"
   },
   {
     "id": "shopping-agents",
-    "group": "Agent products",
-    "name": "Shopping agents",
-    "summary": "Agents that find and buy products.",
+    "group": "智能体产品",
+    "name": "购物智能体",
+    "summary": "帮助搜寻并购买商品的智能体。",
     "phase": "14-agent-engineering"
   },
   {
     "id": "travel-agents",
-    "group": "Agent products",
-    "name": "Travel agents",
-    "summary": "Agents that plan and book trips.",
+    "group": "智能体产品",
+    "name": "出行智能体",
+    "summary": "协助规划与预订行程的智能体。",
     "phase": "14-agent-engineering"
   },
   {
     "id": "home-health-agents",
-    "group": "Agent products",
-    "name": "Home, family and health agents",
-    "summary": "Agents for households, families and personal health.",
+    "group": "智能体产品",
+    "name": "家庭与健康智能体",
+    "summary": "面向家庭事务、亲子照护与个人健康的智能体。",
     "phase": "14-agent-engineering"
   },
   {
     "id": "group-chat-agents",
-    "group": "Agent products",
-    "name": "Group chat agents",
-    "summary": "Agents that take part in shared conversations.",
+    "group": "智能体产品",
+    "name": "群聊智能体",
+    "summary": "参与多人共享对话的智能体。",
     "phase": "16-multi-agent-and-swarms"
   },
   {
     "id": "voice-agents",
-    "group": "Agent products",
-    "name": "Voice and phone agents",
-    "summary": "Agents you talk to, or that make calls for you.",
+    "group": "智能体产品",
+    "name": "语音与电话智能体",
+    "summary": "可与之语音对话或代你拨打电话的智能体。",
     "phase": "14-agent-engineering"
   }
 ]

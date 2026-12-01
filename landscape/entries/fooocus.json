@@ -2,7 +2,7 @@
   "name": "Fooocus",
   "url": "https://github.com/lllyasviel/Fooocus",
   "category": "media",
-  "description": "Image generation software focused on prompting.",
+  "description": "专注于提示词体验的开源图像生成软件。",
   "open_source": true,
   "repo": "https://github.com/lllyasviel/Fooocus",
   "logo": "fooocus.png"

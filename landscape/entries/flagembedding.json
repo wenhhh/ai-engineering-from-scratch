@@ -2,7 +2,7 @@
   "name": "FlagEmbedding",
   "url": "https://bge-model.com",
   "category": "embeddings",
-  "description": "BGE embedding and rerank models.",
+  "description": "BGE 系列文本嵌入与重排模型开源项目。",
   "open_source": true,
   "repo": "https://github.com/FlagOpen/FlagEmbedding",
   "logo": "flagembedding.png"

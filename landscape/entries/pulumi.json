@@ -2,7 +2,7 @@
   "name": "Pulumi",
   "url": "https://pulumi.com",
   "category": "hosting",
-  "description": "Infrastructure as code in general languages.",
+  "description": "支持通用编程语言的基础设施即代码工具。",
   "open_source": true,
   "repo": "https://github.com/pulumi/pulumi",
   "logo": "pulumi.png"

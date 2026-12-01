@@ -2,7 +2,7 @@
   "name": "testRigor",
   "url": "https://testrigor.com",
   "category": "review",
-  "description": "Tests written in plain English.",
+  "description": "支持用自然语言编写测试用例的自动化测试平台。",
   "open_source": false,
   "logo": "testrigor.png"
 }

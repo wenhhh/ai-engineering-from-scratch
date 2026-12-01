@@ -5,7 +5,7 @@
   "also": [
     "harnesses"
   ],
-  "description": "Code editor with built-in model chat, completion and coding agents.",
+  "description": "内置模型对话、代码补全与编程智能体的代码编辑器。",
   "open_source": false,
   "logo": "cursor.png"
 }

@@ -5,7 +5,7 @@
   "also": [
     "harnesses"
   ],
-  "description": "Pair programming with language models in the terminal.",
+  "description": "在终端中与语言模型结对编程的工具。",
   "open_source": true,
   "repo": "https://github.com/Aider-AI/aider",
   "logo": "aider.png"

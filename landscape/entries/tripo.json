@@ -2,7 +2,7 @@
   "name": "Tripo",
   "url": "https://tripo3d.ai",
   "category": "media",
-  "description": "3D model generation.",
+  "description": "3D 模型生成工具。",
   "open_source": false,
   "logo": "tripo.png"
 }

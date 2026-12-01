@@ -2,7 +2,7 @@
   "name": "Laminar",
   "url": "https://laminar.sh",
   "category": "evaluation",
-  "description": "Tracing and evaluation for agents.",
+  "description": "智能体的链路追踪与评估平台。",
   "open_source": true,
   "repo": "https://github.com/lmnr-ai/lmnr",
   "logo": "laminar.png"

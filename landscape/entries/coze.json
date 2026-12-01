@@ -2,7 +2,7 @@
   "name": "Coze",
   "url": "https://coze.com",
   "category": "agent-platforms",
-  "description": "Platform for building and publishing AI bots.",
+  "description": "用于构建和发布 AI 机器人的开发平台。",
   "open_source": false,
   "logo": "coze.png"
 }

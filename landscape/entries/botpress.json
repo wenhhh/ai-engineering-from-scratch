@@ -2,7 +2,7 @@
   "name": "Botpress",
   "url": "https://botpress.com",
   "category": "agent-platforms",
-  "description": "Platform for building conversational agents.",
+  "description": "用于构建对话式智能体的平台。",
   "open_source": false,
   "logo": "botpress.png"
 }

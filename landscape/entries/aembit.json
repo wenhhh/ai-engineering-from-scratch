@@ -2,7 +2,7 @@
   "name": "Aembit",
   "url": "https://aembit.io",
   "category": "identity",
-  "description": "Identity and access for workloads and agents.",
+  "description": "面向工作负载与智能体的身份认证及访问控制平台。",
   "open_source": false,
   "logo": "aembit.png"
 }

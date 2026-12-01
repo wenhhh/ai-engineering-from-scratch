@@ -2,7 +2,7 @@
   "name": "Phonic",
   "url": "https://phonic.co",
   "category": "voice-platforms",
-  "description": "Speech-to-speech models for voice agents.",
+  "description": "面向语音智能体的语音到语音模型。",
   "open_source": false,
   "logo": "phonic.png"
 }

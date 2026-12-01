@@ -2,7 +2,7 @@
   "name": "llama.cpp",
   "url": "https://github.com/ggml-org/llama.cpp",
   "category": "inference",
-  "description": "C++ inference for language models on consumer hardware.",
+  "description": "可在消费级硬件上运行语言模型的 C++ 推理引擎。",
   "open_source": true,
   "repo": "https://github.com/ggml-org/llama.cpp",
   "logo": "llama-cpp.png"

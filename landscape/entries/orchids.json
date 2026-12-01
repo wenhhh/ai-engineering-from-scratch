@@ -2,7 +2,7 @@
   "name": "Orchids",
   "url": "https://orchids.app",
   "category": "builders",
-  "description": "Builds full-stack apps from prompts.",
+  "description": "根据提示词构建全栈应用的开发平台。",
   "open_source": false,
   "logo": "orchids.png"
 }

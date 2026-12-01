@@ -2,7 +2,7 @@
   "name": "CoreWeave",
   "url": "https://coreweave.com",
   "category": "gpu-clouds",
-  "description": "Cloud built for GPU workloads at large scale.",
+  "description": "专为大规模 GPU 工作负载打造的云平台。",
   "open_source": false,
   "logo": "coreweave.png"
 }

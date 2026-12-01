@@ -2,7 +2,7 @@
   "name": "Distilabel",
   "url": "https://distilabel.argilla.io",
   "category": "data",
-  "description": "Framework for synthetic data and AI feedback.",
+  "description": "用于生成合成数据与 AI 反馈的开源框架。",
   "open_source": true,
   "repo": "https://github.com/argilla-io/distilabel",
   "logo": "distilabel.png"

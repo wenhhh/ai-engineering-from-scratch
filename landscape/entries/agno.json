@@ -2,7 +2,7 @@
   "name": "Agno",
   "url": "https://agno.com",
   "category": "agents",
-  "description": "Framework and runtime for multi-agent systems.",
+  "description": "用于构建和运行多智能体系统的框架与运行时。",
   "open_source": true,
   "repo": "https://github.com/agno-agi/agno",
   "logo": "agno.png"

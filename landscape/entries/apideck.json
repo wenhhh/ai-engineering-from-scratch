@@ -2,7 +2,7 @@
   "name": "Apideck",
   "url": "https://apideck.com",
   "category": "connectors",
-  "description": "Unified APIs for business software.",
+  "description": "面向企业软件的统一 API 平台。",
   "open_source": false,
   "logo": "apideck.png"
 }

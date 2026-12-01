@@ -2,7 +2,7 @@
   "name": "Modal",
   "url": "https://modal.com",
   "category": "sandboxes",
-  "description": "Serverless cloud for running code, GPUs and sandboxes from Python.",
+  "description": "可通过 Python 运行代码、GPU 与沙箱的无服务器云平台。",
   "open_source": false,
   "logo": "modal.png"
 }

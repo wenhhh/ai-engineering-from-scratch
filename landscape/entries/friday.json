@@ -2,7 +2,7 @@
   "name": "Friday",
   "url": "https://askfriday.io/",
   "category": "work-assistants",
-  "description": "Autonomous workspace agent that picks up research, analysis and first drafts.",
+  "description": "可自主承接调研、分析与初稿撰写的工作区智能体。",
   "open_source": false,
   "logo": "friday.png"
 }

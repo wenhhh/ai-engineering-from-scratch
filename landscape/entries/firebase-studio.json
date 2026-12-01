@@ -2,7 +2,7 @@
   "name": "Firebase Studio",
   "url": "https://firebase.studio",
   "category": "builders",
-  "description": "Browser workspace for building apps with agents.",
+  "description": "在浏览器中使用智能体构建应用的云端工作区。",
   "open_source": false,
   "logo": "firebase-studio.png"
 }

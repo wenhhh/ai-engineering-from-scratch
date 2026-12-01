@@ -2,7 +2,7 @@
   "name": "Stainless",
   "url": "https://stainless.com",
   "category": "connectors",
-  "description": "Generates SDKs and MCP servers from an API spec.",
+  "description": "根据 API 规范生成 SDK 与 MCP 服务器的平台。",
   "open_source": false,
   "logo": "stainless.png"
 }

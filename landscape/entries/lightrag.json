@@ -2,7 +2,7 @@
   "name": "LightRAG",
   "url": "https://github.com/HKUDS/LightRAG",
   "category": "rag",
-  "description": "Retrieval that uses a knowledge graph.",
+  "description": "基于知识图谱的检索方案。",
   "open_source": true,
   "repo": "https://github.com/HKUDS/LightRAG",
   "logo": "lightrag.png"

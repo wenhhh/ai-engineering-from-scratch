@@ -2,7 +2,7 @@
   "name": "Ecomerate",
   "url": "https://ecomerate.com/",
   "category": "finance-agents",
-  "description": "AI stock-research analyst you text via iMessage.",
+  "description": "可通过 iMessage 短信交流的 AI 股票研究分析师。",
   "open_source": false,
   "x": "ecomerateHQ",
   "logo": "ecomerate.png"

@@ -2,7 +2,7 @@
   "name": "GitHub Copilot",
   "url": "https://github.com/features/copilot",
   "category": "coding",
-  "description": "Code completion, chat and coding agents inside editors and GitHub.",
+  "description": "集成于编辑器与 GitHub 中的代码补全、对话与编程智能体。",
   "open_source": false,
   "logo": "github-copilot.svg"
 }

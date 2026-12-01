@@ -2,7 +2,7 @@
   "name": "Argilla",
   "url": "https://argilla.io",
   "category": "data",
-  "description": "Tool for building and reviewing datasets with humans.",
+  "description": "支持人工参与的数据集构建与审阅工具。",
   "open_source": true,
   "repo": "https://github.com/argilla-io/argilla",
   "logo": "argilla.png"

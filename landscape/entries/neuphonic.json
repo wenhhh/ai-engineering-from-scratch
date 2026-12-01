@@ -2,7 +2,7 @@
   "name": "Neuphonic",
   "url": "https://neuphonic.com",
   "category": "voice-apis",
-  "description": "Low-latency speech synthesis for agents.",
+  "description": "面向智能体的低延迟语音合成服务。",
   "open_source": false,
   "logo": "neuphonic.png"
 }

@@ -2,7 +2,7 @@
   "name": "Lovable",
   "url": "https://lovable.dev",
   "category": "builders",
-  "description": "Builds web apps from chat prompts.",
+  "description": "通过对话提示词构建 Web 应用的平台。",
   "open_source": false,
   "logo": "lovable.png"
 }

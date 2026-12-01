@@ -2,7 +2,7 @@
   "name": "Lyzr",
   "url": "https://lyzr.ai",
   "category": "agent-platforms",
-  "description": "Platform for building enterprise agents.",
+  "description": "企业级智能体构建平台。",
   "open_source": false,
   "logo": "lyzr.png"
 }

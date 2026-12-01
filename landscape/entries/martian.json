@@ -2,7 +2,7 @@
   "name": "Martian",
   "url": "https://withmartian.com",
   "category": "gateways",
-  "description": "Model router that selects a model for each request.",
+  "description": "为每次请求动态选择合适模型的路由器。",
   "open_source": false,
   "logo": "martian.png"
 }

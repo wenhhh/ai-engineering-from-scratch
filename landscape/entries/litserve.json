@@ -2,7 +2,7 @@
   "name": "LitServe",
   "url": "https://lightning.ai/litserve",
   "category": "inference",
-  "description": "Serving engine for models built on FastAPI.",
+  "description": "基于 FastAPI 构建的模型推理服务引擎。",
   "open_source": true,
   "repo": "https://github.com/Lightning-AI/LitServe",
   "logo": "litserve.png"

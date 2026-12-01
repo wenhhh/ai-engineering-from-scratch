@@ -2,7 +2,7 @@
   "name": "Monid",
   "url": "https://monid.ai/",
   "category": "connectors",
-  "description": "An agent skill for accessing tools and APIs.",
+  "description": "用于访问工具与 API 的智能体技能。",
   "open_source": false,
   "x": "monidhq",
   "logo": "monid.png"

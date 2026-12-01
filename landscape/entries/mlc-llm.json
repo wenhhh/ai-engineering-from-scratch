@@ -2,7 +2,7 @@
   "name": "MLC LLM",
   "url": "https://llm.mlc.ai",
   "category": "inference",
-  "description": "Compiler and runtime that deploys models to many devices.",
+  "description": "将模型编译并部署到多种设备的运行时框架。",
   "open_source": true,
   "repo": "https://github.com/mlc-ai/mlc-llm",
   "logo": "mlc-llm.png"

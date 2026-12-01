@@ -2,7 +2,7 @@
   "name": "Inkbox",
   "url": "https://inkbox.ai/",
   "category": "computers",
-  "description": "A computer for your agents, with email, phone, iMessage and WhatsApp.",
+  "description": "为智能体配备的专属计算机环境，内置邮箱、电话、iMessage 和 WhatsApp 能力。",
   "open_source": false,
   "x": "inkbox_ai",
   "logo": "inkbox.png"

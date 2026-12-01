@@ -2,7 +2,7 @@
   "name": "Skydive",
   "url": "https://www.skydive.com/",
   "category": "work-assistants",
-  "description": "Cloud agents you talk to in Slack, email or iMessage.",
+  "description": "可在 Slack、电子邮件或 iMessage 中对话的云端智能体。",
   "open_source": false,
   "x": "getskydive",
   "logo": "skydive.png"

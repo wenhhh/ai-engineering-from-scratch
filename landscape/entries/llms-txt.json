@@ -2,7 +2,7 @@
   "name": "llms.txt",
   "url": "https://llmstxt.org",
   "category": "protocols",
-  "description": "Proposed file that tells models how to read a website.",
+  "description": "用于向模型说明如何读取网站的提议文件规范。",
   "open_source": true,
   "repo": "https://github.com/AnswerDotAI/llms-txt",
   "logo": "llms-txt.png"

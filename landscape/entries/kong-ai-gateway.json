@@ -2,7 +2,7 @@
   "name": "Kong AI Gateway",
   "url": "https://konghq.com",
   "category": "gateways",
-  "description": "API gateway with plugins for model traffic.",
+  "description": "内置模型流量管理插件的 API 网关。",
   "open_source": false,
   "logo": "kong-ai-gateway.png"
 }

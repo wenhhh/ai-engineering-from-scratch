@@ -2,7 +2,7 @@
   "name": "Hark",
   "url": "https://hark.com/",
   "category": "personal-assistants",
-  "description": "A personal AI assistant for delegated tasks.",
+  "description": "用于处理委派任务的个人 AI 助手。",
   "open_source": false,
   "x": "hark_labs",
   "logo": "hark.png"

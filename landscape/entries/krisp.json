@@ -2,7 +2,7 @@
   "name": "Krisp",
   "url": "https://krisp.ai",
   "category": "voice-platforms",
-  "description": "Noise removal and turn-taking for voice AI.",
+  "description": "面向语音 AI 的降噪与轮次检测工具。",
   "open_source": false,
   "logo": "krisp.png"
 }

@@ -2,7 +2,7 @@
   "name": "AutoGPT",
   "url": "https://agpt.co/",
   "category": "open-assistants",
-  "description": "An open-source platform for building and running agents.",
+  "description": "用于构建和运行智能体的开源平台。",
   "open_source": true,
   "repo": "https://github.com/Significant-Gravitas/AutoGPT",
   "x": "Auto_GPT",

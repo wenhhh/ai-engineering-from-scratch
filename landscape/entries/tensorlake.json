@@ -2,7 +2,7 @@
   "name": "Tensorlake",
   "url": "https://tensorlake.ai/",
   "category": "sandboxes",
-  "description": "Sandboxes for AI agents.",
+  "description": "面向 AI 智能体的沙箱环境。",
   "open_source": false,
   "x": "tensorlake",
   "logo": "tensorlake.png"

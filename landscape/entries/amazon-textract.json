@@ -2,7 +2,7 @@
   "name": "Amazon Textract",
   "url": "https://aws.amazon.com/textract",
   "category": "docs",
-  "description": "Text and table extraction from documents on AWS.",
+  "description": "AWS 上从文档中提取文本与表格的服务。",
   "open_source": false,
   "logo": "amazon-textract.png"
 }
