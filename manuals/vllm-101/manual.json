@@ -1,9 +1,9 @@
 {
   "id": "vllm-101",
   "title": "vLLM 101",
-  "subtitle": "Serve, size, tune, and debug open models with vLLM, with measured answers for each decision",
-  "summary": "How to install vLLM, fit a model on your GPU, tune it for your traffic, and fix it from a symptom. Measured on an NVIDIA L4 and a DGX Spark with vLLM 0.31.0.",
-  "audience": "You have called a model through an API and now you want to serve an open model yourself. You know what a token and a GPU are. You want to know which settings matter before you pay for them.",
+  "subtitle": "使用 vLLM 部署、规划、调优与排查开源模型，每项决策均有实测数据支撑",
+  "summary": "介绍如何安装 vLLM、在 GPU 上适配模型、针对业务流量调优并依据症状排查故障。基于 vLLM 0.31.0 在 NVIDIA L4 与 DGX Spark 上实测。",
+  "audience": "你曾通过 API 调用过模型，现在希望亲自部署和提供开源模型服务。你了解 token 和 GPU 的基本概念，希望在为集群付费前先搞清哪些配置参数真正关键。",
   "edition": "2026.10",
   "status": "ready",
   "pin": {
@@ -15,93 +15,93 @@
     "verified": "2026-10-22"
   },
   "outcomes": [
-    "Install vLLM, serve a model, and read the startup lines that size the server.",
-    "Predict how many users fit on your GPU, and fix an out-of-memory failure at startup.",
-    "Pick the one or two flags that matter for your traffic, and leave the rest at the default.",
-    "Decide from a measurement when speculative decoding, FP8, or a compile level pays.",
-    "Debug a slow or broken server from the symptom you see."
+    "安装 vLLM、启动模型服务，并读懂决定服务容量的启动日志行。",
+    "预估 GPU 能同时服务多少并发用户，并解决启动时的显存溢出报错。",
+    "选出对自身流量真正起作用的一两个参数标志，其余保持默认。",
+    "依据实测数据判断何时开启投机解码、FP8 或特定编译级别才划算。",
+    "根据观察到的现象定位并修复变慢或异常的服务。"
   ],
   "palette": [
     {
       "hue": "blue",
-      "meaning": "the vLLM server: the API server process and the engine core"
+      "meaning": "vLLM 服务端：API 服务器进程与引擎核心"
     },
     {
       "hue": "violet",
-      "meaning": "the model and its forward pass: kernels, attention backends, CUDA graphs"
+      "meaning": "模型与前向传播：计算核、注意力后端与 CUDA 图"
     },
     {
       "hue": "green",
-      "meaning": "the KV cache: blocks, the block pool, cached prefixes"
+      "meaning": "KV 缓存：内存块、块池与缓存前缀"
     },
     {
       "hue": "plum",
-      "meaning": "model compute: prefill and decode steps"
+      "meaning": "模型计算：Prefill（预填充）与 Decode（解码）步"
     },
     {
       "hue": "olive",
-      "meaning": "the client and the network: HTTP, the OpenAI API, the benchmark client"
+      "meaning": "客户端与网络：HTTP、OpenAI API 与压测客户端"
     },
     {
       "hue": "indigo",
-      "meaning": "streams and messages between processes, and streamed tokens"
+      "meaning": "进程间的数据流与消息，以及流式输出的 token"
     },
     {
       "hue": "amber",
-      "meaning": "lifecycle: request states and scheduler steps"
+      "meaning": "生命周期：请求状态与调度器步"
     },
     {
       "hue": "teal",
-      "meaning": "durable state: weights on disk, host memory, offloaded KV"
+      "meaning": "持久化状态：磁盘权重、主机内存与卸载的 KV"
     },
     {
       "hue": "rose",
-      "meaning": "failure: out of memory, preemption, aborts, crashes"
+      "meaning": "故障：显存溢出、抢占、中止与崩溃"
     },
     {
       "hue": "grey",
-      "meaning": "outside vLLM: the operating system, other programs, the GPU driver"
+      "meaning": "vLLM 外部组件：操作系统、其他进程与 GPU 驱动"
     }
   ],
   "sources": [
     {
-      "name": "vLLM source at the release tag",
+      "name": "发布标签对应的 vLLM 源码",
       "path": "v0.31.0 (db9527a4)",
-      "usedFor": "every default and mechanism in Part 8 and the reference"
+      "usedFor": "第 8 部分和参考手册中的所有默认行为与内部机制"
     },
     {
-      "name": "Recorded runs",
+      "name": "实测运行记录",
       "path": "capture/gpu/ (NVIDIA L4 with Qwen3-8B, DGX Spark GB10 with Qwen3-30B-A3B, vLLM 0.31.0)",
-      "usedFor": "every listing and every number marked as measured"
+      "usedFor": "所有代码清单与标注为实测的数据"
     },
     {
-      "name": "vLLM documentation at the tag",
+      "name": "对应标签版本的 vLLM 文档",
       "path": "docs/ at v0.31.0",
-      "usedFor": "install paths and documented behaviour, checked against the code"
+      "usedFor": "安装路径与文档记载的行为特性（均已对照源码核实）"
     },
     {
-      "name": "vLLM GitHub issues and pull requests",
+      "name": "vLLM GitHub 议题与拉取请求",
       "path": "github.com/vllm-project/vllm",
-      "usedFor": "incidents and the history of each feature"
+      "usedFor": "故障案例与各项特性的演进历史"
     },
     {
-      "name": "Papers",
+      "name": "学术论文",
       "path": "the PagedAttention paper (SOSP 2023)",
-      "usedFor": "the original design of the block pool"
+      "usedFor": "块池（Block pool）的原始架构设计"
     }
   ],
   "front": "front.md",
   "plate": {
     "figure": "plate-vllm-request",
-    "title": "One block pool on one L4",
-    "caption": "The Scheduler fills one step under a 2,048-token budget. The block table maps each request to blocks that are not all next to each other. On our L4 the pool held 1,506 blocks of 16 tokens. From capture/gpu/summary/l4.json and capture/gpu/out-l4/server-h2h-prefix-vllm.log."
+    "title": "单张 L4 上的单个块池",
+    "caption": "调度器在 2,048 个 token 的预算下填充单步执行。块表将每个请求映射到不必连续的内存块。在我们的 L4 上，该块池共容纳 1,506 个 16-token 块。来源：capture/gpu/summary/l4.json 与 capture/gpu/out-l4/server-h2h-prefix-vllm.log。"
   },
   "parts": [
     {
       "number": 1,
-      "title": "Start",
-      "thesis": "You can serve a model with vLLM and prove it works before you change a single setting.",
-      "summary": "Install vLLM, serve a first model, check its health, name the numbers that judge a server, and set the common server options.",
+      "title": "快速起步",
+      "thesis": "在调整任何配置前，你就能先用 vLLM 启动模型服务并验证其正常工作。",
+      "summary": "安装 vLLM、部署首个模型、检查健康状态、认识衡量服务性能的四个指标并设置通用服务选项。",
       "accent": "blue",
       "sections": [
         {
@@ -124,9 +124,9 @@
     },
     {
       "number": 2,
-      "title": "Size It",
-      "thesis": "The KV cache decides how many users fit, so count it before you pick a GPU or a flag.",
-      "summary": "Memory per token, out-of-memory fixes, unified memory on a DGX Spark, FP8 for the KV cache and the weights, and long contexts.",
+      "title": "容量规划",
+      "thesis": "KV 缓存决定了能容纳多少并发用户，因此在选择 GPU 或参数标志前务必先算清显存账。",
+      "summary": "单 token 显存占用、启动期 OOM 排障、DGX Spark 统一内存估算、FP8 KV 缓存与权重，以及长上下文服务。",
       "accent": "green",
       "sections": [
         {
@@ -157,9 +157,9 @@
     },
     {
       "number": 3,
-      "title": "Tune for Your Traffic",
-      "thesis": "Each kind of traffic needs a different one or two flags, and most defaults are already right.",
-      "summary": "Recipes for chat, RAG and agents, long documents, long sessions, JSON, batch jobs, multi-LoRA, reproducible outputs, RL rollouts, and reasoning models.",
+      "title": "按流量类型调优",
+      "thesis": "每种业务流量只需调整一两个关键参数，绝大多数选项保持默认即已最优。",
+      "summary": "面向对话、RAG 与智能体、长文档、长会话、JSON、批处理、多 LoRA、可复现输出、RL rollout 及推理模型的调优配方。",
       "accent": "amber",
       "sections": [
         {
@@ -206,9 +206,9 @@
     },
     {
       "number": 4,
-      "title": "Speed Features",
-      "thesis": "A speed feature pays only for some traffic, so decide from a measurement on your own load.",
-      "summary": "Speculative decoding, CUDA graphs and compile levels, async scheduling, and the attention backend.",
+      "title": "加速特性",
+      "thesis": "加速特性只对特定流量模式有效，因此必须根据自身负载的实测结果来做决定。",
+      "summary": "投机解码、CUDA 图与编译级别、异步调度以及注意力后端选择。",
       "accent": "violet",
       "sections": [
         {
@@ -235,9 +235,9 @@
     },
     {
       "number": 5,
-      "title": "Measure",
-      "thesis": "A benchmark tells you something only when it matches your traffic and records its conditions.",
-      "summary": "Benchmark your own server, watch it in production, and decide between vLLM and SGLang for one workload.",
+      "title": "性能评估",
+      "thesis": "只有当基准测试贴合你的真实流量且完整记录了运行条件时，测试结果才有参考价值。",
+      "summary": "压测自己的服务、生产环境观测以及针对单类负载在 vLLM 与 SGLang 之间做选型。",
       "accent": "olive",
       "sections": [
         {
@@ -256,9 +256,9 @@
     },
     {
       "number": 6,
-      "title": "Scale Out",
-      "thesis": "Add GPUs only after one GPU is tuned, and pick the layout from the shape of the work.",
-      "summary": "Tensor, pipeline, and data parallelism, expert parallelism, prefill and decode on separate servers, Kubernetes, and other accelerators.",
+      "title": "多卡与分布式扩展",
+      "thesis": "先调优单卡再考虑增加 GPU，并根据计算负载的形态选择合适的并行拓扑。",
+      "summary": "张量并行、流水线并行与数据并行、专家并行、PD 分离部署、Kubernetes 编排及其他加速卡支持。",
       "accent": "indigo",
       "sections": [
         {
@@ -285,9 +285,9 @@
     },
     {
       "number": 7,
-      "title": "Operate and Debug",
-      "thesis": "Start from the symptom you see, read one log line or metric, and change one setting.",
-      "summary": "Troubleshooting by symptom, and running vLLM in production.",
+      "title": "运维与排障",
+      "thesis": "从观察到的症状入手，定位一条日志行或一个指标，每次只改一个配置项。",
+      "summary": "按症状排查故障，以及在生产环境中稳定运行 vLLM。",
       "accent": "rose",
       "sections": [
         {
@@ -302,9 +302,9 @@
     },
     {
       "number": 8,
-      "title": "How vLLM Works",
-      "thesis": "The internals explain the defaults, and you can read this part when a default surprises you.",
-      "summary": "Processes, the scheduler, the KV block pool, attention backends, the model runner, compile and graphs, speculation, KV connectors, and history.",
+      "title": "vLLM 内部原理",
+      "thesis": "内部架构解释了各项默认设置的由来，当某个默认行为令你意外时可以翻阅本部分。",
+      "summary": "进程模型、调度器、KV 块池、注意力后端、Model Runner、编译与图捕获、投机解码、KV 连接器与演进历史。",
       "accent": "plum",
       "sections": [
         {
@@ -347,8 +347,8 @@
     }
   ],
   "reference": {
-    "title": "Reference",
-    "thesis": "Look up a flag, a metric, an incident, a version pin, or a figure here.",
+    "title": "参考手册",
+    "thesis": "在此查阅参数标志、指标、事故索引、版本锁定信息或插图索引。",
     "accent": "grey",
     "sections": [
       {

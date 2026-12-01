@@ -1,14 +1,14 @@
 {
   "id": "miles-101",
   "title": "Miles 101",
-  "subtitle": "Reinforcement learning on language models with Miles, from one GPU to a run you can trust",
-  "summary": "How to run GRPO with Miles on one GPU, choose a model that fits, and check that the run is correct. Every measured line comes from recorded runs on a DGX Spark.",
+  "subtitle": "使用 Miles 进行语言模型强化学习：从单卡 GPU 起步到可信赖的训练运行",
+  "summary": "介绍如何在单张 GPU 上使用 Miles 运行 GRPO、选择容量适配的模型并验证训练结果的正确性。所有实测数据均来自 DGX Spark 上的真实运行记录。",
   "plate": {
     "figure": "plate-miles-loop",
-    "title": "One GRPO step on one GB10",
-    "caption": "The SGLang engine and the FSDP trainer take turns on the Blackwell GPU. The one that waits stays parked in the same 128 GB pool. Medians of 48 steps on one GB10, from a run made before we added the heat guard."
+    "title": "单张 GB10 上的单步 GRPO",
+    "caption": "SGLang 引擎与 FSDP 训练器在 Blackwell GPU 上交替运行，等待方驻留在同一 128 GB 内存池中。数据为添加温控守护前单张 GB10 上 48 步运行的中位数。"
   },
-  "audience": "You can serve a model and you know what a reward is. You want to train a model with reinforcement learning, and you want to know which settings matter before you rent a cluster.",
+  "audience": "你已经了解如何部署模型推理服务，也理解什么是奖励（Reward）。你希望使用强化学习训练模型，并在租用集群之前弄清哪些配置参数真正关键。",
   "edition": "2026.10",
   "status": "ready",
   "pin": {
@@ -20,62 +20,62 @@
     "verified": "2026-10-22"
   },
   "outcomes": [
-    "Run GRPO on one GPU with the radixark/miles image and read the first ten steps.",
-    "Stop a run that keeps going after its rollout engine died.",
-    "Pick a model size that fits training and rollout on one GPU.",
-    "Check that a run is correct, and not only that it runs.",
-    "Find the cause of a failed run from its first symptom."
+    "使用 radixark/miles 镜像在单张 GPU 上运行 GRPO 并读懂前十步日志。",
+    "在 rollout 引擎崩溃后及时中止空转的训练任务。",
+    "选择能在单张 GPU 上同时容纳训练与 rollout 的模型规模。",
+    "验证训练结果是否真正正确，而不仅仅是任务跑通。",
+    "根据首发症状定位失败训练任务的根本原因。"
   ],
   "palette": [
     {
       "hue": "blue",
-      "meaning": "the trainer: the FSDP actor, its weights, and its optimizer"
+      "meaning": "训练器：FSDP actor、模型权重与优化器"
     },
     {
       "hue": "violet",
-      "meaning": "the rollout engine: the SGLang server that generates samples"
+      "meaning": "rollout 引擎：负责生成样本的 SGLang 服务器"
     },
     {
       "hue": "green",
-      "meaning": "data and rewards: prompts, samples, groups, and scores"
+      "meaning": "数据与奖励：提示词、生成样本、分组与分数"
     },
     {
       "hue": "amber",
-      "meaning": "lifecycle: steps, phases, and weight versions"
+      "meaning": "生命周期：训练步、阶段与权重版本"
     },
     {
       "hue": "teal",
-      "meaning": "durable state: checkpoints, logs, and the summary files"
+      "meaning": "持久化状态：检查点、日志与汇总文件"
     },
     {
       "hue": "rose",
-      "meaning": "failure: a dead engine, an out-of-memory kill, a crash"
+      "meaning": "故障：引擎进程死亡、内存溢出强杀、崩溃"
     },
     {
       "hue": "grey",
-      "meaning": "outside Miles: the host, Docker, and Ray"
+      "meaning": "Miles 外部组件：宿主机、Docker 与 Ray"
     }
   ],
   "sources": [
     {
-      "name": "Miles source in the image",
+      "name": "镜像中的 Miles 源码",
       "path": "radixark/miles:latest, Miles main 08752a12",
-      "usedFor": "every flag and every default that a page names"
+      "usedFor": "正文中提及的每个参数标志及其默认值"
     },
     {
-      "name": "Recorded runs",
+      "name": "实测运行记录",
       "path": "capture/gpu/",
-      "usedFor": "every listing and every number marked as measured"
+      "usedFor": "所有代码清单与标注为实测的数据"
     },
     {
-      "name": "Miles issues and pull requests",
+      "name": "Miles GitHub 议题与拉取请求",
       "path": "github.com/radixark/miles",
-      "usedFor": "the incidents in the troubleshooting part"
+      "usedFor": "故障排查章节中的真实事故案例"
     },
     {
-      "name": "Miles documentation and release notes",
+      "name": "Miles 文档与发布说明",
       "path": "github.com/radixark/miles/tree/main/docs",
-      "usedFor": "documented behaviour, checked against the code"
+      "usedFor": "文档记录的行为特性（均已对照源码核实）"
     }
   ],
   "quoteSources": {
@@ -98,9 +98,9 @@
   "parts": [
     {
       "number": 1,
-      "title": "Start",
-      "thesis": "One GRPO step on your own GPU, a watchdog that stops a dead run, and the ten steps that tell you the run is healthy.",
-      "summary": "Install, run, guard, and read a first run.",
+      "title": "快速起步",
+      "thesis": "在单张 GPU 上跑通一个 GRPO 训练步，配好自动中止死任务的守护脚本，并学会看懂健康运行的前十步。",
+      "summary": "环境部署、首次运行、异常守护以及读懂首个训练任务。",
       "accent": "blue",
       "sections": [
         {
@@ -119,9 +119,9 @@
     },
     {
       "number": 2,
-      "title": "Size it",
-      "thesis": "Training and rollout share one GPU, so the model you can train is the model whose two copies fit together.",
-      "summary": "Model size, offload choices, Ray on unified memory, and the cost of a weight update.",
+      "title": "容量规划",
+      "thesis": "训练与 rollout 共享同一张 GPU，因此你能够训练的模型上限取决于两份副本能否同时装下。",
+      "summary": "模型规模选择、卸载策略、统一内存上的 Ray 行为以及权重更新开销。",
       "accent": "violet",
       "sections": [
         {
@@ -144,9 +144,9 @@
     },
     {
       "number": 3,
-      "title": "Recipes",
-      "thesis": "Each recipe gives the flags to set, the flags to leave alone, and the metric that proves the run works.",
-      "summary": "Math, DAPO, agents, MoE, and custom rewards.",
+      "title": "任务配方",
+      "thesis": "每套配方都明确给出必设参数、保持默认的参数，以及证明训练有效的关键指标。",
+      "summary": "数学推理、DAPO 过滤、智能体、MoE 模型与自定义奖励。",
       "accent": "green",
       "sections": [
         {
@@ -173,9 +173,9 @@
     },
     {
       "number": 4,
-      "title": "Speed and stability",
-      "thesis": "Every speed or stability feature has a cost, and each page says when the cost is worth it.",
-      "summary": "Async, partial rollout, FP8 rollout, replay, determinism, and true on-policy.",
+      "title": "速度与稳定性",
+      "thesis": "每项加速或稳定特性都有其代价，本部分每节都会说明这笔代价何时值得付出。",
+      "summary": "异步运行、部分 rollout、FP8 rollout、重放、确定性推理与严格同策略。",
       "accent": "plum",
       "sections": [
         {
@@ -206,9 +206,9 @@
     },
     {
       "number": 5,
-      "title": "Check your run",
-      "thesis": "A run can finish every step and still train the wrong thing, so check the signals before you trust the reward.",
-      "summary": "The signals, the step-0 checks, and seed spread.",
+      "title": "运行核验",
+      "thesis": "训练任务即使跑完了每一步也可能学偏方向，因此在采信奖励曲线前必须先核对关键信号。",
+      "summary": "关键监控信号、第 0 步校验与随机种子波动范围。",
       "accent": "amber",
       "sections": [
         {
@@ -227,9 +227,9 @@
     },
     {
       "number": 6,
-      "title": "Scale out",
-      "thesis": "Miles is built for many GPUs, and this part says which choices you make there and which we could not measure on one GPU.",
-      "summary": "Placement, evaluation, failures, and images.",
+      "title": "多卡扩展",
+      "thesis": "Miles 原生面向多 GPU 集群设计，本部分说明多卡场景下的关键决策，并标明哪些指标无法在单卡上实测。",
+      "summary": "节点放置、独立评估集群、容错恢复与镜像选择。",
       "accent": "indigo",
       "sections": [
         {
@@ -252,9 +252,9 @@
     },
     {
       "number": 7,
-      "title": "Debug",
-      "thesis": "Start from the symptom you see, and each entry gives the cause, the check, and the fix.",
-      "summary": "Troubleshooting by symptom, and records that make runs comparable.",
+      "title": "故障排查",
+      "thesis": "从你观察到的现象出发，每个条目都会给出原因、核查方式与修复手段。",
+      "summary": "按症状排查问题，以及让不同运行之间具有可比性的记录规范。",
       "accent": "rose",
       "sections": [
         {
@@ -269,9 +269,9 @@
     },
     {
       "number": 8,
-      "title": "How Miles works",
-      "thesis": "This optional part explains why Miles is built the way it is, for readers who want the reasons behind the settings.",
-      "summary": "Mismatch, correction methods, memory, plugins, routing, and history.",
+      "title": "Miles 内部原理",
+      "thesis": "这一选读部分解释了 Miles 采用当前架构设计的原因，适合希望理解参数背后机理的读者。",
+      "summary": "分布偏差、修正算法、内存管理、插件机制、路由选择与演进历史。",
       "accent": "teal",
       "sections": [
         {
@@ -306,8 +306,8 @@
     }
   ],
   "reference": {
-    "title": "Reference",
-    "thesis": "The flags, metrics, lab notes, and sources this manual uses, in one place.",
+    "title": "参考手册",
+    "thesis": "将本手册涉及的所有参数标志、指标、实验记录与引用来源汇总于一处。",
     "accent": "grey",
     "sections": [
       {

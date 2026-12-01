@@ -1,12 +1,12 @@
-# How to read this manual
+# 如何使用本手册
 
-> This manual helps you serve, size, tune, and debug open models with vLLM, and it gives a measured answer for each decision.
+> 本手册帮助你用 vLLM 部署、规划、调优与排查开源模型服务，并为每项决策提供实测数据支撑。
 
-The vLLM documentation tells you what each flag does. This manual tells you which flags matter for your GPU and your traffic, and what happened when we changed them.
+vLLM 官方文档告诉你每个参数标志的作用，而本手册告诉你对于你的 GPU 和业务流量而言哪些标志真正重要，以及调整它们后的真实表现。
 
-## Start here
+## 从这里开始 {#s-front-start-here}
 
-These commands give you a server:
+运行以下五条命令即可拉起一个推理服务：
 
 ```bash
 uv venv --python 3.12 --seed
@@ -16,44 +16,44 @@ vllm serve Qwen/Qwen3-0.6B --reasoning-parser qwen3 2>&1 | tee server.log
 curl http://localhost:8000/v1/models
 ```
 
-Run the `curl` command in a second terminal. [Part 1](#s-install-vllm-and-serve-your-first-model) walks through each command and the output you should see.
+在第二个终端中运行 `curl` 命令。[第 1 部分](#s-install-vllm-and-serve-your-first-model)将逐条拆解每条命令以及应当看到的输出。
 
-## What you can do after this manual
+## 读完本手册后你能做什么 {#s-front-what-you-can-do-after-this-manual}
 
-- Install vLLM, serve a model, and read the startup lines that decide most answers.
-- Predict how many users fit on your GPU, and fix an out-of-memory failure at startup.
-- Pick the one or two flags that matter for your traffic, and leave the rest at the default.
-- Decide from a measurement when speculative decoding, FP8, or a compile level pays.
-- Debug a slow or broken server from the symptom you see.
+- 安装 vLLM、启动模型服务，并读懂决定绝大多数性能表现的启动日志行。
+- 预测你的 GPU 可容纳多少并发用户，并修复启动阶段的显存溢出故障。
+- 选出对你的业务流量真正起作用的一两个参数标志，其余均保留默认值。
+- 依据实测数据判断开启投机解码、FP8 或某个编译级别是否划算。
+- 根据观察到的现象定位并排查变慢或异常的推理服务。
 
-## Who this manual is for
+## 本手册的目标读者 {#s-front-who-this-manual-is-for}
 
-You have called a model through an API, and now you want to serve an open model yourself. You know what a token and a GPU are. You have not read the code of a serving engine, and you do not need to.
+你已经通过 API 调用过语言模型，现在希望自己部署提供开源模型服务。你了解什么是 token 和 GPU，但你尚未读过推理引擎源码，也不需要先去读它。
 
-## How the parts are ordered
+## 各部分的编排方式 {#s-front-how-the-parts-are-ordered}
 
-Parts 1 to 7 follow the order of your work. You start a server, size it, tune it for your traffic, add speed features, measure it, scale it, and run it. Each page answers one question and ends with a check that proves the change worked.
+第 1 至 7 部分遵循你的实际工作顺序依次展开：启动服务、规划容量、面向流量调优、引入加速特性、压测评估、多卡扩展，以及生产运维与排障。每节都聚焦回答一个问题，并在结尾给出验证改动有效的核查手段。
 
-Part 8 explains how vLLM works inside. Read it when a default surprises you. The reference pages hold the flag table, the metrics, the incident index, and the lab notes.
+第 8 部分深入剖析 vLLM 的内部实现，当某个默认行为令你困惑时可以随时查阅。参考页面则汇总了参数表、监控指标、事故索引和实验记录。
 
 ```parts
 ```
 
-## What we tested on
+## 我们的测试环境 {#s-front-what-we-tested-on}
 
-We tested on vLLM 0.31.0 with an NVIDIA L4 and a DGX Spark. The L4 served Qwen3-8B, and the DGX Spark served Qwen3-30B-A3B. Each measured number in this manual names its machine. [The lab notes](#s-ref-lab-notes) give the seeds, the clocks, and the full tables.
+我们在 NVIDIA L4 与 DGX Spark 上对 vLLM 0.31.0 进行了测试。L4 运行 Qwen3-8B，DGX Spark 运行 Qwen3-30B-A3B。本手册中的每一项实测数值均标明了所属机器。[实验记录](#s-ref-lab-notes)提供了随机种子、GPU 时钟频率以及完整数据表。
 
-### Four L4 sessions {#l4-sessions}
+### 四个 L4 测试时段 {#l4-sessions}
 
-The L4 did not run at one speed. Its SM clock changed with its temperature and with other work on the node. So the same Qwen3-8B load gave different times in different sessions. Each L4 table in this manual names its session. Compare two numbers only inside one session.
+L4 并未始终以单一固定频率运行。其 SM 时钟频率会随GPU温度以及节点上其他作业的负载而变化，因此同一份 Qwen3-8B 负载在不同时段下测得的耗时各不相同。本手册中的每张 L4 数据表都标明了其所属时段，请仅在同一时段内横向比较两个数值。
 
-| Session | Dates | Median SM clock | 1 user, median TPOT | 32 users, output tok/s |
+| 测试时段 | 日期 | SM 频率中位数 | 单用户 TPOT 中位数 | 32 用户输出 tok/s |
 |---|---|---|---|---|
-| full clock, cooled before each run | 2026-10-17 to 2026-10-21 | 1,000 to 1,560 MHz | 60.4 ms | 273.9 to 275.1 |
-| throttled | 2026-10-22 | 210 MHz at 1 user, 450 MHz at 32 users | 104.1 ms | 186.7 |
-| locked at 900 MHz | 2026-10-22 | 881 to 900 MHz, 210 MHz for the 1-user baseline | 99.0 ms | 208.8 |
-| shared GPU, pool of 2,928 tokens | 2026-10-22 | 368 to 450 MHz | 241.7 ms | not run |
+| 满频，每次运行前先降温 | 2026-10-17 至 2026-10-21 | 1,000 至 1,560 MHz | 60.4 ms | 273.9 至 275.1 |
+| 降频限速（Throttled） | 2026-10-22 | 单用户 210 MHz，32 用户 450 MHz | 104.1 ms | 186.7 |
+| 锁定 900 MHz | 2026-10-22 | 881 至 900 MHz（单用户基线为 210 MHz） | 99.0 ms | 208.8 |
+| 共享 GPU，2,928-token 块池 | 2026-10-22 | 368 至 450 MHz | 241.7 ms | 未运行 |
 
-A throttled GPU runs below its full clock because it is too hot or because it shares power with other work. A lock with `nvidia-smi -lgc` sets the highest clock. It cannot stop a hot GPU from slowing down below the lock.
+降频的 GPU 之所以低于满频运行，是因为温度过高或与其他任务共享功耗预算。使用 `nvidia-smi -lgc` 锁频只能设定频率上限，无法阻止过热的 GPU 进一步降频。
 
-Sources: vLLM documentation at v0.31.0 (docs/getting_started/quickstart.md, docs/features/reasoning_outputs.md), capture/gpu/summary/l4.json, capture/gpu/summary/l4-gpu1.json, capture/gpu/summary/gb10.json.
+Sources: vLLM v0.31.0 文档（docs/getting_started/quickstart.md, docs/features/reasoning_outputs.md）, capture/gpu/summary/l4.json, capture/gpu/summary/l4-gpu1.json, capture/gpu/summary/gb10.json.
