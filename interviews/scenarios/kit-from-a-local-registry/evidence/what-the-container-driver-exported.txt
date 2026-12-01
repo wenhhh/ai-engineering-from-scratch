@@ -1,8 +1,8 @@
-title: the export and push steps of the docker-container build
+title: docker-container 构建的导出与推送步骤
 source: manuals/docker-sandboxes-101/capture/out/28-buildx.txt
 lines: 29-38
 lang: console
-note: Count the manifests that the exporter wrote.
+note: 统计导出器写出了多少份清单。
 ---
 #13 exporting to image
 #13 exporting layers done

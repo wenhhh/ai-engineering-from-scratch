@@ -1,7 +1,7 @@
-title: sbx kit validate on the v3 source kit
+title: 对 v3 源码套件执行 sbx kit validate
 source: manuals/docker-sandboxes-101/capture/out/13-kit-v3-validate.txt
 lang: console
-note: The error names the generation and the missing builder.
+note: 报错点明了套件代际以及缺失的构建器。
 ---
 $ sbx kit validate ./fixtures/kits/hello-kit
 error: kit ./fixtures/kits/hello-kit is a v3 source kit and this load path has no kit builder configured; artifact validation failed

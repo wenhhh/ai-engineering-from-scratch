@@ -1,8 +1,8 @@
-title: the startup phases of the server without graphs
+title: 关闭 CUDA 图后的服务器启动阶段日志
 source: manuals/sglang-101/capture/gpu/out-gb10/server-no-cuda-graph.log
 lines: 21-25
 lang: text
-note: Compare scheduler_e2e and tokenizer_e2e with the default server.
+note: 将 scheduler_e2e 和 tokenizer_e2e 与默认服务器进行对比。
 ---
 [2026-10-17 14:36:42] Disable prefill CUDA graph because cuda_graph_config resolved prefill.backend='disabled' (e.g. via --cuda-graph-backend-prefill=disabled or auto-disable rules).
 [2026-10-17 14:36:42] max_total_num_tokens=258017, chunked_prefill_size=8192, max_prefill_tokens=16384, max_running_requests=2048, context_len=262144, available_gpu_mem=31.20 GB

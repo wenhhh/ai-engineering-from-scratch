@@ -1,8 +1,8 @@
-title: the engine settings of five Miles runs
+title: 五次 Miles 运行的引擎配置
 source: manuals/miles-101/capture/gpu/out-gb10/engine-settings.txt
 lines: 4-9
 lang: text
-note: Compare the first row with the last. Only the two sampler flags differ.
+note: 将第一行与最后一行对比。只有两个采样器标志不同。
 ---
 run                    attention_backend  enable_deterministic_inference  sampling_backend  --rollout-top-p  --rollout-top-k
 e6a-base               flashinfer         False                           flashinfer        not set          not set

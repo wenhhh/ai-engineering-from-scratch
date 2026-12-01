@@ -1,8 +1,8 @@
-title: the first of the ten changes
+title: 十处变更中的第一处
 source: manuals/reverse-engineering-101/capture/out/14-compare-bundles.json
 lines: 17-32
 lang: json
-note: One side has the record and the other side has nothing, and the limitation says why that is not a removal.
+note: 一侧有该记录而另一侧为空，局限性说明解释了为何不能将其判定为删除。
 ---
   "changes": [
     {

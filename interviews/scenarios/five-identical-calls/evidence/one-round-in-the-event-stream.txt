@@ -1,8 +1,8 @@
-title: one round in the event stream, from the tool call to the next message
+title: 事件流中的完整一轮：从工具调用到下一条消息
 source: manuals/docker-sandboxes-101/capture/out/19-background.ndjson
 lines: 13-19
 lang: jsonl
-note: Read safety_label in the metadata, the two hook events, and isError in the result.
+note: 查看元数据中的 safety_label、两个钩子事件，以及结果中的 isError。
 ---
 {"agent_name": "root", "metadata": {"safety_label": "unknown"}, "timestamp": "<ts>", "tool_call": {"function": {"arguments": "{\"agent\": \"writer\", \"task\": \"Write one sentence on the topic microVMs\", \"expected_output\": \"A single sentence about microVMs\"}", "name": "run_background_agent"}, "id": "<call-id>", "type": "function"}, "tool_definition": {"annotations": {"idempotentHint": false, "readOnlyHint": false, "title": "Run Background Agent"}, "category": "transfer", "description": "Start a sub-agent task in the background and return immediately with a task ID.\nUse this to dispatch work to multiple sub-agents concurrently. Native sub-agents inherit the current\nsession's safety policy and permissions; calls requiring confirmation are denied because background\ntasks are non-interactive. External harnesses enforce their own permission model. Check progress with\nview_background_agent, or join tasks and collect results with wait_background_agents instead of polling.", "name": "run_background_agent", "outputSchema": null, "parameters": {"additionalProperties": false, "properties": {"agent": {"description": "The name of the sub-agent to run in the background.", "type": "string"}, "expected_output": {"description": "The expected output from the agent (optional).", "type": "string"}, "task": {"description": "A clear and concise description of the task the agent should achieve.", "type": "string"}}, "required": ["agent", "task"], "type": "object"}}, "type": "tool_call_confirmation"}
 {"agent_name": "root", "hook_event": "tool_input_transform", "session_id": "<uuid>", "timestamp": "<ts>", "type": "hook_started"}

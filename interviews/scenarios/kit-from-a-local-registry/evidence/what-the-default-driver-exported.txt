@@ -1,7 +1,7 @@
-title: the same build with the default driver of the host daemon
+title: 使用宿主机守护进程默认驱动进行的同一构建
 source: manuals/docker-sandboxes-101/capture/out/28-buildx-docker-driver.txt
 lang: console
-note: Compare the export steps with the other build.
+note: 将导出步骤与另一次构建进行对比。
 ---
 $ docker buildx build --progress=plain -f fixtures/kits/hello-kit/kit.yaml -t localhost:15000/m101/hello-kit:docker-driver --push fixtures/kits/hello-kit
 #0 building with "desktop-linux" instance using docker driver

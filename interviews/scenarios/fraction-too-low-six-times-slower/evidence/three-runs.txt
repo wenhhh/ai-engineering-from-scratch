@@ -1,8 +1,8 @@
-title: the pool size, the rollout time and the reward of three runs
+title: 三次运行的缓冲池大小、采样耗时与奖励
 source: manuals/miles-101/capture/gpu/out-gb10/frac-low-kv.txt
 lines: 3-5
 lang: text
-note: Read the rollout time of the first row against the other two, then the pool size in tokens.
+note: 将第一行的采样耗时与另外两行对比，再查看以词元数计的缓冲池大小。
 ---
 frac-low: max_total_num_tokens=3082 perf/rollout_time': 385.5003604888916 rollout/raw_reward': 0.61328125 steps=1
 frac-check: max_total_num_tokens=211813 perf/rollout_time': 60.696292877197266 rollout/raw_reward': 0.66015625 steps=1

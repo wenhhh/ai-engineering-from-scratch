@@ -1,8 +1,8 @@
-title: the first health check of a vLLM server after startup
+title: vLLM 服务器启动后的首次健康检查
 source: manuals/vllm-101/sections/1-2-check-that-the-server-is-healthy.md
 lines: 23-25
 lang: text
-note: No prefill batch follows the health request on this engine.
+note: 这款引擎的健康请求之后不会紧跟任何预填充批次。
 ---
 INFO:     Application startup complete.
 INFO:     127.0.0.1:35152 - "GET /health HTTP/1.1" 200 OK

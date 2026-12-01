@@ -1,8 +1,8 @@
-title: the HEAD request after the allow rule
+title: 添加 allow 规则之后的 HEAD 请求
 source: manuals/docker-sandboxes-101/capture/out/09-allowed.txt
 lines: 1-7
 lang: console
-note: Compare the first status line with the one in the first listing.
+note: 将第一行状态行与第一份证据中的对应行进行对比。
 ---
 $ sbx exec m101-policy sh -c 'curl -sS --max-time 10 -I https://example.com; echo exit=$?'
 HTTP/1.0 200 Connection established

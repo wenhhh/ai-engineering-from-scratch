@@ -1,8 +1,8 @@
-title: throughput and first token from 1 to 64 users, both servers
+title: 两台服务器从 1 到 64 用户的吞吐量与首词元耗时
 source: manuals/sglang-101/sections/4-3-quantization.md
 lines: 162-169
 lang: text
-note: Read the two rightmost columns at 32 and 64 users.
+note: 查看 32 和 64 用户行最右侧的两列。
 ---
 **We measured** a pool of 24,094 tokens for BF16 and 142,369 tokens for FP8, 5.91 times as many. Each request in the sweep had 512 input tokens and 128 output tokens. The BF16 pool held about 37 such requests.
 

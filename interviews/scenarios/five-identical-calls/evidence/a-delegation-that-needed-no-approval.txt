@@ -1,8 +1,8 @@
-title: the same coordinator one run earlier, with transfer_task
+title: 前一轮使用 transfer_task 的同一协调者
 source: manuals/docker-sandboxes-101/capture/out/19-transcript.txt
 lines: 1-2
 lang: text
-note: The transfer_task call ran under --exec with no confirmation.
+note: transfer_task 调用在 --exec 模式下运行且无需确认。
 ---
 user: Ask the writer for one sentence about microVMs.
 root -> tool_call transfer_task {"agent": "writer", "task": "Generate one sentence about microVMs", "expected_output": "A single sentence describing microVMs"}

@@ -1,8 +1,8 @@
-title: the share that met the target and the P99 ITL, with and without a cache reset before each run
+title: 每次运行前重置缓存与不重置缓存时的达标占比与 P99 ITL
 source: manuals/vllm-101/capture/gpu/out-l4/load-flushed-vs-unflushed.txt
 lines: 15-26
 lang: text
-note: The number before the slash is the run with a reset. Find the user count where the share falls below half.
+note: 斜杠前的数字代表带缓存重置的运行。找出达标占比跌破一半时的并发用户数。
 ---
 share of requests with TTFT <= 1 s and a mean ITL <= 100 ms, flushed against unflushed
 users   vLLM                  SGLang

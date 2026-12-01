@@ -1,6 +1,6 @@
 ---
 id: logprobs-after-top-p
-title: The logprob gap that jumped when the engine changed
+title: 切换引擎后骤增的对数概率差值
 card: scenarios
 kind: incident
 level: 3
@@ -26,55 +26,55 @@ source:
 
 ## Situation
 
-An RL team samples its rollouts at temperature 1 with top-p 0.9. The trainer scores each sampled token against the whole vocabulary and compares that score with the log probability that the engine returned. The gap between the two, `train/train_rollout_logprob_abs_diff`, has sat between 0.0148 and 0.0157 at step 0 in all healthy runs.
+某强化学习团队在温度 1、top-p 0.9 的条件下执行采样。训练器会在整个词表上对每个采样到的词元打分，并将该分数与引擎返回的对数概率（logprob）做对比。两者之间的差值 `train/train_rollout_logprob_abs_diff` 在所有健康运行的第 0 步都稳定在 0.0148 到 0.0157 之间。
 
-The team moves the rollouts to a second engine. That engine has a flag for which log probability it returns, and the engineer picks the processed value, "because that is the distribution we sampled from". The step-0 gap of the new run lands about 0.053 above the old range. One teammate says the new engine's kernels are worse and wants to switch back. Another wants to switch the engine to its deterministic mode. A third says the gap is a constant and the trainer can subtract it. You have a probe that a colleague ran on the lab L4.
+后来团队将采样迁移到了第二款引擎上。该引擎有一个标志用于控制返回哪一种对数概率，工程师选择了「处理后（processed）」的值，理由是「这才是我们实际从中采样的分布」。新运行第 0 步的差值直接飙升到比旧区间高出约 0.053 的位置。一位同事认为新引擎的计算内核精度更差并想换回旧引擎；另一位想把引擎切换到确定性推理模式；第三位则认为这个差值是个常数，让训练器直接减去即可。你拿到了同事在实验室 L4 上运行的一组探针测试结果。
 
 ## Evidence
 
-- [the probe: two engines, one model, one float32 reference](evidence/probe-setup.txt)
-- [returned logprob minus the reference, by engine and mode](evidence/four-rows.txt)
-- [what the shifted value is](evidence/formula-check.txt)
-- [how much mass top-p dropped on these tokens](evidence/how-often-the-cut-bites.txt)
-- [the engine settings of five Miles runs](evidence/engine-settings.txt)
-- [the gap with and without sampling replay, 12 steps, one seed](evidence/replay-result.txt)
+- [探针设置：两款引擎、一个模型与一份 float32 参考值](evidence/probe-setup.txt)
+- [按引擎与模式统计的返回对数概率减去参考值](evidence/four-rows.txt)
+- [发生偏移的数值究竟是什么](evidence/formula-check.txt)
+- [top-p 在这些词元上裁剪掉了多少概率质量](evidence/how-often-the-cut-bites.txt)
+- [五次 Miles 运行的引擎配置](evidence/engine-settings.txt)
+- [开启与不开启采样重放时单随机种子 12 步的差值](evidence/replay-result.txt)
 
 ## Questions
 
-1. Three of the four rows agree with the reference and one does not. Which number is the kernel gap, and which is something else?
-2. Derive the shifted value. In which direction does it move from the full-vocabulary value, and by how much for a token whose kept mass is 0.9?
-3. The teammate calls the gap a constant to subtract. Is it constant across tokens, and which direction does it push the importance ratio?
-4. Which value must the engine return for a trainer that scores the full vocabulary, and which setting pairs with a trainer that scores the kept set?
-5. Why did the Miles run with top-p 0.95 and top-k 64 end with a lower gap than the run without them?
-6. What does the deterministic mode change about this gap, and what does the temperature change about the value the first engine returns?
+1. 四行结果中有三行与参考值一致，一行不一致。哪个数是内核计算差异，哪个数是别的东西？
+2. 推导出那个偏移后的数值。它相对全词表值朝哪个方向移动，对于保留质量为 0.9 的词元偏移量是多少？
+3. 同事称这个差值是可以减去的常数。它在各个词元之间是常数吗，又会把重要性比率（importance ratio）推向哪个方向？
+4. 对于在全词表上打分的训练器，引擎必须返回哪种值；而如果训练器只在保留集合上打分，又该搭配哪种设置？
+5. 为什么启用 top-p 0.95 和 top-k 64 的 Miles 运行最终得到的差值反而比不启用它们时更低？
+6. 确定性模式对这个差值有什么影响，而温度又会如何影响第一款引擎返回的值？
 
 ## Walkthrough
 
-1. **Read the probe.** Both engines ran the same model in BF16 on the same GPU. The client sent 16 prompts and sampled 48 tokens for each, at temperature 1 and top-p 0.9. The reference is a float32 forward pass over the same tokens with a full-vocabulary `log_softmax`. The GPU was shared and had no clock lock, which changes the speed and not these values.
-2. **Read the four rows.** The second engine in raw mode returned the reference value, with a median difference of 0.0000 and a median absolute difference of 0.005. The first engine returned the reference value too, with a median absolute difference of 0.0066, with its environment variable at 0 and at 1. The second engine in processed mode returned a value higher than the reference by a median of 0.0527. The 0.005 and the 0.0066 are the kernel gap. The 0.0527 is a definition.
-3. **Check the formula.** Top-p keeps the smallest set of tokens whose probabilities add up to at least 0.9, then scales the kept probabilities so that they add up to 1 again. The log probability of a kept token after that scaling is the score over the whole vocabulary minus the log of the kept mass. The probe subtracted that formula from the processed value and got a median residual of 8e-9. So the processed value is the log probability inside the renormalized nucleus, and the raw value is the full-vocabulary one.
-4. **Read how often the cut bites.** The kept mass was below 0.99 for 74 to 79 percent of the sampled tokens, and the median of minus the log of the kept mass was 0.055 to 0.067. That is the size of the shift, and it differs from token to token. Because the kept mass is never above 1, the shift is never negative. It pushes the trainer-to-engine ratio the same way on every token, so it is a bias and not noise.
-5. **Read the Miles runs.** The engine settings table shows a run that passed `--rollout-top-p 0.95` and `--rollout-top-k 64`, and a base run that passed neither. Miles turns on sampling replay when top-p is below 1 or top-k is above 0: the engine returns the set of tokens that each step could sample from, and the trainer then scores every token over that set only. The replay run had a median gap of 0.0135 against 0.0153 for the base run over 12 steps, with no overlap between their step ranges. Both sides meant the same log probability, so the sampler part of the gap went away and the kernel part stayed.
-6. **Place the other two proposals.** Deterministic inference makes the engine repeat itself and changes nothing about which value the sampler reports. The first engine computes its returned value as `log_softmax(logits / temperature)` unless its original-logprob variable is set, so at a temperature other than 1 that engine returns a scaled value, while at temperature 1 the variable makes no difference, as the two rows show.
+1. **查看探针测试配置。** 两款引擎在同一张 GPU 上以 BF16 运行同一个模型。客户端发送了 16 条提示词，并在温度 1、top-p 0.9 下各采样 48 个词元。参考值是对同一批词元执行全词表 `log_softmax` 的 float32 前向传播。由于是在未锁频的共享 GPU 上运行，这会影响速度但不会改变这些数值。
+2. **阅读四行对比结果。** 第二款引擎在 raw 模式下返回的值与参考值吻合，中位数差异为 0.0000，绝对差中位数为 0.005。第一款引擎同样返回了参考值，无论其环境变量设为 0 还是 1，绝对差中位数均为 0.0066。唯独第二款引擎在 processed 模式下返回的值比参考值高出了 0.0527（中位数）。0.005 和 0.0066 才是内核计算差异，而 0.0527 是定义不同导致的偏差。
+3. **验证计算公式。** Top-p 会保留概率之和至少达到 0.9 的最小词元集合，随后缩放保留的概率使其重新加和为 1。经此缩放后，被保留词元的对数概率等于它在全词表下的分数减去保留概率质量的对数。探针从 processed 值中减去了这一公式结果，得到的中位数残差仅为 8e-9。由此证明，processed 值是重归一化后核（nucleus）内部的对数概率，而 raw 值才是全词表下的对数概率。
+4. **统计裁剪生效的频率。** 在 74% 到 79% 的采样词元上，保留概率质量都低于 0.99，而减去保留概率质量对数的中位数为 0.055 到 0.067。这就是偏移量的大小，且每个词元各不相同。由于保留质量永远不会大于 1，该偏移永远是非负的，因此它在每个词元上都朝同一个方向拉偏训练器与引擎的比率，是一种系统性偏差（bias）而非随机噪声。
+5. **查看 Miles 运行结果。** 引擎设置表展示了一组传入 `--rollout-top-p 0.95` 和 `--rollout-top-k 64` 的运行，以及一组未传入任何参数的基准运行。当 top-p 小于 1 或 top-k 大于 0 时，Miles 会自动开启采样重放（sampling replay）：引擎返回每一步可供采样的词元集合，训练器随后也只在该集合上对每个词元打分。12 步内，采样重放运行的差值中位数为 0.0135，低于基准运行的 0.0153，且两者的步间范围互不重叠。因为两边对对数概率使用了同一定义，采样器造成的差值消失了，只留下内核本身的微弱差异。
+6. **评估另外两个提议。** 确定性推理只能让引擎复现自身输出，对采样器上报哪种值毫无影响。第一款引擎除非设置了原始对数概率环境变量，否则按 `log_softmax(logits / temperature)` 计算返回值；因此在温度不等于 1 时该引擎返回的是缩放后的值，而在温度为 1 时该变量不起作用，正如表格中那两行所示。
 
 ## Resolution
 
-The gap jumped because the engine and the trainer no longer meant the same log probability. The trainer scored every token over the whole vocabulary, and the engine returned the value after top-p renormalized the kept set, which is higher by minus the log of the kept mass, 0.0527 at the median on these tokens. Nothing changed in the kernels: the raw mode of the second engine matched the reference with a median absolute difference of 0.005.
+差值骤增是因为引擎与训练器不再指向同一个对数概率定义。训练器在全词表上为每个词元打分，而引擎返回的是经过 top-p 对保留集合重归一化之后的值，这会使其高出「负的保留质量对数」，在这些词元上中位数高出 0.0527。计算内核本身没有任何变化：第二款引擎在 raw 模式下与 float32 参考值的绝对差中位数只有 0.005。
 
-Choose one of two consistent pairs. Either set the engine to its raw mode, so that both sides use the full vocabulary, or turn on replay in Miles with both `--rollout-top-p` and `--rollout-top-k`, so that both sides use the kept set. The proof is the step-0 gap: back inside 0.0148 to 0.0157 with the raw mode, or near 0.0136 with replay, which is the step-0 value the manual recorded for the top-p run. Then keep reading the gap at every step, because a gap that grows later means the weights did not reach the engine, which is a different fault.
+应当选择两种彼此自洽的配对方案之一。要么将引擎设为 raw 模式，使两边都在全词表口径下对齐；要么在 Miles 中同时通过 `--rollout-top-p` 和 `--rollout-top-k` 开启采样重放，使两边都在保留集合口径下对齐。验证依据就是第 0 步的差值：使用 raw 模式后它会回到 0.0148 到 0.0157 区间内，使用重放后则会落在 0.0136 附近，这正是手册记录的 top-p 运行第 0 步数值。之后继续在每一步监控该差值，因为后续如果出现逐步扩大的差值，则说明更新后的权重未能送达引擎，那是另一类故障。
 
 ## Wrong turns
 
-- "The new engine's kernels are worse, switch back." In raw mode the new engine matched the float32 reference with a median absolute difference of 0.005, about the same as the old engine's 0.0066. The jump came from the value the flag selected.
-- "Turn on deterministic inference." It makes the engine repeat its own output and costs rollout time. It does not change the definition of the returned value, so the shift stays.
-- "The gap is a constant, subtract it in the trainer." The shift is minus the log of the kept mass of each token, which spread over the tokens and sat below 0.99 for 74 to 79 percent of them. A constant correction leaves a bias on every token, in the same direction.
-- "Lower top-p so that sampling gets sharper and the gap settles." A smaller kept mass makes minus its log larger. The shift grows.
-- "Set the original-logprob variable on the first engine and the problem is solved everywhere." At temperature 1 that variable changed nothing in the probe. It matters when you sample at another temperature and the trainer scores at 1, which is a different mismatch.
+- "新引擎的内核变差了，换回旧引擎。" 在 raw 模式下，新引擎与 float32 参考值的绝对差中位数只有 0.005，与旧引擎的 0.0066 大致相当。差值暴涨来自标志所选的口径定义。
+- "开启确定性推理。" 它只能让引擎重复输出相同结果并耗费采样时间，并不会改变返回值的定义，偏移量依然存在。
+- "差值是个常数，在训练器里减掉就行。" 偏移量是每个词元各自保留概率质量的负对数，它在词元间分布离散，其中 74% 到 79% 的词元保留质量低于 0.99。减去一个常数会在每个词元上留下同向的系统性偏差。
+- "把 top-p 调低让采样更集中，差值就会稳定下来。" 更小的保留质量只会让它的负对数变得更大，偏移反而会加剧。
+- "在第一款引擎上设置原始对数概率变量就能解决所有问题。" 在温度为 1 时，这个变量在探针测试中没有改变任何数值。它只在你以非 1 温度采样而训练器按温度 1 打分时才起作用，那属于另一种不匹配。
 
 ## Generalize
 
-Two systems that compare a number must agree on its definition before they compare its value. A sampler that truncates and renormalizes changes the definition of a log probability, and the change is a one-sided bias per token, not noise. Before you read a gap between two sides, probe each side against one reference you compute yourself, and keep the two sides on the same side of the sampler, both before the cut or both after it.
+两个系统在比较同一个数字之前，必须先就它的定义达成一致。会做截断和重归一化的采样器改变了「对数概率」的定义，而这种改变对每个词元都是单向偏差，绝非噪声。在解读两端之间的差值之前，先用你自己计算的统一参考值分别探测每一端，并确保两端始终处于采样器的同一侧，要么都在截断前，要么都在截断后。
 
 ## Taught in
 
-The Miles manual derives the shift and measures replay in [the logprob gap page](../../../manuals/miles-101/sections/4-4-lower-the-logprob-gap.md) and gives the step-0 ranges in [the first step page](../../../manuals/miles-101/sections/5-2-check-the-first-step.md), the vLLM manual explains the two modes in [its RL rollout page](../../../manuals/vllm-101/sections/3-9-use-vllm-as-an-rl-rollout-engine.md), and the SGLang manual explains the temperature-scaled value in [its logprobs page](../../../manuals/sglang-101/sections/4-6-deterministic-inference-and-logprobs.md).
+Miles 手册在[降低对数概率差值页面](../../../manuals/miles-101/sections/4-4-lower-the-logprob-gap.md)中推导了该偏移并实测了采样重放，在[第一步检查页面](../../../manuals/miles-101/sections/5-2-check-the-first-step.md)中给出了第 0 步区间，vLLM 手册在[RL 采样引擎页面](../../../manuals/vllm-101/sections/3-9-use-vllm-as-an-rl-rollout-engine.md)中解释了两种返回模式，而 SGLang 手册则在[对数概率页面](../../../manuals/sglang-101/sections/4-6-deterministic-inference-and-logprobs.md)中说明了受温度缩放的返回值。

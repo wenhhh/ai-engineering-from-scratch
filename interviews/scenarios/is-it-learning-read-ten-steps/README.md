@@ -1,6 +1,6 @@
 ---
 id: is-it-learning-read-ten-steps
-title: Six steps in, is the run learning
+title: 跑了六步，模型在学习吗
 card: scenarios
 kind: incident
 level: 2
@@ -27,55 +27,55 @@ source:
 
 ## Situation
 
-A GRPO run on GSM8K is six steps old. A teammate posts the reward of each step as the log printed it: 0.62890625, 0.59375, 0.7578125, 0.69140625, 0.58984375, 0.5859375. The last three fell. He says the model is getting worse, wants to stop the run, and wants to halve the learning rate before the next start.
+一次在 GSM8K 上的 GRPO 训练刚跑了六步。一位同事把日志打印出的每步奖励发了出来：0.62890625、0.59375、0.7578125、0.69140625、0.58984375、0.5859375。最后三步连续下降。他认为模型正在变差，想要叫停这次运行，并在下次启动前把学习率减半。
 
-A second teammate opens the step 0 line and finds that the loss and the advantages are so close to zero that the log prints them in scientific notation. She concludes that no training happens at all and that the run is a waste of a GPU. You pull the log again a little later, when ten steps have finished, together with the three lines that the first step wrote.
+第二位同事打开第 0 步的日志行，发现损失（loss）和优势（advantages）小到日志只能用科学计数法打印。她得出结论：根本没有发生任何训练，这次运行纯属浪费 GPU。稍晚些时候、当跑完十步时，你重新拉取了日志，同时拿到了第一步输出的那三行记录。
 
 ## Evidence
 
-- [the reward of the first ten steps](evidence/ten-rewards.txt)
-- [the log probability gap of the first ten steps](evidence/ten-gaps.txt)
-- [the perf line of the first rollout](evidence/first-perf-line.txt)
-- [the rollout 0 line of the trainer](evidence/first-rollout-line.txt)
-- [the step 0 line of the trainer](evidence/first-step-line.txt)
-- [the healthy ranges of five numbers over the first ten steps of three seeds](evidence/healthy-ranges.txt)
-- [the signs of a broken run](evidence/signs-of-a-broken-run.txt)
+- [前十步的奖励值](evidence/ten-rewards.txt)
+- [前十步的对数概率差值](evidence/ten-gaps.txt)
+- [第一次采样的性能（perf）日志行](evidence/first-perf-line.txt)
+- [训练器的第 0 次采样日志行](evidence/first-rollout-line.txt)
+- [训练器的第 0 步日志行](evidence/first-step-line.txt)
+- [三个随机种子在前十步内五项指标的健康区间](evidence/healthy-ranges.txt)
+- [运行损坏的征兆列表](evidence/signs-of-a-broken-run.txt)
 
 ## Questions
 
-1. Three falling steps in a row. How large is a normal move between two steps on this setup, and over how many steps do you read the reward?
-2. The gap between the engine and the trainer: what is its range over the ten steps, and what would a different shape of that series mean?
-3. Why are the centered rewards and the advantages of the first rollout near zero, and what number on the same line is the real signal?
-4. The step 0 loss is near zero, the clip fraction is 0 and the ppo_kl is 0. Which of those three are expected at step 0, and which number proves that a gradient exists?
-5. How many of the 32 groups gave no learning signal in the first rollout, and how do you read that count?
-6. Write the rule that decides, at any step, whether this run stops.
+1. 连续三步下跌。在这套配置下两步之间多大的波动算正常，应当跨越多少步去观察奖励？
+2. 引擎与训练器之间的对数概率差值：它在前十步的区间是多少，该序列呈何种形状才意味着出事了？
+3. 为什么第一次采样的中心化奖励与优势接近于零，同一行里哪个数才是真正的信号？
+4. 第 0 步的损失接近于零、裁剪比例（clip fraction）为 0 且 ppo_kl 为 0。这三项中哪些在第 0 步本就如此，哪个数能证明梯度确实存在？
+5. 在第一次采样中，32 个分组里有多少组没有提供学习信号，该如何解读这个计数？
+6. 请写出在任意一步判断本次运行是否应当停止的规则。
 
 ## Walkthrough
 
-1. **Read all ten rewards, not six.** The ten values run from 0.5859375 to 0.7578125, and the four steps after the posted six are 0.6875, 0.67578125, 0.74609375 and 0.6484375. The manual measured steps 0 to 9 of three seeds of this recipe: rewards from 0.53 to 0.74, with a per-seed mean of 0.62 to 0.65, and moves of up to 0.14 from one step to the next. The fall after step 2 is a move of that size, and the three steps that fell are followed by four that did not. The manual's rule is to read the mean over five or more steps, never one step.
-2. **Read the gap.** The ten values of `train/train_rollout_logprob_abs_diff` run from 0.014312651939690113 to 0.01628461480140686, inside the manual's range of 0.0141 to 0.0164 for steps 0 to 9. The series is flat. A gap that grows step after step would mean that the two sides hold different weights, which is the one shape that stops a run at once.
-3. **Read the first perf line.** The answers had a mean length of 739.92578125 tokens and a median of 759.5, with the longest at the limit of 1024 and the shortest at 259. The field `rollout/truncated_ratio` is 0.3203125, so about a third of the answers hit the cap, inside the range of 0.19 to 0.43. The fields `rollout/zero_std/count_1` and `rollout/zero_std/count_0` are 7 and 3: ten of the 32 groups had every answer right or every answer wrong. Those groups teach nothing. The rest do.
-4. **Read the rollout 0 line.** `rollout/rewards` is about minus one point six times ten to the minus nine and `rollout/advantages` is about four point seven times ten to the minus ten. GRPO subtracts the mean reward of each group from each answer, so the mean of the centered rewards is zero by construction, and the advantages are centered the same way. The signal on that line is `rollout/raw_reward`, 0.62890625, the share of correct answers before centering.
-5. **Read the step 0 line.** `train/loss` is near zero for the same reason, because the advantages sum to zero across the batch. `train/pg_clipfrac` is 0.0 and `train/ppo_kl` is 0.0, and both must be 0 at step 0, because nothing can be clipped and the old and new probabilities are the same before the first update. `train/grad_norm` is 0.5216571092605591, inside the range of 0.35 to 4.95 over the whole run. That is the gradient. The gap on this line, 0.015336457639932632, sits inside the step-0 range of 0.0148 to 0.0157 that the manual recorded over 17 runs of this model.
-6. **Check the four signs of a broken run.** Step lines appear, so both processes started. No run of `503 Service Unavailable` lines goes on for minutes. The gap does not grow. The reward is not flat, and most of the 32 groups score with a spread. None of the four signs is present.
+1. **查看全部十步的奖励，而不是只看六步。** 十个数值分布在 0.5859375 到 0.7578125 之间，发出来的那六步之后的四步分别是 0.6875、0.67578125、0.74609375 和 0.6484375。手册测量了该配方的三个随机种子在第 0 到第 9 步的表现：奖励范围在 0.53 到 0.74 之间，单种子均值在 0.62 到 0.65 之间，相邻两步之间最高可达 0.14 的波动。第 2 步之后的下跌正是这种量级的正常波动，而那连续下跌的三步紧接着就跟了四步未继续下跌。手册的规则是计算五步或更多步的均值，绝不单看一步。
+2. **查看对数概率差值（gap）。** `train/train_rollout_logprob_abs_diff` 的十个数值在 0.014312651939690113 到 0.01628461480140686 之间，完全落在手册对第 0 到第 9 步给出的 0.0141 到 0.0164 区间内。整个序列走势平稳。唯有步步攀升的差值才说明两侧持有的权重不一致，那才是应当立刻叫停运行的形态。
+3. **查看第一条性能日志行。** 这些回答的平均长度为 739.92578125 个词元，中位数为 759.5，最长触及上限 1024，最短为 259。字段 `rollout/truncated_ratio` 为 0.3203125，即大约三分之一的回答触及了长度上限，处于 0.19 到 0.43 的正常区间内。字段 `rollout/zero_std/count_1` 和 `rollout/zero_std/count_0` 分别为 7 和 3：32 个分组中有十组要么全部答对、要么全部答错。这些分组不产生梯度教学信号，但其余二十二组仍正常提供信号。
+4. **查看第 0 次采样日志行。** `rollout/rewards` 大约为负一点六乘以十的负九次方，`rollout/advantages` 大约为四点七乘以十的负十次方。GRPO 会从每个回答中减去该分组的平均奖励，因此中心化后的奖励均值在数学构造上就必然为零，优势也是以同样方式中心化的。该行里真正的信号是 `rollout/raw_reward`，即 0.62890625，它代表中心化之前的原始答对比例。
+5. **查看第 0 步日志行。** `train/loss` 接近于零也是同样的原因，因为优势在整个批次上求和为零。`train/pg_clipfrac` 为 0.0、`train/ppo_kl` 为 0.0，且两者在第 0 步都必须为 0，因为在第一次参数更新之前没有任何东西可被裁剪，且新旧策略概率完全一致。`train/grad_norm` 为 0.5216571092605591，位于整次运行 0.35 到 4.95 的正常区间内，这正是更新梯度的证明。该行的差值为 0.015336457639932632，落在手册对该模型记录的 17 次运行第 0 步区间 0.0148 到 0.0157 之内。
+6. **核对运行损坏的四项征兆。** 日志中出现了步进记录，说明两个进程均已正常启动；没有出现持续数分钟的 `503 Service Unavailable` 刷屏；差值没有持续增大；奖励并未死板走平，且 32 个分组中的大多数仍有分数区分度。四项损坏征兆一项都不存在。
 
 ## Resolution
 
-The run is healthy on every number that the manual asks you to read, and it stays on. The reward over ten steps sits in the range of the three healthy seeds, the gap is flat and in range, the cut share is in range, the gradient norm is in range, and the two step-0 values that must be zero are zero. The near-zero loss and advantages are what centering does, not a sign of a dead run.
+在手册要求检查的每一项指标上，这次运行都是健康的，应当继续跑下去。前十步的奖励落在三个健康随机种子的区间内，差值平稳且在正常范围内，截断比例在范围内，梯度范数在范围内，且第 0 步必须为零的两个值也确实为零。接近零的损失与优势是中心化计算的自然结果，并非运行停滞的迹象。
 
-The rule for stopping is the table of signs, not the last three rewards: stop when no step line appears within ten minutes, when the error lines do not stop for minutes, when the gap grows step after step, or when the reward stays flat while most groups score the same. For the trend, read means over five or more steps, and expect what the three seeds of the longer run showed: the reward rose, the answers got shorter, from about 720 to about 460 tokens, and the gap stayed flat.
+决定是否停跑应当依据征兆对照表，而不是最近三步的奖励：只有当十分钟内没有任何步进日志、错误日志连续刷屏数分钟不停、差值步步扩大，或者奖励持续走平且大多数分组得分完全一致时，才需要停掉运行。观察趋势时请看五步或更多步的均值，并预期更长运行中三个随机种子展示过的规律：奖励逐步上升、回答逐渐变短（从约 720 个词元降至约 460 个词元），而对数概率差值始终保持平稳。
 
 ## Wrong turns
 
-- "Three falling steps, halve the learning rate." A move of up to 0.14 between two steps is normal on this setup, and the gradient norm sits in its range. A learning rate change now answers noise with a new variable, and the next run cannot be compared with this one.
-- "The loss is zero, so nothing trains." The advantages are centered in each group and sum to zero, which puts the loss near zero by construction. The gradient norm of 0.5216571092605591 is the proof that an update happened.
-- "A third of the answers are cut, raise the length limit." The cut share of 0.3203125 is inside 0.19 to 0.43, and it falls on its own as the model learns shorter answers. A higher limit makes every rollout slower.
-- "Ten groups out of 32 give no signal, so the data is wrong for this model." Those groups cost rollout time and teach nothing, and the rest still teach. The sign to act on is a flat reward with most groups the same, and the reward here is not flat.
+- "连续三步下跌，把学习率减半。" 在这套配置下两步之间最高 0.14 的波动都属正常，且梯度范数处于正常区间。现在修改学习率只是引入新变量去回应随机噪声，还会让下一次运行无法与本次对比。
+- "损失为零，说明根本没有训练。" 优势在每个分组内做了中心化且求和为零，这在构造上就会让损失接近于零。0.5216571092605591 的梯度范数正是已经发生有效更新的证明。
+- "有三分之一的回答被截断了，调高长度上限。" 0.3203125 的截断比例处于 0.19 到 0.43 的正常区间内，且随着模型学会给出更简练的回答，它会自行下降。调高上限反而会拖慢每一次采样。
+- "32 个分组里有十组不提供信号，说明数据不适合这个模型。" 这些组确实消耗采样时间且不产生学习信号，但其余分组仍在提供有效训练。真正需要干预的信号是奖励长期走平且大部分分组一致，而这里的奖励并未走平。
 
 ## Generalize
 
-One number read at one step tells you almost nothing, and the number that everyone reads first, the reward, is the slowest to show a fault. Build a short list of signals with a healthy range for each, from your own seeds, and read them together before you touch a run. Know which values are zero by construction, so that a zero does not look like a dead run, and decide a stop from a sign of breakage, never from a dip.
+单一步骤里的单个数字几乎说明不了什么，而大家习惯最先盯着的奖励值，往往是最晚才暴露出故障的指标。用自己的随机种子为关键信号建立一份附带健康区间的检查清单，在动手干预运行前把它们放在一起看。分清哪些值在数学构造上本来就该为零，以免把零当成死机；依据明确的损坏征兆来决定停跑，绝不因为一次正常回撤就叫停。
 
 ## Taught in
 
-The Miles manual gives the five numbers and their ranges in [the first ten steps page](../../../manuals/miles-101/sections/1-3-read-your-first-ten-steps.md), the step-0 zeros of the clip fraction and the KL in [the first step page](../../../manuals/miles-101/sections/5-2-check-the-first-step.md), the eight signals of a run in [the read the run page](../../../manuals/miles-101/sections/5-1-read-the-run.md), and the noise between seeds in [the repeat page](../../../manuals/miles-101/sections/5-3-repeat-a-run.md).
+Miles 手册在[前十步页面](../../../manuals/miles-101/sections/1-3-read-your-first-ten-steps.md)中给出了五项数值及其健康区间，在[第一步页面](../../../manuals/miles-101/sections/5-2-check-the-first-step.md)中说明了裁剪比例与 KL 在第 0 步为零的原因，在[读懂运行页面](../../../manuals/miles-101/sections/5-1-read-the-run.md)中讲解了运行的八项核心信号，并在[复现运行页面](../../../manuals/miles-101/sections/5-3-repeat-a-run.md)中展示了随机种子之间的正常噪声。

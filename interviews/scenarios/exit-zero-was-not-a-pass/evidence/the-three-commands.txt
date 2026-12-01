@@ -1,8 +1,8 @@
-title: the import and compare commands with their exit codes
+title: 导入与比对命令及其退出码
 source: manuals/reverse-engineering-101/capture/out/00-commands.txt
 lines: 55-62
 lang: console
-note: Two imports and one compare. Only the import of the old bundle exits 1.
+note: 两次导入与一次比对。只有旧版本证据包的导入以 1 退出。
 ---
 $ rea evidence-import out/11-bundle-O1.json --format json
 [exit 0] (0.6 s) -> 13-evidence-import.json

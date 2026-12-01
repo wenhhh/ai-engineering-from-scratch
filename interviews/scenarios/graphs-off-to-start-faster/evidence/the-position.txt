@@ -1,8 +1,8 @@
-title: the position of the manual on graphs, memory and startup
+title: 手册关于 CUDA 图、显存与启动的立场
 source: manuals/sglang-101/sections/4-1-forwardmode-and-cuda-graphs.md
 lines: 143-149
 lang: text
-note: Read the last paragraph.
+note: 阅读最后一段。
 ---
 ## Our position
 
