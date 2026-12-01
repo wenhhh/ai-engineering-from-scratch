@@ -35,7 +35,8 @@ test('all actual level and difficulty labels have an explicit Chinese display',(
  for(const d of new Set(data.projects.flatMap(p=>p.stages.map(s=>s.difficulty)).filter(Boolean)))assert.match(ui.text(d),/[\u3400-\u9fff]/,d);
 });
 test('translation notice does not turn content completion into verification completion',()=>{
- const ui=create('zh-CN');const text=ui.notice(sync,data.projects.map(p=>p.id));assert.match(text,/48\/48/);assert.match(text,/待译 0/);assert.match(text,/仍需单独验收/);
+ const ui=create('zh-CN');const ids=data.projects.map(p=>p.id);const text=ui.notice({completedProjects:ids,pendingProjects:[]},ids);assert.match(text,/79\/79/);assert.match(text,/待译 0/);assert.match(text,/仍需单独验收/);
+ assert.match(ui.notice(sync,ids),/未加载或与目录不一致/);
  const next={completedProjects:['one'],pendingProjects:['two']};assert.match(ui.notice(next,['one','two']),/1\/2，待译 1/);
 });
 test('missing stale duplicate or incomplete translation metadata cannot claim completion',()=>{
@@ -57,10 +58,10 @@ test('both pages load metadata and locale before consumers while retaining comma
 
 // Real catalog renderer, not precomputed localized snapshots.
 test('catalog renders every actual project and all five translated level descriptions',async()=>{
- const env=setup({page:'catalog',data:deepFreeze(plain(data)),metadata:sync});await flush();
+ const ids=data.projects.map(p=>p.id);const env=setup({page:'catalog',data:deepFreeze(plain(data)),metadata:{completedProjects:ids,pendingProjects:[]}});await flush();
  assert.equal(get(env,'pjLadder').querySelectorAll('a.pj-card').length,data.projects.length);
  for(const l of data.levels)assert.ok(get(env,'pjLadder').textContent.includes(create('zh-CN').text(l.name)));
- assert.match(get(env,'pjStats').textContent,/可开始构建/);assert.match(get(env,'pjTranslationNotice').textContent,/48\/48/);
+ assert.match(get(env,'pjStats').textContent,/可开始构建/);assert.match(get(env,'pjTranslationNotice').textContent,/79\/79/);
  assert.equal(get(env,'pjStartLink').href,'project?id='+data.projects[0].id);
 });
 test('source filter persists original enum and displays a Chinese empty state',async()=>{
@@ -104,7 +105,7 @@ test('every actual project renders prerequisites without undefined links or mani
   for(const pre of p.prerequisites||[])if(typeof pre==='string'){stringItems++;assert.ok(hero.textContent.includes(pre),p.id);}
   assert.equal(JSON.stringify(one),before,p.id);assert.equal(env.fetches[0],p.stages[0].contentUrl,p.id);
  }
- assert.ok(stringItems>0);assert.equal(data.projects.length,48);
+ assert.ok(stringItems>0);assert.equal(data.projects.length,79);
 });
 test('linked and text prerequisites use their respective representations',async()=>{
  const env=await reader();const hero=get(env,'pjProjectHero');assert.match(hero.textContent,/先理解输入边界/);assert.ok(hero.querySelector('a').href.includes('phases/00-setup-and-tooling/01-dev-environment'));
@@ -230,10 +231,10 @@ test('Chinese runtime keeps stale asynchronous results out of newer input state'
  const env=runtimeEnv();const pending=[];const {host}=env.mount({lab:{controls:numeric,calculate:()=>new Promise(resolve=>pending.push(resolve))}});const input=host.querySelector('input');input.value='7';input.dispatch('input');pending[1](frameTrace(7));await flush();pending[0](frameTrace(2));await flush();assert.equal(host.querySelector('.pj-trace-value').textContent,'7');
 });
 
-test('all 52 planned cards show translated labels but remain planned and nonclickable',async()=>{
- const before=JSON.stringify(data);const env=setup({page:'catalog',data:deepFreeze(plain(data))});await flush();const cards=get(env,'pjLadder').querySelectorAll('.is-planned');assert.equal(cards.length,52);
+test('all 25 planned cards show translated labels but remain planned and nonclickable',async()=>{
+ const before=JSON.stringify(data);const env=setup({page:'catalog',data:deepFreeze(plain(data))});await flush();const cards=get(env,'pjLadder').querySelectorAll('.is-planned');assert.equal(cards.length,25);
  const ui=create('zh-CN');for(const planned of data.planned){assert.match(ui.text(planned.title),/[\u3400-\u9fff]/);assert.match(ui.text(planned.tagline),/[\u3400-\u9fff]/);assert.ok(cards.some(c=>c.textContent.includes(ui.text(planned.title))));}
- for(const card of cards)assert.equal(card.querySelector('a'),null);assert.equal(JSON.stringify(data),before);assert.equal(data.projects.length,48);
+ for(const card of cards)assert.equal(card.querySelector('a'),null);assert.equal(JSON.stringify(data),before);assert.equal(data.projects.length,79);
 });
 test('late-mounted completion-report command is copyable without changing its argv',async()=>{
  const env=await reader();const host=get(env,'pjCertificate');const button=host.querySelector('.pj-copy');assert.ok(button);
@@ -249,12 +250,12 @@ function originalSource(relative){
  }
  assert.equal(require('node:crypto').createHash('sha256').update(text).digest('hex'),row.sourceSha256);return text;
 }
-test('all 196 stage documents retain original rendered code payloads and figure IDs',()=>{
+test('all 326 stage documents retain original rendered code payloads and figure IDs',()=>{
  const before=setup({page:'catalog',source:originalSource('site/projects.js')}),after=setup({page:'catalog'});let count=0;
  for(const project of data.projects)for(const stage of project.stages){
   const markdown=fs.readFileSync(path.join(root,stage.doc),'utf8');const old=before.window.AIFSProjectsMarkdown(markdown,path.dirname(stage.doc)),next=after.window.AIFSProjectsMarkdown(markdown,path.dirname(stage.doc));
   const code=html=>Array.from(html.matchAll(/<code>([\s\S]*?)<\/code>/g),m=>m[1]);const figures=html=>Array.from(html.matchAll(/data-figure="([^"]*)"/g),m=>m[1]);
   assert.deepEqual(code(next.html),code(old.html),stage.doc);assert.deepEqual(figures(next.html),figures(old.html),stage.doc);assert.equal(next.title,old.title);count++;
  }
- assert.equal(count,196);
+ assert.equal(count,326);
 });

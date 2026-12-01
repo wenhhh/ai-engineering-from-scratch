@@ -177,7 +177,7 @@ class TranslationAuditTest(unittest.TestCase):
         def without_boundaries(path, *args, **kwargs):
             text = read_text(path, *args, **kwargs)
             if path == cert.CERT_SKILL_PATH:
-                for statement in ("测评模式（Assessment Mode）", "不得编造虚假 API 代码", "不得送入仓库的电子书生成流水线"):
+                for statement in ("测评模式（Assessment Mode）", "测评模式（Assessment mode）", "不得编造虚假 API 代码", "不得送入仓库的电子书生成流水线"):
                     text = text.replace(statement, "规则已删除")
             return text
         audit = cert.Audit()
@@ -244,7 +244,7 @@ alt="523 课" alt="20 个阶段"
 '''
         totals = {"lessons": 523, "phases": 20, "skills": 396, "prompts": 99}
         self.assertEqual(counts.find_mismatches(source, totals), [])
-        self.assertTrue(counts.find_mismatches(source.replace("包含 523", "包含 522"), totals))
+        self.assertTrue(counts.find_mismatches(source.replace("共 523 课", "共 522 课"), totals))
         self.assertEqual(counts.canonical_title("基础（Foundations） · 数学（Math）"), "Foundations · Math")
 
     def test_bilingual_book_sections(self):

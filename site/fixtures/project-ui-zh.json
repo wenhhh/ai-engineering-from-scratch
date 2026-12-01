@@ -1,631 +1,395 @@
 {
   "schemaVersion": 1,
-  "baseCommit": "b9a67a78dcae6c291fa02cccb273945ed00c99de",
+  "baseCommit": "b81420f51dcfe21c60d00aa3276ddd40741d6b1f",
   "locale": "zh-CN",
   "files": [
     {
       "path": "site/projects.js",
-      "sourceSha256": "7a598204295a97bd8a501004d4c2543b2828829d295bd35e40b189f51cf276cc",
-      "localizedSha256": "22191194ea557496a1e650bd95513606755d4d81b9abb80d31d9c50cade571af",
+      "sourceSha256": "c6525f81b156f71bcf02e6d5f2484e6c5e2b4b95ccd728964317302e93413b13",
+      "localizedSha256": "85e62b3e01372ecb279ebe5fabb8fb05a512782feab54d2e83768b9c6002b27c",
       "edits": [
         {
-          "before": "  var DATA = window.AIFS_PROJECTS",
-          "after": "  var ui = window.AIFSProjectUI ? window.AIFSProjectUI.text : function (value) { return value; };\n  var DATA = window.AIFS_PROJECTS",
-          "kind": "lookup-bootstrap",
+          "before": "",
+          "after": "  var ui = typeof window !== 'undefined' && window.AIFSProjectUI ? window.AIFSProjectUI.text : function (value) { return value; };\n",
+          "kind": "zh-diff-insert",
           "afterOffsets": [
             341
           ]
         },
         {
-          "before": "  function bindCopy(scope) {\n",
-          "after": "  function bindCopy(scope) {\n    var ui = typeof window !== 'undefined' && window.AIFSProjectUI ? window.AIFSProjectUI.text : function (value) { return value; };\n",
-          "kind": "standalone-copy-fallback",
+          "before": "    return { level: level, name: 'Level ' + level, summary: '' };\n",
+          "after": "    return { level: level, name: ui('Level ') + level, summary: '' };\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            4691
+            2927
           ]
         },
         {
-          "before": "esc(level.name)",
-          "after": "esc(ui(level.name))",
-          "kind": "display-enum",
+          "before": "    return '<button class=\"pj-copy\" type=\"button\" data-copy=\"' + esc(text) + '\" aria-label=\"' + esc(label || 'Copy command') + '\">Copy</button>';\n",
+          "after": "    return '<button class=\"pj-copy\" type=\"button\" data-copy=\"' + esc(text) + '\" aria-label=\"' + esc(label || ui('Copy command')) + ui('\">Copy</button>');\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            17912
+            3729
           ]
         },
         {
-          "before": "esc(level.summary)",
-          "after": "esc(ui(level.summary))",
-          "kind": "display-summary",
+          "before": "    return '<div class=\"pj-cmd-wrap\"><div class=\"pj-cmd-toolbar\"><span>' + esc(label || (text.charAt(0) === '/' ? 'Claude Code' : 'Terminal')) + '</span>' +\n",
+          "after": "    return '<div class=\"pj-cmd-wrap\"><div class=\"pj-cmd-toolbar\"><span>' + esc(label || (text.charAt(0) === '/' ? 'Claude Code' : ui('Terminal'))) + '</span>' +\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            17947
+            3938
           ]
         },
         {
-          "before": "esc(level.name.toUpperCase())",
-          "after": "esc(ui(level.name).toUpperCase())",
-          "kind": "display-enum",
+          "before": "      button.textContent = copied ? 'Copied' : 'Copy';\n",
+          "after": "      button.textContent = copied ? ui('Copied') : ui('Copy');\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            20817
+            6087
           ]
         },
         {
-          "before": "esc(stage.difficulty || '')",
-          "after": "esc(ui(stage.difficulty || ''))",
-          "kind": "display-enum",
+          "before": "      status.textContent = copied ? 'Command copied.' : 'Copy unavailable. Select the command and copy it manually.';\n",
+          "after": "      status.textContent = copied ? ui('Command copied.') : ui('Copy unavailable. Select the command and copy it manually.');\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            25435
+            6204
           ]
         },
         {
-          "before": "esc((stage.difficulty || '').toUpperCase())",
-          "after": "esc(ui(stage.difficulty || '').toUpperCase())",
-          "kind": "display-enum",
+          "before": "        button.textContent = 'Copy';\n",
+          "after": "        button.textContent = ui('Copy');\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            26423
+            6380
           ]
         },
         {
-          "before": "var handle = item.author && item.author.github ? '@' + item.author.github : 'community';",
-          "after": "var handle = item.author && item.author.github ? '@' + item.author.github : ui('Community');",
-          "kind": "display-fallback",
+          "before": "",
+          "after": "    var headingIds = Object.create(null);\n    function headingId(value) {\n      var base = value.toLowerCase().replace(/[^a-z0-9\\u3400-\\u9fff]+/g, '-').replace(/^-|-$/g, '') || 'section';\n      var id = base;\n      var suffix = 2;\n      while (headingIds[id]) id = base + '-' + suffix++;\n      headingIds[id] = true;\n      return id;\n    }\n",
+          "kind": "zh-diff-insert",
           "afterOffsets": [
-            12291
+            9507
           ]
         },
         {
-          "before": " + stage.hours + 'h' : ''",
-          "after": " + stage.hours + ui(' hours') : ''",
-          "kind": "display-unit",
+          "before": "        var slug = heading[2].toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');\n",
+          "after": "        var slug = headingId(heading[2]);\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            25494
+            11068
           ]
         },
         {
-          "before": "    var why = project.languageWhy || {};",
-          "after": "    var why = Object.assign({}, project.languageWhy || {});",
-          "kind": "avoid-metadata-mutation",
+          "before": "      var handle = item.author && item.author.github ? '@' + item.author.github : 'community';\n",
+          "after": "      var handle = item.author && item.author.github ? '@' + item.author.github : ui('Community');\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            20103
+            12814
           ]
         },
         {
-          "before": "    var prereqs = (project.prerequisites || []).map(function (p) {\n      return '<li><a href=\"lesson.html?path=' + esc(p.path) + '\">' + esc(p.title) + '</a></li>';\n    }).join('');",
-          "after": "    var prereqs = (project.prerequisites || []).map(function (p) {\n      if (typeof p === 'string') return '<li>' + esc(p) + '</li>';\n      if (!p || typeof p.path !== 'string' || typeof p.title !== 'string') return '';\n      return '<li><a href=\"lesson.html?path=' + esc(p.path) + '\">' + esc(p.title) + '</a></li>';\n    }).join('');",
-          "kind": "prerequisite-string-support",
+          "before": "    return '<span class=\"pj-badge core\">core</span>';\n",
+          "after": "    return ui('<span class=\"pj-badge core\">core</span>');\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            19922
+            12995
           ]
         },
         {
-          "before": "    var para = [];",
-          "after": "    var para = [];\n    var headingIds = Object.create(null);\n    function headingId(value) {\n      var base = value.toLowerCase().replace(/[^a-z0-9\\u3400-\\u9fff]+/g, '-').replace(/^-|-$/g, '') || 'section';\n      var id = base;\n      var suffix = 2;\n      while (headingIds[id]) id = base + '-' + suffix++;\n      headingIds[id] = true;\n      return id;\n    }",
-          "kind": "unicode-heading-anchors",
+          "before": "      '<div class=\"pj-card-top\">' + sourceBadge(project) + '<span class=\"pj-card-meta\">' + countLabel(total, 'stage', 'stages') + ' · ~' + formatCount(totalHours(project)) + 'h</span></div>' +\n",
+          "after": "      '<div class=\"pj-card-top\">' + sourceBadge(project) + '<span class=\"pj-card-meta\">' + formatCount(total) + ui(' stages · ~') + formatCount(totalHours(project)) + ui('h</span></div>') +\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            9246
+            13385
           ]
         },
         {
-          "before": "var slug = heading[2].toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');",
-          "after": "var slug = headingId(heading[2]);",
-          "kind": "unicode-heading-anchors",
+          "before": "      '<span>' + (done ? done + ' of ' + total + ' done' : 'Start') + '</span></div></a>';\n",
+          "after": "      '<span>' + (done ? done + ui(' of ') + total + ui(' done') : ui('Start')) + '</span></div></a>';\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            10834
+            13855
           ]
         },
         {
-          "before": "  enhanceCommands();",
-          "after": "  var translationNotice = document.getElementById('pjTranslationNotice');\n  if (translationNotice && window.AIFSProjectUI) {\n    translationNotice.textContent = window.AIFSProjectUI.notice(window.__AIFS_TRANSLATION, DATA.projects.map(function (p) { return p.id; }));\n  }\n\n  enhanceCommands();",
-          "kind": "live-translation-status",
+          "before": "      '<div class=\"pj-card-top\"><span class=\"pj-badge planned\">planned</span>' + (item.ours ? '<span class=\"pj-badge ours\">rebuild of our repo</span>' : '') + '</div>' +\n      '<h3>' + esc(item.title) + '</h3><p>' + esc(item.tagline || '') + '</p>' +\n",
+          "after": "      ui('<div class=\"pj-card-top\"><span class=\"pj-badge planned\">planned</span>') + (item.ours ? ui('<span class=\"pj-badge ours\">rebuild of our repo</span>') : '') + '</div>' +\n      '<h3>' + esc(ui(item.title)) + '</h3><p>' + esc(ui(item.tagline || '')) + '</p>' +\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            31170
+            14042
           ]
         },
         {
-          "before": "'Copy command'",
-          "after": "ui('Copy command')",
-          "kind": "display-lookup",
+          "before": "      media = '<video controls preload=\"metadata\"' + (demo.poster ? ' poster=\"' + esc(asset(demo.poster)) + '\"' : '') + ' aria-label=\"' + esc(demo.title || 'Project demo') + '\"><source src=\"' + esc(asset(demo.video)) + '\"></video>';\n",
+          "after": "      media = '<video controls preload=\"metadata\"' + (demo.poster ? ' poster=\"' + esc(asset(demo.poster)) + '\"' : '') + ' aria-label=\"' + esc(demo.title || ui('Project demo')) + '\"><source src=\"' + esc(asset(demo.video)) + '\"></video>';\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            3495
+            15177
           ]
         },
         {
-          "before": "'\">Copy</button>'",
-          "after": "ui('\">Copy</button>')",
-          "kind": "display-lookup",
+          "before": "      media = '<img src=\"' + esc(demo.poster ? asset(demo.poster) : src) + '\" data-gif=\"' + esc(src) + '\" alt=\"' + esc(demo.alt || demo.title || 'Project demo') + '\" loading=\"lazy\">';\n      if (demo.poster) play = '<button type=\"button\" class=\"pj-chip pj-demo-play\" data-poster=\"' + esc(asset(demo.poster)) + '\">Play recording</button>';\n",
+          "after": "      media = '<img src=\"' + esc(demo.poster ? asset(demo.poster) : src) + '\" data-gif=\"' + esc(src) + '\" alt=\"' + esc(demo.alt || demo.title || ui('Project demo')) + '\" loading=\"lazy\">';\n      if (demo.poster) play = '<button type=\"button\" class=\"pj-chip pj-demo-play\" data-poster=\"' + esc(asset(demo.poster)) + ui('\">Play recording</button>');\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            3517
+            15460
           ]
         },
         {
-          "before": "'Terminal'",
-          "after": "ui('Terminal')",
-          "kind": "display-lookup",
+          "before": "    return '<figure class=\"pj-demo\"><div class=\"pj-demo-frame\"><div class=\"pj-demo-bar\"><span></span><span></span><span></span><em>' + esc(demo.title || 'Demo') + '</em></div>' + media + '</div>' + play +\n",
+          "after": "    return '<figure class=\"pj-demo\"><div class=\"pj-demo-frame\"><div class=\"pj-demo-bar\"><span></span><span></span><span></span><em>' + esc(demo.title || ui('Demo')) + '</em></div>' + media + '</div>' + play +\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            3725
+            15812
           ]
         },
         {
-          "before": "'Copied'",
-          "after": "ui('Copied')",
-          "kind": "display-lookup",
+          "before": "      [DATA.projects.length, 'ready to build'],\n      [DATA.planned.length, 'on the roadmap'],\n      [DATA.levels.length, 'levels'],\n      [community, 'from the community'],\n",
+          "after": "      [DATA.projects.length, ui('ready to build')],\n      [DATA.planned.length, ui('on the roadmap')],\n      [DATA.levels.length, ui('levels')],\n      [community, ui('from the community')],\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            5913
+            16658
           ]
         },
         {
-          "before": "'Copy'",
-          "after": "ui('Copy')",
-          "kind": "display-lookup",
+          "before": "      roleSelect.innerHTML = '<option value=\"\">All roles</option>' + roles.map(function (r) {\n",
+          "after": "      roleSelect.innerHTML = '<option value=\"\">' + ui('All roles') + '</option>' + roles.map(function (r) {\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            5928,
-            6191
+            17353
           ]
         },
         {
-          "before": "'Command copied.'",
-          "after": "ui('Command copied.')",
-          "kind": "display-lookup",
+          "before": "    var sources = [['all', 'All'], ['core', 'Core'], ['community', 'Community']];\n",
+          "after": "    var sources = [['all', ui('All')], ['core', ui('Core')], ['community', ui('Community')]];\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            6030
+            17600
           ]
         },
         {
-          "before": "'Copy unavailable. Select the command and copy it manually.'",
-          "after": "ui('Copy unavailable. Select the command and copy it manually.')",
-          "kind": "display-lookup",
+          "before": "      showPlanned.title = picked ? 'Planned projects are not part of a role route yet' : '';\n",
+          "after": "      showPlanned.title = picked ? ui('Planned projects are not part of a role route yet') : '';\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            6054
+            18591
           ]
         },
         {
-          "before": "'Level '",
-          "after": "ui('Level ')",
-          "kind": "display-lookup",
+          "before": "          ? 'These projects give proof for <strong>' + esc(picked.title) + '</strong>. Start with the lowest level and finish one project before you start the next. <a href=\"learning-paths.html#career-route-' + esc(picked.id) + '\">See the lessons for this route</a>.'\n",
+          "after": "          ? ui('These projects give proof for <strong>') + esc(picked.title) + ui('</strong>. Start with the lowest level and finish one project before you start the next. <a href=\"learning-paths.html#career-route-') + esc(picked.id) + ui('\">See the lessons for this route</a>.')\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            2701
+            18781
           ]
         },
         {
-          "before": "'<span class=\"pj-badge core\">core</span>'",
-          "after": "ui('<span class=\"pj-badge core\">core</span>')",
-          "kind": "display-lookup",
+          "before": "            ? '<div class=\"pj-empty\">No community projects at this level yet. <a href=\"#submit\">Be the first.</a></div>'\n            : '<div class=\"pj-empty\">Nothing here yet.</div>';\n",
+          "after": "            ? ui('<div class=\"pj-empty\">No community projects at this level yet. <a href=\"#submit\">Be the first.</a></div>')\n            : ui('<div class=\"pj-empty\">Nothing here yet.</div>');\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            12800
+            19590
           ]
         },
         {
-          "before": "' stages · ~'",
-          "after": "ui(' stages · ~')",
-          "kind": "display-lookup",
+          "before": "        return '<section class=\"pj-level\" aria-label=\"Level ' + level.level + '\">' +\n          '<header class=\"pj-level-head\"><div class=\"pj-level-n\">' + level.level + '</div><div><h3>' + esc(level.name) + '</h3><p>' + esc(level.summary) + '</p></div></header>' +\n",
+          "after": "        return ui('<section class=\"pj-level\" aria-label=\"Level ') + level.level + '\">' +\n          '<header class=\"pj-level-head\"><div class=\"pj-level-n\">' + level.level + '</div><div><h3>' + esc(ui(level.name)) + '</h3><p>' + esc(ui(level.summary)) + '</p></div></header>' +\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            13278
+            19792
           ]
         },
         {
-          "before": "'h</span></div>'",
-          "after": "ui('h</span></div>')",
-          "kind": "display-lookup",
+          "before": "        ladder.innerHTML = '<div class=\"pj-empty\">No ' + esc(current) + ' projects for this role yet. Choose All to see its projects.</div>';\n",
+          "after": "        ladder.innerHTML = '<div class=\"pj-empty\">No ' + esc(current) + ui('\" projects for this role yet. Choose All to see its projects.</div>');\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            13320
+            20199
           ]
         },
         {
-          "before": "' of '",
-          "after": "ui(' of ')",
-          "kind": "display-lookup",
+          "before": "      hero.innerHTML = '<div class=\"pj-eyebrow\">PROJECT NOT FOUND</div><h1>Pick a project from the ladder.</h1><p><a class=\"pj-action\" href=\"projects.html\">All projects</a></p>';\n",
+          "after": "      hero.innerHTML = ui('<div class=\"pj-eyebrow\">PROJECT NOT FOUND</div><h1>Pick a project from the ladder.</h1><p><a class=\"pj-action\" href=\"projects.html\">All projects</a></p>');\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            13655
+            22071
           ]
         },
         {
-          "before": "' done'",
-          "after": "ui(' done')",
-          "kind": "display-lookup",
+          "before": "    document.title = project.title + ' - Projects - AI Engineering from Scratch';\n",
+          "after": "    document.title = project.title + ui(' - Projects - AI Engineering from Scratch');\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            8875,
-            13680
+            22376
           ]
         },
         {
-          "before": "'Start'",
-          "after": "ui('Start')",
-          "kind": "display-lookup",
+          "before": "",
+          "after": "      if (typeof p === 'string') return '<li>' + esc(p) + '</li>';\n      if (!p || typeof p.path !== 'string' || typeof p.title !== 'string') return '';\n",
+          "kind": "zh-diff-insert",
           "afterOffsets": [
-            13694
+            22640
           ]
         },
         {
-          "before": "'<div class=\"pj-card-top\"><span class=\"pj-badge planned\">planned</span>'",
-          "after": "ui('<div class=\"pj-card-top\"><span class=\"pj-badge planned\">planned</span>')",
-          "kind": "display-lookup",
+          "before": "    var why = project.languageWhy || {};\n",
+          "after": "    var why = Object.assign({}, project.languageWhy || {});\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            13820
+            22907
           ]
         },
         {
-          "before": "'<span class=\"pj-badge ours\">rebuild of our repo</span>'",
-          "after": "ui('<span class=\"pj-badge ours\">rebuild of our repo</span>')",
-          "kind": "display-lookup",
+          "before": "        '<div class=\"pj-eyebrow\">LEVEL ' + project.level + ' · ' + esc(level.name.toUpperCase()) + '</div>' +\n",
+          "after": "        ui('<div class=\"pj-eyebrow\">LEVEL ') + project.level + ' · ' + esc(ui(level.name).toUpperCase()) + '</div>' +\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            13912
+            23577
           ]
         },
         {
-          "before": "'Project demo'",
-          "after": "ui('Project demo')",
-          "kind": "display-lookup",
+          "before": "        '<div class=\"pj-meta-row\"><span>' + countLabel(project.stages.length, 'stage', 'stages') + '</span><span>~' + countLabel(totalHours(project), 'hour', 'hours') + '</span><span>' + esc((project.languages || []).join(', ')) + '</span>' + sourceBadge(project) + '</div>' +\n",
+          "after": "        '<div class=\"pj-meta-row\"><span>' + formatCount(project.stages.length) + ui(' stages</span><span>~') + formatCount(totalHours(project)) + ui(' hours</span><span>') + esc((project.languages || []).join(', ')) + '</span>' + sourceBadge(project) + '</div>' +\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            15097,
-            15369
+            23832
           ]
         },
         {
-          "before": "'Demo'",
-          "after": "ui('Demo')",
-          "kind": "display-lookup",
+          "before": "        (project.youWillBuild ? '<div class=\"pj-side-block\"><div class=\"pj-eyebrow\">YOU END UP WITH</div><p>' + esc(project.youWillBuild) + '</p></div>' : '') +\n        (useful ? '<div class=\"pj-side-block\"><div class=\"pj-eyebrow\">USEFUL FOR</div><ul>' + useful + '</ul></div>' : '') +\n        (prereqs ? '<div class=\"pj-side-block\"><div class=\"pj-eyebrow\">LEARN FIRST</div><ul>' + prereqs + '</ul></div>' : '') +\n        (whyHtml ? '<div class=\"pj-side-block\"><div class=\"pj-eyebrow\">WHY THESE LANGUAGES</div><ul class=\"pj-why\">' + whyHtml + '</ul></div>' : '') +\n",
+          "after": "        (project.youWillBuild ? ui('<div class=\"pj-side-block\"><div class=\"pj-eyebrow\">YOU END UP WITH</div><p>') + esc(project.youWillBuild) + '</p></div>' : '') +\n        (useful ? ui('<div class=\"pj-side-block\"><div class=\"pj-eyebrow\">USEFUL FOR</div><ul>') + useful + '</ul></div>' : '') +\n        (prereqs ? ui('<div class=\"pj-side-block\"><div class=\"pj-eyebrow\">LEARN FIRST</div><ul>') + prereqs + '</ul></div>' : '') +\n        (whyHtml ? ui('<div class=\"pj-side-block\"><div class=\"pj-eyebrow\">WHY THESE LANGUAGES</div><ul class=\"pj-why\">') + whyHtml + '</ul></div>' : '') +\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            15725
+            24211
           ]
         },
         {
-          "before": "'\">Play recording</button>'",
-          "after": "ui('\">Play recording</button>')",
-          "kind": "display-lookup",
+          "before": "        '<details class=\"pj-context\"><summary>Project overview and recordings</summary><div class=\"pj-context-body\">' +\n        (project.overviewFigure ? '<div class=\"pj-overview-fig\"><div class=\"pj-eyebrow\">PROJECT OVERVIEW</div><p class=\"pj-small\">This example introduces the project. The selected lesson has its own mechanism.</p><div class=\"lesson-figure\" data-figure=\"' + esc(project.overviewFigure) + '\"></div></div>' : '') +\n        (demos ? '<div class=\"pj-demos\"><div class=\"pj-eyebrow\">PROJECT RECORDINGS</div><div class=\"pj-demo-grid\">' + demos + '</div></div>' : '') + '</div></details>';\n",
+          "after": "        ui('<details class=\"pj-context\"><summary>Project overview and recordings</summary><div class=\"pj-context-body\">') +\n        (project.overviewFigure ? ui('<div class=\"pj-overview-fig\"><div class=\"pj-eyebrow\">PROJECT OVERVIEW</div><p class=\"pj-small\">This example introduces the project. The selected lesson has its own mechanism.</p><div class=\"lesson-figure\" data-figure=\"') + esc(project.overviewFigure) + '\"></div></div>' : '') +\n        (demos ? ui('<div class=\"pj-demos\"><div class=\"pj-eyebrow\">PROJECT RECORDINGS</div><div class=\"pj-demo-grid\">') + demos + '</div></div>' : '') + '</div></details>';\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            15537
+            25117
           ]
         },
         {
-          "before": "'Play recording'",
-          "after": "ui('Play recording')",
-          "kind": "display-lookup",
+          "before": "      '<div class=\"pj-eyebrow\">LEARN WITH THE TUTOR</div><p>In Claude Code, run:</p>' +\n",
+          "after": "      ui('<div class=\"pj-eyebrow\">LEARN WITH THE TUTOR</div><p>In Claude Code, run:</p>') +\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            31214
+            26097
           ]
         },
         {
-          "before": "'Stop recording'",
-          "after": "ui('Stop recording')",
-          "kind": "display-lookup",
+          "before": "      '<p class=\"pj-small\">In Codex or another compatible agent, ask it to use the build-project skill for this project. One stage per session: predict, build, test, reflect.</p>';\n",
+          "after": "      ui('<p class=\"pj-small\">In Codex or another compatible agent, ask it to use the build-project skill for this project. One stage per session: predict, build, test, reflect.</p>');\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            31237
+            26242
           ]
         },
         {
-          "before": "'ready to build'",
-          "after": "ui('ready to build')",
-          "kind": "display-lookup",
+          "before": "    if (certificateHost && window.AIFSProjectCertificates) window.AIFSProjectCertificates.mount(certificateHost, project);\n",
+          "after": "    if (certificateHost && window.AIFSProjectCertificates) {\n      window.AIFSProjectCertificates.mount(certificateHost, project);\n      enhanceCommands();\n    }\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            16451
+            26496
           ]
         },
         {
-          "before": "'on the roadmap'",
-          "after": "ui('on the roadmap')",
-          "kind": "display-lookup",
+          "before": "        '<div class=\"pj-progress-head\"><span>Your progress</span><strong>' + done + ' / ' + project.stages.length + '</strong></div>' +\n",
+          "after": "        ui('<div class=\"pj-progress-head\"><span>Your progress</span><strong>') + done + ' / ' + project.stages.length + '</strong></div>' +\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            16502
+            27322
           ]
         },
         {
-          "before": "'levels'",
-          "after": "ui('levels')",
-          "kind": "display-lookup",
+          "before": "        '<p class=\"pj-small\">Self-reported progress, saved in this browser. Import grader evidence below for a certificate.</p>';\n",
+          "after": "        ui('<p class=\"pj-small\">Self-reported progress, saved in this browser. Import grader evidence below for a certificate.</p>');\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            16552
+            27626
           ]
         },
         {
-          "before": "'from the community'",
-          "after": "ui('from the community')",
-          "kind": "display-lookup",
+          "before": "          '<span class=\"pj-stage-sub\">' + esc(stage.difficulty || '') + (stage.hours ? ' · ~' + stage.hours + 'h' : '') + (stageLanguages(stage).length ? ' · ' + esc(stageLanguages(stage).join(' + ')) : '') + '</span></span></a></li>';\n",
+          "after": "          '<span class=\"pj-stage-sub\">' + esc(ui(stage.difficulty || '')) + (stage.hours ? ui(' · ~') + stage.hours + ui(' hours') : '') + (stageLanguages(stage).length ? ' · ' + esc(stageLanguages(stage).join(' + ')) : '') + '</span></span></a></li>';\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            16585
+            28563
           ]
         },
         {
-          "before": "'All'",
-          "after": "ui('All')",
-          "kind": "display-lookup",
+          "before": "      toggle.textContent = isDone ? 'Mark as not done' : 'Mark stage complete';\n",
+          "after": "      toggle.textContent = isDone ? ui('Mark as not done') : ui('Mark stage complete');\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            16905
+            29319
           ]
         },
         {
-          "before": "'Core'",
-          "after": "ui('Core')",
-          "kind": "display-lookup",
+          "before": "        '<header class=\"pj-stage-head\"><div class=\"pj-eyebrow\">STAGE ' + stage.number + ' OF ' + project.stages.length + ' · ' + esc((stage.difficulty || '').toUpperCase()) + '</div>' +\n",
+          "after": "        ui('<header class=\"pj-stage-head\"><div class=\"pj-eyebrow\">STAGE ') + stage.number + ui(' OF ') + project.stages.length + ' · ' + esc(ui(stage.difficulty || '').toUpperCase()) + '</div>' +\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            16926
+            30049
           ]
         },
         {
-          "before": "'Community'",
-          "after": "ui('Community')",
-          "kind": "display-lookup",
+          "before": "        '<div class=\"pj-run-card\"><div><div class=\"pj-eyebrow\">RUN THIS STAGE</div>' +\n",
+          "after": "        ui('<div class=\"pj-run-card\"><div><div class=\"pj-eyebrow\">RUN THIS STAGE</div>') +\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            12697,
-            16957
+            30622
           ]
         },
         {
-          "before": "'<div class=\"pj-empty\">No community projects at this level yet. <a href=\"#submit\">Be the first.</a></div>'",
-          "after": "ui('<div class=\"pj-empty\">No community projects at this level yet. <a href=\"#submit\">Be the first.</a></div>')",
-          "kind": "display-lookup",
+          "before": "        '<div class=\"pj-doc\" id=\"pjDoc\"><p class=\"pj-loading\">Loading the lesson…</p></div>' +\n        (stage.demo ? '<details class=\"pj-context pj-stage-recording\"><summary>Watch the stage ' + stage.number + ' recording</summary>' + demoFigure(stage.demo, project.contentBase || project.path) + '</details>' : '') +\n",
+          "after": "        ui('<div class=\"pj-doc\" id=\"pjDoc\"><p class=\"pj-loading\">Loading the lesson…</p></div>') +\n        (stage.demo ? ui('<details class=\"pj-context pj-stage-recording\"><summary>Watch the stage ') + stage.number + ui(' recording</summary>') + demoFigure(stage.demo, project.contentBase || project.path) + '</details>' : '') +\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            17955
+            30895
           ]
         },
         {
-          "before": "'<div class=\"pj-empty\">Nothing here yet.</div>'",
-          "after": "ui('<div class=\"pj-empty\">Nothing here yet.</div>')",
-          "kind": "display-lookup",
+          "before": "          '<button type=\"button\" class=\"pj-action' + (isDone ? ' secondary' : '') + '\" id=\"pjToggleDone\" data-done=\"' + isDone + '\">' + (isDone ? 'Mark as not done' : 'Mark stage complete') + '</button>' +\n",
+          "after": "          '<button type=\"button\" class=\"pj-action' + (isDone ? ' secondary' : '') + '\" id=\"pjToggleDone\" data-done=\"' + isDone + '\">' + (isDone ? ui('Mark as not done') : ui('Mark stage complete')) + '</button>' +\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            18080
+            31267
           ]
         },
         {
-          "before": "'<section class=\"pj-level\" aria-label=\"Level '",
-          "after": "ui('<section class=\"pj-level\" aria-label=\"Level ')",
-          "kind": "display-lookup",
+          "before": "          '<a class=\"pj-source-link\" href=\"' + esc(repoFileUrl(stage.doc)) + '\" target=\"_blank\" rel=\"noopener\">View this lesson on GitHub</a>' +\n",
+          "after": "          '<a class=\"pj-source-link\" href=\"' + esc(repoFileUrl(stage.doc)) + ui('\" target=\"_blank\" rel=\"noopener\">View this lesson on GitHub</a>') +\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            18158
+            31909
           ]
         },
         {
-          "before": "'<div class=\"pj-eyebrow\">PROJECT NOT FOUND</div><h1>Pick a project from the ladder.</h1><p><a class=\"pj-action\" href=\"projects.html\">All projects</a></p>'",
-          "after": "ui('<div class=\"pj-eyebrow\">PROJECT NOT FOUND</div><h1>Pick a project from the ladder.</h1><p><a class=\"pj-action\" href=\"projects.html\">All projects</a></p>')",
-          "kind": "display-lookup",
+          "before": "        document.getElementById('pjDoc').innerHTML = '<p>Could not load this lesson. <a href=\"' + esc(repoFileUrl(stage.doc)) + '\" target=\"_blank\" rel=\"noopener\">Read it on GitHub</a>.</p>';\n",
+          "after": "        document.getElementById('pjDoc').innerHTML = ui('<p>Could not load this lesson. <a href=\"') + esc(repoFileUrl(stage.doc)) + ui('\" target=\"_blank\" rel=\"noopener\">Read it on GitHub</a>.</p>');\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            19870
+            32829
           ]
         },
         {
-          "before": "' - Projects - AI Engineering from Scratch'",
-          "after": "ui(' - Projects - AI Engineering from Scratch')",
-          "kind": "display-lookup",
+          "before": "    button.textContent = playing ? 'Play recording' : 'Stop recording';\n",
+          "after": "    button.textContent = playing ? ui('Play recording') : ui('Stop recording');\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            20189
+            34756
           ]
         },
         {
-          "before": "'<div class=\"pj-eyebrow\">LEVEL '",
-          "after": "ui('<div class=\"pj-eyebrow\">LEVEL ')",
-          "kind": "display-lookup",
+          "before": "",
+          "after": "\n  var translationNotice = document.getElementById('pjTranslationNotice');\n  if (translationNotice && window.AIFSProjectUI) {\n    translationNotice.textContent = window.AIFSProjectUI.notice(window.__AIFS_TRANSLATION, DATA.projects.map(function (p) { return p.id; }));\n  }\n",
+          "kind": "zh-diff-insert",
           "afterOffsets": [
-            21361
-          ]
-        },
-        {
-          "before": "' stages</span><span>~'",
-          "after": "ui(' stages</span><span>~')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            21676
-          ]
-        },
-        {
-          "before": "' hours</span><span>'",
-          "after": "ui(' hours</span><span>')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            21728
-          ]
-        },
-        {
-          "before": "'<div class=\"pj-side-block\"><div class=\"pj-eyebrow\">YOU END UP WITH</div><p>'",
-          "after": "ui('<div class=\"pj-side-block\"><div class=\"pj-eyebrow\">YOU END UP WITH</div><p>')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            21993
-          ]
-        },
-        {
-          "before": "'<div class=\"pj-side-block\"><div class=\"pj-eyebrow\">USEFUL FOR</div><ul>'",
-          "after": "ui('<div class=\"pj-side-block\"><div class=\"pj-eyebrow\">USEFUL FOR</div><ul>')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            22144
-          ]
-        },
-        {
-          "before": "'<div class=\"pj-side-block\"><div class=\"pj-eyebrow\">LEARN FIRST</div><ul>'",
-          "after": "ui('<div class=\"pj-side-block\"><div class=\"pj-eyebrow\">LEARN FIRST</div><ul>')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            22274
-          ]
-        },
-        {
-          "before": "'<div class=\"pj-side-block\"><div class=\"pj-eyebrow\">WHY THESE LANGUAGES</div><ul class=\"pj-why\">'",
-          "after": "ui('<div class=\"pj-side-block\"><div class=\"pj-eyebrow\">WHY THESE LANGUAGES</div><ul class=\"pj-why\">')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            22406
-          ]
-        },
-        {
-          "before": "'<details class=\"pj-context\"><summary>Project overview and recordings</summary><div class=\"pj-context-body\">'",
-          "after": "ui('<details class=\"pj-context\"><summary>Project overview and recordings</summary><div class=\"pj-context-body\">')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            22875
-          ]
-        },
-        {
-          "before": "'<div class=\"pj-overview-fig\"><div class=\"pj-eyebrow\">PROJECT OVERVIEW</div><p class=\"pj-small\">This example introduces the project. The selected lesson has its own mechanism.</p><div class=\"lesson-figure\" data-figure=\"'",
-          "after": "ui('<div class=\"pj-overview-fig\"><div class=\"pj-eyebrow\">PROJECT OVERVIEW</div><p class=\"pj-small\">This example introduces the project. The selected lesson has its own mechanism.</p><div class=\"lesson-figure\" data-figure=\"')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            23025
-          ]
-        },
-        {
-          "before": "'<div class=\"pj-demos\"><div class=\"pj-eyebrow\">PROJECT RECORDINGS</div><div class=\"pj-demo-grid\">'",
-          "after": "ui('<div class=\"pj-demos\"><div class=\"pj-eyebrow\">PROJECT RECORDINGS</div><div class=\"pj-demo-grid\">')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            23324
-          ]
-        },
-        {
-          "before": "'<div class=\"pj-eyebrow\">LEARN WITH THE TUTOR</div><p>In Claude Code, run:</p>'",
-          "after": "ui('<div class=\"pj-eyebrow\">LEARN WITH THE TUTOR</div><p>In Claude Code, run:</p>')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            23853
-          ]
-        },
-        {
-          "before": "'<p class=\"pj-small\">In Codex or another compatible agent, ask it to use the build-project skill for this project. One stage per session: predict, build, test, reflect.</p>'",
-          "after": "ui('<p class=\"pj-small\">In Codex or another compatible agent, ask it to use the build-project skill for this project. One stage per session: predict, build, test, reflect.</p>')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            23998
-          ]
-        },
-        {
-          "before": "'<div class=\"pj-progress-head\"><span>Your progress</span><strong>'",
-          "after": "ui('<div class=\"pj-progress-head\"><span>Your progress</span><strong>')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            25009
-          ]
-        },
-        {
-          "before": "'<p class=\"pj-small\">Self-reported progress, saved in this browser. Import grader evidence below for a certificate.</p>'",
-          "after": "ui('<p class=\"pj-small\">Self-reported progress, saved in this browser. Import grader evidence below for a certificate.</p>')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            25313
-          ]
-        },
-        {
-          "before": "' · ~'",
-          "after": "ui(' · ~')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            26143
-          ]
-        },
-        {
-          "before": "'<header class=\"pj-stage-head\"><div class=\"pj-eyebrow\">STAGE '",
-          "after": "ui('<header class=\"pj-stage-head\"><div class=\"pj-eyebrow\">STAGE ')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            26974
-          ]
-        },
-        {
-          "before": "' OF '",
-          "after": "ui(' OF ')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            27058
-          ]
-        },
-        {
-          "before": "'<div class=\"pj-run-card\"><div><div class=\"pj-eyebrow\">RUN THIS STAGE</div>'",
-          "after": "ui('<div class=\"pj-run-card\"><div><div class=\"pj-eyebrow\">RUN THIS STAGE</div>')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            27547
-          ]
-        },
-        {
-          "before": "'<div class=\"pj-doc\" id=\"pjDoc\"><p class=\"pj-loading\">Loading the lesson…</p></div>'",
-          "after": "ui('<div class=\"pj-doc\" id=\"pjDoc\"><p class=\"pj-loading\">Loading the lesson…</p></div>')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            27820
-          ]
-        },
-        {
-          "before": "'<details class=\"pj-context pj-stage-recording\"><summary>Watch the stage '",
-          "after": "ui('<details class=\"pj-context pj-stage-recording\"><summary>Watch the stage ')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            27933
-          ]
-        },
-        {
-          "before": "' recording</summary>'",
-          "after": "ui(' recording</summary>')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            28029
-          ]
-        },
-        {
-          "before": "'Mark as not done'",
-          "after": "ui('Mark as not done')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            28303
-          ]
-        },
-        {
-          "before": "'Mark stage complete'",
-          "after": "ui('Mark stage complete')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            28328
-          ]
-        },
-        {
-          "before": "'\" target=\"_blank\" rel=\"noopener\">View this lesson on GitHub</a>'",
-          "after": "ui('\" target=\"_blank\" rel=\"noopener\">View this lesson on GitHub</a>')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            28876
-          ]
-        },
-        {
-          "before": "'<p>Could not load this lesson. <a href=\"'",
-          "after": "ui('<p>Could not load this lesson. <a href=\"')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            29734
-          ]
-        },
-        {
-          "before": "'\" target=\"_blank\" rel=\"noopener\">Read it on GitHub</a>.</p>'",
-          "after": "ui('\" target=\"_blank\" rel=\"noopener\">Read it on GitHub</a>.</p>')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            29813
-          ]
-        },
-        {
-          "before": "esc(item.title)",
-          "after": "esc(ui(item.title))",
-          "afterOffsets": [
-            14011
-          ],
-          "kind": "planned-display-only"
-        },
-        {
-          "before": "esc(item.tagline || '')",
-          "after": "esc(ui(item.tagline || ''))",
-          "afterOffsets": [
-            14046
-          ],
-          "kind": "planned-display-only"
-        },
-        {
-          "before": "ui(ui('Community'))",
-          "after": "ui('Community')",
-          "afterOffsets": [
-            12694
-          ],
-          "kind": "lookup-simplification"
-        },
-        {
-          "before": "    if (certificateHost && window.AIFSProjectCertificates) window.AIFSProjectCertificates.mount(certificateHost, project);",
-          "after": "    if (certificateHost && window.AIFSProjectCertificates) {\n      window.AIFSProjectCertificates.mount(certificateHost, project);\n      enhanceCommands();\n    }",
-          "kind": "enhance-dynamically-mounted-command",
-          "afterOffsets": [
-            24250
+            34842
           ]
         }
       ]
@@ -865,754 +629,385 @@
     },
     {
       "path": "site/project-certificates.js",
-      "sourceSha256": "bbb197c3116015a5d3875a1cfd2a1e6d7daccee2a1908395d459fc76521cf8ff",
-      "localizedSha256": "2bf86863fc1e435407d9528524bfa85b944211871e347e302689dfcb06665850",
+      "sourceSha256": "952d7379cbad722c8f5b38d8aa2f2d046fec32becc63981504a89f61ef96bbff",
+      "localizedSha256": "f257a92ec5ac0e9b35df072730fc8d8aa544a80c4ae46a6abb94a18cd5f2ffb7",
       "edits": [
         {
-          "before": "  function validate(report, project) {",
-          "after": "  var ui = scope.AIFSProjectUI ? scope.AIFSProjectUI.text : function (value) { return value; };\n  function validate(report, project) {",
-          "kind": "standalone-certificate-fallback",
+          "before": "",
+          "after": "  var ui = scope.AIFSProjectUI ? scope.AIFSProjectUI.text : function (value) { return value; };\n",
+          "kind": "zh-diff-insert",
           "afterOffsets": [
             36
           ]
         },
         {
-          "before": "status.textContent = error.message;",
-          "after": "status.textContent = ui(error.message);",
-          "kind": "display-errors-only",
+          "before": "    return '<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>Project completion</title><style>body{font-family:Georgia,serif;color:#172436;background:#f7f6ef;max-width:900px;margin:70px auto;padding:50px;border:3px solid #3553ff}h1{font-size:44px}h2{font-size:32px}p{line-height:1.7}small{display:block;margin-top:60px}code{overflow-wrap:anywhere}@media print{body{margin:0}}</style><p>AI ENGINEERING FROM SCRATCH</p><h1>Project completion certificate</h1><p>Presented to</p><h2>' + escape(name.trim().slice(0, 100)) + '</h2><p>For completing <strong>' + escape(project.title) + '</strong>.</p><p>' + project.stages.length + ' stages · ' + tests + ' passing tests · ' + escape(report.generatedAt.slice(0, 10)) + '</p><p>Languages: ' + escape(project.languages.join(', ')) + '</p><small>Independent community course. Based on a learner-provided local grader report; not a proctored, independently verified, or vendor credential.</small><p>Curriculum fingerprint: <code>' + escape(result.manifestHash) + '</code></p></html>';\n",
+          "after": "    return ui('<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>Project completion</title><style>body{font-family:Georgia,serif;color:#172436;background:#f7f6ef;max-width:900px;margin:70px auto;padding:50px;border:3px solid #3553ff}h1{font-size:44px}h2{font-size:32px}p{line-height:1.7}small{display:block;margin-top:60px}code{overflow-wrap:anywhere}@media print{body{margin:0}}</style><p>AI ENGINEERING FROM SCRATCH</p><h1>Project completion certificate</h1><p>Presented to</p><h2>') + escape(name.trim().slice(0, 100)) + ui('</h2><p>For completing <strong>') + escape(project.title) + ui('</strong>.</p><p>') + project.stages.length + ui(' stages · ') + tests + ui(' passing tests · ') + escape(report.generatedAt.slice(0, 10)) + ui('</p><p>Languages: ') + escape(project.languages.join(', ')) + ui('</p><small>Independent community course. Based on a learner-provided local grader report; not a proctored, independently verified, or vendor credential.</small><p>Curriculum fingerprint: <code>') + escape(result.manifestHash) + '</code></p></html>';\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            4645
+            1860
           ]
         },
         {
-          "before": "'<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>Project completion</title><style>body{font-family:Georgia,serif;color:#172436;background:#f7f6ef;max-width:900px;margin:70px auto;padding:50px;border:3px solid #3553ff}h1{font-size:44px}h2{font-size:32px}p{line-height:1.7}small{display:block;margin-top:60px}code{overflow-wrap:anywhere}@media print{body{margin:0}}</style><p>AI ENGINEERING FROM SCRATCH</p><h1>Project completion certificate</h1><p>Presented to</p><h2>'",
-          "after": "ui('<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>Project completion</title><style>body{font-family:Georgia,serif;color:#172436;background:#f7f6ef;max-width:900px;margin:70px auto;padding:50px;border:3px solid #3553ff}h1{font-size:44px}h2{font-size:32px}p{line-height:1.7}small{display:block;margin-top:60px}code{overflow-wrap:anywhere}@media print{body{margin:0}}</style><p>AI ENGINEERING FROM SCRATCH</p><h1>Project completion certificate</h1><p>Presented to</p><h2>')",
-          "kind": "display-lookup",
+          "before": "    host.innerHTML = '<div class=\"pj-eyebrow\">PROJECT CERTIFICATE</div><h3>Keep evidence of your work.</h3><p>Pass every stage in your workspace, then import the grader report to download a completion certificate.</p><pre class=\"pj-cmd\"><code>python3 scripts/project_test.py ' + escape(project.id) + ' --all --strict --path my-' + escape(project.id) + ' --report completion.json</code></pre><div class=\"pj-certificate-fields\"><label>Your name<input id=\"pjCertificateName\" maxlength=\"100\" autocomplete=\"name\"></label><label>Grader report<input id=\"pjCertificateFile\" type=\"file\" accept=\"application/json,.json\"></label><button type=\"button\" class=\"pj-action\" id=\"pjCertificateDownload\" disabled>Download certificate</button></div><p id=\"pjCertificateStatus\" role=\"status\">Certificates use local evidence. They are not proctored or vendor credentials.</p>';\n",
+          "after": "    host.innerHTML = ui('<div class=\"pj-eyebrow\">PROJECT CERTIFICATE</div><h3>Keep evidence of your work.</h3><p>Pass every stage in your workspace, then import the grader report to download a completion certificate.</p><pre class=\"pj-cmd\"><code>python3 scripts/project_test.py ') + escape(project.id) + ' --all --strict --path my-' + escape(project.id) + ui(' --report completion.json</code></pre><div class=\"pj-certificate-fields\"><label>Your name<input id=\"pjCertificateName\" maxlength=\"100\" autocomplete=\"name\"></label><label>Grader report<input id=\"pjCertificateFile\" type=\"file\" accept=\"application/json,.json\"></label><button type=\"button\" class=\"pj-action\" id=\"pjCertificateDownload\" disabled>Download certificate</button></div><p id=\"pjCertificateStatus\" role=\"status\">Certificates use local evidence. They are not proctored or vendor credentials.</p>');\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            1871
+            2961
           ]
         },
         {
-          "before": "'</h2><p>For completing <strong>'",
-          "after": "ui('</h2><p>For completing <strong>')",
-          "kind": "display-lookup",
+          "before": "        if (!file || file.size > 2000000) throw new Error('Choose a grader JSON report smaller than 2 MB.');\n",
+          "after": "        if (!file || file.size > 2000000) throw new Error(ui('Choose a grader JSON report smaller than 2 MB.'));\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            2394
+            4387
           ]
         },
         {
-          "before": "'</strong>.</p><p>'",
-          "after": "ui('</strong>.</p><p>')",
-          "kind": "display-lookup",
+          "before": "        status.textContent = 'All stages passed in the imported learner report. Enter your name to download.';\n",
+          "after": "        status.textContent = ui('All stages passed in the imported learner report. Enter your name to download.');\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            2458
+            4670
           ]
         },
         {
-          "before": "' stages · '",
-          "after": "ui(' stages · ')",
-          "kind": "display-lookup",
+          "before": "        status.textContent = error.message;\n",
+          "after": "        status.textContent = ui('Unable to read report: ') + ui(error.message);\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            2508
-          ]
-        },
-        {
-          "before": "' passing tests · '",
-          "after": "ui(' passing tests · ')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            2535
-          ]
-        },
-        {
-          "before": "'</p><p>Languages: '",
-          "after": "ui('</p><p>Languages: ')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            2603
-          ]
-        },
-        {
-          "before": "'</p><small>Independent community course. Based on a learner-provided local grader report; not a proctored, independently verified, or vendor credential.</small><p>Curriculum fingerprint: <code>'",
-          "after": "ui('</p><small>Independent community course. Based on a learner-provided local grader report; not a proctored, independently verified, or vendor credential.</small><p>Curriculum fingerprint: <code>')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            2669
-          ]
-        },
-        {
-          "before": "'<div class=\"pj-eyebrow\">PROJECT CERTIFICATE</div><h3>Keep evidence of your work.</h3><p>Pass every stage in your workspace, then import the grader report to download a completion certificate.</p><pre class=\"pj-cmd\"><code>python3 scripts/project_test.py '",
-          "after": "ui('<div class=\"pj-eyebrow\">PROJECT CERTIFICATE</div><h3>Keep evidence of your work.</h3><p>Pass every stage in your workspace, then import the grader report to download a completion certificate.</p><pre class=\"pj-cmd\"><code>python3 scripts/project_test.py ')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            2982
-          ]
-        },
-        {
-          "before": "' --report completion.json</code></pre><div class=\"pj-certificate-fields\"><label>Your name<input id=\"pjCertificateName\" maxlength=\"100\" autocomplete=\"name\"></label><label>Grader report<input id=\"pjCertificateFile\" type=\"file\" accept=\"application/json,.json\"></label><button type=\"button\" class=\"pj-action\" id=\"pjCertificateDownload\" disabled>Download certificate</button></div><p id=\"pjCertificateStatus\" role=\"status\">Certificates use local evidence. They are not proctored or vendor credentials.</p>'",
-          "after": "ui(' --report completion.json</code></pre><div class=\"pj-certificate-fields\"><label>Your name<input id=\"pjCertificateName\" maxlength=\"100\" autocomplete=\"name\"></label><label>Grader report<input id=\"pjCertificateFile\" type=\"file\" accept=\"application/json,.json\"></label><button type=\"button\" class=\"pj-action\" id=\"pjCertificateDownload\" disabled>Download certificate</button></div><p id=\"pjCertificateStatus\" role=\"status\">Certificates use local evidence. They are not proctored or vendor credentials.</p>')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            3317
-          ]
-        },
-        {
-          "before": "'All stages passed in the imported learner report. Enter your name to download.'",
-          "after": "ui('All stages passed in the imported learner report. Enter your name to download.')",
-          "kind": "display-lookup",
-          "afterOffsets": [
-            4575
-          ]
-        },
-        {
-          "before": "status.textContent = ui(error.message);",
-          "after": "status.textContent = ui('Unable to read report: ') + ui(error.message);",
-          "kind": "display-error-prefix",
-          "afterOffsets": [
-            4685
+            4850
           ]
         }
       ]
     },
     {
       "path": "site/projects.html",
-      "sourceSha256": "f786c1655feefa5bff38ad737465b9cd60f21c2417d75a6e4897bb8dcc7fc6ef",
-      "localizedSha256": "467ce9ad11c4fa87f5c0b8e2703d395fc202ce6f56ed04d666455a3a250f53f6",
+      "sourceSha256": "cda892c10f488bf53192111c89130f9f557ace7d2af1de5564d9bb780360c03f",
+      "localizedSha256": "bd020b56cd0a8fba16b9c084d8de1080cc320bc6ff71b090843e9632c658a146",
       "edits": [
         {
-          "before": "lang=\"en\" data-theme=\"light\"",
-          "after": "lang=\"zh-CN\" data-theme=\"light\"",
+          "before": "<html lang=\"en\" data-theme=\"light\">\n",
+          "after": "<html lang=\"zh-CN\" data-theme=\"light\">\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            22
-          ],
-          "kind": "display"
+            16
+          ]
         },
         {
-          "before": "<title>Projects - AI Engineering from Scratch</title>",
-          "after": "<title>实践项目 - AI Engineering from Scratch</title>",
+          "before": "  <title>Projects - AI Engineering from Scratch</title>\n  <meta name=\"description\" content=\"Build real AI projects from simple to advanced. Every project ships a useful artifact, stage-by-stage tests, and a tutor. Open to community submissions.\">\n",
+          "after": "  <title>实践项目 · 从零开始的 AI 工程（AI Engineering from Scratch）</title>\n  <meta name=\"description\" content=\"从入门到进阶构建真实的 AI 项目。每个项目均产出可用成果、分阶段测试和互动导师。欢迎社区投稿。\">\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            162
-          ],
-          "kind": "display"
+            160
+          ]
         },
         {
-          "before": "Build real AI projects from simple to advanced. Every project ships a useful artifact, stage-by-stage tests, and a tutor. Open to community submissions.",
-          "after": "从入门到进阶构建 AI 项目。每个项目交付可用成果，并提供阶段测试与导师指导。欢迎社区投稿。",
+          "before": "  <meta property=\"og:title\" content=\"Projects · AI Engineering from Scratch\">\n  <meta property=\"og:description\" content=\"Build real AI projects from simple to advanced, graded stage by stage.\">\n",
+          "after": "  <meta property=\"og:title\" content=\"实践项目 · 从零开始的 AI 工程\">\n  <meta property=\"og:description\" content=\"从简单到高阶构建真实 AI 项目，分阶段评分验证。\">\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            248
-          ],
-          "kind": "display"
+            395
+          ]
         },
         {
-          "before": "Projects · AI Engineering from Scratch",
-          "after": "实践项目 · AI Engineering from Scratch",
+          "before": "  <meta property=\"og:image:alt\" content=\"Projects - AI Engineering from Scratch\">\n",
+          "after": "  <meta property=\"og:image:alt\" content=\"实践项目 - 从零开始的 AI 工程\">\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            417
-          ],
-          "kind": "display"
+            721
+          ]
         },
         {
-          "before": "Build real AI projects from simple to advanced, graded stage by stage.",
-          "after": "从入门到进阶构建 AI 项目，逐阶段验证。",
+          "before": "  <meta name=\"twitter:image:alt\" content=\"Projects - AI Engineering from Scratch\">\n",
+          "after": "  <meta name=\"twitter:image:alt\" content=\"实践项目 - 从零开始的 AI 工程\">\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            497
-          ],
-          "kind": "display"
+            940
+          ]
         },
         {
-          "before": ">Skip to content<",
-          "after": ">跳到正文<",
+          "before": "  <a href=\"#main\" class=\"skip-link\">Skip to content</a>\n",
+          "after": "  <a href=\"#main\" class=\"skip-link\">跳到正文</a>\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            1142
-          ],
-          "kind": "display"
+            1672
+          ]
         },
         {
-          "before": ">Contents<",
-          "after": ">课程内容<",
+          "before": "      <a href=\"index.html\" class=\"logo\"><span class=\"logo-icon\" aria-hidden=\"true\"></span> AI / FROM SCRATCH</a>\n",
+          "after": "      <a href=\"index.html\" class=\"logo\"><span class=\"logo-icon\" aria-hidden=\"true\"></span> AI / 从零开始</a>\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            1395
-          ],
-          "kind": "display"
+            1779
+          ]
         },
         {
-          "before": ">Catalog<",
-          "after": ">课程目录<",
+          "before": "        <a href=\"index.html#contents\">Contents</a>\n        <a href=\"catalog.html\">Catalog</a>\n        <a href=\"projects.html\">Projects</a>\n        <a href=\"roadmap.html\">Roadmap</a>\n        <a href=\"glossary.html\">Glossary</a>\n        <a href=\"about.html\">About</a>\n",
+          "after": "        <a href=\"index.html#contents\">目录</a>\n        <a href=\"catalog.html\">课程目录</a>\n        <a href=\"projects.html\">实践项目</a>\n        <a href=\"roadmap.html\">学习路线</a>\n        <a href=\"glossary.html\">术语表</a>\n        <a href=\"about.html\">关于</a>\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            1435
-          ],
-          "kind": "display"
+            1915
+          ]
         },
         {
-          "before": ">Projects<",
-          "after": ">实践项目<",
+          "before": "      <button class=\"search-toggle\" type=\"button\" data-cmd-palette aria-label=\"Search\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><line x1=\"15.5\" y1=\"15.5\" x2=\"20\" y2=\"20\"/></svg></button>\n      <button class=\"theme-toggle\" id=\"themeToggle\" aria-label=\"Toggle theme\" type=\"button\"><span class=\"theme-icon\" id=\"themeIcon\">N</span></button>\n",
+          "after": "      <button class=\"search-toggle\" type=\"button\" data-cmd-palette aria-label=\"搜索\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><line x1=\"15.5\" y1=\"15.5\" x2=\"20\" y2=\"20\"/></svg></button>\n      <button class=\"theme-toggle\" id=\"themeToggle\" aria-label=\"切换主题\" type=\"button\"><span class=\"theme-icon\" id=\"themeIcon\">N</span></button>\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            1476
-          ],
-          "kind": "display"
+            2374
+          ]
         },
         {
-          "before": ">Roadmap<",
-          "after": ">学习路线<",
+          "before": "",
+          "after": "    <aside class=\"translation-notice\" id=\"pjTranslationNotice\" lang=\"zh-CN\" role=\"note\">正在读取汉化清单。项目主体内容、运行验证和视觉验收分别记录在 i18n/zh-upstream-sync.json。</aside>\n\n",
+          "kind": "zh-diff-insert",
           "afterOffsets": [
-            1516
-          ],
-          "kind": "display"
+            2919
+          ]
         },
         {
-          "before": ">Glossary<",
-          "after": ">术语表<",
+          "before": "      <div class=\"pj-eyebrow\">PROJECTS · SIMPLE TO ADVANCED</div>\n      <h1 id=\"pjTitle\">Build things people actually use.</h1>\n      <p class=\"pj-lede\">Each project turns course lessons into a working artifact: a report generator, a memory server, a task queue, an agent. You build it stage by stage, a grader checks every stage, and a tutor walks you through it.</p>\n",
+          "after": "      <div class=\"pj-eyebrow\">实践项目 · 从入门到进阶</div>\n      <h1 id=\"pjTitle\">构建真正有用的项目。</h1>\n      <p class=\"pj-lede\">将课程知识变成可运行的交付物：报告生成器、记忆服务器、任务队列或智能体。你逐阶段构建，评分器检查各阶段，导师提供学习指导。</p>\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            1557
-          ],
-          "kind": "display"
+            3144
+          ]
         },
         {
-          "before": ">About<",
-          "after": ">关于<",
+          "before": "        <a class=\"pj-action\" id=\"pjStartLink\" href=\"#ladder\">Start the first project</a>\n        <a class=\"pj-action secondary\" href=\"#submit\">Submit your project</a>\n",
+          "after": "        <a class=\"pj-action\" id=\"pjStartLink\" href=\"#ladder\">从第一个项目开始</a>\n        <a class=\"pj-action secondary\" href=\"#submit\">提交你的项目</a>\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            1594
-          ],
-          "kind": "display"
+            3408
+          ]
         },
         {
-          "before": "aria-label=\"Search\"",
-          "after": "aria-label=\"搜索\"",
+          "before": "      <div class=\"pj-section-heading\"><div><div class=\"pj-eyebrow\">HOW IT WORKS</div><h2 id=\"howTitle\">Three commands, one project</h2></div><p>Choose Python, Rust, TypeScript, or Go for the job. Core tests run offline; optional framework labs list their dependencies.</p></div>\n",
+          "after": "      <div class=\"pj-section-heading\"><div><div class=\"pj-eyebrow\">使用方法</div><h2 id=\"howTitle\">三个命令，开始一个项目</h2></div><p>根据任务选择 Python、Rust、TypeScript 或 Go。核心测试可离线运行；可选框架实验会列明依赖。</p></div>\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            1886
-          ],
-          "kind": "display"
+            3649
+          ]
         },
         {
-          "before": "aria-label=\"Toggle theme\"",
-          "after": "aria-label=\"切换主题\"",
+          "before": "          <div class=\"pj-step-head\"><span class=\"pj-step-n\" aria-hidden=\"true\">01</span><h3>Create your workspace</h3></div>\n          <p>Copy the starter files. Each stub gives you the exact signature to implement.</p>\n          <pre class=\"pj-cmd\" data-copy-label=\"Copy starter command\"><code>python3 scripts/project_test.py research-report-agent --init my-report-agent</code></pre>\n",
+          "after": "          <div class=\"pj-step-head\"><span class=\"pj-step-n\" aria-hidden=\"true\">01</span><h3>创建工作区</h3></div>\n          <p>复制起始文件。每个占位函数都给出需要实现的精确签名。</p>\n          <pre class=\"pj-cmd\" data-copy-label=\"复制初始化命令\"><code>python3 scripts/project_test.py research-report-agent --init my-report-agent</code></pre>\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            1997
-          ],
-          "kind": "display"
+            3878
+          ]
         },
         {
-          "before": "<aside class=\"translation-notice\" lang=\"zh-CN\" role=\"note\">汉化进度：本次新增的 48 个实践项目已同步，项目正文、阶段说明及相关材料仍待增量汉化。详细范围记录在仓库的 i18n/zh-upstream-sync.json。</aside>",
-          "after": "<aside class=\"translation-notice\" id=\"pjTranslationNotice\" lang=\"zh-CN\" role=\"note\">正在读取汉化清单。项目主体内容、运行验证和视觉验收分别记录在 i18n/zh-upstream-sync.json。</aside>",
+          "before": "          <div class=\"pj-step-head\"><span class=\"pj-step-n\" aria-hidden=\"true\">02</span><h3>Run the grader</h3></div>\n          <p>Build one stage at a time. The grader checks your work and every earlier stage.</p>\n          <pre class=\"pj-cmd\" data-copy-label=\"Copy grader command\"><code>python3 scripts/project_test.py research-report-agent --stage 1 --path my-report-agent</code></pre>\n",
+          "after": "          <div class=\"pj-step-head\"><span class=\"pj-step-n\" aria-hidden=\"true\">02</span><h3>运行评分器</h3></div>\n          <p>一次构建一个阶段。评分器会检查本阶段与此前所有阶段的实现。</p>\n          <pre class=\"pj-cmd\" data-copy-label=\"复制评分命令\"><code>python3 scripts/project_test.py research-report-agent --stage 1 --path my-report-agent</code></pre>\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            2146
-          ],
-          "kind": "display"
+            4210
+          ]
         },
         {
-          "before": ">PROJECTS · SIMPLE TO ADVANCED<",
-          "after": ">实践项目 · 从入门到进阶<",
+          "before": "          <div class=\"pj-step-head\"><span class=\"pj-step-n\" aria-hidden=\"true\">03</span><h3>Learn with the tutor</h3></div>\n          <p>Want guidance? In Claude Code, work through each stage with hints and feedback.</p>\n          <pre class=\"pj-cmd\" data-command-label=\"Claude Code\" data-copy-label=\"Copy tutor command\"><code>/build-project research-report-agent</code></pre>\n",
+          "after": "          <div class=\"pj-step-head\"><span class=\"pj-step-n\" aria-hidden=\"true\">03</span><h3>跟随导师学习</h3></div>\n          <p>想要引导？在 Claude Code 中按阶段学习，获取提示和反馈。</p>\n          <pre class=\"pj-cmd\" data-command-label=\"Claude Code\" data-copy-label=\"复制导师命令\"><code>/build-project research-report-agent</code></pre>\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            2396
-          ],
-          "kind": "display"
+            4554
+          ]
         },
         {
-          "before": "Build things people actually use.",
-          "after": "构建真正有用的项目。",
+          "before": "      <div class=\"pj-section-heading\"><div><div class=\"pj-eyebrow\">THE LADDER</div><h2 id=\"ladderTitle\">Pick your level</h2></div><p>Five levels. Each adds one new kind of engineering. New projects join a level as they are written or submitted.</p></div>\n      <div class=\"pj-filters\" role=\"toolbar\" aria-label=\"Filter projects\">\n",
+          "after": "      <div class=\"pj-section-heading\"><div><div class=\"pj-eyebrow\">分级项目目录</div><h2 id=\"ladderTitle\">选择你的级别</h2></div><p>共五个级别，每级增加一类工程能力。新编写或提交的项目会加入对应级别。</p></div>\n      <div class=\"pj-filters\" role=\"toolbar\" aria-label=\"筛选项目\">\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            2440
-          ],
-          "kind": "display"
+            4990
+          ]
         },
         {
-          "before": "Each project turns course lessons into a working artifact: a report generator, a memory server, a task queue, an agent. You build it stage by stage, a grader checks every stage, and a tutor walks you through it.",
-          "after": "将课程知识变成可运行的交付物：报告生成器、记忆服务器、任务队列或智能体。你逐阶段构建，评分器检查各阶段，导师提供学习指导。",
+          "before": "        <label class=\"pj-role-pick\" for=\"pjRole\"><span>Pick by role</span><select id=\"pjRole\"></select></label>\n        <label class=\"pj-toggle\"><input type=\"checkbox\" id=\"pjShowPlanned\" checked> Show planned</label>\n",
+          "after": "        <label class=\"pj-role-pick\" for=\"pjRole\"><span>按职业路线选择</span><select id=\"pjRole\"></select></label>\n        <label class=\"pj-toggle\"><input type=\"checkbox\" id=\"pjShowPlanned\" checked> 显示规划项目</label>\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            2481
-          ],
-          "kind": "display"
+            5283
+          ]
         },
         {
-          "before": ">Start the first project<",
-          "after": ">从第一个项目开始<",
+          "before": "          <div class=\"pj-eyebrow\">COMMUNITY</div>\n          <h2 id=\"submitTitle\">Built something useful? Add it to the ladder.</h2>\n          <p>Community projects use the same layout as core ones: a <code>project.json</code>, stages with a lesson, a starter, and tests, plus a reference solution. They appear here with your GitHub handle.</p>\n",
+          "after": "          <div class=\"pj-eyebrow\">社区贡献</div>\n          <h2 id=\"submitTitle\">把你的实用项目加入目录。</h2>\n          <p>社区项目与核心项目采用相同结构：<code>project.json</code>、包含课程正文、起始代码和测试的各阶段，以及参考实现。项目会展示你的 GitHub 用户名。</p>\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            2691
-          ],
-          "kind": "display"
+            5791
+          ]
         },
         {
-          "before": ">Submit your project<",
-          "after": ">提交你的项目<",
+          "before": "            <li>Produces a real artifact, not a chat demo</li>\n            <li>Every stage has tests that pass offline, with no API key</li>\n            <li>Independent evaluation fixtures and clear limits on what the score proves</li>\n            <li>Original implementations with links to official specs and research</li>\n",
+          "after": "            <li>交付可用成果，不只演示聊天</li>\n            <li>每个阶段都有可离线通过的测试，无需 API 密钥</li>\n            <li>提供独立评估夹具，并说明分数能够证明什么</li>\n            <li>提供原创实现，并链接官方规范与研究资料</li>\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            2758
-          ],
-          "kind": "display"
+            6026
+          ]
         },
         {
-          "before": ">HOW IT WORKS<",
-          "after": ">使用方法<",
+          "before": "          <p>After copying, set <code>id</code> in <code>projects/my-project/project.json</code> to <code>my-project</code> before running the grader.</p>\n",
+          "after": "          <p>复制后，先将 <code>projects/my-project/project.json</code> 中的 <code>id</code> 设为 <code>my-project</code>，再运行评分器。</p>\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            2938
-          ],
-          "kind": "display"
+            6258
+          ]
         },
         {
-          "before": ">Three commands, one project<",
-          "after": ">三个命令，开始一个项目<",
+          "before": "          <a class=\"pj-action\" id=\"pjSubmitGuide\" href=\"https://github.com/rohitg00/ai-engineering-from-scratch/blob/main/projects/SUBMITTING.md\" target=\"_blank\" rel=\"noopener\">Read the submission guide</a>\n",
+          "after": "          <a class=\"pj-action\" id=\"pjSubmitGuide\" href=\"https://github.com/rohitg00/ai-engineering-from-scratch/blob/main/projects/SUBMITTING.md\" target=\"_blank\" rel=\"noopener\">阅读投稿指南</a>\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            2966
-          ],
-          "kind": "display"
+            6549
+          ]
         },
         {
-          "before": "Choose Python, Rust, TypeScript, or Go for the job. Core tests run offline; optional framework labs list their dependencies.",
-          "after": "根据任务选择 Python、Rust、TypeScript 或 Go。核心测试可离线运行；可选框架实验会列明依赖。",
+          "before": "  <footer class=\"site-footer\"><div class=\"container footer-inner\"><p>AI Engineering from Scratch · open source · free forever.</p><div class=\"footer-links\"><a href=\"index.html\">Home</a><a href=\"catalog.html\">Course catalog</a><a href=\"https://github.com/rohitg00/ai-engineering-from-scratch\" target=\"_blank\" rel=\"noopener\">GitHub</a><a href=\"sponsors.html\">Sponsor us</a></div></div></footer>\n",
+          "after": "  <footer class=\"site-footer\"><div class=\"container footer-inner\"><p>从零开始的 AI 工程 · 开源 · 永久免费。</p><div class=\"footer-links\"><a href=\"index.html\">首页</a><a href=\"catalog.html\">课程目录</a><a href=\"https://github.com/rohitg00/ai-engineering-from-scratch\" target=\"_blank\" rel=\"noopener\">GitHub</a><a href=\"sponsors.html\">赞助我们</a></div></div></footer>\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            2992
-          ],
-          "kind": "display"
+            6791
+          ]
         },
         {
-          "before": ">Create your workspace<",
-          "after": ">创建工作区<",
+          "before": "",
+          "after": "  <script src=\"build-meta.js\"></script>\n  <script src=\"project-ui.js?v=20261007zh22\"></script>\n",
+          "kind": "zh-diff-insert",
           "afterOffsets": [
-            3192
-          ],
-          "kind": "display"
-        },
-        {
-          "before": "Copy the starter files. Each stub gives you the exact signature to implement.",
-          "after": "复制起始文件。每个占位函数都给出需要实现的精确签名。",
-          "afterOffsets": [
-            3223
-          ],
-          "kind": "display"
-        },
-        {
-          "before": "data-copy-label=\"Copy starter command\"",
-          "after": "data-copy-label=\"复制初始化命令\"",
-          "afterOffsets": [
-            3284
-          ],
-          "kind": "display"
-        },
-        {
-          "before": ">Run the grader<",
-          "after": ">运行评分器<",
-          "afterOffsets": [
-            3524
-          ],
-          "kind": "display"
-        },
-        {
-          "before": "Build one stage at a time. The grader checks your work and every earlier stage.",
-          "after": "每次构建一个阶段。评分器检查当前实现及全部前置阶段。",
-          "afterOffsets": [
-            3555
-          ],
-          "kind": "display"
-        },
-        {
-          "before": "data-copy-label=\"Copy grader command\"",
-          "after": "data-copy-label=\"复制评分命令\"",
-          "afterOffsets": [
-            3616
-          ],
-          "kind": "display"
-        },
-        {
-          "before": ">Learn with the tutor<",
-          "after": ">跟随导师学习<",
-          "afterOffsets": [
-            3865
-          ],
-          "kind": "display"
-        },
-        {
-          "before": "Want guidance? In Claude Code, work through each stage with hints and feedback.",
-          "after": "在 Claude Code 中按阶段学习，获取提示和反馈。",
-          "afterOffsets": [
-            3897
-          ],
-          "kind": "display"
-        },
-        {
-          "before": "data-copy-label=\"Copy tutor command\"",
-          "after": "data-copy-label=\"复制导师命令\"",
-          "afterOffsets": [
-            3994
-          ],
-          "kind": "display"
-        },
-        {
-          "before": ">THE LADDER<",
-          "after": ">分级项目目录<",
-          "afterOffsets": [
-            4271
-          ],
-          "kind": "display"
-        },
-        {
-          "before": ">Pick your level<",
-          "after": ">选择你的级别<",
-          "afterOffsets": [
-            4304
-          ],
-          "kind": "display"
-        },
-        {
-          "before": "Five levels. Each adds one new kind of engineering. New projects join a level as they are written or submitted.",
-          "after": "共五个级别，每级增加一类工程能力。新编写或提交的项目会加入对应级别。",
-          "afterOffsets": [
-            4325
-          ],
-          "kind": "display"
-        },
-        {
-          "before": "aria-label=\"Filter projects\"",
-          "after": "aria-label=\"筛选项目\"",
-          "afterOffsets": [
-            4415
-          ],
-          "kind": "display"
-        },
-        {
-          "before": "checked> Show planned",
-          "after": "checked> 显示规划项目",
-          "afterOffsets": [
-            4573
-          ],
-          "kind": "display"
-        },
-        {
-          "before": ">COMMUNITY<",
-          "after": ">社区贡献<",
-          "afterOffsets": [
-            4860
-          ],
-          "kind": "display"
-        },
-        {
-          "before": "Built something useful? Add it to the ladder.",
-          "after": "把你的实用项目加入目录。",
-          "afterOffsets": [
-            4903
-          ],
-          "kind": "display"
-        },
-        {
-          "before": "Community projects use the same layout as core ones: a <code>project.json</code>, stages with a lesson, a starter, and tests, plus a reference solution. They appear here with your GitHub handle.",
-          "after": "社区项目与核心项目采用相同结构：<code>project.json</code>、包含课程正文、起始代码和测试的各阶段，以及参考实现。项目会展示你的 GitHub 用户名。",
-          "afterOffsets": [
-            4934
-          ],
-          "kind": "display"
-        },
-        {
-          "before": "Produces a real artifact, not a chat demo",
-          "after": "交付可用成果，不只演示聊天",
-          "afterOffsets": [
-            5078
-          ],
-          "kind": "display"
-        },
-        {
-          "before": "Every stage has tests that pass offline, with no API key",
-          "after": "每个阶段都有可离线通过的测试，无需 API 密钥",
-          "afterOffsets": [
-            5113
-          ],
-          "kind": "display"
-        },
-        {
-          "before": "Independent evaluation fixtures and clear limits on what the score proves",
-          "after": "提供独立评估夹具，并说明分数能够证明什么",
-          "afterOffsets": [
-            5159
-          ],
-          "kind": "display"
-        },
-        {
-          "before": "Original implementations with links to official specs and research",
-          "after": "提供原创实现，并链接官方规范与研究资料",
-          "afterOffsets": [
-            5201
-          ],
-          "kind": "display"
-        },
-        {
-          "before": "After copying, set <code>id</code> in <code>projects/my-project/project.json</code> to <code>my-project</code> before running the grader.",
-          "after": "复制后，先将 <code>projects/my-project/project.json</code> 中的 <code>id</code> 设为 <code>my-project</code>，再运行评分器。",
-          "afterOffsets": [
-            5307
-          ],
-          "kind": "display"
-        },
-        {
-          "before": ">Read the submission guide<",
-          "after": ">阅读投稿指南<",
-          "afterOffsets": [
-            5761
-          ],
-          "kind": "display"
-        },
-        {
-          "before": "AI Engineering from Scratch · open source · free forever.",
-          "after": "AI Engineering from Scratch · 开源 · 永久免费。",
-          "afterOffsets": [
-            5896
-          ],
-          "kind": "display"
-        },
-        {
-          "before": ">Home<",
-          "after": ">首页<",
-          "afterOffsets": [
-            5986
-          ],
-          "kind": "display"
-        },
-        {
-          "before": ">Course catalog<",
-          "after": ">课程目录<",
-          "afterOffsets": [
-            6015
-          ],
-          "kind": "display"
-        },
-        {
-          "before": ">Sponsor us<",
-          "after": ">赞助我们<",
-          "afterOffsets": [
-            6154
-          ],
-          "kind": "display"
-        },
-        {
-          "before": "projects.js?v=20260929c",
-          "after": "projects.js?v=20261007zh22",
-          "afterOffsets": [
-            6470
-          ],
-          "kind": "cache-version"
-        },
-        {
-          "before": "  <script src=\"content-source.js?v=20260821a\"></script>",
-          "after": "  <script src=\"build-meta.js\"></script>\n  <script src=\"project-ui.js?v=20261007zh22\"></script>\n  <script src=\"content-source.js?v=20260821a\"></script>",
-          "afterOffsets": [
-            6287
-          ],
-          "kind": "metadata-and-ui-load"
+            7235
+          ]
         }
       ]
     },
     {
       "path": "site/project.html",
-      "sourceSha256": "77fc7596429238013504f53293253aff6f844bb6f217eceaf7d7630199e38ac9",
-      "localizedSha256": "60fae74168d1c4881999242640b1ccf994b7bab0e5779fa98c0d3602ba50ead5",
+      "sourceSha256": "b203e951b72f0b640a3f066e7ba2c3d8d20e76a9ad6a6ccb2799bb43557e37d8",
+      "localizedSha256": "73b0706859414c1f840f17d2723441b1cb5c13d28facc0d64bef0a7c9056b9aa",
       "edits": [
         {
-          "before": "lang=\"en\" data-theme=\"light\"",
-          "after": "lang=\"zh-CN\" data-theme=\"light\"",
+          "before": "<html lang=\"en\" data-theme=\"light\">\n",
+          "after": "<html lang=\"zh-CN\" data-theme=\"light\">\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            22
-          ],
-          "kind": "display"
+            16
+          ]
         },
         {
-          "before": "<title>Project - AI Engineering from Scratch</title>",
-          "after": "<title>项目 - AI Engineering from Scratch</title>",
+          "before": "  <title>Project - AI Engineering from Scratch</title>\n  <meta name=\"description\" content=\"A real AI project built stage by stage, with tests for every stage and a tutor.\">\n  <meta property=\"og:title\" content=\"Project - AI Engineering from Scratch\">\n  <meta property=\"og:description\" content=\"A real AI project built stage by stage, with tests for every stage and a tutor.\">\n",
+          "after": "  <title>实践项目 · 从零开始的 AI 工程（AI Engineering from Scratch）</title>\n  <meta name=\"description\" content=\"分阶段构建真实 AI 项目，每阶段附带测试与导师指导。\">\n  <meta property=\"og:title\" content=\"实践项目 · 从零开始的 AI 工程\">\n  <meta property=\"og:description\" content=\"分阶段构建真实 AI 项目，每阶段附带测试与导师指导。\">\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            162
-          ],
-          "kind": "display"
+            160
+          ]
         },
         {
-          "before": "A real AI project built stage by stage, with tests for every stage and a tutor.",
-          "after": "逐阶段构建 AI 项目，每个阶段都有测试与导师指导。",
+          "before": "  <meta property=\"og:image:alt\" content=\"Build a real AI project - AI Engineering from Scratch\">\n",
+          "after": "  <meta property=\"og:image:alt\" content=\"构建真实 AI 项目 - 从零开始的 AI 工程\">\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            246
-          ],
-          "kind": "display"
+            618
+          ]
         },
         {
-          "before": ">Skip to content<",
-          "after": ">跳到正文<",
+          "before": "  <meta name=\"twitter:image:alt\" content=\"Build a real AI project - AI Engineering from Scratch\">\n",
+          "after": "  <meta name=\"twitter:image:alt\" content=\"构建真实 AI 项目 - 从零开始的 AI 工程\">\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            803
-          ],
-          "kind": "display"
+            888
+          ]
         },
         {
-          "before": ">Contents<",
-          "after": ">课程内容<",
+          "before": "  <a href=\"#main\" class=\"skip-link\">Skip to content</a>\n",
+          "after": "  <a href=\"#main\" class=\"skip-link\">跳到正文</a>\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            1056
-          ],
-          "kind": "display"
+            1626
+          ]
         },
         {
-          "before": ">Catalog<",
-          "after": ">课程目录<",
+          "before": "      <a href=\"index.html\" class=\"logo\"><span class=\"logo-icon\" aria-hidden=\"true\"></span> AI / FROM SCRATCH</a>\n",
+          "after": "      <a href=\"index.html\" class=\"logo\"><span class=\"logo-icon\" aria-hidden=\"true\"></span> AI / 从零开始</a>\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            1096
-          ],
-          "kind": "display"
+            1733
+          ]
         },
         {
-          "before": ">Projects<",
-          "after": ">实践项目<",
+          "before": "        <a href=\"index.html#contents\">Contents</a>\n        <a href=\"catalog.html\">Catalog</a>\n        <a href=\"projects.html\">Projects</a>\n        <a href=\"roadmap.html\">Roadmap</a>\n        <a href=\"glossary.html\">Glossary</a>\n        <a href=\"about.html\">About</a>\n",
+          "after": "        <a href=\"index.html#contents\">目录</a>\n        <a href=\"catalog.html\">课程目录</a>\n        <a href=\"projects.html\">实践项目</a>\n        <a href=\"roadmap.html\">学习路线</a>\n        <a href=\"glossary.html\">术语表</a>\n        <a href=\"about.html\">关于</a>\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            1137,
-            2048
-          ],
-          "kind": "display"
+            1869
+          ]
         },
         {
-          "before": ">Roadmap<",
-          "after": ">学习路线<",
+          "before": "      <button class=\"search-toggle\" type=\"button\" data-cmd-palette aria-label=\"Search\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><line x1=\"15.5\" y1=\"15.5\" x2=\"20\" y2=\"20\"/></svg></button>\n      <button class=\"theme-toggle\" id=\"themeToggle\" aria-label=\"Toggle theme\" type=\"button\"><span class=\"theme-icon\" id=\"themeIcon\">N</span></button>\n",
+          "after": "      <button class=\"search-toggle\" type=\"button\" data-cmd-palette aria-label=\"搜索\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><line x1=\"15.5\" y1=\"15.5\" x2=\"20\" y2=\"20\"/></svg></button>\n      <button class=\"theme-toggle\" id=\"themeToggle\" aria-label=\"切换主题\" type=\"button\"><span class=\"theme-icon\" id=\"themeIcon\">N</span></button>\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            1177
-          ],
-          "kind": "display"
+            2328
+          ]
         },
         {
-          "before": ">Glossary<",
-          "after": ">术语表<",
+          "before": "    <div class=\"pj-container pj-breadcrumb\"><a href=\"projects.html\">Projects</a><span>/</span><span id=\"pjCrumb\">Project</span></div>\n    <section class=\"pj-container pj-project-hero\" id=\"pjProjectHero\" aria-live=\"polite\"><p>Loading project…</p></section>\n",
+          "after": "    <aside class=\"translation-notice\" id=\"pjTranslationNotice\" lang=\"zh-CN\" role=\"note\">正在读取汉化清单。项目主体内容、运行验证和视觉验收分别记录在 i18n/zh-upstream-sync.json。</aside>\n\n    <div class=\"pj-container pj-breadcrumb\"><a href=\"projects.html\">实践项目</a><span>/</span><span id=\"pjCrumb\">项目</span></div>\n    <section class=\"pj-container pj-project-hero\" id=\"pjProjectHero\" aria-live=\"polite\"><p>正在加载项目……</p></section>\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            1218
-          ],
-          "kind": "display"
+            2873
+          ]
         },
         {
-          "before": ">About<",
-          "after": ">关于<",
+          "before": "      <aside class=\"pj-stage-rail\" aria-label=\"Stages\">\n",
+          "after": "      <aside class=\"pj-stage-rail\" aria-label=\"阶段\">\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            1255
-          ],
-          "kind": "display"
+            3420
+          ]
         },
         {
-          "before": "aria-label=\"Search\"",
-          "after": "aria-label=\"搜索\"",
+          "before": "    <section class=\"pj-container pj-section pj-certificate\" id=\"pjCertificate\" aria-label=\"Project completion certificate\"></section>\n",
+          "after": "    <section class=\"pj-container pj-section pj-certificate\" id=\"pjCertificate\" aria-label=\"项目完成证明\"></section>\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            1547
-          ],
-          "kind": "display"
+            3748
+          ]
         },
         {
-          "before": "aria-label=\"Toggle theme\"",
-          "after": "aria-label=\"切换主题\"",
+          "before": "  <footer class=\"site-footer\"><div class=\"container footer-inner\"><p>AI Engineering from Scratch · open source · free forever.</p><div class=\"footer-links\"><a href=\"projects.html\">All projects</a><a href=\"catalog.html\">Course catalog</a><a href=\"https://github.com/rohitg00/ai-engineering-from-scratch\" target=\"_blank\" rel=\"noopener\">GitHub</a><a href=\"sponsors.html\">Sponsor us</a></div></div></footer>\n",
+          "after": "  <footer class=\"site-footer\"><div class=\"container footer-inner\"><p>从零开始的 AI 工程 · 开源 · 永久免费。</p><div class=\"footer-links\"><a href=\"projects.html\">全部项目</a><a href=\"catalog.html\">课程目录</a><a href=\"https://github.com/rohitg00/ai-engineering-from-scratch\" target=\"_blank\" rel=\"noopener\">GitHub</a><a href=\"sponsors.html\">赞助我们</a></div></div></footer>\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            1658
-          ],
-          "kind": "display"
+            3869
+          ]
         },
         {
-          "before": "<aside class=\"translation-notice\" lang=\"zh-CN\" role=\"note\">汉化进度：本次新增的 48 个实践项目已同步，项目正文、阶段说明及相关材料仍待增量汉化。详细范围记录在仓库的 i18n/zh-upstream-sync.json。</aside>",
-          "after": "<aside class=\"translation-notice\" id=\"pjTranslationNotice\" lang=\"zh-CN\" role=\"note\">正在读取汉化清单。项目主体内容、运行验证和视觉验收分别记录在 i18n/zh-upstream-sync.json。</aside>",
+          "before": "",
+          "after": "  <script src=\"project-ui.js?v=20261007zh22\"></script>\n",
+          "kind": "zh-diff-insert",
           "afterOffsets": [
-            1807
-          ],
-          "kind": "display"
+            4358
+          ]
         },
         {
-          "before": "AI Engineering from Scratch · open source · free forever.",
-          "after": "AI Engineering from Scratch · 开源 · 永久免费。",
+          "before": "  <script src=\"figures/projects/runtime.js?v=20260929c\"></script>\n  <script src=\"project-certificates.js?v=20260928b\"></script>\n",
+          "after": "  <script src=\"figures/projects/runtime.js?v=20261007zh22\"></script>\n  <script src=\"project-certificates.js?v=20261007zh22\"></script>\n",
+          "kind": "zh-diff-replace",
           "afterOffsets": [
-            2909
-          ],
-          "kind": "display"
-        },
-        {
-          "before": ">Course catalog<",
-          "after": ">课程目录<",
-          "afterOffsets": [
-            3041
-          ],
-          "kind": "display"
-        },
-        {
-          "before": ">Sponsor us<",
-          "after": ">赞助我们<",
-          "afterOffsets": [
-            3180
-          ],
-          "kind": "display"
-        },
-        {
-          "before": ">All projects<",
-          "after": ">全部项目<",
-          "afterOffsets": [
-            3002
-          ],
-          "kind": "display"
-        },
-        {
-          "before": "<span id=\"pjCrumb\">Project</span>",
-          "after": "<span id=\"pjCrumb\">项目</span>",
-          "afterOffsets": [
-            2049
-          ],
-          "kind": "display"
-        },
-        {
-          "before": ">Loading project…<",
-          "after": ">正在加载项目……<",
-          "afterOffsets": [
-            2174
-          ],
-          "kind": "display"
-        },
-        {
-          "before": "aria-label=\"Stages\"",
-          "after": "aria-label=\"阶段\"",
-          "afterOffsets": [
-            2385
-          ],
-          "kind": "display"
-        },
-        {
-          "before": "aria-label=\"Project completion certificate\"",
-          "after": "aria-label=\"项目完成证明\"",
-          "afterOffsets": [
-            2757
-          ],
-          "kind": "display"
-        },
-        {
-          "before": "projects.js?v=20260929c",
-          "after": "projects.js?v=20261007zh22",
-          "afterOffsets": [
-            3674
-          ],
-          "kind": "cache-version"
-        },
-        {
-          "before": "project-certificates.js?v=20260928b",
-          "after": "project-certificates.js?v=20261007zh22",
-          "afterOffsets": [
-            3500
-          ],
-          "kind": "cache-version"
-        },
-        {
-          "before": "figures/projects/runtime.js?v=20260929c",
-          "after": "figures/projects/runtime.js?v=20261007zh22",
-          "afterOffsets": [
-            3434
-          ],
-          "kind": "cache-version"
-        },
-        {
-          "before": "  <script src=\"build-meta.js\"></script>",
-          "after": "  <script src=\"build-meta.js\"></script>\n  <script src=\"project-ui.js?v=20261007zh22\"></script>",
-          "afterOffsets": [
-            3264
-          ],
-          "kind": "ui-before-renderers"
+            4528
+          ]
         }
       ]
     }
   ],
   "newSource": {
     "path": "site/project-ui.js",
-    "sha256": "c9b924dcaf8c2e2f2db878323e125576080159be08f4256121432dcd433fa5cd"
+    "sha256": "690acc0495cde5420931885660b9e1a92a4e9a55c3f4e6dff34dae5fac98100f"
   },
   "unchangedLegacyTests": {
-    "site/test_project_copy.js": "d0e61009300c09b326e7d7fc206de3b4f8b6b7402cb50d3fd1de38c8c6a41128",
-    "site/test_project_certificates.js": "59644c9e06e7261ecb059abe595d2083e0630e1b2b7b23d34efdd83fe0d39ea1",
+    "site/test_project_copy.js": "a6e8e76ecafc1d0b38baf81f3d7d5a3b99be8e677cd1a6ca5746155e605b8708",
+    "site/test_project_certificates.js": "bfc9767b8b1d717ffc4547c044a9bae0e78c65d8449cfb879443a6c716e8dcee",
     "site/test_project_figure_runtime.js": "868ba6a50c7deec7febaabceeabae881a9a62683ded19e84b3dda3b7b5b9e5c5"
   },
   "scope": [
@@ -1637,74 +1032,11 @@
   ],
   "plannedLabels": [
     {
-      "id": "bookmark-path-organizer",
-      "title": "Bookmark Path Organizer",
-      "localizedTitle": "书签阅读路径整理器",
-      "tagline": "Make a useful reading path from saved links.",
-      "localizedTagline": "将收藏链接整理成实用的阅读路径。"
-    },
-    {
-      "id": "csv-repair-workbench",
-      "title": "CSV Repair Workbench",
-      "localizedTitle": "CSV 修复工作台",
-      "tagline": "Fix messy tables without losing the original cells.",
-      "localizedTagline": "修复杂乱表格，同时保留原始单元格。"
-    },
-    {
-      "id": "download-folder-sort-desk",
-      "title": "Download Folder Sort Desk",
-      "localizedTitle": "下载目录整理台",
-      "tagline": "Turn a crowded folder into a reviewable filing plan.",
-      "localizedTagline": "将拥挤的目录整理成可审阅的归档计划。"
-    },
-    {
-      "id": "glossary-hovercard-publisher",
-      "title": "Glossary Hovercard Publisher",
-      "localizedTitle": "术语悬浮卡片发布器",
-      "tagline": "Explain unfamiliar terms inside the page people are reading.",
-      "localizedTagline": "在读者当前页面中解释陌生术语。"
-    },
-    {
       "id": "photo-burst-contact-sheet",
       "title": "Photo Burst Contact Sheet",
       "localizedTitle": "连拍照片对照表",
       "tagline": "Compare similar photos before choosing what to keep.",
       "localizedTagline": "先对比相似照片，再决定保留哪些。"
-    },
-    {
-      "id": "vocabulary-autocomplete-pad",
-      "title": "Vocabulary Autocomplete Pad",
-      "localizedTitle": "词汇自动补全编辑器",
-      "tagline": "Build suggestions that explain which words they learned from.",
-      "localizedTagline": "生成建议，并说明建议来自哪些已学习的词语。"
-    },
-    {
-      "id": "api-tutorial-runner",
-      "title": "API Tutorial Runner",
-      "localizedTitle": "API 教程运行器",
-      "tagline": "Check that an API tutorial still works from its first request to its final result.",
-      "localizedTagline": "从第一个请求到最终结果，检查 API 教程是否仍能运行。"
-    },
-    {
-      "id": "catalog-record-linker",
-      "title": "Catalog Record Linker",
-      "localizedTitle": "目录记录关联器",
-      "tagline": "Reconcile two catalogs without silently merging different things.",
-      "localizedTagline": "核对两份目录，避免把不同对象静默合并。"
-    },
-    {
-      "id": "chart-storyboard-builder",
-      "title": "Chart Storyboard Builder",
-      "localizedTitle": "图表分镜构建器",
-      "tagline": "Turn a table into a visual explanation people can inspect.",
-      "localizedTagline": "将表格转成可检查的可视化说明。"
-    },
-    {
-      "id": "configuration-drift-explainer",
-      "title": "Configuration Drift Explainer",
-      "localizedTitle": "配置差异解释器",
-      "tagline": "Explain why two environments resolve the same setting differently.",
-      "localizedTagline": "解释两个环境为何将同一设置解析为不同结果。"
     },
     {
       "id": "dependency-upgrade-impact-map",
@@ -1714,20 +1046,6 @@
       "localizedTagline": "依赖契约变化时，指出需要检查的调用位置。"
     },
     {
-      "id": "diagram-reading-companion",
-      "title": "Diagram Reading Companion",
-      "localizedTitle": "图解阅读助手",
-      "tagline": "Give a diagram an inspectable reading order and explanation.",
-      "localizedTagline": "为图解提供可检查的阅读顺序和说明。"
-    },
-    {
-      "id": "field-notes-map-builder",
-      "title": "Field Notes Map Builder",
-      "localizedTitle": "实地笔记地图构建器",
-      "tagline": "Turn location-tagged observations into a map another tool can use.",
-      "localizedTagline": "将带位置标记的观察记录转成其他工具可用的地图。"
-    },
-    {
       "id": "gesture-shortcut-pad",
       "title": "Gesture Shortcut Pad",
       "localizedTitle": "手势快捷操作面板",
@@ -1735,88 +1053,11 @@
       "localizedTagline": "让小型应用学习你自定义的绘制手势。"
     },
     {
-      "id": "infrastructure-plan-explainer",
-      "title": "Infrastructure Plan Explainer",
-      "localizedTitle": "基础设施计划解释器",
-      "tagline": "Explain replacements, unknown values and dependencies before an infrastructure change.",
-      "localizedTagline": "在基础设施变更前，解释替换操作、未知值和依赖关系。"
-    },
-    {
-      "id": "log-volume-reduction-lab",
-      "title": "Log Volume Reduction Lab",
-      "localizedTitle": "日志减量实验室",
-      "tagline": "Shrink a noisy log stream while keeping evidence of rare failures.",
-      "localizedTagline": "减少日志噪声，同时保留罕见故障的证据。"
-    },
-    {
-      "id": "plain-language-rewrite-desk",
-      "title": "Plain Language Rewrite Desk",
-      "localizedTitle": "通俗表达改写台",
-      "tagline": "Make an explanation easier to read while checking what changed.",
-      "localizedTagline": "让说明更易读，同时检查改写改变了什么。"
-    },
-    {
-      "id": "service-ownership-navigator",
-      "title": "Service Ownership Navigator",
-      "localizedTitle": "服务责任人导航器",
-      "tagline": "Find a service's owner and runbook with evidence for every answer.",
-      "localizedTagline": "查找服务责任人和操作手册，并为每项答案保留证据。"
-    },
-    {
-      "id": "subtitle-localization-desk",
-      "title": "Subtitle Localization Desk",
-      "localizedTitle": "字幕本地化工作台",
-      "tagline": "Translate captions while keeping the timing and terminology visible.",
-      "localizedTagline": "翻译字幕，同时保留可检查的时间和术语。"
-    },
-    {
-      "id": "ui-string-localization-workbench",
-      "title": "UI String Localization Workbench",
-      "localizedTitle": "界面字符串本地化工作台",
-      "tagline": "Review translated interface text without breaking its placeholders.",
-      "localizedTagline": "审阅界面译文，避免破坏占位符。"
-    },
-    {
-      "id": "workshop-materials-planner",
-      "title": "Workshop Materials Planner",
-      "localizedTitle": "活动材料规划器",
-      "tagline": "Scale a workshop plan and show exactly which supplies are missing.",
-      "localizedTagline": "按规模调整活动计划，并列明缺少的物资。"
-    },
-    {
       "id": "ci-failure-reproducer",
       "title": "CI Failure Reproducer",
       "localizedTitle": "CI 故障复现器",
       "tagline": "Turn a failed build log into a small, reviewable reproduction recipe.",
       "localizedTagline": "将构建失败日志转成简明、可审阅的复现步骤。"
-    },
-    {
-      "id": "community-learning-path-finder",
-      "title": "Community Learning Path Finder",
-      "localizedTitle": "社区学习路径查找器",
-      "tagline": "Build a learning path that explains its prerequisites and tradeoffs.",
-      "localizedTagline": "构建学习路径，并解释先修要求和取舍。"
-    },
-    {
-      "id": "database-migration-rehearsal",
-      "title": "Database Migration Rehearsal",
-      "localizedTitle": "数据库迁移演练器",
-      "tagline": "Rehearse a proposed migration on a copy and show exactly what changes.",
-      "localizedTagline": "在副本上演练拟议迁移，并展示精确变化。"
-    },
-    {
-      "id": "decision-tradeoff-explorer",
-      "title": "Decision Tradeoff Explorer",
-      "localizedTitle": "决策取舍分析器",
-      "tagline": "Show when a different priority changes the preferred option.",
-      "localizedTagline": "展示优先级变化何时会改变首选方案。"
-    },
-    {
-      "id": "kubernetes-event-storyboard",
-      "title": "Kubernetes Event Storyboard",
-      "localizedTitle": "Kubernetes 事件分镜",
-      "tagline": "Turn workload events into a timeline with the exact objects behind each clue.",
-      "localizedTagline": "将工作负载事件整理成时间线，并关联每条线索背后的对象。"
     },
     {
       "id": "label-adjudication-desk",
@@ -1840,32 +1081,11 @@
       "localizedTagline": "检查排练实际覆盖了哪些幻灯片要点。"
     },
     {
-      "id": "retry-storm-lab",
-      "title": "Retry Storm Lab",
-      "localizedTitle": "重试风暴实验室",
-      "tagline": "Watch many reasonable retries combine into an overloaded service.",
-      "localizedTagline": "观察多个单独合理的重试如何共同造成服务过载。"
-    },
-    {
       "id": "semantic-cache-correctness-lab",
       "title": "Semantic Cache Correctness Lab",
       "localizedTitle": "语义缓存正确性实验室",
       "tagline": "Measure when a similar question can reuse an answer and when it must miss.",
       "localizedTagline": "测量相似问题何时能复用答案、何时必须重新处理。"
-    },
-    {
-      "id": "streaming-answer-recovery",
-      "title": "Streaming Answer Recovery",
-      "localizedTitle": "流式回答恢复器",
-      "tagline": "Reconnect a streamed answer without duplicating text or hiding an incomplete result.",
-      "localizedTagline": "恢复中断的流式回答，避免重复文本或隐藏未完成结果。"
-    },
-    {
-      "id": "tool-contract-migration-checker",
-      "title": "Tool Contract Migration Checker",
-      "localizedTitle": "工具契约迁移检查器",
-      "tagline": "Find the saved tool calls that a proposed schema change would break.",
-      "localizedTagline": "找出拟议模式变更会破坏的已保存工具调用。"
     },
     {
       "id": "video-highlight-storyboard",
@@ -1901,13 +1121,6 @@
       "localizedTitle": "上下文压缩验证器",
       "tagline": "Check which task constraints survive when an agent compresses its working context.",
       "localizedTagline": "检查智能体压缩工作上下文后，哪些任务约束仍被保留。"
-    },
-    {
-      "id": "hedged-request-lab",
-      "title": "Hedged Request Lab",
-      "localizedTitle": "冗余请求实验室",
-      "tagline": "Measure the extra work required to escape a slow read request.",
-      "localizedTagline": "测量为避开缓慢读取请求而增加的工作量。"
     },
     {
       "id": "local-inference-capacity-planner",
@@ -1959,13 +1172,6 @@
       "localizedTagline": "让智能体通过不透明凭据句柄请求需要认证的操作。"
     },
     {
-      "id": "signed-webhook-inbox",
-      "title": "Signed Webhook Inbox",
-      "localizedTitle": "签名 Webhook 收件箱",
-      "tagline": "Accept a delivery once and retain the evidence needed to replay it safely.",
-      "localizedTagline": "仅接收一次投递，并保留安全重放所需的证据。"
-    },
-    {
       "id": "tenant-fairness-scheduler",
       "title": "Tenant Fairness Scheduler",
       "localizedTitle": "租户公平调度器",
@@ -2003,6 +1209,6 @@
   ],
   "unchangedRoadmap": {
     "path": "projects/roadmap.json",
-    "sha256": "09918b5c5d39dfe8d81e32fe8cff71d37798ddfbe27f1e5a3b0da6a81152040e"
+    "sha256": "a1e886536d8ba385e63a9b2c4dd410c2f5e51208902fe6d372a27accf4bd1379"
   }
 }

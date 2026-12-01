@@ -141,10 +141,18 @@ test('schema figure simplified ordering and missing byte guard stay visible', as
   assert.match(figure.caption, /未执行完整递归、字节上限或实际修复循环/);
 });
 test('mail HTML escapes injected markup and exports real unsent MIME drafts', () => {
-  const data = python(`import json,tempfile
+  const data = python(`import json,sys,tempfile
 from pathlib import Path
 from email import policy
 from email.parser import BytesParser
+if sys.version_info < (3, 10):
+ _orig_write_text=Path.write_text
+ def _compat_write_text(self,data,encoding=None,errors=None,newline=None):
+  if newline is not None:
+   with open(self,"w",encoding=encoding or "utf-8",errors=errors,newline=newline) as f:
+    return f.write(data)
+  return _orig_write_text(self,data,encoding=encoding,errors=errors)
+ Path.write_text=_compat_write_text
 from main import export_desk
 m={'id':'<x@example.invalid>','sender':'m@example.invalid','subject':'<script>alert(1)</script>','text':'😀 Please confirm.','references':[],'body_status':'plain'}
 with tempfile.TemporaryDirectory() as temp:

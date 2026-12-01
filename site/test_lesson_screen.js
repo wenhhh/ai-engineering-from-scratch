@@ -299,7 +299,7 @@ test('the tutor skills point at the lesson screen', () => {
   for (const name of tutors) {
     const text = fs.readFileSync(path.join(root, 'skills', name, 'SKILL.md'), 'utf8').replace(/\s+/g, ' ');
     assert.ok(text.includes('lesson-screen'), name);
-    assert.ok(text.includes('never count as quiz answers'), name);
+    assert.match(text, /never count as quiz answers|绝不计作测验答案/, name);
   }
 });
 

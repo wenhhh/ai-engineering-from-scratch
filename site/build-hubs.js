@@ -65,7 +65,7 @@ function count(value, singular, plural = `${singular}s`) {
 }
 
 function shortName(term) {
-  return term.replace(/\s*\([^)]*\)/g, '').trim();
+  return term.replace(/\s*（[^）]*）/g, '').replace(/\s*\([^)]*\)/g, '').trim();
 }
 
 function categoryHref(category) {
@@ -241,8 +241,10 @@ function isAcronym(name) {
 
 function namePatterns(term, isOtherTerm) {
   const names = new Set();
-  const inner = (/\(([^)]+)\)/.exec(term.term) || [])[1];
-  for (const name of [shortName(term.term), isOtherTerm(inner) ? '' : inner, ...term.aliases]) {
+  const fullInner = (/（([^）]+)）$/.exec(term.term) || [])[1];
+  const baseTerm = fullInner || term.term;
+  const inner = (/\(([^)]+)\)/.exec(baseTerm) || [])[1];
+  for (const name of [shortName(term.term), fullInner ? shortName(baseTerm) : '', isOtherTerm(inner) ? '' : inner, ...term.aliases]) {
     const value = String(name || '').trim();
     if (value.length > 2) names.add(value);
   }

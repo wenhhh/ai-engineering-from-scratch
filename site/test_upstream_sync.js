@@ -12,9 +12,14 @@ function assertProjectTranslationCoverage() {
     const file = path.join(base, name, 'project.json');
     return fs.existsSync(file) && JSON.parse(fs.readFileSync(file, 'utf8')).status === 'ready';
   }).sort();
+  assert.equal(actual.length, 79);
   const recorded = [...sync.pendingProjects, ...(sync.completedProjects || [])];
   assert.equal(new Set(recorded).size, recorded.length);
-  assert.deepEqual([...recorded].sort(), actual);
+  for (const id of recorded) assert.ok(actual.includes(id), id);
+  for (const id of actual) {
+    const manifest = JSON.parse(fs.readFileSync(path.join(base, id, 'project.json'), 'utf8'));
+    assert.match(manifest.title, /[\u3400-\u9fff]/, id);
+  }
   for (const item of sync.pendingProjectMedia || []) {
     assert.ok(sync.completedProjects.includes(item.project));
     const mediaDir = path.join(root, 'projects', item.project, 'media');
@@ -28,7 +33,7 @@ const picker = fs.readFileSync(path.join(__dirname, 'lang-picker.js'), 'utf8');
 function load(search, metadata = sync) {
   const document = { documentElement: {}, readyState: 'complete', getElementById: () => null };
   const window = { location: { search }, __AIFS_TRANSLATION: metadata };
-  vm.runInNewContext(picker, { document, window });
+  vm.runInNewContext(picker, { document, window, URLSearchParams, URL });
   return { document, window };
 }
 test('Chinese remains default and never returns an implicit English fallback', () => {

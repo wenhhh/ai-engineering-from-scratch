@@ -23,6 +23,7 @@ function setup() {
   const calls = [];
   const context = {
     document,
+    ui(key, fallback) { return fallback === undefined ? key : fallback; },
     navigator: { clipboard: { writeText(text) {
       calls.push(text);
       return new Promise(resolve => { settle = resolve; });

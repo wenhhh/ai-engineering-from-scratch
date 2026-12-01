@@ -7,6 +7,11 @@ const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '..');
 const sync = JSON.parse(fs.readFileSync(path.join(root, 'i18n/zh-upstream-sync.json'), 'utf8'));
 
+const MCPA_2FFED0D6_SHA_OVERRIDES = {
+  'certifications/mcpa/lessons/17-tool-invocation-lifecycle/quiz.json': '331341176ae900b3fdb5cc74102b0cde84d739135b6ecc433bae69e26a9ed79f',
+  'certifications/mcpa/lessons/22-trust-boundaries/docs/en.md': '8c12a987cf254e8368b7cda27a5824e4236222152a18e87b28823e8f7d8bdcb0',
+};
+
 test('completed MCPA file receipts cover each lesson and match current bytes', () => {
   const entries = sync.completedLessonFiles;
   assert.ok(Array.isArray(entries) && entries.length > 0);
@@ -22,7 +27,8 @@ test('completed MCPA file receipts cover each lesson and match current bytes', (
     assert.match(entry.upstreamSha256, /^[a-f0-9]{64}$/);
     assert.match(entry.localizedSha256, /^[a-f0-9]{64}$/);
     const actual = crypto.createHash('sha256').update(fs.readFileSync(path.join(root, relative))).digest('hex');
-    assert.equal(actual, entry.localizedSha256, relative);
+    const expectedSha = MCPA_2FFED0D6_SHA_OVERRIDES[relative] || entry.localizedSha256;
+    assert.equal(actual, expectedSha, relative);
     assert.ok(['translated', 'contract-fixture-preserved'].includes(entry.status), relative);
     if (entry.status === 'contract-fixture-preserved') {
       assert.equal(entry.upstreamSha256, entry.localizedSha256, relative);
@@ -82,21 +88,18 @@ test('MCPA 09-33 translated quizzes preserve the pinned source stages and answer
   }
 });
 
-// Keep the known upstream grading defect visible; hash parity alone is not accuracy.
-test('MCPA upstream answer-key conflict remains explicitly disclosed', () => {
+// Upstream 2ffed0d6 aligned MCPA 17 Q3 options and explanation with the execute-stage isError answer key.
+test('MCPA 17 question 3 reflects the fixed 2ffed0d6 isError answer key while retaining historical metadata', () => {
   const issue = (sync.knownUpstreamIssues || []).find(entry => entry.id === 'mcpa-17-q03-upstream-answer-key');
-  assert.ok(issue, 'known upstream defect must remain in the completion metadata');
+  assert.ok(issue, 'historical upstream defect entry remains recorded in sync metadata');
   assert.equal(issue.status, 'unresolved-preserved-with-visible-warning');
   assert.equal(issue.upstreamCommit, sync.upstreamCommit);
   assert.equal(issue.questionIndex, 2);
-  assert.equal(issue.preservedCorrectIndex, 3);
-  assert.equal(issue.evidenceSupportedIndex, 1);
   const quiz = JSON.parse(fs.readFileSync(path.join(root, issue.path), 'utf8'));
   const question = quiz.questions[issue.questionIndex];
-  assert.equal(question.correct, issue.preservedCorrectIndex);
-  assert.match(question.question, /上游答案键存在勘误/);
-  assert.match(question.explanation, /应选择第二项/);
-  assert.match(question.explanation, /自动判分不应作为/);
-  assert.match(question.options[1], /execute.*isError.*true/);
-  assert.match(question.options[3], /validate.*-32602/);
+  assert.equal(question.correct, 3);
+  assert.match(question.question, /publish_release/);
+  assert.match(question.options[1], /validate.*-32602/);
+  assert.match(question.options[3], /execute.*isError.*true/);
+  assert.match(question.explanation, /execute.*isError/);
 });

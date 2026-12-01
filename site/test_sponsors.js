@@ -6,8 +6,10 @@ const test = require('node:test');
 const root = path.resolve(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8').replace(/\r\n/g, '\n');
 const sponsorUrl = 'https://serpapi.com/ai-engineering-from-scratch';
-const description = 'Web Search API for your AI apps. Available in Markdown and JSON for any integration.';
-const tierLabel = /\b(?:Backer|Bronze|Silver|Gold|Platinum|Diamond|Title Partner)\b/i;
+const readmeDescription = 'SerpApi：为 AI 应用提供网页搜索 API。支持 Markdown 和 JSON 格式，可用于各种集成。';
+const sponsorsDescription = '面向 AI 应用的网页搜索接口（Web Search API），提供 Markdown 和 JSON 格式，便于集成。';
+const backersDescription = '面向 AI 应用的网页搜索 API（Web Search API），提供 Markdown 和 JSON 格式，便于接入各类系统。';
+const tierLabel = /(?:\b(?:Backer|Bronze|Silver|Gold|Platinum|Diamond|Title Partner)\b|支持者档|青铜|白银|黄金|铂金|钻石|冠名合作伙伴)/i;
 
 function between(text, start, end, file) {
   const section = text.split(start)[1];
@@ -22,19 +24,19 @@ function checkSponsorLink(text, file) {
   assert.ok(sponsorLink, file);
   assert.equal(path.resolve(root, path.dirname(file), sponsorLink[1]), path.join(root, 'SPONSORS.md'), file);
   assert.ok(sponsorLink[2].trim(), file);
-  if (file === 'README.md') assert.equal(sponsorLink[2], 'Become a sponsor');
+  if (file === 'README.md') assert.equal(sponsorLink[2], '成为赞助方');
 }
 
 test('sponsor placements preserve copy, destinations, and local artwork without tier labels', () => {
   const placements = [
-    ['README.md', '### Sponsors\n', '## Learning paths'],
-    ['SPONSORS.md', '## Sponsor\n', '## How to sponsor'],
-    ['BACKERS.md', '## Sponsors\n', '## Infrastructure support'],
+    ['README.md', '### 赞助方（Sponsors）\n', '## 为什么从零构建', readmeDescription],
+    ['SPONSORS.md', '## 赞助商（Sponsor）\n', '## 如何赞助（How to sponsor）', sponsorsDescription],
+    ['BACKERS.md', '## 赞助商（Sponsors）\n', '## 基础设施支持（Infrastructure Support）', backersDescription],
   ];
-  for (const [file, start, end] of placements) {
+  for (const [file, start, end, expectedDesc] of placements) {
     const text = read(file);
     const placement = between(text, start, end, file);
-    assert.ok(placement.includes(description), file);
+    assert.ok(placement.includes(expectedDesc), file);
     assert.doesNotMatch(placement, tierLabel, file);
     assert.doesNotMatch(text, /serpapi\.com\/\?utm_/);
   }
@@ -43,13 +45,13 @@ test('sponsor placements preserve copy, destinations, and local artwork without 
   assert.match(sponsors, /media="\(prefers-color-scheme: dark\)" srcset="https:\/\/serpapi\.com\/assets\/media_kit\/logo-with-wordmark-white\.svg"/);
   assert.match(sponsors, /<img src="https:\/\/serpapi\.com\/assets\/media_kit\/logo-with-wordmark\.svg" alt="SerpApi" width="180">/);
   const readme = read('README.md');
-  const placement = between(readme, '### Sponsors\n', '## Learning paths', 'README.md');
+  const placement = between(readme, '### 赞助方（Sponsors）\n', '## 为什么从零构建', 'README.md');
   const banners = [...placement.matchAll(/<a href="([^"]+)">\s*<picture><source\b([^>]+)><img\b([^>]+)><\/picture>\s*<\/a>/g)];
   const expectedBanners = [
     {
       url: sponsorUrl,
       src: 'assets/sponsors/serpapi-banner-compact.png',
-      alt: `SerpApi. ${description}`,
+      alt: readmeDescription,
     },
   ];
   assert.equal(banners.length, expectedBanners.length);
@@ -69,12 +71,12 @@ test('sponsor placements preserve copy, destinations, and local artwork without 
     assert.ok(image.readUInt32BE(20) > 0);
     assert.ok(image.readUInt32BE(16) / image.readUInt32BE(20) >= 3);
   }
-  assert.ok(placement.includes('Your support keeps every lesson free and open source.'));
+  assert.ok(placement.includes('你们的支持让每一课都能保持免费和开源。'));
   assert.ok(placement.includes('href="#supporters"'));
   assert.ok(placement.includes('href="SPONSORS.md"'));
-  assert.ok(readme.includes('\n## Sponsor the work\n'));
+  assert.ok(readme.includes('\n## 赞助项目（Sponsor the work）\n'));
   assert.doesNotMatch(readme, /### Current sponsors|\| Tier \|/);
-  assert.match(readme, /<p align="center"><sub><b>[\d,]+<\/b> readers/);
+  assert.match(readme, /<p align="center"><sub><b>[\d,]+<\/b> 位读者/);
 });
 
 test('backer listings are reachable and preserve existing supporters', () => {
@@ -82,10 +84,10 @@ test('backer listings are reachable and preserve existing supporters', () => {
     assert.match(read(file), /\[[^\]]+\]\(BACKERS\.md\)/, file);
   }
   const backers = read('BACKERS.md');
-  assert.match(backers, /^# Backers\n/);
+  assert.match(backers, /^# 支持者（Backers）\n/);
   assert.ok(backers.includes(`[SerpApi](${sponsorUrl})`));
   assert.ok(backers.includes('[SPONSORS.md](SPONSORS.md)'));
-  for (const name of ['CodeRabbit', 'Vercel Open Source Program']) {
+  for (const name of ['CodeRabbit', 'Vercel 开源计划（Vercel Open Source Program）']) {
     assert.ok(backers.includes(`[${name}](https://`), name);
   }
   for (const [, destination] of backers.matchAll(/\]\(([^)]+)\)/g)) {
@@ -135,7 +137,7 @@ test('sponsors page is rendered from SPONSORS.md at build time', () => {
   const page = read('site/sponsors.html');
   const generated = between(page, '<!-- GENERATED:SPONSORS:START -->\n', '\n          <!-- GENERATED:SPONSORS:END -->', 'site/sponsors.html');
   assert.equal(generated, renderSponsorsMarkdown(read('SPONSORS.md')));
-  assert.ok(generated.startsWith('<h1 id="sponsorship">Sponsorship</h1>'));
+  assert.ok(generated.startsWith('<h1 id="sponsorship">赞助（Sponsorship）</h1>'));
   for (const anchor of ['hardware-lab-partner', 'hard-rules', 'pricing-anchors']) {
     assert.ok(generated.includes(`id="${anchor}"`), anchor);
     assert.ok(generated.includes(`href="#${anchor}"`), anchor);
@@ -146,15 +148,15 @@ test('sponsors page is rendered from SPONSORS.md at build time', () => {
   assert.ok(generated.includes('<td class="align-right">280,632</td>'));
   assert.ok(generated.includes('<td class="align-right">65,223</td>'));
   assert.ok(generated.includes('<td class="align-right">11,000+</td>'));
-  assert.ok(generated.includes('<li><strong>Open-source baseline</strong>'));
+  assert.ok(generated.includes('<li><strong>开源项目基准</strong>'));
   const mailto = '<a href="mailto:ghumare64@gmail.com">ghumare64@gmail.com</a>';
   const howTo = between(generated, '<h2 id="how-to-sponsor">', '<h2 ', 'site/sponsors.html');
   assert.ok(howTo.includes('github.com/sponsors/rohitg00'));
-  assert.ok(howTo.includes('GitHub Sponsors handles billing, receipts, and tax forms.'));
-  assert.ok(howTo.includes(`billing question, email ${mailto}`));
+  assert.ok(howTo.includes('GitHub Sponsors 负责计费、收据和税务表单。'));
+  assert.ok(howTo.includes(`其他账单问题，请发邮件至 ${mailto}`));
   const steps = between(generated, '<h2 id="becoming-a-sponsor">', '</ol>', 'site/sponsors.html');
-  assert.ok(steps.includes(`For Silver and above, email ${mailto} with:`));
-  assert.ok(steps.includes(`invoice in your company&#39;s name, email ${mailto}.`));
+  assert.ok(steps.includes(`白银及以上档位需向 ${mailto} 发送邮件`));
+  assert.ok(steps.includes(`开具发票，请发邮件至 ${mailto}。`));
   assert.doesNotMatch(generated, /\n\s*\[Babel\]/);
 });
 
@@ -195,9 +197,18 @@ test('the hamburger menu and every page footer link to the sponsors page', () =>
 });
 
 test('sponsor changes are reserved for maintainers', () => {
-  for (const file of ['CONTRIBUTING.md', 'SPONSORS.md']) {
+  const expected = {
+    'CONTRIBUTING.md': [
+      '赞助信息的变更不接受贡献者通过拉取请求提交。',
+      '赞助商名称、标识、链接与赞助等级由维护者管理。',
+    ],
+    'SPONSORS.md': [
+      '不接受贡献者通过拉取请求（Pull Request）修改赞助信息。',
+      '赞助商名称、标志、链接及档位由维护者管理',
+    ],
+  };
+  for (const [file, clauses] of Object.entries(expected)) {
     const text = read(file).replace(/\s+/g, ' ');
-    assert.ok(text.includes('Sponsorship changes are not accepted through contributor pull requests.'), file);
-    assert.ok(text.includes('names, logos, links, and tier assignments are managed by the maintainer.'), file);
+    for (const clause of clauses) assert.ok(text.includes(clause), `${file}: ${clause}`);
   }
 });
