@@ -1,67 +1,67 @@
-# 从零开始的DDPM
+# 扩散模型:从零实现DDPM(分散模型 从零开始实现DDPM)
 
-> 霍,贾因,阿贝尔 (2020) 给了该领域一个无法停止的食谱. 用千个小步骤的噪音摧毁数据.训练一个神经网络来预测噪音.在推断时逆转过程.今天每个主流图像,视频,3D和音乐模型都运行在这个循环上,可能是上层上有流量匹配或一致性技巧.
+> 霍··阿贝尔 (Hoain·Abbeel) 提出了整个领域难以放弃的方案:使用上千个小步骤增加破坏噪音数据,训练一个神经网络预测噪音,再在推理时逆转过程中.如今,主流图像,视频,3D和音乐模型都运行这个循环,可能重新叠加流匹配或一致性技巧.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 3 · 02 (Backprop), Phase 8 · 02 (VAE)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 3 · 02（反向传播），阶段 8 · 02（VAE）
+**Time:** ~75 分钟
 
-## 问题
+## 问题问题问题
 
-你想要一个样本器`p_data(x)`们玩的是一个常常分的最小量游戏.VAE从高斯解码器中产生模糊的样本.你真正想要的是一个训练目标, (a) 只有一个稳定的损失 (没有杆点,没有最小量), (b) 只有一个低边界.`log p(x)`(所以你有可能性),和 (c) 与SOTA质量相匹配的样本.
+你需要$p_{\text{data}}(x)$采样器──生成对抗网络(GAN) 的极小极大博经常发散,变分自编码器(VAE) 的高斯解码器产生模糊样本──你真正需要的训练目标应:$\log p(x)$由于这种情况,我们可以获得类似的;
 
-定义一个马科夫链.`q(x_t | x_{t-1})`逐渐增加了高斯噪音,并引发了反向链.`p_θ(x_{t-1} | x_t)`霍,贾因,阿贝尔 (2020) 表明损失可以简化为一行 预测噪音 并清理数学.在2020年,这是一个好奇心.在2021年,它生产了最先进的样本.在2022年,它成为稳定分散.在2026年,它是基板.
+索尔-迪克斯斯坦等 (Sohl-Dickstein等) 于2015年提出了理论答案:定义逐步增加高噪音的马尔可夫链 (Markov Chain)$q(x_t \mid x_{t-1})$重新训练反向链$p_\theta(x_{t-1} \mid x_t)$去噪音──何、、阿贝尔(2020)说明损失可简化为一行:预测噪音,并理数学推导──2020年它还只是一种新奇方法;2021年产生最先进的样本;2022年成为稳定的分散;2026年则已成为底层基础──
 
-## 概念
+## 概念:概念
 
-![DDPM: forward noise, reverse denoise](../assets/ddpm.svg)
+![DDPM：正向加噪，反向去噪](../assets/ddpm.svg)
 
-**Forward process `q`.**加入高斯噪音`T`关闭形式是数学易于处理的原因是累积步骤也是高斯式的:
+**正向过程（Forward Process）$q$。**分 $T$个小步加高音声. 关闭表达,也就是数学上可处理的原因,在累积步骤仍然是高分布:
 
-```
-q(x_t | x_0) = N( sqrt(α̅_t) · x_0,  (1 - α̅_t) · I )
-```
-
-在哪里`α̅_t = ∏_{s=1..t} (1 - β_s)`时间表`β_t`选择`β_t`通过T=1000步骤从1e-4到0.02直线,`x_T`平均值`N(0, I)`现在,我们要去.
-
-**Reverse process `p_θ`.**学习一个神经网络`ε_θ(x_t, t)`由于声增加,`x_t`标签:
-
-```
-x_{t-1} = (1 / sqrt(α_t)) · ( x_t - (β_t / sqrt(1 - α̅_t)) · ε_θ(x_t, t) )  +  σ_t · z
+```math
+q(x_t \mid x_0) = \mathcal{N}\left( \sqrt{\bar{\alpha}_t} \cdot x_0, (1 - \bar{\alpha}_t) \cdot I \right)
 ```
 
-在哪里`σ_t`是否是`sqrt(β_t)`虽然这个表达式很丑,但它只是代数,`x_{t-1}`由于后部`q(x_{t-1} | x_t, x_0)`替代`x_0`预测噪音预测的情况.
+其中,对$\beta_t$调度有$\bar\alpha_t = \prod_{s=1}^{t} (1 - \beta_s)$让我$\beta_t$在$T=1000$步中从1e-4 线性升至0.02,$x_T$接近$\mathcal{N}(0, I)$,我知道.
 
-**Training loss.**
+**反向过程（Reverse Process）$p_\theta$。**学习预测 增加噪音的神经网络$\epsilon_\theta(x_t, t)$给定$x_t$按下式去噪音:
 
+```math
+x_{t-1} = \frac{1}{\sqrt{\alpha_t}} \cdot \left( x_t - \frac{\beta_t}{\sqrt{1 - \bar{\alpha}_t}} \cdot \epsilon_\theta(x_t, t) \right) + \sigma_t \cdot z
 ```
-L_simple = E_{x_0, t, ε} [ || ε - ε_θ( sqrt(α̅_t) · x_0 + sqrt(1 - α̅_t) · ε,  t ) ||² ]
+
+其中$\sigma_t$为$\sqrt{\beta_t}$尽管表达式很难看,但只是数量:根据后验$q(x_{t-1} \mid x_t, x_0)$解出$x_{t-1}$再将$x_0$换为噪音预测得到的估计.
+
+**训练损失。**
+
+```math
+L_{\text{simple}} = \mathbb{E}_{x_0, t, \epsilon} \left[ \left\lVert \epsilon - \epsilon_\theta\left( \sqrt{\bar{\alpha}_t} \cdot x_0 + \sqrt{1 - \bar{\alpha}_t} \cdot \epsilon, t \right) \right\rVert^2 \right]
 ```
 
-样本`x_0`从数据中,选择一个随机的`t`样本`ε ~ N(0, I)`计算噪音`x_t`通过闭式形式,然后退出噪音. 一次输,没有最小值,没有KL,没有重设.
+从数据中采集$x_0$随机选择$t$采样$\epsilon \sim \mathcal{N}(0, I)$通过闭式表达一次的计算带噪音$x_t$没有极极极大博,没有KL,没有重参数化技巧.
 
-**Sampling.**开始`x_T ~ N(0, I)`复制反向步骤`t = T`为了`1`完成了.
+**采样（Sampling）。**从$x_T \sim \mathcal{N}(0, I)$开始,按$t = T$到 1 代反向步骤即完成.
 
-## 为什么它能有效
+## 为何有效 (为什么它有效)
 
-只有三个直觉:
+现在,我知道.
 
-1. **Denoising is easy; generating is hard.**在`t=T`网络必须解决一个微不足道的问题.`t=0`网络只需要清理几个像素.`t`网络的度是相同的,从每个噪音水平流动的.
+1. **去噪容易，生成困难。**在$t=T$网络需要解决的简单问题;$t=0$时网络只需要清理少量像素.$t$噪音水平的大量梯度都经历着相同的重量.
 
-2. **Score matching in disguise.**讯 (2011) 证明,预测噪音与估计等等.`∇_x log q(x_t | x_0)`逆SDE使用这个分数来走上密度梯度,向高概率区域进行指导的随机走路.
+2. **变相的分数匹配（Score Matching）。**威尼斯人 (Vincent) 证据,预测噪音等价格估计$\nabla_x \log q(x_t \mid x_0)$通过它沿着密度梯度上行,形成朝着高概率区域的有导随机游走.
 
-3. **The ELBO reduces to simple MSE.**随着DDPM的参数化,这些KL术语简化为MSE在噪音预测上,具有特定的系数;Ho降低了系数 (称之为"简单"损失) 和质量 *改善*.
+3. **证据下界（Evidence Lower Bound，ELBO）简化为均方误差（Mean Squared Error，MSE）。**完整变分下界每一个时间步骤都有 KL 项. 采用DDPM 参数化后,这些项简化为带特定系数的噪声预测MSE;
 
 ```figure
 diffusion-denoise
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`网络是一个小的 MLP,它需要一个`(x_t, t)`训练是单线损失. 样本测试反转链.
+`code/main.py`实现一维 DDPM──数据是双模态混合分布──网络是接收$(x_t, t)$并输出预测噪音的微型多层感知机MLP) ――训练采用一行损失,采样代反向链
 
-### 步骤1:前进时间表 (封闭表格)
+### 第1步:正向调度的闭式形式(第一步:前进时间表 (封闭形式))
 
 ```python
 betas = [1e-4 + (0.02 - 1e-4) * t / (T - 1) for t in range(T)]
@@ -73,7 +73,7 @@ for a in alphas:
     alpha_bars.append(cum)
 ```
 
-### 步骤2: 样本`x_t`在一个射击中
+### 第2步:一次采样得到`x_t`(步骤2:在一个镜头中取样 x_t)
 
 ```python
 def forward_sample(x0, t, alpha_bars, rng):
@@ -83,7 +83,7 @@ def forward_sample(x0, t, alpha_bars, rng):
     return x_t, eps
 ```
 
-### 步骤3:一个训练步骤
+### 第3步:一次训练步骤(步骤3:一个训练步骤)
 
 ```python
 def train_step(x0, model, alpha_bars, rng):
@@ -94,7 +94,7 @@ def train_step(x0, model, alpha_bars, rng):
     return loss, gradient_step(model, ...)
 ```
 
-### 步骤4:反向采样
+### 第4步:反向采样 (步骤4:反向采样)
 
 ```python
 def sample(model, alpha_bars, T, rng):
@@ -108,78 +108,78 @@ def sample(model, alpha_bars, T, rng):
     return x
 ```
 
-对于一个40个时间步骤和24个单位的MLP的1D问题,这在200个时代中学习了两种模式的混合物.
+对于40个时间步骤,24个单元MLP的一维问题,约有200个训练轮次即可学会双模态混合分布.
 
-## 时间定制
+## 时间条件(时间定制)
 
-网络需要知道它正在指定的时间步骤.
+网络需要知道正在进行什么时间步骤的噪音.
 
-- **Sinusoidal embedding.**像变压器定位编码.`embed(t) = [sin(t/ω_0), cos(t/ω_0), sin(t/ω_1), ...]`通过一个MLP,播出到网络.
-- **Film / group-norm conditioning.**项目嵌入每个区块的每道尺度/偏差 (FiLM).
+- **正弦嵌入（Sinusoidal Embedding）。**类似变压器 位置编码――$\text{embed}(t) = [\sin(t/\omega_0), \cos(t/\omega_0), \sin(t/\omega_1), \ldots]$经过MLP 后广播进网络
+- **FiLM／组归一化条件控制（Group-norm Conditioning）。**每块将嵌入投影以逐步缩放/偏置 (Figure-wise Linear Modulation,FiLM)
 
-我们的玩具代码使用了突状 → 缩写.
+玩具代码使用正弦嵌入再拼接――生产U-Net 使用FiLM――
 
-## 陷
+## 常见陷 (陷)
 
-- **Schedule matters a lot.**线性`β`根据DDPM默认的规则,但Cosine时间表 (尼乔尔和达里瓦尔,2021) 为相同的计算提供了更好的FID.
-- **Timestep embedding is fragile.**通过原始`t`像浮动机一样,它适用于玩具1-D,但对于图像来说是失败的;总是使用适当的嵌入.
-- **V-prediction vs ε-prediction.**对于狭窄的制度 (非常小或非常大),`ε`信号噪音差.V预测 (`v = α·ε - σ·x`) 较稳定;SDXL,SD3和Flux使用它.
-- **Classifier-free guidance.**在推断时,计算条件和无条件的两个`ε`现在`ε_cfg = (1 + w) · ε_cond - w · ε_uncond`随着`w ≈ 3-7`课第8课中包括.
-- **1000 steps is a lot.**生产使用DDIM (20-50步骤),DPM-Solver (10-20步骤),或蒸 (1-4步骤).
+- **调度影响很大。**线性 $\beta$由于其存在的压力,它可以被控制在其他地方.
+- **时间步嵌入容易出问题。**将原始$t$作为浮点数输入在一维玩具中可行,图像中不行;始终使用恰当嵌入.
+- **v 预测与 ε 预测（V-prediction vs ε-prediction）。**在局部区间 (很小或很大)$\epsilon$的信噪比较差──v 预测($v = \alpha \cdot \epsilon - \sigma \cdot x$更多稳定;SDXL、SD3、Flux 都使用它.
+- **无分类器引导（Classifier-Free Guidance，CFG）。**推理时计算条件与无条件$\epsilon$然后按下$\epsilon_{\text{cfg}} = (1 + w) \cdot \epsilon_{\text{cond}} - w \cdot \epsilon_{\text{uncond}}$混合,$w \approx 3\text{-}7$〔见第08课〕
+- **1000 步太多。**生产使用去噪声扩散隐式模型 (Difusion Implicit Model,DDIM;20 至 50 步) 、DPM-Solver (DPM-Solver) ◎10 至 20 步) 或蒸 (蒸) ◎1 至 4 步) ◎见第 12 课──
 
-## 用它
+## 实际应用 (使用它)
 
-| Role | Typical stack in 2026 |
+| 用途 | 2026 年典型技术栈 |
 |------|-----------------------|
-| Image pixel-space diffusion (small, toy) | DDPM + U-Net |
-| Image latent diffusion | VAE encoder + U-Net or DiT (Lesson 07) |
-| Video latent diffusion | Spatiotemporal DiT (Sora, Veo, WAN) |
-| Audio latent diffusion | Encodec + diffusion transformer |
-| Science (molecules, proteins, physics) | Equivariant diffusion (EDM, RFdiffusion, AlphaFold3) |
+| 图像像素空间扩散（小型、玩具） | DDPM + U-Net |
+| 图像潜空间扩散 | VAE 编码器 + U-Net 或扩散 Transformer（Diffusion Transformer，DiT；第 07 课） |
+| 视频潜空间扩散 | 时空 DiT（Sora、Veo、WAN） |
+| 音频潜空间扩散 | Encodec + 扩散 Transformer |
+| 科学（分子、蛋白质、物理） | 等变扩散（Equivariant Diffusion；EDM、RFdiffusion、AlphaFold3） |
 
-流量匹配 (课3) 是2024-2026年通常以推理速度赢得相同质量的竞争者.
+扩散是通用生成骨干──流匹配(流量匹配,第13课) 是2024至2026年竞争对手,在相同质量下通常推理更快──
 
-## 运送它
+## 交付成果(发送它)
 
-保存`outputs/skill-diffusion-trainer.md`技能采用数据集+计算预算和输出:时间表 (线性/可西因/西格莫ид),预测目标 (ε/v/x),步骤数量,指导尺度,样本组和评估协议.
+保存`outputs/skill-diffusion-trainer.md`△技能接收数据集与计算预算,输出:调度(线性/余弦/sigmoid) 、预测目标(ε/v/x) 、步数、引导尺度、采样器类别和评估方案──
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**改变T从40到10`code/main.py`样品质量 (输出视觉历史图) 如何降低?
-2. **Medium.**转换从 ε 预测到 v 预测.再推出反向步骤.
-3. **Hard.**添加无类别指导. 类标签上的条件 `c ∈ {0, 1}`培训期间,并在采样时间使用时,将其降低10%的时间`ε = (1+w)·ε_cond - w·ε_uncond`测量条件模式的击中率`w = 0, 1, 3, 7`现在,我们要去.
+1. **简单。**将`code/main.py`图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表: 图表:
+2. **中等。**从 ε 预测改成 v 预测,重新推导反向步骤,比较最终样本质量──
+3. **困难。**加入CFG──以类别标签$c \in \lbrace 0, 1 \rbrace$条件,训练时10%的概率丢弃标签,采用时采用$\epsilon = (1+w) \cdot \epsilon_{\text{cond}} - w \cdot \epsilon_{\text{uncond}}$测量$w = 0, 1, 3, 7$时条件模式命中率――
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Forward process | "Adding noise" | Fixed Markov chain `q(x_t \| x_{t-1})` that destroys the data. |
-| Reverse process | "Denoising" | Learned chain `p_θ(x_{t-1} \| x_t)` that reconstructs the data. |
-| β schedule | "The noise ladder" | Per-step variance; linear, cosine, or sigmoid. |
-| α̅ | "Alpha bar" | Cumulative product `∏(1 - β)`; gives closed-form `x_t` from `x_0`. |
-| Simple loss | "MSE on noise" | `\|\|ε - ε_θ(x_t, t)\|\|²`; all variational derivations collapse to this. |
-| ε-prediction | "Predict noise" | Output is the noise added; standard DDPM. |
-| V-prediction | "Predict velocity" | Output is `α·ε - σ·x`; better conditioning across t. |
-| DDPM | "The paper" | Ho et al. 2020; linear β, 1000 steps, U-Net. |
-| DDIM | "Deterministic sampler" | Non-Markov sampler, 20-50 steps, same training objective. |
-| Classifier-free guidance | "CFG" | Mix conditional and unconditional noise predictions to amplify conditioning. |
+| 正向过程（Forward Process） | “加噪” | 破坏数据的固定马尔可夫链 $q(x_t \mid x_{t-1})$。 |
+| 反向过程（Reverse Process） | “去噪” | 重建数据的学习链 $p_\theta(x_{t-1} \mid x_t)$。 |
+| β 调度（β Schedule） | “噪声阶梯” | 每步方差，可以是线性、余弦或 sigmoid。 |
+| α̅ | “Alpha bar” | 累积乘积 $\prod (1 - \beta)$；给出从 $x_0$ 得到 $x_t$ 的闭式形式。 |
+| 简单损失（Simple Loss） | “噪声上的 MSE” | $\lVert \epsilon - \epsilon_\theta(x_t, t) \rVert^2$；所有变分推导最终归于此。 |
+| ε 预测（ε-prediction） | “预测噪声” | 输出所加噪声，标准 DDPM 做法。 |
+| v 预测（V-prediction） | “预测速度” | 输出 $\alpha \cdot \epsilon - \sigma \cdot x$，跨 t 的条件性质更好。 |
+| 去噪扩散概率模型（Denoising Diffusion Probabilistic Model，DDPM） | “那篇论文” | Ho 等，2020；线性 β、1000 步、U-Net。 |
+| DDIM | “确定性采样器” | 非马尔可夫采样器，20 至 50 步，训练目标相同。 |
+| 无分类器引导（Classifier-Free Guidance） | “CFG” | 混合条件和无条件噪声预测，强化条件控制。 |
 
-## 产品注:扩散推断是一个步数问题
+## 生产说明:扩散推理的核心是步数(生产注:扩散推理是一个步数问题)
 
-根据DDPM的文件,T=1000反向步骤.在生产中没有人运行.每一个真正的推断堆都选择了三个策略中的一个,每个都清洁地绘制了生产框架的"延迟来自哪里":
+实际推中选择了三种策略,每个类型都能应对生产问题延迟来自哪里:
 
-1. **Faster sampler, same model.**通过换反循环,训练有素的 `ε_θ`减速延迟20-50倍.
-2. **Distillation.**训练学生以更少的步骤与教师匹配:渐进式蒸 (2 → 1),一致性模型 (任意 → 1-4),LCM,SDXL-Turbo,SD3-Turbo. 降低延迟另一个 5-10 ×,需要重新训练.
-3. **Caching and compilation.** `torch.compile(unet, mode="reduce-overhead")`光RT-LLM的扩散后端,`xformers`减速速度为2x,堆积1和2
+1. **更快采样器，同一模型。**,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,$\epsilon_\theta$权重――延迟降低20 至50倍――
+2. **蒸馏（Distillation）。**训练学生使用更少步数匹配教师:渐进蒸;2 → 1) 、一致性模型;一致性模型;任意步数 → 1 至 4) 、LCM、SDXL-Turbo、SD3-Turbo──再降低5至10倍延迟,但需要重新训练──
+3. **缓存与编译。** `torch.compile(unet, mode="reduce-overhead")`感应RT-LLM 扩散后端`xformers`由于每步延迟约降低2倍,可与 (1) 、(2) 叠加──
 
-对于生产传播服务器,预算对话与生产文献描述的LLC相同:延迟是`num_steps × step_cost + VAE_decode`通过率是`batch_size × (num_steps × step_cost)^-1`图像生成是从用户的角度来看"一次性"的,因此,TTFT是小的 (一步);TPOT相当于全响应时间.
+生产扩散服务器的预算讨论与文献中大语言模型 (LLM) 的讨论相同:延迟为`num_steps × step_cost + VAE_decode`吞吐量为`batch_size × (num_steps × step_cost)^-1`首词元时间 (TFT) 很小 (T) 步;相当于每输出词元时间 (Temp per Output Token,TPOT) 的量是完整的响应时间,因为用户看到的图像生成是一次全部出现──
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Sohl-Dickstein et al. (2015). Deep Unsupervised Learning using Nonequilibrium Thermodynamics](https://arxiv.org/abs/1503.03585)                               
-- [Ho, Jain, Abbeel (2020). Denoising Diffusion Probabilistic Models](https://arxiv.org/abs/2006.11239)    
-- [Song, Meng, Ermon (2021). Denoising Diffusion Implicit Models](https://arxiv.org/abs/2010.02502) DDIM,少了步骤.
-- [Nichol & Dhariwal (2021). Improved DDPM](https://arxiv.org/abs/2102.09672)代数时间表,学习变异.
-- [Dhariwal & Nichol (2021). Diffusion Models Beat GANs on Image Synthesis](https://arxiv.org/abs/2105.05233)分类指导
-- [Ho & Salimans (2022). Classifier-Free Diffusion Guidance](https://arxiv.org/abs/2207.12598)   
-- [Karras et al. (2022). Elucidating the Design Space of Diffusion-Based Generative Models (EDM)](https://arxiv.org/abs/2206.00364)统一的标记,最清洁的食谱.
+- [Sohl-Dickstein 等（2015）：利用非平衡热力学进行深度无监督学习（Deep Unsupervised Learning using Nonequilibrium Thermodynamics）](https://arxiv.org/abs/1503.03585)现在,我们已经开始了.
+- [Ho、Jain、Abbeel（2020）：去噪扩散概率模型（Denoising Diffusion Probabilistic Models）](https://arxiv.org/abs/2006.11239)们都在着.
+- [Song、Meng、Ermon（2021）：去噪扩散隐式模型（Denoising Diffusion Implicit Models）](https://arxiv.org/abs/2010.02502),更少步数.
+- [Nichol 与 Dhariwal（2021）：改进 DDPM（Improved DDPM）](https://arxiv.org/abs/2102.09672)弦调度,可学习方差.
+- [Dhariwal 与 Nichol（2021）：扩散模型在图像合成上击败 GAN（Diffusion Models Beat GANs on Image Synthesis）](https://arxiv.org/abs/2105.05233)导航:分类器导航
+- [Ho 与 Salimans（2022）：无分类器扩散引导（Classifier-Free Diffusion Guidance）](https://arxiv.org/abs/2207.12598)其他国家
+- [Karras 等（2022）：阐明基于扩散的生成模型设计空间（Elucidating the Design Space of Diffusion-Based Generative Models，EDM）](https://arxiv.org/abs/2206.00364)统一符号,最清晰的方案.

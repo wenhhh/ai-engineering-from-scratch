@@ -1,70 +1,70 @@
-# 音频生成
+# 音频生成(音频生成)
 
-> 音频是16-48kHz的1D信号.五秒的剪辑是80-240k样本.没有变压器直接处理该序列.2026年每个生产音频模型的解决方案是一样的:一个神经编码器 (Encodec,SoundStream,DAC) 将音频压缩到50-75Hz的分离代币,而一个变压器或扩散模型生成代币.
+> 音频是采集率16至48kHz的一维信号――五秒片段有80k至240k采集点――没有变压器 直接对这么长的序列做注意――2026年所有生产音频模型采用相同的解法:神经编码器:
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 02 (Audio Features), Phase 6 · 04 (ASR), Phase 8 · 06 (DDPM)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 02（音频特征），阶段 6 · 04（自动语音识别），阶段 8 · 06（DDPM）
+**Time:** ~45 分钟
 
-## 问题
+## 问题问题问题
 
-音频生成的三个任务:
+三类音频生成任务:
 
-1. **Text-to-speech.**给出文本,产生语音.清洁语音是窄带的,具有强大的音响结构.
-2. **Music generation.**由于提示 (文字,旋律,和弦进步,类型),制作音乐.更广泛的分发.
-3. **Audio effects / sound design.**根据提示,生成环境声音或Foley.
+1. **文本转语音（Text-to-Speech，TTS）。**给定文本产生语音──干净语音带宽窄,语音结构强,词元上的变压器 已能很好解决──VALL-E(微软)、NaturalSpeech 3、ElevenLabs、OpenAI TTS──
+2. **音乐生成（Music Generation）。**给定提示词 (文本,旋律,弦进行,流派)产生音乐.
+3. **音效／声音设计（Audio Effects / Sound Design）。**给定提示词产生环境声或拟音(Foley) ――AudioGen、AudioLDM 2、Stable Audio Open。
 
-它们都运行在同一基层上:神经音频编码器+代币-AR或扩散发电机.
+三者都以神经音频编解码器加词元自归归 (Token-Autoregressive,Token-AR) 或扩散生成器为基础.
 
-## 概念
+## 概念:概念
 
-![Audio generation: codec tokens + transformer or diffusion](../assets/audio-generation.svg)
+![音频生成：编解码器词元与 Transformer 或扩散](../assets/audio-generation.svg)
 
-### 神经音频编程器
+### 神经音频编解码器 (神经音频编解码器)
 
-编码器 (Meta, 2022),声音流 (Google, 2021),描述音频编码器 (DAC, 2023).一个卷积编码器将波形压缩到每步向量;残余向量量化 (RVQ) 将每个向量转换为K代码书指数.解码器逆转它.使用8个RVQ代码书以75Hz =600代码本/秒的24kHz音频以2 kbps.
+卷积编码器将波形压缩为逐时间步向量;残差向量量化(残量向量定量化,RVQ) 将各向量变为K个码本索引的级联――解码器逆转过程――24 kHz 音频以2 kbps 编码,使用8  75 Hz 的 RVQ 码本,即600 词元/秒――
 
+```text
+波形（waveform，16000 samples/sec）
+    └─ 编码器卷积（encoder conv）─┐
+                                ├─ RVQ 第 1 层（layer 1）→ 75 Hz 索引（indices）
+                                ├─ RVQ 第 2 层（layer 2）→ 75 Hz 索引（indices）
+                                ├─ ...
+                                └─ RVQ 第 8 层（layer 8）
 ```
-waveform (16000 samples/sec)
-    └─ encoder conv ─┐
-                     ├─ RVQ layer 1 → indices at 75 Hz
-                     ├─ RVQ layer 2 → indices at 75 Hz
-                     ├─ ...
-                     └─ RVQ layer 8
-```
 
-### 两种产生型范式在顶部
+### 上层的两种生成范式 (上面有两个生成范式)
 
-**Token-autoregressive.**调整RVQ代币成一个序列,运行一个只使用解码器的变压器.音乐Gen使用"延迟平行"来与每流的偏移并发K代码书流.VALL-E从文本提示+3秒语音样本生成语音代币.
+**词元自回归（Token-autoregressive）。**将 RVQ 词元展平成序列,运行仅解码器变压器──MusicGen 使用延迟并行(延迟并行),为每条流设置偏移,并行输出 K 条码本流──VALL-E 根据文本提示词与 3 秒声音样本生成语音词元──
 
-**Latent diffusion.**编码符号将其作为连续隐藏符号或用类型传播来模拟.稳定音频2.5使用连续音频隐藏符号的流量匹配.AudioLDM2使用文本到邮件到音频传播.
+**潜空间扩散（Latent Diffusion）。**将编解码器词元打包为连续频变量,或用分类扩散建模.
 
-2024-2026年趋势:流量匹配是音乐中获胜的 (更快的推断,更清洁的样本),而代币-AR仍然占据了语音的主导地位,因为它是自然的因果性和流量良好.
+语音仍然由词汇自归主导,因为它是自然因果,适合流式输出.
 
-## 生产景观
+## 生产格局 (生产景观)
 
-| System | Task | Backbone | Latency |
+| 系统 | 任务 | 骨干 | 延迟 |
 |--------|------|----------|---------|
-| ElevenLabs V3 | TTS | Token-AR + neural vocoder | ~300ms first token |
-| OpenAI GPT-4o audio | Full-duplex speech | End-to-end multimodal AR | ~200ms |
-| NaturalSpeech 3 | TTS | Latent flow matching | Non-streaming |
-| Stable Audio 2.5 | Music / SFX | DiT + flow matching on audio latents | ~10s for 1-minute clip |
-| Suno v4 | Full songs | Undisclosed; token-AR suspected | ~30s per song |
-| Udio v1.5 | Full songs | Undisclosed | ~30s per song |
-| MusicGen 3.3B | Music | Token-AR on Encodec 32kHz | Real-time |
-| AudioCraft 2 | Music + SFX | Flow matching | ~5s for 5s clip |
-| Riffusion v2 | Music | Spectrogram diffusion | ~10s |
+| ElevenLabs V3 | 文本转语音（TTS） | 词元自回归与神经声码器 | 首词元约 300ms |
+| OpenAI GPT-4o audio | 全双工语音 | 端到端多模态自回归 | ~200ms |
+| NaturalSpeech 3 | 文本转语音（TTS） | 潜空间流匹配 | 非流式 |
+| Stable Audio 2.5 | 音乐／音效（Sound Effects，SFX） | DiT 与音频潜变量流匹配 | 1 分钟片段约 10s |
+| Suno v4 | 完整歌曲 | 未公开；推测为词元自回归 | 每首约 30s |
+| Udio v1.5 | 完整歌曲 | 未公开 | 每首约 30s |
+| MusicGen 3.3B | 音乐 | Encodec 32kHz 上的词元自回归 | 实时 |
+| AudioCraft 2 | 音乐与音效 | 流匹配 | 5s 片段约 5s |
+| Riffusion v2 | 音乐 | 频谱图扩散 | ~10s |
 
 ```figure
 score-matching
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`模拟核心想法:将一个小的下一个代币变压器训练用合成的"音频代币"序列,由两个不同的"风格"生成 (A风格的低和高代币交替,B风格的单调坡).
+`code/main.py`模拟核心思路:用两种不同的风格产生的合成音频词元序列训练微型下一词元变压器风格A 交换使用低、高词元,风格B 单调递增) ――以风格为条件并采样。
 
-### 步骤1:合成音频代币
+### 第1步:合成音频词元(第一步:合成音频代币)
 
 ```python
 def make_tokens(style, length, vocab_size, rng):
@@ -74,75 +74,75 @@ def make_tokens(style, length, vocab_size, rng):
     return [(i * 3) % vocab_size for i in range(length)]
 ```
 
-### 步骤2:训练一个小的代币预测器
+### 第2步:训练微型词元预测器(第二步:训练一个小的代币预测器)
 
-标志是:编码符号 → 跨进体训练 → 逆向样本取.
+一个以风格为条件的二元语法(Bigram)式预测器――重点在模式:编解码器词元 → 交叉训练 → 自归采样――
 
-### 步骤3:条件性样本
+### 第3步:条件采样 (步骤3:条件采样)
 
-根据风格代币和起始代币,从预测分布中取下一个代币.继续为20-40代币.
+给定风格词元和起始词元,从预测分布采样下一词元,继续产生20至40个词元──
 
-## 陷
+## 常见陷 (陷)
 
-- **Codec quality caps output quality.**如果代码不能忠实地表示声音, 没有多少发电机质量有帮助.
-- **RVQ error accumulation.**每个RVQ层都模拟了前一个层的残留.在层1上的错误扩散.在较高层上采样温度为0.
-- **Musical structure.**30秒的代币是75Hz的20k+代币.对于变压器来说很难.音乐Gen使用滑窗+快速延续;稳定音频使用更短的剪辑+交叉.
-- **Artifacts at boundaries.**产生的剪辑之间的交叉需要仔细的重叠.
-- **Clean-data appetite.**音乐发电机需要数万小时的许可音乐.苏诺/乌迪奥RIAA诉讼 (2024) 揭露了这一点.
-- **Voice cloning ethics.**对于VALL-E/XTTS/ElevenLabs来说,一个3秒钟的样本加上一个文本提示足够的,可以克隆声音.每个生产模型都需要发现滥用+选择退出列表.
+- **编解码器质量决定输出上限。**如果编解码器不能忠实表示某种声音,生成器再好也无济于事.
+- **RVQ 误差累积。**每一个RVQ层建模前层残差.
+- **音乐结构。**转变器 很难. 音乐Gen 用滑动窗口与提示延续; 稳定音频 用较短片段加交叉淡化(跨界) ⋅
+- **边界伪影。**生成片段间的交叉淡化需要谨慎的重叠相加 (重)
+- **对干净数据的需求。**音乐生成器需要数万小时授权音乐──2024年苏诺/乌迪奥与美国唱片业协会 (RIAA) 的诉讼让问题显现──
+- **声音克隆伦理。**现在,我们已经开始使用了它,但我们已经开始使用了它.
 
-## 用它
+## 实际应用 (使用它)
 
-| Task | 2026 stack |
+| 任务 | 2026 年技术栈 |
 |------|------------|
-| Commercial TTS | ElevenLabs, OpenAI TTS, or Azure Neural |
-| Voice cloning (consent-verified) | XTTS v2 (open) or ElevenLabs Pro |
-| Background music, fast | Stable Audio 2.5 API, Suno, or Udio |
-| Music with lyrics | Suno v4 or Udio v1.5 |
-| Sound effects / Foley | AudioCraft 2, ElevenLabs SFX, or Stable Audio Open |
-| Real-time voice agent | GPT-4o realtime or Gemini Live |
-| Open-weights music research | MusicGen 3.3B, Stable Audio Open 1.0, AudioLDM 2 |
-| Dubbing / translation | HeyGen, ElevenLabs Dubbing |
+| 商业文本转语音 | ElevenLabs、OpenAI TTS 或 Azure Neural |
+| 声音克隆（已核实同意） | XTTS v2（开放）或 ElevenLabs Pro |
+| 快速背景音乐 | Stable Audio 2.5 API、Suno 或 Udio |
+| 带歌词音乐 | Suno v4 或 Udio v1.5 |
+| 音效／拟音 | AudioCraft 2、ElevenLabs SFX 或 Stable Audio Open |
+| 实时语音智能体（Agent） | GPT-4o realtime 或 Gemini Live |
+| 开放权重音乐研究 | MusicGen 3.3B、Stable Audio Open 1.0、AudioLDM 2 |
+| 配音／翻译 | HeyGen、ElevenLabs Dubbing |
 
-## 运送它
+## 交付成果(发送它)
 
-保存`outputs/skill-audio-brief.md`技能采用音频简介 (任务,持续时间,风格,声音,许可证) 和输出:模型+托管,提示格式 (类型标签,风格描述符,结构标记),编码+生成器+声码链,种子协议和评估计划 (MOS/CLAP分数/TTS/用户A/B的 CER).
+保存`outputs/skill-audio-brief.md`△技能接收音频简报(任务、时长、风格、声音、许可证),输出:模型与托管、提示词格式(流派标签、风格描述、结构标记) 、编解码器与生成器及声码器链路、种子方案、评估计划(平均意见分(平均意见分) /对比式语言音频预训练(对比式语言音频预训练,CLAP) 分数/TTS字符错误率(性格错误率,CER) /用户 A/B) ⋅
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**跑步`code/main.py`检查生成的序列与风格的模式一致.
-2. **Medium.**添加延迟并行解码:模拟2个代币流,必须保持1步的抵消. 训练一个联合预测器.
-3. **Hard.**使用 HuggingFace 变压器在本地运行 MusicGen-small. 生成一个10秒的剪辑,使用三个不同的提示;A/B以实现风格的依赖.
+1. **简单。**运行`code/main.py`并显然设置风格,验证生成序列符合该风格模式.
+2. **中等。**加入延迟并行解码,模拟必须保持一步偏移的两条词元流,训练联合预测器──
+3. **困难。**用 HuggingFace变压器 在本地运行 MusicGen-small──用三个不同的提示词各生成10秒片段,以A/B比较风格遵循──
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Codec | "Neural compression" | Encoder / decoder for audio; typical output is 50-75 Hz tokens. |
-| RVQ | "Residual VQ" | Cascade of K quantizers; each models the residual of the previous. |
-| Token | "One codec symbol" | Discrete index into a codebook; 1024 or 2048 typical. |
-| Delayed parallel | "Offset codebooks" | Emit K token streams with staggered offsets to reduce sequence length. |
-| Flow matching | "The 2024 win for audio" | Straighter-path alternative to diffusion; faster sampling. |
-| Voice prompt | "3-second sample" | Speaker embedding or token prefix that steers the cloned voice. |
-| Mel spectrogram | "The visual" | Log-magnitude perceptual spectrogram; used by many TTS systems. |
-| Vocoder | "Mel to wave" | Neural component that converts mel spectrograms back to audio. |
+| 编解码器（Codec） | “神经压缩” | 音频编码器与解码器，典型输出为 50 至 75 Hz 词元。 |
+| RVQ | “残差向量量化” | K 个量化器级联，各自建模前一个的残差。 |
+| 词元（Token） | “一个编解码器符号” | 码本中的离散索引，通常 1024 或 2048。 |
+| 延迟并行（Delayed Parallel） | “错位码本” | 以交错偏移输出 K 条词元流，缩短序列。 |
+| 流匹配（Flow Matching） | “2024 年音频赢家” | 路径更直的扩散替代方案，采样更快。 |
+| 声音提示（Voice Prompt） | “3 秒样本” | 引导克隆声音的说话人嵌入或词元前缀。 |
+| 梅尔频谱图（Mel Spectrogram） | “可视化” | 对数幅度的感知频谱图，许多 TTS 系统采用。 |
+| 声码器（Vocoder） | “梅尔到波形” | 将梅尔频谱图还原为音频的神经组件。 |
 
-## 音频是流媒体问题
+## 生产说明:音频的核心是流式输出
 
-音频是用户预计将到达的输出模式,而不是一次性.在生产术语中,这意味着TPOT (Time Per Output Token) 重要,因为用户的听力速度是目标吞吐量,而不是他们的读取速度.对于16kHz的音频以75代币/秒 (Encodec) 代币,服务器必须每用户产生 ≥75代币/秒以保持播放流.
+音频是用户预期*边生成边到达*、而不是一次全部到达的输出模态――在生产中这意味着每输出词元时间(Time Per Output Token,TPOT) 重要,因为目标吞吐量由用户听速度而不是阅读速度决定──16kHz 音频按约75 词元/秒编码(Encodec),服务器必须每用户产生 ≥75 词元/秒,才能流播放──
 
-建筑的两个后果:
+两个结构影响:
 
-- **Flow-matching audio models cannot stream trivially.**稳定音频2.5和音频Craft2在一个传输中呈现固定剪辑长度. 为了流媒体,您将剪辑和重叠边界分片, 想象滑动窗口扩散, 增加100-300ms的延迟上线与编程 AR模型.
+- **流匹配音频模型无法直接流式输出。**稳定音频2.5与音频Craft2 一次染固定长度片段──要流式输出,需要切块并重叠边界,类似滑动窗口扩散;比编码器自归模型多 100 至 300ms 延迟──
 
-如果产品是"直播语音聊天"或"实时音乐延续",选择编程器AR路径.如果是"提交时发送30秒的剪辑",流量匹配在质量和总延迟上获胜.
+产品若是 实时语音聊天或 实时音乐续写,选编码器自归路径──若是 提交后染 30秒片段,流匹配在质量与总延迟上胜出──
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Défossez et al. (2022). Encodec: High Fidelity Neural Audio Compression](https://arxiv.org/abs/2210.13438)编码标准.
-- [Zeghidour et al. (2021). SoundStream](https://arxiv.org/abs/2107.03312)是第一个广泛使用的神经音频编程器.
-- [Kumar et al. (2023). High-Fidelity Audio Compression with Improved RVQGAN (DAC)](https://arxiv.org/abs/2306.06546)  
-- [Wang et al. (2023). Neural Codec Language Models are Zero-Shot Text to Speech Synthesizers (VALL-E)](https://arxiv.org/abs/2301.02111)  
-- [Copet et al. (2023). Simple and Controllable Music Generation (MusicGen)](https://arxiv.org/abs/2306.05284)音乐Gen.
-- [Liu et al. (2023). AudioLDM 2: Learning Holistic Audio Generation with Self-supervised Pretraining](https://arxiv.org/abs/2308.05734) 音频LDM 2.
-- [Stability AI (2024). Stable Audio 2.5](https://stability.ai/news/introducing-stable-audio-2-5) 2025 文字与音乐的流量匹配.
+- [Défossez 等（2022）：Encodec：高保真神经音频压缩（Encodec: High Fidelity Neural Audio Compression）](https://arxiv.org/abs/2210.13438)编解码器标准――
+- [Zeghidour 等（2021）：SoundStream](https://arxiv.org/abs/2107.03312)首个广泛使用的神经音频编解码器.
+- [Kumar 等（2023）：使用改进 RVQGAN 的高保真音频压缩（High-Fidelity Audio Compression with Improved RVQGAN，DAC）](https://arxiv.org/abs/2306.06546)现在,我们要去做什么?
+- [Wang 等（2023）：神经编解码器语言模型是零样本文本转语音合成器（Neural Codec Language Models are Zero-Shot Text to Speech Synthesizers，VALL-E）](https://arxiv.org/abs/2301.02111),我很高兴.
+- [Copet 等（2023）：简单且可控的音乐生成（Simple and Controllable Music Generation，MusicGen）](https://arxiv.org/abs/2306.05284)音乐类
+- [Liu 等（2023）：AudioLDM 2：通过自监督预训练学习整体音频生成（AudioLDM 2: Learning Holistic Audio Generation with Self-supervised Pretraining）](https://arxiv.org/abs/2308.05734)音频LDM 2
+- [Stability AI（2025）：Stable Audio 2.5](https://stability.ai/news-updates/stability-ai-introduces-stable-audio-25-the-first-audio-model-built-for-enterprise-sound-production-at-scale) 2025年采用流匹配的文本生成音乐模型.

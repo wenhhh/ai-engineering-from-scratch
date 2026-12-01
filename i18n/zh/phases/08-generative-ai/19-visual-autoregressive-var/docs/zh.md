@@ -1,142 +1,142 @@
-# 视觉自动降低模型 (VAR):下一个规模预测
+# 视觉自归建模:下一尺度预测(视觉自降模型 (VAR):下一个规模预测)
 
-> 扩散模型以时间的反复样本 (指标步骤). VAR样本以尺度的反复样本 预测1x1代币,然后2x2,然后4x4,直到最终分辨率,每个尺度都与之前的定制. 2024 论文显示VAR与图像生成的GPT式扩展法相匹配,并以相同的计算预算击败DiT.这堂课构建了核心机制.
+> 扩散模型沿时间代采样 (代采样) 去噪音步骤) .VAR沿尺度代采样:预测1x1词元,再预测2x2、4x4,直到最终分辨率,各尺度之前一个尺度为条件.
 
 **Type:** Build
 **Languages:** Python (with PyTorch)
-**Prerequisites:** Phase 7 Lesson 03 (Multi-Head Attention), Phase 8 Lesson 06 (DDPM)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 7 第 03 课（多头注意力），阶段 8 第 06 课（DDPM）
+**Time:** ~90 分钟
 
-## 问题
+## 问题问题问题
 
-由于它可以预测的规模,所以自动降级的代代码占据了语言建模的主导地位:更多的计算,更多的参数,较低的困惑,更好的输出.在2024年前,图像生成有两个主要的AR尝试:PixelCNN (像素-比-像素) 和DALL-E 1 / Parti / MuseGAN (VQ-VAE代码上的代码-比-代码).
+自归归(Autoregressive,AR) 生成主导语言建模,因为它的扩展可预测:更多计算、更多参数、更低困惑度、更好输出──2024年前图像生成有两次主要的AR 尝试:PixelRNN/PixelCNN(逐像素),以及DALL-E 1/Parti/MuseGAN(在VQ-VAE编码上逐词元) ⋅
 
-两者都患上了生成顺序问题.像素和代币都在2D格格格中排列,但AR模型必须在1D拉斯特顺序中访问它们.早期角像素不知道图像最终会变成什么.生成质量比GPT-on-text更差,并从未达到匹配计算时的扩散模型质量.
+两者都受生成顺序困扰──像素和词元排列成二维网格,AR 模型却必须按一维光顺序访问──早期角落像素不知道图像最终会变成什么样──生成质量随着规模升级的表现不像文本上的GPT,相同的计算量下从未达到扩散质量──
 
-维亚解决了生成顺序问题,通过改变正在生成的东西.而不是在空间中预测图像代币一个接一个,维亚预测一个整整整的图像在增加的分辨率.步骤1:预测一个1x1代币 (整体图像"总结").步骤2:预测一个2x2代币格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格格
+视觉自归归(视觉 Autoregressive,VAR) 通过改变生成对象解决顺序问题──它不逐个空间位置预测图像词元,而以增分辨率预测整张图像──第1步:预测 1x1词元(整图摘要);第二步:预测 2x2词元网格(粗特征);第3步:预测 4x4 网格;第K 步:预测最终 (H/8) 网格──
 
-每个尺度都在自己的尺度内照顾所有以前的尺度 (因果而言是"尺度顺序") 和平行.
+每个尺度关注此前所有的尺度,自尺度内部并行.
 
-## 概念
+## 概念:概念
 
-### 视频显示器
+### 语器 (VQ-VAE 多尺度分词器)
 
-需要一个**multi-scale discrete tokenizer**对于图像x,它产生了一系列逐渐高分辨率的代币网:
+需要**多尺度离散分词器（Multi-scale Discrete Tokenizer）**对图像$x$它们的分辨率逐步提高.
 
-```
-x -> encoder -> latent f
-f -> tokenize at 1x1: token grid z_1 of shape (1, 1)
-f -> tokenize at 2x2: token grid z_2 of shape (2, 2)
+```text
+x -> 编码器（encoder） -> 潜变量 f
+f -> 在此分辨率分词： 1x1: 词元网格 z_1 形状为 (1, 1)
+f -> 在此分辨率分词： 2x2: 词元网格 z_2 形状为 (2, 2)
 ...
-f -> tokenize at (H/p)x(W/p): token grid z_K of shape (H/p, W/p)
+f -> 在此分辨率分词： (H/p)x(W/p): 词元网格 z_K 形状为 (H/p, W/p)
 ```
 
-每个z_k 使用相同的代码簿 (典型尺寸4096-16384). 每个尺度的代码化不独立.
+各$z_k$使用相同码本 (典型大小4096至16384) ◎各尺寸分词不独立,训练要求各尺寸残差求和可重建$f$其他:
 
+```math
+f \approx \mathop{\mathrm{upsample}}(\mathop{\mathrm{embed}}(z_1), \text{target\_size}) + \cdots + \mathop{\mathrm{upsample}}(\mathop{\mathrm{embed}}(z_K), \text{target\_size})
 ```
-f ≈ upsample(embed(z_1), target_size) + ... + upsample(embed(z_K), target_size)
-```
 
-这是一个**residual VQ**解码器取出所有规模嵌入式的总和,生成图像.
+这是**残差向量量化（Residual Vector Quantization，Residual VQ）**变体――尺度$k$捕获尺度$1 \ldots k-1$遗漏的内容──解码器接收所有尺寸嵌入并产生图像──
 
-许多规模的VQ代码符号器一次训练 (如VQGAN) 然后冷.所有生成工作都由上部的自动降低模型完成.
+多尺度VQ 分词器只训练一次 (类似于VQGAN),然后结――全部生成工作由上层自归模型完成――
 
-### 下一个规模预测
+### 下一尺度预测(下一个规模预测)
 
-生成模型是一个变压器,它可以从所有以前的尺度中看到代币,并预测下一个尺度的代币.
+生成模型是变形器,它看到前面所有的尺度词元,预测下一尺度词元.
 
 输入序列结构:
-```
+```text
 [START, z_1 tokens, z_2 tokens, z_3 tokens, ..., z_K tokens]
 ```
 
-位置嵌入式将在尺度内编码规模指数和空间位置. 注意是因果的规模顺序:在尺度 k,位置 (i, j) 可以关注所有在尺度 1..k的代币和在尺度 k本身的代币,在任何在尺度内顺序使用的之前 (VAR使用固定位置注意,没有在尺度内因果关系,在尺度内所有的位置都是平行预测的).
+位置嵌入同时编码尺度索引与尺度内空间位置――注意量按尺度顺序因果,在尺度内部则分块交互:尺度$k$位 位置$(i, j)$的词元可以关注尺度$1 \ldots k$包含尺度的所有词元$k$没有尺度内序,也没有尺度内因果性,因此,同尺度所有位置都并行预测.
 
-训练损失:在每个级别 k,预测给所有前级代币的代币 z_k. 离散的VQ代码上的交叉缩损失.除"序列"之外,与GPT相同的结构现在是规模结构化的.
+训练损失:每尺度$k$给定此前所有尺度词元,预测 $z_k$△对离散 VQ 编码使用交叉损失――结构与GPT相似,只是序列现在具有尺寸结构――
 
-### 世代
+### 生成 (一代)
 
-在推断时:
-```
-generate z_1 = sample from p(z_1)                    # 1 token
-generate z_2 = sample from p(z_2 | z_1)              # 4 tokens in parallel
-generate z_3 = sample from p(z_3 | z_1, z_2)         # 16 tokens in parallel
+推理时:
+```text
+生成 z_1 = 从以下分布采样： p(z_1)                    # 1 个词元
+生成 z_2 = 从以下分布采样： p(z_2 | z_1)              # 并行生成 4 个词元
+生成 z_3 = 从以下分布采样： p(z_3 | z_1, z_2)         # 并行生成 16 个词元
 ...
-decode: f = sum of embed-and-upsample scales 1..K
+解码：f = 对尺度 1..K 嵌入并上采样后求和
 image = VAE_decoder(f)
 ```
 
-对于K=10尺度,生成是10个变压器前进传递.每个传递均以平行方式产生其整个尺度.对于256x256图像,这大约是10个传递与DiT的28-50相比.
+$K = 10$个尺度时,生成需要10次变压器 前向传播. 每次并行产生整个尺度,没有尺度内逐个词元自归归.
 
-### 为什么下一个规模胜过下一个代币
+### 下一尺度为何优于下一词元(为什么下一个规模胜过下一个代币)
 
-结构性三大胜利:
-1. **Coarse-to-fine aligns with natural image statistics.**人类视觉感知和图像数据集都表现出依赖规模的规律性:低频结构是稳定的和可预测的;高频细节是依赖于低频内容的.下一个规模预测利用这一点.
-2. **Parallel generation within scale.**与GPT式代币AR不同,VAR在一个步骤中生成所有代币.有效生成长度是日志规模而不是线性.
-3. **No generation order bias.**在规模k的代币看到所有规模k-1;没有"左"或"上"偏见,迫使早期代币在晚上文本之前承诺.
+三个结构优势:
+1. **由粗到细符合自然图像统计。**人类视觉感知和图像数据集有尺度相关规则:低频结构稳定可预测,高频细节依赖低频内容――下一尺度预测利用这一规则――
+2. **尺度内并行生成。**不同于GPT式词元自归,VAR 一步产生某个尺度全部词元──有效产生长度按数量尺度而非线性增长──
+3. **没有生成顺序偏差。**尺度 k 词元能看到全部尺度 k-1;没有左侧或上方偏差迫使早期词元在后续上下文出现前做出决定──
 
-### 规模定位法
+### 缩放定律 (缩放定律)
 
-等 显示VAR在 ImageNet 上遵循FID的权力法缩小曲线,就像GPT对困难一样. 双倍参数或计算可靠地减半错误. 这也是第一个像生成模型, 像语言模型一样清洁地表现出这种扩展行为. 结果是,VAR尺度预测是可以从计算中预测的,而不是每一个建筑的经验猜测.
+等证明VAR在ImageNet上的FID遵循了律缩曲线,类似于GPT的困惑性.参数或计算量翻倍,差距可靠地减半. 它是第一个像语言模型一样清晰地展示这种缩放行为的图像生成模型. 因此,VAR的规模表现可以根据计算量预测,而无需逐架构经验猜测.
 
-### 传播与传播的关系
+### 与扩散的关系 (与扩散的关系)
 
-维AR和扩散都具有相同的数据压缩故事:两者都将生成问题分解为一系列更容易的子问题.
+随着VAR和扩散的数据压缩思路,都将生成分解成更容易的子问题序列.
 
-- 扩散:逐渐增加噪音,学习撤销一步.
-- 逐渐增加分辨率,学习预测下一个尺度.
+- 扩散:逐步增加噪音,学习撤销一步.
+- 逐步增加分辨率,学习预测下一尺度.
 
-它们通过问题是不同的轴.两者都产生可处理的条件分布.经验上,VAR在推断上更快 (更少的通过,所有都在尺度内平行) 并匹配或超过了DIT在类条件的ImageNet上.文本条件的VAR (VARclip,HART) 是一个活跃的研究方向.
+它们沿着问题的不同轴推进,都产生可计算的条件分布――实证上 VAR 推理更快(传播次数更少、尺度内全并行),在类别条件上 ImageNet 上匹敌或胜过 DiT──文本条件 VAR(VARclip、HART) 是活跃的研究方向──
 
 ```figure
 gx-var-next-scale
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-在`code/main.py`你会:
-1. 建造一个小的**multi-scale VQ tokenizer**合成"图像"数据 (2D高斯环).
-2. 列车**VAR-style transformer**预测代币的下一个规模.
-3. 通过4次 (4个尺度) 调用变压器并解码样本.
-4. 检查是否在规模上进行训练,使在规模内产生平行.
+在`code/main.py`您将:
+1. 在合成图像数据中构建微型**多尺度 VQ 分词器**,我知道.
+2. 训练**VAR 式 Transformer**执行词元的下一尺度预测――
+3. 调用变压器四次(四个尺度)并解码完成采样――
+4. 验证尺度顺序训练使生成在尺度内部并行.
 
-目的是看到规模结构化的注意力面具和平行在规模内生成实际工作.
+重要的是看到尺度结构的注意力掩盖和尺度内并行产生真正的工作.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-var-tokenizer-designer.md`设计多尺度代币的技能:尺度数量,尺度比率,代码书尺寸,残余共享,解码架构.
+本课产生`outputs/skill-var-tokenizer-designer.md`为了设计多尺寸分词器:尺寸数量,尺寸比例,码本大小,残差共享,解码器架构.
 
-## 运动
+## 练习(练习)
 
-1. **Scale count ablation.**训练VAR使用4,6,8,10级. 测量重建质量与自行退行过关数量.更多的尺度 =更细的残留物 =更好的质量,但更多的过关.
+1. **尺度数消融（Scale Count Ablation）。**用4、6、8、10个尺度训练 VAR,测量重建质量与自归传播次数的关系.
 
-2. **Codebook size.**训练代码符号器,用代码书尺寸5124096,16384更大的代码书可以更好地重建,但更难预测.
+2. **码本大小（Codebook Size）。**训练码本大小为 512、4096、16384 的分词器──更大码本重建更好,但更难预测──找出收益转折点──
 
-3. **Parallel-within-scale check.**对于训练有素的VAR,明确测量注意力模式.在尺度k内,模型是否关注跨尺度位置,但不是内部尺度?验证面具的实现.
+3. **尺度内并行检查（Parallel-within-scale Check）。**对于训练好的VAR 显式测量注意力模式――尺度 k 内,模型是否关注跨尺度位置而不是尺度内位置?验证掩码实现――
 
-4. **VAR vs DiT scaling.**对于相同的ImageNet类条件任务,训练VAR和DiT在匹配的参数预算 (例如33M, 130M, 458M). 剧情FID与计算.VAR应在每个尺寸中拉出DiT前面小规模复制论文的结果.
+4. **VAR 与 DiT 缩放（VAR vs DiT Scaling）。**在相同的图像网类别条件任务上,以匹配参数预算 (如33M,130M、458M) 训练VAR与DiT――绘制FID与计算量关系――VAR应在每个规模的领先DiT,在小规模复现论文结果――
 
-5. **Text conditioning.**扩展VAR以将文本嵌入 (CLIP合并) 作为通过 adaLN 进行额外的调节输入.这是HART的配方.FID在文本一致的采样中有多好?
+5. **文本条件（Text Conditioning）。**扩展VAR,通过自适应层归归一化(Adaptive Layer Normalization,adaLN)接收文本嵌入(CLIP 池化)作为额外条件――这是HART方案――文本对齐采样FID 提高多少?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| VAR | "Visual AutoRegressive" | Image generation by next-scale prediction over a pyramid of VQ token grids |
-| Next-scale prediction | "Predict coarser, then finer" | The model predicts tokens at increasing resolution scales, conditioning on all previous scales |
-| Multi-scale VQ tokenizer | "Residual VQ" | VQ-VAE that produces K token grids of increasing resolution, with decoder summing all scales |
-| Scale k | "Pyramid level k" | One of K resolution levels, from 1x1 at k=1 up to (H/p)x(W/p) at k=K |
-| Parallel-within-scale | "One forward per scale" | All tokens at scale k are predicted in one transformer pass, not autoregressively |
-| Causal-across-scales | "Scale-ordered attention" | Token at scale k can attend to all of scales 1..k but not scales k+1..K |
-| Residual VQ | "Additive tokenization" | Each scale's tokens encode the residual left by lower scales; decoder sums all scale embeddings |
-| VAR scaling law | "Image GPT scaling" | FID follows a predictable power law in compute, like language models' perplexity |
-| HART | "Hybrid VAR + text" | Text-conditional VAR variant combining MaskGIT-style iterative decoding with VAR's scale structure |
-| Scale position embedding | "(scale, row, col) triple" | Positional encoding carries both the scale index and spatial coordinates within the scale |
+| VAR | “视觉自回归” | 在 VQ 词元网格金字塔上通过下一尺度预测生成图像 |
+| 下一尺度预测（Next-scale Prediction） | “先粗后细” | 模型以此前所有尺度为条件，在递增分辨率尺度上预测词元 |
+| 多尺度 VQ 分词器（Multi-scale VQ Tokenizer） | “残差 VQ” | 产生 K 个递增分辨率词元网格的 VQ-VAE，解码器对所有尺度求和 |
+| 尺度 k（Scale k） | “金字塔第 k 层” | K 个分辨率层之一，从 k=1 的 1x1 到 k=K 的 (H/p)x(W/p) |
+| 尺度内并行（Parallel-within-scale） | “每尺度一次前向传播” | 尺度 k 全部词元在一次 Transformer 传播中预测，而非自回归 |
+| 跨尺度因果（Causal-across-scales） | “尺度顺序注意力” | 尺度 $k$ 词元可关注尺度 $1 \ldots k$ 的全部内容，不能关注 $k+1 \ldots K$ |
+| 残差 VQ（Residual VQ） | “相加式分词” | 每尺度词元编码低尺度遗留残差，解码器对所有尺度嵌入求和 |
+| VAR 缩放定律（VAR Scaling Law） | “图像 GPT 缩放” | FID 随计算量遵循可预测幂律，类似语言模型困惑度 |
+| HART | “混合 VAR 与文本” | 文本条件 VAR 变体，将 MaskGIT 式迭代解码与 VAR 尺度结构结合 |
+| 尺度位置嵌入（Scale Position Embedding） | “(scale, row, col) 三元组” | 位置编码同时携带尺度索引与尺度内空间坐标 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Tian et al., 2024 — "Visual Autoregressive Modeling: Scalable Image Generation via Next-Scale Prediction"](https://arxiv.org/abs/2404.02905)VAR文件,法典参考
-- [Peebles and Xie, 2022 — "Scalable Diffusion Models with Transformers"](https://arxiv.org/abs/2212.09748)  DiT,扩散比较基线
-- [Esser et al., 2021 — "Taming Transformers for High-Resolution Image Synthesis"](https://arxiv.org/abs/2012.09841)VQGAN,代币家属VAR的多尺度代币器扩展
-- [van den Oord et al., 2017 — "Neural Discrete Representation Learning"](https://arxiv.org/abs/1711.00937)VQ-VAE,是分离图像标记的基础
-- [Tang et al., 2024 — "HART: Efficient Visual Generation with Hybrid Autoregressive Transformer"](https://arxiv.org/abs/2410.10812)文本条件 VAR
+- [Tian 等，2024：视觉自回归建模：通过下一尺度预测实现可扩展图像生成（Visual Autoregressive Modeling: Scalable Image Generation via Next-Scale Prediction）](https://arxiv.org/abs/2404.02905) 论文,权威参考
+- [Peebles 与 Xie，2022：使用 Transformer 的可扩展扩散模型（Scalable Diffusion Models with Transformers）](https://arxiv.org/abs/2212.09748),扩散对基线
+- [Esser 等，2021：驯服 Transformer 以合成高分辨率图像（Taming Transformers for High-Resolution Image Synthesis）](https://arxiv.org/abs/2012.09841)语的扩展:VQGAN,VAR 多尺寸分词器家族
+- [van den Oord 等，2017：神经离散表示学习（Neural Discrete Representation Learning）](https://arxiv.org/abs/1711.00937), 散图像分词基础
+- [Tang 等，2024：HART：使用混合自回归 Transformer 高效生成视觉内容（HART: Efficient Visual Generation with Hybrid Autoregressive Transformer）](https://arxiv.org/abs/2410.10812)文本条件 VAR

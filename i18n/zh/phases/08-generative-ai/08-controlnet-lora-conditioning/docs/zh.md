@@ -1,84 +1,84 @@
-# 控制网,LORA和空调
+# 控制网,LoRA与条件控制
 
-> 文字本身是一个拙的控制信号.ControlNet允许你克隆预训练的扩散模型,并用深度地图,姿势骨架,形或边缘图像来引导它.LoRA允许你通过训练1000万参数来细节调整2B参数模型.他们一起将稳定扩散从玩具变成了2026年图像管道,将其发送到每个机构.
+> 仅靠文本,控制信号很拙――ControlNet 让你建立预训练扩散模型,使用深度图,姿态骨架,涂或边缘图引导它――LoRA 让你只训练1000万参数,就能微调200亿参数的模型――两者共同将稳定扩散从玩具变成2026年各机构交付的图像流水线――
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 8 · 07 (Latent Diffusion), Phase 10 (LLMs from Scratch — for LoRA foundation)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 8 · 07（潜空间扩散），阶段 10（从零实现大语言模型，提供 LoRA 基础）
+**Time:** ~75 分钟
 
-## 问题
+## 问题问题问题
 
-像"一个穿着红色衣服的女人在拥挤的街上散步狗"这样的提示没有给模型提供关于狗在哪里,女人在什么姿势,或者街道的视角的信息.文字注入了你需要的10%左右的图像.其余的图像是视觉的,不能用语言有效地描述.
+穿红的女人在繁忙的街道上狗这样的提示词,没有告诉模型狗在*哪里*、女人是什么*姿态*、街道是什么*透视*──文本只能确定描述图像所需信息的约10%──其余是视觉信息,难以用语言高效描述──
 
-训练一个新的条件模型从零开始每一个信号 (姿势,深度,,细分) 是禁止的.你想保持2.6B-param SDXL脊柱结,连接一个小侧网络,读取条件,让它推向脊柱的中间功能.那就是控制网.
+为每种信号 (姿态,深度,能力,分) 从零训练新条件模型,代价过高.
 
-你还想教模型新的概念 (你的脸,你的产品,你的风格) 而不需要重新训练完整的模型.你想要一个100倍小的三角形.那就是LoRA 低级适配器,连接到现有注意力重量.
+你还想教模型新概念 (你的脸,产品,风格),不重训整个模型,希望参数增量小100倍――这就是低级适配 (低级适配),插入现有注意力权重的低级适配器――
 
-控制网+LoRA+文字 = 2026 实践者工具包.大多数生产图像管道层 2-5 LoRA, 1-3 ControlNets,以及 SDXL / SD3 / Flux 基础上一个IP-适配器.
+控制网+LoRA+文本,就是2026年实践者工具箱――大多数生产图像流水线将在SDXL/SD3/Flux基模型上叠加2至5个LoRA、1至3个控制网和一个IP-适配器――
 
-## 概念
+## 概念:概念
 
-![ControlNet clones the encoder; LoRA adds low-rank deltas](../assets/controlnet-lora.svg)
+![ControlNet 克隆编码器；LoRA 添加低秩增量](../assets/controlnet-lora.svg)
 
-### 控制网 (Zhang等, 2023)
+### 控制网 (Zhang等,2023)
 
-除原始的编码器. 除原始的编码器. 训练克隆接受额外的调节输入 (边缘,深度,姿势). 连接克隆回原始的解码器半个使用 *零转变* 跳转连接 (1×1 连接初始化为零 开始为无操作,学习三角形).
+取预训 SD,*克隆*U-Net的编码器半部,结原网络――训练克隆网络接收额外条件输入(边缘、深度、姿态) ――通过*零卷积(零卷积) *跳跃连接,将克隆网络接回原网络的解码器半部(初始化为零的1×1卷积,开始无操作,再学习增量) ――
 
-```
+```text
 SD U-Net decoder:   ... ← orig_enc_features + zero_conv(controlnet_enc(condition))
 ```
 
-零-conv init意味着控制网开始作为身份即使在训练之前也没有伤害. 1M (快速,条件,图像) 的火车与标准的扩散损失增加了三倍.
+零卷积初始化意味着控制网从恒等作用开始,训练前也不会破坏原型模型──使用标准扩散损失,在 1M组提示词、条件、图像) 三元组上训练──
 
-按modality ControlNets 作为小型侧模型 (SDXL 约360M,SD 1.5) 运输.
+其他类型的控制网以小型支支模型交付:
 
-```
+```text
 features += weight_a * control_a(depth) + weight_b * control_b(pose)
 ```
 
-### 劳拉 (Hu等,2021年)
+### 洛拉 (Hu等,2021)
 
-对于任何线性层`W ∈ R^{d×d}`在模型中,结`W`加入一个低级别的三角形:
+对于模型中的任意线性层$W \in \mathbb{R}^{d \times d}$结 $W$并加入低排名增量:
 
+```math
+W' = W + \Delta W, \quad \Delta W = B A, \quad A \in \mathbb{R}^{r \times d}, \quad B \in \mathbb{R}^{d \times r}
 ```
-W' = W + ΔW,  ΔW = B @ A,  A ∈ R^{r×d},  B ∈ R^{d×r}
-```
 
-随着`r << d`排名4-16是注意力标准,排名64-128是重型细调.`2 · d · r`没有`d²`为了 SDXL 的关注`d=640`现在`r=16`整个模型中:LoRA通常是20-200MB与基 5GB相比.
+其中$r \ll d$△注意力通常使用四至十六,重度微调用四至十二八.$2 \cdot d \cdot r$没有什么.$d^2$◎SDXL 注意力若$d=640$,我知道.$r=16$根据本模型的数据,每个适配器的参数为20k而不是410k,少于20倍.
 
-在推断下,你可以扩展LORA:`W' = W + α · B @ A`现在,我们要去.`α = 0.5-1.5`许多LoRA的堆积量是加上性的 (通常警告的是它们以非线性方式相互作用).
+推理时可以缩小LORA:$W' = W + \alpha \cdot B A$,我知道.$\alpha = 0.5\text{-}1.5$很常见. 许多LORA可以相叠加,但还需要注意它们会非线性交互.
 
-### 适应器 (Ye et al., 2023)
+### 通过"IP-Adapter" (Ye等,2023)
 
-通过Clip图像编码器生成图像代币,将它们注入文本代币旁边的交叉注意力. ~ 20MB/基模型. 允许您"生成图像按照本参考的风格"而不用LoRA.
+一个除文外还接收*图像*条件的微型适配器──使用Clip图像编码器产生图像词元(Token),与文本词元一起注入交叉注意力(跨度注意力)──每个基模型约20MB──无需LoRA,就能按照这个参考图的风格生成图像────
 
-## 复合性矩阵
+## 组合矩阵 (组合矩阵)
 
-| Tool | What it controls | Size | When to use |
+| 工具 | 控制内容 | 大小 | 使用时机 |
 |------|------------------|------|-------------|
-| ControlNet | Spatial structure (pose, depth, edges) | 70-360MB | Exact layout, composition |
-| LoRA | Style, subject, concept | 20-200MB | Personalization, style |
-| IP-Adapter | Style or subject from reference image | 20MB | No text can describe the look |
-| Textual Inversion | Single concept as a new token | 10KB | Legacy, mostly replaced by LoRA |
-| DreamBooth | Full fine-tune on a subject | 2-5GB | Strong identity, high compute |
-| T2I-Adapter | Lighter ControlNet alternative | 70MB | Edge devices, inference budget |
+| ControlNet | 空间结构（姿态、深度、边缘） | 70-360MB | 精确布局、构图 |
+| LoRA | 风格、主体、概念 | 20-200MB | 个性化、风格 |
+| IP-Adapter | 参考图像中的风格或主体 | 20MB | 文本无法描述外观 |
+| 文本反演（Textual Inversion） | 将单个概念表示为新词元 | 10KB | 旧方案，大多已被 LoRA 替代 |
+| DreamBooth | 针对主体全量微调 | 2-5GB | 强身份保持、高计算预算 |
+| T2I-Adapter | 更轻的 ControlNet 替代方案 | 70MB | 边缘设备、推理预算受限 |
 
-控制网空间,洛拉语义.
+控制网等于空间控制,LoRA等于语义控制.
 
 ```figure
 v4-controlnet-zero
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`在1-D上模拟两个机制:
+`code/main.py`在一维中模拟两种机制:
 
-1. **LoRA.**预训练的线性层`W`结它,训练一个低级的`B @ A`这样.`W + BA`显示出它是什么?`r = 1`足以学习一个级-1的纠正.
+1. **LoRA。**结预训线性层$W$练低排$BA$让$W + BA$匹配目标线性层――展示$r = 1$足以完美学习 排为 1 的修正.
 
-2. **ControlNet-lite.**预测器"结结结基础"和"侧网络"读取额外信号.侧网络的输出由一个可学习的尺度器启动到零 (我们的零-conv版本). 训练和观察门升.
+2. **轻量 ControlNet。**一个结结基模型预测器,加上读额外信号的侧支网络──侧支输出由初始化为零的可学习标志门控──本例的零卷积版本──训练并观察门值逐渐增加──
 
-### 步骤1:LoRA数学
+### 第1步:LoRA 数学(第一步:LoRA数学)
 
 ```python
 def lora(W, A, B, x, alpha=1.0):
@@ -86,7 +86,7 @@ def lora(W, A, B, x, alpha=1.0):
     return [W[i][j] * x[j] for i, j in ...] + alpha * (B @ (A @ x))
 ```
 
-### 步骤2:零点侧网络
+### 第2步:零初始化侧支网络(第2步:零点侧网络)
 
 ```python
 side_out = control_net(x, condition)
@@ -94,67 +94,67 @@ gated = gate * side_out  # gate initialized to 0
 h = base(x) + gated
 ```
 
-在步骤0中输出与基础相同.`gate`慢慢 没有灾难性漂移.
+第0步输出与基模型完全相同.`gate`没有灾难性漂移.
 
-## 陷
+## 常见陷 (陷)
 
-- **Over-scaling LoRAs.** `α = 2`或`α = 3`果是一个常见的"强化"黑客,`α ≤ 1.5`现在,我们要去.
-- **ControlNet weight conflict.**使用Pose ControlNet在重量1.0和深度控制网在重量1.0通常过分.重量总量≈1.0是安全默认的.
-- **LoRA on the wrong base.**由于注意力尺寸不匹配,SDXL LoRA在SD 1.5上默默无闻.
-- **Textual Inversion drift.**通过一个检查点训练的代币,在另一个检查点上漂移得很差.
-- **LoRA weight-merging and storage.**您可以将LoRA入基模型重量中,以更快地推断 (没有运行时间的增加),但您失去了扩展能力`α`保持两种版本.
+- **LoRA 缩放过大。** $\alpha = 2$或$\alpha = 3$常见的增强效果做法,但会产生过度风格化或损坏的输出.$\alpha \le 1.5$,我知道.
+- **ControlNet 权重冲突。**姿态控制网和深度控制网都使用权重1.0,通常会过度控制.安全默认值是权重和约1.0.
+- **LoRA 用错基模型。**由于注意力维度不匹配而静默无效──diffuser 0.30+ 会警告──
+- **文本反演漂移。**在某个检查点训练的词元转换到另一个检查点会严重漂移――LoRA更容易移植――
+- **LoRA 权重合并与存储。**可将LoRA 进基模型权重以加快推理,但会失去运行缩小.$\alpha$能力──保留两个版本──
 
-## 用它
+## 实际应用 (使用它)
 
-| Goal | 2026 pipeline |
+| 目标 | 2026 年流水线 |
 |------|---------------|
-| Reproduce a brand's art style | LoRA trained on ~30 curated images at rank 32 |
-| Put my face in a generated image | DreamBooth or LoRA + IP-Adapter-FaceID |
-| Specific pose + prompt | ControlNet-Openpose + SDXL + text |
-| Depth-aware composition | ControlNet-Depth + SD3 |
-| Reference + prompt | IP-Adapter + text |
-| Exact layout | ControlNet-Scribble or ControlNet-Canny |
-| Background replace | ControlNet-Seg + Inpainting (Lesson 09) |
-| Fast 1-step style | LCM-LoRA on SDXL-Turbo |
+| 复现品牌美术风格 | 约 30 张精选图像上训练秩 32 的 LoRA |
+| 将我的脸放入生成图像 | DreamBooth 或 LoRA + IP-Adapter-FaceID |
+| 指定姿态与提示词 | ControlNet-Openpose + SDXL + 文本 |
+| 感知深度的构图 | ControlNet-Depth + SD3 |
+| 参考图与提示词 | IP-Adapter + 文本 |
+| 精确布局 | ControlNet-Scribble 或 ControlNet-Canny |
+| 替换背景 | ControlNet-Seg + 局部重绘（Inpainting，第 09 课） |
+| 快速单步风格 | SDXL-Turbo 上的 LCM-LoRA |
 
-## 运送它
+## 交付成果(发送它)
 
-保存`outputs/skill-sd-toolkit-composer.md`技能接收一个任务 (输入资产:即时,可选参考图像,可选姿势,可选深度,可选) 并输出工具堆,权重和可复制的种子协议.
+保存`outputs/skill-sd-toolkit-composer.md`◎技能接收任务 ◎输入材料:提示词、可选参考图、可选姿态、可选深度、可选涂),输出工具组合、权重,以及可复制的种子方案──
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**在`code/main.py`根据" 洛拉"的排名`r`在哪个级别的 LoRA 完全匹配到一个级别-2的目标三角形?
-2. **Medium.**训练两个不同的LoRA在两个目标转换. 加载它们在一起,显示它们的增量相互作用. 相互作用什么时候会打破线性?
-3. **Hard.**使用扩散器堆叠:SDXL-base + Canny-ControlNet (重量0.8) +风格LoRA (α 0.8) + IP-Adapter (重量0.6).随着堆叠重量变化,测量FID-vs-prompt-adhesion trade-off.
+1. **简单。**在`code/main.py`中将 洛拉 秩`r`从1变到4......哪个排列能精确匹配排列为2的目标增量?
+2. **中等。**针对两个目标变化分别训练 LoRA,一起加载并展示相加交互.
+3. **困难。**用扩散器 叠加SDXL-base + Canny-ControlNet(权重0.8) + 风格 LoRA($\alpha$变组合权重,测量过歇起始距离 (FID) 与提示词遵循的权衡――
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| ControlNet | "Spatial control" | Cloned encoder + zero-conv skips; reads a conditioning image. |
-| Zero convolution | "Starts as identity" | 1×1 conv initialized to zero; ControlNet starts as no-op. |
-| LoRA | "Low-rank adapter" | `W + B @ A`, `r << d`; 100x fewer params than a full fine-tune. |
-| rank r | "The knob" | LoRA compression; 4-16 typical, 64+ for heavy personalization. |
-| α | "LoRA strength" | Runtime scaling of the LoRA delta. |
-| IP-Adapter | "Reference image" | Small image-conditioning adapter via CLIP-image tokens. |
-| DreamBooth | "Full subject fine-tune" | Train the full model on ~30 images of a subject. |
-| Textual Inversion | "New token" | Learn a new word embedding only; legacy, mostly replaced. |
+| ControlNet | “空间控制” | 克隆编码器与零卷积跳跃连接，读取条件图像。 |
+| 零卷积（Zero Convolution） | “从恒等开始” | 初始化为零的 1×1 卷积；ControlNet 起初无操作。 |
+| LoRA | “低秩适配器” | $W + BA$，$r \ll d$；比全量微调少 100 倍参数。 |
+| 秩 r（rank r） | “调节参数” | LoRA 压缩程度，通常 4 至 16，重度个性化为 64 以上。 |
+| $\alpha$ | “LoRA 强度” | 运行时缩放 LoRA 增量。 |
+| IP-Adapter | “参考图像” | 通过 CLIP 图像词元实现的小型图像条件适配器。 |
+| DreamBooth | “完整主体微调” | 用主体约 30 张图像训练整个模型。 |
+| 文本反演（Textual Inversion） | “新词元” | 只学习新词嵌入；旧方法，大多已被替代。 |
 
-## 产品说明:LoRA交换,控制网路线,多租户服务
+## 生产说明:LoRA 切换、ControlNet 通路与多租户服务(生产注:LoRA交换,ControlNet车道,多租户服务)
 
-实际的文字到图像SaaS在同一基点上服务数百个LoRA和几十个ControlNets.服务问题看起来非常像LLM多租金 (生产文献涵盖了LLM案例在连续批量和LoRAX / S-LoRA下):
+服务问题类似于大语言模型 (LLM) 多租户,生产文献在连续批量处理中与LoRAX/S-LoRA讨论了LLM的情况:
 
-- **Hot-swap LoRAs, do not merge.**合并`W' = W + α·B·A`入基底,每步推断速度大约3-5%,但结.`α`保持LORA在VRAM中作为R级的海域;扩散器暴露`pipe.load_lora_weights()`其他`pipe.set_adapters([...], adapter_weights=[...])`交换成本是`2 · d · r · num_layers` MB 尺度,次分.
-- **ControlNet as a second attention lane.**克隆编码器与基层并行运行.重量1.0的两个控制网 = 每步额外的两个前进传递,而不是一个合并传递.批量大小的头部空间四旋翼下降.每步的预算为1.5x.
-- **Quantized LoRAs too.**如果您量化了基数 (见课07号,Flux在8GB),LoRA三角形也可以清洁地量化到8位或4位.
+- **热切换 LoRA，不合并。**将$W' = W + \alpha \cdot B \cdot A$合进基模型,可以每步推断快速约3%至5%,但固定$\alpha$和基模型──将 LoRA 作为排列的热留存量增长;`pipe.load_lora_weights()`其他`pipe.set_adapters([...], adapter_weights=[...])`变换成本是`2 · d · r · num_layers`个权重,MB级,耗时不到一秒.
+- **ControlNet 是第二条注意力通路。**克隆编码器与基模型并行运行――两个权重分别为1.0的控制网,这意味着每步增加两次前向传播,而不是一次合并传播――批量量按平方下降――每次活跃控制网 预算约1.5倍单步成本――
+- **LoRA 也量化。**基模型量化后(见第07 课,8GB 上流),LoRA 增量也能良好量化为8位或4位――量化低排适应(量化LoRA,QLoRA) 式加载允许在4位的Flux基模型上叠加5至10个LoRA,而不爆内存――
 
-流量特定:尼尔斯的Flux-on-8GB笔记本电脑量化了基数为4位;`pipe.load_lora_weights("user/style-lora")`) 在此次定量基础上`weight_name="pytorch_lora_weights.safetensors"`这就是大多数SaaS机构在2026年发布的食谱.
+流程特例:尼尔斯的Flux-on-8GB笔记本将基模型量化到4位;在量化基模型上使用`weight_name="pytorch_lora_weights.safetensors"`叠加风格 洛拉`pipe.load_lora_weights("user/style-lora")`) 仍可运行――这是2026年大多数SaaS机构的方案――
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Zhang, Rao, Agrawala (2023). Adding Conditional Control to Text-to-Image Diffusion Models](https://arxiv.org/abs/2302.05543)控制网
-- [Hu et al. (2021). LoRA: Low-Rank Adaptation of Large Language Models](https://arxiv.org/abs/2106.09685) LoRA (原来用于 LLM; 输出口).
-- [Ye et al. (2023). IP-Adapter: Text Compatible Image Prompt Adapter](https://arxiv.org/abs/2308.06721) IP 适配器
-- [Mou et al. (2023). T2I-Adapter: Learning Adapters to Dig Out More Controllable Ability](https://arxiv.org/abs/2302.08453)更轻的替代品对控制网.
-- [Ruiz et al. (2023). DreamBooth: Fine Tuning Text-to-Image Diffusion Models for Subject-Driven Generation](https://arxiv.org/abs/2208.12242)梦幻.
-- [HuggingFace Diffusers — ControlNet / LoRA / IP-Adapter docs](https://huggingface.co/docs/diffusers/training/controlnet)参考管道.
+- [Zhang、Rao、Agrawala（2023）：为文生图扩散模型添加条件控制（Adding Conditional Control to Text-to-Image Diffusion Models）](https://arxiv.org/abs/2302.05543)控制网
+- [Hu 等（2021）：LoRA：大语言模型的低秩适配（LoRA: Low-Rank Adaptation of Large Language Models）](https://arxiv.org/abs/2106.09685)首先用于LLM,后移植到扩散.
+- [Ye 等（2023）：IP-Adapter：兼容文本的图像提示适配器（IP-Adapter: Text Compatible Image Prompt Adapter）](https://arxiv.org/abs/2308.06721)接收器
+- [Mou 等（2023）：T2I-Adapter：学习适配器以发掘更多可控能力（T2I-Adapter: Learning Adapters to Dig Out More Controllable Ability）](https://arxiv.org/abs/2302.08453)控制网更轻的替代方案.
+- [Ruiz 等（2023）：DreamBooth：微调文生图扩散模型实现主体驱动生成（DreamBooth: Fine Tuning Text-to-Image Diffusion Models for Subject-Driven Generation）](https://arxiv.org/abs/2208.12242)梦想机
+- [HuggingFace Diffusers：ControlNet／LoRA／IP-Adapter 文档](https://huggingface.co/docs/diffusers/training/controlnet)为了了解流水线.

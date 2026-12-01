@@ -1,90 +1,90 @@
-# 流量匹配和调整流量
+# 流匹配与整流流(流量匹配和修改流量)
 
-> 扩散模型采用20-50个样本采集步骤,因为它们从噪音到数据的曲线路径.流量匹配 (Lipman等人, 2023) 和正流量 (Liu等人, 2022) 训练直路径.直路径意味着更少的步骤意味着更快的推断.稳定扩散3,流量1.1,音频Craft 2都转向流量匹配在2024年.
+> 扩散模型从噪音沿曲路径走到数据,因此需要20至50个采样步骤――流匹配 (Lipman等,2023) 与整流流 ((Liu等,2022) 训练直线路径――路径更直意味着步数更少、推理更快──稳定扩散3、Flux.1、AudioCraft 2 都在2024年转向流匹配――
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 8 · 06 (DDPM), Phase 1 · Calculus
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 8 · 06（DDPM），阶段 1 · 微积分
+**Time:** ~45 分钟
 
-## 问题
+## 问题问题问题
 
-起的过程是从 起的步骤到步行.`N(0, I)`现在我们要回来数据分布.DDIM将其分解成20-50个确定性步骤.你想要少的步骤理想情况下是一个.阻者是,解决反向过程的ODE是硬的;路径是曲线的.
+转向过程是从$\mathcal{N}(0, I)$回到数据分布的1000步随机游走.DDIM将其缩小为20至50个确定性步骤.
 
-如果您可以训练模型,使噪音到数据的路径是*直线*,`t=1`为了`t=0`流量匹配直接构建这个:定义直线插射从`x_1 ∼ N(0, I)`为了`x_0 ∼ data`引进一个向量场`v_θ(x, t)`为了匹配其时间衍生值,在推断中集成.
+如果能让模型的噪音到数据路径成为直线,$t=1$到了$t=0$单个 尤勒步 步就可行――流匹配 (流相匹配) 直接这样构造:定义从 $x_1 \sim \mathcal{N}(0, I)$到了$x_0 \sim \text{data}$炼向量场$v_\theta(x, t)$匹配时间导数,推理时积分.
 
-修改流程 (Liu 2022) 进一步:通过重新流程程序反复直线路径,从而产生逐步接近线性ODE. 经过两次重新流程反复,一个2步样本器与50步DDPM质量相匹配.
+整流流: 修改流;Liu,2022) 进一步:通过重流: 流: 代拉直路径,让ODE 逐步接近线性:
 
-## 概念
+## 概念:概念
 
-![Flow matching: straight-line interpolation between noise and data](../assets/flow-matching.svg)
+![流匹配：噪声与数据间的直线插值](../assets/flow-matching.svg)
 
-### 直线流量
+### 直线流(直线流)
 
 定义:
 
-```
-x_t = t · x_1 + (1 - t) · x_0,   t ∈ [0, 1]
-```
-
-在哪里`x_0 ~ data`其他`x_1 ~ N(0, I)`沿着直线的时间衍生值是恒定的:
-
-```
-dx_t / dt = x_1 - x_0
+```math
+x_t = t \cdot x_1 + (1 - t) \cdot x_0, \quad t \in [0, 1]
 ```
 
-定义一个神经向量场`v_θ(x_t, t)`并且将其训练成与此衍生品相匹配:
+其中$x_0 \sim \text{data}$没有任何$x_1 \sim \mathcal{N}(0, I)$△沿着直线的时间导数是常数:
 
-```
-L = E_{x_0, x_1, t} || v_θ(x_t, t) - (x_1 - x_0) ||²
-```
-
-这是**conditional flow matching**培训是无模拟的:你永远不会打开ODE.`(x_0, x_1, t)`后退.
-
-### 采样
-
-在推断时,将学习的向量场 *倒退* 集成在时间中:
-
-```
-x_{t-Δt} = x_t - Δt · v_θ(x_t, t)
+```math
+\frac{dx_t}{dt} = x_1 - x_0
 ```
 
-开始`x_1 ~ N(0, I)`到,到.`t=0`现在,我们要去.
+定义神经向量场$v_\theta(x_t, t)$训练它匹配该导数:
 
-### 调整流量 (Liu 2022)
+```math
+L = \mathbb{E}_{x_0, x_1, t} \left\lVert v_\theta(x_t, t) - (x_1 - x_0) \right\rVert^2
+```
 
-直线流程是有效的,但学习的路径是不直接的,因为很多`x_0`现在,我们可以将它们映射到同一位置.`x_1`调整流的反流步骤:
+这就是**条件流匹配（Conditional Flow Matching，CFM）**损失(Lipman,2023) ◎训练无需模拟,从不展开ODE──只采样$(x_0, x_1, t)$并回归了.
 
-1. 列车流量模型v_1随机对接.
-2. 样本N对`(x_1, x_0)`通过将v_1从`x_1`在它着陆之前`x_0`现在,我们要去.
-3. 由于对现在是"ODE-匹配",所以它们之间的直线插件是真正平坦的.
-4. 复制.
+### 采样(采样)
 
-在实践中,两次反流代将你带到近线性,使得2-4步推断.SDXL-Turbo,SD3-Turbo,LCM都是蒸的流量匹配模型.
+推理时沿时间*反向*积分学习到的向量场:
 
-### 为什么这在2024年赢得了图像
+```math
+x_{t-\Delta t} = x_t - \Delta t \cdot v_\theta(x_t, t)
+```
 
-原因有三个:
+从$x_1 \sim \mathcal{N}(0, I)$开始,用尤勒步降到$t=0$,我知道.
 
-1. **Simulation-free training**培训期间没有ODE,实施是无关紧要的.
-2. **Better loss geometry**直路线具有一致的信号到噪音,而DDPM ε-loss在时间表边缘具有不良的SNR.
-3. **Faster inference** SDXL-Turbo质量4-8步;一致性蒸1步.
+### 整流流(Liu,2022) 修正流 (Liu 2022)
 
-## 流量匹配与DPM 确切的连接
+直接流有效,但学习的路径*实际上不是直线*,因为许多$x_0$可映射到同一个$x_1$路径会曲──整流的重流步骤:
 
-流量与高斯定条件路径相匹配是散 *具有特定的噪音时间表*.`x_t = α(t) x_0 + σ(t) x_1`时间表和流量匹配恢复了斯特拉托尼维奇修改的扩散`v = α'·x_0 - σ'·x_1`两者对高斯路径的代数式等价.
+1. 用随时配对训练流模型$v_1$,我知道.
+2. 将$v_1$从$x_1$积分至落点$x_0$采样 N 对$(x_1, x_0)$,我知道.
+3. 在这些配对实例上训练$v_2$△对现在经过ODE 匹配,两者间直线插值确实更平.
+4. 复制
 
-流量匹配增加了什么:目标的清晰度 (平坦的速度),更清洁的损失,以及使用非高斯人插件进行实验的许可.
+在实践中,2次重流可接近线性,实现2至4步推理──SDXL-Turbo、SD3-Turbo、LCM都是从流匹配蒸而来的模型──
+
+### 为何 2024 年在图像领域胜出(为什么这在2024 年赢得了图像)
+
+三个原因:
+
+1. **训练无需模拟**训练不展开ODE,实现简单――
+2. **损失几何更好**信号与噪音比率 (SNR) 均,而DDPM ε 损失在调度两端的SNR差距.
+3. **推理更快**实现SDXL-Turbo质量的8步,加一致性蒸可完成的8步.
+
+## 流匹配与DDPM 的精确联系(流量匹配与DDPM 确切的连接)
+
+高斯条件路径的流匹配就是*特定噪音调度下*扩散――选择$x_t = \alpha(t) x_0 + \sigma(t) x_1$调度,流匹配就回原为斯特拉顿维奇重写的扩散,$v = \alpha' \cdot x_0 - \sigma' \cdot x_1$△高斯路径下两者代数等价──
+
+流匹配带来的新增值是目标的*清晰性*(普通速度) 、更干净的损失,以及非高插值的自由.
 
 ```figure
 normalizing-flow
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`实现1D流量匹配在两个模式的高斯混合物上.`v_θ(x, t)`在推断时,将1,2,4和20个艾勒步骤整合起来,并比较样品质量.
+`code/main.py`在双态高斯混合中实现一个流量匹配.$v_\theta(x, t)$通过直线目标训练的微型多层感知机 (MLP) 推理时分积分1、2、4、20个尤勒步骤,比较样本质量──
 
-### 步骤1:训练失败
+### 第1步:训练损失 (第1步:训练损失)
 
 ```python
 def train_step(x0, net, rng, lr):
@@ -97,7 +97,7 @@ def train_step(x0, net, rng, lr):
     # backprop + update
 ```
 
-### 步骤2:多步骤推断
+### 第2步:多步推理(步骤2:多步推断)
 
 ```python
 def sample(net, num_steps):
@@ -109,72 +109,72 @@ def sample(net, num_steps):
     return x
 ```
 
-### 步骤3:比较步骤数量
+### 第3步:比较步数(步骤3:比较步数)
 
-预计4步样本已经与20步质量相匹配,
+预期四步采样器已匹配二十步质量,这对延迟意味着重大.
 
-## 陷
+## 常见陷 (陷)
 
-- **Time parameterization.**流量匹配用途`t ∈ [0, 1]`随着`t=0`在数据上,`t=1`声. 声.`t ∈ [0, T]`随着`t=0`在数据上,`t=T`报纸总是错误的.
-- **Schedule choice.**修改流程的直线是"流量匹配时间表",但可以使用共数或逻辑正常t样本 (SD3这样做) 来获得更好的规模覆盖.
-- **Reflow cost.**通过一个数据集,我们可以通过一个数据集,然后再进行一个数据集.
-- **Classifier-free guidance still applies.**只是在线性组合中换 ε为 v: `v_cfg = (1+w) v_cond - w v_uncond`现在,我们要去.
+- **时间参数化。**流匹配$t \in [0, 1]$没有任何$t=0$是数据,$t=1$是噪音.$t \in [0, T]$没有任何$t=0$是数据,$t=T$是噪音.方向相同.尺度不同.论文常弄错.
+- **调度选择。**整流流直线是典型流匹配调度,但可用余弦或逻辑 正态
+- **重流成本。**只有确实需要1到2步的推理才能完成.
+- **无分类器引导（Classifier-Free Guidance，CFG）仍适用。**在线性组合中将$\epsilon$换成$v$其他:$v_{\text{cfg}} = (1+w) v_{\text{cond}} - w v_{\text{uncond}}$,我知道.
 
-## 用它
+## 实际应用 (使用它)
 
-| Use case | 2026 stack |
+| 用途 | 2026 年技术栈 |
 |----------|-----------|
-| Text-to-image, best quality | Flow matching: SD3, Flux.1-dev |
-| Text-to-image, 1-4 steps | Distilled flow matching: Flux.1-schnell, SD3-Turbo, SDXL-Turbo |
-| Real-time inference | Consistency distillation from a flow-matched base (LCM, PCM) |
-| Audio generation | Flow matching: Stable Audio 2.5, AudioCraft 2 |
-| Video generation | Flow matching mixed with diffusion (Sora, Veo, Stable Video) |
-| Science / physics (particle trajectories, molecules) | Flow matching + equivariant vector field |
+| 最佳质量文生图 | 流匹配：SD3、Flux.1-dev |
+| 1 至 4 步文生图 | 蒸馏流匹配：Flux.1-schnell、SD3-Turbo、SDXL-Turbo |
+| 实时推理 | 从流匹配基模型做一致性蒸馏（LCM、PCM） |
+| 音频生成 | 流匹配：Stable Audio 2.5、AudioCraft 2 |
+| 视频生成 | 流匹配与扩散混合（Sora、Veo、Stable Video） |
+| 科学／物理（粒子轨迹、分子） | 流匹配与等变向量场 |
 
-任何一篇论文说2025-2026年"比扩散快"的时刻,
+据报道,目前的情况是不太清楚.
 
-## 运送它
+## 交付成果(发送它)
 
-保存`outputs/skill-fm-tuner.md`技能采用了扩散式模型规范,并将其转换为与流量匹配的训练配置:时间表选择,时间样本分配 (均/逻辑正常),优化器,回流计划,目标步骤计数,评估协议.
+保存`outputs/skill-fm-tuner.md`△技能接收扩散式模型规范,转成流匹配训练配置:调度选择、时间采样分布(均/逻辑 正态) 、优化器、重流计划、目标步数、评估方案──
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**跑步`code/main.py`并且比较1步对20步的MSE对真实数据分布.
-2. **Medium.**换成制服`t`采样到logit-normal (集中采样在t中).模型质量有没有改善?
-3. **Hard.**实现一个反流代:通过整合第一种模型生成对 (x_0, x_1) 组,对对进行第二种模型训练,并比较1步样品质量.
+1. **简单。**运行`code/main.py`实际数据分布的平均差距 (MSE) 较20步
+2. **中等。**从平均$t$采样改为逻辑 正态(采样集中于中部) ――模型质量是否提高?
+3. **困难。**实现一次重流:积分第一个模型产生配对$(x_0, x_1)$对于二维模型,比较单步样本质量.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Flow matching | "Straight-line diffusion" | Train `v_θ(x, t)` to match `x_1 - x_0` along an interpolant. |
-| Rectified flow | "Reflow" | Iterative procedure that straightens learned flows. |
-| Velocity field | "v_θ" | Output of the model — the direction to move `x_t`. |
-| Straight-line interpolant | "The path" | `x_t = (1-t)·x_0 + t·x_1`; trivial target derivative. |
-| Euler sampler | "1st order ODE solver" | Simplest integrator; works well when paths are straight. |
-| Logit-normal t | "SD3 sampling" | Concentrate `t` sampling toward mid-values where gradients are strongest. |
-| Consistency distillation | "1-step sampler" | Train a student to map any `x_t` directly to `x_0`. |
-| CFG with velocity | "v-CFG" | `v_cfg = (1+w) v_cond - w v_uncond`; same trick, new variable. |
+| 流匹配（Flow Matching） | “直线扩散” | 训练 $v_\theta(x, t)$ 沿插值路径匹配 $x_1 - x_0$。 |
+| 整流流（Rectified Flow） | “重流” | 拉直已学习流的迭代过程。 |
+| 速度场（Velocity Field） | “v_θ” | 模型输出，即移动 $x_t$ 的方向。 |
+| 直线插值（Straight-line Interpolant） | “路径” | $x_t = (1-t) \cdot x_0 + t \cdot x_1$；目标导数很简单。 |
+| Euler 采样器（Euler Sampler） | “一阶 ODE 求解器” | 最简单积分器，路径直时效果好。 |
+| logit 正态 t（Logit-normal t） | “SD3 采样” | 将 $t$ 采样集中到梯度最强的中间值。 |
+| 一致性蒸馏（Consistency Distillation） | “单步采样器” | 训练学生将任意 $x_t$ 直接映射到 $x_0$。 |
+| 速度 CFG（CFG with Velocity） | “v-CFG” | $v_{\text{cfg}} = (1+w) v_{\text{cond}} - w v_{\text{uncond}}$；同一技巧，新变量。 |
 
-## 产品注释:Flux.1-schnell的流量最快
+## 生产说明:Flux.1-schnell 展示流匹配的最高速度(生产注:Flux.1-schnell是最快的流量匹配)
 
-流量匹配的生产胜利是Flux.1-schnell 一个流量匹配的DT蒸到1-4推理步骤,同时保持Flux-dev级质量.尼尔的"Run Flux on an 8GB machine"笔记本书是参考部署配方:T5 + CLIP编码,量化MMDiT代号 (快速而不是 dev的50个步骤),VAE解码.成本计量:
+流匹配的生产胜利是Flux.1-schnell:将流匹配DiT 蒸为1至4个推理步骤,保留Flux-dev 级质量。尼尔的在8GB机器运行中流笔记本是参考部署方案:T5 + CLIP 编码、量化MMDiT 去噪音(schnell 4 步,dev 50 步)、VAE 解码──成本如下:
 
-| Variant | Steps | Latency at 1024² on L4 | Total FLOPs (relative) |
+| 变体 | 步数 | L4 上 1024² 延迟 | 总浮点运算量（相对值） |
 |---------|-------|------------------------|------------------------|
-| Flux.1-dev (raw) | 50 | ~15 s | 1.0× |
-| Flux.1-schnell | 4 | ~1.2 s | 0.08× (12× faster) |
+| Flux.1-dev（原始） | 50 | ~15 s | 1.0× |
+| Flux.1-schnell | 4 | ~1.2 s | 0.08×（快 12 倍） |
 | SDXL-base | 30 | ~4 s | 0.25× |
-| SDXL-Lightning 2-step | 2 | ~0.3 s | 0.03× |
+| SDXL-Lightning 两步版 | 2 | ~0.3 s | 0.03× |
 
-生产规则:**flow-matched base + distillation = the 2026 default for fast text-to-image.**每个主要供应商都运送这种组合:SD3-Turbo (SD3 +流量 +蒸),Flux-schnell (Flux-dev +直流直线),CogView-4-Flash.纯的扩散基地仅适用于传统检查站.
+生产规则:**流匹配基模型加蒸馏，是 2026 年快速文生图的默认方案。**各大厂商都交付此组合:SD3-Turbo(SD3 + 流 + 蒸) 、Flux-schnell(Flux-dev + 整流流拉直) 、CogView-4-Flash──纯扩散基模型仅存于旧检查点──
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Liu, Gong, Liu (2022). Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow](https://arxiv.org/abs/2209.03003)正流量
-- [Lipman et al. (2023). Flow Matching for Generative Modeling](https://arxiv.org/abs/2210.02747)流量匹配
-- [Esser et al. (2024). Scaling Rectified Flow Transformers for High-Resolution Image Synthesis](https://arxiv.org/abs/2403.03206) SD3,在尺度上调整流量.
-- [Albergo, Vanden-Eijnden (2023). Stochastic Interpolants](https://arxiv.org/abs/2303.08797)涵盖FM+传播的一般框架.
-- [Song et al. (2023). Consistency Models](https://arxiv.org/abs/2303.01469) 1 步蒸/流.
-- [Sauer et al. (2023). Adversarial Diffusion Distillation (SDXL-Turbo)](https://arxiv.org/abs/2311.17042)轮机变体
-- [Black Forest Labs (2024). Flux.1 models](https://blackforestlabs.ai/announcing-black-forest-labs/)生产流量相匹配.
+- [Liu、Gong、Liu（2022）：直且快的流：用整流流学习生成和传输数据（Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow）](https://arxiv.org/abs/2209.03003)整流流.
+- [Lipman 等（2023）：用于生成建模的流匹配（Flow Matching for Generative Modeling）](https://arxiv.org/abs/2210.02747)它们是相匹配的.
+- [Esser 等（2024）：扩展整流流 Transformer 以合成高分辨率图像（Scaling Rectified Flow Transformers for High-Resolution Image Synthesis）](https://arxiv.org/abs/2403.03206),大规模整流流.
+- [Albergo、Vanden-Eijnden（2023）：随机插值（Stochastic Interpolants）](https://arxiv.org/abs/2303.08797)覆盖流匹配与扩散的通用框架
+- [Song 等（2023）：一致性模型（Consistency Models）](https://arxiv.org/abs/2303.01469)流的单步蒸──
+- [Sauer 等（2023）：对抗扩散蒸馏（Adversarial Diffusion Distillation，SDXL-Turbo）](https://arxiv.org/abs/2311.17042)轮变体
+- [Black Forest Labs（2024）：Flux.1 模型](https://blackforestlabs.ai/announcing-black-forest-labs/)产流匹配:

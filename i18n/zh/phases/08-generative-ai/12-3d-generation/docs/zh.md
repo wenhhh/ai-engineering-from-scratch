@@ -1,73 +1,73 @@
-# 3D 世代
+# 子的生成
 
-> 3D是2D到3D杆最强的模式. 2023年的突破是3D高斯分光. 2024-2026年生成的推层多视觉扩散 + 3D重建在顶部以从单个提示或照片中产生物体和场景.
+> 3D是最能借力二维数据的模式. 2023年突破是3D高斯. 2024至2026年的生成进展,
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 4 (Vision), Phase 8 · 07 (Latent Diffusion)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 4（视觉），阶段 8 · 07（潜空间扩散）
+**Time:** ~45 分钟
 
-## 问题
+## 问题问题问题
 
-3D内容是痛苦的:
+制作内容困难:
 
-- **Representation.**网格,点云,语音网格,签署距离场 (SDF),神经辐射场 (NeRF),3D高斯人.每个都有折衷.
-- **Data scarcity.**图像网拥有1400万张图像.最大的清洁3D数据集 (Objaverse-XL, 2023) 拥有约1000万个物体,质量最低.
-- **Memory.**5123 声格格为 128M 声格;一个有用的场景 NeRF 需要 1M 样本/射线.生成比重建更难.
-- **Supervision.**在二维图像中,你有像素,在三维图像中,你通常有几种二维图像,
+- **表示（Representation）。**网格 (Mesh) 点云 (Point Cloud) 体素网格 (Voxel Grid) 有符号距离场 (Signed Distance Field,SDF) 神经辐射场 (Neural Radiance Field,NeRF)  3D 高斯──各有权衡──
+- **数据稀缺。**图像网有14M图像――最大干净3D 数据集(Objaverse-XL,2023) 大约有10M物体,大多质量低――
+- **内存。**现场可用 NeRF 每射线需要1M采样.
+- **监督（Supervision）。**两维图像有像素,3D通常只有少量的二维视角,需要将它们升级到三维.
 
-首先,用扩散模型生成2D多视图,第二,将3D表示 (通常是高斯的) 合到这些图像.
+2026年技术把两个问题分开:先使用扩散模型生成*二维多视角图像*,再向这些图像拟合 *3D表示*,通常采用高斯(高斯斯斯普拉丁) ──
 
-## 概念
+## 概念:概念
 
-![3D generation: multi-view diffusion + 3D reconstruction](../assets/3d-generation.svg)
+![3D 生成：多视角扩散与 3D 重建](../assets/3d-generation.svg)
 
-### 代表性: 3D高斯分光 (Kerbl等, 2023)
+### 表示:3D 高斯(Kerbl 等,2023)
 
-描述一个场景为1M3D高斯人云.每个参数有59个:位置 (3),共变性 (6,或四 4 + 尺度 3),度 (1),球状和色 (48在度 3,3在度 0).
+将场景表示约1M个3D高斯组成点云──每个有59个参数:位置(3) 协方差(6,或四元数 4 +缩放 3)、不透明度(1) 球颜色(3 阶为 48,0 阶为 3)──
 
-呈现 = 投影 + 亚尔法编译. 快速 (在4090p上1080p时~100fps). 可区分. 适合与真实照片的梯度下降. 在消费者GPU上,一个场景可以在5-30分钟内适合.
+染 = 投影 + 亚尔法 合成──速度快(4090 上 1080p 约100fps),可微──用梯度下降(渐进下降) 适合真相,消费级 GPU 上 5 至 30 分钟可适合一个场景──
 
-两项2023-2024年创新:
-- **Generative Gaussian splats.**像LGM,LRM,InstantMesh这样的模型直接从一个或几个图像中预测到一个高斯云.
-- **4D Gaussian Splatting.**对于动态场景,每一个框架的偏移.
+2023至2024年两项后续创新:
+- **生成式高斯泼溅（Generative Gaussian Splats）。**图像预测高斯云
+- **4D 高斯泼溅（4D Gaussian Splatting）。**为了高斯加入逐渐偏移,表示动态场景.
 
-### 多视图传播
+### 多视角扩散 (多视角扩散)
 
-精细调节预训练的图像扩散模型,以从文本提示或单个图像中生成相同对象的多个一致视图. 零123 (Liu et al., 2023),MVDream (Shi et al., 2023),SV3D (稳定性, 2024),CAT3D (谷歌, 2024). 通常通过高斯式喷或NeRF将对象周围的4-16个视图输出到3D.
+微调预训图像扩散模型,从文本提示词或单图生成同一物体多个一致视角──代表有零123 ((Liu等,2023)、MVDream(Shi等,2023)、SV3D(稳定,2024)、CAT3D(Google,2024)──通常输出物体周围的4至16个视角,再通过高斯或NeRF 升级到三维──
 
-### 文字到3D管道
+### 文本到3D流水线 (文本到3D管道)
 
-| Model | Input | Output | Time |
+| 模型 | 输入 | 输出 | 时间 |
 |-------|-------|--------|------|
-| DreamFusion (2022) | text | NeRF via SDS | ~1 hour per asset |
-| Magic3D | text | mesh + texture | ~40 min |
-| Shap-E (OpenAI, 2023) | text | implicit 3D | ~1 min |
-| SJC / ProlificDreamer | text | NeRF / mesh | ~30 min |
-| LRM (Meta, 2023) | image | triplane | ~5 s |
-| InstantMesh (2024) | image | mesh | ~10 s |
-| SV3D (Stability, 2024) | image | novel views | ~2 min |
-| CAT3D (Google, 2024) | 1-64 images | 3D NeRF | ~1 min |
-| TripoSR (2024) | image | mesh | ~1 s |
-| Meshy 4 (2025) | text + image | PBR mesh | ~30 s |
-| Rodin Gen-1.5 (2025) | text + image | PBR mesh | ~60 s |
-| Tencent Hunyuan3D 2.0 (2025) | image | mesh | ~30 s |
+| DreamFusion（2022） | 文本 | 通过分数蒸馏采样（Score Distillation Sampling，SDS）得到 NeRF | 每资产约 1 小时 |
+| Magic3D | 文本 | 网格与纹理 | ~40 分钟 |
+| Shap-E（OpenAI，2023） | 文本 | 隐式 3D | ~1 分钟 |
+| SJC / ProlificDreamer | 文本 | NeRF／网格 | ~30 分钟 |
+| LRM（Meta，2023） | 图像 | 三平面（Triplane） | ~5 s |
+| InstantMesh（2024） | 图像 | 网格 | ~10 s |
+| SV3D（Stability，2024） | 图像 | 新视角 | ~2 分钟 |
+| CAT3D（Google，2024） | 1 至 64 张图像 | 3D NeRF | ~1 分钟 |
+| TripoSR（2024） | 图像 | 网格 | ~1 s |
+| Meshy 4（2025） | 文本与图像 | 基于物理渲染（Physically-Based Rendering，PBR）网格 | ~30 s |
+| Rodin Gen-1.5（2025） | 文本与图像 | PBR 网格 | ~60 s |
+| Tencent Hunyuan3D 2.0（2025） | 图像 | 网格 | ~30 s |
 
-2025-2026年方向:直接的文字-到网格模型,使用适合游戏引擎的PBR材料.多视觉扩散中间步骤仍然是一般物体的最佳配方.
+通过"网络模型"的直接文本,带适合游戏引擎的PBR材料.
 
-### 尼尔夫 (文本)
+### 背景 (NeRF)
 
-微小的MLP需要 `(x, y, z, view direction)`产量`(color, density)`通过线程整合进行染. 质量比基于网格的新视图合成高,但染速度比100-1000倍慢. 对于大多数实时使用而被高斯光器所取代,但仍占据研究的主导地位.
+微型多层感知机 (MLP) 接收 `(x, y, z, view direction)`输出`(color, density)`△沿线积分染──新视角合成质量优于网格方法,但染速度慢100至1000倍──大多数实时使用已被高取代,研究中仍占主导地位──
 
 ```figure
 v4-3d-multiview
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`实现玩具2D"高斯光"合适:将合成目标图像 (平滑梯度) 作为2D高斯光的总和.通过梯度下降优化位置,颜色和共变性来匹配目标.您可以看到两个核心操作:前面染 (平面 + 亚尔法复合物) 和梯度下降合适.
+`code/main.py`实现玩具二维高斯拟合:将合成目标图像 (平滑渐变) 表示为二维高斯之和. 用梯度下降优化位置,颜色和协方差以匹配目标. 你将看到两个核心操作:前向染 (前向染) 和阿尔法合成 (alpha 合成) 和梯度下降拟合.
 
-### 步骤1: 2D高斯斑
+### 第1步:二维高斯(步骤1: 2D高斯)
 
 ```python
 def gaussian_at(x, y, gaussian):
@@ -77,7 +77,7 @@ def gaussian_at(x, y, gaussian):
     return math.exp(-d2 / (2 * sigma * sigma))
 ```
 
-### 步骤2:通过积点进行染
+### 第2步:对求和染(第二步:通过积分点进行染)
 
 ```python
 def render(image_size, gaussians):
@@ -89,9 +89,9 @@ def render(image_size, gaussians):
     return img
 ```
 
-实际的3D高斯人射分类高斯人按深度和阿尔法复合物顺序.
+真实3D高斯按深度排序高斯,再按顺序进行阿尔法合成.
 
-### 步骤3:按梯度下降的适应
+### 第3步:梯度下降拟合(步骤3:按梯度下降适应)
 
 ```python
 for step in range(steps):
@@ -101,67 +101,67 @@ for step in range(steps):
     update(gaussians, gradients, lr)
 ```
 
-## 陷
+## 常见陷 (陷)
 
-- **View inconsistency.**如果您独立生成4个视图,并且对对象结构不同意,则3D合适模糊.
-- **Back-side hallucination.**单一图像 → 3D 必须发明看不见的面.
-- **Gaussian splat explosion.**无限制的训练增长到10万个位和过度.密度化+剪裁的位 (从3D-GS原始纸) 是必不可少的.
-- **Topology issues.**隐形场的网格 (SDF) 通常有孔或自交. 在运输之前,运行一个重复 (例如混合器的音符重复).
-- **License of training data.**商业使用不同于模型.
+- **视角不一致。**独立生成四个视角,若物体结构相互冲突,3D 拟合就模糊――修复:共享注意力的多视角扩散――
+- **背面幻觉（Back-side Hallucination）。**单图转换3D 必须模拟未见面,质量波动很大.
+- **高斯泼溅数量爆炸。**无束训练增长到10M 并过拟合――原始3D-GS论文中的密度和剪枝启动是必不可少的――
+- **拓扑问题（Topology Issues）。**交付前运行重网格化器,如Blender的体素重网格化.
+- **训练数据许可证。**商业使用限制因模型而异.
 
-## 用它
+## 实际应用 (使用它)
 
-| Task | 2026 pick |
+| 任务 | 2026 年选择 |
 |------|-----------|
-| Scene reconstruction from photos | Gaussian splatting (3DGS, Gsplat, Scaniverse) |
-| Text-to-3D object for games | Meshy 4 or Rodin Gen-1.5 (PBR output) |
-| Image-to-3D | Hunyuan3D 2.0, TripoSR, InstantMesh |
-| Novel-view synthesis from few images | CAT3D, SV3D |
-| Dynamic scene reconstruction | 4D Gaussian Splatting |
-| Avatar / clothed human | Gaussian Avatar, HUGS |
-| Research / SOTA | Whatever dropped last week |
+| 从照片重建场景 | 高斯泼溅（3DGS、Gsplat、Scaniverse） |
+| 游戏用文本到 3D 物体 | Meshy 4 或 Rodin Gen-1.5（PBR 输出） |
+| 图像到 3D | Hunyuan3D 2.0、TripoSR、InstantMesh |
+| 少图新视角合成 | CAT3D、SV3D |
+| 动态场景重建 | 4D Gaussian Splatting |
+| 虚拟形象／着装人体 | Gaussian Avatar、HUGS |
+| 研究／最先进方案 | 上周刚发布的方法 |
 
-对于游戏或电子商务管道中的3D运输生产: Meshy 4或Rodin Gen-1.5输出PBR网,直接进入Unity/Unreal.
+在游戏或电商流水线中交付生产3D:Meshy 4或Rodin Gen-1.5 输出可直接进入Unity/Unreal的PBR网格──
 
-## 运送它
+## 交付成果(发送它)
 
-保存`outputs/skill-3d-pipeline.md`技能采用3D简介 (输入:文本/一张图像/几张图像;输出:网格/斑点/NeRF;使用:染/游戏/VR) 和输出:管道 (多视频扩散+适应或直网模型),基模型,代预算,拓后处理,材料道需要.
+保存`outputs/skill-3d-pipeline.md`△技能接收 3D 简报(输入:文本/单图/少图;输出:网格//NeRF;用途:染/游戏/虚拟现实(VR)),输出:流水线(多视角扩散加拟合,或直接网格模型) 、基模型、代、预算拓后处理、所需材料通道──
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**跑步`code/main.py`报告最终的MSE对目标.
-2. **Medium.**扩展到颜色高素 (RGB). 确认重建符合目标颜色模式.
-3. **Hard.**使用gsplat或Nerfstudio,从50张照片中重建一个真实对象.
+1. **简单。**分别使用4/1664个高斯运行`code/main.py`报告目标的最终平均差距 (MSE) 
+2. **中等。**扩展为彩色高斯(RGB),确认重建匹配目标颜色模式──
+3. **困难。**用gsplat或Nerfstudio 从 50张照片采集重建真实物体,报告拟合时间及留出视角的最终结构相似性(结构相似性,SSIM) 👇
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| 3D Gaussian Splatting | "3DGS" | Scene as a cloud of 3D Gaussians; differentiable alpha-composite render. |
-| NeRF | "Neural radiance field" | MLP that outputs color + density at a 3D point; render by ray integration. |
-| Triplane | "Three 2-D planes" | Factor 3D into three 2-D axis-aligned feature grids; cheaper than volumetric. |
-| SDS | "Score distillation sampling" | Train 3D model by using 2D-diffusion score as pseudo-gradient. |
-| Multi-view diffusion | "Many views at once" | Diffusion model that outputs a batch of consistent camera views. |
-| PBR | "Physically-based rendering" | Material with albedo, roughness, metallic, normal channels. |
-| Densification | "Grow splats" | 3DGS training heuristic: split / clone splats in high-gradient regions. |
+| 3D 高斯泼溅（3D Gaussian Splatting） | “3DGS” | 场景表示为 3D 高斯云，采用可微 alpha 合成渲染。 |
+| NeRF | “神经辐射场” | 在三维点输出颜色与密度的 MLP，以射线积分渲染。 |
+| 三平面（Triplane） | “三个二维平面” | 将三维分解为三个轴对齐二维特征网格，比体积表示便宜。 |
+| SDS | “分数蒸馏采样” | 用二维扩散分数作为伪梯度训练 3D 模型。 |
+| 多视角扩散（Multi-view Diffusion） | “一次多个视角” | 输出一批一致相机视角的扩散模型。 |
+| PBR | “基于物理的渲染” | 含反照率、粗糙度、金属度、法线通道的材质。 |
+| 增密（Densification） | “增加泼溅” | 3DGS 训练启发式：在高梯度区域拆分／克隆泼溅。 |
 
-## 制作说明: 3D 尚未共享基板
+## 生产说明:3D 尚无共同基础(制作注:3D尚未共享基板)
 
-与图像 (延迟扩散+diT) 和视频 (空间时间diT) 不一样,3D在2026年没有单一的主导运行时间.
+不像图像(潜空间扩散加 DiT) 和视频(时空 DiT),2026年 3D 没有单一主导运行时──生产决策树按表示分叉:
 
-- **NeRF / triplane.**输入是射线行程 +每样本的MLP前进. 5122的转化需要数百万的MLP前进. 激进批量射线样本; SDPA/xformers适用.
-- **Multi-view diffusion + LRM reconstruction.**两阶段管道.第一阶段 (多视图diT) 是一个扩散服务器,就像07课程一样.第二阶段 (LRM变压器) 是一个向前传递的视图.整体延迟配置文件是"扩散+一个拍摄" 选择按阶段服务原始物.
-- **SDS / DreamFusion.**建立工作,而不是要求处理人员.
+- **NeRF／三平面。**推理是射线步进 (Ray Marching) 加每采样点一次 MLP 前向传播──5122 染需要数百万次 MLP 前向传播──大批量处理射线采样;SDPA/xformers 可应用──
+- **多视角扩散加 LRM 重建。**两阶段流水线――阶段 1 ((多视角 DiT) 是与第07 课程相同的扩散服务器;阶段 2 ((LRM变压器) 对视角执行单次前向传播――整体延迟形态为扩散加单次传播,根据此为各阶段选择服务原语――
+- **SDS／DreamFusion。**资产优化而不是推理――建设作业,不是请求处理器――
 
-对于大多数2026产品,正确的答案是"按要求运行多视图扩散模型,重建到3DGS异步,为3DGS提供实时查看服务". 这将工作负载在 GPU 输入服务器 (快速) 和离线优化器 (慢) 之间清洁地划分.
+对于大多数2026年产品,正确方案是按要求运行多视角扩散,异步重建为3DGS,提供3DGS 实时查看──这样将负载清晰分为GPU推理服务器 (快) 和离线优化器 (慢) ──
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Mildenhall et al. (2020). NeRF: Representing Scenes as Neural Radiance Fields](https://arxiv.org/abs/2003.08934) 美国国家.
-- [Kerbl et al. (2023). 3D Gaussian Splatting for Real-Time Radiance Field Rendering](https://arxiv.org/abs/2308.04079) 3DGS
-- [Poole et al. (2022). DreamFusion: Text-to-3D using 2D Diffusion](https://arxiv.org/abs/2209.14988)  
-- [Liu et al. (2023). Zero-1-to-3: Zero-shot One Image to 3D Object](https://arxiv.org/abs/2303.11328)零123
-- [Shi et al. (2023). MVDream](https://arxiv.org/abs/2308.16512)多视图传播.
-- [Hong et al. (2023). LRM: Large Reconstruction Model for Single Image to 3D](https://arxiv.org/abs/2311.04400) LRM
-- [Gao et al. (2024). CAT3D: Create Anything in 3D with Multi-View Diffusion Models](https://arxiv.org/abs/2405.10314) CAT3D.
-- [Stability AI (2024). Stable Video 3D (SV3D)](https://stability.ai/research/sv3d) SV3D.
+- [Mildenhall 等（2020）：NeRF：将场景表示为神经辐射场（NeRF: Representing Scenes as Neural Radiance Fields）](https://arxiv.org/abs/2003.08934)没有什么.
+- [Kerbl 等（2023）：用于实时辐射场渲染的 3D 高斯泼溅（3D Gaussian Splatting for Real-Time Radiance Field Rendering）](https://arxiv.org/abs/2308.04079)现在,我们要做什么?
+- [Poole 等（2022）：DreamFusion：使用二维扩散实现文本到 3D（DreamFusion: Text-to-3D using 2D Diffusion）](https://arxiv.org/abs/2209.14988)其他地方
+- [Liu 等（2023）：Zero-1-to-3：零样本单图到 3D 物体（Zero-1-to-3: Zero-shot One Image to 3D Object）](https://arxiv.org/abs/2303.11328)零123──
+- [Shi 等（2023）：MVDream](https://arxiv.org/abs/2308.16512)视角扩散
+- [Hong 等（2023）：LRM：用于单图到 3D 的大型重建模型（LRM: Large Reconstruction Model for Single Image to 3D）](https://arxiv.org/abs/2311.04400)们都在着.
+- [Gao 等（2024）：CAT3D：用多视角扩散模型在 3D 中创造一切（CAT3D: Create Anything in 3D with Multi-View Diffusion Models）](https://arxiv.org/abs/2405.10314),我很高兴.
+- [Stability AI（2024）：Stable Video 3D（SV3D）](https://stability.ai/research/sv3d-novel-multi-view-synthesis-and-3d-generation-from-a-single-image-using-latent-video-diffusion)们都在着.

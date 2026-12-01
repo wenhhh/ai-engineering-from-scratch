@@ -1,61 +1,61 @@
-# 风格
+# 们的们
 
-> 大多数发电机都会动`z`时刻将它们分开.`z`通过中间`w`接着*注射*`w`通过AdaIN,每一个分辨率级别. 这一变化解开了隐藏的空间,
+> 多数生成器将$z$现在,我们要把它拆开.$z$映射成中间变量$w$通过AdaIN,在每个分辨率层次*注入*$w$只有这个变化就解决了潜空间,让照片级真实的人脸连续七年成为已解决的问题.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 8 · 03 (GANs), Phase 4 · 08 (Normalization), Phase 3 · 07 (CNNs)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 8 · 03（GAN），阶段 4 · 08（归一化），阶段 3 · 07（卷积神经网络）
+**Time:** ~45 分钟
 
-## 问题
+## 问题问题问题
 
-一个DCGAN地图`z`问题是: 通过一堆转换的转变来将图像转换成图像.`z`控制一切 姿势,照明,身份,背景  结合在一起.`z`模型不能问"同一个人,不同的姿势",因为表现不以这种方式考虑.
+通过一组转置卷积将$z$映射为图像──问题是$z$控制一切:姿态、光照、身份、背景纠在一起.$z$你不能要求模型同一个人,不同姿态,因为表示并非如此分解
 
-卡拉斯等人 (2019,NVIDIA) 提出:停止养`z`直接进入层.`4×4×512`了解一个8层MLP,它将图表绘制`z ∈ Z → w ∈ W`注射`w`在每个分辨率通过 *适应实例正常化* (AdaIN):将每个 conv 特性地图正常化,然后通过相似的投影来扩展和移动`w`增加每层噪音以确保体细节 (皮肤孔孔,头发线).
+卡拉斯等 (2019年,NVIDIA) 提出:不要直接把$z$输入卷积层―― 用恒定的`4×4×512`张量作为网络输入,学习一个八层多层感知机 (Multilayer Perceptron,MLP),将$z \in Z \to w \in W$通过*自适应实例归归一化(适应性实例正常化,AdaIN) *在每个分辨率注入 $w$首先归纳各卷特征图,再使用$w$影像的影像缩放到和平移动.
 
-结果是:`W`图像的位置和形状是相对的. 图像的位置和形状是相对的.`w`对于低分辨率的水平和B图像`w`对于高层,这个开放的编辑,跨域风格化,以及整个"StyleGAN-inversion"的研究线.
+结果是:$W$中高层风格(姿态、身份) 和精细风格(光照、颜色) 的轴大致正交──低分辨率层用图像A 的 $w$通过图像B的高分辨率层$w$通过" 互换两张图像的风格"",这开启了编辑"",跨领域风格化",以及整个"风格GAN反演"的研究方向.
 
-## 概念
+## 概念:概念
 
-![StyleGAN: mapping network + AdaIN + per-layer noise](../assets/stylegan.svg)
+![StyleGAN：映射网络、AdaIN 与逐层噪声](../assets/stylegan.svg)
 
-**Mapping network.** `f: Z → W`只有一个8层的MLP.`Z = N(0, I)^512`现在,我们要去.`W`没有被迫成为高斯人,它学习了数据适应的形状.
+**映射网络（Mapping Network）。** $f: Z \to W$八层的MLP.$Z = \mathcal{N}(0, I)^{512}$,我知道.$W$不强制为高斯分布,而是学习适应数据的形状.
 
-**Synthesis network.**从一个学习的常数开始`4×4×512`每个分辨率块:`upsample → conv → AdaIN(w_i) → noise → conv → AdaIN(w_i) → noise`两次决议: 4, 8, 16, 32, 64, 128, 256, 512, 1024.
+**合成网络（Synthesis Network）。**从可学习常量`4×4×512`开始──每个分辨率块:`upsample → conv → AdaIN(w_i) → noise → conv → AdaIN(w_i) → noise`△分辨率逐次翻倍:4、8、16、32、64、128、256、512、1024。
 
-**AdaIN.**
+**AdaIN。**
 
+```math
+\mathop{\mathrm{AdaIN}}(x, y) = y_{\text{scale}} \cdot \frac{x - \mathop{\mathrm{mean}}(x)}{\mathop{\mathrm{std}}(x)} + y_{\text{bias}}
 ```
-AdaIN(x, y) = y_scale · (x - mean(x)) / std(x) + y_bias
-```
 
-在哪里`y_scale`其他`y_bias`来自于 `w`按特征地图进行正常化,然后重新样式化. "样式"是特征地图的第一和第二级统计数据.
+其中$y_{\text{scale}}$与$y_{\text{bias}}$现在$w$图像的风格是图像的第一阶段和第二阶段统计量.
 
-**Per-layer noise.**单通道高斯噪音加上每个特征地图,以每通道的学习因素进行扩展.
+**逐层噪声（Per-layer Noise）。**通过可学习的单通道因子缩小,并控制随机细节而不会影响整个结构.
 
-**Truncation trick.**在推断时,样本`z`计算`w = mapping(z)`现在`w' = ŵ + ψ·(w - ŵ)`在哪里`ŵ`是平均值`w`通过许多样本.`ψ < 1`几乎所有的Stylagan演示都使用了`ψ ≈ 0.7`现在,我们要去.
+**截断技巧（Truncation Trick）。**推理时采样$z$计算$w = \text{mapping}(z)$再计算$w' = \hat{w} + \psi \cdot (w - \hat{w})$在其中$\hat{w}$是大量的样本.$w$平均值$\psi < 1$以多样性换质量――几乎每个 StyleGAN 演示都使用$\psi \approx 0.7$,我知道.
 
-## 风格GAN 1 → 2 → 3
+## 风格GAN 1 到 2 到 3
 
-| Version | Year | Innovation |
+| 版本 | 年份 | 创新 |
 |---------|------|------------|
-| StyleGAN | 2019 | Mapping network + AdaIN + noise + progressive growing. |
-| StyleGAN2 | 2020 | Weight demodulation replaces AdaIN (fixes droplet artifacts); skip/residual architecture; path-length regularization. |
-| StyleGAN3 | 2021 | Alias-free convolution + equivariant kernels; eliminates texture sticking to pixel grid. |
-| StyleGAN-XL | 2022 | Class-conditional, 1024², ImageNet. |
-| R3GAN | 2024 | Rebrands with stronger reg; closes gap to diffusion on FFHQ-1024 with 20x fewer params. |
+| StyleGAN | 2019 | 映射网络、AdaIN、噪声与渐进增长。 |
+| StyleGAN2 | 2020 | 用权重解调（Weight Demodulation）替代 AdaIN（修复水滴伪影）；跳跃／残差架构；路径长度正则化。 |
+| StyleGAN3 | 2021 | 无混叠卷积与等变卷积核，消除纹理粘在像素网格上的现象。 |
+| StyleGAN-XL | 2022 | 类别条件、1024²、ImageNet。 |
+| R3GAN | 2024 | 以更强正则化重塑方案；参数少 20 倍，在 FFHQ-1024 上缩小与扩散的差距。 |
 
-在2026年,StyleGAN3仍然是 (a) 狭域光现实主义的默认标准,高FPS, (b) 短拍的域调整 (在100图片的新数据集上进行训练,结地图), (c) 基于逆转的编辑 (查看 `w`修改一个真实照片,然后编辑它.`w`对于开放域的文字到图像,它不是工具传播是.
+2026年,StyleGAN3 仍是以下场景的默认方案: (a) 高率狭域照片级真实感; (b) 少样本领域适应; (c) 基于反演的编辑;$w$编辑$w$开放领域的文生图不应选,应选扩散.
 
 ```figure
 gx-stylegan-mapping
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`实现1D中的玩具"风格-GAN 莱特":一个绘图MLP,一个合成函数,它采用学习的常量向量并通过`w`射的效果是可观的.`w`通过结调节匹配或结结`z`它们可以在发电机的输入中输入.
+`code/main.py`在一维中实现玩具轻量风格-GAN:映射MLP、接收可学习常量向量并使用$w$导出的缩放/偏置调制的合成函数,以及逐层噪音.$w$效果可以匹配或优于它.$z$拼接到生成器输入──
 
-### 步骤1:地图网络
+### 第1步:映射网络(第一步:地图网络)
 
 ```python
 def mapping(z, M):
@@ -65,7 +65,7 @@ def mapping(z, M):
     return h
 ```
 
-### 步骤2:适应实例正常化
+### 第2步:自适应实例归一化(步骤2:适应实例正常化)
 
 ```python
 def adain(x, w_scale, w_bias):
@@ -75,74 +75,74 @@ def adain(x, w_scale, w_bias):
     return [w_scale * xi + w_bias for xi in x_norm]
 ```
 
-性能图的尺度和偏差来自`w`通过线性投影.
+个性图的缩放与偏移$w$经线性投影得到了.
 
-### 步骤3:每层噪音
+### 第3步:逐层噪音 (第3步:每层噪音)
 
 ```python
 def add_noise(x, sigma, rng):
     return [xi + sigma * rng.gauss(0, 1) for xi in x]
 ```
 
-通过道学习可以.
+每个通道的西格马都能学习.
 
-## 陷
+## 常见陷 (陷)
 
-- **Droplet artifacts.**由于AdaIN 零了平均值,StyleGAN 1 在功能地图中产生了滴.StyleGAN 2 的权重解调通过缩小卷积权重来修复它.
-- **Texture sticking.**模拟器1和2的纹理遵循像素坐标,而不是对象坐标 (在插曲时可见).StyleGAN3的无形曲线通过窗口的sinc过器来解决这一问题.
-- **Mode coverage.**切割`ψ < 0.7`表面清洁,但来自狭角的样本;使用`ψ = 1.0`如果需要多样性.
-- **Inversion is lossy.**转换一个真实照片成`W`结果通常通过优化或编码器 (e4e,ReStyle,HyperStyle) 进行.
+- **水滴伪影（Droplet Artifacts）。**风格GAN 1 的 AdaIN 将平均值清零,导致特征图中出现团状水滴.
+- **纹理粘连（Texture Sticking）。**格式GAN 1、2的纹理跟随像素坐标而不是物体坐标,插值时可见。
+- **模式覆盖（Mode Coverage）。**截断`ψ < 0.7`虽然看起来很干净,但只从狭的区域采样;需要多样性.`ψ = 1.0`,我知道.
+- **反演有损。**将真实照片反演到$W$通常由优化或编码器 (e4e、ReStyle、HyperStyle) 进行.
 
-## 用它
+## 实际应用 (使用它)
 
-| Use case | Approach |
+| 用途 | 方法 |
 |----------|----------|
-| Photoreal human faces (anime, product, narrow) | StyleGAN3 FFHQ / custom fine-tune |
-| Face editing from a photo | e4e inversion + StyleSpace / InterFaceGAN directions |
-| Face swap / reenactment | StyleGAN + encoder + blending |
-| Avatar pipelines | StyleGAN3 w/ ADA for low-data fine-tune |
-| Domain adaptation from a few images | Freeze mapping network, fine-tune synthesis |
-| Multi-modal or text-conditioned generation | Don't — use diffusion |
+| 照片级真实人脸（动漫、产品、窄领域） | StyleGAN3 FFHQ／自定义微调 |
+| 从照片编辑人脸 | e4e 反演 + StyleSpace／InterFaceGAN 方向 |
+| 换脸／表情动作重演 | StyleGAN + 编码器 + 混合 |
+| 虚拟形象流水线 | StyleGAN3 配合自适应判别器增强（Adaptive Discriminator Augmentation，ADA）做少数据微调 |
+| 少量图像的领域适应 | 冻结映射网络，微调合成网络 |
+| 多模态或文本条件生成 | 不用它，改用扩散 |
 
-对于产品级演示,答案是"人的脸照片",StyleGAN比推断成本 (单向传递,4090ms <10ms) 的扩散率和相同质量条的敏度更高.
+对于输出就是一张人脸照片的产品级演示,在相同质量门下,StyleGAN在推理成本,4090上 <10ms) 和清晰度上胜过扩散.
 
-## 运送它
+## 交付成果(发送它)
 
-保存`outputs/skill-stylegan-inversion.md`技能拍摄真实照片和输出:逆转方法 (e4e / ReStyle / HyperStyle),预期隐藏损失,编辑预算 (到底在`W`您可以在文物之前移动),以及已知编辑指南 (年龄,表情,姿势) 的列表.
+保存`outputs/skill-stylegan-inversion.md`◎技能接收真实照片,输出:反演方法 (e4e/ReStyle/HyperStyle) ◎预期潜空间损失、编辑预算(在$W$中移动多远才出现伪影),以及已验证可用的编辑方向列表 (年龄,表情,姿势) 👇
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**跑步`code/main.py`随着`adain_on=True`其他`adain_on=False`对于固定隐形与扰乱隐形的输出分布进行比较.
-2. **Medium.**实施混合规律化:对于训练批次,计算`w_a`现在`w_b`应用`w_a`对于合成的第一半年`w_b`解码器能学到没有任何分歧的风格吗?
-3. **Hard.**采用预训练的StyleGAN3 FFHQ模型 (ffhq-1024.pkl).`w`通过在标记样品上训练SVM来控制"微笑"的方向;报告在身份漂移之前,您可以推向多远.
+1. **简单。**分别使用`adain_on=True`和 `adain_on=False`运行`code/main.py`△ 固定潜变量与扰动潜变量输出分散程度相比.
+2. **中等。**实现混合正则化(混合规范化):对训练批次计算$w_a$,我知道.$w_b$合成前半部分使用$w_a$后半部分使用$w_b$解码器是否学到解码风格?
+3. **困难。**取预训 StyleGAN3 FFHQ 模型(ffhq-1024.pkl),在有标签样本上训练支持向量机(支持向量机,SVM),找到控制微笑的$w$方向;报告推动多远后身份开始漂移――
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Mapping network | "The MLP" | `f: Z → W`, 8 layers, decouples latent geometry from data statistics. |
-| W space | "The style space" | Output of the mapping network; roughly disentangled. |
-| AdaIN | "Adaptive instance norm" | Normalize feature map, then scale + shift by `w`-projection. |
-| Truncation trick | "Psi" | `w = mean + ψ·(w - mean)`, ψ<1 trades diversity for quality. |
-| Path-length regularization | "PL reg" | Penalizes large changes in image per unit change in `w`; makes `W` smoother. |
-| Weight demodulation | "The StyleGAN2 fix" | Normalize conv weights instead of activations; kills droplet artifacts. |
-| Alias-free | "StyleGAN3's trick" | Windowed sinc filters; eliminates texture sticking to the pixel grid. |
-| Inversion | "Find w for a real image" | Optimize or encode `x → w` so `G(w) ≈ x`. |
+| 映射网络（Mapping Network） | “那个 MLP” | $f: Z \to W$，八层，将潜空间几何与数据统计解耦。 |
+| W 空间（W Space） | “风格空间” | 映射网络的输出，大致解耦。 |
+| AdaIN | “自适应实例归一化” | 归一化特征图，再由 $w$ 投影进行缩放和平移。 |
+| 截断技巧（Truncation Trick） | “Psi” | $w = \text{mean} + \psi \cdot (w - \text{mean})$，$\psi<1$ 以多样性换质量。 |
+| 路径长度正则化（Path-length Regularization） | “PL 正则化” | 惩罚单位 $w$ 变化引起的过大图像变化，使 $W$ 更平滑。 |
+| 权重解调（Weight Demodulation） | “StyleGAN2 的修复” | 归一化卷积权重而非激活，消除水滴伪影。 |
+| 无混叠（Alias-free） | “StyleGAN3 的技巧” | 加窗 sinc 滤波器，消除纹理粘附像素网格。 |
+| 反演（Inversion） | “为真实图像找到 w” | 优化或编码 $x \to w$，使 $G(w) \approx x$。 |
 
-## 产品注释:为什么StayGAN仍在2026年出货
+## 生产说明:为何 2026年仍交付 StyleGAN(生产注:为什么 StyleGAN仍然在2026年发货)
 
-在4090上,StyleGAN3在10ms内产生10242 FFHQ面孔`num_steps = 1`没有VAE解码,没有跨度注意力通过.在生产方面,这是任何图像生成器的地板延迟.一个50步的SDXL +VAE解码管道在相同分辨率是 ~3秒.**300× gap**对于狭域产品 (avatar服务,身份证件管道,股票面孔生成)
+风格GAN3 在 4090 上生成一张 10242 FFHQ 人脸不到10ms:`num_steps = 1`没有VAE解码,没有交叉注意力计算. 从生产角度来看,这是图像生成器的延迟下限.**300 倍**△对于狭领域的产品 (虚拟形象服务,身份证流水线,材料人脸生成),它总拥有成本 (Total Cost of Ownership,TCO) 上胜出.
 
-两种操作后果:
+两种运营影响:
 
-- **No scheduler, no batcher.**目标占用量最佳的静态批量.持续批量 (对于LLM和传播至关重要) 提供零效益,因为每个请求都采用相同的FLOP.
-- **Truncation `ψ` is the safety knob.** `ψ < 0.7`图测网络范围的狭窄角角的样本.这是服务层对样本变异的唯一杆.`ψ`在高负载时,将其提高为优质用户.
+- **无需调度器，也无需批处理器。**实现目标占用率的静态批次优化. 连续批次处理对大语言模型 (LLM) 和扩散至关重要,但每次请求的浮点运算次数相同,因此没有收益.
+- **截断 `ψ` 是安全调节参数。** `ψ < 0.7`从映射网络值域的狭形区域采样.`ψ`高级用户则提高它.
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Karras et al. (2019). A Style-Based Generator Architecture for GANs](https://arxiv.org/abs/1812.04948) 风格GAN
-- [Karras et al. (2020). Analyzing and Improving the Image Quality of StyleGAN](https://arxiv.org/abs/1912.04958)    
-- [Karras et al. (2021). Alias-Free Generative Adversarial Networks](https://arxiv.org/abs/2106.12423)    
-- [Tov et al. (2021). Designing an Encoder for StyleGAN Image Manipulation](https://arxiv.org/abs/2102.02766)e4e逆转
-- [Sauer et al. (2022). StyleGAN-XL: Scaling StyleGAN to Large Diverse Datasets](https://arxiv.org/abs/2202.00273)     
-- [Huang et al. (2024). R3GAN: The GAN is dead; long live the GAN!](https://arxiv.org/abs/2501.05441)现代的最小GAN食谱.
+- [Karras 等（2019）：基于风格的 GAN 生成器架构（A Style-Based Generator Architecture for GANs）](https://arxiv.org/abs/1812.04948)们都在着.
+- [Karras 等（2020）：分析与改进 StyleGAN 图像质量（Analyzing and Improving the Image Quality of StyleGAN）](https://arxiv.org/abs/1912.04958)们都在着.
+- [Karras 等（2021）：无混叠生成对抗网络（Alias-Free Generative Adversarial Networks）](https://arxiv.org/abs/2106.12423)们都在着.
+- [Tov 等（2021）：为 StyleGAN 图像操作设计编码器（Designing an Encoder for StyleGAN Image Manipulation）](https://arxiv.org/abs/2102.02766),我不想说.
+- [Sauer 等（2022）：StyleGAN-XL：将 StyleGAN 扩展到大型多样数据集（StyleGAN-XL: Scaling StyleGAN to Large Diverse Datasets）](https://arxiv.org/abs/2202.00273),我很喜欢你.
+- [Huang 等（2024）：R3GAN：GAN 已死，GAN 万岁！（R3GAN: The GAN is dead; long live the GAN!）](https://arxiv.org/abs/2501.05441)现代最小的甘方案
