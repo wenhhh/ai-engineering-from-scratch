@@ -1,61 +1,61 @@
-# Düzenleyici Kurulum
+# 编辑器配置(Editor Kurulum)
 
-> Editörünüz sizin yardımcı pilotunuz, bir kez ayarlayın ki yolunuzdan çıkmasın ve ağırlığını çekmeye başlasın.
+> Editör senin arkadaşındır. Bir kere ayarlayın, işinizi engellemeyin, ama görevinizi paylaşmanıza yardımcı olun.
 
 **Type:** Build
 **Languages:** --
-**Prerequisites:** Phase 0, Lesson 01
-**Time:** ~20 minutes
+**Prerequisites:** 阶段 0，第 01 课
+**Time:** ~20 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Python, Jupyter, linting ve uzaktan SSH için gerekli uzantılarla VS Code yükleyin
-- AI iş akışları için format-on-save, tip kontrolü ve notbuk çıkışını kaydırmayı yapılandır
-- Uzaktan GPU makinelerindeki kodları yerel gibi düzenlemek ve hata işlemleri için Uzaktan SSH ayarlayın
-- Editör alternatiflerini (Cursor, Windsurf, Neovim) ve AI çalışması için onların pazarlamalarını değerlendirmek
+- VS Code ve Python、Jupyter、code check(Linting) ve uzak mesafeli SSH'nin gerekli genişlemesi
+- 工作流程配置保存时格式化 (Save üzerinde biçimlendirme) 类型检查 (Type Checking) 笔记本输出滚动
+- 配置 Remote SSH,像操作本地代码一样编辑和调试远程GPU 机器上的代码
+- 评估替代编辑器(Cursor、Windsurf、Neovim), bunları AI 工作时的取舍 ile karşılaştırın
 
-## Sorun
+## 问题(Problem)
 
-Python yazmak, not defterleri çalıştırmak, eğitim döngüslerini düzeltmek ve GPU kutularına SSH koymak için binlerce saatinizi editörünüzün içinde geçireceksiniz. Yanlış yapılandırılmış bir editör her oturumunu sürtüşmeye dönüştürür: otomatik tamamlanmaz, tip ipucuları yoktur, iç çizgi hataları yoktur, manuel biçimlendirme ve çılgın bir terminal iş akışı.
+Editörde binlerce saat harcayacaksınız Python'u yazmak, not defteri çalıştırmak, denetleme eğitim döngüsü geçmek ve SSH'yi geçmek için GPU'yu bağlamak.
 
-Doğru ayarlama 20 dakika alır, atlamak her gün 20 dakika alır.
+Doğru ayarlama 20 dakika sürer. Atlamak için her gün 20 dakika kaybedebilirsin.
 
-## Anlaşım
+## 概念(Konsep)
 
-Bir AI mühendislik editörü kurulması beş şeye ihtiyaç duyar:
+AI 工程(AI Mühendisliği) editör konfigürasyonu beş bölüm gerektirir:
 
 ```mermaid
 graph TD
-    L5["5. Remote Development<br/>SSH into GPU boxes, cloud VMs"] --> L4
-    L4["4. Terminal Integration<br/>Run scripts, debug, monitor GPU"] --> L3
-    L3["3. AI-Specific Settings<br/>Auto-format, type checking, rulers"] --> L2
-    L2["2. Extensions<br/>Python, Jupyter, Pylance, GitLens"] --> L1
-    L1["1. Base Editor<br/>VS Code — free, extensible, universal"]
+    L5["5. 远程开发（Remote Development）<br/>通过 SSH 连接 GPU 机器、云端虚拟机"] --> L4
+    L4["4. 终端集成（Terminal Integration）<br/>运行脚本、调试、监控 GPU"] --> L3
+    L3["3. AI 专用设置<br/>自动格式化、类型检查、列标尺"] --> L2
+    L2["2. 扩展（Extension）<br/>Python、Jupyter、Pylance、GitLens"] --> L1
+    L1["1. 基础编辑器<br/>VS Code：免费、可扩展、通用"]
 ```
 
 ```figure
 s0-lsp-roundtrip
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: VS Kodunu Kur
+### 第 1 步:安装 VS Code(Adım 1: VS Code yükle)
 
-VS Code önerilen düzenleyici. Ücretsiz, her işletim sisteminde çalışır, birinci sınıf Jupyter notebook desteğine sahiptir ve uzantı ekosisteminin AI çalışması için ihtiyacınız olan her şeyi kapsar.
+推使用 VS Code──它免费──支持各种操作系统──对Jupyter 笔记本支持完善,扩展生态涵盖AI 工作所需的各种功能──
 
-İndir [code.visualstudio.com](https://code.visualstudio.com/)- Evet .
+- Evet .[code.visualstudio.com](https://code.visualstudio.com/)Aşağıya.
 
-Terminalden kontrol edin:
+Sonunda test:
 
 ```bash
 code --version
 ```
 
-- Eğer`code`macOS'ta bulunmuyor, VS Code aç, bas `Cmd+Shift+P`, "Shell Komutu" yazın ve "PATH'de 'kod' komutu yükleyin" seçin.
+Eğer macOS 找不到 `code`,打开 VS Code,按 `Cmd+Shift+P`,输入Shell Command,选择将 'code' 命令安装到 PATH(PATH'te 'code' komutunu yükle)。
 
-### İkinci Adım: Gerekli Ekstensiyonları Kur
+### 第 2 步:安装必需扩展(Adım 2: Temel Uzantıları Kurun)
 
-Entegre terminalı VS Kodunda aç (`` Ctrl+```) ve AI çalışması için önemli olan uzantıları yükle:
+打开 VS Code 的集成终端(all platform均为 `` Ctrl+```), 工作需要的扩展:
 
 ```bash
 code --install-extension ms-python.python
@@ -68,26 +68,26 @@ code --install-extension ms-python.black-formatter
 code --install-extension charliermarsh.ruff
 ```
 
-Her birinin yaptığı:
+Çeşitli genişleme amaçları:
 
-| Extension | Why |
+| 扩展 | 用途 |
 |-----------|-----|
-| Python | Language support, virtual env detection, run/debug |
-| Pylance | Fast type checking, autocomplete, import resolution |
-| Jupyter | Run notebooks inside VS Code, variable explorer |
-| GitLens | See who changed what, inline git blame |
-| Remote SSH | Open a folder on a remote GPU box as if it were local |
-| Debugpy | Step-through debugging for Python |
-| Black Formatter | Auto-format on save, consistent style |
-| Ruff | Fast linting, catches common mistakes |
+| Python | 语言支持、虚拟环境检测、运行与调试 |
+| Pylance | 快速类型检查、自动补全、导入解析 |
+| Jupyter | 在 VS Code 内运行笔记本，浏览变量 |
+| GitLens | 查看谁修改了什么，行内显示 git blame |
+| Remote SSH | 像打开本地目录一样打开远程 GPU 机器上的文件夹 |
+| Debugpy | Python 单步调试（Step-through Debugging） |
+| Black Formatter | 保存时自动格式化，保持风格一致 |
+| Ruff | 快速代码检查，发现常见错误 |
 
-Dosya `code/.vscode/extensions.json`Bu ders, proje klasörünü açtığınızda, VS Code, bunları yüklemenizi isteyecektir.
+本课的 `code/vscode/extensions.json`Dosya tam bir önerme listesi içerir.`.vscode/extensions.json`Bu programı aç ve bu programı yüklemenizi tavsiye ederim.
 
-### Adım 3: Ayarları yapılandır
+### 第 3 步: konfiguration settings(Adım 3: Ayarları yapılandır)
 
-Ayarları `code/.vscode/settings.json`Bu derste, ya da elle uygulayın.`Settings > Open Settings (JSON)`- Evet .
+复制本课 `code/vscode/settings.json`Orta ayar veya geçiş`Settings > Open Settings (JSON)`Ellemel uygulama.
 
-AI çalışması için ana ayarlar:
+AI 工作的关键设置:
 
 ```jsonc
 {
@@ -99,19 +99,19 @@ AI çalışması için ana ayarlar:
 }
 ```
 
-Neden bunlar önemli:
+Bu ayarların önemi:
 
-- **Type checking on basic**Çekmeden önce yanlış argüman türlerini yakalar. Tensor şekli eşleşmezlikleri ve yanlış API parametreleri üzerinde debugging zaman tasarruf eder.
-- **Format on save**Bir daha formate etmeyi düşünmeyin.
-- **Rulers at 88 and 120**Siyah sarılır 88. 120 işaretçisi doküstrelerin ve yorumların çok uzun olduğunu gösterir.
-- **Notebook output scrolling**Eğitim döngüleri binlerce satır yazdırırır.
-- **Auto-save**: Kaydetmeyi unutacaksınız. Eğitim senaryounuz eski kod çalıştırır. Otomatik kaydetme bunu önler.
+- **基础类型检查（basic）**Yapılan işlemler::运行前发现参数类型错误,减少排查张量形状(Tensor Shape) 不匹配与API 参数错误的时间。
+- **保存时格式化**Şekil: yeniden düşünme, Black'e teslim et.
+- **第 88 和 120 列的标尺（Ruler）**:Black 在第88 列换行;第120 列标记用于提醒文档字符串(Docstring) 和注释过长。
+- **笔记本输出滚动**Bu da bir dizi farklı yöntemi oluşturur.
+- **自动保存（Auto-save）**Unutma kaydetmek, eski kodları çalıştırmak için kullanılır.
 
-### Dördüncü Adım: Terminal Entegreasyonu
+### 第 4 步:终端集成(Adım 4: Terminal Entegreasyonu)
 
-VS Code'un entegre terminali eğitim senaryolarını çalıştırmak, GPU'ları izlemek ve ortamları yönetmek için.
+VS Code'un entegre terminalinde çalıştırılabilir.
 
-Doğru ayarlayın:
+Aşağıdaki yöntemle yapılandır:
 
 ```jsonc
 {
@@ -122,37 +122,37 @@ Doğru ayarlayın:
 }
 ```
 
-Kullanılabilir kısayollar:
+实用快捷键:
 
-| Action | macOS | Linux/Windows |
+| 操作 | macOS | Linux/Windows |
 |--------|-------|---------------|
-| Toggle terminal | `` Ctrl+` `` | `` Ctrl+` `` |
-| New terminal | `` Ctrl+Shift+` `` | `` Ctrl+Shift+` `` |
-| Split terminal | `Cmd+\` | `Ctrl+Shift+5` |
+| 显示或隐藏终端 | `` Ctrl+` `` | `` Ctrl+` `` |
+| 新建终端 | `` Ctrl+Shift+` `` | `` Ctrl+Shift+` `` |
+| 拆分终端 | `Cmd+\` | `Ctrl+Shift+5` |
 
-Bölünmüş terminaller yararlıdır: biri senaryoyu çalıştırmak için, biri GPU ile izlemek için `nvidia-smi -l 1`veya `watch -n 1 nvidia-smi`- Evet .
+Birini ayırmak çok uygundur.`nvidia-smi -l 1`Ya da`watch -n 1 nvidia-smi`- Kontrol GPU.
 
-### Adım 5: Uzaktan Geliştirme (SSH GPU Kutusu)
+### 第 5 步:远程开发,通过SSH 连接GPU 机器(5 . Adım: Uzaktan geliştirme (SSH into GPU Boxes))
 
-Bu, AI çalışması için en önemli uzantı. Uzaylı makinelerde (bulut VM'ler, laboratuvar sunucular, Lambda, Vast.ai) eğitim süreceksiniz. Uzaylı SSH uzaylı dosya sistemini açmanıza, dosyaları düzenlemenize, terminalleri çalıştırmanıza ve her şey yerel gibi hata işlemlerini düzeltmenize olanak tanır.
+Bu AI 工作中最重要的扩展──你将在远程机器上运行训练──云端虚拟机、实验室服务器、Lambda、Vast.ai) 里程运行训练──Uzak SSH 让你像操作本地机器一样打开远程文件系统、编辑文件、运行终端和调试──
 
-Yapılandırma:
+配置步骤:
 
-1. Uzak SSH uzantısını yükleyin (Adım 2'de yapıldı).
-2. Basın `Ctrl+Shift+P`(veya `Cmd+Shift+P`), "Uzak-SSH: Host'a Bağlantı" türü.
-3. Girin .`user@your-gpu-box-ip`- Evet .
-4. VS Code, sunucu bileşenini uzaktan makineye otomatik olarak yükler.
+1. 安装 Uzak SSH 扩展(第 2 步已完成)
+2. 按 `Ctrl+Shift+P`(Yada `Cmd+Shift+P`),输入Remote-SSH: Host'a bağlanmak (连接到主机) 
+3. 输入 `user@your-gpu-box-ip`- Evet.
+4. VS Code otomatik olarak uzaktan makinelerde kurulmuş servis kesimleri bileşeni yapar.
 
-Parolasız erişim için SSH anahtarlarını ayarlayın:
+Gizli anahtar erişimi gerçekleştirmek için SSH anahtarını yapılandır:
 
 ```bash
 ssh-keygen -t ed25519 -C "your-email@example.com"
 ssh-copy-id user@your-gpu-box-ip
 ```
 
-Ev sahibi ekle `~/.ssh/config`Uyum için:
+Kullanım kolaylığı için,`~/.ssh/config`- ...
 
-```
+```text
 Host gpu-box
     HostName 203.0.113.50
     User ubuntu
@@ -160,52 +160,62 @@ Host gpu-box
     ForwardAgent yes
 ```
 
-Şimdi .`Remote-SSH: Connect to Host > gpu-box`Hemen bağlanır.
+Şimdi geçiyor.`Remote-SSH: Connect to Host > gpu-box`- Evet.
 
-## Alternatifler
+## 替代方案 (alternatifler)
 
-### Kursor
+### Cursor 编辑器(Cursor)
 
-[cursor.com](https://cursor.com)Bu, aynı ekstensiyon ekosistemini ve ayar biçimini kullanıyor. Cursor kullanıyorsanız, bu dersdeki her şey hala geçerlidir. Aynı şeyi ithal edin `settings.json`ve `extensions.json`- Evet .
+[cursor.com](https://cursor.com)VS Code 派生、内置 AI 代码生成功能的編集器, aynı genişleme önizlemesi ve ayar biçimi kullanıyor. Cursor kullanılırsa, bu ders içeriği hala uygundur.`settings.json`和 `extensions.json`- Evet.
 
-### Rüzgar sürfi
+### Windsurf 编辑器(Windsurf)
 
-[windsurf.com](https://windsurf.com)Aynı hikaye: aynı uzantılar, aynı ayar formatı, aynı Uzay SSH desteği.
+[windsurf.com](https://windsurf.com)Diğer bir de, AI'ye dayalı bir editör ve VS Code'a dayalı bir editör. Aynı şekilde aynı genişleme, ayar biçimi ve Uzak SSH desteğine sahiptir.
 
-### Vim/Neovim
+### Vim/Neovim 编辑器(Vim/Neovim)
 
-Eğer zaten Vim veya Neovim kullanıyorsanız ve bu konuda verimliyseniz, orada kalın.
+Eğer Vim veya Neovim'i kullanıyorsanız ve çalışma verimliliği yanlışsa, kullanmaya devam edin. Python AI'nin 工作所需的最低配置如下:
 
-- **pyright**veya **pylsp**Tip kontrolü için (Mason veya manuel kurulum yoluyla)
-- **nvim-lspconfig**Dil sunucu entegrasyonu için
-- **jupyter-vim**veya **molten-nvim**Not defteri gibi çalıştırmak için
-- **telescope.nvim**Dosya/simbol arama için
-- **none-ls.nvim**Şartlama/kısaltma için siyah ve kargaşlı
+- Kullan .**pyright**Ya da**pylsp**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
+- Kullan .**nvim-lspconfig**集成语言服务器(Language Server)
+- Kullan .**jupyter-vim**Ya da**molten-nvim**实现类似笔记本的执行方式
+- Kullan .**telescope.nvim**搜索文件和符号(Simbol)
+- Kullan .**none-ls.nvim**配合黑和 ruff  biçimlendirme ve kod kontrolü
 
-Eğer Vim'i kullanmıyorsanız, şimdi başlamayın. Öğrenme eğriliği AI mühendisliği öğrenmekle rekabet edecek. VS Code kullanın.
+Eğer Vim'i kullanmamışsanız, artık başlamayın.
 
-## Kullan
+## 实际应用(Use It)
 
-Bu ayarla günlük iş akışınız şöyle görünüyor:
+完成配置后, günlük iş süreci aşağıdaki gibi:
 
-1. Proje klasörünü VS Code'da açın (veya uzaktan SSH üzerinden GPU kutusuna bağlayın).
-2. Otomatik tamamlama, yazma ipuçları ve iç hatalı hatalarla Python'u düzenleyicide yazın.
-3. Jupyter defterlerini Jupyter uzantısı ile uyumlu çalıştır.
-4. Eğitim senaryoları için entegre terminal kullanın.`uv pip install`, ve GPU izleme.
-5. GitLens ile yapılan değişiklikleri, karar vermeden önce gözden geçirin.
+1. VS Code 中打开项目文件((或通过远程SSH 连接GPU 机器) ⋅
+2. Python'u yazmak için otomatik olarak tamamlanmak, tip tip tip ve error tip kullanmak.
+3. Jupyter 扩展在编辑器内运行 Jupyter 笔记本。
+4. Kullanım: DATA`uv pip install`Ve GPU'yu izliyordu.
+5. GitLens'in önüne geçiyor.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. VS Kod ve 2. Adımda listelenen tüm uzantıları yükle
-2. Kopyalayın .`settings.json`Bu dersden VS Code yapılandırmalarına
-3. Python dosyasını açın ve Pylance'de kaydetken tip ipuçlarını ve siyah biçimleri gösterildiğini doğrulayın
-4. Uzaktan bir makineye erişimi varsa, Uzaktan SSH ayarlayın ve üzerinde bir klasör açın
+1. VS Kod ve 2. adım listeden tüm genişlemeler
+2. Sınıfı`settings.json` Kopyalı VS Kodunu  Konfigurasyon içinde
+3. 打开 Python 文件,验证 Pylance 能显示类型提示,Black 能在保存时格式化
+4. Uzaktan bir makineye erişebilirseniz, Uzak SSH'yi yapılandırın ve üzerindeki dosyaları açın.
 
-## Anahtar Terimler
+### 提示(İşaretler)
 
-| Term | What people say | What it actually means |
+**练习 1。**2. aşama                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code --install-extension <id>`个个安装 `code/vscode/extensions.json`Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri: Çeviri`code --list-extensions`Bu dosya her kimselere bir bakış açısı ile onaylanmıştır.
+
+**练习 2。**打开 Ayarlar > Açık Ayarlar (JSON),将 `code/vscode/settings.json`İçeriği yapıştırın. Eğer dosya yapılandırılmışsa, lütfen birlikte yapılandırın ve yasal JSON değerini koruyun.
+
+**练习 3。**Bir türlü bir işlev yazıp, fareyi kullanımda bekleyen bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden boşluk eklemek ve bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir türden bir tür tür türden bir türden bir türden bir türden bir tür
+
+**练习 4。**Önceden servisçi eklendi`~/.ssh/config`, ve sonunda onayladı .`ssh <host>`Normal bağlantı yapılabilir. Ardından Uzak SSH 命令连接; VS Code 远程机器上运行时,左下角状态会显示该主机名.
+
+## 关键术语(Key Terms)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| LSP | "Autocomplete engine" | Language Server Protocol: a standard for editors to get type info, completions, and diagnostics from a language-specific server |
-| Pylance | "The Python plugin" | Microsoft's Python language server using Pyright for type checking and IntelliSense |
-| Remote SSH | "Working on the server" | VS Code extension that runs a lightweight server on a remote machine and streams the UI to your local editor |
-| Format on save | "Auto-prettier" | The editor runs a formatter (Black, Ruff) every time you save, so code style is always consistent |
+| 语言服务器协议（Language Server Protocol，LSP） | “自动补全引擎” | 编辑器向特定语言服务器获取类型信息、补全和诊断结果的标准协议 |
+| Pylance | “Python 插件” | Microsoft 的 Python 语言服务器，使用 Pyright 进行类型检查并提供 IntelliSense |
+| Remote SSH | “在服务器上工作” | 在远程机器上运行轻量服务器，并将界面传送到本地编辑器的 VS Code 扩展 |
+| 保存时格式化（Format on Save） | “自动美化” | 每次保存时编辑器都会运行格式化器（Black、Ruff），使代码风格始终一致 |

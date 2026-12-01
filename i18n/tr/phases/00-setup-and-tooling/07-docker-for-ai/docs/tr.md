@@ -1,85 +1,85 @@
-# AI için Docker
+# 面向 AI'nın Docker(AI için Docker)
 
-> Kontanerler "makine üzerinde çalışıyorum" bir geçmişi haline getirir.
+> 容器(Container) 让在我的机器上能运行成为过去──
 
 **Type:** Build
 **Languages:** Docker
-**Prerequisites:** Phase 0, Lessons 01 and 03
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 0，第 01、03 课
+**Time:** ~60 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- Bir Docker dosyasından CUDA, PyTorch ve AI kütüphaneleri ile GPU etkinleştirilmiş bir Docker görüntüsü oluşturun
-- Konteyner yeniden inşaatları boyunca kalıcı modeller, veri kümeleri ve kodları oluşturmak için host dizinlerini hacme olarak yükleyin
-- NVIDIA Kontaner Araç Kütüsünü, konteynerlerin içindeki GPU'ları açığa çıkarmak için yapılandır
-- Docker Compose kullanarak çoklu hizmetli AI uygulamalarını (inferans sunucusu + vektör veritabanı) orkestre edin
+- Dockerfile Construct Support GPU ∞ CUDA ∞ PyTorch ∞ AI 库 ∞ Docker 镜像 ∞
+- 将宿主机(Host) katalog yüklenmesi için卷(Volume),模型、数据集和代码在容器重建后仍然保留
+-  Configuration NVIDIA Container Toolkit, 容器 सक्षम GPU erişimi
+- kullan Docker Composer 编排(Orkestrate)多服务 AI 应用:推理服务器(Inference Server)加向量数据库(Vector Database)
 
-## Sorun
+## 问题(Problem)
 
-Laptop'unuzda PyTorch 2.3, CUDA 12.4 ve Python 3.12 ile bir model eğitmişsiniz.
+Siz pytorch 2.3 ̊CUDA 12.4 ̊Python 3.12 ̊Pytorch 2.3 ̊Python 3.12 ̊Pytorch 2.1 ̊CUDA 11.8 ̊Python 3.10 ̊Pytorch 3.10 ̊Pytorch 3.10 ̊Pytorch 3.10 ̊Pytorch 3.10 ̊Pytorch 3.10 ̊Pytorch 3.10 ̊Pytorch 3.10 ̊Pytorch 3.10 ̊Pytorch 3.10 ̊Pytorch 3.10 ̊Pytorch 3.10 ̊Pytorch 3.10 ̊Pytorch 3.10 ̊Pytorch 3.10 ̊Pytorch 3.10 ̊Pytorch 3.10 ̊Pytorch 3.10 ̊Pytorch 3.10 ̊Pytorch 3.10 ̊Pytorch 3.10 ̊Pytorch 3.10 ̊Pytorch 3.10 Pytorch 3.10 Pytorch 3.10 Pytorch 3.10 Pytorch 3.10 Pytorch 3.10 Pytorch 3.10 Pytorch 3.10 Pytorch 3.10 Pytorch 3.10 Pytorch 3.10 Pytorch 3.10 Pytorch 3.10 Pytorch 3.10 Pytorch 3.10 Pytorch 3.10 Pytorch 3.10 Pytorch Pytorch Pytorch Pytorch Pytorch Pytorch Pytorch Pytorch Pytorch Pytorch Pytorch Pytorch Pytorch Pytorch Pytorch Pytorch Pytorch Pytorch Pytorch Pytorch Pytorch Pytorch Pytorch Pytorch Pytorch Pytorch Pytorch 
 
-AI projeleri bağımlılık kabuslarıdır. Tipik bir yığın Python, PyTorch, CUDA sürücüleri, cuDNN, sistem düzeydeki C kütüphaneleri ve tam bir kompilire sürümüne ihtiyaç duyan flash-attn gibi özel paketler içerir. Docker tüm bunları her yerde aynı şekilde çalıştırılan tek bir görüntüye paketler.
+AI projelerinin bağımlılığı genellikle yönetilmekte zorlaşır. Tipik teknikler arasında Python, PyTorch, CUDA, sürücü, cuDNN, sistem seviyesinin C kütüphanesi ve flash-attn bulunmaktadır. Bu türler belirli bir yazıcı sürümünün özel paketlerini gerektirir. Docker bunları aynı ayna içinde paketleyecek ve her yerde aynı şekilde çalışmasını sağlayacak.
 
-## Anlaşım
+## 概念(Konsep)
 
-Docker, kodunuzu, çalıştırma zamanınızı, kitaplıklarınızı ve sistem araçlarınızı bir konteyner olarak adlandırılan bir ayrı bir birime sarar.
+Docker kodunu 运行时 (Runtime) 库和系统工具ı bir ayrı birim olarak kaplanmıştır. Bu bir kaplama olarak anlaşılabilir.
 
 ```mermaid
 graph TD
-    subgraph without["Without Docker"]
-        A1["Your machine<br/>Python 3.12<br/>CUDA 12.4<br/>PyTorch 2.3"] -->|crashes| X1["???"]
-        A2["Their machine<br/>Python 3.10<br/>CUDA 11.8<br/>PyTorch 2.1"] -->|crashes| X2["???"]
-        A3["Server<br/>Python 3.11<br/>CUDA 12.1<br/>PyTorch 2.2"] -->|crashes| X3["???"]
+    subgraph without["不使用 Docker"]
+        A1["你的机器<br/>Python 3.12<br/>CUDA 12.4<br/>PyTorch 2.3"] -->|崩溃| X1["???"]
+        A2["对方的机器<br/>Python 3.10<br/>CUDA 11.8<br/>PyTorch 2.1"] -->|崩溃| X2["???"]
+        A3["服务器<br/>Python 3.11<br/>CUDA 12.1<br/>PyTorch 2.2"] -->|崩溃| X3["???"]
     end
 
-    subgraph with_docker["With Docker — Same image everywhere"]
-        B1["Your machine<br/>Python 3.12 | CUDA 12.4<br/>PyTorch 2.3 | Your code"]
-        B2["Their machine<br/>Python 3.12 | CUDA 12.4<br/>PyTorch 2.3 | Your code"]
-        B3["Server<br/>Python 3.12 | CUDA 12.4<br/>PyTorch 2.3 | Your code"]
+    subgraph with_docker["使用 Docker：各处使用相同镜像（Image）"]
+        B1["你的机器<br/>Python 3.12 | CUDA 12.4<br/>PyTorch 2.3 | 你的代码"]
+        B2["对方的机器<br/>Python 3.12 | CUDA 12.4<br/>PyTorch 2.3 | 你的代码"]
+        B3["服务器<br/>Python 3.12 | CUDA 12.4<br/>PyTorch 2.3 | 你的代码"]
     end
 ```
 
-### Neden Yapay zeka projelerinin Docker'a çoğu insandan daha fazla ihtiyacı var
+### Neden AI projeleri özellikle Docker'a ihtiyaç duyarlar?
 
-1. **GPU drivers are fragile.**CUDA 12.4 kodu CUDA 11.8'de çalışmıyor. Docker, NVIDIA Container Toolkit aracılığıyla host GPU sürücüsünü paylaşırken, konteyner içindeki CUDA araç kümesini izole eder.
+1. **GPU 驱动容易出兼容性问题。**CUDA 12.4 代码 cannot be running on CUDA 11.8 上.Docker CUDA 工具包隔离在容器内部,同时通过NVIDIA Container Toolkit共享宿主机的GPU 驱动──
 
-2. **Model weights are large.**7B parametre modeli 14 GB'dır. her yeniden inşa ettiğinizde yeniden indirmeyi istemezsiniz. Docker hacmi, barındırıcıdan bir model dizini monte etmenizi sağlar.
+2. **模型权重（Model Weights）很大。**70 milyarlık bir parametre modeli fp16'da 14 GB'yi oluşturuyor.
 
-3. **Multi-service architectures are common.**Gerçek bir AI uygulaması sadece Python metni değil. Bu bir sonuçlama sunucusu, RAG için vektör veritabanı, belki de bir web ön uçudur. Docker Compose bunların hepsini tek bir komutla orkestra eder.
+3. **多服务架构（Multi-service Architecture）很常见。**Gerçek AI  uygulaması sadece bir Python  skript değil, bir sunucu ı düşünerek ı kullanmak için ı kullanmak için ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullanmak ı kullan ı kullan ı kullan ı ı kullan ı ı kullan ı ı kullan ı ı kullan ı ı kullan ı ı kullan ı ı kullan ı ı ı kullan ı ı ı ı kullan ı ı ı ı kullan ı ı ı ı ı ı kullan ı ı ı ı ı ı ı ı kullan ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı ı                                                                                           
 
-### Ana kelime kümesi
+### 关键词汇(Key kelime birikimi)
 
-| Term | What it means |
+| 术语 | 含义 |
 |------|---------------|
-| Image | A read-only template. Your recipe. Built from a Dockerfile. |
-| Container | A running instance of an image. Your kitchen. |
-| Dockerfile | Instructions to build an image. Layer by layer. |
-| Volume | Persistent storage that survives container restarts. |
-| docker-compose | A tool for defining multi-container applications in YAML. |
+| 镜像（Image） | 只读模板，好比菜谱，由 Dockerfile 构建。 |
+| 容器（Container） | 镜像的运行实例，好比厨房。 |
+| Dockerfile | 逐层构建镜像的指令。 |
+| 卷（Volume） | 容器重启后仍保留的持久化存储（Persistent Storage）。 |
+| docker-compose | 使用 YAML 定义多容器应用的工具。 |
 
-### AI'de yaygın konteyner kalıpları
+### AI 中常见的容器模式 (İL'deki ortak konteyner kalıpları)
 
-```
-Dev Container
-  Full toolkit. Editor support. Jupyter. Debugging tools.
-  Used during development and experimentation.
+```text
+开发容器（Dev Container）
+  完整工具包、编辑器支持、Jupyter、调试工具。
+  用于开发和实验。
 
-Training Container
-  Minimal. Just the training script and dependencies.
-  Runs on GPU clusters. No editor, no Jupyter.
+训练容器（Training Container）
+  精简配置，只包含训练脚本和依赖。
+  在 GPU 集群上运行，无编辑器，无 Jupyter。
 
-Inference Container
-  Optimized for serving. Small image. Fast cold start.
-  Runs behind a load balancer in production.
+推理容器（Inference Container）
+  为服务优化，镜像小，冷启动（Cold Start）快。
+  在生产环境中位于负载均衡器（Load Balancer）之后。
 ```
 
 ```figure
 s0-image-layers
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: Docker yükle
+### 第 1 步:安装 Docker(Adım 1: Docker yükle)
 
 ```bash
 # macOS
@@ -92,16 +92,16 @@ sudo usermod -aG docker $USER
 # Log out and back in for group change to take effect
 ```
 
-Kontrol edin:
+验证:
 
 ```bash
 docker --version
 docker run hello-world
 ```
 
-### Adım 2: NVIDIA Kontaner Araç Kütücükünü (NVIDIA GPU ile Linux) yükle
+### 第 2 步: NVIDIA GPU'ları için Linux'a uygun NVIDIA konteyner araç seti yükle
 
-Bu, Docker konteynerlerinin GPU'ya erişmesine izin verir. macOS ve Windows (WSL2) kullanıcıları bunu atlayabilir; Docker Desktop, bu platformlarda GPU'ları farklı şekilde ele alır.
+Bu, Docker'ın 容器'larına GPU'ya erişebilmesine izin verir. MacOS ve Windows'a (WSL2) kullanıcılar bu adımdan geçebilir.
 
 ```bash
 distribution=$(. /etc/os-release;echo $ID$VERSION_ID)
@@ -116,46 +116,46 @@ sudo nvidia-ctk runtime configure --runtime=docker
 sudo systemctl restart docker
 ```
 
-Bir konteyner içindeki GPU erişimini test edin:
+测试容器内能否访问 GPU:
 
 ```bash
 docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi
 ```
 
-GPU bilgilerini görürsen, araç kümesi çalışıyor.
+Eğer GPU'nun bilgisini görüyorsan, araç paketinin normal çalışmasını açıkla.
 
-### Adım 3: Temel resimleri anlayın
+### 第 3 步:理解基础镜像(Adım 3: Temel görüntüleri anlamak)
 
-Doğru taban görüntüsünü seçmek saatlerce debugging tasarruf eder.
+选择正确的基础镜像(Base Image), birkaç saatlik bir deney süresi tasarrufu yapılabilir.
 
-```
+```text
 nvidia/cuda:12.4.1-devel-ubuntu22.04
-  Full CUDA toolkit. Compilers included.
-  Use for: building packages that need nvcc (flash-attn, bitsandbytes)
-  Size: ~4 GB
+  完整 CUDA 工具包，包含编译器。
+  适用于：构建需要 nvcc 的包（flash-attn、bitsandbytes）
+  大小：~4 GB
 
 nvidia/cuda:12.4.1-runtime-ubuntu22.04
-  CUDA runtime only. No compilers.
-  Use for: running pre-built code
-  Size: ~1.5 GB
+  仅含 CUDA 运行时，不含编译器。
+  适用于：运行预先构建的代码
+  大小：~1.5 GB
 
 pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime
-  PyTorch pre-installed on top of CUDA.
-  Use for: skipping the PyTorch install step
-  Size: ~6 GB
+  在 CUDA 基础上预装 PyTorch。
+  适用于：跳过 PyTorch 安装步骤
+  大小：~6 GB
 
 python:3.12-slim
-  No CUDA. CPU only.
-  Use for: inference on CPU, lightweight tools
-  Size: ~150 MB
+  不含 CUDA，仅支持 CPU。
+  适用于：CPU 推理、轻量工具
+  大小：~150 MB
 ```
 
-### Adım 4: AI geliştirme için Dockerfile yaz
+### 第 4 步:编写AI 开发用Dockerfile(Adım 4: AI geliştirme için Dockerfile yazın)
 
-İşte Docker Dosyası.`code/Dockerfile`- İçinden geç:
+Aşağıda `code/Dockerfile`İçinde Dockerfile, ayrılı olarak okuyun:
 
 ```dockerfile
-FROM nvidia/cuda:12.4.1-devel-ubuntu22.04
+FROM --platform=linux/amd64 nvidia/cuda:12.4.1-devel-ubuntu22.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV PYTHONUNBUFFERED=1
@@ -208,15 +208,17 @@ EXPOSE 8888
 CMD ["python"]
 ```
 
-Yap:
+构建镜像:
 
 ```bash
 docker build -t ai-dev -f phases/00-setup-and-tooling/07-docker-for-ai/code/Dockerfile .
 ```
 
-Bu, ilk sefer biraz zaman alır (CUDA taban görüntüsünü indir + PyTorch).
+İlk inşaat biraz zaman gerektirir, çünkü CUDA 基础镜像和 PyTorchı indirmek için.
 
-Çek şunu:
+**macOS / Apple Silicon（M1/M2/M3/M4）：** `FROM`行中 `--platform=linux/amd64`Bu görüntü Mac üzerinde inşa edilebilir. CUDA'nın temel görüntüleri de arm64 versiyonunu sunar.`cu124`Tekerlek sadece x86_64'e doğru.`pip install torch==2.6.0+cu124`Toplantı raporları`No matching distribution found for torch==2.6.0+cu124`❖ sabit platform sonra, x86_64 镜像并通过真实运行: yapı hızı daha yavaş,容器也无法使用GPU(Mac 本身就不支持CUDA) ◦在Mac 上执行下文的 `docker run`命令时, lütfen kaldır `--gpus all` Apple Silicon üzerinde GPU kullanırken, MPS kullanmak için 1. sınıfın uygulanması gerekir.
+
+运行:
 
 ```bash
 docker run --rm -it --gpus all \
@@ -225,7 +227,7 @@ docker run --rm -it --gpus all \
     ai-dev python -c "import torch; print(f'PyTorch {torch.__version__}, CUDA: {torch.cuda.is_available()}')"
 ```
 
-Jupyter' i konteyner içinde çalıştır:
+"Jupyter" için:
 
 ```bash
 docker run --rm -it --gpus all \
@@ -235,9 +237,9 @@ docker run --rm -it --gpus all \
     ai-dev jupyter notebook --ip=0.0.0.0 --port=8888 --no-browser --allow-root
 ```
 
-### Adım 5: Veriler ve modeller için boyut montörleri
+### 第 5 步:为数据和模型挂载卷(Adım 5: Veriler ve modeller için boyut montları)
 
-Bu cihazlar olmadan, 14 GB model yüklemeleriniz konteyner durduğunda kaybolur.
+卷挂载(Volume Mount) AI için 工作至关重要──没有它,下载的14 GB 模型会在容器停止时消失──
 
 ```bash
 # Mount your code
@@ -250,7 +252,7 @@ Bu cihazlar olmadan, 14 GB model yüklemeleriniz konteyner durduğunda kaybolur.
 -v ~/datasets:/data
 ```
 
-Eğitim senaryounuzun içinde, monte edilmiş yoldan yüklen:
+Eğitim kitabında, yükleme yolundan yükleme modeli:
 
 ```python
 from transformers import AutoModel
@@ -258,13 +260,13 @@ from transformers import AutoModel
 model = AutoModel.from_pretrained("/models/llama-7b")
 ```
 
-Modelle sahip dosya sisteminde çalışıyorsun.
+模型保存在宿主机文件系统中── ne kadar konteyner yeniden inşa edildiyse, yeniden yüklenmesi gerekmez──
 
-### Adım 6: Docker Çoklu Hizmetli AI Uygulamaları için Yazı Yap
+### 第 6 步:用 Docker Compose 运行多服务 AI 应用(Adım 6: Docker Multi-servis AI uygulamaları için Compose)
 
-Gerçek RAG uygulaması bir sonuç sunucusu ve vektör veritabanı gerektirir. Docker Compose her ikisini de bir komutla çalışır.
+Gerçek RAG  uygulaması, sunucu ve akım veritabanını düşünmelidir. Docker Composer bir emir ile birlikte çalıştırılabilir.
 
-Bakın .`code/docker-compose.yml`- ...
+参见 `code/docker-compose.yml`- ...
 
 ```yaml
 services:
@@ -301,16 +303,16 @@ volumes:
   qdrant_data:
 ```
 
-Herşeye başla:
+启动所有服务:
 
 ```bash
 cd phases/00-setup-and-tooling/07-docker-for-ai/code
 docker compose up -d
 ```
 
-Şimdi AI geliştirme konteyneriniz vektör veritabanına ulaşabilir .`http://qdrant:6333`Docker Compose otomatik olarak paylaşılan bir ağ oluşturur.
+Şimdi, AI  geliştirme konteynerleri servis adı ile ziyaret edilebilir.`http://qdrant:6333`Docker Compose otomatik olarak paylaşım ağı oluşturur.
 
-AI konteynerinin içinden bağlantıyı test edin:
+AI 容器内部测试连接:
 
 ```python
 from qdrant_client import QdrantClient
@@ -319,19 +321,19 @@ client = QdrantClient(host="qdrant", port=6333)
 print(client.get_collections())
 ```
 
-Her şeyi durdur:
+停止所有服务:
 
 ```bash
 docker compose down
 ```
 
-Ekle`-v`Ayrıca qdrant hacmi silmek için:
+添加 `-v`,同时删除 qdrant 卷:
 
 ```bash
 docker compose down -v
 ```
 
-### Adım 7: AI çalışması için kullanışlı Docker komutları
+### 第 7 步:AI 工作中实用Docker 命令(Adım 7: AI çalışması için yararlı Docker komutları)
 
 ```bash
 # List running containers
@@ -353,32 +355,42 @@ docker cp <container_id>:/workspace/results.csv ./results.csv
 docker logs -f <container_id>
 ```
 
-## Kullan
+## 实际应用(Use It)
 
-Şimdi yeniden üretilebilir bir AI geliştirme ortamınız var.
+Şimdi, senin bir AI geliştirme ortamın var.
 
-- Kullanım`docker compose up`Dev ortamını ve vektör veritabanını birlikte başlatmak için
-- Kodunuzu, modellerinizi ve verilerinizi bir dizi olarak koyun, böylece yeniden inşa etmek arasında hiçbir şey kaybolmaz
-- Bir dersin yeni bir Python paketi gerektiğinde, onu Dockerfile'e ekle ve yeniden oluştur
-- Docker dosyayı takım arkadaşlarınla paylaş.
+- Kullanım`docker compose up`Aynı zamanda geliştirme ve vektör veritabanı başlatıldı
+- Kod, model ve verileri bir tomara yükleyerek yeniden inşa edilmek arasında kayıp içeriği önlemek
+-  ders yeni Python  paketini gerektirir, Dockerfile'e katılır ve yeniden yapılandırılır
+- Takım üyeleriyle Dockerfile paylaşın, böylece tamamen aynı ortamı elde edebilirler.
 
 ### GPU yok mu?
 
-Çıkar `--gpus all`Bu kontaj, CPU'ya dayalı dersler için hala çalışır. PyTorch CUDA'nın yokluğunu algılar ve otomatik olarak CPU'ya geri döner.
+移除 `--gpus all`标志和 NVIDIA 部署配置块,容器 hâlâ CPU tabanlı derslerde kullanılabilir.
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Docker Dosyası oluştur ve çalıştır `python -c "import torch; print(torch.__version__)"`konteyner içinde
-2. Docker-Compose stack ' i başlatın ve Qdrant ' ın AI konteynerinden erişilebildiğini kontrol edin .`http://qdrant:6333/collections`
-3. Ekle`flask`Dockerfile'e, yeniden inşa edin ve port 5000'de basit bir API sunucusu çalıştırın.`-p 5000:5000`
-4. Resim boyutunu ölç`docker images`Bas resimini değiştirmeye çalış .`devel`- ...`runtime`Ve boyutları karşılaştır
+1. Dockerfile oluşturun ve konteyner içinde çalıştırın `python -c "import torch; print(torch.__version__)"`
+2. 启动 docker-compose 服务,验证能否从 AI 容器访问 `http://qdrant:6333/collections`Yukarıdaki Qdrant
+3. - Ben de .`flask`加入 Dockerfile, yeniden yapılandır, 运行一个简单的API服务器──使用`-p 5000:5000`映射端口
+4. Kullanım`docker images`查看镜像大小──尝试将基础镜像从 `devel`换成 `runtime`, तुलना
 
-## Anahtar Terimler
+### 提示(İşaretler)
 
-| Term | What people say | What it actually means |
+**练习 1。**Kullanım dersindeki emirler`docker build -t ai-dev -f phases/00-setup-and-tooling/07-docker-for-ai/code/Dockerfile .`构建镜像,然后在 `docker run --rm ai-dev`İçeri girdi, içeri girdi, Mac'te çıkardı.`--gpus all`◊ Kapaklar basılmalıdır.`2.6.0`Başlangıç:
+
+**练习 2。**- Evet .`code/`Şimdilik`docker compose up -d`, tekrar kullan `docker compose exec ai-dev bash` Giriş`ai-dev`服务终端──在容器内运行 `curl http://qdrant:6333/collections`JSON'u geri gönderirseniz, servise adı 网络上解析成功に表示します.
+
+**练习 3。**Docker dosyası içinde bir satır ekle`RUN pip install flask`, yeniden inşa edilmesi, kullanılmaması`host="0.0.0.0"`启动服务,因为绑定到容器内本机开机的服务无法从主机访问――在本机开机`http://localhost:5000`确认端口映射生效──
+
+**练习 4。**运行  İşlem`docker images ai-dev`并记下 SIZE 列数值──将 `FROM`Çıkışlar`devel`改为 `runtime`, yeni etiketle yeniden inşa edilmiştir ve iki görüntü ile karşılaştırıldığında, çalıştırma zamanı 镜省去了编译器和头文件──
+
+## 关键术语(Key Terms)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Container | "Lightweight VM" | An isolated process using the host kernel, with its own filesystem and network |
-| Image layer | "Cached step" | Each Dockerfile instruction creates a layer. Unchanged layers are cached, so rebuilds are fast. |
-| NVIDIA Container Toolkit | "GPU in Docker" | A runtime hook that exposes host GPUs to containers via `--gpus` flag |
-| Volume mount | "Shared folder" | A directory on the host mapped into the container. Changes persist after the container stops. |
-| Base image | "Starting point" | The `FROM` image your Dockerfile builds on top of. Determines what is pre-installed. |
+| 容器（Container） | “轻量虚拟机” | 使用宿主内核的隔离进程，拥有自己的文件系统和网络 |
+| 镜像层（Image Layer） | “缓存步骤” | 每条 Dockerfile 指令都会创建一层。未变化的层会被缓存，因此重建很快。 |
+| NVIDIA Container Toolkit | “Docker 中的 GPU” | 通过 `--gpus` 标志将宿主 GPU 暴露给容器的运行时钩子（Runtime Hook） |
+| 卷挂载（Volume Mount） | “共享文件夹” | 映射到容器中的宿主目录。容器停止后，修改仍会保留。 |
+| 基础镜像（Base Image） | “起点” | Dockerfile 构建所基于的 `FROM` 镜像，决定了预装内容。 |

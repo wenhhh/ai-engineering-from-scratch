@@ -1,62 +1,62 @@
-# API & Anahtarları
+# API & Key (API & Key)
 
-> Her AI API aynı şekilde çalışır: bir istek gönderin, bir cevap alın. Detaylar değişir, desen değişmez.
+> Tüm AI API'lerinin çalışma biçimi aynı: İletişim, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik, İstelik.
 
 **Type:** Build
 **Languages:** Python, TypeScript
-**Prerequisites:** Phase 0, Lesson 01
-**Time:** ~30 minutes
+**Prerequisites:** 阶段 0，第 01 课
+**Time:** ~30 分钟
 
-## Öğrenme Hedefleri
+## 学习目标(Eğitim hedefleri)
 
-- API anahtarlarını çevre değişkenlerini kullanarak güvenli bir şekilde saklayın ve `.env`dosyalar
-- Hem Anthropic Python SDK hem de ham HTTP kullanarak LLM API çağrısı yapın
-- Çözümleme için SDK tabanlı ve ham HTTP sorgu / yanıt biçimlerini karşılaştır
-- Doğrulama ve oran sınırları dahil olmak üzere yaygın API hatalarını tanımlamak ve ele almak
+- Use环境变量 (Mühendet Değişken)`.env`文件安全地存储 API 密钥(API Anahtar)
+- 分别使用 Antropic Python SDK 和原始 HTTP 调用大语言模型(Large Language Model,LLM) API
+- SDK'yi orijinal HTTP'nin istekleri  Response biçimi ile karşılaştırın, yardımcı düzenleme
+- 识别并处理身份验证(Autentification) 速度限制(Rate Limit)等常见API 错误
 
-## Sorun
+## 问题(Problem)
 
-11. aşamaldan başlayarak LLM API'lerini (Anthropic, OpenAI, Google) arayacaksınız. 13-16 aşamalda bu API'leri döngülerde kullanan ajanlar inşa edeceksiniz. API anahtarlarının nasıl çalıştığını, onları nasıl güvenli bir şekilde saklayacağını ve ilk API çağrınızı nasıl yapacağını bilmeniz gerekir.
+Sınıf 1316'da, bu API'lerin akıllı organlarını kullanarak bir döngü oluşturursunuz.
 
-## Anlaşım
+## 概念(Konsep)
 
 ```mermaid
 sequenceDiagram
-    participant C as Your Code
-    participant S as API Server
-    C->>S: HTTP Request (with API key)
-    S->>C: HTTP Response (JSON)
+    participant C as 你的代码（Your Code）
+    participant S as API 服务器（API Server）
+    C->>S: HTTP 请求（Request，携带 API 密钥）
+    S->>C: HTTP 响应（Response，JSON）
 ```
 
-Her API çağrısı:
-1. Bir son nokta (URL)
-2. API anahtarı (titsinatif)
-3. Bir talep kurumu (ne istediğinizi)
-4. Bir yanıt vücudu (neyi geri alırsınız)
+Her API 调用都包含:
+1. 端点(Son nokta,URL)
+2. API 密钥(kişifliği doğrulama için)
+3. Lütfen, lütfen, lütfen, lütfen.
+4. 响应体(Response Body, geriye geri dönüp içeriğinize)
 
 ```figure
 s0-secret-inject
 ```
 
-## Yapın
+## 动手实现(Build It)
 
-### Adım 1: API anahtarlarını güvenli bir şekilde saklayın
+### 第 1 步:安全存储 API 密钥(Adım 1: API anahtarlarını güvenli bir şekilde saklayın)
 
-Kodu asla API anahtarlarına sokmayın.
+绝对不要把API 密钥写入代码――应使用环境变量――
 
 ```bash
 export ANTHROPIC_API_KEY="sk-ant-..."
 export OPENAI_API_KEY="sk-..."
 ```
 
-Ya da bir `.env`dosya (ekle `.gitignore`):
+Ayrıca kullanabilirim.`.env`文件(将其加入 `.gitignore`):
 
-```
+```text
 ANTHROPIC_API_KEY=sk-ant-...
 OPENAI_API_KEY=sk-...
 ```
 
-### Adım 2: İlk API çağrısı (Python)
+### 第 2 步:第一次 API 调用,Python(Adım 2: İlk API çağrısı (Python))
 
 ```python
 import os
@@ -76,9 +76,9 @@ response = client.messages.create(
 print(response.content[0].text)
 ```
 
-`LLM_MODEL`Diğer sağlayıcılar (OpenAI, Google ve diğerleri) bir anahtarın ve bir model kimliğinin aynı örneğini izler, ancak her birinin kendi SDK, son noktası ve talep / yanıt şeması vardır.
+`LLM_MODEL`Antropik Model ID'yi seçmek için, default değeri Sonet 别名――其他供应商 (OpenAI、Google等) da anahtarı ve model ID'si biçimini kullanıyor, ancak her biri farklı SDK、端点以及请求和响应结构 (Schema) 〜
 
-### Adım 3: İlk API çağrısı (TypeScript)
+### 第 3 步:第一次 API 调用,TypeScript(Adım 3: İlk API çağrısı (TypeScript))
 
 ```typescript
 import Anthropic from "@anthropic-ai/sdk";
@@ -96,7 +96,7 @@ const response = await client.messages.create({
 console.log(response.content[0].text);
 ```
 
-### Adım 4: Raw HTTP (SDK yok)
+### 第 4 步:原始 HTTP,不使用SDK(Adım 4: Raw HTTP (no SDK))
 
 ```python
 import os
@@ -121,36 +121,44 @@ with urllib.request.urlopen(req) as resp:
     print(result["content"][0]["text"])
 ```
 
-Bu SDK'lerin kapuk altında yaptıkları şey. Çöm HTTP çağrısını anlamak debugging yaparken yardımcı olur.
+Bu SDK'nin alt katındaki iş.
 
-## Kullan
+## 实际应用(Use It)
 
-Bu ders için:
+Bu ders kullanımı durumu:
 
-| API | When you need it | Free tier |
+| API | 何时需要 | 免费额度 |
 |-----|-----------------|-----------|
-| Anthropic (Claude) | Phases 11-16 (agents, tools) | $5 credit on signup |
-| OpenAI | Phase 11 (comparison) | $5 credit on signup |
-| Hugging Face | Phases 4-10 (models, datasets) | Free |
+| Anthropic (Claude) | 阶段 11–16（智能体、工具） | 注册赠送 $5 额度 |
+| OpenAI | 阶段 11（对比） | 注册赠送 $5 额度 |
+| Hugging Face | 阶段 4–10（模型、数据集） | 免费 |
 
-Hepsine şimdi ihtiyacın yok, dersin gerekince ayarla.
+Şimdi tüm yapılandırma gerekmiyor.
 
-## Gönder
+## 交付成果(Gemiş Yap)
 
-Bu ders şunları ortaya çıkarır:
-- `outputs/prompt-api-troubleshooter.md`- yaygın API hatalarını teşhis etmek
+本课产 出:
+- `outputs/prompt-api-troubleshooter.md`: Diagnosis常见 API 错误
 
-## Egzersizler
+## 练习(Eğitimler)
 
-1. Bir Anthropic API anahtarı al ve ilk API çağrını yap
-2. Çöm HTTP sürümünü deneyin ve yanıt biçimini SDK sürümüne karşılaştırın
-3. Kasten yanlış bir API anahtarı kullanın ve hata mesajını okuyun
+1. 获取 Anthropic API 密钥,完成第一次 API 调用
+2. 尝试原始 HTTP 版本,并将响应格式与SDK 版本对比
+3. Yapılan hataları anlamak için yanlış bir API anahtarı kullanmak
 
-## Anahtar Terimler
+### 提示(İşaretler)
 
-| Term | What people say | What it actually means |
+**练习 1。**Bu ders gösterdiği yöntemle bir anahtar oluşturun.`ANTHROPIC_API_KEY`Sonra da yürüyüşe çıkardık .`code/first_api_call.py`◊ Eğer bir yazı yazılırsa, bir model yazdırırırsa, bir rapor yok, bir başarı ilan eder.
+
+**练习 2。** `code/first_api_call.py`Ortadaki iki işlevi sadece metin içeriği ve kelime sayısını yazdırırmaktadır.`call_with_sdk()`İçeri ekle`print(response)`, `call_raw_http()`İçeri ekle`print(result)`, sonra çalıştırmak için tamamı cevapları kontrol et.`content`- Evet.`usage`和 `stop_reason`SDK'de sadece onları nesne özelliklerine yerleştirmek için kullanılır.
+
+**练习 3。**Sadece şu anda biten bir şey.`ANTHROPIC_API_KEY`设为伪值,然后再运行脚本──输出中找到 HTTP 状态码和错误类型;鉴权失败会返回 401 状态码──
+
+## 关键术语(Key Terms)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| API key | "Password for the API" | A unique string that identifies your account and authorizes requests |
-| Rate limit | "They're throttling me" | Maximum requests per minute/hour to prevent abuse and ensure fair usage |
-| Token | "A word" (in API context) | A billing unit: input and output tokens are counted and charged separately |
-| Streaming | "Real-time responses" | Getting the response word by word instead of waiting for the full response |
+| API 密钥（API Key） | “API 的密码” | 标识你的账户并授权请求的唯一字符串 |
+| 速率限制（Rate Limit） | “他们在限流” | 每分钟或每小时允许的最大请求数，用于防止滥用并保证公平使用 |
+| 词元（Token） | “一个单词”（在 API 语境中） | 一种计费单位：输入词元和输出词元分别统计、分别收费 |
+| 流式传输（Streaming） | “实时响应” | 逐字接收响应，而不是等待完整响应生成后再接收 |
