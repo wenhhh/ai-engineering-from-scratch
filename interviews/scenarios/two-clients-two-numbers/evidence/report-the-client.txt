@@ -1,8 +1,8 @@
-title: how the SGLang manual reads the same table
+title: SGLang 手册如何解读同一张表
 source: manuals/sglang-101/sections/5-1-sglang-benchmark-serving.md
 lines: 353-358
 lang: text
-note: Read the last sentence.
+note: 阅读最后一句。
 ---
 - Our client read a median TTFT 3 to 10 percent higher than `vllm bench serve`. At 16 and 64 users, it read an output throughput 2 to 8 percent lower. At one user, one of its rounds read a higher throughput than every other round, so we give no throughput gap there.
 - The Python and the Rust versions of `vllm bench serve` agreed within the noise.

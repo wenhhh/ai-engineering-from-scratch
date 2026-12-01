@@ -1,7 +1,7 @@
-title: the three requests as the receiver on the host saw them
+title: 宿主机接收端日志记录下的三个请求
 source: manuals/docker-sandboxes-101/capture/out/10-receiver.log
 lang: text
-note: Read the Authorization and X-Demo values, and the Host line.
+note: 查看 Authorization 和 X-Demo 的值，以及 Host 行。
 ---
 GET /from-variable HTTP/1.1
 Host: localhost:18080

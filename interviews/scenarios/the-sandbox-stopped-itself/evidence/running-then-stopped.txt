@@ -1,8 +1,8 @@
-title: sbx ls before and after the last session closed
+title: 最后一个会话关闭前后的 sbx ls 输出
 source: manuals/docker-sandboxes-101/capture/out/04-auto-stop.txt
 lines: 1-9
 lang: console
-note: The sandbox is still listed, with a new status.
+note: 沙箱依然列在表中，只是状态变了。
 ---
 $ sbx ls
 SANDBOX     AGENT   STATUS    PORTS   WORKSPACE

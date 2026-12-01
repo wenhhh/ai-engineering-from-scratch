@@ -1,8 +1,8 @@
-title: the same probe on the L4, default server against the deterministic flag
+title: L4 上默认服务器与开启确定性开关的同一探针对比
 source: manuals/sglang-101/capture/gpu/out-l4/livecheck-2026-10-23.txt
 lines: 7-18
 lang: text
-note: Read the pattern of the default row letter by letter, then the backend that the flag chose on this GPU.
+note: 逐字母阅读默认行的输出模式，再看该开关在这张 GPU 上选中的后端。
 ---
 Probe: one prompt 5 times alone, then 5 times in a batch of 16, temperature 0.
 

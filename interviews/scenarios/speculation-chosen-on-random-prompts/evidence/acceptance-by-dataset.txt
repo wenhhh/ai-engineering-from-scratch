@@ -1,8 +1,8 @@
-title: mean acceptance length at 8 users, by dataset
+title: 8 并发下按数据集统计的平均接受长度
 source: manuals/sglang-101/capture/gpu/out-l4/spec-real-prompts.txt
 lines: 13-17
 lang: text
-note: Read the ShareGPT row against the GSM8K row for each method.
+note: 针对每种方法，将 ShareGPT 行与 GSM8K 行进行对比。
 ---
 mean acceptance length at 8 users: EAGLE3 / NGRAM
 random     2.48 to 2.78 / 1.50 to 1.57

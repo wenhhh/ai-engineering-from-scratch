@@ -1,8 +1,8 @@
-title: where the flag value came from, and the one pair that both sides accept
+title: 该参数值的来历，以及两侧都接受的唯一组合
 source: manuals/sglang-101/sections/7-2-sglang-as-an-rl-rollout-engine.md
 lines: 211-213
 lang: text
-note: The first paragraph explains why the name reached the trainer unchanged.
+note: 第一段解释了为什么这个名称会原封不动传到训练器。
 ---
 The flag value came from the wrong example. In the FSDP actor, the SGLang Triton attention bridge turns on only when `torch.version.hip` is set, which means AMD GPUs {{code}}. On an NVIDIA GPU the value goes straight to transformers, which has no attention named `triton`.
 

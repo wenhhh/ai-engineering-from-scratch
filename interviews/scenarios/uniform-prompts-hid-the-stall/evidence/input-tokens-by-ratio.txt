@@ -1,7 +1,7 @@
-title: total input tokens sent at each ratio, seed 1
+title: 种子 1 下各长度比例发送的总输入词元数
 source: manuals/sglang-101/capture/gpu/out-l4/waves-default-input-tokens.txt
 lang: text
-note: Mixed lengths send fewer tokens than fixed lengths.
+note: 混合长度发送的词元数少于固定长度。
 ---
 ratio 1.0, seed 1: Total input tokens: 32768 
 ratio 0.5, seed 1: Total input tokens: 24504 

@@ -1,6 +1,6 @@
 ---
 id: two-clients-two-numbers
-title: Two clients, two numbers, one server
+title: 一台服务器，两个客户端，两组数字
 card: scenarios
 kind: incident
 level: 3
@@ -26,55 +26,55 @@ source:
 
 ## Situation
 
-Two engineers evaluate one vLLM server that serves `Qwen/Qwen3-0.6B` on a shared L4, for a report that decides whether the team keeps the engine. The first uses the SGLang benchmark client at temperature 0.7, the temperature of the product, and files a median wait of 1,212 ms for the first token at 16 users and 331 output tokens each second at 64 users. The second uses `vllm bench serve` at temperature 0 and files 1,027 ms and 379 output tokens each second on that server.
+两名工程师在共享 L4 上评估同一台部署了 `Qwen/Qwen3-0.6B` 的 vLLM 服务器，报告结果将决定团队是否保留该引擎。第一位工程师使用 SGLang 压测客户端，并将温度设为产品实际使用的 0.7，测得 16 并发下首词元等待中位数为 1,212 ms，64 并发下每秒输出 331 个词元。第二位工程师使用 `vllm bench serve`，温度设为 0，在同一台服务器上测得 1,027 ms 和每秒 379 个输出词元。
 
-The first engineer concludes that the server regressed between the two sessions and asks for a rollback of the last image. The second says the first client is broken. A third teammate ran all three clients, the SGLang client and the two versions of the vLLM client, against one server in interleaved rounds, and hands you the output.
+第一位工程师据此认为服务器在两次测试之间发生了性能回退，要求回滚上一个镜像；第二位则认为第一个客户端本身有缺陷。第三位队友随后在同一台服务器上按交替轮次跑完了全部三个客户端（SGLang 客户端与两个版本的 vLLM 客户端），并把输出交给了你。
 
 ## Evidence
 
-- [one server, three clients, and the rules of the run](evidence/one-server-three-clients.txt)
-- [median TTFT in ms from three clients at two temperatures](evidence/first-token-by-client.txt)
-- [output tokens per second from three clients](evidence/throughput-by-client.txt)
-- [the four findings written under the tables](evidence/what-the-run-showed.txt)
-- [how the SGLang manual reads the same table](evidence/report-the-client.txt)
-- [the four mistakes that make two runs disagree](evidence/the-four-mistakes.txt)
+- [一台服务器、三个客户端以及本轮运行的规则](evidence/one-server-three-clients.txt)
+- [两种温度下三个客户端测得的 TTFT 中位数（单位 ms）](evidence/first-token-by-client.txt)
+- [三个客户端测得的每秒输出词元数](evidence/throughput-by-client.txt)
+- [表格下方写出的四条结论](evidence/what-the-run-showed.txt)
+- [SGLang 手册如何解读同一张表](evidence/report-the-client.txt)
+- [导致两次运行结果不一致的四个常见失误](evidence/the-four-mistakes.txt)
 
 ## Questions
 
-1. Before you read any table, list what differed between the two filings besides the server.
-2. Which cells of the TTFT table isolate the client, and what is the size of the client effect?
-3. Which cells isolate the temperature, and which metric does temperature move most?
-4. Why does one round at one user not count against the throughput finding?
-5. The two clients send different prompts. Why is that a confound here and not a cause?
-6. Write the benchmark rule that would have prevented this dispute, in four lines.
+1. 在看任何数据表之前，先列出这两份报告除了服务器之外还有哪些地方不同。
+2. TTFT 表中哪些单元格隔离出了客户端本身的差异，客户端效应的幅度有多大？
+3. 哪些单元格隔离出了温度的影响，温度对哪项指标的改变最大？
+4. 为什么 1 并发下某一轮的异常数字不能推翻关于吞吐量的结论？
+5. 两个客户端发送的提示词并不相同。为什么在这里这构成了一个混淆因素（Confound），而不是已经坐实的因果？
+6. 用四行条文写出一套本可以避免这场争论的基准测试规范。
 
 ## Walkthrough
 
-1. **List the variables first.** The two filings differ in the client, the dataset the client draws from, the temperature and the session, and so in the clock and the cache state. The server is the one thing they share. A disagreement of this size has four candidate causes before the server is one of them.
-2. **Read the setup.** The third teammate's run holds four of those variables fixed. One server. The clock sat between 420 and 495 MHz for every run, throttled but steady, so the clock cannot separate the clients. The prefix cache was flushed before every run. Two rounds, interleaved by client, so drift over the session hits every client alike. Every run sent 512 tokens in and 128 out with seed 1 and ignored the end token.
-3. **Isolate the client in the TTFT table.** Compare cells at the same temperature across the columns. At one user and temperature 0, the SGLang client read 154 and 164 ms, `vllm bench` 149 and 150, and its Rust version 144 and 144. At 16 users: 1,077 and 1,045 against 1,033 and 1,027. At 64 users: 1,688 and 1,838 against 1,624 and 1,667. The SGLang client reads a higher first token in every cell. The two vLLM clients agree with each other within the noise, which puts the noise floor at a few milliseconds at one user and tens at 64.
-4. **Isolate the temperature.** Compare rows at the same client. For the SGLang client at 16 users, temperature 0.7 read 1,212 and 1,089 ms against 1,077 and 1,045 at 0. The notes under the tables give the metric that temperature moves most: the median TPOT was about 10 to 13 percent higher at one user, 34 ms against 30, and 3 to 6 percent higher at 16 and 64 users. Throughput was 3 to 10 percent lower. Sampling costs the server a kernel per token, and the client pays nothing for it, so the server is slower at 0.7 by that much on this card.
-5. **Read the throughput table with its outlier.** At 16 users the SGLang client read 218 and 216 tokens per second against 222 and 222. At 64 users, 359 and 348 against 379 and 377. At one user, one SGLang round read 39.9 against about 32 for every other round. One round out of two cannot stand as a finding, so the notes give no throughput gap at one user. The gap at 16 and 64 users is 2 to 8 percent, and the TTFT gap is 3 to 10 percent.
-6. **Name the confound.** The SGLang client drew its prompts from `random-ids`, and `vllm bench` from `random`. The two clients therefore sent different token sets, and part of a gap of a few percent can be the prompts, not the client code. The run cannot split those two, so it reports the combined client effect and names the confound. A cause would need the same prompts through both clients.
-7. **Put the two filings together.** The first filing is the SGLang client at 0.7. The second is `vllm bench` at 0. The gap between them is the client effect plus the temperature effect, measured on different days with no shared clock record. Nothing in it points at the image.
+1. **先盘点变量。** 两份最初报告在压测客户端、客户端抽取的数据集、采样温度以及测试时段上都不相同，进而连 GPU 时钟和缓存状态也一并不同。服务器反而是唯一共用的东西。出现这么大差异时，在怀疑服务器之前就有四个候选原因。
+2. **查看受控实验设计。** 第三位队友的运行固定了其中四个变量：同一台服务器；全程 GPU 频率虽处于降频状态但稳定在 420 到 495 MHz 之间，因此频率无法区分客户端；每次运行前都清空前缀缓存；共跑两轮且各客户端交替执行，使时段内的漂移均等作用于每个客户端。每次运行均发送 512 个输入词元和 128 个输出词元，固定种子 1，且忽略结束词元。
+3. **在 TTFT 表中隔离客户端差异。** 横向比较同一温度下的各列。在 1 并发、温度 0 时，SGLang 客户端测得 154 和 164 ms，`vllm bench` 为 149 和 150，其 Rust 版本为 144 和 144。在 16 并发下为 1,077 和 1,045 对比 1,033 和 1,027。在 64 并发下为 1,688 和 1,838 对比 1,624 和 1,667。SGLang 客户端在每个单元格测得的首词元延迟都偏高。两个 vLLM 客户端之间只在噪声范围内一致，由此也可看出噪声本底在 1 并发下为几毫秒，在 64 并发下为几十毫秒。
+4. **隔离温度影响。** 纵向比较同一客户端的不同温度行。对于 16 并发下的 SGLang 客户端，温度 0.7 测得 1,212 和 1,089 ms，对比温度 0 的 1,077 和 1,045 ms。表格下方的注释指出了受温度影响最大的指标：1 并发下 TPOT 中位数高出约 10% 到 13%（34 ms 对比 30 ms），16 和 64 并发下高出 3% 到 6%，总体吞吐低了 3% 到 10%。采样让服务端每生成一个词元都要多执行一次核函数，客户端自身并不承担这笔开销，因此在这张卡上温度 0.7 让服务端慢出了这么多。
+5. **带着离群值读吞吐量表。** 在 16 并发下，SGLang 客户端测得每秒 218 和 216 个词元，对比 222 和 222；64 并发下为 359 和 348 对比 379 和 377。1 并发下，SGLang 的某一轮读出 39.9，而其他所有轮次都在 32 左右。两轮里冒出的一轮不能成立为结论，因此注释没有给 1 并发给出吞吐差距。16 和 64 并发下的吞吐差距为 2% 到 8%，TTFT 差距为 3% 到 10%。
+6. **指明混淆因素。** SGLang 客户端从 `random-ids` 生成提示词，而 `vllm bench` 从 `random` 生成。两个客户端发出的是不同的词元序列，因此那几个百分点的差距中有一部分可能源于提示词本身，而非客户端代码。这次测试无法把两者拆开，所以只能报告合并后的客户端效应并如实标出这个混淆因素。要坐实客户端代码的因果效应，必须让两个客户端发送完全相同的提示词。
+7. **还原最初的两份报告。** 第一份报告是 SGLang 客户端跑在温度 0.7，第二份是 `vllm bench` 跑在温度 0。两者之间的差距是客户端效应加上温度效应，而且是在不同日期、没有共享时钟记录的条件下测出来的。里面没有任何线索指向镜像问题。
 
 ## Resolution
 
-No regression and no broken client. The two reports measured two methods. On this server, the SGLang client reads a median TTFT 3 to 10 percent higher and an output 2 to 8 percent lower than `vllm bench serve` at 16 and 64 users, with a prompt confound inside that gap, and temperature 0.7 adds 10 to 13 percent to the time per token at one user against temperature 0. The two vLLM clients agreed within noise, which is the size of a real difference on this card.
+服务没有回退，客户端也没有坏。两份报告其实是在用两套不同的测量方法。在这台服务器上，16 和 64 并发下 SGLang 客户端测得的 TTFT 中位数比 `vllm bench serve` 高出 3% 到 10%、输出吞吐低出 2% 到 8%（其中混有提示词差异的混淆效应），而 1 并发下温度 0.7 相比温度 0 又会给每词元耗时增加 10% 到 13%。两个 vLLM 客户端在噪声范围内保持一致，正好标定了在这张卡上多大的差异才算真实差异。
 
-The rollback is cancelled. The team's rule has four lines: one client, one dataset and one temperature, written next to every number; interleaved rounds, at least two; a cache flush before each run; and the SM clock recorded, because the only reason this comparison held is that the clock stayed at 420 to 495 MHz throughout. A future report that uses a different client or temperature is a new baseline, not a comparison.
+镜像回滚被取消。团队的基准测试规范定为四条：每组数字旁必须写明同一客户端、同一数据集与同一温度；至少交替运行两轮；每次运行前清空前缀缓存；全程记录 SM 时钟频率（本轮对比之所以有效，全靠频率始终稳在 420 到 495 MHz 之间）。日后任何换用不同客户端或温度的报告都只能算作新基线，不能用来横向对比。
 
 ## Wrong turns
 
-- "The server regressed, roll back the image." The two filings changed the client and the temperature at the same time, in different sessions. The controlled run shows that those two alone account for a gap of this size.
-- "The SGLang client is broken, because it reads a slower server." Both vLLM clients also read a slower server at 0.7 than at 0, and the SGLang client's offset is 3 to 10 percent with a prompt confound inside it. A client that reads a few percent higher is a different ruler, not a wrong one.
-- "Average the two filings." They measure different things. A mean of a run at 0.7 and a run at 0 is a number for a temperature nobody serves.
-- "Run at one user, where the numbers are tightest." At one user one SGLang round read 39.9 tokens per second against about 32 for every other round. Small loads are not immune to outliers, and a single outlier flips a two-round cell.
+- "服务器性能回退了，回滚镜像。" 最初的两份报告在不同时段同时改变了客户端和温度。受控实验证明仅这两个因素就足以解释这么大的差距。
+- "SGLang 客户端坏了，因为它测出来的服务器更慢。" 两个 vLLM 客户端在 0.7 下也同样测出比 0 更慢，而 SGLang 客户端的偏移量是包含提示词混淆在内的 3% 到 10%。读数偏高几个百分点的尺子只是另一把尺子，不是一把坏掉的尺子。
+- "把两份报告取个平均值。" 它们测的根本不是同一件事。把 0.7 和 0 跑出来的结果求平均，得到的是一个线上根本不存在的温度下的数字。
+- "只在 1 并发下跑，那里的数字最稳定。" 1 并发下 SGLang 的某一轮读到了 39.9 词元每秒，其余轮次则都在 32 左右。低负载并不能免疫离群值，单个离群值就会把只有两轮的单元格彻底带偏。
 
 ## Generalize
 
-A benchmark number is a property of the whole method, not of the server. Two numbers are comparable only when every part of the method that is not the thing under test stays fixed: the client, the dataset, the sampling settings, the cache state, the clock and the order of the runs. When two reports disagree, list what differed before you blame the system, and measure the size of each difference with a run that changes one thing at a time.
+基准测试数字是整个测量方法的产物，而不是服务器单独的属性。只有当待测对象之外的所有方法要素全部固定（包括客户端、数据集、采样参数、缓存状态、时钟频率和运行顺序）时，两组数字才具有可比性。当两份报告打架时，先列出方法上哪里不同再去怪系统，并用每次只改一个变量的对照运行来量出每项差异的大小。
 
 ## Taught in
 
-The vLLM manual compares the three clients in [the benchmark page](../../../manuals/vllm-101/sections/5-1-benchmark-your-server-in-15-minutes.md#use-the-vllm-client), the SGLang manual reads the same table in [its benchmark page](../../../manuals/sglang-101/sections/5-1-sglang-benchmark-serving.md#compare-two-clients-on-one-server), and [the load testing lesson](../../../phases/17-infrastructure-and-production/22-load-testing-llm-apis/docs/en.md) explains why the harness changes the number.
+vLLM 手册在[基准测试页](../../../manuals/vllm-101/sections/5-1-benchmark-your-server-in-15-minutes.md#use-the-vllm-client)对比了三个客户端，SGLang 手册也在其[基准测试页](../../../manuals/sglang-101/sections/5-1-sglang-benchmark-serving.md#compare-two-clients-on-one-server)解读了同一张表，而 [LLM API 负载测试课程](../../../phases/17-infrastructure-and-production/22-load-testing-llm-apis/docs/en.md)则解释了为什么测试框架本身会改变测量数字。

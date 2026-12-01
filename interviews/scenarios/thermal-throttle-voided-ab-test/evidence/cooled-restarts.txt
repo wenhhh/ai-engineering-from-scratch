@@ -1,8 +1,8 @@
-title: the start of each run in the repeated sweep, with the wait before it
+title: 复测扫描中每次运行的启动温度与前置冷却等待
 source: manuals/sglang-101/capture/gpu/out-l4/graphs-sameday-starts.log
 lines: 1-42
 lang: text
-note: All 42 starts were at 72 C, after a wait that differs each time.
+note: 全部 42 次启动均在 72 C 下开始，每次启动前的等待时长各不相同。
 ---
 [graphs-on-b] c1-s1 start 72 C after 161 s
 [graphs-on-b] c2-s1 start 72 C after 262 s

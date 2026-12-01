@@ -1,8 +1,8 @@
-title: the two custom lines of the environment inside m101-secret
+title: m101-secret 沙箱内部环境中的两行自定义配置
 source: manuals/docker-sandboxes-101/capture/out/10-env-sentinel.txt
 lines: 4-5
 lang: console
-note: The value of M101_RECV_KEY is the only one that is not the word proxy-managed.
+note: M101_RECV_KEY 的值是唯一不是 proxy-managed 这个词的条目。
 ---
 M101_RECV_KEY=sbx-cs-<rand>
 MCP_SENTINEL_TOKEN_NAME=proxy-managed

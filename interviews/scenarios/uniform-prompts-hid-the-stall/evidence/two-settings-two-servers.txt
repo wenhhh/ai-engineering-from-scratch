@@ -1,8 +1,8 @@
-title: the caveats of the ratio test and the rule for using it
+title: 长度比例测试的注意事项及适用规范
 source: manuals/sglang-101/sections/5-1-sglang-benchmark-serving.md
 lines: 247-255
 lang: text
-note: The last paragraph says which ratio to use for what.
+note: 最后一段说明哪种长度比例各自适用于什么测试目的。
 ---
 **We measured** a first token 6.9 times slower with fixed lengths on BF16, and 11.8 times slower on FP8. The FP8 runs at the two ratios had median clocks of 1,185 and 2,040 MHz. So part of the FP8 factor is the clock. Mixed lengths sent fewer tokens. In seed 1 they sent 17,870 input tokens at a ratio of 0.0, against 32,768 at 1.0. So part of the gap is less work.
 

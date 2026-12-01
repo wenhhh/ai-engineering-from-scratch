@@ -1,8 +1,8 @@
-title: every A2A error with its code in each binding
+title: 每一种 A2A 错误及其在各绑定协议中的错误码对照表
 source: manuals/a2a-101/sections/r-4-errors.md
 lines: 7-24
 lang: text
-note: Count how many rows share HTTP 400, and which rows have no HTTP status at all.
+note: 数一数有多少行共用 HTTP 400，以及哪几行完全没有 HTTP 状态码。
 ---
 | Error | JSON-RPC | HTTP | gRPC |
 |---|---|---|---|

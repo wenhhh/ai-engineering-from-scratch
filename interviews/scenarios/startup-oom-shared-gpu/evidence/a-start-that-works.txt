@@ -1,8 +1,8 @@
-title: a start on the same shared GPU that reached the pool line
+title: 同一张共享 GPU 上成功打印出缓存池日志行的一次启动
 source: manuals/vllm-101/capture/gpu/out-l4/livecheck-2026-10-22.txt
 lines: 6-13
 lang: text
-note: Read the memory fraction in the first line, then the two memory lines near the end.
+note: 先看第一行中的显存比例，再看末尾附近的两条显存日志。
 ---
 == c01 startup lines
 (APIServer pid=2812801) INFO 10-22 21:24:23 [api_utils.py:286] non-default args: {'model_tag': 'Qwen/Qwen3-0.6B', 'port': 8010, 'reasoning_parser': 'qwen3', 'gpu_memory_utilization': 0.5}

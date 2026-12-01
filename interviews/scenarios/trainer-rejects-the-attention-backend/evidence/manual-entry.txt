@@ -1,8 +1,8 @@
-title: the troubleshooting entry for this error
+title: 该报错对应的排障条目
 source: manuals/miles-101/sections/7-1-troubleshoot-by-symptom.md
 lines: 41-45
 lang: text
-note: Cause, check and fix in three lines.
+note: 三行概括原因、检查方式与修复办法。
 ---
 ## The trainer rejects the attention implementation
 

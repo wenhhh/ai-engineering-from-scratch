@@ -1,8 +1,8 @@
-title: output tokens per second at 32 users, by dataset and method
+title: 32 并发下按数据集与方法统计的每秒输出词元数
 source: manuals/sglang-101/capture/gpu/out-l4/spec-real-prompts.txt
 lines: 19-23
 lang: text
-note: Find the two rows where EAGLE3 gives less output than the default.
+note: 找出 EAGLE3 输出低于默认模式的那两行。
 ---
 output tok/s at 32 users: default / EAGLE3 / NGRAM
 random     250 to 254 / 239 to 242 / 236 to 250

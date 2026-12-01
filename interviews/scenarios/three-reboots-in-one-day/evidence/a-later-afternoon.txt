@@ -1,8 +1,8 @@
-title: the guard four days later
+title: 四天后的守护脚本运行情况
 source: manuals/miles-101/capture/gpu/out-gb10/thermostat.log
 lines: 2010-2014
 lang: text
-note: Pause at 84 or 85 C, resume at 72 or 73 C after 45 s, over and over.
+note: 反复在 84 或 85 C 暂停，并在 45 s 后于 72 或 73 C 恢复。
 ---
 2026-10-22T15:49:33Z resume at 72C after 45 s
 2026-10-22T15:50:14Z pause at 85C

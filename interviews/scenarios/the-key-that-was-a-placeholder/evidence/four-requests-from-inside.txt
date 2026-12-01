@@ -1,7 +1,7 @@
-title: four requests from the sandbox that carry the placeholder
+title: 从沙箱内部发出的四个携带占位符的请求
 source: manuals/docker-sandboxes-101/capture/out/10-swap-curl.txt
 lang: console
-note: Three go to the bound host and one to another name; read the status code of each.
+note: 三个发往已绑定主机，一个发往另一个主机名；分别查看各自的状态码。
 ---
 $ sbx exec m101-secret sh -c 'curl -sS --max-time 10 -H "Authorization: Bearer $M101_RECV_KEY" -H "X-Demo: $M101_RECV_KEY" -o /dev/null -w '"'"'%{http_code}\n'"'"' http://host.docker.internal:18080/from-variable'
 204

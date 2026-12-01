@@ -1,8 +1,8 @@
-title: the state of both GPUs in the node during that sweep
+title: 扫描期间节点内两张 GPU 的状态
 source: manuals/sglang-101/capture/gpu/incidents/l4-thermal-throttle.txt
 lines: 1-4
 lang: text
-note: Read the temperature, the current clock against the maximum, and the slowdown flags of the first GPU.
+note: 查看温度、当前时钟与最高时钟的对比，以及第一张 GPU 的降频标志位。
 ---
 nvidia-smi on the L4 host during the first load sweep, 2026-10-16 18:10 UTC
 index, temperature.gpu, power.draw [W], power.limit [W], clocks.current.sm [MHz], clocks.max.sm [MHz], clocks_event_reasons.active, clocks_event_reasons.sw_thermal_slowdown, clocks_event_reasons.hw_thermal_slowdown, clocks_event_reasons.sw_power_cap, utilization.gpu [%]
