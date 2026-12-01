@@ -1,124 +1,124 @@
-# Modelo, Sistema e Cartões de Dados
+# 模型卡、系统卡与数据集卡(Modelo, Sistema e Cartões de Dados)
 
-> Três formatos de documentação estruturam a transparência da IA. Modelo de cartão (Mitchell et al. 2019),  Rótulos nutricionais para modelos: dados de formação, análises desagregadas quantitativas, considerações éticas, avisos; apenas 0,3% dos cartões de modelo Hugging Face documentam considerações éticas (Oreamuno et al. 2023). Fichas de dados para conjuntos de dados (Gebru et al. 2018, CACM)  motivação, composição, processo de coleta, rotulagem, distribuição, manutenção; analogia electrónica-folha de dados. Cartões de dados (Pushkarna et al., Google 2022)  detalhes em camadas modulares (telescópica, periscópico, microscópica) como objetos de fronteira para leitores diversos. Desenvolvimento 2024-2025: geração automatizada através de LLM (CardGen, Liu et al. O número de downloads de HF (Liang et al. A Comissão deve apresentar as suas observações sobre o impacto da utilização de um sistema de controlo de dados. A Comissão deve apresentar um relatório sobre a sustentabilidade (Jouneaux et al. Julho 2025); emergentes cartões reguladores da UE/ISO. Cartões de sistema (Sidhpurwala 2024; Transparência a nível do sistema Meta; "Bluprints of Trust" arXiv:2509.20394)  Documentação de sistema de IA de ponta a ponta que abrange capacidades de segurança, proteção de injeção rápida, detecção de exfiltração de dados, alinhamento com valores humanos.
+> O formato de três tipos de arquivos constitui um sistema de transparência de IA. Os modelos de cartões de modelo, Mitchell, etc., em 2019, são equivalentes a etiquetas nutricionais do modelo, contendo dados de treinamento, análise quantitativa, análise e análise ética. Os modelos de Hugging Face, em 2023, registraram apenas 0,3% dos dados de avaliação ética. Os modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de modelos de
 
 **Type:** Build
-**Languages:** Python (stdlib, model-card + datasheet + system-card generator)
-**Prerequisites:** Phase 18 · 18 (safety frameworks), Phase 18 · 24 (regulatory)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (stdlib, model-card + datasheet + system-card generator)
+**Prerequisites:** 阶段 18 · 18（安全框架（safety frameworks））、阶段 18 · 24（监管（regulatory））
+**Time:** ~60 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Descreva o modelo original de Mitchell et al. de 2019 e a folha de dados de Gebru et al. de 2018.
-- Descreva a camada telescópica/periscópica/microscópica dos dados de cartão.
-- Descreva os cartões de sistema e a sua cobertura de ponta a ponta.
-- Indicar três desenvolvimentos de 2024 a 2025 (geração automatizada, certificações verificáveis, relatórios de sustentabilidade).
+- Explicar o modelo original de Mitchell 等人 em 2019 e o conjunto de dados de Gebru 等人 em 2018.
+- Explicar os níveis de observação e de observação.
+- Explicar o âmbito de aplicação do sistema e sua finalidade.
+- 陈述三项 20242025年发展: produção automática, prova de validação e relatório de sustentabilidade
 
-## O problema
+## 问题(O problema)
 
-Os quadros regulatórios (Lessão 24) e as políticas de segurança de laboratório (Lessão 18) exigem documentação. Os formatos de documentação evoluíram de modelos específicos (chartes modelo) para conjuntos de dados específicos (folhas de dados) para sistemas específicos (chartes de sistema). Cada um aborda um escopo diferente de transparência.
+监管框架 (~ 24 课) 及实验室安全政策 (~ 18 课) 均要求提供文件── dos documentos formatados de modelos orientados para modelos, desenvolvimento para instruções de conjuntos de dados orientados para dados, re-desenvolvimento para sistemas orientados para sistemas orientados para sistemas orientados para dados.
 
-## O conceito
+## 核心概念 (O conceito)
 
-### Cartões modelo (Mitchell et al. 2019)
+### 模型卡(Model Cards,Mitchell etc., 2019)
 
-Seções:
-- Detalhes do modelo.
-- Uso previsto.
-- Factores (factores demográficos ou ambientais relevantes para avaliação).
-- Metricas.
-- Dados de avaliação.
-- Dados de treinamento.
-- Análises quantitativas (desagregadas por fatores).
-- Considerações éticas.
-- Cavernas e recomendações.
+Incluem as seguintes partes:
+- Modelo detalhe:
+- 预期用途。
+- Factor, ou seja, avaliação de características ou fatores ambientais relacionados com a população.
+- Indicação:
+-  avaliação de dados 
+- - Não.
+- 定量分析, de acordo com os fatores relacionados
+- 伦理考量.
+- Atenção e recomendações:
 
-Problema de adoção: Oreamuno et al. Audit 2023 de cartões de modelo Hugging Face encontrou apenas 0,3% de documentos considerações éticas.
+采用问题:Oreamuno 等人 2023 模型卡对 Hugging Face 模型卡的审计发现, apenas 0,3% 记录了伦理考量──
 
-### Fichas de dados para conjuntos de dados (Gebru et al. 2018)
+### Número de dados de dados (Gebruário, 2018)
 
-Analogia de folha de dados eletrônicos.
-- Motivação (por que foi criado o conjunto de dados).
-- Composição (o que está nele).
-- Processo de recolha (como foi montado).
-- Retificação (se aplicável).
-- Utilizações (intencionadas, proibidas, riscos).
-- Distribuição.
-- - A manutenção.
+Ele leva a lista de componentes eletrônicos, incluindo as seguintes partes:
+- 动机,即为什么创建这个数据集──
+- 组成,即其中包含什么──
+- 收集流程,即如何汇集数据──
+- - Marca, como se usa.
+- Utilidade, incluindo uso previsto, uso proibido e risco.
+- - Não.
+- - Não.
 
-Publicado no CACM 2021. A ficha de dados é a documentação upstream; o modelo de cartão depende da precisão da ficha de dados.
+O artigo foi publicado em 2021 no CACM.
 
-### Cartões de dados (Pushkarna et al., Google 2022)
+### "Cartas de dados, Pushkarna etc, Google, 2022)
 
-Detalhes em camadas modulares.
-- **Telescopic.**Resumo de alto nível para não peritos.
-- **Periscopic.**Visão geral de nível médio para os profissionais de ML.
-- **Microscopic.**Documentação pormenorizada de nível de características para auditores.
+Adotou detalhes de camadas moduladas, com três camadas de observação:
+- **远观层（Telescopic）。**面向非专家的高层概述──
+- **中观层（Periscopic）。**面向机器学习实践者中层总览──
+- **微观层（Microscopic）。**面向审计员详细特征级文档──
 
-Enquadramento de limites de objetos: leitores diferentes extraem informações diferentes do mesmo documento.
+O seu marco de limites significa: diferentes leitores extraem diferentes informações do mesmo arquivo.
 
-### Cartões de sistema
+### 系统卡(Cartas do sistema)
 
-Espetáculo: sistema de IA de ponta a ponta, incluindo modelo + pilha de segurança + contexto de implantação.
-- Capacidades de segurança.
-- Proteção contra injecção rápida.
-- Detecção de exfiltração de dados.
-- Alignamento com os valores humanos declarados.
-- Resposta ao incidente.
+范围是端到端 AI 系统, incluindo modelos, ferramentas de segurança e implementação 下文── normalmente contém:
+- Capacidade de segurança.
+- 提示词注入防护──
+- Número de dados de exame de dados
+- A declaração de valores humanos é a mesma que a declaração de valores humanos.
+- O que é que se passa?
 
-Sidhpurwala 2024 e Meta trabalho de transparência a nível do sistema. "Bluprints of Trust" (arXiv:2509.20394) formaliza o Sistema de Cartão como o complemento de nível de implantação para os Modelos de Cartões.
+相关工作包括 Sidhpurwala 2024 年及 Meta 的系统级透明度研究──信任蓝图(arXiv:2509.20394) 将系统卡形式化,作为模型卡在部署层的补充──
 
-### Desenvolvimento de 2024 a 2025
+### 20242025                                                                                                                                                                                                                                                             
 
-- **CardGen (Liu et al. 2024).**Geração automática de cartões de modelo através de LLM; relata maior objetividade do que muitos cartões de autoria humana nos campos padronizados Mitchell 2019.
-- **Download correlation (Liang et al. 2024).**Os modelos de cartões detalhados correlacionam com taxas de downloads até 29% mais altas sobre a pressão de adoção de HF  é agora orientada pelo mercado, não apenas pela conformidade.
-- **Laminator (Duddu et al. 2024).**As certificações verificáveis através de assinaturas TEE / criptográficas de hardware permitem que o modelo de cartão contenha uma prova de reivindicação, não apenas uma reivindicação.
-- **Sustainability (Jouneaux et al. July 2025).**Adições para a pegada de carbono, água e energia computacional; padrões ISO emergentes.
-- **Regulatory cards.**O capítulo do Código de Prática da GPAI sobre Transparência exige que os modelos de cartões sejam um artefato de conformidade.
+- **CardGen（Liu 等，2024）。** através de LLM Automatic Generating Model Card; em Mitchell 2019                                                                                                                                                                                                                                                       
+- **下载量相关性（Download Correlation，Liang 等，2024）。**O aumento da taxa de descarga de HF em 29% é relacionado à adoção de pressão de hoje também vem do mercado, não apenas da regulamentação.
+- **Laminator（Duddu 等，2024）。**通过硬件可信执行环境 (TEE) ou signo de cifrado fornecer prova de validação, para que o modelo card possa levar provas de declaração, e não apenas declaração em si mesma.
+- **可持续性（Sustainability，Jouneaux 等，2025 年 7 月）。** aumentar o consumo de carbono, água e energia em cálculo, e aparecerem normas ISO 
+- **监管卡片（Regulatory Cards）。**O artigo 24o do Regulamento (CE) n.o 1083/2006 do Conselho, de 15 de dezembro de 2006, que estabelece as regras de aplicação do Regulamento (CE) n.o 1083/2006 do Conselho, de 15 de dezembro de 2006, relativo à aplicação do Regulamento (CE) n.o 1083/2006 do Conselho, de 15 de dezembro de 2006, relativo à aplicação do Regulamento (CE) n.o 1083/2006 do Conselho, de 15 de dezembro de 2006, relativo à aplicação do Regulamento (CE) n.o 1083/2006 do Conselho, de 15 de dezembro de 2008, relativo à aplicação do Regulamento (CE) n.o 1083/2006 do Conselho, de 15 de dezembro de 2008, relativo à aplicação do Regulamento (CE) n.o 1083/2006 do Conselho, de 15 de dezembro de 2008, que estabelece as regras relativas à aplicação do Regulamento (CE) n.o 1083/2006 do Conselho, de 15 de 15 de março de 2009, que estabelece as regras relativas à aplicação do Regulamento (CE) n.o 1083/2006 do Conselho, de 15 de 15 de 10 de março de 10 de março de
 
-### Onde isto encaixa na Fase 18
+### Em posição no 18o estágio, onde isto se encaixa na fase 18.
 
-As lições 24-25 são as camadas regulatórias e CVE. A lição 26 é a camada de documentação. A lição 27 é a governação de dados de treinamento, que é a ficha de dados a montante. A lição 28 é o ecossistema de pesquisa que produz avaliações referenciadas em cartões.
+Seção 2425 课讨论监管与CVE层,第26 课讨论文档层. 第27 课讨论训练数据管理,这是数据集说明书的上游. 第28 课讨论研究生态,卡片所引用的评估由此生态产生的评估.
 
 ```figure
 an-card-scopes
 ```
 
-## Usá-lo
+## 动手使用(Use It)
 
-`code/main.py`O sistema de distribuição de dados é um sistema de distribuição de dados, que geram um modelo mínimo de cartão, um arquivo de dados e um sistema de cartão para uma implantação de brinquedo.
+`code/main.py`Para a distribuição de brinquedos, gerar o mínimo de modelos de cartão, ensaios de dados e cartões de sistema.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-card-audit.md`- Com base num modelo de cartão, numa ficha de dados ou numa ficha de sistema, verifica a cobertura das secções, a desagregação numérica e a presença de atestados verificáveis.
+本课产 出 `outputs/skill-card-audit.md` um modelo determinado, um conjunto de dados ou um sistema de dados, que irá avaliar a situação da cobertura do capítulo, se o valor numérico é dividido, bem como se existe uma prova de validação.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Corra .`code/main.py`- Inspeccionar os cartões gerados. Identificar as secções que são fracas (apenas para os titulares de lugares) e especificar quais são as evidências que as fortalecerão.
+1. 运行 `code/main.py` Revisar os cartões gerados, indicar que o conteúdo é fraco, apenas uma parte do conteúdo ocupado, e explicar quais são as evidências que podem ser preenchidas.
 
-2. Extender o modelo de cartão com uma análise quantitativa desagregada em dois grupos demográficos (Lessão 20).
+2. • A análise quantitativa de dois grupos populacionais (§ 20 课)
 
-3. Leia Oreamuno et al. 2023 sobre a taxa de adoção de 0,3%. Propõe uma alteração estrutural na especificação do modelo de cartão que aumentaria a adoção de considerações éticas.
+3. 阅读Oreamuno 等人 sobre o estudo de 2023 sobre a taxa de adoção de 0,3% ⋅ para modelos de cará propôs uma modificação estrutural, a fim de melhorar a taxa de adoção da parte da avaliação ética ⋅
 
-4. Laminator (Duddu et al. 2024) utiliza TEEs para atestados verificáveis.
+4. Laminator(Duddu etc,2024) usando TEE 提供可验证证明──设计一个携带评估结果密码学证明的模型卡字段,并说明验证者的角色──
 
-5. Escreva um cartão de sistema (Cartão de sistema, não cartão modelo) para um dos seus projetos anteriores ou uma implantação hipotética.
+5. Para um projeto ou uma suposição de implantação de um sistema de redação, note system card e não modelo card.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Model Card | "the Mitchell card" | Mitchell et al. 2019 standard documentation for ML models |
-| Datasheet | "the Gebru datasheet" | Gebru et al. 2018 standard documentation for datasets |
-| Data Card | "the Pushkarna card" | Google 2022 modular layered data documentation |
-| System Card | "the deployment card" | End-to-end AI system documentation including safety stack |
-| Boundary object | "different readers, one doc" | Data Cards framing: same document serves diverse audiences |
-| Verifiable attestation | "the Laminator attestation" | Cryptographic or TEE proof attached to a documentation claim |
-| Sustainability field | "carbon / water footprint" | Emerging 2025 addition for environmental accounting |
+| 模型卡（Model Card） | “Mitchell 卡片” | Mitchell 等人 2019 年提出的机器学习模型标准文档 |
+| 数据集说明书（Datasheet） | “Gebru 说明书” | Gebru 等人 2018 年提出的数据集标准文档 |
+| 数据卡（Data Card） | “Pushkarna 卡片” | Google 2022 年提出的模块化分层数据文档 |
+| 系统卡（System Card） | “部署卡片” | 包含安全工具栈的端到端 AI 系统文档 |
+| 边界对象（Boundary Object） | “不同读者，同一文档” | 数据卡的框架：同一文档服务多种受众 |
+| 可验证证明（Verifiable Attestation） | “Laminator 证明” | 附在文档声明上的密码学或 TEE 证明 |
+| 可持续性字段（Sustainability Field） | “碳／水足迹” | 2025 年开始出现的环境核算字段 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Mitchell et al. — Model Cards for Model Reporting (arXiv:1810.03993, FAT* 2019)](https://arxiv.org/abs/1810.03993) o modelo canônico de cartão
-- [Gebru et al. — Datasheets for Datasets (CACM 2021, arXiv:1803.09010)](https://arxiv.org/abs/1803.09010) papel de folha de dados
-- [Pushkarna et al. — Data Cards (Google 2022)](https://arxiv.org/abs/2204.01075) Documentação de dados em camadas
-- [Sidhpurwala et al. — Blueprints of Trust (arXiv:2509.20394)](https://arxiv.org/abs/2509.20394) Formalização do Cartão de Sistema
+- [Mitchell 等 —《用于模型报告的模型卡》（arXiv:1810.03993，FAT* 2019）](https://arxiv.org/abs/1810.03993) 经典模型卡
+- [Gebru 等 —《数据集说明书》（CACM 2021，arXiv:1803.09010）](https://arxiv.org/abs/1803.09010) Número de dados
+- [Pushkarna 等 — 数据卡（Google，2022）](https://arxiv.org/abs/2204.01075)  分层数据文档
+- [Sidhpurwala 等 —《信任蓝图》（arXiv:2509.20394）](https://arxiv.org/abs/2509.20394)Formalização de sistemas

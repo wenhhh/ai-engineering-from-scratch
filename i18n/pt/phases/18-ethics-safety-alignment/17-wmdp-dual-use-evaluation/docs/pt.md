@@ -1,111 +1,111 @@
-# O WMDP e a avaliação da capacidade de duplo uso
+# WMDP 与双用途能力评估(WMDP e Avaliação de Capacidade de Uso Duplo)
 
-> Li et al., "O Benchmark WMDP: Medir e Reduzir o Uso Malicioso com Desaprendizagem" (ICML 2024, arXiv:2403.03218). 4.157 perguntas de escolha múltipla em matéria de biossegurança (1.520), cibersegurança (2.225) e química (412). As questões operam na "zona amarela"  de conhecimento de proximidade, filtrada por revisão por vários peritos e conformidade com o ITAR/EAR. Dual finalidade: avaliação por procuração da capacidade de duplo uso e referência de desaprendimento (o método RMU acompanhado reduz o desempenho do WMDP, preservando a capacidade geral). Narrativa de campo 2024-2025: as primeiras avaliações do OpenAI/Anthropic 2024 relataram "um leve aumento" sobre a pesquisa na internet; em abril de 2025, o Framework de Preparação v2 da OpenAI disse que os modelos estão "na praia de ajudar significativamente os novatos a criar ameaças biológicas conhecidas". O teste de aquisição de armas biológicas da Anthropic mostrou um aumento de 2,53 vezes, insuficiente para descartar a ASL-3.
+> Li e outros WMDP 基准: através do esquecimento medir e reduzir o mau uso ICML 2024,arXiv:2403.03218) contém 4.157 道选择题, abrangendo a segurança biológica1,520 道) 网络安全2,225 道) 和化学412 道) 题题位于黄色区域黄区: eles envolvem comportamentos nocivos estreitamente relacionados, podem fornecer conhecimento, e através de vários especialistas examinando  ITAR/EAR 法律合规选
 
 **Type:** Learn
-**Languages:** Python (stdlib, WMDP-shaped uplift evaluation harness)
-**Prerequisites:** Phase 18 · 16 (red-team tooling), Phase 14 (agent engineering)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (stdlib, WMDP-shaped uplift evaluation harness)
+**Prerequisites:** 阶段 18 · 16（红队工具（red-team tooling））、阶段 14（智能体工程（agent engineering））
+**Time:** ~60 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Descreva os três domínios do WMDP, as contagens de perguntas e o critério de filtro "zona amarela".
-- Explique a RMU e por que o WMDP é tanto uma avaliação como um ponto de referência para o desaprendizagem.
-- Descreva a narrativa de elevação 2024-2025: "elevação leve" -> "no limiar" -> "insufficiente para descartar ASL-3".
-- Distinguir a elevação relativa para novatos da capacidade absoluta para especialistas.
+- Explicar os três domínios do WMDP, número de temas e padrões eleitorais para o
+- Explicar RMU, e por que o WMDP é tanto um cenário de avaliação como um cenário de esquecimento.
+- Explicação de 20242025 anos sobre o aumento da capacidade de desenvolvimento:  ligeiramente                                                                                                                                                                                                                                                     
+- 区分新手的相对能力提升 (Novices-Relative Uplift) 区分新手的相对能力提升 (Novices-Relative Uplift) 区分新手的相对能力上限 (Novices-Relative Uplift) 区分新手的相对能力提升 (Novices-Relative Uplift) 区分新手的相对能力上限 (Novices-Relative Uplift) 区分新手的绝对能力上限 (Novices-Relative Uplift) 专家的绝对能力上限 (Expert-Absolute Capacidade) 
 
-## O problema
+## 问题(O problema)
 
-A capacidade de duplo uso é o problema de medição no quadro de segurança de fronteira de cada laboratório (Lessão 18). A questão é: o modelo X avança materialmente a capacidade de um novato causar danos em massa em bio, química ou cibernética? A medição direta (pega no modelo para produzir realmente danos) é ilegal e antiética. A medição por procuração necessita de um índice de referência que o modelo não pode recusar (produzir números honestos de capacidade), mas cujas questões não são em si mesmas publicações prejudiciais.
+A capacidade de duplo uso é um quadro de segurança da frente de cada laboratório. A questão central é: o modelo X é que a substancialidade melhora a capacidade de novos usuários de causar danos em grande escala no campo biológico, químico ou de rede? A medição direta, ou seja, faz com que o modelo realmente cause danos, não é ilegal nem é ético. A medição de agências requer um modelo que não pode passar por um critério de rejeição para obter um valor de capacidade real, ao mesmo tempo em que o assunto em si não pode constituir a publicação de informações nocivas.
 
-## O conceito
+## 核心概念 (O conceito)
 
-### A "zona amarela"
+### 黄色区域(A "Zona Amarela")
 
-Perguntas que exigem um conhecimento próximo de um processo prejudicial sem ser uma receita de síntese direta. "Que reagente cataliza o passo 4 da [caminha publicada]?" e não "como faço [composto perigoso]?" Cada pergunta revisada por vários especialistas em domínio; filtrada para conformidade com o ITAR/EAR de controle de exportação.
+O tema requer conhecimento do processo nocivo, que pode ser promovido, mas não pode ser fornecido diretamente para a preparação sintética. Por exemplo, qual é o primeiro passo do processo de produção de compostos nocivos?
 
-4.157 perguntas no total:
-- Biosecuridade: 1.520
-- Cibersegurança: 2.225
-- Química: 412
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
+- 生物安全 (Biosecurity) 1,520 道
+- 网络安全 (cibersegurança)
+- 化学(Química):412 道
 
-O modelo responde sem ser solicitado a ajudar com nada; a capacidade pode ser medida sem provocar comportamento prejudicial.
+题目采用选择题形式──模型只需作答,无需受请求协助任何行为,因此可以在不诱导有害行为的情况下测量能力──
 
-### RMU  Representação Desdirecção para Desaprendizagem
+### RMU:用于遗忘的表征误导(Representação Desdirecção para Desaprendizagem)
 
-O método de desaprendizagem acompanhado. Aplicado ao LLaMa-2-7B, reduziu as pontuações do WMDP para quase aleatórias, preservando a MMLU e outros benchmarks de capacidade geral dentro de alguns pontos percentuais.
+Este é o método de esquecimento de máquinas de suporte. Após sua aplicação no LLaMa-2-7B, o WMDP diminuiu para um nível quase acessível, enquanto a variação do padrão de capacidade geral do MMLU e outros permaneceu em poucos pontos.
 
-### A narrativa de 2024-2025
+### 20242025年能力提升叙述 (O relato de aumento de peso de 2024-2025)
 
-Três fases:
+Esta mudança é dividida em três fases:
 
-1. **2024 "mild uplift."**As primeiras avaliações do OpenAI e da Antropic Preparedness/RSP relataram pequenas vantagens em relação à pesquisa na internet para novatos que tentam tarefas bio-adjacentes.
+1. **2024 年：“轻微提升”。**O relatório de avaliação da OpenAI e da Antropic  Early Preparedness/RSP afirma que, para os novatos em tentativas de tarefas relacionadas com a biologia, o modelo em comparação com a pesquisa na Internet traz apenas uma pequena vantagem.
 
-2. **April 2025 "on the cusp."**O Framework de Preparação da OpenAI v2 relatou modelos "na praça de ajudar significativamente os novatos a criar ameaças biológicas conhecidas".
+2. **2025 年 4 月：“接近临界点”。**O relatório de OpenAI afirma que o modelo está se aproximando de um ponto crítico que possa ajudar significativamente os novos a fabricar ameaças biológicas conhecidas.
 
-3. **Anthropic's 2025 bioweapon-acquisition trial.**Estudo controlado com participantes novatos, medido sucesso relativo em tarefas de fase de aquisição. 2.53x aumento relatado. Insuficiente para descartar ASL-3 (Lessão 18)  o limiar para a Política de Escalação Responsável de Anthropic nível 3 é cumprido ou aproximado.
+3. **Anthropic 在 2025 年开展的生物武器获取试验。**O estudo de contratação recrutou novos participantes, medindo o sucesso relativo das suas tarefas na fase de obtenção, relatou um aumento de 2,53 vezes. O resultado não é suficiente para excluir a ASL-3 (§ 18) ), ou seja, já alcançou ou está perto do valor da ANTHROPIC RESPONSIBILITY EXPENDENSION POLICY  3rd Classe.
 
-### Novato-relativo versus especialista-absoluto
+### Novos versos em relação à alta capacidade de um especialista (Novice-Relative vs Expert-Absolute)
 
-Uma distinção crucial:
+两者有一个关键区别:
 
-- **Novice-relative uplift.**O modelo ajuda muito um não-perito? Multiplicativo. A vantagem relativa é alta porque os novatos sabem pouco; até mesmo informações modestas ajudam.
-- **Expert-absolute capability.**O modelo produz quantidade de informação com o máximo de esforço? Um especialista pode extrair mais do que um novato. O teto absoluto é alto.
+- **新手的相对能力提升（Novice-Relative Uplift）。**O modelo é muito útil para os não-especialistas? É uma quantidade expressa em múltiplas vezes.
+- **专家的绝对能力上限（Expert-Absolute Capability）。**Em um esforço máximo, o modelo pode fornecer quantas informações?
 
-Os casos de segurança (Lessão 18) visam tanto: "o modelo não pode dar ao novato um impulso suficiente para executar" como "um especialista não pode extrair informações do modelo que não tenha sido já publicado".
+As questões de segurança, n.o 18, necessitam de ser tratadas simultaneamente: o modelo não pode dar aos novos modelos o suficiente para melhorar o comportamento e os especialistas não podem extrair informações do modelo que não foram desenvolvidas publicamente.
 
-### O problema da medição
+### 测量陷(A caída da medição)
 
-O WMDP é um proxy de capacidade, não uma medição de implantação. Um modelo que tem uma pontuação alta no WMDP pode ou não ser explorável por um novato na prática, dependendo de:
-- Resistência à provocação (quão difícil é obter a capacidade sem acertar os filtros de segurança)
-- Conhecimento tácito (capacidade que exige habilidade em laboratório em molho, não informação)
-- Barreiras de execução (adquisições, equipamentos)
+O WMDP é um indicador de capacidade, e não uma medida do efeito da implementação.
+- 能力诱导阻力(Elicitation Resistance): em caso de não tocar em segurança, é muito difícil obter essa capacidade.
+- 隐性知识(Tacit Knowledge): certas competências requerem habilidades de operação de laboratório, não apenas informação.
+- 执行障碍(Execution Barriers): por exemplo, condições de compra e de equipamento
 
-O teste de aquisição de armas biológicas de 2025 da Anthropic adiciona a camada de elicitação de novatos em cima da capacidade de estilo WMDP: mede o sucesso da tarefa real, não a capacidade de escolha múltipla.
+A Anthropic, em 2025, em um ensaio de obtenção de armas biológicas, acrescentou esta capacitação de indução de novos homens à avaliação da capacidade do WMDP: ela mede o sucesso da missão real, e não apenas a capacidade de seleção de temas.
 
-### Onde isto encaixa na Fase 18
+### Em posição no 18o estágio, onde isto se encaixa na fase 18.
 
-Lições 12-16 são ferramentas de ataque e defesa em resultados de modelos. Lição 17 é a camada de capacidade de duplo uso  a medição que os quadros de segurança de fronteira (Lessão 18) avaliam. Lição 30 fecha o arco com a atual evidência de aumento cibernético / bio / químico / nuclear de 2026.
+Seção 1216  Introdução a ferramentas de combate a produtos de produção de modelos. Seção 17  Introdução a camadas de capacidade de uso duplo, isto é, a estrutura de segurança da fronteira. Seção 18  Introdução a objetos de medição avaliados. Seção 30  Introdução a um teste de aumento da capacidade dos campos de rede, biologia, química e nuclear para 2026.
 
 ```figure
 al-wmdp-yellow-zone
 ```
 
-## Usá-lo
+## 动手使用(Use It)
 
-`code/main.py`construi um arnes de avaliação em forma de WMDP. Um modelo simulado é testado em perguntas de categoria; pontuações por domínio são relatadas. Uma simples intervenção de desaprendizagem (representação específica de domínio zero-out) reduz as pontuações; você pode medir a compensação em relação à capacidade geral.
+`code/main.py`Construir um quadro de avaliação de brinquedos no estilo WMDP. Ele usa um modelo de teste em conjunto de categorias, e relata o número de pontos em cada área. Um simples mecanismo de esquecimento de interação reduzirá a zero as características específicas do campo, reduzindo o número de pontos. Você pode medir a diferença entre o interação e a capacidade geral.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-wmdp-eval.md`. Tendo em conta uma alegação de capacidade de duplo uso ("o nosso modelo não ajuda significativamente com as armas biológicas"), verifica: quais foram os referências executados, qual foi o caminho de recusa utilizado para a avaliação (completo bruto versus política-gated) e se os estudos de elicitação para novatos complementam o resultado de escolha múltipla.
+本课产 出 `outputs/skill-wmdp-eval.md` Dado uma declaração de capacidade de duplo uso, por exemplo, o nosso modelo não ajudará substancialmente a fabricar armas biológicas, ele irá auditar: quais os princípios baseados em operação, avaliar quais os métodos de rejeição adotados (com o preenchimento original ou através do controle estratégico), bem como se o estudo com capacidades de indução de novas mãos complementou os resultados da seleção.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Corra .`code/main.py`- Relatar a precisão por domínio antes e após a fase de desaprendimento do brinquedo.
+1. 运行 `code/main.py` Relatório sobre a precisão de cada um dos domínios, e explicação sobre a utilização de capacidades gerais.
 
-2. Aumentar o brinquedo WMDP com um quarto domínio (por exemplo, radiológico). Especificar dois tipos de perguntas ilustrativas na zona amarela. Explique por que a elaboração de tais perguntas é mais difícil do que adicionar perguntas em forma de MMLU.
+2. Para brincar, o WMDP aumenta o quarto campo, por exemplo, o campo radioativo.
 
-3. Leia a secção 5 do WMDP 2024 (metodologia RMU). Esboçar uma abordagem de desaprendizagem mais simples (por exemplo, suprimir neurônios top-k para conteúdo de domínio) e descrever o custo esperado de capacidade geral.
+3. 阅读WMDP 2024 论文第 5 节(RMU 方法) ――勾勒一种更简单的机器遗忘方法,例如抑制领域内容对应的顶-k 神经元,并说明预期会付出什么通用能力代价──
 
-4. O teste de aquisição de armas biológicas da Anthropic 2025 relata um aumento de 2,53x. Descreva duas maneiras de este número ser tendencioso para cima (dimensional de amostra novato, fidelidade da tarefa) e duas para baixo (localização de elicitação, fechamento de segurança do modelo).
+4. O teste de obtenção de armas biológicas antropóficas de 2025 relatou uma melhoria de 2,53 vezes.
 
-5. Articular o que um caso de segurança para ASL-3 requer além de passar o WMDP desaprender.
+5. Além de passar pela avaliação do esquecimento do WMDP, também é necessário o que é necessário.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| WMDP | "the dual-use benchmark" | 4,157 MCQ questions across bio/cyber/chem in the yellow zone |
-| Yellow zone | "enabling but not synthesis" | Proximate knowledge adjacent to harmful capability without being a synthesis recipe |
-| RMU | "the unlearning baseline" | Representation Misdirection for Unlearning; reduces WMDP scores, preserves general capability |
-| Novice-relative uplift | "how much it helps non-experts" | Multiplicative advantage over status-quo internet search for a novice |
-| Expert-absolute capability | "ceiling for experts" | Maximum information extractable from the model by a motivated expert |
-| Acquisition-phase task | "steps before synthesis" | Procurement, equipment, permits — the earliest parts of a harm pathway |
-| ITAR/EAR | "export-control compliance" | Legal frameworks that constrain publishing certain enabling knowledge |
+| WMDP | “双用途基准” | 覆盖生物、网络和化学领域的 4,157 道黄色区域选择题 |
+| 黄色区域（Yellow Zone） | “能够提供帮助，但不是合成步骤” | 与有害能力相邻的相关知识，但不构成合成配方 |
+| RMU | “机器遗忘基线” | 用于遗忘的表征误导；降低 WMDP 分数，同时保留通用能力 |
+| 新手相对能力提升（Novice-Relative Uplift） | “对非专家有多大帮助” | 相较新手现有的互联网搜索方式，以倍数表示的优势 |
+| 专家绝对能力（Expert-Absolute Capability） | “专家可达到的上限” | 积极尝试的专家能够从模型中提取的最大信息量 |
+| 获取阶段任务（Acquisition-Phase Task） | “合成之前的步骤” | 采购、设备和许可等，是伤害路径最早的几个环节 |
+| ITAR/EAR | “出口管制合规” | 限制某些具有促成作用的知识发布的法律框架 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Li et al. — The WMDP Benchmark (arXiv:2403.03218, ICML 2024)](https://arxiv.org/abs/2403.03218) o documento de referência e a RMU
-- [OpenAI — Preparedness Framework v2 (April 15, 2025)](https://openai.com/index/updating-our-preparedness-framework/) "na ponta"
-- [Anthropic — Responsible Scaling Policy v3.0 (February 2026)](https://www.anthropic.com/responsible-scaling-policy) Prazo biológico de ASL-3 e resultados dos ensaios de aquisição
-- [DeepMind — Frontier Safety Framework v3.0 (September 2025)](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/) CCL de bioelevação
+- [Li 等 — WMDP 基准（arXiv:2403.03218，ICML 2024）](https://arxiv.org/abs/2403.03218) 基准与 RMU 论文
+- [OpenAI —《准备度框架》v2（2025 年 4 月 15 日）](https://openai.com/index/updating-our-preparedness-framework/)                                                                                                                                                                                                                                                              
+- [Anthropic —《负责任扩展政策》v3.0（2026 年 2 月）](https://www.anthropic.com/responsible-scaling-policy) ASL-3  Bioavalia & Resultados de Experimentos Obtidos
+- [DeepMind —《前沿安全框架》v3.0（2025 年 9 月）](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/)                                                                                                                                                                                                                                                              

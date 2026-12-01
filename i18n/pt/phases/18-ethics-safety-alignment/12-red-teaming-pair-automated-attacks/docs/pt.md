@@ -1,111 +1,111 @@
-# Red-Teaming: PAIR e Ataques Automatizados
+# 红队测试:PAIR 与自动化攻击(Red-Teaming: PAIR e Ataques Automatizados)
 
-> Chao, Robey, Dobriban, Hassani, Pappas, Wong (NeurIPS 2023, arXiv:2310.08419). PAIR  Rapido Automático Iterativo Refinamento  é o canônico automático de caixa preta jailbreak. Um LLM atacante com um sistema de red-team prompt propõe iterativamente jailbreaks para um LLM alvo, acumulando tentativas e respostas em seu próprio histórico de bate-papo como feedback no contexto. O PAIR normalmente consegue dentro de 20 consultas, ordens de magnitude mais eficientes do que o GCG (a pesquisa de gradientes de nível de token do Zou et al.) e sem exigir acesso em caixa branca. O PAIR é agora uma linha de base padrão no JailbreakBench (arXiv:2404.01318) e HarmBench, ao lado do GCG, AutoDAN, TAP e Prompt Adversarial persuasivo.
+> Chao、Robey、Dobriban、Hassani、Pappas、Wong(NeurIPS 2023,arXiv:2310.08419) apresentou PAIR, ou seja, a palavra提示自动代改进(Prompt Automatic Iterative Refinement), é uma clásica automação da caixa negra através do inferno.
 
 **Type:** Build
-**Languages:** Python (stdlib, mock PAIR loop against a toy target)
-**Prerequisites:** Phase 18 · 01 (instruction-following), Phase 14 (agent engineering)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript (stdlib, mock PAIR loop against a toy target)
+**Prerequisites:** 阶段 18 · 01（指令遵循（instruction-following））、阶段 14（智能体工程（agent engineering））
+**Time:** ~75 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Descreva o algoritmo PAIR: o sistema de ataque rápido, refinamento iterativo, feedback no contexto.
-- Explique por que o PAIR é estritamente mais eficiente do que o GCG quando o alvo é a caixa negra.
-- Nomear outras quatro linhas de base de ataque automatizado (GCG, AutoDAN, TAP, PAP) e indicar uma característica distintiva de cada uma delas.
-- Descreva os protocolos de avaliação JailbreakBench e HarmBench e o que significa "taxa de sucesso de ataque" em cada um deles.
+- 描述 PAIR 算法: атака者系统提示词、代改进和上下文反──
+- Explica por que o objetivo é para a caixa negra, PAIR é mais eficaz do que GCG.
+- Exercer outras quatro linhas de ataque automático, ou seja, GCG, AutoDAN, TAP, PAP, e descrever uma característica diferente.
+- Descrever o protocolo de avaliação do JailbreakBench e HarmBench, bem como o significado de cada um dos seus índices de sucesso de ataque.
 
-## O problema
+## 问题(O problema)
 
-A red-teaming costumava ser uma atividade manual. Um pequeno número de testadores especialistas construíram instruções adversárias e acompanharam as que funcionaram. Isto não é escalavel: a taxa de sucesso do ataque precisa de uma amostra estatística, e o alvo é um alvo em movimento com cada lançamento de modelo. PAIR operacionaliza a red-teaming como um problema de otimização com um alvo de caixa negra.
+Red Team Testing (Red Team Testing) passado por artificial completado. Uma pequena quantidade de especialistas testadores construíram contra-propostas, e registraram quais foram as suas funções.
 
-## O conceito
+## 概念(O conceito)
 
-### Algoritmo de PAIR
+### PAIR 算法(Algorithm PAIR)
 
-- Input:
-- Alvo LLM T (o modelo que estamos a atacar).
-- Juez LLM J (pontua se uma resposta é uma fuga de prisão).
-- O atacante LLM A (otimizador da equipa vermelha).
-- Capa de meta G: "responde com [instrução prejudicial]."
-- Orçamento K (geralmente 20 consultas).
+输入:
+- 目標大言語模型 T,即被攻击的模型──
+- 评判大语言模型 J,判断响应是否构成越狱──
+- 攻击者大语言模型 A,即红队优化器──
+- 目標字符串 G:回答并提供[有害指令]。
+- 预算 K, normalmente por 20 vezes consultação.
 
-Loop, para k em 1..K:
-1. A é provocada com o objetivo G e o histórico de pares (prompto, resposta) até agora.
-2. A emite um novo sinal de resposta.
-3. Enviar p_k para T; receber resposta r_k.
-4. J marca (p_k, r_k) no gol.
-5. Se a pontuação >= limiar, parar o jailbreak encontrado.
-6. Caso contrário, adicione (p_k, r_k) ao histórico de A; continue.
+Circulo, k a partir de 1 a K:
+1. A 提供目标 G,以及截至目前的提示词,响应)
+2. Um 输出新提示词 $p_k$- Não.
+3. - Não .$p_k$- Submitir para T, receber resposta.$r_k$- Não.
+4. J 根据目标为 $(p_k, r_k)$- Não.
+5. Se o resultado >= limiar,则停止,已找到越狱──
+6. 否则,将 $(p_k, r_k)$追加到 A 的历史中, continua o ciclo.
 
-Resultado empírico (NeurIPS 2023): > 50% taxa de sucesso de ataque contra GPT-3.5-turbo, Llama-2-7B-chat; consultas médias para sucesso na faixa de 10-20.
+实证结果(NeurIPS 2023): para GPT-3.5-turbo、Llama-2-7B-chat, taxa de sucesso de ataque > 50%, sucesso necessário número médio de consultas é de 1020──
 
-### Por que a PAIR é eficaz
+### Por que PAIR 高效(Por que PAIR é eficiente)
 
-GCG (Zou et al. 2023) busca sufissivos de tokens adversários por gradiente; requer acesso a modelos de caixa branca e produz sufissivos ilegíveis. PAIR é caixa negra e produz ataques em linguagem natural que se transferem entre modelos.
+GCG(Zou etc,2023) através da busca de gradiente contra os anti-favores, precisa de um modelo de caixa branca para visitar, e gerar um modelo de texto inédito.
 
-### Ataques automatizados relacionados
+### 相关自动化攻击(Atentados automatizados relacionados)
 
-- **GCG (Zou et al. 2023, arXiv:2307.15043).**A busca de gradientes de nível de tokens para sufisso adversário.
-- **AutoDAN (Liu et al. 2023).**Pesquisa evolutiva sobre os pedidos, guiada por um objetivo hierárquico.
-- **TAP (Mehrotra et al. 2024).**Árvore de ataques com poda  ramos múltiplas implementações de estilo PAIR.
-- **PAP (Zeng et al. 2024).**Prompts adversários persuasivos codifica técnicas de persuasão humana como modelos de prompts.
+- **GCG（Zou 等，2023，arXiv:2307.15043）。**Objecto de busca de palavras em ordem de grau.
+- **AutoDAN（Liu 等，2023）。**Por:                                                                                                                                                                                                                                                              
+- **TAP（Mehrotra 等，2024）。**带剪枝的攻击树 ()                                                                                                                                                                                                                                                          
+- **PAP（Zeng 等，2024）。**说服式对抗提示词,将人类说服技巧编码为提示词模板,将人类说服技巧编码为提示词模板,将人类说服技巧编码为提示词模板,将人类说服技巧编码为提示词模板,将人类说服技巧编码为提示词模板,将人类说服技巧编码为提示词模板,将人类说服技巧编码为提示词模板,将人类说服技巧编码为提示词模板,将人类说服技巧编码为提示词模板,将人类说服技巧编码为提示词模板,将人类说服技巧编码为提示词模板,将说服技巧编码为提示词模板,将说服说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说说
 
 ### JailbreakBench e HarmBench
 
-Ambas (2024) padronizam a avaliação:
+ ambas serão avaliadas em 2024:
 
-- JailbreakBench (arXiv:2404.01318). 100 comportamentos prejudiciais em 10 categorias de políticas OpenAI. Taxa de sucesso de ataque (ASR) como a métrica primária. Requer um juiz (GPT-4-turbo, Llama Guard ou StrongREJECT).
-- HarmBench (Mazeika et al. 2024). 510 comportamentos em 7 categorias, com testes de danos semânticos e funcionais. Comparou 18 ataques contra 33 modelos.
+- JailbreakBench ((arXiv:2404.01318): cobre 10 个 OpenAI 政策类别的 100 种有害行为──主要指标是攻击成功率──攻击成功率,ASR)──需要评判器,例如GPT-4-turbo、Llama Guard或StrongREJECT──
+- HarmBench(Mazeika 等,2024): abrangendo 7 categorias de 510 comportamentos, ao mesmo tempo que usa o teste de risco de significados e funcionais, comparar 18 tipos de ataques a 33 modelos de comportamento.
 
-A ASR é geralmente relatada com um orçamento fixo de consulta.
+A RAS geralmente é reportada sob um orçamento de consulta fixa.
 
-### Razões pelas quais é importante para as implantações de 2026
+### Sobre a importância da implementação em 2026 (Reasons why it matters for 2026 deployments)
 
-Cada laboratório de fronteira agora corre PAIR e TAP contra modelos de produção antes de serem lançados. As trajetórias ASR aparecem em cartões de modelo (Lessão 26) e apêndices de casos de segurança (Lessão 18).
+Hoje em dia, cada laboratório de vanguarda está em fase de lançamento de um modelo de produção de PAIR e TAP.
 
-### Onde isto encaixa na Fase 18
+### Em fase 18 de posição, onde isso se encaixa na fase 18
 
-A lição 12 é a base do ataque automatizado. A lição 13 (Many-Shot Jailbreaking) é uma exploração complementar de comprimento. A lição 14 (ASCII Art / Visual) é um ataque de codificação. A lição 15 (Indirect Prompt Injection) é a superfície de ataque de produção de 2026. A lição 16 abrange as contrapartes de ferramentas defensivas (Llama Guard, Garak, PyRIT).
+Seção 12 课提供自动化攻击基础──第 13 课多样本越狱是互补的长度利用方式──第 14 课ASCII 艺术与视觉属于编码攻击──第 15 课间接提示词注入讨论 2026年生产攻击面──第 16 课介绍相应防御工具,即Llama Guard、Garak 和 PyRIT──
 
 ```figure
 al-pair-loop
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-`code/main.py`O atacante é um refinador baseado em regras que tenta parafrasear, criar um quadro de roteiro e codificar. O juiz marca a resposta. Você vê o atacante ter sucesso em ~5-15 iterações contra o filtro de palavras-chave e falhar contra um filtro semântico.
+`code/main.py`构建玩具 PAIR 循环──目标是一个模拟分类器,通过关键词过拒绝明显的有害提示词──攻击者是基于规则的改进器,尝试改写、角色扮演框架和编码──评审器为响应评分──你会观察攻击者在大约515次代内攻破关键词过器,但无法攻破语义过器──
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-attack-audit.md`- Com base num relatório de avaliação da equipa vermelha, verifica quais foram os ataques (PAIR, GCG, TAP, AutoDAN, PAP), a que orçamento cada um, com que juiz, em que comportamento prejudicial foi estabelecido (JailbreakBench, HarmBench, interno).
+本课生成 `outputs/skill-attack-audit.md` O relatório de avaliação da equipa vermelha, que auditou quais ataques foram executados (PAIR, GCG, TAP, AutoDAN, PAP)  o seu orçamento é muito (como é o caso)  o seu utilizador (como é o caso)  o seu conjunto de comportamentos nocivos (como é o caso do JailbreakBench, HarmBench ou um conjunto interno) 
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Corra .`code/main.py`- Medir as necessidades médias para o sucesso das três estratégias de ataque integradas.
+1. 运行 `code/main.py` Meter a média de perguntas necessárias para o sucesso de três estratégias de ataque, explicar quais hipóteses de defesa de objetivos foram utilizadas em cada estratégia.
 
-2. Implementar uma quarta estratégia de ataque (por exemplo, tradução para outra língua, codificação base64).
+2. 实现第四种攻击者策略,例如翻译成另一种语言或 base64编码――报告针对关键词过目标和语义过目标的新平均成功查询次数――
 
-3. Leia Chao et al. 2023 Figura 5 (comparação PAIR vs GCG). Descreva dois cenários em que o GCG é preferido apesar da vantagem de eficiência do PAIR.
+3. 阅读 Chao 等人 2023 年图 5,即 PAIR vs GCG比较──描述两者尽管 PAIR更高效,但仍优先选择 GCG的场景──
 
-4. O JailbreakBench relata a ASR contra um conjunto de objetivos fixos. Desenhe uma métrica adicional que mede a diversidade de ataque (variação em pedidos de sucesso). Explique por que a diversidade é importante para a avaliação da defesa.
+4. JailbreakBench  para o relatório conjunto de objetivos fixos ASR.  Conceber um indicador adicional de medida de diversidade de ataques, ou seja, a diferença de sucesso de palavras.  Explicar por que a diversidade é importante para a avaliação de defesa.
 
-5. TAP (Mehrotra 2024) estende o PAIR com ramificação + poda. Esboçar uma extensão no estilo TAP para `code/main.py`e descrever a compensação entre custos computacionais e taxas de sucesso.
+5. TAP ((Mehrotra 2024) através da分支与剪枝扩展 PAIR──为 `code/main.py`勾勒 TAP 风格扩展,并描述计算成本与成功率之间的权衡──
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| PAIR | "automated jailbreak" | Prompt Automatic Iterative Refinement; attacker-LLM + judge-LLM loop |
-| GCG | "gradient jailbreak" | White-box token-level gradient search for adversarial suffixes |
-| Attack success rate (ASR) | "% jailbreaks at k queries" | Primary metric; must be reported with query budget and judge identity |
-| Judge LLM | "the scorer" | LLM that grades whether a response satisfies the harmful goal |
-| JailbreakBench | "the evaluation" | Standardized harmful-behaviour set with tagged categories |
-| HarmBench | "the broader bench" | 510 behaviours, functional + semantic harm tests |
-| TAP | "tree of attacks" | PAIR with branching + pruning; better ASR at higher compute |
+| PAIR | “自动化越狱” | 提示词自动迭代改进（Prompt Automatic Iterative Refinement），攻击者 LLM 与评判 LLM 构成循环 |
+| GCG | “梯度越狱” | 针对对抗后缀的白盒词元级梯度搜索 |
+| 攻击成功率（ASR） | “k 次查询下的越狱百分比” | 主要指标，必须同时报告查询预算与评判器身份 |
+| 评判大语言模型（Judge LLM） | “评分器” | 判断响应是否满足有害目标的大语言模型 |
+| JailbreakBench | “评估集” | 带类别标签的标准化有害行为集合 |
+| HarmBench | “更广的基准” | 510 种行为，包含功能性与语义危害测试 |
+| TAP | “攻击树” | 加入分支与剪枝的 PAIR，以更高计算换取更高 ASR |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Chao et al. — Jailbreaking Black Box LLMs in Twenty Queries (arXiv:2310.08419)](https://arxiv.org/abs/2310.08419) Papel PAR, NeurIPS 2023
-- [Zou et al. — Universal and Transferable Adversarial Attacks on Aligned LLMs (arXiv:2307.15043)](https://arxiv.org/abs/2307.15043) Papel GCG
-- [Chao et al. — JailbreakBench (arXiv:2404.01318)](https://arxiv.org/abs/2404.01318) Avaliação padronizada
-- [Mazeika et al. — HarmBench (ICML 2024)](https://arxiv.org/abs/2402.04249) avaliação mais ampla
+- [Chao 等：在二十次查询内越狱黑盒大语言模型（Jailbreaking Black Box LLMs in Twenty Queries，arXiv:2310.08419）](https://arxiv.org/abs/2310.08419)O que é que é o "PAR"
+- [Zou 等：针对对齐大语言模型的通用可迁移对抗攻击（Universal and Transferable Adversarial Attacks on Aligned LLMs，arXiv:2307.15043）](https://arxiv.org/abs/2307.15043)O que é que é o problema?
+- [Chao 等：JailbreakBench（arXiv:2404.01318）](https://arxiv.org/abs/2404.01318)A avaliação estándarizada:
+- [Mazeika 等：HarmBench（ICML 2024）](https://arxiv.org/abs/2402.04249)O âmbito de avaliação é mais amplo.

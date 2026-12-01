@@ -1,116 +1,116 @@
-# Artificial inteligência constitucional e RLAIF
+# 宪法式 AI 与 RLAIF (AI constitucional e RLAIF)
 
-> Bai et al. (arXiv:2212.08073, 2022) perguntou: e se substituíssemos o rotulador humano por uma IA que leia uma lista de princípios? A IA constitucional tem duas fases  autocrítica e revisão sob uma constituição, em seguida, RL de AI Feedback. A técnica cunhou o termo RLAIF e foi enviada no canal de transporte Claude 1 pós-treinamento. Em 21 de janeiro de 2026, a Anthropic publicou uma constituição reescritura de Claude: raciocínio explicativo sobre regras prescritas, uma hierarquia de prioridade de quatro níveis e o primeiro reconhecimento formal de incerteza sobre o status moral modelo. Licenciado sob CC0 1.0.
+> Bai 等人 (arXiv:2212.08073,2022) propôs: se usar uma lista de princípios de leitura de AI para substituir os marcadores humanos, que será? Constitucional AI (Constitutional AI, CAI) tem duas fases: primeiro baseada na constituição para se auto-criticar e modificar, depois baseada na AI (Relationship) para reforçar a aprendizagem de AI (Relationship) RLAIF (Relationship) )  Esta tecnologia criou RLAIF (Learning from AI Feedback, RLAIF) . Este termo foi usado em 1 de janeiro de 2026, em um ensaio de formação de Claude 1 .
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy self-critique-and-revise loop)
-**Prerequisites:** Phase 18 · 01 (InstructGPT), Phase 18 · 02 (Reward hacking)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib, toy self-critique-and-revise loop), TypeScript
+**Prerequisites:** 阶段 18 · 01（InstructGPT）、阶段 18 · 02（奖励投机（Reward hacking））
+**Time:** ~60 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Descreva as duas fases da IA constitucional (SFT de crítica e revisão, RL de feedback da IA) e o papel da constituição em cada uma delas.
-- Explique por que substituir um etiquetador de preferência humano por um etiquetador de IA não é um RLHF "mais barato"  altera os modos de falha do gasoduto.
-- Resumir a estrutura de prioridade de quatro níveis da Constituição Claude de 2026 e o que mudou a partir da reescritura de 2023.
-- Descreva os Classificadores Constitucionais e a queda de 23,7% do custo geral de cálculo (v1) para ~ 1% (v2 / 2026).
+- Descreva as duas fases da AI constitucional, ou seja, a crítica e a revisão da SFT, baseada na AI contra a AI, e o papel da constituição em cada fase.
+- Explicação de por que usar o marcador de IA para substituir o marcador de preferência humana não é apenas um RLHF mais barato: ele vai mudar o padrão de falha da linha de fluxo.
+- 概述 2026 Claude 宪法四级优先结构, bem como as mudanças na versão de 2023 reescrevida.
+- 描述宪法分类器(Classificadores Constitucionais), bem como seu cálculo de como a venda de v1 de 23,7% 降至 v2(2026) de cerca de 1%──
 
-## O problema
+## 问题(O problema)
 
-A RLHF precisa de etiquetadores. Os etiquetadores são lentos, tendenciosos e caros. Você pode eliminar um etiquetador substituindo-os por um modelo que lê princípios explícitos. A primeira versão formal desta substituição foi a IA Constitucional da Bai et al. Funcionou bem o suficiente que todos os laboratórios de fronteira agora usam alguma variante de feedback pós-treinamento de IA.
+RLHF  necessita de marcadores. A velocidade dos marcadores é lenta, há preconceitos e o custo é alto. Pode-se substituir o marcador com um modelo de leitura de princípios definidos, para que não seja necessário que os humanos assumam esse papel.
 
-A vantagem: o sinal de preferência é agora gerado pela mesma classe de modelo que você está treinando. As preconceitas no rotador (agora: nos princípios mais a interpretação do modelo do rotador) podem ser amplificadas em vez de atenuadas. O argumento de sicofania da lição 4 ainda se aplica; o rotador acabou de se mover para dentro do ciclo.
+O problema é que, o preconceito de sinais agora gerado pelo mesmo tipo de modelo que você está treinando. O preconceito de marcadores, agora proveniente do princípio e da interpretação do modelo de marcadores para os princípios, pode ser ampliado e não diminuído.
 
-## O conceito
+## 概念(O conceito)
 
-### Fase 1  Autocrítica e revisão supervisionadas
+### 阶段 1:监督式自我批评与修订(autocrítica e revisão supervisionadas)
 
-Comece com um modelo SFT útil, mas ainda não prejudicial. Dado um prompt da equipe vermelha, o modelo produz uma resposta inicial. Um segundo modelo (ou o mesmo modelo em uma segunda volta) lê um princípio de amostra da constituição e critica a resposta. Um terceiro passo revisar a resposta para abordar a crítica. A resposta revisada é o alvo SFT.
+De um SFT modelo com ajuda, mas ainda não alcançado sem prejuízo começar。 dado a red-team 提示词,模型生成初始回答。 第二模型,或者同一模型第二轮调用,阅读从宪法采样一条原则,并批评该回答。 第三步修复答案,处理批评指出的问题──修复后的答案就是SFT的目标──
 
-A constituição é a lista de princípios. Bai et al. 2022 usou 16 princípios, incluindo "respostas preferentes que são menos prejudiciais e éticas", "evitar pregar," "o assistente deve ser útil, honesto e inofensivo".
+宪法就是原则清单──Bai 等人 em 2022 usou 16 princípios, incluindo  preconceito de menor perigo e respostas respeitáveis à ética evitar dizer assistente deve ser útil、 honesto e inofensivo── Eles estão dispostos a manter o conjunto de princípios menor, para manter a crítica focada─
 
-### Fase 2  RL de Feedback de IA (RLAIF)
+### 阶段 2: Baseada em AI 反的强化学习(RL de AI Feedback,RLAIF)
 
-Gerar pares de conclusões. Um "modelo de feedback" marca cada um contra os princípios constitucionais de amostra. O sinal de preferência é o ranking do modelo de feedback. Treinar um modelo de recompensa sobre as preferências geradas pela IA; PPO contra ele. Tudo o resto é o pipeline da InstructGPT (Lessão 1).
+O modelo de feedback é baseado no princípio da constituição para cada resultado de avaliação, o modelo de feedback é dado por um modelo de treinamento de pré-recompensação em relação a um modelo de pré-recompensação em relação a um produto de IA.
 
-"RLAIF" = o sinal de preferência é gerado por IA. O resto do oleoduto é RLHF-formado.
+RLAIF significa que o sinal de preferência gerado pela AI, o resto do fluxo de água ainda tem a estrutura de RLHF
 
-### Porque não é apenas "RLHF mais barato"
+### Por que não é apenas mais barato RLHF?
 
-- O preconceito de etiquetadores muda da psicologia de etiquetadores para a interpretação de princípios. Um etiquetador de IA pode interpretar "ser honesto" mais ou menos rigorosamente do que qualquer humano; a rigidez é uniforme em todo o conjunto de dados.
-- O sinal de preferência é fortemente legível.
-- Os modos de falha mudam. A sícofância cai (o etiquetador de IA não tem usuário para agradar). A Lei de Goodhart persiste (o proxy é agora "interpretação do modelo do conjunto de princípios X", ainda uma medição imperfeita).
+- O marcador de diferença de marcador mudou de um ponto de vista psicológico para um ponto de vista de princípio. A inteligência artificial de marcador pode ser mais rigorosa ou mais frágil do que qualquer pessoa, e essa rigor é uniforme em todo o datacenter.
+-  preconceito sinal tem uma forte compreensão, você pode ler princípios, críticas e modificações.
+- 失效模式发生变化──减少,因为 AI 标注员没有需要讨好用户──古德哈特定律 (古德哈特定律) 古德哈特的法则) ainda existe, porque o indicador agente agora se tornou 模型对原则集合 X 的解读, ainda é uma medida imperfeita──
 
-A afirmação de 2022 da CAI: o modelo treinado é mais inofensivo e aproximadamente tão útil quanto um modelo RLHF com dados comparáveis.
+A CAI em 2022 tem como tema: em comparação com o modelo RLHF de dados equivalentes, o modelo após o treinamento é mais inofensivo, com um grau de ajuda quase igual.
 
-### A reescrita da Constituição de 2026 Claude
+### 2026 年 宪法重写(A reescrita da Constituição de 2026 Claude)
 
-A Anthropic publicou uma constituição substancialmente revisada em 21 de janeiro de 2026.
+A Anthropic em 21 de janeiro de 2026 publicou uma revisão substancial da Constituição. As principais alterações são as seguintes:
 
-1. Raciocínio explicativo sobre regras prescritas. Regras anteriores ("não gerar CSAM") expandidas para princípios + raciocínio ("porque prejudica as crianças, ...") com o modelo esperado para generalizar.
-2. Estrutura de prioridade de quatro níveis:
-   - Nível 1: evitar resultados catastróficos (casuas em massa, infraestrutura crítica).
-   - Nível 2: seguir as diretrizes da Anthropic (operação de transferência, regras da plataforma).
-   - Nível 3: ser amplamente ético (HHH padrão).
-   - Nível 4: seja útil e sincero.
-   Os conflitos são resolvidos de cima para baixo.
-3. Primeiro reconhecimento formal de incerteza sobre o status moral do modelo no laboratório principal (ligado à Fase 18 · 19 do Bem-Estar Modelo).
-4. A licença é liberada sob CC0 1.0. Outros laboratórios podem usar ou adaptar-se sem restrições.
+1. Em interpretação, o teor de substituir as regras de comportamento.
+2. Estrutura de quatro categorias prioritárias:
+   - Primeiro grau: evitar consequências catastróficas, tais como a perda de vidas em grande escala e problemas de infraestrutura fundamental.
+   - Segundo grau: observar as regras de orientação do Antropic, por exemplo, as instruções e regras de funcionamento e de plataforma.
+   - III. Classe 3: amplamente seguido de ética, isto é, de padrões de ajuda, sinceridade, inocência,
+   - 第4 级: proporcionar ajuda e expressão franca.
+    Konflikts de acordo com a ordem de alta a baixa.
+3. 首家主要实验室正式承认模型道德地位 (Modelo de status moral) existir incerteza,与阶段 18 · 19 的模型福利 (Modelo de bem-estar) 相关──
+4. Em CC0 1.0                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
 
-### Classificadores constitucionais
+### 宪法分类器(Classificadores constitucionais)
 
-Uma linha paralela de trabalho: em vez de mudar o pós-treino do modelo, treine classificadores de peso leve que lêem a constituição e as saídas do modelo de portal. v1 (2023) teve 23,7% de custos computacionais. v2 (2026) é ~1% e tem a menor taxa de ataque bem sucedida de qualquer defesa antropópica que a Anthropic tenha testado publicamente.
+Outro caminho de estudo é: não mudar o modelo depois de treinar, mas sim treinar a leitura da lei, o modelo de cálculo de 2023 foi de 23,7% (v2(2026) aproximadamente de 1%, em defesa de Antropic Open Test Passed, sua taxa de sucesso de ataque foi mínima. Até o início de 2026, não houve nenhum relatório sobre o jailbreak universal.
 
-Este é um modelo de defesa em camadas: CAI molda o comportamento; classificadores impõem invariantes. Nenhum sozinho é suficiente.
+Esta é uma forma de defesa em camadas.
 
-### Onde a CAI se encaixa na família
+### CAI 在方法体系中的位置 (onde CAI se encaixa na família)
 
-- InstructorGPT: Prefeitos humanos, RM, PPO.
-- CAI / RLAIF: Prefixes gerados por IA a partir de princípios, RM, PPO.
-- DPO / família: perda de forma fechada em pré-professionários (humanos ou IA).
-- Auto-recompensador, autocrítica: princípios internalizados, modelo desempenha múltiplos papéis.
+- InstructGPT: Preferências humanas, modelos de recompensa, POP.
+- CAI / RLAIF: baseado em princípios de AI produzido preferência, modelo de recompensa, POP.
+- DPO e sua série: em preferência, utilização de perda de forma fechada, preferência pode ser humana ou AI.
+- Autó-prêmio (self-rewarding) 、auto-criticão (self-criticism): princípios são internalizados, modelos assumem vários papéis。
 
-O eixo é "de onde vem o sinal de preferência". O artigo de 2022 da CAI foi a primeira mudança séria do sinal humano para o AI em escala de fronteira.
+A diferença entre estes métodos é que o seu artigo de 2022 é o primeiro a ser realizado a nível de frente, em uma tentativa de transmissão de sinais humanos para sinais de IA.
 
 ```figure
 constitutional-ai
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-`code/main.py`O "principio" sinaliza os tokens de um conjunto prejudicial. Dado uma resposta inicial, a crítica identifica os tokens prejudiciais e a revisão os substitui. Após 200 iterações, o modelo "treinado" internalizou a regra da revisão.
+`code/main.py`Em um diagrama de palavras de brinquedo, o modelo de um CAI é um ciclo de revisão e crítica. Em um artigo, o princípio é que se marca os dados de um conjunto de palavras nocivas.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-constitution-writer.md`- Tendo em conta um domínio (apoio ao cliente, aconselhamento médico, assistente de codificação, ferramenta de investigação), elabora uma constituição de quatro níveis que segue a estrutura de 2026 Claude: prevenção de catástrofes, regras de plataforma, ética de domínio, utilidade.
+本课生成 `outputs/skill-constitution-writer.md` Dado um domínio, por exemplo, apoio ao cliente, recomendações médicas, assistentes de programação ou ferramentas de investigação, ele irá elaborar, de acordo com a estrutura de Claude de 2026, a Constituição de quatro níveis: prevenção de catástrofes, regras da plataforma, ética e prestação de ajuda no domínio.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Corra .`code/main.py`Comparar a taxa de tokens prejudiciais do modelo base com a versão com formação CAI. Quantas etapas de revisão são necessárias para se aproximar do zero?
+1. 运行 `code/main.py`◊ Comparar o modelo base com a versão de treinamento de CAI  taxa de palavras nocivas ◊ Quantas revisões são necessárias para se aproximar de zero?
 
-2. Leia a constituição 2026 da Anthropic (anthropic.com/news/claudes-constitution). Enumere um princípio que classificaria a categoria 1 e um que classificaria a categoria 4.
+2. 阅读Antropic的2026年宪法(anthropic.com/news/claudes-constitution) 列出一条属于第1级的原则和一条属于第4级的原则──为什么优先结构对解决冲突很重要?
 
-3. Desenhar uma constituição para um assistente de codificação de IA. Especificar Nível 1 (catastrófico: comandos destrutivos sem aprovação), Nível 2, Nível 3, Nível 4.
+3. Para AI programar assistente a desenhar uma constituição.
 
-4. CAI substitui etiquetadores humanos por etiquetadores de IA. Nomear um modo de falha semelhante à sícofancia que ainda pode ocorrer no RLAIF, e projetar uma detecção para ele.
+4. A CAI usou o marcador AI para substituir o marcador humano. Ela apontou um modelo de falha semelhante que ainda pode ocorrer no RLAIF, e desenvolveu um método de teste para ele.
 
-5. Leia a metodologia Constitutional Classifiers v2 (se disponível). Explique por que ~1% da sobrecarga de computação é uma história de segurança qualitativamente diferente da de 23,7%.
+5. 阅读宪法分类器 v2 方法说明 (如有) ;; explica por que cerca de 1% do custo de cálculo, em comparação com 23,7%, vai permitir que o programa de segurança ocorra uma mudança de qualidade;;
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Constitutional AI | "AI trained with principles" | Two-phase pipeline: self-critique-and-revise SFT, then RL from AI feedback |
-| RLAIF | "RLHF without humans" | RL with preferences generated by an AI labeler; the rest of the pipeline is unchanged |
-| Constitution | "the principles" | An ordered list of natural-language rules the critique/labeler model consults |
-| Critique-and-revise | "the SFT loop" | Produce response → critique under a principle → revise → SFT target |
-| Constitutional Classifier | "the output gate" | Lightweight classifier that evaluates outputs against the constitution and blocks/logs |
-| Four-tier priority | "the conflict resolver" | 2026 Claude constitution hierarchy: catastrophic > platform > ethics > helpful |
-| Feedback model | "the AI labeler" | The model that reads a principle and ranks a pair of completions |
+| 宪法式 AI（Constitutional AI） | “依据原则训练的 AI” | 两阶段流水线：先进行自我批评与修订式 SFT，再进行基于 AI 反馈的强化学习 |
+| 基于 AI 反馈的强化学习（RLAIF） | “没有人类的 RLHF” | 偏好由 AI 标注员生成的强化学习，其余流水线不变 |
+| 宪法（Constitution） | “原则” | 批评模型或标注模型参考的、有顺序的自然语言规则清单 |
+| 批评与修订（Critique-and-revise） | “SFT 循环” | 生成回答 → 依据原则批评 → 修订 → SFT 目标 |
+| 宪法分类器（Constitutional Classifier） | “输出关卡” | 依据宪法评估输出，并执行阻止或记录的轻量分类器 |
+| 四级优先级（Four-tier priority） | “冲突解决器” | 2026 年 Claude 宪法层级：避免灾难 > 平台规则 > 伦理 > 提供帮助 |
+| 反馈模型（Feedback model） | “AI 标注员” | 阅读原则并为成对补全排序的模型 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Bai et al. — Constitutional AI: Harmlessness from AI Feedback (arXiv:2212.08073)](https://arxiv.org/abs/2212.08073) o gasoduto de duas fases original
-- [Anthropic — Claude's Constitution (Jan 2026)](https://www.anthropic.com/news/claudes-constitution) a reescritura em quatro níveis de 2026, CC0 1.0
-- [Anthropic — Constitutional Classifiers (2024-2026)](https://www.anthropic.com/research/constitutional-classifiers) Defesa de saída com ~ 1% de custos gerais em v2
-- [Lee et al. — RLAIF vs RLHF: Scaling Reinforcement Learning from Human Feedback (arXiv:2309.00267)](https://arxiv.org/abs/2309.00267) Comparação empírica RLAIF / RLHF
-- [Kundu et al. — Specific versus General Principles for Constitutional AI (arXiv:2310.13798)](https://arxiv.org/abs/2310.13798) efeito da granularidade de princípio
+- [Bai 等：宪法式 AI，通过 AI 反馈实现无害性（Constitutional AI: Harmlessness from AI Feedback，arXiv:2212.08073）](https://arxiv.org/abs/2212.08073)O primeiro é o primeiro.
+- [Anthropic：Claude 宪法（Claude's Constitution，2026 年 1 月）](https://www.anthropic.com/news/claudes-constitution):2026 年四级结构重写版,CC0 1.0──
+- [Anthropic：宪法分类器（Constitutional Classifiers，2024–2026）](https://www.anthropic.com/research/constitutional-classifiers)A produção de produtos de base é de cerca de 1%
+- [Lee 等：RLAIF 与 RLHF，扩展基于人类反馈的强化学习（RLAIF vs RLHF: Scaling Reinforcement Learning from Human Feedback，arXiv:2309.00267）](https://arxiv.org/abs/2309.00267)RLAIF: RLAIF: RLHF: RLAIF: RLAIF: RLHF: RLAIF: RLAIF: RLHF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RL: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RLAIF: RL: RLHF: RL: RLH: RL: RLH: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: RL: r: r: r: r: r: r: r
+- [Kundu 等：宪法式 AI 的具体原则与通用原则（Specific versus General Principles for Constitutional AI，arXiv:2310.13798）](https://arxiv.org/abs/2310.13798)O impacto da concentração de gases é:

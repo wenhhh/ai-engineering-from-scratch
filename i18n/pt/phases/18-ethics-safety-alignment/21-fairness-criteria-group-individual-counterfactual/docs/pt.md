@@ -1,104 +1,104 @@
-# Critérios de equidade  Grupo, Individuais, Contrafactos
+# 公平性标准:群体、个体与反事实 (grupos, indivíduos, contrafactos)
 
-> Três famílias estruturam a literatura de justiça. Equidade de grupo: paridade demográfica, probabilidades igualadas, igualdade de precisão de utilização condicional  taxas iguais entre grupos protegidos em média. A justiça individual (Dwork et al. 2012): indivíduos semelhantes recebem decisões semelhantes; condição de Lipschitz no mapa de decisão. A justiça contrafactual (Kusner et al. A decisão é justa para um indivíduo se não for alterada quando atributos sensíveis são alterados de forma contraditória. Resultado teórico 2024 (NeurIPS 2024): existe uma compensação inerente entre CF e precisão; um método modelo-agnóstico converte um preditor óptimo, mas injusto, em um CF com perda de precisão limitada. Contrafactualidades de retrocesso (arXiv:2401.13935, janeiro 2024): novo paradigma que evita exigir intervenções em atributos legalmente protegidos. Reconciliação filosófica (ICLR Blogposts 2024): com gráficos causais, satisfazer certas medidas de equidade de grupo implica equidade contrafactual.
+> A equidade de grupo (incluindo a taxa de precisão da taxa de utilização da taxa de equidade da população, das oportunidades e das condições de igualdade de uso, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das mesmas, das que são, das mesmas, das mesmas, das mesmas, das que são, das mesmas, das que são, das mesmas, das que são, das mesmas, das que são, das que são, das mesmas, das que são, das, das, das, das, das quais, das, das, das, que são, das, que são, das, que são, que são, das, que são, das, que são, que são, das, que são, que são, que são, que são, que são, das, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são, que são
 
 **Type:** Learn
-**Languages:** Python (stdlib, three-criteria comparison)
-**Prerequisites:** Phase 18 · 20 (bias), Phase 02 (classical ML)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (stdlib, three-criteria comparison)
+**Prerequisites:** 阶段 18 · 20（偏差（bias））、阶段 02（经典机器学习（classical ML））
+**Time:** ~60 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Indique os três critérios de justiça de grupo (paridade demográfica, probabilidades igualadas, igualdade de precisão de utilização condicional) e um resultado de impossível.
-- Descrever a equidade individual através da formulação de Lipschitz de Dwork et al. 2012.
-- Descreva a justiça contrafactual e a sua dependência do gráfico causal.
-- Explique as contrafactuais de retrocesso e por que elas evitam o problema da intervenção sobre atributos protegidos.
+- 陈述三组公平性标准,即人口统计平均等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等
+- Utilize Dwork 等人 Lipschitz de 2012 expressão de explicação de equidade pessoal.
+- Explicar a equidade dos fatos e a sua dependência dos fatos e das consequências.
+- Explicar o retrocesso ao facto e a questão de por que pode evitar a intervenção na propriedade protegida.
 
-## O problema
+## 问题(O problema)
 
-A lição 20 foi sobre a medição de preconceito. A lição 21 é sobre a definição do padrão de justiça que a medição deve servir. As três famílias dão padrões estruturalmente diferentes  um modelo pode ser grupo-justo e individual-injusto, contrafactualmente justo e grupo-injusto. Escolher um padrão é uma decisão política; nenhum padrão é universalmente ótimo.
+Seção 20 Discussion How to measure bias. Seção 21 Discussion How to define measurement should serve equity standards. Estes três tipos de padrões são estruturalmente diferentes: o modelo pode ser justo para o grupo, mas não para o indivíduo; também pode satisfazer a equidade contra os fatos, mas não satisfazer a equidade do grupo.
 
-## O conceito
+## 核心概念 (O conceito)
 
-### Equidade de grupo
+### 群体公平性 (Justiça em grupo)
 
-- **Demographic parity.**P (Y=1) A (A) = P (Y=1) A (A) = P (Y=1) para todos os grupos. Taxas de aceitação iguais.
-- **Equalized odds.**P (Y=1\Y*=y, A=a) = P (Y=1\Y*y=y, A=a) = P (Y=1\Y*y, A=a) = P (Y=1\Y*y, A=a) = P (Y=1\Y) = Y=y, Y=y, A=a) = P (Y=1\Y) = Y=y, Y=y, Y=y, A=a) = P (Y=1\Y) = Y=y, Y=y, Y=y, A=a) = P (Y=1\Y) = Y=y, Y=y=y, Y=y=y, A=a) = P (Y=y) = y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=y=
-- **Conditional use accuracy equality.**P (Y*=y) = P (Y*=y) = P (Y*=y) = Y=y, A=a') = Valor preditivo igual entre os grupos.
+- **人口统计均等（Demographic Parity）。**Para todos os grupos, P  Y = 1  A = P  Y = 1  A = a') 
+- **均等化机会（Equalized Odds）。**P(Y=1\Y*=y, A=a) = P(Y=1\Y*=y, A=a')  Rate real de cada grupo  TPR) e false positividade  FPR) 
+- **条件使用准确率相等（Conditional Use Accuracy Equality）。**P(Y*=y ̊ Y=y, A=a) = P(Y*=y ̊ Y=y, A=a') ̊
 
-Impossibilidade (Chouldechova, Kleinberg-Mullainathan-Raghavan 2017): estas três não podem ser satisfeitas simultaneamente sob taxas de base desiguais.
+Não é possível que o resultado seja diferente. Chouldechova, Kleinberg-Mullainathan-Raghavan, 2017, observou:
 
-### Equidade individual
+### 个体公平性 (Justiça individual)
 
-Dwork et al. 2012. Um mapa de decisão f é individualmente justo em relação a uma métrica de similaridade específica de tarefa d se f(x) - f(x') <= L * d(x, x') para alguma constante Lipschitz. Indivíduos semelhantes recebem decisões semelhantes.
+Dwork  et al. em 2012 propôs: para uma tarefa específica de comparação de medida d, se existisse um Lipschitz 常数 L, fazer a decisão de mapeamento f 满足  f (x) - f (x')
 
-Requer definir d. Questão política, não estatística.
+Esta exigência é de definir primeiro o que é política, e não estatística.
 
-### A justiça contrafactual
+### Contradição de facto
 
-Uma decisão é contrafactualmente justa para o indivíduo se, sob um modelo causal da população, a decisão não é alterada quando os atributos sensíveis do i são alterados contrafactualmente.
+Kusner  et al. apresentaram em 2017: sob o modelo de consequências do corpo geral, se o fato contrário mudar as características sensíveis do indivíduo, a decisão permanecer imutável, então a decisão é justa contra o fato.
 
-Requer um DAG causal. O DAG é uma escolha de modelagem. A justificação contrafactual é apenas tão justificada quanto o DAG.
+Esta necessidade de causa tem para um desenho inédito (Causal DAG)  A escolha do DAG pertence à construção de decisões; a racionalidade da afirmação de equidade de fato depende da ratificação do DAG.
 
-### O acordo de compensação entre CF e precisão
+### CF 与准确率的取舍 (O trade-off CF-versus-precision)
 
-NeurIPS 2024 teórico: há um trade-off inerente entre a justiça contrafactual e a precisão preditiva. Um método modelo-agnóstico pode converter um preditor ótimo, mas injusto, em um CF, a um custo de precisão limitado. O custo de precisão depende da magnitude do coeficiente de atributo sensível no preditor injusto ótimo.
+Os resultados teóricos do NeurIPS 2024 mostram que existe uma interseção entre a imparcialidade contra os fatos e a precisibilidade da previsão. Uma maneira não relacionada ao modelo pode transformar o melhor, mas não justo, o pré-determinante em um pré-determinante CF, e controlará a taxa de precisão na sua faixa de limites.
 
-### Contradições de retrocesso
+### Retrospectiva de contradições
 
-ArXiv:2401.13935 (janeiro 2024). Contratações tradicionais exigem intervenções no atributo sensível  "a decisão mudaria se essa pessoa tivesse sido de gênero diferente".
+ArXiv:2401.13935(2024年1月)  Tradição antifactos exige intervenção de atributos sensíveis, por exemplo Se esta pessoa é de outro sexo, a decisão mudará? Isso é um problema legal:
 
-Os contrafactos de retrocesso viram a direção: em vez de intervir no atributo, pergunte qual combinação das características reais do indivíduo teria produzido o resultado contrafactual.
+O regresso contra o fato irá raciocinar a direção inversa: não interferir com a propriedade, mas perguntar qual combinação das características reais do indivíduo produzirá resultados contra o fato.
 
-### Reconciliação filosófica
+### 哲学层面的协调 (Riconciliação filosófica)
 
-ICLR Blogposts 2024. Com um gráfico causal em mãos, satisfazer certas medidas de justiça de grupo implica justiça contrafactual. As três famílias não são ortogonais; são facetas diferentes da mesma estrutura causal subjacente.
+Os Blogposts ICLR 2024 propõem, no caso de um quadro de causas já existentes, que satisfazer os indicadores de equidade de certos grupos significa satisfazer a equidade de fato.
 
-Isto não resolve os teoremas da impossibilidade (tasas de base desiguais ainda impedem a justiça simultânea de grupo), mas mostra que a aparente oposição entre "grupo" e "indivíduo / contrafactual" é parcialmente um artefato de não ser explícito sobre o modelo causal.
+Isto não elimina a teoria da impossível: a taxa de ocorrência básica é diferente, ainda impede que todos os padrões de equidade de grupos sejam simultaneamente satisfeitos. Mas mostra que os grupos parecem em contraposição entre os indivíduos/factos, em parte por não ter um modelo de causa claro.
 
-### Onde isto encaixa na Fase 18
+### Em posição no 18o estágio, onde isto se encaixa na fase 18.
 
-A lição 20 é a medição de preconceito. A lição 21 é a definição de equidade. A lição 22 é privacidade (privacia diferencial). A lição 23 é marcação de água. Estas são as lições adjacentes à alocação complementando as lições 7-11 adjacentes ao engano.
+No capítulo 20 discussão da medição de diferença, no capítulo 21 discussão da definição de equidade, no capítulo 22 discussão da privacidade, especificamente em relação à diferença de privacidade, no capítulo 23 discussão da água, estes cursos relacionados com a distribuição, completam o capítulo 711 e os artigos relacionados com a fraude.
 
 ```figure
 an-fairness-trilemma
 ```
 
-## Usá-lo
+## 动手使用(Use It)
 
-`code/main.py`Classificação binária de brinquedos com um atributo sensível e taxas de base desiguais. Compute paridade demográfica, chances igualadas e igualdade de precisão de uso condicional em um classificador simples. Observe as três métricas discordantes. Aplique uma re-ponderação para paridade demográfica e observe seu custo nos outros dois.
+`code/main.py`Construir um conjunto de dados de brinquedos de tipo II que contenha atributos sensíveis e que contenha taxas de ocorrência diferentes em cada grupo. Observar como os três podem dar diferentes conclusões sobre os indicadores de média demográfica, e reobservar o custo que isso traz para os outros dois indicadores.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-fairness-criterion.md`- Tendo em conta uma alegação ou política de equidade, identifica qual é o critério a ser reivindicado, se o modelo pode satisfazer os restantes critérios sob as taxas de base desiguais reivindicadas e de que DAG causal depende a alegação.
+本课产 出 `outputs/skill-fairness-criterion.md` Uma declaração ou política de equidade determinada, que reconheça os padrões que a declaração afirma, julga se o modelo pode satisfazer os restantes padrões, e indica que a declaração depende dos fatores DAG 
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Corra .`code/main.py`- Relacionar as três métricas do grupo nos dados padrão.
+1. 运行 `code/main.py` Reporte de três indicadores de grupos em dados padrão, aplicados à reintegração da média demográfica, novamente relatado resultados
 
-2. Implementar a métrica de justiça individual de Dwork et al. 2012 usando L2 em características não sensíveis.
+2. Utilize não-sensíveis características L2  distância, realização Dwork  et cetera de 2012 Indicador de Equidade Pessoal.
 
-3. Leia Kusner et al. 2017. Construa um simples DAG causal de duas características para pontuação de resumo e identifique a condição de justiça contrafactual que implica.
+3. 阅读 Kusner 等人 2017论文──为简历评分构建一个包含两个特征的简单因果DAG,并指出它含有的反事实公平性条件──
 
-4. O documento de contrafactos de retrocesso de 2024 evita a intervenção em atributos protegidos.
+4. O artigo 204, n.o 1, do Tratado de Maastricht, que estabelece a "condição de um Estado-Membro" para a aplicação da legislação nacional, foi publicado em 31 de janeiro de 2014.
 
-5. A reconciliação ICLR 2024 argumenta que a equidade de grupo e contrafactual são facetas da mesma estrutura.`code/main.py`E indicar a suposição causal que os faria equivalentes.
+5. A coordenação do ICLR 2024 considera que a equidade coletiva e a equidade antitécnica são aspectos diferentes da mesma estrutura.`code/main.py`Os três critérios são dois, que explicam quais hipóteses de consequência as farão iguais.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Demographic parity | "equal rates" | P(Y=1 | A=a) equal across groups |
-| Equalized odds | "equal TPR/FPR" | Equal true-positive and false-positive rates across groups |
-| Conditional use accuracy | "equal PPV/NPV" | Equal predictive values across groups |
-| Individual fairness | "Lipschitz condition" | Similar individuals get similar decisions |
-| Counterfactual fairness | "causal alteration invariance" | Decision unchanged under counterfactual attribute alteration |
-| Backtracking counterfactual | "explain via actuals" | Counterfactual reasoned backward from outcome, not forward from attribute |
-| Impossibility theorem | "the three conflict" | Chouldechova / KMR 2017: group criteria mutually exclusive under unequal base rates |
+| 人口统计均等（Demographic Parity） | “比率相等” | 各群体的 P(Y=1 | A=a) 相等 |
+| 均等化机会（Equalized Odds） | “TPR/FPR 相等” | 各群体的真正率和假正率相等 |
+| 条件使用准确率（Conditional Use Accuracy） | “PPV/NPV 相等” | 各群体的预测值相等 |
+| 个体公平性（Individual Fairness） | “Lipschitz 条件” | 相似个体得到相似决策 |
+| 反事实公平性（Counterfactual Fairness） | “因果改变不变性” | 反事实地改变属性后，决策不变 |
+| 回溯反事实（Backtracking Counterfactual） | “通过实际特征解释” | 从结果向后推理反事实，而不是从属性向前推理 |
+| 不可能性定理（Impossibility Theorem） | “三者冲突” | Chouldechova／KMR 2017：基础发生率不相等时，群体标准无法兼得 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Dwork et al. — Fairness through Awareness (arXiv:1104.3913)](https://arxiv.org/abs/1104.3913) Equidade individual
-- [Kusner, Loftus, Russell, Silva — Counterfactual Fairness (arXiv:1703.06856)](https://arxiv.org/abs/1703.06856) equidade contrafactual
-- [Chouldechova — Fair prediction with disparate impact (arXiv:1703.00056)](https://arxiv.org/abs/1703.00056) Impossibilidade
-- [Backtracking Counterfactuals (arXiv:2401.13935)](https://arxiv.org/abs/2401.13935) novo paradigma para as intervenções de atributo protegido
+- [Dwork 等 —《通过知情实现公平》（arXiv:1104.3913）](https://arxiv.org/abs/1104.3913) 个体公平性
+- [Kusner、Loftus、Russell、Silva —《反事实公平性》（arXiv:1703.06856）](https://arxiv.org/abs/1703.06856) Antidetectoria
+- [Chouldechova —《存在差别影响时的公平预测》（arXiv:1703.00056）](https://arxiv.org/abs/1703.00056) Não é possível
+- [回溯反事实（arXiv:2401.13935）](https://arxiv.org/abs/2401.13935) 处理受保护属性干预的新范式

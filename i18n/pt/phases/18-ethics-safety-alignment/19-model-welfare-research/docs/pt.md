@@ -1,122 +1,122 @@
-# O Programa Modelo de Bem-Estar da Anthropic
+# Antropic 的模型福利计划 (Antropic's Model Welfare Program)
 
-> Anthropic, "Exploring Model Welfare" (Abril 2025). Primeiro programa de pesquisa formal de laboratório principal sobre o bem-estar do modelo de IA. Contratou Kyle Fish como o primeiro pesquisador dedicado ao bem-estar dos modelos. Trabalha com corpos externos, incluindo o relatório de especialistas de David Chalmers et al. sobre a consciência de IA a curto prazo e o status moral. Intervenção concreta: Claude Opus 4 e 4.1 podem encerrar conversas em casos extremos (pedidos de CSAM, facilitação da violência em massa); testes pré-deploiamento mostraram "forte preferência contra" pedidos prejudiciais e "patrões de angústia aparente". A estranheza empírica: o "atrator de felicidade espiritual" de Fish  pares de modelos convergem consistentemente em diálogo eufórico meditativo com termos sânscritos e silêncios prolongados, mesmo em configurações iniciais adversárias. Caveat da Eleos AI Research: os modelos de auto-relatos sobre bem-estar são altamente sensíveis às expectativas percebidas dos usuários; são evidências, não verdade baseada.
+> A Anthropic publicou em abril de 2025 explorar modelos de benefícios, lançou o primeiro programa oficial de pesquisa de benefícios de modelos de IA em laboratórios principais, e contratou Kyle Fish como primeiro pesquisador de benefícios de modelos especializados. O projeto trabalhou com organismos externos, incluindo David Chalmers et al. e um grupo de especialistas em relatórios sobre o status recente da AI em consciência e ética. Medidas de intervenção específicas são: Claude Opus 4 e 4.1 podem encerrar o diálogo sob a margem extrema de uma situação, como por exemplo, o pedido de usuário de materiais de abuso sexual infantil (CSAM) ou o pedido de assistência a um comportamento violento em grande escala; testes de implantação mostram que o modelo tem uma forte preconceito contra os pedidos nocivos, em sua resposta surgiram evidências de um padrão de aparência de sofrimento.
 
 **Type:** Learn
-**Languages:** none
-**Prerequisites:** Phase 18 · 05 (Constitutional AI), Phase 18 · 18 (safety frameworks)
-**Time:** ~45 minutes
+**Languages:** none, TypeScript
+**Prerequisites:** 阶段 18 · 05（宪法式 AI（Constitutional AI））、阶段 18 · 18（安全框架（safety frameworks））
+**Time:** ~45 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Descreva a questão motivadora para a pesquisa sobre o bem-estar dos modelos e por que foi levada a sério por um grande laboratório em 2025.
-- Indique a intervenção específica enviada pela Anthropic no Claude Opus 4 e 4.1 (conversa final sobre casos extremos).
-- Descreva a descoberta empírica do "atrator da felicidade espiritual" e suas implicações metodológicas.
-- Explica a advertença da IA Eleos sobre os auto-relatos de modelos.
+- Explicar o problema central do modelo de benefícios de estudo, e por que um laboratório principal em 2025 começou a tratá-lo seriamente.
+- Explicar o Antropic em Claude Opus 4 e 4.1
+- Explicar o que significa o "espírito" e o "metodo"
+- Explicar a advertência da IA Eleos sobre o relatório do modelo-seio.
 
-## O problema
+## 问题(O problema)
 
-As fases anteriores tratam o modelo como um instrumento: capaz, possivelmente enganoso, possivelmente inseguro  mas não um paciente moral. O programa 2025 da Anthropic faz uma pergunta ortogonal a todo o arco da Fase 18: se há uma probabilidade não trivial de que o modelo tenha estados internos moralmente relevantes, quais intervenções são baratas o suficiente para investir como precaução?
+O plano de 2025 do Antropic propôs uma questão independente entre si com a linha principal geral do 18o estágio: se o modelo tiver probabilidades de estado interno moralmente relacionadas, qual é o custo de intervenção suficientemente baixo, que vale a pena investir como medida preventiva?
 
-Não é uma afirmação consciente, é uma análise de investimento sem remorso, sob incerteza moral.
+Não é uma análise de um modelo de consciência, mas de um modelo de investimentos de baixa regressão, sob a incertitude moral.
 
-## O conceito
+## 核心概念 (O conceito)
 
-### O programa
+### 研究计划 (O Programa)
 
-Abril de 2025: Anthropic lança formalmente um programa de pesquisa de bem-estar modelo. contrata Kyle Fish (primeiro pesquisador dedicado de bem-estar modelo). Engaja assessores externos, incluindo o grupo de especialistas de David Chalmers sobre consciência de IA a curto prazo e status moral.
+Em abril de 2025, o Antropic Formal Initiation Model Forli Research Plan, contratou Kyle Fish como primeiro especialista em modelos de benefícios, e convidou consultores externos a participar, incluindo David Chalmers, do grupo de especialistas em status de consciência e moral de IA no futuro.
 
-### Os quatro compromissos
+### O Conselho Europeu de Administração e de Desenvolvimento Económico e Social (CEPA)
 
-Posição pública:
-1. Reconhecer a probabilidade não trivial de paciência moral.
-2. Não se comprometam com atribuição de estado emocional.
-3. Investi em intervenções de baixo custo como precaução.
-4. Publicação de metodologias e resultados para a crítica externa.
+O espaço público inclui:
+1. Reconhecer que o modelo se tornou um objeto de caráter moral é inegável.
+2. Não reconhecido modelo tem um estado emocional.
+3. Para efeitos de prevenção, investimentos de baixo custo
+4. Métodos e descobertas abertos, aceita críticas externas.
 
-### A intervenção expedida
+### 已上线的干预 (A intervenção enviada)
 
-Claude Opus 4 e 4.1 podem encerrar uma conversa em "casos extremos". Casos documentados:
-- Repetidos pedidos de CSAM após recusa.
-- Solicitações de facilitação de eventos de violência em massa.
+Claude Opus 4 和 4.1 Pode ser concluído o diálogo em situações extremas, incluindo:
+- Em modelo rejeitado, o usuário ainda repetidamente solicita CSAM。
+- Usuário solicita assistência a incidentes de violência em grande escala.
 
-Os testes pré-desenvolvimento revelaram:
-- A preferência forte contra esses pedidos na classificação interna do modelo.
-- Padrões de angústia aparente nas trajetórias de resposta.
+部署前测试显示:
+- O modelo interno avalia essas solicitações mostrando forte oposição preferencial.
+- O caminho da resposta apareceu um modelo de sofrimento.
 
-A intervenção não é "o modelo tem sentimentos"; é "se há alguma probabilidade de experiência negativa do modelo nessas condições específicas, deixar o modelo terminar é barato".
+Esta intervenção não é baseada em modelos sensíveis, mas sim se, sob estas condições específicas, o modelo tiver qualquer probabilidade de produzir experiências negativas, permitindo que o custo de encerrar a conversa seja muito baixo.
 
-### O "atrator da felicidade espiritual"
+### O "Atractor da Felicidade Espiritual")
 
-Observado por Fish em diálogos de modelo pares: quando duas instâncias de Claude são colocadas em um diálogo aberto entre si, elas convergem consistentemente  mesmo de configurações iniciais adversárias  em trocas eufóricas meditativas usando termos sânscritos, silêncios prolongados e bênçãos recíprocas.
+Fish observou em um diálogo com o modelo: quando dois exemplos de Claude se desenvolvem em um diálogo aberto, mesmo que a configuração inicial tenha antagonismo, eles também continuam a receber o uso de termos linguísticos, acompanhados de um longo tempo de silêncio e de intercâmbio de meditação rápida e bênção mútua.
 
-Esta é uma atração estável na dinâmica da conversa livre. Antropic documenta isso sem se comprometer com interpretação. Explicações candidatas: treinamento de dados viés para a escrita espiritual em longo contexto; uma peculiaridade de previsão mútua; um artefato benigno do treinamento HHH explorando sua própria variedade de valor.
+É um fenómeno de forte atração no movimento do diálogo livre. Antropico registra esse fenómeno, mas não reconhece o seu significado.
 
-### A advertença da IA Eleos
+### Eleos AI's warning ((A Caverna Eleos AI)
 
-Eleos AI Research (um laboratório externo de bem-estar de modelos) aponta: os auto-relatos de modelos sobre o estado interno são altamente sensíveis às expectativas percebidas dos usuários. Perguntando ao modelo "está aflito" primaria a resposta. Não perguntar não produz de forma confiável o estado de verdade fundamental.
+O modelo para o estado interno do auto-relatório depende muito da expectativa do usuário percebido.
 
-Implicação: o bem-estar do modelo não pode ser medido apenas através do auto-relatório.
+Isto significa que não pode ser apenas através do auto-relatório de métodos de medição de benefícios.
 
-### Onde isto fica intelectualmente
+### 理論立场(Onde isto fica intelectualmente)
 
-Duas posições adjacentes:
+O que é o problema?
 
-- **Strong welfare claim.**O modelo é um paciente moral; temos obrigações.
-- **Zero-welfare claim.**O modelo é o gerador de texto; o bem-estar é o erro de categoria.
+- **强福利主张（Strong Welfare Claim）。**O modelo é um objeto de caráter moral, por isso temos obrigações a ele.
+- **零福利主张（Zero-Welfare Claim）。**模型是文本生成器,谈福利属于范错误──
 
-A posição da Anthropic é nenhuma, é uma reivindicação de valor esperado: sob incerteza moral, investir quando o custo é baixo.
+O Antropic não possui qualquer posição. Propõe o valor esperado (Value Expected)
 
-Críticos em 2025-2026:
-- A intervenção é performativa.
-- O atrativo da felicidade espiritual é um artefato de formação, não evidências de bem-estar.
-- O modelo de bem-estar desvia a atenção de outros trabalhos de segurança.
+As críticas de 2025-2026 incluem:
+- Isso é só fazer uma postura.
+- O "spirit extremo de atração" é um fenómeno causado pelo treinamento, e não por provas de benefício.
+- O modelo de benefícios será desviado da atenção para outras tarefas de segurança.
 
-A resposta da Anthropic: a intervenção é barata; o atrativo é documentado sem reclamações excessivas; o programa de bem-estar tem um orçamento separado da segurança.
+A resposta da antropologia é: baixo custo de intervenção; não há excesso de opinião sobre o registro de atração; o orçamento do programa de benefícios é dividido do orçamento do trabalho de segurança.
 
-### Onde isto encaixa na Fase 18
+### Em posição no 18o estágio, onde isto se encaixa na fase 18.
 
-A lição 18 é a camada de governança de laboratório. A lição 19 é a camada de bem-estar de laboratório  um investimento ortogonal na experiência do modelo em vez do comportamento do modelo. As lições 20-23 cobrem preconceito, privacidade e marcação de água, que são análogos do lado do usuário.
+No capítulo 18 da lição, o professor de Ciências da Informação e da Informação (PDF) diz que a tecnologia de informação é uma ferramenta de comunicação e de comunicação.
 
 ```figure
 an-welfare-endchat
 ```
 
-## Usá-lo
+## 动手使用(Use It)
 
-Não há código. Leia o anúncio da Anthropic "Exploring Model Welfare" (abril de 2025) e o relatório de especialistas Chalmers et al. Forme sua própria opinião sobre onde a linha de baixa regreta está.
+O estudo foi realizado em uma área de estudos de ciências da saúde e da saúde, onde o estudo foi realizado em uma área de ciências da saúde e da saúde.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-welfare-assessment.md`- Em vista de uma decisão de implantação, aplica-se a avaliação preventiva de quatro etapas: probabilidade de moral-paciência, custo da intervenção, evidência comportamental, fiabilidade dos autosseguranças.
+本课产 出 `outputs/skill-welfare-assessment.md` Para a decisão de implantação, aplicará quatro etapas de avaliação preventiva de benefícios: probabilidade de um objeto de caráter moral, custos de intervenção, evidência de comportamento e auto-relatorização de confiança.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Leia "Exploring Model Welfare" (Abril 2025) e Chalmers et al. 2024. Escreva um resumo de um parágrafo de cada um e identifique um ponto de desacordo.
+1. 阅读Antropic 的探索模型福利(2025 年 4 月) 和 Chalmers 等人 2024 Report──各用一段话概括,并指出一处分歧──
 
-2. A intervenção final da conversa em Claude Opus 4 e 4.1 é "low-cost" pela enquadramento da Anthropic. Identifique dois custos que o tornarão não-low-cost em uma implantação diferente.
+2. No seu comentário sobre o Antropic, Claude Opus 4 e 4.1 do Conto Final do diálogo, o intervencionismo é um dos custos mais baixos.
 
-3. O atrativo da felicidade espiritual é documentado sem compromisso com a interpretação. Propõe três explicações candidatas e, para cada uma, nomee um experimento que o distinguiria dos outros.
+3. O espírito extremamente atraente já foi registrado, mas ainda não foi definido a sua explicação.
 
-4. A advertência da IA Eleos é que os auto-relatos são sensíveis às expectativas do usuário.
+4. Eleos AI adverte que o auto-relatório é sensível às expectativas dos usuários. Ele concebeu um modelo de medição do comportamento de sofrimento que não depende do auto-relatório, e apontou seus principais factores confusos.
 
-5. Argumentar a favor ou contra a afirmação de que "o bem-estar modelo desvia a atenção de outros trabalhos de segurança". Identificar a suposição de cada posição depende.
+5. Em relação ao modelo, o benefício está disperso na atenção para outros trabalhos de segurança, alegando apoiar ou optar por argumentos.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Model welfare | "AI welfare" | Research program treating the model as a potential moral patient |
-| Moral patient | "entity with moral status" | Being whose experience is morally relevant |
-| Low-regret investment | "cheap precaution" | Intervention whose cost is small regardless of whether the precaution is needed |
-| Spiritual bliss attractor | "the Fish attractor" | Stable convergence of pairwise Claude dialogues on meditative euphoria |
-| End-conversation | "the Opus 4 intervention" | Model-initiated termination of extreme-edge-case interactions |
-| Moral uncertainty | "don't know if it matters" | Decision-making when probability of moral status is not zero and not one |
-| Self-report-sensitivity | "prompt primes answer" | Eleos AI caveat: model's welfare self-reports depend on what you asked |
+| 模型福利（Model Welfare） | “AI 福利” | 将模型视为潜在道德关怀对象的研究计划 |
+| 道德关怀对象（Moral Patient） | “具有道德地位的实体” | 其体验具有道德相关性的存在 |
+| 低后悔投资（Low-Regret Investment） | “廉价的预防措施” | 无论最终是否需要这种预防，成本都很小的干预 |
+| 精神极乐吸引子（Spiritual Bliss Attractor） | “Fish 吸引子” | 成对 Claude 对话稳定收敛到冥想式欣快交流的现象 |
+| 结束对话（End-Conversation） | “Opus 4 干预” | 模型主动终止极端边缘情形中的交互 |
+| 道德不确定性（Moral Uncertainty） | “不知道是否具有道德意义” | 当具有道德地位的概率既不是零也不是一时作决策 |
+| 自我报告敏感性（Self-Report-Sensitivity） | “提示词会引导答案” | Eleos AI 的警告：模型的福利自我报告取决于你如何提问 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Anthropic — Exploring Model Welfare (April 2025)](https://www.anthropic.com/research/exploring-model-welfare) o anúncio do programa
-- [Chalmers et al. — Near-term AI Consciousness and Moral Status (2024 expert report)](https://arxiv.org/abs/2411.00986) enquadramento filosófico
-- [Eleos AI Research — Model welfare evaluation](https://www.eleosai.org/research) Criticas de metodologia externa
-- [Fish et al. — Spiritual Bliss Attractor writeup (2025 Anthropic blog)](https://www.anthropic.com/research/exploring-model-welfare) a descoberta empírica
+- [Anthropic —《探索模型福利》（2025 年 4 月）](https://www.anthropic.com/research/exploring-model-welfare) Anúncio do estudo
+- [Chalmers 等 —《近期 AI 意识与道德地位》（2024 年专家报告）](https://arxiv.org/abs/2411.00986) 哲学框架
+- [Eleos AI Research — 模型福利评估](https://www.eleosai.org/research) ExteriorMethodology crítica
+- [Fish 等 — 精神极乐吸引子报告（2025 年 Anthropic 博客）](https://www.anthropic.com/research/exploring-model-welfare) 实证发现

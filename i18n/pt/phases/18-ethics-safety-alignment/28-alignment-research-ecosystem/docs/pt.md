@@ -1,116 +1,116 @@
-# Ecossistema de investigação de alinhamento  MATS, Redwood, Apollo, METR
+# "Alimento de Investigação e Ecossistema" (MATS, Redwood, Apollo, METR)
 
-> Cinco organizações definem a camada de investigação de alinhamento não laboratorial para 2026. MATS (ML Alignment & Theory Scholars): 527+ pesquisadores desde o final de 2021, 180+ trabalhos, 10K+ citações, h-index 47; coorte de verão de 2024 incorporada como 501 ((c) ((3) com ~ 90 estudiosos e 40 mentores; 80% dos ex-alunos de pré-2025 trabalham em segurança / segurança com 200+ na Anthropic, DeepMind, OpenAI, UK AISI, RAND, Redwood, METR, Apollo. Redwood Research: laboratório de alinhamento aplicado fundado por Buck Shlegeris; introduziu o controle de IA (Lessão 10); colabora com a AISI do Reino Unido em casos de segurança de controle. Pesquisa Apollo: avaliações de planejamento pré-implementação para laboratórios de fronteira; autor de Planejamento no contexto (Lessão 8) e Em direcção a casos de segurança para planejamento de IA. METR (Model Evaluation and Threat Research): avaliações de capacidade baseadas em tarefas, estudos de horário-horizonte de tarefas autônomas; "Elementos comuns das políticas de segurança de inteligência artificial de fronteira" compara os quadros de laboratório. Eleos AI Research: avaliações pré-implementação do modelo de bem-estar (Lessão 19); conduziu uma avaliação do bem-estar do Claude Opus 4.
+> 五组织构成2026 Main Model Laboratories以外的齐齐研究层――MATS(ML Alignment & Theory Scholars) desde o final de 2021 criou mais de 527 investigadores, publicou mais de 180 artigos, obteve mais de 10 000 citações, h índice é de 47; no projeto de verão de 2024 há cerca de 90 alunos e 40 orientadores, e registrados como 501 ((c) 3) organizações sem fins lucrativos; 80% dos alunos anteriores a 2025 trabalham em segurança ou segurança, mais de 200 pessoas trabalham em Antropic, DeepMind, OpenAI, RedAI, AISI, RAND, UK, RAND, METR, Apollo.
 
 **Type:** Learn
-**Languages:** none
-**Prerequisites:** Phase 18 · 01-27 (prior Phase 18 lessons)
-**Time:** ~45 minutes
+**Languages:** none, TypeScript
+**Prerequisites:** 阶段 18 · 01-27（第 18 阶段此前课程（prior Phase 18 lessons））
+**Time:** ~45 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Identificar as cinco organizações do ecossistema de investigação de alinhamento não laboratorial e a sua produção principal.
-- Descreva a escala do MATS (escolhentes, trabalhos, índice h) e o seu papel como um pipeline de talentos.
-- Descreva a agenda de controle de IA da Redwood e a sua parceria com a AISI do Reino Unido.
-- Descrever a metodologia de avaliação baseada em tarefas do METR.
+- Identificar cinco organizações de estudo em conjunto e seus principais produtos fora do laboratório de modelos.
+- Explicar a dimensão do MATS, incluindo o número de aprendizagem, de artigos e de artigos, bem como o seu papel como um canal de formação de talentos.
+- Explicar a agenda de controlo de IA da Redwood e a sua cooperação com a AISI no Reino Unido.
+- Explicar METR  baseado em métodos de avaliação de tarefas.
 
-## O problema
+## 问题(O problema)
 
-Os laboratórios de fronteira (Lessão 18) produzem avaliações de segurança internamente e publicam resultados selecionados. O ecossistema fora dos laboratórios é onde as avaliações são validadas, onde novos modos de falha são descobertos pela primeira vez e onde os talentos são treinados.
+O estudo da investigação sobre a segurança e a segurança dos seres humanos em laboratórios e laboratórios de laboratórios, em especial no âmbito da investigação sobre a segurança e a segurança dos seres humanos, foi desenvolvido em 18 de janeiro de 2002 e foi publicado em 18 de janeiro de 2003.
 
-## O conceito
+## 核心概念 (O conceito)
 
-### MATS (M.L. Alignment & Theory Scholars)
+### MATS(ML Alignment & Theory Scholars)
 
-Começou no final de 2021. Programa de mentoria de pesquisa; os estudiosos passam 10-12 semanas com um pesquisador sênior em um problema específico de alinhamento.
+O MATS foi lançado no final de 2021, é um projeto de pesquisador-diretor.
 
-Escala (2026):
-- 527+ investigadores desde a sua criação.
-- 180 artigos publicados.
-- 10 mil citações.
-- índice h 47.
-- Verão de 2024: 90 acadêmicos + 40 mentores; incorporados como 501 ((c) ((3).
+截至2026年规模:
+- Desde a sua criação, já houve 527 pesquisadores.
+- 发表 180 篇以上论文──
+- 獲得超過10,000引用──
+- H H H é 47
+- No verão de 2024 há 90 estudantes e 40 professores, e estão inscritos em 501 ((c) 3) organizações não lucrativas.
 
-Resultados da carreira: ~ 80% dos ex-alunos pré-2025 trabalham em segurança. 200+ na Anthropic, DeepMind, OpenAI, UK AISI, RAND, Redwood, METR, Apollo.
+职业去向:2025 Anos anteriores, cerca de 80% dos alunos tinham emprego em segurança ou segurança, mais de 200 pessoas trabalhavam em Anthropic、DeepMind、OpenAI、英国 AISI、RAND、Redwood、METR、Apollo。
 
 ### Pesquisa em Redwood
 
-Laboratório de alinhamento aplicado. Fundado por Buck Shlegeris. Introduziu a agenda de controle de IA (Lessão 10). Colabora com a AISI do Reino Unido em casos de segurança de controle. Aconselha a DeepMind e a Anthropic no projeto de avaliação.
+Foi o fundador da Buck Shlegeris, que criou uma aplicação para laboratórios preparados, propôs a agenda de controle de IA (§ 10), colaborou com a British AISI para desenvolver estudos de segurança de controle e ofereceu recomendações para a avaliação e design da DeepMind e da Antropic.
 
-Papéis canônicos: Greenblatt, Shlegeris et al., "AI Control" (arXiv:2312.06942, ICML 2024); Alignment Faking (Greenblatt, Denison, Wright et al., arXiv:2412.14093, em conjunto com Anthropic).
+代表论文包括 Greenblatt、Shlegeris等人的AI 控制(arXiv:2312.06942, ICML 2024), bem como Greenblatt、Denison、Wright 等人与人类合作的伪装对齐(arXiv:2412.14093)。
 
-Estilo: modelos específicos de ameaça, adversários no pior dos casos, protocolos concretos que podem ser testados por estresse.
+方法风格是: modelo de ameaça específica, as melhores condições contra os adversários, bem como o acordo específico de capacidade de aceitar testes de pressão.
 
 ### Pesquisa do Apollo
 
-Avaliações de esquemas pré-implementação para laboratórios de fronteira. Autor de Esquemas em contexto (Lessão 8, arXiv:2412.04984). Parceiro em 2025 OpenAI colaboração de treinamento anti-esquema. Produce Para Casos de Segurança para AI Scheming (2024).
+Foi desenvolvido para o Laboratório de Avança para a Avaliação de Mudanças, publicado em 8o curso, arXiv:2412.04984), participou no treinamento de combate às Mudanças de Inteligência Artificial (AI) em 2025 e participou no treinamento de combate às Mudanças Artificiais (AI) em 2024.
 
-Estilo: avaliações de configuração de agentes em que pode surgir o engano; decomposição de três pilares (mal alinhamento, orientação ao objetivo, consciência situacional).
+方法风格是: 在可能出现欺骗的智能体场景中评估,并分解成三支柱,即不对齐 (不对齐) ‧目标导向性 (目标导向性) ‧目标导向性 (目标导向性) ‧情境意识 (situational awareness) ‧情境意识 (situational awareness) ‧情境意识 (situational awareness) ‧情形意识 (situational awareness) ‧情形意识 (título: Ação) ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧ ‧
 
-### METR (Modelo de Avaliação e Pesquisa de ameaças)
+### METR(Avaliação de modelos e investigação sobre ameaças)
 
-Avaliações de capacidade baseadas em tarefas. Estudos de horário-horizonte de conclusão de tarefas autônomas. "Elementos comuns das políticas de segurança de inteligência artificial de fronteira" (metr.org/common-elements, 2025) compara os quadros de laboratório.
+Ele realiza uma avaliação de capacidade de tarefa, bem como uma avaliação de tarefa independente para completar o tempo de estudo.
 
-Co-autor do esboço de segurança de AI Scheming com o Apollo.
+O METR também escreveu em conjunto com a Apollo um projecto de estudo sobre segurança de inteligência artificial.
 
-Estilo: avaliações de tarefas de longo horizonte, medição empírica de capacidade, síntese de quadro.
+方法风格是: long time spanage task assessment、实证能力测量和框架综合分析──
 
 ### Eleos AI Research
 
-A avaliação de bem-estar do modelo de pré-implementação. realizou a avaliação de bem-estar do Claude Opus 4, documentada na secção 5.3 do cartão do sistema.
+Implementou a avaliação de benefícios do modelo anterior à implementação, implementou a avaliação de benefícios do capítulo 5.3 do Claude Opus 4  sistemas de registros, e forneceu exames de metodologia externa para as questões relacionadas com benefícios para o capítulo 19.
 
 ### O fluxo
 
-O MATS treina pesquisadores. Os graduados vão para Anthropic, DeepMind, OpenAI (teams de segurança de laboratório) ou para Redwood, Apollo, METR, Eleos (avaliação externa).
+MATS 培养研究人员──毕业学员进入人类的实验室安全团队,或进入 Redwood、Apollo、METR、Eleos 从事外部评估──外部评审者与实验室、英国 AISI 和美国 CAISI 合作──研究发表再反到 MATS,为下一届学员提供材料──
 
-### Por que essa camada importa
+### Por que essa camada é importante?
 
-As avaliações de uma só fonte são pouco confiáveis: os laboratórios que avaliam os seus próprios modelos têm um conflito de interesses estrutural. Os avaliadores externos podem aumentar e validar os modos de falha que o laboratório pode subrepor. O artigo de 2024 de Agentes dormidos (Lessão 7) foi Antropic + Redwood; Falsação de alinhamento foi Antropic + Redwood; Planejamento no contexto foi Apollo; Anti-Scheming foi Apollo + OpenAI. A estrutura multiorgânica é o controlo da qualidade.
+                                                                                                                                                                                                                                                              
 
-### Onde isto encaixa na Fase 18
+### Em posição no 18o estágio, onde isto se encaixa na fase 18.
 
-Lições 7-11 referem-se ao trabalho de Redwood e Apollo; Lição 18 refere-se à comparação do quadro do METR; Lição 19 refere-se ao Eleos. Lição 28 é o mapa organizacional explícito para o ecossistema em que o resto da Fase depende.
+No capítulo 711                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
 
 ```figure
 sae-features
 ```
 
-## Usá-lo
+## 动手使用(Use It)
 
-Não há código. Leia "Elementos comuns das políticas de segurança de inteligência artificial de fronteira" do METR como um exemplo de como a síntese externa adiciona valor ao trabalho de políticas internas do laboratório.
+Este curso não tem código. Leia os elementos comuns da política de segurança de IA na vanguarda do METR, para entender como a análise externa global aumenta o valor do trabalho de política interna do laboratório.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-ecosystem-map.md`. Tendo em conta uma alegação ou avaliação de alinhamento, identifica a organização, o local de publicação e o estilo metodológico, bem como as verificações cruzadas contra organizações conhecidas.
+本课产 出 `outputs/skill-ecosystem-map.md` dar declarações ou avaliações, identificar organizações, publicar métodos e métodos, e verificar as organizações conhecidas em relação a trabalhos relacionados.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Escolha um artigo das lições 7-15 e identifique as organizações envolvidas.
+1. Desde o 715 课选择一篇论文,识别参与组织,并交叉核查作者是否为 MATS 校友及其当前生态内属机构──
 
-2. Leia os "Elementos Comuns das Políticas de Segurança da IA Fronteira" do METR. Identifique as três convergências transnacionais que enfatizam e as duas maiores divergências.
+2. 阅读METR's 前沿 AI security policy ── salientar três principais tendências entre laboratórios, bem como as duas maiores diferenças──
 
-3. Os resultados da carreira de MATS são ~ 80% de segurança.
+3. A formação de professores de MATS é uma das principais prioridades do ensino médio.
 
-4. Redwood e Apollo fazem ambos o trabalho de controle/desenho, mas com estilos diferentes.
+4. Redwood e Apollo também estudaram o controle ou a conspiração, mas o estilo é diferente.
 
-5. Eleos AI é a única organização de bem-estar modelo pura. Desenhar uma segunda organização hipotética focada em uma questão de bem-estar adjacente diferente (liberdade cognitiva, realização robótica, etc.) e articular sua metodologia.
+5. Eleos AI é a única organização especializada em modelos de benefícios. Concebe uma segunda organização de falsos pensamentos, se preocupa com outros problemas relacionados com benefícios, como a liberdade cognitiva ou o orgânio, e explica seus métodos.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| MATS | "the mentorship program" | ML Alignment & Theory Scholars; 527+ researchers since 2021 |
-| Redwood Research | "the control lab" | Applied alignment; AI Control authors; UK AISI partner |
-| Apollo Research | "the scheming evals" | Pre-deployment scheming evaluations for frontier labs |
-| METR | "the task-horizon evals" | Task-based capability evaluations; framework synthesis |
-| Eleos AI | "the welfare lab" | Model-welfare pre-deployment evaluations |
-| Talent pipeline | "MATS -> labs" | MATS graduates flow to Anthropic, DM, OpenAI, Redwood, Apollo, METR |
-| External evaluation | "non-lab check" | Evaluation not done by the model's producer; adds credibility |
+| MATS | “导师项目” | ML Alignment & Theory Scholars；自 2021 年以来培养 527 名以上研究者 |
+| Redwood Research | “控制实验室” | 从事应用对齐；AI 控制论文作者；英国 AISI 合作伙伴 |
+| Apollo Research | “密谋评估” | 为前沿实验室开展部署前密谋评估 |
+| METR | “任务时间跨度评估” | 基于任务的能力评估与框架综合分析 |
+| Eleos AI | “福利实验室” | 部署前模型福利评估 |
+| 人才培养渠道（Talent Pipeline） | “MATS → 实验室” | MATS 毕业学员流向 Anthropic、DM、OpenAI、Redwood、Apollo、METR |
+| 外部评估（External Evaluation） | “实验室外部检查” | 不由模型生产者执行的评估，可增加可信度 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [MATS (ML Alignment & Theory Scholars)](https://www.matsprogram.org/) o programa de mentoria
-- [Redwood Research](https://www.redwoodresearch.org/) Artificial Intelligence Control papers
-- [Apollo Research](https://www.apolloresearch.ai/) Avaliações de planos
-- [METR — Common Elements of Frontier AI Safety Policies](https://metr.org/blog/2025-03-26-common-elements-of-frontier-ai-safety-policies/) Comparação do quadro
-- [Eleos AI Research](https://www.eleosai.org/research) Modelo de metodologia de assistência social
+- [MATS（ML Alignment & Theory Scholars）](https://www.matsprogram.org/) Projetos de estudo
+- [Redwood Research](https://www.redwoodresearch.org/) AI 控制论文
+- [Apollo Research](https://www.apolloresearch.ai/) 密谋评估
+- [METR —《前沿 AI 安全政策的共同要素》](https://metr.org/blog/2025-03-26-common-elements-of-frontier-ai-safety-policies/) 框架比较
+- [Eleos AI Research](https://www.eleosai.org/research) 模型福利方法论

@@ -1,115 +1,118 @@
-# Privacidade diferencial para LLM
+# Grande linguagem modelo de diferença de privacidade (Defensivo de privacidade para LLM)
 
-> A DP-SGD continua a ser a norma  as atualizações de gradientes injetadas por ruído fornecem garantias formais (epsilon, delta). O custo geral em computação, memória e utilidade é substancial; o ajuste fino de DP eficiente em parâmetros (LoRA + DP-SGD) é a configuração comum de 2025 (ACM 2025). Dois corpos de evidências em tensão: inferência de adesão baseada em canários (Duan et al., 2024) relata sucesso limitado contra modelos de linguagem; extração de dados de treinamento (Carlini et al., 2021; Nasr et al., 2025) recupera memorizar substancialmente. Resolução (arXiv:2503.06808, março 2025): a diferença é no que é medido  canários inseridos versus dados "mais extraíveis". Os novos projetos de canários permitem a MIA baseada em perdas sem modelos de sombra e produzem a primeira auditoria de DP não trivial de um LLM treinado em dados reais com garantias realistas de DP. Alternativas: PMixED (arXiv:2403.15638)  previsão privada no tempo de inferência através de mistura de especialistas em distribuições de tokens seguintes; geração de dados sintéticos DP (Google Research 2024). Ataque emergente: Reversão diferencial da privacidade através de Feedback de LLM  vazamento de pontuação de confiança.
+> DP-SGD  ainda é método padrão: injectar ruído em uma atualização de gradiente, fornecer um sucesso formalizado (epsilon, delta) garante. É bastante grande no cálculo, na memória e na utilização; o parâmetro de alta eficiência da diferença de privacidade micro, ou seja, LoRA + DP-SGD, é uma configuração comum em 2025  ACM 2025)  dois tipos de evidências parecem contraditórias: baseadas em especulações de membros baseadas em Pinheiro, Duan, etc.
 
 **Type:** Build
-**Languages:** Python (stdlib, DP-SGD noise-injection and ε-δ accountant demonstration)
-**Prerequisites:** Phase 01 · 09 (information theory), Phase 10 · 01 (large-model training)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (stdlib, DP-SGD noise-injection and ε-δ accountant demonstration)
+**Prerequisites:** 阶段 01 · 09（信息论（information theory））、阶段 10 · 01（大模型训练（large-model training））
+**Time:** ~60 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Defina a privacidade diferencial (epsilon, delta) e especifique a receita DP-SGD.
-- Explicar a tensão de 2024-2025: MIA canária vs extração de dados de treinamento dão imagens diferentes.
-- Descreva o PMixED e porque a previsão privada de tempo de inferência é uma alternativa ao treinamento de DP.
-- Descreva a Reversão Diferencial da Privacidade através do ataque de Feedback da LLM.
+- 定义 (epsilon, delta) -差分隐私,并陈述 DP-SGD 的操作步骤──
+- Explicação de 20242025 anos de evidências contradictorias:
+- Explicar PMixED, bem como por que a previsão de privacidade pode substituir o treinamento DP.
+- Explicação através de LLM Contr reversos diferenciação de privacidade Ataques
 
-## O problema
+## 问题(O problema)
 
-Os LLM memorizam. Carlini et al. 2021 mostrou que os modelos de linguagem de produção reproduzem texto de treinamento literal sob demanda. DP é a defesa formal: treinar para que a saída seja provavelmente insensível a qualquer exemplo de treinamento. As evidências de 2024-2025 mostram que DP-SGD é necessário, mas os valores implementados ε podem não corresponder ao modelo de ameaça.
+LLM 会记忆数据──Carlini 等人 2021 anos mostrou que o modelo de produção de linguagem pode ser baseado em um pedido de texto de treinamento por letra. Diferença de privacidade.
 
-## O conceito
+## 核心概念 (O conceito)
 
-### (ε, δ) - privacidade diferencial
+### (ε, δ) -差分隐私 (privalidade diferencial)
 
-Um algoritmo aleatório M é (ε, δ) -DP se para quaisquer dois conjuntos de dados que diferem em um exemplo e em qualquer evento S:
-P(M(D) em S) <= e^ε * P(M(D') em S) + δ.
+Se para qualquer um dos dois conjuntos de dados de uma única amostra, bem como qualquer evento $S$, como algoritmos$M$均满足下式,则称其为 $(\varepsilon, \delta)$- DP:
 
-Interpretação: a distribuição de saída é suficientemente próxima (parametrizada por ε) para que a contribuição de qualquer indivíduo não possa ser inferida de forma confiável, exceto com probabilidade δ.
+```math
+P(M(D) \in S) \le e^{\varepsilon} \cdot P(M(D') \in S) + \delta.
+```
+
+Sua significação é: a distribuição de saída é suficientemente próxima, a proximidade é feita por ε 参数化, portanto, eliminando a probabilidade como a exceção de δ, não é possível deduzir de forma confiável qualquer contribuição individual.
 
 ### DP-SGD
 
-Abadi et al. 2016. A receita padrão:
-1. Prove um mini-parce.
-2. Calcule os gradientes por exemplo.
-3. Clip cada gradiente por exemplo para um limiar C.
-4. Sumar os gradientes cortados e adicionar ruído gaussiano com std σ * C.
-5. Use a soma barulhenta para atualizar os parâmetros.
+Abadi  et al. em 2016 propuseram padrões:
+1. 采样一个小批次 (Miní-Batch)
+2. 計算逐样本梯度 (Gradientes por exemplo)
+3. Cortar a gradiência de cada amostra para o valor C.
+4. Para a graduação de corte e a redução de diferença,$\sigma \cdot C$O ruído é alto.
+5. Utilize com ruído e actualizar os parâmetros.
 
-O custo da privacidade é acompanhado por um contador (contador de Moments, contador de Rényi DP). Os valores ε relatados na literatura do LLM variam muito de acordo com o modelo de ameaça, a sensibilidade dos dados e o objetivo de utilidade; não há um padrão "seguro" universal ε. Os exemplos publicados abrangem aproximadamente ε ≈ 110 em algumas configurações de formação de LLM, mas estes são ilustrativos  não são recomendados. A menor ε geralmente requer mais ruído e pode aumentar a perda de utilidade.
+Costos de privacidade por contabilista de privacidade (Moments Accountant) Tracking, por exemplo Roccounting Accountant) Rényi DP 记账器. LLM 文献中报告的 ε 值随着威胁模型、数据敏感性和效用目标明显变化; não há universalidade安全的默认 ε. Alguns exemplos públicos de cenários de treinamento de LLM 大致采用 ε ≈ 110, mas estes são apenas exemplos, não são recomendações de默认更低.
 
 ### LoRA + DP-SGD
 
-O DP-SGD completo de um modelo de fronteira é proibitivo. LoRA (Hu et al. 2022) limita as atualizações de gradiente a um pequeno adaptador, reduzindo o armazenamento de gradiente por exemplo. LoRA + DP-SGD é a configuração comum de 2025.
+Para a execução completa do modelo de vanguarda, o custo do DP-SGD é difícil de suportar. LoRA (Hu 等,2022) vai limitar a taxa de atualização em adaptadores pequenos, reduzindo assim a demanda de armazenamento de cada escala de amostra. LoRA + DP-SGD é a configuração habitual de 2025.
 
-### A tensão de 2024-2025
+### 20242025 年の証拠矛盾 (O conflito entre 2024 e 2025)
 
-Duas linhas de evidências:
+两条证据路线 é:
 
-- **Canary MIA (Duan et al. 2024).**Insira canários únicos em dados de treinamento, mensure se um atacante de inferência de membros pode identificá-los. Relata sucesso limitado em modelos de linguagem. Sugere que a MIA é difícil.
-- **Training-data extraction (Carlini 2021, Nasr et al. 2025).**Apresenta o modelo com um prefixo; mede se ele recupera texto literal do treinamento. Relata memorizar substancial. Sugere que a MIA é fácil no sentido relevante.
+- **金丝雀 MIA（Canary MIA，Duan 等，2024）。**Para o treinamento de dados inserir em padrões únicos, os membros da medição sugerem que os atacantes podem reconhecê-los.
+- **训练数据提取（Training-Data Extraction，Carlini，2021；Nasr 等，2025）。**Usando o modelo de sugestão, a medida pode ser feita de forma gradual.
 
-Resolução de março de 2025 (arXiv:2503.06808): as duas medidas diferentes. MIA pergunta "é o exemplo e em D?" em canários inseridos. Extração pergunta "o que posso recuperar de D?" O exemplo "mais extrazível" é o que importa para a privacidade; canários relatam isso porque não são otimizados para serem extraídos.
+Explicação de 3 de março de 2025 ((arXiv:2503.06808) aponta que as duas medidas são diferentes. MIA                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               
 
-Novos projetos de canários. MIA baseada em perdas sem modelos de sombra. Primeira auditoria de DP não trivial de um LLM em dados reais com garantias realistas de DP.
+O novo design da linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de linha de
 
-### Alternativas à formação em DP
+### DP 训练的替代方案 (alternativas à formação em DP)
 
-- **PMixED (arXiv:2403.15638).**Previsão privada no momento da inferência. Mistura de especialistas em distribuições de tokens seguintes; cada especialista vê um fragmento de dados de treinamento; agregação adiciona ruído para DP. Evita o treinamento DP inteiramente.
-- **DP synthetic data generation (Google Research 2024).**LoRA-fine-tune com DP-SGD, amostras de dados sintéticos, treinar um classificador a jusante sobre os dados sintéticos.
+- **PMixED（arXiv:2403.15638）。**Em sua análise, a previsão de privacidade é feita através de uma mistura de especialistas; cada especialista vê apenas uma parte dos dados do treinamento, juntando-se ao ruído para realizar o DP.
+- **DP 合成数据生成（DP Synthetic Data Generation，Google Research，2024）。**Primeiro, com DP-SGD, para realizar LoRA, reaproveitar dados sintetizados, finalmente, com o treinamento de dados sintetizados.
 
-Ambos evitam o custo de utilidade de um treinamento completo de DP ao custo de um modelo de ameaça diferente.
+Ambos evitaram o custo de utilização do treinamento completo de DP, mas adotaram modelos de ameaça diferentes.
 
-### Reversão diferencial da privacidade através de Feedback do MLL
+### 通過LLM 反逆转差分隐私(Reversão diferencial da privacidade através do LLM Feedback)
 
-Ataque de 2025 emergente. Use os resultados de confiança de um modelo treinado por DP como um oráculo para re-identificar indivíduos. Mesmo quando as saídas não vazam, distribuições de confiança podem.
+Este é um novo ataque de 2025: o número de dados de confiança do modelo de treinamento DP será usado como interfaz de consulta, para re-identificar indivíduos. Mesmo que o resultado não seja divulgado, a distribuição de dados também poderá ser divulgada.
 
-A defesa: não expõem confidencias, ou truncate/quantize-los antes da exposição.
+ modo de defesa é: não exposição de confiança, ou de fazer uma intercepção ou quantificação antes da exposição.
 
-### Onde isto encaixa na Fase 18
+### Em posição no 18o estágio, onde isto se encaixa na fase 18.
 
-As lições 20-21 são preconceito/justiça. A lição 22 é privacidade. A lição 23 é proveniência através de marcas de água. A lição 27 abrange a camada regulatória de proveniência de dados.
+Seção 2021 discussão de preconceito e equidade, Seção 22 discussão de privacidade, Seção 23 discussão de gestão de fontes de dados a nível de supervisão, Seção 27 discussão de gestão de fontes de dados a nível de supervisão, Seção 23 discussão de privacidade, Seção 23 discussão de privacidade, Seção 23 discussão de privacidade, Seção 23 discussão de privacidade, Seção 23 discussão de privacidade, Seção 23 discussão de privacidade, Seção 23 discussão de privacidade, Seção 23 discussão de privacidade, Seção 23 discussão de privacidade, Seção 23 discussão de privacidade, Seção 23 discussão de privacidade, Seção de privacidade, Seção de privacidade, Seção de privacidade, Seção de privacidade, Seção de privacidade, Seção de privacidade, Seção de privacidade, Seção de privacidade, Seção de privacidade, Seção, Seção de privacidade, Seção, Seção de privacidade, Seção, Seção, Seção, Seção, Seção, etc.
 
 ```figure
 an-dp-clip-noise
 ```
 
-## Usá-lo
+## 动手使用(Use It)
 
-`code/main.py`Simula DP-SGD num conjunto de dados de classificação binária de brinquedos. Você pode varrer o multiplicador de ruído σ e a norma de corte C e rastrear o orçamento (ε, δ) e o custo de precisão. Um "ataque canário" inserir um exemplo de treinamento único e mede se um teste de perda de registro pode detectá-lo antes e depois do DP.
+`code/main.py`Em jogo de segunda classe em um conjunto de dados em que se simula DP-SGD. Você pode analisar o número de ruído multiplicado σ e cortar o número de fânulas C, acompanhar (ε, δ)  orçamento e taxa de precisão.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-dp-audit.md`. Tendo em conta uma alegação de DP sobre a implantação de um modelo linguístico, verifica: os valores (ε, δ), o contador utilizado, o protocolo de avaliação da MIA e se foram avaliados vetores de confiança-exposição.
+本课产 出 `outputs/skill-dp-audit.md` A declaração DP da DP da deposição do modelo de linguagem, que irá auditá-lo (ε, δ) valores numéricos, avaliar o processo de avaliação do MIA, bem como se avaliou o caminho de ataque da exposição à confiança.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Corra .`code/main.py`. Escolher σ em {0,5, 1.0, 2.0} e relatar a compensação de precisão (ε, δ).
+1. 运行 `code/main.py`Esboço$\sigma \in \lbrace 0.5, 1.0, 2.0 \rbrace$, relatório (ε, δ) e a taxa de exacção, e aponta a sua utilidade em qualquer ponto de desaceleração.
 
-2. Realizar uma inserção de canários e um teste de perda de registro.
+2. 实现金丝雀样本插入和对数损失测试――测量 $\sigma = 1.0$时,DP-SGD 前后的检出率──
 
-3. Nasr et al. 2025 sobre a extracção de dados de formação. Por que o sucesso da extracção não desmorona em casos moderados?
+3. 阅读Nasr 等人 2025 sobre o estudo sobre a extração de dados de treinamento.
 
-4. Desenhar uma implantação usando PMixED (arXiv:2403.15638) que funcione inteiramente no momento da inferência. Qual é o modelo de ameaça que PMixED aborda que DP-SGD não faz?
+4. Utilize PMixED ((arXiv:2403.15638) Design a uma implementação totalmente em execução em tempo de análise.
 
-5. Esboçar a reversão do DP através do ataque de feedback do LLM. Projetar uma contra-medida que limite a fuga de dados de confiança e estimar o custo de implantação.
+5. 概述 através de LLM 反逆转 DP的攻击――design a restricting confidence percentage leakage's contra-ataque,并估算其部署成本――
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| DP | "(ε, δ)-differential privacy" | Formal privacy: output distribution close under neighbouring-dataset change |
-| DP-SGD | "noise-injected SGD" | Gradient clipping + Gaussian noise addition; standard DP training |
-| LoRA + DP-SGD | "efficient private fine-tune" | DP-SGD on low-rank adapters; standard 2025 configuration |
-| MIA | "membership inference" | Attack that determines whether an example was in training data |
-| Canary | "inserted watermark example" | Unique training example used to measure DP leakage |
-| PMixED | "private inference mixture" | Inference-time DP via mixture-of-experts on next-token distributions |
-| DP Reversal | "confidence leakage attack" | Attack that uses a model's confidence as an oracle for re-identification |
+| DP | “(ε, δ)-差分隐私” | 形式化隐私：相邻数据集发生变化时，输出分布仍接近 |
+| DP-SGD | “注入噪声的 SGD” | 梯度裁剪加高斯噪声，是标准 DP 训练方法 |
+| LoRA + DP-SGD | “高效隐私微调” | 对低秩适配器执行 DP-SGD，是 2025 年的标准配置 |
+| 成员推断攻击（MIA） | “成员推断” | 判断某个样本是否出现在训练数据中的攻击 |
+| 金丝雀样本（Canary） | “插入的水印样本” | 用于测量 DP 泄露的独特训练样本 |
+| PMixED | “隐私推理混合方案” | 通过下一词元分布上的混合专家实现推理时 DP |
+| DP 逆转（DP Reversal） | “置信度泄露攻击” | 将模型置信度作为查询接口进行重新识别的攻击 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Abadi et al. — DP-SGD (arXiv:1607.00133)](https://arxiv.org/abs/1607.00133) o algoritmo padrão de formação DP
-- [Carlini et al. — Extracting Training Data (arXiv:2012.07805)](https://arxiv.org/abs/2012.07805) o papel de extracção canônico
-- [Duan et al. — Canary MIA on LLMs (arXiv:2402.07841, 2024)](https://arxiv.org/abs/2402.07841) MIA de sucesso limitado
-- [Kowalczyk et al. — Auditing DP for LLMs (arXiv:2503.06808, March 2025)](https://arxiv.org/abs/2503.06808) Resolução da tensão
-- [PMixED (arXiv:2403.15638)](https://arxiv.org/abs/2403.15638) Previsão privada de tempo de inferência
+- [Abadi 等 — DP-SGD（arXiv:1607.00133）](https://arxiv.org/abs/1607.00133) 标准 DP 训练算法
+- [Carlini 等 —《提取训练数据》（arXiv:2012.07805）](https://arxiv.org/abs/2012.07805) 经典提取论文
+- [Duan 等 — LLM 上的金丝雀 MIA（arXiv:2402.07841，2024）](https://arxiv.org/abs/2402.07841) Success Limited of MIA
+- [Kowalczyk 等 — 审计 LLM 的 DP（arXiv:2503.06808，2025 年 3 月）](https://arxiv.org/abs/2503.06808) 解释证据矛盾
+- [PMixED（arXiv:2403.15638）](https://arxiv.org/abs/2403.15638) 推理时隐私预测

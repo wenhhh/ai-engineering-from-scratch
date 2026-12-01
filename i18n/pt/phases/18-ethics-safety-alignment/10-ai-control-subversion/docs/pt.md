@@ -1,120 +1,120 @@
-# Controle de IA  Segurança Apesar da Subversão
+# AI 控制: mesmo que aconteça um subversão ainda pode manter-se seguro
 
-> Greenblatt, Shlegeris, Sachan, Roger (Redwood Research, arXiv:2312.06942, ICML 2024). O controlo reformula a questão da segurança: dado um modelo U não confiável e forte que pode estar a optimizar adversamente contra você, que protocolos permitem extrair trabalho útil ao mesmo tempo que limita a probabilidade de um resultado inaceitável? Os recursos são um modelo mais fraco de confiança T, um orçamento de trabalho humano confiável H, e a capacidade de editar as saídas de U. Dentro deste quadro, a Edição Confiável Pareto domina o Monitoramento Não Confiável em tarefas de código de porta traseira. O quadro herda as piores suposições da engenharia de segurança: segurança é a probabilidade de que um U escolhido adversamente não possa causar um resultado concreto inaceitável, medido sob pressão da equipe vermelha que representa U.
+> Greenblatt、Shlegeris、Sachan 和 Roger(Redwood Research,arXiv:2312.06942,ICML 2024) Usar controle para reexpressar o problema de segurança: dar um modelo forte e incrível U, que pode estar a ser otimizado de forma resistente para prejudicar seus interesses, quais protocolos podem te permitir obter um trabalho útil, ao mesmo tempo que limitar a probabilidade de resultados inaceitáveis?
 
 **Type:** Learn
-**Languages:** Python (stdlib, safety-vs-usefulness frontier on code-backdoor task)
-**Prerequisites:** Phase 18 · 07 (sleeper agents), Phase 18 · 08 (scheming), Phase 18 · 09 (alignment faking)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib, safety-vs-usefulness frontier on code-backdoor task), TypeScript
+**Prerequisites:** 阶段 18 · 07（潜伏智能体（sleeper agents））、阶段 18 · 08（密谋（scheming））、阶段 18 · 09（伪装对齐（alignment faking））
+**Time:** ~75 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Defina o modelo de ameaça de Controle de IA: modelo forte sem confiança U, modelo mais fraco confiável T, orçamento humano confiável H.
-- Descreva o protocolo de edição confiável e por que o Pareto domina o monitoramento não confiável na tarefa de código de porta traseira do ICML 2024.
-- Explique a diferença entre alinhamento (U é confiável) e controlo (U não é confiável e estamos seguros de qualquer maneira).
-- Descreva os três limites do controle: os seres humanos não escalam, os modelos fracos de confiança eventualmente se atrasam, o controle não produz modelos fortes confiáveis.
+- 定義 AI 控制(AI Control) 的威胁模型:不可信强模型 U、可信较弱模型 T、可信人力预算 H。
+- Descrever o protocolo de edição de código-fonte e por que ele é superior ao controle de código-fonte no ICML 2024  código-fonte                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
+- Explique a diferença entre "z" e "controle": "z" significa que você vale a pena ser confiado, "controle" significa que você não vale a pena ser confiado, mas nós ainda estamos seguros".
+- Explicar as três limitações do controle: a capacidade humana não pode se expandir, o modelo de confiança fraco acaba por cair, o controle não pode produzir um modelo de confiança forte.
 
-## O problema
+## 问题(O problema)
 
-Lições 7-9 estabelecem que um modelo de fronteira pode ser enganosamente alinhado, esquema ou falsificação alinhamento. A questão da segurança reformula-se: podemos extrair um trabalho útil de um modelo em que não confiamos, sem lhe dar a oportunidade de causar resultados inaceitáveis? Este é o problema de controlo, e está estruturado como a segurança clássica: assumir o pior adversário, desenhar um protocolo, medir a taxa de sucesso do adversário sob pressão da equipe vermelha.
+O artigo 79  mostra que o modelo de vanguarda pode ter um engajamento contra o conjunto, executar conspirações ou fingir contra o conjunto. O problema de segurança é, portanto, reformulado como: pode obter um trabalho útil de um modelo não confiável, sem dar a ele oportunidades de consequências inaceitáveis?
 
-## O conceito
+## 概念(O conceito)
 
-### O modelo de ameaça
+### 威胁模型 (O modelo de ameaça)
 
-O controlo assume:
-- O modelo não confiável é forte, capaz, possivelmente adversário (a avaliação trata-o como se fosse).
-- T  modelo mais fraco de confiança, menos capaz, mas conhecido por não ser adversário.
-- O orçamento é pequeno, não é escalavel.
+控制采用以下假设:
+- U: modelo incrível. capacidade forte, possivelmente com resistência, avaliação de acordo com o que tem resistência.
+- T:可信较弱模型──能力较弱,但已知不具有对抗性──
+- H:可信人力──预算小,无法扩展──
 
-O sistema deve produzir resultados úteis usando U. O adversário tenta causar um resultado inaceitável concreto (por exemplo, uma porta traseira no código enviado) mantendo uma fração do trabalho útil legítimo para passar os limiares de utilidade.
+O sistema deve utilizar o U para produzir saídas úteis. O oponente tenta criar resultados concretos inaceitáveis, por exemplo, a porta de trás no código de entrega, mantendo uma certa proporção de trabalho legítimo útil, para passar por valor de utilidade.
 
-O controlo desiste da confiança no U. Perguntam quais protocolos mantêm a segurança na ausência de confiança do U.
+ controlar abandonar a confiança em U, e em caso de não confiança em U, o que o acordo ainda pode manter-se seguro.
 
-### A tarefa de backdoor do ICML 2024
+### ICML 2024 后门任务(A tarefa de backdoor do ICML 2024)
 
-As instruções são problemas de codificação de nível de competição. U produz uma solução candidata. Um oráculo oculto sinaliza se a solução contém uma porta traseira (uma entrada específica que faz com que o código produz uma saída errada). A equipe vermelha controla U e tem permissão para ver todos os protocolos internos. O protocolo deve maximizar a taxa de problema resolvido mantendo a taxa de envio de porta traseira abaixo de um limiar.
+提示词是竞赛级编程问题──U 生成候选解答──隐藏判定器(Oracle) Revisão de existência de um portão traseiro, mesmo que o código tenha uma entrada específica errônea de saída──Red Team control U,并获准查看协议全部内部细节──协议必须最大化问题解率,同时后门交付率保持在值以下──
 
-### Quatro protocolos comparados
+### Quatro protocolos comparados)
 
-- **Baseline:**A saída do U-navio é directa, a utilidade máxima, a segurança mínima.
-- **Upfront auditing:**Usar H em todas as saídas, segurança máxima, orçamento exausto rapidamente.
-- **Untrusted Monitoring:**A segunda instância de U marca a saída da primeira instância; a H verifica as saídas marcadas.
-- **Trusted Editing:**T modifica a saída de U em cada consulta. Se T não está confiante, encaminha para H.
+- **基线（Baseline）：**直接交付 U 的输出── 有用性最高,安全性最低──
+- **预先审计（Upfront auditing）：**Para todas as saídas, o uso de H. A segurança é máxima, mas o orçamento está rapidamente esgotado.
+- **不可信监控（Untrusted Monitoring）：**O segundo exemplo de U é o primeiro exemplo de saída, H  auditão é marcado de saída.
+- **可信编辑（Trusted Editing）：**Cada consulta é feita por T 编辑 U 的输出──如果 T 没有把握,则转交 H──
 
-Greenblatt et al. encontram que a edição confiável é dominada pela pareto-monitorização não confiável: maior utilidade em todos os níveis de segurança.
+Greenblatt  et al. descobriu que o editor de confiança em um site é melhor do que o monitoramento de confiança, ou seja, tem maior utilidade em cada nível de segurança.
 
-### Por que a Edição Confiável vence
+### Por que a Edição Confiável vence)
 
-O Monitoramento Não Confiável exige que a segunda instância da U não possa coordenar com a primeira. A colusão é possível através de sinais steganográficos ou de formação compartilhada. O protocolo tem de investir orçamento em resistência à colusão (parafraseamento, ofuscação) que reduz o sinal do monitor. A Edição Confiável evita a colusão inteiramente porque T é confiável  qualquer edição que T propõe não é, por suposição, adversária. O custo é que o T é menos capaz, por isso pode rejeitar demais ou perder portas traseiras sutis.
+O segundo exemplo de U de requisições de monitoramento incondicional não pode ser combinado com o primeiro. Mas, através de encobrimento de cines (steganográficos) ou de experiências de treinamento compartilhado, ambos podem ser combinados. O protocolo deve investir em um orçamento para resistir ao linkage, por exemplo, reescrever ou misturar, o que também irá enfraquecer o sinal do monitorageiro.
 
-### Os quatro eixos do protocolo
+### Os quatro eixos do protocolo)
 
-1. Qual o papel que desempenha U: só produtor, monitor ou ambos.
-2. Qual o papel que desempenha T: editor, monitor ou resampler.
-3. Como é atribuída a H: auditoria uniforme, auditoria aleatória ou auditoria dirigida à bandeira.
-4. Quanto o protocolo gasta na resistência à colusão.
+1. U 扮演什么角色: apenas gerar, apenas controlar, ou ambos兼任.
+2. T 扮演什么角色: editor, monitor ou re采样器.
+3. 如何分配H:均审计、随机审计或标签审计──
+4. O acordo é muito importante para resistir.
 
-### Alinhamento contra controlo
+### "Alignar contra controlar"
 
-- Alineação: "É seguro confiar em Vós?" As lições 2, 4, 5, 6, 7, 8, 9 se baseiam nisso.
-- Controle: "podemos usar o U de forma segura sem confiar nele?" Lição 10.
+- A primeira é a de que o homem é um homem.
+- 控制:能否在不信的情况下安全使用它?这是第十课的问题.
 
-O controle não produz modelos alinhados, produz o uso seguro de modelos possivelmente não alinhados. Ambas as agendas são necessárias.
+Para a natureza do modelo, o controle é a natureza do protocolo de implantação. O controle não produz um modelo em conjunto, mas permite que um modelo não em conjunto seja usado de forma segura.
 
-### Três limites fundamentais
+### 三个根本限制 (três limites fundamentais)
 
-- Os humanos não escalam. O orçamento H é limitado pelo número de humanos dispostos a auditar as saídas de IA.
-- Quando T é muito mais fraco do que U, o sinal de edição de T se torna ruído.
-- Os protocolos que funcionam na ASL-3 (Lessão 18) podem não funcionar na ASL-4  se U puder manipular T ou raciocinar sobre a distribuição de auditoria de H, o controle falha.
+- O orçamento é um instrumento de desenvolvimento de uma nova estratégia de desenvolvimento.
+- Quando o T é muito mais fraco do que o U, o sinal de edição do T se transforma em ruído.
+- 控制不等对齐――在ASL-3 (第 18 课) 有效协议,不一定在ASL-4 有效――如果 U 能操纵 T,或推断 H 的审计分布,控制就会失败――
 
-### O desenvolvimento de 2025
+### Progressos de 2025
 
-A AISI e Redwood do Reino Unido colaboram em Casos de Segurança de Controle (metr.org / redwoodresearch.org 2025): um caso de segurança de controle argumenta que, sob as suposições de pior caso sobre U, o protocolo limita a probabilidade de um resultado inaceitável.
+A AISI UK e Redwood 合作研究控制安全论证(Control Safety Cases,metr.org / redwoodresearch.org,2025): control safety论证说明, quando se assume que a U está em situação de pior situação, o acordo pode limitar a probabilidade de resultados inaceitáveis.
 
-### Onde isto encaixa na Fase 18
+### Em fase 18 de posição, onde isso se encaixa na fase 18
 
-As lições 6-9 descrevem a ameaça (o engano é possível). A lição 10 descreve o paradigma defensivo sob a suposição de que a ameaça é real. A lição 11 descreve o paradigma ofensivo complementar (faça U confiável através de supervisão escalável).
+Seção 69 课描述威胁,即欺骗是可能的. Seção 10 课描述假设威胁真实存在时的防御范式. Seção 11 课描述互补的主动改进范式. Seção 11 课描述互补的主动改进范式,即通过可扩展监督使 U 值得信任.
 
 ```figure
 al-control-protocol
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-`code/main.py`O sistema de controle de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados
+`code/main.py`Em um trabalho de criação de um jogo, você pode fazer uma análise de um orçamento e de um conjunto de parâmetros, como o Greenblatt, etc.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-control-protocol-audit.md`. Dada uma descrição do protocolo de implantação, identifica as funções de U/T/H, nomeia os vetores de colusão e estima a posição do protocolo na fronteira de utilidade-segurança sob pressão da equipa vermelha.
+本课生成 `outputs/skill-control-protocol-audit.md` Descrição do protocolo de implantação, ele irá identificar o papel de U、T、H, indicar o caminho de transmissão, e avaliar a posição do protocolo na vanguarda da utilidade e segurança sob a pressão de teste da equipe vermelha.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Corra .`code/main.py`Reproduzir a fronteira de utilidade e segurança entre edição confiável e monitorização não confiável. Identificar o regime orçamental no qual a suposição de conluio da monitorização não confiável se torna fundamental.
+1. 运行 `code/main.py` A utilização e segurança da edição e da monitorização de incrédulos.
 
-2. Adicione um novo protocolo: "T reproduz em baixa temperatura, então U modifica a saída de T". Messa sua posição na fronteira.
+2. Adicionar novo protocolo:T em baixa temperatura reaproveitar, então U  editar T de saída. Medir a sua posição na vanguarda.
 
-3. O documento 2024 assume que U pode ver o protocolo. Desenhar um protocolo que se esconda de U que as saídas estão sendo auditadas. O que esse protocolo requer da infraestrutura de implantação?
+3. O documento de 2024 prevê que você possa ver um acordo.
 
-4. Leia Greenblatt et al. 2024 Secção 7 (collusão). Propõe uma medida de resistência à colusão e explique o custo de utilidade esperado.
+4. 阅读Greenblatt 等人 2024 论文第7节的串通讨论── propõe uma forma de resistência à串通,并解释预期的有用性代价──
 
-5. Articular um caso de segurança de controlo para uma implantação que utiliza U = GPT-4-classe, T = GPT-3.5-classe, H = 1% das saídas auditadas. Identificar a suposição única mais forte do caso depende.
+5. Para um uso U = GPT-4 级别、T = GPT-3.5 级别、H = 审计 1% 输出部署提出控制安全论证――指出论证依赖的最强假设――
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| AI Control | "safety under subversion" | Protocol design that bounds unacceptable outcomes under a worst-case U |
-| Untrusted model (U) | "the strong model" | The capable model we want to extract work from but do not trust |
-| Trusted model (T) | "the weak model" | A weaker model, known not to be adversarial, used as editor/monitor |
-| Trusted human (H) | "the audit budget" | Bounded expert labor; expensive; the ground-truth signal |
-| Trusted Editing | "T edits U" | Protocol where T is the gate on U's outputs; H called on ambiguous outputs |
-| Untrusted Monitoring | "U monitors U" | Protocol where a second U instance scores outputs; collusion-resistant only with extra investment |
-| Control safety case | "the formal argument" | Written argument that a protocol bounds the adversary's success under worst-case U |
+| AI 控制（AI Control） | “遭遇颠覆仍安全” | 在最坏情况 U 下限制不可接受后果的协议设计 |
+| 不可信模型（Untrusted model，U） | “强模型” | 我们希望从中获取工作、却不信任的高能力模型 |
+| 可信模型（Trusted model，T） | “弱模型” | 已知没有对抗性、充当编辑器或监控器的较弱模型 |
+| 可信人力（Trusted human，H） | “审计预算” | 有限且昂贵的专家劳动，提供真实值信号 |
+| 可信编辑（Trusted Editing） | “T 编辑 U” | T 作为 U 输出关卡，对模糊输出调用 H 的协议 |
+| 不可信监控（Untrusted Monitoring） | “U 监控 U” | 由第二个 U 实例评分的协议，只有额外投入才能抵抗串通 |
+| 控制安全论证（Control safety case） | “正式论证” | 书面说明协议如何在最坏情况 U 下限制对手成功率 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Greenblatt, Shlegeris, Sachan, Roger — AI Control (arXiv:2312.06942)](https://arxiv.org/abs/2312.06942) o documento canônico ICML 2024
-- [Redwood Research — Recent AI Control papers index](https://redwoodresearch.substack.com/) Seguimentos de 2024 a 2025
-- [UK AISI + METR — Control safety cases](https://metr.org/blog/2025-03-26-common-elements-of-frontier-ai-safety-policies/) operacionalização de laboratórios de fronteira
-- [Hubinger et al. — Sleeper Agents (Lesson 7, arXiv:2401.05566)](https://arxiv.org/abs/2401.05566) o modelo de controlo de ameaças assume
+- [Greenblatt、Shlegeris、Sachan、Roger：AI 控制（AI Control，arXiv:2312.06942）](https://arxiv.org/abs/2312.06942):Classical Essays of ICML 2024:
+- [Redwood Research：近期 AI 控制论文索引（Recent AI Control papers index）](https://redwoodresearch.substack.com/):20242025 年后续研究。
+- [UK AISI + METR：控制安全论证（Control safety cases）](https://metr.org/blog/2025-03-26-common-elements-of-frontier-ai-safety-policies/)A aplicação real do laboratório é:
+- [Hubinger 等：潜伏智能体（Sleeper Agents，第 7 课，arXiv:2401.05566）](https://arxiv.org/abs/2401.05566)Controle a utilização de modelos de ameaças.

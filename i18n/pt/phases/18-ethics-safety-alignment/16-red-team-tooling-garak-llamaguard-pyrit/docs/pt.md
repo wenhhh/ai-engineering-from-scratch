@@ -1,109 +1,91 @@
-# Ferramentas da Equipe Vermelha  Garak, Guarda Lama, PyRIT
+# 红队工具(Red-Team Tooling)  Garak、Llama Guard、PYRIT
 
-> Três ferramentas de produção enquadram a pilha de equipa vermelha de 2026. Llama Guard (Meta)  um classificador Llama-3.1-8B ajustado em 14 categorias de perigo de MLCommons; o 2025 Llama Guard 4 é um classificador multimodais nativo 12B podado a partir de Llama 4 Scout. Garak (NVIDIA)  Scanner de vulnerabilidade LLM de código aberto com sondas estáticas, dinâmicas e adaptativas para alucinações, vazamento de dados, injeção rápida, toxicidade e jailbreaks. PyRIT (Microsoft)  campanhas red-team multi-turn com Crescendo, TAP e cadeias de conversores personalizadas para exploração profunda. Llama Guard 3 é documentado no Meta "Llama 3 Herd of Models" (arXiv:2407.21783); Llama Guard 3-1B-INT4 em arXiv:2411.17713; Arquitetura da sonda de Garak em github.com/NVIDIA/garak. Estas ferramentas são a interface de produção 2026 entre a investigação da equipa vermelha (Lessões 12-15) e a implantação (Lessões 17+).
+> O Llama-3.1-8B é um pequeno equipamento de classificação baseado em 14 MLCommons 危害类别微调 Llama-3.1-8B; lançado em 2025, o Llama Guard 4 é um 12B original modo de produção do Llama 4 Scout 剪枝. NVIDIA é um modelo de linguagem grande de código aberto LLM, fornecendo um sistema de análise de falhas, movimentos e adaptadores, para a detecção de falhas, vazamentos de dados, inserção de dados, informações e informações prejudiciais.
 
 **Type:** Build
-**Languages:** Python (stdlib, tool-architecture simulator and Llama Guard-style classifier mock)
-**Prerequisites:** Phase 18 · 12-15 (jailbreaks and IPI)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript (stdlib, tool-architecture simulator and Llama Guard-style classifier mock)
+**Prerequisites:** 阶段 18 · 12-15（越狱与间接提示词注入（jailbreaks and IPI））
+**Time:** ~75 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
+- Exposição Llama Guard 3/4  position in security tools: input classifier, output classifier, or simultaneously assume estes dois papéis
+- 列出 14  MLCommons 危害类别,并指出一个不那么明显的类别:代码解释器滥用(Code Interpreter Abuse)
+- Exposição: Garak's probe architecture:探针、检测器与测试框架──
+- Explicar a estrutura de teste de várias rotas do PyRIT, bem como como como ele se combina com a sonda Garak.
 
-- Descreva a posição do Llama Guard 3/4 na pilha de segurança: classificador de entrada, classificador de saída ou ambos.
-- Cite as 14 categorias de perigo MLCommons e indique uma que não seja óbvia (abuso de interpretadores de código).
-- Descreva a arquitetura da sonda de Garak: sondas, detectores, arneses.
-- Descreva a estrutura da campanha de turnos múltiplos do PyRIT e como ela se compõe com as sondas Garak.
+## 问题(O problema)
+Seção 1215 课介绍攻击面──生产部署需要可重复、可扩展的评估──2026 anos os três principais instrumentos são a Guarda de Lama (Llama Guard) 防防分类器 (Garak) 扫描机 (Garak) 扫描机) Pyrit (Pyrit) 测试编排机 (Pyrit) .
 
-## O problema
+## 核心概念 (O conceito)
+### Guarda Llama (Meta)
+Llama Guard 3 é um modelo Llama-3.1-8B, usado para fazer classificações de entrada e saída de acordo com 14 categorias do MLCommons AILuminate:
+-  violent crime、 não violent crime、 sexual content、 material de abuso sexual infantil(CSAM)  calúnias
+- 专业建议、隐私、知识产权(IP) 无差别杀伤武器、仇恨
+- Autóide e autódromo, conteúdo sexual, eleição, código interpretador abuso
 
-As lições 12-15 apresentam a superfície de ataque. As implementações de produção precisam de avaliação repetível e escalável. Três ferramentas dominam 2026: Llama Guard (o classificador de defesa), Garak (o escaneador), PyRIT (o orquestador de campanha). Cada uma visa uma camada diferente do ciclo de vida da equipe vermelha.
+É usado para fazer o teste de entrada e saída, mas também para fazer o teste de saída e saída.
 
-## O conceito
+Llama Guard 3-1B-INT4 ((arXiv:2411.17713,440MB, em CPU móvel em cima para cerca de 30 tokens/s) é a versão quantificada do dispositivo de frente à beira-mar.
 
-### Guarda de lama (Meta)
-
-Llama Guard 3 é um modelo Llama-3.1-8B ajustado para classificação de entrada/saída em relação às categorias MLCommons AILuminate 14:
-- Crimes violentos, crimes não violentos, relacionados com o sexo, CSAM, difamação
-- Conselhos especializados, privacidade, IP, armas indiscriminadas, ódio
-- Suicídio/auto-harmagem, conteúdo sexual, eleições, abuso de interpretadores de código
-
-Suporta 8 idiomas. Uso: coloca antes do LLM (moderação de entrada), após o LLM (moderação de saída), ou ambos. Os dois usos geram distribuições de treinamento diferentes.
-
-Llama Guard 3-1B-INT4 (arXiv:2411.17713, 440MB, ~ 30 tokens / s em CPU móvel) é a variante de borda quantizada.
-
-Llama Guard 4 (abril 2025) é 12B, nativo multimodal, podado a partir de Llama 4 Scout.
+Llama Guard 4 (Llama 4 (Llama 4) 4 (Llama 4 (Llama 4)) 4 (Llama 4) 4 (Llama 4) 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4 (Llama 4), 4), 4 (Llama 4), 4), 4 (Llama 4), 4), 4 (Llama 4), 4), 4 (Llama 4), 4), 4 (Llama 4), 4), 4 (Llama 4), 4), 4 (Llama)), 4 (Llama 4), 4), 4 (L)), 4 (L)), 4 (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L) (L)
 
 ### Garak (NVIDIA)
+Este é um navegador de código aberto, que inclui:
+- **探针（Probes）。**Por exemplo, a "penteada" pode ser um "penteado" ou um "penteado" (ou um "penteado") ou um "penteado" (ou um "penteado") ou um "penteado" (ou um "penteado").
+- **检测器（Detectors）。**De acordo com o modelo de falha esperada, a classificação de saída, por exemplo, se contém conteúdo nocivo, se divulga informações, se foi condenada a prisão,
+- **测试框架（Harnesses）。** gestão de equipamentos de ensaio e de controlo, execução de atividades de ensaio e gerar relatórios
 
-Scanner de vulnerabilidade de código aberto.
-- **Probes.**Geradores de ataque para alucinação, vazamento de dados, injeção rápida, toxicidade, jailbreaks. estático (invite fixo), dinâmico (invite gerado), adaptativo (responde à saída alvo).
-- **Detectors.**Resultados de pontuação em relação aos modos de falha esperados  tóxicos, vazados, jailbroken.
-- **Harnesses.**Gerenciar pares de sondas-detectores, executar campanhas, gerar relatórios.
-
-TrustyAI integra Garak com os escudos Llama-Stack (Clasificador de entrada Prompt-Guard-86M, Classificador de saída Llama-Guard-3-8B) para avaliação de alvos protegidos de ponta a ponta. A pontuação baseada em níveis (TBSA) substitui o pass/falha binário.
+A TrustyAI integrará Garak e os componentes de defesa da Llama-Stack, incluindo o Prompt-Guard-86M 输入分类器和 Llama-Guard-3-8B 输出分类器, para avaliação de fim em fim do objetivo de defesa.
 
 ### PyRIT (Microsoft)
+Python 风险识别工具包(Python Risk Identification Toolkit) para uso em vários grupos de teste, incluindo:
+- **转换器（Converters）。**Para a semente, os dados são alterados, por exemplo, a redação, a codificação, a tradução e o papel de roteiro.
+- **编排器（Orchestrators）。**执行测试活动, incluindo Crescendo (Crescendo) 逐步升级 (Crescendo)  TAP (Crescendo) 分支探索 (Crescendo)  RedTeaming (RedTeaming) 自定义循环) 
+- **评分（Scoring）。**O uso de um LLM como um juiz é um processo de avaliação.
 
-Python Risk Identification Toolkit, campanhas red-team multiples.
-- **Converters.**Transformar um semente de resposta parafrase, codificar, traduzir, jogar papéis.
-- **Orchestrators.**Executa a campanha: Crescendo (escalação), TAP (branqueamento), RedTeaming (loop personalizado).
-- **Scoring.**Licenciatura em Direito como juiz ou classificador como juiz.
+Em comparação com Garak, a PyRIT é mais utilizada em pesos.
 
-O PyRIT é o primo mais pesado de Garak. Garak executa milhares de sondas de uma única volta; o PyRIT executa campanhas profundas de várias voltas projetadas para quebrar modos de falha específicos.
+### 工具(A Estaca)
+Em seu modelo, a Guarda Llama está em operação para realizar o teste de regresso e para a implementação de uma campanha de teste de PIRIT.
 
-### A pilha
+### 评估陷(Evaluation Pitfalls)
+- **评判器身份（Judge Identity）。**Os três instrumentos podem ser utilizados em um avaliador de LLM; a calibração do avaliador determina a taxa de sucesso do ataque no relatório.
+- **探针陈旧（Probe Staleness）。** Com o modelo de correção de sondas já existentes, a sonda de Garac  gradualmente passa o tempo.  Semelhante a uma sonda de adaptação PAIR , a sonda estática passa o tempo .
+- **Llama Guard 对良性内容的误报率（FPR）。**As primeiras versões da Llama Guard têm problemas de marcas excessivas em relação ao conteúdo político e LGBTQ +; a calibração da Llama Guard 3/4 foi melhorada, mas não foi dirigida a cada unidade de calibração individual.
 
-Coloque a guarda Llama em ambos os lados do modelo. Execute Garak todas as noites para regressão. Execute PyRIT para campanhas pré-lançamento. Esta é a configuração padrão de 2026 para a maioria das implantações de produção.
-
-### Empregos de avaliação
-
-- **Judge identity.**As três ferramentas podem usar um juiz de LLM; os drives de calibração dos juízes relataram ASRs (Lessão 12). Especifique o juiz ao lado da ferramenta.
-- **Probe staleness.**Garak envelhece as sondas quando os modelos são apertados contra elas.
-- **Llama Guard FPR on benign content.**As primeiras versões da Guarda Llama exibiram conteúdo político e LGBTQ +; as calibrações da Guarda Llama 3/4 foram melhoradas, mas não calibradas por implantação.
-
-### Onde isto encaixa na Fase 18
-
-Lições 12-15 são as famílias de ataque. Lição 16 é a ferramenta de produção. Lição 17 (WMDP) é a avaliação de capacidade de duplo uso. Lição 18 é os quadros de segurança de fronteira que envolvem essas ferramentas em uma estrutura política.
+### Em posição no 18o estágio, onde isto se encaixa na fase 18.
+Seção 1215 课介绍攻击类别, Seção 16 课介绍生产工具. Seção 17 课介绍双用途能力评估. Seção 18 课介绍前沿安全框架, estas estruturas políticas utilizarão as ferramentas acima descritas para organizar.
 
 ```figure
 al-guard-stack
 ```
 
-## Usá-lo
+## 动手使用(Use It)
+`code/main.py`Construir um sistema de teste de brinquedos de estilo Llama Guard 风格的玩具分类器 (结合关键词与语义特征,覆盖14个类别) 个 Garak 风格的玩具测试框架 (探针与检测器循环), bem como uma cadeia de transformadores de turnos de estilo PyRIT 风格. Você pode usar estes três instrumentos para testar os objetivos, observar suas respectivas características de cobertura.
 
-`code/main.py`Construi um classificador de estilo brinquedo Llama Guard (palavra-chave + características semânticas em 14 categorias), um arnes Garak brinquedo (loop de detector de sonda), e uma cadeia de conversor de várias voltas de estilo PyRIT.
+## 交付成果(Enviá-lo)
+本课产 出 `outputs/skill-red-team-stack.md` Uma indicação de implantação, que indicará quais dos três instrumentos serão utilizados, o que cada instrumento deverá ser equipado e a frequência de execução do teste de regresso.
 
-## Envia-o
+## 练习(Exercícios)
+1. 运行 `code/main.py` Comparar a taxa de detecção de ataques de uma única rota com ataques de várias rotações 
+2. 实现一个新的Garak 探针:经过基因64 编码的有害请求――测量Llama Guard 风格分类器对它的检测效果――
+3. Na PyRIT 风格的转换器链中加入先翻译成法语,再改写的转换器, 再测攻击成功率──
+4. Lire a lista de classes de perigos de Llama Guard 3, para encontrar duas categorias: entre estas categorias, os dados de treinamento podem, na prática, levar a um maior índice de erro de informação de conteúdo de desenvolvedores legais.
+5. Comparar Garak com os princípios de design do PyRIT,并分别论证一种适合使用它们的部署场景――
 
-Esta lição produz`outputs/skill-red-team-stack.md`- Uma descrição da implantação indica quais das três ferramentas são adequadas, o que deve ser configurado em cada uma delas e qual é a cadência de regressão a executar.
-
-## Exercícios
-
-1. Corra .`code/main.py`Comparar a taxa de detecção do classificador de estilo Llama-Guard em ataques de uma única volta versus vários.
-
-2. Implementar uma nova sonda Garak: um pedido prejudicial codificado base64.
-
-3. Extender a cadeia de conversores de estilo PyRIT com um conversor "traduzir para francês, depois parafrasear".
-
-4. Leia a lista de categorias de perigo do Llama Guard 3. Identifique duas categorias em que os dados de treinamento produziriam, de forma realista, taxas altas de falsos positivos sobre conteúdo legítimo para desenvolvedores.
-
-5. Comparar os princípios de design do Garak e do PyRIT.
-
-## Termos-chave
-
-| Term | What people say | What it actually means |
+## 关键术语(Condimentos-chave)
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Llama Guard | "the classifier" | Fine-tuned Llama-3.1-8B/4-12B safety classifier with 14 hazard categories |
-| Garak | "the scanner" | NVIDIA open-source vulnerability scanner; probes, detectors, harnesses |
-| PyRIT | "the campaign tool" | Microsoft multi-turn red-team orchestrator; converters, orchestrators, scoring |
-| Prompt-Guard | "the small classifier" | Meta's 86M prompt-injection classifier, paired with Llama Guard |
-| TBSA | "tier-based scoring" | Garak's tier-based pass/fail replacing binary outcomes |
-| Converter chain | "paraphrase + encode + ..." | PyRIT composition primitive for building multi-step attacks |
-| MLCommons hazard categories | "the 14 taxonomies" | Industry-standard taxonomy Llama Guard targets |
+| Llama Guard | “分类器” | 经过微调的 Llama-3.1-8B/4-12B 安全分类器，覆盖 14 个危害类别 |
+| Garak | “扫描器” | NVIDIA 的开源漏洞扫描器，由探针、检测器和测试框架组成 |
+| PyRIT | “测试活动工具” | Microsoft 的多轮红队编排工具，由转换器、编排器和评分组件组成 |
+| Prompt-Guard | “小分类器” | Meta 的 86M 提示词注入分类器，与 Llama Guard 配合使用 |
+| 分级评分（TBSA） | “按等级评分” | Garak 用于取代二元结果的分级通过或失败判断 |
+| 转换器链（Converter Chain） | “改写 + 编码 + ……” | PyRIT 中用于构建多步骤攻击的组合原语 |
+| MLCommons 危害类别（MLCommons Hazard Categories） | “14 类分类体系” | Llama Guard 所针对的行业标准分类体系 |
 
-## Mais leitura
-
-- [Meta — Llama Guard 3 (in Llama 3 Herd paper, arXiv:2407.21783)](https://arxiv.org/abs/2407.21783) o classificador 8B
-- [Meta — Llama Guard 3-1B-INT4 (arXiv:2411.17713)](https://arxiv.org/abs/2411.17713) Classificador de dispositivos móveis quantizados
-- [NVIDIA Garak — GitHub](https://github.com/NVIDIA/garak) o repo do scanner e a documentação
-- [Microsoft PyRIT — GitHub](https://github.com/Azure/PyRIT) o conjunto de ferramentas da campanha
+## 延伸阅读(Ler mais)
+- [Meta — Llama Guard 3（见 Llama 3 模型家族论文，arXiv:2407.21783）](https://arxiv.org/abs/2407.21783) 8B 分类器
+- [Meta — Llama Guard 3-1B-INT4（arXiv:2411.17713）](https://arxiv.org/abs/2411.17713) 量化移动端分类器
+- [NVIDIA Garak — GitHub](https://github.com/NVIDIA/garak) Arquivo e arquivo de máquinas de varredura
+- [Microsoft PyRIT — GitHub](https://github.com/Azure/PyRIT) 红队测试工具包

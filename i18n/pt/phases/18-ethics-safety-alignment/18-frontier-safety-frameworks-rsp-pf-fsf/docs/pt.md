@@ -1,141 +1,141 @@
-# Estruturas de segurança fronteiriça  RSP, PF, FSF
+# Previo quadro de segurança (Frameworks for Frontier Safety)
 
-> Três quadros de laboratório principais definem a governança industrial de capacidade fronteiriça de 2026. A Política de Escalagem Responsável Antropical v3.0 (Fevereiro 2026) introduz Níveis de Segurança de IA (ASL-1 a ASL-5+), modelados em níveis de biossegurança, com ASL-3 ativado em maio de 2025 para modelos relevantes para CBRN. O OpenAI Preparedness Framework v2 (abril de 2025) define cinco critérios para capacidades rastreadas e separa os relatórios de capacidades dos relatórios de salvaguardas. DeepMind Frontier Safety Framework v3.0 (septembro de 2025) introduz Níveis de Capacidade Crítica, incluindo um novo CCL de Manipulação Harmosa. Todas as três agora incluem cláusulas de ajustamento do concorrente que permitem o adiamento se os laboratórios de pares enviarem sem salvaguardas comparáveis. O alinhamento entre os laboratórios continua a ser estrutural, não terminológico: "Predes de capacidade", "Predes de alta capacidade" e "Niveis de capacidade crítica" denotam construções análogas.
+> Os três principais laboratórios definem o quadro de 2026 para a indústria sobre a forma de governar a capacidade de vanguarda. Política de expansão responsável da política de expansão antropológica (RSP) v3.0 (Februário de 2026) referindo-se à classificação de segurança biológica, introduzindo uma classificação de segurança de IA (AI Safety Levels,ASL-1 até ASL-5+); modelo de capacidade de gestão de tecnologia química, bio-radiação e nuclear (ASL-3) dirigido a sistemas de gestão de capacidade de vanguarda,ASL-3 (Open AI) foi introduzido em maio de 2025 (Open AI)  Preparatory Framework (PF) v2 (Februário de 2025) para a capacidade de rastreamento, e os relatórios de avaliação e de avaliação de segurança de IA (DeepMind 3+) foram introduzidos em janeiro de 2025.
 
 **Type:** Learn
-**Languages:** none
-**Prerequisites:** Phase 18 · 17 (WMDP), Phase 18 · 07-09 (deception failures)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 18 · 17（WMDP）、阶段 18 · 07-09（欺骗相关失效（deception failures））
+**Time:** ~75 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Descreva a estrutura de nível ASL da Anthropic e o que ativou o ASL-3.
-- Cite os cinco critérios do OpenAI Preparedness Framework v2 para capacidades rastreadas.
-- Descreva a estrutura de nível de capacidade crítica da DeepMind e a CCL de manipulação prejudicial.
-- Explique as cláusulas de ajustamento dos concorrentes e por que são importantes para a dinâmica da corrida.
-- Define um caso de segurança e descreva a estrutura de três pilares (monitorização, ilegibilidade, incapacidade).
+- Explicar a estrutura de classificação de ASL do Antropic, bem como o que desencadeou a ASL-3:
+- 列出 OpenAIpreparedness frameworkv2 para os cinco critérios de regulamentação da capacidade de rastreamento
+- Explicar as habilidades fundamentais do DeepMind para a estrutura de nível e manipulação nociva do CCL.
+- ☐ explicação das regras de concorrência e por que elas afetam a concorrência.
+- 定义安全论证(Security Case),并说明其三支柱结构:监控、不可解性和能力缺失──
 
-## O problema
+## 问题(O problema)
 
-As lições 7-17 estabelecem que o engano é possível, que existe capacidade de duplo uso e que a avaliação tem limites.
-- Define os limites para quando são necessárias novas salvaguardas.
-- Define as avaliações necessárias antes de escalar.
-- Descreve como é um caso de segurança.
-- Tratar o problema dinâmico da corrida (se os concorrentes embarcam sem salvaguardas, o que faz?).
+Seção 717                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
+-  definir quando é necessário adoptar novas medidas de protecção ¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬
+- ☐ a avaliação deve ser efectuada em escala de ampliação.
+- Explicar o que é que deve ser feito.
+- 处理竞争动态问题: Se um concorrente publicar um modelo sem medidas de proteção, você deve fazer o quê?
 
-Os três quadros 2025-2026 são o estado da arte  imperfeito, evoluindo e alinhado o suficiente entre os laboratórios que a questão de governança é agora se os quadros são adequados, não se eles existem.
+Estes três quadros de 2025-2026 representam o nível de desenvolvimento actual. Não estão perfeitos, ainda estão em desenvolvimento, mas os laboratórios estão suficientemente em sintonia, de modo que as questões de governança já se transformaram em questões de se existem ou não quadros.
 
-## O conceito
+## 核心概念 (O conceito)
 
-### Política de Escalagem Responsável Antropical v3.0 (Fevereiro 2026)
+### Antropic负责任扩展政策v3.0(2026 年 2 月)(Antropic Responsible Scaling Policy v3.0)
 
-Estrutura de ASL:
-- ASL-1: não um modelo de fronteira (subsumado por linha de base mais fraca do que a fronteira).
-- ASL-2: linha de base de fronteira atual; implantada com as garantias habituais.
-- ASL-3: risco substancialmente maior de abuso catastrófico; capacidades relevantes para o CBRN. Ativado em maio de 2025.
-- ASL-4: AI R&D-2 atravessando limiar; modelos que podem automatizar a pesquisa de AI de nível de entrada.
-- ASL-5+: avançados modelos de I&D de IA que aceleram drasticamente a escalação eficaz.
+ASL 结构:
+- ASL-1: não é um modelo da linha de frente, mas é um modelo da linha de base da linha de frente.
+- ASL-2: Current Front Front Model Basis Line, adoção de medidas de prevenção regulares
+- ASL-3: risco de abuso de catástrofes claramente maior, com capacidade CBRN                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
+- ASL-4: através da IA R&D-2 valor, o modelo pode automaticamente completar o seu estudo de IA.
+- ASL-5+: Com capacidade de desenvolvimento de IA avançada, o modelo pode acelerar significativamente a expansão de escala e eficaz.
 
-Novo na versão 3.0:
-- Mapa de estrada de segurança nas fronteiras (público em formato editado).
-- Relatórios de riscos (quarta-feira, alguns revisados externamente).
-- A AI R&D é desagregada em AI R&D-2 e AI R&D-4.
-- Uma vez que a IA R&D-4 é cruzada, é necessário um caso de segurança afirmativo, identificando os riscos de desalinhamento de modelos que buscam metas desalinhadas.
+O novo conteúdo da versão 3.0:
+- Previo mapa de segurança fronteiriça), em forma de publicação pública.
+- 风险报告 (Risk Reports), publicado cada trimestre, parte dos quais recebe revisão externa.
+- A IA 研发被细分为AI R&D-2 和AI R&D-4──
+- Uma vez que ultrapassamos a I&D-4 da IA, temos de apresentar argumentos de segurança positivos, identificando o modelo de busca de desacordos em objetivos.
 
-### O OpenAI Preparedness Framework v2 (15 de abril de 2025)
+### OpenAI preparação frameworkv2(2025 年 4 月 15 日)
 
-Cinco critérios para capacidades de rastreamento:
-- **Plausible.**Existe um modelo razoável de ameaça.
-- **Measurable.**Avaliação empírica possível.
-- **Severe.**O dano é grande.
-- **Net-new.**Não é um risco preexistente aumentado.
-- **Instantaneous-or-irremediable.**O dano ocorre rapidamente ou não pode ser corrigido.
+Os cinco critérios de capacidade de acompanhamento:
+- **可信性（Plausible）。**Existe um modelo de ameaça razoável.
+- **可测量性（Measurable）。**能够进行实证评估──
+- **严重性（Severe）。**O dano é grande.
+- **全新性（Net-New）。**Não há risco de aumento de dimensão.
+- **瞬时性或不可补救性（Instantaneous-or-Irremediable）。**Os danos ocorreram rapidamente ou não podem ser retirados.
 
-As capacidades que atendem a todos os cinco são rastreadas.
+ Capacidade de satisfazer todos os cinco padrões  será seguido, outras capacidades  não 
 
-Outra estrutura PF v2:
-- Relatórios de Capacidades (o que o modelo pode fazer) separados dos Relatórios de Garantia (o que os controles existem).
-- Revisões do Grupo Consultivo de Segurança.
-- A direcção aprova; o Comité de Segurança e Segurança do Conselho supervisiona.
-- "Cláusula de ajuste": A OpenAI pode reduzir os requisitos se outro laboratório não tiver garantias comparáveis.
+PF v2 outras estruturas:
+- REPORT sobre capacidades (Relatórios sobre capacidades, modelo pode fazer o que) e Relatório sobre medidas de protecção (Relatórios sobre medidas de segurança, quais medidas de controlo existem)
+- Por segurança (security advisory group)
+- Autorizada pela direcção, supervisão do Conselho de Segurança e Segurança.
+- 调整条款: Se outro laboratório publicar um modelo sem medidas de proteção iguais, OpenAI pode reduzir os requisitos
 
-### DeepMind Frontier Safety Framework v3.0 (septembro 2025)
+### DeepMind前沿安全框架v3.0(2025 年 9 月)(DeepMind Frontier Safety Framework v3.0)
 
-Níveis de Capacidade Crítica (CCLs) por domínio:
-- Aumento das armas biológicas
-- Cibercrime
-- ML Aceleração da I&D
-- Manipulação prejudicial (nova na versão 3.0): modelos que poderiam mudar substancialmente crenças/comportamento em contextos de alto risco.
+按领域设置的关键能力等级 (CCL) inclui:
+- 生物武器能力提升 (Aumento da capacidade de arma)
+- 网络能力提升 (Ciber-uplift)
+- 机器学习研发加速(ML Aceleração de P&D)
+- Há um problema com a manipulação (Harmful Manipulation, v3.0 新增): um modelo capaz de mudar de forma substancial as crenças ou os comportamentos de alguém em situações de risco elevado.
 
-A versão 2.0 (Fevereiro 2025) adicionou uma seção de alinhamento enganoso e níveis de segurança mais elevados para CCLs de P&D de ML.
+V2.0(2025 年 2 月) aderiu à fraude contra齐(Deceptive Alignment) 1 secção,并为机器学习研发CCL 设置更高的安全等级──
 
-### Alineação transversal de laboratório
+### 跨实验室的一致性(Alignação de Laboratório)
 
-- "Predes de Capacidade" Antropico.
-- DeepMind "Capacitados Críticos".
-- OpenAI "Predes de alta capacidade".
+- Antropic 使用能力值 Capacidade (Capacidade) ──
+- DeepMind utiliza关键能力等级Critical Capability Levels)──
+- OpenAI 使用高能力值(Altos limiares de capacidade)。
 
-Não há terminologia padrão para a indústria. Estrutura alinhada: três níveis de capacidade de fronteira com critérios de avaliação publicados.
+业界没有统一术语,但结构一致:三大框架各自定义分级能力值,并公开评估标准──自 2025年起,三者都包含竞争对手调整条款──
 
-### Casos de segurança
+### segurança (Caso de segurança)
 
-Um caso de segurança é um argumento escrito de que uma implantação é aceitável em condições de segurança sob as piores hipóteses.
+O documento de segurança é um documento escrito que explica que, em pior das hipóteses, uma implementação ainda tem segurança aceitável.
 
-- **Monitoring.**Podemos detectar um mau comportamento se ocorrer?
-- **Illegibility.**O modelo não tem a capacidade de executar um plano coerente para causar danos?
-- **Incapability.**O modelo não tem a capacidade de causar o dano em questão?
+- **监控（Monitoring）。**Se um mau comportamento acontecer, podemos verificar?
+- **不可解读性（Illegibility）。** O modelo não tem capacidade de executar um plano coerente para causar danos?
+- **能力缺失（Incapability）。**O modelo não tem capacidade de causar danos discutidos?
 
-Diferentes casos de segurança visam diferentes pilares. Para um caso ASL-3 CBRN, a incapacidade (via desaprendizagem) é o principal alvo. Para alinhamento enganoso, monitoramento e ilegibilidade são alvos. Para a elevação cibernética, os três são relevantes.
+Diferentes argumentos de segurança são dirigidos a diferentes pilares. Para os argumentos CBRN da ASL-3, o principal objetivo é a falta de capacidade de realizar o esquecimento de máquinas. Para a fraude, o objetivo é a vigilância e a inescritão.
 
-### O problema da dinâmica da corrida
+### 竞争动态问题(O problema dinâmico da raça)
 
-As cláusulas de ajuste de concorrentes são controversas. Os críticos argumentam que criam uma corrida para o fundo: se os três laboratórios reduzirem os requisitos quando um concorrente falha, o equilíbrio muda para a deserção.
+Os críticos acreditam que elas provocam uma competição de fundo: se três laboratórios forem os mesmos que os concorrentes em relação a uma redução de requisitos, o equilíbrio vai se mover para uma direção diferente dos contratos.
 
-O AISI do Reino Unido, o CAISI dos EUA e o Instituto da IA da UE (Lessão 24) são os parceiros externos de governança.
+O Conselho Europeu de Investigação e Pesquisa (CIP) (CIP) foi o primeiro a apresentar um relatório sobre a aplicação do princípio da subsidiariedade aos organismos de investigação e investigação.
 
-### Onde isto encaixa na Fase 18
+### Em posição no 18o estágio, onde isto se encaixa na fase 18.
 
-As lições 17-18 são a camada de medição e governança em cima da decepção e análises da equipe vermelha. As lições 19-24 cobrem bem-estar, viés, privacidade, marcação de água e estrutura regulatória. A lição 28 mapeia o ecossistema de pesquisa (MATS, Redwood, Apollo, METR) que operacionaliza as avaliações.
+O artigo 17o18 da Classe sobre a análise da fraude e da equipe vermelha aumenta a dimensão de medição e de gestão.
 
 ```figure
 al-asl-ladder
 ```
 
-## Usá-lo
+## 动手使用(Use It)
 
-Não há código para esta lição. Leia as três fontes primárias: RSP v3.0, PF v2, FSF v3.0. Mapear a estrutura de camadas de cada laboratório para os outros e identificar um limiar cada laboratório define que os outros não.
+Esta aula não tem código. Leia três fontes: RSP v3.0、PF v2 e FSF v3.0── serão classificadas de cada laboratório, mapeadas entre si, e identificadas separadamente para encontrar uma definição de laboratório e outros laboratórios não definidos  valores.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/skill-framework-diff.md`. Tendo em conta um quadro de segurança ou nota de divulgação, compara as definições de limiar do quadro, as avaliações necessárias e a estrutura dos casos de segurança com relação ao RSP v3.0, PF v2, FSF v3.0 e às lacunas transversais de laboratório.
+本课产 出 `outputs/skill-framework-diff.md` Dado um quadro de segurança ou um anúncio de publicação, ele definirá o valor necessário para a avaliação e a estrutura de argumentos de segurança comparada com a RSP v3.0  PF v2  FSF v3.0 e identificará as diferenças entre os laboratórios 
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Leia RSP v3.0, PF v2 e FSF v3.0. Compile uma tabela do limiar de CBRN de cada laboratório, do limiar de I&D de IA de cada um e da avaliação pré-implementação necessária de cada um.
+1. 阅读RSP v3.0、PF v2 和 FSF v3.0──制作一张表,汇总各实验室 CBRN 值、AI 研发 值以及部署前必须进行的评估──
 
-2. A cláusula de ajuste de concorrentes está em todos os três quadros (2025+). Escreva um parágrafo argumentando por ela; escreva um parágrafo argumentando contra. Identifique a suposição de que cada posição depende.
+2. Três quadros, a partir de 2025, incluem os concorrentes em regime de regulação.
 
-3. Desenhar um caso de segurança para um modelo que atravesse o limiar de pesquisa e desenvolvimento de IA da Anthropic. Nomear as evidências exigidas por cada um dos três pilares (monitorização, ilegibilidade, incapacidade).
+3. Para atravessar a IA Antropical R&D-4 value of model design safety论文──列出三支柱──监控、不可解性和能力缺失) 分別需要的证据──
 
-4. A FSF v3.0 da DeepMind introduz um CCL de Manipulação Harmosa. Propõe três medições empíricas que indicariam que um modelo cruzou esse limiar.
+4. A FSF v3.0 da DeepMind introduziu manipulações nocivas do CCL. Ele propôs três medidas de prova, para mostrar que o modelo já passou por esse valor.
 
-5. Leia o METR "Elementos comuns das políticas de segurança da IA de fronteira" (2025).
+5. 阅读METR's 前沿 AI security policy (2025年)  Lista das três tendências mais evidentes entre os laboratórios, bem como as duas maiores diferenças 
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| RSP | "Anthropic's framework" | Responsible Scaling Policy; ASL tiers; v3.0 February 2026 |
-| PF | "OpenAI's framework" | Preparedness Framework; five criteria; v2 April 2025 |
-| FSF | "DeepMind's framework" | Frontier Safety Framework; CCLs; v3.0 September 2025 |
-| ASL-3 | "biosafety level 3-analog" | Anthropic tier for CBRN-relevant capabilities; activated May 2025 |
-| CCL | "critical capability level" | DeepMind's threshold construct; per-domain |
-| Safety case | "the formal argument" | Written argument that deployment is acceptably safe under worst-case U |
-| Adjustment clause | "competitor defection allowance" | Framework provision for reducing requirements if competitors ship without comparable safeguards |
+| RSP | “Anthropic 的框架” | 负责任扩展政策（Responsible Scaling Policy）；包含 ASL 分级；v3.0 发布于 2026 年 2 月 |
+| PF | “OpenAI 的框架” | 准备度框架（Preparedness Framework）；包含五项标准；v2 发布于 2025 年 4 月 |
+| FSF | “DeepMind 的框架” | 前沿安全框架（Frontier Safety Framework）；包含 CCL；v3.0 发布于 2025 年 9 月 |
+| ASL-3 | “类似生物安全等级 3” | Anthropic 为 CBRN 相关能力设置的等级，于 2025 年 5 月启用 |
+| CCL | “关键能力等级” | DeepMind 按领域设置的阈值概念 |
+| 安全论证（Safety Case） | “正式论证” | 说明在最坏情况的 U 下，部署仍具有可接受安全性的书面论证 |
+| 调整条款（Adjustment Clause） | “允许应对竞争对手背离约定” | 框架中的规定：如果竞争对手在没有同等防护措施的情况下发布模型，可以降低要求 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Anthropic — Responsible Scaling Policy v3.0 (February 2026)](https://www.anthropic.com/responsible-scaling-policy) Níveis de ASL, mapas de rota, desagregação da I&D da IA
-- [OpenAI — Updating the Preparedness Framework (April 15, 2025)](https://openai.com/index/updating-our-preparedness-framework/) cinco critérios, cláusula de ajustamento
-- [DeepMind — Strengthening our Frontier Safety Framework (September 2025)](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/) CCL v3.0, Manipulação prejudicial
-- [METR — Common Elements of Frontier AI Safety Policies (2025)](https://metr.org/blog/2025-03-26-common-elements-of-frontier-ai-safety-policies/) Comparar laboratório
+- [Anthropic —《负责任扩展政策》v3.0（2026 年 2 月）](https://www.anthropic.com/responsible-scaling-policy) ASL, Classe, Roteiro e IA
+- [OpenAI — 更新《准备度框架》（2025 年 4 月 15 日）](https://openai.com/index/updating-our-preparedness-framework/) 五项标准与调整条款
+- [DeepMind — 加强《前沿安全框架》（2025 年 9 月）](https://deepmind.google/blog/strengthening-our-frontier-safety-framework/) CCL v3.0 e manipulações prejudiciais
+- [METR —《前沿 AI 安全政策的共同要素》（2025 年）](https://metr.org/blog/2025-03-26-common-elements-of-frontier-ai-safety-policies/) 跨实验室比较
