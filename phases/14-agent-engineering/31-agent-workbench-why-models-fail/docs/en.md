@@ -3,7 +3,7 @@
 > 仅有一个能力强的模型还不够。可靠智能体需要工作台（Workbench）：指令、状态、范围、反馈、验证、审查和交接。去掉这些，即使前沿模型也会产出无法安全交付的工作。
 
 **Type:** Learn + Build
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 第 14 阶段 · 01（智能体循环），第 14 阶段 · 26（失效模式）
 **Time:** 约 45 分钟
 
@@ -124,7 +124,7 @@ flowchart LR
 
 这部分不必客气。
 
-- LangChain《智能体执行框架剖析》（Anatomy of an Agent Harness）列出十一个组件，包括提示词、工具、钩子、沙箱、编排、记忆、技能、子智能体，以及运行时“笨循环”。但没有指出队列、作为部署单元的工作者、触发语义、作为独立关注点的会话持久化或授权策略。它将执行框架视为配置对象，而非要部署的系统。
+- LangChain《智能体执行框架剖析》（Anatomy of an Agent Harness）梳理了核心执行框架组件：提示词、工具、钩子、沙箱、编排、记忆、技能、子智能体，以及运行时“笨循环”。但没有指出队列、作为部署单元的工作者、触发语义、作为独立关注点的会话持久化或授权策略。它将执行框架视为配置对象，而非要部署的系统。
 - Addy Osmani《智能体执行框架工程》（Agent Harness Engineering）给出 `Agent = Model + Harness` 和棘轮模式，却没有说明执行框架由什么构成。读起来像立场，而非规格。
 - Anthropic 和 OpenAI 对这些支撑能力讨论最深入，但仍停留在自身运行时内。2026 年 4 月 Agents SDK 的“执行框架与计算分离”公告，是首篇明确支持控制平面 / 数据平面分离的厂商文章。这是基础思想，不是新思想。
 - agentic_harness 书籍将执行框架视为配置对象（Jaymin West《智能体工程》，Agentic Engineering，第 6 章），其中最有力的一句是“执行框架是智能体系统的主要安全边界”。这只是换一种说法重述授权策略。
@@ -148,6 +148,7 @@ wb-seven-surfaces
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出：两次运行的并排日志、汇总仅提示词运行的 `failure_modes.json`，以及用一行文字说明工作台运行的判定结果。
@@ -193,7 +194,7 @@ python3 code/main.py
 厂商视角：
 
 - [Addy Osmani《智能体执行框架工程》（Agent Harness Engineering）](https://addyosmani.com/blog/agent-harness-engineering/)：`Agent = Model + Harness` 与棘轮模式，基础设施论述较薄
-- [LangChain《智能体执行框架剖析》（The Anatomy of an Agent Harness）](https://blog.langchain.com/the-anatomy-of-an-agent-harness/)：十一个组件，包括提示词、工具、钩子、编排、沙箱、记忆、技能、子智能体、运行时；遗漏队列、部署和授权
+- [LangChain《智能体执行框架剖析》（The Anatomy of an Agent Harness）](https://blog.langchain.com/the-anatomy-of-an-agent-harness/)：核心执行框架组件——提示词、工具、钩子、编排、沙箱、记忆、技能、子智能体、运行时；遗漏队列、部署和授权
 - [OpenAI《执行框架工程：在智能体优先世界中利用 Codex》（Harness engineering: leveraging Codex in an agent-first world）](https://openai.com/index/harness-engineering/)：Codex 团队对运行时周围支撑能力的看法
 - [OpenAI《展开 Codex 智能体循环》（Unrolling the Codex agent loop）](https://openai.com/index/unrolling-the-codex-agent-loop/)：将智能体循环归结为围绕函数调用的 `while`
 - [Anthropic《长时间运行智能体的有效执行框架》（Effective harnesses for long-running agents）](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)：特定运行时中的长周期支撑能力

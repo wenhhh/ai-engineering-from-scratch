@@ -3,7 +3,7 @@
 > 聊天历史易失，仓库持久。工作台将智能体状态存入版本化文件，使下个会话、下个智能体和下位审查者都从同一事实来源读取。
 
 **Type:** Build
-**Languages:** Python（标准库，可选 `jsonschema`）
+**Languages:** Python（标准库，可选 `jsonschema`）, TypeScript
 **Prerequisites:** 第 14 阶段 · 32（最小工作台）
 **Time:** 约 60 分钟
 
@@ -81,6 +81,7 @@ wb-state-persist
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 脚本写入 `workdir/agent_state.json` 和 `workdir/task_board.json`，在两轮中修改它们，每步打印通过校验的状态。
@@ -95,7 +96,7 @@ python3 code/main.py
 
 **大型产物与状态分离。** 不要将 CSV、长对话记录或生成文件存进 `agent_state.json`。将产物单独保存为文件，或上传对象存储，状态只保留路径。检查点保持小而快，产物独立增长。
 
-**事件溯源用于审计，快照用于恢复。** 每次修改追加事件日志（`state.events.jsonl`），定期快照到 `state.json`。恢复时读取快照，再重放快照时间戳之后的事件。磁盘成本更高，但可原样重放智能体决策，对调试长周期运行不可缺少。结构与 Postgres 内部 WAL 相同。
+**事件溯源用于审计，快照用于恢复。** 每次修改追加事件日志（`state.events.jsonl`），定期快照到 `state.json`。恢复时读取快照，再重放快照时间戳之后的事件。磁盘成本更高，但可原样重放智能体决策，对调试长周期运行不可缺少。Postgres 在存储层用其预写式日志（WAL）采用了相同的日志加检查点思路，尽管比应用层事件处于更底层。
 
 **迁移结构定义（Schema），否则拒绝加载。** 整数 `schema_version` 是契约。管理器遇到未知版本文件就拒绝读取。升级结构定义版本时，同时交付迁移脚本，`tools/migrate_state.py` 每次启动幂等运行。
 

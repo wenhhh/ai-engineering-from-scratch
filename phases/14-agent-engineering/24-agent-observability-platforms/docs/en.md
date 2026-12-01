@@ -1,15 +1,15 @@
 # 智能体可观测性：Langfuse、Phoenix、Opik（Agent Observability: Langfuse, Phoenix, Opik）
 
-> 三个开源智能体可观测性平台主导 2026 年。Langfuse（MIT）：每月安装量超过 600 万，提供追踪、提示词管理、评估与会话回放。Arize Phoenix（Elastic 2.0）：深入的智能体专用评估、RAG 相关性和 OpenInference 自动插桩。Comet Opik（Apache 2.0）：自动提示词优化、护栏和 LLM 裁判幻觉检测。
+> 三个可自托管的智能体可观测性平台主导 2026 年。Langfuse（MIT）：每月安装量超过 600 万，提供追踪、提示词管理、评估与会话回放。Arize Phoenix（Elastic 2.0）：深入的智能体专用评估、RAG 相关性和 OpenInference 自动插桩。Comet Opik（Apache 2.0）：自动提示词优化、护栏和 LLM 裁判幻觉检测。
 
 **Type:** Learn
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 第 14 阶段 · 23（OTel GenAI）
 **Time:** 约 45 分钟
 
 ## 学习目标（Learning Objectives）
 
-- 列出三个主要开源智能体可观测性平台及其许可证。
+- 列出三个主要可自托管智能体可观测性平台及其许可证，并说明哪种许可证不属于 OSI 开源许可。
 - 区分各自最强的领域：Langfuse（提示词管理与会话）、Phoenix（RAG 与自动插桩）、Opik（优化与护栏）。
 - 解释为什么到 2026 年，89% 的组织报告已部署智能体可观测性。
 - 使用标准库实现从追踪到仪表盘的流水线，包含 LLM 裁判评估。
@@ -80,6 +80,7 @@ wb-trace-ingest
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出：逐会话评估分数和失败分类，对应 Langfuse/Phoenix/Opik 会展示的内容。

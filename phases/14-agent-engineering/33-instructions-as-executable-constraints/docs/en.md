@@ -3,7 +3,7 @@
 > 只用文字表达期望，指令就只是愿望；写成可检查的约束，指令才能成为测试。工作台将每条规则变成智能体运行时可检查、审查者事后可验证的条件。
 
 **Type:** Build
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 第 14 阶段 · 32（最小工作台）
 **Time:** 约 50 分钟
 
@@ -96,6 +96,7 @@ wb-rule-checkoff
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出：解析后的规则集、运行追踪、逐规则通过或失败，以及保存在脚本旁的 `rule_report.json`。
@@ -108,7 +109,7 @@ python3 code/main.py
 
 **以规则过期强制审查。** 每条规则携带 `expires_at` 日期，默认编写后 90 天。未过期规则连续 60 天零违规时，检查器发出警告；下次季度审查要么说明保留理由，要么降为 `info`，要么删除。Cloudflare 生产 AI Code Review 数据（2026 年 4 月，30 天内在 5,169 个仓库执行 131,246 次审查）显示，显式过期的规则集保持每仓库 30 条以内；没有过期机制的增长到 80 多条，且多数从未触发。
 
-**Markdown 为源，JSON 为缓存。** `agent-rules.md` 是编写文件；`agent-rules.lock.json` 是检查器在热路径读取的缓存。锁文件由提交前钩子再生成。Markdown 差异可审查，JSON 解析不进入每一轮。结构与 `package.json` / `package-lock.json`、`Cargo.toml` / `Cargo.lock` 相同。
+**Markdown 为源，JSON 为缓存。** `agent-rules.md` 是编写文件；`agent-rules.lock.json` 是检查器在热路径读取的缓存。锁文件由提交前钩子再生成。Markdown 差异可审查；Markdown 解析不进入每一轮，因为检查器只加载预先构建的小型 JSON。结构与 `package.json` / `package-lock.json`、`Cargo.toml` / `Cargo.lock` 相同。
 
 ## 实际应用（Use It）
 

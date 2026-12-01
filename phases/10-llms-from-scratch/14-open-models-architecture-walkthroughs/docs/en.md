@@ -3,7 +3,7 @@
 > 第 04 课中，你从零构建了 GPT-2 Small。2026 年前沿开放模型仍属于同一家族，只是做了五六项具体改动：用 RMSNorm 替代 LayerNorm，SwiGLU 替代 GELU，RoPE 替代学习式位置编码，GQA 或 MLA 替代完整 MHA，并在大规模下采用混合专家（Mixture-of-Experts，MoE）。你已掌握的数学覆盖其中 95%。本课并列阅读 Llama 3、DeepSeek-V3、Mixtral、Qwen 和 Gemma，指出各架构具体在哪一处产生差异。
 
 **Type:** Learn
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), Rust
 **Prerequisites:** 阶段 10，第 04、05、12 课（预训练、扩展、推理）
 **Time:** ~45 分钟
 
@@ -52,8 +52,8 @@
 
 层归一化（LayerNorm）依次减去均值、除以标准差、缩放并平移。均方根归一化（Root Mean Square Normalization，RMSNorm）只保留缩放：
 
-```
-RMSNorm(x) = x / sqrt(mean(x^2) + eps) * gamma
+```math
+\mathop{\mathrm{RMSNorm}}(x) = \frac{x}{\sqrt{\mathop{\mathrm{mean}}(x^2) + \epsilon}} \cdot \gamma
 ```
 
 不减均值，没有偏置，每个词元少一次矩阵乘法。Zhang 和 Sennrich（2019）认为它在机器翻译中效果与 LayerNorm 相当，却快 10%。现代开放模型都使用它。
@@ -78,8 +78,8 @@ Llama、Mistral、Qwen、DeepSeek 和 Gemma 都使用 RoPE。Gemma 2 采用混�
 
 GPT-2 的 MLP 为 `x -> gelu(xW1 + b1) -> (...)W2 + b2`。Swish 门控线性单元（Swish Gated Linear Unit，SwiGLU，Shazeer，2020）将激活替换为门控乘积：
 
-```
-SwiGLU(x) = (xW1) * sigmoid(xW1) * xV
+```math
+\mathop{\mathrm{SwiGLU}}(x) = (xW_1) \cdot \mathop{\mathrm{sigmoid}}(xW_1) \cdot xV
 ```
 
 以两个并行投影替代一个投影，由 Swish 激活进行门控。实测在单位参数的困惑度表现上更强。Llama 2 采用后，其他模型纷纷跟进。MLP 隐藏维度通常设置为使总参数量与原稠密 MLP 匹配：若 GPT-2 使用 `ff_dim = 4 * hidden`，SwiGLU 就使用 `ff_dim = (2/3) * 4 * hidden = 8/3 * hidden`。
@@ -90,7 +90,7 @@ GPT-2 使用**多头注意力（Multi-Head Attention，MHA）**：每个头都�
 
 **多查询注意力（Multi-Query Attention，MQA，Shazeer，2019）**让所有头共享一个 K 和一个 V。键值缓存缩小 num_heads 倍，典型模型可缩小 12 到 32 倍。困难基准上的准确性略有下降。
 
-**分组查询注意力（Grouped-Query Attention，GQA，Ainslie 等，2023）**是折中方案：Q 头划分为 G 组，组内共享一个 K 和一个 V。Llama 3 8B 使用 32 个 Q 头和 8 个 KV 头（G=8），因此键值缓存相对完整 MHA 缩小 4 倍。
+**分组查询注意力（Grouped-Query Attention，GQA，Ainslie 等，2023）**是折中方案：Q 头划分为 $G$ 组，组内共享一个 K 和一个 V。Llama 3 8B 使用 32 个 Q 头和 8 个 KV 头（$G=8$），因此键值缓存相对完整 MHA 缩小 4 倍。
 
 **多头潜在注意力（Multi-Head Latent Attention，MLA，DeepSeek，2024）**将 K 与 V 压缩为共享低秩潜在表示，再按头投影还原。它在保留各头表达能力的同时进一步缩小键值缓存。DeepSeek-V2 和 V3 依靠它获得长上下文性能。
 
@@ -154,6 +154,7 @@ graph LR
 | Qwen 2.5 72B | 2024 | 72B | 72B | RMSNorm | SwiGLU | RoPE (YaRN) | GQA (64/8) | 否 | 128k |
 | DeepSeek V2 236B | 2024 | 236B | 21B | RMSNorm | SwiGLU | RoPE | MLA | 是（160 个专家，top-6） | 128k |
 | DeepSeek V3 | 2024 | 671B | 37B | RMSNorm | SwiGLU | RoPE | MLA | 是（256 个专家，top-8） | 128k |
+| Spark-X2.5 4B | 2026 | 4.1B | 4.1B | RMSNorm | GeGLU | RoPE + 滑动窗口（3:1） | GQA（16/4），门控输出 | 否 | 1M |
 
 逐列查看：RMSNorm 已普遍使用；SwiGLU 或近亲 GeGLU 已普遍使用；RoPE 已普遍使用；7B 以上普遍使用 GQA，除非由 MLA 替代。高端模型的差异在于 MoE。
 
@@ -176,6 +177,11 @@ Llama 3 8B 配置：
 ```
 
 每个字段都对应你已经实现过的内容。
+较新的配置新增了几个会改变计算结果的字段，因此计算器在存在这些字段时会读取它们：
+
+- `head_dim`：当它不等于 `hidden_size / num_attention_heads` 时显式设置。Gemma 2 9B 的隐藏维度为 3584、头数为 16，但 `head_dim` 为 256，因此它的 Q 投影是 3584 x 4096，而不是方阵。
+- `tie_word_embeddings`：语言建模头是否复用嵌入矩阵。Llama 3 8B 不共享权重，如果只计算一次嵌入，就会漏掉 525M 个参数。
+- `layer_types` 与 `sliding_window`：哪些层关注完整上下文，哪些层只关注最近 W 个词元。
 
 - `hidden_size`：嵌入维度。
 - `intermediate_size`：MLP 隐藏维度，为 hidden 的 3.5 倍，来自 SwiGLU 的计算。
@@ -212,6 +218,15 @@ Llama 3 8B，128k 上下文，BF16，head_dim = hidden / num_heads = 128：
 
 8B 权重采用 BF16 为 16 GB。单个 128k 序列的键值缓存就大于权重。这种内存压力推动着 GQA、MLA 和键值缓存量化的研究。
 
+该公式假定每一层都会缓存整个序列。滑动窗口层只需保存最近 W 个词元，因此对于混合模型，总和按层累加：
+
+```
+kv_cache = 2 * num_kv_heads * head_dim * bytes_per_element
+           * (full_layers * max_seq_len + sliding_layers * min(W, max_seq_len))
+```
+
+Spark-X2.5 4B 每有一个全注意力层就搭配三个滑动窗口层（$W = 512$）：36 层中有 9 个全注意力层和 27 个滑动窗口层。在其 1M 词元上下文下，每个序列在 BF16 中约为 38.7 GB（36 GiB）。如果全部 36 层都缓存完整上下文，则需要 154.6 GB（144 GiB）。几乎全部开销都来自全注意力层，因此在看长上下文模型时，全注意力层与滑动窗口层的比例是最先要读的数字。
+
 ### 各模型的优势场景（When Each Model Wins）
 
 - **单张 80GB GPU，不用 MoE**：Llama 3 8B、Mistral 7B、Gemma 2 9B。部署容易，工具广泛。
@@ -219,6 +234,7 @@ Llama 3 8B，128k 上下文，BF16，head_dim = hidden / num_heads = 128：
 - **最强开放能力，接受 MoE 复杂度**：DeepSeek V3、Mixtral 8x22B。单位活跃浮点运算的能力最佳。
 - **长上下文需求**：Llama 3（RoPE 缩放后 128k）、DeepSeek（MLA 优势）。
 - **低延迟服务**：Gemma 2 9B（滑动窗口减少长上下文计算）。
+- **小内存预算下的长上下文**：混合滑动窗口模型（如 Spark-X2.5 4B），只有四分之一的层需要为完整上下文付费。
 
 ```figure
 rmsnorm-vs-layernorm
@@ -237,13 +253,17 @@ config = {
 }
 ```
 
-脚本逐字段遍历架构，计算嵌入、注意力（考虑 GQA 缩减）、MLP（考虑 SwiGLU 扩展）、层归一化与输出头的参数量。然后计算声明上下文长度的键值缓存，并打印汇总。
+脚本逐字段遍历架构，计算嵌入、注意力（考虑 GQA 缩减，并在配置指定时使用显式 `head_dim`）、MLP（考虑 SwiGLU 或 GeGLU 扩展）、层归一化以及未与嵌入共享权重时的语言建模头参数量。随后按层计算声明上下文长度下的键值缓存（使滑动窗口层以其窗口大小为上限），并打印汇总。
+
+对于稠密模型，总参数量与公布的参数计数完全一致：Llama 3 8B 为 8,030,261,248，Gemma 2 9B 为 9,241,705,984，Spark-X2.5 4B 为 4,112,079,360。Qwen 2.5 72B 相差 819,200，这正是练习 1。
 
 实现见 `code/main.py`。
 
 ## 实际应用（Use It）
 
 使用脚本自带的 Llama 3 8B、Mistral 7B、Mixtral 8x7B 和 DeepSeek V3 配置运行计算器，比较参数分布。注意 MoE 模型总参数量远超稠密模型，活跃参数量却往往更小。还要注意，DeepSeek V3 总参数更多，键值缓存却小于 Llama 3 405B，这就是 MLA 的作用。
+
+接着比较 Gemma 2 9B 与 Spark-X2.5 4B。对于两者，脚本都会打印实际所需的键值缓存，以及假设每层均为全注意力时所需的键值缓存。Gemma 2 在 8k 上下文下以 1:1 交替，因此节省有限；Spark-X2.5 在 1M 上下文下采用 3:1 配比和 512 词元窗口，因此可节省 4 倍内存。
 
 然后输入任意本地模型的配置，阅读汇总，判断你的 GPU 能否容纳它。
 
@@ -275,7 +295,7 @@ config = {
 | 混合专家（MoE） | “稀疏专家” | 每块 N 个 MLP，路由器逐词元选择 top-k，总参数巨大，活跃参数少 |
 | Top-k 路由（Top-k Routing） | “每词元选 k 个专家” | 路由器为每个专家评分，激活最高的 k 个；典型 k 从 2（Mixtral）到 8（DeepSeek） |
 | 又一种 RoPE 扩展（Yet another RoPE extension，YaRN） | “拉伸 RoPE” | 插值旋转角，在推理时将上下文从 8k 扩展到 128k 以上 |
-| 滑动窗口注意力（Sliding-window Attention） | “不关注全部内容” | 每个词元仅关注最近 W 个词元，将每词元注意力成本限制为 O(W)，Gemma 2 与早期 Mistral 使用 |
+| 滑动窗口注意力（Sliding-window Attention） | “不关注全部内容” | 每个词元仅关注最近 $W$ 个词元，将每词元注意力成本限制为 $O(W)$，Gemma 2 与早期 Mistral 使用 |
 | 活跃参数（Active Params） | “每词元运行的部分” | MoE 模型中参与每个词元前向传播的参数量，远小于总参数量，决定每词元 FLOPs |
 
 ## 延伸阅读（Further Reading）

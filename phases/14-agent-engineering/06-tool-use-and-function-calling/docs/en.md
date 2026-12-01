@@ -79,7 +79,7 @@ Anthropic 直接使用 `input_schema`，OpenAI 使用 `function.parameters`。�
 
 ### 沙箱隔离（Sandboxing）
 
-工具执行就是沙箱边界。详见第 09 课。简而言之，每个工具都应声明读写范围、网络访问、超时和内存上限。通用 `run_shell(cmd)` 是危险信号；具体的 `git_status()` 更安全。
+工具执行就是沙箱边界。详见第 13 阶段 · 26 课。简而言之，每个工具都应声明读写范围、网络访问、超时和内存上限。通用 `run_shell(cmd)` 是危险信号；具体的 `git_status()` 更安全。
 
 ```figure
 tool-routing

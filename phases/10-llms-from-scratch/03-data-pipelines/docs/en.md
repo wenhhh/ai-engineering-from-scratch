@@ -3,7 +3,7 @@
 > 模型是一面镜子，你喂给它什么数据，它就映照什么。喂入垃圾，它就会流畅地复现垃圾。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, Rust
 **Prerequisites:** 阶段 10，第 01-02 课（分词器、构建分词器）
 **Time:** ~90 分钟
 
@@ -161,11 +161,13 @@ graph TD
 
 ### Chinchilla 缩放定律（The Chinchilla Scaling Law）
 
-对于固定计算预算 C，以浮点运算次数（Floating-point operations，FLOPs）衡量，最优模型规模 N 和数据集规模 D 满足：
+对于固定计算预算 $C$，以浮点运算次数（Floating-point operations，FLOPs）衡量，最优模型规模 $N$ 和数据集规模 $D$ 满足：
 
-```
-N_opt ~ C^0.5
-D_opt ~ C^0.5
+```math
+\begin{aligned}
+N_{\text{opt}} &\sim C^{0.5} \\
+D_{\text{opt}} &\sim C^{0.5}
+\end{aligned}
 ```
 
 实际含义是，模型规模与数据集规模应大致同比例扩展。参数增加 10 倍的模型，需要约 10 倍训练词元才能达到相同损失（Loss）。
@@ -432,7 +434,7 @@ HuggingFace 流水线底层使用 Rust 分词器，并在 4 个核心上并行�
 |------|----------------|----------------------|
 | Common Crawl | “互联网” | 每月抓取网页的非营利组织，原始数据约 250TB，是多数大语言模型训练数据的起点 |
 | 最小哈希（MinHash） | “某种哈希技巧” | 用定长签名估计集合间雅卡尔相似度的技术，支持大规模近似重复检测 |
-| 局部敏感哈希（Locality-Sensitive Hashing，LSH） | “局部敏感哈希” | 将相似项放进同一桶的方法，把两两比较从 O(n^2) 降到近线性 |
+| 局部敏感哈希（Locality-Sensitive Hashing，LSH） | “局部敏感哈希” | 将相似项放进同一桶的方法，把两两比较从 $O(n^2)$ 降到近线性 |
 | 序列打包（Sequence packing） | “拼接文档” | 将多份文档装入定长序列并正确设置注意力掩码，消除填充浪费 |
 | Chinchilla 缩放（Chinchilla scaling） | “用更多数据训练” | 固定计算预算下，最优性能要求模型规模和训练词元数大致同比例扩展 |
 | 词元繁殖率（Fertility） | “每词词元数” | 每个词的平均词元数，GPT-4 的英文为 1.3，非拉丁文字更高 |

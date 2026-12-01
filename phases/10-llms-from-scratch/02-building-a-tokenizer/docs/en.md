@@ -197,23 +197,23 @@ try:
     )
 except ImportError:
     GPT2_PATTERN = re.compile(
-        r"""'(?:[sdmt]|ll|ve|re)| ?[a-zA-Z]+| ?[0-9]+| ?[^\s\w]+|\s+(?!\S)|\s+"""
+        r"""'(?:[sdmt]|ll|ve|re)| ?[^\W\d_]+| ?\d+| ?(?:[^\s\w]|_)+|\s+(?!\S)|\s+"""
     )
 
 def pre_tokenize(text):
     return [match.group() for match in GPT2_PATTERN.finditer(text)]
 ```
 
-`regex` 模块支持 Unicode 属性转义，`\p{L}` 表示字母，`\p{N}` 表示数字。标准库 `re` 不支持，所以这里回退到 ASCII 字符类。生产级多语言分词器应安装 `regex`。
+`regex` 模块支持 Unicode 属性转义，`\p{L}` 表示字母，`\p{N}` 表示数字。标准库 `re` 不支持，因此回退方案利用 `\w` 构造相同的字符类：`[^\W\d_]` 匹配任意 Unicode 字母，`\d` 匹配任意 Unicode 数字。生产级多语言分词器应安装 `regex`。
 
 试一下：
 
 ```python
 print(pre_tokenize("Hello, world! Don't stop."))
-# [' Hello', ',', ' world', '!', " Don", "'t", ' stop', '.']
+# ['Hello', ',', ' world', '!', ' Don', "'t", ' stop', '.']
 ```
 
-前导空格仍附在单词上，缩略形式在撇号处拆开，标点单独成块。BPE 永远不会跨越这些边界合并词元。
+前导空格仍附在其后的单词上。第一个单词前面没有空格，因此分块为 `Hello`。缩略形式在撇号处拆开，标点单独成块。BPE 永远不会跨越这些边界合并词元。
 
 ### 步骤 3：在字节序列上执行 BPE（Step 3: BPE on Byte Sequences）
 

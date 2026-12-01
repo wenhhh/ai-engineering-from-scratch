@@ -3,14 +3,14 @@
 > 2026 年有三种生产级计算机使用模型。三者都基于视觉，都将截图、DOM 文本和工具输出视为不可信输入。只有用户直接发出的指令才算授权。逐步骤安全服务已成为常态。
 
 **Type:** Learn
-**Languages:** Python（标准库）
+**Languages:** Python（标准库）, TypeScript
 **Prerequisites:** 第 14 阶段 · 20（WebArena、OSWorld），第 14 阶段 · 27（提示词注入）
 **Time:** 约 60 分钟
 
 ## 学习目标（Learning Objectives）
 
 - 描述 Claude computer use：输入截图，输出键盘和鼠标命令，不使用无障碍 API。
-- 列出三种模型在 OSWorld / WebArena / Online-Mind2Web 上的基准数字。
+- 回顾本课引用的发布基准数字：OpenAI CUA 在 OSWorld / WebArena / WebVoyager 上的成绩，以及 Gemini 2.5 Computer Use 在 Online-Mind2Web 上的成绩。
 - 解释 Gemini 2.5 Computer Use 文档中的逐步骤安全模式。
 - 概述三种模型共同执行的不可信输入契约。
 
@@ -92,6 +92,7 @@ computer-use-cursor
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出展示安全分类器捕获 DOM 文本中的注入指令，并阻止未经确认的购买。

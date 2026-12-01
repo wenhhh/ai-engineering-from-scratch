@@ -32,51 +32,53 @@ DPO 把 RLHF 简化为单个监督学习步骤：一个模型、一个损失、�
 
 RLHF 优化以下目标：
 
-```
-maximize: E[R(x, y)] - beta * KL(pi || pi_ref)
-```
-
-其中 R 是奖励模型，pi 是策略，pi_ref 是参考模型，beta 是 KL 系数。
-
-DPO 论文证明该目标有闭式最优解（Closed-form optimal solution）。对于任意奖励函数 R，最优策略为：
-
-```
-pi*(y | x) = pi_ref(y | x) * exp(R(x, y) / beta) / Z(x)
+```math
+\text{maximize:} \quad \mathbb{E}[R(x, y)] - \beta \cdot \mathrm{KL}(\pi \,\|\, \pi_{\text{ref}})
 ```
 
-其中 Z(x) 是归一化常数。整理可得：
+其中 $R$ 是奖励模型，$\pi$ 是策略，$\pi_{\text{ref}}$ 是参考模型，$\beta$ 是 KL 系数。
 
+DPO 论文证明该目标有闭式最优解（Closed-form optimal solution）。对于任意奖励函数 $R$，最优策略为：
+
+```math
+\pi^*(y \mid x) = \pi_{\text{ref}}(y \mid x) \cdot \exp(R(x, y) / \beta) / Z(x)
 ```
-R(x, y) = beta * log(pi*(y | x) / pi_ref(y | x)) + beta * log Z(x)
+
+其中 $Z(x)$ 是归一化常数。整理可得：
+
+```math
+R(x, y) = \beta \log \frac{\pi^*(y \mid x)}{\pi_{\text{ref}}(y \mid x)} + \beta \log Z(x)
 ```
 
 突破就在这里：奖励完全用策略和参考模型的概率表达，无需另行训练奖励模型，奖励*隐含*在概率比中。
 
 代入 Bradley-Terry 偏好模型：
 
-```
-P(y_w > y_l | x) = sigmoid(R(x, y_w) - R(x, y_l))
-                  = sigmoid(beta * (log pi(y_w|x)/pi_ref(y_w|x) - log pi(y_l|x)/pi_ref(y_l|x)))
+```math
+\begin{aligned}
+P(y_w > y_l \mid x) &= \mathop{\mathrm{sigmoid}}(R(x, y_w) - R(x, y_l)) \\
+&= \mathop{\mathrm{sigmoid}}\left(\beta \left(\log \frac{\pi(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \log \frac{\pi(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}\right)\right)
+\end{aligned}
 ```
 
-因为两个回答都以相同提示词 x 为条件，Z(x) 项抵消。剩下的函数只依赖策略与参考模型对偏好和拒绝回答的对数概率。
+因为两个回答都以相同提示词 $x$ 为条件，$Z(x)$ 项抵消。剩下的函数只依赖策略与参考模型对偏好和拒绝回答的对数概率。
 
 ### DPO 损失（The DPO Loss）
 
-```
-L_DPO = -log(sigmoid(beta * (log pi(y_w|x)/pi_ref(y_w|x) - log pi(y_l|x)/pi_ref(y_l|x))))
+```math
+L_{\text{DPO}} = -\log \mathop{\mathrm{sigmoid}}\left(\beta \left(\log \frac{\pi(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \log \frac{\pi(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}\right)\right)
 ```
 
 逐项解释：
 
-- **y_w** = 被偏好的获胜回答
-- **y_l** = 被拒绝的落败回答
-- **x** = 提示词
-- **pi** = 正在训练的当前模型
-- **pi_ref** = 参考模型，冻结的 SFT 检查点
-- **beta** = 控制偏离参考程度的温度参数，通常为 0.1 到 0.5
+- **$y_w$** = 被偏好的获胜回答
+- **$y_l$** = 被拒绝的落败回答
+- **$x$** = 提示词
+- **$\pi$** = 正在训练的当前模型
+- **$\pi_{\text{ref}}$** = 参考模型，冻结的 SFT 检查点
+- **$\beta$** = 控制偏离参考程度的温度参数，通常为 0.1 到 0.5
 
-`log pi(y|x) / pi_ref(y|x)` 是对数概率比（Log-probability ratio）。为正时，当前模型对回答 y 分配的概率高于参考模型；为负时则更低。
+`log pi(y|x) / pi_ref(y|x)` 是对数概率比（Log-probability ratio）。为正时，当前模型对回答 $y$ 分配的概率高于参考模型；为负时则更低。
 
 DPO 损失推动模型提高偏好回答的对数概率比，降低拒绝回答的比值。beta 控制偏离参考的力度：小 beta 允许大幅偏离，大 beta 使模型保持接近参考。
 
@@ -641,7 +643,7 @@ if __name__ == "__main__":
 | 直接偏好优化（Direct Preference Optimization，DPO） | “不带强化学习的 RLHF” | 直接在偏好对上优化语言模型的监督学习算法，绕过奖励模型和 PPO |
 | 隐式奖励（Implicit reward） | “奖励就在模型中” | 奖励函数由策略与参考模型的对数概率比确定，无需独立奖励模型 |
 | Beta（DPO） | “温度” | 控制策略偏离参考的程度，小 beta 允许大偏离，大 beta 保持接近 |
-| 对数概率比（Log-probability ratio） | “模型变了多少” | log pi(y\|x) - log pi_ref(y\|x)，为正表示当前模型分配概率更高 |
+| 对数概率比（Log-probability ratio） | “模型变了多少” | $\log \pi(y \mid x) - \log \pi_{\text{ref}}(y \mid x)$，为正表示当前模型分配概率更高 |
 | 参考模型（Reference model） | “冻结的检查点” | 权重不变的 SFT 副本，用作概率比计算的参照 |
 | 卡尼曼—特沃斯基优化（Kahneman-Tversky Optimization，KTO） | “无需成对数据的 DPO” | 使用非成对“好”“坏”标签，而不要求偏好对 |
 | 优势比偏好优化（Odds Ratio Preference Optimization，ORPO） | “一步对齐” | 向 SFT 损失加入偏好项，将 SFT 和对齐合为一个训练循环 |

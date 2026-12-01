@@ -3,7 +3,7 @@
 > 混合记忆（Hybrid memory）并行运行三种存储：向量用于语义相似度，键值（KV）用于快速事实查询，图用于实体关系推理，再由评分层在检索时融合结果。这是广泛使用的生产外部记忆模式；Mem0（Chhikara 等人，2025）是参考实现之一。
 
 **Type:** Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** 阶段 14 · 07（MemGPT）、阶段 14 · 08（Letta 记忆块，Letta Blocks）
 **Time:** ~75 分钟
 
@@ -16,7 +16,7 @@
 
 ## 问题（The Problem）
 
-单一存储不适合三类查询中的某些类别：
+每一种存储只适合三类查询中的一类：
 
 - **语义相似度（Semantic similarity）**：“上周我们讨论了哪些智能体偏移问题？”向量占优，KV 和图会漏掉。
 - **事实查询（Fact lookup）**：“用户电话号码是什么？”KV 占优，向量浪费资源，图则过于复杂。
@@ -32,7 +32,7 @@ Mem0（arXiv:2504.19413，2025 年 4 月）执行 `add(text, user_id, metadata)`
 
 1. 从文本中抽取候选事实，这是由 LLM 驱动的步骤。
 2. 将每个事实写入向量存储，使用嵌入（Embedding）支持语义搜索。
-3. 将每个事实写入 KV 存储，以 (user_id, fact_type, entity) 为键，支持 O(1) 查询。
+3. 将每个事实写入 KV 存储，以 (user_id, fact_type, entity) 为键，支持 $O(1)$ 查询。
 4. 将每个事实以带类型的边写入图存储（Mem0g），支持关系查询。
 
 执行 `search(query, user_id)` 时：
@@ -106,6 +106,7 @@ ae-memory-fusion
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 输出展示三条独立召回路径和融合后的 top-k。调整 `main()` 顶部的评分权重，观察排序变化。

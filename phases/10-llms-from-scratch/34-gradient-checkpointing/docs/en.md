@@ -11,7 +11,7 @@
 
 训练 Transformer 时，每层都保存反向求导所需的各操作输入：注意力输入、Q/K/V 投影、softmax 输出、前馈网络（Feed-Forward Network，FFN）输入、归一化输出和残差流（Residual Stream）。隐藏维度 `d`、序列长度 `L`、批量 `B` 的层，每层约需 `12 * B * L * d` 个浮点数。
 
-在 `d=8192, L=8192, B=1` 时，BF16 下每层约 800 MB，64 层模型激活约 51 GB。这还没乘微批量大小，没加注意力 softmax 中间量（每头 `L^2`），也没计入张量并行的部分副本。
+在 `d=8192, L=8192, B=1` 时，约有 8.05 亿（805M）个值，BF16 下每层约 1.6 GB，64 层模型激活约 103 GB。这还没乘微批量大小，没加注意力 softmax 中间量（每头 `L^2`），也没计入张量并行的部分副本。
 
 成本来自两面：BF16 权重加优化器状态可能装得进 80GB，但激活会使总量超限。梯度检查点（Gradient Checkpointing），又称激活重计算（Activation Recomputation），是标准解决方案：丢弃大部分激活，反向期间重做前向将其恢复。代价是额外 FLOPs，收益是内存按检查点分段数相对总层数的比例下降。
 
@@ -37,13 +37,13 @@
 - 内存：32 个层输入（小），对比 32 *（每层激活量）（大）。
 - 额外计算：每段多一次前向，总前向 FLOPs 约增加 33%；由于反向是前向两倍，完整训练步从 1 + 2 = 3 单位变为 1 + 1 + 2 = 4 单位。
 
-这是 Chen 等人 2016 年的原始方法：每 `sqrt(L)` 层一个检查点，平衡内存与计算。L=64 时为 8 个检查点。
+这是 Chen 等人 2016 年的原始方法：每 `sqrt(L)` 层一个检查点，平衡内存与计算。$L=64$ 时为 8 个检查点。
 
 ### 选择性检查点（Selective Checkpointing，Korthikanti 2022）
 
 各激活的成本不同。注意力 softmax 输出大小为 `B*L*L*heads`，随序列长度*二次*增长；FFN 隐藏激活为 `B*L*4d`，线性增长。长序列下 softmax 占主导。
 
-选择性检查点保留存储便宜的激活，如线性投影、残差，只重算存储昂贵的注意力激活。只付出少量重算 FLOPs，就能省下 O(L^2) 内存。
+选择性检查点保留存储便宜的激活，如线性投影、残差，只重算存储昂贵的注意力激活。只付出少量重算 FLOPs，就能省下 $O(L^2)$ 内存。
 
 Megatron-Core 将其实现为“选择性”激活重计算。2024 年起多数前沿训练都采用此方法。
 
@@ -293,8 +293,8 @@ def should_recompute(layer_type, activation_bytes, recompute_flops_ratio):
 | 块检查点（Block Checkpointing） | “粗粒度” | 对整个 Transformer 块设置检查点，粒度最大 |
 | FLOP 开销（FLOP Overhead） | “计算税” | 每步额外 FLOPs = (recompute FLOPs) / (fwd + bwd FLOPs)；朴素为 33%，选择性为 5% |
 | 激活卸载（Activation Offload） | “送到 CPU” | 前向到反向期间将激活转移到 CPU 内存，替代重计算 |
-| sqrt-L 规则（sqrt-L Rule） | “经典最优值” | 各层成本相同时，最佳检查点间隔为 sqrt(L) 层 |
-| 注意力 softmax 体积（Attention-Softmax Volume） | “O(L^2) 问题” | L^2 * heads * batch 个浮点数，长上下文下主导激活内存 |
+| sqrt-L 规则（sqrt-L Rule） | “经典最优值” | 各层成本相同时，最佳检查点间隔为 $\sqrt{L}$ 层 |
+| 注意力 softmax 体积（Attention-Softmax Volume） | “O(L^2) 问题” | $L^2 \cdot \text{heads} \cdot \text{batch}$ 个浮点数，长上下文下主导激活内存 |
 
 ## 延伸阅读（Further Reading）
 

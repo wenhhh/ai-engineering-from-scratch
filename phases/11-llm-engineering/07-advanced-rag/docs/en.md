@@ -3,7 +3,7 @@
 > 基础 RAG 检索最相似的 top-k 块。简单问题适用，但遇到多跳推理、模糊查询和大型语料就难以胜任。高级 RAG（Advanced RAG）让只能处理 10 份文档的演示，变成能处理 1000 万份文档的系统。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 11，第 06 课（RAG）
 **Time:** ~90 分钟
 **相关课程（Related）:** 阶段 5 · 23（RAG 分块策略，Chunking Strategies for RAG）结合 Vectara/Anthropic 基准，涵盖全部六种分块算法：递归、语义、按句、父文档、晚分块、上下文检索。本课在此基础上介绍混合搜索、重排序、查询变换。
@@ -89,7 +89,7 @@ graph LR
 - Jina-Reranker-v2 Multilingual：开放权重，100+ 种语言
 - bge-reranker-v2-m3：开放权重，较强基线
 - cross-encoder/ms-marco-MiniLM-L-6-v2：开放权重，可在 CPU 运行以构建原型
-- ColBERTv2 / Jina-ColBERT-v2：晚交互（Late-interaction）多向量重排序器，评分时为 O(tokens) 而非 O(docs)
+- ColBERTv2 / Jina-ColBERT-v2：晚交互（Late-interaction）多向量重排序器，评分时为 $O(\text{tokens})$ 而非 $O(\text{docs})$
 
 ### 查询变换（Query Transformation）
 

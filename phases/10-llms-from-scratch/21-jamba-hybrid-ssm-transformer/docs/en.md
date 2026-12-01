@@ -3,7 +3,7 @@
 > 状态空间模型（State Space Model，SSM）与 Transformer 追求的侧重点不同。Transformer 以二次复杂度的注意力换取质量；SSM 通过递推（Recurrence）实现线性时间推理和恒定内存，但质量落后。AI21 的 Jamba（2024 年 3 月）及 Jamba 1.5（2024 年 8 月）将两者放入同一模型：每 7 层 Mamba 配 1 层 Transformer，隔块应用混合专家（Mixture of Experts，MoE），256k 上下文窗口可装入单块 80GB GPU。Mamba-3（ICLR 2026）通过复数状态空间和多输入多输出（Multi-Input Multi-Output，MIMO）投影增强 SSM。本课完整阅读这两类架构，解释为何混合方案经历三年扩展仍延续，而纯 SSM 和纯 Transformer 的长上下文尝试未能如此。
 
 **Type:** Learn
-**Languages:** Python (stdlib, layer-mix calculator)
+**Languages:** Python (stdlib, layer-mix calculator), Rust
 **Prerequisites:** 阶段 10 · 14（开放模型架构）、阶段 10 · 17（原生稀疏注意力）
 **Time:** 约 60 分钟
 
@@ -30,12 +30,14 @@
 
 状态空间模型通过固定大小状态 `h` 处理序列 `x_1, ..., x_N`：
 
-```
-h_t = A h_{t-1} + B x_t
-y_t = C h_t
+```math
+\begin{aligned}
+h_t &= A h_{t-1} + B x_t \\
+y_t &= C h_t
+\end{aligned}
 ```
 
-每一步，状态通过线性动力学（Linear Dynamics）`A` 演化，接收输入 `B x_t`，输出 `C h_t`。`A, B, C` 可以学习。关键性质是：计算 `y_t` 只需 `h_{t-1}` 和 `x_t`，不需要更早的 `x`。内存恒定，每词元推理复杂度为 O(1)。
+每一步，状态通过线性动力学（Linear Dynamics）`A` 演化，接收输入 `B x_t`，输出 `C h_t`。`A, B, C` 可以学习。关键性质是：计算 `y_t` 只需 `h_{t-1}` 和 `x_t`，不需要更早的 `x`。内存恒定，每词元推理复杂度为 $O(1)$。
 
 建模质量的关键是 `A` 的结构。S4（Gu，2021）使用高度结构化矩阵，训练时可作为长卷积（Long Convolution）高效计算。Mamba（Gu、Dao，2023）将固定 `A, B, C` 换为数据依赖参数，这就是“选择性”（Selective）的来源。Mamba-2（2024）进一步简化结构，Mamba-3（2026）又在特定位置加入复杂性。
 
@@ -75,10 +77,10 @@ Mamba 层通过递推本身感知位置。最初基于 Mamba 的混合模型，�
 
 对于 Jamba-1 的形状（32 层：28 Mamba + 4 注意力，隐藏维度 4096，32 个注意力头）：
 
-- KV 缓存（仅注意力层）：256k、BF16 下为 `2 * 4 * 32 * 128 * 256k * 2 = 8.4 GB`，只有 4 个注意力层贡献缓存。
+- KV 缓存（仅注意力层）：256k、BF16 下为 `2 * 4 * 32 * 128 * 256k * 2 = 16 GB`，只有 4 个注意力层贡献缓存。已发布的 Jamba 在这些层中使用 8 个 KV 头的 GQA，从而将其降至 4 GB，即 Jamba 论文中的数字。
 - SSM 状态：每个词元前缀为 `28 * hidden * state_size`，但每层状态大小固定，不随序列长度增长。典型 Mamba 每特征状态为 16，隐藏维度为 4096：总计 `28 * 4096 * 16 * 2 = 3.7 MB`。
 
-对比相同隐藏维度、32 层、32 头完整多头注意力（Multi-Head Attention，MHA）的纯 Transformer：256k、BF16 下为 `2 * 32 * 32 * 128 * 256k * 2 = 128 GB`。KV 缓存缩小 8 倍。即使对比多数 2024 年模型采用的分组查询注意力（Grouped-Query Attention，GQA）(8) 基线（`2 * 32 * 8 * 128 * 256k * 2 = 32 GB`），Jamba 的 1:7 混合模型只需 16 GB，仍缩小 2 倍。
+对比相同隐藏维度、32 层、32 头完整多头注意力（Multi-Head Attention，MHA）的纯 Transformer：256k、BF16 下为 `2 * 32 * 32 * 128 * 256k * 2 = 128 GB`。KV 缓存缩小 8 倍。即使对比多数 2024 年模型采用的分组查询注意力（Grouped-Query Attention，GQA）(8) 基线（`2 * 32 * 8 * 128 * 256k * 2 = 32 GB`），具有 32 个 KV 头的 1:7 混合模型（16 GB）仍缩小 2 倍。已发布的 Jamba 为 4 GB，缩小了 8 倍。
 
 这就是 AI21 所说的“单块 80GB GPU 支持 256k 上下文”。完整 MHA 纯 Transformer 的 KV 缓存装不下；即使 GQA 基线也没有空间留给权重和激活，而 Jamba 可以。
 
