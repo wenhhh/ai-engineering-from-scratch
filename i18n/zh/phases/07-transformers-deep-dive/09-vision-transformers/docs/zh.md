@@ -1,83 +1,83 @@
-# 视力转换器 (ViT)
+# 视觉变压器,视觉变压器,ViT)
 
-> 一个图像是一个补丁格,一个句子是一个代币格,一个变压器吃了两者.
+> 图像是图块的网格,句子是词元的网格,同一个变压器都能处理.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 7 · 05 (Full Transformer), Phase 4 · 03 (CNNs), Phase 4 · 14 (Vision Transformers intro)
-**Time:** ~45 minutes
+**Languages:** Python, Rust
+**Prerequisites:** 阶段 7 · 05（完整 Transformer），阶段 4 · 03（卷积神经网络），阶段 4 · 14（视觉 Transformer 入门）
+**Time:** ~45 分钟
 
-## 问题
+## 问题问题问题
 
-在2020年前,计算机视觉意味着曲.每一个图像网上的SOTA,COCO和检测基准都使用了CNN的脊柱.变体是语言.
+之前,计算机视觉意味着卷积――图像网、COCO 和检测基准上的最先进的模型都使用卷积神经网络,转化神经网络,转化器 则用于语言――
 
-东索维茨基及其他 (2020) "一个图像值16x16字" 显示你可以完全放下曲.切片图像成固定尺寸的补丁,线性投影每个补丁成嵌入,将序列输送到尼拉变压器编码器.在足够的规模 (ImageNet-21k预训或更大),ViT匹配或超过ResNet基于的模型.
+索维茨基等 (2020) 的一张图像值16x16个词 (An Image is Worth16x16 Words) 表示可以完全消除卷积:把图像切成固定小图块,将每个图块线性投影嵌入,再把序列输入标准变压器编码器.
 
-维特是2026年开始的更广泛模式:一个架构,许多模式. 语标记音频.维特标记图像. 机器人的行动代币. 视频的像素代币. 变压器不关心给它一个序列,它学习.
+维特开启了2026年更广泛的模式:一种架构,多种模态――语将音频词元化,维特将图像词元化;机器人使用动作词元,视频使用像素词元――变压器并不在意,给它序列,它就学习――
 
-到2026年,ViT及其后代 (DeiT,Swin,DINOv2,ViT-22B,SAM3) 拥有大部分视觉.CNN仍然在边缘设备和延迟敏感任务上获胜.其他所有东西都在堆中有ViT.
+到2026年,越南电视台及其后代 (DeiT、Swin、DINOv2、ViT-22B、SAM 3) 占据了大多数视频领域的地位.
 
-## 概念
+## 概念:概念
 
-![Image → patches → tokens → transformer](../assets/vit.svg)
+![图像 → 图块 → 词元 → Transformer](../assets/vit.svg)
 
-### 步骤 1  补丁
+### 第1步:图块化(步骤1 补丁)
 
-分开一个`H × W × C`图像成一个`N × (P·P·C)`片的序列. 典型的设置: `224 × 224`图像`16 × 16`补丁 → 196个补丁,每个值为 768 个.
+将`H × W × C`图像拆成`N × (P·P·C)`展平图块序列――典型配置:`224 × 224`图像`16 × 16`图块,得到196个图块,每块768个值.
 
 ```
-image (224, 224, 3) → 14 × 14 grid of 16x16x3 patches → 196 vectors of length 768
+图像 (224, 224, 3) → 14 × 14 网格，每图块 16x16x3 → 196 个长度 768 的向量
 ```
 
-补丁尺寸是杆. 较小的补丁 = 更多的代币,更好的分辨率,方形注意力成本.较大的补丁 = 粗,更便宜.
+图块大小是调节杆──较小的图块意味着更多的词元、更高的分辨率,以及二次注意力成本;较大的图块则更粗、更便宜──
 
-### 步骤 2 线性嵌入
+### 第2步:线性嵌入(步骤2 线性嵌入)
 
-一个学习的矩阵将每个平面补丁投射到`d_model`相当于一个核子大小的卷积`P`走进步`P`在PyTorch中,这字面上是`nn.Conv2d(C, d_model, kernel_size=P, stride=P)`两行实施.
+一个可学习矩阵将各个图片展现到`d_model`△它等于核积大小为`P`步幅为`P`鱼中直接是`nn.Conv2d(C, d_model, kernel_size=P, stride=P)`两行即可实现.
 
-### 步骤 3 预备`[CLS]`代码,添加位置嵌入
+### 第3步:前置`[CLS]`词元并添加位置嵌入(步骤 3 预备CLS代币,添加位置嵌入)
 
-- 准备一个可学习的东西`[CLS]`它们的最后隐藏状态是用于分类的图像表示.
-- 添加可学习的位置嵌入式 (ViT原始) 或双向二维 (后代变体).
-- 在2024+ RoPE 扩展到2D位置,有时没有明确的嵌入.
+- 让一个可学习的`[CLS]`词元,其最终隐藏状态是用于分类图像表示.
+- 添加可学习位置嵌入 (原始 ViT) 或二维正弦编码 (后续变体)
+- 2024年后,RoPE 扩展到二维位置,有时不再使用显式嵌入式.
 
-### 步骤 4 标准变压器编码器
+### 第4步:标准变压器编码器(步骤4 标准变压器编码器)
 
-堆积 L 块`LayerNorm → Self-Attention → + → LayerNorm → MLP → +`没有视觉特定层次.这是论文的教学性突破.
+堆叠的`LayerNorm → Self-Attention → + → LayerNorm → MLP → +`模块与BERT完全相同,没有视觉专用层――这是论文最有启发性的结论.
 
-### 步骤 5 头
+### 第5步:输出头 (第5步)
 
-为了分类: 取`[CLS]`隐藏状态 →线性 →软max.对于DINOv2或SAM,丢弃`[CLS]`直接使用嵌件.
+分类时间取`[CLS]`隐藏状态 → 线性层 →软max――DINOv2 或 SAM 则丢弃`[CLS]`直接使用图块嵌入.
 
-### 重要的是哪些变体
+### 重要变体(重要变体)
 
-| Model | Year | Change |
+| 模型 | 年份 | 变化 |
 |-------|------|--------|
-| ViT | 2020 | The original. Fixed patch size, full global attention. |
-| DeiT | 2021 | Distillation; trainable on ImageNet-1k only. |
-| Swin | 2021 | Hierarchical with shifted windows. Fixed sub-quadratic cost. |
-| DINOv2 | 2023 | Self-supervised (no labels). Best general vision features. |
-| ViT-22B | 2023 | 22B params; scaling laws apply. |
-| SigLIP | 2023 | ViT + language pair, sigmoid contrastive loss. |
-| SAM 3 | 2025 | Segment anything; ViT-Large + promptable mask decoder. |
+| ViT | 2020 | 原始方案，固定图块大小，完整全局注意力。 |
+| DeiT | 2021 | 蒸馏，可仅在 ImageNet-1k 上训练。 |
+| Swin | 2021 | 带移位窗口的分层结构，固定的次二次成本。 |
+| DINOv2 | 2023 | 自监督，无需标签，最佳通用视觉特征。 |
+| ViT-22B | 2023 | 22B 参数，扩展定律适用。 |
+| SigLIP | 2023 | ViT 与语言配对，使用 sigmoid 对比损失。 |
+| SAM 3 | 2025 | 分割一切；ViT-Large 与可提示掩码解码器。 |
 
-### 为什么这需要一段时间
+### 为什么花了些时间 ((为什么花了一些时间))
 
-由于没有任何 CNN 诱导偏见 (翻译不变,本地).没有100万以上标记图像或强大的自我监督预训练,CNN 仍然在匹配计算中获胜. DeiT 在2021年通过蒸技巧解决了这一问题; DINOv2在2023年通过自我监督永久解决了这一问题.
+没有100万张标注图像或强大的自监预训练,相同的计算量下CNN仍会胜出. 戴特在2021年使用蒸技巧解决了这个问题,DINOv2在2023年将完全解决它.
 
 ```figure
 n5-patch-stream
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-看到`code/main.py`没有实在规模的 ViT 需要 PyTorch 和数小时的 GPU 时间.
+参见`code/main.py`△仅使用标准库实现图块化、线性嵌入与合理性检查──不训练,任何实际规模的VIT都需要PyTorch和数小时GPU时间──
 
-### 步骤1:假图像
+### 第1步:模拟图像 (第1步:假图像)
 
-作为列列的24 × 24 RGB图像`(R, G, B)`我们使用6×6补丁 →16补丁,每一个108D嵌入向量.
+用`(R, G, B)`元组的行列表表示24 × 24 RGB 图像──使用6 × 6 图块,得到16 个图块,每个108 维嵌入量──
 
-### 步骤 2: 补丁
+### 第2步:图块化(步骤2:补丁)
 
 ```python
 def patchify(image, P):
@@ -94,17 +94,17 @@ def patchify(image, P):
     return patches
 ```
 
-拉斯特序列:在网格上排列大.每个VIT都使用这种序列.
+按光顺序遍历网格,即行优先.
 
-### 步骤3:线性嵌入
+### 第3步:线性嵌入(步骤3:线性嵌入)
 
-乘以随机的每一个平面块`(patch_flat_size, d_model)`检查输出形状是`(N_patches + 1, d_model)`在预定后`[CLS]`现在,我们要去.
+随时乘以各个图片的图片`(patch_flat_size, d_model)`矩阵――验证前置 `[CLS]`后输出形状为`(N_patches + 1, d_model)`,我知道.
 
-### 步骤4:对现实 ViT 计算参数
+### 第4步:计算实际VT的参数(步骤4:对现实VT的数量参数)
 
-打印VIT-Base的参数数量:12层,12头,d=768,补丁=16.比较ResNet-50 (~25M).VIT-Base降落在~86M.VIT-Large~307M.VIT-Huge~632M.
+打印ViT-Base 参数:12层、12头、d=768、补丁=16──与ResNet-50(约25M) 相比──ViT-Base约86M,ViT-Large约307M,ViT-Huge约632M──
 
-## 用它
+## 实际应用 (使用它)
 
 ```python
 from transformers import ViTImageProcessor, ViTModel
@@ -120,37 +120,37 @@ out = model(**inputs).last_hidden_state   # (1, 197, 768): [CLS] + 196 patches
 cls_emb = out[:, 0]                       # image representation
 ```
 
-**DINOv2 embeddings are the 2026 default for image features.**结脊椎,训练一个小头. 工作于分类,检索,检测,字幕. 测试点DINOv2超越Clip在任何非文字视觉任务.
+**DINOv2 嵌入是 2026 年图像特征的默认方案。**结骨干,训练微型输出头,适用于分类,检查,检查,图像描述.
 
-**Patch-size picking.**小型模型使用16×16 (ViT-B/16).密集预测 (细分) 使用8×8或14×14 (SAM,DINOv2).非常大的模型使用14×14.
+**选择图块大小。**小模型用16×16(ViT-B/16),密预测(分)用8×8或14×14(SAM、DINOv2),超大模型用14×14。
 
-## 运送它
+## 交付成果(发送它)
 
-看到`outputs/skill-vit-configurator.md`技能选择了 ViT 变体和补丁大小,以应对新的视觉任务,因为数据集的尺寸,分辨率和计算预算.
+参见`outputs/skill-vit-configurator.md`△根据数据集大小,分辨率和计算预算,选择VIT变体和图块大小,
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**跑步`code/main.py`检查补丁数量是相同的`(H/P) * (W/P)`并且平面补丁的尺寸等于`P*P*C`现在,我们要去.
-2. **Medium.**实现2D突形位置嵌入 两个独立的突形代码`row`其他`col`它们被入一个小的 PyTorch ViT 中,并将CIFAR-10的位置嵌入式与可学习的位置嵌入式进行比较.
-3. **Hard.**建立一个3层的ViT (PyTorch),训练1000个MNIST图像,使用4×4补丁.测试精度.现在添加DINOv2预训练在相同的1000个图像上 (简单化:只需训练编码器预测从掩盖补丁的补丁).是否提高精度?
+1. **简单。**运行`code/main.py`△验证图块数量等于`(H/P) * (W/P)`展平图块维度等于`P*P*C`,我知道.
+2. **中等。**实现二维正弦位置嵌入,将每个图块`row`和 `col`输入微型PyTorch ViT,嵌入可学习位置在CIFAR-10上比较准确率
+3. **困难。**构建三层ViT(PyTorch),使用4×4图块在1000张MNIST图像上训练,测量测试准确率──再在同样1000张图像上加入DINOv2 预训练(简化为训练编码器从被遮蔽图块预测图块嵌入)──准确率是否提高?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Patch | "The vision-transformer token" | Flat vector of pixel values for a `P × P × C` region of the image. |
-| Patchify | "Chop + flatten" | Slice image into non-overlapping patches, flatten each to a vector. |
-| `[CLS]` token | "The image summary" | Prepended learnable token; its final embedding is the image representation. |
-| Inductive bias | "What the model assumes" | ViT has fewer priors than CNNs; needs more data to make up the gap. |
-| DINOv2 | "Self-supervised ViT" | Trained without labels using image augmentation + momentum teacher. Best general image features in 2026. |
-| SigLIP | "CLIP's successor" | ViT + text encoder trained with sigmoid contrastive loss; better than CLIP on matched compute. |
-| Swin | "Windowed ViT" | Hierarchical ViT with local attention + shifted windows; sub-quadratic. |
-| Register tokens | "2023 trick" | A few extra learnable tokens that soak up attention sinks; improves DINOv2 features. |
+| 图块（Patch） | “视觉 Transformer 的词元” | 图像中 `P × P × C` 区域像素值的展平向量。 |
+| 图块化（Patchify） | “切开再展平” | 将图像切成不重叠图块，各自展平为向量。 |
+| `[CLS]` 词元 | “图像摘要” | 前置的可学习词元，其最终嵌入就是图像表示。 |
+| 归纳偏置（Inductive bias） | “模型的假设” | ViT 比 CNN 的先验更少，需要更多数据弥补差距。 |
+| DINOv2 | “自监督 ViT” | 通过图像增强与动量教师无标签训练，提供 2026 年最佳通用图像特征。 |
+| SigLIP | “CLIP 后继” | 用 sigmoid 对比损失训练 ViT 与文本编码器；相同计算量下优于 CLIP。 |
+| Swin | “窗口化 ViT” | 带局部注意力与移位窗口的分层 ViT，复杂度低于二次。 |
+| 寄存器词元（Register tokens） | “2023 年的技巧” | 少量额外可学习词元吸收注意力汇聚点，改善 DINOv2 特征。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Dosovitskiy et al. (2020). An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale](https://arxiv.org/abs/2010.11929)VIT的论文.
-- [Touvron et al. (2021). Training data-efficient image transformers & distillation through attention](https://arxiv.org/abs/2012.12877)  
-- [Liu et al. (2021). Swin Transformer: Hierarchical Vision Transformer using Shifted Windows](https://arxiv.org/abs/2103.14030) 
-- [Oquab et al. (2023). DINOv2: Learning Robust Visual Features without Supervision](https://arxiv.org/abs/2304.07193)   
-- [Darcet et al. (2023). Vision Transformers Need Registers](https://arxiv.org/abs/2309.16588) DINOv2 的注册代码固定.
+- [Dosovitskiy 等（2020）：一张图像值 16x16 个词：大规模图像识别的 Transformer（An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale）](https://arxiv.org/abs/2010.11929)关于""的论文
+- [Touvron 等（2021）：训练数据高效的图像 Transformer 与基于注意力的蒸馏（Training data-efficient image transformers & distillation through attention）](https://arxiv.org/abs/2012.12877)现在,我们要去做什么?
+- [Liu 等（2021）：Swin Transformer：使用移位窗口的分层视觉 Transformer（Swin Transformer: Hierarchical Vision Transformer using Shifted Windows）](https://arxiv.org/abs/2103.14030)子,子.
+- [Oquab 等（2023）：DINOv2：无监督学习稳健视觉特征（DINOv2: Learning Robust Visual Features without Supervision）](https://arxiv.org/abs/2304.07193),我还没有说过.
+- [Darcet 等（2023）：视觉 Transformer 需要寄存器（Vision Transformers Need Registers）](https://arxiv.org/abs/2309.16588)                                                                                                                                                                                                                   

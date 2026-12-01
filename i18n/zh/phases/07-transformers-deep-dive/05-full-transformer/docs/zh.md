@@ -1,104 +1,104 @@
-# 完整变压器 编码器+解码器
+# 完整变压器:编码器与解码器(全变压器 编码器 +解码器)
 
-> 其他一切,剩余物,正常化,向前传递,交叉注意,
+> 注意力是主要角落,残差,归结,前网络和交叉注意力等其他部分,使它能够深度堆积的支结构.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 7 · 02 (Self-Attention), Phase 7 · 03 (Multi-Head Attention), Phase 7 · 04 (Positional Encoding)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 7 · 02（自注意力），阶段 7 · 03（多头注意力），阶段 7 · 04（位置编码）
+**Time:** ~75 分钟
 
-## 问题
+## 问题问题问题
 
-单一注意力层是一个特征提取器,而不是模型.每层一个不够语言容量.你需要没有正确的管道.
+单一注意层是特征提取器,而不是模型. 每层一次矩阵乘法不足以提供语言任务所需的容量.
 
-2017年瓦斯瓦尼论文包装了六项设计决定,将一个注意层转化为可堆叠的块.自编码器 (BERT),解码器 (GPT),编码器-解码器 (T5) 以来,每个变压器都继承了相同的骨架.2026年,这些块已经被精炼 (RMSNorm,SwiGLU,预规范,RoPE),但骨架是相同的.
+2017年瓦斯瓦尼的论文整合了六项设计决策,将一个注意层变成可堆叠的模块.
 
-接下来的课程将其专业化为编码器,07为解码器,08为编码器-解码器.
+本课讲解这副骨架――后课分别细化:第06课讲编码器,第07课讲解码器,第08课讲编码器解码器――
 
-## 概念
+## 概念:概念
 
-![Encoder and decoder block internals, wired](../assets/full-transformer.svg)
+![编码器与解码器模块内部及连接方式](../assets/full-transformer.svg)
 
-### 六个小块
+### 六个组成部分 (六个部分)
 
-1. **Embedding + positional signal.**标志 → 矢量. 通过 RoPE (现代) 或突形 (经典) 注射的位置.
-2. **Self-attention.**每个位置都在互相关联,隐藏在解码器中.
-3. **Feed-forward network (FFN).**位置的两层MLP: `W_2 · activation(W_1 · x)`预设扩展率为4×.
-4. **Residual connection.** `x + sublayer(x)`没有它,梯度消失了6层.
-5. **Layer normalization.** `LayerNorm`或`RMSNorm`稳定了剩余的流量.
-6. **Cross-attention (decoder only).**查询来自解码器,密钥和值来自编码器输出.
+1. **嵌入与位置信号。**词元转为向量──通过 RoPE(现代) 或正弦编码(经典) 注入位置──
+2. **自注意力（Self-Attention）。**每个位置关注其他所有位置.
+3. **前馈网络（Feed-Forward Network，FFN）。**逐位置的两层多层感知机:`W_2 · activation(W_1 · x)`默认扩展比例为4×──
+4. **残差连接（Residual Connection）。** `x + sublayer(x)`没有它,超过6层后层就会消失.
+5. **层归一化（Layer Normalization）。** `LayerNorm`或现代的`RMSNorm`稳定残差流――
+6. **交叉注意力（Cross-Attention，仅解码器）。**查询来自解码器,键和值来自编码器输出.
 
-观察一个向量通过一个块流动:注意力在各个位置之间混合,残余物将其运行向前,FFN将其转化,并且规范保持流动稳定.
+观察向量流经一个模块:注意力跨位置混合信息,残差将其向前传递,FFN 执行变换,归结保持流的稳定──
 
 ```figure
 transformer-block
 ```
 
-### 编码器块 (BERT,T5编码器使用)
+### 编码器模块,供BERT、T5 编码器使用(编码器块 (BERT,T5编码器使用))
 
 ```
-x → LN → MHA(self) → + → LN → FFN → + → out
+x → LN → MHA(自注意力) → + → LN → FFN → + → 输出
                      ^              ^
                      |              |
-                     └── residual ──┘
+                     └── 残差连接 ──┘
 ```
 
-编码器是双向的,没有掩盖,所有位置都能看到所有位置.
+编码器是双向的,没有掩盖,所有的位置都能看到所有的位置.
 
-### 解码器块 (GPT,T5解码器使用)
+### 解码器模块,供 GPT、T5 解码器使用(解码器块 (由 GPT,T5解码器使用))
 
 ```
-x → LN → MHA(masked self) → + → LN → MHA(cross to encoder) → + → LN → FFN → + → out
+x → LN → MHA(带掩码自注意力) → + → LN → MHA(与编码器交叉注意力) → + → LN → FFN → + → 输出
 ```
 
-解码器每块有三个子层.中间的  交叉注意力是信息从编码器流向解码器的唯一地方.在纯解码器架构 (GPT) 中,交叉注意力被遗漏,你只掩盖了自我注意力 + FFN.
+解码器每块有三个子层.中间的交叉注意力是编码器流向解码器的唯一位置.
 
-### 标准前与标准后
+### 前置与后置归一化 (前规则对后规则)
 
-原始纸:`x + sublayer(LN(x))`其他`LN(x + sublayer(x))`在没有仔细的加热的情况下,更难进行深度训练.`LN`之前的子层) 是2026年默认的:Llama,Qwen,GPT-3+,Mistral都使用它.
+原始论文涉及的比较是`x + sublayer(LN(x))`与`LN(x + sublayer(x))`△后置归结在2019年前后失去青,因为没有精细预热就难以训练深层网络──前置归结(子层*之前*应用`LN`) 是2026年默认方案:Llama、Qwen、GPT-3+、Mistral 都使用它.
 
-### 2026年现代化区块
+### 2026 年的现代化模块 (现代化模块)
 
-瓦斯瓦尼2017年出货LayerNorm + ReLU.现代堆取代了这两者.
+瓦斯瓦尼 2017 使用 LayerNorm 与 ReLU──现代技术将两者都替换──生产模块的实际配置如下:
 
-| Component | 2017 | 2026 |
+| 组件 | 2017 | 2026 |
 |-----------|------|------|
-| Normalization | LayerNorm | RMSNorm |
-| FFN activation | ReLU | SwiGLU |
-| FFN expansion | 4× | 2.6× (SwiGLU uses three matrices, total params match) |
-| Position | Sinusoidal absolute | RoPE |
-| Attention | Full MHA | GQA (or MLA) |
-| Bias terms | Yes | No |
+| 归一化 | LayerNorm | RMSNorm |
+| FFN 激活 | ReLU | SwiGLU |
+| FFN 扩展比例 | 4× | 2.6×（SwiGLU 使用三个矩阵，总参数量相同） |
+| 位置 | 正弦绝对位置 | RoPE |
+| 注意力 | 完整 MHA | GQA（或 MLA） |
+| 偏置项 | 有 | 无 |
 
-格鲁 (SwiGLU) 则可以通过格鲁 (SwiGLU) 进行格鲁 (SwiGLU) 进行格鲁 (SwiGLU) 格鲁 (SwiGLU) 格鲁 (SwiGLU) 格鲁 (SwiGLU) 格鲁 (SwiGLU) 格鲁 (SwiGLU) 格鲁 (SwiGLU) 格鲁 (SwiGLU) 格鲁 (SwiGLU) 格鲁 (SwiGLU) 格鲁 (SwiGLU) 格鲁 (SwiGLU) 格鲁 (SwiGLU) 格鲁 (SwiGLU) 格鲁 (SwiGLU) 格鲁 (SwiGLU) 格鲁 (SwiGLU) 格鲁 (SwiGLU) 格鲁 (SwiGLU) 格鲁 (SwiGLU) 格鲁 (SwiGLU) 格鲁 (SwiGLU) 格鲁 (SwiGLU) 格鲁 (S) 格鲁) 格鲁 (Sw) 格鲁 (Sw) 格鲁) 格鲁 (Sw) 格鲁 (Sw) 格鲁 (Sw) 格鲁) 格鲁 (Sw)`Swish(W1 x) ⊙ W3 x`) 持续超过Llama,PaLM和Qwen论文中的ReLU/GELU FFN的0.5分点.
+均方根归归一化(根平均方体正常化,RMSNorm) 删除LayerNorm的平均值中心化,少一次减法,节省计算,且实测至少同样稳定──在Llama、PaLM 和 Qwen 论文中,SwiGLU(`Swish(W1 x) ⊙ W3 x`困惑度稳定改善约0.5点.
 
-### 参数数量
+### 参数量(参数数数量)
 
-为了一个街区`d_model = d`及FFN扩张`r`其他:
+对于`d_model = d`、FFN 扩展比例为`r`的一个模块:
 
-- 鱼类`4 · d²`预测量
-- 转移: 转移:`3 · d · (r · d)`≈ ≈`3rd²`
-- 标准: 无关可视
+- 鱼类`4 · d²`投影的时间
+- 鱼类:`3 · d · (r · d)`≈ ≈`3rd²`
+- 归一化:可忽略
 
-在`d = 4096, r = 2.6, layers = 32`(大约是Llama 3 8B),总数: `32 · (4·4096² + 3·2.6·4096²) ≈ 32 · (16 + 32) M = ~1.5B parameters per layer × 32 ≈ 7B`发行匹配数量.
+在`d = 4096, r = 2.6, layers = 32`总量为:`32 · (4·4096² + 3·2.6·4096²) ≈ 32 · (67M + 131M) ≈ 32 · 198M ≈ 6.3B`个模块参数,加上约1B的嵌入层和输出头参数(128K词表 × 4096,非共享权重),总计接近公布的8B──真实模型使用GQA(更小的K 和 V 投影) 与更宽的FFN(`r = 3.5`),将从注意力转移到FFN,但总量仍然接近8B──
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:建筑块
+### 第1步:基础模块(第一步:建筑块)
 
-通过使用小小的`Matrix`课03 (为了独立,复制到本文件):
+使用第3课的微型`Matrix`类(为保持独立,复制到本文件):
 
-- `layer_norm(x, eps=1e-5)`减去平均值,分为 std.
-- `rms_norm(x, eps=1e-6)` 分为RMS. 没有中减.
-- `gelu(x)`其他`silu(x) * W3 x`现在我们要去做什么?
-- `ffn_swiglu(x, W1, W2, W3)`现在,我们要去.
-- `encoder_block(x, params)`其他`decoder_block(x, enc_out, params)`现在,我们要去.
+- `layer_norm(x, eps=1e-5)`减平均值,除标准差.
+- `rms_norm(x, eps=1e-6)`平均值不减:除以均根,不减均值.
+- `gelu(x)`与`silu(x) * W3 x`没有什么可言.
+- `ffn_swiglu(x, W1, W2, W3)`,我知道.
+- `encoder_block(x, params)`与`decoder_block(x, enc_out, params)`,我知道.
 
-看到`code/main.py`为了完整的电线.
+完整连接见`code/main.py`,我知道.
 
-### 步骤2:将2层编码器和2层解码器连接
+### 第2步:连接两层编码器与两层解码器(第二步:连接一个2层编码器和一个2层解码器)
 
-输出出码器输入每个解码器交叉注意力. 在输出投影之前添加最后的LN.
+将模块堆叠,将编码器输出传入解码器的每个交叉注意力层――在输出投影前添加最终层归结――
 
 ```python
 def encode(tokens, params):
@@ -114,61 +114,61 @@ def decode(target_tokens, encoder_out, params):
     return x
 ```
 
-### 步骤3:在玩具示例上前行
+### 第3步:在玩具示例上执行前向传播(步骤3:在玩具示例上运行前)
 
-输出源源和目标源源为5个代币.`(5, vocab)`没有培训,这堂课是关于建筑,不是损失.
+输入 6 个词元的源序列和 5 个词元的目标序列.`(5, vocab)`◎不进行训练,本课关注结构而不是损失.
 
-### 步骤 4: RMSNorm + SwiGLU 中交换
+### 第4步:换入RMSNorm与SwiGLU(步骤4:换成RMSNorm +SwiGLU)
 
-通过RMSNorm和SwiGLU取代LayerNorm和ReLU-FFN. 确认形状仍然匹配.这是2026年现代化,一个函数的替代.
+将LayerNorm 和 ReLU-FFN 替换为RMSNorm 和 SwiGLU,确认形状仍然匹配――一次函数替换即可完成2026年式现代化――
 
-## 用它
+## 实际应用 (使用它)
 
- PyTorch/TF 参考实施方案: `nn.TransformerEncoderLayer`现在`nn.TransformerDecoderLayer`但大部分2026生产代码都用了自己的块,因为:
+鱼/TF 的参考实现是`nn.TransformerEncoderLayer`,我知道.`nn.TransformerDecoderLayer`△但大多数2026年生产代码自行实现模块,因为:
 
-- 闪光注意力是通过内部注意力而不是通过`nn.MultiheadAttention`现在,我们要去.
-- 没有任何关于GQA/MLA的参考.
-- ,RMSNorm,SwiGLU不是PyTorch默认的.
+- 闪光注意力在注意力内部调调,而不是通过`nn.MultiheadAttention`,我知道.
+- 标准库参考实现没有GQA/MLA。
+- 鱼的默认配置不是
 
-`transformers`您应该阅读的清洁参考区块: `modeling_llama.py`只有2026个解码器的区块. 它大约500行,值得一遍走过.
+拥抱脸的`transformers`有值得阅读的清晰参考模块:`modeling_llama.py`是2026年典型的仅解码器模块,约500 行,值得一遍阅读.
 
-**Encoder vs decoder vs encoder-decoder — when to pick:**
+**编码器、解码器与编码器—解码器如何选择：**
 
-| Need | Pick | Example |
+| 需求 | 选择 | 示例 |
 |------|------|---------|
-| Classification, embeddings, QA over text | Encoder-only | BERT, DeBERTa, ModernBERT |
-| Text generation, chat, code, reasoning | Decoder-only | GPT, Llama, Claude, Qwen |
-| Structured input → structured output (translation, summarization) | Encoder-decoder | T5, BART, Whisper |
+| 分类、嵌入、文本问答 | 仅编码器 | BERT, DeBERTa, ModernBERT |
+| 文本生成、聊天、代码、推理过程 | 仅解码器 | GPT, Llama, Claude, Qwen |
+| 结构化输入 → 结构化输出（翻译、摘要） | 编码器—解码器 | T5, BART, Whisper |
 
-仅使用解码器才能获胜,因为它规模最清洁,处理理解和生成. 输入中具有清晰的"源序列"身份 (翻译,语音识别,结构化任务) 时,解码器仍然是最好的.
+仅解码器在语言领域胜出,因为它扩展最直接,兼顾理解与生成.
 
-## 运送它
+## 交付成果(发送它)
 
-看到`outputs/skill-transformer-block-reviewer.md`技能检查了对2026年默认的变压器块的新实施,并标记了缺失的零件 (前标准,RoPE,RMSNorm,GQA,FFN扩展比).
+参见`outputs/skill-transformer-block-reviewer.md`◎该技能对照 2026年默认配置审查新变压器 模块实现,标出缺失部分 ◎前置归结,RoPE、RMSNorm、GQA、FFN 扩展比例)
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**计算您的编码_区块中的参数`d_model=512, n_heads=8, ffn_expansion=4, swiglu=True`通过实现区块和使用`sum(p.numel() for p in block.parameters())`现在,我们要去.
-2. **Medium.**切换从后规范到前规范. 启动两者,并在随机输入中测量12层堆叠后的激活规范. 后规范的激活应爆炸; 前规则应保持局限.
-3. **Hard.**实现4层编码解码器在玩具复制任务 (复制 `x`换 RMSNorm + SwiGLU + RoPE  损失下降吗?
+1. **简单。**在`d_model=512, n_heads=8, ffn_expansion=4, swiglu=True`下计算编码_区块的参数──实现模块,并使用 `sum(p.numel() for p in block.parameters())`验证.
+2. **中等。**从后置归结换到前置归结――初始化两者,随机输入下测量堆积12层后的激活范数――后置归结应爆炸,前置归结应保持有界限――
+3. **困难。**在玩具复制任务上实现四层编码器解码器逆序复制`x`后,损失是否降低?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Block | "One transformer layer" | Stack of norm + attention + norm + FFN, wrapped in residual connections. |
-| Residual | "Skip connection" | `x + f(x)` output; enables gradient flow through deep stacks. |
-| Pre-norm | "Normalize before, not after" | Modern: `x + sublayer(LN(x))`. Trains deeper without warmup gymnastics. |
-| RMSNorm | "LayerNorm without the mean" | Divide by RMS; one less op, same empirical stability. |
-| SwiGLU | "The FFN everyone switched to" | `Swish(W1 x) ⊙ W3 x → W2`. Beats ReLU/GELU on LM ppl. |
-| Cross-attention | "How the decoder sees the encoder" | MHA with Q from decoder, K/V from encoder outputs. |
-| FFN expansion | "How wide the middle MLP is" | Ratio of hidden-size to d_model, usually 4 (LayerNorm) or 2.6 (SwiGLU). |
-| Bias-free | "Drop the +b terms" | Modern stacks omit biases in linear layers; slight ppl improvement, smaller model. |
+| 模块（Block） | “一个 Transformer 层” | 归一化、注意力、归一化、FFN 的堆叠，外包残差连接。 |
+| 残差（Residual） | “跳跃连接” | 输出 `x + f(x)`，使梯度能流过深层堆叠。 |
+| 前置归一化（Pre-norm） | “先归一化，而非后归一化” | 现代方案 `x + sublayer(LN(x))`，无需复杂预热即可训练更深网络。 |
+| 均方根归一化（RMSNorm） | “不减均值的 LayerNorm” | 除以均方根，少一次操作，实测稳定性相同。 |
+| SwiGLU | “大家都换用的 FFN” | `Swish(W1 x) ⊙ W3 x → W2`，语言模型困惑度优于 ReLU/GELU。 |
+| 交叉注意力（Cross-attention） | “解码器如何看到编码器” | Q 来自解码器、K/V 来自编码器输出的 MHA。 |
+| FFN 扩展比例（FFN expansion） | “中间 MLP 有多宽” | 隐藏大小与 d_model 之比，通常为 4（LayerNorm）或 2.6（SwiGLU）。 |
+| 无偏置（Bias-free） | “去掉 +b 项” | 现代技术栈在线性层省略偏置；困惑度略有改善，模型更小。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Vaswani et al. (2017). Attention Is All You Need](https://arxiv.org/abs/1706.03762)原始的块规格.
-- [Xiong et al. (2020). On Layer Normalization in the Transformer Architecture](https://arxiv.org/abs/2002.04745)为什么前规则比后规则更深.
-- [Zhang, Sennrich (2019). Root Mean Square Layer Normalization](https://arxiv.org/abs/1910.07467)        
-- [Shazeer (2020). GLU Variants Improve Transformer](https://arxiv.org/abs/2002.05202)SwiGLU的报纸.
-- [HuggingFace `modeling_llama.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/models/llama/modeling_llama.py)可信 2026 单独使用解码器的区块.
+- [Vaswani 等（2017）：注意力就是你所需要的一切（Attention Is All You Need）](https://arxiv.org/abs/1706.03762)标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标
+- [Xiong 等（2020）：论 Transformer 架构中的层归一化（On Layer Normalization in the Transformer Architecture）](https://arxiv.org/abs/2002.04745)深层网络中前置归结为何优于后置归结为何.
+- [Zhang、Sennrich（2019）：均方根层归一化（Root Mean Square Layer Normalization）](https://arxiv.org/abs/1910.07467)没有任何问题.
+- [Shazeer（2020）：GLU 变体改进 Transformer（GLU Variants Improve Transformer）](https://arxiv.org/abs/2002.05202)们都在着.
+- [HuggingFace 的 `modeling_llama.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/models/llama/modeling_llama.py):2026 年典型仅解码器模块──

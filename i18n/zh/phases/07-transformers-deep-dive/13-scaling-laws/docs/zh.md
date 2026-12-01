@@ -1,159 +1,161 @@
-# 规模规则
+# 扩展定律(扩展法)
 
-> 卡普兰论文说:较大的模型,损失较低. 霍夫曼论文说:你没有训练. 计算分为两个桶参数和代币,分歧不明显.
+> 卡普兰2020年论文说:模型越大,损失越低.霍夫曼2022年论文说:你们训练不足.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 7 · 05 (Full Transformer), Phase 7 · 07 (GPT)
-**Time:** ~45 minutes
+**Languages:** Python, Rust
+**Prerequisites:** 阶段 7 · 05（完整 Transformer），阶段 7 · 07（GPT）
+**Time:** ~45 分钟
 
-## 问题
+## 问题问题问题
 
-训练计算的C FLOP,想要最好的模型,
+拥有C FLOPs 训练预算并希望获得最佳模型时,有两个调节参数:
 
-1. **How many parameters (N)?**较大的模型,更大的容量.
-2. **How many training tokens (D)?**更多数据,更好的容量利用.
+1. **多少参数（N）？**模型越大,容量越高.
+2. **多少训练词元（D）？**数据越多,容量越充分利用.
 
-利率大约为`6 × N × D`你可以把N推上下,或者D推上下.
+快速飞行`6 × N × D`扩展――可以提高N、降低D,也可以提高D、降低N──哪种更好?
 
-在2022年前,答案是"按N硬".GPT-3 (2020) 是175B参数,训练在300B代币上.每参数约为1.7代币.卡普兰扩展法支持这一点.
+预计,答案是大力增加N──GPT-3(2020) 有175B参数,在约300B词元上训练,每参数约有1.7个词元──Kaplan 扩展定律支持这一做法──
 
-霍夫曼等人 (2022年),训练了一家小型号的模型,叫做奇拉,发现了不同的东西:最佳比例接近**20 tokens per parameter**比 (70B参数,1.4T代币) 在每一个基准上都比GPT-3 (175B,300B代币) 低2.5倍的推断成本.
+霍夫曼等(2022) 训练小型模型家族时发现不同结论:最优比例更接近**每参数 20 个词元**△GPT-3的训练量不足约10倍――Chinchilla(70B参数、1.4T词元) 以低的2.5倍的推理成本,在所有基准测试中击败了GPT-3(175B、300B词元)
 
-2026年是智拉的世界,有一个重要的转折.Llama 3 8B 训练用了15万亿代币,每参数的比率为1,875代币.九十四倍超过智拉的最佳. 推理成本比规模使用的模型的训练成本更重要,因此对较小的可部署足迹进行过度训练 (过去的智拉) 是2026年默认的.
+2026年属于智拉法则的世界,但有一个重要的转折――Llama 3 8B 训练了15亿词元,每参数 1,875 个词元,达到智拉最优比例的94倍――对大规模使用模型,推理成本比训练成本更重要,因此超越智拉过度训练,以换取更小部署占用,是2026年默认做法――
 
-## 概念
+## 概念:概念
 
-![Chinchilla curves: loss vs compute at various N/D ratios](../assets/scaling-laws.svg)
+![Chinchilla 曲线：不同 N/D 比例下损失与计算量的关系](../assets/scaling-laws.svg)
 
-### 霍夫曼法
+### 霍夫曼定律 (霍夫曼定律)
 
-根据"辛奇拉报"的报道,
+林文给出的损失规则为:
 
-```
-L(N, D) = A / N^α + B / D^β + E
-```
-
-- `N`=参数 (非嵌入式).
-- `D`训练令牌
-- `α ≈ 0.34`现在`β ≈ 0.28`它们的位置是相对的.
-- `E ≈ 1.69`没有任何可能的损失.
-- `A ≈ 406`现在`B ≈ 411`现在,我们要去.
-
-根据你的规模,两个术语对彼此进行交易.`N`在固定计算 (C = 6ND) 上,解决:
-
-```
-N_opt ≈ 0.6 × (C/6)^0.5
-D_opt ≈ 0.6 × (C/6)^0.5
-D_opt / N_opt ≈ 20
+```math
+L(N, D) = \frac{A}{N^\alpha} + \frac{B}{D^\beta} + E
 ```
 
-计算最佳:每参数20个代币.
+- $N$参数量 (不含嵌入)
+- $D$训练词元数――
+- $\alpha \approx 0.34$,我知道.$\beta \approx 0.28$们都在着.
+- $E \approx 1.69$没有什么可惜的界限.
+- $A \approx 406$,我知道.$B \approx 411$,我知道.
 
-### 无论如何,为什么过度训练
+扩展时,两项相互权衡――固定计算量($C = 6ND$),对$N$求导并求解.采用上述.$\alpha$与$\beta$时,求得指数分别为$N$取 0.45$D$取0.55,因此精确的最佳比例会随预算缓慢变化;`code/main.py`通过网格搜索求解. 在论文中直接测量最优点位置的前两种配合方法将两个指数都定在0.5左右,因此得到了固定比例的经验法则.$D = 20N$代入$C = 6ND$经验法则写作:
 
-鱼优化降低了每次训练的损失,但你只要一次支付训练费用,
+```math
+\begin{aligned}
+N_{\text{opt}} &\approx 0.22 \times (C/6)^{0.5} \\
+D_{\text{opt}} &\approx 4.5 \times (C/6)^{0.5} \\
+D_{\text{opt}} / N_{\text{opt}} &\approx 20
+\end{aligned}
+```
 
-对于一个每月服务的聊天机器人,推理占据总成本.拉马的方法:训练较小,更长. 8B在15T的代币是深入推理优化的:
+计算最优:每参数 20个词元──
 
-- 适合消费者GPU.
-- 延迟是70B的微小部分.
-- 质量对于大多数任务来说是足够的.
+### 为什么还要过度训练?
 
-对于推断主导工作负载,正确的比率是每参数接近100500个代币,具体取决于服务量.
+,最优于每次训练的训练损失最小.
 
-### 出现与流
+对于每月服务的10亿元,推理主导总成本――Llama的方法是训练更小模型、训练更长时间――8B 配合15T词元深度优化推理:
 
-声称:某些能力 (算术,多步推理,思想链接) 突然在某种程度上"出现".
+- 能放入消费级GPU.
+- 延迟仅为奇拉 最优70B模型的一小部分.
+- 质量对大多数任务已经接近.
 
-谢弗等人 (2023) 认为这是一个测量器件:新兴指标使用不连续的分数 (准确匹配,门准确性) 隐藏了底层的逻辑的流改善.连续指标 (跨) 显示了流曲线.
+对于推理主导负载,合适比例更接近每参数100500个词元,取决于服务量――
 
-根据2026年的统一意见,持续损失的预测是可靠的.基准跳跃通常是得分高的文物.根据持续指标规划预算.
+### 涌现与平滑性 (起与平滑性)
 
-### 2026年图片
+一种说法是:算术,多步推理,遵循思维链等能力会在某种规模上突然起.
 
-规模化法仍然有效,但:
+谢弗等 (2023)认为这是测量假设:涌现指标使用不连续评分,如精确匹配,达到值的准确率,掩盖了底层逻辑值的平滑改善.
 
-| Factor | Changed how |
+根据连续损失预测可靠,基准跳跃常是评分机假象.
+
+### 现在,我们要看看.
+
+扩展定律仍有效,但:
+
+| 因素 | 如何变化 |
 |--------|-------------|
-| Data quality | Curating "good" tokens (Phi-style) shifts curves by >2× effective compute |
-| MoE | Total params decouple from active FLOPs; scaling laws per-active-FLOP |
-| Post-training | Some capabilities (instruction following, code) shift with SFT+RLHF more than pretraining |
-| Multimodality | Image + text tokens scale together; separate curves per modality |
-| Synthetic data | Models generate training data; effective compute can compound |
+| 数据质量 | 筛选“好”词元（Phi 式）带来 >2× 有效计算量的曲线位移 |
+| MoE | 总参数与激活 FLOPs 解耦，按激活 FLOPs 研究扩展定律 |
+| 后训练 | 某些能力（指令遵循、代码）受 SFT+RLHF 影响大于预训练 |
+| 多模态 | 图像与文本词元共同扩展，各模态有独立曲线 |
+| 合成数据 | 模型生成训练数据，有效计算量可产生复合收益 |
 
-光优化器 (Kimi Moonlight, 2024) 在匹配数据时显示了对 AdamW 的有效计算增长2x.一些2026 训练运行默认使用 Muon.改变了扩展法中的绝对常数,而不是其形状.
+子 优化器 (子 优化器) 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子 子
 
 ```figure
 scaling-laws
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-看到`code/main.py`我们将吉拉损失方程运行,并解决计算最佳问题.`(N, D)`在每一个数个计算预算中.
+参见`code/main.py`我们实现了比失方程,并为多个计算预算分别寻求计算最优的$(N, D)$,我知道.
 
-### 步骤1: 虫的损失
+### 第1步:鱼损失 (第1步:鱼损失)
 
 ```python
 def chinchilla_loss(N, D, A=406.4, B=410.7, alpha=0.34, beta=0.28, E=1.69):
     return A / N ** alpha + B / D ** beta + E
 ```
 
-剧情`L`作为一个轮`(N, D)`在固定`C = 6ND`找最少的东西.
+在固定$C = 6ND$下,绘制$L$关于$(N, D)$等高线并寻找最小值.
 
-### 步骤2:计算最佳边界
+### 第2步:计算最优前沿 (第2步:计算最佳边界)
 
-对于从 `1e17`为了`1e25`找出`(N, D)`减少损失`6ND = C`检查比率`D/N ≈ 20`现在,我们要去.
+对于`1e17`到了`1e25`预算,寻找满足$6ND = C$并且使损失最小$(N, D)$验证比例$D/N \approx 20$,我知道.
 
-### 步骤3:过度培训成本
+### 第3步:过度训练成本
 
-计算训练10×较小模型 (1/10的最佳N,10×最佳D) 所支付的额外损失.
+计算训练小 10 倍模型时付出的额外损失,即N为最佳值的 1/10 、D为最佳值的 10 倍──同时报告的改变推理 FLOPs 节省量,它与N成比例──
 
-### 步骤4:与实际模型进行比较
+### 第4步:与真实模型比较(第4步:与真实模型比较)
 
-报名`(N, D)`对于GPT-3,Chinchilla,Llama 3 8B,DeepSeek-V3 (活性参数) 的对,并比较预测与报告损失.
+代入GPT-3、Chinchilla、Llama 3 8B、DeepSeek-V3(激活参数) 的已知 `(N, D)`对,比较预测损失与报告损失.
 
-## 用它
+## 实际应用 (使用它)
 
-你不可能自己训练一个边界模型,但扩展法则告诉你:
+你不太可能自己训练前沿模型,但扩展定律能告诉你:
 
-1. **Whether your fine-tune has enough data.**如果您的任务特定数据在基本模型的每个参数的20个代币以下,
-2. **Whether to pick a bigger base model.**如果您把所有的预算都花在推断上, 宁愿使用更小,更长的训练模型.
-3. **Where the returns diminish.**超过1000倍的吉拉最佳, 变量变得噪音.
+1. **微调数据是否足够。**如果任务数据低于基础模型的参数20个词元,预计损失将在某个下限和.
+2. **是否选更大基础模型。**如果预算全部用于推,优先进行更小的训练,更长的模型.
+3. **收益何时递减。**超过比较优 1000 倍后,对数量损失变化会成为噪音.
 
-**The research trajectory in 2026:**
+**2026 年研究方向：**
 
-- **Data-constrained regime.**网络拥有有限的高质量的代币 (过后英语510万亿).边界预训练正在接近这个限度.合成数据,多语言,多模式和RLHF尺度的细调是下一个杆.
-- **Compute-multiplier tricks.**子优化器,MoE,更好的数据策划 每个都移动了绝对常数,而不是异常.
-- **Scaling laws for RL.**早期证据表明,在RL样本中,
+- **数据受限区间（Data-constrained regime）。**网络高质量词元有限,过后的英语约510亿.前沿预训正在接近这一上限.
+- **计算倍增技巧（Compute-multiplier tricks）。**,MoE,更好的数据选都改变绝对常数,而不是渐近线.
+- **强化学习扩展定律（Scaling laws for RL）。**尚未解决.早期证据表明强化学习样本呈现律,但指数与预训很不同.
 
-## 运送它
+## 交付成果(发送它)
 
-看到`outputs/skill-training-budget-estimator.md`技能选择`(N, D, hours, GPU)`根据计算预算,部署限制和目标损失,对新训练运行.
+参见`outputs/skill-training-budget-estimator.md`△根据计算预算,部署约束和目标损失,为新训练选择`(N, D, hours, GPU)`,我知道.
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**跑步`code/main.py`打印西拉最佳`(N, D)`计算预算`1e20`现在`1e22`现在`1e24`比较真实模型表.
-2. **Medium.**执行霍夫曼的损失函数计算曲线.`log10(C)`确定法律预测我们需要什么时候`>10^28`对于下一个0.1的交叉缩减.
-3. **Hard.**根据你自己的规模法, 根据同一数据集训练的5个小模型 (100K到10M参数).`α`其他`E`你的表达符与出版的表达符有多好?
+1. **简单。**运行`code/main.py`打印预算`1e20`,我知道.`1e22`,我知道.`1e24`下小 最优$(N, D)$与真实模型表相比.
+2. **中等。**实现霍夫曼的损失 计算量曲线 为了计算最优的前沿绘制损失与`log10(C)`关系――找出何时该定律预测再降低 0.1 交叉需要 $>10^{28}$的.
+3. **困难。**在同一数据集中训练5个微型模型 (参数100K到10M),适应自己的扩展定律,估计$\alpha$和 $E$,你的指数与公布值相匹配到底是多少?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Parameters (N) | "Model size" | Non-embedding weight count; determines capacity. |
-| Tokens (D) | "Training data" | Number of training tokens seen; determines how well the parameters get used. |
-| Compute (C) | "FLOPs spent" | Approximately `6 × N × D` for a standard transformer. |
-| Chinchilla-optimal | "D/N ≈ 20" | Ratio that minimizes loss per FLOP of pretraining. |
-| Over-training | "Past Chinchilla" | Spend extra training FLOPs to save inference FLOPs; D/N >> 20. |
-| Irreducible loss | "The floor" | The `E` term in the scaling law; the entropy of the data itself. |
-| Emergent capability | "Sudden jumps at scale" | Often a scorer artifact; continuous loss is smooth. |
-| Effective compute | "Training-efficiency multiplier" | Better data / optimizer / architecture multiplies how far a FLOP goes. |
+| 参数（Parameters，N） | “模型大小” | 非嵌入权重数量，决定容量。 |
+| 词元（Tokens，D） | “训练数据” | 见过的训练词元数量，决定参数利用程度。 |
+| 计算量（Compute，C） | “花掉的 FLOPs” | 标准 Transformer 近似为 `6 × N × D`。 |
+| Chinchilla 最优（Chinchilla-optimal） | “D/N ≈ 20” | 使每预训练 FLOP 损失最低的比例。 |
+| 过度训练（Over-training） | “超过 Chinchilla” | 花额外训练 FLOPs 节省推理 FLOPs；D/N >> 20。 |
+| 不可约损失（Irreducible loss） | “下限” | 扩展定律的 $E$ 项，即数据本身的熵。 |
+| 涌现能力（Emergent capability） | “规模增大时突然跳跃” | 常是评分器假象；连续损失是平滑的。 |
+| 有效计算量（Effective compute） | “训练效率倍增器” | 更好的数据、优化器或架构，使一次 FLOP 发挥更大作用。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Kaplan et al. (2020). Scaling Laws for Neural Language Models](https://arxiv.org/abs/2001.08361)第一份规模化法律论文;
-- [Hoffmann et al. (2022). Training Compute-Optimal Large Language Models](https://arxiv.org/abs/2203.15556) ,我知道.
-- [Schaeffer et al. (2023). Are Emergent Abilities of Large Language Models a Mirage?](https://arxiv.org/abs/2304.15004)作为测量器件出现.
-- [Sardana, Frankle (2024). Beyond Chinchilla-Optimal: Accounting for Inference in Language Model Scaling Laws](https://arxiv.org/abs/2401.00448)为什么拉马的过度训练是适合工作量.
-- [Jordan et al. (2024). Muon: An optimizer for hidden layers in neural networks](https://kellerjordan.github.io/posts/muon/) 2x计算乘法.
+- [Kaplan 等（2020）：神经语言模型扩展定律（Scaling Laws for Neural Language Models）](https://arxiv.org/abs/2001.08361)首篇扩展定律论文,模型训练不足――
+- [Hoffmann 等（2022）：训练计算最优的大语言模型（Training Compute-Optimal Large Language Models）](https://arxiv.org/abs/2203.15556),我很高兴.
+- [Schaeffer 等（2023）：大语言模型的涌现能力是海市蜃楼吗？（Are Emergent Abilities of Large Language Models a Mirage?）](https://arxiv.org/abs/2304.15004)们的们都在们的们中.
+- [Sardana、Frankle（2024）：超越 Chinchilla 最优：在语言模型扩展定律中计入推理（Beyond Chinchilla-Optimal: Accounting for Inference in Language Model Scaling Laws）](https://arxiv.org/abs/2401.00448)拉马的过度训练为何适应其负载.
+- [Jordan 等（2024）：Muon：神经网络隐藏层优化器（Muon: An optimizer for hidden layers in neural networks）](https://kellerjordan.github.io/posts/muon/)计算增强器

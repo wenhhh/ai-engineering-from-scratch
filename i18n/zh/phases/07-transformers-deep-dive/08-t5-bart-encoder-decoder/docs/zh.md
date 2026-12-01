@@ -1,105 +1,105 @@
-# 编码器-解码器模型
+# 编码器解码器模型(T5,BART 编码器-解码器模型)
 
-> 编码器理解.编码器生成.把它们重新组合起来,你就能为输入 →输出任务构建模型:翻译,总结,重写,转录.
+> 编码器负责理解,解码器负责生成,把它们重新组合,就得到专为输入,输出任务设计的模型:翻译,摘要,改写,转录.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 7 · 05 (Full Transformer), Phase 7 · 06 (BERT), Phase 7 · 07 (GPT)
-**Time:** ~45 minutes
+**Languages:** Python, Rust
+**Prerequisites:** 阶段 7 · 05（完整 Transformer），阶段 7 · 06（BERT），阶段 7 · 07（GPT）
+**Time:** ~45 分钟
 
-## 问题
+## 问题问题问题
 
-只有解码器的GPT和只有编码器的BERT每个都为不同的目标而沿着2017年的架构.
+仅解码器 GPT 与仅编码器 BERT 为不同目标分别精简了2017年的架构――但许多任务自然具有输入输出结构:
 
-- 翻译:英语 → 法语.
-- 总结:5000个标记文章 →200个标记总结.
-- 语音识别:音频代码 →文字代码.
-- 结构化提取:散文 → JSON.
+- 翻译:英语 → 法语。
+- 摘要:5,000 词元文章 →200 词元摘要──
+- 语音识别:音频词元 → 文本词元。
+- 结构化抽取:散文 → JSON。
 
-编码器生成出口,在每一步都会交叉地关注该表示.训练在输出侧进行一个接一个.与GPT相同的损失,只是根据编码器输出条件.
+编码器生成源内容的密表示,编码器生成输出,每一步都通过交叉注意关注该表示.
 
-现代游戏书的定义是两篇论文:
+两篇论文定义了现代做法:
 
-1. **T5**"文本转移变换器".每一个NLP任务都被重构为文本输入,文本输出.单个架构,单个词汇库,单个损失.预训练在面具跨度预测 (输入中的腐败跨度,输出中解码它们).
-2. **BART**"双向和自动回归变压器". 否认自动编码器:通过多种方式 (混动,掩盖,删除,旋转) 破坏输入,请解码器重建原始.
+1. **T5**通过遮蔽片段预测预训:破坏输入中的片段,再在输出中解码它们――
+2. **BART**转换器:以多种方式破坏输入 (Lewis 等,2019) ◎双向与自归变压器 ◎双向和自归变压器) ◎去噪音自编码器:以多种方式破坏输入 (打乱、遮蔽、删除、旋转),让解码器重建原文。
 
-在2026年,编码器-解码器格式将继续存在输入结构的重要位置:
+2026年,编码器解码器仍将用于输入结构重要场景:
 
-- 语 (语音 →文字).
-- 谷歌的翻译堆.
-- 一些代码完成/修复模型具有不同的文本和编辑结构.
-- 结构性推理任务的Flan-T5和变体.
+- 语音 → 文本) 』
+- 谷歌的翻译技术
+- 某些具有明确的下文和编辑结构的代码补充/修复模型.
+- 用于结构化推理任务的Flan-T5及其变体.
 
-只有解码器赢得了关注点,但解码器从来没有消失.
+只有解码器获得聚光灯,但编码器解码器从来没有消失.
 
-## 概念
+## 概念:概念
 
-![Encoder-decoder with cross-attention](../assets/encoder-decoder.svg)
+![带交叉注意力的编码器—解码器](../assets/encoder-decoder.svg)
 
-### 进而循环
+### 前向循环 (前进循环)
 
 ```
-source tokens ─▶ encoder ─▶ (N_src, d_model)  ──┐
+源词元 ─▶ 编码器 ─▶ (N_src, d_model)  ──┐
                                                  │
-target tokens ─▶ decoder block                   │
-                 ├─▶ masked self-attention       │
-                 ├─▶ cross-attention ◀───────────┘
+目标词元 ─▶ 解码器模块                            │
+                 ├─▶ 带掩码自注意力              │
+                 ├─▶ 交叉注意力 ◀───────────────┘
                  └─▶ FFN
                 ↓
-              next-token logits
+              下一词元逻辑值
 ```
 
-重要的是,编码器每输入一次运行.解码器运行自动降低式,但在每一步都会交叉处理 *相同*编码器输出.缓存编码器输出是长输入的免费加快.
+关键是编码器对每个输入只运行一次. 解码器自归运行,但每个交叉关心的都是*相同的*编码器输出.
 
-###        
+### 预训练:片段破坏(T5预训练 跨度腐败)
 
-选择输入的随机跨度 (平均长度3个代币,总数为15%). 替换每个跨度一个独特的哨兵:`<extra_id_0>`现在`<extra_id_1>`解码器只输出了被破坏的跨度,
+随机选择输入片段,平均长度3个词元,总量15%.`<extra_id_0>`,我知道.`<extra_id_1>`等──解码器只输出被破坏的片段及其哨兵前:
 
 ```
-source: The quick <extra_id_0> fox jumps <extra_id_1> dog
-target: <extra_id_0> brown <extra_id_1> over the lazy
+源：The quick <extra_id_0> fox jumps <extra_id_1> dog
+目标：<extra_id_0> brown <extra_id_1> over the lazy
 ```
 
-具有竞争力,与MLM (BERT) 和前LM (UniLM) 在T5纸的缩.
+在T5论文的消融中,它与LM (BERT) 和前语言模型 (Prefix-LM,UniLM) 有竞争力.
 
-### 多噪音排斥
+### 预训练:多噪声去噪音
 
-音系统试验了五种噪音功能:
+试试五种加噪函数:
 
-1. 标志掩盖.
-2. 删除代码.
-3. 填写文字 (掩盖一个跨度,解码器插入了正确的长度).
-4. 换句话变化.
-5. 文件转换.
+1. 词元遮蔽──
+2. 词元删除──
+3. 文本填充(遮蔽片段,让解码器插入正确长度的内容) 』
+4. 句子换句子
+5. 文档旋转.
 
-结合文本填写+句子变换产生了最佳下游数字.解码器总是重建原始.BART的输出是完整的序列,而不仅仅是损坏的跨度,因此预训计算高于T5.
+文本填充和句子置换组合得到了最佳下游结果.
 
-### 推理
+### 推理(推理)
 
-采用GPT的相同的自动降低性生成. 贪/束/顶部采样应用.束搜索 (45) 是翻译和总结的标准,因为输出分布比聊天更窄.
+与GPT相似的自归生成,适用贪心、束搜索、顶部采样──翻译和摘要通常使用宽度45的束搜索,因为输出分布比聊天更窄──
 
-### 2026年,每种变体何时选择
+### 2026年如何选择变体(2026年当选每种变体)
 
-| Task | Encoder-decoder? | Why |
+| 任务 | 是否选编码器—解码器 | 原因 |
 |------|------------------|-----|
-| Translation | Yes, usually | Clear source sequence; fixed output distribution; beam search works |
-| Speech-to-text | Yes (Whisper) | Input modality differs from output; encoder shapes audio features |
-| Chat / reasoning | No, decoder-only | No persistent "input" — the conversation is the sequence |
-| Code completion | Usually no | Decoder-only with long context wins; code models like Qwen 2.5 Coder are decoder-only |
-| Summarization | Either works | BART, PEGASUS beat earlier decoder-only baselines; modern decoder-only LLMs match them |
-| Structured extraction | Either | T5 is clean because "text → text" absorbs any output format |
+| 翻译 | 通常是 | 源序列明确，输出分布固定，束搜索有效 |
+| 语音转文本 | 是（Whisper） | 输入与输出模态不同，编码器塑造音频特征 |
+| 聊天/推理过程 | 否，选仅解码器 | 没有持续固定的“输入”，对话本身就是序列 |
+| 代码补全 | 通常否 | 长上下文仅解码器胜出；Qwen 2.5 Coder 等代码模型均为仅解码器 |
+| 摘要 | 两者皆可 | BART、PEGASUS 优于早期仅解码器基线，现代仅解码器大语言模型可与之匹敌 |
+| 结构化抽取 | 两者皆可 | T5 的“文本 → 文本”能容纳任意输出格式，形式直接 |
 
-自2022年以来的趋势:仅解码器接管了以前拥有的任务,因为 (a) 通过提示将指示调节的仅解码器LLM将其通用到任何东西, (b) 一个架构比两种更容易, (c) RLHF假设一个解码器. 编码器-解码器在输入方式不同的地方 (演讲,图像) 或光束搜索质量在哪里有意义.
+约自2022年以来,仅解码器接管了原来的编码器的任务,因为: (a) 指令微调的仅解码器大语言模型可通过提示词泛化到各种任务; (b) 一种架构比两种更容易扩展; (c) RLHF 假设使用解码器.
 
 ```figure
 encoder-decoder
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-看到`code/main.py`我们将T5式的跨度腐败用于玩具体,这是这个课程中最有用的单一部分,因为它显示在每一个编码器-解码器预训练配方.
+参见`code/main.py`△我们为玩具语料实现了T5 式片段破坏──这是本课程最实用的单一组件,因为后来的编码器解码器预训配套中都能看到它──
 
-### 步骤1:跨度腐败
+### 第1步:片段破坏(第一步:跨度腐败)
 
 ```python
 def corrupt_spans(tokens, mask_rate=0.15, mean_span=3.0, rng=None):
@@ -110,19 +110,19 @@ def corrupt_spans(tokens, mask_rate=0.15, mean_span=3.0, rng=None):
     ...
 ```
 
-目标格式是T5公约: `<sent0> span0 <sent1> span1 ...`损坏的输入将未变的代币与守望器代币交换到跨度位置.
+目标格式遵循T5 约定:`<sent0> span0 <sent1> span1 ...`△被破坏的输入在未变词元之间,于片段位置插入哨兵词元──
 
-### 步骤2:检查回路
+### 第2步:验证往返重建 (步骤2:验证回路)
 
-鉴于被破坏的输入和目标,重建原始句子.如果你的腐败是可逆的,前进通过是很清楚的.这是一个智力检查真正的训练从来没有这样做,但测试是便宜的,并捕获你的跨度账本中的一个-一个错误.
+根据被破坏输入和目标重建原句――若破坏可逆,前向过程就定义明确――这是只是合理性检查,真实训练不会这样操作,但测试便宜,能捕捉记录中的差一错――
 
-### 步骤3:BART噪音
+### 第3步:BART 加噪音(步骤3:BART噪音)
 
-五个功能:`token_mask`现在`token_delete`现在`text_infill`现在`sentence_permute`现在`document_rotate`两种组合,然后显示结果.
+五个函数:`token_mask`,我知道.`token_delete`,我知道.`text_infill`,我知道.`sentence_permute`,我知道.`document_rotate`组合其中两个并显示结果.
 
-## 用它
+## 实际应用 (使用它)
 
-抱脸的参考:
+拥抱面孔 参考实现:
 
 ```python
 from transformers import T5ForConditionalGeneration, T5Tokenizer
@@ -134,35 +134,35 @@ out = model.generate(**inputs, max_new_tokens=32)
 print(tok.decode(out[0], skip_special_tokens=True))
 ```
 
-任务名称进入输入文本.同样的模型处理数十项任务,因为每个任务都是输入和输出. 2026年,该模式已被指令调节的单独解码器模型普遍化,但T5先编码了它.
+T5的技巧是把任务名称写入输入文本.同一个模型可以处理数十种任务,因为每个任务都是文本输入,文本输出.
 
-## 运送它
+## 交付成果(发送它)
 
-看到`outputs/skill-seq2seq-picker.md`技能选择编码器-解码器和解码器-仅用于新任务,因为输入输出结构,延迟和质量目标.
+参见`outputs/skill-seq2seq-picker.md`△根据输入输出结构、延迟与质量目标,选择编码器解码器或仅解码器为新任务.
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**跑步`code/main.py`检查是否将非传密源代币与解码目标代码连接,复制原始.
-2. **Medium.**实施BART的方案`text_infill`噪音:用单个取代随机度`<mask>`解码器必须推断正确的跨度长度加上内容.
-3. **Hard.**精细调节`flan-t5-small`在一个微小的英语 →猪拉丁体 (200对). 测量蓝色在一个持久的50对的集. 进行比较与细调`Llama-3.2-1B`根据相同的数据,使用相同的计算.
+1. **简单。**运行`code/main.py`对于30个词句的应用片段破坏,验证将非哨兵源词元和解码后的目标片段拼接能重现原文.
+2. **中等。**实现BART 的`text_infill`噪音:将随机片段替换为单个`<mask>`词元,解码器必须推断正确的片段长度及内容――展示一个例子――
+3. **困难。**在微型英语 → 猪拉丁语语料(200对) 上微调`flan-t5-small`△在留出的50对上测量双语评估替补(双语评估研究,BLEU) ・与同样的数据、同样的计算量下微调`Llama-3.2-1B`比较
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Encoder-decoder | "Seq2seq transformer" | Two stacks: bidirectional encoder for input, causal decoder with cross-attention for output. |
-| Cross-attention | "Where source talks to target" | Decoder's Q × encoder's K/V. The only place encoder information enters the decoder. |
-| Span corruption | "T5's pretraining trick" | Replace random spans with sentinel tokens; decoder outputs the spans. |
-| Denoising objective | "BART's game" | Apply a noise function to the input, train the decoder to reconstruct the clean sequence. |
-| Sentinel token | "The `<extra_id_N>` placeholder" | Special tokens that tag corrupted spans in the source and re-tag them in the target. |
-| Flan | "Instruction-tuned T5" | T5 fine-tuned on >1,800 tasks; made encoder-decoder competitive at instruction-following. |
-| Beam search | "Decoding strategy" | Keep top-k partial sequences at each step; standard for translation/summarization. |
-| Teacher forcing | "Training-time input" | During training, feed the true previous output token to the decoder, not the sampled one. |
+| 编码器—解码器（Encoder-decoder） | “序列到序列 Transformer” | 两套堆叠：输入用双向编码器，输出用带交叉注意力的因果解码器。 |
+| 交叉注意力（Cross-attention） | “源与目标交流的位置” | 解码器 Q × 编码器 K/V，是编码器信息进入解码器的唯一位置。 |
+| 片段破坏（Span corruption） | “T5 的预训练技巧” | 用哨兵词元替换随机片段，由解码器输出这些片段。 |
+| 去噪目标（Denoising objective） | “BART 的游戏” | 对输入应用噪声函数，训练解码器重建干净序列。 |
+| 哨兵词元（Sentinel token） | “`<extra_id_N>` 占位符” | 在源中标记被破坏片段，并在目标中再次标记它们的特殊词元。 |
+| Flan | “指令微调的 T5” | 在 >1,800 个任务上微调 T5，使编码器—解码器在指令遵循方面具有竞争力。 |
+| 束搜索（Beam search） | “解码策略” | 每步保留最优 k 个部分序列，是翻译/摘要的标准方法。 |
+| 教师强制（Teacher forcing） | “训练时输入” | 训练时向解码器输入真实的前一输出词元，而非采样词元。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Raffel et al. (2019). Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer](https://arxiv.org/abs/1910.10683)T5
-- [Lewis et al. (2019). BART: Denoising Sequence-to-Sequence Pre-training for Natural Language Generation, Translation, and Comprehension](https://arxiv.org/abs/1910.13461)  
-- [Chung et al. (2022). Scaling Instruction-Finetuned Language Models](https://arxiv.org/abs/2210.11416) 飞行器T5.
-- [Radford et al. (2022). Robust Speech Recognition via Large-Scale Weak Supervision](https://arxiv.org/abs/2212.04356) 语,可谓的2026代码器-解码器.
-- [HuggingFace `modeling_t5.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/models/t5/modeling_t5.py)参考实施.
+- [Raffel 等（2019）：用统一文本到文本 Transformer 探索迁移学习极限（Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer）](https://arxiv.org/abs/1910.10683),我很高兴.
+- [Lewis 等（2019）：BART：面向自然语言生成、翻译与理解的去噪序列到序列预训练（BART: Denoising Sequence-to-Sequence Pre-training for Natural Language Generation, Translation, and Comprehension）](https://arxiv.org/abs/1910.13461)现在,我在做什么?
+- [Chung 等（2022）：扩展指令微调语言模型（Scaling Instruction-Finetuned Language Models）](https://arxiv.org/abs/2210.11416)子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子.
+- [Radford 等（2022）：通过大规模弱监督实现稳健语音识别（Robust Speech Recognition via Large-Scale Weak Supervision）](https://arxiv.org/abs/2212.04356)语,2026年典型编码器解码器──
+- [HuggingFace 的 `modeling_t5.py`](https://github.com/huggingface/transformers/blob/main/src/transformers/models/t5/modeling_t5.py)为了实现.
