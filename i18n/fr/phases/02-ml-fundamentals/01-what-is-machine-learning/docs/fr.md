@@ -1,304 +1,304 @@
-# Ce qu'est l'apprentissage automatique
+# 什么是机器学习(Qu'est-ce que le Machine Learning)
 
-> L'apprentissage automatique enseigne aux ordinateurs à trouver des modèles dans les données au lieu d'écrire des règles à la main.
+> L'apprentissage automatique permet à l'ordinateur de trouver des modèles dans les données, plutôt que de les utiliser pour les règles de rédaction manuelles.
 
 **Type:** Learn
 **Languages:** Python
-**Prerequisites:** Phase 1 (Math Foundations)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 1：数学基础（Math Foundations）
+**Time:** ~45 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Expliquez la différence entre l'apprentissage supervisé, non supervisé et renforcé et identifiez le type d'apprentissage qui s'applique à un problème donné
-- Implémenter un classifiateur centroid le plus proche à partir de zéro et l'évaluer par rapport à une ligne de base aléatoire
-- Distinguer les tâches de classification et de régression et sélectionner la fonction de perte appropriée pour chacune
-- Évaluer si un problème d'entreprise donné est adapté à la ML ou mieux résolu par des règles déterministes
+- 解释监督学习、无监督学习与强化学习的区别,并判断给定问题适合哪种学习方式的学习
+- De la réalisation à partir de zéro la dernière qualité de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe de classe
+- 区分分类与归归任务, choisir la fonction de perte appropriée pour chaque tâche
+- judge si un problème d'entreprise est adapté à l'apprentissage automatique ou mieux résolu par des règles de détermination
 
-## Le problème
+## 问题(Le problème)
 
-Vous voulez créer un filtre à spam. L'approche traditionnelle: vous asseoir et écrire des centaines de règles. "Si le courrier électronique contient 'FREE MONEY', marquez-le comme spam. Si il a plus de 3 marques d'exclamation, marquez-le comme spam". Vous passez des semaines à écrire des règles. Alors les spammeurs changent leur libellé. Vos règles se cassent. Vous écrivez plus de règles. Le cycle ne se termine jamais.
+Vous voulez construire un filtre à ordures. La pratique traditionnelle est de s'asseoir et de rédiger des centaines de règles: Si un message contient gratuitement de l'argent, marquez-le comme un spam; si le nombre de signes dépasse 3, marquez-le comme un spam. Vous avez passé plusieurs semaines à rédiger des règles, mais l'expéditeur de spam a changé de formule. Les règles sont en vigueur, vous devez simplement réécrire plus de règles, donc en cycle, sans fin.
 
-L'apprentissage automatique renverse cela. Au lieu d'écrire des règles, vous donnez à l'ordinateur des milliers de courriels étiquetés ("spam" ou "non spam") et laissez-le déterminer les règles par lui-même. L'ordinateur trouve des modèles que vous n'auriez jamais pensé. Lorsque les spammeurs changent de tactique, vous vous entraînez sur de nouvelles données au lieu de réécrire du code.
+L'apprentissage automatique met en place ce processus. Vous ne rédigez plus de règles, mais donnez à un ordinateur des milliers de messages avec des étiquettes (en plus de spam ou non spam), laissez-le trouver lui-même des règles.
 
-Ce changement de " règles de programmation " à " apprendre à partir de données " est le cœur de l'apprentissage automatique.
+De la règle de rédaction à la règle de l'apprentissage dans les données, c'est le cœur de l'apprentissage automatique.
 
-## Le concept
+## 概念(Le concept)
 
-### Apprendre des données, pas des règles
+### Du données et non des règles dans l'apprentissage (apprendre des données, pas des règles)
 
-La programmation traditionnelle et l'apprentissage automatique résolvent les problèmes dans des directions opposées.
+La programmation traditionnelle et l'apprentissage automatique résolvent les problèmes dans le sens inverse.
 
 ```mermaid
 flowchart LR
-    subgraph Traditional["Traditional Programming"]
+    subgraph Traditional["传统编程（Traditional Programming）"]
         direction LR
-        R[Rules] --> P1[Program]
-        D1[Data] --> P1
-        P1 --> O1[Output]
+        R[规则] --> P1[程序]
+        D1[数据] --> P1
+        P1 --> O1[输出]
     end
 
-    subgraph ML["Machine Learning"]
+    subgraph ML["机器学习（Machine Learning）"]
         direction LR
-        D2[Data] --> P2[Learning Algorithm]
-        O2[Expected Output] --> P2
-        P2 --> M[Model / Rules]
+        D2[数据] --> P2[学习算法]
+        O2[预期输出] --> P2
+        P2 --> M[模型 / 规则]
     end
 ```
 
-La programmation traditionnelle: vous écrivez les règles. Le programme les applique aux données pour produire des sorties.
+Traditionnel de programmation: vous écrivez des règles, des procédures, des règles sont appliquées aux données, produisent des sorties.
 
-L'apprentissage automatique: vous fournissez des données et des résultats attendus. L'algorithme découvre les règles.
+机器学习: vous fournissez des données et des résultats prévus, des algorithmes de découverte de règles.
 
-Le "modèle" qui découle de l'entraînement est les règles, codées en nombre (poids, paramètres).
+Le modèle entraîné est lui-même une règle, mais il est codifié comme numérique (voir l'échantillon vu dans le modèle, puis il fait des prédictions sur les données jamais vues, c'est-à-dire généralisation).
 
-### Les trois types d'apprentissage automatique
+### 机器学习的三种类型(Les trois types d'apprentissage automatique)
 
 ```mermaid
 flowchart TD
-    ML[Machine Learning] --> SL[Supervised Learning]
-    ML --> UL[Unsupervised Learning]
-    ML --> RL[Reinforcement Learning]
+    ML[机器学习] --> SL[监督学习]
+    ML --> UL[无监督学习]
+    ML --> RL[强化学习]
 
-    SL --> C[Classification]
-    SL --> R[Regression]
+    SL --> C[分类]
+    SL --> R[回归]
 
-    UL --> CL[Clustering]
-    UL --> DR[Dimensionality Reduction]
+    UL --> CL[聚类]
+    UL --> DR[降维]
 
-    RL --> PO[Policy Optimization]
-    RL --> VL[Value Learning]
+    RL --> PO[策略优化]
+    RL --> VL[价值学习]
 ```
 
-**Supervised Learning**Le modèle apprend à cartographier les entrées aux sorties.
-- "Voici 10 000 photos avec des étiquettes de chat ou de chien.
-- "Voici les caractéristiques et les prix de la maison.
+**监督学习（Supervised Learning）**Vous avez des données de type entrée et sortie, le modèle apprend à partir de la mise en page de l'entrée à la sortie.
+-  Il y a ici 10 000 张 marqués pour les photos de chats ou de chiens, apprendre à les distinguer.
+-  ici il y a des caractéristiques et des prix des maisons, 
 
-**Unsupervised Learning**Il n'y a pas d'étiquettes, le modèle trouve sa structure.
-- "Voici 10 000 historiques d'achats des clients.
-- "Voici 1000 points de données dimensionnels, réduisez à 2 dimensions tout en conservant la structure".
+**无监督学习（Unsupervised Learning）**Vous n'avez que des entrées, pas de labels, le modèle trouve sa structure.
+-  Ici, il y a 10 000 places de clients enregistrés dans les achats, trouvez les éléments naturels.
+-  Il y a ici 1000 points de données de dimension, qui seront réduits à 2 dimensions en même temps que la structure conservée.
 
-**Reinforcement Learning**Un agent prend des mesures dans un environnement et reçoit des récompenses ou des pénalités.
-- " Jouez à ce jeu. +1 pour gagner, -1 pour perdre. Déterminez une stratégie. "
-- "Contrôle ce bras robot. +1 pour le dépôt de l'objet, -0,01 pour chaque seconde gaspillée".
+**强化学习（Reinforcement Learning，RL）**Il apprend une stratégie, une politique, pour maximiser le total des récompenses.
+- J'ai gagné +1, perdu -1, je me suis inventé une stratégie.
+- - Contrôlez ce bras mécanique, saisissez l'objet +1, par dépense de 1 seconde -0.01―
 
-La plupart de ce que vous allez construire en pratique utilise l'apprentissage supervisé. L'apprentissage non supervisé est courant pour le préprocessage et l'exploration.
+Dans le travail réel, la plupart des systèmes que vous construisez utilisent le contrôle de l'apprentissage.
 
-### Au-delà des trois grands
+### 3 types de "extérieur"
 
-Les trois catégories ci-dessus sont propres, mais la méthode de calcul réel brouille souvent les lignes.
+Les trois types de limites ci-dessus sont bien connus, mais l'apprentissage automatique en réalité est souvent lié à plusieurs types de pensées.
 
-**Semi-supervised learning**Il utilise un petit ensemble de données étiquetées et un grand ensemble de données non étiquetées. Vous pouvez avoir 100 images médicales étiquetées et 100 000 non étiquetées.
+**半监督学习（Semi-supervised Learning）**Utilisez une petite quantité de données labellisées et une grande quantité de données non labellisées. Par exemple, vous pouvez avoir 100 images médicales labellisées ainsi que 100 000 images non labellisées.
 
-- **Label propagation:**Construisez un graphique reliant des points de données similaires. Les étiquettes se propagent des nœuds étiquetés aux voisins non étiquetés à travers le graphique.
-- **Pseudo-labeling:**Exercez un modèle sur les données étiquetées, utilisez-le pour prédire les étiquettes pour les données non étiquetées, puis reprenez-les.
-- **Consistency regularization:**Le modèle doit donner la même prédiction pour une entrée et une version légèrement perturbée de cette entrée.
+- **标签传播（Label Propagation）：**Construire un lien similaire à un point de données ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙ ∙                                                                                                                                                                                                                                                                                                                                   
+- **伪标签（Pseudo-labeling）：**Précédent avec un modèle de formation de données étiquetées, réutiliser la prédiction de données étiquetées sans étiquetage, enfin re-entraîner avec toutes les données.
+- **一致性正则化（Consistency Regularization）：**Le modèle doit donner la même prédiction à la même entrée et à sa version légèrement perturbée.
 
-**Self-supervised learning**Le modèle crée sa propre tâche de prédiction à partir de la structure des données.
+**自监督学习（Self-supervised Learning）**De la structure de données elle-même, il n'est pas nécessaire de créer de labels artificiels.
 
-- **Masked language modeling (BERT):**Cacher 15% des mots dans une phrase, entraîner le modèle à prédire les mots manquants.
-- **Contrastive learning (SimCLR):**Prenez une image, créez deux versions augmentées.
-- **Next-token prediction (GPT):**Prédire le prochain mot en tenant compte de tous les mots précédents.
+- **掩码语言建模（Masked Language Modeling，BERT）：**藏句中 15% 的词,训练模型预测缺失词──标签来自原始文本──
+- **对比学习（Contrastive Learning，SimCLR）：**Pour une image, deux versions améliorées sont générées, le modèle d'entraînement les reconnaît à partir de la même image, tout en les distinguant des autres versions améliorées de l'image.
+- **下一词元预测（Next-token Prediction，GPT）：**Selon le préface de tous les mots prédiction le dernier mot.
 
-Il s'agit d'une stratégie qui combine des idées supervisées et non supervisées. L'apprentissage autosuffisant est techniquement supervisé (le modèle prédit quelque chose), mais les étiquettes sont générées automatiquement, pas par des humains.
+Ce n'est pas indépendant des trois grands types de nouvelles catégories, mais combiné avec des stratégies de la surveillance et de l'idée du non-surveillance. Du point de vue technique, l'apprentissage de la surveillance appartient à la surveillance.
 
-### Classification par rapport à régression
+### 分类与归归 (Classification contre régression)
 
-Ce sont les deux principales tâches d'apprentissage supervisé.
+C'est le principal objectif de la surveillance des cours.
 
-| Aspect | Classification | Regression |
+| 维度 | 分类（Classification） | 回归（Regression） |
 |--------|---------------|------------|
-| Output | Discrete categories | Continuous numbers |
-| Example | "Is this email spam?" | "What will the house price be?" |
-| Output space | {cat, dog, bird} | Any real number |
-| Loss function | Cross-entropy, accuracy | Mean squared error, MAE |
-| Decision | Boundaries between classes | A curve that fits the data |
+| 输出 | 离散类别 | 连续数值 |
+| 示例 | “这封邮件是垃圾邮件吗？” | “这套房子的价格会是多少？” |
+| 输出空间 | {猫, 狗, 鸟} | 任意实数 |
+| 损失函数 | 交叉熵（Cross-entropy）、准确率（Accuracy） | 均方误差（Mean Squared Error，MSE）、平均绝对误差（Mean Absolute Error，MAE） |
+| 决策 | 类别之间的边界 | 拟合数据的曲线 |
 
-La classification répond à "quelle catégorie?" la régression répond à "combien?"
+Réponses de classe à classe, références de classe à classe.
 
-Certains problèmes peuvent être encadrés de la même manière. Prédire si une action monte ou descend est une classification. Prédire le prix exact est une régression.
+Certains problèmes peuvent être résolus à partir d'un angle.
 
-### Le flux de travail de l'équipement
+### 机器学习工作流(Le flux de travail du ML)
 
-Chaque projet d'apprentissage automatique suit le même pipeline, indépendamment de l'algorithme.
+Quels que soient les algorithmes utilisés, chaque projet d'apprentissage automatique suit le même flux de production.
 
 ```mermaid
 flowchart LR
-    A[Collect Data] --> B[Clean & Explore]
-    B --> C[Feature Engineering]
-    C --> D[Split Data]
-    D --> E[Train Model]
-    E --> F[Evaluate]
-    F -->|Not good enough| C
-    F -->|Good enough| G[Deploy]
-    G --> H[Monitor]
-    H -->|Performance drops| A
+    A[收集数据] --> B[清洗与探索]
+    B --> C[特征工程]
+    C --> D[划分数据]
+    D --> E[训练模型]
+    E --> F[评估]
+    F -->|尚未达标| C
+    F -->|达到要求| G[部署]
+    G --> H[监控]
+    H -->|性能下降| A
 ```
 
-**Collect Data**Les données sont généralement plus importantes que la quantité.
+**收集数据（Collect Data）**Les données sont généralement meilleures, mais la qualité est plus importante que la quantité.
 
-**Clean & Explore**: gérer les valeurs manquantes, supprimer les duplicates, visualiser les distributions, repérer les anomalies.
+**清洗与探索（Clean & Explore）**Cette étape représente généralement 60 à 80% du temps total du projet.
 
-**Feature Engineering**Les données brutes sont transformées en fonctionnalités que le modèle peut utiliser. Transformer les dates en jours de semaine. Normaliser les colonnes numériques. Encoader les variables catégoriques. Les bonnes fonctionnalités comptent plus que les algorithmes fantaisistes.
+**特征工程（Feature Engineering）**: convertir les données originales en caractéristiques pouvant être utilisées par le modèle, par exemple, convertir les dates en semaines, regrouper les rangées numériques, modifier les classes de code, et les bonnes caractéristiques sont plus importantes que les algorithmes de fenêtre.
 
-**Split Data**Les modèles sont formés sur les données de formation, les hyperparametres sont ajustés sur les données de validation et les résultats finaux sont rapportés sur les données de test.
+**划分数据（Split Data）**Les données seront divisées en un ensemble de formation, un ensemble de tests et un ensemble de tests.
 
-**Train Model**L'algorithme ajuste les paramètres internes pour minimiser une fonction de perte.
+**训练模型（Train Model）**: va entraîner les données à l'entrée de l'algorithme, l'algorithme à la régulation interne des paramètres, réduire les pertes de fonction (la perte de fonction)
 
-**Evaluate**Si les performances ne sont pas acceptables, retournez et essayez différentes fonctionnalités, algorithmes ou hyperparametres.
+**评估（Evaluate）**Si les performances ne sont pas à la hauteur des exigences, retournez à la première page, essayez différents traits, algorithmes ou superparamètres.
 
-**Deploy**: mettre le modèle en production où il fait des prédictions sur de nouvelles données.
+**部署（Deploy）**Le modèle sera mis en production et il pourra faire des prévisions sur les nouvelles données.
 
-**Monitor**: Suivre les performances au fil du temps. Les distributions de données changent (drift de données) et les modèles se dégradent.
+**监控（Monitor）**Les performances du modèle vont également s'affaiblir.
 
-### Formation, validation et épreuves partagées
+### 训练集、验证集与测试集划分(Training, Validation et Test Splits)
 
-C'est le concept le plus important que les débutants se trompent. Vous devez évaluer votre modèle sur des données qu'il n'a jamais vues lors de l'entraînement. Sinon, vous mesurez la mémorisation, pas l'apprentissage.
+C'est le concept le plus facile à comprendre pour les débutants. Il faut utiliser un modèle pour l'évaluer avec des données jamais vues lors de l'entraînement, sinon on mesure la capacité de mémoire, et non l'apprentissage.
 
 ```mermaid
 flowchart LR
-    subgraph Dataset["Full Dataset (100%)"]
+    subgraph Dataset["完整数据集（100%）"]
         direction LR
-        TR["Training Set (70%)"]
-        VA["Validation Set (15%)"]
-        TE["Test Set (15%)"]
+        TR["训练集（70%）"]
+        VA["验证集（15%）"]
+        TE["测试集（15%）"]
     end
 
-    TR -->|Train model| M[Model]
-    M -->|Tune hyperparameters| VA
-    VA -->|Final evaluation| TE
+    TR -->|训练模型| M[模型]
+    M -->|调整超参数| VA
+    VA -->|最终评估| TE
 ```
 
-| Split | Purpose | When used | Typical size |
+| 数据划分 | 用途 | 使用时机 | 常见比例 |
 |-------|---------|-----------|-------------|
-| Training | Model learns from this data | During training | 60-80% |
-| Validation | Tune hyperparameters, compare models | After each training run | 10-20% |
-| Test | Final unbiased performance estimate | Once, at the very end | 10-20% |
+| 训练集（Training） | 模型从这些数据中学习 | 训练期间 | 60–80% |
+| 验证集（Validation） | 调整超参数、比较模型 | 每次训练结束后 | 10–20% |
+| 测试集（Test） | 最终的无偏性能估计 | 全部工作结束时，仅一次 | 10–20% |
 
-Le jeu de test est sacré. Vous le regardez exactement une fois. Si vous continuez à ajuster votre modèle en fonction des performances du test, vous vous entraînez efficacement sur le jeu de test et vos chiffres rapportés sont sans signification.
+Si vous continuez à vous entraîner sur le modèle de régularisation des performances des tests, en fait, les chiffres rapportés ont perdu leur signification.
 
-Pour les petits ensembles de données, utilisez la validation croisée k-fold: divisez les données en k parties, entraînez sur k-1 parties, validez sur la partie restante, tournez et obtenez des résultats moyens.
+Pour les petits ensembles de données, vous pouvez utiliser l'expérience de croisement de K-fold:$k$- Je suis en train de le faire.$k-1$Il reste un test, un changement de rôle, un rapport de résultats.
 
-### Sur-adaptation contre sous-adaptation
+### 过拟合与欠拟合(surfaçonnage contre sous-adaptation)
 
 ```mermaid
 flowchart LR
-    subgraph UF["Underfitting"]
-        U1["Model too simple"]
-        U2["High bias"]
-        U3["Misses patterns"]
+    subgraph UF["欠拟合（Underfitting）"]
+        U1["模型过于简单"]
+        U2["高偏差"]
+        U3["遗漏模式"]
     end
 
-    subgraph GF["Good Fit"]
-        G1["Right complexity"]
-        G2["Balanced"]
-        G3["Generalizes well"]
+    subgraph GF["良好拟合（Good Fit）"]
+        G1["复杂度合适"]
+        G2["达到平衡"]
+        G3["泛化良好"]
     end
 
-    subgraph OF["Overfitting"]
-        O1["Model too complex"]
-        O2["High variance"]
-        O3["Memorizes noise"]
+    subgraph OF["过拟合（Overfitting）"]
+        O1["模型过于复杂"]
+        O2["高方差"]
+        O3["记住噪声"]
     end
 
-    UF -->|Increase complexity| GF
-    GF -->|Too much complexity| OF
+    UF -->|提高复杂度| GF
+    GF -->|复杂度过高| OF
 ```
 
-**Underfitting**Le modèle est trop simple pour capturer les modèles dans les données. Une ligne droite essayant de s'adapter à une relation courbe. L'erreur de formation est élevée. L'erreur de test est élevée.
+**欠拟合（Underfitting）**Le modèle est trop simple, impossible à saisir dans les données, par exemple avec des relations de ligne droite.
 
-**Overfitting**Le modèle est trop complexe et mémorise les données de formation, y compris son bruit. Une courbe mouvementée qui traverse chaque point de formation mais échoue sur de nouvelles données.
+**过拟合（Overfitting）**Le modèle est trop complexe, il est facile de se rappeler les données de formation, y compris le bruit.
 
-**Good fit**Le modèle capture des modèles réels sans mémoriser le bruit.
+**良好拟合（Good Fit）**Le modèle capture le mode réel sans se souvenir du bruit.
 
-Signes de surmatch:
-- La précision de la formation est beaucoup plus élevée que celle de la validation
-- Le modèle fonctionne bien sur les données de formation mais mal sur les nouvelles données
-- L'ajout de plus de données de formation améliore les performances (le modèle était la mémorisation, pas l'apprentissage)
+过拟合的迹象:
+- Le taux de formation est bien supérieur à celui de vérification
+- Le modèle s'est bien comporté sur les données de formation, il a été différent sur les nouvelles données.
+- 增加训练数据能提升性能 (la formation est plus basée sur la mémoire que sur le savoir)
 
-Les pièces de rechange pour l'excès de montage:
-- Obtenez plus de données sur la formation
-- Réduire la complexité du modèle (moins de paramètres, architecture plus simple)
-- Régularisation (ajout d'une pénalité pour les poids élevés)
-- Démission (néurones aléatoires au cours de l'entraînement)
-- Arrêt précoce (arrêt de formation lorsque l'erreur de validation commence à augmenter)
+解决过拟合的方法:
+- obtenir plus de données de formation
+- 降低模型复杂度 (réduction des paramètres, simplification de l'architecture)
+- Régularisation: pour le pouvoir trop lourd de punition
+- 随机失活(Dropout): entraînement 随机将神经元输出置零
+- Réarrêt précoce: vérification d'erreur commence à augmenter
 
-Les pièces de rechange pour les pièces de rechange:
-- Utilisez un modèle plus complexe
-- Ajouter d' autres fonctionnalités
-- Réduire la régularisation
-- Le train est plus long
+解决不拟合的方法:
+- Utiliser un modèle plus complexe
+- 增加特征
+- 减弱正则化
+- 延长训练时间
 
-### Le commerce des variantes partielles
+### 偏差与方差的权衡 (Le déficit de la variance par les biais des différences)
 
-C'est le cadre mathématique derrière le sur-adaptation et le sous-adaptation.
+C'est l'explication du cadre mathématique entre adapté et non adapté.
 
-**Bias**Un modèle linéaire a un biais élevé lorsque la relation réelle est non linéaire.
+**偏差（Bias）**: erreur de supposition du modèle causée par l'erreur. Lorsque la relation réelle est non-lineaire, le modèle linéaire a un décalage élevé.
 
-**Variance**Une variance élevée donne des prédictions très différentes lorsqu'elle est formée sur différents sous-ensembles de données.
+**方差（Variance）**Les différences entre les modèles de formation et les données de formation sont les conséquences de la sensibilité des micro-ondes.
 
-| Model complexity | Bias | Variance | Result |
+| 模型复杂度 | 偏差 | 方差 | 结果 |
 |-----------------|------|----------|--------|
-| Too low (linear model for curved data) | High | Low | Underfitting |
-| Just right | Medium | Medium | Good generalization |
-| Too high (degree-20 polynomial for 10 points) | Low | High | Overfitting |
+| 过低（用线性模型拟合曲线数据） | 高 | 低 | 欠拟合 |
+| 恰当 | 中 | 中 | 泛化良好 |
+| 过高（用 20 次多项式拟合 10 个点） | 低 | 高 | 过拟合 |
 
-Erreur totale = Bias^2 + Variance + Bruit irréductible
+总误差分解为:$\text{Total error} = \text{Bias}^2 + \text{Variance} + \text{Irreducible noise}$
 
-Vous ne pouvez pas réduire le bruit irréductible (c'est le hasard dans les données elles-mêmes).
+Le bruit irréductible provient du fait que les données sont indépendantes.$\text{bias}^2 + \text{variance}$La plus petite position.
 
-### Il n'y a pas de théorème du déjeuner gratuit
+### 没有免费午餐定理(Pas de théorème du déjeuner gratuit)
 
-Il n'existe pas d'algorithme unique qui fonctionne le mieux pour chaque problème. Un algorithme qui fonctionne bien sur une classe de problèmes fonctionnera mal sur une autre. C'est pourquoi les scientifiques des données essaient de multiples algorithmes et comparent les résultats.
+Il n'existe pas d'algorithme unique optimal pour tous les problèmes.
 
-En pratique, le choix dépend de:
-- Combien de données avez-vous
-- Combien de caractéristiques il y a
-- Que la relation soit linéaire ou non linéaire
-- Si vous avez besoin d'interprétation
-- Combien de calculs vous pouvez vous permettre
+实际选择取决于:
+- Vous avez beaucoup de données
+- Il y a beaucoup de caractéristiques
+- La relation est liée ou non liée
+- Il faut une explication
+- Tu peux supporter combien calculer
 
-### Quand ne pas utiliser l'apprentissage automatique
+### 何时不应使用机器学习 (Quand ne pas utiliser l'apprentissage automatique)
 
-Le ML est puissant, mais pas toujours le bon outil.
+L'apprentissage automatique est très puissant, mais ce n'est pas toujours un outil adapté.
 
-**Do not use ML when:**
+**以下情况不要使用机器学习：**
 
-- **Rules are simple and well-defined.**Le calcul des impôts, les algorithmes de tri, les conversions d'unités.
-- **You have no data or very little data.**Il faut des exemples pour apprendre. Avec 10 points de données, vous ne pouvez pas former quoi que ce soit de significatif.
-- **The cost of being wrong is catastrophic and you need guaranteed correctness.**Le calcul médical de la posologie, le contrôle des réacteurs nucléaires, la vérification cryptographique. Les modèles ML sont probabilistiques. Ils seront parfois erronés. Si "parfois erroné" est inacceptable, utilisez des méthodes déterministes.
-- **A lookup table or heuristic solves the problem.**Si un seuil ou un tableau simple couvre 99% des cas, l'ajout de ML augmente les coûts de maintenance sans amélioration significative.
-- **You cannot explain the decision and explainability is required.**Les industries réglementées (prêts, assurances, justice pénale) exigent parfois que chaque décision soit entièrement expliquable.
-- **The problem changes faster than you can retrain.**Si les règles changent chaque jour et que la rééducation prend une semaine, le modèle est toujours obsolète.
+- **规则简单而明确。**Par exemple, le calcul de la quantité de taxes, le calcul de la répartition, le calcul des unités, etc.
+- **没有数据或数据极少。**L'apprentissage automatique doit apprendre à partir d'un échantillon. Il n'y a que 10 points de données, on ne peut pas former un modèle significatif.
+- **出错代价灾难性，而且必须保证正确。**Par exemple, le calcul de la dose de médicament, le contrôle du réacteur nucléaire, la vérification des codes d'apprentissage, le modèle d'apprentissage automatique est probabiliste et parfois erreur.
+- **查找表或启发式规则就能解决。**Si la simple valeur ou la structure est couverte à 99%, l'ajout d'apprentissage automatique ne fera qu'augmenter les coûts de maintenance, et ne fera pas d'améliorations significatives.
+- **必须解释决策，但模型无法解释。**Dans les domaines de la réglementation, il est parfois nécessaire d'expliquer pleinement chaque décision. Certains modèles peuvent être expliqués, par exemple, le regression linéaire, le petit arbre de décision; la plupart des modèles ne possèdent pas cette explication.
+- **问题变化速度超过重新训练速度。**Si les règles changent chaque jour, et que la rééducation nécessite une semaine, le modèle est toujours en retard.
 
-Utilisez ce diagramme de flux de décision:
+Utiliser le schéma de processus de décision ci-dessous:
 
 ```mermaid
 flowchart TD
-    A["Do you have data?"] -->|No| B["Collect data first or use rules"]
-    A -->|Yes| C["Can you write the rules explicitly?"]
-    C -->|"Yes, and they are simple"| D["Use rules. Skip ML."]
-    C -->|"No, or they are too complex"| E["Is the cost of errors acceptable?"]
-    E -->|"No, need guaranteed correctness"| F["Use deterministic methods"]
-    E -->|Yes| G["Do you need explainability?"]
-    G -->|"Yes, strictly"| H["Use interpretable models only"]
-    G -->|"No, or partially"| I["Use ML"]
-    I --> J["Do you have enough labeled data?"]
-    J -->|Yes| K["Supervised learning"]
-    J -->|"Some labels"| L["Semi-supervised learning"]
-    J -->|"No labels"| M["Unsupervised or self-supervised"]
+    A["有数据吗？"] -->|没有| B["先收集数据或使用规则"]
+    A -->|有| C["能明确写出规则吗？"]
+    C -->|"能，而且规则简单"| D["使用规则，不用机器学习"]
+    C -->|"不能，或规则太复杂"| E["能接受出错的代价吗？"]
+    E -->|"不能，必须保证正确"| F["使用确定性方法"]
+    E -->|能| G["需要可解释性吗？"]
+    G -->|"有严格要求"| H["只使用可解释模型"]
+    G -->|"不需要，或只需部分解释"| I["使用机器学习"]
+    I --> J["有足够的带标签数据吗？"]
+    J -->|有| K["监督学习"]
+    J -->|"只有部分标签"| L["半监督学习"]
+    J -->|"没有标签"| M["无监督或自监督学习"]
 ```
 
 ```figure
 f3-learning-boundary
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-Le code dans `code/ml_intro.py`Il met en œuvre un classifiateur centroid le plus proche à partir de zéro, l'algorithme ML le plus simple possible. Il démontre l'idée fondamentale: apprendre des données, puis prédire sur de nouvelles données.
+`code/ml_intro.py`Depuis la réalisation de la dernière qualité de classement, il s'agit de l'algorithme d'apprentissage automatique le plus simple. Il exprime l'idée centrale: apprendre à partir de données, faire de nouvelles prédictions à partir de données.
 
-### Étape 1: Classificateur centroid le plus proche à partir de zéro
+### 第 1 步: de la réalité à la réalité à partir de zéro
 
-Le classifiateur centroid le plus proche calcule le centre (média) de chaque classe dans les données de formation. Pour prédire, il attribue chaque nouveau point à la classe dont le centre est le plus proche.
+Les données de chaque classe sont données par rapport à la valeur moyenne de chaque classe.
 
 ```python
 class NearestCentroid:
@@ -316,11 +316,11 @@ class NearestCentroid:
         return self.classes[distances.argmin(axis=0)]
 ```
 
-C'est l'algorithme complet. Fit compute deux moyens. Prédiction compute des distances. Pas de descente de gradient, pas d'itération, pas d'hyperparametres.
+C'est le tout de l'algorithme.
 
-### Étape 2: Formation sur les données synthétiques
+### 第 2 步: dans le synthèse données sur entraînement(Étapes 2: entraînement sur les données synthétiques)
 
-Nous générons un ensemble de données de classification 2D avec deux classes qui se chevauchent légèrement.
+Nous avons créé un ensemble de données de catégories en deux dimensions, contenant deux catégories légèrement superposées.
 
 ```python
 rng = np.random.RandomState(42)
@@ -330,40 +330,40 @@ X = np.vstack([X_class0, X_class1])
 y = np.array([0] * 100 + [1] * 100)
 ```
 
-### Étape 3: Comparer avec une ligne de départ
+### 第 3 步:与基线比较(Étapes 3: Comparer avec une ligne de base)
 
-Chaque modèle ML doit être comparé à une ligne de base triviale. Ici, la ligne de base prédit une classe aléatoire. Si votre modèle ML ne dépasse pas les devinettes aléatoires, quelque chose ne va pas.
+Chaque modèle d'apprentissage automatique doit être comparé à un simple modèle de base.
 
 ```python
 baseline_preds = rng.choice([0, 1], size=len(y_test))
 baseline_acc = np.mean(baseline_preds == y_test)
 ```
 
-Le classeur centroid devrait avoir une précision de plus de 90% sur ce ensemble de données propre.
+Dans ce ensemble de données net, le taux d'exactitude des classifiants de qualité devrait atteindre environ 90% ou plus, tandis que le taux de base devrait être d'environ 50%.
 
-### Pourquoi cela importe
+### Pourquoi c' est important ?
 
-Le classifiateur centroid le plus proche est trivialement simple. Il n'a pas d'hyperparamètres, aucune itération, aucune descente de gradient.
+Le référencement est très simple, sans superparamètres, sans génération, ni degré de déclin, mais il reflète le mode de base de l'apprentissage automatique:
 
-1. **Learn**une représentation des données de formation (les centroïdes)
-2. **Predict**sur les nouvelles données utilisant cette représentation (distance la plus proche)
-3. **Evaluate**contre une ligne de base (estimation aléatoire)
+1. Du train de données**学习**Une sorte de qualité
+2. Cette expression est utilisée pour faire des nouvelles données**预测**(à une distance de plus)
+3. Comparer avec la ligne de base**评估**(souvent deviner)
 
-Chaque algorithme de l'AM, de la régression logistique aux transformateurs, suit ce même schéma en trois étapes. La représentation devient plus complexe, mais le flux de travail reste le même.
+De la logique à la transformation, chaque algorithme d'apprentissage automatique suit ces trois étapes.
 
-### Étape 4: Ce que le Classificateur Centroid ne peut pas faire
+### 第 4 步:质心分类器做不到什么(Étapes 4: Ce que le Classificateur Centroid ne peut pas faire)
 
-Le classifiateur centroid le plus proche suppose que chaque classe forme une seule tache. Il dessine des limites de décision linéaires.
+Récemment, le système de classification a créé une classe de données unique, et a défini des limites de décision.
 
-- Les classes ont plusieurs grappes (par exemple, le chiffre "1" peut être écrit de plusieurs façons différentes)
-- La limite de décision est non linéaire (par exemple, une classe se déroulant autour d'une autre)
-- Les caractéristiques ont des échelles très différentes (la distance est dominée par la caractéristique à plus grande échelle)
+- Un type peut contenir plusieurs types de caractères (par exemple, le numérique peut avoir plusieurs types d'écriture différentes)
+-  décision frontière non-lineaire (par exemple, une catégorie entoure une autre catégorie)
+- Différence de taille des caractéristiques très grande (à distance de la plus grande caractéristique de la mesure)
 
-Ces limites motivent tous les autres algorithmes que vous apprendrez. Les voisins K les plus proches gèrent plusieurs grappes. Les arbres de décision gèrent des limites non linéaires. L'échelle des caractéristiques résout le problème d'échelle. Chaque leçon s'appuie sur les limites de l'autre.
+Ces limites sont justes pour vous apprendre d'autres algorithmes. K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K. Proximité de K.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-sklearn fournit `NearestCentroid`et générateurs de données synthétiques:
+Les produits sont fournis.`NearestCentroid`Et générateur de données synthétiques:
 
 ```python
 from sklearn.neighbors import NearestCentroid
@@ -381,35 +381,35 @@ clf.fit(X_train, y_train)
 print(f"Accuracy: {clf.score(X_test, y_test):.3f}")
 ```
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon produit `outputs/prompt-ml-problem-framer.md`-- une requête qui transforme des problèmes d'affaires vagues en tâches de gestion de données concrètes. Donnez-lui une description du problème (" nous voulons réduire le churn " ou " prédire la demande pour le prochain trimestre ") et il identifie le type d'apprentissage, définit l'objectif de prédiction, énumère les caractéristiques des candidats, choisit une métrique de réussite, établit une ligne de base et détecte les pièges tels que la fuite de données ou le déséquilibre de classe. Utilisez-le au début de tout projet de ML pour éviter de construire la mauvaise chose.
+本课产 出 `outputs/prompt-ml-problem-framer.md`, c'est un problème d'entreprise qui va se transformer en un problème de tâche d'apprentissage automatique spécifique. Il fournit une description de problème, par exemple, nous voulons réduire le flux de clients ou prévoir la demande du trimestre suivant. Il identifie le type d'apprentissage, définit les objectifs de prévision, établit les caractéristiques candidates, sélectionne les indicateurs de succès, établit une base de données, et souligne les risques de fuite de données ou d'inéquilibres de catégories.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Model | "The AI" | A mathematical function with learnable parameters that maps inputs to outputs |
-| Training | "Teaching the AI" | Running an optimization algorithm to adjust model parameters so predictions match known outputs |
-| Feature | "An input column" | A measurable property of the data that the model uses to make predictions |
-| Label | "The answer" | The known output for a training example, used to compute the error signal |
-| Hyperparameter | "A setting you tweak" | A parameter set before training that controls the learning process (learning rate, number of layers) |
-| Loss function | "How wrong the model is" | A function that measures the gap between predicted and actual outputs, which training tries to minimize |
-| Overfitting | "It memorized the test" | The model learned training-specific noise instead of general patterns, so it fails on new data |
-| Underfitting | "It didn't learn anything" | The model is too simple to capture the real patterns in the data |
-| Generalization | "It works on new data" | The model's ability to make accurate predictions on data it was not trained on |
-| Cross-validation | "Testing on different chunks" | Repeatedly splitting data into train/test folds and averaging results, giving a more robust performance estimate |
-| Regularization | "Keeping weights small" | Adding a penalty term to the loss function that discourages overly complex models |
-| Data drift | "The world changed" | The statistical distribution of incoming data shifts over time, degrading model performance |
+| 模型（Model） | “那个 AI” | 一个带可学习参数的数学函数，将输入映射为输出 |
+| 训练（Training） | “教 AI” | 运行优化算法调整模型参数，使预测匹配已知输出 |
+| 特征（Feature） | “一个输入列” | 数据中可度量的属性，模型利用它进行预测 |
+| 标签（Label） | “答案” | 训练样本的已知输出，用于计算误差信号 |
+| 超参数（Hyperparameter） | “你要调整的设置” | 训练前设置、用于控制学习过程的参数，例如学习率、层数 |
+| 损失函数（Loss Function） | “模型错得有多离谱” | 衡量预测输出与实际输出差距的函数，训练的目标是将其最小化 |
+| 过拟合（Overfitting） | “它把考题背下来了” | 模型学到了训练数据特有的噪声，而不是一般模式，因此在新数据上失效 |
+| 欠拟合（Underfitting） | “它什么也没学会” | 模型太简单，无法捕捉数据中的真实模式 |
+| 泛化（Generalization） | “它在新数据上也能用” | 模型对未参与训练的数据作出准确预测的能力 |
+| 交叉验证（Cross-validation） | “换几块数据测试” | 反复将数据划分为训练折与测试折并对结果取平均，获得更稳健的性能估计 |
+| 正则化（Regularization） | “让权重小一些” | 在损失函数中添加惩罚项，抑制过于复杂的模型 |
+| 数据漂移（Data Drift） | “世界变了” | 新输入数据的统计分布随时间变化，导致模型性能下降 |
 
-## Exercices
+## 练习(Les exercices)
 
-1. Prenez un ensemble de données (par exemple Iris, Titanic) et divisez-le 70/15/15 en train/validation/test. Expliquez pourquoi vous ne devriez pas régler les hyperparamètres sur le jeu de test.
-2. Pour chaque problème, identifiez s'il s'agit d'une classification, d'une régression ou d'un regroupement, et si il est supervisé ou non.
-3. Un modèle obtient une précision de 99% sur les données de formation mais 60% sur les données de test.
+1. 任选一个数据集,如Iris或Titanic,按70/15/15 划分为训练集、验证集和测试集──解释为什么不应调整超参数在测试集──
+2. 列出三个现实问题──逐一判断它属于分类、归归还是聚类,以及应采用监督还是无监督学习──
+3. Un modèle a un taux d'exactitude de 99% sur les données de formation, mais seulement 60% sur les données de test.
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [An Introduction to Statistical Learning](https://www.statlearning.com/)- manuel gratuit couvrant toutes les méthodes classiques de l'EM avec des exemples pratiques
-- [Google's Machine Learning Crash Course](https://developers.google.com/machine-learning/crash-course)- une introduction visuelle concise des concepts de l'éducation
-- [Scikit-learn User Guide](https://scikit-learn.org/stable/user_guide.html)- la référence pratique pour la mise en œuvre de la LM en Python
+- [统计学习导论（An Introduction to Statistical Learning）](https://www.statlearning.com/): gratuit, combiné avec des exemples pratiques
+- [Google 机器学习速成课程（Machine Learning Crash Course）](https://developers.google.com/machine-learning/crash-course): une présentation de la conception d'apprentissage automatique
+- [Scikit-learn 用户指南（User Guide）](https://scikit-learn.org/stable/user_guide.html): référence pratique à la mise en œuvre de l'apprentissage automatique en Python

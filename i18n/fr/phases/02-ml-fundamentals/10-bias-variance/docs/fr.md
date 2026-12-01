@@ -1,117 +1,118 @@
-# Commerce des variantes partielles
+# 偏差与方差的权衡 (Pécifications de différences de différence)
 
-> Chaque erreur de modèle provient d'une des trois sources: biais, variance ou bruit.
+> Les erreurs de modèle proviennent de trois sources: préférence, différence de couche ou bruit.
 
 **Type:** Learn
 **Language:**Python
-**Prerequisites:** Phase 2, Lessons 01-09 (ML basics, regression, classification, evaluation)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 2 第 01–09 课（机器学习基础、回归、分类、评估）
+**Time:** ~75 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Dériver la décomposition des variantes de biais de l'erreur de prédiction prévue et expliquer le rôle du bruit irréductible
-- Diagnostication de la présence de biais ou de variance élevés dans un modèle en utilisant des modèles d'erreur de formation et de test
-- Expliquer comment les techniques de régularisation (L1, L2, abandon, arrêt précoce) traitent de biais pour la variance
-- Implementer des expériences qui visualisent le compromis de biais-variance entre les modèles de plus en plus complexes
+- 推导期望预测 différence de différence de différence de différence de différence de différence de différence de différence, expliquer l'effet du bruit incontournable
+- Selon le modèle d'erreur de formation et de test, le modèle de diagnostic est de grande ou grande différence.
+- 解释正则化技术(L1、L2、随机失活、早停) Comment utiliser le décalage de décalage
+- ¢ réaliser des expériences, une complexité visuelle progressivement accrue ¢ équilibre des différences entre les modèles
 
-## Le problème
+## 问题(Le problème)
 
-Vous avez formé un modèle, il y a une erreur dans les données des tests.
+Vous avez entraîné un modèle, il y a une erreur dans les données de test.
 
-Si votre modèle est trop simple (régrésion linéaire sur un ensemble de données courbes), il manquera constamment le vrai modèle. C'est un biais. Si votre modèle est trop complexe (polynôme de degré 20 sur 15 points de données), il s'adaptera parfaitement aux données de formation mais donnera des prédictions très différentes sur les nouvelles données. C'est la variance.
+Lorsque le modèle est trop simple, par exemple, pour une utilisation de données de courbe, il faut continuer à s'y tromper, c'est le décalage. Le modèle est trop complexe, par exemple, pour 15 points adaptés à 20 multiples types de données, il est parfaitement adapté à la formation, mais les nouvelles données donnent une prédiction de changements importants, c'est le décalage.
 
-Vous ne pouvez pas minimiser les deux en même temps pour une capacité de modèle fixe. Poussez le biais vers le bas et la variance monte. Poussez la variance vers le bas et le biais monte. Comprendre ce compromis est la compétence diagnostique la plus utile dans l'apprentissage automatique. Il vous dit si vous devez rendre votre modèle plus complexe ou moins complexe, si vous devez obtenir plus de données ou améliorer les fonctionnalités, si vous devez réguler plus ou moins.
+ La capacité du modèle est fixe, on ne peut pas minimiser simultanément les deux.  Réduire les déviations, les déviations augmentent; Réduire les déviations, les déviations augmentent.  Comprendre ce poids est la compétence de diagnostic la plus utile dans l'apprentissage automatique: il vous dit qu'il faut augmenter ou diminuer la complexité du modèle, augmenter les données ou améliorer les caractéristiques, renforcer ou diminuer la normalité.
 
-## Le concept
+## 概念(Le concept)
 
-### Particuliers: erreur systématique
+### 偏差: système de erreur (Bias: erreur systématique)
 
-Si vous avez formé le même modèle sur plusieurs ensembles de formation différents tirés de la même distribution et avertis les prédictions, le biais est l'écart entre cette moyenne et la vérité.
+偏差(Bias) Mesure le modèle moyen prédiction et la valeur réelle 差多远── de la même distribution tirer de nombreux ensembles d'entraînement différents, entraîner le même modèle, recontrer la moyenne prédiction, le偏差 est la différence entre la valeur moyenne et la valeur réelle──
 
-Un biais élevé signifie que le modèle est trop rigide pour capturer le modèle réel. Une ligne droite adaptée à une parabole va toujours manquer la courbe, peu importe la quantité de données que vous lui donnez.
-
-```
-High bias (underfitting):
-  Model always predicts roughly the same wrong thing.
-  Training error: HIGH
-  Test error: HIGH
-  Gap between them: SMALL
-```
-
-### Variance: sensibilité aux données de formation
-
-La variance mesure la quantité de changement que vos prédictions apportent lorsque vous vous entraînez sur différents sous-ensembles de données.
-
-Une variance élevée signifie que le modèle est adapté au bruit dans les données de formation, pas le signal sous-jacent. Un polynôme de degré 20 traversera chaque point de formation mais oscillera de façon sauvage entre eux.
+Le décalage élevé signifie que le modèle est trop dur, incapable de capturer le vrai modèle.
 
 ```
-High variance (overfitting):
-  Model fits training data perfectly but fails on new data.
-  Training error: LOW
-  Test error: HIGH
-  Gap between them: LARGE
+高偏差（欠拟合）：
+  模型总是给出大致相同的错误预测。
+  训练误差：高
+  测试误差：高
+  两者差距：小
+```
+
+### 方差: sensibilité aux données de formation
+
+方差(variance) Mesurer la différence de taille des données dans différents ensembles de formation, la différence de taille des données est élevée.
+
+Le différence de haute fréquence signifie que le modèle est adapté au bruit des données de formation, et non au signal de base.
+
+```
+高方差（过拟合）：
+  模型完美拟合训练数据，却无法适用于新数据。
+  训练误差：低
+  测试误差：高
+  两者差距：大
 ```
 
 ### La décomposition
 
-Pour n'importe quel point x, l'erreur de prédiction attendue sous perte carrée se décompose exactement:
+Pour tout point$x$, l'attente de prévision de l'erreur sous perte carrée peut être décomposée en:
 
+```math
+\begin{aligned}
+& \text{Expected Error} = \text{Bias}^2 + \text{Variance} + \text{Irreducible Noise} \\[6pt]
+& \text{where:} \\
+& \quad \text{Bias}^2 = (\mathbb{E}[\hat{f}(x)] - f(x))^2 \\
+& \quad \text{Variance} = \mathbb{E}[(\hat{f}(x) - \mathbb{E}[\hat{f}(x)])^2] \\
+& \quad \text{Noise} = \mathbb{E}[(y - f(x))^2] \quad (\sigma^2)
+\end{aligned}
 ```
-Expected Error = Bias^2 + Variance + Irreducible Noise
 
-where:
-  Bias^2   = (E[f_hat(x)] - f(x))^2
-  Variance = E[(f_hat(x) - E[f_hat(x)])^2]
-  Noise    = E[(y - f(x))^2]             (sigma^2)
-```
+- $f(x)$est une vraie fonction
+- $\hat{f}(x)$est un modèle pré测
+- $\mathbb{E}[\ldots]$Il est à la recherche de différentes formations
+- $y$Oui, c'est vrai, c'est vrai.
 
-- `f(x)`est la vraie fonction
-- `f_hat(x)`est la prédiction de votre modèle
-- `E[...]`est l'attente sur les différents ensembles de formation
-- `y`est l'étiquette observée (vraie fonction plus bruit)
+Le bruit est impossible à régler.$\sigma^2$Ta mission est de$\text{bias}^2$Avec la variance  trouvé un équilibre adapté 
 
-Le terme bruit est irréductible. Aucun modèle ne peut faire mieux que sigma^2 sur les données bruyantes.
-
-### Complicité du modèle par rapport à l'erreur
+### 模型复杂度与误差 (complexité du modèle par rapport à l'erreur)
 
 ```mermaid
 graph LR
-    A[Simple Model] -->|increase complexity| B[Sweet Spot]
-    B -->|increase complexity| C[Complex Model]
+    A[简单模型] -->|增加复杂度| B[最佳平衡点]
+    B -->|增加复杂度| C[复杂模型]
 
     style A fill:#f9f,stroke:#333
     style B fill:#9f9,stroke:#333
     style C fill:#f99,stroke:#333
 ```
 
-La courbe classique en forme de U:
+经典的 U 形曲线:
 
-| Complexity | Bias | Variance | Total Error |
+| 复杂度 | 偏差 | 方差 | 总误差 |
 |-----------|------|----------|-------------|
-| Too low | HIGH | LOW | HIGH (underfitting) |
-| Just right | MODERATE | MODERATE | LOWEST |
-| Too high | LOW | HIGH | HIGH (overfitting) |
+| 过低 | 高 | 低 | 高，欠拟合 |
+| 合适 | 中等 | 中等 | 最低 |
+| 过高 | 低 | 高 | 高，过拟合 |
 
-### La régulation comme contrôle des variantes partielles
+### Utilisation de la régulation comme contrôle des variations biaisées)
 
-La régulation augmente délibérément le biais pour réduire la variance.
+Il est prévu d'augmenter les préjugés pour réduire les préjugés, de façon à ce qu'il soit impossible de poursuivre le bruit.
 
-- **L2 (Ridge):**Réduit tous les poids vers zéro, conserve toutes les caractéristiques mais réduit leur influence.
-- **L1 (Lasso):**Pousse certains poids exactement à zéro.
-- **Dropout:**Il désactive les neurones au hasard pendant l'entraînement.
-- **Early stopping:**Arrête de former avant que le modèle ne s'adapte pleinement aux données de formation.
+- **L2（岭回归，Ridge）：**Récupérer la propriété, conserver toutes ses caractéristiques mais diminuer son impact.
+- **L1（Lasso）：**Pour ce qui est de la sélection des caractéristiques, il faut mettre en place une sélection des caractéristiques.
+- **随机失活（Dropout）：**                                                                                                                                                                                                                                                              
+- **早停（Early Stopping）：**Dans le modèle pleinement adapté entraînement données
 
-La force de régulation (lambda, taux de décrochage, nombre d'époques) contrôle directement où vous vous asseyez sur la courbe de biais-variance.
+L'équilibre est de plus en plus élevé, plus élevé, plus bas.
 
-### La double descendance: la perspective moderne
+### 双下降:现代视角 (double descente: la perspective moderne)
 
-La théorie classique dit: après le point doux, plus de complexité fait toujours mal. Mais les recherches depuis 2019 ont montré quelque chose d'inattendu. Si vous continuez à augmenter la capacité du modèle bien au-delà du seuil d'interpolation (où le modèle a suffisamment de paramètres pour s'adapter parfaitement aux données de formation), l'erreur de test peut diminuer à nouveau.
+La théorie classique pense que: après avoir dépassé le meilleur équilibre, la complexité augmente généralement nocive. Mais des études réalisées depuis 2019 ont constaté un phénomène inattendu: si la capacité du modèle continue d'augmenter, le seuil d'interpolation, c'est-à-dire que le paramètre est suffisant pour une position parfaitement adaptée aux données de formation), peut à nouveau diminuer.
 
 ```mermaid
 graph LR
-    A[Underfit Zone] --> B[Classical Sweet Spot]
-    B --> C[Interpolation Threshold]
-    C --> D[Double Descent - Error Drops Again]
+    A[欠拟合区域] --> B[经典最佳平衡点]
+    B --> C[插值阈值]
+    C --> D[双下降：误差再次下降]
 
     style A fill:#fdd,stroke:#333
     style B fill:#dfd,stroke:#333
@@ -119,152 +120,152 @@ graph LR
     style D fill:#dfd,stroke:#333
 ```
 
-Ce phénomène de "double descente" explique pourquoi les réseaux neuronaux massiquement surparamétrisés (avec beaucoup plus de paramètres que les exemples de formation) se généralisent encore bien.
+Ce phénomène explique pourquoi le réseau neural, qui est surparametrisé, est encore bien généralisé.
 
-Observations clés sur la double descente:
-- Il se produit dans les modèles linéaires, les arbres de décision et les réseaux neuronaux
-- Plus de données peuvent en fait nuire dans la région d'interpolation (double descente par échantillonnage)
-- Plus d'époques d'entraînement peuvent également le causer (double descente selon l'époque)
-- La régulation élimine le pic mais ne l'élimine pas.
+关于双下降的关键观察:
+- Les modèles en ligne, les arbres de décision et les réseaux neuronaux se produisent tous
+- 插值区域中,更多数据反而可能有害,即样本维度双下降(Sample-wise Double Descent)
+- 更多训练轮次也可能引发,即轮次维度双下降(Département double selon l'époque)
+- Il est normal de l'éliminer.
 
-Pourquoi cela arrive- t- il ? Au seuil d'interpolation, le modèle a une capacité suffisante pour s'adapter à tous les points de formation. Il est forcé dans une solution très spécifique qui traverse chaque point, et de petites perturbations dans les données provoquent de grands changements dans la couture. C'est là que la variance atteint son apogée. Au-delà du seuil, le modèle dispose de nombreuses solutions possibles qui correspondent parfaitement aux données. L'algorithme d'apprentissage (par exemple, la descente de gradient avec régularisation implicite) a tendance à choisir le plus simple parmi eux. Ce biais implicite vers des solutions simples est la raison pour laquelle les modèles surparamétrisés se généralisent.
+Pourquoi ? En cas de valeur de plongée, la capacité du modèle est suffisamment bonne pour s'adapter à tous les points de formation, on est obligé de choisir une solution spécifique à chaque point. Les petits troubles de données provoquent une modification significative de l'adaptation, la différence entre les deux atteignant la valeur maximale. Après la survalorisation, le modèle a de nombreuses solutions adaptées à la perfection.
 
-| Regime | Parameters vs Samples | Behavior |
+| 区域 | 参数数与样本数 | 行为 |
 |--------|----------------------|----------|
-| Underparameterized | p << n | Classical tradeoff applies |
-| Interpolation threshold | p ~ n | Variance peaks, test error spikes |
-| Overparameterized | p >> n | Implicit regularization kicks in, test error drops |
+| 欠参数化（Underparameterized） | $p \ll n$ | 经典权衡适用 |
+| 插值阈值 | $p \sim n$ | 方差达峰，测试误差突增 |
+| 过参数化（Overparameterized） | $p \gg n$ | 隐式正则化起作用，测试误差下降 |
 
-Pour des raisons pratiques: si vous utilisez des réseaux neuraux ou de grands ensembles d'arbres, ne vous arrêtez pas au seuil d'interpolation. Soyez bien en dessous de celui-ci (avec une régularisation explicite) ou bien en dépassez-le.
+En pratique, en utilisant des réseaux de neurones ou des grands arbres, ne vous arrêtez pas à insérer des valeurs ¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬
 
-### Comment diagnostiquer votre modèle
+### 诊断模型(Diagnosticant votre modèle)
 
 ```mermaid
 flowchart TD
-    A[Compare train error vs test error] --> B{Large gap?}
-    B -->|Yes| C[High variance - overfitting]
-    B -->|No| D{Both errors high?}
-    D -->|Yes| E[High bias - underfitting]
-    D -->|No| F[Good fit]
+    A[比较训练误差与测试误差] --> B{差距大？}
+    B -->|是| C[高方差：过拟合]
+    B -->|否| D{两个误差都高？}
+    D -->|是| E[高偏差：欠拟合]
+    D -->|否| F[拟合良好]
 
-    C --> G[More data / Regularize / Simpler model]
-    E --> H[More features / Complex model / Less regularization]
-    F --> I[Deploy]
+    C --> G[更多数据 / 正则化 / 更简单模型]
+    E --> H[更多特征 / 复杂模型 / 减弱正则化]
+    F --> I[部署]
 ```
 
-| Symptom | Diagnosis | Fix |
+| 症状 | 诊断 | 修复 |
 |---------|-----------|-----|
-| High train error, high test error | Bias | More features, complex model, less regularization |
-| Low train error, high test error | Variance | More data, regularization, simpler model, dropout |
-| Low train error, low test error | Good fit | Ship it |
-| Train error decreasing, test error increasing | Overfitting in progress | Early stopping |
+| 训练误差高，测试误差高 | 偏差 | 更多特征、复杂模型、减弱正则化 |
+| 训练误差低，测试误差高 | 方差 | 更多数据、正则化、更简单模型、随机失活 |
+| 训练误差低，测试误差低 | 拟合良好 | 交付 |
+| 训练误差下降，测试误差上升 | 正在过拟合 | 早停 |
 
-### Des stratégies pratiques
+### 实用策略(Strategie pratique)
 
-**When bias is the problem:**
-- Ajouter des caractéristiques polynomielles ou d'interaction
-- Utilisez un modèle plus flexible (ensemble d'arbres au lieu de linéaire)
-- Réduire la force de régularisation
-- Trains plus longs (si ils ne convergent pas encore)
+**问题是偏差时：**
+- 添加多项式或交互特征
+- Utiliser des modèles plus flexibles, tels que des modèles de ligne alternatifs avec des arbres intégrés
+-  Réduction de la force normale
+- 尚未收时延长训练
 
-**When variance is the problem:**
-- Obtenez plus de données sur la formation
-- Utilisation de la sachetation (forêts aléatoires)
-- Augmentation de la régularisation (lambda plus élevé, plus de dérapages)
-- Sélection des fonctionnalités (supprimer les fonctionnalités bruyantes)
-- Utilisez la validation croisée pour la détecter précocement
+**问题是方差时：**
+- obtenir plus de données de formation
+- Utilisation de la collecte de sacs, comme le "随机森林"
+- 增强正则化, améliorer lambda 增加随时失活
+- Caractéristiques de sélection, déménagement de la fréquence de bruit
+- Utiliser le test de détection rapide
 
-### Métodes d'assemblage et réduction des variations
+### 集成方法与方差降低 (Métodes d'assemblage et réduction des variantes)
 
-Les méthodes d'assemblage sont l'outil le plus pratique pour combattre les variantes.
+Les méthodes d'assemblage sont les outils les plus pratiques pour lutter contre les différences.
 
-**Bagging (Bootstrap Aggregating)**Les modèles de formation sont les plus variés, mais les modèles de formation sont les plus variés.
+**自助聚合（Bootstrap Aggregating，Bagging）**Dans les différents modèles de formation, les modèles sont formés à plusieurs échantillons, les prévisions sont faites en moyenne.
 
-Pourquoi cela fonctionne-t-il mathématiquement: si vous faites en moyenne N prédictions indépendantes, chacune avec une variance sigma^2, la variance de la moyenne est sigma^2 / N. Les modèles ne sont pas vraiment indépendants (ils voient tous des données similaires), donc la réduction est inférieure à 1/N, mais elle est toujours substantielle.
+La raison de la mathématique est:$N$个方差均为 $\sigma^2$La moyenne des prévisions est de la valeur moyenne.$\sigma^2 / N$ Les modèles ne sont pas vraiment indépendants, car ils sont vus par des données similaires, de sorte que la diminution ne se situe pas dans des conditions indépendantes $1/N$C'est un peu trop petit, mais c'est encore très important.
 
-**Boosting**Le booster peut surpasser si vous ajoutez trop de modèles, vous devez donc arrêter ou régulariser tôt.
+**提升（Boosting）**通过顺序构建模型降低偏差, chaque nouveau modèle se préoccupe des erreurs de l'intégration actuelle. 梯度提升 (gradient boosting) et AdaBoost sont les principaux exemples.
 
-| Method | Primary Effect | Bias Change | Variance Change |
+| 方法 | 主要效果 | 偏差变化 | 方差变化 |
 |--------|---------------|-------------|-----------------|
-| Bagging | Reduces variance | No change | Decreases |
-| Boosting | Reduces bias | Decreases | Can increase |
-| Stacking | Reduces both | Depends on meta-learner | Depends on base models |
-| Dropout | Implicit bagging | Slight increase | Decreases |
+| 自助聚合（Bagging） | 降低方差 | 不变 | 降低 |
+| 提升（Boosting） | 降低偏差 | 降低 | 可能增加 |
+| 堆叠（Stacking） | 二者都降低 | 取决于元学习器 | 取决于基模型 |
+| 随机失活（Dropout） | 隐式自助聚合 | 略增 | 降低 |
 
-**Practical rule:**Si votre modèle de base a une grande variance (arbres profonds, polynômes de haut degré), utilisez le sachetage.
+**实用规则：**基模型差高时,如深树、高次多项式,用自助聚合;基模型差高时,如浅树、简单线性模型,用提升──
 
-### Curves d'apprentissage
+### 學习曲线(Curves d'apprentissage)
 
-Les courbes d'apprentissage tracent l'erreur de formation et de validation en fonction de la taille du jeu d'entraînement. Ce sont les outils de diagnostic les plus pratiques que vous avez. Contrairement à une comparaison de train/test unique, les courbes d'apprentissage vous montrent la trajectoire de votre modèle et vous disent si plus de données vous aideront.
+Apprendre à dessiner des courbes de formation, à vérifier les erreurs avec les changements de taille du groupe de formation, est l'outil de diagnostic le plus pratique.
 
 ```mermaid
 flowchart TD
-    subgraph HB["High Bias Learning Curve"]
+    subgraph HB["高偏差学习曲线"]
         direction LR
-        HB1["Small N: both errors high"]
-        HB2["Large N: both errors converge to HIGH error"]
+        HB1["N 小：两个误差都高"]
+        HB2["N 大：两个误差都收敛到高值"]
         HB1 --> HB2
     end
 
-    subgraph HV["High Variance Learning Curve"]
+    subgraph HV["高方差学习曲线"]
         direction LR
-        HV1["Small N: train low, test high (big gap)"]
-        HV2["Large N: gap shrinks but slowly"]
+        HV1["N 小：训练低、测试高，差距大"]
+        HV2["N 大：差距缩小，但缓慢"]
         HV1 --> HV2
     end
 
-    subgraph GF["Good Fit Learning Curve"]
+    subgraph GF["良好拟合学习曲线"]
         direction LR
-        GF1["Small N: some gap"]
-        GF2["Large N: both converge to LOW error"]
+        GF1["N 小：有一定差距"]
+        GF2["N 大：两个误差都收敛到低值"]
         GF1 --> GF2
     end
 ```
 
-Comment les lire ?
+Comment expliquer:
 
-| Scenario | Training Error | Validation Error | Gap | What It Means | What to Do |
+| 场景 | 训练误差 | 验证误差 | 差距 | 含义 | 行动 |
 |----------|---------------|-----------------|-----|---------------|------------|
-| High bias | High | High | Small | Model cannot capture the pattern | More features, complex model, less regularization |
-| High variance | Low | High | Large | Model memorizes training data | More data, regularization, simpler model |
-| Good fit | Moderate | Moderate | Small | Model generalizes well | Ship it |
-| High variance, improving | Low | Decreasing with more data | Shrinking | Variance problem that data can fix | Collect more data |
-| High bias, flat | High | High and flat | Small and flat | More data will NOT help | Change model architecture |
+| 高偏差 | 高 | 高 | 小 | 模型无法捕捉模式 | 更多特征、复杂模型、减弱正则化 |
+| 高方差 | 低 | 高 | 大 | 模型记住训练数据 | 更多数据、正则化、更简单模型 |
+| 拟合良好 | 中等 | 中等 | 小 | 泛化良好 | 交付 |
+| 高方差，正在改善 | 低 | 随数据增加而降低 | 缩小 | 数据能解决的方差问题 | 收集更多数据 |
+| 高偏差，曲线平坦 | 高 | 高且平坦 | 小且不变 | 更多数据无助 | 改变模型架构 |
 
-L'idée essentielle: si les deux courbes se sont plaquées et que l'écart est petit mais que les deux erreurs sont élevées, plus de données sont inutiles. Vous avez besoin d'un meilleur modèle. Si l'écart est grand et qu'il diminue toujours, plus de données vous aideront.
+Le point clé est que les deux courbes sont déjà platégalisées, les différences sont petites mais les erreurs sont élevées, plus de données inutiles, besoin de meilleurs modèles.
 
-### Comment générer des courbes d'apprentissage
+### 如何生成学习曲线(Comment générer des courbes d'apprentissage)
 
-Il existe deux approches:
+Il y a deux façons:
 
-**Approach 1: Vary training set size, fixed model.**Gardez le modèle et les hyperparametres constants. Prenez des exercices sur des sous-ensembles de plus en plus grands des données de formation. Mesurez l'erreur de formation et l'erreur de validation à chaque taille.
+**方法 1：固定模型，改变训练集大小。**保持模型和超参数不变, entraînement sur un ensemble de formation de plus en plus grand, mesurez les erreurs de formation et d'évaluation de chaque taille.
 
-**Approach 2: Vary model complexity, fixed data.**La valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur est de la valeur de la valeur est de la valeur est de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur est de la valeur de la valeur de la valeur de la valeur est de la valeur est de la valeur de la valeur de la valeur de la valeur de la valeur est de la valeur de la valeur de la valeur est de la valeur de la valeur de la valeur de la valeur de la valeur de la valeur est de la valeur de la valeur de
+**方法 2：固定数据，改变模型复杂度。**保持数据不变, travers travers travers complexité paramètres, tels que plusieurs types de fréquences, arbres profondes, niveaux, mesurer les différences de complexité et les différences d'essai.
 
-Les deux approches se complètent. La première vous indique si plus de données vous aideront. La seconde vous indique si un modèle différent vous aidera.
+两种方法互补――第一种告诉你更多数据是否有用,第二种告诉你改变模型是否有用――决定下一步之前,应都运行一遍――
 
 ```mermaid
 flowchart TD
-    A[Model underperforming] --> B[Generate learning curve]
-    B --> C{Gap between train and val?}
-    C -->|Large gap, val still decreasing| D[More data will help]
-    C -->|Small gap, both high| E[More data will NOT help]
-    C -->|Large gap, val flat| F[Regularize or simplify]
-    E --> G[Generate validation curve]
-    G --> H[Try more complex model]
+    A[模型表现不佳] --> B[生成学习曲线]
+    B --> C{训练与验证的差距？}
+    C -->|差距大，验证误差仍下降| D[更多数据有帮助]
+    C -->|差距小，两者都高| E[更多数据无助]
+    C -->|差距大，验证曲线平坦| F[正则化或简化]
+    E --> G[生成验证曲线]
+    G --> H[尝试更复杂模型]
 ```
 
 ```figure
 bias-variance
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-Le code dans `code/bias_variance.py`Il fait l'expérience complète de décomposition des variantes de biais.
+`code/bias_variance.py`运行完整的偏差差差差分解实验── 下面逐步说明方法──
 
-### Étape 1: Générer des données synthétiques à partir d'une fonction connue
+### 第 1 步: générer des données synthétiques à partir d'une fonction connue)
 
-On utilise`f(x) = sin(1.5x) + 0.5x`Connaître la vraie fonction nous permet de calculer le biais et la variance exacts.
+Utilisation `f(x) = sin(1.5x) + 0.5x`Après une fonction réelle connue, on peut calculer avec précision les différences de parité et de parité.
 
 ```python
 def true_function(x):
@@ -277,9 +278,9 @@ def generate_data(n_samples=30, noise_std=0.5, x_range=(-3, 3), seed=None):
     return x, y
 ```
 
-### Étape 2: Prise d'échantillons à partir de la barre de démarrage et ajustement polynomial
+### 第 2 步: Self-assistance avec plusieurs projets de préparation (échantillonnage et montage polynomial de la bande de démarrage)
 
-Pour chaque degré polynomial, nous dessinons de nombreux ensembles de formation de démarrage, correspondons au polynôme et enregistrons des prédictions sur une grille de test fixe. Cela nous donne une distribution des prédictions à chaque point de test.
+Pour chaque séquence de plusieurs tests, on extrait plusieurs ensembles d'entraînement autonomes, on s'adapte à plusieurs tests, on enregistre les prévisions sur le net de tests fixes, et on obtient ainsi la distribution des prévisions de chaque test.
 
 ```python
 def fit_polynomial(x_train, y_train, degree, lam=0.0):
@@ -293,11 +294,11 @@ def fit_polynomial(x_train, y_train, degree, lam=0.0):
     return w
 ```
 
-Nous avons mis 200 échantillons différents de démarrage. Chaque échantillon de démarrage est tiré de la même distribution sous-jacente mais contient des points différents.
+Il est adapté à 200 échantillons différents d'autonomie. Chaque échantillon provient de la même distribution de base, mais contient des points différents.
 
-### Étape 3: calcul des biais^2, décomposition des variantes
+### 第 3 步: calcul du particule squares et du particule décomposition
 
-Avec 200 ensembles de prédictions à chaque point de test, nous pouvons calculer la décomposition directement à partir de la définition:
+Chaque test a 200 groupes de prédictions, qui peuvent être directement définies en calcul:
 
 ```python
 mean_pred = predictions.mean(axis=0)
@@ -306,14 +307,14 @@ variance = np.mean(predictions.var(axis=0))
 total_error = np.mean(np.mean((predictions - y_true) ** 2, axis=1))
 ```
 
-- `mean_pred`est E[f_hat(x)] estimé à partir d'échantillons de démarrage
-- `bias_sq`est l'écart carré entre la prédiction moyenne et la vérité
-- `variance`est la propagation moyenne des prédictions sur les échantillons de démarrage
-- `total_error`doit être approximativement égale à la particule^2 + variance + bruit
+- `mean_pred`Il s'agit d'une estimation de l'autodéfense.$\mathbb{E}[\hat{f}(x)]$
+- `bias_sq`est le carré de la différence moyenne prévue par rapport à la valeur réelle
+- `variance`est la valeur moyenne du degré de dispersion
+- `total_error`应近似等于 $\text{bias}^2 + \text{variance} + \text{noise}$
 
-### Étape 4: Curves d'apprentissage
+### 第 4 步: apprendre曲线 (Curves d'apprentissage)
 
-Les courbes d'apprentissage balayent la taille de l'ensemble d'entraînement tout en conservant la complexité du modèle fixe. Elles montrent si votre modèle est limité par les données ou la capacité.
+Apprendre à fixer la complexité du modèle, à suivre le train de taille, à démontrer le modèle sous réserve de données ou de capacités limitées.
 
 ```python
 def demo_learning_curves():
@@ -335,16 +336,16 @@ def demo_learning_curves():
         # Average over runs gives the learning curve point
 ```
 
-Pour un modèle à grande variance (grade 5 avec de petites données), vous voyez:
-- L'erreur de formation commence à bas et augmente à mesure que plus de données rendent la mémorisation plus difficile
-- L'erreur de test commence à être élevée et diminue à mesure que le modèle reçoit plus de signal
-- L'écart diminue avec plus de données
+Pour un modèle de différence de hauteur, par exemple 5 fois plus de données sur les données, on peut voir:
+- L'erreur de formation est faible, mais la mémoire devient difficile à retenir.
+- 测试差起初高, avec le modèle obtient plus de signaux et baisse
+- Les données augmentent lorsque la différence diminue
 
-Pour un modèle à forte partialité (grade 1), les deux erreurs convergent rapidement à la même valeur élevée et plus de données ne contribuent pas.
+Pour le modèle de différence de hauteur (environ 1 fois), les deux types d'erreurs sont rapidement atteints de la même hauteur, plus de données sont disponibles.
 
-### Étape 5: Effacer la régularisation
+### 第5 étape: traversé à la force de la régulation
 
-Le code comprend également `demo_regularization_sweep()`, qui fixe un polynôme de haut degré (grade 15) et balaie la résistance de régulation de Ridge de 0,001 à 100. Cela montre le compromis de biais-variance sous un angle différent: au lieu de varier la complexité du modèle, nous varions la résistance de contrainte.
+代码 également contenu `demo_regularization_sweep()`, fixée à l'aide de plusieurs éléments de la taille de la Ridge, la Ridge a une intensité normale de 0,001 à 100°C.
 
 ```python
 def demo_regularization_sweep():
@@ -355,15 +356,15 @@ def demo_regularization_sweep():
         print(f"alpha={alpha:.3f}  bias={r['bias_sq']:.4f}  var={r['variance']:.4f}")
 ```
 
-À l'alpha basse, le polynôme de degré 15 est presque sans contrainte. La variance domine parce que le modèle poursuit le bruit dans chaque échantillon de démarrage. À l'alpha élevé, la pénalité est si forte que le modèle devient effectivement une fonction quasi constante.
+Le modèle suit le bruit de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le volume de son propre modèle, le plus grand nombre de son propre modèle, le plus grand nombre de son ensemble, le plus grand nombre de son ensemble, le plus grand nombre de son ensemble, le plus grand nombre de ses composite, le plus grand, le plus grand, le plus grand, le plus grand, le plus grand, le plus grand, le plus grand, le plus grand, le plus grand, le plus grand, le plus grand, le plus grand, le plus grand, le plus grand, le plus grand, le plus grand, le plus grand, le plus grand, le plus grand, le plus grand, le plus grand, le plus grand, le plus grand, le plus grand, le plus grand, le plus grand, le plus grand, le plus.
 
-Il s'agit de la même courbe U à différents degrés polynomials, mais contrôlée par un bouton continu au lieu d'un bouton discret.
+Le nombre de fois de variation est le même que le nombre de fois de variation, mais la quantité de contrôle varie de la séparation à la continuité.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-sklearn fournit `learning_curve`et `validation_curve`pour automatiser ces diagnostics sans écrire des boucles de démarrage.
+magasin  fournir `learning_curve`et `validation_curve`Il n'est pas nécessaire de rédiger un cycle d'autodéfense pour effectuer ces diagnostics automatiquement.
 
-### Curve de validation: complexité du modèle de balayage
+### 验证曲线:遍历模型复杂度(Curve de validation: complexité du modèle de balayage)
 
 ```python
 from sklearn.model_selection import validation_curve
@@ -385,9 +386,9 @@ for d in degrees:
     val_scores_all.append(-val_scores.mean())
 ```
 
-Cela vous donne directement la courbe de compensation des biais-variants. Là où le score de validation est le pire par rapport au score de formation, la variance domine. Là où les deux sont mauvais, le biais domine.
+Ceci donne directement une courbe de poids de différence.
 
-### Curve d'apprentissage: taille de l'ensemble de formation
+### 學习曲线:遍历训练集大小(Curve d'apprentissage: taille de l'ensemble de formation)
 
 ```python
 from sklearn.model_selection import learning_curve
@@ -401,9 +402,9 @@ train_mse = -train_scores.mean(axis=1)
 val_mse = -val_scores.mean(axis=1)
 ```
 
-Le film`train_mse`et `val_mse`contre `train_sizes`La forme vous dit tout sur votre modèle.
+ dessin `train_mse`- Je suis là.`val_mse`Avec`train_sizes` la courbe de changement, sa forme révélant la situation du modèle
 
-### Validation croisée avec analyse de régulation
+### 结合正则化遍历的交叉验证(Validation croisée avec régulation de l'analyse)
 
 ```python
 from sklearn.model_selection import cross_val_score
@@ -415,53 +416,53 @@ for alpha in alphas:
     print(f"alpha={alpha:>7.3f}  MSE={-scores.mean():.4f} +/- {scores.std():.4f}")
 ```
 
-Cela passe par la force de régularisation pour une complexité de modèle fixe. Vous verrez le même compromis de biais-variance: faible alpha signifie haute variance, haute alpha signifie haut biais.
+Le modèle fixe est la complexité, la force normale et la complexité. Vous verrez le même effet de différence: alpha 低 signifie "high", alpha high signifie "high".
 
-### Le travail complet sur le diagnostic
+### 综合应用:完整诊断工作流(Mettre tout ensemble: un flux de travail de diagnostic complet)
 
-En pratique, vous effectuez ces diagnostics dans la séquence:
+实践中, selon les modalités suivantes:
 
-1. Prenez votre modèle, comptez votre train et testez l'erreur.
-2. Si les deux sont élevés, vous avez un problème de biais.
-3. Si le train est bas mais que le test est élevé: vous avez un problème de variance. Générez une courbe d'apprentissage pour voir si plus de données vous aideront.
-4. Générez une courbe de validation en balayant votre paramètre de complexité principal.
-5. Si le décalage est encore important, vous avez besoin de plus de données ou de régularisation.
-6. Essayez Ridge/Lasso avec différentes valeurs alpha en utilisant `cross_val_score`Choisissez l'alpha où l'erreur de validation croisée est la plus faible.
+1. 訓練模型,計算訓練誤差和測試誤差──
+2. Il y a un problème de différence, saute à la 4e étape.
+3. 训练低、测试高: il existe des différences de difficulté.
+4.  traverser les principales complexités des paramètres générateurs de la courbe de vérification, trouver le meilleur équilibre
+5. Dans ce cas, il faut plus de données ou de correction.
+6. Utilisation `cross_val_score`尝试不同 alpha 的 Ridge/Lasso,选择交叉验证误差最低的 alpha──
 
-Cela prend 10-15 minutes de calcul pour la plupart des ensembles de données tabulaires et économise des heures de devinettes.
+Pour la plupart des données de la table, cela prend 10 à 15 minutes de calcul, mais peut être économisé quelques heures de devinettes.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon donne: `outputs/prompt-model-diagnostics.md`
+Le programme de formation`outputs/prompt-model-diagnostics.md`
 
-## Exercices
+## 练习(Les exercices)
 
-1. Exécutez la décomposition avec `noise_std=0`(sans bruit). Que se passe-t-il avec le terme d'erreur irréductible? La complexité optimale change-t-elle?
+1. - Je veux le faire .`noise_std=0`(sans bruit) ¿运行分解──不可约误差项会怎么样?
 
-2. Augmenter la taille du jeu d'entraînement de 30 à 300. Comment cela affecte-t-il la composante de variance?
+2. Le nombre de séances d'entraînement augmentera de 30 à 300.
 
-3. Ajouter la régulation L2 (régrésion de Ridge) à l'expérience. Pour un polynôme à degré élevé fixe (grade 15), balayer lambda de 0 à 100.
+3. Dans l'expérimentation, rejoindre L2 正则化 (→ Retour) ・・・ Fixée (→ 15 fois),$\text{bias}^2$和 variance avec la variation de la ligne de l'image.
 
-4. Modifier la vraie fonction d' un polynôme à `sin(x)`Comment la décomposition des variantes de biais change-t-il ?
+4. Pour modifier la vraie fonction de plusieurs éléments en `sin(x)`◊ Le décalage/découplement des différences est-il modifié?
 
-5. Implémenter un simple emballage d'agrégation de la bande de démarrage: entraîner 10 modèles sur des échantillons de bande de démarrage et des prédictions moyennes.
+5. Réalisation d'un simple emballage auto-assisté: entraînement sur un échantillon auto-assisté 10 modèles et prévision moyenne, démontrant comment il réduit la différence de façade et ne augmente pas considérablement la différence de façade.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Bias | "The model is too simple" | Systematic error from wrong assumptions. The gap between the average model prediction and truth. |
-| Variance | "The model is overfitting" | Error from sensitivity to training data. How much predictions change across different training sets. |
-| Irreducible error | "Noise in the data" | Error from randomness in the true data-generating process. No model can eliminate it. |
-| Underfitting | "Not learning enough" | Model has high bias. It misses the real pattern even on training data. |
-| Overfitting | "Memorizing the data" | Model has high variance. It fits noise in training data that does not generalize. |
-| Regularization | "Constraining the model" | Adding a penalty to reduce model complexity, trading bias for lower variance. |
-| Double descent | "More parameters can help" | Test error decreases again when model capacity far exceeds the interpolation threshold. |
-| Model complexity | "How flexible the model is" | The capacity of a model to fit arbitrary patterns. Controlled by architecture, features, or regularization. |
+| 偏差（Bias） | “模型太简单” | 错误假设产生的系统性误差，即模型平均预测与真值之差。 |
+| 方差（Variance） | “模型过拟合” | 对训练数据敏感而产生的误差，即不同训练集之间预测的变化程度。 |
+| 不可约误差（Irreducible Error） | “数据中的噪声” | 真实数据生成过程的随机性所带来的误差，任何模型都无法消除。 |
+| 欠拟合（Underfitting） | “学得不够” | 模型偏差高，甚至在训练数据上也错过真实模式。 |
+| 过拟合（Overfitting） | “记住数据” | 模型方差高，拟合训练数据中不能泛化的噪声。 |
+| 正则化（Regularization） | “约束模型” | 加入惩罚降低模型复杂度，用增加偏差换取降低方差。 |
+| 双下降（Double Descent） | “更多参数可能有用” | 模型容量远超插值阈值后，测试误差再次下降。 |
+| 模型复杂度（Model Complexity） | “模型有多灵活” | 模型拟合任意模式的容量，由架构、特征或正则化控制。 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [Hastie, Tibshirani, Friedman: Elements of Statistical Learning, Ch. 7](https://hastie.su.domains/ElemStatLearn/)-- le traitement définitif de la décomposition des variantes de biais
-- [Belkin et al., Reconciling modern machine learning practice and the bias-variance trade-off (2019)](https://arxiv.org/abs/1812.11118)- le papier à double descente
-- [Nakkiran et al., Deep Double Descent (2019)](https://arxiv.org/abs/1912.02292)-- doubles descentes selon l'époque et l'échantillon
-- [Scott Fortmann-Roe: Understanding the Bias-Variance Tradeoff](http://scott.fortmann-roe.com/docs/BiasVariance.html)- une explication visuelle claire
+- [Hastie、Tibshirani、Friedman：统计学习基础（Elements of Statistical Learning）第 7 章](https://hastie.su.domains/ElemStatLearn/): différence 方差分解的权威论述
+- [Belkin 等：调和现代机器学习实践与偏差–方差权衡（Reconciling modern machine learning practice and the bias-variance trade-off，2019）](https://arxiv.org/abs/1812.11118): Deuxième partie
+- [Nakkiran 等：深度双下降（Deep Double Descent，2019）](https://arxiv.org/abs/1912.02292): la taille et le modèle de la taille double baisse
+- [Scott Fortmann-Roe：理解偏差–方差权衡（Understanding the Bias-Variance Tradeoff）](http://scott.fortmann-roe.com/docs/BiasVariance.html): explication de la réalité

@@ -1,53 +1,53 @@
-# Les pipelines ML
+# 机器学习流水线(ML Pipelines)
 
-> Un modèle n'est pas un produit, mais un pipeline, c'est tout, des données brutes aux prédictions déployées, et chaque étape doit être reproduisable.
+> Le modèle n'est pas un produit, le flux d'eau est le seul. Le flux d'eau couvre tout, de la base de données à la prédiction de déploiement, chaque étape doit être réalisable.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 2, Lesson 12 (Hyperparameter Tuning)
-**Time:** ~120 minutes
+**Prerequisites:** 第 2 阶段，第 12 课：超参数调优（Hyperparameter Tuning）
+**Time:** 约 120 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Construire un pipeline ML à partir de zéro qui relie imputation, mise à l'échelle, codage et formation de modèle en un seul objet reproduisable
-- Identifier les scénarios de fuite de données et expliquer comment les pipelines les empêchent en installant des transformateurs uniquement sur des données de formation
-- Construire un colonne-transformateur qui applique différents préprocessements aux caractéristiques numériques et catégoriques
-- Implementer la sérialisation des pipelines et démontrer que la même pipeline montée produit des résultats identiques en formation et en production
+- De la conception de machines à apprendre à partir de zéro (ML Pipeline), le remplissage, l'agrandissement, le codage et le modèle de formation seront liés en un seul objet reproduisable
+- Identifier les scénarios de fuite de données, expliquer comment les flux d'eau passent uniquement sur des transformateurs adaptés à l'entraînement des données pour prévenir la fuite
+- Construire une colonneTransformer, fonctionnalité numérique et fonctionnalité de catégorie
+- ¢ réaliser la séquencation des flux d'eau, prouvant que le même flux d'eau adapté produit les mêmes résultats dans l'environnement de formation et de production
 
-## Le problème
+## 问题(Le problème)
 
-Vous avez un bloc-notes qui charge des données, remplit les valeurs manquantes avec la médiane, mesure les caractéristiques, entraîne un modèle et imprime la précision.
+Vous avez un journal, il charge des données, utilise des nombres moyens pour remplir la valeur manquante, réduire les caractéristiques, imprimer le modèle et le taux de précision.
 
-Un mois plus tard, quelqu'un a refait le modèle et a obtenu des résultats différents. La médiane a été calculée sur l'ensemble complet des données, y compris les données d'essai (fuite de données). Les paramètres d'échelle n'ont pas été enregistrés, donc l'inférence utilise des statistiques différentes. Le code technique de fonctionnalités a été copié-coller entre la formation et le service, et les copies divergèrent. Une colonne catégorique a acquis une nouvelle valeur de production que l'encodeur n'a jamais vue.
+Un mois plus tard, quelqu'un a re-entraîné le modèle, mais il a obtenu des résultats différents. Le nombre moyen est calculé avec un ensemble de données complet contenant des données de test, provoquant une fuite de données; les paramètres réduits ne sont pas conservés, la théorie utilisant des statistiques différentes; le code de caractères d'ingénierie est copié entre le code de formation et le code de service, puis deux copies sont apparues; les catégories de l'environnement de production sont apparues aussi de nouvelles valeurs que le codeur n'a jamais vues auparavant.
 
-Les systèmes de production de gaz à effet de serre sont les raisons les plus courantes pour lesquelles les systèmes de production de gaz à serre échouent.
+Ce ne sont pas des hypothèses, mais les causes les plus courantes du défaut de la production du système d'apprentissage automatique.
 
-## Le concept
+## 核心概念 (Le concept)
 
-### Ce qu'est un pipeline
+### Qu'est-ce qu'un pipeline ?
 
-Un pipeline est une séquence ordonnée de transformations de données suivie d'un modèle. Chaque étape prend la sortie de l'étape précédente comme entrée.
+Le flux d'eau est une série de transférences de données, la dernière à la suite du modèle.
 
 ```mermaid
 flowchart LR
-    A[Raw Data] --> B[Impute Missing Values]
-    B --> C[Scale Numeric Features]
-    C --> D[Encode Categoricals]
-    D --> E[Train Model]
-    E --> F[Prediction]
+    A[原始数据] --> B[填补缺失值]
+    B --> C[缩放数值特征]
+    C --> D[编码类别特征]
+    D --> E[训练模型]
+    E --> F[预测]
 ```
 
-Le pipeline garantit:
-- Les transformations ne sont montées que sur les données de formation (pas de fuites)
-- Les mêmes transformations sont appliquées au moment de l'inférence
-- L'ensemble de l'objet peut être sérialisé et déployé comme un seul artefact
-- La validation croisée s'applique au pipeline par pli, ce qui empêche une fuite subtile
+Le référencement:
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+- 推理时应用相同转换
+- L'ensemble des objets peut être classé en tant que déploiement de produits uniques
+- L'utilisation de l'eau de circulation en ligne à chaque détour empêche la fuite cachée
 
-### Leur présence dans les médias
+### Les données ont été divulguées par le tueur silencieux.
 
-Les fuites de données surviennent lorsque les informations provenant du jeu d'essais ou des données futures contaminent la formation.
+Les fuites de données sont des fuites d'information de données de test ou de données futures.
 
-**Leaky (wrong):**
+**存在泄漏的错误做法：**
 ```python
 X = df.drop("target", axis=1)
 y = df["target"]
@@ -59,9 +59,9 @@ X_train, X_test = X_scaled[:800], X_scaled[800:]
 y_train, y_test = y[:800], y[800:]
 ```
 
-Le scaler a vu les données de test. La moyenne et l'écart standard comprennent les échantillons de test.
+Les données de test, la valeur moyenne et la différence de référence contiennent des informations sur les échantillons de test, ce qui exagère l'estimation du taux d'exactitude.
 
-**Correct:**
+**正确做法：**
 ```python
 X_train, X_test = X[:800], X[800:]
 
@@ -70,11 +70,11 @@ X_train_scaled = scaler.fit_transform(X_train)
 X_test_scaled = scaler.transform(X_test)
 ```
 
-Avec un pipeline, vous n'avez pas besoin de penser à cela.
+Lorsque vous utilisez des lignes de courant, il n'est pas nécessaire de refaire attention à ce point, les lignes de courant seront traitées automatiquement.
 
-### L'équipement de transport
+### - Je suis en train de faire un tour.
 
-Les produits de sklearn `Pipeline`Les transformateurs de chaînes et un estimateur.`.fit()`- Je suis là .`.predict()`, et `.score()`qui appliquent toutes les étapes dans l'ordre.
+Les produits de la boutique`Pipeline`串联转换器 (Transformateurs) et estimateur (Estimateur), fourni selon l'ordre de l'application de l'ensemble des étapes `.fit()`- Je suis là.`.predict()`et `.score()`Il y a une autre.
 
 ```python
 from sklearn.pipeline import Pipeline
@@ -90,19 +90,19 @@ pipe.fit(X_train, y_train)
 predictions = pipe.predict(X_test)
 ```
 
-Quand vous appelez`pipe.fit(X_train, y_train)`- Le numéro de la liste:
-1. Les appels de l' échelle .`fit_transform`sur le train X
-2. Modèles d' appels `fit`sur le train X_scale
+调用 `pipe.fit(X_train, y_train)`时:
+1. 缩放器对 X_train 调用 `fit_transform`
+2. 模型对缩放后的X_train 调用 `fit`
 
-Quand vous appelez`pipe.predict(X_test)`- Le numéro de la liste:
-1. Les appels de l' échelle .`transform`(pas adapté) sur X_test
-2. Modèles d' appels `predict`sur le test X_test à l'échelle
+调用 `pipe.predict(X_test)`时:
+1. 缩放器对 X_test 调用 `transform`, et non pas adapté
+2. 模型对缩放后的X_test 调用 `predict`
 
-Le scaler ne voit jamais les données de test pendant l'assemblage.
+Le compteur n'a jamais vu de données de test pendant la préparation.
 
-### ColonneTransformateur: différents pipelines pour différentes colonnes
+### 列转换器:不同列使用不同流水线(ColumnTransformer: Différents pipelines pour différentes colonnes)
 
-Les vrais ensembles de données ont des colonnes numériques et catégoriques qui nécessitent un traitement préalable différent. `ColumnTransformer`Il s'occupe de ça.
+Le vrai ensemble de données contient des rangées de valeurs et de catégories qui doivent être traitées de manière préalable,`ColumnTransformer`Je peux traiter cette situation.
 
 ```python
 from sklearn.compose import ColumnTransformer
@@ -130,13 +130,13 @@ full_pipeline = Pipeline([
 ])
 ```
 
-Le `handle_unknown="ignore"`En effet, une nouvelle catégorie apparaît (une ville que le modèle n'a jamais vue), elle produit un vecteur zéro au lieu de s'écraser.
+UnHotEncoder 中的 `handle_unknown="ignore"`Il est essentiel pour l'environnement de production. Lorsqu'une nouvelle catégorie apparaît, par exemple dans une ville que le modèle n'a jamais vue, elle produit des émissions de zéro émetteur, et non des éruptions.
 
-### Suivi des expériences
+### 实验跟踪 (tracking de l'expérience)
 
-Un pipeline rend l'entraînement reproduisable, mais vous devez aussi suivre ce qui s'est passé dans les expériences: quels hyperparametres ont été utilisés, quelle version de l'ensemble de données, quelles étaient les métriques, quel code était en cours d'exécution.
+流水线让训练可复现, mais vous devez également suivre ce qui s'est passé lors des expériences: quels sont les superparamètres utilisés, quelle est la version du dataset, combien d'indicateurs sont utilisés, et quelle est la version du code qui fonctionne.
 
-**MLflow**est la solution open source la plus courante:
+**MLflow**C'est le plus courant des solutions ouvertes:
 
 ```python
 import mlflow
@@ -153,9 +153,9 @@ with mlflow.start_run():
     mlflow.sklearn.log_model(pipe, "model")
 ```
 
-Chaque course est enregistrée avec des paramètres, des mesures, des artefacts et le modèle complet.
+Chaque opération enregistre les paramètres, les indicateurs, les produits et le modèle complet. Vous pouvez comparer les opérations, répéter les expériences et déployer des versions de modèles.
 
-**Weights & Biases (wandb)**fournit la même fonctionnalité avec un tableau de bord hébergé:
+**Weights & Biases（wandb）**通过托管仪表板提供相同功能:
 
 ```python
 import wandb
@@ -169,19 +169,19 @@ accuracy = pipe.score(X_test, y_test)
 wandb.log({"accuracy": accuracy})
 ```
 
-### Modèle de version
+### 模型版本管理(Model Versioning)
 
-Après avoir suivi les expériences, vous devez gérer les versions du modèle.
+Après l'expérience, vous devez gérer la version du modèle. Quel modèle produit l'environnement ? Quel modèle est en cours de publication ? Quelle est la version de la semaine dernière ?
 
-Le registre modèle de MLflow fournit:
-- **Version tracking:**Chaque modèle enregistré obtient un numéro de version
-- **Stage transitions:**"Stage", "Production", "Archivé"
-- **Approval workflow:**Les modèles doivent être explicitement promus à la production
-- **Rollback:**Retournez instantanément à une version précédente
+MLflow 的模型注册表(Model Registry) fournit:
+- **版本跟踪（Version Tracking）：**Chaque modèle conservé obtient une version numéro
+- **阶段迁移（Stage Transitions）：**预发布 "Stage"、生产 "Production"、归档 "Archivé"
+- **审批流程（Approval Workflow）：**Le modèle doit être clairement amélioré à la phase de production
+- **回滚（Rollback）：**立即切回之前的版本
 
-### Versionnement des données avec DVC
+### Utilisation de données avec DVC)
 
-Le code est versionné avec git. Les données doivent également être versionnées, mais git ne peut pas gérer de grands fichiers.
+代码使用 git 管理版本, données devrait aussi, mais git 无法处理大文件──DVC(Data Version Control) a résolu ce problème──
 
 ```
 dvc init
@@ -191,18 +191,18 @@ git commit -m "Track training data"
 dvc push
 ```
 
-DVC stocke les données réelles dans un stockage à distance (S3, GCS, Azure) et conserve une petite quantité de données.`.dvc`Lorsque vous effectuez un commande de Git,`dvc checkout`récupère les données exactes qui ont été utilisées.
+DVC conservera les données réelles dans le stockage à distance (S3、GCS、Azure), en gardant un enregistrement de petites données dans le git.`.dvc`文件──检出某 git 提交时,`dvc checkout`会原当时使用的确切数据.
 
-Cela signifie que chaque pin de commande de git a le code et les données.
+Cela signifie que chaque git commette simultanément des codes et des données fixes, réalisant une réaction complète.
 
-### Experiments reproducibles
+### 可复现实验(Expériences reproducibles)
 
-Une expérience reproduisable nécessite quatre choses:
+La pratique réelle nécessite quatre conditions:
 
-1. **Fixed random seeds:**S'établit des graines pour les numpy, les randomisations et le cadre (torche, sklearn)
-2. **Pinned dependencies:**requêtes.txt ou poesie.lock avec des versions exactes
-3. **Versioned data:**DVC ou similaire
-4. **Config files:**Tous les hyperparametres dans une configuration, non codés durement
+1. **固定随机种子：**Pour numpy、random 和 framework(torch、sklearn)
+2. **固定依赖：**Dans les exigences.txt ou poésie.lock 中指定确切版本
+3. **数据版本管理：**Utiliser DVC ou des outils similaires
+4. **配置文件：**Mettez tous les superparamètres dans la configuration, ne pas de code dur
 
 ```python
 import numpy as np
@@ -220,53 +220,53 @@ def set_seed(seed=42):
         pass
 ```
 
-### De notebook à pipeline de production
+### De la note à la production de pipeline)
 
 ```mermaid
 flowchart TD
-    A[Jupyter Notebook] --> B[Extract functions]
-    B --> C[Build Pipeline object]
-    C --> D[Add config file for hyperparameters]
-    D --> E[Add experiment tracking]
-    E --> F[Add data validation]
-    F --> G[Add tests]
-    G --> H[Package for deployment]
+    A[Jupyter Notebook] --> B[提取函数]
+    B --> C[构建流水线对象]
+    C --> D[为超参数添加配置文件]
+    D --> E[添加实验跟踪]
+    E --> F[添加数据验证]
+    F --> G[添加测试]
+    G --> H[打包部署]
 
     style A fill:#fdd,stroke:#333
     style H fill:#dfd,stroke:#333
 ```
 
-La progression typique:
+Le processus de développement:
 
-1. **Notebook exploration:**Des expériences rapides, des visualisations, des idées de fonctionnalités
-2. **Extract functions:**Transférer le prétraitement, l'ingénierie des caractéristiques, l'évaluation en modules
-3. **Build Pipeline:**Transformations de chaînes en pipeline de sklearn ou en classe personnalisée
-4. **Config management:**Mettre tous les hyperparametres dans une configuration YAML/JSON
-5. **Experiment tracking:**Ajouter des logements MLflow ou de la barre
-6. **Data validation:**Vérifiez les schémas, les distributions et les valeurs manquantes avant la formation
-7. **Tests:**Tests unitaires pour les transformateurs, tests d'intégration pour l'ensemble du pipeline
-8. **Deployment:**Sérialiser le pipeline, envelopper dans une API (FastAPI, Flask), contenir
+1. **笔记本探索：**Rapidité de l'expérience, de la visualisation, de la conception
+2. **提取函数：**Pré-traitement, caractéristiques, évaluation
+3. **构建流水线：**Va être transformé en réseau de stockage ou en classe de définition
+4. **配置管理：**Mettre tous les superparametres dans la configuration YAML/JSON
+5. **实验跟踪：**加入 MLflow ou wandb 日志
+6. **数据验证：**训练前检查数据模式(Schema) 、 répartition et défaut de valeur
+7. **测试：**Pour le transformateur, pour la rédaction de tests intégrés
+8. **部署：**序列化流水线, avec API(FastAPI、Flask)
 
-### Erreurs courantes dans les pipelines
+### 常见流水线错误(Erres communs dans le pipeline)
 
-| Mistake | Why it is bad | Fix |
+| 错误 | 危害 | 修复 |
 |---------|-------------|-----|
-| Fitting on full data before splitting | Data leakage | Use Pipeline with cross_val_score |
-| Feature engineering outside pipeline | Different transforms at train vs serve | Put all transforms in the Pipeline |
-| Not handling unknown categories | Production crash on new values | OneHotEncoder(handle_unknown="ignore") |
-| Hardcoded column names | Breaks when schema changes | Use column name lists from config |
-| No data validation | Silently wrong predictions on bad data | Add schema checks before prediction |
-| Training/serving skew | Model sees different features in prod | One Pipeline object for both |
+| 划分前在完整数据上拟合 | 数据泄漏 | 使用 Pipeline 配合 cross_val_score |
+| 在流水线外进行特征工程 | 训练与服务转换不同 | 将全部转换放入 Pipeline |
+| 不处理未知类别 | 生产环境出现新值时崩溃 | OneHotEncoder(handle_unknown="ignore") |
+| 硬编码列名 | 数据模式变化时失效 | 从配置读取列名列表 |
+| 没有数据验证 | 坏数据导致预测悄悄出错 | 预测前加入数据模式检查 |
+| 训练与服务偏差（Training/Serving Skew） | 生产环境中的模型看到不同特征 | 两者使用同一 Pipeline 对象 |
 
 ```figure
 f3-pipeline-flow
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-Le code dans `code/pipeline.py`construit une pipeline ML complète à partir de zéro:
+`code/pipeline.py`Le code de l'apprentissage de la machine à écrire est:
 
-### Étape 1: Transformateur personnalisé
+### 第 1 步: Transformateur personnalisé
 
 ```python
 class CustomTransformer:
@@ -287,7 +287,7 @@ class CustomTransformer:
         return self.fit(X).transform(X)
 ```
 
-### Étape 2: Pipeline à partir de zéro
+### 第 2 步: de la voie du débit à partir de zéro
 
 ```python
 class PipelineFromScratch:
@@ -310,50 +310,50 @@ class PipelineFromScratch:
         return model.predict(X_current)
 ```
 
-### Étape 3: Validation croisée avec pipeline
+### 第 3 步:流水线与交叉验证(Validation croisée avec pipeline)
 
-Le code démontre comment la validation croisée avec un pipeline empêche la fuite de données: le scaler est monté séparément sur les données de formation de chaque pli.
+代码展示流水线中的交叉验证 如何防止数据泄漏: les agrandisseurs sont adaptés aux données de chaque fois qu'ils sont entraînés.
 
-### Étape 4: Pipeline de production complète avec sklearn
+### 第 4 步: utiliser le boucherie 构建完整生产流水线(Completé du pipeline de production avec le boucherie)
 
-Un pipeline complet avec `ColumnTransformer`, plusieurs chemins de pré-traitement, et un modèle, formé avec une validation croisée et une logerie d'expérience appropriées.
+Une section contient`ColumnTransformer`、 plusieurs articles de traitement préalable et de traitement complet du modèle, en utilisant les certificats de croisement et les journaux d'expérimentation appropriés pour effectuer des entraînements 、
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon donne:
-- `outputs/prompt-ml-pipeline.md`-- une compétence pour la construction et le débogage de pipelines ML
-- `code/pipeline.py`- un pipeline complet à partir de zéro à travers sklearn
+Le programme de formation
+- `outputs/prompt-ml-pipeline.md`: pour la construction et le contrôle des machines d'apprentissage des lignes de courant
+- `code/pipeline.py`: de zéro à la réalisation de la ligne de production
 
-## Exercices
+## 练习(Les exercices)
 
-1. Construire un pipeline qui gère un ensemble de données avec 3 colonnes numériques et 2 colonnes catégoriques. Utilisez `ColumnTransformer`Appliquer l'imputation médiane + l'échelle aux numéros et l'imputation la plus fréquente + l'encodage à un coup à des catégories.
+1. Pour contenir 3 rangées numériques et 2 rangées de données, construire un flux de données.`ColumnTransformer`Pour les applications de rangées de valeurs, remplir le nombre de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de 5 de rangées de rangées de rangées de formation de rangées de 5 de cours de formation de formation de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de rangées de ranges de ranges de ranges de ranges de ranges de ranges de ranges de ranges de ranges de ranges de ranges de ranges de ranges de ranges de ranges de ranges de ranges de ranges de ranges de ranges de ranges de ranges de ranges de ranges de ranges de ranges de ranges de ranges de ranges de ranges de ranges de
 
-2. Introduire délibérément une fuite de données: ajuster le scaler sur l'ensemble complet de données avant de le diviser. Comparer le score de validation croisée (fuite) au score de validation croisée du pipeline (netto). Quelle est la différence?
+2. En effet, l'introduction de fuites de données: avant la division, avec un ensemble de données complet, un agrandissement est prévu. Comparer les scores de fuites de fuites de fuites avec les scores de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites de fuites
 
-3. Sérialisez votre pipeline avec `joblib.dump`Chargez-le dans un script séparé et faites des prédictions.
+3. Utilisation `joblib.dump`序列化流水线──在单独脚本中加载并预测,验证预测完全一致──
 
-4. Ajoutez un transformateur personnalisé au pipeline qui crée des caractéristiques polynomielles (grade 2) pour les deux colonnes numériques les plus importantes.
+4. Pour créer deux lignes de valeur plus importantes, il faut ajouter un transformateur automatique.
 
-5. Configurez le suivi des débits de courant de l'équipement pour le pipeline.`mlflow ui`) pour comparer les courses et choisir le meilleur modèle.
+5. Pour la configuration de l'écoulement de l'eau, suivez-le.`mlflow ui`) comparer le fonctionnement et choisir le meilleur modèle.
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Pipeline | "Chain of transforms + model" | An ordered sequence of fitted transformers and a model, applied as one unit to prevent leakage |
-| Data leakage | "Test info leaked into training" | Using information from outside the training set to build the model, inflating performance estimates |
-| ColumnTransformer | "Different preprocessing per column" | Applies different pipelines to different subsets of columns, combining results |
-| Experiment tracking | "Logging your runs" | Recording parameters, metrics, artifacts, and code versions for every training run |
-| MLflow | "Track and deploy models" | Open-source platform for experiment tracking, model registry, and deployment |
-| DVC | "Git for data" | Version control system for large data files, storing hashes in git and data in remote storage |
-| Model registry | "Model version catalog" | A system that tracks model versions with stage labels (staging, production, archived) |
-| Training/serving skew | "It worked in the notebook" | Differences between how data is processed during training versus inference, causing silent errors |
-| Reproducibility | "Same code, same result" | The ability to get identical results from the same code, data, and configuration |
+| 流水线（Pipeline） | “转换链加模型” | 已拟合转换器与模型组成的有序序列，作为一个整体应用以防止泄漏 |
+| 数据泄漏（Data Leakage） | “测试信息泄漏进训练” | 利用训练集之外的信息构建模型，夸大性能估计 |
+| 列转换器（ColumnTransformer） | “每列采用不同预处理” | 为不同列子集应用不同流水线，再合并结果 |
+| 实验跟踪（Experiment Tracking） | “记录每次运行” | 为每次训练记录参数、指标、制品和代码版本 |
+| MLflow | “跟踪和部署模型” | 用于实验跟踪、模型注册和部署的开源平台 |
+| DVC | “数据的 Git” | 大型数据文件的版本控制系统，在 git 中存哈希，在远端存数据 |
+| 模型注册表（Model Registry） | “模型版本目录” | 使用阶段标签（staging、production、archived）跟踪模型版本的系统 |
+| 训练与服务偏差（Training/Serving Skew） | “笔记本里明明能用” | 训练与推理期间数据处理方式不同，导致隐蔽错误 |
+| 可复现性（Reproducibility） | “相同代码，相同结果” | 使用相同代码、数据和配置得到完全相同结果的能力 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [scikit-learn Pipeline docs](https://scikit-learn.org/stable/modules/compose.html)-- la référence officielle du pipeline
-- [MLflow documentation](https://mlflow.org/docs/latest/index.html)-- suivi des expériences et registre des modèles
-- [DVC documentation](https://dvc.org/doc)-- versionnement des données
-- [Sculley et al., Hidden Technical Debt in Machine Learning Systems (2015)](https://papers.nips.cc/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html)-- le document de référence sur la complexité des systèmes ML
-- [Google ML Best Practices: Rules of ML](https://developers.google.com/machine-learning/guides/rules-of-ml)-- conseils pratiques sur les méthodes de production
+- [scikit-learn 流水线文档（Pipeline Docs）](https://scikit-learn.org/stable/modules/compose.html): référence officielle
+- [MLflow 文档](https://mlflow.org/docs/latest/index.html): expérience de suivi et modèle
+- [DVC 文档](https://dvc.org/doc): données version gestion
+- [Sculley 等：机器学习系统中隐藏的技术债（Hidden Technical Debt in Machine Learning Systems，2015）](https://papers.nips.cc/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html): Le système d'apprentissage de machines
+- [Google 机器学习最佳实践：机器学习规则（Rules of ML）](https://developers.google.com/machine-learning/guides/rules-of-ml): la production de machines de formation

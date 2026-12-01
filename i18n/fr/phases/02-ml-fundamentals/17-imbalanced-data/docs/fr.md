@@ -1,223 +1,225 @@
-# Traiter les données déséquilibrées
+# 处理不平衡数据(Maniflage des données déséquilibrées)
 
-> Quand 99% de vos données sont "normales", l'exactitude est un mensonge.
+> Lorsque 99% des données sont normales, le taux d'exactitude est un mensonge.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 2, Lessons 01-09 (especially evaluation metrics)
-**Time:** ~90 minutes
+**Prerequisites:** 第 2 阶段，第 01–09 课，尤其是评估指标（Evaluation Metrics）
+**Time:** 约 90 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Mettre en œuvre SMOTE à partir de zéro et expliquer comment la suréchantillonnage synthétique diffère de la duplication aléatoire
-- Évaluer les classifiants déséquilibrés en utilisant le coefficient de corrélation F1, AUPRC et Matthews au lieu de l'exactitude
-- Comparer les stratégies de pondération de classe, de réglage des seuils et de reéchantillonnage et choisir la bonne approche pour un ratio de déséquilibre donné
-- Construire un pipeline de données complètement déséquilibré qui combine SMOTE, poids de classe et optimisation des seuils
+- De la réalisation de SMOTE, expliquer la différence entre la synthèse sur la prise de sample synthétique et la copie automatique
+- Utilisation de la F1 、AUPRC 和马修斯相关系数 (Matthews Correlation Coefficient) au lieu de la précision pour évaluer l'équilibre
+- Comparer les classes de poids (Pesours de classe)  Value de réglage (Pesours de seuil) et échantillonnage (Résemplais)
+- construire un ensemble de SMOTE 类权重和值优化完整不平衡数据流水线
 
-## Le problème
+## 问题(Le problème)
 
-Vous construisez un modèle de détection de fraude, il a une précision de 99,9%, vous célébrez, et vous réalisez qu'il prédit " pas de fraude " pour chaque transaction.
+Vous avez construit un modèle de test de fraude, le taux d'exactitude atteint 99,9%... vous avez célébré le premier, puis découvert qu'il prédisait tous les transactions sans fraude.
 
-Il s'agit d'une erreur qui n'est pas une erreur. C'est la chose rationnelle à faire lorsque seulement 0,1% des transactions sont frauduleuses. Le modèle apprend que deviner toujours la classe majoritaire réduit au minimum l'erreur globale. C'est techniquement correct et complètement inutile.
+Ceci n'est pas un échec de procédure. Lorsque 0,1% des transactions sont frauduleuses, cela est raisonnable.
 
-C'est le cas partout où il y a des questions de classification réelles. Diagnostic de maladie: taux positif de 1%. Intrusion au réseau: attaques de 0,01%. défauts de fabrication: 0,5% défectueux. Filtrage de spam: 20% de spam. Prédiction de churn: 5% de churners. Plus la classe minoritaire est conséquente, plus elle a tendance à être rare.
+Les cas de répartition de cas réels sont les suivants: taux de positivité de diagnostic de maladie 1%, taux d'attaque d'invasions sur le réseau 0,01%, taux de défaut de fabrication 0,5%, taux de déchets de 20%, taux de déchets de clients 5%:
 
-La précision échoue parce qu'elle traite toutes les prédictions correctes de la même manière. Étiqueter correctement une transaction légitime et attraper correctement la fraude comptent tous deux comme un point de précision. Mais attraper la fraude est la raison entière de l'existence du modèle. Nous avons besoin de mesures, de techniques et de stratégies de formation qui forcent le modèle à prêter attention à la classe rare mais importante.
+ Le taux de précision est inefficace, car il est égal à tous les prévisions correctes. Le taux de précision est identique à celui du taux de précision, mais le taux de précision est la seule raison pour laquelle le modèle existe.
 
-## Le concept
+## 核心概念 (Le concept)
 
-### Pourquoi l'exactitude échoue
+### 准确率为何失效 (pourquoi l' exactitude échoue)
 
-Considérez un ensemble de données avec 1000 échantillons: 990 négatifs, 10 positifs.
+考虑 1000 个样本的数据集:990 个负类,10 个正类――一个始终预测负类的模型:
 
-|  | Predicted Positive | Predicted Negative |
+|  | 预测为正 | 预测为负 |
 |--|---|---|
-| Actually Positive | 0 (TP) | 10 (FN) |
-| Actually Negative | 0 (FP) | 990 (TN) |
+| 实际为正 | 0 (TP) | 10 (FN) |
+| 实际为负 | 0 (FP) | 990 (TN) |
 
-La précision est de 0 + 990) / 1000 = 99,0%
+```math
+\text{Accuracy} = (0 + 990) / 1000 = 99.0\%
+```
 
-Le modèle ne détecte aucune fraude, aucune maladie, aucun défaut, mais la précision est de 99%.
+Le modèle ne détecte aucune fraude, maladie ou défaut, mais le taux de précision est de 99%.
 
-### Meilleures mesures
+### Mieux vaut une meilleure métrique.
 
-**Precision**= TP / (TP + FP). De tout ce qui est marqué comme positif, combien sont-ils réellement?
+**精确率（Precision）**- Je suis là.$\text{TP} / (\text{TP} + \text{FP})$ Dans tous les échantillons qui ont été identifiés comme corrects, il y a-t-il vraiment beaucoup de corrects ?
 
-**Recall**TP / (TP + FN). De tout ce qui est positif, combien avons-nous attrapé ?
+**召回率（Recall）**- Je suis là.$\text{TP} / (\text{TP} + \text{FN})$Dans tous les vrais vrais vrais, le taux de recul est élevé.
 
-**F1 Score**= 2 * précision * rappel / (precision + rappel). La moyenne harmonieuse.
+**F1 得分（F1 Score）**- Je suis là.$2 \cdot \text{precision} \cdot \text{recall} / (\text{precision} + \text{recall})$Il s'agit d'un nombre de réglages et de moyennes, extrêmement déséquilibré par rapport au taux d'exactitude et au taux de réaction, plus lourd que le calcul.
 
-**F-beta Score**= (1 + bêta^2) * précision * rappel / (bêta^2 * précision + rappel). Lorsque bêta > 1, rappel est plus important. Lorsque bêta < 1, la précision est plus importante. F2 est fréquent dans la détection de la fraude (la fraude manquante est pire qu'une fausse alarme).
+**F-beta 得分（F-beta Score）**- Je suis là.$(1 + \beta^2) \cdot \text{precision} \cdot \text{recall} / (\beta^2 \cdot \text{precision} + \text{recall})$Il y a une autre.$\beta > 1$时更重视 le taux de recul,$\beta < 1$时更重视精确率──欺诈检测常用F2,因为漏掉欺诈比误报更糟──
 
-**AUPRC**(Area Under Precision-Recall Curve). Comme AUC-ROC mais plus informatif pour les données déséquilibrées. Un classificateur aléatoire a AUPRC égal au taux de classe positive (pas 0,5 comme ROC). Cela facilite la perception des améliorations.
+**精确率–召回率曲线下面积（Area Under Precision-Recall Curve，AUPRC）** similaire à AUC-ROC, mais avec des données déséquilibrées, il y a plus d'informations.
 
-**Matthews Correlation Coefficient**= (TP * TN - FP * FN) / sqrt((TP+FP)(TP+FN)(TN+FP)(TN+FN)). Va de -1 à +1. Ne donne un score élevé que lorsque le modèle fonctionne bien sur les deux classes.
+**马修斯相关系数（Matthews Correlation Coefficient）**- Je suis là.$(\text{TP} \cdot \text{TN} - \text{FP} \cdot \text{FN}) / \sqrt{(\text{TP}+\text{FP})(\text{TP}+\text{FN})(\text{TN}+\text{FP})(\text{TN}+\text{FN})}$ La gamme est de -1 à +1, seulement le modèle des deux catégories est performant et donne des notes élevées.
 
-Pour le modèle "prédire toujours négatif" ci-dessus: précision = 0/0 (indéfini, souvent réglé sur 0), rappel = 0/10 = 0, F1 = 0, MCC = 0. Ces mesures identifient correctement le modèle comme sans valeur.
+Pour le modèle de prédiction négative de l'étape suivante:$\text{precision} = 0/0$, sans définition, habituellement définie comme 0;$\text{recall} = 0/10 = 0$Le dépôt de la commission$\text{F1} = 0$Le dépôt de la commission$\text{MCC} = 0$Ces indicateurs indiquent bien que le modèle n'a pas de valeur.
 
-### Le pipeline de données déséquilibrées
+### Il s'agit d'un projet de recherche qui vise à améliorer la qualité des données.
 
 ```mermaid
 flowchart TD
-    A[Imbalanced Dataset] --> B{Imbalance Ratio?}
-    B -->|Mild: 80/20| C[Class Weights]
-    B -->|Moderate: 95/5| D[SMOTE + Threshold Tuning]
-    B -->|Severe: 99/1| E[SMOTE + Class Weights + Threshold]
-    C --> F[Train Model]
+    A[不平衡数据集] --> B{不平衡比例？}
+    B -->|轻度：80/20| C[类别权重]
+    B -->|中度：95/5| D[SMOTE + 阈值调优]
+    B -->|重度：99/1| E[SMOTE + 类别权重 + 阈值]
+    C --> F[训练模型]
     D --> F
     E --> F
-    F --> G[Evaluate with F1 / AUPRC / MCC]
-    G --> H{Good Enough?}
-    H -->|No| I[Try Different Strategy]
-    H -->|Yes| J[Deploy with Monitoring]
+    F --> G[使用 F1 / AUPRC / MCC 评估]
+    G --> H{足够好吗？}
+    H -->|否| I[尝试其他策略]
+    H -->|是| J[部署并监控]
     I --> B
 ```
 
-### SMOTE: technique de dépistage des échantillons de la minorité synthétique
+### 合成少数类过采样技术 (SMOTE: technique de prélèvement des échantillons de minorités synthétiques)
 
-Le suréchantillonnage aléatoire duplique les échantillons existants de minorités. Cela fonctionne, mais risque de sur-adapter car le modèle voit à plusieurs reprises les mêmes points.
+Il existe une minorité de modèles existants. Il est efficace, mais le modèle voit à nouveau le même point, il existe un risque de suradaptation.
 
-SMOTE crée de nouveaux échantillons synthétiques de minorités qui sont plausibles mais pas des copies.
+SMOTE  créer des échantillons de petite taille mais sans équivalent  SMOTE  créer des échantillons de petite taille mais sans équivalent  SMOTE  créer des échantillons de petite taille  SMOTE  SMOTE  créer des échantillons de petite taille  SMOTE  SMOTE  SMOTE  créer des échantillons de petite taille  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOTE  SMOT  SMOT  SMOT  SMOT  SMOT  SMOT  SMOT  SMOT  SMOT  SMOT  SMOT  SMOT  SMOT  SMOT  SMOT  SMOT  SMOT  SMOT  SMOT  SMOT  SMOT  SMOT  SMOT  SMOT  SMOT  S
 
-1. Pour chaque échantillon minoritaire x, trouvez son voisin le plus proche k parmi les autres échantillons minoritaires
-2. Choisissez un voisin au hasard
-3. Créez un nouvel échantillon sur le segment de ligne entre x et ce voisin
+1. Pour chaque petit échantillon$x$, parmi les autres petits échantillons$k$个近邻
+2. Choisissez un voisin
+3. Dans le$x$Créer un nouveau modèle sur la ligne entre le voisinage
 
-La formule: `new_sample = x + random(0, 1) * (neighbor - x)`
+公式为:`new_sample = x + random(0, 1) * (neighbor - x)`
 
-Cela interpelle entre des points de minorité réels, créant des échantillons dans la même région de l'espace de fonctionnalités sans simplement copier les données existantes.
+Il est généré dans une vraie minorité de classes de points entre valeurs, dans la même zone spatiale caractéristique, et non pas simplement des données de copie.
 
 ```mermaid
 flowchart LR
-    subgraph Original["Original Minority Points"]
+    subgraph Original["原始少数类点"]
         P1["x1 (1.0, 2.0)"]
         P2["x2 (1.5, 2.5)"]
         P3["x3 (2.0, 1.5)"]
     end
-    subgraph SMOTE["SMOTE Generation"]
+    subgraph SMOTE["SMOTE 生成"]
         direction TB
-        S1["Pick x1, neighbor x2"]
-        S2["random t = 0.4"]
+        S1["选择 x1，邻居 x2"]
+        S2["随机取 t = 0.4"]
         S3["new = x1 + 0.4*(x2-x1)"]
         S4["new = (1.2, 2.2)"]
         S1 --> S2 --> S3 --> S4
     end
     Original --> SMOTE
-    subgraph Result["Augmented Set"]
+    subgraph Result["增广后的集合"]
         R1["x1 (1.0, 2.0)"]
         R2["x2 (1.5, 2.5)"]
         R3["x3 (2.0, 1.5)"]
-        R4["synthetic (1.2, 2.2)"]
+        R4["合成点 (1.2, 2.2)"]
     end
     SMOTE --> Result
 ```
 
-### Comparer les stratégies de prélèvement
+### 采样策略比较(Comparé des stratégies d'échantillonnage)
 
-**Random Oversampling**: dupliquer les échantillons minoritaires pour correspondre au nombre majoritaire.
-- Avantages: simple, sans perte d'information
-- Cons: les duplicates exactes provoquent un surmatch, augmentent le temps de formation
+**随机过采样（Random Oversampling）**: Répondre à une minorité de types, en faisant le même nombre que la majorité de types.
+- 优点: simple, pas de perte d'information
+- 缺点: complètement重复的点导致过适合, entraînement temps augmenté
 
-**Random Undersampling**: supprimer les échantillons majoritaires pour correspondre au nombre de minorités.
-- Avantages: entraînement rapide, simple
-- Les inconvénients: jeter des données majoritaires potentiellement utiles, plus grande variance
+**随机欠采样（Random Undersampling）**: supprimer la majorité des échantillons, en faisant le nombre identique à celui de la minorité de classes.
+- 优点: entraînement rapide,简单
+- 缺点: abandonner la plupart des données utiles, plus élevé
 
-**SMOTE**: créer des échantillons de minorités synthétiques par interpolation.
-- Avantages: génère de nouveaux points de données, réduit le surcodage par rapport à l'échantillonnage aléatoire
-- Cons: peut créer des échantillons bruyants près de la limite de décision, ne tient pas compte de la distribution de la classe majoritaire
+**SMOTE**: par le biais de la valeur de production synthétisé de quelques types de échantillons.
+- 优点: générer de nouveaux points de données, par rapport au temps passé, réduit au temps passé
+- 缺点: pourrait générer du bruit près de la frontière de la décision, ne pas tenir compte de la majorité des catégories de distribution
 
-| Strategy | Data Changed | Risk | When to Use |
+| 策略 | 数据变化 | 风险 | 适用情况 |
 |----------|-------------|------|-------------|
-| Oversample | Minority duplicated | Overfitting | Small datasets, moderate imbalance |
-| Undersample | Majority removed | Information loss | Large datasets, want fast training |
-| SMOTE | Synthetic minority added | Boundary noise | Moderate imbalance, enough minority samples for k-NN |
+| 过采样（Oversample） | 复制少数类 | 过拟合 | 小数据集、中度不平衡 |
+| 欠采样（Undersample） | 删除多数类 | 信息损失 | 大数据集、希望训练快 |
+| SMOTE | 添加合成少数类 | 边界噪声 | 中度不平衡，少数类样本足够用于 k 近邻 |
 
-### Poids de classe
+### 类别权重(Pouleurs de classe)
 
-Au lieu de modifier les données, modifiez la façon dont le modèle traite les erreurs.
+Il ne change pas les données, mais modifie la façon dont le modèle traite les erreurs.
 
-Pour un problème binaire avec 950 échantillons négatifs et 50 échantillons positifs:
-- Poids pour la classe négative = n_échantillons / (2 * n_négatif) = 1000 / (2 * 950) = 0,526
-- Poids pour la classe positive = n_échantillons / (2 * n_positif) = 1000 / (2 * 50) = 10,0
+Pour les questions de catégories 2 contenant 950 catégories négatives, 50 catégories positives:
+- 负类权重 = $n_{\text{samples}} / (2 \cdot n_{\text{negative}}) = 1000 / (2 \cdot 950) = 0.526$
+- Il est le premier à avoir été tué.$n_{\text{samples}} / (2 \cdot n_{\text{positive}}) = 1000 / (2 \cdot 50) = 10.0$
 
-La classe positive a 19 fois le poids. Une mauvaise classification d'un échantillon positif coûte autant que 19 échantillons négatifs.
+Le poids de la classe normale est 19 fois le poids de la classe normale. Le prix d'un échantillon de classe normale est équivalent à celui de la classe normale.
 
-En régression logistique, cela modifie la fonction de perte:
+Dans le retour logique, cela modifie la fonction de perte:
 
+```math
+\text{weighted\_loss} = -\sum \bigl( w_i \cdot [y_i \log(p_i) + (1-y_i) \log(1-p_i)] \bigr)
 ```
-weighted_loss = -sum(w_i * [y_i * log(p_i) + (1-y_i) * log(1-p_i)])
-```
 
-où w_i dépend de la classe de l'échantillon i.
+Parmi eux $w_i$取决于样本 $i$Les classes de la classe
 
-Les poids de classe sont mathématiquement équivalents à un suréchantillonnage dans l'attente, mais sans créer de nouveaux points de données.
+D'après l'espérance, le poids de catégorie et le poids de échantillonnage sont équivalents en mathématiques, mais ne nécessitent pas de créer de nouveaux points de données, de sorte que plus rapidement, il faut éviter le risque de suradaptation de la répétition de l'échantillon.
 
-### Réglage du seuil
+### 值调优(Tuning du seuil)
 
-La plupart des classifiateurs produisent une probabilité. Le seuil par défaut est de 0,5: si P ((positif) >= 0,5, prédire positif. Mais 0,5 est arbitraire. Lorsque les classes sont déséquilibrées, le seuil optimal est généralement beaucoup plus bas.
+La plupart des catégories de sorties sont de 0,5:$P(\text{positive}) \ge 0.5$, selon la prédiction de la classe correcte, mais 0.5 est un choix arbitraire, la valeur optimale est généralement bien inférieure.
 
-Le processus:
-1. Formez un modèle
-2. Obtenez les probabilités prévues sur l'ensemble de validation
-3. Les seuils de balayage de 0,0 à 1,0
-4. Comptez F1 (ou votre métrique choisie) à chaque seuil
-5. Choisissez le seuil qui maximize votre métrique
+Le processus est le suivant:
+1. 训练模型
+2. 获取验证集预测概率
+3. Value de 0,0 à 1,0
+4. Dans chaque valeur calculée F1 ou l'indicateur choisi
+5. 选择使指标最大的值
 
 ```mermaid
 flowchart LR
-    A[Model] --> B[Predict Probabilities]
-    B --> C[Sweep Thresholds 0.0 to 1.0]
-    C --> D[Compute F1 at Each]
-    D --> E[Pick Best Threshold]
-    E --> F[Use in Production]
+    A[模型] --> B[预测概率]
+    B --> C[遍历 0.0 到 1.0 的阈值]
+    C --> D[计算各阈值的 F1]
+    D --> E[选择最佳阈值]
+    E --> F[用于生产]
 ```
 
-Un modèle peut produire P ((fraude) = 0,15 pour une transaction frauduleuse. Au seuil 0,5, cela est classé comme ne pas être frauduleux. Au seuil 0,10, il est correctement capturé. L'étalonnage de probabilité compte moins que le classement - tant que la fraude a des probabilités plus élevées que la non-fraude, il existe un seuil qui les sépare.
+模型可能为一笔欺诈交易输出 $P(\text{fraud}) = 0.15$ La probabilité de la classification est importante: tant que la probabilité de la fraude est supérieure à celle du non-fraud, il existe une capacité de la séparer ♦
 
-### Un apprentissage peu coûteux
+### 成本敏感学习(Apprentissage à faible coût)
 
-Généralisation des poids de classe: au lieu de coûts uniformes, attribuer des coûts de classification erronée spécifiques:
+Il s'agit de la promotion du droit de catégorie.
 
-| | Predict Positive | Predict Negative |
+| | 预测为正 | 预测为负 |
 |--|---|---|
-| Actually Positive | 0 (correct) | C_FN = 100 |
-| Actually Negative | C_FP = 1 | 0 (correct) |
+| 实际为正 | 0（正确） | $C_{\text{FN}} = 100$ |
+| 实际为负 | $C_{\text{FP}} = 1$ | 0（正确） |
 
-Le manque d'une transaction frauduleuse (FN) coûte 100 fois plus cher qu'une fausse alarme (FP).
+Le coût de la fraude est 100 fois supérieur à celui de la fraude.
 
-C'est l'approche la plus fondée sur les principes pour estimer les coûts réels. Un diagnostic de cancer manqué a un coût très différent d'une fausse alarme qui conduit à une biopsie supplémentaire.
+Il est possible d'estimer le coût réel, c'est la méthode la plus efficace.
 
-### Tableau de débit des décisions
+### 决策流程图(Caffeur de débit de décision)
 
 ```mermaid
 flowchart TD
-    A[Start: Imbalanced Dataset] --> B{How imbalanced?}
-    B -->|"< 70/30"| C["Mild: try class weights first"]
-    B -->|"70/30 to 95/5"| D["Moderate: SMOTE + class weights"]
-    B -->|"> 95/5"| E["Severe: combine multiple strategies"]
-    C --> F{Enough data?}
+    A[开始：不平衡数据集] --> B{不平衡程度？}
+    B -->|"< 70/30"| C["轻度：先尝试类别权重"]
+    B -->|"70/30 to 95/5"| D["中度：SMOTE + 类别权重"]
+    B -->|"> 95/5"| E["重度：组合多种策略"]
+    C --> F{数据足够吗？}
     D --> F
     E --> F
-    F -->|"< 1000 samples"| G["Oversample or SMOTE, avoid undersampling"]
-    F -->|"1000-10000"| H["SMOTE + threshold tuning"]
-    F -->|"> 10000"| I["Undersampling OK, or class weights"]
-    G --> J[Train + Evaluate with F1/AUPRC]
+    F -->|"< 1000 个样本"| G["过采样或 SMOTE，避免欠采样"]
+    F -->|"1000-10000"| H["SMOTE + 阈值调优"]
+    F -->|"> 10000"| I["可欠采样，或使用类别权重"]
+    G --> J[训练，并用 F1/AUPRC 评估]
     H --> J
     I --> J
-    J --> K{Recall high enough?}
-    K -->|No| L[Lower threshold]
-    K -->|Yes| M{Precision acceptable?}
-    M -->|No| N[Raise threshold or add features]
-    M -->|Yes| O[Ship it]
+    J --> K{召回率足够高吗？}
+    K -->|否| L[降低阈值]
+    K -->|是| M{精确率可接受吗？}
+    M -->|否| N[提高阈值或增加特征]
+    M -->|是| O[交付]
 ```
 
 ```figure
 class-imbalance
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: Générer un ensemble de données déséquilibré
+### 第 1 步:生成不平衡数据集 (Générer un ensemble de données déséquilibré)
 
 ```python
 import numpy as np
@@ -236,7 +238,7 @@ def make_imbalanced_data(n_majority=950, n_minority=50, seed=42):
     return X[shuffle_idx], y[shuffle_idx]
 ```
 
-### Étape 2: SMOTE à partir de zéro
+### 第 2 步: de zéro réaliser SMOTE(SMOTE de zéro)
 
 ```python
 def euclidean_distance(a, b):
@@ -271,7 +273,7 @@ def smote(X_minority, k=5, n_synthetic=100, seed=42):
     return np.array(synthetic)
 ```
 
-### Étape 3: Prélèvement aléatoire de suréchantillonnage et de sous-échantillonnage
+### 第3 步:随机过采样与缺采样 (suréchantillonnage aléatoire et souséchantillonnage aléatoire)
 
 ```python
 def random_oversample(X, y, seed=42):
@@ -316,7 +318,7 @@ def random_undersample(X, y, seed=42):
     return X_out[shuffle], y_out[shuffle]
 ```
 
-### Étape 4: Régression logistique avec poids de classe
+### 第 4 步:带类别权重的逻辑归归(Régression logistique avec les poids de classe)
 
 ```python
 def sigmoid(z):
@@ -353,7 +355,7 @@ def compute_class_weights(y):
     return np.array([weight_map[yi] for yi in y])
 ```
 
-### Étape 5: réglage du seuil
+### 第 5 步: 值调优 (Tuning du seuil)
 
 ```python
 def find_optimal_threshold(y_true, y_probs, metric="f1"):
@@ -382,7 +384,7 @@ def find_optimal_threshold(y_true, y_probs, metric="f1"):
     return best_threshold, best_score
 ```
 
-### Étape 6: Fonctions d'évaluation
+### 第 6 步: évaluation des fonctions
 
 ```python
 def confusion_matrix_values(y_true, y_pred):
@@ -412,7 +414,7 @@ def compute_metrics(y_true, y_pred):
     }
 ```
 
-### Étape 7: Comparer toutes les approches
+### 第7 步: Comparer toutes les méthodes
 
 ```python
 X, y = make_imbalanced_data(950, 50, seed=42)
@@ -453,17 +455,23 @@ w_cw, b_cw = logistic_regression_weighted(
 probs_cw = sigmoid(X_test @ w_cw + b_cw)
 preds_cw = (probs_cw >= 0.5).astype(int)
 
-# Threshold tuning (tune on held-out validation set, not test set)
-probs_val = sigmoid(X_val @ w_cw + b_cw)
+# Threshold tuning (tune on a validation slice of the training set, not the test set)
+val_split = int(0.75 * len(y_train))
+X_tr, X_val = X_train[:val_split], X_train[val_split:]
+y_tr, y_val = y_train[:val_split], y_train[val_split:]
+w_val, b_val = logistic_regression_weighted(
+    X_tr, y_tr, compute_class_weights(y_tr), lr=0.1, epochs=300
+)
+probs_val = sigmoid(X_val @ w_val + b_val)
 best_thresh, best_f1 = find_optimal_threshold(y_val, probs_val, metric="f1")
 preds_thresh = (probs_cw >= best_thresh).astype(int)
 ```
 
-Le fichier de code exécute tout cela dans un seul script et imprime les résultats.
+Le code-fichier est utilisé dans un seul script.
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-Avec le scikit-apprentissage et le déséquilibre-apprentissage, ces techniques sont un-liners:
+Utilisez un peu d'apprentissage et un peu d'apprentissage déséquilibré, ces techniques sont toutes utilisées:
 
 ```python
 from sklearn.linear_model import LogisticRegression
@@ -493,42 +501,42 @@ pipeline.fit(X_train, y_train)
 print(classification_report(y_test, pipeline.predict(X_test)))
 ```
 
-Les implémentations à partir de zéro montrent exactement ce que chaque technique fait. SMOTE est juste une interpolation k-NN sur la classe minoritaire. Les poids de classe multiplient la perte.
+De zéro à zéro, la réalisation montre clairement le rôle de chaque technique: SMOTE                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon donne:
-- `outputs/skill-imbalanced-data.md`-- une liste de contrôle des décisions pour gérer les problèmes de classification déséquilibrés
+Le programme de formation
+- `outputs/skill-imbalanced-data.md`: traitement des problèmes de déséquilibre
 
-## Exercices
+## 练习(Les exercices)
 
-1. **Borderline-SMOTE**: modifier la mise en œuvre de SMOTE pour ne générer que des échantillons synthétiques pour les points minoritaires proches de la limite de décision (ceux dont les voisins k-proches comprennent des échantillons de classes majoritaires).
+1. **边界 SMOTE（Borderline-SMOTE）：**Modifier SMOTE, uniquement pour la production de l'échantillon synthétique à une minorité de points proches de la frontière de la décision, c'est-à-dire à la plupart des points de l'échantillon de l'échantillon de l'échantillon de l'échantillon de l'échantillon de la région la plus proche.
 
-2. **Cost matrix optimization**: mettre en œuvre un apprentissage sensible aux coûts où la matrice de coûts est un paramètre. Créer une fonction qui prend une matrice de coûts et renvoie des prédictions optimales qui minimisent les coûts attendus. Testez avec différents rapports de coûts (1:10, 1:100, 1:1000) et tracez comment le compromis de rappel de précision change.
+2. **成本矩阵优化：** réaliser des coûts sensibles à la matrice de coûts en paramètres, créer des fonctions, introduire une matrice de coûts, retourner la prédiction optimale du coût attendu de minimisation, tester 1:10:100、1:1000 et autres coûts, tracer des taux de précision  références de poids de changement 
 
-3. **Threshold calibration**: mettre en œuvre l'échelle de plaques (adapter une régression logistique sur les sorties brutes du modèle pour produire des probabilités calibrées). Comparer la courbe de rappel de précision avant et après l'étalonnage.
+3. **阈值校准：**实现 Platt 缩放(Platt Scaling), dans le modèle original output 拟合逻辑归归, générer la probabilité de校准前后的精确率召回率曲线──展示校准不改变排序,AUC 保持相同, mais faire la probabilité plus significative──
 
-4. **Ensemble with balanced bagging**: entraîner plusieurs modèles, chacun sur un échantillon de démarrage équilibré (toutes les minorités + sous-ensemble aléatoire de la majorité). Avertir leurs prédictions. Comparer cette approche à un seul modèle avec SMOTE. Mesurer à la fois la performance et la variance entre les courses.
+4. **平衡装袋集成（Balanced Bagging）：** entraîner plusieurs modèles, chacun utilisant des échantillons d'auto-assistance de l'équilibre, soit l'ensemble des petits groupes de classes plus la majorité des groupes de classes.
 
-5. **Imbalance ratio experiment**Pour chaque rapport, entraînez avec et sans SMOTE. Le ratio F1 contre le ratio de déséquilibre pour les deux approches.
+5. **不平衡比例实验：**Prenez un ensemble de données équilibrées, augmenter progressivement le ratio de déséquilibre: 50/50、70/30、90/10、95/5、99/1── chaque proportion est différente en utilisant et en utilisant SMOTE  lors de l'entraînement, dessiner deux méthodes de F1  la courbe de changement de proportion SMOTE De quel ratio commence-t-on à avoir un effet évident?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Class imbalance | "One class has way more samples" | The distribution of classes in the dataset is significantly skewed, causing models to favor the majority class |
-| SMOTE | "Synthetic oversampling" | Creates new minority samples by interpolating between existing minority samples and their k-nearest minority neighbors |
-| Class weights | "Making errors on rare classes more expensive" | Multiplying the loss function by class-specific weights so the model penalizes minority misclassification more heavily |
-| Threshold tuning | "Moving the decision boundary" | Changing the probability cutoff for classification from the default 0.5 to a value that optimizes the desired metric |
-| Precision-recall tradeoff | "You cannot have both" | Lowering the threshold catches more positives (higher recall) but also flags more false positives (lower precision), and vice versa |
-| AUPRC | "Area under the PR curve" | Summarizes the precision-recall curve into a single number; more informative than AUC-ROC when classes are heavily imbalanced |
-| Matthews Correlation Coefficient | "The balanced metric" | A correlation between predicted and actual labels that produces a high score only when the model performs well on both classes |
-| Cost-sensitive learning | "Different mistakes cost different amounts" | Incorporating real-world misclassification costs into the training objective so the model optimizes for total cost, not error count |
-| Random oversampling | "Duplicate the minority" | Repeating minority class samples to balance class counts; simple but risks overfitting to duplicated points |
+| 类别不平衡（Class Imbalance） | “一个类别样本多得多” | 数据集类别分布显著偏斜，使模型偏向多数类 |
+| SMOTE | “合成过采样” | 在现有少数类样本与其 k 个最近少数类邻居间插值，创建新少数类样本 |
+| 类别权重（Class Weights） | “稀有类犯错代价更高” | 用类别特定权重乘损失函数，让模型更重地惩罚少数类误分类 |
+| 阈值调优（Threshold Tuning） | “移动决策边界” | 将分类概率截断点从默认 0.5 改为优化目标指标的值 |
+| 精确率–召回率权衡（Precision-Recall Tradeoff） | “不能两全” | 降低阈值捕捉更多正类、提高召回率，但也标记更多假阳性、降低精确率；反之亦然 |
+| 精确率–召回率曲线下面积（AUPRC） | “PR 曲线下的面积” | 将 PR 曲线汇总为一个数字，类别严重不平衡时比 AUC-ROC 更有信息量 |
+| 马修斯相关系数（Matthews Correlation Coefficient） | “平衡的指标” | 预测与实际标签之间的相关性，只有模型对两类均表现良好时才得到高分 |
+| 成本敏感学习（Cost-Sensitive Learning） | “不同错误代价不同” | 将真实误分类成本纳入训练目标，使模型优化总成本而非错误数量 |
+| 随机过采样（Random Oversampling） | “复制少数类” | 重复少数类样本以平衡数量，简单但可能对重复点过拟合 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [SMOTE: Synthetic Minority Over-sampling Technique (Chawla et al., 2002)](https://arxiv.org/abs/1106.1813)-- le document original de SMOTE, toujours le travail le plus cité sur l'apprentissage déséquilibré
-- [Learning from Imbalanced Data (He & Garcia, 2009)](https://ieeexplore.ieee.org/document/5128907)-- enquête globale couvrant les approches d'échantillonnage, de coûts et d'algorithmes
-- [imbalanced-learn documentation](https://imbalanced-learn.org/stable/)-- bibliothèque Python avec des variantes SMOTE, des stratégies de sous-échantillonnage et une intégration de pipeline
-- [The Precision-Recall Plot Is More Informative than the ROC Plot (Saito & Rehmsmeier, 2015)](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0118432)-- quand et pourquoi préférer les courbes de relations publiques aux courbes de ROC pour les problèmes de déséquilibre
+- [SMOTE：合成少数类过采样技术（Synthetic Minority Over-sampling Technique，Chawla 等，2002）](https://arxiv.org/abs/1106.1813)Le travail le plus cité dans le domaine de l'apprentissage déséquilibré est encore le plus souvent cité dans le monde.
+- [从不平衡数据中学习（Learning from Imbalanced Data，He 与 Garcia，2009）](https://ieeexplore.ieee.org/document/5128907): couvrant le modèle, la sensibilité au coût et la méthode algorithmique
+- [imbalanced-learn 文档](https://imbalanced-learn.org/stable/): fournir des stratégies et des flux d'eau intégrées de Python
+- [精确率–召回率图比 ROC 图更有信息量（The Precision-Recall Plot Is More Informative than the ROC Plot，Saito 与 Rehmsmeier，2015）](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0118432): déséquilibre problème中何时及为何应优先使用PR 曲线

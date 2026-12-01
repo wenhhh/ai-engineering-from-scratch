@@ -1,159 +1,165 @@
-# Régrésion linéaire
+# 线性回归 (régrésion linéaire)
 
-> La régression linéaire trace la meilleure ligne droite à travers vos données.
+> 线性归归为数据拟合最合适的直线,是机器学习 (apprentissage automatique) du monde du bonjour ──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 1 (Linear Algebra, Calculus, Optimization), Phase 2 Lesson 1
-**Time:** ~90 minutes
+**Languages:** Python, Julia, Rust
+**Prerequisites:** 阶段 1（线性代数、微积分、优化），阶段 2 第 1 课
+**Time:** ~90 分钟
 
-## Objectifs d'apprentissage
+## Objectifs d'apprentissage)
 
-- Dériver les règles de mise à jour de la descente du gradient pour l'erreur carrée moyenne et mettre en œuvre la régression linéaire à partir de zéro
-- Comparer la descente des gradients et l'équation normale en termes de complexité de calcul et quand utiliser chaque
-- Construire un modèle de régression linéaire multiple avec la normalisation des caractéristiques et interpréter les poids appris
-- Expliquez comment la régression de la Ridge (régularisation de la L2) empêche le surpassage en pénalisant les poids importants.
+- 推导平均方差的梯度下降更新规则,并从零实现线性回归
+- Comparer la complexité des calculs et des scénarios d'application à la baisse de la température et à la réglementation ordinaire
+- Construire un modèle de régression multilinière standardisé,并解释学到的权重
+- Comment expliquer la régression de la Ridge
 
-## Le problème
+## 问题(Le problème)
 
-Vous avez des données: les tailles de la maison et leurs prix de vente. Vous voulez prédire le prix d'une nouvelle maison en fonction de sa taille. Vous pouvez le regarder sur un graphisme de dispersion, mais vous avez besoin d'une formule. Vous avez besoin d'une ligne qui correspond le mieux aux données afin que vous puissiez brancher dans n'importe quelle taille et obtenir une prédiction de prix.
+Vous avez un ensemble de données sur la superficie et le prix de vente de votre maison, vous pouvez le faire en fonction du prix de prévision de la superficie de votre nouvelle maison.
 
-La régression linéaire vous donne cette ligne. Plus important encore, elle introduit l'ensemble de la boucle d'entraînement ML: définir un modèle, définir une fonction de coût, optimiser les paramètres. Chaque algorithme ML suit le même schéma. Maîtrisez-le ici avec le cas le plus simple, et vous le reconnaîtrez partout.
+Le retour de la ligne peut donner cette ligne directe. Plus important encore, il a introduit un cycle complet d'entraînement de l'apprentissage automatique: définir le modèle, définir la fonction de prix, optimiser les paramètres.
 
-Il s'agit non seulement de problèmes simples, mais aussi de régressions linéaires utilisées dans les systèmes de production pour la prévision de la demande, l'analyse des tests A/B, la modélisation financière et comme base pour chaque tâche de régression.
+Il ne s'applique pas seulement à des questions simples. Il utilise des systèmes de production pour la régression de la demande, la prévision de la demande, l'analyse des tests et la construction financière.
 
-## Le concept
+## 概念(Le concept)
 
 ### Le modèle
 
-La régression linéaire suppose une relation linéaire entre la sortie (x) et la sortie (y):
+线性回归假设输入($x$) avec la sortie$y$) entre les deux sexes:
 
-```
+```math
 y = wx + b
 ```
 
-- `w`(poids/inclinaison): combien y change lorsque x augmente de 1
-- `b`(bias/intercept): la valeur de y lorsque x = 0
+- `w`(权重/斜率, Poids/Slope):$x$增加 1 时 $y$de la variation
+- `b`(偏置/截距, Bias/Intercept):$x = 0$时 $y$Value de la
 
-Pour les entrées (features) multiples, cela s'étend à:
+对于多个输入(特征,Feature), peut être étendu à:
 
-```
-y = w1*x1 + w2*x2 + ... + wn*xn + b
-```
-
-Ou sous forme vectorielle: `y = w^T * x + b`
-
-L'objectif: trouver les valeurs de w et b qui rendent le y prévu le plus proche possible du y réel dans tous les exemples de formation.
-
-### La fonction de coût (erreur moyenne carré)
-
-Comment mesurer " le plus près possible " ? Vous avez besoin d'un seul nombre qui détecte à quel point vos prédictions sont erronées.
-
-```
-MSE = (1/n) * sum((y_predicted - y_actual)^2)
+```math
+y = w_1 x_1 + w_2 x_2 + \cdots + w_n x_n + b
 ```
 
-Pourquoi le carré? Deux raisons. Premièrement, il pénalise les erreurs importantes plus que les erreurs mineures (une erreur de 10 est 100 fois pire qu'une erreur de 1, pas 10x). Deuxièmement, la fonction carré est lisse et différenciable partout, ce qui facilite l'optimisation.
+Ou écrire en forme de volume:$y = w^T x + b$
 
-La fonction de coût crée une surface. Pour un seul poids w et un biais b, la surface de l'ESM ressemble à un bol (un paraboloïde convexe).
+目标是找到 $w$et $b$, faire toutes les prévisions de l'entraînement$y$尽可能接近实际 $y$Il y a une autre.
 
-### Descent graduel
+### 代价函数:均方误差(La fonction de coût: erreur moyenne carré)
 
-La descente graduelle trouve le fond du bol en faisant des pas en descente.
+Comment mesurer le maximum possible de proximité ? il faut utiliser un nombre général de erreurs prévue.
+
+```math
+\text{MSE} = \frac{1}{n} \sum (y_{\text{predicted}} - y_{\text{actual}})^2
+```
+
+Pourquoi prendre le carré ? Il y a deux raisons. Premièrement, il est plus lourd pour le châtiment des grandes erreurs: le châtiment des erreurs 10 est 100 fois plus grand que celui de l'erreur 1, et non 10 fois.
+
+La fonction de prix forme un facteur de charge.$w$et de la défense$b$,MSE 曲面像一碗,凸抛物面,Convex Paraboloid) ⋅ Bois de base est MSE La plus petite position, entraînement est de chercher ce bois de base.
+
+### 梯度下降 (Descent par degré)
+
+La température descend par la descente progressive.
 
 ```mermaid
 flowchart TD
-    A[Initialize w and b randomly] --> B[Compute predictions: y_hat = wx + b]
-    B --> C[Compute cost: MSE]
-    C --> D[Compute gradients: dMSE/dw, dMSE/db]
-    D --> E[Update parameters]
-    E --> F{Cost low enough?}
-    F -->|No| B
-    F -->|Yes| G[Done: optimal w and b found]
+    A[随机初始化 w 和 b] --> B[计算预测值：y_hat = wx + b]
+    B --> C[计算代价：MSE]
+    C --> D[计算梯度：dMSE/dw, dMSE/db]
+    D --> E[更新参数]
+    E --> F{代价足够低了吗？}
+    F -->|否| B
+    F -->|是| G[完成：找到最优 w 和 b]
 ```
 
-Les gradients vous disent deux choses: quelle direction déplacer chaque paramètre, et combien de déplacer.
+Le gradient vous dit deux choses: chaque paramètre doit se déplacer dans quelle direction, ainsi que combien de mouvement.
 
-Pour les émissions de masse de masse avec y_hat = wx + b:
+- Je suis là .$\hat{y} = wx + b$时,MSE 的梯度为:
 
-```
-dMSE/dw = (2/n) * sum((y_hat - y) * x)
-dMSE/db = (2/n) * sum(y_hat - y)
-```
-
-La règle de mise à jour:
-
-```
-w = w - learning_rate * dMSE/dw
-b = b - learning_rate * dMSE/db
+```math
+\begin{aligned}
+\frac{\partial \text{MSE}}{\partial w} &= \frac{2}{n} \sum (\hat{y} - y) \, x \\
+\frac{\partial \text{MSE}}{\partial b} &= \frac{2}{n} \sum (\hat{y} - y)
+\end{aligned}
 ```
 
-Le taux d'apprentissage contrôle la taille des étapes. Trop grand: vous dépassez le minimum et divergez. Trop petit: la formation prend toujours.
+更新规则如下:
 
-### L'équation normale (solution en forme fermée)
-
-Pour la régression linéaire spécifiquement, il existe une formule directe qui donne les poids optimaux sans aucune itération:
-
-```
-w = (X^T * X)^(-1) * X^T * y
-```
-
-Il est préférable de faire une descente de gradient, car l'inversion de la matrice est O (n^3) dans le nombre de caractéristiques.
-
-### Régrésion linéaire multiple
-
-Avec plusieurs caractéristiques, le modèle devient:
-
-```
-y = w1*x1 + w2*x2 + ... + wn*xn + b
+```math
+\begin{aligned}
+w &= w - \text{learning\_rate} \cdot \frac{\partial \text{MSE}}{\partial w} \\
+b &= b - \text{learning\_rate} \cdot \frac{\partial \text{MSE}}{\partial b}
+\end{aligned}
 ```
 
-Tout fonctionne de la même manière: MSE est la fonction de coût, la descente de gradient met à jour tous les poids simultanément.
+Rate d'apprentissage) contrôle progression.
 
-Si une caractéristique varie de 0 à 1 et une autre de 0 à 1 000 000, la baisse de gradient aura du mal à se faire parce que la surface des coûts devient allongée.
+### L'équation normale: solution de forme fermée)
 
-### Régrésion polynomielle
+Pour le retour à la ligne, on peut utiliser directement une formule, sans avoir à obtenir le plus de poids possible:
 
-Et si la relation n'est pas linéaire ? Vous pouvez toujours utiliser la régression linéaire en créant des caractéristiques polynomielles:
-
-```
-y = w1*x + w2*x^2 + w3*x^3 + b
+```math
+w = (X^T X)^{-1} X^T y
 ```
 
-C'est toujours une régression "linéaire" parce que le modèle est linéaire dans les poids (w1, w2, w3).
+La méthode est de trouver un pas en arrière en arrière.$w$, adapté à un petit ensemble de données, et à un ensemble de données de plusieurs millions de lignes ou de plusieurs milliers de caractéristiques) sont préférées à la réduction de la gradience, car la complexité de la matrice est inversée par rapport au nombre de caractéristiques.$O(n^3)$Il y a une autre.
 
-Les polynômes de degré supérieur peuvent s'adapter à des courbes plus complexes mais risquent de se surpasser. Un polynôme de degré 10 traversera tous les points d'un ensemble de données de 10 points mais prédira mal les nouvelles données.
+### Régrésion linéaire multiple)
 
-### R-quadrés
+Il existe plusieurs caractéristiques, le modèle change:
 
-Le MSE vous dit à quel point vous vous trompez, mais le nombre dépend de l'échelle de y. R-quadré (R^2) donne une mesure indépendante de l'échelle:
-
-```
-R^2 = 1 - (sum of squared residuals) / (sum of squared deviations from mean)
-    = 1 - SS_res / SS_tot
+```math
+y = w_1 x_1 + w_2 x_2 + \cdots + w_n x_n + b
 ```
 
-- R^2 = 1,0: prédictions parfaites
-- R^2 = 0,0: le modèle n'est pas meilleur que de prédire la moyenne à chaque fois
-- R^2 < 0,0: le modèle est pire que de prédire la moyenne
+工作原理不变: à travers la fonction de prix de MSE, la réduction de la température, la mise à jour de la propriété du poids. La seule différence est que le plan hyperplane est adapté à l'heure actuelle plutôt qu'à la ligne directe.
 
-### Révision préliminaire de la régulation (régrésion de la vallée)
+Si une caractéristique est de 0 à 1, une autre est de 0 à 1,000,000, la courbe de prix est prolongée, ce qui rend la baisse de la température difficile à accepter.
 
-Lorsque vous avez de nombreuses caractéristiques, le modèle peut surpasser en attribuant de grands poids.
+### 多项式回归 (Régression polynomielle)
 
+Si la relation n'est pas linéaire, il est possible de revenir à la ligne en construisant des caractéristiques multijoueuses:
+
+```math
+y = w_1 x + w_2 x^2 + w_3 x^3 + b
 ```
-Cost = MSE + lambda * sum(w_i^2)
+
+C'est toujours une réaction, parce que le modèle est sur le poids.$w_1, w_2, w_3$C'est une ligne, juste utilisée.$x$Les caractéristiques non-lineaires
+
+Le système de calcul de 10 fois peut traverser un ensemble de données de 10 points, mais il est impossible de prévoir avec précision les nouveaux données.
+
+### Décider le nombre de points (R-Créé)
+
+MSE vous dit que l'erreur est grande, mais la valeur numérique dépend de$y$La taille et la taille des étoiles$R^2$) a fourni des mesures sans rapport avec la mesure:
+
+```math
+\begin{aligned}
+R^2 &= 1 - \frac{\text{sum of squared residuals}}{\text{sum of squared deviations from mean}} \\
+&= 1 - \frac{SS_{\text{res}}}{SS_{\text{tot}}}
+\end{aligned}
 ```
 
-Le terme de pénalité décourage les poids importants. L'hyperparamètre lambda contrôle le compromis: un lambda plus élevé signifie des poids plus petits et plus de régularisation.
+- $R^2 = 1.0$: pré测完全准确
+- $R^2 = 0.0$Le modèle n'est pas meilleur que la moyenne de prévision par rapport à la moyenne
+- $R^2 < 0.0$Modèle: moyenne moyenne de prédiction
+
+### Régularisation prévisualisation: Ridge Regression)
+
+La régression de la Ridge (L2) est une régulation de la L2 (L2) et une régulation de la Ridge (L2) est une régression de la Ridge (L2).
+
+```math
+\text{Cost} = \text{MSE} + \lambda \sum w_i^2
+```
+
+惩罚项抑制大权重──超参数(Hyperparamètre)$\lambda$ contrôler ce pouvoir:$\lambda$越大,权重越小,正则化越强──后课程会深入讲解, dès maintenant nous allons comprendre cette méthode et son rôle.
 
 ```figure
 linear-regression-fit
 ```
 
-## Faites-le
+## 动手实现(Cachez-le)
 
-### Étape 1: Générer des données d'échantillon
+### 第 1 步: générer des données de l'échantillon)
 
 ```python
 import random
@@ -173,7 +179,7 @@ print(f"True relationship: y = {TRUE_W}x + {TRUE_B} (+ noise)")
 print(f"First 5 points: {[(round(X[i], 2), round(y[i], 2)) for i in range(5)]}")
 ```
 
-### Étape 2: Regression linéaire à partir de zéro avec descente de gradient
+### 第 2 步: avec gradience descendante de zéro réalisation de la régression linéaire à partir de zéro avec la descente de gradient)
 
 ```python
 class LinearRegression:
@@ -226,7 +232,7 @@ print(f"True:    y = {TRUE_W}x + {TRUE_B}")
 print(f"R-squared: {model.r_squared(X, y):.4f}")
 ```
 
-### Étape 3: équation normale (solution en forme fermée)
+### 第 3 步: équation normale: solution en forme fermée)
 
 ```python
 class LinearRegressionNormal:
@@ -262,7 +268,7 @@ print(f"Learned: y = {model_normal.w:.4f}x + {model_normal.b:.4f}")
 print(f"R-squared: {model_normal.r_squared(X, y):.4f}")
 ```
 
-### Étape 4: Régrésion linéaire multiple
+### 第 4 步:多元线性回归 (régrésion linéaire multiple)
 
 ```python
 class MultipleLinearRegression:
@@ -351,7 +357,7 @@ print(f"Bias (standardized): {multi_model.bias:.4f}")
 print(f"R-squared: {multi_model.r_squared(X_scaled, y_scaled):.4f}")
 ```
 
-### Étape 5: Regression polynomielle
+### 第 5 步:多项式回归 (régrésion polynomielle)
 
 ```python
 class PolynomialRegression:
@@ -419,7 +425,7 @@ print("\nDegree 2 fits the true curve well. Degree 5 fits training data slightly
 print("but risks overfitting on new data.")
 ```
 
-### Étape 6: régression de la montée (régularisation de la L2)
+### 第 6 步: 回归与L2 正则化(Ridge regression: L2 régularisation)
 
 ```python
 class RidgeRegression:
@@ -464,9 +470,9 @@ print(f"Plain weights: {[round(w, 4) for w in multi_model.weights]}")
 print("Ridge weights are smaller (shrunk toward zero) due to the L2 penalty.")
 ```
 
-## Utilisez-le
+## 实际应用(Utilisez-le)
 
-Il en va de même avec le scikit-learn, que vous allez utiliser dans la production.
+Maintenant, avec un peu d'apprentissage, vous pouvez faire le même travail, c'est aussi un outil que vous utilisez réellement dans l'environnement de production.
 
 ```python
 from sklearn.linear_model import LinearRegression as SklearnLR
@@ -510,39 +516,39 @@ print(f"Ridge R-squared: {r2_score(y_test, ridge.predict(X_test_scaled)):.4f}")
 print(f"Ridge coefficient: {ridge.coef_[0]:.4f}")
 ```
 
-La différence: scikit-learn gère les cas de bord, la stabilité numérique et les optimisations de performance. Utilisez la bibliothèque pour la production. Utilisez la version de scratch pour comprendre ce qui se passe.
+La différence réside dans le fait que le processus de développement de la technologie est un processus de développement de la technologie.
 
-## La faire partir
+## 交付成果(Envoyez-le)
 
-Cette leçon donne:
-- `outputs/skill-regression.md`- une aptitude à choisir la bonne approche de régression en fonction du problème
+Le programme de formation
+- `outputs/skill-regression.md`Selon le problème choisi adapté à la méthode de retour
 
-## Exercices
+## 练习(Les exercices)
 
-1. Appliquez la baisse de gradient de lot, la baisse de gradient stochastique (SGD) et la baisse de gradient de mini lot. Comparer la vitesse de convergence sur le même ensemble de données.
-2. Générer des données à partir d'une fonction cubique (y = ax^3 + bx^2 + cx + d + bruit).
-3. Implémenter la régression Lasso (régularisation L1: pénalité * alpha *( sur le direw_i i i i i)). Trainer les données de logement multi-factores. Comparer les poids qui vont à zéro par rapport à Ridge. Pourquoi L1 produit des solutions rares alors que L2 ne le fait pas?
+1. 实现批量梯度下降 (Battery Gradient Descent) 随机梯度下降 (Stochastic Gradient Descent, SGD)及小批量梯度下降 (Mini-batch Gradient Descent) ⋅ Dans le même ensemble de données, quelle est la plus rapide ?
+2. Uzal三次函数 est une fonction$y = ax^3 + bx^2 + cx + d + \text{noise}$) générer des données.$R^2$Avec test $R^2$Combien de fois le changement de forme est-il devenu évident ?
+3. 实现 Lasso 回归(Régression de Lasso), en utilisant L1 正则化:$\text{penalty} = \alpha \sum \lvert w_i \rvert$◊ Dans les nombreuses caractéristiques de la formation sur les données de logements, quelles sont les contraintes de changement de poids par rapport à celle de la Retour à zéro ?
 
-## Les termes clés
+## 关键术语(Conditions clés)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Linear regression | "Draw a line through data" | Find weight w and bias b that minimize the sum of squared differences between wx+b and actual y values |
-| Cost function | "How bad the model is" | A function that maps model parameters to a single number measuring prediction error, which optimization minimizes |
-| Mean squared error | "Average of squared errors" | (1/n) * sum of (predicted - actual)^2, penalizing large errors disproportionately |
-| Gradient descent | "Walk downhill" | Iteratively adjust parameters in the direction that reduces the cost function, using partial derivatives |
-| Learning rate | "Step size" | A scalar that controls how much parameters change per gradient descent step |
-| Normal equation | "Solve it directly" | The closed-form solution w = (X^T X)^-1 X^T y that gives optimal weights without iteration |
-| R-squared | "How good the fit is" | The fraction of variance in y explained by the model, ranging from negative infinity to 1.0 |
-| Feature scaling | "Make features comparable" | Transforming features to similar ranges (e.g., zero mean, unit variance) so gradient descent converges faster |
-| Regularization | "Penalize complexity" | Adding a term to the cost function that shrinks weights, preventing overfitting |
-| Ridge regression | "L2 regularization" | Linear regression with a penalty of lambda * sum(w_i^2) added to MSE |
-| Polynomial regression | "Fitting curves with linear math" | Linear regression on polynomial features (x, x^2, x^3, ...), still linear in the weights |
-| Overfitting | "Memorizing training data" | Using a model so complex that it fits noise in training data and fails on new data |
+| 线性回归（Linear Regression） | “画一条穿过数据的直线” | 寻找权重 $w$ 和偏置 $b$，使 $wx+b$ 与实际 $y$ 值之差的平方和最小 |
+| 代价函数（Cost Function） | “模型有多差” | 将模型参数映射为衡量预测误差的单个数值，优化的目标是将其最小化 |
+| 均方误差（Mean Squared Error） | “误差平方的平均值” | $\frac{1}{n} \sum (\text{predicted} - \text{actual})^2$，对大误差施加不成比例的更重惩罚 |
+| 梯度下降（Gradient Descent） | “走下坡” | 利用偏导数，沿减小代价函数的方向迭代调整参数 |
+| 学习率（Learning Rate） | “步长” | 控制每一步梯度下降中参数变化幅度的标量 |
+| 正规方程（Normal Equation） | “直接求解” | 无须迭代即可求得最优权重的闭式解 $w = (X^T X)^{-1} X^T y$ |
+| 决定系数（R-squared） | “拟合得有多好” | 模型解释的 $y$ 方差所占比例，取值从负无穷到 1.0 |
+| 特征缩放（Feature Scaling） | “让特征可比” | 将特征变换到相近范围（例如零均值、单位方差），使梯度下降更快收敛 |
+| 正则化（Regularization） | “惩罚复杂度” | 在代价函数中加入收缩权重的项，以防过拟合 |
+| 岭回归（Ridge Regression） | “L2 正则化” | 在 MSE 上增加 $\lambda \sum w_i^2$ 惩罚项的线性回归 |
+| 多项式回归（Polynomial Regression） | “用线性数学拟合曲线” | 对多项式特征（$x, x^2, x^3, \ldots$）进行线性回归，模型关于权重仍是线性的 |
+| 过拟合（Overfitting） | “记住训练数据” | 模型过于复杂，拟合了训练数据的噪声，因而无法适用于新数据 |
 
-## Pour en savoir plus
+## 延伸阅读(Profondir la lecture)
 
-- [An Introduction to Statistical Learning (ISLR)](https://www.statlearning.com/)-- PDF gratuit, les chapitres 3 et 6 couvrent la régression linéaire et la régularisation avec des exemples pratiques de R
-- [The Elements of Statistical Learning (ESL)](https://hastie.su.domains/ElemStatLearn/)-- PDF gratuit, le compagnon plus mathématique de l'IRL avec un traitement plus profond de la crête et du lasso
-- [Stanford CS229 Lecture Notes on Linear Regression](https://cs229.stanford.edu/main_notes.pdf)-- Les notes d'Andrew Ng déduisant l'équation normale et la descente des gradients à partir des premiers principes
-- [scikit-learn LinearRegression documentation](https://scikit-learn.org/stable/modules/linear_model.html)-- référence pratique pour LinearRegression, Ridge, Lasso et ElasticNet avec des exemples de code
+- [统计学习导论（An Introduction to Statistical Learning，ISLR）](https://www.statlearning.com/): pdf gratuit, chapitre 3  6 结合 R 实践例介绍线性归归与正规化
+- [统计学习基础（The Elements of Statistical Learning，ESL）](https://hastie.su.domains/ElemStatLearn/): PDF gratuit, plus en profondeur que l'ISLR, plus en détail sur le retour et la lecture de Lasso
+- [Stanford CS229 线性回归讲义（Lecture Notes on Linear Regression）](https://cs229.stanford.edu/main_notes.pdf)Le discours d'Andrew Ng, du principe de base à la réforme et à la dégradation des niveaux
+- [scikit-learn LinearRegression 文档（documentation）](https://scikit-learn.org/stable/modules/linear_model.html): contenant LinearRegression、Ridge、Lasso、ElasticNet 代码例的实用参考
