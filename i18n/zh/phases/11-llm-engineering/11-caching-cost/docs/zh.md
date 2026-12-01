@@ -1,215 +1,215 @@
-# 缓存,限制率和成本优化
+# 缓存、限流与成本优化 (缓存,利率限制和成本优化)
 
-> 大多数人工智能初创公司不会死于糟糕的模型.它们死于糟糕的单元经济学. 一个GPT-4o电话成本是百分之几.每天10次电话的10千用户仅需250美元的输入代币 - - 在你收取一个美元之前.幸存的公司是那些把每个API电话都视为金融交易,而不是函数电话.
+> 多数AI初创公司不是败于模型差,而是败于单位经济效益差.一次GPT-4o调用只需要几分之一美分,但每天有十万用户调用每次,只输入词元就花费250美元,而你可能还没有收取一美元.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 11 Lesson 09 (Function Calling)
-**Time:** ~45 minutes
-**Related:**阶段11·15 (即时缓存) 本课涵盖应用层缓存 (语义缓存,精确哈希缓存,模型路由).课程15涵盖提供商层即时缓存 (人类缓存_控制,OpenAI自动,双胞胎缓存内容).将这两者结合,可降低50-95%的成本.
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 11 第 09 课（函数调用）
+**Time:** 约 45 分钟
+**相关内容（Related）：**阶段 11 · 15(提示词缓存):本课涵盖应用层缓存(语义缓存、精确哈希缓存、模型路由) ・第 15 课涵盖提供商层提示词缓存(人类缓存_控制、OpenAI自动缓存、双子缓存内容) △结合两者可降低50-95% 成本。
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 实现重复或类似的缓存查询,而不是进行新的API调用
-- 计算各供应商的每次请求成本,并实施对代币的意识率限制和预算警报
-- 建立一个成本优化层,即时压缩,模型路由 (昂贵而廉价),以及响应缓存
-- 设计一个层次缓存策略,使用不同查询类型的精确匹配,语义相似性和预写缓存
+- 实现语义缓存,从缓存响应重复或相似查询,避免新API调用.
+- 计算跨供应商的每次请求成本,实现感知词元使用量限制流和预算告警.
+- 构建成本优化层,包含提示词缩,模型路由,
+- 针对不同类型的查询,设计结合精确匹配,语义相似性和前缓存的分层缓存策略.
 
-## 问题
+## 问题问题问题
 
-你建立了一个RAG聊天机器人,它非常好运作.用户喜欢它.
+你建立了RAG聊天机器人,运行很好,用户也喜欢.
 
-然后收到账单.
+然后账单就来了.
 
-GPT-5成本$5 per million input tokens and $产量为每百万产量15美元.$15 input / $双子座3 Pro的成本$1.25 input / $输出5个.$0.25/$2. 下面的价格说明; 总是查看提供商的当前价格页面.
+ GPT-5 每百万输入词元$1.25、输出词元 $劳德·奥普斯 4.7 为输入$5 / 输出 $双色球3.1 输入$2 / 输出 $提示词不超过200万词元) ・GPT-5-mini 为 $0.25/$采用模型的GPT-4o 为$2.50/$价格仅仅为例,始终查看供应商当前定价页面
 
-这就是杀死初创公司的数学:
+下面的计算足以拖累创业公司:
 
-- 每天有1万名活跃用户
-- 每日每用户10次查询
-- 每次查询的1000个输入代码 (系统提示+文本+用户消息)
-- 每个响应的输出代币500个
+- 十万名日使用户.
+- 每个用户每天查询10次.
+- 每次查询1000个输入词元(系统提示词 + 上下文 + 用户消息) 』
+- 每次回复 500 输出词元.
 
-**Daily input cost:**它们是10万×10万×1000/1,000,000×$2.50 = **$平均每天250*
-**Daily output cost:**它们是10000x10x500 / 1,000,000x$10.00 = **$平均每天500*
-**Monthly total:** **$22,500/month**
+**每日输入成本：**它们是10万×10万×1000/1,000,000×$2.50 = **$平均每天
+**每日输出成本：**它们是10000x10x500 / 1,000,000x$10.00 = **$五百一十五
+**每月合计：** **$22,500/月**
 
-现在,我们需要一个机器人,一个机器人,一个机器人,一个机器人,一个机器人,一个机器人.
+另外,一个聊天机器人每月需要3万美元.
 
-残酷的部分:这些查询中,40%至60%几乎是重复的.用户用略有不同的词来问相同的问题.系统提示 - - 在每个请求中相同 - - 每次都会被收费. RAG 检索的文本文件在同一主题上重复使用者中.
+问题是,40%-60%的查询几乎重复.用户只是改变了相同的问题.每个请求完全相同的系统提示词,每次都被计费.
 
-你为冗余的计算付出了全部代价.
+你在额外计算中支付全部价格.
 
-## 概念
+## 概念:概念
 
-### 法律法师招聘的成本解剖学
+### 大语言模型调用的成本构成 (LLM调用成本解剖学)
 
-每次API调用都有五个成本组件.
+每次调用 API 需要五个成本组成部分.
 
 ```mermaid
 graph LR
-    A[User Query] --> B[System Prompt<br/>500-2000 tokens]
-    A --> C[Retrieved Context<br/>500-4000 tokens]
-    A --> D[User Message<br/>50-500 tokens]
-    B --> E[Input Cost<br/>$2.50/1M tokens]
+    A[用户查询] --> B[系统提示词<br/>500-2000 词元]
+    A --> C[检索上下文<br/>500-4000 词元]
+    A --> D[用户消息<br/>50-500 词元]
+    B --> E[输入成本<br/>$2.50/百万词元]
     C --> E
     D --> E
-    E --> F[Model Processing]
-    F --> G[Output Cost<br/>$10.00/1M tokens]
+    E --> F[模型处理]
+    F --> G[输出成本<br/>$10.00/百万词元]
 ```
 
-系统提示是无声杀手,一个1500个代币的系统提示,$3.75 per million requests just for that prefix. At 100K requests per day, that is $375天,每月11,250美元,每次不变的文字.
+系统提示词是隐藏的成本杀手. 每次请求发送1500个词的系统提示词,每百万请求只需前就花费了.$3.75。每天 100K 请求时，就是 $文本从未变化.
 
 ### 提供商缓存:内置折扣
 
-两家主要供应商都在2026年提供供应商端即时缓存,但机制不同.
+2026年三大主要供应商都提供服务端提示词缓存,但机制不同.
 
-| Provider | Mechanism | Discount | Minimum | Cache Duration |
+| 提供商 | 机制 | 折扣 | 最小长度 | 缓存时长 |
 |----------|-----------|----------|---------|----------------|
-| Anthropic | Explicit cache_control markers | 90% on cache hits (pay 25% extra on write) | 1,024 tokens (Sonnet/Opus), 2,048 (Haiku) | 5 min default; 1h extended (2x write premium) |
-| OpenAI | Automatic prefix matching | 50% on cache hits | 1,024 tokens | Best-effort up to 1 hour |
-| Google Gemini | Explicit CachedContent API | ~75% reduction (plus storage) | 4,096 (Flash) / 32,768 (Pro) | User-configurable TTL |
+| Anthropic | 显式 cache_control 标记 | 命中时优惠 90%（写入额外付 25%） | 1,024 词元（Sonnet/Opus），2,048（Haiku） | 默认 5 分钟；可延长至 1 小时（2 倍写入价格） |
+| OpenAI | 自动前缀匹配 | 命中时优惠 50% | 1,024 词元 | 尽力保留，最长 1 小时 |
+| Google Gemini | 显式 CachedContent API | 降低约 75%（另收存储费） | 4,096（Flash）/ 32,768（Pro） | 用户可配置 TTL |
 
-**Anthropic's approach**您将标记您的提示部分`cache_control: {"type": "ephemeral"}`首先,要付25%的写费,然后再用相同的预写字符,要获得90%的折扣.$0.005 normally costs $超过100,000个请求,节省了每天437.50美元.
+**Anthropic 的方式**是显然缓存的.`cache_control: {"type": "ephemeral"}`标记提示词片段──第一次请求支付25% 写入溢价,后续相同的前请求优惠90%──通常花费$0.005 的 2,000 词元系统提示词，命中缓存时只需 $现在,我们每天需要437美元.
 
-**OpenAI's approach**任何与之前的请求相匹配的提示前置都会获得50%的折扣.不需要标记. 折扣:减少折扣,控制,但实现的努力是零.
+**OpenAI 的方式**按前请求的提示词前可优惠50%,无需标记.权衡是折扣更少,控制更少,但实现工作量为零.
 
-### 语义缓存:您的定制层
+### 语义缓存:自定义层(语义缓存:您的定制层)
 
-提供商缓存只适用于相同的预先文件.语义缓存处理更难的情况:相同意义的不同的查询.
+提供商缓存只对相同的前有效――语义缓存处理更难的情况:不同的查询具有相同的含义――
 
-"返回政策是什么?"和"我如何返回一个项目?"是不同的字符串,但意图相同.一个语义缓存嵌入了两个查询,计算了可西因相似性,并返回缓存的响应,如果相似性超过了门 (通常是0.92-0.95).
+退货政策是什么?与我该如何退货?字符串不同,意图却相同.
 
 ```mermaid
 flowchart TD
-    A[User Query] --> B[Embed Query]
-    B --> C{Similar query<br/>in cache?}
-    C -->|sim > 0.95| D[Return Cached Response]
-    C -->|sim < 0.95| E[Call LLM API]
-    E --> F[Cache Response<br/>with Embedding]
-    F --> G[Return Response]
+    A[用户查询] --> B[生成查询嵌入]
+    B --> C{缓存中有<br/>相似查询？}
+    C -->|sim > 0.95| D[返回缓存响应]
+    C -->|sim < 0.95| E[调用大语言模型 API]
+    E --> F[缓存响应<br/>及嵌入]
+    F --> G[返回响应]
     D --> G
 ```
 
-嵌入成本是微不足道的.OpenAI的文本嵌入3小程序每百万代币成本为0.02美元.与一个完整的LLM电话相比,检查缓存成本几乎没有什么.
+嵌入成本可以忽略──OpenAI文本嵌入3小 每百万词元 $0.02──相对于完整的大语言模型调用,检查缓存几乎不花钱──
 
-### 准确缓存:哈希和匹配
+### 精确缓存:哈希与匹配
 
-对于确定性调用 (温度=0,相同模型,相同提示),准确缓存更简单更快.
+对确定性调用 (确定性调用) 查看缓存,找到就返回.
 
-这对:
-- 系统提示+固定语境+相同的用户查询
-- 具有相同的工具定义的函数调用
-- 批量处理,其中相同的文件被处理多次
+它非常适合:
+- 系统提示词 + 固定上下文 + 相同用户查询──
+- 使用相同工具定义的函数调用──
+- 同一档案被处理多次批量处理.
 
-### 限制费用:保护预算
+### 限流:保护预算(利率限制:保护您的预算)
 
-限制率不仅仅是公平,
+限流不仅仅是公平的问题,也关乎生存.
 
-**Token bucket algorithm:**每个用户都会获得一个桶N代币,以每秒的速度R来充满.一个请求从桶中消耗代币.如果桶空,则请求被拒绝.这允许爆发 (同时使用整个桶) 执行平均率.
+**令牌桶算法（Token bucket algorithm）：**每个用户有一个容量为N的令牌桶,以每秒R的速度补充. 要求消耗桶中令牌,桶空则拒绝.
 
-**Per-user quotas:**设定每用户层每天/月的代币限制.
+**每用户配额（Per-user quotas）：**按用户级设置每天/每月词元上限.
 
-| Tier | Daily Token Limit | Max Requests/min | Model Access |
+| 等级 | 每日词元上限 | 每分钟最大请求数 | 可用模型 |
 |------|------------------|------------------|-------------|
-| Free | 50,000 | 10 | GPT-4o-mini only |
-| Pro | 500,000 | 60 | GPT-4o, Claude Sonnet |
-| Enterprise | 5,000,000 | 300 | All models |
+| 免费（Free） | 50,000 | 10 | 仅 GPT-4o-mini |
+| 专业（Pro） | 500,000 | 60 | GPT-4o、Claude Sonnet |
+| 企业（Enterprise） | 5,000,000 | 300 | 所有模型 |
 
-### 模式路由:适合工作的正确模式
+### 模型路由:任务与模型匹配 (模型路由:对工作的正确模型)
 
 不是每一个查询都需要GPT-4o.
 
-没有需要一个"什么时候关闭店?"$10/M-output model. GPT-4o-mini at $简单的分类器将廉价查询送到廉价模型,复杂查询送到昂贵模型.
+商店几点关门? 没有需要每百万输出词元$10 的模型。GPT-4o-mini 每百万输出 $简单的查询路由到便宜的模型,复杂的查询路由到昂贵的模型――
 
 ```mermaid
 flowchart TD
-    A[User Query] --> B[Complexity Classifier]
-    B -->|Simple: lookup, FAQ| C[GPT-4o-mini<br/>$0.15/$0.60 per 1M]
-    B -->|Medium: analysis, summary| D[Claude Sonnet<br/>$3.00/$15.00 per 1M]
-    B -->|Complex: reasoning, code| E[GPT-4o / Claude Opus<br/>$2.50/$10.00+]
+    A[用户查询] --> B[复杂度分类器]
+    B -->|简单：查询、常见问题| C[GPT-4o-mini<br/>每百万 $0.15/$0.60]
+    B -->|中等：分析、摘要| D[Claude Sonnet<br/>每百万 $3.00/$15.00]
+    B -->|复杂：推理、代码| E[GPT-4o / Claude Opus<br/>$2.50/$10.00+]
 ```
 
-通过调节路由器,仅仅在模型成本上节省40-70%.
+调优良路由器,仅模型成本就能节省40-70%.
 
-### 追踪成本:知道资金去哪里
+### 成本跟踪:了解资金去向(成本跟踪:知道资金去哪里)
 
-您不能优化您不测量的内容.
+不测量就无法优化.
 
-- 时间标签
-- 模型名称
-- 输入代码
-- 输出代码
-- 延迟 (ms)
-- 计算成本 ($)
-- 用户身份
-- 缓存中击/错失
-- 要求类别
+- 时间.
+- 模型名称――
+- 输入词元――
+- 输出词元――
+- 延迟(毫秒)
+- 计算成本 (美元)
+- 用户身份证.
+- 缓存命中/未命中──
+- 求别类.
 
-这些数据显示哪些功能昂贵,哪些用户是重量消费者,哪些缓存有最大影响.
+这些数据显示了哪些功能最昂贵,哪些用户消耗最多,以及哪些地方最影响.
 
-### 批量:大批折扣
+### 批处理:批量折扣
 
-开放AI的批量API以50%折扣处理异步请求.你提交一批多达50,000个请求,结果在24小时内返回.
+开放AI批量API 异步处理请求,优惠50%──一批最多提交50,000个请求,结果在24小时内回复──
 
-使用批量:
-- 晚间处理文件
+批处理适用于:
+- 晚间档案处理.
 - 批量分类
-- 评估运行
-- 数据丰富管道
+- 评估运行.
+- 数据增强流水线
 
-对于:实时用户查询 (延迟问题).
+不适用于用户实时查询,因为延迟很重要.
 
-### 预算警报和断路
+### 预算告警与断器
 
-没有一个,错误或滥用可以在几个小时内消耗你的月薪.
+断机在达到上限时停止支出.
 
-设定三个门:
-1. **Warning**(预算的70%):发送警报
-2. **Throttle**只有更便宜的模型可转换
-3. **Stop**拒绝新请求,只返回缓存回复
+设置三个值:
+1. **警告（Warning）**发送告警.
+2. **节流（Throttle）**换为仅使用便宜模型──
+3. **停止（Stop）**预算95%:拒绝新请求,只返回缓存响应
 
-### 优化堆
+### 优化技术(优化堆)
 
-按照这些技术进行排序,每个层都与前层相结合.
+按照这些技术的顺序应用,每个层面都在前面各层的基础上加收益.
 
-| Layer | Technique | Typical Savings | Implementation Effort |
+| 层 | 技术 | 典型节省 | 实现工作量 |
 |-------|-----------|----------------|----------------------|
-| 1 | Provider prompt caching | 30-50% | Low (add cache markers) |
-| 2 | Exact caching | 10-20% | Low (hash + dict) |
-| 3 | Semantic caching | 15-30% | Medium (embeddings + similarity) |
-| 4 | Model routing | 40-70% | Medium (classifier) |
-| 5 | Rate limiting | Budget protection | Low (token bucket) |
-| 6 | Prompt compression | 10-30% | Medium (rewrite prompts) |
-| 7 | Batching | 50% on eligible | Low (batch API) |
+| 1 | 提供商提示词缓存 | 30-50% | 低（添加缓存标记） |
+| 2 | 精确缓存 | 10-20% | 低（哈希 + 字典） |
+| 3 | 语义缓存 | 15-30% | 中（嵌入 + 相似度） |
+| 4 | 模型路由 | 40-70% | 中（分类器） |
+| 5 | 限流 | 保护预算 | 低（令牌桶） |
+| 6 | 提示词压缩 | 10-30% | 中（重写提示词） |
+| 7 | 批处理 | 合适请求优惠 50% | 低（批处理 API） |
 
-应用1-5层通常降低成本$22,500/month to $燃烧跑道和建立企业的区别是这么多.
+后面的成本通常从1-5层$22,500/月降至 $这决定你是否消耗生存资金,还是建立业务.
 
-### 实际储蓄:前后
+### 实际节省:前后对比(实际储蓄:前后)
 
-这是一个为10万达达尔的RAG聊天机器人提供了真正的破解.
+以下是一项服务,用于使用机器的实际成本分为10,000日.
 
-| Metric | Before Optimization | After Optimization | Savings |
+| 指标 | 优化前 | 优化后 | 节省 |
 |--------|--------------------|--------------------|---------|
-| Monthly LLM cost | $22,500 | $5,200 | 77% |
-| Avg cost per query | $0.0075 | $0.0017 | 77% |
-| Cache hit rate | 0% | 52% | -- |
-| Queries routed to mini | 0% | 65% | -- |
-| P95 latency | 2,800ms | 900ms (cache hits: 50ms) | 68% |
-| Monthly embedding cost | $0 | $180 | (new cost) |
-| Total monthly cost | $22,500 | $5,380 | 76% |
+| 每月大语言模型成本 | $22,500 | $5,200 | 77% |
+| 平均每查询成本 | $0.0075 | $0.0017 | 77% |
+| 缓存命中率 | 0% | 52% | -- |
+| 路由到 mini 的查询 | 0% | 65% | -- |
+| P95 延迟 | 2,800ms | 900ms（缓存命中：50ms） | 68% |
+| 每月嵌入成本 | $0 | $180 | （新增成本） |
+| 每月总成本 | $22,500 | $5,380 | 76% |
 
-语义缓存的嵌入成本 (每月180美元) 在缓存访问的第一小时内自偿.
+语义缓存的嵌入成本 ($180/月),在缓存命中的第一小时内就能收回.
 
 ```figure
 semantic-cache
 ```
 
-## 建立它
+## 动手构建(建造它)
 
-### 步骤1:成本计算器
+### 第1步:成本计算器
 
-建立一个代币成本计算器, 知道主要模型的当前价格.
+构建掌握主要模型当前定价的词元成本计算器――
 
 ```python
 import hashlib
@@ -257,9 +257,9 @@ def calculate_cost(model, input_tokens, output_tokens, cached_input_tokens=0):
     }
 ```
 
-### 步骤2: 准确缓存
+### 第2步:精确缓存
 
-按全提示,返回相同请求的缓存响应.
+对于完整提示词取哈希,为同样的请求返回缓存响应.
 
 ```python
 class ExactCache:
@@ -312,9 +312,9 @@ class ExactCache:
         }
 ```
 
-### 步骤3:语义缓存
+### 第3步:语义缓存 (语义缓存)
 
-嵌入查询,并在相似度超过门时返回缓存的答案.
+成查询嵌入,相似度超过值时返回缓存响应.
 
 ```python
 def simple_embed(text):
@@ -386,9 +386,9 @@ class SemanticCache:
         }
 ```
 
-### 步骤4: 率限制
+### 第4步:限流器 (限流器)
 
-标记桶率限制器,每用户配额.
+带每用户配额的令牌桶限流器.
 
 ```python
 class TokenBucketRateLimiter:
@@ -456,9 +456,9 @@ class TokenBucketRateLimiter:
         }
 ```
 
-### 步骤5: 成本追踪器
+### 第五步:成本跟踪器
 
-记录每一次电话,计算运行总数.
+记录每次调用,计算累计总额.
 
 ```python
 class CostTracker:
@@ -538,9 +538,9 @@ class CostTracker:
         }
 ```
 
-### 步骤 6: 路由器模型
+### 第6步:模型路由器 (模型路由器)
 
-导向最便宜的模型,可以处理它们.
+查询路由到能够处理它的最便宜模型.
 
 ```python
 SIMPLE_KEYWORDS = ["what time", "hours", "address", "phone", "price", "return policy", "hello", "hi", "thanks", "yes", "no"]
@@ -567,7 +567,7 @@ def route_model(query, tier="pro"):
     return {"query": query, "complexity": complexity, "model": model, "tier": tier}
 ```
 
-### 步骤 7: 运行演示
+### 第7步:运行演示
 
 ```python
 def simulate_llm_call(model, query):
@@ -752,9 +752,9 @@ if __name__ == "__main__":
     run_demo()
 ```
 
-## 用它
+## 实际使用(使用它)
 
-### 人类即时缓存
+### 人类提示词缓存(人类提示缓存)
 
 ```python
 # import anthropic
@@ -779,9 +779,9 @@ if __name__ == "__main__":
 # print(f"Cache read tokens: {response.usage.cache_read_input_tokens}")
 ```
 
-首次调用时,将其写入缓存中 (25%的溢价).每次使用相同的系统提示前的接下来的调用都会从缓存中读取 (90%折扣).缓存持续5分钟,每次击中时,会重新设置计时器.
+首次调用写入缓存(溢价 25%) 后续同样的系统提示词前的调用读取缓存(优惠 90%) 缓存持续 5 分钟,每次命中重置计时器──
 
-### 开放AI自动缓存
+### 开启AI自动缓存(开启AI自动缓存)
 
 ```python
 # from openai import OpenAI
@@ -801,9 +801,9 @@ if __name__ == "__main__":
 # print(f"Completion tokens: {response.usage.completion_tokens}")
 ```
 
-任何与最近的请求相匹配的1024+代币的提示预先符号都获得50%的折扣.不需要更改代码 - 只需查看`prompt_tokens_details.cached_tokens`为了验证它是否有效.
+开放AI自动缓存――任何匹配近期请求、长度至少 1,024 词元的提示词前都优惠 50%――无需修改代码,只需检查响应中`prompt_tokens_details.cached_tokens`验证是否生效.
 
-### 开放AI批量API
+### 批处理API (OpenAI批处理API)
 
 ```python
 # import json
@@ -832,9 +832,9 @@ if __name__ == "__main__":
 # print(f"Batch ID: {batch.id}, Status: {batch.status}")
 ```
 
-批量API给所有代币提供50%折扣.结果到达24小时内. 非常适合非实时工作负载:评估,数据标签,批量总结.
+批量API对所有词元统一优惠 50%,24小时内回报结果,非常适合非实时工作负载:评估、数据标签、批量摘要──
 
-### 制作语义缓存与Redis
+### 使用Redis 构建生产语义缓存(生产语义缓存与Redis)
 
 ```python
 # import redis
@@ -863,50 +863,50 @@ if __name__ == "__main__":
 #     return None
 ```
 
-在生产中,用向量索引 (Redis Vector Search,Pinecone,或pgvector) 取代线性扫描.线性扫描对<1,000条目工作.此外,使用ANN (近邻近) 搜索O(log n).
+生产环境将线性扫描替换为向量索引(Redis Vector Search、Pinecone或 pgvector) ――线性扫描适用于不到1000条记录,超过后使用近似近邻(ANN)实现$O(\log n)$查询.
 
-## 运送它
+## 交付产物(运输它)
 
-这一课产生了`outputs/prompt-cost-optimizer.md`分析您的LLM申请,并建议您预计节省的具体成本优化.
+本课产出发 `outputs/prompt-cost-optimizer.md`可复用提示词,用于分析大语言模型应用,推具体成本优化并估算节省.
 
-它还产生了`outputs/skill-cost-patterns.md`-- 选择合适的缓存策略,限制速度配置,以及适用于您的使用情况的路由规则的决策框架.
+产出`outputs/skill-cost-patterns.md`具体使用时,选择合适缓存策略,限制流配置及模型路由规则的决策框架.
 
-## 运动
+## 练习(练习)
 
-1. **Implement LRU eviction for the semantic cache.**取代最古老的首次驱逐出,用最不近期的驱逐出. 追踪每个输入的最后访问时间,并在缓存充满时驱逐出最古老的访问时间的输入. 比较两种策略之间的攻击率超过100个查询.
+1. **为语义缓存实现 LRU 淘汰。**追踪每条记录的最后访问时间,缓存满时淘汰最长未访问的记录. 在100个查询中,
 
-2. **Build a cost projection tool.**根据API调用日志 (CostTracker日志),根据后期7天的平均值,预测月费. 计算周末/周末的模式. 如果预测月费超过预算20%.
+2. **构建成本预测工具。**给定API调用日志(CostTracker 日志),根据最近7天的平均值预测月成本,考虑工作日/周末模式──预计月成本超预算20%以上时触发告警──
 
-3. **Implement tiered semantic caching.**使用两个类似性门:高信任率的击中为0.98 (立即返回) 和中等信任率的击中为0.90 (返回免责声明:"基于类似的前面问题..."). 追踪每个击中来自哪个层次,并测量用户满意度差异.
+3. **实现分层语义缓存。**使用两个相似度值:0.98 为高置信命中(立即返回),0.90 为中置信命中(附说明:根据之前的一个相似问题......) ◎追踪每次命中来自哪一层,测量用户满意度差异──
 
-4. **Build a model routing classifier.**替换基于关键字的分类器,使用基于嵌入式的分类器.嵌入50个标记式查询 (简单/中等/复杂),然后通过找到最近的标记式示例来分类新查询.测量分类精度与20个查询的测试集.
+4. **构建模型路由分类器。**用基于嵌入式分类器替换关键词分类器──为50个已标记查询(简单/中型/复杂) 生成嵌入,再通过最近的已标记样本分类新查询──在20个查询测试集中测量分类准确率──
 
-5. **Implement a circuit breaker with degradation levels.**在70%的预算下,记录一个警告.在85%的预算下,自动将所有路由转换到最便宜的模型 (gpt-4o-mini).在95%的预算下,只提供缓存的响应,拒绝新的查询.通过模拟1000个请求与1.00美元的预算进行测试,并检查每个门的触发正确.
+5. **实现带降级等级的熔断器。**预算达到70% 时记录警告,85% 时自动将所有路由转换为最便宜模型(gpt-4o-mini),95% 时仅提供缓存响应并拒绝新查询――用1.00美元 预算模拟1000次请求,验证各值正确触发――
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Prompt caching | "Cache the system prompt" | Provider-level caching where repeated prompt prefixes get a discount (90% Anthropic, 50% OpenAI) -- no code changes for OpenAI, explicit markers for Anthropic |
-| Semantic caching | "Smart caching" | Embedding the query, computing similarity to past queries, and returning the cached response if similarity exceeds a threshold -- catches paraphrases that exact matching misses |
-| Exact caching | "Hash caching" | Hashing the full prompt (model + messages + temperature) and returning the cached response for identical inputs -- only works for temperature=0 deterministic calls |
-| Token bucket | "Rate limiter" | An algorithm where each user has a bucket of N tokens that refills at rate R per second -- allows bursts up to N while enforcing an average rate of R |
-| Model routing | "Cheapskate routing" | Using a classifier to send simple queries to cheap models (GPT-4o-mini, Haiku) and complex queries to expensive models (GPT-4o, Opus) -- saves 40-70% on model costs |
-| Cost tracking | "Metering" | Logging every API call with model, tokens, latency, cost, and user ID so you know exactly where money goes and which features are expensive |
-| Circuit breaker | "Kill switch" | Automatically degrading service (cheaper models, cached-only) or stopping requests entirely when spending approaches the budget limit |
-| Batch API | "Bulk discount" | OpenAI's asynchronous processing at 50% discount -- submit up to 50,000 requests, get results within 24 hours |
-| Prompt compression | "Token diet" | Rewriting system prompts and context to use fewer tokens while preserving meaning -- shorter prompts cost less and often perform better |
-| Cache hit rate | "Cache efficiency" | The percentage of requests served from cache instead of calling the LLM -- 40-60% is typical for production chatbots, saves proportionally on cost |
+| 提示词缓存（Prompt caching） | “缓存系统提示词” | 提供商层缓存，重复前缀享受折扣（Anthropic 90%，OpenAI 50%）；OpenAI 不需改代码，Anthropic 要显式标记 |
+| 语义缓存（Semantic caching） | “智能缓存” | 嵌入查询、计算与历史查询相似度，超过阈值就返回缓存响应；能捕获精确匹配遗漏的改写 |
+| 精确缓存（Exact caching） | “哈希缓存” | 对完整提示词（模型 + 消息 + 温度）取哈希，相同输入返回缓存响应；仅适用于 temperature=0 的确定性调用 |
+| 令牌桶（Token bucket） | “限流器” | 每用户容量 N、每秒补充 R 的桶，允许最多 N 的突发，同时限制平均速率 R |
+| 模型路由（Model routing） | “省钱路由” | 分类器将简单查询交给便宜模型（GPT-4o-mini、Haiku），复杂查询交给昂贵模型（GPT-4o、Opus），节省 40-70% 模型成本 |
+| 成本跟踪（Cost tracking） | “计量” | 记录每次 API 调用的模型、词元、延迟、费用和用户 ID，明确资金去向及昂贵功能 |
+| 熔断器（Circuit breaker） | “切断开关” | 支出接近预算上限时自动降级（便宜模型、仅缓存）或完全停止请求 |
+| 批处理 API（Batch API） | “批量折扣” | OpenAI 异步处理，优惠 50%；最多提交 50,000 请求，24 小时内返回 |
+| 提示词压缩（Prompt compression） | “词元节食” | 重写系统提示词和上下文，在保留含义的同时减少词元；短提示词更便宜，效果也常更好 |
+| 缓存命中率（Cache hit rate） | “缓存效率” | 从缓存响应而不调用模型的请求比例；生产聊天机器人通常为 40-60%，成本同比例节省 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Anthropic Prompt Caching Guide](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching)-- 对于安卓的明确缓存控制标记,定价和缓存寿命行为的官方文件
-- [OpenAI Prompt Caching](https://platform.openai.com/docs/guides/prompt-caching)-- OpenAI的自动缓存,如何通过使用字段验证缓存击中,以及最低预写长度
-- [OpenAI Batch API](https://platform.openai.com/docs/guides/batch)-- 50%的折扣,以异步处理,JSONL格式,24小时完成窗口,以及50K的请求限制
-- [GPTCache](https://github.com/zilliztech/GPTCache)-- 支持多个嵌入式后端,向量存储和驱逐政策的开源语义缓存库
-- [Martian Model Router](https://docs.withmartian.com)-- 生产模型路由,自动选择能够处理每个查询的最便宜模型
-- [Not Diamond](https://www.notdiamond.ai)--基于ML的路由器模型,从你的流量模式中学习,以优化提供商之间的成本/质量交易
-- [Helicone](https://www.helicone.ai)-- 具有成本跟踪,缓存,利率限制和预算警报的LLM可观测平台作为代理层
-- [Dean & Barroso, "The Tail at Scale" (CACM 2013)](https://research.google/pubs/the-tail-at-scale/)延迟,吞吐量,TTFT/TPOT百分比,以及对冲要求;
-- [Kwon et al., "Efficient Memory Management for Large Language Model Serving with PagedAttention" (SOSP 2023)](https://arxiv.org/abs/2309.06180)由于"KV缓存"+连续批量超过了24倍的无辜服务器,
-- [Dao et al., "FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning" (ICLR 2024)](https://arxiv.org/abs/2307.08691)根据本核级成本降低的指标, 提示缓存; 阅读与投机解码和GQA一起,
+- [Anthropic 提示词缓存指南](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching)显式缓存_控制 标记、定价及缓存生命周期行为的官方文档――
+- [OpenAI 提示词缓存](https://platform.openai.com/docs/guides/prompt-caching)通过使用 字段验证命中及最小前长度.
+- [OpenAI Batch API](https://platform.openai.com/docs/guides/batch)其他 处理优惠 50%  JSONL 格式  24 小时完成窗口及 50K 要求限制
+- [GPTCache](https://github.com/zilliztech/GPTCache)支持多种嵌入后端,向量存储和淘汰策略的开源语义缓存库.
+- [Martian Model Router](https://docs.withmartian.com)生产模型路由,自动为每一个查询选择能胜任的最便宜模型.
+- [Not Diamond](https://www.notdiamond.ai)基于机器学习的模型路由器,从流量模式中学习,优化跨供应商成本和质量权衡.
+- [Helicone](https://www.helicone.ai)其他语言:大语言模型可观测性平台,以代理层提供成本跟踪,缓存,限制流量和预算告警.
+- [Dean 与 Barroso，《规模化系统中的尾部（The Tail at Scale）》（CACM 2013）](https://research.google/pubs/the-tail-at-scale/)延迟、吞吐量、TTFT/TPOT 百分位及对冲请求;选择仍满足P95最便宜模型背后的成本模型
+- [Kwon 等，《使用 PagedAttention 高效管理大语言模型服务内存（Efficient Memory Management for Large Language Model Serving with PagedAttention）》（SOSP 2023）](https://arxiv.org/abs/2309.06180)由于这些数据的存储量,可使吞吐量达到简单服务器的24倍,而缓存和成本低于基础设施层次.
+- [Dao 等，《FlashAttention-2：通过更好的并行性和工作划分加速注意力（FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning）》（ICLR 2024）](https://arxiv.org/abs/2307.08691)独立于提示词缓存的内核级降本;结合推测解码和GQA阅读,理解完整成本曲线──

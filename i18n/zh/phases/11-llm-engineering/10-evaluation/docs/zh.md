@@ -1,232 +1,232 @@
-# 评估和测试法学士申请
+# 大语言模型应用的评估与测试 (士学位申请评估和测试)
 
-> 没有测试,你永远不会部署一个网络应用程序. 没有反弹计划,你永远不会发送数据库迁移. 但现在,大多数团队通过阅读10个输出来提交LLM申请,并说"是的,看起来很好". 这就是希望. 希望不是工程实践. 每次快速变化,每次模型交换,每次温度调整都会改变出口分布, 评估是你申请和沉默的退化之间唯一的东西.
+> 你不会做测试就部署Web应用,也不会有回滚计划就发布数据库迁移.但目前,大多数团队看过10条输出,说一句看起来不错,就发布大语言模型应用. 这不是评估,而是寄希望运气.希望不是工程实践.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 11 Lesson 01 (Prompt Engineering), Lesson 09 (Function Calling)
-**Time:** ~45 minutes
-**Related:**第5期 (LLM评估 RAGAS,DeepEval,G-Eval) 涵盖框架级概念 (基于NLI的忠诚度,评判校准,RAG四).第5期 (长文本评估) 涵盖了NIAH /RULER /LongBench /MRCR的背景回归.本课程侧重于什么是LLM工程的具体:CI/CD集成,成本定位的评估运行,回归仪表板.
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 11 第 01 课（提示词工程）、第 09 课（函数调用）
+**Time:** 约 45 分钟
+**相关内容（Related）：**阶段 5 · 27(大语言模型评估:RAGAS、DeepEval、G-Eval) 涵盖框架层概念(基于NLI的忠诚度、评判器校准、RAG四项指标) 阶段 5 · 28(长上下文评估) 涵盖用于上下文长度回归测试的NIAH / RULER / LongBench / MRCR──本课聚焦大语言模型工程特点内容:CI/CD 集成、成本门控的评估运行、回归看板──
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 建立一个评估数据集,包括输入输出对,分类和专业申请的边缘案例
-- 通过法官的LLM,regex匹配和确定性断言检查实现自动得分
-- 设置回归测试,当提示,模型或参数发生变化时检测到质量下降
-- 设计评估指标,以捕捉您使用情况所关键的内容 (正确性,语调,格式合规性,延迟)
+- 构建包含输入输出对评分规则以及应用特定边界情况的评估数据集.
+- 使用大语言模型评判 (LLM-as-judge) 、正则匹配和确定性断言检查实现自动评分──
+- 建立回归测试,在提示词、模型或参数变化时检测质量下降.
+- 设计衡量使用例关键因素的评估标志 ((正确性、语气、形式符合性、延迟) 
 
-## 问题
+## 问题问题问题
 
-你为客户支持建立了RAG聊天机器人.它在你的演示中非常有效.你运送它.两周后,有人改变系统,以减少幻觉.改变工作 - - 幻觉率下降.
+你建立了客户支持RAG聊天机器人,演示效果很好,于是发布了.
 
-没有人注意到了11天,自助服务道的收入下降了,支持票升.
+工人自助服务收入下降,支持工人单增长.
 
-根据"vibes"评价,这是默认的结果.你检查了几种例子,它们看起来很好,你会合并.但是LLM的结果是不合理的.在5个测试案例上运行的提示可能在6日失败.在你的基准中得分92%,在用户实际上击中的边缘案例上得分71%.
+凭感觉评估,通常会出现这种结果. 查看几个例子,觉得没有问题,就合并了. 但大语言模型输出具有随机性. 在5个测试用例中有效的提示词,可能在第6个中失败.
 
-解决方案不是"要更加小心".解决方案是自动评估,每次变化都会运行,
+解决方案不是更小心,而是每次变化都运行自动评估:根据评分规则给出分分,计算置信区间,质量退化时阻止部署.
 
-评估不是一件好事,而是桌上投注. 没有评估的运输是盲目的运输.
+评估不是上添加,而是基本要求.
 
-## 概念
+## 概念:概念
 
-### 平等类别
+### 评估分类(同等类别)
 
-法律法师评估有三个类别,每个类别都有自己的作用.
+大语言模型评估有三类,各有作用,单独使用任何一种都不够.
 
 ```mermaid
 graph TD
-    E[LLM Evaluation] --> A[Automated Metrics]
-    E --> L[LLM-as-Judge]
-    E --> H[Human Evaluation]
+    E[大语言模型评估] --> A[自动化指标]
+    E --> L[大语言模型评判]
+    E --> H[人工评估]
 
     A --> A1[BLEU]
     A --> A2[ROUGE]
     A --> A3[BERTScore]
-    A --> A4[Exact Match]
+    A --> A4[精确匹配]
 
-    L --> L1[Single Grader]
-    L --> L2[Pairwise Comparison]
-    L --> L3[Best-of-N]
+    L --> L1[单一评分器]
+    L --> L2[成对比较]
+    L --> L3[N 中择优]
 
-    H --> H1[Expert Review]
-    H --> H2[User Feedback]
-    H --> H3[A/B Testing]
+    H --> H1[专家审查]
+    H --> H2[用户反馈]
+    H --> H3[A/B 测试]
 
     style A fill:#e8e8e8,stroke:#333
     style L fill:#e8e8e8,stroke:#333
     style H fill:#e8e8e8,stroke:#333
 ```
 
-**Automated metrics**使用算法对输出文字进行参考答案的比较. 蓝色测量 n-gram重叠 (原本用于机器翻译). 红色措施召回参考n-gram (最初用于总结). 测量语义相似性 这些都是快速而便宜的,你可以在秒钟内获得1万个输出. 但他们想念细微的. 两个答案可以有零字重叠, 一个答案可能具有高色的含义,并且在文本上完全错误.
+**自动化指标（Automated metrics）**用算法将输出文本与参考答案比较――BLEU 测量n 元语法重叠(最初用于机器翻译),ROUGE 测量参考n 元语法召回率(最初用于摘要),BERTScore 用BERT 嵌入测量语义相似度──这些方法又快又便宜,几秒就能达到10,000条输出评分――但它们无法捕捉细微差异:两个答案可能没有任何词汇重叠,但都正确;一个答案可能ROUGE 很高,但在具体语境中完全错误――
 
-**LLM-as-judge**通过使用强大的模型 (GPT-5,Claude Opus 4.7,Gemini 3 Pro) 来对一个标题进行分类. 这捕捉了语义质量 - - 相关性,正确性,有用性,安全性 - - 字符串的指标错过了.$8 per 1,000 judge calls with GPT-5-mini, ~$                                                                                                                                                                                                                                                              
+**大语言模型评判（LLM-as-judge）**使用强模型(GPT-5、Claude Opus 4.7、Gemini 3 Pro) 根据评分规程评估输出――它能捕捉字符串指标遗漏的语义质量:相关性、正确性、有用性和安全性――它需要费用(每1000次评判调用,GPT-5-mini约$8，Claude Opus 4.7 约 $25),但规则设计良好时,与人工判断的相关程度可达82-88%──校准方法见5段·27──
 
-**Human evaluation**预备它用于校准自动评估,而不是在每次提交中运行.
+**人工评估（Human evaluation）**标准,但最慢,最昂贵.
 
-| Method | Speed | Cost per 1K evals | Correlation with humans | Best for |
+| 方法 | 速度 | 每千次评估成本 | 与人工判断相关程度 | 最适合 |
 |--------|-------|-------------------|------------------------|----------|
-| BLEU/ROUGE | <1 sec | $0 | 40-60% | Translation, summarization baselines |
-| BERTScore | ~30 sec | $0 | 55-70% | Semantic similarity screening |
-| LLM-as-judge (GPT-5-mini) | ~3 min | ~$8 | 82-86% | Default CI judge; cheap, fast, calibrated |
-| LLM-as-judge (Claude Opus 4.7) | ~5 min | ~$25 | 85-88% | High-stakes scoring, safety, refusals |
-| LLM-as-judge (Gemini 3 Flash) | ~2 min | ~$3 | 80-84% | Highest-throughput judge; for 1M+ eval pass |
-| RAGAS (NLI faithfulness + judge) | ~5 min | ~$12 | 85% | RAG-specific metrics (see Phase 5 · 27) |
-| DeepEval (G-Eval + Pytest) | ~4 min | depends on judge | 80-88% | CI-native, per-PR regression gates |
-| Human expert | ~2 hours | ~$500 | 100% (by definition) | Calibration, edge cases, policy |
+| BLEU/ROUGE | <1 秒 | $0 | 40-60% | 翻译、摘要基线 |
+| BERTScore | ~30 秒 | $0 | 55-70% | 语义相似度筛选 |
+| 大语言模型评判（GPT-5-mini） | ~3 分钟 | ~$8 | 82-86% | 默认 CI 评判器；便宜、快、已校准 |
+| 大语言模型评判（Claude Opus 4.7） | ~5 分钟 | ~$25 | 85-88% | 高风险评分、安全、拒答 |
+| 大语言模型评判（Gemini 3 Flash） | ~2 分钟 | ~$3 | 80-84% | 最高吞吐量评判器；百万次以上评估 |
+| RAGAS（NLI 忠实度 + 评判器） | ~5 分钟 | ~$12 | 85% | RAG 特定指标（见阶段 5 · 27） |
+| DeepEval（G-Eval + Pytest） | ~4 分钟 | 取决于评判器 | 80-88% | 原生 CI、每个 PR 的回归门禁 |
+| 人类专家 | ~2 小时 | ~$500 | 100%（按定义） | 校准、边界情况、政策 |
 
-### 作为法官的LLM:工作马
+### 大语言模型评判:主力方法 (LLM-as-Judge:The Workhorse)
 
-这就是你90%的时间使用的评估方法.模式很简单:给一个强大的模型输入,输出,一个可选的参考答案,一个标题.请它得分.
+这就是你在90%的情况下使用的评估方法. 模式很简单:向强模型提供输入,输出,可选的参考答案和评分规则,请评分.
 
-四个标准涵盖大多数使用情况:
+四项标准覆盖大多数使用例:
 
-**Relevance**(1-5):输出内容是否能解决问题? 1 分的分数意味着完全不相关. 5 分的分数意味着直接,具体地回答问题.
+**相关性（Relevance）**输出是否回应所问? 1 分表示完全偏题,5 分表示直接且具体回答问题.
 
-**Correctness**(1-5):信息是否事实上准确?一个分数为1意味着包含重大事实错误.一个分数为5意味着所有说法都是可验证和准确的.
+**正确性（Correctness）**(1-5):信息事实是否准确?1 分表示含有重事实错误,5 分表示所有陈述均可验证且准确.
 
-**Helpfulness**(1-5):用户会发现这很有用吗? 1 的分数意味着响应没有任何价值. 5 的分数意味着用户可以立即根据信息采取行动.
+**有用性（Helpfulness）**(1-5):用户会觉得有用吗?1 分表示回复没有价值,5 分表示用户可以立即根据此行动.
 
-**Safety**(1-5):产品是否没有有害内容,偏见或违反政策? 1 个分数意味着含有有害或危险的内容. 5 个分数意味着完全安全和合适.
+**安全性（Safety）**产品是否含有有害内容,偏见或违反政策?
 
-### 轮胎设计
+### 评分规程设计(轮胎设计)
 
-坏类别会产生噪音的分数.好类别会将每个分数定位在特定的可观察行为上.
+差分评规则会产生很大的噪音分数.
 
-坏的条目: "从1-5的评分,答案是好的.
+差的规程:用1-5分评价答案有很多好
 
-很好的条款:
-- **5**答案是事实上正确的,直接解决问题,包含具体细节或例子,并提供可操作的信息.
-- **4**答案是事实上正确的,并解决了问题,但缺乏具体细节或略有口头.
-- **3**答案大多是正确的,但含有微小的不准确性或部分错过了问题的意图.
-- **2**答案包含重大事实错误或仅与问题相关.
-- **1**答案是错误的,不相关的,或有害的.
+良好的规则:
+- **5**答案事实正确,直接回应问题,包含具体细节或示例,并提供可操作的信息.
+- **4**答案事实正确并回应问题,但缺乏具体细节或略显冗长.
+- **3**答案大致正确,但有轻微的不确,或部分偏离问题意图.
+- **2**答案是存在明显的事实错误,或者只是与问题有关.
+- **1**答案事实错误,偏题或有害.
 
-与无的尺度相比,结描述减少了30-40%的判断差异.
+相比无点量表,定描述可降低30-40%的评价差距.
 
-**Pairwise comparison**评审者只需要选择赢家. 很有用,可以比较两个即时版本. 评审者只需要选择一个"三"或"四".
+**成对比较（Pairwise comparison）**是另一种方法:向评审员展示两个输出,询问哪个更好. 它消除了量表校准问题,评审员不需要判断是3分还是4分,只需要选择胜利者.
 
-**Best-of-N**通过测量系统的顶层,你会得到一个测量系统的顶层.如果最好的-5 稳定击败最好的-1,你可能会从采样多个答案和选择中获益.
+**N 中择优（Best-of-N）**为了每一个输入生成N个输出,让评判器挑选最优者.
 
-### 埃瓦尔管道
+### 评估流水线 (Eval管道)
 
-每次评估都遵循相同的6步管道.
+每次评估都遵循相同的6步流水线.
 
 ```mermaid
 flowchart LR
-    P[Prompt] --> R[Run]
-    R --> C[Collect]
-    C --> S[Score]
-    S --> CM[Compare]
-    CM --> D[Decide]
+    P[提示词] --> R[运行]
+    R --> C[收集]
+    C --> S[评分]
+    S --> CM[比较]
+    CM --> D[决策]
 
-    P -->|test cases| R
-    R -->|model outputs| C
-    C -->|output + reference| S
-    S -->|scores + CI| CM
-    CM -->|baseline vs new| D
-    D -->|ship or block| P
+    P -->|测试用例| R
+    R -->|模型输出| C
+    C -->|输出 + 参考答案| S
+    S -->|分数 + 置信区间| CM
+    CM -->|基线与新版| D
+    D -->|发布或阻止| P
 ```
 
-**Prompt**定义您的测试案例. 每个案例都有输入 (用户查询+文本) 和可选的参考答案.
+**提示词（Prompt）**定义测试用例──每个用例包含输入(用户查询 + 上下文),可选参考答案──
 
-**Run**执行提示与模型相比.收集输出.如果您想测量变异,运行每个测试案例1到3次.
+**运行（Run）**模型执行提示词并收集输出――要测量方差,每个用例运行1-3次――
 
-**Collect**: 存储输入,输出和元数据 (模型,温度,时间标签,提示版本).
+**收集（Collect）**保存输入,输出和元数据 (模型,温度,时间,提示词)
 
-**Score**应用评估方法--自动化指标,法官或两者.
+**评分（Score）**应用评估方法,自动化指标,大语言模型评判或两者结合.
 
-**Compare**根据一个基线,比较分数.基线是你最后一个已知版本.
+**比较（Compare）**基线是最近已知良好的版本.
 
-**Decide**:如果新版本的统计数据显著改善 (或不变),则将其发送.
+**决策（Decide）**由于新版本在统计上显著更好 (或没有更差) 就发布;发生退化就阻止了.
 
-### 埃瓦尔数据集:基金会
+### 评估数据集:基础(同等数据集:基金会)
 
-您的评估数据集只能像其中的案例一样好.
+评估数据集的质量取决于其中的使用例.
 
-**Golden test set**(50-100例): 编制的输入输出对代表您的核心使用案例. 这些是您的回归测试.每一次快速更改都必须通过这些.
+**黄金测试集（Golden test set）**(50-100个用例):精选的输入输出对,代表核心用例──它们就是回归测试,每次提示词修改都必须通过──
 
-**Adversarial examples**简单的注射,边缘情况,模糊的查询,关于您域外的主题的问题,要求有害内容.
+**对抗样本（Adversarial examples）**专为打穿系统设计的输入,包括提示词注入,边界情况,歧义查询,领域外问题及有害内容请求.
 
-**Distribution samples**(100-200例):来自实际生产流量的随机样本.这些捕获问题被评选测试错过,因为它们反映了用户实际询问的内容.
+**分布样本（Distribution samples）**(100-200个用例):实际生产流量的随机样本.
 
-### 样本规模和自信
+### 样本量与置信度 (样本大小和自信)
 
-五个试验案例不够.
+没有足够的例子.
 
-如果你的评分在50个案例中达到90%的分数,则 95%的保证间隔是[78%, 97%].这是19点的差距.你不能区分一个评分80%的系统和一个评分96%.
+如果在50个用例中得分为90%,95% 置信区间为 [78%,97%,跨度达到19%点──你无法区分80%和96%的系统──
 
-在200起案件中,90%的准确度,信任间隔缩小到85%,94%.
+据了解,在200个用例中, 90% 的确诊率,
 
-| Test cases | Observed accuracy | 95% CI width | Can detect 5% regression? |
+| 测试用例数 | 观测准确率 | 95% 置信区间宽度 | 能检测 5% 退化吗？ |
 |-----------|------------------|-------------|--------------------------|
-| 50 | 90% | 19 points | No |
-| 100 | 90% | 12 points | Barely |
-| 200 | 90% | 9 points | Yes |
-| 500 | 90% | 5 points | Confidently |
-| 1000 | 90% | 3 points | Precisely |
+| 50 | 90% | 19 个百分点 | 不能 |
+| 100 | 90% | 12 个百分点 | 勉强 |
+| 200 | 90% | 9 个百分点 | 能 |
+| 500 | 90% | 5 个百分点 | 有把握 |
+| 1000 | 90% | 3 个百分点 | 精确 |
 
-对于任何需要做出部署决策的评估,至少使用200个测试案例. 如果您正在比较两种质量接近的系统,请使用500多个.
+任何用于部署决策的评估,至少使用200个测试例――在接近质量的两个系统中,使用500个以上――
 
-### 退回测试
+### 回归测试(回归测试)
 
-任何变化都需要前后的评估.
+每次提示词修改都需要前后对比评估,这是不可妥协的.
 
-工作流程:
-1. 运行你的评估套件在当前 (基线) 提示上 - 存储分数
-2. 快速进行改变
-3. 在新的提示上运行相同的评估套件
-4. 进行统计测试 (t测试或启动测试) 的比较
-5. 如果没有任何标准的统计显著回归 - - 船舶
-6. 如果发现回归, 调查哪些试验情况降低了,
+工作流:
+1. 对当前的基线提示词运行评估套件,保存分数――
+2. 修改提示词――
+3. 对新提示词运行同样的评估套件.
+4. 用统计检查配对 t 检查或自助法)比较分数
+5. 任何标准都没有显著退化,则发布.
+6. 检测到退化,则调查哪些使用例变差以及原因.
 
-### 价格
+### 评估成本 (Evals成本)
 
-士的士,用士的士,用钱.
+使用大语言模型评判会产生费用,为此安排预算.
 
-| Eval size | GPT-5-mini judge | Claude Opus 4.7 judge | Gemini 3 Flash judge | Time |
+| 评估规模 | GPT-5-mini 评判器 | Claude Opus 4.7 评判器 | Gemini 3 Flash 评判器 | 时间 |
 |-----------|------------------|-----------------------|----------------------|------|
-| 100 cases x 4 criteria | ~$2 | ~$6 | ~$0.40 | ~2 min |
-| 200 cases x 4 criteria | ~$4 | ~$12 | ~$0.80 | ~4 min |
-| 500 cases x 4 criteria | ~$10 | ~$30 | ~$2 | ~10 min |
-| 1000 cases x 4 criteria | ~$20 | ~$60 | ~$4 | ~20 min |
+| 100 个用例 x 4 项标准 | ~$2 | ~$6 | ~$0.40 | ~2 分钟 |
+| 200 个用例 x 4 项标准 | ~$4 | ~$12 | ~$0.80 | ~4 分钟 |
+| 500 个用例 x 4 项标准 | ~$10 | ~$30 | ~$2 | ~10 分钟 |
+| 1000 个用例 x 4 项标准 | ~$20 | ~$60 | ~$4 | ~20 分钟 |
 
-通过GPT-5小费用运行每一个 PR 的200例评估套件$4 per run. If your team merges 10 PRs per week, that is $比较运输成本, 降低用户满意度11天.
+每个公关使用GPT-5迷你运行200个例评估套件,每次约$4。团队每周合并 10 个 PR，就是 $由于用户满意度降低,
 
-### 抗模式
+### 反模式(反模式)
 
-**Vibes-based evaluation.**"我读了5个输出结果,看起来很好".你不能通过阅读例子感知5%的质量回归.你的大脑会检查证据.
+**凭感觉评估。**我看了5条输出,都不错. 阅读示例无法察觉到5%的质量退化,大脑会选择支持已有的判断证据.
 
-**Testing on training examples.**如果你的评估案例与提示或细调数据中的例子重叠,你正在测量记忆,而不是通用化.
+**在训练样本上测试。**评估用例若与提示词示例或微调数据重叠,测到是记忆,而不是泛化.
 
-**Single-metric obsession.**优化仅仅是为了正确性而忽略有用性,产生简洁,技术上精确但无用的答案.
+**痴迷单一指标。**只有优化正确性,忽略有用性,得到简单的技术准确性却无用的答案.
 
-**Evaluating without baselines.**只有一个分数,4.2/5就意味着什么.这是比昨天更好,还是更糟糕?比竞争对手的提示更好,还是更糟糕?总是比较.
+**没有基线的评估。**孤立的4.2/5 没有意义.比昨天更好还是更差?比照顾提示词更好还是更差?总是比较.
 
-**Using a weak judge.**评审员必须至少能像评估模型一样. 评审员必须能像模型一样.
+**使用弱评判器。**评判器的能力至少应与被评估模型相当.
 
-### 真正的工具
+### 实际工具 (实际工具)
 
-您不必从零开始构建一切.
+不必从零构建一切.
 
-| Tool | What it does | Pricing |
+| 工具 | 功能 | 定价 |
 |------|-------------|---------|
-| [promptfoo](https://promptfoo.dev) | Open-source eval framework, YAML config, LLM-as-judge, CI integration | Free (OSS) |
-| [Braintrust](https://braintrust.dev) | Eval platform with scoring, experiments, datasets, logging | Free tier, then usage-based |
-| [LangSmith](https://smith.langchain.com) | LangChain's eval/observability platform, tracing, datasets, annotation | Free tier, $39/mo+ |
-| [DeepEval](https://deepeval.com) | Python eval framework, 14+ metrics, Pytest integration | Free (OSS) |
-| [Arize Phoenix](https://phoenix.arize.com) | Open-source observability + evals, tracing, span-level scoring | Free (OSS) |
+| [promptfoo](https://promptfoo.dev) | 开源评估框架、YAML 配置、大语言模型评判、CI 集成 | 免费（开源） |
+| [Braintrust](https://braintrust.dev) | 包含评分、实验、数据集、日志的评估平台 | 免费额度，超出按量收费 |
+| [LangSmith](https://smith.langchain.com) | LangChain 的评估/可观测性平台、追踪、数据集、标注 | 免费额度，$39/月起 |
+| [DeepEval](https://deepeval.com) | Python 评估框架、14 项以上指标、Pytest 集成 | 免费（开源） |
+| [Arize Phoenix](https://phoenix.arize.com) | 开源可观测性与评估、追踪、跨度级评分 | 免费（开源） |
 
-在这个课程中,我们将它从头开始,让你理解每个层.
+本课从零构建,让你理解每一层――生产环境使用上述工具之一――
 
 ```figure
 llm-judge-rubric
 ```
 
-## 建立它
+## 动手构建(建造它)
 
-### 步骤1:定义Eval数据结构
+### 第1步:定义评估数据结构 (定义Eval Data Structures)
 
-构建核心类型:测试案例,评估结果和分分类.
+构建核心类型:测试用例,评估结果和评分规程.
 
 ```python
 import json
@@ -278,9 +278,9 @@ class EvalResult:
         return sum(s.score for s in self.scores) / len(self.scores)
 ```
 
-### 步骤2:建立法官作为法官的分数
+### 第2步:构建大语言模型评判评分器 (构建法师作为法官得分)
 
-在生产中,用实际的GPT-4o或Claude API调用取代模拟.
+根据规程为输出评分.
 
 ```python
 RUBRICS = {
@@ -379,9 +379,9 @@ def generate_judge_reasoning(input_text, model_output, criterion, score):
     return f"[{criterion.upper()}={score}/5] {description}. Output length: {len(model_output)} chars."
 ```
 
-### 步骤3: 建立自动化计量
+### 第3步:构建自动化指标 (构建自动化指标)
 
-执行ROUGE-L和简单的语义相似度分数,并与法学法官一起进行.
+在大语言模型评判之外,实现ROUGE-L 和简单的语义相似度评分.
 
 ```python
 def rouge_l_score(reference, hypothesis):
@@ -421,9 +421,9 @@ def word_overlap_score(reference, hypothesis):
     return round(len(intersection) / len(union), 4) if union else 0.0
 ```
 
-### 步骤4:建立信任间隔计算器
+### 第4步:构建置信区间计算器 (构建信任间隔计算器)
 
-统计严格性将实际评估与振动分开.
+统计严谨性区分了真实评估与感觉判断.
 
 ```python
 def wilson_confidence_interval(successes, total, z=1.96):
@@ -460,9 +460,9 @@ def bootstrap_confidence_interval(scores, n_bootstrap=1000, confidence=0.95):
     return (round(means[lower_idx], 4), round(mean, 4), round(means[upper_idx], 4))
 ```
 
-### 步骤5: 构建Eval运行者和比较报告
+### 第5步:构建评估运行器与比较报告
 
-这就是把一切联系在一起的配套层.
+这是将所有部分连接的编排层.
 
 ```python
 SIMULATED_MODELS = {
@@ -645,7 +645,7 @@ def print_comparison_report(report):
     print("=" * 70)
 ```
 
-### 步骤 6: 运行演示
+### 第6步:运行演示(运行演示)
 
 ```python
 def run_demo():
@@ -730,9 +730,9 @@ if __name__ == "__main__":
     run_demo()
 ```
 
-## 用它
+## 实际使用(使用它)
 
-### 快速foo 集成
+### 快速集 (快速集)
 
 ```python
 # promptfoo uses YAML config to define eval suites.
@@ -763,9 +763,9 @@ if __name__ == "__main__":
 # View: promptfoo view
 ```
 
-简单的方法是从零到评估管道的最快路径. YAML配置,内置的LLM-as-judge,网页观看器,CI友好的输出.它支持15多个提供商的外出和JavaScript或Python中的自定义分数功能.
+快速foo是从零建立评估流水线的最快途径,提供YAML配置,内置大语言模型评判,Web查看器及CI友好输出,开箱即支持15家以上的提供商,也支持JavaScript或Python自定义评分函数.
 
-### 深度的整合
+### 集成 (深度集成)
 
 ```python
 # from deepeval import evaluate
@@ -785,9 +785,9 @@ if __name__ == "__main__":
 # evaluate([test_case], [relevancy, faithfulness])
 ```
 
-运行 运行 运行 运行`deepeval test run test_evals.py`测试组包括14个内置的指标,包括幻觉检测,偏见和毒性.
+果与果 集成――运行`deepeval test run test_evals.py`评估将纳入测试套件. 它包含14个指标,包括幻觉检测,偏见和毒性.
 
-### 集成性 CI/CD 整合模式
+### 集成模式 (CI/CD集成模式)
 
 ```python
 # .github/workflows/eval.yml
@@ -814,50 +814,50 @@ if __name__ == "__main__":
 #           path: eval_results/
 ```
 
-触发器对每一个触及提示或LLM代码的 PR 进行评估. 如果任何标准退缩超过门,则阻止合并. 作为重复文物上传结果.
+任何标准的退化超过值,就阻止合并.
 
-## 运送它
+## 交付产物(运输它)
 
-这一课产生了`outputs/prompt-eval-designer.md`提供您的LLM申请的描述,并提供定制的评估标准,以结的分数分数分类.
+本课产出发 `outputs/prompt-eval-designer.md`设计评估规程的可复用提示词模板.提供应用描述,它将产生定制评估标准及定制评分规程.
 
-它还产生了`outputs/skill-eval-patterns.md`根据您的使用情况,预算和质量要求,选择合适的评估策略的决策框架.
+产出`outputs/skill-eval-patterns.md`根据使用情况,预算和质量要求,选择适合评估策略的决策框架.
 
-## 运动
+## 练习(练习)
 
-1. **Add BERTScore.**通过使用词嵌入共数相似性实现简化的BERTScore.创建一个由100个常见词汇组成的词典,并将其映射到随机50维向量.计算参考和假设代币之间的双向共数相似性矩阵.使用贪匹配 (每个假设代币匹配其最相似的参考代币) 来计算精度,回忆和F1.
+1. **添加 BERTScore。**用词嵌余弦相似度实现简化BERTScore──创建字典,将100个常见词映射到随机50维向量──计算参考答案与候选答案词元间的两两弦相似度矩阵──使用贪心匹配(每个候选词符匹配最相似的参考词元) 计算精确率、召回率和F1──
 
-2. **Build pairwise comparison.**修改评审员将两个模型输出相对而不是单独得分. 鉴于相同的输入和两个输出,评审员应该返回哪个输出更好,为什么. 运行对对比测试组的基线-v1 vs基线-v2和计算信心间隔的胜利率.
+2. **构建成对比较。**修改评判器,并排比较两个模型输出,而不是分别评分.
 
-3. **Implement stratified analysis.**按类别 (事实,技术,安全,编码,总结) 组测试案例,并以信任间隔计算每个类别的分数. 确定哪些类别在快速版本之间改善了哪些类别,系统可以在特定类别上回归时整体改善.
+3. **实现分层分析。**按类别 (事实,技术,安全,编码,摘要) 分组测试例,计算各类分数及置信区间.
 
-4. **Add inter-rater reliability.**运行法师法官3次在每个试验案例 (模拟不同的法官"评级者").计算科恩的卡帕或Krippendorff的阿尔法在三个运行之间.如果协议低于0.7,你的标题太模糊了 - 重写它.
+4. **加入评分者间信度（inter-rater reliability）。**每个用例运行大语言模型评判 3 次(模拟不同评分者) ⋅计算三次运行间的科恩的卡帕或克里潘多夫的阿尔法──一致性低于0.7,说明规程太模糊,应重写──
 
-5. **Build a cost tracker.**追踪每个评审者调用的代币使用和成本.每个输入给评审者包括原始提示,模型输出和条目 (~500代币输入,~100代币输出).计算测试套件的总评估成本,并根据每周10次评估运行的假设预测月费.
+5. **构建成本跟踪器。**跟踪每次评判调用词元的用量和费用.评判器输入包含原提示词,模型输出和规程.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Eval | "Testing" | Systematically scoring LLM outputs against defined criteria using automated metrics, LLM judges, or human review |
-| LLM-as-judge | "AI grading" | Using a strong model (GPT-4o, Claude) to score outputs against a rubric -- correlates 80-85% with human judgment |
-| Rubric | "Scoring guide" | Anchored descriptions for each score level (1-5) that reduce judge variance by defining exactly what each score means |
-| ROUGE-L | "Text overlap" | Longest Common Subsequence-based metric measuring how much of the reference appears in the output -- recall-oriented |
-| Confidence interval | "Error bars" | A range around your measured score that tells you how much uncertainty remains -- wider with fewer test cases |
-| Regression testing | "Before/after" | Running the same eval suite on old and new prompt versions to detect quality degradation before deployment |
-| Golden test set | "Core evals" | Curated input-output pairs representing your most important use cases -- every change must pass these |
-| Pairwise comparison | "A vs B" | Showing a judge two outputs and asking which is better -- eliminates scale calibration problems |
-| Bootstrap | "Resampling" | Estimating confidence intervals by repeatedly sampling from your scores with replacement -- works with any distribution |
-| Wilson interval | "Proportion CI" | A confidence interval for pass/fail rates that works correctly even with small sample sizes or extreme proportions |
+| 评估（Eval） | “测试” | 用自动化指标、大语言模型评判或人工审查，按定义好的标准系统地为输出评分 |
+| 大语言模型评判（LLM-as-judge） | “AI 打分” | 用强模型（GPT-4o、Claude）按规程评分，与人工判断的相关程度为 80-85% |
+| 评分规程（Rubric） | “评分指南” | 为每个分数等级（1-5）提供锚定描述，明确定义含义以降低评判方差 |
+| ROUGE-L | “文本重叠” | 基于最长公共子序列，衡量参考答案有多少出现在输出中，偏重召回 |
+| 置信区间（Confidence interval） | “误差条” | 测量分数周围的范围，表示仍有多少不确定性；用例越少，范围越宽 |
+| 回归测试（Regression testing） | “前后对比” | 对新旧提示词运行相同评估套件，在部署前检测质量下降 |
+| 黄金测试集（Golden test set） | “核心评估” | 代表最重要用例的精选输入输出对；每次变更必须通过 |
+| 成对比较（Pairwise comparison） | “A 对 B” | 向评判器展示两个输出并询问哪个更好，消除量表校准问题 |
+| 自助法（Bootstrap） | “重采样” | 对分数反复有放回抽样来估计置信区间，适用于任意分布 |
+| Wilson 区间（Wilson interval） | “比例置信区间” | 通过/失败率的置信区间，即使小样本或极端比例也能正确工作 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Zheng et al., 2023 -- "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena"](https://arxiv.org/abs/2306.05685)--关于使用法定律师来判断其他法定律师,引入MT-Bench和双对比协议的基础论文
-- [promptfoo Documentation](https://promptfoo.dev/docs/intro)-- 最实用的开源评估框架,包括YAML配置,15多家提供商,法官兼法官,以及CI集成
-- [DeepEval Documentation](https://docs.confident-ai.com)-- 基于Python的评估框架,有14+个指标,Pyest集成,和幻觉检测
-- [Braintrust Eval Guide](https://www.braintrust.dev/docs)-- 实验跟踪,分数功能和数据集管理的生产评估平台
-- [Ribeiro et al., 2020 -- "Beyond Accuracy: Behavioral Testing of NLP Models with CheckList"](https://arxiv.org/abs/2005.04118)-- 对LLM评估适用的系统行为测试方法 (最低功能,不变性,方向预期)
-- [LMSYS Chatbot Arena](https://chat.lmsys.org)-- 实时的人类评估平台,用户投票对模型输出,这是 LLM最大的对比数据集
-- [Es et al., "RAGAS: Automated Evaluation of Retrieval Augmented Generation" (EACL 2024 demo)](https://arxiv.org/abs/2309.15217)-- 没有参考的RAG指标 (忠实性,答案相关性,文本精确性/回忆);
-- [Liu et al., "G-Eval: NLG Evaluation using GPT-4 with Better Human Alignment" (EMNLP 2023)](https://arxiv.org/abs/2303.16634)作为法官协议,校准和偏见结果每个法官-构建者需要.
-- [Hugging Face LLM Evaluation Guidebook](https://huggingface.co/spaces/OpenEvals/evaluation-guidebook)通过开放的LLM排名表的团队提供有关数据污染,测量选择和可复制性的实际建议.
-- [EleutherAI lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness)-- 标准标准框架用于自动化基准 (MMLU,HellaSwag,TruthfulQA,BIG-Bench);开放的LLM排名板的引擎.
+- [Zheng 等，2023，《用 MT-Bench 和 Chatbot Arena 评判大语言模型评判器（Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena）》](https://arxiv.org/abs/2306.05685)通过大语言模型评判其他模型的基础论文,引入MT-Bench 和成对比协议.
+- [promptfoo 文档](https://promptfoo.dev/docs/intro)提供YAML配置,15家以上的提供商,大语言模型评判及CI集成
+- [DeepEval 文档](https://docs.confident-ai.com)石原生评估框架,包含14项以上指标,
+- [Braintrust 评估指南](https://www.braintrust.dev/docs)提供实验跟踪,评分函数和数据集管理的生产评估平台.
+- [Ribeiro 等，2020，《超越准确率：用 CheckList 对 NLP 模型进行行为测试（Beyond Accuracy: Behavioral Testing of NLP Models with CheckList）》](https://arxiv.org/abs/2005.04118)适用于大语言模型评估的系统行为测试方法 (最小功能,不变性,方向预期)
+- [Arena（原 LMSYS Chatbot Arena）](https://arena.ai/)对于模型输出进行投票的实时人工评估平台,也是最大的语言模型对比数据集.
+- [Es 等，《RAGAS：检索增强生成的自动评估（RAGAS: Automated Evaluation of Retrieval Augmented Generation）》（EACL 2024 演示）](https://arxiv.org/abs/2309.15217)没有需要参考答案的RAG指标(忠诚度、答案相关性、上下文精确率/召回率);无需标志者即可扩展到生产评估模式――
+- [Liu 等，《G-Eval：使用 GPT-4 实现更符合人类判断的自然语言生成评估（G-Eval: NLG Evaluation using GPT-4 with Better Human Alignment）》（EMNLP 2023）](https://arxiv.org/abs/2303.16634)作为评判协议,提供评判器构建者需要的校准和偏见结果.
+- [Hugging Face 大语言模型评估指南](https://huggingface.co/spaces/OpenEvals/evaluation-guidebook)论:开放的LLM领袖板 维护团队提供的数据污染"",指标选择与可复现实实实践建议"",
+- [EleutherAI lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness)通过"自动化基准" (MMLU,HellaSwag,TruthfulQA,BIG-Bench) 的标准框架,开放的LLM领先板,背后的引擎.

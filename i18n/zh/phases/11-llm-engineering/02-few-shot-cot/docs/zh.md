@@ -1,45 +1,45 @@
-# 短暂的时间,思想链,思想树
+# 想象链与思维树 (少见,思想链,思想树)
 
-> 告诉模型该做什么是促使. 展示它如何思考是工程. 在同一模型,同一任务,相同数据上,78%到91%的准确度之间的差距不是更好的模型.
+> 告诉模型做什么,是编写提示词;向它展示如何思考,是工程设计.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Lesson 11.01 (Prompt Engineering)
-**Time:** ~45 minutes
+**Prerequisites:** 第 11.01 课（提示词工程，Prompt Engineering）
+**Time:** ~45 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 通过选择和格式化最大限度地完成任务准确性的示例,实现少数拍摄提示
-- 应用链思维 (CoT) 推理,以提高多步骤问题上的准确性,如数学词题
-- 建立一个思考树提示,探索多种推理路径,选择最好的
-- 测量从零射击对少数射击对CoT的准确性提高,根据标准基准
+- 选择并格式化示范样例,实现少样本提示(少拍提示),尽可能提高任务准确率
+- 运用思维链(思维链,CoT) 推理,提高数学应用题等多步骤问题的准确率
+- 构建思维树 (构建思维树) 提示词,探索多条推理路并选择最佳路径
+- 在标准基准测试 (BENCHMARK) 上测量零样本、少样本与COT的准确率提升
 
-## 问题
+## 问题问题问题
 
-你建立了一个数学教学应用程序.你的提示是"解决这个词问题".GPT-5在GSM8K上得到了94%的时间,这是标准的小学数学基准.你认为你已经达到顶峰.你没有思想链仍然增加3-4分.
+你构建了一个数学辅导应用.提示词写道:解答这个应用问题. 在标准小学数学基准 GSM8K 上,GPT-5的准确率达到94%.
 
-添加五个单词, "让我们一步一步思考" - - 精度跳到91%.添加几种工作的例子,它达到95%.同样的模型.同样的温度.同样的API成本.唯一的区别是你给了模型的草纸.
+加上五个英文单词Let's think step by step(让我们逐步思考),准确率就跳到91%──再加上几个完整解题例,可以达到95%──模型相同,温度相同,API 成本相同──唯一的区别是你给了模型草稿纸──
 
-这不是一个黑客.这是推理工作的方式.人类不会在一个心理跳跃中解决多步骤的问题.转变器也不会.当你迫使模型生成中间代币时,这些代币成为下一个代币的背景的一部分.每一步推理都能给下一个代币提供食物.模型字面上计算到答案.
+这不是巧合,而是推理工作方式――人类不会用一次思维跳跃解决多步骤的问题,变化器也一样――当你强制模型生成中间词元 (中文字符号) 时,这些词元将成为下一个词元的上下文――每一步推理都为下一步提供输入――模型确实是一个步骤计算出答案的――
 
-但"一步一步思考"是开始,而不是结束.如果你采用五种推理方法,并获得多数票,你会怎么样?如果你让模型探索一个可能性树,评估和剪枝?如果你将推理与工具的使用交织在一起呢?这些不是假设.它们是有测量改进的发表技术,你将在这个课程中构建它们.
+但是, 逐步思考 只是一个起点. 如果采用五条推理路径,再进行多数投票,如果让模型探索一个可能性树,评估分支和剪枝,如果交换进行推理和工具使用?这些不是假设,而是已发表成果和量化提高的技术. 本课将逐步实现它们.
 
-## 概念
+## 概念:概念
 
-### 零射击与少射击:当例子击败指令时
+### 零样本与少样本:示例何时胜过指令(零射击对少数射击:当示例击败指示)
 
-零射击提示给模型一个任务,而没有其他任务. 少数射击提示首先给它举例.
+零样本提示 (零射击提示) 只给模型任务,不提供其他内容.
 
-微等人 (2022) 在8个基准中测量了这一点.对于像情感分类这样的简单任务,零射击和少射击在彼此的2%内执行.对于多步数学和象征性推理这样的复杂任务,少射击提高了10-25%的准确性.
+对于情感分类等简单任务,零样本与少样本的表现差距在2%以内.对于多步骤算术和符号推理等复杂任务,少样本使准确率提高了10-25%.
 
-直觉:例子是压缩的指令.你不描述输出格式,而是显示它.你不解释推理过程,而是展示它.模型模式比解释抽象指令更可靠地匹配例子.
+直观理解是:示例就是压缩后的指令――你直接展示输出格式,而不仅仅描述;直接示范推理过程,而不仅仅解释――模型对示例进行模式匹配,比解释抽象指令更可靠――
 
 ```mermaid
 graph TD
-    subgraph Comparison["Zero-Shot vs Few-Shot"]
+    subgraph Comparison["零样本与少样本（Zero-Shot vs Few-Shot）"]
         direction LR
-        Z["Zero-Shot\n'Classify this review'\nModel guesses format\n78% on GSM8K"]
-        F["Few-Shot\n'Here are 3 examples...\nNow classify this review'\nModel matches pattern\n85% on GSM8K"]
+        Z["零样本（Zero-Shot）\n‘为这条评论分类’\n模型猜测格式\nGSM8K 准确率 78%"]
+        F["少样本（Few-Shot）\n‘以下是 3 个示例……\n现在为这条评论分类’\n模型匹配模式\nGSM8K 准确率 85%"]
     end
 
     Z ~~~ F
@@ -48,32 +48,32 @@ graph TD
     style F fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-**When few-shot wins:**对于格式敏感任务,分类,结构化提取,特定领域的语,任何模型需要匹配特定模式的任务.
+**少样本占优的场景：**对于形式敏感任务,分类,结构化抽取领域的专用术语,以及任何需要模型匹配特定模式的任务.
 
-**When zero-shot wins:**简单的事实问题,创意任务,例子限制创造力,找到好的例子比写好说明更难的任务.
+**零样本占优的场景：**简单的事实问题,示例会限制创造性的创意任务,以及寻找比编写好指令更困难的好示例任务.
 
-### 选择例子:类似的击球随机
+### 示例选择:相似优于随机(示例选择:类似的跳动随机)
 
-不是所有例子都是相同的.选择类似于目标输入的例子在分类任务上比随机选择5-15%更好 (Liu等人, 2022).三个原则:
+选择与目标输入相似的例子,比随机选择的效果高出5-15% (如2022) 设有三个原则:
 
-1. **Semantic similarity**: 选择最接近输入空间的例子
-2. **Label diversity**: 涵盖您的示例中的所有输出类别
-3. **Difficulty matching**根据目标问题的复杂性水平
+1. **语义相似度（Semantic similarity）**:选择嵌入空间 (嵌入空间) 中最接近输入的示例
+2. **标签多样性（Label diversity）**标示应覆盖所有输出类别
+3. **难度匹配（Difficulty matching）**匹配目标问题的复杂程度
 
-在3下,模型没有足够的信号来提取模式.在5上,你会击中减少回报和浪费文本窗口代币.对于许多标签的分类,请使用每个标签的一个例子.
+多数任务的最佳示例数量为3-5个. 模型没有足够的信号提取模式;超过5个,收益开始下降,还会浪费下文窗口词元.
 
-### 思想链:提供模特的草纸
+### 思想链:给模型草稿纸 (给模型草稿纸)
 
-推出了"链思维" (CoT) 提示,由微等人 (2022) 在谷歌大脑上推出. 这个想法很简单:而不是仅仅要求模型回答,请它先显示其推理步骤.
+思考很简单:不要只要求模型给答案,而是先要求它展示推理步骤.
 
 ```mermaid
 graph LR
-    subgraph Standard["Standard Prompting"]
-        Q1["Q: Roger has 5 balls.\nHe buys 2 cans of 3.\nHow many balls?"] --> A1["A: 11"]
+    subgraph Standard["标准提示（Standard Prompting）"]
+        Q1["问：Roger 有 5 个球。\n他买了 2 罐，每罐 3 个。\n一共有多少个球？"] --> A1["答：11"]
     end
 
-    subgraph CoT["Chain-of-Thought Prompting"]
-        Q2["Q: Roger has 5 balls.\nHe buys 2 cans of 3.\nHow many balls?"] --> R2["Roger starts with 5.\n2 cans of 3 = 6.\n5 + 6 = 11."] --> A2["A: 11"]
+    subgraph CoT["思维链提示（Chain-of-Thought Prompting）"]
+        Q2["问：Roger 有 5 个球。\n他买了 2 罐，每罐 3 个。\n一共有多少个球？"] --> R2["Roger 原有 5 个。\n2 罐各 3 个 = 6。\n5 + 6 = 11."] --> A2["答：11"]
     end
 
     style Q1 fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -83,45 +83,45 @@ graph LR
     style A2 fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-由于这种方法是机械的,变压器生成的每个代币都会成为下一个代币的背景.没有CoT,模型必须将所有推理压缩到单个前进传递的隐藏状态中.
+从机制上看,为什么这有效?变化器生成的每个词元都会成为下一个词元的上下文――没有C.T.,模型必须把全部推理压缩到一次前向传播的隐藏状态中――有C.T.,模型把中间计算外化为词元,每个推理词元都会扩大有效计算深度――
 
-**GSM8K benchmarks (grade-school math, 8.5K problems):**
+**GSM8K 基准（小学数学，8.5K 道题）：**
 
-| Model | Zero-Shot | Zero-Shot CoT | Few-Shot CoT |
+| 模型 | 零样本（Zero-Shot） | 零样本 CoT | 少样本 CoT |
 |-------|-----------|---------------|--------------|
 | GPT-4o | 78% | 91% | 95% |
 | GPT-5 | 94% | 97% | 98% |
-| o4-mini (reasoning) | 97% | — | — |
+| o4-mini（推理，Reasoning） | 97% | — | — |
 | Claude Opus 4.7 | 93% | 97% | 98% |
 | Gemini 3 Pro | 92% | 96% | 98% |
 | Llama 4 70B | 80% | 89% | 94% |
 | DeepSeek-V3.1 | 89% | 94% | 96% |
 
-**Note on reasoning models.**开放AI的o系列 (o3,o4-mini) 和DeepSeek-R1等模型在发出答案之前内部运行思想链.在推理模型中添加"让我们一步一步思考"是冗余的,有时是反效的.
+**关于推理模型（Reasoning models）。**开放AI的 o 系列 (o3、o4 迷你) 和DeepSeek-R1等模型将在输出答案前面运行内部思维链.
 
-两种风味:
+有两种形式:
 
-**Zero-shot CoT**没有需要举例.科吉马等人 (2022) 表明,这个单一句子在算术,常识和象征性推理任务中提高了准确性.
+**零样本 CoT（Zero-shot CoT）**让我们逐步思考,无需示例――可吉马等 (在提示词末尾添加让我们逐步思考,无需示例――可吉马等) 表明,仅仅这个句子就能提高算术、常识和符号推理任务的准确率――
 
-**Few-shot CoT**模型可以看到你预期的正确的推理格式,因此比零射击CoT更有效.
+**少样本 CoT（Few-shot CoT）**提供包含推理步骤的示例. 它比零样本更有效,因为模型可以看到你期望的精确推理形式.
 
-**When CoT hurts**简单的事实回忆 ("法国的首都是什么?"),单步分类,速度比精确性更重要的工作.
+**CoT 反而有害的场景**简单事实回忆: 法国首都是什么?) 单步分类,速度比准确率更重要任务.
 
-### 统一: 抽取许多人,一次投票
+### 自一致性:多次采样,一次投票(自一致性: 样本多次投票一次)
 
-等人 (2023) 引入了自相一致性. 洞察:单个CoT路径可能包含推理错误. 但如果你采用N独立推理路径 (使用温度>0) 并对最终答案获得多数票,错误会被取消.
+等(2023)提出自一致性(自一致性) ⋅核心洞见是:单条 CoT 路径可能包含推理错误,但如果采样N 条独立推理路径(使用温度 > 0),再对最终答案进行多数投票,错误就会相互抵消──
 
 ```mermaid
 graph TD
-    P["Problem: 'A store has 48 apples.\nThey sell 1/3 on Monday\nand 1/4 of the rest on Tuesday.\nHow many are left?'"]
+    P["问题：‘商店有 48 个苹果。\n周一卖出 1/3，\n周二卖出剩余的 1/4。\n还剩多少个？’"]
 
-    P --> Path1["Path 1: 48 - 16 = 32\n32 - 8 = 24\nAnswer: 24"]
-    P --> Path2["Path 2: 1/3 of 48 = 16\nRemaining: 32\n1/4 of 32 = 8\n32 - 8 = 24\nAnswer: 24"]
-    P --> Path3["Path 3: 48/3 = 16 sold\n48 - 16 = 32\n32/4 = 8 sold\n32 - 8 = 24\nAnswer: 24"]
-    P --> Path4["Path 4: Sell 1/3: 48 - 12 = 36\nSell 1/4: 36 - 9 = 27\nAnswer: 27"]
-    P --> Path5["Path 5: Monday: 48 * 2/3 = 32\nTuesday: 32 * 3/4 = 24\nAnswer: 24"]
+    P --> Path1["路径 1：48 - 16 = 32\n32 - 8 = 24\n答案：24"]
+    P --> Path2["路径 2：48 的 1/3 = 16\n剩余：32\n32 的 1/4 = 8\n32 - 8 = 24\n答案：24"]
+    P --> Path3["路径 3：卖出 48/3 = 16\n48 - 16 = 32\n卖出 32/4 = 8\n32 - 8 = 24\n答案：24"]
+    P --> Path4["路径 4：卖出 1/3：48 - 12 = 36\n卖出 1/4：36 - 9 = 27\n答案：27"]
+    P --> Path5["路径 5：周一：48 * 2/3 = 32\n周二：32 * 3/4 = 24\n答案：24"]
 
-    Path1 --> V["Majority Vote\n24: 4 votes\n27: 1 vote\nFinal: 24"]
+    Path1 --> V["多数投票（Majority Vote）\n24：4 票\n27：1 票\n最终：24"]
     Path2 --> V
     Path3 --> V
     Path4 --> V
@@ -136,35 +136,35 @@ graph TD
     style V fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-自律性提高了GSM8K精度,从56.5% (单次CoT) 提高到74.4%,在最初的PaLM 540B实验中N=40 在GPT-5上,改善很小 (97%至98%) 因为基准已经和. 这种技术最能在60-85%的基准CT模型上发挥作用. 单路错误经常发生,但并非系统. 对于推理模型 (o系列,R1) 的自相一致性由内置的内部采样进行.
+在最初的PaLM 540B实验中,N=40的自一致性使 GSM8K准确率从56.5% (单次COT) 提高到74.4%. 在GPT-5上升较小,97%至98%),因为基础准确率已经接近和.该技术最适合的基础COT准确率为60-85%的模型:此时单路误常见,但并非系统性错误.对于推理模型,已经包含了内置内部采样.
 
-交易:N样本意味着Nx API成本和延迟.实际上,N=5占据了大部分的好处.N=3是有意义的投票的最低值.N>10对大多数任务的回报率下降.
+代价是:N 个样本意味着N 倍API 成本和延迟――实践中,N=5 就能获得大部分收益――N=3 是进行有意义的投票的最低数量――对大多数任务,N > 10 时收益递减――
 
-### 思想树:分支探索
+### 想维树:分支探索
 
-等人 (2023) 引入了思维树 (ToT).在CT遵循一个线性推理路径时,ToT在继续之前探索多个分支并评估最有前途的.
+等 (2023) 提出了思维树 (思维树) 思考树 (Tree of Thought) 推理路径前进,而探索多个分支,先评估最有希望,再继续.
 
 ```mermaid
 graph TD
-    Root["Problem"] --> B1["Thought 1a"]
-    Root --> B2["Thought 1b"]
-    Root --> B3["Thought 1c"]
+    Root["问题"] --> B1["思路 1a"]
+    Root --> B2["思路 1b"]
+    Root --> B3["思路 1c"]
 
-    B1 --> E1["Eval: 0.8"]
-    B2 --> E2["Eval: 0.3"]
-    B3 --> E3["Eval: 0.9"]
+    B1 --> E1["评估：0.8"]
+    B2 --> E2["评估：0.3"]
+    B3 --> E3["评估：0.9"]
 
-    E1 -->|Continue| B1a["Thought 2a"]
-    E1 -->|Continue| B1b["Thought 2b"]
-    E3 -->|Continue| B3a["Thought 2a"]
-    E3 -->|Continue| B3b["Thought 2b"]
+    E1 -->|继续| B1a["思路 2a"]
+    E1 -->|继续| B1b["思路 2b"]
+    E3 -->|继续| B3a["思路 2a"]
+    E3 -->|继续| B3b["思路 2b"]
 
-    E2 -->|Prune| X["X"]
+    E2 -->|剪枝| X["X"]
 
-    B1a --> E4["Eval: 0.7"]
-    B3a --> E5["Eval: 0.95"]
+    B1a --> E4["评估：0.7"]
+    B3a --> E5["评估：0.95"]
 
-    E5 -->|Best path| Final["Solution"]
+    E5 -->|最佳路径| Final["解答"]
 
     style Root fill:#1a1a2e,stroke:#ffa500,color:#fff
     style E2 fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -183,31 +183,31 @@ graph TD
     style E4 fill:#1a1a2e,stroke:#808080,color:#fff
 ```
 
-托特有三个组成部分:
+只有三个组成部分:
 
-1. **Thought generation**: 产生多个候选人下一步
-2. **State evaluation**:每位候选人都能获得分数 (可以作为评估者使用LLM本身)
-3. **Search algorithm**: BFS或 DFS 穿过树木,切割低分分分的枝
+1. **思路生成（Thought generation）**产生多个候选人 下一步
+2. **状态评估（State evaluation）**:为每位候选人评分:
+3. **搜索算法（Search algorithm）**树上进行广度优先搜索 (BFS) 或深度优先搜索 (DFS),剪去低分分支
 
-在24任务游戏中 (通过算法结合4个数字,使24),GPT-4与标准提示解决7.3%的问题.在CoT中,4.0% (CoT实际上在这里很痛苦,因为搜索空间很宽).在ToT中,74%.
+在24点游戏中,使用算术运算组合4个数得到 24) 中,使用标准提示的GPT-4 能解决7.3%的问题.
 
-树中的每个节点都需要一个LLM调用.一个分分数3和深度3的树需要高达39个LLM调用.只用于搜索空间很大但可评估的问题 - 规划,解题,创造性解决问题,但有限制.
+树中的每个节点都需要一次调用. 树的分支因子为3个,深度为3个,最需要39次调用.
 
-### 反应:思考+行动
+### 反应:思考与行动
 
-雅奥等人 (2022) 将推理的痕迹与行动结合在一起.该模型在思考 (产生推理) 和行动 (调用工具,搜索,计算) 之间交替.
+等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等等
 
 ```mermaid
 graph LR
-    Q["Question:\nWhat is the\npopulation of the\ncountry where\nthe Eiffel Tower\nis located?"]
-    T1["Thought: I need to\nfind which country\nhas the Eiffel Tower"]
-    A1["Action: search\n'Eiffel Tower location'"]
-    O1["Observation:\nParis, France"]
-    T2["Thought: Now I need\nFrance's population"]
-    A2["Action: search\n'France population 2024'"]
-    O2["Observation:\n68.4 million"]
-    T3["Thought: I have\nthe answer"]
-    F["Answer:\n68.4 million"]
+    Q["问题：\n埃菲尔铁塔\n所在国家的\n人口是多少？"]
+    T1["思考：需要先\n找到埃菲尔铁塔\n位于哪个国家"]
+    A1["行动：搜索\n‘埃菲尔铁塔位置’"]
+    O1["观察：\n法国巴黎"]
+    T2["思考：现在需要\n法国的人口"]
+    A2["行动：搜索\n‘法国人口 2024’"]
+    O2["观察：\n6,840 万"]
+    T3["思考：已得到\n答案"]
+    F["答案：\n6,840 万"]
 
     Q --> T1 --> A1 --> O1 --> T2 --> A2 --> O2 --> T3 --> F
 
@@ -222,23 +222,23 @@ graph LR
     style F fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-在知识密集任务中,ReAct 优于纯粹的CoT,因为它可以将其推理基于真实的数据.在HotpotQA (多跳答题),ReAct 与GPT-4实现了35.1%的精确匹配,而仅仅为CoT而言,达到29.4%的精确匹配.真正的力量是,推理错误通过观察得到纠正 - 模型可以在执行中更新计划.
+在知识密集型任务上,ReAct 优于纯CT,因为它可以让推理基于真实数据.在HotpotQA (多跳问答,多跳问答) 上,GPT-4 配合ReAct 达到35.1%的精确匹配率,而单独CT为29.4%.真正的优势在于观察结果可以纠正推理错误:模型可以在执行过程中更新计划.
 
-反应是现代人工智能代理的基础.每个代理框架 (长链, CrewAI,自动生成) 实现了思考-行动-观察循环的某种变化.你将在第14阶段构建完整的代理.
+反应是现代AI智能体的基础.每个智能体的框架. 长链,机器人,自动生成都实现了某种思考,行动,观察的循环.
 
-### 结构化提示:XML标签,界限符,标题
+### 结构化提示:XML标签、分隔符与标题(结构化提示:XML标签,界限符,标题)
 
-随着提示变得复杂,结构可以防止模型混乱的部分.
+提示词变复杂时,结构可以防止模型混各部分.
 
-**XML tags**(与克劳德最好,在任何地方都很坚固):
+**XML 标签（XML tags）**(在Claude 上效果最佳,在其他模型上也可靠):
 ```
 <context>
-You are reviewing a pull request.
-The codebase uses TypeScript and React.
+你正在审查一个拉取请求（Pull request）。
+代码库使用 TypeScript 和 React。
 </context>
 
 <task>
-Review the following diff for bugs, security issues, and style violations.
+审查以下差异，查找缺陷、安全问题和风格违规。
 </task>
 
 <diff>
@@ -246,50 +246,50 @@ Review the following diff for bugs, security issues, and style violations.
 </diff>
 
 <output_format>
-List each issue with: file, line, severity (critical/warning/info), description.
+逐条列出问题，包含：文件、行号、严重程度（critical/warning/info）、描述。
 </output_format>
 ```
 
-**Markdown headers**(普遍):
+**Markdown 标题（Markdown headers）**其他类型:
 ```
-## Role
-Senior security engineer at a fintech company.
+## 角色（Role）
+金融科技公司的资深安全工程师。
 
-## Task
-Analyze this API endpoint for vulnerabilities.
+## 任务（Task）
+分析此 API 端点的漏洞。
 
-## Input
+## 输入（Input）
 {api_code}
 
-## Rules
-- Focus on OWASP Top 10
-- Rate each finding: critical, high, medium, low
-- Include remediation steps
+## 规则（Rules）
+- 聚焦 OWASP Top 10
+- 为每项发现评级：critical、high、medium、low
+- 包含修复步骤
 ```
 
-**Delimiters**(最小但有效):
+**分隔符（Delimiters）**简单但有效的:
 ```
 ---INPUT---
 {user_text}
 ---END INPUT---
 
 ---INSTRUCTIONS---
-Summarize the above in 3 bullet points.
+用 3 个要点总结以上内容。
 ---END INSTRUCTIONS---
 ```
 
-### 快速链接:序列分解
+### 提示词串联:顺序分解(即时链接:序列分解)
 
-一些任务对于一个提示来说太复杂了. 提示链将它们分成步骤,其中一个提示的输出成为下一个提示的输入.
+有些任务太复杂,单个提示词无法胜任.提示词串联.提示词串联.提示词串联.提示词串联.提示词串联.提示词串联.提示词串联.提示词串联.提示词串联.提示词串联.提示词串联.提示词串联.提示词串联.提示词串联.提示词输出.提示词输出.提示词输出.提示词输入.提示词输入.提示词输入.提示词串联.提示词串联.提示词串联.提示词串联.提示词串联.提示词输入.提示词输入.提示词输入.提示词输入.提示词输入.提示词输入.提示词输入.提示词输入.提示词输入.提示词输入.提示词输入.提示词输入.提示词输入.提示词输入.提示词输入.提示词输入.提示词输入.提示词输入.提示词输入.提示词的输入.提示.提示词的链链接.提示.提示.提示.提示词的链接.提示.提示.提示.提示.提示.提示.提示.提示.提示.
 
 ```mermaid
 graph LR
-    I["Raw Input"] --> P1["Prompt 1:\nExtract\nkey facts"]
-    P1 --> O1["Facts"]
-    O1 --> P2["Prompt 2:\nAnalyze\nfacts"]
-    P2 --> O2["Analysis"]
-    O2 --> P3["Prompt 3:\nGenerate\nrecommendation"]
-    P3 --> F["Final Output"]
+    I["原始输入"] --> P1["提示词 1：\n提取\n关键事实"]
+    P1 --> O1["事实"]
+    O1 --> P2["提示词 2：\n分析\n事实"]
+    P2 --> O2["分析"]
+    O2 --> P3["提示词 3：\n生成\n建议"]
+    P3 --> F["最终输出"]
 
     style I fill:#1a1a2e,stroke:#808080,color:#fff
     style P1 fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -300,41 +300,41 @@ graph LR
     style F fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-链接跳动单次,原因是三个:
+串联优于单一提示词有三个原因:
 
-1. **Each step is simpler**:模型处理一个集中任务,而不是道所有事情
-2. **Intermediate outputs are inspectable**您可以在步骤之间验证和纠正
-3. **Different steps can use different models**采用便宜的模型来提取,而昂贵的模型来推理
+1. **每一步更简单**模型只处理一个明确的任务,不必同时兼顾所有事情
+2. **中间输出可检查**通过测试和纠正的步骤
+3. **不同步骤可用不同模型**借助便宜模型抽取,借助昂贵模型推
 
-### 性能比较
+### 性能比较 性能比较
 
-| Technique | Best For | GSM8K Accuracy (GPT-5) | API Calls | Token Overhead | Complexity |
+| 技术 | 最适合 | GSM8K 准确率（GPT-5） | API 调用次数 | 词元开销 | 复杂度 |
 |-----------|----------|------------------------|-----------|----------------|------------|
-| Zero-Shot | Simple tasks | 94% | 1 | None | Trivial |
-| Few-Shot | Format matching | 96% | 1 | 200-500 tokens | Low |
-| Zero-Shot CoT | Quick reasoning boost | 97% | 1 | 50-200 tokens | Trivial |
-| Few-Shot CoT | Maximum single-call accuracy | 98% | 1 | 300-600 tokens | Low |
-| Self-Consistency (N=5) | High-stakes reasoning | 98.5% | 5 | 5x token cost | Medium |
-| Reasoning model (o4-mini) | Drop-in CoT replacement | 97% | 1 | hidden (2-10x internal) | Trivial |
-| Tree-of-Thought | Search/planning problems | N/A (74% on Game of 24) | 10-40+ | 10-40x token cost | High |
-| ReAct | Knowledge-grounded reasoning | N/A (35.1% on HotpotQA) | 3-10+ | Variable | High |
-| Prompt Chaining | Complex multi-step tasks | 96% (pipeline) | 2-5 | 2-5x token cost | Medium |
+| 零样本 | 简单任务 | 94% | 1 | 无 | 极低 |
+| 少样本 | 格式匹配 | 96% | 1 | 200-500 词元 | 低 |
+| 零样本 CoT | 快速提升推理 | 97% | 1 | 50-200 词元 | 极低 |
+| 少样本 CoT | 最大化单次调用准确率 | 98% | 1 | 300-600 词元 | 低 |
+| 自一致性（N=5） | 高影响推理任务 | 98.5% | 5 | 5 倍词元成本 | 中 |
+| 推理模型（o4-mini） | 直接替代 CoT | 97% | 1 | 隐藏（内部 2-10 倍） | 极低 |
+| 思维树 | 搜索/规划问题 | N/A（24 点游戏为 74%） | 10-40+ | 10-40 倍词元成本 | 高 |
+| ReAct | 有知识依据的推理 | N/A（HotpotQA 为 35.1%） | 3-10+ | 不固定 | 高 |
+| 提示词串联 | 复杂多步骤任务 | 96%（流水线） | 2-5 | 2-5 倍词元成本 | 中 |
 
-对于大多数生产系统,只有3个样本自相一致性倒退的少量COT覆盖90%的使用情况.
+选择何种技术取决于三个因素:准确率要求,延迟预算和承受成本能力――对于大多数生产系统,少样本的CT加上3种样本自一致性后备机制,可覆盖90%的使用场景――
 
 ```figure
 few-shot-curve
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-我们将构建一个数学问题解决方案,将短暂的提示,链条思维推理和自律投票结合成一个管道.
+我们将构建数学问题求解器,将少量提示,思考链推理和自一致性投票组合组合,再为难题加入思维树.
 
-全面实施在`code/advanced_prompting.py`它们是主要的组成部分.
+完整实现`code/advanced_prompting.py`△以下是关键组件──
 
-### 步骤1:少拍的例子商店
+### 第1步:少样本示例库(第一步:少拍示例店)
 
-第一个组件管理了少数镜头的例子,并选择了对特定问题的最相关的例子.
+第一个组件管理少样本示例,并为给定问题选择最相关的示例.
 
 ```python
 GSM8K_EXAMPLES = [
@@ -347,11 +347,11 @@ GSM8K_EXAMPLES = [
 ]
 ```
 
-每个例子都有三个部分:问题,推理链和最终答案.推理链是将一个普通的几次例子转化为一个CoT的几次例子.
+每个示例都有三个部分:问题"",推理链和最终答案"",推理链使普通少样本示例变成CT少样本示例"",
 
-### 第二步: 构建思想链的提示
+### 第2步:思维链提示词构建器(步骤2:思想链提示构建器)
 
-提示构造器将系统信息,一些投影例子与推理链,以及目标问题组合成一个提示.
+提示词构建器把系统消息、带推理链的少量样本示例和目标问题组装成一个提示词──
 
 ```python
 def build_cot_prompt(question, examples, num_examples=3):
@@ -371,11 +371,11 @@ def build_cot_prompt(question, examples, num_examples=3):
     return system, user
 ```
 
-格式限制 ("答案是[数]") 很重要.没有它,自相一致性无法从样本中提取和比较答案.
+格式约束 答案是[数字],即答案是[数字]) 非常关键──没有它,自一致性就无法抽取并比较不同样本的答案──
 
-### 步骤3:自主投票
+### 第3步:自一致性投票 (第三步:自一致性投票)
 
-采用N推理方式,并取多数答案.
+采样 N 条推理路径,取多数答案──
 
 ```python
 def self_consistency_solve(question, examples, client, model, n_samples=5):
@@ -405,11 +405,11 @@ def self_consistency_solve(question, examples, client, model, n_samples=5):
     return best_answer, confidence, reasonings, vote_counts
 ```
 
-温度是0.7很重要.在温度是0.0,所有N样本都会相同,从而打败目的.你需要足够的随机性来进行不同的推理方式,但不是那么多,模型产生语.
+设定温度为0.7 很重要. 在温度为0.0 时,所有的样本都会相同,失去相同的意义.
 
-### 第四步:思考树的解决方法
+### 第4步:思维树求解器 (第4步:思想树解决器)
 
-在线性推理失败的问题上,ToT探讨多种方法,并评估哪个方向最有前途.
+对于线性推理失败的问题,
 
 ```python
 def tree_of_thought_solve(question, client, model, breadth=3, depth=3):
@@ -430,36 +430,34 @@ def tree_of_thought_solve(question, client, model, breadth=3, depth=3):
     return extract_answer(best_thought), best_thought
 ```
 
-评估者本身就是一个LLM. 你问模型:"在0.0到1.0的尺度上,这个推理方法如何解决问题?"这是ToT的关键见解 - - 模型评估自己的部分解决方案.
+评估器本身也是一个LLM调用. 你问模型:按0.0到1.0评分,这个推理路径有多少希望解决问题?
 
-### 步骤5: 完整的管道
+### 第五步:完整流水线(第五步:全管道)
 
-管道将所有技术与升级战略结合在一起.
+流水线通过升级策略 (升级策略) 组合所有技术――
 
 ```python
 def solve_with_escalation(question, examples, client, model):
-    system, user = build_cot_prompt(question, examples)
-    single_response = call_llm(client, model, system, user, temperature=0.0)
-    single_answer = extract_answer(single_response)
+    single_answer, _ = few_shot_cot_solve(question, examples, client, model)
 
     sc_answer, confidence, _, _ = self_consistency_solve(
         question, examples, client, model, n_samples=5
     )
 
-    if confidence >= 0.8:
+    if confidence >= 0.8 and single_answer == sc_answer:
         return sc_answer, "self_consistency", confidence
 
     tot_answer, _ = tree_of_thought_solve(question, client, model)
     return tot_answer, "tree_of_thought", None
 ```
 
-升级逻辑:首先尝试便宜的 (单个CT).如果自相一致性信心低于0.8 (五个样本中有4个不赞成),升级到ToT. 这平衡了成本和精度 - - 大多数问题是便宜地解决的,
+升级逻辑如下:先尝试成本较低的单条思维链 (CoT) ‧单条确定性路径没有投票占比,因此通过答案一致性检查其质量:温度为0 时得到的答案必须与多条采样路径的多数答案相同.如果两者不一致,或自一致性信任率低于0.8 ((5次采样中不足4次答案一致),则升级到思维树 (ToT) ‧这样可以平衡成本与准确率:大多数问题以低成本解决,难以获得更多计算资源.
 
-## 用它
+## 实际应用 (使用它)
 
-### 基于模板的几次拍摄提示
+### 模板驱动的少样本提示词(模板驱动的少拍提示)
 
-兰格链为快速模板和输出解析提供内置支持,简化了少量拍摄和CoT模式:
+长链内置提示词模板和输出解析支持,能简化少样本与CoT模式:
 
 ```python
 from langchain_core.prompts import FewShotPromptTemplate, PromptTemplate
@@ -482,7 +480,7 @@ chain = few_shot_prompt | llm
 result = chain.invoke({"input": "If a train travels 120 km in 2 hours..."})
 ```
 
-长链也有了`ExampleSelector`语义相似性选择类:
+长链还提供`ExampleSelector`类,用于语义相似度选择示例:
 
 ```python
 from langchain_core.example_selectors import SemanticSimilarityExampleSelector
@@ -495,9 +493,9 @@ selector = SemanticSimilarityExampleSelector.from_examples(
 )
 ```
 
-### 编译的提示
+### 编译式提示词(编译提示)
 
-作为一个可优化模块,DSPy将提示策略视为可优化模块.
+您不需要手工设计 提示词,只需要定义签名(签名),让 DSPy 优化提示词:
 
 ```python
 import dspy
@@ -515,7 +513,7 @@ solver = MathSolver()
 result = solver(question="Janet's ducks lay 16 eggs per day...")
 ```
 
-鱼的鱼`ChainOfThought`它们可以自动增加推理的痕迹.`dspy.majority`实现自律性:
+鱼类的`ChainOfThought`自动添加推理轨迹,`dspy.majority`实现自一致性:
 
 ```python
 result = dspy.majority(
@@ -524,57 +522,57 @@ result = dspy.majority(
 )
 ```
 
-### 比较:从零到框架
+### 对比:从零实现与框架 (比较:从零实现与框架)
 
-| Feature | From-Scratch (this lesson) | LangChain | DSPy |
+| 功能 | 从零实现（本课） | LangChain | DSPy |
 |---------|--------------------------|-----------|------|
-| Control over prompt format | Full | Template-based | Automatic |
-| Self-consistency | Manual voting | Manual | Built-in (`dspy.majority`) |
-| Example selection | Custom logic | `ExampleSelector` | `dspy.BootstrapFewShot` |
-| Tree-of-Thought | Custom tree search | Community chains | Not built-in |
-| Prompt optimization | Manual iteration | Manual | Automatic compilation |
-| Best for | Learning, custom pipelines | Standard workflows | Research, optimization |
+| 提示词格式控制 | 完全控制 | 基于模板 | 自动 |
+| 自一致性 | 手动投票 | 手动 | 内置（`dspy.majority`） |
+| 示例选择 | 自定义逻辑 | `ExampleSelector` | `dspy.BootstrapFewShot` |
+| 思维树 | 自定义树搜索 | 社区链 | 未内置 |
+| 提示词优化 | 手动迭代 | 手动 | 自动编译 |
+| 最适合 | 学习、自定义流水线 | 标准工作流 | 研究、优化 |
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了两个文物.
+本课产 出两份交付物品
 
-**1. Reasoning Chain Prompt**(`outputs/prompt-reasoning-chain.md`):为自行一致的短拍CT即可生产的提示模板. 插入您的例子和问题域.
+**1. 推理链提示词（Reasoning Chain Prompt）**(`outputs/prompt-reasoning-chain.md`):可用于生产的小样本 提示词模板,支持自一致性.
 
-**2. CoT Pattern Selection Skill**(`outputs/skill-cot-patterns.md`):根据任务类型,准确性要求和成本限制,选择正确推理技术的决策框架.
+**2. CoT 模式选择技能（CoT Pattern Selection Skill）**(`outputs/skill-cot-patterns.md`):根据任务类型,准确率要求和成本约束选择合适推理技术的决策框架.
 
-## 运动
+## 练习(练习)
 
-1. **Measure the gap**根据GSM8K的10个问题,每一个问题都用零射,少射,零射,和少射的 CoT来解决.
+1. **测量差距**取10道GSM8K题目,分别用零样本、少样本、零样本 CoT 和少样本 CoT 求解,记录各自的准确率――在你的模型上,哪种技术升级最大?
 
-2. **Example selection experiment**对于相同的10个问题,比较随机的例子选择与手动选择的类似例子.测量精度差异.在哪个时候,示例质量比示例数量更重要?
+2. **示例选择实验**测量准确率差异:对相同的10个方法,比较随机选择示例与手工选择相似的示例效果,什么时候示例质量比数量更重要?
 
-3. **Self-consistency cost curve**运行自行一致性与N=1,3,5,7,10在20GSM8K问题.图谱精度与成本 (总代币).您的模型曲线的膝盖在哪里?
+3. **自一致性成本曲线**在20道GSM8K题目上,以N=1、3、5、7、10 运行自一致性──绘制准确率与成本的关系图──你的模型的曲线拐点在哪里?
 
-4. **Build a ReAct loop**通过计算器工具扩展管道.当模型生成数学表达式时,用Python执行它.`eval()`测量是否基于工具的推理比纯粹的CoT更有效.
+4. **构建 ReAct 循环**模型生成数学表达式时,使用Python的`eval()`在沙箱中执行,再反结果──测量以工具结果为基础推断是否优于纯的CoT──
 
-5. **ToT for creative tasks**根据"创意写作任务"的方法,可以使用"创意写作"的方法.
+5. **将 ToT 用于创意任务**创意写作任务:写一个既有趣又悲伤的6个词故事.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Few-shot prompting | "Give it some examples" | Including input-output demonstrations in the prompt to anchor the model's output format and behavior |
-| Chain-of-Thought | "Make it think step by step" | Eliciting intermediate reasoning tokens that extend the model's effective computation before producing a final answer |
-| Self-Consistency | "Run it multiple times" | Sampling N diverse reasoning paths at temperature > 0 and selecting the most common final answer by majority vote |
-| Tree-of-Thought | "Let it explore options" | Structured search over reasoning branches where each partial solution is evaluated and only promising paths are expanded |
-| ReAct | "Thinking + tool use" | Interleaving reasoning traces with external actions (search, compute, API calls) in a Thought-Action-Observation loop |
-| Prompt chaining | "Break it into steps" | Decomposing a complex task into sequential prompts where each output feeds the next input |
-| Zero-shot CoT | "Just add 'think step by step'" | Appending a reasoning trigger phrase to a prompt without any examples, relying on the model's latent reasoning capability |
+| 少样本提示（Few-shot prompting） | “给它几个例子” | 在提示词中放入输入输出示范，固定模型的输出格式和行为 |
+| 思维链（Chain-of-Thought） | “让它逐步思考” | 引出中间推理词元，在生成最终答案之前扩展模型的有效计算 |
+| 自一致性（Self-Consistency） | “多运行几次” | 在 temperature > 0 时采样 N 条不同推理路径，再通过多数投票选择最常见的最终答案 |
+| 思维树（Tree-of-Thought） | “让它探索选项” | 在推理分支上进行结构化搜索，评估每个部分解，只扩展有希望的路径 |
+| ReAct | “思考 + 工具使用” | 在思考—行动—观察循环中，交替生成推理轨迹与执行外部行动（搜索、计算、API 调用） |
+| 提示词串联（Prompt chaining） | “拆成步骤” | 将复杂任务分解为顺序提示词，每个输出成为下一步输入 |
+| 零样本 CoT（Zero-shot CoT） | “只需加上‘逐步思考’” | 不提供示例，在提示词末尾添加推理触发语句，依靠模型潜在的推理能力 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Chain-of-Thought Prompting Elicits Reasoning in Large Language Models](https://arxiv.org/abs/2201.11903)谷歌脑部的原始COT论文.
-- [Self-Consistency Improves Chain of Thought Reasoning in Language Models](https://arxiv.org/abs/2203.11171)张等同.2023年.自律论文.表1有你需要的所有数字.
-- [Tree of Thoughts: Deliberate Problem Solving with Large Language Models](https://arxiv.org/abs/2305.10601)和其他2023年. 关于24场比赛的结果在第4节是最突出的.
-- [ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629)现在,我们在研究人工智能的基础上,我们将在研究中发现,
-- [Large Language Models are Zero-Shot Reasoners](https://arxiv.org/abs/2205.11916)让我们一步一步思考"的论文. 对于它的简单性来说,这令人惊地有效.
-- [DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines](https://arxiv.org/abs/2310.03714)哈塔布等2023年. 处理提示作为编译问题.
-- [OpenAI — Reasoning models guide](https://platform.openai.com/docs/guides/reasoning)供应商指导, 思考链是什么时候成为一个内部的,价格为每代币的"推理"模式,
-- [Lightman et al., "Let's Verify Step by Step" (2023)](https://arxiv.org/abs/2305.20050)-- 过程奖励模型 (PRM) 评分链中的每一步; 推理监督信号,
-- [Snell et al., "Scaling LLM Test-Time Compute Optimally" (2024)](https://arxiv.org/abs/2408.03314)-- 系统研究CoT长度,自相一致性样本采集,以及MCTS; "一步一步思考"是什么时候的,
+- [思维链提示激发大语言模型的推理能力（Chain-of-Thought Prompting Elicits Reasoning in Large Language Models）](https://arxiv.org/abs/2201.11903)如何等,2022──Google Brain最初的CoT论文──阅读第2-3节了解核心结果──
+- [自一致性改善语言模型的思维链推理（Self-Consistency Improves Chain of Thought Reasoning in Language Models）](https://arxiv.org/abs/2203.11171)面表 1 包含所需的全部数据.
+- [思维树：用大语言模型审慎求解问题（Tree of Thoughts: Deliberate Problem Solving with Large Language Models）](https://arxiv.org/abs/2305.10601)现在,我们在游戏中看到的东西.
+- [ReAct：协同语言模型的推理与行动（ReAct: Synergizing Reasoning and Acting in Language Models）](https://arxiv.org/abs/2210.03629)现代人工智能体的基础.
+- [大语言模型是零样本推理者（Large Language Models are Zero-Shot Reasoners）](https://arxiv.org/abs/2205.11916)虽然方法很简单,但效果却是人意的.
+- [DSPy：将声明式语言模型调用编译为自我改进的流水线（DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines）](https://arxiv.org/abs/2310.03714)现在,我们已经开始了,我们已经开始了.
+- [OpenAI：推理模型指南（Reasoning models guide）](https://platform.openai.com/docs/guides/reasoning)提供商指导,介绍思维链何时成为按词元计费的内部推理模式,而不是提示词层技巧.
+- [Lightman 等：《让我们逐步验证》（Let's Verify Step by Step，2023）](https://arxiv.org/abs/2305.20050)通过推介后仅结果奖励后的推理监督信号.
+- [Snell 等：《最优扩展 LLM 测试时计算》（Scaling LLM Test-Time Compute Optimally，2024）](https://arxiv.org/abs/2408.03314)系统研究CT 长度、自一致性采样和蒙特卡洛树搜索 (MCTS);当准确率比延迟更重要时,这是逐步思考的进一步发展.

@@ -1,48 +1,48 @@
-# 文本工程:Windows,预算,内存和检索
+# 上下文工程:窗口、预算、记忆与检索(文本工程:Windows,预算,内存和检索)
 
-> 提示工程是一个子集.语境工程是整个游戏.提示是你输入的字符串.背景是所有进入模型窗口的东西:系统说明,检索的文件,工具定义,对话历史,几次示例,以及提示本身.2026年最好的人工智能工程师是语境工程师.他们决定什么进去,什么留下,以及什么顺序.
+> 提示词工程只是子集,上下文工程(文本工程)才是全局.提示词是你输入的字符串,上下文则是进入模型窗口的全部内容:系统指令,检查文档,工具定义,对话历史,少样本示例和提示词本身.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10 (LLMs from Scratch), Phase 11 Lesson 01-02
-**Time:** ~90 minutes
-**Related:**阶段11 · 15 (即时缓存) 缓存友好的布局是文本工程的延伸. 5 · 28 (长文本评估) 阶段是如何使用NIAH/RULER测量中途丢失.
+**Prerequisites:** 阶段 10（从零构建大语言模型，LLMs from Scratch），阶段 11 第 01-02 课
+**Time:** ~90 分钟
+**相关课程（Related）:**阶段 11 · 15(提示词缓存,即时缓存):缓存友好布局是上下文工程的扩展――阶段 5 · 28(长上下文评估,长文评估) 讲解如何使用NIAH/RULER 测量中间信息丢失――
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 计算所有语境窗口组件 (系统提示,工具,历史记录,检索文件,生成头空间) 的代币预算
-- 实现文本窗口管理策略:截图,总结和对话历史滑动窗口
-- 优先考虑和排序文本组件,以最大限度地使模型关注最相关的信息
-- 建立一个基于查询类型和可用窗口空间的语境组装器,
+- 计算上下文窗口各组件的词元预算(代币预算):系统提示词、工具、历史、检索文档和生成余量
+- 实现上下文窗口管理策略:对话历史截截图、摘要和滑动窗口(滑动窗口)
+- 为下文组件设置优先级并排序,使模型尽可能关注最相关的信息
+- 根据查询类型和可用窗口空间动态分配词元的上下文组装器(文本组装器)
 
-## 问题
+## 问题问题问题
 
-克劳德·奥普斯 4.7 有200K的代币窗口 (1M在beta). GPT-5 有400K. 双子座 3 Pro 有2M. Llama 4 声称10M. 这些数字听起来很大,直到你填充它们.
+克劳德·奥普斯 4.7 有200K 词元窗口(测试版 1M),GPT-5 有400K,Gemini 3 Pro 有2M,Llama 4 宣称10M──在填满之前,这些数字听起来很大──
 
-系统提示:500个代码. 50个工具的工具定义:8,000个代码. 获取的文档:4,000个代码. 对话历史 (10轮):6,000个代码. 当前用户查询:200个代码. 代码预算 (最大输出):4,000个代码. 总数: 22,700个代码. 这仅占128K窗口的18%.
+下面是一个编程助手的真实分解:系统提示词500词元;50个工具的定义8,000词元;检索文档4,000词元;对话历史(10轮)6,000词元;当前用户查询200词元;生成预算(最大输出)4,000词元──共22,700词元,占128K窗口的18%.
 
-但注意力并不是按照背景长度进行线性扩展. 一种拥有128K语境代币的模型在尼拉变压器中支付了四方形注意力成本 (O(n^2),尽管大多数生产模型使用高效的注意力变体. 更重要的是,检索的精度会降低. 模型在长文本中难以找到信息. 等人研究 (2023) 显示,在长文本开始和结束时,LLM几乎完全准确地获取信息,但在中间的信息 (文本中的位置为40-70%) 的准确度下降了10-20%. 这种"中途失落"效果因模型而异,但影响了所有当前的建筑.
+但注意力(注意力) 成本并不随下文长度线性增长而增长.$O(n^2)$尽管大多数生产模型使用高效注意力变体) ⋅更重要的是检索准确率会下降. 大海捞针 (Needle in a Haystack) 测试表明,模型难以找到长上下文中部信息. 等等) 2023年的研究显示,LLM 检索长上下文开头和结尾信息时,准确率几乎完美,但对中部信息 (上下文 40-70% 位置) 准确率下降了 10-20%.
 
-实际的教训:拥有200K代币并不意味着使用200K代币是有效的.一个精心策划的10K代币背景通常比一个倾倒的100K代币背景更高. 语境工程是在语境窗口内最大化信号-噪音比率的学科.
+实践结论是:有200K可用词元,不意味着使用满200K就有效――精心选的10K词元上下文,往往胜过直接堆入的100K上下文――上下文工程研究如何最大化窗户内的信噪比 (信号-噪音比)
 
-每个你放入窗口的代币都会取代一个可能带有更多相关信息的代币. 每个无关的工具定义,每一个过时的对话转,每一个不回答问题的检索文本,
+放入窗口的每个词元都占据了本可承载的更相关信息的位置. 每个无关工具的定义, 每个过时对话, 每个块无法回答问题的检查文本,都会让模型在任务上的表现略微变化.
 
-## 概念
+## 概念:概念
 
-### 文本窗口是稀缺的资源
+### 上下文窗口是稀缺资源 (文本窗口是稀缺资源)
 
-设想文本窗口是RAM,而不是磁盘. 它快速,直接访问,但有限. 你不能容纳一切. 你必须选择.
+将上下文窗口想成内存 RAM,而不是磁盘. 它快速可直接访问,但容量有限,放不下所有内容,必须选择.
 
 ```mermaid
 graph TD
-    subgraph Window["Context Window (128K tokens)"]
+    subgraph Window["上下文窗口（128K 词元）"]
         direction TB
-        S["System Prompt\n~500 tokens"] --> T["Tool Definitions\n~2K-8K tokens"]
-        T --> R["Retrieved Context\n~2K-10K tokens"]
-        R --> H["Conversation History\n~2K-20K tokens"]
-        H --> F["Few-shot Examples\n~1K-3K tokens"]
-        F --> Q["User Query\n~100-500 tokens"]
-        Q --> G["Generation Budget\n~2K-8K tokens"]
+        S["系统提示词\n约 500 词元"] --> T["工具定义\n约 2K-8K 词元"]
+        T --> R["检索上下文\n约 2K-10K 词元"]
+        R --> H["对话历史\n约 2K-20K 词元"]
+        H --> F["少样本示例\n约 1K-3K 词元"]
+        F --> Q["用户查询\n约 100-500 词元"]
+        Q --> G["生成预算\n约 2K-8K 词元"]
     end
 
     style S fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -54,30 +54,30 @@ graph TD
     style G fill:#1a1a2e,stroke:#0f3460,color:#fff
 ```
 
-每个组件都在争夺空间.添加更多工具定义意味着对话历史的空间减少.添加更多获取的文本意味着少量示例的空间.文本工程是分配这个预算的艺术,以最大限度地提高任务性能.
+增加更多工具定义意味着留给对话历史的空间更少;增加更多查询下文意味着少样本示例空间更少.
 
-### 迷失在中间
+### 中间信息丢失 (中间丢失)
 
-环境工程中最重要的实验发现.模型更好地关注文本的开始和结束时的信息.中间的信息获得了较低的注意力分数,更有可能被忽视.
+这就是上下文工程中最重要的实验发现.模型更关注下文开端和结尾信息.
 
-等人 (2023) 系统地测试了这一点.他们将相关文件放在20个无关的文件中,并测量了答案的准确性.当相关文件是第一个或最后的时,准确性为85-90%.当它在中间时 (20个位置的10个),准确性下降到60-70%.
+等(2023年) 进行了系统测试. 他们将相关文档放在20个不同位置的无关文档中,测量了答案准确率.
 
-这对工程业产生了直接影响:
+这直接影响工程设计:
 
-- 首先要把最重要的信息放在第一位 (系统提示,关键指令)
-- 关键词: 关键词: 关键词: 关键词:
-- 处理环境中部为最低优先级区域
-- 如果要在中间包含信息,最后重复关键点
+- 把最重要的信息放在最前面 (系统提示词,关键指令)
+- 关键问题和相关问题
+- 将上下文中部视为最低优先级区域
+- 必须在中部放入信息时,在最后重复关键点
 
 ```mermaid
 graph LR
-    subgraph Attention["Attention Distribution Across Context"]
+    subgraph Attention["上下文中的注意力分布（Attention Distribution Across Context）"]
         direction LR
-        P1["Position 0-20%\nHIGH attention\n(system prompt)"]
-        P2["Position 20-40%\nMODERATE"]
-        P3["Position 40-70%\nLOW attention\n(lost in middle)"]
-        P4["Position 70-90%\nMODERATE"]
-        P5["Position 90-100%\nHIGH attention\n(current query)"]
+        P1["位置 0-20%\n高注意力\n（系统提示词）"]
+        P2["位置 20-40%\n中等"]
+        P3["位置 40-70%\n低注意力\n（中间信息丢失）"]
+        P4["位置 70-90%\n中等"]
+        P5["位置 90-100%\n高注意力\n（当前查询）"]
     end
 
     style P1 fill:#51cf66,color:#000
@@ -87,54 +87,54 @@ graph LR
     style P5 fill:#51cf66,color:#000
 ```
 
-### 文本组件
+### 上下文组件(文本组件)
 
-**System prompt**克劳德代码使用大约6,000个代币用于系统提示,包括工具定义和行为说明.保持紧密.系统提示中的每个字都在每个API调用中重复.
+**系统提示词（System prompt）**设置角色、约束和行为规则──位于最前,跨轮次保持不变──克劳德代码的系统提示词约使用6,000个词元,包括工具定义和行为指令──应精简化,因为系统提示词中的每个词都会在每次的API调用中重复──
 
-**Tool definitions**每个工具都会添加50-200个代币 (名称,描述,参数方案).每一个50个代币的50个工具在任何对话发生之前,每个代币都会达到7,500个代币.
+**工具定义（Tool definitions）**工具增加50-200个词元 (名称,描述,参数模式) ⋅50个工具,每150个词元,在对话开始前占有7,500个词元.
 
-**Retrieved context**检索的质量直接决定了响应的质量. 检索不良比没有检索更糟糕 - - 它会填满窗口的噪音,并积极误导模型.
+**检索上下文（Retrieved context）**检查质量直接决定质量的答案.
 
-**Conversation history**交换时间:每次用户消息和助理响应. 交谈长度随着交谈时间的推移而增长. 每次交换时50次交谈的200个代币相当于10,000个历史代币. 大多数是与当前查询无关的.
+**对话历史（Conversation history）**随着对话长度的线性增长,每轮对话50轮,200个词元,就是10,000个词元历史,其中大多数与当前查询无关.
 
-**Few-shot examples**输入/输出对,证明所需的行为. 两到三个精心选择的例子通常会提高输出质量,超过数千个指令代币.
+**少样本示例（Few-shot examples）**两个三个精选例子对输出质量提高,通常超过数千个词元指令,但它们也占有空间.
 
-**Generation budget**模型的代币为模型的响应保留. 如果填充到容量的窗口,模型就没有答案的空间. 储备至少2000至4,000代币用于生成.
+**生成预算（Generation budget）**模型就没有回答空间.至少预留了2000至4,000个词元用于生成.
 
-### 环境压缩策略
+### 上下文压缩策略(文本压缩策略)
 
-**History summarization**总结对话的时间: "我们讨论了X,决定了Y,用户想要Z"在100代币中取代了2000代币的10次转换. 运行总结时历史超过门 (例如5000代币).
+**历史摘要（History summarization）**总结对话:定期总结对话,而不是逐字保留此前所有的轮次――使用100个词元的我们讨论了X,决定了Y,用户希望Z,替换为2000个词元的10轮对话――历史超过值――例如5000个词元) 当执行摘要――
 
-**Relevance filtering**您的文件在一个门以下. 如果您检索了10个块,但只有3个是相关的,则丢弃其他7.比10个中等的部分更好有3个非常相关的块.
+**相关性过滤（Relevance filtering）**根据当前查询,每次查询档案评分,丢弃低于值的档案. 如果查询 10 块,但只有 3 块相关,就丢弃另外 7 块.
 
-**Tool pruning**编码问题不需要日历工具.编程问题不需要文件系统工具. 这可以将工具定义从8,000个代币降至1,000个.
+**工具裁剪（Tool pruning）**代码问题不需要日历工具,日程问题不需要文件系统工具.
 
-**Recursive summarization**首先要总结每个部分,然后要总结.一个50页的文档变成一个500个代币的摘要,捕捉到关键点.
+**递归摘要（Recursive summarization）**文章的内容可以变化为捕捉关键点的500个词元摘要.
 
-### 记忆系统
+### 记忆系统 (记忆系统)
 
-文本工程跨越了三个时间视野.
+上下文工程跨越三个时间尺度.
 
-**Short-term memory**直接存储在文本窗口中.随着每次转折而增长.通过总结和缩短来管理.
+**短期记忆（Short-term memory）**通过摘要和截截图管理,
 
-**Long-term memory**文件:在对话中持续存在的事实和偏好. "用户更喜欢TypeScript". "项目使用PostgreSQL."存储在数据库中,在会议开始时获取.Claude Code将这些存储在CLAUDE.md文件中.ChatGPT将其存储在其内存功能中.
+**长期记忆（Long-term memory）**通过对话保留的事实和偏好.例如,用户偏好TypeScript 项目使用PostgreSQL ──存入数据库,在会话开始时检查.
 
-**Episodic memory**通过"Auth"模块调试了类似的问题. 存储为嵌入式,当当前对话与过去事件匹配时获取.
+**情景记忆（Episodic memory）**通过在当前对话与过去情形匹配时检查,我们已经试过类似的问题.
 
 ```mermaid
 graph TD
-    subgraph Memory["Memory Architecture"]
+    subgraph Memory["记忆架构（Memory Architecture）"]
         direction TB
-        STM["Short-term Memory\n(current conversation)\nDirect in context window"]
-        LTM["Long-term Memory\n(facts, preferences)\nDB -> retrieved on session start"]
-        EM["Episodic Memory\n(past interactions)\nEmbeddings -> retrieved on similarity"]
+        STM["短期记忆（Short-term Memory）\n（当前对话）\n直接放入上下文窗口"]
+        LTM["长期记忆（Long-term Memory）\n（事实、偏好）\n数据库 -> 会话开始时检索"]
+        EM["情景记忆（Episodic Memory）\n（历史交互）\n嵌入 -> 按相似度检索"]
     end
 
-    Q["Current Query"] --> STM
+    Q["当前查询"] --> STM
     Q --> LTM
     Q --> EM
 
-    STM --> CW["Context Window"]
+    STM --> CW["上下文窗口"]
     LTM --> CW
     EM --> CW
 
@@ -144,28 +144,28 @@ graph TD
     style CW fill:#1a1a2e,stroke:#ffa500,color:#fff
 ```
 
-### 动态语境组件
+### 动态上下文组装(动态语境组装)
 
-关键见解:不同的查询需要不同的语境.静态系统提示 +静态工具 +静态历史是浪费的.最好的系统每一个查询动态组装语境.
+关键洞见是:不同查询需要不同上下文──静态系统提示词 + 静态工具 + 静态历史会造成浪费──最好的系统按查询动态组装上下文──
 
 1. 分类查询意图
-2. 选择相关工具 (不是所有工具)
-3. 检索相关文件 (不是固定集)
-4. 包含相关历史转折 (不是全部历史)
-5. 添加与任务类型相匹配的几次示例
-6. 按重要点排序:最先关键,最后重要,中间是可选的
+2. 选择相关工具 (不是全部工具)
+3. 检索相关文档(不是固定集合)
+4. 包含相关历史轮次 (不是全部历史)
+5. 添加匹配任务类型的少样本示例
+6. 按重要排序全部内容:关键在最前,重要在最后,可选在中间
 
-这就是区分一个好的人工智能应用程序和一个伟大的应用程序的原因.
+这正是AI应用与卓越应用的区别.
 
 ```figure
 lost-in-the-middle
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1: 代币计数器
+### 第1步:词元计数器(第一步:代币计数器)
 
-构建一个简单的代币计数 (使用白空分数的近似,因为确切的计数取决于代币表).
+无法测量就无法制定预算. 构建简单词元计计器.
 
 ```python
 import json
@@ -181,9 +181,9 @@ def count_tokens_json(obj):
     return count_tokens(json.dumps(obj))
 ```
 
-### 步骤2: 环境预算管理员
+### 第2步:上下文预算管理器(第二步:文本预算管理员)
 
-预算管理员会追踪每个组件使用多少代币,并执行限制.
+预算管理器跟踪各组件使用的词数量,并强制执行上限.
 
 ```python
 class ContextBudget:
@@ -238,9 +238,9 @@ class ContextBudget:
         return "\n".join(lines)
 ```
 
-### 步骤3: 失落的中部重组
+### 第3步:针对中间信息丢失重排 (第3步:中中丢失重排)
 
-实施重组策略:最重要的项目首先和最后,最不重要的项目在中间.
+实现重排策略:最重要的条目放在最前和最后,最不重要的放在中间.
 
 ```python
 def reorder_lost_in_middle(items, scores):
@@ -269,9 +269,9 @@ def score_relevance(query, documents):
     return scores
 ```
 
-### 步骤4:对话历史压缩机
+### 第4步:对话历史压缩器(步骤4:对话历史压缩机)
 
-总结一下,老话语回归,回归代币预算.
+总结旧对话轮次,释放词元预算――
 
 ```python
 class ConversationManager:
@@ -320,9 +320,9 @@ class ConversationManager:
         return count_tokens(self.get_context())
 ```
 
-### 步骤5:动态工具选择器
+### 第5步:动态工具选择器(第5步:动态工具选择器)
 
-仅包括与当前查询相关的工具. 分类意图,然后过.
+仅包含与当前查询相关的工具.
 
 ```python
 TOOL_REGISTRY = {
@@ -415,9 +415,9 @@ def select_tools(query, token_budget=2000):
     return relevant, total_tokens
 ```
 
-### 步骤 6: 完整的环境组合管道
+### 第6步:完整上下文组装流水线(第6步:全文集成管道)
 
-根据查询,动态组装最佳的文本.
+连接所有组件──给定查询,动态组装最佳上下文──
 
 ```python
 class ContextEngine:
@@ -527,68 +527,68 @@ def run_demo():
     print(f"  (Most relevant at start and end, least relevant in middle)")
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-### 带管理的环境
+### 运行框架管理的上下文(利用管理文本)
 
-克劳德代码使用层次方法管理文本.系统提示包含行为规则和工具定义 (~6K代币).当您打开文件时,其内容被注入为文本.当您搜索时,结果被添加.旧对话转换总结.CLAUDE.md提供长期内存,持续在整个会议中.
+开封文件时,其内容被注入下文;搜索时,结果被加入;旧对话轮次被总结;;CLAUDE.md 提供跨会话持久保存的长期记忆;;
 
-关键的工程决定:Claude Code不把整个代码库放入文本中. 它在需求上检索相关文件.
+关键工程决策是:Claude Code不把整个代码库堆积在下文中,而是按需检查相关文件.
 
-### 动态文本加载
+### 动态上下文加载(动态语境加载)
 
-库尔索将整个代码库索引成嵌入式.当你输入查询时,它会使用向量相似性检索最相关的文件和代码块.只有这些块进入文本窗口. 500K 行的代码库被压缩成5到10个最相关的代码块.
+库尔多为整个代码库生成嵌入索引. 输入查询后,它利用向量相似性检查最相关的文件和代码块,只有这些片段进入下文窗口.
 
-现在,我们需要的东西,
+模式是:嵌入全部内容,按需检查,只包含重要内容.
 
-### 长期记忆助理
+### 助手长期记忆 (长期记忆助理)
 
-聊天GPT将用户的偏好和事实存储为长期内存.每次对话开始,相关的记忆都会被检索到系统提示中. "用户更喜欢Python"的代价为5个代币,但在对话中保存了数百个重复指令的代币.
+聊天GPT将用户偏好和事实存储长期记忆. 每次对话开始时,检索相关记忆并放入系统提示词.
 
-### 作为文本工程的RAG
+### 作为上下文工程的RAG(RAG作为文本工程)
 
-复苏增强的生成是文本工程正式化. 您在查询时检索相关文件,并将它们注入文本窗口. 整个RAG管道-- 碎片化,嵌入,检索,重新排名-- 存在于解决一个问题:将正确的信息放入文本窗口.
+检索增强生成 (Retrieval-Augmented Generation,RAG) 是形式化的上下文工程――不把知识塞进模型权重 (训练) 或系统提示词 (提示词) ),而是在查询时检索相关文档,注入上下文窗口――整个RAG流水线 (分块,嵌入,检索,重排) 都为解决一个问题而存在:把正确信息放入下文窗口――
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/prompt-context-optimizer.md`-- 复用提示,审计一个语境组装策略并建议优化. 给它提供系统提示,工具数量,平均历史长度和检索策略,
+本课产出发 `outputs/prompt-context-optimizer.md`通过通过" 系统提示词"",工具数量"",平均历史长度和检查策略,它会识别词元浪费并提出改进建议.
 
-它还产生了`outputs/skill-context-engineering.md`--基于任务类型,背景窗口大小和延迟预算的决策框架.
+产出`outputs/skill-context-engineering.md`根据任务类型,下文窗口大小和延迟预算设计下文组装流水线的决策框架.
 
-## 运动
+## 练习(练习)
 
-1. 加入一个"代币废物检测器"到 ContextBudget类. 它应该标记使用超过30%的预算的组件,并建议针对每个组件类型的压缩策略 (概括历史,剪切工具,重新排名文件).
+1. 为 文本预算类 添加词元浪费检测器──标记使用超过30%的预算组件,并针对组件类建议缩减策略史摘要工具剪剪文档重排)
 
-2. 实现检索文本的语义排序.如果两个检索文档80%以上相似 (通过词汇重叠或嵌入式相似性),只保留更高分数的文本.测量这项文本的恢复额.
+2. 为了检索上下文实现语义重复. 如果两个检索文档相似度超过80% (按词汇重叠或嵌入余弦相似度),只保留更高的分数的一份量.
 
-3. 建立一个"语境重播"工具. 给出对话转录,通过语境引擎重播它,并可视化预算分配如何随时变化. 随着时间的推移,绘制每个组件的代币使用情况. 确定文本开始压缩的转折.
+3. 构建上下文回放 (Context Replay) 工具――给定对话记录,通过 ContextEngine 回放,展示预算分配如何逐轮变化――绘制各组件词元使用量随时间曲线,找出开始压缩下文的轮次――
 
-4. 实现基于优先级的工具选择器. 取而代之的是,将每个工具分配到当前查询中的相关性分数. 包含工具在下降相关性顺序中,直到工具预算被耗尽. 与 5, 10, 20 和 50 个工具的任务性能进行比较.
+4. 实现基于优先级的工具选择器――不仅作包含/排除二元选择,而是为每个工具计算与当前查询的相关性分数――按相关性降低序列进入工具,直到预算耗尽――比较进入5、10、20、50个工具时的任务表现――
 
-5. 建立一个多策略背景压缩机. 实施三种压缩策略 (缩小,总结,取取出关键句子) 并根据20份文件进行比较. 测量压缩比和信息保留之间的权衡 (压缩版本是否仍然包含查询答案?).
+5. 构建多策略上下文压缩机.实现三种压缩策略. 截断,摘要,关键句抽取.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Context window | "How much the model can read" | The maximum number of tokens (input + output) the model processes in a single forward pass -- 400K for GPT-5, 200K (1M beta) for Claude Opus 4.7, 2M for Gemini 3 Pro |
-| Context engineering | "Advanced prompt engineering" | The discipline of deciding what goes into the context window, in what order, and at what priority -- encompasses retrieval, compression, tool selection, and memory management |
-| Lost-in-the-middle | "Models forget stuff in the middle" | Empirical finding that LLMs attend better to the beginning and end of context, with 10-20% accuracy drop for information placed in the middle |
-| Token budget | "How many tokens you have left" | An explicit allocation of context window capacity across components (system prompt, tools, history, retrieval, generation) with per-component limits |
-| Dynamic context | "Loading stuff on the fly" | Assembling the context window differently for each query based on intent classification, relevant tool selection, and retrieval results |
-| History summarization | "Compressing the conversation" | Replacing verbatim old conversation turns with a concise summary, reducing token cost while preserving key information |
-| Tool pruning | "Only including relevant tools" | Classifying query intent and only including tool definitions that match, reducing tool token cost by 60-80% |
-| Long-term memory | "Remembering across sessions" | Facts and preferences stored in a database and retrieved at session start -- CLAUDE.md, ChatGPT Memory, and similar systems |
-| Episodic memory | "Remembering specific past events" | Past interactions stored as embeddings and retrieved when the current query is similar to a past conversation |
-| Generation budget | "Room for the answer" | Tokens reserved for the model's output -- if the context fills the window completely, the model has no room to respond |
+| 上下文窗口（Context window） | “模型能读多少” | 模型单次前向传播处理的最大词元数（输入 + 输出）；GPT-5 为 400K，Claude Opus 4.7 为 200K（测试版 1M），Gemini 3 Pro 为 2M |
+| 上下文工程（Context engineering） | “高级提示词工程” | 决定上下文窗口放什么、按什么顺序和优先级放置的学科，涵盖检索、压缩、工具选择和记忆管理 |
+| 中间信息丢失（Lost-in-the-middle） | “模型忘记中间的内容” | 实证发现：LLM 更关注上下文开头和结尾，中部信息的准确率下降 10-20% |
+| 词元预算（Token budget） | “还剩多少词元” | 在组件（系统提示词、工具、历史、检索、生成）间明确分配窗口容量，并设置组件上限 |
+| 动态上下文（Dynamic context） | “即时加载内容” | 根据意图分类、相关工具选择和检索结果，为每个查询以不同方式组装上下文窗口 |
+| 历史摘要（History summarization） | “压缩对话” | 用简洁摘要替换旧对话原文，在保留关键信息的同时减少词元成本 |
+| 工具裁剪（Tool pruning） | “只放相关工具” | 分类查询意图，仅包含匹配的工具定义，降低 60-80% 工具词元成本 |
+| 长期记忆（Long-term memory） | “跨会话记住” | 存入数据库、在会话开始时检索的事实和偏好，如 CLAUDE.md、ChatGPT Memory 及类似系统 |
+| 情景记忆（Episodic memory） | “记住特定历史事件” | 将历史交互存为嵌入，在当前查询与过去对话相似时检索 |
+| 生成预算（Generation budget） | “留给答案的空间” | 为模型输出预留的词元；上下文占满窗口后，模型就没有回答空间 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Liu et al., 2023 -- "Lost in the Middle: How Language Models Use Long Contexts"](https://arxiv.org/abs/2307.03172)模型在长时间的背景下与信息扎
-- [Anthropic's Contextual Retrieval blog post](https://www.anthropic.com/news/contextual-retrieval)-- 如何让人类对文本意识的部分检索进行处理,
-- [Simon Willison's "Context Engineering"](https://simonwillison.net/2025/Jun/27/context-engineering/)-- 博客文章命名了该学科,
-- [LangChain documentation on RAG](https://python.langchain.com/docs/tutorials/rag/)-- 实际实施以检索增强发电作为文本工程模式
-- [Greg Kamradt's Needle in a Haystack test](https://github.com/gkamradt/LLMTest_NeedleInAHaystack)-- 标志显示所有主要模型中存在位置依赖的检索失败
-- [Pope et al., "Efficiently Scaling Transformer Inference" (2022)](https://arxiv.org/abs/2211.05102)背景长度为什么驱动内存和延迟,以及KV缓存,MQA和GQA如何改变预算计算.
-- [Agrawal et al., "SARATHI: Efficient LLM Inference by Piggybacking Decodes with Chunked Prefills" (2023)](https://arxiv.org/abs/2308.16369)两个期的推断,使得长时间的提示在TTFT中昂贵,但在TPOT中便宜;
-- [Ainslie et al., "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints" (EMNLP 2023)](https://arxiv.org/abs/2305.13245)通过集成的查询注意力纸, 无损质量, 切断了生产解码器中的KV内存8倍.
+- [Liu 等，2023：《迷失在中间：语言模型如何使用长上下文》（Lost in the Middle: How Language Models Use Long Contexts）](https://arxiv.org/abs/2307.03172)关于位置依赖注意力权力研究,表明模型难以处理长上下文中部的信息
+- [Anthropic 上下文检索博文（Contextual Retrieval）](https://www.anthropic.com/news/contextual-retrieval)通过"人类如何进行下文感知的块检查",检查失败将减少49%
+- [Simon Willison 的《上下文工程》（Context Engineering）](https://simonwillison.net/2025/Jun/27/context-engineering/)专业名字与工程学术分别的内容
+- [LangChain 的 RAG 文档（Documentation on RAG）](https://python.langchain.com/docs/tutorials/rag/)作为上下文工程模式的实践实现
+- [Greg Kamradt 的大海捞针测试（Needle in a Haystack test）](https://github.com/gkamradt/LLMTest_NeedleInAHaystack)揭示所有主要模型存在的位置依赖检查失败的基准
+- [Pope 等：《高效扩展 Transformer 推理》（Efficiently Scaling Transformer Inference，2022）](https://arxiv.org/abs/2211.05102)如何改变预算计算?
+- [Agrawal 等：《SARATHI：通过分块预填充搭载解码实现高效 LLM 推理》（SARATHI: Efficient LLM Inference by Piggybacking Decodes with Chunked Prefills，2023）](https://arxiv.org/abs/2308.16369)推理的两个阶段使长提示词在首词元时间 (TTFT) 上昂贵,在每输出词元时间 (TPOT) 上便宜,这是上下文打包权衡背后的实际机制.
+- [Ainslie 等：《GQA：从多头检查点训练广义多查询 Transformer 模型》（GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints，EMNLP 2023）](https://arxiv.org/abs/2305.13245)由于不损失质量,将生产解码器的KV内存减少8倍.

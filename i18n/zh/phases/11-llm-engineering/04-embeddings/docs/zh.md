@@ -1,229 +1,229 @@
-# 嵌入式和向量表示
+# 嵌入与向量表示(嵌入式和向量表示)
 
-> 文字是离散的.数学是连续的.每次你要求LLM找到"类似"的文件,比较含义,或者搜索超越关键词,你依赖于这两个世界之间的桥梁.那座桥梁是嵌入式.如果你不理解嵌入式,你就不理解现代人工智能.你只是使用它.
+> 文本是离散的,数学是连续的. 每次要求LLM 查找相似文档,比较含义或进行超越关键词的搜索,你都依赖于连接这两个世界的桥梁.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 11, Lesson 01 (Prompt Engineering)
-**Time:** ~75 minutes
-**Related:**阶段5 · 22 (嵌入模型深度潜水) 涵盖密集对稀少对多向量,马特里奥斯卡切割,每个轴模型选择.本课程侧重于生产管道 (向量DB,HNSW,相似数学的). 在选择模型之前阅读阶段5 · 22.
+**Prerequisites:** 阶段 11，第 01 课（提示词工程，Prompt Engineering）
+**Time:** ~75 分钟
+**相关课程（Related）:**阶段 5 · 22(深入嵌入模型,嵌入模型深入潜入)介绍密、稀疏与多向量的对比、套娃截断(马特里奥斯卡切割) 和根据各评估尺度选模型。本课聚焦生产流水线(向量数据库、HNSW、相似性数学) 选择模型前请阅读阶段 5 · 22。
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 使用API提供商和开源模型生成文本嵌入,并计算它们之间的共数相似性
-- 解释为什么嵌入式解决了关键字搜索无法处理的词汇不匹配问题
-- 建立一个语义搜索索引,以取出文档的含义而不是精确的关键词匹配
-- 使用检索基准 (precision@k,回忆) 评估嵌入质量,并选择适合您的任务的嵌入模型
+- 使用API 提供商和开源模型生成文本嵌入,并计算嵌入之间的余弦相似度 (邻相似性)
+- 解释嵌入为什么能解决关键词搜索无法处理的词汇不匹配问题
+- 构建按含义检索文档、而不是按精确关键词匹配的语义搜索(语义搜索)索引
+- 使用检索基准(precision@k、召回率) 评估嵌入质量,为任务选择合适模型
 
-## 问题
+## 问题问题问题
 
-你有1万张支持门票.一个客户写道:"我的付款没有完成".你需要找到类似的过去门票.关键字搜索会找到包含"付款"和"没有完成"的门票.它错过了"交易失败","收费被拒绝",和"账单错误".这些门票描述了完全不同的词汇.
+你有1万张支持工单.客户写道我的付款没有成功.你需要寻找类似的历史工单.
 
-人类语言有几十种方法来说同样的东西.关键词搜索对待每个词作为一个独立的符号,没有意义.它不能知道"拒绝"和"没有通过"指的是同一个概念.
+这就是词汇不匹配 (词汇不匹配) 问题.人类语言可用数十种方式表达相同的事情.
 
-你需要一个文字的表示,其中意思,而不是拼写,决定相似性. 你需要一种方法,在某个数学空间中将"我的付款没有完成"和"交易被拒绝"放在一个近距离,同时推 "我的付款到达了时间"远远,尽管分享了"付款"这个词.
+你需要一个由含义而不是拼写决定相似性的文本表示.需要在某个数学空间中,将我的付款没有成功,交易被拒绝,同时将我的付款按时到账推远,尽管它们共享付款一词.
 
-这种表现是嵌入式.
+这种表示就是嵌入.
 
-## 概念
+## 概念:概念
 
-### 植入是什么?
+### 什么是嵌入?
 
-嵌入式是代表文本的意义的浮点数量的密集向量. "密集"这个词是重要的 - 每个维度都包含信息,而不同于稀疏的表示 (字包,TF-IDF),其中大多数维度都是零.
+嵌入是表示文本含义的浮点数密向量密向量密向量密很重要:每个维度都携带信息,不同于大多数维度为零的稀疏表示
 
-"猫坐在床上"变成了这样的东西`[0.023, -0.041, 0.087, ..., 0.012]`根据模型,这些数字编码含义.你从来没有直接检查它们.你比较它们.
+猫坐着子上会变为类似`[0.023, -0.041, 0.087, ..., 0.012]`根据视模型,由768至3072个数字组成.
 
-###  Word2Vec 突破
+### 言2Vec 的突破
 
-2013年,托马斯·米科洛夫和谷歌的同事发表了Word2Vec.核心见解:训练一个神经网络来预测一个词从其邻居 (或邻居从一个词),而隐藏的层重量成为有意义的向量表示.
+2013年,谷歌的托马斯·米科洛夫及其同事发表了Word2Vec──核心洞见是:训练神经网络根据相邻词预测一个词(或根据一个词预测相邻词),隐藏层权重就会成为有意义的向量表示──
 
-著名的结果:
+著名的结果是:
 
 ```
 king - man + woman = queen
 ```
 
-词嵌入中的矢量算数捕捉了语义关系.从"男人"到"女人"的方向大致与从"国王"到"女王"的方向相同.这是在该领域意识到几何可以编码意义时.
+词嵌上的向量运算能够捕捉语义关系――从男 (男) 到女人 (女人) 的方向,大致与从国王 (国王) 到女王 (女王) 的方向相同――此时,研究领域意识到几何可以编码含义――
 
-Word2Vec产生了300维向量.每个词都得到了一个向量,不管背景. "河岸"中的"银行"和"银行账户"的嵌入式相同. 这种限制推动了下一个十年的研究.
+无论上下文如何,每个词只有一向量.
 
-### 从单词到句子
+### 从词到句子 (从字到句子)
 
-字符嵌入代表单个代币. 制作系统需要嵌入整个句子,段落或文档. 出现了四种方法:
+词嵌表示单个词元――生产系统需要嵌入整个句子、段落或文档,因此出现了四种方法:
 
-**Averaging**简单的文字,很便宜,很有损失,很好吃. 完全失去了单词顺序. "狗咬人"和"狗咬人"得到相同的嵌入式.
+**取平均（Averaging）**对于句子中所有词量求平均值. 成本低,有损,但短文本效果不错.
 
-**CLS token**转换器模型 (BERT, 2018) 输出一个特殊的 [CLS]代币嵌入,代表整个输入.比平均更好,但[CLS]代币被训练为下一句预测,而不是相似性.
+**CLS 词元（CLS token）**转换器 模型(BERT,2018)输出特殊的 [CLS] 词元嵌入,用于表示整个输入――它优于取平均,但 [CLS] 词元的训练目标是下一句预测,而不是相似度――
 
-**Contrastive learning**根据"我如何重置密码?"和"我需要更改密码",模型学习这些应该几乎相同的向量.
+**对比学习（Contrastive learning）**简介:明确训练模型拉近相似对对对对推远不相似对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对对
 
-**Instruction-tuned embeddings**模型可以使用一个模特为多个任务服务. 模型可以使用一个模特为多个任务服务.
+**指令微调嵌入（Instruction-tuned embeddings）**模型应生成哪类嵌入,使一个模型可服务多项任务.
 
 ```mermaid
 graph LR
     subgraph "2013: Word2Vec"
-        W1["king"] --> V1["[0.2, -0.1, ...]"]
-        W2["queen"] --> V2["[0.3, -0.2, ...]"]
+        W1["国王（king）"] --> V1["[0.2, -0.1, ...]"]
+        W2["女王（queen）"] --> V2["[0.3, -0.2, ...]"]
     end
 
     subgraph "2019: Sentence-BERT"
-        S1["How do I reset my password?"] --> E1["[0.04, 0.12, ...]"]
-        S2["I need to change my password"] --> E2["[0.05, 0.11, ...]"]
+        S1["如何重置密码？"] --> E1["[0.04, 0.12, ...]"]
+        S2["我需要修改密码"] --> E2["[0.05, 0.11, ...]"]
     end
 
-    subgraph "2024: Instruction-Tuned"
-        I1["search_query: password reset"] --> T1["[0.08, 0.09, ...]"]
-        I2["search_document: To reset your password, click..."] --> T2["[0.07, 0.10, ...]"]
+    subgraph "2024：指令微调（Instruction-Tuned）"
+        I1["search_query: 密码重置"] --> T1["[0.08, 0.09, ...]"]
+        I2["search_document: 要重置密码，请点击……"] --> T2["[0.07, 0.10, ...]"]
     end
 ```
 
-### 现代嵌入式模型
+### 现代嵌入模型 (现代嵌入模型)
 
-根据市场的统计数据,市场已分成数量产品级的选择 (MTEB比分:2026年初,MTEB v2):
+市场已形成少数种生产阶级选择:
 
-| Model | Provider | Dimensions | MTEB | Context | Cost / 1M tokens |
+| 模型 | 提供商 | 维度 | MTEB | 上下文 | 每 1M 词元成本 |
 |-------|----------|-----------|------|---------|------------------|
-| Gemini Embedding 2 | Google | 3072 (Matryoshka) | 67.7 (retrieval) | 8192 | $0.15 |
-| embed-v4 | Cohere | 1024 (Matryoshka) | 65.2 | 128K | $0.12 |
-| voyage-4 | Voyage AI | 1024/2048 (Matryoshka) | 66.8 | 32K | $0.12 |
-| text-embedding-3-large | OpenAI | 3072 (Matryoshka) | 64.6 | 8192 | $0.13 |
-| text-embedding-3-small | OpenAI | 1536 (Matryoshka) | 62.3 | 8192 | $0.02 |
-| BGE-M3 | BAAI | 1024 (dense+sparse+ColBERT) | 63.0 multilingual | 8192 | Open-weight |
-| Qwen3-Embedding | Alibaba | 4096 (Matryoshka) | 66.9 | 32K | Open-weight |
-| Nomic-embed-v2 | Nomic | 768 (Matryoshka) | 63.1 | 8192 | Open-weight |
+| Gemini Embedding 2 | Google | 3072（套娃，Matryoshka） | 67.7（检索） | 8192 | $0.15 |
+| embed-v4 | Cohere | 1024（套娃） | 65.2 | 128K | $0.12 |
+| voyage-4 | Voyage AI | 1024/2048（套娃） | 66.8 | 32K | $0.12 |
+| text-embedding-3-large | OpenAI | 3072（套娃） | 64.6 | 8192 | $0.13 |
+| text-embedding-3-small | OpenAI | 1536（套娃） | 62.3 | 8192 | $0.02 |
+| BGE-M3 | BAAI | 1024（稠密+稀疏+ColBERT） | 63.0 多语言 | 8192 | 开放权重 |
+| Qwen3-Embedding | Alibaba | 4096（套娃） | 66.9 | 32K | 开放权重 |
+| Nomic-embed-v2 | Nomic | 768（套娃） | 63.1 | 8192 | 开放权重 |
 
-MTEB (大规模文本嵌入基准) v2涵盖100多项任务,包括检索,分类,集群,重新排名和总结. 较高就更好. 到2026年,开放式型号 (Qwen3-Embedding, BGE-M3) 在大多数轴上匹配或超过封闭主机型号. 双子座嵌入2带来了纯粹的检索;旅行/Cohere带来了特定领域 (金融,法律,代码). 在做出承诺之前,总是根据自己的问题进行基准.
+大规模文本嵌入基准(大规模文本嵌入基准,MTEB) v2 覆盖检索,分类,聚类,重排序和摘要等 100+项任务,分数越高越好──截至2026年,开放权重模型(Qwen3-Embedding、BGE-M3) 在多数维度已经达到或超过闭源托管模型──Gemini Embedding 2 领先纯检索;旅行/Cohere 在特定领域(金融、法律、代码) 领先──决定采用前,必需使用自己的查询进行基准测试──
 
-### 类似度指标
+### 相似度指标 (相似度指标)
 
-鉴于两个嵌入向量,测量它们的相似性有三个方法:
+给定两个嵌入式向量,可用三种方法来衡量相似程度:
 
-**Cosine similarity**视角:两个向量之间的角的共数.从 -1 (相反) 到 1 (相同的方向). 忽略大小 - 10 字句和 500 字文档可以得到 1.0 如果它们指向相同的方向.这是 90% 的使用案例的默认.
+**余弦相似度（Cosine similarity）**两个向量角的余弦,范围从 -1 反向) 到 1 同向) .它忽略模长:10 词句与 500 词文档若方向相同,也能得到 1.0 .这是 90% 使用场景的默认选择.
 
-```
-cosine_sim(a, b) = dot(a, b) / (||a|| * ||b||)
-```
-
-**Dot product**微分数是两个向量的原始内部产物.当向量正常化时与可西因相似 (单位长度).计算更快.OpenAI的嵌入式是正常化的,因此点产物和可西因都得到相同的排名.
-
-```
-dot(a, b) = sum(a_i * b_i)
+```math
+\mathop{\mathrm{cosine\_sim}}(a, b) = \frac{\mathop{\mathrm{dot}}(a, b)}{\lVert a \rVert \cdot \lVert b \rVert}
 ```
 
-**Euclidean (L2) distance**微小 = 类似. 敏感于大小差异. 使用当空间中的绝对位置重要时,而不是仅仅是方向.
+**点积（Dot product）**两个向量的原始内积──向量归结 (积) 之后,它等于余弦相似度,且计算更快──开AI嵌入已归结,因此点积与余弦得到相同排名──
 
+```math
+\mathop{\mathrm{dot}}(a, b) = \sum_i a_i b_i
 ```
-L2(a, b) = sqrt(sum((a_i - b_i)^2))
+
+**欧氏距离（Euclidean distance，L2）**空间中的直线距离越来越相似,对模长差异敏感.
+
+```math
+\mathop{\mathrm{L2}}(a, b) = \sqrt{\sum_i (a_i - b_i)^2}
 ```
 
-什么时候使用:
+适用时间:
 
-| Metric | Use when | Avoid when |
+| 指标 | 适用情况 | 应避免的情况 |
 |--------|----------|------------|
-| Cosine similarity | Comparing texts of different lengths; most retrieval tasks | Magnitude carries information |
-| Dot product | Embeddings are already normalized; maximum speed | Vectors have varying magnitudes |
-| Euclidean distance | Clustering; spatial nearest-neighbor problems | Comparing documents of wildly different lengths |
+| 余弦相似度 | 比较不同长度文本；多数检索任务 | 模长携带信息 |
+| 点积 | 嵌入已归一化；追求最大速度 | 向量模长不同 |
+| 欧氏距离 | 聚类；空间最近邻问题 | 比较长度悬殊的文档 |
 
-### 矢量数据库和HNSW
+### 向量数据库与HNSW (HNSW)
 
-根据"大力相似性搜索"的数据,每一个存储的向量都会对比到一个问题.
+暴力相似度搜索 (Brute-force similarity search) 将查询与每个存储量相比.
 
-矢量数据库使用近邻近近邻 (ANN) 算法解决这一问题.主导算法是HNSW (层次导航小世界):
+为了解决这个问题,主要算法是分层可导航小世界:
 
-1. 构建一个多层的向量图
-2. 顶层是稀疏的 - - 远程的连接
-3. 底层密集,附近的向量之间有细粒度的连接.
-4. 搜索从顶层开始,贪地下降到精炼
-5. 返回大约在 O(log n) 时间中的 top-k结果,而不是 O(n)
+1. 构建向量的多层图
+2. 层稀疏,在较远距离之间建立长距离连接
+3. 密层,建立相邻量之间的细粒度连接
+4. 搜索从顶层开始,贪心下降并逐渐细化
+5. 以 $O(\log n)$而不是$O(n)$的时间回归近似的结果
 
-在10万向量时,粗 lực需要几秒钟.在HNSW需要几毫秒.
+为了实现1000万向量,暴力搜索需要几秒钟,HNSW只需要毫秒.
 
 ```mermaid
 graph TD
-    subgraph "HNSW Layers"
-        L2["Layer 2 (sparse)"] -->|"long jumps"| L1["Layer 1 (medium)"]
-        L1 -->|"shorter jumps"| L0["Layer 0 (dense, all vectors)"]
+    subgraph "HNSW 层级（HNSW Layers）"
+        L2["第 2 层（稀疏）"] -->|"长距离跳转"| L1["第 1 层（中等密度）"]
+        L1 -->|"较短距离跳转"| L0["第 0 层（稠密，全部向量）"]
     end
 
-    Q["Query vector"] -->|"enter at top"| L2
-    L0 -->|"nearest neighbors"| R["Top-k results"]
+    Q["查询向量"] -->|"从顶层进入"| L2
+    L0 -->|"最近邻"| R["Top-k 结果"]
 ```
 
-生产选择:
+生产环境选择:
 
-| Database | Type | Best for | Max scale |
+| 数据库 | 类型 | 最适合 | 最大规模 |
 |----------|------|----------|-----------|
-| Pinecone | Managed SaaS | Zero-ops production | Billions |
-| Weaviate | Open source | Self-hosted, hybrid search | 100M+ |
-| Qdrant | Open source | High performance, filtering | 100M+ |
-| ChromaDB | Embedded | Prototyping, local dev | 1M |
-| pgvector | Postgres extension | Already using Postgres | 10M |
-| FAISS | Library | In-process, research | 1B+ |
+| Pinecone | 托管 SaaS | 零运维生产 | 数十亿 |
+| Weaviate | 开源 | 自托管、混合搜索 | 100M+ |
+| Qdrant | 开源 | 高性能、过滤 | 100M+ |
+| ChromaDB | 嵌入式 | 原型、本地开发 | 1M |
+| pgvector | Postgres 扩展 | 已在使用 Postgres | 10M |
+| FAISS | 库 | 进程内、研究 | 1B+ |
 
-### 碎策略
+### 分块策略(碎策略)
 
-文件太长了,不能作为单个向量嵌入. 50页的PDF涵盖了数十个主题. 它的嵌入成为所有东西的平均值,类似于什么也没有具体的.
+文档太长,不适合只使用一个量嵌入. 文件包含数十个主题,其嵌入会变成所有内容的平均值,但不像任何具体内容.
 
-**Fixed-size chunking**简单且可预测. 文件没有清晰的结构时,它可以很好地运作. 具有512个代币的部分,具有50个代币的重叠:第1个部分是代币0-511,第2个部分是代币462-973.
+**固定大小分块（Fixed-size chunking）**每个N个词元切分,保留M个词元重叠――简单、可预测,适合没有清晰结构的文档――512个词元块、50个词元重叠时,第1个块为词元0-511,第二个块为 462-973――
 
-**Sentence-based chunking**单词的分数是:分为句子边界,把句子组合在一起,直到达到标志性限度.每一个部分至少是一个完整的句子.
+**按句分块（Sentence-based chunking）**在句子边界切分,将句子组合到词元上限. 每块至少包含一个完整的句子.
 
-**Recursive chunking**试试在最大边界 (区块标题) 上分开.如果仍然太大,试试段界.然后句子界限.然后字符界限.这是LangChain的.`RecursiveCharacterTextSplitter`对于混合格式的体体来说,它很好.
+**递归分块（Recursive chunking）**首先尝试在最大边界,然后是字符上限.`RecursiveCharacterTextSplitter`适合混合语料
 
-**Semantic chunking**嵌入式的相似性下降到门以下时,开始一个新的部分.昂贵 (需要单独嵌入每个句子),但产生最一致的部分.
+**语义分块（Semantic chunking）**首先嵌入每个句子,再嵌入类似连续句子组合――嵌入相似度低于值时开始新块――成本高――需要单独嵌入每个句子),但生成的块连贯性最好――
 
-| Strategy | Complexity | Quality | Best for |
+| 策略 | 复杂度 | 质量 | 最适合 |
 |----------|-----------|---------|----------|
-| Fixed-size | Low | Decent | Unstructured text, logs |
-| Sentence-based | Low | Good | Articles, emails |
-| Recursive | Medium | Good | Markdown, HTML, mixed docs |
-| Semantic | High | Best | Critical retrieval quality |
+| 固定大小 | 低 | 尚可 | 非结构化文本、日志 |
+| 按句 | 低 | 良好 | 文章、邮件 |
+| 递归 | 中 | 良好 | Markdown、HTML、混合文档 |
+| 语义 | 高 | 最佳 | 检索质量至关重要的场景 |
 
-对于大多数系统来说,最好的点是256-512个代币块,
+多数系统的适宜范围是:每块 256-512 词元,重叠 50 词元.
 
-### 双编码器与交叉编码器
+### 双编码器与交叉编码器 (双编码器与交叉编码器)
 
-双编码器独立嵌入查询和文件,然后比较向量.快速 - - 你嵌入查询一次,然后与预先计算的文件嵌入进行比较.这是你用于检索的.
+双编码器 (双编码器) 分别嵌入查询和文档,再比较向量――速度快:查询只嵌入一次,再与预计算的文档嵌入比较――它用于检查――
 
-交叉编码器将查询和文档作为单个输入,并输出相关性分数.慢 - 它通过完整模型处理每个查询-文档对. 但更准确,因为它可以同时处理查询和文档代币.
+交叉编码器 (交叉编码器) 将查询和文档作为一个输入,输出相关性分数.速度慢:每个查询文档都必须经历完整模型.
 
-生产模式:双编码器检索前100名候选人,跨编码器将他们排名至前10名.
+生产模式是:双编码器检索前-100 候选人,交叉编码器将其重排为前-10──这就是先检索后重排(恢复然后重排)流水线──
 
 ```mermaid
 graph LR
-    Q["Query"] --> BE["Bi-Encoder: embed query"]
-    BE --> VS["Vector search: top 100"]
-    VS --> CE["Cross-Encoder: rerank"]
-    CE --> R["Top 10 results"]
+    Q["查询"] --> BE["双编码器：嵌入查询"]
+    BE --> VS["向量搜索：前 100 项"]
+    VS --> CE["交叉编码器：重排序"]
+    CE --> R["前 10 项结果"]
 ```
 
-排名模型:Cohere Rerank 3.5 (每1000个查询每2美元),BGE-reranker-v2 (免费,开源),Jina Reranker v2 (免费,开源).
+重排序模型:Cohere Rerank 3.5(每1000次查询 $2) ‧BGE-renanker-v2(免费、开源) ‧Jina Reranker v2(免费、开源) ‧
 
-### 马特里奥斯卡嵌入式
+### 套娃嵌入 (Matryoshka嵌入)
 
-传统的嵌入式是全部或什么都没有.一个1536维向量使用1536个浮动.你不能在没有重新训练的情况下切断到256维度.
+传统嵌入式只能完全使用,1536 维向量需要1536 个浮点数,不重新训练就无法切断为 256 维.
 
-马特里奥斯卡表示学习 (Kusupati等, 2022) 解决了这一问题.该模型训练以使第一个N维度捕获最重要的信息,就像俄罗斯的巢穴娃娃.将1536d的马特里奥斯卡嵌入到256维度的切断会失去一些准确性,但仍然是功能性的.
+套娃表示学习(Matryoshka 代表性学习,Kusupati 等,2022年) 解决了这个问题──训练使模型的前N维捕捉最重要的信息,就像俄罗斯套娃──将1536维套娃嵌入截截至256维会损失一些精度,但仍然可使用──
 
-通过                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            `dimensions`要求256个维度而不是1536个维度将存储量减少6倍,在MTEB基准上约有3-5%的准确性损失.
+通过 OpenAI 的文字嵌入3小 和文字嵌入3大`dimensions`参数支持套套截断――要求 256维而不是 1536维,可将存储降至六分之一,在MTEB基准上准确率约损失3-5%.
 
-### 双数量化
+### 二值量化 (二进制量化)
 
-作为 float32 存储的1536维嵌入式使用了6,144个字节.乘以1000万份文件:仅仅为向量为61GB.
+存储需要6,144字节,乘以1000万份文件,仅占61GB.
 
-双数量化将每个浮动数量转换为单位数:正值变为1,负值变为0.存储量从6,144字节降至192字节 - 这意味着32倍的减少.类似性是使用汉密距离计算的 (数分不同位数), CPU可以在单个指示中完成.
+二值量化 (二进制量化) 将每个浮点数转为一个:正值为 1,负值为 0──存储从 6,144 字节降至 192 字节,缩小 32 倍──相似度使用汉明距离 (汉明距离) 统计不同位数) 计算,CPU 可用单条指令完成──
 
-检索回忆时,准确度达到5-10%. 常见模式是:对数百万向量进行首次通过搜索的二进制量化,然后使用完全精确的向量重新排列前1000. 这使您获得了95%+的完全精确度,并且存储量减少了32倍.
+检索召回率约损失5-10%──常见模式是:先使用二值量化在数百万向量上进行首轮搜索,再使用全精度向量对上1000重重评分──这样以三十二分之一内存,获得全精度95%+的准确率──
 
 ```figure
 cosine-similarity
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-我们从零开始构建了一个语义搜索引擎.没有向量数据库.没有外部嵌入API.纯Python和数学的numpy.
+我们从零构建语义搜索引擎――不用向量数据库,不用外部嵌入式API――使用纯Python,并使用numpy 处理数学计算――
 
-### 步骤1: 删除文字
+### 第1步:文本分块(第一步:文本分块)
 
 ```python
 def chunk_text(text, chunk_size=200, overlap=50):
@@ -257,9 +257,9 @@ def chunk_by_sentences(text, max_chunk_tokens=200):
     return chunks
 ```
 
-### 步骤2:从零开始构建嵌入式
+### 第2步:从零构建嵌入(步骤2:从零构建嵌入)
 
-我们使用TF-IDF实现了简单的密集嵌入式,并使用L2正常化.这不是神经嵌入式,但它遵循相同的合同:文字进,固定尺寸的向量出,类似的文本产生类似的向量.
+我们使用TF-IDF和L2 归结实现简单的密嵌入. 它不是神经嵌入,但遵循相同的契约:输入文本,输出固定大小向量,相似文本生成相似向量.
 
 ```python
 import math
@@ -299,7 +299,7 @@ class SimpleEmbedder:
         return vec
 ```
 
-### 步骤3:相似性功能
+### 第3步:相似度函数(步骤3:相似性函数)
 
 ```python
 def cosine_similarity(a, b):
@@ -319,7 +319,7 @@ def euclidean_distance(a, b):
     return float(np.linalg.norm(a - b))
 ```
 
-### 步骤4:使用粗力搜索的向量指数
+### 第4步:支持暴力搜索的向量索引(步骤4: 矢量索引与残酷力搜索)
 
 ```python
 class VectorIndex:
@@ -360,7 +360,7 @@ class VectorIndex:
         return len(self.vectors)
 ```
 
-### 步骤5:语义搜索引擎
+### 第5步:语义搜索引擎 (第5步:语义搜索引擎)
 
 ```python
 class SemanticSearchEngine:
@@ -400,7 +400,7 @@ class SemanticSearchEngine:
         ]
 ```
 
-### 步骤 6: 进行相似度量测量
+### 第6步:比较相似度指标 (第6步:比较相似度指标)
 
 ```python
 def compare_metrics(engine, query, top_k=3):
@@ -414,9 +414,9 @@ def compare_metrics(engine, query, top_k=3):
     return results
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-通过生产嵌入式API,架构保持相同.只有嵌入器改变:
+接入生产嵌入式API 时,架构保持一致,只需更换嵌入器:
 
 ```python
 from openai import OpenAI
@@ -431,16 +431,16 @@ def openai_embed(texts, model="text-embedding-3-small", dimensions=None):
     return [item.embedding for item in response.data]
 ```
 
-通过OpenAI进行缩,相同的模型,尺寸较小,存储量较低:
+使用OpenAI 进行套娃截断:相同模型,更少维度,更低存储:
 
 ```python
 full = openai_embed(["semantic search query"], dimensions=1536)
 compact = openai_embed(["semantic search query"], dimensions=256)
 ```
 
-对于1000万份文件,这相当于10GB对61GB.标准基准标准的准确性损失大约为3-5%.
+对于1000万份文件,则10GB对61GB的准确率约为3-5%.
 
-为了重新排名科赫:
+用Cohere 重排序:
 
 ```python
 import cohere
@@ -455,7 +455,7 @@ results = co.rerank(
 )
 ```
 
-对于没有API依赖的本地嵌入式:
+不依赖API的本地嵌入:
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -464,50 +464,50 @@ model = SentenceTransformer("BAAI/bge-small-en-v1.5")
 embeddings = model.encode(["semantic search query", "another document"])
 ```
 
-它们可以使用任何一个类型, 换个嵌入函数, 保持搜索逻辑.
+我们构建的向量索引类型和这些方案均兼容.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
-- `outputs/prompt-embedding-advisor.md`-- 针对特定使用情况的嵌入模型和战略的提示
-- `outputs/skill-embedding-patterns.md`能教导代理人如何有效地使用嵌入式产品
+本课产出:
+- `outputs/prompt-embedding-advisor.md`针对特定场景选择嵌入模型和策略的提示词
+- `outputs/skill-embedding-patterns.md`智能体在生产环境中有效使用嵌入式技能
 
-## 运动
+## 练习(练习)
 
-1. **Metric comparison**根据测量结果,测量结果是不同于测量结果的,为什么?
+1. **指标比较**分别使用余弦相似度、点积和欧氏距离,对示例文档运行相同的5个查询.记录各自的前3个结果.
 
-2. **Chunk size experiment**查看数据库的数据库:以50个,100个,200个,500个字的分类大小进行索引.每一个,运行5个查询,记录前1个相似度分数.绘制分类大小和检索质量的关系.找到较大的分类开始疼痛的地方.
+2. **块大小实验**分别以50、100、200、500个单词的块大小为例文档建索引. 每种运行 5个查询,记录前-1的相似度分数.
 
-3. **Matryoshka simulation**简单的缩器可以产生500d向量. 切断到50,100,200和500维度. 测量每次切断时检索回忆如何降低. 这模拟了Matryoshka行为,而无需真正的训练技巧.
+3. **套娃模拟**构建生成500维向量的简单Embedder,分别切断为50、100、200、500维,测量每种切断下检索召回率如何退化.
 
-4. **Binary quantization**搜索引擎中的嵌入式,将它们转换为二进制 (1如果是正,如果是负),并执行哈密距离搜索. 根据完全精确的共数相似性进行比较. 测量重叠百分比.
+4. **二值量化**搜索引擎的嵌入转为二值(正为1,负为0),实现汉明距离搜索――将前十 结果与全精度余弦相似度的结果进行比较,测量重叠百分比――
 
-5. **Sentence-based chunking**: 取代固定尺寸的碎片`chunk_by_sentences`按照句子界限来改善结果吗?
+5. **按句分块**使用`chunk_by_sentences`换固定大小分块――运行同样查询,比较检索分数――遵循句子边界是否改善结果?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Embedding | "Text to numbers" | A dense vector where geometric proximity encodes semantic similarity |
-| Word2Vec | "The OG embedding" | 2013 model that learned word vectors by predicting context words; proved vector arithmetic encodes meaning |
-| Cosine similarity | "How similar are two vectors" | Cosine of the angle between vectors; 1 = identical direction, 0 = orthogonal, -1 = opposite |
-| HNSW | "Fast vector search" | Hierarchical Navigable Small World graph -- multi-layer structure enabling O(log n) approximate nearest neighbor search |
-| Bi-encoder | "Embed separately, compare fast" | Encodes query and document independently into vectors; enables pre-computation and fast retrieval |
-| Cross-encoder | "Slow but accurate reranker" | Processes query-document pair jointly through the full model; higher accuracy, no pre-computation |
-| Matryoshka embeddings | "Truncatable vectors" | Embeddings trained so the first N dimensions capture the most important information, enabling variable-size storage |
-| Binary quantization | "1-bit embeddings" | Converting float vectors to binary (sign bit only) for 32x storage reduction with Hamming distance search |
-| Chunking | "Split docs for embedding" | Breaking documents into 256-512 token segments so each can be independently embedded and retrieved |
-| Vector database | "Search engine for embeddings" | Data store optimized for storing vectors and performing approximate nearest neighbor search at scale |
-| Contrastive learning | "Train by comparison" | Training approach that pushes similar pair embeddings together and dissimilar pair embeddings apart |
-| MTEB | "The embedding benchmark" | Massive Text Embedding Benchmark -- 56 datasets across 8 tasks; standard for comparing embedding models |
+| 嵌入（Embedding） | “文本转数字” | 用几何邻近性编码语义相似度的稠密向量 |
+| Word2Vec | “最早的经典嵌入” | 2013 年通过预测上下文词学习词向量的模型，证明向量运算可以编码含义 |
+| 余弦相似度（Cosine similarity） | “两个向量有多相似” | 向量夹角的余弦；1 = 同向，0 = 正交，-1 = 反向 |
+| HNSW | “快速向量搜索” | 分层可导航小世界图，多层结构支持 $O(\log n)$ 近似最近邻搜索 |
+| 双编码器（Bi-encoder） | “分别嵌入，快速比较” | 分别将查询与文档编码为向量，支持预计算和快速检索 |
+| 交叉编码器（Cross-encoder） | “慢但准确的重排序器” | 将查询—文档对联合送入完整模型处理，准确率更高，不支持预计算 |
+| 套娃嵌入（Matryoshka embeddings） | “可截断向量” | 训练使前 N 维捕捉最重要信息的嵌入，支持可变大小存储 |
+| 二值量化（Binary quantization） | “1 位嵌入” | 将浮点向量转为二值（仅符号位），配合汉明距离搜索，存储缩小 32 倍 |
+| 分块（Chunking） | “切文档以便嵌入” | 将文档拆为 256-512 词元片段，使每段能独立嵌入和检索 |
+| 向量数据库（Vector database） | “嵌入搜索引擎” | 为向量存储和大规模近似最近邻搜索优化的数据存储 |
+| 对比学习（Contrastive learning） | “通过比较来训练” | 拉近相似对嵌入、推远不相似对嵌入的训练方法 |
+| MTEB | “嵌入基准” | 大规模文本嵌入基准，覆盖 8 类任务的 56 个数据集，是比较嵌入模型的标准 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- 微洛夫等人",在矢量空间中的词表表的有效估算" (2013) -- 开始了与国王-女王比喻的嵌入革命的Word2Vec论文
-- 雷默斯和古雷维奇, "Sentence-BERT:使用西安式BERT网络的句子嵌入" (2019) --如何训练双码码器以实现句子级别的相似性,现代嵌入模型的基础
-- 库苏帕蒂等人",马特里奥斯卡表示学习" (2022) - - OpenAI采用的变量化嵌入技术3
-- 马尔科夫和雅舒宁, "使用层次导航式小世界图表的最接近邻居" (2018) -- HNSW 论文,大多数生产向量搜索背后的算法
-- 开放AI嵌入式指南 (platform.openai.com/docs/guides/embeddings) - - 包括Matryoshka尺寸缩小在内的文本嵌入式-3模型的实用参考
-- MTEB 领袖板 (huggingface.co/spaces/mteb/leaderboard) - - 现场比较所有嵌入式模型在任务和语言中
-- [Muennighoff et al., "MTEB: Massive Text Embedding Benchmark" (EACL 2023)](https://arxiv.org/abs/2210.07316)-- 排名表报告的8项任务类别 (分类,聚类,对分类,重新排名,检索,STS,总结,Bitext挖掘) 的基准;在信任任何单一的MTEB分数之前阅读.
-- [Sentence Transformers documentation](https://www.sbert.net/)两码码器与跨码码器的可信参考, 汇集策略,
+- 微量空间中词表示的高效估计(向量空间中的词表现的有效估计,2013):Word2Vec 论文,通过国王女王类比开启嵌入革命
+- 雷默斯与古雷维奇,Sentence-BERT:使用生BERT 网络生成句子嵌入(Sentence-BERT:使用西安式BERT-Networks的句子嵌入,2019):介绍如何训练用于句子级相似度的双编码器,是现代嵌入模型的基础
+- 套娃表示学习(马特里奥斯卡表示学习,2022):可变维度嵌入后背的技术,OpenAI 已将其用于文本嵌入-3
+- 马尔科夫与雅舒宁,使用分层可导航小世界图实现高效稳健的近似近邻(有效和强大的近邻使用等级导航小世界图,2018):HNSW 论文,多数生产向量搜索背后的算法
+- 嵌入指南 (Embeddings Guide,platform.openai.com/docs/guides/embeddings):文本嵌入-3 模型的实践参考,包括套娃降维
+- 排行榜:跨任务、跨语言比较所有嵌入模型的实时基准
+- [Muennighoff 等，《MTEB：大规模文本嵌入基准》（MTEB: Massive Text Embedding Benchmark，EACL 2023）](https://arxiv.org/abs/2210.07316)根据"中国"的定义,该报告的8类任务分类,聚类,成对分类,重排序,检索,语义文本相似度,STS,摘要,双语文本挖掘;相信任何单一的MTEB 分数前应先阅读――
+- [Sentence Transformers 文档（Documentation）](https://www.sbert.net/)关于双编码器和交叉编码器,以及本课程实现的摄取切分分嵌入存储 RAG流水线权力参考.

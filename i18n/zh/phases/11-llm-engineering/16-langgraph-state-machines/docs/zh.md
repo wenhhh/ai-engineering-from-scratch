@@ -1,72 +1,72 @@
-# 代理国机器 图表,节点,检查站
+# 智能体状态机:图、节点与检查点(代理国家机器 图,节点,检查点)
 
-> 通过手写的 ReAct 循环是`while True`作为一个明确的图表,写的循环是你可以检查点,打断,分支,时间旅行. 代理没有改变. 环绕它有.
+> 手写的反应循环是一个`while True`△将同一循环写成显式图后,你就能保存检查点 (检查点) △中断 (中断) △中断 (中断) △分支,并回归历史状态.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 11 · 09 (Function Calling), Phase 11 · 14 (Model Context Protocol)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 11 · 09（函数调用，Function Calling）、阶段 11 · 14（模型上下文协议，Model Context Protocol）
+**Time:** 约 75 分钟
 
-## 问题
+## 问题问题问题
 
-运输一个调用函数的代理.它工作了三次,然后发生了一些问题:模型尝试一个返回500的工具,用户在任务中改变了想法,或者代理决定退还一个订单,没有人签署.`while True:`没有子. 你不能暂停它,你不能转它,你不能分分成"如果模型选择了另一种工具".
+你上线了一个支持函数调用智能体――它正常运行三轮,然后出现问题:模型尝试的工具返回500,用户在任务中改变主意,或者智能体未经人工签名批准就决定退款订单――`while True:`循环没有子(克) ──你不能暂停,不能回来,也不能开出分支来探索 如果模型选择另一个工具,它会怎么样──一旦超出表现范围交付,智能体就变成一个只能知道成功或失败的黑盒子──
 
-接下来的步骤是显而易见的. 代理已经是一个状态机 系统提示加上消息历史加上等待工具调用加上下一步行动. 让状态机明确:节点为"模型认为","工具运行","人批准",和边缘为它们之间的条件过渡. 一旦图表明确,该带将获得四件事免费:检查点 (节省步骤之间的状态),中断 (人类的暂停),流 (流代币和中间事件),以及时间旅行 (回返以前的状态并尝试不同的分支).
+看清这一点后,下一步就很清楚:智能体本来就是状态机 (State Machine),由系统提示词、消息历史、执行工具调用和下一动作组成.将状态机显式化:为模型思考工具执行人工批准设置节点,用边表示它们之间的条件转移.图一旦显式化,运行框架就自然获得四种能力:检查点保存(在步骤之间保存状态) 中止暂停等等人工处理) 流传输 (流传输,输出词元和中间事件),以及时间旅行 (时间旅行,回到前面并尝试不同的状态支支) 图.
 
-这种抽象的参考实现是LangGraph.它不是一个代理框架,在LangChain意义上 ("这里有一个代理执行者,好运").它是一个图表运行时间,具有一流状态,一流的持久性和一流的中断.代理循环是你绘制的东西,而不是你手写的东西.
+这种抽象的参考实现是LangGraph──它不是一个在LangChain意义上的智能体框架,不会只给你一个代理执行官让你处理剩余问题──它是运行时的图片,将状态,持久性,持续性,和中断都作为一等能力──智能体循环由你绘制出来,不必用手写出来──
 
-## 概念
+## 概念:概念
 
-![LangGraph StateGraph: nodes, edges, and the checkpointer](../assets/langgraph-stategraph.svg)
+![LangGraph StateGraph：节点、边与检查点保存器](../assets/langgraph-stategraph.svg)
 
-`StateGraph`有三个东西.
+`StateGraph`包含三部分.
 
-1. **State.**输入式命令 (TypedDict或Pydantic模型) 通过图表流动.每个节点都收到完整状态并返回部分更新,LangGraph将其通过每个字段的 *reducer* 合并`operator.add`对于应该积累的列表,默认上重写.
-2. **Nodes.** Python 函数`state -> partial_state`每一步都是一个分别的步骤: "调用模型", "运行工具", "总结".
-3. **Edges.**节点之间的过渡.静态边缘将移动到一个地方. 条件边缘将接收路由器函数`state -> next_node_name`图表可以分为模型输出.
+1. **状态（State）。**在图中流动的类型化字典 (图中流动的类型化字典) ]]TypedDict 或 Pydantic 模型) ]]。每个节点接收完整状态,返回部分更新;LangGraph 使用各节段的*归约器 (图中流动的类型化字典) ]]Reducer) *合并更新。需要累积列表使用`operator.add`默认行为则是覆盖的.
+2. **节点（Nodes）。**形如`state -> partial_state`字符串的每个节点都是一个独立的步骤,例如调用模型执行工具生成摘要──
+3. **边（Edges）。**节点之间的转移――静态边通向固定位置;条件边接收形如`state -> next_node_name`的路由函数(路由器),让图根据模型输出选择分支──
 
-编译将拓链接,附加一个检查点 (可选但对于生产至关重要),并返回一个可运行的.您使用一个初始状态和一个`thread_id`每一步执行都会有一个关键的检查点`(thread_id, checkpoint_id)`现在,我们要去.
+你需要编译这张图片.编译会绑定拓.`thread_id`执行的每一步都会持续到一个`(thread_id, checkpoint_id)`为了关键的检查点.
 
-### 它们是四大超级大国.
+### 四项核心能力 (四个超级大国)
 
-**Checkpointing.**每个节点过渡都会将新状态写入一个存储器 (在内存中进行测试,Postgres/Redis/SQLite为 prod).再重复,再用相同的方式调用图表.`thread_id`图表从停留的地方恢复.
+**检查点保存（Checkpointing）。**每次节点转移都将新状态写入存储,测试使用内存,生产使用 Postgres、Redis或 SQLite──使用相同的`thread_id`恢复可行,从暂停继续.
 
-**Interrupts.**标记一个节点`interrupt_before=["human_review"]`您的API会以"等待批准"回复用户. 随后请求相同的`thread_id`随着`Command(resume=...)`恢复执行.
+**中断（Interrupts）。**用`interrupt_before=["human_review"]`标记节点,执行就会在该节点运行前停止.状态被持久化,API向用户返回.`thread_id`要求携带`Command(resume=...)`能恢复执行.
 
-**Streaming.** `graph.stream(state, mode="updates")`随着这些事件,`mode="messages"`通过模特节点中流动LLM代币. `mode="values"`您可以选择在用户界面中出现什么.
+**流式传输（Streaming）。** `graph.stream(state, mode="updates")`在现状增长出现时,立即产出它们.`mode="messages"`流式输出模型节点内的LLM词元──`mode="values"`产出完整快照――你来选择在UI中展示哪些内容――
 
-**Time-travel.** `graph.get_state_history(thread_id)`返回检查站的全部日志.`checkpoint_id`为了`graph.invoke`对于调试 ("如果模型选择了工具B?") 和重播生产痕迹的回归测试来说,
+**时间旅行（Time-travel）。** `graph.get_state_history(thread_id)`返回完整检查点日志――将任意先前的`checkpoint_id`传给我`graph.invoke`通过测试,可以从该分叉点中进行调试,例如如果模型改选工具B会怎样,也适用于重放生产追踪的回归测试 (回归测试)
 
-### 减少者是个问题
+### 归约器是关键的 (减速器是重点)
 
-每个状态字段都有减小器.大多数默认值都很好一个新的值覆盖了旧值.但消息列表需要`operator.add`通过减速器将其更新合并.如果两个节点都更新`messages`你忘了了这个`Annotated[list, add_messages]`减速器是图书馆唯一的微妙东西;把它做得好,剩下的都是编曲.
+每个状态字段都有归约器.`operator.add`通过回约器合并更新. 如果两个节点都更新.`messages`你忘了了`Annotated[list, add_messages]`首次写就会覆盖了第一次,让你丢失了这轮内容的一半.
 
-### 通过4个节点的 ReAct图
+### 四节点 ReAct 图(ReAct图表在四个节点)
 
-生产 ReAct 代理是四个节点和两个边缘:
+一个生产 ReAct 智能体由四个节点和两边组成:
 
-1. `agent`将当前消息历史记录传递给LLM. 返回助理消息 (可能包含工具_调用).
-2. `tools`执行最后一个助理消息中的任何工具_调用,将工具结果添加为工具消息.
-3. 一个条件边缘`agent`航线到`tools`如果最后一个消息有工具_调用,否则`END`现在,我们要去.
-4. 一个静态边缘`tools`回到`agent`现在,我们要去.
+1. `agent`携带当前消息历史调用 LLM,返回助手消息,其中可能包含工具_调用──
+2. `tools`执行最后一条助手消息中的所有工具_调用,并将工具结果作为工具消息添加.
+3. 从`agent`发出条件边:如果最后一个消息包含工具_调用,则路由至`tools`否则路由至`END`,我知道.
+4. 从`tools`返回`agent`静态边缘.
 
-您可以在约40行代码中获得全 ReAct循环 (思维 → 行动 → 观察 → 思考 → ...) 通过检查点,中断和流.
+基本上,你就能得到完整的反应循环:思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,思考,以及如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何如何
 
-### 状态图与发送 (预测)
+### 州图与发送:扇出(州图与发送: fanout)
 
-`Send(node_name, state)`让节点发送平行子图. 举个例子:代理决定同时查询三个检索器. 每个`Send`通过状态减小器,它们的输出融合. 这就是LangGraph在没有线程原始的情况下表达了乐队员-工作者模式.
+`Send(node_name, state)`让节点分派并行子图 (图) 图 (图) 图 (图) 图 (图) 图 (图) 图 (图) 图 (图) 图 (图) 图) 图 (图) 图 (图) 图 (图) 图 (图) 图 (图) 图) 图 (图) 图 (图) 图) 图 (图) 图 (图) 图) 图 (图) 图) 图 (图) 图) 图 (图) 图 (图) 图) 图 (图) 图 (图) 图 (图) 图 (图) 图 (图) 图 (图) 图 (图) 图 (图) 图 (图) 图 (图) 图 (图) 图 (图) 图) 图 (图) 图 (图) 图) 图 (图) 图) 图 (图) 图) 图 (图) 图 (图) 图) 图 (图) 图) 图 (图) 图) 图 (图) 图) 图 (图) 图) 图 (图) 图) 图 (图) 图 (图) 图) 图 (图) 图) 图 (图) 图 (图) 图) 图 (图) 图) 图 (图) 图 (图) 图) 图 (图) 图) 图 (图) 图) 图 (图) 图) 图 (图)`Send`通过状态输出到约器合并. 长图由此无需线程原语,就能表达编排器与工作者 (Orchestrator-workers) 模式.
 
-### 字幕
+### 图片 (副图片)
 
-编译图可以是另一个图中的节点. 外面图看到单个节点;内部图有自己的状态和检查点.这就是团队构建监督员工代理的方式:监督员工图将用户意图导向每个域名的员工子图.
+编译后图可以作为另一张图的节点. 外层图是一个节点,内层图则拥有自己的状态和检查点. 团队可以根据此构建监督者和工作者 (监督者-工作者) 智能体:监督者图将用户意图路由到应对领域的工作者图.
 
 ```figure
 l5-state-graph-ledger
 ```
 
-## 建立它
+## 动手构建(建造它)
 
-### 步骤1:状态和节点
+### 第1步:状态与节点 (状态和节点)
 
 ```python
 from typing import Annotated, TypedDict
@@ -99,9 +99,9 @@ graph.add_edge("tools", "agent")
 app = graph.compile(checkpointer=MemorySaver())
 ```
 
-`add_messages`错误的原因是,它是最常见的LangGraph错误.
+`add_messages`忘记它是最常见的长图错误.
 
-### 步骤2:用线程运行
+### 第2步:使用线程运行 (用线程运行)
 
 ```python
 config = {"configurable": {"thread_id": "user-42"}}
@@ -113,11 +113,11 @@ for event in app.stream(
     print(event)
 ```
 
-每次更新都是一个命令`{node_name: state_delta}`你的前端可以向用户界面传输这些,以便用户看到"代理正在考虑...打电话搜索_网...得到结果...回复".
+每次更新都是一个.`{node_name: state_delta}`字典──前端可以将这些更新流式传输到UI,让用户看到智能体正在思考......调用搜索_网页......获得结果......正在回答──
 
-### 步骤3:添加一个人-在循环中中断
+### 第3步:添加人类在环中断
 
-标记一个节点,以便执行停止运行之前.
+标记一个节点,使执行在该节点运行前暂停.
 
 ```python
 app = graph.compile(
@@ -134,9 +134,9 @@ app.invoke(Command(resume=True), config)
 app.update_state(config, {"messages": [AIMessage("Blocked by human reviewer.")]})
 ```
 
-状态,检查点和线程都在中断期间持续存在. 除了执行时,没有任何东西被记住.
+状态,检查点和线程都会跨中断持久保留――除执行期间,没有内容仅仅存储在内存中――
 
-### 步骤4:调试时间旅行
+### 第4步:利用时间旅行调试 (用于调试时间旅行)
 
 ```python
 history = list(app.get_state_history(config))
@@ -149,9 +149,9 @@ for event in app.stream(None, target, stream_mode="values"):
     pass  # replay from that point forward
 ```
 
-通过`None`通过一个值,在恢复之前将其添加到该点状态的更新中. 这就是你在没有重新运行整个对话的情况下重复一个坏代理运行的方式.
+传入`None`作为输入,将从指定检查点重放;输入一个值,则在恢复前将其作为更新添加到该检查点状态――这样就能恢复失败的智能体运行,而无需重跑整个对话――
 
-### 步骤5:换取检查点进行生产
+### 第5步:换为生产用检查点保存器 (换检查点保存器)
 
 ```python
 from langgraph.checkpoint.postgres import PostgresSaver
@@ -161,50 +161,50 @@ with PostgresSaver.from_conn_string("postgresql://...") as checkpointer:
     app = graph.compile(checkpointer=checkpointer)
 ```
 
-石,雷迪斯和后生已经出货了.`MemorySaver`任何持续在重启过程中都需要真正的商店.
+已有SQLite、Redis 和 Postgres 实现──`MemorySaver`为了测试,任何需要跨重启数据存储的场景都应该使用真正的存储.
 
-## 技能
+## 技能 (技能)
 
-> 你把代理作为图形,而不是作为图形.`while True`子,子.
+> 智能体的构建为图,而不是`while True`循环
 
-在你拿到兰格拉夫之前,做一个60秒的设计:
+使用LangGraph 前,花 60 秒完成设计:
 
-1. **Name the nodes.**任何单独的决定或副作用都是节点. "代理认为", "工具运行", "评论员批准", "响应流".如果你不能列出它们,任务还没有代理形状.
-2. **Declare the state.**单词单词,每一个单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词单词`messages`提升任务特定领域 (一个工作`plan`其他`budget`计数器`retrieved_docs`列表) 到最高水平.
-3. **Draw the edges.**只有下一步取决于模型输出.每个条件边缘需要一个具有命名分支的路由器函数.
-4. **Choose a checkpointer up front.** `MemorySaver`对于测试, Postgres/Redis/SQLite. 没有一个 没有检查点意味着没有简历,没有中断,没有时间旅行.
-5. **Decide interrupts before tools run, not after.**通过将边缘进入一个副作用节点,以便您可以在损害之前取消;验证将在模型边缘取消,
-6. **Stream by default.** `mode="updates"`对于UI,`mode="messages"`对于模型节点内部的代币级流,`mode="values"`在评估期间,
+1. **命名节点。**每个独立决策或副作用的动作都是一个节点,例如智能体思考工具执行审查员批准响应流式输出.
+2. **声明状态。**使用最小的TypedDict,并为每个列表字段配置归约器.`messages`将任务特有段段升级至顶层,例如工作中`plan`,我知道.`budget`计数器`retrieved_docs`列表:
+3. **画出边。**除了下一步依赖模型输出,否则使用静态边缘.
+4. **预先选择检查点保存器。**测试使用`MemorySaver`没有保存器就不要交付,因为这意味着无法恢复,无法中断,无法时间旅行.
+5. **在工具执行前决定中断，而不是执行后。**审批将放在具有副作用节点边缘,以便在造成损害之前取消; 审批将放在模型的外边,以低成本拒绝错误调用.
+6. **默认使用流式传输。**使用用户`mode="updates"`;模型节点内的词元级流式输出使用 `mode="messages"`评估期间的完整快照使用`mode="values"`,我知道.
 
-拒绝运送没有检查点的LangGraph代理.拒绝运送中断后的代理.拒绝运送一个`messages`没有字段`add_messages`作为其减小剂.
+拒绝交付没有检查点保存器的 LangGraph 智能体――拒绝交付后副作用发生*才中断的智能体――拒绝交付未使用`add_messages`作为归约器的`messages`字段.
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**通过计算器工具和网页搜索工具实现上述四节点 ReAct 图.`list(app.get_state_history(config))`返回至少四个检查站,进行两轮对话.
-2. **Medium.**添加一个`planner`之前运行的节点`agent`编写一个结构化`plan: list[str]`现在,我在美国.`agent`测试中失败,如果`plan`检查点简历 (错误减小器) 上丢失.
-3. **Hard.**建立一个监督图,该图将三个子图之间的路线 (`researcher`现在`writer`现在`reviewer`) 使用`Send`每个子图都有自己的状态和检查点.`interrupt_before=["writer"]`确认从前一个检查点的时间旅行只运行了叉子分支.
+1. **简单。**使用计算器工具和网页搜索工具实现上述四节点 ReAct图.`list(app.get_state_history(config))`至少回来四个检查点.
+2. **中等。**添加在`agent`之前运行的`planner`节点,将结构化`plan: list[str]`写入状态.`agent`标记完成的计划步骤.`plan`丢失,即归约器配置错误,则让测试失败.
+3. **困难。**构建监督者图,使用 `Send`在三个子图`researcher`,我知道.`writer`,我知道.`reviewer`之间路由──每个图片都有自己的状态和检查点保存器──在外层图加`interrupt_before=["writer"]`让人工能够批准研究简报. 确认从前检查点进行时间旅行时,只重跑分叉出分支.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| StateGraph | "The LangGraph graph" | The builder object you add nodes and edges to before compile. |
-| Reducer | "How the field merges" | A function `(old, new) -> merged` applied when a node returns an update for that field; default is overwrite, `add_messages` appends. |
-| Thread | "A conversation ID" | A `thread_id` string that scopes all checkpoints for one session. |
-| Checkpoint | "A paused state" | A persisted snapshot of the full graph state after a node transition, keyed on `(thread_id, checkpoint_id)`. |
-| Interrupt | "Pause for a human" | `interrupt_before` / `interrupt_after` stop execution at a node boundary; resume with `Command(resume=...)`. |
-| Time-travel | "Fork from a prior step" | `graph.invoke(None, config_with_old_checkpoint_id)` replays from that checkpoint forward. |
-| Send | "Parallel subgraph dispatch" | A constructor a node can return to spawn N parallel executions of a target node. |
-| Subgraph | "A compiled graph as a node" | A compiled StateGraph used as a node in another graph; preserves its own state scope. |
+| 状态图（StateGraph） | “LangGraph 的图” | 编译前用于添加节点和边的构建器对象。 |
+| 归约器（Reducer） | “字段如何合并” | 节点返回该字段的更新时应用的 `(old, new) -> merged` 函数；默认覆盖，`add_messages` 则追加。 |
+| 线程（Thread） | “对话 ID” | 一个 `thread_id` 字符串，用于限定某次会话所有检查点的范围。 |
+| 检查点（Checkpoint） | “暂停的状态” | 节点转移后完整图状态的持久化快照，以 `(thread_id, checkpoint_id)` 为键。 |
+| 中断（Interrupt） | “暂停等待人工” | `interrupt_before` / `interrupt_after` 在节点边界停止执行；通过 `Command(resume=...)` 恢复。 |
+| 时间旅行（Time-travel） | “从先前步骤分叉” | `graph.invoke(None, config_with_old_checkpoint_id)` 从该检查点向前重放。 |
+| 分派（Send） | “并行子图分派” | 节点可以返回的构造器，用于启动目标节点的 N 次并行执行。 |
+| 子图（Subgraph） | “将编译后的图作为节点” | 用作另一张图中节点的已编译 StateGraph，保留自己的状态作用域。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [LangGraph documentation](https://langchain-ai.github.io/langgraph/)对国家图表,减小器,检查点和中断的常规参考.
-- [LangGraph concepts: state, reducers, checkpointers](https://langchain-ai.github.io/langgraph/concepts/low_level/)本课中使用的心理模型,直接从源头.
-- [LangGraph Persistence and Checkpoints](https://langchain-ai.github.io/langgraph/concepts/persistence/) Postgres/SQLite/Redis 商店,检查点名字空间和线程ID的细节.
-- [LangGraph Human-in-the-loop](https://langchain-ai.github.io/langgraph/concepts/human_in_the_loop/) `interrupt_before`现在`interrupt_after`现在`Command(resume=...)`它们是"化"的.
-- [Yao et al., "ReAct: Synergizing Reasoning and Acting in Language Models" (ICLR 2023)](https://arxiv.org/abs/2210.03629)每一个LangGraph代理所实施的模式;阅读它,以推理后果理性.
-- [Anthropic — Building effective agents (Dec 2024)](https://www.anthropic.com/research/building-effective-agents) 什么图形 (链,路由器,管弦工作者,评价者优化器) 首选,何时.
-- 阶段11 · 09 (函数调用) 每一个LangGraph代理节点重复使用工具调用原始.
-- 11 · 14阶段 (模式文本协议) 外部工具发现,将其插入到一个LangGraph`ToolNode`通过MCP适配器.
-- 阶段11 · 17 (代理框架交易) 什么时候选择LangGraph而不是CrewAI,AutoGen或Agno.
+- [LangGraph 文档（documentation）](https://langchain-ai.github.io/langgraph/)查查点保存器和中断权力参考.
+- [LangGraph 概念：状态、归约器、检查点保存器（state, reducers, checkpointers）](https://langchain-ai.github.io/langgraph/concepts/low_level/)课程的使用心智模型的直接来源.
+- [LangGraph 持久化与检查点（Persistence and Checkpoints）](https://langchain-ai.github.io/langgraph/concepts/persistence/)后代:SQLite、Redis 存储、检查点命名空间和线程ID的详细说明──
+- [LangGraph 人类在环（Human-in-the-loop）](https://langchain-ai.github.io/langgraph/concepts/human_in_the_loop/)其他:`interrupt_before`,我知道.`interrupt_after`,我知道.`Command(resume=...)`和编辑状态模式.
+- [Yao 等，《ReAct：协同语言模型中的推理与行动》（ReAct: Synergizing Reasoning and Acting in Language Models，ICLR 2023）](https://arxiv.org/abs/2210.03629)每个LangGraph 智能体实现模式;阅读它以了解推理轨迹的依据.
+- [Anthropic：构建有效智能体（Building effective agents，2024 年 12 月）](https://www.anthropic.com/research/building-effective-agents)如何优先选择链路由器,编排器和工作者,评估器和优化器等图结构
+- 阶段 11 · 09(函数调用,函数调用):每个 LangGraph 智能体节点复用工具调用原语。
+- 阶段 11 · 14(模型上下文协议,模拟文本协议):通过MCP 适配器接入LangGraph `ToolNode`发现的外部工具.
+- 阶段 11 · 17(智能体框架权衡,代理框架权衡):何时应选择LangGraph,而不是CrewAI、AutoGen或Agno。

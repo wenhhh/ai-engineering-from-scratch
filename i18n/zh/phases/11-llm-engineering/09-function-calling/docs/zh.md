@@ -1,64 +1,64 @@
-# 函数调用和工具使用
+# 函数调用与工具使用(函数调用 &工具使用)
 
-> 法律法师什么都不能做. 他们生成了短信. 这就是全部能力. 他们无法检查天气,查询数据库,发送电子邮件,运行代码或阅读文件. 你见过的每一个"AI代理"都是一个LLM生成JSON的, 模型是大脑. 工具是手. 功能调用是神经系统连接它们.
+> 大语言模型无法执行任何实际操作.它们生成文本,这就是全部能力.它们无法查看天气,查询数据库,发邮件,运行代码或读取文件.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 11 Lesson 03 (Structured Outputs)
-**Time:** ~75 minutes
-**Related:**11 · 14阶段 (模式语境协议) 当工具被共享到主机之间时,从线性函数调用到MCP服务器.本课涵盖线性案例;MCP涵盖协议案例.
+**Prerequisites:** 阶段 11 第 03 课（结构化输出）
+**Time:** 约 75 分钟
+**相关内容（Related）：**阶段 11 · 14(模型上下文协议):当工具需要跨宿主共享时,从内联函数调用升级到MCP 服务器――本课讲内联场景,MCP 讲协议场景――
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 实现函数调用循环:定义工具方案,分析模型的工具调用JSON,执行函数,返回结果
-- 设计工具方案,具有明确的描述和输入参数,模型可可靠地使用
-- 构建一个多转机代理循环,链接多个函数调用来回答复杂的查询
-- 处理函数调用边缘情况:并行工具调用,错误传播,防止无限工具循环
+- 实现函数调用循环:定义工具模式、解析模型的工具调用 JSON、执行函数并返回结果──
+- 设计描述清晰、参数类型明确的工具模式,让模型可靠调用――
+- 构建多轮智能体循环,串联多个函数调用来回答复杂的查询.
+- 处理函数调用边界情况:并行工具调用、错误传播及防止无限工具循环──
 
-## 问题
+## 问题问题问题
 
-你建立了一个聊天机器人. 一个用户问:"现在东京的天气是什么?"
+你构建了一个聊天机器人.用户问:东京现在天气如何?
 
-根据季节,东京的气温可能是15摄氏度...
+模型回答:我无法访问实时天气数据,但根据季节,东京可能在15摄氏度左右......
 
-模型不知道天气,永远不会.天气每小时都会变化.模型的训练数据已经有几个月了.
+模型不知道天气,也永远不会自行知道天气每小时变化,模型的训练数据是几个月前的.
 
-答案是:需要调用OpenWeatherMap API,获取当前温度,返回真数.模型不能调用API.你的代码可以.缺少的部分:一个结构化的协议,让模型说"我需要用这些参数调用天气API",并让你的代码执行它并返回结果.
+正确答案需要调用OpenWeatherMap API,获取当前气温并返回真实数字.模型不能调用API,你的代码可以.缺少是一种结构化协议,让模型表达.
 
-模型输出结构化的JSON描述哪个函数需要使用哪些参数.你的应用程序执行该函数.结果返回对话中.模型使用结果来生成最终答案.
+这就是调用函数 (函数调用) 模型输出结构化 JSON,描述调用哪个函数,使用什么参数,应用执行函数,把结果放回对话,模型使用结果生成最终答案.
 
-没有职能调用,LLM是百科全书.
+没有函数调用,大语言模型只是百科全书;有它,模型就能成为智能体.
 
-## 概念
+## 概念:概念
 
-### 调用循环的功能
+### 函数调用循环 (函数调用循环)
 
-每个工具使用互动都遵循相同的5步循环.
+每次使用工具交互都遵循相同的五步循环.
 
 ```mermaid
 sequenceDiagram
-    participant U as User
-    participant A as Application
-    participant M as Model
-    participant T as Tool
+    participant U as 用户
+    participant A as 应用
+    participant M as 模型
+    participant T as 工具
 
-    U->>A: "What's the weather in Tokyo?"
-    A->>M: messages + tool definitions
+    U->>A: “东京天气如何？”
+    A->>M: 消息 + 工具定义
     M->>A: tool_call: get_weather(city="Tokyo")
-    A->>T: Execute get_weather("Tokyo")
+    A->>T: 执行 get_weather("Tokyo")
     T->>A: {"temp": 18, "condition": "cloudy"}
-    A->>M: tool_result + conversation
-    M->>A: "It's 18C and cloudy in Tokyo."
-    A->>U: Final response
+    A->>M: tool_result + 对话
+    M->>A: “东京 18°C，多云。”
+    A->>U: 最终回复
 ```
 
-步骤1:用户发送信息. 步骤2:模型收到信息,并附工具定义 (描述可用的函数的JSON方案). 步骤3:模型不用文字回复,而是输出一个工具调用--一个结构化的JSON对象, 步骤4:你的代码执行函数并捕获结果. 步骤5:结果回到模型,现在有实际数据来产生最终答案.
+第1步:用户发送消息. 第2步:模型接收消息及工具定义. 第3步:模型不直接回复文本,而是输出工具调用,即包含函数名和参数的结构化 JSON对象. 第4步:代码执行函数并捕获结果. 第5步:结果传回模型,模型根据此使用真实数据生成最终答案.
 
-模型从来没有执行任何东西,它只决定什么叫什么和什么参数.你的代码是执行器.
+模型从不执行实际操作,只决定调用什么,使用什么参数.
 
-### 工具定义:JSON方案合同
+### 工具定义:JSON Schema 契约(工具定义:JSON Schema 合同)
 
-每个工具都由一个JSON方案定义,该模型告诉该函数做什么,它需要哪些参数,以及这些参数必须是什么类型.
+每个工具通过JSON Schema定义,告诉模型函数做什么,接受哪些参数以及参数必须是什么类型.
 
 ```json
 {
@@ -85,34 +85,34 @@ sequenceDiagram
 }
 ```
 
-其他`description`模型读取它们,以决定使用工具的时间和方法. "气候变化"这样的模糊描述会产生更糟糕的工具选择,而不是"为城市获得当前的气候.返回温度在摄氏度和条件".
+`description`字段至关重要. 模型阅读它来判断何时以及如何使用工具. 获取天气的模糊描述,工具选择效果不如获取城市当前天气,回归摄氏度温度和天气状况.
 
-### 提供商的比较
+### 提供商比较
 
-每个主要供应商都支持函数调用,但API表面不同.
+主要供应商都支持调用函数,但API接口不同.
 
-| Provider | API Parameter | Tool Call Format | Parallel Calls | Forced Calling |
+| 提供商 | API 参数 | 工具调用格式 | 并行调用 | 强制调用 |
 |----------|--------------|-----------------|---------------|----------------|
-| OpenAI (GPT-5, o4) | `tools` | `tool_calls[].function` | Yes (multiple per turn) | `tool_choice="required"` |
-| Anthropic (Claude 4.6/4.7) | `tools` | `content[].type="tool_use"` | Yes (multiple blocks) | `tool_choice={"type":"any"}` |
-| Google (Gemini 3) | `function_declarations` | `functionCall` | Yes | `function_calling_config` |
-| Open-weight (Llama 4, Qwen3, DeepSeek-V3) | Native `tools` on Llama 4; Hermes or ChatML on others | Mixed | Model-dependent | Prompt-based or `tool_choice` if supported |
+| OpenAI（GPT-5、o4） | `tools` | `tool_calls[].function` | 是（每轮多个） | `tool_choice="required"` |
+| Anthropic（Claude 4.6/4.7） | `tools` | `content[].type="tool_use"` | 是（多个内容块） | `tool_choice={"type":"any"}` |
+| Google（Gemini 3） | `function_declarations` | `functionCall` | 是 | `function_calling_config` |
+| 开放权重（Llama 4、Qwen3、DeepSeek-V3） | Llama 4 原生 `tools`；其他使用 Hermes 或 ChatML | 混合 | 取决于模型 | 基于提示词，或使用支持的 `tool_choice` |
 
-到2026年,三个关闭的提供商将 konverge 在几乎相同的JSON-Schema基于格式.`tools`对于跨主机共享工具,更好选择MCP (Phase 11 · 14) 而不是直线函数调用.服务器对所有服务器都是相同的.
+到2026年,三家关闭源提供商已经趋向于几乎相同的JSON方案格式.`tools`字段──开放权重微调模型仍存在差异,第三方微调最常用的Hermes 格式(NousResearch)──跨宿主共享工具时,优先选择MCP(阶段11 · 14) 而非内联函数调用,所有宿主可使用同一个服务器──
 
-### 工具选择:自动,要求,具体
+### 工具选择:自动、必选与指定(工具选择:自动,要求,具体)
 
-你控制模型使用工具时.
+您可以控制模型使用工具的时间.
 
-**Auto**模型决定是否打电话给工具,或者直接回答. "2+2是什么?" - - 直接回答. "天气是什么?" - - 打电话给工具.
+**自动（Auto）**模型自行决定调用工具还是直接回复.
 
-**Required**模型必须调用至少一个工具. 当你知道用户的意图需要工具时,使用此方法. 防止模型猜测而不是寻找真实数据.
+**必选（Required）**模型必须至少调用一个工具.已知用户意图需要工具时使用,防止模型猜测而不查询真实数据.
 
-**Specific function**强迫模型调用特定函数. `tool_choice={"type":"function", "function": {"name": "get_weather"}}`无论查询如何,使用这个方法来路由 - - 当上游逻辑已经确定了需要哪个工具.
+**指定函数（Specific function）**强制模型调用特定函数`tool_choice={"type":"function", "function": {"name": "get_weather"}}`保证无论查询内容如何都调用天气工具――上游逻辑已确定所需的工具时,使用它进行路由――
 
-### 并行函数调用
+### 并行函数调用(并行函数调用)
 
-基普特-4o和克劳德可以在一次转换中调用多个函数.一个用户问:"东京和纽约的天气是什么?"模型同时输出两个工具调用:
+用户问:东京和纽约天气如何? 模型会同时输出两个调用工具:
 
 ```json
 [
@@ -121,37 +121,37 @@ sequenceDiagram
 ]
 ```
 
-您的代码执行了两者 (理想情况下同时),返回了两者结果,模型合成了单个响应. 这将回复次数从2降至1.对于每次查询的5-10个工具调用的代理人来说,并行调用会减少60-80%.
+代码执行两个调调 (最好并发执行),返回两个结果,模型再综合一条回复――这将从2次降至1次调回次数――对每次查询需要调 5-10次智能工具的调调,并行调调可降低60-80%.延迟――
 
-### 结构化输出与函数调用
+### 结构化输出与函数调用(结构化输出与函数调用)
 
-课程03涵盖结构化输出. 函数调用使用相同的JSON方案机器,但用不同的目的.
+第3课介绍了结构化输出.函数调用采用相同的JSON方案机制,但目的不同.
 
-**Structured outputs**输出是最终产品. 举个例子:从文本中提取产品信息.`{name, price, in_stock}`现在,我们要去.
+**结构化输出（Structured outputs）**强制模型根据特定结构生成数据,输出就是最终产品.`{name, price, in_stock}`,我知道.
 
-**Function calling**模型声明执行行动的意图.输出是中间步骤. 示例: `get_weather(city="Tokyo")`模型要求采取行动,而不是产生最终答案.
+**函数调用（Function calling）**模型声明执行某项操作的意图,输出只是中间步骤.`get_weather(city="Tokyo")`模型是请求操作,而不是生成最终答案.
 
-需要数据提取时使用结构化输出. 需要模型与外部系统交互时使用函数调用.
+需要数据提取时使用结构化输出;需要模型与外部系统交互时使用函数调用.
 
-### 安全:不可谈判的规则
+### 安全:不可妥协的规则 (安全:不可谈判规则)
 
-函数调用是您可以给LLM最危险的功能.模型选择执行什么.如果您的工具集包括数据库查询,模型构建查询.如果它包括命令,模型会写它们.
+函数调用是能够赋予大语言模型最危险的能力――模型决定执行什么:工具集中如果有数据库查询,模型就会构建查询;如果有子命令,模型就会编写命令――
 
-**Rule 1: Never pass model-generated SQL directly to a database.**模型可以生成DROPTABLE,UNION注射或查询,返回每行. 始终参数化.始终验证.始终使用允许操作列表.
+**规则 1：绝不把模型生成的 SQL 直接传给数据库。**模型能够并且会生成DROP TABLE、UNION 注入或返回所有人的查询──始终参数化、始终校验、始终使用操作允许列表──
 
-**Rule 2: Allowlist functions.**模型只能调用您明确定义的函数. 永远不要构建一个通用的"以名称执行任何函数"工具. 如果您有50个内部函数,只会暴露用户需要的5.
+**规则 2：为函数设置允许列表。**模型只能调用你显式定义的函数――绝不构建通用按名称执行任意函数工具――如果有50个内部函数,只能暴露用户需要的5个.
 
-**Rule 3: Validate arguments.**模型可能会通过一个城市的名字`"; DROP TABLE users; --"`执行前验证所有对预期类型,范围和格式的参数.
+**规则 3：校验参数。**模型可能传入城市名`"; DROP TABLE users; --"`△执行前,按预期类型、范围和格式对每个参数进行验证──
 
-**Rule 4: Sanitize tool results.**如果工具返回敏感数据 (API密钥,PII,内部错误),在将其返回模型之前过它.模型将将工具结果包含在其响应中.
+**规则 4：清理工具结果。**工具若返回敏感数据(API 密钥、个人身份信息 PII、内部错误),应在回传模型前过──模型会在回复中逐字包含工具结果──
 
-**Rule 5: Rate limit tool calls.**循环中的模型可以将工具调用数百次.设置最大的 (10-20次通话是合理的).打破无限的循环.
+**规则 5：限制工具调用频率。**循环中的模型可能调用工具100次──设置上限──每段对话 10-20次比合理),打断无限循环──
 
-### 错误处理
+### 错误处理 (错误处理)
 
-工具失败,API时间停用,数据库下降,文件不存在,模型需要知道工具何时失败以及为什么.
+工具会失败,API会超时,数据库会机,文件可能不存在.模型需要知道工具何时失败以及为什么失败.
 
-作为结构化工具结果,而不是例外的错误返回:
+以结构化工具结果而非异常回归错误:
 
 ```json
 {
@@ -161,27 +161,28 @@ sequenceDiagram
 }
 ```
 
-模型读取此,调整其参数,再尝试.模型擅长自修改结构错误信息.它们擅长从空洞答案或通用"有些事情错了"错误中恢复.
+模型读错误后调整参数并重试.模型擅长根据结构性错误信息自我纠正,但不擅长从空响应或出点问题中恢复.
 
-### 标准:模式背景协议
+### 模型上下文协议 (模型文本协议)
 
-MCP是安卓的工具互操作性开放标准.而不是每个应用程序定义其自己的工具,MCP提供了通用协议:工具由MCP服务器提供,由MCP客户端 (如Claude Code,Cursor或您的应用程序) 消费.
+MCP 是人类的工具互操作的开放标准. 它提供通用协议,而不是让每个应用自定义工具:MCP 服务器提供工具,MCP 客户端 (如Claude Code、Cursor 或你的应用) 使用工具.
 
-一个MCP服务器可以向任何兼容的客户端暴露工具.一个Postgres MCP服务器可以让任何兼容MCP的代理数据库访问.一个GitHub MCP服务器可以让任何代理存储库访问.这些工具被定义一次,在任何地方都使用.
+一个MCP 服务器可以向任何兼容客户端曝光工具.
 
-通过MCP,它将运输层标准化,使工具变得便携式.
+作为 HTTP 之于网络,MCP 之于函数调用.
 
 ```figure
 mx-tool-call-loop
 ```
 
-## 建立它
+## 动手构建(建造它)
 
-### 步骤1:定义工具登记库
+### 第1步:定义工具注册表
 
-建立一个存储工具定义及其实现的登记库.每个工具都有一个JSON Schema定义 (模型看到的) 和一个Python函数 (你的代码执行的).
+构建保存工具定义及实现的注册表――每个工具包含JSON Schema定义 (模型看到的内容) 和Python 函数 (代码执行的内容) ――
 
 ```python
+import ast
 import json
 import math
 import time
@@ -205,9 +206,9 @@ def register_tool(name, description, parameters, function):
     }
 ```
 
-### 步骤 2: 实施5种工具
+### 第2步:实现5个工具 (实现5个工具)
 
-建立一个计算器,天气查找,网页搜索模拟器,文件阅读器和代码运行器.
+构建计算器,天气查询,网页搜索模拟器,文件读取器和代码运行器.
 
 ```python
 def calculator(expression, precision=2):
@@ -290,10 +291,18 @@ def read_file(path):
 def run_code(code, language="python"):
     if language != "python":
         return {"error": True, "message": f"Language '{language}' not supported. Only 'python' is available."}
-    forbidden = ["import os", "import sys", "import subprocess", "exec(", "eval(", "__import__", "open("]
-    for pattern in forbidden:
-        if pattern in code:
-            return {"error": True, "message": f"Forbidden operation: {pattern}", "code": "SECURITY_VIOLATION"}
+    try:
+        tree = ast.parse(code)
+    except SyntaxError as e:
+        return {"error": True, "message": f"SyntaxError: {e}", "code": "SYNTAX_ERROR"}
+    unsafe_names = {"exec", "eval", "compile", "__import__", "open", "globals", "locals", "vars", "getattr", "setattr", "delattr"}
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            return {"error": True, "message": "Forbidden operation: import is not allowed", "code": "SECURITY_VIOLATION"}
+        if isinstance(node, ast.Attribute) and node.attr.startswith("__") and node.attr.endswith("__"):
+            return {"error": True, "message": "Forbidden operation: dunder attribute access is not allowed", "code": "SECURITY_VIOLATION"}
+        if isinstance(node, ast.Name) and node.id in unsafe_names:
+            return {"error": True, "message": f"Forbidden operation: {node.id} is not allowed", "code": "SECURITY_VIOLATION"}
     try:
         local_vars = {}
         exec(code, {"__builtins__": {"print": print, "range": range, "len": len, "str": str, "int": int, "float": float, "list": list, "dict": dict, "sum": sum, "min": min, "max": max, "abs": abs, "round": round, "sorted": sorted, "enumerate": enumerate, "zip": zip, "map": map, "filter": filter, "math": math}}, local_vars)
@@ -303,7 +312,9 @@ def run_code(code, language="python"):
         return {"error": True, "message": f"{type(e).__name__}: {e}"}
 ```
 
-### 步骤3: 记录所有工具
+串阻止列表将代码作为文本读取,因此会错过所有没有按目标字面形式出现的操作.`import`语句、双下划线属性访问(例如通过 `__class__`和 `__globals__`链重新触及真实解释器),以及不安全的内置名称──即便如此,这仍然只是一个教学用过器,不能作为真正的隔离边界──任何进程内防护都与执行代码共享解释器,执意绕过它的调用者仍然可能找到可达对象──生产系统应在独立进程或容器中运行不可信的代码,例如降权子进程、gVisor、Firecracker或托管代码运行器;这样,即使发生逃逸,攻击者首先进入的也是可丢弃的执行环境,而不是你的服务.
+
+### 第3步:注册所有工具 (注册所有工具)
 
 ```python
 def register_all_tools():
@@ -328,15 +339,15 @@ def register_all_tools():
         read_file,
     )
     register_tool(
-        "run_code", "Execute Python code in a sandboxed environment. Set a 'result' variable to return output.",
+        "run_code", "Run a small Python snippet behind a static-analysis guard and a restricted interpreter. This is a teaching filter, not real isolation. Set a 'result' variable to return output.",
         {"type": "object", "properties": {"code": {"type": "string", "description": "Python code to execute"}, "language": {"type": "string", "enum": ["python"], "description": "Programming language"}}, "required": ["code"]},
         run_code,
     )
 ```
 
-### 步骤4: 建立一个叫环的功能
+### 第4步:构建函数调用循环 (构建函数调用循环)
 
-这就是核心引擎.它模拟模型,决定要调用哪个工具,执行工具,并传递结果.
+它模拟模型决定调用哪个工具,执行工具,再反结果.
 
 ```python
 def simulate_model_decision(user_message, tools, conversation_history):
@@ -431,9 +442,9 @@ def run_function_calling_loop(user_message, max_iterations=5):
     return {"conversation": conversation, "tool_results": all_tool_results, "iterations": iteration + 1 if tool_calls else 0}
 ```
 
-### 步骤5:证明论点
+### 第5步:参数校验 (证据验证)
 
-在执行之前,建立一个验证器,以对JSON方案进行工具调用参数的检查.
+构建校验器,在执行前根据JSON方案检查工具调用参数.
 
 ```python
 def validate_tool_arguments(tool_name, arguments):
@@ -470,7 +481,7 @@ def validate_tool_arguments(tool_name, arguments):
     return errors
 ```
 
-### 步骤 6: 运行演示
+### 第6步:运行演示(运行演示)
 
 ```python
 def run_demo():
@@ -559,9 +570,9 @@ def run_demo():
         print(f"  {tool_name}({list(args.values())[0][:40]}): {'BLOCKED' if blocked else 'ALLOWED'}")
 ```
 
-## 用它
+## 实际使用(使用它)
 
-### 开放AI函数调用
+### 开放AI 函数调用(开放AI 函数调用)
 
 ```python
 # from openai import OpenAI
@@ -606,9 +617,9 @@ def run_demo():
 # print(final.choices[0].message.content)
 ```
 
-开放AI返回工具调用为 `response.choices[0].message.tool_calls`每次电话都有一个号码.`id`模型使用这个ID来匹配结果与调用.GPT-4o可以在一个回应中返回多个工具调用 - 代并执行它们全部.
+通过开放AI`response.choices[0].message.tool_calls`返回工具调用. 每次调用都有一个.`id`模型使用此ID将结果与调用匹配.
 
-### 人类工具的使用
+### 动态工具使用
 
 ```python
 # import anthropic
@@ -648,9 +659,9 @@ def run_demo():
 # )
 ```
 
-类返回工具调用为内容块`type: "tool_use"`工具结果将在用户消息中输入`type: "tool_result"`注意主要的区别:人类用法`input_schema`工具参数定义,而OpenAI使用`parameters`现在,我们要去.
+人类将工具调用作为`type: "tool_use"`工具结果放入用户消息中,类型为 `type: "tool_result"`◎注意关键区别:人类用`input_schema`定义工具参数,OpenAI 用 `parameters`,我知道.
 
-### 集成MCP
+### 集成 (集成)
 
 ```python
 # MCP servers expose tools over a standardized protocol.
@@ -673,48 +684,48 @@ def run_demo():
 #         result = await session.call_tool("query", {"sql": "SELECT count(*) FROM users"})
 ```
 
-软件将工具实现与工具消费分离.Postgres服务器知道SQL.GitHub服务器知道API.您的代理只会发现和调用工具 - - 它不需要供应商特定代码,每个集成.
+后代 服务器理解SQL,GitHub 服务器理解API──智能体只需要发现和调用工具,无需为每个集成编写提供商专用代码──
 
-## 运送它
+## 交付产物(运输它)
 
-这一课产生了`outputs/prompt-tool-designer.md`-- 设计工具定义的可重复使用提示模板. 给它描述你想要工具做什么,它会产生完整的JSON Schema定义,包含描述,类型和限制.
+本课产出发 `outputs/prompt-tool-designer.md`设计工具定义可复用提示词模板. 给工具做什么的描述,它会产生包含说明,类型和束的完整JSON方案定义.
 
-它还产生了`outputs/skill-function-calling-patterns.md`-- 解决方案,包括工具设计,错误处理,安全和供应商特定模式.
+产出`outputs/skill-function-calling-patterns.md`对于生产环境函数调用实现决策框架,包括工具设计,错误处理,安全和供应商特定模式.
 
-## 运动
+## 练习(练习)
 
-1. **Add a 6th tool: database query.**实现一个模拟的SQL工具,使用内存表.该工具接受表名和过条件 (而不是原始SQL).验证表名在允许列表中,并且过操作员被限制在`=`现在`>`现在`<`现在`>=`现在`<=`返回匹配的行为JSON.
+1. **添加第 6 个工具：数据库查询。**使用内存表实现模拟SQL工具.工具接受表名及过条件,而不是原始SQL.校验表名是否在允许列表中,并将过操作符限制为`=`,我知道.`>`,我知道.`<`,我知道.`>=`,我知道.`<=`△以 JSON 返回匹配行
 
-2. **Implement retry with error feedback.**当工具调用失败时 (例如,城市未找到),将错误信息返回模型决策函数,让它纠正其参数. 追踪每个调用需要多少次重复. 每次调用工具,设置最大3次重复.
+2. **实现带错误反馈的重试。**工具调用失败 (如找不到城市) 当把错误信息反给模型决策函数,让它纠正参数――跟踪每次调用重试次数,每次调用最多重试次3次――
 
-3. **Build a multi-step agent.**某些查询需要链接工具: "阅读配置文件,告诉我是什么模型配置,然后在网上搜索该模型的定价". 实现一个循环,直到模型决定不再需要工具,将积累的结果传递到每个决策步骤中. 限制到10次代以防止无限循环.
+3. **构建多步骤智能体。**某些查询需要串联工具调用:读配置文件,告诉我配置了什么模型,再搜索该模型的价格.实现一个循环,直到模型判断不再需要工具,每一步的决策都传入累积结果.
 
-4. **Measure tool selection accuracy.**创建30个测试查询,使用预期的工具名称.在所有30个工具上运行您的决策函数,并测量它选择正确的工具的百分比.确定哪些查询导致工具之间的最多混乱.
+4. **测量工具选择准确率。**创建30个预期工具名的测试查询,全部运行决策函数,测量选择正确工具的比例――找到最容易混工具的查询――
 
-5. **Implement tool call caching.**如果在60秒内使用相同的参数调用相同的工具,则返回缓存结果,而不是重新执行.`(tool_name, frozenset(args.items()))`通过20个查询来测量一个对话中的缓存访问率.
+5. **实现工具调用缓存。**按 60 秒调用相同参数,返回缓存结果,不重新执行.`(tool_name, frozenset(args.items()))`为关键字典,测量含有20次查询的对话中的缓存命中率.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Function calling | "Tool use" | The model outputs structured JSON describing a function to invoke with specific arguments -- your code executes it, not the model |
-| Tool definition | "Function schema" | A JSON Schema object describing a tool's name, purpose, parameters, and types -- the model reads this to decide when and how to use the tool |
-| Tool choice | "Calling mode" | Controls whether the model must call a tool (required), may call a tool (auto), or must call a specific tool (named) |
-| Parallel calling | "Multi-tool" | The model outputs multiple tool calls in a single turn, reducing round trips -- GPT-4o and Claude both support this |
-| Tool result | "Function output" | The return value from executing a tool, sent back to the model as a message so it can use real data in its response |
-| Argument validation | "Input checking" | Verifying that model-generated arguments match the expected types, ranges, and constraints before executing the tool |
-| MCP | "Tool protocol" | Model Context Protocol -- Anthropic's open standard for exposing tools via servers that any compatible client can discover and call |
-| Agent loop | "ReAct loop" | The iterative cycle of model-decides-tool, code-executes-tool, result-feeds-back until the model has enough information to respond |
-| Tool poisoning | "Prompt injection via tools" | An attack where tool results contain instructions that manipulate the model's behavior -- sanitize all tool outputs |
-| Rate limiting | "Call budget" | Setting a maximum number of tool calls per conversation to prevent infinite loops and runaway API costs |
+| 函数调用（Function calling） | “工具使用” | 模型输出结构化 JSON，描述以特定参数调用的函数；执行者是代码，而非模型 |
+| 工具定义（Tool definition） | “函数模式” | 描述工具名称、用途、参数及类型的 JSON Schema 对象；模型据此决定何时以及如何使用工具 |
+| 工具选择（Tool choice） | “调用模式” | 控制模型必须调用工具（required）、可以调用工具（auto）或必须调用指定工具（named） |
+| 并行调用（Parallel calling） | “多工具” | 模型单轮输出多个工具调用，减少往返；GPT-4o 和 Claude 均支持 |
+| 工具结果（Tool result） | “函数输出” | 执行工具得到的返回值，以消息回传模型，使其使用真实数据回答 |
+| 参数校验（Argument validation） | “输入检查” | 执行工具前，验证模型生成的参数符合预期类型、范围和约束 |
+| 模型上下文协议（MCP） | “工具协议” | Anthropic 的开放标准，通过服务器暴露工具，供任何兼容客户端发现并调用 |
+| 智能体循环（Agent loop） | “ReAct 循环” | 模型决定工具、代码执行工具、结果反馈的迭代循环，直到模型拥有足够信息作答 |
+| 工具投毒（Tool poisoning） | “经工具进行提示词注入” | 工具结果包含操纵模型行为指令的攻击；应清理所有工具输出 |
+| 速率限制（Rate limiting） | “调用预算” | 设置每段对话工具调用上限，防止无限循环和 API 成本失控 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [OpenAI Function Calling Guide](https://platform.openai.com/docs/guides/function-calling)-- GPT-4o的工具使用的最终参考,包括并行调用,强制调用和结构性论证
-- [Anthropic Tool Use Guide](https://docs.anthropic.com/en/docs/tool-use)-- 克劳德的工具使用输入_方案,多工具响应和工具_选择配置的实现
-- [Model Context Protocol Specification](https://modelcontextprotocol.io)-- 通过服务器/客户端架构,在人工智能应用中实现工具互操作性的开放标准
-- [Schick et al., 2023 -- "Toolformer: Language Models Can Teach Themselves to Use Tools"](https://arxiv.org/abs/2302.04761)关于培训法定法律学士的基础论文,以决定何时和如何调用外部工具
-- [Patil et al., 2023 -- "Gorilla: Large Language Model Connected with Massive APIs"](https://arxiv.org/abs/2305.15334)-- 精细调整LLM,以实现在1645个API中精确的API调用,减少幻觉
-- [Berkeley Function Calling Leaderboard](https://gorilla.cs.berkeley.edu/leaderboard.html)实时基准比较函数调用精度在GPT-4o,Claude,双胞胎和开放模型中
-- [Yao et al., "ReAct: Synergizing Reasoning and Acting in Language Models" (ICLR 2023)](https://arxiv.org/abs/2210.03629)作为一个外在的代理环绕每个工具调用; 在这个课程结束时,阶段14开始.
-- [Anthropic — Building effective agents (Dec 2024)](https://www.anthropic.com/research/building-effective-agents)-- 五种可组合的模式 (即时链接,路由,并行,管弦工作者,评估者优化器) 从单个工具使用原始的构建.
+- [OpenAI 函数调用指南](https://platform.openai.com/docs/guides/function-calling)工具使用权限参考,包括并行调用,强制调用及结构化参数.
+- [Anthropic 工具使用指南](https://docs.anthropic.com/en/docs/tool-use)包含输入_方案、多工具响应及工具_选择配置──
+- [模型上下文协议规范](https://modelcontextprotocol.io)跨人工智能 应用工具互操作的开放标准,采用服务器/客户端架构.
+- [Schick 等，2023，《Toolformer：语言模型可以自学使用工具（Toolformer: Language Models Can Teach Themselves to Use Tools）》](https://arxiv.org/abs/2302.04761)训练大语言模型决定何时以及如何调用外部工具的基础论文.
+- [Patil 等，2023，《Gorilla：连接海量 API 的大语言模型（Gorilla: Large Language Model Connected with Massive APIs）》](https://arxiv.org/abs/2305.15334)微调大语言模型,在1,645个API上准确调用并减少幻觉.
+- [Berkeley 函数调用排行榜](https://gorilla.cs.berkeley.edu/leaderboard.html)实时比较GPT-4o、Claude、Gemini 及开放模型函数调用准确率的基准──
+- [Yao 等，《ReAct：协同语言模型中的推理与行动（ReAct: Synergizing Reasoning and Acting in Language Models）》（ICLR 2023）](https://arxiv.org/abs/2210.03629)思考行动观察循环,围绕每一次调用工具的外层智能体循环;阶段14将接续本课.
+- [Anthropic：构建有效智能体（Building effective agents，2024 年 12 月）](https://www.anthropic.com/research/building-effective-agents)通过单一工具使用原语构成的五种可组合模式:提示词链,路由,并行化,编排器,工作器,评估器,优化器.

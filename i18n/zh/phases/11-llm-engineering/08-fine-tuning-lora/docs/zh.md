@@ -1,217 +1,217 @@
-# 精细调节与LoRA和QLoRA
+# 使用LoRA与QLoRA微调(与LoRA和QLoRA进行精细调节)
 
-> 完全调整7B模型需要56GB的VRAM.你没有.大多数公司也不会.LoRA允许你通过训练不到1%的参数来调整6GB的模型.这不是妥协 - - 它与大多数任务的完整调整质量相匹配.整个开源调整生态系统都运行在这个技巧上.
+> 对于7B模型进行全量微调需要56GB的显存储.你没有这么多的显存储,大多数公司也没有.LoRA只训练不到1%的参数,就能在6GB的显存储中微调与一个模型.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10, Lesson 06 (Instruction Tuning / SFT)
-**Time:** ~75 minutes
-**Related:**第十阶段将从零开始涵盖SFT/DPO循环. 本课程将这些循环连接到2026年PEFT工具包中 (PEFT,TRL,Unsloth,Axolotl,LLaMA-Factory).
+**Prerequisites:** 阶段 10，第 06 课（指令微调 / SFT）
+**Time:** 约 75 分钟
+**相关内容（Related）：**阶段 10 从零实现SFT/DPO循环. 本课将这些循环连接到2026年的PEFT工具套件.
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 通过注入低级适配器矩阵 (A和B) 进入预训练模型的注意力层来实现LoRA
-- 计算LoRA对完全微调的参数节省:r级别与d_模型尺寸列车2*r*d参数而不是d2
-- 使用QLoRA (4位量化基 + LoRA适配器) 调整模型,以适应消费者GPU内存
-- 将LoRA重量重新融入部署的基模型,并将推断速度与无适配器进行比较
+- 预训模型的注意力层注入低级适配器矩阵 (A 和 B),实现LoRA──
+- 计算LoRA 相比全量微调节省的参数:维度为$d_{\text{model}}$秩为$r$时,训练$2 \cdot r \cdot d$个参数,而不是$d^2$个个
+- 使用QLoRA(4位量化基座 + LoRA 适配器)微调模型,使其能够装入消费级GPU 显存.
+- 将LoRA权重合并回基座模型部署,并比较无适配器时推理速度.
 
-## 问题
+## 问题问题问题
 
-你有一个基本模型,Llama3 8B. 你希望它能用公司的声音回答客户支持票.SFT是答案.但SFT有成本问题.
+你有一个基座模型Llama 3 8B,希望它以公司的口吻回复客户支持工单――监督微调(SFT) 可以解决问题,但它存在成本问题――
 
-完全细调更新模型中的每个参数.Llama 3 8B 有800亿参数.在fp16中,每个参数需要2字节.这仅仅是16GB来加载重量.在训练期间,你还需要梯度 (16GB),优化状态为Adam (32GB为动力 +变量),以及激活.总数:大约56GB的VRAM为单个8B模型.
+全量微调更新模型的每个参数――Llama 3 8B 有80亿个参数,fp16 下每个参数占2字节,仅载重需要16GB──训练还需要梯度(16GB)、亚当 优化器状态(动量 + 方差占32GB) 以及激活值──总计:单个8B 模型约需要56GB 显存量──
 
-一个A10080GB几乎不能容纳这两款A100的价格.$3-4/hour on cloud providers. Training for 3 epochs on 50,000 examples takes 6-10 hours. That's $试验每次30-40次,试验10次,以获得超参数的正确性,
+一张A100 80GB 才刚强装下去了.$3-4。在 50,000 个样本上训练 3 个轮次（epoch）需要 6-10 小时，每次实验花费 $为了调整超参数运行10次实验,
 
-只有重量,需要一个集群,每次实验100美元以上.
+扩展到Llama 3 70B 后,数字更惊:仅权重占140GB──你需要一个集群,每次实验费用超过100美元──
 
-现在,我们需要一个更深层次的问题. 完整的细节调整改变了模型的每一个重量. 如果你细节调整了客户支持数据,你可能会降低模型的一般能力. 这被称为灾难性忘记. 模型在你的任务上变得更好,而其他事情上变得更糟.
+还有更深层次的问题――全量微调修改模型的所有权重;如果使用客户支持数据微调,模型的通用能力可能会下降――这被称为灾难性遗忘 (Catastrophic Forgetting):模型在你的任务上变得好,但在其他任务上变得差异――
 
-你需要一种训练少参数,使用少记忆,
+你需要一个训练参数较少,内存占用较低,不会破坏模型已知的方法.
 
-## 概念
+## 概念:概念
 
-### 低级调整
+### 低秩适配 (低级适配)
 
-微软的爱德华·胡和同事于2021年6月发布了LoRA.论文的见解是:细调过程中的权重更新具有低内在等级.你不需要更新4096x4096权重矩阵中的所有1670万参数.更新中的有用信息可以通过16或32等级的矩阵捕获.
+微软的爱德华·胡及其同事于2021年6月发表了LoRA──论文的洞见是:微调中的权重更新具有较低的内在矩阵──不必更新4096x4096 权重矩阵中全部1670万个参数;更新中的有效信息可以由矩阵捕获为16或32个矩阵──
 
-标准线性层计算:
+数学表达如下:
 
-```
+```math
 y = Wx
 ```
 
-在 W 是 d_out x d_in 矩阵.为4096x4096的注意力投影,这是16777,216参数.
+其中$W$是 $d_{\text{out}} \times d_{\text{in}}$矩阵──对4096x4096的注意力投影,共有16777 216个参数──
 
-洛拉结W并添加低级分解:
+洛拉 结$W$,并加入一个低排序分解:
 
-```
+```math
 y = Wx + BAx
 ```
 
-在B是 (d_out x r) 和A是 (r x d_in) 的位置 r 比d小得多 - 通常是8,16或32
+其中$B$的形状为$(d_{\text{out}} \times r)$没有任何$A$为$(r \times d_{\text{in}})$〔名〕$r$远小于$d$平均8/16或32个.
 
-对于4096x4096层的 r=16:
-- 基本参数:4096 x 4096 = 16,777,216
-- 低温率参数: (4096 x 16) + (16 x 4096) = 65,536 + 65,536 = 131,072
-- 减少:131,072 / 16,777,216 = 0.78%
+对于$r=16$它们是:
+- 原始参数:4096 x 4096 = 16,777,216
+- 参数:(4096 x 16) + (16 x 4096) = 65,536 + 65,536 = 131,072
+- 缩减后比例:131,072 / 16,777,216 = 0.78%
 
-你训练0.78%的参数,得到95%-100%的质量.
+只有训练0.78%的参数,就能获得95-100%的质量.
 
 ```mermaid
 graph LR
-    X["Input x"] --> W["Frozen W (d x d)"]
+    X["输入 x"] --> W["冻结的 W (d x d)"]
     X --> A["A (r x d)"]
     A --> B["B (d x r)"]
-    W --> Plus["+ (merge)"]
+    W --> Plus["+（合并）"]
     B --> Plus
-    Plus --> Y["Output y"]
+    Plus --> Y["输出 y"]
 
     style W fill:#1a1a2e,stroke:#e94560,color:#fff
     style A fill:#0f3460,stroke:#16213e,color:#fff
     style B fill:#0f3460,stroke:#16213e,color:#fff
 ```
 
-A是随机高斯人初始化. B是初始化到零.这意味着LoRA贡献从零开始 - - 模型从原始行为开始训练,并逐渐学习适应.
+由于使用高斯随机分布初始化,B初始化为零.因此,LoRA最初的贡献为零,模型从原始行为开始训练,逐渐学习适应.
 
-### 规模因素:阿尔法
+### 缩放因子:Alpha(规模因素:Alpha)
 
-洛拉引入了扩展因子alpha,它控制了低级更新对输出的影响:
+引入缩放因子$\alpha$控制低排行更新对输出的影响程度:
 
+```math
+y = Wx + \frac{\alpha}{r} \cdot BAx
 ```
-y = Wx + (alpha / r) * BAx
-```
 
-当alpha=r时,规模为1x.当alpha=2r (常见默认) 时,规模为2x.这个超参数独立于基础学习率控制了LoRA路径的学习速度.
+当 当$\alpha = r$时,缩放倍数为1x.$\alpha = 2r$随着这种超参数的缩小为2x,它独立于基础学习率,控制了LoRA路径的学习率.
 
-实际指导:
-- 位是一个常见的社区公约 (原始使用的论文是位在大多数实验中)
-- 率为1x的规模,保守但稳定
-- 高级alpha意味着每步的更新更大,这可以加速化或导致不稳定性
+实践建议:
+- $\alpha = 2 \cdot \text{rank}$是社区常见约定(原论文多数实验使用 $\alpha = \text{rank}$
+- $\alpha = \text{rank}$提供1x缩放,保守但稳定.
+- 更高的$\alpha$换句话说,每一步都会变得更大,也会加快收费,也会造成不稳定.
 
-### 适用Lora的地点
+### 在哪些层应用LORA(在哪里应用LORA)
 
-变压器有很多线性层,你不需要把LoRA添加到它们所有.原始的纸质测试了不同的组合:
+变压器有很多线性层,不必全部添加LoRA.
 
-| Target Layers | Trainable Params (7B) | Quality |
+| 目标层（Target Layers） | 可训练参数（7B） | 质量 |
 |--------------|----------------------|---------|
-| q_proj only | 4.7M | Good |
-| q_proj + v_proj | 9.4M | Better |
-| q_proj + k_proj + v_proj + o_proj | 18.9M | Best for attention |
-| All linear (attention + MLP) | 37.7M | Marginal gain, 2x params |
+| 仅 q_proj | 4.7M | 好 |
+| q_proj + v_proj | 9.4M | 更好 |
+| q_proj + k_proj + v_proj + o_proj | 18.9M | 注意力层中最好 |
+| 所有线性层（注意力 + MLP） | 37.7M | 收益有限，参数翻倍 |
 
-对于大多数任务的甜点点:q_proj + v_proj. 这针对查询和值预测,以自我注意,这些预测控制模型所关注的内容和它提取的信息.添加MLP层有助于复杂的任务,如代码生成,但对更简单的任务减少回报的参数数量增加了一倍.
+多数任务的最佳平衡点是q_proj + v_proj──它针对自注意中的查询和值投影,控制模型关注什么以及提取什么信息──加入MLP层有助于生成代码等复杂任务,但参数翻倍,在比较简单任务上的收益下降──
 
-### 排名选择
+### 秩的选择(排名选择)
 
-级r控制了适应的表达性:
+秩子$r$控制适应的表达能力:
 
-| Rank | Trainable Params (per layer) | Best For |
+| 秩（Rank） | 每层可训练参数 | 最适合 |
 |------|---------------------------|----------|
-| 4 | 32,768 | Simple classification, sentiment |
-| 8 | 65,536 | Single-domain Q&A, summarization |
-| 16 | 131,072 | Multi-domain tasks, instruction following |
-| 32 | 262,144 | Complex reasoning, code generation |
-| 64 | 524,288 | Diminishing returns for most tasks |
-| 128 | 1,048,576 | Rarely justified |
+| 4 | 32,768 | 简单分类、情感分析 |
+| 8 | 65,536 | 单领域问答、摘要 |
+| 16 | 131,072 | 多领域任务、指令遵循 |
+| 32 | 262,144 | 复杂推理、代码生成 |
+| 64 | 524,288 | 多数任务收益递减 |
+| 128 | 1,048,576 | 很少有充分理由使用 |
 
-胡等人表明,r=4已经捕获了对简单任务的适应大部分.r=8和r=16是实践中最常见的选择.超越r=64很少改善质量,并开始失去LoRA的记忆优势.
+对于简单任务,$r=4$已能捕获大部分适配──实践中最常选的$r=8$和 $r=16$超过$r=64$很少改善质量,并开始失去洛拉的内存优势.
 
-### 定量:4位量化+LORA
+### 化量化+洛拉(4位量化+洛拉)
 
-蒂姆·德特默斯和华盛顿大学的同事在2023年5月发表了QLoRA. 想法是:将冷基模型量化到4位精度,然后将LoRA适配器附在fp16上方.
+华盛顿大学的蒂姆·德特默斯及其同事在2023年5月发表了QLoRA──其思路是将结论的基座模型量化到4位精度,再上传fp16的LoRA适配器──
 
-这会显著改变记忆方程:
+这大大改变了内存需求:
 
-| Method | Weight Memory (7B) | Training Memory (7B) | GPU Required |
+| 方法 | 权重内存（7B） | 训练内存（7B） | 所需 GPU |
 |--------|-------------------|---------------------|-------------|
-| Full fine-tune (fp16) | 14GB | ~56GB | 1x A100 80GB |
-| LoRA (fp16 base) | 14GB | ~18GB | 1x A100 40GB |
-| QLoRA (4-bit base) | 3.5GB | ~6GB | 1x RTX 3090 24GB |
+| 全量微调（fp16） | 14GB | ~56GB | 1x A100 80GB |
+| LoRA（fp16 基座） | 14GB | ~18GB | 1x A100 40GB |
+| QLoRA（4 位基座） | 3.5GB | ~6GB | 1x RTX 3090 24GB |
 
-洛拉提供了三个技术贡献:
+罗拉有三项技术贡献:
 
-**NF4 (Normal Float 4-bit)**网络重量遵循基本正常分布.NF4将其16个量化水平定位在标准正常分布的量化值.这是通常分布的数据的信息理论上最佳.它损失的信息比统一的4位量化 (INT4) 或标准 Float4少.
+**NF4（正态浮点 4 位，Normal Float 4-bit）**专为神经网络权重设计的新数据类型――神经网络权重重致敬正态分布――NF4将16个量化级别放在标准正态分布的分位点上,从信息论角度来看,对正态分布数据最优.相比平均4位量化(INT4) 或标准浮动4,它损失的信息更少――
 
-**Double quantization**量子定位本身需要记忆.每块64重量需要fp32尺度因子 (4字节).对于7B模型,这是额外的0.4GB.双量子定位将这些定位量化为fp8,降低上空成本到0.1GB.小但它加起来.
+**双重量化（Double quantization）**双重量化将这些常量化为fp8,把开销降至0.1GB──单项虽然小,积累也可观──
 
-**Paged optimizers**训练期间,优化器状态 (亚当的动力和变异) 在长序列上可以超过GPU内存.页面优化器使用NVIDIA的统一内存,在GPU内存耗尽时自动将优化器状态转到CPU RAM上,并在需要时将它们转页.这以免OOM失败以牺牲一些吞吐量.
+**分页优化器（Paged optimizers）**训练长序列时,优化器状态 (Adam 的动量和方差) 可能超出GPU 显存量. 分页优化器利用NVIDIA 统一内存,在显存耗尽时自动将优化器状态转换为CPU RAM,需要时重换.
 
-### 质量问题
+### 质量问题 (质量问题)
 
-减少参数或量化基数是否会损害质量?
+减少参数或量化基座会损害质量吗?多篇论文的结果如下:
 
-| Method | MMLU (5-shot) | MT-Bench | HumanEval |
+| 方法 | MMLU（5 样本） | MT-Bench | HumanEval |
 |--------|--------------|----------|-----------|
-| Full fine-tune (Llama 2 7B) | 48.3 | 6.72 | 14.6 |
+| 全量微调（Llama 2 7B） | 48.3 | 6.72 | 14.6 |
 | LoRA r=16 | 47.9 | 6.68 | 14.0 |
 | QLoRA r=16 (NF4) | 47.5 | 6.61 | 13.4 |
 | QLoRA r=64 (NF4) | 48.1 | 6.70 | 14.2 |
 
-在大多数基准值上,R=16的LoRA在1%内.R=16的QLoRA损失了另一个百分比.R=64的QLoRA基本上与完全的细调匹配,同时使用90%的内存.
+$r=16$基本的LORA与全量微调差不多于1%$r=16$利率再损失不到百分点.$r=64$基本追平全量微调,同时减少90%内存占用量.
 
-### 实际成本
+### 实际成本 (实际成本)
 
-精细调节Llama 3 8B50000个样本 (3个时代):
+在5万个样本上微调 拉马3 8B(3轮次):
 
-| Method | GPU | Time | Cost |
+| 方法 | GPU | 时间 | 成本 |
 |--------|-----|------|------|
-| Full fine-tune | 2x A100 80GB | 8 hours | ~$32 |
-| LoRA r=16 | 1x A100 40GB | 4 hours | ~$8 |
-| QLoRA r=16 | 1x RTX 4090 24GB | 6 hours | ~$5 |
-| QLoRA r=16 (Unsloth) | 1x RTX 4090 24GB | 2.5 hours | ~$2 |
-| QLoRA r=16 | 1x T4 16GB | 12 hours | ~$4 |
+| 全量微调 | 2x A100 80GB | 8 小时 | ~$32 |
+| LoRA r=16 | 1x A100 40GB | 4 小时 | ~$8 |
+| QLoRA r=16 | 1x RTX 4090 24GB | 6 小时 | ~$5 |
+| QLoRA r=16（Unsloth） | 1x RTX 4090 24GB | 2.5 小时 | ~$2 |
+| QLoRA r=16 | 1x T4 16GB | 12 小时 | ~$4 |
 
-单个消费者GPU上的QLoRA成本低于午餐.这就是为什么开放权重细调社区在2023年爆炸,以及为什么每一个低于QLoRA的培训框架都会在2026年默认地将QLoRA发送.
+单张消费级GPU上QLoRA的成本比一顿午餐还低. 这解释了为什么开放权重微调社区在2023年爆发,也解释了下面的每个训练框架为什么在2026年都默认提供QLoRA.
 
-### 根据"2026年"的标准,
+### 2026 年 PEFT 技术(2026 年 PEFT 堆)
 
-| Framework | What it is | Pick when |
+| 框架 | 定义 | 选择时机 |
 |-----------|-----------|-----------|
-| **Hugging Face PEFT** | The canonical LoRA/QLoRA/DoRA/IA3 library | You want raw control and your training loop is already on `transformers.Trainer` |
-| **TRL** | HF's reinforcement-from-feedback trainers (SFT, DPO, GRPO, PPO, ORPO) | You need DPO/GRPO after SFT; built on top of PEFT |
-| **Unsloth** | Triton-kernel rewrite of the forward/backward pass | You want 2-5x speedup + half the VRAM with no accuracy loss; Llama/Mistral/Qwen family |
-| **Axolotl** | YAML-config wrapper over PEFT + TRL + DeepSpeed + Unsloth | You want reproducible, version-controlled training runs |
-| **LLaMA-Factory** | GUI/CLI/API over PEFT + TRL | You want zero-code fine-tuning; 100+ model families supported |
-| **torchtune** | Native PyTorch recipes, no `transformers` dep | You want minimal deps and your org already standardizes on PyTorch |
+| **Hugging Face PEFT** | 标准的 LoRA/QLoRA/DoRA/IA3 库 | 希望直接控制细节，且训练循环已使用 `transformers.Trainer` |
+| **TRL** | HF 基于反馈的强化训练器（SFT、DPO、GRPO、PPO、ORPO） | SFT 后还需要 DPO/GRPO；构建于 PEFT 之上 |
+| **Unsloth** | 以 Triton 内核重写前向/反向传播 | 希望速度提高 2-5 倍、显存减半且不损失准确率；适用 Llama/Mistral/Qwen 系列 |
+| **Axolotl** | PEFT + TRL + DeepSpeed + Unsloth 的 YAML 配置封装 | 需要可复现、受版本控制的训练运行 |
+| **LLaMA-Factory** | PEFT + TRL 之上的 GUI/CLI/API | 希望零代码微调；支持 100 多个模型系列 |
+| **torchtune** | 原生 PyTorch 配方，无 `transformers` 依赖 | 希望依赖最少，且组织已统一使用 PyTorch |
 
-基本规则:研究使用或一次性实验 → PEFT.可重复生产管道 → 无核启用的Axolotl.抛弃原型 → LLaMA-工厂.
+经验法则:研究或一次性实验 → PEFT──可重复的生产流水线 → 启动无内核的轴──临时原型 → LLaMA-工厂──
 
-### 融合适配器
+### 合并适配器(融合适配器)
 
-训练后,你有两个东西:结的基模型和一个小的LoRA适配器 (通常是10-100MB).
+训练后会得到两个部分:结的基座模型和一个小型的LoRA适配器 (通常是10-100MB) 可选择:
 
-1. **Keep them separate**根据本模型的定义,您可以使用一个模型的多个细调变体.
+1. **保持分离**首先加载基座模型,再加载适配器.
 
-2. **Merge them permanently**计算W' =W + (alpha/r) *BA,并将结果保存为新的完整模型. 合并模型与原始相同的尺寸. 没有推断费用. 没有适配器可管理.
+2. **永久合并**计算$W' = W + (\alpha/r) \cdot BA$结果保存为新的完整模型. 合并后大小与原型相同,没有推断开销,也没有适应器需要管理.
 
-为了完成多项任务 (客户支持适配器,代码适配器,翻译适配器),将它们分开.
+服务多个任务 (客服适配器、代码适配器、翻译适配器) 时保持分离;部署单一专用模型时合并──
 
-复合多个适配器的先进合并技术:
+组合多个适配器的高级合并技术:
 
-- **TIES-Merging**达夫及其他2023年: 切除小幅参数,解决信号冲突,然后合并.减少适配器之间的干扰.
-- **DARE**和其他2023年:在合并之前随机降低适配器参数,然后重新扩展其余.
-- **Task arithmetic**简单地添加或减去适配器重量.添加"代码"适配器和"数学"适配器通常会产生一个模型在两者都很好.
+- **TIES-Merging**,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+- **DARE**组合能力的效果出人意料地好――
+- **任务算术（Task arithmetic）**直接加减适配器权重. 把代码适配器与数学适配器相加,常能得到两者都擅长的模型.
 
-### 什么时候不调整
+### 何时不应微调(当不是为了调)
 
-调整是第三种选择,不是第一个.
+微调是第三选择,而不是第一选择.
 
-**First: prompt engineering.**写一个更好的系统提示,添加几个拍摄的例子,使用链接思考. 这不花费什么,需要几分钟. 如果提示让你达到80%的路径,你可能不需要调整.
+**第一：提示词工程（prompt engineering）。**写更好的系统提示词,添加少量样本示例,使用思维链――这不花钱,几分钟就能完成――如果提示词满足了80%的需求,你很可能不需要微调――
 
-**Second: RAG.**如果模型需要了解您的具体数据 (文件,知识库,产品目录),则检索比成权重更便宜,更可维护.
+**第二：检索增强生成（RAG）。**如果模型需要了解你的特定数据,检索比把知识融入权力更便宜,更容易维护.
 
-**Third: fine-tuning.**需要模型采用特定的风格,格式或推理模式,但不能通过提示实现.需要一致的结构化输出.需要将更大的模型化为更小的模型. 延迟重要,并且您无法承担一些投篮提示的额外代币.
+**第三：微调（fine-tuning）。**当你需要模型采用提示词无法实现的特定风格,格式或推理模式时使用;需要一致的结构化输出时使用;需要把大模型蒸为小模型时使用;延迟重要且无法承担少量样本提示额外词元时使用.
 
 ```mermaid
 graph TD
-    Start["Need better model behavior?"] --> PE["Try prompt engineering"]
-    PE -->|"Works"| Done["Ship it"]
-    PE -->|"Not enough"| RAG["Need external knowledge?"]
-    RAG -->|"Yes"| RAGBuild["Build RAG pipeline"]
-    RAG -->|"No, need style/format change"| FT["Fine-tune with LoRA/QLoRA"]
-    RAGBuild -->|"Works"| Done
-    RAGBuild -->|"Also need style change"| FT
+    Start["需要改善模型行为？"] --> PE["尝试提示词工程"]
+    PE -->|"有效"| Done["交付"]
+    PE -->|"还不够"| RAG["需要外部知识？"]
+    RAG -->|"是"| RAGBuild["构建 RAG 流水线"]
+    RAG -->|"否，需要改变风格/格式"| FT["使用 LoRA/QLoRA 微调"]
+    RAGBuild -->|"有效"| Done
+    RAGBuild -->|"还需要改变风格"| FT
     FT --> Done
 
     style Start fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -222,11 +222,11 @@ graph TD
 lora-params
 ```
 
-## 建立它
+## 动手构建(建造它)
 
-我们将LoRA从零开始运用纯PyTorch,没有图书馆,没有魔法. 你将构建LoRA层,注入模型中,训练它,并将重量重新合并.
+我们使用纯 PyTorch 从零实现 LoRA,不依赖额外库,也没有魔法――你将构建 LoRA 层,将其注入模型、训练模型,再把权重合并回去――
 
-### 第一个步骤:洛拉层
+### 第1步:洛拉层 (洛拉层)
 
 ```python
 import torch
@@ -247,9 +247,9 @@ class LoRALayer(nn.Module):
         return (x @ self.A @ self.B) * self.scaling
 ```
 
-产品BA从零开始,所以模型从其原始行为开始.
+经过缩放后的随机值初始化,B初始化为零.乘积BA 开始为零,因此模型从原始行为开始.
 
-### 步骤2:LoRA绕线性层
+### 第2步:LoRA 包装的线性层
 
 ```python
 class LinearWithLoRA(nn.Module):
@@ -267,9 +267,9 @@ class LinearWithLoRA(nn.Module):
         return self.linear(x) + self.lora(x)
 ```
 
-只有LoRA参数 (A和B) 才能进行训练.
+原始线性层被结结,只有LoRA参数(A 和B) 可训练──
 
-### 步骤3:将LoRA注入模型中
+### 第3步:向模型注入LoRA (注入LoRA到模型中)
 
 ```python
 def inject_lora(model, target_modules, rank=8, alpha=16):
@@ -289,9 +289,9 @@ def inject_lora(model, target_modules, rank=8, alpha=16):
     return lora_layers
 ```
 
-首先,结模型中的每个参数.然后走在模型树上,找到符合目标名称的线性层,并用LoRA包装版本取代它们.LoRA A和B矩阵是整个模型中的唯一可训练的参数.
+在最后模型中的每个参数,再遍历模型树,找到名称匹配目标的线性层,用LoRA 包装版本替换――整个模型中只有LoRA 的A、B矩阵可训练――
 
-### 步骤 4: 计算参数
+### 第4步:统计参数 (数值参数)
 
 ```python
 def count_parameters(model):
@@ -306,7 +306,7 @@ def count_parameters(model):
     }
 ```
 
-### 步骤5:重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量
+### 第5步:合并回权重 (重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量重量
 
 ```python
 def merge_lora_weights(model):
@@ -326,9 +326,9 @@ def merge_lora_weights(model):
             setattr(parent, child_name, module.linear)
 ```
 
-合并后,LoRA层消失了.模型与原始尺寸相同,适应量被烤成重量.
+合并后LoRA层消失,适配已融入权重,模型大小与原来相同,没有推断开销.
 
-### 步骤 6:模拟QLoRA量化
+### 第6步:模拟QLoRA 量化(模拟QLoRA量化)
 
 ```python
 def quantize_to_nf4(tensor, block_size=64):
@@ -343,9 +343,9 @@ def dequantize_from_nf4(quantized, scales, original_shape):
     return dequantized.reshape(original_shape)
 ```
 
-这通过在64个块内映射权重为16个分离层次进行4位量化.
+这将通过每组 64 个权重映射到 16 个分离级别来模拟 4 位量化.
 
-### 七步:训练循环
+### 第7步:训练循环
 
 ```python
 def train_lora(model, data, epochs=5, lr=1e-3, batch_size=4):
@@ -381,7 +381,7 @@ def train_lora(model, data, epochs=5, lr=1e-3, batch_size=4):
     return losses
 ```
 
-### 步骤8:完整的演示
+### 第8步:完整演示
 
 ```python
 def demo():
@@ -425,11 +425,11 @@ def demo():
     }
 ```
 
-演示程序创建了一个小模型,将LoRA注入两个层,训练它,并将重量重新合并.参数数数从完全可训练到LoRA训练期间可训练的 ~ 1%,然后在合并后返回原始架构.
+演示创建一个小模型,在两个层中注入LoRA,训练后把重量合并回去.
 
-## 用它
+## 实际使用(使用它)
 
-通过拥抱面孔生态系统, LoRA在一个真正的模型上需要大约20条线:
+借助拥抱脸 生态,在真实模型上应用LoRA 约需要20 行代码:
 
 ```python
 from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -450,7 +450,7 @@ model = get_peft_model(model, lora_config)
 model.print_trainable_parameters()
 ```
 
-对于QLoRA,添加位和字节量化:
+对于QLoRA,加入位和字节量化:
 
 ```python
 from transformers import BitsAndBytesConfig
@@ -471,9 +471,9 @@ model = AutoModelForCausalLM.from_pretrained(
 model = get_peft_model(model, lora_config)
 ```
 
-基本模型现在是4位,LoRA适配器是Fp16的,整个东西都适合6GB.
+基座模型现在采用4位存储,LoRA 适应器以fp16 训练,整体可装入6GB 显存储.
 
-为了接受接受面部训练:
+使用拥抱面部训练师
 
 ```python
 from transformers import TrainingArguments, Trainer
@@ -504,48 +504,48 @@ trainer.train()
 model.save_pretrained("./lora-adapter")
 ```
 
-保存的适配器为10-100MB. 基模型保持不变. 在拥抱面孔中心可以分享适配器,而不需要重新分配完整的模型.
+保存的适配器大小为10-100MB,基座模型不变――你可以在 Hugging Face Hub 分享适配器,无需重新分发完整模型――
 
-## 运送它
+## 交付产物(运输它)
 
-这一课产生了:
-- `outputs/prompt-lora-advisor.md`-- 提示帮助您决定您的特定任务的 LoRA 排名,目标模块和超参数
-- `outputs/skill-fine-tuning-guide.md`能教导代理人如何做出决定,
+本课产出:
+- `outputs/prompt-lora-advisor.md`帮助你决定具体任务的 LoRA 秩、目标模块及超参数的提示词──
+- `outputs/skill-fine-tuning-guide.md`通过决策树判断何时以及如何微调的技能.
 
-## 运动
+## 练习(练习)
 
-1. **Rank ablation study.**运行排名 2, 4, 8, 16, 32, 和 64 的演示. 绘制最终损失与排名. 找到减少回报的点,在排名的翻倍不再减半损失.对于256维特征的简单分类任务,这应该是约r=8-16.
+1. **秩消融研究（Rank ablation study）。**分别以排列2、4、8、16、32、64 运行演示,绘制最终损失与排列的关系――找到收益递减点,即排列翻倍不再让损失减半的位置――对256维特征的简单分类任务,该点应在r=8-16左右――
 
-2. **Target module comparison.**修改Inject_lora以仅针对层 "0",仅针对层 "2",仅针对层 "4",以及所有三个.训练每个变体20个时代.比较缩速度和最终损失.这反映了针对 q_proj vs v_proj vs 所有线性层的真实决定.
+2. **目标模块比较（Target module comparison）。**修改注射_lora,分别只针对层 "0""",2""",4"层"",以及全部三层――每个变体训练20轮,比较收速度和最终损失――这应对实际选择的选择,即项目、项目或所有线性层的决策――
 
-3. **Quantization error analysis.**计算中方误差,最大绝对误差,以及原始和重复的关系.使用 block_size值的 32, 64, 128 和 256 进行实验.
+3. **量化误差分析（Quantization error analysis）。**获取训练后模型在量化_到_nf4 / 量化_从_nf4 前后的权重矩阵,计算平均差距,最大绝对差距以及原始与重建权重的相关性──尝试区块_尺寸为 32、64、128、256──
 
-4. **Multi-adapter serving.**训练两个LoRA适配器在不同的数据子集 (即使是指数与奇数指数).保存两个适配器.一次加载基模型,然后交换适配器,并验证每个输出都在同一输入上产生不同的输出. 这就是生产系统从一个基点服务多个细调模型的方式.
+4. **多适配器服务（Multi-adapter serving）。**在不同数据集中 (偶数索引和奇数索引) 上练两个 LoRA 适配器并保存.
 
-5. **Merge vs. unmerged inference.**根据 LoRA 模型的输出,在同一100个输入中,并列_lora_weights之前和之后的输出量进行比较. 检查输出量相同 (在浮点容忍度为1e-5) 然后对两个 - 合并的推断速度应该略快,因为它是单个矩阵乘以而不是两个.
+5. **合并与未合并推理（Merge vs. unmerged inference）。**对相同的100个输入,比较LoRA模型在 merge_lora_weights 前后的输出,验证它们一致(浮点容量差 1e-5内) ⋅再测试两者推理速度:合并后应略快,因为只需要一次矩阵乘法,而不是两次──
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| LoRA | "Efficient fine-tuning" | Low-Rank Adaptation: freeze base weights, train two small matrices A and B whose product approximates the full weight update |
-| QLoRA | "Fine-tune on a laptop" | Quantized LoRA: load the base model in 4-bit NF4, train LoRA adapters in fp16 on top, enabling 7B fine-tuning in 6GB VRAM |
-| Rank (r) | "How much the model can learn" | The inner dimension of the A and B matrices; controls expressiveness vs. parameter count |
-| Alpha | "LoRA learning rate" | Scaling factor applied to the LoRA output; alpha/r scales the adaptation's contribution to the final output |
-| NF4 | "4-bit quantization" | Normal Float 4: a 4-bit data type with quantization levels at normal distribution quantiles, optimal for neural network weights |
-| Adapter | "The small trained part" | The LoRA A and B matrices saved as a separate file (10-100MB), loadable on top of any copy of the base model |
-| Target modules | "Which layers to LoRA" | The specific linear layers (q_proj, v_proj, etc.) where LoRA adapters are injected |
-| Merging | "Bake it in" | Computing W + (alpha/r) * BA and replacing the original weight, eliminating the adapter overhead at inference |
-| Paged optimizers | "Don't OOM during training" | Offloading optimizer states (Adam momentum, variance) to CPU when GPU memory is exhausted |
-| Catastrophic forgetting | "Fine-tuning broke everything else" | When updating all weights causes the model to lose previously learned capabilities |
+| 低秩适配（LoRA） | “高效微调” | 冻结基座权重，训练两个小矩阵 A、B，其乘积近似完整权重更新 |
+| 量化 LoRA（QLoRA） | “在笔记本上微调” | 以 4 位 NF4 加载基座，在其上以 fp16 训练 LoRA 适配器，使 7B 微调可在 6GB 显存内完成 |
+| 秩（Rank，r） | “模型能学多少” | A、B 矩阵的内维度；控制表达能力与参数量的权衡 |
+| Alpha | “LoRA 学习率” | 应用于 LoRA 输出的缩放因子；$\alpha/r$ 缩放适配对最终输出的贡献 |
+| 正态浮点 4 位（NF4） | “4 位量化” | 量化级别位于正态分布分位点的 4 位数据类型，对神经网络权重最优 |
+| 适配器（Adapter） | “训练得到的小部分” | 独立保存为文件（10-100MB）的 LoRA A、B 矩阵，可加载到基座模型的任意副本上 |
+| 目标模块（Target modules） | “在哪些层使用 LoRA” | 注入 LoRA 适配器的特定线性层（q_proj、v_proj 等） |
+| 合并（Merging） | “融入进去” | 计算 $W + (\alpha/r) \cdot BA$ 并替换原始权重，消除推理时适配器开销 |
+| 分页优化器（Paged optimizers） | “训练别 OOM” | GPU 显存耗尽时，将优化器状态（Adam 动量、方差）卸载到 CPU |
+| 灾难性遗忘（Catastrophic forgetting） | “微调破坏了其他一切” | 更新全部权重导致模型失去先前学会的能力 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- 胡等人",LoRA:大语言模型的低级适应 (2021) "--原稿介绍了低级分解方法,在GPT-3 175B上测试,级别低于4
-- 德特默斯等人",QLoRA:量化语言模型的有效细节调整" (2023) -- 引入了NF4,双量化和页面优化器,使在单个48GB的GPU上能够进行65B细节调整
-- 接面的环境环境 (Huggingface.co/docs/peft) - - 接面生态系统中LoRA,QLoRA和其他参数效率高的标准库
-- 亚达夫等人",TIES-Merging: Solving Interference When Merging Models" (2023) -- 技术用于在质量下降的情况下结合多个LoRA适配器
-- [Rafailov et al., "Direct Preference Optimization: Your Language Model is Secretly a Reward Model" (NeurIPS 2023)](https://arxiv.org/abs/2305.18290)根据SFT的定义,没有奖励模型.
-- [TRL documentation](https://huggingface.co/docs/trl/)-- 官方参考`SFTTrainer`现在`DPOTrainer`现在`KTOTrainer`并且与PEFT/bitsandbytes/Unsloth的集成表面.
-- [Unsloth documentation](https://docs.unsloth.ai/)-- 融合的核能,可双倍调整吞吐量,减半内存; TRL 下的性能层.
-- [Axolotl documentation](https://axolotl-ai-cloud.github.io/axolotl/)设置为YAML配置的多GPUSFT/DPO/QLoRA训练器;为手写脚本提供配置为代码的替代方案.
+- 胡等,LoRA:大语言模型的低排适配(LoRA:大语言模型的低排适应) (2021):提出低排分解方法的原始论文,在GPT-3 175B 上以低至4的排测试.
+- 测量语言模型的高效微调 (QLoRA: 量化语言模型的高效微调) (2023):引入NF4、双重量化、分页优化器,使单张48GB的GPU可以微调65B模型――
+- 面的面的态度中 LoRA、QLoRA 及其他参数高效方法的标准库──
+- ,TIES-Merging:解决模型合并中的干扰,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+- [Rafailov 等，《直接偏好优化：你的语言模型其实是奖励模型（Direct Preference Optimization: Your Language Model is Secretly a Reward Model）》（NeurIPS 2023）](https://arxiv.org/abs/2305.18290)后的偏好微调阶段,无需奖励模型.
+- [TRL 文档](https://huggingface.co/docs/trl/)其他:`SFTTrainer`,我知道.`DPOTrainer`,我知道.`KTOTrainer`及与PEFT/bitsandbytes/Unsloth 集成接口的官方参考.
+- [Unsloth 文档](https://docs.unsloth.ai/)让微调吞吐量翻倍,内存减半的融合内核;TRL 底层的性能层.
+- [Axolotl 文档](https://axolotl-ai-cloud.github.io/axolotl/)编程:YAML 配置的多GPU SFT/DPO/QLoRA 训练器;以配置即代码替代手写脚本──
