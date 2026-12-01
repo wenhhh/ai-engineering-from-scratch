@@ -1,1 +1,1 @@
-Implement stage 5: Strings with sections and recovered function starts. Keep earlier stages passing.
+实现第 5 阶段：带所属节的字符串与恢复的函数起始地址。保持先前阶段的测试通过。

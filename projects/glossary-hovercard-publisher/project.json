@@ -1,8 +1,8 @@
 {
   "id": "glossary-hovercard-publisher",
-  "title": "Glossary Hovercard Publisher",
-  "tagline": "Explain unfamiliar terms inside the page people are reading.",
-  "summary": "Help an educator add contextual definitions to existing lesson HTML using a reviewed glossary and longest-phrase matching. Preserve code and links, support keyboard-accessible definitions, and export a standalone annotated lesson with a reusable glossary file.",
+  "title": "术语悬浮卡片发布器（Glossary Hovercard Publisher）",
+  "tagline": "在读者正在阅读的页面中直接解释陌生术语。",
+  "summary": "帮助教育者利用经过审阅的术语表和最长短语匹配，为现有课程 HTML 添加上下文释义。保留代码块与链接不变、支持键盘无障碍操作释义，并导出带可复用术语表文件的独立批注课程页面。",
   "level": 1,
   "languages": [
     "TypeScript"
@@ -11,13 +11,13 @@
   "prerequisiteProjects": [],
   "status": "ready",
   "hours": 8,
-  "youWillBuild": "An annotated HTML lesson, glossary.json and a term-coverage report",
+  "youWillBuild": "带批注的 HTML 课程页面、glossary.json 与术语覆盖率报告",
   "author": {
     "name": "AI Engineering from Scratch",
     "github": "rohitg00"
   },
   "languageWhy": {
-    "TypeScript": "Typed local transformations and portable browser interfaces run with Node standard libraries."
+    "TypeScript": "带类型的本地转换与可移植的浏览器界面可直接使用 Node 标准库运行。"
   },
   "figures": true,
   "overviewFigure": "pj-glossary-hovercard-publisher-1",
@@ -33,7 +33,7 @@
   "stages": [
     {
       "id": "01-validate-glossary",
-      "title": "Validate terms, aliases and original definitions",
+      "title": "校验术语、别名与原创释义",
       "summary": "validateGlossary(value: unknown): Term[]",
       "hours": 2,
       "difficulty": "starter",
@@ -41,12 +41,12 @@
       "timeout": 60,
       "figure": "pj-glossary-hovercard-publisher-1",
       "concepts": [
-        "Validate terms, aliases and original definitions"
+        "校验术语、别名与原创释义"
       ]
     },
     {
       "id": "02-match-text",
-      "title": "Match phrases inside eligible text nodes",
+      "title": "在符合条件的文本节点中匹配短语",
       "summary": "matchTerms(text: string, terms: Term[]): Match[]",
       "hours": 2,
       "difficulty": "core",
@@ -54,12 +54,12 @@
       "timeout": 60,
       "figure": "pj-glossary-hovercard-publisher-2",
       "concepts": [
-        "Match phrases inside eligible text nodes"
+        "在符合条件的文本节点中匹配短语"
       ]
     },
     {
       "id": "03-accessible-definitions",
-      "title": "Render accessible definitions in context",
+      "title": "在上下文中渲染无障碍释义",
       "summary": "annotateLesson(html: string, terms: Term[]): {html: string; coverage: Coverage[]}",
       "hours": 2,
       "difficulty": "core",
@@ -67,12 +67,12 @@
       "timeout": 60,
       "figure": "pj-glossary-hovercard-publisher-3",
       "concepts": [
-        "Render accessible definitions in context"
+        "在上下文中渲染无障碍释义"
       ]
     },
     {
       "id": "04-publish-bundle",
-      "title": "Export the lesson and reusable glossary bundle",
+      "title": "导出课程与可复用术语表包",
       "summary": "publishGlossary(lesson: string, terms: Term[]): {html: string; glossary: Term[]; coverage: Coverage[]}",
       "hours": 2,
       "difficulty": "stretch",
@@ -80,7 +80,7 @@
       "timeout": 60,
       "figure": "pj-glossary-hovercard-publisher-4",
       "concepts": [
-        "Export the lesson and reusable glossary bundle"
+        "导出课程与可复用术语表包"
       ]
     }
   ],
@@ -88,14 +88,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by every reference stage passing."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "保留上游录制的起始代码失败及随后每个参考阶段通过的原始过程。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect actual output",
-      "caption": "Recorded interaction with the generated local interface. Run the documented command to inspect your own output."
+      "title": "检查实际输出（上游原始录屏）",
+      "caption": "保留上游与生成本地界面交互的原始录屏。运行文档中的命令即可检查你自己的输出。"
     }
   ]
 }

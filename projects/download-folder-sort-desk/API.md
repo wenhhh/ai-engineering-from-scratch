@@ -1,6 +1,6 @@
-# Public API
+# 公开 API（Public API）
 
-All functions live in `main.py`. Invalid inputs raise `ValueError` unless stated otherwise. CLI failures exit nonzero; source inputs are preserved.
+所有函数均位于 `main.py` 中。除非另有说明，无效输入均应抛出 `ValueError`。CLI 失败时以非零状态码退出；源输入保持不变。
 
 ### `inventory`
 
@@ -8,7 +8,7 @@ All functions live in `main.py`. Invalid inputs raise `ValueError` unless stated
 def inventory(folder):
 ```
 
-Return sorted {path,size,sha256,suffix} records for regular files beneath folder. Reject symbolic links; paths are root-relative POSIX paths. Stream SHA-256 in 64 KiB chunks.
+返回按序排列的 folder 下常规文件记录 {path,size,sha256,suffix}。拒绝符号链接；路径为相对于根目录的 POSIX 路径。以 64 KiB 分块流式计算 SHA-256。
 
 ### `categorize`
 
@@ -16,7 +16,7 @@ Return sorted {path,size,sha256,suffix} records for regular files beneath folder
 def categorize(record):
 ```
 
-Return {category,scores,evidence}. A recognized extension earns 3 points; workshop/handout name words earn documents 1 point each. Highest positive score wins, alphabetic tie-break; no evidence means other.
+返回 {category,scores,evidence}。识别出的扩展名得 3 分；文件名中包含 workshop/handout 词项则为 documents 类别各加 1 分。最高正分胜出，相同时按字母顺序打破平局；没有任何凭据时归为 other。
 
 ### `plan_moves`
 
@@ -24,7 +24,7 @@ Return {category,scores,evidence}. A recognized extension earns 3 points; worksh
 def plan_moves(records, occupied=None):
 ```
 
-Return schema_version=1 moves and duplicate_groups. Moves preserve original path/hash and choose category/basename, appending -2, -3 before suffix for case-insensitive collisions. occupied contains existing destination paths. No filesystem mutation.
+返回 schema_version=1 的 moves 与 duplicate_groups。moves 保留原始 path/hash 并选择 category/basename，遇到不区分大小写的命名冲突时在扩展名前附加 -2、-3。occupied 包含已占用的目标路径。不修改文件系统。
 
 ### `review_plan`
 
@@ -32,8 +32,8 @@ Return schema_version=1 moves and duplicate_groups. Moves preserve original path
 def review_plan(folder, plan, decisions=None):
 ```
 
-Validate current source bytes and optional {fingerprint,approved:[source paths]}; return plan with approved booleans plus fingerprint. Reject missing/changed files, traversal and unknown/duplicate approvals. This is the file-manager integration gate; it never moves files.
+校验当前源字节以及可选的 {fingerprint,approved:[source paths]}；返回附带 approved 布尔标志与 fingerprint 的计划。拒绝缺失/变更的文件、路径穿越以及未知/重复的批准项。这是文件管理器的集成门禁；它绝不会移动文件。
 
-## Files and integration
+## 文件与集成
 
-Input JSON contains folder relative to the JSON file and optional occupied destination strings. Outputs: moves.json, duplicates.json, review.html. Download and edit decisions.json with the retained fingerprint and an approved array of source paths, then rerun with --decisions decisions.json. A file manager imports review_plan(folder, json.load(open("moves.json")), decisions) and executes only its approved moves after checking destination availability.
+输入 JSON 包含相对于 JSON 文件的 folder 路径以及可选的 occupied 目标路径字符串列表。输出包括 moves.json、duplicates.json 和 review.html。下载并编辑包含保留指纹和源路径 approved 数组的 decisions.json，然后传入 --decisions decisions.json 重新运行。文件管理器导入 review_plan(folder, json.load(open("moves.json")), decisions)，并在检查目标可用性后仅执行获批准的移动操作。

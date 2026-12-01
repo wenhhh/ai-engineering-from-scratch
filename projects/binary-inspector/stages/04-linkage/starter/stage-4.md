@@ -1,1 +1,1 @@
-Implement stage 4: Imports, exports, relocations, and chained fixups. Keep earlier stages passing.
+实现第 4 阶段：导入、导出、重定位与链式修正。保持先前阶段的测试通过。

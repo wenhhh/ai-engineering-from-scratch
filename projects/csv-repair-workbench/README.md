@@ -1,17 +1,17 @@
-# CSV Repair Workbench
+# CSV 修复工作台（CSV Repair Workbench）
 
-Help a spreadsheet owner repair inconsistent labels, dates and missing values through an explicit sequence of transformations. Preview every changed cell, keep ambiguous cases for review, and export a cleaned CSV with a reusable transformation recipe and HTML comparison.
+帮助电子表格所有者通过一组显式转换序列修复不一致的标签、日期与缺失值。预览每一个发生变更的单元格、将存在歧义的情况保留供人工审阅，并导出清洗后的 CSV、可复用的转换配方以及 HTML 前后对比报告。
 
-The implementation uses Python 3.10+ and standard libraries. Samples are original teaching data. Read [API.md](API.md) for exact input, output and error contracts.
+实现使用 Python 3.10+ 和标准库。示例均为原创教学数据。请阅读 [API.md](API.md) 了解精确的输入、输出和错误契约。
 
-## Build your version
+## 构建你自己的版本
 
 ```bash
 python3 scripts/project_test.py csv-repair-workbench --init learning-artifacts/csv-repair-workbench
 python3 scripts/project_test.py csv-repair-workbench --stage 1 --path learning-artifacts/csv-repair-workbench --strict
 ```
 
-A fresh starter fails clearly until you implement the first contract. Later stages retain your source file. The supplied CLI and presentation helpers are scaffolding; all domain decisions call your implementation.
+在你实现第一个契约之前，全新的起始代码会清晰地报错失败。后续阶段会保留你的源文件。随附的 CLI 和展示辅助函数属于脚手架；所有领域决策均会调用你的实现。
 
 ```bash
 python3 scripts/project_test.py csv-repair-workbench --all --path learning-artifacts/csv-repair-workbench --strict
@@ -19,7 +19,7 @@ cd learning-artifacts/csv-repair-workbench
 python3 cli.py samples/input.json --output my-output
 ```
 
-## Run the reference and your own input
+## 运行参考实现与自己的输入
 
 ```bash
 python3 scripts/project_test.py csv-repair-workbench --all --solution --strict
@@ -28,21 +28,21 @@ python3 cli.py samples/input.json --output demo-output
 python3 cli.py /absolute/path/to/your-input.json --output your-output
 ```
 
-The JSON input contains csv text, aliases and date_columns. Outputs are cleaned.csv, recipe.json, receipt.json and review.html. Download decisions.json from the HTML, add {row,column,value} entries to cells, and run the same command with --decisions decisions.json. Replay the exported recipe on another compatible table with --recipe recipe.json. Read cleaned.csv with csv.DictReader as the downstream consumer.
+JSON 输入包含 csv 文本、aliases 和 date_columns。输出包括 cleaned.csv、recipe.json、receipt.json 和 review.html。从 HTML 下载 decisions.json，向 cells 中添加 {row,column,value} 条目，然后通过 --decisions decisions.json 运行同一命令。使用 --recipe recipe.json 可在另一份兼容表格上重放导出的配方。下游使用方通过 csv.DictReader 读取 cleaned.csv。
 
-## Worked example and limits
+## 推演示例与限制
 
-The sample has North Garden, north garden and N. Garden. Keep their original spelling and row numbers before changing anything.
+示例包含 North Garden、north garden 和 N. Garden。在修改任何内容之前，保留它们的原始拼写和行号。
 
-Only slash dates and ISO dates are recognized. Reviews resolve pending date cells; no locale or semantic inference is claimed.
+仅识别斜杠日期与 ISO 日期。审阅用于解决待定日期单元格；不宣称具备区域设置或语义推断能力。
 
-## Stages
+## 分阶段构建
 
-1. [Profile columns and retain original cells](stages/01-profile/docs/en.md)
-2. [Propose explicit normalization rules](stages/02-rules/docs/en.md)
-3. [Preview changes and review ambiguous values](stages/03-preview/docs/en.md)
-4. [Export a reusable repair recipe and cleaned table](stages/04-export/docs/en.md)
+1. [剖析列并保留原始单元格](stages/01-profile/docs/en.md)
+2. [提出显式的规范化规则](stages/02-rules/docs/en.md)
+3. [预览变更并审阅歧义值](stages/03-preview/docs/en.md)
+4. [导出可复用的修复配方与清洗后表格](stages/04-export/docs/en.md)
 
-## Primary references
+## 一手参考资料
 
-- [Technical reference](https://docs.python.org/3/library/)
+- [技术参考](https://docs.python.org/3/library/)

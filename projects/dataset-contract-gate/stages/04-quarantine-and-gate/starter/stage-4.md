@@ -1,3 +1,3 @@
-# Export partitions and enforce the dataset gate
+# 导出分区并强制执行数据集门禁
 
-Implement the stage-4 function in the main.py created at initialization. Preserve earlier behavior.
+在初始化创建的 main.py 中实现第 4 阶段函数。保持先前行为不变。

@@ -1,42 +1,42 @@
-# Compare effective values
+# 对比生效配置值
 
-> Distinguish equal, changed, missing and unexpected keys.
+> 区分相同、变更、缺失与意外出现的键。
 
 **Type:** Build
 **Languages:** Go
 **Stage:** 3 of 4
-**Prerequisites:** Basic functions, collections, JSON and the previous stages when applicable.
-**Time:** ~2 hours
+**Prerequisites:** 掌握基础函数、集合、JSON，以及适用的前置阶段。
+**Time:** ~2 小时
 
-## What you build
+## 构建目标
 
-Compare expected resolved values with the observed scalar map. Emit one sorted row per union key. A missing key is different from a present null. Evaluate equality before redacting so two different secret values still report changed.
+将预期的解析值与观测到的标量映射进行对比。为并集中的每个键输出一行按序排列的结果。缺失的键不同于存在的 null。在脱敏之前判断相等性，这样两个不同的密钥值仍会报告为已变更。
 
-## Worked example
+## 推演示例
 
-The effective timeout is 5 but observed timeout is 30, so kind is changed. api_token also changes, but both displayed values and every history value become [REDACTED]. region stays equal.
+生效的 timeout 为 5，但观测到的 timeout 为 30，因此 kind 为 changed。api_token 也发生了变更，但展示的两个值以及每条历史值都会变成 [REDACTED]。region 保持 equal。
 
 ```figure
 pj-configuration-drift-explainer-3
 ```
 
-## Implement the contract
+## 实现契约
 
-`Compare(in Input) Report` returns `schemaVersion:1`, `drift:boolean`, and sorted `changes`. Each row has `key`, `kind`, `expected`, `observed`, `history`, `redacted`. Sensitive keys match password/secret/token/api-key/credential case-insensitively or the explicit sensitive list.
+`Compare(in Input) Report` 返回 `schemaVersion:1`、`drift:boolean` 以及排序后的 `changes`。每一行包含 `key`、`kind`、`expected`、`observed`、`history` 和 `redacted`。敏感键按不区分大小写的方式匹配 password/secret/token/api-key/credential 或显式的 sensitive 列表。
 
-Reject malformed input before producing a partial artifact. The tests include held-out records separate from the demonstration fixture.
+在生成部分交付物之前先拒绝格式错误的输入。测试包含独立于演示夹具之外的保留记录。
 
-## Run your work
+## 运行你的实现
 
 ```bash
 python3 scripts/project_test.py configuration-drift-explainer --init /tmp/configuration-drift-explainer-work
 python3 scripts/project_test.py configuration-drift-explainer --stage 3 --path /tmp/configuration-drift-explainer-work --strict
 ```
 
-Initialization copies cumulative scaffolding without replacing your work. Implement the TODO functions in the first-stage starter; later-stage starter notes describe the new behavior. Tests import the learner workspace. Run the command in the README against your own input after passing the stage.
+初始化会复制累计脚手架而不会覆盖你的已有改动。请在第 1 阶段起始代码中实现 TODO 函数；后续阶段的起始说明会描述新增行为。测试会导入学习者工作区。通过本阶段测试后，请针对你自己的输入运行 README 中的命令。
 
-## Inspect and extend
+## 检查与扩展
 
-Add an explicit allowlist for a CI consumer that only considers selected drift rows blocking.
+为持续集成使用方添加一份显式允许列表（allowlist），使其仅将选定的漂移行视为阻塞项。
 
-[Go standard library](https://pkg.go.dev/std) and [Node standard library](https://nodejs.org/api/). All fixtures and implementations are original.
+[Go 标准库](https://pkg.go.dev/std)与 [Node 标准库](https://nodejs.org/api/)。所有测试夹具与实现均为原创。

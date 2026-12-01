@@ -1,3 +1,3 @@
-# Check each record without coercion
+# 在不做隐式转换的前提下检查每条记录
 
-Implement the stage-2 function in the main.py created at initialization. Preserve earlier behavior.
+在初始化创建的 main.py 中实现第 2 阶段函数。保持先前行为不变。

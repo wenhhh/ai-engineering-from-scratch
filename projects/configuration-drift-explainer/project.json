@@ -1,8 +1,8 @@
 {
   "id": "configuration-drift-explainer",
-  "title": "Configuration Drift Explainer",
-  "tagline": "Explain why two environments resolve the same setting differently.",
-  "summary": "Help a developer compare declared defaults, environment overrides and observed JSON configuration. Preserve precedence and redaction rules, expose shadowed values, and attach every explanation to its source file or variable name. Export a drift report that an assistant can consume without receiving secret values.",
+  "title": "配置漂移解释器（Configuration Drift Explainer）",
+  "tagline": "解释为什么两个环境对同一配置项会解析出不同的结果。",
+  "summary": "帮助开发者对比声明的默认值、环境覆盖项和观测到的 JSON 配置。保留优先级与脱敏规则，暴露被遮蔽的值，并将每条解释关联到其源文件或变量名。导出可供助手消费而不泄露密钥值的漂移报告。",
   "level": 2,
   "source": "core",
   "status": "ready",
@@ -14,7 +14,7 @@
     "name": "AI Engineering from Scratch",
     "github": "rohitg00"
   },
-  "youWillBuild": "Redacted configuration diff and precedence evidence JSON",
+  "youWillBuild": "已脱敏的配置差异与优先级凭据 JSON",
   "prerequisiteProjects": [
     "json-schema-output-guard"
   ],
@@ -29,60 +29,60 @@
   "stages": [
     {
       "id": "01-load-layers",
-      "title": "Load named configuration layers",
-      "summary": "Reject ambiguous configuration before comparing environments.",
+      "title": "加载具名配置层",
+      "summary": "在对比环境之前先拒绝存在歧义的配置。",
       "hours": 2,
       "language": "go",
       "difficulty": "starter",
       "concepts": [
-        "bounded JSON",
-        "scalar values",
-        "source identity"
+        "有界 JSON",
+        "标量值",
+        "来源标识"
       ],
       "timeout": 120,
       "figure": "pj-configuration-drift-explainer-1"
     },
     {
       "id": "02-resolve-provenance",
-      "title": "Resolve precedence with provenance",
-      "summary": "Keep every shadowed setting while choosing the last declared value.",
+      "title": "解析优先级并保留来源历史",
+      "summary": "在选用最后声明的值的同时保留所有被遮蔽的设置。",
       "hours": 2,
       "language": "go",
       "difficulty": "core",
       "concepts": [
-        "last-write precedence",
-        "history",
-        "determinism"
+        "后写优先",
+        "覆盖历史",
+        "确定性"
       ],
       "timeout": 120,
       "figure": "pj-configuration-drift-explainer-2"
     },
     {
       "id": "03-compare-effective-values",
-      "title": "Compare effective values",
-      "summary": "Distinguish equal, changed, missing and unexpected keys.",
+      "title": "对比生效配置值",
+      "summary": "区分相同、变更、缺失与意外出现的键。",
       "hours": 2,
       "language": "go",
       "difficulty": "core",
       "concepts": [
-        "presence",
-        "redaction",
-        "stable ordering"
+        "存在性检查",
+        "脱敏处理",
+        "稳定排序"
       ],
       "timeout": 120,
       "figure": "pj-configuration-drift-explainer-3"
     },
     {
       "id": "04-export-ci-evidence",
-      "title": "Export redacted CI evidence",
-      "summary": "Produce a report an assistant can consume without receiving secret values.",
+      "title": "导出已脱敏的持续集成凭据",
+      "summary": "生成可供助手消费而不接收密钥值的报告。",
       "hours": 2,
       "language": "go",
       "difficulty": "core",
       "concepts": [
-        "JSON artifact",
-        "CI exit status",
-        "consumer contract"
+        "JSON 交付物",
+        "CI 退出码",
+        "使用方契约"
       ],
       "timeout": 120,
       "figure": "pj-configuration-drift-explainer-4"
@@ -92,14 +92,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by every reference stage passing."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "保留上游录制的起始代码失败及随后每个参考阶段通过的原始过程。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect actual output",
-      "caption": "Recorded local command output. See the README for input and scope."
+      "title": "检查实际输出（上游原始录屏）",
+      "caption": "保留上游本地命令输出的原始录屏。输入与范围说明见 README。"
     }
   ]
 }

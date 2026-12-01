@@ -1,61 +1,61 @@
-# Load an SVG and validate declared nodes and edges
+# 加载 SVG 并校验声明的节点与边
 
 **Type:** Build
 **Language:** TypeScript
 **Stage:** 1 of 4
-**Time:** ~2 hours
-**Prerequisites:** Basic TypeScript, JSON objects, arrays and running Node 22.18 or newer. Complete the preceding stages first.
+**Time:** ~2 小时
+**Prerequisites:** 掌握基础 TypeScript、JSON 对象、数组，并运行 Node 22.18 或更高版本。请先完成前置阶段。
 
-## What you build
+## 构建目标
 
-Verify that every authored explanation points to a real SVG element.
+验证每条编写的解释文案都指向一个真实存在的 SVG 元素。
 
-## Public contract
+## 公开契约
 
 ```typescript
 loadDiagram(svg: string, value: unknown): {svg:string;graph:Graph}
 ```
 
-Graph nodes are `{id,label,explanation}`; edges are `{from,to,label}`. IDs are unique and must exist in SVG. SVG is at most 500000 characters and uses a tested structural subset: svg,g,rect,circle,ellipse,line,polyline,polygon,path,text,tspan,title,desc. Quoted drawing/identity attributes only; scripts, links, foreignObject, events, style and url() paint sources are rejected. Preserve original safe SVG.
+图谱节点格式为 `{id,label,explanation}`；边格式为 `{from,to,label}`。ID 必须唯一且必须存在于 SVG 中。SVG 长度上限为 500000 字符，且仅使用经过测试的结构子集：svg、g、rect、circle、ellipse、line、polyline、polygon、path、text、tspan、title、desc。仅允许带引号的绘图/标识属性；脚本、链接、foreignObject、事件处理器、style 以及 url() 颜料来源均会被拒绝。保留原始的安全 SVG 内容。
 
-The initial workspace contains public types, function stubs, the CLI, and original input fixtures. Change `main.ts`; the CLI is already supplied. Stages accumulate without replacing your earlier implementation. Tests import the learner workspace selected by `PROJECT_WORKSPACE`.
+初始工作区包含公开类型、函数桩、CLI 和原创输入夹具。请修改 `main.ts`；CLI 已随附提供。各阶段逐步累加，不会替换你此前的实现。测试会导入由 `PROJECT_WORKSPACE` 指定的学习者工作区。
 
-## Worked example
+## 推演示例
 
-SVG `<rect id="check"/>` can be referenced by graph node check. A node named inspect with no matching SVG id must fail before any walkthrough is built.
+SVG `<rect id="check"/>` 可被图谱节点 check 引用。如果一个名为 inspect 的节点没有匹配的 SVG id，则必须在构建任何导览前报错失败。
 
 ```figure
 pj-diagram-reading-companion-1
 ```
 
-Change the figure controls, predict the intermediate values, and compare the calculation with your implementation. The figure explains the mechanism; the grader runs the real functions.
+调整交互图控件，预测中间值，并将计算结果与你的实现进行对照。交互图用于解释机制；评分器会运行真实函数。
 
-## Implement and verify
+## 实现与验证
 
 ```bash
 python3 scripts/project_test.py diagram-reading-companion --init my-diagram-reading-companion
 python3 scripts/project_test.py diagram-reading-companion --stage 1 --path my-diagram-reading-companion --strict
 ```
 
-Initialize once. The fresh first stage intentionally fails with a named not-implemented error. Preserve the signatures and reject malformed inputs with useful errors. Keep inputs unchanged. Each stage includes separate held-out inputs; passing the demonstration alone is insufficient.
+仅需初始化一次。全新的第 1 阶段会有意以具名的未实现错误失败。请保留函数签名，并对格式错误的输入给出有意义的错误拒绝。保持输入文件不变。每个阶段都包含独立的保留输入；仅通过演示示例是不够的。
 
-## Failure cases and hints
+## 失败案例与提示
 
-Require one balanced svg root. Reject unknown edge endpoints and duplicate directed pairs. This is a bounded authored-SVG format, not general SVG ingestion.
+要求存在一个配对平衡的 svg 根元素。拒绝未知的边端点和重复的有向边对。这是一种有界的手写 SVG 格式，而不是通用 SVG 解析器。
 
-## Use your result
+## 使用你的成果
 
-After stage four, pass a JSON file of your own through the same entry point:
+完成第 4 阶段后，将你自己的 JSON 文件传入同一入口点：
 
 ```bash
 cd my-diagram-reading-companion
 node cli.ts sample.json output
 ```
 
-A navigable HTML diagram walkthrough and a reviewed graph manifest. Open `output/report.html` and inspect the machine-readable companion files.
+你将得到一份可键盘导航的 HTML 图表导览页面与经审阅的图谱清单。打开 `output/report.html` 并检查机器可读的配套文件。
 
-## Extend it
+## 扩展练习
 
-Add an author-side validator that highlights missing metadata.
+添加一个作者侧校验器，用于高亮显示缺失的元数据。
 
-Scope: The graph relationships are explicitly authored; the tool does not infer meaning from SVG geometry or claim image understanding. Supported SVG is a safe, constrained drawing subset. Reading order is a reviewable candidate, not a proof of pedagogy.
+范围：图谱关系由作者显式编写；本工具不会从 SVG 几何形状推断语义，也不宣称具备图像理解能力。受支持的 SVG 是一个安全、受限的绘图子集。阅读顺序只是供审阅的候选项，而非教学法上的最优证明。

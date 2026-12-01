@@ -1,33 +1,33 @@
-# Apply migrations only to the disposable copy
+# 仅在一次性副本上应用迁移
 
-Stage 2 of 4. Run the supplied SQL on a disposable in-memory copy.
+第 2 阶段，共 4 阶段。在一次性的内存副本上运行提供的 SQL。
 
-## Build the mechanism
+## 构建运行机制
 
-ALTER TABLE attendees ADD COLUMN city TEXT changes the copy. Reading the original file afterward still returns its original schema and rows.
+执行 ALTER TABLE attendees ADD COLUMN city TEXT 只会改变副本。随后读取原文件，返回的依然是原始的模式与行数据。
 
 ```figure
 pj-database-migration-rehearsal-2
 ```
 
-Change the controls, predict the intermediate result, and compare it with the computed evidence. The visual explains this stage; grading executes your Python functions.
+调整控件，预测中间结果，并将其与计算得到的凭据对比。交互图用于解释本阶段机制；评分会执行你的 Python 函数。
 
-## Exact contract
+## 精确契约
 
-Implement rehearse(source,migration), retaining evidence even when a multi-statement script partially succeeds and then errors.
+实现 rehearse(source,migration)，即使多语句脚本部分成功随后报错，也要保留已发生的凭据。
 
-Read [API.md](../../../API.md), including return fields and failure behavior. The first starter supplies file I/O and HTML presentation; implement the domain functions in `main.py`. Keep earlier functions passing because later stages compose them.
+请阅读 [API.md](../../../API.md)，包括返回字段和失败行为。首个起始工作区提供了文件 I/O 和 HTML 展示；请在 `main.py` 中实现领域函数。保持早期函数通过测试，因为后续阶段会组合调用它们。
 
-## Verify it
+## 验证实现
 
 ```bash
 python3 scripts/project_test.py database-migration-rehearsal --stage 2 --path learning-artifacts/database-migration-rehearsal --strict
 ```
 
-The stage tests include held-out inputs independent of the demo, boundaries, malformed data and an adversarial case. Inspect the failing assertion before changing a rule.
+各阶段测试包含独立于演示之外的保留输入、边界情况、格式错误的数据以及一个对抗性用例。在修改规则前先检查失败的断言信息。
 
-## Failure boundary and extension
+## 失效边界与扩展
 
-ATTACH and dangerous PRAGMAs can undermine copy-only behavior. Deny them and extension/file functions. The policy is not an operating-system sandbox.
+ATTACH 和危险的 PRAGMA 会破坏“仅修改副本”的行为约束。必须拒绝它们以及扩展/文件函数。该策略并非操作系统级沙箱。
 
-After all four stages, run `python3 cli.py samples/input.json --output my-output` inside your learner workspace. Replace the sample path with your own JSON document, inspect the files and feed the exported artifact to the consumer described in the project README.
+完成全部四个阶段后，在你的学习者工作区中运行 `python3 cli.py samples/input.json --output my-output`。将示例路径替换为你自己的 JSON 文档，检查输出文件，并将导出的交付物提供给项目 README 中说明的下游使用方。

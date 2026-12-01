@@ -1,3 +1,3 @@
-`Resolve(layers []Layer) map[string]Effective`, where `Effective{Value any, History []Source}` and `Source{Layer string, Value any}`. Empty layers produce an empty map.
+`Resolve(layers []Layer) map[string]Effective`，其中 `Effective{Value any, History []Source}` 且 `Source{Layer string, Value any}`。空层列表会生成空映射。
 
-Keep every shadowed setting while choosing the last declared value.
+在选用最后声明的值的同时保留所有被遮蔽的设置。

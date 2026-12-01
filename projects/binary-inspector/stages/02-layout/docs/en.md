@@ -1,102 +1,102 @@
-# Sections, segments, permissions, and entropy
+# 节、段、权限与熵
 
-Stage 2 of 6. This stage uses the section header table from lesson [32](../../../../../phases/13-tools-and-protocols/32-program-anatomy-elf-from-scratch/docs/en.md) and the segment and section tables of the three formats from lesson [40](../../../../../phases/13-tools-and-protocols/40-linking-loading-and-stripped-binaries/docs/en.md).
+第 2 阶段，共 6 阶段。本阶段使用第 [32](../../../../../phases/13-tools-and-protocols/32-program-anatomy-elf-from-scratch/docs/en.md) 课的节头表，以及第 [40](../../../../../phases/13-tools-and-protocols/40-linking-loading-and-stripped-binaries/docs/en.md) 课中三种格式的段表与节表。
 
-## What you build
+## 本阶段构建内容
 
-You write five functions in the `layout` module:
+你需要在 `layout` 模块中编写五个函数：
 
-- `shannon_entropy(data)` returns bits per byte, rounded to 4 decimal places.
-- `sections(data)` lists every section with a permission string and the entropy of its bytes.
-- `segments(data)` lists ELF program headers and Mach-O segments.
-- `section_at_offset(section_list, offset)` and `section_at_address(section_list, address)` find the owner of a file offset or a virtual address. Stages 4, 5, and 6 use them.
+- `shannon_entropy(data)` 返回每字节比特数，四舍五入到 4 位小数。
+- `sections(data)` 列出每个节，并附带权限字符串及其字节的熵。
+- `segments(data)` 列出 ELF 程序头与 Mach-O 段。
+- `section_at_offset(section_list, offset)` 与 `section_at_address(section_list, address)` 查找文件偏移量或虚拟地址所属的节，供第 4、5 和 6 阶段使用。
 
-## Why it matters
+## 为什么重要
 
-Sections tell you what the link editor made. Segments tell you what the loader maps and with which permissions. A section that is writable and executable, or a data section with entropy near 8, is a fact a reviewer must see before a release. Entropy measures how evenly the byte values spread. The maximum is 8 bits per byte, when all 256 values occur equally often, and zero padding is 0. In the fixtures, the code sections measure from 5.5 to 5.9 and the string sections from 4.0 to 4.7. The padding between segments measures 0.0. Compressed or encrypted data comes close to 8.
+节（section）告诉你链接编辑器生成了什么，段（segment）告诉你加载器以何种权限映射了什么。一个同时具有可写和可执行权限的节，或者熵值接近 8 的数据节，都是审阅者在发布前必须看到的事实。熵衡量字节值分布的均匀程度：当全部 256 个值等概率出现时，最大值为每字节 8 比特；全零填充则为 0。在测试夹具中，代码节的熵在 5.5 到 5.9 之间，字符串节在 4.0 到 4.7 之间，段间填充为 0.0，而压缩或加密数据会接近 8。
 
-Each format stores permissions in a different place:
+每种格式将权限存储在不同的位置：
 
-| Format | Where | Bits |
+| 格式 | 位置 | 标志位 |
 |---|---|---|
-| ELF section | `sh_flags` | `SHF_WRITE 0x1`, `SHF_ALLOC 0x2`, `SHF_EXECINSTR 0x4` |
-| ELF segment | `p_flags` | `PF_X 0x1`, `PF_W 0x2`, `PF_R 0x4` |
-| COFF and PE section | `Characteristics` | `MEM_EXECUTE 0x20000000`, `MEM_READ 0x40000000`, `MEM_WRITE 0x80000000` |
-| Mach-O segment | `initprot`, `maxprot` | `VM_PROT_READ 1`, `VM_PROT_WRITE 2`, `VM_PROT_EXECUTE 4` |
+| ELF 节 | `sh_flags` | `SHF_WRITE 0x1`、`SHF_ALLOC 0x2`、`SHF_EXECINSTR 0x4` |
+| ELF 段 | `p_flags` | `PF_X 0x1`、`PF_W 0x2`、`PF_R 0x4` |
+| COFF 与 PE 节 | `Characteristics` | `MEM_EXECUTE 0x20000000`、`MEM_READ 0x40000000`、`MEM_WRITE 0x80000000` |
+| Mach-O 段 | `initprot`、`maxprot` | `VM_PROT_READ 1`、`VM_PROT_WRITE 2`、`VM_PROT_EXECUTE 4` |
 
-An ELF section without `SHF_ALLOC` is not loaded, so its string is `"---"`. A Mach-O section has no permission bits of its own. It takes `initprot` of the segment with the same name. In a Mach-O object the only segment has an empty name, so use the instruction attributes (`0x80000400`) for `"r-x"` and the table `MACHO_SEGMENT_PERMS` for the rest.
+不带 `SHF_ALLOC` 的 ELF 节不会被加载，因此其权限字符串为 `"---"`。Mach-O 节自身没有权限位，而是继承同名段的 `initprot`。在 Mach-O 目标文件中，唯一的段名称为空，此时使用指令属性（`0x80000400`）判定 `"r-x"`，其余节则使用 `MACHO_SEGMENT_PERMS` 表。
 
-## Work through one concrete case
+## 推演一个具体案例
 
-The ELF object for the tally program has 13 section headers of 64 bytes at `e_shoff` 1320. Entry 2 is `.text`. Its `sh_flags` is `0x6`, so `SHF_ALLOC` and `SHF_EXECINSTR` are set and `SHF_WRITE` is clear: `"r-x"`. Its `sh_offset` is 64 and `sh_size` is `0x13c` (316). Entry 5 is `.bss` with type `SHT_NOBITS` (8). Its size is 4, but it holds no bytes in the file. So `file_size` is 0 and its entropy is 0.0.
+tally 目标文件的 ELF 格式在 `e_shoff` 1320 处有 13 个 64 字节的节头。第 2 项是 `.text`。它的 `sh_flags` 为 `0x6`，表示设置了 `SHF_ALLOC` 和 `SHF_EXECINSTR`，清除了 `SHF_WRITE`，因此权限为 `"r-x"`。其 `sh_offset` 为 64，`sh_size` 为 `0x13c`（316）。第 5 项是 `.bss`，类型为 `SHT_NOBITS`（8）。它的大小为 4，但在文件中不占字节，因此 `file_size` 为 0，熵为 0.0。
 
-Now compute entropy for the 15-byte string `tally report v3`. Count each byte value:
+现在计算 15 字节字符串 `tally report v3` 的熵。统计每个字节值：
 
-| Byte | Count | p | p log2(1/p) |
+| 字节 | 计数 | p | p log2(1/p) |
 |---|---|---|---|
-| `t`, `l`, `r`, space | 2 each | 2/15 | 0.3876 each |
-| `a`, `y`, `e`, `p`, `o`, `v`, `3` | 1 each | 1/15 | 0.2605 each |
+| `t`、`l`、`r`、空格 | 各 2 次 | 2/15 | 各 0.3876 |
+| `a`、`y`、`e`、`p`、`o`、`v`、`3` | 各 1 次 | 1/15 | 各 0.2605 |
 
-The sum is 4 × 0.3876 + 7 × 0.2605 = 3.3736 bits per byte. The bytes `aabb` give exactly 1.0, and the 256 values 0 to 255 once each give exactly 8.0.
+总和为 4 × 0.3876 + 7 × 0.2605 = 3.3736 比特/字节。字节串 `aabb` 的熵恰好为 1.0，而 0 到 255 共 256 个值各出现一次时熵恰好为 8.0。
 
-On the arm64 executable, `__TEXT,__text` is 768 bytes with entropy 5.8595, `__TEXT,__cstring` is 4.6413, and `__DATA,__common` is zerofill with `file_size` 0. The `__PAGEZERO` segment maps 4 GiB with no file bytes and permission `"---"`.
+在 arm64 可执行文件中，`__TEXT,__text` 为 768 字节、熵为 5.8595，`__TEXT,__cstring` 的熵为 4.6413，`__DATA,__common` 为零填充且 `file_size` 为 0。`__PAGEZERO` 段映射 4 GiB，不占文件字节，权限为 `"---"`。
 
 ```figure
 pj-binary-inspector-2
 ```
 
-Move the sliders to set how many distinct byte values a region holds and how often the most common one appears. The lab computes the entropy and the permission string from the flag bits you select.
+拖动滑块设置某个区域包含多少种不同字节值，以及最常见字节出现的频率。实验会根据你选择的标志位计算熵和权限字符串。
 
-## Implement the contract
+## 实现契约
 
-`shannon_entropy(data: bytes) -> float`: return 0.0 for empty input. Otherwise H = sum over byte values of p × log2(1/p), with p = count / length, rounded with `round(value, 4)`.
+`shannon_entropy(data: bytes) -> float`：输入为空时返回 0.0。否则 H = 对所有字节值求 p × log2(1/p) 之和，其中 p = count / length，并用 `round(value, 4)` 四舍五入。
 
-`sections(data: bytes) -> list[dict]`, one dictionary per section with exactly these keys:
+`sections(data: bytes) -> list[dict]`，每个节对应一个字典，且严格包含以下键：
 
-| Key | ELF | COFF object | PE image | Mach-O |
+| 键 | ELF | COFF 目标文件 | PE 映像 | Mach-O |
 |---|---|---|---|---|
-| `index` | header index (skip index 0) | 1-based | 1-based | 1-based across all segments |
-| `name` | from `.shstrtab` | 8-byte name, or `/n` into the string table | same | `sectname` |
+| `index` | 节头索引（跳过索引 0） | 从 1 开始 | 从 1 开始 | 跨所有段从 1 开始 |
+| `name` | 来自 `.shstrtab` | 8 字节名称，或 `/n` 指向字符串表 | 同左 | `sectname` |
 | `segment` | `None` | `None` | `None` | `segname` |
-| `type` | `ELF_SECTION_TYPES` name | `"code"`, `"initialized"`, `"uninitialized"`, `"other"` | same | `MACHO_SECTION_TYPES` name |
+| `type` | `ELF_SECTION_TYPES` 名称 | `"code"`、`"initialized"`、`"uninitialized"`、`"other"` | 同左 | `MACHO_SECTION_TYPES` 名称 |
 | `addr` | `sh_addr` | 0 | `ImageBase + VirtualAddress` | `addr` |
-| `offset` | `sh_offset` | `PointerToRawData`, or 0 with no file bytes | same | `offset`, or 0 for zerofill |
+| `offset` | `sh_offset` | `PointerToRawData`，无文件字节时为 0 | 同左 | `offset`，零填充节为 0 |
 | `size` | `sh_size` | `SizeOfRawData` | `VirtualSize` | `size` |
-| `file_size` | 0 for `NOBITS`, else `sh_size` | 0 for uninitialized data | `min(SizeOfRawData, VirtualSize)` | 0 for zerofill types |
-| `perms` | from `sh_flags` | from `Characteristics` | same | from the segment |
-| `code` | `SHF_EXECINSTR` | `CNT_CODE 0x20` or `MEM_EXECUTE` | same | instruction attributes |
-| `entropy` | of `data[offset:offset + file_size]` | same | same | same |
+| `file_size` | `NOBITS` 为 0，否则为 `sh_size` | 未初始化数据为 0 | `min(SizeOfRawData, VirtualSize)` | 零填充类型为 0 |
+| `perms` | 来自 `sh_flags` | 来自 `Characteristics` | 同左 | 来自所属段 |
+| `code` | `SHF_EXECINSTR` | `CNT_CODE 0x20` 或 `MEM_EXECUTE` | 同左 | 指令属性 |
+| `entropy` | 对 `data[offset:offset + file_size]` 计算 | 同左 | 同左 | 同左 |
 
-Raise `FormatError` when the file bytes of a section run past the end of the file. Also raise when a Mach-O `LC_SEGMENT_64` is too small for its `nsects` entries of 80 bytes.
+当节的文件字节越出文件末尾时抛出 `FormatError`。当 Mach-O 的 `LC_SEGMENT_64` 空间不足以容纳其 `nsects` 个 80 字节条目时，也抛出错误。
 
-`segments(data: bytes) -> list[dict]` returns `{"name", "addr", "size", "offset", "file_size", "perms", "max_perms", "entropy"}`. ELF names come from `ELF_SEGMENT_TYPES` and `max_perms` is `None`. Mach-O uses `segname`, `vmsize`, `initprot`, and `maxprot`. Relocatable ELF, COFF objects, and PE images return `[]`, because a PE image maps each section directly.
+`segments(data: bytes) -> list[dict]` 返回 `{"name", "addr", "size", "offset", "file_size", "perms", "max_perms", "entropy"}`。ELF 名称来自 `ELF_SEGMENT_TYPES` 且 `max_perms` 为 `None`。Mach-O 使用 `segname`、`vmsize`、`initprot` 和 `maxprot`。可重定位 ELF、COFF 目标文件和 PE 映像返回 `[]`，因为 PE 映像直接映射各个节。
 
-`section_at_offset(section_list, offset)` returns the section with the smallest `file_size` whose file range holds the offset, or `None`. `section_at_address(section_list, address)` returns the first section whose `[addr, addr + size)` holds the address, or `None`.
+`section_at_offset(section_list, offset)` 返回文件范围包含该偏移量且 `file_size` 最小的节，若无则返回 `None`。`section_at_address(section_list, address)` 返回 `[addr, addr + size)` 包含该地址的第一个节，若无则返回 `None`。
 
-## Verify and inspect
+## 验证并检查
 
 ```bash
 python3 scripts/project_test.py binary-inspector --stage 2 --path learning-artifacts/binary-inspector --strict
 ```
 
-The tests compare names, sizes, and offsets with `llvm-objdump -h` and `otool -l` output for the same files, and check the entropy values above.
+测试会将名称、大小与偏移量同相同文件的 `llvm-objdump -h` 和 `otool -l` 输出对比，并检查上述熵值。
 
-## Investigate the failure boundary
+## 探查失效边界
 
-- Set the `sh_offset` of `.text` near the end of the file. `sections` must raise before it computes entropy over a short slice.
-- Raise `nsects` of the Mach-O `__PAGEZERO` command to 40. The command is 72 bytes, so the section entries would overlap the next command.
-- Compare `.bss` and `__common`. A tool that reads `size` bytes for a zero-fill section reports entropy for bytes that belong to another region.
-- Look at `__DATA_CONST`. Its `initprot` is `"rw-"` in the file. The `SG_READ_ONLY` flag tells dyld to make it read-only after it applies the fixups of stage 4.
+- 将 `.text` 的 `sh_offset` 设为接近文件末尾的值。`sections` 必须在对截断切片计算熵之前抛出错误。
+- 将 Mach-O `__PAGEZERO` 命令的 `nsects` 增大到 40。该命令本身只有 72 字节，因此节条目会与下一条命令重叠。
+- 对比 `.bss` 与 `__common`。若工具对零填充节按 `size` 读取字节，就会算出属于其他区域的字节熵。
+- 观察 `__DATA_CONST`。它在文件中的 `initprot` 为 `"rw-"`。`SG_READ_ONLY` 标志告诉 dyld 在应用第 4 阶段的修正后将其设为只读。
 
-## Extensions
+## 扩展练习
 
-- Flag every region that is both writable and executable.
-- Add a sliding-window entropy profile of 256 bytes for the code section.
-- Read the ELF `GNU_RELRO` program header and report which sections it covers.
+- 标记所有同时具备可写和可执行权限的区域。
+- 为代码节添加长度为 256 字节的滑动窗口熵曲线。
+- 读取 ELF 的 `GNU_RELRO` 程序头，并报告它覆盖了哪些节。
 
-## References
+## 参考资料
 
-- [System V gABI, sections](https://www.sco.com/developers/gabi/latest/ch4.sheader.html) and [program header](https://www.sco.com/developers/gabi/latest/ch5.pheader.html)
-- [Microsoft PE Format, section flags](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#section-flags)
+- [System V gABI，节](https://www.sco.com/developers/gabi/latest/ch4.sheader.html)与[程序头](https://www.sco.com/developers/gabi/latest/ch5.pheader.html)
+- [Microsoft PE 格式，节标志](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#section-flags)
 - [Apple mach-o/loader.h](https://github.com/apple-oss-distributions/xnu/blob/main/EXTERNAL_HEADERS/mach-o/loader.h)
 - [Shannon, "A Mathematical Theory of Communication", 1948](https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf)

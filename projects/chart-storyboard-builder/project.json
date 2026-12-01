@@ -1,28 +1,28 @@
 {
   "id": "chart-storyboard-builder",
-  "title": "Chart Storyboard Builder",
+  "title": "图表故事板生成器（Chart Storyboard Builder）",
   "level": 2,
   "languages": [
     "Python"
   ],
   "source": "core",
-  "tagline": "Turn a table into a visual explanation people can inspect.",
-  "summary": "Help a community organizer explain a small dataset by selecting explicit aggregations and chart forms from column roles. Tie each annotation to the plotted values, expose missing data and axis choices, and export an SVG chart sequence with HTML and machine-readable chart specifications.",
+  "tagline": "将一张表格转化为人们可检查的可视化解释。",
+  "summary": "帮助社区组织者根据列角色明确选择聚合方式和图表形式，从而解释小型数据集。将每条批注直接锚定到绘制的数值上，暴露缺失数据和坐标轴选择，并导出包含 HTML 与机器可读图表规范的 SVG 图表序列。",
   "prerequisiteProjects": [
     "csv-sql-question-workbench"
   ],
   "status": "ready",
   "hours": 8,
   "prerequisites": [
-    "Python 3.10+; lists, dictionaries and functions"
+    "Python 3.10+；列表、字典和函数"
   ],
   "skills": [
-    "Profile columns and declare their roles and units",
-    "Compute aggregates and choose a chart grammar",
-    "Attach annotations to the actual plotted values",
-    "Export an accessible visual storyboard and data receipt"
+    "剖析列并声明其角色与单位",
+    "计算聚合结果并选择图表语法",
+    "将批注附加到实际绘制的数值上",
+    "导出无障碍可视化故事板与数据凭据"
   ],
-  "youWillBuild": "SVG charts, a standalone HTML storyboard and chart-specs.json",
+  "youWillBuild": "SVG 图表、独立 HTML 故事板与 chart-specs.json",
   "author": {
     "name": "AI Engineering from Scratch",
     "github": "rohitg00"
@@ -42,53 +42,53 @@
   "stages": [
     {
       "id": "01-roles",
-      "title": "Profile columns and declare their roles and units",
-      "summary": "Declare column meanings and keep blanks separate from zero.",
+      "title": "剖析列并声明其角色与单位",
+      "summary": "声明列含义，并将空白值与零区分开。",
       "hours": 2,
       "language": "python",
       "difficulty": "starter",
       "concepts": [
-        "column roles",
-        "finite numbers"
+        "列角色",
+        "有限数值"
       ],
       "figure": "pj-chart-storyboard-builder-1"
     },
     {
       "id": "02-aggregate",
-      "title": "Compute aggregates and choose a chart grammar",
-      "summary": "Compute the plotted data and expose missing periods.",
+      "title": "计算聚合结果并选择图表语法",
+      "summary": "计算绘制数据并暴露缺失的时间段。",
       "hours": 2,
       "language": "python",
       "difficulty": "core",
       "concepts": [
-        "aggregation",
-        "chart grammar"
+        "数据聚合",
+        "图表语法"
       ],
       "figure": "pj-chart-storyboard-builder-2"
     },
     {
       "id": "03-annotations",
-      "title": "Attach annotations to the actual plotted values",
-      "summary": "Anchor every annotation to a computed point.",
+      "title": "将批注附加到实际绘制的数值上",
+      "summary": "将每条批注锚定到某个计算得出的数据点。",
       "hours": 2,
       "language": "python",
       "difficulty": "core",
       "concepts": [
-        "grounded annotations",
-        "provenance"
+        "有据批注",
+        "数据溯源"
       ],
       "figure": "pj-chart-storyboard-builder-3"
     },
     {
       "id": "04-publish",
-      "title": "Export an accessible visual storyboard and data receipt",
-      "summary": "Produce portable SVG charts and machine-readable receipts.",
+      "title": "导出无障碍可视化故事板与数据凭据",
+      "summary": "生成可移植的 SVG 图表与机器可读凭据。",
       "hours": 2,
       "language": "python",
       "difficulty": "core",
       "concepts": [
         "SVG",
-        "accessible charts"
+        "无障碍图表"
       ],
       "figure": "pj-chart-storyboard-builder-4"
     }
@@ -97,14 +97,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by every reference stage passing."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "保留上游录制的起始代码失败及随后每个参考阶段通过的原始过程。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect actual output",
-      "caption": "Recorded interaction with the generated local interface. Run the documented command to inspect your own output."
+      "title": "检查实际输出（上游原始录屏）",
+      "caption": "保留上游与生成本地界面交互的原始录屏。运行文档中的命令即可检查你自己的输出。"
     }
   ]
 }

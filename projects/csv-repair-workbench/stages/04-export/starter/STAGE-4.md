@@ -1,1 +1,1 @@
-Continue editing main.py. Stage 4: Export a reusable repair recipe and cleaned table. See the stage lesson and API.md.
+继续编辑 main.py。第 4 阶段：导出可复用的修复配方与清洗后表格。参见本阶段课程文档与 API.md。

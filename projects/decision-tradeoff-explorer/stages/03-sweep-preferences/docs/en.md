@@ -1,42 +1,42 @@
-# Explore sensitivity and dominance
+# 探索敏感性与支配关系
 
-> Find when a preference change reverses the ranking.
+> 找出偏好变化在何时会导致排序反转。
 
 **Type:** Build
 **Languages:** TypeScript
 **Stage:** 3 of 4
-**Prerequisites:** Basic functions, collections, JSON and the previous stages when applicable.
-**Time:** ~2 hours
+**Prerequisites:** 掌握基础函数、集合、JSON，以及适用的前置阶段。
+**Time:** ~2 小时
 
-## What you build
+## 构建目标
 
-Sweep one weight from zero to one. Distribute the remaining weight proportionally across the other baseline weights. An eligible option is dominated if another is no worse on every normalized criterion and strictly better on at least one. Dominance is independent of the active preference weights.
+将某一项权重从 0 扫描到 1，并将剩余权重按比例分配给其他基准权重。如果存在另一个合格方案在每项归一化标准上都不劣于当前方案，且至少在一项上严格更优，则当前方案被支配（dominated）。支配关系独立于当前生效的偏好权重。
 
-## Worked example
+## 推演示例
 
-At accessibility weight .5, pods wins .68 versus .67. At .6, open gallery wins. The archive stays ineligible across the sweep because missing evidence cannot be repaired by changing preferences.
+无障碍性权重为 .5 时，展示舱以 .68 胜过 .67。权重为 .6 时，开放式展厅胜出。档案馆布局在整个扫描过程中始终不具备入选资格，因为缺失佐证无法靠调整偏好来弥补。
 
 ```figure
 pj-decision-tradeoff-explorer-3
 ```
 
-## Implement the contract
+## 实现契约
 
-`dominated(data):string[]`; `sensitivity(data,id,steps=10)` returns steps+1 `{weight,weights,winner,scores}` records. Require 1..100 integer steps and another positive baseline criterion weight.
+`dominated(data):string[]`；`sensitivity(data,id,steps=10)` 返回 steps+1 条 `{weight,weights,winner,scores}` 记录。要求步数为 1..100 的整数，且存在另一项正的基准标准权重。
 
-Reject malformed input before producing a partial artifact. The tests include held-out records separate from the demonstration fixture.
+在生成部分交付物之前先拒绝格式错误的输入。测试包含独立于演示夹具之外的保留记录。
 
-## Run your work
+## 运行你的实现
 
 ```bash
 python3 scripts/project_test.py decision-tradeoff-explorer --init /tmp/decision-tradeoff-explorer-work
 python3 scripts/project_test.py decision-tradeoff-explorer --stage 3 --path /tmp/decision-tradeoff-explorer-work --strict
 ```
 
-Initialization copies cumulative scaffolding without replacing your work. Implement the TODO functions in the first-stage starter; later-stage starter notes describe the new behavior. Tests import the learner workspace. Run the command in the README against your own input after passing the stage.
+初始化会复制累计脚手架而不会覆盖你的已有改动。请在第 1 阶段起始代码中实现 TODO 函数；后续阶段的起始说明会描述新增行为。测试会导入学习者工作区。通过本阶段测试后，请针对你自己的输入运行 README 中的命令。
 
-## Inspect and extend
+## 检查与扩展
 
-Inspect the exact boundary with a finer sweep. The sampled crossover interval is not an analytic proof of a single crossing.
+使用更精细的步长扫描精确边界。采样得到的交叉区间不能作为仅存在单次交叉的解析证明。
 
-[Go standard library](https://pkg.go.dev/std) and [Node standard library](https://nodejs.org/api/). All fixtures and implementations are original.
+[Go 标准库](https://pkg.go.dev/std)与 [Node 标准库](https://nodejs.org/api/)。所有测试夹具与实现均为原创。

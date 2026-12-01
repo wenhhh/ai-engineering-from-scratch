@@ -1,61 +1,61 @@
-# Compute distances and explain nearby groups
+# 计算距离并解释邻近分组
 
 **Type:** Build
 **Language:** TypeScript
 **Stage:** 2 of 4
-**Time:** ~2 hours
-**Prerequisites:** Basic TypeScript, JSON objects, arrays and running Node 22.18 or newer. Complete the preceding stages first.
+**Time:** ~2 小时
+**Prerequisites:** 掌握基础 TypeScript、JSON 对象、数组，并运行 Node 22.18 或更高版本。请先完成前置阶段。
 
-## What you build
+## 构建目标
 
-Group nearby records using a reproducible distance rule and retained pairwise evidence.
+使用可复现的距离规则以及保留的成对距离凭据对邻近记录分组。
 
-## Public contract
+## 公开契约
 
 ```typescript
 distanceMeters(a,b): number; groupNearby(items:Observation[],radiusMeters:number):Groups
 ```
 
-Compute haversine distance on radius 6371008.8 m. Radius must be finite 0..1000000. Add an edge for every pair at distance <= radius. Connected components are transitive groups, including singleton records; first member becomes group id. Return `{radiusMeters,groups:[{id,members}],edges:[{from,to,meters}]}`.
+在地球半径 6371008.8 m 上计算半正矢（haversine）距离。半径必须为 0..1000000 范围内的有限值。为距离 <= radius 的每一对记录添加一条边。连通分量构成传递分组（包括单点记录）；第一个成员作为分组 id。返回 `{radiusMeters,groups:[{id,members}],edges:[{from,to,meters}]}`。
 
-The initial workspace contains public types, function stubs, the CLI, and original input fixtures. Change `main.ts`; the CLI is already supplied. Stages accumulate without replacing your earlier implementation. Tests import the learner workspace selected by `PROJECT_WORKSPACE`.
+初始工作区包含公开类型、函数桩、CLI 和原创输入夹具。请修改 `main.ts`；CLI 已随附提供。各阶段逐步累加，不会替换你此前的实现。测试会导入由 `PROJECT_WORKSPACE` 指定的学习者工作区。
 
-## Worked example
+## 推演示例
 
-At the equator, longitudes 0, 0.001 and 0.002 are roughly 111 m apart pairwise for adjacent records. A radius of 120 m yields edges a-b and b-c and one transitive group a,b,c.
+在赤道上，经度 0、0.001 和 0.002 的相邻记录彼此相距约 111 m。半径为 120 m 时会生成边 a-b 与 b-c，并合并为一个传递分组 a,b,c。
 
 ```figure
 pj-field-notes-map-builder-2
 ```
 
-Change the figure controls, predict the intermediate values, and compare the calculation with your implementation. The figure explains the mechanism; the grader runs the real functions.
+调整交互图控件，预测中间值，并将计算结果与你的实现进行对照。交互图用于解释机制；评分器会运行真实函数。
 
-## Implement and verify
+## 实现与验证
 
 ```bash
 python3 scripts/project_test.py field-notes-map-builder --init my-field-notes-map-builder
 python3 scripts/project_test.py field-notes-map-builder --stage 2 --path my-field-notes-map-builder --strict
 ```
 
-Initialize once. The fresh first stage intentionally fails with a named not-implemented error. Preserve the signatures and reject malformed inputs with useful errors. Keep inputs unchanged. Each stage includes separate held-out inputs; passing the demonstration alone is insufficient.
+仅需初始化一次。全新的第 1 阶段会有意以具名的未实现错误失败。请保留函数签名，并对格式错误的输入给出有意义的错误拒绝。保持输入文件不变。每个阶段都包含独立的保留输入；仅通过演示示例是不够的。
 
-## Failure cases and hints
+## 失败案例与提示
 
-A-B and B-C can share one group even when A-C exceeds the threshold. Handle dateline differences and identical points.
+即使 A-C 超出阈值，A-B 与 B-C 仍可能使它们处于同一分组。妥善处理跨越国际日期变更线的情况以及重合点。
 
-## Use your result
+## 使用你的成果
 
-After stage four, pass a JSON file of your own through the same entry point:
+完成第 4 阶段后，将你自己的 JSON 文件传入同一入口点：
 
 ```bash
 cd my-field-notes-map-builder
 node cli.ts sample.json output
 ```
 
-A GeoJSON FeatureCollection, a standalone HTML map and reviewed observation groups. Open `output/report.html` and inspect the machine-readable companion files.
+你将得到一份 GeoJSON FeatureCollection、独立 HTML 地图与经审阅的观测分组。打开 `output/report.html` 并检查机器可读的配套文件。
 
-## Extend it
+## 扩展练习
 
-Compare spherical and ellipsoidal distances for a declared precision requirement.
+针对声明的精度要求对比球面距离与椭球面距离。
 
-Scope: Distances use a spherical earth and connected components, appropriate for inspection rather than surveying. The map is a schematic plot with no network tiles. Photo evidence is linked, not downloaded. GeoJSON follows WGS84 longitude/latitude order (RFC 7946).
+范围：距离计算采用球面地球模型与连通分量，适用于数据检查而非精密测绘。地图是一张不含网络瓦片的示意图。照片佐证仅保留链接而不下载文件。GeoJSON 遵循 WGS84 经度在先、纬度在后的顺序（RFC 7946）。

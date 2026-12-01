@@ -1,1 +1,1 @@
-Continue editing main.py. Stage 4: Export an accessible visual storyboard and data receipt. See the stage lesson and API.md.
+继续编辑 main.py。第 4 阶段：导出无障碍可视化故事板与数据凭据。参见本阶段课程文档与 API.md。

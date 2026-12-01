@@ -1,76 +1,76 @@
-# Find all rows in a duplicate group
+# 找出重复分组中的所有行
 
-> Quarantine invalid records and fail ingestion on explicit dataset rules.
+> 基于显式数据集规则隔离无效记录并阻止不合格数据入库。
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** The previous project stages
-**Time:** ~120 minutes
+**Prerequisites:** 前置项目阶段
+**Time:** ~120 分钟
 
-## Learning Objectives
+## 学习目标
 
-- Implement the public function contract and reject unsupported input.
-- Predict the worked example before running the tool.
-- Explain the failure cases with stored evidence.
-- Reuse the output in the next pipeline stage.
+- 实现公开函数契约，并拒绝不受支持的输入。
+- 在运行工具之前先预测推演示例的结果。
+- 结合保存的凭据解释失败用例。
+- 在流水线的下一阶段复用本阶段输出。
 
-## What you build
+## 本阶段构建内容
 
-For each unique column, index valid typed values to one-based input row numbers. Emit {field,rows} only for groups containing at least two rows. Missing fields and values of the wrong type are left to row validation. Report every colliding member, including the first occurrence.
+对于每个唯一性列，将有效的类型化值索引到从 1 开始的输入行号。仅对包含至少两行的分组输出 {field,rows}。缺失字段和类型错误的值交由行校验处理。报告每一个碰撞成员，包括首次出现的行。
 
 ```text
 duplicate_rows(rows, contract) -> list[dict]
 ```
 
-## Work through one example
+## 推演一个示例
 
 ```python
 duplicate_rows([{'id': 'x'}, {'id': 'x'}], {'fields': {'id': {'type': 'string'}}, 'unique': ['id']})
 ```
 
-Expected value:
+预期值：
 
 ```text
 [{'field': 'id', 'rows': [1, 2]}]
 ```
 
-Keeping the first duplicate would make acceptance depend on input order. Group all rows first and decide afterward. Two numeric values 1 and 1.0 collide in a number column, while string values `a` and `A` remain distinct. The evidence stores row numbers without repeating values.
+仅保留第一个重复项会让接纳结果取决于输入顺序。先对所有行分组，之后再作决定。两个数值 1 和 1.0 在 number 列中会发生碰撞，而字符串值 `a` 与 `A` 仍保持区分。凭据只记录行号而不重复存储值。
 
-## Interactive Lab
+## 交互实验
 
 ```figure
 pj-dataset-contract-gate-3
 ```
 
-Change one input in the mechanism. Predict which intermediate value should change, then compare the calculated receipt. The diagram illustrates this stage's contract; the local grader tests your actual Python code.
+修改机制中的某一项输入。预测哪个中间值应当发生变化，然后对比计算出的凭据。该图说明本阶段的契约；本地评分器会测试你的真实 Python 代码。
 
-## Build it
+## 构建实现
 
-Open the `main.py` in your learner workspace. Implement this stage's function with explicit data structures. Preserve the prior stage contracts. The CLI and HTML renderer were supplied at initialization; they do not replace the implementation you are writing. Stage tests import `PROJECT_WORKSPACE`, so editing an instructor file does not complete your version.
+打开你学习者工作区中的 `main.py`。用显式数据结构实现本阶段函数。保留此前各阶段的契约。CLI 和 HTML 渲染器在初始化时已随附提供；它们不会替代你正在编写的实现。阶段测试导入 `PROJECT_WORKSPACE`，因此修改讲师参考文件并不能完成你自己的版本。
 
-## Failure cases
+## 失败案例
 
-Do not attempt to hash invalid arrays or objects. Two missing optional values are not evidence of duplicate keys. The chosen rules are per-column, not composite uniqueness.
+不要尝试对无效的数组或对象计算哈希。两个缺失的可选值不能作为主键重复的证据。所选规则是按列独立的，而非复合唯一性。
 
-## Verify it
+## 验证实现
 
-From the repository root:
+从仓库根目录运行：
 
 ```bash
 python3 scripts/project_test.py dataset-contract-gate --stage 3 --path learning-artifacts/dataset-contract-gate --strict
 ```
 
-The grader is cumulative. Read the first failed assertion, reproduce it with the smallest input and fix the responsible function. It checks ordinary cases, boundary conditions, malformed values and independent fixtures. The instructor-only equivalent is `--stage 3 --solution --strict`.
+评分器是累计的。阅读第一条失败的断言，用最小输入复现它，并修复对应的函数。它会检查常规用例、边界条件、格式错误的值以及独立测试夹具。仅用于讲师校验的等价命令是 `--stage 3 --solution --strict`。
 
-## Use it and extend it
+## 使用与扩展
 
-After all four stages pass, use the supplied CLI with your own JSONL:
+全部四个阶段通过后，用你自己的 JSONL 运行随附的 CLI：
 
 ```bash
 cd learning-artifacts/dataset-contract-gate
 python3 cli.py samples/input.jsonl --contract samples/contract.json --output demo-output
 ```
 
-Write one additional held-out case that differs from the worked example. Explain why its result follows from the contract rather than matching a hardcoded sample.
+编写一个不同于推演示例的保留用例。说明其结果为什么遵循契约，而不是硬编码匹配某个样本。
 
-Keep unsupported behavior explicit. Extending the accepted input format requires new contract examples and tests before changing the implementation.
+保持对不支持行为的显式拒绝。扩展接受的输入格式前，需要先补充新的契约示例与测试，再修改实现。

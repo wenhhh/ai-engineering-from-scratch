@@ -1,1 +1,1 @@
-Continue editing main.py. Stage 3: Rank alternatives under an explicit time budget. See the stage lesson and API.md.
+继续编辑 main.py。第 3 阶段：在明确的时间预算下对备选方案排序。参见本阶段课程文档与 API.md。

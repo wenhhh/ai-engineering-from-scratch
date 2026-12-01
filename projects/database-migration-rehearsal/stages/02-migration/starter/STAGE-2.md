@@ -1,1 +1,1 @@
-Continue editing main.py. Stage 2: Apply migrations only to the disposable copy. See the stage lesson and API.md.
+继续编辑 main.py。第 2 阶段：仅在一次性副本上应用迁移。参见本阶段课程文档与 API.md。

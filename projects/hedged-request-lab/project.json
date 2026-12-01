@@ -1,8 +1,8 @@
 {
   "id": "hedged-request-lab",
-  "title": "Hedged Request Lab",
-  "tagline": "Measure the extra work required to escape a slow read request.",
-  "summary": "Help client developers evaluate delayed duplicate requests for safe reads. Send a second attempt only after a configurable delay, accept the first valid response, and record cancellation, late completion and duplicate service work separately. Export a bounded HTTP client and a latency-versus-work report from controlled local endpoints.",
+  "title": "对冲请求实验台（Hedged Request Lab）",
+  "tagline": "度量为了绕开慢速读请求而付出的额外工作量。",
+  "summary": "帮助客户端开发者评估针对安全读操作的延迟重复请求（对冲请求）。仅在可配置的延迟过后发送第二次尝试、采纳第一个有效响应，并将取消请求、迟到完成与服务端重复工作量分别记录。从可控本地端点导出有界 HTTP 客户端以及延迟与工作量对比报告。",
   "level": 4,
   "source": "core",
   "status": "ready",
@@ -14,7 +14,7 @@
     "name": "AI Engineering from Scratch",
     "github": "rohitg00"
   },
-  "youWillBuild": "Hedged-read client, controllable endpoint fixtures and latency/work comparison receipt",
+  "youWillBuild": "对冲读客户端、可控端点夹具以及延迟/工作量对比凭据",
   "prerequisiteProjects": [
     "llm-gateway-with-fallbacks",
     "agent-trace-debugger"
@@ -30,60 +30,60 @@
   "stages": [
     {
       "id": "01-measure-safe-reads",
-      "title": "Measure safe-read latency",
-      "summary": "Summarize observed samples without inventing a performance guarantee.",
+      "title": "测量安全读请求的延迟",
+      "summary": "汇总观测样本，而不凭空捏造性能保证。",
       "hours": 2,
       "language": "go",
       "difficulty": "starter",
       "concepts": [
-        "percentiles",
-        "safe reads",
-        "measurement"
+        "百分位数",
+        "安全读操作",
+        "延迟测量"
       ],
       "timeout": 120,
       "figure": "pj-hedged-request-lab-1"
     },
     {
       "id": "02-schedule-duplicate",
-      "title": "Schedule delayed duplicate attempts",
-      "summary": "Launch a second safe read only when the delay expires before a winner.",
+      "title": "调度延迟重复请求尝试",
+      "summary": "仅当在获胜者出现前延迟定时器到期时，才发起第二次安全读请求。",
       "hours": 2,
       "language": "go",
       "difficulty": "core",
       "concepts": [
-        "timers",
-        "overlap",
-        "deadline"
+        "定时器",
+        "请求重叠",
+        "截止时间"
       ],
       "timeout": 120,
       "figure": "pj-hedged-request-lab-2"
     },
     {
       "id": "03-validate-and-account",
-      "title": "Validate winners and account for late work",
-      "summary": "A fast error cannot win, and cancellation is an observation rather than a billing guarantee.",
+      "title": "校验获胜响应并统计迟到工作量",
+      "summary": "快速返回的错误不能胜出，且客户端取消只是一种观测信号，而非计费保证。",
       "hours": 2,
       "language": "go",
       "difficulty": "core",
       "concepts": [
-        "valid winner",
-        "late results",
-        "cancellation"
+        "有效获胜者",
+        "迟到结果",
+        "取消语义"
       ],
       "timeout": 120,
       "figure": "pj-hedged-request-lab-3"
     },
     {
       "id": "04-export-tradeoffs",
-      "title": "Export latency and duplicate-work tradeoffs",
-      "summary": "Report both faster responses and the extra requests that produced them.",
+      "title": "导出延迟与重复工作量权衡报告",
+      "summary": "同时报告更快的响应以及产生这些响应所付出的额外请求。",
       "hours": 2,
       "language": "go",
       "difficulty": "core",
       "concepts": [
-        "comparison receipt",
-        "service work",
-        "consumer"
+        "对比凭据",
+        "服务端工作量",
+        "使用方契约"
       ],
       "timeout": 120,
       "figure": "pj-hedged-request-lab-4"
@@ -93,14 +93,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by every reference stage passing."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "保留上游录制的起始代码失败及随后每个参考阶段通过的原始过程。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect actual output",
-      "caption": "Recorded local command output. See the README for input and scope."
+      "title": "检查实际输出（上游原始录屏）",
+      "caption": "保留上游本地命令输出的原始录屏。输入与范围说明见 README。"
     }
   ]
 }

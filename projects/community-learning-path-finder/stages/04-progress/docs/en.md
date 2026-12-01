@@ -1,33 +1,33 @@
-# Export an editable learning map and integration contract
+# 导出可编辑的学习地图与集成契约
 
-Stage 4 of 4. Export the learning map and validate completion receipts.
+第 4 阶段，共 4 阶段。导出学习地图并校验完成凭据。
 
-## Build the mechanism
+## 构建运行机制
 
-Marking basics complete reduces remaining minutes while preserving the original plan. Marking publishing complete without collection is rejected.
+将基础标为已完成会在保留原计划的同时减少剩余分钟数。在未完成采集的情况下将发布标为已完成会被拒绝。
 
 ```figure
 pj-community-learning-path-finder-4
 ```
 
-Change the controls, predict the intermediate result, and compare it with the computed evidence. The visual explains this stage; grading executes your Python functions.
+调整控件，预测中间结果，并将其与计算得到的凭据对比。交互图用于解释本阶段机制；评分会执行你的 Python 函数。
 
-## Exact contract
+## 精确契约
 
-Input JSON contains resources, goals, budget and optional completed IDs. Outputs learning-map.html, path.json, unmet-prerequisites.json. Edit the HTML progress JSON and download decisions.json, then rerun with --decisions decisions.json. A course platform imports path.json path entries in array order, retaining id, prerequisites, minutes and completed fields.
+输入 JSON 包含 resources、goals、budget 以及可选的 completed ID 列表。输出包括 learning-map.html、path.json 和 unmet-prerequisites.json。编辑 HTML 中的进度 JSON 并下载 decisions.json，然后使用 --decisions decisions.json 重新运行。课程平台按数组顺序导入 path.json 中的 path 条目，并保留 id、prerequisites、minutes 与 completed 字段。
 
-Read [API.md](../../../API.md), including return fields and failure behavior. The first starter supplies file I/O and HTML presentation; implement the domain functions in `main.py`. Keep earlier functions passing because later stages compose them.
+请阅读 [API.md](../../../API.md)，包括返回字段和失败行为。首个起始工作区提供了文件 I/O 和 HTML 展示；请在 `main.py` 中实现领域函数。保持早期函数通过测试，因为后续阶段会组合调用它们。
 
-## Verify it
+## 验证实现
 
 ```bash
 python3 scripts/project_test.py community-learning-path-finder --stage 4 --path learning-artifacts/community-learning-path-finder --strict
 ```
 
-The stage tests include held-out inputs independent of the demo, boundaries, malformed data and an adversarial case. Inspect the failing assertion before changing a rule.
+各阶段测试包含独立于演示之外的保留输入、边界情况、格式错误的数据以及一个对抗性用例。在修改规则前先检查失败的断言信息。
 
-## Failure boundary and extension
+## 失效边界与扩展
 
-HTML edits represent self-reported progress. The importer validates dependency consistency and fingerprints, not learner identity or assessment success.
+HTML 中的编辑代表学习者自我申报的进度。导入器校验依赖一致性与指纹，不验证学习者身份或测评成绩。
 
-After all four stages, run `python3 cli.py samples/input.json --output my-output` inside your learner workspace. Replace the sample path with your own JSON document, inspect the files and feed the exported artifact to the consumer described in the project README.
+完成全部四个阶段后，在你的学习者工作区中运行 `python3 cli.py samples/input.json --output my-output`。将示例路径替换为你自己的 JSON 文档，检查输出文件，并将导出的交付物提供给项目 README 中说明的下游使用方。

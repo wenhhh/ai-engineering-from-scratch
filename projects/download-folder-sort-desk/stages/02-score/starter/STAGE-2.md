@@ -1,1 +1,1 @@
-Continue editing main.py. Stage 2: Score categories from visible file features. See the stage lesson and API.md.
+继续编辑 main.py。第 2 阶段：根据可见文件特征为分类评分。参见本阶段课程文档与 API.md。

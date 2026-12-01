@@ -1,21 +1,21 @@
-# API Tutorial Runner
+# API 教程运行器（API Tutorial Runner）
 
-Help a documentation author verify a sequence of HTTP examples. Parse explicit request blocks, substitute only declared variables from prior responses, and run against a local fixture or an opted-in test endpoint. Produce a source-linked report that exposes stale examples and lets an assistant propose a reviewed correction.
+帮助文档作者验证一系列 HTTP 示例。解析显式请求代码块，仅替换来自先前响应的已声明变量，并针对本地测试夹具或显式启用的测试端点运行。生成关联源码行号的报告，暴露过时示例，并允许助手提出经审阅的修改建议。
 
-You build replayable request manifest, JUnit results and annotated tutorial HTML.
+你将构建可重放的请求清单、JUnit 结果与带批注的教程 HTML。
 
-## Run the tool on your own input
+## 使用自己的输入运行工具
 
-Requires Node 22.18 or newer. No package install, API key, network account or provider is needed.
+需要 Node 22.18 或更高版本。不需要安装额外包、API 密钥、网络账号或模型服务商。
 
 ```bash
 cd projects/api-tutorial-runner/solution
 node cli.ts sample.json output
 ```
 
-`sample.json` is original project data. Copy it, edit the values, and pass the new filename to the same command. `node cli.ts --help` documents the arguments. Exports replayable requests.json, results.json, junit.xml, report.html and corrections.json. The sample deliberately demonstrates one stale field failure; the report command succeeds after writing evidence, while receipts record the failure.
+`sample.json` 是原创项目数据。复制它、修改其中的值，并将新文件名传入同一命令。`node cli.ts --help` 说明了可用参数。它会导出可重放的 requests.json、results.json、junit.xml、report.html 和 corrections.json。该样本有意演示了一处过时字段导致的失败；报告命令在写出凭据后会成功退出，而凭据中会记录该失败。
 
-## Build it yourself
+## 自己动手构建
 
 ```bash
 python3 scripts/project_test.py api-tutorial-runner --init my-api-tutorial-runner
@@ -23,28 +23,28 @@ python3 scripts/project_test.py api-tutorial-runner --stage 1 --path my-api-tuto
 python3 scripts/project_test.py api-tutorial-runner --all --path my-api-tutorial-runner --strict --report completion.json
 ```
 
-The first run fails until you implement the first stage. The initial starter supplies every public type, function signature, CLI wrapper and input fixture. Later stages add behavior in the same file.
+在你实现第 1 阶段之前，首次运行会失败。初始起始代码提供了全部公开类型、函数签名、CLI 包装器和输入夹具。后续阶段会在同一文件中累加行为。
 
-1. [Extract explicit requests from an authored tutorial](stages/01-extract-requests/docs/en.md)
-2. [Resolve typed variables across steps](stages/02-typed-variables/docs/en.md)
-3. [Run bounded requests against a test service](stages/03-bounded-http/docs/en.md)
-4. [Export source-linked failures and correction proposals](stages/04-source-linked-report/docs/en.md)
+1. [从编写好的教程中提取显式请求](stages/01-extract-requests/docs/en.md)
+2. [跨步骤解析带类型的变量](stages/02-typed-variables/docs/en.md)
+3. [针对测试服务运行有界请求](stages/03-bounded-http/docs/en.md)
+4. [导出关联源码的失败信息与修改建议](stages/04-source-linked-report/docs/en.md)
 
-## Contracts and integration
+## 契约与集成
 
 - `extractRequests(markdown:string):RequestStep[]`
 - `resolveValue(value:unknown,variables:Record<string,string|number|boolean>):unknown; captureVariables(body,declarations,previous?):Record<string,string|number|boolean>`
 - `runTutorial(steps:RequestStep[],baseURL:string,options?):Promise<Receipt[]>`
 - `exportResults(steps,receipts):{junit,html,corrections}; acceptedCorrections(receipts,value):{id,line,proposal}[]`
 
-Read the stage documentation for exact input and return shapes, worked intermediate values, failure behavior and held-out cases. Import these functions from `main.ts` to reuse the tool from another TypeScript program. The HTML runs locally and its review downloads can be passed back to the CLI when documented; it never submits data to a third-party service.
+阅读各阶段文档以了解精确的输入与返回结构、推演中间值、失败行为以及保留测试用例。从 `main.ts` 导入这些函数即可在其他 TypeScript 程序中复用该工具。HTML 在本地运行，其审阅下载文件可按文档传回 CLI；它绝不会向第三方服务提交数据。
 
-## Verification and scope
+## 验证与范围
 
 ```bash
 python3 scripts/project_test.py api-tutorial-runner --all --solution --strict
 ```
 
-The default fixture is an actual temporary loopback HTTP server serving authored JSON routes. It is a tutorial checker, not a production load tester. External test endpoints require the --allow-network flag. Responses are JSON; redirects, streaming protocols, credentials and full OpenAPI validation are outside this subset.
+默认测试夹具是一个实际的临时回环 HTTP 服务器，用于提供预设的 JSON 路由。它是教程检查器，而不是生产环境负载测试工具。访问外部测试端点需要 --allow-network 标志。响应格式为 JSON；重定向、流式协议、凭据认证与完整 OpenAPI 校验均超出本子集范围。
 
-The core implementation, fixtures and lesson prose are original. Local reference checks do not grant a learner certificate. Learner completion is self-reported evidence from the full grader, not external certification.
+核心实现、夹具和课程正文均为原创。本地参考实现检查不会发放学习者证书。学习者完成情况由完整评分器生成自我申报凭据，而非外部认证。

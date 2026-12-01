@@ -1,21 +1,21 @@
-# Field Notes Map Builder
+# 田野笔记地图生成器（Field Notes Map Builder）
 
-Help a community mapping group explore observations supplied as coordinates, notes and optional photos. Validate locations, group nearby records using an explicit distance rule, preserve original observations during review, and export GeoJSON with a standalone map and observation table.
+帮助社区测绘小组探索以坐标、笔记与可选照片形式提供的观测数据。校验位置信息、使用显式距离规则对邻近记录分组、在审阅期间保留原始观测记录，并导出 GeoJSON 以及独立地图和观测数据表。
 
-You build a GeoJSON FeatureCollection, a standalone HTML map and reviewed observation groups.
+你将构建一份 GeoJSON FeatureCollection、独立 HTML 地图与经审阅的观测分组。
 
-## Run the tool on your own input
+## 使用自己的输入运行工具
 
-Requires Node 22.18 or newer. No package install, API key, network account or provider is needed.
+需要 Node 22.18 或更高版本。不需要安装额外包、API 密钥、网络账号或模型服务商。
 
 ```bash
 cd projects/field-notes-map-builder/solution
 node cli.ts sample.json output
 ```
 
-`sample.json` is original project data. Copy it, edit the values, and pass the new filename to the same command. `node cli.ts --help` documents the arguments. The report is output/report.html. JSON files preserve the evidence used by the interface.
+`sample.json` 是原创项目数据。复制它、修改其中的值，并将新文件名传入同一命令。`node cli.ts --help` 说明了可用参数。报告文件为 output/report.html。JSON 文件保留界面所使用的全部凭据。
 
-## Build it yourself
+## 自己动手构建
 
 ```bash
 python3 scripts/project_test.py field-notes-map-builder --init my-field-notes-map-builder
@@ -23,28 +23,28 @@ python3 scripts/project_test.py field-notes-map-builder --stage 1 --path my-fiel
 python3 scripts/project_test.py field-notes-map-builder --all --path my-field-notes-map-builder --strict --report completion.json
 ```
 
-The first run fails until you implement the first stage. The initial starter supplies every public type, function signature, CLI wrapper and input fixture. Later stages add behavior in the same file.
+在你实现第 1 阶段之前，首次运行会失败。初始起始代码提供了全部公开类型、函数签名、CLI 包装器和输入夹具。后续阶段会在同一文件中累加行为。
 
-1. [Import coordinates, timestamps and evidence](stages/01-import-observations/docs/en.md)
-2. [Compute distances and explain nearby groups](stages/02-distance-groups/docs/en.md)
-3. [Review groups without merging observations](stages/03-review-groups/docs/en.md)
-4. [Export GeoJSON and a portable map report](stages/04-export-geojson/docs/en.md)
+1. [导入坐标、时间戳与佐证材料](stages/01-import-observations/docs/en.md)
+2. [计算距离并解释邻近分组](stages/02-distance-groups/docs/en.md)
+3. [在不合并观测记录的前提下审阅分组](stages/03-review-groups/docs/en.md)
+4. [导出 GeoJSON 与可移植的地图报告](stages/04-export-geojson/docs/en.md)
 
-## Contracts and integration
+## 契约与集成
 
 - `importObservations(value: unknown): Observation[]`
 - `distanceMeters(a,b): number; groupNearby(items:Observation[],radiusMeters:number):Groups`
 - `reviewGroups(groups:Groups,value?:unknown):{schemaVersion:1;groups;decisions}`
 - `exportGeoJSON(items:Observation[],review):{type:string;features:any[]}; renderMap(items,groups,review):string`
 
-Read the stage documentation for exact input and return shapes, worked intermediate values, failure behavior and held-out cases. Import these functions from `main.ts` to reuse the tool from another TypeScript program. The HTML runs locally and its review downloads can be passed back to the CLI when documented; it never submits data to a third-party service.
+阅读各阶段文档以了解精确的输入与返回结构、推演中间值、失败行为以及保留测试用例。从 `main.ts` 导入这些函数即可在其他 TypeScript 程序中复用该工具。HTML 在本地运行，其审阅下载文件可按文档传回 CLI；它绝不会向第三方服务提交数据。
 
-## Verification and scope
+## 验证与范围
 
 ```bash
 python3 scripts/project_test.py field-notes-map-builder --all --solution --strict
 ```
 
-Distances use a spherical earth and connected components, appropriate for inspection rather than surveying. The map is a schematic plot with no network tiles. Photo evidence is linked, not downloaded. GeoJSON follows WGS84 longitude/latitude order (RFC 7946).
+距离计算采用球面地球模型与连通分量，适用于数据检查而非精密测绘。地图是一张不含网络瓦片的示意图。照片佐证仅保留链接而不下载文件。GeoJSON 遵循 WGS84 经度在先、纬度在后的顺序（RFC 7946）。
 
-The core implementation, fixtures and lesson prose are original. Local reference checks do not grant a learner certificate. Learner completion is self-reported evidence from the full grader, not external certification.
+核心实现、夹具和课程正文均为原创。本地参考实现检查不会发放学习者证书。学习者完成情况由完整评分器生成自我申报凭据，而非外部认证。

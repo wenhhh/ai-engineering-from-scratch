@@ -1,42 +1,42 @@
-# Export the chosen scenario
+# 导出选定的决策场景
 
-> Make the board produce a reusable decision record.
+> 使决策看板能够生成可复用的决策记录。
 
 **Type:** Build
 **Languages:** TypeScript
 **Stage:** 4 of 4
-**Prerequisites:** Basic functions, collections, JSON and the previous stages when applicable.
-**Time:** ~2 hours
+**Prerequisites:** 掌握基础函数、集合、JSON，以及适用的前置阶段。
+**Time:** ~2 小时
 
-## What you build
+## 构建目标
 
-Export criteria.csv, decision-record.json and an interactive HTML board. Sliders recompute the scores. The user selects an eligible option and downloads the current weights, source notes and scored rows. Choosing the top-ranked option is a default, not a requirement.
+导出 criteria.csv、decision-record.json 以及交互式 HTML 看板。滑块会重新计算评分。用户选择一个符合条件的方案，并下载当前权重、来源说明和评分行。选择排名第一的方案只是默认行为，而非强制要求。
 
-## Worked example
+## 推演示例
 
-Increase accessibility until open gallery wins, select it and download. The JSON weights must match the visible slider values. Its chosen field may differ from winner when a user deliberately selects another eligible option.
+提高无障碍性权重直到开放式展厅胜出，选中它并下载记录。JSON 中的权重必须与可见滑块值一致。当用户有意选择另一个符合条件的方案时，其 chosen 字段可以与 winner 不同。
 
 ```figure
 pj-decision-tradeoff-explorer-4
 ```
 
-## Implement the contract
+## 实现契约
 
-`record(data,weights={},chosen?):object`; `csv(data):string`; `html(data):string`. Version-1 records retain criteria, options, weights, scores, chosen, winner, dominated and assumptions. HTML payloads escape closing script tags; CSV quotes cells and prefixes formula-leading text.
+`record(data,weights={},chosen?):object`；`csv(data):string`；`html(data):string`。第 1 版记录保留 criteria、options、weights、scores、chosen、winner、dominated 和 assumptions。HTML 载荷会转义闭合 script 标签；CSV 会为单元格加引号并为以公式前缀开头的文本添加前缀。
 
-Reject malformed input before producing a partial artifact. The tests include held-out records separate from the demonstration fixture.
+在生成部分交付物之前先拒绝格式错误的输入。测试包含独立于演示夹具之外的保留记录。
 
-## Run your work
+## 运行你的实现
 
 ```bash
 python3 scripts/project_test.py decision-tradeoff-explorer --init /tmp/decision-tradeoff-explorer-work
 python3 scripts/project_test.py decision-tradeoff-explorer --stage 4 --path /tmp/decision-tradeoff-explorer-work --strict
 ```
 
-Initialization copies cumulative scaffolding without replacing your work. Implement the TODO functions in the first-stage starter; later-stage starter notes describe the new behavior. Tests import the learner workspace. Run the command in the README against your own input after passing the stage.
+初始化会复制累计脚手架而不会覆盖你的已有改动。请在第 1 阶段起始代码中实现 TODO 函数；后续阶段的起始说明会描述新增行为。测试会导入学习者工作区。通过本阶段测试后，请针对你自己的输入运行 README 中的命令。
 
-## Inspect and extend
+## 检查与扩展
 
-Feed the downloaded record back into score using its options, criteria and weights, and compare every score before accepting it as review evidence.
+将下载的记录连同其 options、criteria 和 weights 传回 score 重新计算，并在将其作为审阅凭据采纳前核对每一项得分。
 
-[Go standard library](https://pkg.go.dev/std) and [Node standard library](https://nodejs.org/api/). All fixtures and implementations are original.
+[Go 标准库](https://pkg.go.dev/std)与 [Node 标准库](https://nodejs.org/api/)。所有测试夹具与实现均为原创。

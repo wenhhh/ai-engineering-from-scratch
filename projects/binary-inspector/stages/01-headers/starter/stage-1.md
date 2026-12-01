@@ -1,1 +1,1 @@
-Implement stage 1: Detect the format and parse the header. Keep later stubs in place; each stage fills one module.
+实现第 1 阶段：识别格式并解析文件头。保持后续阶段的桩实现不变；每个阶段填充一个模块。

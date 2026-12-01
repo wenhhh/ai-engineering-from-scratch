@@ -1,1 +1,1 @@
-Continue editing main.py. Stage 2: Generate candidate pairs and explain similarity. See the stage lesson and API.md.
+继续编辑 main.py。第 2 阶段：生成候选配对并解释相似度。参见本阶段课程文档与 API.md。

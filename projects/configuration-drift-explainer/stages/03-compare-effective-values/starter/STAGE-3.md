@@ -1,3 +1,3 @@
-`Compare(in Input) Report` returns `schemaVersion:1`, `drift:boolean`, and sorted `changes`. Each row has `key`, `kind`, `expected`, `observed`, `history`, `redacted`. Sensitive keys match password/secret/token/api-key/credential case-insensitively or the explicit sensitive list.
+`Compare(in Input) Report` 返回 `schemaVersion:1`、`drift:boolean` 以及排序后的 `changes`。每一行包含 `key`、`kind`、`expected`、`observed`、`history` 和 `redacted`。敏感键按不区分大小写的方式匹配 password/secret/token/api-key/credential 或显式的 sensitive 列表。
 
-Distinguish equal, changed, missing and unexpected keys.
+区分相同、变更、缺失与意外出现的键。

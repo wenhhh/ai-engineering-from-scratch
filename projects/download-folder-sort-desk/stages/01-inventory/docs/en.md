@@ -1,33 +1,33 @@
-# Inventory files and compute content identities
+# 盘点文件并计算内容标识
 
-Stage 1 of 4. Hash bytes and retain root-relative file identities.
+第 1 阶段，共 4 阶段。对字节计算哈希并保留相对于根目录的文件标识。
 
-## Build the mechanism
+## 构建运行机制
 
-handout.txt and duplicate.txt contain the same bytes. Their filenames differ while their SHA-256 values agree.
+handout.txt 与 duplicate.txt 包含相同的字节内容。它们的文件名不同，但 SHA-256 哈希值一致。
 
 ```figure
 pj-download-folder-sort-desk-1
 ```
 
-Change the controls, predict the intermediate result, and compare it with the computed evidence. The visual explains this stage; grading executes your Python functions.
+调整控件，预测中间结果，并将其与计算得到的凭据对比。交互图用于解释本阶段机制；评分会执行你的 Python 函数。
 
-## Exact contract
+## 精确契约
 
-Implement inventory(folder), streaming regular files and rejecting symlinks.
+实现 inventory(folder)，流式读取常规文件并拒绝符号链接。
 
-Read [API.md](../../../API.md), including return fields and failure behavior. The first starter supplies file I/O and HTML presentation; implement the domain functions in `main.py`. Keep earlier functions passing because later stages compose them.
+请阅读 [API.md](../../../API.md)，包括返回字段和失败行为。首个起始工作区提供了文件 I/O 和 HTML 展示；请在 `main.py` 中实现领域函数。保持早期函数通过测试，因为后续阶段会组合调用它们。
 
-## Verify it
+## 验证实现
 
 ```bash
 python3 scripts/project_test.py download-folder-sort-desk --stage 1 --path learning-artifacts/download-folder-sort-desk --strict
 ```
 
-The stage tests include held-out inputs independent of the demo, boundaries, malformed data and an adversarial case. Inspect the failing assertion before changing a rule.
+各阶段测试包含独立于演示之外的保留输入、边界情况、格式错误的数据以及一个对抗性用例。在修改规则前先检查失败的断言信息。
 
-## Failure boundary and extension
+## 失效边界与扩展
 
-A symlink may escape the selected root. The inventory refuses it; file contents are never executed.
+符号链接可能会逃逸所选根目录。盘点过程会拒绝它；文件内容绝不会被执行。
 
-After all four stages, run `python3 cli.py samples/input.json --output my-output` inside your learner workspace. Replace the sample path with your own JSON document, inspect the files and feed the exported artifact to the consumer described in the project README.
+完成全部四个阶段后，在你的学习者工作区中运行 `python3 cli.py samples/input.json --output my-output`。将示例路径替换为你自己的 JSON 文档，检查输出文件，并将导出的交付物提供给项目 README 中说明的下游使用方。

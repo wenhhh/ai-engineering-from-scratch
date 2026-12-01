@@ -1,8 +1,8 @@
 {
   "id": "bookmark-path-organizer",
-  "title": "Bookmark Path Organizer",
-  "tagline": "Make a useful reading path from saved links.",
-  "summary": "Help a reader recover a useful collection from an exported bookmark pile. Normalize URLs conservatively, merge exact duplicates, score user-defined topics from saved titles and notes, and export an editable reading path as HTML and JSON.",
+  "title": "书签路径整理器（Bookmark Path Organizer）",
+  "tagline": "将保存的链接整理成一条有用的阅读路径。",
+  "summary": "帮助读者从导出的杂乱书签堆中恢复出有用的收藏集。保守地规范化 URL、合并精确重复项、根据保存的标题和笔记为用户定义的主题评分，并将可编辑的阅读路径导出为 HTML 和 JSON。",
   "level": 1,
   "languages": [
     "TypeScript"
@@ -11,13 +11,13 @@
   "prerequisiteProjects": [],
   "status": "ready",
   "hours": 8,
-  "youWillBuild": "A standalone reading-path page and bookmarks.json with retained original URLs",
+  "youWillBuild": "一份保留原始 URL 的独立阅读路径页面与 bookmarks.json",
   "author": {
     "name": "AI Engineering from Scratch",
     "github": "rohitg00"
   },
   "languageWhy": {
-    "TypeScript": "Typed local transformations and portable browser interfaces run with Node standard libraries."
+    "TypeScript": "带类型的本地转换与可移植的浏览器界面可直接使用 Node 标准库运行。"
   },
   "figures": true,
   "overviewFigure": "pj-bookmark-path-organizer-1",
@@ -33,7 +33,7 @@
   "stages": [
     {
       "id": "01-import-hierarchy",
-      "title": "Import bookmarks with their original hierarchy",
+      "title": "按原始层级结构导入书签",
       "summary": "importBookmarks(input: unknown): Bookmark[]",
       "hours": 2,
       "difficulty": "starter",
@@ -41,12 +41,12 @@
       "timeout": 60,
       "figure": "pj-bookmark-path-organizer-1",
       "concepts": [
-        "Import bookmarks with their original hierarchy"
+        "按原始层级结构导入书签"
       ]
     },
     {
       "id": "02-explain-duplicates",
-      "title": "Normalize links and explain duplicate groups",
+      "title": "规范化链接并解释重复分组",
       "summary": "normalizeURL(value: string): string; groupDuplicates(items: Bookmark[]): Group[]",
       "hours": 2,
       "difficulty": "core",
@@ -54,12 +54,12 @@
       "timeout": 60,
       "figure": "pj-bookmark-path-organizer-2",
       "concepts": [
-        "Normalize links and explain duplicate groups"
+        "规范化链接并解释重复分组"
       ]
     },
     {
       "id": "03-rank-reading-path",
-      "title": "Rank topics and assemble a reading path",
+      "title": "为主题评分并组装阅读路径",
       "summary": "readingPath(groups: Group[], topics: Record<string,string[]>): Reading[]",
       "hours": 2,
       "difficulty": "core",
@@ -67,12 +67,12 @@
       "timeout": 60,
       "figure": "pj-bookmark-path-organizer-3",
       "concepts": [
-        "Rank topics and assemble a reading path"
+        "为主题评分并组装阅读路径"
       ]
     },
     {
       "id": "04-export-progress",
-      "title": "Export an editable collection and progress file",
+      "title": "导出可编辑的收藏集与进度文件",
       "summary": "applyProgress(items: Reading[], value?: unknown): {items: Reading[]; progress: Progress}; renderCollection(items: Reading[], progress: Progress): string",
       "hours": 2,
       "difficulty": "stretch",
@@ -80,7 +80,7 @@
       "timeout": 60,
       "figure": "pj-bookmark-path-organizer-4",
       "concepts": [
-        "Export an editable collection and progress file"
+        "导出可编辑的收藏集与进度文件"
       ]
     }
   ],
@@ -88,14 +88,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by every reference stage passing."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "保留上游录制的起始代码失败及随后每个参考阶段通过的原始过程。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect actual output",
-      "caption": "Recorded interaction with the generated local interface. Run the documented command to inspect your own output."
+      "title": "检查实际输出（上游原始录屏）",
+      "caption": "保留上游与生成本地界面交互的原始录屏。运行文档中的命令即可检查你自己的输出。"
     }
   ]
 }

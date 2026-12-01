@@ -1,1 +1,1 @@
-Implement stage 6: JSON report, HTML byte map, and build diff. Keep earlier stages passing.
+实现第 6 阶段：JSON 报告、HTML 字节分布图与构建差异。保持先前阶段的测试通过。

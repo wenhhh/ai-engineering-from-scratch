@@ -1,33 +1,33 @@
-# Exercise rollback and detect data loss
+# 演练回滚并检测数据丢失
 
-Stage 3 of 4. Exercise the declared reverse operation and compare all captured state.
+第 3 阶段，共 4 阶段。执行声明的逆向操作，并对比所有捕获的状态。
 
-## Build the mechanism
+## 构建运行机制
 
-Deleting attendee 2 and then dropping a newly added column does not restore the attendee. A syntactically successful rollback still fails reversibility.
+删除第 2 位参会者再删掉新增列，并不能把那位参会者恢复回来。语法上执行成功的回滚依然无法通过可逆性检查。
 
 ```figure
 pj-database-migration-rehearsal-3
 ```
 
-Change the controls, predict the intermediate result, and compare it with the computed evidence. The visual explains this stage; grading executes your Python functions.
+调整控件，预测中间结果，并将其与计算得到的凭据对比。交互图用于解释本阶段机制；评分会执行你的 Python 函数。
 
-## Exact contract
+## 精确契约
 
-Implement test_rollback(source,migration,rollback). Compare schema, content hashes, counts and sequence values with the original snapshot.
+实现 test_rollback(source,migration,rollback)。将模式、内容哈希、行数以及序列值同原始快照对比。
 
-Read [API.md](../../../API.md), including return fields and failure behavior. The first starter supplies file I/O and HTML presentation; implement the domain functions in `main.py`. Keep earlier functions passing because later stages compose them.
+请阅读 [API.md](../../../API.md)，包括返回字段和失败行为。首个起始工作区提供了文件 I/O 和 HTML 展示；请在 `main.py` 中实现领域函数。保持早期函数通过测试，因为后续阶段会组合调用它们。
 
-## Verify it
+## 验证实现
 
 ```bash
 python3 scripts/project_test.py database-migration-rehearsal --stage 3 --path learning-artifacts/database-migration-rehearsal --strict
 ```
 
-The stage tests include held-out inputs independent of the demo, boundaries, malformed data and an adversarial case. Inspect the failing assertion before changing a rule.
+各阶段测试包含独立于演示之外的保留输入、边界情况、格式错误的数据以及一个对抗性用例。在修改规则前先检查失败的断言信息。
 
-## Failure boundary and extension
+## 失效边界与扩展
 
-This checks the supplied rollback against this input snapshot. It does not prove recovery for every production dataset or preserve connection-level configuration.
+本检查针对当前输入快照验证所提供的回滚脚本，并不证明所有生产数据集都可恢复，也不保留连接级配置。
 
-After all four stages, run `python3 cli.py samples/input.json --output my-output` inside your learner workspace. Replace the sample path with your own JSON document, inspect the files and feed the exported artifact to the consumer described in the project README.
+完成全部四个阶段后，在你的学习者工作区中运行 `python3 cli.py samples/input.json --output my-output`。将示例路径替换为你自己的 JSON 文档，检查输出文件，并将导出的交付物提供给项目 README 中说明的下游使用方。

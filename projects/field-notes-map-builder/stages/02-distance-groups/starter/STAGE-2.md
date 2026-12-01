@@ -1,3 +1,3 @@
-# Compute distances and explain nearby groups
+# 计算距离并解释邻近分组
 
-Keep the main.ts implementation from the previous stage. Add the functions documented in ../stages/02-distance-groups/docs/en.md from the repository. The initial workspace already declares every public signature.
+保留上一阶段的 main.ts 实现。添加仓库中 ../stages/02-distance-groups/docs/en.md 所记录的函数。初始工作区已声明全部公开签名。

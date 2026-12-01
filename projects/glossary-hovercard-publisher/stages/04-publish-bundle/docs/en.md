@@ -1,61 +1,61 @@
-# Export the lesson and reusable glossary bundle
+# 导出课程与可复用术语表包
 
 **Type:** Build
 **Language:** TypeScript
 **Stage:** 4 of 4
-**Time:** ~2 hours
-**Prerequisites:** Basic TypeScript, JSON objects, arrays and running Node 22.18 or newer. Complete the preceding stages first.
+**Time:** ~2 小时
+**Prerequisites:** 掌握基础 TypeScript、JSON 对象、数组，并运行 Node 22.18 或更高版本。请先完成前置阶段。
 
-## What you build
+## 构建目标
 
-Ship one standalone lesson with the exact glossary that produced it.
+交付一份独立课程页面以及生成它所用的精确术语表。
 
-## Public contract
+## 公开契约
 
 ```typescript
 publishGlossary(lesson: string, terms: Term[]): {html: string; glossary: Term[]; coverage: Coverage[]}
 ```
 
-Return a complete HTML page, copied glossary and coverage. The page includes the real annotated lesson and a glossary download button. Wire each term button to toggle its sibling definition span and aria-expanded; native button activation supports Enter and Space. JSON exports must roundtrip through validateGlossary. Definitions and embedded JSON must not introduce executable HTML.
+返回完整的 HTML 页面、复制后的术语表与覆盖率信息。页面包含真实批注后的课程以及术语表下载按钮。为每个术语按钮绑定切换逻辑，控制其相邻释义 span 和 aria-expanded；原生按钮激活支持 Enter 和 Space 键。JSON 导出必须能通过 validateGlossary 的往返校验。释义和内嵌 JSON 不得引入可执行 HTML。
 
-The initial workspace contains public types, function stubs, the CLI, and original input fixtures. Change `main.ts`; the CLI is already supplied. Stages accumulate without replacing your earlier implementation. Tests import the learner workspace selected by `PROJECT_WORKSPACE`.
+初始工作区包含公开类型、函数桩、CLI 和原创输入夹具。请修改 `main.ts`；CLI 已随附提供。各阶段逐步累加，不会替换你此前的实现。测试会导入由 `PROJECT_WORKSPACE` 指定的学习者工作区。
 
-## Worked example
+## 推演示例
 
-Publish the sample, open the resulting lesson, use Tab to focus map scale, and press Enter. The exported glossary validates unchanged and the coverage report counts both canonical phrases and aliases.
+发布示例、打开生成的课程、用 Tab 键聚焦到 map scale，然后按 Enter 键。导出的术语表能原样通过校验，覆盖率报告会统计规范短语和别名的全部匹配。
 
 ```figure
 pj-glossary-hovercard-publisher-4
 ```
 
-Change the figure controls, predict the intermediate values, and compare the calculation with your implementation. The figure explains the mechanism; the grader runs the real functions.
+调整交互图控件，预测中间值，并将计算结果与你的实现进行对照。交互图用于解释机制；评分器会运行真实函数。
 
-## Implement and verify
+## 实现与验证
 
 ```bash
 python3 scripts/project_test.py glossary-hovercard-publisher --init my-glossary-hovercard-publisher
 python3 scripts/project_test.py glossary-hovercard-publisher --stage 4 --path my-glossary-hovercard-publisher --strict
 ```
 
-Initialize once. The fresh first stage intentionally fails with a named not-implemented error. Preserve the signatures and reject malformed inputs with useful errors. Keep inputs unchanged. Each stage includes separate held-out inputs; passing the demonstration alone is insufficient.
+仅需初始化一次。全新的第 1 阶段会有意以具名的未实现错误失败。请保留函数签名，并对格式错误的输入给出有意义的错误拒绝。保持输入文件不变。每个阶段都包含独立的保留输入；仅通过演示示例是不够的。
 
-## Failure cases and hints
+## 失败案例与提示
 
-A definition containing angle brackets is text. The complete page must retain untouched code and links.
+包含尖括号的释义应作为纯文本处理。完整页面必须保持原有代码与链接不被改动。
 
-## Use your result
+## 使用你的成果
 
-After stage four, pass a JSON file of your own through the same entry point:
+完成第 4 阶段后，将你自己的 JSON 文件传入同一入口点：
 
 ```bash
 cd my-glossary-hovercard-publisher
 node cli.ts sample.json output
 ```
 
-An annotated HTML lesson, glossary.json and a term-coverage report. Open `output/report.html` and inspect the machine-readable companion files. The CLI saves glossary.json as a plain Term array. Reuse it as the next input file's glossary field or call validateGlossary(JSON.parse(...)) from another editor.
+你将得到带批注的 HTML 课程页面、glossary.json 与术语覆盖率报告。打开 `output/report.html` 并检查机器可读的配套文件。CLI 会将 glossary.json 保存为普通 Term 数组。可将其复用作下一个输入文件的 glossary 字段，或在其他编辑器中调用 validateGlossary(JSON.parse(...))。
 
-## Extend it
+## 扩展练习
 
-Add a review queue for terms with zero coverage.
+为零覆盖率的术语添加一个审阅队列。
 
-Scope: Input HTML is a balanced fragment in a deliberately small subset, not arbitrary web-page HTML. Phrases never cross elements or entity boundaries. Native buttons supply keyboard interaction; glossary quality remains an editorial decision.
+范围：输入 HTML 是特意限定在极小子集内的平衡片段，而非任意网页 HTML。短语绝不会跨越元素或实体边界。原生 button 元素提供键盘交互支持；术语表的编辑质量仍取决于内容编审决策。

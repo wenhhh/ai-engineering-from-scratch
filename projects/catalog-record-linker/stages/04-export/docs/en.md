@@ -1,33 +1,33 @@
-# Export the crosswalk and merged catalog
+# 导出对照表与合并目录
 
-Stage 4 of 4. Export a source-preserving crosswalk and reviewed entities.
+第 4 阶段，共 4 阶段。导出保留原始来源的对照表和经审阅的实体。
 
-## Build the mechanism
+## 构建运行机制
 
-Read crosswalk.csv with csv.DictReader, join its source_id to the original catalog and locate the resulting entity in merged-catalog.json.
+使用 csv.DictReader 读取 crosswalk.csv，将其 source_id 关联到原始目录，并在 merged-catalog.json 中定位对应的结果实体。
 
 ```figure
 pj-catalog-record-linker-4
 ```
 
-Change the controls, predict the intermediate result, and compare it with the computed evidence. The visual explains this stage; grading executes your Python functions.
+调整控件，预测中间结果，并将其与计算得到的凭据对比。交互图用于解释本阶段机制；评分会执行你的 Python 函数。
 
-## Exact contract
+## 精确契约
 
-Input has left_csv, right_csv and optional threshold. Outputs are crosswalk.csv, merged-catalog.json, review.html. Download decisions.json, add {left,right,match,values} entries in pairs, then pass --decisions decisions.json. A fingerprint rejects reviews for different source inputs.
+输入包含 left_csv、right_csv 以及可选的 threshold。输出包括 crosswalk.csv、merged-catalog.json 和 review.html。下载 decisions.json，在 pairs 中添加 {left,right,match,values} 条目，然后传入 --decisions decisions.json。指纹校验会拒绝针对不同源输入的审阅文件。
 
-Read [API.md](../../../API.md), including return fields and failure behavior. The first starter supplies file I/O and HTML presentation; implement the domain functions in `main.py`. Keep earlier functions passing because later stages compose them.
+请阅读 [API.md](../../../API.md)，包括返回字段和失败行为。首个起始工作区提供了文件 I/O 和 HTML 展示；请在 `main.py` 中实现领域函数。保持早期函数通过测试，因为后续阶段会组合调用它们。
 
-## Verify it
+## 验证实现
 
 ```bash
 python3 scripts/project_test.py catalog-record-linker --stage 4 --path learning-artifacts/catalog-record-linker --strict
 ```
 
-The stage tests include held-out inputs independent of the demo, boundaries, malformed data and an adversarial case. Inspect the failing assertion before changing a rule.
+各阶段测试包含独立于演示之外的保留输入、边界情况、格式错误的数据以及一个对抗性用例。在修改规则前先检查失败的断言信息。
 
-## Failure boundary and extension
+## 失效边界与扩展
 
-No similarity automatically merges records. ready reports resolved accepted merges; it does not claim every candidate was inspected.
+任何相似度都不会自动合并记录。ready 表示所有已接受的合并都已解决字段冲突，并不代表每个候选项都已被检查。
 
-After all four stages, run `python3 cli.py samples/input.json --output my-output` inside your learner workspace. Replace the sample path with your own JSON document, inspect the files and feed the exported artifact to the consumer described in the project README.
+完成全部四个阶段后，在你的学习者工作区中运行 `python3 cli.py samples/input.json --output my-output`。将示例路径替换为你自己的 JSON 文档，检查输出文件，并将导出的交付物提供给项目 README 中说明的下游使用方。

@@ -1,3 +1,3 @@
-# Run bounded requests against a test service
+# 针对测试服务运行有界请求
 
-Keep the main.ts implementation from the previous stage. Add the functions documented in ../stages/03-bounded-http/docs/en.md from the repository. The initial workspace already declares every public signature.
+保留上一阶段的 main.ts 实现。添加仓库中 ../stages/03-bounded-http/docs/en.md 所记录的函数。初始工作区已声明全部公开签名。

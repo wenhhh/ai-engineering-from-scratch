@@ -1,1 +1,1 @@
-Continue editing main.py. Stage 4: Export a reviewed filing plan for a file manager. See the stage lesson and API.md.
+继续编辑 main.py。第 4 阶段：为文件管理器导出经审阅的归档计划。参见本阶段课程文档与 API.md。
