@@ -1,73 +1,73 @@
-# 规模化:分布式培训,FSDP,深度速度
+# 扩展规模:分布式训练、FSDP、DeepSpeed(扩展规模:分布式训练,FSDP,DeepSpeed)
 
-> 现在试试70亿参数,模型不适合内存,数据需要几周的时间,在单个机器上.分布式训练不是可选的.这是唯一的途径.
+> 124M 模型能在单张GPU上训练――现在试试70亿参数:模型装不进显存,数据在单机上需要运行数周――规模扩大后,分布式训练不是可选,而是唯一的出路――
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10, Lesson 04 (Pre-Training a Mini GPT)
-**Time:** ~120 minutes
+**Prerequisites:** 阶段 10，第 04 课（预训练迷你 GPT）
+**Time:** ~120 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 解释三个类型的平行性 (数据,子,管道) 以及每种类型的必要性,根据模型和集群大小
-- 使用 PyTorch DDP 实现数据平行训练,并通过多个GPU进行梯度同步
-- 计算给定模型大小的内存预算 (重量+优化状态+梯度+激活) 确定最小硬件
-- 配置FSDP或DeepSpeed ZeRO阶段,将模型状态分成GPU和超越单GPU内存的适应模型
+- 解释数据,张量,流水线三类并行,根据模型和集群规模判断何时需要它们
+- 用PyTorch 分布式数据并行 (DDP) 实现数据并行训练,在多个GPU间同步梯度
+- 为确定模型规模计算权重,优化器状态,梯度,激活内存预算,确定最低硬件要求
+- 配置全分片数据并行(完全碎片数据并行,FSDP) 或深速度 零冗余优化器(零 Redundancy Optimizer,ZeRO) 的阶段,将模型状态分片到多个GPU,容量超出单卡显存的模型
 
-## 问题
+## 问题问题问题
 
-在FP16中,一个7B参数模型只需要14GB的权重.亚当优化器存储每个参数的两个额外副本 (第一和第二时刻估计).这又是28GB.后延的基梯子增加了14GB.在单次激活之前,您在56GB上存储.
+一个7B参数模型使用16位浮点数 ((16位浮点点,FP16),仅权重需要14GB──亚当优化器为每个参数额外保存两个状态,即一阶段、二阶矩估计,又需要28GB──反向传播的梯度再加上14GB──还没有任何激活,已经占用56GB──
 
-现在,NVIDIA A100的内存是80GB.
+一张NVIDIA A100 有80GB的存储量.
 
-消耗的80GB中56GB.这使得激活的数量24GB,在前进传递过程中计算的中间值,必须保持活跃,以便向后传播.在4096维模型中的2048代币序列中,单层激活的数量约为64MB.在32层中,你需要每样本的2GB.
+80GB 已经使用了56GB,只剩下24GB 存活了(激活),即前向传播计算并必须保留到反向传播的中值──4096维模型处理 2048 词元序列时,单层激活约占64MB──32层则每个样本需要2GB──批量为8需要16GB,而你有24GB;批量为12个会爆存──
 
-现在试试70B参数. 单独的重量:FP16中的140GB. 不适合一个GPU. 仅仅需要保持重量,至少需要2个A100 (2 x 80GB = 160GB). 添加优化状态和梯度,你需要更多的:3+GPU最小,而实际上8-16取决于碎片策略.
+再试试70B参数――FP16 权重就有140GB,单卡放不下――仅存权重就至少需要2张A100,2 x 80GB =160GB――加上优化器状态和梯度,需要更多:至少3张以上,实际根据分片策略往往需要8-16张――
 
-拉马3405B使用了16,384个NVIDIAH100GPU.$100 million in compute. DeepSeek V3 trained a comparable model for roughly $5,6亿通过对建筑 (专家混合意味着每代币只能激活一小部分参数) 和训练效率.
+拉马3405B 在 16,384张NVIDIA H100上训练,估计计算成本为1亿美元.
 
-本课程涵盖了使大规模训练成为可能的四种策略:数据平行,子平行,管道平行和完全碎片化的数据平行.
+本课程介绍了大规模训练成为可能的四种策略:数据并行,张量并行,流水线并行和全片数据并行. 在接触分布式训练框架之前,你首先将使用纯Python模拟各方案,了解其机制.
 
-## 概念
+## 概念:概念
 
-### 为什么需要分发
+### 为什么需要分布式?
 
-现在我们要做的是记忆模型的数学,每个数字都是计算的,而不是估算的.
+以下是真实模型的内存计算,每个数字都是由计算得到的,而不是估计.
 
-| Model | Params | Weights (FP16) | Adam States | Gradients (FP16) | Total (no activations) |
+| 模型 | 参数量 | 权重（FP16） | Adam 状态 | 梯度（FP16） | 总计，不含激活 |
 |-------|--------|----------------|-------------|------------------|----------------------|
 | GPT-2 Small | 124M | 248 MB | 992 MB | 248 MB | 1.5 GB |
 | Llama 3 8B | 8B | 16 GB | 64 GB | 16 GB | 96 GB |
 | Llama 3 70B | 70B | 140 GB | 560 GB | 140 GB | 840 GB |
 | Llama 3 405B | 405B | 810 GB | 3,240 GB | 810 GB | 4,860 GB |
 
-亚当状态列是杀手.亚当为每个参数存储运行平均值 (m) 和运行变量 (v).对于70B模型,这为70B x 4字节 x 2 = 560GB.
+亚当状态 这个列才是大头.亚当为每个参数保存滑动平均值 m 和滑动方差 v,均采用32位浮点数.
 
-一个H100拥有80GB.Llama 3 405B需要至少61个H100来控制权重,优化器和梯度.加上激活,数量会进一步增加.Meta使用了16384个GPU,不是因为他们想要,因为他们必须.
+单张H100 有80GB──Llama 3 405B 至少需要61张H100才能存活权重、优化器和梯度,加上激活还会更多──Meta 使用16384张GPU,不是因为想用,而是因为必须用──
 
-### 数据平行
+### 数据并行(数据平行)
 
-简单的分布式策略.将整个模型复制成NGPU.将每个训练批量分为N等部分.每个GPU在数据片段上运行前后传递.后传递后,平均所有GPU的梯度.每个GPU更新其重量副本,保持所有副本的同步.
+这是最简单的分布式策略.将完整模型复制到N张GPU,每个训练批次均分为N份.
 
-**The good:**线性吞吐量扩展.NGPU每步处理N倍的数据.通信仅限于梯度平均值,它与计算重叠.
+**优点：**吞吐量线性扩展――N 张GPU 每步处理 N 倍数据,通信仅限于梯度平均,可以与计算重叠――
 
-**The bad:**每个GPU都包含模型的完整副本,优化状态和梯度.对于70B模型,每个GPU需要840GB.数据平行化没有任何作用,以减少每GPU内存.它只减少了训练时间.
+**缺点：**每个GPU都保存完整的模型,优化器状态和梯度.70B 模型每卡需要840GB.数据并没有减少单卡内存,只缩短了训练时间.
 
-**The math:**有效批量大小 = per_gpu_batch_size x N.对于每GPU批量为16个GPU的N=64GPU,有效批量为1,024. Llama 3使用了每步的有效批量大小为1600万代币.
+**计算：**有效批量大小 = 每个批量大小 x N。N=64张 GPU、单卡批量大小 16 时,有效批量大小为 1,024。Llama 3 每步有效批量大小为 1600 万词元。
 
 ```mermaid
 graph TD
-    subgraph DataParallel["Data Parallelism (N=4 GPUs)"]
-        B["Full Batch\n(1024 samples)"] --> S["Split"]
-        S --> G1["GPU 1\nFull Model Copy\n256 samples"]
-        S --> G2["GPU 2\nFull Model Copy\n256 samples"]
-        S --> G3["GPU 3\nFull Model Copy\n256 samples"]
-        S --> G4["GPU 4\nFull Model Copy\n256 samples"]
-        G1 --> AR["AllReduce\nAverage Gradients"]
+    subgraph DataParallel["数据并行（N=4 张 GPU）"]
+        B["完整批次\n(1024 个样本)"] --> S["拆分"]
+        S --> G1["GPU 1\n完整模型副本\n256 个样本"]
+        S --> G2["GPU 2\n完整模型副本\n256 个样本"]
+        S --> G3["GPU 3\n完整模型副本\n256 个样本"]
+        S --> G4["GPU 4\n完整模型副本\n256 个样本"]
+        G1 --> AR["全归约（AllReduce）\n平均梯度"]
         G2 --> AR
         G3 --> AR
         G4 --> AR
-        AR --> U["Update\n(identical on all GPUs)"]
+        AR --> U["更新\n（所有 GPU 相同）"]
     end
 
     style B fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -79,69 +79,69 @@ graph TD
     style U fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-### 度平行
+### 张量并行(光平行)
 
-分开 GPU 之间单个层次.单个矩阵乘法被分为 GPU 之间,每个计算结果的部分.
+把单层分成多个GPU.一次矩阵乘法分成多个GPU,各自的计算部分结果.
 
-考虑一个重量矩阵 (8192,8192) 在一个输送前进层.通过4个方向的子平行性,每个GPU都保持一个 (8192,2048) 片段.每个GPU乘以其片段输入,产生部分结果.部分结果被结合 (通过全部减小或全部收集) 来产生全部输出.
+采用4路张量并行时,每张GPU 保存 (8192, 2048) 分片,将输入乘以自己的分片得到部分结果,再通过全归约 (全归约) 或全收集 (全收藏) 合并,形成完整输出.
 
-**The good:**减少模型重量的每GPU内存. 70B模型分为8个GPU,意味着每个GPU都具有8.75B参数的重量.
+**优点：**降低单卡模型权重内存──70B 模型拆分到8张GPU,每卡保存约8.75B 参数权重──
 
-**The bad:**每层后都需要快速的GPU间通信.每层后的全减后每 matmul增加延迟.这与NVLink (900GB/s在同一节点的GPU之间) 运作良好,但通过InfiniBand (400GB/s,约50GB/s) 连接的节点之间不太好.紧张平行几乎总是局限于单个节点 (8GPU) 内.
+**缺点：**每层都需要快速GPU 间通信,每次矩阵乘法后的全归约会增加延迟.
 
-**Real usage:**梅加特龙-LM是子平行论的先驱.Llama 3 405B使用每个节点内的8个方向子平行论.
+**实际应用：**龙-LM 开创了张量并行――Llama 3 405B 在每个节点内部使用8路张量并行――
 
-### 管道平行
+### 流水线并行(管道平行)
 
-按层次分类模型.GPU 1运行层次1-8.GPU 2运行层次9-16.GPU 3运行层次17-24.GPU 4运行层次25-32.数据通过管道流动:GPU 1计算其层次,并发送激活到GPU 2,该层次计算并发送到GPU 3,等.
+按层拆分模型──GPU 1 运行第1-8层,GPU 2 运行第9-16层,GPU 3 运行第17-24层,GPU 4 运行第25-32层──数据沿流水线流动:GPU 1 计算自己的层并把激活发送给GPU 2,GPU 2 计算后发送给GPU 3,依次类推──
 
-**The good:** GPU 之间的通信最小,只是在层边界的激活,这些激活与梯度或重量相比较小.
+**优点：** GPU 间通信很少,只传传层边界的激活,相比梯度或权重小得多.
 
-**The bad:**管道泡.当GPU4计算了微批次1的前进传递时,GPU1,2和3是空置的 (它们已经转发了部分).在后进传递时,模式反转.在天真的管道线下,GPU的使用率为N管道阶段的1/N.
+**缺点：**流水线气泡 (管气泡) ⋅GPU 4 计算微批次 (微批次) 1 的前向传播时,GPU 1、2、3 已完成各自的部分,处于空;反向传播时顺序反过来──简单流水线有N个阶段时,GPU利用率只有1/N──
 
-**GPipe and PipeDream**通过分批量为微批量来解决泡问题.GPU 1 在转发微批量完成后就开始在微批量 2 上启动.这在管道阶段之间进行计算重叠.在M微批量和N阶段时,泡分数降至 (N-1) /M.使用M=16个微批量,N=4个阶段,泡为3/16=18.75%的空置时间.
+**GPipe 和 PipeDream**通过把批次分成小批次解决气泡问题. GPU 1 完成小批次 1 的前向后立即开始小批次 2,使各流水线阶段计算重叠.
 
-### FSDP:完全分碎的数据并行
+### 全分片数据并行(FSDP:完全碎片数据并行)
 
-FSDP 结合数据平行化的扩展性和碎片化的内存效率.而不是每个GPU都持有模型的完整副本,每个GPU只持有1/N的参数,梯度和优化状态.
+FSDP 结合了数据并行可扩展性和分片的内存效率. 每个GPU 不再保存完整的模型,只保存参数,梯度和优化器状态的1/N.
 
-在一个层向前传递之前,FSDP运行一个**all-gather**后续传输后,每个GPU都会丢弃非本地参数.在倒退期间,全集再次运行,以重建梯度计算参数.**reduce-scatter**它们只存储1 N的梯度.
+每层前向传播前,FSDP 执行**全收集（All-gather）**转向后,丢弃非本地参数. 反向时再次全收集,重建参数以计算梯度;反向后执行**归约散发（Reduce-scatter）**它们的分发率是1个.
 
-**The math for a 70B model on 8 GPUs:**
+**70B 模型在 8 张 GPU 上的计算：**
 
-| Component | Without FSDP | With FSDP |
+| 组件 | 不使用 FSDP | 使用 FSDP |
 |-----------|-------------|-----------|
-| Weights (FP16) | 140 GB per GPU | 17.5 GB per GPU |
-| Adam States (FP32) | 560 GB per GPU | 70 GB per GPU |
-| Gradients (FP16) | 140 GB per GPU | 17.5 GB per GPU |
-| **Total** | **840 GB per GPU** | **105 GB per GPU** |
+| 权重（FP16） | 每卡 140 GB | 每卡 17.5 GB |
+| Adam 状态（FP32） | 每卡 560 GB | 每卡 70 GB |
+| 梯度（FP16） | 每卡 140 GB | 每卡 17.5 GB |
+| **总计** | **每卡 840 GB** | **每卡 105 GB** |
 
-没有FSDP,你不能安装70B模型在一个80GB的GPU上.在8GB的GPU上,FSDP每个GPU使用105GB - 等,这仍然不合适.你需要至少16个GPU以达到80GB以下的GPU,或者你将FSDP与激活检查组合在一起 (反向的激活度重新计算,而不是存储它们).
+不用FSDP,70B 模型无法放入单张80GB的GPU──8卡使用FSDP,每卡105GB等,仍然放不下──至少需要16张卡才能低于每卡80GB,或者结合激活检查点 (激活检查点),反向重量计算激活而不是保存它们──
 
-由于每个层前的全部收集,通信成本比尼拉数据平行性更高.
+因为每层都需要收集,通信成本高于普通数据并行.
 
 ```mermaid
 graph TD
-    subgraph FSDP["FSDP: Fully Sharded Data Parallel (4 GPUs)"]
+    subgraph FSDP["全分片数据并行（FSDP，4 张 GPU）"]
         direction TB
-        S["Model: 4 layers, sharded"]
+        S["模型：4 层，已分片"]
 
         subgraph GPU1["GPU 1"]
-            G1S["Shard: 1/4 params\n1/4 optimizer\n1/4 gradients"]
+            G1S["分片：1/4 参数\n1/4 优化器状态\n1/4 梯度"]
         end
         subgraph GPU2["GPU 2"]
-            G2S["Shard: 1/4 params\n1/4 optimizer\n1/4 gradients"]
+            G2S["分片：1/4 参数\n1/4 优化器状态\n1/4 梯度"]
         end
         subgraph GPU3["GPU 3"]
-            G3S["Shard: 1/4 params\n1/4 optimizer\n1/4 gradients"]
+            G3S["分片：1/4 参数\n1/4 优化器状态\n1/4 梯度"]
         end
         subgraph GPU4["GPU 4"]
-            G4S["Shard: 1/4 params\n1/4 optimizer\n1/4 gradients"]
+            G4S["分片：1/4 参数\n1/4 优化器状态\n1/4 梯度"]
         end
 
-        AG["All-Gather\n(reconstruct full params\nbefore each layer)"]
-        FW["Forward Pass\n(full params temporarily)"]
-        RS["Reduce-Scatter\n(distribute gradient shards\nafter backward)"]
+        AG["全收集（All-Gather）\n（重建完整参数\n在每层之前）"]
+        FW["前向传播\n（临时保存完整参数）"]
+        RS["归约散发（Reduce-Scatter）\n（分发梯度分片\n在反向传播之后）"]
 
         S --> GPU1
         S --> GPU2
@@ -166,72 +166,72 @@ graph TD
 
 ### 极速飞行器
 
-根据概念,DeepSpeed的Zero Redundancy Optimizer与FSDP相同,但由微软独立开发.它定义了三个阶段,每个阶段更积极地分化:
+速的Zero,即零冗余优化器 (零 Redundancy Optimizer),与FSDP相似,但由微软独立开发. 它定义了三个阶段,分片程度逐步增加:
 
-| Stage | Shards | Memory Savings | Communication |
+| 阶段 | 分片内容 | 内存节省 | 通信 |
 |-------|--------|---------------|---------------|
-| ZeRO-1 | Optimizer states only | ~4x reduction | Same as data parallel |
-| ZeRO-2 | + Gradients | ~8x reduction | Slightly more |
-| ZeRO-3 | + Parameters | ~Nx reduction (N GPUs) | All-gather per layer |
+| ZeRO-1 | 仅优化器状态 | 约缩小 4 倍 | 与数据并行相同 |
+| ZeRO-2 | 再加梯度 | 约缩小 8 倍 | 稍多 |
+| ZeRO-3 | 再加参数 | 约缩小 N 倍，N 张 GPU | 每层全收集 |
 
-泽罗-3与FSDP相当.名称不同,机制相同.PyTorch在DeepSpeed证明了这个概念后,添加了FSDP作为本土实现.
+后,PyTorch 加入了原生FSDP 实现.
 
-速也引入了ZERO-Offload (对CPU RAM进行卸载优化状态,这是更便宜和更大的) 和ZERO-Infinity (对NVMe SSD进行卸载).这些交易计算速度用于内存容量 - - 卸载操作更慢,但释放了GPU内存.
+速也引入了ZERO-Offload,将优化器状态卸载 (Offload) 到更便宜的,容量更大的CPU内存;以及ZERO-Infinity,卸载到NVMe SSD──这些方法使用计算速度换内存容量,卸载操作更慢,但能释放GPU内存──
 
-### 混合精准训练
+### 混合精度训练 (混合精度训练)
 
 现代训练同时使用多种浮点格式:
 
-- **Forward pass**子在子核上运行速度是两倍.
-- **Master weights**: FP32 (32位). 在重量更新期间,优化器保持数值精度.
-- **Loss scaling**乘以后向前一个大常数,以防止FP16梯度下流到零. 在优化步骤前乘以相同的常数.
+- **前向传播：**脑浮点格式 (Brain Float 16,BF16),均为16位──内存为FP32的一半,张量核心 (张量核心) 芯的矩阵乘法快2倍──
+- **主权重（Master weights）：**通过优化器维护,保证权重更新的数值精度.
+- **损失缩放（Loss scaling）：**逆向将损失乘以大常数,防止FP16 梯度下溢为零;优化器步骤前再除以相同常数.
 
-BF16 (Brain Float 16) 与 FP32 (8个指数位) 的指数范围相同,但精度降低 (7个 mantissa 位与 FP32 的23).它很少需要损失扩展,因为它可以代表相同的值范围. FP16 有5个指数位和10个 mantissa 位 - 它可以代表细粒度的值,但在极端大小下流过/下流.
+由于可表示相同数值范围,很少需要损失缩放――FP16具有5位指数,10位尾数,能表示更细节的数值,但在极端量级会溢出或下溢溢――
 
-谷歌的TPU使用BF16本土.NVIDIA的A100和H100支持FP16和BF16.该行业已大大转向BF16,因为它消除了损失缩小头痛.
+谷歌的张量处理器 (Tensor Processing Unit,TPU) 原生使用BF16──NVIDIA A100、H100 同时支持FP16 和BF16──行业大多已经转向BF16,因为它省去了损失缩小的麻烦──
 
-**Memory comparison for a 7B model:**
+**7B 模型的内存比较：**
 
-| Precision | Weights | Optimizer | Gradients | Total |
+| 精度 | 权重 | 优化器 | 梯度 | 总计 |
 |-----------|---------|-----------|-----------|-------|
-| FP32 everywhere | 28 GB | 56 GB | 28 GB | 112 GB |
-| Mixed (BF16 + FP32 master) | 14 GB | 56 GB | 14 GB | 84 GB |
+| 全部 FP32 | 28 GB | 56 GB | 28 GB | 112 GB |
+| 混合精度，BF16 + FP32 主权重 | 14 GB | 56 GB | 14 GB | 84 GB |
 
-混合精度节省了28GB的存储量. 优化器状态不管是32FP,这是大部分内存的位置.
+混合精度为这个模型节省28GB──不管如何,优化器状态仍然是FP32,它占据了大部分内存──
 
-### 光电和3D平行
+### 龙-LM 与三维并行(龙-LM和3D平行)
 
-实际的大规模培训结合了三个平行:
+实际大规模训练会结合三类并行:
 
-- **Data parallelism**通过节点组 (批量规模)
-- **Tensor parallelism**在一个节点内 (分开8个GPU的层)
-- **Pipeline parallelism**通过节点 (在机器之间分层组)
+- 在节点组之间使用**数据并行**扩展批大小
+- 在节点内使用**张量并行**拆掉到8张GPU
+- 在节点间使用**流水线并行**把层组拆分成不同的机器
 
-拉马3405B在16384辆H100上:
-- 每个节点内的8个向子平行性 (8个GPU每个节点)
-- 节点间16个路管道平行性 (16个管道阶段)
-- 剩余维度的128个方向数据平行 (16,384 / 8 / 16 = 128)
+拉马3405B 在 16,384张H100 上的配置:
+- 节点内 8 路张量并行,每节点 8 张GPU
+- 节点间 16 路流水线并行,16 个流水线阶段
+- 余余维度上 128 路数据并行,16,384 / 8 / 16 = 128
 
-这种3D分解 (8 x 16 x 128 = 16,384) 是你如何扩展到数千个GPU.每个GPU看到不同的数据片段 (数据平行),保持每个层的一片 (ensor平行),并计算不同的层集 (管道平行).
+这种三维分解,8 x 16 x 128 = 16,384,使训练可扩展到数千张GPU. 每张GPU 看到不同的数据分片,这是数据并行.保存每个层的一个片段,这是张量并行.计算不同的层集合,这是流水线并行.
 
-它们的专家组合架构每代币只激活了671B参数中的37B.这意味着每个GPU只需要计算 (并存储激活) 活跃参数. 他们训练了2,048个H800GPU - 比Meta的GPU数量少于1/8 -$5.6M vs Meta's estimated $百米.
+采用不同方法.其混合专家架构每个词元只激活671B参数中的37B.因此,每个GPU只需计算活跃参数,并保存相应激活.它们使用2,048张H800 训练,不到Meta GPU 数量的1/8,成本为$5.6M，Meta 则估计为 $百米
 
 ```mermaid
 graph TD
-    subgraph ThreeD["3D Parallelism (Llama 3 405B)"]
+    subgraph ThreeD["三维并行（Llama 3 405B）"]
         direction TB
-        subgraph DP["Data Parallel (128-way)\nSplit batch across 128 groups"]
-            subgraph PP["Pipeline Parallel (16-way)\nSplit layers across 16 stages"]
-                subgraph TP["Tensor Parallel (8-way)\nSplit each layer across 8 GPUs"]
-                    G1["GPU 1\nSlice of layers 1-N"]
-                    G2["GPU 2\nSlice of layers 1-N"]
-                    G8["GPU 8\nSlice of layers 1-N"]
+        subgraph DP["数据并行（128 路）\n把批次拆到 128 组"]
+            subgraph PP["流水线并行（16 路）\n把层拆到 16 个阶段"]
+                subgraph TP["张量并行（8 路）\n把每层拆到 8 张 GPU"]
+                    G1["GPU 1\n第 1-N 层的切片"]
+                    G2["GPU 2\n第 1-N 层的切片"]
+                    G8["GPU 8\n第 1-N 层的切片"]
                 end
             end
         end
     end
 
-    N1["Total: 8 x 16 x 128 = 16,384 GPUs"]
+    N1["总计： 8 x 16 x 128 = 16,384 GPUs"]
 
     style G1 fill:#1a1a2e,stroke:#0f3460,color:#fff
     style G2 fill:#1a1a2e,stroke:#0f3460,color:#fff
@@ -243,11 +243,11 @@ graph TD
 paged-kv-cache
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:模拟数据平行
+### 步骤1:模拟数据并行(步骤1:模拟数据平行)
 
-按图像组分成模拟GPU.每个GPU计算其碎片的前进传输.平均"梯度" (我们模拟它们为损失值).
+按分数分拆到模拟GPU. 每卡在自己的分片上执行前向传播,再平均梯度,这里使用损失值模拟.
 
 ```python
 import numpy as np
@@ -276,11 +276,11 @@ def simulate_data_parallelism(data, num_gpus, model_fn):
     return avg_loss, avg_gradient
 ```
 
-完全降低操作 (平均梯度) 是数据平行性唯一的通信. 在实践中,这使用了NVIDIA GPU上的NCCL库,该系统实现了环全减:每个 GPU 将1/N的梯度发送给邻居,从另一个邻居接收1/N,并在N-1步骤后每个 GPU 得到了完整的平均值. 通信总体: 2 x gradient_size x (N-1)/N,接近大 N 的 gradient 尺寸的 2x
+全归约,即梯度平均,是数据并行唯一的通信――实际上在NVIDIA GPU 上使用NVIDIA 集合通信库(NVIDIA 集体通信图书馆,NCCL)实现环形全归约(环全减):每卡向邻居发送1/N 梯度,从邻居接收1/N,经过N-1 步骤,每卡得到完整的平均 x――总通信量为2值梯度_尺寸 x (N-1) /N,N 很大时接近梯度大小的2倍.
 
-### 步骤 2:模拟度平行
+### 步骤 2:模拟张量并行(步骤 2:模拟位平行)
 
-每个GPU计算一个部分矩阵乘法. 结合结果.
+把权重矩阵分解成多个GPU,每个卡执行部分矩阵乘法,再合并结果.
 
 ```python
 def simulate_tensor_parallelism(input_data, weight_matrix, num_gpus):
@@ -305,13 +305,13 @@ def simulate_tensor_parallelism(input_data, weight_matrix, num_gpus):
     return full_output, error
 ```
 
-错误应该是完全零 (或机器的epsilon).电压平行是数学上精确的 - 它产生与计算一个GPU上的全matmul相同的结果. 分裂沿着输出维度,所以每个GPU产生不同的列,和连锁重建完整的结果.
+误差应恰好为零,或在机器精度范围内. 张量并行在数学上是精确的,结果与单卡完整矩阵乘法相同.
 
-在一个变压器 FFN 中,第一个线性 (扩展) 使用列式并行,第二个线性 (合同) 使用列式并行. 这避免了两层之间的全部减少.
+列并行(列并行) 线性层分输出维度,合并时拼接;行并行(低并行) 分输入维度,合并时求和和――变换器前网络的第一个升维线性层使用列并行,第二个降维层使用行并行,从而避免两层之间的全归约――
 
-### 步骤3:模拟管道平行
+### 步骤3:模拟流水线并行(步骤3:模拟管道平行)
 
-显示泡问题,早期阶段停留在空中,而后期阶段计算.
+将模型层拆解成虚拟GPU,展示后续阶段计算时前面阶段空的气泡问题.
 
 ```python
 def simulate_pipeline_parallelism(num_layers, num_stages, num_microbatches):
@@ -349,11 +349,11 @@ def simulate_pipeline_parallelism(num_layers, num_stages, num_microbatches):
     return timeline, total_time, bubble_fraction
 ```
 
-通过4个阶段和1个微批,泡分数为75% - - 每四个GPU中的三个在任何时候都会置. 16个微批,它会下降到19%.消除泡的成本是内存:你必须同时存储所有飞行中的微批的激活.
+4个阶段,1个微批次时气泡比例为75%,任意时四张卡中三张空──16个微批次时降至约19%.
 
-### 步骤4: 记忆计算器
+### 步骤 4:内存计算器(步骤 4: 记忆计算器)
 
-计算训练任何模型尺寸的精确的内存需求.
+精确计算训练任意规模模型的内存需求――
 
 ```python
 def memory_calculator(
@@ -416,11 +416,11 @@ def memory_calculator(
     }
 ```
 
-这台计算器回答了每一个ML工程师问的问题:"我需要多少GPU?"给它提供模型大小,看看它是否适合. juste 分片策略直到每GPU总量下降到80GB以下.
+这个计算器回答所有机器学习的问题:我需要多少张GPU?
 
-### 步骤5:混合精密模拟
+### 步骤 5:混合精度模拟(步骤 5:混合精度模拟)
 
-进行FP32,FP16和混合精度训练之间的内存使用比较.
+与混合精度训练的内存占用量相比.
 
 ```python
 def mixed_precision_comparison(params_billions):
@@ -450,11 +450,11 @@ def mixed_precision_comparison(params_billions):
     }
 ```
 
-对于大多数人来说,最大的惊喜是:混合精度不会减半内存.优化器状态 (亚当的m和v) 无论精度如何都保持在FP32.对于7B模型,FP32训练使用112GB.混合精度使用84GB.这意味着25%的减少,而不是50%.优化器占主导地位.
+许多人最令人意外的是:混合精度不会让内存减少一半. 不管计算精度如何,亚当的 m、v 优化器状态始终采用FP32──7B 模型使用FP32 训练占 112GB,混合精度占 84GB,减少25%,而不是50%,因为优化器占大头──
 
-## 用它
+## 实际应用 (使用它)
 
-### 运行所有模拟
+### 运行全部模拟(运行所有模拟)
 
 ```python
 def run_all_demos():
@@ -531,42 +531,42 @@ def run_all_demos():
               f"Savings={result['savings_vs_fp32']:.0%}")
 ```
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/prompt-distributed-training-planner.md`-- 提示需要模型尺寸和可用的硬件,然后生成一个完整的分布式培训计划:平行战略,内存预算,通信总费和预期吞吐量.
+本课产出发 `outputs/prompt-distributed-training-planner.md`◎输入模型规模和可用硬件,该提示词(Prompt) 将提供完整的分布式训练计划:并行策略、内存预算、通信开销和预期吞吐量――
 
-## 运动
+## 练习(练习)
 
-1. 修改记忆计算器,以包括激活检查点. 检查点,只在每个K-th层 (典型的K=1,这意味着重新计算所有) 上存活点. 显示记忆-计算的权衡:检查点节省多少记忆,并且它会减慢训练的速度 (大约33%更多的计算为完整的检查点)?
+1. 修改内存计算器,加入激活检查点――启用后,仅每第 K 层保存激活,典型的 K=1,表示全部重算――展示内存与计算的权衡:节省多少内存,训练慢多少?完整检查点大约增加 33% 计算――
 
-2. 扩展管道平行模拟,实现PipeDream使用的1F1B (一向前,一向后) 时间表.将泡分数与4个阶段和8个微批的天真时间表进行比较. 1F1B时间表应该具有较小的峰值内存,因为它更早开始向后传递.
+2. 扩展流水线并行模拟,实现 PipeDream 使用的一前向一反向(One Forward, One Backward,1F1B)调度──对4 阶段、8 微批次,与简单调度比气泡比例──1F1B 更早开始反向传播,因此峰值内存应更小──
 
-3. 实现梯度积累模拟器.在每个微批次之后,不要把梯度全部减少,而是把梯度集中在K步骤中,然后把梯度全部减少.
+3. 实现梯度累积 (模拟器) 没有每个微批次后全归约,而是本地累积 K 步再归约.展示如何将通信减少 K 倍,同时得到相同的最终梯度,因此训练也相同.
 
-4. 根据模型大小,目标代币数量,GPU类型 (A100在 $2/hr, H100 at $根据已知成本的验证:据报道,Llama 3 405B 成本~$100M, DeepSeek V3 cost ~$五,六米.
+4. 构建成本估计器――给定模型规模、目标词元数、GPU类型,A100 为$2/hr，H100 为 $据报道,Llama 3,405B 约$100M，DeepSeek V3 约 $五,六米
 
-5. 加入ZERO-Offload到内存计算器.假设CPU RAM为每节点512GB,NVMe为2TB. 显示如何将优化器卸载到CPU允许70B模型在16个 GPU的时间里训练4个 GPU,而不是30-50%慢的优化器步骤.
+5. 为内存计算器加入ZRO-Offload──假设每节点CPU内存512GB、NVMe2TB──展示将优化器状态卸载到CPU后,如何让70B模型从16卡降到4卡训练,代价是优化器步骤慢30-50%.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Data parallelism | "Copy the model to every GPU" | Each GPU processes a different data shard; gradients are averaged via all-reduce after each step |
-| Tensor parallelism | "Split a layer across GPUs" | Partition weight matrices so each GPU computes part of the matmul; requires fast NVLink interconnect |
-| Pipeline parallelism | "Split layers across GPUs" | Each GPU runs a different group of layers; data flows through the pipeline with micro-batches to reduce bubbles |
-| FSDP | "Shard everything" | Fully Sharded Data Parallel -- each GPU holds 1/N of weights, gradients, and optimizer states; all-gather before compute |
-| ZeRO | "DeepSpeed's version of FSDP" | Zero Redundancy Optimizer with 3 stages: shard optimizer (Stage 1), + gradients (Stage 2), + parameters (Stage 3) |
-| All-reduce | "Average across GPUs" | Collective operation where every GPU ends with the sum (or average) of all GPUs' inputs -- typically implemented as ring all-reduce |
-| All-gather | "Collect from all GPUs" | Collective operation where every GPU ends with the concatenation of all GPUs' data -- used in FSDP to reconstruct full parameters |
-| Reduce-scatter | "Sum and distribute" | Collective operation that reduces (sums) data and scatters different chunks to different GPUs -- used in FSDP for gradient sharding |
-| Mixed precision | "Train in half precision" | Use FP16/BF16 for forward/backward and FP32 for optimizer states -- saves ~25% memory, not 50%, because the optimizer dominates |
-| Pipeline bubble | "Idle time in the pipeline" | Fraction of time GPUs sit idle waiting for data from the previous stage -- reduced by using more micro-batches |
+| 数据并行（Data parallelism） | “每卡复制模型” | 每卡处理不同数据分片，每步后通过全归约平均梯度 |
+| 张量并行（Tensor parallelism） | “把一层拆到多个 GPU” | 划分权重矩阵，每卡计算部分矩阵乘法，需要快速 NVLink 互连 |
+| 流水线并行（Pipeline parallelism） | “把层拆到多个 GPU” | 每卡运行不同层组，数据通过微批次流经流水线，减少气泡 |
+| 全分片数据并行（Fully Sharded Data Parallel，FSDP） | “全部分片” | 每卡保存权重、梯度、优化器状态的 1/N，计算前全收集 |
+| 零冗余优化器（Zero Redundancy Optimizer，ZeRO） | “DeepSpeed 版 FSDP” | 三个阶段依次分片优化器状态、再加梯度、再加参数 |
+| 全归约（All-reduce） | “跨 GPU 求平均” | 集合操作，每卡最终得到所有 GPU 输入之和或平均值，通常采用环形全归约 |
+| 全收集（All-gather） | “从所有 GPU 收集” | 集合操作，每卡最终得到全部 GPU 数据的拼接，FSDP 用它重建完整参数 |
+| 归约散发（Reduce-scatter） | “求和并分发” | 先归约求和，再把不同块散发到不同 GPU，FSDP 用它分片梯度 |
+| 混合精度（Mixed precision） | “半精度训练” | 前向、反向采用 FP16/BF16，优化器状态采用 FP32；节省约 25% 而非 50% 内存，因为优化器占主导 |
+| 流水线气泡（Pipeline bubble） | “流水线空闲时间” | GPU 等待前一阶段数据的空闲时间占比，可用更多微批次降低 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Rajbhandari et al., 2020 -- "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models"](https://arxiv.org/abs/1910.02054)根据深度速度的Zero论文,
-- [Shoeybi et al., 2020 -- "Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism"](https://arxiv.org/abs/1909.08053)对于转变器的NVIDIA的子平行性
-- [Narayanan et al., 2021 -- "Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM"](https://arxiv.org/abs/2104.04473)-- 3D平行结合数据,子和管道
-- [Zhao et al., 2023 -- "PyTorch FSDP: Experiences on Scaling Fully Sharded Data Parallel"](https://arxiv.org/abs/2304.11277)-- PyTorch 的本地FSDP实现
-- [Llama 3 Technical Report](https://arxiv.org/abs/2407.21783)-- 16,384个GPU训练, 3D平行细节
-- [DeepSeek-V3 Technical Report](https://arxiv.org/abs/2412.19437)-- 如何使MoE架构降低培训成本
+- [Rajbhandari 等，2020：《ZeRO：面向万亿参数模型训练的内存优化》](https://arxiv.org/abs/1910.02054)-- 定义三个分片阶段的深度速度 ZeRO论文
+- [Shoeybi 等，2020：《Megatron-LM：利用模型并行训练数十亿参数语言模型》](https://arxiv.org/abs/1909.08053)-- NVIDIA 面向变压器 的张量并行
+- [Narayanan 等，2021：《使用 Megatron-LM 在 GPU 集群上高效训练大规模语言模型》](https://arxiv.org/abs/2104.04473)-- 结合数据,张量,流水线的三维并行
+- [Zhao 等，2023：《PyTorch FSDP：扩展全分片数据并行的经验》](https://arxiv.org/abs/2304.11277)-- PyTorch 原生 实现FSDP
+- [Llama 3 技术报告](https://arxiv.org/abs/2407.21783)-- 16,384张GPU 训练和三维并行细节
+- [DeepSeek-V3 技术报告](https://arxiv.org/abs/2412.19437)-- 混合专业架构如何将训练成本降低一个数量级

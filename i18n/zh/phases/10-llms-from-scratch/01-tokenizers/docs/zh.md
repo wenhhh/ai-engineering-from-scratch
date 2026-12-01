@@ -1,216 +1,216 @@
-# 标记:BPE,WordPiece,SentencePiece
+# 分词器(代码化器):BPE、WordPiece、SentencePiece
 
-> 您的LLM不读英语,它读整数. 代币器决定这些整数是否具有意义或浪费.
+> 大语言模型 (大语言模型,LLM) 读的不是英语,而是整数――分词器 (Tokenizer) 决定这些整数是承载意义,也是在浪费表达空间――
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 05 (NLP Foundations)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 05（自然语言处理基础，NLP Foundations）
+**Time:** ~90 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 从零开始实施BPE,WordPiece和Unigram代码代码化算法,并比较它们的合并策略
-- 解释词汇大小如何影响模型效率:太小就会产生长序列,太大的废物会嵌入参数
-- 分析跨语言和代码的代币化文物,确定特定代币化器在哪里分解
-- 使用TikTok和句子图库来标记文字,并检查结果的标记ID
+- 从零字节实现对编码,比较各自的合并策略
+- 解释词表大小如何影响模型效率:过小会产生长序列,过大会浪费嵌入(嵌入)参数
+- 分析不同语言和代码中的分词异常,找出具体分词器失效的情况
+- 使用tiktoken 和句子片 库对文本分词,并检查生成的词元(Token) ID
 
-## 问题
+## 问题问题问题
 
-你的法师不会读英语,不会读任何语言,只会读数字.
+大语言模型不读英语,也不读任何语言――它读的是数字――
 
-对于"世界好!"和"世界好!"之间的差距是代号符号.模型可以处理之前,每一个词,每一个空间,每一个分分符号都必须转换为整数.这种转换不是中立的.它将假设变成模型,之后不能撤销.
+把"你好,世界!"变成一个分词器. 每个单词, 每个空格, 每个标点都必须先转换为整数,模型才能处理.
 
-错误的模型将浪费了编码的能力. "不幸的是"变成了四个代币,而不是一个. 你的128K文本窗口只会缩小75%因为文本重于多字母字母. 让它正确,同样的文本窗口含有两倍的含义. "这个模型处理代码很好"和"这个模型窒息在Python"之间的区别通常归结于代币器如何训练.
+设计不当,模型就会浪费容量,使用多个词元编码常见词语――"不幸的是"会变成四个词元,而不是一个――对于多音节词密集的文本,你的128K上下文窗口 (Context Window) 相当于缩小了75%――设计得当,同样的窗口就能容纳两倍的意义――这个模型擅长处理代码和这个模型处理Python 卡卡之间的差异,往往取决于分词器的训练方式――
 
-每次你向GPT-4或Claude打出的API通话都以每个代币为价格.每一个代币你模型生成的代币都会计算成本.出口所需的代币越少,端到端推断就越快.代币化不是预处理.它是架构.
+你对GPT-4或Claude发出的每次应用程序编程接口 (API) 都按词元计费调用.模型每次生成一个词元都要消耗计算资源.表示输出所需的词元越来越少,端到端推理.
 
-## 概念
+## 概念:概念
 
-### 三种失败的方法 (一种赢得的方法)
+### 三种失败的方法与一种胜出的方法三种失败的方法 (和一个赢得的方法)
 
-转换文字为数字的三种方法,其中两个方法不适用于尺度.
+转换文本为数字有三种直观方法.
 
-**Word-level tokenization**它们分为空间和分字符. "猫坐了"变成了 ["The", "cat", "sat"].简单.但是"代码化"怎么样?或者"GPT-4o"?或者一个德国复合词,比如"Geschwindigkeitsbegrenzung"?字层需要一个巨大的词汇来涵盖每个语言的每一个词.错过一个词,你会得到可怕的`[UNK]`单独的英语有超过100万个单词形式. 添加代码,URL,科学符号,以及100种其他语言,你需要无限的词汇库.
+**词级分词（Word-level tokenization）**按空格和标点拆分──"猫坐了"变成了 ["The", "cat", "sat"]──很简单,但"代码化" 呢?GPT-4o" 呢?或"Geschwindigkeitsbegrenzung" 这样的德语复合词呢?词级方法需要庞大的词表,才能覆盖所有语言中的每个词──漏掉一个词,就会出现令人痛苦的词`[UNK]`词元,相当于模型说我完全不知道这是什么──只不过英语就有超过一百万种词形──再加上代码,URL,科学记号法和其他100种语言,就需要无限的词表──
 
-**Character-level tokenization**语文库很小 (几百个字符). 没有未知的代号. 但序列变得非常长. 一句句话是10个字符级代号变成50个字符级代号. 模型必须学到"t","h","e"一起意味着"the" - - 燃烧注意力能力在一个人学到3岁时的事情.
+**字符级分词（Character-level tokenization）**走向另一个极端──"你好" 变成 ["h", "e", "l", "l", "o"]──词表很小,只有几百个字符,也不会出现未知词元──但序列会变得很长:原本只需要10个字符级词元的句子,将变成50个字符级词元──模型必须学习"t",、"h"、"e" 合起来就是"the",把注意力注意) 容量耗尽在人类三岁就学会的事情上──
 
-**Subword tokenization**找出甜点.常见的单词保持整体: "the"是一个标志.罕见的单词分解成有意义的部分:"不快乐"变成 ["un","happy","ness"].词汇保持可管理 (30K到128K标志).序列保持短.未知的标志基本上消失,因为任何单词都可以从子词的部分构建.
+**子词分词（Subword tokenization）**找到了折中点──常见词保持完整:"the" 是一个词元──罕见词分解成有意义的片段:"不快乐" 变成 ["un", "happy", "ness"]──词表大小可控,为30K到128K个词元;序列也保持较短──未知词元基本消失,因为任何词都可以由子词片段拼成──
 
-每个现代的LLM都使用子词代号化.GPT-2,GPT-4,BERT,Llama3,Claude.
+现代大语言模型都使用子词分词,GPT-2、GPT-4、BERT、Llama 3、Claude 无一例外──区别在于采用哪种算法──
 
 ```mermaid
 graph TD
-    A["Text: 'unhappiness'"] --> B{"Tokenization Strategy"}
-    B -->|Word-level| C["['unhappiness']\n1 token if in vocab\n[UNK] if not"]
-    B -->|Character-level| D["['u','n','h','a','p','p','i','n','e','s','s']\n11 tokens"]
-    B -->|Subword BPE| E["['un','happi','ness']\n3 tokens"]
+    A["文本：'unhappiness'"] --> B{"分词策略"}
+    B -->|词级| C["['unhappiness']\n在词表中则为 1 个词元\n否则为 [UNK]"]
+    B -->|字符级| D["['u','n','h','a','p','p','i','n','e','s','s']\n11 个词元"]
+    B -->|子词 BPE| E["['un','happi','ness']\n3 个词元"]
 
     style C fill:#ff6b6b,color:#fff
     style D fill:#ffa500,color:#fff
     style E fill:#51cf66,color:#fff
 ```
 
-### 字节对编码
+### 字节对编码(BPE:字节对编码)
 
-果是一个贪的压缩算法, 为了代码化, 这个想法是足够简单的,
+的压缩算法 (BPE) 是一种贪心压缩算法,后来被用于分词――其思路简单到一张索引卡就能写下――
 
-开始单个字符,计算训练组中的每一个相邻的对,将最频繁的对合并到一个新的代币,重复直到你达到目标词汇尺寸.
+从单个字符开始,统计训练语料(Corpus) 中的每对相邻项,把出现最频繁的对合并成新词元――重复这个过程,直到达到目标词表大小――
 
 ```figure
 tokenizer-bpe
 ```
 
-这里是BPE在一个小的体积上运行的"低","低"和"最新"的单词:
+下面展示了BPE如何处于"低""",低"和"新"的构成小语料:
 
 ```
-Corpus (with word frequencies):
+语料（含词频）：
   "lower"  x5
   "lowest" x2
   "newest" x6
 
-Step 0 -- Start with characters:
+步骤 0 -- 从字符开始：
   l o w e r       (x5)
   l o w e s t     (x2)
   n e w e s t     (x6)
 
-Step 1 -- Count adjacent pairs:
+步骤 1 -- 统计相邻对：
   (e,s): 8    (s,t): 8    (l,o): 7    (o,w): 7
   (w,e): 13   (e,r): 5    (n,e): 6    ...
 
-Step 2 -- Merge most frequent pair (w,e) -> "we":
+步骤 2 -- 合并最频繁的相邻对 (w,e) -> "we"：
   l o we r        (x5)
   l o we s t      (x2)
   n e we s t      (x6)
 
-Step 3 -- Recount and merge (e,s) -> "es":
+步骤 3 -- 重新计数并合并 (e,s) -> "es"：
   l o we r        (x5)
-  l o we s t      (x2)    <- 'es' only forms from 'e'+'s', not 'we'+'s'
-  n e we s t      (x6)    <- wait, the 'e' before 'we' and 's' after 'we'
+  l o we s t      (x2)    <- 'es' 只能由 'e'+'s' 构成，不能由 'we'+'s' 构成
+  n e we s t      (x6)    <- 等等，'e' 在 'we' 前，'s' 在 'we' 后
 
-Actually tracking this precisely:
-  After "we" merge, remaining pairs:
+准确追踪实际过程：
+  合并 "we" 后，剩余相邻对为：
   (l,o): 7   (o,we): 7   (we,r): 5   (we,s): 8
   (s,t): 8   (n,e): 6    (e,we): 6
 
-Step 3 -- Merge (we,s) -> "wes" or (s,t) -> "st" (tied at 8, pick first):
-  Merge (we,s) -> "wes":
+步骤 3 -- 合并 (we,s) -> "wes" 或 (s,t) -> "st"（均为 8 次，选第一对）：
+  合并 (we,s) -> "wes"：
   l o we r        (x5)
   l o wes t       (x2)
   n e wes t       (x6)
 
-Step 4 -- Merge (wes,t) -> "west":
+步骤 4 -- 合并 (wes,t) -> "west"：
   l o we r        (x5)
   l o west        (x2)
   n e west        (x6)
 
-...continue until target vocab size reached.
+……继续，直到达到目标词表大小。
 ```
 
-合并表是代码符号.为了编码新文本,应用合并按照学习的顺序.培训组确定哪些合并存在,而这种选择永久地塑造模型看到的东西.
+合并表 (合并表) 就是分词器.编码新文本时,要按训练时学到的顺序执行合并.训练语料决定有哪些合并规则,而这种选择会永久影响模型看到的内容.
 
 ```mermaid
 graph LR
-    subgraph Training["BPE Training Loop"]
+    subgraph Training["BPE 训练循环"]
         direction TB
-        T1["Start: character vocabulary"] --> T2["Count all adjacent pairs"]
-        T2 --> T3["Merge most frequent pair"]
-        T3 --> T4["Add merged token to vocab"]
-        T4 --> T5{"Reached target\nvocab size?"}
-        T5 -->|No| T2
-        T5 -->|Yes| T6["Done: save merge table"]
+        T1["开始：字符词表"] --> T2["统计所有相邻对"]
+        T2 --> T3["合并最频繁的一对"]
+        T3 --> T4["将合并后的词元加入词表"]
+        T4 --> T5{"达到目标\n词表大小了吗？"}
+        T5 -->|否| T2
+        T5 -->|是| T6["完成：保存合并表"]
     end
 ```
 
-### 字节级BPE (GPT-2,GPT-3,GPT-4)
+### 字节级 BPE(字节级 BPE):GPT-2、GPT-3、GPT-4
 
-标准BPE使用Unicode字符.字节级BPE使用原始字节 (0-255).这为您提供了精确的256个基础词汇,处理任何语言或编码,从来没有产生未知的代币.
+标准BPE 处理Unicode字符;字节级BPE 处理原始字节(0-255) ⋅因此基础词表恰好有256个,可以处理任何语言或编码,并且不会产生未知的词元──
 
-基词库涵盖每一个可能的字节.BPE 融合在此基础上.OpenAI的TikToken库使用以下字节级BPE实现:
+GPT-2 引入了这种方法――基础词表覆盖所有可能的字节,BPE 合并并基于此进行――OpenAI的标库实现字节级 BPE,各模型的词表大小如下:
 
-- 其他: 其他: 其他:
-- 基因代码 (GPT-3.5/GPT-4: ~100,256个代码 (cl100k_base编码)
-- 其他类型: 子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子
+- 基因的使用量
+- 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因: 基因:
+- 其他类型: 基因 编码
 
 ### 字体 (BERT)
 
-虽然WordPiece与BPE相似,但选择的融合不同.
+字体看起来与BPE类似,但选择合并项的方式不同. 它不使用原始频次,而是最大化训练数据的似然:
 
 ```
-BPE merge criterion:      count(A, B)
-WordPiece merge criterion: count(AB) / (count(A) * count(B))
+BPE 合并准则：      count(A, B)
+WordPiece 合并准则： count(AB) / (count(A) * count(B))
 ```
 
-语:BPE问:"哪个对出现最频繁?"WordPiece问:"哪个对出现在一起比你偶然想象的更频繁?"这种微妙的差异产生不同的词汇.WordPiece喜欢合并,而不是只是频繁的合并.
+Piece 问:哪个对合出现频率超过随机情况的预期? 这种微小差异会产生不同的词表.
 
-字体Piece也使用"##"前为延续子词:
+字片还使用"##" 前标记接续子词:
 
 ```
 "unhappiness" -> ["un", "##happi", "##ness"]
 "embedding"   -> ["em", "##bed", "##ding"]
 ```
 
-首尾号"##"告诉你,这个部分继续前一个代币.BERT使用WordPiece,其词汇总数为30522代币.每一个BERT变体--DistilBERT,RoBERTa的代币符号实际上是BPE,但BERT本身是WordPiece.
+"##" 前表示这个段子接在前一个词元后面──BERT 使用WordPiece,词表包含30,522个词元──说到BERT的各个变体,例如DistilBERT,需要注意罗伯塔的分词器实际上是BPE,而BERT本身使用WordPiece──
 
 ### 句子 (拉马,T5)
 
-语句Piece将输入作为包括白色空间在内的单元码字符的原始流.没有预代码化步骤.没有语言特定的语文规则关于词界限.这使其真正的语言无知 - 它在中文,日本,泰语和其他语言上运行,空间不分离单词.
+文本版将输入视为包含空白字符的原始 Unicode 字符流――它没有预分词 (Pre-tokenization) 步骤,也不使用特定语言的词边界规则,因此真正独立于语言,适用于中文、日文、泰文等不以空格分词的语言――
 
-语句Piece支持两个算法:
-- **BPE mode**:与标准BPE相同的融合逻辑,适用于原始字符序列
-- **Unigram mode**开始用大量的词汇,并反复删除影响总体概率最小的代币.
+支持两种算法:
+- **BPE 模式**按照标准BPE的合并逻辑相同,直接应用于原始字符序列
+- **Unigram 模式**从大词表开始,代删除对整体似乎影响最小的词元. 相反,它做的是剪枝而不是合并.
 
-拉马2使用SentencePiece BPE,其词汇总数为32,000个代币.T5使用SentencePiece Unigram,其代币数为32,000个.注:拉马3转换为基于TikTok的字节级BPE代币,其代币数为128,256.
+拉马2 使用SentencePiece BPE,词表有32,000个词元──T5 使用SentencePiece Unigram,同样有32,000个词元──注意:拉马3 改用基于TikTok的字节级BPE 分词器,词表有128,256个词元──
 
-### 词汇尺寸交易
+### 词表大小的权衡(词汇尺寸交易)
 
-这是一个真正的工程决定,
+这是一个真正的工程决策,其影响可以量化.
 
 ```mermaid
 graph LR
-    subgraph Small["Small Vocab (32K)\ne.g., BERT, T5"]
-        S1["More tokens per text"]
-        S2["Longer sequences"]
-        S3["Smaller embedding matrix"]
-        S4["Better rare-word handling"]
+    subgraph Small["小词表（32K）\n例如 BERT、T5"]
+        S1["相同文本需要更多词元"]
+        S2["序列更长"]
+        S3["嵌入矩阵更小"]
+        S4["更好地处理罕见词"]
     end
-    subgraph Large["Large Vocab (128K+)\ne.g., Llama 3, GPT-4o"]
-        L1["Fewer tokens per text"]
-        L2["Shorter sequences"]
-        L3["Larger embedding matrix"]
-        L4["Faster inference"]
+    subgraph Large["大词表（128K+）\n例如 Llama 3、GPT-4o"]
+        L1["相同文本需要更少词元"]
+        L2["序列更短"]
+        L3["嵌入矩阵更大"]
+        L4["推理更快"]
     end
 ```
 
-具体数字.对于一个128K词汇库,包含4,096维嵌入,嵌入矩阵本身是128,000 x4,096 =52400万参数.对于一个32K词汇库,它是13100万参数.这仅仅是代币选择的400M参数差异.
+看具体数字:128K 词表配合4,096维嵌入,仅嵌矩阵就有128,000 x4,096 =5.24亿参数――32K 词表则是1.31亿参数――仅分词器的选择就带来了约400M的参数差异――
 
-但更大的词汇库更积极地压缩文本.同一个英语段落需要100个代币,32K的词汇库可能需要70个代币,128K的词汇库.这意味着在生成过程中 30%的前进传递减少.对于一个服务于数百万请求的模型,这是直接降低计算成本.
+但更大的词表对文本的压缩也更充分. 同段英文,使用32K词表需要100个词元,使用128K词表可能只需要70个. 这意味着生成时前向传播 (前传) 次数减少了30%――对于数百万次请求的服务模型,这将直接降低计算成本――
 
-趋势很明显:词汇规模正在增加.GPT-2使用了50.257.GPT-4使用了100K.Llama 3使用了128K.GPT-4o使用了200K.
+趋势很明确:词表正在变大──GPT-2 使用 50,257个词元,GPT-4约100K,Llama 3为 128K,GPT-4o为 200K──
 
-| Model | Vocab Size | Tokenizer Type | Avg Tokens per English Word |
+| 模型 | 词表大小 | 分词器类型 | 每个英文单词的平均词元数 |
 |-------|-----------|----------------|---------------------------|
 | BERT | 30,522 | WordPiece | ~1.4 |
-| GPT-2 | 50,257 | Byte-level BPE | ~1.3 |
+| GPT-2 | 50,257 | 字节级 BPE | ~1.3 |
 | Llama 2 | 32,000 | SentencePiece BPE | ~1.4 |
-| GPT-4 | ~100,256 | Byte-level BPE | ~1.2 |
-| Llama 3 | 128,256 | Byte-level BPE (tiktoken) | ~1.1 |
-| GPT-4o | 200,019 | Byte-level BPE | ~1.0 |
+| GPT-4 | ~100,256 | 字节级 BPE | ~1.2 |
+| Llama 3 | 128,256 | 字节级 BPE（tiktoken） | ~1.1 |
+| GPT-4o | 200,019 | 字节级 BPE | ~1.0 |
 
-### 多语言税
+### 多语言税 (多语言税)
 
-韩国语的语文在GPT-2的语文中平均每字有2-3个代币.中国语可能更糟糕. 这意味着韩国用户实际上有一个背景窗口,大小是英语用户的一半 - - 支付相同的价格,以减少信息密度.
+韩文时,平均每一个词需要2-3个词;中文可能更糟. 这意味着韩语用户有效上下文窗口只有英语用户的一半:支付相同的价格,但获得较低的信息密度.
 
-这就是为什么Llama 3从32K增加到128K的词汇库.更多的代币用于非英语脚本意味着语言之间的压缩更公平.
+这就是Llama 3将词表从32K扩大到128K的原因.
 
 ```figure
 tokenizer-tradeoff
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:字符级标记器
+### 步骤 1:字符级分词器(步骤 1:字符级标记器)
 
-开始从基础上.一个字符级代码符号将每个字符映射到其Unicode代码点.没有培训.没有未知的代码.只是直接映射.
+从基础做起──字符级分词器把每个字符映射到它的单码点 (码点) 〔代码点〕.不需要训练,没有未知词元,只有直接映射──
 
 ```python
 class CharTokenizer:
@@ -221,11 +221,11 @@ class CharTokenizer:
         return "".join(chr(t) for t in tokens)
 ```
 
-每个字符都是自己的符号.这是我们改进的基线.
+"hello"变成了 [104, 101, 108, 108, 111]──每个字符都是独立词元──这就是后续改进的基线──
 
-### 步骤 2:从零开始的BPE标记器
+### 步骤 2:从零实现BPE 分词器(步骤 2:从零实现BPE标记器)
 
-我们训练在原始字节 (如GPT-2),数对,合并最频繁的,并记录每个合并顺序.合并表是代币.
+开始真正实现── 我们像GPT-2一样在原始字节上训练,统计相邻对,合并出现最多的对,并按顺序记录每次合并──合并表就是分词器──
 
 ```python
 from collections import Counter
@@ -280,13 +280,13 @@ class BPETokenizer:
         return byte_sequence.decode("utf-8", errors="replace")
 ```
 
-训练循环是BPE的核心:数对,合并赢家,重复.每次合并都减少了全部代币数量.`num_merges`字母数量从256个 (基字节) 增加到256个+数_合并.
+训练循环是BPE的核心:统计相邻对,合并频次最高者,再重复.`num_merges`轮后,词表从 256 个基础字节增长为 256 + 号合
 
-编码应用合并在它们所学到的确切顺序中.这很重要.如果合并1创建"th"并合并5创建"the",编码必须首先应用合并1以便"the"可以从"th" +"e"在合并5中形成.
+编码必须严格按照学习顺序执行合并. 这很重要:如果第1次合并生成"th",第5次生成"the",编码时就必须先执行第1次合并,才能在第5次使用"th" +"e"得到"the".
 
-解码是相反的:查看词汇中的每个代币ID,连接字节,解码到UTF-8.
+解码则相反:在词表中查找每个词元ID,拼接字节,再按 UTF-8 解码──
 
-### 步骤3: 编码和解码回路
+### 步骤3:编码与解码往返验证(步骤3:编码和解码回路)
 
 ```python
 corpus = (
@@ -317,9 +317,9 @@ for sentence in test_sentences:
     print(f"  Roundtrip: {'PASS' if decoded == sentence else 'FAIL'}")
 ```
 
-压缩比告诉你代币器是多有效的. 标记符将文字压缩到原始字节的半个标记. 低点更好. 在训练中,比率将是好的. 在未发行的文本上,例如"不快乐" (它不出现在体内), 比率会更糟糕 - - 代币器回归于字符级编码,
+压缩比率) 反映分词器的效果.比值为0.50,表示词元数被压缩到原始字节数量的一半,越低越好. 在训练语料上,比值通常较好;对于"不快乐" 这种在语料中未出现的分布外 (离分) 文本,比值会更差,因为分词器会对未见的模式返回字符级编码.
 
-### 步骤 4:与TikTok进行比较
+### 步骤 4:与TikTok比较(步骤 4:与Tiktok比较)
 
 ```python
 import tiktoken
@@ -343,9 +343,9 @@ for text in texts:
     print(f"  tiktoken:  {len(tiktoken_tokens)} tokens -> {tiktoken_pieces}")
 ```
 
-tiktoken 使用相同的算法,但在100,000次合并中训练了数百个千兆字节的文本.算法是相同的.区别在于训练数据和合并数量.你的代币器训练在40次合并的段落上不能与 tiktoken的100K合并在一个巨大的体积上竞争.但机制是一样的.
+tiktoken 使用完全相同的算法,但训练文本有10000GB,并执行了100,000次合并.算法相同,区别是训练数据和合并次数.你的分词器只在一段文字上训练并合并40次,无法与海量语料上合并100K次的 tiktoken相比,但机制相同.
 
-### 步骤5:词汇分析
+### 步骤 5:词表分析(步骤 5:词汇分析)
 
 ```python
 def analyze_vocabulary(tokenizer, test_texts):
@@ -375,11 +375,11 @@ def analyze_vocabulary(tokenizer, test_texts):
     print(f"\nUnused tokens: {len(unused)} out of {len(tokenizer.vocab)}")
 ```
 
-这显示了你的词汇中的Zipf分布.几个代币占主导地位 (空间,"the","e").大多数代币很少被使用.生产代币器优化这种分布 - - 常见模式得到了短代币ID,罕见模式得到了更长的表示.
+这会揭示词表中的齐普夫分布 (Zipf分布) .少数词元占大多数使用量,例如空格"",the"、"e";大多数词元很少使用.生产级分词器会针对这种分布优化:常见模式获得短词元ID,罕见模式则使用更长的表示.
 
-## 用它
+## 实际应用 (使用它)
 
-你的子BPE工作了.现在看看生产工具是什么样子.
+现在看看生产工具是什么样子.
 
 ### 投资者
 
@@ -395,7 +395,7 @@ print(f"Pieces: {[enc.decode([t]) for t in tokens]}")
 print(f"Roundtrip: {enc.decode(tokens)}")
 ```
 
-标用Python绑定编写了Rust. 它每秒编码数百万个代币. 同样的BPE算法,工业强度实现.
+果使用Rust编写,并提供Python 绑定,每秒编码数百万个词元──同样 BPE 算法,转变为工业级实现──
 
 ### 拥抱脸标记器
 
@@ -416,9 +416,9 @@ print(f"Tokens: {output.tokens}")
 print(f"IDs: {output.ids}")
 ```
 
-抱脸代币库也是Rust下帽子. 它在几秒钟内训练BPE在千兆尺度的体体.
+拥抱面孔代币器 库底层也使用了Rust,可以在几秒钟内完成 GB 级语料的 BPE 训练.
 
-### 装载拉马的标记器
+### 加载拉马的分词器(加载拉马的标记器)
 
 ```python
 from transformers import AutoTokenizer
@@ -437,42 +437,42 @@ for text in multilingual:
     print(f"'{text}' -> {len(ids)} tokens")
 ```
 
-拉马3的128K词汇库压缩了非英语文本,比GPT-2的50K词汇库要好得多.你可以自己验证这一点,
+拉马3的128K词表对非英语文本的压缩明显优于GPT-2的50K词表――你可以亲自验证:将同一句话的多种语言版本分别编码,再统计词元数――
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/prompt-tokenizer-analyzer.md`-- 一个可重复使用的提示,分析任何文本和模型组合的代币化效率. 给它一个文本样本,它告诉你哪个模型的代币化器处理它最好.
+本课产出发 `outputs/prompt-tokenizer-analyzer.md`简单的提示词,用于分析任意文本和模型组合的分词效率.
 
-## 运动
+## 练习(练习)
 
-1. 修改BPE标记器以在每个 merge步骤中打印词汇.观察"t" + "h"如何成为"th",然后"th" + "e"成为"the".追踪普通英语词汇如何逐步组装.
+1. 修改 BPE 分词器,在每个合并步骤打印词表――观察"t" + "h" 如何变成"th",再由"th" + "e" 变成"the"――追踪常见英文单词如何逐片组装起来――
 
-2. 添加特殊代币 (`<pad>`现在`<eos>`现在`<unk>`) 给BPE代币器. 赋予他们0 ,1,2的ID,并相应地移动所有其他代币. 在运行BPE之前,执行预代币化步骤,在白空间上分开.
+2. 给BPE 分词器加入特殊词元(特殊代币)`<pad>`,我知道.`<eos>`,我知道.`<unk>`实现预分词步骤,在运行中 BPE 前按空白字符分分.
 
-3. 执行WordPiece合并标准 (概率比率而不是频率).训练BPE和WordPiece在同一组合中使用相同数量的合并.比较结果的词汇库 - 哪个产生更有语言意义的子词?
+3. 实现 WordPiece 合并准则,以似然比 (相似之比) 取代频次――在同一语料上,以相同合并次数训练 BPE 和 WordPiece──比较所得词表:哪种产生的子词更有语言学意义?
 
-4. 建立一个多语言代币器效率基准.用英语,西班牙语,中国,韩语和阿拉伯语进行10句子.用Tik Token (cl100k_base) 代币每个字符,并测量每字符的平均代币.量化每个语言的"多语言税".
+4. 构建多语言分词效率基准测试 (基准测试)  设法:为英语,西班牙语,中文,韩语和阿拉伯语取10个句子,使用tiktoken,测量每个字符的平均词数,测量各语言的多语言税.
 
-5. 训练你的BPE标记器在更大的体积上 (下载维基百科文章).调整合并数量以达到相同文本上的10%的压缩比率.这迫使你了解体积,合并数量和压缩质量之间的关系.
+5. 用更大的语料训练 BPE 分词器,例如下载一篇维基百科文章.调整并次数,使压缩比与在同一文本上的结果差不多10%.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Token | "A word" | A unit in the model's vocabulary -- could be a character, subword, word, or multi-word chunk |
-| BPE | "Some compression thing" | Byte Pair Encoding -- iteratively merge the most frequent adjacent pair of tokens until the target vocabulary size is reached |
-| WordPiece | "BERT's tokenizer" | Like BPE but merges maximize the likelihood ratio count(AB)/(count(A)*count(B)) instead of raw frequency |
-| SentencePiece | "A tokenizer library" | A language-agnostic tokenizer that operates on raw Unicode without pre-tokenization, supporting BPE and Unigram algorithms |
-| Vocabulary size | "How many words it knows" | The total number of unique tokens: GPT-2 has 50,257, BERT has 30,522, Llama 3 has 128,256 |
-| Fertility | "Not a tokenizer term" | Average number of tokens per word -- measures tokenizer efficiency across languages (1.0 is perfect, 3.0 means the model works three times harder) |
-| Byte-level BPE | "GPT's tokenizer" | BPE operating on raw bytes (0-255) instead of Unicode characters, guaranteeing no unknown tokens for any input |
-| Merge table | "The tokenizer file" | Ordered list of pair merges learned during training -- this IS the tokenizer, and order matters |
-| Pre-tokenization | "Splitting on spaces" | Rules applied before subword tokenization: whitespace splitting, digit separation, punctuation handling |
-| Compression ratio | "How efficient the tokenizer is" | Tokens produced divided by input bytes -- lower means better compression and faster inference |
+| 词元（Token） | “一个单词” | 模型词表中的单位，可以是字符、子词、单词或多词片段 |
+| 字节对编码（Byte Pair Encoding，BPE） | “某种压缩技术” | 迭代合并出现最频繁的相邻词元对，直到达到目标词表大小 |
+| WordPiece | “BERT 的分词器” | 类似 BPE，但合并时最大化似然比 count(AB)/(count(A)*count(B))，而不是原始频次 |
+| SentencePiece | “一个分词器库” | 独立于语言的分词器，直接处理原始 Unicode，不做预分词，支持 BPE 和 Unigram 算法 |
+| 词表大小（Vocabulary size） | “它认识多少词” | 不同词元的总数：GPT-2 有 50,257 个，BERT 有 30,522 个，Llama 3 有 128,256 个 |
+| 词元繁殖率（Fertility） | “这不是分词术语吧” | 每个词的平均词元数，用于衡量跨语言分词效率；1.0 为理想值，3.0 表示模型需要付出三倍工作量 |
+| 字节级 BPE（Byte-level BPE） | “GPT 的分词器” | 在原始字节（0-255）而非 Unicode 字符上运行的 BPE，保证任何输入都不会出现未知词元 |
+| 合并表（Merge table） | “分词器文件” | 训练学到的词元对合并操作的有序列表，它本身就是分词器，且顺序很重要 |
+| 预分词（Pre-tokenization） | “按空格拆分” | 子词分词前应用的规则，包括空白拆分、数字分离、标点处理 |
+| 压缩比（Compression ratio） | “分词器有多高效” | 生成词元数除以输入字节数；越低表示压缩越好、推理越快 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Sennrich et al., 2016 -- "Neural Machine Translation of Rare Words with Subword Units"](https://arxiv.org/abs/1508.07909)-- 引入了BPE为NLP的论文,将1994年的压缩算法变成现代代币化的基础
-- [Kudo & Richardson, 2018 -- "SentencePiece: A simple and language independent subword tokenizer"](https://arxiv.org/abs/1808.06226)--使多语言模型成为实用的语言认知标记
-- [OpenAI tiktoken repository](https://github.com/openai/tiktoken)--生产BPE实现在Rust with Python绑定中,使用GPT-3.5/4/4o
-- [Hugging Face Tokenizers documentation](https://huggingface.co/docs/tokenizers)-- 具有性性能的生产级代币器培训
+- [Sennrich 等，2016：《利用子词单元进行罕见词的神经机器翻译》](https://arxiv.org/abs/1508.07909)-- 将BPE引入自然语言处理 (NLP) 的论文,将1994年的压缩算法变成现代分词的基础
+- [Kudo 与 Richardson，2018：《SentencePiece：简单且独立于语言的子词分词器》](https://arxiv.org/abs/1808.06226)-- 让多语言模型走向实用语言无关分词方法
+- [OpenAI tiktoken 仓库](https://github.com/openai/tiktoken)-- 化编写、提供Python 绑定生产级BPE 实现,供GPT-3.5/4/4o使用
+- [Hugging Face Tokenizers 文档](https://huggingface.co/docs/tokenizers)-- 具有性能的生产级分词器训练工具

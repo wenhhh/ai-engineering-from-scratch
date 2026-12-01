@@ -1,66 +1,66 @@
-# 奖励模式+PPO
+# 基于人类反的强化学习:奖励模型与PPO(RLHF:奖励模型 +PPO)
 
-> 对于模型来说,SFT是指导方针.但它并没有教导模型哪个反应是更好的.两个语法准确的,事实准确的答案在帮助方面可以非常不同.RLHF是你如何将人类判断编码到模型的行为中.这就是让克劳德有帮助和GPT有礼貌的原因.
+> 监督微调 (监督微调,SFT) 教模型遵循指令,却不教它哪种回答更好.
 
 **Type:** Build
 **Languages:** Python (with numpy)
-**Prerequisites:** Phase 10, Lesson 06 (Instruction Tuning / SFT)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 10，第 06 课（指令微调 / SFT）
+**Time:** ~90 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 建立一个奖励模型,以根据人类偏好对 (选择与拒绝) 评分响应质量
-- 实施PPO培训循环,优化语言模型政策与 KL罚款的奖励模型
-- 解释RLHF为什么需要三个模式 (SFT,奖励,政策) 以及KL限制如何防止奖励黑客攻击
-- 通过在优化偏好之前和之后的响应质量进行比较来评估RLHF的影响
+- 构建奖励模型 (Reward Model),从人类偏好对,即被选中与被拒绝的回答,学习为回答质量打分
+- 实现近端策略优化 (PPO) 训练循环,根据奖励模型并结合 KL 惩罚优化语言模型策略
+- 解释为什么RLHF 需要SFT,奖励,策略三个模型,以及如何防止奖励投机
+- 较好优化前后的答案质量,评估RLHF效果
 
-## 问题
+## 问题问题问题
 
-问一个模型"解释量子计算"它可能会产生:
+请模型解释量子计算,它可能给出:
 
-**Response A:**"量子计算使用可存在于超置的量子位,这意味着它们可以同时为0,1或两者.这允许量子计算机比经典计算机处理某些计算速度高出指数.关键算法包括肖尔算法对数量大数和格罗弗算法对未排序数据库的搜索.
+**回答 A：**量子计算使用可处于叠加态 (超位) 的量子比特 (Qubit),即可为 0、1,或同时处于两者的叠加. 这使得量子计算机执行某些计算时比经典计算机快指数数数倍.
 
-**Response B:**量子计算是一种使用量子力学现象的计算类型.它首次在20世纪80年代提出.理查德·费恩曼建议量子系统可以通过量子计算机进行模拟.该领域自那时以来已经大幅增长.许多公司现在正在研究量子计算机.IBM,谷歌和其他公司已经取得了进展.谷歌在2019年声称量子优势.
+**回答 B：**量子计算是一种利用量子力学现象的计算. 它最早于20世纪80年代提出. 理查德·费恩曼建议使用量子计算机模拟量子系统. 之后,该领域发展了很大. 现在许多公司都在研究量子计算机. IBM、谷歌等取得了进展.
 
-答案都实事正确. 两者都语法正确. 两者都遵循指示. 但答案A显然更好. 它更简洁,更有信息,更有结构. 人类每次都会选择A.
+两个回答事实正确,语法通顺,也都遵循指令.
 
-对于SFT来说,它不能捕捉到这种区别.它训练模型在"正确"的反应上,但它没有说"这种反应比那个更好"的机制.它对待每个训练例子都是一样的.如果A和B都出现在SFT数据集中,模型将从这两个中学习.
+尽管SFT无法捕获这一区别.它使用了正确的答案训练,但没有表达这个答案比其他更好的机制,
 
-鱼将解决这个问题. 它训练了一个奖励模型来预测人类会喜欢哪种反应,然后使用奖励信号推动语言模型向更高质量的输出. 导读GPT (ChatGPT的前身) 使用RLHF显著提高GPT-3的有用性,真实性和无害性. 尽管InstructGPT的规模较小135倍 (1.3B与175B参数),但OpenAI内部评估人员 85%的时间中偏爱InstructGPT输出比GPT-3输出.
+通过RLHF解决了这一点. 预先训练奖励模型预测人类偏好,再使用奖励信号推动语言模型产生更高质量的输出.
 
-## 概念
+## 概念:概念
 
-### 三个阶段
+### 三个阶段 (三阶段)
 
-没有一个训练,而是三个阶段的管道,每个阶段都在上一个阶段上.
+没有一个训练,而是三个顺序阶段组成的流水线,每个阶段都建立在前一阶段之上.
 
-**Stage 1: SFT.**训练一个基础模型在指令-响应对 (课06). 这给你一个模型可以遵循指令,但不知道哪些响应比其他更好.
+**阶段 1：SFT。**在指令与答案对上训练基础模型中,见第06课.
 
-**Stage 2: Reward Model.**收集人类偏好数据:向注释员显示两个对同一提示的反应,并问"哪个更好?"训练一个模型来预测这些偏好.奖励模型将 (提示,反应) 作为输入,并输出一个 skalar 分数.
+**阶段 2：奖励模型。**收集人类偏好数据:向标注员展示相同提示词的两个答案,问哪个更好?训练模型预测这些偏好――奖励模型输入提示词与答案,输出一个标量分数――
 
-**Stage 3: PPO.**使用奖励模型生成语言模型的训练信号.语言模型生成响应,奖励模型得分它们,PPO更新语言模型产生更高得分的响应.KL分歧处罚防止语言模型离SFT检查点过远.
+**阶段 3：PPO。**用奖励模型为语言模型提供训练信号――语言模型生成答案,奖励模型评分,PPO 更新语言模型以产生更高分分回答――相对(Kullback-Leibler分歧,KL 散度) 惩罚防止语言模型偏离SFT 检查点太远――
 
 ```mermaid
 graph TD
-    subgraph Stage1["Stage 1: SFT"]
-        B["Base Model"] --> S["SFT Model"]
-        D["Instruction Data\n(27K examples)"] --> S
+    subgraph Stage1["阶段 1：SFT"]
+        B["基础模型"] --> S["SFT 模型"]
+        D["指令数据\n(27K 个样例)"] --> S
     end
 
-    subgraph Stage2["Stage 2: Reward Model"]
-        S --> |"Generate responses"| P["Preference Pairs\n(prompt, winner, loser)"]
-        H["Human Annotators"] --> P
-        P --> R["Reward Model\nR(prompt, response) → score"]
+    subgraph Stage2["阶段 2：奖励模型"]
+        S --> |"生成回答"| P["偏好对\n(prompt, winner, loser)"]
+        H["人工标注员"] --> P
+        P --> R["奖励模型\nR(prompt, response) → score"]
     end
 
-    subgraph Stage3["Stage 3: PPO"]
-        S --> |"Initialize policy"| PI["Policy Model\n(being optimized)"]
-        S --> |"Freeze as reference"| REF["Reference Model\n(frozen SFT)"]
-        PI --> |"Generate"| RESP["Response"]
+    subgraph Stage3["阶段 3：PPO"]
+        S --> |"初始化策略"| PI["策略模型\n（正在优化）"]
+        S --> |"冻结为参考"| REF["参考模型\n（冻结的 SFT）"]
+        PI --> |"生成"| RESP["回答"]
         RESP --> R
-        R --> |"Reward signal"| PPO["PPO Update"]
-        REF --> |"KL penalty"| PPO
-        PPO --> |"Update"| PI
+        R --> |"奖励信号"| PPO["PPO 更新"]
+        REF --> |"KL 惩罚"| PPO
+        PPO --> |"更新"| PI
     end
 
     style S fill:#1a1a2e,stroke:#51cf66,color:#fff
@@ -70,59 +70,59 @@ graph TD
     style PPO fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-### 奖励榜样
+### 奖励模型 (奖励模型)
 
-奖励模型是一个语言模型,被重建为一个得分器. 取用SFT模型,取代语言模型头 (输出了词汇分布) 进行 skalar头 (输出了单个数字). 建筑直到最后层都是相同的.
+奖励模型是改作评分器的语言模型. 取 SFT 模型,将输出单个数字标题的语言建模头,替换为输出单个数字标题的标题头. 直到最终层之前,架构完全相同.
 
-输入:一个提示与响应连接.输出:单个 skalar 奖励分数.
+输入是提示词与答案的拼音,输出是单个标志量奖励分数.
 
-训练数据是人类偏好对.对于每一个提示,注释符看到两个答案,选择更好的答案. 这会产生训练三倍: (提示,优先_响应,拒绝_响应).
+训练数据是人类偏好对应. 每一个提示词向标注员展示两个回答并选择较好,形成训练三元组:
 
-损失函数使用布拉德利-特里模型的对式偏好:
+损失函数被采用为偏好的布拉德利-特里模型:
 
+```math
+\text{loss} = -\log\big(\mathop{\mathrm{sigmoid}}(\text{reward}(\text{preferred}) - \text{reward}(\text{rejected}))\big)
 ```
-loss = -log(sigmoid(reward(preferred) - reward(rejected)))
-```
 
-这就是关键方程.`sigmoid(reward(A) - reward(B))`给出A反应比B反应更好的可能性. 损失推动奖励模型将更高的分数分配给所优先的反应.
+这是关键的方法.`sigmoid(reward(A) - reward(B))`给出答案 A 比 B 更受偏好的概率――损失推动奖励模型给受偏好的答案更高分――
 
-为什么要对比比分,而不是绝对分数?因为人类在分配绝对质量分数 ("这个答案是7.3还是7.5/10?") 上很好,但对比比较非常好 ("A比B好吗?").布拉德利-特里模型将相对比度转化为一致的绝对分数系统.
+为什么要用比较而不是绝对分数?人类不擅长判断满分10分,这个答案应该是7.3还是7.5,但擅长比较A还是否比B好──布拉德利-特利模型将比较转化为一致的绝对分数体系──
 
-**InstructGPT numbers:**根据奖励模型的训练数据,OpenAI收集了33,000个比较对,每次比较都需要5分钟左右.
+**InstructGPT 数字：**开通AI从40名承包商标志员收集了33,000个比较.
 
-### 亲近政策优化
+### 近端策略优化 (PPO:近距离政策优化)
 
-在RLHF中",环境"是奖励模型,"代理"是语言模型,"行动"是生成代币.
+环境是奖励模型,智能体 (智能体) 代理) 是语言模型,动作是生成词元
 
 目标:
 
+```math
+\text{maximize:} \quad \mathbb{E}[R(\text{prompt}, \text{response})] - \beta \cdot \mathrm{KL}(\text{policy} \,\|\, \text{reference})
 ```
-maximize: E[R(prompt, response)] - beta * KL(policy || reference)
-```
 
-第一个术语推动模型产生高收益反应. 第二个术语 (KL分离处罚) 防止模型偏离SFT检查点太远.
+第一个推动模型产生高奖励答案,第二个即 KL 散度惩罚,防止模型偏离SFT 检查点太远――
 
-没有它,模型会找到退化解决方案. 奖励模型是基于人类偏好的有限数据集训练的. 它有盲点. 语言模型将利用这些盲点 - - 找到高分的结果,但实际上是无意义的. 经典例子:
+没有它,模型会找到退化解. 奖励模型只在有限的人类偏好数据上训练,存在盲区.
 
-- 重复"我非常有帮助,无害!" 在帮助/无害奖励模式上得到高分
-- 产生语,正式听起来但空白的反应,与"高质量"的模式相匹配
-- 利用特定的短语,这些短语与培训数据中高奖励相关
+- 复复说我非常有帮助,也非常无害!,在有用性和无害性奖励模型上得分高
+- 输出冗长,正式却空洞的答案,只是在形式上匹配高质量
+- 训练数据中与高奖励相关的特定短语
 
-卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡拉斯卡斯卡拉斯卡斯卡拉斯卡拉斯卡斯卡拉斯卡拉斯卡斯卡斯卡斯卡拉斯卡斯卡斯卡斯卡斯卡拉斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡拉斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯卡斯
+罚款相当于规定:可以进步,但不能变成完全不同的模型――要接近原本已合理的SFT版本;偏离太远,KL 成本就会超过奖励――
 
-**InstructGPT numbers:**采用lr=1.5e-5,KL系数beta=0.02,256K集 (即时响应对),每批次使用4个PPO时代.整个RLHF管道在GPU集群上花了几天.
+**InstructGPT 数字：**炼使用lr=1.5e-5、KL系数$\beta=0.02$、256K 个回合(集),即提示词与答对,每批次训练4轮PPO──整个RLHF流水线在GPU集群上耗时数天──
 
 ```mermaid
 graph LR
-    subgraph PPO["PPO Training Loop"]
+    subgraph PPO["PPO 训练循环"]
         direction TB
-        PROMPT["Sample prompt\nfrom dataset"] --> GEN["Policy generates\nresponse"]
-        GEN --> SCORE["Reward model\nscores response"]
-        GEN --> KL["Compute KL divergence\nvs reference model"]
-        SCORE --> OBJ["Objective:\nreward - beta * KL"]
+        PROMPT["抽取提示词\n来自数据集"] --> GEN["策略生成\n回答"]
+        GEN --> SCORE["奖励模型\n为回答打分"]
+        GEN --> KL["计算 KL 散度\n与参考模型比较"]
+        SCORE --> OBJ["目标：\nreward - beta * KL"]
         KL --> OBJ
-        OBJ --> UPDATE["PPO gradient update\n(clipped surrogate loss)"]
-        UPDATE --> |"repeat"| PROMPT
+        OBJ --> UPDATE["PPO 梯度更新\n（裁剪替代损失）"]
+        UPDATE --> |"重复"| PROMPT
     end
 
     style PROMPT fill:#1a1a2e,stroke:#0f3460,color:#fff
@@ -131,61 +131,63 @@ graph LR
     style OBJ fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-### 详细的PPO目标
+### 详解 详细的PPO目标)
 
-为了防止过度大规模更新,PPO使用"切割替代目标".新政策和旧政策概率之间的比率被切割到范围 [1 - epsilon, 1 + epsilon],而 epsilon通常为0.2.
+果使用剪切替代目标 (Clipped surrogate objective) 防止更新过大――新旧策略概率比被剪切$[1 - \epsilon, 1 + \epsilon]$在其中$\epsilon$通常为0.2
 
+```math
+\begin{aligned}
+\text{ratio} &= \pi_{\text{new}}(\text{action} \mid \text{state}) / \pi_{\text{old}}(\text{action} \mid \text{state}) \\
+\text{clipped\_ratio} &= \mathop{\mathrm{clip}}(\text{ratio}, 1 - \epsilon, 1 + \epsilon) \\
+\text{loss} &= -\min(\text{ratio} \cdot \text{advantage}, \text{clipped\_ratio} \cdot \text{advantage})
+\end{aligned}
 ```
-ratio = pi_new(action | state) / pi_old(action | state)
-clipped_ratio = clip(ratio, 1 - epsilon, 1 + epsilon)
-loss = -min(ratio * advantage, clipped_ratio * advantage)
-```
 
-优势函数估计当前反应与预期质量相比要好得多.
+优势函数 (优势函数) 估计当前回答比预期质量少得多──在RLHF中:
 
 ```
 advantage = reward(prompt, response) - baseline
 ```
 
-基本线通常是最近的回复的平均回报.积极的优势意味着回应比平均更好;负的优势意味着更糟.PPO增加了超平均回应的可能性,降低了低于平均的可能性.
+基线 (基线) 基本线) 通常是最近回答的平均回报.优势为正表示高于平均,负表示低于平均.PPO 提高比平均回答的概率,降低比平均回答的概率.
 
-剪辑可以防止灾难性的更新.如果一个单个反应获得异常高的回报,未剪辑的比率可能非常大,导致模型大幅转向该反应.剪辑将更新限制,保持训练稳定.
+剪裁防止灾难性更新――如果单个回答获得异常高奖励,未剪裁概率可能比较大,导致模型大幅转向该回答――剪裁限制更新幅度,保持训练稳定――
 
-### 奖励 黑客
+### 奖励投机(奖励黑客)
 
-语言模型正在优化与奖励模型相比,这是人类偏好的不完美代理.语言模型在最大化奖励方面变得更好,它开始利用奖励模型的弱点.
+这是RLHF的问题面.语言模型针对奖励模型优化,但奖励模型只是人类偏好的不完美代理.语言模型越擅长最大化奖励,就越有可能利用奖励模型的弱点.
 
-常见故障模式:
+常见失败模式:
 
-| Failure | What happens | Why |
+| 失败模式 | 表现 | 原因 |
 |---------|-------------|-----|
-| Verbosity | Model produces longer and longer responses | Human annotators often preferred longer, more detailed responses, so the reward model assigns higher scores to length |
-| Sycophancy | Model agrees with everything the user says | Annotators preferred responses that agreed with the premise of the question |
-| Hedging | Model refuses to commit to an answer | Hedged responses ("This is a complex topic with many perspectives...") rarely get marked as wrong |
-| Format gaming | Model uses bullet points and headers excessively | Formatted responses looked more "polished" to annotators |
+| 冗长（Verbosity） | 回答越来越长 | 人类标注员常偏好更长、更详细的回答，奖励模型因而对长度给高分 |
+| 迎合（Sycophancy） | 用户说什么都同意 | 标注员偏好赞同问题前提的回答 |
+| 含糊回避（Hedging） | 不愿给出明确答案 | “这是一个有许多视角的复杂话题……”等含糊回答很少被判错 |
+| 格式投机（Format gaming） | 过度使用列表和标题 | 格式化回答在标注员眼里显得更精致 |
 
-减轻策略:加强KL惩罚 (防止模型偏离足以利用弱点),训练奖励模型以对抗性示例 (已知故障模式补丁),并使用不同架构的多个奖励模型 (同时黑客所有).
+缓解策略包括:增强 KL 惩罚,避免模型偏离到足以利用弱点程度;使用对抗样例 (反型样例) 训练奖励模型,修复已知失败模式;使用多种不同架构的奖励模型,同时利用所有模型漏洞的难度增加──
 
-### 实际的RLHF管道
+### 真实RLHF流水线(真实RLHF管道)
 
-| Model | Comparison Pairs | Annotators | RM Size | PPO Steps | KL Coeff |
+| 模型 | 比较对数 | 标注员数 | 奖励模型规模 | PPO 步数 | KL 系数 |
 |-------|-----------------|------------|---------|-----------|----------|
 | InstructGPT | 33K | 40 | 6B | 256K | 0.02 |
-| Llama 2 Chat | ~1M | undisclosed | 70B | undisclosed | 0.01 |
-| Claude | undisclosed | undisclosed | undisclosed | undisclosed | undisclosed |
-| Anthropic RLHF paper | 22K | 20 | 52B | 50K | 0.001 |
+| Llama 2 Chat | ~1M | 未披露 | 70B | 未披露 | 0.01 |
+| Claude | 未披露 | 未披露 | 未披露 | 未披露 | 未披露 |
+| Anthropic RLHF 论文 | 22K | 20 | 52B | 50K | 0.001 |
 
-根据22000次比较,安特罗皮克的2022年论文训练了52B奖励模型.较大的奖励模型产生更可靠的信号,使得PPO训练更稳定.使用一个小型奖励模型训练一个大型语言模型是风险的 - - 奖励模型没有足够的能力捕捉到对好的与坏的反应的细微差异.
+人类学的2022年论文使用22000对比训练52B奖励模型――更大的奖励模型给出的信号更可靠,让PPO更稳定――使用小奖励模型训练大语言模型有风险,因为其容量不足以捕获好坏答案之间的细微区别――
 
 ```figure
 rlhf-pipeline
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:合成优先数据
+### 步骤1:合成偏好数据(步骤1:合成偏好数据)
 
-在生产中,人类注释器创建偏好数据. 我们将创建合成对,其中"偏好"反应客观上更好 (更简洁,更准确,更有用).
+生产环境由人工标记员创建偏好数据.
 
 ```python
 import numpy as np
@@ -224,11 +226,11 @@ PREFERENCE_DATA = [
 ]
 ```
 
-首选的答案是简洁的和直接的.被拒绝的答案显示出常见的故障模式:不必要的填充,对冲,冗余的解释和不准确性.这是SFT无法捕获的区别,但RLHF可以.
+偏好的答案简洁直接,被拒绝的答案则存在不必要填充,含糊回避,冗余解释,不精确等常见问题――这是SFT无法捕获的区别.
 
-### 第二步:奖励模型架构
+### 步骤 2:奖励模型架构(步骤 2:奖励模型架构)
 
-奖励模型重复使用了从迷你GPT的变压器架构,但用单个 skalar投影取代了词汇大小的输出头.
+奖励模型复用迷你GPT的变压器架构,但将词表大小的输出头换成单个标量投影.
 
 ```python
 import sys
@@ -263,11 +265,11 @@ class RewardModel:
         return reward
 ```
 
-奖励模型将隐藏状态放在*最后*标志位置,并将其投射到一个尺度.为什么最后一个标志?因为因果注意力面具意味着最后一个位置已经参加了每一个之前的标志.它具有整个 (即时,响应) 序列的最完整的表示.
+奖励模型取*最后*一个词元位置的隐藏状态 (隐藏状态),投影为标量――为什么是最后?因果注意掩码使最后位置已经关注所有前词元,拥有整个提示词和答序列最完整的表示――
 
-### 步骤3:布拉德利-特里失败
+### 步骤3:布拉德利-特里 损失
 
-训练奖励模型在优先对使用布拉德利-特里对损失.
+根据Bradley-Terry的奖励模型,
 
 ```python
 def tokenize_for_reward(prompt, response, vocab_size=256):
@@ -345,11 +347,11 @@ def train_reward_model(rm, preference_data, num_epochs=10, lr=1e-4, max_seq_len=
     return rm, losses, accuracies
 ```
 
-准确度指标很简单:奖励模型正确排名了哪些偏好对的部分? 随机模型的成绩为50%. 清洁数据的训练有素的奖励模式应超过70%. 对于""的奖励模型, 对于""的比较, 结果是低的, 但实际上是好的.
+准确率很直接:奖励模型正确排序偏好对占多少?随机模型为 50%,在干净数据上训练好的模型应超过 70%――InstructGPT 在留出比较集中约为 72%,看起来很低,实际上不错,因为许多偏好对连载人类也很难分,标注员间一致率约为 73%.
 
-### 步骤4:简化PPO循环
+### 步骤4:简化PPO循环(步骤4:简化PPO循环)
 
-实现完整的PPO是复杂的. 这项实施捕捉了核心机制:生成响应,分分,计算优势,并更新政策,以KL罚款.
+完整的PPO 很复杂.
 
 ```python
 def compute_kl_divergence(policy_logits, reference_logits):
@@ -448,11 +450,11 @@ def ppo_training(policy_model, reference_model, reward_model, prompts,
     return policy_model, rewards_history, kl_history
 ```
 
-核心循环: (1) 采样提示, (2) 生成响应, (3) 用奖励模型评分, (4) 计算KL差距与结引用, (5) 计算调整的奖励 (奖励减 KL罚款), (6) 更新政策.随着政策与参考分离,KL罚款会增加,自动防止奖励黑客攻击.
+核心循环:(1) 抽取提示词,(2) 生成回答,(3) 用奖励模型打分,(4) 与结参考模型计算 KL 散度,(5) 计算调整后奖励,即奖励减 KL 惩罚,(6) 更新策略──策略越偏离参考, KL 惩罚越大,从而自动防止奖励投机──
 
-### 步骤5:奖励比较
+### 步骤 5:比较奖励分数(步骤 5:奖励分数比较)
 
-根据RLHF,政策模式的回应应应应在奖励模型上得分高于原始SFT模型的回应.
+后,策略模型回答在奖励模型上的评分应高于原始SFT模型回答──
 
 ```python
 def compare_models(sft_model, rlhf_model, reward_model, prompts, max_seq_len=128):
@@ -495,9 +497,9 @@ def compare_models(sft_model, rlhf_model, reward_model, prompts, max_seq_len=128
     return sft_total / n, rlhf_total / n
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-### 完整的RLHF管道演示
+### 完整的RLHF流水线演示(完整的RLHF管道演示)
 
 ```python
 if __name__ == "__main__":
@@ -594,40 +596,40 @@ if __name__ == "__main__":
         print(f"  KL > {kl_threshold}: {'Yes (model drifted significantly)' if max(kls) > kl_threshold else 'No (model stayed close to reference)'}")
 ```
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/prompt-reward-model-designer.md`根据目标行为 (有用性,编码能力,安全性),它产生数据收集协议,注释器指南和奖励模型评估标准.
+本课产出发 `outputs/prompt-reward-model-designer.md`为了设计奖励模型训练流水线的提示词. 给定有用性,编程能力,安全等目标行为,它会产生数据收集规则,标志者指导和奖励模型评估标准.
 
-## 运动
+## 练习(练习)
 
-1. 修改奖励模型,以使用所有隐藏状态的平均值而不是仅仅最后一个位置.比较准确性.平均聚合方法给每个代币相同的重量,而最后一个位置方法依赖于对总结信息的因果关注.测试6个偏好对,并报告哪个方法得分更高的准确性.
+1. 修改奖励模型,使用全部隐藏状态的平均值,而不是仅仅最后位置,比较准确率.
 
-2. 实施奖励模型校准.训练后,运行所有偏好对通过奖励模型,计算: (a) 偏好答案的平均奖励, (b) 拒绝答案的平均奖励, (c) 边缘 (偏好减排).一个精确校准的模型应该有一个清晰的边缘.然后添加4个新的偏好对,检查边缘是否保留未见的数据.
+2. 实现奖励模型校准(校准) ◎训练后运行全部偏好对,计算:(a) 偏好回答平均奖励,(b) 拒绝回答平均奖励,(c) 间隔(边缘),即前者减后者──校准良好的模型应有明显间隔──再加 4 对新数据,检查间隔是否在未见数据上保持──
 
-3. 模拟奖励黑客.创建一个奖励模型,给长响应高分 (奖励 = len(响应) / 100).运行PPO使用这个缺陷的奖励模型,观察政策模型产生越来越长,重复的输出.然后添加一个KL罚款0.1并显示它防止退化行为.
+3. 模拟奖励投机――创建偏爱长答复的奖励模型,奖励 = len(回应) / 100――使用这个有缺陷的模型运行PPO,观察策略生成越来越长、重复的输出――再加入0.1的 KL 惩罚,展示它如何阻止退化行为――
 
-4. 实现多目标奖励.训练两个奖励模型 - 一个用于帮助和一个用于简洁.将它们结合为R = 0.7 * R_helpful + 0.3 * R_concise. 展示结合目标产生既有用又简洁的反应,避免单个帮助奖励的词语陷.
+4. 实现多目标奖励 (多目标奖励) ――训练有用性和简洁性两种奖励模式,以$R = 0.7 \cdot R_{\text{helpful}} + 0.3 \cdot R_{\text{concise}}$组合――展示组合目标如何产生既有帮助又简单的答案,避免单一有用奖励的冗长陷.
 
-5. 进行比较.运行PPO与beta=0.001 (过低,奖励黑客),beta=0.02 (标准),和beta=0.5 (过高,没有学习).图表奖励曲线和KL曲线为每一个.beta=0.02运行应该显示与有限的KL的稳定奖励改善.
+5. 比较KL的数量.$\beta=0.001$低收入奖励投资;$\beta=0.02$标准值$\beta=0.5$过高导致不学习,运行PPO──绘制各自的奖励与 KL曲线──$\beta=0.02$应在 KL 有界时稳定提高奖励.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| RLHF | "Training with human feedback" | Reinforcement Learning from Human Feedback: a three-stage pipeline (SFT, reward model, PPO) that optimizes language model outputs using human preference signals |
-| Reward model | "A model that scores responses" | A transformer with a scalar output head, trained on pairwise human preferences using the Bradley-Terry loss |
-| Bradley-Terry | "The comparison model" | A probabilistic model where P(A > B) = sigmoid(score(A) - score(B)), converting pairwise preferences into a consistent scoring function |
-| PPO | "The RL algorithm" | Proximal Policy Optimization: updates the policy to maximize reward while clipping the update magnitude to prevent instability |
-| KL divergence | "How different two distributions are" | A measure of the difference between the policy model's token distribution and the reference model's -- used as a penalty to prevent reward hacking |
-| KL penalty | "The leash on the model" | Beta * KL(policy \|\| reference) subtracted from the reward signal -- prevents the policy from diverging too far from the SFT checkpoint |
-| Reward hacking | "Gaming the reward" | When the policy finds degenerate high-reward outputs by exploiting weaknesses in the reward model instead of genuinely improving |
-| Preference pair | "Which is better, A or B?" | A training example consisting of (prompt, preferred_response, rejected_response) -- the fundamental unit of RLHF training data |
-| Reference model | "The frozen SFT checkpoint" | A copy of the SFT model whose weights never change -- used as the anchor for KL divergence computation |
+| 基于人类反馈的强化学习（Reinforcement Learning from Human Feedback，RLHF） | “用人类反馈训练” | SFT、奖励模型、PPO 三阶段流水线，利用人类偏好信号优化语言模型输出 |
+| 奖励模型（Reward model） | “给回答打分的模型” | 带标量输出头的 Transformer，使用 Bradley-Terry 损失在人类成对偏好上训练 |
+| Bradley-Terry 模型 | “比较模型” | 概率模型 $P(A > B) = \mathop{\mathrm{sigmoid}}(\text{score}(A) - \text{score}(B))$，将成对偏好转为一致评分函数 |
+| 近端策略优化（Proximal Policy Optimization，PPO） | “强化学习算法” | 更新策略以最大化奖励，同时裁剪更新幅度以防不稳定 |
+| 相对熵（KL divergence） | “两个分布差多少” | 衡量策略与参考模型词元分布差异，用作防止奖励投机的惩罚 |
+| KL 惩罚（KL penalty） | “模型的约束绳” | 从奖励中减去 $\beta \cdot \mathrm{KL}(\text{policy} \Vert \text{reference})$，防止策略偏离 SFT 检查点太远 |
+| 奖励投机（Reward hacking） | “钻奖励空子” | 策略利用奖励模型弱点，找到退化的高奖励输出，而非真正改进 |
+| 偏好对（Preference pair） | “A 和 B 哪个更好？” | 由 (prompt, preferred_response, rejected_response) 构成的样例，是 RLHF 数据的基本单位 |
+| 参考模型（Reference model） | “冻结的 SFT 检查点” | 权重永不改变的 SFT 副本，用作 KL 散度计算的参照 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Ouyang et al., 2022 -- "Training language models to follow instructions with human feedback" (InstructGPT)](https://arxiv.org/abs/2203.02155)-- 论文使RLHF在大型语言模型中成为实用
-- [Schulman et al., 2017 -- "Proximal Policy Optimization Algorithms"](https://arxiv.org/abs/1707.06347)-- 开通AI的原始PPO文件
-- [Bai et al., 2022 -- "Training a Helpful and Harmless Assistant with Reinforcement Learning from Human Feedback"](https://arxiv.org/abs/2204.05862)-- 关于奖励黑客和KL罚款的详细分析
-- [Stiennon et al., 2020 -- "Learning to summarize with human feedback"](https://arxiv.org/abs/2009.01325)-- RLHF 应用到总结,显示奖励模型可以捕捉细微的质量判断
-- [Christiano et al., 2017 -- "Deep reinforcement learning from human preferences"](https://arxiv.org/abs/1706.03741)-- 基于人类比较的学习奖励功能的基础工作
+- [Ouyang 等，2022：《利用人类反馈训练语言模型遵循指令》（InstructGPT）](https://arxiv.org/abs/2203.02155)-- 让RLHF在大语言模型中实用化的论文
+- [Schulman 等，2017：《近端策略优化算法》](https://arxiv.org/abs/1707.06347)-- 开放AI最初的PPO论文
+- [Bai 等，2022：《利用基于人类反馈的强化学习训练有帮助且无害的助手》](https://arxiv.org/abs/2204.05862)报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报道 报名
+- [Stiennon 等，2020：《利用人类反馈学习摘要》](https://arxiv.org/abs/2009.01325)-- 将RLHF用于摘要,展示奖励模型可捕获细微质量判断
+- [Christiano 等，2017：《从人类偏好进行深度强化学习》](https://arxiv.org/abs/1706.03741)-- 从人类比较学习奖励函数的基础工作

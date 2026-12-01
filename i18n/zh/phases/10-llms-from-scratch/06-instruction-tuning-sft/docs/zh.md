@@ -1,36 +1,36 @@
-# 指示调整 (SFT)
+# 指示微调 (SFT)
 
-> 基本模型预测下一个代币.就这样了.它不遵循说明,不回答问题,也不拒绝有害请求.SFT是代币预测器和有用的助理之间的桥梁.你曾经交谈过的每个模型 - - 克劳德,GPT,Llama Chat - - 都经历了这个步骤.
+> 基础模型只会预测下一个词元,仅此而已. 它不会遵循指令,回答问题或拒绝有害请求.
 
 **Type:** Build
 **Languages:** Python (with numpy)
-**Prerequisites:** Phase 10, Lesson 04 (Pre-Training a Mini GPT)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 10，第 04 课（预训练迷你 GPT）
+**Time:** ~90 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 实施监督细节调整 (SFT),将基语言模型转换为遵循指令的助理
-- 使用系统,用户和助理角色的聊天模板格式化训练数据,以及非助理代币的面具损失
-- 解释为什么SFT是必要的:基本模型继续文字而不是回答问题
-- 通过对待持久的指令组的基模型与精细调节的模型响应进行评估,评估SFT质量
+- 实现监督微调 (SFT),把基础语言模型变成遵循指令的助手
+- 使用带系统,用户,助手角色的聊天模板格式化训练数据,并屏蔽非助手词元的损失
+- 解释为什么需要SFT:基础模型只写文本,不回答问题
+- 在留下的指令集中,对基础模型和微调模型的回答进行比较,评估SFT质量
 
-## 问题
+## 问题问题问题
 
-它们可以预测下一个代币给给给的序列. 给它"变压器架构"并可能继续"已经彻底改变了自然语言处理". 这对下一个代币预测器来说是令人印象深刻的.
+第四课训练的模型能根据序列预测 下一个词元――输入 "变压器架构",它可能续写"已经彻底改变了自然语言处理. "作为下一词元预测器,这已经不错.
 
-现在试试一下:给它提供"法国的首都是什么?"一个基本模型没有回答"巴黎". 德国的首都是什么? 因为它从包含问题列表的文件中学到. 或许它会产生"很多人问的问题",因为这是一个可信的下一个标志的延续. 模型没有"答案"的概念. 它只知道"继续".
+现在输入"法国的首都是什么?"――基础模型不会回答"巴黎.",而是继续这个模式――它可能输出"德国的首都是什么?西班牙的首都是什么?",因为它从包含问题列表的文档中学习过;也可能输出"是一个很多人问的问题",因为这是合理的下一词元续写――模型没有*回答*的概念,只懂*续写*――
 
-这就是GPT-3 (基本模型,2020年6月发布) 和ChatGPT (指令调整,2022年11月发布) 之间的差距.相同的架构.相同的预训练.差异是20,000至100,000个精心设计的 (指令,反应) 双子,教导模型遵循对话模式.
+这就是2020年6月发布的基础模型GPT-3,与2022年11月发布的通过指示微调的ChatGPT之间的区别.
 
-斯坦福阿尔帕卡证明你不需要数百万个例子. 在2023年3月,他们调整了Llama 7B仅在GPT-3.5生成的52,000个指示响应对.$600. The result was a chatbot that could follow instructions, answer questions, and hold conversations. Not as good as ChatGPT, but shockingly close for $六百个和几个小时的训练.
+斯坦福阿尔帕卡 证明不需要数百万个样本. 2023年 3月,他们仅使用GPT-3.5 生成的52,000个命令和回答微调Llama 7B,总成本.$600。得到的聊天机器人能遵循指令、回答问题、进行对话。虽不如 ChatGPT，但只花 $训练时间600小时,非常接近,令人惊.
 
-基因分析系统的基础知识是: 质量比数量更重要. 熟练的注释者写的27,000个例子超过了从互联网上剪除的100万个噪音例子.
+关键在于质量胜利数量:熟练标注员写的27,000个例,优于从互联网抓取的100万个带噪音的例.
 
-## 概念
+## 概念:概念
 
-### 实际上SFT所做的事情
+### 实际做了什么?
 
-监督精细调节从训练前开始继续进行相同的训练循环 - - 进步,计算损失,倒退,更新权重 - - 但用不同的数据.
+监督微调延续预训练的相同训练循环:前向传播、计算损失、反向传播、更新权重,但使用不同类型的数据──不再训练原始文本,而是训练结构化对话:
 
 ```json
 {
@@ -40,15 +40,15 @@
 }
 ```
 
-模型已经知道巴黎是法国的首都.它在维基百科,教科书和网页上预训练中学到了这一点.SFT不教模型新的事实.它教模型一个新的 *行为*:当你看到一个问题,产生答案.当你看到一个指示,产生完成.当你看到一个有害的请求,产生拒绝.
+模型已经知道巴黎是法国的首都,这是Wikipedia的学到的.SFT不教新事实,而是教新行为.
 
-预训练给模型知识,SFT给模型礼仪.
+可以这样理解:预训给模型知识,SFT 教模型如何得到体反应.
 
-### 数据格式
+### 数据格式 (数据格式)
 
-现在,我们在这个行业中,有三种格式. 每个格式都编码相同的信息,
+行业主要使用三种格式.它们使用不同的分隔符编码相同信息:谁说什么?
 
-**Alpaca Format**美国政府的要求
+**Alpaca 格式（Alpaca Format）**斯坦福,2023年 3月:
 
 ```json
 {
@@ -58,9 +58,9 @@
 }
 ```
 
-简单且广泛使用.`input`斯坦福发布了52,000个例子,由GPT-3.5为600美元. 这启动了开源命令调整运动.
+这种形式简单而广泛使用.`input`字段可选,许多指令无需额外上下文.斯坦福发布了52,000个样本的这种格式,由GPT-3.5生成,成本600美元,开启了开源指令微调的浪潮.
 
-**ShareGPT Format**(共同体,2023年):
+**ShareGPT 格式（ShareGPT Format）**社区,2023年:
 
 ```json
 {
@@ -74,9 +74,9 @@
 }
 ```
 
-支持多转交谈. "from" 字段使用"human"和"gpt"按照规则,不管实际模型.Vicuna在使用者共享的ChatGPT转录中从70,000个ShareGPT对话中训练.
+支持多轮对话(多轮对话) ・按照惯例",从"字段使用"人" 和"gpt",与实际模型无关──Vicuna 在 70,000 段分享GPT对话上训练,这些对话来自用户分享的ChatGPT 记录──
 
-**ChatML Format**(OpenAI,许多开源模型使用):
+**ChatML 格式（ChatML Format）**开放AI,多种开源模型采用:
 
 ```
 <|im_start|>system
@@ -87,98 +87,98 @@ What is the capital of France?<|im_end|>
 The capital of France is Paris.<|im_end|>
 ```
 
-使用特殊代币 (`<|im_start|>`现在`<|im_end|>`文,等许多其他模型使用ChatML. 文和文的代码是通过文和文的代码来定义角色.
+使用特殊词元(特殊代币)`<|im_start|>`,我知道.`<|im_end|>`分隔角色──微调时将这些词元加入分词器词表──Qwen、Yi等许多模型使用ChatML──
 
-所有三个格式都能做到同样的:它们告诉模型"这是指令,这是反应,学习这个模式".
+三种形式都在做同样的事情:告诉模型这是指令,这是答案,学习这种模式──
 
-### 为什么它能有效
+### 为什么有效 (为什么它有效)
 
-模型已经从训练前就知道语言. 它已经看到数十亿个问题,然后得到答案,然后得到说明,然后完成,以及人们之间的对话.
+模型已经通过预训练掌握语言,看了数十亿个问题,接着回答,接着命令完成内容,
 
-基于这种潜伏能力,SFT 专注于这种潜伏能力.而不是模型需要从文本中弄清楚是否应回答问题或继续文件,SFT 则明确地训练在对话模式上.经过几千个例子,模型学会了:当你看到助理角色标记时,产生有用的反应.
+模型不必从上下文猜测这个问题或继续写文档,而是明确训练对话模式.
 
-这就是为什么27000个例子足够的.你不教导模型英语.你不教导模型英语.你不教导模型英语.你不教导模型英语.你教导模型英语.
+所以27000个例子就够了.你不是在教英语,也不是在教世界知识,只是在教一个简单的行为:回应指令.知识原本已经存在.
 
-### 隐藏的损失
+### 掩码损失 (隐藏的损失)
 
-对于SFT来说,这是最重要的技术细节,
+虽然这也是SFT最重要的技术细节,但大多数教程都会跳过.
 
-在预训练期间,你计算每个代币的损失.模型学习在序列中预测每一个下一个代币.在SFT期间,你只计算在 *响应*代币上的损失.指令代币是为了文本,但模型不会因为"预测"它们错误而受到惩罚.
+预训练在每个词元上计算损失,让模型预测序列中的每个下一词元――SFT只在*回答*词元上计算损失――指令词元提供上下文,但模型预测它们不准确时不会受到罚――
 
-为什么?因为你不想模型学会*生成*指示.你想它学会*响应*指示.如果你计算了指示代币的损失,你正在训练模型预测"法国的首都是什么?"就好像是问这个问题的人.这浪费了梯度信号,可以让模型困惑于它的作用.
+为什么?因为你不希望模型学习*生成*指令,而是学习*回应*指令.如果在指令词元上计算损失,就相当于训练模型预测"法国的首都是什么?"仿佛它只是一个问者.
 
-实际上,你创建一个损失面具: 1用于响应代币, 0用于指示代币.
+实际实现中创建损失掩码(Loss mask):回答词元为 1,指令词元为 0──先将逐词元损失乘以掩码,再取平均──
 
 ```
-Tokens:    [SYS] You are helpful [USER] What is the capital? [ASST] Paris is the capital [EOS]
-Loss mask:   0    0    0     0      0     0   0  0     0       1     1    1   1     1      1
+词元：    [SYS] You are helpful [USER] What is the capital? [ASST] Paris is the capital [EOS]
+损失掩码：   0    0    0     0      0     0   0  0     0       1     1    1   1     1      1
 ```
 
-只有之后的代币`[ASST]`模型在前进传递过程中看到整个对话 (它需要指示才能产生正确的反应),但仅根据预测反应的程度更新其权重.
+只有`[ASST]`后的词元贡献损失――前向传播时模型看到完整的对话,因为它需要指令才能产生正确的答案;但权重更新只根据答案预测有多好――
 
-### 训练超参数
+### 训练超参数(训练超参数)
 
-对于训练前的超值,SFT使用了非常不同的超值.你不是从头开始训练,而是调整已经运行的模型.
+超参数 (超参数) 和预训练的差异很大.
 
-| Parameter | Pre-Training (Llama 2 7B) | SFT (Llama 2 Chat) |
+| 参数 | 预训练（Llama 2 7B） | SFT（Llama 2 Chat） |
 |-----------|---------------------------|---------------------|
-| Learning rate | 3e-4 (peak) | 2e-5 |
-| Epochs | 1 (single pass over data) | 2 |
-| Batch size | 4M tokens | 64 examples |
-| Warmup steps | 2,000 | 0-100 |
-| Weight decay | 0.1 | 0.0-0.1 |
-| Data size | 2T tokens | 27,000 examples |
+| 学习率 | 3e-4，峰值 | 2e-5 |
+| 训练轮数（Epochs） | 1，数据遍历一次 | 2 |
+| 批大小 | 4M 词元 | 64 个样例 |
+| 预热步数 | 2,000 | 0-100 |
+| 权重衰减 | 0.1 | 0.0-0.1 |
+| 数据规模 | 2T 词元 | 27,000 个样例 |
 
-对于SFT来说,学习率是15倍低的.这是关键的.细调过程中学习率高,破坏了预训练知识.模型"忘记"所学到的东西,并过度进入小细调数据集.这是灾难性的忘记.
+微调学习率很重要. 微调学习率过高会破坏预训知识,模型忘记所学内容,并过拟合小型微调数据集.
 
-两个时代意味着模型看到每个训练示例两次. 在一个小数据集上,超过3个时代导致记忆 -- 模型开始将训练示例复制成文字,而不是概括.
+两轮意味着每个训练样例看两次. 小数据集上超过3轮会导致记忆,模型开始逐字复现训练样例,而不是泛化.
 
-### 遗忘是灾难性的
+### 灾难性遗忘 (灾难性遗忘)
 
-调整细节可以破坏一般能力.训练太长时间使用指令后的数据,模型就会失去编码,数学或创意文本的能力.它变得非常擅长其训练数据的特定格式,而其他一切都很糟糕.
+微调可能破坏通用能力――在指令遵循数据上训练太久,模型会失去编码,做数学,创建文本的能力――它会非常擅长训练数据的特定格式,但不擅长其他事情――
 
-减轻三种情况:
+三种缓解措施:
 
-1. **Low learning rate.**更新更小意味着减少了预先训练的功能破坏.
+1. **低学习率。**现在,我们在炼中,
 
-2. **Short training.**在模型过之前停止.
+2. **短训练。**经过拟合前停止.
 
-3. **Mix in pre-training data.**拉马2聊天将少量的原始预训数据 (2-5%) 混合到SFT数据集中.这在学习新的指示后行为时"提醒"其一般能力模型.
+3. **混入预训练数据。**拉马2聊天将少量原始预训练数据,约2-5%,混入SFT数据集,让模型学习指令遵循新行为时,也记得通用能力──
 
-### 真实数字
+### 实际数字 (实际数字)
 
-在一个NVIDIA A100 80GB GPU上,需要大约1小时来调整7B模型,
+在单张NVIDIA A100 80GB 上,使用10,000对高质量指令的微调7B模型,大约需要1小时.
 
-- 平均数量为1万个例子 × 512个代币 = 5,12M个代币
-- 两个时期 = 总共1024万个代币
-- 对于7B型号细调的A100输出量: ~3,000个代币/秒
-- 时间: 时间:
+- 10,000个例 x 平均512个词元 = 5.12M个词元
+- 轮2 = 总计 10.24M 词元
+- A100 微调 7B 模型的吞吐量:每秒约3000词元
+- 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 时间: 
 
-对于我们的小GPT (4层, 128个),训练几乎是即时的.
+对于我们的四层次128维迷你GPT,训练几乎瞬间完成.
 
 ```mermaid
 graph TD
-    subgraph SFT["Supervised Fine-Tuning Pipeline"]
+    subgraph SFT["监督微调流水线"]
         direction TB
-        D["Instruction Dataset\n(10K-100K examples)"] --> F["Format into\n(instruction, response) pairs"]
-        F --> T["Tokenize with\nchat template"]
-        T --> M["Create loss mask\n(1 for response, 0 for instruction)"]
-        M --> FW["Forward pass\n(full sequence)"]
-        FW --> L["Compute masked loss\n(response tokens only)"]
-        L --> BW["Backward pass"]
-        BW --> U["Update weights\n(lr=2e-5, 1-3 epochs)"]
+        D["指令数据集\n(10K-100K 个样例)"] --> F["格式化为\n（指令，回答）对"]
+        F --> T["分词时使用\n聊天模板"]
+        T --> M["创建损失掩码\n（回答为 1，指令为 0）"]
+        M --> FW["前向传播\n（完整序列）"]
+        FW --> L["计算掩码损失\n（仅回答词元）"]
+        L --> BW["反向传播"]
+        BW --> U["更新权重\n(lr=2e-5, 1-3 轮)"]
     end
 
-    subgraph Base["Base Model\n(pre-trained)"]
-        B1["Knows language"]
-        B2["Knows facts"]
-        B3["No conversation pattern"]
+    subgraph Base["基础模型\n（已预训练）"]
+        B1["掌握语言"]
+        B2["掌握事实"]
+        B3["不具备对话模式"]
     end
 
-    subgraph Chat["Chat Model\n(after SFT)"]
-        C1["Knows language"]
-        C2["Knows facts"]
-        C3["Follows instructions"]
+    subgraph Chat["聊天模型\n（SFT 之后）"]
+        C1["掌握语言"]
+        C2["掌握事实"]
+        C3["遵循指令"]
     end
 
     Base --> SFT --> Chat
@@ -193,11 +193,11 @@ graph TD
 loss-masking
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:指令数据集
+### 步骤 1:指令数据集(步骤 1:指令数据集)
 
-在生产过程中,像Scale AI和Anthropic这样的公司使用人类注释器来编写这些.我们将编程创建它们,以展示格式.
+创建合成指令数据集. 在生产中,规模AI、人类等公司雇佣人工标记员编写这些内容.
 
 ```python
 import numpy as np
@@ -238,11 +238,11 @@ INSTRUCTION_DATA = [
 ]
 ```
 
-斯坦福阿尔帕卡使用了52,000个,但无论你有8个还是52,000个,都是一样的:代币化,面具化,仅仅在响应上计算损失.
+很少有8个例子,斯坦福阿尔帕卡使用52,000个.
 
-### 步骤2:使用聊天模板标记
+### 步骤 2:使用聊天模板分词(步骤 2:使用聊天模板标记)
 
-将命令-响应对转换为用特殊角色标记的符号序列.标记告诉模型命令结束和响应开始的地方.
+将命令与答案转换为具有特殊角色标记的词元序列――标记告诉模型命令在哪里结束――回答在哪里开始――
 
 ```python
 SPECIAL_TOKENS = {
@@ -284,11 +284,11 @@ def create_loss_mask(tokens):
     return mask
 ```
 
-输出面具是指令令令牌的零,响应令牌的零.`RESP_START`代币本身得到0的面具,因为它是界限器,而不是响应内容的一部分.
+指令词元的损失掩码全为 0,回答词元全为 1──`RESP_START`作为一个分隔符,不属于回答内容.
 
-### 步骤3: 面具的交叉透损失
+### 步骤3:掩码交叉损失(步骤3:掩盖的跨失)
 
-标准的交叉缩,但乘以损失面具.
+标准交叉乘以损失掩码,只有回答词元贡献梯度.
 
 ```python
 def masked_cross_entropy_loss(logits, targets, loss_mask):
@@ -313,11 +313,11 @@ def masked_cross_entropy_loss(logits, targets, loss_mask):
     return loss
 ```
 
-标题是`num_response_tokens`没有`seq_len`如果按全序列长度划分,长度指令会稀释梯度信号.通过响应代币数量划分,无论指令长度如何,每个响应代币的重量都保证相同.
+分母是`num_response_tokens`没有`seq_len`△除了总序列长度,长指令会稀释梯度信号――除了回答词元数,能保证每个回答词元权重相同,不受指令长度的影响――
 
-### 步骤4:SFT训练循环
+### 步骤 4:SFT 训练循环
 
-训练循环几乎与预训练相同,但有指示格式化和隐藏损失.
+复用第4课的MiniGPT──训练循环与预训练几乎相同,只增加了指令格式化和掩盖损失──
 
 ```python
 import sys
@@ -388,11 +388,11 @@ def sft_train(model, dataset, num_epochs=2, lr=2e-5, seq_len=64):
     return model, losses
 ```
 
-学习率是2e-5,与Llama 2聊天相匹配.比较前训练中使用的3e-4--小15倍.梯度是隐藏的:指令令令令令产生零梯度.只有响应令令令令推重.
+学习率为2e-5,与Llama 2聊天相似,比预训练的3e-4 小15倍.
 
-### 步骤5: 基因与SFT模型进行比较
+### 步骤5:比较基础模型与SFT模型 (步骤5:比较基础模型与SFT模型)
 
-通过检查模型如何对命令格式输入进行响应而不是原始文本延续.
+对于原始文本的续写,模型对命令格式输入的答案进行比较,以衡量这种变化.
 
 ```python
 def generate_response(model, prompt_tokens, max_new_tokens=50, temperature=0.8):
@@ -439,11 +439,11 @@ def evaluate_instruction_following(model, instructions):
         print()
 ```
 
-在一个小模型上,有8个例子,答案不会有意义.这是预期的.重要的是*结构*:模型学习在答案标记之后输出,而不是继续生成更多的指示.
+只有8个例子的微型模型,答案不会有意义,这在预期内.
 
-### 第六步: 测量遗忘
+### 步骤 6:衡量灾难性遗忘 (步骤 6:衡量灾难性遗忘)
 
-模型在SFT之前和之后的下一个代币预测能力进行比较.如果SFT损害了一般功能,原始文本的损失将增加.
+较SFT前后模型的下一词元预测能力──如果SFT损害通用能力,原始文本上的损失就会上升──
 
 ```python
 def measure_forgetting(model, test_text, seq_len=64):
@@ -474,11 +474,11 @@ def measure_forgetting(model, test_text, seq_len=64):
     return total_loss / max(num_windows, 1)
 ```
 
-如果原始文本丢失增加了10-15%以上,你的SFT太激进了.降低学习速度或减少时代数量.
+实际上,在整个训练过程中应追踪这一指标――原始文本损失增加超过10-15%,说明SFT 过强,应降低学习率或减少轮数――
 
-## 用它
+## 实际应用 (使用它)
 
-### 完整的SFT管道演示
+### 完整的SFT流水线演示(完整的SFT管道演示)
 
 ```python
 if __name__ == "__main__":
@@ -566,39 +566,39 @@ The model learns to predict the next token given all previous tokens."""
             print(f"  Steps {i:3d}-{i + len(chunk) - 1:3d}: avg loss = {avg:.4f}")
 ```
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/prompt-sft-data-curator.md`根据目标能力 (代码生成,数学,对话),它产生了一个数据收集计划,包含格式规格,质量标准和多样性要求.
+本课产出发 `outputs/prompt-sft-data-curator.md`提供代码生成,数学,对话等目标能力,它会产生包含格式规范,质量标准和多样性要求的数据收集计划.
 
-## 运动
+## 练习(练习)
 
-1. 添加系统快速支持. 修改`tokenize_instruction_pair`创建5个例子,使用不同的系统提示 ("你是诗人","你是数学教师") 并验证模型在训练中看到不同的系统提示.
+1. 加入系统提示词支持──修改 `tokenize_instruction_pair`创建 5个不同的系统提示词的样例,例如"你是诗人"",你是数学教师",验证模型训练时看不同系统提示词――
 
-2. 实现数据混合.创建一个采用SFT数据集和原始文本体的函数,然后生成训练批次,其中5%的例子是原始文本 (没有掩盖) 和95%是指令对 (掩盖).运行3个时代,并将忘记指标与纯SFT训练进行比较.
+2. 实现数据混合 (数据混合) ⋅编写函数,接收SFT 数据集与原始文本语料,生成训练批次,其中5%为不加掩码的原始文本,95%为加掩码的指令对――运行3轮,与纯SFT相比遗忘指标――
 
-3. 构建数据质量分数器.对于每个命令响应对,计算: (a) 代币中的响应长度, (b) 命令-响应比率, (c) 词汇多样性 (独特代币/总代币). 过出响应长度 < 10 代币或多样性 < 0.3 的例子. 显示过如何影响最终损失.
+3. 构建数据质量评分器──每一个指令与答案对计算:(a) 回答词元长度,(b) 指令与答案长度比,(c) 词汇多样性,即不同词元数/词元总数──过回答少于10个词元或多样性低于0.3个例子,展示过如何影响最终损失──
 
-4. 实现多轮对话训练.扩展代币化以处理3轮对话 (用户助理-用户助理-用户助理).损失面具应覆盖所有三轮助理.通过打印一个例子来验证代币-面具对齐的正确性.
+4. 实现多轮对话训练――扩展分词,处理3轮对话,即用户助理-用户助理-用户助理――损失掩码应覆盖所有三个助手轮次――打印一个样例的词元与掩码对齐结果,验证正确性――
 
-5. 进行学习比较. 训练相同的模型三次 lr=1e-4, lr=2e-5,和 lr=1e-6. 绘制损失曲线. 1e-4运行应该显示出快速的初始下降,但最终损失更高 (过度). 1e-6运行几乎不能移动. 2e-5运行应该是甜点.
+5. 比较学习率──分别以lr=1e-4、lr=2e-5、lr=1e-6 训练相同模型,绘制损失曲线──1e-4 应在初始下降快,但最终损失更高,出现过拟合;1e-6 应几乎不动;2e-5 应是合适的折点──
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| SFT | "Fine-tuning on conversations" | Supervised Fine-Tuning: continuing training on (instruction, response) pairs with loss computed only on response tokens |
-| Instruction tuning | "Teaching the model to follow instructions" | Training on explicit instruction-response pairs so the base model learns the conversation pattern, not new knowledge |
-| Loss masking | "Ignoring the prompt" | Setting loss to zero for instruction tokens so gradients only flow from response token predictions |
-| ChatML | "Chat Markup Language" | A token format using `<\|im_start\|>` and `<\|im_end\|>` delimiters to mark speaker roles in conversation data |
-| Alpaca format | "Stanford's format" | A JSON format with instruction/input/output fields, used for 52K GPT-3.5-generated examples that cost $600 |
-| Catastrophic forgetting | "The model gets dumber" | Fine-tuning destroys pre-trained capabilities because gradient updates overwrite general knowledge with task-specific patterns |
-| Weight tying | "Shared embeddings" | Using the same matrix for input token embeddings and output prediction head, saving parameters and improving coherence |
-| Chat template | "How you format the prompt" | The specific token sequence (role markers, delimiters) that structures a conversation for the model |
+| 监督微调（Supervised Fine-Tuning，SFT） | “在对话上微调” | 在指令与回答对上继续训练，只计算回答词元的损失 |
+| 指令微调（Instruction tuning） | “教模型遵循指令” | 用明确的指令与回答对训练，使基础模型学习对话模式，而非新知识 |
+| 损失掩码（Loss masking） | “忽略提示词” | 将指令词元损失设为零，梯度只来自回答词元预测 |
+| 聊天标记语言（Chat Markup Language，ChatML） | “聊天标记语言” | 使用 `<\|im_start\|>` 和 `<\|im_end\|>` 分隔符标记对话角色的词元格式 |
+| Alpaca 格式（Alpaca format） | “Stanford 的格式” | 包含 instruction/input/output 字段的 JSON 格式，用于成本 $600、由 GPT-3.5 生成的 52K 样例 |
+| 灾难性遗忘（Catastrophic forgetting） | “模型变笨了” | 梯度更新用任务专用模式覆盖通用知识，使微调破坏预训练能力 |
+| 权重绑定（Weight tying） | “共享嵌入” | 输入词元嵌入和输出预测头使用同一矩阵，节省参数并改善一致性 |
+| 聊天模板（Chat template） | “如何格式化提示词” | 通过角色标记、分隔符等特定词元序列，为模型组织对话结构 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Ouyang et al., 2022 -- "Training language models to follow instructions with human feedback" (InstructGPT)](https://arxiv.org/abs/2203.02155)-- 引入了OpenAI的指令调整+RLHF的论文
-- [Taori et al., 2023 -- "Stanford Alpaca: An Instruction-following LLaMA Model"](https://github.com/tatsu-lab/stanford_alpaca)根据SFT的数据集,
-- [Touvron et al., 2023 -- "Llama 2: Open Foundation and Fine-Tuned Chat Models"](https://arxiv.org/abs/2307.09288)--Meta的SFT+RLHF管道,含有27K高质量的例子
-- [Chiang et al., 2023 -- "Vicuna: An Open-Source Chatbot Impressing GPT-4"](https://lmsys.org/blog/2023-03-30-vicuna/)-- 培训70K的分享GPT对话
-- [Zhou et al., 2023 -- "LIMA: Less Is More for Alignment"](https://arxiv.org/abs/2305.11206)-- 证明1000个精心策划的例子可以在更大的数据集上匹配SFT
+- [Ouyang 等，2022：《利用人类反馈训练语言模型遵循指令》（InstructGPT）](https://arxiv.org/abs/2203.02155)-- 开放AI 引入指令微调与基于人类反的强化学习 (Reflection Learning from Human Feedback,RLHF) 的论文
+- [Taori 等，2023：《Stanford Alpaca：遵循指令的 LLaMA 模型》](https://github.com/tatsu-lab/stanford_alpaca)证实SFT在小数据集中有效
+- [Touvron 等，2023：《Llama 2：开放基础模型与微调聊天模型》](https://arxiv.org/abs/2307.09288)-- Meta 使用 27K 高质量样例的SFT + RLHF 流水线
+- [Chiang 等，2023：《Vicuna：令 GPT-4 印象深刻的开源聊天机器人》](https://lmsys.org/blog/2023-03-30-vicuna/)-- 在70K段 分享GPT对话题的训练
+- [Zhou 等，2023：《LIMA：对齐中的少即是多》](https://arxiv.org/abs/2305.11206)-- 证明1000个精心整理的样例能美更大的数据集上的SFT

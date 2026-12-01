@@ -1,167 +1,167 @@
-# 双管平行
+# 双管并行(双管平行)
 
-> 通过2 048个H800GPU训练, 跨节点专家的通讯成本为每一个GPU计算的1个GPU-小时. 半个时间,GPU都置. 双管 (DeepSeek,Dec 2024) 是一个双向管道,它与它们触发的通讯互联网重叠前后计算. 由于专家平行主义已经在各个行列中传播专家, 泡下降,吞吐量上升, 这一课是学习类型的, 了解双实际上做什么,以及海人工智能实验室的双V精炼为什么会降低2倍的参数成本,
+> 深度搜索V3 在 2,048 块H800 图形处理器 (GPU) 上训练,混合专家,混合专家,MoE) 分布在不同节点.
 
 **Type:** Learn
-**Languages:** Python (stdlib, schedule simulator)
-**Prerequisites:** Phase 10 · 05 (distributed training, FSDP, DeepSpeed), Phase 10 · 14 (open-model architectures and MoE)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib, schedule simulator), Rust
+**Prerequisites:** 阶段 10 · 05（分布式训练、FSDP、DeepSpeed）、阶段 10 · 14（开放模型架构与 MoE）
+**Time:** 约 60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 两管前后面的四个组件,以及为什么每个组件都有自己的窗口.
-- 解释了管道泡问题,以及"无泡"在实践中与营销中意味着什么.
-- 通过手动追踪双管的时间表,为8个PP级和16个微批量,并确认前向和反向流填补彼此的空.
-- 声明DualPipeV (Sea AI Lab, 2025) 所做的交易:在专家平行性不活跃时,以稍大泡的成本降低2倍参数复制.
+- 说出双管前向/反向工作块的四个组成部分,以及为何分别安排重叠窗口──
+- 解释大规模流水线气泡问题,区分实际工程与宣传语中的无气泡──
+- 手工追踪 8 个流水线并行(管道平行,PP) 过程、16 个微批次(微批次) 的双管调度,确认正反向流填补彼此的空时空隙──
+- 陈述 双管V(海人工智能实验室,2025) 的权衡:减掉两倍参数复制,在未启用专家并行时以较大的气泡为代价.
 
-## 问题
+## 问题问题问题
 
-在2KH800GPU上训练671BMoE模型,
+在2K块H800GPU上训练671BMoE模型中,会遇到三个相互叠加的瓶:
 
-1. **Memory pressure.**每个GPU都包含一个模型的片段. 激活内存在8k序列上,在128个头上,在61层上是巨大的.
-2. **Pipeline bubbles.**传统的管道平行 (GPipe, 1F1B) 让GPU在等待阶段输入或梯度时停滞不前.在8个阶段,即使是1F1B计划,大约12%的GPU时间也可以泡.
-3. **Cross-node all-to-all.**通过专家平行化,MoE将专家分散在节点之间.每一个前进通行都会触发一个全通向向专家发送代币,另一个将代币结合起来.在2kGPU时,这很容易成为1:1计算与通信比率.
+1. **内存压力（Memory Pressure）。**每块GPU保存模型的一部分. 在 8k 序列,61层,128个头下,激活内存(激活内存) 非常庞大.
+2. **流水线气泡（Pipeline Bubbles）。**传统流水线并行(GPipe、1F1B) 让GPU在等待本阶段输入或梯度时空──在8个阶段下,即使使用1F1B调度,也可能有约12%的GPU时间消耗在气泡──
+3. **跨节点全互连（Cross-Node All-to-All）。**带专家并行的MOE将专家分散在各节点. 每次前向都会触发一次全连接,将词元分发给专家,再触发一次通信来合并结果. 在2k块GPU下,计算与通信比率很容易达到 1:1.
 
-每个解决方案都有不同的解决方案:对内存的梯度检查,对管道泡的零泡 (海人工智能实验室, 2023) 双的做法是让他们一起玩. 时间表在一个前后回的部分内覆盖计算和通信,同时从管道的两端注入微批量,并使用结果的时间表在计算窗口内隐藏所有内容.
+各问题都有单独的方案:梯度检查点 (梯度检查点) 解决内存,零泡 (Zero Bubble) 解决海人工智能实验室,2023) 解决流水线气泡,专家并行通信内核 (Kernel) 解决全互联网.
 
-报告结果:近乎消除了管道泡, 在DeepSeek-V3的14.8T代币训练中使用了超过95%的GPU.
+报告结果:流水线气泡几乎消除,DeepSeek-V3的14.8T 词元训练中GPU利用率超过95%──
 
-## 概念
+## 概念:概念
 
-### 管道平行性更新
+### 流水线并行回顾(管道平行更新)
 
-通过P设备分开一个N层模型.`i`保持层次`i * N/P .. (i+1) * N/P - 1`微批流通过设备0向P-1,然后从P-1向0向后流动.每种设备只能在前端设备发出输出时启动前端阶段,而下端设备发出上游梯度时才可以向后流动.
+将N层模型分布到P个设备――设备`i`保存层`i * N/P .. (i+1) * N/P - 1`△微批次从设备0前向流到P-1,再从P-1反向流到0――每个设备只有接收前一设备的输出后才能开始前向,只有下游设备传输上游梯度后才能开始反向――
 
-GPipe (Huang等人,2019) 每次安排一个微批次,这浪费了大部分GPU时间. 通过1F1B (Narayanan等,2021年) 进行多个微批次的前后和后后传. 零泡 (Qi等, 2023) 将后退通道分为两个部分 (后退输入 (B) 和后退输入 (W) ,并安排它们填满泡. 气泡后,管道几乎紧张.
+平 (GPipe) 黄等,2019) 一次调度一个微批次,浪费了大部分GPU时间──1F1B──奈良等,2021)交错执行多个微批次的前向与反向──零泡──等,2023) 将反向分为输入梯度计算(B) 和权重梯度计算(W),并调度它们填补气泡──经过零泡,水线已经接近紧密排排满.
 
-双管是下一步,它增加了两个想法:
+双管进一步,在此基础上增加了两个思路:
 
-### 想法1:碎片分解
+### 思想 1:工作块分解(想法 1: 碎片分解)
 
-每个前面的部分分为四个组成部分:
+每个前向工作块分成四部分:
 
-- **Attention.**预测,注意力,输出预测.
-- **All-to-all dispatch.**交叉节点通信,向他们的专家发送代币.
-- **MLP.**电脑专家计算.
-- **All-to-all combine.**通过节点交通信,使专家输出回来.
+- **注意力（Attention）。**投影,注意力和输出投影.
+- **全互连分发（All-to-All Dispatch）。**跨节点通信,将词元送往对应专家.
+- **多层感知机（Multilayer Perceptron，MLP）。**专家计算.
+- **全互连合并（All-to-All Combine）。**跨节点通信,将专家输出送回.
 
-一个倒退的部分添加了每个这些版本的梯度版本.双管将它们安排,使所有到所有的发送与下一个部分的注意力计算并行,而所有到所有的组合与下一个部分的MLP计算并行.
+反向工作块增加这些操作的各自梯度版本――双管将将全互连分发与下一个工作块的注意力计算并行,将全互连并行与随后的工作块的MLP 计算并行――
 
-### 两方向安排
+### 思想2:双向调度 (二方向安排)
 
-大多数管道计划从0阶段注入微批量,并向P1阶段流动.双管从两端注入微批量.0阶段看到来自那里的前微批量;P1阶段看到来自那里的前微批量.两个流在中间相遇.
+多数流水线调节从阶段0注入微批次,流向阶段P-1――双管从两端同时注入――阶段0 接收自发的前向微批次,阶段P-1也接收自发的前向微批次――两股流在中间相遇――
 
-为了使这起作用,设备`i`必须保持早期管道层的两者都`i`并且是后期管道层.`P - 1 - i`这就是DualPipe的"双重"部分:每个设备都保留需要服务的模型层的两个副本 (每个方向都需要一个).在DeepSeek-V3的规模上,这是一项2倍的参数复制成本.这是负担得起的,因为专家平行已经分散了MoE专家,这么薄,复制非专家层两次是小子.
+为了此,设备`i`必须同时保存流水线前部层`i`后部层`P - 1 - i`这是双管中双管的含义:每个设备保留了需要模型层的两个副本,每个方向一个. 在DeepSeek-V3 规模下,参数复制成本是两倍.
 
-重要的是,向前流向的方向和向后流向的方向相叠加,
+关键在于,一个方向前向流与另一方向反向流,恰好在单向调节中原本产生气泡的位置重叠,从而消除气泡.
 
-### 一个手动追踪的时间表
+### 手工追踪调度 (手动追踪时间表)
 
-考虑P=4个行,8个微批,分为4个前进/4个倒车.时间从左到右移动;行是设备行.
+考虑P = 4 个进程 (级) 、8 个微批次,分为 4 个正向和 4 个逆向──时间从左向右推进,各行为设备进程──
 
 ```
-           Time →
-rank 0:  F1 F2 F3 F4  F5R F6R F7R F8R  B1 B2 B3 B4  ...
-rank 1:     F1 F2 F3  F4/F5R F6R F7R   B1 B2 ...
-rank 2:        F1 F2  F3/F5R F4/F6R    B1 ...
-rank 3:           F1  F2/F5R F3/F6R    ...
+           时间（Time）→
+进程 0:  F1 F2 F3 F4  F5R F6R F7R F8R  B1 B2 B3 B4  ...
+进程 1:     F1 F2 F3  F4/F5R F6R F7R   B1 B2 ...
+进程 2:        F1 F2  F3/F5R F4/F6R    B1 ...
+进程 3:           F1  F2/F5R F3/F6R    ...
 ```
 
-读取"F4/F5R"标记:排名1在同一时间段前行于微批4 (在管道中从左到右) 和微批5 (从右到左) 前行.
+F4/F5R表示:进程1在同一时间间,同时执行微批次4的前向 (沿流水线从左到右) 和微批次5的前向 (从右到左) .这是双向的具体操作含义.
 
-在排名2的交叉流更早重叠,在排名0和P-1的交叉流最晚重叠.在时间表的稳定的中期,每个排名都在X方向前面和Y方向后面重叠.计算繁忙.前进通行的全通发送器隐藏在后退计算中.全通组合隐藏在前进计算中.泡被挤出.
+交叉流在进程中2 较早重叠,在进程中0 和P-1 最晚重叠――调度中稳定的阶段,每个进程都将 X 方向的前向与 Y 方向的反向重叠――计算持续繁忙,前向所需的全部互联分发隐藏在反向计算内,全互联合并隐藏在前向计算内,气泡被挤出――
 
-### 泡会计
+### 气泡核算 (泡会计)
 
-标准1F1B管道泡 (每级浪费时间):
+标准 1F1B 流水线气泡,即每个过程浪费的时间:
 
 ```
 bubble_1F1B = (P - 1) * forward_chunk_time
 ```
 
-双管,在稳定的阶段,如果微批次数是可乘以管道深度的2倍的零泡.在稳定的阶段 (加热和冷却) 外,有一些泡,但它不会随着微批次数而增长.
+气泡的改进会降低气泡,但并未归零. 在稳定阶段,当微批量量能被流水线深度的两倍整除时,气泡为零. 在稳定阶段之外,即预热 (热) 和结尾 (冷却) 阶段,仍然有一些气泡,但不随着微批量数量增长,这是论文强调的关键性.
 
-在营销方面: "无泡".在技术方面:泡不会随着微批次数而生长.海人工智能实验室的后续分析 (DualPipeV / Cut-in-half) 显示只有当专家平行主义不是瓶时才会完全零泡;在以 EP为导向的全至全的情况下,总是存在一些安排妥协.
+宣传说是无气泡;技术含义是气泡不随着小批次数增长而增长.
 
-###       
+### 双V 改进(双V 精炼)
 
-海洋AI实验室 (2025) 观察到,当EP通信重叠不是重点时, 2x参数复制是浪费的. 它们的双PipeV计划将双向注射折叠成一个"V形"计划, 泡比双管大一点,但存储量相当大. 果公司在其开源DualPipe实现中采用了DualPipeV作为EP-off模式.
+海洋AI实验室 (Sea AI Lab) 发现,不以重叠EP通信目的,两倍参数复制是一种浪费.
 
-交易:
+权衡如下:
 
-| Feature | DualPipe | DualPipeV | 1F1B | Zero Bubble |
+| 特性 | DualPipe | DualPipeV | 1F1B | Zero Bubble |
 |---------|---------|-----------|------|------------|
-| Param copies per device | 2 | 1 | 1 | 1 |
-| Bubble vs micro-batches | constant | small growth | grows | grows |
-| Compute-comm overlap | full | partial | minimal | partial |
-| Use when | EP-heavy MoE | dense or EP-light | baseline | any pipeline |
+| 每设备参数副本数 | 2 | 1 | 1 | 1 |
+| 气泡随微批次数的变化 | 恒定 | 小幅增长 | 增长 | 增长 |
+| 计算与通信重叠 | 完全 | 部分 | 极少 | 部分 |
+| 适用情形 | EP 密集的 MoE | 稠密模型或轻量 EP | 基线 | 任意流水线 |
 
-### 这意味着 14,8T的代币运行
+### 对 14.8T 词元训练的意义 (对 14.8T 代币运行意味着什么)
 
-在大约2.8亿GPU小时内, DeepSeek-V3的预训练用了2.048个H800GPU上的14.8T代币. 如果1F1B是天真的,他们会失去12-15%的管道泡340-420KGPU-小时,足以训练一个完整的70B模型. 双管检索了大部分. 直接量化贡献是很难的,没有内部日志,但论文中的说法是超过95%的GPU使用率在培训中平均.
+深度搜索V3 在 2,048 块H800 GPU 上预训练 14.8T 词元,耗耗约 2.8M GPU 小时. 使用简单的 1F1B 小时,1215% 会损失流水线气泡,即 340420K GPU 小时,足够训练一个完整的 70B 模型――双管 收回其中大部分――没有内部日志很难直接量化贡献,但论文声称整个训练的平均 GPU 使用率超过 95%――
 
-对于较小的运行 (低于1kGPU),DualPipe是过度的管道泡较小相对于总成本,密集型训练很少达到全方位瓶.对于跨界MoE训练在数千GPU规模,它是有效的要求.
+对于较小规模的训练 (少于1k块GPU),双管过于复杂:气泡比总成本比例较小,密模型训练也很少遇到全互连瓶.
 
-### 在堆里.
+### 在技术中的位置 (在堆里坐着)
 
-- 补充**FSDP**(阶段10 · 05).FSDP将模型参数分为数列;DualPipe将数列计算时间表.
-- 适合**ZeRO-3**两副本复制的账户需要与ZERO的碎片梯度合作.
-- 需要**custom all-to-all kernels**根据 DeepSeek 的开源核心,
+- 与**完全分片数据并行（Fully Sharded Data Parallel，FSDP）**互补(阶段10 · 05) ・FSDP将模型参数分片分分到各进程,双管调度跨进程计算,两者可以组合――
+- 兼容**ZeRO-3**梯度分片──双副本复制的状态记录必须与 ZeRO的分片梯度协作──
+- 需要针对集群拓优**自定义全互连内核（Custom All-to-All Kernels）**深度搜索的开源内核是参考实现的.
 
 ```figure
 expert-capacity
 ```
 
-## 用它
+## 使用方法 (使用它)
 
-`code/main.py`需要一个模拟器.`(P, n_micro_batches, schedule)`它们是指数与论文中的质量要求相匹配,而不是指量生产速度的要求.
+`code/main.py`是流水线调度模拟器,接收 `(P, n_micro_batches, schedule)`印制 1F1B、零泡、双管和双管V 各种稳定阶段利用率──它是教学工具,数值对应论文中的定性结论,不代表生产环境实测加速──
 
-模拟器的值:用不同的P和微批数运行,看看泡分数如何增长1F1B,但不是DualPipe.
+模拟器的价值在于:改变P和微批次数量,观察1F1B的气泡比例如何增长,而双管不会.
 
-实质培训的整合考虑因素:
+真实训练的集成注意事项:
 
-- 选择一个平行深度, 清晰地分为微批次数.
-- 确保你的专家并行网支持双向的通用.
-- 预计第一次会耗费一周的时间调试时间.
-- 双的好处来自于紧缩拖延器.
+- 选择能整体除出微量次数的流水线并行深度.
+- 确保专家并行网格(Mesh) 支持双向全互连──深度搜索内核可作为参考──
+- 首次使用预计要花一周调试调度本身,状态记录细节繁.
+- 根据进程监控的GPU利用率,而不是仅仅看汇总.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-dualpipe-planner.md`鉴于训练集群规格 (GPU数量,拓学,互联网,模型形状),它建议采用管道平行化策略,使用的规划算法以及预期的泡分数在目标规模上.
+本课产出发 `outputs/skill-dualpipe-planner.md`△给定训练集群规格(GPU 数量、拓、互连和模型形状),它会推流水线并行策略、调度算法及目标规模下预期气泡比例──
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`现在`(P=8, micro_batches=16, schedule=dualpipe)`其他`(P=8, micro_batches=16, schedule=1f1b)`计算GPU使用率差异,并以每百万训练代币的GPU-小时计算.
+1. 使用 `(P=8, micro_batches=16, schedule=dualpipe)`和 `(P=8, micro_batches=16, schedule=1f1b)`运行`code/main.py`△计算GPU利用率差异,将其表达为每训练百万个词元收回的GPU小时数量.
 
-2. 绘制时间表`(P=4, micro_batches=8, schedule=dualpipe)`标记每一个时间区块,用微批次的ID和方向. 确定泡缺失的第一个时间区块.
+2. 工艺绘画`(P=4, micro_batches=8, schedule=dualpipe)`调度表――在每个时段间隔标记微批次的ID和方向,找出第一次没有气泡的时段――
 
-3. 阅读深度搜索-V3技术报告的5个图 (arXiv:2412.19437). 确定双管前部件内部的全向发送的重叠窗口.解释计算时间表如何隐藏它.
+3. 阅读深度搜索-V3 技术报告 (图5) 查找双管前向工作块内全互联分发的重叠窗口,解释计算调度如何隐藏它──
 
-4. 计算双管的2倍参数上费用,用于70B密集型型号,P=8管道阶段和671BMoE模型,P=16管道阶段. 显示为什么MoE外费用比较小 (大多数参数是专家,分为大型EP组).
+4. 分别计算双管在70B密模型、P=8流水线阶段,以及671BMOE模型、P=16阶段的两倍参数开销――说明MOE情况下开销比例为何更小:大部分参数属于专家,已分成较大的EP组──
 
-5. 根据该文件的3.4节,确定双管没有的两个特定属性.
+5. 将双管与金机 (二) 较.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Pipeline bubble | "Idle time per rank" | GPU cycles wasted because a pipeline stage is waiting for its input or gradient |
-| 1F1B | "Default pipeline schedule" | One forward / one backward interleaved scheduling; the baseline DualPipe beats |
-| Zero Bubble | "Sea AI Lab 2023" | Splits backward into B (input gradient) and W (weight gradient); almost fully tightens the pipeline |
-| DualPipe | "DeepSeek-V3 schedule" | Bidirectional pipeline + compute-comm overlap; bubbles do not grow with micro-batch count |
-| DualPipeV | "Cut-in-half" | V-shape refinement that drops the 2x parameter replication at the cost of slightly larger bubbles |
-| Chunk | "Unit of pipeline work" | A forward or backward pass of one micro-batch through one pipeline stage |
-| All-to-all dispatch | "Send tokens to experts" | Cross-node comm that routes tokens to their assigned MoE experts |
-| All-to-all combine | "Bring expert outputs back" | Cross-node comm that gathers expert outputs after the MLP |
-| Expert Parallelism (EP) | "Experts across GPUs" | Shards MoE experts across ranks so different GPUs hold different experts |
-| Pipeline Parallelism (PP) | "Layers across GPUs" | Shards model layers across ranks; the dimension DualPipe schedules |
-| Bubble fraction | "Wasted GPU time" | (bubble_time / total_time); the fraction DualPipe drives toward zero |
+| 流水线气泡（Pipeline Bubble） | “各进程空闲时间” | 流水线阶段等待输入或梯度而浪费的 GPU 周期 |
+| 一前向一反向（One Forward One Backward，1F1B） | “默认流水线调度” | 交错执行一次前向和一次反向，是 DualPipe 对比的基线 |
+| Zero Bubble | “Sea AI Lab 2023” | 将反向拆为 B（输入梯度）和 W（权重梯度），几乎填满流水线 |
+| DualPipe | “DeepSeek-V3 调度” | 双向流水线加计算通信重叠，气泡不随微批次数增长 |
+| DualPipeV | “减半” | V 形改进，去掉两倍参数复制，代价是气泡稍大 |
+| 工作块（Chunk） | “流水线工作单元” | 一个微批次经过一个流水线阶段的一次前向或反向 |
+| 全互连分发（All-to-All Dispatch） | “把词元送给专家” | 将词元路由到指定 MoE 专家的跨节点通信 |
+| 全互连合并（All-to-All Combine） | “取回专家输出” | MLP 后收集专家输出的跨节点通信 |
+| 专家并行（Expert Parallelism，EP） | “专家分布在各 GPU” | 将 MoE 专家分片到各进程，让不同 GPU 保存不同专家 |
+| 流水线并行（Pipeline Parallelism，PP） | “层分布在各 GPU” | 将模型层分片到各进程，是 DualPipe 调度的维度 |
+| 气泡比例（Bubble Fraction） | “浪费的 GPU 时间” | (bubble_time / total_time)，DualPipe 将其推向零 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [DeepSeek-AI — DeepSeek-V3 Technical Report (arXiv:2412.19437), Section 3.3.2 and Figure 5](https://arxiv.org/abs/2412.19437)主要的双管参考
-- [DeepSeek — DualPipe GitHub repository](https://github.com/deepseek-ai/DualPipe)开源参考实现,包括双PipeV (切断半) 模式
-- [Qi et al. — Zero Bubble Pipeline Parallelism (arXiv:2401.10241, Sea AI Lab 2023)](https://arxiv.org/abs/2401.10241)零泡前身
-- [Sea AI Lab — DualPipe could be better without the Dual](https://sail.sea.com/blog/articles/63) 分析了DeepSeek的EP-off模式
-- [Narayanan et al. — PipeDream / 1F1B (arXiv:1806.03377, 2018-2021)](https://arxiv.org/abs/1806.03377)1F1B计划对双管相比
-- [Huang et al. — GPipe (arXiv:1811.06965, 2018)](https://arxiv.org/abs/1811.06965)原始的管道平行性纸和泡问题
+- [DeepSeek-AI：DeepSeek-V3 技术报告（arXiv:2412.19437），第 3.3.2 节和图 5](https://arxiv.org/abs/2412.19437)双管 主要参考资料
+- [DeepSeek：DualPipe GitHub 仓库](https://github.com/deepseek-ai/DualPipe)开源参考实现,包含双管V (半切割) 模式
+- [Qi 等人：零气泡流水线并行（arXiv:2401.10241，Sea AI Lab 2023）](https://arxiv.org/abs/2401.10241)现在,我们要做什么?
+- [Sea AI Lab：去掉 Dual 后，DualPipe 可以更好](https://sail.sea.com/blog/articles/63)推进深度搜索 关闭 EP 模式设计的双管V 分析。
+- [Narayanan 等人：PipeDream / 1F1B（arXiv:1806.03377，2018–2021）](https://arxiv.org/abs/1806.03377)双管对比的1F1B调度
+- [Huang 等人：GPipe（arXiv:1811.06965，2018）](https://arxiv.org/abs/1811.06965)气泡问题:

@@ -1,144 +1,144 @@
-# 投机解码和
+# 推测解码与EAGLE(推测解码和EAGLE)
 
-> 一个创建一个代币的跨界法规需要通过数十亿个参数. 往往的通行量大大过于充足:通常一个更小的模型可以正确猜测下一个3-5个代币, 如果猜测是正确的,你会得到5个代币. 投机解码 (Leviathan等人) 据估计,在2023年,EAGLE-3 (2025) 将接受率推至4.5个代币,以实现4-5倍的速度.
+> 前沿大语言模型 (Large Language Model,LLM) 生成一个词元,需要对数十亿参数执行完整前向传播 (前进通过) ⋅ 这次计算能力严重过剩:大多数时候,小得多的模型可以正确猜中接下来35个词元,大模型只需要验证猜测――猜对时,你以一个词元的价格获得五个词元――推测解码(推测解码,Leviathan 等,2023) 使该方法具有精确性;EAGLE-3(2025) 每次平均接受量将提高到约4.5个词元,在输出分布相同的情况下加速45倍――
 
 **Type:** Build
 **Languages:** Python (with numpy)
-**Prerequisites:** Phase 10 Lesson 12 (Inference Optimization), Phase 10 Lesson 04 (Pre-training Mini-GPT)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 10 第 12 课（推理优化）、阶段 10 第 04 课（预训练 Mini-GPT）
+**Time:** 约 75 分钟
 
-## 问题
+## 问题问题问题
 
-对于 H100 的 70B 类型的代码输出通常为 40-80 代币/秒.每个代币需要一个全前传输,读取HBM 的所有模型重量.你不能使模型变小而不改变输出.你不能增加更大的批量.你卡在,除非你可以让模型输出超过一个代币.
+70B 级模型在H100上典型解码吞吐量为每秒4080词元――每个词元都需要完整的前向,从高带宽内存,HBM) 读取全部权重――缩小模型将改变输出,批量大小又不能超过内存限制――除非让模型每次前向输出多个词元,否则难以突破――
 
-后代的产量看起来是连续性的:`x_{t+1} = sample(p(· | x_{1:t}))`如果您有一个廉价的预测器,它说"下一个4个代币可能是 [a,b,c,d]"您可以验证所有5个位置在a**single forward pass of the big model**接收最长的相匹配的前.
+归归生成看起来像自然串行:`x_{t+1} = sample(p(· | x_{1:t}))`但存在并发机会:若廉价预测器认为接下来4个词元大概是[a,b,c,d],就可以在**大模型的一次前向中**验证全部 5 个位置,接受最长匹配前
 
-利维雅坦,卡莱,马蒂亚斯 (2023,通过投机解码从变体中快速推理) 通过一个聪明的接受/拒绝规则来实现这一点,以保持目标模型的样本分布.同样的输出分布, 2-4 倍更快.
+通过巧妙的接受/拒绝规则保持目标模型采样分布,使方法精确成立──输出分布相同,速度提高24倍──
 
-## 概念
+## 概念:概念
 
-### 两种模式的设置
+### 双模型配置 (双模型配置)
 
-- **Target model** `M_p`您实际上想要的样本是大,慢,高质量的模型.`p(x)`现在,我们要去.
-- **Draft model** `M_q`快速,低质量的小型模型.`q(x)`五到三倍小.
+- **目标模型（Target Model）** `M_p`您真正希望采样大型,慢慢,高质量模型,分布为`p(x)`,我知道.
+- **草稿模型（Draft Model）** `M_q`较低质量的模型,分布为`q(x)`规模小530倍.
 
 每一步:
 
-1. 拟议的模型草案`K`代币自动下降: `x_1, x_2, ..., x_K ~ q`现在,我们要去.
-2. 目标模型在所有情况下运行一个前进通行`K+1`位并行,产生`p(x_k)`对于每一个拟议的代币.
-3. 通过下面修改的拒绝样本规则,从左到右接受/拒绝每个代币. 接受最长的匹配前.
-4. 如果任何代币被拒绝,请从纠正的分布中取代代代币的样本,然后停止.`p(· | x_1...x_K)`现在,我们要去.
+1. 草稿模型自归提议 `K`个词元:`x_1, x_2, ..., x_K ~ q`,我知道.
+2. 目标模型一次前向并行处理全部`K+1`个位置,为各提议词元产生 `p(x_k)`,我知道.
+3. 根据下述修正拒绝采样 (Refusal Sampling) 规则,从左向右接受或拒绝各词元,接受最长匹配前──
+4. 如果有词元被拒绝,则从修正分布采样替代词元并停止;否则从 `p(· | x_1...x_K)`额外采样一个奖励词元(奖励标志) 』
 
-如果草案完全匹配目标,你会得到每一个目标前进的K+1代币.如果草案在位置1上错误,你只会得到1代币.
+草稿完全匹配目标时,每次目标前向得到K+1词元;若第一个位置就错了,只得到1个.
 
-### 准确性规则
+### 精确性规则 (精确性规则)
 
-预测解码是**provably equivalent in distribution to sampling from p**拒绝的规则:
+推测解码**在分布上可证明等价于从 p 采样**△拒绝规则如下:
 
 ```
-For each drafted token x_t:
+对每个草稿词元 x_t：
     r ~ Uniform(0, 1)
     if r < p(x_t) / q(x_t):
-        accept x_t
+        接受 x_t
     else:
-        sample replacement from residual: (p - q)+ / ||(p - q)+||_1
-        stop
+        从残差分布采样替代词元：(p - q)+ / ||(p - q)+||_1
+        停止
 ```
 
-在哪里`(p - q)+`标志着点差的正面部分.`p ≈ q`) 接受率接近 1. 当他们不同意时,残余分布是这样构建的,使整体样本仍然是准确的`p`现在,我们要去.
+其中`(p - q)+`表示逐点差值的正部──草稿与目标一致`p ≈ q`) 当接受概率接近1时,不一致时,残差分布) 结构确保整体样本仍然确实服从`p`,我知道.
 
-**Greedy case.**对于温度=0的样本,请检查`argmax(p) == x_t`如果是,接受;如果不是,输出`argmax(p)`停止.
+**贪心情况（Greedy Case）。**温度=0 时,只需要检查`argmax(p) == x_t`△相等则接受,否则输出`argmax(p)`并停止.
 
-### 预期的增速
+### 预期加速
 
-如果草案模型的代币级接受率为`α`预期每次目标前进通行产生的代币为:
+若草稿模型的词元级接受率 (接受率) 为`α`,每次目标前向的预期词元数为:
+
+```math
+\mathbb{E}[\text{tokens}] = \frac{1 - \alpha^{K+1}}{1 - \alpha} \qquad K = \text{draft length}, \ \alpha \in [0, 1]
+```
+
+在`α = 0.8, K = 4`时,每次前向得到`(1 - 0.8^5)/(1 - 0.8) = 3.36`个词元――一轮目标前向总成本约为 `cost_q * K + cost_p`根据"新能源"的规定,`cost_p >> cost_q * K`吞吐量加速比为`3.36× / 1 = 3.36×`,我知道.
+
+只有一个关键参数`α`完全取决于草稿与目标的完整程度.
+
+### 训练草稿:蒸(训练草案:蒸)
+
+随机小模型不是好草稿――标准方法是从目标模型蒸 (蒸) :
+
+1. 选择小架构:70B 目标配约1B,7B 目标配约500M──
+2. 在大文本语料上运行目标模型,保存其下一词元分布.
+3. 使用与目标分布的KullbackLeibler散度(KullbackLeibler差异,KL) 训练草稿,而不是对照真实词元训练──
+
+结果:编程任务`α`通常为0.60.8,自然语言聊天为0.70.85,生产中加速23倍.
+
+### :树状草稿与特征复用
+
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+
+1. 草稿执行K个串行步骤,每步经过完整网络――但它可复制最近一次目标验证计算出的特征,即隐藏状态 (隐藏国家) ──目标已经算出丰富表示,草稿却从零重新推推──
+2. 草稿输出线性链──若改为候选树,每个节点有多个猜测),目标就能用树注意力掩码 (Tree Attention Mask) 在一次前向中并行验证多条路径,选择最长接受分支──
+
+-1 的变化:
+- 草稿输入为目标在位置 t 的最终隐藏状态,而不是原始词元──
+- 草稿架构为1层变压器解码器,而非独立小模型.
+- 输出为树,每深度 K = 48个候选人,深度 46──
+
+2 () 增加动态树拓 () 动态树拓 () 草稿不确定时树更宽,有信心时保持狭窄,提升`α_effective`而不增加验证成本.
+
+通过训练时测试扩大大语言模型推理加速) 移除固定顶层特征依赖,使用新的测试时模拟损失训练草稿. 通过训练输出匹配目标的测试时分布,而不是教师强制的. 强迫教师) 训练分布. 接受率从EAGLE-2的0.75升至0.82,平均每次测试词数从3.0升至4.5升至0.8升. 数字的平均值来自单个参考配置.实际接受率取决于模型对草稿树以及流量分布:阶段10 · 15 在聊天中引用每个基路接受词量为0.88至0.92,而生产阶段17 · 在通用聊天计划中按0.6升至0.8估算.
+
+### 树注意力验证(树注意力验证)
+
+草稿输出树时,目标用**树注意力掩码**在一次前向中验证――该因果掩码 (因果掩码) 编码树拓,而不是纯线性关系,每个词元只关注树中的祖先――验证仍然是一次前向、一次矩阵乘法,拓掩码只占少量KV条目――
 
 ```
-E[tokens] = (1 - α^{K+1}) / (1 - α)        # K = draft length, α in [0, 1]
-```
-
-在`α = 0.8, K = 4`其他`(1 - 0.8^5)/(1 - 0.8) = 3.36`预期期期货的代币.`cost_q * K + cost_p`(K草案步骤加上一个目标验证).`cost_p >> cost_q * K`速度增速率为`3.36× / 1 = 3.36×`通过量.
-
-唯一真正的参数是`α`根据"项目目标"的结合, 一个好的项目是一切.
-
-### 培训项目:蒸
-
-随机的小模型做了一个糟糕的草稿.
-
-1. 选择一个小的架构 (70B目标的~1B,7B目标的~500M).
-2. 运行目标模型在一个大文本体内;存储其下一个代币分布.
-3. 根据目标分布 (而不是实地真相代币) 进行KL分歧训练.
-
-结果是:`α`在编码中通常是0.6-0.8,在自然语言聊天中是0.7-0.85.
-
-### :树木绘制+重用特征
-
-李,韦,张,张 (2024, ":投机性样本需要重新思考特征不确定性") 观察到标准投机性解码中的两个效率低下:
-
-1. 草案执行K序列步骤,每个都是完整的. 但草案可能会重新利用目标的特性 (隐藏状态) 从最近验证 目标已经计算了丰富的表示,该草案是从零中重新衍生.
-2. 如果草案可以输出候选人的*树* (每个节点都会多次猜测),目标的单一向前传递可以通过树注意力面具并行验证多个候选人的路径,并选择最长的接受分支.
-
--1变化:
-- 预示输入 = 目标在位置 t 的最后隐藏状态,而不是原始代币.
-- 草案架构 = 1 变压器解码器层 (不是单独的小模型).
-- 输出 = K 的树 = 每个深度4-8个候选,深度4-6.
-
-子-2 (2024) 增加了动态树木拓:树在不确定的地段上长得更宽,而在自信的地方保持狭窄.`α_effective`没有增加验证成本.
-
-3 (Li等) 2025年",EAGLE-3:通过训练时间测试扩大大型语言模型的推理加速") 消除了固定的顶层功能依赖性,并将草案训练以新的"测试时间模拟"损失. 接受率从0.75 (EAGLE-2) 升至0.82 (EAGLE-3) ,平均代币/验证率从3.0升至4.5.
-
-### 树木注意力检查
-
-目标模型通过一个单个前进传输来验证树的输出.**tree attention mask**一个因果化面具,它编码树木拓而不是纯线.每个代币只为树上的祖先服务.验证通过仍然是前面,一条马特尔;拓化面具只花费了几次额外的KV入口.
-
-```
-        root
+        根（Root）
        /    \
       a      b
      / \    / \
     c  d   e   f
 ```
 
-如果`a, b`竞争的第一代代标志候选人`c, d, e, f`输出是任何接受的路径上最长的前.
+青春`a, b`是竞争的首选,`c, d, e, f`是第二词元候选,全部六个位置一次前向即可验证――输出是任意接受路径上最长的前――
 
-### 当它胜利时,当它不胜利时
+### 什么时获益,何时不获益 (当它赢得,当它不赢)
 
-**Wins:**
-- 通过可预测的文本进行聊天/完成 (代码,普通英语,结构化输出). `α`了.
-- 设置在解码过程中未使用的GPU计算 (内存绑定阶段).树草图使用可用的FLOP.
+**获益：**
+- 文本可预测的聊天或补充,例如代码,常见英语,结构化输出,`α`较高.
+- 解码时 GPU 计算能力置,即内存受限(内存-绑定)阶段,树状草稿可利用空浮点运算能力(浮点运算能力,FLOPs)
 
-**Loses / no win:**
-- 极高的性输出 (高温创意写作).`α`落到`1/|vocab|`现在,我们要去.
-- 批量服务具有非常高的同时批量已经填补了FLOP,对树木验证的空间很少.
-- 非常小的目标模型,其中的草案并不小.
+**亏损或无收益：**
+- 高随机性输出,例如高温创意写作,`α`向`1/|vocab|`下降.
+- 批量服务非常高,批量处理已满FLOP,验证空间很少.
+- 目标模型很小,草稿没有小很多.
 
-制作商店通常会报告聊天的速度2~3倍,代码生成3~5倍,创意写作几乎是零.
+生产团队通常报告:聊天实际耗时加速23倍,代码生成35倍,创意写作接近零收益.
 
 ```figure
 speculative-decoding
 ```
 
-## 建立它
+## 动手实现(建立它)
 
 `code/main.py`其他:
 
-- 参考`speculative_decode(target, draft, prompt, K, temperature)`执行确切的拒绝规则并验证它保留了目标分布 (实验性KL <0.01对平凡目标采样).
-- 树的设计师, 构建一个深度K树,
-- 树木注意力面具制造器,为验证器产生了正确的因果模式.
-- 通过一个小LM (从GPT-2-中目标中除一个GPT-2-小) 运行的接受率带.
+- 参考实现`speculative_decode(target, draft, prompt, K, temperature)`实现精确拒绝规则并验证保持目标分布:相对直接目标采用体验 KL < 0.01──
+- 树形草稿生成器,按核采样
+- 树注意力掩盖构建器,为验证器产生正确因果模式.
+- 接受率测试工具,在微型语言模型中运行两种方法:从GPT-2-中期 目标蒸GPT-2-小――
 
 ```python
 def speculative_step(p_target, q_draft, K, temperature=1.0):
     """One round of speculative decoding. Returns list of accepted tokens."""
     # 1. Draft K tokens
     draft_tokens = []
-    q_probs = []
+    q_dists = []
     state = draft_state_init()
     for _ in range(K):
         probs = softmax(q_draft(state) / temperature)
         t = np.random.choice(len(probs), p=probs)
         draft_tokens.append(t)
-        q_probs.append(probs[t])
+        q_dists.append(probs)
         state = draft_step(state, t)
 
     # 2. Target computes p at every drafted position + 1 extra
@@ -148,10 +148,10 @@ def speculative_step(p_target, q_draft, K, temperature=1.0):
     accepted = []
     for k, tok in enumerate(draft_tokens):
         r = np.random.uniform()
-        if r < p_probs_all[k][tok] / q_probs[k]:
+        if r < p_probs_all[k][tok] / q_dists[k][tok]:
             accepted.append(tok)
         else:
-            residual = np.maximum(p_probs_all[k] - q_probs[k], 0)
+            residual = np.maximum(p_probs_all[k] - q_dists[k], 0)
             residual /= residual.sum()
             accepted.append(np.random.choice(len(residual), p=residual))
             return accepted
@@ -160,51 +160,51 @@ def speculative_step(p_target, q_draft, K, temperature=1.0):
     return accepted
 ```
 
-## 用它
+## 使用方法 (使用它)
 
-- **vLLM**其他**SGLang**飞船第一级的猜测解码.`--speculative_model`现在`--num_speculative_tokens`通过 `--spec_decoding_algorithm eagle`旗.
-- **NVIDIA TensorRT-LLM**支持梅杜萨和树的本土.
-- **Reference draft models**其他`Qwen/Qwen3-0.6B-spec`(Qwen3-32B草案),`meta-llama/Llama-3.2-1B-Instruct-spec`(70B草案)
-- **Medusa heads**(Cai et al. 2024,"Medusa:简单的LLM推理加速框架与多个解码头"):而不是一个草案模型,将K平行预测头添加到目标本身.更简单的部署,接受度略低于EAGLE.
+- **vLLM**和 **SGLang**作为一等功能支持.`--speculative-config`传入包含`method`,我知道.`model`和 `num_speculative_tokens`-3对应`"method": "eagle3"`,我知道.
+- **NVIDIA TensorRT-LLM**原生支持梅杜萨和树.
+- **参考草稿模型：** `Qwen/Qwen3-0.6B`为了Qwen3-32B 生成草稿)`meta-llama/Llama-3.2-1B-Instruct`为了拉马 3.x 70B 生成草稿)
+- **Medusa 头（Medusa Heads）**根据多个解码头的简单LLM推理加速框架:不使用草稿模型,而在目标本身增加K个并行预测头.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-speculative-tuning.md`一个技能,可以描述目标模型的工作负载,并选择:草案模型,K (草案长度),树宽度,温度,以及何时回到简单的解码.
+本课产出发 `outputs/skill-speculative-tuning.md`选择草稿模型、K(草稿长度)、树宽度、温度,以及何时回归普通解码――
 
-## 运动
+## 练习(练习)
 
-1. 执行确切的拒绝规则,经验验证它.`speculative_decode`通过简单的目标样本采集,计算两个输出分布之间的电视距离. 应为<0.01.
+1. 实现精确拒绝规则并实测验证――分别使用`speculative_decode`和直接目标采样生成 10K 样本,计算两个输出分布的总变差距 (Total Variation Distance,TV),应小于0.01──
 
-2. 计算加快公式,给定了`α`其他`K`图表预期的代币每目标前进. 找出α ∈ {0.5,0.7,0.9} 的最佳K.
+2. 计算加速公式――给定定`α`和 `K`绘制每次目标前向的预期词元数,求$\alpha \in \lbrace 0.5, 0.7, 0.9 \rbrace$时的最佳$K$,我知道.
 
-3. 训练一个小的草稿. 拿一个124MGPT-2目标,并在100M代币上除一个30MGPT-2草稿.`α`预期:0.6至0.7.
+3. 训练微型草稿──以 124M GPT-2 为目标,在 100M 词元上使用 KL 损失蒸 30M GPT-2 草稿──在留出文本上测量 `α`预期为0.60.7──
 
-4. 执行EIGLE样式的树草图. 代替链条,将草图输出的每一个深度上三个分支. 构建树注意力面具. 检查目标接受最长正确的分支.
+4. 实现Eagle 式树状草稿──草稿不再输出链,而是在每个深度输出前3分支──构建树的注意力掩码,验证目标接受最长正确分支──
 
-5. 测量失败模式.在温度=1.5 (高性) 运行投机解码.显示 α 崩,算法由于开支的草图而比普通解码慢.
+5. 测量失败模式――在温度=1.5的高随机性下运行推测解码,显示 α 大幅下降,并且因草稿开销导致算法比普通解码更慢――
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Target model | "The big model" | The slow, high-quality model you want samples from (p distribution) |
-| Draft model | "The speculator" | The small, fast predictor (q distribution); 5-30x smaller |
-| K / draft length | "Look-ahead" | Number of speculated tokens per verify pass |
-| α / acceptance rate | "Hit rate" | Per-token probability that the draft's proposal is accepted |
-| Exact rejection rule | "The accept test" | r < p/q compare that preserves target's distribution |
-| Residual distribution | "Corrected p-q" | (p - q)+ / ||(p - q)+||_1, the distribution to sample from on rejection |
-| Tree drafting | "Branching speculation" | Draft outputs a tree of candidates, verified in one pass with tree-structured attention mask |
-| Tree attention mask | "Topological mask" | Causal mask encoding the tree topology so each node attends only to its ancestors |
-| Medusa heads | "Parallel heads" | K extra prediction heads on the target itself; no separate draft model |
-| EAGLE feature reuse | "Hidden-state draft" | Draft input is target's last hidden state, not raw tokens, shrinking the draft |
-| Test-time simulation loss | "EAGLE-3 training" | Train draft on outputs matching target's test-time distribution, not teacher forcing |
+| 目标模型（Target Model） | “大模型” | 希望从中采样的慢速高质量模型，服从 p 分布 |
+| 草稿模型（Draft Model） | “推测者” | 小型快速预测器，服从 q 分布，规模小 5–30 倍 |
+| K / 草稿长度（Draft Length） | “向前看” | 每轮验证所推测的词元数 |
+| α / 接受率（Acceptance Rate） | “命中率” | 每词元草稿提议被接受的概率 |
+| 精确拒绝规则（Exact Rejection Rule） | “接受测试” | 保持目标分布的 r < p/q 比较 |
+| 残差分布（Residual Distribution） | “修正后的 p-q” | (p - q)+ / ||(p - q)+||_1，拒绝时用于采样的分布 |
+| 树状草稿（Tree Drafting） | “分支推测” | 草稿输出候选树，用树结构注意力掩码一次验证 |
+| 树注意力掩码（Tree Attention Mask） | “拓扑掩码” | 编码树拓扑的因果掩码，各节点只关注祖先 |
+| Medusa 头（Medusa Heads） | “并行头” | 在目标本身增加 K 个预测头，不需要独立草稿模型 |
+| EAGLE 特征复用（EAGLE Feature Reuse） | “隐藏状态草稿” | 输入为目标最后隐藏状态而非原始词元，从而缩小草稿 |
+| 测试时模拟损失（Test-Time Simulation Loss） | “EAGLE-3 训练” | 用匹配目标测试时分布的输出训练草稿，而非教师强制 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Leviathan, Kalai, Matias, 2023 — "Fast Inference from Transformers via Speculative Decoding"](https://arxiv.org/abs/2211.17192)准确的拒绝规则和理论加速分析
-- [Chen, Borgeaud, Irving et al., 2023 — "Accelerating Large Language Model Decoding with Speculative Sampling"](https://arxiv.org/abs/2302.01318)深思维的同时投机性采样论文
-- [Cai, Li, Geng, Wang, Wang, Zhu, Dao, 2024 — "Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads"](https://arxiv.org/abs/2401.10774)平行头替代草案模型
-- [Li, Wei, Zhang, Zhang, 2024 — "EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty"](https://arxiv.org/abs/2401.15077)重用特征和树木设计
-- [Li et al., 2024 — "EAGLE-2: Faster Inference of Language Models with Dynamic Draft Trees"](https://arxiv.org/abs/2406.16858)动态树木拓
-- [Li et al., 2025 — "EAGLE-3: Scaling up Inference Acceleration of Large Language Models via Training-Time Test"](https://arxiv.org/abs/2503.01840)火车时间测试时间匹配
-- [Fu, Haotian, Peng et al., 2024 — "Break the Sequential Dependency of LLM Inference Using Lookahead Decoding"](https://arxiv.org/abs/2402.02057)  Jacobi/lookahead解码,一个无投机者的替代方案
+- [Leviathan、Kalai、Matias，2023：通过推测解码实现 Transformer 快速推理](https://arxiv.org/abs/2211.17192)精确拒绝规则及理论加速分析
+- [Chen、Borgeaud、Irving 等人，2023：用推测采样加速大语言模型解码](https://arxiv.org/abs/2302.01318)们的故事,
+- [Cai、Li、Geng、Wang、Wang、Zhu、Dao，2024：Medusa，基于多个解码头的简单 LLM 推理加速框架](https://arxiv.org/abs/2401.10774)简单的草稿模型
+- [Li、Wei、Zhang、Zhang，2024：EAGLE，推测采样需要重新思考特征不确定性](https://arxiv.org/abs/2401.15077)标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签: 标签
+- [Li 等人，2024：EAGLE-2，通过动态草稿树加速语言模型推理](https://arxiv.org/abs/2406.16858)动态树拓
+- [Li 等人，2025：EAGLE-3，通过训练时测试扩大大语言模型推理加速](https://arxiv.org/abs/2503.01840)训练与测试分布匹配
+- [Fu、Haotian、Peng 等人，2024：用前瞻解码打破 LLM 推理的顺序依赖](https://arxiv.org/abs/2402.02057)没有必要推测模型的替代方案.

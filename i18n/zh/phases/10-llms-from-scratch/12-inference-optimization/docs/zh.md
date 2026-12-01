@@ -1,257 +1,257 @@
-# 推理优化
+# 推理优化(推理优化)
 
-> 两个阶段定义了LLM推理.预填处理你的提示并行 - - 计算式.解码一次生成代币 - - 记忆式.每个优化都针对一个或两个.
+> 大语言模型推理由两个阶段组成――预填充(预填)并行处理提示词,受计算限制;解码(解码) 一次生成一个词元,受内存限制――每一个优化都针对其中一个或两个阶段――
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10, Lessons 01-08 (Transformer architecture, attention)
-**Time:** ~120 minutes
+**Prerequisites:** 阶段 10，第 01-08 课（Transformer 架构、注意力）
+**Time:** ~120 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 实现KV缓存,以消除自动降低代币生成期间冗余计算
-- 解释LLM推理的预填与解码阶段以及为什么每个阶段都有不同的瓶 (计算与记忆)
-- 实现连续批量和PagedAttention概念,以最大限度地在同时请求下利用GPU
-- 比较推断优化技术 (KV缓存,投机解码,闪存注意力) 和其吞吐量/延迟权衡
+- 实现键值缓存(KV缓存),消除自归词元生成过程中的重复计算
+- 解释大语言模型推理的预填充和解码阶段以及为什么两者具有不同的瓶 (计算限制和内存限制)
+- 实现连续批处理 (连续批处理) 概念,在并发请求下最大化GPU利用率
+- 比较推理优化技术 (关键值缓存、推测解码、FlashAttention)及其吞吐量与延迟权衡
 
-## 问题
+## 问题问题问题
 
-您在 4xA100 GPU 上部署Llama 3 70B. 一个用户每秒获得约50个代币.感觉很快. 然后100个用户同时达到终端点. 吞吐量下降到3个代币/秒/用户. 您的每月25,000美元的 GPU 账单服务响应速度比人类类型慢.
+你在4张A100GPU上部署Llama370B──单个用户每秒获得约50个词元,看起来很快──随后100个用户同时访问端点,吞吐量降至每秒3个词元──你每月支付25,000美元的GPU费用,回答速度却比人打字还慢──
 
-模型本身在1用户到100用户之间不会发生变化. 体重相同,建筑相同,数学相同. 改变的是你安排工作的方式. 简单的推断浪费了90%以上的可用GPU计算. 预测到一个用户在等待代币47时, 整个批量插槽保持开放, 而GPU内存巴士在子之间停留. 另一方面,一个新用户的2000个代币提示可以用有用的计算来填补那个空白时间.
+从1用户到100用户,模型本身没有变化:权重,架构和数学运算都相同.变化是工作调度方式.简单推理会浪费超过90%可用的GPU算力.等待第47个词元的用户占据整个批量位,而GPU内存总线在矩阵乘法之间置.同时,新用户的2000个词元提示词本可以有效利用此段空时间进行计算.
 
-这不是扩展问题. 这是一个规划问题. 这课中的技术 - - KV缓存,连续批量,页面注意,推测解码,前缓存 - - 是分开一个$25k/month inference bill from a $平均每月5千辆,服务于同一个交通.
+这不是扩容问题,而是调度问题. 本课程介绍的关键值缓存,连续批量处理,$25k 还是 $五千个
 
-通过4xA100-80GB的Llama 3 70B服务的vLLM在低同步时实现了50个代币/秒/用户,并通过连续批量和PagedAttention支持100个同步请求的15-25个TPS/用户.没有这些优化,相同的硬件在同步时服务于5个TPS/用户.相同的GPU,相同的模型,吞吐量为4倍.
+在4张A100-80GB上部署Llama 3 70B,低并发时每用户每秒获得约50个词元;通过连续批量处理与PagedAttention,在100个并发请求下仍然可以维持每用户每秒15-25个词元(每秒代币,TPS) ⋅没有这些优化,相同的硬件在该并发量下只能为每用户提供5个TPS──相同的GPU、相同的模型,吞吐量却差4倍──
 
-## 概念
+## 概念:概念
 
-### 预填与解码
+### 预填充与解码 (预填与解码)
 
-每个士推断请求都有两个不同的阶段.
+每个大语言模型推理请求都有两个不同的阶段.
 
-**Prefill**处理整个输入提示.所有代币都已知,因此注意力可以平行计算在整个序列中.这是一个大的矩阵乘法 - - GPU 核心保持忙碌.瓶是计算:你的硬件每秒能输送多少FLOPS.A100可以提供312 TFLOPS (BF16).在70B模型上预填4 096代币提示需要400ms在单个A100上.
+**预填充（Prefill）**处理完整输入提示词――所有词元都已知,因此可以在整个序列上并行计算注意力――这是大型矩阵乘法,GPU 核心保持忙碌――瓶是计算:硬件每秒能提供多少浮点运算(浮点运算每秒,FLOPS) ・A100的BF16 算力为 312 TFLOPS――在单张A100上,70B 模型处理 4,096 词元提示词的预填充需要400ms――
 
-**Decode**发出输出代币一次. 每个新代币都会与之前的所有代币相结合,但每次前进通行只会产生一个代币. 按矩阵的尺寸与预填量相同,但你将它们乘以单个向量而不是矩阵.  GPU 核心在微秒内完成,然后等待下一批重量从内存到达. 瓶是内存带宽:你能如何快速将模型重量从HBM流到计算单元. 机有2TB/s的带宽. 对于FP16的70B模型,则是140GB. 一次阅读完整模型需要70ms,这是你单次解码步骤的地板.
+**解码（Decode）**一次生成一个输出词元――每一个新词元关注所有前一个词元,但每次前向传播只产生一个词元――权力矩阵大小与预填充时相同,只是现在乘以单个矩阵相乘而不是矩阵相乘――GPU 核心在微秒内完成计算,然后等待下一批权力从内存传送到内存――瓶是内存带宽:将模型权力从高带宽内存 (High Bandwidth Memory,HBM) 传输到计算单元的速度――A100 带宽为2TB/s,FP16 70B 模型 140 GB,完整阅读需要70ms,这就是单个解码步骤的时间限制.
 
 ```mermaid
 graph LR
-    subgraph "Prefill (compute-bound)"
-        P1["All prompt tokens"] --> P2["Parallel attention"]
-        P2 --> P3["Full matmul utilization"]
+    subgraph "预填充（Prefill，计算受限）"
+        P1["全部提示词词元"] --> P2["并行注意力"]
+        P2 --> P3["充分利用矩阵乘法"]
     end
 
-    subgraph "Decode (memory-bound)"
-        D1["One token at a time"] --> D2["Sequential generation"]
-        D2 --> D3["Waiting on memory reads"]
+    subgraph "解码（Decode，内存受限）"
+        D1["一次一个词元"] --> D2["串行生成"]
+        D2 --> D3["等待内存读取"]
     end
 
     P3 --> D1
 ```
 
-其他**ops:byte ratio**计算量是计算的,它可以测量你每次从内存中加载的字节中执行多少操作.
+**运算字节比（Ops:byte Ratio）**也称算术强度 (算术强度) 算术强度 (算术强度),体现这种权衡――它衡量从内存载入每个字节后执行多少次运算――
 
 ```
 ops:byte ratio = FLOPs per token / bytes read from memory
 ```
 
-在 4,096 个代币的批量中,你执行每次加载重量的 4,096 个多积累操作.比率高 - 你是计算的.在批量大小 1 的解码过程中,你执行每次加载重量的 ~ 1 个操作.比率低 - 你是记忆的.
+预填一批 4,096 个词元时,每载入一个权重,约执行 4,096 次乘加运算,比例高,因此受计算限制。批大小为 1 的解码中,每载入一个权重,约执行 1 次运算,比例低,因此受内存限制。
 
-基本的见解: *解码是记忆的,因为你读完整个模型,以产生一个代币*. 下面的每一个优化,
+核心认识是:*解码受内存限制,因为生成单个词元需要读取整个模型*──以下每一个优化,要么减少读取量,要么增加每次读取所处理的词元批量,要么完全避免读取──
 
-### 存储器
+### 键值缓存(KV缓存)
 
-在注意期间,每个代币的查询都会关注每个前代币的关键和值向量.没有缓存,生成代币N需要重新计算所有N-1前代币的关键和值预测.在生成代币 2,然后再次为代币3,然后再次为代币4.通过代币1000,你已经投影代币1总共999次.
+注意力计算中,每个词元的查询(查询)关注所有前前词元的键 (关键) 和值 (值) 量量――没有缓存时,生成第N个词元需要重新计算前N-1个词元的键值投影――生成第2个词元时投影第1个词元,生成第3个时再次投影,生成第4个时再次投影――到第1000个词元时,第1个词元已经投影了999次――
 
-存储KV缓存存储所有前代币的关键和值预测.在生成代币N时,您只计算代币N的关键和值,然后将它们与从代币1到N-1的缓存K/V连接.
+键值缓存保存所有前词元的键值投影──生成第N个词元时,只计算第N个词元的键和值,再与第1到N-1个词元的缓存 K/V 拼接──
 
 ```mermaid
 graph TD
-    subgraph "Without KV Cache"
-        A1["Token 5: recompute K,V for tokens 1-4"]
-        A2["Token 6: recompute K,V for tokens 1-5"]
-        A3["Token 7: recompute K,V for tokens 1-6"]
+    subgraph "不使用键值缓存（KV Cache）"
+        A1["词元 5：重算词元 1-4 的 K,V"]
+        A2["词元 6：重算词元 1-5 的 K,V"]
+        A3["词元 7：重算词元 1-6 的 K,V"]
     end
 
-    subgraph "With KV Cache"
-        B1["Token 5: compute K5,V5, read K1-4,V1-4 from cache"]
-        B2["Token 6: compute K6,V6, read K1-5,V1-5 from cache"]
-        B3["Token 7: compute K7,V7, read K1-6,V1-6 from cache"]
+    subgraph "使用键值缓存（KV Cache）"
+        B1["词元 5：计算 K5,V5，从缓存读取 K1-4,V1-4"]
+        B2["词元 6：计算 K6,V6，从缓存读取 K1-5,V1-5"]
+        B3["词元 7：计算 K7,V7，从缓存读取 K1-6,V1-6"]
     end
 ```
 
-**Memory formula for KV cache:**
+**键值缓存的内存公式（Memory Formula for KV Cache）：**
 
 ```
 KV cache size = 2 * num_layers * num_kv_heads * head_dim * seq_len * bytes_per_param
 ```
 
-对于Llama 3 70B (80层,8KV头,GQA,头_dim=128,BF16):
+对于Llama 3 70B(80层,采用分组查询注意力 GQA 的 8个键值头,head_dim=128,BF16):
 
 ```
-per token: 2 * 80 * 8 * 128 * 2 bytes = 327,680 bytes = 320 KB
-at 4,096 tokens: 320 KB * 4,096 = 1.28 GB
-at 128K tokens: 320 KB * 131,072 = 40 GB
+每词元（Per Token）: 2 * 80 * 8 * 128 * 2 bytes = 327,680 bytes = 320 KB
+4,096 词元时: 320 KB * 4,096 = 1.28 GB
+128K 词元时: 320 KB * 131,072 = 40 GB
 ```
 
-单个128K文本对话用于Llama 3 70B消耗40GBKV缓存 - - 一半是A100的内存.每一个4K代币的100个同步用户,KV缓存单独需要128GB.这就是为什么KV缓存管理是推断优化的主要挑战.
+拉马370B单次 128K 上下文对话就消耗40GB的键值缓存,占A100内存的一半──100个并发用户──每人4K词元时,只需要128GB的键值缓存──这就是关键值缓存管理成为推理优化核心挑战的原因──
 
-### 连续批量
+### 连续批处理
 
-静态批量等到N请求的批量到来,处理它们在一起,并在接受新请求之前等到*全部*完成.如果一个请求需要500个代币,另一个需要10,则短请求在完成后490个解码步骤停留无所作为.
+静态批处理 (静态批处理) 等待N个请求到齐,再一起处理,并在*全部*完成后才接收新请求――如果一个请求需要500个词元,另一个只需要10个,那么短请求完成后,它的槽位还需要置490个解码步骤――
 
-连续批量 (也称为反复级批量) 随着任何请求完成,就会将新请求插入批量中.每次解码步骤都会重新评估批量.在10个代币后完成的请求立即被等待请求取代.
+连续批处理也称为代级批处理 (连续批处理) 代级批处理 (连续批处理) 代级批处理 (连续批处理) 代级批处理 (连续批处理) 代级批处理 (连续批处理) 代级批处理 (连续批处理) 代级批处理 (连续批处理) 代级批处理 (连续批处理) 代级批处理 (连续批处理) 代级批处理 (连续批处理) 代级批处理 (连续批处理) 代级批处理 (连续批处理) 代代代代代处理 (连续批处理) 代代代处理 (连续批处理) 代处理 (连续批处理) 代处理 (连续批处理) 代处理 (连续批处理) 代处理 (连续批处理) 代处理 (连续批处理) 代处理 (连续批处理) 代处理) 代处理 (连续批处理) 代处理 (连续批处理) 代处理) 代处理 (连续批处理) 代处理 (连续批处理) 代处理) 代处理 (连续批处理) 代处理 (连续批处理) 代处理 (连续批处理) 代代处理) 代代代代处理 (代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代代
 
 ```mermaid
 sequenceDiagram
     participant GPU
-    participant R1 as Request 1 (50 tokens)
-    participant R2 as Request 2 (10 tokens)
-    participant R3 as Request 3 (30 tokens)
-    participant R4 as Request 4 (waiting)
+    participant R1 as 请求 1（50 词元）
+    participant R2 as 请求 2（10 词元）
+    participant R3 as 请求 3（30 词元）
+    participant R4 as 请求 4（等待中）
 
-    Note over GPU: Static batching
-    GPU->>R1: Process batch [R1, R2, R3]
-    Note over R2: R2 done at step 10
-    Note over R2: Wasting 40 steps...
-    Note over R3: R3 done at step 30
-    Note over R3: Wasting 20 steps...
-    GPU->>R4: Finally start R4 at step 50
+    Note over GPU: 静态批处理（Static Batching）
+    GPU->>R1: 处理批次 [R1, R2, R3]
+    Note over R2: R2 在第 10 步完成
+    Note over R2: 浪费 40 步……
+    Note over R3: R3 在第 30 步完成
+    Note over R3: 浪费 20 步……
+    GPU->>R4: 第 50 步终于开始 R4
 
-    Note over GPU: Continuous batching
-    GPU->>R1: Process batch [R1, R2, R3]
-    Note over R2: R2 done at step 10
-    GPU->>R4: Insert R4 at step 11
-    Note over R3: R3 done at step 30
+    Note over GPU: 连续批处理（Continuous Batching）
+    GPU->>R1: 处理批次 [R1, R2, R3]
+    Note over R2: R2 在第 10 步完成
+    GPU->>R4: 第 11 步插入 R4
+    Note over R3: R3 在第 30 步完成
 ```
 
-输出长度有多大,输出长度有多大,输出长度有多大,输出长度有多大,输出长度有多大,输出长度有多大,输出长度有多大,输出长度有多大.输出长度有多大,输出长度有多大,输出长度有多大,输出长度有多大.输出长度有多大,输出长度有多大,输出长度有多大,输出长度有多大,输出长度有多大,输出长度有多大,输出长度有多大,输出长度有多大,输出长度有多大,输出长度有多大,输出长度有多大,输出长度有多大,输出长度有多大,输出长度有多大,输出长度有多大,因为 GPU 插槽永远不会空空.
+吞吐量改善取决于输出长度差异. 长度一致时,连续批处理与静态批处理相当. 长度不同时,这是常见的情况.
 
-### 页面关注
+### 分页注意力(页面注意力)
 
-每个请求的KV缓存是连续的内存块.随着请求的到来和离开,内存碎片就像操作系统中的RAM碎片化一样.一个4K代码请求需要连续的1.28GB.即使你有2GB的自由总数,你可能没有1.28GB的连续性*.你要么浪费内存,要么拒绝请求.
+每个请求的关键值缓存是一个连续内存块.随着请求的到来和结束,内存发生碎片化,就像操作系统中的RAM碎片. 4K 词元的请求需要连续 1.28 GB. 即使总共空 2 GB,也可能没有连续 1.28 GB.
 
-页面注意力 (vLLM) 应用OS式虚拟内存到KV缓存中.它不分配每请求一个连接块,而是分配固定尺寸的"页面" (通常每个 16 个代币).页面可以在物理GPU内存中的任何地方.页面表将每个请求的逻辑序列位置映射到物理页面位置.
+从vLLM的 PagedAttention 将操作系统的虚拟内存应用到键值缓存――它不用于每个请求分配连续块,而是分配固定大小的页 (页) ,通常每页 16个词元――页可以位于 GPU 物理内存的任意位置――页表.
 
 ```mermaid
 graph TD
-    subgraph "Contiguous allocation"
-        C1["Request A: 2GB block"]
-        C2["[free: 0.5GB]"]
-        C3["Request B: 1GB block"]
-        C4["[free: 1.5GB -- but fragmented]"]
+    subgraph "连续分配（Contiguous Allocation）"
+        C1["请求 A：2GB 块"]
+        C2["[空闲：0.5GB]"]
+        C3["请求 B：1GB 块"]
+        C4["[空闲：1.5GB，但已碎片化]"]
     end
 
     subgraph "PagedAttention"
-        P1["Page pool: 256 pages of 16 tokens each"]
-        P2["Request A: pages 3,7,12,45,88..."]
-        P3["Request B: pages 1,4,9,22,67..."]
-        P4["No fragmentation, no waste"]
+        P1["页池：256 页，每页 16 个词元"]
+        P2["请求 A：页 3,7,12,45,88..."]
+        P3["请求 B：页 1,4,9,22,67..."]
+        P4["无碎片、无浪费"]
     end
 ```
 
-页面注意力也可以实现**copy-on-write**如果 50 个请求共享相同的系统提示,则该系统提示的 KV缓存页面会一次存储并被所有 50 个请求引用.只有当请求分离 (不同用户消息) 时,它才会获得自己的页面.这会大幅减少共享系统提示的应用程序的内存使用.
+页面关注 还支持共享前的**写时复制（Copy-on-write）**如果 50 个请求共享相同的系统提示词,则该提示词的关键值缓存页面只存活一次,由所有 50 个请求引用.
 
-通过PagedAttention,vLLM报告了接近零的记忆浪费 (在无明的分配中~4%vs~60-80%).
+报告称,PagedAttention使内存浪费接近零,约4%,而简单分配约为60-80%.
 
-### 投机式解码
+### 推测解码(推测解码)
 
-解码是慢的,因为它是序列的 - - 你生成一个代币,回它,生成下一个.
+解码慢是因为它串行执行:生成一个词元,反进去,再生成下一个.
 
-预测解码使用一个小,快速的**draft model**为了生成K候选代币.**target model**然后将所有K候选人处理在一个前进传递中 (看起来像一个预填 - 平行,计算,高效).如果目标模型与草案模型的预测一致,你会在一个目标前进传递的时间接受所有K代币.如果它在位置j上不同意,你会接受代币1到j-1,然后丢弃其余.
+推测解码用小而快的**草稿模型（Draft Model）**生成 K 个候选词元,再由大型**目标模型（Target Model）**在一次前向传播中处理全部K个候选人,这类似于预填:并行、计算受限且高效. 如果目标模型认同草稿预测,就在一次目标模型前向传播的时间内接受全部K个词元.
 
 ```mermaid
 graph LR
-    D["Draft model (1B)"] -->|"Generate 5 tokens<br/>~5ms"| C["Candidates: the cat sat on the"]
-    C --> T["Target model (70B)"]
-    T -->|"Verify all 5 in one pass<br/>~70ms"| V{"Match?"}
-    V -->|"4 of 5 match"| A["Accept 4 tokens in 75ms<br/>vs 280ms sequential"]
-    V -->|"Mismatch at pos 5"| R["Reject token 5<br/>Resample from target"]
+    D["草稿模型（Draft Model，1B）"] -->|"生成 5 个词元<br/>~5ms"| C["候选词元： the cat sat on the"]
+    C --> T["目标模型（Target Model，70B）"]
+    T -->|"一次验证全部 5 个<br/>~70ms"| V{"匹配？"}
+    V -->|"5 个中 4 个匹配"| A["75ms 接受 4 个词元<br/>串行需 280ms"]
+    V -->|"第 5 个位置不匹配"| R["拒绝词元 5<br/>从目标模型重新采样"]
 ```
 
-速度取决于**acceptance rate**对于一个Llama 3 8B的编写,接受率为70-85%是自然语言的典型.这意味着解码速度增加了2-3倍.
+加速取决于**接受率（Acceptance Rate）**草稿预测与目标模型一致的频率――Llama 3 8B 为Llama 3 70B 生成草稿时,自然语言任务的典型接受率为70-85%,对应2-3倍解码加速――
 
-推测解码的三个方法:
+推测解码的三种方法:
 
-| Method | Draft source | Acceptance rate | Overhead |
+| 方法 | 草稿来源 | 接受率 | 开销 |
 |--------|-------------|-----------------|----------|
-| Draft-target (Leviathan et al.) | Separate small model | 70-85% | Draft model memory |
-| EAGLE (Li et al.) | Lightweight head on target | 75-90% | ~1% extra parameters |
-| N-gram lookup | Token n-gram table | 40-60% | Negligible |
+| 草稿与目标（Draft-target，Leviathan 等） | 独立小模型 | 70-85% | 草稿模型内存 |
+| EAGLE（Li 等） | 目标模型上的轻量头 | 75-90% | 约 1% 额外参数 |
+| n 元语法查找（N-gram Lookup） | 词元 n 元语法表 | 40-60% | 可忽略 |
 
-**EAGLE**训练一个小的自动降低头, 它预测下一个代币的嵌入,使用目标模型的第二至最后层功能. 由于它运行目标模型的自己的表示 (而不是单独的模型),因此它实现了更高的接受率,并且具有最小的额外内存. -2增加了一个动态的草稿树,根据环境调整候选人数量.
+**EAGLE**在目标模型隐藏状态上训练一个小型自归头 (Autoregressive Head),利用目标模型倒数第二层特征预测下一词元的嵌入.
 
-**N-gram speculative decoding**如果草案与同一对话中之前出现的内容 (重复模式,代码,结构化输出) 匹配,则它会带来零神经网络的通用费用.接受率平均较低,但每次猜测的成本基本上是免费的.
+**n 元语法推测解码（N-gram Speculative Decoding）**维护一张来自当前下文或预建语料的 n 元语法续接表――如果草稿匹配与此前出现的内容,例如重复模式,代码或结构化输出,就能在零神经网络开销下生效――平均接受率较低,但每次推基本上没有成本――
 
-测量解码是 *数学上精确* - - 输出分布与目标模型的分布相同.它不是近似.验证步骤确保每个接受的代币都有目标模型分配的概率.
+推测解码在*数学上精确*,输出分布与目标模型分布完全相同,并非近似――验证步骤确保每个被接受的词的概率,恰好等于目标模型原来的分配概率――
 
-### 预写 缓存
+### 前缓存(前缓存)
 
-许多请求共享相同的预先语.一个聊天机器人系统提示.一个RAG文本区块.几个拍摄的例子设置.没有预先语缓存,每个请求从零开始重新计算这些共享代币的KV缓存.
+许多请求共享相同的前,例如聊天机器人的系统提示词、检索增强生成(RAG) 上下文块、少样本示例集──没有前缓存时,每个请求都必须从零重新计算这些共享词元的关键值缓存──
 
-预先预先存储KV缓存用于常见预先存储器,并在请求中重复使用.当一个新的请求带有已知预先存储器到来时,系统复制 (或引用) 缓存的KV输入,仅计算KV为独特的后音.
+缓存保存常见前的关键值缓存,并跨请求复用──带有已知前的新请求到来时,系统复制或引用已存储的关键值条目,只计算独有的后的关键值──
 
-对于所有请求中共享2000个代币的系统提示,预先缓存消除了每请求的预填量400ms. 在每秒100次请求时,这节省了每秒40秒的GPU计算 - - 超过一个GPU的值.
+如果所有请求共享2000个词元的系统提示词,前缓存可为每一个请求省约400ms预填充.
 
-根据其标志内容,该树将预写标志索引.任何与存储的预写标志相匹配的请求都会免费获得其KV缓存.该树可实现部分预写标志相匹配 - - 如果你共享了1,500个2000个预写标志的缓存输入,你将重新使用这些1,500个,只会重新计算500个.
+根源树,也称Trie) 实现前缓存,按词元内容索引前──匹配已存在前的请求无需计算即可获得相应键值缓存──树还支持部分前匹配:如果一个2000个词元前有1,500个词元与缓存条目相同,就复用这1,500个,只重算剩余500个.
 
-### 推进引擎
+### 推理引擎 (推理引擎)
 
-生产的三种发动机主导着LLM服务:
+生产大语言模型服务主要由三种引擎主导:
 
-| Engine | Key innovation | Best for |
+| 引擎 | 关键创新 | 最适合 |
 |--------|---------------|----------|
-| vLLM | PagedAttention, continuous batching | General-purpose serving, highest compatibility |
-| SGLang | RadixAttention (prefix caching), structured generation | Multi-turn chatbots, constrained decoding |
-| TensorRT-LLM | NVIDIA kernel fusion, FP8 quantization | Maximum single-GPU throughput on NVIDIA hardware |
+| vLLM | PagedAttention、连续批处理 | 通用服务、最高兼容性 |
+| SGLang | RadixAttention（前缀缓存）、结构化生成 | 多轮聊天机器人、约束解码 |
+| TensorRT-LLM | NVIDIA 内核融合、FP8 量化 | NVIDIA 硬件上的最大单 GPU 吞吐量 |
 
-**vLLM**它支持最广泛的模型,运行在任何GPU供应商 (NVIDIA,AMD,Intel) 上,并通过PagedAttention +连续批量实现强大的吞吐量.OpenAI兼容的API意味着您可以将其作为任何OpenAI API调用的替代品.
+**vLLM**它支持最广泛的模型,运行于各厂商的GPU (NVIDIA、AMD、Intel),通过PagedAttention和连续批量处理实现强吞吐量.
 
-**SGLang**基于vLLM的基础,但增加了RadixAttention用于预写缓存和结构化的LLM程序的域名特定语言.如果您的工作负载涉及多轮对话,工具使用或限制式解码 (JSON输出,regex指导生成),SGLang通常通过预写重复使用超过vLLM2-5倍.
+**SGLang**基于与vLLM相似的基础,增加了前缓存的RadixAttention,以及用于结构化大语言模型程序领域的专用语言 (DSL).如果工作负载涉及多轮对话,工具使用或约束解码 (JSON输出,正则表达式引导生成),SGLang往往可通过前重复获得高于vLLM的2-5倍的性能.
 
-**TensorRT-LLM**它将模型组建成优化NVIDIA GPU内核. 它将操作 (注意力+线性+激活在一个内核中) 合并,在H100 GPU上使用FP8,并用于生产部署与NVIDIA Triton 输入服务器集成. 它实现了NVIDIA硬件上最高的单GPU吞吐量,但需要更多的设置,并且仅在NVIDIA GPU上工作.
+**TensorRT-LLM**将模型编译为优化后的NVIDIA GPU 内核――它融合运算,把注意力,线性变化和激活放在一个内核中,在H100上使用FP8,并集成NVIDIA Triton 推理服务器 进行生产部署――它实现了NVIDIA硬件上最高单个GPU吞吐量,但配置工作更多,而且只能用于NVIDIA GPU――
 
-对于Llama 3 70B (4xA100-80GB,BF16) 的现实世界号码:
+拉马3 70B 的实际数值:
 
-| Metric | vLLM | SGLang | TensorRT-LLM |
+| 指标 | vLLM | SGLang | TensorRT-LLM |
 |--------|------|--------|---------------|
-| Throughput (1 user) | ~50 TPS | ~55 TPS | ~65 TPS |
-| Throughput (100 users) | ~2,500 total TPS | ~3,200 total TPS | ~3,000 total TPS |
-| Time to first token | ~400ms | ~300ms (prefix hit) | ~350ms |
-| Max context | 128K | 128K | 128K |
+| 吞吐量（1 个用户） | ~50 TPS | ~55 TPS | ~65 TPS |
+| 吞吐量（100 个用户） | 总计 ~2,500 TPS | 总计 ~3,200 TPS | 总计 ~3,000 TPS |
+| 首词元时间 | ~400ms | ~300ms（前缀命中） | ~350ms |
+| 最大上下文 | 128K | 128K | 128K |
 
-### 操作:字节框架
+### 运算字节比框架 (Ops:Byte Framework)
 
-运营:字节比率告诉你你是否是计算或记忆的,这决定了哪些优化是重要的.
+没有测量,就无法优化.运算字节比告诉你当前受计算限制或内存限制,从而决定哪些优化有效.
 
 ```
-Compute roof: peak FLOPS of the GPU
-Memory roof:  peak bandwidth * ops:byte ratio
+计算上限（Compute Roof）：GPU 峰值 FLOPS
+内存上限（Memory Roof）：peak bandwidth * ops:byte ratio
 ```
 
-当ops:byte低 (解码,小批量),你会击中内存带宽屋顶.增加更多计算 (较高的钟,更多的核心) 不会有帮助.你需要减少内存读数 (量化,KV缓存压缩) 或增加批量大小,以抵偿更有用的工作.
+运算字节比较低 (解码、小批次) 时,会触及内存带宽上限. 增加算力,例如提高频率或核心数量,没有帮助.
 
-运算:byte高时 (预填,大批量),你会碰到计算屋顶.内存带宽优化并没有帮助.你需要更快的GPU,内核融合或更低的精度来挤压更多的FLOPS.
+运算字节比较高 (预填充、大批次) 当,会触及计算上限――优化内存带宽没有帮助――你需要更快的GPU、内核融合 (内核融合) 或降低精度,以获得更多的FLOPS――
 
-| Scenario | ops:byte | Bound | Optimize with |
+| 场景 | ops:byte | 瓶颈 | 优化手段 |
 |----------|----------|-------|---------------|
-| Prefill, batch=1 | ~4,096 | Compute | Kernel fusion, FP8 |
-| Decode, batch=1 | ~1 | Memory | Quantization, KV compression |
-| Decode, batch=32 | ~32 | Memory | Larger batch, continuous batching |
-| Decode, batch=256 | ~256 | Transitioning | Both matter |
-| Decode, batch=1024 | ~1,024 | Compute | Kernel fusion, tensor parallelism |
+| 预填充，batch=1 | ~4,096 | 计算 | 内核融合、FP8 |
+| 解码，batch=1 | ~1 | 内存 | 量化、键值压缩 |
+| 解码，batch=32 | ~32 | 内存 | 更大批次、连续批处理 |
+| 解码，batch=256 | ~256 | 过渡中 | 两者都重要 |
+| 解码，batch=1024 | ~1,024 | 计算 | 内核融合、张量并行（Tensor Parallelism） |
 
-在A100上的交叉点是 ops:byte = 156 (312 TFLOPS / 2 TB/s) 周围.在156下,你是记忆绑定.在156上,你是计算绑定.持续批量通过每次代码包装更多代码来推动解码到这个交叉.
+交叉点约为 ops:byte = 156(312 TFLOPS / 2 TB/s) ⋅低于156 时受内存限制,高于156 时受计算限制――连续批量处理通过每次代装入更多词元,使解码接近这个交叉点――
 
 ```figure
 context-window-slide
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:从零开始存储KV缓存
+### 第1步:从零实现键值缓存(第一步:从零实现键值缓存)
 
-我们建立了一个多头KV缓存, 存储每个层,每个头的关键和值预测,
+构建多键值缓存,按层,按头储存键值投影,并展示内存增长规则.
 
 ```python
 import numpy as np
@@ -293,9 +293,9 @@ class KVCache:
         return per_token * self.seq_len
 ```
 
-### 步骤 2: KV缓存的注意力
+### 第2步:带键值缓存的注意力(第二步:注意KV缓存)
 
-简单的多头注意力,使用KV缓存解码步骤.
+简化多头注意力,在解码步骤中使用键值缓存.
 
 ```python
 def scaled_dot_product_attention(query, keys, values):
@@ -340,9 +340,9 @@ class MultiHeadAttention:
         return np.matmul(attn_out, self.W_o)
 ```
 
-### 步骤3:连续批量模拟器
+### 第3步:连续批处理模拟器(步骤3:连续批处理模拟器)
 
-这模拟了静态和连续批量之间的时间表差异.
+模拟静态批处理与连续批处理调度差异
 
 ```python
 import heapq
@@ -441,9 +441,9 @@ def batching_stats(completed):
     }
 ```
 
-### 步骤4:预写缓存
+### 第4步:前缓存(步骤4:预写缓存)
 
-基于试验的预写缓存,存储共享预写的KV输入.
+基于字典树 (字典树) 的前缓存,为共享前存储键值条目.
 
 ```python
 class TrieNode:
@@ -507,9 +507,9 @@ class PrefixCache:
         return self.hits / total if total > 0 else 0.0
 ```
 
-### 步骤5: 推测式解码模拟器
+### 第5步:推测解码模拟器(第5步: 猜测解码模拟器)
 
-我们模拟了可配置的接受率.
+以可配置接受率模拟草稿与目标模型的推测解码
 
 ```python
 class DraftModel:
@@ -623,9 +623,9 @@ def compare_speculation_strategies(vocab_size=1000, num_trials=20):
     return results
 ```
 
-### 步骤 6: KV缓存存储器配置文件
+### 第6步:键值缓存内存分析器(第6步:KV缓存内存分析器)
 
-计算KV缓存内存要求用于实际模型配置.
+计算真实模型配置的关键值缓存内存需求――
 
 ```python
 MODEL_CONFIGS = {
@@ -687,15 +687,15 @@ def memory_budget(config, gpu_memory_gb, model_dtype_bytes=2, kv_dtype_bytes=2):
     }
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-通过vLLM:
+使用vLLM:
 
 ```python
 from vllm import LLM, SamplingParams
 
 llm = LLM(
-    model="meta-llama/Llama-3-70B-Instruct",
+    model="meta-llama/Meta-Llama-3-70B-Instruct",
     tensor_parallel_size=4,
     enable_prefix_caching=True,
     max_model_len=8192,
@@ -706,7 +706,7 @@ params = SamplingParams(temperature=0.7, max_tokens=256)
 outputs = llm.generate(["Explain inference optimization in one paragraph."], params)
 ```
 
-通过SGLang用于预写缓存 +结构输出:
+使用SGLang 实现前缓存与结构化输出:
 
 ```python
 import sglang as sgl
@@ -717,7 +717,7 @@ def classify(s, text):
     s += sgl.user(f"Classify this text: {text}")
     s += sgl.assistant(sgl.gen("result", regex=r'\{"label": "(positive|negative|neutral)"\}'))
 
-runtime = sgl.Runtime(model_path="meta-llama/Llama-3-70B-Instruct", tp_size=4)
+runtime = sgl.Runtime(model_path="meta-llama/Meta-Llama-3-70B-Instruct", tp_size=4)
 sgl.set_default_backend(runtime)
 
 results = classify.run_batch([
@@ -742,42 +742,42 @@ outputs = runner.generate(
 )
 ```
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
-- `outputs/skill-inference-optimization.md`对于诊断和优化LLM推断服务的技能
+本课产出:
+- `outputs/skill-inference-optimization.md`用于诊断和优化大语言模型推理服务的技能
 
-## 运动
+## 练习(练习)
 
-1. 修改KV缓存配置文件,以比较FP16与FP8与INT4KV缓存量化.在4K环境下,计算每一个用户的最大共享用户为4xA100-80GB.KV量化到INT4应该大约是4倍的用户容量.
+1. 修改键值缓存分析器,比较FP16、FP8 和INT4键值缓存量化――针对4K上下面的Llama 3 70B,计算三种精度在4张A100-80GB上最大发发用户数量――INT4键值化应大致增加用户容量至4倍――
 
-2. 扩展连续批量模拟器,以追踪GPU利用率 (每步填充的批量插槽的部分).随时间推移,用于静态和连续批量,采用50个请求,其输出长度遵循帕雷托分布 (形状=1.5,规模=20).连续批量应保持80%的利用率.
+2. 扩展连续批量处理模拟器,跟踪GPU利用率,即每步已填充的批量位的比例――使用输出长度服从帕累托分布的50个请求,绘制静态和连续批量处理的利用率随着时间变化曲线――连续批量处理应保持80%以上的利用率――
 
-3. 实现KV缓存的集成查询注意 (GQA) 版本,`num_kv_heads < num_query_heads`计算存储存量与全重多头注意力 (KV缓存大小减少8倍).
+3. 实现分组查询注意力(集成查询注意力,GQA) 版本的键值缓存,使 `num_kv_heads < num_query_heads`拉马370B有64个查询头,但只有8个关键值头.
 
-4. 建立一个使用 LRU 驱逐的预写缓存.设置最大_entries为500,生成1000个请求,其中60%共享了5个常见预写中的一个.测量击率并与无限缓存进行比较.如果有良好的驱逐,击率应该保持在 55% 以上.
+4. 构建使用最近最少使用(最近使用最小,LRU) 淘汰的前缓存──将最大_入口 设为500,生成1,000个请求,其中60%共享5个常见前之一──测量命中率,并与无限缓存比较──良好的淘汰策略应任务中位率保持在55%以上──
 
-5. 扩展投机解码模拟器实现基于树的投机 (EAGLE-2 式).而不是单个链K草案代币,生成一个候选树 (例如,每个3级的2个分支=8个叶子候选).对验证轮和线性投机均接受的总代币进行比较.
+5. 扩展推测解码模拟器,实现EAGLE-2风格的树式推测――不再生成K个草稿词元的单链,而是产生候选树,例如3层、每层2个分支,共8个叶候选――比较每轮验证接受的总词元数与线性推测的差异――
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Prefill | "Processing the prompt" | Computing attention over all input tokens in parallel -- compute-bound because the full matrix multiplication keeps GPU cores busy |
-| Decode | "Generating tokens" | Producing one token per forward pass, reading the full model weights each time -- memory-bound because compute finishes before the next weights arrive |
-| KV cache | "Caching attention states" | Storing the key and value projections for all previous tokens so they are not recomputed at each decode step -- trades memory for compute |
-| Continuous batching | "Dynamic batching" | Inserting new requests into the running batch as soon as any request finishes, evaluated at every decode iteration rather than waiting for the whole batch |
-| PagedAttention | "Virtual memory for KV cache" | Allocating KV cache in fixed-size pages instead of contiguous blocks, eliminating memory fragmentation and enabling copy-on-write for shared prefixes |
-| Speculative decoding | "Draft and verify" | Using a fast draft model to propose multiple tokens, then verifying them all in one target model forward pass -- mathematically exact, 2-3x speedup |
-| EAGLE | "Self-speculative decoding" | A speculative decoding variant that trains a lightweight head on the target model's own hidden states, achieving higher acceptance rates than a separate draft model |
-| Prefix caching | "Reusing system prompt KV" | Storing computed KV cache entries for common prefixes (system prompts, few-shot examples) and reusing them across requests to skip redundant prefill |
-| Ops:byte ratio | "Arithmetic intensity" | The ratio of compute operations to memory bytes read -- determines whether a workload is compute-bound (high ratio) or memory-bound (low ratio) |
-| Time to first token | "TTFT" | Latency from receiving a request to producing the first output token -- dominated by prefill time for long prompts |
+| 预填充（Prefill） | “处理提示词” | 并行计算所有输入词元的注意力；完整矩阵乘法使 GPU 核心忙碌，因此受计算限制 |
+| 解码（Decode） | “生成词元” | 每次前向传播产生一个词元，每次读取完整模型权重；计算先于下一批权重到达而结束，因此受内存限制 |
+| 键值缓存（KV Cache） | “缓存注意力状态” | 存储所有先前词元的键值投影，避免每个解码步骤重算，以内存换计算 |
+| 连续批处理（Continuous Batching） | “动态批处理” | 任一请求完成后立即向运行批中插入新请求，每次解码迭代评估，而不等待整批完成 |
+| 分页注意力（PagedAttention） | “键值缓存的虚拟内存” | 以固定大小页而非连续块分配键值缓存，消除内存碎片，并支持共享前缀的写时复制 |
+| 推测解码（Speculative Decoding） | “起草并验证” | 快速草稿模型提出多个词元，再由目标模型一次前向传播验证；数学精确，可提速 2-3 倍 |
+| EAGLE | “自推测解码” | 在目标模型自身隐藏状态上训练轻量头的推测解码变体，接受率高于独立草稿模型 |
+| 前缀缓存（Prefix Caching） | “复用系统提示词键值” | 保存常见前缀（系统提示词、少样本示例）的已算键值条目，跨请求复用以跳过冗余预填充 |
+| 运算字节比（Ops:byte Ratio） | “算术强度” | 计算运算数与内存读取字节数之比，决定工作负载受计算限制（高比值）还是内存限制（低比值） |
+| 首词元时间（Time to First Token，TTFT） | “TTFT” | 从接收请求到产生首个输出词元的延迟，长提示词时主要由预填充时间决定 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- 昆等人",用页面注意力服务的大语言模型的有效内存管理" (2023) - 引入页面 KV缓存管理的vLLM论文,现在是推断服务的行业标准
-- 利维亚坦等, "通过推测解码从变压器快速推理" (2023) -- 证明了草案验证推测产生了精确的目标模型分布,同时实现了2-3倍的速度
-- 利等人",EAGLE:投机性样本采集需要重新思考特征不确定性" (2024) --通过培训一个头脑对目标模型的特征而不是使用单独的草案模型来实现更高的接受率
-- 等",SGLang:结构化语言模型程序的有效执行" (2024) -- 引入了RadixAttention用于预写缓存和多调用LLM课程的编程模型
-- 威廉姆斯等人",多核架构的屋顶线:一个洞察力的视觉性能模型" (2009) - - 官方的原始屋顶线论文,将 ops:byte框架正式化为计算与内存瓶的推理
+-                                                                                                                                                                                                                                                               
+- 通过推测解码实现变压器 快速推理  (快速推理) 2023:奠基论文,证明草稿和验证推测可以在获得2-3倍的加速同时,保持精确的目标模型分布
+- ,EAGLE:推测采样需要重新思考特征不确定性(2024):在目标模型本身特征上训练头,而不是使用独立草稿模型,从而提高接受率
+- 等,SGLang:高效执行结构化语言模型程序(2024):引入用于前缓存的RadixAttention,以及多次大语言模型调用程序的编程模型
+- 威廉姆斯等,屋顶线:面向多核结构的直观可视化性能模型 (2009):最初的屋顶线模型论文,以运算字节比分析计算和内存瓶的框架形式化

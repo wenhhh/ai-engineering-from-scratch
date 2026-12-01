@@ -1,104 +1,104 @@
-# 评估:标准,Evals,LM Harness
+# 评估:基准测试、专项评估与LM Harness(评估:基准测试,Evals,LM Harness)
 
-> 格德哈特定律:当一个测量成为目标时,它不再是一个好的测量.每一个边界实验室游戏都会达到标准.MMLU的分数都会上升,而模型仍然无法可靠地计算"草"中的R数量.唯一重要的评估是您的评估 - - 在您的任务上,用您的数据.
+> 古德哈特定律:当一个度量成为目标时,它就不再是好的度量. 每个前沿实验室都针对基准测试优化.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 10, Lessons 01-05 (LLMs from Scratch)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 10，第 01-05 课（从零构建大语言模型，LLMs from Scratch）
+**Time:** ~90 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 建立一个针对语言模型的自定义评估链,以运行多种选择和开放的基准
-- 解释为什么标准基准标准 (MMLU,HumanEval) 充满了和无法区分边界模型
-- 执行任务特定的评估,使用适当的指标:精确匹配,F1,BLEU和法官认证等级
-- 设计一个针对您的特定使用情况而非仅仅依赖公共排名表的定制评估套件
+- 构建自定义评估框架 (Evaluation Harness),对语言模型运行选择题和开放式基准测试
+- 解释标准基准测试(MMLU、HumanEval) 为什么趋向和,无法区分前沿模型
+- 使用恰当的指标实现任务专用评估:精确匹配 (精确匹配) 、F1、双语评估替补 (双语评估研究,BLEU) 和大语言模型裁判 (LLM-as-Judge) 评分
+- 针对您的具体使用场景设计自定义评估套件,而不仅仅依赖于公开排名
 
-## 问题
+## 问题问题问题
 
-根据"全球数据分析"的数据,在2020年MMLU在57个学科中发表了15,908个问题.在三年内,边界模型和了它.GPT-4得分为86.4%.Claude 3 Opus得分为86.8%.Llama 3 405B得分为88.6%.排名板被压缩成3个点范围,其中差异是统计噪音,而不是实际能力差距.
+发布于2020年,包含了57个学科的15,908个道题. 在三年内,前沿模型就让它趋向和――GPT-4得分86.4%,Claude 3 Opus得分86.8%,Llama 3 405B得分88.6%――排名被压缩到3分区间,其中的差异是统计噪音,而不是真正的能力差距.
 
-十岁的孩子在没有思考的情况下完成任务. 克劳德3.5索尼特在MMLU上获得88.7%的分数,最初无法计算"草"中的字母. 这项任务需要零的世界知识和零的推理, 人类Eval测试了164个问题. 模型在此获得90%以上的成绩,同时还会产生任何小开发人员都会抓住的边缘案例上的代码.
+同时,这些模型无法完成10岁的孩子不假想就能解决任务.MLU获得了88.7%的Clood 3.5 Sonnet最初无法计算"草"中的字母:这个任务既不需要世界知识,也不需要推理,只需要字符逐字穿越.HumanEval使用164个题目测试代码生成.模型中得分超过90%,但仍会在初级开发者都能发现的边界情况上产生崩的代码.
 
-实践性与基准绩效之间的差距是 LLM评价的核心问题. 基准指标告诉你模型在基准指标上表现如何. 它们几乎没有告诉你该模型将如何执行你的具体任务, 如果您正在构建客户支持机器人,MMLU是无关紧要的. 如果您正在构建代码助理,HumanEval只涵盖功能级生成-- 它没有说任何关于调试,重新构成或解释文件中的代码.
+基准测试表现与现实可靠性之间的差距是大语言模型的核心问题.基准测试告诉你模型在该测试上的表现,但几乎无法告诉你它在你的具体任务,数据和故障模式下会如何表现.如果你在构建客服机器人,MMLU并没有相关性.如果你在构建编程助手,HumanEval只覆盖函数级生成,无法说明模型调试,重构或文件解释代码的能力.
 
-你需要定制的评估.不是因为基准是无用的,它们是用于粗略的模型选择,
+你需要自定义评估. 不是因为基准测试是无用的,它们适合初步选型;而是因为最终评估必须准确匹配你的部署条件.
 
-## 概念
+## 概念:概念
 
-### 伊瓦尔景观
+### 评估全景 (Eval景观)
 
-评估有三个类别,每个类别都有不同的成本和信号质量.
+评估分为三类,成本和信号质量不同.
 
-**Benchmarks**测试组是标准化的测试套件.MMLU,HumanEval,SWE-bench, MATH,ARC,HellaSwag.你运行模型与基准值并获得分数.优势:每个人都使用相同的测试,所以你可以比较模型.缺点:模型和培训数据越来越污染这些基准.实验室训练数据包括基准问题.分数上升.能力可能不.
+**基准测试（Benchmark）**优点是大家都使用相同的测试套件,能够比较模型.缺点是模型和训练数据对这些基准测试的污染日益严重.实验室使用含基准题目的数据训练,分数提高,能力不必提高.
 
-**Custom evals**您定义输入,预期输出和分数功能. 法律文件总结器被评估在法律文件上. SQL 生成器被评估在数据库方案上. 这些成本很高,但它们是唯一的评估,预测生产性能.
+**自定义评估（Custom Eval）**根据您的定义输入,预期输出和评分函数,法律文档摘要器应用于法律文档评估,SQL 生成器应针对您的数据库模式评估,构建成本很高,但只有这种类型的评估才能预测生产表现.
 
-**Human evals**通过付费的注释器来判断模型的输出,以使用有用性,正确性,流利性和安全等标准.$0.10-$根据法庭的判决,每次裁定的时间为2.00分,速度为1小时至1天.
+**人工评估（Human Eval）**使用付费标记者,根据有用性,正确性,流性和安全性等标准判断模型输出.对于自动评分失败的开放式任务,它是金标准.$0.10-$速度和速度 (数小时到几天)
 
 ```mermaid
 graph TD
-    subgraph Eval["Evaluation Landscape"]
+    subgraph Eval["评估全景（Evaluation Landscape）"]
         direction LR
-        B["Benchmarks\n(MMLU, HumanEval)\nCheap, standardized\nGameable, stale"]
-        C["Custom Evals\nYour task, your data\nHighest signal\nExpensive to build"]
-        H["Human Evals\n(Chatbot Arena)\nGold standard\nSlow, costly"]
+        B["基准测试（Benchmarks）\n(MMLU, HumanEval)\n成本低、标准化\n可被针对性优化、会过时"]
+        C["自定义评估（Custom Evals）\n你的任务、你的数据\n信号最强\n构建成本高"]
+        H["人工评估（Human Evals）\n(Chatbot Arena)\n金标准\n慢且昂贵"]
     end
 
-    B -->|"rough model selection"| C
-    C -->|"ambiguous cases"| H
+    B -->|"初步模型筛选"| C
+    C -->|"有歧义的情况"| H
 
     style B fill:#1a1a2e,stroke:#ffa500,color:#fff
     style C fill:#1a1a2e,stroke:#51cf66,color:#fff
     style H fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-### 为什么标准标准会破裂
+### 基准测试为何失效 (为什么基准测试失效)
 
-三种机制导致基准分数不再反映实际能力.
+三种机制将使基准测试分数不再反映实际能力.
 
-**Data contamination.**训练机构在互联网上扫描. 测量问题在互联网上播放. 模型在训练中看到答案. 这不是传统意义上的欺骗 - - 实验室不故意包括测量数据. 但在网络规模的测量使得几乎不可能排除.
+**数据污染（Data Contamination）。**训练语料来自互联网抓取,基准题目也存在于互联网上,因此模型在训练中见过答案――这不是传统意义上的骗局,实验室并不是故意加入基准数据;但网络规模的抓取使得几乎无法排除――
 
-**Teaching to the test.**实验室优化训练混合物来实现基准性能.如果训练混合物中的5%是MMLU式多选项,模型就会学习格式和答案分布.MMLU是四方多选项.模型学习答案分布在A/B/C/D中大约均,即使模型不知道答案,这也可以帮助.
+**应试训练（Teaching to the Test）。**实验室为提高基准表现而优化训练数据混合比例.如果训练数据中有5%是MMLU风格的选择题,模型就会学题型和答案分布.
 
-**Saturation.**当每个边界模型在基准上获得85-90%的分数时,基准不再歧视.剩余的10-15%的问题可能是模糊的,错误标签的,或需要模糊的域知识.在MMLU上从87%提高到89%可能意味着模型记忆了两个模糊的问题,而不是它变得更聪明.
+**饱和（Saturation）。**当所有前沿模型在某个基准上达到85-90%时,该基准就失去了区分能力.剩余的10%-15%的题可能有差义,标记错误,或需要冷门领域知识.
 
-### 困惑: 快速检查健康
+### 困惑度:快速健康检查(困惑:快速健康检查)
 
-度是测量模型对代币的顺序有多惊.
+困惑度 (困惑度) 测量模型对一串词元 (Token) 的惊程度.
 
+```math
+\text{PPL} = \exp\left(-\frac{1}{N} \sum_i \log P(\text{token}_i \mid \text{context})\right)
 ```
-PPL = exp(-1/N * sum(log P(token_i | context)))
-```
 
-曲率为10意味着模型平均不确定,就像在每个代币位置中均地选择10个选项.较低更好.GPT-2在WikiText-103上得到了30个曲率.GPT-3得到了20个.Llama 3 8B得到了7个.
+困惑度为 10,意味着模型在每个词元位置上的平均不确定性,相当于在10个选项中均选择──越低越好──GPT-2 在WikiText-103上的困惑度约为 30,GPT-3约为 20,Llama 3 8B约为 7.
 
-模特可以在预测常见模式方面擅长,但在罕见但重要的模式上却很糟糕.它也没有说任何关于遵循指令,推理或事实准确性的东西.使用它作为一个智力检查,而不是最终判决.
+困惑性适合在同一测试集中的比较模型,但也有盲点. 模型可能因为擅长预测常见模式而具有较低的困惑性,但不擅长处理罕见但重要的模式.
 
-### 法律法官
+### 大语言模型裁判 (LLM)
 
-根据GPT-4o的标准,GPT-4o的性能可以达到1-5的标准,以确定其正确性,有用性和安全性.这与GPT-4o-mini的判断成本约为0.01美元,与人类的判断相对相对而言,大约80%的认同在大多数任务上.
+用强模型评估弱模型的输出.思路很简单:让GPT-4o或Claude Sonnet在正确性,有用性和安全性上回答1-5分.
 
-评分提示比模型更重要.一个模糊的提示 ("评分这个答案") 生产了噪音的分数.一个结构化的提示有条目 ("评分5如果答案是事实上正确的并引用一个来源,4如果是正确的但未来源的,3如果是部分正确的...") 生产了一致的,可复制的分数.
+评分提示词比模型本身更重要.含糊的提示词. 为这个回答评分) 会产生较大的噪音分数.
 
-失败模式:评审模型显示位置偏差 (在对比中偏好第一反应),语法偏差 (偏好更长的反应),自偏 (GPT-4率高于相当的克劳德输出).减轻:随机排序,规范长度,使用不同于正在评估的模型的评审者.
+偏见模式:裁判模型会表现出位置偏差 (Position Bias,在成对比中偏爱第一个回答) 冗长偏差 (Verbosity Bias,偏爱较长回答) 和自我偏好 (Self-preference,GPT-4 给自己的输出打分高于同质量的克劳德输出) 缓解方法:随机化顺序,按长度归结,并使用不同于被评估模型的裁判――
 
-### 双对比的ELO评级
+### 从成对比较得到ELO评分(ELO评级从对比)
 
-通过聊天机场的方法. 显示两个不同的模型对相同提示的反应. 一个人 (或法师) 评判者选择了更好的. 从数千个比较中,计算每个模型的ELO评分 - - 象棋中使用的同一个系统.
+这就是聊天机场的方法. 展示不同模型对同一提示词的两个答案,由人类或大语言模型法官选出更好的答案.
 
-博平台优势:相对排名比绝对分数更可靠,处理关系优雅,并与独立分分分的比较较少相近.截至2026年初,Chatbot Arena排名显示GPT-4o,Claude 3.5 Sonnet和Gemini 1.5 Pro在彼此之间排名最高的20个博平台.
+优势:与绝对评分相比排名更可靠,能自然处理平局,与个人独立评分输出相比,只需要更少的比较就能收──截至2026年初,Chatbot Arena 排名显示,榜首的GPT-4o、Claude 3.5 Sonnet 和 Gemini 1.5 Pro 彼此相差不超过 20 个 ELO 分分──
 
 ```mermaid
 graph LR
-    subgraph ELO["ELO Rating Pipeline"]
+    subgraph ELO["ELO 评分流水线（ELO Rating Pipeline）"]
         direction TB
-        P["Prompt"] --> MA["Model A Output"]
-        P --> MB["Model B Output"]
-        MA --> J["Judge\n(Human or LLM)"]
+        P["提示词（Prompt）"] --> MA["模型 A 输出"]
+        P --> MB["模型 B 输出"]
+        MA --> J["裁判（Judge）\n（人类或大语言模型）"]
         MB --> J
-        J --> W["A Wins / B Wins / Tie"]
-        W --> E["ELO Update\nK=32"]
+        J --> W["A 胜 / B 胜 / 平局"]
+        W --> E["ELO 更新\nK=32"]
     end
 
     style P fill:#1a1a2e,stroke:#0f3460,color:#fff
@@ -106,44 +106,44 @@ graph LR
     style E fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-### 平等框架
+### 评估框架 (Evalue Frameworks)
 
-**lm-evaluation-harness**(EleutherAI):标准的开源评估框架.支持200多个基准.用一个命令运行任何Hugging Face模型与MMLU,HellaSwag,ARC等.
+**lm-evaluation-harness**根据""的定义,在""的基础上,可以进行""的评估.
 
-**RAGAS**评估框架,具体用于RAG管道. 衡量信任性 (答案是否符合检索的背景?),相关性 (检索的背景是否与问题相关?),以及答案正确性.
+**RAGAS**根据"检索增强生成"的具体内容,该报告的内容是:
 
-**promptfoo**设置一个测试案例,对几个模型进行测试,获得一个通过/失败报告. 对于回归测试提示有用 - 确保一个快速改变不会打破现有测试案例.
+**promptfoo**配置驱动的提示词工程评估――在YAML中定义测试用例,对多个模型运行,得到通过或失败报告――它适合做提示词回归测试,确保提示词修改不会破坏已有的测试用例――
 
-### 建立定制的
+### 构建自定义评估(构建定制等式)
 
-唯一对生产有意义的评估.
+这对生产的真正有意义的评估.
 
-1. **Define the task.**具体说明. "回答问题"太模糊了. "给出客户的投诉电子邮件,提取产品名称,问题类别和情绪"是一个可以评估的任务.
+1. **定义任务。**模型应该做什么?必须精确. 回答问题 太含糊. 给定一个客户投诉邮件,提取产品名称,问题类别和情感倾向才是可评估的任务.
 
-2. **Create test cases.**对于原型 eval,至少50个,生产的200个以上.每个测试案例都是 (输入,预期_输出) 双.包括边缘案例:空输入,对立输入,模糊输入,其他语言的输入.
+2. **创建测试用例。**原型评估至少需要50个用例,生产需要200个以上. 每个用例都是一个 (输入,预期_输出) 对进入边界情况:空输入"",对抗性输入"",含糊输入和其他语言的输入.
 
-3. **Define scoring.**对于结构化输出,完全匹配. BLEU/ROUGE对于文本相似性. LLM作为评审者对于开放式质量. F1用于提取任务. 结合多个指标和权重.
+3. **定义评分。**结构化输出采用精确匹配――文本相似度采用BLEU/ROUGE――开放式质量采用大语言模型裁判――抽取任务采用F1――为多个标志加权组合――
 
-4. **Automate.**每个 eval 都用一个命令运行,没有手动步骤. 保存结果以允许时间进行比较的格式.
+4. **自动化。**每次评估都通过一个命令运行,不含手动步骤――以便纵向比较的形式保存结果――
 
-5. **Track over time.**评分分分单独是无意义的.你需要趋势线. 评分在最后一次提示变化后是否改善? 换模型后是否退缩? 版本你的评分与你的提示.
+5. **持续跟踪。**孤立的评估分数没有意义,你需要趋势线. 上次修改提示词后分数是否提高?切换模型后是否退化?评估应与提示词一起进行版本管理.
 
-| Eval Type | Cost per judgment | Agreement with humans | Best for |
+| 评估类型 | 每次判断成本 | 与人类的一致率 | 最适用场景 |
 |-----------|------------------|----------------------|----------|
-| Exact match | ~$0 | 100% (when applicable) | Structured output, classification |
-| BLEU/ROUGE | ~$0 | ~60% | Translation, summarization |
-| LLM-as-judge | ~$0.01 | ~80% | Open-ended generation |
-| Human eval | $0.10-$2.00 | N/A (is the ground truth) | Ambiguous, high-stakes tasks |
+| 精确匹配（Exact Match） | ~$0 | 100%（适用时） | 结构化输出、分类 |
+| BLEU/ROUGE | ~$0 | ~60% | 翻译、摘要 |
+| 大语言模型裁判（LLM-as-judge） | ~$0.01 | ~80% | 开放式生成 |
+| 人工评估（Human Eval） | $0.10-$2.00 | 不适用（本身就是真值） | 有歧义、高风险任务 |
 
 ```figure
 perplexity-loss
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 第一个步骤:最低等价框架
+### 第1步:最小评估框架 (第1步:最低等价框架)
 
-定义核心抽象.一个 eval 案例有输入,预期输出和可选的元数据定位.一个得分者采用预测和参考,返回0到1之间的分数.
+定义核心抽象――一个评估用例包含输入,预期输出和可选的元数据字典――评分机接收预测和参考答案,返回0到1之间的分数――
 
 ```python
 import json
@@ -177,9 +177,9 @@ class EvalSuite:
         return results
 ```
 
-### 步骤2: 评分功能
+### 第2步:评分函数(步骤2:评分函数)
 
-建立一个完整的匹配,F1的代币,以及一个模拟的法官的L.L.M.
+实现精确匹配、词元 F1(Token F1) 和模拟大语言模型裁判评分器──
 
 ```python
 def exact_match(prediction, expected):
@@ -207,9 +207,9 @@ def llm_judge_simulated(prediction, expected):
     return round(overlap * 0.7 + length_penalty * 0.3, 3)
 ```
 
-### 步骤3:ELO评级系统
+### 第3步:ELO 评分系统(步骤3:ELO评级系统)
 
-实现与ELO更新进行对比. 这正是Chatbot Arena用来排名模型的系统.
+实现带ELO更新成对比较.
 
 ```python
 class ELOTracker:
@@ -254,9 +254,9 @@ class ELOTracker:
         return sorted(self.ratings.items(), key=lambda x: -x[1])
 ```
 
-### 步骤4: 难以计算
+### 第4步:计算困惑度(步骤4: 困惑计算)
 
-实际上,你会从模型的逻辑中得到这些.我们用概率分布模拟.
+使用词元概率计算困惑度──实际使用时,这些概率来自模型的逻辑值──逻辑.
 
 ```python
 import numpy as np
@@ -282,9 +282,9 @@ def token_log_probs_simulated(text, model_quality=0.8):
     return log_probs
 ```
 
-### 步骤5:总结结果
+### 第5步:汇总结果(第5步:总结果)
 
-计算在评估运行中总结统计数据:平均,中位数,门的通过率,每度分类.
+计算一次评估运行的汇总计:平均值,中位数,给定值下的通过率以及按指标细分的结果.
 
 ```python
 def summarize_results(results, threshold=0.8):
@@ -321,9 +321,9 @@ def print_summary(summary, suite_name="Eval"):
         print(f"    N:         {stats['n']}")
 ```
 
-### 步骤 6: 运行全管道
+### 第6步:运行完整流水线(第6步:运行全管道)
 
-设置一个任务,创建测试案例,模拟两个模型,运行评估,从对比计算ELO,打印排名表.
+连接所有组件:定义任务"",创建测试用例"",模拟两个模型"",运行评估"",从成对比计算 ELO,并打印排行榜――
 
 ```python
 def demo_model_good(prompt):
@@ -371,11 +371,11 @@ print_summary(summarize_results(results_good), "Model A (concise)")
 print_summary(summarize_results(results_bad), "Model B (verbose)")
 ```
 
-对于"好"模型,就有了准确的答案. "坏"模型,就有了词汇表达. 精确的匹配对词汇模型的惩罚很严厉. 符号F1和法官的 LLM更宽恕. 这说明了为什么测量选择很重要:根据你如何得分,相同的模型看起来很好或很糟糕.
+好模型给出精确答案,差模型给出冗长改写――精确匹配会严重惩罚冗长模型,词元F1 和大语言模型裁判则更宽容――这说明标志选择的重要性:同一模型看起来好或坏,取决于你如何评分――
 
-### 七步:Elo赛
+### 第7步:ELO 锦标赛 (第7步:ELO锦标赛)
 
-运行多轮模型之间的对比.
+在多轮进行模型比较.
 
 ```python
 elo = ELOTracker(k=32)
@@ -401,9 +401,9 @@ for name, rating in elo.leaderboard():
     print(f"  {name}: {rating:.0f}")
 ```
 
-### 步骤8: 困惑的比较
+### 第8步:困惑度比较 (第8步:困惑度比较)
 
-进行不同质量水平的"模型"之间的困难比较.
+较不同质量水平的模型的困惑性
 
 ```python
 test_text = "The quick brown fox jumps over the lazy dog in the garden"
@@ -414,11 +414,11 @@ for quality, label in [(0.9, "Strong model"), (0.7, "Medium model"), (0.4, "Weak
     print(f"  {label} (quality={quality}): perplexity = {ppl:.2f}")
 ```
 
-## 用它
+## 实际应用 (使用它)
 
 ### 评价器 (EleutherAI)
 
-标准工具用于运行任何模型的基准.
+在任意模型上运行基准测试的标准工具.
 
 ```python
 # pip install lm-eval
@@ -438,7 +438,7 @@ for quality, label in [(0.9, "Strong model"), (0.7, "Medium model"), (0.4, "Weak
 
 ### 快速foo
 
-定义YAML中的测试,并对抗多个提供商.
+在YAML中定义测试,并对多家服务提供商运行.
 
 ```yaml
 # promptfoo.yaml
@@ -462,7 +462,7 @@ tests:
         value: "4"
 ```
 
-### 针对RAG评估的RAGAS
+### 使用RAGAS 评估RAG(RAGAS用于RAG评估)
 
 ```python
 # pip install ragas
@@ -476,44 +476,44 @@ tests:
 # print(result)
 ```
 
-RAGAS测量一般评估所缺少的内容:模型的答案是否基于检索的文本,而不是仅仅是答案在抽象中是否"正确".
+RAGAS 衡量一般评估遗漏的方面:模型答案是否基于查询到的下文,而不是仅仅在抽象意义上正确
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/prompt-eval-designer.md`-- 可重复使用的提示,它为任何任务设计了定制的评估套件.给它一个任务描述,它生成了测试案例,分数函数和通过/失败门建议.
+本课产出发 `outputs/prompt-eval-designer.md`作为一个可复用提示词,可为任意任务设计自定义评估套件. 提供任务描述后,它会产生测试用例,评分函数和通过或失败的值建议.
 
-它还产生了`outputs/skill-llm-evaluation.md`根据任务类型,预算和延迟要求,
+本课还产出 `outputs/skill-llm-evaluation.md`根据任务类型,预算和延迟要求,可选择适当的评估策略.
 
-## 运动
+## 练习(练习)
 
-1. 添加一个"一致性"分数器,它通过模型运行相同的输入5次,并测量输出的频率.确定性输入的不一致答案显示了脆弱的提示或高温度设置.
+1. 添加一致性(一致性) 评分器,让模型对相同输入运行 5 次,衡量输出一致的频率──确定性输入却得到不一致答案,可能暴露提示词脆弱或温度──温度设置过高问题──
 
-2. 扩展ELO跟踪器以支持多个法官功能 (精确匹配,F1,LLM-as-judge) 并重量它们.当你重量精确匹配与F1重量时,比较排名表的变化.
+2. 扩展ELO 跟踪器,支持多个法官函数(精确匹配、F1、大语言模型法官) 和权重――相比较大幅增加精确匹配权重与大幅增加F1权重时排行榜变化――
 
-3. 建立一个特定任务的评估套件:将电子邮件分为5类.创建100个测试案例,包括多种例子 (可能属于多个类别的电子邮件,空虚的电子邮件,其他语言的电子邮件).测量不同"模型" (基于规则,关键字匹配,模拟的LLM) 的表现.
+3. 为具体任务构建评估套件:把邮件分为5类. 创建100个多样化用例,包含边界情况.
 
-4. 实施污染检测:鉴于一组评估问题和培训组,检查培训数据中出现的评估问题 (或近句) 的百分比. 这就是研究人员对基准有效性进行审计的方式.
+4. 实现污染检测:给定评估题集与训练语料,检查的比例在训练数据中出现了评估题或近似改写.
 
-5. 建立一个"模型差异"工具. 鉴于两个模型版本的评估结果,突出哪些具体的测试案例改善,哪些回归,哪些保持不变.这是一个代码差异的评估相当 - - 对于了解改变是否有帮助或伤害至关重要.
+5. 构建模型差异 (模型差异) 工具――给定两个模型版本的评估结果,标记了哪些具体用例改善了,哪些退化了,哪些没有变化――这是对应物进行评估的代码差异,是理解一次改变的有益或有害的必要工具――
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| MMLU | "The benchmark" | Massive Multitask Language Understanding -- 15,908 multiple choice questions across 57 subjects, saturated above 88% by 2025 |
-| HumanEval | "Code eval" | 164 Python function-completion problems from OpenAI, tests only isolated function generation |
-| SWE-bench | "Real coding eval" | 2,294 GitHub issues from 12 Python repos, measures end-to-end bug fixing including test generation |
-| Perplexity | "How confused the model is" | exp(-avg(log P(token_i given context))) -- lower means the model assigns higher probability to the actual tokens |
-| ELO rating | "Chess ranking for models" | A relative skill rating computed from pairwise win/loss records, used by Chatbot Arena to rank 100+ models |
-| LLM-as-judge | "Using AI to grade AI" | A strong model scores a weaker model's outputs against a rubric, ~80% agreement with human judges at ~$0.01/judgment |
-| Data contamination | "The model saw the test" | Training data includes benchmark questions, inflating scores without improving real capability |
-| Eval suite | "A bunch of tests" | A versioned collection of (input, expected_output, scorer) triples that measure a specific capability |
-| Pass rate | "What percentage it gets right" | Fraction of eval cases scoring above a threshold -- more actionable than mean score because it measures reliability |
-| Chatbot Arena | "Model ranking website" | LMSYS platform with 2M+ human preference votes, producing the most trusted LLM leaderboard via ELO ratings |
+| 大规模多任务语言理解（Massive Multitask Language Understanding，MMLU） | “那个基准测试” | 覆盖 57 个学科的 15,908 道选择题，到 2025 年得分超过 88%，已趋于饱和 |
+| HumanEval | “代码评估” | OpenAI 提供的 164 道 Python 函数补全题，仅测试孤立的函数生成 |
+| SWE-bench | “真实编程评估” | 来自 12 个 Python 仓库的 2,294 个 GitHub 问题，衡量包含测试生成的端到端缺陷修复 |
+| 困惑度（Perplexity） | “模型有多困惑” | $\exp(-\mathop{\mathrm{avg}}(\log P(\text{token}_i \text{ given context})))$，越低说明模型分配给实际词元的概率越高 |
+| ELO 评分（ELO Rating） | “模型的国际象棋排名” | 根据成对胜负记录计算的相对能力评分，Chatbot Arena 用它为 100 多个模型排名 |
+| 大语言模型裁判（LLM-as-judge） | “用 AI 给 AI 打分” | 强模型依据评分量表为弱模型的输出评分，与人类裁判的一致率约为 80%，成本约 $0.01/次 |
+| 数据污染（Data Contamination） | “模型见过试题” | 训练数据包含基准题目，使分数虚高，却没有提高真实能力 |
+| 评估套件（Eval Suite） | “一组测试” | 版本化的 (input, expected_output, scorer) 三元组集合，用来衡量具体能力 |
+| 通过率（Pass Rate） | “做对了百分之多少” | 分数高于阈值的评估用例比例；由于衡量可靠性，比平均分更便于采取行动 |
+| Chatbot Arena | “模型排名网站” | LMSYS 平台，拥有 200 多万人类偏好投票，通过 ELO 评分生成最受信任的大语言模型排行榜 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Hendrycks et al., 2021 -- "Measuring Massive Multitask Language Understanding"](https://arxiv.org/abs/2009.03300)尽管其度很高,但仍是最受引用的LLM基准.
-- [Chen et al., 2021 -- "Evaluating Large Language Models Trained on Code"](https://arxiv.org/abs/2107.03374)-- 开通AI的HumanEval论文,建立了代码生成评估方法
-- [Zheng et al., 2023 -- "Judging LLM-as-a-Judge"](https://arxiv.org/abs/2306.05685)--系统分析使用LLM来评估LLM,包括位置偏差和语句偏差的发现
-- [LMSYS Chatbot Arena](https://chat.lmsys.org/)-- 群众共享的模型比较平台,有2M+的投票,
+- [Hendrycks 等，2021：《衡量大规模多任务语言理解》](https://arxiv.org/abs/2009.03300)虽然测试已和,但它仍然是引用最多的大语言模型基准测试
+- [Chen 等，2021：《评估在代码上训练的大语言模型》](https://arxiv.org/abs/2107.03374)开放AI的HumanEval论文,建立了代码生成评估方法
+- [Zheng 等，2023：《评判大语言模型裁判》](https://arxiv.org/abs/2306.05685)系统分析大语言模型评估大语言模型的方法,包含位置偏差和长度偏差的发现
+- [Arena（原 LMSYS Chatbot Arena）](https://arena.ai/leaderboard)拥有超过200万次投票的众包模型比较平台,也是最可靠的真实场景大语言模型排行榜.

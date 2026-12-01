@@ -1,109 +1,111 @@
-# 直接优先优化
+# 直接偏好优化(DPO:直接偏好优化)
 
->  RLHF 工作.它还需要训练三个模型 (SFT,奖励模型,政策),管理PPO的不稳定性,并调整KL罚款.DPO问:如果你能跳过所有这些吗?DPO直接优化语言模型在偏好对.没有奖励模型.没有PPO.一个训练循环.同样的结果.
+> 基于人类反的强化学习 (基于人类反的强化学习) 强化学习 (基于人类反的强化学习) 有效,但要训练SFT、奖励和策略三个模型,处理PPO不稳定性,还要调整KL 惩罚──直接偏好优化(直接偏好优化,DPO) 问:能否跳过这些?它直接在偏好对上优化语言模型,不要奖励模型,不要PPO,一个训练循环,获得相同的结果──
 
 **Type:** Build
 **Languages:** Python (with numpy)
-**Prerequisites:** Phase 10, Lesson 07 (RLHF)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 10，第 07 课（RLHF）
+**Time:** ~90 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 实施DPO培训,直接优化语言模型在没有单独的奖励模型的偏好对
-- 通过保险日志概率来推导DPO损失函数并解释它如何隐含地代表奖励模型
-- 根据训练稳定性,计算成本和需要的模型数量,比较DPO与RLHF
-- 调整beta参数,以控制训练有素政策与参考模型有多不同
+- 实现直接在偏好对优化语言模型的DPO培训,无需独立奖励模型
+- 推导DPO损失函数,解释如何通过策略对数概率隐式表示奖励模型
+- 与RLHF的训练稳定性,计算成本和需要模型数量进行比较
+- 调整beta 参数,控制训练策略偏离参考模型程度
 
-## 问题
+## 问题问题问题
 
-您在07课时构建了RLHF管道.三个阶段.三个模型.SFT模型,奖励模型和PPO优化的政策模型.仅仅奖励模型需要数千个人类偏好对和一个独立的训练循环.PPO需要仔细调整KL系数,学习率,剪辑比和时代数.
+第07课构建了RLHF流水线:三个阶段、三个模型,分别是监督微调,SFT模型、奖励模型和使用近端策略优化,PPO) 优化策略模型──仅仅奖励模型需要数千个个人类偏好和独立训练循环──PPO还需要仔细调整 KL、系数、学习率剪切率、轮数──
 
-在实践中,PPO训练是臭名昭著的不稳定.小小的超参数变化导致训练分歧.奖励模型是人类偏好的不完美代理,政策找到了利用其弱点的方法.KL惩罚有助于,但需要自己的调整 - - 太低,你得到奖励黑客,太高,模型几乎不学.
+实际上,PPO 训练以不稳定名义.超参数小变化就可能导致散播.奖励模型只是人类偏好的不完美代理,策略将利用其弱点.
 
-由于这种复杂性,InstructGPT发布后,大多数开源模型多年来一直与RLHF扎.这三阶段的管道很脆弱.每个阶段都有自己的故障模式,错误复合.
+由于这种复杂性,在InstructGPT发布后,多年来仍然难以使用好RLHF──三阶段流水线脆弱,各有失败模式,错误也会叠加──
 
-在2023年5月,拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉斐尔·拉菲尔·拉菲尔·拉菲尔·拉菲尔·拉菲尔·拉菲尔·拉菲尔·拉菲尔·帕·帕·帕·帕·帕·帕·帕·帕·帕·帕·帕·帕·帕·帕·帕·帕·帕·帕·帕·帕·帕·帕·帕··帕·帕·帕········帕·帕·帕···帕····帕·帕··································································································································································································· 优质奖励函数是数学上由语言模型的自己的代币概率决定的. 你可以完全跳过奖励模型,并直接在偏好对上优化语言模型.
+2023年5月,斯坦福的拉斐尔·拉斐尔·拉菲洛夫、阿奇特·夏马等发表了直接偏好优化:你的语言模型实际上就是奖励模型──关键洞见是,不需要独立奖励模型:最优奖励函数在数学上由语言模型自己的词概率决定──因此可以完全跳过奖励模型,直接在偏好对优化语言模型──
 
-博将RLHF降低到一个监督学习步骤.一个模型.一个损失函数.一个训练循环.没有强化学习. Zephyr-7B,是规模上使用DPO的第一个模型之一,在几个基准上匹配或击败了与全RLHF训练的模型.Meta在Llama 3的配线管道的一部分使用DPO.人类在配线研究中引用了DPO类型的方法.
+光-7B是最早的大规模使用光的模型之一,在多基准上追平或超过完整的光模型.
 
-## 概念
+## 概念:概念
 
-### 关键的见解
+### 关键洞见(关键洞见)
 
-利率率优化这一目标:
+优化以下目标:
 
-```
-maximize: E[R(x, y)] - beta * KL(pi || pi_ref)
-```
-
-在此,R是奖励模型,pi是政策,pi_ref是参考模型,beta是KL系数.
-
-对于任何奖励函数R,最佳政策是:
-
-```
-pi*(y | x) = pi_ref(y | x) * exp(R(x, y) / beta) / Z(x)
+```math
+\text{maximize:} \quad \mathbb{E}[R(x, y)] - \beta \cdot \mathrm{KL}(\pi \,\|\, \pi_{\text{ref}})
 ```
 
-在 Z(x) 是正常化常数.
+其中$R$是奖励模型,$\pi$是策略,$\pi_{\text{ref}}$是参考模型,$\beta$是一个KL的数量.
 
-```
-R(x, y) = beta * log(pi*(y | x) / pi_ref(y | x)) + beta * log Z(x)
-```
+证明该目标有闭式最优解 (式最佳解决方案) 对于任意奖励函数$R$最好的策略是:
 
-奖励完全表达在政策模型的概率和参考模型的概率方面.你不需要训练一个独立的奖励模型.奖励是*隐含*在概率比.
-
-取代这个为布拉德利-特里偏好模型:
-
-```
-P(y_w > y_l | x) = sigmoid(R(x, y_w) - R(x, y_l))
-                  = sigmoid(beta * (log pi(y_w|x)/pi_ref(y_w|x) - log pi(y_l|x)/pi_ref(y_l|x)))
+```math
+\pi^*(y \mid x) = \pi_{\text{ref}}(y \mid x) \cdot \exp(R(x, y) / \beta) / Z(x)
 ```
 
-由于两个答案都在同一提示x上,Z(x) 术语取消了.剩下的只是政策模型的日志概率和参考模型的日志概率的函数.
+其中$Z(x)$是归化常数.
 
-### 局的损失
-
-```
-L_DPO = -log(sigmoid(beta * (log pi(y_w|x)/pi_ref(y_w|x) - log pi(y_l|x)/pi_ref(y_l|x))))
+```math
+R(x, y) = \beta \log \frac{\pi^*(y \mid x)}{\pi_{\text{ref}}(y \mid x)} + \beta \log Z(x)
 ```
 
-我们要打开每一块包装:
+突破就在这里:奖励完全使用策略和参考模型表达概率,没有其他训练奖励模型,奖励*含有*在概率比中──
 
-- **y_w**= 首选 (获胜) 反应
-- **y_l**= 拒绝 (输掉) 的反应
-- **x**快速
-- **pi**=当前模型 (正在接受培训)
-- **pi_ref**=参考模型 (结的SFT检查点)
-- **beta**=控制偏差的温度参数 (通常是0.1至0.5)
+代入布拉德利-特里 偏好模型:
 
-比例`log pi(y|x) / pi_ref(y|x)`当这个比率是正确的时,当前模型将比参考结果更高的概率分配给响应 y.当负时,当前模型将更低的概率分配给.
+```math
+\begin{aligned}
+P(y_w > y_l \mid x) &= \mathop{\mathrm{sigmoid}}(R(x, y_w) - R(x, y_l)) \\
+&= \mathop{\mathrm{sigmoid}}\left(\beta \left(\log \frac{\pi(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \log \frac{\pi(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}\right)\right)
+\end{aligned}
+```
 
-由于DPO损失,模型可以增加优先响应的日志概率比,并减少拒绝响应的日志概率. 贝塔参数控制模型可以如何积极偏离参考 - 小贝塔意味着允许大偏差,大贝塔使模型接近参考.
+因为两个回答都在同一句话.$x$为了条件,$Z(x)$项抵消――剩下的函数仅依赖于策略和参考模型对偏好和拒绝答案的对数概率――
+
+### 钱的损失
+
+```math
+L_{\text{DPO}} = -\log \mathop{\mathrm{sigmoid}}\left(\beta \left(\log \frac{\pi(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \log \frac{\pi(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}\right)\right)
+```
+
+逐项解释:
+
+- **$y_w$**= 被偏好的获胜回答
+- **$y_l$**= 被拒绝的落败回答
+- **$x$**提示词
+- **$\pi$**= 正在训练中的当前模型
+- **$\pi_{\text{ref}}$**参考模型,结的SFT检查点
+- **$\beta$**= 控制偏离参考程度的温度参数,通常为0.1~0.5
+
+`log pi(y|x) / pi_ref(y|x)`对于数概率比 () 率的概率比 () 率为正时,当前模型对答案$y$分配概率高于参考模型;为负时则更低.
+
+减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率 减排率
 
 ```mermaid
 graph TD
-    subgraph DPO["DPO Training"]
+    subgraph DPO["DPO 训练"]
         direction TB
-        D["Preference Dataset\n(prompt, winner, loser)"] --> P1["Compute log P(winner)\nunder current model"]
-        D --> P2["Compute log P(loser)\nunder current model"]
-        D --> R1["Compute log P(winner)\nunder reference model"]
-        D --> R2["Compute log P(loser)\nunder reference model"]
+        D["偏好数据集\n(prompt, winner, loser)"] --> P1["计算 log P(winner)\n在当前模型下"]
+        D --> P2["计算 log P(loser)\n在当前模型下"]
+        D --> R1["计算 log P(winner)\n在参考模型下"]
+        D --> R2["计算 log P(loser)\n在参考模型下"]
 
-        P1 --> RATIO_W["Log ratio (winner)\nlog pi/pi_ref"]
+        P1 --> RATIO_W["对数比（获胜回答）\nlog pi/pi_ref"]
         R1 --> RATIO_W
-        P2 --> RATIO_L["Log ratio (loser)\nlog pi/pi_ref"]
+        P2 --> RATIO_L["对数比（落败回答）\nlog pi/pi_ref"]
         R2 --> RATIO_L
 
         RATIO_W --> DIFF["beta * (ratio_w - ratio_l)"]
         RATIO_L --> DIFF
 
         DIFF --> LOSS["-log sigmoid(diff)"]
-        LOSS --> UPDATE["Gradient update\non current model"]
+        LOSS --> UPDATE["梯度更新\n作用于当前模型"]
     end
 
-    subgraph Models["Models"]
-        PI["Current Model (pi)\nupdated each step"]
-        REF["Reference Model (pi_ref)\nfrozen SFT checkpoint"]
+    subgraph Models["模型"]
+        PI["当前模型（pi）\n每步更新"]
+        REF["参考模型（pi_ref）\n冻结的 SFT 检查点"]
     end
 
     Models --> DPO
@@ -114,73 +116,73 @@ graph TD
     style DIFF fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-### 为什么DPO更简单
+### 为什么DPO更简单 ((为什么DPO更简单)
 
-| Aspect | RLHF (PPO) | DPO |
+| 方面 | RLHF（PPO） | DPO |
 |--------|-----------|-----|
-| Models to train | 3 (SFT + reward + policy) | 1 (policy only) |
-| Training loops | 3 (SFT, RM training, PPO) | 2 (SFT, DPO) |
-| Hyperparameters | lr, KL coeff, clip ratio, RM lr, epochs x3 | lr, beta, epochs |
-| Reward model | Required (separate training) | Implicit in model probabilities |
-| RL algorithm | PPO (complex, unstable) | Supervised learning (stable) |
-| GPU memory | 3-4 models in memory during PPO | 2 models (current + reference) |
-| Training stability | Sensitive to hyperparameters | Robust, similar to SFT |
+| 需训练模型数 | 3，SFT + 奖励 + 策略 | 1，仅策略 |
+| 训练循环 | 3，SFT、奖励模型训练、PPO | 2，SFT、DPO |
+| 超参数 | lr、KL 系数、裁剪比率、奖励模型 lr、三套轮数 | lr、beta、轮数 |
+| 奖励模型 | 必需，独立训练 | 隐含在模型概率中 |
+| 强化学习算法 | PPO，复杂且不稳定 | 监督学习，稳定 |
+| GPU 内存 | PPO 期间驻留 3-4 个模型 | 2 个，当前与参考 |
+| 训练稳定性 | 对超参数敏感 | 稳健，类似 SFT |
 
-对于一个70B模型,每个副本都需要140GB的FP16.消除奖励模型的存储量是相当大的. 对于一个70B模型,每个副本需要140GB的FP16.
+需要三或四个:策略、参考、奖励模型,以及可选的值函数基线 (值函数基线) ⋅70B 模型的每份FP16副本占140GB,删除奖励模型可以节省大量的内存──
 
-### 当DPO超过RLHF时
+### 警方何时优于RLHF
 
-**Small datasets.**对于5,000到20,000个优先对,DPO通常匹配或超过RLHF.RLHF中的奖励模型需要足够的数据来概括 - - 有限数据,它过度过度并产生不可靠的奖励信号.DPO通过根本不需要奖励模型来绕过这个问题.
+**小数据集。**对于时间的偏好,DPO 总是追随或超过RLHF.
 
-**Limited compute.**对于没有大型GPU集群的团队来说,这是实际的选择.
+**算力有限。**计算量约为完整的RLHF的三分之一,因为一个循环取代三个.
 
-**Rapid iteration.**想尝试10种不同的偏好数据集,看哪个产生最佳模型?DPO让你每次实验都在几个小时内进行.RLHF需要重新训练每个数据集的奖励模型.
+**快速迭代。**试试10个偏好数据集,看哪个效果最好?DPO 每次实验几小时即可,RLHF则需要为每个数据集重训奖励模型.
 
-### 当RLHF超过DPO时
+### 什么时候可以打败DPO?
 
-**Large-scale training.**在GPT-4或Claude的规模上,RLHF的单独奖励模型可以捕获更细微的偏好信号.奖励模型作为一种学习的损失函数,适应复杂的质量标准.
+**大规模训练。**在GPT-4或Claude 规模上,独立奖励模型可以捕获更细节的偏好信号,作为学出损失函数,适应复杂质量标准.
 
-**Complex reward signals.**当"更好"涉及多个维度 (有用性,无害性,诚实), 奖励模型可以学习这种多目的的交易.
+**复杂奖励信号。**当更好涉及有用性,无害性,诚实性多维度时,奖励模型可以学习多目标权衡――DPO 偏好当二元信号,一个好,一个差,但不构建模因――
 
-**Iterative alignment.**基于RLHF的方法,RLHF管道可以通过当前的政策生成新的响应,让人类评价它们,并在线循环中重新训练奖励模型.DPO在固定的偏好对数据集上工作.宪法人工智能 (Anthropic的方法) 广泛使用RLHF的重复性属性.
+**迭代对齐。**通过当前策略来生成新答案,交给人类评分,再在线循环重训奖励模型――DPO 使用固定偏好对数据集――人类的宪法式AI(宪法 AI) 广泛利用RLHF的这种代性――
 
-### 超越DPO:KTO,ORPO,SIMPO
+### 其他:KTO、ORPO、SimPO
 
-部启发了一系列简化的配列方法.
+们在们的生活中,
 
-**KTO (Kahneman-Tversky Optimization, 2024):**你甚至不需要双子. 基创技术使用无对反, 只需将每个反应标记为"好"或"坏",而不用将其与其他选择进行比较. 这使得数据收集显著简化. 没有给注释者显示两个答案,然后问"哪个更好?",你显示一个答案,然后问"这是好的吗?"损失函数应用了前景理论的损失厌恶:坏答案受到惩罚,而不是好答案被奖励.
+**卡尼曼—特沃斯基优化（Kahneman-Tversky Optimization，KTO，2024）：**没有必要对数据进行分析. 每个回答只标志着好或坏,不用与另一个比较.
 
-**ORPO (Odds Ratio Preference Optimization, 2024):**组合SFT和配线在一个训练步骤中.而不是首先做SFT然后DPO,ORPO修改SFT损失以包括一个偏好信号.损失有两个条款:一个标准的下一个代币预测损失在偏好响应,加上一个机会比率条款增加了偏好和拒绝响应概率之间的差距.一个训练循环而不是两个.
+**优势比偏好优化（Odds Ratio Preference Optimization，ORPO，2024）：**在单个训练步骤结合SFT和对齐――不先SFT再DPO,而是修改SFT损失,加入偏好信号――两项分别为偏好回答的标准下一词元预测损失,以及扩大偏好与拒绝回答概率差距的优势比分――一个循环取代两个――
 
-**SimPO (Simple Preference Optimization, 2024):**完全消除了参考模型. SimPO 没有计算与冷引用的日志概率比,而是用响应的平均日志概率 (长度正常化) 作为隐含的奖励.这节省了记忆 (不需要参考模型) 并简化了训练.长度正常化防止模型更短的响应.
+**简单偏好优化（Simple Preference Optimization，SimPO，2024）：**完全取消参考模型――不计算对参考数概率比,而使用根据长度归化回答平均对数概率作为隐式奖励――这样节省参考模型内存并简化训练,长度归化防止偏爱短答――
 
-| Method | Year | Models in Memory | Needs Pairs? | Needs Reference? | Training Loops |
+| 方法 | 年份 | 驻留模型数 | 需要成对数据？ | 需要参考模型？ | 训练循环 |
 |--------|------|-----------------|-------------|-----------------|----------------|
-| RLHF | 2022 | 3-4 | Yes (for RM) | Yes | 3 |
-| DPO | 2023 | 2 | Yes | Yes | 2 |
-| KTO | 2024 | 2 | No (unpaired) | Yes | 2 |
-| ORPO | 2024 | 1 | Yes | No | 1 |
-| SimPO | 2024 | 1 | Yes | No | 1 |
+| RLHF | 2022 | 3-4 | 是，用于奖励模型 | 是 | 3 |
+| DPO | 2023 | 2 | 是 | 是 | 2 |
+| KTO | 2024 | 2 | 否，非成对数据 | 是 | 2 |
+| ORPO | 2024 | 1 | 是 | 否 | 1 |
+| SimPO | 2024 | 1 | 是 | 否 | 1 |
 
-趋势很明显:每个方法消除了一个更多的复杂性.RLHF需要一个奖励模型和PPO.DPO消除了这两种.KTO消除了对数据.ORPO消除了单独的SFT阶段.SIMPO消除了参考模型.调整税 - 从基模型到调整模型的计算和复杂性成本 - 持续下降.
+趋势明确:每种方法都需要消除一层复杂性――RLHF 需要奖励模型和PPO,DPO 需要消除两者;KTO 需要投入数据,ORPO 需要投入独立的SFT 阶段,SIMPO 需要投入参考模型――从基础模型向齐齐模型所需的计算和复杂性成本,即齐齐税 (即齐齐税) 配合税),不断降低――
 
-### 实际的DPO部署
+### 真实DPO部署 (真实DPO部署)
 
-**Zephyr-7B (HuggingFace, October 2023):**基于Mistral 7B,SFT在UltraChat (200K例),然后DPO在UltraFeedback (60K偏好对).在MT-Bench上获得6.47分,这是当时最高的7B模型.比较来说,Llama 2 Chat 70B获得6.86分,这意味着Zephyr仅使用DPO对齐使用,获得了6%,这意味着Zephyr仅使用了DPO对齐的模型的10倍.
+**Zephyr-7B，HuggingFace，2023 年 10 月：**基于Mistral 7B,在UltraChat的200K样本上 SFT,再在UltraFeedback的60K中偏好对DPO──MT-Bench得到6.47,为当时的7B模型最高──Llama 2 Chat 70B为6.86,意味着仅使用DPO,Zephyr就与大10倍模型的成绩相差不多6%.
 
-**Llama 3 (Meta, April 2024):**结合表明,DPO和RLHF可以互补--RLHF用于广泛的排列,DPO用于目标的精炼.
+**Llama 3，Meta，2024 年 4 月：**首先,RLHF 后使用DPO──这说明二者可互补:RLHF做广泛的准备,DPO做定向细化──
 
-**Neural Magic / nm-chat (2024):**应用DPO到多个开源模型,在仅针对SFT的基线上,对对准准则的5-15%的改善一直存在.
+**Neural Magic / nm-chat，2024：**在多个开源模型中采用DPO,对齐基准的基线持续改善了5-15%
 
 ```figure
 dpo-loss
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1: 首选数据集
+### 步骤 1:偏好数据集
 
-像RLHF一样的格式 (即时,优先,拒绝) 倍.
+格式与RLHF 相同,为 (快速,优先,拒绝) 三元组──DPO 直接使用,无中间奖励模型──
 
 ```python
 import numpy as np
@@ -223,9 +225,9 @@ PREFERENCE_DATA = [
 ]
 ```
 
-### 步骤2:序列记录概率
+### 步骤 2:序列对数概率(步骤 2:序列记录概率)
 
-对于DPO损失,需要计算给提示的响应的总日志概率.这意味着运行模型在完整的 (提示+响应) 序列上,并总结每个响应代币的日志概率.
+因此,要在完整的提示词加答序列上运行模型,并对每个回答词元的对数概率求和.
 
 ```python
 def tokenize_sequence(text, vocab_size=256):
@@ -268,11 +270,11 @@ def compute_sequence_log_prob(model, prompt_tokens, response_tokens, max_seq_len
     return total_log_prob
 ```
 
-这种函数是DPO的工作马.对于每个偏好对,它运行四次:偏好响应模型,拒绝响应模型,偏好响应参考,拒绝响应参考.这相当于每次训练示例的4次前进通过,而RLHF的生成+奖励分数+价值估计+PPO更新.更简单,更快,更稳定.
+这个函数承担了DPO的主要计算. 每个偏好对运行四次:当前模型处理偏好、拒绝回答,参考模型处理偏好、拒绝回答.
 
-### 步骤3: 投资者损失
+### 步骤3:DPO损失(步骤3:DPO损失)
 
-文件的核心是代码,一个函数,一个损失,没有奖励模型.
+用代码表达论文核心:一个函数,一个损失,没有奖励模型.
 
 ```python
 def sigmoid(x):
@@ -305,13 +307,13 @@ def dpo_loss(policy_logprob_preferred, policy_logprob_rejected,
     }
 ```
 
-其他`preferred_ratio`其他`rejected_ratio`当当前模型将更高的概率分配给首选反应 (与参考相比) 和更低的概率分配给拒绝的反应时,逻辑是正的,损失是低的.训练信号将模型推向正面方向.
+`preferred_ratio`,我知道.`rejected_ratio`对于推导中的对数概率比比.相对于参考,当前模型提高了回答概率的偏好.
 
-其他`implicit_preferred_reward`其他`implicit_rejected_reward`您可以提取它们来验证训练是否有效 - - 偏好和拒绝的奖励之间的差距应该在训练上增加.
+`implicit_preferred_reward`,我知道.`implicit_rejected_reward`利率应随着训练扩大.
 
-### 步骤4:DPO培训循环
+### 步骤4:DPO 训练循环
 
-没有PPO,没有奖励模型,只是向前传递和梯度更新.
+标准监督训练循环,没有PPO,没有奖励模型,只有前向传播和梯度更新.
 
 ```python
 def copy_model_weights(source, target):
@@ -395,11 +397,11 @@ def dpo_train(policy_model, reference_model, preference_data,
     return policy_model, losses, margins
 ```
 
-训练循环与RLHF相比非常简单.对于每个偏好对:计算四个日志概率 (两个模型,两个反应),将它们插入DPO损失中,计算梯度,更新政策.没有生成步骤.没有奖励模型推断.没有优势估计.没有剪辑.
+相比RLHF,循环简单多多多. 每个偏好对计算四个对数概率,两个模型处理两个答案,代入DPO损失,计算梯度,更新策略.
 
-### 步骤5:比较DPO与RLHF
+### 步骤5:比较DPO与RLHF(步骤5:比较DPO与RLHF)
 
-测量隐含的奖励利和日志概率变化,将DPO与07课程的RLHF模型进行比较.
+测量隐式奖励间隔和对数概率变化,与第07课 RLHF 模型比较
 
 ```python
 def evaluate_preference_accuracy(model, reference_model, preference_data, beta=0.1, max_seq_len=128):
@@ -452,9 +454,9 @@ def analyze_implicit_rewards(model, reference_model, preference_data, beta=0.1, 
     print()
 ```
 
-### 步骤 6: 贝塔敏感性分析
+### 步骤 6:Beta 敏感性分析
 
-测试结果是DPO的等于RLHF中的KL系数.它控制模型可以从参考中偏离多大.
+控制偏离参考程度. 本实验显示其影响.
 
 ```python
 def beta_sensitivity_analysis(sft_model, preference_data, betas, max_seq_len=128):
@@ -502,11 +504,11 @@ def beta_sensitivity_analysis(sft_model, preference_data, betas, max_seq_len=128
     return results
 ```
 
-小β (0.01) 让模型自由偏离参考 - - 快速学习但出现退化解决方案的风险.大β (1.0) 让模型接近参考 - - 稳定但学习缓慢.大多数应用程序的甜点点是0.1到0.3.
+小βETA如0.01,允许自由偏离,学习快但有退化风险. 大βETA如1.0,保持接近参考,稳定但学得慢.
 
-## 用它
+## 实际应用 (使用它)
 
-### 完整的DPO管道演示
+### 完整的DPO流水线演示(完整的DPO管道演示)
 
 ```python
 if __name__ == "__main__":
@@ -618,41 +620,41 @@ if __name__ == "__main__":
     print("    - Many production systems use both: RLHF first, DPO to refine.")
 ```
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/prompt-alignment-method-selector.md`根据您的数据可用性,计算预算和调整目标,它建议制定一种方法和培训计划.
+本课产出发 `outputs/prompt-alignment-method-selector.md`根据可用的数据,计算预算和准备目标,推方法和培训计划.
 
-## 运动
+## 练习(练习)
 
-1. 实现KTO (Kahneman-Tversky优化).KTO不需要双,只需要标记每个反应为"好"或"坏".`-log(sigmoid(beta * log_ratio))`对于一个坏反应,`-log(1 - sigmoid(beta * log_ratio))`根据相同的数据 (独立地将"好"和"坏"视为好) 进行训练,并与DPO进行准确比较.
+1. 实现KTO──它不需要成对数据,只会回答标志为好或坏──好回答为损失`-log(sigmoid(beta * log_ratio))`坏回答为`-log(1 - sigmoid(beta * log_ratio))`通过相同的数据训练,将偏好独立视为好,拒绝视为坏,与DPO相比准确率.
 
-2. 实现长度正常化DPO. 代替原始日志概率,按响应代币数量划分: `normalized_logprob = total_logprob / num_tokens`模型不愿意更短的响应 (总计记录检查率较高).
+2. 实现长度归结 DPO──将原始总对数概率除以回答词元数:`normalized_logprob = total_logprob / num_tokens`避免偏爱总数概率更高的短答.
 
-3. 建立ORPO类型的组合损失. 添加一个标准的下一个代币预测损失在首选的响应对DPO损失: `L = L_sft(preferred) + alpha * L_dpo`试试0.1,0.5和1.0的阿尔法值. 合并损失应产生一个遵循指令 (从SFT术语) 和更好的反应 (从DPO术语) 的模型,从而消除了单独的SFT阶段的需要.
+3. 构建ORPO 风格组合损失. 在DPO 损失上加入好回答的标准下一词元损失:`L = L_sft(preferred) + alpha * L_dpo`尝试alpha 为 0.1、0.5、1.0──模型应通过SFT 项遵循指令,通过DPO 项偏好更好回答,无需独立SFT 阶段──
 
-4. 运行反复DPO.运行DPO3个时代,然后从训练模型中生成新的响应,将它们与原来的首选响应结合成新的首选对,然后再次运行DPO.这次"自动玩"过程的两轮.比较1轮和2轮后的首选精度,看是否反复精炼有帮助.
+4. 实现代DPO──先训练3轮,再使用训练后模型生成新答案,与原始偏好回答组成新偏好对,再运行DPO──执行两轮这种自博(自玩),比较第一、第二轮偏好准确率,判断代细化是否有帮助──
 
-5. 试图: (a) 基础模型 (SFT前), (b) DPO的第一时期的检查点, (c) 政策模型的指数动向平均值. 报告哪个参考产生最高的偏好准确性和最稳定的训练曲线.
+5. 比较不同参考模型──不使用SFT 检查点,改试:(a) SFT 前基础模型,(b) DPO 第1轮检查点,(c) 策略模型的指数移动平均 (指数动平均) ⋅报告哪种偏好准确率最高、训练曲线最稳定──
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| DPO | "RLHF without RL" | Direct Preference Optimization: a supervised learning algorithm that optimizes the language model directly on preference pairs, bypassing the reward model and PPO |
-| Implicit reward | "The reward is in the model" | The reward function is determined by the log-probability ratio between the policy and reference models -- no separate reward model needed |
-| Beta (DPO) | "The temperature" | Controls how far the policy can deviate from the reference model -- small beta allows large deviations, large beta keeps the model close |
-| Log-probability ratio | "How much the model changed" | log pi(y\|x) - log pi_ref(y\|x) -- positive means the current model assigns higher probability than the reference |
-| Reference model | "The frozen checkpoint" | A copy of the SFT model whose weights never change -- serves as the anchor for computing probability ratios |
-| KTO | "DPO without pairs" | Kahneman-Tversky Optimization: works with unpaired "good" or "bad" labels instead of requiring preference pairs |
-| ORPO | "One-step alignment" | Odds Ratio Preference Optimization: combines SFT and alignment into a single training loop by adding a preference term to the SFT loss |
-| SimPO | "No reference needed" | Simple Preference Optimization: eliminates the reference model by using length-normalized average log-probability as the implicit reward |
-| Alignment tax | "The cost of making models safe" | The additional compute, data, and complexity required to go from a base model to an aligned model -- DPO reduces this significantly |
+| 直接偏好优化（Direct Preference Optimization，DPO） | “不带强化学习的 RLHF” | 直接在偏好对上优化语言模型的监督学习算法，绕过奖励模型和 PPO |
+| 隐式奖励（Implicit reward） | “奖励就在模型中” | 奖励函数由策略与参考模型的对数概率比确定，无需独立奖励模型 |
+| Beta（DPO） | “温度” | 控制策略偏离参考的程度，小 beta 允许大偏离，大 beta 保持接近 |
+| 对数概率比（Log-probability ratio） | “模型变了多少” | $\log \pi(y \mid x) - \log \pi_{\text{ref}}(y \mid x)$，为正表示当前模型分配概率更高 |
+| 参考模型（Reference model） | “冻结的检查点” | 权重不变的 SFT 副本，用作概率比计算的参照 |
+| 卡尼曼—特沃斯基优化（Kahneman-Tversky Optimization，KTO） | “无需成对数据的 DPO” | 使用非成对“好”“坏”标签，而不要求偏好对 |
+| 优势比偏好优化（Odds Ratio Preference Optimization，ORPO） | “一步对齐” | 向 SFT 损失加入偏好项，将 SFT 和对齐合为一个训练循环 |
+| 简单偏好优化（Simple Preference Optimization，SimPO） | “无需参考” | 使用长度归一化平均对数概率作为隐式奖励，去掉参考模型 |
+| 对齐税（Alignment tax） | “让模型安全的成本” | 从基础模型到对齐模型额外需要的计算、数据、复杂性，DPO 显著降低它 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Rafailov et al., 2023 -- "Direct Preference Optimization: Your Language Model is Secretly a Reward Model"](https://arxiv.org/abs/2305.18290)-- 简化从RLHF到监督学习的调整
-- [Tunstall et al., 2023 -- "Zephyr: Direct Distillation of LM Alignment"](https://arxiv.org/abs/2310.16944)-- Zephyr-7B,显示DPO在超反匹配RLHF在基准
-- [Ethayarajh et al., 2024 -- "KTO: Model Alignment as Prospect Theoretic Optimization"](https://arxiv.org/abs/2402.01306)--消除对配制偏好的必要性
-- [Hong et al., 2024 -- "ORPO: Monolithic Preference Optimization without Reference Model"](https://arxiv.org/abs/2403.07691)-- 结合SFT和配线在一个步骤
-- [Meng et al., 2024 -- "SimPO: Simple Preference Optimization with a Reference-Free Reward"](https://arxiv.org/abs/2405.14734)--完全消除了参考模型
-- [Llama 3 Technical Report](https://arxiv.org/abs/2407.21783)--Meta的配线管道,结合RLHF和DPO
+- [Rafailov 等，2023：《直接偏好优化：你的语言模型其实就是奖励模型》](https://arxiv.org/abs/2305.18290)-- 将从RLHF 简化到监督学习的DPO论文
+- [Tunstall 等，2023：《Zephyr：语言模型对齐的直接蒸馏》](https://arxiv.org/abs/2310.16944)菲尔-7B在超反上 DPO,在基准上美 RLHF
+- [Ethayarajh 等，2024：《KTO：将模型对齐视为前景理论优化》](https://arxiv.org/abs/2402.01306)-- 消除对偏好需求
+- [Hong 等，2024：《ORPO：无需参考模型的一体化偏好优化》](https://arxiv.org/abs/2403.07691)-- 一步结合SFT与对齐
+- [Meng 等，2024：《SimPO：使用无参考奖励的简单偏好优化》](https://arxiv.org/abs/2405.14734)-- 完全除了参考模型
+- [Llama 3 技术报告](https://arxiv.org/abs/2407.21783)-- 基准结合RLHF与DPO的对齐流水线

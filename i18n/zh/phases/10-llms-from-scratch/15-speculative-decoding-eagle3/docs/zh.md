@@ -1,87 +1,89 @@
-# 投机解码和3
+# 推测解码与EAGLE-3(投机解码和EAGLE-3)
 
-> 阶段 7 · 第16课证明了数学:利维亚坦拒绝规则确切保存验证器的分布. 这一课是2026年生产投机解码的训练视角. -3将草案模型从廉价近似转化为一个专门构建的小型网络,训练在验证器自己的隐藏状态,然后添加了一个训练时间测试循环, 结果: 3×到 6.5×端到端加快,在聊天中接受的每代币率高于0.9,没有分配权衡. 根据2026年的每一个生产推断堆,
+> 阶段 7 第16课已证明数学结论:Leviathan 拒绝规则精确确保留验证模型的分布. 本课从训练角度解读2026年生产推测解码.EAGLE-3将草稿模型从廉价近似变成专门设计的小型网络,使用验证模型自隐藏状态训练,再加入训练时测试循环,使训练与推理分布一致.结果是端到端提升速度3到6.5倍,聊天任务逐个词汇接受率超过0.9,且不牺牲分布精确性.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 7 · 16 (speculative decoding math), Phase 10 · 12 (inference optimization)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), Rust
+**Prerequisites:** 阶段 7 第 16 课（推测解码数学），阶段 10 第 12 课（推理优化）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 单句说明利维亚坦定理,证明投机循环产生对验证者相同分布的样本.
-- 走过尼拉规格解码 (Leviathan 2023) 两年的进展,通过Eagle,Eagle-2,Eagle-3,并列出每一步的确切限制.
-- 计算预期的接受率加速`α`项目与验证人成本比例`c`选择最好的草稿长度`N`对于每一个政权.
-- 执行从零开始的全部投机循环:从残余中起草,验证,拒绝-样本,在拒绝时将KV缓存重新滚动,在完全接受时发放奖金代币.
+- 用一句话陈述利维亚坦定理,并证明推测循环生成的样本与验证模型与分布.
+- 理从原始推测解码 ((Leviathan,2023) 到EAGLE、EAGLE-2和EAGLE-3的两年发展,指出每一步都消除了具体的限制.
+- 根据接受率`α`与草稿和验证模型的成本相比`c`计算预期加速,并为各区间选择最优草稿长度`N`,我知道.
+- 从零实现完整推测循环:起草、验证、从残差分布拒绝采样、拒绝回滚键值缓存,以及全部接受时输出奖励词元──
 
-## 问题
+## 问题问题问题
 
-在70B模型上,自动降解码速度在H100上运行时可能为每秒35个代币.GPU几乎没有度.内存带宽是天花板:每个代币都载荷70B的重量从HBM,执行一个步骤的算术,产生一个浮动.计算单位大部分都停留无动.
+70B 模型在H100上自归归解码,可能每秒只生成35个词元――GPU 远未和,上限来自内存带宽:每个词元从高带宽内存(HBM) 载入70B权重,执行一步运算,产生一个浮点数――计算单元大多置――
 
-实际上,你能解决的吞吐量问题.`N`标记`N`验证器在前上运行一次加上所有`N`核实者在位置上的分布`i`否则,我们会拒绝并从残余分布中采样一个修正.`N+1`接受代币而不是一个.
+推测解码将转化为可解决的吞吐量问题.`N`推出了`N`个词元――验证模型对前和全部`N`个草稿只运行一次.`i`验证分布与草稿一致 (下文会精确定义统计意义),则接受;否则拒绝,并从残差分布 (残差分布) 采样修正词元――一次大模型前向传播最多产生`N+1`个接受词元,而非一个.
 
-重要论是利维亚坦,卡尔曼,马蒂亚斯 (ICML 2023):输出分布与验证器直接产生的样本相同.不大致.同样.这就是投机解码在生产中被接受的全部原因.
+关键定理由Leviathan、Kalman、Matthias 在ICML 2023 提出:输出分布与直接从验证模型采样完全相同,不是近似,而是完全一致.
 
-七阶段16课给你了数学.这课给你了训练堆.一个好的草稿比一个便宜的草稿值得加快两倍.EAGLE,EAGLE-2,EAGLE-3 (Li等, 20242025) 将"草稿 =同样的模型的较小版本"变成了精确的工程学科. 2026 生产推理服务器默认为EAGLE-3.
+阶段 7 第16课提供数学,本课提供训练──优质草稿的加速收益可达到廉价草稿的2倍──EAGLE、EAGLE-2、EAGLE-3;;Li等,20242025) 将草稿等于模型的小版本变成精确的工程方法──2026年生产推理服务器默认采用EAGLE-3──
 
-## 概念
+## 概念:概念
 
-### 变体:利维亚坦拒绝样本
+### 不变量:Leviathan 拒绝采样
 
-让我们`p(t)`给出一个前,并`q(t)`检查员的. 取样一个标志草案.`d ~ p`接受一个可能性`min(1, q(d) / p(d))`弃后,从残留分布中取出样本`(q - p)_+ / ||(q - p)_+||_1`结果样本分为`q`这不管是多么糟糕`p`越糟糕,你越经常拒绝,但结果仍然是准确的.
+让`p(t)`为确定下草稿模型的下一词元分布,`q(t)`为验证模型分布――采样草稿词元 `d ~ p`概率`min(1, q(d) / p(d))`接受──拒绝时,从残差分布 `(q - p)_+ / ||(q - p)_+||_1`采样――最终样本服从`q`无论如何`p`越差,拒绝越频繁,但输出仍然精确.
 
-子`N`通过一个验证器传输传输`prefix + d_1 + ... + d_N`验证器回复`q_1, q_2, ..., q_{N+1}`随着第一次拒绝,在位置上,`j`采样`residual(q_j, p_j)`在完全接受时,请从中抽取一个奖金代币.`q_{N+1}`现在,我们要去.
+将`N`调用连续组合,对`prefix + d_1 + ... + d_N`只执行一次验证模型前向传播――验证模型同时返回`q_1, q_2, ..., q_{N+1}`从左到右检查,首次在位置`j`拒绝时,从`residual(q_j, p_j)`采样并停止──全部接受时,从 `q_{N+1}`采样一个奖励词元(奖励标志) 』
 
-### 什么决定了加速
+### 加速由什么决定 (什么决定速度)
 
-让我们`α`预期的每项预订代币的接受率.`c = cost(draft) / cost(verifier)`预期的每向验证器接受的代币数量为:
+让`α`为每一个草稿词元的预期接受率,`c = cost(draft) / cost(verifier)`为成本比比. 每次验证模型前向传播的预期接受词元数为:
 
+```math
+\mathbb{E}[\text{accepted}] = \frac{1 - \alpha^{N+1}}{1 - \alpha}
 ```
-E[accepted] = (1 - α^(N+1)) / (1 - α)
-```
 
-预期的每个接受的代币的 Wall Time `(N * c + 1) / E[accepted]`减少对`N`你会得到一个好处.`α = 0.8, c = 0.05`优质`N`速度是3.2x.`α = 0.95, c = 0.02`优质`N`速度增长速度是5x.
+每个接受词元的预期总实际时间为`(N * c + 1) / E[accepted]`对对`N`最小化,即可找到最好的点.`α = 0.8, c = 0.05`最优的`N`速度大约为3.2倍.`α = 0.95, c = 0.02`最优的`N`速度接近5倍.
 
-唯一最大的杆是`α`开始的`α = 0.6`通过"酒草稿"`α = 0.9`鱼-3号`N = 5`通过验证器,您将从每个验证器的预期接受代币 2.2 转到 4.1.
+最重要的是`α`〔固定〕`N = 5`时,从`α = 0.6`提高到`α = 0.9`据"Eagle-3"报道,每次验证前向传播的预期接受词元数量从2.2 提高到4.1 ⋅同样的验证模型,吞吐量接近翻倍――
 
-### 两年来的进展
+### 两年的演进 (两年的进步)
 
-**Vanilla speculative (Leviathan, 2023).**简单的编程, 简单的编程, 简单的编程,`α ≈ 0.6`速度最好是2倍.
+**原始推测解码（Vanilla Speculative，Leviathan，2023）。**草稿是同一家庭独立训练的较小大语言模型,容易接入,`α ≈ 0.6`最好快2倍.
 
-**EAGLE-1 (Li et al., 2024).**草案是一个小型变压器,通常是一个或两个层,它将验证器的最后层隐藏状态作为输入,直接预测下一个代币.由于草案看到验证器的特征表示,它的分布更接近验证器的.`α`升至0.70.8.
+**EAGLE-1（Li 等，2024）。**草稿通常只有两个层的小型变压器,以验证模型的最后层隐藏状态为输入,直接预测下一词元.`α`提升到0.70.8
 
-**EAGLE-2 (Li et al., 2024).**增加一个动态的草图树:而不是提出一个单一的序列`N`通过一个向前传递 (树注意) 给每个选手提出一个小树,并通过一个向前传递 (树注意) 给每个选手提供一个小树.`α`通过路径的代币升至0.85以上.
+**EAGLE-2（Li 等，2024）。**增加动态草稿树(动态草案树):不再提出`N`个词元的单序列,而是提出小候选树,使用验证模型一次向前传播通过树注意力评分,走最高概率路径.`α`超过0.85.
 
-**EAGLE-3 (Li et al., 2025, NeurIPS).**另有两个变化. 首先,完全放弃功能预测损失 EAGLE-1/2 训练了草案来匹配验证器的隐藏状态,这限制了数据有多大帮助. 3直接在预测代币上训练. 第二,训练时间测试 (TTT):在草案训练期间,将草案的以前预测作为多步骤的输入,就像在推断时一样运作. 这将列车和测试分布均整齐,从而阻止错误积累. 测量速度:在聊天中达到6.5x,在H100上SGLang的64批发中增速38%.
+**EAGLE-3（Li 等，2025，NeurIPS）。**再做两项改动.首先完全消除特征预测损失:EAGLE-1/2 训练草稿匹配验证模型隐藏状态,限制增加数据收益;EAGLE-3 直接训练词元预测.
 
-### 转换KV缓存
+### 键值缓存回滚(KV缓存滚动)
 
-验证扩大验证器的KV缓存到 `N`如果在位置上发生拒绝`j`缓存内容已过位置`j-1`现在错了.两个常见的实现:写到一个零缩缓冲器,并在接受时提交 (vLLM,TensorRT-LLM),或者保持物理KV缓存加上逻辑长度和断断.无论如何,反弹成本是每层每头的字节,这是除了前进通过成本之外的微不足道.
+验证在一次传播中将验证模型键值缓存扩展`N`个条目――如果位置`j`被拒绝,位置`j-1`后缓存内容就不再正确了.常见实现有两种:写入临时缓冲区,接受后提交 (vLLM、TensorRT-LLM);或维护物理缓存和逻辑长度,在拒绝时截断.
 
-对于EAGLE-2树搜索,验证器使用不因果性面具来运行注意力,该面具尊重树拓.工程很难,但计算是使用自定义面具的标准闪光注意力调用.
+在Eagle-2树搜索中,验证模型使用遵循树拓的非因果掩护进行注意计算.
 
-### 2026年建筑草案
+### 2026年草稿架构 (建筑草案2026年)
 
-| Strategy | Draft type | `α` | Speedup | Training cost |
+| 策略 | 草稿类型 | `α` | 加速 | 训练成本 |
 |----------|-----------|-----|---------|---------------|
-| Vanilla | Separate small LLM | 0.55-0.70 | 1.8-2.3× | None (reuse existing small model) |
-| Medusa | Extra LM heads on verifier | 0.65-0.75 | 2-3× | ~1B SFT tokens |
-| EAGLE-1 | 1-layer transformer on hidden states | 0.70-0.80 | 2.5-3× | ~60B tokens |
-| EAGLE-2 | EAGLE-1 + dynamic draft tree | 0.80-0.88 | 3-4× | ~60B tokens |
-| EAGLE-3 | Multi-layer feature fusion + TTT | 0.88-0.92 | 3.5-6.5× | ~60-200B tokens |
-| Lookahead | No draft (Jacobi iteration) | N/A | 1.3-1.6× | None |
+| 原始方法（Vanilla） | 独立小型大语言模型 | 0.55-0.70 | 1.8-2.3× | 无（复用已有小模型） |
+| Medusa | 验证模型上的额外语言模型头 | 0.65-0.75 | 2-3× | ~1B SFT 词元 |
+| EAGLE-1 | 基于隐藏状态的单层 Transformer | 0.70-0.80 | 2.5-3× | ~60B 词元 |
+| EAGLE-2 | EAGLE-1 + 动态草稿树 | 0.80-0.88 | 3-4× | ~60B 词元 |
+| EAGLE-3 | 多层特征融合 + TTT | 0.88-0.92 | 3.5-6.5× | ~60-200B 词元 |
+| 前瞻方法（Lookahead） | 无草稿（雅可比迭代，Jacobi Iteration） | 不适用 | 1.3-1.6× | 无 |
 
-在2026年生产:vLLM和SGLang默认为EAGLE-3,如果有,则EAGLE-2.TensorRT-LLM为Meta和NVIDIA公共模型提供了最快的Medusa路径. llama.cpp为CPU部署提供了草草稿.
+在这里.`α`列是接受路径上每个词元的接受率,测量于聊天基准,并草稿模型在匹配的聊天数据上训练.`N`之前,请先在自己的流量实验`α`,我知道.
+
+2026年生产中,vLLM与SGLang有可用检查点时默认采用EAGLE-3,否则采用EAGLE-2.
 
 ```figure
 l5-spec-decode-eagle
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-看到`code/main.py`这就是全程的利维亚坦投机循环,所有部分:N的草案,验证器的平行通过,每位的拒绝,残余样本采集,奖金代币,KV回滚,以及经验验验证,输出分布与直接样本采集相匹配`q`现在,我们要去.
+见`code/main.py`△这是一个完整的利维亚松推测循环,包含N 词元草稿、验证模型并行传播、逐位置拒绝、残差采样、奖励词元、关键值回滚,以及输出分布与直接从 `q`采样一致的经验证――
 
-### 步骤1:拒绝规则
+### 第1步:拒绝规则 (第1步:拒绝规则)
 
 ```python
 def accept(q_prob, p_prob, u):
@@ -90,7 +92,7 @@ def accept(q_prob, p_prob, u):
     return u < min(1.0, q_prob / p_prob)
 ```
 
-### 步骤2:残余分布
+### 第2步:残差分布 (残差分布)
 
 ```python
 def residual(q, p):
@@ -101,25 +103,25 @@ def residual(q, p):
     return [r / s for r in raw]
 ```
 
-### 步骤3:一个完全的投机步骤
+### 第3步:完整推测步骤(步骤3:一个完全的投机步骤)
 
-其他`spec_step`函数草案`N`标记`p`然后在一个平行中验证它们.`q`对于每一个草案的代币,它应用拒绝规则,在第一个拒绝时,它从残余中取样了修正.如果一切都接受,它会发出一个奖金代币.`q_{N+1}`现在,我们要去.
+`spec_step`从`p`起草`N`个词元,再通过一次并行`q`评估验证全部草稿――对每个词元应用拒绝规则,第一次拒绝时从残差分布采样修改――若全部接受,则从 `q_{N+1}`输出奖励词元──
 
-### 步骤4:KV回滚账户
+### 第4步:键值回滚记账(步骤4:KV回滚账户)
 
-模拟器跟踪了一个逻辑的`kv_length`通过"每名工人"的`k`项目草案`kv_length += k`关于拒绝职位`j`现在,预存器已经被写到过去.`j`按,但逻辑长度设置为`prefix_length + j + 1`一个经过了纠正符号. 后续读取到逻辑长度.
+模拟器为每个工作器跟踪逻辑`kv_length`接受`k`个草稿时,执行`kv_length += k`位 `j`拒绝时,缓存已写到`j`之后,但逻辑长度设为`prefix_length + j + 1`修改词元后一个位置.
 
-### 步骤5: 利维亚坦检查
+### 第5步:利未雅坦检验(第5步:利未雅坦检查)
 
-运行5万个投机步骤. 计算受理代币的经验分布.`q`定理在实践中通过.
+运行50,000个推测步骤,统计接受词元的经验分布,与直接从`q`采样50,000个样本比较;;卡方统计量;; 图片广场统计) 应远低于临界值,在实践中验证定理;;
 
-### 步骤 6:加快与 α
+### 第6步:加速与 α  步6:加速与 α)
 
-通过扰乱扫描质量`p`远离`q`测量`α`按验证器调用的预期代币进行图为 `α`其他`N`编码中印出表表,显示了EAGLE-3类草案质量 (`α ≈ 0.9`) 每次验证者调用时解锁45个代币.
+用不同幅度将`p`动作偏离`q`扫描草稿质量――测量 `α`复制每次调用预期词元数量随`α`与`N`变化──代码打印表格,展示EAGLE-3级草稿质量`α ≈ 0.9`) 如何使每次调用获得45个词元──
 
-## 用它
+## 实际应用 (使用它)
 
-生产水平`vllm serve`3:
+使用Eagle-3的生产级`vllm serve`其他:
 
 ```bash
 vllm serve meta-llama/Llama-3.3-70B-Instruct \
@@ -130,57 +132,57 @@ vllm serve meta-llama/Llama-3.3-70B-Instruct \
   }'
 ```
 
-轮-3在H100上64批次:大约1.38倍比轮-64的轮解码更高的吞吐量,根据EAGLE-3文件.
+根据EAGLE-3论文,在H100上批量64时,SGLang使用EAGLE-3的吞吐量约为批量64的原始解码的1.38倍.
 
-什么时候找到投机解码:
+适合使用推测解码的场景:
 
-- 任何互动聊天工作负载,其中p50延迟比峰值吞吐量更重要.
-- 编码生成和结构化输出 (JSON,SQL).`α`由于目标分布很可预测.
-- 长期代码 (数千个代币) 抵消速度不断支付.
+- 延迟比峰值吞吐量更重要任何交互聊天负载.
+- 代码生成与结构化输出(JSON、SQL) ─目标分布高度可预测,因此 `α`超过0.9个.
+- 长文本生成 ((数千词元) ;;摊销后的加速持续产生收益.
 
-什么时候不:
+不适合的场景:
 
-- 非常小的模型 (<3B). 草稿不比验证器便宜得多.
-- 简单的批量-1 CPU 部署.
-- 非常高温的创意采样`α`它们会崩.
+- 很小的模型 ((<3B),草稿并不比验证模型便宜多少──
+- 微规模批量-1 CPU 部署,草稿模型的内存开销可能不值得.
+- 导致`α`骤降的超高温创作采样.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-eagle3-tuner.md`鉴于推断工作量 (模型,批量大小,目标延迟,任务配置文件),它建议推一个投机式解码策略和调整参数 (草案家族,`N`树深度,温度意识的切换).
+本课产出发 `outputs/skill-eagle3-tuner.md`◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎ ◎`N`树深度,温度感知变化.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`确认在5万个样本中,利维亚坦分布检查的千平方统计数据低于95%的关键值.
+1. 运行`code/main.py`检查中,卡方统计率低于95%的临界值.
 
-2. 扫描`N`从1到10`α`保持在0.9和`c`查看每次验证器调用预期代币和每次代币的实际墙时间.`N`解释曲线的形状.
+2. 固定`α`为了0.9`c`为了0.04,将`N`从1扫描到10绘制每次调用预期词元数与每词元实际时间,找出实际时间最小的`N`解释曲线形状――
 
-3. 修改代码以模拟EAGLE-2树搜索:每一步,草案提出一个形状的树`[2, 2, 2]`验证器运行一次,最有可能接受的路径获胜.计算`α`通过同等计算,比较线性链规格解码.
+3. 修改代码模拟EAGLE-2树搜索:每步草稿提出形状为`[2, 2, 2]`树,即八条候选路径――验证模型运行一次,最高概率的接受路径胜出――计算每个叶的`α`与每次验证调用总词元数,在相同的计算量下与线性链推测解码比较.
 
-4. 执行两个同时序列的KV滚动模拟器.序列A已接受所有草案;序列B在位置2拒绝.`kv_length`任何工作都不会浪费.
+4. 为两个并发序列实现批量键值回滚模拟器――序列A 全部接受,序列B 在位置2 拒绝――展示各序列正确更新`kv_length`没有工作浪费.
 
-5. 阅读EAGLE-3论文第4节 (训练时间测试).用两句话解释为什么无线特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特特
+5. 阅读EAGLE-3论文第4节(训练时测试,训练时间测试) 』用两句解释:没有TTT的朴素草稿训练为何存在暴露偏差,以及训练时输入自身预测为何能修改它――联系序列到序列,
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Leviathan rule | "min(1, q over p)" | Bernoulli accept/reject with probability `min(1, q(d)/p(d))`, preserves the verifier distribution exactly when you sample from the residual on rejection |
-| Residual distribution | "(q minus p) plus, normalized" | `(q - p)_+` clamped at zero and renormalized — the correct distribution to sample from on rejection |
-| Acceptance rate α | "how often the draft is right" | Expected per-token Bernoulli-success probability under the rejection rule; governs all speedup math |
-| EAGLE-1 | "hidden-state draft" | Tiny transformer draft conditioned on the verifier's last-layer hidden state (Li et al., 2024) |
-| EAGLE-2 | "dynamic draft tree" | EAGLE-1 plus a tree of candidate continuations scored with tree attention in one verifier pass |
-| EAGLE-3 | "training-time test" | Drops the feature-prediction loss, trains on direct token prediction with the draft fed its own outputs during training |
-| Training-time test (TTT) | "exposure bias fix" | Run the draft autoregressively during training so train and test input distributions match — the direct analog of scheduled sampling |
-| KV rollback | "undo rejected drafts" | Bookkeeping that resets the verifier's KV cache to the accepted-prefix length after a rejection |
-| Bonus token | "the free one" | When all `N` drafts accept, sample one extra from `q_{N+1}` at no additional verifier cost |
-| Tree attention | "verify many candidates at once" | Attention with a non-causal mask that respects the topology of a draft tree; computes `q_i` for every node in the tree in one forward pass |
+| Leviathan 规则（Leviathan Rule） | “min(1, q 除以 p)” | 以 `min(1, q(d)/p(d))` 进行伯努利接受或拒绝；拒绝时从残差采样即可精确保留验证分布 |
+| 残差分布（Residual Distribution） | “q 减 p 的正部，再归一化” | 将 `(q - p)_+` 截断到非负并重新归一化，是拒绝时应采样的正确分布 |
+| 接受率 α（Acceptance Rate α） | “草稿答对的频率” | 拒绝规则下预期的逐词元伯努利成功概率，决定所有加速计算 |
+| EAGLE-1 | “隐藏状态草稿” | 以验证模型最后一层隐藏状态为条件的小型 Transformer 草稿（Li 等，2024） |
+| EAGLE-2 | “动态草稿树” | EAGLE-1 加候选续接树，通过一次验证传播中的树注意力评分 |
+| EAGLE-3 | “训练时测试” | 去掉特征预测损失，直接训练词元预测，训练时向草稿输入自身输出 |
+| 训练时测试（Training-time Test，TTT） | “修复暴露偏差” | 训练时自回归运行草稿，使训练与测试输入分布匹配，直接对应计划采样 |
+| 键值回滚（KV Rollback） | “撤销拒绝草稿” | 拒绝后将验证模型键值缓存重置到已接受前缀长度的记账操作 |
+| 奖励词元（Bonus Token） | “免费那个” | 全部 `N` 个草稿被接受时，从 `q_{N+1}` 额外采样一个，无需额外验证模型成本 |
+| 树注意力（Tree Attention） | “一次验证很多候选” | 使用遵循草稿树拓扑的非因果掩码，一次前向传播计算树中每个节点的 `q_i` |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Leviathan, Kalman, Matias — Fast Inference from Transformers via Speculative Decoding (arXiv:2211.17192, ICML 2023)](https://arxiv.org/abs/2211.17192)基础论文和等效定理
-- [Chen et al. — Accelerating Large Language Model Decoding with Speculative Sampling (arXiv:2302.01318)](https://arxiv.org/abs/2302.01318)同时独立引入,且有清晰的证明
-- [Li et al. — EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty (arXiv:2401.15077)](https://arxiv.org/abs/2401.15077)Eagle-1,隐藏状态的草案
-- [Li et al. — EAGLE-2: Faster Inference of Language Models with Dynamic Draft Trees (arXiv:2406.16858)](https://arxiv.org/abs/2406.16858)动态树木搜索
-- [Li et al. — EAGLE-3: Scaling up Inference Acceleration via Training-Time Test (arXiv:2503.01840, NeurIPS 2025)](https://arxiv.org/abs/2503.01840)2026年生产违约
-- [Cai et al. — Medusa: Multiple Decoding Heads (arXiv:2401.10774)](https://arxiv.org/abs/2401.10774) 另一个无草案的方法
-- [vLLM Speculative Decoding documentation](https://docs.vllm.ai/en/latest/features/spec_decode.html)可信生产参考,所有战略都连接在一起
+- [Leviathan、Kalman、Matias：《通过推测解码实现 Transformer 快速推理》（arXiv:2211.17192，ICML 2023）](https://arxiv.org/abs/2211.17192)基础论文与等价理
+- [Chen 等：《使用推测采样加速大语言模型解码》（arXiv:2302.01318）](https://arxiv.org/abs/2302.01318)论:同期独立提出的方法,证明清晰
+- [Li 等：《EAGLE：推测采样需要重新思考特征不确定性》（arXiv:2401.15077）](https://arxiv.org/abs/2401.15077)-1:以隐藏状态为条件的草稿
+- [Li 等：《EAGLE-2：通过动态草稿树加速语言模型推理》（arXiv:2406.16858）](https://arxiv.org/abs/2406.16858)动态树搜索
+- [Li 等：《EAGLE-3：通过训练时测试扩展推理加速》（arXiv:2503.01840，NeurIPS 2025）](https://arxiv.org/abs/2503.01840):2026 年生产默认方法
+- [Cai 等：《Medusa：多解码头》（arXiv:2401.10774）](https://arxiv.org/abs/2401.10774)没有需要草稿模型的替代方法
+- [vLLM 推测解码文档](https://docs.vllm.ai/en/latest/features/spec_decode.html)集成全部策略的标准生产参考

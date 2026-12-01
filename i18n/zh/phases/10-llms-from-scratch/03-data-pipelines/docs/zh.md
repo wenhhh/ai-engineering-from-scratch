@@ -1,73 +1,73 @@
-# 预训练数据管道
+# 预训数据流水线 (预训数据管道)
 
-> 模型是镜子,它反映出你给它提供的数据,它给它垃圾,它反映垃圾,完全流利.
+> 模型是一个镜子,你给它什么数据,它就像它在映射什么.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 10, Lessons 01-02 (Tokenizers, Building a Tokenizer)
-**Time:** ~90 minutes
+**Languages:** Python, Rust
+**Prerequisites:** 阶段 10，第 01-02 课（分词器、构建分词器）
+**Time:** ~90 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 建立一个流媒体数据管道,将图标,块,混动和批量图拉字节的文本,而不需要将其全部加载到内存中
-- 实施在实际预训管道中使用的数据质量过器 (脱复,语言检测,内容过)
-- 建立固定长度训练序列,使用适当的注意力面具和文件边界处理
-- 为了确保数据加载器跟上GPU训练速度
+- 构建流式数据流水线 (数据流水线) 流通数据管道),对TB级文本分词、切块、打乱和组批,而无需全部加载到内存
+- 实现真实预训练 (预训练) 流水线使用的数据质量过器,包括去重量、语言检测和内容过
+- 创建定长训练序列,正确设置注意力掩码(注意力面具)并处理文档边界
+- 剖析流水线吞吐量,确保数据加载器 (DataLoader) 跟上图形处理器 (Graphics Processing Unit,GPU) 的训练速度
 
-## 问题
+## 问题问题问题
 
-你有代币,现在你需要数据.
+你已经有分词器,现在需要数据.
 
-没有数据集,没有CSV文件. 文字的太字节 - - 清理,减倍,过质量,将其代币化成固定长度的序列,
+不是一个数据集,也不是一个CSV文件,而是TB级文本:完成清洗,去重量过,分词为定长序列,再随时批次提供,速度快到让你的8GPU集群从不等待下一批数据.
 
-大多数人认为,培训LLM是关于模型架构.不是.Llama 3使用了15.6万亿代币.GPT-3使用了300亿代币.DeepSeek-V2使用了8.1万亿代币.三者的架构大致相同:堆叠的变压器块,有注意力和反层.输出质量差异主要来自数据.
+多数人认为训练大语言模型 (大语言模型,LLM) 的关键是模型架构,其实并非如此.Llama 3 使用了156亿万词元 (Token),GPT-3 使用了3000亿,DeepSeek-V2 使用了810亿.
 
-深思维的辛奇拉论文确切地说明了这一点. 对于给定的计算预算,模型参数与训练令牌的最佳比例. 奇拉表明,大多数2022年的模型都很少训练, 训练用14万亿代币 (Chinchilla-optimal) 的70B参数模型超过了训练用300亿代币 (Gopher) 的280B模型.
+深思的基拉论文对此提供了精确的描述.给定计算预算,模型参数与训练词元数之间存在最优比例.基拉表明,2022年大多数模型的训练严重不足:相比它们所看到的数据量,参数太多.在14亿词元上训练的70B参数模型,符合基拉最优配置,超过了训练的280B模型,在3000亿词元上训练的Gopher.
 
-您的数据管道决定您的模型是否学习语言或学习噪音.
+数据流水线决定模型学到的是语言还是噪音.
 
-## 概念
+## 概念:概念
 
-### 数据来源于哪里
+### 数据来自哪里(数据来自哪里)
 
-每个大型语言模型都基于各种来源进行训练.
+所有大语言模型都使用混合来源的数据训练. 大多数实验室严格遵守具体配比,但已知的信息足以让我们了解这些类别.
 
-| Source | Size | Quality | Used By |
+| 来源 | 规模 | 质量 | 使用模型 |
 |--------|------|---------|---------|
-| Common Crawl | ~250 TB raw | Low (needs heavy filtering) | GPT-3, Llama, most open models |
-| Wikipedia | ~20 GB | High | Every major LLM |
-| GitHub code | ~1 TB+ | Medium (lots of duplicates, dead code) | StarCoder, CodeLlama, DeepSeek-Coder |
-| Books (BookCorpus, Pile) | ~100 GB | High | GPT-2, GPT-3, early models |
-| Academic papers (arXiv, S2ORC) | ~100 GB | High for STEM | Llama, Galactica |
-| StackOverflow, Reddit | ~100 GB | Medium | Llama, Falcon |
-| Curated web (C4, RefinedWeb) | ~5 TB | Medium-High (pre-filtered) | T5, Falcon |
+| Common Crawl | 原始数据 ~250 TB | 低，需要大量过滤 | GPT-3、Llama、多数开放模型 |
+| Wikipedia | ~20 GB | 高 | 所有主流大语言模型 |
+| GitHub 代码 | ~1 TB+ | 中，重复和无用代码很多 | StarCoder, CodeLlama, DeepSeek-Coder |
+| 图书（BookCorpus、Pile） | ~100 GB | 高 | GPT-2、GPT-3、早期模型 |
+| 学术论文（arXiv、S2ORC） | ~100 GB | 科学、技术、工程、数学（Science, Technology, Engineering, Mathematics，STEM）领域质量高 | Llama, Galactica |
+| StackOverflow、Reddit | ~100 GB | 中 | Llama, Falcon |
+| 精选网页（C4、RefinedWeb） | ~5 TB | 中高，已预过滤 | T5, Falcon |
 
-拉马3公布了其数据组合:大约50%的网页数据,25%的代码,13%的书籍和学术论文,8%的数学数据,4%的多语言网页数据.总共来自超过5TB原始文本的15.6万亿代币.
+拉马3 披露的数据配额约为:50% 网页数据,25% 代码,13% 书籍和学术论文,8% 数学数据,4% 多语言网页数据――总计15.6亿万万词元,来源原文本超过5TB――
 
-比例与总规模一样重要.太多的网络数据,模型变成了Reddit.太少代码,它无法编程.太少数学,它无法推理.
+比如和总量也很重要. 网页数据太多,模型就只会复述Reddit;代码太少,就不会编程;数学太少,推理过程.
 
-### 数据清理
+### 数据清洗(数据清洗)
 
-常见的爬垃圾包含:
+原始网页数据很脏.
 
-- HTML标签和JavaScript
-- 炉板头,脚,导航菜单
-- 复制页面 (准确和接近复制)
-- 机器生成的垃圾邮件
-- 个人身份信息 (PII)
-- 低质量的文本 (关键词列表,SEO垃圾邮件)
-- 编码为文本的非文本内容
+- 标签和JavaScript
+- 模板化页面眉 页脚 导航菜单
+- 重复页面,包括完全重复和近似重复
+- 机器生成的垃圾内容
+- 个人可识别信息 (个人可识别信息,PII)
+- 低质量文本,如关键词列表、搜索引擎优化(搜索引擎优化,SEO) 垃圾内容
+- 被编码成文本的非文本内容
 
-清理不是可选的.这是生成一致段落的模型和输出与产品列表混合的HTML标签之间的区别.
+清洗不是选项. 它决定模型是连贯段落,还是杂货列表的HTML标签.
 
 ```mermaid
 graph TD
-    A[Raw Text] --> B[HTML Strip]
-    B --> C[Language Detection]
-    C --> D[Quality Filter]
-    D --> E[Deduplication]
-    E --> F[PII Removal]
-    F --> G[Clean Text]
+    A[原始文本] --> B[去除 HTML]
+    B --> C[语言检测]
+    C --> D[质量过滤]
+    D --> E[去重]
+    E --> F[移除 PII]
+    F --> G[干净文本]
 
     style A fill:#1a1a2e,stroke:#e94560,color:#fff
     style B fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -78,32 +78,32 @@ graph TD
     style G fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-每一步都消除了一类噪音:
+每一步消除一类噪音:
 
-**HTML stripping:**删除所有标记,只保留可见的文本内容.`trafilatura`或`readability`提取文章内容,同时丢弃导航,广告和板.
+**去除 HTML：**删除所有标记,只保留可见文本.`trafilatura`或`readability`其他内容: 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章, 文章
 
-**Language detection:**使用快Text的语言识别模型 (lid.176.bin) 来分类每个文档. 过到您的目标语言.一个以0.8以下的信心分类为英语的文档可能不是清洁的英语.
+**语言检测（Language detection）：**使用快文本的语言识别模型.176.bin 对每一个文档分类,只保留目标语言.
 
-**Quality filtering:**这就是有趣的地方. 精炼Web (猎背后的数据集) 使用基于困难的过器:训练维基百科中的一个小语言模型,然后分分每份文档. 很高的困难意味着文档与维基百科不同 - 可能是垃圾邮件,关键词列表或机器生成的内容.
+**质量过滤（Quality filtering）：**有意思的部分来了. 果使用的精细网页数据集采用基于困惑的器: 在维基百科上训练小型语言模型,再给每份文档打分.
 
-**Deduplication:**简单的清洁步骤.普通爬行包含大量的复制页面 - - 法律豁免, Cookie通知,服务条款.
+**去重（Deduplication）：**这是最大影响的单个清理步骤. 常见爬行有大量重复页面,例如法律免责声明,Cookie提示和服务条款.
 
-**PII removal:**基于Regex的检测,用于结构化 PII,NER模型,用于名字的背景.
+**移除个人可识别信息（PII）：**包括姓名、电子邮箱、电话号码、社会保障号码――对结构化 PII 使用正则表达式检测,对上下文中的姓名使用命名实体识别(Name Entity Recognition,NER) 模型――
 
-### 除使用 MinHash
+### 使用MinHash 去重(与MinHash进行重复)
 
-精确的排版很容易:哈希每个文件,删除重复.但近重复是真正的问题.两个副本的相同新闻文章,周围有略有不同的广告是近重复.内容是95%相同的,但它们的字节对字节不同.
+精确去重复很简单:对每份文档计算哈希,删除重复项――但真正棘手的是近似重复――同一新闻文章的两个副本,周围广告略有不同,就属于近似重复――内容 95%相同,但字节不一致――
 
-微软+本地敏感密码 (LSH) 能有效地解决这一问题.
+最小哈希(MinHash)加局部敏感哈希(本地敏感哈希,LSH) 可以高效解决这个问题――
 
 ```mermaid
 graph LR
-    A[Document] --> B[Shingling]
-    B --> C[MinHash Signature]
-    C --> D[LSH Buckets]
-    D --> E[Candidate Pairs]
-    E --> F[Jaccard Similarity]
-    F --> G[Deduplicated Set]
+    A[文档] --> B[切片]
+    B --> C[MinHash 签名]
+    C --> D[LSH 分桶]
+    D --> E[候选对]
+    E --> F[雅卡尔相似度]
+    F --> G[去重后的集合]
 
     style A fill:#1a1a2e,stroke:#e94560,color:#fff
     style B fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -114,36 +114,36 @@ graph LR
     style G fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-他们的想法:
+想象如下:
 
-1. **Shingling:**转换每份文件成 n 克的集合 (例如, 5 克的词或字符). "快棕狐"与 3 字的带成为 {"快棕狐"",快棕狐"}.
+1. **切片（Shingling）：**把每份文档转换为 n 元组(n-gram) 集合,例如单词或字符的 5 元组──"快棕狐" 采用 3 词切片时变成 {"快棕",快棕狐"}──
 
-2. **MinHash:**对于每个文件的纹集合,计算k哈希值.每个哈希值是在不同哈希函数下所有纹中最小的哈希值. 这会产生一个固定尺寸的"签名",它接近任何两个文件之间的Jaccard相似性.
+2. **最小哈希（MinHash）：**对于每份文档的切片集合计算 k 个哈希值. 每个值是某种不同哈希函数下所有切片的最小哈希.
 
-3. **LSH:**根据他们MinHash签名的带,将文件组成桶.同一桶中的文件是候选人近重复. 这避免了每对的比较 - - 你只比较候选人.
+3. **局部敏感哈希（LSH）：**根据MinHash 签名分带(Band) 将文档分桶──同桶文档是候选近似重复项──这样无需比较所有文档对,只比较候选项──
 
-4. **Verify:**对于每个候选对,计算出精确的Jaccard相似性. 如果相似性超过门值 (通常是0.8),则删除一本.
+4. **验证：**对于每一个候选人,除了一个副本,除了一个副本.
 
-拉马团队报告说,通过排版删除了约38%的网络数据.这并不小数.超过三分之一的通用爬虫是重复或接近重复的内容.
+通过去重复删除约38%的网页数据.
 
-### 序列包装
+### 序列打包(序列包装)
 
-您的模型预计的输入序列是固定的长度.您的文件是变长度.有些是50个代币.有些是50,000个代币.
+模型要求定长输入序列,但文档长度不同.
 
-简单的方法:将每个文件填充到最大的序列长度. 这就会浪费大量的计算,
+简单的做法是把每个文档填写到最大序列长度,但这会在无助学习的填写词元上浪费大量的计算.
 
-较好的方法:将多份文件捆绑在一个单一的序列中,由序列结束代币分开. 2048代币的序列可能包含三个短文档,它们之间有 [EOS]代币.
+更好的做法是把多份文档包装成一个序列,用序列结束词元分隔.例如,一个2048 词元序列可能包含三份短文档,中间使用 [EOS] 词元连接.
 
 ```mermaid
 graph TD
-    subgraph Naive Packing
-        A1["Doc A (200 tokens)"] --> P1["[PAD] x 1848"]
-        A2["Doc B (500 tokens)"] --> P2["[PAD] x 1548"]
-        A3["Doc C (100 tokens)"] --> P3["[PAD] x 1948"]
+    subgraph Naive["简单打包"]
+        A1["文档 A (200 个词元)"] --> P1["[PAD] x 1848"]
+        A2["文档 B (500 个词元)"] --> P2["[PAD] x 1548"]
+        A3["文档 C (100 个词元)"] --> P3["[PAD] x 1948"]
     end
 
-    subgraph Efficient Packing
-        B1["Doc A (200) | Doc B (500) | Doc C (100) | Doc D (400) | Doc E (848)"]
+    subgraph Efficient["高效打包"]
+        B1["文档 A (200) | 文档 B (500) | 文档 C (100) | 文档 D (400) | 文档 E (848)"]
     end
 
     style A1 fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -155,39 +155,41 @@ graph TD
     style B1 fill:#1a1a2e,stroke:#16c784,color:#fff
 ```
 
-注意力面具必须正确设置.文件 A 的代币不应在同一包装序列内与文件 B 的代币相处.这需要一个区块斜角的注意力面具.
+注意力掩码必须正确设置. 在同一打包序列中,文档 A 的词元不应关订档 B 的词元,这需要分块对角的注意力掩码.
 
-长文档在序列边界被缩小或分成块. 分断点是重要的:分断句子中部迫使模型看到不完整的想法.有些管道将分断与段落或句子边界进行排列,如果可能的话.
+长文档会被切断,或者在序列边界切块.切分位置很重要:在句子中间切开,会迫使模型看到不完整的意思.
 
-### 奇拉尺度定律
+### 基拉缩放定律 (基拉尺度定律)
 
-对于固定计算预算C (以FLOP计量),最佳模型大小N和数据集大小D是:
+对于固定计算预算$C$浮点运算次数 (浮点运算次数) 测量,最优模型规模$N$和数据集规模$D$满足:
 
+```math
+\begin{aligned}
+N_{\text{opt}} &\sim C^{0.5} \\
+D_{\text{opt}} &\sim C^{0.5}
+\end{aligned}
 ```
-N_opt ~ C^0.5
-D_opt ~ C^0.5
-```
 
-实际上,这意味着你应该大约同样扩展模型大小和数据集大小.一个具有10倍以上参数的模型需要大约10倍更多的训练令牌才能达到相同的损失.
+实际意义是,模型规模与数据集规模应大致同比例扩展――参数增加了10倍的模型,需要约10倍的训练词元才能达到相同的损失 ().
 
-| Model | Parameters | Training Tokens | Chinchilla-Optimal? |
+| 模型 | 参数量 | 训练词元数 | 是否符合 Chinchilla 最优配置？ |
 |-------|-----------|----------------|-------------------|
-| GPT-3 | 175B | 300B | No (undertrained 3-4x) |
-| Chinchilla | 70B | 1.4T | Yes (by design) |
-| Llama 2 | 70B | 2T | Overtrained (intentionally) |
-| Llama 3 | 70B | 15T | Heavily overtrained |
+| GPT-3 | 175B | 300B | 否，训练量不足 3-4 倍 |
+| Chinchilla | 70B | 1.4T | 是，按此设计 |
+| Llama 2 | 70B | 2T | 有意超额训练 |
+| Llama 3 | 70B | 15T | 大幅超额训练 |
 
-拉马3故意违反了辛奇拉法.Meta发现,在更多数据上进行过度训练 - - 远远超出计算-最佳比率 - - - 产生了更好的推理模型.额外的训练成本是一次支付的,但较小的模型更便宜永远服务.这有时被称为"推理-最佳"规模化方法,并成为2024年以来的行业标准.
+拉马3 有意不遵循奇拉定律. 测试发现,在更多数据上超额训练,远超计算最优比例,可以得到更适合推理的模型. 超额训练成本只支付一次,而小模型后的服务成本始终更低.
 
 ```figure
 l5-data-pipeline
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 第一个步骤:清洁文字
+### 步骤 1:文本清洗(步骤 1: 文字清洗)
 
-删除非文本内容,将公共领域文本 (Gutenberg项目) 作为我们的小体.
+除了HTML,规范空白,除了文本内容.
 
 ```python
 import re
@@ -213,11 +215,11 @@ def quality_filter(text, min_words=50, max_ratio_caps=0.3, max_ratio_special=0.1
     return True
 ```
 
-质量过器捕获SEO垃圾邮件 (ALL CAPS),机器生成的噪音 (特殊字符比例高),以及页 (太短).仅仅这些三个检查可以从网页爬行中清除惊人的垃圾量.
+质量过器会捕获SEO垃圾内容 (全大写) 机器生成噪音 (特殊字符比例高) 和过短的存储页面――仅仅是这三个检查,就能从网页抓取结果中消除大量的垃圾――
 
-### 步骤2: 微量化
+### 步骤 2: 微量解值 去重重(步骤 2: 微量解值)
 
-没有需要外部图书馆,只是`hashlib`现在,我们要去.
+从零实现MinHash,无需外部库,只使用`hashlib`,我知道.
 
 ```python
 import hashlib
@@ -284,11 +286,11 @@ def deduplicate(documents, threshold=0.8, num_hashes=128, bands=16):
     return [doc for idx, doc in enumerate(documents) if idx not in removed], len(removed)
 ```
 
-其他`num_hashes=128`其他`bands=16`更多的哈希提供更准确的相似性估计.更多的频段以更大的假正值来增加回忆 (捕获更多重复).这些值对典型的网页文本工作很好.
+`num_hashes=128`和 `bands=16`控制精确率和召回率 (精确召回率) 的权衡──哈希越多,相似度估计越准;分带越多,召回率越高,能找到更多重复项,但误报也更多──
 
-### 步骤3:标记并将序列包装
+### 步骤 3:分词与序列打包(步骤 3:标记和包序列)
 
-清洁的,复制的文本,将其标记成标记,然后将其包装成固定长度的序列,
+对于清洗,重复后文本分词,再打包训练所需的定长序列.
 
 ```python
 def tokenize_corpus(documents, tokenizer):
@@ -314,9 +316,9 @@ def pack_sequences(token_ids, seq_length, pad_id=0):
     return sequences, attention_masks
 ```
 
-### 步骤4:培训数据载体
+### 步骤4:训练数据加载器(步骤4:训练数据载体)
 
-随机组装序列的结果. 这就是训练循环所消耗的.
+产出随机化打包序列批次,供训练循环消费――
 
 ```python
 import random
@@ -342,9 +344,9 @@ class PreTrainingDataLoader:
             yield batch_seqs, batch_masks
 ```
 
-### 步骤5:数据集统计
+### 步骤 5:数据集统计
 
-计算重要数字:总代币,独特代币,压缩比,文件长度分布.
+计算关键数字:词元总数、不同词元数、压缩比、文档长度分布――
 
 ```python
 from collections import Counter
@@ -384,15 +386,15 @@ def compute_statistics(documents, token_ids, sequences, tokenizer_vocab_size):
     return stats
 ```
 
-压缩比率告诉你代币器在这个体积上是多么高效.英语文本通常压缩到每代币约3-4个字符.如果你看到每代币1.5个字符,你的代币器会被分化过于激进.如果你看到8+,它已经学会了非常特定的域的合并.
+压缩比较 (压缩比率)说明分词器在该语料上的效率――英文通常缩写为每词元约3-4字符――如果只有1.5字符,说明分词器拆过细;如果达到8以上,说明学到了高度领域化的合并――
 
-序列利用告诉你你的包装序列中的多少是真实数据与填充.90%以下意味着你的包装是不高效的 - - 你正在浪费计算在填充代币.
+序列利用率 (序列利用率) 表示打包序列中真实数据与填充的占比.
 
-## 用它
+## 实际应用 (使用它)
 
-### 与"抱抱脸"数据集进行比较
+### 与 HuggingFace数据集比较(与 HuggingFace数据集比较)
 
-通过 HuggingFace 的数据库中加载相同的数据库,并比较管道速度.
+通过 HuggingFace的数据集 库加载同语料,比较流水线速度──
 
 ```python
 from datasets import load_dataset
@@ -414,38 +416,38 @@ total_tokens = sum(len(t) for t in tokenized["input_ids"])
 print(f"HuggingFace: {total_tokens:,} tokens in {hf_time:.2f}s ({total_tokens/hf_time:,.0f} tokens/sec)")
 ```
 
-脸管道使用罩下的Rust代币,并行处理在4个核心.你的纯 Python 管道将会10-50倍慢.这差距是为什么生产团队使用编译代币.算法是一样的.实现语言是差异.
+脸流水线底层使用碎分词器,并在4个核心上并行处理――纯字thon流水线会慢10-50倍――这就是生产团队使用编译型分词器的原因:算法相同,区别是实现语言――
 
-## 运送它
+## 交付成果(发送它)
 
-本课程提供了验证和调试LLM培训管道数据质量的提示.`outputs/prompt-data-quality-checker.md`现在,我们要去.
+本课产出了一个用于验证和调试大语言模型训练流水线数据质量提示词(Prompt),见`outputs/prompt-data-quality-checker.md`,我知道.
 
-## 运动
+## 练习(练习)
 
-1. **Easy:**通过简单的学 (字符集分析) 添加语言检测到清洁管道. 仅仅将英语文档过,并测量取消的文档数量.
-2. **Medium:**通过使用 SHA-256 哈希和 MinHash 接近排版一起实现精确排版. 通过每个方法在网页剪辑的体积上捕获的排版数量进行比较.
-3. **Hard:**建立一个基于杂性的质量过器. 在维基百科文本上训练一个小的大图语言模型,根据杂性评分每个文档,然后删除下面的20%.在训练过数据和未过数据时,比较模型输出质量.
+1. **简单：**用字符集分析这种简单启动式方法,为清洗流水线加入语言检测――只保留英文文档,统计删除多少文档――
+2. **中等：**除了MinHash近似去重外,再使用SHA-256 哈希实现精确去重.
+3. **困难：**构建基于困惑的质量过器──在维基百科文本上训练小型二元语言模型 (Bigram 语言模型),根据困惑分为各文档打分,删除质量最差的20%──比较使用过与未过数据训练时的模型输出质量──
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Common Crawl | "The internet" | A non-profit that crawls the web monthly -- ~250TB raw, the starting point for most LLM training data |
-| MinHash | "Some hashing trick" | A technique to estimate Jaccard similarity between sets using fixed-size signatures -- enables near-duplicate detection at scale |
-| LSH | "Locality-Sensitive Hashing" | A method to group similar items into the same bucket -- reduces pairwise comparisons from O(n^2) to near-linear |
-| Sequence packing | "Concatenating documents" | Fitting multiple documents into fixed-length sequences with proper attention masks -- eliminates padding waste |
-| Chinchilla scaling | "Train on more data" | For a fixed compute budget, optimal performance requires scaling model size and training tokens roughly equally |
-| Fertility | "Tokens per word" | Average number of tokens per word -- 1.3 for English in GPT-4, higher for non-Latin scripts |
-| Data mixing | "Choosing training data" | The ratio of code vs text vs math vs multilingual data -- no formula, requires experimentation |
-| Perplexity filter | "Quality scoring" | Use a small language model to score documents -- high perplexity means the text is unlike clean reference data |
-| Deduplication | "Removing copies" | Eliminating exact and near-duplicate documents -- typically removes 30-40% of raw web data |
-| Attention mask | "Which tokens to look at" | A binary mask that prevents attention across document boundaries in packed sequences |
+| Common Crawl | “互联网” | 每月抓取网页的非营利组织，原始数据约 250TB，是多数大语言模型训练数据的起点 |
+| 最小哈希（MinHash） | “某种哈希技巧” | 用定长签名估计集合间雅卡尔相似度的技术，支持大规模近似重复检测 |
+| 局部敏感哈希（Locality-Sensitive Hashing，LSH） | “局部敏感哈希” | 将相似项放进同一桶的方法，把两两比较从 $O(n^2)$ 降到近线性 |
+| 序列打包（Sequence packing） | “拼接文档” | 将多份文档装入定长序列并正确设置注意力掩码，消除填充浪费 |
+| Chinchilla 缩放（Chinchilla scaling） | “用更多数据训练” | 固定计算预算下，最优性能要求模型规模和训练词元数大致同比例扩展 |
+| 词元繁殖率（Fertility） | “每词词元数” | 每个词的平均词元数，GPT-4 的英文为 1.3，非拉丁文字更高 |
+| 数据混合（Data mixing） | “选择训练数据” | 代码、文本、数学、多语言数据之间的比例，没有公式，需实验确定 |
+| 困惑度过滤器（Perplexity filter） | “质量打分” | 用小型语言模型给文档打分，高困惑度表示文本不像干净的参考数据 |
+| 去重（Deduplication） | “删除副本” | 消除完全重复和近似重复文档，通常删除原始网页数据的 30-40% |
+| 注意力掩码（Attention mask） | “关注哪些词元” | 防止打包序列跨文档边界计算注意力的二值掩码 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Hoffmann et al., 2022 -- Training Compute-Optimal Large Language Models (Chinchilla)](https://arxiv.org/abs/2203.15556)改变了我们对数据规模的看法.
-- [Penedo et al., 2023 -- The RefinedWeb Dataset for Falcon LLM](https://arxiv.org/abs/2306.01116)--如何过普通爬虫到高质量
-- [Touvron et al., 2023 -- Llama 2: Open Foundation and Fine-Tuned Chat Models](https://arxiv.org/abs/2307.09288)-- 关于Llama 2的数据管道详情
-- [Lee et al., 2022 -- Deduplicating Training Data Makes Language Models Better](https://arxiv.org/abs/2107.06499)-- 为什么减倍比你想象的更重要
-- [Broder, 1997 -- On the Resemblance and Containment of Documents](https://ieeexplore.ieee.org/document/666900)-- 简单的MINHASH纸
-- [Meta, 2024 -- Llama 3 Technical Report](https://arxiv.org/abs/2407.21783)-- 15.6T代币,数据混合比率,过管道
+- [Hoffmann 等，2022：《训练计算最优的大语言模型》（Chinchilla）](https://arxiv.org/abs/2203.15556)-- 改变我们对数据规模的认识论文
+- [Penedo 等，2023：《面向 Falcon 大语言模型的 RefinedWeb 数据集》](https://arxiv.org/abs/2306.01116)-- 如何将普通爬虫 过成高质量数据
+- [Touvron 等，2023：《Llama 2：开放基础模型与微调聊天模型》](https://arxiv.org/abs/2307.09288)-- 拉马2 数据流水线细节
+- [Lee 等，2022：《训练数据去重让语言模型更好》](https://arxiv.org/abs/2107.06499)- - 为什么重量比你想象的更重要
+- [Broder，1997：《论文档的相似性与包含关系》](https://ieeexplore.ieee.org/document/666900)--最初的MinHash论文
+- [Meta，2024：《Llama 3 技术报告》](https://arxiv.org/abs/2407.21783)信息流量

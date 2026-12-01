@@ -1,36 +1,36 @@
-# 深度搜索V3架构通行
+# 探V3 架构详解(探V3 建筑通行)
 
-> 阶段10 · 第14课每一个开放模型都会转动的六个建筑. 探V3 (12月2024年,共671B参数,37B活跃) 将所有六个变动增加了四个:多头潜伏注意力,辅助无损负载平衡,多 टोकन预测和双管训练. 这一课程将DeepSeek-V3的架构从上到下,并从发布的配置中取出每个参数数数. 截至最后,你就可以解释为什么671B/37B比率是合适的投注,
+> 阶段 10 第14 课介绍了每个开放模型都会调整的六项架构设计――DeepSeek-V3 月,总参数 671B、激活参数 37B) 调整了全部六项,再增加四项:多头潜在注意力(多头潜伏注意力,MLA) 无助损负载平衡(辅助-免损负载平衡) 多词元预测(多 टोकन预测,MTP) 以及双管训练――本课上阅读深度Seek-V3 架构,从公开推广导向各种参数量学后,你能解释为什么选择671B/37B 比如,以及在前沿 MLA组合的模拟中,使用了独家的优点.
 
 **Type:** Learn
-**Languages:** Python (stdlib, parameter calculator)
-**Prerequisites:** Phase 10 · 14 (open-model walkthroughs), Phase 10 · 17 (NSA), Phase 10 · 18 (MTP), Phase 10 · 19 (DualPipe)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib, parameter calculator), Rust
+**Prerequisites:** 阶段 10 · 14（开放模型详解）、阶段 10 · 17（NSA）、阶段 10 · 18（MTP）、阶段 10 · 19（DualPipe）
+**Time:** 约 75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 阅读DeepSeek-V3配置的顶部到底,并用六个GPT-2按和四个DeepSeek特定的添加来解释每个字段.
-- 导出总参数数 (671B),活参数数 (37B) 和每个参数的贡献组件.
-- 在128k文本中计算MLA的KV缓存足迹,并与GQA的相同活性参数密集型模型进行比较.
-- 说明DeepSeek特定的四项创新 (MLA,MTP,辅助无损路由,DualPipe) 以及每个目标的建筑/培训堆的一部分名称.
+- 自上下阅读DeepSeek-V3配置,使用GPT-2的六项架构调整及DeepSeek特有的四项新增设计解释各段子──
+- 推导总参数量 ((671B) 、激活参数量 ((37B)及各组成部分的贡献──
+- 计算 MLA 在 128k 上下文 下的键值缓存(Key-Value Cache,KV Cache) 占用,与相同的激活参数规模、采用分组查询注意力(Gouped-Query Attention,GQA) 的密模型比较──
+- 陈述四项深度搜索特有创新 (MLA、MTP、无辅助损失路由、双管),指出各自针对的结构或训练的哪一部分.
 
-## 问题
+## 问题问题问题
 
-果V3是第一个开放的边界模型,其架构与拉马家族有意义地不同. 拉马3405B是"GPT-2有六个旋转. "深度搜索V3是GPT-2有六个旋转加上四个. 阅读Llama 3配置是阅读DeepSeek配置的热点,但深层结构,注意力区块的形状,路由逻辑,训练时间目标,
+拉马3405B是调整了六项设计的GPT-2,拉马3调整了这六项,再加上四项.阅读拉马3配置可读拉马3配置热身,但注意力块形状、路由逻辑、训练目标等深层结构差异很大,可以单独解读.
 
-学习的回报:DeepSeek-V3的开放权重版本改变了"边界能力"在开放模型中意味着什么. 架构是许多2026年培训运行所复制的蓝图.理解它是任何涉及边界LLM培训或推断的角色的桌子.
+学习它的收益是:DeepSeek-V3 开放权重后,改变了开放模型中前沿能力的含义.
 
-## 概念
+## 概念:概念
 
-### 变化不变的核心,再次
+### 再看不变的核心 (再一次)
 
-果版V3仍然是自动降级的.它仍然堆叠解码区块.每个区块仍然有注意力加上MLP加上两个RMSNorms.它仍然使用SwiGLU在MLP中.它仍然使用RoPE.预规.重量绑定嵌入式.与每个Llama或Mistral相同的基线.
+深度搜索V3 仍是自归归的(Autoregressive) 模型,仍堆叠解码器块(Decoder 块) ⋅每块仍然包含注意力、多层感知机(多层感知机,MLP) 和两次均方归归的(根源中方正常化,RMSNorm),MLP 仍然使用SwiGLU,仍采用旋转位置嵌入(旋转位置嵌入,RoPE)、前置归的(Pre-Norm) 和权重绑定嵌入(重量绑定嵌入) ――这些基础与Llama、Mistral 相同.
 
-### 转变:MLA而不是GQA
+### 变化:以 MLA 替代 GQA(转变: MLA 而不是 GQA)
 
-从10 · 14阶段开始,你知道GQA通过将K和V分为Q头群的KV缓存缩小了.多头隐形注意力 (MLA) 进一步了:K和V被压缩成共享的低级隐形表示 (the `kv_lora_rank`存储器只存储隐藏的,通常每层每代币512个浮动,而不是8 x 128 = 1024个浮动.
+阶段 10 · 14 已说明,GQA 让多组 Q 头共享 K 和 V,从而缩小 KV 缓存――MLA 更进一步:将 K 和 V 压缩为共享低级潜在表示(低级潜伏代表),维度由`kv_lora_rank`指定,再按头即时解压;;KV 缓存只保存潜在表示,每层每词元通常为512个浮点数,而不是8 x 128 =1024个.
 
-在128k背景下, DeepSeek-V3与MLA (一个共享的隐藏`c^{KV}`通过可吸收到后续的子中的上升投影,K和V都来自此隐藏的:
+在 128k 上下文下,DeepSeek-V3 使用MLA:每层每词元一个共享潜在表示 `c^{KV}`通过投影从中导出;这些投影可以吸收到后续矩阵乘法中:
 
 ```
 kv_cache = num_layers * kv_lora_rank * max_seq_len * bytes_per_element
@@ -38,158 +38,158 @@ kv_cache = num_layers * kv_lora_rank * max_seq_len * bytes_per_element
          = 7.6 GB
 ```
 
-假设GQA基线 (Llama 3 70B形状,8KV头,头128) 将支付:
+假设采用GQA基线(Llama 3 70B 的形状,8 个KV 头、头维度 128),其成本为:
 
 ```
 kv_cache = 2 * 61 * 8 * 128 * 131072 * 2
          = 30.5 GB
 ```
 
-在128k文本上,MLA比Llama-3-70B类型的GQA缓存小4倍.
+在 128k 上下文下,MLA 缓存大小是 Llama-3-70B 式 GQA 的四分之一.
 
-折扣:MLA每一个注意力计算 (每一个人) 增加一个减压步骤.额外的计算与节省的带宽相比较小.长文本推断的净胜利.
+代价是MLA 每次注意力计算,每次都多一步解压.
 
-### 路由:无损辅助负载平衡
+### 路由:无辅助损失负载均衡
 
-导路器决定哪些顶级专家处理每个代币.一个天真的路由器集中太多的工作在少数专家上,让其他人置.标准解决方案:添加辅助损失术语,惩罚负载不平衡.这有效,但略有降低了主任务性能.
+简单路由器将多余工作集中在少数专家,让其他专家空──标准修复是增加惩罚负载不平衡的辅助损失项──辅助损失──这是有效的,但会略微降低主任务表现──
 
-通过简单的规则,将每个专家的偏见条款添加到路由器的记录中,`e`度下降`bias_e`训练保持干净,专家负载保持平衡.
+引入无助损失方案:在路由器的未归化分数 (在路由器的未归化分数) 登录中加入各专家偏置项 (在路由器的未归化分数) 加入各专家偏置项 (在路由器的未归化分数) 加入各专家偏置项 (在路由器的未归化分数) 加入各专家偏置项 (在路由器的未归化分数) 加入各专家偏置项 (在路由器的未归化分数) 加入各专家偏置项 (在路由器的未归化分数) 加入各专家偏置项 (在路由器的未归化分数) 调整中加入各专家偏置项 (在路由器的未归化分数) 调整中进行培训时按简单规则调整`e`过载则降低`bias_e`没有额外损失,训练目标保持简洁,专家负载保持平衡.
 
-影响主要损失:没有可测量. 对MoE架构的影响:清洁,没有辅助损失超参数调节.
+对于MoE 结构的影响:更简洁,无需调节辅助损失超参数 (超参数) 超参数) 
 
-### 密集训练+免费训练
+### 更多的训练与免费草稿
 
-从10 · 18阶段,你知道DeepSeek-V3添加了D=1 MTP模块,预测代币前面的两个位置.在推断时,训练模块被重定为一个投机式解码草案,接受80%以上.在训练时,每个隐藏状态都在D+1 = 2目标上监督,提供更密集的信号.
+阶段 10 · 18 已说明,深度搜索V3 增加 D=1个 MTP 模块,预测后方两个位置的词元――推理时,训练好的模块改作推测解码(推测解码) 草稿网络,接受率超过80%;训练时,每个隐藏状态获得 D+1 = 2 个监督目标,信号更密集──
 
-参数:671B主机上14B. 总费:2.1%.
+参数:671B 主模型以外增加14B,开销为2.1%──
 
 ### 训练:双管
 
-从10期 19期你知道DualPipe是一个双向管道,它覆盖前后的块,与跨节点通讯.在DeepSeek-V3的2,048-H800尺度上,它恢复了1F1B将失去的约245kGPU小时.
+阶段 10 · 19 已说明,双管是双向流水线,将前向和反向工作块与跨节点全互连通信 (全通讯) 重叠――在DeepSeek-V3的 2,048块H800 尺寸下,它收回了约245k GPU 小时,否则这些时间将被 1F1B的流水线气泡消耗――
 
-### 配置,个别的领域
+### 逐字段阅读配置(配置,字段按字段)
 
-这里是 DeepSeek-V3 配置 (简单):
+下面是简化的DeepSeek-V3配置:
 
 ```
 hidden_size: 7168
-intermediate_size: 18432   (dense MLP hidden size, used on first few layers)
-moe_intermediate_size: 2048 (expert MLP hidden size)
+intermediate_size: 18432   （稠密 MLP 隐藏维度，用于前几层）
+moe_intermediate_size: 2048 （专家 MLP 隐藏维度）
 num_hidden_layers: 61
-first_k_dense_layers: 3    (first 3 layers use dense MLP)
+first_k_dense_layers: 3    （前 3 层使用稠密 MLP）
 num_attention_heads: 128
-num_key_value_heads: 128   (formally equal to num_heads under MLA, but
-                           the real compression is in kv_lora_rank)
-kv_lora_rank: 512          (MLA latent dimension)
-num_experts: 256            (MoE expert count per block)
-num_experts_per_tok: 8      (top-8 routing)
-shared_experts: 1           (always-on shared expert per block)
+num_key_value_heads: 128   （MLA 下形式上等于 num_heads，但
+                           真正的压缩由 kv_lora_rank 决定）
+kv_lora_rank: 512          （MLA 潜在维度）
+num_experts: 256            （每块 MoE 专家数）
+num_experts_per_tok: 8      （前 8 路由）
+shared_experts: 1           （每块始终启用的共享专家）
 max_position_embeddings: 163840
 rope_theta: 10000.0
 vocab_size: 129280
-mtp_module: 1               (1 MTP module at depth 1)
+mtp_module: 1               （深度 1 的一个 MTP 模块）
 ```
 
-分析一下:
+逐项解析:
 
-- `hidden_size=7168`嵌入式尺寸
-- `num_hidden_layers=61`积的总深度
-- `first_k_dense_layers=3`其他58个使用 MoE.
-- `num_attention_heads=128`查询标题: 128个.
-- `kv_lora_rank=512`:K和V被压缩到这种隐形尺寸,并被解压缩为每头.
-- `num_experts=256, num_experts_per_tok=8`据悉,每一块中海工程部门都有256名专家,
-- `shared_experts=1`对于每一个代币,除了256个被调整的专家之外,每一个代币都有1个常见专家.
-- `moe_intermediate_size=2048`由于有256个,所以它比密集的MLP更小.
+- `hidden_size=7168`入维度.
+- `num_hidden_layers=61`总块深度.
+- `first_k_dense_layers=3`其他58块使用MoE──
+- `num_attention_heads=128`问问头,问问头.
+- `kv_lora_rank=512`压缩到这个潜在维度,再按头解压力.
+- `num_experts=256, num_experts_per_tok=8`据了解,每一个MoE块都有256个专家,路由选择前8个.
+- `shared_experts=1`另外,还有一个常用的专家处理每个词.
+- `moe_intermediate_size=2048`专家的每一个MLP 隐藏维度.
 
-### 参数会计
+### 参数核算 (参数核算)
 
-整个计算在`code/main.py`标题:
+完整计算位于`code/main.py`的主要结果如下:
 
-- 嵌入:`vocab * hidden = 129280 * 7168 = ~0.93B`现在,我们要去.
-- 首先有3个密集块:注意力与MLA (每块144M) +密集MLP (每块260M) +标准.约1.2B总量.
-- 58个MoE区块:关注MLA (~144M) +每一个256名专家 (30M) +1个共享专家 (30M) +标准.每块的总数~7.95B,包括所有专家. 58个MoE区块的总数为461B.
-- 电源:14B
+- 嵌入:`vocab * hidden = 129280 * 7168 = ~0.93B`,我知道.
+- 前 3 个密块:MLA 注意力 计算器的简化统计中每块约84M) + 密 SwiGLU MLP `3 * 7168 * 18432 = ~396M`总计约1.4B──
+- 五八个 摩尔克块:MLA 注意力(约84M) + 256 个路由专家(每个 `3 * 7168 * 2048 = ~44M`)+1个共享专家(约44M)+路由器 + 归一化──包含全部专家时每块约11.4B,58块共约661B──
+- 密替代模块:公开模块为14B,计算器使用约0.8B的密替代模块.
 
-大总数:核心架构的476B+14BMTP+明确地发布的671B号码为额外的结构参数 (偏见数,专家特定组件,共享专家规模等).我们在计算器中复制的数字在发布的3-5%内.
+总计:计算器获取主模型约664B,公开主模型为671B──Hugging Face 检查点为685B,因为它在671B之上计入了14B MTP模块──余下约1%的差距来自简化处理:计算器略去了MLA中的解 RoPE 维度、未绑定输出头以及少量小张量──
 
-按前进的活跃参数:
+每次前向的激活参数:
 
-- 注意:每层144M*61 =8.8B (所有层都燃烧).
-- 活跃的MLP:第3层密度 (3 * 260M = 780M),每层活跃的58个MoE层,有8个路由+1个共享+路由上层.每层活跃的MLP: ~260M.总数: 3 * 260M + 58 * 260M = ~15.9B.
-- 嵌入+规范:1.2B.
-- 总活性:大约26B核心+14BMTP (训练但并不总是推断运行) ≈37B.
+- 注意力:每层84M*61 = ~5.1B,所有层都执行――
+- 激活MLP:前3层为密`3 * 396M = ~1.2B`);58个MOE层每层激活8个路由专家 +1个共享专家(每层`9 * 44M = ~396M`总计约23B) ⋅总计约24B⋅
+- 嵌入+归归化:约0.9B──
+- 激活总量:计算器结果为约30B,公开值为37B――大部分差值在注意力:完整的MLA包含RoPE 维度以及更广泛的查询和关键头,比简化统计更大――MTP 模块不包括这37B――
 
-### 平均值
+### 671B / 37B 比例:
 
-密度比率为18倍 (活性参数为总量的5.5%).DeepSeek-V3是最稀有的边界MoE模型,它已经运送了开放权重.混合型8x7B在比率为13/47 (28%) 密度更高.Llama 4 Maverick在比率为17B/400B (4.25%) 相当.深度Seek的投注:在边界规模上,较低激活率的更多专家产生更好的质量每活跃-FLOP.
+稀疏比为18倍,激活参数占总参数5.5%──DeepSeek-V3是已开放权重前沿MoE模型中最稀疏的──混合8x7B比例为13/47(28%),密得多;Llama 4 Maverick的17B/400B(4.25%) 与其相近──DeepSeek的判断是:前沿单位规模下,更多专家更低的激活比例能带来更高的激活点浮运算(浮点运算,FLOP) 质量──
 
-### 探V3坐的地方
+### 探V3 的定位
 
-| Model | Total | Active | Ratio | Attention | Novel ideas |
+| 模型 | 总参数 | 激活参数 | 比例 | 注意力 | 创新设计 |
 |-------|------|-------|-------|-----------|-------------|
-| Llama 3 70B | 70B | 70B | 100% | GQA 64/8 | — |
-| Llama 4 Maverick | 400B | 17B | 4.25% | GQA | — |
-| Mixtral 8x22B | 141B | 39B | 27% | GQA | — |
-| DeepSeek V3 | 671B | 37B | 5.5% | MLA 512 | MLA + MTP + aux-free + DualPipe |
-| Qwen 2.5 72B | 72B | 72B | 100% | GQA 64/8 | YaRN extension |
+| Llama 3 70B | 70B | 70B | 100% | GQA 64/8 | 无 |
+| Llama 4 Maverick | 400B | 17B | 4.25% | GQA | 无 |
+| Mixtral 8x22B | 141B | 39B | 27% | GQA | 无 |
+| DeepSeek V3 | 671B | 37B | 5.5% | MLA 512 | MLA + MTP + 无辅助损失 + DualPipe |
+| Qwen 2.5 72B | 72B | 72B | 100% | GQA 64/8 | YaRN 扩展 |
 
-### 接下来:R1,V4
+### 后续:R1、V4
 
-根据V3背骨的推理训练,R1使用相同的架构.所改变的是训练后的配方 (可验证任务的大规模RL),而不是训练前的架构.
+根据"深度搜索-R1 (深度搜索-R1 (深度搜索-R1 (深度搜索-R1 (深度搜索-R1)) "的概念,R1使用相同的架构,变化是后训练方法,在可验证任务上进行大规模强化学习,而不是预训练架构.
 
-预计DeepSeek-V4 (如果它发货) 将保留MLA + MoE + MTP并添加DSA (DeepSeek Sparse Attention),该系统是NSA的继承者,从10 · 17阶段.
+根据"深度搜索-V4 (深度搜索-V4 (深度搜索-V4 (深度搜索-V4)) 的预期保留MLA+MoE+MTP,并增加深度搜索稀疏注意力,DSA),即阶段10 · 17 原生稀疏注意力,NSA) 的后继──沿革保持稳定:架构创新逐步累积,每个版本增加新的调整──
 
 ```figure
 moe-routing
 ```
 
-## 用它
+## 使用方法 (使用它)
 
-`code/main.py`运行它,将其输出与纸张的数字进行比较,并使用它在假设变体上 (256 专家对512 ,前8对前16 ,MLA 排名 512对1024).
+`code/main.py`运行后将输出与论文数值比较,再尝试假想变体:256与512个专家,8前16路由,512和1024的MLA 排名
 
-什么要看:
+重点观察:
 
-- 总参数数与公布的671B.
-- 活跃参数数与公布的37B.
--  MLA 与 GQA 的比较.
-- 按层次分类,看看参数预算实际上是什么.
+- 总参数与公开671B的比较
+- 激活参数与公开37B的比率
+- 预测: 预测: 预测: 预测: 预测:
+- 逐步明细,了解参数预算实际花在哪里.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-deepseek-v3-reader.md`鉴于DeepSeek家族模型 (V3,R1或任何未来的变体),它产生了组件按组件的架构读取,该模型将配置的每个领域命名,从组件按参数计算中推出,并确定该模型使用的四种DeepSeek特定创新中哪个.
+本课产出发 `outputs/skill-deepseek-v3-reader.md`△给定DeepSeek家族模型 (V3、R1或未来变体),它将逐组件解析架构,说明各配置字段,按组件推导参数,并识别模型采用四个DeepSeek特有创新中的哪些──
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`计算器的总参数估计与已发表的671B相比较,并确定 delta来自哪里.
+1. 运行`code/main.py`△将计算器估计的总参数与公开671B比较,找出差异来源――论文第二节给出完整分项――
 
-2. 修改配置,以使用MLA级别 256而不是512. 在128k文本中计算出所产生的KV缓存大小.它购买了多少个百分比的减小,每头表达性成本是多少?
+2. 将配置的MLA 排名从512 改为256,计算 128k 上下文下面的KV 缓存大小.
 
-3. 根据 DeepSeek-V3 的推测,它可以使用一个假设的 (512 专家, 8 专家) 变异.
+3. 对于 DeepSeek-V3 的256 专家,前8 路由) 与假想的512 专家,前8 路由) △总参数增长,激活参数不变.
 
-4. 阅读深度搜索-V3技术报告 (arXiv:2412.19437) 的2.1节. 解释为什么K和V解压矩阵可以"吸收"后续的子中,以推断时间效率.
+4. 阅读深度搜索V3 技术报告 ((arXiv:2412.19437) 第2.1节的MLA内容──用三句话解释为什么K、V 解压矩阵可吸收到后续矩阵乘法中,提高推理效率──
 
-5. 根据 DeepSeek-V3 的数据,FP8 训练是最重要的.
+5. 深度搜索V3的大部分操作使用8位浮点,8位浮点FP8) 训练――计算保存671B权重时,FP8相比BF16省的内存――这与14.8T词元训练预算有什么关系?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| MLA | "Multi-Head Latent Attention" | Compress K and V into a shared low-rank latent (kv_lora_rank, typically 512), decompress per head on-the-fly; KV cache stores only the latent |
-| kv_lora_rank | "MLA compression dim" | The size of the shared latent for K and V; DeepSeek-V3 uses 512 |
-| First k dense layers | "Early layers stay dense" | The first few MoE-model layers skip the MoE router and run a dense MLP for stability |
-| num_experts_per_tok | "Top-k routing" | How many routed experts fire per token; DeepSeek-V3 uses 8 |
-| Shared experts | "Always-on experts" | Experts that process every token regardless of routing; DeepSeek-V3 uses 1 |
-| Auxiliary-loss-free routing | "Bias-adjusted load balance" | Per-expert bias terms adjusted during training to keep expert load balanced without adding a loss term |
-| MTP module | "Extra prediction head" | Transformer block predicting t+2 from h^(1) and E(t+1); denser training, free speculative-decoding draft |
-| DualPipe | "Bidirectional pipeline" | Training schedule that overlaps forward/backward compute with cross-node all-to-all |
-| Active parameter ratio | "Sparsity" | active_params / total_params; DeepSeek-V3 hits 5.5% |
-| FP8 training | "8-bit training" | Training storage and many compute ops in FP8; roughly halves memory vs BF16 at a small quality cost |
+| 多头潜在注意力（Multi-Head Latent Attention，MLA） | “多头潜在注意力” | 将 K、V 压缩为共享低秩潜在表示（kv_lora_rank，通常 512），按头即时解压；KV 缓存只存潜在表示 |
+| kv_lora_rank | “MLA 压缩维度” | K、V 共享潜在表示的大小，DeepSeek-V3 使用 512 |
+| 前 k 个稠密层（First k Dense Layers） | “早期层保持稠密” | MoE 模型前几层跳过路由器，使用稠密 MLP 以保持稳定 |
+| num_experts_per_tok | “前 k 路由” | 每词元激活的路由专家数，DeepSeek-V3 使用 8 |
+| 共享专家（Shared Experts） | “始终启用的专家” | 不论路由结果都处理每个词元的专家，DeepSeek-V3 使用 1 个 |
+| 无辅助损失路由（Auxiliary-Loss-Free Routing） | “偏置调整负载均衡” | 训练时调整各专家偏置，平衡负载，无需增加损失项 |
+| MTP 模块（MTP Module） | “额外预测头” | 根据 $h^{(1)}$ 和 $E(t+1)$ 预测 $t+2$ 的 Transformer 块，提供更密集训练信号及免费草稿网络 |
+| DualPipe | “双向流水线” | 将前向/反向计算与跨节点全互连重叠的训练调度 |
+| 激活参数比例（Active Parameter Ratio） | “稀疏度” | active_params / total_params；DeepSeek-V3 为 5.5% |
+| FP8 训练（FP8 Training） | “8 位训练” | 存储及许多计算使用 FP8，相比 BF16 内存约减半，付出少量质量代价 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [DeepSeek-AI — DeepSeek-V3 Technical Report (arXiv:2412.19437)](https://arxiv.org/abs/2412.19437)完整的建筑,培训和结果文件
-- [DeepSeek-V3 model card on Hugging Face](https://huggingface.co/deepseek-ai/DeepSeek-V3)配置文件和部署说明
-- [DeepSeek-V2 paper (arXiv:2405.04434)](https://arxiv.org/abs/2405.04434)引入MLA的前任
-- [DeepSeek-R1 paper (arXiv:2501.12948)](https://arxiv.org/abs/2501.12948)V3的架构的推理训练继承者
-- [Native Sparse Attention (arXiv:2502.11089)](https://arxiv.org/abs/2502.11089)深度寻找家庭关注的未来方向
-- [DualPipe repository](https://github.com/deepseek-ai/DualPipe)培训时间表的参考
+- [DeepSeek-AI：DeepSeek-V3 技术报告（arXiv:2412.19437）](https://arxiv.org/abs/2412.19437)完整架构、训练及结果文档──
+- [Hugging Face 上的 DeepSeek-V3 模型卡（Model Card）](https://huggingface.co/deepseek-ai/DeepSeek-V3)配置文件及部署说明
+- [DeepSeek-V2 论文（arXiv:2405.04434）](https://arxiv.org/abs/2405.04434)引入了MLA的前代模型.
+- [DeepSeek-R1 论文（arXiv:2501.12948）](https://arxiv.org/abs/2501.12948)后续的训练:
+- [原生稀疏注意力（arXiv:2502.11089）](https://arxiv.org/abs/2502.11089)们要深入寻找家庭注意力的未来方向.
+- [DualPipe 仓库](https://github.com/deepseek-ai/DualPipe)培训调度参考实现.

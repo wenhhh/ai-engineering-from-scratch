@@ -1,76 +1,76 @@
-# 量化:使模型适合
+# 量化:让模型装得下(量化:使模型适合)
 
-> 对于FP16的70B模型,需要140GB. 只有两个A100,只需加重. 量化为FP8:一个80GB的GPU.
+> 一个70B 模型采用FP16 需要140GB,仅权重就占用两张A100──量化(量化) 为FP8:一张80GBGPU;量化为INT4:一台MacBook──
 
 **Type:** Build
 **Languages:** Python (with numpy)
-**Prerequisites:** Phase 10, Lessons 01-10 (LLMs from Scratch)
-**Time:** ~120 minutes
+**Prerequisites:** 阶段 10，第 01-10 课（从零构建大语言模型，LLMs from Scratch）
+**Time:** ~120 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 实现对称和不对称的量化从FP16到INT8和INT4,包括每ensor和每道的扩展
-- 计算量子化所节省的内存,并确定哪个精度适应给定的GPU的VRAM
-- 解释训练后量化 (PTQ) 和量化意识培训 (QAT) 的区别
-- 应用GPTQ或 AWQ来定量实模型,并根据基准衡量准确性记忆的交易
+- 实现从FP16到INT8和INT4的对称量化 (Symmetric Quantization) 与非对称量化 (Asymmetric Quantization),包括逐张量和逐通道缩放
+- 计算量化节省内存,并判断给定了GPU 显存储能容纳哪种精度
+- 解释训练后量化 (PTQ) 与量化感知训练 (QAT) 的区别
+- 用GPTQ或 AWQ 量化真实模型,并在基准测试中衡量准确性与内存之间的权衡
 
-## 问题
+## 问题问题问题
 
-拉马370B有70亿参数.每个参数是16位浮点号码.这就是140亿字节.140GB.一个A100有80GB的VRAM.你甚至不能在一个GPU上加载重量,更不用说推断.你需要两个A100每一个$2/小时只为服务一个模型.
+拉马370B有7亿参数,每个参数为16位浮点数,总计1400亿字节,即140GB──一张A100有80GB的显存储空间(视频RAM,VRAM)──单张GPU连权重都装不下,更别说运行推理──只需要一个模型提供服务就需要两张每小时2美元的A100──
 
-但是每参数的16位是浪费的.在一个神经网络集群中,大多数重量接近零.FP16的全部动态范围 (从0.000000059到65.504) 几乎完全没有使用.如果你测量Llama 3 70B中的实际重量分布,其中95%在0.1到+0.1之间.你燃烧16位来表示值可以合适于4.
+但是每个参数使用16位是一种浪费. 神经网络中的大多数权重聚集在零附近.FP16的完整动态范围从0.000000059到65,504几乎完全没有使用.测量Llama 370B的实际权重分布会发现,95%的权重位于0.1到 +0.1之间.
 
-量子化取代了高精度数字,并用更低精度的数字.FP16到FP8将内存减半.FP16到INT4将内存减半.该140GB模型变成35GB.它适合单个消费者GPU.推向2位量子化 (攻击性,损失性,但可用于某些任务),并且相同的模型运行在16GB笔记本电脑上.
+量化使用低精度数值替换高精度数值――FP16 转 FP8 将内存减半,FP16 转 INT4 将降至四分之一――140GB 模型变成35GB,可装入单张消费级 GPU――进一步采用2位量化(激进、有损,但可用于某些任务),同一个模型就能在16GB 笔记本电脑上运行――
 
-成本是精确性.你删除的每一块都会破坏信息.问题是你失去了多少精确性,以及在哪里.一个精确量化的INT4模型在大多数基准上保持了原始的95%到99%.一个天真的量化到INT4可以完全摧毁模型.区别是技术.
+价格是准确性. 每一个减少的人都会丢失信息.问题在于损失多少准确性,以及哪些方面损失.
 
-社区对Llama 3到INT4的量子化与GPTQ显示,在WikiText上失去了大约1-2个困难点.Mistral发布了Mixtral 8x22B的FP8检查点,MMLU上没有可测量的质量损失.GGUF格式支持 llama.cpp,在M系列芯片的MacBook上运行70B模型.量子化不是一个黑客.这是7B以上的每个模型的标准部署路径.
+社区使用GPTQ将Llama 3量化为INT4 后,在WikiText上约损失1-2个困惑度点.Mistral发布了Mixtral 8x22B的FP8检查点,在MMLU上没有可测量的质量损失.
 
-## 概念
+## 概念:概念
 
-### 数字格式:每个比特的作用
+### 数值格式:每一位做什么(数量格式:每位做什么)
 
-每个浮点数有三个部分:标志,指数和位 (也称为意义).标志是一位.指数决定范围 (数量可能多大或小).位决定精度 (你得到多少个数分位).
+每个浮点数有三部分:符号 (符号) 标志 (符号) 指数 (指数) 参数 (指数) 和尾数 (指数) 马蒂萨,也称有效数 (符号) 含义) .符号占一个,指数决定范围,即数值可以有多大或多小;尾数决定精度,即能保留多少十进制位.
 
 ```
-FP32:  [1 sign] [8 exponent] [23 mantissa]  = 32 bits
-FP16:  [1 sign] [5 exponent] [10 mantissa]  = 16 bits
-BF16:  [1 sign] [8 exponent] [7  mantissa]  = 16 bits
-FP8:   [1 sign] [4 exponent] [3  mantissa]  = 8  bits (E4M3)
-FP8:   [1 sign] [5 exponent] [2  mantissa]  = 8  bits (E5M2)
-INT8:  [1 sign] [7 value]                   = 8  bits (uniform steps)
-INT4:  [1 sign] [3 value]                   = 4  bits (16 levels total)
+FP32:  [1 符号] [8 指数] [23 尾数]  = 32 位
+FP16:  [1 符号] [5 指数] [10 尾数]  = 16 位
+BF16:  [1 符号] [8 指数] [7  尾数]  = 16 位
+FP8:   [1 符号] [4 指数] [3  尾数]  = 8  位 (E4M3)
+FP8:   [1 符号] [5 指数] [2  尾数]  = 8  位 (E5M2)
+INT8:  [1 符号] [7 数值]            = 8  位（等间距）
+INT4:  [1 符号] [3 数值]            = 4  位（共 16 个等级）
 ```
 
-**FP32**距离:大约1.2 x 10^-38 到 3.4 x 10^38.以前的训练仅在FP32中进行.它仍然适用于积累 (矩阵乘法时运行的数量).
+**FP32**是全精度──23 位尾数提供约7 位进制有效数字,范围约为 $1.2 \times 10^{-38}$到了$3.4 \times 10^{38}$△过去的训练全部采用FP32──累加矩阵乘法中的持续求和) 现在仍然使用它──
 
-**FP16**分数为10个,使得分数大约为3.3个. 指数缩小到5个,大大减少范围 (最大值为65.504). 这对于重量 (接近零的集群) 很好,但对于在训练过程中可能会升的激活和梯度是危险的. FP16训练需要减小损失,以防止下流.
+**FP16**将位数减半──10位尾数提供约3.3位十进制有效数字,指数缩小到5位,范围大幅缩小,最大值约为65,504──这对聚集在零附近的权重没有问题,但对训练可能出现尖端激活值 (升) 和梯度 (梯度) 有风险──FP16 训练需要损失缩小 (损失缩小) 为了防止下溢 (下流) 下.
 
-**BF16**(大脑浮动16),保持8位指数从FP32,但缩小了7位. 与FP32相同的范围,比FP16更精确. 谷歌专门为深度学习设计. 对于神经网络来说, 距离比精度更重要. 在FP16中下流到零的10^-20梯度在BF16中存活. 在BF16中,重量为0.07342圆到0.0734是足够接近的. 每个现代训练运行都使用BF16或BF16/FP32混合物.
+**BF16**(Brain Float 16) 保留了FP32的8位指数,但将尾数缩小到7位.其范围与FP32相似,精度低于FP16.$10^{-20}$在FF16中,梯度为零,在BF16中却可以保留──0.07342的重量在BF16中舍入为0.0734,已经足够接近──现代训练全部采用BF16或BF16/FP32混合精度──
 
-**FP8**子的子是子,子是子,子是子,子是子,子是子,子是子,子是子,子是子,子是子,子是子,子是子,子是子,子是子,子是子,子是子,子是子,子是子,子是子,子是子,子是子,子是子,子是子,子是子,子是子,子是子,子是子,子是子,子是子,子是子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子
+**FP8**有两种形式──E4M3 (四位指数,3位尾数) 用于推理中的权重和激活值──E5M2 (五位指数,2位尾数) 用于训练中的梯度,此时范围比精度更重要──在H100GPU上,FP8 推理比FP16 快 30-50% ,质量损失可以忽略──
 
-**INT8**只有256个均间隔值从 -128到127.你需要一个尺度因子来将浮点权重映射到这个范围.
+**INT8**是整数格式,没有指数和尾数,只有从 -128到127的 256 个等间距数值.需要缩小因子.
 
-**INT4**只有16个可能的值. 尺寸因子是很重的. 质量完全取决于你如何选择尺寸和量化什么权重. 最先进的INT4方法 (GPTQ, AWQ) 保持了原始模型质量的95%以上.
+**INT4**缩小因子的质量完全取决于如何选择缩小因子,以及量化哪些权重. 最先进的INT4方法 (GPTQ、AWQ) 可以保留原始模型的质量在95%以上.
 
 ```mermaid
 graph LR
-    subgraph Formats["Number Format Landscape"]
+    subgraph Formats["数值格式全景（Number Format Landscape）"]
         direction TB
-        FP32["FP32\n32 bits\n4 bytes/param\nTraining gold standard"]
-        BF16["BF16\n16 bits\n2 bytes/param\nTraining default"]
-        FP16["FP16\n16 bits\n2 bytes/param\nInference baseline"]
-        FP8["FP8\n8 bits\n1 byte/param\n30-50% faster"]
-        INT8["INT8\n8 bits\n1 byte/param\n2x throughput"]
-        INT4["INT4\n4 bits\n0.5 bytes/param\n4x compression"]
+        FP32["FP32\n32 位\n4 字节/参数\n训练金标准"]
+        BF16["BF16\n16 位\n2 字节/参数\n训练默认格式"]
+        FP16["FP16\n16 位\n2 字节/参数\n推理基线"]
+        FP8["FP8\n8 位\n1 字节/参数\n提速 30-50%"]
+        INT8["INT8\n8 位\n1 字节/参数\n2 倍吞吐量"]
+        INT4["INT4\n4 位\n0.5 字节/参数\n4 倍压缩"]
     end
 
-    FP32 -->|"training"| BF16
-    BF16 -->|"inference"| FP16
-    FP16 -->|"H100 native"| FP8
-    FP16 -->|"server deploy"| INT8
-    FP16 -->|"edge/laptop"| INT4
+    FP32 -->|"训练"| BF16
+    BF16 -->|"推理"| FP16
+    FP16 -->|"H100 原生支持"| FP8
+    FP16 -->|"服务器部署"| INT8
+    FP16 -->|"边缘设备/笔记本"| INT4
 
     style FP32 fill:#1a1a2e,stroke:#0f3460,color:#fff
     style BF16 fill:#1a1a2e,stroke:#0f3460,color:#fff
@@ -80,58 +80,58 @@ graph LR
     style INT4 fill:#1a1a2e,stroke:#e94560,color:#fff
 ```
 
-### 量化如何工作
+### 量化如何工作 (如何定量化工作)
 
-核心操作很简单. 取一个浮点值的数,找到一个尺度因子,乘以圆到最近的整数,并存储整数加上尺度因子.
+核心操作很简单:获得一个浮点张量 (张量) ensor (张量),找到缩小因子,缩放后舍入最近整数,然后存储整数与缩小因子.
 
-**Quantize:**
+**量化（Quantize）：**
 ```
 scale = max(abs(tensor)) / max_int_value
 quantized = round(tensor / scale)
 ```
 
-**Dequantize:**
+**反量化（Dequantize）：**
 ```
 reconstructed = quantized * scale
 ```
 
-对于对称范围 (-127至 127) 的INT8:
+对于对称范围 ((-127 到 127) 的INT8:
 ```
 scale = max(abs(tensor)) / 127
 quantized = clamp(round(tensor / scale), -128, 127)
 ```
 
-错误是圆形错误.每个值可以最大的减值`scale / 2`整个层的总误差取决于你有多少重量以及模型对这些重量的扰乱有多敏感.
+差距来自于收入.`scale / 2`△整层总差异取决于权重数量以及模型对这些权重扰动的敏感度.
 
-**Per-tensor vs per-channel quantization.**缩器使用一个尺度因子来对整个重量矩阵进行测量. 简单但具有损失率:如果一个列具有较大的值,另一个则具有较小的值,则较小的值会失去其大部分精度. 每道使用每输出道 (按重量矩阵的行或列) 一个尺度因子. 更多的总费用 (你储存N尺度因素而不是1) 但质量显著提高. 每种生产量化方法都采用每道或更细颗粒度.
+**逐张量与逐通道量化（Per-tensor vs Per-channel Quantization）。**逐步量化对整个权重矩阵使用缩小因子,简单但有损:如果一个列数值大而另一个列数值小,小值会失去大部分精度.
 
-**Asymmetric quantization**增加零点的偏移: `quantized = round(tensor / scale) + zero_point`对于零点的分布来说,这种方法是非常有效的.例如,ReLU激活总是非负的.对称量化浪费了半个整数范围的负值,从来没有出现.对称量化将实际范围 [min,max]映射到完整整数范围.
+**非对称量化（Asymmetric Quantization）**增加零点 (零点)偏移:`quantized = round(tensor / scale) + zero_point`△它能处理不以零为中心的分布.例如,ReLU 激活值始终非负.对称量化将浪费一半整数范围在永远不会出现的负值上.
 
-### 敏感性等级
+### 敏感性层次 (敏感性等级)
 
-模型中的所有东西都不能平等地接受量化.
+模型各部分对量化的容忍程度不相同,而有明确的层次.
 
-**Weights (most robust).**模型重量在训练过程中缓慢变化,遵循接近零的大致高斯分布.它们量化良好.每道尺度的INT8重量几乎产生无损的结果.INT4需要更复杂的方法,但有效.
+**权重（Weights，最稳健）。**模型权重在训练中缓慢变化,近似服从以零附近的高斯分布 (Gaussian Distribution),非常适合量化.
 
-**Activations (moderate sensitivity).**激活是推断过程中通过网络流动的中间值. 它们的动态范围比重量更广泛,并且含有异常值. 一个单一的注意力头可能会产生超过平均的100倍的激活值. 这些异常值对于模型质量至关重要. 简单地将它们量化,就会破坏信息. 解决方案:保持更精确的偏差道 (LLM.int8(),使用每代币或每道激活度.
+**激活值（Activations，中等敏感）。**激活值是推理时在网络中流动的中值,比权重动态范围更宽,且包含离群值 (离群值) 较大.一个注意力头可能产生比平均值大于100倍的激活值. 这些离群值对模型质量至关重要,简单量化会破坏信息.
 
-**KV cache (high sensitivity).**关键值缓存存储所有前代币的注意状态.在长的语境长度时,KV缓存占主导地位的内存.在32K语境的70B模型中,KV缓存仅仅在FP16中为40GB.将KV缓存量为FP8或INT8节省了大量的内存,但任何错误在所有未来的注意计算中都会增加.质量影响量随着序列长度而扩大.
+**键值缓存（Key-value Cache，KV Cache，高敏感）。**键值缓存存储所有前文词元的注意力状态――长上下文时,键值缓存主导内存占用――70B 模型在32K上下文下,仅FP16键值缓存占用40GB――量化为FP8或INT8可节省大量内存,但差异会在未来所有注意力计算中累积――对质量的影响随序列长度增加――
 
-**Attention logits (most sensitive).**注意力软max对输入的小变化非常敏感.在软max前的逻辑中,0.01的量化错误可以有意义地改变注意力分布.大多数量化方案都会使注意力计算更精确 (FP16或BF16) 即使其他一切都量化.
+**注意力逻辑值（Attention Logits，最敏感）。**注意力中的软max对输入的微小变化极为敏感. 前逻辑值中软max 0.01 的量化错误,都可能显著改变注意力分布.因此,即使其他部分全部量化,大多数量化方案仍然让注意力计算保持更高的精度.
 
 ```mermaid
 graph TD
-    subgraph Sensitivity["Quantization Sensitivity (Low to High)"]
+    subgraph Sensitivity["量化敏感性（Quantization Sensitivity，从低到高）"]
         direction LR
-        W["Weights\nGaussian, near zero\nINT4 works well"]
-        A["Activations\nWider range, outliers\nINT8 with care"]
-        KV["KV Cache\nErrors compound\nFP8 or INT8"]
-        ATT["Attention Logits\nSoftmax amplifies error\nKeep in FP16"]
+        W["权重（Weights）\n高斯分布、接近零\nINT4 效果良好"]
+        A["激活值（Activations）\n范围更宽、有离群值\n谨慎采用 INT8"]
+        KV["键值缓存（KV Cache）\n误差累积\nFP8 或 INT8"]
+        ATT["注意力逻辑值（Attention Logits）\nSoftmax 放大误差\n保持 FP16"]
     end
 
-    W -->|"safe"| A
-    A -->|"careful"| KV
-    KV -->|"dangerous"| ATT
+    W -->|"安全"| A
+    A -->|"谨慎"| KV
+    KV -->|"危险"| ATT
 
     style W fill:#1a1a2e,stroke:#51cf66,color:#fff
     style A fill:#1a1a2e,stroke:#ffa500,color:#fff
@@ -139,41 +139,41 @@ graph TD
     style ATT fill:#1a1a2e,stroke:#ff0000,color:#fff
 ```
 
-### 关与关
+### 训练后量化与量化感知训练(PTQvsQAT)
 
-**Post-Training Quantization (PTQ)**对于INT8和FP8来说,简单的PTQ通常会失败,因为圆形错误积累.先进的PTQ方法 (GPTQ, AWQ) 使用校准数据以最大限度地减少量化错误.
+**训练后量化（Post-Training Quantization，PTQ）**量化已训练好的模型,无需重新训练――获得FP16 权重,计算缩放因子、舍入,然后部署――速度快(数分钟到数小时) 成本低,适用于INT8和FP8――但对INT4而言,简单的PTQ往往因舍入差累积而严重失效――高级PTQ方法(GPTQ、AWQ) 使用校准数据(校准数据) 量化差最小化――
 
-**Quantization-Aware Training (QAT)**在培训期间将假定量化操作插入前进通行. 模型学会将其重量放在圆形错误小的地方. 渐变体通过使用直径估计器 (STE) 进行虚假量化流动:假设圆化操作具有梯度1. 特生产的INT4和INT2模型比PTQ更好,但需要进行全面的培训. 谷歌使用QAT来提供双胞胎的有效服务. 对于一些拉马部署目标,Meta使用了QAT.
+**量化感知训练（Quantization-Aware Training，QAT）**在训练前向传播中插入伪量化 (Fake Quantization) 操作,让模型学会把重量放在舍入差距较小的位置.
 
-| Aspect | PTQ | QAT |
+| 方面 | PTQ | QAT |
 |--------|-----|-----|
-| Cost | Minutes to hours | Full training run |
-| Quality at INT8 | Excellent (< 0.1% loss) | Excellent |
-| Quality at INT4 | Good with GPTQ/AWQ (1-3% loss) | Better (< 1% loss) |
-| Quality at INT2 | Poor | Usable for some tasks |
-| Calibration data | 128-1024 examples | Full training dataset |
-| When to use | Deployment, iteration | Maximum quality at low bit-width |
+| 成本 | 数分钟到数小时 | 一次完整训练 |
+| INT8 质量 | 优秀（损失 < 0.1%） | 优秀 |
+| INT4 质量 | GPTQ/AWQ 效果良好（损失 1-3%） | 更好（损失 < 1%） |
+| INT2 质量 | 差 | 对部分任务可用 |
+| 校准数据 | 128-1024 个样本 | 完整训练数据集 |
+| 使用时机 | 部署、迭代 | 在低位宽下追求最高质量 |
 
 ### 其他类型的产品
 
-**GPTQ (GPT Quantization)**是一个一次性PTQ方法. 它一次量化重量,使用一个小的校准数据集 (128个例子是典型的) 来测量赫西亚 (关于输出对每个重量有多敏感的第二级信息). 赫西亚人认为重要的重量得到更仔细的量化. 对于 LLM来说,GPTQ是第一个使INT4量化为实用的方法. 拥抱面孔的TheBlooke通过发布数百个模型的量化版本来普及GPTQ.
+**GPT 量化（GPT Quantization，GPTQ）**是一次性PTQ方法. 它采用小型校准数据集量化权重. 它通常为128个样本.
 
-**AWQ (Activation-Aware Weight Quantization)**由于它们乘以大激活值,小部分重量 (约1%) 是不成比例的重要. AWQ使用校准数据识别这些突出重量,并在量化之前将它们扩大 (然后将相应的激活量降低). 这使得重要重量保持在INT4量化准确的范围内. 质量通常与GPTQ质量相匹配或略高于GPTQ质量,而应用速度则比1.5-2倍快.
+**激活感知权重量化（Activation-Aware Weight Quantization，AWQ）**发现,少部分权重 (约1%) 是由于较大的激活值相乘而特别重要.AWQ使用校准数据识别这些显著权重.
 
-**GGUF (GPT-Generated Unified Format)**是 llama.cpp及其生态系统所使用的文件格式. 它支持混合量化:不同的层得到不同的比特宽度. 首先和最后的层 (嵌入和输出头) 通常保持更高的精度. 中层得到INT4或INT3. 文件是自主的:重量,代币,元数据都在一个文件中. 该格式是用于CPU推断和Apple Silicon,在CPU或金属GPU上将整个模型加载到内存中并运行矩阵乘法是标准的路径. Q4_K_M是最受欢迎的GGUF量化变体,平衡质量和尺寸.
+**GPT 生成统一格式（GPT-Generated Unified Format，GGUF）**是 llama.cpp 及其生态使用的文件格式. 它支持混合量化,不同层次采用不同位宽. 第一层和最后层,即嵌入 (嵌入) 和输出头 (输出头) 输出头 (输出头),通常保持更高精度. 中层采用INT4或INT3。GGUF 文件自含,权重、分词器 (代码器) 与元数据都在一个文件中. 该格式面向CPU 推理与果,标准运行方式是将整个模型上载到内存,然后在或金属CPU GPU执行矩阵乘法.
 
 ```mermaid
 graph TD
-    subgraph Methods["Quantization Methods"]
+    subgraph Methods["量化方法（Quantization Methods）"]
         direction TB
-        GPTQ_["GPTQ\nHessian-guided\nPer-layer optimization\nPopular on HuggingFace"]
-        AWQ_["AWQ\nActivation-aware\nSalient weight scaling\n1.5-2x faster than GPTQ"]
-        GGUF_["GGUF\nMixed precision\nCPU + Metal optimized\nllama.cpp ecosystem"]
+        GPTQ_["GPTQ\n海森矩阵引导\n逐层优化\n流行于 HuggingFace"]
+        AWQ_["AWQ\n激活感知\n显著权重缩放\n比 GPTQ 快 1.5-2 倍"]
+        GGUF_["GGUF\n混合精度\n为 CPU + Metal 优化\nllama.cpp 生态"]
     end
 
-    subgraph Use["Best For"]
-        GPU["GPU inference\n(CUDA, ROCm)"]
-        EDGE["Edge / Laptop\n(CPU, Metal)"]
+    subgraph Use["最适用场景（Best For）"]
+        GPU["GPU 推理\n(CUDA, ROCm)"]
+        EDGE["边缘设备 / 笔记本\n(CPU, Metal)"]
     end
 
     GPTQ_ --> GPU
@@ -185,19 +185,19 @@ graph TD
     style GGUF_ fill:#1a1a2e,stroke:#0f3460,color:#fff
 ```
 
-### 质量测量
+### 质量测量 (质量测量)
 
-你怎么知道你的量子模型仍然是好的吗?
+如何知道量化后的模型是否仍然表现良好?
 
-**Perplexity.**最常见的指标.较低更好.对原始和量化模型都计算出一个保留的数据集 (WikiText-2是标准的) 的困难. 德尔塔告诉你量化破坏了多少信息. 指规则:德尔塔 <0.5是优秀的,0.5-1.0是好,1.0-2.0是大多数任务的接受,>2.0意味着有些事情发生错误.
+**困惑度（Perplexity）。**最常用的指标,越低越好――在留出数据集中 (通常使用WikiText-2) 上分别计算原模型和量化模型的困惑,差值表明量化丢失了多少信息――经验规则:差值 <0.5 为优秀,0.5-1.0 为好,1.0-2.0 对大多数任务可接受,> 2.0 说出问题――
 
-**Task-specific benchmarks.**运行量化模型在MMLU,HumanEval,GSM8K或您的定制评估套件上.与原始相比较.量化影响不同能力不均.数学和代码任务对精度损失比一般知识更敏感.
+**任务专用基准测试（Task-specific Benchmarks）。**在MMLU、HumanEval、GSM8K或你的自定义评估套件上运行量化模型,与原型模型相比.
 
-**Output comparison.**根据相同提示,生成两个模型的响应,并进行比较. 作为法官的LLM (课程10) 在这里很好. 计算一个胜利率:量子化模型的提示与原始模型相匹配或超过多少?
+**输出比较（Output Comparison）。**让两个模型对相同提示词生成回答并比较. 第十课 大语言模型法官 (LLM-as-judge) 很适用.
 
-**Latency and throughput.**量子化是为了使模型更快,更便宜. 每秒测量代币,时间到第一个代币,以及存储器使用.比原始慢的量化模型比无用的更糟糕.
+**延迟与吞吐量（Latency and Throughput）。**量化目的是让模型更快,更便宜. 量化每秒的词元数,首词元时间,以及内存使用量.
 
-| Model | Format | Size | Perplexity (WikiText-2) | MMLU | Tokens/sec (A100) |
+| 模型 | 格式 | 大小 | 困惑度（WikiText-2） | MMLU | 词元/秒（A100） |
 |-------|--------|------|------------------------|------|-------------------|
 | Llama 3 70B | FP16 | 140GB | 3.12 | 79.5% | 38 |
 | Llama 3 70B | FP8 | 70GB | 3.14 | 79.3% | 55 |
@@ -205,29 +205,29 @@ graph TD
 | Llama 3 70B | AWQ INT4 | 35GB | 4.18 | 78.1% | 75 |
 | Llama 3 70B | GGUF Q4_K_M | 40GB | 4.25 | 77.9% | 28 (CPU) |
 
-模式:FP8几乎是免费的.INT4成本1-2MMLU点,但吞吐量和内存的四分之一. 交易几乎是值得每次部署.
+规则是:FP8 几乎没有质量成本.INT4 损失1-2 MMLU 分,却让吞吐量翻倍,内存降至四分之一.
 
-### 真实数字
+### 实际数值 (实际数值)
 
-对于H100的FP16到FP8: 30-50%的推断速度, <0.1%的质量损失.这是无脑力量化.每一个H100部署都应该使用它.
+推理提速30-50%,质量损失<0.1%──这是无需的量化选择,每一个H100部署都应采用──
 
-混合精度方法保持FP16的异常特征,同时对其他的所有内容进行量化为INT8.
+转 INT8 (LLM.int8)):内存降至1/2,质量损失 <0.5%──这种混合精度(混合精度) 方法让离群特征保持在 FP16,其余全部量化为 INT8──
 
-根据模型和方法,FP16到INT4 (GPTQ/AWQ): 4倍的内存减少, 1-3%的质量损失.
+转 INT4 (GPTQ/AWQ):内存降至1/4,质量损失因模型和方法而异,为1-3%──使70B模型能够运行在单张48GB的GPU上──
 
-简单的计算方法是:FP16到INT4 (GGUF Q4_K_M): 3.5倍的内存减少,1-2%的质量损失.优化用于CPU推断.Q4_K_M的70B模型约为40GB,在64GB的M3 Max上运行在10-15代币/秒.
+转换 INT4(GGUF Q4_K_M):内存缩小3.5倍,质量损失1-2%,为CPU推理优化──70B 模型采用Q4_K_M约占40GB,在64GB的M3 Max上达到每秒10-15个词元──
 
-只有在特定的狭窄任务中才可以容忍降解.研究界限,并非准备用于一般用途.
+转 INT2:内存降至1/8,质量损失5-15%――仅适用于可容忍退化的特定狭窄任务――它属于研究前沿,尚未达到通用生产部署要求――
 
 ```figure
 quantization
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:数字格式表示
+### 第1步:数值格式表示(步骤1:数字格式表示)
 
-构建每个格式的位级表示,以查看符号,指数和语的确切作用.
+构建各种形式的位级表示,准确观察符号,指数和尾数的作用.
 
 ```python
 import numpy as np
@@ -311,9 +311,9 @@ def display_format_comparison(value):
     print(f"  {'FP8e4m3':<8} {fp8['value']:>14.6f} {abs(fp8['value'] - value):>12.8f} {fp8['sign']:>5} {fp8['exponent_bits']:>10} {fp8['mantissa_bits']:>25}")
 ```
 
-### 步骤2:对称量化 (每ensor和每道)
+### 第2步:对称量化,逐张量与逐通道(步骤2:对称量化 (每ensor和每道))
 
-基本的量化操作. 缩器使用一个尺度来对整个矩阵. 道使用一个尺度每行或列.
+实现基本量化操作. 逐张量对整个矩阵使用缩小因子,逐通道则为每行或每列使用缩小因子.
 
 ```python
 def quantize_symmetric(tensor, num_bits=8):
@@ -371,9 +371,9 @@ def dequantize_asymmetric(quantized, scale, zero_point):
     return (quantized.astype(np.float64) - zero_point) * scale
 ```
 
-### 第三步:测量质量
+### 第3步:质量测量(第三步:质量测量)
 
-测量量子化破坏多少信息. 平均二次错误,信号与噪音比率,以及原始和重建的子之间的共数相似性.
+衡量量量化丢失多少信息:计算原张量与重建张量之间的平均差距(平均平方错误,MSE) 信噪比(信号与噪音比,SNR) 和余弦相似度(近亲相似性) △
 
 ```python
 def quantization_error(original, reconstructed):
@@ -420,9 +420,9 @@ def compare_quantization_methods(tensor, num_bits=8):
     return {"per_tensor": err_pt, "per_channel": err_pc, "asymmetric": err_asym}
 ```
 
-### 步骤4: 扫描幅度
+### 第4步:扫描位宽(步骤4: 微幅扫描)
 
-量化相同的子在不同的位宽度 (2, 3, 4, 8, 16) 上,并测量每个级别的质量. 这就显示了质量悬崖的位置.
+以不同位宽 ((2、3、4、8、16) 量化相同的量,并测量每个级别的质量,从而准确确定质量下降的位置.
 
 ```python
 def bit_width_sweep(tensor):
@@ -444,9 +444,9 @@ def bit_width_sweep(tensor):
     return results
 ```
 
-### 步骤5:敏感性实验
+### 第5步:敏感性实验 (第5步:敏感性实验)
 
-模拟变压器的不同部件量化,测量哪些部件最敏感. 这表明了敏感度等级:重量 <激活 < KV缓存 <注意.
+模拟量化变压器的不同部分,衡量哪些组件最敏感.
 
 ```python
 def simulate_transformer_layer(input_data, weights, kv_scale=1.0):
@@ -524,9 +524,9 @@ def sensitivity_experiment(batch_size=2, seq_len=16, d_model=64, num_bits=8):
     return experiments
 ```
 
-### 步骤 6:模拟GPTQ
+### 第6步:模拟GPTQ(第6步:模拟GPTQ)
 
-GPTQ一次量化一个列,使用Hessian来决定如何分配圆形错误.这是一个简化版本,捕捉了核心想法:使用校准数据来测量重量重要性,然后更积极地量化最不重要的重量.
+简化版体现核心思想:使用校准数据衡量权重的重要性,再对最不重要权重进行更激进的量化.
 
 ```python
 def simulated_gptq(weight_matrix, calibration_inputs, num_bits=4):
@@ -584,9 +584,9 @@ def dequantize_gptq(quantized, scales):
     return result
 ```
 
-### 步骤 7: AWQ 模拟
+### 第7步:模拟AWQ(第7步:AWQ模拟)
 
-AWQ识别出突出重量 (通过大激活乘以重量) 并通过量化之前扩展保护它们.
+识别显著权重,即与更大的激活值相乘的权重,并通过量化缩放来保护它们.
 
 ```python
 def simulated_awq(weight_matrix, calibration_inputs, num_bits=4, salient_fraction=0.01):
@@ -626,9 +626,9 @@ def simulated_awq(weight_matrix, calibration_inputs, num_bits=4, salient_fractio
                     "n_salient": n_salient}
 ```
 
-### 八步: 完整的管道
+### 第8步:完整流水线(第8步:全管道)
 
-通过同一个重量矩阵进行简单的量化,每道,GPTQ和 AWQ进行比较.
+连接所有组件,在同一权重矩阵上比较简单量化、逐通道量化、GPTQ 和 AWQ──
 
 ```python
 def full_quantization_comparison(d_in=256, d_out=512, num_bits=4, n_calibration=32):
@@ -771,101 +771,115 @@ if __name__ == "__main__":
     print("=" * 70)
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-### 使用AutoGPTQ进行量化
+### 使用GPTQModel 量化
 
 ```python
-# pip install auto-gptq transformers
-# from auto_gptq import AutoGPTQForCausalLM, BaseQuantizeConfig
-# from transformers import AutoTokenizer
+# pip install gptqmodel
+# from gptqmodel import GPTQConfig, GPTQModel
 #
 # model_id = "meta-llama/Llama-3.1-8B"
-# quantize_config = BaseQuantizeConfig(
-#     bits=4,
-#     group_size=128,
-#     desc_act=False,
+# quant_config = GPTQConfig(bits=4, group_size=128)
+#
+# model = GPTQModel.load(model_id, quant_config)
+# model.quantize(calibration_texts[:128], batch_size=1)
+# model.save("llama-8b-gptq-int4")
+```
+
+### 使用LLM压缩机 量化为 AWQ 格式
+
+```python
+# pip install llmcompressor
+# from transformers import AutoModelForCausalLM, AutoTokenizer
+# from llmcompressor import oneshot
+# from llmcompressor.modifiers.quantization import QuantizationModifier
+# from llmcompressor.modifiers.transform.awq import AWQModifier
+#
+# model_id = "meta-llama/Llama-3.1-8B"
+# model = AutoModelForCausalLM.from_pretrained(model_id)
+# tokenizer = AutoTokenizer.from_pretrained(model_id)
+#
+# recipe = [
+#     AWQModifier(duo_scaling="both"),
+#     QuantizationModifier(ignore=["lm_head"], scheme="W4A16_ASYM", targets=["Linear"]),
+# ]
+# oneshot(
+#     model=model,
+#     dataset="perfectblend",
+#     splits="train[:512]",
+#     recipe=recipe,
+#     max_seq_length=512,
+#     num_calibration_samples=256,
 # )
-#
-# tokenizer = AutoTokenizer.from_pretrained(model_id)
-# model = AutoGPTQForCausalLM.from_pretrained(model_id, quantize_config)
-#
-# calibration = [tokenizer(t, return_tensors="pt") for t in calibration_texts[:128]]
-# model.quantize(calibration)
-# model.save_quantized("llama-8b-gptq-int4")
+# model.save_pretrained("llama-8b-awq-int4", save_compressed=True)
+# tokenizer.save_pretrained("llama-8b-awq-int4")
 ```
 
-### 通过AutoAWQ进行量化
+这两种方法最初使用的工具 AutoGPTQ 和 AutoAWQ 已归档;GPTQModel 和 LLM Compressor 是仍在维护的后续工具.
 
-```python
-# pip install autoawq
-# from awq import AutoAWQForCausalLM
-# from transformers import AutoTokenizer
-#
-# model_id = "meta-llama/Llama-3.1-8B"
-# model = AutoAWQForCausalLM.from_pretrained(model_id)
-# tokenizer = AutoTokenizer.from_pretrained(model_id)
-#
-# model.quantize(tokenizer, quant_config={"zero_point": True, "q_group_size": 128, "w_bit": 4})
-# model.save_quantized("llama-8b-awq-int4")
-```
-
-### 转换为GGUF
+### 转换为 GGUF(转换为 GGUF)
 
 ```bash
-# pip install llama-cpp-python
-# python convert_hf_to_gguf.py meta-llama/Llama-3.1-8B --outtype q4_k_m --outfile llama-8b-q4km.gguf
-# llama-server -m llama-8b-q4km.gguf -c 4096 -ngl 99
+# git clone https://github.com/ggml-org/llama.cpp
+# cmake -S llama.cpp -B llama.cpp/build && cmake --build llama.cpp/build --config Release
+# pip install -r llama.cpp/requirements.txt
+# hf download meta-llama/Llama-3.1-8B --local-dir Llama-3.1-8B
+# python llama.cpp/convert_hf_to_gguf.py Llama-3.1-8B --outtype f16 --outfile llama-8b-f16.gguf
+# llama.cpp/build/bin/llama-quantize llama-8b-f16.gguf llama-8b-q4km.gguf Q4_K_M
+# llama.cpp/build/bin/llama-server -m llama-8b-q4km.gguf -c 4096 -ngl 99
 ```
 
-### 提供量化模型
+转换器不提供K量输出`--outtype`接受`f32`,我知道.`f16`,我知道.`bf16`,我知道.`q8_0`,我知道.`tq1_0`,我知道.`tq2_0`或`auto`),因此需要使用`llama-quantize`生成 Q4_K_M 文件.
+
+### 部署量化模型服务 (服务量化模型)
 
 ```python
 # pip install vllm
-# vllm serve model-awq --quantization awq --dtype half --max-model-len 8192
+# vllm serve llama-8b-awq-int4 --max-model-len 8192
 ```
 
-vLLM本地支持 AWQ 和 GPTQ 模型.它处理矩阵乘法过程中的分量化,并使用页面关注为KV缓存.在H100上的FP8中,添加 `--dtype float8_e4m3fn`现在,我们要去.
+模型,并从检查点配置中读取量化方法,因此无需传输`--quantization`参数――它在矩阵乘法过程中执行反量化,并为 KV 缓存使用分页注意力――在 H100 上使用 FP8 时,添加 `--quantization fp8_per_tensor`可量化16位检查点的重量在加载时.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-quantization.md`根据模型大小,目标硬件和质量要求,它告诉您使用哪种格式,方法和验证步骤.它包括内存预算计算,每个组件的精确性建议以及vLLM, llama.cpp和TensorRT-LLM的部署配方.
+本课产出发 `outputs/skill-quantization.md`根据标准,它可以提供一个模型的尺寸,目标硬件和质量要求,它会告诉你应该使用哪些形式,方法和验证步骤.
 
-## 运动
+## 练习(练习)
 
-1. 实现组量化.每频道的尺度,使用一个尺度,每组的 128 个重量在一个频道内.这是GPTQ和 AWQ实际上使用的.在同一重量矩阵上比较组尺寸 32, 64, 128 和 256.较小的组提供更好的质量,但更大的存储费用.
+1. 实现分组量化 (分组量化) ⋅不是每个通道使用一个缩小因子,而是每个通道内每128个权重组成一组,每个使用一个缩小因子. 这就是GPTQ和AWQ实际采用的方法.
 
-2. 构建混合精度量化器.量化多层网络的第一层和最后层在INT8中,同时量化中层在INT4. 比较端到端输出质量与统一INT4和统一INT8. 与所有INT8相比,测量存储量.
+2. 构建混合精度量化器.将多层网络的第一层和最后层量化为INT8,中层量化为INT4――与统一INT4和统一INT8相比端到端输出质量,并测量相比全INT8的内存节省――
 
-3. 实现对量子化的意识训练的直径估计器 (STE).将简单的二层网络训练在回归任务上的前进传输中插入虚假的量子化/脱量化操作.将正常训练的模型 (然后 PTQ 到 INT4) 与从开始训练的QAT模型之间的最终损失进行比较.
+3. 为了量化感觉训练实现直通估计器 (STE) ,在一个用于回归任务的简单两层网络的前向传播中插入伪量化和反量化操作.
 
-4. 建立一个以 LLM.int8 (法学) 启发的异常量化仪.检测激活大小超过平均的频道.将这些频道保持在FP16中,并量化其他所有内容到INT8. 从第5步开始,测量变压器层的端到端质量,具有不同异常门 (3x,6x,10x).
+4. 参考LLM.int8() 构建离群值感知量化器──检测激活幅度超过平均值的6倍通道,使这些通道保持FP16,其余量化为INT8──在第五步的变压器层上,使用不同离群值值(3倍、6倍、10倍) 测量端到端质量──
 
-5. 实施量化质量仪表板. 考虑到一个重量矩阵,计算和显示:重量分布 histogram,量化错误分布,每频道尺度因素,最差量化道 (最高重建错误),以及原始和量化输出之间的共数相似性在100个随机输入中.确定哪些道应该保持更高精度.
+5. 实现量化质量仪表板――给定权重矩阵,计算并显示权重分布直方图、量化差分分布、逐通缩因子、量化最差通道(重建差最大),以及100个随机输入上原始与量化输出间的余弦相似性――识别哪些通道应保持更高精度――
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| FP16 | "Half precision" | 16-bit float with 5 exponent bits and 10 mantissa bits, max value 65,504, standard inference format |
-| BF16 | "Brain float" | 16-bit float with 8 exponent bits (same range as FP32) and 7 mantissa bits, designed by Google for training |
-| FP8 | "Eight-bit float" | Two variants: E4M3 (inference, more precision) and E5M2 (training, more range), native on H100 |
-| INT8 | "Eight-bit integer" | 256 uniformly spaced values from -128 to 127, needs a scale factor to map from floats |
-| INT4 | "Four-bit integer" | 16 levels total, requires sophisticated methods (GPTQ, AWQ) to maintain quality |
-| Per-channel quantization | "One scale per row" | Uses a separate scale factor for each output channel instead of one for the whole tensor, dramatically reduces error |
-| GPTQ | "The Hessian method" | Post-training quantization using second-order information to minimize output error, one layer at a time |
-| AWQ | "Activation-aware" | Scales salient weights (those multiplied by large activations) before quantization to protect them |
-| GGUF | "The llama.cpp format" | Self-contained model file with mixed-precision layers, optimized for CPU and Apple Silicon inference |
-| PTQ | "Quantize after training" | Convert a trained model's weights to lower precision without retraining, fast but limited at extreme compression |
-| QAT | "Quantize during training" | Insert fake quantization into the forward pass so the model learns to tolerate rounding, better at INT4/INT2 |
-| Calibration data | "The 128 examples" | A small dataset run through the model to compute activation statistics for setting scale factors |
-| Scale factor | "The multiplier" | Converts between floating-point range and integer range: `float_val = int_val * scale` |
-| Perplexity delta | "How much worse" | Difference in perplexity between original and quantized model, < 0.5 is excellent, > 2.0 is a problem |
+| FP16 | “半精度（Half Precision）” | 16 位浮点数，5 位指数、10 位尾数，最大值 65,504，标准推理格式 |
+| BF16 | “Brain 浮点数” | 16 位浮点数，8 位指数（范围与 FP32 相同）、7 位尾数，由 Google 为训练设计 |
+| FP8 | “8 位浮点数” | 两个变体：E4M3（推理，精度更高）与 E5M2（训练，范围更大），H100 原生支持 |
+| INT8 | “8 位整数” | 从 -128 到 127 的 256 个等间距值，需要缩放因子从浮点数映射 |
+| INT4 | “4 位整数” | 共 16 个等级，需要复杂方法（GPTQ、AWQ）维持质量 |
+| 逐通道量化（Per-channel Quantization） | “每行一个缩放因子” | 每个输出通道单独使用缩放因子，而非整个张量共用一个，大幅降低误差 |
+| GPTQ | “海森矩阵方法” | 利用二阶信息最小化输出误差的训练后量化，一次处理一层 |
+| AWQ | “激活感知” | 量化前缩放显著权重（与较大激活值相乘的权重），以保护它们 |
+| GGUF | “llama.cpp 格式” | 含混合精度层的自包含模型文件，为 CPU 和 Apple Silicon 推理优化 |
+| 训练后量化（PTQ） | “训练完再量化” | 无需重训，将已训练模型的权重转为低精度；速度快，但极限压缩时受限 |
+| 量化感知训练（QAT） | “边训练边量化” | 在前向传播中插入伪量化，使模型学会容忍舍入，在 INT4/INT2 下更好 |
+| 校准数据（Calibration Data） | “那 128 个样本” | 用于运行模型并计算激活统计的小型数据集，以设定缩放因子 |
+| 缩放因子（Scale Factor） | “乘数” | 在浮点范围与整数范围间转换：`float_val = int_val * scale` |
+| 困惑度差值（Perplexity Delta） | “差了多少” | 原模型与量化模型的困惑度差，< 0.5 为优秀，> 2.0 表示有问题 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Frantar et al., 2022 -- "GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers"](https://arxiv.org/abs/2210.17323)-- 论文使得INT4量化在使用Hessian指导重量圆化的 LLM中成为实用
-- [Lin et al., 2023 -- "AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration"](https://arxiv.org/abs/2306.00978)-- 通过量化前扩展,匹配或击败GPTQ来保护显著重量
-- [Dettmers et al., 2022 -- "LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale"](https://arxiv.org/abs/2208.07339)--混合精密的INT8保持在FP16中更异常的特性,使得INT8推断无损质量
-- [Xiao et al., 2023 -- "SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models"](https://arxiv.org/abs/2211.10438)-- 转移从激活到W8A8部署的权重量化难度
-- [Micikevicius et al., 2022 -- "FP8 Formats for Deep Learning"](https://arxiv.org/abs/2209.05433)-- 现在H100上原生的E4M3和E5M2格式的NVIDIA/ARM/Intel论文
+- [Frantar 等，2022：《GPTQ：生成式预训练 Transformer 的精确训练后量化》](https://arxiv.org/abs/2210.17323)借助海森矩阵引导权重舍入,使大语言模型的INT4 量化实用化
+- [Lin 等，2023：《AWQ：用于大语言模型压缩与加速的激活感知权重量化》](https://arxiv.org/abs/2306.00978)通过缩减保护显著权重,效果与GPTQ相等或优于
+- [Dettmers 等，2022：《LLM.int8()：大规模 Transformer 的 8 位矩阵乘法》](https://arxiv.org/abs/2208.07339)让离群特征保持FP16的混合精度INT8,实现质量损失的INT8 推理
+- [Xiao 等，2023：《SmoothQuant：大语言模型精确且高效的训练后量化》](https://arxiv.org/abs/2211.10438)转移量化难度从激活值到权重,实现W8A8部署
+- [Micikevicius 等，2022：《深度学习的 FP8 格式》](https://arxiv.org/abs/2209.05433)现在已经获得H100原生支持.

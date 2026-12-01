@@ -1,61 +1,61 @@
-# 渐进检查和激活重计算
+# 梯度检查点与激活重计算 (Gradient Checkpointing and Activation Recomputation)
 
-> 后置保持每次中间激活.在70B参数和128K背景,每级为3TB的激活.检查点交易FLOPs的内存:重新计算而不是保存.问题是哪些段落要放下,答案不是"所有".
+> 反向传播(反传播) 保留每个中间激活──在 70B 参数、128K 上下文下,每个进程的激活占据了3TB──检查点(检查点) 用浮点运算量(浮点运算量,FLOPs) 换内存:不保存,改为重新计算──问题是丢弃哪些分段,答案不是全部──
 
 **Type:** Build
 **Languages:** Python (with numpy, optional torch)
-**Prerequisites:** Phase 10 Lesson 04 (Pre-Training Mini-GPT), Phase 10 Lesson 05 (Scaling & Distributed)
-**Time:** ~70 minutes
+**Prerequisites:** 阶段 10 第 04 课（预训练 Mini-GPT）、阶段 10 第 05 课（扩展与分布式）
+**Time:** 约 70 分钟
 
-## 问题
+## 问题问题问题
 
-培训变压器存储每个层次的每个操作的输入,分为后向:注意力输入,Q/K/V投影,软max输出,FFN输入,标准输出和残留流.`d`序列长度`L`批量`B`现在,这是为了`12 * B * L * d`的,的,的,的,的,的,的,的,的,的,的,的,的,的,的,的,的,的,的,的,的,的,的,的,的,的,的,的,的,的,的,,的,,的,,,的,,,,,的,,,,,,的,,,,,的,,,
+训练变压器时,每层都保存反向导所需的各操作输入:注意力输入、Q/K/V 投影、软max 输出、前网络(源网,FFN)输入、归结输出和残差流(残留流) 藏维度`d`序列长度`L`、批量`B`需要的层次`12 * B * L * d`个浮点数.
 
-为了`d=8192, L=8192, B=1`在BF16中,这相当于800MB/层. 64-层模型是51GB的激活,然后再乘以微量级,然后再添加注意力-软max中间体 (`L^2`在你考虑之前,
+在`d=8192, L=8192, B=1`时,约有8.05亿亿 (805M) 个值,BF16 下每层约1.6GB,64层模型激活约103GB──这还没有乘以微量大小,没有加重注意力软max中间量(每头`L^2`),也没有计划进入张量并行的部分副本.
 
-双面账单:BF16重量加上优化器状态可能适合80GB,但激活会推你过去.渐进检查点 (也称为激活重新计算) 是标准的解决方案.放弃大多数激活;在向后重复前进以获得它们.成本:额外的FLOP. 益处:记忆量减少了检查点段与总层的比例.
+成本来自两面:BF16 权重加优化器状态可能装入80GB,但激活将使总量超限――梯度检查点(Gradient Checkpointing),也称激活重计算(激活重计算),是标准解决方案:丢弃大部分激活,反向期间重复前向恢复――代价是额外的FLOP,收益是内存按检查点分段数对总层数的比例下降.
 
-通过"智能选择"的Korthikanti等. 您可以节省5倍的内存,而FP8的上费用不到5%. 并且,FP8的,FSDP的脱载,和专家平行的MOE,这真的很重要:您无法负担任何内存或浪费的计算.
+简单检查点每步增加约33% 前向FLOP──若采用科尔蒂坎蒂等人的智能选择进行选择性检查点(选择性检查点),可低于5%的FLOP 开销节省 5倍内存──配合FP8 矩阵乘法、FSDP 卸载和专家并行MOE,这一点特别重要:内存和费用的计算都不起负担――
 
-## 概念
+## 概念:概念
 
-### 那些落后的人真正需要什么
+### 反向实际需要什么?
 
-`output = layer(input)`后退的愿望`grad_input`其他`grad_params`为了计算它们,需要:
+`output = layer(input)`△反向需要`grad_input`和 `grad_params`计算它们需要:
 
-- `input`(计算`grad_params = input.T @ grad_output`对于线性层)
-- 某些激活衍生品中间体 (ReLU/GELU/softmax的衍生品取决于激活值)
+- `input`通过它计算`grad_params = input.T @ grad_output`,我知道.
+- 部分激活导数中量,ReLU/GELU/softmax 的导数取决于激活值.
 
-进口通行器将这些自动存储在自动格式图中.`tensor.retain_grad()`每个需要输入的操作都保留了参考.
+前向自动在自动求导图(Autograd Graph) 中保存这些内容──每次`tensor.retain_grad()`任何需要输入的操作都会保留引用.
 
-### 无明的全面检查
+### 朴素全量检查点(无辜的完整检查站)
 
-分开网络`N`在前进过程中,只存储每个段子的 *输入*.当后退需要中间件时,再运行段子的前进通过来实现它们,然后区分.
+将网络拆除`N`段──前向只保存各段的*输入*──反向需要中间量时,重新运行该段前向,将中间量重新物化(再实物化),再求导──
 
-举个例子:32层变压器分为32个分段,每个分别为1层.
+例如:32层变压器 拆为32段,每段1层.
 
-- 存储器:32层输入 (小) 与32 * (每个层的激活量) (巨大).
-- 额外计算:每段额外的前进1个,即前进FLOP总数增加了 ~33% (由于向后是前进2倍,完整步骤将成为1 + 1 + 2 = 4个单位而不是1 + 2 = 3).
+- 内存:32 个层输入(小),对比32 *(每层激活量)
+- 额外计算:每段多次前向,总前向FLOP大约增加33%.由于反向是前向两倍,完整的训练步骤从1 + 2 = 3 单位变为1 + 1 + 2 = 4 单位.
 
-这就是陈等人2016年的原始食谱:每一个检查点`sqrt(L)`对于L=64,那就是8个检查点.
+这是陈等人2016年的原始方法:每年`sqrt(L)`层一个检查点,平衡内存与计算.$L=64$时为8个检查点.
 
-### 选择性检查 (科尔蒂坎蒂 2022)
+### 选择性检查点(选择性检查点,Korthikanti 2022)
 
-没有所有激活成本相同.`B*L*L*heads`随着序列长度的 * 方形化 * 增长.`B*L*4d`长序列中,软max 主导.
+激活成本不同.注意力软max 输出大小为`B*L*L*heads`随序列长度*二次*增长;FFN 隐藏激活为`B*L*4d`长序列下软max 占主导地位
 
-选择性检查点将廉价的存储激活 (线性投影,残余) 保持,只会重新计算昂贵的激活 (注意).
+选择性检查点保留储存便宜的激活,如线性投影,残差,只重计算储存昂贵的注意力激活.$O(L^2)$存储
 
-梅加特龙-核心将其作为"选择性"激活重计算.
+据悉,在2024年起,大多数前沿训练都采用了这种方法.
 
-### 放电
+### 卸载 (卸载)
 
-替代式:在前后和后后后之间将CPU RAM激活.需要PCIe带宽;在空置带宽超过重建成本时是有益的.混合策略是常见的:检查某些层,卸载其他层.
+重计算的替代方案是:在前向和反向之间将激活送到中央处理器 (中央处理单元,CPU) 内存. 它需要PCIe宽,空宽,相对于重新物化成本,足够有利可图.
 
-FSDP2 作为一流的选择,在 GPU 处于内存瓶状态时, 卸载光线闪耀, 但 CPU-GPU 转移则有空间.
+完全分片数据并行第二版(完全碎片数据并行 2,FSDP2) 将作为原生选项卸载.
 
-### 计算成本模型
+### 重计算成本模型 (重计算成本模型)
 
-逐步的FLOP,每次都会进行无明的检查.`k`层`L`其他:
+在`L`层中每一个`k`层设置简单检查点,每步FLOPs为:
 
 ```
 flops_fwd_normal = L * f_layer
@@ -69,52 +69,52 @@ flops_total_ckpt = 4 * L * f_layer
 overhead = 4 / 3 - 1 = 0.33 = 33%
 ```
 
-通过选择性检查点,你只重新计算注意力内核,而不是整个层:
+选择性检查点只重算注意力内核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核
 
 ```
 flops_recompute_selective = L * f_attention ~= L * f_layer * 0.15
 overhead_selective = (3 + 0.15) / 3 - 1 = 0.05 = 5%
 ```
 
-### 存储记忆模型
+### 内存节省模型 (记忆储蓄模型)
 
-每层激活量: `A`为了`L`层,总激活内存: `L * A`现在,我们要去.
+每层激活量为`A`,我知道.`L`层总激活内存为`L * A`,我知道.
 
-完整检查点 (区块大小1): 仅存储`L * input_volume`,我知道.`L * 1/10 A`对于标准变压器).`9 * L * A * 1/10`现在,我们要去.
+全量检查点(分段大小 1) 仅保存 `L * input_volume`标准变压器 约为`L * 1/10 A`节省约`9 * L * A * 1/10`,我知道.
 
-每次都会有检查点`k`层:存储`L/k * A`另外`k-1`在活跃部分内的层值.
+每个`k`层一个检查点:保存 `L/k * A`加入当前活动段内`k-1`层的激活.
 
-在`k = sqrt(L)`存储和重新计算成本`sqrt(L)`对均成本层进行最佳交易.
+当 当`k = sqrt(L)`存储和重计算成本都随着`sqrt(L)`缩放是各层成本相同时的最佳权衡.
 
-### 什么时候不能到检查点
+### 何时不做检查点 (当不到检查点)
 
-- 管道的最深层层已经在飞行中,他们必须要完成.
-- 如果它们占据了舞台的计算 (在变压器中罕见) 的第一和最后层.
--  Flash 已经重新计算了软max速度,因此额外的层级检查点点增加了很少.
+- 已经在执行流水线阶段的内层,它们无论如何都必须完成.
+- 如果首尾层主导阶段计算,则不对其做检查点;变压器中较少见.
+- 已使用 FlashAttention 的注意力内核── Flash 已快速重算软max,额外层次检查点新增收益很少──
 
-### 实施模式
+### 实现模式(实施模式)
 
-1. **Function wrapper:**包裹一个段子`torch.utils.checkpoint.checkpoint(fn, input)`只有Pytorch商店`input`现在,我们可以重新计算一切.
+1. **函数包装（Function Wrapper）：**用`torch.utils.checkpoint.checkpoint(fn, input)`包装分段──PyTorch 只保存`input`其他内容则反向重算.
 
-2. **Decorator-based:**标签层作为可检查的;培训员在配置时决定哪些段子被包装.
+2. **装饰器方式（Decorator-Based）：**标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标标 标标标标 标标 标标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 标 
 
-3. **Manual explicit recompute:**写回后的传票,叫做习惯.`recompute_forward`转换的输入
+3. **手动显式重算（Manual Explicit Recompute）：**自编写反向传播,调用自定义 `recompute_forward`保存的输入重复前向.
 
-包装是标准的语法.
+包装器是标准的常用法.
 
-### 与TP/PP/FP8相互作用
+### 与TP/PP/FP8 的交互(与TP/PP/FP8 的交互)
 
-- **Tensor parallel:**检查点输入必须在重新计算上收集或重新分配;应承担通信成本.
-- **Pipeline parallel:**典型的模式是检查每个管道阶段的前进点,以便反向序列的微洗手机可以重复使用激活内存.
-- **FP8 recompute:**在重新计算过程中更新的 amax 历史必须与原始前进的,或FP8 尺度漂移相匹配.大多数框架快速拍摄尺度.
+- **张量并行（Tensor Parallelism，TP）：**重算时检查点输入必须收集或重新分散,需要处理通信成本.
+- **流水线并行（Pipeline Parallelism，PP）：**通常对各流水线阶段的前向设置检查点,让逆序微批次使用激活内存.
+- **FP8 重计算（FP8 Recompute）：**重算期间更新的历史必须与原始前向一致,否则FP8将缩放漂移.
 
 ```figure
 activation-recompute
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 第一个步骤:玩具模型
+### 步骤 1:分段玩具模型(步骤 1: 一个玩具模型与细节)
 
 ```python
 import numpy as np
@@ -142,7 +142,7 @@ def model_forward(x, params):
     return h, activations
 ```
 
-### 第二步: 需要所有活动的天真回落
+### 步骤2:需要全部激活的朴素反向(步骤2: 无明反向需要所有激活)
 
 ```python
 def model_backward(grad_output, activations, params):
@@ -165,7 +165,7 @@ def model_backward(grad_output, activations, params):
     return g, grads
 ```
 
-### 步骤3:检查点-每一个k 记忆
+### 步骤3:每一个检查点的内存
 
 ```python
 def model_forward_checkpointed(x, params, k=4):
@@ -194,7 +194,7 @@ def model_backward_checkpointed(grad_output, saved_inputs, params, k=4):
     return g, grads
 ```
 
-### 步骤4:成本模型
+### 步骤 4:成本模型(步骤 4:成本模型)
 
 ```python
 def checkpoint_cost(n_layers, segment_size, flops_per_layer=1.0):
@@ -224,7 +224,7 @@ def selective_checkpoint_cost(n_layers, attention_fraction=0.15,
     }
 ```
 
-### 步骤5:记忆估计器
+### 步骤 5:内存估算器(步骤 5: 记忆估计器)
 
 ```python
 def activation_memory_mb(n_layers, hidden=8192, seq=8192,
@@ -240,14 +240,14 @@ def memory_after_checkpoint(n_layers, segment_size, hidden=8192,
     return saved / 1e6
 ```
 
-### 步骤 6:最佳细分尺寸
+### 步骤 6:最佳分段大小(步骤 6:最佳段子大小)
 
 ```python
 def optimal_segment(n_layers):
     return int(round(np.sqrt(n_layers)))
 ```
 
-### 七步:选择性检查站决定
+### 步骤 7:选择性检查点决策(步骤 7:选择性检查点决策)
 
 ```python
 def should_recompute(layer_type, activation_bytes, recompute_flops_ratio):
@@ -258,49 +258,49 @@ def should_recompute(layer_type, activation_bytes, recompute_flops_ratio):
     return False
 ```
 
-## 用它
+## 使用方法 (使用它)
 
-- **torch.utils.checkpoint**其他`from torch.utils.checkpoint import checkpoint` PyTorch 中的可行包装. 包裹一个函数; 仅存储输入,重新计算后退.
-- **Megatron-Core activation recomputation**支持`selective`现在`full`其他`block`标准在2024+边境培训.
-- **FSDP2 offload**其他`module.to_empty(device="cpu")`随着`offload_policy`在FSDP2中,切断激活到CPU而不是重新计算.
-- **DeepSpeed ZeRO-Offload**: 优化状态和激活的CPU脱载,补充检查点.
+- **torch.utils.checkpoint**其他:`from torch.utils.checkpoint import checkpoint`包装函数,只保存输入,反向时重算
+- **Megatron-Core 激活重计算（Activation Recomputation）**支持`selective`,我知道.`full`,我知道.`block`模式,是2024年起前沿训练的标准选项.
+- **FSDP2 卸载（Offload）**其他:`module.to_empty(device="cpu")`配合FSDP2 的`offload_policy`现在,我们将把分片激活到CPU,而不是重算.
+- **DeepSpeed ZeRO-Offload**系统的状态和动态下载到CPU,补充检查点策略.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/prompt-activation-recompute-policy.md`一个提示,将您的模型配置 (层,隐藏, seq,批量) 和可用的GPU内存取,并发出每层重计算政策 (无 / 选择性 / 完全 / 卸载).
+本课产出发 `outputs/prompt-activation-recompute-policy.md`提示词接收模型配置 (层数,隐藏维度,序列长度,批量) 和可用的GPU内存,输出逐层重计算策略 (无/选择性/完全/放电) 👇
 
-## 运动
+## 练习(练习)
 
-1. 检查正确性.`model_forward`其他`model_backward`(完全激活)`model_forward_checkpointed`其他`model_backward_checkpointed`参数梯度必须与机器精度相同.
+1. 验证正确性――比较`model_forward`其他`model_backward`与 `model_forward_checkpointed`其他`model_backward_checkpointed`参数梯度必须在机器精度范围内相同.
 
-2. 扫描部分大小`k`从1到`L`图片,记忆,找到曲线的膝盖.
+2. 将分段大小`k`从 1 扫描到`L`绘制FLOP 开销和内存曲线,找出拐点.
 
-3. 执行选择性检查点:存储注意力模块输入,但不是其中间件. 测量FLOP上层与全层检查点为32层模型的seq=8192.
+3. 实现选择性检查点:保存注意力模块输入,但不保存中间量――对 seq=8192 的32层模型,测量对整层检查点的 FLOP 开销――
 
-4. 添加脱载.将段输入保存到模拟的"CPU缓冲器" (单独列表).以字节/时间测量"PCIe带宽",并找到脱载和重新计算之间的分离点.
+4. 增加卸载――将分段输入保存到模拟的CPU缓冲区(独立列表)――按字节/时间测量PCIe 带宽,找到卸载与重量的亏平衡点
 
-5. 根据标准,一个真正的 PyTorch 变压器,有或没有`torch.utils.checkpoint`测量记忆 (通过`torch.cuda.max_memory_allocated`) 和步骤时间.
+5. 对真实PyTorch变压器 开启和关闭`torch.utils.checkpoint`通过.`torch.cuda.max_memory_allocated`测内存,同时测每步时间.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Gradient checkpointing | "Save memory by redoing forward" | Store segment inputs only; recompute intermediates during backward to get gradient-support tensors |
-| Activation recomputation | "Same as checkpointing" | The HPC-flavored name for the same technique |
-| Segment size (k) | "How many layers per checkpoint" | Number of layers whose intermediates are dropped and rematerialized together |
-| Selective checkpointing | "Korthikanti's trick" | Recompute only expensive-to-store activations (attention softmax); keep cheap ones |
-| Full checkpointing | "The naive version" | Recompute every layer's intermediates in every segment |
-| Block checkpointing | "Coarse-grained" | Checkpoint whole transformer blocks; largest granularity |
-| FLOP overhead | "The compute tax" | Extra FLOPs per step = (recompute FLOPs) / (fwd + bwd FLOPs); 33% naive, 5% selective |
-| Activation offload | "Ship to CPU" | Move activations to CPU RAM across forward->backward; alternative to recompute |
-| sqrt-L rule | "The classical optimum" | For uniform-cost layers, optimal checkpoint spacing is sqrt(L) layers |
-| Attention-softmax volume | "The O(L^2) problem" | L^2 * heads * batch floats; dominates activation memory at long contexts |
+| 梯度检查点（Gradient Checkpointing） | “重做前向以省内存” | 只保存分段输入，反向重算中间量，得到梯度所需张量 |
+| 激活重计算（Activation Recomputation） | “就是检查点” | 同一技术在高性能计算（High-Performance Computing，HPC）中的称呼 |
+| 分段大小 k（Segment Size） | “每检查点多少层” | 一同丢弃并重新物化中间量的层数 |
+| 选择性检查点（Selective Checkpointing） | “Korthikanti 的技巧” | 只重算存储昂贵的激活，如注意力 softmax，保留便宜的 |
+| 全量检查点（Full Checkpointing） | “朴素版本” | 重算每段每层的中间量 |
+| 块检查点（Block Checkpointing） | “粗粒度” | 对整个 Transformer 块设置检查点，粒度最大 |
+| FLOP 开销（FLOP Overhead） | “计算税” | 每步额外 FLOPs = (recompute FLOPs) / (fwd + bwd FLOPs)；朴素为 33%，选择性为 5% |
+| 激活卸载（Activation Offload） | “送到 CPU” | 前向到反向期间将激活转移到 CPU 内存，替代重计算 |
+| sqrt-L 规则（sqrt-L Rule） | “经典最优值” | 各层成本相同时，最佳检查点间隔为 $\sqrt{L}$ 层 |
+| 注意力 softmax 体积（Attention-Softmax Volume） | “O(L^2) 问题” | $L^2 \cdot \text{heads} \cdot \text{batch}$ 个浮点数，长上下文下主导激活内存 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Chen et al., 2016 -- "Training Deep Nets with Sublinear Memory Cost"](https://arxiv.org/abs/1604.06174)根据原始文件,
-- [Korthikanti et al., 2022 -- "Reducing Activation Recomputation in Large Transformer Models"](https://arxiv.org/abs/2205.05198)-- 选择性激活再计算和正式成本分析
-- [Pudipeddi et al., 2020 -- "Training Large Neural Networks with Constant Memory using a New Execution Algorithm"](https://arxiv.org/abs/2002.05645)--通过反向模式重现物质化来替代常设存储方法
-- [Ren et al., 2021 -- "ZeRO-Offload: Democratizing Billion-Scale Model Training"](https://arxiv.org/abs/2101.06840)-- 激活放电量
-- [PyTorch torch.utils.checkpoint docs](https://pytorch.org/docs/stable/checkpoint.html)--标准的API
-- [Megatron-Core activation recomputation documentation](https://docs.nvidia.com/nemo-framework/user-guide/latest/nemotoolkit/features/memory_optimizations.html)--选择性,完整和区块模式
+- [Chen 等人，2016：以次线性内存成本训练深度网络](https://arxiv.org/abs/1604.06174)官方提出梯度检查点的原始论文
+- [Korthikanti 等人，2022：减少大型 Transformer 模型的激活重计算](https://arxiv.org/abs/2205.05198)选择性重计算及形式化成本分析
+- [Pudipeddi 等人，2020：使用新执行算法以恒定内存训练大型神经网络](https://arxiv.org/abs/2002.05645)通过反向模式重新物化实现恒定内存的替代方案.
+- [Ren 等人，2021：ZeRO-Offload，让十亿级模型训练普及](https://arxiv.org/abs/2101.06840)起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起起
+- [PyTorch torch.utils.checkpoint 文档](https://pytorch.org/docs/stable/checkpoint.html)应用程序接口:标准应用程序接口:API)
+- [Megatron Bridge 激活重计算文档](https://docs.nvidia.com/nemo/megatron-bridge/latest/training/activation-recomputation.html)-- 选择性、全量和分块模式――

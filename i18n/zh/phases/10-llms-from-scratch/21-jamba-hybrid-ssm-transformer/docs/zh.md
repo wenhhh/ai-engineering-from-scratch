@@ -1,189 +1,191 @@
-# 马巴 混合型SSM变压器
+# 巴:SSM与变压器 混合架构
 
-> 美国国家空间模型和变压器需要不同的东西. 转变器通过注意力以平方成本购买质量. 通过复发,但质量滞后的SSM购买线性时间推理和恒定记忆. AI21的Jamba (2024年3月) 和Jamba 1.5 (2024年8月) 将它们放在同一模型中:每7层Mamba的1层变压器,每块的MoE,以及一个适合80GB GPU的256k文本窗口. 巴-3 (ICLR 2026) 通过复杂值状态空间和MIMO预测,紧缩了SSM侧面. 这一课程将两种架构都读到一直到一直到一直到,解释了混合配方为什么在纯SSM和纯Transformer长文本尝试中没有生存过三年的扩展.
+> 状态空间模型 (SSM) 与变压器 追求的侧重点不同.变压器以二次复杂性的注意力换取质量;SSM 通过递推推 (Recurrence) 实现线性时间推理和恒定内存,但质量落后.AI21 的Jamba(2024年3月) 和Jamba 1.5 (2024年8月) 将两者放入同一模型:每7层Mamba 配 1层变压器,隔块应用混合专家(专家混合专家) 专家,256k 下文窗口装入单块 80GB GPU 课程.Mamba-3ICLR 2026) 通过复数空间和多输入输出Multi-Input 多输出,MIMO 影像.
 
 **Type:** Learn
-**Languages:** Python (stdlib, layer-mix calculator)
-**Prerequisites:** Phase 10 · 14 (open-model architectures), Phase 10 · 17 (native sparse attention)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib, layer-mix calculator), Rust
+**Prerequisites:** 阶段 10 · 14（开放模型架构）、阶段 10 · 17（原生稀疏注意力）
+**Time:** 约 60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 解释一个Jamba块中的三个原始性:变压器层,Mamba层,MoE层和1:7甚至交织的配方.
-- 描述SSM的高水平复发情况以及为什么它能够推断恒定记忆.
-- 在256k文本下计算一个Jamba模型的KV缓存足迹,并与纯变压器模型所需的相比较.
-- 举个三项Mamba-3创新 (指数-形分辨率,复杂价值状态更新,MIMO) 和每个目标的问题.
+- 解释Jamba块的三种基本组件:变压器层、Mamba层和MoE,以及1: 7、隔层使用MoE的交错方案.
+- 从高层说明 SSM 递推形式以及为什么能实现恒定内存推理.
+- 计算 Jamba 在 256k 上下文 下的键值缓存(Key-Value Cache,KV Cache)占用,与纯变压器比较
+- 解释Mamba-3的三项创新:指数梯形离散化 (指数梯形离散化) 复数状态更新 (复数状态更新) 复数-值状态更新 (MIMO) 以及各自的解决问题.
 
-## 问题
+## 问题问题问题
 
-关注是序列长度的方形.状态空间模型是线性的. 这种差异是复合的:在256k代币时,变压器注意力地图为每头65B的输入;SSM的复发状态是固定的尺寸,无论序列长度如何.
+注意力复杂性随序列长度的第二增长,状态空间模型则为线性.这种差异会累积增加: 256k 词元时,变压器 每个头的注意力矩阵有 65B 个元素;SSM的递送状态大小固定,与序列长度无关.
 
-纯SSM模型 (Mamba,Mamba-2) 在小规模上匹配变压器的复杂性,但在状态跟踪任务上落后,并在某些类别的内文检索上失败.直觉:SSM将历史压缩到固定状态,而当历史长时,信息泄漏.注意力记住一切,但支付了平方成本.
+纯SSM 模型(Mamba、Mamba-2) 在小规模下困惑度(尬) 与变压器相等,但在状态跟踪(状态跟踪) 任务上落后,某些上下文内检索(内文检索)类别也会失败──直观上,SSM将历史压入固定状态,历史变长时会丢失信息;注意力精确记住所有内容,却支付第二次成本──
 
-显而易见的解决方案是:使用两者. 让变压器层在准确的回忆重点. 其他地方使用SSM层. 调整比率. 巴是第一款生产级的产品,在规模上运送了这种混合配方 (52B总量,12B活跃,256k背景,单个80GB的GPU). 巴1.5将家族扩展到398B总 / 94B活跃. 巴-3 (ICLR 2026) 是目前最好的纯SSM基线,可以重建混合物.
+直接的解决方案是两者兼用:精确记忆重要位置使用变压器层,其他位置使用SSM层,再调节比例――Jamba 首次以生产级规模发布此混合方案:总参数52B、激活参数12B、256k 上下文、单块80GBGPU──Jamba 1.5家族将扩展到总参数398B、激活参数94B──Mamba-3(ICLR 2026) 是目前最好的纯SSM基线,可作为重建混合模型的基础――
 
-这一课阅读了三个论文,
+本课阅读三篇论文,形成选正确比例的思考框架.
 
-## 概念
+## 概念:概念
 
-### 一页的SSM
+### 一页理解SSM(一个SSM在一个页面)
 
-状态空间模型处理一个序列`x_1, ..., x_N`通过固定尺寸状态`h`其他:
+空间模型通过固定大小状态`h`处理序列`x_1, ..., x_N`其他:
 
-```
-h_t = A h_{t-1} + B x_t
-y_t = C h_t
-```
-
-在每一步,状态通过线性动态发展.`A`需要输入`B x_t`并且发出输出`C h_t`现在,我们要去.`A, B, C`需要注意的是,`y_t`需要`h_{t-1}`其他`x_t`没有任何早些时候`x`记忆是恒定的. 推理是每个代币的 O  1.
-
-模型质量的秘是`A` (Gu 2021) 使用高度结构化的矩阵,可以有效地评估为训练期间长节.`A, B, C`根据"数据"的定义,Mamba-2 (2024) 进一步简化了结构.Mamba-3 (2026) 重新增加了特定地方的复杂性.
-
-关键属性:对于解码器LLM,SSM层是一种注重层的下降替代,而不是不断增长的KV缓存.
-
-### 巴区
-
-巴块根据两个数字交织层:
-
-- `l`巴使用的注意力与巴比率`l = 8`换句话说,每7层Mamba (7层Mamba+1层注意力=每组8层) 均为1层变压器.
-- `e`巴使用的频率`e = 2`其他层都适用于MoE.
-
-区块内的层序列:
-
-```
-M  M  M  M  M  M  M  A    (7 Mamba + 1 Attention)
-|  M  |  M  |  M  |  M    (where | marks MoE applied)
+```math
+\begin{aligned}
+h_t &= A h_{t-1} + B x_t \\
+y_t &= C h_t
+\end{aligned}
 ```
 
-每个Jamba块有8层.在4块深处 (32层总共),你得到28层Mamba和4层注意力.其中16层使用MoE.
+通过线性动力学 (线性动力学)`A`演化,接收输入`B x_t`输出`C h_t`,我知道.`A, B, C`可以学习.关键性质是:计算.`y_t`只有需要`h_{t-1}`和 `x_t`没有需要更早的.`x`△内存恒定,每词元推理复杂为$O(1)$,我知道.
 
-### 为什么 1:7 的比率
+建模质量的关键是`A`结构: ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,`A, B, C`换为数据依赖参数,这就是选择性 (选择性) 的来源.
 
-AI21运行了排放:注意力与Mamba的比率在长文本评估中能给出最好的参数复杂性和内文回忆?
+关键性质:对于解码器大语言模型,SSM层可以直接替代注意力层,用每个层固定的大小状态替代不断增长的KV缓存――
 
-- 太多的注意力 (1:1):质量会上升,但记忆力和速度会下降.
-- 太少注意力 (1:15):记忆力很大,但在文本中检索失败.
-- 甜点点:1: 7或1: 8.
+### 巴块 (巴区块)
 
-感觉:变压器层处理精确的召回和状态跟踪.
+根据两个数交错安排层:
 
-### 位置编码
+- `l`注意力与巴的比例.`l = 8`子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子
+- `e`频率: 巴 使用 `e = 2`通过"化"的方法,
 
-巴层本身是位置意识 (通过复发).原始巴混合物中的注意层没有使用RoPE  SSM层提供位置信息.Jamba 1.5为更长的文本概括添加RoPE,这是基于经验性的长文本评估的后期精炼.
+块内层序列:
 
-### 记忆预算
+```
+M  M  M  M  M  M  M  A    （7 层 Mamba + 1 层注意力（Attention））
+|  M  |  M  |  M  |  M    （| 表示该位置应用 MoE）
+```
 
-对于Jamba-1形状 (32层: 28 Mamba + 4 注意,隐藏 4096, 32 注意头):
+每个巴块包含8层――堆叠4块――共32层) 当,得到28层巴和4层注意力,其中16层使用MOE――
 
--  KV缓存 (仅注意层): `2 * 4 * 32 * 128 * 256k * 2 = 8.4 GB`只有4个注意层才能发挥作用.
--  SSM状态: `28 * hidden * state_size`对于每个代号前,但这是一个固定尺寸的每个层,不随序列长度进行扩展.典型的Mamba状态为16个特征,隐藏4096:`28 * 4096 * 16 * 2 = 3.7 MB`总的来说.
+### 为何采用 1:7 比例
 
-比较一个纯变压器的32层,相同的隐藏,满满MHA的32头:`2 * 32 * 32 * 128 * 256k * 2 = 128 GB`尽管与GQA8相比,大多数2024型号使用 (`2 * 32 * 8 * 128 * 256k * 2 = 32 GB`),Jamba的1:7混合电脑16GB仍然是2倍小.
+AI21 进行消融实验:什么注意与Mamba比如,可以在长上下文评估中同时获得最佳单位参数困惑度和上下文内记忆能力?
 
-这就是AI21所指的"在单个80GB GPU上256k文本".一个全MHA纯变压器的KV缓存不适合;即使是GQA基线也没有权重和激活的空间;Jamba的确适合.
+- 注意力过多 (注意力过多) 1:质量提高,但内存和速度变化.
+- 注意力过少(1:15):内存表现好,但上下文内检索失败。
+- 最好的区间:1:7或1:8:
 
-### 2026年纯SSM基准
+直观理解:变压器层负责精确回忆和状态跟踪,Mamba层低成本完成大部分处理.
 
-马巴-3 (ICLR 2026, arXiv:2603.15569) 引入了三项纯SSM方面创新:
+### 位置编码(位置编码)
 
-1. **Exponential-trapezoidal discretization.**换取了Mamba-2中的尤勒方法分辨率,以更具表达性的复发. 转折式操作应用于核心复发中的状态输入,而不是作为外部转折式.`x_t`现在,我们要去.
+巴层通过递推自身感知位置.最初基于巴的混合模型,其注意力层不使用旋转位置嵌入,因为SSM层已经提供位置信息.
 
-2. **Complex-valued state update.**之前的Mamba将状态矩阵从复杂 (S4) 降低到真实角形 (Mamba) 到规模身份 (Mamba-2).Mamba-3重新添加复杂值等于数据依赖的旋转嵌入状态.这恢复了以前的真实价值简化成本的状态跟踪功能.
+### 内存预算 (记忆预算)
 
-3. **Multi-input multi-output (MIMO) projections.**通过使用矩阵值的投影,改进建模能力和推断时间硬件使用,而不会增加解码延迟.
+对于Jamba-1的形状 ((32层:28 Mamba + 4 注意力,隐藏维度 4096,32 个注意力头):
 
-在1.5B参数时,Mamba-3在Gated DeltaNet上提高了平均下游精度0.6分;MIMO变种增加了1.2分,获得了总1.8分.在相同状态大小时,Mamba-3与Mamba-2相匹配.
+- 只有注意力层:`2 * 4 * 32 * 128 * 256k * 2 = 16 GB`已发布的Jamba在这些层中使用了8个KV头的GQA,从而将其降至4GB,即Jamba论文中的数字.
+-  SSM 状态:每个词元前为`28 * hidden * state_size`典型的Mamba 每个特征状态为 16,隐藏维度为 4096:总计`28 * 4096 * 16 * 2 = 3.7 MB`,我知道.
 
-巴-3尚未以规模生产混合动力运输,但它是下一款巴级车型的SSM方面显而易见的候选人.
+对于相同的隐藏维度,32层,32头完整多头注意力(多头注意力,MHA) 的纯变压器:256k、BF16 下为`2 * 32 * 32 * 128 * 256k * 2 = 128 GB`△KV 缓存缩小8倍──即使对比大多数2024年模型采用的分组查询注意力(群-查询注意力,GQA)(8) 基线(`2 * 32 * 8 * 128 * 256k * 2 = 32 GB`),具有32个KV头的1: 7混合模型(16GB) 仍缩小了2倍.
 
-### 什么时候要找到混合动力
+这就是AI21所说的单块80GBGPU支持256k 上下文──完整MHA纯变压器的KV缓存装不下;即使GQA基线也没有空间给权重和激活,而Jamba可以──
 
-混合物当:
+### 巴-3:2026年的纯SSM基线(巴-3:2026年纯SSM基线)
 
-- 文本是足够长的,使得纯变压器KV缓存变得痛苦 (64k+).
-- 任务混合短距离结构 (适合SSM) 和长距离召回 (需要变压器).
-- 你想在单个GPU内存预算上部署, 变压器KV缓存本身就不适合.
+为了纯粹的SSM 引入三项创新:
 
-混合物输出时:
+1. **指数梯形离散化（Exponential-Trapezoidal Discretization）。**用表达更强的递递取代Mamba-2的欧拉法离散化 (Euler-Method Discretization) ⋅类似卷积的操作应用于核心递递中的状态输入,而不是对`x_t`让我们在外面卷积.
 
-- 短文本 (低于16k).SSM上层费用是浪费的;纯变压器是好的.
-- 任务需要在各个地方都得到关注 (深入推理,多文档交叉引用).
-- 现在,我们正在扩大到数万亿参数的边界模型.
+2. **复数状态更新（Complex-Valued State Update）。**先前Mamba 系列将状态矩阵从复数(S4) 简化为实对角矩阵(Mamba),再简化为缩小单位矩阵(Mamba-2) ・・・Mamba-3 重新引入复数,等价格在状态上的数据依赖旋转嵌入,恢复了先前实数简化损失状态跟踪能力──
 
-### 竞争环境
+3. **多输入多输出投影（Multi-Input Multi-Output，MIMO）。**通过矩阵值投影替代各特征的标量投影.
 
-| Model | Family | Scale | Unique claim |
+在1.5B参数下,Mamba-3的平均游确率高于Gated DeltaNet 0.6个百分点;MIMO变体再提高1.2个点,总计提高1.8个点.
+
+尚未用于大规模生产混合模型,但显然是下一代Jamba类模型中SSM部分的候选人.
+
+### 何时选择混合模型 (何时达到混合模型)
+
+混合模型在以下情况占优:
+
+- 上下文足够长(64k以上),使纯变压器的KV缓存成为负担.
+- 任务同时涉及短程结构 (适合SSM) 和长程回忆 (需要变压器) ⋅
+- 预计在单个GPU内存预算下部署,而纯变压器的KV缓存本身就不下装.
+
+混合模型在以下情况不占优势:
+
+- 上下文短(小于16k),SSM 开销没有价值,纯变压器即可.
+- 任务需要所有位置之间的注意力,例如深度推理和跨文档交叉引用,混合模型中的注意力层很少产生负面影响.
+- 扩展到万亿参数前沿模型――目前纯变压器+MLA+MoE(DeepSeek-V3式) 在能力竞争中领先――
+
+### 竞争格局(竞争环境)
+
+| 模型 | 家族 | 规模 | 独特主张 |
 |-------|--------|------|-------------|
-| Mamba-2 | pure SSM | 3B | linear time, constant memory |
-| Jamba | hybrid | 52B/12B | 256k on 80GB |
-| Jamba 1.5 Large | hybrid | 398B/94B | enterprise-grade long-context |
-| Mamba-3 | pure SSM | 1.5B (paper) | state-tracking restored |
-| DeepSeek-V3 | pure Transformer + MoE | 671B/37B | frontier capability |
+| Mamba-2 | 纯 SSM | 3B | 线性时间、恒定内存 |
+| Jamba | 混合 | 52B/12B | 80GB 上支持 256k |
+| Jamba 1.5 Large | 混合 | 398B/94B | 企业级长上下文 |
+| Mamba-3 | 纯 SSM | 1.5B（论文） | 恢复状态跟踪 |
+| DeepSeek-V3 | 纯 Transformer + MoE | 671B/37B | 前沿能力 |
 
-2026年景观:纯变压器MoE主导边界,但混合动力拥有256k以上的背景.Mamba-3的状态跟踪胜利可能会在下一代推低混合动力比率 (更多SSM,更少关注).
+2026年格局:纯变压器MOE 主导前沿能力,混合模型则占据256k以上以上下文细分领域――Mamba-3的状态跟踪进步可能让下一代混合比例进一步降低,即更多的SSM、更少的注意力――
 
 ```figure
 swiglu-ffn
 ```
 
-## 用它
+## 使用方法 (使用它)
 
-`code/main.py`由于SSM-Transformer比率和隐藏尺寸/层数量配置,它计算:
+`code/main.py`是混合架构内存计算器. 给定SSM与变压器,例如,以及隐藏维度、层数配置,它计算:
 
-- 在目标语境中 KV缓存.
-- 系统状态存储器.
-- 对于一系列模型形状,在语境N的总内存.
+- 目标上下文的KV 缓存――
+-  SSM 状态内存──
+- 多种模型形状在上下文 N 下的总内存──
 
 计算器支持:
 
-- 纯变压器基线 (KV缓存增长N).
-- 巴式1: 7混合物.
-- 纯SSM (根本没有KV缓存).
+- 纯变压器 基线,KV 缓存随着N 增长.
+- 巴式 1:7 混合──
+- 纯SSM,完全没有KV缓存.
 
-据报道,这些数字直接来自Jamba-1和Jamba-1.5论文,用于发表的形状,并用于假设变体.
+已发布的形状数值直接来自Jamba-1 和Jamba-1.5论文,假想变体则通过外推得到.
 
-实际部署的整合考虑因素:
+实际部署的集成注意事项:
 
-- 大多数生产推断服务器 (vLLM,SGLang) 支持Jamba和Mamba.
-- 在256k语境下,Jamba的内存优势显示在同步请求吞吐量.在同一VRAM上,您可以安装更多的Jamba序列比变压器序列.
-- 巴-3作为一个独立的模型尚未出货.
+- 多数生产推理服务 (vLLM、SGLang) 支持Jamba 和 Mamba,但需要检查具体版本──
+- 巴的内存优势体现为并发请求吞吐量──同样显存储(视频RAM,VRAM)能容纳更多的巴序列──
+- 目前还没有使用Mamba-3独立模型,目前正在1.5B规模的研究预览.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-hybrid-picker.md`鉴于工作量规格 (文本长度配置文件,任务组合,内存预算),它建议在纯变压器,Jamba式混合动力和纯SSM之间进行明确推理,以考虑内存和质量差距.
+本课产出发 `outputs/skill-hybrid-picker.md`△给定工作负载规格 (上下文长度分布,任务组合,内存预算),它在纯变压器,Jamba 式混合模型和纯SSM之间做推,明确论证内存与质量权衡.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`计算KV缓存在256k语境中进行32层纯变压器 (隐藏4096,32头) 和同一形状的Jamba-1混合动力计算.
+1. 运行`code/main.py`计算32层纯变压器 (隐藏维度4096、32头) 和相同形状的Jamba-1混合模型在 256k 上下文的KV缓存――验证AI21论文声称的内存缩减约8倍――
 
-2. 修改计算器以模型为1:3混合型 (4Mamba: 1注意) 和1:15混合型 (14Mamba: 1注意). 插图KV缓存与比率.在哪个比率下,KV缓存等于SSM状态内存?
+2. 修改计算器,模拟 1:3 混合(4 Mamba: 1 注意) 和 1:15 混合(14 Mamba: 1 注意) ――绘制 KV 缓存随着比例变化的曲线──什么比例下 KV 缓存等于 SSM 状态内存?
 
-3. 阅读Jamba论文第3节 (arXiv:2403.19887).解释为什么AI21使用Mamba-1而不是Mamba-2尽管Mamba-2更快.提示:混合式除部分记录了这一点.
+3. 阅读Jamba论文(arXiv:2403.19887) 第3节──解释为什么Mamba-2更快,AI21却采用Mamba-1──提示:混合架构消融部分记录原因──
 
-4. 计算Jamba 1.5 大中 MoE-每一个其他层的参数上层 (398B总数, 94B活跃).将活跃比度与DeepSeek-V3 (37B/671B) 进行比较,并解释为什么Jamba的架构会推动活跃比度升高.
+4. 计算Jamba 1.5 大总参数 398B、激活参数 94B) 分层使用MoE的参数开销――与DeepSeek-V3(37B/671B) 的激活比例比较,解释为什么Jamba 架构使激活比例更高――
 
-5. 阅读Mamba-3论文的第3节 (arXiv:2603.15569). 用三个句子解释为什么复杂值状态更新等于数据依赖的旋转嵌入. 联系答案与第7阶段 · 第04课的ROPE衍生.
+5. 阅读Mamba-3论文(arXiv:2603.15569) 第3节.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| State space model (SSM) | "Recurrence with a fixed state" | A layer with a learned recurrence `h_t = A h_{t-1} + B x_t`; constant memory per token |
-| Selective SSM | "Mamba's trick" | Data-dependent A, B, C parameters that give the model gating-like selectivity at linear time |
-| Attention-to-Mamba ratio | "How many attention layers" | In Jamba, `l = 8` means 1 attention layer per 7 Mamba layers |
-| Jamba block | "The 8-layer group" | One attention + seven Mamba + MoE on alternate positions |
-| SSM state | "The hidden buffer" | Fixed-size per-layer state that replaces the KV cache for Mamba layers |
-| 256k context | "Jamba's flagship number" | The sequence length Jamba-1 fits on a single 80GB GPU; pure Transformer cannot at that size |
-| Mamba-3 | "2026 pure SSM" | Current-best pure-SSM architecture with complex state + MIMO; the baseline hybrids rebuild around |
-| MIMO | "Multi-input multi-output" | Mamba-3 innovation using matrix-valued projections instead of scalar per-feature |
-| Exponential-trapezoidal discretization | "Mamba-3's recurrence" | More expressive recurrence that subsumes Mamba-2's Euler-method discretization |
-| Hybrid architecture | "Mix attention and SSM" | Any model that interleaves Transformer and SSM layers; Jamba is the production archetype |
+| 状态空间模型（State Space Model，SSM） | “固定状态递推” | 使用可学习递推 `h_t = A h_{t-1} + B x_t` 的层，每词元内存恒定 |
+| 选择性 SSM（Selective SSM） | “Mamba 的技巧” | 数据依赖的 A、B、C 参数，以线性时间提供类似门控的选择性 |
+| 注意力与 Mamba 比例（Attention-to-Mamba Ratio） | “多少注意力层” | Jamba 中 `l = 8` 表示每 7 层 Mamba 配 1 层注意力 |
+| Jamba 块（Jamba Block） | “8 层组” | 1 层注意力 + 7 层 Mamba，交替位置应用 MoE |
+| SSM 状态（SSM State） | “隐藏缓冲区” | 每层固定大小状态，在 Mamba 层替代 KV 缓存 |
+| 256k 上下文（256k Context） | “Jamba 的代表性数字” | Jamba-1 可在单块 80GB GPU 容纳的序列长度，纯 Transformer 在此规模做不到 |
+| Mamba-3 | “2026 年纯 SSM” | 当前最佳纯 SSM 架构，采用复数状态与 MIMO，可作为重建混合模型的基线 |
+| 多输入多输出（Multi-Input Multi-Output，MIMO） | “多输入多输出” | Mamba-3 用矩阵值投影替代逐特征标量投影的创新 |
+| 指数梯形离散化（Exponential-Trapezoidal Discretization） | “Mamba-3 递推” | 更有表达力的递推，涵盖 Mamba-2 欧拉法离散化 |
+| 混合架构（Hybrid Architecture） | “混合注意力与 SSM” | 交错排列 Transformer 和 SSM 层的模型，Jamba 是生产范例 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Lieber et al. — Jamba: A Hybrid Transformer-Mamba Language Model (arXiv:2403.19887)](https://arxiv.org/abs/2403.19887)原始的Jamba纸,比例减法,256k的文本要求
-- [AI21 — Jamba 1.5: Hybrid Transformer-Mamba at Scale (arXiv:2408.12570)](https://arxiv.org/abs/2408.12570)扩大家庭,公开公开公开 398B/94B和 12B/52B
-- [Gu, Dao — Mamba: Linear-Time Sequence Modeling with Selective State Spaces (arXiv:2312.00752)](https://arxiv.org/abs/2312.00752)Jamba基于选择性SSM论文
-- [Dao, Gu — Mamba-2 (arXiv:2405.21060)](https://arxiv.org/abs/2405.21060)简化结构状态空间继承者
-- [Lahoti et al. — Mamba-3 (arXiv:2603.15569, ICLR 2026)](https://arxiv.org/abs/2603.15569)复杂价值国家,MIMO,2026年纯SSM边界
-- [Gu et al. — Efficiently Modeling Long Sequences with Structured State Spaces (arXiv:2111.00396)](https://arxiv.org/abs/2111.00396)S4论文,SSM的首发基因
+- [Lieber 等人：Jamba，一种混合 Transformer-Mamba 语言模型（arXiv:2403.19887）](https://arxiv.org/abs/2403.19887)巴:原始 论文、比例消融、256k 上下文主张──
+- [AI21：Jamba 1.5，大规模混合 Transformer-Mamba（arXiv:2408.12570）](https://arxiv.org/abs/2408.12570)开放:扩展后的家族,公开398B/94B 和 12B/52B 版本
+- [Gu、Dao：Mamba，以选择性状态空间实现线性时间序列建模（arXiv:2312.00752）](https://arxiv.org/abs/2312.00752)巴所基于的选择性SSM论文
+- [Dao、Gu：Mamba-2（arXiv:2405.21060）](https://arxiv.org/abs/2405.21060)简化结构化状态空间的后继
+- [Lahoti 等人：Mamba-3（arXiv:2603.15569，ICLR 2026）](https://arxiv.org/abs/2603.15569)复数状态,MIMO 和 2026年纯SSM前沿
+- [Gu 等人：用结构化状态空间高效建模长序列（arXiv:2111.00396）](https://arxiv.org/abs/2111.00396)论文,LLM 中 SSM谱系的起点

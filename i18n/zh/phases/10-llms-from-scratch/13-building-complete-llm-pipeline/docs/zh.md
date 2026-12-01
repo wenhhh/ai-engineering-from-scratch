@@ -1,50 +1,50 @@
-# 建立一个完整的LLM管道
+# 构建完整大语言模型流水线 (构建完整的LLM管道)
 
-> 从第1课到第12课,一切都是一个管道的阶段. 这一课是把这些阶段变成一个单一的终端运行:代码化,预列,规模化,SFT,排列,评估,量化,服务. 你不会在笔记本电脑上训练70B型号. 你将制作编排层,表格,评估门和2026年边境团队使用的反弹计划, 这是顶点.
+> 第1到12课程内容,都是同一条流水线中的阶段. 本课程提供了架构,将它们连接成一个端到端运行:分词,预训练,扩展,监督微调,对齐,评估,量化,提供服务.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** All Phase 10 lessons 01-12
-**Time:** ~120 minutes
+**Languages:** Python (stdlib), Rust
+**Prerequisites:** 阶段 10 的全部第 01-12 课
+**Time:** ~120 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 组合前十一个课程 (托肯化器,数据,预训练,扩展,SFT,RLHF,DPO,CAI,评估,量化,推断) 成为一个可复制的管道规范
-- 定义阶段之间的艺术品合同:每个阶段所消耗的东西,它产生的东西,以及下一个阶段如何验证输入
-- 建立一个追踪实验,哈希文物,和通过评估门的管弦仪
-- 设计回归计划:哪些文物是廉价的重新运行,哪些是昂贵的,以及一个腐败的检查站的成本
+- 将前面的十二课程内容 (二节分词器课程,数据,预训练,扩展,SFT,RLHF,DPO,CAI,评估,量化,推理) 组合成可复制的流水线规格
+- 定义阶段间的交付物契约:每个阶段消费什么,产出什么以及下一阶段如何验证输入
+- 构建编排器 (编排器) 编排器 (编排器),跟踪实验,计算交付物,并根据评估值控制发布决策
+- 设计回滚方案:哪些交付物重运便宜,哪些昂贵以及检查点损坏的代价
 
-## 问题
+## 问题问题问题
 
-之前的课程每一个工作. 托克尼泽训练. 小 GPT预训练. SFT 数据集组组装. 奖励模型训练. DPO运行. 测量等值. 量化权重出口. 输入服务器 spun up. 每个是笔记本. 每个都有自己的公约,自己的输出路径,自己的种子.
+前面各类都能独立工作:分词器已训练,小型GPT已训练,SFT 数据集已组装,奖励模型已训练,DPO已运行,评估已测量,量化权重已导出,推理服务器已启动――但它们各自是一个笔记本,每个都有自己的约定、输出路径和随机种子――
 
-边境训练不是笔记本. 拉马3405B在大约54天内花了3000万H100小时. 探V3使用了约2800万H800小时. 在那段时间里,一个破产的检查点,一个数据污染,一个评估回归, 团队通过管道卫生来生存下来:每个阶段都有确定性输入,确定性输出,表达,哈希和门口.
+前沿模型训练不是一个笔记本. 在大约54天内耗耗资3000万H100小时,DeepSeek-V3使用大约2.8亿H800小时. 在此期间,一次检查点损坏,一次数据污染或一次评估退化,都可能让团队损失一周的实际时间和一个月的GPU预算团队依赖规范的流线管理应对:每个阶段都有确定的输入,确定的输出,清单,哈希和门.
 
-这就是结尾石.你不会在笔记本电脑上运行管道端到端.你会写编辑器协调阶段,说明运行的表格,验证器,通过运输决定,以及让第三方从单个文件中重新运行你的工作的重播计划.代码很小,纪律很大.
+这是一个综合实践. 你不会在笔记本上端到端运行整个条流水线,而是编写协调各阶段编排器,描述运行清单,控制发布决策的验证器,以及让第三方仅用一个文件重运行你工作的重放方案.
 
-模式从100M到1T参数不变.相同的四个组件 - - 表格,调整器,评估门,文物存储 - - 运行Llama 3 并运行您的爱好GPT. 区别在于每个阶段配置中的数字的尺寸,而不是管道的形状.
+这种模式从100M扩展到1T 参数仍然不变――同样有四个组件:清单,编排器,评估门和交付物体存储,既能运行Llama 3,也能运行您的余额GPT――区别是每个阶段配置中的数值大小,而不是流水线的结构――
 
-## 概念
+## 概念:概念
 
-### 十二个阶段
+### 十二个阶段 (十二个阶段)
 
-每个10期课程都是一个阶段.
+阶段10的每课对应一个流水线阶段.
 
 ```mermaid
 graph TD
-    S1["01 Tokenizer vocab"] --> S2["02 Trained tokenizer"]
-    S2 --> S3["03 Sharded dataset"]
-    S3 --> S4["04 Base model checkpoint"]
-    S4 --> S5["05 Scaled training recipe"]
-    S5 --> S6["06 SFT checkpoint"]
-    S6 --> S7["07 Reward model + PPO policy"]
-    S6 --> S8["08 DPO policy"]
-    S7 --> S9["09 CAI / GRPO refined policy"]
+    S1["01 分词器词表（Tokenizer Vocab）"] --> S2["02 已训练分词器"]
+    S2 --> S3["03 分片数据集"]
+    S3 --> S4["04 基座模型检查点"]
+    S4 --> S5["05 扩展训练配方"]
+    S5 --> S6["06 SFT 检查点"]
+    S6 --> S7["07 奖励模型 + PPO 策略"]
+    S6 --> S8["08 DPO 策略"]
+    S7 --> S9["09 CAI / GRPO 改进策略"]
     S8 --> S9
-    S9 --> S10["10 Eval report"]
-    S9 --> S11["11 Quantized weights"]
-    S11 --> S12["12 Inference server"]
-    S10 --> GATE["Ship gate"]
+    S9 --> S10["10 评估报告"]
+    S9 --> S11["11 量化权重"]
+    S11 --> S12["12 推理服务器"]
+    S10 --> GATE["发布门槛（Ship Gate）"]
     S12 --> GATE
 
     style S1 fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -53,11 +53,11 @@ graph TD
     style GATE fill:#1a1a2e,stroke:#51cf66,color:#fff
 ```
 
-阶段07和08可以并行运行.其他一切都是一个艰难的依赖. 阶段02 (托肯尼泽) 的变化无效所有下游文物. 阶段10 (eval) 的变化只无效了船决定.
+修改阶段02的分词器将使所有下游交付物件失效;修改阶段10的评估,只会使发布决策失效.
 
-### 显而易见的
+### 运行清单(公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公开公
 
-简单单单是单个文件,描述一个运行完全足以重播.管道产生的任何东西都不应该取决于没有在简单单单单中的状态. 字段是无聊的和强制性的.
+运行清单 (运行清单) 是一个文件,完整描述一次运行,足以根据此重放.
 
 ```
 pipeline_version: 1.2.3
@@ -72,96 +72,96 @@ stages:
     cost_usd: 12
 ```
 
-阶段N的输出哈希是阶段N+1的输入哈希.任何偏差和管道停止. 这就是你早期捕获数据腐败的方式. 这也是一个不同大陆的队友如何验证他们的重播产生与你的相同的文物.
+阶段N的输出哈希就是阶段N+1的输入哈希.任何偏差都会停止流水线,因此尽早发现数据损坏.
 
-在实践中,团队使用一个小的YAML方案加上一个与之前成功运行不同的表现检查器.任何在预期的领域之外的三角形 (成本,墙钟) 是红旗.
+实际上,团队使用小型的YAML模式和清单检查器,与上一次成功运行进行差异比较.
 
-### 工艺品的类型
+### 交付物类型(文物类型)
 
-每个阶段的输出都是一个打字的文物,不是一个目录,不是一个,而是一个已知的模式的命名类型.
+每个阶段的输出都是有类型的交付物品.
 
-| Stage | Artifact Type | Key Fields |
+| 阶段 | 交付物类型 | 关键字段 |
 |-------|--------------|-----------|
-| 01-02 | Tokenizer | vocab.json, merges.txt, config.json, hash |
-| 03 | Dataset | shards[], row count, token count, dedup stats |
-| 04-05 | Checkpoint | weights.safetensors, config.json, optimizer state, step count |
-| 06 | SFT Model | checkpoint + SFT recipe + data mix |
-| 07 | Reward Model | RM checkpoint + preference data hash |
-| 08-09 | Policy | checkpoint + reference hash + beta + KL budget consumed |
-| 10 | Eval Report | benchmark scores + regression diffs + eval data hash |
-| 11 | Quantized Model | quantized weights + calibration data + accuracy delta vs FP16 |
-| 12 | Server Spec | endpoint + model hash + config + observability hooks |
+| 01-02 | 分词器（Tokenizer） | vocab.json、merges.txt、config.json、哈希 |
+| 03 | 数据集（Dataset） | shards[]、行数、词元数、去重统计 |
+| 04-05 | 检查点（Checkpoint） | weights.safetensors、config.json、优化器状态、步数 |
+| 06 | 监督微调模型（SFT Model） | 检查点 + SFT 配方 + 数据混合比例 |
+| 07 | 奖励模型（Reward Model） | RM 检查点 + 偏好数据哈希 |
+| 08-09 | 策略（Policy） | 检查点 + 参考哈希 + beta + 已消耗 KL 预算 |
+| 10 | 评估报告（Eval Report） | 基准分数 + 回归差异 + 评估数据哈希 |
+| 11 | 量化模型（Quantized Model） | 量化权重 + 校准数据 + 相对 FP16 的准确性差值 |
+| 12 | 服务器规格（Server Spec） | 端点 + 模型哈希 + 配置 + 可观测性挂钩 |
 
-打字防止最常见的故障模式:使用步骤 08输出作为步骤 06输入,通过SFT路径运输一个DPO训练模型.打字的文物和打字的步骤签名使这些错误是编译时间故障,而不是五天的故障.
+类型机制防止最常见的故障模式:把阶段08的输出作为阶段06的输入,使DPO 训练模型沿着SFT 路径发布.
 
-### 伊瓦尔门
+### 评估门 (Eval Gate)
 
-运输不是"训练完成". 运输是"训练完成,评估门通过.
+发布不是训练完成,而是训练完成并通过评估门──门在运行开始前要定义──
 
 ```
 gates:
-  mmlu:      >= baseline + 0.5   # no regression
+  mmlu:      >= baseline + 0.5   # 不得退化
   humaneval: >= baseline + 1.0
-  truthfulqa: >= baseline         # no drop
+  truthfulqa: >= baseline         # 不得下降
   safety_refusal_rate: <= 0.05
   kl_from_reference: <= 25.0
   cost_total_usd: <= 50000
 ```
 
-每个门都是数字门.没有"看起来很好"的门,没有主观的签名.如果每个门通过,文物标记为可运输的.如果任何门失败,运行将在一个名为的审查者明确的过关之前举行,该项目本身被登记在表中.
+每门都是数值,不能是看起来不错,也不能是主观签字.如果所有门通过,交付物品就标记为可发布;任一失败,则暂缓运行结果的发布,等指定审核者明确豁免,豁免本身也记录进清单.
 
-两门门捕获大多数灾难.一个*退缩*门 (新型车型必须至少与前一个核心基准标准一样好) 捕获训练错误.一个*KL预算*门 (调整政策不应偏离X的参考) 捕获调整过度.每个生产管道都有两者.
+门能阻止大多数灾难――*回归) *门要求新模型在核心基准上至少不低于旧模型,用于捕获训练缺陷――*KL 预算(KL 预算) *门要求对准备策略的漂移对参考模型不超过X,用于发现过度对齐――每条生产流水线都有两者――
 
-### 乐团主持人
+### 编排器(乐团主持人)
 
-简单的代码,读取说明书,发送阶段,追踪文物,停止任何违反合同.这不是空气流.这不是库贝流.
+编排器是一个小段代码,负责阅读清单,调度阶段,跟踪交付,并违反任何协议,停止.
 
-管家的工作很狭:
+编排器职责很集中:
 
-1. 现在,请从文件中删除日期.
-2. 对于每个阶段,检查预期输出是否已经存在于正确的哈希 (如果是这样的话,跳转).
-3. 走上舞台,捕捉到的时间,测量墙上的钟表和成本.
-4. 验证输出哈希与下游阶段预期输入哈希相比.
-5. 如果失败,请写一个部分表格,准确的失败阶段,然后退出非零.
+1. 从清单解析有向无环图 (Directed Acyclic Graph,DAG)
+2. 对于每个阶段,检查预期输出是否已经存在,并且如果是,则跳过.
+3. 运行阶段,捕获stdout/stderr,测量实际时间和成本──
+4. 验证输出哈希是否符合下游阶段的预期输入哈希。
+5. 失败时写出部分清单,记录确切失败阶段,并以非零状态退出.
 
-这就是200行Python. 它将看起来像文件.`code/main.py`在这个课程中,在帽子下,真正的管道使用`torchrun`或`ray`管家自己在单个盒子上运行.
+这需要200行Python,类似于本课.`code/main.py`△真正的流水线底层使用`torchrun`或`ray`在集群上执行各阶段,但编排器本身运行在单台机器上.
 
-### 实验跟踪和艺术品存储
+### 实验跟踪与交付物品存储 (实验跟踪和文物存储)
 
-两种外部系统住了管道.
+两个外部系统为流水线提供基础支持.
 
-**Experiment tracker (wandb, neptune, mlflow).**记录损失曲线,评估指标,系统远程测量每个阶段. 追踪器是你需要比较3周后的运行A与运行B时去的地方. 团队几乎总是使用一个托管的追踪器来做这个 - - 写你的自己的时间会损失,应该进入训练.
+**实验跟踪器（Experiment Tracker，wandb、neptune、mlflow）。**按阶段记录损失曲线,评估标志和系统遥测. 需要比较运行A和B时,就去追踪器中查看.
 
-**Artifact store (S3, R2, GCS).**检查点,数据集,代币,评估报告的不可变的对象存储.`latest.pt`是脚步枪;`ckpt-7b-step-20000-sha256:abc123.safetensors`是一个合同.
+**交付物存储（Artifact Store，S3、R2、GCS）。**根据文件名而不是按哈希寻址进行交付.`latest.pt`这样的文件名很容易被误用,`ckpt-7b-step-20000-sha256:abc123.safetensors`才是契约.
 
-管家写信给两者.跟踪器是为了人类查看图表. 艺术品商店是为了下一个阶段查找输入.
+编排器向两者写入――跟踪器供应商查看图表,交付物品储存供下一阶段查找输入――
 
-### 成本
+### 成本核算 (核算)
 
-边境运行有美元号码,预算纪律在两个地方发生.
+现在,我们有两个地方.
 
-**Pre-run estimate.**从表格中计算预期FLOP (预训练:6x参数 x代币),预期GPU时间 (FLOP /峰值吞吐量 /利用率),以及美元成本以当前租金率计算.如果估计超过预算门,管道拒绝启动.
+**运行前估算（Pre-run Estimate）。**从清单计算预期浮点运算量 (预训:6 x 参数 x 代币) 、预期 GPU 小时 (FLOPs / 峰值吞吐量 / 利用率),再按当前租价格计算金额――如果估算超过预算门,流水线拒绝启动――
 
-**In-run tracking.**阶段一步墙钟和成本记录在表格中.每阶段后,剩余预算都会被检查.如果一个阶段超过,下一个阶段的门将与新剩余预算进行评估.当风险投资公司打电话时,你不会发现你没有钱.
+**运行中跟踪（In-run Tracking）。**阶段将实际时间和成本记录在清单中. 每个阶段结束后检查剩余预算. 如果某个阶段过剩,就在下一阶段评估新剩余预算.
 
-拉马3的报告成本是$61M. DeepSeek-V3 reported $5.6M主要预训练运行.比率主要是硬件效率加上专家组合 - 但具体成本是可见的,因为两个团队都跟踪了每个阶段,而不是每个运行.
+报告成本为$61M，DeepSeek-V3 报告的主要预训练成本为 $5.6M──差距主要来自硬件效率和混合专家 (专家组合,MoE);但因此可以看到具体成本,是因为两支团队按阶段跟踪,而不是仅仅按整次运行跟踪──
 
-### 复制性与确定性
+### 可复现性与确定性 (可复现性与确定性)
 
-它们不同. *可复制性*意味着相同的表格加上相同的代码加上相同的基础设施产生了具有相等下游指标的检查点. *确定性*意味着比特相同的输出.
+两者不相同. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现. 可复现.可复现.可复现.可复现.可复现.可复现.可复现.可复现.可复现.可复现.可复现.可复现.可复出.可复出.可复出.可复出.可复出.可复出.可复出.可复出.可复出.可复出.可复出.可复出.可复出.可复出.可复.可复.可复.可复.可复.可复.可复.可复.可复.
 
-现代的LLM培训可复制,但不是确定性. 分布训练的降级序列,GPU内核非确定性 (cuBLAS,闪电attn) 和混合精度圆结结合,产生在运行之间差异的浮动. 对于最后的指标来说,这很好,它们不会移动. 如果您试图通过位级差异进行调试,那么这会致命. 治疗方法是记录每个阶段的输入和输出和标题指标-- 如果它们匹配, 运行会"复制",即使重量不相同.
+现代大语言模型训练可复制,但没有确定性.分布式训练的归约顺序,GPU内核的不确定性,以及混合精度舍入,共同使不同运行浮点数出现1e-5级差异. 这对不变的最终指标没有影响,但使逐位差异调试无法进行.应对方式是记录每个阶段的输入,哈希输出和主要指标.
 
 ```mermaid
 graph LR
-    M["Manifest v1.2.3"] --> O["Orchestrator"]
-    O --> S["Stages 01 → 12"]
-    S --> AS["Artifact Store\n(content-addressed)"]
-    S --> ET["Experiment Tracker\n(metrics, curves)"]
-    AS --> GATE["Eval Gate"]
+    M["运行清单（Manifest）v1.2.3"] --> O["编排器（Orchestrator）"]
+    O --> S["阶段 01 → 12"]
+    S --> AS["交付物存储（Artifact Store）\n（内容寻址）"]
+    S --> ET["实验跟踪器（Experiment Tracker）\n（指标、曲线）"]
+    AS --> GATE["评估门槛（Eval Gate）"]
     ET --> GATE
-    GATE -->|pass| SHIP["Ship"]
-    GATE -->|fail| ROLL["Rollback plan"]
+    GATE -->|通过| SHIP["发布（Ship）"]
+    GATE -->|失败| ROLL["回滚方案（Rollback Plan）"]
 
     style M fill:#1a1a2e,stroke:#0f3460,color:#fff
     style GATE fill:#1a1a2e,stroke:#e94560,color:#fff
@@ -169,99 +169,105 @@ graph LR
     style ROLL fill:#1a1a2e,stroke:#c0392b,color:#fff
 ```
 
-### 滚动计划
+### 回滚方案(回滚计划)
 
-在比赛开始之前,写下每个阶段失败发生的事情.
+运行开始前,写清每一个阶段失败后的处理,分为三类.
 
-- **Cheap to re-run**标记器,评估,量化,推断服务器.
-- **Medium**(日):SFT,DPO,CAI. 保持基本模型;只重复调整阶段.
-- **Expensive**现在,我们需要做一些好工作, 让我们可以做一些好工作, 让我们可以做一些好工作.
+- **重跑便宜**子:分词器、评估、量化、推理服务器,直接重跑──
+- **中等成本**, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,
+- **昂贵**预训练――这里的回滚方案不是重跑,而是使用最后一个有效检查点,并修改数据重跑更便宜的下游阶段──
 
-由于阶段依赖性是输入和哈希的,因此主管可以自动计算反弹集:无效的阶段加上每个后代.在阶段06 (SFT) 失败无效的06,07,08,09,10,11,12.在阶段11 (量化) 失败无效的11和12.在早上4点时,提前命名避免即兴.
+阶段依赖有类型和哈希,因此编排器可自动计算回滚集合:让失败阶段及其后代全部失效.
 
-### 2026年观察到的生产配方
+### 2026年观察到的生产配方 (生产配方2026年观察到的配方)
 
-许多边境团队都在同一骨架上.
+多数前沿团队收到相同的骨架.
 
-- 标记器: 128k BPE 字节倒退. 训练在一个小,平衡的多语言片.
-- 预训练: 10-20T代币,主要是网络加代码加合成. Muon或 AdamW优化器. FSDP2或DeepSpeed ZeRO-3. 渐进检查. BF16重量,FP32主.
-- 标准:500k-2M指令对,混合人体和合成,与评估集进行严格的测试.
-- 配合:DPO或CAI+GRPO. 只有当偏好信号对DPO太多维度时,RLHF.
-- ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-- 量化:为服务提供4位GPTQ或 AWQ,在精度分别重要时进行8位安全评估.
-- 服务:vLLM,TensorRT-LLM,或内部. 连续批量. 投机解码. KV缓存驱逐.
+- 分词器:带字节回退 (Byte Fallback) 的128k字节对编码 (BPE),在小型的均衡多语言切片上训练.
+- 预训:10-20T词元,主要是网页、代码和合成数据──采用 Muon 或 AdamW 优化器,FSDP2 或 DeepSpeed ZeRO-3,梯度检查点(Gradient Checkpointing),BF16 权重与 FP32 主副本──
+- 监督微调: 500k-2M 指令对,混合人工与合成数据,对评估集严格重量.
+- 对齐(配合):DPO或CAI+GRPO──仅当偏好信号的维度过多──DPO难以处理时才使用RLHF──
+- 评估:MMLU-Pro、MATH、HumanEval+、GPQA、SWE-Bench 验证、LiveBench以及公众从未见过的私有留出集──
+- 量化:服务使用4位GPTQ或 AWQ;准确性差值重要安全评估使用8位──
+- 服务:vLLM、TensorRT-LLM 或自研引擎,采用连续批处理、推测解码和关键值缓存淘汰──
 
-六个月就会有变化,但骨架却没有.
+值每六个月变化一次,骨架不变.
 
 ```figure
 beam-search
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-课程代码是一个管弦和一个明示检查器,而不是十二个训练脚本.每个阶段都用一个定位器模拟,产生一个正确的形状和哈希的输出文物.在实际阶段燃烧GPU资金之前,从端到端运行管弦证明管道工作.
+本课程代码是编排器和清单检查器,而不是十二个训练脚本.每个阶段使用占位实现模拟,生成形状和哈希正确的输出交付物品.
 
-看到`code/main.py`基本内容:
+完整实现见`code/main.py`◎关键部分:
 
-- `Manifest`数据类:管道版本,种子, Git 提交,阶段,门户.
-- `Stage`数据类:名称,类型,输入 (hashes),输出 (hash),墙钟,成本.
-- `Orchestrator.run()`解决DAG,发送阶段,验证哈希,更新表现.
-- `EvalGate.check()`:阅读门值,与最新的评估报告进行比较,返回通过/失败.
-- `ArtifactStore`按哈希,模拟S3.
-- `CostTracker`按阶段和累计,限量超过时停止.
+- `Manifest`数据类:流水线版本、随机种子、Git 提交、阶段、门。
+- `Stage`数据类:名称、类型、输入哈希、输出哈希、实际时间、成本。
+- `Orchestrator.run()`分析 DAG、调度阶段、验证哈希、更新清单──
+- `EvalGate.check()`读取值,与最新评估报告相比,回报通过或失败.
+- `ArtifactStore`根据哈希存取,模拟S3。
+- `CostTracker`逐阶段及累计追踪,超过上限时停止.
 
-管道在`main.py`通过一个不良的评估门来显示一个被运行的运行是什么样子. 换取每个位数的实际训练脚本从相应的课程,你有一个骨架一个真正的边界管道使用.
+`main.py`中流水线运行12个占用阶段,生成清单,并触发一个失败的评估门,展示暂缓发布的运行.
 
-## 用它
+## 实际应用 (使用它)
 
-标准工作流程有三个命令.
+标准工作流程有三条命令.
 
+```bash
+python code/main.py plan    # 验证清单、估算成本、打印 DAG
+python code/main.py run     # 执行阶段，写入 manifest.out.yaml
+python code/main.py gate    # 读取 manifest.out.yaml，应用评估门槛，决定发布或暂缓
 ```
-python code/main.py plan    # validate manifest, compute cost estimate, print DAG
-python code/main.py run     # execute stages, writing to manifest.out.yaml
-python code/main.py gate    # read manifest.out.yaml, apply eval gates, ship-or-hold
+
+化版本运行相同`plan`步骤:
+
+```bash
+rustc --edition 2021 -O code/main.rs -o /tmp/lesson && /tmp/lesson plan
 ```
 
-跑步`plan`现在,我们在线运输系统中出现了很多错误,`plan`免费的.`run`通过获虫,可以节省钱.
+每次运行`plan` 流水线缺陷在规划阶段就会显现,例如门值缺失,过时和预算超支,运行`plan`没有成本,运行`run`则贵,应在便宜的一面发现缺陷,节省费用.
 
-产量`gate`是否是`SHIP`或`HOLD: <reason>`经过的运行不是失败,而是决定点.一个名为的审查员要么过失 (并且过失记录),要么他们批准了过失.
+`gate`输出为`SHIP`或`HOLD: <reason>`暂停运行并非失败,而是决策点.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-llm-pipeline-reviewer.md`提供一个拟议的管道说明书,并检查所有合同:阶段键入,哈希链,门户,反弹计划,成本估计.它拒绝批准一个没有评估门户的说明书,一个无限的KL预算,或一个运行混合评估和培训数据.
+本课产出发 `outputs/skill-llm-pipeline-reviewer.md`◎输入拟议流水线清单,它会检查全部契约:阶段类型,哈希链,门,回滚方案,成本估计,
 
-## 运动
+## 练习(练习)
 
-1. 扩展调整器,以支持7和08阶段的并行执行.`concurrent.futures`确认最后的表格记录了两个阶段的输出,并且9阶段的输入哈希是两者的确定性组合.
+1. 扩展编排器,支持阶段07和08并行执行,使用标准库 `concurrent.futures`模块──确认最终清单记录两个阶段的输出,而阶段09的输入哈希是两者的确定性组合──
 
-2. 添加"污染检查"门.鉴于评估数据集和训练数据集的细节,计算重叠 (精确的字符串匹配或13克匹配).如果重叠超过0.1%,则门失败.将污染的训练集输入,并确认门能保持运行.
+2. 添加污染检查) 门──给定评估数据集哈希与训练数据集分片,计算重叠(精确字符串匹配或13元语法匹配) ⋅重叠超过0.1% 时失败──输入被污染的训练集,确认门会暂缓运行结果发布──
 
-3. 根据第一原则实施成本估计器.对于第04阶段 (预训练),估计FLOP为6x参数 x代币,假设H100的40%MFU (模型FLOP利用率) 在989 TFLOPs BF16,在2.50美元/GPU-小时.报告2T代币训练的7B模型的估计.比较已发布的Llama 2数字.
+3. 从第一性原理实现成本估算器――阶段 04(预训练) 运算量估计为6x参数 x代币,假设H100的BF16 算力为989 TFLOPs,模型浮点运算利用率(模型 FLOPs利用,MFU) 为40%,每GPU 小时2.50$──报告 7B 模型训练 2T 词元的估算,并与公开的Llama 2 数值比较.
 
-4. 构建部分反弹.模拟在09级 (CAI) 发生失败,然后在01-08被缓存的同时重启09至12级.调整器应该通过哈希检测到缓存的文物并跳过它们.测量保存的墙钟与完全重启.
+4. 实现部分回滚――模拟阶段 09(CAI) 失败,然后重跑09到12,保留01-08 缓存――编排器应通过哈希识别缓存交付物品并跳过它们――测量对完整重跑节省的实际时间――
 
-5. 添加可观测性. 发出OpenTelemetry 跨度为每个阶段,具有参数,看到的代币,损失和成本的属性. 输入跨度到本地收藏器. 问题不是仪表板; 问题是每个阶段的健康可以从单个痕迹识别器中追踪.
+5. 添加可观测性 (可观测性) ◎重点不是仪表板,而是使用跟踪ID追溯每个阶段的健康状况――
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Manifest | "The recipe file" | YAML or JSON describing pipeline version, seed, per-stage config, and gate thresholds — sufficient to replay a run |
-| Content-addressed | "By hash not name" | Artifacts stored by SHA-256 of their contents, so you can never confuse version A with version B |
-| Eval gate | "The ship criteria" | Numeric thresholds on benchmark metrics and safety scores that must pass before an artifact is marked shippable |
-| KL budget | "How far alignment drifted" | A cap on cumulative KL(policy || reference) across alignment stages, enforced as a gate |
-| MFU | "How much of the GPU you used" | Model FLOPs Utilization — achieved FLOPs divided by theoretical peak. 40% is typical at 70B scale, 55% at 7B |
-| Rollback plan | "What we do when it breaks" | Pre-written set of actions per stage on failure: re-run, fall back, retrain with revised inputs |
-| Orchestrator | "The conductor" | The process that reads the manifest, dispatches stages, verifies hashes, halts on any contract violation |
-| Artifact store | "Versioned S3 for weights" | Immutable content-addressed object store — single source of truth for checkpoints, datasets, eval reports |
-| Reproducible | "Same metrics on replay" | Different bit-level weights but equivalent downstream metrics — the realistic target for distributed LLM training |
-| Cost gate | "You cannot exceed X" | Pre-run cost estimate plus in-run tracker — the pipeline refuses to start if the estimate exceeds budget |
+| 运行清单（Manifest） | “配方文件” | 描述流水线版本、种子、逐阶段配置和门槛阈值的 YAML 或 JSON，足以重放一次运行 |
+| 内容寻址（Content-addressed） | “按哈希而非名称” | 按内容 SHA-256 存储交付物，避免混淆版本 A 和 B |
+| 评估门槛（Eval Gate） | “发布标准” | 基准指标和安全分数的数值阈值，通过后才能将交付物标为可发布 |
+| KL 预算（KL Budget） | “对齐漂移多远” | 对齐阶段累计 $\mathrm{KL}(\text{policy} \Vert \text{reference})$ 的上限，以门槛强制执行 |
+| 模型浮点运算利用率（Model FLOPs Utilization，MFU） | “用了多少 GPU” | 实际 FLOPs 除以理论峰值，70B 规模通常为 40%，7B 为 55% |
+| 回滚方案（Rollback Plan） | “坏了怎么办” | 预先为各阶段写好的失败动作：重跑、回退、修改输入后重训 |
+| 编排器（Orchestrator） | “指挥者” | 读取清单、调度阶段、验证哈希，并在任何契约违反时停止的进程 |
+| 交付物存储（Artifact Store） | “权重的版本化 S3” | 不可变、内容寻址的对象存储，是检查点、数据集和评估报告的唯一事实来源 |
+| 可复现（Reproducible） | “重放得到相同指标” | 权重逐位不同但下游指标等价，是分布式大语言模型训练的现实目标 |
+| 成本门槛（Cost Gate） | “不能超过 X” | 运行前成本估算与运行中跟踪器；估算超预算时流水线拒绝启动 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Dubey et al., 2024 -- "The Llama 3 Herd of Models"](https://arxiv.org/abs/2407.21783)-- 边境管道最详细的公开描述,包括数据,培训,调整,评估
-- [DeepSeek-AI, 2024 -- "DeepSeek-V3 Technical Report"](https://arxiv.org/abs/2412.19437)提高效率率,占Llama3类培训成本的10分之一
-- [Kaplan et al., 2020 -- "Scaling Laws for Neural Language Models"](https://arxiv.org/abs/2001.08361)-- 计算数据参数规模关系的原始
-- [Hoffmann et al., 2022 -- "Training Compute-Optimal Large Language Models (Chinchilla)"](https://arxiv.org/abs/2203.15556)-- 校正卡普兰,重新校准了现代数据预算
-- [PyTorch FSDP2 documentation](https://pytorch.org/docs/stable/fsdp.html)-- 在 PyTorch 2.4+ 中,FSDP1的分布式训练原始替代
-- [Weights & Biases LLM Reports](https://wandb.ai/site/llms)-- 开源LLM运行的实验追踪器输出,作为可刺的模板有用
+- [Dubey 等，2024：《Llama 3 模型家族》](https://arxiv.org/abs/2407.21783)详细的公开前沿流水线说明,覆盖数据,训练,对齐与评估
+- [DeepSeek-AI，2024：《DeepSeek-V3 技术报告》](https://arxiv.org/abs/2412.19437)效率优先流水线,成本约为Llama3级训练的十分之一
+- [Kaplan 等，2020：《神经语言模型的缩放定律》](https://arxiv.org/abs/2001.08361)基本计算与参数缩放关系
+- [Hoffmann 等，2022：《训练计算最优的大语言模型（Chinchilla）》](https://arxiv.org/abs/2203.15556)关于卡普兰的修正,重新校准现代数据预算
+- [PyTorch FSDP2 文档](https://pytorch.org/docs/stable/fsdp.html)在 PyTorch 2.4+ 中替代FSDP1的分布式训练原语
+- [Weights & Biases 大语言模型报告](https://wandb.ai/site/solutions/llms/)开源大语言模型运行的真实清单与实验跟踪输出,可用于直接借鉴的模板
