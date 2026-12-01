@@ -1,60 +1,60 @@
-# त्वरित कैशिंग और संदर्भ कैशिंग
+# 提示词缓存与上下文缓存(प्रोम्प्ट कैशिंग और संदर्भ कैशिंग)
 
-> आपके सिस्टम प्रॉम्प्ट में 4,000 टोकन हैं। आपका RAG संदर्भ 20,000 टोकन है। आप प्रत्येक अनुरोध के साथ दोनों भेजते हैं। आप हर बार दोनों के लिए भी भुगतान करते हैं। प्रॉम्प्ट कैशिंग प्रदाता को उस प्रीफिक्स को अपने पक्ष पर गर्म रखने और आपको पुनः उपयोग पर सामान्य दर का 10% बिल करने की अनुमति देता है। सही तरीके से उपयोग किया जाता है, यह अनुमान लागत को 5090% और पहले टोकन विलंबता को 4085% तक कम करता है।
+> आपके सिस्टम में 4,000 शब्द हैं जो कि एक टोकन के रूप में उपयोग किए जाते हैं, और एक अतिरिक्त शब्द जो कि एक अतिरिक्त शब्द है, जो कि एक अतिरिक्त शब्द है, जो कि एक अतिरिक्त शब्द है, जो कि एक अतिरिक्त शब्द है, जो कि एक अतिरिक्त शब्द है, जो कि एक अतिरिक्त शब्द है, जो कि एक अतिरिक्त शब्द है, जो कि एक अतिरिक्त शब्द है, जो कि एक अतिरिक्त शब्द है, जो कि एक अतिरिक्त शब्द है, जो कि एक अतिरिक्त शब्द है, जो कि एक अतिरिक्त शब्द है, जो कि एक अतिरिक्त शब्द है, जो कि एक अतिरिक्त शब्द है, जो कि एक अतिरिक्त शब्द है, जो कि एक अतिरिक्त शब्द है, जो कि एक अतिरिक्त शब्द है, जो कि एक अतिरिक्त शब्द है, जो कि एक अतिरिक्त शब्द है, जो कि एक अतिरिक्त शब्द है, जो कि एक अतिरिक्त शब्द है, जो कि एक अतिरिक्त शब्द है, जो कि एक अतिरिक्त शब्द है, जो कि एक अतिरिक्त शब्द है, जो कि एक अतिरिक्त शब्द है, जो एक अतिरिक्त शब्द है, जो एक अतिरिक्त शब्द है, जो एक अतिरिक्त शब्द है।
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 11 · 01 (Prompt Engineering), Phase 11 · 05 (Context Engineering), Phase 11 · 11 (Caching and Cost)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 11 · 01（提示词工程，Prompt Engineering）、阶段 11 · 05（上下文工程，Context Engineering）、阶段 11 · 11（缓存与成本，Caching and Cost）
+**Time:** 约 60 分钟
 
-## समस्या
+## 问题(प्रश्न)
 
-एक कोडिंग एजेंट एक ही 15,000 टोकन प्रणाली सूचित क्लाउड को एक बातचीत के हर मोड़ पर भेजता है।$3/M input tokens is $उपयोगकर्ता के किसी भी वास्तविक संदेश से पहले केवल 0.90 इनपुट लागत । 10,000 दैनिक वार्तालापों से गुणा करें और बिल $9,000 / दिन के लिए मिलता है जो कभी नहीं बदलता है।
+एक प्रोग्रामिंग बुद्धिमान शरीर (कोडिंग एजेंट) ने संवाद के प्रत्येक दौर में क्लाउड को एक ही 15,000 शब्द के सिस्टम टिप्स शब्द भेजना। प्रति प्रविष्टि प्रति मिलियन शब्द 3 डॉलर की लागत है। 20 राउंड केवल प्रविष्टि पर 0.90 डॉलर का खर्च होता है, कोई भी उपयोगकर्ता वास्तविक संदेश भेजता है।
 
-आप गुणवत्ता को नुकसान पहुंचाए बिना प्रॉम्प्ट को छोटा नहीं कर सकते। आप इसे भेजने से बच नहीं सकते। मॉडल को हर मोड़ पर इसकी आवश्यकता होती है। एकमात्र कदम यह है कि प्रदाता पहले से ही देखे गए एक पूर्वावलोकन के लिए पूर्ण मूल्य का भुगतान करना बंद कर दें।
+缩短提示词会损害质量;不发送也不行,因为模型每轮都需要它―― एकमात्र तरीका यह है कि आपूर्तिकर्ता के लिए पहले से देखे गए पूर्ण मूल्य का भुगतान करना बंद कर दिया जाए।
 
-यह कदम त्वरित कैशिंग है। मानव ने इसे अगस्त 2024 में (2025 में 1 घंटे के विस्तारित-टीटीएल संस्करण के साथ) लॉन्च किया, ओपनएआई ने उसी वर्ष के अंत में इसे स्वचालित किया, गूगल ने जेमिनी 1.5 के साथ स्पष्ट संदर्भ कैशिंग लॉन्च की, और अब तीनों इसे अपने फ्रंटियर मॉडल पर प्रथम श्रेणी की सुविधा के रूप में पेश करते हैं।
+यह तरीका है सुझाव शब्द कैशिंग (प्रॉम्प्ट कैशिंग) ◊ मानव द्वारा 2024 में अगस्त में इस फ़ंक्शन को पेश किया गया, और 2025 में अस्तित्व का समय शुरू किया गया।
 
-## अवधारणा
+## 概念(कन्सेप्ट)
 
-![Prompt caching: write once, read cheap](../assets/prompt-caching.svg)
+![提示词缓存：写入一次，低成本读取](../assets/prompt-caching.svg)
 
-**The mechanic.**जब किसी अनुरोध का पूर्वावलोकन हाल के अनुरोध से मेल खाता है, तो प्रदाता टोकन को फिर से एन्कोडिंग के बजाय पिछले रन से KV-कैश की सेवा करता है। आप पहली बार एक छोटा लेखन प्रीमियम और हर बार एक बड़ी रीड डिस्काउंट का भुगतान करते हैं।
+**工作机制。**जब अनुरोध पूर्व किसी अनुरोध के पूर्व मेल खाती है, तो आपूर्तिकर्ता ने पहले ऑपरेशन के कीवर्ड का उपयोग किया है, जो कि पुनः कोडित शब्दों के बजाय है।
 
-**Three provider flavors in 2026.**
+**2026 年三家供应商的方案。**
 
-| Provider | API style | Hit discount | Write premium | Default TTL | Min cacheable |
+| 供应商 | API 形式 | 命中折扣 | 写入溢价 | 默认 TTL | 最小可缓存量 |
 |---------|-----------|--------------|---------------|-------------|---------------|
-| Anthropic | Explicit `cache_control` markers on content blocks | 90% off input | 25% surcharge | 5 min (extendable to 1 hour) | 1,024 tokens (Sonnet/Opus), 2,048 (Haiku) |
-| OpenAI | Automatic prefix detection | 50% off input | none | Up to 1 hour (best-effort) | 1,024 tokens |
-| Google (Gemini) | Explicit `CachedContent` API | Storage-billed; read at ~25% of normal | Storage fee per token·hour | User-set (default 1 hour) | 4,096 tokens (Flash), 32,768 (Pro) |
+| Anthropic | 在内容块上显式添加 `cache_control` 标记 | 输入费用减免 90% | 加收 25% | 5 分钟，可延长至 1 小时 | Sonnet/Opus 为 1,024 词元，Haiku 为 2,048 词元 |
+| OpenAI | 自动检测前缀 | 输入费用减免 50% | 无 | 最长 1 小时，尽力保留 | 1,024 词元 |
+| Google（Gemini） | 显式 `CachedContent` API | 存储计费；读取约为正常费用的 25% | 按词元·小时收取存储费 | 用户设置，默认 1 小时 | Flash 为 4,096 词元，Pro 为 32,768 词元 |
 
-**The invariant.**केवल तीनों कैश प्रीफिक्स। यदि किसी भी टोकन के बीच अनुरोधों में अंतर है, तो पहले भिन्न टोकन के बाद सब कुछ एक चूक है। शीर्ष पर * स्थिर * भागों, * चर * भागों को नीचे रखें।
+**不变规则。**三者都只缓存前──如果请求之间有任一词元不同,从第一不同词元开始,后面的内容就全部未定中──将*稳定*部分放在顶部,将*可变*部分放在底部──
 
-### कैश अनुकूल लेआउट
+### 适合缓存的布局(कैश अनुकूल लेआउट)
 
 ```
-[system prompt]          <-- cache this
-[tool definitions]       <-- cache this
-[few-shot examples]      <-- cache this
-[retrieved documents]    <-- cache if reused, else don't
-[conversation history]   <-- cache up to last turn
-[current user message]   <-- never cache (different every time)
+[系统提示词]             <-- 缓存这部分
+[工具定义]               <-- 缓存这部分
+[少样本示例（Few-shot）]  <-- 缓存这部分
+[检索得到的文档]         <-- 会复用就缓存，否则不缓存
+[对话历史]               <-- 缓存到上一轮
+[当前用户消息]           <-- 从不缓存，每次都不同
 ```
 
-आदेश का उल्लंघन करें  सिस्टम प्रॉम्प्ट के ऊपर उपयोगकर्ता संदेश रखें, कुछ शॉट्स के बीच गतिशील पुनर्प्राप्ति को छोड़ दें  और कैश कभी हिट नहीं करता है।
+यदि इस क्रम का उल्लंघन किया जाता है, उदाहरण के लिए, उपयोगकर्ता संदेश को सिस्टम संकेत शब्द से पहले, या कुछ उदाहरणों के बीच छिड़काव करने के लिए, कैशबुक हमेशा के लिए नहीं रहेगा।
 
-### ब्रेक-ईवेंस गणना
+### 亏平衡计算 (बैक-ईव गणना)
 
-एंथ्रोपिक के 25% लेखन प्रीमियम का मतलब है कि नेट-सॉवर पैसे के लिए कैश ब्लॉक को कम से कम दो बार पढ़ा जाना चाहिए। 1 लिखें + 1 पढ़ें प्रति अनुरोध औसत 0.675x लागत (बचत 32%); 1 लिखें + 10 पढ़ें औसत 0.205x (बचत 80%) । अंगूठे का नियमः कुछ भी कैश आप TTL के भीतर कम से कम 3 बार पुनः उपयोग करने की उम्मीद है.
+मानव के 25% 写入溢价(5分钟 TTL) पहली बार पढ़ने के समय में ही वापस आ सकता है, क्योंकि缓存读取只需要0.1倍费用──1次写入 + 1次读取, औसत एकल अनुरोध लागत 0.675 倍(节省 32%);1次写入 + 10次读取, औसत 0.205 (倍节省 80%)──1小时 TTL का लेखन शुल्क 2 गुना है, इसलिए इस भंडारण ब्लॉक को शुद्ध बचत लागत के लिए दो बार पढ़ने की आवश्यकता है──अनुभव नियमः凡凡是预计在 TTL内复复至少3次内容, सभी缓存; चाहे जो भी TTL का उपयोग करें वे सभी 亏平衡 बिन्दु पार कर सकते हैं──
 
 ```figure
 prompt-cache-hit
 ```
 
-## इसे बनाओ
+## 动手构建(इसे बनाएं)
 
-### चरण 1: स्पष्ट मार्करों के साथ मानव संकेत कैशिंग
+### 第 1 步: उपयोग显式标记实现 नृवंशविज्ञान 提示词缓存(स्पष्ट मार्करों के साथ नृवंशविज्ञान शीघ्र कैशिंग)
 
 ```python
 import anthropic
@@ -78,9 +78,9 @@ def review(code: str):
     )
 ```
 
-`cache_control`मार्कर एंथ्रोपिक को 5 मिनट के लिए ब्लॉक को स्टोर करने के लिए कहता है। उस विंडो के भीतर पुनः उपयोग हिट; समाप्त होने के बाद पुनः उपयोग और फिर से लिखता है।
+`cache_control`标记告诉人类将该块保存 5 分钟──在此窗内复用会命中;窗后复用时,缓存已过期,需要再次写入──
 
-**Response usage fields:**
+**响应中的用量字段：**
 
 ```python
 response = review(code_a)
@@ -98,21 +98,21 @@ response_b.usage
 # cache_read_input_tokens=15023           # paid at 0.1x
 ```
 
-यदि  में दोनों फ़ील्डों की जाँच करें`cache_read_input_tokens`अनुरोधों के बीच शून्य पर रहता है, अपने कैश कुंजी बहाव कर रहे हैं.
+इन दो खण्डों का लगातार एकीकरण में निरीक्षण करें।`cache_read_input_tokens`始终为零,说明缓存键正在漂移──
 
-### चरण 2: एक घंटे का विस्तारित टीटीएल
+### 第2 步:延长至一小时的TTL(एक घंटे का विस्तारित TTL)
 
-लंबे समय तक चलने वाली बैच नौकरियों के लिए, 5 मिनट का डिफ़ॉल्ट कार्य कार्य के बीच समाप्त होता है।`ttl`:
+ दीर्घकालिक चल रहे थोक प्रसंस्करण कार्य के लिए, 5 मिनट के कैशिंग का समय अवधि के दौरान समय सीमा निर्धारित करना `ttl`:
 
 ```python
 {"type": "text", "text": RUBRIC, "cache_control": {"type": "ephemeral", "ttl": "1h"}}
 ```
 
-1 घंटे का टीटीएल लेखन प्रीमियम (50% की तुलना में 25%) का 2 गुना है, लेकिन 5 से अधिक बार उपसर्ग का पुनः उपयोग करने वाले किसी भी बैच पर तेजी से भुगतान करता है।
+1 घंटा टीटीएल के लिए लिखित प्रीमियम मूल के दो गुना हैं, जो कि 25% के बजाय 50% की तुलना में अधिक है; लेकिन पुनर्नवीनीकरण से पहले 5 बार से अधिक बैचों के लिए, यह जल्दी से वापस आ सकता है।
 
-### चरण 3: ओपनएआई स्वचालित कैशिंग
+### 第 3 步:OpenAI स्वचालित缓存(OpenAI स्वचालित कैशिंग)
 
-OpenAI आपको कॉन्फ़िगर करने के लिए कुछ भी नहीं देता है. 1,024 टोकन से अधिक कोई भी पूर्वावलोकन जो हाल ही में अनुरोध से मेल खाता है स्वचालित रूप से 50% छूट प्राप्त करता है।
+OpenAI  बिना किसी विनियोजन के। 1,024 शब्द से अधिक के लिए और हाल के समय के अनुरोधों के अनुरूप किसी भी पूर्ववर्ती के लिए 50% छूट का स्वचालित लाभ होगा।
 
 ```python
 from openai import OpenAI
@@ -128,11 +128,11 @@ resp = client.chat.completions.create(
 resp.usage.prompt_tokens_details.cached_tokens  # the discounted portion
 ```
 
-वही कैश-अनुकूल लेआउट नियम लागू होता है. दो चीजें OpenAI के कैश को मारती हैं जो Anthropic को नहीं मारती हैंः बदलना `user`क्षेत्र (कैश कुंजी घटक के रूप में उपयोग किया जाता है) और पुनर्गठन उपकरण।
+इसी तरह ऊपर बताए गए अनुसार कैश के लिए व्यवस्था के नियमों को लागू करें। दो चीजें OpenAI के कैश को नष्ट कर सकती हैं, लेकिन Anthropic के कैश को नहीं नष्ट कर सकती हैंः`user`字段(यह缓存键 का हिस्सा है), तथा调整工具顺序──
 
-### चरण 4: मिथुन स्पष्ट संदर्भ कैशिंग
+### 第 4 步:Gemini 显式上下文缓存(Gemini स्पष्ट संदर्भ कैशिंग)
 
-मिथुन कैश को एक प्रथम श्रेणी के वस्तु के रूप में व्यवहार करता है जिसे आप बनाते हैं और नाम देते हैंः
+Gemini को एक समान वस्तु के रूप में संग्रहीत किया जाएगा जिसे बनाया और नाम दिया जा सकता है:
 
 ```python
 from google import genai
@@ -141,7 +141,7 @@ from google.genai import types
 client = genai.Client()
 
 cache = client.caches.create(
-    model="gemini-3-pro",
+    model="gemini-3.8-flash",
     config=types.CreateCachedContentConfig(
         display_name="rubric-v3",
         system_instruction=RUBRIC,
@@ -151,92 +151,92 @@ cache = client.caches.create(
 )
 
 resp = client.models.generate_content(
-    model="gemini-3-pro",
+    model="gemini-3.8-flash",
     contents=["Review this code:\n" + code],
     config=types.GenerateContentConfig(cached_content=cache.name),
 )
 ```
 
-मिथुन प्रति टोकन·घंटे के लिए भंडारण चार्ज करता है जब तक कैश रहता है, और सामान्य इनपुट दर के ~ 25% पर पढ़ता है। यह सही आकार है जब आप कई सत्रों में कई दिनों के दौरान एक ही विशाल प्रॉम्प्ट का पुनः उपयोग करते हैं।
+कैशिंग अवधि के दौरान, मिथुन  के अनुसार                                                                                                                                                                                                                                                         
 
-### चरण 5: उत्पादन में हिट दर का माप
+### 第 5 步:测量生产环境命中率 (उत्पादन में हिट दर का मापन)
 
-देखो`code/main.py`एक अनुकरण तीन प्रदाता लेखाकार के लिए जो लिखता है / पढ़ता है / याद करता है गणना और 1K अनुरोधों के प्रति मिश्रित लागत की गणना करता है। गेट एक लक्ष्य हिट दर पर तैनात करता है  अधिकांश उत्पादन मानव सेटअप को गर्म होने के बाद > 80% पढ़ने का अंश देखना चाहिए।
+参见 `code/main.py`मध्य模拟三供应商的计费器, यह लेखन, पढ़ने और अनचाहे समय की संख्या का पता चलता है, और प्रति 1K अनुरोधों के मिश्रित संयोजन को गणना करता है।
 
-## 2026 में भी फंसे हुए जाल
+## 2026 साल में भी उत्पादन में समस्याएं आएंगी (जिसमें 2026 में भी समस्याएं आएंगी)
 
-- **Dynamic timestamps at the top.** `"Current time: 2026-04-22 15:30:02"`सिस्टम प्रॉम्प्ट के शीर्ष पर. हर अनुरोध चूक जाता है. समय टिकट कैश ब्रेकपॉइंट से नीचे ले जाएं.
-- **Tool reordering.**स्थिर क्रम में उपकरण को क्रमबद्ध करें  तैनाती के बीच एक निर्दिष्ट पुनर्व्यवस्थापन हर हिट को तोड़ता है।
-- **Free-text near-duplicates.**"आप सहायक हैं" बनाम "आप सहायक हैं"  एक बाइट अंतर = पूर्ण चूक।
-- **Too-small blocks.**एंथ्रोपिक 1,024 टोकन (2,048 हैकू के लिए) की मंजिल लागू करता है। छोटे ब्लॉक चुपचाप कैश नहीं करते हैं।
-- **Blind cost dashboards.**"इनपुट टोकन" को कैश बनाम अनकैश में विभाजित करें अन्यथा ट्रैफ़िक में गिरावट कैश जीत की तरह दिखती है।
+- **顶部出现动态时间戳。**`"Current time: 2026-04-22 15:30:02"`系统提示词顶部 पर रखा, प्रत्येक अनुरोध के लिए अग्रणी होगा।
+- **工具重排。**按稳定顺序序列化工具;两次部署之间字典顺序的变化,会破坏所有命中──
+- **自由文本近似重复。**你乐于助人──与你是一个乐于助人的助手──只要一个字节不同,就会完全未命中──
+- **块太小。**मानव जाति  न्यूनतम 1,024 शब्द की आवश्यकता है, हैकू के लिए 2,048 ⋅ छोटे से ब्लॉक का भंडारण नहीं होगा, न ही स्पष्ट रिपोर्ट त्रुटि ⋅
+- **成本仪表盘缺少区分。**इनपुट की मात्रा को दो श्रेणियों में विभाजित किया जाएगा, अन्यथा प्रवाह में कमी को गलत तरीके से कैश से प्राप्त लाभों के रूप में माना जाएगा।
 
-## इसका प्रयोग करें
+## उपयोग विधि (उपयोग करें)
 
-2026 कैशिंग स्टैकः
+2026 साल की कैश स्टोरेज तकनीक:
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| Agent with stable 10k+ system prompt, many turns | Anthropic `cache_control` with 5-min TTL |
-| Batch job reusing a prefix for 30+ minutes | Anthropic with `ttl: "1h"` |
-| Serverless endpoints on GPT-5, no custom infra | OpenAI automatic (just make your prefix stable and long) |
-| Multi-day reuse of a giant code/doc corpus | Gemini explicit `CachedContent` |
-| Cross-provider fallback | Keep the cacheable prefix layout identical across providers so any hit works |
+| 智能体有稳定的 10k+ 词元系统提示词，且对话轮次多 | Anthropic `cache_control`，使用 5 分钟 TTL |
+| 批处理作业复用同一前缀超过 30 分钟 | Anthropic，设置 `ttl: "1h"` |
+| 基于 GPT-5 的无服务器（Serverless）端点，没有定制基础设施 | OpenAI 自动缓存，只需使前缀稳定且足够长 |
+| 多天复用巨大的代码或文档语料库 | Gemini 显式 `CachedContent` |
+| 跨供应商回退（Fallback） | 各供应商保持相同的可缓存前缀布局，使任意命中都能生效 |
 
-उपयोगकर्ता-संदेश परत के लिए अर्थिक कैशिंग (चरण 11 · 11) के साथ संयोजनः शीघ्र कैशिंग हैंडल *टोकन-समान* पुनः उपयोग, अर्थिक कैशिंग हैंडल *मतलब-समान* पुनः उपयोग।
+में उपयोगकर्ता संदेश स्तर配合语义缓存(सिमान्टिक कैशिंग,阶段 11 · 11):提示词缓存处理*词元完全相同*的复用,语义缓存处理*含义相同*的复用──
 
-## इसे भेजें
+## 交付成果(जहाज यह)
 
-सहेजें`outputs/skill-prompt-caching-planner.md`:
+保存为 `outputs/skill-prompt-caching-planner.md`:
 
 ```markdown
 ---
 name: prompt-caching-planner
-description: Design a cache-friendly prompt layout and pick the right provider caching mode.
+description: 设计适合缓存的提示词布局，并选择合适的供应商缓存模式。
 version: 1.0.0
 phase: 11
 lesson: 15
 tags: [llm-engineering, caching, cost]
 ---
 
-Given a prompt (system + tools + few-shot + retrieval + history + user) and a usage profile (requests per hour, TTL needed, provider), output:
+给定提示词（系统 + 工具 + 少样本示例 + 检索 + 历史 + 用户）和使用特征（每小时请求数、所需 TTL、供应商），输出：
 
-1. Layout. Reordered sections with a single cache breakpoint marked; explain which sections are stable, which are volatile.
-2. Provider mode. Anthropic cache_control, OpenAI automatic, or Gemini CachedContent. Justify from TTL and reuse pattern.
-3. Break-even. Expected reads per write within TTL; net cost vs no-cache with math.
-4. Verification plan. CI assertion that cache_read_input_tokens > 0 on the second identical request; dashboard split by cached vs uncached tokens.
-5. Failure modes. List the three most likely reasons the cache will miss in this setup (dynamic timestamp, tool reorder, near-duplicate text) and how you will prevent each.
+1. 布局（Layout）。重新排序各部分，并标出单一缓存断点；说明哪些部分稳定，哪些容易变化。
+2. 供应商模式（Provider mode）。选择 Anthropic cache_control、OpenAI 自动缓存或 Gemini CachedContent。根据 TTL 和复用模式说明理由。
+3. 盈亏平衡（Break-even）。计算 TTL 内每次写入预期对应的读取次数，以及相较于无缓存的净成本。
+4. 验证方案（Verification plan）。在 CI 中断言第二个相同请求的 cache_read_input_tokens > 0；仪表盘区分已缓存与未缓存词元。
+5. 故障模式（Failure modes）。列出此配置下最可能导致未命中的三个原因：动态时间戳、工具重排、近似重复文本，并说明如何逐一预防。
 
-Refuse to ship a cache plan that places a dynamic field above the breakpoint. Refuse to enable 1h TTL without a reuse count that makes the 2x write premium pay back.
+拒绝交付将动态字段放在断点上方的缓存方案。如果复用次数不足以抵消 2 倍写入溢价，就拒绝启用 1 小时 TTL。
 ```
 
-## व्यायाम
+## 练习(अनुশীলन)
 
-1. **Easy.**एक 10 टर्न बातचीत के साथ एक 5,000 टोकन प्रणाली संकेत क्लाउड के खिलाफ.`cache_control`और फिर साथ. प्रत्येक के लिए इनपुट टोकन बिल रिपोर्ट.
-2. **Medium.**एक परीक्षण हर्नस लिखें जो एक शीघ्र टेम्पलेट और एक अनुरोध लॉग को देखते हुए, प्रति प्रदाता (एंट्रोपिक 5m, एंट्रोपिक 1h, ओपनएआई स्वचालित, जुड़वां स्पष्ट) के अपेक्षित हिट दर और डॉलर की बचत की गणना करता है।
-3. **Hard.**एक लेआउट अनुकूलक बनाएंः एक प्रॉम्प्ट और चिह्नित क्षेत्रों की सूची दी गई `stable=True/False`, एक वास्तविक मानव अंत बिंदु पर सत्यापित करें जानकारी खोने के बिना अधिकतम कैश-अनुकूल स्थिति पर एक एकल कैश ब्रेकपॉइंट रखने के लिए प्रम्प्ट को फिर से लिखें.
+1. **简单。**प्रयोग 5,000 词元系统提示词与Claude 进行10轮对话──先不使用 `cache_control`运行, पुनः सक्षम करें इसे运行――分别报告输入词元账单――
+2. **中等。**编写测试工具(Test Harness): given determination提示词模板和请求日志, गणना प्रत्येक आपूर्तिकर्ता कार्यक्रम की अपेक्षित भाग्य दर और डॉलर की बचत राशि, सहित मानव 5 分钟、 मानव 1 小时、OpenAI स्वचालित और मिथुन 显式缓存──
+3. **困难。**构建布局优化器:给定提示词和标记为 `stable=True/False`                                                                                                                                                                                                                                                              
 
-## प्रमुख शर्तें
+## 关键术语(की शर्तें)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Prompt caching | "Makes long prompts cheap" | Reusing a provider-side KV-cache for matching prefixes; 50-90% discount on repeated input tokens. |
-| `cache_control` | "The Anthropic marker" | Content-block attribute that declares "everything up to here is cacheable"; `{"type": "ephemeral"}`. |
-| Cache write | "Paying the premium" | The first request that populates the cache; billed at ~1.25x input rate on Anthropic, free on OpenAI. |
-| Cache read | "The discount" | Subsequent requests matching the prefix; billed at 10% (Anthropic), 50% (OpenAI), ~25% (Gemini). |
-| TTL | "How long it lives" | Seconds the cache stays warm; Anthropic 5m default (extendable 1h), OpenAI best-effort up to 1h, Gemini user-set. |
-| Extended TTL | "1-hour Anthropic cache" | `{"type": "ephemeral", "ttl": "1h"}`; 2x write premium but worth it for batch reuse. |
-| Prefix match | "Why my cache missed" | Caches only hit when every token from the start up to the breakpoint is byte-identical. |
-| Context caching (Gemini) | "The explicit one" | Google's named, storage-billed cache object; best for multi-day reuse of large corpora. |
+| 提示词缓存（Prompt caching） | “让长提示词变便宜” | 对匹配前缀复用供应商侧的 KV-cache；重复输入词元享受 50–90% 费用减免。 |
+| `cache_control` | “Anthropic 的标记” | 声明“到这里为止都可缓存”的内容块属性；`{"type": "ephemeral"}`。 |
+| 缓存写入（Cache write） | “支付溢价” | 首次填充缓存的请求；Anthropic 按约 1.25 倍输入费率计费，OpenAI 不收额外费用。 |
+| 缓存读取（Cache read） | “折扣” | 后续匹配前缀的请求；Anthropic 按 10%、OpenAI 按 50%、Gemini 按约 25% 计费。 |
+| 生存时间（TTL） | “能保留多久” | 缓存保持可用的秒数；Anthropic 默认 5 分钟，可延长至 1 小时；OpenAI 尽力保留最多 1 小时；Gemini 由用户设置。 |
+| 延长 TTL（Extended TTL） | “Anthropic 的 1 小时缓存” | `{"type": "ephemeral", "ttl": "1h"}`；写入溢价翻倍，但批量复用时值得。 |
+| 前缀匹配（Prefix match） | “缓存为什么没命中” | 只有从开头到断点的每个词元在字节层面完全相同，才会命中。 |
+| 上下文缓存（Context caching，Gemini） | “显式的那个” | Google 的命名缓存对象，按存储计费；最适合多天复用大型语料库。 |
 
-## आगे पढ़ना
+## 延伸阅读( आगे पढ़ना)
 
-- [Anthropic — Prompt caching](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching) `cache_control`, 1 घंटे TTL, तोड़ समतल टेबल.
-- [OpenAI — Prompt caching](https://platform.openai.com/docs/guides/prompt-caching) स्वचालित उपसर्ग मिलान।
-- [Google — Context caching](https://ai.google.dev/gemini-api/docs/caching) `CachedContent`एपीआई और भंडारण मूल्य निर्धारण।
-- [Anthropic engineering — Prompt caching for long-context workloads](https://www.anthropic.com/news/prompt-caching) विलंबता संख्याओं के साथ मूल लॉन्च पोस्ट।
-- चरण 11 · 05 (सामग्री इंजीनियरिंग)  जहां प्रॉम्प्ट को स्लाइड करने के लिए ताकि कैश लैंड कर सके।
-- चरण 11 · 11 (कैशिंग और लागत)  उपयोगकर्ता संदेशों पर एक अर्थपूर्ण कैश के साथ कस्टिंग कस्टिंग जोड़ी।
-- [Pope et al., "Efficiently Scaling Transformer Inference" (2022)](https://arxiv.org/abs/2211.05102) KV-कैश मेमोरी मॉडल जो कैशिंग को उपयोगकर्ताओं के लिए उजागर करता है; यह बताता है कि कैश किए गए प्रीफिक्स को फिर से पढ़ने के लिए पुनः गणना करने की तुलना में ~ 10 गुना सस्ता क्यों है।
-- [Agrawal et al., "SARATHI: Efficient LLM Inference by Piggybacking Decodes with Chunked Prefills" (2023)](https://arxiv.org/abs/2308.16369) prefill चरण शीघ्र कैशिंग शॉर्टकट है; यह पेपर बताता है कि TTFT कैश हिट पर नाटकीय रूप से गिरता है जबकि TPOT अप्रभावित है।
-- [Leviathan et al., "Fast Inference from Transformers via Speculative Decoding" (2023)](https://arxiv.org/abs/2211.17192) शीघ्र कैशिंग अनुमानित डिकोडिंग, फ्लैश ध्यान, और MQA/GQA के साथ बैठता है जो अनुमान लागत वक्र को मोड़ते हैं; अन्य तीनों के लिए इसे पढ़ें।
+- [Anthropic：提示词缓存（Prompt caching）](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching):`cache_control`、1 小时 TTL 和 亏平衡表
+- [OpenAI：提示词缓存（Prompt caching）](https://platform.openai.com/docs/guides/prompt-caching):自动前匹配──
+- [Google：上下文缓存（Context caching）](https://ai.google.dev/gemini-api/docs/caching):`CachedContent`एपीआई एवं भंडारण मूल्य निर्धारण
+- [Anthropic 工程：面向长上下文工作负载的提示词缓存（Prompt caching for long-context workloads）](https://www.anthropic.com/news/prompt-caching): समाहित延迟数据的最初发布文章──
+- 阶段 11 · 05(上下文工程,Context Engineering):                                                                                                                                                                                                                                                       
+- 阶段 11 · 11(缓存与成本,Caching and Cost):将提示词缓存与用户消息层的语义缓存搭配使用──
+- [Pope 等，《高效扩展 Transformer 推理》（Efficiently Scaling Transformer Inference，2022）](https://arxiv.org/abs/2211.05102):提示词缓存向用户暴露的KV-cache内存模型;解释为什么重新读取缓存前比重新计算便宜约10倍──
+- [Agrawal 等，《SARATHI：通过分块预填充搭载解码实现高效 LLM 推理》（SARATHI: Efficient LLM Inference by Piggybacking Decodes with Chunked Prefills，2023）](https://arxiv.org/abs/2308.16369):预填充(Prefill) है提示词缓存跳过的阶段;本文解释为什么缓存命中会大幅降低首词元时间(TTFT),但不会影响每输出词元时间(TPOT) 
+- [Leviathan 等，《通过推测解码加速 Transformer 推理》（Fast Inference from Transformers via Speculative Decoding，2023）](https://arxiv.org/abs/2211.17192):提示词缓存与推测解码(स्पेक्लूटिव डिकोडिंग) ✓ फ्लैश ध्यान、MQA/GQA 都是推理成本 को कम करने के साधन;
