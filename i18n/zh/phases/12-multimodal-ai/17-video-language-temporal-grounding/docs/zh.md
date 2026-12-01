@@ -1,153 +1,153 @@
-# 视频语言模型:暂时标志和地图
+# 视频语言模型:时间词元与定位
 
-> 视频不是一堆照片. 一个5秒的剪辑有因果顺序,动作动词和事件时间, 视频-LLaMA (Zhang等,2023年6月) 发送了首个具有视频接地的开放视频-LLM. 视频聊天和视频-LLaVA扩大了模式. 到2025年,Qwen2.5VL的TMRoPE将与边境专业型号的差距缩小. 每个系统都以不同的方式解决时间代币 每片Q-former,每框 concat-pool,每代币TMRoPE. 这一课程阅读了模式,构建了一个统一对动态框架样本,
+> 视频不是一叠照片――5秒段段包含因果序列、动作动词和事件时刻,图像模型无法表达这些内容――视频-LLaMA(等,2023年6月) 推出了具有视听地能力的首个开放视频大语言模型――LLM) ・视频聊天和视频-LLaVA 扩大了这种模式――到2025年,Qwen2.5VL的时间对齐M-RoPETime(结合M-RoPE) 缩小了前沿专业模型的差距――各系统以不同的方式处理时间元件:每个段段一个Q课件的组员、拼拼化、单词时间对M-RoPE本本本,构建和样本采集器,并将这些模式与任务进行定位评估――
 
 **Type:** Build
-**Languages:** Python (stdlib, frame sampler + temporal-grounding evaluator)
-**Prerequisites:** Phase 12 · 08 (LLaVA-OneVision)
-**Time:** ~180 minutes
+**Languages:** Python（标准库，帧采样器 + 时间定位评估器）, TypeScript
+**Prerequisites:** 阶段 12 · 08（LLaVA-OneVision）
+**Time:** ~180 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 解释为什么时间定位编码会独立于视觉编码器改变视频VLM性能.
-- 根据每秒代币与地面准确度进行统一,动态FPS和事件驱动的框架样本测试.
-- 描述Q-former-per-clip (视频-LLaMA) 与聚合式-per-frame (视频-LLaVA) 与M-RoPE-per-token (Qwen2.5-VL) 设计.
-- 举个视频基准:视频MME,TempCompass,EgoSchema,视频MMMU.
+- 解释为什么时间位置编码可以独立于视觉编码器影响视频视觉语言模型 (VLM) 的性能.
+- 从每秒的词元数量和定位准确率的角度来看,比较平均,动态率和事件驱动性采样.
+- 描述每片段 Q-former(Video-LLaMA) 逐池化(Video-LLaVA) 和逐词元时间对齐 M-RoPE(Qwen2.5-VL) 的设计──
+- 列出四个视频基准:视频MME、时间准、自我的计划、视频-MMMU──
 
-## 问题
+## 问题问题问题
 
-一分钟的视频30FPS为1800.每为196个视觉代币 (ViT-B为224),这比2024年代任何LLM文本大352k代币.
+视频的 1 分钟有1800 ──按每196 个视觉词元计算(224 分辨率的 ViT-B),共352k 词元,超过2024年任何LLM的上下文长度──
 
-减少三种策略:
+有三种缩减策略:
 
-1. 副样本框架 (依据内容为1-8FPS).
-2. 积极组合每个框架的补丁代币 (3x3或4x4双线积分).
-3. 通过Q-former压缩,它拍摄了16个片,输出了64个代币.
+1. 对降采样 (根据内容选择 1-8 FPS)
+2. 对于每一个图像块词元进行强集化(3x3或4x4 双线性集集化) ⋅
+3. 通过Q-former 压缩,将16 片段作为输入,输出64 个词元──
 
-每个交易都不同. 副样本输出时间细节. 聚合输出空间细节. 问元输出了两个小点,但节省了代币.
+每种权衡都不同. 降采样损失时间细节,池化损失空间细节.
 
-时间位置编码是另一轴:模型如何知道5个框架是在6个框架之前出现的? 选项包括简单的1D时间 RoPE (Video-LLaMA),学习时间嵌入式 (Video-LLaVA),以及TMRoPE (Qwen2.5-VL,全3D).
+时间位置编码是另一个维度:模型如何知道第5 在第6 之前?选项包括简单的一个维时间旋转位置编码(RoPE,Video-LLaMA) 、学习式时间嵌入(Video-LLaVA) 和时间对齐 M-RoPE(Qwen2.5-VL,完整三维) 👇
 
-## 概念
+## 概念:概念
 
-### 视频-LLaMA:每片Q-former+音频分支
+### 视频-LLaMA:每片段Q-former + 音频分支(视频-LLaMA:Q-former每片段+音频分支)
 
-视频-LLaMA (2023) 是第一个开放的视频-LLM.
+视频-LLaMA(2023) 是首个开放视频LLM.
 
-- 速度为16个片,速度为2FPS (因此8秒).
-- 视频Q-former,通过16个框架进行交叉监视 -> 32个学习查询 -> LLM.
-- 接音频分支:波形 -> 图像结合音频编码器 -> 音频Q-former -> 32个查询 -> LLM.
+- 采样16 片段 ((即8秒)
+- 逐 ViT特征 -> 在全部16 上执行交叉注意力的视频 Q-former -> 32个可学习查询 -> LLM。
+- 已行音频分支:波形 -> 图像Bind 音频编码器 -> 音频 Q-former -> 32个查询 -> LLM。
 
-强度:视听结合推理. 弱点:固定剪辑长度,没有任意的时间定位.
+优势:视听联合推理――弱点:片段长度固定,不支持任意时间定位――
 
-### 视频聊天和视频-LLaVA
+### 视频聊天与视频聊天
 
-视频聊天保留了视频-LLaMA的想法,但放弃了音频和简化.视频-LLaVA (Lin等,2023) 在图像和视频框架上训练了单个视觉编码器 ("投影前的配列"),从而提供统一的表示.这两者都是冷的CLIP编码器 + MLP + LLM.
+视频聊天保留了视频-LLaMA的思维,但删除音频并简化了架构.
 
-两者都不是长视频处理器.
+两者都无法处理长视频,都是8-16 系统.
 
-### 文2.5VL和TMRoPE
+### 2.5VL与时间对齐M-RoPE(Qwen2.5VL和时间对齐M-RoPE)
 
-Qwen2.5-VL推出了TMRoPE  时代模式旋转位置嵌入.每个补丁代币具有 (t, h, w) 位置,其中t是实际的时间 (而不是框架指数).
+文2.5VL 保留了文2-VL的M-RoPE(多模态旋转位置嵌入,多模态旋转位置嵌入),并将其时间轴与绝对时间对齐.
 
-简单的时间嵌入的关键区别:
+与简单时间嵌入的关键区别:
 
-- 模型看到"4.2秒"而不是"15段".
-- 每个视觉代币以其时间标签独立旋转.
-- 如果您在此处采样2FPS,在此处采样4FPS,TMRoPE将在本地处理不均的间隔.
+- 使用绝对时间而不是索引.模型看到的是在4.2秒,而不是在第15秒.
+- 按词元旋转而不是按片段.
+- 兼容动态率──如果这里按2FPS、那里按4FPS 采样,时间对齐M-RoPE 原生支持这种不均间隔──
 
-罗PE可以启用"猫跳什么秒钟?"的查询. 模型可以输出"4.2秒钟". 视频-LLaMA只能说"在剪辑的早期".
+时间对齐M-RoPE 支持猫在几秒钟跳起来?
 
-### 框架采样策略
+### 采样策略 (框架采样策略)
 
-单一:样本N框架在持续时间内均.简单,损失运动峰值.
+平均采样:在整个时长内均采样 N                                                                                                                                                                                                                                                        
 
-动态FPS:基于运动强度的样本适应性.光学流量或框架差异化选择高运动段进行更密集的样本采集.Qwen2.5VL在此上运行.
+动态率(动态FPS):根据运动强度自适应采样──光流或差选择高运动片段,进行更密集的采样──Qwen2.5VL这种使用方式训练──
 
-活动驱动:运行轻量检测器, 查看更多的行动发生的地方.
+事件驱动:运行轻量检测器,在动作发生处增加采样――视频代理 使用该方式――
 
-键盘+背景:拍摄边界的样本+几个相邻的框架.用于电影内容.
+关键 + 上下文:在镜头边界及其相邻的几个采样――用于电影类内容――
 
-### 每个的集成
+### 逐池化 (每一个)
 
-在每幅5秒的576个代币,一个5分钟的剪辑是172,800个代币.可用Qwen2.5-VL-72B的128k语境,但昂贵.
+根据1FPS,576个词元计算,5分钟片段有172,800个词元――这将超过Qwen2.5-VL-72B的128k 上下文,因此必须先降低率或对每一个词元进行积累――
 
-两行数组的数量减少到每一个图片的64个代币 -> 5 分钟的19200个代币.
+3x3 双线性池化将每缩小到64个词元 -> 5 分钟共19200个词元――这是大多数任务的合适折中点――
 
-对于空间细节不太重要的代理工作流程,更积极地组装 (6x6 -> 16个图像).
+对于空间细节而言不重要智能体工作流,可使用更强的池化(6x6 -> 每 16个词元) ⋅
 
-### 四个视频基准
+### 四个视频基准 (四个视频基准)
 
-- 视频中小企业:全面视频理解,短+中+长.
-- 时间:精细的时间推理,"之前"/"之后"的问题.
-- 长视野的第一人视频.
-- 视频-MMMU:多模式多学科视频问题.
+- 视频中,长视频.
+- 时间:细粒度时间推理,之前 / 之后问题──
+- 长时域第一人称视频──
+- 视频-MMMU:多模态、多学科视频问题──
 
-它们强调不同的轴 TempCompass是关于订单, EgoSchema是关于3+分钟的推理, VideoMME跨度.
+完整的视频 VLM 评估应覆盖四者──它们强调不同维度:时间准 专注顺序,EgoSchema 专注3+ 分钟推理,视频中小企业 跨越多种时长──
 
-### 接地输出格式
+### 定位输出格式 (基本输出格式)
 
-时间接地输出格式:
+时间定位的输出格式:
 
-- 简单的分析,但不准确.
-- 结构化JSON: `{"event": "jump", "start": 4.1, "end": 4.3}`文2.5VL是这辆车的.
-- 基于代币:特殊`<time>4.1</time>`文2.5VL的内部格式.
+- 猫大约4秒跳起来.
+- 结构化JSON:`{"event": "jump", "start": 4.1, "end": 4.3}`.2.5VL 针对此类训练.
+- 基于词元:特殊的`<time>4.1</time>`词元与答案交错――部分视频模型采用这种方式;而Qwen2.5VL则把时间编码在M-RoPE位置ID中,并以文本或JSON形式作答――
 
-基于代币的使用最准确. Qwen2.5VL 的 JSON输出格式直接解析.
+基于词元的格式对下游使用最准确──Qwen2.5VL的JSON输出格式可以直接解析──
 
-### 2026 年最佳实践
+### 2026年最佳实践 (最佳实践)
 
-2026年视频VLM:
+对于2026年的视频:
 
-- 编码器:M-RoPE或TMRoPE (Qwen2.5-VL) 的SigLIP 2.
-- 模样:动态FPS (根据运动为1-4),最大盖.
-- 单个图像组合:3×3双线.
-- 输出:结构化JSON,时间+事件字段.
-- 标准:视频中小企业+时间准一般;长视野EgoSchema.
+- 编码器:SigLIP 2 或原生分辨率 ViT,并在LLM 中配合时间对齐 M-RoPE(Qwen2.5-VL) ⋅
+- 采样:动态率 (根据运动选择 1-4),设置最大数上限.
+- 逐池化:3x3双线性
+- 输出:包含时间和事件字段的结构化 JSON。
+- 基准:通用任务使用视频MME + TempCompass;长时域使用 EgoSchema。
 
 ```figure
 video-temporal-patches
 ```
 
-## 用它
+## 动手使用(使用它)
 
-`code/main.py`包括:
+`code/main.py`包含:
 
-- 统一和动态FPS框架样本仪.
-- 玩具时间定位评估器:在时间T时出现"基本真理"事件,以及模型输出结果,
-- 视频-LLaMA (16个,Q-前),视频-LLaVA (8个,MLP),Qwen2.5-VL (动态FPS +TMRoPE) 的比较.
+- 均与动态 率采样器
+- 简化时间定位评估器:给定发生在时间T的真实标志事件和模型输出,在容量差范围内评估准确率.
+- 对于视频-LLaMA(16 ,Q-前) 、视频-LLaVA(8 ,MLP) 、Qwen2.5-VL(动态率 + 时间对齐 M-RoPE) ⋅
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-video-vlm-frame-planner.md`视频任务 (监控,行动识别,时间定位,总结) 时,它选择了图像样本,聚合因素,输出格式和预期精度级别.
+本课产出发 `outputs/skill-video-vlm-frame-planner.md`△给定视频任务(监控、动作识别、时间定位、摘要),它会选择采样器、池化因子、输出格式和预期准确率档位──
 
-## 运动
+## 练习(练习)
 
-1. 为了做三分钟的演示,选择制服与动态FPS.
+1. 对于3分钟的演示,选择均还是动态率采样.
 
-2. 简单的时间嵌入表不能做什么?
+2. 时间对齐M-RoPE 具体增加了什么简单时间嵌入表无法提供能力?
 
-3. 写一个JSON图案,用于时间定位,一个VLM可以学习发射.包括错误案例.
+3. 编写VLM可以学习输出时间定位JSON模式――包含错误情况――
 
-4. 阅读视频-LLaVA的第3节"在投影之前的配合".
+4. 阅读视频-LLaVA 第3节 投影前对齐──为什么比分训练图像编辑器和视频编辑器更好?
 
-5. 鉴于视频MME排名榜,到2026年,顶级开放模型和顶级专有模型之间的差距是多少?
+5. 根据视频小企业排行榜,截至2026年,最强的开放模型与最强的专业模型之间的差距是多少?其中多少是由于时间编码而不是基础LLM规模?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Temporal grounding | "Time-localized answers" | VLM outputs a specific timestamp range for when an event happens |
-| TMRoPE | "Time-Multimodal RoPE" | 3D rotary position with absolute timestamps, used by Qwen2.5-VL |
-| Dynamic FPS | "Motion-aware sampling" | Sample more frames in high-motion segments, fewer in static ones |
-| Frame pooling | "Spatial compress per frame" | Reduce patches per frame with bilinear interpolation before the LLM |
-| Video Q-former | "Clip compressor" | Cross-attention bottleneck mapping N frames to K learned queries |
-| VideoMME | "Video bench" | Comprehensive short/medium/long video benchmark, 2500+ samples |
+| 时间定位（Temporal grounding） | “带时间定位的答案” | VLM 输出事件发生的具体时间戳范围 |
+| 时间对齐 M-RoPE（Time-aligned M-RoPE） | “TMRoPE” | 时间轴跟随绝对时间戳的三维旋转位置编码；Qwen2.5-VL 将其用于视频，Qwen2.5-Omni 将其音视频形式命名为 TMRoPE |
+| 动态帧率（Dynamic FPS） | “运动感知采样” | 高运动片段采更多帧，静态片段采更少帧 |
+| 帧池化（Frame pooling） | “逐帧空间压缩” | 在进入 LLM 前，通过双线性插值减少每帧图像块 |
+| 视频 Q-former（Video Q-former） | “片段压缩器” | 将 N 帧映射为 K 个可学习查询的交叉注意力瓶颈 |
+| VideoMME | “视频基准” | 全面的短、中、长视频基准，包含 2500+ 个样本 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Zhang et al. — Video-LLaMA (arXiv:2306.02858)](https://arxiv.org/abs/2306.02858)
-- [Li et al. — VideoChat (arXiv:2305.06355)](https://arxiv.org/abs/2305.06355)
-- [Lin et al. — Video-LLaVA (arXiv:2311.10122)](https://arxiv.org/abs/2311.10122)
-- [Qwen Team — Qwen2.5-VL (arXiv:2502.13923)](https://arxiv.org/abs/2502.13923)
-- [Lin et al. — VILA-1.5 (arXiv:2312.07533)](https://arxiv.org/abs/2312.07533)
+- [Zhang 等人：Video-LLaMA（arXiv:2306.02858）](https://arxiv.org/abs/2306.02858)
+- [Li 等人：VideoChat（arXiv:2305.06355）](https://arxiv.org/abs/2305.06355)
+- [Lin 等人：Video-LLaVA（arXiv:2311.10122）](https://arxiv.org/abs/2311.10122)
+- [Qwen 团队：Qwen2.5-VL（arXiv:2502.13923）](https://arxiv.org/abs/2502.13923)
+- [Lin 等人：VILA-1.5（arXiv:2312.07533）](https://arxiv.org/abs/2312.07533)

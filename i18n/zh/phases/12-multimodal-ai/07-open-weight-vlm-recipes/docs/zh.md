@@ -1,150 +1,150 @@
-# 开放式VLM食谱:真正重要的是什么
+# 开放权重VLM方案:真正重要的因素
 
-> 开放量VLM文献的2024-2026年是除表的森林. 果的MM1测试了13种组合的图像编码器,连接器和数据组合. 艾伦人工智能的Molmo证明了详细的人类标题比GPT-4V蒸更好. 布里安-1运行了20多个编码器比较. 五轴设计空间的正式化. 体VLM在控制基准上进行了27种培训配方的比较. 在所有这些噪音中,有一小部分结果在论文中得到了支持:图像编码器比连接器架构更重要,数据混合物比任何东西都更重要, 这一课可以读取这些表格,所以你不必读.
+> 20242026年开放权重VLM文献充满消融表――果的MM1测试了图像编码器,连接器和数据混合的13种组合;艾伦AI的Molmo证明详细的人工描述比GPT-4V更好;Cambrian-1进行了20多种编码器比较;Idefics2明确了五维设计空间;普利斯马टिकVLM在受控基准上比较27种训练方案.
 
 **Type:** Learn + lab
-**Languages:** Python (stdlib, ablation table parser + recipe picker)
-**Prerequisites:** Phase 12 · 05 (LLaVA baseline)
-**Time:** ~180 minutes
+**Languages:** Python, TypeScript（标准库，消融表解析器 + 方案选择器）
+**Prerequisites:** 阶段 12 · 05（LLaVA 基线）
+**Time:** ~180 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 名称五轴VLM设计空间:图像编码器,连接器,LLM,数据混合,分辨率时间表.
-- 阅读MM1 / Idefics2 / Cambrian-1的缩表,预测哪个按移动给定的基准值.
-- 选择一个新VLM的配方 (编码器,连接器,数据,分辨率),因为计算预算和任务组合.
-- 解释为什么详细的人类标题比GPT-4V蒸量更高.
+- 描述VLM 五维设计空间:图像编码器,连接器,LLM,数据混合,分辨率调度.
+- 阅读MM1 / Idefics2 / Cambrian-1 消融表,预测哪些调节项影响给定基准──
+- 根据计算预算和任务组合,为新VLM选择方案 (编码器,连接器,数据,分辨率)
+- 解释相同词元数下,为什么详细人工描述优于GPT-4V蒸──
 
-## 问题
+## 问题问题问题
 
-现在,我们已经开始使用了"高清"的版本,但我们已经开始使用了"高清"的版本,所以我们已经开始使用了"高清"的版本.
+已有数百个开放权重VLM──好和最先进之间的差距绝大多数不是架构,而是数据,分辨率调度和编码器选择──模型表现不佳,知道哪些调度,可以避免一次耗耗费500万GPU小时的错误──
 
-2023年波 (LLaVA-1.5,InstructBLIP,MiniGPT-4) 在标题对预训练 +LLaVA-Instruct-150k上运行. 良好的基线. 超过了MMMU的35%.
+2023年这一波模型(LLaVA-1.5、InstructBLIP、MiniGPT-4) 使用描述对预训练 +LLaVA-Instruct-150k──作为基线不错,但MMMU上限约为 35%──
 
-2024年波 (MM1,Idefics2,Molmo,Cambrian-1,Prismatic VLM) 进行了彻底的除.结果令人惊和实用.
+由于这种情况,我们已经开始开始使用了""的技术,并将其推进到中国.
 
-## 概念
+## 概念:概念
 
-### 五轴设计空间
+### 五维设计空间 (五轴设计空间)
 
-根据"国际"的指标,
+劳伦森等2024年的思想列出了这些维度:
 
-1. 图像编码器:CLIP ViT-L/14,SigLIP SO400m/14,DINOv2 ViT-g/14,InternViT-6B.编码器在补丁尺寸,分辨率和预训目标上不同.
-2. 连接器:MLP (2-4层),Q-Former (32个查询+跨接),感知器重样 (64个查询),C-抽象器 (卷积+双线聚合).
-3. 语言模型:Llama-3 8B / 70B,Mistral 7B, Phi-3,Gemma-2,Qwen2.5.LLM大小是主导的参数成本.
-4. 训练数据:字幕对 (CC3M,LAION),交织 (OBELICS,MMC4),指令 (LLaVA-Instruct,ShareGPT4V,PixMo,Cauldron).
-5. 解析时间表:固定224/336/448,AnyRes,原生动态.训练期间或常态.
+1. 图像编码器(图像编码器) ――CLIP ViT-L/14、SigLIP SO400m/14、DINOv2 ViT-g/14、InternViT-6B──不同编码器的图像块大小、分辨率和预训目标不同──
+2. 连接器 (连接器) ⋅MLP (MLP) ⋅2-4层) ⋅Q-Former () ⋅32 查询 + 交叉注意力) ⋅感知器 重采样器 () ⋅64 查询) ⋅C-抽象器 (卷积 + 双线性池化) ⋅
+3. 语言模型 (语言模型) ⋅Llama-3 8B / 70B、Mistral 7B、Phi-3、Gemma-2、Qwen2.5──LLM 规模是主要参数成本──
+4. 训练数据 (训练数据) 描述对CC3M、LAION) 交错数据 (指令数据) 操作系统 (OBELICS、MMC4) 命令数据 (LLaVA-Instruct、ShareGPT4V、PixMo、Cauldron) 
+5. 分辨率调度 (分辨率调度) ◎固定 224/336/448、AnyRes、原生态分辨率──训练中逐步提高或始终不变──
 
-每个生产VLM都在每个轴上进行选择.MMMU分数的差异大多由1,4,和5轴解释,而不是你选择的连接器.
+每个生产的VLM都在各维度上做出选择.
 
-### 轴1:编码器 > 连接器
+### 维度 1:编码器优于连接器(轴1:编码器 >连接器)
 
-MM1 3.2 节显示:从Clip ViT-L/14转换为SigLIP SO400m/14增加了3+分MMMU.从MLP转换连接器到感知器重样器增加了不到1分.
+MM1 第 3.2 节 显示:从 CLIP ViT-L/14 换为 SigLIP SO400m/14,MMMU 提升 3+个百分点;连接器从 MLP 换为感知器 重采样器,提升不到 1个百分点──Idefics2 复现结果:SigLIP > CLIP;同词元数下,Q-Former ≈ MLP ≈感知器──
 
-布里安-1的"布里安视觉编码器匹配" (Tong等,2024年) 在视觉中心基准 (CV-Bench) 上运行了20多个编码器.排名榜的顶部是DINOv2和SigLIP的混合;CLIP是包中;ImageBind和ViT-MAE较低.Clip ViT-L到DINOv2 ViT-g/14之间的差距在CV-Bench上是5-7分.
+Cambrian 视觉编码器对决(Cambrian Vision Encoders Match-Up) (Tong 等人,2024) 在视觉中心基准(CV-Bench) 上运行了20多个编码器──榜首混合了DINOv2 和 SigLIP,CLIP 位居中游,ImageBind 和 ViT-MAE 较低──CLIP ViT-L 与 DINOv2 ViT-g/14 在CV-Bench 上相差约 5-7个百分点──
 
-2026年开放VLM的默认编码器是SigLIP 2 SO400m/14用于语义+密集功能,有时与DINOv2 ViT-g/14功能连接 (Cambrian的"空间视觉聚合器"这样做).
+2026年开放 VLM 的默认编码器是SigLIP 2 SO400m/14,用于语义与密集特征,有时与DINOv2 ViT-g/14 特征拼接)
 
-### 轴2:连接器设计是洗衣
+### 维度 2:连接器设计差别不大(轴2:连接器设计是洗)
 
-在MM1,Idefics2,Prismatic和MM-Interleaved中,所有人都得出了相同的结论:在固定的视觉代币数量下,连接器架构几乎没有什么意义.在平均聚合的补丁上,一个2层的MLP在同样的代币预算下表现得与32个查询Q-Former的1点内.
+根据MM1、Idefics2、Prismatic 和MM-Interleaved的结论,连接器架构几乎没有影响结果.
 
-重要的是代币数量.更多视觉代币 =更多LLM计算 =更好的性能到一个点,然后降低回报.每张图像的64代币对于OCR来说太少. 576-1024代币是大多数开放的VLM的甜点. 2048+只用于文档和图表.
+实际上,很重要的是词元数量. 更多视觉词元 = 更多 LLM 计算 = 在一定范围内表现得更好,随后收益递减.
 
-对于高分辨率输入,Q-Former节省LLM文本;对于低分辨率,差异是噪音.
+图像分辨率如何,Q-Former将词元限制为32-64;MLP输出全部图像块词元――高分辨率输入下,Q-Former省 LLM 上下文;低分辨率下,差异可视为噪音――
 
-### 轴3:LLM大小设定了上限
+### 维度3:LLM 规模决定上限(轴3:LLM大小设定了上限)
 
-通过从7B到13B的翻倍,可靠地增加每份VLM论文中MMMU的 2-4分.在70B时,你和大多数基准.VLM的多模式推理天花板是LLM的文本推理天花板.视觉编码器只能提供它,而不是理由.
+在每篇VLM论文中,将LLM从7B翻倍到13B,都稳带来MMMU 2-4个百分点提升.
 
-这就是为什么Qwen2.5VL-72B和Claude Opus4.7粉碎MMMU-Pro和ScreenSpot-Pro:语言大脑很大. 7BVLM不能通过智能连接器设计取代70BVLM.
+这就是Qwen2.5VL-72B 和Claude Opus 4.7 在MMMU-Pro和ScreenSpot-Pro上表现突出原因:语言模型很大――7BVLM 无法通过巧妙的连接器设计取代70BVLM――
 
-### 轴4:数据 详细的人类标题比蒸
+### 维度4:数据,详细人工描述优于蒸(轴4:数据 详细的人类标题比蒸)
 
-尔莫+皮克莫 (Deitke等,2024) 是每个人都应该阅读的2024年结果.艾伦人工智能让人类注释器在1到3分钟的密集语音到文本传递中描述图像,产生712K密集标题图像.训练数据中没有GPT-4V蒸.
+Molmo + PixMo(Deitke 等人,2024) 是每个人都应该阅读的2024年成果──艾伦 AI 让人工标记者使用 1-3 分钟的密集语音描述图像,再转换为文本,得到 712K张带密集描述的图像──训练数据完全不使用GPT-4V 蒸──
 
-摩尔莫-72B在11个基准中击败了Llama-3.2-90B-Vision. 德尔塔不是架构,而是标题质量.详细的人类标题包含每幅图像的5-10倍多信息,而短视频标题保持在GPT-4V蒸幻觉的实际基础上.
+摩尔莫-72B在全部11个基准上击败了Llama-3.2-90B-Vision. 差异来自描述质量,而不是架构. 每张图像的详细人工描述包含的信息是简短网页描述的5-10倍;在GPT-4V蒸产生幻觉的地方,人工描述仍然有事实依据.
 
-根据"Chen et al. 2023"和"Cauldron" (Idefics2) 的不同情况,该公司的标题是混合的人类+GPT-4V.
+ 其他,2023) 和 (Idefics2) 也遵循这一思路,混合人工与GPT-4V 描述──趋势明确:面向2026年前沿,描述密度 > 描述数量 > 蒸便利性──
 
-### 轴5:决议及其时间表
+### 维度 5:分辨率及其调度
 
-Idefics2 的排放: 384 -> 448 增加1-2 分. 448 -> 980 通过图像分化 (AnyRes) 在 OCR 基准上增加了另外 3-5 分.平分辨率训练平原在中度精度;分辨率坡 (开始 224,完成 448 或本地) 列车更快,更高地结束.
+消融结果:384 -> 448 提升1-2个百分点;通过图像分断(AnyRes) 从 448 -> 980,在 OCR基准上再提升 3-5个百分点──固定分辨率训练在中等准确率处进入平台期;逐步提高分辨率(从 224 开始,以 448 或原生分辨率结束) 训练更快,最终表现更高──
 
-布里安-1 进行了分辨率与代币交易:在固定计算中,你可以在更低分辨率下拥有更多代币或更高分辨率的代币.在OCR中,更高分辨率获胜;在一般场景理解中,更低分辨率的代币获胜.
+剑桥-1研究分辨率与词元的权衡:在固定计算量下,可以选择更低分辨率的更多词元,或更高分辨率的更少的词元――OCR 中高分辨率胜出;在一般场景理解中,低分辨率加更多词元胜出――
 
-2026年生产配方:列车第一阶段在384固定,第二阶段在OCR重任务中具有高达1280的动态分辨率.
+2026年生产方案:第一阶段在固定384分辨率训练;第二阶段针对OCR密集任务使用最高1280的动态分辨率.
 
-### 普里斯马टिक控制的比较
+### 制受控比较 (制受控比较)
 
-普里斯马टिकVLMs (Karamcheti等,2024) 是控制所有轴的论文.同一个13B LLM,同一个指令数据,同一个评估一次只有一轴变化.结果:
+马斯卡 (Karamcheti 等人,2024) 控制了所有维度.
 
-- 每个图像的视觉标志数量解释了差异的60%
-- 编码器选择解释了20%
-- 连接器架构解释了5%
-- 其他所有 (数据组合,时间表, LR) 剩余的15%.
+- 每图视觉词元数解释大约60%的方差.
+- 编码器选择解释约20%──
+- 连接器架构解释约5%──
+- 其他所有因素 (数据混合,调度器,学习率) 解释剩余的15%──
 
-这是一个粗略的分解,但这是最清洁的答案"我应该首先除掉什么"在文学中.
+这只是粗略的分解,但它是文献中对应先消融的最清晰答案.
 
-### 2026年的一位选手
+### 2026年的选择方案 (一个选手2026年)
 
-鉴于证据,2026年新项目的默认开放VLM配方:
+根据证据,2026年新项目默认开放的VLM方案为:
 
-- 编码器:在 NaFlex 的本地分辨率下 SigLIP 2 SO400m/14,如果需要分段/地定,则与 DINOv2 ViT-g/14 连接.
-- 连接器:两层MLP在补丁代币上. 除非你有代币限制,否则,跳过Q-Former.
-- 士学位:Qwen2.5 / Llama-3.1 / Gemma 2,7B以成本,70B以质量,根据目标延迟.
-- 数据:PixMo + ShareGPT4V + ,加上任务特定指令数据.
-- 解析度:动态 (每长侧256分钟,最大1280像素).
-- 时间表:第一阶段的调整 (仅用于投影机),第二阶段的完整调整,第三阶段的任务特定调整.
+- 编码器:带 NaFlex 的原生分辨率 SigLIP 2 SO400m/14;若需要分分/依关联(Grounding),与DINOv2 ViT-g/14拼接以获取密集特征──
+- 连接器:作用于图像块词元的两层MLP──除非词元受限,否则跳过Q-Former──
+- 士:Qwen2.5 / Llama-3.1 / Gemma 2,按目标延迟选择;重成本选7B,重质量选70B──
+- 数据:PixMo + ShareGPT4V + ,再补充任务特定指令数据――
+- 分辨率:动态(长边最小 256、最多 1280 像素) ⋅
+- 调度:阶段1对齐(仅投影器),阶段2 全量微调,阶段3 任务特定微调.
 
-根据本课程末尾所述的论文,
+每个默认选择,都追溯到本课末尾的引述论文中的实测消融.
 
 ```figure
 l5-vlm-recipe-knobs
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-`code/main.py`通过使用此方法,您可以查询:
+`code/main.py`是消融表解析器和方案选择器. 它编码了MM1和Idefics2消融表的精简版本,让你查询:
 
-- "考虑到预算X和任务Y,哪个食谱赢得了?"
-- "如果我在7B拉马上换了SigLIP为Clip,预期的MMMU角是什么?"
-- "我应该首先除哪个轴,以获得80%的信心答案?"
+- 给定预算 X 和任务 Y,哪些方案能成功?
+- 在7B拉马上将 SigLIP 换成CIP,预期MMMU 差异是多少?
+- 为了获得80%的答案,首先应消融的程度是什么?
 
-产品是排名的配方列表,预期的基准分数和"先排列"建议.
+输出是带预期基准差异方案排列列表以及先消融的建议.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-vlm-recipe-picker.md`鉴于目标任务组合,计算预算和延迟目标,它发布了一个完整的配方 (编码器,连接器,LLM,数据组合,分辨率时间表) ,其中引用了每一个选择的除. 每次启动新的VLM项目时,工程师都不重新发明Idefics2除表.
+本课交付 `outputs/skill-vlm-recipe-picker.md`△给定目标任务组合、计算预算和延迟目标,它输出完整方案,并对每一个选择引用相应消融的依据.
 
-## 运动
+## 练习(练习)
 
-1. 对于一个固定2BLLM的预算50万图像,哪个编码器赢得?答案会转向13BLLM吗?为什么?
+1. 阅读MM1 第3.2节 ◎固定2B LLM、预算为50M 图像时,哪个编码器胜出?转换为13B LLM 后答案会反转吗?为什么?
 
-2. 布里安-1发现,连接DINOv2 + SigLIP单独在视力中心的基准上都比较好,但在MMMU上没有添加任何信号.预测哪些基准获益哪些保持平稳.
+2. 布里亚-1 发现,拼音 DINOv2 + SigLIP 在视觉中心基准上优于单独使用任一个,但在MMMU上没有增加信号――预测哪些基准升级,哪些保持不变――
 
-3. 您的目标是2B LLM上的移动UI代理. 选择编码器,连接器,分辨率和数据组合. 用特定的排放表证明每个选择.
+3. 目标是基于2B LLM的移动UI智能体. 选择编码器,连接器,分辨率和数据混合.
 
-4. 摩尔莫公司生产的4B和72B型号.4B与封闭的7BVLM竞争力;72B在11/11的基准上超过Llama-3.2-90B-Vision.这告诉你什么关于LLM大小高原假设?
+4. 摩尔莫提供4B和72B模型──4B能与闭源7BVLM竞争,72B在11/11的基准上击败Llama-3.2-90B-Vision──这对LLM规模平台期假设有什么启示?
 
-5. 设计一个抽象表以分离数据混合质量和编码器质量在7B VLM上. 训练至少有多少次? 提出四个轴设置.
+5. 设计一个消融表,在7B VLM上将数据混合质量与编码器质量的影响分离.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|-----------------|------------------------|
-| Ablation | "Turning one knob" | Training multiple runs that differ in exactly one design-space axis, holding everything else constant |
-| Connector | "Bridge" / "projector" | Trainable module that maps vision encoder output into the LLM's token space (MLP, Q-Former, Perceiver) |
-| Detailed human caption | "Dense caption" | A multi-sentence human-written description (typically 80-300 tokens) richer than a web alt text |
-| Distillation | "GPT-4V captions" | Training data generated by a stronger proprietary VLM; convenient but prone to inherited hallucination |
-| AnyRes / dynamic res | "High-res path" | Strategy to feed images larger than the encoder's native resolution via tiling or M-RoPE |
-| Resolution ramp | "Curriculum" | Training schedule that starts low-resolution and increases, speeding alignment learning |
-| Vision-centric bench | "CV-Bench / BLINK" | Evaluation that stresses fine-grained visual perception rather than language-heavy reasoning |
-| PixMo | "Molmo's data" | Allen AI's 712K densely-captioned image dataset; human speech transcribed into dense captions |
+| 消融（Ablation） | “调整一个旋钮” | 多次训练仅在设计空间的一个维度上不同，其他所有因素保持不变 |
+| 连接器（Connector） | “桥接器” / “投影器” | 将视觉编码器输出映射到 LLM 词元空间的可训练模块（MLP、Q-Former、Perceiver） |
+| 详细人工描述（Detailed human caption） | “密集描述” | 多句人工撰写的描述（通常 80-300 词元），比网页替代文字更丰富 |
+| 蒸馏（Distillation） | “GPT-4V 描述” | 由更强专有 VLM 生成的训练数据；方便，但容易继承幻觉 |
+| AnyRes / 动态分辨率（dynamic res） | “高分辨率路径” | 通过分块或 M-RoPE 输入大于编码器原生分辨率的图像 |
+| 分辨率渐增（Resolution ramp） | “课程式训练” | 从低分辨率开始并逐渐提高的训练调度，加快对齐学习 |
+| 视觉中心基准（Vision-centric bench） | “CV-Bench / BLINK” | 强调细粒度视觉感知，而非语言密集推理的评估 |
+| PixMo | “Molmo 的数据” | Allen AI 的 712K 张密集描述图像数据集；将人工语音转录为密集描述 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [McKinzie et al. — MM1 (arXiv:2403.09611)](https://arxiv.org/abs/2403.09611)
-- [Laurençon et al. — Idefics2 / What matters building VLMs (arXiv:2405.02246)](https://arxiv.org/abs/2405.02246)
-- [Deitke et al. — Molmo and PixMo (arXiv:2409.17146)](https://arxiv.org/abs/2409.17146)
-- [Tong et al. — Cambrian-1 (arXiv:2406.16860)](https://arxiv.org/abs/2406.16860)
-- [Karamcheti et al. — Prismatic VLMs (arXiv:2402.07865)](https://arxiv.org/abs/2402.07865)
+- [McKinzie 等人：MM1（arXiv:2403.09611）](https://arxiv.org/abs/2403.09611)
+- [Laurençon 等人：Idefics2 /《构建 VLM 时的重要因素（What matters building VLMs）》（arXiv:2405.02246）](https://arxiv.org/abs/2405.02246)
+- [Deitke 等人：Molmo 与 PixMo（arXiv:2409.17146）](https://arxiv.org/abs/2409.17146)
+- [Tong 等人：Cambrian-1（arXiv:2406.16860）](https://arxiv.org/abs/2406.16860)
+- [Karamcheti 等人：Prismatic VLMs（arXiv:2402.07865）](https://arxiv.org/abs/2402.07865)

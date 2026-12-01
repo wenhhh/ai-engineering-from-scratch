@@ -1,102 +1,104 @@
-# 文-VL家庭和动态-FPS视频
+# -VL 家族与动态率视频(-VL家庭和动态-FPS视频)
 
-> wen-VL家族 wen-VL (2023年),Qwen2-VL (2024年),Qwen2.5-VL (2025年),Qwen3-VL (2025) 是2026年最具影响力的开放视觉语言模型系. 每一代都做出了一个决定性的建筑投注,其余的开放生态系统在十二个月内复制了:通过M-RoPE进行原生动态分辨率,通过绝对的时间调整进行动态FPS样本采集,在ViT中的窗口注意力,以及结构化代理输出格式. 通过Qwen3-VL,该配方已经稳定了:一个2D-RoPE-ViT编码器,具有原生面比输入,一个MLP投影器进入一个大型Qwen3语言基础,以及强调OCR,地面和代理行为作为一流目标的培训阶段. 这一课是按时间序列读取家庭,
+> 文-VL家族包括文-VL(2023)、文2-VL(2024)、文2.5-VL(2025)、文3-VL(2025),是2026年最具影响力的开放视觉语言模型谱系. 每一代人做出了决定性的架构选择,开放生态的其他成员在十二个月内便继续:通过M-RoPE实现原生态态分辨率,带着绝对时间对动态率的样式,ViT中的窗口关注,以及结构化智能体输出格式.到Qwen3-VL 时,方案已经稳定:接收原生态宽度高比输入的2D-Ro-ViT编码器,通过MLP 影像器接入大型QPE3语言,关键训练阶段,以此为基础,为您提供了每个阶段的智能设计,帮助您理解这一过程.
 
 **Type:** Learn
-**Languages:** Python (stdlib, M-RoPE encoder + dynamic-FPS sampler)
-**Prerequisites:** Phase 12 · 06 (patch-n'-pack)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript（标准库，M-RoPE 编码器 + 动态 FPS 采样器）
+**Prerequisites:** 阶段 12 · 06（分块打包，Patch-n'-pack）
+**Time:** ~120 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 计算M-RoPE的三轴旋转 (时间,高度,宽度) 并解释为什么需要三轴旋转.
-- 选择一个动态FPS样本采集策略,
-- 列出四个Qwen-VL代升级的顺序,以及每个升级的功能.
-- 通过Qwen2.5VL式的JSON代理输出格式,并从VLM响应中分析结构化工具的呼叫.
+- 计算M-RoPE的三轴旋转 (时间,高度,宽度),解释为什么三者缺一不可不可.
+- 为视频选择动态率 (Dynamic FPS) 采样策略,推理每秒词元数与事件检测准确率的权衡.
+- 按照顺序说出Qwen-VL的四代升级及各自带来的能力.
+- 接入 Qwen2.5VL 式 JSON 智能体输出格式,从VLM 回答中解析结构化工具调用――
 
-## 问题
+## 问题问题问题
 
-文-VL于2023年8月出货,作为LLaVA-1.5和BLIP-2的直接反应.文团队的目标差距是三倍:分辨率,视频和结构性输出.
+文-VL 于2023年8月发布,直接回应LLaVA-1.5 和BLIP-2──文团队针对三个缺口:分辨率、视频、结构化输出──
 
-解析度:LLaVA-1.5 运行于336x336. 照片很好,对于一个中文发票或密集的电子表格截图来说是无用的. 文-VL 的第一个创新是448x448和地面边界框输出,让模型指向东西.
+分辨率:LLaVA-1.5 运行在 336x336,适合照片,但无法胜任中文发票或密集电子表格截图.
 
-视频:视频-LLaMA堆了每一个框架的编码器,然后将它们输送到LLM. 它适用于短片,而不是多分钟的视频,时间轴是信号.
+视频:视频-LLaMA 堆叠逐个编码器,再送入LLM. 它适合短片,但不适合时间轴本身就是信号的多钟视频.
 
-结构化输出:LLaVA发射了自由形式文本.一个代理需要JSON.Qwen-VL训练在明确的JSON输出格式,包括边界框坐标作为文本.
+结构化输出:LLaVA 输出自由文本,而智能体需要JSON──Qwen-VL 使用显式JSON 输出格式训练,包括作为文本的边界框坐标──
 
-每一代Qwen-VL都延伸了三个轴之一.
+-VL 每一代都扩展在这三个方向之一.
 
-## 概念
+## 概念:概念
 
-### 文-VL (2023年8月)
+### 文-VL(2023年8月)
 
-第一代:OpenCLIP ViT-bigG/14作为编码器 (2.5B参数),LLama兼容的Q-Former (1步,含256个查询),Qwen-7B基础.贡献:
+第一代使用OpenCLIP ViT-bigG/14 编码器(2.5B 参数) 兼容LLama的Q-Former(1步、256查询) 和Qwen-7B 基座──贡献包括:
 
-- 解析度为448x448 (然后为开放的VLM提供SOTA).
-- 接地:训练在图像和文本对进行明确的坐标标输出. "猫在 <box>112, 204), (280, 344)</box>".
-- 从一开始就进行了中文+英语多语言培训.
+- 现在,我们在VLM中最先进的水平.
+- 根据关联:使用带显式坐标词元输出图文对训练──猫位于 <box>(112, 204), (280, 344)</box>──
+- 从一开始就采用中文+英文多语言训练.
 
-当时的标准:与GPT-4V在英语上竞争,在中国上占主导地位.
+据关联监督是真正亮点.
 
-### wen2-VL (2024年9月) M-RoPE和本地分辨率
+### 文2-VL(2024年9月):M-RoPE 与原生分辨率(Qwen2-VL (2024年9月) M-RoPE和本土分辨率)
 
-文2-VL 取代了固分分 + Q-Former 堆,并用了原生动分辨率 ViT 编码器.
+编码器取代固定分辨率 + Q-Former 系统──主要变化:
 
-- 视频可接受任何可乘以28 (补丁14与2x空间合并) 的 HxW. 图像在1120x672 (40x24合并补丁) 产生960个视觉代币.没有尺寸,没有,没有缩影图.
-- 对于图像 t=0,视频 t=frame_index. RoPE 每个代币都具有3D位置 (t, h, w) 而不是1D. RoPE每轴的频率按查询/关键向量旋转.没有位置嵌入表.
-- 放弃Q-Former,在合并的补丁代币上使用2层MLP.
-- 视频具有动态FPS. 视频默认的样本在1-2FPS,但模型接受任意的框架计数.
+- 原生动态分辨率──ViT 接受H、W 可被 28 整除任意图像(图像块 14,空间合并 2 倍)──1120x672 图像(40x24 合并图像块) 生成 960 个视觉词元──无需缩放、分块或缩略图──
+- 视频 t = 框架_指数―― RoPE 按每轴频率旋转查询/键向量,无需位置嵌入表――
+- 投影器──去掉Q-Former,对合并后的图像块词元使用两层MLP──
+- 动态 FPS 视频──默认按1-2 FPS 采样,但模型接受任意数──
 
-结果:Qwen2-VL-7B在多个多模式基准上匹配GPT-4o,并在 DocVQA (94.5 vs 88.4) 上击败了它.
+结果:Qwen2-VL-7B 在多种模式基准上达到GPT-4o水平,并在 DocVQA上超过它(94.5对 88.4) ◎结构变化是决定性的举措.
 
-### wen2.5-VL (2025年2月) 动态FPS+绝对时间
+### 动态 FPS + 绝对时间
 
-动态FPS不仅仅是"需要更多的框架".
+文2.5VL 的主要转变在视频中――动态 FPS 不只是需要时采样更多,论文确实:
 
-- 实际时间标签. "在0:04时,猫跳跃".模型看到`<time>0.04</time>`交叉的代币与框架代币.
-- 动态FPS. 测试速度为1FPS,用于缓慢的镜头,用于行动的FPS为4+ FPS. 用户或训练师选择;M-RoPE适应.
-- 空间注意力为吞吐量 (区块内) 提供窗口;全球注意力每几层.
-- 经过工具调用数据训练: "{\"工具\": \"点击\", \"符号\": [380, 220]}". 代理准备出盒.
-- 按MRoPE-v2扩展. 按最大输入尺寸扩展位置,使10分钟的视频不会耗尽频段.
+- 位置ID 中的绝对时间 (绝对时间) 无需索引 (无需索引)  0、1、2......),M-RoPE的时间轴直接应对实际时间,因此两ID之间的间隔即应对它们的分隔数秒.
+- 动态 FPS──缓慢画面使用1 FPS,动作使用4+ FPS──由用户或训练者选择,M-RoPE 随其适应──
+- 窗口注意力 (窗口注意力) 空间注意力限制在窗口内 (块内局部),以提高吞吐量;每隔几层执行全局注意力.
+- 显式 JSON 输出格式──使用工具调用数据训练:{\"工具\": \"点击\", \"弦\": [380, 220]}──开箱即可用于智能体──
+- 视频频频频率将会超过10分钟的频率范围.
 
-基准:Qwen2.5-VL-72B在大多数视频基准上超过GPT-4o,在文档上匹配Gemini 2.0,并为GUI接地设置了开放型号SOTA (ScreenSpot: 84%的准确度与GPT-4o的38%).
+基准方面:Qwen2.5-VL-72B 在大多数视频基准上超过GPT-4o,在文档上达到Gemini 2.0 水平,并创下开放模型GUI根据关联最佳水平(ScreenSpot准确率84%,GPT-4o为38%)
 
-### 文3-VL (2025年11月)
+### 文3-VL(2025年 11 月)
 
-文3-VL是一个逐步升级,而不是重新发明:更大的LLM脊柱 (Qwen3-72B),扩大了培训数据,改善了OCR,通过Qwen3"思考模式"进行了更强的推理.
+文3VL是基于整合而非重构的增量升级:更大的LLM骨干网络 (Qwen3-72B) 扩大训练数据,更好的OCR,以及文3思考模式带来的更强大的推理.
 
-后代的结论:到2025年,Qwen-VL架构已经稳定. 其他代代的计算和数据规模,而不是原始.
+该谱系的结论是:到2025年,Qwen-VL架构已经稳定了.
 
-### 数学上,M-RoPE
+### 数学形式 (数学上)
 
-经典的ROPE旋转查询`q`尺寸`d`按位置`m`使用对联坐标:
+经典 RoPE 使用成坐标,按位置 `m`旋转维度为`d`的查询`q`其他:
 
+```math
+\begin{aligned}
+q_{\text{rot}}[2i] &= q[2i] \cos(m \theta_i) - q[2i+1] \sin(m \theta_i) \\
+q_{\text{rot}}[2i+1] &= q[2i] \sin(m \theta_i) + q[2i+1] \cos(m \theta_i) \\
+\theta_i &= 10000^{-2i/d}
+\end{aligned}
 ```
-q_rot[2i]   = q[2i]   * cos(m * theta_i) - q[2i+1] * sin(m * theta_i)
-q_rot[2i+1] = q[2i]   * sin(m * theta_i) + q[2i+1] * cos(m * theta_i)
-theta_i     = 10000^(-2i/d)
-```
 
-光将隐藏的暗光分为三段.`d = 96`按时间点分配32个,高度32个,宽32个.每个带按自己的轴位置旋转.一个 (t=5,h=10,w=20) 的补丁得到旋转.`R_t(5)`现在`R_h(10)`现在`R_w(20)`它们的三条带.
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,`d = 96`时间,高度,宽度各分为32维. 每个区块按自身轴的位置旋转.`R_t(5)`,我知道.`R_h(10)`,我知道.`R_w(20)`旋转.
 
-文字代码使用`t = text_index, h = 0, w = 0`视频片使用 视频片使用`t = frame_time, h = row, w = col`单个图像使用`t = 0`现在,我们要去.
+文本词元使用 `t = text_index, h = 0, w = 0`保持兼容;视频使用 `t = frame_time, h = row, w = col`单张图像使用 `t = 0`,我知道.
 
-优势:一个位置编码处理文本,图像和视频,而不需要分类代码或不同的位置表.
+优势是相同的位置编码,不需要分支代码或不同位置表,就能处理文本,图像和视频.
 
-### 动态-FPS样本抽取逻辑
+### 动态FPS 采样逻辑(动态-FPS样本抽取逻辑)
 
-视频时间`T`秒和目标代币预算`B`其他:
+给定时长为`T`秒的视频,以及目标词元预算`B`其他:
 
-1. 计算你能负担的最大FPS:`fps_max = B / (T * tokens_per_frame)`现在,我们要去.
-2. 选择一个目标FPS`{1, 2, 4, 8}`这满足了`fps <= fps_max`现在,我们要去.
-3. 如果运动高 (光流论或用户明确要求),请选择更高的FPS. 如果运动低,请选择更低.
-4. 在选择的FPS均样本;插入 `<time>t</time>`之间的代币.
+1. 计算可承担的最大FPS:`fps_max = B / (T * tokens_per_frame)`,我知道.
+2. 从`{1, 2, 4, 8}`选择满足`fps <= fps_max`目标是FPS.
+3. 如果运动较多 (光流启发式或用户显式要求),选择更高的FPS;运动较少则选择更低的值──
+4. 根据每秒的时间设置M-RoPE 时间ID.
 
-wen2.5VL 暗示了这种逻辑;`fps`参数:一个60秒的动作序列,4FPS,每框81个代币 =19440个代币,可在32k环境中管理.
+文2.5VL 在训练中隐式学习这种逻辑;推理时用户通过 `fps`参数控制──60秒动作片段,4 FPS,每 81 词元 = 19440 词元,32k 上下文可以容纳──
 
-### 结构化代理输出
+### 结构化智能体输出 (结构化代理输出)
 
-文2.5VL的代理培训明确针对结构化工具调用:
+智能体训练 针对结构化工具调用:
 
 ```
 {
@@ -107,54 +109,54 @@ wen2.5VL 暗示了这种逻辑;`fps`参数:一个60秒的动作序列,4FPS,每�
 }
 ```
 
-解析是决定性的:JSON.parse对模型的输出.比较自由形式的"点击 (1024, 512) "要求进行regex和模糊处理.这就是为什么Qwen2.5-VL的ScreenSpot分数从Qwen2-VL的55%跳到84%.
+解析是确定性的:对模型输出执行JSON.parse──相比之下,自由文本点击 (1024, 512) 需要正则表达式和歧义处理──这个转变使Qwen2.5VL的屏幕点分数从Qwen2-VL的55%跃升至84%.──
 
 ```figure
 mm-mrope-axes
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-`code/main.py`执行:
+`code/main.py`实现:
 
-- 对于包装序列混合文本,图像补丁和视频框架的M-RoPE位置计算.
-- 动态FPS样本:给出 (持续时间,预算,运动_水平),选择FPS并发射框架时间标记.
-- 玩具 Qwen2.5-VL JSON输出解析器,它处理工具调用响应,使用坐标字段.
+- 为混合文本,图像块和视频的打包序列计算M-RoPE位置
+- 动态 FPS 采样器:给定 (持续时间,预算,运动_水平),选择 FPS 并输出时间──
+- 玩具 Qwen2.5VL JSON 输出解析器,处理带坐标字段的工具调用答案──
 
-运行它,然后在5分钟的视频中,
+运行它,再把 5 分钟视频的固定FPS 换成动态FPS,体会差异──
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-qwen-vl-pipeline-designer.md`视频任务 (监控,代理,行动识别,可访问性) 则会发出Qwen2.5VL配置 (框架预算,FPS策略,窗口注意力旗,代理输出模式) 和延迟估计.
+本课交付 `outputs/skill-qwen-vl-pipeline-designer.md`△给定视频任务(监控、智能体、动作识别、无障碍),它输出Qwen2.5VL配置(预算、FPS策略、窗口注意力标志、智能体输出模式) 和延迟估算──每次用于视频产品部署Qwen-VL家庭模型时使用──
 
-## 运动
+## 练习(练习)
 
-1. 计算一个补丁的M-RoPE旋转 (t=3,h=5,w=7) 隐藏48 (16个条,底线theta 10000).显示每个条的前三对旋转角.
+1. 计算M-RoPE旋转――给出每区段前三对坐标的旋转角――
 
-2. 通过10分钟的安全摄像头在1FPS录制,产生多少个图像?在3x分辨率的384分辨率,共有多少个代币?Qwen2.5VL的默认32k环境处理它吗?
+2. 10 分钟防摄像头录像在1FPS下生成多少?384分辨率、3倍池化时,总计多少字元?Qwen2.5VL默认32k 上下文能容纳吗?
 
-3. 选择FPS为30秒的网球集会,对30秒的食谱演示,对30秒的UI代理录音.
+3. 为30秒网球回合、30秒食谱演示、30秒 UI 智能体录像选择FPS──根据动态FPS 逻辑分别说明理由──
 
-4. 简单的MLP为什么在2025年工作,而不是2023年? (提示:数据规模和编码器质量)
+4. 文2.5VL 完全取消Q-Former──为什么简单的MLP在2025年有效,而在2023年不行?提示:数据规模和编码器质量──
 
-5. 解析3个Qwen2.5-VL JSON工具调用输出到Python字体中.错误的JSON有什么缺陷,Qwen厨师书建议什么恢复策略?
+5. 将三份子Qwen2.5VL JSON 工具调用输出解析为Python字典.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|-----------------|------------------------|
-| M-RoPE | "Multimodal RoPE" | 3D rotary position embedding with temporal, height, and width bands in the hidden dim |
-| Dynamic FPS | "Smart sampling" | Frame sampling rate chosen per video based on motion, duration, and token budget |
-| Absolute time token | "Timestamp token" | `<time>t</time>` interleaved in the sequence so the model sees actual seconds not frame index |
-| Window attention | "Local attention" | Spatial self-attention restricted to small windows for speed; global attention added periodically |
-| Structured agent output | "JSON mode" | Training data supervision teaching the VLM to emit parseable JSON with coords and tool names |
-| min_pixels / max_pixels | "Resolution bounds" | Per-request Qwen2.5-VL controls bounding total pixel count and therefore token count |
-| Grounding | "Point-at-it" | Outputting bounding-box coordinates as text tokens; used since Qwen-VL v1 |
+| M-RoPE | “多模态 RoPE” | 三维旋转位置嵌入，在隐藏维度中划分时间、高度、宽度区段 |
+| 动态 FPS（Dynamic FPS） | “智能采样” | 根据运动、时长和词元预算逐视频选择帧采样率 |
+| 绝对时间编码（Absolute time encoding） | “时间对齐的 M-RoPE” | 根据每帧的时间戳设置时间位置 ID，让模型看到实际秒数而非帧索引，且不增加额外词元 |
+| 窗口注意力（Window attention） | “局部注意力” | 将空间自注意力限制在小窗口以提速，定期加入全局注意力 |
+| 结构化智能体输出（Structured agent output） | “JSON 模式” | 通过训练数据监督，让 VLM 输出包含坐标和工具名的可解析 JSON |
+| min_pixels / max_pixels | “分辨率边界” | Qwen2.5-VL 逐请求控制参数，限制总像素数，从而限制词元数 |
+| 依据关联（Grounding） | “指出它” | 将边界框坐标作为文本词元输出，从 Qwen-VL v1 起使用 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Bai et al. — Qwen-VL (arXiv:2308.12966)](https://arxiv.org/abs/2308.12966)
-- [Wang et al. — Qwen2-VL (arXiv:2409.12191)](https://arxiv.org/abs/2409.12191)
-- [Qwen Team — Qwen2.5-VL Technical Report (arXiv:2502.13923)](https://arxiv.org/abs/2502.13923)
-- [Qwen Team — Qwen3-VL (arXiv:2511.21631)](https://arxiv.org/abs/2511.21631)
-- [Zhu et al. — InternVL3 (arXiv:2504.10479)](https://arxiv.org/abs/2504.10479)
+- [Bai 等人：Qwen-VL（arXiv:2308.12966）](https://arxiv.org/abs/2308.12966)
+- [Wang 等人：Qwen2-VL（arXiv:2409.12191）](https://arxiv.org/abs/2409.12191)
+- [Qwen 团队：《Qwen2.5-VL 技术报告（Technical Report）》（arXiv:2502.13923）](https://arxiv.org/abs/2502.13923)
+- [Qwen 团队：Qwen3-VL（arXiv:2511.21631）](https://arxiv.org/abs/2511.21631)
+- [Zhu 等人：InternVL3（arXiv:2504.10479）](https://arxiv.org/abs/2504.10479)

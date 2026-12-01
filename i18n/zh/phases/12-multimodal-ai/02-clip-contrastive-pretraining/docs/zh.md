@@ -1,51 +1,51 @@
-# 语和视觉语言预训
+# 视语言预训练 (CLIP与对比视觉语言预训练)
 
-> 开放AI的CLIP (2021) 证明了一个足够大的想法,可以在未来五年内实现:将图像编码器和文本编码器在同一向量空间中, 没有监督标签. 两千万个. 结果的嵌入空间进行零射击分类,图像文本检索,并作为其视觉塔插入每一个2026 VLM. siglip 2 (2025) 取代软max 通过sigmoid,以更低的成本扩展到CLIP之后. 这一课将从InfoNCE到sigmoid对式损失的数学进行,并建立了在 stdlib Python 中的训练步骤.
+> 开放AI的CLIP(2021) 证明了足够的支持后五年发展的想法:仅使用带噪音的网页图像描述对比损失 (相对损失),就能在同一向量空间中对齐图像编码器和文本编码器.没有监督标签,共400M对数据.
 
 **Type:** Build
-**Languages:** Python (stdlib, InfoNCE + sigmoid loss implementations)
-**Prerequisites:** Phase 12 · 01 (ViT patches), Phase 7 (Transformers)
-**Time:** ~180 minutes
+**Languages:** Python, TypeScript（标准库，InfoNCE + sigmoid 损失实现）
+**Prerequisites:** 阶段 12 · 01（ViT 图像块）、阶段 7（变换器，Transformers）
+**Time:** ~180 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 通过互通信息来推导InfoNCE损失,并实现数量稳定的向量化版本.
-- 解释为什么sigmoid对式损失 (SigLIP) 达到32768+批量,而没有全集的上空软max要求.
-- 通过构建文本模板来运行零截图的 ImageNet 分类 (`a photo of a {class}`) 和使用 argmax 与 cosine 类似性相比.
-- 列出CLIP/SigLIP预训练给你提供的四个杆:批量大小,温度,提示模板,数据质量.
+- 从互信息 (互信息) 推导 InfoNCE 损失,实现数值稳定的向量化版本.
+- 解释为什么sigmoid 成对损失 (SigLIP) 可以扩展到32768+的批量大小,而不需要软max所要求的全收藏 (全收藏) 开销.
+- 通过构造文本模板`a photo of a {class}`)并对余弦相似度取 argmax,执行 ImageNet 零样本分类──
+- 描述Clip/SigLIP预训提供的四种调节手段:批量大小,温度,提示词模板,数据质量,
 
-## 问题
+## 问题问题问题
 
-监督CLIP前的视觉.收集标记数据集 (ImageNet: 1.2M图像, 1000 类),训练一个CNN,运输它.标签昂贵,标签偏向标签商可以同意,标签不会转移到新的任务没有细节调整.
+之前的视觉采用监督学习――收集带标签的数据集(ImageNet:1.2M张图像、1000个类别),训练CNN,然后交付――标签成本高,偏向标签者能够达成一致的内容,并且未经微调就无法迁移到新任务――
 
-图像标题网有超过10亿个宽松标签的双色球免费.一个带有"我的狗马克斯在公园"的黄金回归器的图片带有监督信号.
+网络图像描述数据免费提供了超过10亿个宽松标签样本.
 
-根据Clip的答案:把图像标题对应当作匹配任务. 鉴于一批N图像和N标题,学会与N-1分散注意力的标题匹配. 监督是"这两件事相应,这些N-1不. "没有类标签.没有人注释.只是一个反驳的损失.
+答案是把图像描述对视为匹配任务――给定含有N张图像和N条描述的批次,学习让每个图像在N-1 干扰项目中匹配自己的描述――监督信号是这两个东西属于一对,其余N-1 没有属于――无需类标签,无需人工标签,只需要对比损失――
 
-图像网的零射击效果是因为"一张猫的照片"嵌入了没有明确标记的猫的照片附近.这是每2026年VLM产生的一项投注.
+得到的嵌入空间可以完成超越Clip训练目标的事情. 图像网 零样本分类之所以有效,是因为一张猫的照片的嵌入靠近那些从未明确标记为猫的猫图像.
 
-## 概念
+## 概念:概念
 
-### 双码码器
+### 双编码器 (双编码器)
 
-克利普有两个塔楼:
+现在,我们有两个塔.
 
-- 图像编码器`f`视频或ResNet,输出每张图像的D-dim向量.
-- 文字编码器`g`转换器,每字幕输出一个D-dim向量.
+- 图像编码器`f`维向量:为每张图像输出一个 D 维向量.
+- 文本编码器`g`微变换器,为每条描述输出一个 D 维向量
 
-两座塔都将输出正常化到单位长度.`cos(f(x), g(y)) = f(x)^T g(y)`由于它们都是单位标准.
+两座塔都将输出归纳为长度单位.`cos(f(x), g(y)) = f(x)^T g(y)`,我知道.
 
-对于一批N (图片,字幕) 对,构建类似性矩阵`S`形状`(N, N)`其他:
+对于含量$N$个(图像、描述) 对批次,构建形状为`(N, N)`类似度矩阵`S`其他:
 
+```math
+S[i, j] = \cos(f(x_i), g(y_j)) / \tau
 ```
-S[i, j] = cos(f(x_i), g(y_j)) / tau
-```
 
-在哪里`tau`是学习温度 (CLIP初始化为0.07;在日记空间中学习).
+其中`tau`是可学习的温度,CLIP初始化为0.07,在对数空间中学习)
 
-### 信息NCE损失
+### 信息NCE 损失
 
-通过Clip,在行列和列中使用对称的交叉透:
+关键对行和列使用对称交叉(跨化):
 
 ```
 loss_i2t = CE(S, labels=identity)     # each image's positive is its own caption
@@ -53,108 +53,108 @@ loss_t2i = CE(S^T, labels=identity)   # each caption's positive is its own image
 loss = (loss_i2t + loss_t2i) / 2
 ```
 
-这就是InfoNCE.CE中软max强迫每个图像比批次中的其他所有标题更符合其标题."负"是所有其他批次的项目.较大的批次 =更多负面 =更强的信号.Clip训练在批次32k;规模是重要的.
+这就是InfoNCE.交叉中的软max 强制每张图像与自我描述的匹配程度高于批次中的其他所有描述.
 
-### 温度
+### 温度 (温度)
 
-`tau`控制软max的敏度.低tau →敏分布,硬负矿效应.高tau →软,所有样本都贡献.CLIP学习 log(1/tau),切断以防止崩.SigLIP 2修复初始tau,并使用学习偏见.
+`tau`控制软max 的尖程度――低$\tau$                                                                                                                                                                                                                                                              $\tau$们都在努力,努力,努力,努力.$\log(1/\tau)$进行截断以防塌.$\tau$转而使用可学习偏置.
 
-### 为什么sigmoid 尺度更好 (SigLIP)
+### 为什么sigmoid 扩展得更好?
 
-在分布式训练中,你必须把每个嵌入到每个复制品中,然后做软max.这是世界尺寸的方形.
+在分布式训练中,必须将每个嵌入式集合到每个副本,然后计算软max――通信量与进程总数相比 (世界规模) 呈二次增长――
 
-siglip取代 softmax 用元素智能sigmoid:为每对 `(i, j)`输出是"这些是匹配的对吗?"正数类标签是对角,其他的一切都是负数.
+标LIP 用个元素标M 取代软max:对每对`(i, j)`损失对应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应应
 
-```
-L = -1/N sum over (i, j) [ y_ij log sigmoid(S[i,j]) + (1-y_ij) log sigmoid(-S[i,j]) ]
-```
-
-`y_ij = 1`如果`i == j`任何 GPU 都需要一个全集. 每个 GPU 都计算出其本地块和数量. SigLIP 2 量化为 32k-512k 批量便宜, CLIP 需要比较多的通信.
-
-### 零射分类
-
-给给N类名称,为每个类构建一个文本模板:
-
-```
-"a photo of a {class}"
+```math
+L = -\frac{1}{N} \sum_{(i, j)} \Big[ y_{ij} \log \mathop{\mathrm{sigmoid}}(S[i,j]) + (1-y_{ij}) \log \mathop{\mathrm{sigmoid}}(-S[i,j]) \Big]
 ```
 
-嵌入每个模板与文本编码器. 嵌入图像与图像编码器. Argmax cosine 类似性 = 预测类. 没有对目标类进行培训.
+青春`i == j`则`y_ij = 1`没有必要全集,每个GPU 计算本地块并求和. 由于低成本扩展到32k-512k批量,而CLIP 需要按比例增加通信.
 
-快速模板是重要的.CLIP的原始论文每类使用80个模板 (平坦,艺术,照片,绘画等) 并平均嵌入. +3 图像网点.现代使用通常选择一个或两个模板.
+### 零样本分类 (零射击分类)
 
-### 线性探测器和细调
+给定N 个类名称,为每个类构建一个文本模板:
 
-零射线是基线.线性探测器 (为目标类的CIP功能加上一个线性层) 在域内任务中比零射线更好.完整的细节调整在域内探测器比线性探测器更好,但可以损害零射线转移.三个模式具有三个折扣.
+```
+"一张{class}的照片"
+```
 
-### 标LIP 2: NaFlex 和密集的特征
+用文本编码器嵌入每个模板,使用图像编码器嵌入图像──余弦相似度的 argmax = 预测类型──无需针对目标类型训练──
 
-siglip 2 (2025) 补充:
-- 纳弗莱克斯:单个模型处理可变的面积比和分辨率.
-- 较好的密度功能用于细分和深度估计, 针对于VLM中作为结的脊柱.
-- 多语言:在CIP仅使用英语的100多种语言上接受培训.
-- 升到400米的1B参数尺度.
+提示词模板很重要──CLIP 原始论文对每个类别使用80个模板 ((普通、艺术、照片、绘画等),并对嵌入取平均,使图像网表现提升3个百分点──现代用法通常选择一个两个模板──
 
-在2026年开放的VLM中,SigLIP 2 SO400m/14是默认的视觉塔.Clip仍然是纯图像文本检索的默认,其中特定的LAION-2B训练分布与查询模式匹配.
+### 线性探测与微调 (线性探测与微调)
 
-### 其他技术: 技术技术
+零样本是基线――线性探测(线性探测,即在结尾的CLIP特征上为目标类型训练一个线性层) 在域内任务上优于零样本――全量微调在域内优于线性探测,但可能损害零样本迁移――三种方式应对三种权衡――
 
-简单的数据量度:CLIP (Google, 2021):与CLIP相同的想法,1.8B双尺度,90%的噪音. 已证明的噪音数据量度.OpenCLIP (LAION):在LAION-400M/2B上CLIP的开放复制,多个尺度,开放检查点.EVA-CLIP:从面具图像建模开始;VLM的强大脊柱.BASIC:谷歌的CLIP+ALIGN混合动力.所有相同的家族,不同的数据和调整.
+### 标签2:NaFlex 与密集特征(标签2:NaFlex 和密集特征)
 
-### 零射击的天花板
+标签: 标签: 标签:
+- 单个模型处理可变宽度高比和分辨率
+- 较好的分化和深度估计密集特征,面向VLM中作为结骨干网络的用途.
+- 多语言:使用100多种语言训练,而CLIP仅使用英语──
+- 参数规模达到1B,而CIP最高为400M.
 
-CLIP类型的模型约占76%的ImageNet零射 (CLIP-G,OpenCLIP-G).此外需要更大的数据 (SigLIP 2获得80%+) 或结构变化 (监督头部,更多参数).基准值是和;实际值是下游VLM所消耗的嵌入空间.
+在2026年开放的VLM中,SigLIP 2 SO400m/14是默认视觉塔.
+
+### 模型家族:ALIGN、BASIC、OpenCLIP、EVA-CLIP(ALIGN, BASIC,OpenCLIP,EVA-CLIP)
+
+果,2021):与CLIP相似的思路,规模为1.8B对数据,90%带噪音,证明噪音数据可以扩展.
+
+### 零样本上限 (零射击的天花板)
+
+为了进一步升级,需要更多的数据,需要达到80%以上的数据,或者结构变化.
 
 ```figure
 multimodal-fusion
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-`code/main.py`执行:
+`code/main.py`实现:
 
-1. 玩具双码码器 (基于hash的图像功能,文字图表功能),以便您可以在无的情况下看到InfoNCE形状.
-2. 在纯Python中输入InfoNCE (通过 log-sum-exp进行数字稳定).
-3. 形双向损失比较.
-4. 零射分类例程:计算与一组文本提示相似的共数,预测的 argmax.
+1. 玩具双编码器 (基于哈希的图像特征,文本字符特征),让你不用,就能观察InfoNCE的形态.
+2. 纯Python信息NCE 损失 通过日志-总和-exp保证数值稳定)
+3. 根据比较的标识成对损失.
+4. 零样本分类流程:计算与一组文本提示词的余弦相似度,通过 argmax 得到预测.
 
-运行它,看输法曲线.绝对数字是玩具;形状与真正的Clip训练师的排放相匹配.
+运行它并观察损失曲线――绝对数值来自玩具示例,但曲线形态与真实的CLIP 训练器的输出一致――
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-clip-zero-shot.md`鉴于图像集 (通过路径) 和目标类的列表,它使用CLIP模板构建文本提示,并将两个侧面嵌入到指定检查点 (例如,`openai/clip-vit-large-patch14`),并返回与相似度分数的前1/前5预测.技能拒绝对未列入提示列表的类别提出索赔.
+本课交付 `outputs/skill-clip-zero-shot.md`△给定一组图像 (通过路径) 和目标类别列表,它使用Clip 模板构建文本提示词,使用声明的检查点 (例如:`openai/clip-vit-large-patch14`) 嵌入两侧,并返回与相似度分数的前-1 /前-5 预测――这个技能拒绝对提示词列表之外的类别作出判断――
 
-## 运动
+## 练习(练习)
 
-1. 通过手动实现4对的InfoNCE. 构建4x4相似度矩阵,运行软max,选择对角,计算交叉. 根据手动计算验证您的Python实现.
+1. 手算一个包含4个对样本批次的InfoNCE──构建4x4相似度矩阵,计算软max,取出对角线,计算交叉──使用手算结果验证Python实现──
 
-2. siglip使用偏差参数`b`除了温度: `S'[i,j] = S[i,j]/tau + b`什么角色?`b`对于一轮的负数比正数多得多,请参阅SigLIP第3节 (arXiv:2303.15343).
+2. LIP除温度外还使用偏置参数`b`其他:`S'[i,j] = S[i,j]/tau + b`△当批次类型严重不平衡时 (每行负面样本远远于正面样本),`b`起什么作用?阅读SIGLIP 第3节
 
-3. 建立一个零射击分类器, 试试两个提示模板:`a photo of a {class}`其他`a picture of a {class}`测量100个试图图的精度. 模板组单击吗?
+3. 构建猫狗零样本分类器──尝试两个提示词模板:`a photo of a {class}`和 `a picture of a {class}`△ 100张测试图像上测量准确率――模板集成是否优于单模板?
 
-4. 计算软max InfoNCE 与 sigmoid 的通信成本,对 512GPU 运行在批量 32k. 什么规模为 O(N),哪个为 O(N ^ 2)? 引用 SigLIP 部分 4.
+4. 计算512个GPU,批量32k 时软max InfoNCE与 sigmoid 成对损失的通信成本.$O(N)$扩展,哪种按 $O(N^2)$扩展?引用SIGLIP 第4节
 
-5. 根据数据量化结果,再现他们对数据量化的结论:在固定模型尺寸下,ImageNet零截图精度和训练数据尺寸之间的日志线性关系是什么?
+5. 阅读OpenCLIP 缩放定律论文(arXiv:2212.07143,Cherti 等人) 根据图表复现其数据缩放结论:固定模型规模时,ImageNet 零样本准确率与训练数据规模之间是什么对数线性关系?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|----------------|------------------------|
-| InfoNCE | "Contrastive loss" | Cross-entropy over a batch's similarity matrix; each item's positive is its paired item, negatives are everything else |
-| Sigmoid loss | "SigLIP loss" | Per-pair binary cross-entropy; no softmax, no all-gather, scales cheaply in distributed training |
-| Temperature | "tau" | Scalar that scales logits before softmax/sigmoid; controls sharpness of the distribution |
-| Zero-shot | "no-finetune classification" | Use text prompts to construct class embeddings and classify by cosine similarity; no training on target classes |
-| Prompt template | "a photo of a ..." | Text scaffold around a class name; affects zero-shot accuracy by 1-5 points |
-| Dual encoder | "Two-tower" | One image encoder + one text encoder, outputs in shared D-dim space |
-| Hard negative | "Tough distractor" | A negative similar enough to the positive that the model has to work to separate them |
-| Linear probe | "Frozen + one layer" | Train only a linear classifier on top of frozen features; measures feature quality |
-| NaFlex | "Native flexible resolution" | SigLIP 2 capability to ingest images at any aspect ratio and resolution without resizing |
-| Temperature scaling | "log-parametrized tau" | CLIP parametrizes `log(1/tau)` so gradients behave; clips to prevent collapse to near-zero tau |
+| InfoNCE | “对比损失” | 对批次相似度矩阵计算交叉熵；每项的正样本是其配对项，其余全部是负样本 |
+| Sigmoid 损失（Sigmoid loss） | “SigLIP 损失” | 逐对二元交叉熵；无需 softmax 或全收集，在分布式训练中可低成本扩展 |
+| 温度（Temperature） | “tau” | 在 softmax/sigmoid 前缩放未归一化分数（Logits）的标量；控制分布的尖锐程度 |
+| 零样本（Zero-shot） | “无需微调的分类” | 使用文本提示词构建类别嵌入，按余弦相似度分类；不对目标类别训练 |
+| 提示词模板（Prompt template） | “一张……的照片” | 包围类别名称的文本框架；影响零样本准确率 1-5 个百分点 |
+| 双编码器（Dual encoder） | “双塔” | 一个图像编码器 + 一个文本编码器，输出位于共享 D 维空间 |
+| 难负样本（Hard negative） | “难以区分的干扰项” | 与正样本足够相似、模型必须努力才能分开的负样本 |
+| 线性探测（Linear probe） | “冻结 + 一层” | 只在冻结特征之上训练线性分类器；衡量特征质量 |
+| NaFlex | “原生灵活分辨率” | SigLIP 2 不经缩放就接收任意宽高比和分辨率图像的能力 |
+| 温度缩放（Temperature scaling） | “对数参数化的 tau” | CLIP 将 `log(1/tau)` 参数化以改善梯度行为；通过截断防止坍塌到接近零的 tau |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Radford et al. — Learning Transferable Visual Models From Natural Language Supervision (arXiv:2103.00020)](https://arxiv.org/abs/2103.00020)Clip文件.
-- [Zhai et al. — Sigmoid Loss for Language Image Pre-Training (arXiv:2303.15343)](https://arxiv.org/abs/2303.15343)   
-- [Tschannen et al. — SigLIP 2 (arXiv:2502.14786)](https://arxiv.org/abs/2502.14786)多语言 + NaFlex.
-- [Jia et al. — ALIGN (arXiv:2102.05918)](https://arxiv.org/abs/2102.05918)使用噪音的网页数据进行扩展.
-- [Cherti et al. — Reproducible scaling laws for contrastive language-image learning (arXiv:2212.07143)](https://arxiv.org/abs/2212.07143)开放CLIP扩展法
+- [Radford 等人：《从自然语言监督中学习可迁移的视觉模型（Learning Transferable Visual Models From Natural Language Supervision）》（arXiv:2103.00020）](https://arxiv.org/abs/2103.00020)们的故事
+- [Zhai 等人：《语言图像预训练的 Sigmoid 损失（Sigmoid Loss for Language Image Pre-Training）》（arXiv:2303.15343）](https://arxiv.org/abs/2303.15343),我知道.
+- [Tschannen 等人：SigLIP 2（arXiv:2502.14786）](https://arxiv.org/abs/2502.14786)语言:多语言 + NaFlex──
+- [Jia 等人：ALIGN（arXiv:2102.05918）](https://arxiv.org/abs/2102.05918)通过利用带噪音的网络数据扩展.
+- [Cherti 等人：《对比式语言图像学习的可复现缩放定律（Reproducible scaling laws for contrastive language-image learning）》（arXiv:2212.07143）](https://arxiv.org/abs/2212.07143)开放定律
