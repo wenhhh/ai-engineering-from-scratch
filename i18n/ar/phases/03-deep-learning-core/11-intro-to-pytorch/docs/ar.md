@@ -1,46 +1,46 @@
-# مقدمة لـ PyTorch
+# (بيتورش)
 
-> لقد صنعت المحرك من محركات الحامل والحركات الآن تعلم ما يقوده الجميع
+> لقد قمت بتجميع محركات التشغيل و التشغيل الآن تعال لتعلم الجميع كيف يقودون السيارة
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Lesson 03.10 (Build Your Own Mini Framework)
-**Time:** ~75 minutes
+**Prerequisites:** 第 03.10 课（构建自己的迷你框架，Build Your Own Mini Framework）
+**Time:** ~75 分钟
 
-## أهداف التعلم
+## 學习目標 (تعليم أهداف)
 
-- بناء وتدريب شبكات عصبية باستخدام PyTorch nn.Module، nn.Sequential، و autograd
-- استخدموا مؤشرات PyTorch، وتسارع GPU، ودورة التدريب القياسية (zero_grad، للأمام، الخسارة، الخلف، الخطوة)
-- حول مكونات الإطار الصغرى من الصفر إلى ما يعادلها بـ PyTorch
-- الملف الشخصي ومقارنة سرعة التدريب بين إطار Python Pure- و PyTorch على نفس المهمة
+- استخدام PyTorch's nn.Module、nn.Sequential 和自动求导(Autograd)
+- استخدام PyTorch 张量(تنسور)、GPU 加速以及标准训练循环(zero_grad、前、损失、后步、步骤)
+- سيتم تحويل مكونات الإطار الصغير من الصفحة إلى PyTorch للتطبيق
+- في نفس المهمة إجراء تحليل الأداء، مقارنة طاهرة Python  إطار مع درجة تدريب PyTorch
 
-## المشكلة
+## مشكلة (المشكلة)
 
-لديك إطار عمل صغير. طبقات خطية، ريلو، التخلي عن، معيار المجموعة، آدم، جهاز تحميل بيانات، حلقة تدريب. إنه تدرب شبكة 4 طبقات على مشكلة تصنيف الدائرة في بيثون النقي.
+لديك إطار صغير يمكن تشغيله: خطية الطبقة  RELU 随机失活 批归归化 亚当 DATALoader 和训练循环── تستخدم Python خالص في التدريب على المشاكل من داخل خارج الطبقة 4 مستويات شبكة‬
 
-كما أنه بطيء 500x من PyTorch في نفس المشكلة.
+لكن في نفس المشكلة، فإنه أيضاً أبطأ 500 مرة من بيتورش
 
-يقوم PyTorch بإرسال نفس العمليات إلى أجزاء C ++ / CUDA المثلى التي تعمل على GPU. على NVIDIA A100 واحدة، يقوم PyTorch بتدريب ResNet-50 (25.6M ملامي الحدود) على ImageNet (1.28M الصور) في حوالي 6 ساعات. سيستغرق إطارك حوالي 3000 ساعة على نفس المهمة - إذا لم ينفذ من الذاكرة أولاً.
+迷你框架 باستخدام嵌套 Python 循环一次处理一个样本──PyTorch سوف تقوم بتشغيل نفس العملية إلى GPU 上优化 C++/CUDA 内核──单张 NVIDIA A100 上,PyTorch 训练ResNet-50(25.6M 参数) 处理ImageNet(1.28M 图像) 约需 6 小时──你的框架完成同一任务大约需要 3,000 小时,前提是内存先没有耗尽──
 
-السرعة ليست الفجوة الوحيدة. لا يوجد دعم لـ GPU في إطار العمل الخاص بك. لا يوجد تمييز تلقائي -- كتبت يدوياً للخلف) لكل وحدات. لا توجد سلسلة. لا تدريب منتشر. لا توجد دقة مختلطة. لا توجد طريقة لإلغاء التدفق التدريجي دون بيانات الطباعة.
+速度 ليست الفرق الوحيد. 您的框架不支持 GPU,没有自动微分,没有自动分分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有自动分,没有排序,没有分布式训练,没有混合精度,也没有混合精度,也没有除打印语句外的梯度流调调调方法.
 
-تقوم PyTorch بملء كل هذه الفجوات. وهي تفعل ذلك مع الحفاظ على نفس النموذج العقلي بالضبط الذي قمت بإنشائه بالفعل: الوحدة ، للأمام ((() ، المعلمات ((() ، والعودة ((() ، والتحسين. الخطوة ((().
+قام PyTorch بملء جميع الفراغات، مع الاحتفاظ بنفس النموذج الذي قمت بتأسيسه: (مودول )  (أمام)  (أمام)  (أمام)  (أمام)  (أمام)  (أمام)  (أمام)  (أمام)  (أمام)  (أمام)  (أمام)  (أمام)  (أمام)  (أمام)  (أمام)  (أمام) )  (أمام)  (أمام)  (أمام) )  (أمام)  (أمام)  (أمام) )  (أمام)  (أمام)  (أمام)  (أمام) )  (أمام)  (أمام)  (أمام) )  (أمام)  (أمام) )  (أمام)  (أمام) )  (أمام)  (أمام) )  (أ) )  ()  () )  () )  ()  () )  ()  () )  () )  ()  () )  ()  () )  () )  ()                                                                    
 
-## المفهوم
+## مفهوم (المفهوم)
 
-### لماذا فاز بيتورش
+### لماذا فاز (بيتورش)
 
-في عام 2015، طلب من TensorFlow تعريف الرسم البياني للحوسبة الدولية قبل تشغيل أي شيء. قمت ببناء الرسم البياني، ووضعها، ثم إرسال البيانات من خلالها. إعادة التشغيل يعني النظر في تصاميم الرسم البياني. تغيير الهندسة المعمارية يعني إعادة بناء الرسم البياني من الصفر.
+2015،TensorFlow  مطلوب أولاً تعريف静态计算图(Static Computation Graph),才能运行 أي عملية‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬
 
-بدأت PyTorch في عام 2017 مع فلسفة مختلفة: تنفيذ حريص. يمكنك كتابة Python.`y = model(x)`في الواقع يحسب y الآن، وليس "إضافة عقدة إلى الرسم البياني الذي سوف يحسب y في وقت لاحق". هذا يعني أدوات التحليل القياسية Python عملت. طباعة() عملت. pdb عملت. إذا /else في مرورك المقدمة عملت.
+تم إطلاق PyTorch في عام 2017 ، باستخدام مختلف الأفكار:即时执行 (即时执行)`y = model(x)`真正在当下计算 y, بدلاً من 添加一个稍后计算 y 的图节点──这让标准 Python 调试工具都能工作:print()、pdb,以及 if/else──在前向传播中
 
-بحلول عام 2020 ، كان السوق قد تحدثت. ارتفع حصة PyTorch في ورق بحث ML من 7% (2017) إلى أكثر من 75% (2022). تستخدم Meta ، Google DeepMind ، OpenAI ، Anthropic ، و Hugging Face جميعًا PyTorch كإطار أساسي. تبنت TensorFlow 2.x تنفيذًا حريصًا رداً على ذلك - الاعتراف الصامت بأن تصميم PyTorch كان صحيحًا.
+بحلول عام 2020 ، قد أعطى السوق إجابة. يزيد نسبة PyTorch في مقالات دراسة التعلم الآلي من 7% في عام 2017 إلى أكثر من 75% في عام 2022.
 
-الدرس: تجربة المطورين المركبات إطار عمل بطيء بنسبة 10% ولكن أسرع بنسبة 50% لإزالة التشويق يفوز كل مرة
+الإشارة هي: المطورين تجربة سوف تجمع الميزات.
 
-### الجهاز
+### 张量(مضغوطات)
 
-الجهاز هو مجموعة متعددة الأبعاد مع ثلاثة خصائص حاسمة: الشكل، dtype، والجهاز.
+张量是多维数组,有三个关键属性:形形 (形) 、数据类型 (形) △D类型 (类型) 和设备 (设备) △
 
 ```python
 import torch
@@ -50,18 +50,18 @@ x = torch.randn(2, 3, 224, 224) # batch of 2 RGB images, 224x224
 x = torch.tensor([1, 2, 3])     # from a Python list
 ```
 
-**Shape**هو الامتعداد. وهو شكل (), وكتور هو (n,), ماتريكس هو (m, n), مجموعة من الصور هي (مجموعة, قنوات, ارتفاع, عرض).
+**形状（Shape）**表示维度──标量形形为 (),向量为 (n,),矩阵为 (m, n),一批图像为 (بارتش, قنوات, ارتفاع, عرض)
 
-**Dtype**يسيطر على الدقة والذاكرة
+**数据类型（Dtype）**التحكم في الوقائع والذاكرة
 
-| dtype | Bits | Range | Use case |
+| dtype | 位数 | 范围 | 用途 |
 |-------|------|-------|----------|
-| float32 | 32 | ~7 decimal digits | Default training |
-| float16 | 16 | ~3.3 decimal digits | Mixed precision |
-| bfloat16 | 16 | Same range as float32, less precision | LLM training |
-| int8 | 8 | -128 to 127 | Quantized inference |
+| float32 | 32 | 约 7 位十进制数字 | 默认训练 |
+| float16 | 16 | 约 3.3 位十进制数字 | 混合精度 |
+| bfloat16 | 16 | 与 float32 范围相同，精度更低 | LLM 训练 |
+| int8 | 8 | -128 到 127 | 量化推理（Quantized Inference） |
 
-**Device**يحدد أين يحدث الحساب.
+**设备（Device）**قرر حساب ما يحدث في أي مكان
 
 ```python
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -70,9 +70,9 @@ x = x.to("cuda")
 x = x.cpu()
 ```
 
-كل عملية تتطلب جميع الجهاز التنسورية نفسها. هذا هو الخطأ رقم 1 PyTorch المبتدئين ضرب: `RuntimeError: Expected all tensors to be on the same device`إصلاحها عن طريق نقل كل شيء إلى نفس الجهاز قبل الحساب.
+كل عملية تتطلب كل حجم الموجود في نفس الجهاز.`RuntimeError: Expected all tensors to be on the same device` الحساب قبل أن ينتقل كل المحتوى إلى نفس الجهاز
 
-**Reshaping**هو الوقت المستمر -- يغير البيانات المعدنية، وليس البيانات.
+**重塑形状（Reshaping）**هو عملية متكررة في الوقت المحدد، فقط تغيير البيانات وليس البيانات.
 
 ```python
 x = torch.randn(2, 3, 4)
@@ -83,24 +83,24 @@ x.unsqueeze(0)     # add dimension: (1, 2, 3, 4)
 x.squeeze()        # remove size-1 dimensions
 ```
 
-### أوتوجراد
+### 自动求导(أوتوغراد)
 
-يتطلب منك إطار العمل الصغير تنفيذها للخلف (() لكل وحدات. لا يفعل PyTorch. يسجل كل عملية على العجلات في رسومة محمولة موجهة (الرسمة الحاسبية) ثم يمر عبر هذا الرسمة العكسي لحساب تراجعات تلقائيا.
+迷你框架 requires you for each module implement backwards (((),PyTorch 不需要──它将每一项操作在张量上记录到有向无环图 ((即计算图) 中,再逆向遍历,自动计算梯度──
 
 ```mermaid
 graph LR
-    x["x (leaf)"] --> mul["*"]
-    w["w (leaf, requires_grad)"] --> mul
+    x["x（叶子节点）"] --> mul["*"]
+    w["w（叶子节点，requires_grad）"] --> mul
     mul --> add["+"]
-    b["b (leaf, requires_grad)"] --> add
-    add --> loss["loss"]
+    b["b（叶子节点，requires_grad）"] --> add
+    add --> loss["损失（loss）"]
     loss --> |".backward()"| add
     add --> |"grad"| b
     add --> |"grad"| mul
     mul --> |"grad"| w
 ```
 
-الفرق الرئيسي من إطارك: PyTorch يستخدم التشغيل الذاتي القائم على الشريط. كل عملية ترتبط بـ "الشريط" خلال المرور الأمامي. الاتصال `.backward()`يُعيد التسجيل في العكس
+التفريق الرئيسي بين نظام البناء الذاتي هو: استخدام PyTorch على أساس التقطيع الذاتي على الأساس التقطيع على الأساس التقطيع على الأساس التقطيع على الأساس التقطيع على الأساس التقطيع على الأساس التقطيع على الأساس التقطيع على الأساس التقطيع على الأساس التقطيع على الأساس التقطيع على الأساس التقطيع على الأساس التقطيع على الأساس التقطيع على الأساس التقطيع على الأساس التقطيع على الأساس التقطيع على الأساس التقطيع على الأساس التقطيع على الأساس التقطيع على الأساس التقطيع على الأساس التقطيع على الأساس التقطيع على الأساس التقطيع على الأساس التقطيع على الأساس التقطيع على أساس التقطيع على أساس التقطيع.`.backward()`时逆向回放──
 
 ```python
 x = torch.randn(3, requires_grad=True)
@@ -110,15 +110,15 @@ z.backward()
 print(x.grad)  # dz/dx = 2x + 3
 ```
 
-ثلاثة قواعد للدراسة الذاتية:
+3 قواعد:
 
-1. فقط الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " الـ " " الـ " " " " الـ " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " "`requires_grad=True`تراكم التدرج
-2. الدرجات تتراكم بطبيعة الحال -- دعوة `optimizer.zero_grad()`قبل كل مرور خلفي
-3. `torch.no_grad()`تعطيل تتبع التراجع (استخدام أثناء التقييم)
+1. فقط إعداد`requires_grad=True`الصفحات تكتسب تكتسب تكتسب
+2. 默认累积梯度,每次反向传播前调用 `optimizer.zero_grad()`
+3. `torch.no_grad()`关闭 梯度追踪,评估时使用
 
-### nn.مودول
+### 神经网络模块(nn.Module)
 
-`nn.Module`هي الصف الأساسي لكل مكون للشبكة العصبية في PyTorch. لقد بنيت هذا التجريد بالفعل في الدروس 10. إصدار PyTorch يضيف تسجيل المعلمات تلقائي، اكتشاف الوحدة التجاعدية، إدارة الجهاز، وتسلسل الحالة.
+`nn.Module`هو كل فئة أساسية من جميع المكونات العصبية في PyTorch. تم بناء هذا الاختصار في المرحلة 10 .
 
 ```python
 import torch.nn as nn
@@ -137,58 +137,58 @@ class MLP(nn.Module):
         return x
 ```
 
-عندما تعين`nn.Module`أو`nn.Parameter`كصفت في `__init__`"بيتورش" تسجلها تلقائياً`model.parameters()`هذا هو السبب في أنك لا تحتاج أبدا إلى جمع الوزن يدويا كما فعلت في الإطار الصغير.
+في`__init__`中将 `nn.Module`أو`nn.Parameter`عندما تم إعطائها لها، "بايتورش" تقوم بتسجيلها`model.parameters()`递归收集每个已注册参数,所以不必像迷你框架中的手动汇总权重.
 
-أساسيات البناء:
+关键构建模块:
 
-| Module | What it does | Parameters |
+| 模块 | 功能 | 参数量 |
 |--------|-------------|------------|
-| nn.Linear(in, out) | Wx + b | in*out + out |
-| nn.Conv2d(in_ch, out_ch, k) | 2D convolution | in_ch*out_ch*k*k + out_ch |
-| nn.BatchNorm1d(features) | Normalize activations | 2 * features |
-| nn.Dropout(p) | Random zeroing | 0 |
-| nn.ReLU() | max(0, x) | 0 |
-| nn.GELU() | Gaussian error linear | 0 |
-| nn.Embedding(vocab, dim) | Lookup table | vocab * dim |
-| nn.LayerNorm(dim) | Per-sample normalization | 2 * dim |
+| nn.Linear(in, out) | $Wx + b$ | in*out + out |
+| nn.Conv2d(in_ch, out_ch, k) | 二维卷积（2D Convolution） | in_ch*out_ch*k*k + out_ch |
+| nn.BatchNorm1d(features) | 归一化激活值 | 2 * features |
+| nn.Dropout(p) | 随机置零 | 0 |
+| nn.ReLU() | $\max(0, x)$ | 0 |
+| nn.GELU() | 高斯误差线性激活 | 0 |
+| nn.Embedding(vocab, dim) | 查找表（Lookup Table） | vocab * dim |
+| nn.LayerNorm(dim) | 逐样本归一化 | 2 * dim |
 
-### أداءات الخسارة ومحسنات
+### 损失函数与优化器(الخسائر في الوظائف والتحسينات)
 
-(بايتورش) تسلم نسخ جاهزة للإنتاج من كل ما بنيته
+كل وظيفة قمت ببناءها، قدمت PyTorch نسخة يمكن استخدامها في الإنتاج.
 
-**Loss functions**(من`torch.nn`):
+**损失函数**(من`torch.nn`):
 
-| Loss | Task | Input |
+| 损失 | 任务 | 输入 |
 |------|------|-------|
-| nn.MSELoss() | Regression | Any shape |
-| nn.CrossEntropyLoss() | Multi-class classification | Logits (not softmax) |
-| nn.BCEWithLogitsLoss() | Binary classification | Logits (not sigmoid) |
-| nn.L1Loss() | Regression (robust) | Any shape |
-| nn.CTCLoss() | Sequence alignment | Log probabilities |
+| nn.MSELoss() | 回归 | 任意形状 |
+| nn.CrossEntropyLoss() | 多分类 | 原始分数（Logits），非 Softmax 输出 |
+| nn.BCEWithLogitsLoss() | 二元分类 | Logits，非 Sigmoid 输出 |
+| nn.L1Loss() | 回归（稳健） | 任意形状 |
+| nn.CTCLoss() | 序列对齐（Sequence Alignment） | 对数概率 |
 
-ملاحظة:`CrossEntropyLoss`يجمع`LogSoftmax`+ `NLLLoss`إضافة المواد الخام، وليس المخرجات المضمونة. هذا خطأ شائع ينتج التراجع الخاطئ بصمت.
+انتباه:`CrossEntropyLoss`内部组合了 `LogSoftmax`+ `NLLLoss`传入原始 Logit,而不是 Softmax 输出──这是常见错误,会产生错梯度──
 
-**Optimizers**(من`torch.optim`):
+**优化器**(من`torch.optim`):
 
-| Optimizer | When to use | Typical LR |
+| 优化器 | 使用场景 | 典型学习率 |
 |-----------|-------------|-----------|
-| SGD(params, lr, momentum) | CNNs, well-tuned pipelines | 0.01--0.1 |
-| Adam(params, lr) | Default starting point | 1e-3 |
-| AdamW(params, lr, weight_decay) | Transformers, fine-tuning | 1e-4--1e-3 |
-| LBFGS(params) | Small-scale, second-order | 1.0 |
+| SGD(params, lr, momentum) | CNN、充分调优的流程 | 0.01--0.1 |
+| Adam(params, lr) | 默认起点 | 1e-3 |
+| AdamW(params, lr, weight_decay) | Transformer、微调 | 1e-4--1e-3 |
+| LBFGS(params) | 小规模、二阶优化 | 1.0 |
 
-### حلقة التدريب
+### 训练循环 ((حلقة التدريب)
 
-كل حلقة تدريبية من PyTorch تتبع نفس النمط الخمس خطوات.
+كل دورة تدريب بيتورش تتبع نفس النمط الخمس خطوات، كما رأيت في الصف العاشر.
 
 ```mermaid
 sequenceDiagram
-    participant D as DataLoader
-    participant M as Model
-    participant L as Loss fn
-    participant O as Optimizer
+    participant D as 数据加载器（DataLoader）
+    participant M as 模型（Model）
+    participant L as 损失函数（Loss fn）
+    participant O as 优化器（Optimizer）
 
-    loop Each Epoch
+    loop 每个训练轮次
         D->>M: batch = next(dataloader)
         M->>L: predictions = model(batch)
         L->>L: loss = criterion(predictions, targets)
@@ -198,7 +198,7 @@ sequenceDiagram
     end
 ```
 
-النمط القنوني:
+标准模式:
 
 ```python
 for epoch in range(num_epochs):
@@ -212,11 +212,11 @@ for epoch in range(num_epochs):
         optimizer.step()
 ```
 
-خمسة خطوط داخل حلقة اللحظة، خمسة خطوط تدرب GPT-4، Diffusion مستقر، و LLaMA. الهندسة المعمارية تتغير. البيانات تتغير. هذه الخطوط الخمسة لا.
+批次循环里五行代码──这五行训练了GPT-4、稳散和LLaMA──架构会变,数据会变,这五行不变──
 
-### مجموعة البيانات و DataLoader
+### اعداد و شمار و محركات تحميل البيانات
 
-(بيتورش)`Dataset`هو فئة تجريدية مع طريقتين: `__len__`و`__getitem__`. .`DataLoader`يلفها مع إعادة التجميع، التدفق، وتحميل البيانات متعددة العمليات.
+بيتورش `Dataset`هو مجرد نوع، يحتوي على`__len__`和 `__getitem__`طريقتان`DataLoader`للفوركس المتحكم في المجموعات والتحركات
 
 ```python
 from torch.utils.data import Dataset, DataLoader
@@ -235,24 +235,24 @@ class MNISTDataset(Dataset):
 loader = DataLoader(dataset, batch_size=64, shuffle=True, num_workers=4)
 ```
 
-`num_workers=4`يخلق 4 عمليات لحمل البيانات بالتوازي بينما تتدرب GPU على الحزمة الحالية. على أحمال عمل مرتبطة بالقرص (الصور الكبيرة، الصوت) ، وهذا وحده يمكن أن تضاعف سرعة التدريب.
+`num_workers=4`启动 4 进程并行加载数据,同时 GPU 训练当前批次──对受磁盘限制的工作负载(大图像、音频),只有一项就能将训练速度翻倍──
 
-### تدريبات الجيبو
+### (GPU 训练(GPU تدريب)
 
-نقل النموذج إلى GPU:
+سوف نقلها إلى GPU:
 
 ```python
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 model = model.to(device)
 ```
 
-هذا يتحرك بشكل متكرر كل معايير ومضخة إلى جهاز التلفزيون. ثم يحرك كل دفعة أثناء التدريب:
+هذا سوف يعود إلى نقل كل جزيئ ومرحلة التخفيف إلى GPU ، ثم في التدريب تحرك كل مجموعة:
 
 ```python
 inputs, targets = inputs.to(device), targets.to(device)
 ```
 
-**Mixed precision**يقلل من نصف استخدام الذاكرة ويضاعف من خلالها النمو على أجهزة المعالجة المعالجة المعالجة المعالجة الحديثة (A100، H100، RTX 4090) عن طريق التشغيل للأمام/الظهر في float16 مع الحفاظ على الأوزان الرئيسية في float32:
+**混合精度（Mixed Precision）**في مجال الجيبو الحديث ((A100、H100、RTX 4090) على المستخدمين يمكن استخدام النمو إلى نصف、吞吐量 ضرب: 前向/反向传播用 float16, 主权重仍然保留 float32:
 
 ```python
 from torch.amp import autocast, GradScaler
@@ -268,31 +268,31 @@ for inputs, targets in loader:
     optimizer.zero_grad()
 ```
 
-### مقارنة: Mini Framework vs PyTorch vs JAX
+### 对比:迷你框架、PyTorch و JAX(مقارنة: Mini Framework vs PyTorch vs JAX)
 
-| Feature | Mini Framework (L10) | PyTorch | JAX |
+| 特性 | 迷你框架（第 10 课） | PyTorch | JAX |
 |---------|---------------------|---------|-----|
-| Autodiff | Manual backward() | Tape-based autograd | Functional transforms |
-| Execution | Eager (Python loops) | Eager (C++ kernels) | Traced + JIT compiled |
-| GPU support | No | Yes (CUDA, ROCm, MPS) | Yes (CUDA, TPU) |
-| Speed (MNIST MLP) | ~300s/epoch | ~0.5s/epoch | ~0.3s/epoch |
-| Module system | Custom Module class | nn.Module | Stateless functions (Flax/Equinox) |
-| Debugging | print() | print(), pdb, breakpoint() | Harder (JIT tracing breaks print) |
-| Ecosystem | None | Hugging Face, Lightning, timm | Flax, Optax, Orbax |
-| Learning curve | You built it | Moderate | Steep (functional paradigm) |
-| Production use | Toy problems | Meta, OpenAI, Anthropic, HF | Google DeepMind, Midjourney |
+| 自动微分 | 手动 backward() | 基于带的自动求导 | 函数变换 |
+| 执行方式 | 即时（Python 循环） | 即时（C++ 内核） | 追踪 + 即时编译（JIT） |
+| GPU 支持 | 无 | 有（CUDA、ROCm、MPS） | 有（CUDA、TPU） |
+| 速度（MNIST MLP） | 约 300 秒/轮 | 约 0.5 秒/轮 | 约 0.3 秒/轮 |
+| 模块系统 | 自定义 Module 类 | nn.Module | 无状态函数（Flax/Equinox） |
+| 调试 | print() | print()、pdb、breakpoint() | 更困难（JIT 追踪会使 print 失效） |
+| 生态 | 无 | Hugging Face、Lightning、timm | Flax、Optax、Orbax |
+| 学习曲线 | 你自己构建的 | 中等 | 陡峭（函数式范式） |
+| 生产使用 | 玩具问题 | Meta、OpenAI、Anthropic、HF | Google DeepMind、Midjourney |
 
 ```figure
 dropout-mask
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-(ميلف) ثلاث طبقات تدرب على (منست) باستخدام (بيتورش) البدائية فقط، لا يوجد غلفات عالية المستوى`torchvision.datasets`نحن ننزل ونحلل البيانات الخام بأنفسنا
+ فقط باستخدام PyTorch                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     `torchvision.datasets`, تلقائياً تحميل وتحليل البيانات الأصلية
 
-### الخطوة الأولى: تحميل MNIST من الملفات الخام
+### 步骤 1: من الملفات الأصلية  tải MNIST(خطوة 1: تحميل MNIST من الملفات الخام)
 
-تم إرسال MNIST إلى البيانات بأربعة ملفات: صور التدريب (60,000 × 28 × 28) ، وملفات التدريب، وملفات الاختبار (10,000 × 28 × 28) ، وملفات الاختبار. ننزلها ونحلل النموذج الثنائي.
+MNIST 提供 4 个 gzip 文件:训练图像(60,000 x 28 x 28) ✓训练标签、测试图像(10,000 x 28 x 28) و测试标签──我们下载它们并解析二进制格式──
 
 ```python
 import torch
@@ -332,9 +332,9 @@ def load_labels(filepath):
     return labels
 ```
 
-### الخطوة الثانية: حدد النموذج
+### 步骤 2: definir模型(خطوة 2: تعريف النموذج)
 
-3-طبقة MLP: 784 -> 256 -> 128 -> 10. تنشيط ReLU. التخلي عن التنظيم. لا يوجد معيار لتحقيق البطولة.
+3 層 MLP:784 -> 256 -> 128 -> 10, استخدام ReLU 激活、随机失活正则化──为保持简单,不使用批归一化──
 
 ```python
 class MNISTModel(nn.Module):
@@ -354,13 +354,13 @@ class MNISTModel(nn.Module):
         return self.net(x)
 ```
 
-الطبقة الخارجة تنتج 10 logits خام (واحد لكل رقم). لا softmax -- `CrossEntropyLoss`يتعامل مع ذلك داخلياً
+输出层产生 10 个原始 Logit,每个数字一个──不用软max,`CrossEntropyLoss`سوف يتم معالجته داخلياً
 
-عدد المعايير: 784*256 + 256 + 256*128 + 128 + 128*10 + 10 = 235,146. صغير بمعايير حديثة. GPT-2 صغير لديه 124M. هذا القطار في ثوان.
+参数:$784 \cdot 256 + 256 + 256 \cdot 128 + 128 + 128 \cdot 10 + 10 = 235{,}146$ حسب المعايير الحديثة صغيرة جدا، GPT-2 صغيرة لديها 124M 参数── هذا النموذج بضع ثوان على قدرته على التدريب──
 
-### الخطوة الثالثة: حلقة التدريب
+### الخطوة الثالثة: دورة التدريب
 
-النمط القنوني للأمام-الخسارة-الخطوات الخلفية.
+標準的前向、損失、反向、更新模式──
 
 ```python
 def train_one_epoch(model, loader, criterion, optimizer, device):
@@ -399,9 +399,9 @@ def evaluate(model, loader, criterion, device):
     return total_loss / total, correct / total
 ```
 
-ملاحظة`torch.no_grad()`هذا يعطى التحرر الذاتي، مما يقلل من استهلاك الذاكرة ويتسارع استنتاج. بدون ذلك، يقوم PyTorch ببناء الرسم البياني الحاسوبي الذي لا تستخدمه.
+انتباه للتقييم`torch.no_grad()`إنه يغلق التوجيه الذاتي، يقلل من الاحتفاظ به و يسرع التفكير‬‬ بدونه، سيتم بناء نظام حسابي لم تستخدمه‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬
 
-### الخطوة الرابعة: قم بتجميع كل شيء
+### الخطوة 4: وصل جميع الأجزاء
 
 ```python
 def main():
@@ -451,25 +451,25 @@ def main():
     print(f"Final test accuracy: {test_acc:.4f}")
 ```
 
-الناتج المتوقع بعد 10 فترات: ~ 97.8٪ دقة الاختبار. وقت التدريب على المعالجة المركزية: ~ 30 ثانية. على GPU: ~ 5 ثانية. على الإطار الصغير مع نفس الهندسة المعمارية: ~ 45 دقيقة.
+ تدريب 10 دورات 后期结果:测试准确率大约97.8%──CPU 训练大约30秒,GPU大约5秒,同架迷你框架大约45分钟──
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-### مقارنة سريعة: Mini Framework vs PyTorch
+### 快速对比:迷你框架与 PyTorch(مقارنة سريعة: Mini Framework vs PyTorch)
 
-| Mini Framework (Lesson 10) | PyTorch |
+| 迷你框架（第 10 课） | PyTorch |
 |---------------------------|---------|
 | `model = Sequential(Linear(784, 256), ReLU(), ...)` | `model = nn.Sequential(nn.Linear(784, 256), nn.ReLU(), ...)` |
 | `pred = model.forward(x)` | `pred = model(x)` |
 | `optimizer.zero_grad()` | `optimizer.zero_grad()` |
-| `grad = criterion.backward()` then `model.backward(grad)` | `loss.backward()` |
+| `grad = criterion.backward()`，然后 `model.backward(grad)` | `loss.backward()` |
 | `optimizer.step()` | `optimizer.step()` |
-| No GPU | `model.to("cuda")` |
-| Manual backward for every module | Autograd handles everything |
+| 不支持 GPU | `model.to("cuda")` |
+| 每个模块手写反向传播 | 自动求导处理全部工作 |
 
-المقابلة متطابقة تقريباً، الفرق هو كل شيء تحت الغطاء
+التواصل تقريبا نفسها، التفاوت في الواقع الداخلي.
 
-### نموذجات حفظ وتحميل
+### 保存与加载模型(موديلات الاحتفاظ والتحمل)
 
 ```python
 torch.save(model.state_dict(), "model.pt")
@@ -479,9 +479,9 @@ model.load_state_dict(torch.load("model.pt", weights_only=True))
 model.eval()
 ```
 
-دائماً أنقذ`state_dict()`(قامة المعلمات) ، وليس كائن النموذج. حفظ كائن النموذج يستخدم البرتقال، الذي يكسر عندما تقوم بتعديل الرمز.
+始终保存 `state_dict()`(参数字典), بدلا من模型对象──保存模型对象会使用,代码重构后可能无法加载──状态字典则可移植──
 
-### تخطيط معدلات التعلم
+### 學习率调度 (توقيع معدل التعلم)
 
 ```python
 scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
@@ -492,45 +492,45 @@ for epoch in range(10):
     scheduler.step()
 ```
 
-تقوم بيتورش بنقل 15 خطة: StepLR، ExponentialLR، CosineAnnealingLR، OneCycleLR، ReduceLROnPlateau. جميعها متصلة بنفس واجهة التحسين.
+بيتورش 提供 15 种以上调度器:StepLR、ExponentialLR、CosineAnnealingLR、OneCycleLR、ReduceLROnPlateau,全部 متصلة بنفس الاتصال المعدل
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-هذا الدروس يُنتج اثنين من الأثاث:
+本课产出两交付物品:
 
-- `outputs/prompt-pytorch-debugger.md`-- تحذير لتشخيص فشل في تدريب PyTorch الشائع
-- `outputs/skill-pytorch-patterns.md`-- مرجع مهارات لنمطات تدريب PyTorch
+- `outputs/prompt-pytorch-debugger.md`: تشخيص عادي PyTorch  تدريب فشل
+- `outputs/skill-pytorch-patterns.md`:PyTorch  تدريب模式
 
-## التمارين
+## 练习(تمارين)
 
-1. **Add batch normalization.**إدراج`nn.BatchNorm1d`بعد كل طبقة خطية (قبل التشغيل). مقارنة دقة الاختبار وسرعة التدريب مقابل النسخة التي يتم إطلاقها فقط. يجب أن يصل معايير الحزمة إلى 98% + في فترات أقل.
+1. **添加批归一化。**بعد كل سطر خطيّ، قبل أن تنشّي`nn.BatchNorm1d` مقارنة معدل تحديد الاختبار مع سرعة التدريب، مع استخدام إصدارات غير فعالة فقط للنظر.
 
-2. **Implement a learning rate finder.**تدريب لمدة فترة مع زيادة معدلية للتعلم بشكل متسارع (من 1e-7 إلى 1.0). خسارة المساحة مقابل LR. يكون LR الأمثل قبل أن تبدأ الخسارة في التسلق. استخدم هذا لتحديد LR أفضل لنموذج MNIST.
+2. **实现学习率查找器。** التدريب في جولة واحدة، في نفس الوقت سوف يرتفع معدل التعلم من 1e-7 إلى 1.0  تخطيط الخسارة مع العلاقة مع معدل التعلم، الخسارة بدأت الصعود  معدل التعلم السابق هو الأفضل  استخدمه لنموذج MNIST  اختيار معدل التعلم الأفضل
 
-3. **Port to GPU with mixed precision.**إضافة`torch.amp.autocast`و`GradScaler`على حلقة التدريب. قياس التدفق (عينات/ثانية) مع ودون دقة مختلطة على GPU. على A100، توقع ~ 2x سرعة.
+3. **迁移到 GPU 并使用混合精度。**إلى دورة التدريب إضافة`torch.amp.autocast`和 `GradScaler`, قياس GPU 上有无混合精度的吞吐量(样本/秒) ・A100 上预期约2x 加速──
 
-4. **Build a custom Dataset.**قم بتنزيل Fashion-MNIST (المثل في النموذج مثل MNIST ولكن مع أدوات الملابس). تنفيذ `FashionMNISTDataset(Dataset)`الفصل مع`__getitem__`و`__len__`. تدريب نفس MLP ومقارنة الدقة. الموضة-MNIST هو أصعب -- توقع ~ 88٪ مقابل ~ 98٪.
+4. **构建自定义 Dataset。**Download Fashion-MNIST, الشكل مع MNIST مشابهة, ولكن المحتوى هو الزي.`__getitem__`和 `__len__``FashionMNISTDataset(Dataset)`类── تدريب مع واحد MLP 并比较准确率──时尚-MNIST 更难,预期约88%,而MNIST 约98%──
 
-5. **Replace Adam with SGD + momentum.**القطار مع`SGD(params, lr=0.01, momentum=0.9)`. مقارنة منحنى التقارب. ثم أضف`CosineAnnealingLR`و نرى ما إذا كانت (إس جي دي) ستقبض على (آدم) بحلول العصر العاشر
+5. **将 Adam 替换为带动量 SGD。**استخدام `SGD(params, lr=0.01, momentum=0.9)`التدريب، تقارنة، إضافة`CosineAnnealingLR`المراقب، مشاهدة 第 10 轮时 SGD 能否追上亚当──
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Tensor | "A multi-dimensional array" | A typed, device-aware array with automatic differentiation support baked into every operation |
-| Autograd | "Automatic backprop" | A tape-based system that records operations during forward pass, then replays them in reverse to compute exact gradients |
-| nn.Module | "A layer" | The base class for any differentiable computation block -- registers parameters, supports nesting, handles train/eval modes |
-| state_dict | "The model weights" | An OrderedDict mapping parameter names to tensors -- the portable, serializable representation of a trained model |
-| .backward() | "Compute gradients" | Traverse the computational graph in reverse, computing and accumulating gradients for every leaf tensor with requires_grad=True |
-| .to(device) | "Move to GPU" | Recursively transfer all parameters and buffers to the specified device (CPU, CUDA, MPS) |
-| DataLoader | "The data pipeline" | An iterator that batches, shuffles, and optionally parallelizes data loading from a Dataset |
-| Mixed precision | "Use float16" | Train with float16 forward/backward for speed while keeping float32 master weights for numerical stability |
-| Eager execution | "Run it now" | Operations execute immediately when called, not deferred to a later compilation step -- the core design choice that differentiates PyTorch from TF 1.x |
-| zero_grad | "Reset gradients" | Set all parameter gradients to zero before the next backward pass, since PyTorch accumulates gradients by default |
+| 张量（Tensor） | “多维数组” | 带类型、设备感知的数组，每项操作都内置自动微分支持 |
+| 自动求导（Autograd） | “自动反向传播” | 前向传播时记录操作，再逆向回放计算精确梯度的带式系统 |
+| 神经网络模块（nn.Module） | “一个层” | 任意可微计算块的基类，注册参数、支持嵌套、处理训练/评估模式 |
+| 状态字典（state_dict） | “模型权重” | 将参数名映射到张量的 OrderedDict，是训练后模型可移植、可序列化的表示 |
+| 反向传播（.backward()） | “计算梯度” | 逆向遍历计算图，为每个 requires_grad=True 的叶子张量计算并累积梯度 |
+| 设备迁移（.to(device)） | “移至 GPU” | 将全部参数和缓冲区递归传至指定设备（CPU、CUDA、MPS） |
+| 数据加载器（DataLoader） | “数据流水线” | 从 Dataset 分批、打乱并可选地并行加载数据的迭代器 |
+| 混合精度（Mixed Precision） | “使用 float16” | 前向/反向用 float16 提速，同时保留 float32 主权重以维持数值稳定 |
+| 即时执行（Eager Execution） | “现在就运行” | 操作调用时立即执行，不延迟到后续编译步骤，这是 PyTorch 区别于 TF 1.x 的核心设计 |
+| 梯度清零（zero_grad） | “重置梯度” | 下次反向传播前将全部参数梯度设为零，因为 PyTorch 默认累积梯度 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- پاسكيه وآخرون، "بيتورش: أسلوب إمبراطي، مكتبة التعلم العميق عالي الأداء" (2019) -- الورقة الأصلية التي تشرح تعادلات تصميم بيتورش
-- دروس بيتورش: "تعلم بيتورش مع الأمثلة" (https://pytorch.org/tutorials/beginner/pytorch_with_examples.html) -- المسار الرسمي من الجهاز التنسوري إلى
-- دليل تحديد أداء PyTorch (https://pytorch.org/tutorials/recipes/recipes/tuning_guide.html) -- الدقة المختلطة، وموظفي DataLoader، والذاكرة المثبتة، وغيرها من التحسينات الإنتاجية
-- (هوراس هيه) ، "جعل التعلم العميق يذهب إلى (برر) "https://horace.io/brrr_intro.html) -- لماذا تدريب GPU سريع، مع استراتيجيات التحسين الخاصة بـ PyTorch
+- Paszke 等,PyTorch:命令式风格的高性能深度学习库(PyTorch: An Imperative Style, High-Performance Deep Learning Library)(2019): شرح PyTorch 设计权衡的原始论文
+- تعليم بيتورش:                                                                                                                                                                                                                                                            https://pytorch.org/tutorials/beginner/pytorch_with_examples.html): من张量 إلى nn.Module
+- PyTorch 性能调优指南(دليل تحديد أداء PyTorch)https://pytorch.org/tutorials/recipes/recipes/tuning_guide.html): خليط دقة DATALoader  عمليات عمل  ذاكرة ثابتة و تحسينات أخرى للإنتاج
+- (هوراس هو) ،让深度学习飞快运行(جعل التعلم العميق يذهب إلى (برrrr)(https://horace.io/brrr_intro.html): شرح GPU  تدريب لماذا سريع،并 تقديم PyTorch  تحسين استراتيجية محددة

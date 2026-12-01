@@ -1,15 +1,15 @@
 {
-  "phases/03-deep-learning-core/01-the-perceptron/docs/en.md": "ab8e9fbfe5bcb8328d915987f8ca588e1b3bccd946a789e4b8bb983e6c78284a",
-  "phases/03-deep-learning-core/02-multi-layer-networks/docs/en.md": "192b46fd134bdd7aada17ecd58fafd35c973d11b9bf47ac3a785cc91595db428",
-  "phases/03-deep-learning-core/03-backpropagation/docs/en.md": "e481014372b43289e15b4d7b70a4045eb786168afb10fe15d1fff84b4bccb7ee",
-  "phases/03-deep-learning-core/04-activation-functions/docs/en.md": "da086a041c9bd97f2465a02c2f3a877eb997969ef5e39f9b8d9585f38370aca3",
-  "phases/03-deep-learning-core/05-loss-functions/docs/en.md": "aa64f3d64a9dab9b7e68b117158d8876bf350adc30d2cd3cddf4d11702d3085c",
-  "phases/03-deep-learning-core/06-optimizers/docs/en.md": "9af59689813d171106b558fca9875f7992c8e834b8d7a69310bbaf7428ff9ad9",
-  "phases/03-deep-learning-core/07-regularization/docs/en.md": "c6e31ead99cce8cf40dda09a94a3a2b95978f162e4fe67bc3f3e1b9763ae170d",
-  "phases/03-deep-learning-core/08-weight-initialization/docs/en.md": "9c270a87d2872791247c02d3d471bc82bd76ea116df35c80143bc1b53a08c87b",
-  "phases/03-deep-learning-core/09-learning-rate-schedules/docs/en.md": "192874a3732b8f75bf87c252b2cabefb58a8df22db14a5ca0118bf8e812e2551",
-  "phases/03-deep-learning-core/10-mini-framework/docs/en.md": "94d283931d471f9a757d50d4f12656d497b3cb78aacebeb7619a55e5c0e67325",
-  "phases/03-deep-learning-core/11-intro-to-pytorch/docs/en.md": "9c1d3d3a389c673ccc0b0491dba0401ef37bac7d7e885ce22d4309f0adb2ea0e",
-  "phases/03-deep-learning-core/12-intro-to-jax/docs/en.md": "9fe3133043ee5c5841555859f2e60f3cd11c6ee194ae7dd4ff6788a97d307a50",
-  "phases/03-deep-learning-core/13-debugging-neural-networks/docs/en.md": "93a9c9e91cc1312801ca02385de5891b2858f45a28a70a3dd099ce5848f21753"
+  "phases/03-deep-learning-core/01-the-perceptron/docs/en.md": "410167495257204311991a09a6bd795791e8a4cce30656de97b220fa17469116",
+  "phases/03-deep-learning-core/02-multi-layer-networks/docs/en.md": "cea2e1a2daf8867abfa83d39e4ed7f2797ad8dd3c3fad22cfe4e56f76a1868e2",
+  "phases/03-deep-learning-core/03-backpropagation/docs/en.md": "6a7511a7f0870196ae6e00bf4d9269ff7e15aa1d104d9bb5aed326bc59c3b3f0",
+  "phases/03-deep-learning-core/04-activation-functions/docs/en.md": "431a2329b906270c2f1313885870be26519956aa895ce6a697c0e2a43ef7b9d6",
+  "phases/03-deep-learning-core/05-loss-functions/docs/en.md": "bdae63aa624fb8d5f9be60ca99078c09678d16febce4407e554bf4dcddb4811d",
+  "phases/03-deep-learning-core/06-optimizers/docs/en.md": "98afbb9f278849ae34562037d225ddb263709d7f0832dc3bc174fe0c8272b5d4",
+  "phases/03-deep-learning-core/07-regularization/docs/en.md": "470f11328fa4bd91c2f1b3498d11e6b05d5dffaf6d96a95a0f7139349f90b0c0",
+  "phases/03-deep-learning-core/08-weight-initialization/docs/en.md": "dfb02c8ffe550ac589a684065c362d775a896d3f2f42c76baefa5ddfe9c22c42",
+  "phases/03-deep-learning-core/09-learning-rate-schedules/docs/en.md": "58d78f0232a8dfa36b1321ed83c58971b6a740027120e9a04b40549fbcb278bb",
+  "phases/03-deep-learning-core/10-mini-framework/docs/en.md": "174e296ee2fbd7413c3f161ccf06f25c732a3c788aff7386be594cfb1a90f28e",
+  "phases/03-deep-learning-core/11-intro-to-pytorch/docs/en.md": "e48394f7097b7c8daed5a9ad9a504ef119a458735be9247121db55608edd364f",
+  "phases/03-deep-learning-core/12-intro-to-jax/docs/en.md": "c7db8b985ea712254310056207bab7ac4d7846af4b6560d16fb940bb79d0e13f",
+  "phases/03-deep-learning-core/13-debugging-neural-networks/docs/en.md": "8fbdad81225bb060d18448e0b45c7f38c136159e05a0b3ed1cfdb4f8eaed6fc7"
 }
