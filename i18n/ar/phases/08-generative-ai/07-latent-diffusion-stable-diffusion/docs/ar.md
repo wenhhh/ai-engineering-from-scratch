@@ -1,149 +1,149 @@
-# التوزيع المتخفي و التوزيع المستقر
+# 潜空间扩散与稳定扩散(التسريب اللاتين & التسريب المستقر)
 
-> انتشار الفضاء البيكسل على 512 × 512 الصور هو جريمة حرب محاسبية. لاحظ رومباخ وزملاءه (2022) أنه لا تحتاج إلى جميع أبعاد 786k لتوليد صورة  تحتاج إلى ما يكفي لالتقاط الهيكل الدلالي ، ومدخن منفصل للبقية. تشغيل انتشار داخل الفضاء الخفيف ل VAE. هذه الفكرة واحدة هي Diffusion مستقر.
+> في 512 × 512  الصورة على عمل تصميمات الفضاء التوسع، حسابات المكافآت مثل الكوارث. Rombach وغيرها.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 8 · 02 (VAE), Phase 8 · 06 (DDPM), Phase 7 · 09 (ViT)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 8 · 02（VAE），阶段 8 · 06（DDPM），阶段 7 · 09（视觉 Transformer）
+**Time:** ~75 分钟
 
-## المشكلة
+## مشكلة (المشكلة)
 
-التوزيع في الفضاء البكسل في 5122 يعني أن شبكة U-Net تعمل على ضغط الشكل`[B, 3, 512, 512]`كل خطوة من خريط العينات هي ~ 100 GFLOPS ل 500M-param U-Net. خمسين خطوة هي 5 TFLOPS لكل صورة. تدرب على مليار الصور و فاتورة الحساب سخيفة.
+5122 像素空间扩散 يعني U-Net 处理形状为 `[B, 3, 512, 512]`张量──500M 参数 U-Net كل خطوة للاختيار تحتاج إلى حوالي 100 GFLOPS──50 步就是 في كل صورة 5 TFLOPS──在十亿张图像上训练,计算账单高得离谱──
 
-معظم هذه FLOP تذهب إلى دفع تفاصيل غير مهمة من الناحية البصرية من خلال الشبكة  التركيبة عالية التردد التي يمكن أن تضغط VAE الخسارة بعيدا. فكرة Rombach: تدريب VAE مرة واحدة (المرحلة الأولى*) ، وتجمدها ، وتشغيل التوزيع بالكامل في الفضاء المتخفي 4 قنوات 64 × 64 (المرحلة الثانية*). نفس U-Net. 1/16 من البكسلات. ~ 64x أقل FLOPs لجودة مقارنة.
+العديد من النقاط التشغيلية في وضعها على الاعتبار على التفاصيل غير المهمة على شبكة، هذه التشغيلات عالية التردد يمكن أن يكون من خلال التغيرات المختلفة من الترميزات (((Variational Autoencoder،VAE) ضغطها إلى الوراء.
 
-هذه وصفة التنشر المستقر. أدرست 1.x / 2.x استخدام 860M U-شبكة أكثر من `64×64×4`في حالة وجود أجهزة متخفية، استخدم SDXL شبكة U-Net 2.6B`128×128×4`أبدل SD3 شبكة U-Net مع محول للتنشر (DiT) مع مطابقة التدفق. Flux.1-dev (مختبرات الغابة السوداء ، 2024) يرسل DiT-MMDiT بمعدل 12B. جميعها تعمل على نفس الأساس المكون من مرحلتين.
+هذا هو نظام التوزيع المستقر. SD 1.x/2.x باستخدام 860M U-Net`64×64×4`潜变量,SDXL 用 2.6B U-Net 处理 `128×128×4`,SD3 سوف يغير U-Net 换成带流匹配(تطابق التدفق) من الانتشار المحولات (Diffusion Transformer,DiT) ――Flux.1-dev(Black Forest Labs,2024) تقدم 12B 参数 DiT-MMDiT──يعملون على نفس المرحلتين على أساسها──
 
-## المفهوم
+## مفهوم (المفهوم)
 
-![Latent diffusion: VAE compression + diffusion in latent space](../assets/latent-diffusion.svg)
+![潜空间扩散：VAE 压缩与潜空间内的扩散](../assets/latent-diffusion.svg)
 
-**Two stages, separately trained.**
+**两个阶段，分别训练。**
 
-1. **Stage 1 — VAE.**مُشفّر`E(x) → z`، المُفكّر`D(z) → x`. الضغط المستهدف: 8 × العينة التنازلية في كل محور فضائي + ضبط القنوات بحيث يكون إجمالي حجم الخفاء ~ 1/16 من عدد البيكسل. الخسارة = إعادة التكوين (L1 + LPIPS الإدراكية) + KL (وزن صغير لذلك `z`لا يجبرنا على فعل ذلك لأننا لا نحتاج إلى عينة دقيقة من`z`غالباً ما يتم تدريبها مع خسارة معادلة لذا الصور المفكورة حادة
+1. **阶段 1：VAE。**编码器 $E(x) \to z$, حلّ المعدات$D(z) \to x$△ ضغط هدف: لكل فضاء轴下采样 8 倍, إعادة ضبط الطريق, جعل المتغيرات潜总大小约为像素数的 1/16──损失 = 重建(L1 + 学习感知图像块相似度(علمت الشبكة الإدراكية الصورة المماثلة,LPIPS)感知损失) + KL(权重小,不强迫$z$أكثر من كُثّة، لأنّه لا حاجة إليها$z$精确采样) ▽常加入对抗损失训练,使解码图像清晰──
 
-2. **Stage 2 — diffusion on `z`.**العلاج`z = E(x_real)`تدريب شبكة U-Net (أو DiT) للتخفيض`z_t`عند الاستنتاج: عينة`z_0`عبر التوزيع، ثم `x = D(z_0)`. . .
+2. **阶段 2：在 $z$ 上扩散。**ستعمل$z = E(x_{\text{real}})$视为数据,训练 U-Net(或 DiT)对 $z_t$للصوت. التوصيل من خلال التوسع$z_0$, re令$x = D(z_0)$.
 
-**Text conditioning.**اثنين من المكونات الإضافية. مرموز نص تجميد (CLIP-L ل SD 1.x، CLIP-L + OpenCLIP-G ل SD 2 / XL، T5-XXL ل SD3 و Flux). حقن الانتباه المتقاطع: كل بلوك U-Net يأخذ `[Q = image features, K = V = text tokens]`ويقومون بتخليطها بينها. الوهم هي الطريقة الوحيدة التي يؤثر فيها النص على الصورة.
+**文本条件（Text Conditioning）。**额外两个组件──结文本编码器(SD 1.x 用 CLIP-L,SD 2/XL 用 CLIP-L+OpenCLIP-G,SD3 和流动 用 T5-XXL)──交叉注意力(Cross-attention) 注入:每个 U-Net 块接收 `[Q = image features, K = V = text tokens]`并混合──词元(Token) هي الطريقة الوحيدة للتأثير على الصورة.
 
-**The loss function is identical to Lesson 06.**نفس DDPM / تدفق مطابقة MSE على الضجيج. يمكنك فقط تبادل المجال البيانات.
+**损失函数与第 06 课完全相同。**وبالمثل في DDPM/流匹配均差 (MSE) على الضوضاء، فقط تغيير دائرة البيانات.
 
-## أنواع الهندسة المعمارية
+## 架构变体(مختلفات الهندسة المعمارية)
 
-| Model | Year | Backbone | Latent shape | Text encoder | Params |
+| 模型 | 年份 | 骨干 | 潜变量形状 | 文本编码器 | 参数 |
 |-------|------|----------|--------------|--------------|--------|
-| SD 1.5 | 2022 | U-Net | 64×64×4 | CLIP-L (77 tokens) | 860M |
+| SD 1.5 | 2022 | U-Net | 64×64×4 | CLIP-L（77 词元） | 860M |
 | SD 2.1 | 2022 | U-Net | 64×64×4 | OpenCLIP-H | 865M |
-| SDXL | 2023 | U-Net + refiner | 128×128×4 | CLIP-L + OpenCLIP-G | 2.6B + 6.6B |
-| SDXL-Turbo | 2023 | Distilled | 128×128×4 | same | 1-4 step sampling |
-| SD3 | 2024 | MMDiT (multimodal DiT) | 128×128×16 | T5-XXL + CLIP-L + CLIP-G | 2B / 8B |
+| SDXL | 2023 | U-Net + 精修器（Refiner） | 128×128×4 | CLIP-L + OpenCLIP-G | 2.6B + 6.6B |
+| SDXL-Turbo | 2023 | 蒸馏模型 | 128×128×4 | 同上 | 1 至 4 步采样 |
+| SD3 | 2024 | 多模态 DiT（Multimodal DiT，MMDiT） | 128×128×16 | T5-XXL + CLIP-L + CLIP-G | 2B / 8B |
 | Flux.1-dev | 2024 | MMDiT | 128×128×16 | T5-XXL + CLIP-L | 12B |
-| Flux.1-schnell | 2024 | MMDiT distilled | 128×128×16 | T5-XXL + CLIP-L | 12B, 1-4 step |
+| Flux.1-schnell | 2024 | 蒸馏 MMDiT | 128×128×16 | T5-XXL + CLIP-L | 12B，1 至 4 步 |
 
-الاتجاه: استبدال شبكة U-Net بـ DiT (المحول على المكالمات الخفية) ، وتوسيع حجم مرموز النص (T5 يفوق CLIP لتحقيق الالتزام السريع) ، وزيادة القنوات الخفية (4 → 16 يعطي المزيد من الفاصلة التفصيلية.
+趋势: استخدام DiT بدل U-Net(在潜变量图块上运行变former), توسع文本编码器(T5 在提示词遵循上优于CLIP),增加潜变量通道(4 → 16 为更多细节留出空间)
 
 ```figure
 noise-schedule
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-`code/main.py`يضع لعبة 1-D "VAE" (مؤلفة التعرف + مُعبرة، للاظهار؛ فإن VAE الحقيقي سيكون شبكة مغلقة) فوق DDPM من الدروس 06 ويضيف تكييف الفئة مع إرشادات خالية من المصنف. يظهر أنه يعمل نفس خسارة التوزيع سواء كنت تعمل على قيم خام 1-D أو على قيم مشفرة  المعلومات الرئيسية.
+`code/main.py`في الدورة الـ 06  دراسة دبي إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم إم
 
-### الخطوة الأولى: إشعار/إشعار
+### 第 1 步:编码器与解码器(خطوة 1: مرموز / مفصل)
 
 ```python
 def encode(x):    return x * 0.5          # toy "compression" to smaller scale
 def decode(z):    return z * 2.0
 ```
 
-الـ VAE الحقيقي لديه أوزان تدريبية.`z`دون اهتمام بالمساحة البيانية الأصلية.
+في الواقع، هناك الكثير من المهارات التي تم تدريبها بشكل جيد.$z$أعلى النظام، لا حاجة إلى الاهتمام
 
-### الخطوة الثانية: التوزيع في`z`-المجال
+### 第2 步: في`z`空间扩散(خطوة 2: التوزيع في الفضاء z)
 
-نفس DDPM كما دراسة 06. البيانات التي يراها الشبكة هي `z = E(x)`بعد أخذ العينات`z_0`، فك رموزها مع `D(z_0)`. . .
+نفس الدراسة الـ 06  دبي ام ∙$z = E(x)$ 采样 $z_0$بعد، استخدام$D(z_0)$-هل هذا صحيح؟
 
-### الخطوة الثالثة: إرشادات خالية من التصنيف
+### 第3 步:无分类器引导(خطوة 3: توجيه خالي من المصنف)
 
-أثناء التدريب، اترك علامة الفصل 10% من الوقت (استبدلها بـ رمز صفر). عند الاستنتاج، احسب كلتا `ε_cond`و`ε_uncond`، ثم:
+                                                                                                                                                                                                                                                              $\epsilon_{\text{cond}}$مع$\epsilon_{\text{uncond}}$ثم:
 
 ```python
 eps_cfg = (1 + w) * eps_cond - w * eps_uncond
 ```
 
-`w = 0`= لا توجد إرشادات (تنوع كامل) ،`w = 3`= الاختلاف، `w = 7+`= ملئ / حاد جدا.
+$w = 0$表示无引导(完整多样性) ،$w = 3$هو القيمة المتوقعة$w = 7+$会和/过度化──
 
-### الخطوة الرابعة: تكييف النص (المفهوم وليس الرمز)
+### 第4 步:文本条件,概念而非代码(خطوة 4: تكييف النص (المفهوم وليس الرمز))
 
-استبدل علامة الفصل بمخرج مبرم مبرم نصي. إطعام النص المضمن إلى شبكة U-Net عبر الانتباه المتقاطع:
+استخدام结文本编码器的输出替换类别标签──通过交叉注意力将文本嵌入输入U-Net:
 
 ```python
 h = h + CrossAttention(Q=h, K=text_embed, V=text_embed)
 ```
 
-هذا هو الفرق الجوهري الوحيد بين نموذج التخريب الشريطية للطبقة والتخريب المستقر.
+هذا هو الفارق الوحيد في النوعية الحقيقية بين نموذج التوسع والانتشار المستقر.
 
-## الفخاخ
+## عادةً ما تكون في حيل
 
-- **VAE-scale mismatch.**SD 1.x VAEs لديها ثابتة التوسع (`scaling_factor ≈ 0.18215`ويتم تطبيقها بعد التشفير، ويتم تنسيه هذا يجعل شبكة الإنترنت تعمل على التخفيضات مع اختلاف خاطئ للغاية.
-- **Text encoder silently wrong.**SD3 تحتاج T5-XXL مع >=128 رموز، والعودة إلى CLIP فقط خسارة. تحقق دائما `use_t5=True`أو كراتيرات الصدقة السريعة
-- **Mixing latent spaces.**SDXL، SD3، وFlux تستخدم جميعها VAEs مختلفة. لا تعمل LoRA المدربة على SDXL latences على SD3.
-- **CFG too high.** `w > 10`يُنتج صورًا مشبعة وشمّة ويتكيف مع الإشارة على حساب التنوع.`w = 3-7`. . .
-- **Negative prompts leaking.**إن طلب سلبي فارغ يصبح رمز الصفر ، إن طلب سلبي ملء يصبح الـ`ε_uncond`هذه ليست نفسها، بعض خطوط الأنابيب تُخلف صامتًا إلى الصفر.
+- **VAE 尺度不匹配。**SD 1.x VAE 编码后应用缩放常量(`scaling_factor ≈ 0.18215`نسيان أنه سيجعل شبكة الويب تتدرب على المتغيرات المحتملة للخطأ الخطير
+- **文本编码器静默出错。**SD3  بحاجة إلى 128 كلمة على الأقل T5-XXL، العودة فقط CLIP 会损失信息──务必检查 `use_t5=True`,否则提示词保真度骤降。
+- **混用潜空间。**SDXL、SD3、Flux استخدام مختلف VAE。 في SDXL 潜变量上训练的低秩适配(Low-Rank Adaptation,LoRA) لا يمكن استخدامها SD3。 هوجينغ فيس الموزع 0.30+ 拒绝加载不匹配检查点。
+- **CFG 太高。** `w > 10`产生过和、油图像,过拟提示词而牺牲多样性──最佳区间为 `w = 3-7`.
+- **负向提示词泄漏。**空负向提示词变成空词元;有内容的负向提示词成为 $\epsilon_{\text{uncond}}$                                                                                                                                                                                                                                                              
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-مستويات الإنتاج في عام 2026:
+2026 سال生产技术:
 
-| Target | Recommended backbone |
+| 目标 | 推荐骨干 |
 |--------|----------------------|
-| Narrow domain, paired data, training a model from scratch | SDXL fine-tune (LoRA / full) — fastest to ship |
-| Open-domain text-to-image, open weights | Flux.1-dev (12B, Apache / non-commercial) or SD3.5-Large |
-| Fastest inference, open weights | Flux.1-schnell (1-4 step, Apache) or SDXL-Lightning |
-| Best prompt adherence, hosted | GPT-Image / DALL-E 3 (still), Midjourney v7, Imagen 4 |
-| Edit workflows | Flux.1-Kontext (Dec 2024) — natively accepts image + text |
-| Research, baseline | SD 1.5 — ancient but well-studied |
+| 窄领域、成对数据、从零训练模型 | SDXL 微调（LoRA／全量），交付最快 |
+| 开放领域文生图、开放权重 | Flux.1-dev（12B，Apache／非商业）或 SD3.5-Large |
+| 最快推理、开放权重 | Flux.1-schnell（1 至 4 步，Apache）或 SDXL-Lightning |
+| 最佳提示词遵循、托管 | GPT-Image／DALL-E 3（仍然）、Midjourney v7、Imagen 4 |
+| 编辑工作流 | Flux.1-Kontext（2024 年 12 月），原生接收图像与文本 |
+| 研究、基线 | SD 1.5，虽旧但研究充分 |
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-إنقاذ`outputs/skill-sd-prompter.md`. تتخذ مهارة عرض نصي + نمط هدفي ومخرجات: نموذج + نقطة تفتيش ، مقياس CFG ، عينة ، عرض سلبي ، قرار ، مزيج اختياري من ControlNet / IP-Adapter ، وقائمة تفتيش QA لكل خطوة.
+保存 `outputs/skill-sd-prompter.md` مهارات الاستخدام  المعلومات والتحقيقات المختلفة، والتي تُستخدم في مجال المعلومات والتحقيقات، والتي تُستخدم في مجال المعلومات والتحقيقات.
 
-## التمارين
+## 练习(تمارين)
 
-1. **Easy.**أركض`code/main.py`مع توجيه`w ∈ {0, 1, 3, 7, 15}`سجل العينة المتوسطة حسب الفئة`w`هل الوسائل الطبقة تختلف عن الوسائل الحقيقية للبيانات؟
-2. **Medium.**تغيير مُشفّر اللعبة الخطيّة إلى زوج مُشفّر/مُفَكّر من TANH-MLP مع فقدان إعادة الإعمار. إعادة تدريب التوزيع على المُختلفات الجديدة. هل تتغير جودة العينة؟
-3. **Hard.**قم بتعيين استنتاج انتشار مستقيم حقيقي مع المنتشرين: الحمل `sdxl-base`, إضافة 30 خطوة (أولير) مع (سي.إف.جي) =7 , توقيتها`sdxl-turbo`مع 4 خطوات و CFG = 0 نفس الموضوع، نوعية مختلفة  وصف ما تغير ولماذا.
+1. **简单。**استخدام引导 $w \in \lbrace 0, 1, 3, 7, 15 \rbrace$运行 `code/main.py`, حسب النسخة المذكورة نموذج متوسط القيمة.$w$هل متوسط الفئة يتحرك و يتجاوز متوسط البيانات الحقيقية؟
+2. **中等。**تعديل جهاز تحرير اللعب على شبكة الإنترنت مع إعادة بناء الخسارة Tanh-MLP  تحرير و فك الترميز ‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬
+3. **困难。**استخدام الموزعات 配置真实  انتشار مستقيم 推理:加载 `sdxl-base`,CFG=7 ,运行 30 个 爱勒 步并计时时――再换成 `sdxl-turbo`,4 步、CFG=0── نفس الموضوع、 مختلف الجودة, وصف التغيرات及 السبب
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| First stage | "The VAE" | Trained encoder/decoder pair; compresses 512² to 64². |
-| Second stage | "The U-Net" | Diffusion model over the latent space. |
-| CFG | "Guidance scale" | `(1+w)·ε_cond - w·ε_uncond`; tunes conditioning strength. |
-| Null token | "Empty prompt embed" | Unconditional embed used for `ε_uncond`. |
-| Cross-attention | "How text gets in" | Each U-Net block attends to text tokens as K and V. |
-| DiT | "Diffusion Transformer" | Replace U-Net with a transformer over latent patches; scales better. |
-| MMDiT | "Multi-modal DiT" | SD3's architecture: text and image streams with joint attention. |
-| VAE scaling factor | "Magic number" | Divides latents by ~5.4 so diffusion operates in unit-variance space. |
+| 第一阶段（First Stage） | “VAE” | 训练好的编码器与解码器，将 512² 压缩为 64²。 |
+| 第二阶段（Second Stage） | “U-Net” | 潜空间上的扩散模型。 |
+| CFG | “引导尺度” | $(1+w) \cdot \epsilon_{\text{cond}} - w \cdot \epsilon_{\text{uncond}}$；调节条件强度。 |
+| 空词元（Null Token） | “空提示词嵌入” | 用于 $\epsilon_{\text{uncond}}$ 的无条件嵌入。 |
+| 交叉注意力（Cross-attention） | “文本进入的方式” | 每个 U-Net 块将文本词元作为 K 和 V 进行注意力计算。 |
+| DiT | “扩散 Transformer” | 用潜变量图块上的 Transformer 替代 U-Net，扩展性更好。 |
+| MMDiT | “多模态 DiT” | SD3 架构，文本与图像流通过联合注意力交互。 |
+| VAE 缩放因子（VAE Scaling Factor） | “魔法数字” | 潜变量除以约 5.4，让扩散在单位方差空间运行。 |
 
-## ملاحظة الإنتاج: تشغيل Flux-12B على GPU المستهلك 8GB
+## النتائج: في 8GB 消费级 GPU 上运行 فلوكس-12B(لاحظة الإنتاج: تشغيل فلوكس-12B على GPU مصرفي 8GB)
 
-الإشارة إدماج التدفق هو وصفة "لدي GPU المستهلك، هل يمكنني شحن هذا؟" الخدعة هي نفس قائمة الأدب الاستنتاجية لإنتاج وصفة ثلاثية الأزرار المطبقة على DiT التوزيع:
+参考流通集成是我只有消费级GPU,能交付吗?的典型方案──技巧是将生产推理文献中的同一套调节方法应用到扩散DT:
 
-1. **Staggered loading.**فلوكس لديها ثلاثة شبكات لا تحتاج إلى التعايش مع VRAM: T5-XXL رمز النص (~ 10 GB في fp32) ، CLIP-L (صغير) ، 12B MMDiT ، وال VAE. رمزية المشروع أولاً ، * حذف * المرموز ، تحميل DiT ، التخفيض ، * حذف * DiT ، تحميل VAE ، فك تشفير. GPUs المستهلك 8 GB فقط تناسب مرحلة واحدة في وقت واحد.
-2. **4-bit quantization via bitsandbytes.** `BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.bfloat16)`على كل من مرموز T5 و DiT. يقطع الذاكرة 8 ×، انخفاض الجودة غير قابل للتحديد من خلال النص إلى الصورة حسب معايير Aritra (المرتبطة في دفتر الملاحظات).
-3. **CPU offload.** `pipe.enable_model_cpu_offload()`يغير وحدات التشغيل الآلية بين CPU و GPU كل مرور إلى الأمام يقدم. يضيف 10-20% تأخير ولكن يجعل خط الأنابيب يعمل على الإطلاق.
+1. **错峰加载（Staggered Loading）。**فلكس لديه أربعة محركات بدون حاجة في نفس الوقت: T5-XXL 文本编码器(fp32 约 10 GB) CLIP-L(小) 、12B MMDiT، فضلا عن VAE。先编码提示词,* حذف*编码器,加载 DiT,去噪,* حذف* DiT,重新加载 VAE 解码──消费级 8GB GPU 每次只能容纳一个阶段──
+2. **通过 bitsandbytes 做 4 位量化（Quantization）。**T5 编码器和 DiT 都使用 `BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.bfloat16)` انخفاض التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على التركيز على الجهة.
+3. **CPU 卸载（CPU Offload）。** `pipe.enable_model_cpu_offload()`随前向传播自动在CPU与GPU 间交换模块──延迟增加10%至20%,但让流水线可运行──
 
-حسابات الذاكرة هي: `10 GB T5 / 8 = 1.25 GB`كمية،`12 B params × 0.5 bytes = ~6 GB`في صيغ stas00 هذا هو نهاية متطرفة من TP = 1 استنتاج  لا نموذج التوازي، أقصى كمية. للإنتاج كنت تشغيل TP = 2 أو TP = 4 على H100s؛ لجهاز محمول واحد تطوير، هذه هي وصفة.
+內存计算: 量化 T5 为`10 GB T5 / 8 = 1.25 GB`, تحديد حجم الـ`12 B params × 0.5 bytes = ~6 GB`,另加激活──用 stas00 的术语,这是张量并行(Tensor Parallelism,TP) =1 推理的极端形形:无模型并行,量化到极致──生产会在H100 上运行 TP=2 或 TP=4;单台开发笔记本则使用此方案──
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Rombach et al. (2022). High-Resolution Image Synthesis with Latent Diffusion Models](https://arxiv.org/abs/2112.10752) انتشار ثابت.
-- [Podell et al. (2023). SDXL: Improving Latent Diffusion Models for High-Resolution Image Synthesis](https://arxiv.org/abs/2307.01952) SDXL
-- [Peebles & Xie (2023). Scalable Diffusion Models with Transformers (DiT)](https://arxiv.org/abs/2212.09748) ديت
-- [Esser et al. (2024). Scaling Rectified Flow Transformers for High-Resolution Image Synthesis](https://arxiv.org/abs/2403.03206) SD3، MMDiT.
-- [Ho & Salimans (2022). Classifier-Free Diffusion Guidance](https://arxiv.org/abs/2207.12598) CFG
-- [Labs (2024). Flux.1 — Black Forest Labs announcement](https://blackforestlabs.ai/announcing-black-forest-labs/) عائلة Flux.1
-- [Hugging Face Diffusers docs](https://huggingface.co/docs/diffusers/index) تنفيذ مرجعية لكل نقطة تفتيش أعلاه.
+- [Rombach 等（2022）：使用潜空间扩散模型合成高分辨率图像（High-Resolution Image Synthesis with Latent Diffusion Models）](https://arxiv.org/abs/2112.10752):توزيع مستقر
+- [Podell 等（2023）：SDXL：改进潜空间扩散模型以合成高分辨率图像（SDXL: Improving Latent Diffusion Models for High-Resolution Image Synthesis）](https://arxiv.org/abs/2307.01952). (أو (سيدكسل
+- [Peebles 与 Xie（2023）：使用 Transformer 的可扩展扩散模型（Scalable Diffusion Models with Transformers，DiT）](https://arxiv.org/abs/2212.09748)-أجل
+- [Esser 等（2024）：扩展整流流 Transformer 以合成高分辨率图像（Scaling Rectified Flow Transformers for High-Resolution Image Synthesis）](https://arxiv.org/abs/2403.03206):SD3、MMDiT。
+- [Ho 与 Salimans（2022）：无分类器扩散引导（Classifier-Free Diffusion Guidance）](https://arxiv.org/abs/2207.12598)(CFG)
+- [Labs（2024）：Flux.1，Black Forest Labs 公告（Black Forest Labs announcement）](https://blackforestlabs.ai/announcing-black-forest-labs/): فلوكس 1 系列
+- [Hugging Face Diffusers 文档](https://huggingface.co/docs/diffusers/index):: إنجاز جميع نقاط التفتيش المذكورة أعلاه

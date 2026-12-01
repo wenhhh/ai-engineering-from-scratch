@@ -1,138 +1,138 @@
-# النماذج الجيناتية  التصنيف والتاريخ
+# 生成模型:分类与历史(نموذجات الجينات  تصنيف وتاريخ)
 
-> كل نموذج الصورة، نموذج النص، نموذج الفيديو، ونموذج 3D يناسب في واحد من خمسة سطل. اختيار سطل خاطئ وسوف تقاتل الرياضيات لأسابيع. اختيار الحق واحد والحقل الـ 12 سنة الأخيرة من التقدم تتراكم نظيفة في رأسك.
+> يمكن أن يُقسم الصور والنصوص والفيديو والنماذج ثلاثية الأبعاد إلى واحدة من الخمس فئات الكبرى.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 2 (ML Fundamentals), Phase 3 (Deep Learning Core), Phase 7 · 14 (Transformers)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 2（机器学习基础），阶段 3（深度学习核心），阶段 7 · 14（Transformer）
+**Time:** ~45 分钟
 
-## المشكلة
+## مشكلة (المشكلة)
 
-النموذج التوليد يقوم بعمل واحد: عينات التدريب المقدمة من بعض التوزيع غير المعروف `p_data(x)`أظهر عينات جديدة تبدو وكأنها جاءت من نفس التوزيع. وجوه، جمل، ملفات MIDI، هيكل البروتين
+生成模型 ((النموذج الجيني) فقط تفعل شيئا واحدا: تم تحديد من التوزيع غير المعروف$p_{\text{data}}(x)$النموذج التدريبي المستمع، والخروج يبدو من النموذج الجديد من نفس التوزيع.
 
-المشكلة هي أن`p_data`يعيش في مساحة ذات ملايين الأبعاد (صورة RGB 512 × 512 تبلغ 786K أبعاد) ، والعينة تجلس على مجموعة رقيقة داخل هذا المساحة، ويمكنك الحصول على فقط ربما 10M من الأمثلة. القوة الوحشية الكثافة هي بلا أمل. كل نموذج توليدي هو تنازل الذي يتداول مشكلة واحدة صعبة مقابل واحدة أقل صعوبة قليلا.
+صعوبة$p_{\text{data}}$في المجال المنزلي هناك ملايين الأبعاد (512x512 RGB  الصورة حوالي 786k 维) ، تم توزيع النموذج على أشكال ضئيلة جداً من بينها ، وربما 10 م 个例.
 
-خمسة عائلات نجوت خلال الاثني عشر عاماً الماضية، معرفة ما الذي يفعله كل عائلة يخبرك لماذا تفوز في بعض المهام وتنهار في الآخرين.
+في السنوات الـ 12 الماضية، كان هناك خمس أنواع من الطرق التي تبقى إلى أسفل.
 
-## المفهوم
+## مفهوم (المفهوم)
 
-![Five families of generative models — taxonomy by what they model](../assets/taxonomy.svg)
+![生成模型的五大类：按建模对象分类](../assets/taxonomy.svg)
 
-**1. Explicit density, tractable.**اكتب`log p(x)`النماذج السلبية (PixelCNN، WaveNet، GPT) تصنع`p(x) = ∏ p(x_i | x_<i)`. إنشاء التدفقات الطبيعية (الواقعية النفطية، الوهاء) `p(x)`كتحويل قابل للتحويل من قاعدة بسيطة. المزايا: احتمالات دقيقة، فقدان التدريب النظيف. المشكلة: استنتاج السريع هو تسلسل (بطيء لسلسلة طويلة) ، وتدفقات تحتاج إلى معمارات قابل للتحويل (مقيّدة من الناحية الهندسة المعمارية).
+**1. 显式密度，可精确计算（Explicit Density, Tractable）。**ستعمل$\log p(x)$写成实际可计算的求和──自归模型(نموذج السلطة التنازلية، مثل PixelCNN、WaveNet、GPT)分解 $p(x) = \prod_i p(x_i \mid x_{<i})$ التأثيرات التأثيرية: التأثيرات التأثيرية:$p(x)$△优点:精确似然、清晰的训练损失──缺点:自归推理是串行的(长序列慢),流需要可逆架构(限制架构选择)
 
-**2. Explicit density, approximate.**مقيد`log p(x)`من أسفل (ELBO) وتحسين الحدود. تستخدم VAEs (Kingma 2013) مرموزة-مقررة مع خلفية متغيرة. تدرب نماذج التفريق (DDPM ، Ho 2020) على مفسر يفضل بشكل ضمني ELBO الموزن. التفريق هو العمود الفقري المهيمن الصورة والفيديو وال3D في عام 2026.
+**2. 显式密度，近似计算（Explicit Density, Approximate）。**لأجل$\log p(x)$构建证据下界(Evidence Lower Bound,ELBO)并优化它──变分自编码器(变化自编码器,VAE;Kingma,2013) تبني مع变分后验的编码器与解码器──扩散模型(توسيع النموذج، مثل DDPM;Ho,2020) تدريب ديبوسينغ,隐式优化加权 ELBO──扩散是 2026年图像,视频和3D 的主流骨干──
 
-**3. Implicit density.**تخطي الكثافة بالكامل ، تعلم المولد`G(z)`التي تنتج عينات و تمييز`D(x)`النظام النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي النمطي
+**3. 隐式密度（Implicit Density）。** تماماً قفزت فوق كثافة ؛ تعلمت أن تكون نموذج من المولود $G(z)$و فرق فرق الفاسد$D(x)$ هذا هو إنشاء ضد شبكة  شبكة المواجهة الجينية، GAN؛ Goodfellow، 2014)  توصيل سريع  مرة واحدة إلى الأمام ، ولكن التدريبات ظهرت غير مستقرة  حتى في عام 2026 ، ستايلجان 1/2/3 في مجال الصور في مجال الثابتة 
 
-**4. Score-based / continuous-time.**تعلم تدريج كثافة الحشيش`∇_x log p(x)`(النتيجة) مباشرة. أظهرت سونغ و إرمون (2019) أن مطابقة النتيجة تعامل التوزيع إلى SDE. تطابق التدفق (ليبمان 2023) هو الدرجة الساخنة 2024-2026: التدريب الخالي من المحاكاة ، المسارات المستقيمة ، 4-10 مرات أسرع من DDPM. الاستقرار التوزيع 3 ، التدفق ، الصوت 2 جميع استخدام تطابق التدفق.
+**4. 基于分数／连续时间（Score-based / Continuous-time）。**التعلم المباشر لدرجة الدرجة$\nabla_x \log p(x)$،即分数(Score) ――Song 与 Ermon(2019)证明分数匹配(Score Matching) سوف يتنشر推广为随机微分方程(Stochastic Differential Equation,SDE) ・・・流匹配(Flow Matching;Lipman,2023) هو 2024 إلى 2026 سنوات طريقة حرارية: التدريب بدون الحاجة إلى模拟、路径更直,采样比 DDPM 快 4 إلى 10 倍。
 
-**5. Token-based autoregressive over discrete codes.**قم بتضغط البيانات عالية التميز باستخدام VQ-VAE أو الكميات المتبقية إلى تسلسل قصير من الرموز المتفصلة ، ثم استخدم محول لنموذج تسلسل الرموز. Parti ، MuseNet ، AudioLM ، VALL-E ، Tokenizer الصغرى سورا تستخدم كل هذا. هذا هو علبة 1 بالإضافة إلى Tokenizer تعلم.
+**5. 离散编码上的词元自回归（Token-based Autoregressive）。**تستخدم المتجر الكميات التغيرات المتعددة من حدة المعدات (((Vctor Quantized VAE، VQ-VAE) أو بقية التمييزات المعدات المعدة عالية القدر من البيانات إلى قصر الانفصال الكلمات (((Token) تسلسل، مرة أخرى استخدام المحول 建模序列──Parti、MuseNet、AudioLM、VALL-E 和 Sora 图块分词器都采用此法──这是第 1 类加上学习得到的分词器(Tokenizer)──
 
-## قصة قصيرة
+## 简史 ((تاريخ قصير)
 
-| Year | Model | Why it mattered |
+| 年份 | 模型 | 重要意义 |
 |------|-------|-----------------|
-| 2013 | VAE (Kingma) | First deep generative model with a usable training loss. |
-| 2014 | GAN (Goodfellow) | Implicit density, no likelihood — shockingly sharp samples. |
-| 2015 | DRAW, PixelCNN | Sequential image generation. |
-| 2017 | Glow, RealNVP | Invertible flows; exact likelihood with depth. |
-| 2017 | Progressive GAN | First megapixel faces. |
-| 2019 | StyleGAN / StyleGAN2 | Photorealistic faces still hard to beat for that one domain. |
-| 2020 | DDPM (Ho) | Diffusion becomes practical. |
-| 2021 | CLIP, DALL-E 1, VQGAN | Text-to-image goes mainstream. |
-| 2022 | Imagen, Stable Diffusion 1, DALL-E 2 | Latent diffusion + text conditioning = commodity. |
-| 2022 | ControlNet, LoRA | Fine control over pretrained diffusion. |
-| 2023 | SDXL, Midjourney v5, Flow matching | Scale + better training dynamics. |
-| 2024 | Sora, Stable Diffusion 3, Flux.1 | Video diffusion; flow matching wins. |
-| 2025 | Veo 2, Kling 1.5, Runway Gen-3, Nano Banana | Production-grade video. |
-| 2026 | Consistency + Rectified Flow | One-step sampling from diffusion backbones. |
+| 2013 | VAE（Kingma） | 首个具有可用训练损失的深度生成模型。 |
+| 2014 | GAN（Goodfellow） | 隐式密度，无需似然，却生成了惊人清晰的样本。 |
+| 2015 | DRAW、PixelCNN | 序列式图像生成。 |
+| 2017 | Glow、RealNVP | 可逆流；用深层模型计算精确似然。 |
+| 2017 | Progressive GAN | 首次生成百万像素人脸。 |
+| 2019 | StyleGAN / StyleGAN2 | 在人脸这一领域，照片级真实感仍难以超越。 |
+| 2020 | DDPM（Ho） | 扩散走向实用。 |
+| 2021 | CLIP、DALL-E 1、VQGAN | 文生图进入主流。 |
+| 2022 | Imagen、Stable Diffusion 1、DALL-E 2 | 潜空间扩散加文本条件成为普及能力。 |
+| 2022 | ControlNet、LoRA | 精细控制预训练扩散模型。 |
+| 2023 | SDXL、Midjourney v5、流匹配（Flow Matching） | 扩大规模并改善训练动力学。 |
+| 2024 | Sora、Stable Diffusion 3、Flux.1 | 视频扩散；流匹配胜出。 |
+| 2025 | Veo 2、Kling 1.5、Runway Gen-3、Nano Banana | 生产级视频。 |
+| 2026 | 一致性（Consistency）与整流流（Rectified Flow） | 从扩散骨干实现单步采样。 |
 
-## التجريب الخمسة
+## 五问初 ((التجديد الخمسة)
 
-عندما تنخفض ورقة النموذج الجيني الجديد، اجيب على هذه الأسئلة الخمسة قبل قراءة قسم الطرق.
+看到新生成模型论文时,先回答以下五问,再读方法部分──
 
-1. **What is being modeled?**البيكسلات، الاختفاءات، القطع التقطيعية، غوسيانات ثلاثية الأبعاد، الشبكات، أشكال الموجات؟
-2. **Is the density explicit or implicit?**هل يكتبون`log p(x)`- ماذا ؟
-3. **Sampling: one-shot or iterative?**تعني التكرار استنتاج أبطأ، وعادة ما تعني إطلاق واحد عداوة أو نزيف.
-4. **Conditioning: unconditional, class, text, image, pose?**هذا يحدد الخسارة والهيكل الرفاهية.
-5. **Evaluation: FID, CLIP score, IS, human preference, task accuracy?**كل منهما لديه أساليب الفشل المعروفة (انظر الدروس 14).
+1. **建模对象是什么？**مثل الصفحات، التغيرات، التفريقات، 3D، ارتفاعات، شبكات، أو الموجات؟
+2. **密度是显式还是隐式？**المُؤلفون هل كتبوا$\log p(x)$- ماذا ؟
+3. **采样一次完成还是迭代完成？**代 يعني التفكير أبطأ؛ و 次生成 عادة ما يعني التدريب ضد أو التبخير.
+4. **条件是无条件、类别、文本、图像，还是姿态？**إنه يحدد الخسارة والبناء والبناء
+5. **评估采用弗雷歇起始距离（Fréchet Inception Distance，FID）、CLIP 分数、起始分数（Inception Score，IS）、人类偏好，还是任务准确率？**كل نوع لديه نمط معروف للخسارة
 
-ستجيب على هذه الخمسة في كل درس في هذه المرحلة، في النهاية ستكون ردود فعل.
+في هذه المرحلة كل درس ستجيب على هذه الأسئلة بعد أن تنتهي الدراسة ستصبح مباشرة
 
 ```figure
 autoencoder-bottleneck
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-رمز هذا الدروس هو تصور خفيف الوزن: تكييف خليط 1D من غوسيان من عينات باستخدام ثلاثة نهج لعبة (كثافة النواة، نظام التاريخ المتنقل، واكثر من نموذج "GAN-ish" مولد) حتى تتمكن من رؤية الفرق بين الكثافة الصريحة مقابل الضمنية على مشكلة يمكنك طباعة على شاشة واحدة.
+هذا البرنامج هو جزء من التصور الخفيف: باستخدام ثلاث أساليب للعب: (تكتسيب النووي، وتكتسيب المباشر، وتكتسيب النوع الأخير من النموذج، وتكتسيب النموذج) من النموذج الملائم لتوزيع مزيج عالي، مما يسمح لك في مشكلة الطباعة في شاشة واحدة أن ترى الفرق بين الكثافة الواضحة والخفية.
 
-أركض`code/main.py`.إنه يستخرج 2000 عينة من خليط غوسيان مزدوج، ثم يطبع:
+运行 `code/main.py` استخدمت من نموذج مزدوج
 
-```
+```text
 explicit density (histogram): p(x in [-0.5, 0.5]) ≈ 0.38
 approximate density (KDE):     p(x in [-0.5, 0.5]) ≈ 0.41
 implicit (nearest-sample gen): 20 new samples printed, no p(x)
 ```
 
-لاحظ: السؤال الأول والثاني يجعلك تسأل "ما هي احتمالية هذه النقطة؟" والثالث لا يمكن. هذا هو التمييز * صريح ضد ضمني* الذي سيكون مهما لكل درس مستقبلي.
+ملاحظة: السؤال الأول والثالث هو: ما هي احتمالية ظهور هذه النقطة؟
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-أي عائلة، لأي مهمة، في عام 2026؟
+عام 2026، ما هي المهمة التي يجب أن تستخدم؟
 
-| Task | Best family | Why |
+| 任务 | 最佳类别 | 原因 |
 |------|-------------|-----|
-| Photoreal faces, narrow domain | StyleGAN 2/3 | Still sharpest, fastest inference. |
-| General text-to-image | Latent diffusion + flow matching | SD3, Flux.1, DALL-E 3. |
-| Fast text-to-image | Rectified flow + distillation | SDXL-Turbo, SD3-Turbo, LCM. |
-| Text-to-video | Diffusion Transformer + flow matching | Sora, Veo 2, Kling. |
-| Speech + music | Token-based AR (AudioLM, VALL-E, MusicGen) or flow matching (AudioCraft 2) | Discrete tokens scale cheaply. |
-| 3D scenes | Gaussian Splatting fit, diffusion prior | 3D-GS for reconstruction, diffusion for novel-view. |
-| Density estimation (no sampling) | Flows | Only family with exact `log p(x)`. |
-| Simulation / physics | Flow matching, score SDE | Straight-line paths, smooth vector fields. |
+| 窄领域照片级人脸 | StyleGAN 2/3 | 仍然最清晰，推理最快。 |
+| 通用文生图 | 潜空间扩散（Latent Diffusion）与流匹配 | SD3、Flux.1、DALL-E 3。 |
+| 快速文生图 | 整流流与蒸馏（Distillation） | SDXL-Turbo、SD3-Turbo、LCM。 |
+| 文生视频 | 扩散 Transformer 与流匹配 | Sora、Veo 2、Kling。 |
+| 语音与音乐 | 基于词元的自回归（AR；AudioLM、VALL-E、MusicGen）或流匹配（AudioCraft 2） | 离散词元可低成本扩展。 |
+| 3D 场景 | 高斯泼溅（Gaussian Splatting）拟合与扩散先验 | 3D-GS 用于重建，扩散用于新视角。 |
+| 密度估计（不采样） | 流（Flow） | 唯一具有精确 $\log p(x)$ 的类别。 |
+| 仿真／物理 | 流匹配、分数 SDE | 直线路径、平滑向量场。 |
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-إبقوا`outputs/skill-model-chooser.md`. . .
+保存为 `outputs/skill-model-chooser.md`.
 
-تتطلب المهارة وصف المهمة والمخرجات: (1) العائلة التي تستخدمها، (2) قائمة مرتبة من ثلاثة خيارات مفتوحة وثلاثة مضيفة، (3) وضع الفشل المحتمل الذي يجب عليك الانتباه إليه، و (4) ميزانية الحساب / الوقت.
+المهارات المقبلة وصف المهام، الناتج: 1) 应用于模型类别، 2) 应关注可能失效模式، 4) 计算与时间预算.
 
-## التمارين
+## 练习(تمارين)
 
-1. **Easy.**لكل من هذه المنتجات الخمسة، حدد العائلة والعمود الفقري: صورة ChatGPT، Midjourney v7، Sora، Runway Gen-3, ElevenLabs. يجب أن تكون الأدلة من تقارير تقنية عامة.
-2. **Medium.**الصحيفة التي ستقرأها غداً تدعي أن العينات أسرع 100 مرة من التوزيع. اكتب ثلاثة أسئلة للتحقق من ما إذا كان التسرع ينجو من التكييف والارتفاع في القرار.
-3. **Hard.**خذ مجال واحد يهمك (مثل بنية البروتين، CAD، الجزيئات، المسارات) ، وأجيب على التجريب الخمسة للنموذج SOTA الحالي في هذا المجال وخطط ما الذي يمكن أن يغيره نموذج أفضل.
+1. **简单。**判断以下五款产品的模型类别与骨干:ChatGPT image、Midjourney v7、Sora、Runway Gen-3、ElevenLabs──证据应来自公开技术报告──
+2. **中等。**يُزعم أنّه من المُساعد على التسريع بعد إضافة الحالات والتحقق من ارتفاع القرارات.
+3. **困难。**选择一个关注的领域 (如蛋白质结构、CAD、分子、轨迹)  على هذا المجال حالياً أقدم  حالة الفن، SOTA)  الرد على 5 أسئلة الأولى،并勾绘更好的模型会改变什么──
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Generative model | "It makes new stuff" | Learns a sampler for `p_data(x)`, optionally exposes `log p(x)`. |
-| Explicit density | "You can evaluate it" | Model provides a closed-form or tractable `log p(x)`. |
-| Implicit density | "GAN-style" | Only a sampler — no way to evaluate `p(x)` of a given point. |
-| ELBO | "Evidence lower bound" | A tractable lower bound on `log p(x)`; VAEs and diffusion optimize it. |
-| Score | "Gradient of log-density" | `∇_x log p(x)`; diffusion and SDE models learn this field. |
-| Manifold hypothesis | "Data lives on a surface" | High-dim data concentrates on a low-dim manifold; why dimensionality reduction works. |
-| Autoregressive | "Predict the next piece" | Factorize joint as product of conditionals. |
-| Latent | "Compressed code" | Low-dim representation from which a decoder can reconstruct the input. |
+| 生成模型（Generative Model） | “生成新东西” | 学习 $p_{\text{data}}(x)$ 的采样器，也可能提供 $\log p(x)$。 |
+| 显式密度（Explicit Density） | “可以计算它” | 模型提供闭式或可计算的 $\log p(x)$。 |
+| 隐式密度（Implicit Density） | “GAN 风格” | 只有采样器，无法计算给定点的 $p(x)$。 |
+| 证据下界（ELBO） | “证据下界” | $\log p(x)$ 的可计算下界；VAE 与扩散优化它。 |
+| 分数（Score） | “对数密度的梯度” | $\nabla_x \log p(x)$；扩散和 SDE 模型学习这个场。 |
+| 流形假设（Manifold Hypothesis） | “数据分布在曲面上” | 高维数据集中于低维流形，解释了降维为何有效。 |
+| 自回归（Autoregressive） | “预测下一个部分” | 将联合分布分解为条件分布的乘积。 |
+| 潜变量（Latent） | “压缩编码” | 解码器可据以重建输入的低维表示。 |
 
-## ملاحظة الإنتاج: خمسة عائلات، خمسة أشكال استنتاج
+## 生产说明:五类模型,五种推理形态 ((ملاحظة الإنتاج: خمسة أسرة، خمسة أشكال استنتاج)
 
-كل عائلة تخطيط إلى منحنى تكلفة مختلفة من خادم الاستنتاج. إدباطات الإنتاج-الإنتاج الإستنتاج إستنتاج LLM كإعداد مقدم + فك؛ نفس التفكيك ينطبق هنا:
+كل نوع من الموديلات تتعامل مع مختلف الموديلات المستخدمة في التطبيقات.
 
-- **Autoregressive (bucket 1 and 5).**يهيمن التشخيص التسلسل على التخفيف؛ KV-Cache، الإعداد المستمر، والتشخيص المضاربي جميعها تنطبق مباشرة.
-- **VAE / diffusion / flow-matching (buckets 2 and 4).**لا توجد رمزية في معنى ماجستير في التدريب`num_steps × step_cost`، و `step_cost`هو محول أو شبكة U-مضي قدما في قرار متخفي كامل. أزرار الإنتاج هي عدد الخطوات (DDIM / DPM-Solver / نزيف) ، حجم اللحوم ، والدقة (bf16 / fp8 / int4).
-- **GAN (bucket 3).**واحد إلى الأمام، لا جدول، لا تخزين KV، TTFT ≈ تأخير كامل، هذا هو السبب في StyleGAN لا يزال يفوز على النطاق الضيق UX.
+- **自回归（第 1、5 类）。**串行解码主导延迟;键值缓存(KV-cache)、连续批处理(Continuous Batching) و推测解码(تشفير المضاربة)都可直接应用。
+- **VAE／扩散／流匹配（第 2、4 类）。**لا يوجد حل في معنى LLM ‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬‬`num_steps × step_cost`، من بينهم`step_cost`هو في كامل الاحتمال الفضاء على درجة الحل التشغيل المحول أو شبكة U-Net.
+- **GAN（第 3 类）。**                                                                                                                                                                                                                                                              
 
-عندما ترى "سرعة أكثر من انتشار" في ملخص ورقية، ترجمها إلى "خطوات أقل × تكلفة نفس الخطوة" أو "خطوات نفسها × تكلفة خطوة أرخص". كل شيء آخر هو التسويق.
+文摘要中比扩散更快,应解读为更少步数 × 相同步成本或相同步数 × 更低步数成本;; 其余都是营销说法;;
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Goodfellow et al. (2014). Generative Adversarial Nets](https://arxiv.org/abs/1406.2661)ورقة GAN
-- [Kingma & Welling (2013). Auto-Encoding Variational Bayes](https://arxiv.org/abs/1312.6114) ورقة VAE
-- [Ho, Jain, Abbeel (2020). Denoising Diffusion Probabilistic Models](https://arxiv.org/abs/2006.11239)ورقة DDPM
-- [Song et al. (2021). Score-Based Generative Modeling through SDEs](https://arxiv.org/abs/2011.13456) التوزيع كـ SDE
-- [Lipman et al. (2023). Flow Matching for Generative Modeling](https://arxiv.org/abs/2210.02747) الورق المتطابق
-- [Esser et al. (2024). Scaling Rectified Flow Transformers for High-Resolution Image Synthesis](https://arxiv.org/abs/2403.03206) انتشار ثابت 3.
+- [Goodfellow 等（2014）：生成对抗网络（Generative Adversarial Nets）](https://arxiv.org/abs/1406.2661):GAN 论文。
+- [Kingma 与 Welling（2013）：自编码变分贝叶斯（Auto-Encoding Variational Bayes）](https://arxiv.org/abs/1312.6114):VAE 论文。
+- [Ho、Jain、Abbeel（2020）：去噪扩散概率模型（Denoising Diffusion Probabilistic Models）](https://arxiv.org/abs/2006.11239):DDPM 论文。
+- [Song 等（2021）：通过 SDE 进行基于分数的生成建模（Score-Based Generative Modeling through SDEs）](https://arxiv.org/abs/2011.13456):将扩散视为 SDE。
+- [Lipman 等（2023）：用于生成建模的流匹配（Flow Matching for Generative Modeling）](https://arxiv.org/abs/2210.02747):流匹配论文──
+- [Esser 等（2024）：扩展整流流 Transformer 以合成高分辨率图像（Scaling Rectified Flow Transformers for High-Resolution Image Synthesis）](https://arxiv.org/abs/2403.03206):توسع مستقر 3

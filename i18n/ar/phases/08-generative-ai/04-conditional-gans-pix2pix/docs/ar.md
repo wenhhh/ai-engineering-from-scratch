@@ -1,54 +1,56 @@
-# المواد المضادة للشروط
+# 条件生成对抗网络与Pix2Pix(GANs مشروط & Pix2Pix)
 
-> كان أول عملية إفراج كبيرة في 2014-2017 هو التحكم في ما يفعله GAN. ضم علامة أو صورة أو جملة. عمل Pix2Pix نسخة الصورة ولا تزال تضرب كل نموذج عام من النص إلى الصورة في مهام الصورة إلى الصورة الضيقة.
+> كان أول انفجار كبير في عام 2014 إلى 2017 هو التحكم في GAN 生成什么: إضافة علامات 图像或句子.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 8 · 03 (GANs), Phase 4 · 06 (U-Net), Phase 3 · 07 (CNNs)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 8 · 03（GAN），阶段 4 · 06（U-Net），阶段 3 · 07（卷积神经网络）
+**Time:** ~75 分钟
 
-## المشكلة
+## مشكلة (المشكلة)
 
-عينة GAN غير مشروطة عينات الوجوه التعسفية. مفيدة لعرض التجربة، غير مفيدة في الإنتاج. تريد: * خريطة رسم إلى صورة * خريطة خريطة إلى صورة جوية * خريطة مشهد النهار إلى الليل * تلوين صورة على نطاق الرمادي * في كل هذه، يتم إعطائك صورة مدخل`x`و يجب أن تنطلق`y`مع بعض التوافقات التفاصلية.`y`في كل`x`خطأ متوسط مربع يُسطحهم إلى مشوش خسارة معادلة لا تفعل، لأن "يبدو حقيقي" هو حاد.
+无条件 GAN 随机生成人脸,演示有用,生产无用. 你想要的是:*草图转照片*、*地图转航拍照片*、*白天场景转夜晚*、*灰度图上色*──这些任务都给定输入图像.$x$، تطلب الناتج مع نوع من المعنى للاتصال$y$كل شخص$x$هناك الكثير من الأسباب المنطقيّة$y$ متوسط الفجوة خطأ (MSE) ضغطهم إلى مجموعة模糊؛ مقابل الخسارة لن، لأن  تبدو حقيقية  تطلب وضوحا ً
 
-إضافة شرط (Mirza & Osindero, 2014)`c`كمدخل لكلتا`G`و`D`. Pix2Pix (Isola et al., 2017) متخصص في هذا: حالة هي صورة مدخلة كاملة، مولد هو U-Net، والتمييز هو *بيتش على أساس* تصنيف (PatchGAN) ، والخسارة هي خصومية + L1. هذه الوصفة تتفوق من الصفر النماذج من النص إلى الصورة على مناطق الصورة إلى الصورة الضيقة حتى في 2026 لأنه يتم تدريبها على * بيانات مُزدوجة *  لديك بالضبط الإشارة التي تحتاجها.
+条件生成对抗网络 ((شروطية شبكة خصومية مولدة، cGAN؛Mirza 与 Osindero,2014) 将条件 $c$مع الوقت المشاركة$G$和 $D$في عام 2017، تم تحديد النظام: الظروف هي النقل الكامل للصورة، ومدّر هو U-Net، ومدّر هو * مقارنة على الطّبّات* من المجموعات المختلفة.
 
-## المفهوم
+## مفهوم (المفهوم)
 
-![Pix2Pix: U-Net generator, PatchGAN discriminator](../assets/pix2pix.svg)
+![Pix2Pix：U-Net 生成器与 PatchGAN 判别器](../assets/pix2pix.svg)
 
-**Conditional G.** `G(x, z) → y`في Pix2Pix،`z`هو التوقف داخل G (لا ضجيج مدخل  تم تجاهل الضجيج الصريح الذي وجدت في Isola).
+**条件 G。** $G(x, z) \to y$في Pix2Pix،$z$هو غ غ  内部随机失活(Dropout) ، لا يوجد ضجيج إدخال، لأن إيزولا 发现显式噪音会被忽视──
 
-**Conditional D.** `D(x, y) → [0, 1]`. المدخل هو * زوج* (الشروط، الخروج). هذا هو الفرق الرئيسي: يجب على D أن تقرر ما إذا كان `y`يتوافق مع `x`ليس فقط إذا`y`يبدو حقيقياً
+**条件 D。** $D(x, y) \to [0, 1]$输入是(条件,输出) * هذا هو*♦ 关键区别在此:D 必须判断 $y$نعم أو لا$x$واحد، وليس فقط $y$نعم يا حقيقة
 
-**U-Net generator.**مُشفّر-مُفكّر مع اتصالات تخطي عبر عنق الزجاجة. مهمّ للمهمات التي تتشارك فيها الإدخال والخروج بنية منخفضة المستوى (الحواف، الصورة). بدون تخطي، تختفي التفاصيل عالية التردد.
+**U-Net 生成器。**带跨越瓶的跳跃连接(Skip Connection) 编码器和解码器──对输入输出共享低层结构(边缘、轮) 任务至关重要──没有跳跃连接,高频细节会消失──
 
-**PatchGAN discriminator.**بدلاً من إصدار نتيجة حقيقية واحدة أو مزيفة، فإن D يخرج نتيجة`N×N`شبكة حيث تحكم كل خلية على حقل استقبلي من ~ 70 × 70 بكسل. متوسط. هذا افتراض حقل عشوائي ماركوف: الواقعية محلية. أسرع بكثير للتدريب، أقل ملامح، إنتاج أكثر حدة.
+**PatchGAN 判别器。**D 不输出单一真假分数,而输出 $N \times N$网格, كل وحدة تحكم حوالي 70 × 70 像素的感受野,最后取平均──这是马尔可夫随机场(ماركوف Random Field) افتراض:
 
-**Loss.**
+**损失。**
 
+```math
+\begin{aligned}
+\text{loss}_G &= -\log D(x, G(x)) + \lambda \cdot \lVert y - G(x) \rVert_1 \\
+\text{loss}_D &= -\log D(x, y) - \log(1 - D(x, G(x)))
+\end{aligned}
 ```
-loss_G = -log D(x, G(x)) + λ · ||y - G(x)||_1
-loss_D = -log D(x, y) - log (1 - D(x, G(x)))
-```
 
-يثبّت مصطلح L1 التدريب ويدفع G نحو الهدف المعروف. يمنح L1 حواف أكثر حافة من L2 (الوسطاء، وليس الوسيط). `λ = 100`كان الوضع الاصطناعي لـ Pix2Pix
+L1 项稳定训练,将G 推向已知目标──L1 产生更清晰的边缘比L2 ,因为 طلب هو متوسط 位数而不是平均值──Pix2Pix 默认$\lambda = 100$.
 
-## CycleGAN  عندما لا يكون لديك أزواج
+## (CycleGAN:没有成对数据时(CycleGAN  عندما لا يكون لديك أزواج)
 
-Pix2Pix يحتاج إلى مزيج `(x, y)`بيانات. سيكلجان (زو وزملاء 2017) يقلل من هذا الاحتياج على حساب خسارة إضافية: * خسارة استنتاجية الدورة. مولدات `G: X → Y`و`F: Y → X`تدربهم هكذا`F(G(x)) ≈ x`و`G(F(y)) ≈ y`هذا يسمح لك بترجمة الخيول إلى الزيبرا، الصيف إلى الشتاء، دون مثالين.
+Pix2Pix 需要成对 $(x, y)$数据──CycleGAN(Zhu 等,2017) 通过加入*循环一致性(Cycle Consistency) *损失取消这一要求──两个生成器分别为 $G: X \to Y$和 $F: Y \to X$, تدريب$F(G(x)) \approx x$و$G(F(y)) \approx y$                                                                                                                                                                                                                                                              
 
-في عام 2026، يتم إرسال الصورة إلى الصورة غير المزدوجة في الغالب عبر التوزيع (ControlNet، IP-Adapter) بدلاً من CycleGAN، ولكن فكرة التوافق في الدورة تبقى في كل ورقة تكييف نطاق غير المزدوجة تقريبًا.
+في عام 2026، لا يزال هناك فكرة تناغم الدورة في جميع مقالات التكيف في مجال الصور تقريبا.
 
 ```figure
 gx-patchgan
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-`code/main.py`يطبق GAN مشروط صغير على البيانات 1D.`c`هو علامة الفئة (0 أو 1). المهمة: إنتاج عينة من التوزيع المشروط للفئة المعينة.
+`code/main.py`في 1 درجة البيانات لتحقيق الحدود النمطية GAN.$c$المهمة هي أن تنتج نموذجًا من توزيع شروط من فئة معينة.
 
-### الخطوة 1: إضافة شرط لكل من مدخلات G و D
+### 第 1 步:在 G 与 D 的输入中附加条件(الخطوة 1: إضافة شرط لكل من مدخلات G و D)
 
 ```python
 def G(z, c, params):
@@ -58,9 +60,9 @@ def D(x, c, params):
     return mlp(concat([x, one_hot(c)]), params)
 ```
 
-التشفير الواحد هو أبسط طريقة. تستخدم النماذج الكبيرة التوابل المتعلمة، ووضع FiLM، أو الانتباه المتبادل.
+独热编码(One-hot Encoding) 最简单──较大模型使用学习得到的嵌入(嵌入) 逐特征线性调制(特征-wise Linear Modulation,FiLM) أو交叉注意力(Cross-attention)。
 
-### الخطوة الثانية: القطار مشروط
+### 第2 步: إجراء تدريب مشروط
 
 ```python
 for step in range(steps):
@@ -70,9 +72,9 @@ for step in range(steps):
     update_G(noise, c)
 ```
 
-يجب أن يطابق الجناتور التوزيع الحقيقي * للشروط المقدمة * ، وليس الحدودي.
+يجب أن يتناسب الجهاز المنتج مع التوزيع الحقيقي في ظل ظروف محددة وليس التوزيع الحدودي.
 
-### الخطوة 3: التحقق من النتائج لكل فئة
+### 第 3 步:逐类验证输出(خطوة 3: التحقق من الناتج لكل فئة)
 
 ```python
 for c in [0, 1]:
@@ -81,71 +83,71 @@ for c in [0, 1]:
     assert_near(mean_c, real_mean_for_class_c)
 ```
 
-## الفخاخ
+## عادةً ما تكون في حيل
 
-- **Condition ignored.**تعلم G التهميش، D لا يعاقب أبدا لأن إشارة الحالة ضعيفة. تصحيح: الحالة D أكثر عدوانية (طبقة مبكرة، وليس فقط متأخرة) ، استخدام تمييز التنبؤ (Miyato & Koyama 2018).
-- **L1 weight too low.**G يتوجه إلى نتائج تعسفية تبدو حقيقية، وليس تلك التي تكون مخلصة. ابدأ λ≈100 للمهام على شكل Pix2Pix.
-- **L1 weight too high.**G ينتج نتائج مغمورة لأن L1 لا يزال معيار L_p. انخفاض القرص بعد أن يستقر التدريب.
-- **Ground-truth leakage in D.**الكونكاتينات`(x, y)`كدخل، ليس فقط`y`بدون هذا "دي" لا يمكن التحقق من التماسك
-- **Mode collapse per class.**كل فئة يمكن أن تنهار بشكل مستقل.
+- **忽略条件。**G 学会了边缘化,D 因条件信号太弱而从不惩罚──修复:更强地给 D 注入条件(在早期层,而不仅在末层),使用投影判别器(Projection Discriminator;Miyato 与 Koyama,2018)。
+- **L1 权重太低。**G 漂向任意看似真实、但不忠于输入的输出──Pix2Pix 类任务从 $\lambda \approx 100$بدأت
+- **L1 权重太高。**G 生成模糊输出, لأن L1 仍然是 $L_p$范数──训练稳定后向下退火──
+- **D 中的真实目标泄漏。**ستعمل$(x, y)$拼接为 D 输入,而不只是 $y$ لا يمكن التحقق من التوافق
+- **类内模式崩溃（Mode Collapse）。**كل فئة يمكن أن تتحطم بشكل مستقل.
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-2026 حالة مهام الصورة إلى الصورة:
+2026 سنة الصورة إلى الصورة المهام الحالي:
 
-| Task | Best approach |
+| 任务 | 最佳方法 |
 |------|---------------|
-| Sketch → photo, same domain, paired data | Pix2Pix / Pix2PixHD (still fast, still sharp) |
-| Sketch → photo, unpaired | ControlNet with a Scribble conditioning model |
-| Semantic seg → photo | SPADE / GauGAN2 or SD + ControlNet-Seg |
-| Style transfer | Diffusion with IP-Adapter or LoRA; GAN methods are legacy |
-| Depth → photo | ControlNet-Depth over Stable Diffusion |
-| Super-resolution | Real-ESRGAN (GAN), ESRGAN-Plus, or SD-Upscale (diffusion) |
-| Colorization | ColTran, diffusion-based colorizers, or Pix2Pix-color |
-| Daytime → nighttime, seasons, weather | CycleGAN or ControlNet-based |
+| 草图 → 照片，同领域、成对数据 | Pix2Pix／Pix2PixHD（仍然快且清晰） |
+| 草图 → 照片，无配对 | 配合 Scribble 条件模型的 ControlNet |
+| 语义分割 → 照片 | SPADE／GauGAN2 或 SD + ControlNet-Seg |
+| 风格迁移（Style Transfer） | 扩散搭配 IP-Adapter 或 LoRA；GAN 方法属于旧方案 |
+| 深度 → 照片 | Stable Diffusion 上的 ControlNet-Depth |
+| 超分辨率（Super-resolution） | Real-ESRGAN（GAN）、ESRGAN-Plus 或 SD-Upscale（扩散） |
+| 上色 | ColTran、基于扩散的上色器或 Pix2Pix-color |
+| 白天 → 夜晚、季节、天气 | CycleGAN 或基于 ControlNet 的方案 |
 
-Pix2Pix لا يزال الأداة الصحيحة عندما (أ) لديك آلاف الأمثلة المزدوجة ، (ب) المهمة ضيقة وتكرارية ، و (ج) تحتاج إلى استنتاج سريع. في المهام العامة المفتوحة النطاق ، تفوز التوزيع.
+تحت الحالات التالية: (((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-إنقاذ`outputs/skill-img2img-chooser.md`. تتخذ مهارة وصف المهمة، وتوافر البيانات (مزدوجة مقابل غير مزدوجة، عينات N) ، وميزانية التأخير / الجودة، ثم النتائج: النهج (Pix2Pix، CycleGAN، متغير ControlNet، SDXL + IP-Adapter) ، متطلبات البيانات التدريبية، تكلفة الاستنتاج، وبروتوكول التقييم (LPIPS، FID، محدد للمهمة).
+保存 `outputs/skill-img2img-chooser.md` مهارات استلام المهام وصف  إمكانية استخدام البيانات  التواصل أو عدم تواصل  نموذج  التأخير مع ميزانية الجودة، المخرج: طريقة  Pix2Pix  CycleGAN ControlNet 变体  SDXL + IP-Adapter)  تدريب متطلبات البيانات  التفكير في التكلفة وتقييم المخطط  تعلم التشابه في الصورة  التشابه في الصورة المفهومية  LPIPS  فراقة الابتداء عن المسافة  فراقة البداية، FID  مؤشر مهمة خاصة) 
 
-## التمارين
+## 练习(تمارين)
 
-1. **Easy.**تغيير`code/main.py`إضافة فئة ثالثة. تأكيد G لا يزال خريطة ضجيج كل فئة إلى الوضع الصحيح.
-2. **Medium.**استبدل L1 بخسارة في نمط الإدراك في إعداد 1-D (على سبيل المثال D الصغيرة المجمدة تعمل كمتصدر ميزة). هل يغير حدة التوزيع المشروط؟
-3. **Hard.**رسم CycleGAN في إعداد 1-D: توزيعين، مولدين، فقدان دورة. أظهر أنه يتعلم رسم الخرائط بينهما دون بيانات مُزدوجة.
+1. **简单。**修改 `code/main.py`، زيادة المجموعة الثالثة. تأكيد أن كل فئة من الضوضاء ستتمّ تصويرها بشكل صحيح.
+2. **中等。**في الوضع الأول، هل تغيرت الوضوح في توزيع الظروف؟
+3. **困难。**في إعداد واحد، تشكيل CycleGAN: توزيعين، مولدين، ضياع الدورة.
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Conditional GAN | "GAN with labels" | G(z, c), D(x, c). Both networks see the condition. |
-| Pix2Pix | "Image-to-image GAN" | Paired cGAN with U-Net G and PatchGAN D + L1 loss. |
-| U-Net | "Encoder-decoder with skips" | Symmetric conv network; skips preserve high-freq. |
-| PatchGAN | "Local-realism classifier" | D outputs per-patch score instead of global score. |
-| CycleGAN | "Unpaired image translation" | Two G's + cycle-consistency loss; no paired data. |
-| SPADE | "GauGAN" | Normalizes intermediate activations with the semantic map; segmentation-to-image. |
-| FiLM | "Feature-wise linear modulation" | Per-feature affine transform from the condition; cheap conditioning. |
+| 条件 GAN（Conditional GAN） | “带标签的 GAN” | G(z, c)、D(x, c)。两个网络都能看到条件。 |
+| Pix2Pix | “图像到图像 GAN” | 使用 U-Net G、PatchGAN D 和 L1 损失的成对 cGAN。 |
+| U-Net | “带跳跃连接的编码器与解码器” | 对称卷积网络，跳跃连接保留高频信息。 |
+| PatchGAN | “局部真实感分类器” | D 输出逐图块分数，而非全局分数。 |
+| CycleGAN | “无配对图像转换” | 两个 G 加循环一致性损失，无需成对数据。 |
+| SPADE | “GauGAN” | 用语义图归一化中间激活，实现分割到图像生成。 |
+| FiLM | “逐特征线性调制” | 条件产生逐特征仿射变换，低成本实现条件控制。 |
 
-## ملاحظة الإنتاج: Pix2Pix كخط أساسي محدود بالخمول
+## 生产说明:Pix2Pix 作为延迟受限场景的基线(لاحظة الإنتاج: Pix2Pix كمحطة أساسية مقيدة بالخمول)
 
-عندما تكون قد أزواج البيانات ومهمة ضيقة (الخريطة → التصوير، الخريطة التعريفية → الصورة، اليوم → الليل) ، فإن استنتاج Pix2Pix من خلال إطلاق واحد يفوق الانتشار بنظام من الحجم على التأخير. عادة ما تكون مقارنة الإنتاج:
+عند التأثير على البيانات والمهام الضيقة، فإن تأخير التفكير في Pix2Pix يزيد عن الانتشار إلى مستوى واحد من التركيزات.
 
-| Path | Steps | Typical latency at 512² on a single L4 |
+| 路径 | 步数 | 单张 L4 在 512² 下的典型延迟 |
 |------|-------|----------------------------------------|
-| Pix2Pix (U-Net forward) | 1 | ~30 ms |
-| SD-Inpaint or SD-Img2Img | 20 | ~1.2 s |
+| Pix2Pix（U-Net 前向传播） | 1 | ~30 ms |
+| SD-Inpaint 或 SD-Img2Img | 20 | ~1.2 s |
 | SDXL-Turbo Img2Img | 1-4 | ~0.15-0.35 s |
 | ControlNet + SDXL base | 20-30 | ~3-5 s |
 
-فاز Pix2Pix على التكامل في دفعات ثابتة (كل طلب هو نفس FLOPs). فاز التوزيع على الجودة والتعميم. غالبًا ما يكون اللعب الحديث هو شحن نموذج مستقيم على طراز Pix2Pix للمهمة الضيقة والانكاسة التوزيعية لدخلات الذيل.
+Pix2Pix في حالة ثابتة تتحمل حجم الانخفاض على النطاقات الناتجة عن النفط.
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Mirza & Osindero (2014). Conditional Generative Adversarial Nets](https://arxiv.org/abs/1411.1784)ورقة "سي جي أن".
-- [Isola et al. (2017). Image-to-Image Translation with Conditional Adversarial Networks](https://arxiv.org/abs/1611.07004) Pix2Pix.
-- [Zhu et al. (2017). Unpaired Image-to-Image Translation using Cycle-Consistent Adversarial Networks](https://arxiv.org/abs/1703.10593) CycleGAN
-- [Wang et al. (2018). High-Resolution Image Synthesis with Conditional GANs](https://arxiv.org/abs/1711.11585) Pix2PixHD
-- [Park et al. (2019). Semantic Image Synthesis with Spatially-Adaptive Normalization](https://arxiv.org/abs/1903.07291)(سبيد) / (غاجان)
-- [Miyato & Koyama (2018). cGANs with Projection Discriminator](https://arxiv.org/abs/1802.05637) التنبؤ D
+- [Mirza 与 Osindero（2014）：条件生成对抗网络（Conditional Generative Adversarial Nets）](https://arxiv.org/abs/1411.1784):cGAN 论文。
+- [Isola 等（2017）：使用条件对抗网络进行图像到图像转换（Image-to-Image Translation with Conditional Adversarial Networks）](https://arxiv.org/abs/1611.07004):بيكس2بيكس
+- [Zhu 等（2017）：使用循环一致对抗网络进行无配对图像转换（Unpaired Image-to-Image Translation using Cycle-Consistent Adversarial Networks）](https://arxiv.org/abs/1703.10593): سيكلجان
+- [Wang 等（2018）：使用条件 GAN 合成高分辨率图像（High-Resolution Image Synthesis with Conditional GANs）](https://arxiv.org/abs/1711.11585):بيكس2بيكسHD
+- [Park 等（2019）：使用空间自适应归一化进行语义图像合成（Semantic Image Synthesis with Spatially-Adaptive Normalization）](https://arxiv.org/abs/1903.07291):SPADE/GauGAN
+- [Miyato 与 Koyama（2018）：带投影判别器的 cGAN（cGANs with Projection Discriminator）](https://arxiv.org/abs/1802.05637):投影 د

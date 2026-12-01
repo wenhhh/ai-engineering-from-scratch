@@ -1,90 +1,90 @@
-# التدفقات المتناسبة وتدفقات المصلحة
+# 流匹配与整流流(تطابق التدفقات والتدفقات المصلحة)
 
-> تستخدم نماذج التوزيع خطوات العينات 20-50 لأنها تمر على مسار منحني من الضوضاء إلى البيانات. تم تدريب مطابقة التدفق (ليبمان وآخرون، 2023) والتوجه المصلح (ليو وآخرون، 2022) على مسارات مستقيمة. تعني المسارات المستقيمة أقل خطوات يعني استنتاج أسرع. تمت تغيير مسار التوزيع المستقيم 3، Flux.1, و AudioCraft 2 إلى مطابقة التدفق في عام 2024.
+> نموذج الانتشار من طريق الضجيج إلى البيانات، لذلك تحتاج إلى 20 إلى 50 خطوة اختراعية. تدابير تطابق.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 8 · 06 (DDPM), Phase 1 · Calculus
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 8 · 06（DDPM），阶段 1 · 微积分
+**Time:** ~45 分钟
 
-## المشكلة
+## مشكلة (المشكلة)
 
-عملية العكس في DDPM هي 1000 خطوة من المشي`N(0, I)`المُحَرِّر هو أنّ ODE يُحلّ العملية العكسية صلبة، المسار منحني.
+عملية DDPM العكسية هي من$\mathcal{N}(0, I)$يعود إلى 1000 خطوة من توزيع البيانات. يُضغط على 20 إلى 50 خطوة تحديد.
 
-إذا كنت تستطيع تدريب النموذج بحيث يكون المسار من الضوضاء إلى البيانات خط مستقيم واحد من خطوة أولر`t=1`إلى`t=0`يُبني مطابقة التدفق هذا مباشرة: تحديد التقاطع على خط مستقيم من`x_1 ∼ N(0, I)`إلى`x_0 ∼ data`، تدريب حقل متجه `v_θ(x, t)`لتطابق مشتق الوقت، والتكامل عند الاستنتاج.
+إذا كان يمكن أن يجعل ضجيج النموذج إلى طريق البيانات يصبح * مستقيم* ، من $t=1$إلى$t=0$                                                                                                                                                                                                                                                              $x_1 \sim \mathcal{N}(0, I)$إلى$x_0 \sim \text{data}$                                                                                                                                                                                                                                                              $v_\theta(x, t)$匹配时间导数,推理时积分──
 
-تدفق المصلح (Liu 2022) يذهب إلى أبعد من ذلك: إصلاح المسارات بشكل متكرر باستخدام إجراء إعادة التدفق الذي ينتج إعادة التدفق بشكل متزايد أقرب إلى خطي. بعد إعادة التدفق اثنين، يطابق عينات خطوة 2 نوعية DDPM خطوة 50.
+整流流(صلاح التدفق ؛Liu,2022) 更多: 通过重流(Reflow) 代拉直路径,让 ODE 逐步接近线性──两次重流后,两步采样器即可匹配 50 步 DDPM 质量──
 
-## المفهوم
+## مفهوم (المفهوم)
 
-![Flow matching: straight-line interpolation between noise and data](../assets/flow-matching.svg)
+![流匹配：噪声与数据间的直线插值](../assets/flow-matching.svg)
 
-### تدفق خط مستقيم
+### 直线流(التيار في خط مستقيم)
 
-تعريف:
+定义:
 
-```
-x_t = t · x_1 + (1 - t) · x_0,   t ∈ [0, 1]
-```
-
-أين`x_0 ~ data`و`x_1 ~ N(0, I)`المشتق من الوقت على طول هذا الخط المستقيم ثابت:
-
-```
-dx_t / dt = x_1 - x_0
+```math
+x_t = t \cdot x_1 + (1 - t) \cdot x_0, \quad t \in [0, 1]
 ```
 
-تعريف حقل متجه عصبي `v_θ(x_t, t)`و تدربها لتتطابق مع هذا المشتق:
+من بينهم$x_0 \sim \text{data}$،$x_1 \sim \mathcal{N}(0, I)$  على طول هذا الخط المباشر هو عدد دائم:
 
-```
-L = E_{x_0, x_1, t} || v_θ(x_t, t) - (x_1 - x_0) ||²
-```
-
-هذا هو**conditional flow matching**التدريب خالي من المحاكاة: لا يمكنك أبداً فتح ODE. مجرد عينة`(x_0, x_1, t)`والعودة
-
-### أخذ العينات
-
-عند الاستنتاج، دمج حقل المتجه المعلم * إلى الوراء* في الوقت:
-
-```
-x_{t-Δt} = x_t - Δt · v_θ(x_t, t)
+```math
+\frac{dx_t}{dt} = x_1 - x_0
 ```
 
-ابدأ`x_1 ~ N(0, I)`، خطوة (أولير) إلى أسفل`t=0`. . .
+定义神经向量场 $v_\theta(x_t, t)$، تدريبها مطابقة مع القيادة:
 
-### التدفق المصحّح (Liu 2022)
+```math
+L = \mathbb{E}_{x_0, x_1, t} \left\lVert v_\theta(x_t, t) - (x_1 - x_0) \right\rVert^2
+```
 
-التدفق المستقيم يعمل ولكن المسارات المكتسبة ليست مستقيمة في الواقع`x_0`يمكن أن تقوم بتخريط نفسها`x_1`خطوة إعادة التدفق المصحّحة:
+هذا هو**条件流匹配（Conditional Flow Matching，CFM）**损失(Lipman,2023) ・ تدريب لا حاجة إلى المثالية,从不展开 ODE──只采样 $(x_0, x_1, t)$ولم أعود
 
-1. نموذج تدفق القطار v_1 مع الزوجات العشوائية.
-2. عينة N أزواج `(x_1, x_0)`من خلال دمج v_1 من `x_1`إلى هبوطها`x_0`. . .
-3. قم بتدريب v_2 على هذه الأمثلة المزدوجة. لأن الأزواج الآن "متطابقة مع ODE"، فإن المقاطع المباشرة بينها أكثر شحية.
-4. أكرر
+### 采样(تعقب)
 
-في الممارسة العملية 2 إعادة التدريبات تحصل على خطية تقريبا، مما يسمح بإستنتاج 2-4 خطوات. SDXL-توربو، SD3-توربو، LCM كلها نموذجات تتناسب التدفق من التدفق.
+推理时沿时间*反向*积分学习到的向量场:
 
-### لماذا هذا الفوز بالصور في 2024
+```math
+x_{t-\Delta t} = x_t - \Delta t \cdot v_\theta(x_t, t)
+```
+
+من$x_1 \sim \mathcal{N}(0, I)$开始,用 Euler 步降到 $t=0$.
+
+### 整流流(Liu,2022)
+
+التعلم هو صحيح، ولكن الطريقة التي يتم بها تعلمها ليست مستقيمة، لأن الكثير$x_0$يمكن أن تظهر إلى نفس واحد$x_1$, route会曲──整流的重流步骤:
+
+1. استخدموا ما يلي مع نموذج تدريب$v_1$.
+2. ستعمل$v_1$من$x_1$积分至落点 $x_0$, على سبيل المثال$(x_1, x_0)$.
+3. في هذه التدريبات على المثال$v_2$配对现在经过ODE 匹配, 两者间直线插值确实更平坦
+4. -أرجوك
+
+في الممارسة، 2 مرات التركيز القريبة من الخط، تحقيق 2 إلى 4 خطوات التفكير.
+
+### لماذا 2024 سنة في مجال الصور نصرة ((لماذا هذا فاز للصور في 2024)
 
 ثلاثة أسباب:
 
-1. **Simulation-free training** لا توجد إدارة إدارية إدارية تنشأ أثناء التدريب، لا شيء مهم لتنفيذها.
-2. **Better loss geometry** المسارات المستقيمة لديها إشارة إلى الضجيج متسقة، في حين أن ضياع DDPM ε لديه SNR سيء في أطراف الجدول الزمني.
-3. **Faster inference** 4-8 خطوات عند جودة SDXL-Turbo؛ خطوة واحدة مع عملية نزيف التماسك.
+1. **训练无需模拟**: training不展开 ODE,实现简单──
+2. **损失几何更好**: سعر ضجيج الإشارة إلى الضجيج، SNR) متوافق، بينما DDPM ε 损失在调度两端 SNR 差──
+3. **推理更快**4 إلى 8 خطوات لتحقيق جودة SDXL-Turbo؛ إضافة التوافق
 
-## التطابق التدفقي مقابل DDPM  الاتصال الدقيق
+## 流匹配与 DDPM 的精确联系(تطابق التدفق مقابل DDPM  الاتصال الدقيق)
 
-التطابق في التدفق مع مسار غوسياني مشروط هو التوزيع *مع جدول ضجيج محدد *. اختر `x_t = α(t) x_0 + σ(t) x_1`التطابق في الجدول الزمني والجريان يعيد التوزيع المعدل لـ Stratonovich مع `v = α'·x_0 - σ'·x_1`هذان هما معادلين الجبرياً لطرق غوس
+التكيف في الطرق العالية هو * انتشار تحت * تدابير الضوضاء المحددة.$x_t = \alpha(t) x_0 + \sigma(t) x_1$调度,流匹配就归原为斯特拉تونوفيتش 重写的扩散,$v = \alpha' \cdot x_0 - \sigma' \cdot x_1$高斯路径下两者代数等价
 
-ما أضاف التطابقات في التدفق: * وضوح * من الهدف (سرعة عادية) ، خسارة أكثر نظافة، والترخيص للتجربة مع المتقاطعات غير غوسية.
+流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流匹配 流流流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流 流
 
 ```figure
 normalizing-flow
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-`code/main.py`يطبق التطابق في التدفق 1D على خليط غوسيان مزدوج.`v_θ(x, t)`هو MLP صغير تدرب مع الهدف على الخط المستقيم. عند الاستنتاج، دمج خطوات 1، 2، 4 و 20 Euler ومقارنة نوعية العينة.
+`code/main.py`في مزدوج الوضع المرتفع لتحقيق تطابق التيار.$v_\theta(x, t)$هو باستخدام التدريب على الهدف المباشر من الجهاز التعرفي المتنوع متعدد المستويات.
 
-### الخطوة الأولى: فقدان التدريب
+### 第 1 步: تدريب الخسارة
 
 ```python
 def train_step(x0, net, rng, lr):
@@ -97,7 +97,7 @@ def train_step(x0, net, rng, lr):
     # backprop + update
 ```
 
-### الخطوة الثانية: استنتاج متعدد الخطوات
+### 第2 步:多步推理(خطوة 2: استنتاج متعدد الخطوات)
 
 ```python
 def sample(net, num_steps):
@@ -109,72 +109,72 @@ def sample(net, num_steps):
     return x
 ```
 
-### الخطوة الثالثة: مقارنة عدد الخطوات
+### 第 3 步:比较步数(خطوة 3: مقارنة عدد الخطوات)
 
-توقع أن يطابق معينة 4 خطوات بالفعل نوعية 20 خطوة
+预期四步采样器已匹配二十步质量,这对延迟意义重大──
 
-## الفخاخ
+## عادةً ما تكون في حيل
 
-- **Time parameterization.**استخدامات مطابقة التدفق `t ∈ [0, 1]`مع`t=0`في البيانات`t=1`في ضجيج.`t ∈ [0, T]`مع`t=0`في البيانات`t=T`نفس الاتجاه، مقياس مختلف، الأوراق تُخطئ هذا باستمرار.
-- **Schedule choice.**الخط المستقيم للدفق المصحّح هو جدول مطابقة التدفق، ولكن يمكنك استخدام عينات t-normal cosine أو logit (SD3 تفعل ذلك) لتغطية أفضل على المقياس.
-- **Reflow cost.**إن إنشاء مجموعة البيانات المزدوجة لإعادة التدفق هو مرسل استنتاج كامل لكل عينة. فقط إعادة التدفق عندما تحتاج حقا إلى استنتاج خطوة 1-2.
-- **Classifier-free guidance still applies.**فقط استبدل ε مقابل v في الجمعية الخطية: `v_cfg = (1+w) v_cond - w v_uncond`. . .
+- **时间参数化。**流匹配 $t \in [0, 1]$،$t=0$نعم،$t=1$هو ضجيج.$t \in [0, T]$،$t=0$نعم،$t=T$هو صوت. الاتجاه نفسه. الامتداد مختلف.
+- **调度选择。**整流流直线是典型流匹配调度,但可用余弦或logit 正态(Logit-normal) t采样(SD3 如此), تحسين مقياس تغطية。
+- **重流成本。**إنّه من الضروريّ أن يتمّ إجراء خطوة واحدة أو اثنتين فقط في الوقت الذي يتمّ فيه إجراء ذلك.
+- **无分类器引导（Classifier-Free Guidance，CFG）仍适用。**في خط المجموعات$\epsilon$换成 $v$:$v_{\text{cfg}} = (1+w) v_{\text{cond}} - w v_{\text{uncond}}$.
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-| Use case | 2026 stack |
+| 用途 | 2026 年技术栈 |
 |----------|-----------|
-| Text-to-image, best quality | Flow matching: SD3, Flux.1-dev |
-| Text-to-image, 1-4 steps | Distilled flow matching: Flux.1-schnell, SD3-Turbo, SDXL-Turbo |
-| Real-time inference | Consistency distillation from a flow-matched base (LCM, PCM) |
-| Audio generation | Flow matching: Stable Audio 2.5, AudioCraft 2 |
-| Video generation | Flow matching mixed with diffusion (Sora, Veo, Stable Video) |
-| Science / physics (particle trajectories, molecules) | Flow matching + equivariant vector field |
+| 最佳质量文生图 | 流匹配：SD3、Flux.1-dev |
+| 1 至 4 步文生图 | 蒸馏流匹配：Flux.1-schnell、SD3-Turbo、SDXL-Turbo |
+| 实时推理 | 从流匹配基模型做一致性蒸馏（LCM、PCM） |
+| 音频生成 | 流匹配：Stable Audio 2.5、AudioCraft 2 |
+| 视频生成 | 流匹配与扩散混合（Sora、Veo、Stable Video） |
+| 科学／物理（粒子轨迹、分子） | 流匹配与等变向量场 |
 
-عندما تقول ورقة "سرعة من التوزيع" في 2025-2026، فإنه تقريبا دائما ما تتطابق التدفق + التقطير.
+2025 إلى 2026 أعوام مقال يقول                                                                                                                                                                                                                                                          
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-إنقاذ`outputs/skill-fm-tuner.md`. تتخذ مهارة تحديد نموذج على أسلوب التوزيع وتحولها إلى تشكيل تدريب يطابق التدفق: اختيار الجدول الزمني، توزيع العينات في الوقت (وحدة / منطقية-طبيعية) ، المحفز، خطة إعادة التدفق، عدد الخطوات المستهدفة، بروتوكول التقييم.
+保存 `outputs/skill-fm-tuner.md` المهارات المقبلة المنتشرة النموذجية، تحويل التدريبات المتناسبة التدريبات التدريب:调度选择、时间采样分布(均/logit 正态) 、优化器、重流计划、目标步数、评估方案──
 
-## التمارين
+## 练习(تمارين)
 
-1. **Easy.**أركض`code/main.py`و مقارنة خطوة واحدة مقابل خطوة 20 MSE مقابل توزيع البيانات الحقيقية.
-2. **Medium.**تغيير من الزي`t`أخذ العينات إلى اللوجيت-نورمال (مركز العينات في منتصف (ت) هل تتحسن جودة النموذج؟
-3. **Hard.**تنفيذ إعادة التكرار: توليد الزوج (x_0, x_1) من خلال دمج النموذج الأول، تدريب النموذج الثاني على الزوجين، ومقارنة نوعية العينة في خطوة واحدة.
+1. **简单。**运行 `code/main.py`، مقارنة الخطوة إلى الخطوة 20 في التوزيع الحقيقي للبيانات
+2. **中等。**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $t$采样改为逻辑 正态(采样集中于 t 中部) ―― هل تحسن نوعية النموذج؟
+3. **困难。**实现一次重流:积分第一个模型产生配对 $(x_0, x_1)$, في التدريب على النموذج الثاني, مقارنة نوعية نموذج خطوة واحدة
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Flow matching | "Straight-line diffusion" | Train `v_θ(x, t)` to match `x_1 - x_0` along an interpolant. |
-| Rectified flow | "Reflow" | Iterative procedure that straightens learned flows. |
-| Velocity field | "v_θ" | Output of the model — the direction to move `x_t`. |
-| Straight-line interpolant | "The path" | `x_t = (1-t)·x_0 + t·x_1`; trivial target derivative. |
-| Euler sampler | "1st order ODE solver" | Simplest integrator; works well when paths are straight. |
-| Logit-normal t | "SD3 sampling" | Concentrate `t` sampling toward mid-values where gradients are strongest. |
-| Consistency distillation | "1-step sampler" | Train a student to map any `x_t` directly to `x_0`. |
-| CFG with velocity | "v-CFG" | `v_cfg = (1+w) v_cond - w v_uncond`; same trick, new variable. |
+| 流匹配（Flow Matching） | “直线扩散” | 训练 $v_\theta(x, t)$ 沿插值路径匹配 $x_1 - x_0$。 |
+| 整流流（Rectified Flow） | “重流” | 拉直已学习流的迭代过程。 |
+| 速度场（Velocity Field） | “v_θ” | 模型输出，即移动 $x_t$ 的方向。 |
+| 直线插值（Straight-line Interpolant） | “路径” | $x_t = (1-t) \cdot x_0 + t \cdot x_1$；目标导数很简单。 |
+| Euler 采样器（Euler Sampler） | “一阶 ODE 求解器” | 最简单积分器，路径直时效果好。 |
+| logit 正态 t（Logit-normal t） | “SD3 采样” | 将 $t$ 采样集中到梯度最强的中间值。 |
+| 一致性蒸馏（Consistency Distillation） | “单步采样器” | 训练学生将任意 $x_t$ 直接映射到 $x_0$。 |
+| 速度 CFG（CFG with Velocity） | “v-CFG” | $v_{\text{cfg}} = (1+w) v_{\text{cond}} - w v_{\text{uncond}}$；同一技巧，新变量。 |
 
-## ملاحظة الإنتاج: Flux.1-schnell هو التدفق مطابقة بأسرع
+## 生产说明:Flux.1-schnell 展示流匹配的最高速度(لاحظة الإنتاج: Flux.1-schnell هو التدفق المتوافق في أسرع وقت ممكن)
 
-فوز الإنتاج من تطابق التدفق هو Flux.1-schnell  ديت المتناسب التدفق مستقطب إلى 1-4 خطوات الاستنتاج مع الحفاظ على جودة فلوكس-ديف. دفتر ملاحظات نيل "Run Flux على آلة 8GB" هو وصفة التنفيذ المرجعية: T5 + CLIP رمز، تعريف MMDiT كمية (في 4 خطوات لشربن vs 50 لديف) ، VAE رمز. حساب التكلفة:
+流匹配的生产胜利是Flux.1-schnell:将流匹配 DiT 蒸为 1至4 推理步骤,保留Flux-dev 级质量。Niels 的在8GB 机器运行Flux笔记本是参考部署方案:T5 + CLIP 编码、量化MMDiT 去噪音(schnell 4 步,dev 50 步)、VAE 解码──成本如下:
 
-| Variant | Steps | Latency at 1024² on L4 | Total FLOPs (relative) |
+| 变体 | 步数 | L4 上 1024² 延迟 | 总浮点运算量（相对值） |
 |---------|-------|------------------------|------------------------|
-| Flux.1-dev (raw) | 50 | ~15 s | 1.0× |
-| Flux.1-schnell | 4 | ~1.2 s | 0.08× (12× faster) |
+| Flux.1-dev（原始） | 50 | ~15 s | 1.0× |
+| Flux.1-schnell | 4 | ~1.2 s | 0.08×（快 12 倍） |
 | SDXL-base | 30 | ~4 s | 0.25× |
-| SDXL-Lightning 2-step | 2 | ~0.3 s | 0.03× |
+| SDXL-Lightning 两步版 | 2 | ~0.3 s | 0.03× |
 
-قاعدة الإنتاج: **flow-matched base + distillation = the 2026 default for fast text-to-image.**كل البائعين الرئيسيين يرسلون هذا المزيج: SD3-Turbo (SD3 + تدفق + نزف) ، Flux-schnell (Flux-dev + تصحيح تدفق) ، CogView-4-Flash. قواعد التوزيع النقي موجودة فقط لمواقع التفتيش القديمة.
+قواعد النمو:**流匹配基模型加蒸馏，是 2026 年快速文生图的默认方案。**كل المنتجين الكبار تم تسليم هذه المجموعة:SD3-Turbo(SD3 + 流 + 蒸)、Flux-schnell(Flux-dev + 整流流拉直)、CogView-4-Flash──纯扩散基模型只存于旧检查点──
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [Liu, Gong, Liu (2022). Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow](https://arxiv.org/abs/2209.03003) تدفق معدل
-- [Lipman et al. (2023). Flow Matching for Generative Modeling](https://arxiv.org/abs/2210.02747) تناغم التدفق
-- [Esser et al. (2024). Scaling Rectified Flow Transformers for High-Resolution Image Synthesis](https://arxiv.org/abs/2403.03206) SD3، تدفق معدل على مقياس.
-- [Albergo, Vanden-Eijnden (2023). Stochastic Interpolants](https://arxiv.org/abs/2303.08797)الإطار العام الذي يغطي انتشار FM +.
-- [Song et al. (2023). Consistency Models](https://arxiv.org/abs/2303.01469) عملية تصفية 1 خطوة من التوزيع / التدفق.
-- [Sauer et al. (2023). Adversarial Diffusion Distillation (SDXL-Turbo)](https://arxiv.org/abs/2311.17042) تغيرات توربو
-- [Black Forest Labs (2024). Flux.1 models](https://blackforestlabs.ai/announcing-black-forest-labs/) تناغم التدفق في الإنتاج
+- [Liu、Gong、Liu（2022）：直且快的流：用整流流学习生成和传输数据（Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow）](https://arxiv.org/abs/2209.03003):整流流──
+- [Lipman 等（2023）：用于生成建模的流匹配（Flow Matching for Generative Modeling）](https://arxiv.org/abs/2210.02747):流匹配:
+- [Esser 等（2024）：扩展整流流 Transformer 以合成高分辨率图像（Scaling Rectified Flow Transformers for High-Resolution Image Synthesis）](https://arxiv.org/abs/2403.03206):SD3، الكبير
+- [Albergo、Vanden-Eijnden（2023）：随机插值（Stochastic Interpolants）](https://arxiv.org/abs/2303.08797): تغطية الاتفاقية المتوافقة مع الانتشار
+- [Song 等（2023）：一致性模型（Consistency Models）](https://arxiv.org/abs/2303.01469):扩散/流的单步蒸──
+- [Sauer 等（2023）：对抗扩散蒸馏（Adversarial Diffusion Distillation，SDXL-Turbo）](https://arxiv.org/abs/2311.17042):توربو 变体。
+- [Black Forest Labs（2024）：Flux.1 模型](https://blackforestlabs.ai/announcing-black-forest-labs/): توليدات تطابق
