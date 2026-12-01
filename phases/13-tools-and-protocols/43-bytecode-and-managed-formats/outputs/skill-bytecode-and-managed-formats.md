@@ -1,63 +1,63 @@
 ---
 name: bytecode-and-managed-formats
-description: Read a .pyc, a JVM class file, a .NET assembly, or a WebAssembly module from its header to its instructions, check the reading against the format's own tool, and report which names, types, and control structure the container keeps.
+description: 从文件头到指令逐层读取 .pyc、JVM class 文件、.NET 程序集或 WebAssembly 模块，用对应格式自带工具核对读取结果，并报告容器保留了哪些名称、类型与控制流结构。
 version: 1.0.0
 phase: 13
 lesson: 43
 tags: [reverse-engineering, bytecode, cpython, pyc, jvm, class-file, ecma-335, cil, webassembly, metadata]
 ---
 
-Given a bytecode container that you built yourself, produce a header report, a listing of one function, and a table of what the container stores beside the instructions. Use this skill with Claude, Cursor, Codex, OpenClaw, Hermes, or any agent that reads SKILL.md.
+给定一个你自己构建的字节码容器，产出一份文件头报告、一个函数的指令清单，以及一张说明容器在指令之外还保存了哪些信息的表格。此技能适用于 Claude、Cursor、Codex、OpenClaw、Hermes 或任何读取 SKILL.md 的智能体。
 
-## Required inputs
+## 必需输入（Required inputs）
 
-- The bytecode file and the exact compiler, interpreter, or assembler version and command that produced it.
-- The source it was built from, kept beside it.
-- A reference listing from the format's own tool captured from the same file: `python3.N -m dis` for a pyc, `javap -c -p` for a class file, `wasm-objdump -h -x -d` for a module, a System.Reflection.Metadata dump or `ilspycmd -il` for an assembly.
-- The readers from lesson 43 (`code/main.py`) or equivalents that raise on an unknown type code, opcode, or table.
-- The function to report on.
+- 字节码文件，以及生成它的确切编译器、解释器或汇编器版本及命令。
+- 用于构建该文件的源码，放在一旁留存。
+- 从同一文件采集的格式自带工具参照清单：pyc 使用 `python3.N -m dis`，class 文件使用 `javap -c -p`，Wasm 模块使用 `wasm-objdump -h -x -d`，.NET 程序集使用 System.Reflection.Metadata 转储或 `ilspycmd -il`。
+- 第 43 课的读取器（`code/main.py`）或等价实现，遇到未知类型码、操作码或元数据表时必须抛出异常。
+- 需要报告的目标函数名。
 
-## Procedure
+## 执行步骤（Procedure）
 
-1. Identify the container from its first bytes: two bytes then `0d 0a` is a pyc, `ca fe ba be` is a class file, `00 61 73 6d` is a Wasm module, `4d 5a` with data directory 14 set is a .NET assembly. Stop if none match.
-2. Read the header and write down the version facts: pyc magic word and flags, class major and minor version, Wasm binary version, CLI runtime version and metadata version string. Name the producer version that those facts allow.
-3. Read the whole container with the reader. A pyc gives the module code object and its nested code objects. A class file gives the constant pool, fields, methods, and attributes. A module gives its sections, types, imports, exports, code bodies, data, and any name section. An assembly gives the streams, the table row counts, the TypeDef, MethodDef, Param, and Field rows, and the method bodies.
-4. Disassemble the chosen function. For a pyc, use `dis` only when the running interpreter wrote the file, otherwise use the captured listing from the matching interpreter. For the other three, use the reader's disassembler.
-5. Compare the listing with the reference by offset, bytes, and mnemonic. Stop and fix the reader on the first mismatch. Record the count that agreed.
-6. Fill the facts table for the function: function name, parameter names, parameter types, return type, local names, line numbers, body size, and the control-flow shape (jumps, switch instruction, nested blocks).
-7. Write down which facts the container lost and where they would have lived: the PDB for .NET local names, the name custom section for Wasm names, `javac -g` for JVM local names, DWARF for native code.
-8. Before running any decompiler, check that its documented version ceiling covers the header version from step 2. Record the ceiling and the source of that claim.
+1. 根据开头字节识别容器类型：前两字节后接 `0d 0a` 为 pyc，`ca fe ba be` 为 class 文件，`00 61 73 6d` 为 Wasm 模块，`4d 5a` 且数据目录 14 非空为 .NET 程序集。均不匹配则停止。
+2. 读取文件头并记下版本事实：pyc 的魔数与标志位、class 的主次版本号、Wasm 的二进制版本号、CLI 运行时版本与元数据版本字符串。指明这些事实所对应的生产者版本。
+3. 使用读取器解析整个容器。pyc 解析出模块代码对象及其嵌套代码对象；class 文件解析出常量池、字段、方法与属性；Wasm 模块解析出各节、类型、导入、导出、代码体、数据以及任何 name 节；.NET 程序集解析出流、表行数、TypeDef/MethodDef/Param/Field 行以及方法体。
+4. 反汇编选定的函数。对于 pyc，仅当当前运行解释器就是写入该文件的解释器时使用 `dis`，否则使用从匹配版本解释器采集的清单；其余三种格式使用读取器自带的反汇编器。
+5. 按偏移量、字节与助记符将清单与参照清单逐行比对。遇到第一处不匹配立即停下修复读取器。记录完全一致的行数。
+6. 为该函数填写事实表：函数名、参数名、参数类型、返回类型、局部变量名、行号、函数体大小以及控制流形态（跳转、switch 指令、嵌套块）。
+7. 写明容器丢失了哪些事实以及它们本应存放在哪里：.NET 局部变量名在 PDB 中，Wasm 名称在 name 自定义节中，JVM 局部变量名来自 `javac -g`，原生代码信息在 DWARF 中。
+8. 运行任何反编译器之前，先核查其文档声明的版本上限是否覆盖第 2 步读出的文件头版本。记录该版本上限及出处。
 
-## Required report
+## 报告要求（Required report）
 
-- container, producer version, build command, and reference listing command
-- header facts with the raw bytes they came from
-- reference agreement as agreed over compared rows
-- the function listing with offsets, bytes, and text
-- the facts table with kept or lost for each row and the evidence for each
-- the decompilers considered, their version ceilings, and whether the file is inside them
-- every byte range the reader could not interpret, with its offset
+- 容器类型、生产者版本、构建命令与参照清单采集命令
+- 文件头事实及它们来源的原始字节
+- 参照比对一致度（一致行数 / 总比对行数）
+- 目标函数的反汇编清单，包含偏移量、字节与文本
+- 事实表，每行标明 kept 或 lost 及其各自证据
+- 考虑使用的反编译器、各自的版本上限，以及当前文件是否位于支持范围内
+- 读取器未能解释的所有字节区间及其偏移量
 
-## Hard rejects
+## 硬性拒绝条件（Hard rejects）
 
-- Guessing the producer version from the file name instead of the header bytes.
-- Listing pyc instructions with the `dis` module of a different interpreter version.
-- Reading a class file branch target as relative to the next instruction. JVMS makes it relative to the branch opcode.
-- Skipping the alignment padding before `tableswitch` and `lookupswitch`.
-- Treating a Wasm export name as a local variable name, or a missing name section as a stripped binary.
-- Reading a .NET token without checking its table byte, or sizing a table row without the HeapSizes bits and the row counts.
-- Reporting a container as obfuscated because a decompiler printed an unsupported opcode.
-- Comparing against a reference listing captured from a different build of the same source.
+- 仅凭文件名猜测生产者版本，而不读取文件头字节。
+- 用另一个解释器版本的 `dis` 模块反汇编 pyc 指令。
+- 将 class 文件中的分支目标按相对于下一条指令计算。JVMS 规定其相对于分支操作码自身。
+- 跳过 `tableswitch` 与 `lookupswitch` 操作数之前的对齐填充字节。
+- 把 Wasm 导出名当作局部变量名，或把缺少 name 节当作二进制被剥离符号。
+- 读取 .NET 令牌时不检查高字节的表编号，或不结合 HeapSizes 位与表行数就估算表行大小。
+- 因为反编译器打印 Unsupported opcode 就报告容器被混淆。
+- 与从同一源码的另一份构建采集的参照清单进行比对。
 
-## Produce
+## 产出结构（Produce）
 
-Return these sections:
+按以下分节输出：
 
-1. Container and Version: the header bytes and the producer they name.
-2. Reference: rows compared, rows agreed, first mismatch if any.
-3. Listing: the function with offsets, bytes, and text.
-4. Facts: name, parameters, types, locals, lines, size, control-flow shape, each marked kept or lost with its evidence.
-5. Decompiler Limits: the tools considered and their documented ceilings against the header version.
-6. Unknowns: every offset the reader skipped or refused and why.
+1. 容器与版本（Container and Version）：文件头字节及其指明的生产者。
+2. 参照比对（Reference）：比对行数、一致行数，如有不匹配则列出第一处差异。
+3. 指令清单（Listing）：包含偏移量、字节与文本的函数清单。
+4. 事实表（Facts）：名称、参数、类型、局部变量、行号、大小、控制流形态，逐项标注保留或丢失及证据。
+5. 反编译器限制（Decompiler Limits）：考虑的工具及其文档上限与文件头版本的对照。
+6. 未知项（Unknowns）：读取器跳过或拒绝的每一处偏移量及原因。
 
-End with the first unknown. If there is none, state the reference agreement count and the number of facts the container kept out of six.
+最后指出第一个未知项。如果没有未知项，则说明参照一致行数以及容器在六项核心事实中保留了多少项。

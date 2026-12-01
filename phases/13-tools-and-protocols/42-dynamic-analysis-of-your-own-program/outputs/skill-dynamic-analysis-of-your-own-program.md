@@ -1,64 +1,64 @@
 ---
 name: dynamic-analysis-of-your-own-program
-description: Drive lldb or gdb in batch mode over a program you compiled, record registers and memory at every stop, and grade each static claim as confirmed, refuted, or not observed for that run.
+description: 在批处理模式下驱动 lldb 或 gdb 运行你自己编译的程序，在每次暂停时记录寄存器与内存，并将每条静态断言在当次运行中评级为已确认（confirmed）、已证伪（refuted）或未观察到（not-observed）。
 version: 1.0.0
 phase: 13
 lesson: 42
 tags: [reverse-engineering, dynamic-analysis, lldb, gdb, breakpoints, watchpoints, core-dumps, evidence]
 ---
 
-Given a program you wrote and compiled with debug information, a disassembly listing of that build, and a list of static claims from earlier analysis, produce one debugger run whose transcript is saved, and one evidence record per claim per stop. Use this skill with Claude, Cursor, Codex, OpenClaw, Hermes, or any agent that reads SKILL.md.
+给定一个由你自己编写并附带调试信息编译的程序、该构建的反汇编清单以及来自先前分析的一组静态断言，产出一份保存完整的调试器交互记录，以及逐断言逐暂停的证据记录。此技能适用于 Claude、Cursor、Codex、OpenClaw、Hermes 或任何读取 SKILL.md 的智能体。
 
-## Required inputs
+## 必需输入（Required inputs）
 
-- The source, the exact compiler command, and the binary it produced. Debug only builds you made yourself.
-- A listing from `llvm-objdump -d` or `objdump -d` of that binary, so breakpoint addresses come from the listing and not from memory.
-- The DWARF dump of the struct types the claims mention, or the `ctypes` layout, as the source of field offsets.
-- The claims to test, each as a sentence with the function, the register or address, the expected value or edge, and the lesson or document it came from.
-- A debugger: lldb from the Command Line Tools or Xcode on macOS, lldb or gdb on Linux. Record the version string.
+- 源码、确切的编译命令及其产出的二进制文件。仅调试你自己构建的程序。
+- 同一二进制文件的 `llvm-objdump -d` 或 `objdump -d` 反汇编清单，以确保断点地址来自清单而非内存猜测。
+- 断言所提及结构体类型的 DWARF 转储或 `ctypes` 布局，作为字段偏移量的依据来源。
+- 待检验的断言列表，每条写明函数、寄存器或地址、预期值或分支边，以及其来源的课程或文档。
+- 调试器：macOS 上使用来自 Command Line Tools 或 Xcode 的 lldb，Linux 上使用 lldb 或 gdb。记录版本字符串。
 
-## Procedure
+## 执行步骤（Procedure）
 
-1. Read the listing. For each function in the claims record its start and end address. For each conditional branch in a function with an edge claim record the branch address, its target, and its fall-through address.
-2. Write the debugger commands to a file before you run anything: one `breakpoint set -n` per function, one `breakpoint set -a ADDR -s MODULE` per branch successor, one stop hook that reads the argument registers, the memory behind the first argument, and the frame variables, then `run`, the watchpoint you want, a fixed budget of `continue`, and `breakpoint list` plus `watchpoint list -v` at the end.
-3. Run the debugger in batch mode with `settings set interpreter.stop-command-source-on-error false` so a command that fails after the process exits does not end the session. Save the complete output as the transcript with the command line and the debugger version in a header.
-4. Parse the transcript into stops. Each stop has a program counter, a function, a stop reason, the registers and memory the hook printed, and the frame variables. Attach hook output to the stop report that follows it.
-5. Grade each claim at each stop that can test it. A register claim compares the register with the frame variable. A field-offset claim decodes the memory words through the DWARF offsets and compares them with the frame variable fields. An edge claim reads the compared value at the function entry and checks that the next stop is the successor the lifted condition predicts. A call-edge claim counts entry stops after the process has exited.
-6. Write `confirmed` when the observation agrees, `refuted` when it disagrees, and `not-observed` when no stop could test the claim. Say why it was not observed: the breakpoint never hit, the watchpoint was never set, or the process did not exit.
-7. Repeat on an optimized build of the same source. Expect resolved breakpoints with hit count 0 where the compiler inlined the function, and keep those claims `not-observed` unless the claim was about the call edge itself, which the full run refutes.
-8. If the run cannot start, record the exact error. On macOS a sandboxed shell reports `attach failed ((os/kern) invalid address)`, and a hardened target without `com.apple.security.get-task-allow` refuses the task port. Neither is evidence about the program.
+1. 阅读反汇编清单。为断言中涉及的每个函数记录起止地址。对于带有分支边断言的函数中的每条条件分支，记录分支指令地址、跳转目标地址及顺序执行地址。
+2. 在运行任何程序前将调试器命令写入文件：每个函数一条 `breakpoint set -n`，每个分支后继一条 `breakpoint set -a ADDR -s MODULE`，一条读取参数寄存器、首参数所指内存及栈帧变量的停止钩子，随后依次写入 `run`、所需观察点、固定预算的 `continue`，以及末尾的 `breakpoint list` 与 `watchpoint list -v`。
+3. 以批处理模式运行调试器，并设置 `settings set interpreter.stop-command-source-on-error false`，确保进程退出后的命令失败不会中止整场会话。将完整输出保存为交互记录，并在头部写明命令行与调试器版本。
+4. 将交互记录解析为暂停（stops）列表。每次暂停包含程序计数器、函数名、暂停原因、钩子打印的寄存器与内存，以及栈帧变量。将钩子输出附着到紧随其后的暂停报告上。
+5. 在每个能够检验断言的暂停点为断言评级。寄存器断言将寄存器与栈帧变量比对；字段偏移断言按 DWARF 偏移量解码内存字并与栈帧变量字段比对；边断言在函数入口读取被比较值，并核对下一次暂停是否落在提升条件预测的后继地址；调用边断言则在进程退出后统计入口暂停次数。
+6. 观察结果一致时记为 `confirmed`，不一致时记为 `refuted`，没有任何暂停能检验时记为 `not-observed` 并说明原因：断点未命中、观察点未设置或进程未正常退出。
+7. 在同一源码的优化构建上重复上述流程。当编译器内联了函数时，预期会出现已解析但命中计数为 0 的断点；除非断言针对的正是调用边本身（完整运行即可证伪它），否则保留为 `not-observed`。
+8. 若无法启动运行，记录确切的错误信息。在 macOS 上，沙箱化 Shell 会报 `attach failed ((os/kern) invalid address)`，而缺少 `com.apple.security.get-task-allow` 的强化目标会拒绝任务端口。两者都不构成关于程序本身的证据。
 
-## Required report
+## 报告要求（Required report）
 
-- compiler, debugger version, operating system, and the build flags of every binary used
-- the transcript file names and the command that produced each one
-- the stops in order with program counter, function, reason, and the registers read
-- every claim with its verdict, the stop indexes that produced the verdict, and the observation text
-- breakpoint hit counts and watchpoint hit counts from the end of the run
-- the process exit status and its standard output
-- the claims that stayed `not-observed` and the reason for each
+- 编译器、调试器版本、操作系统，以及所用每个二进制文件的构建标志
+- 交互记录文件名，以及生成每份记录的完整命令
+- 按顺序列出的所有暂停，包含程序计数器、函数名、原因与读取的寄存器
+- 每条断言的最终判定、得出该判定的暂停序号，以及具体观察文本
+- 运行结束时的断点命中计数与观察点命中计数
+- 进程退出状态及其标准输出
+- 保持为 `not-observed` 的断言及其各自原因
 
-## Hard rejects
+## 硬性拒绝条件（Hard rejects）
 
-- Treating a resolved breakpoint as proof that the code runs.
-- Treating a hit count of zero as proof that a function is dead code.
-- Reading a struct through a pointer without the field offsets from DWARF or from the ABI rules.
-- Comparing an argument register at a stop that is not the function entry, where the register may hold a leftover value.
-- Grading an edge claim from the branch instruction alone instead of from the stop at the successor.
-- Setting a watchpoint on a local that lives in a register in an optimized build and reporting the silence as proof.
-- Running the debugger against a binary you did not build, or attaching to a process you do not own.
-- Deleting the transcript after grading. The transcript is the evidence; the verdicts are derived from it.
-- Reporting a run on one input as a statement about every input.
+- 将“断点已解析”当作代码实际运行过的证明。
+- 将命中计数为零当作函数属于死代码的证明。
+- 在没有 DWARF 或 ABI 规则提供字段偏移量的情况下，通过指针直接解读结构体内存。
+- 在非函数入口的暂停点比较参数寄存器，此时寄存器可能残留旧值。
+- 仅根据分支指令本身给边断言评级，而不核对后继地址处的暂停。
+- 在优化构建中把观察点设在驻留于寄存器的局部变量上，并把未触发当作证明。
+- 对不是你编译的二进制文件运行调试器，或附加到不属于你的进程。
+- 在评级后删除交互记录。交互记录才是原始证据，判定只是从中推导的结果。
+- 把单一输入下的一次运行当作对所有输入普遍成立的结论。
 
-## Produce
+## 产出结构（Produce）
 
-Return these sections:
+按以下分节输出：
 
-1. Build: compiler, flags, debugger, and the listing and DWARF files used.
-2. Plan: the command file as written, with the address of every breakpoint and where it came from.
-3. Stops: the timeline, one row per stop.
-4. Verdicts: one row per claim with confirmed, refuted, and not-observed counts and the final verdict.
-5. Not observed: each claim no stop tested, with the reason.
-6. Environment facts: signing flags of the binary, hardware watchpoint count, and any launch error.
+1. 构建（Build）：编译器、编译标志、调试器，以及所使用的反汇编清单与 DWARF 文件。
+2. 计划（Plan）：写出的完整命令文件，标明每个断点的地址及出处。
+3. 暂停时间线（Stops）：按时间顺序排列，每次暂停一行。
+4. 判定（Verdicts）：每条断言一行，包含已确认、已证伪、未观察到次数及最终判定。
+5. 未观察到项（Not observed）：未被任何暂停检验的断言及其各自原因。
+6. 环境事实（Environment facts）：二进制文件的签名标志、硬件观察点数量及任何启动错误。
 
-End with the first refuted claim. If there is none, state the number of stops and the number of claims confirmed by them.
+最后指出第一条被证伪的断言。如果没有被证伪的断言，则说明暂停总数以及由它们确认的断言数量。
