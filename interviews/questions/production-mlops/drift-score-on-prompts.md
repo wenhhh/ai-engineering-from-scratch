@@ -1,6 +1,6 @@
 ---
 id: drift-score-on-prompts
-title: Detect that the questions changed when the evals did not
+title: 在评估分数不变时检测用户提问分布漂移
 card: production-mlops
 kind: concept
 level: 2
@@ -16,49 +16,49 @@ related: [production-mlops/five-minute-detection, production-mlops/evals-or-ab-t
 updated: 2026-11-03
 ---
 
-Your eval scores have been flat all year. A product owner tells you that what users ask has changed a lot since spring. How do you detect that change from telemetry, and what do you do with the result?
+你的评估分数一整年都很平稳，但产品负责人告诉你，从春天以来用户提问的内容已经发生了很大变化。如何通过遥测数据检测到这种变化？拿到结果后又该如何处置？
 
 ## Short answer
 
-Embed the prompts, pool them per week, and compare the week with a trailing baseline using a population stability index or a KL divergence. A rising score means the input distribution moved, even when the scores on your fixed eval set did not. Alert above a threshold, then sample and label prompts from the new distribution, refresh the eval set, and recheck routing and prompts against it.
+对提示词计算嵌入向量并按周汇总，再利用群体稳定性指标（PSI）或 KL 散度与滚动基线进行对比。指标上升意味着输入分布发生了偏移，即便固定评估集上的分数毫无变化。超过阈值时触发告警，随后从新分布中抽样并标注提示词、更新评估集，并针对新数据集重新校验路由逻辑和提示词。
 
 ## Full answer
 
-### Why the evals cannot see it
+### 为什么现有评估看不出变化
 
-An eval runs the model on a fixed, labeled set. It measures the model on last spring's questions. When the questions change, the eval set does not, so the score stays flat while the product quietly serves a different population.
+评估是在固定、已标注的数据集上运行模型，衡量的仍是去年春天那些问题上的表现。当真实提问变化时，评估集本身不会跟着变，因此分数保持平稳，但产品实际上已经在服务另一群截然不同的请求分布。
 
-### The detector
+### 检测器原理
 
-The capstone runs a weekly job. It pools the prompt embeddings of the week and computes the PSI against the trailing 4-week baseline. The key terms table gives the usual reading: a PSI above 0.2 signals a meaningful shift. The sample output shows a quiet week at 0.08, below that threshold. The same job can use a KL divergence on the same embeddings. Track the eval score trend next to it, so that both views sit on one page.
+该综合项目每周运行一次任务，汇总本周的提示词嵌入，并与过去 4 周的滚动基线计算 PSI。关键术语表给出了常见判读标准：PSI 超过 0.2 表示发生了有意义的分布偏移，而示例输出中平稳的一周仅为 0.08，低于该阈值。同一任务也可以基于这些嵌入计算 KL 散度。将评估分数趋势与漂移指标并排展示，便于在同一页面对照观察。
 
-### Per application, not only global
+### 按应用粒度计算，而非只看全局
 
-A global score averages the drift away. The capstone's exercise computes the PSI per application id, which shows which surface moved. A support bot and a code assistant rarely drift together.
+全局汇总会把局部漂移平均掩盖。该综合项目的练习要求按应用 ID 分别计算 PSI，从而精确指出是哪个业务入口发生了迁移。客服机器人和代码助手很少同时发生同向漂移。
 
-### What to do with a real shift
+### 确认真实偏移后的处置步骤
 
-1. Sample prompts from the new distribution, label them, and refresh the eval set.
-2. Rerun the evals on the refreshed set. A flat score on the old set says nothing about the new one.
-3. Recheck anything trained or tuned on the old distribution: a routing classifier, the prompt templates, the cache thresholds.
+1. 从新分布中抽样提示词并进行标注，更新评估集。
+2. 在更新后的评估集上重跑评估。旧数据集上的平稳分数说明不了新分布下的表现。
+3. 复核所有基于旧分布训练或调优的组件：包括路由分类器、提示词模板以及缓存阈值。
 
-### Where it lives
+### 该机制在架构中的位置
 
-In the observability plane: spans land in the span store, the weekly job reads them, writes a metric, and the alert chain picks it up.
+它位于可观测性平面：跨度落入跨度存储后，每周任务读取这些记录、写出指标，并由告警链路接管触发。
 
 ## Follow-ups
 
-- **Level 2:** What is the difference between a PSI on prompts and a falling eval score? Expected: the PSI measures the inputs, the eval measures the model on fixed inputs, and the first can move while the second stays flat.
-- **Level 2:** Why run the detector per application id? Expected: a global score averages the drift away, and the per-application view shows which surface moved.
-- **Level 3:** What goes wrong with a one-week baseline? Expected: weekly seasonality looks like drift, and the baseline moves along with the inputs it should measure.
-- **Level 3:** The PSI crossed the threshold after a marketing campaign. Is that a problem? Expected: it is a real shift in the inputs. The question is whether quality held on them, so sample, label and evaluate.
+- **Level 2:** 提示词 PSI 与评估分数下降有什么区别？ Expected: PSI 衡量的是输入变化，而评估衡量的是模型在固定输入上的表现，前者完全可能在后者保持平稳时发生偏移。
+- **Level 2:** 为什么要按应用 ID 分别运行漂移检测？ Expected: 全局分数会把不同入口的漂移相互抵消，按应用拆分才能看出究竟哪个界面发生了变化。
+- **Level 3:** 只用一周作为基线会有什么问题？ Expected: 周期性的周内波动会被误判为漂移，而且基线本身会跟着待测输入一起漂移。
+- **Level 3:** 一次营销活动后 PSI 跨过了阈值，这算是故障吗？ Expected: 这是输入分布的真实偏移。关键在于模型在这些新输入上的质量是否保持稳定，因此需要抽样、标注并重新评估。
 
 ## Wrong answers
 
-- "Flat eval scores mean no drift." The eval set is fixed, so it cannot see the inputs change.
-- "Compare the raw prompt strings." Wording varies on every request. Embeddings capture the topic distribution.
-- "Alert on any score above zero." Small values are noise. The capstone's threshold is 0.2.
+- "评估分数平稳就说明没有漂移。" 评估集是固定的，根本看不见线上输入已经改变。
+- "直接比对原始提示词字符串。" 每次请求的措辞千差万别，嵌入向量才能捕获主题分布的变化。
+- "只要分数大于零就告警。" 小幅波动属于正常噪声。该综合项目设定的阈值是 0.2。
 
 ## Taught in
 
-The [observability dashboard capstone](../../../phases/19-capstone-projects/11-llm-observability-dashboard/) runs the weekly PSI job on prompt embeddings and sets the alert chain.
+[可观测性仪表盘综合项目](../../../phases/19-capstone-projects/11-llm-observability-dashboard/)构建了基于提示词嵌入的每周 PSI 检测任务与相应告警链路。

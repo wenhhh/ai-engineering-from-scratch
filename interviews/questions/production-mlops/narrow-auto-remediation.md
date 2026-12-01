@@ -1,6 +1,6 @@
 ---
 id: narrow-auto-remediation
-title: Which fixes an operations agent may run alone
+title: 运维智能体可以自主执行哪些修复操作
 card: production-mlops
 kind: tradeoff
 level: 3
@@ -16,51 +16,51 @@ related: [production-mlops/two-models-disagree, production-mlops/prediction-with
 updated: 2026-11-03
 ---
 
-A vendor demo shows an operations agent that repairs incidents on its own. Your director asks which actions you would let such an agent take on the model service without a person in the loop. Draw the line and defend it.
+一场厂商演示展示了能自主修复故障的运维智能体。你的总监问：在没有人工介入确认的前提下，你愿意允许这样的智能体对模型服务执行哪些操作？请划定边界并给出依据。
 
 ## Short answer
 
-Allow a narrow set that was approved in advance: restart a pod, revert one named deployment, scale a pool inside approved bounds, and flip an approved feature flag. Keep everything that changes the shape of the system behind a person: topology, resource limits, new code, access rights and databases. The agent proposes, a person approves the judgment calls, and the safe set grows only as the agent builds a record.
+仅放行一组预先批准的狭窄操作：重启 Pod、回滚单个指定部署、在核定边界内扩缩容资源池，以及切换已批准的功能开关。凡是会改变系统形态的操作一律留给人工审批：包括调整拓扑、修改资源配额、部署新代码、变更访问权限和改动数据库。智能体负责提出方案，人工拍板需要判断的决策，安全操作白名单只能随着智能体的历史准确记录逐步扩大。
 
 ## Full answer
 
-### The two sets
+### 两类操作清单
 
-| Safe, automated | Not safe, human only |
+| 安全，可自动执行 | 不安全，必须人工审批 |
 |---|---|
-| restart a pod | change the service topology |
-| revert one specific deployment | modify resource limits |
-| scale a pool within pre-approved bounds | deploy new code |
-| enable a pre-approved feature flag | change access rights |
-| | alter a database |
+| 重启单个 Pod | 变更服务拓扑结构 |
+| 回滚某个特定部署 | 修改资源配额限制 |
+| 在预批准上下限内扩缩容实例池 | 部署新代码 |
+| 开启预批准的功能开关 | 变更访问权限 |
+| | 更改数据库 |
 
-### What makes an action safe
+### 什么让一项操作足够安全
 
-It is reversible, its blast radius is bounded in advance, and it matches a step in a runbook that a person wrote. The lesson's example incident is a KV cache spike that pushed a serving engine out of memory. A pod restart clears it, and a restart is on the safe list. Raising the memory limit might also clear it, and that change alters how every pod runs from then on, so it stays with a person.
+该操作必须可逆、爆炸半径事先有明确上限，并且对应人工编写的运行手册中的某个步骤。本课的事故示例是一次 KV 缓存尖峰把推理引擎推向内存溢出。重启 Pod 即可恢复，而重启在安全清单内。调高内存上限或许也能缓解，但这项改动会永久改变此后每个 Pod 的运行方式，因此必须由人工把关。
 
-### How an action earns automation
+### 一项操作如何赢得自动化资格
 
-1. Write the runbook in structured form: symptom, hypothesis, verify, act.
-2. Give the action a success criterion and a verify step that runs after it.
-3. Record every proposal and every human decision.
-4. Promote the action from proposed to automatic after a run of incidents where the proposal matched what the person chose.
+1. 以结构化格式编写运行手册：症状、假设、验证、处置。
+2. 为该操作定义成功判据以及执行后的验证步骤。
+3. 记录每一次智能体提议以及每一次人工裁决。
+4. 当连续多起事故中智能体的提议与人工最终选择一致后，再将该操作从“仅提议”晋升为“自动执行”。
 
-### The approval gate stays
+### 审批关口始终保留
 
-The architecture is a supervisor over log, metric and runbook agents, a hypothesis with evidence, a human approval, and then an action from the narrow set. Even when two independent models agree on the cause, the approval stays for anything outside the safe set. The lesson is direct about vendors who sell a system that needs no supervision: they are overselling.
+整体架构是由监督智能体协调日志、指标和运行手册智能体，形成附带证据的假设，经人工批准后再从狭窄白名单中执行操作。即便两个独立模型对根因达成一致，白名单之外的任何操作依然必须经过审批。本课对那些宣称无需人工监督的厂商态度非常明确：他们在夸大其词。
 
 ## Follow-ups
 
-- **Level 3:** Why is a scale-up inside bounds safe while a resource limit change is not? Expected: the bounds were approved in advance and the action reverses cleanly. A limit change alters how every pod runs and can trigger the next incident.
-- **Level 3:** What has to be true before the agent may run an action unsupervised? Expected: a structured runbook, a verify step with a success criterion, an audit record, and a record of proposals that matched the human decision.
-- **Level 4:** The agent restarted the busiest pod during a load spike because a probe failed. Was that inside the rules? Expected: the action was allowed and the trigger was wrong. A restart under load drops the running requests, so the rule needs a condition on load and on the probe type, not only on the action.
+- **Level 3:** 为什么在边界内扩容是安全的，而修改资源配额上限不是？ Expected: 扩容上下限事先已经核准且能干净地回退；修改资源限制会改变每个 Pod 的运行方式，甚至可能诱发下一次故障。
+- **Level 3:** 在允许智能体无人值守执行某项操作之前，必须满足哪些条件？ Expected: 具备结构化运行手册、带成功判据的验证步骤、完整审计记录，以及历史提议与人工决策高度吻合的记录。
+- **Level 4:** 智能体在负载尖峰期间因探针失败重启了最繁忙的 Pod。这符合规则吗？ Expected: 动作本身在白名单内，但触发条件不对。高负载下直接重启会丢弃正在处理的请求，因此规则不仅要约束动作，还必须对当前负载和探针类型设限。
 
 ## Wrong answers
 
-- "If the agent is accurate enough, let it do everything." Accuracy on past incidents does not bound the damage of one wrong broad action.
-- "No automation until the agent is perfect." A restart and a revert are safe today, and they remove the first part of most investigations.
-- "An approval step makes the agent useless at night." The agent still does the investigation. The person approves one proposed action instead of starting from the dashboards.
+- "只要智能体准确率够高，就让它接管一切。" 过去事故上的准确率无法约束一次错误广域操作造成的破坏半径。
+- "在智能体做到完美之前不要启用任何自动化。" 重启和回滚在今天就足够安全，它们能省去大多数排查起步阶段的重复工作。
+- "加了审批步骤会让智能体在半夜派不上用场。" 智能体依然完成了所有调查取证工作。值班人员只需批准一个现成的方案，而不必从头翻看仪表盘。
 
 ## Taught in
 
-The [SRE for AI lesson](../../../phases/17-infrastructure-and-production/23-sre-for-ai/) draws the line between narrow and broad remediation and keeps the human approval gate.
+[AI SRE 课程](../../../phases/17-infrastructure-and-production/23-sre-for-ai/)划定了狭窄自动修复与广域变更的界线，并明确保留了人工审批关口。

@@ -1,6 +1,6 @@
 ---
 id: dev-platform-or-telemetry-tool
-title: Pick an observability stack without locking in
+title: 如何选型不造成厂商锁定的可观测性技术栈
 card: production-mlops
 kind: tradeoff
 level: 3
@@ -16,58 +16,58 @@ related: [production-mlops/keep-every-error-trace, production-mlops/five-minute-
 updated: 2026-11-03
 ---
 
-Your team must choose an observability stack for a new model service. Half the team wants an all-in-one platform with evals, prompt versions and session replays. The other half wants a thin gateway that records every call and nothing more. How do you decide, and which pattern lets you avoid the choice?
+你的团队必须为一个新的模型服务选择可观测性技术栈。一半成员想要集成了评估、提示词版本管理和会话回放的一体化平台，另一半成员只想要一个记录每次调用、别无多余功能的轻量网关。你如何做决策？哪种架构模式能让你避免被单一选择绑定？
 
 ## Short answer
 
-Decide on four axes: the framework you run on, the license you can accept, the budget, and whether you must self-host. A bundled development platform fits a team that iterates on prompts and needs evals tied to traces. A gateway or telemetry tool fits a team that needs portable instrumentation that does not depend on a framework. The pattern that avoids the choice is to emit OpenTelemetry spans with the GenAI conventions from every call and ship them to more than one place: a gateway for day-to-day, an eval platform for regressions, and an archive for long-term analysis.
+从四个维度做决策：你所使用的技术栈、可接受的许可证、预算，以及是否必须自托管。集成开发平台适合频繁迭代提示词且需要将评估与追踪关联的团队；网关或遥测工具适合需要跨框架可移植埋点的团队。避免被锁定的模式是：在每次调用中发射符合 GenAI 语义约定的 OpenTelemetry 跨度，并将其分发到多个去处，即用网关看日常、用评估平台做回归检测、用归档存储做长期分析。
 
 ## Full answer
 
-### Two categories of tool
+### 两类工具
 
-Development platforms bundle observability with evals, prompt management, dataset versioning and session replay. You run experiments, compare prompts and regression-test a new prompt against old winners. Gateway and telemetry tools record the prompt, the response, the tokens, the latency, the model and the cost, and they stop there.
+开发平台将可观测性与评估、提示词管理、数据集版本控制和会话回放打包在一起。你可以运行实验、对比提示词，并用新提示词对历史最优结果做回归测试。网关与遥测工具则只负责记录提示词、响应、词元数、延迟、模型和成本，止步于此。
 
-### The four axes
+### 四个决策维度
 
-| Axis | Question |
+| 维度 | 核心问题 |
 |---|---|
-| stack | one framework, a raw SDK, or several vendors |
-| license | open source only, a source-available license, or commercial |
-| budget | a free tier, a team plan, or an enterprise contract |
-| self-host | required, welcome, or never |
+| 技术栈 | 单一框架、原生 SDK，还是多个提供商 |
+| 许可证 | 仅限开源、源码可用协议，还是商业许可 |
+| 预算 | 免费额度、团队套餐，还是企业合同 |
+| 自托管 | 必须、加分项，还是不需要 |
 
-### The trap
+### 常见陷阱
 
-Instrumenting inside the agent framework ties the traces to that framework. Instrumenting at the HTTP or SDK layer is portable, so a change of framework or a second framework does not lose the history.
+把埋点写在智能体框架内部会把追踪死死绑在那个框架上。把埋点放在 HTTP 或 SDK 层则具备可移植性，日后更换框架或引入第二个框架时不会丢失历史链路数据。
 
-### The glue pattern
+### 粘合模式
 
-1. Emit OpenTelemetry spans with the GenAI conventions from every model call.
-2. Route them to a gateway or telemetry tool for the daily view.
-3. Ship a copy to an eval platform for regressions.
-4. Archive them in a data lake for long-term analysis.
+1. 在每次模型调用时发射遵循 GenAI 约定的 OpenTelemetry 跨度。
+2. 将其路由到网关或遥测工具，用于日常观测视图。
+3. 复制一份发送给评估平台，用于捕获回归问题。
+4. 归档到数据湖中，用于长期分析。
 
-Every tool that reads the conventions can read the same spans, so the stack is a routing decision, not a rewrite.
+所有支持该语义约定的工具都能读取同一批跨度，因此技术栈选型就变成了一次路由配置，而不是重写代码。
 
-### What to insist on in either case
+### 无论选哪种方案都要坚持的原则
 
-- Prompt versions tied to traces. When production regresses, you must be able to bisect to the prompt change that caused it.
-- An eval strategy. Tracing without evaluation is expensive logging.
-- A sampling policy at scale, because full retention at volume is more expensive than the calls it records.
+- 将提示词版本与追踪关联。线上出现退化时，必须能二分定位到引发问题的提示词变更。
+- 制定评估策略。没有评估的追踪只是昂贵的日志。
+- 在规模扩大后配置采样策略，因为大流量下全量保留追踪的成本会超过被记录的调用本身。
 
 ## Follow-ups
 
-- **Level 3:** Why instrument at the SDK layer rather than inside the framework? Expected: framework hooks tie you to the framework. The SDK layer keeps working when you change frameworks or add a second one.
-- **Level 3:** What breaks when prompt versions are not tied to traces? Expected: when production regresses you cannot bisect to the prompt change that caused it.
-- **Level 4:** You ship the same spans to two backends. What do you check so that they agree? Expected: the same conventions version, the same sampling rules on both exporters, and one source of truth for cost attribution, so that two dashboards do not show two bills.
+- **Level 3:** 为什么要在 SDK 层埋点，而不是在框架内部埋点？ Expected: 框架钩子会把你绑定到该框架上，而 SDK 层在切换框架或新增第二个框架时依然有效。
+- **Level 3:** 如果提示词版本没有与追踪关联，会出什么问题？ Expected: 线上质量退化时，你无法定位究竟是哪一次提示词改动导致的。
+- **Level 4:** 你将同一批跨度同时发往两个后端，需要核对什么才能确保两边数据一致？ Expected: 确保两边使用相同的语义约定版本、两路导出器采用相同的采样规则，并保持统一的成本归因口径，避免两个仪表盘算出两套账单。
 
 ## Wrong answers
 
-- "Pick the tool with the most features." Features you do not use cost money and couple you. Pick on stack, license, budget and hosting.
-- "Tracing is enough, evals can come later." Traces without evals are logs with a price. A regression hides in them until a user reports it.
-- "The gateway records every call, so skip the platform." A proxy sees calls, not agent steps or sessions. It misses the multi-step traces that an agent regression needs.
+- "选功能最多的工具。" 你用不上的功能不仅要花钱，还会带来耦合。应根据技术栈、许可证、预算和托管需求做选择。
+- "先做追踪就够了，评估以后再补。" 没有评估的追踪只是价格高昂的日志。退化会一直藏在其中，直到用户上门投诉。
+- "网关已经记录了每次调用，所以不用上平台了。" 代理只能看见单次调用，看不见智能体的多步流程或会话，因而会漏掉智能体回归分析所需的多步追踪。
 
 ## Taught in
 
-The [observability stack lesson](../../../phases/17-infrastructure-and-production/13-llm-observability/) gives the two categories, the four axes and the glue pattern, and the [agent observability lesson](../../../phases/14-agent-engineering/24-agent-observability-platforms/) warns against tracing without evals.
+[可观测性技术栈选型课程](../../../phases/17-infrastructure-and-production/13-llm-observability/)梳理了工具的两大分类、四个选型维度与粘合模式，而[智能体可观测性课程](../../../phases/14-agent-engineering/24-agent-observability-platforms/)警示了只追踪不评估的风险。

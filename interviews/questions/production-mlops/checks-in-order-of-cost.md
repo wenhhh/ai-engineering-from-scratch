@@ -1,6 +1,6 @@
 ---
 id: checks-in-order-of-cost
-title: Order the checks before a paid model call
+title: 按开销顺序排列付费模型调用前的校验
 card: production-mlops
 kind: design
 level: 2
@@ -16,64 +16,64 @@ related: [production-mlops/stream-fails-after-200]
 updated: 2026-11-03
 ---
 
-You are about to share a public link to a model demo. Every request that reaches the model costs money. Design the sequence of checks a request passes before the model runs, and give the HTTP status for each refusal.
+你准备向公众分享一个模型演示应用的链接。每次到达模型的请求都会产生费用。请设计请求在到达模型之前经过的校验顺序，并给出每次拒绝响应对应的 HTTP 状态码。
 
 ## Short answer
 
-Run the cheap checks first and the paid step last. Refuse an oversized body from its `Content-Length` header before you read it, check the access token, take one token from the client's rate bucket, parse and validate the JSON, charge the daily usage cap, and only then call the model. Each refusal returns a JSON error with a stable code, a message and a hint, and the statuses in that order are 413, 401, 429, 422 and 503.
+把廉价校验放在最前面，把付费步骤放在最后。在读取请求体之前先依据 `Content-Length` 请求头拒绝过大请求，接着校验访问令牌、从客户端的速率令牌桶扣除一枚令牌、解析并验证 JSON、扣减每日用量上限，最后才调用模型。每次拒绝都返回包含稳定错误码、事实描述与操作提示的 JSON 错误，上述步骤按顺序对应的状态码分别为 413、401、429、422 和 503。
 
 ## Full answer
 
-### Why the order matters
+### 为什么顺序很重要
 
-A bad request stops at the first check that it fails, and that check should cost the server almost nothing. The model call is the only step that costs money, so it comes last. The browser can repeat some checks with `maxlength` and `required`, but those help honest users only. Any client can send a request without the page, so the server repeats every check.
+无效请求会在第一道未通过的校验处停下，而这道校验几乎不该消耗服务器资源。模型调用是唯一直接花钱的步骤，因此放在最后。浏览器端虽然可以通过 `maxlength` 和 `required` 重复一部分校验，但那只对诚实用户有效。任何客户端都可以绕过页面直接发请求，所以服务端必须完整重做每一项检查。
 
-### The sequence
+### 校验顺序
 
-| Step | Refusal | Status |
+| 步骤 | 拒绝情形 | 状态码 |
 |---|---|---|
-| route exists | unknown endpoint | 404 |
-| `Content-Length` present and numeric | missing, or not a number | 411, 400 |
-| body size under the limit | over 4,096 bytes, refused before the read | 413 |
-| body arrives in time | client stops sending | 408 |
-| access token, when configured | missing or wrong | 401 |
-| token bucket per client | bucket empty, with `Retry-After` | 429 |
-| content type and JSON object | wrong type, or not an object | 415, 400 |
-| fields | missing, empty, too long, control characters | 422 |
-| daily usage cap | the day's budget is spent, with `Retry-After` | 503 |
-| model call | | 200 |
+| 路由存在 | 未知端点 | 404 |
+| `Content-Length` 存在且为数字 | 缺失或非数字 | 411、400 |
+| 请求体大小在限制内 | 超过 4,096 字节，读取前即拒绝 | 413 |
+| 请求体按时送达 | 客户端中断发送 | 408 |
+| 启用时校验访问令牌 | 缺失或错误 | 401 |
+| 按客户端限流的令牌桶 | 桶已空，附带 `Retry-After` | 429 |
+| 内容类型与 JSON 对象 | 类型错误或非 JSON 对象 | 415、400 |
+| 字段校验 | 缺失、为空、超长或含控制字符 | 422 |
+| 每日用量上限 | 当日预算耗尽，附带 `Retry-After` | 503 |
+| 模型调用 | | 200 |
 
-The cap is charged after validation, so that only valid requests count against the day.
+用量上限在字段校验之后才扣减，以确保只有合法请求计入当日额度。
 
-### The error shape
+### 错误响应结构
 
-Every refusal has the same JSON body: a `code` that client code and tests compare, a `message` that states the fact with its numbers, a `hint` with one action, and a `request_id` that joins a user report to one log record.
+每次拒绝都采用同一套 JSON 结构：供客户端代码与测试比对的 `code`、用具体数字说明事实的 `message`、给出单条下一步建议的 `hint`，以及用于将用户反馈关联到单条日志记录的 `request_id`。
 
-### Two limits, not one
+### 两道上限，而非一道
 
-The token bucket bounds each client: a capacity for the burst and a refill rate for the long run. It does not bound the total. A hundred clients that each stay under the limit can still spend the whole budget, so the usage cap counts all model calls in a day and refuses after a fixed number.
+令牌桶用于约束单个客户端：用容量限制突发请求，用填充速率限制长期流量。但它无法限制全局总量。一百个各自未超限的客户端合起来仍可能耗尽全部预算，因此每日用量上限会统计全天的所有模型调用，达到固定次数后即拒绝服务。
 
-### Behind a proxy
+### 反向代理之后
 
-The bucket key is the client address. Behind a reverse proxy every request arrives from the proxy, so all clients share one bucket. Read the client address from the header that your own proxy sets, and trust that header from the proxy only.
+令牌桶的键是客户端地址。在反向代理后面，所有请求都来自代理地址，导致全体客户端共享同一个桶。应当从你自己的代理设置的请求头中读取真实客户端地址，并且仅信任来自该代理的这一请求头。
 
-### Log every request
+### 记录每一次请求
 
-One record per request, in the `finally` block, including the refused ones: the route, the status, the error code, the latency and the input length. The client address becomes a keyed hash. The text is never stored, and the page says so.
+在 `finally` 块中为每个请求记录一条日志（包括被拒绝的请求）：包含路由、状态码、错误码、延迟以及输入长度。客户端地址应做加盐哈希处理。系统从不存储输入文本，页面上也会明确说明这一点。
 
 ## Follow-ups
 
-- **Level 2:** Why does the usage cap come after the field checks? Expected: so that only valid requests count against the day's total.
-- **Level 2:** Why refuse on the header before reading the body? Expected: it stops a large upload before the server spends memory and time on it.
-- **Level 3:** Behind a reverse proxy one heavy user gets everyone rate limited. Why? Expected: every request arrives from the proxy address, so all clients share one bucket. Read the client address from the proxy's header, and trust it from the proxy only.
-- **Level 3:** What does the server do with a refused body before it answers 413? Expected: it reads and discards up to 64 KiB, because a close with unread data can trigger a TCP reset and the client loses the reply.
+- **Level 2:** 为什么每日用量上限放在字段校验之后？ Expected: 为了确保只有合法请求计入当日的总调用额度。
+- **Level 2:** 为什么要在读取请求体之前先根据请求头拒绝超大请求？ Expected: 可以在服务器消耗内存和时间之前拦截掉大体积上传。
+- **Level 3:** 在反向代理后面，一个高频用户把所有人都限流了，为什么？ Expected: 所有请求都带着代理服务器的地址到达，使全部客户端共用了同一个令牌桶。应从代理写入的请求头读取客户端地址，且只信任该代理发来的请求头。
+- **Level 3:** 服务器在返回 413 之前对被拒绝的请求体做了什么处理？ Expected: 读取并丢弃最多 64 KiB 数据，因为若带着未读完的数据直接关闭连接，可能触发 TCP 复位导致客户端收不到响应。
 
 ## Wrong answers
 
-- "Validate the text first, then check the size." Reading the body before the size check spends the cost that the check exists to avoid.
-- "A rate limit is enough, skip the cap." A per-client limit bounds each client. A hundred clients under the limit still spend the whole budget.
-- "Return 500 with the stack trace, developers can read it." A stranger cannot act on a stack trace. An error needs a code, a fact and one next action.
+- "先校验文本内容，再检查大小。" 在检查大小前就读取请求体，会付出该检查本应避免的开销。
+- "有速率限制就够了，不需要每日总量上限。" 单客户端限流只约束个体。一百个不超限的客户端同样能花光全部预算。
+- "直接返回 500 和堆栈信息，方便开发者排查。" 外部访客无法根据堆栈信息采取行动。错误响应需要稳定错误码、事实说明和一条明确的下一步提示。
 
 ## Taught in
 
-The [model demo interfaces lesson](../../../phases/17-infrastructure-and-production/29-model-demo-interfaces/) orders the checks by cost and defines the error shape, the token bucket and the usage cap.
+[模型演示接口课程](../../../phases/17-infrastructure-and-production/29-model-demo-interfaces/)按开销排列了校验顺序，并定义了错误结构、令牌桶与用量上限。
