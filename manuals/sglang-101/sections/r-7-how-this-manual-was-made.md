@@ -1,89 +1,89 @@
-# How this manual was made
+# 本手册是如何编写的
 
-> This page records the version, the sources, the machines, and the capture kits behind every fact and number in the manual.
+> 本页记录了手册中每一项事实与数字背后的版本、来源、测试机器和采集套件。
 
-## The version
+## 版本锚定 {#s-ref-how-this-manual-was-made-the-version}
 
-The manual pins SGLang 0.5.22, tagged on 2026-10-13 at commit `baa9befa381511cd4d56f83980951e5a45fffc6d`. The facts were verified on 2026-10-16. SGLang releases about every three weeks, and several defaults changed between 0.5.20 and 0.5.22. A recipe written for an older version can be wrong at this one, and the sections say where.
+本手册锚定 SGLang 0.5.22，打标于 2026-10-13，提交哈希为 `baa9befa381511cd4d56f83980951e5a45fffc6d`，各项事实核实于 2026-10-16。SGLang 大约每三周发布一个版本，仅 0.5.20 到 0.5.22 之间就有多项默认值发生变化。针对旧版本编写的配置指南在当前版本中可能失效，各节会在相应位置指明差异。
 
-## The sources, ranked
+## 按权威性排序的来源 {#s-ref-how-this-manual-was-made-the-sources-ranked}
 
-Facts come from seven sources, ranked by authority. When two of them disagree, the higher one wins and the text says so.
+所有事实均来自七类来源，按权威性排序。当两类来源冲突时，以权威性更高者为准，并在正文中予以说明。
 
-| Rank | Source | What the manual takes from it | Cited as |
+| 优先级 | 来源 | 手册从中采信的内容 | 引用标记 |
 |---|---|---|---|
-| 1 | the SGLang source at the tag, `baa9befa` | every default and every mechanism | the file list in the Sources line of each section |
-| 2 | the captured runs [on the Mac](manuals/sglang-101/capture/out) and [on the GPUs](manuals/sglang-101/capture/gpu) | every listing and every number marked as measured | the capture file name |
-| 3 | SGLang issues and pull requests | incidents and the design history of each feature | `issue` and its number |
-| 4 | papers | the original design of RadixAttention and the methods SGLang implements | `paper` and a title |
-| 5 | the SGLang documentation at the tag | documented behaviour, checked against the code | `docs` and a heading |
-| 6 | independent field reports | GPU setups that we could not run, such as many GPUs in one server | `field`, the author, and the month |
-| 7 | SGLang team and vendor reports | claims, always labeled as the claim of the author | `team` or the vendor, and the month |
+| 1 | 锚定标签 `baa9befa` 的 SGLang 源码 | 每一项默认值与底层机制 | 各节末尾 Sources 行列出的文件列表 |
+| 2 | 在 [Mac 上](manuals/sglang-101/capture/out)和 [GPU 上](manuals/sglang-101/capture/gpu)采集的实测运行记录 | 每一段日志清单与标明实测的数值 | 采集文件名 |
+| 3 | SGLang issue 与 pull request | 生产故障及各特性的演进历史 | `issue` 及其编号 |
+| 4 | 学术论文 | RadixAttention 的原始设计与 SGLang 实现的方法 | `paper` 与论文标题 |
+| 5 | 锚定标签对应的 SGLang 文档 | 文档记载的行为（已逐项对照源码核验） | `docs` 与小节标题 |
+| 6 | 独立的一线工程报告 | 本手册无法复现的 GPU 规模与环境（如单机多卡） | `field`、作者及月份 |
+| 7 | SGLang 团队与硬件厂商报告 | 各方宣称的结果，始终标注为作者声明 | `team` 或厂商名称及月份 |
 
-The documentation ranks below the code on purpose. At 0.5.22 the documentation still lists two attention backends that the code removed. It also gives other HiCache prefetch timeouts than the code uses. When we say the default, we mean the value the code sets.
+文档优先级有意排在源码之后。在 0.5.22 中，官方文档仍列出了两个已被源码移除的注意力后端，且给出的 HiCache 预取超时时间也与源码不符。正文中提到“默认值”时，均指源码中设定的值。
 
-## Four kinds of evidence
+## 四类证据 {#s-ref-how-this-manual-was-made-four-kinds-of-evidence}
 
-Every number in this manual carries one of four labels in the text.
+手册中的每个数字在正文中都带有以下四类标注之一。
 
-**We measured:** the number comes from our runs [on the Mac](manuals/sglang-101/capture/out) or [on the GPUs](manuals/sglang-101/capture/gpu), recorded on the machines in the tables below. You can run the kit and get the same facts.
+**我们实测：**数值来自我们在 [Mac 上](manuals/sglang-101/capture/out)或 [GPU 上](manuals/sglang-101/capture/gpu)的实际运行记录，测试机器见下表。你可以自行运行采集套件并复现相同事实。
 
-**The code:** the default or the mechanism comes from the SGLang source at the tag. The Sources line names the files.
+**源码表明：**默认值或实现机制直接来自锚定标签处的 SGLang 源码，Sources 行列出了对应文件。
 
-**A field report:** an engineer or a company outside the SGLang team ran SGLang and published the result. The text names them, the month, the version when they stated it, and what they tuned.
+**一线工程报告：**SGLang 团队之外的工程师或公司运行 SGLang 并公开发布的结果。正文会写明报告方、月份、其声明的版本号以及所做的调优。
 
-**The team reports** or **the vendor reports:** the SGLang team, RadixArk, or a hardware vendor published the number. We repeat it as their claim and set it against independent results where they exist.
+**团队报告**或**厂商报告：**SGLang 团队、RadixArk 或硬件厂商发布的数字。我们将其作为对方声明引用，并在存在独立测试时予以对照。
 
-DeepEP and prefill-decode disaggregation across many GPUs need hardware that we did not have. For those sections, the code and the field reports carry the argument, and the label says so.
+跨多张 GPU 运行 DeepEP 与 prefill-decode 分离部署需要我们当时不具备的硬件条件。因此在这两节中，论证主要由源码与一线工程报告支撑，正文中均已明确标注。
 
-## The capture kit
+## 采集套件 {#s-ref-how-this-manual-was-made-the-capture-kit}
 
-[The capture kit](manuals/sglang-101/capture) starts the real SGLang server on Apple silicon through its MLX backend. It sends requests, runs the official benchmark, and writes what it sees to [its output folder](manuals/sglang-101/capture/out). `python3 capture/run.py` records everything. `python3 capture/run.py --check` records again into a temporary directory and compares the facts that must not change. Those facts are the generated text at temperature 0, the token and cached-token counts, and the request counts. The KV bytes per token and the metric names are facts too.
+[采集套件](manuals/sglang-101/capture)在 Apple 芯片上通过 MLX 后端启动真实的 SGLang 服务端，发送请求、运行官方基准测试，并将观测结果写入[输出目录](manuals/sglang-101/capture/out)。运行 `python3 capture/run.py` 会记录全部输出；运行 `python3 capture/run.py --check` 则会在临时目录中重新采集，并比对那些不得变化的事实——包括温度为 0 时的生成文本、token 与缓存命中 token 计数、请求计数，以及每 token 的 KV 字节数和指标名称。
 
-Timings change on every run, so the check does not compare them.
+由于每次运行的耗时必然波动，该检查不比对时间数值。
 
-The kit needs SGLang 0.5.22 with its MLX extra on Apple silicon, so it cannot run in the repository CI. Without that setup, `--check` prints `skipped` with the reason and exits 0. Every file of the Mac runs was recorded on one machine:
+该套件需要在 Apple 芯片上安装带 MLX 扩展的 SGLang 0.5.22，因此无法在仓库 CI 中运行；若缺少该环境，`--check` 会打印 `skipped` 及原因并以退出码 0 结束。Mac 端的全部运行记录均采集自以下同一台机器：
 
-| Item | Value |
+| 项目 | 配置值 |
 |---|---|
-| Host | an Apple silicon laptop, macOS 26.2, build 25C56, arm64 |
-| SGLang | 0.5.22, installed from the tag with the `srt_mps` extra |
-| Frameworks | PyTorch 2.13.0, MLX 0.32.4, Python 3.12.12 |
-| Model | `mlx-community/Qwen3-0.6B-4bit` |
-| Server flags | `SGLANG_USE_MLX=1`, `--disable-cuda-graph`, `--enable-cache-report`, `--enable-metrics`, `--mem-fraction-static 0.4` |
-| Recorded on | 2026-10-16 |
+| 主机 | Apple 芯片笔记本，macOS 26.2，build 25C56，arm64 |
+| SGLang | 0.5.22，从锚定标签配合 `srt_mps` 扩展安装 |
+| 框架 | PyTorch 2.13.0，MLX 0.32.4，Python 3.12.12 |
+| 模型 | `mlx-community/Qwen3-0.6B-4bit` |
+| 服务端参数 | `SGLANG_USE_MLX=1`, `--disable-cuda-graph`, `--enable-cache-report`, `--enable-metrics`, `--mem-fraction-static 0.4` |
+| 录制日期 | 2026-10-16 |
 
-The kit starts four servers. They are the default configuration, one without the radix cache, one without the overlap scheduler, and one with a 4,096-token pool. The server without the overlap scheduler crashed on its first real batch at 0.5.22, and the kit records that crash on purpose. [Section 2.4](#s-the-overlap-scheduler) reads it.
+该套件共启动四个服务端：默认配置、关闭基数缓存、关闭重叠调度器，以及 4,096 token 的小 KV 池配置。在 0.5.22 中，关闭重叠调度器的服务端在首个真实批处理上发生崩溃，套件有意记录了这次崩溃，[第 2.4 节](#s-the-overlap-scheduler)对此做了解读。
 
-## The GPU kit
+## GPU 套件 {#s-ref-how-this-manual-was-made-the-gpu-kit}
 
-[The GPU kit](manuals/sglang-101/capture/gpu) runs the same idea on an NVIDIA GPU. [Its run script](manuals/sglang-101/capture/gpu/run.py) starts eight server configurations and writes [the GB10 run logs](manuals/sglang-101/capture/gpu/out-gb10). [The sweep script](manuals/sglang-101/capture/gpu/sweep.py) repeats each benchmark point with three seeds and records the GPU clock and temperature of every run. [The summary script](manuals/sglang-101/capture/gpu/summarize.py) writes one summary for each machine: [the GB10 summary data](manuals/sglang-101/capture/gpu/summary/gb10.json), [the L4 summary data](manuals/sglang-101/capture/gpu/summary/l4.json), and [the throttled L4 summary data](manuals/sglang-101/capture/gpu/summary/l4-throttled.json). [The Miles summary script](manuals/sglang-101/capture/gpu/summarize_miles.py) writes [the Miles summary data](manuals/sglang-101/capture/gpu/summary/miles-gb10.json). The charts read those four files.
+[GPU 套件](manuals/sglang-101/capture/gpu)在 NVIDIA GPU 上沿用了相同的思路。[运行脚本](manuals/sglang-101/capture/gpu/run.py)启动八组服务端配置，并写入 [GB10 运行日志](manuals/sglang-101/capture/gpu/out-gb10)。[扫描脚本](manuals/sglang-101/capture/gpu/sweep.py)使用三个随机种子重复每个基准测试点，并记录每次运行的 GPU 时钟频率与温度。[汇总脚本](manuals/sglang-101/capture/gpu/summarize.py)为每台机器生成一份汇总文件：[GB10 汇总数据](manuals/sglang-101/capture/gpu/summary/gb10.json)、[L4 汇总数据](manuals/sglang-101/capture/gpu/summary/l4.json)以及[降频 L4 汇总数据](manuals/sglang-101/capture/gpu/summary/l4-throttled.json)。[Miles 汇总脚本](manuals/sglang-101/capture/gpu/summarize_miles.py)则生成 [Miles 汇总数据](manuals/sglang-101/capture/gpu/summary/miles-gb10.json)。文中图表均直接读取这四份文件。
 
-Each row below is one sweep of the GPU kit. The link opens its summary file, and each section gives the date and the clocks of the runs that it uses.
+下表每一行对应 GPU 套件的一次扫描，链接指向对应的汇总文件；各节正文会说明所用运行记录的日期与时钟频率。
 
 ```lab-runs
 ```
 
-Every GB10 run log and the GB10 summary data were recorded on one machine:
+GB10 的全部运行日志与汇总数据均采集自以下同一台机器：
 
-| Item | Value |
+| 项目 | 配置值 |
 |---|---|
-| Host | an NVIDIA DGX Spark, Ubuntu 24.04, aarch64 |
-| GPU | NVIDIA GB10, compute capability 12.1, 121.7 GiB of memory shared with the CPU |
-| SGLang | 0.5.22 from PyPI, sglang-kernel 0.4.9, flashinfer 0.7.1 |
-| Frameworks | PyTorch 2.14.1+cu130, CUDA 13.0, driver 580.159.03, Python 3.12.3 |
-| Models | `Qwen/Qwen3-30B-A3B-Instruct-2507`, its FP8 checkpoint, and the EAGLE-3 draft `lmsys/SGLang-EAGLE3-Qwen3-30B-A3B-Instruct-2507-SpecForge-Nex` |
-| Server flags | `--enable-cache-report`, `--enable-metrics`, `--mem-fraction-static 0.7` |
-| Recorded on | 2026-10-16 |
+| 主机 | NVIDIA DGX Spark，Ubuntu 24.04，aarch64 |
+| GPU | NVIDIA GB10，计算能力 12.1，与 CPU 共享 121.7 GiB 内存 |
+| SGLang | 来自 PyPI 的 0.5.22，sglang-kernel 0.4.9，flashinfer 0.7.1 |
+| 框架 | PyTorch 2.14.1+cu130，CUDA 13.0，驱动 580.159.03，Python 3.12.3 |
+| 模型 | `Qwen/Qwen3-30B-A3B-Instruct-2507`、其 FP8 检查点，以及 EAGLE-3 草稿模型 `lmsys/SGLang-EAGLE3-Qwen3-30B-A3B-Instruct-2507-SpecForge-Nex` |
+| 服务端参数 | `--enable-cache-report`, `--enable-metrics`, `--mem-fraction-static 0.7` |
+| 录制日期 | 2026-10-16 |
 
-The kit also has an `l4` profile for Qwen3-8B on an NVIDIA L4, which wrote [the L4 run logs](manuals/sglang-101/capture/gpu/out-l4) and [the L4 summary data](manuals/sglang-101/capture/gpu/summary/l4.json). Part 1 uses that L4 server for its listings. Our first L4 sweep ran hot and throttled, and [section 5.1](#s-sglang-benchmark-serving) tells it as an incident. We then ran the L4 again with a cool-down to 72°C before each run. [Section 4.3](#s-quantization), [section 4.4](#s-speculative-decoding), and section 5.1 use those runs, and section 5.1 shows that the cooled card still lowered its clock under long load.
+该套件还包含针对 NVIDIA L4 上 Qwen3-8B 的 `l4` 配置档案，生成了 [L4 运行日志](manuals/sglang-101/capture/gpu/out-l4)和 [L4 汇总数据](manuals/sglang-101/capture/gpu/summary/l4.json)。第一部分中的日志清单即采自该 L4 服务端。我们首次执行 L4 扫描时显卡过热降频，[第 5.1 节](#s-sglang-benchmark-serving)将其作为一次故障案例进行了分析。随后我们在每次运行前增加冷却至 72°C 的等待阶段并重新测试。[第 4.3 节](#s-quantization)、[第 4.4 节](#s-speculative-decoding)和第 5.1 节使用了这些冷却后的运行数据，且第 5.1 节还展示了即便先冷却，显卡在长时间负载下仍会主动降频。
 
-## Conventions
+## 编写约定 {#s-ref-how-this-manual-was-made-conventions}
 
-`sglang serve` starts the server in every command. The older `python -m sglang.launch_server` still works at 0.5.22 and prints a deprecation warning. Ports are the default `30000`. `~` stands for the home directory in recorded output.
+所有命令均使用 `sglang serve` 启动服务端。旧命令 `python -m sglang.launch_server` 在 0.5.22 中仍可用，但会打印弃用警告。默认端口为 `30000`。实测输出中的 `~` 代表主目录。
 
-Citations name a place. `{{issue #35129}}` names an issue in the SGLang repository. `{{field Jarvislabs 2026-05}}` names a field report by its author and month, and the text links it. The SGLang source files a section was written from are listed once, in the Sources line at its end. A listing copies lines from a capture file unchanged, and a `…` marks a cut that the note explains.
+引用均标明具体出处：`{{issue #35129}}` 指 SGLang 仓库中的 issue；`{{field Jarvislabs 2026-05}}` 按作者与月份标注一线工程报告，并在正文中附带链接。某节参考的 SGLang 源码文件只在其末尾的 Sources 行列出一次。日志清单直接复制自采集文件，未作篡改，省略之处以 `…` 标出并在备注中说明。
 
-Figures animate on the web, where a Replay button runs the steps again. Print and reduced motion show the final frame.
+网页版中的图表带有动画效果，点击 Replay 按钮可重播步骤；打印版与开启减弱动态效果模式时则直接显示最终帧。
 
 Sources: manual.json; capture/README.md; capture/run.py; capture/gpu/run.py, capture/gpu/sweep.py, capture/gpu/summarize.py, capture/gpu/summarize_miles.py, capture/gpu/out-gb10/environment.json, capture/gpu/out-l4/environment.json; capture/out/environment.json, server-no-overlap.log.

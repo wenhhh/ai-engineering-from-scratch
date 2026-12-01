@@ -1,62 +1,62 @@
-# Flags and defaults
+# 参数与默认值
 
-> These are the flags this manual changes or explains, with the default the code sets, the value our Mac resolved, and when to change it.
+> 本页汇总了本手册修改或解释的参数，列出源码设定的默认值、在我们的 Mac 上解析出的实际值以及何时需要调整。
 
-`sglang serve --help` lists 535 options at 0.5.22 ([the captured help output](manuals/sglang-101/capture/out/serve-help.txt)). Most of them never matter to you. The table below holds the main ones this manual uses. The sections name a few more flags where they apply.
+`sglang serve --help` 在 0.5.22 版本共列出了 535 个选项（见[捕获的帮助输出](manuals/sglang-101/capture/out/serve-help.txt)）。其中大多数你永远用不上。下表收录了本手册使用的主要参数，各节还会在具体适用处补充少量其他参数。
 
-Many defaults are `None` in the code. A startup hook replaces them with a value that depends on the GPU, the model, and the free memory. The "On our Mac" column shows that resolved value, from the `server_args` line of [the default server log](manuals/sglang-101/capture/out/server-default.log).
+许多参数在源码中默认为 `None`。启动钩子（startup hook）会根据 GPU、模型和可用显存将其替换为具体数值。“在我们的 Mac 上”一列展示的就是这一解析值，取自[默认服务端日志](manuals/sglang-101/capture/out/server-default.log)的 `server_args` 行。
 
-## Memory and admission
+## 内存与准入 {#s-ref-flags-and-defaults-memory-and-admission}
 
-| Flag | Default in the code | On our Mac | Change it when | Section |
+| 参数 | 源码默认值 | 在我们的 Mac 上 | 何时调整 | 所在章节 |
 |---|---|---|---|---|
-| `--mem-fraction-static` | `None`, derived from GPU size at startup | `0.4`, set by the kit | the machine runs other programs, or the server crashes on large batches | [3.2](#s-mem-fraction-static-and-startup-sizing) |
-| `--max-total-tokens` | `None`, derived from the memory budget | 181,574 tokens in the pool | you want a fixed pool size for a test | [2.3](#s-admission-and-retraction) |
-| `--max-running-requests` | `None`, derived from the pool and the context length | 4,096 | you know your concurrency limit, or you turn on speculative decoding | [2.3](#s-admission-and-retraction) |
-| `--chunked-prefill-size` | `None`, derived from GPU memory | 4,096 | long prompts stall decode, or prefill is too slow | [2.2](#s-the-scheduler-loop-and-schedule-policy) |
-| `--max-prefill-tokens` | 16,384 | 16,384 | rarely | [2.2](#s-the-scheduler-loop-and-schedule-policy) |
-| `--schedule-conservativeness` | 1.0 | 1.0 | you see retractions in the log, raise it | [2.3](#s-admission-and-retraction) |
-| `--page-size` | `None`, derived per attention backend | 1 | the attention backend needs pages | [3.1](#s-kv-bytes-per-token-and-the-kv-pool) |
+| `--mem-fraction-static` | `None`，启动时根据 GPU 显存推导 | `0.4`，由采集套件设置 | 机器上还运行其他程序，或大批量请求导致服务端崩溃时 | [3.2](#s-mem-fraction-static-and-startup-sizing) |
+| `--max-total-tokens` | `None`，根据内存预算推导 | 池中 181,574 个 token | 需要为测试固定 KV 池大小时 | [2.3](#s-admission-and-retraction) |
+| `--max-running-requests` | `None`，根据 KV 池与上下文长度推导 | 4,096 | 明确自身并发上限，或开启投机解码时 | [2.3](#s-admission-and-retraction) |
+| `--chunked-prefill-size` | `None`，根据 GPU 显存推导 | 4,096 | 长提示词阻塞 decode，或 prefill 过慢时 | [2.2](#s-the-scheduler-loop-and-schedule-policy) |
+| `--max-prefill-tokens` | 16,384 | 16,384 | 极少需要调整 | [2.2](#s-the-scheduler-loop-and-schedule-policy) |
+| `--schedule-conservativeness` | 1.0 | 1.0 | 日志中出现回退（retraction）时调高 | [2.3](#s-admission-and-retraction) |
+| `--page-size` | `None`，按注意力后端推导 | 1 | 所用注意力后端需要分页对齐时 | [3.1](#s-kv-bytes-per-token-and-the-kv-pool) |
 
-## Scheduling
+## 调度 {#s-ref-flags-and-defaults-scheduling}
 
-| Flag | Default in the code | On our Mac | Change it when | Section |
+| 参数 | 源码默认值 | 在我们的 Mac 上 | 何时调整 | 所在章节 |
 |---|---|---|---|---|
-| `--schedule-policy` | `fcfs` | `fcfs` | many queued requests share long prefixes, try `lpm` | [2.2](#s-the-scheduler-loop-and-schedule-policy) |
-| `--disable-overlap-schedule` | `False` | `False` | only to debug, and never on MLX at 0.5.22, where it crashed | [2.4](#s-the-overlap-scheduler) |
-| `--stream-interval` | 1 | 1 | you stream to many clients and want fewer messages | [2.5](#s-streaming-stop-strings-and-the-openai-api) |
+| `--schedule-policy` | `fcfs` | `fcfs` | 排队请求普遍共享长前缀时，可尝试 `lpm` | [2.2](#s-the-scheduler-loop-and-schedule-policy) |
+| `--disable-overlap-schedule` | `False` | `False` | 仅用于调试；切勿在 0.5.22 的 MLX 后端使用（会崩溃） | [2.4](#s-the-overlap-scheduler) |
+| `--stream-interval` | 1 | 1 | 向大量客户端流式输出且希望减少消息次数时 | [2.5](#s-streaming-stop-strings-and-the-openai-api) |
 
-## Cache
+## 缓存 {#s-ref-flags-and-defaults-cache}
 
-| Flag | Default in the code | On our Mac | Change it when | Section |
+| 参数 | 源码默认值 | 在我们的 Mac 上 | 何时调整 | 所在章节 |
 |---|---|---|---|---|
-| `--disable-radix-cache` | `False` | `False` | only to measure the cache, as our kit does | [3.3](#s-radixcache) |
-| `--radix-eviction-policy` | `lru` | `lru` | a few prefixes are hot and many are cold | [3.5](#s-eviction-policies-and-hicache) |
-| `--enable-hierarchical-cache` | off | off | the working set of prefixes is larger than GPU memory | [3.5](#s-eviction-policies-and-hicache) |
-| `--kv-cache-dtype` | `auto` | `auto` | you need more context per GPU and can test the quality | [4.3](#s-quantization) |
-| `--enable-cache-report` | `False` | `True`, set by the kit | always, so clients see `cached_tokens` | [3.4](#s-prefix-friendly-prompts) |
+| `--disable-radix-cache` | `False` | `False` | 仅用于测量缓存本身的效果（如我们的采集套件所做） | [3.3](#s-radixcache) |
+| `--radix-eviction-policy` | `lru` | `lru` | 存在少量热点前缀与大量冷前缀时 | [3.5](#s-eviction-policies-and-hicache) |
+| `--enable-hierarchical-cache` | 关闭 | 关闭 | 前缀工作集大于 GPU 显存时 | [3.5](#s-eviction-policies-and-hicache) |
+| `--kv-cache-dtype` | `auto` | `auto` | 需要单卡容纳更长上下文且能验证生成质量时 | [4.3](#s-quantization) |
+| `--enable-cache-report` | `False` | `True`，由采集套件设置 | 建议始终开启，使客户端能看到 `cached_tokens` | [3.4](#s-prefix-friendly-prompts) |
 
-## Execution
+## 执行 {#s-ref-flags-and-defaults-execution}
 
-| Flag | Default in the code | On our Mac | Change it when | Section |
+| 参数 | 源码默认值 | 在我们的 Mac 上 | 何时调整 | 所在章节 |
 |---|---|---|---|---|
-| `--attention-backend` | `None`, chosen per GPU and model | `torch_native`, which MLX does not use | you measured a better backend for your model | [4.2](#s-attention-backend) |
-| `--grammar-backend` | `None`, which resolves to `xgrammar` | `xgrammar` | a grammar fails to compile | [4.5](#s-structured-outputs-with-xgrammar) |
-| `--disable-cuda-graph`, deprecated | `False` | `True`, as the Apple instructions say | on Apple silicon, where CUDA graphs do not exist. Prefer `--cuda-graph-backend-decode disabled` and `--cuda-graph-backend-prefill disabled` | [4.1](#s-forwardmode-and-cuda-graphs) |
-| `--speculative-algorithm` | `None` | `None` | decode latency at low concurrency matters most | [4.4](#s-speculative-decoding) |
-| `--enable-deterministic-inference` | `False` | `False` | you need the same output for the same input in any batch | [4.6](#s-deterministic-inference-and-logprobs) |
+| `--attention-backend` | `None`，按 GPU 与模型自动选择 | `torch_native`（MLX 不使用该后端） | 实测某后端在你的模型上表现更佳时 | [4.2](#s-attention-backend) |
+| `--grammar-backend` | `None`，解析为 `xgrammar` | `xgrammar` | 某语法编译失败时 | [4.5](#s-structured-outputs-with-xgrammar) |
+| `--disable-cuda-graph`（已弃用） | `False` | `True`，遵循 Apple 说明 | 在不存在 CUDA graph 的 Apple 芯片上；建议改用 `--cuda-graph-backend-decode disabled` 与 `--cuda-graph-backend-prefill disabled` | [4.1](#s-forwardmode-and-cuda-graphs) |
+| `--speculative-algorithm` | `None` | `None` | 低并发下的 decode 延迟最为关键时 | [4.4](#s-speculative-decoding) |
+| `--enable-deterministic-inference` | `False` | `False` | 需要在任意批大小下对相同输入得到完全相同输出时 | [4.6](#s-deterministic-inference-and-logprobs) |
 
-`--disable-cuda-graph` still works at 0.5.22, and the per-phase flags `--cuda-graph-backend-decode` and `--cuda-graph-backend-prefill` replace it.
+`--disable-cuda-graph` 在 0.5.22 中仍可使用，其替代参数为分阶段标志 `--cuda-graph-backend-decode` 和 `--cuda-graph-backend-prefill`。
 
-## Parallelism and operations
+## 并行与运维 {#s-ref-flags-and-defaults-parallelism-and-operations}
 
-| Flag | Default in the code | On our Mac | Change it when | Section |
+| 参数 | 源码默认值 | 在我们的 Mac 上 | 何时调整 | 所在章节 |
 |---|---|---|---|---|
-| `--tp-size` | 1 | 1 | one GPU cannot hold the weights | [6.1](#s-tp-size-dp-size-and-attn-dp-size) |
-| `--dp-size` | 1 | 1 | one copy of the model is saturated and you have GPUs for another | [6.1](#s-tp-size-dp-size-and-attn-dp-size) |
-| `--attn-dp-size` | 1 | 1 | you serve an MLA model such as DeepSeek on many GPUs | [6.1](#s-tp-size-dp-size-and-attn-dp-size) |
-| `--ep-size` | 1 | 1 | you serve a large MoE model | [6.2](#s-moe-serving-deepep-and-eplb) |
-| `--enable-metrics` | `False` | `True`, set by the kit | always in production | [5.2](#s-the-metrics-endpoint) |
-| `--watchdog-timeout` | 300 s | 300 s | a single forward pass can take longer than five minutes | [7.1](#s-operating-sglang) |
+| `--tp-size` | 1 | 1 | 单张 GPU 装不下模型权重时 | [6.1](#s-tp-size-dp-size-and-attn-dp-size) |
+| `--dp-size` | 1 | 1 | 单份模型副本已饱和且有多余 GPU 可再部署副本时 | [6.1](#s-tp-size-dp-size-and-attn-dp-size) |
+| `--attn-dp-size` | 1 | 1 | 在多卡上服务 DeepSeek 等 MLA 模型时 | [6.1](#s-tp-size-dp-size-and-attn-dp-size) |
+| `--ep-size` | 1 | 1 | 服务大型 MoE 模型时 | [6.2](#s-moe-serving-deepep-and-eplb) |
+| `--enable-metrics` | `False` | `True`，由采集套件设置 | 生产环境始终开启 | [5.2](#s-the-metrics-endpoint) |
+| `--watchdog-timeout` | 300 s | 300 s | 单次前向传播耗时可能超过五分钟时 | [7.1](#s-operating-sglang) |
 
-Sources: python/sglang/srt/arg_groups/fields/schedule.py, memory.py, exec_.py, model.py, parallel.py, spec.py, serving.py, observability.py, device.py at v0.5.22; capture/out/serve-help.txt, server-default.log, server-small-pool.log.
+Sources: python/sglang/srt/arg_groups/fields/schedule.py, memory.py, exec_.py, model.py, parallel.py, spec.py, serving.py, observability.py, device.py（基于 v0.5.22）；capture/out/serve-help.txt, server-default.log, server-small-pool.log。

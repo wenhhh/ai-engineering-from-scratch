@@ -1,128 +1,128 @@
-# --tp-size, --dp-size, and --attn-dp-size
+# --tp-size、--dp-size 与 --attn-dp-size
 
-> Tensor parallelism makes a model fit, data parallelism adds capacity, and attention data parallelism removes the KV copies that tensor parallelism makes for MLA models.
+> 张量并行让模型装得下，数据并行增加服务吞吐，而注意力数据并行则消除张量并行为 MLA 模型带来的 KV 缓存重复副本。
 
-You have eight GPUs and one large model. The first command most people type is `--tp-size 8`, and the model loads. Then a teammate asks why the server holds so few tokens of KV cache for a DeepSeek model on 640 GB of memory. The answer is in how SGLang splits one model across GPUs, and in a flag whose meaning changed in v0.5.22.
+你手头有八张 GPU 和一个大模型。大多数人敲下的第一个参数是 `--tp-size 8`，模型也顺利加载了。但很快会有队友问：为什么在 640 GB 显存上跑 DeepSeek 模型，KV 缓存却装不下多少 token？答案就藏在 SGLang 如何将模型切分到多张 GPU 上，以及一个在 v0.5.22 中改变了语义的参数里。
 
-When you finish this section, you can choose `--tp-size`, `--dp-size`, and `--attn-dp-size` for a model and a GPU count. You can also say which GPUs share which work, and read an old recipe that uses `--enable-dp-attention`.
+学完本节后，你可以根据模型与 GPU 数量选择 `--tp-size`、`--dp-size` 和 `--attn-dp-size`。你还能说清哪些 GPU 分担哪些计算，并读懂仍在使用 `--enable-dp-attention` 的旧版配置教程。
 
-## One world, many ways to split it
+## 一个模型世界，多种切分方式 {#s-tp-size-dp-size-and-attn-dp-size-one-world-many-ways-to-split-it}
 
-**Model world:** the set of GPUs that together hold one copy of the model. SGLang builds it from two numbers only. The code raises an error when the world size is not `tp_size` times `pp_size` {{code}}.
+**模型世界（Model world）：**共同持有一份完整模型副本的那组 GPU。SGLang 仅由两个数字构建它：当世界大小不等于 `tp_size` 乘以 `pp_size` 时，源码会直接报错 {{code}}。
 
-**Tensor parallelism (TP):** each layer's weight matrices are cut into `--tp-size` slices, one per GPU. Every layer then ends with a collective operation that joins the slices. **Pipeline parallelism (PP):** whole layers go to different GPUs in order, and `--pp-size` sets the number of stages.
+**张量并行（TP）：**将每一层的权重矩阵切分为 `--tp-size` 份，每张 GPU 持有一份。每一层计算结束后再通过集合通信把结果合并。**流水线并行（PP）：**将完整网络层按顺序分配到不同 GPU 上，`--pp-size` 指定阶段数。
 
-Everything else splits that same world. Attention data parallelism, expert parallelism, and context parallelism do not add GPUs. They regroup the GPUs of the TP group differently for different layers.
+其余并行方式都只是对这同一个模型世界的再切分。注意力数据并行、专家并行和上下文并行都不会增加 GPU 数量，它们只是针对不同网络层，对 TP 组内的 GPU 重新分组。
 
-Keep one mental model, and every later flag reads clearly. TP size is the number of GPUs in one model copy. The other widths are ways to cut that set.
+记住这一心智模型，后续每个参数都会一目了然。TP 大小决定单份模型副本占用的 GPU 数量，其他并行宽度只是切分这组 GPU 的不同方式。
 
 ```figure
 id: fig-6-1
 kind: layers
-title: one TP group of eight GPUs, split three ways
-claim: With --tp-size 8, --attn-dp-size 4, and --ep-size 8, the same eight GPUs form one TP group, four attention groups, and one expert group.
-caption: Read each row as one layer type. Each square is one GPU. Attention groups are contiguous rank ranges, and an expert group equal to the TP group reuses it. From the group construction code at v0.5.22.
+title: 一个八卡 TP 组的三种切分方式
+claim: 设置 --tp-size 8、--attn-dp-size 4 与 --ep-size 8 时，这八张 GPU 同时构成 1 个 TP 组、4 个注意力组和 1 个专家组。
+caption: 每一行代表一类网络层，每个方块代表一张 GPU。注意力组按连续 rank 划分；当专家组大小等于 TP 组时直接复用 TP 组。来自 v0.5.22 的进程组构建源码。
 ```
 
-The default of every one of these flags is 1 {{code}}. So a plain `sglang serve` uses one GPU, one scheduler, and one copy of the model.
+上述所有参数的默认值均为 1 {{code}}。因此，不加任何并行参数运行 `sglang serve` 时，只会使用一张 GPU、一个调度器和一份模型副本。
 
-## Two meanings of "data parallel"
+## “数据并行”的两重含义 {#s-tp-size-dp-size-and-attn-dp-size-two-meanings-of-data-parallel}
 
-**Data parallelism (DP):** several complete copies of the model, each with its own requests and its own KV cache. `--dp-size 2` with `--tp-size 4` uses eight GPUs as two worlds of four. A data parallel controller process gives each new request to one of the copies {{code}}. Its default method, `auto`, resolves to `round_robin` outside prefill-decode disaggregation.
+**数据并行（DP）：**部署多份完整的模型副本，每份拥有各自的请求队列和 KV 缓存。搭配 `--dp-size 2` 和 `--tp-size 4` 会将八张 GPU 划分为两个各含四卡的模型世界。数据并行控制器进程负责将每个新请求分发给某一份副本 {{code}}。在非 PD 分离场景下，其默认策略 `auto` 会解析为 `round_robin`。
 
 ```figure
 id: fig-6-1b
 kind: tree
-title: two data parallel copies behind one controller
-claim: Round robin sends alternate requests to two worlds that share no KV cache, so a repeated prefix can miss in the other world.
-caption: Read top to bottom. The controller is the default round_robin method. Each world is a TP group of four GPUs with its own cache. From the data parallel controller and serving hook code at v0.5.22.
+title: 控制器背后的两份数据并行副本
+claim: 轮询策略会把相邻请求交替发往两个彼此不共享 KV 缓存的模型世界，导致重复前缀在另一副本上发生未命中。
+caption: 从上到下阅读。控制器采用默认的 round_robin 策略，每个世界是由四张 GPU 组成的 TP 组并持有独立缓存。来自 v0.5.22 的数据并行控制器与服务参数钩子源码。
 ```
 
-**Attention data parallelism:** inside one TP group, the attention layers run data parallel while the feed-forward or expert layers stay split across all GPUs. Each attention group has its own scheduler, its own requests, and its own KV cache. `--attn-dp-size 4` with `--tp-size 8` gives four attention groups of two GPUs each.
+**注意力数据并行（Attention data parallelism）：**在单个 TP 组内部，注意力层以数据并行方式运行，而前馈层或专家层仍切分在全部 GPU 上。每个注意力组拥有自己的调度器、请求队列和 KV 缓存。搭配 `--attn-dp-size 4` 和 `--tp-size 8` 会得到四个各含两张 GPU 的注意力组。
 
-Before v0.5.22, one flag carried both meanings. `--dp-size` counted model copies, unless `--enable-dp-attention` was also set, when it counted attention groups. Pull request [#41818](https://github.com/sgl-project/sglang/pull/41818) gave the reason for the change in one sentence: "`--dp-size` means two different things... Every reader has to look at both flags to know which meaning it has." It was merged on 2026-09-30.
+在 v0.5.22 之前，同一个参数承载了这两种含义。`--dp-size` 原本统计模型副本数，但只要同时传入 `--enable-dp-attention`，它就改为统计注意力组数。Pull request [#41818](https://github.com/sgl-project/sglang/pull/41818) 用一句话说明了拆分原因：“`--dp-size` 有两种不同含义……每个读者都必须同时查看两个参数才能确定它到底指什么。”该变更合并于 2026-09-30。
 
-The code at v0.5.22 does three things with the old spelling {{code}}:
+v0.5.22 的源码对旧写法会执行以下三种处理 {{code}}：
 
-| You pass | SGLang does |
+| 传入参数 | SGLang 的处理方式 |
 |---|---|
-| `--dp-size 8 --enable-dp-attention` | rewrites it to `--attn-dp-size 8 --dp-size 1` and prints a deprecation warning |
-| `--attn-dp-size 8` | the new spelling, the same layout |
-| `--dp-size 2 --attn-dp-size 4` | raises an error: replicas combined with attention data parallelism are not supported |
+| `--dp-size 8 --enable-dp-attention` | 改写为 `--attn-dp-size 8 --dp-size 1`，并打印弃用警告 |
+| `--attn-dp-size 8` | 新写法，对应相同的并行布局 |
+| `--dp-size 2 --attn-dp-size 4` | 报错：不支持将模型副本与注意力数据并行组合使用 |
 
-The warning names the new flag, and a comment in the code says to remove the old flag after 2026-12-31 {{code}}. Many DeepSeek recipes on the web still use the old spelling. They work today and stop working in a later release.
+弃用警告中给出了新参数名，源码注释还注明将在 2026-12-31 之后移除旧参数 {{code}}。网上许多 DeepSeek 部署教程仍在使用旧写法；它们目前还能运行，但会在后续版本中失效。
 
-## Why attention gets its own data parallel mode
+## 为什么注意力层需要专属的数据并行模式 {#s-tp-size-dp-size-and-attn-dp-size-why-attention-gets-its-own-data-parallel-mode}
 
-DeepSeek models use multi-head latent attention (MLA). MLA stores one compressed latent vector per token and layer, which is one KV "head". [Section 3.1](#s-kv-bytes-per-token-and-the-kv-pool) works through its size. Tensor parallelism cannot split one head across GPUs, so with `--tp-size 8` every GPU stores the full latent cache for every token. Eight GPUs then hold eight copies of the same KV cache.
+DeepSeek 模型采用多头潜在注意力（MLA）。MLA 为每一层的每个 token 存储一条压缩后的潜在向量，即相当于只有 1 个 KV “头”。[第 3.1 节](#s-kv-bytes-per-token-and-the-kv-pool)推导过它的体积。张量并行无法将这唯一一个头切分到多卡上，因此在 `--tp-size 8` 下，每张 GPU 都必须保存所有 token 的完整潜在缓存——八张 GPU 上实际上存了八份一模一样的 KV 缓存。
 
-The SGLang team gave this reason when they added the mode in v0.4 {{team 2024-12}}. With attention data parallelism, each attention group keeps only its own requests. The KV capacity of the server grows with the number of groups. The team reported up to 1.9 times more decode throughput for DeepSeek models, which is their claim.
+SGLang 团队在 v0.4 引入该模式时正是基于这一原因 {{team 2024-12}}。启用注意力数据并行后，每个注意力组只保存自己所处理请求的 KV，整台服务器的 KV 总容量随组数成倍增长。团队报告在 DeepSeek 模型上实现了最高 1.9 倍的 decode 吞吐提升，这是他们的宣称数据。
 
-For a dense model with grouped-query attention (GQA), the reason does not hold. GQA has several KV heads, so tensor parallelism already splits the cache without copies.
+对于采用分组查询注意力（GQA）的稠密模型，这一理由并不成立。GQA 本身拥有多个 KV 头，张量并行已经能直接将缓存切分到各卡，无需额外产生副本。
 
-## What attention data parallelism changes for you
+## 开启注意力数据并行后会连带改变什么 {#s-tp-size-dp-size-and-attn-dp-size-what-attention-data-parallelism-changes-for-you}
 
-Turning on attention data parallelism changes two other settings without a flag of their own {{code}}:
+开启注意力数据并行会在没有对应独立参数提示的情况下连带修改另外两项配置 {{code}}：
 
-- `chunked_prefill_size` is divided by `--attn-dp-size`. A chunk size that you tuned on one GPU becomes smaller per attention group. The server log prints the old and the new value.
-- `schedule_conservativeness` is multiplied by 0.3. The scheduler then admits new requests with a smaller reservation for future tokens. [Section 2.3](#s-admission-and-retraction) explains that reservation.
+- `chunked_prefill_size` 会除以 `--attn-dp-size`。你在单卡上调优好的分块大小，在每个注意力组内会相应变小。服务端日志会打印旧值与新值。
+- `schedule_conservativeness` 会乘以 0.3。这意味着调度器在准入新请求时，为未来生成 token 预留的空间会更小。该预留机制见[第 2.3 节](#s-admission-and-retraction)。
 
-The first change is the one that surprises people. A team that measured TTFT with `--chunked-prefill-size 8192` and then added `--attn-dp-size 8` now runs chunks of 1024 tokens. Long prompts take more scheduler steps to prefill.
+第一项变化最容易让人措手不及。如果团队先前用 `--chunked-prefill-size 8192` 测好了 TTFT，随后加上 `--attn-dp-size 8`，实际每组运行的块大小就会变成 1024 个 token，长提示词需要更多调度步才能完成 prefill。
 
-## Our position
+## 我们的立场 {#s-tp-size-dp-size-and-attn-dp-size-our-position}
 
-Use tensor parallelism to make the model fit, and nothing more. Add capacity with data parallel copies, inside one server with `--dp-size` or as separate servers behind the gateway in [section 6.4](#s-sgl-model-gateway). Give every copy about the same pool. Our only pair had unequal pools, and it lost at every load. Use `--attn-dp-size` equal to `--tp-size` for MLA mixture-of-experts models such as DeepSeek and Kimi, and leave it at 1 for dense GQA models.
+只把张量并行用于让模型装进显存，不要过度切分。需要扩容吞吐时，请使用数据并行副本——既可以在单服务内设置 `--dp-size`，也可以将多台独立服务端挂在[第 6.4 节](#s-sgl-model-gateway)介绍的网关之后，但务必让每份副本拥有相近的 KV 池大小。我们实测的那对副本 KV 池不均等，结果在所有负载下都跑输单卡。仅对 DeepSeek、Kimi 这类 MLA 混合专家模型将 `--attn-dp-size` 设为与 `--tp-size` 相等；对于稠密 GQA 模型，则保持其为 1。
 
-A field report supports the order. A student team tuned DeepSeek-R1 for a competition on H100 and H200 nodes {{field Lowndes 2025-11}}. Plain `--tp 16` gave about 5.9k tokens per second offline. Their best layout, TP4 with DP4, PP2, and attention data parallelism on one H200 node, gave 17,417 tokens per second. Use their numbers as one data point, because the [write-up](https://luca.lowndes.net/blog/sglang-optimisations) explains `--mem-fraction-static` incorrectly.
+一篇一线工程报告印证了这一优先级。一支学生团队在 H100 与 H200 节点上为竞赛调优 DeepSeek-R1 {{field Lowndes 2025-11}}。直接采用 `--tp 16` 时离线吞吐约为 5.9k token/s；他们在单台 H200 节点上采用 TP4 配合 DP4、PP2 与注意力数据并行的最佳布局，则跑出了 17,417 token/s。不过应仅把这组数字视作参考样本，因为那篇[技术文章](https://luca.lowndes.net/blog/sglang-optimisations)对 `--mem-fraction-static` 的解释并不准确。
 
-Ant Group made the same kind of choice in production. Their DeepSeek-R1 decode runs on two nodes with 16 attention groups and 16-way expert parallelism {{field Ant-Group 2025-09}}.
+蚂蚁集团在生产环境中也做出了类似选择。他们的 DeepSeek-R1 decode 服务运行在两台节点上，采用 16 组注意力并行与 16 路专家并行 {{field Ant-Group 2025-09}}。
 
-## Several nodes
+## 跨多台节点部署 {#s-tp-size-dp-size-and-attn-dp-size-several-nodes}
 
-One model world can span machines. Three flags describe it {{code}}:
+单个模型世界可以跨越多个机器，由三个参数共同描述 {{code}}：
 
-| Flag | Default | Meaning |
+| 参数 | 默认值 | 含义 |
 |---|---|---|
-| `--nnodes` | 1 | the number of machines in one world |
-| `--node-rank` | 0 | this machine's position, from 0 |
-| `--dist-init-addr` | none | the `host:port` where all ranks meet to build their groups |
+| `--nnodes` | 1 | 单个模型世界跨越的机器数量 |
+| `--node-rank` | 0 | 当前机器的编号，从 0 开始 |
+| `--dist-init-addr` | 无 | 各 rank 汇聚并建立进程组的 `host:port` 地址 |
 
-Only node 0 runs the tokenizer and the HTTP API. Other nodes run their scheduler processes, a small health server, and nothing else {{code}}. Point your load balancer at node 0. Also keep adjacent ranks on the same machine, because TP groups are contiguous rank ranges and their collectives need the fast links inside one box.
+只有 0 号节点运行 Tokenizer 与 HTTP API，其余节点仅运行各自调度器进程和一个小型健康检查服务 {{code}}。负载均衡器应指向 0 号节点。同时务必保证相邻 rank 位于同一台物理机内，因为 TP 组由连续 rank 组成，其集合通信依赖单机内部的高速互联。
 
-A real incident shows how a network detail can stop all of this. A user ran attention data parallelism across nodes with an IPv6 address in `--dist-init-addr` ([issue #19953](https://github.com/sgl-project/sglang/issues/19953)). The server hung on its first message to the schedulers, and no request was ever served. The cause was a ZeroMQ socket that the controller bound without IPv6 turned on. A fix was proposed in the thread. We could not confirm that it was merged.
+一个真实故障说明网络细节如何让整套部署瘫痪。有用户跨节点运行注意力数据并行并在 `--dist-init-addr` 中传入了 IPv6 地址（[issue #19953](https://github.com/sgl-project/sglang/issues/19953)）。服务端在向调度器发送首条消息时永久挂起，没有任何请求得到处理。原因是控制器绑定 ZeroMQ 套接字时未开启 IPv6 支持。issue 讨论中提出了修复方案，但我们未能确认其是否已合入。
 
-## What to measure
+## 应该测量什么 {#s-tp-size-dp-size-and-attn-dp-size-what-to-measure}
 
-Before you add GPUs, measure one copy with the benchmark in [section 5.1](#s-sglang-benchmark-serving). Watch `sglang:num_queue_reqs` and `sglang:token_usage` from [section 5.2](#s-the-metrics-endpoint). A queue that grows while token usage stays low points to compute limits, and more copies help. Token usage near 1.0 points to KV memory limits, and a smaller KV cache per token helps first.
+在增加 GPU 之前，先用[第 5.1 节](#s-sglang-benchmark-serving)的基准测试测出单份副本的基线。观察[第 5.2 节](#s-the-metrics-endpoint)中的 `sglang:num_queue_reqs` 和 `sglang:token_usage`。若排队请求持续增长而 token 使用率维持低位，说明瓶颈在算力，增加副本能带来收益；若 token 使用率接近 1.0，则瓶颈在 KV 显存，应优先减小单 token 的 KV 缓存体积。
 
-For attention data parallelism, watch `sglang:dp_attention_token_imbalance_ratio`. It reports the busiest group's tokens over the average, and 1.0 means balanced. Our `/metrics` capture lists it even on a single Mac, so your dashboards can include it before you need it.
+开启注意力数据并行时，请监控 `sglang:dp_attention_token_imbalance_ratio`。它报告最繁忙注意力组的 token 数与平均值的比值，1.0 表示完全均衡。即便在单台 Mac 上，我们的 `/metrics` 采集结果也已导出该指标，因此你可以在真正上线多卡前就把它配进监控面板。
 
-## What happened on two L4s
+## 两张 L4 上发生了什么 {#s-tp-size-dp-size-and-attn-dp-size-what-happened-on-two-l4s}
 
-We had two NVIDIA L4 cards in one machine, and the second card also ran two small pods for another team. Each pod held 1,746 MiB. We started `Qwen/Qwen3-8B` with `--tp-size 2`, and the server stopped two seconds after NCCL started.
+我们在同一台机器上配了两张 NVIDIA L4 显卡，其中第二张卡上还运行着另一团队的两个小 Pod，各占用 1,746 MiB 显存。我们用 `--tp-size 2` 启动 `Qwen/Qwen3-8B`，服务端在 NCCL 初始化后两秒便中止退出。
 
 ```listing
-title: tensor parallelism refuses an unevenly loaded pair
+title: 张量并行拒绝显存不均衡的双卡配置
 source: capture/gpu/incidents/l4-tp-unbalanced-memory.txt
 lang: text
-note: The scheduler exception from the server log, with the other lines cut.
+note: 服务端日志中的调度器异常，其余行已省略。
 ---
 RuntimeError: The memory capacity is unbalanced. Some GPUs may be occupied by other processes. pre_model_load_memory=18.28375244140625, local_gpu_memory=21.70391845703125, local_gpu_memory * 0.9=19.533526611328124
 ```
 
-Before it loads weights, each rank measures its free memory, and the group keeps the smallest value. If that value is less than 90 percent of the local free memory, the server stops {{code}}. The second card had 18.28 GB free against the 19.53 GB that the check required. No flag turns the check off at v0.5.22.
+在加载权重前，每个 rank 都会检测本卡剩余显存，进程组取所有卡中的最小值。如果该最小值低于本地剩余显存的 90%，服务端就会中止启动 {{code}}。第二张卡仅剩 18.28 GB，低于检查要求的 19.53 GB。v0.5.22 中没有任何参数可以关闭该检查。
 
-The check is right to stop. Each rank of a TP group holds the same share of weights and the same pool. The smallest card sets the size for all of them. On a shared machine, give a TP group whole GPUs. `--dp-size 2` does not have this check, because each copy sizes its own pool, so it started on the same pair.
+这项检查拦得非常正确。TP 组内每张卡都持有一样多的权重分片和同样大小的 KV 池，容量最小的那张卡决定了全组的上限。在共享机器上，请为 TP 组分配整张独占的 GPU。由于各副本独立测算自己的 KV 池，`--dp-size 2` 不执行这项检查，因此在同一对显卡上成功启动了。
 
-## Data parallelism on the same pair lost
+## 同一对显卡上的数据并行反而跑输单卡 {#s-tp-size-dp-size-and-attn-dp-size-data-parallelism-on-the-same-pair-lost}
 
-We expected two copies to serve about twice as much as one. They served less than one. We ran the closed-loop sweep of [section 4.3](#s-quantization) with three seeds per point. Each request had 512 input tokens and 128 output tokens. The first run used one L4, and the second used `--dp-size 2` on both.
+我们原本以为两份副本的吞吐量会接近单卡的两倍，结果却连单卡都不如。我们运行了[第 4.3 节](#s-quantization)的闭环并发扫描，每个并发点跑三个随机种子，每个请求输入 512 个 token、输出 128 个 token。第一次运行使用单张 L4，第二次在两张卡上使用 `--dp-size 2`。
 
 ```listing
-title: two copies, two very different pools
+title: 两份副本，两个悬殊的 KV 池
 source: capture/gpu/out-l4/server-dp2.log
 lang: text
-note: Startup lines, and four decode lines logged at 64 running requests on 2026-10-17 at 07:26. Timestamps are cut.
+note: 启动日志行，以及 2026-10-17 07:26 在 64 个运行中请求时的四条 decode 日志。已略去时间戳。
 ---
 … DP0] Load weight end. elapsed=3.61 s, type=Qwen3ForCausalLM, avail mem=6.59 GB, mem usage=15.28 GB.
 … DP1] Load weight end. elapsed=3.73 s, type=Qwen3ForCausalLM, avail mem=3.17 GB, mem usage=15.28 GB.
@@ -134,50 +134,50 @@ note: Startup lines, and four decode lines logged at 64 running requests on 2026
 … DP0] Decode batch, #running-req: 3, #token: 1665, token usage: 0.07, cuda graph: True, gen throughput (token/s): 9.49, #queue-req: 0
 ```
 
-The second card had 3.17 GB free after the weights, against 6.59 GB on the first, because the two pods held the rest. **We measured** a pool of 2,925 tokens on that copy, an eighth of the first. Four requests of 640 tokens fill it.
+由于那两个外部 Pod 占用了显存，第二张卡加载权重后只剩 3.17 GB 可用空间，而第一张卡有 6.59 GB。**我们实测**第二份副本的 KV 池只有 2,925 个 token，仅是第一份的八分之一——四个 640 token 的请求就会把它塞满。
 
-The controller still sent every second request to that copy, because `round_robin` does not look at pools or queues. The benchmark keeps 64 requests open at a time. At concurrency 64, 63 of them sat on the small copy, 4 running and 59 waiting. The large copy had one to three requests and used 2 to 7 percent of its pool. The client could not send it more work until the small copy gave a slot back.
+但控制器依然每隔一个请求就往那份小副本发送一次，因为 `round_robin` 既不看 KV 池也不看排队长度。基准测试同时维持 64 个在途请求：在并发 64 时，其中 63 个都挤在小副本上，4 个在跑、59 个在排队；而大副本只跑着 1 到 3 个请求，KV 池利用率仅 2% 到 7%。在小副本归还并发槽位之前，客户端根本无法把更多请求派发给大副本。
 
 ```figure
 id: fig-6-1c
 kind: chart
-title: Two copies of the model served less than one
-claim: One L4 reached 270 tokens per second, and the shared pair with --dp-size 2 peaked at 64 and fell to 42 as its clock fell.
-caption: Output throughput against max concurrency, three seeds per point. Plum is one L4 and rose is --dp-size 2 on two L4s with the shared second card. From capture/gpu/summary/l4.json.
+title: 两份模型副本的服务能力反而不如单份
+claim: 单张 L4 达到了 270 token/s，而共享了第二张卡的 --dp-size 2 峰值仅 64，并在降频后跌至 42。
+caption: 输出吞吐量随最大并发度的变化，每个点三个随机种子。梅红色为单张 L4，玫瑰红色为第二张卡被共享时的 --dp-size 2 双卡 L4。来自 capture/gpu/summary/l4.json。
 ```
 
-**We measured** the cost at the tail too. At concurrency 64, the median p99 TTFT of three seeds was 33.4 seconds on one L4 and 391 seconds with two copies. The one-card run was on 2026-10-16 and the pair on 2026-10-17. At 32 and 64 users the pair ran at 765 and 675 MHz, under our clock floor. One card ran at 1,320 and 1,080 MHz, so part of that loss is the clock.
+**我们实测**尾延迟同样损失惨重。在并发 64 下，三个随机种子的 p99 TTFT 中位数在单卡 L4 上为 33.4 秒，而在双副本上飙升至 391 秒。单卡运行于 2026-10-16，双卡运行于 2026-10-17。双卡在 32 和 64 并发时的时钟频率分别为 765 MHz 和 675 MHz，低于我们的时钟基线，而单卡则为 1,320 MHz 和 1,080 MHz，因此部分差距也源自降频。
 
-Up to concurrency 4, the two copies were already 16 to 41 percent slower, for a reason we did not isolate. At 1 user the pair took 79.6 ms per token against 60.2 ms, at a higher clock.
+即使在并发 4 及以下，双副本也已经慢了 16% 到 41%（具体原因我们未单独隔离）。单用户时双卡每 token 耗时 79.6 ms，而单卡在更高主频下为 60.2 ms。
 
-The open-loop sweep of [section 5.1](#s-sglang-benchmark-serving) agreed. With requests arriving at a fixed rate, two copies completed at most 0.21 requests per second inside our latency target. One L4 alone completed 0.96.
+[第 5.1 节](#s-sglang-benchmark-serving)的开环扫描给出了相同结论。按固定到达速率发压时，双副本在延迟目标内最多完成每秒 0.21 个请求，而单张 L4 达到了 0.96 个。
 
-We then measured one of the two settings that could help. `--load-balance-method total_tokens` sends each request to the copy that holds the fewest tokens.
+随后我们实测了两种潜在改进配置中的一种：`--load-balance-method total_tokens` 会把每个请求发往当前持有最少 token 的副本。
 
 ```listing
-title: the same uneven pair, routed by tokens
+title: 同一对不均衡双卡改按 token 数路由
 source: capture/gpu/out-l4/server-dp2-tokens.log
 lang: text
-note: The two pools at startup. The second card was still shared, so its copy had an eighth of the pool.
+note: 启动时的两个 KV 池。第二张卡依然处于共享状态，因此其副本仅拥有八分之一的池容量。
 ---
 [2026-10-19 00:24:05 DP0] KV Cache is allocated. dtype: torch.bfloat16, #tokens: 24094, K size: 1.65 GB, V size: 1.65 GB
 [2026-10-19 00:24:06 DP1] KV Cache is allocated. dtype: torch.bfloat16, #tokens: 2925, K size: 0.20 GB, V size: 0.20 GB
 ```
 
-**We measured** a large gain over round robin, and still a loss against one card. The three runs were on 2026-10-19, 2026-10-17, and 2026-10-16.
+**我们实测**该方法相对轮询提升巨大，但仍落后于单张显卡。这三次运行分别记录于 2026-10-19、2026-10-17 和 2026-10-16。
 
-At 64 users the pair gave 114.7 tok/s routed by tokens, against 41.7 with round robin and 250.9 on one L4. At 8 users it gave 92.1 against 64.2 and 112.6. The median TTFT at 64 users fell from 4,763 to 3,977 ms. The median clock at 64 users was 1,020 MHz, against 675 MHz in the round-robin run. So part of the gain can be the card.
+在 64 用户下，按 token 路由的双卡输出吞吐达到 114.7 tok/s，高于轮询的 41.7 tok/s，但仍低于单卡 L4 的 250.9 tok/s；在 8 用户下为 92.1 tok/s，对比轮询的 64.2 和单卡的 112.6。64 用户下的中位 TTFT 从 4,763 ms 降至 3,977 ms。该运行在 64 用户时的中位时钟为 1,020 MHz，高于轮询运行时的 675 MHz，因此部分收益也可能来自显卡主频回升。
 
-The other setting is two separate servers behind the gateway in [section 6.4](#s-sgl-model-gateway), each with a weight. We did not measure it. We did not measure a pair with equal pools either. On our unequal pair, `--dp-size 2` lost at every load. We expect data parallelism to add capacity only when every copy has about the same pool. Check the `#tokens` line of each `DP` rank before you trust the sum.
+另一种方案是将两台独立服务端挂在[第 6.4 节](#s-sgl-model-gateway)的网关后并分别配置权重，我们未对其进行实测，也未测量 KV 池均等的双卡组合。在我们的不均衡双卡上，`--dp-size 2` 在所有负载下都落败了。只有当每份副本拥有相近的 KV 池容量时，数据并行才能真正扩展服务能力。在把各卡吞吐相加之前，先核对每个 `DP` rank 的 `#tokens` 启动日志行。
 
 ```takeaways
-- Set --tp-size to the smallest number of GPUs that fits the model and its KV cache.
-- Add capacity with --dp-size copies or separate servers only when every copy has about the same pool.
-- Use --attn-dp-size equal to --tp-size for MLA mixture-of-experts models only.
-- Check the #tokens line of every DP rank before you count on --dp-size.
-- Rewrite old recipes from --dp-size N --enable-dp-attention to --attn-dp-size N.
-- Recheck your chunked prefill size after you enable attention data parallelism.
-- Send requests to node 0 and keep each TP group inside one machine.
+- 将 --tp-size 设为能装下模型及其 KV 缓存的最小 GPU 数。
+- 仅在每份副本拥有相近 KV 池容量时，才用 --dp-size 副本或独立服务端扩容。
+- 仅对 MLA 混合专家模型将 --attn-dp-size 设为等于 --tp-size。
+- 依赖 --dp-size 之前，先核对每个 DP rank 的 #tokens 日志行。
+- 将旧教程中的 --dp-size N --enable-dp-attention 改写为 --attn-dp-size N。
+- 开启注意力数据并行后，务必重新核对分块 prefill 大小。
+- 将请求发往 0 号节点，并保证每个 TP 组位于同一台物理机内。
 ```
 
-Sources: python/sglang/srt/distributed/parallel_state.py (initialize_model_parallel), python/sglang/srt/distributed/bootstrap.py (_check_tp_memory_balance), capture/gpu/incidents/l4-tp-unbalanced-memory.txt, capture/gpu/out-l4/server-dp2.log, capture/gpu/summary/l4.json, python/sglang/srt/arg_groups/fields/parallel.py, python/sglang/srt/arg_groups/parallel_hook.py (handle_deprecated_dp_attention, handle_data_parallelism), python/sglang/srt/server_args.py, python/sglang/srt/entrypoints/engine.py, and python/sglang/srt/managers/data_parallel_controller.py, all at v0.5.22. capture/out/metrics.txt. Pull request #41818, issue #19953. LMSYS, "SGLang v0.4", 2024-12-04. Luca Lowndes, "SGLang optimisations", 2025-11-07. Ant Group on the LMSYS blog, 2025-09-26; capture/gpu/out-l4/server-dp2-tokens.log, capture/gpu/summary/l4.json (load.dp2-tokens).
+Sources: python/sglang/srt/distributed/parallel_state.py (initialize_model_parallel), python/sglang/srt/distributed/bootstrap.py (_check_tp_memory_balance), capture/gpu/incidents/l4-tp-unbalanced-memory.txt, capture/gpu/out-l4/server-dp2.log, capture/gpu/summary/l4.json, python/sglang/srt/arg_groups/fields/parallel.py, python/sglang/srt/arg_groups/parallel_hook.py (handle_deprecated_dp_attention, handle_data_parallelism), python/sglang/srt/server_args.py, python/sglang/srt/entrypoints/engine.py, 与 python/sglang/srt/managers/data_parallel_controller.py（均基于 v0.5.22）；capture/out/metrics.txt；Pull request #41818, issue #19953；LMSYS, "SGLang v0.4", 2024-12-04；Luca Lowndes, "SGLang optimisations", 2025-11-07；Ant Group on the LMSYS blog, 2025-09-26；capture/gpu/out-l4/server-dp2-tokens.log, capture/gpu/summary/l4.json (load.dp2-tokens)。
