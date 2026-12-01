@@ -1,177 +1,177 @@
-# Limits at v1.0.0
+# v1.0.0 版本的边界与局限
 
-> At v1.0.0 Substrate runs, suspends, and resumes actors on request, and it leaves the suspend decision, pool size, failover, and key rotation to you.
+> 在 v1.0.0 中，Substrate 负责按请求运行、挂起和恢复 Actor，而何时挂起、Worker 池规模、故障转移和密钥轮换都交由你来决定。
 
-You plan a rollout and write down what the platform will do for you. It will stop idle sessions. It will add capacity under load. It will survive the loss of one pod. For Agent Substrate v1.0.0, each of those three lines is wrong, and the release does not say so in one place.
+你在规划上线时写下平台能为你兜底的几件事：它会自动停止空闲会话，会在负载上升时自动扩容，会在单个 Pod 故障时安然无恙。然而对于 Agent Substrate v1.0.0 来说，这三句话没有一句是对的，而且发行说明也没有把这些集中写在一处。
 
-When you finish this section, you can list what Substrate does not do at v1.0.0. You can also say which of our claims rest on a run, and which runs come in the next edition.
+学完本节后，你可以列出 Substrate 在 v1.0.0 中不提供的能力，也能分辨本手册哪些结论基于实测、哪些实验将在下一版中补齐。
 
-## What Substrate leaves to you
+## Substrate 交由你负责的部分 {#s-limits-at-v1-0-0-what-substrate-leaves-to-you}
 
-[Figure 8.5](#fig-8-5) sets each job that a platform team expects against the party that does it at v1.0.0.
+[图 8.5](#fig-8-5) 把平台团队通常期望的能力与 v1.0.0 中实际由哪一方承担做了一一对照。
 
 ```figure
 id: fig-8-5
 kind: comparison
-title: who does each job at v1.0.0
-claim: Substrate performs the lifecycle operations that you request, and your harness or your platform team must decide when to request them.
-caption: Read each row left to right. The left column is what Substrate does, and the right column is what you or your harness must add. From the code at v1.0.0 and the runs in capture/lab/B-lifecycle/10-trace.tsv and capture/lab/J-container-death/10-trace.tsv.
+title: v1.0.0 中各项职责由谁承担
+claim: Substrate 只在你显式请求时执行生命周期操作，至于何时发起这些请求，完全由你的编排框架或平台团队决定。
+caption: 按从左到右的顺序阅读每一行。左列是 Substrate 提供的能力，右列是你或你的编排框架必须补齐的部分。依据 v1.0.0 源码以及 capture/lab/B-lifecycle/10-trace.tsv 与 capture/lab/J-container-death/10-trace.tsv 的实测记录整理。
 ```
 
-### No idle suspend
+### 没有自动空闲挂起 {#s-limits-at-v1-0-0-no-idle-suspend}
 
-Nothing in Substrate suspends an actor because it has no requests. **The code** has no idle timer in `ate-api-server`, in `atelet`, or in either worker. The worker API has a method for a worker to ask for a suspend, `RequestActorSuspend`. `atelet` forwards that call, and a client library for it exists in the repository. No worker at v1.0.0 uses the library, so nothing sends the call.
+Substrate 中没有任何机制会因为 Actor 长时间未收到请求而主动挂起它。**源码实现**在 `ate-api-server`、`atelet` 以及两种 Worker 中都没有空闲计时器。Worker API 确实提供了一个供 Worker 主动请求挂起的方法 `RequestActorSuspend`，`atelet` 会转发该调用，代码库里也存在相应的客户端库，但 v1.0.0 中没有任何 Worker 使用该库，因此没有任何地方会发出这个调用。
 
-**We measured** this on an x86 server guest (24 vCPU, 47 GB, nested KVM). One actor received no request for 900 s, and it read RUNNING in 60 of 60 samples. A running actor reserves its full CPU and memory limit on a worker for all that time.
+**我们实测**了这一行为：环境为 x86 服务器虚拟机（24 vCPU，47 GB，嵌套 KVM）。一个 900 s 内未收到任何请求的 Actor 在 60 次采样中全部显示 RUNNING。运行中的 Actor 在整个期间一直独占着 Worker 上为其声明的全部 CPU 与内存配额。
 
-The harness must call `SuspendActor`. kagent does it after every turn, in 98 of 98 turns in our run, as [section 7.1](#s-kagent-on-substrate) shows. If you write your own harness, the suspend call is the first thing to build.
+编排框架必须自己调用 `SuspendActor`。在我们的实测中，kagent 在每轮对话结束后都会调用它（98 轮中有 98 轮执行了挂起），如[第 7.1 节](#s-kagent-on-substrate)所示。如果你自研编排框架，最先要补上的就是挂起调用。
 
-### No autoscaler, and no overcommit
+### 没有自动扩缩容，也不支持超卖 {#s-limits-at-v1-0-0-no-autoscaler-and-no-overcommit}
 
-A WorkerPool has a fixed `replicas` number. Nothing in the install changes it. The WorkerPool kind has a scale subresource, so an outside autoscaler can change the number. A run with one is planned for the next edition. CPU and memory use are poor signals for it. An actor reserves its limit while it runs, whether or not it works.
+WorkerPool 的 `replicas` 是一个固定数值，安装清单里没有任何组件会修改它。WorkerPool 资源类型提供了 scale 子资源，因此外部自动扩缩器可以修改该数字——接入自动扩缩器的实测已列入下一版计划。需要注意，CPU 与内存实际利用率并不是理想的扩缩容信号：只要 Actor 处于运行状态，无论是否正在干活，都会把声明的配额全部占满。
 
-Substrate also books each running actor at its full declared limit. A proposal to book less than the limit exists in the public issues, and the maintainers moved it to after the release.
+同时，Substrate 会按声明上限的 100% 为每个运行中 Actor 记账预占。公开 issue 中已有按低于上限预占（超卖）的提案，但维护者将其推迟到了本版本之后。
 
-**We measured** the effect in the kagent run, on a second x86 server guest (16 vCPU, 31 GB). One run started 24 turns at the same time. The single worker reported 16,000 millicores, and each actor reserved 1,000. The worker stopped at 16 running actors, and the other eight turns waited.
+**我们实测**了这一机制在 kagent 测试中的影响：环境为第二台 x86 服务器虚拟机（16 vCPU，31 GB）。当同时发起 24 轮对话时，单个 Worker 汇报共有 16,000 millicores，而每个 Actor 预占 1,000 millicores，于是 Worker 在跑满 16 个运行中 Actor 后便不再接收，其余 8 轮对话只能排队等待。
 
-When a pool is full, a request waits up to 5 s and then gets a 503. [Section 4.5](#s-sizing-a-pool) gives the arithmetic for a pool.
+Worker 池满载时，请求最多等待 5 s 便会返回 503。[第 4.5 节](#s-sizing-a-pool)给出了 Worker 池容量的计算方法。
 
-### No GPU
+### 不支持 GPU {#s-limits-at-v1-0-0-no-gpu}
 
-An ActorTemplate at v1.0.0 can declare two resources: `cpuMillicores` and `memoryBytes`. The API has no field for a GPU or for any other device, so we ran no GPU test.
+v1.0.0 中的 ActorTemplate 只能声明两项资源：`cpuMillicores` 与 `memoryBytes`。API 中不存在用于申请 GPU 或任何其他硬件设备的字段，因此我们未进行 GPU 测试。
 
-### Single-replica components
+### 单副本组件 {#s-limits-at-v1-0-0-single-replica-components}
 
-**The code** sets these replica counts in the install manifests.
+**源码实现**在安装清单中写死了以下副本数：
 
-| Component | Replicas | What stops when the one pod is away |
+| 组件 | 副本数 | 当唯一 Pod 离线时会中断什么 |
 |---|---|---|
-| `ate-api-server` | 2 | nothing, while one replica remains |
-| `ate-idp-server` | 2 | nothing, while one replica remains |
-| `atenet-router` | 1 | every request to every actor |
-| `atenet-egress` | 1 | every new outbound connection from an actor |
-| `ate-controller` | 1 | changes to worker pools |
-| `podcertificate-controller` | 1 | new and renewed certificates |
-| bundled Postgres | 1 | every request, as [section 8.2](#s-when-a-dependency-is-down) measures |
+| `ate-api-server` | 2 | 无中断（只要还有一个副本存活） |
+| `ate-idp-server` | 2 | 无中断（只要还有一个副本存活） |
+| `atenet-router` | 1 | 所有发往任意 Actor 的请求 |
+| `atenet-egress` | 1 | Actor 发起的所有新建出站连接 |
+| `ate-controller` | 1 | 对 Worker 池的变更处理 |
+| `podcertificate-controller` | 1 | 新证书签发与证书续期 |
+| 内置 Postgres | 1 | 所有请求（实测见[第 8.2 节](#s-when-a-dependency-is-down)） |
 
-The right column is our reading of the request path, except for the Postgres row, which we ran. The router keeps its parked requests in memory, and a graceful shutdown does not drop them. After the stop signal the router keeps the parked requests until each one gets its full budget and a normal answer {{docs}}. The flag `--drain-timeout` sets that limit, and its default is longer than the parking budget {{code}}. Only a crash, a forced kill, or a drain past `--drain-timeout` drops a parked request.
+除最后一行内置 Postgres 我们已实际测试外，右列结论均依据请求路径推断得出。路由器在内存中保存着当前驻留（parked）的请求，优雅停机不会直接丢弃它们：收到停止信号后，路由器会继续保留这些驻留请求，直到各自耗尽完整的驻留预算或拿到正常响应 {{docs}}。`--drain-timeout` 标志设定了该等待上限，其默认值长于驻留预算 {{code}}；只有发生崩溃、强制杀死或排空耗时超过 `--drain-timeout` 时才会丢弃驻留请求。
 
-We restarted the router once, as the fix in [section 8.2](#s-when-a-dependency-is-down). What a restart does to parked requests, and a restart of the egress gateway, are runs for the next edition.
+我们在[第 8.2 节](#s-when-a-dependency-is-down)的故障处理中执行过一次路由器重启；路由器重启对驻留请求的影响以及出口网关重启的实测均已列入下一版计划。
 
-### Crash detection has a gap
+### 崩溃检测存在盲区 {#s-limits-at-v1-0-0-crash-detection-has-a-gap}
 
-Substrate marks an actor crashed when its sandbox dies or when the kernel kills it for memory. It does not notice a process that exits inside a sandbox that still runs. [Section 8.3](#s-symptom-cause-fix) shows that actor. A design for this detection is open in the public issues.
+当沙箱销毁或内核因内存超限（OOM）杀死进程时，Substrate 会将 Actor 标记为 crashed；但如果沙箱本身还在运行而内部进程已经退出，Substrate 则察觉不到。[第 8.3 节](#s-symptom-cause-fix)展示了这一现象的实测案例，相关的检测方案目前在公开 issue 中仍处于讨论阶段。
 
-**We measured** two such actors on the x86 server guest (24 vCPU, 47 GB, nested KVM). Both read RUNNING for 20 minutes 36 s after the exit, in 81 and 80 samples. All 20 requests to one of them returned 503. Each kept 1,000 millicores of its worker for all that time. The first suspend call failed and marked the actor crashed. A longer watch and a worker restart are on the list for the next edition.
+**我们实测**了两个出现此类情况的 Actor：环境为 x86 服务器虚拟机（24 vCPU，47 GB，嵌套 KVM）。进程退出后，两个 Actor 在 81 次与 80 次采样中于 20 分 36 秒内一直显示为 RUNNING；发往其中一个 Actor 的全部 20 个请求均返回 503，而两者各自依然占着 Worker 的 1,000 millicores CPU。直到首次调用挂起失败，它们的状态才变为 crashed。更长时间的持续观测以及 Worker 重启后的表现已列入下一版计划。
 
-It also does not mark a running actor whose node stops. On a cluster with two worker nodes, that actor read RUNNING for the 10 minutes of our probe. Each of 150 requests got a 503.
+同样，当运行中 Actor 所在的节点停机时，Substrate 也不会将其标记为 crashed。在一个双 Worker 节点的集群上，该 Actor 在我们探测的 10 分钟内始终显示 RUNNING，而全部 150 个请求都收到了 503。
 
-### An actor does not leave a dead node by itself
+### Actor 不会自动迁离故障节点 {#s-limits-at-v1-0-0-an-actor-does-not-leave-a-dead-node-by-itself}
 
-A suspended actor is bound to the node of its last suspend, and Substrate v1.0.0 did not release it when that node stopped.
+已挂起的 Actor 绑定在它上次挂起所在的节点上，Substrate v1.0.0 在该节点停机时不会解除这一绑定。
 
-**We measured** this on the second x86 server guest (16 vCPU, 23 GB), with two worker nodes and one actor for each of four cases. An actor had a complete snapshot in the object store. It stayed in RESUMING on the stopped node for 5 min 33 s from its first request. It was crashed 5 min 44 s after the stop command. The other node had two free workers. A `revert` during the outage failed or had no lasting effect in 4 of 4 attempts on three actors.
+**我们实测**了这一情况：环境为第二台 x86 服务器虚拟机（16 vCPU，23 GB），集群包含两个 Worker 节点，测试了四种场景（每种 1 个 Actor）。其中一个 Actor 在对象存储中已有完整快照，但在节点停机后，它从首次请求起在停机节点上停留了 5 分 33 秒的 RESUMING 状态，并在停机命令后 5 分 44 秒变为 crashed，尽管另一个节点还有两个空闲 Worker。在三个 Actor 上的 4 次故障期间 `revert` 尝试均以失败告终或没有产生持久效果。
 
-The workers of a stopped node were listed as active for 43 to 51 s after the stop command. A new resume can go to a dead node in that time. Kubernetes moved the worker pods to the other node after 5 minutes and did not move them back. [Section 4.3](#s-placement) has the timeline.
+停机节点上的 Worker 在停机命令发出后还会被列为 active 状态长达 43 至 51 s，这段时间内的恢复请求仍可能被调度到死节点上。5 分钟后 Kubernetes 会把 Worker Pod 迁往另一节点，但之后不会迁回。[第 4.3 节](#s-placement)列出了完整时间线。
 
-**We measured** 13 more node-stop cases on a second x86 server guest (16 vCPU, 23 GB), once each, with the default timers. In none of them did an actor leave the stopped node by itself. One `revert` freed an actor in one situation only: suspended with `--mode sync`, no request since the stop, and the workers already marked unavailable. That revert took 7.1 s. In every other situation a `revert` left the actor in REVERTING until the node was back. A new actor from a tag that existed before the stop served its first request after 1.2 s, in 3 of 3 rescues.
+**我们实测**了另外 13 种节点停机场景（同一虚拟机，各 1 次，均使用默认计时器）：没有任何一种情况下 Actor 会自动离开停机节点。`revert` 仅在一种条件下能解救 Actor：它此前以 `--mode sync` 挂起、停机后未收到任何请求，且所在 Worker 已被标记为不可用——该次回退耗时 7.1 s。在其他所有条件下，`revert` 只会把 Actor 卡在 REVERTING 状态直至节点恢复。而从停机前预先创建的标签重建一个新 Actor，3 次救援均在 1.2 s 后即可正常响应首个请求。
 
-So recovery from a node loss is yours to build. Substrate does not move actors, and it does not move pool pods back to a node that returns. [Section 8.2](#s-when-a-dependency-is-down) has the runbook.
+因此，节点丢失后的恢复能力必须由你自行构建。Substrate 既不会迁移 Actor，也不会在节点恢复后把 Worker Pod 重新均衡回去。[第 8.2 节](#s-when-a-dependency-is-down)给出了完整的值班手册。
 
-### Access is coarse at the router
+### 路由器的访问控制较为粗粒度 {#s-limits-at-v1-0-0-access-is-coarse-at-the-router}
 
-The ingress allowlist holds client identities, and each listed client can reach every actor in every atespace. Access policies for each atespace govern the API calls, as [section 5.2](#s-access-policies) explains. They do not govern requests through the router at v1.0.0.
+入口白名单（ingress allowlist）记录着允许接入的客户端身份，而白名单里的每一个客户端都可以访问任意 atespace 中的任意 Actor。各 atespace 自己的访问策略只管 API 调用，详见[第 5.2 节](#s-access-policies)；在 v1.0.0 中，它们并不约束经由路由器发起的请求。
 
-### Manual key rotation
+### 需要手动轮换密钥 {#s-limits-at-v1-0-0-manual-key-rotation}
 
-The key that signs actor JWTs lives in a pool that an operator edits. The CLI has `kubectl ate admin add-jwt-key`, `activate-jwt-key`, and `remove-jwt-key`, and the documentation gives the waits between them. No component rotates the key on a schedule. [Section 5.3](#s-actor-jwts) covers the tokens. Our install had one key, and our decoded token named it. A rotation is a run for the next edition.
+签发 Actor JWT 的密钥存放在密钥池中，需由运维人员手工维护。CLI 提供了 `kubectl ate admin add-jwt-key`、`activate-jwt-key` 与 `remove-jwt-key`，文档规定了各步之间的等待时长，但没有任何组件会按计划自动轮换密钥。[第 5.3 节](#s-actor-jwts)介绍了相关令牌；我们的安装实例中只有一把密钥，解码后的令牌也印证了这一点。密钥轮换实测已列入下一版计划。
 
-### A suspend does not wait for requests
+### 挂起不会等待在途请求 {#s-limits-at-v1-0-0-a-suspend-does-not-wait-for-requests}
 
-`SuspendActor` stops the sandbox at once. A request that is open at that moment gets a 503, and the suspend call still reports success. We saw this in both suspend modes, as [section 3.3](#s-suspendactor-and-resumeactor) shows. The caller of the suspend must know that the actor is idle.
+`SuspendActor` 会立即停止沙箱。此时仍在处理中的在途请求会收到 503，而挂起调用本身依然返回成功。我们在两种挂起模式下都观测到了这一现象，见[第 3.3 节](#s-suspendactor-and-resumeactor)。发起挂起的调用方必须自行确保 Actor 处于空闲状态。
 
-### Preview features are off
+### 预览特性默认关闭 {#s-limits-at-v1-0-0-preview-features-are-off}
 
-Three features exist behind a server flag and a client flag. All three are off by default.
+有三个特性受服务端开关与客户端开关共同控制，默认全部关闭。
 
-| Preview name | What it adds |
+| 预览特性名称 | 新增能力 |
 |---|---|
-| `ExternalVolumes` | CSI volumes that an actor mounts and that no snapshot includes |
-| `GoldenEgressPolicy` | an egress policy for the actor that builds the golden snapshot |
-| `PerTemplateSnapshotLocation` | a snapshot location in each template, in place of one for the cluster |
+| `ExternalVolumes` | 供 Actor 挂载、但不包含在任何快照中的 CSI 卷 |
+| `GoldenEgressPolicy` | 用于构建黄金快照的那台 Actor 所使用的出口策略 |
+| `PerTemplateSnapshotLocation` | 为单个模板单独指定快照存储位置，覆盖集群级默认配置 |
 
-To use one, start every component with `--preview` and its name, and pass `--preview` to `kubectl ate`. A request without the client flag behaves as if the feature were off. We tried all four combinations with a template that has a `goldenEgressPolicy` field.
+要启用某项预览特性，必须用 `--preview` 带上该特性名启动所有组件，并在调用 `kubectl ate` 时同样传入 `--preview`。不带客户端开关的请求表现得如同特性未开启。我们用包含 `goldenEgressPolicy` 字段的模板实测了开关的四种组合：
 
-| Server `--preview` | `kubectl ate --preview` | Result of `create actor-template` |
+| 服务端 `--preview` | `kubectl ate --preview` | `create actor-template` 结果 |
 |---|---|---|
-| empty | no | `InvalidArgument desc = actor_template.golden_egress_policy: Forbidden` |
-| empty | yes | the same error |
-| `GoldenEgressPolicy` | no | the same error |
-| `GoldenEgressPolicy` | yes | accepted, and the golden tag was ready within 30 s |
+| 空 | 否 | `InvalidArgument desc = actor_template.golden_egress_policy: Forbidden` |
+| 空 | 是 | 相同错误 |
+| `GoldenEgressPolicy` | 否 | 相同错误 |
+| `GoldenEgressPolicy` | 是 | 创建成功，黄金标签在 30 s 内就绪 |
 
 ```listing
-title: the error when one of the two switches is missing
+title: 缺失任一开关时的报错
 source: capture/lab/V-validation/10-preview-feature/10-preview.tsv
 lang: text
-note: One line of the trace, with the server flag on and the client flag missing.
+note: 服务端开关已开而客户端开关缺失时的一行日志记录。
 ---
 2026-11-12T13:06:36.842Z	on	no-flag	Error: failed to create actor template: rpc error: code = InvalidArgument desc = actor_template.golden_egress_policy: Forbidden 
 ```
 
-We ran each combination once on the x86 server guest. The error does not name the preview feature or the flag, so you must know that the field is a preview field. Once the template existed, `kubectl ate get` read it without the client flag.
+我们在 x86 服务器虚拟机上对每种组合各测了一次。报错信息里既没有提到预览特性名，也没有提示缺少开关，因此你必须事先知道该字段属于预览特性。模板一旦创建完成，不加客户端开关也能用 `kubectl ate get` 读取它。
 
-Our test had two limits. We set the flag on `ate-api-server` only, with an edit of its Deployment, and the documented way sets it on every component through `ate-setup`. A test that the egress rule of the golden actor works is planned for the next edition. Every other experiment ran with `--preview=` empty, so this manual describes none of the three features in use.
+我们的测试存在两处局限：我们仅通过编辑 Deployment 在 `ate-api-server` 上开启了开关，而文档要求通过 `ate-setup` 在所有组件上开启；另外，黄金 Actor 的出口规则本身是否生效也留待下一版验证。本手册其余全部实验均保持 `--preview=` 为空，因此没有涉及这三项特性开启后的实际行为。
 
-### Smaller limits that will reach you
+### 不可忽略的细节限制 {#s-limits-at-v1-0-0-smaller-limits-that-will-reach-you}
 
-- An open response or pass-through connection outlives its egress rule. Removing a rule stops requests, also on a reused connection, within 9 s. Only a suspend cuts the rest, as [section 6.6](#s-the-dataplane-choice) shows.
-- A changed Secret takes up to 5 minutes to reach requests on agentgateway. We measured 100.6 to 280.5 s there, and 1.0 to 1.6 s on Envoy. [Section 6.5](#s-credential-injection) has the run.
-- The egress gateway trusts public roots only. A host with a certificate from a private CA returned 503 until we replaced the root file in the proxy container. The installer removes that patch. [Section 6.4](#s-tls-interception) has it.
-- On agentgateway, the stats port 15020 of the router answers `/metrics` with no credentials, and the egress gateway logs at `debug` after every installer run. [Section 6.1](#s-the-router-and-ingress) and [section 6.6](#s-the-dataplane-choice) have both.
-- `kubectl ate delete tag` accepts the golden tag of a template. The template then lists a tag that is gone, and `create actor` fails with `Tag not found`. [Section 3.4](#s-snapshot-fidelity-and-where-a-snapshot-lives) has that mistake.
-- An actor sees 2 CPUs at every CPU limit, and the limit is a hard cap. [Section 4.1](#s-workerpool) has the measurement.
-- Names are identities. The documentation tells you never to reuse the name of a deleted atespace. A request that was allowed for the old one can apply to the new one.
-- Postgres is the only store. The maintainers declined a storage plugin before the release.
-- A durable directory has no size limit in the API, so one actor can fill the node disk. This comes from an open issue, and a run on it is planned for the next edition.
-- The gVisor class accepts a limit for each container and enforces only the limit of the actor.
+- 已建立的响应流或透传连接不会因出口规则被删除而立刻断开。删除规则后，包括复用连接在内的新请求会在 9 s 内被拒；只有执行挂起才能切断存量连接，如[第 6.6 节](#s-the-dataplane-choice)所示。
+- 在 agentgateway 上，更新后的 Secret 最多需要 5 分钟才会在请求中生效。我们在 agentgateway 上实测耗时为 100.6 至 280.5 s，而在 Envoy 上仅为 1.0 至 1.6 s，见[第 6.5 节](#s-credential-injection)。
+- 出口网关默认只信任公共根证书。访问使用私有 CA 签发证书的主机时会返回 503，直到你在代理容器中替换根证书文件；但每次运行安装器都会覆盖该补丁，见[第 6.4 节](#s-tls-interception)。
+- 在 agentgateway 上，路由器的统计端口 15020 无需凭据即可访问 `/metrics`，且每次运行安装器后出口网关都会恢复为 `debug` 日志级别，分别见[第 6.1 节](#s-the-router-and-ingress)与[第 6.6 节](#s-the-dataplane-choice)。
+- `kubectl ate delete tag` 允许直接删除某个模板的黄金标签。此后该模板仍列着那个已不存在的标签，而 `create actor` 会报错 `Tag not found`，见[第 3.4 节](#s-snapshot-fidelity-and-where-a-snapshot-lives)。
+- 无论设置多大的 CPU 限额，Actor 内部都固定只能看到 2 个 CPU，而限额会作为硬性上限生效，实测见[第 4.1 节](#s-workerpool)。
+- 名称即身份标识。文档明确警告绝不要复用已删除 atespace 的名称，因为曾授予旧名称的权限规则会继续作用于同名的新建 atespace。
+- Postgres 是唯一受支持的元数据存储，维护者在发布前拒绝了存储插件化方案。
+- API 中没有为持久化目录设置容量上限，因此单个 Actor 就有可能写满节点磁盘。该问题来自一个公开 issue，相关测试已列入下一版计划。
+- gVisor 类型虽然允许在各个容器上声明资源限额，但实际只强制执行 Actor 级别的整体限额。
 
-**Our position:** none of these limits makes v1.0.0 unusable. Together they mean that Substrate is one layer of a platform. Budget engineering time for four things. They are a harness that suspends, an autoscaler that reads free worker slots, a database with failover, and a probe for dead processes. [Section 7.4](#s-when-to-choose-substrate) weighs that cost against the alternatives.
+**我们的立场：** 这些限制并不意味着 v1.0.0 无法投入使用，但它们共同说明 Substrate 只是整套平台中的一层。请至少为四项工作预留工程研发时间：能主动挂起空闲实例的编排框架、读取空闲 Worker 槽位的自动扩缩器、具备故障转移能力的数据库，以及用于发现死进程的探测机制。[第 7.4 节](#s-when-to-choose-substrate)权衡了这项工程投入与其他替代方案的得失。
 
-## Coming in the next edition {#s-next-edition}
+## 下一版规划 {#s-next-edition}
 
-This edition measured Substrate on kind clusters on our own machines. The next edition adds the runs below. Until then, treat each item as not measured.
+本版手册在自有物理机上的 kind 集群完成了全部实测，下一版将补齐下表所列实验；在此之前，请将表中各项视作未经实测。
 
-Most numbers here came from clusters with one kind node, and one cluster had two worker nodes. Each cluster ran one of the two dataplanes. The object store was in the cluster, except in two experiments: once outside the cluster on the same guest, and once on a second guest.
+本版大多数数据采集自单节点 kind 集群，仅有一套集群配置了两个 Worker 节点。每套集群只启用了两种数据面中的一种。除两次特殊实验（一次位于集群外同机容器、一次位于第二台虚拟机）外，对象存储均部署在集群内部。
 
-| Area | Planned runs |
+| 领域 | 计划补测项目 |
 |---|---|
-| Clouds | GKE first, then other managed Kubernetes services |
-| Storage | Google Cloud Storage, Amazon S3, a real link with 100 ms of delay to a bucket, more than one cycle of 1,000 MiB with 100 ms on the path between two guests, a managed Postgres, a Postgres outage with dropped packets, a connection pooler, a restore of either store. Also the cause of one running actor that stayed at 504 after a Postgres outage: we saw it once and have not found the cause yet |
-| Scale | more than 10,750 actor rows in one cluster, more than 450 actors with a snapshot of their own, more than 300 resumes at one time, more than 300 workers on one node, a burst on more than one node, a burst to actors whose snapshot is only in the bucket, what inside the gVisor restores sets about 37 resumes each second, more replicas of `ate-api-server` with a higher connection limit of Postgres, a third run of 200 and of 300 at one time, more than 24 parallel turns, more than two worker nodes, more than 20 actors across nodes, and the site claims of millions of agents and of 10x density |
-| Sandbox | the microVM class on arm64, with agentgateway, with a resume from the object store, above 500 MiB, and across CPU models. Also images with an init system, non-root images, large root filesystems |
-| Agents | a hosted model, a model on a GPU, or a model large enough for real agent work behind kagent, any real model behind a model gateway, a kagent turn that runs away while a bound is set, the `maxCompletionTokens` field of a ModelConfig, a streamed model reply through a model gateway, client authentication at a model gateway, the codex and claude harnesses, MCP servers through the egress gateway |
-| Lifecycle | an upgrade from v0.6.0 that keeps actors, an upgrade between two supported releases, a rollback across a schema change, an upgrade on more than one node or with the microVM class, a third run of an upgrade step, a drain with a PodDisruptionBudget on the pool, a drain of the node that runs `ate-system`, a revert in the first 20 s after a drain, the restore of a deleted golden tag, a resume at the two lower fidelities for an application with a long start on this guest |
-| Network | a suspend as a cut-off for a `tlsPassthrough` connection, the step that takes 0.6 s in an intercepted handshake, the log level of `atenet-router`, a restart of `atenet-egress` as a way to refresh a credential, the content of every metric label on the agentgateway stats port, port 9902 of the Envoy container |
-| Limits | memory limits under load, CPU limits with several busy actors on one worker, an outside autoscaler on a pool, a durable directory that fills the node disk |
-| Identity | the signature check of an actor JWT with the published key, a key rotation, federation with a second issuer or a cloud provider, a second token issuer for clients |
-| Snapshots | why the object store copy of the Python actor was half of its node copy, and equal for random bytes |
-| Failure | a dead process that stays `RUNNING` for more than 20 minutes or across a worker restart, the three outages on more than one node, egress during an outage, parked requests during a router restart, an egress restart, a node that is alive and unreachable, a node that loses power or its network, a node loss on the microVM class or on agentgateway, a node that is full by CPU or by a count of actors, a second run of the Kubernetes API outage with resumes and free workers, a pool with spare workers on a third node, other node timers of Kubernetes. Also two causes we saw and have not found yet: a burst request with no answer in 90 s, and an actor left in `ACTOR_STATE_RESUMING` after a database outage |
-| Agent Executor | a hosted or large model in a task, the example agent with a model that can do its work, a node loss under a task, a large or private clone, an MCP server that the image starts as a command, an MCP registry with listed servers, an MCP server outside the cluster, the release v0.3.1 on the Substrate commit that it names |
-| Apple silicon | actors above 200 MiB, a resume from the object store |
-| Preview | `ExternalVolumes` and `PerTemplateSnapshotLocation` on upstream Substrate, the flag on every component, and the behaviour of a golden egress policy |
+| 云平台 | 优先测试 GKE，随后覆盖其他托管 Kubernetes 服务 |
+| 存储 | Google Cloud Storage、Amazon S3、100 ms 真实链路访问存储桶、跨虚拟机 100 ms 延迟下 1,000 MiB 的多轮循环、托管版 Postgres、丢包模式下的 Postgres 故障、连接池，以及两处存储各自的备份恢复；此外还要排查导致单个运行中 Actor 在 Postgres 故障后卡在 504 的根因（我们只遇到一次且尚未定位） |
+| 规模与扩展 | 单集群超过 10,750 行 Actor 记录、超过 450 个拥有独立快照的 Actor、单次并发恢复超过 300 个、单节点超过 300 个 Worker、多节点并发突发、快照仅存于存储桶的 Actor 突发恢复、探究 gVisor 恢复速率卡在每秒约 37 次的内部瓶颈、提高 Postgres 连接上限后扩展更多 `ate-api-server` 副本、200 与 300 并发恢复的第三次复测、超过 24 个并发对话轮次、超过两个 Worker 节点、跨节点超过 20 个 Actor，以及官网宣传的百万级智能体与十倍密度指标 |
+| 沙箱 | arm64 架构下的 microVM 类型、搭配 agentgateway 的 microVM、从对象存储恢复的 microVM、500 MiB 以上规模以及跨 CPU 型号测试；另外包括带 init 系统的镜像、非 root 镜像以及大尺寸根文件系统 |
+| 智能体 | 托管模型、GPU 模型或足以在 kagent 后承担真实智能体任务的模型、模型网关后的真实模型、带限额失控的 kagent 对话、ModelConfig 的 `maxCompletionTokens` 字段、通过模型网关的流式回复、模型网关的客户端认证、codex 与 claude 编排框架，以及经由出口网关访问的 MCP 服务器 |
+| 生命周期 | 保留 Actor 的 v0.6.0 跨版本迁移、两个受支持版本间的升级、跨越 schema 变更的回滚、多节点或 microVM 下的升级、升级步骤的第三次复测、Worker 池配置 PodDisruptionBudget 后的排空、排空运行 `ate-system` 的节点、排空后前 20 s 内执行回退、恢复被误删的黄金标签，以及在本测试机上对启动较慢的应用测试两种较低保真度的恢复 |
+| 网络 | 通过挂起切断 `tlsPassthrough` 长连接、拆解被拦截 TLS 握手中耗费 0.6 s 的步骤、`atenet-router` 日志级别、通过重启 `atenet-egress` 刷新凭据、agentgateway 统计端口上所有指标标签的内容，以及 Envoy 容器的 9902 端口 |
+| 资源限制 | 高负载下的内存限额表现、单个 Worker 上多个繁忙 Actor 竞争时的 CPU 限额、挂载外部自动扩缩器，以及持久化目录写满节点磁盘的实测 |
+| 身份与安全 | 使用公开密钥校验 Actor JWT 签名、密钥轮换实测、多签发方或云厂商联邦身份、客户端的多令牌签发方 |
+| 快照 | 探究为何 Python Actor 的对象存储快照体积只有节点副本的一半，而随机字节却几乎相等 |
+| 故障演练 | 死进程在超过 20 分钟或经历 Worker 重启后是否仍停留在 `RUNNING`、多节点下的三类依赖故障、故障期间的出站流量、路由器重启期间的驻留请求、出口网关重启、节点存活但网络失联、节点断电或断网、microVM 或 agentgateway 上的节点丢失、按 CPU 或 Actor 数量占满节点、带空闲 Worker 恢复的 Kubernetes API 故障二次复测、包含备用 Worker 的三节点池、调整其他 Kubernetes 节点计时器；此外继续排查已遇到但未定因的两项问题：突发请求 90 s 无响应，以及数据库故障后卡在 `ACTOR_STATE_RESUMING` 的 Actor |
+| Agent Executor | 在任务中使用托管或大模型、搭配能胜任任务的模型运行示例智能体、任务执行中的节点丢失、大型或私有仓库克隆、以命令形式在镜像内启动的 MCP 服务器、含已注册列表的 MCP 注册表、集群外部的 MCP 服务器，以及在其指定 Substrate 提交上实测 v0.3.1 发布版 |
+| Apple Silicon | 200 MiB 以上的 Actor，以及从对象存储恢复的实测 |
+| 预览特性 | 上游 Substrate 上的 `ExternalVolumes` 与 `PerTemplateSnapshotLocation`、在所有组件开启预览开关，以及黄金出口策略的实际拦截效果 |
 
-Until then, a section that states a fact from these areas takes it from the code or the documentation at the tag. The text says so.
+在此之前，手册中提及上述领域事实的章节若引用自该版本 tag 的源码或文档，都会在行文中明确注明。
 
 ```takeaways
-- Build the suspend call into your harness first, because Substrate never suspends an idle actor.
-- Scale a WorkerPool on free worker slots, never on CPU use.
-- Run more than one router replica before you depend on the cluster, and test it.
-- Watch for the `upstream connect error` 503 to find a dead process or a dead node.
-- Plan for a stopped node as an outage, because no actor left a dead node by itself.
-- Write your own node-loss runbook from section 8.2, and keep tags for the actors that must move.
-- Leave preview features off unless you accept that this manual tested only how to turn one on.
-- Suspend only idle actors, because a suspend cuts an open request.
-- Read GKE and cloud bucket claims as documentation for now, and our upgrades as two runs from a candidate.
+- 最先在你的编排框架中补上挂起调用，因为 Substrate 绝不会自动挂起空闲 Actor。
+- 基于空闲 Worker 槽位扩缩容 WorkerPool，绝不要看 CPU 利用率。
+- 在业务依赖集群前将路由器扩至多副本，并亲自测试切换效果。
+- 密切关注 `upstream connect error` 503，它通常指向死进程或死节点。
+- 把节点停机当作完整故障来预案，因为没有任何 Actor 会自己逃离死节点。
+- 参照第 8.2 节编写自己的节点丢失值班手册，并为关键 Actor 预先打好标签。
+- 除非接受本手册只验证过“如何开启”，否则请保持预览特性处于关闭状态。
+- 只挂起空闲状态的 Actor，因为挂起操作会直接切断在途请求。
+- 目前请将 GKE 与云上存储桶的描述视为文档说明，并将我们的升级数据视作针对候选版本的两次实测。
 ```
 
-Sources: capture/lab/summary/upgrade-x86.json, capture/lab/summary/scale-x86.json, capture/lab/summary/bursts-one-node-x86.json, capture/lab/summary/restore-limit-x86.json, capture/lab/summary/object-store-x86.json, capture/lab/summary/node-drain-x86.json, api/ateapi/v1/ateapi.proto (Resources, RequestActorSuspend, AccessPolicy), internal/preview/preview.go, api/infra/k8s/ate/v1/workerpool_types.go (replicas and the scale subresource), manifests/ate-install/ate-api-server.yaml, ate-idp-server.yaml, atenet-router.yaml, atenet-egress.yaml, ate-controller.yaml, pod-certificate-controller.yaml and postgres/postgres.yaml (replica counts), cmd/kubectl-ate/internal/cmd/admin.go, cmd/ate-setup/commands.md (the ingress allowlist) at v1.0.0; docs/guides/actor-jwt-key-rotation.md, docs/dev/preview-gates.md, docs/reference/api-guide.md and docs/reference/sandbox-classes.md at v1.0.0; issues #3775 and #2972 (dead process detection), #3441 (overcommit), #3589 (ingress authorization), #3203 (storage plugins), #3602 (durable directory size), #3347 (name reuse), #3285 (open connections); capture/lab/L-gaps/multinode/70-stop-after-upload.tsv, capture/lab/L-gaps/multinode/75-stop-after-upload-revert.tsv, capture/lab/L-gaps/multinode/80-stop-before-upload.tsv, capture/lab/L-gaps/multinode/90-stop-while-running.tsv, capture/lab/L-gaps/multinode/96-controller-events.log, capture/lab/L-gaps/multinode/85-node-return.tsv, capture/lab/summary/node-loss-x86.json, capture/lab/P-node-loss/10-a-quiet-revert.tsv, capture/lab/P-node-loss/80-tag-rescue.tsv, capture/lab/P-node-loss/96-golden-tag-deleted.txt, capture/lab/summary/rotation-x86.json, capture/lab/summary/network-x86.json, capture/lab/summary/cpu-limit-x86.json, capture/lab/summary/microvm-x86.json, capture/lab/B-lifecycle/10-trace.tsv, capture/lab/J-container-death/10-trace.tsv, capture/lab/K-kagent/parallel/, capture/lab/K-kagent/logs/actor-state-changes.tsv, capture/lab/C-resume-vs-size/31-atelet-args-patched.txt, capture/lab/I-capacity/17-router-args.txt, capture/lab/summary/failures-x86.json, capture/lab/summary/kagent-turns-x86.json, capture/lab/V-validation/10-preview-feature/10-preview.tsv, capture/lab/V-validation/10-preview-feature/tmpl-gep.yaml, capture/lab/V-validation/11-process-exit-long-watch/10-watch.tsv, capture/lab/V-validation/11-process-exit-long-watch/11-workers-end.txt, capture/lab/V-validation/12-suspend-during-request/10-inflight.tsv, capture/lab/V-validation/09-actor-jwt/16-jwks-key-ids.json, capture/lab/V-validation/03-parallel-resume/24-summary.tsv., capture/lab/summary/remote-store-x86.json, capture/lab/summary/remote-postgres-x86.json
+Sources: capture/lab/summary/upgrade-x86.json, capture/lab/summary/scale-x86.json, capture/lab/summary/bursts-one-node-x86.json, capture/lab/summary/restore-limit-x86.json, capture/lab/summary/object-store-x86.json, capture/lab/summary/node-drain-x86.json, api/ateapi/v1/ateapi.proto (Resources, RequestActorSuspend, AccessPolicy), internal/preview/preview.go, api/infra/k8s/ate/v1/workerpool_types.go（副本数与 scale 子资源）, manifests/ate-install/ate-api-server.yaml, ate-idp-server.yaml, atenet-router.yaml, atenet-egress.yaml, ate-controller.yaml, pod-certificate-controller.yaml 与 postgres/postgres.yaml（副本数）, cmd/kubectl-ate/internal/cmd/admin.go, cmd/ate-setup/commands.md（入口白名单，对应 v1.0.0）; docs/guides/actor-jwt-key-rotation.md, docs/dev/preview-gates.md, docs/reference/api-guide.md 与 docs/reference/sandbox-classes.md（对应 v1.0.0）; issues #3775 与 #2972（死进程检测）, #3441（超卖）, #3589（入口鉴权）, #3203（存储插件）, #3602（持久化目录容量）, #3347（名称复用）, #3285（长连接）; capture/lab/L-gaps/multinode/70-stop-after-upload.tsv, capture/lab/L-gaps/multinode/75-stop-after-upload-revert.tsv, capture/lab/L-gaps/multinode/80-stop-before-upload.tsv, capture/lab/L-gaps/multinode/90-stop-while-running.tsv, capture/lab/L-gaps/multinode/96-controller-events.log, capture/lab/L-gaps/multinode/85-node-return.tsv, capture/lab/summary/node-loss-x86.json, capture/lab/P-node-loss/10-a-quiet-revert.tsv, capture/lab/P-node-loss/80-tag-rescue.tsv, capture/lab/P-node-loss/96-golden-tag-deleted.txt, capture/lab/summary/rotation-x86.json, capture/lab/summary/network-x86.json, capture/lab/summary/cpu-limit-x86.json, capture/lab/summary/microvm-x86.json, capture/lab/B-lifecycle/10-trace.tsv, capture/lab/J-container-death/10-trace.tsv, capture/lab/K-kagent/parallel/, capture/lab/K-kagent/logs/actor-state-changes.tsv, capture/lab/C-resume-vs-size/31-atelet-args-patched.txt, capture/lab/I-capacity/17-router-args.txt, capture/lab/summary/failures-x86.json, capture/lab/summary/kagent-turns-x86.json, capture/lab/V-validation/10-preview-feature/10-preview.tsv, capture/lab/V-validation/10-preview-feature/tmpl-gep.yaml, capture/lab/V-validation/11-process-exit-long-watch/10-watch.tsv, capture/lab/V-validation/11-process-exit-long-watch/11-workers-end.txt, capture/lab/V-validation/12-suspend-during-request/10-inflight.tsv, capture/lab/V-validation/09-actor-jwt/16-jwks-key-ids.json, capture/lab/V-validation/03-parallel-resume/24-summary.tsv., capture/lab/summary/remote-store-x86.json, capture/lab/summary/remote-postgres-x86.json
