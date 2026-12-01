@@ -1,6 +1,6 @@
 ---
 id: post-training-pipeline-take-home
-title: Plan the post-training of a support assistant
+title: 规划客服助手的后训练方案
 card: post-training
 kind: take-home
 level: 4
@@ -16,65 +16,65 @@ related: [post-training/dpo-or-rlhf, post-training/qlora-on-one-gpu, post-traini
 updated: 2026-11-03
 ---
 
-Take-home. A company wants a support assistant built from an open 8B base model. They have about 50,000 past support conversations with customer ratings, two 24 GB GPUs, and three weeks. Write the post-training plan on one page: the stages, the data for each stage, the settings you start from, what you measure after each stage, and the three failure modes you guard against.
+居家作业（Take-home）。一家公司希望基于开源 8B 基础模型打造客服助手。他们拥有约 50,000 条带客户评分的历史客服对话、两张 24 GB GPU 以及三周时间。请在一页纸内写出完整的后训练方案：包含各阶段划分、每阶段所需数据、起步超参数配置、每阶段后的观测指标，以及重点防范的三种失效模式。
 
 ## Short answer
 
-Three stages: first, SFT with QLoRA on the top-rated conversations in one chat template with the loss masked to the assistant turns, at a low learning rate for one to three epochs with a few percent of raw text mixed in, measured by held-out instruction loss, raw-text drift and a sample read. Second, DPO against the SFT checkpoint as the frozen reference, on pairs built from high- and low-rated answers to the same prompt with a conservative beta, measured by a blind pairwise eval and the absolute chosen log-probability, not the training margin. Third, a release gate: a fixed prompt set rated blind, a refusal set, and a comparison with the base model on tasks the data never covered. The guards are catastrophic forgetting, length and agreement exploits in the ratings, and over-optimization of the preference proxy.
+分为三个阶段：第一阶段使用 QLoRA 在高评分对话上做 SFT，统一对话模板并将损失掩蔽到仅计算助手回复轮次，采用低学习率训练一到三个 epoch，并在批次中混入百分之几的原始预训练文本，通过留出指令集损失、原始文本漂移和人工抽样阅读来评估。第二阶段以 SFT 检查点作为冻结参考模型运行 DPO，偏好对由同一提示词的高分和低分回答构成，选用保守的 beta，通过盲测成对评估和优选回答的绝对对数概率而非训练边界来评估。第三阶段设置发布门禁：由人工盲评的固定提示词集、拒答测试集，以及与基础模型在未覆盖任务上的能力对比。需要防范的三种失效是灾难性遗忘、评分中的长度与迎合投机漏洞，以及对偏好代理指标的过度优化。
 
 ## Full answer
 
-### Stage 0: data
+### 阶段 0：数据准备
 
-- Convert every conversation into one chat template, with a fixed system prompt.
-- SFT set: the top-rated answers, filtered for length, vocabulary diversity and a clean instruction-to-answer ratio. Tens of thousands of clean examples are enough; the reference SFT stage in the lesson used about 27,000.
-- Preference set: for prompts with both a high-rated and a low-rated answer, build prompt, chosen and rejected triples. Where the data is thin, sample the rejected side from the SFT model, so that the pairs are in-distribution for the reference. A rater or a judge must confirm that each sampled answer is worse than the chosen one before it becomes a pair, because the SFT model trained on top-rated answers and its samples can be as good. Aim for the 5,000 to 20,000 pairs where DPO works well.
-- A blind eval set of prompts never used in training, plus a forgetting set of tasks outside support, such as short code and arithmetic.
+- 将全部对话统一转换为单一对话模板，并固定系统提示词。
+- SFT 数据集：筛选高评分回答，并按长度、词汇多样性和干净的指令回答比进行过滤。数万条干净样本已足够，课程中的参考 SFT 阶段使用了约 27,000 条。
+- 偏好数据集：针对同时拥有高分和低分回答的提示词，构建“提示词、优选、拒选”三元组。如果数据稀疏，可从 SFT 模型采样作为拒选回答，以保证偏好对处于参考模型的分布内。标注员或裁判模型在样本成对入库前必须确认采样回答确实比优选回答更差，因为基于高分数据微调后的 SFT 模型采样结果有时同样出色。目标规模为 DPO 表现良好的 5,000 到 20,000 对。
+- 准备一份从未参与训练的盲测提示词评估集，外加一份覆盖客服之外任务（如短代码与算术）的遗忘检测集。
 
-### Stage 1: SFT with QLoRA
+### 阶段 1：基于 QLoRA 的 SFT
 
-Two 24 GB cards cannot hold a full update of this model; a 7B full update needs about 56 GB with gradients and optimizer states. QLoRA keeps the base in 4-bit and trains adapters of rank 16 on the attention projections in about 6 GB, so each card runs its own experiment.
+两张 24 GB 显卡装不下该模型的全参数更新，因为 7B 模型的全量更新连同梯度和优化器状态需要约 56 GB。QLoRA 将基础模型保持在 4-bit，仅在注意力投影层上训练秩为 16 的适配器，显存占用约 6 GB，因此每张卡都可以独立跑一组实验。
 
-Start from: the lesson's SFT learning rate of 2e-5 for a full update, with a higher rate for adapters as the LoRA lesson's trainer shows; one to three epochs; 2 to 5 percent raw pretraining text mixed into the batches.
+起步配置：全量更新的课程参考 SFT 学习率为 2e-5，使用适配器时如 LoRA 课程训练器所示可适当提高学习率；训练一到三个 epoch；每个批次混入 2% 到 5% 的原始预训练文本。
 
-Measure: held-out instruction loss, raw-text loss before and after with a budget of a 10 to 15 percent rise, exact match on the templated tasks where it applies, and a read of fifty samples.
+观测指标：留出指令集损失、微调前后原始文本损失（预算控制在上升不超过 10% 到 15%）、适用模板任务上的精确匹配率，以及人工阅读五十条采样输出。
 
-### Stage 2: DPO
+### 阶段 2：DPO
 
-Reference: the merged SFT checkpoint, frozen. Policy: a copy with fresh adapters. Beta in the 0.1 to 0.3 range, a few epochs, and the four log-probabilities per pair over the answer tokens only.
+参考模型：合并权重后的 SFT 检查点，保持冻结。策略模型：复制一份并挂载全新适配器。beta 取值在 0.1 到 0.3 区间，训练数个 epoch，每对样本仅在回答词元上计算四个对数概率。
 
-Measure: a blind pairwise eval against the SFT model on the held-out prompts, the implicit reward margin, the absolute chosen log-probability, the response length by checkpoint, and the forgetting set again. Stop on the eval, not on the margin.
+观测指标：在留出提示词集上与 SFT 模型进行的盲测成对对比、隐式奖励边界、优选回答的绝对对数概率、各检查点的回复长度，以及再次运行遗忘检测集。依据评估结果决定停止，而不是依据训练边界。
 
-### Stage 3: release gate
+### 阶段 3：发布门禁
 
-- A fixed prompt set rated blind by people, against the SFT checkpoint and the base.
-- A refusal and safety set with the expected behavior written down.
-- The forgetting set.
-- Adapters kept separate for a rollback; a merge only for the shipped artifact.
+- 在固定提示词集上由人工开展盲评，分别对比 SFT 检查点与基础模型。
+- 配备明确写明预期行为的拒答与安全测试集。
+- 遗忘检测集。
+- 保留分离的适配器以便快速回滚，仅在最终交付发布物时才合并权重。
 
-### The three guards
+### 三重防线
 
-1. Catastrophic forgetting: low rate, short training, a pretraining mix, and a raw-text loss budget.
-2. Exploits of the rating signal: raters liked long and agreeable answers, so watch the length and the agreement with the premise, and filter pairs where length alone separates them.
-3. Over-optimization of the proxy: the DPO ratio can be pushed off the data, so stop early on the blind eval and keep beta conservative.
+1. 灾难性遗忘：低学习率、短周期训练、混入预训练语料以及原始文本损失上升预算。
+2. 评分信号投机漏洞：评分员偏爱篇幅长且迎合前提的回答，因此要监控输出长度与迎合程度，并过滤掉仅靠长度区分优劣的偏好对。
+3. 代理指标过度优化：DPO 概率比可能被推离数据分布，因此要在盲测评估上早停，并选用保守的 beta。
 
-### Schedule
+### 三周排期
 
-Week one: data and SFT. Week two: DPO and the first blind eval. Week three: the gate, a second seed of the best configuration, and the rollback plan.
+第一周：数据整理与 SFT。第二周：DPO 与首轮盲测评估。第三周：发布门禁、为最佳配置跑第二个随机种子，以及落实回滚预案。
 
 ## Follow-ups
 
-- **Level 3:** Why DPO and not a reward model with PPO here? Expected: tens of thousands of pairs, two small GPUs and three weeks fit the DPO regime; a reward model and PPO need three loops and more memory.
-- **Level 4:** The ratings are one to five stars on single answers, not pairs. What changes? Expected: build pairs only where one prompt has answers at both ends of the scale, or use the unpaired loss that works on good and bad labels and keep the pairs for the eval.
-- **Level 4:** How do you prove that the DPO stage did not degrade the SFT behavior? Expected: the blind pairwise eval against the SFT checkpoint, the forgetting set, and the absolute chosen log-probability; a margin that grows while those fall is a stop signal.
-- **Level 4:** What would make you add an RL stage with a verifier? Expected: a part of the task with a checkable answer, such as a correct order number or a passing code snippet, where a binary reward and group-relative advantages give a signal the ratings do not.
+- **Level 3:** 在这个场景下，为什么选 DPO 而不是带奖励模型的 PPO？ Expected: 数万条偏好对、两张小显存 GPU 和三周工期正好契合 DPO 的优势区间；奖励模型加 PPO 需要三个训练循环和更大的显存开销。
+- **Level 4:** 如果评分是针对单条回答的一到五星评分，而不是成对比较，方案该如何调整？ Expected: 仅在同一个提示词恰好拥有处于量表两端的回答时构造偏好对，或者改用直接利用好坏单标签的非成对损失函数，而把成对数据留作评估集。
+- **Level 4:** 你如何证明 DPO 阶段没有退化 SFT 已学到的能力？ Expected: 通过针对 SFT 检查点的盲测成对评估、遗忘检测集，以及优选回答的绝对对数概率；如果边界在扩大但这些指标却在下跌，这就是明确的停止信号。
+- **Level 4:** 什么情况下会促使你引入带验证器的 RL 阶段？ Expected: 当任务中存在可自动校验正误的子部分时，例如核对正确的订单号或运行通过的代码片段，此时二元奖励与组相对优势能提供评分数据无法给出的精确信号。
 
 ## Wrong answers
 
-- "Skip SFT and run DPO on the base model." DPO needs a reference that already follows instructions; the single-stage loss is a different method, and the base model's pairs are out of distribution.
-- "Fully fine-tune the 8B model across both GPUs." A full update of a model this size needs about 56 GB with the optimizer states; two 24 GB cards hold it only with adapters and a 4-bit base.
-- "Use the star ratings as the reward and run PPO." A regression on absolute scores is the weak label the lessons warn about, and the full stack does not fit the compute or the timeline.
+- "跳过 SFT，直接在基础模型上跑 DPO。" DPO 需要一个已经会遵循指令的参考模型；单阶段损失属于另一类方法，而且基础模型上的偏好对也不在分布内。
+- "在两张 GPU 上联合全量微调这个 8B 模型。" 这种规模的模型全量更新连同优化器状态需要约 56 GB；两张 24 GB 显卡只有借助 4-bit 基础模型和适配器才能装下。
+- "直接把星级评分当成奖励去跑 PPO。" 对绝对分数做回归正是课程警告过的弱监督标签问题，而且完整技术栈既装不进算力预算也赶不上三周工期。
 
 ## Taught in
 
-The [SFT lesson](../../../phases/10-llms-from-scratch/06-instruction-tuning-sft/) sets the SFT data and settings, the [LoRA lesson](../../../phases/11-llm-engineering/08-fine-tuning-lora/) sizes the QLoRA memory, the [DPO lesson](../../../phases/10-llms-from-scratch/08-dpo/) gives the beta range and the eval, and the [reward modeling lesson](../../../phases/09-reinforcement-learning/09-reward-modeling-rlhf/) lists the over-optimization guards.
+[SFT 课程](../../../phases/10-llms-from-scratch/06-instruction-tuning-sft/)设定了 SFT 的数据与超参数，[LoRA 课程](../../../phases/11-llm-engineering/08-fine-tuning-lora/)估算了 QLoRA 显存，[DPO 课程](../../../phases/10-llms-from-scratch/08-dpo/)给出了 beta 范围与评估方法，[奖励建模课程](../../../phases/09-reinforcement-learning/09-reward-modeling-rlhf/)列出了过度优化防线。

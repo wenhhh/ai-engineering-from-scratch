@@ -1,6 +1,6 @@
 ---
 id: grpo-groups-teach-nothing
-title: A flat GRPO reward and the groups that teach nothing
+title: GRPO 奖励停滞与无教学信号的样本组
 card: post-training
 kind: debug
 level: 2
@@ -16,47 +16,47 @@ related: [post-training/rl-custom-reward-take-home, post-training/logprob-gap-at
 updated: 2026-11-03
 ---
 
-A GRPO run trains a small model on grade-school math with a binary reward. The reward per step jumps around, and the trend over many steps looks flat. The team wants to raise the learning rate. What do you read first, and what do you suspect?
+一次 GRPO 训练正在使用二元奖励微调一个做小学数学题的小模型。每一步的奖励上下跳动，但跨多步的整体趋势几乎走平。团队想调高学习率。你应该先看什么指标，又会怀疑是什么原因？
 
 ## Short answer
 
-Read the group statistics before you touch the learning rate. GRPO scores each answer against the mean of its group, so a group where every answer is right or every answer is wrong has a zero advantage for every member and teaches nothing. In the manual's runs, 10 of the 32 groups in the first step had one reward for all 8 answers, and about half of the groups did over 12 steps. If most groups are like that, the signal is thin, and the fix is the prompt mix or the dynamic sampling filter, not a bigger step.
+先查看组内统计指标，不要贸然动学习率。GRPO 根据每条回答相对于组内均值的偏移来打分，因此如果一个组内所有回答全对或全错，所有成员的优势值（advantage）就全为零，这组样本没有任何教学信号。在手册的实测运行中，第一步的 32 个组里有 10 个组全部 8 条回答得分完全一致，在 12 步累计中约有一半的组也是如此。如果大多数样本组都处于这种状态，说明训练信号过稀，解决之道是调整提示词难度分布或启用动态采样过滤器，而不是加大步长。
 
 ## Full answer
 
-### Read five numbers, not the reward
+### 读取五个关键指标，而非单看奖励
 
-The reward of one step moved by up to 0.14 between steps in the first ten steps of the manual's runs, and by up to 0.21 over a long run, so read a mean over five or more steps. Next to it read the answer length, the share of answers cut at the length limit, the log-probability gap between the trainer and the engine, and the KL between them. A flat reward with a flat gap and a normal length points at the signal, not at the kernels.
+在手册实测的前十步里，单步奖励在相邻步之间的波动最高可达 0.14，而在长程运行中最高可达 0.21，因此应当观察五步以上的滑动均值。同时查看回答长度、达到长度上限被截断的样本比例、训练器与引擎之间的对数概率差，以及两者间的 KL 散度。如果奖励走平的同时概率差平稳、回答长度正常，问题就指向训练信号本身，而非底层算子。
 
-### Count the groups that carry no advantage
+### 统计不携带任何优势值的样本组
 
-The rollout `perf` line counts groups with a zero standard deviation: `rollout/zero_std/count_1` for all right and `rollout/zero_std/count_0` for all wrong. In the first step of the manual's baseline, 7 groups were all right and 3 were all wrong, 10 of 32. Over 12 steps with one seed, 191 of 384 groups had one reward for every answer, and 142 of those were all right: easy prompts the model already solved.
+采样日志的 `perf` 行会统计零标准差的组数：`rollout/zero_std/count_1` 表示全对的组，`rollout/zero_std/count_0` 表示全错的组。在手册基线运行的第一步中，有 7 个组全对、3 个组全错，共占 32 组中的 10 组。在一个随机种子的 12 步运行中，384 个组里有 191 个组所有回答得分相同，其中 142 个是全对的组：也就是模型早已掌握的简单题。
 
-### The filter and its cost
+### 过滤器及其耗时代价
 
-The dynamic sampling filter drops those groups and asks the engine for more prompts until the step holds enough groups with a spread. With batches of 48 prompts for 32 kept groups, the manual's steps dropped 16 to 48 groups each, median 36, and most dropped groups were all right. The rollout took 1.5 times as long when one extra batch was enough and 2.8 times as long when a second batch was needed. The sum of the twelve step times went from 60 minutes to 113.
+动态采样过滤器会丢弃这些零方差组，并向引擎请求更多提示词，直到当前步凑够具有得分差异的组数。当每批拉取 48 条提示词以凑齐 32 个保留组时，手册中每步丢弃了 16 到 48 个组不等（中位数为 36），且被丢弃的大多是全对的组。仅需额外补采一批时采样耗时变为原来的 1.5 倍，需要补采第二批时则变为 2.8 倍。十二步的总耗时从 60 分钟增加到了 113 分钟。
 
-### Read the reward with the filter on
+### 开启过滤器后如何判读奖励
 
-`rollout/raw_reward` no longer includes the dropped groups, so compare `rollout/raw_reward_unfiltered` instead. Even that number leaned high in the manual's run, 0.686 against 0.657, because the slowest and longest answers were stopped before they counted, and a cut answer usually scores 0. Treat a gain inside the spread of your baseline seeds as noise.
+`rollout/raw_reward` 不再包含被丢弃的组，因此应当改看 `rollout/raw_reward_unfiltered`。即便如此，手册运行中的该指标仍偏高（0.686 对比 0.657），因为最慢、最长的回答在计入之前就被提前终止，而被截断的回答通常得 0 分。任何落在基线多个随机种子波动范围内的涨幅，都应视为噪声。
 
-### What a higher learning rate would do
+### 调高学习率会发生什么
 
-A larger step on a thin signal raises the gradient norm and the variance of the update without adding information. The manual's rule for a gradient norm that grows step after step is the opposite: lower the rate.
+在信号稀疏的数据上增大步长，只会抬高梯度范数并放大更新方差，而不会增加有效信息。对于梯度范数步步攀升的情况，手册给出的规则恰恰相反：调低学习率。
 
 ## Follow-ups
 
-- **Level 2:** Why does a group with one reward give a zero advantage? Expected: GRPO subtracts the group mean and divides by the group standard deviation; equal rewards give a zero numerator for every answer.
-- **Level 2:** What else makes a math reward score 0 besides a wrong answer? Expected: an answer cut at the length limit before its final line; read the cut share next to the reward.
-- **Level 3:** The filter run shows a higher mean reward than the baseline. How do you decide if it learned more? Expected: compare the unfiltered reward, account for the bias from stopped long answers, and run a second seed against the spread of the baseline seeds.
-- **Level 3:** Your reward returns fractions, and a group with identical rewards still shows small nonzero advantages. Why? Expected: float32 rounding of the group mean leaves a remainder that the division by a near-zero standard deviation blows up; round rewards to values a float32 holds exactly.
+- **Level 2:** 为什么所有回答得分相同的组会产生零优势值？ Expected: 因为 GRPO 会先减去组均值再除以组标准差；奖励完全相等会使每个回答的分子都为零。
+- **Level 2:** 除了答错之外，还有什么情况会让数学奖励函数给出 0 分？ Expected: 回答在写出最终结论行之前就因达到长度上限而被截断；查看奖励时要同时查看截断占比。
+- **Level 3:** 开启过滤器的运行显示出比基线更高的平均奖励。你如何判断是否真的学到了更多？ Expected: 对比未过滤的奖励指标，剔除提前终止长回答带来的偏差，并再跑一个随机种子，与基线多种子的波动范围比较。
+- **Level 3:** 如果奖励函数返回小数，为什么得分完全相同的组里依然会出现微小的非零优势值？ Expected: float32 对组均值求和求平均时会产生舍入余数，随后除以接近零的标准差会将这个微小余数剧烈放大；因此应将奖励四舍五入为 float32 能精确表示的数值。
 
 ## Wrong answers
 
-- "Raise the learning rate; the reward is flat because the steps are small." The signal is thin because many groups carry no advantage; a larger step amplifies noise and raises the gradient norm.
-- "Sample more answers per prompt to get a spread." In the manual's runs, 4, 8 and 16 answers per prompt gave reward gains inside one seed range, and more answers made each rollout longer.
-- "Read the reward of the last step." One step moves by up to a fifth of the scale; read the mean over five or more steps.
+- "奖励走平是因为步长太小，提高学习率就行。" 真正的问题在于许多组没有优势信号导致信号稀疏；加大步长只会放大噪声并推高梯度范数。
+- "每个提示词多采样几条回答就能拉出差距。" 在手册的运行中，每个提示词采样 4、8 和 16 条回答所带来的奖励变化全落在单种子波动区间内，而且采样数越多每步耗时越长。
+- "只看最后一步的奖励数值。" 单步奖励上下波动可达五分之一量程，必须读取五步以上的均值。
 
 ## Taught in
 
-[Section 3.2 of Miles 101](../../../manuals/miles-101/sections/3-2-train-with-the-dapo-filter.md) measures the dropped groups and the cost of the filter, [section 1.3](../../../manuals/miles-101/sections/1-3-read-your-first-ten-steps.md) counts the groups that teach nothing, and [section 3.1](../../../manuals/miles-101/sections/3-1-train-math-on-gsm8k.md) compares group sizes.
+[《Miles 101》第 3.2 节](../../../manuals/miles-101/sections/3-2-train-with-the-dapo-filter.md)测量了被丢弃的组数与过滤器开销，[第 1.3 节](../../../manuals/miles-101/sections/1-3-read-your-first-ten-steps.md)统计了无信号组占比，[第 3.1 节](../../../manuals/miles-101/sections/3-1-train-math-on-gsm8k.md)对比了不同组大小的表现。

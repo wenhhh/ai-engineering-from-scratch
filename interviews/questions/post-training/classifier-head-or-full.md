@@ -1,6 +1,6 @@
 ---
 id: classifier-head-or-full
-title: Train the head only, or fine-tune the whole model
+title: 仅训练分类头还是全量微调模型
 card: post-training
 kind: tradeoff
 level: 1
@@ -16,47 +16,47 @@ related: [post-training/lora-parameter-count]
 updated: 2026-11-03
 ---
 
-You have a small pretrained transformer and 800 labelled text messages, half of them spam. You need a binary classifier by tomorrow. Do you train only a new classification head, or do you update every weight? Defend the choice.
+你有一个小型预训练 Transformer 和 800 条已标注的短信文本，其中一半是垃圾短信。明天就需要交付一个二分类器。你会选择只训练一个新的分类头，还是更新全部权重？请说明理由。
 
 ## Short answer
 
-Swap the language-model head for a two-class linear layer and start with the body frozen. Head-only training is fast, costs almost no memory, and rarely overfits on this little data. Unfreeze the body only when the frozen run leaves accuracy on the table and the domain is far from the pretraining text.
+将语言模型头替换为二分类线性层，并先冻结模型主体开始训练。仅训练分类头速度快、几乎不占额外显存，且在如此少的数据上极少过拟合。只有当冻结训练的准确率仍有明显提升空间，且目标领域与预训练语料差异很大时，才解冻模型主体。
 
 ## Full answer
 
-### Two regimes, one loop
+### 两种方案，同一训练循环
 
-The body maps tokens to hidden states and stays as it is. The head maps a pooled hidden state to two logits and is new. Head-only training sets `requires_grad=False` on the body, so the optimizer sees only the head. Full fine-tuning lets the gradient flow through the whole stack, and the body drifts toward the classification objective.
+模型主体将词元映射为隐藏状态并保持不变，分类头则将池化后的隐藏状态映射为两个逻辑值（logits）且为新建参数。仅训练分类头会对模型主体设置 `requires_grad=False`，因此优化器只能看到分类头。全量微调则让梯度流经整个网络栈，使主体参数向分类目标发生漂移。
 
-### What each one buys
+### 各自的实际表现
 
-On the fixture in the capstone lesson, head-only training reached a precision near 0.9 and a recall near 0.85 after twenty epochs. Full fine-tuning took about three times longer and landed within a couple of points either way, depending on the seed. With 800 examples the body has little to learn from the labels, and a lot to forget.
+在综合实践课程的测试夹具上，仅训练分类头在二十个 epoch 后达到了接近 0.9 的精确率和接近 0.85 的召回率。全量微调耗时约三倍，但最终得分仅在正负一两个百分点内波动，且高度依赖随机种子。只有 800 条样本时，主体从标签中学到的东西很少，遗忘的预训练知识却很多。
 
-### Pooling
+### 池化方式
 
-A classifier needs one vector per sequence. Mean pooling weighted by the attention mask is the simplest choice and gives a stable signal across lengths. A CLS token needs pretraining of that token. Last-token pooling is what decoder-style classifiers use.
+分类器需要为每个序列生成单个向量。按注意力掩码加权的平均池化（mean pooling）是最简单的选择，能跨不同序列长度提供稳定信号。CLS 词元需要模型在预训练阶段专门训练过该词元。解码器风格分类器通常采用最后一个词元池化（last-token pooling）。
 
-### Read the numbers, not one accuracy
+### 看清各项指标，而不只是单个准确率
 
-Report precision, recall, F1 and the confusion matrix on a held-out split with a known balance. The lesson splits 80/20 into 640 training and 160 test messages, stratified so that the test set keeps its balance.
+在类别比例已知的留出划分上，应报告精确率、召回率、F1 与混淆矩阵。该课程按 80/20 划分为 640 条训练样本和 160 条测试样本，并采用分层抽样（stratified），以确保测试集保持原有类别比例。
 
-### When the full update starts to pay
+### 何时全量更新才划算
 
-On 80,000 examples and a larger body, the body has enough signal to move without overfitting, and a domain shift can justify the cost. A middle path unfreezes only the last block.
+当拥有 80,000 条样本和更大的模型主体时，主体才有足够的信号在不发生过拟合的前提下调整参数，此时领域偏移也足以证明其计算成本的合理性。一种折中路线是只解冻最后一个 Transformer 块。
 
 ## Follow-ups
 
-- **Level 1:** What does `requires_grad=False` on the body do to the optimizer? Expected: the optimizer receives only the head parameters, so the body weights never change.
-- **Level 2:** Why mean pooling and not the last hidden state? Expected: mean pooling with the mask is stable across lengths and needs no special token; last-token pooling suits decoder models that saw that pattern.
-- **Level 2:** Why keep the test split stratified? Expected: a known class balance lets you read precision and recall as honest numbers.
-- **Level 3:** The full update scores lower than the frozen run on this data. What happened? Expected: the body overfit the small set and lost pretrained structure; lower the body learning rate, unfreeze fewer blocks, or stay with the head.
+- **Level 1:** 对模型主体设置 `requires_grad=False` 对优化器有什么影响？ Expected: 优化器只接收分类头参数，因此主体的权重永远不会发生变化。
+- **Level 2:** 为什么使用平均池化而不是最后一个隐藏状态？ Expected: 带掩码的平均池化在不同长度下更稳定且无需特殊词元；最后词元池化适用于见过该模式的解码器模型。
+- **Level 2:** 为什么要对测试集做分层抽样？ Expected: 已知的类别平衡能让你真实解读精确率与召回率。
+- **Level 3:** 全量更新在这份数据上的得分低于冻结主体的方案。发生了什么？ Expected: 模型主体在小数据集上过拟合，丢失了预训练结构；可以降低主体学习率、减少解冻块数，或退回仅训练分类头。
 
 ## Wrong answers
 
-- "Train a fresh classifier from scratch, the model is small anyway." The pretrained body already encodes word identity, position and co-occurrence; a new model from 800 examples throws that away.
-- "Updating every weight is always more accurate, so do it." On 800 examples it lands within a couple of points of the frozen run and costs about three times the training time, with a real risk of overfitting.
-- "Report accuracy, the classes are balanced." Precision and recall tell you which error you make, and the confusion matrix shows the counts behind the score.
+- "反正模型很小，直接从零训练一个新分类器。" 预训练主体已经编码了词义、位置和共现关系；用 800 条样本从头训练会浪费掉全部基础表征。
+- "更新全部权重总是更准确，所以应该全量微调。" 在 800 条样本上全量微调得分与冻结方案只差一两个百分点，耗时却约为三倍，还存在明显的过拟合风险。
+- "类别是平衡的，只汇报准确率就行。" 精确率和召回率能说明你犯的是哪类错误，混淆矩阵则能展示分数背后的具体样本数。
 
 ## Taught in
 
-The [classifier fine-tuning capstone](../../../phases/19-capstone-projects/38-classifier-finetuning/) builds both regimes on one training loop and reads precision, recall and F1 for each.
+[综合实践第 38 课（分类器微调）](../../../phases/19-capstone-projects/38-classifier-finetuning/)在同一训练循环中构建了这两种方案，并对比读取各自的精确率、召回率和 F1。

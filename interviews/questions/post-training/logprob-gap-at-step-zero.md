@@ -1,6 +1,6 @@
 ---
 id: logprob-gap-at-step-zero
-title: A step-0 gap several times the healthy range
+title: 第 0 步概率差数倍于正常范围的排查
 card: post-training
 kind: debug
 level: 3
@@ -16,56 +16,56 @@ related: [post-training/grpo-groups-teach-nothing]
 updated: 2026-11-03
 ---
 
-You start a GRPO run with a new model checkpoint. At step 0, the metric that compares the trainer's log-probabilities with the rollout engine's reads several times higher than on your earlier runs with the same model family. A colleague suggests turning on the engine's deterministic mode to close it. What do you do?
+你用一个新的模型检查点启动了一次 GRPO 训练。在第 0 步，用来对比训练器与采样引擎对数概率的指标，读数达到了你此前同系列模型正常运行的数倍。一位同事建议开启引擎的确定性模式（deterministic mode）来消除这个差距。你会怎么做？
 
 ## Short answer
 
-Stop the run before it trains on wrong numbers. At step 0 both sides hold the same weights, so a value far above your healthy range means the two sides do not compute the same model: a wrong checkpoint path on one side, or a format that one side reads differently. Deterministic inference does not help; in the manual's runs it left the gap unchanged at about 0.015 and made the engine repeat itself, which is a different property. Fix the setup, then compare the step-0 value with the range of your healthy runs.
+在训练器基于错误数值更新参数之前立刻停止运行。第 0 步时两侧持有完全相同的权重，读数远超正常范围意味着两侧并没有在计算同一个模型：可能是一侧填错了检查点路径，或是某一侧以不同方式读取了模型格式。确定性推理帮不上忙；在手册的运行中，开启它后概率差依然停留在约 0.015，只是让引擎重复输出相同结果，这属于完全不同的性质。先修好配置，再将第 0 步的数值与健康运行的基线范围对比。
 
 ## Full answer
 
-### What step 0 proves
+### 第 0 步能证明什么
 
-No training has happened yet. The trainer scores the sampled tokens with the weights the engine used, so every difference comes from the setup. Two values must be exactly 0 at step 0: `train/ppo_kl`, the KL between the trainer's old and new probabilities, and `train/pg_clipfrac`, the share of clipped tokens. The gap itself, `train/train_rollout_logprob_abs_diff`, is never 0 outside the bit-exact mode, because the two sides run different kernels. It must still sit inside your range.
+此时尚未发生任何参数更新。训练器正是用引擎刚采样用的权重去重新评估这些词元，因此所有差异都必然源于环境配置。有两个指标在第 0 步必须严格为 0：`train/ppo_kl`（训练器新旧概率间的 KL 散度）和 `train/pg_clipfrac`（被裁剪词元占比）。至于概率差本身 `train/train_rollout_logprob_abs_diff`，只要不在比特级精确模式下就不会为 0，因为两侧运行着不同的计算算子。即便如此，它仍须落在正常区间内。
 
-### The ranges in the manual
+### 手册中的参考范围
 
-| Setup | Gap at step 0 |
+| 配置 | 第 0 步概率差 |
 |---|---|
-| Qwen3-0.6B, plain sampling, 17 runs | 0.0148 to 0.0157 |
-| Qwen3-0.6B, top-p 0.95 and top-k 64 | 0.0136 |
+| Qwen3-0.6B，常规采样，17 次运行 | 0.0148 到 0.0157 |
+| Qwen3-0.6B，top-p 0.95 且 top-k 64 | 0.0136 |
 | Qwen3-1.7B | 0.0109 |
 
-The gap depends on the model and the sampler, so build the range from your own seeds. A value several times the range points at the model, not at the kernels.
+概率差取决于具体模型和采样器设置，因此要用自己的随机种子建立基线区间。读数达到基线数倍指向的是模型不一致，而不是算子差异。
 
-### Why deterministic mode is the wrong tool
+### 为什么确定性模式选错了工具
 
-Deterministic inference makes the engine give the same result for a request, whatever the batch around it. In four 12-step runs with one seed, the median gap was 0.01526 with the default engine and 0.01518, 0.01520 and 0.01515 with deterministic kernels on two attention backends. Two deterministic runs repeated the step-0 gap to six decimal places, 0.015404. So the mode buys repeatability, not agreement, and it cost 40 to 45 percent more rollout time on clean steps.
+确定性推理只是让引擎对同一条请求无论处于什么批处理上下文中都给出相同输出。在单随机种子的四次 12 步对比运行中，默认引擎的中位概率差为 0.01526，而在两种注意力后端上开启确定性算子后分别为 0.01518、0.01520 和 0.01515。两次确定性运行甚至把第 0 步的概率差精确复现到了小数点后六位（0.015404）。可见该模式换来的是可复现性而非两侧一致性，而且在无干扰步上使采样耗时增加了 40% 到 45%。
 
-### The checks, in order
+### 按顺序排查
 
-1. The checkpoint paths of both sides. With the trainer the manual uses, both sides load from one argument; a split layout or a low-precision engine loads two files, and they must hold the same model.
-2. The model format: a conversion step that one side applies and the other does not.
-3. The weight equality check on a two-step run after the first update, with the quantization tolerance on when the engine runs in low precision.
-4. The sampler. A top-p or top-k setting on one run and not on the other moves the gap, as the table shows.
+1. 核对两侧的检查点路径。在手册使用的训练器中，单机模式下两侧从同一参数加载；而分离部署或低精度引擎会加载两份文件，必须确保它们指向同一模型。
+2. 检查模型格式：是否有一侧执行了格式转换步骤而另一侧没有。
+3. 跑一次两步试运行，在第一次更新后执行权重相等性校验；若引擎运行在低精度下，需开启量化容差。
+4. 检查采样器配置。如上表所示，一侧开了 top-p 或 top-k 而另一侧没开，就会改变概率差基线。
 
-### What a healthy gap does over a run
+### 健康运行的概率差走势
 
-It stays flat. In the manual's three baseline seeds, every step over 48 steps stayed between 0.0136 and 0.0164, and the KL between the two sides stayed between 0.00063 and 0.00076. A gap that jumps and stays high after a weight update means the two sides no longer hold the same weights.
+它应当保持平稳。在手册的三个基线种子中，整整 48 步里的每一步概率差都保持在 0.0136 到 0.0164 之间，两侧间的 KL 散度也保持在 0.00063 到 0.00076 之间。如果在某次权重更新后概率差跳升并居高不下，说明两侧持有的权重已经不再同步。
 
 ## Follow-ups
 
-- **Level 3:** Why is the gap never zero in a normal run? Expected: the two sides add the same numbers in a different order, with different kernels; across many layers and a large vocabulary the rounding adds up.
-- **Level 3:** What does the deterministic mode buy, then? Expected: the same rollout for the same seed, which is what you need to test a reward function on identical samples.
-- **Level 4:** Which levers move the floor of the gap itself? Expected: the precision on both sides, the tensor-parallel size of the engine, and kernels that add in one fixed order; each costs speed or work.
-- **Level 4:** The gap is fine at step 0 and grows step after step. What is different from the step-0 failure? Expected: the weights diverge after updates, so the weight update path is the suspect, not the checkpoint; read the update logs and run the weight equality check.
+- **Level 3:** 为什么正常运行时这个概率差永远不会为零？ Expected: 两侧使用不同的算子以不同顺序对同一批浮点数求和；经过多层网络和大词表后，舍入误差就会累积起来。
+- **Level 3:** 那么确定性模式究竟有什么用？ Expected: 在相同随机种子下得到完全相同的采样输出，这正是你在相同样本上对比测试不同奖励函数时所需要的。
+- **Level 4:** 哪些因素会移动概率差本身的下限？ Expected: 两侧的数值精度、引擎的张量并行度，以及按固定顺序求和的算子；每项都会带来吞吐或工程代价。
+- **Level 4:** 如果第 0 步完全正常，但之后每一步概率差都在变大。这与第 0 步就异常有什么区别？ Expected: 说明权重在更新之后发生了分歧，嫌疑对象是权重更新链路而非初始检查点；应查看更新日志并运行权重相等性检查。
 
 ## Wrong answers
 
-- "Turn on deterministic inference to close the gap." The manual's four runs show the same gap with and without it; it makes the engine repeat itself and costs rollout time.
-- "A gap is normal; keep training and watch the reward." A step-0 value several times the healthy range means the trainer scores a different model than the one that sampled, so the run trains on wrong numbers from the first update.
-- "Add an importance-sampling correction." A reweighting hides a gap that comes from a setup error; remove the cause first.
+- "开启确定性推理来消除概率差。" 手册的四组实验证明开关确定性模式后概率差几乎不变；它只保证引擎结果可复现，还会拖慢采样速度。
+- "有概率差是正常的，继续训练看奖励曲线就行。" 第 0 步读数达到正常区间数倍，说明训练器评估的根本不是采样时的那个模型，从第一次更新起就在用错误数值训练。
+- "加上重要性采样修正。" 重加权会掩盖配置错误造成的偏差；应当先消除成因。
 
 ## Taught in
 
-[Section 5.2 of Miles 101](../../../manuals/miles-101/sections/5-2-check-the-first-step.md) gives the step-0 checks and ranges, [section 4.5](../../../manuals/miles-101/sections/4-5-use-deterministic-inference.md) measures what the deterministic mode does and does not fix, and [section 7.1](../../../manuals/miles-101/sections/7-1-troubleshoot-by-symptom.md) lists the symptom.
+[《Miles 101》第 5.2 节](../../../manuals/miles-101/sections/5-2-check-the-first-step.md)给出了第 0 步核查项与正常区间，[第 4.5 节](../../../manuals/miles-101/sections/4-5-use-deterministic-inference.md)实测了确定性模式能解决与不能解决的问题，[第 7.1 节](../../../manuals/miles-101/sections/7-1-troubleshoot-by-symptom.md)按症状索引列出了该故障。

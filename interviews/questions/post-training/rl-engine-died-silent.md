@@ -1,6 +1,6 @@
 ---
 id: rl-engine-died-silent
-title: The GPU is idle and the RL log keeps growing
+title: GPU 空闲但 RL 日志持续暴涨的排查
 card: post-training
 kind: debug
 level: 2
@@ -16,51 +16,51 @@ related: [post-training/grpo-groups-teach-nothing]
 updated: 2026-11-03
 ---
 
-You left a one-GPU RL training run alone for an hour. When you come back, the GPU is idle, the process is still alive, and the log file has grown to more than a hundred megabytes. Nothing reports a failure. What happened, how do you confirm it, and what do you put in place so that it cannot happen again?
+你让一个单 GPU 的 RL 训练任务无人值守运行了一小时。回来时发现 GPU 完全空闲，进程却依然活着，日志文件已经涨到超过一百兆字节，但没有任何地方主动报错退出。发生了什么，如何确认原因，以及要部署什么机制防止它再次发生？
 
 ## Short answer
 
-The rollout engine died and the trainer never noticed. The engine failed during startup, and the rollout client kept sending requests to it, got a 503 from the router on each one, and retried. The failed run in the manual wrote 200,533 such error lines in 63 minutes and never reported a failure. Confirm it by counting the error lines per minute and by reading the engine lines above the first error, then run every unattended job with a watchdog that stops the container when the errors do not stop.
+采样引擎已经崩溃退出，而训练器毫无察觉。引擎在启动阶段就失败了，但采样客户端仍在不断向路由器发送请求，每次收到 503 状态码后又继续重试。手册中记录的那次失败任务在 63 分钟内写了 200,533 行此类错误日志，却从未中止。确认方法是统计每分钟的错误行数并向上翻阅第一条错误之前的引擎日志，随后为所有无人值守任务配套启动看门狗（watchdog），在错误持续不断时自动停止容器。
 
 ## Full answer
 
-### What a dead engine looks like
+### 引擎死亡时的表象
 
-The run that the manual lost asked for an attention backend that its GPU could not run. The engine raised an assertion during startup and exited. The trainer process stayed up and sent generate requests to the router for an hour, and the router returned `503 Service Unavailable` for each one. The first and the last error were 63 minutes apart.
+手册中失控的那次任务请求了一个当前 GPU 无法运行的注意力后端。引擎在启动时触发断言错误并退出。训练器进程仍然存活，整整一小时都在向路由器发送生成请求，路由器对每次请求都返回 `503 Service Unavailable`。第一条错误与最后一条错误相隔 63 分钟。
 
-### Confirm the cause, in this order
+### 按顺序确认根因
 
-1. Count `503 Service Unavailable` over the whole log. The manual's healthy runs held none at all, with one exception below.
-2. Count the errors per minute. The dead engine wrote at least 2,669 in every full minute. A healthy but busy engine wrote bursts of up to about a minute and then nothing: the run with 16 answers per prompt logged 22,357 errors in bursts of up to 2,209 in one minute, the client retried, and the run finished every step.
-3. Read the engine lines above the first error. The cause lives there, not in the trainer lines.
+1. 在整份日志中统计 `503 Service Unavailable` 的总数。手册中的健康运行通常一条都没有，只有一个例外（见下文）。
+2. 按分钟统计错误行数。已死亡的引擎在每个完整分钟里至少写入 2,669 行错误。而健康但高负载的引擎只会在突发高峰期持续约一分钟，随后归零：每个提示词采样 16 条回答的高负载运行曾总计记录 22,357 条错误，单分钟峰值达 2,209 条，客户端重试后顺利完成了全部步骤。
+3. 阅读第一条错误之前的引擎启动日志。真正的原因就在那里，不在训练器日志里。
 
-### Why a count alone is not enough
+### 为什么只靠总数无法区分
 
-A count cannot separate a burst from a death, but time can. The watchdog in the manual reads the last 60 seconds of the container log every 30 seconds and counts the errors. It stops the run only when the count passes 100 in ten checks in a row. Replayed on the real error times of the busy run, a rule with six checks would have stopped that healthy run in 17 of 30 cases, because two bursts came 45 seconds apart. With ten checks it stopped no healthy case and still stops a dead engine in about five minutes.
+单纯看总次数无法区分短暂高负载与引擎彻底死亡，但结合时间窗口可以。手册中的看门狗每隔 30 秒检查一次容器日志的最后 60 秒并统计错误数。只有当错误计数连续十次检查都超过 100 时才停止运行。在用高负载运行的真实错误时间戳回放测试时，六次检查的规则在 30 个场景中有 17 次误杀了健康运行，因为两次突发恰好相隔 45 秒。改为十次检查后没有误杀任何健康任务，同时仍能在约五分钟内叫停真正死亡的引擎。
 
-### What the watchdog cannot see
+### 看门狗看不见的盲区
 
-A run that hangs after a reward module import error writes almost no error lines. The manual's test stayed up for two hours with 44 of them, and the watchdog did not fire. For that symptom, look for `ModuleNotFoundError` with no `rollout 0` line after it.
+因为奖励模块导入失败而挂起的运行几乎不产生错误日志。手册中的测试任务空转了两小时只打印了 44 行日志，看门狗根本没有触发。针对这种症状，需要检查是否出现 `ModuleNotFoundError` 且后续没有 `rollout 0` 行。
 
-### Practice
+### 工程实践建议
 
-- Start the watchdog in a second terminal for every run you leave alone, and test it first on a container that prints the error on purpose; the manual's test stopped a fake dead engine in 183 seconds.
-- Give each run its own container name and its own log file.
-- Read the exit code: 1 means the watchdog stopped the run, 2 means it lost contact with the container runtime and the run had no guard.
+- 每次无人值守运行前，都在第二个终端里启动看门狗，并先用一个故意打印错误的容器验证它能正常工作；手册中的测试在 183 秒内停掉了模拟死掉的引擎。
+- 为每次运行分配独立的容器名称和独立的日志文件。
+- 检查退出码：退出码 1 表示看门狗主动叫停了运行，退出码 2 表示看门狗与容器运行时失联，此时任务实际上处于无保护状态。
 
 ## Follow-ups
 
-- **Level 2:** Why does the trainer not fail when the engine is gone? Expected: the rollout client treats the 503 as a transient error and retries each request; nothing in the loop limits the retries or the idle time.
-- **Level 2:** Where do you look for the reason the engine died? Expected: the engine lines above the first 503 in the same log; in the manual's case an attention backend assertion for a GPU outside its supported range.
-- **Level 3:** Why did the manual raise the watchdog from six checks to ten? Expected: a replay on a healthy run showed bursts 45 seconds apart that six checks mistook for a death; ten checks never fired on a healthy run and still caught a dead engine in about five minutes.
-- **Level 3:** What does the watchdog miss, and what do you add for it? Expected: a run that hangs with few errors, such as a reward import failure; add a check that the first step line appears within a time limit.
+- **Level 2:** 为什么引擎已经没了，训练器却不失败退出？ Expected: 采样客户端把 503 当作瞬态错误并逐个请求重试；循环里没有任何限制最大重试次数或最长空闲时间的逻辑。
+- **Level 2:** 去哪里查找引擎崩溃的具体原因？ Expected: 在同一份日志中第一条 503 错误上方的引擎日志里；在手册的案例中，那里记录了所用 GPU 超出支持范围的注意力后端断言失败。
+- **Level 3:** 为什么手册把看门狗的连续触发次数从六次提高到十次？ Expected: 基于真实健康运行的回放发现两次突发可能仅隔 45 秒，六次检查会将其误判为引擎死亡；十次检查从未误杀健康任务，且仍能在约五分钟内捕获真正的崩溃。
+- **Level 3:** 看门狗会漏掉哪种故障，需要补充什么检查？ Expected: 会漏掉几乎不打印错误就卡死的故障，例如奖励函数导入失败；需要补充“超时未出现首步完成日志即告警或终止”的检查。
 
 ## Wrong answers
 
-- "Kill the run as soon as a 503 appears." A busy engine with hundreds of open requests writes bursts of these errors and recovers; the manual's busy run finished all its steps.
-- "Raise the client retry limit so the run survives." Retries are why the dead run lived for an hour; the engine will not come back by itself, and the GPU sits idle.
-- "The trainer crashed; look at the trainer lines." The trainer was alive and logging errors; the cause is in the engine startup lines above the first error.
+- "只要日志里出现 503 就立刻杀掉任务。" 挂着数百个并发请求的高负载引擎也会产生这类突发错误并随后恢复；手册中的高负载运行最终跑完了全部步骤。
+- "调高客户端重试上限，让任务扛过去。" 正是无限重试才让死掉的任务空跑了一小时；崩溃的引擎不会自己复活，只会让 GPU 一直闲置。
+- "训练器崩了，去查训练器日志。" 训练器活得好好的并一直在写重试日志；真正的原因在第一条错误上方的引擎启动日志中。
 
 ## Taught in
 
-[Section 1.2 of Miles 101](../../../manuals/miles-101/sections/1-2-add-a-watchdog.md) replays the watchdog rule on real error times, and [section 7.1](../../../manuals/miles-101/sections/7-1-troubleshoot-by-symptom.md) lists the symptom next to the hang after a reward import error.
+[《Miles 101》第 1.2 节](../../../manuals/miles-101/sections/1-2-add-a-watchdog.md)用真实错误时间戳回放验证了看门狗规则，[第 7.1 节](../../../manuals/miles-101/sections/7-1-troubleshoot-by-symptom.md)将该症状与奖励导入卡死并列归档。

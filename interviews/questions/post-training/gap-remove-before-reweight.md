@@ -1,6 +1,6 @@
 ---
 id: gap-remove-before-reweight
-title: Remove a cause of the gap before you reweight it
+title: 先消除概率差成因再考虑重加权
 card: post-training
 kind: tradeoff
 level: 3
@@ -16,56 +16,56 @@ related: [post-training/logprob-gap-at-step-zero]
 updated: 2026-11-03
 ---
 
-Your RL run shows a steady disagreement between trainer and rollout engine on the probability of each sampled token. One engineer wants to turn on a capped importance weighting right away. Another says it is a kernel artifact and should be ignored. Lay out how you decide, and what you would try first.
+你的 RL 训练中，训练器与采样引擎在每个采样词元的概率上持续存在偏差。一位工程师想立刻开启带上限的重要性加权，另一位则认为这只是算子差异造成的噪声，应当忽略。请说明你如何决策，以及会优先尝试哪些措施。
 
 ## Short answer
 
-Match the method to the source of the gap. Five sources exist: tokens re-encoded between turns, expert routing on a mixture model, a sampler that cuts the vocabulary, numeric differences between kernels or precisions, and stale samples. The first three have corrections that remove the cause; try those first, because a reweighting such as truncated importance sampling leaves the gap in place and adds variance to the gradient. A flat gap on a dense model with plain sampling is the kernel floor of that setup; measure it, keep it inside your range, and reweight only what remains after the causes are gone.
+根据概率差的成因选择对应方法。偏差来源有五种：多轮交互间词元重新编码、混合专家（MoE）模型的专家路由差异、采样器对词表的截断、不同算子或精度间的数值差异，以及陈旧样本。前三种都有能直接消除成因的修正手段，应当优先尝试，因为截断重要性采样等重加权方法会把偏差留在原地，同时给梯度引入额外方差。在采用常规采样的稠密模型上，平坦的基线概率差属于该配置的算子下限；先测出这个下限并使其保持在可控范围内，只对消除可解成因后仍残余的偏差做重加权。
 
 ## Full answer
 
-### Two kinds of method
+### 两类修正手段
 
-A method that removes a cause makes both sides compute the same thing, and that part of the gap is gone. A method that reweights leaves the gap and changes how much each token counts in the loss. Remove causes first.
+消除成因的方法让训练器和引擎双方计算完全一致的内容，从而让对应部分的概率差彻底消失。重加权的方法则会保留概率差，转而调整每个词元在损失中的权重。务必先消除成因。
 
-| Method | Kind | Cause |
+| 方法 | 类型 | 对应成因 |
 |---|---|---|
-| Sampling replay | removes | top-p and top-k cut the vocabulary on the engine side only |
-| Routing replay | removes | a mixture-of-experts router picks different experts on each side |
-| Token-in, token-out sessions | removes | text round trips between agent turns change the tokens |
-| True on-policy mode | removes | all kernel differences, for the models and GPUs it covers |
-| Truncated importance sampling | reweights | any remaining gap |
-| A sample age limit | drops | samples from older weights |
+| 采样回放（Sampling replay） | 消除 | top-p 与 top-k 仅在引擎侧截断词表 |
+| 路由回放（Routing replay） | 消除 | 混合专家路由器在两侧选择了不同的专家 |
+| 词元进出（Token-in, token-out）会话 | 消除 | 智能体多轮交互间的文本往返编解码改变了词元切分 |
+| 真正同策略（True on-policy）模式 | 消除 | 消除其支持的模型与 GPU 上的全部算子差异 |
+| 截断重要性采样 | 重加权 | 任何残余的概率差 |
+| 样本陈旧度上限 | 丢弃 | 来自较旧权重的陈旧样本 |
 
-### What the manual measured
+### 手册中的实测数据
 
-Sampling replay on one seed lowered the median gap from 0.0153 to 0.0135, 11.5 percent. No step of the replay run reached the lowest step of the plain run, and the reward stayed in the same range. The sampler part is not noise: a top-p cut raises the engine's log-probability of a kept token by minus the log of the kept mass, which at a top-p of 0.9 was a median shift of about 0.053 in a check outside the training framework. Deterministic inference removed nothing, because it is not a correction.
+在单随机种子下开启采样回放，使中位概率差从 0.0153 降至 0.0135，降幅达 11.5%。回放运行中没有一步跌破普通运行的最低单步值，且奖励保持在同一区间。采样器带来的部分并非随机噪声：top-p 截断会让引擎对保留词元的对数概率抬高“负的保留概率质量对数”，在训练框架外的验证中，top-p 为 0.9 时的中位偏移约为 0.053。开启确定性推理则未能消除任何偏差，因为它并不是一种概率修正方法。
 
-### The kernel floor
+### 算子差异下限
 
-On a dense model in BF16 on both sides, the manual's gap stayed at about 0.015 per token in every healthy run. That is the floor of one setup, not a law. A check with FP16 on both sides cut the median gap about 7.8 times, from 0.0073 to 0.00094 on a serving engine against a reference forward pass, and the worst token fell from 0.355 to 0.033. FP16 on one side only did not help. Precision is a lever that removes a cause, and it costs numeric range.
+在两侧均使用 BF16 的稠密模型上，手册中所有健康运行的每词元概率差均稳定在约 0.015。这是特定配置下的实测下限，并非铁律。在两侧均使用 FP16 的对比测试中，推理引擎相对参考前向传播的中位概率差缩小了约 7.8 倍，从 0.0073 降至 0.00094，最差词元偏差也从 0.355 降至 0.033。仅在单侧使用 FP16 没有任何帮助。精度同样是一个能够消除成因的杠杆，代价是数值表示范围收窄。
 
-### When to reweight
+### 何时使用重加权
 
-Truncated importance sampling weights each token by the ratio of the trainer probability to the engine probability and caps the ratio, with `--use-tis --tis-clip 2.0` as the manual's example. Use it for a gap you cannot remove: a low-precision rollout, where FP8 rounding has no kernel fix, or a mixture model after routing replay. Pair it with the step-0 check, so that the reweighting never hides a setup error.
+截断重要性采样按训练器概率与引擎概率之比对每个词元加权，并对该比值设上限，手册给出的示例参数为 `--use-tis --tis-clip 2.0`。请将它留给无法消除的偏差：例如低精度采样（FP8 舍入没有算子级修复方案），或是启用路由回放后的混合专家模型。同时务必配合第 0 步检查，避免重加权掩盖了配置错误。
 
-### How to run the comparison
+### 如何开展对照实验
 
-Same seed, same steps, one change per run, and the gap read at every step. A method that helps shows a lower gap on the same steps. A gap that grows after a change names the cause you added.
+固定随机种子与训练步数，每次运行只改动一项配置，并在每一步读取概率差。有效的方法会在相同步数上展现更低的概率差；如果某次改动后概率差上升，就定位到了你新引入的偏差源。
 
 ## Follow-ups
 
-- **Level 3:** Why does a reweighting add variance? Expected: tokens with a large ratio get a large weight, so a few tokens dominate the update; the cap limits that, but does not remove it.
-- **Level 3:** Replay needs both a top-k and a top-p set. Why is the top-k needed? Expected: the framework requires a positive top-k for replay, so a run with top-p alone changes the sampler without replaying the kept set.
-- **Level 4:** FP16 on the engine and BF16 on the trainer did not close the gap. Why? Expected: each side's own rounding sets a floor; the gap closes only when both sides round the same way, so the precision must match on both sides.
-- **Level 4:** When is the bit-exact mode the right answer, and when is it not available? Expected: when you need a gap of zero and your model and GPU are in its contract; it pins one attention kernel and batch-invariant operations for specific dense models on one GPU generation, and refuses the rest.
+- **Level 3:** 为什么重加权会增大梯度方差？ Expected: 概率比很大的词元会获得极大的权重，导致少数词元主导整次参数更新；设上限能限制极端情况，但无法消除方差增大。
+- **Level 3:** 采样回放需要同时设置 top-k 和 top-p。为什么必须有 top-k？ Expected: 该框架要求回放模式必须配置正数的 top-k，因此只设 top-p 会改变采样器行为，却无法回放保留词元集合。
+- **Level 4:** 引擎用 FP16 而训练器用 BF16 时，为什么概率差没有缩小？ Expected: 两侧各自的舍入精度设定了各自的下限；只有当两侧采用相同的舍入方式时偏差才会收敛，因此两侧精度必须匹配。
+- **Level 4:** 什么时候适合开启比特级精确（bit-exact）模式，什么时候无法使用？ Expected: 当你需要概率差严格为零且所用模型与 GPU 处于其支持契约内时适用；它锁定了特定注意力算子和批大小不变运算，仅覆盖特定代际 GPU 上的部分稠密模型，其余情况均会拒绝启动。
 
 ## Wrong answers
 
-- "Turn on importance sampling first; it is cheap." It leaves every cause in place, adds variance, and hides a setup error that the step-0 check would show.
-- "The gap is a kernel artifact, so it never matters." The sampler part was measurable and removable, and a gap that grows after a change is a cause you added.
-- "Deterministic inference is a correction method." It makes the engine repeat itself and leaves the gap where it was; the manual's four runs show the same gap with it on and off.
+- "先开启重要性采样，反正开销很低。" 它会让所有偏差成因留在原地，增大梯度方差，并掩盖本可通过第 0 步检查发现的配置错误。
+- "概率差只是算子差异造成的，从来不需要管。" 采样器导致的那部分偏差是可测量且可消除的，而且每次改动后概率差的上升正指明了新引入的问题。
+- "确定性推理是一种偏差修正方法。" 它只让引擎在相同条件下重复输出相同结果，概率差依然原封不动；手册中的四组对照运行显示开关该模式前后概率差完全相同。
 
 ## Taught in
 
-[Section 8.2 of Miles 101](../../../manuals/miles-101/sections/8-2-the-correction-methods.md) matches each correction to its cause, [section 4.4](../../../manuals/miles-101/sections/4-4-lower-the-logprob-gap.md) measures sampling replay, and [section 8.3](../../../manuals/miles-101/sections/8-3-why-true-on-policy-is-a-contract.md) measures the precision lever.
+[《Miles 101》第 8.2 节](../../../manuals/miles-101/sections/8-2-the-correction-methods.md)将每种修正手段映射到对应成因，[第 4.4 节](../../../manuals/miles-101/sections/4-4-lower-the-logprob-gap.md)实测了采样回放的效果，[第 8.3 节](../../../manuals/miles-101/sections/8-3-why-true-on-policy-is-a-contract.md)测量了精度调整杠杆的影响。
