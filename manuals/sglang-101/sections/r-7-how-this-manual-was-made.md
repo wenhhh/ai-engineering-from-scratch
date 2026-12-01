@@ -86,4 +86,4 @@ GB10 的全部运行日志与汇总数据均采集自以下同一台机器：
 
 网页版中的图表带有动画效果，点击 Replay 按钮可重播步骤；打印版与开启减弱动态效果模式时则直接显示最终帧。
 
-Sources: manual.json; capture/README.md; capture/run.py; capture/gpu/run.py, capture/gpu/sweep.py, capture/gpu/summarize.py, capture/gpu/summarize_miles.py, capture/gpu/out-gb10/environment.json, capture/gpu/out-l4/environment.json; capture/out/environment.json, server-no-overlap.log.
+Sources: 本节参考来源：manual.json; capture/README.md; capture/run.py; capture/gpu/run.py, capture/gpu/sweep.py, capture/gpu/summarize.py, capture/gpu/summarize_miles.py, capture/gpu/out-gb10/environment.json, capture/gpu/out-l4/environment.json; capture/out/environment.json, server-no-overlap.log.

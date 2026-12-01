@@ -7,4 +7,4 @@
 ```figure-index
 ```
 
-Sources: the figure blocks in front.md and in every file under sections/; the figure sources in figures/src/ (manuals/a2a-101)
+Sources: 本节参考来源：the figure blocks in front.md and in every file under sections/; the figure sources in figures/src/ (manuals/a2a-101)
