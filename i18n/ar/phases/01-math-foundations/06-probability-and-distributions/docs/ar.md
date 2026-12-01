@@ -1,266 +1,284 @@
-# احتمالات وتوزيعات
+# 概率与分布 (احتمالية وتوزيعات)
 
-> المحتملة هي اللغة التي تستخدمها الذكاء الاصطناعي للتعبير عن عدم اليقين.
+> احتمال هو لغة استخدمتها الذكاء الاصطناعي للإعلان عن عدم اليقين
 
 **Type:** Learn
 **Language:**بايثون
-**Prerequisites:** Phase 1, Lessons 01-04
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 1，第 01–04 课
+**Time:** ~75 分钟
 
-## أهداف التعلم
+## 學习目標 (تعليم أهداف)
 
-- تنفيذ PMFs و PDFs من الصفر لبرنولي، الفئوية، البوزون، الموحدة، والتوزيعات العادية
-- احسب القيمة المتوقعة والتشابه واستخدم نظرية الحد المركزي لشرح سبب سيطرة الغوسيان
-- قم ببناء وظائف softmax و log-softmax باستخدام خدعة الاستقرار الرقمي (استبعاد max logit)
-- الحساب الخسارة المتقاطعة من الـ "لوجيت" وربطها مع احتمالات الـ "لوج" السلبية
+- من التحقق من التوزيع التنفيذي ‬مجموعة التوزيع ‬مجموعة التوزيع ‬مجموعة التوزيع ‬منتصف التوزيع ‬منتصف التوزيع والتنفيذ الصائب ‬مهمة الجسدية من احتمالية (PMF) ‬مهمة كثافة من احتمالية ‬مهمة من كثافة من احتمالية، PDF)
+- 计算期望值与方差,并用中心极限理(Central Limit Theorem,CLT) شرح كيفية توزيع القوة
+- استخدام قيمة الثابتة النظامية (التخفيضات أكبر من المناسبات) تشكيل softmax و log-softmax  وظيفة
+- من منطقية القيمة (المناسبات) حساب交叉损失 (الخسارة المتقاطعة للطاقة) ،并将其与负对数似然 (المناسبات)
 
-## المشكلة
+## مشكلة (المشكلة)
 
-إنتاجات المصنف`[0.03, 0.91, 0.06]`نموذج اللغة يختار الكلمة التالية من 50،000 مرشح. نموذج التوزيع يخلق الصور عن طريق أخذ العينات من التوزيعات المتعلمة. كل هذه هي احتمال في العمل.
+ 分类器输出 `[0.03, 0.91, 0.06]` نموذج لغوي من بين 50،000 كلمة المرشحة اختيار كلمة تليها  نموذج انتشار من خلال أخذ من بين التوزيع المتعلم لتوليد الصور  هذه هي احتمالات في اللعب 
 
-كل تنبؤ يقوم به نموذج هو توزيع الاحتمالات. تقوم كل وظيفة الخسارة بقياس مدى المسافة التي يخطط لها التوزيع من الوضع الحقيقي. تقوم كل خطوة تدريبية بتعديل المعلمات لجعل توزيع واحد يبدو أكثر مماثلاً لآخر. بدون احتمال، لا يمكنك قراءة ورقة ML واحدة، أو إزالة عيب نموذج واحد، أو فهم سبب خسارة التدريب الخاصة بك هو NaN.
+كل توقع مصنوع من النموذج هو توزيع احتمالية. كل وظيفة الخسارة تقيس التوزيع التوقعي عن التوزيع الحقيقي. كل خطوة تدريبية تم في ضبط العناصر، جعل توزيع أكثر قربا من التوزيع الآخر.
 
-## المفهوم
+## مفهوم (المفهوم)
 
-### الأحداث ومناطق العينات والاحتمالات
+### 事件、样本空间与概率 (حوادث، مساحات العينات، و احتمالات)
 
-مساحة العينة S هي مجموعة من جميع النتائج المحتملة. حدث هو مجموعة فرعية من مساحة العينة. احتمالية تقوم بتخطيط الأحداث إلى أرقام تتراوح بين 0 و 1.
+样本空间(معدل العينات)$S$هو مجموع جميع المحتملات الناتجة. الأحداث. الأحداث. هي مجموعة من النموذج.
 
 ```
-Coin flip:
+抛硬币：
   S = {H, T}
   P(H) = 0.5,  P(T) = 0.5
 
-Single die roll:
+掷一次骰子：
   S = {1, 2, 3, 4, 5, 6}
   P(even) = P({2, 4, 6}) = 3/6 = 0.5
 ```
 
-ثلاثة محور تعريف جميع احتمالات:
-1. P(A) >= 0 لأي حدث A
-2. P(S) = 1 (شيئ يحدث دائما)
-3. P(A أو B) = P(A) + P(B) عندما لا يمكن أن تحدث A و B كلاهما
+三条公理 يحدد النظام الإحتمالي بأكمله:
+1. لأحداث$A$،$P(A) \ge 0$
+2. $P(S) = 1$(أبداً ما يحدث نتيجة)
+3. عندما$A$和 $B$لا يمكن أن يحدث في نفس الوقت$P(A \text{ or } B) = P(A) + P(B)$
 
-كل شيء آخر (نظرية بايز، التوقعات، التوزيعات) يتبع من هذه القواعد الثلاثة.
+كل ما تبقى من المعلومات (التي تُعتبر قائمة (التي تُعتبر قائمة)
 
-### احتمالية مشروطة واستقلالية
+### 条件概率与独立性 (احتمالية الشروط والاستقلال)
 
-P ((A) هو احتمال A إعطاء أن B حدث.
+$P(A \mid B)$هو في$B$تحت الظروف التي حدثت$A$احتمال حدوث ذلك
 
 ```
 P(A|B) = P(A and B) / P(B)
 
-Example: deck of cards
+示例：一副扑克牌
   P(King | Face card) = P(King and Face card) / P(Face card)
                       = (4/52) / (12/52)
                       = 4/12 = 1/3
 ```
 
-حدثان مستقلان عندما تعرفان واحد لا يخبرونك شيئا عن الآخر
+إذا علمت أن حدث واحد حدث، ولم تتمكن من تقديم معلومات عن حدث آخر، فان الحوادثتان منفصلة عن بعضها البعض:
 
+```math
+\begin{aligned}
+\text{Independent:} \quad & P(A \mid B) = P(A) \\
+\text{Equivalent to:} \quad & P(A \text{ and } B) = P(A) \cdot P(B)
+\end{aligned}
 ```
-Independent:   P(A|B) = P(A)
-Equivalent to: P(A and B) = P(A) * P(B)
-```
 
-إن إلقاء العملات مستقلة، لا يمكن رسم البطاقات بدون استبدال
+عدة مرات تقديم عملات مستقلة عن بعضها البعض.
 
-### وظائف الكتلة من احتمالية مقابل وظائف الكثافة من احتمالية
+### 概率质量函数与概率密度函数(الاحتمالية وظائف الجماهير مقابل وظائف الاحتمالية الكثافة)
 
-المتغيرات العشوائية المختلفة لديها وظيفة كتلة الاحتمال (PMF). لكل نتيجة احتمال محدد يمكنك قراءته مباشرة.
+离散随机变量使用概率质量函数(PMF) ⋅ لكل نتيجة احتمالات محددة يمكن قراءتها مباشرة
 
 ```
 PMF: P(X = k)
 
-Fair die:
+公平骰子：
   P(X = 1) = 1/6
   P(X = 2) = 1/6
   ...
   P(X = 6) = 1/6
 
-  Sum of all probabilities = 1
+  所有概率之和 = 1
 ```
 
-المتغيرات العشوائية المستمرة لديها وظيفة كثافة الاحتمال (PDF). الكثافة في نقطة واحدة ليست احتمالية. تأتي الاحتمال من دمج الكثافة على فترة.
+连续随机变量使用概率密度函数 (PDF) ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅ ⋅                                                                                                                                                                                                                
 
 ```
 PDF: f(x)
 
 P(a <= X <= b) = integral of f(x) from a to b
 
-f(x) can be greater than 1 (density, not probability)
+f(x) 可以大于 1（它是密度，不是概率）
 integral from -inf to +inf of f(x) dx = 1
 ```
 
-هذا التمييز مهم في ML. إنخراجات التصنيف هي PMFs (الخيارات المتفصّلة). تستخدم الفضاءات الخفية في VAE ملفات PDF (متواصلة).
+هذا الاختلاف مهم في تعلم الآلة.
 
-### التوزيعات المشتركة
+### 常见分布(توزيعات مشتركة)
 
-**Bernoulli:**تجربة واحدة، نتائج اثنتين، نماذج تصنيف ثنائي
+**伯努利分布（Bernoulli）：**تجربة، نتائج اثنتين.
 
-```
-P(X = 1) = p
-P(X = 0) = 1 - p
-Mean = p,  Variance = p(1-p)
-```
-
-**Categorical:**تجربة واحدة، نتائج k. النماذج تصنيف فئة متعددة (خروج غليظ).
-
-```
-P(X = i) = p_i,  where sum of p_i = 1
-Example: P(cat) = 0.7,  P(dog) = 0.2,  P(bird) = 0.1
+```math
+\begin{aligned}
+P(X = 1) &= p \\
+P(X = 0) &= 1 - p \\
+\text{Mean} = p, &\quad \text{Variance} = p(1-p)
+\end{aligned}
 ```
 
-**Uniform:**جميع النتائج محتملة بنفس القدر.
+**类别分布（Categorical）：**تجربة واحدة$k$种结果──用于多类建模(softmax 输出)
 
-```
-Discrete: P(X = k) = 1/n for k in {1, ..., n}
-Continuous: f(x) = 1/(b-a) for x in [a, b]
+```math
+\begin{aligned}
+& P(X = i) = p_i, \quad \text{where } \textstyle\sum_i p_i = 1 \\
+& \text{Example: } P(\text{cat}) = 0.7, \quad P(\text{dog}) = 0.2, \quad P(\text{bird}) = 0.1
+\end{aligned}
 ```
 
-**Normal (Gaussian):**منحنى الزجاجة. يتم تحديدها بمعدل (mu) والانحراف (sigma^2).
+**均匀分布（Uniform）：**جميع النتائج ويمكنها استخدامها في البدء
+
+```math
+\begin{aligned}
+\text{Discrete:} \quad & P(X = k) = 1/n \text{ for } k \in \lbrace 1, \ldots, n \rbrace \\
+\text{Continuous:} \quad & f(x) = 1/(b-a) \text{ for } x \in [a, b]
+\end{aligned}
+```
+
+**正态分布（Normal，又称 Gaussian，高斯分布）：**钟形曲线,由均值($\mu$) و الاسبوع$\sigma^2$) الحدود
 
 ```
 f(x) = (1 / sqrt(2*pi*sigma^2)) * exp(-(x - mu)^2 / (2*sigma^2))
 
-Standard normal: mu = 0, sigma = 1
-  68% of data within 1 sigma
-  95% within 2 sigma
-  99.7% within 3 sigma
+标准正态分布：mu = 0, sigma = 1
+  68% 的数据位于均值两侧 1 sigma 内
+  95% 位于 2 sigma 内
+  99.7% 位于 3 sigma 内
 ```
 
-**Poisson:**يعد الحوادث النادرة في فترة محددة.
+**泊松分布（Poisson）：**固定区间内罕见事件发生次数──用于事件发生率建模──
 
-```
-P(X = k) = (lambda^k * e^(-lambda)) / k!
-Mean = lambda,  Variance = lambda
-```
-
-### القيمة المتوقعة والتشابه
-
-القيمة المتوقعة هي متوسط النتيجة الموزعة.
-
-```
-Discrete:   E[X] = sum of x_i * P(X = x_i)
-Continuous: E[X] = integral of x * f(x) dx
+```math
+\begin{aligned}
+P(X = k) &= \frac{\lambda^k e^{-\lambda}}{k!} \\
+\text{Mean} = \lambda, &\quad \text{Variance} = \lambda
+\end{aligned}
 ```
 
-تدابير التباين منتشرة حول المتوسط
+### 期望值与方差 ((قيمة المتوقعة والمتغيرات)
 
+期望值 (القدرة المتوقعة) = متوسط الاضافه لكل النتائج
+
+```math
+\begin{aligned}
+\text{Discrete:} \quad & \mathbb{E}[X] = \sum_i x_i \, P(X = x_i) \\
+\text{Continuous:} \quad & \mathbb{E}[X] = \int x \, f(x) \, dx
+\end{aligned}
 ```
-Var(X) = E[(X - E[X])^2] = E[X^2] - (E[X])^2
-Standard deviation = sqrt(Var(X))
+
+方差 ((غيرات) قياس البيانات حول متوسط القيمة من درجة الانتشار.
+
+```math
+\begin{aligned}
+\mathrm{Var}(X) &= \mathbb{E}[(X - \mathbb{E}[X])^2] = \mathbb{E}[X^2] - (\mathbb{E}[X])^2 \\
+\text{Standard deviation} &= \sqrt{\mathrm{Var}(X)}
+\end{aligned}
 ```
 
-في ML، تظهر القيمة المتوقعة كعمل الخسارة (الخسارة المتوسطة على توزيع البيانات). يخبرك التباين عن استقرار النموذج. التباين العالي في التراجع يعني تدريب ضجيج.
+في التعلم الآلي، فإن التوقعات تعبر عن خسارة وظيفة (((في التوزيع البيانات متوسط الخسارة)  الاختلاف يعكس استقرار النموذج  الاختلاف الدرجي يعني تدريب ضجيج كبير 
 
-### التوزيعات المشتركة والحاشية
+### 联合分布与边缘分布(التوزيعات المشتركة والحاشية)
 
-توزيع مشترك P ((X، Y) يصف متغيرين عشوائيين معا.
+联合分布(التوزيع المشترك)$P(X, Y)$مع ذلك، وصف اثنين من التغيرات المتغيرة.
 
-مثال على PMF المشترك (X = الطقس، Y = مظلة):
+联合 PMF示例($X$= 天气،$Y$= 是否带):
 
-| | Y=0 (no umbrella) | Y=1 (umbrella) | Marginal P(X) |
+| | $Y=0$（不带伞） | $Y=1$（带伞） | 边缘分布 $P(X)$ |
 |---|---|---|---|
-| X=0 (sun) | 0.40 | 0.10 | P(X=0) = 0.50 |
-| X=1 (rain) | 0.05 | 0.45 | P(X=1) = 0.50 |
-| **Marginal P(Y)** | P(Y=0) = 0.45 | P(Y=1) = 0.55 | 1.00 |
+| $X=0$（晴天） | 0.40 | 0.10 | $P(X=0) = 0.50$ |
+| $X=1$（雨天） | 0.05 | 0.45 | $P(X=1) = 0.50$ |
+| **边缘分布 $P(Y)$** | $P(Y=0) = 0.45$ | $P(Y=1) = 0.55$ | 1.00 |
 
-التوزيع الحدودي يجمع المتغير الآخر:
+边缘分布 (توزيع هامش) من خلال متغيرات أخرى
 
-```
-P(X = x) = sum over all y of P(X = x, Y = y)
-```
-
-مجموعات الصف والعمود في الجدول أعلاه هي الحدود.
-
-### لماذا توزيع طبيعي يظهر في كل مكان
-
-نظرية الحد المركزي: مجموع (أو متوسط) العديد من المتغيرات العشوائية المستقلة يتقارب إلى توزيع طبيعي، بغض النظر عن التوزيع الأصلي.
-
-```
-Roll 1 die:  uniform distribution (flat)
-Average of 2 dice:  triangular (peaked)
-Average of 30 dice: nearly perfect bell curve
-
-This works for ANY starting distribution.
+```math
+P(X = x) = \sum_{y} P(X = x, Y = y)
 ```
 
-هذا هو السبب:
-- أخطاء القياس طبيعية تقريباً (كثير من المصادر الصغيرة المستقلة)
-- تُستخدم التشغيلات الأولى للوزن في الشبكات العصبية توزيعات طبيعية
-- ضجيج التدريج في SGD هو طبيعي تقريبًا (جمع العديد من التدريجيات العينة)
-- التوزيع العادي هو أقصى توزيع للاندروبي لمتوسط معين و التباين
+مجموع كل صف وكل صف هو توزيع الحافة.
 
-### احتمالات السجل
+### 正态分布为何无处不在 ((لماذا توزيع طبيعي يظهر في كل مكان))
 
-الاحتمالات الخامة تسبب مشاكل عددية. مضاعفة العديد من الاحتمالات الصغيرة معاً تسير بسرعة إلى الصفر.
+متوسط القيمة المتوسطية للعديد من المتغيرات المستقلة ذات الصلة من نفس التوزيع، في المركزية ومقرها$\sqrt{n}$بعد التكثيف، طالما أن الاختلافات المتنوعة الأصلية محدودة، بغض النظر عن شكلها، ستتجه نحو التوزيع العادي.
 
 ```
-P(sentence) = P(word1) * P(word2) * ... * P(word_n)
-            = 0.01 * 0.003 * 0.02 * ...
-            -> 0.0 (underflow after ~30 terms)
+掷 1 个骰子：均匀分布（平坦）
+2 个骰子的平均值：三角形分布（有峰）
+30 个骰子的平均值：近乎完美的钟形曲线
+
+只要方差有限，这对任意初始分布都成立。
 ```
 
-إعداد الاحتمالات تحل هذا
+هذا يفسر لماذا:
+- قياس خطأ تقارب التوزيع الصحي ((مصدرا من العديد من المصادر الصغيرة والمتميزة)
+- استخدام التوزيع الصارم للثقل في شبكة العصبية
+- 随机梯度下降(Stochastic Gradient Descent,SGD) من ضجيج التدرجية تقارب مع التوزيع الصارم (((
+- في حالة الاختلاف بين القيمة المتوسطة والربع، توزيع الوضع الصحيح هو أكبر توزيع
 
+### على عدد概率 (احتمالات التسجيل)
+
+الإحتمالات الأولية ستؤدي إلى مشكلة قيمة.
+
+```math
+\begin{aligned}
+P(\text{sentence}) &= P(\text{word}_1) \cdot P(\text{word}_2) \cdot \ldots \cdot P(\text{word}_n) \\
+&= 0.01 \cdot 0.003 \cdot 0.02 \cdot \ldots \\
+&\to 0.0 \quad \text{(underflow after } \sim 30 \text{ terms)}
+\end{aligned}
 ```
-log P(sentence) = log P(word1) + log P(word2) + ... + log P(word_n)
-                = -4.6 + -5.8 + -3.9 + ...
-                -> finite number (no underflow)
+
+على احتمالية العدد حل هذه المشكلة: ضرب إلى ضرب.
+
+```math
+\begin{aligned}
+\log P(\text{sentence}) &= \log P(\text{word}_1) + \log P(\text{word}_2) + \ldots + \log P(\text{word}_n) \\
+&= -4.6 + -5.8 + -3.9 + \ldots \\
+&\to \text{finite number (no underflow)}
+\end{aligned}
 ```
 
-القواعد:
-- (log(a * b) = (log(a) + (log(b)
-- احتمالات التسجيل هي دائما <= 0 (منذ 0 < P <= 1)
-- أكثر سلبية = أقل احتمال
-- الخسارة المتقاطعة للاندروبي هي احتمال السجل السلبي للدرجة الصحيحة
+规则:
+- $\log(a \cdot b) = \log(a) + \log(b)$
+- على احتمالية العدد دائما$\le 0$(لأنه$0 < P \le 1$)
+- عدد القيمة越负، احتمال حدوث ذلك
+- 交叉损失就是 عدد السلبي من احتمالات الفئة الصحيحة
 
-### Softmax كوزع احتمال
+### 作为概率分布的软max(Softmax كوزع احتمال)
 
-الشبكات العصبية تنتج النتائج الخامة (اللوجيتس). تحويلها Softmax إلى توزيع محتمل صالح.
+النظام النووي الناتج الناتج الأصلي (المناسبة)
 
 ```
 softmax(z_i) = exp(z_i) / sum(exp(z_j) for all j)
 
-Properties:
-  - All outputs are in (0, 1)
-  - All outputs sum to 1
-  - Preserves relative ordering of inputs
-  - exp() amplifies differences between logits
+性质：
+  - 所有输出都位于 (0, 1)
+  - 所有输出之和为 1
+  - 保留输入的相对大小顺序
+  - exp() 放大 logits 之间的差异
 ```
 
-خدعة softmax: سحب الحد الأقصى قبل التعريض لمنع الإفراط.
+softmax 技巧:حذف أقصى حد من المعلومات قبل طلب المؤشر، لمنع التسرب
 
 ```
 z = [100, 101, 102]
-exp(102) = overflow
+exp(102) = 溢出
 
 z_shifted = z - max(z) = [-2, -1, 0]
-exp(0) = 1  (safe)
+exp(0) = 1（安全）
 
-Same result, no overflow.
+结果相同，但不会溢出。
 ```
 
-Log-softmax يجمع بين softmax و log لتحقيق الاستقرار الرقمي. يستخدم PyTorch هذا داخلياً لخسارة الانتروبيا المتقاطعة.
+سيقوم Log-softmax بتحديد softmax مع log 合并، للحصول على استقرار العدد.
 
-### أخذ العينات
+### 采样(تعقب)
 
-تعني أخذ العينات استنتاج قيم عشوائية من توزيع.
-- أترك عينات عشوائية من الخلايا العصبية إلى الصفر
-- عينات زيادة البيانات تحويلات عشوائية
-- نموذج اللغة عينة الرمز التالي من التوزيع المتوقع
-- نماذج التفريق تجميع الضوضاء وتحذيرها تدريجيا
+采样指从分布中抽取随机值──在机器学习中:
+- 随机失活(Dropout) 随机选择 需要置零 神经元
+- اعداد و شمار زيادة قوة بيانات زيادة بيانات)
+- 语言模型从预测分布中采样下一个词元(Token)
+-  انتشار النموذج 采样噪音,再逐步去噪音
 
-يتطلب أخذ العينات من التوزيعات التعسفية تقنيات مثل أخذ العينات من التحول العكسي، أو أخذ العينات من الرفض، أو خدعة إعادة التقييم (المستخدمة في VAEs).
+من أي توزيع采样需要逆变换采样(تحويل العكس العكسية العينات)、رفض采样(رفض العينات) أو重参数化技巧(حيلة إعادة تغيير المعايير، تستخدم في إيه اي) 等技术。
 
 ```figure
 gaussian-pdf
 ```
 
-## بناءها
+## 动手实现(بنيها)
 
-### الخطوة الأولى: أساسيات الاحتمال
+### 第 1 步:概率基础(خطوة 1: أساسيات الاحتمال)
 
 ```python
 import math
@@ -282,7 +300,7 @@ p_king_given_face = conditional_probability(4/52, 12/52)
 print(f"P(King | Face card) = {p_king_given_face:.4f}")
 ```
 
-### الخطوة الثانية: PMF و PDF من الصفر
+### 第2 步: من صفر تحقيق PMF 和 PDF(خطوة 2: PMF و PDF من الصفر)
 
 ```python
 def bernoulli_pmf(k, p):
@@ -305,7 +323,7 @@ def normal_pdf(x, mu, sigma):
     return coeff * math.exp(exponent)
 ```
 
-### الخطوة الثالثة: القيمة المتوقعة والتشابه
+### 第3 步: 期望值与方差 ((خطوة 3: القيمة المتوقعة والانقسام)
 
 ```python
 def expected_value(values, probabilities):
@@ -322,7 +340,7 @@ var = variance(die_values, die_probs)
 print(f"Die: E[X] = {mu:.4f}, Var(X) = {var:.4f}, SD = {var**0.5:.4f}")
 ```
 
-### الخطوة الرابعة: أخذ العينات من التوزيعات
+### 第4 步: من التوزيعات
 
 ```python
 def sample_bernoulli(p, n=1):
@@ -353,7 +371,7 @@ def sample_normal_box_muller(mu, sigma, n=1):
     return samples
 ```
 
-### الخطوة 5: Softmax و احتمالات السجل
+### 第 5 步:Softmax vs对数概率 ((خطوة 5: Softmax و احتمالات السجل)
 
 ```python
 def softmax(logits):
@@ -374,7 +392,7 @@ def cross_entropy_loss(logits, target_index):
     return -log_probs[target_index]
 ```
 
-### الخطوة 6: إثبات نظرية الحد المركزي
+### 第 6 步:演示中心极限定理(الخطوة 6: عرض نظرية الحد المركزي)
 
 ```python
 def demonstrate_clt(dist_fn, n_samples, n_averages):
@@ -385,7 +403,7 @@ def demonstrate_clt(dist_fn, n_samples, n_averages):
     return averages
 ```
 
-### الخطوة السابعة: التصور
+### 第7 步:可视化(خطوة 7: التصور)
 
 ```python
 import matplotlib.pyplot as plt
@@ -395,11 +413,11 @@ ys = [normal_pdf(x, mu, sigma) for x, mu, sigma in ...]
 plt.plot(xs, ys)
 ```
 
-التنفيذ الكامل مع جميع التصورات في `code/probability.py`. . .
+التنفيذ الكامل وكل الملاحظات`code/probability.py`.
 
-## استخدمها
+## 实际应用(استعمل ذلك)
 
-مع NumPy و SciPy، كل شيء أعلاه هو خط واحد:
+باستخدام NumPy و SciPy، يمكن استخدام وظيفة أعلاه على طول الطريق
 
 ```python
 import numpy as np
@@ -418,41 +436,51 @@ print(f"Softmax: {probs}")
 print(f"Log-softmax: {log_probs}")
 ```
 
-لقد بنيت هذه من الصفر، والآن تعرف ما الذي تفعله المكتبة
+لقد قمت بتحقيق هذه الوظائف منذ الصفر. الآن تعرف ما هي المكتبات المستخدمة.
 
-## التمارين
+## 练习(تمارين)
 
-1. قم بتنفيذ أخذ العينات من تحويل العكس للتوزيع المتعرض. تحقق من خلال أخذ العينات من 10،000 قيم ومقارنة الرسم البياني مع PDF الحقيقي.
+1. 实现指数分布的逆变变采样──采样 10,000 个值,将直方图与真实 PDF比较以验证结果──
 
-2. قم ببناء جدول توزيع مشترك لـ 2 كرة من الكرة المثبتة، احسب التوزيعات الهامشية وتحقق من أن الكرة مستقلة.
+2. لإنشاء نظام توزيع مشترك للجزر الحدودية، ومراجعة ما إذا كان هذان الجانبين مستقلين.
 
-3. احسب الخسارة المتقاطعة للاندروبي لـ 5 فئة تصنيف يخرج التسجيلات `[2.0, 0.5, -1.0, 3.0, 0.1]`عندما يكون الفئة الصحيحة هو المؤشر 3. ثم التحقق من إجابتك مع PyTorch `nn.CrossEntropyLoss`. . .
+3. 某 5 分类器输出记录 `[2.0, 0.5, -1.0, 3.0, 0.1]`, صحيح تصنيف مؤشر 3 ∙ حساب交叉损失,再使用 PyTorch 的 `nn.CrossEntropyLoss`验证答案:
 
-4. اكتب وظيفة تأخذ قائمة من احتمالات السجل وتعطي التسلسل الأكثر احتمالا، والاحتمالات السجلية الإجمالية، والاحتمالات الخام المكافئة. اختبره بعبارة من 50 كلمة حيث كل كلمة لديها احتمال 0.01.
+4.  كتابة وظيفة، استلام قائمة احتمالات العدد، العودة إلى أكثر الترتيبات ممكنة  احتمالات العدد الإجمالي و احتمالات الأصل للمساوة  استخدام يحتوي على 50 كلمة ومعدل احتمالات كل كلمة 0.01 من العبارات 
 
-## الشروط الرئيسية
+### 提示(معلومات)
 
-| Term | What people say | What it actually means |
+**练习 1。**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `u`ثم أعود$-\ln(1 - u) / \lambda$◊ تحقق ما إذا كان متوسط النموذج قريب $1/\lambda$وذلك على وجه الخصوص$\lambda e^{-\lambda x}$.
+
+**练习 2。**إملأ شكل 6×6، حتى كل واحد يكون احتمالية وكل واحد واحد واحد و 1 ثم دعوة`joint_to_marginals`استخدام`check_independence`: فقط عندما تكون كل وحدة متساوية لعدد احتمالات الحدود ، تكون الاختلافات مستقلة عن بعضها البعض.
+
+**练习 3。**للتطبيقات`softmax`، ثم أخذ المؤشر 3                                 $-\ln$يجب أن يكون النتيجة قريبة من 0.421, هذا صحيح`nn.CrossEntropyLoss`للنقاط نفسها و قيمة المستهدف المقدمة
+
+**练习 4。**لنضيف احتمالات العدد، لا تضيف احتمالات الأصل إلى ضربات.$50 \ln(0.01) \approx -230.26$,                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $10^{-100}$.
+
+## 关键术语(شروط مفتاح)
+
+| 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| Sample space | "All the possibilities" | The set S of every possible outcome of an experiment |
-| PMF | "The probability function" | A function that gives the exact probability of each discrete outcome, summing to 1 |
-| PDF | "The probability curve" | A density function for continuous variables. Integrate it over an interval to get probability |
-| Conditional probability | "Probability given something" | P(A\|B) = P(A and B) / P(B). The foundation of Bayesian thinking and Bayes' theorem |
-| Independence | "They don't affect each other" | P(A and B) = P(A) * P(B). Knowing one event tells you nothing about the other |
-| Expected value | "The average" | The probability-weighted sum of all outcomes. The loss function is an expected value |
-| Variance | "How spread out" | The expected squared deviation from the mean. High variance = noisy, unstable estimates |
-| Normal distribution | "The bell curve" | f(x) = (1/sqrt(2*pi*sigma^2)) * exp(-(x-mu)^2/(2*sigma^2)). Appears everywhere due to the CLT |
-| Central Limit Theorem | "Averages become normal" | The mean of many independent samples converges to a normal distribution regardless of the source |
-| Joint distribution | "Two variables together" | P(X, Y) describes the probability of every combination of X and Y outcomes |
-| Marginal distribution | "Sum out the other variable" | P(X) = sum_y P(X, Y). Recovers one variable's distribution from the joint |
-| Log probability | "Log of the probability" | log P(x). Turns products into sums, preventing numerical underflow in long sequences |
-| Softmax | "Turn scores into probabilities" | softmax(z_i) = exp(z_i) / sum(exp(z_j)). Maps real-valued logits to a valid probability distribution |
-| Cross-entropy | "The loss function" | -sum(p_true * log(p_predicted)). Measures how different two distributions are. Lower is better |
-| Logits | "Raw model outputs" | Unnormalized scores before softmax. Named after the logistic function |
-| Sampling | "Drawing random values" | Generating values according to a probability distribution. How models generate output |
+| 样本空间（Sample Space） | “所有可能性” | 一次试验所有可能结果组成的集合 $S$ |
+| 概率质量函数（PMF） | “概率函数” | 给出每个离散结果确切概率的函数，所有概率之和为 1 |
+| 概率密度函数（PDF） | “概率曲线” | 连续变量的密度函数，对区间积分才得到概率 |
+| 条件概率（Conditional Probability） | “已知某事的概率” | $P(A \mid B) = P(A \text{ and } B) / P(B)$。贝叶斯思维和贝叶斯定理的基础 |
+| 独立性（Independence） | “互不影响” | $P(A \text{ and } B) = P(A) \cdot P(B)$。知道一个事件并不能提供另一个事件的信息 |
+| 期望值（Expected Value） | “平均值” | 所有结果按概率加权的和。损失函数就是一种期望值 |
+| 方差（Variance） | “分散程度” | 与均值偏差的平方的期望。方差大意味着估计噪声大、不稳定 |
+| 正态分布（Normal Distribution） | “钟形曲线” | $f(x) = (1/\sqrt{2\pi\sigma^2}) \cdot \exp(-(x-\mu)^2/(2\sigma^2))$。由于 CLT 而随处可见 |
+| 中心极限定理（Central Limit Theorem） | “平均值趋于正态” | 许多独立样本在中心化并缩放后的均值，对任意具有有限方差的源分布都趋近于正态分布 |
+| 联合分布（Joint Distribution） | “把两个变量放在一起” | $P(X, Y)$ 描述 $X$ 和 $Y$ 各结果组合的概率 |
+| 边缘分布（Marginal Distribution） | “对另一个变量求和消去” | $P(X) = \sum_y P(X, Y)$。从联合分布恢复单个变量的分布 |
+| 对数概率（Log Probability） | “概率的对数” | $\log P(x)$。将乘积转为求和，防止长序列中的数值下溢 |
+| Softmax | “把得分转为概率” | $\text{softmax}(z_i) = \exp(z_i) / \sum_j \exp(z_j)$。把实数 logits 映射为有效概率分布 |
+| 交叉熵（Cross-entropy） | “损失函数” | $-\sum p_{\text{true}} \cdot \log(p_{\text{predicted}})$。衡量两个分布的差异，越小越好 |
+| 逻辑值（Logits） | “模型的原始输出” | softmax 之前未归一化的得分，名称来自逻辑斯谛函数 |
+| 采样（Sampling） | “抽取随机值” | 按概率分布生成数值，是模型生成输出的方式 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [3Blue1Brown: But what is the Central Limit Theorem?](https://www.youtube.com/watch?v=zeJD6dqJ5lo)- دليل بصري على سبب تصبح المتوسطات طبيعية
-- [Stanford CS229 Probability Review](https://cs229.stanford.edu/section/cs229-prob.pdf)- إشارة موجزة تغطي كل شيء هنا وأكثر
-- [The Log-Sum-Exp Trick](https://gregorygundersen.com/blog/2020/02/09/log-sum-exp/)- لماذا الاستقرار الرقمي مهم وكيفية تحقيقه
+- [3Blue1Brown：中心极限定理究竟是什么？](https://www.youtube.com/watch?v=zeJD6dqJ5lo)- متوسط القيمة تتجه نحو إثبات الوضع الصحيح
+- [Stanford CS229 概率复习](https://cs229.stanford.edu/section/cs229-prob.pdf)- 简明参考资料,覆盖本课及更多内容
+- [对数求和指数技巧（Log-Sum-Exp Trick）](https://gregorygundersen.com/blog/2020/02/09/log-sum-exp/)- لماذا هو مهم للاستقرار في القيمة والكيفية تحقيقه

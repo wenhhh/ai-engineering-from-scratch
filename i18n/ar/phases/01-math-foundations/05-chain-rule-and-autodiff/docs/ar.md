@@ -1,150 +1,152 @@
-# قاعدة السلسلة والتفريق الآلي
+# قانون السلسلة مع التفاصيل الذاتية
 
-> قاعدة السلسلة هي المحرك وراء كل شبكة عصبية تتعلم.
+> كل شخص قادر على تعلم شبكة العصبية، خلف كل شيء بعيدا عن قواعد السلسلة
 
 **Type:** Build
 **Language:**بايثون
-**Prerequisites:** Phase 1, Lesson 04 (Derivatives & Gradients)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 1，第 04 课（导数与梯度（Derivatives & Gradients））
+**Time:** 约 90 分钟
 
-## أهداف التعلم
+## 學习目標 (تعليم أهداف)
 
-- بناء محرك أوتوغريد أدنى (فئة القيمة) الذي يسجل العمليات ويحسب التراجع عن طريق التشغيل الذاتي في وضع العكس
-- تنفيذ خطوات للأمام والخلفية عبر الرسم البياني للحساب باستخدام الترتيب التوبولوجي
-- بناء وتدريب جهاز الرؤية متعددة الطبقات على XOR باستخدام محرك Autograd فقط من الصفر
-- التحقق من صحة التغيير الذاتي باستخدام التحقق من التراجع ضد الاختلافات النهائية الرقمية
+- 构建最小自动求导(Autograd) محرك، باستخدام قيمة 类记录运算،并通过反向模式自动微分(Reverse-Mode Autodiff) حساب梯度
+- استخدام拓排序(Topological Sort),实现计算图(حساب الرسم البياني)
+- فقط باستخدام محرك التوجيه الذاتي من الصفر، بناء جهاز إدراك متعدد الطبقات (Multi-Layer Perceptron,MLP)并训练它学习异或(XOR)
+- استخدام قيمة محدودة (مختلفات محدودة) إجراء فحص التعدد (مختبر درجة) ، تجربة الصوابية الذاتية
 
-## المشكلة
+## يجب أن تحل المشكلة
 
-يمكنك حساب مشتقات الوظائف البسيطة. ولكن شبكة عصبية ليست وظيفة بسيطة. إنها مئات الوظائف المكونة معا: مضاعفة المصفوفة، إضافة التحيز، تطبيق التفعيل، مضاعفة المصفوفة مرة أخرى، softmax، خسارة الانتروبية المتقاطعة. الخروج هو وظيفة من وظيفة من وظيفة من وظيفة.
+سوف تطلب توجيهات للعمل البسيط. ولكن شبكة العصبية ليست وظيفة بسيطة، بل مجموعة من المئات من الوظائف: الموجة ضربة 加偏置 应用激活函数 再次进行矩阵 ضربة 软max 交叉 损失                                                                                                                                                                                                                              
 
-لتدريب الشبكة، تحتاج إلى تراجع الخسارة فيما يتعلق بكل وزن واحد. القيام بذلك يدويا مستحيل لملايين المعلمات. القيام بذلك عددا (الاختلافات المحدودة) بطيئة جدا.
+訓練網需要尋求損失 لكل درجة من الوزن.
 
-قاعدة السلسلة تعطيك الرياضيات. التفريق الآلي يعطيك الخوارزمية. معاً يسمح لك بتحساب التراجع الدقيق من خلال تركيبات تعسفية من الوظائف في الوقت النسبي لمرور واحد للأمام.
+قانون السلسلة يوفر أساس رياضي، ويقوم الاختلافات التلقائية بتوفير خوارزميات الحساب.
 
-هكذا تعمل PyTorch و TensorFlow و JAX ستقوم ببناء نسخة صغيرة من الصفر
+بيتورش、تنسور فلو و JAX تم بناء على هذا الموضوع.
 
-## المفهوم
+## 核心概念 (المفهوم)
 
-### قاعدة السلسلة
+### 链式法则(قاعدة السلسلة)
 
-إذا`y = f(g(x))`، مشتقة من `y`فيما يتعلق بـ`x`هو:
+إذا$y = f(g(x))$،$y$على$x$导数为:
 
-```
-dy/dx = dy/dg * dg/dx = f'(g(x)) * g'(x)
-```
-
-ضرب المشتقات على طول السلسلة كل وصلة تساهم بمشتقاتها المحلية
-
-مثال:`y = sin(x^2)`
-
-```
-g(x) = x^2       g'(x) = 2x
-f(g) = sin(g)     f'(g) = cos(g)
-
-dy/dx = cos(x^2) * 2x
+```math
+\frac{dy}{dx} = \frac{dy}{dg} \cdot \frac{dg}{dx} = f'(g(x)) \cdot g'(x)
 ```
 
-بالنسبة للمكونات العميقة، تمتد السلسلة:
+على طول سلسلة المشتركة سوف تكون الحلقة مدفوعة بالمرحلة، كل حلقة تساهم في نفسها الحلقة المحلية.
 
+على سبيل المثال:$y = \sin(x^2)$
+
+```math
+\begin{aligned}
+g(x) &= x^2 \qquad & g'(x) &= 2x \\
+f(g) &= \sin(g) \qquad & f'(g) &= \cos(g) \\[4pt]
+\frac{dy}{dx} &= \cos(x^2) \cdot 2x
+\end{aligned}
 ```
-y = f(g(h(x)))
 
-dy/dx = f'(g(h(x))) * g'(h(x)) * h'(x)
+عندما يزداد عدد الصفوف ، تتواصل السلسلة أيضاً:
+
+```math
+\begin{aligned}
+y &= f(g(h(x))) \\[4pt]
+\frac{dy}{dx} &= f'(g(h(x))) \cdot g'(h(x)) \cdot h'(x)
+\end{aligned}
 ```
 
-كل طبقة في شبكة عصبية هي ربطة واحدة في هذه السلسلة.
+كل طبقة من شبكة العصبية، هي جزء من هذه السلسلة
 
-### الرسومات الحسابية
+### 计算图( الرسم البياني الحاسوبي)
 
-الرسم البياني الحاسوبي يجعل قاعدة السلسلة مرئية كل عملية تصبح عقدة. البيانات تتدفق إلى الأمام عبر الرسم البياني. تدفق الدرجات إلى الوراء.
+计算图把链式法则可视化: كل حساب يتوافق مع نقطة واحدة.
 
-**Forward pass (compute values):**
+**前向计算（Forward Pass）：计算数值**
 
 ```mermaid
 graph TD
-    x1["x1 = 2"] --> mul["* (multiply)"]
+    x1["x1 = 2"] --> mul["* 乘法（Multiply）"]
     x2["x2 = 3"] --> mul
-    mul -->|"a = 6"| add["+ (add)"]
+    mul -->|"a = 6"| add["+ 加法（Add）"]
     b["b = 1"] --> add
     add -->|"c = 7"| relu["relu"]
-    relu -->|"y = 7"| y["output y"]
+    relu -->|"y = 7"| y["输出 y"]
 ```
 
-**Backward pass (compute gradients):**
+**反向传播（Backward Pass）：计算梯度**
 
 ```mermaid
 graph TD
-    dy["dy/dy = 1"] -->|"relu'(c)=1 since c>0"| dc["dy/dc = 1"]
+    dy["dy/dy = 1"] -->|"c>0，因此 relu'(c)=1"| dc["dy/dc = 1"]
     dc -->|"dc/da = 1"| da["dy/da = 1"]
     dc -->|"dc/db = 1"| db["dy/db = 1"]
     da -->|"da/dx1 = x2 = 3"| dx1["dy/dx1 = 3"]
     da -->|"da/dx2 = x1 = 2"| dx2["dy/dx2 = 2"]
 ```
 
-يطبق التسلسل للخلف في كل عقدة، وتتكاثر التدرج من الخروج إلى المدخلات.
+في كل نقطة تطبيق قانون سلسلة، قم بتحويل التدرج من المخرج إلى المورد.
 
-### الوضع الأمامي مقابل الوضع العكسي
+### السابقة و النظام المتردد
 
-هناك طريقتان لتطبيق قاعدة السلسلة من خلال الرسم البياني.
+في التطبيق في رسم الحساب، هناك طريقتان:
 
-**Forward mode**يبدأ في المدخلات ويضغط على المشتقات إلى الأمام.`dx/dx = 1`ويتكاثر خلال كل عملية، جيد عندما يكون لديك عدد قليل من المدخلات و الكثير من المخرجات
+**前向模式（Forward Mode）**من الإدخال إلى الإطلاق، ستُنشر عدد الإدخال إلى الأمام.$dx/dx = 1$، ومرة تلو الأخرى من خلال كل عملية.
 
-```
-Forward mode: seed dx/dx = 1, propagate forward
+```text
+前向模式（Forward Mode）：以 dx/dx = 1 为种子，向前传播
 
   x = 2       (dx/dx = 1)
   a = x^2     (da/dx = 2x = 4)
   y = sin(a)  (dy/dx = cos(a) * da/dx = cos(4) * 4 = -2.615)
 ```
 
-**Reverse mode**يبدأ في الخروج ويرفع التراجع إلى الوراء.`dy/dy = 1`و ينتشر من خلال كل عملية بالعكس. جيد عندما يكون لديك الكثير من المدخلات و عدد قليل من المخرجات.
+**反向模式（Reverse Mode）**من الخروج إلى الخروج، سيتم نشر التدابير إلى الخلف.$dy/dy = 1$، والانعكاس من خلال كل عملياتها.
 
-```
-Reverse mode: seed dy/dy = 1, propagate backward
+```text
+反向模式（Reverse Mode）：以 dy/dy = 1 为种子，向后传播
 
   y = sin(a)  (dy/dy = 1)
   a = x^2     (dy/da = cos(a) = cos(4) = -0.654)
   x = 2       (dy/dx = dy/da * da/dx = -0.654 * 4 = -2.615)
 ```
 
-شبكات الأعصاب لديها ملايين المدخلات (الوزن) ومخرج واحد (الخسارة). يحسب وضع العكس جميع التدفقات في مرور واحد للخلف. لهذا السبب يستخدم التنشر العكسي وضع العكس.
+شبكة النور لديها ملايين من الإدخالات، ولكن هناك فقط إخراج واحد، فقدان واحد.
 
-| Mode | Seed | Direction | Best when |
+| 模式 | 种子 | 方向 | 适用情况 |
 |------|------|-----------|-----------|
-| Forward | `dx_i/dx_i = 1` | Input to output | Few inputs, many outputs |
-| Reverse | `dy/dy = 1` | Output to input | Many inputs, few outputs (neural nets) |
+| 前向模式（Forward Mode） | $dx_i/dx_i = 1$ | 从输入到输出 | 输入少、输出多 |
+| 反向模式（Reverse Mode） | $dy/dy = 1$ | 从输出到输入 | 输入多、输出少，例如神经网络 |
 
-### أرقام مزدوجة لنظام التقدم
+### استخدام لقطة عدد لتحقيق النمط التوجيهية السابقة (أرقام مزدوجة لنمط التقدم)
 
-يمكن تنفيذ وضع الأمام بشكل أروع مع أرقام مزدوجة.`a + b*epsilon`أين`epsilon^2 = 0`. . .
+借助对偶数(双数), يمكن تحقيق النموذج المقبل بسيط جدا ً.$a + b\epsilon$، من بينهم$\epsilon^2 = 0$.
 
-```
-Dual number: (value, derivative)
+```text
+对偶数（Dual Number）：（数值，导数）
 
-(2, 1) means: value is 2, derivative w.r.t. x is 1
+(2, 1) 表示：数值为 2，对 x 的导数为 1
 
-Arithmetic rules:
+算术运算规则：
   (a, a') + (b, b') = (a+b, a'+b')
   (a, a') * (b, b') = (a*b, a'*b + a*b')
   sin(a, a')         = (sin(a), cos(a)*a')
 ```
 
-زرع متغير المدخل مع مشتق 1. ينتشر المشتق تلقائيا خلال كل عملية.
+وضع عدد المعلومات الموصول إلى 1، يتم نشر المعلومات الموصولية تلقائياً من خلال كل عملية.
 
-### بناء محرك أوتوجراد
+### 构建自动求导引擎(آلات التشغيل)
 
-محركات الـ " أوتوغراد " تحتاج إلى ثلاثة أشياء:
+محركات التوجيه الذاتي تحتاج إلى ثلاثة أجزاء:
 
-1. **Value wrapping.**لف كل رقم في جسم يحتفظ بقيمةه و تراجعها
-2. **Graph recording.**كل عملية تسجل مدخلاتها و وظيفة التراجع المحلية.
-3. **Backward pass.**تصفية الترتيبات التوبولوجية الرسم البياني، ثم المشي بها العكس، تطبيق قاعدة السلسلة في كل عقدة.
+1. **数值封装（Value Wrapping）。**تحميض كل عدد إلى كائن، وتحفظ قيمة العدد ودرجةها
+2. **计算图记录（Graph Recording）。**كل إدخال سجل عمليات، فضلا عن وظيفة درجة الحساب المحلي.
+3. **反向传播（Backward Pass）。**لتحديد النظام التنظيمي، والإعادة التنظيمي، في كل نقطة تطبيق قواعد الدرجة التالية:
 
-هذا بالضبط ما هو PyTorch`autograd`نعم، نعم`torch.Tensor`الصف يحتوي على قيم، يسجل العمليات عندما `requires_grad=True`، ويحسب التراجع عندما تدعو`.backward()`. . .
+بيتورش `autograd`هذا ما يجب فعله`torch.Tensor`类封装数值;设置 `requires_grad=True`时记录运算;调用 `.backward()`时计算梯度‬
 
-### كيف تعمل الـ "بيتورش أوتوجراد" تحت الغطاء
+### الآلية الداخلية لـ PyTorch
 
-عندما تكتب رمز PyTorch:
+عندما تكتبين هذا النوع من PyTorch:
 
 ```python
 x = torch.tensor(2.0, requires_grad=True)
@@ -153,23 +155,23 @@ y.backward()
 print(x.grad)  # 7.0 = 2*x + 3 = 2*2 + 3
 ```
 
-(بيتورش) داخلياً:
+(بيتورش)
 
-1. يخلق`Tensor`العقدة`x`مع`requires_grad=True`
-2. كل عملية (`**`،`*`،`+`) يخلق عقدة جديدة ويستسجل وظيفة الخلفية
-3. `y.backward()`يُفيد التشغيل الذاتي في وضع العكس عبر الرسم البياني المسجل
-4. كل عقدة`grad_fn`يحسب التراجع المحلي ويمرره إلى العقدة الأم
-5. تتراكم الدرجات في`.grad`الصفات عن طريق الإضافة (ليس البداية)
+1. لأجل`x`إنشاء إعداد`requires_grad=True``Tensor`节点
+2. كل مرة`**`.`*`.`+`) كل خلق نقطة جديدة،并记录反向计算函数
+3. 调用 `y.backward()`، على طول الحسابات المسجلة تحركات التردد الوضع التلقائي
+4. كل نقطة`grad_fn`计算局部梯度,并把梯度传给父节点
+5. 通過加法将梯度累积到 `.grad`属性中، بدلا من تغطية القيمة القديمة
 
-الرسم البياني ديناميكي (محدد من خلال تشغيل). يتم بناء الرسم البياني الجديد على كل مرور إلى الأمام. لهذا السبب يدعم PyTorch تدفق التحكم (إذا / وإلا ، حلقات) داخل النماذج.
+هذا هو رسم متحرك (Dynamic Graph) ،即运行时定义 (Define-by-Run): كل مرة في المقبل إلى الحسابات سيتم إعادة بناء الرسم البياني.
 
 ```figure
 chain-rule
 ```
 
-## بناءها
+## 动手构建(بنيها)
 
-### الخطوة الأولى: فئة القيمة
+### 第 1 步:قيمة 类
 
 ```python
 class Value:
@@ -184,9 +186,9 @@ class Value:
         return f"Value(data={self.data:.4f}, grad={self.grad:.4f})"
 ```
 
-كلّ شخص`Value`تخزين بياناتها الرقمية، وتحديدها (في البداية صفر) ، وظيفة تراجعية، وتشير إلى العقدة الطفولة التي أنتجتها.
+كل واحد`Value`保存数值、梯度(初始为零)、反向计算函数,以及指向生成该值的子节点的引用──
 
-### الخطوة الثانية: العمليات الحسابية مع تعقب التراجع
+### الخطوة الثانية: دعم التدابير التابعة لتحديد الحسابات
 
 ```python
     def __add__(self, other):
@@ -215,9 +217,9 @@ class Value:
         return out
 ```
 
-كل عملية تخلق إغلاق يعرف كيفية حساب التدرج المحلي وتضاعف بالتحدر فوق التدرج (`out.grad`)`+=`يتعامل مع الحالة التي تستخدم فيها قيمة في عمليات متعددة.
+كل عمل يُنشئ حصاراً ((غلق)) ، مسؤولاً عن حساب الحسابات، ومُعدّلٌ على التسجيلات`out.grad`.`+=`، ليعالج حالة من المشاركة في العديد من عمليات ذات القيمة نفسها
 
-### الخطوة الثالثة: المرور للخلف
+### 第3 步:反向传播 ((مرور خلفي)
 
 ```python
     def backward(self):
@@ -236,11 +238,11 @@ class Value:
             v._backward()
 ```
 
-التنظيم التوبولوجي يضمن حساب تراجع كل عقدة بشكل كامل قبل أن ينتشر إلى أطفالها. تراجع البذور هو 1.0 (dy / dy = 1).
+التخطيط التالي يضمن حساب درجة كل نقطة بعد اكتمالها، فقط يواصل نقلها إلى النقطة التالية.$dy/dy = 1$(‬)
 
-### الخطوة الرابعة: المزيد من العمليات لمحرك كامل
+### الخطوة الرابعة: الحسابات الأخرى التي تحتاجها المحرك
 
-فصفة القيمة الأساسية تتعامل مع الجمع والضاعفة والتحرك. محرك أوتوجراد الحقيقي يحتاج إلى المزيد. إليك العمليات التي تحتاجها لبناء شبكات عصبية:
+基础 类支持加法、乘法和 relu。 مطلوبة أيضا المزيد من عمليات الحسابات.
 
 ```python
     def __neg__(self):
@@ -295,22 +297,22 @@ class Value:
         return out
 ```
 
-**Why each operation matters:**
+**各项运算的作用：**
 
-| Operation | Backward rule | Used in |
+| 运算 | 反向计算规则 | 用途 |
 |-----------|--------------|---------|
-| `__sub__` | Reuses add + neg | Loss computation (pred - target) |
-| `__pow__` | n * x^(n-1) | Polynomial activations, MSE (error^2) |
-| `__truediv__` | Reuses mul + pow(-1) | Normalization, learning rate scaling |
-| `exp` | exp(x) * upstream | Softmax, log-likelihood |
-| `log` | (1/x) * upstream | Cross-entropy loss, log probabilities |
-| `tanh` | (1 - tanh^2) * upstream | Classic activation function |
+| `__sub__` | 复用加法与取负运算 | 损失计算（pred - target） |
+| `__pow__` | $n \cdot x^{n-1}$ | 多项式激活函数、均方误差（MSE，$\text{error}^2$） |
+| `__truediv__` | 复用乘法与 pow(-1) | 归一化（Normalization）、学习率缩放 |
+| `exp` | $\exp(x) \cdot \text{upstream}$ | Softmax、对数似然（Log-Likelihood） |
+| `log` | $(1/x) \cdot \text{upstream}$ | 交叉熵损失、对数概率 |
+| `tanh` | $(1 - \tanh^2) \cdot \text{upstream}$ | 经典激活函数（Activation Function） |
 
-الجزء الذكي:`__sub__`و`__truediv__`يتم تعريفها من حيث العمليات الحالية. فإنها تحصل على تراجعات صحيحة مجانا لأن قاعدة السلسلة تتكون من خلال العمليات الأساسية إضافة / مول / بو.
+المفتاح هنا هو إعادة استخدام:`__sub__`和 `__truediv__`يستخدم الحسابات القواعد المتسلسلة على طول الدرجة السفلية من الزيادة والعدد والعدد، لذلك لا حاجة إلى كتابة قواعد أخرى، ويمكن الحصول على درجة صحيحة.
 
-### الخطوة 5: ميني MLP من الصفر
+### 第5 步: من الصفر تكوين الحد الأدنى من التعرف على المواد
 
-مع فئة القيم الكاملة، يمكنك بناء شبكة عصبية لا توارش، لا NumPy، فقط القيم وقاعدة السلسلة.
+لديه نوع كامل من القيمة، على سبيل المثال، يمكن أن يُبني شبكة عصبية.
 
 ```python
 import random
@@ -350,9 +352,9 @@ class MLP:
         return [p for layer in self.layers for p in layer.parameters()]
 ```
 
-أ`Neuron`الحسابات`tanh(w1*x1 + w2*x2 + ... + b)`.`Layer`هو قائمة بالخلايا العصبية.`MLP`كل وزن هو`Value`، لذا اتصل`loss.backward()`يُنشر التدرج إلى كل مُعيار
+`Neuron`计算 `tanh(w1*x1 + w2*x2 + ... + b)`.`Layer`هو مجموعة من العصب`MLP`ستجمع طبقات كثيرة على طولها. كل وزن واحد`Value`، لذلك调用`loss.backward()`سوف ننتشر التدرج إلى كل عنصر
 
-**Training on XOR:**
+**在异或（XOR）数据上训练：**
 
 ```python
 random.seed(42)
@@ -381,11 +383,11 @@ for x, y in zip(xs, ys):
     print(f"  input={x}  target={y:2d}  pred={model(x).data:6.3f}")
 ```
 
-هذا هو micrograd. حلقة تدريب كاملة للشبكات العصبية في Python النقي مع التمييز الآلي. كل إطار للتعلم العميق التجاري يفعل الشيء نفسه على نطاق واسع.
+هذا هو الجهاز الدقيق: باستخدام بيثون و الجهاز الدقيق التلقائي لتحقيق دورة تدريب كاملة للشبكات العصبية.
 
-### الخطوة 6: التحقق من التدريج
+### 第 6 步: 梯度检查 (تحقق درجة)
 
-كيف تعرف أن التشخيص الذاتي صحيح؟ قارنه بالمشتقات الرقمية. هذا هو التحقق من التراجع.
+كيف يمكن التأكد من أن التفاصيل الآلية تحقق صحيحا؟
 
 ```python
 def gradient_check(build_expr, x_val, h=1e-7):
@@ -402,7 +404,7 @@ def gradient_check(build_expr, x_val, h=1e-7):
     return autodiff_grad, numerical_grad, diff
 ```
 
-اختبرها على تعبير معقد:
+باستخدام تعبير معقدة لإجراء اختبار:
 
 ```python
 def expr(x):
@@ -415,18 +417,18 @@ print(f"Difference: {diff:.2e}")
 # Difference should be < 1e-5
 ```
 
-التحقق من التدرج ضروري عند تنفيذ عمليات جديدة. إذا كان لديك مرور خلفي لديه خطأ، فإن التحقق الرقمي يلتقطه. كل تنفيذ دراسة عميقة خطيرة يقوم بتحقق من التدرج أثناء التطوير.
+عندما يتم إضافة أسلوب جديد، لا يفتقر إلى فحص التعدد. عندما يكون هناك خطأ في التوزيع، يمكن اكتشاف فحص القيمة العددية.
 
-**When to use gradient checking:**
+**什么时候使用梯度检查：**
 
-| Situation | Do gradient check? |
+| 场景 | 是否进行梯度检查 |
 |-----------|-------------------|
-| Adding a new operation to your autograd | Yes, always |
-| Debugging a training loop that won't converge | Yes, check gradients first |
-| Production training | No, too slow (2x forward passes per parameter) |
-| Unit tests for autograd code | Yes, automate it |
+| 为自动求导引擎增加新运算 | 是，每次都要检查 |
+| 调试无法收敛的训练循环 | 是，先检查梯度 |
+| 生产训练 | 否，太慢，每个参数需要两次前向计算 |
+| 自动求导代码的单元测试（Unit Test） | 是，应自动执行 |
 
-### الخطوة 7: التحقق من حساب يدوي
+### 第7 步: مع نتائج الحسابات النووية
 
 ```python
 x1 = Value(2.0)
@@ -442,12 +444,12 @@ print(f"dy/dx1 = {x1.grad}")   # 3.0 (= x2)
 print(f"dy/dx2 = {x2.grad}")   # 2.0 (= x1)
 ```
 
-التحقق اليدوي: `y = relu(x1*x2 + 1)`منذ`x1*x2 + 1 = 7 > 0`"ريلو" هو الهوية
-`dy/dx1 = x2 = 3`. .`dy/dx2 = x1 = 2`المحرك يطابق
+الـ " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " "`y = relu(x1*x2 + 1)` بسبب`x1*x2 + 1 = 7 > 0`, relu 在此等于恒等函数──
+`dy/dx1 = x2 = 3`،`dy/dx2 = x1 = 2`◊ نتائج المحركات تتوافق مع حسابات اليد
 
-## استخدمها
+## 实际使用(استعمل ذلك)
 
-### التحقق من PyTorch
+### مع PyTorch 核对
 
 ```python
 import torch
@@ -463,9 +465,9 @@ print(f"PyTorch dy/dx1 = {x1.grad.item()}")  # 3.0
 print(f"PyTorch dy/dx2 = {x2.grad.item()}")  # 2.0
 ```
 
-نفس التراجعات، محركك يحسب نفس النتيجة مثل PyTorch لأن الرياضيات هي نفسها: التشغيل الذاتي في وضع العكس عبر قاعدة السلسلة.
+梯度一致── Your Engine and PyTorch  تحصل على نفس النتيجة، لأنها تبنت نفس الطريقة الرياضية: من خلال قانون سلسلة تحقيق الوضع المضاد التلقائي
 
-### تعبير أكثر تعقيداً
+### أكثر تعقيداً
 
 ```python
 a = Value(2.0)
@@ -479,43 +481,53 @@ print(f"df/db = {b.grad}")  #  2.0 (= a)
 print(f"df/dc = {c.grad}")  #  1.0
 ```
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-هذا الدرس ينتج عن:
-- `outputs/skill-autodiff.md`-- مهارة لبناء وتحليل الاصلاحيات
-- `code/autodiff.py`-- محرك بسيط من نوعه يمكنك تمديد
+本课产出:
+- `outputs/skill-autodiff.md`: لتصميم وتحديث مهارات النظام التلقائي
+- `code/autodiff.py`: الحد الأدنى من المحركات التلقائية التي يمكن استمرار توسيعها
 
-فئة القيمة التي تم بناؤها هنا هي الأساس لدورة تدريب شبكة الأعصاب في المرحلة 3.
+فهي هي أساس دورة تدريب شبكة العصبية في المرحلة الثالثة.
 
-## التمارين
+## 练习(تمارين)
 
-1. إضافة`__pow__`إلى فئة القيمة حتى تتمكن من الحساب`x ** n`تأكد من ذلك`d/dx(x^3)`في`x=2`متساوية`12.0`. . .
+1. 类添加值 `__pow__`, ليدعمها`x ** n` التحقق$\frac{d}{dx}(x^3)$في$x=2$时等于`12.0`.
 
-2. إضافة`tanh`كعمل تنشيط. تحقق من ذلك`tanh'(0) = 1`و`tanh'(2) = 0.0707`(تقريب)
+2. 添加激活函数 `tanh` التحقق$\tanh'(0) = 1$، و$\tanh'(2) = 0.0707$(قريبة القيمة)
 
-3. بناء الرسم البياني الحسابي لنورون واحد:`y = relu(w1*x1 + w2*x2 + b)`قم بحساب كلّ الخمسة من التدرج وتحقق من "بيتورش".
+3. لأحد العصبات تشكيل حسابات:`y = relu(w1*x1 + w2*x2 + b)` حساب جميع 5 درجات,并与 PyTorch 核对──
 
-4. تنفيذ التشغيل الذاتي في وضع التقدم باستخدام أرقام مزدوجة.`Dual`و التحقق من أنه يعطي نفس المشتقات مثل محركك في وضع العكس.
+4. استخدام لعدد الحالات لتحقيق النمط التوجه الآلي`Dual`类,验证它与反向模式引擎提供相同导数――
 
-## الشروط الرئيسية
+### 提示(معلومات)
 
-| Term | What people say | What it actually means |
+**练习 1。** `Value`تم تعريفها`__pow__`‬ ‫تقرأها‬`_backward`، تأكد من أنها تطبق على التسليم$n x^{n-1}$`x = Value(2.0)`.`y = x ** 3`.`y.backward()`،`x.grad`يجب أن يكون 12.0
+
+**练习 2。**في`_backward`中使用 $\tanh'(x) = 1 - \tanh(x)^2$بـ "مختلفاتك المحدودة"$\frac{\tanh(x + h) - \tanh(x - h)}{2h}$ إجراء النووي، في $x = 0$和 $x = 2$يجب أن تكون متوافقة
+
+**练习 3。**استخدام`Value`بناء المواد`w1*x1 + w2*x2 + b`، تطبيق`relu`, إعادة استخدام`backward` مع بيتورش مقابل الاختبار الاول: إذا`relu`من الإدخال إلى الصواب،`w1`                                     `x1`إذا كان لـ 負، فإن جميع الـ 5 درجات هي 0
+
+**练习 4。**في كل واحد`Dual`في الاحتفاظ قيمة عددية و عدد محرك، ضربة استخدام قانون ضربة$(a, a')(b, b') = (ab, a'b + ab')$ سيتم إدخال الموجات المحددة لـ 1 ، على نفس وظيفة مقارنة النتيجة مع محرك الوضع المعاكس`x.grad`.
+
+## 关键术语(شروط مفتاح)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Chain rule | "Multiply the derivatives" | The derivative of composed functions equals the product of each function's local derivative, evaluated at the right point |
-| Computational graph | "The network diagram" | A directed acyclic graph where nodes are operations and edges carry values (forward) or gradients (backward) |
-| Forward mode | "Push derivatives forward" | Autodiff that propagates derivatives from inputs to outputs. One pass per input variable. |
-| Reverse mode | "Backpropagation" | Autodiff that propagates gradients from outputs to inputs. One pass per output variable. |
-| Autograd | "Automatic gradients" | A system that records operations on values, builds a graph, and computes exact gradients via the chain rule |
-| Dual numbers | "Value plus derivative" | Numbers of the form a + b*epsilon (epsilon^2 = 0) that carry derivative information through arithmetic |
-| Topological sort | "Dependency order" | Ordering graph nodes so every node comes after all its dependencies. Required for correct gradient propagation. |
-| Gradient accumulation | "Add, don't replace" | When a value feeds into multiple operations, its gradient is the sum of all incoming gradient contributions |
-| Dynamic graph | "Define by run" | A computation graph rebuilt on every forward pass, allowing Python control flow inside models (PyTorch style) |
-| Gradient checking | "Numerical verification" | Comparing autodiff gradients against numerical finite-difference gradients to verify correctness. Essential for debugging. |
-| MLP | "Multi-layer perceptron" | A neural network with one or more hidden layers of neurons. Each neuron computes a weighted sum plus bias, then applies an activation function. |
-| Neuron | "Weighted sum + activation" | The basic unit: output = activation(w1*x1 + w2*x2 + ... + b). The weights and bias are learnable parameters. |
+| 链式法则（Chain Rule） | “把导数乘起来” | 复合函数的导数等于各函数在相应位置的局部导数之积 |
+| 计算图（Computational Graph） | “网络结构图” | 一张有向无环图，节点表示运算，边传递前向数值或反向梯度 |
+| 前向模式（Forward Mode） | “把导数往前推” | 从输入向输出传播导数的自动微分方式，每个输入变量需要遍历一次 |
+| 反向模式（Reverse Mode） | “反向传播” | 从输出向输入传播梯度的自动微分方式，每个输出变量需要遍历一次 |
+| 自动求导（Autograd） | “自动算梯度” | 记录数值上的运算、构建计算图，并通过链式法则计算精确梯度的系统 |
+| 对偶数（Dual Numbers） | “数值加上导数” | 形如 $a + b\epsilon$（$\epsilon^2 = 0$）的数，使算术运算能够携带导数信息 |
+| 拓扑排序（Topological Sort） | “按依赖顺序排列” | 将图节点排序，使每个节点都位于它依赖的所有节点之后，这是正确传播梯度的前提 |
+| 梯度累积（Gradient Accumulation） | “相加，不覆盖” | 一个值被多个运算使用时，它的梯度等于各条路径传来的梯度贡献之和 |
+| 动态图（Dynamic Graph） | “运行时定义” | 每次前向计算重新构建的计算图，允许在模型内部使用 Python 控制流，PyTorch 就采用这种方式 |
+| 梯度检查（Gradient Checking） | “用数值方法核验” | 将自动微分梯度与有限差分得到的数值梯度比较，验证正确性，是重要的调试手段 |
+| 多层感知机（Multi-Layer Perceptron，MLP） | “有多个层的感知机” | 含一个或多个神经元隐藏层的网络；每个神经元先求加权和并加偏置，再应用激活函数 |
+| 神经元（Neuron） | “加权求和，再激活” | 基本计算单元：$\text{output} = \text{activation}(w_1 x_1 + w_2 x_2 + \cdots + b)$，权重和偏置都是可学习参数 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [3Blue1Brown: Backpropagation calculus](https://www.youtube.com/watch?v=tIeHLnjs5U8)-- تفسير بصري لقاعدة السلسلة في الشبكات العصبية
-- [PyTorch Autograd mechanics](https://pytorch.org/docs/stable/notes/autograd.html)-- كيف يعمل النظام الحقيقي
-- [Baydin et al., Automatic Differentiation in Machine Learning: a Survey](https://arxiv.org/abs/1502.05767)-- إشارة شاملة
+- [3Blue1Brown：反向传播的微积分（Backpropagation Calculus）](https://www.youtube.com/watch?v=tIeHLnjs5U8): مع الكشف تفسير قانون سلسلة في شبكة العصبية
+- [PyTorch 自动求导机制（Autograd Mechanics）](https://pytorch.org/docs/stable/notes/autograd.html): نظام عمل عملي
+- [机器学习中的自动微分：综述（Automatic Differentiation in Machine Learning: A Survey）](https://arxiv.org/abs/1502.05767): جامعية
