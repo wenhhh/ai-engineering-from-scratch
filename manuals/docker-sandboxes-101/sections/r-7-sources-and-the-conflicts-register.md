@@ -1,201 +1,201 @@
-# Sources and the conflicts register
+# 来源与冲突登记表参考
 
-> Two help trees, one schema, one kit specification, the vendored docs, the release notes, and one capture kit, with a ruling for every conflict a section touches.
+> 完整列出本手册依赖的两棵帮助树、一份 Schema、一份套件规范、本地归档文档、版本发布说明与一套实录套件，并对正文中涉及的每一条冲突给出裁定结论。
 
-The pin is sbx 0.47.0 and docker-agent 1.149.0. The agent file schema is at version 16, and the Sandbox Kit Spec at milestone v3.0.0-m.8. The pin date is 2026-10-07, and the facts were verified on 2026-10-08. Every file named below is [vendored in the repository](manuals/docker-sandboxes-101/research/sources), and [its README](manuals/docker-sandboxes-101/research/sources/README.md) records its origin, commit, line count, and license.
+本手册钉住的版本为 sbx 0.47.0 与 docker-agent 1.149.0。智能体文件 Schema 为第 16 版，Sandbox Kit Spec 处于里程碑 v3.0.0-m.8。版本钉住日期为 2026-10-07，事实核验日期为 2026-10-08。下文列出的每一份文件均已 [归档于本仓库中](manuals/docker-sandboxes-101/research/sources)，其 [README](manuals/docker-sandboxes-101/research/sources/README.md) 记录了每份文件的来源、提交哈希、行数与许可证。
 
-## The pin
+## 钉住版本基准 {#s-ref-sources-and-the-conflicts-register-the-pin}
 
-| Item | Value |
+| 项目 | 基准值 |
 |---|---|
-| sbx | v0.47.0, commit `0411f50ee4700fe7bd37e6e7e3aced563e850ca9`, Homebrew cask, released 2026-10-05 |
-| docker-agent | v1.149.0, Homebrew build, tag commit `bf4169cdd31229d52385410c52c3dcc59b497858`, released 2026-10-07 |
-| agent file schema | version 16, the `agent-schema.json` at the v1.149.0 tag |
-| Sandbox Kit Spec | v3.0.0-m.8, tag commit `129be2ff45e8f9463450eb3cf04ddcb52c2b76e5`, 2026-10-02, a pre-release |
-| docs.docker.com | 252 pages served 2026-10-08, source repository docker/docs at `2c8a358489b56cd24069cc9e3a3d9a7b376dcfe7` |
-| capture machine | one Mac, macOS, with the probes recorded between 06:55Z and 06:58Z on 2026-10-08 |
+| sbx | v0.47.0，提交 `0411f50ee4700fe7bd37e6e7e3aced563e850ca9`，Homebrew cask，发布于 2026-10-05 |
+| docker-agent | v1.149.0，Homebrew 构建，标签提交 `bf4169cdd31229d52385410c52c3dcc59b497858`，发布于 2026-10-07 |
+| 智能体文件 Schema | 第 16 版，v1.149.0 标签处的 `agent-schema.json` |
+| Sandbox Kit Spec | v3.0.0-m.8，标签提交 `129be2ff45e8f9463450eb3cf04ddcb52c2b76e5`，2026-10-02 预发布版 |
+| docs.docker.com | 2026-10-08 抓取的 252 个页面，源仓库 docker/docs 位于 `2c8a358489b56cd24069cc9e3a3d9a7b376dcfe7` |
+| 实录机器 | 一台 Mac（macOS），探针均于 2026-10-08 06:55Z 至 06:58Z 之间录制 |
 
-## The ranked sources
+## 来源权威排序 {#s-ref-sources-and-the-conflicts-register-the-ranked-sources}
 
-When two sources disagree, the higher one wins and the section says so. The table repeats the ranking of the manual with its source keys.
+当两份来源的说法互相冲突时，以权威级别更高者为准，并在对应章节中明示。下表重申本手册采用的权威排序及其来源键名。
 
-| Rank | Source | Source key | Used for |
+| 权威级别 | 来源 | 来源键名 | 用途 |
 |---|---|---|---|
-| 1 | the help text that sbx 0.47.0 and docker-agent 1.149.0 print | `help-sbx`, `help-agent` with the command | every command, flag, default, and path |
-| 2 | the agent file schema at v1.149.0 | `schema` with the definition | every key, type, and default of the agent file |
-| 3 | Sandbox Kit Spec v3 at tag v3.0.0-m.8 | `kitspec` with the section, `kitspec-main` for unreleased changes, `kitcap` for a capability page | the kit descriptor and each capability |
-| 4 | the Docker documentation, fetched 2026-10-08 | `docs-sbx`, `docs-agent`, `docs-dmr`, `docs-mcp`, `docs-sbx-api`, `docs-desktop` with the page | rules and limits the help text does not state |
-| 5 | the release notes | `rel-sbx`, `rel-agent` with the version | when a behaviour appeared, changed, or was removed |
-| 6 | Docker blog posts and talks, through the research files | `blog`, `talk` with a date, declared `null` | history and positioning only, never a rule |
-| 7 | the capture kit | [the captured output](manuals/docker-sandboxes-101/capture/out) | every command output, file, and record shown |
+| 1 | sbx 0.47.0 与 docker-agent 1.149.0 实际打印的帮助文本 | `help-sbx`、`help-agent` 加命令名 | 每条命令、标志、默认值与路径 |
+| 2 | v1.149.0 处的智能体文件 Schema | `schema` 加定义名 | 智能体文件的每个键、类型与默认值 |
+| 3 | v3.0.0-m.8 标签处的 Sandbox Kit Spec v3 | `kitspec` 加节号、`kitspec-main`（未发布变更）、`kitcap`（能力说明页） | 套件描述符及各项能力 |
+| 4 | 2026-10-08 获取的 Docker 官方文档 | `docs-sbx`、`docs-agent`、`docs-dmr`、`docs-mcp`、`docs-sbx-api`、`docs-desktop` 加页面名 | 帮助文本未写明的规则与限制 |
+| 5 | 版本发布说明 | `rel-sbx`、`rel-agent` 加版本号 | 某项行为何时引入、变更或移除 |
+| 6 | Docker 博客文章与演讲（经由调研笔记引用） | `blog`、`talk` 加日期，声明为 `null` | 仅用于背景历史与产品定位，绝不作为规则依据 |
+| 7 | 实录采集套件 | [实录输出](manuals/docker-sandboxes-101/capture/out) | 展示的每一条命令输出、文件与记录 |
 
-## The vendored files
+## 本地归档的来源文件 {#s-ref-sources-and-the-conflicts-register-the-vendored-files}
 
-| File | Origin | Commit, tag, or version |
+| 文件 | 原始出处 | 提交哈希、标签或版本 |
 |---|---|---|
-| `help-sbx.md`, `help-sbx-cloud.md` | the full `sbx --help` tree and `sbx --cloud --help`, program output | sbx v0.47.0 `0411f50ee4700fe7bd37e6e7e3aced563e850ca9` |
-| `help-docker-agent.md` | the full `docker-agent --help` tree | docker-agent v1.149.0, Commit: Homebrew |
-| `help-legacy-docker-sandbox.md`, `help-legacy-docker-agent.md` | the `docker sandbox` and `docker agent` plugin trees, kept for comparison | plugin v0.12.0 `f13b3c1a96a8be40b06473bb3db0c26dbfe1878c`, plugin v1.32.4 `bd55840ec12b55874dd9fccf88912f9b6bb3e3f3` |
-| `agent-schema.json` | docker/docker-agent `agent-schema.json` | tag v1.149.0 `bf4169cdd31229d52385410c52c3dcc59b497858` |
-| `docker-agent-CHANGELOG.md` | docker/docker-agent `CHANGELOG.md`, newest entry v1.149.0, no v1.146.0 entry | tag v1.149.0 `bf4169cdd31229d52385410c52c3dcc59b497858` |
-| `docker-agent-README.md` | docker/docker-agent `README.md` | main `7a69c316f03c635d8d1951bc4677c59b47beedc7` |
-| `SPEC-v3-at-v3.0.0-m.8.md` | docker/sandbox-kit-spec `docs/spec/SPEC-v3.md` at the tag | tag v3.0.0-m.8 `129be2ff45e8f9463450eb3cf04ddcb52c2b76e5` |
-| `SPEC-v3.md`, `kit-capabilities.md`, `kit-spec-extras.md`, `kit.schema.json` | the same specification on main, 20 capability pages, the README and governance files, and the kit schema | main `4be7f4dff4d647f10c51dcdb392ce3fa18dc3e96`, 2026-10-07 |
-| `docs-sandboxes.md` | 79 pages under `/ai/sandboxes/` | docker/docs main `2c8a358489b56cd24069cc9e3a3d9a7b376dcfe7`, served 2026-10-08 |
-| `docs-docker-agent.md` | 108 pages under `/ai/docker-agent/` | the same |
-| `docs-model-runner.md`, `docs-mcp.md`, `docs-compose-models.md`, `docs-sandboxes-api.md`, `docs-desktop-release-notes.md` | 8, 10, 3, 44 pages, and the Desktop release notes to 4.94.0 | the same |
-| `sbx-releases.md` | the GitHub releases of docker/sbx-releases, stable tags v0.21.0 to v0.47.0 only, bodies not kept | API read 2026-10-08, repository main `2329d12106fee653c0890152947fdd827e00cfd0` |
-| `mcp-gateway-README.md`, `model-runner-README.md`, `compose-for-agents-README.md` | the README of each repository | main `a34df45d4ec0e941a9853ad768c4f6cd818966b3`, `ed3e67a8205b8d068b9c65b30d3708132a231bba`, `bfd4fe952591495af757a1a737c7eacc78c75c15` |
-| `probes/` | 21 read-only command runs with timestamps and exit codes | sbx v0.47.0, docker-agent v1.149.0, 2026-10-08 |
+| `help-sbx.md`、`help-sbx-cloud.md` | 完整的 `sbx --help` 与 `sbx --cloud --help` 命令树程序输出 | sbx v0.47.0 `0411f50ee4700fe7bd37e6e7e3aced563e850ca9` |
+| `help-docker-agent.md` | 完整的 `docker-agent --help` 命令树 | docker-agent v1.149.0，Commit: Homebrew |
+| `help-legacy-docker-sandbox.md`、`help-legacy-docker-agent.md` | `docker sandbox` 与 `docker agent` 旧版插件命令树（保留用于对照） | 插件 v0.12.0 `f13b3c1a96a8be40b06473bb3db0c26dbfe1878c`、插件 v1.32.4 `bd55840ec12b55874dd9fccf88912f9b6bb3e3f3` |
+| `agent-schema.json` | docker/docker-agent 仓库的 `agent-schema.json` | 标签 v1.149.0 `bf4169cdd31229d52385410c52c3dcc59b497858` |
+| `docker-agent-CHANGELOG.md` | docker/docker-agent 仓库的 `CHANGELOG.md`（最新条目 v1.149.0，无 v1.146.0 条目） | 标签 v1.149.0 `bf4169cdd31229d52385410c52c3dcc59b497858` |
+| `docker-agent-README.md` | docker/docker-agent 仓库的 `README.md` | main `7a69c316f03c635d8d1951bc4677c59b47beedc7` |
+| `SPEC-v3-at-v3.0.0-m.8.md` | docker/sandbox-kit-spec 仓库标签处的 `docs/spec/SPEC-v3.md` | 标签 v3.0.0-m.8 `129be2ff45e8f9463450eb3cf04ddcb52c2b76e5` |
+| `SPEC-v3.md`、`kit-capabilities.md`、`kit-spec-extras.md`、`kit.schema.json` | 同一规范在 main 上的文本、20 篇能力说明页、README 与治理文件，以及套件 Schema | main `4be7f4dff4d647f10c51dcdb392ce3fa18dc3e96`，2026-10-07 |
+| `docs-sandboxes.md` | `/ai/sandboxes/` 下的 79 个页面 | docker/docs main `2c8a358489b56cd24069cc9e3a3d9a7b376dcfe7`，2026-10-08 抓取 |
+| `docs-docker-agent.md` | `/ai/docker-agent/` 下的 108 个页面 | 同上 |
+| `docs-model-runner.md`、`docs-mcp.md`、`docs-compose-models.md`、`docs-sandboxes-api.md`、`docs-desktop-release-notes.md` | 分别为 8、10、3、44 个页面，以及截至 4.94.0 的 Desktop 发布说明 | 同上 |
+| `sbx-releases.md` | docker/sbx-releases 的 GitHub 发布列表（仅保留 v0.21.0 至 v0.47.0 稳定标签，未保留正文） | API 读取于 2026-10-08，仓库 main `2329d12106fee653c0890152947fdd827e00cfd0` |
+| `mcp-gateway-README.md`、`model-runner-README.md`、`compose-for-agents-README.md` | 各自仓库的 README | main `a34df45d4ec0e941a9853ad768c4f6cd818966b3`、`ed3e67a8205b8d068b9c65b30d3708132a231bba`、`bfd4fe952591495af757a1a737c7eacc78c75c15` |
+| `probes/` | 21 次只读命令探测结果，含时间戳与退出码 | sbx v0.47.0、docker-agent v1.149.0，2026-10-08 |
 
-The sbx help text and release notes are proprietary program output of Docker Inc., quoted as short quotations. The repositories docker/docker-agent, docker/sandbox-kit-spec, docker/docs, and docker/model-runner are Apache-2.0. The repository docker/mcp-gateway is MIT, and docker/compose-for-agents is Apache-2.0 or MIT ([our source record](manuals/docker-sandboxes-101/research/sources/LICENSES.md)).
+sbx 的帮助文本与发布说明属于 Docker Inc. 的专有程序输出，本手册仅作简短引述。仓库 docker/docker-agent、docker/sandbox-kit-spec、docker/docs 与 docker/model-runner 采用 Apache-2.0 协议；docker/mcp-gateway 采用 MIT 协议；docker/compose-for-agents 采用 Apache-2.0 或 MIT 协议（[来源记录](manuals/docker-sandboxes-101/research/sources/LICENSES.md)）。
 
-## The conflicts register
+## 冲突登记表 {#s-ref-sources-and-the-conflicts-register-the-conflicts-register}
 
-[The conflicts register](manuals/docker-sandboxes-101/research/conflicts-register.md) holds 122 conflicts, C1 to C122, in nine groups, and 30 pieces of stale advice, S1 to S30. The table below keeps every C row that a section entry of the plan cites or whose ruling names a section. That is 94 rows, each with the ruling the manual follows. The 28 rows that no section uses are cut to keep the table short, and the next table names them by group. Their substance appears in the S rows below or in the register itself. Kind is the register's own label.
+[冲突登记表](manuals/docker-sandboxes-101/research/conflicts-register.md) 共收录 9 组 122 条冲突（C1 至 C122）以及 30 条过时建议（S1 至 S30）。下表保留了编撰计划各节所引用的或裁定中提及某节的全部 94 条 C 类记录，每条均列出本手册遵循的裁定。为控制篇幅，正文中未直接用到的 28 条冲突已省略，并由紧随其后的小表按组号列出；其实质内容已体现在下方的 S 类迁移条目或完整的冲突登记表中。“类别”沿用登记表自身的分类标签。
 
-| Group | Rows cut |
+| 分组 | 省略的条目 |
 |---|---|
-| A, sbx | C1, C2, C3, C5, C6, C8, C10, C11, C14, C22, C23, C24, C30 |
-| B, docker-agent | C55, C57, C74 |
-| C, Docker Model Runner | C78, C80, C81, C82, C85 |
-| D, MCP gateway and Toolkit | C86, C87 |
-| E, Compose | C94, C95, C97 |
-| F, Offload | C100 |
-| G, Cloud Sandboxes | C102 |
+| A，sbx | C1、C2、C3、C5、C6、C8、C10、C11、C14、C22、C23、C24、C30 |
+| B，docker-agent | C55、C57、C74 |
+| C，Docker Model Runner | C78、C80、C81、C82、C85 |
+| D，MCP 网关与 Toolkit | C86、C87 |
+| E，Compose | C94、C95、C97 |
+| F，Offload | C100 |
+| G，Cloud Sandboxes | C102 |
 
-| Id | Kind | What disagrees | Ruling |
+| 编号 | 类别 | 分歧内容 | 本手册裁定 |
 |---|---|---|---|
-| C4 | talk vs docs | libkrun or Firecracker as the VMM, against a VMM Docker wrote | A VMM Docker wrote, on Hypervisor.framework, WHP, and KVM. libkrun stays unverified |
-| C7 | removed | API keys exported in the shell, against the secret store since v0.35.0 | Secrets come from the secret store. `-e KEY` is a plain variable, not a secret |
-| C9 | docs vs CLI | five to nine agent names in blogs, against 11 in `sbx run --help` | The 11 names of the help, the 8 `create` subcommands, and `cagent` as an alias |
-| C12 | docs vs repo | a 512 MB default kit volume, against 20 GiB in the spec docs | Both numbers with their sources, no single default |
-| C13 | docs vs CLI | v1, v2, and v3 kits, against `sbx kit` commands that name only v1 and v2 | The `sbx kit` artifact commands are v1 and v2 tooling. A v3 kit is an OCI image built with Docker tooling |
-| C15 | community vs docs | no Docker Desktop needed, against a required sign-in | Both true. No Desktop, but a Docker account sign-in |
-| C16 | undocumented | `sbx mount`, `sbx ssh proxy`, `sbx policy approval`, `--model`, `--provider`, `--usb` in text, absent from the tree | Only what `--help` prints, and one note on the hidden names |
-| C17 | undocumented | plugin-era state directories, against the sbx state directory | No state migration exists |
-| C18 | docs vs CLI | `platform.allowExperimentalFeatures` default `false` in the docs, `true` in the CLI | The value and SOURCE column from the capture |
-| C19 | docs vs CLI | `feature.*` keys in the docs, absent from `sbx settings list` | Only keys the CLI returns, plus a note on the documented ones |
-| C20 | undocumented | four `ssh.*` keys in the CLI, absent from the docs: `ssh.autoCreate`, `ssh.defaultAgent`, `ssh.defaultTemplate`, and `ssh.workspaceRoot` | Included, with the full descriptions of `sbx settings list --json` |
-| C21 | docs vs CLI | 11 built-in secret services in the docs, 13 in the CLI | 13 services |
-| C25 | renamed | the plugin name rule, against the sbx rule | The sbx rule: 2 to 63 characters, letters, digits, hyphens, periods, `default` reserved |
-| C26 | undocumented | `host.docker.internal:3128` or `gateway.docker.internal:3128`, against docs with no address | The address and variables the capture shows |
-| C27 | blog stale | UDP and ICMP blocked for good, against UDP behind `feature.udp-egress` | UDP rules exist behind the experimental flag. ICMP is blocked. DNS is policy-controlled |
-| C28 | experimental | filesystem policies in `ls` and audit, against `policy log` that does not support them | Filesystem rules list but do not log in v0.47.0 |
-| C29 | talk vs docs | near-instant start, against seconds | The manual's own timing on one machine, no vendor number |
-| C31 | removed | `docker sandbox exec -d`, against `sbx exec -d` not supported | Said so in 2.2 |
-| C32 | renamed | `docker sandbox save` into the host daemon, against the runtime image store | Said so in 2.3 and the migration table |
-| C33 | undocumented | Gordon runs on the host, against `sbx reset` clearing Gordon sessions | The help line, nothing more |
-| C34 | community vs docs | header matching rules for custom secrets, against `--header` and `--format` cloud only | The captured request on the receiver. `--header` and `--format` cloud only |
-| C35 | docs vs CLI | `proxy-managed` sentinels, against `GHO_SBX_PROXY_MANAGED` and `docker-placeholder-value` | The captured values |
-| C36 | docs vs docs | cloud needs 0.45.0, against 0.45.1 | 0.45.1 |
-| C37 | undocumented | audit JSONL needs 0.39.0, against no word on subscriptions | What the directory holds after the runs |
-| C38 | removed | relative `--command` helpers, against a fresh temporary directory since v0.46.0 | Absolute helper paths outside writable mounts |
-| C39 | removed | `-p` binds both loopbacks, against `tcp4` since v0.42.0 | The `tcp4` rule |
-| C40 | removed | kits from any registry, against `kit.allowedSources` since v0.34.0 | The setting is changed for a local registry and the error without it is shown |
-| C41 | removed | global rules only, against per-sandbox policies since v0.29.0 | The two scopes `global` and `local` |
-| C42 | docs vs CLI | `ssh <name>.sbx` through a managed block, against `sbx setup ssh` details | The help text facts |
-| C43 | docs vs CLI | templates and kits as different things, against a kit as the positional agent | Three words defined once in 2.1 |
-| C44 | undocumented | the TUI as the dashboard, against `sbx` with no command | Both entry points |
-| C45 | community vs docs | 16K guest pages, against the `sbx diagnose` line | The diagnose line |
-| C46 | docs vs CLI | `sbx kit ls`, against `unknown command` | The ten `sbx kit` subcommands the help lists |
-| C47 | docs vs CLI | the same verbs with `--cloud`, against hidden and cloud-only verbs | Each verb marked local, cloud, or both |
-| C48 | docs vs CLI | plugin v1.32.4, against the Homebrew v1.149.0 | v1.149.0 from Homebrew, both versions captured |
-| C49 | docs vs docs | Docker Agent in Desktop 4.63, against the first release note at 4.64.0 | 4.63 per the docs, first note 4.64.0 |
-| C50 | undocumented | a stated bundle per Desktop release, against releases that state none | A footnote in 7.3 |
-| C51 | renamed | `cagent` commands and docs, against `docker agent` and `/ai/docker-agent/` | Migration rows S5 to S9 |
-| C52 | removed | `cagent config`, `feedback`, `build`, `catalog`, `exec`, against the v1.23.4 restructure | Migration rows S6 and S7 |
-| C53 | renamed | `CAGENT_*` variables, against `DOCKER_AGENT_*` since v1.30.0 | The new names with the legacy aliases |
-| C54 | renamed | a complete rename, against directories still named `cagent` | The paths as they are |
-| C56 | docs vs repo | `handoff` and `transfer_task` as types, against 27 types without them | Not a type. Separate rows marked implicit |
-| C58 | renamed | `fireworks`, `together`, `moonshot`, `opencode-zen`, against canonical ids | Canonical ids with an alias column |
-| C59 | renamed | `--yolo` as the way, against `--safety autonomous` | `--safety autonomous`, with `--yolo` as its alias |
-| C60 | docs vs CLI | `--sandbox` needs Desktop, against `--sbx` default true | `--sbx=false` has no working target on Desktop 4.80.0 or later |
-| C61 | docs vs docs | `docker/docker-agent-sbx-templates:latest`, against `docker/sandbox-templates:docker-agent` | Two images for two launch paths |
-| C62 | undocumented | `--yolo` inside `--sandbox`, against a cut default | The mode stays unknown in this edition. The run stopped at "attempt to write a readonly database (1032)" before it printed one (`27-sandbox-run.txt`) |
-| C63 | docs vs CLI | `<data-dir>/session.db`, against `session.db` in the current directory for `serve api` | Both defaults |
-| C64 | renamed | `serve a2a -a` defaults to `root`, against the team's first agent | The v1.149.0 text |
-| C65 | docs vs CLI | `eval -c` as the CPU count and an Anthropic judge, against 10 and `openai/gpt-5.6-terra` | 10 and `openai/gpt-5.6-terra` |
-| C66 | docs vs CLI | `new --model` with 30 providers, against four named in the help | `new` auto-selects among those, `run --model` takes any provider |
-| C67 | docs vs repo | telemetry off through `DOCKER_AGENT_*`, against `TELEMETRY_ENABLED=false` | Both printed |
-| C68 | undocumented | a CLI reference at `/reference/cli/docker/agent/`, against a 404 | The features page and the help tree |
-| C69 | undocumented | N hook built-ins, against eight confirmed names | Only the confirmed built-ins |
-| C70 | docs vs docs | `serve a2a` as full A2A, against listed limitations | The captured card and each limitation the capture shows |
-| C71 | undocumented | the card at `/.well-known/agent-card.json`, against no stated path | The path that answered and the `protocolVersion` field |
-| C72 | undocumented | Gordon as separate, against `docker ai` calling Docker Agent | One sentence in 1.1 |
-| C73 | undocumented | `ref: docker:<name>` through the gateway, against no word on the Toolkit | Both outcomes |
-| C75 | undocumented | `docker agent` with no arguments runs `run`, against `getting-started` listed first | What its help says |
-| C76 | docs vs docs | served agents forward budgets, against no forwarding | Budgets do not apply to served agents |
-| C77 | docs vs CLI | `docker model configure`, against a missing command | Whichever exists. Docker Agent sets `context_size` through `_configure` |
-| C79 | docs vs docs | `/anthropic/v1/messages`, against `/v1/messages` | The one that answered 200 |
-| C83 | undocumented | `context_size` applied, against issue #4522 | The request body the runner received |
-| C84 | docs vs docs | no key needed, against an unauthenticated API | The same fact, said in 6.5 |
-| C88 | docs vs repo | an invite-only gateway, against an MIT gateway | Two things share a name, separated in 6.5 |
-| C89 | docs vs repo | no default for `--verify-signatures`, against `true` | The default from the help |
-| C90 | docs vs repo | registry references as supported, against partly implemented | Marked partly implemented in the Toolkit |
-| C91 | docs vs docs | one gateway for everything, against a separate sandbox gateway | Three gateways named |
-| C92 | undocumented | a known bundled gateway version, against 0.42.2 last stated | Both outputs |
-| C93 | docs stale | the Action installs v0.22.0, against v0.44.1 | One sentence in 7.3 |
-| C96 | community vs docs | Compose starts sandboxes, against no such feature | One sentence in 6.5 |
-| C98 | blog stale | 300 free GPU minutes, against no public price | Offload is out of scope |
-| C99 | docs vs docs | Offload as the cloud path, against `sbx --cloud` | Said so in 7.1 |
-| C101 | docs vs docs | prices documented, against prices in a blog and `template load --help` | Shapes from the help, prices from the blog with its date |
-| C103 | docs vs docs | pay-as-you-go on a Personal account, against Personal and Pro | Personal or Pro, the rest unverified |
-| C104 | docs vs docs | `docker exec` and healthchecks work in the cloud, against the VM filesystem being reached instead | A documented limitation |
-| C105 | talk vs docs | Warp Oz on Docker cloud sandboxes, against no confirmation | Omitted |
-| C106 | blog stale | the sandbox primitive inside Kubernetes, against no other mention | Omitted |
-| C107 | removed | the plugin still in Desktop, against removal in 4.80.0 | The error text the capture shows |
-| C108 | removed | `--mount-docker-socket`, `--load-local-template`, `--pull-template`, against none in sbx | Migration rows S1 to S4 |
-| C109 | renamed | `network proxy` flags, against `policy` subcommands with no bypass | Migration rows S10 and S11, bypass with no replacement found |
-| C110 | removed | the legacy default allowed hosts, against three presets | The legacy list only in 7.3 |
-| C111 | removed | `cagent` in Desktop, against removal in 4.81.0 | Migration row S8 |
-| C112 | removed | keys from the daemon environment and state under `~/.docker/sandboxes/`, against the sbx store | One table in 7.3 |
-| C113 | docs vs CLI | index annotations that the frontend promotes (kitspec §9.3), against an index with an attestation manifest and no annotations | 4.1 prints both. The annotations sit on the platform manifest (`28-index.json`, `28-manifest.json`), which a consumer reads when the index has none |
-| C114 | docs vs CLI | a floating `docker/sandbox-kit:3` that never moves for a milestone, against a resolve to 3.0.0-m.8 | 4.1 prints both (`28-buildx.txt`). A build that needs the same frontend every time names the exact version tag |
-| C115 | docs vs CLI | `docker buildx build -f kit.yaml --push` as the publish command, against a schema 2 manifest with no annotations from the default `docker` driver | 4.1 says to build with a `docker-container` builder (`28-manifest-docker-driver.json`, `28-manifest.json`). An image without the annotation is not a kit |
-| C116 | docs vs CLI | a local source directory passed to `sbx` during development, against `sbx kit inspect` failing on Desktop 4.94.0 | 4.1 prints both (`13-kit-v3-inspect.txt`, `28-kit-inspect-source.txt`). No capture ran `sbx run` on a directory |
-| C117 | docs vs CLI | source builds in the `sbx-kit-builder` sandbox, against a build through the host Docker daemon and a builder "not created" | 4.1 and 4.3 print the help line and the status (`13-kit-builder-status.txt`). Where a successful source build runs stays unstated |
-| C118 | docs vs repo | agent file config version `15` as current, against a schema enum to `"16"` and captured files that load | `"16"` from the schema (5.2, R.4). The docs page still names `15` |
-| C119 | docs vs CLI | session titles made from the first message, against five sessions titled `Running agent` | 5.6 prints the five rows (`21-session-db.txt`) |
-| C120 | docs vs CLI | a skill name and mode lists that A2A 1.0.1 requires, against a card with an empty skill name and two empty mode lists | 6.3 prints the card against the rules (`23-agent-card.json`). A client accepts the empty values |
-| C121 | docs vs CLI | "A2A artifact support not yet integrated", against a task whose artifacts hold the answer | 6.3 says the capture contradicts the limitation (`23-a2a.http`) |
-| C122 | docs vs CLI | a release note that points to `docker sbx`, against a notice that points to the product page and a plugin list that still shows `sandbox v0.13.0` | 7.3 prints the notice (`29-docker-sandbox.txt`, `29-docker-plugins.txt`). The plugin entry stays, and the command only prints the notice |
+| C4 | 演讲 vs 文档 | 宣称 VMM 为 libkrun 或 Firecracker，而文档称是 Docker 自研 VMM | 采信 Docker 基于 Hypervisor.framework、WHP 与 KVM 构建的 VMM；libkrun 保持未验证 |
+| C7 | 已移除 | 曾通过 shell 导出 API 密钥，而自 v0.35.0 起改用密钥存储 | 密钥必须来自密钥存储；`-e KEY` 只是普通环境变量，并非受保护密钥 |
+| C9 | 文档 vs CLI | 博客称支持 5 到 9 个智能体名，而 `sbx run --help` 列出 11 个 | 以帮助文本的 11 个名称、8 个 `create` 子命令以及别名 `cagent` 为准 |
+| C12 | 文档 vs 仓库 | 文档写套件默认卷为 512 MB，而规范文档写 20 GiB | 同时列出两个数字及其各自来源，不强行指定单一默认值 |
+| C13 | 文档 vs CLI | 文档混讲 v1、v2 与 v3 套件，而 `sbx kit` 命令仅支持 v1 与 v2 | `sbx kit` 制品命令属于 v1 与 v2 工具链；v3 套件是使用 Docker 工具链构建的 OCI 镜像 |
+| C15 | 社区 vs 文档 | 称不需要 Docker Desktop，而文档要求登录 | 两者皆成立：不需要 Docker Desktop，但需要登录 Docker 账号 |
+| C16 | 未文档化 | 文本中出现了 `sbx mount`、`sbx ssh proxy`、`sbx policy approval`、`--model`、`--provider`、`--usb`，但命令树中没有 | 仅记录 `--help` 实际打印的命令，并单列说明这些隐藏名称 |
+| C17 | 未文档化 | 插件时期的旧状态目录，对比 sbx 的新状态目录 | 不存在状态迁移机制 |
+| C18 | 文档 vs CLI | 文档称 `platform.allowExperimentalFeatures` 默认为 `false`，而 CLI 输出为 `true` | 采用实录中的值与 SOURCE 列 |
+| C19 | 文档 vs CLI | 文档提及 `feature.*` 键，但 `sbx settings list` 不返回 | 主表仅列 CLI 返回的键，另附一表说明文档提及的键 |
+| C20 | 未文档化 | CLI 返回四个 `ssh.*` 键，文档未收录：`ssh.autoCreate`、`ssh.defaultAgent`、`ssh.defaultTemplate`、`ssh.workspaceRoot` | 一并收录，并补全 `sbx settings list --json` 的完整说明 |
+| C21 | 文档 vs CLI | 文档写 11 种内置密钥服务，而 CLI 有 13 种 | 以 13 种服务为准 |
+| C25 | 已更名 | 旧插件的命名规则 vs sbx 新规则 | 采用 sbx 规则：2 至 63 个字符，允许字母、数字、连字符与点号，`default` 为保留字 |
+| C26 | 未文档化 | 资料混用 `host.docker.internal:3128` 与 `gateway.docker.internal:3128`，文档未写地址 | 以实录展示的地址和环境变量为准 |
+| C27 | 博客过时 | 博客称永远屏蔽 UDP 与 ICMP，而实际 UDP 可由 `feature.udp-egress` 开启 | UDP 规则受实验性开关控制；ICMP 被拦截；DNS 受策略控制 |
+| C28 | 实验性 | `ls` 与审计里提到文件系统策略，而 `policy log` 不支持 | 在 v0.47.0 中，文件系统规则可被列出但尚未写入策略日志 |
+| C29 | 演讲 vs 文档 | 演讲称几乎瞬时启动，文档称需要数秒 | 仅给出本手册在单台机器上的实测计时，不采信厂商口头数字 |
+| C31 | 已移除 | `docker sandbox exec -d` vs `sbx exec -d` 提示不支持 | 已在 2.2 节明示 |
+| C32 | 已更名 | `docker sandbox save` 存入宿主机守护进程，对比存入运行时镜像存储 | 已在 2.3 节与迁移表中明示 |
+| C33 | 未文档化 | Gordon 运行在宿主机上，对比 `sbx reset` 会清除 Gordon 会话 | 仅陈述帮助文本的那一句话，不作额外延伸 |
+| C34 | 社区 vs 文档 | 自定义密钥的请求头匹配规则，对比 `--header` 与 `--format` 仅限云端 | 以接收端实录到的请求为准；`--header` 与 `--format` 仅云端可用 |
+| C35 | 文档 vs CLI | 占位符究竟是 `proxy-managed`，还是 `GHO_SBX_PROXY_MANAGED` 与 `docker-placeholder-value` | 以实录中捕获到的值为准 |
+| C36 | 文档互相矛盾 | 云沙箱要求 0.45.0，另一处写 0.45.1 | 以 0.45.1 为准 |
+| C37 | 未文档化 | 审计 JSONL 需要 0.39.0，却未说明订阅许可要求 | 如实记录各次运行后审计目录的实际状态 |
+| C38 | 已移除 | 相对路径的 `--command` 辅助程序，对比 v0.46.0 起改在新建临时目录执行 | 必须使用位于可写挂载目录之外的绝对路径 |
+| C39 | 已移除 | `-p` 同时绑定双栈回环地址，对比 v0.42.0 起仅绑 `tcp4` | 采用 `tcp4` 规则 |
+| C40 | 已移除 | 可从任意仓库拉取套件，对比 v0.34.0 起受 `kit.allowedSources` 限制 | 修改该设置以放行本地仓库，并展示未放行时的报错 |
+| C41 | 已移除 | 曾仅有全局规则，对比 v0.29.0 起支持按沙箱设置策略 | 区分 `global` 与 `local` 两种作用域 |
+| C42 | 文档 vs CLI | 通过受管配置块实现 `ssh <name>.sbx`，对比 `sbx setup ssh` 的实际细节 | 以帮助文本的事实为准 |
+| C43 | 文档 vs CLI | 将模板与套件视作不同事物，对比套件可作为位置参数传给智能体位 | 在 2.1 节统一界定这三个词的含义 |
+| C44 | 未文档化 | 将 TUI 称作仪表盘，对比不带参数运行 `sbx` | 说明这两个入口 |
+| C45 | 社区 vs 文档 | 客户机采用 16K 内存页，对比 `sbx diagnose` 输出行 | 以 diagnose 输出行为准 |
+| C46 | 文档 vs CLI | 文档出现 `sbx kit ls`，实际返回 `unknown command` | 仅列出帮助树中的十个 `sbx kit` 子命令 |
+| C47 | 文档 vs CLI | `--cloud` 拥有相同动词，对比实际上有被隐藏和仅云端独占的动词 | 为每个动词标注本地、云端或两者 |
+| C48 | 文档 vs CLI | 插件 v1.32.4，对比 Homebrew 版的 v1.149.0 | 以 Homebrew v1.149.0 为主，同时实录两个版本 |
+| C49 | 文档互相矛盾 | 一处称 Docker Agent 于 Desktop 4.63 引入，另一处首次见于 4.64.0 发布说明 | 记录文档说 4.63、首个发布说明为 4.64.0 |
+| C50 | 未文档化 | 假定每个 Desktop 版本写明内置版本号，实际多数未写 | 在 7.3 节加注说明 |
+| C51 | 已更名 | `cagent` 命令与文档路径，对比 `docker agent` 与 `/ai/docker-agent/` | 见迁移表 S5 至 S9 |
+| C52 | 已移除 | `cagent config`、`feedback`、`build`、`catalog`、`exec`，对比 v1.23.4 命令重构 | 见迁移表 S6 与 S7 |
+| C53 | 已更名 | `CAGENT_*` 环境变量，对比 v1.30.0 起的 `DOCKER_AGENT_*` | 以新名称为主，附带旧别名 |
+| C54 | 已更名 | 宣称完成全面更名，但目录依然叫 `cagent` | 按当前实际路径记录 |
+| C56 | 文档 vs 仓库 | 文档把 `handoff` 与 `transfer_task` 列为工具集类型，而 27 种类型中没有它们 | 它们不是类型，在表中单独列为隐式注入工具 |
+| C58 | 已更名 | `fireworks`、`together`、`moonshot`、`opencode-zen`，对比规范 ID | 以规范 ID 为主，另设旧别名列 |
+| C59 | 已更名 | 沿用 `--yolo` 写法，对比新推的 `--safety autonomous` | 以 `--safety autonomous` 为主，`--yolo` 作其别名 |
+| C60 | 文档 vs CLI | `--sandbox` 要求开启 Desktop 沙箱支持，而 `--sbx` 默认为 true | 在 Desktop 4.80.0 及以上版本中，`--sbx=false` 已无可用目标 |
+| C61 | 文档互相矛盾 | `docker/docker-agent-sbx-templates:latest` 对比 `docker/sandbox-templates:docker-agent` | 说明两条启动路径分别使用两个镜像 |
+| C62 | 未文档化 | 在 `--sandbox` 内使用 `--yolo` 时默认行为与预期不符 | 本版手册该模式仍未明；运行在打印模式前就因“attempt to write a readonly database (1032)”中止（`27-sandbox-run.txt`） |
+| C63 | 文档 vs CLI | `<data-dir>/session.db`，对比 `serve api` 默认用当前目录的 `session.db` | 同时写明两种默认路径 |
+| C64 | 已更名 | `serve a2a -a` 默认选择 `root`，对比选择团队第一个智能体 | 以 v1.149.0 文本为准 |
+| C65 | 文档 vs CLI | 文档称 `eval -c` 默认为 CPU 核数且裁判为 Anthropic 模型，而帮助文本写 10 与 `openai/gpt-5.6-terra` | 以 10 与 `openai/gpt-5.6-terra` 为准 |
+| C66 | 文档 vs CLI | `new --model` 支持 30 个提供商，而帮助仅列四个 | `new` 在那几个中自动选择，`run --model` 才支持任意提供商 |
+| C67 | 文档 vs 仓库 | 文档用 `DOCKER_AGENT_*` 关闭遥测，仓库实际用 `TELEMETRY_ENABLED=false` | 两者均予列出 |
+| C68 | 未文档化 | `/reference/cli/docker/agent/` 链接返回 404 | 以 features 页与帮助树为准 |
+| C69 | 未文档化 | 文档与实际之间 N 个钩子内置函数与 8 个已确认名称的差异 | 仅列出已确认的内置函数 |
+| C70 | 文档互相矛盾 | 将 `serve a2a` 描述为完整 A2A，另一处又列出一堆限制 | 展示实录的名片以及实测暴露的每项限制 |
+| C71 | 未文档化 | 名片位于 `/.well-known/agent-card.json`，而文档未写明路径 | 给出实际响应路径与 `protocolVersion` 字段 |
+| C72 | 未文档化 | 认为 Gordon 独立存在，对比 `docker ai` 实际调用 Docker Agent | 在 1.1 节用一句话说明 |
+| C73 | 未文档化 | `ref: docker:<name>` 经由网关执行，对比另一处只字未提 Toolkit | 同时说明两种情形 |
+| C75 | 未文档化 | 无参数运行 `docker agent` 执行 `run`，而帮助将 `getting-started` 列在首位 | 如实转述帮助文本 |
+| C76 | 文档互相矛盾 | 称被服务的智能体会传递预算，而实际并不传递 | 被服务的智能体不应用预算 |
+| C77 | 文档 vs CLI | 提及 `docker model configure`，但该命令不存在 | 以实际存在的为准；Docker Agent 通过 `_configure` 设置 `context_size` |
+| C79 | 文档互相矛盾 | 表格写 `/anthropic/v1/messages`，示例调用 `/v1/messages` | 以实际返回 200 的路径为准 |
+| C83 | 未文档化 | 宣称 `context_size` 生效，对比 Issue #4522 | 展示运行器实际收到的请求体 |
+| C84 | 文档互相矛盾 | 称无需密钥，对比 API 完全无鉴权 | 两处说法实为同一事实，在 6.5 节阐明 |
+| C88 | 文档 vs 仓库 | 仅限受邀使用的托管网关，对比开源 MIT 网关 | 两个组件重名，在 6.5 节加以区分 |
+| C89 | 文档 vs 仓库 | 未说明 `--verify-signatures` 默认值，而实际默认为 `true` | 采用帮助文本中的默认值 |
+| C90 | 文档 vs 仓库 | 称支持仓库引用，对比实际仅部分实现 | 在 Toolkit 中标明仅部分实现 |
+| C91 | 文档互相矛盾 | 把所有网关混为一谈，对比实际上沙箱另有独立网关 | 为三个网关分别定名 |
+| C92 | 未文档化 | 假定已知内置网关版本，对比最后一次写明版本还是 0.42.2 | 同时记录两处输出 |
+| C93 | 文档过时 | GitHub Action 默认安装 v0.22.0，而仓库已到 v0.44.1 | 在 7.3 节作一句话提示 |
+| C96 | 社区 vs 文档 | 社区以为 Compose 可启动沙箱，实际上并无此功能 | 在 6.5 节作一句话澄清 |
+| C98 | 博客过时 | 博客提及 300 分钟免费 GPU 时长，而目前无公开定价 | Offload 超出本手册范围 |
+| C99 | 文档互相矛盾 | 将 Offload 作为云端路径，对比 `sbx --cloud` | 已在 7.1 节明示 |
+| C101 | 文档互相矛盾 | 文档未标价格，而博客有价格且 `template load --help` 列了规格 | 规格取自帮助文本，价格取自注明日期的博客 |
+| C103 | 文档互相矛盾 | 一处称仅 Personal 账号可用按量付费，另一处写 Personal 与 Pro | 写明 Personal 或 Pro，其余类型未验证 |
+| C104 | 文档互相矛盾 | 称云端支持 `docker exec` 与健康检查，另一处警告可能读到虚拟机文件系统 | 作为已记录的限制列出 |
+| C105 | 演讲 vs 文档 | 演讲称 Warp Oz 基于 Docker 云沙箱，但无官方确认 | 予以略去 |
+| C106 | 博客过时 | 博客称沙箱原语可运行在 Kubernetes 内，但无其他佐证 | 予以略去 |
+| C107 | 已移除 | 以为插件仍在 Desktop 中，实际已在 4.80.0 移除 | 展示实录捕获到的报错文本 |
+| C108 | 已移除 | `--mount-docker-socket`、`--load-local-template`、`--pull-template` 在 sbx 中均不存在 | 见迁移表 S1 至 S4 |
+| C109 | 已更名 | `network proxy` 标志改为 `policy` 子命令，且无绕过选项 | 见迁移表 S10 与 S11，bypass 未找到替代项 |
+| C110 | 已移除 | 旧版默认放行主机列表改为三个预设策略 | 旧列表仅在 7.3 节说明 |
+| C111 | 已移除 | Desktop 中的 `cagent` 已在 4.81.0 移除 | 见迁移表 S8 |
+| C112 | 已移除 | 守护进程环境变量写入密钥以及 `~/.docker/sandboxes/` 状态目录，对比 sbx 新存储 | 见 7.3 节对应表格 |
+| C113 | 文档 vs CLI | 规范称前端会提升索引注解（kitspec §9.3），实际索引只有证明清单而无注解 | 4.1 节同时展示两者；注解位于平台清单上（`28-index.json`、`28-manifest.json`），索引无注解时消费方会读取之 |
+| C114 | 文档 vs CLI | 称浮动标签 `docker/sandbox-kit:3` 在同一里程碑内不变，实际解析到了 3.0.0-m.8 | 4.1 节同时展示两者（`28-buildx.txt`）；需要每次使用同一前端的构建应指定精确版本标签 |
+| C115 | 文档 vs CLI | 文档以 `docker buildx build -f kit.yaml --push` 作为发布命令，但默认 `docker` 驱动会产出不带注解的 schema 2 清单 | 4.1 节说明必须使用 `docker-container` 构建器（`28-manifest-docker-driver.json`、`28-manifest.json`）；没有该注解的镜像不是合法套件 |
+| C116 | 文档 vs CLI | 文档称开发时可将本地源码目录传给 `sbx`，而 Desktop 4.94.0 上 `sbx kit inspect` 会失败 | 4.1 节同时展示两者（`13-kit-v3-inspect.txt`、`28-kit-inspect-source.txt`）；实录未对目录运行 `sbx run` |
+| C117 | 文档 vs CLI | 文档称源码构建在 `sbx-kit-builder` 沙箱中执行，实际通过宿主机 Docker 守护进程构建且 builder 状态为“not created” | 4.1 与 4.3 节打印了帮助行与状态（`13-kit-builder-status.txt`）；成功时的源码构建究竟运行在何处仍未明示 |
+| C118 | 文档 vs 仓库 | 文档仍将智能体文件版本 `15` 写作最新版，而 Schema 枚举已到 `"16"` 且实录文件可正常加载 | 以 Schema 的 `"16"` 为准（5.2、R.4 节），文档页仍写 `15` |
+| C119 | 文档 vs CLI | 文档称会话标题由首条消息生成，实际五个会话标题均为 `Running agent` | 5.6 节印出了这五条记录（`21-session-db.txt`） |
+| C120 | 文档 vs CLI | A2A 1.0.1 要求必填技能名称与非空模式列表，实际名片返回空技能名称与两个空模式列表 | 6.3 节将实录名片逐条对照规范（`23-agent-card.json`）；客户端需接受这些空值 |
+| C121 | 文档 vs CLI | 文档称“A2A artifact support not yet integrated”，而实录任务的回答正是放在 artifacts 中返回的 | 6.3 节指出实录结果推翻了该限制说明（`23-a2a.http`） |
+| C122 | 文档 vs CLI | 发布说明指引迁移到 `docker sbx`，实际命令行提示指向产品主页且插件列表仍显示 `sandbox v0.13.0` | 7.3 节印出了该提示（`29-docker-sandbox.txt`、`29-docker-plugins.txt`）；插件条目仍在，但运行命令只会打印提示 |
 
-## Stale advice
+## 过时建议清单 {#s-ref-sources-and-the-conflicts-register-stale-advice}
 
-The migration section prints every row. The last column is what the register says to do now.
+迁移章节已打印了全部条目。最后一列即为登记表给出的当前正确做法。
 
-| Id | The advice as printed | Stopped being true | Do this instead |
+| 编号 | 常见过时建议 | 何时失效 | 当前正确做法 |
 |---|---|---|---|
-| S1 | `docker sandbox run <agent>` | Desktop 4.80.0, 2026-06-29 | `sbx run <agent>` |
-| S2 | `docker sandbox run --mount-docker-socket kiro` | Desktop 4.58.0, 2026-01-26 | Every sandbox has a private Docker Engine |
-| S3 | `--load-local-template` | Desktop 4.61, 2026-02-18 | `sbx template load FILE`, then `--pull never -t TAG` |
-| S4 | `--pull-template missing` | v0.21.0, 2026-03-31 | `--pull always`, `missing`, or `never`, default `always` |
-| S5 | `docker sandbox create cagent .` | Desktop 4.80.0 | `sbx create docker-agent .`, with `cagent` kept as an alias |
-| S6 | `cagent run agent.yaml`, `cagent new`, `cagent exec` | v1.23.4, 2026-02-19, and Desktop 4.81.0 | `docker agent run`, `docker agent new`, `docker agent run --exec` |
-| S7 | `cagent push`, `pull`, `acp`, `api`, `mcp`, `a2a` | v1.23.4 | `docker agent share push` or `pull`, `docker agent serve acp`, `api`, `mcp`, `a2a` |
-| S8 | `cagent version`, `brew install cagent` | v1.30.0, 2026-03-09, and Desktop 4.81.0 | `docker agent version`, `brew install docker-agent`, `winget install Docker.Agent` |
-| S9 | `cagent config`, `feedback`, `build`, `catalog` | v1.23.4 | Removed. The catalog is the Hub namespace `agentcatalog/*` |
+| S1 | `docker sandbox run <agent>` | Desktop 4.80.0，2026-06-29 | `sbx run <agent>` |
+| S2 | `docker sandbox run --mount-docker-socket kiro` | Desktop 4.58.0，2026-01-26 | 每个沙箱自带私有 Docker Engine |
+| S3 | `--load-local-template` | Desktop 4.61，2026-02-18 | `sbx template load FILE`，再使用 `--pull never -t TAG` |
+| S4 | `--pull-template missing` | v0.21.0，2026-03-31 | `--pull always`、`missing` 或 `never`，默认为 `always` |
+| S5 | `docker sandbox create cagent .` | Desktop 4.80.0 | `sbx create docker-agent .`，`cagent` 作为别名保留 |
+| S6 | `cagent run agent.yaml`、`cagent new`、`cagent exec` | v1.23.4（2026-02-19）与 Desktop 4.81.0 | `docker agent run`、`docker agent new`、`docker agent run --exec` |
+| S7 | `cagent push`、`pull`、`acp`、`api`、`mcp`、`a2a` | v1.23.4 | `docker agent share push` 或 `pull`、`docker agent serve acp`、`api`、`mcp`、`a2a` |
+| S8 | `cagent version`、`brew install cagent` | v1.30.0（2026-03-09）与 Desktop 4.81.0 | `docker agent version`、`brew install docker-agent`、`winget install Docker.Agent` |
+| S9 | `cagent config`、`feedback`、`build`、`catalog` | v1.23.4 | 已移除；catalog 指 Hub 命名空间 `agentcatalog/*` |
 | S10 | `docker sandbox network proxy S --allow-host api.example.com` | Desktop 4.80.0 | `sbx policy allow network api.example.com [--sandbox S]` |
 | S11 | `docker sandbox network log --json` | Desktop 4.80.0 | `sbx policy log [S] --json` |
-| S12 | `docker sandbox save S TAG` into host Docker | Desktop 4.80.0 | `sbx template save S TAG [-o FILE]` into the runtime store |
-| S13 | a proxy set by hand at `host.docker.internal:3128` | sbx, where the daemon configures the proxy | Nothing. The capture prints what the sandbox sees |
-| S14 | API keys in `~/.zshrc` and a Desktop restart | v0.35.0, 2026-07-10 | `sbx secret set SERVICE` or `sbx secret import` |
-| S15 | `sbx run claude --branch` | v0.31.0, 2026-05-28 | `sbx run claude --clone` |
-| S16 | the kit v1 grammar with `schemaVersion: "1"` | v2 recommended 2026-09-09, v3 published 2026-09-24 | v2 `spec.yaml` for `sbx kit` artifacts, v3 `kit.yaml` with `# syntax=docker/sandbox-kit:3` for OCI kits |
-| S17 | `sbx mcp catalog` | v0.45.0, 2026-09-21 | `sbx mcp add --url <registry or manifest URL>` |
-| S18 | `sbx mcp enable github-official --sandbox my-project` | never in a help tree | `sbx mcp add`, then `--static-mcp` or `sbx mcp load` |
-| S19 | Docker Agent v2.x renamed the CLI | never true | The latest is v1.149.0 |
-| S20 | `docs.docker.com/ai/cagent/` | the v1.30.0 rename | `docs.docker.com/ai/docker-agent/` |
-| S21 | `CAGENT_MODELS_GATEWAY`, `CAGENT_CONFIG_DIR`, `CAGENT_PPROF_ADDR` | v1.30.0, still accepted | `DOCKER_AGENT_MODELS_GATEWAY`, `DOCKER_AGENT_CONFIG_DIR`, `DOCKER_AGENT_PPROF_ADDR` |
-| S22 | `docker/sandbox-templates:cagent` | the rename | `docker/sandbox-templates:docker-agent` |
-| S23 | a `--command` helper written as `./helper` or `cat token` | v0.46.0, 2026-09-28 | An absolute path outside writable sandbox mounts |
-| S24 | `-p 3000:8080` binds IPv4 and IPv6 | v0.42.0, 2026-09-07 | Default `tcp4`. Write `3000:8080/tcp` for both |
-| S25 | kits from any registry | v0.34.0, 2026-06-26 | Add the prefix to `kit.allowedSources` |
-| S26 | `docker cp` of the agent binary and `agent run dev-team.yaml` inside | sbx and the `docker-agent` template | `sbx run docker-agent .` or `docker agent run --sandbox agent.yaml` |
-| S27 | one sandbox per workspace | names default to `<agent>-<workdir>` | Name sandboxes with `--name` |
-| S28 | Windows 10 is supported | v0.35.0, 2026-07-10 | Windows 11 with the Windows Hypervisor Platform |
-| S29 | the Toolkit gateway at `host.docker.internal:8811` in five steps | v0.38.0, 2026-08-06 | `sbx mcp add` and `sbx mcp load`. The Toolkit gateway is separate |
-| S30 | a paid Anthropic judge model for `eval` | v1.147.0, 2026-10-05 | Default `openai/gpt-5.6-terra`, any `provider/model` works |
+| S12 | `docker sandbox save S TAG` 存入宿主机 Docker | Desktop 4.80.0 | `sbx template save S TAG [-o FILE]` 存入运行时存储 |
+| S13 | 手动在 `host.docker.internal:3128` 配置代理 | 迁至 sbx 后由守护进程自动配置 | 无需配置；实录已展示沙箱内部实际看到的环境变量 |
+| S14 | 在 `~/.zshrc` 写入 API 密钥并重启 Desktop | v0.35.0，2026-07-10 | `sbx secret set SERVICE` 或 `sbx secret import` |
+| S15 | `sbx run claude --branch` | v0.31.0，2026-05-28 | `sbx run claude --clone` |
+| S16 | 使用 `schemaVersion: "1"` 的套件 v1 语法 | 2026-09-09 推荐 v2，2026-09-24 发布 v3 | `sbx kit` 制品用 v2 `spec.yaml`，OCI 套件用带 `# syntax=docker/sandbox-kit:3` 的 v3 `kit.yaml` |
+| S17 | `sbx mcp catalog` | v0.45.0，2026-09-21 | `sbx mcp add --url <registry or manifest URL>` |
+| S18 | `sbx mcp enable github-official --sandbox my-project` | 从未出现在任何帮助树中 | `sbx mcp add`，再配合 `--static-mcp` 或 `sbx mcp load` |
+| S19 | Docker Agent v2.x 重命名了 CLI | 从未属实 | 最新版为 v1.149.0 |
+| S20 | `docs.docker.com/ai/cagent/` | v1.30.0 更名时 | `docs.docker.com/ai/docker-agent/` |
+| S21 | `CAGENT_MODELS_GATEWAY`、`CAGENT_CONFIG_DIR`、`CAGENT_PPROF_ADDR` | v1.30.0（仍兼容） | `DOCKER_AGENT_MODELS_GATEWAY`、`DOCKER_AGENT_CONFIG_DIR`、`DOCKER_AGENT_PPROF_ADDR` |
+| S22 | `docker/sandbox-templates:cagent` | 更名时 | `docker/sandbox-templates:docker-agent` |
+| S23 | 将 `--command` 辅助程序写成 `./helper` 或 `cat token` | v0.46.0，2026-09-28 | 须使用沙箱可写挂载之外的绝对路径 |
+| S24 | `-p 3000:8080` 同时绑定 IPv4 与 IPv6 | v0.42.0，2026-09-07 | 默认 `tcp4`，需双栈请写 `3000:8080/tcp` |
+| S25 | 从任意镜像仓库拉取套件 | v0.34.0，2026-06-26 | 将前缀加入 `kit.allowedSources` |
+| S26 | 先 `docker cp` 智能体二进制进去再在里面执行 `agent run dev-team.yaml` | 推出 sbx 与 `docker-agent` 模板后 | `sbx run docker-agent .` 或 `docker agent run --sandbox agent.yaml` |
+| S27 | 每个工作区一个沙箱 | 名称默认按 `<agent>-<workdir>` 生成 | 使用 `--name` 为同一工作区命名多个沙箱 |
+| S28 | 支持 Windows 10 | v0.35.0，2026-07-10 | 需要启用 Windows Hypervisor Platform 的 Windows 11 |
+| S29 | 通过五步手动接入 `host.docker.internal:8811` 的 Toolkit 网关 | v0.38.0，2026-08-06 | 使用 `sbx mcp add` 与 `sbx mcp load`；Toolkit 网关与之独立 |
+| S30 | `eval` 默认使用付费 Anthropic 裁判模型 | v1.147.0，2026-10-05 | 默认 `openai/gpt-5.6-terra`，任意 `provider/model` 均可 |
 
-Sources: manual.json (pin, sources, quoteSources); research/sources/README.md (origins, commits, tags, versions, and the trim of 2026-10-08); research/sources/LICENSES.md; research/conflicts-register.md (rows C1 to C122 and S1 to S30, with the plan's citations in research/plan.md used to pick the rows); research/sources/probes/ (the probe timestamps); capture/out/13-kit-builder-status.txt, 13-kit-v3-inspect.txt, 21-session-db.txt, 23-a2a.http, 23-agent-card.json, 27-sandbox-run.txt, 28-buildx.txt, 28-index.json, 28-kit-inspect-source.txt, 28-manifest.json, 28-manifest-docker-driver.json, 29-docker-plugins.txt, 29-docker-sandbox.txt (the files that rows C62 and C113 to C122 name)
+Sources: manual.json（钉住版本、来源与引文来源）; research/sources/README.md（出处、提交、标签、版本以及 2026-10-08 精简说明）; research/sources/LICENSES.md; research/conflicts-register.md（第 C1 至 C122 与 S1 至 S30 条，依据 research/plan.md 中的引用挑选条目）; research/sources/probes/（探针时间戳）; capture/out/13-kit-builder-status.txt, 13-kit-v3-inspect.txt, 21-session-db.txt, 23-a2a.http, 23-agent-card.json, 27-sandbox-run.txt, 28-buildx.txt, 28-index.json, 28-kit-inspect-source.txt, 28-manifest.json, 28-manifest-docker-driver.json, 29-docker-plugins.txt, 29-docker-sandbox.txt（对应第 C62 与 C113 至 C122 条提到的文件）
