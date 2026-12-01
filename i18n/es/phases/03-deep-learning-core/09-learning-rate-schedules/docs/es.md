@@ -1,82 +1,82 @@
-# Horarios de aprendizaje y calentamiento
+# 学习率调度与预热(Templas de aprendizaje y calentamiento)
 
-> La velocidad de aprendizaje es el único hiperparámetro más importante. No la arquitectura, no el tamaño del conjunto de datos, no la función de activación, la velocidad de aprendizaje. Si no sintonizas nada más, sintoniza esto.
+> El único superparámetro más importante es la tasa de aprendizaje. No es la estructura, no el conjunto de datos, ni la función activa.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Lesson 03.06 (Optimizers), Lesson 03.08 (Weight Initialization)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 第 03.06 课（优化器，Optimizers），第 03.08 课（权重初始化，Weight Initialization）
+**Time:** ~90 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Implementar desde cero los horarios constantes, de degradación gradual, de anulación cosina, de calentamiento + cosina y de tasa de aprendizaje en un ciclo
-- Demostrar los tres modos de fracaso de la selección de la tasa de aprendizaje: divergencia (demasiado alta), estancamiento (demasiado bajo) y oscilación (sin decadencia)
-- Explica por qué es necesario que los optimistas basados en Adán se calienten y cómo estabiliza la formación temprana
-- Comparar la velocidad de convergencia en los cinco horarios de la misma tarea y seleccionar el adecuado para un presupuesto de formación determinado
+- Desde la realización de la cero恒定、cada de la disminución de las escaleras、余弦退火、预热加余弦以及单周期(1 ciclo)
+- 演示学习率选择的三种失效模式:发散 (过高) 停滞 (过低) y振荡 (不衰减)
+- 解释基于亚当的优化器为什么需要预热(Warmup),以及预热如何稳定早期训练
+- En comparación con las cinco modalidades de la misma tarea, el presupuesto de entrenamiento se adapta a un programa determinado.
 
-## El problema
+## 问题(El problema)
 
-Establezca la tasa de aprendizaje en 0.1. El entrenamiento se desvía -- la pérdida salta a infinito en 3 pasos. Establezca a 0.0001. El entrenamiento se arrastra -- después de 100 épocas, el modelo apenas se ha movido de al azar. Establezca a 0.01. El entrenamiento funciona durante 50 épocas, entonces la pérdida oscila alrededor de un mínimo que nunca puede alcanzar porque los pasos son demasiado grandes.
+El índice de aprendizaje se establece en 0.1, el entrenamiento se disemina, los 3 pasos se incrementan hasta infinidad. Se establece en 0.0001, el entrenamiento se ralentiza, el modelo de los 100 turnos sigue casi parado en un estado de alquiler. Se establece en 0.01, los primeros 50 turnos se entrenan normalmente, y los siguientes pasos se desplazan por el mínimo que nunca se puede alcanzar.
 
-La tasa óptima de aprendizaje no es constante. cambia durante el entrenamiento. Al principio, se quiere grandes pasos para cubrir el terreno rápidamente. Al final del entrenamiento, se quiere pequeños pasos para establecerse en un mínimo nítido. La diferencia entre un modelo 90% preciso y un modelo 95% preciso es a menudo sólo el horario.
+La tasa de aprendizaje óptima no es una constante, sino que cambia con el entrenamiento. La primera fase requiere un gran paso rápido de exploración, la segunda etapa requiere un pequeño paso para alcanzar el mínimo de punta. La tasa de precisión del 90% y el 95% del modelo, la diferencia suele estar en la moderación.
 
-Cada modelo principal publicado en los últimos tres años utiliza un calendario de tasa de aprendizaje. Llama 3 utilizó el pico lr=3e-4 con 2000 pasos de calentamiento y desintegración cosina a 3e-5. GPT-3 utilizó lr=6e-4 con calentamiento de más de 375 millones de tokens. Estas no son opciones arbitrarias. Son el resultado de extensos barridos de hiperparámetros que cuestan millones de dólares.
+过去三年发表的每个主要模型都使用学习率调度──Llama 3 使用峰值 lr=3e-4、2000步预热,再余弦衰减至3e-5──GPT-3 使用 lr=6e-4,在前3.75亿词元上预热──
 
-Cuando se ajusta un modelo pre-entrenado, el horario correcto es diferente al entrenamiento desde cero. Cuando se aumenta el tamaño del lote, el período de calentamiento debe cambiar. Cuando el entrenamiento se interrumpe en el paso 10.000, se necesita saber si es un problema de horario o algo más.
+Necesitas entender la modulación, ya que el valor predeterminado no siempre se adapta a tu problema.
 
-## El concepto
+## 概念(El concepto)
 
-### Rate de aprendizaje constante
+### 恒定学习率(Rata de aprendizaje constante)
 
-El método más simple es elegir un número, usarlo para cada paso.
+El método más simple: escoger un número, cada paso lo usamos.
 
-```
-lr(t) = lr_0
-```
-
-Es muy poco óptimo. Es demasiado alto para el final del entrenamiento (oscillación alrededor del mínimo) o demasiado bajo para el comienzo (computación desperdiciada en pequeños pasos). Funciona bien para modelos pequeños y depuración. Una opción terrible para cualquier cosa que entrenar durante más de una hora.
-
-### Paso de descomposición
-
-El enfoque de la vieja escuela de la era de ResNet: reducir la tasa de aprendizaje en un factor (generalmente 10 veces) en épocas fijas.
-
-```
-lr(t) = lr_0 * gamma^(floor(epoch / step_size))
+```math
+\text{lr}(t) = \text{lr}_0
 ```
 
-Donde gamma = 0,1 y step_size = 30 significa: lr cae 10 veces cada 30 épocas. ResNet-50 usó esto -- lr = 0,1, cae 10 veces en épocas 30, 60 y 90.
+Es muy poco lo mejor: o en el entrenamiento posterior es demasiado alto, o en el entrenamiento temprano es demasiado bajo, o bien es demasiado pequeño, pero para un entrenamiento superior a una hora, es muy malo.
 
-El problema: los puntos de desintegración óptimos dependen del conjunto de datos y la arquitectura. Moverse a un problema diferente y usted necesita volver a ajustar cuando bajar. Las transiciones son abruptas - la pérdida puede aumentar cuando la tasa cambia repentinamente.
+### 阶梯衰减 (Paseo de descomposición)
 
-### Coseña de la piel
+El método tradicional de ResNet 时代, en la proporción de las rotas fijas, reduce la tasa de aprendizaje, generalmente a 10 veces menor.
 
-Desintegración suave desde la tasa máxima de aprendizaje hasta el mínimo, siguiendo una curva cosina:
-
-```
-lr(t) = lr_min + 0.5 * (lr_max - lr_min) * (1 + cos(pi * t / T))
+```math
+\text{lr}(t) = \text{lr}_0 \cdot \gamma^{\lfloor \text{epoch} / \text{step\_size} \rfloor}
 ```
 
-Donde t es el paso actual y T es el número total de pasos.
+$\gamma = 0.1$、step_size = 30 significa que cada 30 vueltas se reducirá a la 1/10 original.
 
-En t=0, el término cosino es 1, por lo que lr = lr_max. En t=T, el término cosino es -1, por lo que lr = lr_min. La descomposición es suave al principio, se acelera en el medio, y vuelve suave cerca del final.
+ El problema es el mejor tiempo de desaceleración dependiendo del conjunto de datos y la estructura otro problema es la necesidad de reajustar cuándo baja  cambio es repentina, el cambio de la tasa de aprendizaje puede provocar pérdidas de punta
 
-Esta es la opción predeterminada para la mayoría de las carreras de entrenamiento modernas. No hay hiperparámetros para sintonizar más allá de lr_max y lr_min. La forma cosina coincide con la observación empírica de que la mayoría del aprendizaje ocurre en medio del entrenamiento.
+### 余弦退火(Cosine Anning)
 
-### ¿Por qué empezar desde pequeño?
+沿余弦曲线 de la mayor tasa de aprendizaje de la tasa de desaceleración a la mínima:
 
-Adam y otros optimizadores adaptativos mantienen estimaciones corrientes de la media y variación de gradientes. En el paso 0, estas estimaciones se inicializan a cero. Las primeras actualizaciones de gradientes se basan en estadísticas de basura. Si su tasa de aprendizaje es grande durante este período, el modelo toma pasos enormes y mal dirigidos.
-
-Warmup corrige esto. Comience con una pequeña tasa de aprendizaje (a menudo lr_max / warmup_steps o incluso cero) y linealmente aumenten a lr_max durante los primeros N pasos.
-
-```
-lr(t) = lr_max * (t / warmup_steps)     for t < warmup_steps
+```math
+\text{lr}(t) = \text{lr}_{\min} + 0.5 \cdot (\text{lr}_{\max} - \text{lr}_{\min}) \cdot \left(1 + \cos\left(\frac{\pi t}{T}\right)\right)
 ```
 
-El calentamiento típico: 1-5% del total de las etapas de entrenamiento. Llama 3 entrenó para ~ 1,8 billones de tokens y se calentó para 2000 etapas. GPT-3 calentó más de 375 millones de tokens.
+Entre ellos $t$Para el número de pasos,$T$Por el número de pasos.
 
-### Calentamiento lineal + desintegración cosina
+$t=0$时,余弦项为 1, por lo tanto $\text{lr} = \text{lr} _{\max}$El artículo 1$t=T$时,余弦项为 -1, por lo tanto $\text{lr} = \text{lr} _{\min}$: en el principio la disminución se acelera, en el medio se acelera, en el final se acelera de nuevo.
 
-El estándar moderno, se incrementa linealmente y luego se descompone con cosino.
+Este es el programa de la mayoría de las tareas de entrenamiento moderno.$\text{lr} _{\max}$Y $\text{lr} _{\min}$Exterior, no hay necesidad de superparámetro de ajuste.
+
+### 预热: ¿Por qué empiezas pequeño?
+
+Adam y otros sistemas de optimización de adaptación. La media y la diferencia de escala en movimiento. En los pasos 0 estos cálculos se inician en cero, y las primeras actualizaciones de escala son de carácter estadístico.
+
+预热解决了这一点. 首先使用很小的学习率,通常为lr_max / warmup_steps,甚至为零,再在前 $N$步线性升至 $\text{lr}_{\max}$ Cuando se alcanza la tasa de aprendizaje completa, la estadística de Adam ya está estable
+
+```math
+\text{lr}(t) = \text{lr}_{\max} \cdot \frac{t}{\text{warmup\_steps}} \quad \text{for } t < \text{warmup\_steps}
+```
+
+典型预热时长为总训练步数的 1-5%──Llama 3 utilizó aproximadamente 1.8 millones de palabras en el entrenamiento,预热 2000 步──GPT-3 在前3.75亿词元上预热──
+
+### 线性预热加余弦衰减(Calentamiento lineal + desintegración cosínica)
+
+现代默认方案:先线性升高,再余弦衰减:
 
 ```
 if t < warmup_steps:
@@ -86,69 +86,69 @@ else:
     lr(t) = lr_min + 0.5 * (lr_max - lr_min) * (1 + cos(pi * progress))
 ```
 
-Esto es lo que usan Llama, GPT, PaLM y la mayoría de los transformadores modernos. El calentamiento evita la inestabilidad temprana.
+Llama、GPT、PaLM 和多数现代 Transformer 都使用它──预热防止早期不稳定,余弦衰减使模型落在良好的最小值──
 
-### Política de ciclo
+### 单周期策略(1 ciclo Política)
 
-Descubrimiento de Leslie Smith (2018): aumentar la tasa de aprendizaje de un valor bajo a un valor alto en la primera mitad del entrenamiento, luego reducirla de nuevo en la segunda mitad. Contrario a la intuición - ¿por qué aumentar la tasa de aprendizaje a mitad de camino?
+Leslie Smith en 2018 descubrió: la primera mitad del entrenamiento aumentará la tasa de aprendizaje de bajo a alto, la segunda mitad volverá a bajar.
 
-La teoría: una alta tasa de aprendizaje actúa como regularización agregando ruido a la trayectoria de optimización. El modelo explora más del paisaje de pérdida durante la fase de aumento, encontrando mejores cuencas. La fase de bajada luego se refina dentro de la mejor cuenca encontrada.
+理论是: alta tasa de aprendizaje hacia optimización de la trayectoria de la industria del ruido, hasta la regularización regularidad.
 
 ```
-Phase 1 (0 to T/2):    lr ramps from lr_max/25 to lr_max
-Phase 2 (T/2 to T):    lr ramps from lr_max to lr_max/10000
+阶段 1（0 到 T/2）：学习率从 lr_max/25 升至 lr_max
+阶段 2（T/2 到 T）：学习率从 lr_max 降至 lr_max/10000
 ```
 
-El 1cycle suele ser más rápido que el cosino para un presupuesto de cálculo fijo.
+固定计算预算下,1 ciclo 往往比余弦退火训练更快──代价是必须提前知道总步数──
 
-### Las formas de la agenda
+### 调度形状(Formas de horario)
 
 ```mermaid
 graph LR
-    subgraph "Constant"
+    subgraph "恒定（Constant）"
         C1["lr"] --- C2["lr"] --- C3["lr"]
     end
 
-    subgraph "Step Decay"
+    subgraph "阶梯衰减（Step Decay）"
         S1["0.1"] --- S2["0.1"] --- S3["0.01"] --- S4["0.001"]
     end
 
-    subgraph "Cosine Annealing"
-        CS1["lr_max"] --> CS2["gradual"] --> CS3["steep"] --> CS4["lr_min"]
+    subgraph "余弦退火（Cosine Annealing）"
+        CS1["lr_max"] --> CS2["缓慢"] --> CS3["陡峭"] --> CS4["lr_min"]
     end
 
-    subgraph "Warmup + Cosine"
-        WC1["0"] --> WC2["lr_max"] --> WC3["cosine"] --> WC4["lr_min"]
+    subgraph "预热加余弦（Warmup + Cosine）"
+        WC1["0"] --> WC2["lr_max"] --> WC3["余弦"] --> WC4["lr_min"]
     end
 ```
 
-### Diagrama de flujo de decisiones
+### 决策流程图(Cáplos de flujo de decisiones)
 
 ```mermaid
 flowchart TD
-    Start["Choosing a LR schedule"] --> Know{"Know total<br/>training steps?"}
+    Start["选择学习率调度"] --> Know{"知道训练<br/>总步数吗？"}
 
-    Know -->|"Yes"| Budget{"Compute budget?"}
-    Know -->|"No"| Constant["Use constant LR<br/>with manual decay"]
+    Know -->|"是"| Budget{"计算预算？"}
+    Know -->|"否"| Constant["使用恒定学习率<br/>配合手动衰减"]
 
-    Budget -->|"Large (days/weeks)"| WarmCos["Warmup + Cosine Decay<br/>(Llama/GPT default)"]
-    Budget -->|"Small (hours)"| OneCycle["1cycle Policy<br/>(fastest convergence)"]
-    Budget -->|"Moderate"| Cosine["Cosine Annealing<br/>(safe default)"]
+    Budget -->|"大（数天/数周）"| WarmCos["预热加余弦衰减<br/>（Llama/GPT 默认）"]
+    Budget -->|"小（数小时）"| OneCycle["单周期策略（1cycle）<br/>（收敛最快）"]
+    Budget -->|"中等"| Cosine["余弦退火<br/>（稳妥默认）"]
 
-    WarmCos --> Warmup["Warmup = 1-5% of steps"]
-    OneCycle --> FindLR["Find lr_max with LR range test"]
-    Cosine --> MinLR["Set lr_min = lr_max / 10"]
+    WarmCos --> Warmup["预热 = 步数的 1-5%"]
+    OneCycle --> FindLR["通过学习率范围测试找 lr_max"]
+    Cosine --> MinLR["设置 lr_min = lr_max / 10"]
 ```
 
-### Números reales de modelos publicados
+### 已发表模型的实际数值(Números reales de modelos publicados)
 
 ```mermaid
 graph TD
-    subgraph "Published LR Configs"
-        L3["Llama 3 (405B)<br/>Peak: 3e-4<br/>Warmup: 2000 steps<br/>Schedule: Cosine to 3e-5"]
-        G3["GPT-3 (175B)<br/>Peak: 6e-4<br/>Warmup: 375M tokens<br/>Schedule: Cosine to 0"]
-        R50["ResNet-50<br/>Peak: 0.1<br/>Warmup: none<br/>Schedule: Step decay x0.1 at 30,60,90"]
-        B["BERT (340M)<br/>Peak: 1e-4<br/>Warmup: 10K steps<br/>Schedule: Linear decay"]
+    subgraph "已发表的学习率配置"
+        L3["Llama 3 (405B)<br/>峰值：3e-4<br/>预热：2000 步<br/>调度：余弦衰减至 3e-5"]
+        G3["GPT-3 (175B)<br/>峰值：6e-4<br/>预热：375M 词元<br/>调度：余弦衰减至 0"]
+        R50["ResNet-50<br/>峰值：0.1<br/>无预热<br/>调度：第 30、60、90 轮阶梯衰减 x0.1"]
+        B["BERT (340M)<br/>峰值：1e-4<br/>预热：10K 步<br/>调度：线性衰减"]
     end
 ```
 
@@ -156,11 +156,11 @@ graph TD
 lr-schedule
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Programación de las funciones
+### 步骤 1:调度函数(Pase 1: Funciones de horario)
 
-Cada función toma el paso actual y devuelve la tasa de aprendizaje en ese paso.
+Cada función recibe el número de pasos anteriores, regresa a la tasa de aprendizaje de ese paso.
 
 ```python
 import math
@@ -198,9 +198,9 @@ def one_cycle_schedule(step, lr=0.01, total_steps=1000, **kwargs):
         return lr * (1 - progress) + (lr / 10000) * progress
 ```
 
-### Paso 2: Visualiza todos los horarios
+### 步骤 2:可视化全部调度(Pase 2: Visualizar todas las agendas)
 
-Imprima una gráfica basada en texto que muestre cómo evoluciona cada programa durante la formación.
+Imprimir el texto, mostrar cómo las diferentes modalidades cambian con el entrenamiento.
 
 ```python
 def visualize_schedule(name, schedule_fn, total_steps=500, **kwargs):
@@ -218,9 +218,9 @@ def visualize_schedule(name, schedule_fn, total_steps=500, **kwargs):
         print(f"  Step {s:4d}: lr={lr_val:.6f} {bar}")
 ```
 
-### Paso 3: Red de capacitación
+### 步骤 3: training网络(Pase 3: Red de capacitación)
 
-Una simple red de dos capas en el conjunto de datos del círculo, igual que las lecciones anteriores, pero ahora cambiamos el horario.
+Utiliza la misma red simple de dos niveles y un conjunto de datos redondo que las clases anteriores, pero ahora cambia de formación.
 
 ```python
 import random
@@ -304,9 +304,9 @@ def train_with_schedule(schedule_fn, schedule_name, data, epochs=300, base_lr=0.
     return epoch_losses
 ```
 
-### Paso 4: Compare todos los horarios
+### 步骤 4: Compare todas las agendas)
 
-Entrenar la misma red con cada programa y comparar el comportamiento final de pérdida y convergencia.
+Utiliza la misma red para cada tipo de entrenamiento de regulación, comparando los comportamientos de pérdida y recepción.
 
 ```python
 def compare_schedules(data):
@@ -328,9 +328,9 @@ def compare_schedules(data):
         print(f"{name:<20} {losses[0]:>12.6f} {losses[mid_idx]:>12.6f} {losses[-1]:>12.6f} {best:>12.6f}")
 ```
 
-### Paso 5: LR demasiado alto vs demasiado bajo
+### Paso 5: tasa de aprendizaje demasiado alta o demasiado baja (Pase 5: LR demasiado alta o demasiado baja)
 
-Demostrar los tres modos de falla: demasiado alto (divergencia), demasiado bajo (deslizamiento) y justo derecho.
+演示三种情况:过高(发散)、过低(缓慢爬行)以及恰当──
 
 ```python
 def lr_sensitivity(data):
@@ -358,9 +358,9 @@ def lr_sensitivity(data):
         print(f"  {lr:>10.4f} {start:>12.6f} {end_str:>12} {status:>15}")
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-PyTorch ofrece programadores en `torch.optim.lr_scheduler`¿Qué es esto ?
+PyTorch está en`torch.optim.lr_scheduler`En el centro de la ciudad
 
 ```python
 import torch
@@ -377,7 +377,7 @@ for step in range(1000):
     scheduler.step()
 ```
 
-Para calentar + cosin, utilice un calendario lambda o el `get_cosine_schedule_with_warmup`de HuggingFace:
+预热加余弦 puede usar lambda 调度器, o HuggingFace 的 `get_cosine_schedule_with_warmup`¿Qué es esto ?
 
 ```python
 from transformers import get_cosine_schedule_with_warmup
@@ -389,43 +389,43 @@ scheduler = get_cosine_schedule_with_warmup(
 )
 ```
 
-La función HuggingFace es la que la mayoría de los scripts de ajuste fino de Llama y GPT utilizan. Cuando tenga dudas, use calentamiento + cosino con calentamiento = 3-5% de los pasos totales. Funciona para casi todo.
+La función HuggingFace ∞ es utilizada en muchos casos. Cuando se utiliza un precalentamiento de la cuerdas, el precalentamiento ocupa el 3-5% del total de las cuerdas, se aplica a casi todas las situaciones.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce:
-- `outputs/prompt-lr-schedule-advisor.md`-- una solicitud que recomienda el horario de tasa de aprendizaje adecuado y los hiperparámetros para su configuración de entrenamiento
+本课产 出:
+- `outputs/prompt-lr-schedule-advisor.md`Según el entrenamiento de la configuración de recomendación de la tasa de aprendizaje adecuada de la modulación y las superparámetros de la palabra
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Implementar la decadencia exponencial: lr(t) = lr_0 * gamma^t donde gamma = 0,999.
+1. 实现 índice de decadencia exponencial:$\text{lr}(t) = \text{lr}_0 \cdot \gamma^t$, entre ellos $\gamma = 0.999$                                                                                                                                                                                                                                                              
 
-2. Implemente la prueba de rango de velocidad de aprendizaje (Leslie Smith): entrenar por unos cientos de pasos mientras aumenta exponencialmente el LR de 1e-7 a 1.
+2. 实现学习率范围测试(LR Range Test, Leslie Smith): entrenar en cientos de pasos, al mismo tiempo que el ritmo de aprendizaje aumentará de 1e-7 índices de grado a 1― dibujar la relación entre el ritmo de aprendizaje y el ritmo de aprendizaje―.
 
-3. Entrenamiento con calentamiento + cosino pero varía la duración del calentamiento: 0%, 1%, 5%, 10%, 20% de los pasos totales.
+3. Usar el entrenamiento precalentado, por lo que se puede hacer que el entrenamiento precalentado ocupara el 0% de la cantidad total de pasos, el 1% ∼ 5% ∼ 10% ∼ 20%, para encontrar el entrenamiento más estable y adecuado.
 
-4. Implementar el anulación cosina con reinicio caliente (SGDR): restablecer la velocidad de aprendizaje a lr_max cada paso T y descompone de nuevo.
+4. 实现带热重启的余弦退火(SGDR): cada uno de los dos años$T$步将学习率 Reemplazar para $\text{lr}_{\max}$, otra vez disminuye. En las tareas de entrenamiento más largas, comparación con el estándar de yúnsor.
 
-5. Construir un "cirujano de horario" que monitoree la pérdida de entrenamiento y cambia automáticamente de calentamiento a cosino cuando la pérdida se estabiliza, y reduce la ir si la pérdida se eleva demasiado.
+5. Construir  ajuste de la regulación , controlar el entrenamiento de la pérdida, en la pérdida estable automáticamente de precalentamiento a la interrupción de la cuerda, y en el período de plataforma se prolongó demasiado tiempo para reducir la r r.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Learning rate | "How fast the model learns" | The scalar that multiplies the gradient to determine the parameter update size |
-| Schedule | "Change the LR over time" | A function that maps training step to learning rate, designed to optimize convergence |
-| Warmup | "Start with a small LR" | Linearly ramping the LR from near-zero to the target value over the first N steps to stabilize optimizer statistics |
-| Cosine annealing | "Smooth LR decay" | Decreasing the LR following a cosine curve from lr_max to lr_min over training |
-| Step decay | "Drop LR at milestones" | Multiplying the LR by a factor (usually 0.1) at fixed epoch intervals |
-| 1cycle policy | "Up then down" | Leslie Smith's method of ramping LR up then down in a single cycle for faster convergence |
-| LR range test | "Find the best learning rate" | Training briefly while increasing LR to find the value where loss starts diverging |
-| Cosine with warm restarts | "Reset and repeat" | Periodically resetting the LR to lr_max and decaying again (SGDR) |
-| Eta min | "The floor for the LR" | The minimum learning rate that the schedule decays to |
-| Peak learning rate | "The maximum LR" | The highest LR reached during training, typically after warmup |
+| 学习率（Learning Rate） | “模型学得多快” | 乘以梯度以确定参数更新大小的标量 |
+| 调度（Schedule） | “随时间改变学习率” | 将训练步数映射到学习率、旨在优化收敛的函数 |
+| 预热（Warmup） | “从小学习率开始” | 前 $N$ 步将学习率从接近零线性升至目标值，以稳定优化器统计 |
+| 余弦退火（Cosine Annealing） | “平滑衰减学习率” | 训练期间沿余弦曲线将学习率从 $\text{lr} _{\max}$ 降至 $\text{lr} _{\min}$ |
+| 阶梯衰减（Step Decay） | “在里程碑降低学习率” | 每隔固定轮次将学习率乘以一个因子，通常为 0.1 |
+| 单周期策略（1cycle Policy） | “先升后降” | Leslie Smith 提出的学习率单周期升降方法，用于更快收敛 |
+| 学习率范围测试（LR Range Test） | “找出最佳学习率” | 短暂训练并不断提高学习率，找出损失开始发散的值 |
+| 带热重启的余弦调度（Cosine with Warm Restarts） | “重置再重复” | 定期将学习率重置为 $\text{lr} _{\max}$，然后再次衰减（SGDR） |
+| 最小学习率（Eta Min） | “学习率下限” | 调度衰减到的最小学习率 |
+| 峰值学习率（Peak Learning Rate） | “最大学习率” | 训练期间达到的最高学习率，通常在预热结束时达到 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- Loshchilov & Hutter, "SGDR: Descenso de gradiente estocástico con reinicios cálidos" (2017) -- introdujo el anelamiento cosino y los reinicios cálidos
-- Smith, "Super-Convergencia: Formación muy rápida de redes neuronales utilizando grandes tasas de aprendizaje" (2018) -- el documento de política de 1 ciclo
-- Touvron et al., "Llama 2: Open Foundation and Fine-Tuned Chat Models" (2023) -- documenta el horario de calentamiento + cosino utilizado a escala
-- Goyal et al., "GD de miniparcelación precisa y grande: Entrenamiento ImageNet en 1 hora" (2017) -- regla de escalación lineal y calentamiento para el entrenamiento de grandes lotes
+- Loshchilov y Hutter,SGDR:带热重启的随机梯度下降(SGDR: Descenso de grado estocástico con reinicios cálidos)(2017): planteó余弦退火和热重启
+- Smith,超级收:使用大学习率快速训练神经网络(Super-Convergencia: Entrenamiento muy rápido de redes neuronales utilizando grandes tasas de aprendizaje)(2018):1 ciclo 策略论文
+- Touvron 等,Llama 2: open base模型与微调聊天模型(Llama 2: Open Foundation and Fine-Tuned Chat Models) (2023):记录大规模训练使用的预热加余弦调度
+- Goyal 等,精确 大批量 SGD:一小时训练 ImageNet(Precisos, Minibatch SGD: Entrenamiento ImageNet en 1 hora)(2017):

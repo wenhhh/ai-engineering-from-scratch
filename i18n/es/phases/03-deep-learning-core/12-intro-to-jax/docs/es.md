@@ -1,49 +1,49 @@
-# Introducción a JAX
+# JAX Entrada en Entrada en JAX
 
-> PyTorch muta los tensores, TensorFlow construye gráficos, JAX compila funciones puras, y la última cambia la forma en que pensamos sobre el aprendizaje profundo.
+> PyTorch 修改张量,TensorFlow 构建计算图,JAX 编译纯函数──最后一种方式将改变你思考深度学习的方式──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 03 Lessons 01-10, basic NumPy
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 03 第 01-10 课，NumPy 基础
+**Time:** ~90 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Escriba código de red neuronal de función pura utilizando la API funcional de JAX (jax.numpy, jax.grad, jax.jit, jax.vmap)
-- Explica la diferencia clave de diseño entre la mutación ansiosa de PyTorch y el modelo de compilación funcional de JAX
-- Aplicar compilación jit y vectorization vmap para acelerar los bucles de entrenamiento en comparación con Python ingenuo
-- Entrenar una red simple en JAX y contrastar la gestión explícita del estado con el enfoque orientado a objetos de PyTorch
+- Utiliza JAX  función de API(jax.numpy、jax.grad、jax.jit、jax.vmap)编写纯函数神经网络代码
+-  Explicar la diferencia de diseño clave de PyTorch 即时修改模型 y JAX 函数式编译模型
+- 应用 jit 编译与 vmap 向量化,相比简单Python加快训练循环
+- En JAX entrenar en una red simple, en comparación con su gestión de estado abierto y PyTorch face-to-objeto
 
-## El problema
+## 问题(El problema)
 
-Sabes cómo construir redes neuronales en PyTorch.`nn.Module`, llamando`.backward()`Funciona, millones de personas lo usan.
+Ya has usado PyTorch  Construir la red neuronal: definición `nn.Module`,调用 `.backward()`, ejecutar optimización actualización.
 
-Pero PyTorch tiene una limitación en su ADN: rastrea las operaciones ansiosamente, una a la vez, en Python.`tensor + tensor`Cada paso de entrenamiento reinterpreta el mismo código Python. Esto funciona bien hasta que necesitas entrenar un modelo de 540 mil millones de parámetros a través de 2.048 TPU.
+Pero el diseño de PyTorch tiene una limitación: es un proceso de seguimiento de cada uno de los elementos en Python.`tensor + tensor`Todo es un inicio interno independiente, cada paso de entrenamiento reinterpreta el mismo código Python. Hasta que se necesite entrenar en 2.048 TPUs hasta el modelo de 5400 mil millones de parámetros, esto no es un problema.
 
-Google DeepMind entrena a Gemini en JAX. Anthropic entrenó a Claude en JAX. Estas no son pequeñas operaciones, son las operaciones de entrenamiento de red neuronal más grandes de la Tierra. Eligieron JAX porque trata su bucle de entrenamiento como un programa compilable, no una secuencia de llamadas de Python.
+Google DeepMind utiliza JAX  entrenar Gemini, Antropic utiliza JAX  entrenar Claude. Estos no son trabajos a pequeña escala, sino el entrenamiento de la red neuronal más grande de la Tierra. Ellos eligieron JAX, porque considera el ciclo de entrenamiento como un programa de compilación, en lugar de una serie de Python 调用.
 
-JAX es NumPy con tres superpoderes: diferenciación automática, compilación JIT a XLA y vectorization automática. Escribir una función que procesa un ejemplo. JAX le da una función que procesa un lote, calcula gradientes, compila al código de máquina y se ejecuta en múltiples dispositivos. Todo sin cambiar la función original.
+JAX es tener tres supercapacidades de NumPy: automática de diferenciación automática) 面向 XLA 的即时编译(JIT) así como automática de dimensionamiento automático (Automatic Vectorization)  Usted escribe una función de procesamiento de un solo muestreo, JAX 给出一个能处理批次、计算梯度、编译为机器码并跨设备运行的函数,而原始函数完全不用改变──
 
-## El concepto
+## 概念(El concepto)
 
-### La filosofía de JAX
+### La filosofía de JAX)
 
-JAX es un marco funcional.`.backward()`En cambio:
+JAX es un marco de funciones.`.backward()`方法,取而代之 es:
 
 | PyTorch | JAX |
 |---------|-----|
-| `nn.Module` class with state | Pure function: `f(params, x) -> y` |
+| 带状态的 `nn.Module` 类 | 纯函数：`f(params, x) -> y` |
 | `loss.backward()` | `jax.grad(loss_fn)(params, x, y)` |
-| Eager execution | JIT compilation via XLA |
-| `for x in batch:` manual loop | `jax.vmap(f)` auto-vectorization |
-| `DataParallel` / `FSDP` | `jax.pmap(f)` auto-parallelism |
-| Mutable `model.parameters()` | Immutable pytree of arrays |
+| 即时执行（Eager Execution） | 通过 XLA 进行 JIT 编译 |
+| 手动 `for x in batch:` 循环 | `jax.vmap(f)` 自动向量化 |
+| `DataParallel` / `FSDP` | `jax.pmap(f)` 自动并行 |
+| 可变的 `model.parameters()` | 不可变数组树（Pytree） |
 
-Esta no es una preferencia de estilo. Es una restricción de compilador. La compilación JIT requiere funciones puras - las mismas entradas siempre producen las mismas salidas, sin efectos secundarios. Esa restricción es lo que hace posible 100 veces velocidades.
+Esto no es un tipo de preferencia, sino que se requiere una función pura: la misma entrada siempre obtiene la misma salida, sin efectos secundarios.
 
-### Jax.numpy: La superficie familiar
+### Jax.numpy: familiar de contacto
 
-JAX reimplementa la API NumPy en los aceleradores:
+JAX en el acelerador reimplemente la API NumPy:
 
 ```python
 import jax.numpy as jnp
@@ -53,13 +53,13 @@ b = jnp.array([4.0, 5.0, 6.0])
 c = jnp.dot(a, b)
 ```
 
-Los mismos nombres de funciones, las mismas reglas de transmisión, la misma semántica de corte, pero las matrículas viven en GPU/TPU, y cada operación es rastreable por el compilador.
+Igual nombre de la función, igual código de transmisión, igual número de bits de texto, pero el número se encuentra en la GPU/TPU, cada operación puede ser rastreada por el compilador.
 
-Una diferencia crítica: las matrices JAX son inmutables.`a[0] = 5`En cambio:`a = a.at[0].set(5)`Esto se siente incómodo durante una semana, y luego hace clic -- la inmutabilidad es lo que hace que las transformaciones como`grad`¿ Qué ?`jit`, y `vmap`- Es muy fácil.
+Una clave: JAX 数组不可变, no puede escribir `a[0] = 5`, y para escribir`a = a.at[0].set(5)`La primera semana puede no acostumbrarse, después se entenderá: es una inmutable.`grad`¿Qué es esto?`jit`¿Qué es esto?`vmap`Las cosas cambian.
 
-### Jax.grad: Autodiff funcional
+### Jax.grad: Función automática
 
-PyTorch une los gradientes a los tensores (`.grad`JAX une gradientes a las funciones.
+PyTorch va a estar en la cantidad de`.grad`),JAX 将梯度关联到函数──
 
 ```python
 import jax
@@ -71,20 +71,20 @@ df = jax.grad(f)
 df(3.0)
 ```
 
-`jax.grad`toma una función y devuelve una nueva función que calcula el gradiente.`.backward()`No hay gráfico de cálculo almacenado en los tensores. El gradiente es sólo otra función que se puede llamar, componer, o JIT-compilar.
+`jax.grad`Recibir una función, regresar a la nueva función de la escala de cálculo―`.backward()`,张量上也保存计算图;;梯度只是另一个可调用、可组合、可 JIT 编译的函数──
 
-Esto se compone arbitrariamente:
+Esto puede ser combinado:
 
 ```python
 d2f = jax.grad(jax.grad(f))
 d2f(3.0)
 ```
 
-Los derivados secundarios, los derivados tercero, los jacobios, los hessianos, todos ellos compuestos.`grad`PyTorch también puede hacer esto (`torch.autograd.functional.hessian`En JAX, es la base.
+Dos clases de instrucciones, tres clases de instrucciones, una matriz jacobina, otra matriz hessiana, todo puede ser combinado.`grad`También puedo hacer esto.`torch.autograd.functional.hessian`), pero pertenece a las funciones posteriores, en JAX en el medio de los principios es la base.
 
-La restricción:`grad`No hay declaraciones impresas dentro (se ejecutan durante el seguimiento, no la ejecución). No hay mutación del estado externo. No hay generación de números aleatorios sin gestión explícita de claves.
+限制是:`grad`Sólo se aplica a funciones puras. El interno no puede imprimir palabras, ya que no se ejecutan en el tiempo de seguimiento, sino en el tiempo de ejecución. No puede modificar el estado externo.
 
-### jit: Compilación a XLA
+### JIT:编译到XLA(JIT: Compilación a XLA)
 
 ```python
 @jax.jit
@@ -95,60 +95,60 @@ def train_step(params, x, y):
 fast_step = jax.jit(train_step)
 ```
 
-En la primera llamada, JAX rastrea la función, registra qué operaciones ocurren, sin ejecutarlas. Luego entrega ese rastro a XLA (Algebra Lineal Acelerada), el compilador de Google para TPU y GPUs. XLA fusiona operaciones, elimina copias redundantes de memoria y genera código de máquina optimizado.
+En la primera vez de uso, la función de seguimiento de JAX, registra las operaciones ocurridas, no las ejecuta. Luego se entrega la trayectoria a XLA, que es el código de Google para TPU y GPU.
 
-Las llamadas posteriores omiten completamente Python. El código compilado se ejecuta en el acelerador a velocidad de C ++.
+后续调用完全跳过Python,编译后的代码以C++ 速度运行在加速器上──
 
-Cuando JIT ayuda:
-- Pasos de entrenamiento (el mismo cálculo se repite miles de veces)
-- Inferencia (el mismo modelo, diferentes entradas)
-- Cualquier función llamada más de una vez con entradas de forma similar
+JIT tiene un escenario útil:
+- 訓練步骤: igual calcular重复 miles de veces
+- 推理: el mismo modelo, diferentes输入
+- Uso de la forma de entrada de forma de la forma de la forma de la forma de la forma de la forma de la función de más de una vez
 
-Cuando JIT duele:
-- Funciones con flujo de control de Python que dependen de los valores (`if x > 0`donde x es una matriz rastreada)
-- Computaciones de una sola toma (los gastos generales de compilación superan el tiempo de ejecución)
-- Desarreglo (el rastreo oculta la ejecución real)
+JIT tiene efectos negativos:
+- Python  control流 dependiente de la función de valores, por ejemplo `if x > 0`, de los cuales x es el número de seguimiento
+- Una vez se calcula: la composición de la venta supera el tiempo de ejecución
+- 调试: Seguimiento de la ejecución real
 
-La restricción de flujo de control es real.`jax.lax.cond`sustituye `if/else`- ¿ Qué ?`jax.lax.scan`sustituye `for`Estos no son opcionales, son el precio de la compilación.
+控制流限制确实存在──使用 `jax.lax.cond`替代   en el`if/else`, usar `jax.lax.scan`替代   en el`for`循环── no son opciones, sino el precio de la compilación──
 
-### vmap: Vectorization automática
+### vmap: automática vectorization)
 
-Escribir una función que procesa un ejemplo:
+Preén-editar para tratar una muestra de la función:
 
 ```python
 def predict(params, x):
     return jnp.dot(params['w'], x) + params['b']
 ```
 
-`vmap`se eleva para procesar un lote:
+`vmap`Lo mejorará a una función de procesamiento en lote:
 
 ```python
 batch_predict = jax.vmap(predict, in_axes=(None, 0))
 ```
 
-`in_axes=(None, 0)`medio: no se entre en lote `params`(compartidos), lote sobre el eje 0 de `x`No hay manual .`for`No hay remodelación, no hay hilo de dimensión de lote, JAX calcula la dimensión de lote y vectoriza todo el cálculo.
+`in_axes=(None, 0)`Muestra que no está`params`批处理(共享参数), junto con`x`∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞ ∞`for`循环, no necesita de forma reformulada, también no necesita en el código de transmisión de la cantidad de dimensiones.
 
-Esto no es azúcar sintáctica.`vmap`genera código vectorizado fusionado que se ejecuta 10-100 veces más rápido que un bucle Python.`jit`y `grad`¿Qué es esto ?
+Esto no es un lenguaje.`vmap`Codificación de la convergencia de los datos de la base de datos, en comparación con Python 循环快 10-100x,并能与 `jit`¿Qué es esto?`grad`组合:
 
 ```python
 per_example_grads = jax.vmap(jax.grad(loss_fn), in_axes=(None, 0, 0))
 ```
 
-Por ejemplo, un gradiente, una línea, es casi imposible en PyTorch sin hacks.
+样本梯度, sólo se necesita una línea. En PyTorch, no se necesita un medio de cambio.
 
-### pmap: Paralelo de datos entre dispositivos
+### pmap:跨设备数据并行(pmap: Paralelo de datos a través de dispositivos)
 
 ```python
 parallel_step = jax.pmap(train_step, axis_name='devices')
 ```
 
-`pmap`Replica la función en todos los dispositivos disponibles (GPU/TPU) y divide el lote.`jax.lax.pmean`y `jax.lax.psum`sincronizar los gradientes entre los dispositivos.
+`pmap`La función se repite a todas las GPU/TPU disponibles, y se separa en su totalidad.`jax.lax.pmean`Y `jax.lax.psum`跨设备同步梯度──
 
-Google entrena a Gemini a través de miles de chips TPU v5e usando `pmap`(y su sucesor)`shard_map`El modelo de programación: escribir la versión de un solo dispositivo, envuelto con `pmap`- Ya lo he hecho.
+Google utiliza `pmap` y sus sucesores `shard_map`, en miles de TPU v5e chip entrenamiento Gemini ∙ 编程模型是:写单设备版本,套上 `pmap`, terminado .
 
-### Pytrees: La estructura de datos universal
+### Pitre: la estructura de datos universal)
 
-JAX opera en "pytrees" - combinaciones anidadas de listas, tuples, dicts y matrices.
+JAX 操作树结构(Pytree) , es decir, la lista, el grupo, el libro y el conjunto de números.
 
 ```python
 params = {
@@ -158,17 +158,17 @@ params = {
 }
 ```
 
-Cada transformación de JAX ...`grad`¿ Qué ?`jit`¿ Qué ?`vmap`- sabe cómo cruzar los pytrees.`jax.tree.map(f, tree)`se aplica `f`Así es como los optimizadores actualizan todos los parámetros a la vez:
+Cada tipo de JAX  cambios, incluyendo `grad`¿Qué es esto?`jit`¿Qué es esto?`vmap`, todos sabemos cómo atravesar el Pitre.`jax.tree.map(f, tree)`¿ Qué ?`f`应用于每个叶子节点, optimizador por lo tanto puede una vez actualizar todos los parámetros:
 
 ```python
 params = jax.tree.map(lambda p, g: p - lr * g, params, grads)
 ```
 
-No , no .`.parameters()`No hay registro de parámetros. La estructura del árbol es el modelo.
+No hay .`.parameters()`方法, no necesita parametros registrados, la estructura del árbol en sí misma es el modelo.
 
-### Funcional vs orientado a objetos
+### 函数式与面向对象(Funcional frente a orientado a objeto)
 
-Las tiendas PyTorch indican dentro de los objetos:
+PyTorch se mantendrá en el estado de objetos:
 
 ```python
 class Model(nn.Module):
@@ -179,28 +179,28 @@ class Model(nn.Module):
         return self.linear(x)
 ```
 
-JAX utiliza funciones puras con estado explícito:
+JAX utiliza la función pura de estado de expresión:
 
 ```python
 def predict(params, x):
     return jnp.dot(x, params['w']) + params['b']
 ```
 
-Los parámetros se transmiten. Nada se almacena. Nada se muta. Esto hace que cada función sea verificable, composible y compilable. También significa que gestiones los parámetros tú mismo - o utilizas una biblioteca como Flax o Equinox.
+Los parámetros son introducidos por fuera, no almacenan ningún estado, ni modifican ningún valor. Por lo tanto, cada función es probable, puede ser compilada, puede ser compilada. Esto también significa que usted debe administrar los parámetros por sí mismo, o usar Flax, Equinox, etc.
 
-### El ecosistema JAX
+### El ecosistema JAX)
 
-JAX te da primitivos, las bibliotecas te dan ergonomía.
+JAX  proporciona componentes básicos, otros servicios facilitan el uso:
 
-| Library | Role | Style |
+| 库 | 作用 | 风格 |
 |---------|------|-------|
-| **Flax** (Google) | Neural network layers | `nn.Module` with explicit state |
-| **Equinox** (Patrick Kidger) | Neural network layers | Pytree-based, Pythonic |
-| **Optax** (DeepMind) | Optimizers + LR schedules | Composable gradient transforms |
-| **Orbax** (Google) | Checkpointing | Save/restore pytrees |
-| **CLU** (Google) | Metrics + logging | Training loop utilities |
+| **Flax**（Google） | 神经网络层 | 带显式状态的 `nn.Module` |
+| **Equinox**（Patrick Kidger） | 神经网络层 | 基于 Pytree，符合 Python 习惯 |
+| **Optax**（DeepMind） | 优化器与学习率调度 | 可组合梯度变换 |
+| **Orbax**（Google） | 检查点（Checkpointing） | 保存/恢复 Pytree |
+| **CLU**（Google） | 指标与日志 | 训练循环工具 |
 
-Optax es la biblioteca de optimización estándar. Se separa la transformación de gradiente (Adam, SGD, recorte) de la actualización de parámetros, por lo que es trivial componer:
+Optax es un estándar optimizador. Se puede cambiar de grado (Adán, SGD, corte) con los parámetros de actualización separados, hacer que la combinación sea simple:
 
 ```python
 optimizer = optax.chain(
@@ -209,25 +209,25 @@ optimizer = optax.chain(
 )
 ```
 
-### Cuándo utilizar JAX vs PyTorch
+### 何时选择 JAX 或 PyTorch ((Cuándo usar JAX vs PyTorch)
 
-| Factor | JAX | PyTorch |
+| 因素 | JAX | PyTorch |
 |--------|-----|---------|
-| TPU support | First-class (Google built both) | Community-maintained (torch_xla) |
-| GPU support | Good (CUDA via XLA) | Best-in-class (native CUDA) |
-| Debugging | Hard (tracing + compilation) | Easy (eager, line-by-line) |
-| Ecosystem | Research-focused (Flax, Equinox) | Massive (HuggingFace, torchvision, etc.) |
-| Hiring | Niche (Google/DeepMind/Anthropic) | Mainstream (everywhere) |
-| Large-scale training | Superior (XLA, pmap, mesh) | Good (FSDP, DeepSpeed) |
-| Prototyping speed | Slower (functional overhead) | Faster (mutate and go) |
-| Production inference | TensorFlow Serving, Vertex AI | TorchServe, Triton, ONNX |
-| Who uses it | DeepMind (Gemini), Anthropic (Claude) | Meta (Llama), OpenAI (GPT), Stability AI |
+| TPU 支持 | 一等支持，Google 构建了两者 | 社区维护（torch_xla） |
+| GPU 支持 | 良好（通过 XLA 使用 CUDA） | 领先（原生 CUDA） |
+| 调试 | 困难（追踪与编译） | 容易（即时、逐行） |
+| 生态 | 面向研究（Flax、Equinox） | 庞大（HuggingFace、torchvision 等） |
+| 招聘 | 小众（Google/DeepMind/Anthropic） | 主流（广泛使用） |
+| 大规模训练 | 更优（XLA、pmap、mesh） | 良好（FSDP、DeepSpeed） |
+| 原型迭代速度 | 较慢（函数式开销） | 较快（修改后直接运行） |
+| 生产推理 | TensorFlow Serving、Vertex AI | TorchServe、Triton、ONNX |
+| 使用者 | DeepMind（Gemini）、Anthropic（Claude） | Meta（Llama）、OpenAI（GPT）、Stability AI |
 
-La respuesta honesta: usar PyTorch a menos que tengas una razón específica para usar JAX. Esas razones son: acceso a TPU, necesidad de gradientes por ejemplo, capacitación multi-dispositivo a gran escala, o trabajar en Google/DeepMind/Anthropic.
+坦率地说, excepto que haya razones específicas para usar JAX, o usar PyTorch. Estas razones incluyen: puede usar TPU, necesita cada un tipo de nivel de capacitación de equipos de gran tamaño, o en Google/DeepMind/Anthropic 工作.
 
-### Números aleatorios en JAX
+### JAX 中的随机数(Números aleatorios en JAX)
 
-JAX no tiene un estado aleatorio global.
+JAX  没有全局随机状态── cada operación随机都 requerir de manifiesto falso número de generadores de llaves(PRNG Key):
 
 ```python
 key = jax.random.PRNGKey(42)
@@ -235,17 +235,17 @@ key1, key2 = jax.random.split(key)
 w = jax.random.normal(key1, shape=(784, 256))
 ```
 
-Esto es molesto al principio, pero garantiza la reproducibilidad entre dispositivos y compilaciones, una propiedad que PyTorch es`torch.manual_seed`no puede garantizar en configuraciones de múltiples GPU.
+Al principio es un problema, pero puede garantizar la capacidad de reproducción de los equipos, es PyTorch.`torch.manual_seed`En muchos escenarios de GPU no se puede asegurar.
 
 ```figure
 batchnorm-effect
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Configuración y datos
+### 步骤 1: configuración con datos (Step 1: Configuración y datos)
 
-Entrenaremos una MLP de 3 capas en el MNIST usando JAX y Optax. 784 entradas, dos capas ocultas de 256 y 128 neuronas, 10 clases de salida.
+Usamos JAX y Optax en MNIST para entrenar 3 niveles MLP: 784 个输入, dos niveles ocultos separados tienen 256、128 个神经元,10 个输出类别──
 
 ```python
 import jax
@@ -263,9 +263,9 @@ def get_mnist_data():
     return X_train, y_train, X_test, y_test
 ```
 
-### Paso 2: Iniciar los parámetros
+### 步骤 2: inicialización参数(Pase 2: Inicializa Parámetros)
 
-No hay clase, sólo una función que devuelve un pytree:
+没有类, sólo devuelve la función de Pytree:
 
 ```python
 def init_params(key):
@@ -290,9 +290,9 @@ def init_params(key):
     return params
 ```
 
-El inicio de tres claves PRNG separadas de una semilla, cada peso es una matriz inmutable en un dictado anidado.
+Manual completado El inició, de una semilla se separa de tres claves PRNG. Cada peso es un número de cambios en el ensamblaje.
 
-### Paso 3: Pasar hacia adelante
+### 步骤 3:前向传播(Pase 3: Pasado hacia adelante)
 
 ```python
 def forward(params, x):
@@ -309,9 +309,9 @@ def loss_fn(params, x, y):
     return -jnp.mean(jnp.sum(jax.nn.log_softmax(logits) * one_hot, axis=-1))
 ```
 
-Funciones puras, parámetros, predicción fuera.`self`, no se almacena estado. `loss_fn`computa la entropía cruzada desde cero -- softmax, log, media negativa.
+纯函数,传入参数,返回预测──没有 `self`, no se almacena en estado de almacenamiento.`loss_fn`Desde el cálculo de la cifra de valores:
 
-### Paso 4: Paso de formación compilado con JIT
+### 步骤 4:JIT 编译的训练步骤(Pase 4: Pase de entrenamiento compilado JIT)
 
 ```python
 @jax.jit
@@ -328,9 +328,9 @@ def accuracy(params, x, y):
     return jnp.mean(preds == y)
 ```
 
-`jax.value_and_grad`El valor de pérdida y los gradientes se devuelven en un solo paso.`@jax.jit`El decorador compila ambas funciones a XLA. Después de la primera llamada, cada paso de entrenamiento se ejecuta sin tocar Python.
+`jax.value_and_grad`Una vez regreso de pérdida y gradiente.`@jax.jit`装饰器 va a compilar dos funciones a XLA。 Después de la primera调用, cada entrenamiento paso todos sin necesidad de pasar por Python。
 
-### Paso 5: Circuito de entrenamiento
+### 步骤 5: training loop (país 5: ciclo de entrenamiento)
 
 ```python
 optimizer = optax.adam(learning_rate=1e-3)
@@ -367,15 +367,15 @@ for epoch in range(n_epochs):
           f"Train Acc: {train_acc:.4f} | Test Acc: {test_acc:.4f}")
 ```
 
-10 épocas. ~ 97 por ciento de precisión de prueba. La primera era es lenta (compilación JIT).
+10 rutas, test准确率 alrededor del 97%.
 
-No se puede ver lo que falta .`.zero_grad()`No , no .`.backward()`No , no .`.step()`La actualización completa es una llamada de función compuesta. Los gradientes se calculan, transformados por Adam, y aplicados a los parámetros - todo dentro`train_step`¿ Qué ?
+No hay nada .`.zero_grad()`¿Qué es esto?`.backward()`¿Qué es esto?`.step()`◊ toda la actualización es una vez la función de conjunto de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la función de la cuento.`train_step`En completado.
 
-## Usalo
+## 实际应用(Use It)
 
-### El linazo: el estándar de Google
+### Flax:Google 的标准选择(Flax: El estándar de Google)
 
-Flax es la biblioteca de red neural JAX más común.`nn.Module`de nuevo, pero con una gestión explícita del estado:
+El lino es el más común de JAX.`nn.Module`, pero el estado de gestión manifiesta:
 
 ```python
 import flax.linen as nn
@@ -395,11 +395,11 @@ params = model.init(jax.random.PRNGKey(0), jnp.ones((1, 784)))
 logits = model.apply(params, x_batch)
 ```
 
-La misma estructura que PyTorch, pero `params`Se separa del modelo. `model.init()`crea params. `model.apply(params, x)`El objeto modelo no tiene estado.
+结构与 PyTorch 相同, pero `params`Independiente del modelo.`model.init()`创建参数,`model.apply(params, x)`运行前向传播, el modelo objeto no tiene estado en sí mismo.
 
-### Equinoccio: la alternativa pitónica
+### Equinox: conforme a Python 习惯的替代方案 (Equinox: La alternativa pitónica)
 
-El Equinoccio (de Patrick Kidger) representa los modelos como pytrees:
+Equinox (Patrick Kidger) con Pytree muestra el modelo:
 
 ```python
 import equinox as eqx
@@ -411,11 +411,11 @@ model = eqx.nn.MLP(
 logits = model(x)
 ```
 
-El modelo en sí es un pytree.`.apply()`Los parámetros son sólo las hojas del modelo. Esto es más cerca de cómo piensa JAX.
+El modelo en sí mismo es Pitre, no necesita.`.apply()`◊ Los parámetros son los puntos de la hoja del modelo, más cerca del modo de pensar de JAX―
 
-### Optax: Optimizadores composibles
+### Optaxis:可组合优化器(Optax: Optimizadores composibles)
 
-Optax descopla la transformación de gradiente de la actualización:
+Optax 将梯度变换与更新解:
 
 ```python
 schedule = optax.warmup_cosine_decay_schedule(
@@ -429,37 +429,37 @@ optimizer = optax.chain(
 )
 ```
 
-El recorte de gradientes, el aumento de la tasa de aprendizaje, la desintegración del peso, todo compuesto como una cadena de transformaciones. Cada transformación ve los gradientes, los modifica y los pasa al siguiente. No hay clase de optimizador monolitico.
+梯度剪、学习率预热、权重衰减都组合成变换链──每变换读取梯度,修改它,再传给下一个变换──没有庞大的单体优化器类──
 
-## Envío
+## 交付成果(Envío)
 
-**Installation:**
+**安装：**
 
 ```bash
 pip install jax jaxlib optax flax
 ```
 
-Para soporte de GPU:
+GPU 支持:
 
 ```bash
 pip install jax[cuda12]
 ```
 
-Para TPU (nube de Google):
+TPU 支持(Google Cloud):
 
 ```bash
 pip install jax[tpu] -f https://storage.googleapis.com/jax-releases/libtpu_releases.html
 ```
 
-**Performance gotchas:**
+**性能注意事项：**
 
-- La primera llamada JIT es lenta (compilación).
-- Evite los bucles de Python sobre las matrices JAX dentro de JIT.`jax.lax.scan`o `jax.lax.fori_loop`¿ Qué ?
-- `jax.debug.print()`trabaja dentro del JIT.`print()`No lo hace.
-- Perfil con `jax.profiler`La compilación XLA puede ocultar cuellos de botella.
-- JAX pre-alloca el 75% de la memoria de la GPU por defecto.`XLA_PYTHON_CLIENT_PREALLOCATE=false`para desactivar.
+- 首次 JIT 调用因编译较慢,基准测试前先预热──
+-  evitar en JIT en Python  ciclo a través JAX 数组, uso `jax.lax.scan`O `jax.lax.fori_loop`¿Qué es eso?
+- `jax.debug.print()`可在 JIT内使用,普通 `print()`No me voy.
+- Uso `jax.profiler`O TensorBoard  realizar análisis de rendimiento, XLA 编译可能掩盖瓶──
+- JAX 默认预分配 75% GPU 内存, configuración `XLA_PYTHON_CLIENT_PREALLOCATE=false`¿Qué pasa?
 
-**Checkpointing:**
+**检查点保存：**
 
 ```python
 import orbax.checkpoint as ocp
@@ -468,42 +468,42 @@ checkpointer.save('/tmp/model', params)
 restored = checkpointer.restore('/tmp/model')
 ```
 
-**This lesson produces:**
-- `outputs/prompt-jax-optimizer.md`-- una instrucción para elegir la configuración correcta de JAX optimizador
-- `outputs/skill-jax-patterns.md`-- una habilidad que cubre patrones funcionales en JAX
+**本课产出：**
+- `outputs/prompt-jax-optimizer.md`: seleccion合适 JAX 优化器配置的提示词
+- `outputs/skill-jax-patterns.md`:介绍 JAX 函数式模式的技能文档
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Añadir la falla en el MLP. En JAX, la falla requiere una clave PRNG - enlazar una llave a través del pase hacia adelante y dividirlo por cada capa de falla. Comparar la precisión de la prueba con y sin.
+1. Para MLP 添加随机失活──JAX 随机失活 需要 PRNG 键,将键显然传向前传播,并为每失活层分拆──比较有无随机失活的测试准确率──
 
-2. Usar`jax.vmap`Para calcular los gradientes por ejemplo para un lote de 32 imágenes MNIST. Compute la norma de gradiente para cada ejemplo. ¿Qué ejemplos tienen los gradientes más grandes, y por qué?
+2. ¿ Qué ?`jax.vmap`Para un grupo de 32 张 MNIST 图像计算对样本梯度,再计算每个样本的梯度范数―― ¿cuál es el mayor de cada muestra, por qué?
 
-3. Reemplazar la función manual hacia adelante con una genérica `mlp_forward(params, x)`que funciona para cualquier número de capas.`jax.tree.leaves`para determinar la profundidad automáticamente.
+3. Usado para el uso general de cualquier nivel de números `mlp_forward(params, x)`替代手写前向函数, usar `jax.tree.leaves`Autónoma determinación de la profundidad.
 
-4. Marque de referencia el paso de formación con y sin `@jax.jit`¿Cuánto velocidad tiene el hardware? ¿Cuál es el costo de compilación en la primera llamada?
+4. ¿ Qué hay ?`@jax.jit`¿Cuánto acelera el equipo de trabajo? ¿Cuánto es el primer trabajo de la compilación?
 
-5. Implementar el recorte de gradientes mediante la composición `optax.chain(optax.clip_by_global_norm(1.0), optax.adam(1e-3))`Entrenar con y sin recortes.
+5. 组合                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `optax.chain(optax.clip_by_global_norm(1.0), optax.adam(1e-3))` realizar la reducción de la escala, por lo tanto, realizar un entrenamiento sin cortar  realizar la reducción de la escala durante el entrenamiento de dibujo, observar los efectos 
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| XLA | "The thing that makes JAX fast" | Accelerated Linear Algebra -- a compiler that fuses operations and generates optimized GPU/TPU kernels from a computation graph |
-| JIT | "Just-in-time compilation" | JAX traces the function on first call, compiles to XLA, then runs the compiled version on subsequent calls |
-| Pure function | "No side effects" | A function where the output depends only on inputs -- no global state, no mutation, no randomness without explicit keys |
-| vmap | "Auto-batching" | Transforms a function that processes one example into one that processes a batch, without rewriting |
-| pmap | "Auto-parallelism" | Replicates a function across multiple devices and splits the input batch |
-| Pytree | "Nested dict of arrays" | Any nested structure of lists, tuples, dicts, and arrays that JAX can traverse and transform |
-| Tracing | "Recording the computation" | JAX executes the function with abstract values to build a computation graph, without computing real results |
-| Functional autodiff | "grad of a function" | Computing derivatives by transforming functions, not by attaching gradient storage to tensors |
-| Optax | "JAX's optimizer library" | A composable library of gradient transformations -- Adam, SGD, clipping, scheduling -- that chain together |
-| Flax | "JAX's nn.Module" | Google's neural network library for JAX, adding layer abstractions while keeping state explicit |
+| 加速线性代数（XLA） | “让 JAX 变快的东西” | 融合操作、从计算图生成优化 GPU/TPU 内核的编译器 |
+| 即时编译（JIT） | “运行时编译” | JAX 首次调用时追踪函数并编译到 XLA，后续调用运行编译版本 |
+| 纯函数（Pure Function） | “没有副作用” | 输出仅取决于输入的函数，没有全局状态、修改操作，随机性需要显式键 |
+| 向量化映射（vmap） | “自动分批” | 无需重写，将单样本处理函数变换为批处理函数 |
+| 并行映射（pmap） | “自动并行” | 将函数复制到多设备并拆分输入批次 |
+| 树结构（Pytree） | “数组的嵌套字典” | JAX 可遍历与变换的任意列表、元组、字典和数组嵌套结构 |
+| 追踪（Tracing） | “记录计算” | JAX 用抽象值执行函数，构建计算图而不计算真实结果 |
+| 函数式自动微分（Functional Autodiff） | “函数的 grad” | 通过变换函数求导，而非将梯度存储附加到张量 |
+| Optax | “JAX 的优化器库” | 可串联组合的梯度变换库，包含 Adam、SGD、裁剪、调度 |
+| Flax | “JAX 的 nn.Module” | Google 的 JAX 神经网络库，增加层抽象，同时保持显式状态 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- Documentación JAX: https://jax.readthedocs.io/-- los documentos oficiales, con excelentes tutoriales en graduado, jit, y vmap
-- "JAX: transformaciones composibles de los programas Python+NumPy" (Bradbury et al., 2018) -- el documento original que explica la filosofía del diseño
-- Documentación de lino: https://flax.readthedocs.io/-- la biblioteca de red neuronal de Google para JAX
-- Patrick Kidger, "Equinox: redes neuronales en JAX a través de PyTrees llamables y transformaciones filtradas" (2021) -- la alternativa Pythonic al lino
-- DeepMind, "Optax: transformación y optimización de gradientes composibles" -- la biblioteca de optimización estándar
-- "No sabes JAX" (Colin Raffel, 2020) - una guía práctica de las gotchas y patrones de JAX, de uno de los autores de T5
+- JAX 文档:https://jax.readthedocs.io/, documentos oficiales, contiene el programa de estudios de la Universidad de
+- JAX:Python+NumPy 程序的可组合变换(JAX: transformaciones composibles de los programas Python+NumPy) (Bradbury等,2018):解释设计理念的原始论文
+- El lino 文档:https://flax.readthedocs.io/,Google JAX Neural Network Library
+- Patrick Kidger,Equinox: a través de la configuración de PyTree con过变换构建 JAX 神经网络(Equinox: redes neuronales en JAX a través de PyTrees llamables y transformaciones filtradas)(2021): conforme a Python 习惯的  替代方案
+- Profundos pensamientos,Optax:可组合梯度变换与优化Optax: transformación y optimización de gradientes compuestos): estándar 优化器库
+- 你不了解 JAX(No conoces JAX) (Colin Raffel,2020):T5 Autor de uno de los autores撰写的 JAX 陷与模式实践指南

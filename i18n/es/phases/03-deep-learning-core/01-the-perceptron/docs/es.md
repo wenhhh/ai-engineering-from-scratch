@@ -1,93 +1,92 @@
-# El Perceptron
+# 感知机(El Perceptron)
 
-> El perceptron es el átomo de las redes neuronales.
+> 感知机 (Perceptron) es la unidad básica de la red neuronal (Neural Network) ∙ 拆开来看, de la cual sólo hay un peso, una posición y una decisión.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 1 (Linear Algebra Intuition)
-**Time:** ~60 minutes
+**Languages:** Python, Julia, Rust
+**Prerequisites:** 阶段 1（线性代数直觉，Linear Algebra Intuition）
+**Time:** ~60 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Implementar un perceptron desde cero en Python, incluyendo la regla de actualización de peso y la función de activación de paso
-- Explica por qué un solo perceptron sólo puede resolver problemas linealmente separables y demuestra el caso de fallo XOR
-- Construir un perceptron de múltiples capas mediante la composición de puertas OR, NAND y AND para resolver XOR
-- Entrenar una red de dos capas con activación sigmoide y retropropagación para aprender XOR automáticamente
+- Usar Python desde el zero realizar percepción máquina, incluyendo el derecho de actualización de reglas y la función de activación de etapas
+- 解释为什么单个感知机只能解决线性可分 (Linearly Separable) problema,并演示学习异或 (Exclusive OR,XOR) fallo de la situación
+- 组合或门(OR) 、与非门(NAND) 和与门(AND), construir múltiples capas de percepción de máquina(Multi-Layer Perceptron,MLP) para resolver el problema de XOR 
+- Utiliza Sigmoid  activación de la función y la reversación de la propaganza (repropagación) entrenar red de dos niveles, hacer que su autociencia XOR
 
-## El problema
+## 问题(El problema)
 
-Conoces vectores y productos de puntos. Sabes que una matriz transforma entradas en salidas. Pero ¿cómo una máquina *aprende* qué transformación usar?
+Usted ya sabe el tamaño de vector y punto de producción, también sabe que la matriz puede cambiar de entrada a salida. Pero ¿cómo se puede utilizar el cambio?
 
-El perceptron responde a esto. Es la máquina de aprendizaje más simple posible: toma algunas entradas, multiplica por pesas, añada un sesgo y toma una decisión binaria. Luego ajusta. Eso es todo. Cada red neuronal construida es capas de esta idea apiladas juntas.
+La máquina de percepción responde a esta pregunta. Es una de las máquinas de aprendizaje más simples: recibe entrada, multiplica peso, multiplicación de peso, multiplicación de prejuicios, luego toma una decisión, se vuelve a ajustar.
 
-Comprender el perceptron significa entender lo que "aprender" realmente significa en código: ajustar números hasta que la salida coincida con la realidad.
+Comprender la máquina de percepción, también ya comprendió lo que es exactamente el código: ajustar el valor numérico hasta que la salida coincida con la situación real.
 
-## El concepto
+## 概念(El concepto)
 
-### Una neurona, una decisión
+### Una neurona, una decisión.
 
-Un perceptron toma n entradas, multiplica cada una por un peso, las suma, agrega un sesgo y pasa el resultado a través de una función de activación.
+感知机接收 $n$个输入,将每输入乘以相应权重后求和,加上偏置,再将结果传入激活函数 () 
 
 ```mermaid
 graph LR
     x1["x1"] -- "w1" --> sum["Σ(wi*xi) + b"]
     x2["x2"] -- "w2" --> sum
     x3["x3"] -- "w3" --> sum
-    bias["bias"] --> sum
+    bias["偏置（bias）"] --> sum
     sum --> step["step(z)"]
-    step --> out["output (0 or 1)"]
+    step --> out["输出（0 或 1）"]
 ```
 
-La función de paso es brutal: si la suma ponderada más el sesgo es >= 0, salida 1. De lo contrario, salida 0.
+阶跃函数(Step Function) del tratamiento es muy directo: si加权和加上偏置 $\ge 0$,就输出 1;否则输出 0──
 
+```math
+\text{step}(z) = \begin{cases} 1 & \text{if } z \ge 0 \\ 0 & \text{if } z < 0 \end{cases}
 ```
-step(z) = 1  if z >= 0
-           0  if z < 0
-```
 
-Este es un clasificador lineal. Los pesos y los sesgos definen una línea (o hiperplano en dimensiones más altas) que divide el espacio de entrada en dos regiones.
+Este es un sistema de clasificación lineal (Linear Classifier) (WEB que define una línea directa (en más alta dimensión es el superplano, el hiperplano), y se divide en dos regiones (en más alta dimensión es el superplano, el hiperplano).
 
-### El límite de la decisión
+### 决策边界 (La frontera de la decisión)
 
-Para dos entradas, el perceptron traza una línea a través del espacio 2D:
+Para dos entradas, percibir la oportunidad de dibujar una línea directa en el espacio de dos dimensiones:
 
 ```
   x2
   ┤
-  │  Class 1        /
+  │  类别 1         /
   │    (0)          /
   │                /
   │               / w1·x1 + w2·x2 + b = 0
   │              /
-  │             /     Class 2
+  │             /     类别 2
   │            /        (1)
   ┼───────────/──────────── x1
 ```
 
-Todo en un lado de la línea da 0 a las clases.
+En un lado de la línea directa todos los puntos de salida son 0, en el otro lado todos los puntos de salida son 1.
 
-### La regla de aprendizaje
+### 学习规则 (la regla del aprendizaje)
 
-La regla del aprendizaje perceptron es simple:
+Las reglas de aprendizaje de la máquina de percepción son muy simples:
 
 ```
-For each training example (x, y_true):
+对于每个训练样本 (x, y_true)：
     y_pred = predict(x)
     error = y_true - y_pred
 
-    For each weight:
+    对于每个权重：
         w_i = w_i + learning_rate * error * x_i
     bias = bias + learning_rate * error
 ```
 
-Si la predicción es correcta, el error = 0, nada cambia. Si predice 0 pero debe ser 1, los pesos aumentan. Si predice 1 pero debe ser 0, los pesos disminuyen. La tasa de aprendizaje controla el tamaño de cada ajuste.
+Si el pronóstico es correcto,$\text{error} = 0$, no hace ninguna modificación. Si la predicción es 0 ̊, el peso aumenta; si la predicción es 1 ̊, el peso disminuye.
 
-### El problema de la XOR
+### XOR 问题(El problema de la XOR)
 
-Mira estas puertas lógicas:
+La percepción de que hay límites aquí.
 
 ```
-AND gate:           OR gate:            XOR gate:
+与门（AND）：        或门（OR）：        异或门（XOR）：
 x1  x2  out         x1  x2  out         x1  x2  out
 0   0   0           0   0   0           0   0   0
 0   1   0           0   1   1           0   1   1
@@ -95,30 +94,30 @@ x1  x2  out         x1  x2  out         x1  x2  out
 1   1   1           1   1   1           1   1   0
 ```
 
-Y y OR son linealmente separables: se puede dibujar una sola línea para separar los 0s de los 1s. XOR no lo es. Ninguna sola línea puede separar [0,1] y [1,0] de [0,0] y [1,1].
+Y 和 OR es linearmente cóz: dibujar una línea recta en forma de salida a 0 puntos y una salida a 1 puntos de salida.
 
 ```
-AND (separable):        XOR (not separable):
+AND（线性可分）：       XOR（线性不可分）：
 
   x2                      x2
   1 ┤  0     1            1 ┤  1     0
     │     /                 │
   0 ┤  0 / 0              0 ┤  0     1
     ┼──/──────── x1         ┼──────────── x1
-       line works!          no single line works!
+       一条直线就够！       任何单条直线都不行！
 ```
 
-Esto es un límite fundamental. Un perceptron único sólo puede resolver problemas linealmente separables. Minsky y Papert lo demostraron en 1969 y casi mató la investigación de redes neuronales durante una década.
+Esto es una limitación fundamental: una sola máquina sensorial sólo puede resolver problemas de conectividad. Minsky y Papert lo demostraron en 1969, y en la década siguiente, la investigación de redes neuronales casi se quedó estancada.
 
-La solución: apilar los perceptrones en capas. Un perceptrón de varias capas puede resolver XOR combinando dos decisiones lineales en una no lineal.
+ solución es la de la máquina sensorial se acumula en múltiples niveles                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               
 
 ```figure
 perceptron-boundary
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: La clase de Perceptron
+### 步骤 1: Perceptron 类(Pase 1: La clase Perceptron)
 
 ```python
 class Perceptron:
@@ -149,7 +148,7 @@ class Perceptron:
         print(f"Did not converge after {epochs} epochs")
 ```
 
-### Paso 2: Entrenamiento en puertas lógicas
+### 步骤 2: entrenamiento en puertas lógicas
 
 ```python
 and_data = [
@@ -190,7 +189,7 @@ for inputs, _ in not_data:
     print(f"  {inputs} -> {p_not.predict(inputs)}")
 ```
 
-### Paso 3: Observa el fracaso de XOR
+### 步骤 3: observar XOR 学习失败(Pase 3: Ver XOR fallar)
 
 ```python
 xor_data = [
@@ -209,21 +208,21 @@ for inputs, expected in xor_data:
     print(f"  {inputs} -> {result} (expected {expected}) {status}")
 ```
 
-Esto es la prueba de que un solo perceptrón no puede aprender XOR.
+Esto muestra directamente que una sola máquina de percepción no puede aprender XOR.
 
-### Paso 4: Resolver XOR con dos capas
+### 步骤 4: con dos capas de red resolver XOR(Pase 4: Resolver XOR con dos capas)
 
-El truco: XOR = (x1 O x2) Y NO (x1 Y x2). Combine tres perceptrones:
+关键在:$\text{XOR} = (x_1 \text{ OR } x_2) \text{ AND NOT } (x_1 \text{ AND } x_2)$◊把三个感知机组组合起来:
 
 ```mermaid
 graph LR
-    x1["x1"] --> OR["OR neuron"]
-    x1 --> NAND["NAND neuron"]
+    x1["x1"] --> OR["或门（OR）神经元"]
+    x1 --> NAND["与非门（NAND）神经元"]
     x2["x2"] --> OR
     x2 --> NAND
-    OR --> AND["AND neuron"]
+    OR --> AND["与门（AND）神经元"]
     NAND --> AND
-    AND --> out["output"]
+    AND --> out["输出"]
 ```
 
 ```python
@@ -252,11 +251,11 @@ for inputs, expected in xor_data:
     print(f"  {inputs} -> {result} (expected {expected})")
 ```
 
-La acumulación de perceptrones en capas crea límites de decisión que ningún perceptrón puede producir.
+Los resultados de las cuatro situaciones son correctos. La máquina sensorial se acumula en múltiples capas, con el fin de construir una sola máquina sensorial que no pueda producir límites de decisión.
 
-### Paso 5: Entrenar una red de dos capas
+### 步骤 5: entrenar red de dos capas
 
-Paso 4 cableado a mano los pesos. Eso funciona para XOR, pero no para problemas reales donde no se sabe los pesos correctos de antemano. La solución: reemplazar la función de paso con sigmoid y aprender los pesos automáticamente a través de la retropropagación.
+步骤 4 El peso en el paso 4 es de forma manual. Esto es efectivo para XOR, pero en el caso real, no se puede saber de antemano el peso correcto, por lo que no se puede mover.
 
 ```python
 class TwoLayerNetwork:
@@ -320,13 +319,13 @@ for inputs, expected in xor_data:
     print(f"  {inputs} -> {result:.4f} (rounded: {predicted}, expected {expected})")
 ```
 
-Dos diferencias clave del paso 4. Primero, sigmoide reemplaza la función de paso - es suave, por lo que los gradientes existen. segundo, el `train`El método propaga el error hacia atrás desde la salida a la capa oculta, ajustando cada peso en proporción a su contribución al error.
+Esto se compara con el paso 4 Hay dos diferencias clave. Primero, el sigmoide sustituye la función de la etapa: es plana, por lo que existe un gradiente.`train`方法将错误从输出层反向传到隐藏层 (Layer oculto), según cada peso contribuye al error en proporción a ajustar el peso.
 
-Este es el puente a la lección 03.`d_output`y `hidden_deltas`Es la regla de cadena aplicada al gráfico de red.
+Esto es para la tercera clase.`d_output`Y `hidden_deltas`El principio de matemáticas detrás de esto es la ley de cadenas (la regla de cadenas) aplicada a la red de cálculo.
 
-## Usalo
+## 实际应用(Use It)
 
-Todo lo que acabas de construir desde cero existe en una importación:
+刚才从零实现的功能, mediante una sola entrada se puede obtener:
 
 ```python
 from sklearn.linear_model import Perceptron as SkPerceptron
@@ -340,43 +339,43 @@ clf.fit(X, y)
 print([clf.predict([x])[0] for x in X])
 ```
 
-Cinco líneas.`Perceptron`La versión sklearn añade controles de convergencia, funciones de pérdida múltiple y soporte de entrada escaso, pero el bucle central es idéntico: suma ponderada, función de paso, actualización de peso en error.
+Sólo necesito cinco líneas.`Perceptron`类做的是同事──sklearn 版本也提供收检查、多种损失函数(Loss Function) y稀疏输入支持, pero el ciclo central es el mismo:
 
-La brecha real se muestra a escala.
+La verdadera diferencia se observa en la escala actual. La red de medio ambiente de producción tendrá los siguientes cambios:
 
-- La función de paso se convierte en sigmoide, ReLU, u otras activaciones suaves
-- Los pesos se aprenden automáticamente mediante la propagación hacia atrás (lección 03)
-- Las capas se profundizan: 3, 10, 100+ capas
-- El mismo principio es válido: cada capa crea nuevas características de las salidas de la capa anterior
+- 阶跃 función se sustituye por Sigmoid、修正线性单元(Rectified Linear Unit, ReLU) o otra función de activación plana
+- 通过反向传播自动学习权重 (por el contrario, se puede aprender por sí mismo)
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+- Base Principle: Crea nuevas características en cada uno de los niveles de salida de la capa superior
 
-Un solo perceptrón sólo puede dibujar líneas rectas.
+单个感知机只能画直线――把它们堆叠起来,就能画出任意形――
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce:
-- `outputs/skill-perceptron.md`- una habilidad que cubra cuando se necesitan arquitecturas de una sola capa frente a arquitecturas de varias capas
+本课产 出:
+- `outputs/skill-perceptron.md`Explicación de cuándo utilizar un documento de habilidades de una estructura de una sola o varias capas
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Entrenar un perceptron en una puerta NAND (la puerta universal - cualquier circuito lógico se puede construir a partir de NAND).
-2. Modifique la clase Perceptron para rastrear el límite de decisión (w1*x1 + w2*x2 + b = 0) en cada época. Imprime cómo se desplaza la línea durante el entrenamiento en la puerta AND.
-3. Construir un perceptron de 3 entradas que salga 1 sólo cuando al menos 2 de las 3 entradas son 1 (una función de voto mayoritario). ¿Es esto linealmente separable? ¿Por qué?
+1.  Entrenamiento de una máquina sensorial para lograr con no-cámara  NAND, es una puerta lógica general, cualquier circuito lógico puede ser construido por NAND )  Verificar si su peso y su desviación constituyen un límite de decisión válido
+2. 修改 Perceptron 类,记录每个训练轮次(Epoca) de la decisión límite($w_1 x_1 + w_2 x_2 + b = 0$(■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+3. Construir una máquina sensorial con tres entradas, sólo que cuando al menos dos de ellas entran para 1 hora, salgan 1 (((por mayoría de la función de voto) ;; ¿Es este problema lineal? ¿Por qué?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Perceptron | "A fake neuron" | A linear classifier: dot product of inputs and weights, plus bias, through a step function |
-| Weight | "How important an input is" | A multiplier that scales each input's contribution to the decision |
-| Bias | "The threshold" | A constant that shifts the decision boundary, letting the perceptron fire even with zero inputs |
-| Activation function | "The thing that squishes values" | A function applied after the weighted sum - step function for perceptrons, sigmoid/ReLU for modern networks |
-| Linearly separable | "You can draw a line between them" | A dataset where a single hyperplane can perfectly separate the classes |
-| XOR problem | "The thing perceptrons can't do" | Proof that single-layer networks cannot learn non-linearly-separable functions |
-| Decision boundary | "Where the classifier switches" | The hyperplane w*x + b = 0 that divides input space into two classes |
-| Multi-layer perceptron | "A real neural network" | Perceptrons stacked in layers, where each layer's output feeds the next layer's input |
+| 感知机（Perceptron） | “一个仿真神经元” | 线性分类器：计算输入与权重的点积，加上偏置，再通过阶跃函数 |
+| 权重（Weight） | “输入有多重要” | 缩放每个输入对决策贡献的乘数 |
+| 偏置（Bias） | “阈值” | 移动决策边界的常数，使感知机即使在输入全为零时也能激活 |
+| 激活函数（Activation Function） | “把数值压缩一下的东西” | 应用于加权和之后的函数：感知机使用阶跃函数，现代网络使用 Sigmoid/ReLU |
+| 线性可分（Linearly Separable） | “可以画一条线把它们分开” | 一个超平面就能将各类别完全分开的数据集性质 |
+| XOR 问题（XOR Problem） | “感知机做不到的事” | 证明单层网络无法学会线性不可分的函数 |
+| 决策边界（Decision Boundary） | “分类器改变判断的位置” | 将输入空间划分为两个类别的超平面 $w \cdot x + b = 0$ |
+| 多层感知机（Multi-Layer Perceptron，MLP） | “真正的神经网络” | 分层堆叠的感知机，每一层的输出作为下一层的输入 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- Frank Rosenblatt, "El Perceptron: un modelo probabilístico para el almacenamiento y organización de la información en el cerebro" (1958) -- el artículo original que comenzó todo
-- Minsky & Papert, "Perceptrons" (1969) -- el libro que demostró que XOR era insoluble por redes de una sola capa y mató la investigación de perceptron durante una década
-- Michael Nielsen, "Redes neuronales y aprendizaje profundo", Capítulo 1 (http://neuralnetworksanddeeplearning.com/) -- en línea gratuita, mejor explicación visual de cómo los perceptrones se componen en redes
+- Frank Rosenblatt,感知机:大脑信息储存与组织的概率模型 (El Perceptron: Un modelo probabilístico para el almacenamiento y organización de la información en el cerebro)(1958):开创这一研究方向的原始论文
+- Minsky y Papert,感知机 (Perceptrons)(1969): prueba de que la red de nivel único no puede resolver el problema de XOR, hace que el estudio de la percepción se detenga durante casi una década
+- Michael Nielsen,神经网络与深度学习 (Red Neural y Aprendizaje Profundo) 第 1 章 (http://neuralnetworksanddeeplearning.com/): lectura en línea gratis, en forma visual de gran calidad para explicar cómo se compone la red
