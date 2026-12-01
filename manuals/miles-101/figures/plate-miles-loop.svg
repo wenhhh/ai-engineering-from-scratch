@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 716" role="img" aria-labelledby="plate-miles-loop-title plate-miles-loop-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="plate-miles-loop-title">One GRPO step on one GB10</title>
-  <desc id="plate-miles-loop-desc">One DGX Spark GB10 package drawn in iso: a Grace CPU die with 20 Arm cores and a Blackwell GPU die, both joined to one 128 GB slab of unified LPDDR5X memory at the center. An NVLink-C2C link joins the two dies. On the Grace die run the Ray head, the TrainerController and RolloutExecutor Ray actors, and the math reward. On the Blackwell die the FSDP trainer is active and the SGLang engine waits. Inside the shared slab the trainer state is the active footprint and the engine state is parked. The trainer onloads its state from the slab in 0.87 s, and the weight update from the trainer to the parked engine state takes 0.64 s. Below, one median step of 152.6 s to scale: rollout 47.5 s, log probabilities 23.4 s, GRPO update 77.0 s, weight update 0.64 s, and 4.2 s that the phase medians do not cover. Medians of 48 steps of a run made before we added the heat guard.</desc>
+  <title id="plate-miles-loop-title">单张 GB10 上的单步 GRPO 架构与时序</title>
+  <desc id="plate-miles-loop-desc">以等轴测视图展示单颗 DGX Spark GB10 封装：包含 20 个 Arm 核心的 Grace CPU 裸片与 Blackwell GPU 裸片，通过 NVLink-C2C 互联，并共同连接中央 128 GB 统一 LPDDR5X 内存池。Grace 侧运行 Ray head、TrainerController 与 RolloutExecutor Actor 及数学奖励计算；Blackwell 侧此时由 FSDP 训练器处于活跃状态，SGLang 引擎等待新权重。共享内存中训练器状态为当前活跃占用，引擎状态处于驻留状态；训练器从内存池加载状态耗时 0.87 s，向驻留引擎同步权重耗时 0.64 s。下方按比例给出 152.6 s 中位数单步拆分：Rollout 47.5 s、对数概率 23.4 s、GRPO 更新 77.0 s、权重更新 0.64 s，以及阶段中位数未覆盖的 4.2 s。</desc>
   <defs><marker id="plate-miles-loop-head-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-amber-ink, #85590c)"/></marker></defs>
-  <text x="20" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">ONE NVIDIA DGX SPARK · GB10 SUPERCHIP</text>
+  <text x="20" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">单颗 NVIDIA DGX SPARK · GB10 超级芯片</text>
   <text x="620" y="18" font-size="11" text-anchor="end" fill="var(--m-ink-soft, #4a4a4a)">Qwen3-0.6B</text>
   <polygon points="22.87,278 300,118 305.61,119.56 600.06,289.56 322.93,449.56 317.32,448" fill="var(--m-accent, #3553ff)" fill-opacity="0.12"/>
   <polygon points="300,110 594.45,280 594.45,288 317.32,448 22.87,278 22.87,270" fill="var(--m-panel, #f3f1e8)"/>
@@ -137,7 +137,7 @@
   <polygon points="226.39,237 241.98,246 241.98,256 226.39,265 210.8,256 210.8,246" fill="none" stroke="var(--m-green-ink, #336b40)" stroke-width="1.5" stroke-linejoin="round"/>
   <polygon points="213.4,255.5 223.79,261.5 223.79,255.5 213.4,249.5" fill="var(--m-green-ink, #336b40)" fill-opacity="0.7"/>
   <polygon points="226.39,242 233.32,246 226.39,250 219.46,246" fill="var(--m-green-ink, #336b40)" fill-opacity="0.55"/>
-  <text x="79.49" y="148" font-size="11.5" text-anchor="end" font-weight="700">Ray head</text>
+  <text x="79.49" y="148" font-size="11.5" text-anchor="end" font-weight="700">Ray 主节点</text>
   <polyline points="83.49,150 83.49,246" fill="none" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="0.8" stroke-dasharray="2 3"/>
   <circle cx="83.49" cy="246" r="2" fill="var(--m-ink-mute, #6f6f6a)"/>
   <text x="127.13" y="122" font-size="11.5" text-anchor="end" font-weight="700" fill="var(--m-amber-ink, #85590c)">TrainerController</text>
@@ -146,7 +146,7 @@
   <text x="174.76" y="96" font-size="11.5" text-anchor="end" font-weight="700" fill="var(--m-violet-ink, #5b4fa3)">RolloutExecutor</text>
   <polyline points="178.76,98 178.76,246" fill="none" stroke="var(--m-violet-ink, #5b4fa3)" stroke-width="0.8" stroke-dasharray="2 3"/>
   <circle cx="178.76" cy="246" r="2" fill="var(--m-violet-ink, #5b4fa3)"/>
-  <text x="222.39" y="70" font-size="11.5" text-anchor="end" font-weight="700" fill="var(--m-green-ink, #336b40)">math reward</text>
+  <text x="222.39" y="70" font-size="11.5" text-anchor="end" font-weight="700" fill="var(--m-green-ink, #336b40)">数学奖励</text>
   <polyline points="226.39,72 226.39,246" fill="none" stroke="var(--m-green-ink, #336b40)" stroke-width="0.8" stroke-dasharray="2 3"/>
   <circle cx="226.39" cy="246" r="2" fill="var(--m-green-ink, #336b40)"/>
   <polygon points="429.9,207 464.54,227 464.54,253 429.9,273 395.26,253 395.26,227" fill="var(--m-panel, #f3f1e8)"/>
@@ -199,46 +199,46 @@
   <text x="319.92" y="193.5" font-size="12" text-anchor="middle" font-weight="700" fill="var(--m-teal-ink, #18696a)">NVLink-C2C</text>
   <polyline points="319.92,199.5 319.92,227.5" fill="none" stroke="var(--m-teal-ink, #18696a)" stroke-width="0.8" stroke-dasharray="2 3"/>
   <circle cx="319.92" cy="227.5" r="2" fill="var(--m-teal-ink, #18696a)"/>
-  <text x="620" y="50" font-size="12" text-anchor="end" font-weight="700" fill="var(--m-blue-ink, #2f5d9a)">FSDP trainer</text>
-  <text x="620" y="64" font-size="11" text-anchor="end" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">FSDPTrainRayActor, active</text>
+  <text x="620" y="50" font-size="12" text-anchor="end" font-weight="700" fill="var(--m-blue-ink, #2f5d9a)">FSDP 训练器</text>
+  <text x="620" y="64" font-size="11" text-anchor="end" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">FSDPTrainRayActor（活跃）</text>
   <polyline points="470,60 429.9,227" fill="none" stroke="var(--m-blue-ink, #2f5d9a)" stroke-width="0.8" stroke-dasharray="2 3"/>
   <circle cx="429.9" cy="227" r="2" fill="var(--m-blue-ink, #2f5d9a)"/>
   <text x="620" y="90" font-size="12" text-anchor="end" font-weight="700">Blackwell GPU</text>
-  <text x="620" y="104" font-size="11" text-anchor="end" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">one die, shares the pool</text>
+  <text x="620" y="104" font-size="11" text-anchor="end" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">单裸片，共享统一内存池</text>
   <polyline points="470,100 457.62,203" fill="none" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="0.8" stroke-dasharray="2 3"/>
   <circle cx="457.62" cy="203" r="2" fill="var(--m-ink-mute, #6f6f6a)"/>
-  <text x="620" y="130" font-size="12" text-anchor="end" font-weight="700" fill="var(--m-violet-ink, #5b4fa3)">SGLang engine</text>
-  <text x="620" y="144" font-size="11" text-anchor="end" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">waits for new weights</text>
+  <text x="620" y="130" font-size="12" text-anchor="end" font-weight="700" fill="var(--m-violet-ink, #5b4fa3)">SGLang 引擎</text>
+  <text x="620" y="144" font-size="11" text-anchor="end" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">等待新权重同步</text>
   <polyline points="470,140 480.13,274" fill="none" stroke="var(--m-violet-ink, #5b4fa3)" stroke-width="0.8" stroke-dasharray="2 3"/>
   <circle cx="480.13" cy="274" r="2" fill="var(--m-violet-ink, #5b4fa3)"/>
   <text x="20" y="380" font-size="12" font-weight="700">Grace CPU</text>
-  <text x="20" y="394" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">20 Arm cores</text>
+  <text x="20" y="394" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">20 核 Arm</text>
   <polyline points="60,368 95.62,292" fill="none" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="0.8" stroke-dasharray="2 3"/>
   <circle cx="95.62" cy="292" r="2" fill="var(--m-ink-mute, #6f6f6a)"/>
-  <text x="20" y="432" font-size="12" font-weight="700" fill="var(--m-blue-ink, #2f5d9a)">trainer state</text>
-  <text x="20" y="446" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">active footprint</text>
+  <text x="20" y="432" font-size="12" font-weight="700" fill="var(--m-blue-ink, #2f5d9a)">训练器状态</text>
+  <text x="20" y="446" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">当前活跃占用</text>
   <polyline points="128,428 171.83,309" fill="none" stroke="var(--m-blue-ink, #2f5d9a)" stroke-width="0.8" stroke-dasharray="2 3"/>
   <circle cx="171.83" cy="309" r="2" fill="var(--m-blue-ink, #2f5d9a)"/>
-  <text x="620" y="400" font-size="12" text-anchor="end" font-weight="700" fill="var(--m-violet-ink, #5b4fa3)">engine state</text>
-  <text x="620" y="414" font-size="11" text-anchor="end" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">parked in the pool</text>
+  <text x="620" y="400" font-size="12" text-anchor="end" font-weight="700" fill="var(--m-violet-ink, #5b4fa3)">引擎状态</text>
+  <text x="620" y="414" font-size="11" text-anchor="end" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">驻留于内存池</text>
   <polyline points="520,404 377.94,360" fill="none" stroke="var(--m-violet-ink, #5b4fa3)" stroke-width="0.8" stroke-dasharray="2 3"/>
   <circle cx="377.94" cy="360" r="2" fill="var(--m-violet-ink, #5b4fa3)"/>
-  <text x="300" y="506" font-size="12" text-anchor="middle" font-weight="700">LPDDR5X · 128 GB unified, one pool for both dies</text>
+  <text x="300" y="506" font-size="12" text-anchor="middle" font-weight="700">LPDDR5X · 128 GB 统一内存，两颗裸片共享同一内存池</text>
   <polyline points="300,494 232.45,377" fill="none" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="0.8" stroke-dasharray="2 3"/>
   <circle cx="232.45" cy="377" r="2" fill="var(--m-ink-mute, #6f6f6a)"/>
   <g data-beat="2"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.571;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="1.05s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.571;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="1.05s" begin="indefinite" fill="freeze"/>
   <path d="M327.7128128 282 L417.77945439999996 262" fill="none" stroke="var(--m-amber-ink, #85590c)" stroke-width="1.2" stroke-dasharray="5 4" stroke-linejoin="round" marker-end="url(#plate-miles-loop-head-amber)"/>
   <circle class="m-packet" r="3.5" fill="var(--m-amber-ink, #85590c)" opacity="0"><animateMotion path="M327.7128128 282 L417.77945439999996 262" keyPoints="0;0;1;1" keyTimes="0;0.429;0.821;1" calcMode="linear" dur="1.4s" begin="indefinite" fill="freeze"/><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.429;0.486;0.821;1" dur="1.4s" begin="indefinite" fill="freeze"/></circle>
   <rect class="m-knock" x="271.95" y="253.42" width="91.8" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="360.75" y="264" font-size="11" text-anchor="end" fill="var(--m-amber-ink, #85590c)">onload 0.87 s</text>
+  <text x="360.75" y="264" font-size="11" text-anchor="end" fill="var(--m-amber-ink, #85590c)">加载 0.87 s</text>
   </g>
   <g data-beat="4"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.8;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="2.25s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.8;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="2.25s" begin="indefinite" fill="freeze"/>
   <path d="M433.36791159999996 263 L377.94228599999997 324" fill="none" stroke="var(--m-amber-ink, #85590c)" stroke-width="1.2" stroke-dasharray="5 4" stroke-linejoin="round" marker-end="url(#plate-miles-loop-head-amber)"/>
   <circle class="m-packet" r="3.5" fill="var(--m-amber-ink, #85590c)" opacity="0"><animateMotion path="M433.36791159999996 263 L377.94228599999997 324" keyPoints="0;0;1;1" keyTimes="0;0.692;0.904;1" calcMode="linear" dur="2.6s" begin="indefinite" fill="freeze"/><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.692;0.723;0.904;1" dur="2.6s" begin="indefinite" fill="freeze"/></circle>
   <rect class="m-knock" x="262.66" y="292.92" width="138" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="397.66" y="303.5" font-size="11" text-anchor="end" fill="var(--m-amber-ink, #85590c)">weight update 0.64 s</text>
+  <text x="397.66" y="303.5" font-size="11" text-anchor="end" fill="var(--m-amber-ink, #85590c)">权重更新 0.64 s</text>
   </g>
-  <text x="20" y="534" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">ONE STEP TO SCALE · 152.6 S, MEDIAN OF 48</text>
+  <text x="20" y="534" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">单步比例时序 · 总计 152.6 s（48 步中位数）</text>
   <g data-beat="1"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="0.45s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="0.45s" begin="indefinite" fill="freeze"/>
   <polygon points="20,590 205.69,590 205.69,580 205.69,572 20,572 20,580" fill="var(--m-panel, #f3f1e8)"/>
   <polygon points="20,590 205.69,590 205.69,580 20,580" fill="var(--m-violet-fill, #ebe8f5)"/>
@@ -291,16 +291,16 @@
   </g>
   <circle cx="29" cy="620" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-violet-ink, #5b4fa3)" stroke-width="1"/>
   <text x="29" y="624" font-size="11" text-anchor="middle" fill="var(--m-violet-ink, #5b4fa3)">1</text>
-  <text x="46" y="624" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">rollout, SGLang engine</text>
+  <text x="46" y="624" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">Rollout 采样，SGLang 引擎</text>
   <circle cx="339" cy="620" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-blue-ink, #2f5d9a)" stroke-width="1"/>
   <text x="339" y="624" font-size="11" text-anchor="middle" fill="var(--m-blue-ink, #2f5d9a)">2</text>
-  <text x="356" y="624" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">log probabilities, trainer</text>
+  <text x="356" y="624" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">对数概率，训练器</text>
   <circle cx="29" cy="642" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-blue-ink, #2f5d9a)" stroke-width="1"/>
   <text x="29" y="646" font-size="11" text-anchor="middle" fill="var(--m-blue-ink, #2f5d9a)">3</text>
-  <text x="46" y="646" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">GRPO update, Adam</text>
+  <text x="46" y="646" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">GRPO 更新，Adam</text>
   <circle cx="339" cy="642" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-amber-ink, #85590c)" stroke-width="1"/>
   <text x="339" y="646" font-size="11" text-anchor="middle" fill="var(--m-amber-ink, #85590c)">4</text>
-  <text x="356" y="646" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">weight update to the engine</text>
-  <text x="20" y="676" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">dashed end: median step minus the phase medians, 4.2 s. Trainer offload 0.76 s.</text>
-  <text x="20" y="700" font-size="11" class="m-serif" fill="var(--m-ink-mute, #6f6f6a)">Medians from the run made before the heat guard.</text>
+  <text x="356" y="646" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">向引擎同步权重更新</text>
+  <text x="20" y="676" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">虚线末端：整步中位数减去各阶段中位数之差（4.2 s）；训练器卸载 0.76 s。</text>
+  <text x="20" y="700" font-size="11" class="m-serif" fill="var(--m-ink-mute, #6f6f6a)">中位数取自添加热保护前的一次运行。</text>
 </svg>

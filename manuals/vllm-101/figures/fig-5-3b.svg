@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 330" role="img" aria-labelledby="fig-5-3b-title fig-5-3b-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-5-3b-title">On the GB10 the worst token gap of vLLM doubled from 32 users</title>
-  <desc id="fig-5-3b-desc">The 99th percentile inter-token latency against users at the same time on a DGX Spark with Qwen3-30B-A3B, three seeds per point. The engines match up to 8 users. At 32 users vLLM shows 478 ms and SGLang 220 ms, and at 64 users 528 ms and 271 ms.</desc>
+  <title id="fig-5-3b-title">在 GB10 上，32 并发起 vLLM 的长尾 token 间隔翻倍</title>
+  <desc id="fig-5-3b-desc">在 DGX Spark 上运行 Qwen3-30B-A3B（每点三个随机种子）时 P99 词间延迟（ITL）随并发数的变化。8 并发以内两款引擎表现相近；到 32 并发时 vLLM 升至 478 ms 而 SGLang 为 220 ms，64 并发时分别为 528 ms 与 271 ms。</desc>
   <line x1="66" y1="270" x2="606" y2="270" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-opacity="0.25"/>
   <text x="60" y="274" font-size="11" text-anchor="end" fill="var(--m-ink-soft, #4a4a4a)">0</text>
   <line x1="66" y1="200" x2="606" y2="200" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-opacity="0.25"/>
@@ -25,8 +25,8 @@
   <text x="516" y="287" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">32</text>
   <line x1="606" y1="270" x2="606" y2="274" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
   <text x="606" y="287" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">64</text>
-  <text x="336" y="304" font-size="11.5" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">users at the same time</text>
-  <text x="66" y="48" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">P99 inter-token latency, ms</text>
+  <text x="336" y="304" font-size="11.5" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">并发用户数</text>
+  <text x="66" y="48" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">P99 词间延迟（ms）</text>
   <path d="M66.0 255.2 L156.0 250.8 L246.0 243.1 L336.0 229.2 L426.0 187.9 L516.0 102.3 L606.0 84.7 L606.0 91.6 L516.0 104.9 L426.0 207.2 L336.0 229.7 L246.0 243.6 L156.0 253.5 L66.0 258.0 Z" fill="var(--m-blue-ink, #2f5d9a)" fill-opacity="0.14" stroke="none"/>
   <path d="M66.0 257.9 L156.0 252.9 L246.0 243.4 L336.0 229.7 L426.0 190.2 L516.0 102.7 L606.0 85.1" fill="none" stroke="var(--m-blue-ink, #2f5d9a)" stroke-width="1.8" stroke-linejoin="round"/>
   <circle cx="66" cy="257.88" r="2.8" fill="var(--m-blue-ink, #2f5d9a)"/>
