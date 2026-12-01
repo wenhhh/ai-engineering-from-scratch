@@ -1,6 +1,6 @@
 ---
 id: kv-scales-silently-at-one
-title: The FP8 KV scales that never loaded
+title: 未能加载的 FP8 KV 缩放因子
 card: gpu-memory-quantization
 kind: debug
 level: 3
@@ -16,64 +16,64 @@ related: []
 updated: 2026-11-03
 ---
 
-You enabled an FP8 KV cache on a checkpoint that ships calibrated scales, and accuracy on your eval dropped. The startup log contains a line about the scaling factor. What happened, how do you confirm it, and what are your options?
+你为一个自带校准缩放因子的检查点启用了 FP8 KV 缓存，但评测集上的准确率却下降了。启动日志中出现了一行关于缩放因子的提示。请解释发生了什么、如何确认问题，以及有哪些应对选择。
 
 ## Short answer
 
-The server is running the cache with a scale of 1.0, because the loader did not use the scales in the checkpoint: vLLM prints `Using KV cache scaling factor 1.0` when that is the case. SGLang prints `Using FP8 KV cache but no scaling factors provided` whenever no `--quantization-param-path` is passed, so its warning alone does not show which scales the server uses. Confirm the vLLM case by searching the weight index of the checkpoint for tensors that end in `k_scale` or `v_scale`; if they exist and vLLM still prints the warning, the loader dropped them, which at 0.31.0 happens for one whole model family and for one draft loader in open issues. The options are another checkpoint or version whose scales load, a scale file passed through the quantization parameter path on SGLang, or a BF16 cache until they do, with an accuracy run on your own task after each change.
+服务端正在以 1.0 的缩放因子运行 KV 缓存，因为加载器没有读取检查点中的缩放因子：此时 vLLM 会打印 `Using KV cache scaling factor 1.0`。而只要未传入 `--quantization-param-path`，SGLang 就会打印 `Using FP8 KV cache but no scaling factors provided`，因此仅凭 SGLang 这条警告无法判断服务端实际使用的缩放因子。对于 vLLM，可以通过检索检查点权重索引中以 `k_scale` 或 `v_scale` 结尾的张量来确认：若存在这些张量但 vLLM 仍打印警告，说明加载器将其丢弃了，在 0.31.0 版本中这会影响整整一个模型家族和一个草稿模型加载器（均有未关闭的 Issue）。可选方案包括更换缩放因子能正常加载的检查点或引擎版本、在 SGLang 上通过量化参数路径传入缩放文件，或者暂时改回 BF16 缓存并在每次改动后针对自身任务运行准确率测试。
 
 ## Full answer
 
-### What a scale does
+### 缩放因子的作用
 
-FP8 needs a scale for each tensor to map the range of the keys and values into the format. Without one, every scale is 1.0. The vLLM team treats that as the worst case for accuracy. In their tests of uncalibrated caches most models stayed close to BF16, and one model family on a latent-attention backend did not work well without calibrated scales. A fix in SGLang for dropped scales on compressed-tensors checkpoints measured GSM8K at 0.960 with the scales dropped and 0.965 with them loaded, on a checkpoint whose scales were close to 1.0; a checkpoint with scales far from 1.0 loses more.
+FP8 需要为每个张量配备缩放因子，以将键和值的数值范围映射到该数据格式的表示区间内。没有缩放因子时，所有缩放值默认为 1.0。vLLM 团队将这种情况视为精度的最坏情形。在他们对未校准缓存的测试中，大多数模型表现仍接近 BF16，但某一个采用潜在注意力后端的模型家族在缺乏校准缩放因子时表现不佳。SGLang 修复了 compressed-tensors 检查点丢弃缩放因子的问题，实测在缩放因子接近 1.0 的检查点上，丢弃时 GSM8K 得分为 0.960，加载后为 0.965；而对于缩放因子远离 1.0 的检查点，损失会更大。
 
-### Confirm it in three steps
+### 分三步确认问题
 
-1. Look for the scales in the checkpoint. Search the weight index for tensor names that end in `k_scale` or `v_scale`:
+1. 在检查点中查找缩放因子。检索权重索引中以 `k_scale` 或 `v_scale` 结尾的张量名称：
 
 ```bash
 grep -oE '"[^"]*(k|v)_scale"' model.safetensors.index.json | sort -u
 ```
 
-No output means that the checkpoint has no scales. A checkpoint with one weight file has no index; list its tensor names with the safetensors package instead.
+如果没有输出，说明该检查点本身不包含缩放因子。只有一个权重文件的检查点没有索引文件，此时改用 safetensors 包列出其全部张量名称。
 
-2. Read the startup log. In vLLM the scaling factor warning with scales present in the checkpoint means that the loader dropped them. In SGLang the provided-scales warning prints whenever you pass no scale file, so it alone does not say which scales the server uses; a warning about a missing `k_scale` or `v_scale` parameter does say that the loader skipped them.
+2. 查看启动日志。在 vLLM 中，如果检查点内明明存在缩放因子却仍打印该警告，说明加载器丢弃了它们。在 SGLang 中，只要未传缩放文件就会输出未提供缩放因子的警告，因此仅凭它无法看出服务端用了什么缩放；只有当日志警告缺少 `k_scale` 或 `v_scale` 参数时，才说明加载器跳过了它们。
 
-3. Run your own prompts with and without the FP8 cache and compare the answers before you go to production.
+3. 在上线前，分别在开启与关闭 FP8 缓存的情况下运行你自己的业务提示词并对比回答。
 
-### The loaders at the pinned versions
+### 固定版本中加载器的表现
 
-At vLLM 0.31.0 one model family never loads its KV scales, and one speculative draft loader drops them too; both issues are open. SGLang dropped the KV scales of compressed-tensors checkpoints before a fix merged on 2026-08-20, and the log reported each `k_scale` parameter as not found; the fix is in v0.5.22. A later release of vLLM also fixed a case where a level 2 sleep cleared calibrated scales and the first request after a reload returned wrong values.
+在 vLLM 0.31.0 中，有一个模型家族始终无法加载 KV 缩放因子，另有一个投机采样草稿加载器也会丢弃它们，两个问题目前均未关闭。在 2026-08-20 合并修复之前，SGLang 曾会丢弃 compressed-tensors 检查点的 KV 缩放因子，日志中会报告找不到各个 `k_scale` 参数，该修复已包含在 v0.5.22 中。vLLM 后续版本还修复了另一处缺陷：2 级休眠会清空已校准的缩放因子，导致重新加载后的第一条请求返回错误结果。
 
-### Weight scales are not KV scales
+### 权重缩放因子不等于 KV 缩放因子
 
-The FP8 checkpoint of Qwen3-30B-A3B lists weight scales and no KV scales in its index, so its cache ran with a scale of 1.0 on the manual's GB10. An FP8 checkpoint says nothing about its cache until you look.
+Qwen3-30B-A3B 的 FP8 检查点在索引中列出了权重缩放因子，但没有任何 KV 缩放因子，因此在手册的 GB10 测试中其缓存仍以 1.0 的缩放运行。一个 FP8 检查点在动手检查前并不能证明其缓存也是校准过的。
 
-### What the manual measured without scales
+### 手册在无缩放因子时的实测结果
 
-Qwen3-8B has no KV scales, so the manual's FP8 KV runs used a scale of 1.0. On 500 GSM8K questions, 8-shot and greedy, vLLM scored 90.8 percent with the FP8 cache against 91.8 in BF16, and SGLang 91.6 against 91.6. Every interval overlapped. That is not a licence: 500 questions cannot rule out a loss of a few points, it is one model and one benchmark, and a model with another attention layout can lose more.
+Qwen3-8B 没有 KV 缩放因子，因此手册的 FP8 KV 测试均使用 1.0 的缩放运行。在 500 道 GSM8K 题目上采用 8-shot 与贪心解码，vLLM 使用 FP8 缓存得分为 90.8%（BF16 为 91.8%），SGLang 为 91.6%（BF16 同样为 91.6%）。所有置信区间均相互重叠。但这并非可高枕无忧的通行证：500 道题无法排除几个百分点的损失，这只是一个模型和一套基准测试，采用其他注意力结构的模型可能损失更多。
 
-### The options
+### 应对选择
 
-- Another checkpoint, or another engine version, whose scales load; read the log after the change.
-- On SGLang, a scale file through `--quantization-param-path`.
-- A BF16 cache until the scales load, and the capacity from FP8 weights instead.
-- In every case, the accuracy run on your own task, with the cached warning read as a defect to track.
+- 更换缩放因子能够正常加载的检查点或引擎版本，并在更改后核对启动日志。
+- 在 SGLang 上，通过 `--quantization-param-path` 传入缩放因子文件。
+- 暂时使用 BF16 缓存直到缩放因子能正常加载，改用 FP8 权重来换取显存容量。
+- 无论采用哪种方案，都在自己的任务上运行准确率评测，并将日志中的默认缩放警告视为需要持续跟进的缺陷。
 
 ## Follow-ups
 
-- **Level 3:** The checkpoint has one weight file and no index. How do you look for the scales? Expected: list the tensor names with the safetensors package instead of searching the index, and look for names that end in k_scale or v_scale.
-- **Level 3:** The warning prints, but your GSM8K run shows no loss. Are you done? Expected: no; 500 questions cannot rule out a loss of a few points, the loss depends on the model and its attention layout, and one family needed calibrated scales while most did not; run your own task and track the warning as a defect.
-- **Level 4:** Why do calibrated scales matter more for some attention layouts than for others? Expected: the scale maps the range of the keys and values into the FP8 range, and a layout whose values spread wider than the format clips or loses precision at a scale of 1.0; the vLLM team named one latent-attention family that did not work well uncalibrated while most models stayed close to BF16, so the layout and the calibration decide together.
+- **Level 3:** 如果检查点只有一个权重文件而没有索引，该如何查找缩放因子？ Expected: 改用 safetensors 包列出张量名称而不是检索索引文件，查找以 k_scale 或 v_scale 结尾的张量名。
+- **Level 3:** 日志打印了警告，但你在 GSM8K 上跑分并未发现下降，这样可以算过关了吗？ Expected: 不行；500 道题无法排除几个百分点的损失，实际损失取决于模型及其注意力布局，已有某个模型家族在未校准时表现不佳而其他模型没有；必须在自己的业务任务上运行评测，并把该警告作为缺陷跟踪。
+- **Level 4:** 为什么校准缩放因子对某些注意力布局比对其他布局更重要？ Expected: 缩放因子负责把键和值的数值范围映射到 FP8 表示区间内，若某种布局的值分布更宽，在 1.0 缩放下就会发生截断或精度大幅损失；vLLM 团队就指出某潜在注意力家族在未校准时表现不好而多数模型仍接近 BF16，因此布局和校准共同决定了影响大小。
 
 ## Wrong answers
 
-- "The checkpoint is FP8, so the KV scales are loaded." Weight scales and KV scales are different tensors, and a checkpoint with KV scales can still have them dropped by the loader; the warning tells you what the server uses.
-- "The warning is informational." On vLLM it means that every KV scale is 1.0, which the vLLM team treats as the worst case for accuracy; with scales in the checkpoint it means that the loader dropped them.
-- "A scale of 1.0 worked for Qwen3-8B, so it works." It gave overlapping intervals on 500 GSM8K questions for one model, which cannot rule out a loss of a few points, and another family lost accuracy at 1.0.
-- "Pass --quantization fp8 to load the scales." The weight method and the cache scales are separate; on SGLang the scales come from the checkpoint or from the quantization parameter path file, and a weight flag that does not match the checkpoint raises at startup.
+- "检查点已经是 FP8 了，所以 KV 缩放因子肯定加载了。" 权重缩放因子与 KV 缩放因子是不同的张量，而且即使检查点里有 KV 缩放因子，加载器仍可能将其丢弃；必须以日志警告为准来判断服务端实际使用的值。
+- "这条警告只是提示信息。" 在 vLLM 中它意味着所有 KV 缩放因子都被设为 1.0，vLLM 团队将其视为最差精度情形；如果检查点里原本有缩放因子，这就直接表明加载器丢弃了它们。
+- "1.0 的缩放因子在 Qwen3-8B 上没问题，所以通用可行。" 它仅在一个模型的 500 道 GSM8K 题上呈现出区间重叠，无法排除几个百分点的损失，且另一个模型家族在 1.0 下确实出现了精度下跌。
+- "传入 --quantization fp8 就能把缩放因子加载进来。" 权重格式与缓存缩放因子相互独立；在 SGLang 中缓存缩放因子来自检查点或量化参数路径文件，而且传入与检查点不匹配的权重参数反而会在启动时报错。
 
 ## Taught in
 
-[Fit more users with an FP8 KV cache](../../../manuals/vllm-101/sections/2-4-fit-more-users-with-an-fp8-kv-cache.md) and [the SGLang quantization section](../../../manuals/sglang-101/sections/4-3-quantization.md) show the scale warnings and how to check that scales load.
+[用 FP8 KV 缓存装下更多用户](../../../manuals/vllm-101/sections/2-4-fit-more-users-with-an-fp8-kv-cache.md)和[SGLang 量化章节](../../../manuals/sglang-101/sections/4-3-quantization.md)展示了缩放警告及如何检查缩放因子是否成功加载。

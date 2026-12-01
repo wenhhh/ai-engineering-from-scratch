@@ -1,6 +1,6 @@
 ---
 id: log-probs-instead-of-products
-title: A sentence score that comes out as exactly zero
+title: 为什么长句子的联合概率得分会直接变成零
 card: math-classical-ml
 kind: concept
 level: 1
@@ -16,43 +16,43 @@ related: [math-classical-ml/softmax-inf-at-large-logits]
 updated: 2026-11-03
 ---
 
-A language model scores a sentence as the product of the probability of each word. For long sentences the score is exactly zero, and two long sentences can no longer be compared. What went wrong, and what do you compute instead?
+一个语言模型将句子的得分定义为其中每个词概率的连乘积。对于较长的句子，算出的得分精确等于零，导致两个长句子之间再也无法比较优劣。哪里出了问题，应当改算什么？
 
 ## Short answer
 
-The product of many small probabilities underflows to zero in floating point. Add the log probabilities instead, and the sum stays a finite negative number. A more negative sum means a less likely sentence, and the order of the sentences is unchanged.
+大量小概率相乘会在浮点数中下溢为零。改为把对数概率相加，累加和会始终保持为有限的负数。和越负说明句子越不可能出现，而各句子之间的大小排序完全保持不变。
 
 ## Full answer
 
-### Why the product dies
+### 为什么连乘会彻底归零
 
-Each word has a probability below 1, often far below. The lesson shows the product falling to 0.0 after about 30 terms. Once the product is zero, every longer sentence gets the same score, and a comparison between them is meaningless.
+每个词的概率都小于 1，而且往往小得多。课程演示表明，连乘大约 30 项之后结果就会跌落成 0.0。一旦乘积变成零，所有更长的句子都会得到完全相同的分数，彼此间的比较也就失去了意义。
 
-### What the log does
+### 对数起到了什么作用
 
-The log turns a product into a sum: log(a times b) equals log(a) plus log(b). Each term is at most 0, because each probability is at most 1, so the sum is a negative number that grows in size with the sentence length but never underflows. The lesson gives the extreme case: 50 words with probability 0.01 each have a raw probability of 10 to the minus 100, and a log probability of about minus 230.26.
+对数把乘法变成了加法：log(a 乘 b) 等于 log(a) 加 log(b)。由于每个概率都不大于 1，每一项对数概率都不大于 0，因此求和结果是一个随着句子变长而绝对值增大、但绝不会下溢归零的负数。课程给出了一个极端例子：50 个概率各为 0.01 的词，原始联合概率只有 10 的负 100 次方，而对应的对数概率则平稳地停在约负 230.26。
 
-### Where you already use it
+### 你其实已经在用对数空间了
 
-Cross-entropy loss is the negative log probability of the correct class. Training a classifier or a language model already works in log space. Log-softmax computes the log probabilities straight from the logits, so the tiny probabilities are never formed.
+交叉熵损失正是正确类别的对数概率的相反数。训练分类器或语言模型本来就工作在对数空间里。Log-softmax 直接从 logits 计算对数概率，从头到尾都不会去生成那些极小的原始概率值。
 
-### Comparing sentences
+### 如何比较不同长度的句子
 
-A longer sentence has a more negative sum even when every word is likely. To compare a short sentence with a long one, divide by the token count, or report the perplexity, which is the exponential of the mean negative log probability.
+即使每个词都很合理，更长的句子也会拥有更负的对数和。要公平比较短句与长句，应当除以词元数量（求平均对数概率），或者汇报困惑度（Perplexity），即平均负对数概率的指数。
 
 ## Follow-ups
 
-- **Level 1:** Why is every log probability zero or negative? Expected: a probability is between 0 and 1, and the log of such a number is at most 0.
-- **Level 2:** How do you compare two sentences of different length? Expected: compare the mean log probability per token, or the perplexity, not the raw sum.
-- **Level 2:** Where does this appear in a loss function? Expected: cross-entropy is the negative log probability of the correct class, so training already runs in log space.
-- **Level 3:** How do you get log probabilities from logits without forming the probabilities first? Expected: log-softmax, which subtracts the log-sum-exp of the logits from each logit.
+- **Level 1:** 为什么每一个对数概率都是零或负数？ Expected: 概率取值在 0 到 1 之间，而该区间内任何数的对数最多为 0。
+- **Level 2:** 如何比较两个长度不同的句子？ Expected: 比较每个词元的平均对数概率，或者比较困惑度，而不能直接比原始连加和。
+- **Level 2:** 这一思路在损失函数中体现于何处？ Expected: 交叉熵就是正确类别的负对数概率，因此训练过程本来就已经运行在对数空间中。
+- **Level 3:** 如何在不先算出原始概率的情况下直接从 logits 得到对数概率？ Expected: 使用 log-softmax，即从每个 logit 中减去所有 logits 的 log-sum-exp。
 
 ## Wrong answers
 
-- "Use a wider float type and the product will be fine." A wider format only moves the point of underflow. Fifty words with probability 0.01 give 10 to the minus 100, and a longer sentence pushes it further down.
-- "Multiply the probabilities and take the log at the end." The product is already zero before the log, and the log of zero is minus infinity.
-- "Clip each probability to a minimum value." That changes the score of every rare word and still underflows for a long enough sentence.
+- "换用位宽更大的浮点类型，连乘就不会出问题。" 更宽的格式只是把下溢点往后推了一点；50 个概率 0.01 的词就已经是 10 的负 100 次方，更长的句子迟早还是会跌破底线。
+- "先把概率乘起来，最后再取对数。" 在取对数之前乘积就已经下溢成零了，而零的对数是负无穷大。
+- "给每个概率设置一个最小截断下限。" 这会扭曲所有低频词的分数，而且只要句子足够长照样会下溢。
 
 ## Taught in
 
-The [probability lesson](../../../phases/01-math-foundations/06-probability-and-distributions/) shows the underflow, the log rules, and the log-softmax function.
+[概率与分布课](../../../phases/01-math-foundations/06-probability-and-distributions/)展示了下溢现象、对数运算法则以及 log-softmax 函数。

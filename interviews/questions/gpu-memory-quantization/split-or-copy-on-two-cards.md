@@ -1,6 +1,6 @@
 ---
 id: split-or-copy-on-two-cards
-title: Split the model or copy it across two cards
+title: 双卡部署是切分模型还是跑双副本
 card: gpu-memory-quantization
 kind: design
 level: 3
@@ -16,59 +16,59 @@ related: []
 updated: 2026-11-03
 ---
 
-You have two L4 cards in one host, joined by PCIe only, and an 8B model that fits on one card with a KV pool that is too small for your users. Do you split the model across both cards or run two copies? Think about memory first, then about communication.
+同一台主机上装有两张仅通过 PCIe 互联的 L4 显卡，现在有一个 8B 模型：单张卡装得下权重，但留出的 KV 缓存池太小，无法满足用户并发需求。你应该把模型切分到两张卡上，还是跑两份副本？请先从显存角度分析，再考虑通信开销。
 
 ## Short answer
 
-Tensor parallelism splits the weights and the KV cache across the two cards, so each card holds half the weights and gains several times the room for cache, and that is the layout that grows the pool per request; data parallelism holds a full copy of the weights on each card and doubles the users only if each copy's pool already fits them. Over PCIe, tensor parallelism pays a collective after every layer and can cost more than the split saves, so the documentation suggests pipeline parallelism on such a machine, which sends data only at the stage boundaries. Neither manual measured either layout on its two L4s, so I would measure tensor against pipeline against two copies on the real workload, and give any split whole GPUs, because a tensor group sizes every rank from the smallest card.
+张量并行会将权重和 KV 缓存切分到两张卡上，每张卡只存一半权重并获得数倍的缓存空间，这是唯一能扩大单请求可用缓存池的方案；数据并行在每张卡上保存完整权重副本，只有当单副本的缓存池本就够用时才能把用户数翻倍。在 PCIe 互联下，张量并行每层之后都要做一次集合通信，通信代价可能抵消切分收益，因此文档建议这类机器考虑只在阶段边界传输数据的流水线并行。两份手册都未在双 L4 上实测这两种切分方案，所以我会在真实负载上对张量并行、流水线并行和双副本做对比压测，并确保任何切分方案都独占整张 GPU，因为张量并行组会按最小一张卡的空闲显存来定配所有秩的容量。
 
 ## Full answer
 
-### What each layout does to memory
+### 不同布局对显存的影响
 
-| Layout | Weights per GPU | KV cache per GPU | What grows |
+| 布局 | 每张 GPU 上的权重 | 每张 GPU 上的 KV 缓存 | 扩容效果 |
 |---|---|---|---|
-| Tensor | a slice of every layer | a slice of every layer's cache | the pool per request, several times when the weights fill most of one GPU |
-| Pipeline | the layers of its stage | the cache of those layers | the pool per request, and it accepts an uneven GPU count |
-| Data | a full copy | its own full pool | the number of users, only if one copy's pool already fits them |
+| 张量并行 | 每一层的一个切片 | 每一层缓存的一个切片 | 扩大单请求可用缓存池，当权重原本占满单卡时可扩大数倍 |
+| 流水线并行 | 所属阶段的若干层 | 这些层的缓存 | 扩大单请求可用缓存池，且支持非均匀 GPU 数量 |
+| 数据并行 | 一份完整副本 | 各自的完整缓存池 | 增加服务用户总数，前提是单份副本的缓存池已足够 |
 
-One exception: a model with multi-head latent attention stores the full latent on every tensor-parallel rank, so the tensor split does not grow its cache. For a grouped-query model such as Qwen3-8B it does.
+存在一个例外：采用多头潜在注意力的模型会在每个张量并行秩上保存完整潜在向量，因此张量切分不会扩大其缓存容量。对于 Qwen3-8B 这类分组查询注意力模型，张量切分则会扩大缓存池。
 
-### The decision tree
+### 决策树
 
-| Question | If yes | If no |
+| 判断问题 | 如果是 | 如果否 |
 |---|---|---|
-| Does the model fit on one GPU, with room for the KV cache you need? | Data parallelism, one copy per GPU. | Split the model. |
-| Does the split model fit inside one machine? | Keep the split inside the machine. | Pipeline parallelism across machines. |
-| Do the GPUs have NVLink, and does the GPU count divide the model evenly? | Tensor parallelism. | Pipeline parallelism inside the machine. |
+| 单张 GPU 能否装下模型，并留出所需的 KV 缓存空间？ | 数据并行，每张 GPU 一份副本。 | 切分模型。 |
+| 切分后的模型能否装进单台机器内？ | 保持在单机内切分。 | 跨机器使用流水线并行。 |
+| GPU 之间是否有 NVLink，且 GPU 数量能否整除模型？ | 张量并行。 | 单机内使用流水线并行。 |
 
-Your case answers the first question with no, because the room for the cache is the problem. The third question answers with no too, because PCIe is not a fast link. The tree lands on pipeline parallelism inside the machine, and the manual asks you to measure it against tensor parallelism before you pick, because it ran neither on its pair.
+你面临的场景对第一个问题回答否，因为瓶颈正在于缓存空间不够。对第三个问题也回答否，因为 PCIe 并非高速互联。决策树最终落在单机流水线并行，但手册要求你在选定前将它与张量并行实测对比，因为手册本身并未在双卡上运行这两种切分测试。
 
-### What the link costs
+### 互联链路带来的代价
 
-Tensor parallelism sends data after every layer, so it needs a fast link. On GPUs joined only by PCIe, such as two L4s in one host, that traffic can cost more than the split saves. Pipeline parallelism sends data once per stage boundary. Data parallelism sends nothing between copies.
+张量并行在每一层计算后都要发送数据，因此依赖高速互联。在仅靠 PCIe 连接的 GPU（例如同机箱内的两张 L4）上，这部分通信开销可能超过切分带来的收益。流水线并行只在每个阶段边界发送一次数据。数据并行则在副本之间完全不发送通信数据。
 
-### The balance check
+### 显存均衡检查
 
-Before SGLang loads weights for a tensor group, each rank measures its free memory and the group keeps the smallest value. If that value is under 90 percent of the local free memory, the server stops, and no flag turns the check off. On the manual's pair the second card ran two pods of another team and had 18.28 GB free against the 19.53 GB that the check required, so the tensor split refused to start. Each rank holds the same share of weights and the same pool, so the smallest card sets the size for all. The data-parallel pair had no such check, started with pools of 24,094 and 2,925 tokens, and served less than one card at every load. Give any split whole GPUs.
+在 SGLang 为张量并行组加载权重前，每个秩会测量自己的空闲显存，整个组以最小值为准。如果该最小值低于本地空闲显存的 90%，服务端就会中止启动，且没有任何开关能关闭此检查。在手册的双卡测试中，第二张卡上正运行着其他团队的两个 Pod，空闲显存只有 18.28 GB，低于检查要求的 19.53 GB，导致张量切分拒绝启动。因为每个秩承担相同比例的权重和缓存池，显存最小的那张卡决定了全部秩的容量上限。相比之下，数据并行双副本没有这项检查，启动后两张卡的缓存池分别为 24,094 和 2,925 个词元，结果在所有负载下总吞吐反而不如单卡。切分方案务必使用整张独占 GPU。
 
-### The processes
+### 进程组织方式
 
-With data parallelism vLLM starts one engine core per copy and a coordinator; with tensor parallelism one worker per GPU under one engine core. In SGLang the world size is the tensor size times the pipeline size, and data-parallel copies get a controller that sends requests round robin by default.
+使用数据并行时，vLLM 会为每份副本启动一个引擎核心并配一个协调器；使用张量并行时，则是在一个引擎核心下为每张 GPU 启动一个工作进程。在 SGLang 中，世界大小等于张量大小乘以流水线大小，数据并行副本则由控制器默认以轮询方式分发请求。
 
 ## Follow-ups
 
-- **Level 3:** The model fits on one card. Why might the decision tree still say split? Expected: the first question asks whether it fits with room for the KV cache you need; with a pool that cannot hold your users the answer is no, so the tree moves to a split, and tensor or pipeline parallelism is what grows the pool per request.
-- **Level 3:** Why does the tensor split need whole GPUs on a shared machine? Expected: every rank holds the same share of weights and the same pool, so the smallest card sets the size for all; SGLang measures free memory on each rank and stops when one has less than 90 percent of the local free memory, 18.28 against 19.53 GB in the manual's case.
-- **Level 4:** Over PCIe, how would you decide between tensor and pipeline parallelism without a measurement from the manuals? Expected: run both on the real workload and read throughput with the P99 ITL and the first token at matched clocks; tensor pays a collective after every layer on the slow link and pipeline pays once per stage boundary, so the pipeline layout can win on a PCIe pair, and the documentation suggests it there.
+- **Level 3:** 模型明明能装进单张卡，为什么决策树还是可能指向切分？ Expected: 第一个问题问的是否能装下模型并留出所需的 KV 缓存空间；当缓存池装不下目标并发用户时答案就是否，因此决策树转向切分，而只有张量或流水线并行能扩大单次服务可用的缓存池。
+- **Level 3:** 为什么在共享机器上做张量切分需要独占整张 GPU？ Expected: 因为每个秩都分配相同份额的权重和缓存池，最小卡决定了全组的容量上限；SGLang 会检测各秩空闲显存，一旦有秩低于本地空闲显存的 90% 就会中止，手册中就遇到过 18.28 GB 低于 19.53 GB 而启动失败的案例。
+- **Level 4:** 在只有 PCIe 互联且手册没有现成实测数据的情况下，如何决定选用张量并行还是流水线并行？ Expected: 在锁定显卡频率的前提下于真实业务负载上实测两者，对比吞吐量以及 P99 ITL 和首词元延迟；张量并行在慢速链路上每层都要通信，流水线并行只在阶段边界通信，因此流水线布局在 PCIe 双卡上可能胜出，文档也正是在该场景下推荐它。
 
 ## Wrong answers
 
-- "Two copies double everything." Each copy holds the full weights, so the pool per copy is the same small pool; two copies double the users only if that pool already fits them, and a pair with unequal pools served less than one card.
-- "Tensor parallelism is the way to pool memory across cards." It pools the weights and the cache, but it sends data after every layer; over PCIe that traffic can cost more than the split saves, so the documentation suggests pipeline parallelism on such a machine.
-- "The split starts as long as the model fits across the two cards." The tensor group refuses when one rank has less than 90 percent of the local free memory, because the smallest card sets the pool for all ranks; give the split whole GPUs.
-- "Pipeline parallelism wastes a card because the stages wait for each other." It sends data only at stage boundaries and accepts an uneven GPU count, which is why the documentation suggests it for GPUs without a fast link; measure it before you rule it out.
+- "两份副本能让所有能力翻倍。" 每份副本都存着完整权重，所以每份副本的缓存池还是原来那么小；只有当单卡缓存池本就够用时双副本才能把用户数翻倍，而缓存池不均的双卡实测表现甚至不如单卡。
+- "想要合并多卡显存就用张量并行。" 张量并行确实会切分权重与缓存，但每层之后都要通信；在 PCIe 链路上这种通信开销可能得不偿失，因此文档建议此类机器改用流水线并行。
+- "只要两张卡总显存装得下模型，切分就能启动。" 一旦某个秩的空闲显存低于本地的 90%，张量并行组就会拒绝启动，因为最小卡决定了所有秩的缓存池；必须分配独占整卡。
+- "流水线并行会让各阶段互相等待，纯粹浪费显卡。" 它只在阶段边界传递数据并且允许非均匀的 GPU 数量，这正是文档建议在缺乏高速互联时采用它的原因；否定前应当先实测。
 
 ## Taught in
 
-[Choose tensor, pipeline, or data parallelism](../../../manuals/vllm-101/sections/6-1-choose-tensor-pipeline-or-data-parallelism.md) and [the SGLang parallelism section](../../../manuals/sglang-101/sections/6-1-tp-size-dp-size-and-attn-dp-size.md) give the layouts, the link rule and the balance check.
+[选择张量、流水线还是数据并行](../../../manuals/vllm-101/sections/6-1-choose-tensor-pipeline-or-data-parallelism.md)和[SGLang 并行配置章节](../../../manuals/sglang-101/sections/6-1-tp-size-dp-size-and-attn-dp-size.md)给出了并行布局、互联规则以及显存均衡检查。

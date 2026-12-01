@@ -1,6 +1,6 @@
 ---
 id: dense-layer-weight-shape
-title: Read a shape error in a dense layer
+title: 排查全连接层中的张量形状报错
 card: math-classical-ml
 kind: concept
 level: 1
@@ -16,50 +16,50 @@ related: [math-classical-ml/elementwise-or-matmul]
 updated: 2026-11-03
 ---
 
-A colleague builds a dense layer that takes 784 inputs and gives 128 outputs. The first forward pass stops with a shape error. Which dimensions does the weight matrix need, and how do you read an error like this one?
+一位同事搭建了一个输入维度为 784、输出维度为 128 的全连接层。首次前向传播就因形状错误而中断。权重矩阵应当是什么维度，遇到这类报错时又该如何排查？
 
 ## Short answer
 
-The matrix is 128 by 784: one row for each output and one column for each input. A matrix product needs the inner sizes to agree, so a 128 by 784 matrix times a 784 by 1 input gives a 128 by 1 output. An error means the inner sizes differ, and the fix starts with the shapes of every operand written on paper.
+权重矩阵的形状应为 128 行 784 列，即每个输出对应一行、每个输入对应一列。矩阵乘法要求相邻的内侧维度相等，因此 128 乘 784 的矩阵右乘 784 乘 1 的列向量输入，才会得到 128 乘 1 的输出。报错说明内侧维度不一致，排查应从在纸上标出每个操作数的形状开始。
 
 ## Full answer
 
-### The rule
+### 矩阵乘法维度规则
 
-A product of an m by n matrix and an n by p matrix gives an m by p matrix. The inner sizes, both n, must agree. For the layer in the question:
+一个 m 行 n 列的矩阵乘以一个 n 行 p 列的矩阵，会得到一个 m 行 p 列的矩阵。两个内侧维度（同为 n）必须相等。对于本题中的全连接层：
 
 ```text
 (128 x 784) @ (784 x 1) = (128 x 1)
   weights       input       output
 ```
 
-The rows of the weight matrix count the outputs. The columns count the inputs. Each output is the dot product of one weight row with the whole input vector.
+权重矩阵的行数对应输出神经元数量，列数对应输入特征数量。每一个输出值都是对应那一行权重与整个输入向量的点积。
 
-### The bias
+### 偏置项的形状
 
-The bias holds one value for each output. Store it as a 128 by 1 column, as the lesson does, so that it adds to the 128 by 1 result element by element. A flat array of 128 values against a 128 by 1 column broadcasts to 128 by 128 with no error. When the layer runs on a batch, the bias has fewer dimensions than the output, and broadcasting repeats it across the batch. Broadcasting only stretches a dimension of size 1, so it never fixes a 784 against a 128.
+偏置为每个输出保存一个标量值。像课程中那样把它存成 128 行 1 列的列向量，就能与 128 行 1 列的乘积结果逐元素相加。如果把只有 128 个元素的一维数组直接加到 128 行 1 列的矩阵上，框架会静默广播成 128 乘 128 而不报任何错。当该层处理小批量（Batch）数据时，偏置的维度少于输出，广播机制会将其沿批次维度复制扩展。注意广播只会拉伸长度为 1 的维度，绝不会把 784 和 128 强行匹配。
 
-### How to read the error
+### 如何阅读并定位形状报错
 
-1. Write the shape of every operand next to the operation.
-2. Find the operation whose inner sizes do not match. That is the broken line.
-3. Decide which side is wrong. A transposed weight matrix, an input stored as a row instead of a column, and a missing batch dimension each give a different pair of numbers in the message.
+1. 在代码的每个运算旁边写下所有参与张量的形状。
+2. 找出内侧维度不匹配的那个运算，它就是出错的那一行。
+3. 判断究竟是哪一侧写错了。转置反了的权重矩阵、按行而非按列存放的输入、以及缺失的批次维度，都会在报错信息中体现为不同的数字对。
 
-The lesson makes the same check for a two layer network: the first matrix is 4 by 3 and the second is 2 by 4, so a 3 by 1 input gives a 4 by 1 hidden vector and a 2 by 1 output.
+课程对一个两层网络也做了同样检查：第一层权重矩阵为 4 乘 3，第二层为 2 乘 4，于是 3 乘 1 的输入先变成 4 乘 1 的隐藏向量，再变成 2 乘 1 的输出。
 
 ## Follow-ups
 
-- **Level 1:** What shape does the bias have? Expected: one value for each output, so 128 values, stored as a 128 by 1 column so that it adds to each output column.
-- **Level 2:** A batch of inputs arrives as rows instead of columns. What changes? Expected: the order of the product changes, so the batch matrix times the transposed weight gives one output row for each input.
-- **Level 2:** Why does a transpose appear in the backward pass? Expected: the gradient for the input needs the weight matrix with its rows and columns swapped, so that the shapes agree in the reverse direction.
-- **Level 3:** How does broadcasting hide a shape bug? Expected: a dimension of size 1 is stretched to fit, so a wrong shape can run without an error and give wrong values. An assertion on the shape catches it.
+- **Level 1:** 偏置项应当是什么形状？ Expected: 每个输出对应一个值，共 128 个值，存储为 128 乘 1 的列向量以便加到输出列向量上。
+- **Level 2:** 如果一批输入是按行而不是按列排列的，计算方式会怎么变？ Expected: 乘法左右顺序互换，变成输入批次矩阵右乘转置后的权重矩阵，从而为每条输入行生成一条输出行。
+- **Level 2:** 为什么反向传播中会出现权重矩阵的转置？ Expected: 计算输入梯度时需要交换权重矩阵的行和列，这样反向传播方向的维度才能对齐。
+- **Level 3:** 广播机制会怎样掩盖形状缺陷？ Expected: 长度为 1 的维度会被自动拉伸匹配，导致错误的形状也能不报错地跑通并算出错误结果；只有对形状加断言才能及时捕获。
 
 ## Wrong answers
 
-- "The weight matrix is 784 by 128 because inputs come first." With a column input the matrix needs 128 rows and 784 columns. The order of the product decides which form is right, not the order in which you name the sizes.
-- "Shapes do not matter, the framework fixes them." Broadcasting repeats only a dimension of size 1. A 784 against a 128 inner size is an error, or a silent wrong result after a reshape.
-- "Transpose things until the code runs." A transpose that makes the code run can multiply the wrong pairs of numbers. Write the shapes down first and then change the one that is wrong.
+- "输入在前，所以权重矩阵应该是 784 行 128 列。" 当输入是列向量时，权重必须有 128 行和 784 列；决定形状顺序的是矩阵乘法的书写顺序，而不是口头先说输入还是输出。
+- "形状无所谓，框架会自动调整。" 广播机制只能重复长度为 1 的维度；784 对 128 的内侧维度不匹配会直接报错，或者在错误的 reshape 后产生静默错误结果。
+- "随便试着加转置直到代码能跑就行。" 某次转置虽然能让形状凑巧对齐，却可能把完全不对应的数字乘到一起；必须先写出各个形状，再修正写错的那一方。
 
 ## Taught in
 
-The [vectors and matrices lesson](../../../phases/01-math-foundations/02-vectors-matrices-operations/) gives the shape rule and builds a dense layer from a Matrix class.
+[向量与矩阵运算课](../../../phases/01-math-foundations/02-vectors-matrices-operations/)给出了形状检查规则，并基于 Matrix 类从零构建了全连接层。
