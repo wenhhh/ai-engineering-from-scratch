@@ -1,8 +1,8 @@
-title: the push requirements after the fix, verdict per binding
+title: 修复后各绑定下的推送需求判定结果
 source: manuals/a2a-101/research/tck-summary.txt
 lines: 107-116
 lang: text
-note: Each line: id, level, verdict per transport, then the verdict the TCK records for the requirement.
+note: 每行依次为：需求 ID、级别、各传输绑定结果，以及 TCK 为该需求记录的总判定。
 ---
 PUSH-CREATE-001 MUST grpc=SKIPPED,http_json=PASS,jsonrpc=FAIL FAIL
 PUSH-CREATE-002 MUST grpc=SKIPPED,http_json=PASS,jsonrpc=FAIL FAIL

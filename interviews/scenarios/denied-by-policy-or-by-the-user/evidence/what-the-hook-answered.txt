@@ -1,8 +1,8 @@
-title: the hook script
+title: 钩子脚本文本
 source: manuals/docker-sandboxes-101/capture/fixtures/hooks/log-hook.sh
 lines: 1-4
 lang: bash
-note: The hook logs the record and answers allow on every call.
+note: 该钩子记录请求内容并在每次调用时回答 allow。
 ---
 #!/bin/sh
 input=$(cat)

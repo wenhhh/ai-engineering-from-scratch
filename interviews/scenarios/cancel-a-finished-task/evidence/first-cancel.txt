@@ -1,8 +1,8 @@
-title: the reply to the first CancelTask
+title: 首次 CancelTask 的返回响应
 source: manuals/a2a-101/capture/out/10-cancel.http
 lines: 73-136
 lang: text
-note: Read the state, the status message, and what the task still carries in history and artifacts.
+note: 查看任务状态、状态消息，以及 history 与 artifacts 中仍保留的数据。
 ---
 HTTP/1.1 200 OK
 Content-Type: application/json

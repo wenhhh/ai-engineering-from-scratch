@@ -1,8 +1,8 @@
-title: the ten limitations of the record
+title: 记录中的十条局限性说明
 source: manuals/reverse-engineering-101/capture/out/10-mcp-09-analyze-function-percent-change-O1.json
 lines: 1887-1897
 lang: json
-note: The seventh string names the flows that the callees facet cannot hold.
+note: 第七个字符串指明了 callees 视图无法容纳的控制流类型。
 ---
         "limitations": [
           "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",

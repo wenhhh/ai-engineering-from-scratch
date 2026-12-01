@@ -1,8 +1,8 @@
-title: a third SubscribeToTask after the task completed, status and code
+title: 任务完成后发起第三次 SubscribeToTask 的 HTTP 状态与错误码
 source: manuals/a2a-101/capture/out/14-resubscribe.http
 lines: 85-95
 lang: text
-note: Read the content type and the code.
+note: 读取响应的 Content-Type 与错误码。
 ---
 HTTP/1.1 200 OK
 Content-Type: application/json

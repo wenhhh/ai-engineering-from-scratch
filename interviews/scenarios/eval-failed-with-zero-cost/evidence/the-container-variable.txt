@@ -1,8 +1,8 @@
-title: the third attempt, with the gateway passed to the containers
+title: 第三次尝试：通过容器环境变量传递模型网关地址
 source: manuals/docker-sandboxes-101/capture/out/22-eval-container-env.txt
 lines: 1-20
 lang: console
-note: Both evals ran. Read what the one remaining failure is about.
+note: 两项评估都成功运行了。查看唯一残留的那一项未通过是由什么引起的。
 ---
 $ docker-agent eval fixtures/agents/files.yaml fixtures/evals --judge-model dmr/ai/qwen3:4b -c 1 -e DOCKER_AGENT_MODELS_GATEWAY=http://model-runner.docker.internal/engines --output work/eval-results-container-env
 Evaluation run: <run>

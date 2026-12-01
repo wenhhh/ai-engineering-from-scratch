@@ -1,8 +1,8 @@
-title: the default start on the same card: the pool, the free memory and the prefill capture
+title: 同卡默认启动的内存池、剩余显存与预填充图捕获
 source: manuals/sglang-101/capture/gpu/out-l4/server-default.log
 lines: 19-23
 lang: text
-note: Read the available memory after the pool, the token count of the first captured shape, and the memory the capture used.
+note: 查看建池后的可用显存、第一个被捕获形状的词元数，以及该次捕获实际占用的显存。
 ---
 [2026-10-17 14:42:45] KV Cache is allocated. dtype: torch.bfloat16, #tokens: 22939, K size: 1.58 GB, V size: 1.58 GB
 [2026-10-17 14:42:45] Memory pool end. avail mem=2.86 GB

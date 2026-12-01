@@ -1,6 +1,6 @@
 ---
 id: eagle3-draft-refused-context-length
-title: The draft that declared 2,048 positions
+title: 声明 2,048 位置上限而被拒的草稿模型
 card: scenarios
 kind: incident
 level: 2
@@ -28,53 +28,53 @@ source:
 
 ## Situation
 
-A team adds EAGLE-3 speculation to its mixture-of-experts server on a GB10. They take the draft model and the shape from the cookbook: three steps, a top-k of one, four draft tokens. The start fails inside the draft worker with a `ValueError` about two context lengths, and the scheduler child exits.
+某团队计划在 GB10 上的混合专家（MoE）推理服务中启用 EAGLE-3 投机解码。他们照着手册配方选定了草稿模型与投机形状：三步、top-k 为一、四个草稿词元。结果服务在草稿工作进程内直接启动失败，抛出一条关于两个上下文长度的 `ValueError`，调度器子进程随后退出。
 
-Earlier the same day a colleague turned on the same feature for the dense 8B model on an L4, with its own trained draft, and the server came up without any change. The team concludes that the draft published for the 30B model is defective and prepares an issue for its authors, with a request for a new draft. You are asked to look at the two logs before the issue goes out.
+同一天早些时候，有位同事在 L4 上为稠密 8B 模型启用了相同特性（使用其专属训练的草稿模型），未改任何配置就顺利启动了。团队于是认为公开发布的 30B 草稿模型存在缺陷，准备向作者提交问题工单并索要新草稿模型。在工单发出之前，你被叫来对比查看这两份启动日志。
 
 ## Evidence
 
-- [the end of the traceback of the refused start](evidence/the-refusal.txt)
-- [the 8B target and its draft on an L4, with no override](evidence/l4-draft-loaded.txt)
-- [the settings line of the L4 start](evidence/l4-pool-and-context.txt)
-- [the command of the start that worked](evidence/the-command-that-started.txt)
-- [the same check with the override set](evidence/override-accepted.txt)
-- [the two pools of the target and the draft](evidence/pool-with-draft.txt)
-- [what the override does and does not do](evidence/what-the-variable-does.txt)
+- [被拒绝启动的堆栈回溯末尾](evidence/the-refusal.txt)
+- [L4 上无任何覆盖设置时加载的 8B 目标与草稿模型](evidence/l4-draft-loaded.txt)
+- [L4 启动的设置日志行](evidence/l4-pool-and-context.txt)
+- [成功启动所用的完整命令](evidence/the-command-that-started.txt)
+- [设置环境变量后同一项长度检查的输出](evidence/override-accepted.txt)
+- [目标模型与草稿模型各自的内存池日志](evidence/pool-with-draft.txt)
+- [该环境变量的实际作用与局限性说明](evidence/what-the-variable-does.txt)
 
 ## Questions
 
-1. Which component raised the error, the target or the draft, and which two numbers does the check compare?
-2. The L4 pair started with no change. What differs between the two draft configs?
-3. The error message names an environment variable. What does setting it change, and what does it leave as it was?
-4. Read the pool lines of the start that worked. What did the draft cost in memory, and which request limit did speculation set?
-5. The benchmark prompts had 512 tokens. Which incident in the manual shows what a draft with 2,048 positions does on long inputs, and how would you test that before production?
+1. 报错是由目标模型还是草稿模型抛出的，这项检查对比了哪两个数字？
+2. L4 上的组合未做任何修改就正常启动了。两份草稿模型配置之间有什么差异？
+3. 错误信息中点名了一个环境变量。设置它会改变什么，又会让什么保持原样？
+4. 查看成功启动的内存池日志行。草稿模型消耗了多少显存，开启投机解码后设置了哪项请求并发上限？
+5. 基准测试用的提示词只有 512 个词元。手册中的哪起事故揭示了 2,048 位置草稿模型在长输入下的表现，上线生产前你应当如何测试？
 
 ## Walkthrough
 
-1. **Read the traceback from the bottom up to the first frame you recognise.** The frames run from the scheduler into `maybe_init_draft_worker`, then into the EAGLE draft worker, then into a model config, and the error is raised in `_derive_context_length`. So the check belongs to the draft's model config. It compares the target's context length, 262144, with the length it derived for the draft, 2048, and refuses because the target is larger. The last sentence of the message names the way out: set `SGLANG_ALLOW_OVERWRITE_LONGER_CONTEXT_LEN=1`.
-2. **Compare with the L4 pair.** On the L4 the target loaded with 6.41 GB free, the draft of type `LlamaForCausalLMEagle3` loaded 1.90 GB more, the pool came out at 8,827 tokens, and the settings line reads `context_len=40960`. That draft declares 40,960 positions, the same as its target, so the check had nothing to refuse. The variable belongs to one draft config, not to EAGLE-3. The manual's rule is to compare `max_position_embeddings` in both configs before you set it.
-3. **Read the start that worked.** The cookbook command for this pair begins with the variable. With it set, the same warning about 262144 against 2048 still prints, and the next line says what changed: the draft's `max_position_embeddings` is overridden to 262144. The manual is exact about the meaning. The variable only removes the check. It does not teach the draft to read long prompts.
-4. **Read what the draft cost.** The target pool holds 216,775 tokens at 9.92 GB each for K and V. The draft has a pool with the same token count at 0.21 GB each, after loading 1.58 GB of weights in 1.30 s. The start also reset `max_running_requests` to 48, the cap that every speculation handler sets when you do not set it yourself. On the L4 the same draft design cut the pool from 24,094 tokens to 8,827, so on a small card the draft takes the memory that the batch needs.
-5. **Find the incident that the override hides.** Issue #6783 in the manual's incident list ran a 70B model with EAGLE-3 and a draft config of 2,048 positions and no rope scaling. Acceptance was 3.2 tokens at 1k input, 1.6 at 3k and 1.2 at 10k, and at 10k the server produced 63.9 tokens per second against 102.7 without speculation. Adding rope scaling and 131,072 positions to the draft config fixed it. The manual's GB10 run used 512-token prompts and says that it tells you nothing about long contexts. The test is to read `accept len` on the decode log lines, or `sglang:spec_accept_length` from the metrics, on your own longest prompts, and to compare the time per token with speculation off at the same prompts.
+1. **从堆栈回溯底部向上读到第一个认识的栈帧。** 调用链从调度器进入 `maybe_init_draft_worker`，再进入 EAGLE 草稿工作进程，最终在模型配置的 `_derive_context_length` 中抛出错误。可见这项校验归属草稿模型配置。它把目标模型的上下文长度 262144 与自己为草稿推导出的长度 2048 做比较，由于目标长度更大而拒绝启动。报错信息的最后一句指明了绕过方式：设置 `SGLANG_ALLOW_OVERWRITE_LONGER_CONTEXT_LEN=1`。
+2. **与 L4 组合对比。** 在 L4 上，目标模型加载后剩余 6.41 GB 可用显存，类型为 `LlamaForCausalLMEagle3` 的草稿模型又占用了 1.90 GB，最终内存池容纳 8,827 个词元，设置行显示 `context_len=40960`。那份草稿配置自身声明了 40,960 个位置，与它的目标模型完全匹配，所以检查自然不会拦截。是否需要这个环境变量取决于具体草稿模型配置，而不是 EAGLE-3 机制本身。手册给出的规则是：设置前先核对两份配置里的 `max_position_embeddings`。
+3. **查看成功启动的记录。** 手册配方里针对这组模型的启动命令开头就带上了该环境变量。设置后，262144 与 2048 不匹配的警告仍会打印，但紧接着下一行说明变化已生效：草稿模型的 `max_position_embeddings` 被覆盖为 262144。手册对其语义给出了精确界定：这个环境变量仅仅移除了启动检查，并没有教会草稿模型去理解长提示词。
+4. **评估草稿模型的显存代价。** 目标模型内存池容纳 216,775 个词元，K 和 V 各占 9.92 GB。草稿模型在 1.30 s 内加载 1.58 GB 权重后，也建了一个相同词元容量但 K 和 V 各占 0.21 GB 的缓存池。同时本次启动将 `max_running_requests` 重置为了 48，这是未手动指定时所有投机解码处理器都会强制设定的并发上限。在 L4 上，同样的草稿设计让内存池从 24,094 个词元跌至 8,827 个，可见在小显存卡上草稿模型会直接吃掉原本属于批处理的显存空间。
+5. **找出被覆盖开关掩盖的真实隐患。** 手册事故列表中的 Issue #6783 记录了一个 70B 模型搭配 EAGLE-3 的案例：草稿配置声明 2,048 个位置且未配置 RoPE 缩放。结果接受长度在 1k 输入时为 3.2 个词元，到 3k 跌至 1.6，到 10k 仅剩 1.2，且在 10k 输入时开启投机的吞吐只有每秒 63.9 个词元，反而输给关闭投机时的 102.7。直到为草稿配置补上 RoPE 缩放并将位置数改为 131,072 才解决。手册里的 GB10 实验使用的是 512 词元短提示词，因此手册明确提醒该实验对长上下文毫无说明力。正确的验证方法是在你自己的最长提示词下运行服务，观察解码日志里的 `accept len`（或指标端点 `sglang:spec_accept_length`），并与同批提示词关闭投机时的单词元耗时做对比。
 
 ## Resolution
 
-The draft is not defective. Its config declares 2,048 positions, and the context length check refuses that against a 262,144-token target. The cookbook's command sets the variable for this pair, and with it the server started with a target pool of 216,775 tokens, a draft of 1.58 GB, and a cap of 48 running requests. The issue to the draft's authors was not sent.
+草稿模型本身并没有损坏。它的配置文件声明了 2,048 个位置，因此上下文长度校验在面对 262,144 词元的目标模型时触发了拦截。配方命令为这组搭配设置了该环境变量，随后服务顺利启动，目标池容量 216,775 词元、草稿模型占用 1.58 GB、运行请求上限 48。那份向草稿作者提缺陷的工单无需发出。
 
-The team then treated the variable as a removed check rather than a fix. They measured the acceptance length on their longest prompts with the decode log and the endpoint for metrics, and set `--max-running-requests` themselves from the concurrency where speculation still won in their sweep. If acceptance falls on long prompts the way it did in issue #6783, the next step is a draft config with rope scaling and enough positions, or no speculation for that traffic, not a larger override.
+接下来团队没有把这个变量当成一劳永逸的修复，而是仅把它视作移除了前置检查。他们在最长的业务提示词上通过解码日志和指标端点实测了接受长度，并根据参数扫描中投机解码仍能胜出的并发区间手动设定 `--max-running-requests`。如果在长提示词下出现类似 Issue #6783 的接受率滑坡，后续动作应当是更换带 RoPE 缩放且位置充足的草稿配置，或对该类长流量关闭投机解码，而不是继续靠覆盖变量硬撑。
 
 ## Wrong turns
 
-- "The draft model is broken, ask for a new one." The draft loaded and served once the check was removed. A config that declares 2,048 positions is a limit of that draft, not a defect in its weights.
-- "Set the variable everywhere EAGLE-3 runs." The L4 draft needed no variable, because its positions matched its target. Set it only for the draft config that needs it, after you compared the two configs.
-- "The override fixed it, so long prompts are fine." The override removes a check. In issue #6783 a draft with 2,048 positions fell to 1.2 accepted tokens at 10k input and made the server slower than no speculation.
-- "Lower the target's context length to 2048 so the check passes." That caps every request at the draft's limit and gives up the long contexts the 30B model was chosen for. Fix the draft config or test the limit instead.
+- "草稿模型坏了，向作者要一版新的。" 去掉检查后草稿模型顺利加载并正常服务。配置只声明 2,048 个位置是该草稿的设计边界，不是权重损坏。
+- "在所有跑 EAGLE-3 的地方统一加上这个环境变量。" L4 上的草稿模型根本不需要这个变量，因为它的位置配置原本就和目标模型一致。只有在对比两份配置确认需要时，才针对该草稿组合开启。
+- "既然覆盖变量让服务启动了，长提示词也就没问题了。" 覆盖变量仅仅屏蔽了检查。Issue #6783 中 2,048 位置的草稿在 10k 输入下接受长度跌到 1.2，导致速度比不开投机还慢。
+- "把目标模型的上下文长度降到 2048 来通过检查。" 这样会把所有请求都截断在草稿模型的上限，直接放弃了选用 30B 模型所图谋的长上下文能力。应当修正草稿配置或实测其长文本表现。
 
 ## Generalize
 
-A refusal at startup is a contract check between two components, and the fastest way out is to turn the check off. Before you do, read what each side declared and what the check protects. An override that removes a check leaves the mismatch in place, so the measurement that the check stood in for, here the acceptance length on long prompts, becomes your job. Compare the two configs, remove the check only for the pair that needs it, and measure what it guarded.
+启动阶段的拒绝本质上是两个组件之间的契约校验，最省事的绕过方式往往是关掉检查。但动手之前，务必先看清双方各自声明了什么、以及这项校验究竟在保护什么。移除检查后原本的不匹配依然存在，原本由检查代为把关的验证工作（此处即长提示词下的接受长度）也就转移成了你自己的责任。先核对双方配置，只对真正需要的组合放行检查，然后亲自实测它原本守卫的指标。
 
 ## Taught in
 
-The speculative decoding page of SGLang 101 records both starts in [what we measured on a GB10](../../../manuals/sglang-101/sections/4-4-speculative-decoding.md#what-we-measured-on-a-gb10), gives the cap in [the limit nobody asked for](../../../manuals/sglang-101/sections/4-4-speculative-decoding.md#the-limit-nobody-asked-for), and lists the long-prompt failure under [incidents](../../../manuals/sglang-101/sections/4-4-speculative-decoding.md#incidents).
+SGLang 101 的投机解码章节在[我们在 GB10 上的实测](../../../manuals/sglang-101/sections/4-4-speculative-decoding.md#what-we-measured-on-a-gb10)记录了这两次启动，在[无人询问的并发上限](../../../manuals/sglang-101/sections/4-4-speculative-decoding.md#the-limit-nobody-asked-for)中说明了并发限制，并在[事故记录](../../../manuals/sglang-101/sections/4-4-speculative-decoding.md#incidents)下收录了那起长提示词失效案例。

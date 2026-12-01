@@ -1,8 +1,8 @@
-title: the end of the weight load
+title: 权重加载阶段结束时的日志
 source: manuals/vllm-101/capture/gpu/out-gb10/server-load-vllm.log
 lines: 41-44
 lang: text
-note: Read the seconds in the first and the last line, and the memory that the weights took.
+note: 查看首尾两行里的秒数，以及权重占据的内存总量。
 ---
 (EngineCore pid=143) INFO 10-21 10:58:44 [default_loader.py:484] Loading weights took 325.26 seconds
 (EngineCore pid=143) INFO 10-21 10:58:44 [unquantized.py:504] Using MoEPrepareAndFinalizeNoDPEPModular

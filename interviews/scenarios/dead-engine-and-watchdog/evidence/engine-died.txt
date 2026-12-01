@@ -1,7 +1,7 @@
-title: the engine failure and the first and last error from the trainer side
+title: 引擎宕机原因以及训练器侧的首尾两条错误日志
 source: manuals/miles-101/capture/gpu/out-gb10/engine-died-503.log
 lang: text
-note: Read the three engine lines first, then compare the timestamps of the last two lines.
+note: 先读前三行引擎日志，再对比最后两行的时间戳。
 ---
 [2026-10-17 21:03:03] Enable deterministic inference because of legacy rl_on_policy_target.
 AssertionError: FlashAttention v3 Backend requires SM>=80 and SM<=90. Please use `--attention-backend flashinfer`.

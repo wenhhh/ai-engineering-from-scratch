@@ -1,8 +1,8 @@
-title: the three rules a verifier follows to rebuild the signed bytes
+title: 验证器重建被签名摘要字节遵循的三条规则
 source: manuals/a2a-101/sections/2-3-extended-cards-and-signatures.md
 lines: 67-71
 lang: text
-note: Rule 3 says what the signature cannot cover.
+note: 规则 3 说明了签名无法覆盖卡片中的哪一部分。
 ---
 Each entry holds a base64url `protected` header and `signature` {{proto AgentCardSignature}}, and a verifier rebuilds the signed bytes from the received card under three rules {{spec §8.4.1}}:
 

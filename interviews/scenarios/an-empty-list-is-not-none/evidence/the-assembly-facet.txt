@@ -1,8 +1,8 @@
-title: the assembly facet of the same dossier
+title: 同一档案的汇编指令视图
 source: manuals/reverse-engineering-101/capture/out/10-mcp-09-analyze-function-percent-change-O1.json
 lines: 1017-1024
 lang: json
-note: Six instructions. Count the ones that transfer control to another function.
+note: 共六条指令。数一数其中将控制权转移到其他函数的指令有多少条。
 ---
           "assembly": [
             "0x100000500: cbz w0, 0x100000514",

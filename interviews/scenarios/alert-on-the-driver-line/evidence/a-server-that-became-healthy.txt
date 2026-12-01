@@ -1,8 +1,8 @@
-title: a server start on the same machine: the probe before and after the ready line
+title: 同一台机器上的一次服务启动：就绪行前后的探针结果
 source: manuals/sglang-101/capture/gpu/out-gb10/server-default.log
 lines: 38-45
 lang: text
-note: The first health check returns 503 during startup, and the probe after the ready line returns 200.
+note: 启动期间第一次健康检查返回 503，就绪行打印之后的探针返回 200。
 ---
 [2026-10-17 14:19:12] INFO:     127.0.0.1:38426 - "GET /health HTTP/1.1" 503 Service Unavailable
 [2026-10-17 14:19:13] INFO:     127.0.0.1:38432 - "GET /model_info HTTP/1.1" 200 OK

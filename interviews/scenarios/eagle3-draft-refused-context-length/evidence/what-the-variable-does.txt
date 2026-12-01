@@ -1,8 +1,8 @@
-title: what the override does and does not do
+title: 该环境变量的实际作用与局限性说明
 source: manuals/sglang-101/sections/4-4-speculative-decoding.md
 lines: 92-94
 lang: text
-note: Two paragraphs. Read why the L4 start needed no override.
+note: 共两段文字。阅读 L4 启动为何不需要该环境变量。
 ---
 The variable only removes the check. It does not teach the draft to read long prompts, which is the failure in issue #6783 below. Our prompts had 512 tokens, so this run says nothing about long contexts.
 

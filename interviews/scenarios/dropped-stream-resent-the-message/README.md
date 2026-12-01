@@ -1,6 +1,6 @@
 ---
 id: dropped-stream-resent-the-message
-title: A dropped stream ran the suite twice
+title: 断流重连重发消息导致套件跑了两遍
 card: scenarios
 kind: incident
 level: 3
@@ -28,52 +28,52 @@ source:
 
 ## Situation
 
-A planner watches a long test suite through a stream from the `test-runner` agent. A load balancer sits between them and closes connections that stay open for long. The planner's stream handler came from a REST client, and it has one rule for a connection that drops before the final frame: send the request again. Yesterday the suite of `payments-api` ran twice for every drop. The CI bill doubled, and a flaky test that passed in the first run failed in the second and blocked a release.
+某规划器通过 `test-runner` 智能体建立的流式连接持续关注一项耗时较长的测试套件。两者之间的负载均衡器会主动断开持续打开时间过长的连接。规划器的流式处理逻辑脱胎于 REST 客户端，对“在收到结束帧之前连接断开”只有一条恢复规则：重新发送原请求。结果昨天每次断流都让 `payments-api` 测试套件从头跑了两遍，CI 账单翻倍，甚至一个偶发波动的测试在第一遍通过、第二遍失败，直接卡住了版本发布。
 
-A teammate patched the handler to call `SubscribeToTask` after a drop and to retry that call on any error. The next time the task had already finished when the handler reconnected, the call returned an error, and the handler logged "this server does not support subscriptions" and turned streaming off for the agent. You have the capture of the same sequence: a stream that the client closes after four frames, the call that picks it up, and a third call after the end.
+有同事打了一个补丁：断流后改调 `SubscribeToTask`，遇到任何错误就重试。结果下次重连时任务已经完成，调用直接报错，处理器随即记下“该服务端不支持订阅”，并把该智能体的流式功能给关掉了。你手头有针对同一调用序列的抓包记录：客户端在第四帧后主动断开的流、重新接续的订阅请求，以及任务结束后的第三次调用。
 
 ## Evidence
 
-- [the first stream, four frames, then the client closes the connection](evidence/first-stream.txt)
-- [the request that picks the stream back up](evidence/subscribe-request.txt)
-- [the second stream, six frames to the end](evidence/resumed-stream.txt)
-- [the artifact inside the first frame of the second stream](evidence/snapshot-artifacts.txt)
-- [a third SubscribeToTask after the task completed, status and code](evidence/subscribe-after-completion.txt)
-- [the detail inside that error](evidence/subscribe-after-completion-reason.txt)
-- [what a repeated messageId does on every implementation](evidence/message-id-rule.txt)
+- [第一条流：收到四帧后客户端主动关闭连接](evidence/first-stream.txt)
+- [用于重新接续该流式输出的请求](evidence/subscribe-request.txt)
+- [第二条流：六帧直到任务结束](evidence/resumed-stream.txt)
+- [第二条流第一帧快照里携带的产物内容](evidence/snapshot-artifacts.txt)
+- [任务完成后发起第三次 SubscribeToTask 的 HTTP 状态与错误码](evidence/subscribe-after-completion.txt)
+- [该错误响应中的详细字段](evidence/subscribe-after-completion-reason.txt)
+- [各实现如何处理重复的 messageId](evidence/message-id-rule.txt)
 
 ## Questions
 
-1. After the first stream closes at frame four, what has happened to the task, and what happens to the events the agent emits next?
-2. What differs between the two requests, and why does one of them create work while the other does not?
-3. What does the first frame of the second stream hold, and how does a client merge it with what it already has?
-4. The third call returns an error. What does it mean, and what is the next call?
-5. Does a repeated messageId protect the planner here? Why or why not?
+1. 第一条流在第四帧关闭连接后，后台任务本身发生了什么，智能体接下来产生的事件又去了哪里？
+2. 两次请求之间有什么区别，为什么其中一种会新建任务而另一种不会？
+3. 第二条流的第一帧里装了什么，客户端应当如何把它与自己手里已有的内容合并？
+4. 第三次调用返回了一个错误。它代表什么意思，接下来应当调用哪个接口？
+5. 在当前场景下，复用相同的 `messageId` 能保护规划器不重跑吗？为什么？
 
 ## Walkthrough
 
-1. **Read the first stream.** Four frames arrive: a `task` in `TASK_STATE_SUBMITTED`, a `statusUpdate` to `TASK_STATE_WORKING`, an `artifactUpdate` that opens `test-log.txt` with the first test file, and an `artifactUpdate` that appends the second file. Then the kit's note says that the client closed the connection. No frame carried a terminal state, so the task is alive. The lifecycle of a task does not depend on any one stream. The agent goes on and appends two more files to its stored artifact, and those events have no open connection to travel on.
-2. **Read the second request.** The method is `SubscribeToTask`, and the params hold only the task id. There is no message and no `messageId`. This call opens a view on work that exists and creates nothing. The planner's old handler sent a new `SendStreamingMessage` instead, and a message without a `taskId` starts a new task every time.
-3. **Read the second stream.** Frame 1 is a complete `task` object, still in `TASK_STATE_WORKING`. Its `test-log` artifact already holds four parts, `test_suite_01` to `test_suite_04`, which includes the two files the first stream never carried. Frames 2 to 5 append `test_suite_05` to `test_suite_08`, and the last one sets `lastChunk`. Frame 6 is a `statusUpdate` to `TASK_STATE_COMPLETED` with `96 passed`. Nothing is replayed, and the protocol has no cursor. The client replaces its partial log with the snapshot's artifact and then appends the frames that follow.
-4. **Read the third call.** The reply has `Content-Type: application/json`, not an event stream. It is an `error` with code -32004 and the reason `UNSUPPORTED_OPERATION`, and the metadata names the state `TASK_STATE_COMPLETED`. This is the terminal-task case of that code, not a missing feature. The client stops reconnecting and reads the final task with `GetTask`.
-5. **Check the id rule.** A retry of a send whose reply never came may reuse the same `messageId`. No implementation rejects a repeated id, and without a `taskId` each copy creates another task. So the id protects the planner only against a send that may not have arrived. Here the task exists, the client holds its id, and the right call is a subscribe, not a send.
+1. **查看第一条流。** 一共到达四帧：进入 `TASK_STATE_SUBMITTED` 的 `task`、迁往 `TASK_STATE_WORKING` 的 `statusUpdate`、打开 `test-log.txt` 并写入第一份测试文件的 `artifactUpdate`，以及追加第二份文件的 `artifactUpdate`。接着抓包注释标明客户端关闭了连接。由于没有任何帧携带终态，任务仍然存活。任务的生命周期并不依附于某一条具体的连接。智能体继续执行并把后续两份文件追加到它存储的产物中，只是当时没有打开的连接来实时传送这些事件。
+2. **查看第二次请求。** 调用的方法是 `SubscribeToTask`，参数里只有 task id，既没有消息内容也没有 `messageId`。该调用只是为已存在的工作打开一条观测视图，不会创建任何新任务。规划器原本的处理逻辑却重发了一次 `SendStreamingMessage`，而任何不带 `taskId` 的消息每次都会启动一个全新任务。
+3. **查看第二条流。** 第一帧是一个完整的 `task` 对象，状态仍为 `TASK_STATE_WORKING`。其中的 `test-log` 产物已经包含四部分（`test_suite_01` 到 `test_suite_04`），正好囊括了第一条流没来得及传出的那两份文件。第二到第五帧接着追加了 `test_suite_05` 到 `test_suite_08`，且最后一帧设置了 `lastChunk`。第六帧是将状态更新为 `TASK_STATE_COMPLETED` 并附带 `96 passed` 的 `statusUpdate`。协议没有事件重放游标，因此客户端必须先用快照中的产物整体替换自己手里的半截日志，再把后续帧依次追加上去。
+4. **查看第三次调用。** 响应的 `Content-Type` 是 `application/json`，而不是事件流。响应体是一个错误码为 -32004、原因为 `UNSUPPORTED_OPERATION` 的 `error`，其 `metadata` 标明了状态 `TASK_STATE_COMPLETED`。这属于该错误码针对“任务已终态”的分支，而不是服务端缺失功能。客户端此时应停止重连，改为调用 `GetTask` 读取最终任务结果。
+5. **核对消息 ID 规则。** 如果一次发送请求始终未收到回复，重试时可以复用相同的 `messageId`。然而没有任何实现会拒绝重复 ID，且只要请求不带 `taskId`，每发一次副本都会另起一个新任务。因此 `messageId` 最多只能防御“首发可能未送达”的情况。而在断流场景中，任务已经建立并拿到了 ID，正确的动作是订阅（subscribe），而不是再发一次消息（send）。
 
 ## Resolution
 
-The reconnect rule caused the double run. A `SendStreamingMessage` is a command plus a view, and resending the command repeats the work. The fix has four parts. A closed connection ends the reading and nothing else. If the last frame was not a terminal state, the handler calls `SubscribeToTask` with the task id. It rebuilds its copy from the `task` snapshot in the first frame and appends what follows. On -32004 it stops reconnecting and calls `GetTask`. The capture is the proof: one task id runs through both streams, the resumed stream delivers the four missing files and the final `96 passed`, and the agent ran the suite once.
+根因在于重连策略本身造成了重复执行。`SendStreamingMessage` 同时包含“下发命令”和“建立流视图”两重语义，重发命令就会把工作再做一遍。修复方案包含四点：连接断开只意味着读流终止，不代表任务终止；只要最后一帧不是终态，处理器就携带 task id 调用 `SubscribeToTask`；重连后先用首帧 `task` 快照重建本地副本，再追加后续增量帧；遇到 -32004 则停止重连并改调 `GetTask`。抓包记录证明整套机制成立：同一个 task id 贯穿两条流，接续后的流完整交付了缺失的四份文件及最终的 `96 passed`，智能体自始至终只跑了一遍测试套件。
 
 ## Wrong turns
 
-- "On a drop, send the request again." The request carries a message, and a message without a task id starts a new task. The suite runs again.
-- "Resend with the same messageId, and the server will drop the duplicate." Duplicate detection is optional, no implementation rejects a repeated id, and each copy without a task id makes a new task.
-- "The connection closed, so the task is finished." Only a terminal state in a frame ends a task. The kit also closes at an input request, and servers differ on when they close. Call `GetTask` after any close.
-- "-32004 means this server has no SubscribeToTask." The metadata names the completed state. The result is one `GetTask` away.
-- "Append the new frames to the old partial log." Two files were written while no connection was open. The snapshot holds them, so replace the copy first and append after.
+- "连接一断就把原请求重新发一遍。" 原请求里带着消息体，而没有指定 task id 的消息每次都会启动一个新任务，测试套件自然再跑一遍。
+- "带上相同的 messageId 重发，服务端会自动丢弃重复请求。" 去重检测在规范中只是可选实现，没有任何实现会拒绝重复 ID，不带 task id 的副本依然会各自建出新任务。
+- "连接断了，说明任务已经跑完了。" 只有数据帧里的终态才能宣告任务结束。实验套件甚至会在需要用户输入时主动断开流，不同服务端关流的时机各异。任何断流后都应先查 `GetTask`。
+- "-32004 说明服务端不支持 SubscribeToTask。" 元数据里已经写明了任务处于 completed 终态。最终结果只需再调一次 `GetTask` 就能拿到。
+- "把新流收到的帧直接追加到旧的半截日志后面。" 断流期间已经有两份文件落盘但未发出。快照里包含了完整产物，必须先用快照替换本地副本，然后再做追加。
 
 ## Generalize
 
-Keep the work and the view of the work apart. A command that creates work must go out once, and a reconnect must open a view by the id of the work, never repeat the command. Resume from a snapshot that the server owns, and let a terminal state in the data, not the end of a connection, tell you that the work is done.
+将“任务工作本身”与“观测工作的视图”彻底解耦。创建工作负载的命令只能发送一次，断线重连必须凭借工作 ID 去重新打开观测视图，绝不能把创建命令再发一遍。恢复状态时以服务端持有的最新快照为起点，并以数据载荷中的终态标记（而非网络连接的关闭）作为任务完成的唯一判据。
 
 ## Taught in
 
-The [streaming page of A2A 101](../../../manuals/a2a-101/sections/4-5-streaming-and-subscribe-to-task.md) follows this drop and the subscribe that recovers it, the [message page](../../../manuals/a2a-101/sections/3-1-message.md) explains what each implementation does with a repeated `messageId`, and the [failure modes lesson](../../../phases/14-agent-engineering/26-failure-modes-agentic/) lists the repeated step among the ways an agent loop goes wrong.
+[A2A 101 的流式传输与订阅章节](../../../manuals/a2a-101/sections/4-5-streaming-and-subscribe-to-task.md)追踪了本次断流与订阅恢复过程，[消息章节](../../../manuals/a2a-101/sections/3-1-message.md)解释了各实现如何处理重复 `messageId`，而[智能体失效模式课程](../../../phases/14-agent-engineering/26-failure-modes-agentic/)则把重复执行同一操作列为智能体循环的典型失效方式之一。

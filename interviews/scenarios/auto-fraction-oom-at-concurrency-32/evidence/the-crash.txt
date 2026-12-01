@@ -1,8 +1,8 @@
-title: the benchmark at a concurrency of 32, and the crash
+title: 32 并发下的基准测试与崩溃现场
 source: manuals/sglang-101/capture/out/oom-exploratory.log
 lines: 11-20
 lang: text
-note: Read token usage in the decode lines before you read the RuntimeError.
+note: 阅读 RuntimeError 之前，先看解码日志行里的 token usage。
 ---
 # run 2, benchmark at --max-concurrency 32
 [2026-10-16 13:42:51] Decode batch, #running-req: 32, #token: 16095, token usage: 0.05, cuda graph: False, gen throughput (token/s): 579.49, #queue-req: 0

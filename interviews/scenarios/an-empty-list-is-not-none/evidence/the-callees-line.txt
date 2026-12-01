@@ -1,8 +1,8 @@
-title: the callees facet of the _percent_change dossier
+title: _percent_change 档案中的 callees 数组
 source: manuals/reverse-engineering-101/capture/out/10-mcp-09-analyze-function-percent-change-O1.json
 lines: 1052-1053
 lang: json
-note: The array that the agent read as proof. The incoming references start on the next line.
+note: 智能体当作证明来读的正是这个数组。入向引用从下一行开始。
 ---
           "callees": [],
           "incoming_references": [

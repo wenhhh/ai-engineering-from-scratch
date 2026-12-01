@@ -1,8 +1,8 @@
-title: the second CancelTask on the same id, status and code
+title: 对同一 ID 发起第二次 CancelTask 的 HTTP 状态与错误码
 source: manuals/a2a-101/capture/out/10-cancel.http
 lines: 138-163
 lang: text
-note: The HTTP status and the code that replaced result.
+note: 注意这里的 HTTP 状态码以及取代 result 的错误码。
 ---
 ### 3 · CancelTask: again
 POST /a2a/jsonrpc HTTP/1.1

@@ -1,8 +1,8 @@
-title: two 2-step runs of the same day without eval, which reached step 0 and step 1
+title: 同一天不带评估参数的两轮 2 步运行（均顺利完成 step 0 与 step 1）
 source: manuals/miles-101/capture/gpu/out-gb10/tracker-eval-checks.txt
 lines: 5-11
 lang: text
-note: The tracker checks used the same recipe and the same machine, with no eval flags.
+note: 这两次验证运行使用同一配方和同一台机器，唯一的区别是没有传评估参数。
 ---
 ## wandb with --wandb-group plain (wandb-check.log): step 0: step 1: 
 W&B offline mode enabled. Data will be saved locally.

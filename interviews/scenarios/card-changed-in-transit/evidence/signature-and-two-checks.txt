@@ -1,8 +1,8 @@
-title: the published signature entry and two verification results
+title: 已发布的签名条目及两次验证结果
 source: manuals/a2a-101/capture/out/17-signed-card.txt
 lines: 10-17
 lang: text
-note: The last two lines are the checks: the card as published, and a copy with one word changed.
+note: 最后两行是两次校验结果：一次针对原版发布卡片，一次针对改了一个词的副本。
 ---
 # 4. the signature entry published in the card
 {

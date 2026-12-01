@@ -1,8 +1,8 @@
-title: the summary block of the first run
+title: 首次评估运行的汇总数据块
 source: manuals/docker-sandboxes-101/capture/out/22-eval-run.json
 lines: 14-27
 lang: json
-note: Every total is 0, and sessions is null.
+note: 所有总量均为 0，且 sessions 为 null。
 ---
   "summary": {
     "total_evals": 2,

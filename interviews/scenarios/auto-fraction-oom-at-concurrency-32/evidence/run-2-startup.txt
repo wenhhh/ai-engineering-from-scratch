@@ -1,8 +1,8 @@
-title: the pool lines of the second start, minutes later
+title: 几分钟后第二次启动时的内存池日志行
 source: manuals/sglang-101/capture/out/oom-exploratory.log
 lines: 5-10
 lang: text
-note: Compare sys_available and kv_budget with the first start, and read the resolved fraction.
+note: 将 sys_available 和 kv_budget 与第一次启动对比，并查看最终解析出的比例。
 ---
 # run 2 startup
 'mem_fraction_static': 0.872

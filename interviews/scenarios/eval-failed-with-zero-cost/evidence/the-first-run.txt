@@ -1,8 +1,8 @@
-title: the eval run that blocked the pull request
+title: 拦截拉取请求的首次评估运行输出
 source: manuals/docker-sandboxes-101/capture/out/22-eval.txt
 lines: 1-16
 lang: console
-note: Read the line under each failed eval before you read the summary.
+note: 在查看汇总数据之前，先读每项失败评估下方的原因行。
 ---
 $ docker-agent eval fixtures/agents/files.yaml fixtures/evals --judge-model dmr/ai/qwen3:4b -c 1 --output work/eval-results
 Evaluation run: <run>

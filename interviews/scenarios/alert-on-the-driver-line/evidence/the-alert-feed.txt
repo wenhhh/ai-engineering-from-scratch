@@ -1,7 +1,7 @@
-title: the kernel log bursts that the alert rule matched, by minute
+title: 按分钟统计的内核日志突发（告警规则匹配结果）
 source: manuals/sglang-101/capture/gpu/incidents/gb10-driver-no-memory.txt
 lang: text
-note: Nine bursts in one afternoon. The last line is the message that each burst repeats.
+note: 一个下午内共九次突发。最后一行是每次突发重复打印的消息。
 ---
 count  minute (UTC)  kernel message, NVIDIA driver on the GB10
       3 2026-10-16T13:52

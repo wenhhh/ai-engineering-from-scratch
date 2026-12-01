@@ -1,8 +1,8 @@
-title: the second tool call the agent made in the list-files eval
+title: 智能体在 list-files 评估中额外发起的第二次工具调用
 source: manuals/docker-sandboxes-101/capture/out/22-eval-run-container-env.json
 lines: 314-322
 lang: json
-note: The eval expected no call after list_directory.
+note: 该评估预期在 list_directory 之后不再发起任何调用。
 ---
               "tool_calls": [
                 {

@@ -1,8 +1,8 @@
-title: the decode server waits, the transfer queue fills, the session dies
+title: 解码服务等待、传输队列填满以及会话终止的日志
 source: manuals/sglang-101/capture/gpu/incidents/l4-pd-mooncake-tcp-queue.txt
 lines: 4-9
 lang: text
-note: Read the running and pre-allocated counts in the first line, then the rejection count and the session line.
+note: 先读第一行中的正在运行与预分配请求计数，再看队列拒绝次数与会话失败行。
 ---
 [2026-10-17 10:54:07] Decode batch, #running-req: 2, #token: 1206, token usage: 0.41, pre-allocated usage: 0.00, #prealloc-req: 19, #transfer-req: 0, #retracted-req: 0, cuda graph: True, gen throughput (token/s): 18.98, #queue-req: 0
 W1017 10:54:14.179170 883755 tcp_transport_lane_impl.h:1330] TCP lane queue-full rejection count: 4096

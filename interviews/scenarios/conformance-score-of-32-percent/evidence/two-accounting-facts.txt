@@ -1,8 +1,8 @@
-title: two accounting rules of the TCK that change how the numbers read
+title: TCK 改变读数方式的两条计数规则
 source: manuals/a2a-101/research/tck-run.md
 lines: 96-99
 lang: text
-note: The first fact turns skips into failures. Read the counts after the rule on the main branch is applied.
+note: 第一条规则会把跳过算成失败。查看应用主分支规则后的新计数。
 ---
 Two accounting facts change how the numbers read.
 

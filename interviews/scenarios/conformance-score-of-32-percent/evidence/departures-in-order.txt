@@ -1,8 +1,8 @@
-title: where the TCK departs from the specification, in order of effect
+title: 按影响程度排序的 TCK 偏离规范清单
 source: manuals/a2a-101/research/tck-run.md
 lines: 193-200
 lang: text
-note: Eight numbered items. The first two explain most of the failures in this run.
+note: 共八条编号项。前两项解释了本次运行中绝大多数失败的原因。
 ---
 1. JSON-RPC requests go to `<url>/`, not the card's `url` (`jsonrpc_client.py:104-105, 138-141`; httpx `_merge_url`). Costs 63 of 85 JSON-RPC records in run 1; `main` only follows redirects.
 2. The JSON-RPC client sends snake_case parameters (`task_id`, `history_length`, `context_id`, `page_size`, `include_artifacts`) against 5.5's MUST camelCase (`spec:1204`); the REST client sends camelCase. With the fixed kit this is the only reason PUSH-CREATE-001 and the five push requirements behind it fail, and it would have neutralised CORE-HIST-002 and the CORE-LIST filters. Unchanged on `main`.

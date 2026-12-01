@@ -1,8 +1,8 @@
-title: the end of the traceback of the refused start
+title: 被拒绝启动的堆栈回溯末尾
 source: manuals/sglang-101/capture/gpu/out-gb10/server-eagle3-no-env.log
 lines: 44-50
 lang: text
-note: Read the two context lengths in the ValueError and the last sentence of the message.
+note: 读取 ValueError 中的两个上下文长度，以及报错消息的最后一句话。
 ---
   File "/home/rohit/sglang-lab/.venv/lib/python3.12/site-packages/sglang/srt/configs/model_config.py", line 794, in __init__
     self._derive_context_length(context_length)

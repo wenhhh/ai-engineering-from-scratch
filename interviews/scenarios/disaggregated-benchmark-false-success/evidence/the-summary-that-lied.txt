@@ -1,8 +1,8 @@
-title: the count of failed transfers and the benchmark summary at 8 requests per second
+title: 每秒 8 个请求时的传输失败计数与虚假的基准汇总
 source: manuals/sglang-101/capture/gpu/incidents/l4-pd-mooncake-tcp-queue.txt
 lines: 10-14
 lang: text
-note: Compare the successful requests with the retokenized tokens and the mean TTFT.
+note: 将成功请求数与重分词词元数及平均首字延迟做对比。
 ---
 Prefill transfer failed lines: 2902
 Successful requests:                     240       

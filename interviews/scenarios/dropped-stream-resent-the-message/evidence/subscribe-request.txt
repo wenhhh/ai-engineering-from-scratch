@@ -1,8 +1,8 @@
-title: the request that picks the stream back up
+title: 用于重新接续该流式输出的请求
 source: manuals/a2a-101/capture/out/14-resubscribe.http
 lines: 38-52
 lang: text
-note: Compare the method and the params with the first request. There is no message here.
+note: 将这里的方法名和参数与首次请求对比。这里没有携带 message。
 ---
 ### 2 · SubscribeToTask: pick the stream back up
 POST /a2a/jsonrpc HTTP/1.1

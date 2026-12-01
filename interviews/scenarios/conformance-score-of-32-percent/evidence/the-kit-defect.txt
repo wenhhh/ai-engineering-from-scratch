@@ -1,8 +1,8 @@
-title: the one defect the run found in the server, and its fix
+title: 本次运行在服务端发现的唯一缺陷及其修复
 source: manuals/a2a-101/research/tck-run.md
 lines: 183-187
 lang: text
-note: Read which binding lacked which routes, which rule of the specification that breaks, and how the repeat run verified the fix.
+note: 查看哪种绑定缺少哪些路由、违反了规范哪条规则，以及重跑如何验证修复。
 ---
 None remaining at MUST level.
 

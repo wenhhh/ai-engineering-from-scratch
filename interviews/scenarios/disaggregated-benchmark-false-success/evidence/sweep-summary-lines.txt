@@ -1,8 +1,8 @@
-title: the summary lines of the sweep with prefill on the full card and decode on the shared card
+title: 预填充独占整卡、解码位于共享卡时的扫描汇总行
 source: manuals/sglang-101/capture/gpu/incidents/l4-pd-summary-lines.txt
 lines: 2-8
 lang: text
-note: Follow the retokenized tokens and the throughput as the load grows.
+note: 随着负载增加，追踪重分词词元数与打印吞吐量的变化。
 ---
 load/pd/c1-s1: Successful requests: 16 |Total generated tokens: 2048 |Total generated tokens (retokenized): 2048 |Output token throughput (tok/s): 5.60 |
 load/pd/c2-s1: Successful requests: 16 |Total generated tokens: 2048 |Total generated tokens (retokenized): 512 |Output token throughput (tok/s): 71.70 |
