@@ -1,44 +1,44 @@
-# Fundamentos da imagem  Pixéis, canais, espaços de cores
+# Base de imagem:像素、通道与颜色空间(Fundamentos de imagem  Pixéis, Canais, Espaços de Cor)
 
-> Uma imagem é um tensor de amostras de luz.
+> A imagem é a quantidade de luz que compõe o valor de amostra.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 1 Lesson 12 (Tensor Operations), Phase 3 Lesson 11 (Intro to PyTorch)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 1 第 12 课（张量运算），阶段 3 第 11 课（PyTorch 入门）
+**Time:** ~45 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Explique como uma cena contínua é discreta em pixels e por que as decisões de amostragem/quantização definem o teto em cada modelo a jusante
-- Leia, corte e inspecione imagens como matrizes NumPy e mude fluentemente entre layouts HWC e CHW
-- Converte entre RGB, escala de cinza, HSV e YCbCr e justifique por que cada espaço de cores existe
-- Aplicar pré-processamento a nível de píxeles (normalizar, padronizar, redimensionar, primeiro canalizado) exatamente como os modelos de visão PyTorch pré-treinados esperam
+- Explicar como as cenas continuas se disseminam em imagens, bem como por que a tomada e quantificação de decisões determinam os limites superiores do modelo de baixa variação
+- Crie imagens como NumPy 数组读取、切片和检查,并熟练切换 HWC与CHW布局
+- Em RGB, grau, HSV e YCbCr, a transferência explica a razão da existência de cada cor no espaço.
+-  rigoroso segundo o pre-treinamento PyTorch  requisitos do modelo visual executar imagens de nível de pre-processamento: regeneração, padronização, regulação, grandeza, viagem prioritária
 
-## O problema
+## 问题(O problema)
 
-Cada artigo que ler, cada peso pré-treinado que baixar, cada API de visão que chamar assume uma codificação específica da entrada.`uint8`imagem onde o modelo quer `float32`E ainda vai correr  e silenciosamente produzir lixo. Alimenta BGR para uma rede treinada em RGB e precisão desabar em dez pontos. Entregue um modelo de canais - última entrada quando espera canais - primeiro e a primeira camada conv trata a altura como um canal de recursos. Nada disso lança um erro. Isso só arruina suas métricas e você passa uma semana à procura de um bug que vive na forma como carregou o arquivo.
+Você vai ler cada artigo, download, cada prep prep prep training power, de cada API de visão, todos assumem que a entrada é feita com um código específico.`float32`- Não, não.`uint8`图像, it still runs, but it still produces garbage.  Into RGB 训练的网络输入 BGR,准确率会下降十百分点. 模型需要通道优先,你却给通道末尾输入,第一卷积层便把高度视为通道特征.
 
-Uma convolução não é complicada uma vez que você sabe o que está deslizando. A parte difícil é que "uma imagem" significa coisas diferentes para uma câmera, um decodificador JPEG, PIL, OpenCV, torchvision e um núcleo CUDA. Cada pilha tem sua própria ordem de eixo, intervalo de byte e convenção de canal. Um engenheiro de visão que não pode manter esses navios retos quebrados pipelines.
+知道卷积在什么上滑之后,卷积不复杂──难点是,相机、JPEG 解码器、PIL、OpenCV、torchvision 和 CUDA 内核对图像的理解不同──cada técnica tem seu próprio eixo sequência、字节范围和通道约定──视觉工程师分不清这些,就会交付错流水线──
 
-Esta lição fixa a base para que o resto da fase possa construir sobre ela. No final você saberá o que é um pixel, por que há três números por pixel em vez de um, o que "normalizar com estatísticas da ImageNet" realmente faz, e como se mover entre os dois ou três layouts que cada outra lição nesta fase assumirá.
+Este curso tem uma base sólida, deixe que os outros cursos deste estágio possam construí-lo. Ao final, você entenderá o que é um visual, por que cada visual tem três números em vez de um, e o que foi realmente feito com a imagem de imagem, bem como como como como como mudar as duas e três configurações usadas como padrão no curso seguinte.
 
-## O conceito
+## 概念(O conceito)
 
-### O conjunto completo do oleoduto de pré-processamento num só olhar
+### 完整预处理流程速览 ((O oleoduto completo de pré-processamento em um olhar)
 
-Cada sistema de visão de produção é a mesma sequência de transformações reversíveis.
+Todos os sistemas de produção visual são uma mesma série de mudanças reversíveis.
 
 ```mermaid
 flowchart LR
-    A["Image file<br/>(JPEG/PNG)"] --> B["Decode<br/>uint8 HWC"]
-    B --> C["Convert<br/>colorspace<br/>(RGB/BGR/YCbCr)"]
-    C --> D["Resize<br/>shorter side"]
-    D --> E["Center crop<br/>model size"]
-    E --> F["Divide by 255<br/>float32 [0,1]"]
-    F --> G["Subtract mean<br/>Divide by std"]
-    G --> H["Transpose<br/>HWC → CHW"]
-    H --> I["Batch<br/>CHW → NCHW"]
-    I --> J["Model"]
+    A["图像文件<br/>(JPEG/PNG)"] --> B["解码<br/>uint8 HWC"]
+    B --> C["转换<br/>颜色空间<br/>(RGB/BGR/YCbCr)"]
+    C --> D["缩放<br/>短边"]
+    D --> E["中心裁剪<br/>模型尺寸"]
+    E --> F["除以 255<br/>float32 [0,1]"]
+    F --> G["减去均值<br/>除以标准差"]
+    G --> H["转置<br/>HWC → CHW"]
+    H --> I["组成批次<br/>CHW → NCHW"]
+    I --> J["模型"]
 
     style A fill:#fef3c7,stroke:#d97706
     style J fill:#ddd6fe,stroke:#7c3aed
@@ -46,53 +46,53 @@ flowchart LR
     style H fill:#bfdbfe,stroke:#2563eb
 ```
 
-As duas caixas vermelhas e azuis são onde 80% das falhas silenciosas vivem: falta de padronização e layout errado.
+O quadrado de dois quadrados de vermelho-azul contou com 80% de falhas de silêncio: falta de padronização e erro de estrutura.
 
-### Um pixel é uma amostra, não um quadrado
+### 像素是采样值,不是方块(Um pixel é uma amostra, não um quadrado)
 
-Um sensor de câmera conta os fótons que pousam em uma grade de pequenos detectores. Cada detector integra luz por uma fração de segundo e emite uma tensão proporcional ao número de fótons que o atingem. O sensor então discretece essa tensão em um número inteiro. Um detector torna-se um píxel.
+O sistema de detecção de luz é um sistema de detecção de luz que é capaz de produzir luz em uma pequena quantidade de tempo.
 
 ```
-Continuous scene                 Sensor grid                     Digital image
-(infinite detail)                (H x W detectors)               (H x W integers)
+连续场景                         传感器网格                      数字图像
+（无限细节）                     （H x W 个探测器）              （H x W 个整数）
 
     ~~~~~                        +--+--+--+--+--+                 210 198 180 155 120
-   - Não, não, não.
-  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+   ~   ~   ~                     |  |  |  |  |  |                 205 195 178 152 118
+  ~ 光线  ~      ---->           +--+--+--+--+--+     ---->       200 190 175 150 115
    ~~~~~                         |  |  |  |  |  |                 195 185 170 148 112
                                  +--+--+--+--+--+                 188 180 165 145 108
 ```
 
-Nesta etapa, acontecem duas escolhas e fixam o teto em tudo o que está abaixo do rio:
+Neste passo, há duas opções, que determinam o limite de tudo:
 
-- **Spatial sampling**O que acontece é que o sistema de detecção de dados é um sistema de detecção de dados que determina quantas unidades de detecção por grau da cena.
-- **Intensity quantization**O que é um sistema de visualização de tensão de 8 bits é um sistema de visualização de 256 níveis, que é padrão para a visualização.
+- **空间采样（Spatial sampling）**Decidir o cenário por ponto de vista Há muitos detectores.
+- **强度量化（Intensity quantization）**Decide que a tensão divide-se mais detalhadamente. 8 Bit tem 256 graus, é um padrão de exibição. 10、12、16 Bit fornece um progresso mais suave, é muito importante para a imagem médica, alta gama dinâmica, HDR) e o fluxo de fluxo de sensores primários.
 
-Um pixel não é um quadrado colorido com área. É uma única medida. Quando você redimensionar ou girar, você está reanalisar essa grade de medição.
+O gráfico não é um quadrado de cores de área, mas sim uma medida. Quando você corrige o tamanho ou roteia, você está reaproveitando a rede de medição.
 
-### Por que três canais
+### Porquê são três canais?
 
-Um detector conta fótons em todo o espectro visível  que é escala de cinza. Para obter cor, o sensor cobre a grade com um mosaico de filtros vermelhos, verdes e azuis. Depois de demosaicado, cada localização espacial tem três enteros: a resposta do detector vermelho-filtrado, verde-filtrado e azul-filtrado perto. Esses três enteros são o triplo RGB de um píxel.
-
-```
-One pixel in memory:
-
-    (R, G, B) = (210, 140, 30)   <- reddish-orange
-
-An H x W RGB image:
-
-    shape (H, W, 3)     stored as   H rows of W pixels of 3 values
-                                    each in [0, 255] for uint8
-```
-
-Os três não são mágicos. As câmeras de profundidade adicionam um canal Z. Os satélites adicionam bandas infravermelhas e ultravioletas. Os scans médicos geralmente têm um canal (ray X, CT) ou muitos (hiperspectro). O número de canais é o último eixo; as camadas de conveção aprendem a misturar-se através dele.
-
-### Duas convenções de layout: HWC e CHW
-
-O mesmo tensor, duas ordens, cada biblioteca escolhe uma.
+                                                                                                                                                                                                                                                              
 
 ```
-HWC (height, width, channels)           CHW (channels, height, width)
+内存中的一个像素：
+
+    (R, G, B) = (210, 140, 30)   <- 偏红的橙色
+
+一幅 H x W 的 RGB 图像：
+
+    形状 (H, W, 3)     存储形式：H 行，每行 W 个像素，每像素 3 个值
+                                 uint8 的每个值都在 [0, 255] 内
+```
+
+Não é de admirar. A profundidade da câmera aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de luz aumenta, a onda de onda de luz aumenta, a onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda de onda
+
+### 两种布局约定:HWC e CHW (dois convenções de layout: HWC e CHW)
+
+Assim como uma quantidade, duas ordens, cada um escolhe uma.
+
+```
+HWC（高度、宽度、通道）                CHW（通道、高度、宽度）
 
    W ->                                    H ->
   +-----+-----+-----+                     +-----+-----+
@@ -103,108 +103,107 @@ v |R G B|R G B|R G B|                   v |G G G G G G|
                                           |B B B B B B|
                                           +-----+-----+
 
-   PIL, OpenCV, matplotlib,              PyTorch, most deep learning
-   almost every image file on disk       frameworks, cuDNN kernels
+   PIL、OpenCV、matplotlib、              PyTorch、多数深度学习
+   几乎所有磁盘图像文件                  框架、cuDNN 内核
 ```
 
-O CHW existe porque os kernels de convolução deslizam através de H e W. Mantendo o eixo do canal primeiro significa que cada kernel vê um plano 2D contiguo por canal, que vectoriza limpo.
+O CHW existe porque o núcleo de H ̊W 滑走──transito axial está anterior, fazendo com que cada núcleo veja as duas dimensões de cada transito, facilitando a vectorização── o formato do disco retém o HWC, pois ele corresponde à forma como o sensor sai da linha de varredura──
 
-A conversão de uma linha você vai digitar mil vezes:
+Você vai entrar em 1000 vezes.
 
 ```
 img_chw = img_hwc.transpose(2, 0, 1)      # NumPy
 img_chw = img_hwc.permute(2, 0, 1)        # PyTorch tensor
 ```
 
-Layout de memória, visualizado:
+Inserção de dados:
 
 ```mermaid
 flowchart TB
-    subgraph HWC["HWC — pixels stored interleaved (PIL, OpenCV, JPEG)"]
-        H1["row 0: R G B | R G B | R G B ..."]
-        H2["row 1: R G B | R G B | R G B ..."]
-        H3["row 2: R G B | R G B | R G B ..."]
+    subgraph HWC["HWC：像素交错存储（PIL、OpenCV、JPEG）"]
+        H1["第 0 行：R G B | R G B | R G B ..."]
+        H2["第 1 行：R G B | R G B | R G B ..."]
+        H3["第 2 行：R G B | R G B | R G B ..."]
     end
-    subgraph CHW["CHW — channels stored as stacked planes (PyTorch, cuDNN)"]
-        C1["plane R: entire H x W of red values"]
-        C2["plane G: entire H x W of green values"]
-        C3["plane B: entire H x W of blue values"]
+    subgraph CHW["CHW：通道以堆叠平面存储（PyTorch、cuDNN）"]
+        C1["R 平面：完整 H x W 的红色值"]
+        C2["G 平面：完整 H x W 的绿色值"]
+        C3["B 平面：完整 H x W 的蓝色值"]
     end
     HWC -->|"transpose(2, 0, 1)"| CHW
     CHW -->|"transpose(1, 2, 0)"| HWC
 ```
 
-### Intervalo de byte e dtype
+### 字节范围与数据类型 (Range de bytes e dtype)
 
-São três as convenções dominantes:
+Três tipos de convenções:
 
-| Convention | dtype | Range | Where you see it |
+| 约定 | 数据类型 | 范围 | 常见位置 |
 |------------|-------|-------|------------------|
-| Raw | `uint8` | [0, 255] | Files on disk, PIL, OpenCV output |
-| Normalized | `float32` | [0.0, 1.0] | After `img.astype('float32') / 255` |
-| Standardized | `float32` | roughly [-2, +2] | After subtracting mean and dividing by std |
+| 原始值 | `uint8` | [0, 255] | 磁盘文件、PIL、OpenCV 输出 |
+| 归一化 | `float32` | [0.0, 1.0] | `img.astype('float32') / 255` 之后 |
+| 标准化 | `float32` | 大致 [-2, +2] | 减均值、除标准差之后 |
 
-As redes de convolução foram treinadas em entradas padronizadas.`mean=[0.485, 0.456, 0.406]`- Não .`std=[0.229, 0.224, 0.225]`são a média aritmética e o desvio padrão dos três canais sobre o conjunto completo de treinamento ImageNet, calculado em [0, 1] pixels normalizados.`uint8`O problema é que o sistema de visão aplicada não é capaz de fazer a diferença entre o sistema de visão aplicada e o sistema de visão aplicada.
+卷积网络在标准化输入上训练――ImageNet 统计量 `mean=[0.485, 0.456, 0.406]`- Não.`std=[0.229, 0.224, 0.225]`, é o conjunto de treinamento de ImageNet  três canais de cálculo média e diferença padrão, em cálculo em imagens de [0, 1] em redução a [0, 1].`uint8`, é a aplicação visual mais comum do silêncio falha.
 
-### Espaços de cores e por que existem
+### 颜色空间及其存在理由 (espaços de cores e por que eles existem)
 
-O RGB é o formato de captura, mas nem sempre é a representação mais útil para um modelo.
+O RGB é um formato de captação, mas não é sempre o modelo mais útil.
 
 ```
  RGB               HSV                       YCbCr / YUV
 
- R red             H hue (angle 0-360)       Y luminance (brightness)
- G green           S saturation (0-1)        Cb chroma blue-yellow
- B blue            V value/brightness (0-1)  Cr chroma red-green
+ R 红              H 色相（角度 0-360）     Y 亮度
+ G 绿              S 饱和度（0-1）          Cb 蓝黄色度
+ B 蓝              V 明度（0-1）            Cr 红绿色度
 
- Linear to         Separates color from      Separates brightness from
- sensor output     brightness. Useful for    color. JPEG and most video
-                   color thresholding, UI    codecs compress the chroma
-                   sliders, simple filters   channels harder because the
-                                             human eye is less sensitive
-                                             to chroma detail than to Y.
+ 与传感器输出      将颜色与亮度分离。        将亮度与颜色分离。
+ 呈线性关系        适用于颜色阈值处理、      JPEG 和多数视频编解码器
+                   界面滑块和简单滤镜。      对色度通道进行更强的压缩，
+                                             因为人眼对色度细节的
+                                             敏感度低于对 Y 的敏感度。
 ```
 
-Para a maioria das redes modernas, alimentamos RGB.
+多数现代 CNN 接收 RGB──以下场景会遇到其他空间:
 
-- **HSV** código de currículo clássico, segmentação baseada em cores, equilíbrio de branco.
-- **YCbCr** leitura de internos JPEG, canalizações de vídeo, modelos de super resolução que operam apenas em Y.
-- **Grayscale** OCR, modelos de documentos, qualquer caso em que a cor seja variável de incômodo em vez de sinal.
+- **HSV（色相、饱和度、明度，Hue Saturation Value）**: classical computer visual code ∞, segundo a sua cor, dividido ∞, segundo o seu tamanho.
+- **YCbCr（亮度与色度）**:读取 JPEG 内部、视频流水线、 apenas processar Y's modelo de ultra-resolução。
+- **灰度（Grayscale）**O modelo de documentos, bem como a cor são perturbadoras de variações e não de sinais.
 
-A escala de cinza da RGB é uma soma ponderada, não uma média, porque o olho humano é mais sensível ao verde do que ao vermelho ou ao azul:
+RGB 转灰度 é aumentado, não é média, pois o olho humano é mais sensível ao verde do que ao vermelho-azul:
 
-```
-Y = 0.299 R + 0.587 G + 0.114 B       (ITU-R BT.601, the classic weights)
-```
-
-### Relação de aspeto, redimensionamento e interpolação
-
-Cada modelo tem um tamanho de entrada fixo (224x224 para a maioria dos classificadores ImageNet, 384x384 ou 512x512 para os detectores modernos).
-
-- **Resize shorter side, then center crop**Preserva a relação de aspecto, descarta uma faixa de pixels de borda.
-- **Resize and pad**- Preserva a relação de aspecto e cada pixel, adiciona barras pretas.
-- **Resize directly to target**É barato, distorce a geometria, perfeito para muitas tarefas de classificação.
-
-O método de interpolação determina como os pixels intermediários são calculados quando a nova grade não se alinha com a antiga:
-
-```
-Nearest neighbour     fastest, blocky, only choice for masks/labels
-Bilinear              fast, smooth, default for most image resizing
-Bicubic               slower, sharper on upscaling
-Lanczos               slowest, best quality, used for final display
+```math
+Y = 0.299 R + 0.587 G + 0.114 B \qquad \text{(ITU-R BT.601, the classic weights)}
 ```
 
-Regra geral: bilinear para treinamento, bicubic ou lanczos para ativos que você vai olhar, mais próximo para qualquer coisa que contém ID de classe inteira.
+### 纵横比、调整大小与插值 (Relação de aspecto, re-dimensão e interpolação)
+
+Cada modelo tem uma entrada fixa, a maioria da imagem é de 224x224, o teste moderno é de 384x384 ou 512x512[6].
+
+- **缩放短边，再中心裁剪**O que é que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é?
+- **缩放并填充**O método de teste e OCR são os métodos de teste e de avaliação.
+- **直接缩放到目标**A sua capacidade de fazer a diferença entre a sua capacidade de fazer a diferença entre a sua capacidade de fazer a diferença entre a sua capacidade de fazer a diferença entre a sua capacidade de fazer a diferença entre a diferença de forma e a diferença entre a diferença de forma.
+
+Novo antigo grid não está em ordem, o método de inserção determina como calcular os pixels intermediários:
+
+```
+最近邻（Nearest neighbour）  最快，有块状感，掩码/标签的唯一选择
+双线性（Bilinear）           快速、平滑，多数图像缩放的默认方法
+双三次（Bicubic）            较慢，放大时更清晰
+Lanczos                     最慢，质量最佳，用于最终显示
+```
+
+experience rules: treinar com bi-linear, para seres humanos assistir material com bi-tri-times ou lanczos, contendo um número inteiro de categorias ID de conteúdo com vizinhança próxima.
 
 ```figure
 conv-output-size
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: Construa um tensor de imagem e inspecione sua forma
+### 第 1 步:构建图像张量并检查形状(Passo 1: Construir um tensor de imagem e inspecionar sua forma)
 
-Comece com uma imagem sintética determinista para que o primeiro laboratório seja executado offline com apenas NumPy. A decodificação de arquivos é um limite separado: uma vez que um decodificador JPEG ou PNG retorna bytes RGB, cada operação tensorial abaixo é a mesma.
+A partir da determinação de imagem de síntese começam, fazendo com que a primeira experiência dependa apenas do NumPy 离线运行――文件解码是独立边界:JPEG或 PNG 解码器 一旦返回 RGB 字节,后续张量操作就完全相同──
 
 ```python
 import numpy as np
@@ -228,11 +227,11 @@ print(f"max:    {arr.max()}")
 print(f"pixel at (0, 0): {arr[0, 0]}")
 ```
 
-Produção esperada: `shape: (H, W, 3)`- Não .`dtype: uint8`, alcance`[0, 255]`É a representação canónica decodificada, quer os bytes vêm de uma câmera, um decodificador de imagem ou um gerador sintético.
+预期输出:`shape: (H, W, 3)`- Não.`dtype: uint8`, alcance `[0, 255]`不管字节来自相机、图像解码器还是这个合成生成器,这是典型解码表示──
 
-### Passo 2: Divisão de canais e reordem
+### 第 2 步:拆分通道并重排布局(Passo 2: Dividir os canais e reordenar o layout)
 
-Retire R, G, B separadamente, e depois converta-os de HWC para CHW para PyTorch.
+分別取出R、G、B,再从HWC 转变为Pytorch's CHW──
 
 ```python
 R = arr[:, :, 0]
@@ -247,11 +246,11 @@ print(f"\nHWC shape: {arr.shape}")
 print(f"CHW shape: {arr_chw.shape}")
 ```
 
-Três planos em escala de cinza, um por canal. CHW apenas reordena os eixos; nenhuma cópia de dados é estritamente necessária quando o layout da memória o permite.
+Três planos de graça, por via um. CHW  apenas em linha de frente; quando o arquivamento interno é permitido, não é necessária a cópia de dados.
 
-### Passo 3: Conversões em escala de cinza e HSV
+### 第 3 步:灰度与 HSV 转换(Passo 3: conversões em escala de cinzas e HSV)
 
-Escala de cinza ponderada, depois manual RGB-HSV.
+Primeiro, aumentar o poder e a grava, re-manejar a RGB até HSV.
 
 ```python
 def rgb_to_grayscale(rgb):
@@ -289,11 +288,11 @@ print(f"sat range: [{hsv[..., 1].min():.2f}, {hsv[..., 1].max():.2f}]")
 print(f"val range: [{hsv[..., 2].min():.2f}, {hsv[..., 2].max():.2f}]")
 ```
 
-Hue aparece em graus, saturação e valor em [0, 1].`hsv_full`Convenção.
+输出色相以度计,和度和明度在 [0, 1]── isto é comparado com o OpenCV `hsv_full`约定一致.
 
-### Passo 4: Normalize, padronize e inverte
+### 第 4 步:归一化、标准化及其逆变换(Passo 4: Normalize, standardize, and reverse it)
 
-Vai de bytes brutos para o tensor exato que um modelo pré-treinado da ImageNet espera, e depois volta.
+De um código original para um modelo de imagem, o código original é um código de código.
 
 ```python
 mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
@@ -322,11 +321,11 @@ max_diff = np.abs(roundtrip.astype(int) - arr.astype(int)).max()
 print(f"roundtrip max pixel diff: {max_diff}    # should be 0 or 1")
 ```
 
-A média por canal deve ser próxima a zero, std próxima a um.`transforms.Normalize`A chamada está a fazer-se debaixo do capô.
+O valor médio de cada caminho deve ser próximo de zero, o padrão de diferença próximo de um.`transforms.Normalize`调用内部工作──
 
-### Passo 5: Redimensionar a partir do zero
+### 第 5 步: desde zero调整图像大小(Passo 5: Redimensionar a partir do zero)
 
-As rodadas vizinhas mais próximas cada coordenada de saída para um pixel fonte. Interpolação bilinear encontra os quatro pixel circundantes e mistura-os por distância. Ambas as implementações abaixo usam coordenadas alinhadas com o ponto final para que os primeiros e últimos pixel fonte permaneçam fixos.
+Recent neighbourhood will each output coordinate into one source image. Dual linear insertion value finds around four images, according to distance mixed. Abaixo, dois implementadores estão usando ponto de extremo para coordinate, fazendo o primeiro source image fixar.
 
 ```python
 def resize_coordinates(source_length, target_length):
@@ -371,11 +370,11 @@ for name, out in [("nearest", nearest), ("bilinear", bilinear)]:
     print(f"{name:>8}  shape={out.shape}  roughness={local_roughness(out):6.2f}")
 ```
 
-O pixel mais próximo tem o maior resultado em rugosidade, porque mantém bordas duras. Bilinear é mais liso porque cada novo pixel mistura duas posições em cada eixo. O companheiro executável estende a mesma ideia separável para quatro vizinhos por eixo com um núcleo cúbico Catmull-Rom, e então imprime todos os três resultados sem uma biblioteca de imagens.
+Recent neighbourhood retains hard margin, therefore rou度 highest──双线性更平滑, pois cada nova imagem em cada eixo mistura duas posições──可运行配套代码用Catmull-Rom 三次核,将同一可分离思想扩展到每轴四邻点,无需图像库即可印印三种结果──
 
-## Usá-lo
+## 实际应用(Use It)
 
-PyTorch realiza as mesmas operações em tensores batchados e conscientes do dispositivo. O código abaixo redimensionou o lado mais curto, tomou uma colheita central, padronizou cada canal e produziu o tensor NCHW que um modelo pré-treinado espera.
+PyTorch em apoio ao lote e à quantidade de equipamentos executar a mesma operação.
 
 ```python
 import torch
@@ -410,37 +409,37 @@ print(f"per-channel mean: {batch.mean(dim=(0, 2, 3)).tolist()}")
 print(f"per-channel std:  {batch.std(dim=(0, 2, 3)).tolist()}")
 ```
 
-Quatro passos, nesta ordem exata: converter bytes para flutuar e trocar HWC para NCHW, redimensionar o lado mais curto para 256, tomar uma colheita central de 224x224, depois subtrair a média ImageNet e dividir por seu desvio padrão.
+Quatro passos devem ser rigorosamente executados: 字节转浮点并从 HWC 转 NCHW,短边缩至256,中心裁剪 224x224,再减 ImageNet 平均值、除标准差──颠倒顺序会改变模型收到的内容──
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
+本课产出:
 
-- `outputs/prompt-vision-preprocessing-audit.md` um aviso que transforma qualquer cartão modelo ou cartão de conjunto de dados numa lista de verificação das invariantes exatas de pré-processamento que uma equipa deve respeitar.
-- `outputs/skill-image-tensor-inspector.md` uma habilidade que, dada qualquer tensor ou matriz em forma de imagem, relata o dtype, layout, range e se parece bruto, normalizado ou padronizado.
+- `outputs/prompt-vision-preprocessing-audit.md`:将模型卡或数据集卡转为团队必须遵守的精确预处理不变量清单的提示词――:将模型卡或数据集卡转为团队必须遵守的精确预处理不变量清单的提示词――:将模型卡或数据集卡转为团队必须遵守的精确预处理不变量清单的提示词――:将模型卡或数据集卡转为团必须遵守的精确预处理不变量清单的提示词――:将模型卡或数据集卡转为团必须遵守的精确预处理不变量清单的提示词――:将模型卡转为团队必须遵守的精确预处理不变量的准处理的准处理的准处理的准处理的准备词
+- `outputs/skill-image-tensor-inspector.md`A definição de imagem é uma forma de quantidade ou número, tipo de relatório, estrutura, alcance e que parece ser a capacidade de data original, de regeneração ou padronização.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **(Easy)**Criar um RGB 2x2 `uint8`Converte HWC para CHW e volta, imprima as duas formas e prova que a viagem de ida e volta preserva todos os valores.
-2. **(Medium)**Escreva .`standardize(img, mean, std)`e o seu inverso que juntos passam um `roundtrip_max_diff <= 1`As suas funções devem funcionar em uma única imagem na HWC e em um lote na NCHW com a mesma chamada.
-3. **(Hard)**Pegue um tensor de 3 canais e execute-o através de um conv 1x1 que aprende uma mistura ponderada de RGB em um único canal em escala de cinza. Inicialize os pesos para `[0.299, 0.587, 0.114]`, congelar-los, e verificar a saída coincide com o seu manual `rgb_to_grayscale`Que outras transformações clássicas de espaço de cores podem ser escritas como 1x1 convulsões?
+1. **（简单）** criar com quatro cores diferentes 2x2 RGB `uint8`Numero de números: de HWC 转 CHW 再转回, imprimir duas formas, provar往返保留所有值.
+2. **（中等）**编写 `standardize(img, mean, std)`及逆函数, fazer qualquer uint8 图像通过 `roundtrip_max_diff <= 1`测试──同一调用必须既支持HWC 单图,也支持NCHW 批次──
+3. **（困难）**取三通道 ImageNet 標準化张量, 通過學習 RGB 加权混合为单灰度通道的1x1卷积──权重初始化为 权重初始化为 权重初始化为 权重初始化为 权重初始化为 权重初始化为 权重初始化为 权重初始化为 权重初始化为 权重初始化为 权重初始化为 权重初始化为 权重初始化为 权重初始化为 权重初始化为 权重初始化为 权重初始化为 权重初始化为 权重初始化为 权重初始化为 权重初始化为 权重初始化为 权重初始化为 权重初始化为 权重初始化为`[0.299, 0.587, 0.114]`Não é necessário que o resultado seja o resultado de um erro de cálculo.`rgb_to_grayscale`Que outros clássicos de cores podem ser transformados em 1x1?
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Pixel | "A coloured square" | One sample of light intensity at one grid location — three numbers for colour, one for grayscale |
-| Channel | "The colour" | One of the parallel spatial grids stacked into an image tensor; last axis in HWC, first in CHW |
-| HWC / CHW | "The shape" | Axis orderings for an image tensor; disk and PIL use HWC, PyTorch and cuDNN use CHW |
-| Normalize | "Scale the image" | Divide by 255 so pixels live in [0, 1] — necessary but not sufficient |
-| Standardize | "Zero-center" | Subtract mean and divide by std per channel so the input distribution matches what the model was trained on |
-| Grayscale conversion | "Average the channels" | A weighted sum with coefficients 0.299/0.587/0.114 that matches human luminance perception |
-| Interpolation | "How resize picks pixels" | The rule that decides output values when the new grid does not align with the old one — nearest for labels, bilinear for training, bicubic for display |
-| Aspect ratio | "Width over height" | The ratio that distinguishes "resize and pad" from "resize and stretch" |
+| 像素（Pixel） | “彩色方块” | 网格一个位置的光强采样；彩色三个数，灰度一个数 |
+| 通道（Channel） | “颜色” | 堆叠成图像张量的并行空间网格之一；HWC 最后一轴，CHW 第一轴 |
+| HWC / CHW | “形状” | 图像张量轴顺序：磁盘和 PIL 用 HWC，PyTorch、cuDNN 用 CHW |
+| 归一化（Normalize） | “缩放图像” | 除以 255 让像素位于 [0, 1]，必要但不充分 |
+| 标准化（Standardize） | “零中心化” | 逐通道减均值、除标准差，使输入分布匹配训练分布 |
+| 灰度转换（Grayscale conversion） | “平均通道” | 用 0.299/0.587/0.114 加权求和，匹配人眼亮度感知 |
+| 插值（Interpolation） | “缩放怎样选像素” | 新旧网格不对齐时决定输出值的规则；标签用最近邻，训练用双线性，显示用双三次 |
+| 纵横比（Aspect ratio） | “宽除以高” | 区分“缩放并填充”与“缩放并拉伸”的比例 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Charles Poynton — A Guided Tour of Color Space](https://poynton.ca/PDFs/Guided_tour.pdf) o tratamento técnico mais claro de por que existem tantos espaços de cores e quando cada um deles importa
-- [PyTorch Vision Transforms Docs](https://pytorch.org/vision/stable/transforms.html) o conjunto completo de transformações que você realmente compor em produção
-- [How JPEG Works (Colt McAnlis)](https://www.youtube.com/watch?v=F1kYBnY6mwg) uma visão acentuada da submuestragem de croma, DCT, e por que o JPEG codifica YCbCr em vez de RGB
-- [ImageNet Preprocessing Conventions (torchvision models)](https://pytorch.org/vision/stable/models.html) a fonte da verdade para `mean=[0.485, 0.456, 0.406]`E porque é que todos os modelos no zoológico esperam isso?
+- [Charles Poynton：颜色空间导览（A Guided Tour of Color Space）](https://web.archive.org/web/20251220000525/https://poynton.ca/PDFs/Guided_tour.pdf)A explicação clara é por que há tantos espaços de cores e quando são importantes.
+- [PyTorch 视觉变换文档（Vision Transforms Docs）](https://pytorch.org/vision/stable/transforms.html): processo de transformação completa do uso de componentes reais
+- [JPEG 如何工作（How JPEG Works，Colt McAnlis）](https://www.youtube.com/watch?v=F1kYBnY6mwg)O formato de formato de vídeo é o seguinte:
+- [ImageNet 预处理约定（torchvision models）](https://pytorch.org/vision/stable/models.html)- Não .`mean=[0.485, 0.456, 0.406]`A fonte de autoridade, bem como o modelo na biblioteca por que o requer.

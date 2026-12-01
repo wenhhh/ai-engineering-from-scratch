@@ -1,38 +1,38 @@
-# Compreensão de vídeos  Modelagem temporária
+# 视频理解:时序建模(Vídeo Compreensão  Modelagem Temporal)
 
-> Um vídeo é uma sequência de imagens mais a física que as conecta. Cada modelo de vídeo trata o tempo como um eixo extra (3D conv), uma sequência para assistir (transformador), ou um recurso para extrair uma vez e pool (2D + pool).
+> 视频 é uma série de imagens, adicionando-as às leis físicas de ligação.
 
 **Type:** Learn + Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 03 (CNNs), Phase 4 Lesson 04 (Image Classification)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 4 第 03 课（卷积神经网络），阶段 4 第 04 课（图像分类）
+**Time:** 约 45 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Distinguir as três principais abordagens de modelagem de vídeo (2D+pool, 3D conv, transformador espaço-temporal) e prever as suas compensações de custo e precisão
-- Implementar amostragem de quadros, agrupamento temporal e um classificador de linha de base 2D+pool no PyTorch
-- Explique por que os kernels 3D "inflados" da I3D transferem bem dos pesos da ImageNet e o que um conv (2+1) D factorizado faz de forma diferente
-- Leia os conjuntos de dados e métricas padrão de reconhecimento de ação: Kinetics-400/600, UCF101, Something-Something V2; precisão superior a 1 no nível de clip e vídeo
+- 区分三类主要视频建模方法(二维网络加池化、三维卷积、时空 Transformer), e prever o peso de seu custo e a precisão
+- Em PyTorch implementar a captação, a sequência de acumulação e a rede de acumulação de bases de linha
+-  Explicar por que a I3D  inflação                                                                                                                                                                                                                                                        
+- Compreender os padrões de movimentos de identificação de dados e indicadores: Kinética-400/600、UCF101、Algo-Algo V2, bem como o top-1  Precision rate de categorias de filme e vídeo
 
-## O problema
+## 问题(O problema)
 
-Um vídeo de 30 segundos a 30 fps é 900 imagens. Naivemente, classificação de vídeo é classificação de imagem executada 900 vezes seguida de algum tipo de agregação. Isso funciona quando a ação é visível em quase todos os quadros (desportos, cozinha, vídeos de exercícios) e falha mal quando a a ação é definida pelo próprio movimento: "empurrar algo de esquerda para direita" parece dois objetos fiéis em cada quadro.
+Um vídeo de 30 segundos  de 30  contém 900 张图像. A prática mais direta de classificação de vídeos é executar 900 张图像分类, e então agrupar os resultados de alguma forma. Quando quase todos conseguem ver a ação, por exemplo, o exercício físico     健身视频, esse método é eficaz; mas quando a ação é definida pelo próprio movimento, ele é gravemente falhado:  vai fazer algo parecer apenas dois objetos estáticos em qualquer um de cada um.
 
-A questão central para cada arquitetura de vídeo é: quando a estrutura temporal é modelada e como? A resposta impulsiona tudo o mais  custo de cálculo, estratégia de pré-treino, se você pode reutilizar pesos da ImageNet, em que conjuntos de dados o modelo treina.
+A resposta determina o resto de tudo, incluindo custos de cálculo, estratégias de treinamento prévio, capacidade de reutilização de ImageNet e o peso, bem como o conjunto de dados para treinamento.
 
-Esta lição é deliberadamente mais curta do que as lições de imagem estática. A máquina de imagem central já está em vigor, e a compreensão do vídeo é principalmente sobre a história temporal: amostragem, modelagem e agregação.
+Este curso tem um significado menor do que o curso de imagens estáticas. Já existe um mecanismo de processamento de imagens básico, o vídeo compreensão é principalmente focado em amostras, construções e aglomerações em dimensões de tempo.
 
-## O conceito
+## 概念(O conceito)
 
-### As três famílias arquitetônicas
+### 三大架构家族 (As três famílias arquitetônicas)
 
 ```mermaid
 flowchart LR
-    V["Video clip<br/>(T frames)"] --> A1["2D + pool<br/>run 2D CNN per frame,<br/>average over time"]
-    V --> A2["3D conv<br/>convolve over<br/>T x H x W"]
-    V --> A3["Spatio-temporal<br/>transformer<br/>attention over<br/>(t, h, w) tokens"]
+    V["视频片段<br/>（T 帧）"] --> A1["二维网络加池化<br/>逐帧运行二维 CNN，<br/>沿时间取平均"]
+    V --> A2["三维卷积<br/>沿以下维度卷积<br/>T x H x W"]
+    V --> A3["时空<br/>Transformer<br/>在 (t, h, w)<br/>词元间计算注意力"]
 
-    A1 --> C["Logits"]
+    A1 --> C["未归一化得分（Logits）"]
     A2 --> C
     A3 --> C
 
@@ -41,91 +41,91 @@ flowchart LR
     style A3 fill:#dcfce7,stroke:#16a34a
 ```
 
-### 2D + piscina
+### 2D + piscina)
 
-Leve uma CNN 2D (ResNet, EfficientNet, ViT). Execute-a de forma independente em cada quadro amostrado. Average (ou max-pool, ou attention-pool) as incorporações por quadro. Feed o vetor em conjunto para um classificador.
+Selecionar uma rede neural de segunda dimensão (CNN), por exemplo, ResNet, EfficientNet, ViT, para cada tipo de rede de operação independente, para cada tipo de inserção em média, ou para o máximo de concentração, para que o volume posterior de concentração seja enviado para uma divisão de máquinas.
 
-Pros:
-- Transferências de pré-treino da ImageNet diretamente.
-- É mais fácil de implementar.
-- Barata: T-frame * custo de inferência de imagem única.
+优点:
+- 可直接迁移 ImageNet 预训练结果──
+- 实现最简单――
+- 成本低:T  * 单张图像推理成本──
 
-Cons:
-- Não posso modelar o movimento.
-- A agregação temporal é invariante em ordem; "porta aberta" e "porta fechada" parecem as mesmas.
+缺点:
+- Não podemos ver o movimento.
+- 序池化与序无关; 开门和 关门看起来是一样的.
 
-Quando utilizar: tarefas pesadas em aparência, transferência de aprendizagem em pequenos conjuntos de dados de vídeo, linhas de base iniciais.
+适用场景: além de um espectador, a sua missão é de mudar de vida para o mundo de outras pessoas.
 
-### Convolções 3D
+### 3D convulsões)
 
-Substitua os kernels 2D (H, W) por kernels 3D (T, H, W). A rede se envolve em espaço e tempo.
+将二维 (H, W) 卷积核替换为三维 (T, H, W) 卷积核──网络同时沿空间和时间做卷积──早期代表包括 C3D、I3D、SlowFast──
 
-Trik I3D: pegue um modelo pré-treinado 2D ImageNet, "infla" cada núcleo 2D copiando-o ao longo de um novo eixo de tempo. Um conv 3x3 2D se torna um conv 3x3x3 3D. Isso dá ao modelo 3D fortes pesos pré-treinados em vez de treinar a partir do zero.
+Técnicas de I3D: selecionar o pré-treinamento de 2D ImageNet 模型, em seguida, a duplicação de cada 2D volumes, a realização de inflação) ──3x3 二维卷积变为 3x3 三维卷积── assim, o 3D modelo é capaz de obter um forte pre-treinamento peso, sem necessidade de treinamento de cabeça──
 
-Pros:
-- Modela diretamente o movimento.
-- A inflação I3D dá aprendizagem gratuita.
+优点:
+- 直接对运动建模──
+- I3D  inflação gratis带来迁移学习能力──
 
-Cons:
-- T/8 mais FLOPs do que a contraparte 2D (para núcleo temporal de 3 empilhados 3 vezes).
-- Os núcleos temporais são pequenos; o movimento de longo alcance requer uma abordagem em pirâmide ou em duplo fluxo.
+缺点:
+- 浮点运算量 (FLOPs) é aproximadamente 3 vezes maior do que a operação de 2 dimensões, pois cada 3x3 volúdio nuclear se transformou em 3x3x3──
+- 时间卷积核较小;长程运动需要金字塔或双流方法──
 
-Quando utilizar: reconhecimento de ação onde o movimento é o sinal (Algo-Algo V2, Kinética com classes de movimento pesado).
+适用场景:以运动为信号的动作识别,例如 Something-Something V2, bem como características do movimento na cinética.
 
-### Transformadores espaciotemporais
+### Transformador 时空 Transformadores espaciotemporais)
 
-Marque o vídeo em uma grade de parches espaço-tempo e compareça a todos eles.
+O modelo representativo inclui TimeSformer、ViViT、Video Swin、VideoMAE。
 
-Padrões de atenção que importam:
-- **Joint** uma grande atenção sobre (t, h, w).`T*H*W`- Caros.
-- **Divided** duas atenções por bloco: uma no tempo, outra no espaço.
-- **Factorised** A atenção temporal alternar-se com a atenção espacial entre os blocos.
+需要关注的注意模式:
+- **联合注意力（Joint）**:在 (t, h, w) 上统一计算大规模注意力──成本随 `T*H*W`呈平方增长,开销很大──
+- **分离注意力（Divided）**Cada módulo tem duas vezes de atenção calculada, uma vez ao longo do tempo, uma vez ao longo do espaço, expandir custos quase lineares.
+- **分解注意力（Factorised）**Diferentes módulos de uso: atenção ao tempo e atenção ao espaço.
 
-Pros:
-- Precuração SOTA em todos os principais valores de referência.
-- Transferências de transformadores de imagem (ViT) através da inflação de parches.
-- Suporta vídeo de longo contexto através de atenção escassa.
+优点:
+- Em todos os principais níveis, a taxa de precisão é de 0,5% (STOA).
+- 通过图像块膨胀, 从图像 Transformer(ViT)迁移──
+- 通过稀疏注意力支持长上下文视频──
 
-Cons:
-- Computação-fome.
-- Requer uma escolha cuidadosa de padrões de atenção ou balões de corrida.
+缺点:
+- 計算需求大──
+-  deve ser cuidadoso escolher o modo de atenção, caso contrário o tempo de funcionamento aumentará drasticamente
 
-Quando utilizar: grandes conjuntos de dados, compreensão de vídeo de alta fidelidade, tarefas multimodal de vídeo + texto.
+适用场景: grandes conjuntos de dados, 高保真视频理解, bem como muitas tarefas de vídeo-contentado.
 
-### Amostragem de quadros
+### 采样(tomada de amostras de quadro)
 
-Um clip de 10 segundos a 30 fps é de 300 quadros; alimentar todos os 300 para qualquer modelo é um desperdício.
+Uma parte de 10 segundos, por segundo 30 , tem 300 ; colocar todos os 300  em qualquer modelo é muito desperdiçado.
 
-- **Uniform sampling**Escolha quadros T uniformemente ao longo do clip.
-- **Dense sampling**Janela de quadro T contíguo aleatório. Comum para convas 3D porque o movimento requer quadros vizinhos.
-- **Multi-clip** amostrar várias janelas de quadro T do mesmo vídeo, classificar cada uma, previsões médias no momento do teste.
+- **均匀采样（Uniform sampling）**O método de seleção de T  é um método padrão de acumulação de redes em duas dimensões.
+- **密集采样（Dense sampling）**Como o movimento precisa de proximidade, o movimento é um processo de seleção.
+- **多片段采样（Multi-clip）**A partir do mesmo vídeo, várias janelas, diferentes categorias, em teste.
 
-T é geralmente 8, 16, 32 ou 64. T superior = mais sinal temporal em mais computação.
+T normalmente é 8、16、32 ou 64。T 越大,时序信号越丰富,计算成本也越高──
 
-### Avaliação
+### 评估(Evaluation)
 
-Dois níveis:
-- **Clip-level accuracy**O modelo vê um clip de quadro T, relata top-k.
-- **Video-level accuracy** previsões médias de nível de clipe em vários clips por vídeo; mais altas e mais estáveis.
+Dividido em dois níveis:
+- **片段级准确率（Clip-level accuracy）**Modelo só vê um T 片段, relatório top-k―
+- **视频级准确率（Video-level accuracy）**A média de previsão de cada vídeo é de:
 
-Um modelo que marque 78% de clip / 82% de vídeo depende fortemente da média de tempo de teste; um que marque 80% / 81% é mais robusto por clip.
+始终同时报告两者──片段级 78%、视频级 82% 模型高度依赖测试时平均; 80% / 81% 模型则具有更稳固的单段表现──
 
-### Datasets que você vai encontrar
+### 常见数据集(Datos que você vai encontrar)
 
-- **Kinetics-400 / 600 / 700** o conjunto de dados de ação de finalidade geral. 400 mil clips; URLs do YouTube (muitos já mortos).
-- **Something-Something V2** Ações definidas por movimento ("movendo X de esquerda para direita"). Não pode ser resolvido por 2D + pool.
-- **UCF-101**- Não .**HMDB-51** mais velhos, menores, ainda relatados.
-- **AVA** ação *localização* no espaço e no tempo; mais difícil do que a classificação.
+- **Kinetics-400 / 600 / 700**O conjunto de dados de YouTube contém 400 mil fragmentos, fornecidos em URL do YouTube, muitos dos quais já estão desfeitos.
+- **Something-Something V2**Por exemplo, o movimento definido por movimento pode ser definido como um movimento que pode ser definido como um movimento que pode ser definido como um movimento que pode ser definido como um movimento que pode ser definido como um movimento que pode ser definido como um movimento que pode ser definido como um movimento que pode ser definido como um movimento que pode ser definido como um movimento que pode ser definido como um movimento que pode ser definido como um movimento que pode ser definido como um movimento que pode ser definido como um movimento que pode ser definido como um movimento que pode ser definido como um movimento que pode ser definido como um movimento que pode ser definido como um movimento que pode ser definido como um movimento.
+- **UCF-101**- Não.**HMDB-51**Os anos mais cedo, a escala menor, mas ainda relatará os resultados.
+- **AVA**A partir de agora, o sistema de controle de dados é mais fácil de obter.
 
 ```figure
 v4-video-temporal
 ```
 
-## Construí-lo
+## 动手构建(Construir)
 
-### Passo 1: Amostra de quadro
+### 第 1 步:采样器(Passo 1: Amostra de quadro)
 
-Amplificadores uniformes e densos que trabalham numa lista de quadros (ou um tensor de vídeo).
+Para as amostras de massa média e de massa intensiva utilizadas em listas ou em vídeos.
 
 ```python
 import numpy as np
@@ -145,11 +145,11 @@ def sample_dense(num_frames_total, T, rng=None):
     return list(range(start, start + T))
 ```
 
-Ambos voltam .`T`Indicos que usam para cortar o tensor de vídeo.
+两者都回归 `T`个索引,用于切片视频张量──
 
-### Passo 2: Uma linha de base 2D+pool
+### 第 2 步:二维网络加池化基线(Passo 2: Uma linha de base 2D + pool)
 
-Exerce uma ResNet-18 em 2D sobre cada quadro, características médias, classifique.
+Para cada operação, a ResNet-18 em 2D, a média de aceleração, a reapreciação, a classificação dos recursos.
 
 ```python
 import torch
@@ -178,11 +178,11 @@ print(f"output: {model(x).shape}")
 print(f"params: {sum(p.numel() for p in model.parameters()):,}")
 ```
 
-Onze milhões de parâmetros, ImageNet pré-treinado, executa por quadro, médias, classifica. Esta linha de base é muitas vezes dentro de 5-10 pontos de modelos 3D adequados em tarefas pesadas na aparência  às vezes melhor, porque reutiliza uma espinha dorsal ImageNet mais forte.
+Para tarefas de visão externa, esta linha de base e o modelo real tridimensional geralmente estão entre 5-10% e 100%; às vezes, também é melhor, pois ele usa uma rede de imagem mais forte.
 
-### Passo 3: Conjunto 3D inflado em estilo I3D
+### 第 3 步:I3D 风格的膨胀三维卷积(Passo 3: Um convênio 3D inflado em estilo I3D)
 
-Transforme um único conv 2D em um conv 3D repetindo pesos ao longo de um novo eixo de tempo.
+沿新增时间轴重重权重,将单个二维卷积转为三维卷积──
 
 ```python
 def inflate_2d_to_3d(conv2d, time_kernel=3):
@@ -204,11 +204,11 @@ x = torch.randn(1, 3, 8, 56, 56)
 print(f"3D output shape:  {tuple(conv3d(x).shape)}")
 ```
 
-A divisão por `time_kernel`mantém as magnitudes de ativação aproximadamente constantes  importantes para não quebrar as estatísticas da norma de lote na primeira passagem.
+Além de`time_kernel`能使激活幅度大致保持不变, isto é importante para evitar a primeira destruição da quantidade de batches.
 
-### Passo 4: Convolução de D (2+1)
+### 第 4 步:分解式 (2+1) D 卷积(Étapes 4: Factorizado (2+1) D conv)
 
-Divida uma convecção 3D em uma convecção 2D (espacial) e 1D (temporal). O mesmo campo receptivo, menos parâmetros, melhor precisão em alguns referências.
+Descompõe-se em três dimensões em dois dimensões em espaço e tempo.
 
 ```python
 class Conv2Plus1D(nn.Module):
@@ -231,46 +231,46 @@ x = torch.randn(1, 3, 8, 56, 56)
 print(f"(2+1)D output: {tuple(c(x).shape)}")
 ```
 
-Uma rede R  2 + 1) D completa é a mesma que uma ResNet-18 com cada 3x3 conv substituído por `Conv2Plus1D`- Não .
+完整的 R(2+1) D 网络相当于把ResNet-18 中每3x3 卷积替换为 `Conv2Plus1D`- Não.
 
-## Usá-lo
+## 实际使用(Use It)
 
-Duas bibliotecas cobrem o trabalho de produção de vídeo:
+两个库覆盖生产环境中的视频工作:
 
-- `torchvision.models.video`R(2+1) D, MViT, Swin3D com pesos de cinética pré-entrenados.
-- `pytorchvideo`(Meta)  modelo zoológico, carregadores de dados para Kinetics / SSv2 / AVA, transformações padrão.
+- `torchvision.models.video`:提供带 Kinetics 预训权重的 R(2+1) D、MViT、Swin3D,API 与图像模型相同──
+- `pytorchvideo`(Meta): fornecer modelos de armazenamento de dados e padrões de mudança de dados.
 
-Para modelos de vídeo em linguagem de visão (vidéus subtítulos, video QA), use `transformers`(`VideoMAE`- Não .`VideoLLaMA`- Não .`InternVideo`)).
+对于视觉语言视频模型,例如视频描述、视频问答,使用 `transformers`(`VideoMAE`- Não.`VideoLLaMA`- Não.`InternVideo`)。
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
+本课产出:
 
-- `outputs/prompt-video-architecture-picker.md` um prompt que escolhe 2D+pool / I3D / (2+1)D / transformador com base na aparência versus movimento, no tamanho do conjunto de dados e no orçamento de computação.
-- `outputs/skill-frame-sampler-auditor.md` uma habilidade que inspeciona o amostragem de um canal de vídeo e identifica erros comuns: índice de um por um, amostragem desigual quando `num_frames < T`, falta de culturas que preservam os aspectos, etc.
+- `outputs/prompt-video-architecture-picker.md`De acordo com a importância do movimento e do visual, a quantidade de dados e o orçamento de cálculo, escolha-se a combinação de dados e dados.
+- `outputs/skill-frame-sampler-auditor.md`: Check频流水线采样器的技能, marcar índice差一错误,`num_frames < T`时采样不均、缺少保持宽高比的剪裁等常见问题──
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **(Easy)**Calcule FLOPs (aproximados) para FramePool com T=8 vs. uma ResNet 3D de estilo I3D com T=8. Justifique por que 2D+pool é 3-5 vezes mais barato.
-2. **(Medium)**Gerar um conjunto de dados de vídeo sintético: bolas aleatórias se movendo em direções aleatórias, rotuladas pela direção de movimento ("esquerda-direita", "direita-esquerda", "diagonal-up"). Treinar FramePool sobre ele. Mostrar que ele atinge precisão quase casual, provando que a aparência sozinha é insuficiente para tarefas de movimento.
-3. **(Hard)**Construir um R(2+1) D-18 substituindo cada Conv2d em um ResNet-18 com `Conv2Plus1D`Influa os pesos dos primeiros conjuntos de um ResNet-18 treinado pela ImageNet.
+1. **（简单）**Estimação do T=8 do FramePool e do T=8 do I3D 风格三维 ResNet 浮点运算量──论证为什么二维网络加池化成本低 3-5 倍──
+2. **（中等）**O corpo é um corpo de movimentos que se movem em direção à direção do movimento.
+3. **（困难）**A ResNet-18 será substituída por cada Conv2d`Conv2Plus1D`, construção R(2+1) D-18── de ImageNet 预训的ResNet-18 膨胀第一卷积的权重── em exercício 2 运动数据集上训练,并超过 FramePool──
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| 2D + pool | "Per-frame classifier" | Run a 2D CNN on every sampled frame, average-pool features across time, classify |
-| 3D convolution | "Spatio-temporal kernel" | Kernel that convolves over (T, H, W); can model motion natively |
-| Inflation | "Lift 2D weights to 3D" | Initialise 3D conv weights by repeating a 2D conv's weights along the new time axis, then divide by kernel_T to preserve activation scale |
-| (2+1)D | "Factorised conv" | Split 3D into 2D spatial + 1D temporal; fewer parameters, extra non-linearity between |
-| Divided attention | "Time then space" | Transformer block with two attentions per layer: one over tokens at the same frame, one over tokens at the same position |
-| Clip | "T-frame window" | A sampled subsequence of T frames; the unit a video model consumes |
-| Clip vs video accuracy | "Two eval settings" | Clip = one sample per video, video = average across multiple sampled clips |
-| Kinetics | "The ImageNet of video" | 400-700 action classes, 300k+ YouTube clips, the standard video pretraining corpus |
+| 二维网络加池化（2D + pool） | “逐帧分类器” | 对每个采样帧运行二维 CNN，沿时间对特征平均池化，再分类 |
+| 三维卷积（3D convolution） | “时空卷积核” | 沿 (T, H, W) 做卷积的核，可原生建模运动 |
+| 膨胀（Inflation） | “将二维权重提升到三维” | 沿新增时间轴重复二维卷积权重以初始化三维卷积，再除以 kernel_T，保持激活尺度 |
+| (2+1)D | “分解式卷积” | 将三维拆成二维空间加一维时间；参数更少，中间增加非线性 |
+| 分离注意力（Divided attention） | “先时间后空间” | 每层有两次注意力计算的 Transformer 模块：一次针对同帧词元，一次针对同位置词元 |
+| 片段（Clip） | “T 帧窗口” | 采样得到的 T 帧子序列，是视频模型的输入单位 |
+| 片段与视频准确率（Clip vs video accuracy） | “两种评估设置” | 片段：每个视频采样一次；视频：对多个采样片段求平均 |
+| Kinetics | “视频领域的 ImageNet” | 400-700 个动作类别，300k 以上 YouTube 片段，是标准视频预训练语料 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [I3D: Quo Vadis, Action Recognition (Carreira & Zisserman, 2017)](https://arxiv.org/abs/1705.07750) introduz a inflação e o conjunto de dados da Cinética
-- [R(2+1)D: A Closer Look at Spatiotemporal Convolutions (Tran et al., 2018)](https://arxiv.org/abs/1711.11248) Conv, ainda forte linha de base
-- [TimeSformer: Is Space-Time Attention All You Need? (Bertasius et al., 2021)](https://arxiv.org/abs/2102.05095)O primeiro transformador de vídeo forte
-- [VideoMAE (Tong et al., 2022)](https://arxiv.org/abs/2203.12602) autoencoder mascarado pré-treino para vídeo; actual receita dominante pré-treino
+- [I3D：动作识别将走向何方（Carreira 与 Zisserman，2017）](https://arxiv.org/abs/1705.07750)Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introdução: Introduu: Introdução: Introdução: Introdução: Introduu: Introduu: Introduu: Introduu: Introduu: Introduu: Introduu: Introduu: Introdu
+- [R(2+1)D：深入审视时空卷积（Tran 等，2018）](https://arxiv.org/abs/1711.11248)A linha de base é forte até hoje.
+- [TimeSformer：只需时空注意力吗？（Bertasius 等，2021）](https://arxiv.org/abs/2102.05095)Primeiro vídeo transformador de desempenho forte
+- [VideoMAE（Tong 等，2022）](https://arxiv.org/abs/2203.12602)O que é o "Mastered Autoencoder" (Mastered Autoencoder)

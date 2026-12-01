@@ -1,72 +1,69 @@
-# Geração de imagens  Modelos de difusão
+# 图像生成:扩散模型(Geração de imagens  Modelos de difusão)
 
-> Um modelo de difusão aprende a denotar, treina-o a remover um pequeno pouco de ruído de uma imagem barulhenta, repita isso para trás mil vezes, e você tem um gerador de imagem.
+> 扩散模型学习去噪音──训练它从带噪图片中删除少量噪音,再反向重复一千次,就得到图像生成器──
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 07 (U-Net), Phase 1 Lesson 06 (Probability), Phase 3 Lesson 06 (Optimizers)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 07 课（U-Net），阶段 1 第 06 课（概率），阶段 3 第 06 课（优化器）
+**Time:** ~75 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Derivar o processo de som para a frente `x_0 -> x_1 -> ... -> x_T`e explicar por que a forma fechada`q(x_t | x_0)`aplica-se a qualquer t
-- Implementar um objetivo de formação de estilo DDPM que regredisse o ruído adicionado em cada etapa e um amostreador que volte do ruído puro para uma imagem
-- Construir uma U-Net condicionada ao tempo (pouco pequena para treinar na CPU) que prevê o ruído para qualquer passo do tempo
-- Explique a diferença entre a amostragem DDPM e a amostragem DDIM e quando cada uma é adequada (a lição 23 abrange a correspondência de fluxo e o fluxo rectificado em profundidade)
+- 推导前向加噪过程 `x_0 -> x_1 -> ... -> x_T`, Explicar expressão`q(x_t | x_0)`Por que não se pode fazer qualquer coisa?
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+- Construir U-Net com condições de tempo, pequeno o suficiente para treinar na CPU, para prever qualquer passo de tempo.
+- Explicação da diferença entre o MDP e o MDD e a sua aplicação, n.o 23
 
-## O problema
+## 问题(O problema)
 
-Os GANs geram um tiro: ruído, imagem, passagem para frente. São rápidos e difíceis de treinar. Os modelos de difusão geram iterativamente: começam a partir de ruído puro, denotam em pequenos passos, surge imagem. São lentos e fáceis de treinar. Nos últimos cinco anos, esta última propriedade tem dominado: qualquer pequena equipa pode treinar um modelo de difusão e obter amostras razoáveis; o treinamento GAN é um artefacto que se aprende durante anos de corridas falhadas.
+GAN uma vez gerado: entrada de ruído, saída de imagem, apenas uma vez para frente para se espalhar. É rápido, mas difícil de treinar. Modelo de expansão: geração: de puro ruído, pequeno passo para ruído, imagem gradualmente surge. É lento, mas fácil de treinar.
 
-Além da estabilidade de treinamento, a estrutura iterativa da difusão é o que desbloqueia tudo o que a geração moderna de imagens faz: condicionamento de texto, pintura, edição de imagem, super-resolução, estilo controlável. Cada etapa do ciclo de amostragem é um lugar para injetar uma nova restrição. Esse gancho é por isso que a Stable Diffusion, Imagen, DALL-E 3, Midjourney, e todos os modelos de imagem controlables que você usará são baseados em difusão.
+Além de treinar a estabilidade, a estrutura de generação de expansão também possibilitou várias capacidades de geração de imagens modernas: condições de texto, correção de imagens, edição, ultra-resolução e estilo controlado.
 
-Esta lição constrói o DDPM mínimo: ruído para frente, denoção para trás, ciclo de treinamento.
+Este curso construiu o modelo de probabilidade de expansão de ruído mínimo (DDPM): pré-direita para aumentar o ruído, reverso para desviar o ruído e o ciclo de treinamento.
 
-## O conceito
+## 概念(O conceito)
 
-### O processo avançado
+### 前向过程 (o processo avançado)
 
-Tome uma imagem .`x_0`Adicione uma pequena quantidade de ruído gaussiano para obter .`x_1`Adicione mais uma pequena quantidade para obter .`x_2`Continuem a andar até que ...`x_T`É quase indistinguível do ruído gaussiano puro.
+- Não .`x_0`, adicionar menor volume de ruído obter `x_1`- Mais um pouco .`x_2`❖ Continuar $T$步, até `x_T`Quase impossível distinguir-se do ruído puro e alto.
 
-```
-q(x_t | x_{t-1}) = N(x_t; sqrt(1 - beta_t) * x_{t-1},  beta_t * I)
-```
-
-`beta_t`É um cronograma de variância pequeno, tipicamente linear de 0,0001 a 0,02 sobre T=1000 passos.
-
-### O salto fechado
-
-Adicionar ruído um passo a cada vez é uma cadeia de Markov, mas a matemática se dobra: você pode amostrar `x_t`directamente de`x_0`Em um passo.
-
-```
-Define alpha_t = 1 - beta_t
-Define alpha_bar_t = prod_{s=1..t} alpha_s
-
-Then:
-  q(x_t | x_0) = N(x_t; sqrt(alpha_bar_t) * x_0,  (1 - alpha_bar_t) * I)
-
-Equivalently:
-  x_t = sqrt(alpha_bar_t) * x_0 + sqrt(1 - alpha_bar_t) * epsilon
-  where epsilon ~ N(0, I)
+```math
+q(x_t \mid x_{t-1}) = \mathcal{N}\left(x_t; \sqrt{1 - \beta_t} \, x_{t-1}, \; \beta_t I\right)
 ```
 
-Esta equação única é a razão pela qual a difusão é prática.`t`, amostra `x_t`directamente de`x_0`, e treinar em um passo  sem simulação da cadeia completa de Markov necessária.
+`beta_t`É um grupo de pequenas diferenças de arquitetura, normalmente em$T=1000$O nível de rádio aumentou de 0,0001 para 0,02...
 
-### O processo inverso
+### 闭式跳转 (O salto fechado)
 
-O processo avançado é fixo.`p(x_{t-1} | x_t)`Os modelos de difusão não prevêem a`x_{t-1}`direto; eles prevêem o ruído `epsilon`adicionado no passo t, e a matemática deriva `x_{t-1}`- Não.
+Mas matematicamente pode ser combinado: só é preciso um passo para poder directamente de`x_0`采样 `x_t`- Não.
+
+```math
+\begin{aligned}
+&\text{Define } \alpha_t = 1 - \beta_t \\
+&\text{Define } \bar{\alpha}_t = \prod_{s=1}^{t} \alpha_s \\[6pt]
+&\text{Then: } q(x_t \mid x_0) = \mathcal{N}\left(x_t; \sqrt{\bar{\alpha}_t} \, x_0, \; (1 - \bar{\alpha}_t) I\right) \\[6pt]
+&\text{Equivalently: } x_t = \sqrt{\bar{\alpha}_t} \, x_0 + \sqrt{1 - \bar{\alpha}_t} \, \epsilon \quad \text{where } \epsilon \sim \mathcal{N}(0, I)
+\end{aligned}
+```
+
+Esta é a razão pela qual a prática de uso é muito popular.`t`, directamente de`x_0`采样 `x_t`, passo a passo, não é preciso de fazer o mesmo.
+
+### O processo reverso)
+
+O processo de aprendizagem é o processo de aprendizagem.`p(x_{t-1} | x_t)`◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊`x_{t-1}`, e pré-$t$步加入的噪音  步加入的噪音  步加入的噪音 `epsilon`, repassando a fórmula matemática por ele sugerido .`x_{t-1}`- Não.
 
 ```mermaid
 flowchart LR
-    X0["x_0<br/>(clean image)"] --> Q1["q(x_t|x_0)<br/>add noise"]
-    Q1 --> XT["x_t<br/>(noisy)"]
+    X0["x_0<br/>（干净图像）"] --> Q1["q(x_t|x_0)<br/>加噪"]
+    Q1 --> XT["x_t<br/>（带噪）"]
     XT --> MODEL["model(x_t, t)"]
-    MODEL --> EPS["predicted epsilon"]
-    EPS --> LOSS["MSE against<br/>true epsilon"]
+    MODEL --> EPS["预测的 epsilon"]
+    EPS --> LOSS["与真实 epsilon<br/>计算 MSE"]
 
-    XT -.->|sampling| STEP["p(x_{t-1}|x_t)"]
+    XT -.->|采样| STEP["p(x_{t-1}|x_t)"]
     STEP -.-> XT1["x_{t-1}"]
-    XT1 -.->|repeat 1000x| X0S["x_0 (sampled)"]
+    XT1 -.->|重复 1000 次| X0S["x_0（采样结果）"]
 
     style X0 fill:#dcfce7,stroke:#16a34a
     style MODEL fill:#fef3c7,stroke:#d97706
@@ -74,22 +71,22 @@ flowchart LR
     style X0S fill:#dbeafe,stroke:#2563eb
 ```
 
-### A perda de treinamento
+### 训练损失 (a perda de treinamento)
 
-Para cada etapa de formação:
+Cada treino:
 
-1. Amostra de uma imagem real .`x_0`- Não .
-2. Escolha um passo no tempo `t`uniformemente a partir de [1, T].
-3. Resumo de amostra`epsilon ~ N(0, I)`- Não .
-4. Computação`x_t = sqrt(alpha_bar_t) * x_0 + sqrt(1 - alpha_bar_t) * epsilon`- Não .
-5. Previsão`epsilon_theta(x_t, t)`com a rede.
-6. Minimizar `|| epsilon - epsilon_theta(x_t, t) ||^2`- Não .
+1. 采样真实图像   imagens reais`x_0`- Não.
+2. De$[1, T]$均采样时间步                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       `t`- Não.
+3. 采样噪音                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         `epsilon ~ N(0, I)`- Não.
+4. 计算 `x_t = sqrt(alpha_bar_t) * x_0 + sqrt(1 - alpha_bar_t) * epsilon`- Não.
+5. Used net pré-test `epsilon_theta(x_t, t)`- Não.
+6. O que é que é ?`|| epsilon - epsilon_theta(x_t, t) ||^2`- Não.
 
-A rede neural aprende a prever o ruído em qualquer etapa do tempo. A perda é MSE. Não há jogo adversário, não há colapso, não há oscilação.
+仅此而已── Neuro网络学会预测任意时间步的噪音,损失是均方误差──MSE),没有对抗博、崩或振荡──
 
-### O amostragem (DDPM)
+### DDPM 采样器 (DDPM)
 
-Para gerar: começar a partir de `x_T ~ N(0, I)`e caminhar para trás, um passo a cada vez.
+A partir de`x_T ~ N(0, I)`É um processo de desenvolvimento.
 
 ```
 for t = T, T-1, ..., 1:
@@ -99,34 +96,34 @@ for t = T, T-1, ..., 1:
 return x_0
 ```
 
-A chave é que, embora a condicional inversa não seja conhecida em forma fechada em geral, para este processo avançado Gaussian específico é. Os coeficientes feio-parecem ser o que a regra de Bayes dá.
+O que é importante é que, em geral, a distribuição contrária às condições não tem uma forma de fechamento conhecida, mas para este processo específico de alta direção há uma série de números complexos que parecem ser derivados da lei de Beyer.
 
-### Por que mil passos
+### Porquê 1000 passos?
 
-O cronograma de ruído para a frente é escolhido para que cada passo adicione apenas ruído suficiente para que o passo inverso seja quase gaussiano. Poucos passos e o passo inverso é longe de gaussiano, a rede não pode modelar bem. Passos demais e amostragem se tornam caros com ganho diminuindo. T = 1000 com um cronograma linear é o padrão DDPM.
+A regulação de ruído anterior permite que cada passo seja suficientemente pequeno para que o ruído adjunto seja suficientemente pequeno, tornando os passos reversais quase altos.$T=1000$配线性调度是DDPM 默认设置──
 
-### DDIM: amostragem 20 vezes mais rápida
+### DDIM:采样加速 20 倍 (DDIM: amostragem 20x mais rápida)
 
-O treinamento é o mesmo. As mudanças de amostragem. DDIM (Song et al., 2020) define um processo determinista inverso que salta etapas de tempo sem re treinamento. A amostragem em 50 etapas com DDIM dá uma qualidade de DDPM de quase 1000 etapas. Todo sistema de produção usa DDIM ou uma variante ainda mais rápida (DPM-Solver, ancestral de Euler).
+訓練相同,采样改变──去噪散隐式模型(Denoising Diffusion Implicit Model,DDIM;Song等,2020) definiu a determinação contra o processo, sem necessidade de pesquisa, que pode ser saltada através do tempo.
 
-### Condicionamento de tempo
+### 时间条件(Condicionamento de tempo)
 
-A rede .`epsilon_theta(x_t, t)`Os modelos de difusão modernos injectam`t`através de embalagens de tempo sinusoidais (a mesma ideia que codificação posicional em transformadores) que são adicionadas a mapas de recursos em todos os níveis da U-Net.
+网络 `epsilon_theta(x_t, t)`需要知道正在为什么时间步去噪音――Modern Expansion Models 通过正弦时间嵌入 `t`, Ideias e Transformer  localização de código igual, adicioná-lo a U-Net cada nível de características gráficos.
 
 ```
 t_embedding = sinusoidal(t)
 feature_map += MLP(t_embedding)
 ```
 
-Sem condicionar o tempo, a rede tem que adivinhar o nível de ruído da própria imagem, que funciona mas é muito menos eficiente na amostra.
+ sem condições de tempo, a rede deve assumir o nível de ruído da imagem em si, embora possível, mas a eficiência de amostra é muito menor.
 
 ```figure
 cv-diffusion-image
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: Programa de ruído
+### 第 1 步: noise调度(Passo 1: programação de ruído)
 
 ```python
 import torch
@@ -150,9 +147,9 @@ def precompute_schedule(betas):
 schedule = precompute_schedule(linear_beta_schedule(T=1000))
 ```
 
-Precomputa uma vez, recolha por índice durante o treinamento e a amostragem.
+预计算一次, training与采样时按索引提取──
 
-### Passo 2: Difusão avançada (qu_sampla)
+### 第 2 步:前向扩散(Passo 2: Difusão avançada, q_sample)
 
 ```python
 def q_sample(x0, t, noise, schedule):
@@ -161,9 +158,9 @@ def q_sample(x0, t, noise, schedule):
     return sqrt_a * x0 + sqrt_one_minus_a * noise
 ```
 
-Formulário fechado de uma linha. `t`é um lote de etapas temporais, uma por imagem no lote.
+Uma linha de expressão fechada.`t`É um lote de tempo, com cada imagem em lote de um em um.
 
-### Passo 3: Uma pequena rede U-Net com condição de tempo
+### 第 3 步:带时间条件的微型 U-Net(Passo 3: Uma pequena U-Net condicionada por tempo)
 
 ```python
 import torch.nn as nn
@@ -207,9 +204,9 @@ class TinyUNet(nn.Module):
         return self.dec2(d2)
 ```
 
-U-Net de dois níveis com condicionamento de tempo injetado no gargalo de engarrafamento.
+双层U-Net, em embotel处注入时间条件―― processar imagens reais aumentando profundidade e largura―
 
-### Passo 4: Localização
+### 第 4 步: training loop (fase 4: ciclo de treinamento)
 
 ```python
 def train_step(model, x0, schedule, optimizer, device, T=1000):
@@ -227,9 +224,9 @@ def train_step(model, x0, schedule, optimizer, device, T=1000):
     return loss.item()
 ```
 
-Não há jogo GAN, nenhuma perda especializada, uma chamada MSE.
+É o ciclo de treinamento completo: sem GAN, sem perda especial, só para um MSE.
 
-### Passo 5: Prótese de amostragem (DDPM)
+### 第 5 步:DDPM 采样器(Passo 5: Amostra, DDPM)
 
 ```python
 @torch.no_grad()
@@ -252,9 +249,9 @@ def sample(model, schedule, shape, T=1000, device="cpu"):
     return x
 ```
 
-1000 passes para a frente para produzir um lote de amostras.
+1000 次 前向传播生成一批样本──实际代码中应换为DDIM 50 步采样器──
 
-### Passo 6: amostragem DDIM (determinista, ~ 20 vezes mais rápida)
+### 第 6 步:DDIM 采样器,确定性且约快 20 倍(Step 6: Ddim sample, determinista, ~20x mais rápido)
 
 ```python
 @torch.no_grad()
@@ -263,7 +260,7 @@ def sample_ddim(model, schedule, shape, steps=50, T=1000, device="cpu", eta=0.0)
     x = torch.randn(shape, device=device)
     alphas_cumprod = schedule["alphas_cumprod"].to(device)
 
-    ts = torch.linspace(T - 1, 0, steps + 1).long()
+    ts = torch.linspace(T - 1, -1, steps + 1).round().long()
     for i in range(steps):
         t = ts[i]
         t_prev = ts[i + 1]
@@ -279,11 +276,11 @@ def sample_ddim(model, schedule, shape, steps=50, T=1000, device="cpu", eta=0.0)
     return x
 ```
 
-`eta=0`é totalmente determinista (a mesma entrada de ruído produz sempre a mesma saída). `eta=1`recupera a DDPM.
+调度在 `t_prev = -1`É o fim, portanto, o último passo é usar.`a_prev = 1.0`, retornar ao seu volume de ruído`x0_pred`- Não.`eta=0`完全确定, the same noise input always produce the same output──当调度访问每时间步`steps=T`) ,`eta=1`恢复 DDPM。
 
-## Usá-lo
+## 实际应用(Use It)
 
-Para o trabalho de produção, utiliza-se `diffusers`- Não .
+Produção de produtos`diffusers`- Não .
 
 ```python
 from diffusers import DDPMScheduler, UNet2DModel
@@ -292,39 +289,39 @@ unet = UNet2DModel(sample_size=32, in_channels=3, out_channels=3, layers_per_blo
 scheduler = DDPMScheduler(num_train_timesteps=1000)
 ```
 
-A biblioteca envia agendadores prontos (DDPM, DDIM, DPM-Solver, Euler, Heun), U-Nets configuráveis, canais para texto-a-imagem e imagem-a-imagem e auxiliares de ajuste fino LoRA.
+O banco fornece um atual regulador (DDPM、DDIM、DPM-Solver、Euler、Heun) 、 pode configurar U-Net、文生图和图生图流水线, bem como um equipamento de baixa classificação (Low-Rank Adaptation, LoRA) para auxiliar na regulação.
 
-Para pesquisas,`k-diffusion`(Katherine Crowson) tem as implementações de referência mais fiéis e as melhores variantes de amostragem.
+A investigação de Katherine Crowson`k-diffusion` fornecer a referência mais fiel para a realização e a melhor seleção de variações
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
+本课产出:
 
-- `outputs/prompt-diffusion-sampler-picker.md` um prompt que seleciona DDPM / DDIM / DPM-Solver / Euler com base no objetivo de qualidade, orçamento de latência e tipo de condicionamento.
-- `outputs/skill-noise-schedule-designer.md` uma habilidade que produz um cronograma beta linear, cosino ou sigmoide dado T e nível de corrupção alvo, mais gráficos diagnósticos de relação sinal-ruído ao longo do tempo.
+- `outputs/prompt-diffusion-sampler-picker.md`De acordo com o objetivo de qualidade, orçamento e condições, DDPM / DDIM / DPM-Solver / Euler
+- `outputs/skill-noise-schedule-designer.md`A definição de T é dada com a degradação do objetivo, a produção de lineridade, o restringimento ou a regulação beta sigmoide, bem como a capacidade de diagnóstico de alterações no tempo.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **(Easy)**Visualize o processo avançado: tome uma imagem e trace `x_t`- Não .`t in [0, 100, 250, 500, 750, 1000]`Verifica isso .`x_1000`Parece um ruído gaussiano puro.
-2. **(Medium)**Treinar o TinyUNet no conjunto de dados de círculos sintéticos durante 20 épocas e amostrar 16 círculos. Comparar a amostragem DDPM (1000 passos) e DDIM (50 passos)  produzem imagens semelhantes a partir da mesma semente de ruído?
-3. **(Hard)**Implementar um cronograma de ruído cosinário (Nichol & Dhariwal, 2021): `alpha_bar_t = cos^2((t/T + s) / (1 + s) * pi / 2)`- Treinar o mesmo modelo com cronogramas lineares e cosinosos e mostrar que o cosino dá melhores amostras em baixos números de passos.
+1. **（简单）**Visualização anterior: Get一张图像, desenho `t in [0, 100, 250, 500, 750, 1000]`时的 `x_t`, verificação `x_1000`Parece um barulho puro.
+2. **（中等）**Em conjunto de dados sintéticos circulares, treinar a TinyUNet 20 个轮次,采样 16 个圆形――比较 DDPM ((1000 步) vs DDIM ((50 步): do mesmo ruído semente, é que se produz imagem semelhante?
+3. **（困难）**实现余弦噪音调度(Nichol 与 Dhariwal,2021):`alpha_bar_t = cos^2((t/T + s) / (1 + s) * pi / 2)`◊ Usar o mesmo modelo de treinamento de regulação de cordas e cordas, provando que os cordos e cordas têm um melhor padrão.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Forward process | "Add noise over time" | Fixed Markov chain that corrupts an image into Gaussian noise over T steps |
-| Reverse process | "Denoise step by step" | Learned distribution that walks back from noise to image |
-| Epsilon prediction | "Predict the noise" | The training target: `epsilon_theta(x_t, t)` predicts the noise added at step t |
-| Beta schedule | "Noise amounts" | Sequence of T small variances that define how much noise enters per step |
-| alpha_bar_t | "Cumulative retain factor" | Product of (1 - beta_s) up to time t; bigger t means less signal left |
-| DDPM sampler | "Ancestral, stochastic" | Samples each x_{t-1} from its conditional Gaussian; 1000 steps |
-| DDIM sampler | "Deterministic, fast" | Rewrites sampling as a deterministic ODE; 20-100 steps with similar quality |
-| Time conditioning | "Tell the model which t" | Sinusoidal embedding of t injected into the U-Net so it knows the noise level |
+| 前向过程（Forward process） | “逐步加噪” | 在 $T$ 步内将图像破坏成高斯噪声的固定马尔可夫链 |
+| 反向过程（Reverse process） | “逐步去噪” | 从噪声逐步回到图像的学习分布 |
+| 噪声预测（Epsilon prediction） | “预测噪声” | 训练目标：`epsilon_theta(x_t, t)` 预测第 $t$ 步加入的噪声 |
+| Beta 调度（Beta schedule） | “噪声量” | $T$ 个小方差组成的序列，定义每步加入多少噪声 |
+| $\bar{\alpha}_t$ | “累计保留因子” | 到时间 $t$ 为止 $(1 - \beta_s)$ 的乘积，$t$ 越大，剩余信号越少 |
+| DDPM 采样器（DDPM sampler） | “祖先采样、随机” | 从条件高斯分布采样每个 $x_{t-1}$，共 1000 步 |
+| DDIM 采样器（DDIM sampler） | “确定、快速” | 将采样改写为确定性常微分方程（ODE），20–100 步即可获得相近质量 |
+| 时间条件（Time conditioning） | “告诉模型哪个 t” | 将 $t$ 的正弦嵌入注入 U-Net，让它知道噪声水平 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Denoising Diffusion Probabilistic Models (Ho et al., 2020)](https://arxiv.org/abs/2006.11239) o papel que fez a difusão prática e superou os GANs na FID
-- [Improved DDPM (Nichol & Dhariwal, 2021)](https://arxiv.org/abs/2102.09672) calendário cosínico e parâmetria v
-- [DDIM (Song, Meng, Ermon, 2020)](https://arxiv.org/abs/2010.02502) o amostragem determinista que possibilitou a inferência em tempo real
-- [Elucidating the Design Space of Diffusion (Karras et al., 2022)](https://arxiv.org/abs/2206.00364) uma visão unificada de cada escolha de projeto de difusão; melhor referência atual
+- [去噪扩散概率模型（Ho 等，2020）](https://arxiv.org/abs/2006.11239): fazer expandir disponível e FID 上击败 GAN 的论文
+- [改进 DDPM（Nichol 与 Dhariwal，2021）](https://arxiv.org/abs/2102.09672)O que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é?
+- [DDIM（Song、Meng、Ermon，2020）](https://arxiv.org/abs/2010.02502)A partir de agora, o processo de análise de dados deve ser realizado.
+- [阐明扩散模型的设计空间（Karras 等，2022）](https://arxiv.org/abs/2206.00364):统一审视各种扩散设计选择, é a melhor referência atual

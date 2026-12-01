@@ -1,42 +1,42 @@
-# Monitorização de vários objetos e memória de vídeo
+# 多目标跟踪与视频记忆 (Multi-Object Tracking & Video Memory)
 
-> Detectar cada quadro, combinar as detecções deste quadro com as pistas do último quadro por identificação.
+> Seguir é fazer a verificação e associar-se.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 06 (YOLO Detection), Phase 4 Lesson 08 (Mask R-CNN), Phase 4 Lesson 24 (SAM 3)
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 4 第 06 课（YOLO 检测）、阶段 4 第 08 课（Mask R-CNN）、阶段 4 第 24 课（SAM 3）
+**Time:** 约 60 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Distinguir o rastreamento por detecção do rastreamento baseado em consulta e nomear as famílias de algoritmos (SORT, DeepSORT, ByteTrack, BoT-SORT, SAM 2 tracker de memória, SAM 3.1 Object Multiplex)
-- Implementar a missão IoU + Hungria desde zero para o rastreamento por detecção clássico
-- Explique o banco de memória do SAM 2 e por que trata melhor a oclusão do que a associação baseada em IoU
-- Leia as três métricas de rastreamento (MOTA, IDF1, HOTA) e escolha qual delas é importante para um determinado caso de uso
+- 区分检测基于追踪与查询基于追踪,列举算法家族:SORT、DeepSORT、ByteTrack、BoT-SORT、SAM 2 记忆跟踪器、SAM 3.1 Object Multiplex
+- A partir de zero, a União Europeia (UE) e a Hungria
+- Explicar a memória do SAM 2 e por que é melhor processar os blocos baseados em IoU
+- 读懂三种跟踪标标标 (MOTA、IDF1、HOTA), em função do caso de uso, escolher um indicador importante
 
-## O problema
+## 问题(O problema)
 
-Um detector diz-lhe onde os objetos estão num único quadro.`t`é o mesmo objeto que uma detecção em quadro `t-1`Sem isso, não se pode contar objetos que atravessam uma linha, seguir uma bola através de uma oclusão, ou saber "o carro #4 está na faixa há 8 segundos".
+O testeiro diz-te onde está o objeto, o rastreador diz-te o que está acontecendo.`t`的哪条检测与第 `t-1`O teste de detecção pertence ao mesmo objeto. Não há rastreamento, não é possível calcular o número de objetos, ou o número de vagões parados no caminho durante 8 segundos.
 
-O rastreamento é essencial para todos os produtos que se encontram em vias de vídeo: análise esportiva, vigilância, condução autônoma, análise de vídeo médico, monitoramento da vida selvagem, contagem de marcas. Os blocos de construção principais são compartilhados: um detector por quadro, um modelo de movimento (filtro Kalman ou algo mais rico), um passo de associação (algoritmo húngaro sobre IoU / cosino / características aprendidas) e um ciclo de vida da pista (nascimento, atualização, morte).
+Seguir todos os produtos que se encontram em vídeo são essenciais: análise de esportes, controle, auto-condução, análise de vídeo médico, monitoramento de animais selvagens, número de sinais de texto. Eles compartilham componentes principais: cada um de seus detetores, modelo de movimento, modelo de Karlmann, ou mais complexo, como um algoritmo húngaro baseado em IoU, ou mesmo de um sistema de aprendizagem, bem como um ciclo de vida de trajetória, criação, renovação e encerramento.
 
-O ano 2026 trouxe dois novos padrões: **SAM 2 memory-based tracking**(factor-memory em vez de associação de modelo de movimento) e **SAM 3.1 Object Multiplex**Esta lição segue a pilha clássica primeiro, depois a abordagem baseada na memória.
+Em 2026 trazem-se dois novos modelos:**SAM 2 基于记忆的跟踪（Memory-based Tracking）**, é caracterizado por memória substituir o movimento modelo; e **SAM 3.1 对象多路复用（Object Multiplex）**, para um grande número de exemplos do mesmo conceito, o uso de memória compartilhada.
 
-## O conceito
+## 核心概念 (O conceito)
 
-### Seguimento por detecção
+### Baseado em teste de seguimento
 
 ```mermaid
 flowchart LR
-    F1["Frame t"] --> DET["Detector"] --> D1["Detections at t"]
-    PREV["Tracks up to t-1"] --> PREDICT["Motion predict<br/>(Kalman)"]
-    PREDICT --> PRED["Predicted tracks at t"]
-    D1 --> ASSOC["Hungarian assignment<br/>(IoU / cosine / motion)"]
+    F1["第 t 帧"] --> DET["检测器"] --> D1["第 t 帧检测"]
+    PREV["截至 t-1 的轨迹"] --> PREDICT["运动预测<br/>（卡尔曼）"]
+    PREDICT --> PRED["第 t 帧预测轨迹"]
+    D1 --> ASSOC["匈牙利分配<br/>（IoU / 余弦 / 运动）"]
     PRED --> ASSOC
-    ASSOC --> UPDATE["Update matched tracks"]
-    ASSOC --> NEW["Birth new tracks"]
-    ASSOC --> DEAD["Age unmatched tracks; delete after N"]
-    UPDATE --> NEXT["Tracks at t"]
+    ASSOC --> UPDATE["更新已匹配轨迹"]
+    ASSOC --> NEW["创建新轨迹"]
+    ASSOC --> DEAD["累加未匹配时长；超过 N 后删除"]
+    UPDATE --> NEXT["第 t 帧轨迹"]
     NEW --> NEXT
     DEAD --> NEXT
 
@@ -45,64 +45,64 @@ flowchart LR
     style NEXT fill:#dcfce7,stroke:#16a34a
 ```
 
-Cada rastreador que encontraremos em 2026 é uma variação deste ciclo.
+Cada tipo de rastreador que você encontrará em 2026 é uma variação deste ciclo, com as seguintes diferenças:
 
-- **SORT**(2016): Filtro Kalman + IoU húngaro. Modelo simples, rápido, sem aparência.
-- **DeepSORT**(2017): SORT + um recurso de aparência baseado na CNN por faixa (embedding ReID).
-- **ByteTrack**(2021): associa as detecções de baixa confiança como uma segunda fase; não são necessárias características de aparência, mas o melhor desempenho no MOT17.
-- **BoT-SORT**(2022): Byte + compensação de movimento da câmera + ReID.
-- **StrongSORT / OC-SORT**Descendentes de ByteTrack com melhor movimento e aparência.
+- **SORT**(2016):Karlmann 波器与 IoU 匈牙利分配──简单、快速,没有外观模型──
+- **DeepSORT**(2017):SORT 加每条轨迹基于卷积神经网络 (CNN) 的外观特征,即重识别 (重识别) (Re-identificação, ReID) 嵌入──更善于处理交叉──
+- **ByteTrack**(2021): Segunda fase关联低信度检测; não necessária característica externa, mas está no MOT17 上名列前──
+- **BoT-SORT**(2022):Byte +相机运动补偿与 ReID──
+- **StrongSORT / OC-SORT**: Método de retorno do ByteTrack, melhoria do movimento e do tratamento de aparência
 
-### Filtro de Kalman num parágrafo
+### 一段话理解卡尔曼波器(Kalman filtro em um parágrafo)
 
-Um filtro Kalman mantém um estado por trilha .`(x, y, w, h, dx, dy, dw, dh)`com uma covariância.**predict**O estado usando um modelo de velocidade constante, então **update**A atualização confía mais na detecção quando a incerteza de previsão é alta. Isto dá trajetórias suaves e a capacidade de continuar uma pista através de uma oclusão curta (1-5 quadros).
+卡尔曼波器(Kalman Filter) para cada linha de manutenção estado `(x, y, w, h, dx, dy, dw, dh)`及协方差──每先用速模型**预测（Predict）**status, reusagem de correspondência**更新（Update）**△ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △                                                                               
 
-Todos os rastreadores clássicos usam um filtro Kalman no passo de previsão de movimento.
+Todos os rastreadores clássicos estão em movimento usando os aparelhos de controle de dados.
 
-### O algoritmo húngaro
+### 匈牙利算法 (O algoritmo húngaro)
 
-Dado um `M x N`A partir da data de execução, a matriz de custos (tracks x detections), encontrar a atribuição individual que minimiza o custo total.`1 - IoU(track_bbox, detection_bbox)`O tempo de execução é O(((M+N) ^3); para M, N até ~1000 é rápido o suficiente em Python via `scipy.optimize.linear_sum_assignment`- Não .
+- Não .`M x N`代价矩阵 (轨迹数乘检测数), procura fazer o total de preços mínimo de uma distribuição em relação a uma.`1 - IoU(track_bbox, detection_bbox)`, ou similaridade de níveis negativos de características de exterior.$O((M+N)^3)$- Não .$M, N$Não mais do que 1000 horas, Python entre passando `scipy.optimize.linear_sum_assignment`Já está pronto.
 
-### A ideia chave do ByteTrack
+### ByteTrack's Key Thoughts(A ideia chave do ByteTrack)
 
-Os rastreadores padrão deixam de detectar detecções de baixa confiança (< 0, 5).**second-stage candidates**A partir de agora, a rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados da rede de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de
+标准跟踪器丢弃低置信度检测(< 0.5)。ByteTrack irá manter-se como**第二阶段候选（Second-stage Candidates）**Após a correspondência entre o rastreamento de trajectória e o rastreamento de alta confiança, os rastreadores não correspondentes tentam adaptar-se a um pouco mais à sua avaliação de baixa confiança, reduzindo assim a mudança de identificação de pessoas nas proximidades.
 
-### SAM 2 rastreamento baseado em memória
+### SAM 2 基于记忆的跟踪(SAM 2 memória baseado no rastreamento)
 
-SAM 2 lida com vídeo mantendo um **memory bank**Em um quadro, um prompt (clique, caixa, texto) codifica a instância na memória. Em quadros subsequentes, a memória é atendida contra as características do novo quadro, e o decodificador produz uma máscara para a mesma instância no novo quadro.
+SAM 2                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            **记忆库（Memory Bank）**处理视频──给定一上的提示(点击、边界框或掩码), ele irá codificar exemplos para memória──后续通过记忆与新特征交叉注意力,解码出同一例在新中的掩码──
 
-Não há filtro Kalman, não há tarefa húngara, a associação está implícita na operação de atenção-memória.
+无需卡尔曼波器,也无需匈牙利分配,关联隐含在记忆注意力操作中──
 
-Pros:
-- Robusto para grandes oclusões (memória carrega identidade de instância em muitos quadros).
-- Vocabulário aberto quando combinado com as instruções de texto do SAM 3.
-- Funciona sem um modelo de movimento separado.
+优点:
+- Para um grande escuro, a memória pode ser usada em vários casos.
+- Com SAM 3 文本提示结合时支持开放词表──
+- Não é necessário um modelo de movimento independente.
 
-Cons:
-- Mais lento do que o ByteTrack para rastrear muitos objetos.
-- O banco de memória cresce; limita a janela de contexto.
+缺点:
+- Com um grande número de objetos em tempo lento do que o ByteTrack.
+- 記憶庫会增長,限制上下文窗口──
 
-### SAM 3.1 Objeto Multiplex
+### SAM 3.1 对象多路复用(SAM 3.1 Objeto Multiplex)
 
-O rastreamento anterior SAM 2 / SAM 3 mantém um banco de memória separado por instância. Para 50 objetos, 50 bancos de memória. Object Multiplex (março 2026) os colapsou em uma memória compartilhada com **per-instance query tokens**- As escalas de custos sublineares em número de casos.
+Além disso, a SAM 2 / SAM 3 para cada exemplo de conservação de memória independente, 50 objetos precisam de 50 memória.**逐实例查询词元（Per-instance Query Tokens）** O custo aumenta de forma linear com o número de casos.
 
-O Multiplex é o novo padrão para o seguimento da multidão em 2026: multidões de concertos, trabalhadores de armazém, interseções de trânsito.
+多路复用 (多路复用) é um novo conceito de seguimento de grupos de pessoas em 2026, aplicável a grupos de pessoas em concertos, empregados de armazéns, vias de transporte.
 
-### Três métricas a saber
+### 必須了解的三个指标 (três métricas a saber)
 
-- **MOTA (Multi-Object Tracking Accuracy)** 1 - (FN + FP + ID switches) / GT. Pesado por tipo de erro; uma única métrica que confunde falhas de detecção e associação.
-- **IDF1 (ID F1)** média harmonica de precisão e recall de ID. Focaliza especificamente em como cada trilha de verdade de terra mantém a sua ID ao longo do tempo.
-- **HOTA (Higher Order Tracking Accuracy)** se decompõe em precisão de detecção (DetA) e precisão de associação (AssA).
+- **多目标跟踪准确率（Multi-Object Tracking Accuracy，MOTA）**:1 - (FN + FP + ID switches) / GT──, segundo o tipo de erro de entrada em peso, será testado com o sucesso de correlação misturado com um único indicador──
+- **身份 F1（ID F1，IDF1）**A taxa de identificação e a média de recompra, que se concentram em cada trajeto de valor real, são especialmente concebidas para manter a identificação em tempo.
+- **高阶跟踪准确率（Higher Order Tracking Accuracy，HOTA）**A taxa de precisão de detecção, DetA) e Relação de precisão, AssA), é o padrão comunitário mais completo desde 2020.
 
-Para vigilância (quem é quem): IDF1 é o que você relata. Para análise esportiva (passos de contagem): HOTA. Para comparação acadêmica geral: HOTA.
+监控场景关心谁是谁,报告 IDF1──体育分析,例如统计传球,报告 HOTA──一般学术比较也使用HOTA──
 
 ```figure
 cv3-track-assoc
 ```
 
-## Construí-lo
+## 动手构建(Construir)
 
-### Passo 1: Matriz de custos baseada em UIO
+### 第 1 步: baseada em UO 代价矩阵(Passo 1: Matriz de custos baseada em UO)
 
 ```python
 import numpy as np
@@ -126,9 +126,9 @@ def bbox_iou(a, b):
     return inter / np.clip(union, 1e-8, None)
 ```
 
-### Passo 2: Tracker de estilo SORT mínimo
+### 第 2 步:最简 SORT 风格跟踪器(Passo 2: rastreador de estilo SORT mínimo)
 
-Calman constante-velocidade fixa omitido para brevidade  utilizamos uma associação simples IoU aqui; na produção a previsão Kalman é essencial.`sort`O pacote Python fornece a versão completa.
+Para simplificar a sua análise, o modelo de Fast-Carlman está disponível em:`sort`包提供完整版本──
 
 ```python
 from scipy.optimize import linear_sum_assignment
@@ -186,9 +186,9 @@ class SimpleTracker:
         return [(t.id, t.bbox) for t in self.tracks]
 ```
 
-60 linhas. Tome detecções por quadro, retorna IDs de pista por quadro. Sistemas reais adicionam a previsão de Kalman, a re-match do segundo estágio do ByteTrack e recursos de aparência.
+60 行 Código de recepção de cada teste, retorno de cada trajeto de identificação.
 
-### Passo 3: Teste de trajetória sintética
+### 第 3 步:合成轨迹测试(Passo 3: Teste de trajetória sintética)
 
 ```python
 def synthetic_frames(num_frames=20, num_objects=3, H=240, W=320, seed=0):
@@ -210,9 +210,9 @@ for f, dets in enumerate(synthetic_frames()):
     tracks = tracker.step(dets, f)
 ```
 
-Três objetos que se movem em linhas retas devem manter os seus identificadores em todos os 20 quadros.
+Três objetos de movimento em linha reta devem manter suas identidades em todos os 20 .
 
-### Passo 4: Metrica de interruptor de identificação
+### 第 4 步: Identificação de trocas de dados
 
 ```python
 def count_id_switches(tracks_per_frame, gt_per_frame):
@@ -239,56 +239,56 @@ def count_id_switches(tracks_per_frame, gt_per_frame):
     return switches
 ```
 
-Esta é uma métrica simplificada IDF1 adjacente: contar quantas vezes um objeto de verdade de terra muda sua identificação de pista prevista atribuída.`py-motmetrics`E ...`TrackEval`- Não .
+Esta é a simplificação do indicador relacionada com IDF1: Estatística real valor objeto distribuído`py-motmetrics`和 `TrackEval`- Não.
 
-## Usá-lo
+## 实际应用(Use It)
 
-Traqueadores de produção em 2026:
+2026                                                                                                                                                                                                                                                              
 
-- `ultralytics` YOLOv8 + ByteTrack / BoT-SORT incorporado. `results = model.track(source, tracker="bytetrack.yaml")`- O padrão.
-- `supervision`(Roboflow)  Envolvedores ByteTrack mais utilitários de anotação.
-- SAM 2 / SAM 3.1  rastreamento baseado em memória via `processor.track()`- Não .
-- Estaca personalizada: detector (YOLOv8 / RT-DETR) + `sort-tracker`- Não .`OC-SORT`- Não .`StrongSORT`- Não .
+- `ultralytics`:内置 YOLOv8 + ByteTrack / BoT-SORT, utilização `results = model.track(source, tracker="bytetrack.yaml")`, é uma escolha em comum.
+- `supervision`(Roboflow):ByteTrack 封装与标注工具──
+- SAM 2 / SAM 3.1: através `processor.track()` realizar o seguimento baseado em memórias 
+- Autodeterminada técnica:检测器(YOLOv8 / RT-DETR)加 `sort-tracker`- Não .`OC-SORT`- Não .`StrongSORT`- Não.
 
-- A escolha:
+选型:
 
-- Pedestres / carros / caixas a 30+ fps: **ByteTrack with ultralytics**- Não .
-- Muitas instâncias de uma classe numa multidão:**SAM 3.1 Object Multiplex**- Não .
-- Oclusões pesadas com aparência identificável: **DeepSORT / StrongSORT**(Figurações de ReID).
-- Esportes / interações complexas: **BoT-SORT**ou rastreadores aprendidos (MOTRv3).
+- E por 30 segundos ou mais, acompanhar os caminhantes, veículos, caixas:**ultralytics 中的 ByteTrack**- Não.
+- Exemplos de grandes quantidades de pessoas de uma mesma categoria:**SAM 3.1 Object Multiplex**- Não.
+- O que é um problema de saúde?**DeepSORT / StrongSORT**, usar ReID características
+- O que é o "Sport"**BoT-SORT**Ou aprender-se a seguir os outros.
 
-## Envia-o
+## 交付产物(Enviá-lo)
 
-Esta lição produz:
+本课产出:
 
-- `outputs/prompt-tracker-picker.md` escolhe SORT / ByteTrack / BoT-SORT / SAM 2 / SAM 3.1 dado tipo de cena, padrões de oclusão e orçamento de latência.
-- `outputs/skill-mot-evaluator.md` escreve um arnes completo de avaliação para MOTA / IDF1 / HOTA contra trilhas de verdade no solo.
+- `outputs/prompt-tracker-picker.md`Dependendo do tipo de cenário, mode de cobertura e orçamento de atraso, escolha SORT, byteTrack, BOT-SORT, SAM 2 ou SAM 3.1
+- `outputs/skill-mot-evaluator.md`O que é um dos principais aspectos da avaliação é o de um sistema de avaliação de valores.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **(Easy)**Execute o rastreador sintético acima com 3, 10 e 30 objetos. Relate a contagem de interruptores de ID em cada caso. Identifique onde a associação simples apenas com IoU começa a falhar.
-2. **(Medium)**Adicione um passo de previsão de Kalman de velocidade constante antes da associação. Mostre que as oclusões curtas (2-3 quadros) não causam mais interruptores de ID.
-3. **(Hard)**Integrar o rastreador baseado em memória do SAM 2 (via `transformers`Execute o SimpleTracker e o SAM 2 em um clipe de 30 segundos de uma multidão e compare as contagens de interruptores de identificação, rotulado manualmente os identificadores de verdade para 5 pessoas salientes.
+1. **（简单）**Separar com 3 ̊10 ̊30 objetos para executar os seguintes rastreadores, relatar o número de vezes de troca de identificação, e descobrir a posição de que a ligação começou a falhar.
+2. **（中等）**Em关联前加入速卡尔曼预测步骤, mostrar um breve período de 23 遮不再导致 identificação de mudança.
+3. **（困难）** através `transformers`集成 SAM 2 记忆追踪器作为替代后端──在30秒的人群片段上分别运行 SimpleTracker 和 SAM 2,手工标签 5 名显著人物的真值标识,比较标识切换次数──
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Tracking-by-detection | "Detect then associate" | Per-frame detector + Hungarian assignment on IoU / appearance |
-| Kalman filter | "Motion predict" | Linear dynamics + covariance for smooth track predictions and occlusion handling |
-| Hungarian algorithm | "Optimal assignment" | Solves the minimum-cost bipartite matching problem; `scipy.optimize.linear_sum_assignment` |
-| ByteTrack | "Low-confidence second pass" | Re-match unmatched tracks to low-confidence detections to recover short occlusions |
-| DeepSORT | "SORT + appearance" | Adds a ReID feature for cross-frame matching; better for ID preservation |
-| Memory bank | "SAM 2 trick" | Per-instance spatio-temporal features stored across frames; cross-attention replaces explicit association |
-| Object Multiplex | "SAM 3.1 shared memory" | Single shared memory with per-instance queries for fast many-object tracking |
-| HOTA | "Modern tracking metric" | Decomposes into detection and association accuracy; community standard |
+| 基于检测的跟踪（Tracking-by-detection） | “先检测再关联” | 逐帧检测器，加基于 IoU 或外观的匈牙利分配 |
+| 卡尔曼滤波器（Kalman Filter） | “运动预测” | 用线性动力学与协方差实现平滑轨迹预测和遮挡处理 |
+| 匈牙利算法（Hungarian Algorithm） | “最优分配” | 求解最小代价二分图匹配，使用 `scipy.optimize.linear_sum_assignment` |
+| ByteTrack | “低置信度第二轮” | 将未匹配轨迹与低置信度检测重新匹配，在短暂遮挡后恢复跟踪 |
+| DeepSORT | “SORT 加外观” | 加入 ReID 特征进行跨帧匹配，更善于保持标识 |
+| 记忆库（Memory Bank） | “SAM 2 技巧” | 跨帧保存各实例时空特征，用交叉注意力替代显式关联 |
+| 对象多路复用（Object Multiplex） | “SAM 3.1 共享记忆” | 单个共享记忆配合逐实例查询，快速跟踪大量对象 |
+| 高阶跟踪准确率（Higher Order Tracking Accuracy，HOTA） | “现代跟踪指标” | 分解为检测与关联准确率，是社区标准 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [SORT (Bewley et al., 2016)](https://arxiv.org/abs/1602.00763) o papel mínimo de rastreamento por detecção
-- [DeepSORT (Wojke et al., 2017)](https://arxiv.org/abs/1703.07402) adiciona recurso de aparência
-- [ByteTrack (Zhang et al., 2022)](https://arxiv.org/abs/2110.06864) Baixa confiança em segundo passo
-- [BoT-SORT (Aharon et al., 2022)](https://arxiv.org/abs/2206.14651) Compensamento de movimento da câmera
-- [HOTA (Luiten et al., 2020)](https://arxiv.org/abs/2009.07736) Metrica de rastreamento decomposta
-- [SAM 2 video segmentation (Meta, 2024)](https://ai.meta.com/sam2/) Tracker baseado em memória
-- [SAM 3.1 Object Multiplex (Meta, March 2026)](https://ai.meta.com/blog/segment-anything-model-3/)
+- [SORT（Bewley 等，2016）](https://arxiv.org/abs/1602.00763): mais simples baseado em testes
+- [DeepSORT（Wojke 等，2017）](https://arxiv.org/abs/1703.07402):加入外观特征
+- [ByteTrack（Zhang 等，2022）](https://arxiv.org/abs/2110.06864): baixem-de-confiança
+- [BoT-SORT（Aharon 等，2022）](https://arxiv.org/abs/2206.14651):相机运动补偿 (em inglês:相机运动补偿)
+- [HOTA（Luiten 等，2020）](https://arxiv.org/abs/2009.07736): Indicador de seguimento
+- [SAM 2 视频分割（Meta，2024）](https://ai.meta.com/sam2/): Segue-se com base em memórias
+- [SAM 3.1 对象多路复用（Meta，2026 年 3 月）](https://ai.meta.com/blog/segment-anything-model-3/)

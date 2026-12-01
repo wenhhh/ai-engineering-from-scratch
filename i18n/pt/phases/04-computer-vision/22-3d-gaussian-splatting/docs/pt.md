@@ -1,134 +1,136 @@
-# 3D Gaussian Splatting de zero
+# Desde zero construção (三维高斯(3D Gaussian Splatting from Scratch)
 
-> Uma cena é uma nuvem de milhões de Gaussians 3D. Cada um tem uma posição, orientação, escala, opacidade e uma cor que depende da direção de visão.
+> A cena é composta por milhões de pontos de três dimensões. Cada altura tem uma posição, direção, dimensão, opacidade, bem como cores que mudam conforme a direção observada.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 13 (3D Vision & NeRF), Phase 1 Lesson 12 (Tensor Operations), Phase 4 Lesson 10 (Diffusion basics optional)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 4 第 13 课（三维视觉与 NeRF），阶段 1 第 12 课（张量运算），阶段 4 第 10 课（扩散基础，可选）
+**Time:** 约 90 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Explicar por que a 3D Gaussian Splatting substituiu a NeRF como padrão de produção para a reconstrução 3D fotorrealista em 2026
-- Indicar os seis parâmetros gaussianos (posição, quadriúnulo de rotação, escala, opacidade, cor de harmonica esférica, característica opcional) e quantas flutuações contribuem cada uma
-- Implementar um 2D Gaussian splating rasterizer a partir do zero usando `alpha`composição, então mostrar como o caso 3D projetos para o mesmo ciclo
-- Utilização`nerfstudio`- Não .`gsplat`, ou `SuperSplat`Reconstruir uma cena de 20 a 50 fotos e exportá-la para o`KHR_gaussian_splatting`Extensão glTF ou o OpenUSD 26.03 `UsdVolParticleField3DGaussianSplat`esquema
+- Explicar por que os três níveis elevados em 2026 substituirão o NeRF, tornando-se um real esquema de produção padrão de três níveis de reconstrução
+- Lista de seis categorias de parâmetros de cada altura: posição, rotação, quantidade de quadros, dimensão, opacidade, cor de esfera, características elegíveis, bem como quantidade de pontos de movimento.
+- Desde o zero realizá-lo`alpha`合成二维高斯光器, reexplique como as três dimensões são projetadas no mesmo ciclo
+- Utilização `nerfstudio`- Não.`gsplat`Ou `SuperSplat`De 20-50 张照片重建场景,导出为 glTF 扩展 `KHR_gaussian_splatting`Ou OpenUSD 26,03 `UsdVolParticleField3DGaussianSplat`模式
 
-## O problema
+## 问题(O problema)
 
-Um NeRF armazena uma cena como os pesos de um MLP. Cada pixel renderado é centenas de consultas de MLP ao longo de um raio. O treinamento leva horas, o rendering leva segundos, e os pesos não podem ser editados.
+O campo de radiação neuronal (Neural Radiance Field, NeRF) vai criar um cenário de percepção de várias camadas.
 
-A 3D Gaussian Splatting (Kerbl, Kopanas, Leimkühler, Drettakis, SIGGRAPH 2023) substituíram tudo isso. Uma cena é um conjunto explícito de Gaussianos 3D. O renderização é a rasterizagem da GPU a 100+ fps. O treino leva minutos. A edição é direta: traduzir um subconjunto de Gaussianos e você mudou a cadeira. Em 2026, o Grupo Khronos ratificou uma extensão glTF para espaços gaussianos, o OpenUSD 26.03 envia um esquema de espaços gaussianos, Zillow e Apartments.com renderizam imóveis com eles, e a maioria dos novos trabalhos de pesquisa sobre reconstrução 3D são variantes da ideia 3DGS principal.
+O 3D Gaussian Splating,3DGS;Kerbl、Kopanas、Leimkühler、Drettakis,SIGGRAPH 2023) mudou tudo isso. O cenário é de três dimensões, GPUs de luz 染超每秒100, treinamento só precisa de alguns minutos. Editar diretamente:平移部分高斯,就移动椅子── até 2026, o Grupo Cronos 批准已高斯 glTF 扩展,OpenUSD 26.03 提供高斯模式,Zillow & Apartments.com 染房产, a maioria dos novos três dimensões de reconstrução são os principais 3DGS Usado para o pensamento de variantes.
 
-O modelo mental é simples, a matemática tem partes móveis suficientes para que a maioria das introduções comece com rasterizamento e salte além das projeções e harmonicas esféricas. Esta lição constrói a coisa inteira  uma versão 2D primeiro, depois a extensão 3D.
+Compreender o quadro é muito simples, mas em matemática envolve um pouco de um ciclo, a maioria das apresentações começa com a luz, salta projeção e bola.
 
-## O conceito
+## 概念(O conceito)
 
-### O que um gaussiano carrega
+### O que é que um gaussiano carrega?
 
-Um Gaussian 3D é uma mancha paramétrica no espaço com estes atributos:
+Uma tridimensional é uma distribuição parametricada no espaço, com as seguintes características:
 
 ```
-position         mu         (3,)    centre in world coordinates
-rotation         q          (4,)    unit quaternion encoding orientation
-scale            s          (3,)    log-scales per axis (exponentiated at render time)
-opacity          alpha      (1,)    post-sigmoid opacity [0, 1]
-SH coefficients  c_lm       (3 * (L+1)^2,)   view-dependent colour
+位置             mu         (3,)    世界坐标中的中心
+旋转             q          (4,)    编码朝向的单位四元数
+尺度             s          (3,)    各轴对数尺度，渲染时取指数
+不透明度         alpha      (1,)    sigmoid 后的不透明度 [0, 1]
+SH 系数          c_lm       (3 * (L+1)^2,)   视角相关颜色
 ```
 
-A rotação + escala construem uma covariância 3x3: `Sigma = R S S^T R^T`. Essa é a forma do gaussiano em 3D. Harmonicas esféricas permitem que a cor mude com direção de visão  destaques especulares, brilho sutil, brilho visual dependente  sem armazenar texturas por visão. Com SH grau 3 você obtém 16 coeficientes por canal de cor, 48 flutuantes por gaussiano para a cor sozinho.
+旋转与尺度构成3x3 协方差(Covariance):`Sigma = R S S^T R^T`, define Goss's three dimensional shape, 球函数, Spherical Harmonics, SH) permite que a cor mude conforme a direção de observação, expressa a luz de alta luz, a luz de pequena luz, a luz de visão, sem necessidade de armazenamento por visão.
 
-Uma cena normalmente tem 1-5 milhões de Gaussians. Cada armazenar aproximadamente 60 flutuantes (3 + 4 + 3 + 1 + 48 + misc). Isso é 240 MB para uma cena Gaussiana de cinco milhões de  muito menor do que a nuvem de ponto equivalente com textura por ponto, e uma ordem de magnitude menor do que os pesos MLP de uma NeRF re-renderizado em alta resolução.
+O cenário geralmente tem de 100 milhões a 500 milhões de pontos, cada armazenando cerca de 60 pontos de fuga, ou seja, 3 + 4 + 3 + 1 + 48 + 其他。 Cinco milhões de pontos de fuga, portanto, são de 240 MB, muito menores do que os resultados de uma estrutura de pontos, também comparados a um nível de massa de alta resolução em relação ao NeRF MLP 权重小一数级。
 
-### A racionalização, não a marcha de raios
+### Luz, e não luz, não raios)
 
 ```mermaid
 flowchart LR
-    SCENE["Millions of 3D Gaussians<br/>(position, rotation, scale,<br/>opacity, SH colour)"] --> PROJ["Project to 2D<br/>(camera extrinsics + intrinsics)"]
-    PROJ --> TILES["Assign to tiles<br/>(16x16 screen-space)"]
-    TILES --> SORT["Depth-sort<br/>per tile"]
-    SORT --> ALPHA["Alpha-composite<br/>front-to-back"]
-    ALPHA --> PIX["Pixel colour"]
+    SCENE["数百万三维高斯<br/>（位置、旋转、尺度、<br/>不透明度、SH 颜色）"] --> PROJ["投影到二维<br/>（相机外参与内参）"]
+    PROJ --> TILES["分配到瓦片<br/>（屏幕空间 16x16）"]
+    TILES --> SORT["每瓦片<br/>按深度排序"]
+    SORT --> ALPHA["从前到后<br/>Alpha 合成"]
+    ALPHA --> PIX["像素颜色"]
 
     style SCENE fill:#dbeafe,stroke:#2563eb
     style ALPHA fill:#fef3c7,stroke:#d97706
     style PIX fill:#dcfce7,stroke:#16a34a
 ```
 
-Cinco passos, todos GPU-friendly, sem consulta MLP por pixel, um único RTX 3080 Ti produz 6 milhões de spots a 147 fps.
+五步都适合 GPU,无需逐像素查询 MLP──单张 RTX 3080 Ti 可按每秒 147 染 600.000 图元──
 
-### O passo de projecção
+### 投影步骤(O passo de projeção)
 
-O Gaussiano 3D em posição mundial .`mu`com covariância 3D `Sigma`projetos para um Gaussian 2D em posição de tela `mu'`com covariância 2D `Sigma'`- Não .
+O mundo está em posição`mu`、三维协方差为 `Sigma`O filme é um filme de ficção científica.`mu'`、二维协方差 `Sigma'`O que é que é?
 
-```
-mu' = project(mu)
-Sigma' = J W Sigma W^T J^T          (2 x 2)
-
-W = viewing transform (rotation + translation of camera)
-J = Jacobian of the perspective projection at mu'
-```
-
-A pegada do Gaussian 2D é uma elipse cujos eixos são os próprios vetores de `Sigma'`Cada pixel dentro dessa elipse recebe a contribuição de Gaussian, ponderada por`exp(-0.5 * (p - mu')^T Sigma'^-1 (p - mu'))`- Não .
-
-### A regra da composição alfa
-
-Para um pixel, os gaussianos que o cobrem são classificados de frente para frente (ou equivalente frente para trás com fórmula invertida).
-
-```
-C_pixel = sum_i alpha_i * T_i * c_i
-
-T_i = prod_{j < i} (1 - alpha_j)       transmittance up to i
-alpha_i = opacity_i * exp(-0.5 * d^T Sigma'^-1 d)   local contribution
-c_i = eval_SH(SH_i, view_direction)    view-dependent colour
+```math
+\begin{aligned}
+\mu' &= \mathop{\mathrm{project}}(\mu) \\
+\Sigma' &= J W \Sigma W^T J^T \qquad (2 \times 2) \\[6pt]
+W &= \text{viewing transform (rotation + translation of camera)} \\
+J &= \text{Jacobian of the perspective projection at } \mu'
+\end{aligned}
 ```
 
-Isto é ...**the same equation as NeRF's volumetric render**A identidade é por isso que a qualidade de renderização coincide com a NeRF  ambos estão integrando a mesma equação de campo de radiação.
+O alcance de cobertura dos dois níveis é redondo, sendo o seu eixo`Sigma'`de características de um objeto em círculo recebe contribuições de peso`exp(-0.5 * (p - mu')^T Sigma'^-1 (p - mu'))`- Não.
 
-### Por que é diferenciável
+### Alpha 合成规则 (A regra de composição de alfa)
 
-Cada passo  projeção, atribuição de azulejos, composição alfa, avaliação SH  é diferenciável em relação aos parâmetros de Gaussian. Dada uma imagem de verdade de base, computação de perda de píxeles renderizada, backprop através do rasterizador, atualizar todos `(mu, q, s, alpha, c_lm)`Em mais de 30.000 iterações, os Gaussianos encontram as posições, escalas e cores certas.
+Para uma imagem, cobrir seu alto em base ao anterior ao posterior, ou usar o equivalente a fórmula de sentido contrário ao anterior ao posterior.
 
-### Densificação e poda
-
-Um conjunto fixo de Gaussianos não pode cobrir uma cena complexa.
-
-- **Clone**um Gaussian em sua posição atual quando sua magnitude de gradiente é alta, mas sua escala é pequena  a reconstrução precisa de mais detalhes aqui.
-- **Split**um gaussiano de grande escala em dois menores quando seu gradiente é alto  um grande gaussiano é muito liso para caber na região.
-- **Prune**Gaussians cuja opacidade cai abaixo de um limiar  eles não estão contribuindo.
-
-A densificação é executada em todas as iterações N. Uma cena normalmente cresce de ~ 100k Gaussians iniciais (sementados a partir de pontos SfM) para 1-5M no final do treinamento.
-
-### Harmonicas esféricas num único parágrafo
-
-A cor dependente da visão é uma função `c(direction)`A harmonia esférica é a base de Fourier da esfera.`L`E você vai ter`(L+1)^2`Funções básicas por canal. A avaliação da cor para uma nova visão é um produto de pontos entre os coeficientes SH aprendidos e a base avaliada na direção de visualização. Grau 0 = um coeficiente = cor constante. Grau 3 = 16 coeficientes = suficiente para capturar sombras Lambertian, especular e reflexão leve.
-
-### A pilha de produção de 2026
-
-```
-1. Capture         smartphone / DJI drone / handheld scanner
-2. SfM / MVS       COLMAP or GLOMAP derives camera poses + sparse points
-3. Train 3DGS      nerfstudio / gsplat / inria official / PostShot (~10-30 min on RTX 4090)
-4. Edit            SuperSplat / SplatForge (clean floaters, segment)
-5. Export          .ply -> glTF KHR_gaussian_splatting or .usd (OpenUSD 26.03)
-6. View            Cesium / Unreal / Babylon.js / Three.js / Vision Pro
+```math
+\begin{aligned}
+C_{\text{pixel}} &= \sum_i \alpha_i T_i c_i \\[6pt]
+T_i &= \prod_{j < i} (1 - \alpha_j) && \text{transmittance up to } i \\
+\alpha_i &= \text{opacity}_i \cdot \exp\left(-0.5 \, d^T \Sigma'^{-1} d\right) && \text{local contribution} \\
+c_i &= \mathop{\mathrm{eval\_SH}}(\text{SH}_i, \text{view\_direction}) && \text{view-dependent colour}
+\end{aligned}
 ```
 
-### Variantes 4D e geracionais
+Isto é com**NeRF 体渲染的方程相同**, apenas funciona em conjunto de aparente raridade, e não em uma forma de luz. Esta coincidência explica por que a massa de cores pode corresponder com a NeRF, sendo que ambos são do mesmo campo de radiação.
 
-- **4D Gaussian Splatting** Gaussians são funções do tempo; usado para vídeo volumétrico (Superman 2026, "Helicóptero" de A$AP Rocky).
-- **Generative splats**Modelos de texto para plato (Marble by World Labs) que alucinam cenas inteiras.
-- **3D Gaussian Unscented Transform** Variante da NVIDIA NuRec para simulação de condução autônoma.
+### Por que é isso diferenciável)
+
+Cada passo, incluindo a projeção, a distribuição de pedaços, a obtenção de valor, todos os valores de imagem, a perda de imagem, a transmissão de luz, a descida de cada imagem, a redução de cada imagem.`(mu, q, s, alpha, c_lm)`Cerca de 30.000 vezes, ele encontrou a posição, a dimensão e a cor adequadas.
+
+### 致密化与剪枝 (Densificação e poda)
+
+O conjunto fixo não pode cobrir cenários complexos.
+
+- Quando alta escala, alta escala, alta escala, em posição atual**克隆（Clone）**Ela diz que a reconstrução aqui precisa de mais detalhes.
+- Quando a grande escala é alta,**分裂（Split）**Para dois maiores altos, porque um alto é demasiado liso, não se adapta a essa área.
+- **剪枝（Prune）**A falta de transparência é inferior ao valor de alta, não contribuem.
+
+Cada um$N$A fase de execução é de aproximadamente 100 mil pessoas, crescendo até o fim do treino.
+
+### 一段话理解球函数 (harmónicas esféricas em um parágrafo)
+
+视角相关颜色是单位球面上的函数 `c(direction)`△ bola função é a base de 里叶基. △`L`- Todos os passos .`(L+1)^2`个基函数──新视角颜色的求值,就是可学习 SH系数与在观察方向处求值的基之间做点积──0 阶等于一个系数,即常量颜色──3 阶等于16 系数,足以表达朗明暗、镜面高光和轻微反射──SD Gaussian Splatting 论文默认使用 3 阶──
+
+### 2026 年生产技术(A pilha de produção de 2026)
+
+```
+1. 采集            智能手机 / DJI 无人机 / 手持扫描仪
+2. SfM / 多视图立体视觉（MVS）  COLMAP 或 GLOMAP 求相机位姿与稀疏点
+3. 训练 3DGS       nerfstudio / gsplat / inria 官方 / PostShot（RTX 4090 上约 10-30 分钟）
+4. 编辑            SuperSplat / SplatForge（清理漂浮伪影、分割）
+5. 导出            .ply -> glTF KHR_gaussian_splatting 或 .usd（OpenUSD 26.03）
+6. 查看            Cesium / Unreal / Babylon.js / Three.js / Vision Pro
+```
+
+### Quatro dimensões e variantes geracionais
+
+- **四维高斯泼溅（4D Gaussian Splatting）**A tecnologia é usada para a produção de vídeo, como o helicóptero de Superman e A$AP Rocky em 2026.
+- **生成式泼溅（Generative splats）**A partir do texto gerado de um modelo de alta qualidade, por exemplo, o mármore dos World Labs, pode gerar todo o cenário.
+- **三维高斯无迹变换（3D Gaussian Unscented Transform）**NVIDIA NuRec Utilizado para auto-conduir como um verdadeiro transformador.
 
 ```figure
 cv3-gaussian-splat
 ```
 
-## Construí-lo
+## 动手构建(Construir)
 
-### Passo 1: Gaussian 2D
+### 第 1 步:二维高斯(Passo 1: Um Gaussiano 2D)
 
-Primeiro construímos um rasterizador 2D, e o caso 3D reduz-se a ele após a projeção.
+Primeiro construção de dois dimensões, três dimensões de projeção, depois de registo.
 
 ```python
 import torch
@@ -153,11 +155,11 @@ def eval_2d_gaussian(means, covs, points):
     return density.view(G, H, W)
 ```
 
-`einsum`faz a forma quadrática `diff^T Sigma^-1 diff`para cada par (Gaussian, pixel).
+`einsum`Para cada alto, por imagem, por cálculo de tipo secundário`diff^T Sigma^-1 diff`- Não.
 
-### Passo 2: rasterizador de espalteamento 2D
+### 第 2 步:二维光器(Passo 2: 2D rasterizador de espalteamento)
 
-A profundidade em 2D não tem sentido, por isso usamos um escalar gaussiano para a ordem.
+De antecedente a posterior execução de alfa 合成──二维中深度 não significa nada, portanto, para cada alta aprendizagem, uma quantidade é usada para classificação──
 
 ```python
 def rasterise_2d(means, covs, colours, opacities, depths, image_size):
@@ -195,9 +197,9 @@ def rasterise_2d(means, covs, colours, opacities, depths, image_size):
     return out
 ```
 
-Não rápido  uma implementação real usa kernels CUDA baseados em telhas  mas exatamente a matemática certa e totalmente diferenciável.
+速度不快, real implementar usando CUDA 内核 baseado em pedaços de material, mas matemática é totalmente correta, e totalmente fácil.
 
-### Passo 3: Uma cena de espartilhamento 2D treinável
+### 第 3 步:可训练二维场景(Passo 3: Uma cena de espartilha 2D treinável)
 
 ```python
 class Splats2D(nn.Module):
@@ -229,9 +231,9 @@ class Splats2D(nn.Module):
         return rasterise_2d(self.means, covs, colours, opacities, self.depth, image_size)
 ```
 
-`log_scale`- Não .`opacity_logit`, e `colour_logits`são todos os parâmetros sem restrições mapeados através da ativação certa no momento de renderização. Este é o padrão padrão para cada implementação 3DGS.
+`log_scale`- Não.`opacity_logit`- Não.`colour_logits`Todos os 3DGS são executados em modo padrão.
 
-### Passo 4: Ajustar Gaussians 2D para uma imagem de alvo
+### 第 4 步:用二维高斯拟合目标图像(Étap 4: Aplicar Gaussians 2D para uma imagem de destino)
 
 ```python
 import math
@@ -261,23 +263,23 @@ for step in range(200):
         print(f"step {step:3d}  mse {loss.item():.4f}")
 ```
 
-Mais de 200 passos os 64 Gaussianos se estabelecem nas duas formas.
+Depois de 200 passos, 64 altitudes se dividem em duas formas.
 
-### Passo 5: De 2D para 3D
+### 第 5 步: de 2维到三维(Passo 5: De 2D a 3D)
 
-A extensão 3D mantém o mesmo ciclo.
+O sistema de desenvolvimento de um sistema de desenvolvimento de sistemas de gestão de dados é um sistema de gestão de dados.
 
-1. A rotação por Gaussian é um quaternion em vez de um único ângulo.
-2. A covariância é`R S S^T R^T`com`R`construído a partir do quaternion e `S = diag(exp(log_scale))`- Não .
-3. Projecção `(mu, Sigma) -> (mu', Sigma')`utiliza a extrínseca da câmera e o Jacobiano da projeção de perspectiva em `mu`- Não .
-4. A cor torna-se uma expansão esférica-harmónica; avaliá-la na direção de visão.
-5. A classificação de profundidade é de câmera real-espaço z em vez de um escalar aprendido.
+1. Cada rotação de Goss é representada por quatro números, e não por um único ângulo.
+2. 协方差为 `R S S^T R^T`, entre os `R`Por quatro números construídos,`S = diag(exp(log_scale))`- Não.
+3. 投影  Projecção`(mu, Sigma) -> (mu', Sigma')`Utilize相机外参与 `mu`处透视投影的雅可比矩阵 (Jacobíano)
+4. O color change for ball 展开, em observação direção está buscando valor.
+5. 按真相机空间 z profundidade de classificação, em vez de usar um padrão de aprendizagem.
 
-Toda a execução da produção (`gsplat`- Não .`inria/gaussian-splatting`- Não .`nerfstudio`) faz exatamente isso na GPU com núcleos CUDA baseados em telhas.
+Certos produtos são realizados, incluindo:`gsplat`- Não.`inria/gaussian-splatting`- Não.`nerfstudio`, todos usando CUDA baseado em pedaços de material interno na GPU para completar este processo.
 
-### Passo 6: Avaliação das armônicas esféricas
+### 第 6 步:球求值(Passo 6: Avaliação de harmonias esféricas)
 
-A base SH até o grau 3 tem 16 termos por canal.
+Até 3 阶段 SH 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基 基
 
 ```python
 def eval_sh_degree_3(sh_coeffs, dirs):
@@ -310,11 +312,11 @@ def eval_sh_degree_3(sh_coeffs, dirs):
     return result
 ```
 
-Aprendi`sh_coeffs`No tempo de renderização você avalia contra a direção de visão atual e obtém um RGB de 3 vetores.
+- Não, não.`sh_coeffs`O armazém de cores de todas as direções é colocado em três dimensões.
 
-## Usá-lo
+## 实际使用(Use It)
 
-Para o trabalho real 3DGS, use `gsplat`(Meta) ou `nerfstudio`- Não .
+实际 3DGS 工作使用 `gsplat`(Meta) ou `nerfstudio`- Não .
 
 ```bash
 pip install nerfstudio gsplat
@@ -322,48 +324,48 @@ ns-download-data example
 ns-train splatfacto --data path/to/data
 ```
 
-`splatfacto`O treino de 3DGS do Nerfstudio leva 10 a 30 minutos num RTX 4090 para uma cena típica.
+`splatfacto`É um treinador de 3DGS do estúdio de nervos.
 
-Opções de exportação que importam em 2026:
+2026 ano de importância:
 
-- `.ply` nuvem gaussiana bruta (portátil, maior arquivo).
-- `.splat` Formatos quantizados PlayCanvas / SuperSplat.
-- glTF `KHR_gaussian_splatting` Padrão de Khronos, portátil para todos os espectadores (Feb 2026 RC).
-- OpenUSD `UsdVolParticleField3DGaussianSplat` USD-nativo, para os gasodutos NVIDIA Omniverse e Vision Pro.
+- `.ply`O que é que é o maior dos documentos?
+- `.splat`:PlayCanvas / SuperSplat 量化格式──
+- glTF `KHR_gaussian_splatting`:Khronos 标准,可跨查看器移植,2026 年 2 月发布候选版(Release Candidate,RC) ⋅
+- OpenUSD `UsdVolParticleField3DGaussianSplat`:USD 原生, para NVIDIA Omniverse e Vision Pro 流水线。
 
-Para cenas 4D / dinâmicas, `4DGS`E ...`Deformable-3DGS`Extenda a mesma máquina com meios e opacidades variáveis em tempo.
+ para os quadros ou cenários de movimento,`4DGS`Com`Deformable-3DGS` através do mesmo mecanismo de expansão do valor médio e da opacidade que mudam ao longo do tempo
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
+本课产出:
 
-- `outputs/prompt-3dgs-capture-planner.md` um prompt que planeja uma sessão de captura (número de fotos, caminho da câmera, iluminação) para um determinado tipo de cena.
-- `outputs/skill-3dgs-export-router.md` uma habilidade que escolha o formato de exportação adequado (`.ply`- Não .`.splat`/ glTF / USD) dado ao telespectador ou motor a jusante.
+- `outputs/prompt-3dgs-capture-planner.md`Atividades de recolha de imagens, incluindo número de fotos, caminhos de imagem e fotos.
+- `outputs/skill-3dgs-export-router.md`De acordo com o seu motor, escolha o formato de vídeo.`.ply`- Não .`.splat`/ glTF / USD)
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **(Easy)**Exerça o treinador de espartilhamento 2D acima numa imagem sintética diferente.`num_splats`em `[16, 64, 256]`e gráfico MSE vs passo para cada um. Identificar o ponto de retorno decrescente.
-2. **(Medium)**Extenda o rasterizador 2D para suportar cores RGB por Gaussian que dependem de um " ângulo de visão " escalar através de um harmonico de grau-2.
-3. **(Hard)**Clone `nerfstudio`e trem .`splatfacto`Em uma captura de 20 fotos de qualquer cena que você tem (mesca, planta, rosto, sala).`KHR_gaussian_splatting`e abre-o num visualizador (Three.js `GaussianSplats3D`Relata o tempo de treinamento, número de Gaussians e fps.
+1. **（简单）**Para outro conjunto de imagens de execução de treinamento em 2 dimensões acima.`num_splats`设为 `[16, 64, 256]`,分別绘制均方差 (MSE) com a curva de mudança do número de passos, encontrar pontos de redução de lucros.
+2. **（中等）**扩展二维光器, através de duas fases 波使每个高斯的RGB 颜色依赖标量观察角度──在一对目标图像上训练,验证模型能重建两者──
+3. **（困难）**克隆 `nerfstudio`, usando o treinamento de 20 fotos de cenas de captação arbitrária`splatfacto`Por exemplo, o livro, o vegetal, a face, a sala, etc.`KHR_gaussian_splatting`, em Three.js `GaussianSplats3D`、SuperSplat ou Babylon.js V9 查看器打开──報告訓練時間、高斯数量和染率──
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| 3DGS | "Gaussian splats" | Explicit scene representation as millions of 3D Gaussians with per-Gaussian position, rotation, scale, opacity, SH colour |
-| Covariance | "Shape of the Gaussian" | `Sigma = R S S^T R^T`; orientation and anisotropic scale of one Gaussian |
-| Alpha compositing | "Back-to-front blend" | Same equation as NeRF's volumetric render, now over an explicit sparse set |
-| Densification | "Clone and split" | Adaptive addition of new Gaussians where reconstruction is under-fit |
-| Pruning | "Delete low-opacity" | Remove Gaussians that have collapsed to near-zero opacity during training |
-| Spherical harmonics | "View-dependent colour" | Fourier basis on the sphere; stores colour as a function of viewing direction |
-| Splatfacto | "nerfstudio's 3DGS" | The easiest path to training 3DGS in 2026 |
-| `KHR_gaussian_splatting` | "glTF standard" | Khronos 2026 extension that makes 3DGS portable across viewers and engines |
+| 三维高斯泼溅（3DGS） | “高斯泼溅图元” | 用数百万三维高斯显式表示场景，每个高斯携带位置、旋转、尺度、不透明度和球谐颜色 |
+| 协方差（Covariance） | “高斯形状” | `Sigma = R S S^T R^T`，表示高斯朝向与各向异性尺度 |
+| Alpha 合成（Alpha compositing） | “从后到前混合” | 与 NeRF 体渲染方程相同，此处作用于显式稀疏集合 |
+| 致密化（Densification） | “克隆与分裂” | 在重建欠拟合处自适应增加高斯 |
+| 剪枝（Pruning） | “删除低不透明度图元” | 移除训练中不透明度趋近零的高斯 |
+| 球谐函数（Spherical harmonics） | “视角相关颜色” | 球面上的傅里叶基，将颜色存为观察方向的函数 |
+| Splatfacto | “nerfstudio 的 3DGS” | 2026 年最简单的 3DGS 训练路径 |
+| `KHR_gaussian_splatting` | “glTF 标准” | Khronos 2026 年扩展，让 3DGS 可跨查看器与引擎移植 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [3D Gaussian Splatting for Real-Time Radiance Field Rendering (Kerbl et al., SIGGRAPH 2023)](https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/) O papel original
-- [gsplat (Meta/nerfstudio)](https://github.com/nerfstudio-project/gsplat) rasterizador CUDA de qualidade de produção
-- [nerfstudio Splatfacto](https://docs.nerf.studio/nerfology/methods/splat.html) Recepta de formação de referência
-- [Khronos KHR_gaussian_splatting extension](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_gaussian_splatting/README.md) o formato portátil 2026
-- [OpenUSD 26.03 release notes](https://openusd.org/release/)- Não .`UsdVolParticleField3DGaussianSplat`esquema
-- [THE FUTURE 3D State of Gaussian Splatting 2026](https://www.thefuture3d.com/blog-0/2026/4/4/state-of-gaussian-splatting-2026) visão geral da indústria
+- [用于实时辐射场渲染的三维高斯泼溅（Kerbl 等，SIGGRAPH 2023）](https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/): original论文
+- [gsplat（Meta/nerfstudio）](https://github.com/nerfstudio-project/gsplat): produção classe CUDA 光器
+- [nerfstudio Splatfacto](https://docs.nerf.studio/nerfology/methods/splat.html)Recurso de formação
+- [Khronos KHR_gaussian_splatting 扩展](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_gaussian_splatting/README.md):2026 ano transplantable
+- [OpenUSD 26.03 发布说明](https://openusd.org/release/)- Não .`UsdVolParticleField3DGaussianSplat`模式
+- [THE FUTURE 3D：2026 年高斯泼溅现状](https://www.thefuture3d.com/blog-0/2026/4/4/state-of-gaussian-splatting-2026)Indústria:

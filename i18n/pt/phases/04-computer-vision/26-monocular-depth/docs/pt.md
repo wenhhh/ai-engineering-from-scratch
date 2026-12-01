@@ -1,113 +1,115 @@
-# Profundidade monocular e estimativa geométrica
+# 单目深度与几何估计 (estimativa de profundidade monocular e geometria)
 
-> Um mapa de profundidade é uma imagem de um único canal onde cada pixel é uma distância da câmera. Predizê-lo a partir de um quadro RGB era impossível sem estereótipo ou LiDAR. Em 2026 um codificador ViT congelado mais uma cabeça leve fica dentro de algumas por cento da verdade do solo.
+> A profundidade do gráfico é uma imagem de um único canal, cada imagem representa a distância da câmera. No passado, não há visão de um corpo ou radar de laser.
 
 **Type:** Build + Use
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 14 (ViT), Phase 4 Lesson 17 (Self-Supervised Vision), Phase 4 Lesson 07 (U-Net)
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 4 第 14 课（ViT）、阶段 4 第 17 课（自监督视觉）、阶段 4 第 07 课（U-Net）
+**Time:** 约 60 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Distinguir a profundidade relativa e a profundidade métrica e o estado que cada modelo de produção (MiDaS, Marigold, Depth Anything V3, ZoeDepth) resolve
-- Use Depth Anything V3 (DINOv2 spine) para prever profundidade para imagens individuais arbitrárias sem calibração
-- Explique por que a profundidade monocular funciona a partir de uma única imagem (sinos de perspectiva, gradientes de textura, antecedentes aprendidos) e o que não pode recuperar (escala absoluta, geometria oculta)
-- Elevação das detecções 2D para pontos 3D utilizando um mapa de profundidade e as características intrínsecas da câmera de buracos de pinheiros
+- 区分相对深度与度度深度,指出各生产模型 ((MiDaS、Marigold、Deepth Anything V3、ZoeDepth) resolver qual é o tipo de
+- Utilize baseado em DINOv2 骨干网络的深度任何V3,无需标定即可预测任意单张图像的深度
+- Explicar por que imagens simples podem suportar estimativas de profundidade de um único ponto, incluindo a trajetória visual, a gradiência de textura e a experiência aprendida, bem como o conteúdo irrecuperavel, incluindo a dimensão absoluta e a geometria obstruída
+- Através de profundidade de imagem e agulhas, o teste de dois dimensões será aumentado para três pontos.
 
-## O problema
+## 问题(O problema)
 
-A profundidade é o eixo faltante na visão computacional 2D. Dada a RGB, você sabe onde as coisas aparecem no plano da imagem; você não sabe quão longe elas estão. Sensores de profundidade (stereo rigs, LiDAR, tempo de voo) resolvem isso diretamente, mas são caros, frágeis e limitados em alcance.
+A profundidade é um eixo de falta de visão de computador em duas dimensões. Dado RGB, você sabe o que ocorre na posição da imagem, mas não sabe o quanto longe.
 
-Estimação de profundidade monocular  prevendo profundidade a partir de um único quadro RGB  usado para produzir saída borrosa e não confiável. Em 2026 grandes codificadores pré-treinados mudaram isso: Depth Anything V3 usa uma espinha dorsal DINOv2 congelada e produz mapas de profundidade que se generalizam em domínios interiores, exteriores, médicos e satélites. Marigold reformula a profundidade como um problema de difusão condicional. ZoeDepth regredir distâncias métricas verdadeiras.
+Estimativa de profundidade monocular (MONOCULAR DEEPTHES ESTEMATION), ou seja, de simples RGB 预测深度, passado output模糊且不可靠── até 2026, os grandes pré-entrenamento codificadores mudaram este ponto: Depth Anything V3 结的 DINOv2 骨干网络,生成能泛化到室内、室外、医疗和卫星领域的深度图──Marigold irá reconstruir a profundidade para condição de expansão do problema, ZooDepth 则回归真实度距离──
 
-A profundidade é também a ponte entre a detecção 2D e a compreensão 3D: multiplicar os pixels de uma caixa detectada pela profundidade e você levanta o objeto 2D em uma nuvem de pontos 3D. Esse é o núcleo de todo sistema de oclusão AR, todo pipeline de prevenção de obstáculos e todo robô "colher o copo".
+A profundidade é também um ponto de encontro entre o teste em duas dimensões e o entendimento em três dimensões: a imagem da caixa de teste multiplicada pela profundidade, é possível elevar os objetos em duas dimensões para três dimensões.
 
-## O conceito
+## 核心概念 (O conceito)
 
-### Profundeza relativa vs. métrica
+### relativa à profundidade (relativa à profundidade métrica)
 
-- **Relative depth**- Encomendado .`z`"O pixel A é mais próximo do que o pixel B, mas a relação de distâncias não está ancorada a metros".
-- **Metric depth** distância absoluta em metros da câmera. Requer que o modelo tenha aprendido a relação estatística entre as indicações da imagem e a distância real.
+- **相对深度（Relative Depth）**: Há ordem mas não há unidades reais `z`△ A é mais próximo do que B, mas a proporção de distância não é determinada.
+- **度量深度（Metric Depth）**Em: em em representação da distância absoluta da câmara, requer que o modelo aprenda a relação estatística entre a linha de imagem e a distância real.
 
-O MiDaS e o Depth Anything V3 produzem profundidade relativa. O Marigold produz profundidade relativa. ZoeDepth, UniDepth e Metric3D produz profundidade métrica. Os modelos métricos são sensíveis à intrínseca da câmera; os modelos relativos não são.
+MiDaS、Depth Anything V3 和 Marigold 生成相对深度──ZoeDepth、UniDepth 和 Metric3D 生成度量深度──Módulo de medida para a máquina de fazer fotos, em relação ao modelo é não──
 
-### O padrão de codificação e decodificação
+### 编码器解码器模式(O padrão de codificador-decodificador)
 
 ```mermaid
 flowchart LR
-    IMG["Image (H x W x 3)"] --> ENC["Frozen ViT encoder<br/>(DINOv2 / DINOv3)"]
-    ENC --> FEATS["Dense features<br/>(H/14, W/14, d)"]
-    FEATS --> DEC["Depth decoder<br/>(conv upsampler,<br/>DPT-style)"]
-    DEC --> DEPTH["Depth map<br/>(H, W, 1)"]
+    IMG["图像 (H x W x 3)"] --> ENC["冻结 ViT 编码器<br/>(DINOv2 / DINOv3)"]
+    ENC --> FEATS["密集特征<br/>(H/14, W/14, d)"]
+    FEATS --> DEC["深度解码器<br/>（卷积上采样器，<br/>DPT 风格）"]
+    DEC --> DEPTH["深度图<br/>(H, W, 1)"]
 
     style ENC fill:#dbeafe,stroke:#2563eb
     style DEC fill:#fef3c7,stroke:#d97706
     style DEPTH fill:#dcfce7,stroke:#16a34a
 ```
 
-A profundidade de qualquer coisa V3 congela o codificador e treina apenas o decodificador de estilo DPT. O codificador fornece recursos ricos; o decodificador os interpola de volta à resolução da imagem e regresa profundidade.
+Profundidade Qualquer coisa V3 结编码器,仅训练密集预测 Transformer(Dense Prediction Transformer,DPT)风格解码器──编码器提供丰富特征,解码器将插值回图像分辨率并归归深度──
 
-### Por que uma única imagem produz profundidade em tudo
+### Por que uma única imagem também pode produzir profundidade?
 
-Uma imagem 2D contém muitas dicas monoculares que se correlacionam com a profundidade:
+As imagens em duas dimensões contêm muitas pistas relacionadas à profundidade:
 
-- **Perspective** Linhas paralelas em 3D convergem em 2D.
-- **Texture gradient** as superfícies distantes têm uma textura menor e mais densa.
-- **Occlusion order** Os objetos mais próximos ocluem os mais distantes.
-- **Size constancy**Os objetos conhecidos (carros, humanos) fornecem uma escala aproximada.
-- **Atmospheric perspective** objetos distantes aparecem mais nebulosos e mais azuis em cenas ao ar livre.
+- **透视（Perspective）**A linha de quadros em três dimensões se reúne em duas dimensões.
+- **纹理梯度（Texture Gradient）**A forma de um corpo é muito mais pequena.
+- **遮挡顺序（Occlusion Order）**O que é que é o que é?
+- **大小恒常性（Size Constancy）**O número de pessoas que se encontram em situação de risco é de aproximadamente 0,5% do total.
+- **大气透视（Atmospheric Perspective）**O objeto fora do ambiente parecia ser mais azul.
 
-Uma ViT treinada em bilhões de imagens internaliza essas pistas. Com dados suficientes e uma espinha dorsal forte, a profundidade monocular atinge uma precisão razoável sem qualquer supervisão 3D explícita.
+A ViT, que treinou em bilhões de imagens, internalizou estes encaminhos.
 
-### O que a profundidade monocular não pode fazer
+### 单目深度无法做到什么 (o que a profundidade monocular não pode fazer)
 
-- **Absolute metric scale**A rede pode prever "a taça está duas vezes mais longe do que a colher" sem saber se a taça está a 1 m ou a 10 m de distância.
-- **Occluded geometry** a parte de trás de uma cadeira é invisível e não pode ser deduzida de forma confiável.
-- **Truly untextured / reflective surfaces**A rede informa de profundidade plausível mas errada.
+- Recuperação em caso de objecto conhecido em ausência de entrada ou de cenário**绝对度量尺度（Absolute Metric Scale）**                                                                                                                                                                                                                                                                                                                                                          
+-  recuperação**被遮挡几何（Occluded Geometry）**Não vejo a cadeira atrás, não posso dizer.
+- 处理**完全无纹理或反光表面（Untextured / Reflective Surfaces）**Por exemplo, o espelho, o vidro, a superfície de parede, a saída da rede parece razoável mas é errada.
 
-### Profundidade Qualquer coisa V3 em 2026
+### 2026 年的 Depth Anything V3 ((Profissão de Depth Anything V3 em 2026)
 
-- Vanilla DINOv2 ViT-L/14 como codificador (congelado).
-- Descódigo DPT.
-- Fornecido em pares de imagens colocadas de diversas fontes (não é necessária supervisão explícita de profundidade além da consistência fotométrica).
-- Prevê geometria consistente espacialmente de **an arbitrary number of visual inputs, with or without known camera poses**- Não .
-- SOTA em profundidade monocular, geometria de qualquer visão, renderização visual, estimativa de posição da câmera.
+- Utilize ordinário DINOv2 ViT-L/14 作为结编码器──
+- Utilize DPT 解码器──
+- Não é necessário um controlo de profundidade claro, além da coerência de luz, em diferentes fontes.
+- De**任意数量的视觉输入预测空间一致的几何，无论是否已知相机位姿**- Não.
+- Na única visão de profundidade, qualquer ponto de vista, visão, colocação e imagem, a avaliação da posição alcança o nível mais avançado.
 
-Este é o modelo de entrada para chamar quando precisar de profundidade em 2026.
+Este é um modelo que pode ser conectado diretamente quando a profundidade é necessária em 2026.
 
-### Marigold  difusão para profundidade
+### Marigold: usou a ampliação estimando a profundidade
 
-Marigold (Ke et al., CVPR 2024) reformula a estimativa de profundidade como difusão condicional de imagem para imagem. Condicionamento: RGB. Alvo: mapa de profundidade. Utiliza um U-Net de difusão estável 2 pré-treinado como espinha dorsal. Mapas de profundidade de saída são excepcionalmente nítidas nos limites dos objetos. Trade-off: inferência mais lenta do que modelos de feed-forward (10-50 passos denonçando).
+Marigold(Ke 等,CVPR 2024) vai profundidade estimativa reconstruir em condições de vida gráfico expansão, condições é RGB, objetivo é profundidade gráfico.
 
-### Intrínsecas e câmera de buracos de pinheiros
+### 内参与针孔相机(Intrinsics e a câmera de pinhole)
 
-Para levantar um pixel `(u, v)`com profundidade`d`para um ponto 3D `(X, Y, Z)`em coordenadas de câmera:
+A profundidade`d`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `(u, v)`提升为相机坐标系中的三维点 `(X, Y, Z)`- Não .
 
+```math
+\begin{aligned}
+f_x, f_y, c_x, c_y &= \text{camera intrinsics} \\
+X &= (u - c_x) \cdot d / f_x \\
+Y &= (v - c_y) \cdot d / f_y \\
+Z &= d
+\end{aligned}
 ```
-fx, fy, cx, cy = camera intrinsics
-X = (u - cx) * d / fx
-Y = (v - cy) * d / fy
-Z = d
-```
 
-Intrínseca vem de metadados EXIF, um padrão de calibração ou um estimador intrínseco monocular (Perspective Fields, UniDepth). Sem intrínseca, você ainda pode render uma nuvem de pontos assumindo um princípio de 60 a 70 ° FOV e resolução moderada  utilizável para visualização, não para medição.
+Interior é um formato de arquivo de imagem intercambiável (Exchangeable Image File Format, EXIF) (元数据、标定图案或单目内参估计器,例如 Perspective Fields、UniDepth。没有内参时,也可假设 6070° 视场角, Field of View,FOV)并将主点设在图像中心来染点云──.
 
-### Avaliação
+### 评估(Evaluation)
 
-Dois métricas padrão:
+两个标准指标:
 
-- **AbsRel**(erro relativo absoluto): `mean(|d_pred - d_gt| / d_gt)`- Baixo é melhor. 0,05-0,1 para modelos de produção.
-- **delta < 1.25**(precisão do limiar): fração de pixels onde `max(d_pred/d_gt, d_gt/d_pred) < 1.25`Mais alto é melhor. 0,9+ para SOTA.
+- **绝对相对误差（Absolute Relative Error，AbsRel）**- Não .`mean(|d_pred - d_gt| / d_gt)`, quanto mais baixo quanto melhor, o modelo de produção geralmente é de 0,050,1.
+- **delta < 1.25（阈值准确率（Threshold Accuracy））**:满足 `max(d_pred/d_gt, d_gt/d_pred) < 1.25`A taxa de imagem, cada vez maior, é superior a 0,9
 
-Para a profundidade relativa (Depth Anything V3, MiDaS), a avaliação usa versões invariantes de escala e mudança de ambas as métricas.
+ para a profundidade relativa (Depth Anything V3  MiDaS), avaliar a adopção de estas duas indicadoras de medida e de variação de variação.
 
 ```figure
 depth-sweep
 ```
 
-## Construí-lo
+## 动手构建(Construir)
 
-### Passo 1: Metricas de profundidade
+### 第 1 步: profundidade 标标 (Etap 1: Metricas de profundidade)
 
 ```python
 import torch
@@ -127,11 +129,11 @@ def delta_accuracy(pred, target, threshold=1.25, mask=None):
     return (ratio < threshold).float().mean().item()
 ```
 
-Sempre mascarar os pixels de profundidade inválidos (zero, NaN, saturados) antes da avaliação.
+评估前始终屏蔽无效深度像素, incluindo o valor zero、非数(NaN) 和和值──
 
-### Passo 2: Alinhamento de escala e de mudança
+### 第 2 步:尺度与偏移对齐 (Pase 2: alinhamento de escala e mudança)
 
-Para modelos de profundidade relativa, alinhe a previsão com a verdade fundamental antes de calcular métricas.`a * pred + b = target`- Não .
+Para o modelo de profundidade relativa, o indicador de cálculo anterior antecerá a previsão e o valor real.`a * pred + b = target` realizar o mínimo de duas vezes:
 
 ```python
 def align_scale_shift(pred, target, mask=None):
@@ -147,9 +149,9 @@ def align_scale_shift(pred, target, mask=None):
     return a * pred + b
 ```
 
-Corra .`align_scale_shift`Antes de`abs_rel_error`Quando avaliar MiDaS/ Depth Anything.
+评估 MiDaS / Depth Anything 时,先运行 `align_scale_shift`, re运行 `abs_rel_error`- Não.
 
-### Passo 3: Levante a profundidade para uma nuvem pontual
+### 第 3 步:将深度提升为点云(Passo 3: Levante a profundidade para uma nuvem de ponto)
 
 ```python
 import numpy as np
@@ -170,9 +172,9 @@ pc = depth_to_point_cloud(depth, intr)
 print(f"point cloud shape: {pc.shape}  (H, W, 3)")
 ```
 
-Uma função, cada aplicação 3D-lifted. Exportar a nuvem ponto para `.ply`e aberta em MeshLab ou CloudCompare.
+Uma função é capaz de servir a várias aplicações de três dimensões.`.ply`, usando MeshLab ou CloudCompare 打开──
 
-### Passo 4: Teste de fumaça com uma cena de profundidade sintética
+### 第 4 步:用合成深度场景做冒烟测试(Passo 4: Teste de fumaça com uma cena de profundidade sintética)
 
 ```python
 def synthetic_depth(size=96):
@@ -192,70 +194,70 @@ print(f"before align  absRel = {abs_rel_error(pred, gt):.3f}")
 print(f"after align   absRel = {abs_rel_error(aligned, gt):.3f}")
 ```
 
-### Passo 5: Profundidade Qualquer coisa V3 uso (referência)
+### 步骤 5:Profissão de profundidade V2 用法(referência)
 
 ```python
-import torch
+import numpy as np
 from transformers import pipeline
 from PIL import Image
 
-pipe = pipeline(task="depth-estimation", model="LiheYoung/depth-anything-v2-large")
+pipe = pipeline(task="depth-estimation", model="depth-anything/Depth-Anything-V2-Large-hf")
 
 image = Image.open("street.jpg").convert("RGB")
 out = pipe(image)
 depth_np = np.array(out["depth"])
 ```
 
-Três linhas.`out["depth"]`é uma escala de cinza PIL; converter em numpy para matemática. Para Depth Anything V3 especificamente, troque o modelo id uma vez publicado; a API é inalterada.
+Só preciso de três.`out["depth"]`É um PIL 灰度图像, precisa ser transformado em NumPy 数组后再进行数学运算.`depth_anything_3`包:`DepthAnything3.from_pretrained("depth-anything/DA3MONO-LARGE")`Carga em relação a um modelo de profundidade de um único olho,`model.inference(images).depth`返回形状为 `[N, H, W]`De profundidade de número.
 
-## Usá-lo
+## 实际应用(Use It)
 
-- **Depth Anything V3**(Meta AI / ByteDance, 2024-2026)  o padrão para a profundidade relativa.
-- **Marigold**(ETH, 2024)  Alta qualidade visual, inferência lenta.
-- **UniDepth**(ETH, 2024)  profundidade métrica com estimativa intrínseca da câmera.
-- **ZoeDepth**(Intel, 2023)  profundidade métrica; mais velha, ainda confiável.
-- **MiDaS v3.1** legalidade, mas estável; boa base para comparação.
+- **Depth Anything V3**(Meta AI / ByteDance,20242026): relativa à profundidade de acordo com o esquema, produção de velocidade mais rápida de ViT-grandes 骨干网络模型──
+- **Marigold**(ETH,2024): visual质量最高,推理较慢──
+- **UniDepth**(ETH,2024): simultaneamente estimativa de profundidade de medida e de câmara de imagem
+- **ZoeDepth**(Intel,2023): Modelo de profundidade de medida, mais antigo mas ainda confiável.
+- **MiDaS v3.1**É um bom comparador.
 
-Padrão típico de integração:
+典型集成模式:
 
-1. O quadro RGB chega.
-2. O modelo de profundidade produz um mapa de profundidade.
-3. O detector produz caixas.
-4. Levante os centroides da caixa através da profundidade para 3D; funda-se com a nuvem de pontos, se disponível.
-5. Downstream: oclusão de AR, planejamento de caminho, estimativa do tamanho do objeto, substituição de estéreo.
+1. 接收 RGB ──
+2. Modelo de profundidade gerar profundidade de imagem.
+3. 检测器生成边界框──
+4. 通过深度将边界框中心升升至三维;若有点云则合并──
+5. O que é o que se passa com o sistema de controle de dados?
 
-Para uso em tempo real, a Depth Anything V2 Small (INT8 quantizada) acelera ~ 30 fps em uma GPU de consumo em 518x518.
+Para uso em tempo real, a profundidade quantificada do Int8 Qualquer coisa V2 pequena em nível de consumo de GPU acima 518x518 resolução abaixo pode atingir cerca de 30 por segundo ──
 
-## Envia-o
+## 交付产物(Enviá-lo)
 
-Esta lição produz:
+本课产出:
 
-- `outputs/prompt-depth-model-picker.md` escolha entre Depth Anything V3, Marigold, UniDepth, MiDaS dada latência, necessidade métrica versus relativa e tipo de cena.
-- `outputs/skill-depth-to-pointcloud.md` uma habilidade que constrói nuvens de ponto a partir de mapas de profundidade com manejo e exportação de elementos intrínsecos corretos para `.ply`- Não .
+- `outputs/prompt-depth-model-picker.md`De acordo com a demora, a medida ou o tipo de situação em que se encontra a situação, escolha a profundidade qualquer coisa V3、Marigold、UniDepth ou MiDaS。
+- `outputs/skill-depth-to-pointcloud.md`A partir da profundidade de um ponto de construção, a habilidade de processar correctamente os intros e os extros.`.ply`- Não.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **(Easy)**Exerça a profundidade de qualquer coisa V2 em qualquer 10 imagens da sua mesa. Salve a profundidade como PNGs em escala cinzenta e inspecione. Identifique um objeto cuja profundidade prevista parece errada e explique por que as pistas monoculares falharam.
-2. **(Medium)**Dado RGB + profundidade de Depth Anything V2, eleva-se para uma nuvem de ponto e renderize com `open3d`. Comparar duas cenas (interior / exterior) e notar que parece mais credível.
-3. **(Hard)**Tome cinco pares de imagens que diferem apenas pela posição de um objeto conhecido (por exemplo, garrafa movida 30 cm mais perto). Use UniDepth para prever a profundidade métrica em ambos.
+1. **（简单）**Em qualquer 10 张桌面照片运行 Depth Anything V2──将深度保存为灰度 PNG 并检查, encontrar uma profundidade de previsão que pareça erróneo objeto, explicar por que só o guião não funciona──
+2. **（中等）**给定 RGB 与 Depth Anything V2 的深度,提升为点云并使用 `open3d`染── comparar dois cenários de interior e exterior, registro qual é mais credível──
+3. **（困难）**Totá-las cinco em relação a imagens de mudanças de posição de objetos conhecidos, por exemplo, um recipiente em direção a uma máquina de câmera perto de 30 cm.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Monocular depth | "Single-image depth" | Depth estimation from one RGB frame, no stereo or LiDAR |
-| Relative depth | "Ordered depth" | Ordered z-values without real-world units |
-| Metric depth | "Absolute distance" | Depth in metres; requires calibration or a model trained with metric supervision |
-| AbsRel | "Absolute relative error" | Mean of |d_pred - d_gt| / d_gt; standard depth metric |
-| Delta accuracy | "delta < 1.25" | Fraction of pixels with prediction within 25% of ground truth |
-| Pinhole camera | "fx, fy, cx, cy" | The camera model used to lift (u, v, d) to (X, Y, Z) |
-| DPT | "Dense Prediction Transformer" | The conv-based decoder used on top of frozen ViT encoders for depth |
-| DINOv2 backbone | "The reason it works" | Self-supervised features that generalise across domains without depth labels |
+| 单目深度（Monocular Depth） | “单图深度” | 从一帧 RGB 估计深度，无需立体视觉或 LiDAR |
+| 相对深度（Relative Depth） | “有序深度” | 有顺序但没有现实单位的 z 值 |
+| 度量深度（Metric Depth） | “绝对距离” | 以米表示的深度，需要标定或接受度量监督训练的模型 |
+| 绝对相对误差（Absolute Relative Error，AbsRel） | “绝对相对误差” | $\lvert d_{\text{pred}} - d_{\text{gt}} \rvert / d_{\text{gt}}$ 的均值，标准深度指标 |
+| 阈值准确率（Delta Accuracy） | “delta < 1.25” | 预测与真值差距在 25% 以内的像素比例 |
+| 针孔相机（Pinhole Camera） | “fx, fy, cx, cy” | 将 (u, v, d) 提升为 (X, Y, Z) 的相机模型 |
+| 密集预测 Transformer（Dense Prediction Transformer，DPT） | “密集预测 Transformer” | 冻结 ViT 编码器之上的卷积解码器，用于深度估计 |
+| DINOv2 骨干网络（DINOv2 Backbone） | “有效的原因” | 无需深度标签就能跨领域泛化的自监督特征 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Depth Anything V3 paper page](https://depth-anything.github.io/) Profundidade monocular SOTA com codificador DINOv2
-- [Marigold (Ke et al., CVPR 2024)](https://marigoldmonodepth.github.io/) Estimação de profundidade baseada na difusão
-- [UniDepth (Piccinelli et al., 2024)](https://arxiv.org/abs/2403.18913) profundidade métrica com intrínsecas
-- [MiDaS v3.1 (Intel ISL)](https://github.com/isl-org/MiDaS) a linha de base de profundidade relativa canónica
-- [DINOv3 blog post (Meta)](https://ai.meta.com/blog/dinov3-self-supervised-vision-model/) a família de codificadores que aumenta a precisão de profundidade
+- [Depth Anything V3 论文页面](https://depth-anything.github.io/): usar DINOv2 编码器's SOTA 单目深度
+- [Marigold（Ke 等，CVPR 2024）](https://marigoldmonodepth.github.io/)Estimação de profundidade baseada na expansão
+- [UniDepth（Piccinelli 等，2024）](https://arxiv.org/abs/2403.18913): profundidade de medida do interior
+- [MiDaS v3.1（Intel ISL）](https://github.com/isl-org/MiDaS)O que é o "Classical" ?
+- [DINOv3 博客文章（Meta）](https://ai.meta.com/blog/dinov3-self-supervised-vision-model/)A: Aumento da precisão de profundidade

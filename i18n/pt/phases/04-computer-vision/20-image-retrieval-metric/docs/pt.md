@@ -1,114 +1,114 @@
-# Retorno de imagem e aprendizado métrico
+# 图像检索与度学习(Image Retrieval & Metric Learning)
 
-> Um sistema de recuperação classifica os candidatos por distância em um espaço de inserção.
+> 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检索系统 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检测 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 检 
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 14 (ViT), Phase 4 Lesson 18 (CLIP)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 4 第 14 课（视觉 Transformer），阶段 4 第 18 课（CLIP）
+**Time:** 约 45 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Explique as perdas de aprendizagem métrica tripla, contrastativa e baseada em proxy e escolha a correta para um determinado conjunto de dados
-- Implementar corretamente a normalização L2 e a semelhança cosínica e verificar a diferença entre a recuperação do "mesmo item" e da "mesmo classe"
-- Crie um índice FAISS, consulta-o por texto e por imagem e relate recall@K para um conjunto de consultas mantidas
-- Use DINOv2, CLIP e SigLIP como um sistema de inserção de coluna vertebral para saber quando cada um ganha
+- 解释三元组、 em relação à perda de aprendizagem de medida baseada em agentes,并为给定数据集选择合适方法
+- L2 归结与余弦相似度,审视同一物品和同一类别检索的区别 正确实现 L2 归结与余弦相似度,审视同一物品和同一类别检索的区别
+- Construir índice FAISS, através de consulta de texto e imagem, relatório deixar o conjunto de consulta recall@K
+- Utilize DINOv2、CLIP、SigLIP  como um presente emplaçado principal, compreender suas vantagens cenário
 
-## O problema
+## 问题(O problema)
 
-A recuperação está em todos os lugares na visão de produção: detecção duplicada, pesquisa de imagem inversa, pesquisa visual ("encontrar produtos semelhantes"), re-identificação de rosto, re-identificação de pessoa para vigilância, correspondência de nível de instância para o comércio eletrônico. A pergunta do produto é sempre a mesma: "dada esta imagem de consulta, classifique o meu catálogo".
+O produto é sempre o mesmo: deu esta imagem de consulta, para o meu catálogo de classificação──
 
-Duas decisões de design moldam todo o sistema. O embedding  que modelo produz os vetores. O índice  como encontrar os vizinhos mais próximos na escala. Ambos são mercadorias em 2026 (DINOv2 para o embedding, FAISS para o índice), o que aumenta a barra: a parte difícil é definir *o que conta como semelhante* para sua aplicação, então moldando o espaço de embedding para que as distâncias coincidam.
+两个设计决策决定整个系统──嵌入,即由什么模型生成向量;索引,即如何大规模寻找近邻──2026年两者都已成为成熟基础组件,嵌入用DINOv2,索引用 FAISS,因此要求也更高:难点是定义你的应用中*什么算相似*,重塑嵌入空间,让距离与定义一致──
 
-Essa formação é a aprendizagem métrica. É uma disciplina pequena, mas de alta alavancagem.
+É o que significa que a aprendizagem métrica é muito grande, mas pode trazer resultados significativos.
 
-## O conceito
+## 概念(O conceito)
 
-### Recuperação num olhar
+### 检索概览(Retiro em um olhar)
 
 ```mermaid
 flowchart LR
-    Q["Query image<br/>or text"] --> ENC["Encoder"]
-    ENC --> EMB["Query embedding"]
-    EMB --> IDX["FAISS index"]
-    CAT["Catalogue images"] --> ENC2["Encoder (same)"] --> IDX_BUILD["Build index"]
+    Q["查询图像<br/>或文本"] --> ENC["编码器"]
+    ENC --> EMB["查询嵌入"]
+    EMB --> IDX["FAISS 索引"]
+    CAT["目录图像"] --> ENC2["相同编码器"] --> IDX_BUILD["构建索引"]
     IDX_BUILD --> IDX
-    IDX --> RANK["Top-k nearest<br/>by cosine / L2"]
-    RANK --> OUT["Ranked results"]
+    IDX --> RANK["按余弦 / L2<br/>选最近的前 k 项"]
+    RANK --> OUT["排序结果"]
 
     style ENC fill:#dbeafe,stroke:#2563eb
     style IDX fill:#fef3c7,stroke:#d97706
     style OUT fill:#dcfce7,stroke:#16a34a
 ```
 
-### As quatro famílias perdidas
+### Quatro famílias perdidas
 
-| Loss | Requires | Pros | Cons |
+| 损失 | 所需数据 | 优点 | 缺点 |
 |------|----------|------|------|
-| **Contrastive** | (anchor, positive) + negatives | Simple, works with any pair label | Slow to converge without many negatives |
-| **Triplet** | (anchor, positive, negative) | Intuitive; direct margin control | Hard-triplet mining is expensive |
-| **NT-Xent / InfoNCE** | Pairs + batch-mined negatives | Scales to large batches | Needs big batch or momentum queue |
-| **Proxy-based (ProxyNCA)** | Class labels only | Fast, stable, no mining | Can overfit to proxies on small datasets |
+| **对比损失（Contrastive）** | 锚点、正样本对，加负样本 | 简单，适用于任意成对标签 | 负样本不足时收敛慢 |
+| **三元组损失（Triplet）** | 锚点、正样本、负样本三元组 | 直观，可直接控制间隔 | 困难三元组挖掘成本高 |
+| **NT-Xent / InfoNCE** | 样本对与批次内挖掘的负样本 | 可扩展到大批量 | 需要大批量或动量队列 |
+| **基于代理的损失（Proxy-based，ProxyNCA）** | 仅类别标签 | 快、稳定、无需挖掘 | 小数据集上可能对代理过拟合 |
 
-Para a maioria dos casos de uso em produção, comece com uma espinha dorsal pré-entrenada e adicione apenas um ajuste de aprendizado métrico se os incorporados fora da plataforma tiverem um desempenho inferior no seu conjunto de testes.
+A maioria das cenas de produção deve começar a partir do treinamento previo, apenas quando a produção já está inserida em um conjunto de testes com um desempenho insuficiente, para aumentar a quantidade de aprendizagem.
 
-### Perda de triplet formalmente
+### 三元组损失的形式化定义 (formalidade de perda de triplet)
 
-```
-L = max(0, ||f(a) - f(p)||^2 - ||f(a) - f(n)||^2 + margin)
-```
-
-Puxar âncora`a`Próximo a positivo `p`, empurrar para longe do negativo `n`, com um `margin`A estrutura de três imagens generaliza-se a qualquer ordem de semelhança.
-
-As matérias minerais: triplo fácil (`n`Já muito longe .`a`O processo de mineração semihard (`n`mais do que `p`Mas dentro da margem) é a receita do FaceNet de 2016 e ainda domina.
-
-### Similhança cosínica vs L2
-
-Duas métricas, duas convenções:
-
-- **Cosine**Requer embutições normalizadas L2.
-- **L2**Funciona em incorporados brutos ou normalizados, mas geralmente é combinado com L2 normalizado + L2 ao quadrado.
-
-Para a maioria das redes modernas, as duas são equivalentes: `||a - b||^2 = 2 - 2 cos(a, b)`Quando ?`||a|| = ||b|| = 1`Escolha a convenção que corresponda ao seu treinamento de incorporação; misturando-as silenciosamente muda o que "mais próximo" significa.
-
-### Recall@K
-
-A métrica padrão de recuperação:
-
-```
-recall@K = fraction of queries where at least one correct match is in the top K results
+```math
+L = \max\left(0, \lVert f(a) - f(p) \rVert^2 - \lVert f(a) - f(n) \rVert^2 + \text{margin}\right)
 ```
 
-Relatório recall@1, @5, @10 lado a lado. Um recall@10 acima de 0,95 com recall@1 abaixo de 0,5 significa que o espaço de inserção tem a estrutura certa, mas a classificação é ruidosa.
+- Não .`a`拉近正样本                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        `p`, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,`n`,并通过 `margin`保证间隔──三图结构可以推广到任意相似度排序──
 
-Para a detecção duplicada, a precisão@K é mais importante porque cada falso positivo é um erro visível ao usuário.
+挖掘很重要:简单三元组中 `n`Já está longe`a`, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,`p`Mais longe, mas ainda dentro do intervalo.`n`, é o programa de 2016 da FaceNet, que ainda é o principal.
 
-### FAISS num único parágrafo
+### 余弦相似度与 L2 ((Cosine similarity vs L2)
 
-A biblioteca de facto para pesquisa de vizinho mais próximo. Três opções de índice:
+Dois tipos de medidas, dois tipos de determinação:
 
-- `IndexFlatIP`- Não .`IndexFlatL2`Força bruta, exata, sem treino.
-- `IndexIVFFlat`- partição em células K, pesquisa apenas as células mais próximas.
-- `IndexHNSW` baseado em gráficos, mais rápido para muitas consultas, grande tamanho do índice.
+- **余弦（Cosine）**:向量间角, requer L2 归一化嵌入──
+- **L2**:欧氏距离(Euclidean Distance) ・・・ pode ser usado em emplacamentos originais ou em emplacamentos, mas geralmente é utilizado L2 归化加平方 L2。
 
-Para 100 mil vetores que você provavelmente quer `IndexFlatIP`Para 10 milhões, você quer`IndexIVFFlat`Para 100 milhões+ combinados com quantificação do produto (`IndexIVFPQ`)).
+Para a maioria das redes modernas,`||a|| = ||b|| = 1`时,`||a - b||^2 = 2 - 2 cos(a, b)`                                                                                                                                                                                                                                                              
 
-### Recuperação a nível de instância versus categoria
+### 前 K 项召回率(Recall@K)
 
-Dois problemas muito diferentes com o mesmo nome:
+标准检索指标:
 
-- **Category-level** "Encontre gatos no meu catálogo". Semelhança condicional de classe; as incorporações CLIP / DINOv2 fora da prateleira funcionam bem.
-- **Instance-level** "encontrar *este produto exato* no meu catálogo". Precisa de uma discriminação de graus finos entre objetos visualmente semelhantes da mesma classe; embalagens fora de prateleira de baixo desempenho; ajuste fino com questões de aprendizagem métrica.
+```
+recall@K = 前 K 个结果中至少有一个正确匹配的查询占比
+```
 
-Pergunte sempre qual é o problema antes de escolher um modelo.
+Não há nenhuma informação sobre o que é o recall@1、@5、@10──recall@10  高于 0.95,而 recall@1 低于 0.5,说明嵌入空间结构正确,但排序噪声较大,可尝试更长微调或重排序(Re-ranking) 
+
+重复检测更重视精度@K, pois cada falso negativo são erros visíveis do usuário.
+
+### Uma frase para entender FAISS
+
+Facebook 人工智能相似度搜索 (Facebook AI Similarity Search, FAISS) é um banco de dados de pesquisa recente.
+
+- `IndexFlatIP`- Não .`IndexFlatL2`Não é necessário treinar, é adequado a cerca de 1M de velocidades.
+- `IndexIVFFlat`: Divisão em K 个单元, apenas pesquise as unidades mais recentes.
+- `IndexHNSW`Baseado em gráficos, muitas consultas, mais rápido, índices maiores.
+
+100k 个向量 normalmente disponível `IndexFlatIP`Fazer o que é preciso para fazer o que é preciso.`IndexIVFFlat`❖ 100M 以上结合乘积量化 (Quantização de produtos),即 `IndexIVFPQ`- Não.
+
+### 实例级与类别级检索(Retrieval a nível de instância versus nível de categoria)
+
+Do mesmo nome, há duas questões muito diferentes:
+
+- **类别级（Category-level）**: encontram gatos no catálogo── baseado em classe de similaridade, já embutido CLIP/DINOv2 嵌入良好────────────────────────────────────────────────────────────────────────────────────────────────
+- **实例级（Instance-level）**O que é necessário é que os objetos sejam bem parecidos com os outros; a quantidade de material em que se encontra o material é muito pequena.
+
+选模型前,始终先问清楚解决哪种问题──
 
 ```figure
 metric-embedding
 ```
 
-## Construí-lo
+## 动手构建(Construir)
 
-### Passo 1: Perda de triplet
+### 第 1 步: 三元组损失(Passo 1: Perda de triplet)
 
 ```python
 import torch
@@ -120,11 +120,11 @@ def triplet_loss(anchor, positive, negative, margin=0.2):
     return F.relu(d_ap - d_an + margin).mean()
 ```
 
-Funciona em embutidos normalizados ou crus L2.
+Uma linha é possível, adequada para L2 归一化或原始嵌入.
 
-### Passo 2: Mineração semi-dura
+### 第 2 步:半困难挖掘(Passo 2: Mineração semi-dura)
 
-Dado um lote de embebedimentos e rótulos, encontrar o negativo semia-duro mais difícil para cada âncora.
+Dê-se um lote de inserções e etiquetas, para cada ponto procurar as semides dificuldades negativas mais difíceis
 
 ```python
 def semi_hard_negatives(emb, labels, margin=0.2):
@@ -152,9 +152,9 @@ def semi_hard_negatives(emb, labels, margin=0.2):
     return pos_idx, neg_idx
 ```
 
-Cada âncora obtém o positivo mais duro da classe e um negativo semia-duro que é mais longe do que o positivo, mas dentro da margem.
+Cada ponto obtém o modelo mais difícil da mesma classe, bem como um modelo mais longo do que o modelo mais difícil, mas ainda em intervalo.
 
-### Passo 3: Recall@K
+### 第 3 步:前 K 项召回率(Passo 3: Recall@K)
 
 ```python
 def recall_at_k(query_emb, gallery_emb, query_labels, gallery_labels, k=1):
@@ -164,9 +164,9 @@ def recall_at_k(query_emb, gallery_emb, query_labels, gallery_labels, k=1):
     return matches.float().mean().item()
 ```
 
-Top-k por produto interno em embutidos normalizados L2 é igual a top-k por cosino.
+L2 归结嵌入按内积取 top-k,等价按余弦相似度取 top-k.
 
-### Passo 4: Reunião
+### 第 4 步:整合(Passo 4: Colocá-lo juntos)
 
 ```python
 import torch
@@ -204,48 +204,48 @@ for step in range(200):
     opt.zero_grad(); loss.backward(); opt.step()
 ```
 
-Após algumas centenas de passos os aglomerados de incorporação formam um aglomerado por classe.
+Depois de centenas de passos, as instalações se formam por classe, por classe.
 
-## Usá-lo
+## 实际使用(Use It)
 
-Estacas de produção em 2026:
+2026       
 
-- **DINOv2 + FAISS**- Recuperação visual de finalidade geral.
-- **CLIP + FAISS** quando as consultas são de texto.
-- **Fine-tuned DINOv2 + FAISS** Recuperação a nível de instância, re-ID facial, moda, comércio eletrônico.
-- **Milvus / Weaviate / Qdrant** envoltura de DB de vetores gerenciados em torno do FAISS ou do HNSW.
+- **DINOv2 + FAISS**O que é que é o "Vídeo"?
+- **CLIP + FAISS**: Inquérito para texto
+- **微调 DINOv2 + FAISS**O processo de re-identificação de pessoas, de moda e de comércio eletrônico.
+- **Milvus / Weaviate / Qdrant**A base de dados de dados de carga em circulação em torno da FAISS ou HNSW
 
-Para a recuperação de instâncias SOTA, a receita é: DINOv2 espinha dorsal, adicionar um cabeçalho de incorporação, ajustar com um triplo ou perda InfoNCE em pares rotulados por instâncias, índice em FAISS.
+Para realizar o atual melhor (State of the Art, SOTA) de exemplo de reexame, o esquema é:
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
+本课产出:
 
-- `outputs/prompt-retrieval-loss-picker.md` um prompt que seleciona triplet / InfoNCE / ProxyNCA para um determinado problema de recuperação.
-- `outputs/skill-recall-at-k-runner.md` uma habilidade que escreve um arame de avaliação limpo para recall@K com divisões de trem/val/galeria e contrato de dados adequado.
+- `outputs/prompt-retrieval-loss-picker.md`:为给定检索问题选择三元组 / InfoNCE / ProxyNCA 的提示词──
+- `outputs/skill-recall-at-k-runner.md`A formação de um grupo de candidatos é um dos principais elementos que podem ser utilizados para a avaliação de um quadro de aprendizagem.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **(Easy)**Exerça o exemplo de brinquedo acima. Traçar os embebimentos com PCA antes e depois do treinamento para ver os seis aglomerados se formar.
-2. **(Medium)**Adicione uma implementação de perda ProxyNCA: um aprendizado "proxy" por classe, entropia cruzada padrão na semelhança cosínica. Compare velocidade de convergência vs perda de triplet nos dados do brinquedo.
-3. **(Hard)**Tome 1.000 imagens de validação da ImageNet, embebebe com DINOv2 através do HuggingFace, construa um índice plano FAISS e relate recall@{1, 5, 10} contra as mesmas imagens que as consultas (deveria ser 1.0) e contra uma divisão prolongada com rótulos da ImageNet como verdade baseada.
+1. **（简单）**运行上述玩具示例──训练前后使用主成分分析(Principal Component Analysis,PCA) desenho embutidos, observar六个形成──
+2. **（中等）** aumentar ProxyNCA  perda de realização: por classe um aprendizagem  agente, para o resto de cordas similaridade de uso de cross-forc ── em dados de brinquedos compará-lo com a velocidade de receção de três grupos de perda──
+3. **（困难）**取 1,000 张 ImageNet 验证图像,通过 Hugging Face 使用 DINOv2 嵌入,构建 FAISS 平坦索引──分别以相同图像为查询,应为 1.0,以及以留出划分为查询、ImageNet 标签为真值,报告回忆@{1, 5, 10}──
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Metric learning | "Shape the space" | Training an encoder so distances in its output space reflect a target similarity |
-| Triplet loss | "Pull and push" | L = max(0, d(a, p) - d(a, n) + margin); the canonical metric-learning loss |
-| Semi-hard mining | "Useful negatives" | Negatives further from the anchor than the positive but within margin; empirically the most informative |
-| Proxy-based loss | "Class prototypes" | One learned proxy per class; cross-entropy over similarity-to-proxies; no pair mining |
-| Recall@K | "Top-K hit rate" | Fraction of queries with at least one correct result in the top K |
-| Instance retrieval | "Find this exact thing" | Fine-grained matching; off-the-shelf features usually underperform |
-| FAISS | "The NN library" | Facebook's nearest-neighbour library; supports exact and approximate indexes |
-| HNSW | "Graph index" | Hierarchical navigable small world; fast approximate NN with small memory overhead |
+| 度量学习（Metric learning） | “塑造空间” | 训练编码器，让输出空间距离反映目标相似性 |
+| 三元组损失（Triplet loss） | “拉近与推远” | $L = \max(0, d(a, p) - d(a, n) + \text{margin})$，经典度量学习损失 |
+| 半困难挖掘（Semi-hard mining） | “有用负样本” | 比正样本离锚点更远、但仍在间隔内的负样本，经验上信息量最大 |
+| 基于代理的损失（Proxy-based loss） | “类别原型” | 每类一个可学习代理，对与代理的相似度做交叉熵，无需样本对挖掘 |
+| 前 K 项召回率（Recall@K） | “前 K 项命中率” | 前 K 项至少含一个正确结果的查询占比 |
+| 实例检索（Instance retrieval） | “找这一个具体对象” | 细粒度匹配，现成特征通常表现不足 |
+| FAISS | “最近邻库” | Facebook 的最近邻（Nearest Neighbour，NN）库，支持精确与近似索引 |
+| 分层可导航小世界图（Hierarchical Navigable Small World，HNSW） | “图索引” | 以较小内存开销实现快速近似最近邻搜索 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [FaceNet: A Unified Embedding for Face Recognition (Schroff et al., 2015)](https://arxiv.org/abs/1503.03832) perda de triplato / papel de mineração semi-duro
-- [In Defense of the Triplet Loss for Person Re-Identification (Hermans et al., 2017)](https://arxiv.org/abs/1703.07737) Guia prática para a ajuste fino de triplate
-- [FAISS documentation](https://github.com/facebookresearch/faiss/wiki) todos os índices, todos os compromissos
-- [SMoT: Metric Learning Taxonomy (Kim et al., 2021)](https://arxiv.org/abs/2010.06927) Pesquisa das perdas modernas e suas conexões
+- [FaceNet：用于人脸识别的统一嵌入（Schroff 等，2015）](https://arxiv.org/abs/1503.03832)O que é o problema?
+- [为行人重识别中的三元组损失辩护（Hermans 等，2017）](https://arxiv.org/abs/1703.07737)O que é o "três"
+- [FAISS 文档](https://github.com/facebookresearch/faiss/wiki): Classificação de índices e ponderações
+- [SMoT：度量学习分类体系（Kim 等，2021）](https://arxiv.org/abs/2010.06927)Moderno: perdas e relações

@@ -1,45 +1,45 @@
-# Transformadores de difusão e fluxo rectificado
+# 扩散 Transformador 与整流流(Transformadores de difusão e fluxo retificado)
 
-> A U-Net não é o segredo da difusão. Substitui-a por um transformador, troque o cronograma de ruído por um fluxo de linha reta, e de repente você tem SD3, FLUX e cada modelo de texto para imagem de 2026.
+> U-Net não é uma secção de expansão. Transformando-o, transformando a regulação do ruído em fluxo direto, obtemos SD3 ̊ FLUX e todos os tipos de modelos de vida de 2026 ̊.
 
 **Type:** Learn + Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 10 (Diffusion DDPM), Phase 4 Lesson 14 (ViT), Phase 7 Lesson 02 (Self-Attention)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 4 第 10 课（扩散 DDPM），阶段 4 第 14 课（视觉 Transformer），阶段 7 第 02 课（自注意力）
+**Time:** 约 75 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Seguir a evolução do U-Net DDPM (Lessão 10) para o Transformador de Difusão (DiT), MMDiT (SD3), e DiT de fluxo único + duplo (FLUX)
-- Explicar o fluxo rectificado: por que uma trajetória reta entre ruído e dados permite que os modelos tenham amostras em 20 etapas em vez de 1000
-- Implementar um pequeno bloco DiT e um ciclo de treinamento de fluxo rectificado, ambos abaixo de 100 linhas
-- Distinguir as variantes de modelos (SD3, FLUX.1-dev, FLUX.1-schnell, Z-Image, Qwen-Image) por arquitetura, contagem de parâmetros e licenciamento
+- 理从 U-Net DDPM(第 10 课) 扩散 Transformer(Diffusion Transformer,DiT)
+- Explicar o fluxo total: por que o ruído e os dados são ligados a um modelo que precisa de 20 passos e não de 1000 passos
+-  Realizar o ciclo de treinamento de micro-dietação e de fluxo total, entre os quais não há mais de 100
+- De arquitetura, parametros e licenças SD3 ✓ FLUX.1-dev ✓ FLUX.1-schnell ✓ Z-Image ✓ Qwen-Image etc.
 
-## O problema
+## 问题(O problema)
 
-A lição 10 construiu um DDPM com um denoizador U-Net. Essa receita dominou 2020-2023: U-Net + cronograma beta + perda de previsão de ruído.
+O modelo de probabilidade de expansão do ruído do U-Net para desinfectadores de ruído foi construído em base ao modelo de probabilidade de expansão do ruído do U-Net (DDPM) e foi orientado para o período de 2020-2023, produzindo uma difusão estável de 1,5 ̊2.1 e DALL-E 2 ̊.
 
-Todos os modelos de texto-imagem de 2026 avançados passaram além deles. Estabilidade Diffusion 3, FLUX, SD4, Z-Image, Qwen-Image, Hunyuan-Image  nenhum usa uma U-Net. Eles usam Transformadores de Diffusão (DiT).
+Todos os modelos de gráficos mais avançados de 2026 já superaram-no. Estabilidade Diffusion 3、FLUX、SD4、Z-Image、Qwen-Image、Hunyuan-Image não usam U-Net, mas usam DiT。SD3 e FLUX também com o fluxo completo.
 
-A mudança importa porque é a razão pela qual a geração de imagens baseada em difusão tornou-se controladora, rápida (renderização de texto resolvida SD3/SD4) e rápida de produção.
+Esta transformação é importante, pois faz com que a expansão da geração de imagens se torne controlada, seguindo de forma precisa o que diz o texto, SD3/SD4 resolve a transmissão de texto e alcança a velocidade de produção necessária.
 
-## O conceito
+## 概念(O conceito)
 
-### Da U-Net para o transformador
+### Do U-Net para o Transformador
 
 ```mermaid
 flowchart LR
     subgraph UNET["DDPM U-Net (2020)"]
-        U1["Conv encoder"] --> U2["Conv bottleneck"] --> U3["Conv decoder"]
+        U1["卷积编码器"] --> U2["卷积瓶颈"] --> U3["卷积解码器"]
     end
     subgraph DIT["DiT (2023)"]
-        D1["Patch embed"] --> D2["Transformer blocks"] --> D3["Unpatchify"]
+        D1["图像块嵌入"] --> D2["Transformer 模块"] --> D3["还原图像块"]
     end
     subgraph MMDIT["MMDiT (SD3, 2024)"]
-        M1["Text stream"] --> M3["Joint attention<br/>(separate weights per modality)"]
-        M2["Image stream"] --> M3
+        M1["文本流"] --> M3["联合注意力<br/>（各模态独立权重）"]
+        M2["图像流"] --> M3
     end
     subgraph FLUX["FLUX (2024)"]
-        F1["Double-stream blocks<br/>(text + image separate)"] --> F2["Single-stream blocks<br/>(concat + shared weights)"]
+        F1["双流模块<br/>（文本与图像分开）"] --> F2["单流模块<br/>（拼接并共享权重）"]
     end
 
     style UNET fill:#e5e7eb,stroke:#6b7280
@@ -48,83 +48,83 @@ flowchart LR
     style FLUX fill:#dcfce7,stroke:#16a34a
 ```
 
-- **DiT**(Peebles & Xie, 2023)  substituir a U-Net por um transformador semelhante a ViT em parches latentes. Condicionamento através de norma de camada adaptativa (AdaLN).
-- **MMDiT**(SD3, Esser et al., 2024)  dois fluxos com pesos separados para tokens de texto e imagem que compartilham uma atenção comum.
-- **FLUX**(Black Forest Labs, 2024)  primeiros blocos N duplo-fluxo como SD3, blocos posteriores concatenar e compartilhar pesos (fluxo único) para a eficiência em maior profundidade.
-- **Z-Image**(2025)  uma DiT eficiente de fluxo único a parâmetros 6B que desafia a "escalação a todo custo".
+- **DiT**(Peebles 与 Xie,2023): Usage in潜变量图像块上运行的类 ViT Transformer 替换 U-Net,通过自适应层归归一化(Adaptive Layer Normalization,AdaLN)
+- **多模态扩散 Transformer（MMDiT）**(SD3,Esser etc,2024): texto e imagem
+- **FLUX**(Black Forest Labs, 2024): primeiro N 个模块采用类似SD3的双流,后续模块拼接并共享权重,形成单流,以提高较深层的效率──
+- **Z-Image**(2025): 6B 参数的高效单流 DiT, desafios 不惜代价扩大规模的思路──
 
-### Fluxo corrigido num parágrafo
+### 一段话理解整流流(Retirado fluxo em um parágrafo)
 
-O DDPM define o processo avançado como um SDE barulhento onde `x_t`O inverso aprendido é um segundo SDE, resolvido por 1000 pequenos passos.
+DDPM vai definir o processo de avanço como "quadrado de ruído" (SDE),`x_t`逐渐被破坏──学习得到的反向过程是另一种SDE,用1000小步求解──
 
-O fluxo retificado define um **straight-line**Interpolação entre dados limpos e ruído puro:
+整流在干净数据和纯噪音之间定义**直线插值**- Não .
 
+```math
+x_t = (1 - t) \, x_0 + t \, \epsilon, \qquad t \in [0, 1]
 ```
-x_t = (1 - t) * x_0 + t * epsilon,     t in [0, 1]
-```
 
-Treinar uma rede para prever a velocidade .`v_theta(x_t, t) = epsilon - x_0` a direcção para a frente ao longo da trajetória retreta, desde dados limpos até ruído (`dx_t/dt`O resultado da ODE é muito mais próximo de uma linha reta, por isso são necessários menos passos de integração para a amostragem.
+训练网络预测速度 `v_theta(x_t, t) = epsilon - x_0`, ou seja, em direcção ao sentido anterior do caminho do ruído`dx_t/dt`O processo de construção de dados é muito mais rápido, mas o processo de construção de dados é muito mais rápido.
 
-O SD3 chama isto .**Rectified Flow Matching**. FLUX, Z-Image e a maioria dos modelos 2026 usam o mesmo objetivo.
+SD3 称其为**整流流匹配（Rectified Flow Matching）** FLUX、Z-Image adopta o mesmo objetivo com a maioria dos modelos de 2026  Tipicamente, o sistema DDPM requer 50 ̊s ou mais DDIM―蒸、турbo、schnell、LCM 变体, reduzindo ainda mais para 1-4 ̊s ⋅
 
-### Condicionamento AdaLN
+### AdaLN 条件注入(AdaLN condicionamento)
 
-Condição de DiTs em fase de tempo e classe/texto via **adaptive layer norm**: previsão `scale`E ...`shift`Muito mais limpo do que a modulação no estilo FiLM em U-Nets e o padrão em todos os modernos DiT.
+DiT                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            **自适应层归一化**Introdução Tempo e categorias:`scale`Com`shift`, em LayerNorm 后应用──比 U-Net 特征级线性调制(Feature-wise Linear Modulation,FiLM)风格调制更简洁,是现代 DiT 的默认方案──
 
 ```
 cond -> MLP -> (scale, shift, gate)
-norm(x) * (1 + scale) + shift, then residual add * gate
+norm(x) * (1 + scale) + shift，随后乘以 gate 再做残差相加
 ```
 
-### Encoderadores de texto em SD3 e FLUX
+### SD3 与 FLUX 的文本编码器(Encodadores de texto em SD3 e FLUX)
 
-- **SD3**utiliza três codificadores de texto: dois modelos CLIP + T5-XXL. Embedings concatenados e alimentados ao fluxo de imagem como condicionamento de texto.
-- **FLUX**utiliza um CLIP-L + T5-XXL.
-- **Qwen-Image / Z-Image**As variantes utilizam os seus próprios codificadores de texto internos alinhados com os seus MLLs básicos.
+- **SD3**Utilize três textos em código: dois CLIP 模型加 T5-XXL──嵌入拼接后作为文本条件送入图像流──
+- **FLUX**Use um CLIP-L, mais T5-XXL.
+- **Qwen-Image / Z-Image**变体使用与其基础大语言模型 (Large Language Model, LLM)
 
-O codificador de texto é uma grande parte do porquê SD3/FLUX razão sobre as instruções muito melhor do que SD1.5. T5-XXL sozinho é 4.7B parâmetros.
+文本编码器是SD3/FLUX 对于提示词推理远优于SD1.5 的重要原因――只有T5-XXL 就有4.7B 参数――
 
-### A orientação livre de classificadores ainda é válida
+### 无分类器引导仍然适用 (a orientação sem classificador ainda é válida)
 
-O fluxo rectificado muda a amostragem, não o condicionamento. A orientação sem classificador (texto de queda com 10% de probabilidade durante o treinamento, mistura de previsões condicionais e incondicionais na inferência) funciona da mesma forma que o fluxo rectificado. A maioria dos modelos 2026 usa a escala de orientação 3.5-5  menor do que a 7.5 do SD1.5, porque os modelos de fluxo rectificado seguem instruções mais fortemente por padrão.
+整流改变采样机,而不改变条件机制――无分类器引导(Classifier-Free Guidance,CFG) em treinamento com 10% 概率 丢弃文本,推理时混合条件与无条件预测, 整流中仍在相同的方式工作── maioria dos modelos de 2026 anos 引导系数为3.5-5,低于SD1.5的7.5,因为整流模型默认更严格遵循提示词──
 
-### Consistência, Turbo, Schnell, LCM
+### Uma致性、Turbo、Schnell e LCM ((Consistência, Turbo, Schnell, LCM)
 
-Quatro nomes para a mesma ideia: destilar um modelo lento de muitos passos num modelo rápido de poucos passos.
+Quatro nomes expressam o mesmo pensamento: vai ser um modelo de passo lento que se transforma em um modelo de passo pequeno e rápido.
 
-- **LCM (Latent Consistency Model)**Treinar um aluno que prevê o final.`x_0`de qualquer intermediário `x_t`Em um passo.
-- **SDXL Turbo / FLUX schnell** Modelos de 1 a 4 etapas formados com destilação de difusão adversária.
-- **SD Turbo** Modelos de Consistência de estilo OpenAI adaptados à difusão latente.
+- **潜在一致性模型（Latent Consistency Model，LCM）**: treinamento de estudantes de qualquer estado intermediário `x_t`一步预测最终 `x_0`- Não.
+- **SDXL Turbo / FLUX schnell**O modelo de 1-4 passos de treinamento de resistência à dispersão
+- **SD Turbo**O modelo de consistência é adaptado à potencial expansão.
 
-A produção de qualquer novo modelo de navio tem um ponto de controle de "plena qualidade" e uma variante "turbo / rapide". Schnell ("rápido" em alemão, convenção dos Black Forest Labs) funciona em 1-4 passos e se adapta a oleodutos em tempo real.
+Os novos modelos de produção de serviços serão fornecidos simultaneamente em todo o mundo.
 
-### Paisagem modelo em 2026
+### 2026 年模型格局(Paisagem modelo em 2026)
 
-| Model | Size | Architecture | License |
+| 模型 | 规模 | 架构 | 许可 |
 |-------|------|--------------|---------|
 | Stable Diffusion 3 Medium | 2B | MMDiT | SAI Community |
 | Stable Diffusion 3.5 Large | 8B | MMDiT | SAI Community |
-| FLUX.1-dev | 12B | Double + Single Stream DiT | non-commercial |
-| FLUX.1-schnell | 12B | same, distilled | Apache 2.0 |
-| FLUX.2 | — | iterated FLUX.1 | mixed |
-| Z-Image | 6B | S3-DiT (Scalable Single-Stream) | permissive |
-| Qwen-Image | ~20B | DiT + Qwen text tower | Apache 2.0 |
-| Hunyuan-Image-3.0 | ~80B | DiT | research |
-| SD4 Turbo | 3B | DiT + distillation | SAI Commercial |
+| FLUX.1-dev | 12B | 双流加单流 DiT | 非商业用途 |
+| FLUX.1-schnell | 12B | 相同架构，经过蒸馏 | Apache 2.0 |
+| FLUX.2 | — | FLUX.1 的迭代版本 | 混合许可 |
+| Z-Image | 6B | 可扩展单流 DiT（Scalable Single-Stream，S3-DiT） | 宽松许可 |
+| Qwen-Image | 约 20B | DiT 加 Qwen 文本塔 | Apache 2.0 |
+| Hunyuan-Image-3.0 | 约 80B | DiT | 研究用途 |
+| SD4 Turbo | 3B | DiT 加蒸馏 | SAI Commercial |
 
-FLUX.1-schnell é o padrão de código aberto 2026 . Z-Image é o líder de eficiência. FLUX.2 e SD4 são as dicas de qualidade atuais.
+FLUX.1-schnell é 2026 ano de abertura de acordo com a seleção.
 
-### Por que esta mudança de fase importa
+### Por que esta mudança é importante?
 
-DDPM + U-Net funcionou.**better, faster, and scales more cleanly**A transição paralela a da RNNs para transformadores em PNL: ambas as arquiteturas resolveram o mesmo problema, mas os transformadores escalaram e agora dominam.
+O DDPM e a U-Net são eficazes, enquanto o DiT e o fluxo total**更好、更快、更易扩展**◊ é similar ao natural linguagem de tratamento (NLP) de rede circular de neurônios (RNN) para Transformer:两种架构解决相同的问题, mas Transformer 能扩展,如今占据主导──2026年每篇图像、视频或三维生成论文都使用了DT 形态的去噪机,通常搭配整流目标──U-Net DDPM 现主要用于教学,如第十课──
 
 ```figure
 cv3-rectified-flow
 ```
 
-## Construí-lo
+## 动手构建(Construir)
 
-### Passo 1: Bloco de DiT com AdaLN
+### 第 1 步:带 AdaLN 的 DiT 模块(Passo 1: Um bloco de DiT com AdaLN)
 
 ```python
 import torch
@@ -171,9 +171,9 @@ class DiTBlock(nn.Module):
         return x
 ```
 
-`AdaLNZero`O treinamento afasta o bloco da identidade, estabilizando dramaticamente os modelos de difusão do transformador profundo.
+`AdaLNZero`O MLP 权重初始化为零, portanto初始为恒等映射──训练让模块逐渐偏离恒等映射,显著稳定深层变压器 扩散模型──
 
-### Passo 2: Um pequeno DIT
+### 第 2 步:微型 DiT(Passo 2: Um pequeno DiT)
 
 ```python
 def timestep_embedding(t, dim):
@@ -218,7 +218,7 @@ class TinyDiT(nn.Module):
         return x
 ```
 
-### Passo 3: Treinamento de fluxo corrigido
+### 第 3 步:整流流训练(Passo 3: Treinamento de fluxo corrigido)
 
 ```python
 import torch.nn.functional as F
@@ -241,11 +241,11 @@ def rectified_flow_train_step(model, x0, optimizer, device):
     return loss.item()
 ```
 
-Comparar com a perda de previsão de ruído do DDPM (Lessão 10): a mesma estrutura, um alvo diferente.`epsilon`, prevemos o**velocity** `epsilon - x_0`, que aponta dos dados para o ruído ao longo da interpolação reta.
+Comparar: estrutura mesma, objetivo diferente. Não há mais ruído prévio.`epsilon`, e pré-**速度** `epsilon - x_0`, ao longo da linha de inserção do valor dos dados para o ruído.
 
-### Passo 4: Amostra de Euler
+### 第 4 步: 欧拉采样器(Passo 4: amostragem de Euler)
 
-O método de Euler é o mais simples e, para um modelo de fluxo rectificado bem treinado, quase tão preciso quanto os solventes de ordem superior em mais de 20 passos.
+O método de Euler é o mais simples; para um bom modelo de fluxo completo, praticamente igual ao de alta classe em 20 passos ou mais.
 
 ```python
 @torch.no_grad()
@@ -261,9 +261,9 @@ def rectified_flow_sample(model, shape, steps=20, device="cpu"):
     return x
 ```
 
-Em um modelo treinado, produz-se amostras comparáveis à DDPM de 1000 passos.
+Apenas são necessários 20 passos. Para um modelo treinado, isso pode gerar uma amostra equivalente a 1000 passos DDPM.
 
-### Passo 5: Teste de fumo de ponta a ponta
+### 第 5 步:端到端冒烟测试(Passo 5: Teste de fumaça de ponta a ponta)
 
 ```python
 import numpy as np
@@ -282,11 +282,11 @@ def synthetic_blobs(num=200, size=16, seed=0):
     return torch.from_numpy(out)
 ```
 
-Treinar um`TinyDiT`Após 500 passos, as saídas da amostra devem parecer manchas de cor fracas.
+Em todos estes dados , usem o treinamento de fluxo .`TinyDiT` 500 步后,采样输出应呈现淡淡的彩斑块──
 
-## Usá-lo
+## 实际使用(Use It)
 
-Para geração de imagem real com FLUX / SD3 / Z-Image, `diffusers`Navio com API unificada:
+实际使用 FLUX / SD3 / Z-Image 生成图像时,`diffusers`Para eles fornecer uma API única:
 
 ```python
 from diffusers import FluxPipeline, StableDiffusion3Pipeline
@@ -306,9 +306,9 @@ out = pipe(
 out.save("surf.png")
 ```
 
-Três linhas.`FLUX.1-schnell`Em quatro etapas. Troca a identificação do modelo para `black-forest-labs/FLUX.1-dev`para uma qualidade superior a 20-30 passos com CFG.
+O que é que é?`FLUX.1-schnell`Quatro passos de produção:`black-forest-labs/FLUX.1-dev`, pode ser obtido em 20-30 passos com CFG de qualidade superior.
 
-Para SD3:
+SD3 用法:
 
 ```python
 pipe = StableDiffusion3Pipeline.from_pretrained(
@@ -318,37 +318,37 @@ pipe = StableDiffusion3Pipeline.from_pretrained(
 out = pipe(prompt, guidance_scale=3.5, num_inference_steps=28).images[0]
 ```
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
+本课产出:
 
-- `outputs/prompt-dit-model-picker.md` escolha entre SD3, FLUX.1-dev, FLUX.1-schnell, Z-Image, SD4 Turbo dada a qualidade, latência e restrições de licença.
-- `outputs/skill-rectified-flow-trainer.md` escreve um ciclo de treinamento completo para fluxo rectificado com a amostragem AdaLN DiT e Euler.
+- `outputs/prompt-dit-model-picker.md`De acordo com o QAQQT, o SD3 é o primeiro sistema de turbo a ser utilizado na produção de turbo.
+- `outputs/skill-rectified-flow-trainer.md`A redacção contém o ciclo de treinamento de AdaLN DiT e EuroRaception.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **(Easy)**Treinar o TinyDiT acima no conjunto de dados de manchas sintéticas durante 500 passos. Compare as amostras produzidas com 10, 20 e 50 passos de Euler.
-2. **(Medium)**Adicionar condicionamento de texto, concatenando uma classe aprendida incorporada ao tempo de incorporar (10 manchas "classes" por cor).
-3. **(Hard)**Calcular a distância Fréchet (FID proxy) entre as amostras geradas a partir de versões de fluxo rectificado e DDPM da mesma rede de tamanho treinado nos mesmos dados para o mesmo número de etapas.
+1. **（简单）**Em um conjunto de dados de pâncreas sintetizadas, a formação de MiniDiT 500 passos foi descrita acima.
+2. **（中等）**Para o tempo de inserção, insira-se o texto, subdivide-se 10 pb por cor.
+3. **（困难）**Para a versão de fluxo total da rede da mesma dimensão e a versão DDPM, a mesma quantidade de dados é utilizada para calcular a distância de freqüência entre as amostras geradas, como indicador de aproximação da FID.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| DiT | "Diffusion transformer" | Transformer that replaces the U-Net as the diffusion denoiser; operates on patchified latents |
-| AdaLN | "Adaptive layer norm" | Timestep/text conditioning via learned scale, shift, gate applied after LayerNorm; standard in every modern DiT |
-| MMDiT | "Multi-modal DiT (SD3)" | Separate weight streams for text and image tokens that share a joint self-attention |
-| Single-stream / double-stream | "FLUX trick" | First N blocks double-stream (separate weights per modality), later blocks single-stream (concat + shared weights) for efficiency |
-| Rectified flow | "Straight-line noise-to-data" | Linear interpolation between data and noise; network predicts velocity; fewer ODE steps needed at inference |
-| Velocity target | "epsilon - x_0" | The regression target in rectified flow; points from clean data to noise |
-| CFG guidance | "classifier-free guidance" | Mix conditional and unconditional predictions; still used in rectified-flow models |
-| Schnell / turbo / LCM | "1-4 step distillation" | Small-step variants distilled from full-quality models; production real-time |
+| 扩散 Transformer（DiT） | “Transformer 去噪器” | 替代 U-Net 作为扩散去噪器的 Transformer，处理分块潜变量 |
+| 自适应层归一化（AdaLN） | “条件化层归一化” | 在 LayerNorm 后应用可学习缩放、平移、门控，注入时间或文本条件，是现代 DiT 标准 |
+| 多模态 DiT（MMDiT） | “SD3 的多模态 DiT” | 文本与图像词元使用独立权重流，共享联合自注意力 |
+| 单流 / 双流（Single-stream / double-stream） | “FLUX 技巧” | 前 $N$ 个模块双流，各模态独立权重；后续模块单流，拼接并共享权重以提高效率 |
+| 整流流（Rectified flow） | “从噪声直线到数据” | 数据与噪声间线性插值，网络预测速度，推理所需 ODE 步数更少 |
+| 速度目标（Velocity target） | “epsilon - x_0” | 整流流回归目标，从干净数据指向噪声 |
+| 无分类器引导（CFG guidance） | “无分类器的条件引导” | 混合条件与无条件预测，整流流模型仍使用 |
+| Schnell / turbo / LCM | “1-4 步蒸馏” | 从完整质量模型蒸馏的少步变体，用于生产实时生成 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Scalable Diffusion Models with Transformers (Peebles & Xie, 2023)](https://arxiv.org/abs/2212.09748) O papel DiT
-- [Scaling Rectified Flow Transformers (Esser et al., SD3 paper)](https://arxiv.org/abs/2403.03206) MMDiT e fluxo rectificado em escala
-- [FLUX.1 model card and technical report (Black Forest Labs)](https://huggingface.co/black-forest-labs/FLUX.1-dev) Detalhes duplos + de corrente única
-- [Z-Image: Efficient Image Generation Foundation Model (2025)](https://arxiv.org/html/2511.22699v1) DiT de corrente única em 6B
-- [Elucidating the Design Space of Diffusion (Karras et al., 2022)](https://arxiv.org/abs/2206.00364) a referência para cada trade-off de projeto de difusão
-- [Latent Consistency Models (Luo et al., 2023)](https://arxiv.org/abs/2310.04378) como a LCM- LoRA lhe dá uma inferência em 4 etapas
+- [基于 Transformer 的可扩展扩散模型（Peebles 与 Xie，2023）](https://arxiv.org/abs/2212.09748)O que é isso?
+- [扩展整流流 Transformer（Esser 等，SD3 论文）](https://arxiv.org/abs/2403.03206): MMDiT de grande dimensão
+- [FLUX.1 模型卡与技术报告（Black Forest Labs）](https://huggingface.co/black-forest-labs/FLUX.1-dev): dois fluxos e um único
+- [Z-Image：高效图像生成基础模型（2025）](https://arxiv.org/html/2511.22699v1)6B DiT
+- [阐明扩散模型的设计空间（Karras 等，2022）](https://arxiv.org/abs/2206.00364)Referência:
+- [潜在一致性模型（Luo 等，2023）](https://arxiv.org/abs/2310.04378)LCM-LORA  como implementar os quatro passos

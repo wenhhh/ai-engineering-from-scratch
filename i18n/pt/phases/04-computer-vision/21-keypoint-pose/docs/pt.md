@@ -1,99 +1,99 @@
-# Detecção e estimativa de posições
+# 关键点检测与姿态估计 (estimativa de posições e detecção de pontos-chave)
 
-> Uma pose é um conjunto de pontos-chave ordenados um detector de pontos-chave é um regressor de calor tudo o resto é contabilidade
+> 姿态 é um grupo de organizadores. 关键点检测器是热图归归器.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 06 (Detection), Phase 4 Lesson 07 (U-Net)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 4 第 06 课（检测），阶段 4 第 07 课（U-Net）
+**Time:** 约 45 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Distinguir a estimativa de posição de cima para baixo e de baixo para cima e indicar quando cada uma é usada
-- Mapa de calor de regressão para pontos-chave K com um objetivo Gaussian-per-puntos-chave e extrair coordenadas de pontos-chave na inferência
-- Explicar os campos de afinidade de parte (PAFs) e como as canalizações de baixo para cima associam pontos-chave em instâncias
-- Usar MediaPipe Pose ou MMPose para estimar os pontos-chave de produção e compreender o seu formato de saída
+-  Diferença entre a avaliação de postura de cima para baixo e de baixo para baixo, que indique a sua situação de aplicação
+- Em cada ponto-chave um alto distribuído para o objetivo, retornar para K 个关键点热图, e ponderar o tempo de levantamento de um estágio
+- 解释部件亲和场(Part Affinity Fields,PAFs), bem como como como como desde baixo para cima do fluxo de água como será o ponto de关联
+- Utilize MediaPipe Pose ou MMPose  para realizar produção
 
-## O problema
+## 问题(O problema)
 
-As tarefas-chave escondem-se sob muitos nomes: pose humana (17 articulações corporais), marcas faciais (68 ou 478 pontos), mão (21 pontos), pose animal, pose de objeto robótico, marcas de anatomia médica.
+关键点任务有很多名称: 人体姿态, 17 个身体关节;面部标志点, 68 或 478 个点;手部, 21 个点;动物姿态,机器人目标姿态,医学解剖标志点,它们结构相同:检测物体上的 K 个离散点,输出其 (x, y) 坐标――
 
-A estimativa de posição é a base da captura de movimento, aplicativos de fitness, análise esportiva, controle de gestos, animação, experimentação de AR e captura robótica. O caso 2D está maduro; a posição 3D (estimando posições conjuntas em coordenadas mundiais a partir de uma única câmera) é a fronteira atual da pesquisa.
+姿态估算 (Pose Estimation) é uma estratégia de captura, aplicação de fitness, análise de comportamento, controle de movimentos, animação, realista aumentada (Augmented Reality, AR) baseada na manipulação de máquinas.
 
-A questão da engenharia é escala. Uma imagem única, uma pessoa só é um problema de 20ms.
+O problema da engenharia é a dimensão. A imagem única, a postura individual é uma questão de 20 milissegundos.
 
-## O conceito
+## 概念(O conceito)
 
-### De cima para baixo versus baixo para cima
+### 自顶向下与自底上 (do cima para baixo versus baixo para cima)
 
 ```mermaid
 flowchart LR
-    subgraph TD["Top-down pipeline"]
-        A1["Detect person boxes"] --> A2["Crop each box"]
-        A2 --> A3["Per-box keypoint model<br/>(HRNet, ViTPose)"]
+    subgraph TD["自顶向下流水线"]
+        A1["检测人体框"] --> A2["裁剪每个框"]
+        A2 --> A3["逐框关键点模型<br/>(HRNet, ViTPose)"]
     end
-    subgraph BU["Bottom-up pipeline"]
-        B1["One pass over image"] --> B2["All keypoint heatmaps<br/>+ association field"]
-        B2 --> B3["Group keypoints into<br/>instances (greedy matching)"]
+    subgraph BU["自底向上流水线"]
+        B1["对图像运行一次"] --> B2["全部关键点热图<br/>+ 关联场"]
+        B2 --> B3["将关键点分组为<br/>实例（贪心匹配）"]
     end
 
     style TD fill:#dbeafe,stroke:#2563eb
     style BU fill:#fef3c7,stroke:#d97706
 ```
 
-- **Top-down** detectar as pessoas primeiro, em seguida, executar um modelo de ponto chave por pessoa em cada colheita.
-- **Bottom-up** uma passagem avançada prevê todos os pontos-chave mais um campo de associação; agrupá-los.
+- **自顶向下（Top-down）**A primeira análise é feita por um grupo de especialistas em pesquisa de dados, que, em seguida, é o primeiro estudo realizado por um grupo de especialistas em pesquisa de dados.
+- **自底向上（Bottom-up）**O tempo é sempre determinado.
 
-Top-down (HRNet, ViTPose) é o líder de precisão; bottom-up (OpenPose, HigherHRNet) é o líder de throughput para cenas lotadas.
+O método de ponta em baixo HRNet、ViTPose em ponta em taxa de precisão; o método de ponta em baixo OpenPose、HigherHRNet em ponta em volume de cenários de aglomeração―
 
-### Regressão do mapa de calor
+### 热图回归 (regressão do mapa de calor)
 
-Em vez de regredir `(x, y)`direto, prever um `H x W`Mapa de calor por ponto chave com uma mancha gaussiana centrada na localização real.
+Não voltar diretamente .`(x, y)`Mas para cada um deles .`H x W`热图(Heatmap), seu alto pico em seu centro.
 
-```
-target[k, y, x] = exp(-((x - cx_k)^2 + (y - cy_k)^2) / (2 sigma^2))
-```
-
-Na inferência, o argmax de cada heatmap é a localização prevista do ponto chave.
-
-Por que os mapas de calor funcionam melhor do que a regressão direta: a estrutura espacial da rede (mapa de características conv) alinha-se naturalmente com a saída espacial.
-
-### Localização de subpixels
-
-Argmax dá coordenadas inteiras. Para a precisão de sub-pixels, refine ajustando uma parábola ao argmax e seus vizinhos, ou use o conhecido offset `(dx, dy) = 0.25 * (heatmap[y, x+1] - heatmap[y, x-1], ...)`Direcção.
-
-### Campo de afinidade parcial (PAFs)
-
-Para cada par de pontos-chave conectados (por exemplo, ombro esquerdo ao cotovelo esquerdo), prevê um campo de 2 canais que codifica o vetor unitário apontando de um para o outro. Para associar um ombro com seu cotovelo, integra o PAF ao longo da linha que conecta pares candidatos; o par com a maior integral é combinado.
-
-```
-For each connection (limb):
-  PAF channels: 2 (unit vector x, y)
-  Line integral: sum over sample points of (PAF . line_direction)
-  Higher integral = stronger match
+```math
+\text{target}[k, y, x] = \exp\left(-\frac{(x - \mathit{cx}_k)^2 + (y - \mathit{cy}_k)^2}{2 \sigma^2}\right)
 ```
 
-Elegante e em escala para tamanhos arbitrários de multidão sem culturas por pessoa.
+推理时,每张热图最大值索引 (Argmax) é a posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição da posição
 
-### Pontos-chave COCO
+热图为何优于直接归归: estrutura espacial da rede, ou seja, o desenho de características do volume, com o espaço de saída natural para o conjunto.
 
-O conjunto de dados padrão de posicionamento corporal: 17 pontos-chave por pessoa, PCK (Procento de pontos-chave corretos) e OKS (Similaridade de pontos-chave objeto) como métricas. OKS é o analogo de pontos-chave da IoU e é o que COCO mAP@OKS relata.
+### 亚像素定位(Sub-pixel localização)
 
-### 2D vs 3D
+Argmax  fornecer um conjunto inteiro  Para atingir a precisão de um quadrado, o valor máximo disponível para a localização e o ponto próximo para a linha de poluição adequada é utilizado como o código `dx = 0.25 * (heatmap[y, x+1] - heatmap[y, x-1])`Para um maior número de vizinhos`dy`Sim, sim.
 
-- **2D pose** Coordenadas de imagem; resolvido na qualidade da produção (MediaPipe, HRNet, ViTPose).
-- **3D pose** coordenadas do mundo/camera; investigação ainda ativa.
-  - Levante as previsões 2D para 3D com um pequeno MLP (VideoPose3D).
-  - Regressão 3D direta da imagem (PyMAF, MHFormer).
-  - Configurações de visualização múltipla (CMU Panoptic) para a verdade no solo.
+### 部件亲和场(parte Campos de afinidade, PAFs)
+
+É uma técnica de OpenPose  realizar um link de baixo para cima. É necessário que o ombro esteja ligado ao outro ponto, o ponto de candidato esteja ligado ao ponto de ligação PAF, o ponto de ligação seja o ponto mais alto.
+
+```
+对每个连接（肢体）：
+  PAF 通道：2（单位向量 x, y）
+  线积分：对采样点的 (PAF . line_direction) 求和
+  积分越高 = 匹配越强
+```
+
+方法简洁, não precisa de cortar cada pessoa, é capaz de se expandir para qualquer tamanho de grupo de pessoas.
+
+### COCO 关键点(COCO pontos-chave)
+
+标准人体姿态数据集,每人 17 个关键点,以正确关键点百分比 (%) Procentual de Pontos-chave Correctos, PCK) com o objetivo Pontos-chave Objecto Similaridade, OKS) 标签──OKS 相当于关键点领域交并比比 (→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→
+
+### 2D vs 3D)
+
+- **二维姿态（2D pose）**O que é um exemplo de um sistema de comunicação social?
+- **三维姿态（3D pose）**O mundo ou a imagem está em desenvolvimento.
+  - Usar uma pequena máquina de percepção multicamada (Multilayer Perceptron, MLP) vai aumentar a pré-conhecimento para três dimensões, por exemplo, VideoPose3D.
+  - De imagem direta retorno à 3 dimensões, por exemplo PyMAF、MHFormer。
+  - Utilize多视角设备获取真值, por exemplo CMU Panoptic。
 
 ```figure
 cv3-pose-heatmap
 ```
 
-## Construí-lo
+## 动手构建(Construir)
 
-### Passo 1: alvo da mapa de calor de Gaussian
+### 第 1 步:高斯热图目标(Passo 1: meta da mapa de calor gaussiana)
 
 ```python
 import numpy as np
@@ -107,11 +107,11 @@ hm = gaussian_heatmap(64, 32, 32, sigma=2.0)
 print(f"peak: {hm.max():.3f} at ({hm.argmax() % 64}, {hm.argmax() // 64})")
 ```
 
-Mapas de calor por ponto chave empilhadas ao longo de um eixo de canal dão o tensor alvo completo.
+Para obter o objetivo total, você deve colocar um mapa de cada ponto-chave ao longo do caminho.
 
-### Passo 2: Cabeça de teclado
+### 第 2 步:微型关键点头(Passo 2: Cabeça de chave pequena)
 
-Um modelo de estilo U-Net que sai canais de heatmap K.
+输出 K 个热图通道的 U-Net 风格模型──
 
 ```python
 import torch.nn as nn
@@ -134,9 +134,9 @@ class TinyKeypointNet(nn.Module):
         return self.up2(u1)
 ```
 
-Introdução`(N, 3, H, W)`, produção `(N, K, H, W)`Perda é MSE por pixel contra alvos Gaussian.
+输入为 `(N, 3, H, W)`, para a exportação`(N, K, H, W)`                                                                                                                                                                                                                                                              
 
-### Passo 3: Inferência  extrair as coordenadas de pontos-chave
+### 第 3 步:推理,提取关键点坐标(Passo 3: Inferência  extrair coordenadas de pontos-chave)
 
 ```python
 def heatmap_to_coords(heatmaps):
@@ -155,11 +155,11 @@ coords = heatmap_to_coords(torch.randn(2, 4, 32, 32))
 print(f"coords: {coords.shape}")  # (2, 4, 2)
 ```
 
-Para refinamento sub-pixel, interpolar em torno do argmax.
+推理时一行即可── para realizar a triação de imagem, pode ser inserido em posição de valor máximo em torno de valor──
 
-### Passo 4: conjunto de dados sintético de pontos-chave
+### 第 4 步: sintetization关键点数据集(Passo 4: conjunto de dados de pontos-chave sintéticos)
 
-Simples: desenhe quatro pontos numa tela branca e aprenda a predizê-los.
+很简单: em quadros em branco, aprender a pré-estimar.
 
 ```python
 def make_synthetic_sample(size=64):
@@ -172,9 +172,9 @@ def make_synthetic_sample(size=64):
     return img, hms, kps
 ```
 
-É fácil para um modelo aprender em um minuto.
+É muito simples, pequeno, de um minuto para outro.
 
-### Passo 5: Treinamento
+### 第 5 步: treinamento
 
 ```python
 model = TinyKeypointNet(num_keypoints=4)
@@ -191,42 +191,42 @@ for step in range(200):
     opt.zero_grad(); loss.backward(); opt.step()
 ```
 
-## Usá-lo
+## 实际使用(Use It)
 
-- **MediaPipe Pose** Estimador de posições de produção do Google; navega tempos de execução móveis WebGL + com latência inferior a 10 ms.
-- **MMPose**(OpenMMLab)  base de código de investigação abrangente; cada arquitetura SOTA com pesos pré-entrenados.
-- **YOLOv8-pose** Posagem de múltiplas pessoas em tempo real mais rápida com uma única passagem para a frente.
-- **transformers HumanDPT / PoseAnything** abordagens mais recentes de linguagem visual para a pose de vocabulário aberto (qualquer objeto, qualquer conjunto de pontos-chave).
+- **MediaPipe Pose**O Google Produção Gestão estimador, fornecido WebGL e móvel, demora menos de 10 milissegundos.
+- **MMPose**(OpenMMLab): compreensível estudo de código-fonte, fornecendo o melhor de todos os tipos de arquitetura e treinamento.
+- **YOLOv8-pose**A primeira é a de uma população de pessoas que se encontra em situação de risco.
+- **transformers HumanDPT / PoseAnything**O que é um novo método de linguagem visual, apoiando o movimento de expressão, quer um objeto quer um ponto de encontro.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
+本课产出:
 
-- `outputs/prompt-pose-stack-picker.md` um prompt que escolhe MediaPipe / YOLOv8-pose / HRNet / ViTPose dada latência, tamanho da multidão e necessidade 2D vs 3D.
-- `outputs/skill-heatmap-to-coords.md` uma habilidade que escreve a rotina de sub-pixel heatmap-to-coordinate usada por cada modelo de pose de produção.
+- `outputs/prompt-pose-stack-picker.md`De acordo com o seu perfil, escolha MediaPipe / YOLOv8-pose / HRNet / ViTPose.
+- `outputs/skill-heatmap-to-coords.md`A técnica de elaboração de um modelo de postura de produção é a de um modelo de produção de um modelo de postura de um modelo de produção.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **(Easy)**Treinar o pequeno modelo de pontos-chave no conjunto de dados sintético de 4 pontos.
-2. **(Medium)**Adicionar refinamento de sub-pixels: dada a posição argmax, ajuste uma parábola 1D ao longo de x e y dos pixels vizinhos.
-3. **(Hard)**Construir um conjunto de dados sintético de 2 pessoas onde cada imagem mostra duas instâncias do padrão de 4 pontos-chave. Treinar um pipeline de baixo para cima com PAFs que prevejam qual ponto-chave pertence a qual instância, e avaliar OKS.
+1. **（简单）**Em conjunto, quatro pontos de dados são treinados para o modelo de pontos-chave de tipo pequeno.
+2. **（中等）**增加亚像素细化: dada a posição de valor máximo, utilizando os imagens vizinhos separadamente em x、y 拟合一维抛物线──报告对整数 argmax 的准确率增加──
+3. **（困难）**Construir um conjunto de dados sintetizado de duas pessoas, cada imagem mostrando dois exemplos de desenhos de quatro pontos-chave.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Keypoint | "A landmark" | A specific ordered point on an object (joint, corner, feature) |
-| Pose | "The skeleton" | An ordered set of keypoints belonging to one instance |
-| Top-down | "Detect then pose" | Two-stage pipeline: person detector + per-crop keypoint model; highest accuracy |
-| Bottom-up | "Pose first, group later" | Single-pass all-keypoint prediction + grouping; constant time in crowd size |
-| Heatmap | "Gaussian target" | H x W tensor per keypoint with peak at the true location; the preferred regression target |
-| PAF | "Part Affinity Field" | 2-channel unit vector field encoding limb directions; used to group keypoints into instances |
-| OKS | "Keypoint IoU" | Object Keypoint Similarity; the COCO metric for pose |
-| HRNet | "High-Resolution Net" | The dominant top-down keypoint architecture; preserves high-res features throughout |
+| 关键点（Keypoint） | “标志点” | 物体上具有指定顺序的点，例如关节、角点、特征点 |
+| 姿态（Pose） | “骨架” | 属于同一实例的有序关键点集合 |
+| 自顶向下（Top-down） | “先检测再估计姿态” | 人体检测器加逐裁剪关键点模型的两阶段流水线，准确率最高 |
+| 自底向上（Bottom-up） | “先姿态后分组” | 单次预测全部关键点再分组，耗时不随人数变化 |
+| 热图（Heatmap） | “高斯目标” | 每关键点一张 H x W 张量，峰值位于真实位置，是优选回归目标 |
+| 部件亲和场（PAF） | “部件之间的关联场” | 编码肢体方向的双通道单位向量场，用于将关键点分组为实例 |
+| 目标关键点相似度（OKS） | “关键点 IoU” | COCO 的姿态评估指标 |
+| 高分辨率网络（High-Resolution Net，HRNet） | “高分辨率网络” | 主流自顶向下关键点架构，全程保留高分辨率特征 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [OpenPose (Cao et al., 2017)](https://arxiv.org/abs/1812.08008) A redução de preços dos produtos de base com os PAFs; ainda a melhor redacção da abordagem
-- [HRNet (Sun et al., 2019)](https://arxiv.org/abs/1902.09212) a arquitetura de referência de cima para baixo
-- [ViTPose (Xu et al., 2022)](https://arxiv.org/abs/2204.12484) ViT simples como espinha dorsal de postura; SOTA atual em muitos índices de referência
-- [MediaPipe Pose](https://developers.google.com/mediapipe/solutions/vision/pose_landmarker) posições de produção em tempo real; a pilha mais rápida em 2026
+- [OpenPose（Cao 等，2017）](https://arxiv.org/abs/1812.08008)Usando o método de auto-substituição do PAF, ainda é a melhor explicação deste método.
+- [HRNet（Sun 等，2019）](https://arxiv.org/abs/1902.09212)A estrutura de referência:
+- [ViTPose（Xu 等，2022）](https://arxiv.org/abs/2204.12484)A norma ViT como postura dominante, alcançou os melhores níveis atuais em muitos níveis.
+- [MediaPipe Pose](https://developers.google.com/mediapipe/solutions/vision/pose_landmarker): produção real-time postura estimativa, 2026 anos mais rápido já implantada tecnologia

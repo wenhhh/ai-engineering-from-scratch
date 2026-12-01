@@ -1,32 +1,32 @@
-# Visão 3D  Nuvens de ponto e NeRFs
+# 三维视觉:点云与神经辐射场(3D Vision  Point Clouds & NeRFs)
 
-> A visão 3D vem em dois sabores. Nuvens de ponto são a saída bruta do sensor. NeRFs são o campo volumétrico aprendido. Ambos respondem a "o que é onde no espaço".
+> O núcleo é o resultado primário do sensor; o campo de radiação neuronal é o campo de volume obtido pela aprendizagem.
 
 **Type:** Learn + Build
 **Languages:** Python
-**Prerequisites:** Phase 4 Lesson 03 (CNNs), Phase 1 Lesson 12 (Tensor Operations)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 4 第 03 课（卷积神经网络），阶段 1 第 12 课（张量运算）
+**Time:** 约 45 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Distinguir representações 3D explícitas (nuvem de pontos, malha, voxel) e implícitas (campo de distância assinado, NeRF) e quando cada uma é usada
-- Entender o truque de função simétrica do PointNet que torna uma permutação de rede neural invariante sobre um conjunto desordenado de pontos
-- Rastrear um passo NeRF para a frente: fundição de raios, renderização volumétrica, codificação posicional, densidade MLP+ cabeçalho de cor
-- Utilização`nerfstudio`ou `instant-ngp`para a reconstrução 3D pré-treinada a partir de um pequeno conjunto de imagens em pó
+- 区分显式三维表示 (点云、网格、体素) e隐式三维表示 (有符号距离场、神经辐射场), compreender seus respectivos cenários de aplicação
+- Compreender as técnicas de função de referência do PointNet, explicar como ele faz com que a rede neuronal para o conjunto de pontos sem ordem tenha um intercâmbio inalterável
+- Seguir o processo de direção do campo de radiação neuronal: radiação de luz, transmissão de cor, codificação de localização, densidade e saída de cores de várias camadas de sensores
+- Utilização `nerfstudio`Ou `instant-ngp`, de pouca quantidade de imagens de postura para realizar a reconstrução em três dimensões baseada no modelo de treinamento prévio
 
-## O problema
+## 问题(O problema)
 
-Uma câmera produz uma imagem 2D. Um LIDAR produz um conjunto de pontos 3D sem ordem. Um pipeline de estrutura a partir de movimento produz uma nuvem escassa de pontos-chave 3D. Uma NeRF reconstrui uma cena 3D inteira a partir de um punhado de imagens postadas. Todas estas são "visão" mas nenhuma delas parece o tensor denso que uma CNN quer.
+相机产生二维图像──激光雷达(Light Detection and Ranging,LIDAR)产生一组无序三维点──运动恢复结构(Strutura de Moção)流水线产生稀疏三维关键点云──神经辐射场(Neural Radiance Field,NeRF) de menor quantidade带位姿图像重建完整三维场景──这些都属于视觉,但都不需要卷积神经网络(Convolutional Neural Network,CNN) 所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所所
 
-A visão 3D é importante porque quase todas as tarefas de alto valor do robô são executadas em 3D: agarrar, evitar obstáculos, navegação, oclusão de AR, captura de conteúdo 3D. Um engenheiro de visão que só entende imagens 2D é excluído da faixa de campo de mais rápido crescimento (conteúdo AR / VR, robótica, pilhas de condução autônoma, reconstrução 3D baseada em NeRF para imóveis ou construção).
+O três dimensões de visão é importante, porque quase todas as tarefas de alta valor do aparelho funcionam em três dimensões: capturar, evitar, navegar, aumentar a realidade, e apenas entender a imagem em duas dimensões é difícil para os engenheiros de visão entrar no campo de crescimento mais rápido, incluindo a realidade virtual, VR, contato, máquinas, tecnologia de auto-condução, bem como NeRF em imóveis ou edifícios.
 
-As duas representações dominam por razões diferentes. Nuvens de pontos são o que os sensores dão de graça. NeRFs e seus sucessores (3D Gaussian splatting, neural SDFs) são o que você obtém quando você pede a uma rede neural para aprender uma cena.
+两类表示因不同原因占主导地位──点云是传感器直接提供的数据;NeRF 及其后续方法(三维高斯、神经有符号距离场) 则是让神经网络学习场景后得到的表示──
 
-## O conceito
+## 概念(O conceito)
 
-### Nuvens de ponto
+### 点云(nuvens de pontos)
 
-Uma nuvem de pontos é um conjunto desordenado de N pontos em R^3, opcionalmente cada um com características (color, intensidade, normal).
+É o que é .$\mathbb{R}^3$- Não .$N$个点构成的无序集合, cada ponto também pode incluir características, tais como color,强度,法向量──
 
 ```
 cloud = [
@@ -37,100 +37,101 @@ cloud = [
 ]
 ```
 
-Não há rede, não há conectividade, duas propriedades tornam difícil isto para redes neurais:
+没有网格,也没有连接关系―― duas características trazem dificuldade à rede neuronal:
 
-- **Permutation invariance** A saída não deve depender da ordem dos pontos.
-- **Variable N** um único modelo deve lidar com nuvens de diferentes tamanhos.
+- **置换不变性（Permutation invariance）**O resultado não pode depender da ordem.
+- **可变点数 N（Variable N）**O mesmo modelo deve lidar com diferentes pontos de tamanho.
 
-PointNet (Qi et al., 2017) resolveu ambos com uma ideia: aplicar um MLP compartilhado a cada ponto, em seguida, agregar com uma função simétrica (pool máximo). O resultado é um vetor de tamanho fixo que não depende da ordem.
+PointNet ((Qi 等,2017) resolveu dois com um único método: uma função de maior acumulação (pp) de um grande volume fixo sem relação a um conjunto de grandes dimensões (pp).
 
+```math
+f(P) = \max_{p \in P} \mathop{\mathrm{MLP}}(p)
 ```
-f(P) = max_{p in P} MLP(p)
-```
 
-Esta é toda a base do PointNet. Variantes mais profundas (PointNet++, Point Transformer) adicionam amostragem hierárquica e agregação local, mas o truque de função simétrica permanece inalterado.
+É o núcleo completo da PointNet. Variantes mais profundas, como a PointNet++、Point Transformer, aumentaram a captação de camadas e a aglomeração local, mas as técnicas de função em homólogo permanecem inalteradas.
 
-### A arquitetura PointNet
+### PointNet 架构(A arquitetura PointNet)
 
 ```mermaid
 flowchart LR
-    PTS["N points<br/>(x, y, z)"] --> MLP1["shared MLP<br/>(64, 64)"]
-    MLP1 --> MLP2["shared MLP<br/>(64, 128, 1024)"]
-    MLP2 --> MAX["max pool<br/>(symmetric)"]
-    MAX --> FEAT["global feature<br/>(1024,)"]
-    FEAT --> FC["MLP classifier"]
-    FC --> CLS["class logits"]
+    PTS["N 个点<br/>(x, y, z)"] --> MLP1["共享 MLP<br/>(64, 64)"]
+    MLP1 --> MLP2["共享 MLP<br/>(64, 128, 1024)"]
+    MLP2 --> MAX["最大池化<br/>（对称）"]
+    MAX --> FEAT["全局特征<br/>(1024,)"]
+    FEAT --> FC["MLP 分类器"]
+    FC --> CLS["类别未归一化得分"]
 
     style MLP1 fill:#dbeafe,stroke:#2563eb
     style MAX fill:#fef3c7,stroke:#d97706
     style CLS fill:#dcfce7,stroke:#16a34a
 ```
 
-"MLP compartilhado" significa que o mesmo MLP é executado em todos os pontos de forma independente, implementado como uma conveção de 1x1 sobre a dimensão do ponto para a eficiência.
+ Compartilhar MLP significa o mesmo MLP  independente de processamento de cada ponto para melhorar a eficiência, disponível em 1x1 卷积实现沿点维度
 
-### Campo de Radiância Neural (NeRFs)
+### O que é o "Radio-Radiativo" (Neural Radiance Fields, NeRFs)
 
-NeRFs (Mildenhall et al., 2020) tomaram a pergunta "podemos reconstruir uma cena 3D a partir de fotos N?" e responderam com uma rede neural que é a cena.`(x, y, z, viewing_direction)`- Não .`(density, colour)`Dar uma nova visão é um ciclo de transmissão de raios através desta rede.
+NeRF(Mildenhall etc,2020) propôs能否从 N 张照片重建三维场景,并用一个本身就是场景的神经网络回答──网络将`(x, y, z, viewing_direction)`映射为 `(density, colour)`染新视角就是 a execução do ciclo de lançamento de luz na rede.
 
 ```
 NeRF MLP:  (x, y, z, theta, phi) -> (sigma, r, g, b)
 
-To render a pixel (u, v) of a new view:
-  1. Cast a ray from the camera through pixel (u, v)
-  2. Sample points along the ray at distances t_1, t_2, ..., t_N
-  3. Query the MLP at each point
-  4. Composite the colours weighted by (1 - exp(-sigma * dt))
-  5. The sum is the rendered pixel colour
+渲染新视角的像素 (u, v)：
+  1. 从相机经过像素 (u, v) 投射一条光线
+  2. 沿光线在距离 t_1, t_2, ..., t_N 处采样
+  3. 在每个点查询 MLP
+  4. 按 (1 - exp(-sigma * dt)) 加权合成颜色
+  5. 总和即渲染像素的颜色
 ```
 
-Uma perda compara o pixel renderado com o pixel de verdade no solo nas fotos de treinamento. Backprop através do passo de renderização atualiza o MLP. Não há verdade no solo 3D, nenhuma geometria explícita  a cena é armazenada nos pesos do MLP.
+损失函数相比染像素与训练照片中的真实值像素──反向传播穿过染步骤,更新 MLP──没有三维真值,也没有显式几何;场景存储在 MLP 权重中──
 
-### Codificação de posição em NeRF
+### NeRF 中的位置编码(Codificação de posição em NeRF)
 
-Uma vavilha de MLP em`(x, y, z)`Não pode representar detalhes de alta frequência porque os MLPs são espectralmente tendenciosos em direção a baixas frequências.
+直接输入 `(x, y, z)`O MLP comum não pode indicar detalhes de alta frequência, porque o MLP em freqüência em baixa frequência.
 
-```
-gamma(p) = (sin(2^0 pi p), cos(2^0 pi p), sin(2^1 pi p), cos(2^1 pi p), ...)
-```
-
-Até níveis de frequência L=10. Este é o mesmo truque que os transformadores usam para posições, e aparece novamente no condicionamento de tempo de difusão (Lessão 10).
-
-### Renderamento volumétrico
-
-```
-C(r) = sum_i T_i * (1 - exp(-sigma_i * delta_i)) * c_i
-
-T_i  = exp(- sum_{j<i} sigma_j * delta_j)
-delta_i = t_{i+1} - t_i
+```math
+\gamma(p) = \left(\sin(2^0 \pi p), \cos(2^0 \pi p), \sin(2^1 \pi p), \cos(2^1 \pi p), \ldots\right)
 ```
 
-`T_i`é a transmissão  quanto luz sobrevive ao ponto i. `(1 - exp(-sigma_i * delta_i))`é a opacidade no ponto i. `c_i`O pixel final é uma soma ponderada ao longo do raio.
+Última utilização $L=10$个频率级别――这与变压器处理位置的技巧相同,也将再次出现在扩散模型的时间条件中 (第十课)――缺少它,NeRF 处理位置的技巧与此相同,也将再次出现在扩散模型的时间条件中 ((第十课)――缺少它,NeRF 处理位置的技巧与此相同,也将再次出现在扩散模型的时间条件中 ((第十课) ─缺少它,NeRF 的结果就会模糊──
 
-### O que substituiu as NeRF
+### 体染(Renderamento volumétrico)
 
-As NeRFs puras são lentas em treinar (horas) e lentas em render (segundos por imagem).
+```math
+\begin{aligned}
+C(r) &= \sum_i T_i \left(1 - \exp(-\sigma_i \delta_i)\right) c_i \\[4pt]
+T_i &= \exp\left(-\sum_{j<i} \sigma_j \delta_j\right) \\
+\delta_i &= t_{i+1} - t_i
+\end{aligned}
+```
 
-- **Instant-NGP**(2022)  codificação de rede de hash substitui a entrada de posição do MLP; trens em segundos.
-- **Mip-NeRF 360** manipula cenas ilimitadas e anti-aliasing.
-- **3D Gaussian Splatting**(2023)  substitui o campo volumétrico por milhões de Gaussians 3D; trens em minutos, renderiza em tempo real.
+`T_i`É a taxa de transmissão, indica que há muita luz até o ponto.$i$- Não.`(1 - exp(-sigma_i * delta_i))`É isso .$i$Não é transparente.`c_i`É a cor. O final é a luz.
 
-Quase todos os produtos reais de NeRF em 2026 são realmente 3D Gaussian splatting.
+### O que substituiu os NeRFs)
 
-### Setos de dados e referências
+純 NeRF 訓練緩慢,需要数小時; 染染也慢,每张图像需要数秒──后续演进如下:
 
-- **ShapeNet** Classificação e segmentação dos modelos CAD 3D como nuvens de pontos.
-- **ScanNet**- Escanar em interiores para segmentação.
-- **KITTI** nuvens de ponto LIDAR para condução autônoma.
-- **NeRF Synthetic**- Não .**Blended MVS** conjuntos de dados de imagens postas para síntese de visualização.
-- **Mip-NeRF 360**conjunto de dados  cenas reais ilimitadas.
+- **Instant-NGP**(2022): Usando Hash-grid Encoding) substituir MLP de posição de entrada,
+- **Mip-NeRF 360**O processo de gestão da situação é o seguinte:
+- **三维高斯泼溅（3D Gaussian Splatting）**(2023): com milhões de três dimensões substituindo o campo de massa, em poucos minutos de treinamento, em tempo real, é o actual programa de produção padrão.
+
+Em 2026 quase todos os produtos de NeRF são realmente utilizados, mas o quadro de compreensão ainda é NeRF.
+
+### Número de dados e referências)
+
+- **ShapeNet**O modelo de CAD é um modelo de design de computador auxiliado.
+- **ScanNet**Para fazer uma análise real de casa.
+- **KITTI**Para utilização em condução automática,
+- **NeRF Synthetic**- Não .**Blended MVS**: para uso em conjuntos de dados de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de imagens de
+- **Mip-NeRF 360**Número de dados:
 
 ```figure
 nerf-rays
 ```
 
-## Construí-lo
+## 动手构建(Construir)
 
-### Passo 1: Classificador PointNet
+### 第 1 步:PointNet 分类器(Passo 1: Classificador de PointNet)
 
 ```python
 import torch
@@ -168,9 +169,9 @@ print(f"output: {net(pts).shape}")
 print(f"params: {sum(p.numel() for p in net.parameters()):,}")
 ```
 
-Tem parâmetros de 1,6 milhões, corre em 1.024 pontos por nuvem.
+Cerca de 1,6M de parâmetros, cada ponto de tratamento 1.024 pontos.
 
-### Passo 2: codificação de posição
+### 第 2 步:位置编码(Passo 2: codificação de posição)
 
 ```python
 def positional_encoding(x, L=10):
@@ -188,9 +189,9 @@ print(f"input:  {x.shape}")
 print(f"encoded: {y.shape}     # (5, 60)")
 ```
 
-Multiplicação por `2^l * pi`dá frequências progressivamente mais altas.
+- Não .`2^l * pi`A frequência de circulação aumenta gradualmente.
 
-### Passo 3: Minúsculo MLP NeRF
+### 第 3 步: Micro tipo de NeRF MLP(Passo 3: Mini NeRF MLP)
 
 ```python
 class TinyNeRF(nn.Module):
@@ -227,9 +228,9 @@ s, c = nerf(x, d)
 print(f"sigma: {s.shape}   rgb: {c.shape}")
 ```
 
-Pequeno em comparação com o original NeRF (que tem 2 troncos MLP de profundidade 8).
+Comparado com o NeRF original, contém duas MLP de 8 profundidades, o modelo é pequeno, mas é suficiente para mostrar a estrutura.
 
-### Passo 4: Render volumétrico ao longo de um raio
+### 第 4 步:沿光线进行体染(Étap 4: Renderização volumétrica ao longo de um raio)
 
 ```python
 def volumetric_render(sigma, rgb, t_vals):
@@ -256,47 +257,47 @@ print(f"rendered colour: {rendered.tolist()}")
 print(f"depth:           {depth.item():.2f}")
 ```
 
-Um raio, 64 amostras, compostas a um único pixel RGB e uma profundidade.
+Uma linha de luz ∼ 64 pontos de amostra, juntamente com um RGB 像素 e um valor de profundidade ∼
 
-## Usá-lo
+## 实际使用(Use It)
 
-Para o trabalho real:
+实际工作可使用:
 
-- `nerfstudio`(Tancik et al.)  a biblioteca de referência atual para NeRF / Instant-NGP / Gaussian Splatting.
-- `pytorch3d`(Meta)  renderização diferenciável, utilitários de nuvem pontual, operações de malha.
-- `open3d` Processamento em nuvem de pontos, registo, visualização.
+- `nerfstudio`(Tancik 等): 当前 NeRF / Instant-NGP / 高斯 的参考库,提供命令行与网页查看器──
+- `pytorch3d`(Meta):可微染、点云工具和网格操作──
+- `open3d`O processo de produção e de produção de produtos de base
 
-Para implantação, a 3D Gaussian splatting substituiu em grande parte os NeRFs puros porque torna 100 vezes mais rápido.
+Em seu início, a NeRF foi substituída por NeRF, uma vez que a sua velocidade de propagação foi de 100 vezes maior, enquanto a qualidade de reconstrução foi equivalente.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
+本课产出:
 
-- `outputs/prompt-3d-task-router.md` um prompt que se encaminha para a representação 3D certa (nuvem de pontos, malha, voxel, NeRF, espaçamento gaussiano) com base em dados de tarefa e entrada.
-- `outputs/skill-point-cloud-loader.md`Uma habilidade que escreve uma PyTorch.`Dataset`para arquivos .ply / .pcd / .xyz com normalização correta, centramento e amostragem de pontos.
+- `outputs/prompt-3d-task-router.md`Baseado em: Assunto: O que é o seu nome?
+- `outputs/skill-point-cloud-loader.md`:为 .ply / .pcd / .xyz 文件编写 PyTorch `Dataset`A capacidade de executar a integração, a centralização e o ponto de
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **(Easy)**Mostre que o PointNet é invariavel em permutação: execute a mesma nuvem duas vezes, uma vez com pontos misturados. Verifique que as saídas são idênticas até ao ruído de ponto flutuante.
-2. **(Medium)**Implementar uma função de geração de raios mínima que, dada a intrínseca e a pose da câmera, produz origens e direções de raios para cada pixel de uma imagem H x W.
-3. **(Hard)**Treinar um TinyNeRF em um conjunto de dados sintético de visualizações renderizadas de um cubo colorido (gerado através de renderização diferenciável ou de um rastreador de raios simples).
+1. **（简单）**展示 PointNet's substitução invariability:将同一点云运行两次,其中一次打乱点的顺序――验证除浮点误差外,输出完全相同――
+2. **（中等）**实现 a função de gerar luz mínima, dada a posição de participação em uma determinada máquina, para cada imagem de H x W 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图像 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图 图
+3. **（困难）**Utilizando o conjunto de dados de colorado quadrado de visualização de colorado, o TinyNeRF, os dados gerados por um rastreador de luz de cor ou simples. Relatório 1⁄10⁄100 de rotas de perda de colorado.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Point cloud | "3D points from LIDAR" | Unordered set of (x, y, z) + optional features per point |
-| PointNet | "First neural net on point clouds" | Shared MLP per point + symmetric (max) pool; permutation-invariant by construction |
-| NeRF | "MLP that is the scene" | Network mapping (x, y, z, dir) to (density, colour); rendered by ray casting |
-| Positional encoding | "Fourier features" | Encode each coordinate into sin/cos at multiple frequencies to overcome MLP low-frequency bias |
-| Volumetric rendering | "Ray integration" | Composite samples along a ray into a single pixel using transmittance and alpha |
-| Instant-NGP | "Hash-grid NeRF" | Replaces NeRF's coordinate MLP with a multi-resolution hash grid; 100-1000x faster |
-| 3D Gaussian splatting | "Millions of Gaussians" | Scene = collection of 3D Gaussians; renders in real time, trains in minutes |
-| SDF | "Signed distance field" | Function returning signed distance to the nearest surface; another implicit representation |
+| 点云（Point cloud） | “激光雷达的三维点” | 无序的 (x, y, z) 集合，每点可附带特征 |
+| PointNet | “首个处理点云的神经网络” | 逐点共享 MLP 加对称的最大池化，结构上保证置换不变性 |
+| 神经辐射场（NeRF） | “MLP 就是场景” | 将 (x, y, z, dir) 映射到 (density, colour) 的网络，通过光线投射渲染 |
+| 位置编码（Positional encoding） | “傅里叶特征” | 将每个坐标编码为多个频率的 sin/cos，克服 MLP 的低频偏置 |
+| 体渲染（Volumetric rendering） | “光线积分” | 使用透射率与 alpha，将沿光线的样本合成为单个像素 |
+| Instant-NGP | “哈希网格 NeRF” | 用多分辨率哈希网格替换 NeRF 的坐标 MLP，速度快 100-1000 倍 |
+| 三维高斯泼溅（3D Gaussian splatting） | “数百万个高斯” | 场景等于三维高斯集合，实时渲染、数分钟训练 |
+| 有符号距离场（Signed Distance Field，SDF） | “带符号的距离场” | 返回到最近表面有符号距离的函数，是另一类隐式表示 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [PointNet (Qi et al., 2017)](https://arxiv.org/abs/1612.00593) o classificador de permutação-invariante
-- [NeRF (Mildenhall et al., 2020)](https://arxiv.org/abs/2003.08934)O artigo que fez da reconstrução 3D a partir de fotos um problema de rede neural
-- [Instant-NGP (Müller et al., 2022)](https://arxiv.org/abs/2201.05989)Grades de hash, 1000x de aceleração
-- [3D Gaussian Splatting (Kerbl et al., 2023)](https://arxiv.org/abs/2308.04079) a arquitetura que substituiu os NeRF na produção
+- [PointNet（Qi 等，2017）](https://arxiv.org/abs/1612.00593): com divisão de sexo inalterável
+- [NeRF（Mildenhall 等，2020）](https://arxiv.org/abs/2003.08934):将照片三维重建转化为 神经网络问题论文 (em inglês)
+- [Instant-NGP（Müller 等，2022）](https://arxiv.org/abs/2201.05989): 哈希网格,1000 倍加速
+- [三维高斯泼溅（Kerbl 等，2023）](https://arxiv.org/abs/2308.04079): substituir a estrutura do NeRF no ambiente de produção

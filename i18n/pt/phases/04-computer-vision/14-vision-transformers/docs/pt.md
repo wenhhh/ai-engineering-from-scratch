@@ -1,137 +1,137 @@
-# Transformadores de visão (ViT)
+# Transformador de visão, ViT)
 
-> Cortar a imagem em parches, tratar cada parche como uma palavra, executar um transformador padrão.
+> Caso o gráfico seja cortado em blocos de imagem, cada bloco seja visto como uma palavra, executar o Transformador Padrão, e depois continuar para frente.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 7 Lesson 02 (Self-Attention), Phase 4 Lesson 04 (Image Classification)
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 7 第 02 课（自注意力），阶段 4 第 04 课（图像分类）
+**Time:** 约 45 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Implementar o inserimento de patch, o inserimento posicional aprendido, token de classe e blocos de codificação de transformador a partir do zero para construir um ViT mínimo
-- Explique por que se pensava que a ViT precisava de dados massivos de pré-treino até que a DeiT e a MAE provassem o contrário.
-- Comparar ViT, Swin e ConvNeXt em seus antecedentes arquitetônicos (não, atenção local para janelas, espinha dorsal de conve)
-- Ajustar um ViT pré- treinado num conjunto de dados pequeno usando `timm`e a receita padrão de sondagem linear / sintonia
+- Desde zero implementar blocos de imagem embutidos, localizações de inserção e transformador, construindo o mínimo ViT
+- Explica por que as pessoas pensavam que a ViT precisava de dados de treinamento marítimo , até que a DeiT e a MAE provaram que não era assim .
+- Comparar as construções de ViT、Swin、ConvNeXt,分别为无先验、局部窗口注意力、卷积主干
+- Utilização `timm`Com padrão de detecção linear / programa de micro-modução, em pequenos conjuntos de dados
 
-## O problema
+## 问题(O problema)
 
-Durante uma década, a convolução foi sinônimo de visão por computador. As CNN tinham fortes preconceitos indutivos  localidade, equivalência de tradução  que ninguém pensava que você poderia substituir.
+十年间,卷积几乎就是计算机视觉的代名词――卷积神经网络, CNN) com muito forte归纳偏置 (incluindo o preconceito indutivo), tais como local性、平移等变性, as pessoas pensam que estes são irreparáveis―, dosovitski等等等) provou, que o Normal Transformer 应用于平展的图像块, mesmo sem um mecanismo de卷积, também pode ser combinado ou superar o melhor CNN em grande escala.
 
-A captura foi "em escala". A ViT na ImageNet-1k perdeu para a ResNet. ViT pre-entrenado em ImageNet-21k ou JFT-300M, então ajustado em ImageNet-1k superou. A conclusão foi que os transformadores não tinham antecedentes úteis, mas podiam aprendê-los a partir de dados suficientes. Os trabalhos subsequentes (DeiT, MAE, DINO) mostraram que com as receitas de formação adequadas  aumento forte, pré-treino auto-supervisionado, destilação  ViTs treinam bem também em pequenos dados.
+O resultado é que o transformador 缺少有用的先验,但能从足够多的数据中学到它们──后续工作 DeiT、MAE、DINO indicam que, desde que use um programa de treinamento adequado, incluindo fortalecimento, auto-supervisão, pre-treinamento, vaporizamento, ViT em pequenos dados também pode treinar bem──
 
-Em 2026, as CNNs puras ainda são competitivas em dispositivos de ponta (ConvNeXt é o mais forte), mas os transformadores dominam tudo o mais: segmentação (Mask2Former, SegFormer), detecção (DETR, RT-DETR), multimodal (CLIP, SigLIP), vídeo (VideoMAE, VJEPA).
+Até 2026, a pura CNN continua a ter uma concorrência competitiva nos dispositivos de margem, ConvNeXt 最强; mas outros domínios são liderados pelo Transformer 主导:分割(Mask2Former、SegFormer) 检测(DETR、RT-DETR)、多模态(CLIP、SigLIP)、视频(VideoMAE、VJEPA)。
 
-## O conceito
+## 概念(O conceito)
 
-### O oleoduto
+### O gasoduto)
 
 ```mermaid
 flowchart LR
-    IMG["Image<br/>(3, 224, 224)"] --> PATCH["Patch embedding<br/>conv 16x16 s=16<br/>-> (768, 14, 14)"]
-    PATCH --> FLAT["Flatten to<br/>(196, 768) tokens"]
-    FLAT --> CAT["Prepend<br/>[CLS] token"]
-    CAT --> POS["Add learned<br/>positional embed"]
-    POS --> ENC["N transformer<br/>encoder blocks"]
-    ENC --> CLS["Take [CLS]<br/>token output"]
-    CLS --> HEAD["MLP classifier"]
+    IMG["图像<br/>(3, 224, 224)"] --> PATCH["图像块嵌入<br/>卷积 16x16 s=16<br/>-> (768, 14, 14)"]
+    PATCH --> FLAT["展平为<br/>(196, 768) 词元"]
+    FLAT --> CAT["在开头添加<br/>[CLS] 词元"]
+    CAT --> POS["添加可学习<br/>位置嵌入"]
+    POS --> ENC["N 个 Transformer<br/>编码器模块"]
+    ENC --> CLS["取 [CLS]<br/>词元输出"]
+    CLS --> HEAD["MLP 分类器"]
 
     style PATCH fill:#dbeafe,stroke:#2563eb
     style ENC fill:#fef3c7,stroke:#d97706
     style HEAD fill:#dcfce7,stroke:#16a34a
 ```
 
-Sete passos. Patches -> tokens -> atenção -> classificador. Cada variante (DeiT, Swin, ConvNeXt, MAE pré-treino) muda um ou dois dos sete e deixa o resto sozinho.
+共七步──图像块 -> 词元 -> 注意力 -> 分类器── Cada variante, incluindo DeiT、Swin、ConvNeXt、MAE 预训练, apenas altera um dos dois passos dos sete passos, o resto permanece inalterável──
 
-### Embedagem de parche
+### 图像块嵌入(Pach embutida)
 
-O primeiro conv é o segredo. tamanho do núcleo 16, passo 16, então uma imagem de 224x224 torna-se uma grade de 14x14 de 16x16 parches, cada projetado para um 768-dim embutidos.
-
-```
-Input:  (3, 224, 224)
-Conv (3 -> 768, k=16, s=16, no padding):
-Output: (768, 14, 14)
-Flatten spatial: (196, 768)
-```
-
-196 patches = 196 tokens. A dimensão de cada token é 768 (ViT-B), 1024 (ViT-L), ou 1280 (ViT-H).
-
-### Token de classe
-
-Um único vetor aprendido prependido à sequência:
+关键在第一卷积──卷积核大小为 16,步幅为 16,因此 224x224 图像变化由16x16 图像块组成的14x14 网格,每个块投影为768 维嵌入──单次卷积同时完成分块与线性投影──
 
 ```
-tokens = [CLS; patch_1; patch_2; ...; patch_196]   shape (197, 768)
+输入： (3, 224, 224)
+卷积（3 -> 768, k=16, s=16，无填充）：
+输出： (768, 14, 14)
+展平空间维度：(196, 768)
 ```
 
-Após os blocos N transformadores, o `[CLS]`O resultado é a representação global da imagem.
+196 个图像块 = 196 个词元── cada词元的特征维度为 768(ViT-B)、1024(ViT-L) 或 1280(ViT-H)──
 
-### Embarcação posicional
+### 类别词元(Token de classe)
 
-Os transformadores não têm noção de posição espacial.
+Em sequência inicial adicionar um veículo aprendizagem:
 
 ```
-tokens = tokens + learned_pos_embedding   (also shape (197, 768))
+tokens = [CLS; patch_1; patch_2; ...; patch_196]   形状 (197, 768)
 ```
 
-A incorporação é um parâmetro do modelo; treinamento baseado em gradientes o adapta à estrutura de imagem 2D. Existem alternativas sinusoidais 2D, mas raramente são usadas na prática.
+Passou por N 个 Transformer 模块后,`[CLS]`O resultado é um gráfico completo.
 
-### Bloco de codificação do transformador
+### 位置嵌入(Incrustamento posicional)
 
-Auto-atenção multi-head, MLP, conexões residuais, pré-LayerNorm.
+Transformador 没有内置空间位置概念── para cada palavra adicionar um向量可学习:
+
+```
+tokens = tokens + learned_pos_embedding   （形状同样为 (197, 768)）
+```
+
+Embed é um parâmetro do modelo; treinamento baseado em gradiente faz com que ele se adapte à estrutura de imagem em duas dimensões.
+
+### Transformador 编码器模块(Transformador bloqueador de codificação)
+
+标准结构:多头自注意力(Multi-Head Self-Attention) 多层感知机(Multilayer Perceptron,MLP) 残差连接、前置层归归一化(Pre-LayerNorm) ⋅
 
 ```
 x = x + MSA(LN(x))
 x = x + MLP(LN(x))
 
-MLP is two-layer with GELU: Linear(d -> 4d) -> GELU -> Linear(4d -> d)
+MLP 包含两层，使用 GELU： Linear(d -> 4d) -> GELU -> Linear(4d -> d)
 ```
 
-O ViT-B/16 empilha 12 desses blocos, cada um com 12 cabeças de atenção, com um total de 86 milhões de parâmetros.
+ViT-B/16                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
 
-### Porquê antes da LN
+### Por que usar a pré-emissão?
 
-Os primeiros transformadores utilizados após o período de LN (`x = LN(x + sublayer(x))`O programa de formação de professores de ensino superior (P.L.N.) e de professores de formação superior (P.L.N.)`x = x + sublayer(LN(x))`O sistema de formação de estudantes de ensino superior (LL) é um sistema de formação de estudantes de ensino superior que permite a formação de estudantes de ensino superior.
+早期 Transformer 使用后置层归一化(Post-LN,`x = LN(x + sublayer(x))`), não pre-calor 很难训练超过 6-8 层──前置层归一化(Pre-LN,`x = x + sublayer(LN(x))`) não precisa de pré-calor também pode ser treinado em profundidade.
 
-### Comércio de tamanho do parche
+### 图像块大小的权衡(Pato de tamanho trade-off)
 
-- 16x16 patches -> 196 tokens, padrão.
-- 32x32 patches -> 49 tokens, mais rápido mas com menor resolução.
-- 8x8 patches -> 784 tokens, mais finos mas O ((n^2) atenção custa escamas mal.
+- 16x16 图像块 -> 196 个词元,标准选择。
+- 32x32 图像块 -> 49 个词元, mais rápido, mas a resolução é menor.
+- 8x8 图像块 -> 784 个词元, mais preciso, mas $O(n^2)$O custo de atenção é difícil de expandir.
 
-Patches maiores = menos tokens = mais rápido, mas menos detalhes espaciais. SwinV2 usa patches 4x4 em janelas hierárquicas.
+图像块越大,词元越少,速度越快,但空间细节越少──SwinV2 em divisão de janelas usa 4x4 图像块──
 
-### Receita da DeiT para treinar ViT na ImageNet-1k
+### DeiT 在 ImageNet-1k 上训练 ViT 的方案(Receita da DeiT para treinar ViT em ImageNet-1k)
 
-O ViT original precisava de JFT-300M para vencer as CNNs. DeiT (Touvron et al., 2020) treinou ViT-B para 81,8% no top-1 apenas na ImageNet-1k com quatro mudanças:
+O primeiro ViT  precisa de JFT-300M 才能超过 CNN──DeiT(Touvron etc,2020) apenas usando ImageNet-1k 将 ViT-B 训练到 81,8% 准确率, fez quatro ajustes:
 
-1. Aumento intenso: Aumento aleatório, Mixup, CutMix, Erasing aleatório.
-2. Profundidade estocástica (arroçar blocos inteiros aleatoriamente durante o treino).
-3. Aumentar repetidamente (a mesma imagem amostrada 3 vezes por lote).
-4. Destilação de um professor da CNN (opcional, aumenta a precisão ainda mais).
+1. 强数据增强:RandAugment、Mixup、CutMix、随机擦除(Random Erasing) ・・・
+2. 随机深度(Stochastic Depth): treinamento 随机丢弃整个模块──
+3. 重复增强(Repetido Augmentation): mesma imagem em cada lote em 3 vezes.
+4. A CNN, um modelo de professores, pode melhorar ainda mais a precisão.
 
-Todas as receitas modernas de treinamento ViT descende da DeiT.
+Todos os programas de treinamento modernos da ViT são originários da DeiT.
 
-### Swin vs ConvNeXt
+### Swin vs ConvNeXt ((Swin vs ConvNeXt)
 
-- **Swin**(Liu et al., 2021)  atenção baseada em janelas. Cada bloco atende dentro de uma janela local; blocos alternativos deslocam a janela para misturar informações entre janelas. Traz de volta uma localidade semelhante à CNN antes, mantendo o operador de atenção.
-- **ConvNeXt**(Liu et al., 2022)  redesenhou a CNN que combina as escolhas de arquitetura de Swin (convs profundamente, LayerNorm, GELU, garganta de garrafa invertida). Mostrou que a lacuna não é "atenção vs convolução" mas "receita de treinamento moderna + arquitetura".
+- **Swin**(Liu 等,2021): Atenção baseada em janela. Cada módulo calcula atenção apenas dentro da janela local.
+- **ConvNeXt**(Liu 等,2022): redesignado CNN, adotando com Swin para a seleção de arquitetura, incluindo por rotas envolvimento 层归归化 高斯差差线性单元 (GELU) 倒置瓶 (Gelaço de Engarrafamento Invertido) .
 
-Em 2026, a ConvNeXt-V2 e a Swin-V2 são ambas de nível de produção; a escolha certa depende da sua pilha de inferência (a ConvNeXt compila melhor para a borda) e do corpus de pré-treino.
+Em 2026, a ConvNeXt-V2 e a Swin-V2 atingiram o nível de produção; a escolha certa depende da técnica de avaliação, a ConvNeXt mais adequada para a preparação e o treinamento de componentes.
 
-### Pre-treinamento de MAE
+### MAE 预训练(MAE pré-treinamento)
 
-Autoencoder mascarado (He et al., 2022): masquear 75% dos patches aleatoriamente, treinar o encoder para processar apenas os 25% visíveis, treinar um pequeno decodificador para reconstruir os patches mascarados da saída do encoder.
+Mascarado Autoencoder, MAE;He etc,2022):随机遮蔽 75% dos blocos de imagem, treinador de código só processa 25% do visível, re-entrenador de pequeno código de acordo com o código de saída reconstruir blocos de imagem ocultados.
 
-O MAE torna o ViT treinável apenas na ImageNet-1k, bate no SOTA e é a receita automática padrão atual.
+MAE 使 ViT 仅使用ImageNet-1k 就能训练并达到当前最优的艺术状态,SOTA) nível, é o actual默认自监督方案──
 
 ```figure
 batchnorm-inference
 ```
 
-## Construí-lo
+## 动手构建(Construir)
 
-### Passo 1: Embedamento de parche
+### 第 1 步:图像块嵌入(Passo 1: Embedding de parche)
 
 ```python
 import torch
@@ -150,11 +150,11 @@ class PatchEmbedding(nn.Module):
         return x.flatten(2).transpose(1, 2)
 ```
 
-Um conv, um aplanado, um transposar.
+Uma vez, um volume, uma vez, uma vez, é um passo completo para a imagem.
 
-### Passo 2: Bloco do transformador
+### 第 2 步:Transformador 模块(Passo 2: Bloco de Transformador)
 
-Pre-LN, auto-atenção de várias cabeças, MLP com GELU, conexões residuais.
+O primeiro plano é o de um grupo de pessoas que estão em um estado de "desemprego".
 
 ```python
 class Block(nn.Module):
@@ -178,9 +178,9 @@ class Block(nn.Module):
         return x
 ```
 
-`nn.MultiheadAttention`O sistema de projecção de saída é o responsável pela divisão em cabeças, o produto de ponto em escala e a projecção de saída.`batch_first=True`Então as formas são`(N, seq, dim)`- Não .
+`nn.MultiheadAttention` responsável por separar a atenção                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       `batch_first=True`, por isso forma`(N, seq, dim)`- Não.
 
-### Passo 3: A ViT
+### 第 3 步:ViT 模型(Passo 3: O ViT)
 
 ```python
 class ViT(nn.Module):
@@ -215,9 +215,9 @@ print(f"output: {vit(x).shape}")
 print(f"params: {sum(p.numel() for p in vit.parameters()):,}")
 ```
 
-Parâmetros de cerca de 2,8 M  um pequeno ViT tratável na CPU.`dim=768, depth=12, num_heads=12`- Não .
+ 参数 约2.8M, é um micro-vítico CPU que pode ser processado.`dim=768, depth=12, num_heads=12`- Não.
 
-### Passo 4: Verificação de Saúde de Razão  inferência de imagem única
+### 第 4 步: fundamental check,单图推理(Passo 4: verificação de sanidade  inferência de imagem única)
 
 ```python
 logits = vit(torch.randn(1, 3, 64, 64))
@@ -225,11 +225,11 @@ print(f"logits: {logits}")
 print(f"probs:  {logits.softmax(-1)}")
 ```
 
-Deve ser executado sem erro.
+应能无错运行,概率之和为 1──
 
-## Usá-lo
+## 实际使用(Use It)
 
-`timm`Envia todas as variantes ViT com pesos pré-entrenados da ImageNet.
+`timm`提供所有 ViT 变体及其ImageNet 预训练权重──一行即可:
 
 ```python
 import timm
@@ -237,39 +237,39 @@ import timm
 model = timm.create_model("vit_base_patch16_224", pretrained=True, num_classes=10)
 ```
 
-`timm`É o padrão de produção para transformadores de visão em 2026. Suporta ViT, DeiT, Swin, Swin-V2, ConvNeXt, ConvNeXt-V2, MaxViT, MViT, EfficientFormer e dezenas de outros sob a mesma API.
+`timm`É a produção de um visual transformador em 2026 em uma única API, que suporta ViT, DeiT, Swinn, Swinn-V2, ConvNeXt, ConvNeXt, MaxViT, MViT, EfficientFormer e dezenas de outros modelos.
 
-Para trabalho multimodal (imagem + texto), `transformers`O codificador de imagem em todos eles é uma variante ViT.
+ para o trabalho de imagem em texto,`transformers`提供 CLIP、SigLIP、BLIP-2、LLaVA── estes modelos são todos ViT 变体──
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
+本课产出:
 
-- `outputs/prompt-vit-vs-cnn-picker.md` um prompt que escolhe entre um ViT, um ConvNeXt ou um Swin com base no tamanho do conjunto de dados, computação e pilha de inferência.
-- `outputs/skill-vit-patch-and-pos-embed-inspector.md` uma habilidade que verifica que a inserção de patch de um ViT e as formas de inserção posicional correspondem ao comprimento esperado da sequência do modelo, capturando os bugs de portação mais comuns.
+- `outputs/prompt-vit-vs-cnn-picker.md`De acordo com a dimensão do conjunto de dados, recursos de cálculo e técnicas de estimulação, entre ViT, ConvNeXt e Swin 
+- `outputs/skill-vit-patch-and-pos-embed-inspector.md`: Verificação ViT Image block embedding and location embedding shape whether matching model anticipation sequence length skills, para detectar os erros de transplante mais comuns―
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **(Easy)**Imprima as formas de cada tensor intermediário para uma passagem para a frente através do pequeno ViT acima.`(N, 3, 64, 64)`-> parches `(N, 16, 192)`-> com CLS `(N, 17, 192)`-> entrada do classificador `(N, 192)`-> saída `(N, num_classes)`- Não .
-2. **(Medium)**- Aponta-a perfeitamente .`timm`ViT-S/16 sobre o conjunto de dados CIFAR sintético da lição 4. Comparar com a ajuste fina do ResNet-18 sobre os mesmos dados.
-3. **(Hard)**Implementar o pre-treinamento MAE para o pequeno ViT: mascarar 75% dos parches, treinar o codificador + um pequeno decodificador para reconstruir os parches mascarados. Avalie a precisão da sonda linear nos dados sintéticos antes e depois do pre-treinamento.
+1. **（简单）**Impressão acima descrita de forma de cada quantidade de volume em meio à primeira fase da transmissão.`(N, 3, 64, 64)`-> 图像块 `(N, 16, 192)`-> 加 CLS 后 `(N, 17, 192)`-> 分类器输入 `(N, 192)`-> 输出 `(N, num_classes)`- Não.
+2. **（中等）**Na quarta aula, a síntese de dados CIFAR sobre a preparação de`timm`ViT-S/16── Comparar com o ResNet-18 微调, tempo de treinamento e taxa de precisão final do relatório.
+3. **（困难）**Para micro-ViT  Realizar MAE  Pre-treinamento: oculta 75% de blocos de imagem, treinamento de codificadores e pequenos decodificadores reconstruir blocos de ocultação.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Patch embedding | "The first conv" | A conv with kernel size = stride = patch size; turns the image into a grid of token embeddings |
-| Class token | "[CLS]" | A learned vector prepended to the token sequence; its final output is the global image representation |
-| Positional embedding | "Learned pos" | A learned vector added to every token so the transformer knows where each patch came from |
-| Pre-LN | "LayerNorm before sublayer" | The stable transformer variant: `x + sublayer(LN(x))` instead of `LN(x + sublayer(x))` |
-| Multi-head attention | "Parallel attention" | Standard transformer attention split into num_heads independent subspaces, concatenated afterwards |
-| ViT-B/16 | "Base, patch 16" | The canonical size: dim=768, depth=12, heads=12, patch_size=16, image=224; ~86M params |
-| DeiT | "Data-efficient ViT" | ViT trained on ImageNet-1k alone with strong augmentation; proved large pretraining datasets are not strictly required |
-| MAE | "Masked autoencoder" | Self-supervised pretraining: mask 75% of patches, reconstruct; the dominant ViT pretraining recipe |
+| 图像块嵌入（Patch embedding） | “第一个卷积” | 卷积核大小 = 步幅 = 图像块大小的卷积，将图像转为词元嵌入网格 |
+| 类别词元（Class token） | “[CLS]” | 添加在词元序列开头的可学习向量，最终输出是全局图像表示 |
+| 位置嵌入（Positional embedding） | “学习出来的位置” | 加到每个词元上的可学习向量，让 Transformer 知道每块来自哪里 |
+| 前置层归一化（Pre-LN） | “子层之前做 LayerNorm” | 稳定的 Transformer 变体：使用 `x + sublayer(LN(x))`，而不是 `LN(x + sublayer(x))` |
+| 多头注意力（Multi-head attention） | “并行注意力” | 将标准 Transformer 注意力拆到 num_heads 个独立子空间中，之后拼接 |
+| ViT-B/16 | “基础规模，图像块 16” | 标准规模：dim=768、depth=12、heads=12、patch_size=16、image=224，约 86M 参数 |
+| 数据高效图像 Transformer（Data-efficient Image Transformers，DeiT） | “数据高效的 ViT” | 仅在 ImageNet-1k 上使用强增强训练的 ViT，证明大型预训练数据集并非严格必需 |
+| 掩码自编码器（Masked Autoencoder，MAE） | “遮蔽后重建” | 自监督预训练：遮蔽 75% 图像块并重建，是主流 ViT 预训练方案 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [An Image is Worth 16x16 Words (Dosovitskiy et al., 2020)](https://arxiv.org/abs/2010.11929) o papel ViT
-- [DeiT: Data-efficient Image Transformers (Touvron et al., 2020)](https://arxiv.org/abs/2012.12877) como treinar ViT em ImageNet-1k sozinho
-- [Masked Autoencoders are Scalable Vision Learners (He et al., 2022)](https://arxiv.org/abs/2111.06377) Pre-treinamento MAE
-- [timm documentation](https://huggingface.co/docs/timm) a referência para cada transformador de visão que utilizará na produção
+- [一张图像相当于 16x16 个词（Dosovitskiy 等，2020）](https://arxiv.org/abs/2010.11929)O que é o "ViT 论文"
+- [DeiT：数据高效的图像 Transformer（Touvron 等，2020）](https://arxiv.org/abs/2012.12877)Como fazer isso ?
+- [掩码自编码器是可扩展的视觉学习器（He 等，2022）](https://arxiv.org/abs/2111.06377): MAE 预训练
+- [timm 文档](https://huggingface.co/docs/timm): produção em uso de vários transformadores de visão

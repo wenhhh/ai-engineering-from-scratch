@@ -1,46 +1,46 @@
-# Convolções a partir do zero
+# 从零实现卷积(Conversions do zero)
 
-> Uma convolução é uma pequena camada densa que desliza através de uma imagem, compartilhando os mesmos pesos em todos os locais.
+> O roll积 é um pequeno e completo conjunto de linhas de movimento em cada posição, compartilhando o mesmo grupo de peso.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 3 (Deep Learning Core), Phase 4 Lesson 01 (Image Fundamentals)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 3（深度学习核心），阶段 4 第 01 课（图像基础）
+**Time:** ~75 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Implementar a convolução 2D a partir do zero usando apenas o NumPy, incluindo a versão de ciclo aninhado e uma vectorização `im2col`versão
-- Calcule o tamanho espacial de saída para qualquer combinação de tamanho de entrada, tamanho do kernel, enchimento e passo, e justifique o `(H - K + 2P) / S + 1`fórmula
-- Núcleos de design manual (edge, blur, sharpen, Sobel) e explicar por que cada um produz o padrão de ativações que faz
-- As convulsões de pilhas em um extrator de características e a ligação da profundidade da pilha ao tamanho do campo receptivo
+-  Utilize apenas NumPy desde zero para implementar dois volumes, incluindo versões embutidas e volumetrizadas `im2col` edição
+-  calcular qualquer dimensão de entrada 卷积核大小 填充和步幅组合下输出空间尺寸,并解释公式 `(H - K + 2P) / S + 1`De acordo com
+- Hand工设计卷积核 ([[边缘]],模糊、化、Sobel), explicar por que cada um deles produz um modo de atividade correspondente
+- A composição de volumes em traços de extractor, que descreve a relação entre a profundidade e a dimensão do sentido
 
-## O problema
+## 问题(O problema)
 
-Uma camada totalmente conectada em uma imagem RGB de 224x224 precisaria de 224 * 224 * 3 = 150.528 pesos de entrada por neurônio. Uma única camada oculta com 1.000 unidades já é de 150 milhões de parâmetros antes de aprender qualquer coisa útil. Pior ainda, essa camada não tem ideia de que um cão na parte superior esquerda e um cão na parte inferior direita são o mesmo padrão. Trata cada posição de pixel como independente, o que é exatamente errado para imagens: traduzir um gato por três pixels não deve forçar a rede a reaprender o conceito.
+Para 224x224 de imagens RGB usar uma camada completa de ligação, cada neurônio precisa de 224 * 224 * 3 = 150,528 de peso de entrada. Apenas uma contém 1.000 unidades de camada oculta, já há 1.5 bilhões de parâmetros, neste momento ainda não aprendi nenhum conteúdo útil. Pior ainda, esta camada não sabe que os cães no canto superior esquerdo e no canto inferior direito pertencem ao mesmo modelo.
 
-As duas propriedades que um modelo de imagem precisa são **translation equivariance**(a saída muda quando a entrada muda) e **parameter sharing**As camadas densas não dão nada, a convolução dá-lhe ambos de graça.
+O modelo de imagem requer duas características:**平移等变性（Translation equivariance）**, ou seja, a entrada em linha de frente quando a saída em linha de frente; e**参数共享（Parameter sharing）**, isto é, o mesmo testeiro funciona em todas as posições.
 
-A convolução não foi inventada para aprendizagem profunda. É a mesma operação que alimenta a compressão JPEG, a borbulha de Gaussian na Photoshop, a detecção de borda na visão industrial e todos os filtros de áudio já enviados. A razão pela qual a CNNs dominou a ImageNet de 2012 a 2020 é que a convolução é o prévio correto para dados onde valores próximos estão relacionados e o mesmo padrão pode aparecer em qualquer lugar.
+O volume não foi inventado para aprendizagem profunda. O JPEG compressão, a alta empréstima de imagens em Photoshop, a análise de margens em visão industrial, bem como todas as emissões de áudio já entregues, dependem do mesmo tipo de operação.
 
-## O conceito
+## 概念(O conceito)
 
-### Um núcleo, deslizante
+### Um núcleo, deslizando)
 
-Uma convolução 2D toma uma pequena matriz de peso chamada kernel (ou filtro), desliza-a através da entrada e em cada localização calcula a soma de produtos com elementos. Essa soma se torna um píxel de saída.
+O volume é um núcleo de carga de um pequeno peso, que é chamado de núcleo de carga.
 
 ```mermaid
 flowchart LR
-    subgraph IN["Input (H x W)"]
+    subgraph IN["输入 (H x W)"]
         direction LR
-        I1["5 x 5 image"]
+        I1["5 x 5 图像"]
     end
-    subgraph K["Kernel (3 x 3)"]
-        K1["learned<br/>weights"]
+    subgraph K["卷积核 (3 x 3)"]
+        K1["学习得到的<br/>权重"]
     end
-    subgraph OUT["Output (H-2 x W-2)"]
-        O1["3 x 3 map"]
+    subgraph OUT["输出 (H-2 x W-2)"]
+        O1["3 x 3 特征图"]
     end
-    I1 --> |"slide kernel<br/>compute dot product<br/>at each position"| O1
+    I1 --> |"滑动卷积核<br/>在每个位置<br/>计算点积"| O1
     K1 --> O1
 
     style IN fill:#dbeafe,stroke:#2563eb
@@ -48,10 +48,10 @@ flowchart LR
     style OUT fill:#dcfce7,stroke:#16a34a
 ```
 
-Um exemplo concreto 3x3 em uma entrada 5x5 (sem enchimento, passo 1):
+Abaixo estão exemplos concretos de 5x5 输入上使用 3x3 卷积核 (não preenchido, passo em 1):
 
 ```
-Input X (5 x 5):                Kernel W (3 x 3):
+输入 X (5 x 5)：               卷积核 W (3 x 3)：
 
   1  2  0  1  2                   1  0 -1
   0  1  3  1  0                   2  0 -2
@@ -59,136 +59,136 @@ Input X (5 x 5):                Kernel W (3 x 3):
   1  0  2  1  3
   2  1  1  0  1
 
-The kernel slides across every valid 3 x 3 window. Output Y is 3 x 3:
+卷积核遍历每个有效的 3 x 3 窗口。输出 Y 为 3 x 3：
 
  Y[0,0] = sum( W * X[0:3, 0:3] )
  Y[0,1] = sum( W * X[0:3, 1:4] )
  Y[0,2] = sum( W * X[0:3, 2:5] )
  Y[1,0] = sum( W * X[1:4, 0:3] )
- ... and so on
+ ... 依此类推
 ```
 
-Essa fórmula é a única.**shared weights, locality, sliding window**O resto é contabilidade.
+Esta fórmula**共享权重、局部性和滑动窗口**É o que é o pensamento central. O resto é o gerenciamento de índices e dimensões.
 
-### Formulha de tamanho de saída
+### 输出尺寸公式 (formula de tamanho de saída)
 
-Dado o tamanho espacial da entrada `H`, tamanho do núcleo `K`, empilhadeira`P`, passo `S`- Não .
+给定输入空间尺寸 `H`、卷积核大小 `K`Preencher`P`E a velocidade`S`- Não .
 
+```math
+H_{\text{out}} = \left\lfloor \frac{H - K + 2P}{S} \right\rfloor + 1
 ```
-H_out = floor( (H - K + 2P) / S ) + 1
-```
 
-Lembrem-se disso, vão calcular dezenas de vezes por arquitetura.
+Lembre-se desta fórmula. Quando você desenha cada tipo de arquitetura, você calcula várias vezes.
 
-| Scenario | H | K | P | S | H_out |
+| 场景 | H | K | P | S | H_out |
 |----------|---|---|---|---|-------|
-| Valid conv, no padding | 32 | 3 | 0 | 1 | 30 |
-| Same conv (preserves size) | 32 | 3 | 1 | 1 | 32 |
-| Downsample by 2 | 32 | 3 | 1 | 2 | 16 |
-| Pool 2x2 | 32 | 2 | 0 | 2 | 16 |
-| Large receptive field | 32 | 7 | 3 | 2 | 16 |
+| 有效卷积，无填充 | 32 | 3 | 0 | 1 | 30 |
+| 同尺寸卷积（保持尺寸） | 32 | 3 | 1 | 1 | 32 |
+| 下采样 2 倍 | 32 | 3 | 1 | 2 | 16 |
+| 2x2 池化 | 32 | 2 | 0 | 2 | 16 |
+| 大感受野 | 32 | 7 | 3 | 2 | 16 |
 
-"O mesmo enchimento" significa escolher P para que H_out == H quando S == 1. Para K ímpar, que é P = (K - 1) / 2. É por isso que os núcleos 3x3 dominam  eles são o menor núcleo ímpar que ainda tem um centro.
+同尺寸填充同填充同填充是指选择$P$,使 $S = 1$时  $H_{\text{out}} = H$对奇数 $K$- Não .$P = (K - 1) / 2$ É por isso que o núcleo de 3x3 é dominado: é o menor número de volumes de núcleo que ainda tem uma posição central
 
-### Padding
+### 填充(Padding)
 
-Sem um enchimento, cada convolução encolhe o mapa de características. A pilha 20 deles e sua imagem 224x224 torna-se 184x184, o que desperdiça o cálculo na fronteira e complica as conexões residuais que precisam de formas correspondentes.
+ Sem preenchimento, cada volume reduzirá a sua característica de imagem                                                                                                                                                                                                                                                      
 
 ```
-Zero padding (P = 1) on a 5 x 5 input:
+在 5 x 5 输入周围补零（P = 1）：
 
   0  0  0  0  0  0  0
   0  1  2  0  1  2  0
   0  0  1  3  1  0  0
-  0  2  1  0  2  1  0       Now the kernel can centre on pixel
-  0  1  0  2  1  3  0       (0, 0) and still have three rows and
-  0  2  1  1  0  1  0       three columns of values to multiply.
+  0  2  1  0  2  1  0       现在卷积核可以以像素
+  0  1  0  2  1  3  0       (0, 0) 为中心，仍然有三行
+  0  2  1  1  0  1  0       三列数值可供相乘。
   0  0  0  0  0  0  0
 ```
 
-Modos que encontram na prática: `zero`(mais comum), `reflect`(especular a borda, evitar fronteiras duras em modelos geracionais), `replicate`(Copia a borda), `circular`(enrolamento, utilizado em problemas toroidais).
+实践中会遇到这些模式:`zero`(mais frequentemente)`reflect`(Respostas de margem, em gerar modelos evitando margens duras)`replicate`(Replicar em "Jardim")`circular`(Around, para questões de ambiente)
 
-### Passo
+### 步幅(Passo)
 
-O passo é o tamanho do passo do deslizamento. `stride=1`é o padrão. `stride=2`A rede de televisão digital (CNN) é uma rede de televisão que reduz a metade das dimensões espaciais e é a maneira clássica de desmontar dentro de uma CNN sem uma camada de pool separada.
-
-```
-Stride 1 on a 5 x 5 input, 3 x 3 kernel:
-
-  starts: (0,0) (0,1) (0,2)        -> output row 0
-          (1,0) (1,1) (1,2)        -> output row 1
-          (2,0) (2,1) (2,2)        -> output row 2
-
-  Output: 3 x 3
-
-Stride 2 on the same input:
-
-  starts: (0,0) (0,2)              -> output row 0
-          (2,0) (2,2)              -> output row 1
-
-  Output: 2 x 2
-```
-
-### Canais de entrada múltiplos
-
-As imagens reais têm três canais. Uma convolução 3x3 em uma entrada RGB é na verdade um volume 3x3x3: uma fatia 3x3 por canal de entrada. Em cada posição espacial, você multiplica e soma em todas as três fatas e adiciona um viés.
+步幅是滑动的步长──默认值为 `stride=1`- Não.`stride=2`A redução da dimensão espacial à metade é uma forma clássica de utilização de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de um volume de
 
 ```
-Input:   (C_in,  H,  W)        3 x 5 x 5
-Kernel:  (C_in,  K,  K)        3 x 3 x 3 (one kernel)
-Output:  (1,     H', W')       2D map
+5 x 5 输入、3 x 3 卷积核，步幅为 1：
 
-For a layer that produces C_out output channels, you stack C_out kernels:
+  起点： (0,0) (0,1) (0,2)        -> 输出行 0
+          (1,0) (1,1) (1,2)        -> 输出行 1
+          (2,0) (2,1) (2,2)        -> 输出行 2
 
-Weight:  (C_out, C_in, K, K)   e.g. 64 x 3 x 3 x 3
-Output:  (C_out, H', W')       64 x 3 x 3
+  输出：3 x 3
 
-Parameter count: C_out * C_in * K * K + C_out   (the + C_out is biases)
+相同输入，步幅为 2：
+
+  起点： (0,0) (0,2)              -> 输出行 0
+          (2,0) (2,2)              -> 输出行 1
+
+  输出：2 x 2
 ```
 
-Essa última linha é a que você calculará ao planejar um modelo.`64 * 3 * 3 * 3 + 64 = 1,792`Parâmetros.
+### 多输入通道 (múltiples canais de entrada)
 
-### O truque do Im2Col
+Real imagem tem três passagens. Em cada espaço, para cada três passagens, todos os elementos são multiplicados e reajustados.
 
-Os circuitos aninhados são fáceis de ler, mas lentos. As GPUs querem grandes multiplicadores de matriz. O truque: aplanar cada janela de campo de recepção da entrada em uma coluna de uma grande matriz, aplanar o núcleo em uma linha, e toda a convolução se torna uma única matmul.
+```
+输入：   (C_in,  H,  W)        3 x 5 x 5
+卷积核： (C_in,  K,  K)        3 x 3 x 3（一个卷积核）
+输出：   (1,     H', W')       二维特征图
+
+对于产生 C_out 个输出通道的层，堆叠 C_out 个卷积核：
+
+权重：   (C_out, C_in, K, K)   例如 64 x 3 x 3 x 3
+输出：   (C_out, H', W')       64 x 3 x 3
+
+参数量：C_out * C_in * K * K + C_out   （+ C_out 表示偏置）
+```
+
+规划模型时, você precisa calcular a última linha.`64 * 3 * 3 * 3 + 64 = 1,792`O custo é muito baixo.
+
+### Im2col 技巧(O truque im2col)
+
+嵌套循环易读,但运行缓慢──GPU 适合大型矩阵乘法──技巧是: vai ser introduzido cada sensor de um espaço em uma coluna de grande矩阵, vai ser planejado em uma linha, todo o volume vai ser transformado em uma única矩阵乘法──
 
 ```mermaid
 flowchart LR
-    X["Input<br/>(C_in, H, W)"] --> IM2COL["im2col<br/>(extract patches)"]
-    IM2COL --> COLS["Cols matrix<br/>(C_in * K * K, H_out * W_out)"]
-    W["Weight<br/>(C_out, C_in, K, K)"] --> FLAT["Flatten<br/>(C_out, C_in * K * K)"]
-    FLAT --> MM["matmul"]
+    X["输入<br/>(C_in, H, W)"] --> IM2COL["im2col<br/>（提取图像块）"]
+    IM2COL --> COLS["列矩阵<br/>(C_in * K * K, H_out * W_out)"]
+    W["权重<br/>(C_out, C_in, K, K)"] --> FLAT["展平<br/>(C_out, C_in * K * K)"]
+    FLAT --> MM["矩阵乘法"]
     COLS --> MM
-    MM --> OUT["Output<br/>(C_out, H_out * W_out)<br/>reshape to (C_out, H_out, W_out)"]
+    MM --> OUT["输出<br/>(C_out, H_out * W_out)<br/>重塑为 (C_out, H_out, W_out)"]
 
     style X fill:#dbeafe,stroke:#2563eb
     style W fill:#fef3c7,stroke:#d97706
     style OUT fill:#dcfce7,stroke:#16a34a
 ```
 
-Cada implementação de conv de produção é uma variante deste, além de truques de caché-tiling (conv direto, Winograd, FFT conv para grandes kernels).
+O desenvolvimento de um ambiente de produção é uma variante desse conceito, mais adicionado ao desenvolvimento de um bloco de técnicas, como o desenvolvimento de um processo de produção de grandes volumes, o desenvolvimento de um processo de produção de grandes volumes, o desenvolvimento de um processo de produção de grandes volumes, o desenvolvimento de um processo de produção de grandes volumes, o desenvolvimento de um processo de produção de grandes volumes, o desenvolvimento de um processo de produção de grandes volumes, o desenvolvimento de um processo de produção de grandes volumes, o desenvolvimento de um processo de produção de grandes volumes, o desenvolvimento de um processo de produção de grandes volumes, o desenvolvimento de um processo de produção de volumes, o desenvolvimento de um processo de produção de volumes, o desenvolvimento de volumes, o desenvolvimento de volumes e de volumes, o desenvolvimento de volumes e de volumes, o desenvolvimento de volumes e de volumes, o desenvolvimento de volumes e de volumes, o desenvolvimento de volumes e de volumes, o desenvolvimento de volumes e de volumes, o desenvolvimento de volumes e de volumes, o desenvolvimento de volumes e de volumes, o desenvolvimento de volumes e de volumes, o desenvolvimento de volumes e de volumes, e o desenvolvimento de volumes e de volumes.
 
-### Campo de recepção
+### 感受野(campo de recepção)
 
-Uma única conve 3x3 olha para 9 pixels de entrada. Apilação de dois conves 3x3 e um neurônio na segunda camada olha para 5x5 pixels de entrada.
+Uma 3x3 卷积观察 9 输入像素──堆叠两个 3x3 卷积, segundo nível de neurônios就能观察 5x5 输入像素──三 3x3 卷积得到 7x7 感受野──一般而言:
 
 ```
-RF after L stacked K x K convs (stride 1) = 1 + L * (K - 1)
+堆叠 L 层 K x K 卷积（步幅 1）后的 RF = 1 + L * (K - 1)
 
-With strides:   RF grows multiplicatively with stride along each layer.
+有步幅时：RF 随各层的步幅呈乘法增长。
 ```
 
-A razão inteira pela qual "3x3 até o fim" funciona (VGG, ResNet, ConvNeXt) é que duas convas 3x3 vêem a mesma área de entrada que uma conva 5x5 mas com menos parâmetros e uma não linearidade extra entre eles.
+一路使用3x3在VGG、ResNet和ConvNeXt 中奏效的根本原因是, 两3x3卷积和一个5x5卷积观察相同输入区域,但使用更少参数,而且中间多多一个非线性变化──
 
 ```figure
 convolution-kernel
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: Pad uma matriz
+### 第 1 步:填充数组(Passo 1: Pad uma matriz)
 
-Comece com o mais pequeno primitivo: uma função que se encaixa com zeros em torno de uma matriz H x W.
+A partir do mínimo operação básica começar: escrever uma função em H x W num grupo em torno de preencher zero.
 
 ```python
 import numpy as np
@@ -207,11 +207,11 @@ print()
 print(pad2d(x, 1))
 ```
 
-O truque dos eixos de seguimento .`x.shape[:-2]`significa que a mesma função funciona em `(H, W)`- Não .`(C, H, W)`, ou `(N, C, H, W)`sem modificações.
+Utilize os últimos exercícios .`x.shape[:-2]`, a mesma função não precisa ser modificada`(H, W)`- Não.`(C, H, W)`Ou `(N, C, H, W)`- Não.
 
-### Passo 2: Convolução 2D com lojas aninhadas
+### 第 2 步: usando um ciclo de嵌套实现二维卷积(Passo 2: 2D convolução com loops aninhados)
 
-A implementação de referência é lenta, mas inequívoca.`torch.nn.functional.conv2d`- Em princípio, não.
+É um referencial de realização, embora lento, mas o significado é claro.`torch.nn.functional.conv2d`É o que se faz.
 
 ```python
 def conv2d_naive(x, w, b=None, stride=1, padding=0):
@@ -236,11 +236,11 @@ def conv2d_naive(x, w, b=None, stride=1, padding=0):
     return out
 ```
 
-Quatro loops aninhados (canais de saída, fila, coluna, mais a soma implícita sobre C_in, kh, kw). Esta é a verdade de base que você vai verificar cada implementação mais rápida contra.
+O ciclo de quatro camadas emlaid: saída de passagens, passagens, linhas, bem como a busca e busca de forma inédita de C_in、kh、kw.
 
-### Passo 3: Verifique com um kernel desenhado à mão
+### 第 3 步:用手工设计的卷积核验证(Passo 3: Verifique com um kernel desenhado à mão)
 
-Construir um núcleo vertical Sobel, aplicá-lo a uma imagem sintética de passos, e assistir a borda vertical se iluminar.
+Construir um núcleo sólido vertical, aplicá-lo a imagens de sintetização de estágios, observá-lo em uma posição vertical.
 
 ```python
 def synthetic_step_image():
@@ -259,11 +259,11 @@ y = conv2d_naive(x, sobel_x, padding=1)
 print(y[0].round(1))
 ```
 
-Espere grandes valores positivos na coluna 7 (aumento de brilho de esquerda para direita) e zeros em todos os outros lugares.
+预期第7 列出现较大的正值(亮度从左向右增加),其他位置均为零──
 
-### Passo 4: im2col
+### 第 4 步:im2col(Passo 4:im2col)
 
-Converte cada janela do tamanho do núcleo na entrada em uma coluna de uma matriz.`C_in=3, K=3`, cada coluna é de 27 números.
+Transformará cada volume de entrada em uma coluna de matrizes.`C_in=3, K=3`时, cada linha tem 27 valores numéricos.
 
 ```python
 def im2col(x, kh, kw, stride=1, padding=0):
@@ -284,11 +284,11 @@ def im2col(x, kh, kw, stride=1, padding=0):
     return cols, h_out, w_out
 ```
 
-Ainda é um ciclo Python, mas agora o trabalho pesado será um único matmul vectorizado.
+Ainda há um ciclo Python, mas o principal cálculo agora será realizado por uma rotatificação de matrizes multiplicadas.
 
-### Passo 5: Conv rápida através de im2col + matmul
+### 第 5 步: através de im2col 和矩阵乘法加速卷积(Passo 5: Conv rápida via im2col + matmul)
 
-Substitua o ciclo quadruplo por uma multiplicação de matriz.
+Usar uma vez o método de quadros.
 
 ```python
 def conv2d_im2col(x, w, b=None, stride=1, padding=0):
@@ -301,7 +301,7 @@ def conv2d_im2col(x, w, b=None, stride=1, padding=0):
     return out.reshape(c_out, h_out, w_out)
 ```
 
-Verificação da correcção: executar ambas as implementações e comparar.
+Verificação de exactidão:
 
 ```python
 rng = np.random.default_rng(0)
@@ -315,11 +315,11 @@ y_im2col = conv2d_im2col(x, w, b, padding=1)
 print(f"max abs diff: {np.max(np.abs(y_naive - y_im2col)):.2e}")
 ```
 
-`max abs diff`Devia estar por perto .`1e-5`A diferença é a ordem de acumulação de pontos flutuantes, não um bug.
+`max abs diff`应在 `1e-5`左右── diferença é derivada de um processo de aumento de pontos, não de um erro de processo──
 
-### Passo 6: Banco de núcleos desenhados à mão
+### 第 6 步:一组手工设计的卷积核(Étapes 6: Um banco de núcleos desenhados à mão)
 
-Cinco filtros que mostram o que uma única camada de convecção pode expressar antes de qualquer treinamento.
+Estes cinco pulsos mostram o que um único volume de camadas pode exibir antes do treino.
 
 ```python
 KERNELS = {
@@ -336,11 +336,11 @@ def apply_kernel(img2d, kernel):
     return conv2d_im2col(x, w, padding=1)[0]
 ```
 
-Aplicado a qualquer imagem em escala cinzenta, suavizando-se, afiando-se, acende as bordas, Sobel-x ilumina as bordas verticais, Sobel-y ilumina as bordas horizontais. Estes são exatamente os padrões que a primeira camada de conveção treinada em AlexNet e VGG acabou aprendendo  porque um bom modelo de imagem precisa de detectores de bordas e manchas, não importa qual seja a tarefa que vem depois.
+Aplicado em imagens de graça arbitrário,模糊波器 faz a imagem suave,化波器增强边缘,Sobel-x produz forte resposta à边缘垂直,Sobel-y produz forte resposta à边缘水平── estes são os modelos de aprendizado final de AlexNet e VGG, pois qualquer tarefa posterior, um bom modelo de imagem precisa de uma margem e um verificador de manchas──
 
-## Usá-lo
+## 实际应用(Use It)
 
-O PyTorch's `nn.Conv2d`O sistema de configuração de forma semântica é idêntico.
+PyTorch `nn.Conv2d`Para a mesma operação, embaixamos o sistema automático de controle de dados (Autograd) ∞ CUDA 内核和 cuDNN 优化──形状语义完全一致──
 
 ```python
 import torch
@@ -358,37 +358,37 @@ print(f"\ninput  shape: {tuple(x.shape)}")
 print(f"output shape: {tuple(y.shape)}")
 ```
 
-Troca de dinheiro`padding=1`Para`padding=0`E a saída cai para 222x222. Swap `stride=1`Para`stride=2`E ele cai para 112x112. A mesma fórmula que você memorizou acima.
+- Não .`padding=1`改为 `padding=0`, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,`stride=1`改为 `stride=2`, saída para 112x112;; usado ainda é o acima recordado de fórmula;;
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
+本课产出:
 
-- `outputs/prompt-cnn-architect.md` um prompt que, dado o tamanho da entrada, orçamento de parâmetros e campo receptor alvo, desenha uma pilha de `Conv2d`camadas com o K/S/P direito em cada passo.
-- `outputs/skill-conv-shape-calculator.md` uma habilidade que percorre uma camada de especificação de rede por camada e retorna a forma de saída, campo receptivo e contagem de parâmetros para cada bloco.
+- `outputs/prompt-cnn-architect.md`: dado a entrada de tamanho, orçamento e objetivos de percepção, design por nível K/S/P  configuração correta `Conv2d`堆叠的提示词──
+- `outputs/skill-conv-shape-calculator.md`: nível através da rede de especificações, retornar a forma de saída de cada módulo, sensação e habilidades de parâmetros.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **(Easy)**Dado um input de escala de cinza de 128x128 e uma pilha de `[Conv3x3(s=1,p=1), Conv3x3(s=2,p=1), Conv3x3(s=1,p=1), Conv3x3(s=2,p=1)]`, calcular o tamanho espacial de saída e o campo receptivo em cada camada à mão. Verificar com uma PyTorch `nn.Sequential`de convases de manuais.
-2. **(Medium)**Extensão`conv2d_naive`E ...`conv2d_im2col`Para aceitar um`groups`Mostra isso.`groups=C_in=C_out`Reproduz uma convulsão de profundidade e que o seu número de parâmetros é `C * K * K`Em vez de`C * C * K * K`- Não .
-3. **(Hard)**Implementar o passagem para trás de `conv2d_im2col`com a mão: dada a gradiência da saída, calcular a gradiência de `x`E ...`w`Verificar contra`torch.autograd.grad`O truque: o gradiente do im2col é`col2im`, e tem que acumular janelas sobrepostas.
+1. **（简单）**给定 128x128 灰度输入和 `[Conv3x3(s=1,p=1), Conv3x3(s=2,p=1), Conv3x3(s=1,p=1), Conv3x3(s=2,p=1)]`堆叠, manualmente calculado de cada nível de dimensão e sensação de espaço de saída `nn.Sequential`- Não.
+2. **（中等）**扩展 `conv2d_naive`和 `conv2d_im2col`, fazer aceitar `groups`参数――prova `groups=C_in=C_out`能实现逐通道卷积,且参数为 `C * K * K`, e não `C * C * K * K`- Não.
+3. **（困难）**Escrito`conv2d_im2col`De forma a que a produção de energia seja mais rápida e mais eficaz, a produção de energia deve ser mais rápida e mais eficaz.`x`和 `w`O nível de carga é igual ao peso de carga.`torch.autograd.grad`Para comparar a experiência, o principal método é:`col2im`, tem de ser um acidente de navegação.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Convolution | "Sliding a filter" | A learnable dot product applied at every spatial location with shared weights; mathematically a cross-correlation, but everyone calls it convolution |
-| Kernel / filter | "The feature detector" | A small weight tensor of shape (C_in, K, K) whose dot product with a window of input produces one output pixel |
-| Stride | "How far you jump" | The step size between consecutive kernel placements; stride 2 halves each spatial dimension |
-| Padding | "Zeros on the edges" | Extra values added around the input so the kernel can centre on border pixels; `same` padding keeps output size equal to input size |
-| Receptive field | "How much the neuron sees" | The patch of original input that a given output activation depends on, growing with depth and stride |
-| im2col | "The GEMM trick" | Rearranging every receptive window into columns so convolution becomes one big matrix multiply — the core of every fast conv kernel |
-| Depthwise conv | "One kernel per channel" | A conv with `groups == C_in`, computing each output channel from only its matching input channel; the backbone of MobileNet and ConvNeXt |
-| Translation equivariance | "Shift in, shift out" | Property that shifting the input by k pixels shifts the output by k pixels; comes for free with shared weights |
+| 卷积（Convolution） | “滑动滤波器” | 在每个空间位置使用共享权重的可学习点积；数学上是互相关，但通常称为卷积 |
+| 卷积核 / 滤波器（Kernel / filter） | “特征检测器” | 形状为 (C_in, K, K) 的小型权重张量，与输入窗口的点积产生一个输出像素 |
+| 步幅（Stride） | “每次跳多远” | 连续两次放置卷积核之间的步长；步幅 2 将每个空间维度减半 |
+| 填充（Padding） | “边缘补零” | 在输入周围补充数值，使卷积核能够以边界像素为中心；`same` 填充使输出尺寸等于输入尺寸 |
+| 感受野（Receptive field） | “神经元能看到多少” | 给定输出激活所依赖的原始输入区域，随深度和步幅增加而扩大 |
+| im2col | “通用矩阵乘法（GEMM）技巧” | 将每个感受野窗口重排成列，使卷积变成一次大型矩阵乘法，是快速卷积内核的核心 |
+| 逐通道卷积（Depthwise conv） | “每通道一个卷积核” | 满足 `groups == C_in` 的卷积，每个输出通道只由对应输入通道计算，是 MobileNet 和 ConvNeXt 的基础 |
+| 平移等变性（Translation equivariance） | “输入平移，输出也平移” | 输入平移 k 个像素时，输出也平移 k 个像素的性质；共享权重天然带来这一性质 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [A guide to convolution arithmetic for deep learning (Dumoulin & Visin, 2016)](https://arxiv.org/abs/1603.07285) os diagramas definitivos de acoplamento/estampamento/dilatação que cada curso copia silenciosamente
-- [CS231n: Convolutional Neural Networks for Visual Recognition](https://cs231n.github.io/convolutional-networks/) as notas canônicas das palestras, incluindo a explicação original
-- [The Annotated ConvNet (fast.ai)](https://nbviewer.org/github/fastai/fastbook/blob/master/13_convolutions.ipynb) um notebook que passa de uma convolução manual para um classificador de dígitos treinado
-- [Receptive Field Arithmetic for CNNs (Dang Ha The Hien)](https://distill.pub/2019/computing-receptive-fields/) o explicador interativo de qualidade de papel dos cálculos de campos receptivos
+- [深度学习卷积算术指南（Dumoulin 与 Visin，2016）](https://arxiv.org/abs/1603.07285)O que é um exemplo de um "título" é um "título" que é um "título" ou "título" que é um "título" ou "título" que é um "título" ou "título" que é um "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título" ou "título ou "título" ou "título ou "título ou "título" ou "t "título" ou "t "t "título" ou "t "t "título" ou "t "t "t "t "título" ou "t "t " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " " "
+- [CS231n：用于视觉识别的卷积神经网络](https://cs231n.github.io/convolutional-networks/): Classic讲义, contendo inicial im2col  explicação
+- [带注释的卷积网络（fast.ai）](https://nbviewer.org/github/fastai/fastbook/blob/master/13_convolutions.ipynb)O manual de classificação digital do manual de desenvolvimento
+- [CNN 感受野算术（Dang Ha The Hien）](https://distill.pub/2019/computing-receptive-fields/)O que é um "preparador" de um sistema de informação?
