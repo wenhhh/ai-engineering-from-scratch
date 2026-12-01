@@ -3,7 +3,7 @@
 > 采样是 AI 探索可能性空间的方式。
 
 **Type:** Build
-**Language:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 1，第 06-07 课（概率、贝叶斯定理，Probability, Bayes' Theorem）
 **Time:** ~120 分钟
 
@@ -42,7 +42,7 @@
 
 ### 均匀随机采样（Uniform Random Sampling）
 
-每种采样方法都从这里开始。均匀随机数生成器产生 [0, 1) 内的值，其中每个等长子区间具有相同概率。
+每种采样方法都从这里开始。均匀随机数生成器产生 $[0, 1)$ 内的值，其中每个等长子区间具有相同概率。
 
 ```text
 U ~ Uniform(0, 1)
@@ -54,7 +54,7 @@ P(a <= U <= b) = b - a    for 0 <= a <= b <= 1
   Var(U) = 1/12
 ```
 
-要从 n 个元素的离散集合中均匀采样，生成 U 并返回 floor(n * U)。要从连续区间 [a, b] 中采样，计算 a + (b - a) * U。
+要从 $n$ 个元素的离散集合中均匀采样，生成 $U$ 并返回 $\lfloor n U \rfloor$。要从连续区间 $[a, b]$ 中采样，计算 $a + (b - a) U$。
 
 关键洞见：单个均匀随机数所包含的随机性，恰好足以生成任意分布的一个样本。诀窍在于找到正确的变换。
 
@@ -72,7 +72,7 @@ F(x) = P(X <= x)
   F 将实数轴映射到 [0, 1]
 ```
 
-逆 CDF 将概率映射回数值。如果 U ~ Uniform(0, 1)，那么 X = F_inverse(U) 就服从目标分布。
+逆 CDF 将概率映射回数值。如果 $U \sim \text{Uniform}(0, 1)$，那么 $X = F^{-1}(U)$ 就服从目标分布。
 
 ```text
 算法：
@@ -98,9 +98,9 @@ CDF: F(x) = 1 - exp(-lambda * x)
   x = -ln(u) / lambda
 ```
 
-能写出 F_inverse 的闭式表达时，这种方法十分适用。正态分布没有闭式逆 CDF，因此需要其他方法，如 Box-Muller 或数值近似。
+能写出 $F^{-1}$ 的闭式表达时，这种方法十分适用。正态分布没有闭式逆 CDF，因此需要其他方法，如 Box-Muller 或数值近似。
 
-**离散版本：**对离散分布，通过累加构建 CDF，生成 U，再找出累计和首次超过 U 的索引。这就是第 06 课中 `sample_categorical` 的工作方式。
+**离散版本：**对离散分布，通过累加构建 CDF，生成 $U$，再找出累计和首次超过 $U$ 的索引。这就是第 06 课中 `sample_categorical` 的工作方式。
 
 ### 拒绝采样（Rejection Sampling）
 
@@ -117,18 +117,19 @@ CDF: F(x) = 1 - exp(-lambda * x)
   3. 如果 u < p(x) / (M * q(x))，接受 x
   4. 否则拒绝，返回第 1 步
 
-接受率 = 1/M
+接受率 = Z/M，其中 Z 是 p(x) 的积分
+                （当 p 已归一化时 Z = 1，因此接受率为 1/M）
 ```
 
-界 M 越紧，接受率越高。在低维（1-3 维）中，拒绝采样效果很好。在高维中，大部分提议空间的体积被拒绝，接受率指数下降。这就是拒绝采样的维度灾难（Curse of Dimensionality）。
+界 $M$ 越紧，接受率越高。在低维（1-3 维）中，拒绝采样效果很好。在高维中，大部分提议空间的体积被拒绝，接受率指数下降。这就是拒绝采样的维度灾难（Curse of Dimensionality）。
 
-**示例：从截断正态分布中采样。** 在截断区间上使用均匀提议分布。包络 M 为该区间内正态 PDF 的最大值。
+**示例：从截断正态分布中采样。** 在截断区间上使用均匀提议分布。包络 $M$ 为该区间内正态 PDF 的最大值。
 
-**示例：从半圆中采样。** 在外接矩形中均匀提议，如果点落在半圆内就接受。蒙特卡洛就是这样计算 pi 的：接受率等于面积比 pi/4。
+**示例：从半圆中采样。** 在外接矩形中均匀提议，如果点落在半圆内就接受。蒙特卡洛就是这样计算 $\pi$ 的：接受率等于面积比 $\pi/4$。
 
 ### 重要性采样（Importance Sampling）
 
-有时你并不需要目标分布 p(x) 的样本，而是需要估计 p(x) 下的期望，并且手头有另一个分布 q(x) 的样本。
+有时你并不需要目标分布 $p(x)$ 的样本，而是需要估计 $p(x)$ 下的期望，并且手头有另一个分布 $q(x)$ 的样本。
 
 ```text
 目标：估计 E_p[f(x)] = integral of f(x) * p(x) dx
@@ -143,12 +144,12 @@ CDF: F(x) = 1 - exp(-lambda * x)
   E_p[f(x)] ~ (1/N) * sum(f(x_i) * w(x_i))    where x_i ~ q(x)
 ```
 
-这在强化学习中至关重要。在近端策略优化（Proximal Policy Optimization，PPO）中，你用旧策略 pi_old 收集轨迹，却希望优化新策略 pi_new。重要性权重为 pi_new(a|s) / pi_old(a|s)。PPO 裁剪这些权重，防止新策略偏离旧策略太远。
+这在强化学习中至关重要。在近端策略优化（Proximal Policy Optimization，PPO）中，你用旧策略 $\pi_{\text{old}}$ 收集轨迹，却希望优化新策略 $\pi_{\text{new}}$。重要性权重为 $\pi_{\text{new}}(a \mid s) / \pi_{\text{old}}(a \mid s)$。PPO 裁剪这些权重，防止新策略偏离旧策略太远。
 
-重要性采样估计量的方差取决于 q 与 p 有多相似。如果差异很大，少数样本会得到巨大的权重并主导估计。自归一化重要性采样（Self-Normalized Importance Sampling）通过除以权重总和来减轻这个问题：
+重要性采样估计量的方差取决于 $q$ 与 $p$ 有多相似。如果 $q$ 与 $p$ 差异很大，少数样本会得到巨大的权重并主导估计。自归一化重要性采样（Self-Normalized Importance Sampling）通过除以权重总和来减轻这个问题：
 
-```text
-E_p[f(x)] ~ sum(w_i * f(x_i)) / sum(w_i)
+```math
+\mathbb{E}_p[f(x)] \approx \frac{\sum_i w_i \, f(x_i)}{\sum_i w_i}
 ```
 
 ### 蒙特卡洛估计（Monte Carlo Estimation）
@@ -186,7 +187,7 @@ E[f(X)] ~ (1/N) * sum(f(x_i))    where x_i ~ p(x)
 
 ### 马尔可夫链蒙特卡洛：Metropolis-Hastings（Markov Chain Monte Carlo (MCMC): Metropolis-Hastings）
 
-MCMC 构建一条平稳分布（Stationary Distribution）为目标分布 p(x) 的马尔可夫链（Markov Chain）。经过足够多步后，链上的样本就近似来自 p(x)。
+MCMC 构建一条平稳分布（Stationary Distribution）为目标分布 $p(x)$ 的马尔可夫链（Markov Chain）。经过足够多步后，链上的样本就近似来自 $p(x)$。
 
 ```text
 目标：p(x)（已知到一个归一化常数）
@@ -205,13 +206,13 @@ Metropolis-Hastings 算法：
   4. 返回其余样本
 ```
 
-对对称提议（q(x'|x) = q(x|x')），比值简化为 p(x')/p(x)。这就是最初的 Metropolis 算法。
+对对称提议 $(q(x' \mid x) = q(x \mid x'))$，比值简化为 $p(x')/p(x)$。这就是最初的 Metropolis 算法。
 
-**原理。** 接受规则保证细致平衡（Detailed Balance）：处于 x 并移到 x' 的概率，等于处于 x' 并移到 x 的概率。细致平衡意味着 p(x) 是该链的平稳分布。
+**原理。** 接受规则保证细致平衡（Detailed Balance）：处于 $x$ 并移到 $x'$ 的概率，等于处于 $x'$ 并移到 $x$ 的概率。细致平衡意味着 $p(x)$ 是该链的平稳分布。
 
 **实践注意事项：**
 - 预热（Burn-in）：丢弃链达到平衡前的早期样本
-- 抽稀（Thinning）：每 k 个样本保留一个，以减少自相关
+- 抽稀（Thinning）：每 $k$ 个样本保留一个，以减少自相关
 - 提议尺度：过小则链移动缓慢（接受率高、探索慢）；过大则大部分提议被拒绝（接受率低、停在原地）
 - 高维高斯提议的最佳接受率约为 0.234
 
@@ -230,7 +231,7 @@ Metropolis-Hastings 算法：
     采样 x_d^{t+1} ~ p(x_d | x_1^{t+1}, x_2^{t+1}, ..., x_{d-1}^{t+1})
 ```
 
-吉布斯采样要求能够从每个条件分布 p(x_i | x_{-i}) 中采样。对许多模型来说，这很直接：
+吉布斯采样要求能够从每个条件分布 $p(x_i \mid x_{-i})$ 中采样。对许多模型来说，这很直接：
 - 贝叶斯网络（Bayesian Network）：条件分布由图结构得到
 - 高斯混合（Gaussian Mixture）：条件分布为高斯分布
 - 伊辛模型（Ising Model）：每个自旋的条件分布仅依赖其邻居
@@ -241,7 +242,7 @@ Metropolis-Hastings 算法：
 
 ### 温度采样：用于大语言模型（Temperature Sampling (Used in LLMs)）
 
-语言模型为词表中的每个词元输出逻辑值 z_1, ..., z_V。Softmax 将其转换为概率。温度（Temperature）在 softmax 前重新缩放逻辑值：
+语言模型为词表中的每个词元输出逻辑值 $z_1, \ldots, z_V$。Softmax 将其转换为概率。温度（Temperature）在 softmax 前重新缩放逻辑值：
 
 ```text
 p_i = exp(z_i / T) / sum(exp(z_j / T))
@@ -253,20 +254,20 @@ T < 1.0: 使分布更尖锐（更有把握、多样性更低）
 T > 1.0: 使分布更平坦（把握更低、多样性更高）
 ```
 
-**原理。** 将逻辑值除以 T < 1 会放大它们之间的差异。如果 z_1 = 2 且 z_2 = 1，除以 T = 0.5 后得到 z_1/T = 4 和 z_2/T = 2，差距更大。经过 softmax，逻辑值最高的词元会获得大得多的概率份额。
+**原理。** 将逻辑值除以 $T < 1$ 会放大它们之间的差异。如果 $z_1 = 2$ 且 $z_2 = 1$，除以 $T = 0.5$ 后得到 $z_1/T = 4$ 和 $z_2/T = 2$，差距更大。经过 softmax，逻辑值最高的词元会获得大得多的概率份额。
 
 **实践中：**
-- T = 0.0：贪心解码（Greedy Decoding），最适合事实性问答
-- T = 0.3-0.7：略具创造性，适合代码生成
-- T = 0.7-1.0：较均衡，适合一般对话
-- T = 1.0-1.5：创意写作、头脑风暴
-- T > 1.5：越来越随机，很少有用
+- $T = 0.0$：贪心解码（Greedy Decoding），最适合事实性问答
+- $T = 0.3\text{-}0.7$：略具创造性，适合代码生成
+- $T = 0.7\text{-}1.0$：较均衡，适合一般对话
+- $T = 1.0\text{-}1.5$：创意写作、头脑风暴
+- $T > 1.5$：越来越随机，很少有用
 
 温度不改变哪些词元可能被选中，而是改变分配给每个词元的概率质量。
 
 ### Top-k 采样（Top-k Sampling）
 
-Top-k 采样将候选集合限制为概率最高的 k 个词元，再归一化，并从这个受限集合中采样。
+Top-k 采样将候选集合限制为概率最高的 $k$ 个词元，再归一化，并从这个受限集合中采样。
 
 ```text
 算法：
@@ -281,11 +282,11 @@ k = V:  不过滤（标准采样）
 k = 40: 典型设置，移除不太可能出现的词元长尾
 ```
 
-Top-k 防止模型选中词表分布长尾中极不可能的词元（错字、无意义内容）。问题在于 k 固定，不随上下文变化。模型很有把握时（一个词元概率为 95%），k = 40 仍允许 39 个备选项。模型不确定时（概率分散在 1000 个词元上），k = 40 又会排除合理选项。
+Top-k 防止模型选中词表分布长尾中极不可能的词元（错字、无意义内容）。问题在于 $k$ 固定，不随上下文变化。模型很有把握时（一个词元概率为 95%），$k = 40$ 仍允许 39 个备选项。模型不确定时（概率分散在 1000 个词元上），$k = 40$ 又会排除合理选项。
 
 ### Top-p 核采样（Top-p (Nucleus) Sampling）
 
-Top-p 采样动态调整候选集合大小。它不保留固定数量的词元，而是保留累计概率超过 p 的最小词元集合。
+Top-p 采样动态调整候选集合大小。它不保留固定数量的词元，而是保留累计概率超过 $p$ 的最小词元集合。
 
 ```text
 算法：
@@ -335,13 +336,13 @@ Top-k 与 top-p 可以组合，先应用 top-k，再对剩余集合应用 top-p�
   梯度通过 mu 和 sigma 流动。
 ```
 
-这种方法有效，是因为 N(mu, sigma^2) 与 mu + sigma * N(0, 1) 具有相同分布。关键洞见是：把随机性移到无参数的来源（epsilon），再将样本表达为参数的可微变换。
+这种方法有效，是因为 $\mathcal{N}(\mu, \sigma^2)$ 与 $\mu + \sigma \cdot \mathcal{N}(0, 1)$ 具有相同分布。关键洞见是：把随机性移到无参数的来源（$\epsilon$），再将样本表达为参数的可微变换。
 
 **在 VAE 训练循环中：**
-1. 编码器为每个输入输出 mu 和 log(sigma^2)
-2. 采样 epsilon ~ N(0, 1)
-3. 计算 z = mu + sigma * epsilon
-4. 解码 z 以重建输入
+1. 编码器为每个输入输出 $\mu$ 和 $\log(\sigma^2)$
+2. 采样 $\epsilon \sim \mathcal{N}(0, 1)$
+3. 计算 $z = \mu + \sigma \epsilon$
+4. 解码 $z$ 以重建输入
 5. 通过步骤 4、3、2、1 反向传播（第 3 步可微，因此能够实现）
 
 没有重参数化技巧，就无法用标准反向传播训练 VAE。正是这一个洞见使 VAE 成为实用方法。
@@ -413,7 +414,7 @@ f(x) 平滑变化时，改进最大。
 
 ### 与扩散模型的联系（Connection to Diffusion Models）
 
-扩散模型通过采样过程生成图像。前向过程分 T 步向图像加入高斯噪声，直到变成纯噪声。反向过程学习去噪，逐步恢复原始图像。
+扩散模型通过采样过程生成图像。前向过程分 $T$ 步向图像加入高斯噪声，直到变成纯噪声。反向过程学习去噪，逐步恢复原始图像。
 
 ```text
 前向过程（已知）：
@@ -431,7 +432,7 @@ f(x) 平滑变化时，改进最大。
 
 与本课方法的联系：
 - 每个去噪步骤都使用重参数化技巧（采样噪声，再应用确定性变换）
-- 噪声调度 {alpha_t} 控制一种温度退火（Temperature Annealing）过程
+- 噪声调度 $\lbrace \alpha_t \rbrace$ 控制一种温度退火（Temperature Annealing）过程
 - 训练使用蒙特卡洛估计近似证据下界（Evidence Lower Bound，ELBO）
 - 扩散模型中的祖先采样（Ancestral Sampling）是一条马尔可夫链，每一步仅依赖当前状态
 
@@ -457,7 +458,7 @@ def sample_exponential_inverse_cdf(lam):
     return -math.log(u) / lam
 ```
 
-生成 10,000 个指数分布样本，验证均值为 1/lambda。
+生成 10,000 个指数分布样本，验证均值为 $1/\lambda$。
 
 ### 第 2 步：拒绝采样（Step 2: Rejection sampling）
 
@@ -484,7 +485,7 @@ def importance_sampling_estimate(f, target_pdf, proposal_pdf, proposal_sample, n
     return total / n
 ```
 
-使用均匀提议分布估计正态分布下的 E[X^2]，与已知答案（mu^2 + sigma^2）对比。
+使用均匀提议分布估计正态分布下的 $\mathbb{E}[X^2]$，与已知答案（$\mu^2 + \sigma^2$）对比。
 
 ### 第 4 步：蒙特卡洛估计 pi（Step 4: Monte Carlo estimation of pi）
 
@@ -608,6 +609,8 @@ def gumbel_softmax(logits, temperature):
 
 完整实现与所有可视化见 `code/sampling.py`。
 
+TypeScript 移植版本位于 `code/sampling.ts`。它使用独立的随机种子生成器，因此产生的随机数与 Python 输出不同。
+
 ## 实际应用（Use It）
 
 使用 NumPy 和 SciPy 的生产版本如下：
@@ -642,37 +645,49 @@ print(f"Sampled token index: {token}")
 
 ## 练习（Exercises）
 
-1. 为柯西分布（Cauchy Distribution）实现逆 CDF 采样。CDF 为 F(x) = 0.5 + arctan(x)/pi。生成 10,000 个样本，将直方图与真实 PDF 对照绘制。注意重尾现象，即远离中心的极端值。
+1. 为柯西分布（Cauchy Distribution）实现逆 CDF 采样。CDF 为 $F(x) = 0.5 + \arctan(x)/\pi$。生成 10,000 个样本，将直方图与真实 PDF 对照绘制。注意重尾现象，即远离中心的极端值。
 
 2. 使用 Uniform(0, 1) 提议分布，通过拒绝采样生成 Beta(2, 5) 分布的样本。将接受的样本与真实 Beta PDF 对照绘制。理论接受率是多少？
 
-3. 分别使用 1,000、10,000 和 100,000 个样本，通过蒙特卡洛估计 sin(x) 从 0 到 pi 的积分。比较各样本量下的误差，验证误差按 O(1/sqrt(N)) 缩放。
+3. 分别使用 1,000、10,000 和 100,000 个样本，通过蒙特卡洛估计 $\sin(x)$ 从 0 到 $\pi$ 的积分。比较各样本量下的误差，验证误差按 $O(1/\sqrt{N})$ 缩放。
 
-4. 实现 Metropolis-Hastings，从二维分布 p(x, y) 中采样，其密度正比于 exp(-(x^2 * y^2 + x^2 + y^2 - 8*x - 8*y) / 2)。绘制样本与链轨迹，尝试不同的提议标准差。
+4. 实现 Metropolis-Hastings，从二维分布 $p(x, y)$ 中采样，其密度正比于 $\exp(-(x^2 y^2 + x^2 + y^2 - 8x - 8y) / 2)$。绘制样本与链轨迹，尝试不同的提议标准差。
 
 5. 构建完整的文本生成演示：给定一个含 10 个词及其逻辑值的词表，分别用 (a) 贪心、(b) temperature=0.7、(c) top-k=3、(d) top-p=0.9 生成 20 个词元的序列。比较 5 次运行的输出多样性。
+
+### 提示（Hints）
+
+**练习 1。** 对 $x$ 解方程 $u = F(x)$，得到 $x = \tan(\pi(u - 0.5))$。检查样本中位数是否接近 0，以及大约 6% 的样本是否满足 $\lvert x \rvert > 10$（即 $1 - (2/\pi)\arctan(10)$）。
+
+**练习 2。** Beta(2, 5) 密度为 $30x(1-x)^4$。求出其在众数 $x = 1/5$ 处的最大值，并将该值作为 `rejection_sample` 中的 $M$。理论接受率为 $1/M$，将其与你接受的提议比例对比。
+
+**练习 3。** 精确值为 2。对每个 $n$ 调用 `monte_carlo_integral(math.sin, 0, math.pi, n)`，并用几个不同种子重复每次运行。当 $n$ 增大 10 倍时，平均误差应减小约 $\sqrt{10} \approx 3.2$ 倍。
+
+**练习 4。** 写出目标分布的对数密度 $-(x^2 y^2 + x^2 + y^2 - 8x - 8y)/2$，并将其传给 `metropolis_hastings_2d`。记录每个提议标准差对应的接受率：过小的值几乎每次都接受但移动缓慢，过大的值几乎每次都拒绝。
+
+**练习 5。** 贪心解码在每一步选取最大逻辑值的索引。对其余三种方法使用 `temperature_sample`、`top_k_sample` 和 `top_p_sample`。贪心解码在 5 次运行中必须产生完全相同的序列，因此统计每种方法的不同序列数量即可衡量多样性。
 
 ## 关键术语（Key Terms）
 
 | 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
 | 采样（Sampling） | “抽取随机值” | 按概率分布生成数值，是所有生成式 AI 背后的机制 |
-| 均匀分布（Uniform Distribution） | “全部等可能” | [a, b] 中每个值的概率密度都为 1/(b-a)，是所有采样方法的起点 |
-| 逆累积分布函数（Inverse CDF） | “概率变换” | F_inverse(U) 将均匀样本转换为任意已知 CDF 的分布样本，精确且高效 |
+| 均匀分布（Uniform Distribution） | “全部等可能” | $[a, b]$ 中每个值的概率密度都为 $1/(b-a)$，是所有采样方法的起点 |
+| 逆累积分布函数（Inverse CDF） | “概率变换” | $F^{-1}(U)$ 将均匀样本转换为任意已知 CDF 的分布样本，精确且高效 |
 | 拒绝采样（Rejection Sampling） | “提议并接受/拒绝” | 从简单提议分布生成样本，以正比于目标/提议密度比的概率接受，精确但浪费样本 |
-| 重要性采样（Importance Sampling） | “重新赋权” | 使用 q(x) 的样本估计 p(x) 下的期望，每个样本权重为 p(x)/q(x)，是强化学习 PPO 的核心 |
-| 蒙特卡洛（Monte Carlo） | “对随机样本求平均” | 以样本平均近似积分，误差为 O(1/sqrt(N))，与维数无关 |
+| 重要性采样（Importance Sampling） | “重新赋权” | 使用 $q(x)$ 的样本估计 $p(x)$ 下的期望，每个样本权重为 $p(x)/q(x)$，是强化学习 PPO 的核心 |
+| 蒙特卡洛（Monte Carlo） | “对随机样本求平均” | 以样本平均近似积分，误差为 $O(1/\sqrt{N})$，与维数无关 |
 | 马尔可夫链蒙特卡洛（Markov Chain Monte Carlo，MCMC） | “会收敛的随机游走” | 构建平稳分布为目标分布的马尔可夫链，Metropolis-Hastings 是基础算法 |
 | Metropolis-Hastings | “上坡接受，下坡有时接受” | 提议移动，根据密度比决定是否接受，细致平衡保证收敛到目标分布 |
 | 吉布斯采样（Gibbs Sampling） | “一次一个变量” | 固定其余变量，从条件分布中更新每个变量，接受率为 100% |
-| 温度（Temperature） | “把握程度旋钮” | softmax 前将逻辑值除以 T。T<1 使分布尖锐（更有把握），T>1 使其平坦（更多样） |
-| Top-k 采样（Top-k Sampling） | “保留最好的 k 个” | 除概率最高的 k 个词元外全部置零，重新归一化并采样，候选集合大小固定 |
-| 核采样（Nucleus Sampling，top-p） | “保留可能的那些” | 保留累计概率超过 p 的最小词元集合，候选集合大小自适应 |
-| 重参数化技巧（Reparameterization Trick） | “将随机性移到外面” | 写成 z = mu + sigma * epsilon，其中 epsilon ~ N(0,1)，使采样可微，是 VAE 训练的关键 |
+| 温度（Temperature） | “把握程度旋钮” | softmax 前将逻辑值除以 $T$。$T<1$ 使分布尖锐（更有把握），$T>1$ 使其平坦（更多样） |
+| Top-k 采样（Top-k Sampling） | “保留最好的 k 个” | 除概率最高的 $k$ 个词元外全部置零，重新归一化并采样，候选集合大小固定 |
+| 核采样（Nucleus Sampling，top-p） | “保留可能的那些” | 保留累计概率超过 $p$ 的最小词元集合，候选集合大小自适应 |
+| 重参数化技巧（Reparameterization Trick） | “将随机性移到外面” | 写成 $z = \mu + \sigma \epsilon$，其中 $\epsilon \sim \mathcal{N}(0,1)$，使采样可微，是 VAE 训练的关键 |
 | Gumbel-Softmax | “软类别采样” | 使用 Gumbel 噪声与带温度的 softmax，得到类别采样的可微近似 |
 | 分层采样（Stratified Sampling） | “强制覆盖” | 将样本空间分层，从每层采样，方差始终低于朴素蒙特卡洛 |
 | 预热（Burn-in） | “热身期” | 在链达到平稳分布之前丢弃的初始 MCMC 样本 |
-| 细致平衡（Detailed Balance） | “可逆性条件” | p(x) * T(x->y) = p(y) * T(y->x)，是 p 成为马尔可夫链平稳分布的充分条件 |
+| 细致平衡（Detailed Balance） | “可逆性条件” | $p(x) T(x \to y) = p(y) T(y \to x)$，是 $p$ 成为马尔可夫链平稳分布的充分条件 |
 | 扩散采样（Diffusion Sampling） | “迭代去噪” | 从噪声出发，应用学习到的去噪步骤生成数据，每一步都是条件采样操作 |
 
 ## 延伸阅读（Further Reading）

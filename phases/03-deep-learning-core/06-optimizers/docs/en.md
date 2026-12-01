@@ -3,7 +3,7 @@
 > 梯度下降告诉你朝哪个方向走，却不说明走多远、多快。SGD 是指南针，Adam 是带实时路况的 GPS。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 第 03.05 课（损失函数，Loss Functions）
 **Time:** ~75 分钟
 
@@ -18,7 +18,7 @@
 
 你算出了梯度，知道第 #4,721 个权重应减小 0.003 来降低损失。但 0.003 是什么单位？按什么缩放？第 1 步和第 1,000 步应移动相同距离吗？
 
-普通梯度下降在每一步对每个参数应用相同学习率：w = w - lr * gradient。这带来三个问题，让实际训练神经网络变得困难。
+普通梯度下降在每一步对每个参数应用相同学习率：$w = w - \text{lr} \cdot \text{gradient}$。这带来三个问题，让实际训练神经网络变得困难。
 
 首先是振荡（Oscillation）。损失曲面很少像平滑的碗，更像狭长的山谷。梯度指向横穿山谷的陡峭方向，而非沿着山谷的平缓方向。梯度下降在窄维度上来回反弹，却在有用的方向上进展甚微。你见过这种情况：损失快速下降后进入平台期，不是模型收敛了，而是它在振荡。
 
@@ -34,8 +34,8 @@ Adam 解决了全部三个问题。它为每个参数维护两个移动平均：
 
 最简单的优化器。在小批量（Mini-Batch）上计算梯度，沿反方向迈一步。
 
-```
-w = w - lr * gradient
+```math
+w = w - \text{lr} \cdot \text{gradient}
 ```
 
 “随机”意味着使用数据的随机子集（小批量）估计梯度，而不是整个数据集。这种噪声实际上有益，能帮助逃离尖锐的局部最小值，但也会导致振荡。
@@ -46,27 +46,31 @@ w = w - lr * gradient
 
 小球滚下山坡的比喻虽然常被使用，却很准确。不再只按当前梯度迈步，而是维护一个累积历史梯度的速度。
 
-```
-m_t = beta * m_{t-1} + gradient
-w = w - lr * m_t
+```math
+\begin{aligned}
+m_t &= \beta \, m_{t-1} + \text{gradient} \\
+w &= w - \text{lr} \cdot m_t
+\end{aligned}
 ```
 
-Beta（通常为 0.9）控制保留多少历史。beta = 0.9 时，动量大致对应最近 10 个梯度的平均值（1 / (1 - 0.9) = 10）。
+Beta（通常为 0.9）控制保留多少历史。$\beta = 0.9$ 时，动量大致对应最近 10 个梯度的平均值（$1 / (1 - 0.9) = 10$）。
 
 这为什么能解决振荡：方向一致的梯度累积，方向翻转的梯度抵消。在狭窄山谷中，“横向”分量每步变号，因而被抑制；“纵向”分量保持一致，因而被放大。结果是沿有用方向平稳加速。
 
-实际数值：在条件不良的损失曲面上，单用 SGD 可能需要 10,000 步；同一问题中，带动量 SGD（beta=0.9）通常只需 3,000-5,000 步。这不是微小的加速。
+实际数值：在条件不良的损失曲面上，单用 SGD 可能需要 10,000 步；同一问题中，带动量 SGD（$\beta = 0.9$）通常只需 3,000-5,000 步。这不是微小的加速。
 
 ### 均方根传播（RMSProp）
 
 第一个真正有效的逐参数自适应学习率方法，由 Hinton 在 Coursera 课程中提出，从未正式发表。
 
-```
-s_t = beta * s_{t-1} + (1 - beta) * gradient^2
-w = w - lr * gradient / (sqrt(s_t) + epsilon)
+```math
+\begin{aligned}
+s_t &= \beta \, s_{t-1} + (1 - \beta) \cdot \text{gradient}^2 \\
+w &= w - \text{lr} \cdot \frac{\text{gradient}}{\sqrt{s_t} + \epsilon}
+\end{aligned}
 ```
 
-s_t 追踪梯度平方的移动平均。梯度持续较大的参数除以较大的数，有效学习率更小；梯度较小的参数除以较小的数，有效学习率更大。
+$s_t$ 追踪梯度平方的移动平均。梯度持续较大的参数除以较大的数，有效学习率更小；梯度较小的参数除以较小的数，有效学习率更大。
 
 这解决了“所有参数一个学习率”的问题。一直获得大更新的权重可能已经接近目标，应慢下来；一直只得到微小更新的权重可能训练不足，应加快。
 
@@ -76,41 +80,45 @@ Epsilon（通常为 1e-8）防止参数尚未更新时除以零。
 
 Adam 结合了两种思想，为每个参数维护两个指数移动平均（Exponential Moving Average）：
 
-```
-m_t = beta1 * m_{t-1} + (1 - beta1) * gradient        （一阶矩：均值）
-v_t = beta2 * v_{t-1} + (1 - beta2) * gradient^2       （二阶矩：方差）
-```
-
-**偏差修正（Bias Correction）**是多数解释忽略的关键细节。第 1 步中，m_1 = (1 - beta1) * gradient。beta1 = 0.9 时，它只有 0.1 * gradient，小了十倍，因为移动平均尚未预热。偏差修正对此进行补偿：
-
-```
-m_hat = m_t / (1 - beta1^t)
-v_hat = v_t / (1 - beta2^t)
+```math
+\begin{aligned}
+m_t &= \beta_1 m_{t-1} + (1 - \beta_1) \cdot \text{gradient} && \text{(first moment: mean)} \\
+v_t &= \beta_2 v_{t-1} + (1 - \beta_2) \cdot \text{gradient}^2 && \text{(second moment: variance)}
+\end{aligned}
 ```
 
-第 1 步、beta1 = 0.9 时：m_hat = m_1 / (1 - 0.9) = m_1 / 0.1 = 实际梯度。到第 100 步，(1 - 0.9^100) 约为 1.0，修正作用消失。偏差修正在最初约 10 步很重要，约 50 步后便无关紧要。
+**偏差修正（Bias Correction）**是多数解释忽略的关键细节。第 1 步中，$m_1 = (1 - \beta_1) \cdot \text{gradient}$。$\beta_1 = 0.9$ 时，它只有 $0.1 \cdot \text{gradient}$，小了十倍，因为移动平均尚未预热。偏差修正对此进行补偿：
+
+```math
+\begin{aligned}
+\hat{m} &= \frac{m_t}{1 - \beta_1^t} \\
+\hat{v} &= \frac{v_t}{1 - \beta_2^t}
+\end{aligned}
+```
+
+第 1 步、$\beta_1 = 0.9$ 时：$\hat{m} = m_1 / (1 - 0.9) = m_1 / 0.1 =$ 实际梯度。到第 100 步，$(1 - 0.9^{100})$ 约为 1.0，修正作用消失。偏差修正在最初约 10 步很重要，约 50 步后便无关紧要。
 
 更新公式：
 
-```
-w = w - lr * m_hat / (sqrt(v_hat) + epsilon)
+```math
+w = w - \text{lr} \cdot \frac{\hat{m}}{\sqrt{\hat{v}} + \epsilon}
 ```
 
-Adam 默认值：lr = 0.001、beta1 = 0.9、beta2 = 0.999、epsilon = 1e-8。这些默认值适用于 80% 的问题。不奏效时，先改 lr，再改 beta2，几乎不用修改 beta1 或 epsilon。
+Adam 默认值：$\text{lr} = 0.001$、$\beta_1 = 0.9$、$\beta_2 = 0.999$、$\epsilon = 10^{-8}$。这些默认值适用于 80% 的问题。不奏效时，先改 lr，再改 $\beta_2$，几乎不用修改 $\beta_1$ 或 $\epsilon$。
 
 ### AdamW：正确的权重衰减（AdamW: Weight Decay Done Right）
 
-L2 正则化向损失添加 lambda * w^2。在普通 SGD 中，这等价于权重衰减（Weight Decay），即每步从权重中减去 lambda * w。但在 Adam 中，这种等价关系不成立。
+L2 正则化向损失添加 $\lambda w^2$。在普通 SGD 中，这等价于权重衰减（Weight Decay），即每步从权重中减去 $\lambda w$。但在 Adam 中，这种等价关系不成立。
 
 Loshchilov 与 Hutter 的洞察是：向损失添加 L2 后，Adam 处理梯度时，自适应学习率也会缩放正则化项。梯度方差大的参数获得较少正则化，方差小的参数获得更多。这不是你想要的，你需要不依赖梯度统计的统一正则化。
 
 AdamW 在 Adam 更新之后直接对权重应用衰减，解决了这个问题：
 
-```
-w = w - lr * m_hat / (sqrt(v_hat) + epsilon) - lr * lambda * w
+```math
+w = w - \text{lr} \cdot \frac{\hat{m}}{\sqrt{\hat{v}} + \epsilon} - \text{lr} \cdot \lambda w
 ```
 
-权重衰减项（lr * lambda * w）不被 Adam 的自适应因子缩放，每个参数都按相同比例收缩。
+权重衰减项（$\text{lr} \cdot \lambda w$）不被 Adam 的自适应因子缩放，每个参数都按相同比例收缩。
 
 这看似是小细节，其实不然。几乎所有任务中，AdamW 都比 Adam + L2 正则化收敛到更好的解。它是在 PyTorch 中训练 Transformer、扩散模型（Diffusion Model）和多数现代架构的默认优化器。BERT、GPT、LLaMA、Stable Diffusion 都用 AdamW 训练。
 
@@ -424,11 +432,11 @@ for epoch in range(100):
 
 ## 练习（Exercises）
 
-1. 实现 Nesterov 动量，在“前瞻”位置（w - lr * beta * v）而非当前位置计算梯度。在圆形数据集上与标准动量比较收敛情况。
+1. 实现 Nesterov 动量，在“前瞻”位置（$w - \text{lr} \cdot \beta v$）而非当前位置计算梯度。在圆形数据集上与标准动量比较收敛情况。
 
 2. 实现学习率预热调度：前 10% 的训练步数从 0 线性升至 max_lr，再余弦衰减至 0。对比带预热与不带预热的 Adam，测量在圆形数据集上达到 90% 准确率分别需要多少轮。
 
-3. 在 Adam 训练中追踪每个参数的有效学习率：lr * m_hat / (sqrt(v_hat) + eps)。绘制第 10、50、200 步后的有效学习率分布。所有参数都按相同速度更新吗？
+3. 在 Adam 训练中追踪每个参数的有效学习率：$\text{lr} \cdot \hat{m} / (\sqrt{\hat{v}} + \epsilon)$。绘制第 10、50、200 步后的有效学习率分布。所有参数都按相同速度更新吗？
 
 4. 实现按全局范数的梯度裁剪（Gradient Clipping），最大梯度范数设为 1.0。使用高学习率（Adam 的 lr=0.01）分别进行有裁剪和无裁剪的训练。使用 10 个随机种子，统计两种情况下分别有多少次发散（损失变为 NaN）。
 
@@ -439,12 +447,12 @@ for epoch in range(100):
 | 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
 | 学习率（Learning Rate） | “步长” | 梯度更新的标量乘数，是训练中影响最大的单个超参数 |
-| 随机梯度下降（SGD） | “基本梯度下降” | 在小批量上计算梯度，通过减去 lr * gradient 更新权重 |
+| 随机梯度下降（SGD） | “基本梯度下降” | 在小批量上计算梯度，通过减去 $\text{lr} \cdot \text{gradient}$ 更新权重 |
 | 动量（Momentum） | “滚动小球的比喻” | 历史梯度的指数移动平均，抑制振荡、加速方向一致的移动 |
 | 均方根传播（RMSProp） | “自适应学习率” | 每个参数的梯度除以其近期梯度的移动均方根，平衡学习率 |
 | Adam | “默认优化器” | 结合动量（一阶矩）与 RMSProp（二阶矩），并在初始步骤进行偏差修正 |
 | AdamW | “正确实现的 Adam” | 带解耦权重衰减的 Adam，直接对权重而非通过梯度应用正则化 |
-| 偏差修正（Bias Correction） | “移动平均的预热” | 除以 (1 - beta^t)，补偿 Adam 矩估计的零初始化偏差 |
+| 偏差修正（Bias Correction） | “移动平均的预热” | 除以 $(1 - \beta^t)$，补偿 Adam 矩估计的零初始化偏差 |
 | 权重衰减（Weight Decay） | “收缩权重” | 每步减去权重值的一定比例，是惩罚大权重的正则化方法 |
 | 学习率调度（Learning Rate Schedule） | “随时间改变 lr” | 训练期间调整学习率的函数，现代默认是预热加余弦衰减 |
 | 梯度裁剪（Gradient Clipping） | “限制梯度范数” | 梯度向量范数超过阈值时按比例缩小，防止梯度爆炸导致的更新 |

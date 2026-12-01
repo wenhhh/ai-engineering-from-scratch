@@ -176,7 +176,7 @@ flowchart LR
 
 测试集必须严格隔离，只在最后查看一次。如果你不断依据测试性能调整模型，实际上就是在测试集上训练，报告出来的数字也就失去了意义。
 
-对于小数据集，可以使用 k 折交叉验证（k-fold Cross-validation）：将数据分成 k 份，用 k-1 份训练，剩下一份验证，轮换各份的角色，最后对结果取平均。
+对于小数据集，可以使用 k 折交叉验证（k-fold Cross-validation）：将数据分成 $k$ 份，用 $k-1$ 份训练，剩下一份验证，轮换各份的角色，最后对结果取平均。
 
 ### 过拟合与欠拟合（Overfitting vs Underfitting）
 
@@ -242,9 +242,9 @@ flowchart LR
 | 恰当 | 中 | 中 | 泛化良好 |
 | 过高（用 20 次多项式拟合 10 个点） | 低 | 高 | 过拟合 |
 
-Total error = Bias^2 + Variance + Irreducible noise
+总误差分解为：$\text{Total error} = \text{Bias}^2 + \text{Variance} + \text{Irreducible noise}$
 
-不可约噪声（Irreducible Noise）来自数据本身的随机性，无法消除。你要找到使偏差平方与方差之和最小的位置。
+不可约噪声（Irreducible Noise）来自数据本身的随机性，无法消除。你要找到使 $\text{bias}^2 + \text{variance}$ 最小的位置。
 
 ### 没有免费午餐定理（No Free Lunch Theorem）
 

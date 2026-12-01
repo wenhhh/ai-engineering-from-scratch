@@ -38,15 +38,15 @@
 
 这是最简单的优化器。计算损失相对于每个权重的梯度，沿各自梯度的反方向移动权重，并用学习率缩放步长。
 
-```
-w = w - lr * gradient
+```math
+w = w - \text{lr} \cdot \text{gradient}
 ```
 
 这就是整个算法，只有一行。
 
 ```mermaid
 graph TD
-    A["* 起点（高损失）"] --> B["沿梯度指示的下坡方向移动"]
+    A["* 起点（高损失）"] --> B["沿着与梯度相反的方向下坡移动"]
     B --> C["接近最小值"]
     C --> D["o 最小值（低损失）"]
 ```
@@ -94,9 +94,11 @@ SGD 和小批量训练的噪声并非缺陷。它有助于逃离浅局部极小�
 
 普通梯度下降只看当前梯度。如果梯度方向来回摆动（狭窄山谷中很常见），前进就会很慢。动量（Momentum）将历史梯度累积为速度项，以解决这一问题。
 
-```
-v = beta * v + gradient
-w = w - lr * v
+```math
+\begin{aligned}
+v &= \beta \cdot v + \text{gradient} \\
+w &= w - \text{lr} \cdot v
+\end{aligned}
 ```
 
 可以把它比作滚下山坡的球：它不会遇到每个凸起就停下来重新起步，而是沿一致的方向积累速度，同时减弱振荡。
@@ -124,17 +126,17 @@ graph TD
 
 Adam（自适应矩估计，Adaptive Moment Estimation）为每个权重追踪两个量：
 
-1. 一阶矩（First Moment，m）：梯度的滑动平均（类似动量）
-2. 二阶矩（Second Moment，v）：梯度平方的滑动平均（梯度幅度）
+1. 一阶矩（First Moment，$m$）：梯度的滑动平均（类似动量）
+2. 二阶矩（Second Moment，$v$）：梯度平方的滑动平均（梯度幅度）
 
-```
-m = beta1 * m + (1 - beta1) * gradient
-v = beta2 * v + (1 - beta2) * gradient^2
-
-m_hat = m / (1 - beta1^t)    偏差修正
-v_hat = v / (1 - beta2^t)    偏差修正
-
-w = w - lr * m_hat / (sqrt(v_hat) + epsilon)
+```math
+\begin{aligned}
+m &= \beta_1 \cdot m + (1 - \beta_1) \cdot \text{gradient} \\
+v &= \beta_2 \cdot v + (1 - \beta_2) \cdot \text{gradient}^2 \\[4pt]
+\hat{m} &= m / (1 - \beta_1^t) \quad \text{bias correction} \\
+\hat{v} &= v / (1 - \beta_2^t) \quad \text{bias correction} \\[4pt]
+w &= w - \text{lr} \cdot \hat{m} / (\sqrt{\hat{v}} + \epsilon)
+\end{aligned}
 ```
 
 关键在于除以 `sqrt(v_hat)`。大梯度对应除以大数（有效步长小），小梯度对应除以小数（有效步长大）。每个权重因此获得自己的自适应学习率。
@@ -149,14 +151,14 @@ w = w - lr * m_hat / (sqrt(v_hat) + epsilon)
 
 | 调度 | 公式 | 使用场景 |
 |----------|---------|----------|
-| 阶梯衰减（Step Decay） | 每 N 个训练轮次执行 lr = lr * factor | 简单，便于手动控制 |
-| 指数衰减（Exponential Decay） | lr = lr_0 * decay^t | 平滑下降 |
-| 余弦退火（Cosine Annealing） | lr = lr_min + 0.5 * (lr_max - lr_min) * (1 + cos(pi * t / T)) | Transformer、现代训练流程 |
+| 阶梯衰减（Step Decay） | 每 $N$ 个训练轮次执行 $\text{lr} = \text{lr} \cdot \text{factor}$ | 简单，便于手动控制 |
+| 指数衰减（Exponential Decay） | $\text{lr} = \text{lr}_0 \cdot \text{decay}^t$ | 平滑下降 |
+| 余弦退火（Cosine Annealing） | $\text{lr} = \text{lr} _{\min} + 0.5 \cdot (\text{lr} _{\max} - \text{lr} _{\min}) \cdot (1 + \cos(\pi t / T))$ | Transformer、现代训练流程 |
 | 预热（Warmup）+ 衰减 | 先线性增加，再衰减 | 大模型，防止早期不稳定 |
 
 ### 凸与非凸（Convex vs non-convex）
 
-凸函数（Convex Function）只有一个最小值，梯度下降总能找到它。像 `f(x) = x^2` 这样的二次函数就是凸函数。
+凸函数（Convex Function）没有局部极小值陷阱：每个局部极小值都是全局最小值。对于存在最小值的光滑凸函数，只要学习率足够小，梯度下降就会收敛到该最小值。像 $f(x) = x^2$ 这样的二次函数就是凸函数，其最小值唯一。
 
 神经网络的损失函数是非凸的，包含许多局部极小值、鞍点和平坦区域。
 
@@ -205,8 +207,8 @@ gradient-descent
 
 Rosenbrock 函数是经典的优化基准。其最小值位于 (1, 1)，处在一个狭窄弯曲的山谷内。山谷很容易找到，却难以沿谷前进。
 
-```
-f(x, y) = (1 - x)^2 + 100 * (y - x^2)^2
+```math
+f(x, y) = (1 - x)^2 + 100 \cdot (y - x^2)^2
 ```
 
 ```python
@@ -351,9 +353,19 @@ scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(adam, T_max=100)
 
 2. **动量比较。** 分别用动量值 [0.0, 0.5, 0.9, 0.99] 在 Rosenbrock 函数上运行 SGD。追踪每一步的损失。哪个动量值收敛最快？哪个会越过目标？
 
-3. **逃离鞍点。** 定义函数 `f(x, y) = x^2 - y^2`（原点处为鞍点）。从 (0.01, 0.01) 开始，比较普通 GD、带动量的 SGD 和 Adam 的行为。哪个能逃离鞍点？
+3. **逃离鞍点。** 定义函数 $f(x, y) = x^2 - y^2$（原点处为鞍点）。从 (0.01, 0.01) 开始，比较普通 GD、带动量的 SGD 和 Adam 的行为。哪个能逃离鞍点？
 
 4. **实现学习率衰减。** 为 GradientDescent 类添加指数衰减调度：`lr = lr_0 * 0.999^step`。比较在 Rosenbrock 函数上使用与不使用衰减时的收敛情况。
+
+### 提示（Hints）
+
+**练习 1。** 遍历各学习率，为每个学习率创建 `GradientDescent(lr=...)`，并将其传给 `optimize`（配合 `rosenbrock` 和 `rosenbrock_gradient`）。发散的运行会表现为损失增大或变成 `nan`；最小值位于 $(1, 1)$，损失为 0。
+
+**练习 2。** 为每个动量值创建 `SGDMomentum(momentum=m)`，并记录每一步的损失。使用 `find_convergence_step` 比较收敛速度，并观察损失是否出现上下波动以判断过冲情况。
+
+**练习 3。** 写出梯度 $(2x, -2y)$，从 (0.01, 0.01) 开始运行三种优化器。每 100 步打印一次 $y$：能够逃离鞍点的优化器会让 $\lvert y \rvert$ 变得很大。
+
+**练习 4。** 在 `GradientDescent` 中保存 `lr_0` 和步数计数器，并在 `step` 内计算 `lr = lr_0 * 0.999 ** step`。打印第 0 步和第 1000 步的学习率；它必须从 `lr_0` 下降到约 $0.37 \times \text{lr}_0$。
 
 ## 关键术语（Key Terms）
 
@@ -365,7 +377,7 @@ scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(adam, T_max=100)
 | 随机梯度下降（SGD） | “随机采样” | 在随机子集而非全数据集上计算梯度，实践中几乎总指小批量 SGD。 |
 | 小批量（Mini-batch） | “一块数据” | 用于估计梯度的训练数据小子集（32-256 个样本），兼顾速度与梯度精度。 |
 | Adam | “默认优化器” | 自适应矩估计。追踪各权重的梯度及梯度平方的滑动平均，为各权重分配自己的学习率。 |
-| 偏差修正（Bias Correction） | “修复冷启动” | Adam 的一阶和二阶矩初始化为零。偏差修正通过除以 (1 - beta^t)，补偿初始步骤中的偏差。 |
+| 偏差修正（Bias Correction） | “修复冷启动” | Adam 的一阶和二阶矩初始化为零。偏差修正通过除以 $(1 - \beta^t)$，补偿初始步骤中的偏差。 |
 | 学习率调度（Learning Rate Schedule） | “随时间改变 lr” | 在训练过程中调整学习率的函数，前期大步走，后期小步走。 |
 | 凸函数（Convex Function） | “一个山谷” | 任意局部极小值均为全局最小值的函数。梯度下降总能找到它。神经网络损失不是凸函数。 |
 | 鞍点（Saddle Point） | “平坦但不是最小值” | 梯度为零，但在某些方向为极小值、另一些方向为极大值的点，在高维空间中常见。 |

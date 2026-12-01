@@ -3,7 +3,7 @@
 > 张量（Tensor）是数据与深度学习（Deep Learning，DL）之间的共同语言。每幅图像、每个句子、每个梯度都通过张量流动。
 
 **Type:** Build
-**Language:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 1，第 01 课（线性代数直觉，Linear Algebra Intuition）、第 02 课（向量、矩阵与运算，Vectors, Matrices & Operations）
 **Time:** ~90 分钟
 
@@ -36,7 +36,7 @@ graph LR
     T3 --> T4["四维张量<br/>4 阶<br/>形状: (B,C,H,W)"]
 ```
 
-元素总数 = 各维度大小的乘积。形状 `(2, 3, 4)` 包含 `2 * 3 * 4 = 24` 个元素。
+元素总数 = 各维度大小的乘积。形状 `(2, 3, 4)` 包含 $2 \cdot 3 \cdot 4 = 24$ 个元素。
 
 ### 深度学习中的张量形状（Tensor shapes in deep learning）
 
@@ -107,7 +107,12 @@ tensor-broadcast
 
 ## 动手实现（Build It）
 
-代码位于 `code/tensors.py`。每一步都对应其中的实现。
+代码位于 `code/tensors.py`。每一步都对应其中的实现。`code/tensors.ts` 中的 TypeScript 移植版本会打印相同的输出。
+
+```bash
+python3 code/tensors.py
+npx tsx code/tensors.ts
+```
 
 ### 第 1 步：张量存储与步幅（Step 1: Tensor storage and strides）
 
@@ -232,7 +237,7 @@ batch_B = np.random.randn(4, 5, 2)
 batch_mm = np.einsum("bij,bjk->bik", batch_A, batch_B)
 ```
 
-缩并（Contraction）的计算成本是所有索引大小的乘积，包括保留和求和的索引。对于 B=32、I=128、J=64、K=128 的 `bij,bjk->bik`，需要 `32 * 128 * 64 * 128 = 33,554,432` 次乘加运算。
+缩并（Contraction）的计算成本是所有索引大小的乘积，包括保留和求和的索引。对于 $B=32$、$I=128$、$J=64$、$K=128$ 的 `bij,bjk->bik`，需要 $32 \cdot 128 \cdot 64 \cdot 128 = 33{,}554{,}432$ 次乘加运算。
 
 ### 第 7 步：通过 einsum 实现注意力机制（Step 7: Attention mechanism via einsum）
 
@@ -319,6 +324,16 @@ PyTorch 增加了自动求导（Autograd）、图形处理器（Graphics Process
 3. **困难：从零构建 einsum。** 实现基础的 `einsum(subscripts, *tensors)` 函数，至少支持点积（`i,i->`）、矩阵乘法（`ij,jk->ik`）、外积（`i,j->ij`）和转置（`ij->ji`）。解析下标字符串，识别缩并索引，遍历所有索引组合。将结果与 `np.einsum` 对比。
 
 4. **困难：注意力形状追踪器。** 编写一个函数，以 `batch_size`、`seq_len`、`embed_dim` 和 `num_heads` 为输入，打印多头注意力每一步的确切形状：输入、Q/K/V 投影、拆分头、注意力分数、softmax 权重、加权求和、合并头、输出投影。对照 `demo_attention_einsum()` 的输出验证。
+
+### 提示（Hints）
+
+**练习 1。** 使用 `list(range(24))` 构建张量，这样每个元素都能显示其自身的位置。每次调用 `reshape` 后，打印 `flatten().to_list()` 并检查它是否仍然按顺序排列为 0 到 23。
+
+**练习 2。** 只有当两个维度大小相等或其中之一为 1 时，该维度才能广播，因此先检查该规则，失败时抛出错误。对于形状 `(3, 1)` 和 `(1, 4)`，检查结果的 `[i][j]` 项是否等于 `a[i][0] + b[0][j]`，并将完整结果与 NumPy 对比。
+
+**练习 3。** 按 `->` 拆分下标。出现在输入中但未出现在输出中的字母是求和索引，因此遍历每个字母的所有取值并将结果累加到输出位置。使用 `np.allclose(mine, np.einsum(...))` 在小型随机数组上测试这四种情况。
+
+**练习 4。** 从注意力头大小 `embed_dim // num_heads` 开始，并断言 `embed_dim % num_heads == 0`。注意力分数的形状为 `(batch_size, num_heads, seq_len, seq_len)`，请对照该形状以及 `demo_attention_einsum()` 打印的形状来检查你的输出。
 
 ## 关键术语（Key Terms）
 

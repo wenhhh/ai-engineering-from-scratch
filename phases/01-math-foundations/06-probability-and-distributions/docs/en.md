@@ -24,7 +24,7 @@
 
 ### 事件、样本空间与概率（Events, Sample Spaces, and Probability）
 
-样本空间（Sample Space）S 是所有可能结果的集合。事件（Event）是样本空间的子集。概率把事件映射为 0 到 1 之间的数值。
+样本空间（Sample Space）$S$ 是所有可能结果的集合。事件（Event）是样本空间的子集。概率把事件映射为 0 到 1 之间的数值。
 
 ```
 抛硬币：
@@ -37,15 +37,15 @@
 ```
 
 三条公理定义了整个概率体系：
-1. 对任意事件 A，P(A) >= 0
-2. P(S) = 1（总有某个结果发生）
-3. 当 A 和 B 不能同时发生时，P(A or B) = P(A) + P(B)
+1. 对任意事件 $A$，$P(A) \ge 0$
+2. $P(S) = 1$（总有某个结果发生）
+3. 当 $A$ 和 $B$ 不能同时发生时，$P(A \text{ or } B) = P(A) + P(B)$
 
 其余所有内容（贝叶斯定理、期望、分布）都由这三条规则推导而来。
 
 ### 条件概率与独立性（Conditional Probability and Independence）
 
-P(A|B) 是在 B 已经发生的条件下 A 发生的概率。
+$P(A \mid B)$ 是在 $B$ 已经发生的条件下 $A$ 发生的概率。
 
 ```
 P(A|B) = P(A and B) / P(B)
@@ -58,9 +58,11 @@ P(A|B) = P(A and B) / P(B)
 
 如果知道一个事件是否发生，并不能提供关于另一个事件的信息，那么这两个事件相互独立：
 
-```
-独立：   P(A|B) = P(A)
-等价于： P(A and B) = P(A) * P(B)
+```math
+\begin{aligned}
+\text{Independent:} \quad & P(A \mid B) = P(A) \\
+\text{Equivalent to:} \quad & P(A \text{ and } B) = P(A) \cdot P(B)
+\end{aligned}
 ```
 
 多次抛硬币相互独立。不放回地抽牌则不是。
@@ -98,27 +100,33 @@ integral from -inf to +inf of f(x) dx = 1
 
 **伯努利分布（Bernoulli）：** 一次试验，两种结果。用于二分类建模。
 
-```
-P(X = 1) = p
-P(X = 0) = 1 - p
-均值 = p,  方差 = p(1-p)
+```math
+\begin{aligned}
+P(X = 1) &= p \\
+P(X = 0) &= 1 - p \\
+\text{Mean} = p, &\quad \text{Variance} = p(1-p)
+\end{aligned}
 ```
 
-**类别分布（Categorical）：** 一次试验，k 种结果。用于多分类建模（softmax 输出）。
+**类别分布（Categorical）：** 一次试验，$k$ 种结果。用于多分类建模（softmax 输出）。
 
-```
-P(X = i) = p_i,  其中 p_i 的总和为 1
-示例：P(cat) = 0.7,  P(dog) = 0.2,  P(bird) = 0.1
+```math
+\begin{aligned}
+& P(X = i) = p_i, \quad \text{where } \textstyle\sum_i p_i = 1 \\
+& \text{Example: } P(\text{cat}) = 0.7, \quad P(\text{dog}) = 0.2, \quad P(\text{bird}) = 0.1
+\end{aligned}
 ```
 
 **均匀分布（Uniform）：** 所有结果等可能。用于随机初始化。
 
-```
-离散型：P(X = k) = 1/n for k in {1, ..., n}
-连续型：f(x) = 1/(b-a) for x in [a, b]
+```math
+\begin{aligned}
+\text{Discrete:} \quad & P(X = k) = 1/n \text{ for } k \in \lbrace 1, \ldots, n \rbrace \\
+\text{Continuous:} \quad & f(x) = 1/(b-a) \text{ for } x \in [a, b]
+\end{aligned}
 ```
 
-**正态分布（Normal，又称 Gaussian，高斯分布）：** 钟形曲线，由均值（mu）和方差（sigma^2）参数化。
+**正态分布（Normal，又称 Gaussian，高斯分布）：** 钟形曲线，由均值（$\mu$）和方差（$\sigma^2$）参数化。
 
 ```
 f(x) = (1 / sqrt(2*pi*sigma^2)) * exp(-(x - mu)^2 / (2*sigma^2))
@@ -131,59 +139,65 @@ f(x) = (1 / sqrt(2*pi*sigma^2)) * exp(-(x - mu)^2 / (2*sigma^2))
 
 **泊松分布（Poisson）：** 固定区间内罕见事件的发生次数。用于事件发生率建模。
 
-```
-P(X = k) = (lambda^k * e^(-lambda)) / k!
-均值 = lambda,  方差 = lambda
+```math
+\begin{aligned}
+P(X = k) &= \frac{\lambda^k e^{-\lambda}}{k!} \\
+\text{Mean} = \lambda, &\quad \text{Variance} = \lambda
+\end{aligned}
 ```
 
 ### 期望值与方差（Expected Value and Variance）
 
 期望值（Expected Value）是各结果的加权平均。
 
-```
-离散型：   E[X] = sum of x_i * P(X = x_i)
-连续型： E[X] = integral of x * f(x) dx
+```math
+\begin{aligned}
+\text{Discrete:} \quad & \mathbb{E}[X] = \sum_i x_i \, P(X = x_i) \\
+\text{Continuous:} \quad & \mathbb{E}[X] = \int x \, f(x) \, dx
+\end{aligned}
 ```
 
 方差（Variance）衡量数据围绕均值的离散程度。
 
-```
-Var(X) = E[(X - E[X])^2] = E[X^2] - (E[X])^2
-标准差 = sqrt(Var(X))
+```math
+\begin{aligned}
+\mathrm{Var}(X) &= \mathbb{E}[(X - \mathbb{E}[X])^2] = \mathbb{E}[X^2] - (\mathbb{E}[X])^2 \\
+\text{Standard deviation} &= \sqrt{\mathrm{Var}(X)}
+\end{aligned}
 ```
 
 在机器学习中，期望值表现为损失函数（在数据分布上的平均损失）。方差反映模型的稳定性。梯度方差大意味着训练噪声大。
 
 ### 联合分布与边缘分布（Joint and Marginal Distributions）
 
-联合分布（Joint Distribution）P(X, Y) 同时描述两个随机变量。
+联合分布（Joint Distribution）$P(X, Y)$ 同时描述两个随机变量。
 
-联合 PMF 示例（X = 天气，Y = 是否带伞）：
+联合 PMF 示例（$X$ = 天气，$Y$ = 是否带伞）：
 
-| | Y=0（不带伞） | Y=1（带伞） | 边缘分布 P(X) |
+| | $Y=0$（不带伞） | $Y=1$（带伞） | 边缘分布 $P(X)$ |
 |---|---|---|---|
-| X=0（晴天） | 0.40 | 0.10 | P(X=0) = 0.50 |
-| X=1（雨天） | 0.05 | 0.45 | P(X=1) = 0.50 |
-| **边缘分布 P(Y)** | P(Y=0) = 0.45 | P(Y=1) = 0.55 | 1.00 |
+| $X=0$（晴天） | 0.40 | 0.10 | $P(X=0) = 0.50$ |
+| $X=1$（雨天） | 0.05 | 0.45 | $P(X=1) = 0.50$ |
+| **边缘分布 $P(Y)$** | $P(Y=0) = 0.45$ | $P(Y=1) = 0.55$ | 1.00 |
 
 边缘分布（Marginal Distribution）通过对另一个变量求和将其消去：
 
-```
-P(X = x) = sum over all y of P(X = x, Y = y)
+```math
+P(X = x) = \sum_{y} P(X = x, Y = y)
 ```
 
 上表每行和每列的总和就是边缘分布。
 
 ### 正态分布为何无处不在（Why the Normal Distribution Shows Up Everywhere）
 
-中心极限定理：许多独立随机变量的和（或平均值）会趋近正态分布，而不取决于原始分布。
+中心极限定理：许多来自同一分布的独立随机变量的平均值，在中心化并按 $\sqrt{n}$ 缩放后，只要原分布的方差有限，无论其形状如何，都会趋近于正态分布。对于中心化并缩放后的总和，这一结论同样成立。
 
 ```
 掷 1 个骰子：均匀分布（平坦）
 2 个骰子的平均值：三角形分布（有峰）
 30 个骰子的平均值：近乎完美的钟形曲线
 
-这适用于任意初始分布。
+只要方差有限，这对任意初始分布都成立。
 ```
 
 这解释了为什么：
@@ -196,23 +210,27 @@ P(X = x) = sum over all y of P(X = x, Y = y)
 
 原始概率会带来数值问题。许多小概率相乘会迅速下溢为零。
 
-```
-P(sentence) = P(word1) * P(word2) * ... * P(word_n)
-            = 0.01 * 0.003 * 0.02 * ...
-            -> 0.0（约 30 项后下溢）
+```math
+\begin{aligned}
+P(\text{sentence}) &= P(\text{word}_1) \cdot P(\text{word}_2) \cdot \ldots \cdot P(\text{word}_n) \\
+&= 0.01 \cdot 0.003 \cdot 0.02 \cdot \ldots \\
+&\to 0.0 \quad \text{(underflow after } \sim 30 \text{ terms)}
+\end{aligned}
 ```
 
 对数概率解决了这个问题：乘法变成加法。
 
-```
-log P(sentence) = log P(word1) + log P(word2) + ... + log P(word_n)
-                = -4.6 + -5.8 + -3.9 + ...
-                -> 有限数值（不会下溢）
+```math
+\begin{aligned}
+\log P(\text{sentence}) &= \log P(\text{word}_1) + \log P(\text{word}_2) + \ldots + \log P(\text{word}_n) \\
+&= -4.6 + -5.8 + -3.9 + \ldots \\
+&\to \text{finite number (no underflow)}
+\end{aligned}
 ```
 
 规则：
-- log(a * b) = log(a) + log(b)
-- 对数概率始终 <= 0（因为 0 < P <= 1）
+- $\log(a \cdot b) = \log(a) + \log(b)$
+- 对数概率始终 $\le 0$（因为 $0 < P \le 1$）
 - 数值越负，发生的可能性越小
 - 交叉熵损失就是正确类别概率的负对数
 
@@ -430,24 +448,34 @@ print(f"Log-softmax: {log_probs}")
 
 4. 编写函数，接收对数概率列表，返回最可能的序列、总对数概率以及等价的原始概率。使用含 50 个词且每个词概率均为 0.01 的句子测试。
 
+### 提示（Hints）
+
+**练习 1。** 从均匀分布中抽取 `u`，然后返回 $-\ln(1 - u) / \lambda$。检查样本均值是否接近 $1/\lambda$，以及直方图各分箱是否符合 $\lambda e^{-\lambda x}$。
+
+**练习 2。** 填好一个 6x6 的表格，使每个单元格都是概率且所有单元格之和为 1，然后调用 `joint_to_marginals`。使用 `check_independence`：仅当每个单元格都等于其两个边缘概率之积时，两个骰子才相互独立。
+
+**练习 3。** 对 logits 应用 `softmax`，然后取索引 3 处概率的 $-\ln$。结果必须接近 0.421，这正是 `nn.CrossEntropyLoss` 对相同 logits 和目标给出的值。
+
+**练习 4。** 将对数概率相加，不要把原始概率相乘。对于 50 个概率为 0.01 的词，总和必须为 $50 \ln(0.01) \approx -230.26$，原始概率为 $10^{-100}$。
+
 ## 关键术语（Key Terms）
 
 | 术语 | 通俗说法 | 实际含义 |
 |------|----------------|----------------------|
-| 样本空间（Sample Space） | “所有可能性” | 一次试验所有可能结果组成的集合 S |
+| 样本空间（Sample Space） | “所有可能性” | 一次试验所有可能结果组成的集合 $S$ |
 | 概率质量函数（PMF） | “概率函数” | 给出每个离散结果确切概率的函数，所有概率之和为 1 |
 | 概率密度函数（PDF） | “概率曲线” | 连续变量的密度函数，对区间积分才得到概率 |
-| 条件概率（Conditional Probability） | “已知某事的概率” | P(A\|B) = P(A and B) / P(B)。贝叶斯思维和贝叶斯定理的基础 |
-| 独立性（Independence） | “互不影响” | P(A and B) = P(A) * P(B)。知道一个事件并不能提供另一个事件的信息 |
+| 条件概率（Conditional Probability） | “已知某事的概率” | $P(A \mid B) = P(A \text{ and } B) / P(B)$。贝叶斯思维和贝叶斯定理的基础 |
+| 独立性（Independence） | “互不影响” | $P(A \text{ and } B) = P(A) \cdot P(B)$。知道一个事件并不能提供另一个事件的信息 |
 | 期望值（Expected Value） | “平均值” | 所有结果按概率加权的和。损失函数就是一种期望值 |
 | 方差（Variance） | “分散程度” | 与均值偏差的平方的期望。方差大意味着估计噪声大、不稳定 |
-| 正态分布（Normal Distribution） | “钟形曲线” | f(x) = (1/sqrt(2*pi*sigma^2)) * exp(-(x-mu)^2/(2*sigma^2))。由于 CLT 而随处可见 |
-| 中心极限定理（Central Limit Theorem） | “平均值趋于正态” | 许多独立样本的平均值趋近正态分布，而不取决于来源分布 |
-| 联合分布（Joint Distribution） | “把两个变量放在一起” | P(X, Y) 描述 X 和 Y 各结果组合的概率 |
-| 边缘分布（Marginal Distribution） | “对另一个变量求和消去” | P(X) = sum_y P(X, Y)。从联合分布恢复单个变量的分布 |
-| 对数概率（Log Probability） | “概率的对数” | log P(x)。将乘积转为求和，防止长序列中的数值下溢 |
-| Softmax | “把得分转为概率” | softmax(z_i) = exp(z_i) / sum(exp(z_j))。把实数 logits 映射为有效概率分布 |
-| 交叉熵（Cross-entropy） | “损失函数” | -sum(p_true * log(p_predicted))。衡量两个分布的差异，越小越好 |
+| 正态分布（Normal Distribution） | “钟形曲线” | $f(x) = (1/\sqrt{2\pi\sigma^2}) \cdot \exp(-(x-\mu)^2/(2\sigma^2))$。由于 CLT 而随处可见 |
+| 中心极限定理（Central Limit Theorem） | “平均值趋于正态” | 许多独立样本在中心化并缩放后的均值，对任意具有有限方差的源分布都趋近于正态分布 |
+| 联合分布（Joint Distribution） | “把两个变量放在一起” | $P(X, Y)$ 描述 $X$ 和 $Y$ 各结果组合的概率 |
+| 边缘分布（Marginal Distribution） | “对另一个变量求和消去” | $P(X) = \sum_y P(X, Y)$。从联合分布恢复单个变量的分布 |
+| 对数概率（Log Probability） | “概率的对数” | $\log P(x)$。将乘积转为求和，防止长序列中的数值下溢 |
+| Softmax | “把得分转为概率” | $\text{softmax}(z_i) = \exp(z_i) / \sum_j \exp(z_j)$。把实数 logits 映射为有效概率分布 |
+| 交叉熵（Cross-entropy） | “损失函数” | $-\sum p_{\text{true}} \cdot \log(p_{\text{predicted}})$。衡量两个分布的差异，越小越好 |
 | 逻辑值（Logits） | “模型的原始输出” | softmax 之前未归一化的得分，名称来自逻辑斯谛函数 |
 | 采样（Sampling） | “抽取随机值” | 按概率分布生成数值，是模型生成输出的方式 |
 

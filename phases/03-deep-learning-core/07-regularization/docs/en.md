@@ -3,7 +3,7 @@
 > 模型在训练数据上达到 99%，测试数据却只有 60%。它记住了数据，而不是学会了规律。正则化是对复杂度征收的税，迫使模型泛化。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 第 03.06 课（优化器，Optimizers）
 **Time:** ~75 分钟
 
@@ -41,21 +41,23 @@ graph LR
 
 ### 随机失活（Dropout）
 
-最简单的正则化技术，却有优雅的解释。训练期间，以概率 p 随机将每个神经元的输出设为零。
+最简单的正则化技术，却有优雅的解释。训练期间，以概率 $p$ 随机将每个神经元的输出设为零。
 
+```math
+\text{output} = \text{activation}(z) \cdot \text{mask} \quad \text{where }\text{mask}[i] \sim \text{Bernoulli}(1 - p)
 ```
-output = activation(z) * mask    其中 mask[i] ~ Bernoulli(1 - p)
-```
 
-p = 0.5 时，每次前向传播都有一半神经元被置零。网络无法预知哪些神经元可用，因此必须学习冗余表示。这防止了共适应（Co-Adaptation），即神经元学会依赖特定其他神经元的存在。
+$p = 0.5$ 时，每次前向传播都有一半神经元被置零。网络无法预知哪些神经元可用，因此必须学习冗余表示。这防止了共适应（Co-Adaptation），即神经元学会依赖特定其他神经元的存在。
 
-集成（Ensemble）解释：含 N 个神经元并使用随机失活的网络有 2^N 个可能的子网络，对应神经元开启或关闭的每种组合。带随机失活的训练近似于同时训练全部 2^N 个子网络，每个使用不同小批量。测试时使用全部神经元（不随机失活），将输出乘以 (1 - p)，匹配训练期间的期望值。这等价于平均 2^N 个子网络的预测，用一个模型得到巨大集成。
+集成（Ensemble）解释：含 $N$ 个神经元并使用随机失活的网络有 $2^N$ 个可能的子网络，对应神经元开启或关闭的每种组合。带随机失活的训练近似于同时训练全部 $2^N$ 个子网络，每个使用不同小批量。测试时使用全部神经元（不随机失活），将输出乘以 $(1 - p)$，匹配训练期间的期望值。这等价于平均 $2^N$ 个子网络的预测，用一个模型得到巨大集成。
 
 实践中，在训练时而非测试时进行缩放，称为反向随机失活（Inverted Dropout）：
 
-```
-训练期间：output = activation(z) * mask / (1 - p)
-测试期间：output = activation(z)   （无需修改）
+```math
+\begin{aligned}
+\text{During training:} \quad & \text{output} = \text{activation}(z) \cdot \text{mask} / (1 - p) \\
+\text{During testing:} \quad & \text{output} = \text{activation}(z) \quad \text{(no change needed)}
+\end{aligned}
 ```
 
 这样更简洁，因为测试代码完全不必知道随机失活的存在。
@@ -66,15 +68,15 @@ p = 0.5 时，每次前向传播都有一半神经元被置零。网络无法预
 
 向损失中加入所有权重幅度的平方：
 
-```
-total_loss = task_loss + (lambda / 2) * sum(w_i^2)
+```math
+\text{total\_loss} = \text{task\_loss} + \frac{\lambda}{2} \sum_i w_i^2
 ```
 
-正则化项的梯度为 lambda * w。因此每一步都将每个权重向零收缩，收缩量与自身幅度成比例。大权重受更大惩罚，模型被推向没有单个权重占主导的解。
+正则化项的梯度为 $\lambda w$。因此每一步都将每个权重向零收缩，收缩量与自身幅度成比例。大权重受更大惩罚，模型被推向没有单个权重占主导的解。
 
 这有助于泛化，是因为过拟合模型往往用大权重放大训练数据中的噪声。权重衰减让权重保持较小，限制模型的有效容量，迫使它依赖稳健、可泛化的特征，而不是记住的特殊细节。
 
-超参数 lambda 控制强度，典型值为：
+超参数 $\lambda$ 控制强度，典型值为：
 
 - Transformer 使用 AdamW 时为 0.01
 - CNN 使用 SGD 时为 1e-4
@@ -88,16 +90,18 @@ total_loss = task_loss + (lambda / 2) * sum(w_i^2)
 
 对于某层的一个小批量激活值：
 
-```
-mu = (1/B) * sum(x_i)           （批次均值）
-sigma^2 = (1/B) * sum((x_i - mu)^2)   （批次方差）
-x_hat = (x_i - mu) / sqrt(sigma^2 + eps)   （归一化）
-y = gamma * x_hat + beta        （缩放与平移）
+```math
+\begin{aligned}
+\mu &= \frac{1}{B} \sum_i x_i && \text{(batch mean)} \\
+\sigma^2 &= \frac{1}{B} \sum_i (x_i - \mu)^2 && \text{(batch variance)} \\
+\hat{x} &= \frac{x_i - \mu}{\sqrt{\sigma^2 + \epsilon}} && \text{(normalize)} \\
+y &= \gamma \hat{x} + \beta && \text{(scale and shift)}
+\end{aligned}
 ```
 
 Gamma 和 beta 是可学习参数，允许网络在最优方案需要时撤销归一化。没有它们，就等于强制每层输出均值为零、方差为一，而这未必符合网络需求。
 
-**训练与推理的区别：**训练时，mu 和 sigma 来自当前小批量；推理时，使用训练中累积的移动平均（momentum = 0.1 的指数移动平均，即 90% 旧值加 10% 新值）。
+**训练与推理的区别：**训练时，$\mu$ 和 $\sigma$ 来自当前小批量；推理时，使用训练中累积的移动平均（momentum = 0.1 的指数移动平均，即 90% 旧值加 10% 新值）。
 
 BatchNorm 为什么有效仍有争论。原论文声称它减少“内部协变量偏移（Internal Covariate Shift）”，即早期层更新时后续层输入分布的变化。Santurkar 等人（2018）表明这一解释是错的。实际原因是 BatchNorm 使损失曲面更平滑：梯度更有预测性，Lipschitz 常数更小，优化器可以安全地迈更大的步。这就是 BatchNorm 允许更高学习率并加快收敛的原因。
 
@@ -107,14 +111,16 @@ BatchNorm 有一个根本局限：依赖批次统计。批量大小为 1 时，�
 
 沿特征维度而非批量维度归一化。对单个样本：
 
-```
-mu = (1/D) * sum(x_j)           （特征均值）
-sigma^2 = (1/D) * sum((x_j - mu)^2)   （特征方差）
-x_hat = (x_j - mu) / sqrt(sigma^2 + eps)
-y = gamma * x_hat + beta
+```math
+\begin{aligned}
+\mu &= \frac{1}{D} \sum_j x_j && \text{(feature mean)} \\
+\sigma^2 &= \frac{1}{D} \sum_j (x_j - \mu)^2 && \text{(feature variance)} \\
+\hat{x} &= \frac{x_j - \mu}{\sqrt{\sigma^2 + \epsilon}} \\
+y &= \gamma \hat{x} + \beta
+\end{aligned}
 ```
 
-D 是特征维度。每个样本独立归一化，不依赖批量大小。这就是 Transformer 用 LayerNorm 而非 BatchNorm 的原因。序列长度变化、批量往往很小（生成时甚至为 1），而训练与推理的计算保持一致。
+$D$ 是特征维度。每个样本独立归一化，不依赖批量大小。这就是 Transformer 用 LayerNorm 而非 BatchNorm 的原因。序列长度变化、批量往往很小（生成时甚至为 1），而训练与推理的计算保持一致。
 
 Transformer 中的 LayerNorm 可以放在每个自注意力（Self-Attention）块和前馈（Feed-Forward）块之后（Post-LN），也可以放在之前（Pre-LN，训练更稳定）。
 
@@ -122,9 +128,11 @@ Transformer 中的 LayerNorm 可以放在每个自注意力（Self-Attention）�
 
 不减去均值的 LayerNorm，由 Zhang 与 Sennrich（2019）提出。
 
-```
-rms = sqrt((1/D) * sum(x_j^2))
-y = gamma * x / rms
+```math
+\begin{aligned}
+\text{rms} &= \sqrt{\frac{1}{D} \sum_j x_j^2} \\
+y &= \gamma \cdot \frac{x}{\text{rms}}
+\end{aligned}
 ```
 
 仅此而已。不计算均值，也没有 beta 参数。观察表明，LayerNorm 的重新居中（减均值）对模型性能贡献很小，却消耗计算。移除它，可以保持准确率，同时减少约 10% 开销。
@@ -515,8 +523,8 @@ class TransformerBlock(nn.Module):
 |------|----------------|----------------------|
 | 过拟合（Overfitting） | “模型记住了数据” | 训练表现明显高于测试表现，表明学到了噪声而非信号 |
 | 正则化（Regularization） | “防止过拟合” | 通过限制模型复杂度改善泛化的技术，包括随机失活、权重衰减、归一化和增强 |
-| 随机失活（Dropout） | “随机删除神经元” | 训练时以概率 p 随机将神经元置零，迫使网络学习冗余表示，等价于训练集成模型 |
-| 权重衰减（Weight Decay） | “L2 惩罚” | 每步减去 lambda * w，使所有权重向零收缩，通过权重幅度惩罚复杂度 |
+| 随机失活（Dropout） | “随机删除神经元” | 训练时以概率 $p$ 随机将神经元置零，迫使网络学习冗余表示，等价于训练集成模型 |
+| 权重衰减（Weight Decay） | “L2 惩罚” | 每步减去 $\lambda w$，使所有权重向零收缩，通过权重幅度惩罚复杂度 |
 | 批归一化（Batch Normalization） | “按批次归一化” | 沿批量维度归一化层输出，训练用批次统计，推理用移动平均 |
 | 层归一化（Layer Normalization） | “按样本归一化” | 在每个样本内沿特征归一化，不依赖批量，用于批量大小可变的 Transformer |
 | 均方根归一化（RMSNorm） | “不算均值的 LayerNorm” | 移除 LayerNorm 的减均值步骤，准确率相同且速度提升 10% |

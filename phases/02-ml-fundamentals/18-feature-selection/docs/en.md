@@ -9,7 +9,7 @@
 
 ## 学习目标（Learning Objectives）
 
-- 从零实现过滤法（Filter Methods），包括方差阈值、互信息、卡方检验，以及包装法（Wrapper Methods），包括 RFE 和前向选择
+- 从零实现过滤法（Filter Methods，方差阈值、互信息）、包装法（Wrapper Method，RFE）和嵌入法（Embedded Methods，L1、树重要性），并在练习中补充前向选择
 - 解释互信息为何能捕捉相关性遗漏的非线性特征–目标关系
 - 比较 L1 正则化（嵌入式选择）与 RFE（包装式选择），评估计算成本的权衡
 - 构建组合多种方法的特征选择流水线，展示在留出数据上的泛化改善
@@ -62,8 +62,8 @@ flowchart TD
 
 考虑一个特征，在 1000 个样本中的 999 个上都为 0.0，其方差接近零。没有模型能用它区分类别，应将其移除。
 
-```
-variance(x) = mean((x - mean(x))^2)
+```math
+\text{variance}(x) = \text{mean}\bigl((x - \text{mean}(x))^2\bigr)
 ```
 
 设置阈值，例如 0.01，删除方差低于该值的所有特征。这会移除常量或近常量特征，完全不需要查看目标变量。
@@ -74,17 +74,17 @@ variance(x) = mean((x - mean(x))^2)
 
 ### 互信息（Mutual Information）
 
-互信息衡量知道特征 X 的值后，目标 Y 的不确定性降低了多少。
+互信息衡量知道特征 $X$ 的值后，目标 $Y$ 的不确定性降低了多少。
 
-```
-I(X; Y) = sum_x sum_y p(x, y) * log(p(x, y) / (p(x) * p(y)))
+```math
+I(X; Y) = \sum_x \sum_y p(x, y) \cdot \log \frac{p(x, y)}{p(x) \cdot p(y)}
 ```
 
-如果 X 与 Y 独立，p(x, y) = p(x) * p(y)，对数项为零，I(X; Y) = 0。X 提供的 Y 信息越多，互信息越高。
+如果 $X$ 与 $Y$ 独立，$p(x, y) = p(x) \cdot p(y)$，对数项为零，$I(X; Y) = 0$。$X$ 提供的 $Y$ 信息越多，互信息越高。
 
 相较相关性，关键优势是能捕捉非线性关系。特征与目标的相关性可能为零，但若关系为二次或周期性，互信息仍然很高。
 
-连续特征先分箱离散化，即基于直方图估计。箱数影响估计：太少丢信息，太多增噪声。常见选择为 sqrt(n) 个箱，或斯特吉斯规则（Sturges' Rule）：1 + log2(n)。
+连续特征先分箱离散化，即基于直方图估计。箱数影响估计：太少丢信息，太多增噪声。常见选择为 $\sqrt{n}$ 个箱，或斯特吉斯规则（Sturges' Rule，$1 + \log_2 n$）。
 
 ```mermaid
 flowchart LR
@@ -116,14 +116,14 @@ flowchart TD
 
 模型同时看到所有剩余特征，因此 RFE 能考虑特征交互。删除一个特征会改变其他特征的重要性，这使它比过滤法更彻底。
 
-代价是训练模型 N - target 次。若有 500 个特征，目标保留 10 个，就要训练 490 次。对于昂贵模型，这很慢。可通过每步移除多个特征加速，例如每轮移除末尾 10%。
+代价是训练模型 $N - \text{target}$ 次。若有 500 个特征，目标保留 10 个，就要训练 490 次。对于昂贵模型，这很慢。可通过每步移除多个特征加速，例如每轮移除末尾 10%。
 
 ### L1 / Lasso 正则化（L1 / Lasso Regularization）
 
 L1 正则化将权重绝对值之和加入损失函数：
 
-```
-loss = prediction_error + alpha * sum(|w_i|)
+```math
+\text{loss} = \text{prediction\_error} + \alpha \cdot \sum \lvert w_i \rvert
 ```
 
 alpha 控制特征剪除强度。alpha 越高，越多权重会精确变为零。
@@ -140,12 +140,10 @@ alpha 控制特征剪除强度。alpha 越高，越多权重会精确变为零�
 
 决策树及其集成，如随机森林、梯度提升，天然能对特征排序。每次分裂降低不纯度（Impurity），分类使用基尼不纯度或熵，回归使用方差。带来更大不纯度下降的特征更重要。
 
-对包含 T 棵树的随机森林：
+对包含 $T$ 棵树的随机森林：
 
-```
-importance(feature_j) = (1/T) * sum over all trees of
-    sum over all nodes splitting on feature_j of
-        (n_samples * impurity_decrease)
+```math
+\text{importance}(\text{feature}_j) = \frac{1}{T} \sum_{\text{all trees}} \; \sum_{\text{all nodes splitting on } \text{feature}_j} (\text{n\_samples} \cdot \text{impurity\_decrease})
 ```
 
 这为每个特征提供归一化重要性得分，自动处理非线性关系与特征交互。
@@ -524,7 +522,7 @@ sklearn 版本增加了鲁棒性，例如 mutual_info_classif 使用 k 近邻密
 | 过滤法（Filter Method） | “独立评价特征” | 不训练模型，使用统计量分别评估和排序每个特征的选择方法 |
 | 包装法（Wrapper Method） | “让模型挑特征” | 训练模型评估特征子集，以性能为选择标准的方法 |
 | 嵌入法（Embedded Method） | “模型训练时选择特征” | 在拟合过程中进行特征选择，例如 L1 正则化将权重压到零 |
-| 互信息（Mutual Information） | “一个变量告诉你多少另一个变量的信息” | 衡量已知 X 后 Y 的不确定性降低多少，同时捕捉线性和非线性依赖 |
+| 互信息（Mutual Information） | “一个变量告诉你多少另一个变量的信息” | 衡量已知 $X$ 后 $Y$ 的不确定性降低多少，同时捕捉线性和非线性依赖 |
 | 递归特征消除（Recursive Feature Elimination） | “训练、排序、剪除、重复” | 训练模型、移除最不重要特征、重复直到目标数量的迭代包装法 |
 | L1 / Lasso 正则化（L1 / Lasso Regularization） | “杀掉特征的惩罚” | 将权重绝对值之和加入损失，把不重要特征的权重精确压到零 |
 | 方差阈值（Variance Threshold） | “移除常量特征” | 删除跨样本方差低于指定阈值的特征，过滤无信息特征 |

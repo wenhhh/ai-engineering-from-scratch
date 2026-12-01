@@ -3,7 +3,7 @@
 > 凸问题只有一个谷底，神经网络却有数百万个。理解两者的区别很重要。
 
 **Type:** Build
-**Language:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 第 1 阶段，第 04 课（机器学习微积分，Calculus for ML）、第 08 课（优化，Optimization）
 **Time:** ~90 分钟
 
@@ -18,7 +18,7 @@
 
 第 08 课介绍了梯度下降（Gradient Descent）、动量（Momentum）和 Adam。这些优化器可以沿任意曲面向下移动，却没有保证。在非凸地形上，梯度下降可能落入很差的局部最小值，困在鞍点，或永远振荡。你仍然使用它，是因为神经网络非凸，而且没有替代办法。
 
-但机器学习（Machine Learning，ML）中的许多问题是凸的，例如线性回归、逻辑回归、支持向量机（Support Vector Machine，SVM）、最小绝对收缩与选择算子（Least Absolute Shrinkage and Selection Operator，LASSO）和岭回归。对这些问题，存在更强的工具：具有数学保证的优化方法。凸问题恰好只有一个谷底，任何向下移动的算法都会到达全局最小值。无需重启，无需学习率调度，也无需碰运气。
+但机器学习（Machine Learning，ML）中的许多问题是凸的，例如线性回归、逻辑回归、支持向量机（Support Vector Machine，SVM）、最小绝对收缩与选择算子（Least Absolute Shrinkage and Selection Operator，LASSO）和岭回归。对这些问题，存在更强的工具：具有数学保证的优化方法。凸问题没有虚假的谷底：每个局部最小值都是全局最小值。对于存在最小值的光滑凸函数，采用合适步长的梯度下降都会收敛到它。无需重启，无需学习率调度，也无需碰运气。
 
 理解凸性有三方面作用。第一，它告诉你问题何时容易（凸）、何时困难（非凸）。第二，它为凸问题提供牛顿法等更快的工具。第三，它解释了贯穿机器学习的概念：把正则化视为约束、SVM 中的对偶性，以及深度学习在不具备凸性带来的各种良好性质时为何仍然有效。
 
@@ -26,7 +26,7 @@
 
 ### 凸集（Convex sets）
 
-若集合 S 中任意两点之间的线段也完全位于 S 内，则 S 为凸集。
+若集合 $S$ 中任意两点之间的线段也完全位于 $S$ 内，则 $S$ 为凸集。
 
 | 凸集 | 非凸集 |
 |---|---|
@@ -34,12 +34,12 @@
 | **三角形**：所有内部点也满足同样性质 | **甜甜圈形/圆环**：孔洞使一些线段离开集合 |
 | 任意两点间的线段都在集合内 | 某些点对之间的线段会离开集合 |
 
-形式化检验：对于 S 中任意点 x、y 和任意 t in [0, 1]，点 tx + (1-t)y 也属于 S。
+形式化检验：对于 $S$ 中任意点 $x, y$ 和任意 $t \in [0, 1]$，点 $tx + (1-t)y$ 也属于 $S$。
 
 凸集示例：
-- 直线、平面、整个 R^n
+- 直线、平面、整个 $\mathbb{R}^n$
 - 球（圆盘、球体、超球体）
-- 半空间（Halfspace）：{x : a^T x <= b}
+- 半空间（Halfspace）：$\lbrace x : a^T x \le b \rbrace$
 - 任意多个凸集的交集
 
 非凸集示例：
@@ -49,10 +49,10 @@
 
 ### 凸函数（Convex functions）
 
-若函数 f 的定义域是凸集，且对于定义域内任意两点 x、y 和任意 t in [0, 1]，满足：
+若函数 $f$ 的定义域是凸集，且对于定义域内任意两点 $x, y$ 和任意 $t \in [0, 1]$，满足：
 
-```
-f(tx + (1-t)y) <= t*f(x) + (1-t)*f(y)
+```math
+f(tx + (1-t)y) \le t f(x) + (1-t) f(y)
 ```
 
 几何意义：函数图像上任意两点间的线段都位于图像上方，或与图像重合。
@@ -64,26 +64,26 @@ f(tx + (1-t)y) <= t*f(x) + (1-t)*f(y)
 | **局部最小值** | 每个局部最小值都是全局最小值 | 可能存在高度不同的多个局部最小值 |
 
 常见凸函数：
-- f(x) = x^2（抛物线）
-- f(x) = |x|（绝对值）
-- f(x) = e^x（指数函数）
-- f(x) = max(0, x)（修正线性单元，Rectified Linear Unit，ReLU，虽然是分段线性的）
-- f(x) = -log(x)，x > 0（负对数）
-- 任意线性函数 f(x) = a^T x + b（既凸又凹）
+- $f(x) = x^2$（抛物线）
+- $f(x) = \lvert x \rvert$（绝对值）
+- $f(x) = e^x$（指数函数）
+- $f(x) = \max(0, x)$（修正线性单元，Rectified Linear Unit，ReLU，虽然是分段线性的）
+- $f(x) = -\log(x)$，$x > 0$（负对数）
+- 任意线性函数 $f(x) = a^T x + b$（既凸又凹）
 
 ### 凸性检验（Testing for convexity）
 
 下面给出三种实用检验，从最简单到最严格。
 
-**检验 1：二阶导数检验（一维）。** 若对所有 x 都有 f''(x) >= 0，则 f 为凸函数。
+**检验 1：二阶导数检验（一维）。** 若对所有 $x$ 都有 $f''(x) \ge 0$，则 $f$ 为凸函数。
 
-- f(x) = x^2：f''(x) = 2 >= 0，凸。
-- f(x) = x^3：f''(x) = 6x，在 x < 0 时为负，非凸。
-- f(x) = e^x：f''(x) = e^x > 0，凸。
+- $f(x) = x^2$：$f''(x) = 2 \ge 0$，凸。
+- $f(x) = x^3$：$f''(x) = 6x$，在 $x < 0$ 时为负，非凸。
+- $f(x) = e^x$：$f''(x) = e^x > 0$，凸。
 
-**检验 2：海森矩阵检验（多变量）。** 若对所有 x，海森矩阵（Hessian Matrix）H(x) 都是半正定的，则 f 为凸函数。海森矩阵是二阶偏导数构成的矩阵。
+**检验 2：海森矩阵检验（多变量）。** 若对所有 $x$，海森矩阵（Hessian Matrix）$H(x)$ 都是半正定的，则 $f$ 为凸函数。海森矩阵是二阶偏导数构成的矩阵。
 
-**检验 3：定义检验。** 直接检查不等式 f(tx + (1-t)y) <= t*f(x) + (1-t)*f(y)。适用于导数难以计算的函数。
+**检验 3：定义检验。** 直接检查不等式 $f(tx + (1-t)y) \le t f(x) + (1-t) f(y)$。适用于导数难以计算的函数。
 
 ### 凸性为何重要（Why convexity matters）
 
@@ -91,13 +91,13 @@ f(tx + (1-t)y) <= t*f(x) + (1-t)*f(y)
 
 **对于凸函数，每个局部最小值都是全局最小值。**
 
-这意味着梯度下降不会被困住。任何下行路径都通向同一个答案，算法保证收敛到最优解。
+这意味着梯度下降不会困在不良的局部最小值中。它能够到达的每个最小值都具有相同的损失值。对于存在最小值的光滑凸函数，采用合适步长的梯度下降保证收敛到最优值。
 
 ```mermaid
 graph LR
     subgraph "凸：一个答案"
         direction TB
-        C1["损失曲面只有一个谷底"] --> C2["梯度下降始终找到全局最小值"]
+        C1["损失曲面没有虚假谷底"] --> C2["采用合适步长的梯度下降收敛到全局最小值"]
     end
     subgraph "非凸：许多陷阱"
         direction TB
@@ -129,20 +129,22 @@ graph LR
 
 ### 海森矩阵（The Hessian matrix）
 
-函数 f: R^n -> R 的海森矩阵 H 是由二阶偏导数组成的 n x n 矩阵。
+函数 $f: \mathbb{R}^n \to \mathbb{R}$ 的海森矩阵 $H$ 是由二阶偏导数组成的 $n \times n$ 矩阵。
 
+```math
+H_{ij} = \frac{\partial^2 f}{\partial x_i \, \partial x_j}
 ```
-H[i][j] = d^2 f / (dx_i dx_j)
-```
 
-对于 f(x, y) = x^2 + 3xy + y^2：
+对于 $f(x, y) = x^2 + 3xy + y^2$：
 
-```
-df/dx = 2x + 3y       d^2f/dx^2 = 2      d^2f/dxdy = 3
-df/dy = 3x + 2y       d^2f/dydx = 3      d^2f/dy^2 = 2
-
-H = [ 2  3 ]
-    [ 3  2 ]
+```math
+\begin{gathered}
+\begin{aligned}
+\frac{\partial f}{\partial x} &= 2x + 3y & \frac{\partial^2 f}{\partial x^2} &= 2 & \frac{\partial^2 f}{\partial x \, \partial y} &= 3 \\
+\frac{\partial f}{\partial y} &= 3x + 2y & \frac{\partial^2 f}{\partial y \, \partial x} &= 3 & \frac{\partial^2 f}{\partial y^2} &= 2
+\end{aligned} \\[8pt]
+H = \begin{bmatrix} 2 & 3 \\ 3 & 2 \end{bmatrix}
+\end{gathered}
 ```
 
 海森矩阵揭示曲率信息：
@@ -151,18 +153,17 @@ H = [ 2  3 ]
 - 符号混合：鞍点（Saddle Point），某些方向向上弯曲，其他方向向下弯曲
 - 特征值为零：对应方向平坦，即退化
 
-要满足凸性，海森矩阵必须处处半正定（所有特征值 >= 0），而不仅在某一点成立。
+要满足凸性，海森矩阵必须处处半正定（所有特征值 $\ge 0$），而不仅在某一点成立。
 
 ### 牛顿法（Newton's method）
 
 梯度下降使用一阶信息，即梯度；牛顿法（Newton's Method）使用二阶信息，即海森矩阵。它在当前点拟合二次近似，直接跳到该二次函数的最小值点。
 
-```
-更新规则：
-  x_new = x - H^(-1) * gradient
-
-对比梯度下降：
-  x_new = x - lr * gradient
+```math
+\begin{aligned}
+\text{Update rule:} \quad & x_{\text{new}} = x - H^{-1} \cdot \text{gradient} \\
+\text{Compare to gradient descent:} \quad & x_{\text{new}} = x - \text{lr} \cdot \text{gradient}
+\end{aligned}
 ```
 
 牛顿法用海森矩阵的逆替代标量学习率，根据局部曲率自动调整步长和方向。
@@ -190,14 +191,14 @@ graph TD
 - 尺度不变，无论如何参数化问题都适用
 
 缺点：
-- 计算海森矩阵需要 O(n^2) 内存，求逆成本为 O(n^3)
-- 对拥有 100 万权重的神经网络，这意味着 10^12 个元素与 10^18 次运算
+- 计算海森矩阵需要 $O(n^2)$ 内存，求逆成本为 $O(n^3)$
+- 对拥有 100 万权重的神经网络，这意味着 $10^{12}$ 个元素与 $10^{18}$ 次运算
 - 对深度学习不实用
 
 ### 约束优化（Constrained optimization）
 
-无约束优化：在所有 x 上最小化 f(x)。
-约束优化：在满足约束的前提下最小化 f(x)。
+无约束优化：在所有 $x$ 上最小化 $f(x)$。
+约束优化：在满足约束的前提下最小化 $f(x)$。
 
 实际问题都有约束。你想最小化成本，但预算有限；你想最小化误差，但模型复杂度有上限。
 
@@ -216,22 +217,24 @@ graph LR
 
 拉格朗日乘子法（Lagrange Multipliers）将有约束问题转化为无约束问题。
 
-问题：在 g(x) = 0 的约束下最小化 f(x)。
+问题：在 $g(x) = 0$ 的约束下最小化 $f(x)$。
 
-解法：引入新变量，即拉格朗日乘子 lambda，求解无约束问题：
+解法：引入新变量，即拉格朗日乘子 $\lambda$，求解无约束问题：
 
-```
-L(x, lambda) = f(x) + lambda * g(x)
-```
-
-在解处，L 的梯度为零：
-
-```
-dL/dx = df/dx + lambda * dg/dx = 0
-dL/dlambda = g(x) = 0
+```math
+L(x, \lambda) = f(x) + \lambda g(x)
 ```
 
-几何直觉：在约束最小值处，f 的梯度必须与约束 g 的梯度平行。如果不平行，就可以沿约束曲面移动，进一步减小 f。
+在解处，$L$ 的梯度为零：
+
+```math
+\begin{aligned}
+\frac{\partial L}{\partial x} &= \frac{\partial f}{\partial x} + \lambda \frac{\partial g}{\partial x} = 0 \\
+\frac{\partial L}{\partial \lambda} &= g(x) = 0
+\end{aligned}
+```
+
+几何直觉：在约束最小值处，$f$ 的梯度必须与约束 $g$ 的梯度平行。如果不平行，就可以沿约束曲面移动，进一步减小 $f$。
 
 ```mermaid
 graph LR
@@ -240,39 +243,41 @@ graph LR
     S --- C["在解处，f 的梯度与 g 的梯度平行"]
 ```
 
-示例：在 x + y = 1 的约束下，最小化 f(x,y) = x^2 + y^2。
+示例：在 $x + y = 1$ 的约束下，最小化 $f(x,y) = x^2 + y^2$。
 
+```math
+\begin{aligned}
+L &= x^2 + y^2 + \lambda(x + y - 1) \\[4pt]
+\frac{\partial L}{\partial x} &= 2x + \lambda = 0 \implies x = -\lambda/2 \\
+\frac{\partial L}{\partial y} &= 2y + \lambda = 0 \implies y = -\lambda/2 \\
+\frac{\partial L}{\partial \lambda} &= x + y - 1 = 0 \\[4pt]
+&\text{From first two: } x = y \\
+&\text{Substituting: } 2x = 1, \text{ so } x = y = 0.5, \ \lambda = -1
+\end{aligned}
 ```
-L = x^2 + y^2 + lambda(x + y - 1)
 
-dL/dx = 2x + lambda = 0  =>  x = -lambda/2
-dL/dy = 2y + lambda = 0  =>  y = -lambda/2
-dL/dlambda = x + y - 1 = 0
-
-由前两式得：x = y
-代入得：2x = 1，因此 x = y = 0.5, lambda = -1
-```
-
-直线 x + y = 1 上距离原点最近的点是 (0.5, 0.5)。
+直线 $x + y = 1$ 上距离原点最近的点是 $(0.5, 0.5)$。
 
 ### KKT 条件（KKT conditions）
 
 卡鲁什—库恩—塔克条件（Karush-Kuhn-Tucker Conditions，KKT）将拉格朗日乘子推广到不等式约束。
 
-问题：在 g_i(x) <= 0、i = 1, ..., m 的约束下最小化 f(x)。
+问题：在 $g_i(x) \le 0$、$i = 1, \ldots, m$ 的约束下最小化 $f(x)$。
 
 KKT 条件（最优性的必要条件）：
 
-```
-1. 驻点条件：    df/dx + sum(lambda_i * dg_i/dx) = 0
-2. 原始可行性：  g_i(x) <= 0  对所有 i
-3. 对偶可行性：    lambda_i >= 0  对所有 i
-4. 互补松弛：  lambda_i * g_i(x) = 0  对所有 i
+```math
+\begin{aligned}
+&\text{1. Stationarity:} && \frac{\partial f}{\partial x} + \sum_i \lambda_i \frac{\partial g_i}{\partial x} = 0 \\
+&\text{2. Primal feasibility:} && g_i(x) \le 0 \quad \text{for all } i \\
+&\text{3. Dual feasibility:} && \lambda_i \ge 0 \quad \text{for all } i \\
+&\text{4. Complementary slackness:} && \lambda_i \, g_i(x) = 0 \quad \text{for all } i
+\end{aligned}
 ```
 
-关键是互补松弛（Complementary Slackness）：要么约束处于激活状态（g_i = 0，解位于边界），要么乘子为零（约束不起作用）。不影响解的约束对应 lambda = 0。
+关键是互补松弛（Complementary Slackness）：要么约束处于激活状态（$g_i = 0$，解位于边界），要么乘子为零（约束不起作用）。不影响解的约束对应 $\lambda = 0$。
 
-KKT 条件是 SVM 的核心。支持向量就是约束被激活（lambda > 0）的数据点。其余数据点的 lambda = 0，不影响决策边界。
+KKT 条件是 SVM 的核心。支持向量就是约束被激活（$\lambda > 0$）的数据点。其余数据点的 $\lambda = 0$，不影响决策边界。
 
 ### 将正则化视为约束优化（Regularization as constrained optimization）
 
@@ -280,25 +285,27 @@ L1 和 L2 正则化不是任意的小技巧，它们是换了一种形式的约�
 
 **L2 正则化（岭回归，Ridge）：**
 
+```math
+\begin{aligned}
+&\text{minimize } \text{Loss}(w) \text{ subject to } \lVert w \rVert^2 \le t \\[4pt]
+&\text{Equivalent unconstrained form:} \\
+&\text{minimize } \text{Loss}(w) + \lambda \lVert w \rVert^2
+\end{aligned}
 ```
-最小化  Loss(w)  满足约束  ||w||^2 <= t
 
-等价的无约束形式：
-最小化  Loss(w) + lambda * ||w||^2
-```
-
-约束 ||w||^2 <= t 定义一个球，二维为圆，三维为球体。解位于损失等高线首次接触该球的位置。
+约束 $\lVert w \rVert^2 \le t$ 定义一个球，二维为圆，三维为球体。解位于损失等高线首次接触该球的位置。
 
 **L1 正则化（LASSO）：**
 
+```math
+\begin{aligned}
+&\text{minimize } \text{Loss}(w) \text{ subject to } \lVert w \rVert_1 \le t \\[4pt]
+&\text{Equivalent unconstrained form:} \\
+&\text{minimize } \text{Loss}(w) + \lambda \lVert w \rVert_1
+\end{aligned}
 ```
-最小化  Loss(w)  满足约束  ||w||_1 <= t
 
-等价的无约束形式：
-最小化  Loss(w) + lambda * ||w||_1
-```
-
-约束 ||w||_1 <= t 定义一个菱形，即二维中旋转后的正方形。
+约束 $\lVert w \rVert_1 \le t$ 定义一个菱形，即二维中旋转后的正方形。
 
 | 性质 | L2 约束（圆） | L1 约束（菱形） |
 |---|---|---|
@@ -315,11 +322,13 @@ L1 和 L2 正则化不是任意的小技巧，它们是换了一种形式的约�
 
 拉格朗日对偶函数：
 
-```
-原始问题： 最小化 f(x) 满足约束 g(x) <= 0
-拉格朗日函数： L(x, lambda) = f(x) + lambda * g(x)
-对偶函数： d(lambda) = min_x L(x, lambda)
-对偶问题： 最大化 d(lambda) 满足约束 lambda >= 0
+```math
+\begin{aligned}
+&\text{Primal:} && \text{minimize } f(x) \text{ subject to } g(x) \le 0 \\
+&\text{Lagrangian:} && L(x, \lambda) = f(x) + \lambda g(x) \\
+&\text{Dual function:} && d(\lambda) = \min_x L(x, \lambda) \\
+&\text{Dual problem:} && \text{maximize } d(\lambda) \text{ subject to } \lambda \ge 0
+\end{aligned}
 ```
 
 对偶性的重要之处：
@@ -346,7 +355,7 @@ L1 和 L2 正则化不是任意的小技巧，它们是换了一种形式的约�
 
 **大多数局部最小值已经足够好。** 在高维空间中，随机临界点（梯度为零的点）绝大多数是鞍点，而非局部最小值。少数存在的局部最小值，其损失通常接近全局最小值。当参数空间有数百万维时，陷入极差局部最小值的概率极低。
 
-**真正的障碍是鞍点，而不是局部最小值。** 在有 n 个参数的函数中，鞍点同时具有正曲率与负曲率方向。对于高维中的随机临界点，n 个特征值全部为正（局部最小值）的概率大约是 2^(-n)。几乎所有临界点都是鞍点，SGD 的噪声有助于逃离它们。
+**真正的障碍是鞍点，而不是局部最小值。** 在有 $n$ 个参数的函数中，鞍点同时具有正曲率与负曲率方向。对于高维中的随机临界点，$n$ 个特征值全部为正（局部最小值）的概率大约是 $2^{-n}$。几乎所有临界点都是鞍点，SGD 的噪声有助于逃离它们。
 
 **过参数化使地形更平滑。** 参数多于训练样本的网络，损失曲面更平滑、连通性更好。更宽的网络具有更少的不良局部最小值。这与直觉相反，但与实证结果一致。
 
@@ -365,21 +374,21 @@ L1 和 L2 正则化不是任意的小技巧，它们是换了一种形式的约�
 
 纯牛顿法不适用于大型模型，但若干近似方法能让二阶信息变得可用。
 
-**有限内存 BFGS（Limited-memory BFGS，L-BFGS）：** 使用最近 m 次梯度差近似海森矩阵的逆。内存需求从 O(n^2) 降为 O(mn)。适合参数规模不超过约 10,000 的问题，用于经典机器学习，如逻辑回归、条件随机场（Conditional Random Fields，CRF），而非深度学习。
+**有限内存 BFGS（Limited-memory BFGS，L-BFGS）：** 使用最近 $m$ 次梯度差近似海森矩阵的逆。内存需求从 $O(n^2)$ 降为 $O(mn)$。适合参数规模不超过约 10,000 的问题，用于经典机器学习，如逻辑回归、条件随机场（Conditional Random Fields，CRF），而非深度学习。
 
 **自然梯度（Natural Gradient）：** 使用费舍尔信息矩阵（Fisher Information Matrix，对数似然的期望海森矩阵）替代标准海森矩阵，以考虑概率分布的几何结构。克罗内克分解近似曲率（Kronecker-Factored Approximate Curvature，K-FAC）将费舍尔矩阵近似为克罗内克积，使其适用于神经网络。
 
-**无海森矩阵优化（Hessian-free Optimization）：** 使用共轭梯度求解 Hx = g，始终不显式构造 H。只需要海森矩阵与向量的乘积，它可以通过自动微分在 O(n) 时间内计算。
+**无海森矩阵优化（Hessian-free Optimization）：** 使用共轭梯度求解 $Hx = g$，始终不显式构造 $H$。只需要海森矩阵与向量的乘积，它可以通过自动微分在 $O(n)$ 时间内计算。
 
 **对角近似（Diagonal Approximations）：** Adam 的二阶矩是对海森矩阵对角线的对角近似。AdaHessian 进一步通过 Hutchinson 估计器使用实际的海森矩阵对角元素。
 
 | 方法 | 内存 | 每步成本 | 适用场景 |
 |--------|--------|--------------|-------------|
-| 梯度下降 | O(n) | O(n) | 基线方法、大型模型 |
-| 牛顿法 | O(n^2) | O(n^3) | 小型凸问题 |
-| L-BFGS | O(mn) | O(mn) | 中型凸问题 |
-| Adam | O(n) | O(n) | 深度学习默认选择 |
-| K-FAC | O(n) | 每层 O(n) | 研究、大批量训练 |
+| 梯度下降 | $O(n)$ | $O(n)$ | 基线方法、大型模型 |
+| 牛顿法 | $O(n^2)$ | $O(n^3)$ | 小型凸问题 |
+| L-BFGS | $O(mn)$ | $O(mn)$ | 中型凸问题 |
+| Adam | $O(n)$ | $O(n)$ | 深度学习默认选择 |
+| K-FAC | $O(n)$ | 每层 $O(n)$ | 研究、大批量训练 |
 
 ```figure
 convex-vs-nonconvex
@@ -516,15 +525,27 @@ print(f"Support vectors: {svm.n_support_}")
 
 ## 练习（Exercises）
 
-1. **凸性示例集。** 使用检查器测试以下函数的凸性：f(x) = x^4、f(x) = sin(x)、f(x,y) = x^2 + y^2、f(x,y) = x*y、f(x) = max(x, 0)。解释每个结果为何合理。
+1. **凸性示例集。** 使用检查器测试以下函数的凸性：$f(x) = x^4$、$f(x) = \sin(x)$、$f(x,y) = x^2 + y^2$、$f(x,y) = xy$、$f(x) = \max(x, 0)$。解释每个结果为何合理。
 
-2. **牛顿法与梯度下降竞速。** 从起点 (10, 10) 出发，在 f(x,y) = 50*x^2 + y^2 上运行两种方法。各自需要多少步才能达到 loss < 1e-10？条件数（海森矩阵最大与最小特征值之比）增大时，梯度下降会发生什么？
+2. **牛顿法与梯度下降竞速。** 从起点 $(10, 10)$ 出发，在 $f(x,y) = 50x^2 + y^2$ 上运行两种方法。各自需要多少步才能达到 loss < 1e-10？条件数（海森矩阵最大与最小特征值之比）增大时，梯度下降会发生什么？
 
-3. **拉格朗日乘子的几何意义。** 在 x + 2y = 4 的约束下最小化 f(x,y) = (x-3)^2 + (y-3)^2。检查解处 f 的梯度是否与 g 的梯度平行，以验证结果。
+3. **拉格朗日乘子的几何意义。** 在 $x + 2y = 4$ 的约束下最小化 $f(x,y) = (x-3)^2 + (y-3)^2$。检查解处 $f$ 的梯度是否与 $g$ 的梯度平行，以验证结果。
 
-4. **正则化约束。** 实现 L1 约束优化：在 |x| + |y| <= 1 下最小化 (x-3)^2 + (y-2)^2。展示解有一个坐标等于零，即菱形约束带来的稀疏性。
+4. **正则化约束。** 实现 L1 约束优化：在 $\lvert x \rvert + \lvert y \rvert \le 1$ 下最小化 $(x-3)^2 + (y-2)^2$。展示解有一个坐标等于零，即菱形约束带来的稀疏性。
 
 5. **海森矩阵特征值分析。** 计算 Rosenbrock 函数在 (1,1) 和 (-1,1) 处的海森矩阵，并计算两处的特征值。特征值揭示了最小值附近与远离最小值时曲率的哪些区别？
+
+### 提示（Hints）
+
+**练习 1。** 在运行 `check_convexity` 前先预测每个结果：一维情形看 $f''(x)$ 的符号，二维情形看海森矩阵的特征值。对于 $f(x,y) = xy$，海森矩阵的特征值为 1 和 -1，因此检查器必须报告它不是凸函数。
+
+**练习 2。** 使用 $f$ 的梯度和海森矩阵调用 `optimize_gd` 和 `newtons_method`。牛顿法对二次函数只需一步即可求解。对于梯度下降，由于 $50x^2$ 项的存在，学习率必须小于 $2/100$，因此 $y$ 方向移动缓慢。改用 $100x^2$ 再重复一次并统计步数。
+
+**练习 3。** 取 $g(x,y) = x + 2y - 4$ 调用 `lagrange_solve`。在解处检查 $x + 2y = 4$，并检查 $\nabla f = (2(x-3), 2(y-3))$ 是否是 $\nabla g = (1, 2)$ 的倍数。
+
+**练习 4。** 无约束最小值 (3, 2) 位于菱形外部，因此答案在其边界上。使用投影梯度下降：先走一步梯度下降，再投影回 $\lvert x \rvert + \lvert y \rvert \le 1$。检查结果是否在等号意义下满足约束，并与 `demo_regularization_geometry` 对比。
+
+**练习 5。** 在每个点调用 `rosenbrock_hessian`，并将结果传给 `hessian_eigenvalues_2d`。在 (1, 1) 处两个特征值都为正且比值很大，说明山谷在一个方向上狭长而在另一个方向上平坦。将该比值与 (-1, 1) 处的比值对比。
 
 ## 关键术语（Key Terms）
 
@@ -543,7 +564,7 @@ print(f"Support vectors: {svm.n_support_}")
 | 互补松弛（Complementary Slackness） | 在解处，要么约束激活，要么其乘子为零；两者绝不同时非零 |
 | 对偶性（Duality） | 每个约束问题都有对应的对偶问题。对于凸问题，两者最优值相同 |
 | 强对偶性（Strong Duality） | 原始与对偶最优值相等，对满足 Slater 条件的凸问题成立 |
-| L-BFGS | 近似二阶方法，存储最近 m 次梯度差，而非完整海森矩阵 |
+| L-BFGS | 近似二阶方法，存储最近 $m$ 次梯度差，而非完整海森矩阵 |
 | 鞍点（Saddle Point） | 梯度为零，但在某些方向为最小值、其他方向为最大值的点 |
 | 过参数化（Overparameterization） | 参数数量多于训练样本，使损失地形平滑并减少不良局部最小值 |
 

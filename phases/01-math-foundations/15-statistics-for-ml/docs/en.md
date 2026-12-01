@@ -3,7 +3,7 @@
 > 统计学让你知道，模型是真的有效，还是只是碰巧走运。
 
 **Type:** Build
-**Language:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 1，第 06 课（概率与分布，Probability and Distributions）、第 07 课（贝叶斯定理，Bayes' Theorem）
 **Time:** ~120 分钟
 
@@ -44,7 +44,7 @@
         对分类数据有用；对连续数据，通常提供不了多少信息。
 ```
 
-均值是平衡点，中位数是中间位置。两者偏离时，分布就存在偏斜。收入分布满足均值 >> 中位数（亿万富翁造成右偏）；训练中的损失分布常满足均值 << 中位数（简单样本造成左偏）。
+均值是平衡点，中位数是中间位置。两者偏离时，分布就存在偏斜。收入分布满足 $\text{mean} \gg \text{median}$（亿万富翁造成右偏）；训练中的损失分布常满足 $\text{mean} \ll \text{median}$（简单样本造成左偏）。
 
 **离散程度度量（Measures of Spread）**回答“数据有多分散？”
 
@@ -75,14 +75,16 @@ IQR：       Q3 - Q1（四分位距，Interquartile Range）
 
 在机器学习中，推理延迟、预测置信度分布以及误差分布分析都需要关注百分位数。平均误差低、但 P99 误差很糟的模型，在安全关键应用中可能毫无用处。
 
-**样本统计量与总体统计量（Sample vs Population Statistics）。** 根据样本计算方差时，除以 (n-1) 而不是 n。这称为贝塞尔校正（Bessel's Correction），用于补偿样本均值不等于真实总体均值的影响。分母使用 n 会系统性低估真实方差；使用 (n-1) 则得到无偏估计。
+**样本统计量与总体统计量（Sample vs Population Statistics）。** 根据样本计算方差时，除以 $(n-1)$ 而不是 $n$。这称为贝塞尔校正（Bessel's Correction），用于补偿样本均值不等于真实总体均值的影响。分母使用 $n$ 会系统性低估真实方差；使用 $(n-1)$ 则得到无偏估计。
 
-```text
-总体方差：sigma^2 = (1/N) * sum((x_i - mu)^2)
-样本方差：s^2     = (1/(n-1)) * sum((x_i - x_bar)^2)
+```math
+\begin{aligned}
+\text{Population variance:} \quad \sigma^2 &= \frac{1}{N} \sum (x_i - \mu)^2 \\
+\text{Sample variance:} \quad s^2 &= \frac{1}{n-1} \sum (x_i - \bar{x})^2
+\end{aligned}
 ```
 
-实践中，n 很大（数千个样本）时，差异可以忽略；n 较小（几十个样本）时，差异就很重要。
+实践中，$n$ 很大（数千个样本）时，差异可以忽略；$n$ 较小（几十个样本）时，差异就很重要。
 
 ### 相关性：变量如何共同变化（Correlation: How Variables Move Together）
 
@@ -100,7 +102,7 @@ r =  0:  没有线性关系（但可能存在非线性关系！）
 范围：[-1, 1]
 ```
 
-皮尔逊相关假定关系是线性的，且两个变量都近似服从正态分布。它对异常值敏感，一个极端点就可能将 r 从 0.1 拉到 0.9。
+皮尔逊相关假定关系是线性的，且两个变量都近似服从正态分布。它对异常值敏感，一个极端点就可能将 $r$ 从 0.1 拉到 0.9。
 
 **斯皮尔曼秩相关（Spearman Rank Correlation）**衡量单调关联：
 
@@ -139,7 +141,7 @@ Cov(X, Y) < 0:  X 增加时，Y 倾向于减小
 Cov(X, Y) = 0:  没有线性共同变化
 ```
 
-对于 d 个特征，协方差矩阵 C 是一个 d x d 矩阵，其中 C[i][j] = Cov(feature_i, feature_j)。对角线元素 C[i][i] 是各特征的方差。
+对于 $d$ 个特征，协方差矩阵 $C$ 是一个 $d \times d$ 矩阵，其中 $C[i][j] = \mathop{\mathrm{Cov}}(\text{feature}_i, \text{feature}_j)$。对角线元素 $C[i][i]$ 是各特征的方差。
 
 ```text
 C = | Var(x1)      Cov(x1,x2)  Cov(x1,x3) |
@@ -155,7 +157,7 @@ C = | Var(x1)      Cov(x1,x2)  Cov(x1,x3) |
 
 **与主成分分析（Principal Component Analysis，PCA）的联系。** PCA 对协方差矩阵做特征分解。特征向量是主成分（方差最大的方向），特征值告诉你各主成分捕捉了多少方差。这正是第 10 课的内容，但现在你知道为什么应分解协方差矩阵：它编码了数据中所有两两线性关系。
 
-**与相关性的联系。** 相关矩阵是标准化变量（各自除以标准差）的协方差矩阵。相关性对协方差进行归一化，使所有值落在 [-1, 1] 内。
+**与相关性的联系。** 相关矩阵是标准化变量（各自除以标准差）的协方差矩阵。相关性对协方差进行归一化，使所有值落在 $[-1, 1]$ 内。
 
 ### 假设检验（Hypothesis Testing）
 
@@ -205,10 +207,11 @@ t 检验比较均值，有几种形式。
 
 **单样本 t 检验（One-Sample t-Test）：**总体均值是否不同于某个假设值？
 
-```text
-t = (x_bar - mu_0) / (s / sqrt(n))
-
-自由度 = n - 1
+```math
+\begin{aligned}
+t &= \frac{\bar{x} - \mu_0}{s / \sqrt{n}} \\[4pt]
+\text{degrees of freedom} &= n - 1
+\end{aligned}
 ```
 
 **双样本 t 检验（独立，Two-Sample t-Test）：**两组均值是否不同？
@@ -297,19 +300,20 @@ chi^2 = (120-100)^2/100 + (80-100)^2/100 = 4 + 4 = 8
 
 **效应量（Effect Size）**量化差异有多大，不依赖样本量：
 
-```text
-Cohen's d = (mean_1 - mean_2) / pooled_std
-
-d = 0.2:  小效应
-d = 0.5:  中等效应
-d = 0.8:  大效应
+```math
+\begin{aligned}
+\text{Cohen's } d &= \frac{\text{mean}_1 - \text{mean}_2}{\text{pooled\_std}} \\[4pt]
+d &= 0.2: \quad \text{small effect} \\
+d &= 0.5: \quad \text{medium effect} \\
+d &= 0.8: \quad \text{large effect}
+\end{aligned}
 ```
 
 始终同时报告 p 值和效应量。p 值告诉你差异是否真实，效应量告诉你差异是否重要。
 
 ### 多重比较问题（Multiple Comparison Problem）
 
-检验多个假设时，有些结果会偶然“显著”。如果在 alpha = 0.05 下进行 20 次检验，即使没有任何真实效应，也预期会出现 1 个假阳性。
+检验多个假设时，有些结果会偶然“显著”。如果在 $\alpha = 0.05$ 下进行 20 次检验，即使没有任何真实效应，也预期会出现 1 个假阳性。
 
 ```text
 P(at least one false positive) = 1 - (1 - alpha)^m
@@ -320,7 +324,7 @@ P(false positive) = 1 - 0.95^20 = 0.64
 出现至少一个假阳性的概率为 64%。
 ```
 
-**邦费罗尼校正（Bonferroni Correction）：**将 alpha 除以检验次数。
+**邦费罗尼校正（Bonferroni Correction）：**将 $\alpha$ 除以检验次数。
 
 ```text
 校正后 alpha = alpha / m = 0.05 / 20 = 0.0025
@@ -417,11 +421,11 @@ t 检验：        假定数据正态分布（或 n 较大时借助中心极限�
 - 需要更高统计功效（更擅长检测真实差异）
 ```
 
-机器学习实验中的 n 通常很小（5 或 10 个交叉验证折），因此威尔科克森符号秩检验（Wilcoxon Signed-Rank Test）等非参数检验往往比 t 检验更合适。
+机器学习实验中的 $n$ 通常很小（5 或 10 个交叉验证折），因此威尔科克森符号秩检验（Wilcoxon Signed-Rank Test）等非参数检验往往比 t 检验更合适。
 
 ### 中心极限定理：实际意义（Central Limit Theorem: Practical Implications）
 
-中心极限定理（Central Limit Theorem，CLT）指出，随着 n 增大，无论底层总体分布如何，样本均值的分布都趋向正态分布。
+中心极限定理（Central Limit Theorem，CLT）指出，随着 $n$ 增大，无论底层总体分布如何，样本均值的分布都趋向正态分布。
 
 ```text
 如果 X_1, X_2, ..., X_n 独立同分布，均值为 mu、方差为 sigma^2：
@@ -473,7 +477,7 @@ t 检验：        假定数据正态分布（或 n 较大时借助中心极限�
 
 9. **数据不独立却假定独立。** 例如来自同一患者的医学影像，或同一文档中的多个句子。组内观测存在相关性。
 
-10. **p 值操纵（P-hacking）。** 尝试不同检验、子集或排除标准，直到得到 p < 0.05。结果只是搜索过程制造的假象。
+10. **p 值操纵（P-hacking）。** 尝试不同检验、子集或排除标准，直到得到 $p < 0.05$。结果只是搜索过程制造的假象。
 
 ## 动手实现（Building It）
 
@@ -484,7 +488,7 @@ t 检验：        假定数据正态分布（或 n 较大时借助中心极限�
 3. **假设检验**（单样本 t 检验、双样本 t 检验、卡方检验）
 4. **自助法置信区间**（适用于任意统计量，无需假设）
 5. **A/B 测试模拟器**（生成数据、检验、检查第一类和第二类错误）
-6. **统计显著性与实际显著性演示**（展示大 n 如何使一切都“显著”）
+6. **统计显著性与实际显著性演示**（展示大 $n$ 如何使一切都“显著”）
 
 全部从零实现，只使用 `math` 和 `random`。不用 numpy，也不用 scipy。
 
@@ -501,7 +505,7 @@ f3-bootstrap-resample
 | 标准差（Standard Deviation） | 方差的平方根，以原始单位衡量离散程度。 |
 | 百分位数（Percentile） | 给定比例的数据低于该值。 |
 | 四分位距（Interquartile Range，IQR） | Q3 减去 Q1，即中间 50% 数据的跨度。 |
-| 皮尔逊相关（Pearson Correlation） | 衡量两个变量的线性关联，范围为 [-1, 1]。 |
+| 皮尔逊相关（Pearson Correlation） | 衡量两个变量的线性关联，范围为 $[-1, 1]$。 |
 | 斯皮尔曼相关（Spearman Correlation） | 使用秩衡量单调关联。 |
 | 协方差矩阵（Covariance Matrix） | 所有特征之间两两协方差组成的矩阵。 |
 | 原假设（Null Hypothesis） | 默认假定无效应或无差异。 |

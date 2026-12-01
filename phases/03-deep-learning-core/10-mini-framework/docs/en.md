@@ -3,7 +3,7 @@
 > 你已构建神经元、层、网络、反向传播、激活函数、损失函数、优化器、正则化、初始化和学习率调度，但它们还是独立部件。现在将它们连接成一个框架。不是 PyTorch，不是 TensorFlow，而是你自己的。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 03 前面的全部课程（第 01-09 课）
 **Time:** ~120 分钟
 

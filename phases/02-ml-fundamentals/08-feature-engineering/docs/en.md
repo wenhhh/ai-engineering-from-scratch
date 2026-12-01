@@ -3,7 +3,7 @@
 > 一个好特征抵得上千个数据点。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 1（机器学习统计学、线性代数），阶段 2 第 1–7 课
 **Time:** ~90 分钟
 
@@ -51,7 +51,7 @@ flowchart LR
 
 **分箱（Binning）：**将连续值转为类别。特征与目标关系非线性但呈阶梯状时很有用，如年龄分组。
 
-**多项式特征（Polynomial Features）：**创建 x^2, x^3, x1*x2 项，让线性模型捕捉非线性关系，代价是特征增多。
+**多项式特征（Polynomial Features）：**创建 $x^2$、$x^3$、$x_1 x_2$ 项，让线性模型捕捉非线性关系，代价是特征增多。
 
 ### 类别特征（Categorical Features）
 
@@ -69,10 +69,12 @@ flowchart LR
 
 **词频–逆文档频率（Term Frequency-Inverse Document Frequency，TF-IDF）：**根据词在文档集合中的独特程度赋权。“the”等常见词权重低，稀有而有区分力的词权重高。
 
-```
-TF(word, doc) = count(word in doc) / total words in doc
-IDF(word) = log(total docs / docs containing word)
-TF-IDF = TF * IDF
+```math
+\begin{aligned}
+\text{TF}(\text{word}, \text{doc}) &= \frac{\text{count(word in doc)}}{\text{total words in doc}} \\
+\text{IDF}(\text{word}) &= \log \frac{\text{total docs}}{\text{docs containing word}} \\
+\text{TF-IDF} &= \text{TF} \cdot \text{IDF}
+\end{aligned}
 ```
 
 ### 缺失值（Missing Values）
@@ -80,14 +82,14 @@ TF-IDF = TF * IDF
 真实数据会有缺口。处理策略包括：
 
 - **删除行**：仅在缺失少且随机时采用
-- **均值/中位数插补（Mean/Median Imputation）**：简单，保留分布形状；中位数更能抵抗异常值
+- **均值/中位数插补（Mean/Median Imputation）**：简单，能保持特征的中心位置（中位数更能抵抗异常值），但会缩小方差并把所有填充值堆在一个尖峰上，从而改变分布形状
 - **众数插补（Mode Imputation）**：用于类别特征
 - **指示列（Indicator Column）**：插补前添加二元列“was_this_missing”。数据缺失这一事实本身可能携带信息
 - **前向/后向填充（Forward/Backward Fill）**：用于时间序列数据
 
 ### 特征交互（Feature Interaction）
 
-有时关系存在于组合中。单独的“身高”和“体重”不如“BMI = weight / height^2”有预测力。特征交互会成倍扩大特征空间，因此应利用领域知识选择合适的组合。
+有时关系存在于组合中。单独的“身高”和“体重”不如 $\text{BMI} = \text{weight} / \text{height}^2$ 有预测力。特征交互会成倍扩大特征空间，因此应利用领域知识选择合适的组合。
 
 ### 特征选择（Feature Selection）
 

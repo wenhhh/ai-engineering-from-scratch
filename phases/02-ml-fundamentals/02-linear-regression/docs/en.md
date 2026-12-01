@@ -3,7 +3,7 @@
 > 线性回归为数据拟合最合适的直线，是机器学习（Machine Learning）的“hello world”。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, Julia, Rust
 **Prerequisites:** 阶段 1（线性代数、微积分、优化），阶段 2 第 1 课
 **Time:** ~90 分钟
 
@@ -26,36 +26,36 @@
 
 ### 模型（The Model）
 
-线性回归假设输入（x）与输出（y）之间存在线性关系：
+线性回归假设输入（$x$）与输出（$y$）之间存在线性关系：
 
-```
+```math
 y = wx + b
 ```
 
-- `w`（权重/斜率，Weight/Slope）：x 增加 1 时 y 的变化量
-- `b`（偏置/截距，Bias/Intercept）：x = 0 时 y 的值
+- `w`（权重/斜率，Weight/Slope）：$x$ 增加 1 时 $y$ 的变化量
+- `b`（偏置/截距，Bias/Intercept）：$x = 0$ 时 $y$ 的值
 
 对于多个输入（特征，Feature），可以扩展为：
 
-```
-y = w1*x1 + w2*x2 + ... + wn*xn + b
+```math
+y = w_1 x_1 + w_2 x_2 + \cdots + w_n x_n + b
 ```
 
-或者写成向量形式：`y = w^T * x + b`
+或者写成向量形式：$y = w^T x + b$
 
-目标是找到 w 和 b，使所有训练样本的预测 y 尽可能接近实际 y。
+目标是找到 $w$ 和 $b$，使所有训练样本的预测 $y$ 尽可能接近实际 $y$。
 
 ### 代价函数：均方误差（The Cost Function: Mean Squared Error）
 
 如何衡量“尽可能接近”？需要用一个数概括预测错了多少。最常用的是均方误差（Mean Squared Error，MSE）：
 
-```
-MSE = (1/n) * sum((y_predicted - y_actual)^2)
+```math
+\text{MSE} = \frac{1}{n} \sum (y_{\text{predicted}} - y_{\text{actual}})^2
 ```
 
 为什么取平方？有两个原因。首先，它对大误差的惩罚更重：误差 10 的惩罚是误差 1 的 100 倍，而非 10 倍。其次，平方函数光滑且处处可微，使优化更容易。
 
-代价函数形成一个曲面。对于单个权重 w 和偏置 b，MSE 曲面像一个碗（凸抛物面，Convex Paraboloid）。碗底就是 MSE 最小的位置，训练就是寻找这个碗底。
+代价函数形成一个曲面。对于单个权重 $w$ 和偏置 $b$，MSE 曲面像一个碗（凸抛物面，Convex Paraboloid）。碗底就是 MSE 最小的位置，训练就是寻找这个碗底。
 
 ### 梯度下降（Gradient Descent）
 
@@ -74,18 +74,22 @@ flowchart TD
 
 梯度告诉你两件事：每个参数应向哪个方向移动，以及移动多少。
 
-当 y_hat = wx + b 时，MSE 的梯度为：
+当 $\hat{y} = wx + b$ 时，MSE 的梯度为：
 
-```
-dMSE/dw = (2/n) * sum((y_hat - y) * x)
-dMSE/db = (2/n) * sum(y_hat - y)
+```math
+\begin{aligned}
+\frac{\partial \text{MSE}}{\partial w} &= \frac{2}{n} \sum (\hat{y} - y) \, x \\
+\frac{\partial \text{MSE}}{\partial b} &= \frac{2}{n} \sum (\hat{y} - y)
+\end{aligned}
 ```
 
 更新规则如下：
 
-```
-w = w - learning_rate * dMSE/dw
-b = b - learning_rate * dMSE/db
+```math
+\begin{aligned}
+w &= w - \text{learning\_rate} \cdot \frac{\partial \text{MSE}}{\partial w} \\
+b &= b - \text{learning\_rate} \cdot \frac{\partial \text{MSE}}{\partial b}
+\end{aligned}
 ```
 
 学习率（Learning Rate）控制步长。太大时会越过最小值并发散；太小时训练会十分漫长。常见初始值为 0.01、0.001 或 0.0001。
@@ -94,18 +98,18 @@ b = b - learning_rate * dMSE/db
 
 对于线性回归，可以直接使用一个公式，无须迭代即可求出最优权重：
 
-```
-w = (X^T * X)^(-1) * X^T * y
+```math
+w = (X^T X)^{-1} X^T y
 ```
 
-该方法通过矩阵求逆一步求出 w，适合小数据集。大数据集（数百万行或数千个特征）则优先采用梯度下降，因为矩阵求逆相对于特征数的复杂度为 O(n^3)。
+该方法通过矩阵求逆一步求出 $w$，适合小数据集。大数据集（数百万行或数千个特征）则优先采用梯度下降，因为矩阵求逆相对于特征数的复杂度为 $O(n^3)$。
 
 ### 多元线性回归（Multiple Linear Regression）
 
 存在多个特征时，模型变为：
 
-```
-y = w1*x1 + w2*x2 + ... + wn*xn + b
+```math
+y = w_1 x_1 + w_2 x_2 + \cdots + w_n x_n + b
 ```
 
 工作原理不变：以 MSE 为代价函数，通过梯度下降同时更新所有权重。唯一的区别是，现在拟合的是超平面（Hyperplane）而不是直线。
@@ -116,36 +120,38 @@ y = w1*x1 + w2*x2 + ... + wn*xn + b
 
 如果关系不是线性的呢？通过构造多项式特征，仍然可以使用线性回归：
 
-```
-y = w1*x + w2*x^2 + w3*x^3 + b
+```math
+y = w_1 x + w_2 x^2 + w_3 x^3 + b
 ```
 
-这仍然是“线性”回归，因为模型关于权重（w1、w2、w3）是线性的，只是使用了 x 的非线性特征。
+这仍然是“线性”回归，因为模型关于权重（$w_1, w_2, w_3$）是线性的，只是使用了 $x$ 的非线性特征。
 
 高次多项式能拟合更复杂的曲线，但存在过拟合（Overfitting）风险。10 次多项式可以穿过一个含 10 个点的数据集中的每个点，却可能无法准确预测新数据。
 
 ### 决定系数（R-Squared Score）
 
-MSE 告诉你误差有多大，但数值依赖于 y 的尺度。决定系数（R-squared，R^2）提供了与尺度无关的度量：
+MSE 告诉你误差有多大，但数值依赖于 $y$ 的尺度。决定系数（$R^2$）提供了与尺度无关的度量：
 
-```
-R^2 = 1 - (sum of squared residuals) / (sum of squared deviations from mean)
-    = 1 - SS_res / SS_tot
+```math
+\begin{aligned}
+R^2 &= 1 - \frac{\text{sum of squared residuals}}{\text{sum of squared deviations from mean}} \\
+&= 1 - \frac{SS_{\text{res}}}{SS_{\text{tot}}}
+\end{aligned}
 ```
 
-- R^2 = 1.0：预测完全准确
-- R^2 = 0.0：模型并不优于每次都预测均值
-- R^2 < 0.0：模型比预测均值还差
+- $R^2 = 1.0$：预测完全准确
+- $R^2 = 0.0$：模型并不优于每次都预测均值
+- $R^2 < 0.0$：模型比预测均值还差
 
 ### 正则化预览：岭回归（Regularization Preview: Ridge Regression）
 
 特征很多时，模型可能因赋予过大的权重而过拟合。岭回归（Ridge Regression），即 L2 正则化（L2 Regularization），增加一个惩罚项：
 
-```
-Cost = MSE + lambda * sum(w_i^2)
+```math
+\text{Cost} = \text{MSE} + \lambda \sum w_i^2
 ```
 
-惩罚项抑制大权重。超参数（Hyperparameter）lambda 控制这一权衡：lambda 越大，权重越小，正则化越强。后续课程会深入讲解，现在先了解这个方法及其作用即可。
+惩罚项抑制大权重。超参数（Hyperparameter）$\lambda$ 控制这一权衡：$\lambda$ 越大，权重越小，正则化越强。后续课程会深入讲解，现在先了解这个方法及其作用即可。
 
 ```figure
 linear-regression-fit
@@ -520,24 +526,24 @@ print(f"Ridge coefficient: {ridge.coef_[0]:.4f}")
 ## 练习（Exercises）
 
 1. 实现批量梯度下降（Batch Gradient Descent）、随机梯度下降（Stochastic Gradient Descent，SGD）及小批量梯度下降（Mini-batch Gradient Descent）。在同一数据集上比较收敛速度。哪种最快？哪种代价曲线最平滑？
-2. 用三次函数（y = ax^3 + bx^2 + cx + d + noise）生成数据。分别拟合 1、3、10 次多项式，比较训练 R^2 与测试 R^2。到多少次时过拟合变得明显？
-3. 实现 Lasso 回归（Lasso Regression），采用 L1 正则化：penalty = alpha * sum(|w_i|)。在多特征房屋数据上训练，对比它与岭回归中哪些权重变为零。为什么 L1 产生稀疏解（Sparse Solution），而 L2 不会？
+2. 用三次函数（$y = ax^3 + bx^2 + cx + d + \text{noise}$）生成数据。分别拟合 1、3、10 次多项式，比较训练 $R^2$ 与测试 $R^2$。到多少次时过拟合变得明显？
+3. 实现 Lasso 回归（Lasso Regression），采用 L1 正则化：$\text{penalty} = \alpha \sum \lvert w_i \rvert$。在多特征房屋数据上训练，对比它与岭回归中哪些权重变为零。为什么 L1 产生稀疏解（Sparse Solution），而 L2 不会？
 
 ## 关键术语（Key Terms）
 
 | 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| 线性回归（Linear Regression） | “画一条穿过数据的直线” | 寻找权重 w 和偏置 b，使 wx+b 与实际 y 值之差的平方和最小 |
+| 线性回归（Linear Regression） | “画一条穿过数据的直线” | 寻找权重 $w$ 和偏置 $b$，使 $wx+b$ 与实际 $y$ 值之差的平方和最小 |
 | 代价函数（Cost Function） | “模型有多差” | 将模型参数映射为衡量预测误差的单个数值，优化的目标是将其最小化 |
-| 均方误差（Mean Squared Error） | “误差平方的平均值” | (1/n) * sum of (predicted - actual)^2，对大误差施加不成比例的更重惩罚 |
+| 均方误差（Mean Squared Error） | “误差平方的平均值” | $\frac{1}{n} \sum (\text{predicted} - \text{actual})^2$，对大误差施加不成比例的更重惩罚 |
 | 梯度下降（Gradient Descent） | “走下坡” | 利用偏导数，沿减小代价函数的方向迭代调整参数 |
 | 学习率（Learning Rate） | “步长” | 控制每一步梯度下降中参数变化幅度的标量 |
-| 正规方程（Normal Equation） | “直接求解” | 无须迭代即可求得最优权重的闭式解 w = (X^T X)^-1 X^T y |
-| 决定系数（R-squared） | “拟合得有多好” | 模型解释的 y 方差所占比例，取值从负无穷到 1.0 |
+| 正规方程（Normal Equation） | “直接求解” | 无须迭代即可求得最优权重的闭式解 $w = (X^T X)^{-1} X^T y$ |
+| 决定系数（R-squared） | “拟合得有多好” | 模型解释的 $y$ 方差所占比例，取值从负无穷到 1.0 |
 | 特征缩放（Feature Scaling） | “让特征可比” | 将特征变换到相近范围（例如零均值、单位方差），使梯度下降更快收敛 |
 | 正则化（Regularization） | “惩罚复杂度” | 在代价函数中加入收缩权重的项，以防过拟合 |
-| 岭回归（Ridge Regression） | “L2 正则化” | 在 MSE 上增加 lambda * sum(w_i^2) 惩罚项的线性回归 |
-| 多项式回归（Polynomial Regression） | “用线性数学拟合曲线” | 对多项式特征（x, x^2, x^3, ...）进行线性回归，模型关于权重仍是线性的 |
+| 岭回归（Ridge Regression） | “L2 正则化” | 在 MSE 上增加 $\lambda \sum w_i^2$ 惩罚项的线性回归 |
+| 多项式回归（Polynomial Regression） | “用线性数学拟合曲线” | 对多项式特征（$x, x^2, x^3, \ldots$）进行线性回归，模型关于权重仍是线性的 |
 | 过拟合（Overfitting） | “记住训练数据” | 模型过于复杂，拟合了训练数据的噪声，因而无法适用于新数据 |
 
 ## 延伸阅读（Further Reading）

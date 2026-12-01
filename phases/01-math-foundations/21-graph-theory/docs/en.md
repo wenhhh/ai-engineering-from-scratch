@@ -3,7 +3,7 @@
 > 图是表示关系的数据结构。如果数据存在连接关系，就需要图论。
 
 **Type:** Build
-**Language:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 第 1 阶段，第 01–03 课（线性代数、矩阵）
 **Time:** ~90 分钟
 
@@ -34,9 +34,9 @@
 
 ### 图：节点与边（Graphs: Nodes and Edges）
 
-图（Graph）G = (V, E) 由顶点（节点，Vertices/Nodes）V 和边（Edges）E 组成，每条边连接两个节点。
+图（Graph）$G = (V, E)$ 由顶点（节点，Vertices/Nodes）$V$ 和边（Edges）$E$ 组成，每条边连接两个节点。
 
-**有向与无向。** 在无向图（Undirected Graph）中，边 (u, v) 表示 u 连接 v，同时 v 连接 u。在有向图（Directed Graph，Digraph）中，边 (u, v) 表示 u 指向 v，但反向关系不一定成立。
+**有向与无向。** 在无向图（Undirected Graph）中，边 $(u, v)$ 表示 $u$ 连接 $v$，同时 $v$ 连接 $u$。在有向图（Directed Graph，Digraph）中，边 $(u, v)$ 表示 $u$ 指向 $v$，但反向关系不一定成立。
 
 **加权与无权。** 无权图（Unweighted Graph）中的边只有存在或不存在两种状态。加权图（Weighted Graph）的每条边都有数值权重，可以是距离、成本或强度。
 
@@ -49,14 +49,13 @@
 
 ### 邻接矩阵（The Adjacency Matrix）
 
-邻接矩阵（Adjacency Matrix）A 是核心表示。对于有 n 个节点的图：
+邻接矩阵（Adjacency Matrix）$A$ 是核心表示。对于有 $n$ 个节点的图：
 
-```
-A[i][j] = 1    若存在从节点 i 到节点 j 的边
-A[i][j] = 0    否则
+```math
+A[i][j] = \begin{cases} 1 & \text{if there is an edge from node } i \text{ to node } j \\ 0 & \text{otherwise} \end{cases}
 ```
 
-无向图的 A 对称：A[i][j] = A[j][i]。加权图中，A[i][j] = 边 (i, j) 的权重。
+无向图的 $A$ 对称：$A[i][j] = A[j][i]$。加权图中，$A[i][j]$ = 边 $(i, j)$ 的权重。
 
 **示例：三角形。**
 
@@ -69,20 +68,22 @@ A = [[0, 1, 1],
      [1, 1, 0]]
 ```
 
-邻接矩阵是每个 GNN 的输入。对 A 的矩阵运算对应对图的操作。
+邻接矩阵是每个 GNN 的输入。对 $A$ 的矩阵运算对应对图的操作。
 
 ### 度（Degree）
 
 节点的度（Degree）是与之相连的边数。有向图还区分入度（In-degree，进入的边）和出度（Out-degree，指出的边）。
 
-度矩阵（Degree Matrix）D 是对角矩阵：
+度矩阵（Degree Matrix）$D$ 是对角矩阵：
 
-```
-D[i][i] = 节点 i 的度
-D[i][j] = 0    当 i != j
+```math
+\begin{aligned}
+D[i][i] &= \text{degree of node } i \\
+D[i][j] &= 0 \quad \text{for } i \ne j
+\end{aligned}
 ```
 
-对于三角形示例，D = diag(2, 2, 2)，因为每个节点都连接另外两个节点。
+对于三角形示例，$D = \mathop{\mathrm{diag}}(2, 2, 2)$，因为每个节点都连接另外两个节点。
 
 度反映节点重要性。度高意味着枢纽节点（Hub Node）。网络的度分布揭示其结构：社交网络遵循幂律，少数枢纽配上大量叶节点；随机图的度则呈泊松分布。
 
@@ -132,19 +133,17 @@ DFS 可用于：
 
 ### 图拉普拉斯矩阵（The Graph Laplacian）
 
-L = D - A。这是谱图论（Spectral Graph Theory）中最重要的矩阵。
+$L = D - A$。这是谱图论（Spectral Graph Theory）中最重要的矩阵。
 
 对于三角形：
 
-```
-D = [[2, 0, 0],    A = [[0, 1, 1],    L = [[2, -1, -1],
-     [0, 2, 0],         [1, 0, 1],         [-1, 2, -1],
-     [0, 0, 2]]         [1, 1, 0]]         [-1, -1,  2]]
+```math
+D = \begin{bmatrix} 2 & 0 & 0 \\ 0 & 2 & 0 \\ 0 & 0 & 2 \end{bmatrix} \qquad A = \begin{bmatrix} 0 & 1 & 1 \\ 1 & 0 & 1 \\ 1 & 1 & 0 \end{bmatrix} \qquad L = \begin{bmatrix} 2 & -1 & -1 \\ -1 & 2 & -1 \\ -1 & -1 & 2 \end{bmatrix}
 ```
 
 拉普拉斯矩阵具有重要性质：
 
-1. **L 是半正定的（Positive Semidefinite）。** 所有特征值都 >= 0。
+1. **$L$ 是半正定的（Positive Semidefinite）。** 所有特征值都 $\ge 0$。
 
 2. **零特征值的数量等于连通分量数。** 连通图恰好有一个零特征值；包含 3 个互不连通分量的图有三个零特征值。
 
@@ -174,12 +173,12 @@ graph TD
 邻接矩阵和拉普拉斯矩阵的特征值无需遍历便可揭示结构性质。
 
 **谱聚类**的过程如下：
-1. 计算拉普拉斯矩阵 L
-2. 寻找 L 的 k 个最小特征值对应的特征向量，跳过第一个，连通图中它是全 1 向量
+1. 计算拉普拉斯矩阵 $L$
+2. 寻找 $L$ 的 $k$ 个最小特征值对应的特征向量，跳过第一个，连通图中它是全 1 向量
 3. 把这些特征向量作为各节点的新坐标
-4. 在这些坐标上运行 k 均值（k-means）聚类
+4. 在这些坐标上运行 $k$-means 聚类
 
-为什么有效？L 的特征向量编码图上“最平滑”的函数。连接紧密的节点获得相近的特征向量值，被瓶颈分开的节点获得不同的值，因此特征向量自然地分离出各簇。
+为什么有效？$L$ 的特征向量编码图上“最平滑”的函数。连接紧密的节点获得相近的特征向量值，被瓶颈分开的节点获得不同的值，因此特征向量自然地分离出各簇。
 
 **与随机游走的联系。** 归一化拉普拉斯矩阵与图上的随机游走（Random Walk）有关。随机游走的平稳分布与节点度成正比；混合时间（Mixing Time，即游走收敛有多快）取决于谱间隙（Spectral Gap）。
 
@@ -187,25 +186,25 @@ graph TD
 
 这是图神经网络的核心操作：每个节点从邻居收集消息，聚合后更新自身状态。
 
-```
-h_v^(k+1) = UPDATE(h_v^(k), AGGREGATE({h_u^(k) : u in neighbors(v)}))
+```math
+h_v^{(k+1)} = \text{UPDATE}\left(h_v^{(k)}, \text{AGGREGATE}\left(\{h_u^{(k)} : u \in \text{neighbors}(v)\}\right)\right)
 ```
 
 最简单的形式中，AGGREGATE = 均值，UPDATE = 线性变换 + 激活：
 
-```
-h_v^(k+1) = sigma(W * mean({h_u^(k) : u in neighbors(v)}))
-```
-
-它本质上就是矩阵乘法。如果 H 是所有节点特征组成的矩阵，A 是邻接矩阵：
-
-```
-H^(k+1) = sigma(A_norm * H^(k) * W)
+```math
+h_v^{(k+1)} = \sigma\left(W \cdot \text{mean}\left(\{h_u^{(k)} : u \in \text{neighbors}(v)\}\right)\right)
 ```
 
-其中 A_norm 是归一化邻接矩阵，每行元素之和为 1。
+它本质上就是矩阵乘法。如果 $H$ 是所有节点特征组成的矩阵，$A$ 是邻接矩阵：
 
-一轮消息传递让每个节点“看到”直接邻居，两轮让它看到邻居的邻居，K 轮则给每个节点提供 K 跳邻域内的信息。
+```math
+H^{(k+1)} = \sigma\left(A_{\text{norm}} H^{(k)} W\right)
+```
+
+其中 $A_{\text{norm}}$ 是归一化邻接矩阵，每行元素之和为 1。
+
+一轮消息传递让每个节点“看到”直接邻居，两轮让它看到邻居的邻居，$K$ 轮则给每个节点提供 $K$ 跳邻域内的信息。
 
 ```mermaid
 graph LR
@@ -267,6 +266,9 @@ class Graph:
     def degree(self, node):
         return len(self.adj[node])
 
+    def weighted_degree(self, node):
+        return sum(self.adj[node].values())
+
     def adjacency_matrix(self):
         import numpy as np
         A = np.zeros((self.n, self.n))
@@ -279,7 +281,7 @@ class Graph:
         import numpy as np
         D = np.zeros((self.n, self.n))
         for i in range(self.n):
-            D[i][i] = self.degree(i)
+            D[i][i] = self.weighted_degree(i)
         return D
 
     def laplacian(self):
@@ -326,7 +328,7 @@ def dfs(graph, start):
     return order
 ```
 
-BFS 使用双端队列（Deque），以 O(1) 完成 popleft；DFS 使用列表作为栈。两者都恰好访问每个节点一次，时间复杂度为 O(V + E)。
+BFS 使用双端队列（Deque），以 $O(1)$ 完成 popleft；DFS 使用列表作为栈。两者都恰好访问每个节点一次，时间复杂度为 $O(V + E)$。
 
 ### 第 3 步：连通分量与拉普拉斯特征值（Step 3: Connected components and Laplacian eigenvalues）
 
@@ -369,7 +371,7 @@ def spectral_clustering(graph, k=2):
     return labels
 ```
 
-k=2 时，Fiedler 向量的符号将图分成两簇。k>2 时，应在前 k 个特征向量上运行 k-means，排除平凡的全 1 特征向量。
+$k=2$ 时，Fiedler 向量的符号将图分成两簇。$k>2$ 时，应在前 $k$ 个特征向量上运行 $k$-means，排除平凡的全 1 特征向量。
 
 ### 第 5 步：消息传递（Step 5: Message passing）
 
@@ -462,13 +464,13 @@ print(f"Cluster B: {group_b}")
 | 连通分量 | 预处理、处理非连通图 |
 | PageRank | 节点重要性排序、注意力初始化 |
 
-GNN 值得特别说明。图卷积网络（Graph Convolutional Network，GCN，Kipf 与 Welling，2017）中的图卷积使用添加自环的邻接矩阵 A_hat = A + I：
+GNN 值得特别说明。图卷积网络（Graph Convolutional Network，GCN，Kipf 与 Welling，2017）中的图卷积使用添加自环的邻接矩阵 $\hat{A} = A + I$：
 
-```text
-H^(l+1) = sigma(D_hat^(-1/2) * A_hat * D_hat^(-1/2) * H^(l) * W^(l))
+```math
+H^{(l+1)} = \sigma\left(\hat{D}^{-1/2} \hat{A} \hat{D}^{-1/2} H^{(l)} W^{(l)}\right)
 ```
 
-其中 A_hat = A + I，即邻接矩阵加自环；D_hat 是 A_hat 的度矩阵。自环确保每个节点在聚合时包含自身特征。这正是带对称归一化的消息传递。D_hat^(-1/2) * A_hat * D_hat^(-1/2) 是归一化邻接矩阵。这里会出现拉普拉斯矩阵，是因为该归一化与 L_sym = I - D^(-1/2) * A * D^(-1/2) 有关。理解拉普拉斯矩阵，就理解了 GCN 为何有效。
+其中 $\hat{A} = A + I$，即邻接矩阵加自环；$\hat{D}$ 是 $\hat{A}$ 的度矩阵。自环确保每个节点在聚合时包含自身特征。这正是带对称归一化的消息传递。$\hat{D}^{-1/2} \hat{A} \hat{D}^{-1/2}$ 是归一化邻接矩阵。这里会出现拉普拉斯矩阵，是因为该归一化与 $L_{\text{sym}} = I - D^{-1/2} A D^{-1/2}$ 有关。理解拉普拉斯矩阵，就理解了 GCN 为何有效。
 
 ## 练习（Exercises）
 
@@ -482,15 +484,27 @@ H^(l+1) = sigma(D_hat^(-1/2) * A_hat * D_hat^(-1/2) * H^(l) * W^(l))
 
 5. **分析真实世界的图。** 使用空手道俱乐部图（Karate Club Graph，34 个节点、78 条边）。计算度分布、拉普拉斯特征值和谱聚类，将谱聚类结果与已知真实划分比较。
 
+### 提示（Hints）
+
+**练习 1。** 使用练习中给出的公式。没有出边的节点必须将自己的分数均分给所有节点，否则总分就会低于 1。每次迭代后检查各节点分数之和是否为 1，并将你的结果与 `pagerank(graph)` 对比。
+
+**练习 2。** 使用 `add_edge` 构造两个团，用一条边把它们连起来，然后调用 `spectral_clustering(graph, k=2)`。检查每个团是否分到同一标签。当你不断添加跨簇边时，打印 `laplacian()` 的第二小特征值，随着两个群体连接变紧，该值会逐渐增大。
+
+**练习 3。** 使用 `heapq` 维护优先队列，每次都扩展当前已知距离最小的节点。将所有边的权重设为 1，检查每个节点到起点的 Dijkstra 距离是否等于 `bfs(graph, start)` 中该节点所在的层数。
+
+**练习 4。** 以单位矩阵作为 `features`，这样每一列都标记一个节点，然后应用两次 `message_passing`。此时节点 $v$ 所在行中的非零项就表示哪些节点到达了 $v$。将该集合与广度优先搜索中距离不超过 2 的节点集合对比。
+
+**练习 5。** `networkx.karate_club_graph()` 提供了边列表以及节点属性 `club` 中的真实类别标签。将这些边复制到 `Graph` 中，检查它是否有 34 个节点和 78 条边。将 `spectral_clustering` 得到的标签与 `club` 值比较，注意两个标签名称可以互换。
+
 ## 关键术语（Key Terms）
 
 | 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| 图（Graph） | “节点与边” | 编码两两关系的数学结构 G=(V,E) |
-| 邻接矩阵（Adjacency Matrix） | “连接表” | n x n 矩阵，节点 i 与 j 相连时 A[i][j] = 1 |
+| 图（Graph） | “节点与边” | 编码两两关系的数学结构 $G=(V,E)$ |
+| 邻接矩阵（Adjacency Matrix） | “连接表” | $n \times n$ 矩阵，节点 $i$ 与 $j$ 相连时 $A[i][j] = 1$ |
 | 度（Degree） | “节点连接有多广” | 与节点相接的边数 |
-| 拉普拉斯矩阵（Laplacian） | “D 减 A” | L = D - A，其特征值揭示图结构 |
-| Fiedler 值（Fiedler Value） | “代数连通度” | L 的最小非零特征值，衡量图连接的紧密程度 |
+| 拉普拉斯矩阵（Laplacian） | “D 减 A” | $L = D - A$，其特征值揭示图结构 |
+| Fiedler 值（Fiedler Value） | “代数连通度” | $L$ 的最小非零特征值，衡量图连接的紧密程度 |
 | 广度优先搜索（BFS） | “逐层搜索” | 先访问所有邻居再深入的遍历，能找到最短路径 |
 | 深度优先搜索（DFS） | “先深入” | 沿一条路径走到底再回溯的遍历 |
 | 消息传递（Message Passing） | “节点与邻居交流” | 各节点聚合邻居信息，是 GNN 的核心 |
