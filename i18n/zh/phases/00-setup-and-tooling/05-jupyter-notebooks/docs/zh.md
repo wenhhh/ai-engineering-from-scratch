@@ -1,100 +1,100 @@
 # 朱皮特笔记本
 
-> 笔记本是人工智能工程的实验室.
+> 笔记本是人工智能工程的实验台.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 0, Lesson 01
-**Time:** ~30 minutes
+**Prerequisites:** 阶段 0，第 01 课
+**Time:** ~30 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 通过Jupyter扩展安装和启动JupyterLab,Jupyter笔记本或VS代码
-- 使用魔术命令 (`%timeit`现在`%%time`现在`%matplotlib inline`) 进行基准和可视化直线
-- 区分使用笔记本与脚本的时间,并应用"在笔记本中探索,在脚本中运输"工作流程
-- 识别和避免常见的笔记本电脑陷:失序执行,隐藏状态和内存泄漏
+- 装备并启动JupyterLab、Jupyter笔记本,或装备有Jupyter 扩展的 VS代码
+- 使用魔法命令 (魔术命令)`%timeit`,我知道.`%%time`,我知道.`%matplotlib inline`)进行基准测试,并在单元内展示可见结果
+- 区分笔记本和脚本的适用场景,采用在笔记本中探索,以脚本交付工作流程
+- 识别并避免常见笔记本陷:乱序执行(非秩序执行) 、隐藏状态(隐藏状态) 和内存泄漏(记忆泄漏)
 
-## 问题
+## 问题问题问题
 
-每个人工智能论文,教程和Kaggle竞赛都使用Jupyter笔记本.它们让你运行代码,看到输出线,混合代码和解释,并快速反复.如果你试图学习人工智能,没有笔记本,你就没有抓纸做数学功课了.
+它们让你分段运行代码、就地查看输出、将代码与解释放在一起,并快速代──不用笔记本学习AI,就像做数学作业一样没有草稿纸──
 
-但笔记本有真正的陷.人们用它们做一切,包括他们很糟糕的事情.知道什么时候使用笔记本和什么时候使用脚本,
+但是笔记本确实存在陷.人们用它做一切,甚至它不擅长工作.
 
-## 概念
+## 概念:概念
 
-一本笔记本是单元单元的列表.
+笔记本由一系列单元格 (单元格) 组成,每个单元格中存储代码或文本.
 
 ```mermaid
 graph TD
-    A["**Markdown Cell**\n# My Experiment\nTesting learning rate 0.01"] --> B["**Code Cell** ► Run\nmodel.fit(X, y, lr=0.01)\n---\nOutput: loss = 0.342"]
-    B --> C["**Code Cell** ► Run\nplt.plot(losses)\n---\nOutput: inline plot"]
+    A["**Markdown 单元格**\n# 我的实验\n测试学习率（Learning Rate）0.01"] --> B["**代码单元格（Code Cell）** ► 运行\nmodel.fit(X, y, lr=0.01)\n---\n输出：loss = 0.342"]
+    B --> C["**代码单元格** ► 运行\nplt.plot(losses)\n---\n输出：内嵌图表"]
 ```
 
-核是一个在背景下运行的Python进程.当你运行一个细胞时,它会发送代码到核子中,核子执行它,然后返回结果.所有细胞都共享相同的核子,所以细胞之间存在变量.
+内核 (内核) 是一个在后台运行的Python进程.运行单元格时,代码会被发送给内核,由内核执行并返回结果.所有单元格共享一个内核,因此变量会在不同单元格之间保留.
 
 ```mermaid
 graph LR
-    A[Notebook UI] <--> B[Kernel\nPython process]
-    B --> C[Keeps variables in memory]
-    B --> D[Runs cells in whatever order you click]
-    B --> E[Dies when you restart it]
+    A[笔记本界面（Notebook UI）] <--> B[内核（Kernel）\nPython 进程]
+    B --> C[将变量保留在内存中]
+    B --> D[按你点击的任意顺序运行单元格]
+    B --> E[重启时原进程结束]
 ```
 
-无论你点击什么命令,这部分都是超级大国和步枪.
+按你点击的任意顺序,既是它的强项,也很容易伤害自己的地方.
 
 ```figure
 s0-cell-order
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:选择你的接口
+### 第1步:选择界面(第一步:选择你的界面)
 
-只有一个格式:
+三种选择,同一种格式:
 
-| Interface | Install | Best for |
+| 界面 | 安装方式 | 最适合的场景 |
 |-----------|---------|----------|
-| JupyterLab | `pip install jupyterlab` then `jupyter lab` | Full IDE experience, multiple tabs, file browser, terminal |
-| Jupyter Notebook | `pip install notebook` then `jupyter notebook` | Simple, lightweight, one notebook at a time |
-| VS Code | Install "Jupyter" extension | Already in your editor, git integration, debugging |
+| JupyterLab | 先运行 `pip install jupyterlab`，再运行 `jupyter lab` | 完整的集成开发环境（Integrated Development Environment，IDE）体验、多标签页、文件浏览器、终端 |
+| Jupyter Notebook | 先运行 `pip install notebook`，再运行 `jupyter notebook` | 简单、轻量，每次使用一个笔记本 |
+| VS Code | 安装“Jupyter”扩展 | 直接在现有编辑器中使用，集成 git 和调试功能 |
 
-三个都读写一样.`.ipynb`根据人工智能技术的标准,
+三者都读写同一种`.ipynb`文件──选你喜欢的即可──AI 工作中最常用的是JupyterLab──
 
 ```bash
 pip install jupyterlab
 jupyter lab
 ```
 
-### 关键键盘快捷方式
+### 第2步:重要快捷键(步骤2:关键盘快捷键)
 
-您可以在两个模式下操作.`Escape`对于命令模式 (左侧蓝色条),`Enter`对于编辑模式 (绿色).
+操作分为两种模式.`Escape`进入命令模式,按 命令模式,左侧显示蓝色条`Enter`进入编辑模式(编辑模式,显示绿色条) 』
 
-**Command mode (most used):**
+**命令模式（最常用）：**
 
-| Key | Action |
+| 按键 | 操作 |
 |-----|--------|
-| `Shift+Enter` | Run cell, move to next |
-| `A` | Insert cell above |
-| `B` | Insert cell below |
-| `DD` | Delete cell |
-| `M` | Convert to markdown |
-| `Y` | Convert to code |
-| `Z` | Undo cell operation |
-| `Ctrl+Shift+H` | Show all shortcuts |
+| `Shift+Enter` | 运行当前单元格并移到下一个 |
+| `A` | 在上方插入单元格 |
+| `B` | 在下方插入单元格 |
+| `DD` | 删除单元格 |
+| `M` | 转换为 Markdown |
+| `Y` | 转换为代码 |
+| `Z` | 撤销单元格操作 |
+| `Ctrl+Shift+H` | 显示所有快捷键 |
 
-**Edit mode:**
+**编辑模式：**
 
-| Key | Action |
+| 按键 | 操作 |
 |-----|--------|
-| `Tab` | Autocomplete |
-| `Shift+Tab` | Show function signature |
-| `Ctrl+/` | Toggle comment |
+| `Tab` | 自动补全 |
+| `Shift+Tab` | 显示函数签名（Function Signature） |
+| `Ctrl+/` | 添加或取消注释 |
 
-`Shift+Enter`你每天要使用一千次的. 首先学会它.
+你每天都会使用它无数次.`Shift+Enter`首先记住它.
 
-### 步骤3:细胞类型
+### 第3步:单元格类型(步骤3:细胞类型)
 
-**Code cells**运行Python并显示输出:
+**代码单元格**运行 Python 并显示输出:
 
 ```python
 import numpy as np
@@ -104,13 +104,13 @@ data.mean(), data.std()
 
 输出:`(0.0032, 0.9987)`
 
-**Markdown cells**支持头条,大体,斜体,拉特克斯数学 (`$E = mc^2$`),表格和图像.
+**Markdown 单元格**染色格式化文本──用它记录你在做什么以及为什么这样做──它支持标题、粗体、斜体、拉德克斯 数学公式(`$E = mc^2$`)、表格和图片──
 
-### 步骤4: 魔术命令
+### 第4步:魔法命令 第4步:魔法命令)
 
-这些不是Python,而是从 Jupyter 开始的命令.`%`没有什么可怕的东西.`%%`们都在着.
+这些不是Python语法,而是Jupyter专用命令,以`%`,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,`%%`开头: 子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子
 
-**Time your code:**
+**测量代码耗时：**
 
 ```python
 %timeit np.random.randn(10000)
@@ -125,33 +125,33 @@ model.fit(X_train, y_train, epochs=10)
 
 输出:`Wall time: 2.34 s`
 
-`%timeit`运行代码多次,平均.`%%time`运行一次.`%timeit`对于微型标志,`%%time`为了训练.
+`%timeit`多次运行代码并取平均值;`%%time`只有运行一次.`%timeit`训练运行使用`%%time`,我知道.
 
-**Enable inline plots:**
+**启用内嵌绘图：**
 
 ```python
 %matplotlib inline
 ```
 
-每一个`plt.plot()`或`plt.show()`现在直接在笔记本中转载.
+现在每次调用`plt.plot()`或`plt.show()`现在,我会直接在笔记本中染图片.
 
-**Install packages without leaving the notebook:**
+**不离开笔记本即可安装包：**
 
 ```python
 !pip install scikit-learn
 ```
 
-其他`!`预写程序运行任何命令.
+`!`前用于运行任意的命令.
 
-**Check environment variables:**
+**检查环境变量：**
 
 ```python
 %env CUDA_VISIBLE_DEVICES
 ```
 
-### 步骤5: 显示丰富输出直线
+### 第5步:内嵌显示富输出(第5步:显示富输出直线)
 
-笔记本本可以自动显示细胞中的最后一个表达式.
+笔记本会自动显示单元格中最后表达的值.
 
 ```python
 import pandas as pd
@@ -164,7 +164,7 @@ df = pd.DataFrame({
 df
 ```
 
-这样将呈现一个格式化的HTML表,而不是一个文本垃圾.
+这将染色一个格式化的HTML表格,而不是纯文本输出.
 
 ```python
 import matplotlib.pyplot as plt
@@ -175,81 +175,89 @@ plt.title("Inline Plot")
 plt.show()
 ```
 
-图表就在细胞下面出现.这就是为什么笔记本主导人工智能工作.你看到数据,图表和代码在一起.
+图表会出现在单元格正下面. 这正是笔记本在人工智能工作中占据主导地位的原因:数据,图表和代码可以同时查看.
 
-图片:
+显示图片时:
 
 ```python
 from IPython.display import Image, display
 display(Image(filename="architecture.png"))
 ```
 
-### 步骤 6:谷歌协作
+### 第6步:谷歌协作
 
-科拉布是云中的免费Jupyter笔记本电脑. 它提供了 GPU,预装库和谷歌驱动器集成.
+提供GPU,预装库以及谷歌驱动器集成,无需配置.
 
-1. 走去[colab.research.google.com](https://colab.research.google.com)
-2. 装载任何`.ipynb`从本课程的文件
-3. 运行时间 > 改变运行时间类型 > T4 GPU (免费)
+1. 访问[colab.research.google.com](https://colab.research.google.com)
+2. 上传本课程中的任意`.ipynb`文件
+3. 选择运行时(运行时间)> 更改运行时类型(更改运行时间类型)> T4 GPU(免费)
 
-与本地Jupyter的可拉比分:
-- 文件不会在会议之间存在 (保存到驱动或下载)
-- 预装:,熊猫,,火,,
-- `from google.colab import files`为了上传/下载文件
-- `from google.colab import drive; drive.mount('/content/drive')`为了持续存储
-- 停课时间90分钟不活动后 (免费级别)
+哥拉布与本地木星的区别:
+- 文件不会跨会话保留(请保存到驱动或下载)
+- 预装了,,,,,,,,,,
+- 用`from google.colab import files`上传或下载文件
+- 用`from google.colab import drive; drive.mount('/content/drive')`实现持久化存储 (持久存储)
+- 连续 90 分钟无操作后,会话会超时(免费套餐)
 
-## 用它
+## 实际应用 (使用它)
 
-### 笔记本与脚本:何时使用哪个
+### 笔记本与脚本:如何选择(笔记本与脚本:何时使用哪个)
 
-| Use notebooks for | Use scripts for |
+| 适合使用笔记本 | 适合使用脚本 |
 |-------------------|-----------------|
-| Exploring a dataset | Training pipelines |
-| Prototyping a model | Reusable utilities |
-| Visualizing results | Anything with `if __name__` |
-| Explaining your work | Code that runs on a schedule |
-| Quick experiments | Production code |
-| Course exercises | Packages and libraries |
+| 探索数据集 | 训练流水线（Training Pipeline） |
+| 制作模型原型 | 可复用的工具函数 |
+| 可视化结果 | 任何带有 `if __name__` 的程序 |
+| 解释你的工作 | 定时运行的代码 |
+| 快速实验 | 生产代码 |
+| 课程练习 | 包与库 |
 
-规则:**explore in notebooks, ship in scripts**现在,我们要去.
+原则是:**在笔记本中探索，以脚本交付**,我知道.
 
-人工智能领域的常见工作流程:
-1. 在笔记本中查找数据
-2. 在笔记本中原型
-3. 一旦它工作,将代码移动到`.py`文件
-4. 进口这些`.py`文件将返回笔记本,以便进行进一步的实验.
+工作中的常见流程:
+1. 在笔记本中探索数据
+2. 在笔记本中制作模型原型
+3. 验证可行后,将代码移到`.py`文件中
+4. 让我们再看看.`.py`文件导入笔记本,继续实验
 
-### 常见的陷
+### 常见陷(常见陷)
 
-**Out-of-order execution.**运行电脑的电脑,然后电脑的电脑,然后电脑的电脑.
+**乱序执行（Out-of-order Execution）。**你先运行单元格 5,再运行 2,然后运行 7――笔记本在你的机器上可以使用,但别人从上到下运行就会出错误――解决方法:分享前执行内核(Kernel)> 重启并运行全部(Restart & Run All) ──
 
-**Hidden state.**您删除一个细胞,但它创建的变量仍然存储在内存中.笔记本看起来很清洁,但依赖于鬼细胞.
+**隐藏状态（Hidden State）。**删除单元格后,它创建的变量仍然留在内存中――笔记本看起来干净,但依赖于一个已经不存在的单元格――解决方法:定期重启内核――
 
-**Memory leaks.**运载4GB的数据集,训练一个模型,运载另一个数据集. 没有什么得到释放.`del variable_name`其他`gc.collect()`它们可以重新启动核.
+**内存泄漏（Memory Leak）。**运载一个4GB的数据集,训练模型,再加载另一个数据集,但没有释放任何内存.`del variable_name`和 `gc.collect()`核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核核
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
-- `outputs/prompt-notebook-helper.md`调试笔记本问题
+本课产出:
+- `outputs/prompt-notebook-helper.md`用于调试笔记本问题
 
-## 运动
+## 练习(练习)
 
-1. 打开JupyterLab,创建笔记本,然后使用`%timeit`为了比较清单理解与 numpy 创建一组100,000个随机数字
-2. 创建一个包含分类和代码单元的笔记本,将 CSV 加载,显示数据框架,并绘制图表.然后运行Kernel>重启 & 运行所有,以验证它从上到下
-3. 取代代码`code/notebook_tips.py`粘贴在Colab笔记本,然后用免费的GPU运行
+1. 打开JupyterLab,创建笔记本,使用`%timeit`与创建包含100,000个随机数组的时间的耗时
+2. 创建一个同时包含Markdown 和代码单元格的笔记本,加载CSV、显示数据(DataFrame) 并绘图表――然后执行内核(Kernel)> 重启并运行全部(Restart & Run All),验证它能够从上到下运行
+3. 将`code/notebook_tips.py`中的代码粘贴到Colab笔记本,使用免费的GPU运行
 
-## 关键词
+### 提示(提示)
 
-| Term | What people say | What it actually means |
+**练习 1。**用`jupyter lab`启动JupyterLab,再将两种实现分别投入`%timeit`开头单元格――两个单元都使用相同的100,000 规模,确保对比是相同的工作量――
+
+**练习 2。**用`pd.read_csv`读取数据,把数据写在单元的最后一行显示出来,并使用`df.plot()`或是图图图.执行内核>重启和运行所有后,每个单元的执行计数器都应显示编号,并且不能有任何报错.
+
+**练习 3。**粘贴代码前先在 Colab 选择运行时间 > 改变运行时间类型 > GPU──当 `code/notebook_tips.py`单元格中,每一个函数都顺利打印输出,单元格中.`torch.cuda.is_available()`返回`True`时,说明运行正确.
+
+## 关键术语(关键条款)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Kernel | "The thing running my code" | A separate Python process that executes cells and keeps variables in memory |
-| Cell | "A code block" | An independently runnable unit in a notebook, either code or markdown |
-| Magic command | "Jupyter tricks" | Special commands prefixed with `%` or `%%` that control the notebook environment |
-| `.ipynb` | "Notebook file" | A JSON file containing cells, outputs, and metadata. Stands for IPython Notebook |
+| 内核（Kernel） | “运行代码的东西” | 执行单元格并在内存中保留变量的独立 Python 进程 |
+| 单元格（Cell） | “代码块” | 笔记本中可独立运行的单元，内容是代码或 Markdown |
+| 魔法命令（Magic Command） | “Jupyter 技巧” | 以 `%` 或 `%%` 开头、用于控制笔记本环境的特殊命令 |
+| `.ipynb` | “笔记本文件” | 包含单元格、输出和元数据的 JSON 文件，名称代表 IPython Notebook |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [JupyterLab Docs](https://jupyterlab.readthedocs.io/)对于全功能集
-- [Google Colab FAQ](https://research.google.com/colaboratory/faq.html)对 Colab 特定的限制和特征
-- [28 Jupyter Notebook Tips](https://www.dataquest.io/blog/jupyter-notebook-tips-tricks-shortcuts/)电源用户快捷方式
+- [JupyterLab 文档](https://jupyterlab.readthedocs.io/)了解完整功能
+- [Google Colab 常见问题](https://research.google.com/colaboratory/faq.html)了解Colab的特殊限制和功能
+- [28 个 Jupyter Notebook 技巧](https://www.dataquest.io/blog/jupyter-notebook-tips-tricks-shortcuts/)了解进阶用户的快速操作

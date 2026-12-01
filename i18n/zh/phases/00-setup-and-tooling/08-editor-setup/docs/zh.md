@@ -1,61 +1,61 @@
-# 编辑器设置
+# 编辑器配置(编辑器设置)
 
-> 你的编辑是你的副飞行员, 设置它一次, 让它远离你的道路,
+> 编辑器是你的伴侣. 一次配置好,让它不再妨碍工作,而是帮助你分担任务.
 
 **Type:** Build
 **Languages:** --
-**Prerequisites:** Phase 0, Lesson 01
-**Time:** ~20 minutes
+**Prerequisites:** 阶段 0，第 01 课
+**Time:** ~20 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 安装VS代码,用于Python,Jupyter, linting和远程SSH的基本扩展
-- 配置格式-在保存,类型检查,笔记本表输出滚动 AI 工作流
-- 设置远程SSH来编辑和调试远程GPU机器上的代码,好像它们是本地
-- 评估编辑替代方案 (Cursor, Windsurf, Neovim) 和它们对人工智能工作的折衷
+- 装备 VS Code 以及 Python、Jupyter、代码检查(Linting) 和远程SSH所需的扩展
+- 为 AI 工作流程配置保存时格式化(格式在保存) 类型检查(类型检查) 和笔记本输出滚动
+- 配置远程SSH,像操作本地代码一样编辑和调试远程GPU 机器上的代码
+- 评估替代编辑器(Cursor、Windsurf、Neovim),比较它们用于AI工作时的取舍
 
-## 问题
+## 问题问题问题
 
-你将花费数千个小时在编辑器里写Python,运行笔记本,调试训练循环,并将SSH插入GPU盒子中.一个错误配置的编辑器将每次会议都变成摩擦:没有自动完成,没有字符提示,没有内线错误,手动格式化和一个拙的终端工作流程.
+你将在编辑器中花费数千小时编写Python,运行笔记本,调试训练循环,并通过SSH 连接GPU机器.配置不当让每个工作都受到阻碍:没有自动补充,类型提示和行内错误提示,需要手动格式化,终端操作也很重.
 
-错过它每天都需要20分钟.
+确切配置需要20分钟.跳过它,每天都会损失20分钟.
 
-## 概念
+## 概念:概念
 
-为了设置人工智能工程编辑器,需要五件事:
+编辑器配置需要五个部分:
 
 ```mermaid
 graph TD
-    L5["5. Remote Development<br/>SSH into GPU boxes, cloud VMs"] --> L4
-    L4["4. Terminal Integration<br/>Run scripts, debug, monitor GPU"] --> L3
-    L3["3. AI-Specific Settings<br/>Auto-format, type checking, rulers"] --> L2
-    L2["2. Extensions<br/>Python, Jupyter, Pylance, GitLens"] --> L1
-    L1["1. Base Editor<br/>VS Code — free, extensible, universal"]
+    L5["5. 远程开发（Remote Development）<br/>通过 SSH 连接 GPU 机器、云端虚拟机"] --> L4
+    L4["4. 终端集成（Terminal Integration）<br/>运行脚本、调试、监控 GPU"] --> L3
+    L3["3. AI 专用设置<br/>自动格式化、类型检查、列标尺"] --> L2
+    L2["2. 扩展（Extension）<br/>Python、Jupyter、Pylance、GitLens"] --> L1
+    L1["1. 基础编辑器<br/>VS Code：免费、可扩展、通用"]
 ```
 
 ```figure
 s0-lsp-roundtrip
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:安装VS代码
+### 第1步:安装 VS代码(第一步:安装 VS代码)
 
-VS Code是推的编辑器. 它是免费的,运行在每个操作系统上,具有一流的Jupyter笔记本电脑支持,扩展生态系统涵盖了你需要的人工智能工作的一切.
+推使用 VS Code──它免费──支持各种操作系统──支持完善,扩展生态,包括人工智能工作所需的各种功能──
 
-从[code.visualstudio.com](https://code.visualstudio.com/)现在,我们要去.
+从[code.visualstudio.com](https://code.visualstudio.com/)下载
 
-在终端检查:
+在终端中验证:
 
 ```bash
 code --version
 ```
 
-如果`code`在 macOS 上没有找到,打开 VS Code,按下`Cmd+Shift+P`输入"Shell Command"并选择"安装"代码"命令在PATH中".
+如果 macOS 找不到`code`打开 VS 代码,按`Cmd+Shift+P`,输入Shell命令,选择将'代码' 命令安装到PATH(安装'代码'命令在PATH) 。
 
-### 步骤 2:安装必要的扩展
+### 第2步:安装必需扩展(第二步:安装基本扩展)
 
-打开 VS 代码中的集成终端 (`` Ctrl+```) 并安装对人工智能工作重要的扩展:
+打开 VS Code 的集成终端(所有平台均为 `` Ctrl+```),安装 AI 工作需要的扩展:
 
 ```bash
 code --install-extension ms-python.python
@@ -68,26 +68,26 @@ code --install-extension ms-python.black-formatter
 code --install-extension charliermarsh.ruff
 ```
 
-每个人都做什么:
+各种扩展用途:
 
-| Extension | Why |
+| 扩展 | 用途 |
 |-----------|-----|
-| Python | Language support, virtual env detection, run/debug |
-| Pylance | Fast type checking, autocomplete, import resolution |
-| Jupyter | Run notebooks inside VS Code, variable explorer |
-| GitLens | See who changed what, inline git blame |
-| Remote SSH | Open a folder on a remote GPU box as if it were local |
-| Debugpy | Step-through debugging for Python |
-| Black Formatter | Auto-format on save, consistent style |
-| Ruff | Fast linting, catches common mistakes |
+| Python | 语言支持、虚拟环境检测、运行与调试 |
+| Pylance | 快速类型检查、自动补全、导入解析 |
+| Jupyter | 在 VS Code 内运行笔记本，浏览变量 |
+| GitLens | 查看谁修改了什么，行内显示 git blame |
+| Remote SSH | 像打开本地目录一样打开远程 GPU 机器上的文件夹 |
+| Debugpy | Python 单步调试（Step-through Debugging） |
+| Black Formatter | 保存时自动格式化，保持风格一致 |
+| Ruff | 快速代码检查，发现常见错误 |
 
-文件`code/.vscode/extensions.json`在本课程中包含了完整的建议列表. 当您打开项目文件时,VS Code将提示您安装它们.
+本课的`code/vscode/extensions.json`文件包含完整的推列表.将它复制到您的项目文件.`.vscode/extensions.json`打开项目文件,然后给你安装这些扩展.
 
-### 步骤3: 设置设置
+### 第3步:配置设置(步骤3:配置设置)
 
-复制设置`code/.vscode/settings.json`在本课中,或手动应用它们.`Settings > Open Settings (JSON)`现在,我们要去.
+复制本课`code/vscode/settings.json`通过中设置`Settings > Open Settings (JSON)`动作应用
 
-人工智能工作的关键设置:
+工作的关键设置:
 
 ```jsonc
 {
@@ -99,19 +99,19 @@ code --install-extension charliermarsh.ruff
 }
 ```
 
-为什么这些问题重要:
+这些设置的重要性:
 
-- **Type checking on basic**节省对子形状不匹配和错误的API参数的调试时间.
-- **Format on save**黑人可以处理.
-- **Rulers at 88 and 120**黑色包裹在88. 120标记显示了文件串和评论变得太长了.
-- **Notebook output scrolling**训练循环打印了数千条线.
-- **Auto-save**您将忘记保存. 训练脚本将运行过时代码. 自动保存会防止这一点.
+- **基础类型检查（basic）**运行前发现参数类型错误,减少排查张量形状(ensor Shape) 不匹配与API 参数错误的时间。
+- **保存时格式化**没有必要再考虑格式,交给黑人处理.
+- **第 88 和 120 列的标尺（Ruler）**黑色在第88列换行;第120列标记用于提醒文档字符串(文件串) 和注释过长。
+- **笔记本输出滚动**没有滚动区域,输出面板会无限扩张.
+- **自动保存（Auto-save）**记住保存会让训练脚本运行旧代码.
 
-### 步骤4:终端集成
+### 第4步:终端集成(第四步:终端集成)
 
-VS Code的集成终端是你运行训练脚本,监控GPU,管理环境的地方.
+您可以在 VS Code 的集成端末运行训练脚本,监控GPU和管理环境.
 
-设置正确:
+按以下方式配置:
 
 ```jsonc
 {
@@ -122,37 +122,37 @@ VS Code的集成终端是你运行训练脚本,监控GPU,管理环境的地方.
 }
 ```
 
-有用的快捷方式:
+实用快捷键:
 
-| Action | macOS | Linux/Windows |
+| 操作 | macOS | Linux/Windows |
 |--------|-------|---------------|
-| Toggle terminal | `` Ctrl+` `` | `` Ctrl+` `` |
-| New terminal | `` Ctrl+Shift+` `` | `` Ctrl+Shift+` `` |
-| Split terminal | `Cmd+\` | `Ctrl+Shift+5` |
+| 显示或隐藏终端 | `` Ctrl+` `` | `` Ctrl+` `` |
+| 新建终端 | `` Ctrl+Shift+` `` | `` Ctrl+Shift+` `` |
+| 拆分终端 | `Cmd+\` | `Ctrl+Shift+5` |
 
-分开终端是有用的:一个用于运行脚本,一个用于监控GPU`nvidia-smi -l 1`或`watch -n 1 nvidia-smi`现在,我们要去.
+拆分终端很实用:一个运行脚本,另一个用`nvidia-smi -l 1`或`watch -n 1 nvidia-smi`监控GPU.
 
-### 步骤5:远程开发 (SSH进入GPU盒子)
+### 第5步:远程开发,通过SSH 连接GPU机器(第5步:远程开发 (SSH进入GPU盒))
 
-远程SSH允许您打开远程文件系统,编辑文件,运行终端,并调试一切,好像是本地.
+这是在人工智能工作中最重要的扩展. 你会在远程机器上运行训练.
 
-设置:
+配置步骤:
 
-1. 安装远程SSH扩展 (在步骤2中完成).
-2. 打印`Ctrl+Shift+P`(或`Cmd+Shift+P`), 输入"远程SSH:连接到主机".
-3. 进入`user@your-gpu-box-ip`现在,我们要去.
-4. VS Code自动安装服务器组件在远程机器上.
+1. 安装远程SSH 扩展(第2步已完成)
+2. 按 `Ctrl+Shift+P`(或 `Cmd+Shift+P`),输入远程SSH:连接到主机)
+3. 输入`user@your-gpu-box-ip`,我知道.
+4. VS 代码将自动安装在远程机器上的服务端组件.
 
-设置SSH密钥:
+为了实现免密码访问,配置SSH 密钥:
 
 ```bash
 ssh-keygen -t ed25519 -C "your-email@example.com"
 ssh-copy-id user@your-gpu-box-ip
 ```
 
-添加主机到`~/.ssh/config`为了方便:
+为了方便使用,将主机加入`~/.ssh/config`其他:
 
-```
+```text
 Host gpu-box
     HostName 203.0.113.50
     User ubuntu
@@ -160,52 +160,62 @@ Host gpu-box
     ForwardAgent yes
 ```
 
-现在`Remote-SSH: Connect to Host > gpu-box`接连即时.
+现在通过`Remote-SSH: Connect to Host > gpu-box`直接连接.
 
-## 其他方法
+## 替代方案 (替代方案)
 
-### 曲者
+### 曲器 编辑器 曲器
 
-[cursor.com](https://cursor.com)通过使用Cursor,本课程中的所有内容仍然适用. 导入相同的`settings.json`其他`extensions.json`现在,我们要去.
+[cursor.com](https://cursor.com)是基于 VS Code 派生、内置 AI 代码生成功的编辑器,使用相同的扩展生态和设置格式.`settings.json`和 `extensions.json`现在,我可以.
 
-### 风冲浪
+### 风冲浪 编辑器
 
-[windsurf.com](https://windsurf.com)类似的故事:相同的扩展,相同的设置格式,相同的远程SSH支持.
+[windsurf.com](https://windsurf.com)另一个基于AI的编辑器,基于VS代码.
 
-### 维姆/尼奥姆
+### / 编辑器
 
-如果您已经使用Vim或Neovim并且在其中产生效果,请留下来.
+如果您已经使用Vim或Neovim,且工作效率不错,就继续使用──Python AI 工作所需的最低配置如下:
 
-- **pyright**或**pylsp**进行类型检查 (通过机械或手动安装)
-- **nvim-lspconfig**语言服务器集成
-- **jupyter-vim**或**molten-nvim**用于类似笔记本执行
-- **telescope.nvim**文件/符号搜索
-- **none-ls.nvim**黑色和色,用于格式化/色
+- 用**pyright**或**pylsp**进行类型检查 (通过 Mason 或手动安装)
+- 用**nvim-lspconfig**集成语言服务器(语言服务器)
+- 用**jupyter-vim**或**molten-nvim**实现类似笔记本的执行方式
+- 用**telescope.nvim**搜索文件和符号(符号)
+- 用**none-ls.nvim**配合黑和 进行格式化和代码检查
 
-如果您还没有使用Vim,请不要现在开始.学习曲线将与学习人工智能工程竞争.使用VS代码.
+如果你还没有使用Vim,就不要现在开始.它的学习曲线将分散你的学习AI工程精力.
 
-## 用它
+## 实际应用 (使用它)
 
-通过这种设置,你的日常工作流程看起来像:
+完成配置后,日常工作流程如下:
 
-1. 在 VS Code 中打开项目文件 (或通过远程SSH连接到 GPU 框).
-2. 在编辑器中写Python,使用自动完成,输入提示和内行错误.
-3. 运行Jupyter笔记本,与Jupyter扩展一致.
-4. 使用集成终端进行训练脚本,`uv pip install`并且监控GPU.
-5. 在提交之前,请使用 GitLens 进行修改.
+1. 在 VS Code 中打开项目文件 (或通过远程SSH 连接GPU机器) .
+2. 借助自动补充,类型提示和行内错误提示编写Python──
+3. 使用Jupyter 扩展在编辑器内运行Jupyter 笔记本。
+4. 使用集成终端运行训练脚本、执行 `uv pip install`并监控GPU.
+5. 提交前使用GitLens 审阅修改.
 
-## 运动
+## 练习(练习)
 
-1. 安装 VS 代码和列出的扩展
-2. 复制`settings.json`从这个课程开始,你将VS代码配置
-3. 打开一个Python文件,并验证Pylance显示保存时的类型提示和黑色格式
-4. 如果您有远程机器的访问权限,设置远程SSH,并打开一个文件
+1. 安装 VS 代码 和第2步列出的所有扩展
+2. 将本课的`settings.json`复制到你的 VS 代码配置中
+3. 打开Python文件,验证Pylance 能显示类型提示,黑色 能在保存时格式化
+4. 如果可以访问远程机器,配置远程SSH并打开上面的文件
 
-## 关键词
+### 提示(提示)
 
-| Term | What people say | What it actually means |
+**练习 1。**安装第2步表中列出的扩展,或使用`code --install-extension <id>`个别安装`code/vscode/extensions.json`中的扩展ID──运行 `code --list-extensions`逐一对照该文件对每个身份证进行核查.
+
+**练习 2。**打开设置>开设置 (JSON),将 `code/vscode/settings.json`如果该文件已配置,请合并键值并保持合法JSON;JSON语法损坏时 VS Code 会使用红线标签.
+
+**练习 3。**编写一个带类型注解函数,并将鼠标悬挂在调用处,Pylance会显示推断出的类型――在某行中多加几个空格然后保存文件;黑色必须在保存时自动重新格式化该行――
+
+**练习 4。**先将服务器添加到`~/.ssh/config`终端中确认`ssh <host>`可以正常连通. 然后使用远程SSH命令连接.当 VS Code 运行在远程机器上时,左下角状态会显示该主机名称.
+
+## 关键术语(关键条款)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| LSP | "Autocomplete engine" | Language Server Protocol: a standard for editors to get type info, completions, and diagnostics from a language-specific server |
-| Pylance | "The Python plugin" | Microsoft's Python language server using Pyright for type checking and IntelliSense |
-| Remote SSH | "Working on the server" | VS Code extension that runs a lightweight server on a remote machine and streams the UI to your local editor |
-| Format on save | "Auto-prettier" | The editor runs a formatter (Black, Ruff) every time you save, so code style is always consistent |
+| 语言服务器协议（Language Server Protocol，LSP） | “自动补全引擎” | 编辑器向特定语言服务器获取类型信息、补全和诊断结果的标准协议 |
+| Pylance | “Python 插件” | Microsoft 的 Python 语言服务器，使用 Pyright 进行类型检查并提供 IntelliSense |
+| Remote SSH | “在服务器上工作” | 在远程机器上运行轻量服务器，并将界面传送到本地编辑器的 VS Code 扩展 |
+| 保存时格式化（Format on Save） | “自动美化” | 每次保存时编辑器都会运行格式化器（Black、Ruff），使代码风格始终一致 |

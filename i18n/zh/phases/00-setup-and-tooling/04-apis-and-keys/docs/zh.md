@@ -1,62 +1,62 @@
-# 应用程序和关键
+# 关键和关键
 
-> 每个人工智能API都以相同的方式运作:发送请求,得到回应. 细节改变,模式不改变.
+> 所有AI API的工作方式都一样:发送请求,接收响应.
 
 **Type:** Build
 **Languages:** Python, TypeScript
-**Prerequisites:** Phase 0, Lesson 01
-**Time:** ~30 minutes
+**Prerequisites:** 阶段 0，第 01 课
+**Time:** ~30 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 通过环境变量安全存储API密钥,`.env`文件
-- 使用人类 Python SDK 和原始 HTTP 进行LLM API 调用
-- 进行调试,比较基于SDK和原始HTTP请求/响应格式
-- 识别和处理包括身份验证和速度限制在内的常见API错误
+- 使用环境变量`.env`文件安全地存储API 密钥(API 钥匙)
+- 分别使用人类字符串 SDK 和原始 HTTP 调用大语言模型(大语言模型,LLM) API
+- 与原始 HTTP 的请求,响应格式,辅助调试相比
+- 识别并处理身份验证(身份验证) 速度限制(速度限制)等常见API 错误
 
-## 问题
+## 问题问题问题
 
-从第11阶段开始,你将打电话给LLM API (人类,OpenAI,谷歌).在第13-16阶段,你将建立使用这些API的代理.你需要知道API密钥如何工作,如何安全存储它们,以及如何进行你的第一个API电话.
+从第11阶段开始,你将使用LLMAPI (Anthropic、OpenAI、Google)  在第1316阶段,你将构建循环调用这些API的智能体 (智能体) 代理 (智能体) 你需要了解API密钥的工作原理,安全存储方式以及如何完成第一次API调用――
 
-## 概念
+## 概念:概念
 
 ```mermaid
 sequenceDiagram
-    participant C as Your Code
-    participant S as API Server
-    C->>S: HTTP Request (with API key)
-    S->>C: HTTP Response (JSON)
+    participant C as 你的代码（Your Code）
+    participant S as API 服务器（API Server）
+    C->>S: HTTP 请求（Request，携带 API 密钥）
+    S->>C: HTTP 响应（Response，JSON）
 ```
 
-每个API通话都有:
-1. 终端点 (URL)
-2. 应用程序的 API 密钥 (身份验证)
-3. 要求机构 (您需要什么)
-4. 响应器 (你得到的回报)
+每次调用都包含:
+1. 端点(终点,URL)
+2. 密钥 (API) 用于身份验证
+3. 请求体(请求机构,说明你想要什么)
+4. 响应体(响应机构,回归给你的内容)
 
 ```figure
 s0-secret-inject
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:安全存储API密钥
+### 第1步:安全存储API密钥(第一步:安全存储API密钥)
 
-永远不要把API密钥放入代码中.
+绝对不要把API密钥写入代码.应使用环境变量.
 
 ```bash
 export ANTHROPIC_API_KEY="sk-ant-..."
 export OPENAI_API_KEY="sk-..."
 ```
 
-或使用一个`.env`文件 (添加到`.gitignore`):
+也可以使用`.env`文件(将其加入 `.gitignore`):
 
-```
+```text
 ANTHROPIC_API_KEY=sk-ant-...
 OPENAI_API_KEY=sk-...
 ```
 
-### 步骤2:第一个API调用 (Python)
+### 第2步:第一次API调用,Python(步骤2:第一个API调用 (Python))
 
 ```python
 import os
@@ -76,9 +76,9 @@ response = client.messages.create(
 print(response.content[0].text)
 ```
 
-`LLM_MODEL`其他提供商 (OpenAI,Google等) 遵循相同的键和模型 id 模式,但每个都有自己的 SDK,终端点和请求/响应方案.
+`LLM_MODEL`用于选择人类模型ID,默认值是不带日期的 Sonnet 别名――其他供应商 (OpenAI、Google等) 也采用密钥加模型ID的模式,但每个都拥有不同的SDK、端点以及请求和响应结构 (Schema) ――
 
-### 步骤3:第一个API调用 (TypeScript)
+### 第3步:第一次API调用,TypeScript(步骤3:第一个API调用 (TypeScript))
 
 ```typescript
 import Anthropic from "@anthropic-ai/sdk";
@@ -96,7 +96,7 @@ const response = await client.messages.create({
 console.log(response.content[0].text);
 ```
 
-### 步骤4:原始 HTTP (没有 SDK)
+### 第4步:原始 HTTP,不使用 SDK(步骤4:原始 HTTP (没有 SDK))
 
 ```python
 import os
@@ -121,36 +121,44 @@ with urllib.request.urlopen(req) as resp:
     print(result["content"][0]["text"])
 ```
 
-了解原始 HTTP 调用帮助在调试时.
+这就是 SDK 在底层完成的工作.
 
-## 用它
+## 实际应用 (使用它)
 
-对于这个课程:
+本课程的使用情况:
 
-| API | When you need it | Free tier |
+| API | 何时需要 | 免费额度 |
 |-----|-----------------|-----------|
-| Anthropic (Claude) | Phases 11-16 (agents, tools) | $5 credit on signup |
-| OpenAI | Phase 11 (comparison) | $5 credit on signup |
-| Hugging Face | Phases 4-10 (models, datasets) | Free |
+| Anthropic (Claude) | 阶段 11–16（智能体、工具） | 注册赠送 $5 额度 |
+| OpenAI | 阶段 11（对比） | 注册赠送 $5 额度 |
+| Hugging Face | 阶段 4–10（模型、数据集） | 免费 |
 
-你不需要他们现在,当课时需要的时候,就把它们设置起来.
+现在不必全部配置好.课程需要时重新配置即可.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了:
-- `outputs/prompt-api-troubleshooter.md`- 诊断常见的API错误
+本课产出:
+- `outputs/prompt-api-troubleshooter.md`诊断常见API 错误
 
-## 运动
+## 练习(练习)
 
-1. 获取一个人类API密钥,并进行你的第一个API电话
-2. 试试原始 HTTP 版本,并将响应格式与 SDK 版本进行比较
-3. 故意使用错误的API键并读取错误信息
+1. 获取人类API 密钥,完成第一次API调用
+2. 尝试原始 HTTP 版本,并将响应格式与 SDK 版本对比
+3. 故意使用错误的API密钥,阅读错误消息
 
-## 关键词
+### 提示(提示)
 
-| Term | What people say | What it actually means |
+**练习 1。**在人类控制台创建一个密钥,根据本课程演示的方法将填写`ANTHROPIC_API_KEY`然后运行`code/first_api_call.py`◎当脚本印出模型回复且没有报错时,调用即告成功──
+
+**练习 2。** `code/first_api_call.py`中间两个函数都只打印文本内容和词元计数.`call_with_sdk()`加入`print(response)`在`call_raw_http()`加入`print(result)`运行脚本查看完整响应.`content`,我知道.`usage`和 `stop_reason`字段,SDK 只是把它们映射成对象属性.
+
+**练习 3。**只有当前终端里把`ANTHROPIC_API_KEY`设为伪造值,然后再次运行脚本──在输出中找到HTTP状态码和错误类型;鉴权失败将返回401状态码──
+
+## 关键术语(关键条款)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| API key | "Password for the API" | A unique string that identifies your account and authorizes requests |
-| Rate limit | "They're throttling me" | Maximum requests per minute/hour to prevent abuse and ensure fair usage |
-| Token | "A word" (in API context) | A billing unit: input and output tokens are counted and charged separately |
-| Streaming | "Real-time responses" | Getting the response word by word instead of waiting for the full response |
+| API 密钥（API Key） | “API 的密码” | 标识你的账户并授权请求的唯一字符串 |
+| 速率限制（Rate Limit） | “他们在限流” | 每分钟或每小时允许的最大请求数，用于防止滥用并保证公平使用 |
+| 词元（Token） | “一个单词”（在 API 语境中） | 一种计费单位：输入词元和输出词元分别统计、分别收费 |
+| 流式传输（Streaming） | “实时响应” | 逐字接收响应，而不是等待完整响应生成后再接收 |

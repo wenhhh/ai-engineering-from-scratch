@@ -1,57 +1,57 @@
-# 终端和
+# 终端与命令解释器(终端和)
 
-> 终端是人工智能工程师居住的地方.
+> 终端是人工智能工程师日常工作的地方.
 
 **Type:** Learn
 **Languages:** --
-**Prerequisites:** Phase 0, Lesson 01
-**Time:** ~35 minutes
+**Prerequisites:** 阶段 0，第 01 课
+**Time:** ~35 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 使用管道,转向,`grep`从命令行过和处理训练日志
-- 创建多个面板的持续tmux会议,同时进行训练和GPU监控
-- 监控系统和GPU资源`htop`现在`nvtop`其他`nvidia-smi`
-- 通过SSH将本地和远程机器之间的文件转移,`scp`其他`rsync`
+- 在命令行中使用管道 (管道) 重定向 (重定向) 转向 (转向) 和`grep`选、处理训练日志
+- 创建带多个窗格 (Pane) 的持久 tmux 会话,同时运行训练和GPU 监控
+- 使用 `htop`,我知道.`nvtop`和 `nvidia-smi`监控系统及GPU资源
+- 使用SSH`scp`和 `rsync`在本地和远程机器之间传输文件
 
-## 问题
+## 问题问题问题
 
-你将在终端里花更多的时间,比任何编辑器. 训练运行,GPU监控,日志追踪,远程SSH会议,环境管理. 每个人工智能工作流都触及了贝. 如果你在这里慢,你在任何地方都会慢.
+你在终端花费的时间将比任何编辑器都多:运行训练,监控GPU,追踪日志,使用远程SSH会话,管理环境.
 
-这堂课涵盖人工智能工作所需的终端技能. 没有Unix的历史. 没有深入的Bash脚本.
+本课介绍AI 工作需要的终端技能――不讲Unix 历史,不深入Bash 脚本,只讲你需要的内容――
 
-## 概念
+## 概念:概念
 
 ```mermaid
 graph TD
-    subgraph tmux["tmux session: training"]
-        subgraph top["Top row"]
-            P1["Pane 1: Training run<br/>python train.py<br/>Epoch 12/100 ..."]
-            P2["Pane 2: GPU monitor<br/>watch -n1 nvidia-smi<br/>GPU: 78% | Mem: 14/24G"]
+    subgraph tmux["tmux 会话（Session）：training"]
+        subgraph top["顶部一行"]
+            P1["窗格（Pane）1：运行训练<br/>python train.py<br/>训练轮次（Epoch）12/100 ..."]
+            P2["窗格 2：GPU 监控<br/>watch -n1 nvidia-smi<br/>GPU: 78% | 显存: 14/24G"]
         end
-        P3["Pane 3: Logs + experiments<br/>tail -f logs/train.log | grep loss"]
+        P3["窗格 3：日志与实验<br/>tail -f logs/train.log | grep loss"]
     end
 ```
 
-连接三件事,一个终端,你可以脱离,回家,再回 SSH,再连接.
+一终端同时做三件事――你可以分离会话――分离,回家后再通过 SSH 连接并重新附加 (再连接)
 
 ```figure
 s0-shell-pipeline
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:了解你的
+### 第1步:了解你的子.
 
-检查你运行的炮弹:
+检查正在运行哪种:
 
 ```bash
 echo $SHELL
 ```
 
-大多数系统使用`bash`或`zsh`两者都很好,这门课程中的命令都很好.
+大多数系统使用`bash`或`zsh`两者都能使用.
 
-重要的事情:
+需要掌握的要点:
 
 ```bash
 # Move around
@@ -73,9 +73,9 @@ clear   # or Ctrl+L
 # Ctrl+Z
 ```
 
-### 步骤2:管道和转向
+### 第2步:管道与重定向 (第2步:管道和转向)
 
-管道将命令连接在一起. 这就是你处理日志,过输出和链工具的方式.
+管道将多个命令连接起来,用于处理日志、选输出和串联工具──你会经常使用它──
 
 ```bash
 # Count how many times "loss" appears in a log
@@ -97,19 +97,19 @@ python train.py > output.log 2> errors.log
 python train.py > train_full.log 2>&1
 ```
 
-你需要的三个转向:
+你需要掌握的四种重定向和管道:
 
-| Symbol | What it does |
+| 符号 | 作用 |
 |--------|-------------|
-| `>` | Write stdout to file (overwrite) |
-| `>>` | Append stdout to file |
-| `2>` | Write stderr to file |
-| `2>&1` | Send stderr to same place as stdout |
-| `\|` | Send stdout of one command as stdin to the next |
+| `>` | 将标准输出（stdout）写入文件，覆盖已有内容 |
+| `>>` | 将标准输出追加到文件 |
+| `2>` | 将标准错误（stderr）写入文件 |
+| `2>&1` | 将标准错误发送到与标准输出相同的位置 |
+| `\|` | 将一个命令的标准输出作为下一个命令的标准输入（stdin） |
 
-### 步骤3:背景过程
+### 第3步:后台进程(第三步:背景进程)
 
-训练需要几个小时,你不想一直保持终端开放.
+训练运行需要几个小时.
 
 ```bash
 # Run in background (output still goes to terminal)
@@ -131,19 +131,19 @@ kill %1
 kill $(pgrep -f "train.py")
 ```
 
-之间的区别`&`现在`nohup`其他`screen`现在,我们要去.`tmux`其他:
+`&`,我知道.`nohup`和 `screen`现在,我们要去.`tmux`的区别:
 
-| Method | Survives terminal close? | Can reattach? |
+| 方法 | 关闭终端后继续运行？ | 能重新附加？ |
 |--------|-------------------------|---------------|
-| `command &` | No | No |
-| `nohup command &` | Yes | No (check log file) |
-| `screen` / `tmux` | Yes | Yes |
+| `command &` | 否 | 否 |
+| `nohup command &` | 是 | 否（查看日志文件） |
+| `screen` / `tmux` | 是 | 是 |
 
-任何超过几分钟的时间,使用tmux.
+只要运行超过几分钟,就用.
 
-### 步骤4:
+### 第4步:tmux(步4:tmux)
 
-通过 tmux,您可以创建多个面板的持续终端会议.
+您可以创建多个窗户的持久终端会话.
 
 ```bash
 # Install
@@ -177,7 +177,7 @@ tmux ls
 tmux kill-session -t training
 ```
 
-典型的人工智能工作流程:
+典型的人工智能工作流程会话:
 
 ```bash
 tmux new -s train
@@ -196,7 +196,7 @@ tail -f logs/experiment.log
 # tmux attach -t train
 ```
 
-### 步骤5:使用 htop 和 nvtop 监测
+### 第5步:使用htop 和 nvtop 监控(第5步:使用htop和 nvtop监控)
 
 ```bash
 # System processes (better than top)
@@ -216,15 +216,15 @@ watch -n1 nvidia-smi
 nvidia-smi --query-compute-apps=pid,name,used_memory --format=csv
 ```
 
-`htop`您将使用的键链:
-- `F6`或`>`按列排序 (按内存排序以查找内存泄漏)
-- `F5`切换树视图 (见儿童过程)
-- `F9`杀死一个过程
-- `/`搜索过程名称
+常用的`htop`快捷键:
+- `F6`或`>`按列排序按内存排序可寻找内存泄漏按内存排序按内存泄漏按内存排序按内存泄漏按内存排序按内存泄漏按内存泄漏按内存泄漏按内存排序按内存泄漏按内存泄漏按内存排序按内存泄漏按内存排序按内存泄漏按内存排序按内存排泄漏按内存排泄按内存排泄按内存排泄按内存排泄按内存排泄按内存排泄按内存排泄按内存排泄按内存排泄按内存排序按内存排泄按内存排泄按内存排泄按内存排序按内存排泄按内存排泄按内存排泄按内存排序按内存排序按内存排泄按内存排泄按内存排泄按内存排泄按内存排泄按内存排泄按内存排泄按内存排序按内存排泄
+- `F5`转换树状视图,查看子进程(儿童进程)
+- `F9`:终止进程
+- `/`搜索进程名称
 
-### 步骤 6:远程GPU盒的SSH
+### 第6步:通过SSH 连接远程GPU机器(第6步:远程GPU盒的SSH)
 
-当你租用云GPU (Lambda, RunPod,Vast.ai) 时,你通过SSH连接.
+租用云端GPU(Lambda、RunPod、Vast.ai) 当,通过SSH 连接.
 
 ```bash
 # Basic connection
@@ -257,15 +257,15 @@ ssh -L 8888:localhost:8888 user@gpu-box-ip
 # ssh gpu
 ```
 
-### 步骤7:人工智能工作的有用称
+### 第7步:AI 工作中的实用别名(第7步:人工智能工作的有用称)
 
-加入这些`~/.bashrc`或`~/.zshrc`其他:
+将以下内容加入`~/.bashrc`或`~/.zshrc`其他:
 
 ```bash
 source phases/00-setup-and-tooling/10-terminal-and-shell/code/shell_aliases.sh
 ```
 
-别人可以复制你想要的.
+也可以只复制所需部分.
 
 ```bash
 # GPU status at a glance
@@ -281,11 +281,11 @@ alias ae='source .venv/bin/activate'
 alias watchloss='tail -f logs/*.log | grep --line-buffered "loss"'
 ```
 
-看到`code/shell_aliases.sh`对于整个集.
+完整集合见`code/shell_aliases.sh`,我知道.
 
-### 步骤8:常见的AI终端模式
+### 第8步:常见AI终端操作模式 (第8步:常见AI终端模式)
 
-这些问题在实践中反复出现:
+操作在实践中会反复使用:
 
 ```bash
 # Run training, log everything, notify when done
@@ -315,34 +315,44 @@ env | grep -i cuda
 env | grep -i torch
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-在课程中,每种工具都会发挥作用:
+在本课程中使用各工具的情况如下:
 
-| Tool | When you use it |
+| 工具 | 使用场景 |
 |------|----------------|
-| tmux | Every training run (Phases 3+) |
-| `tail -f` + `grep` | Monitoring training logs |
-| `nohup` / `&` | Quick background tasks |
-| `htop` / `nvtop` | Debugging slow training, OOM errors |
-| SSH + `rsync` | Working on cloud GPUs |
-| Piping + redirects | Processing experiment results |
-| Aliases | Saving time on repetitive commands |
+| tmux | 每次训练运行（阶段 3 及以后） |
+| `tail -f` + `grep` | 监控训练日志 |
+| `nohup` / `&` | 快速执行后台任务 |
+| `htop` / `nvtop` | 排查训练缓慢、内存不足（Out of Memory，OOM）错误 |
+| SSH + `rsync` | 在云端 GPU 上工作 |
+| 管道与重定向 | 处理实验结果 |
+| 别名 | 节省重复输入命令的时间 |
 
-## 运动
+## 练习(练习)
 
-1. 安装tmux,创建一个三个面板的会议,然后运行`htop`在一个,`watch -n1 date`在另一个,和Python脚本在第三个.
-2. 添加来自的号`code/shell_aliases.sh`让你的子配置和重新充电`source ~/.zshrc`(或`~/.bashrc`)
-3. 创建一个假的训练日志`for i in $(seq 1 100); do echo "epoch $i loss: $(echo "scale=4; 1/$i" | bc)"; sleep 0.1; done > fake_train.log`然后使用`grep`现在`tail`其他`awk`只有输出值.
-4. 设置一个SSH配置输入,为您访问 (或使用) 的服务器`localhost`实践语法).
+1. 装备图片,创建包含三个窗格的会话:一个运行 `htop`另一个运行`watch -n1 date`另一个字符是Python.
+2. 将`code/shell_aliases.sh`中的别名加入 shell 配置,用 `source ~/.zshrc`(或 `~/.bashrc`) 重载.
+3. 使用 `for i in $(seq 1 100); do echo "epoch $i loss: $(echo "scale=4; 1/$i" | bc)"; sleep 0.1; done > fake_train.log`创建模拟训练日志,再使用 `grep`,我知道.`tail`和 `awk`只有提取损失值 (损)
+4. 为您可以访问的服务器配置SSH条目,或使用`localhost`练习语法──
 
-## 关键词
+### 提示(提示)
 
-| Term | What people say | What it actually means |
+**练习 1。**先用`tmux new -s practice`启动会话,按前键 `Ctrl+B`再按 `"`和 `%`切分窗格,并用 `Ctrl+B`增加方向键在窗格间切换.`Ctrl+B`后按 `d`分离会话,运行`tmux ls`再使用`tmux attach -t practice`重新附加;三程序目前仍应处于运行状态.
+
+**练习 2。**将`code/shell_aliases.sh`中文内容添加到`~/.zshrc`或`~/.bashrc`末尾,然后对该文件执行`source`对其中一个新增别名运行`alias`或`type <name>`确认已经识别了它.
+
+**练习 3。**运行前`tail -5 fake_train.log`查看日志行格式──随后使用 `grep loss`过,并用 `awk '{print $NF}'`仅打印最后一列;输出应为100个逐渐变小的数值.
+
+**练习 4。**将本课的`Host gpu`配置块复制到`~/.ssh/config`让你`HostName`和 `User`改为你的服务器地址(或 `localhost`您的用户名:`ssh -G gpu`打印SSH将使用完整配置;如果你有一个可访问且信任你的密钥的SSH服务器,可运行`ssh gpu`验证连通.
+
+## 关键术语(关键条款)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Shell | "The terminal" | The program that interprets your commands (bash, zsh, fish) |
-| tmux | "Terminal multiplexer" | A program that lets you run multiple terminal sessions inside one window, and detach/reattach |
-| Pipe | "The bar thing" | The `\|` operator that sends one command's output as input to another |
-| PID | "Process ID" | A unique number assigned to every running process, used to monitor or kill it |
-| nohup | "No hangup" | Runs a command immune to the hangup signal, so closing the terminal won't kill it |
-| SSH | "Connecting to the server" | Secure Shell, an encrypted protocol for running commands on a remote machine |
+| 命令解释器（Shell） | “终端” | 解释命令的程序，例如 bash、zsh、fish |
+| tmux | “终端复用器（Terminal Multiplexer）” | 让你在一个窗口内运行多个终端会话，并支持分离和重新附加的程序 |
+| 管道（Pipe） | “那根竖线” | 将一个命令的输出作为另一个命令输入的 `\|` 运算符 |
+| 进程标识符（Process ID，PID） | “进程 ID” | 分配给每个运行进程的唯一编号，用于监控或终止该进程 |
+| nohup | “不挂断（No Hangup）” | 让命令不受挂断信号影响，因此关闭终端不会终止它 |
+| 安全外壳协议（Secure Shell，SSH） | “连接服务器” | 在远程机器上运行命令的加密协议 |

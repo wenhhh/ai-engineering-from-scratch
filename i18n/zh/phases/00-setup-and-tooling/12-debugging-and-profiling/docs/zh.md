@@ -1,47 +1,47 @@
-# 调整和配置文件
+# 调试与性能分析 (Debugging and Profiling)
 
-> 最糟糕的AI虫不会毁,而是沉默地训练垃圾,并报告一个美丽的损失曲线.
+> 最糟糕的AI 缺陷不会导致崩.它们无声地使用垃圾数据训练,
 
 **Type:** Build
 **Language:**字符串
-**Prerequisites:** Lesson 1 (Dev Environment), basic PyTorch familiarity
-**Time:** ~60 minutes
+**Prerequisites:** 第 1 课（开发环境（Dev Environment）），基本熟悉 PyTorch
+**Time:** ~60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 使用条件`breakpoint()`其他`debug_print`检查子形状,dtype和NaN值在训练中
-- 配置训练循环与`cProfile`现在`line_profiler`其他`tracemalloc`找瓶
-- 检测常见的AI错误:形状不匹配,NaN损失,数据泄露和错误设备器
-- 设置 TensorBoard 可可可查看损失曲线,权重 histogram 和梯度分布
+- 在训练中使用条件式`breakpoint()`和 `debug_print`检查张量(ensor) 的形状、数据类型(d类型)及非数值(不是一个数字,NaN)
+- 使用 `cProfile`,我知道.`line_profiler`和 `tracemalloc`分析训练循环,寻找瓶(瓶)
+- 检测常见AI 缺陷:形状不匹配、NaN 损失、数据泄漏(数据泄漏) 和位于错误设备上的张量
+- 配置度板,可视化损失曲线,权重直方图,权重直方图,权重直方图,权重直方图,权重直方图,权重直方图,权重直方图,权重直方图,权重直方图,权重直方图,权重直方图,权重直方图,权重直方图,权重直方图,权重直方图,权重分布,权重分布,权重等级分布,权重直方图分布,权重分布,权重直方图分布,权重分布,权重分布等级分布
 
-## 问题
+## 问题问题问题
 
-网络应用程序会出现条失败.一个错误配置的训练循环运行8小时,在GPU时间中燃烧200美元,并产生一个模型,预测每个输入的平均值.代码从来没有错误.错误是错误设备上的子,一个被遗忘的`.detach()`标签泄露到特征中.
+配置错误的训练循环可能运行8小时,耗耗费200美元的GPU时间,最终产生的模型只会预测每个输入的平均值――代码从未报错――缺陷可能是放出设备的张量、忘记调用`.detach()`标签泄漏到特征中.
 
-需要检测这些默默失误的工具,
+你需要调试工具,在这些沉默失败中,浪费时间和算力,
 
-## 概念
+## 概念:概念
 
-人工智能调试在三个层次上运行:
+试验分为三个层次:
 
 ```mermaid
 graph TD
-    L3["3. Training Dynamics<br/>Loss curves, gradient norms, activations"] --> L2
-    L2["2. Tensor Operations<br/>Shapes, dtypes, devices, NaN/Inf values"] --> L1
-    L1["1. Standard Python<br/>Breakpoints, logging, profiling, memory"]
+    L3["3. 训练动态（Training Dynamics）<br/>损失曲线、梯度范数、激活值"] --> L2
+    L2["2. 张量运算（Tensor Operations）<br/>形状、数据类型、设备、NaN/Inf 值"] --> L1
+    L1["1. 标准 Python<br/>断点、日志、性能分析、内存"]
 ```
 
-大多数人直接跳到3级 (看TensorBoard). 但80%的AI bugs生活在1级和2级.
+大多数人直接跳到第三层,着器板看.
 
 ```figure
 s0-flame-hot
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 第一个部分:打印问题 (是的,它可以工作)
+### 第1部分:打印调试,确实有效(第一部分:打印卸载 (是的,它工作))
 
-对于子代码,一个目标打印语句比通过一个调试器进行排错更好,因为你需要同时看到形状,类型和值范围.
+打印调试 (打印调试) 经常被轻视,但不应该如此.对于张量代码,有针对性的打印语句比调试器单步执行更有效,因为你需要同时看到形状,数据类型和数值范围.
 
 ```python
 def debug_print(name, tensor):
@@ -52,11 +52,11 @@ def debug_print(name, tensor):
           f"has_nan={tensor.isnan().any().item()}")
 ```
 
-任何可疑的操作后,请打电话,
+在每一个可疑操作后调用它,找到缺陷后移动印即可.
 
-### 第2部分:Python 调试器 (pdb 和破点)
+### 第2部分:Python调试器(第二部分:Python 调试器 (pdb 和破点))
 
-由于人工智能工作,内置的调试器被低估.`breakpoint()`进入训练循环,并进行互动检查.
+内部调试器在人工智能工作中的价值被低估了.`breakpoint()`查看张量――
 
 ```python
 def training_step(model, batch, criterion, optimizer):
@@ -71,19 +71,19 @@ def training_step(model, batch, criterion, optimizer):
     optimizer.step()
 ```
 
-当调试器让你进入时,有用的命令:
+进入调试器后,以下命令很有用:
 
-- `p outputs.shape`检查形状
-- `p loss.item()`查看损失值
-- `p torch.isnan(outputs).sum()`计数纳米
-- `p model.fc1.weight.grad`检查梯度
-- `c`继续,`q`放弃
+- 用`p outputs.shape`检查形状
+- 用`p loss.item()`查看损失值
+- 用`p torch.isnan(outputs).sum()`统计 NaN 数量
+- 用`p model.fc1.weight.grad`检查梯度(渐进)
+- 用`c`继续使用`q`退出
 
-这只是条件调试,你只会停下来当有些东西看起来不对.
+这就是条件调试:只在出现可疑情况暂停.
 
-### 第三部分:Python记录
+### 第3部分:Python 日志(第三部分:Python登录)
 
-检查时,将打印声明取代为记录.
+调试不再只是快速检查时,用日志 (登录) 替代打印语句.
 
 ```python
 import logging
@@ -103,11 +103,11 @@ logger.warning("Loss spike detected: %.4f at step %d", loss.item(), step)
 logger.error("NaN loss at step %d, stopping", step)
 ```
 
-登录给你时间标签,严重程度水平和文件输出. 当训练运行在凌晨3点失败时,你需要一个日志文件,而不是终端输出,
+志提供时间、严重级别和文件输出――训练在凌晨3点失败时,你需要日志文件,而不是已经滚出屏幕的终端输出――
 
-### 第四部分:时间代码部分
+### 第4部分:测量代码片段耗时(部分4:时间代码部分)
 
-知道时间的发展是优化第一步.
+知道时间花在哪里,是优化的第一步.
 
 ```python
 import time
@@ -134,17 +134,17 @@ with Timer("backward pass"):
     loss.backward()
 ```
 
-常见发现:数据加载需要60%的培训时间.`num_workers > 0`在你的数据加载器中,而不是更快的GPU.
+常见发现:数据加载占训练时间的60%.`num_workers > 0`而不是更快的GPU.
 
-### 第5部分:cProfile和line_profiiler
+### 第5部分:cProfile与线_个人资料片 第5部分:cProfile与线_个人资料片)
 
-当你需要不仅仅是手动计时器时:
+手动计时器不够使用时:
 
 ```bash
 python -m cProfile -s cumtime train.py
 ```
 
-这显示了每个函数调用按累积时间排序.
+它按累计耗时显示所有调用函数.
 
 ```bash
 pip install line_profiler
@@ -161,9 +161,9 @@ def train_step(model, data, target):
 # Run with: kernprof -l -v train.py
 ```
 
-### 第六部分:记忆分析
+### 第6部分:内存分析(第6部分:记忆配置)
 
-#### 具有 tracemalloc 的CPU内存
+#### 用tracemalloc 分析CPU内存(CPU内存与tracemalloc)
 
 ```python
 import tracemalloc
@@ -180,7 +180,7 @@ for stat in top_stats[:10]:
     print(stat)
 ```
 
-#### 处理器内存与内存_配置文件
+#### 用存储_配置文件分析 CPU 内存(CPU存储器与存储_配置文件)
 
 ```bash
 pip install memory_profiler
@@ -196,9 +196,9 @@ def load_data():
     return processed
 ```
 
-走上`python -m memory_profiler your_script.py`查看一行一行的内存使用.
+运行`python -m memory_profiler your_script.py`查看每行内存量.
 
-#### 配备PyTorch的GPU内存
+#### 用PyTorch 分析GPU 显存(GPU内存与PyTorch)
 
 ```python
 import torch
@@ -210,19 +210,19 @@ if torch.cuda.is_available():
     print(f"Cached: {torch.cuda.memory_reserved() / 1e9:.2f} GB")
 ```
 
-当你按OOM (Out of Memory) 时:
+遇到内存不足:
 
-1. 减少批量 (首先尝试,总是)
-2. 使用`torch.cuda.empty_cache()`释放缓存的内存
-3. 使用`del tensor`接着是`torch.cuda.empty_cache()`对于大型中间产品
-4. 使用混合精度 (`torch.cuda.amp`) 减少半个内存使用量
-5. 对于非常深层模型使用梯度检查
+1. 减小批量大小(批量大小),始终先尝试这个步骤
+2. 用`torch.cuda.empty_cache()`释放缓存显存
+3. 对于大型中期结果,首先使用`del tensor`再使用`torch.cuda.empty_cache()`
+4. 使用混合精度(混合精度)`torch.cuda.amp`),将内存占用减半
+5. 对非常深的模型使用梯度检查点 (Gradient Checkpointing)
 
-### 第7部分:常见的人工智能虫害和如何捕获它们
+### 第7部分:常见人工智能缺陷及检测方法 ((第7部分:常见人工智能错误和如何捕获它们)
 
-#### 形状不匹配
+#### 形状不匹配 (形状不匹配)
 
-子有形状.`[batch, features]`模型预期的时间`[batch, channels, height, width]`现在,我们要去.
+这是最常见的缺陷:模型期望`[batch, channels, height, width]`张量形状却是`[batch, features]`,我知道.
 
 ```python
 def check_shapes(model, sample_input):
@@ -246,16 +246,16 @@ def check_shapes(model, sample_input):
         h.remove()
 ```
 
-试试一次用样本,它将模型中的每个形状转变映射出来.
+用一个样本批次运行一次,就能列出模型中的每一个形状变化.
 
-#### 损失
+#### 损失 (损)
 
-子的损失意味着爆炸.
+ 损失说明某处数值计算失控――常见原因:
 
-- 学习率太高
-- 关损失中零分
-- 零或负数的记录
-- 在RNN中爆炸梯度
+- 学习率 (学习率) 过高
+- 自定义损失函数中除以零
+- 对零或负数取对数
+- 循环神经网络 (RNN) 中发生梯度爆炸 (RNN)
 
 ```python
 def detect_nan(model, loss, step):
@@ -271,9 +271,9 @@ def detect_nan(model, loss, step):
     return False
 ```
 
-#### 数据泄露
+#### 数据泄漏 (数据泄漏)
 
-你的模型在测试组上得到了99%的准确性.听起来很好.这是一个错误.
+模型在测试集中达到99%的准确率,听起来不错,但这是一个缺陷.
 
 ```python
 def check_data_leakage(train_set, test_set, id_column="id"):
@@ -286,11 +286,11 @@ def check_data_leakage(train_set, test_set, id_column="id"):
     return False
 ```
 
-通过使用未来数据来预测过去,在分开之前按时间标签进行排序.
+时间泄漏:使用未来数据预测过去.
 
-#### 错误的设备
+#### 设备错误(错误的设备)
 
-虽然在不同设备 (CPU与GPU) 上的光器会导致运行时间错误.但有时一个光器默默地停留在CPU上,而其他的东西在GPU上,
+位于不同设备的 CPU 和 GPU 量会导致运行时的错误.
 
 ```python
 def check_devices(model, *tensors):
@@ -301,9 +301,9 @@ def check_devices(model, *tensors):
             print(f"  WARNING: tensor {i} on {t.device}, model on {model_device}")
 ```
 
-### 第8部分:机板的基本原理
+### 第8部分:压板基础 第8部分:压板基础)
 
-子板显示了训练过程中的情况.
+子板 展示训练内部情况随着时间的变化.
 
 ```bash
 pip install tensorboard
@@ -329,24 +329,24 @@ for step in range(num_steps):
 writer.close()
 ```
 
-发射:
+启动:
 
 ```bash
 tensorboard --logdir=runs
 ```
 
-什么要找:
+需要关注的现象:
 
-- **Loss not decreasing**学习率太低,或模型架构问题
-- **Loss oscillating wildly**学习率太高
-- **Loss goes to NaN**: 数字不稳定 (参见上述NAN部分)
-- **Train loss decreasing, val loss increasing**过度装饰
-- **Weight histograms collapsing to zero**: 渐变的梯度
-- **Gradient histograms exploding**需要梯度剪切
+- **损失不下降**学习率太低,或模型架构有问题
+- **损失剧烈振荡**学习率太高
+- **损失变为 NaN**數值不穩定 (數值不穩定) 數量不穩定 (數量不穩定),参见上方 NaN 小节
+- **训练损失下降、验证损失上升**过拟合 (过拟合)
+- **权重直方图收缩到零附近**升级消失 (升级)
+- **梯度直方图数值暴涨**需要梯度剪切 (缩)
 
-### 第9部分: VS代码调试器
+### 第9部分:VS代码调试器(第9部分:VS代码调试器)
 
-为了进行交互调试,配置VS代码`launch.json`其他:
+为了进行交互调试,用`launch.json`配置 VS 代码:
 
 ```json
 {
@@ -364,21 +364,21 @@ tensorboard --logdir=runs
 }
 ```
 
-通过点击道设置断点. 使用变量窗口检查子属性. 调试控制台允许在执行中运行任意的Python表达式.
+点击代码左边设置断点(Breakpoint) ――使用变量(变量) 面板检查张量属性――调试控制台(Debug Console) 允许您在执行过程中运行任意的 Python 表达式――
 
-通过数据预处理管道, 看到每个转换.
+这适合单步检查数据预处理流水线 (数据预处理管道),逐步查看每个变化.
 
-## 用它
+## 实际应用 (使用它)
 
-这里是检测大部分人工智能错误的调试工作流程:
+下面调试流程可以发现大多数人工智能缺陷:
 
-1. **Before training**跑步`check_shapes`检查输入和输出尺寸符合预期.
-2. **First 10 steps**使用 `debug_print`确认没有任何 NaN,值在合理的范围内.
-3. **During training**通过TensorBoard进行可视化.
-4. **When something breaks**放下`breakpoint()`检查电压器的互动性.
-5. **For performance**时间数据加载,前进,后退传输,如果您接近OOM,则配置文件内存.
+1. **训练前**运行: 用样本批次运行`check_shapes`确认输出量符合预期.
+2. **前 10 步**损失,输出和梯度使用`debug_print`确认没有NaN,且数值范围合理.
+3. **训练期间**记录损失,学习率和梯度范数,使用子板可视化.
+4. **出现故障时**加入:在失败位置`breakpoint()`交互式检查张量――
+5. **性能方面**分析内存用量──如果接近OOM.
 
-## 运送它
+## 交付成果(发送它)
 
 运行调试工具包脚本:
 
@@ -386,12 +386,24 @@ tensorboard --logdir=runs
 python phases/00-setup-and-tooling/12-debugging-and-profiling/code/debug_tools.py
 ```
 
-看到`outputs/prompt-debug-ai-code.md`通过一个提示来诊断人工智能特定的错误.
+`outputs/prompt-debug-ai-code.md`提供帮助诊断AI特有缺陷的提示词(立即)。
 
-## 运动
+## 练习(练习)
 
-1. 跑步`debug_tools.py`修改模特以引入一个NaN (提示:在前进传输中除以零) 并观看探测器抓住它.
-2. 配置一个训练循环`cProfile`并且确定最慢的函数.
-3. 使用`tracemalloc`查找数据加载管道中哪条线分配最多的内存.
-4. 设置TensorBoard进行简单的训练, 确定模型是否过度适合.
-5. 使用`breakpoint()`练习检查子形状,设备和梯度值从调试器提示.
+1. 运行`debug_tools.py`提示:在前向传播中除以零),观察检测器如何发现它.
+2. 用`cProfile`分析训练循环,找出最慢的函数――
+3. 用`tracemalloc`找出数据加载流水线中分配内存最多的代码行.
+4. 为了一个简单的训练配置 TensorBoard,判断模型是否过于合适.
+5. 在训练循环中使用`breakpoint()`调试器提示符检查张量形状、设备和梯度值──
+
+### 提示(提示)
+
+**练习 1。**运行`python3 phases/00-setup-and-tooling/12-debugging-and-profiling/code/debug_tools.py`并阅读每个演示函数的输出. 然后修改.`demo_nan_detection`中型模型使其输出出现除零的情况并重新运行;`detect_nan`必须印出带有步数编号的NAN警告.
+
+**练习 2。**使用 `python -m cProfile -s cumtime your_script.py`运行循环,或用`cProfile.Profile()`包裹它.`cumtime`列的前几行;其中属于你自己的代码,最耗时的函数是最慢的瓶──
+
+**练习 3。**参照`demo_memory_tracking`编码前调用`tracemalloc.start()`随着装载结束调用`tracemalloc.take_snapshot()`打印`snapshot.statistics("lineno")[:5]`首行会显示分布内存最多的文件和行号.
+
+**练习 4。**在每一个时代中`SummaryWriter`记录训练损失和验证损失,然后运行`tensorboard --logdir=runs`,如果训练损失持续下降,验证损失反过上升,说明模型发生过了适应.
+
+**练习 5。**在内部循环中`loss.backward()`后插入`breakpoint()`没有运行脚本.`(Pdb)`提示符下打印`x.shape`,我知道.`x.device`和 `next(model.parameters()).grad`然后输入`c`继续执行到下一步.
