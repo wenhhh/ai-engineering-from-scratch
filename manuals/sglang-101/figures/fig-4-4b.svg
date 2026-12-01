@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 350" role="img" aria-labelledby="fig-4-4b-title fig-4-4b-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-4-4b-title">On a mixture-of-experts model the EAGLE-3 gain holds as the batch grows</title>
-  <desc id="fig-4-4b-desc">Speedup of median time per output token with EAGLE-3 over the BF16 default for Qwen3-30B-A3B on a GB10. It is 1.60 times at concurrency 1 and 1.56 at 2, peaks at 1.89 at 32 and is 1.84 at 64, while the accept length stays near 2.7 tokens per step.</desc>
+  <title id="fig-4-4b-title">在混合专家模型上，EAGLE-3 的加速收益随批次增大依然保持</title>
+  <desc id="fig-4-4b-desc">在 GB10 上为 Qwen3-30B-A3B 启用 EAGLE-3 相比 BF16 默认设置的中位 TPOT 加速比。并发 1 时为 1.60 倍，并发 2 为 1.56 倍，并发 32 达到峰值 1.89 倍，并发 64 仍保持 1.84 倍，且各并发下每步接受长度稳定在 2.7 token 左右。</desc>
   <line x1="66" y1="276" x2="606" y2="276" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-opacity="0.25"/>
   <text x="60" y="280" font-size="11" text-anchor="end" fill="var(--m-ink-soft, #4a4a4a)">x0</text>
   <line x1="66" y1="202.67" x2="606" y2="202.67" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-opacity="0.25"/>
@@ -25,10 +25,10 @@
   <text x="516" y="293" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">32</text>
   <line x1="606" y1="276" x2="606" y2="280" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
   <text x="606" y="293" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">64</text>
-  <text x="336" y="310" font-size="11.5" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">max concurrency (benchmark client)</text>
-  <text x="66" y="44" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">default TPOT divided by EAGLE-3 TPOT</text>
+  <text x="336" y="310" font-size="11.5" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">最大并发数（压测客户端）</text>
+  <text x="66" y="44" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">默认 TPOT / EAGLE-3 TPOT</text>
   <line x1="66" y1="202.67" x2="606" y2="202.67" stroke="var(--m-rose-ink, #b0344d)" stroke-width="1" stroke-dasharray="5 4"/>
-  <text x="602" y="218.67" font-size="11" text-anchor="end" class="m-serif" fill="var(--m-rose-ink, #b0344d)">no gain</text>
+  <text x="602" y="218.67" font-size="11" text-anchor="end" class="m-serif" fill="var(--m-rose-ink, #b0344d)">无加速（1x）</text>
   <path d="M66.0 158.5 L156.0 161.8 L246.0 156.0 L336.0 149.9 L426.0 139.1 L516.0 137.6 L606.0 141.4" fill="none" stroke="var(--m-violet-ink, #5b4fa3)" stroke-width="1.8" stroke-linejoin="round"/>
   <circle cx="66" cy="158.52" r="2.8" fill="var(--m-violet-ink, #5b4fa3)"/>
   <circle cx="156" cy="161.78" r="2.8" fill="var(--m-violet-ink, #5b4fa3)"/>
@@ -44,7 +44,7 @@
   <text x="426" y="159.1" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-violet-ink, #5b4fa3)">x1.87</text>
   <text x="516" y="157.58" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-violet-ink, #5b4fa3)">x1.89</text>
   <text x="602" y="161.39" font-size="11" text-anchor="end" class="m-serif" fill="var(--m-violet-ink, #5b4fa3)">x1.84</text>
-  <text x="66" y="340" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">accept length 2.71 to 2.74 tokens per step at every concurrency</text>
+  <text x="66" y="340" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">所有并发下每步接受长度均稳定在 2.71 至 2.74 个 token</text>
   <path d="M66 18 H84" fill="none" stroke="var(--m-violet-ink, #5b4fa3)" stroke-width="2" stroke-linejoin="round"/>
-  <text x="90" y="22" font-size="11" fill="var(--m-violet-ink, #5b4fa3)">EAGLE-3 speedup</text>
+  <text x="90" y="22" font-size="11" fill="var(--m-violet-ink, #5b4fa3)">EAGLE-3 加速比</text>
 </svg>
