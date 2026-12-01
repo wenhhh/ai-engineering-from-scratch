@@ -32,6 +32,44 @@
     'strength reduction': 'rgba(53,83,255,.12)'
   };
 
+  var KIND_ZH = {
+    'division': '除法',
+    'modulo': '取模',
+    'switch': 'switch 分支',
+    'vector loop': '向量化循环',
+    'unrolled loop': '循环展开',
+    'branchless select': '无分支选择',
+    'branchless flag': '无分支标志',
+    'tail call': '尾调用',
+    'inlined call': '内联调用',
+    'memset': 'memset',
+    'memcpy': 'memcpy',
+    'strength reduction': '强度削减'
+  };
+  var FORM_ZH = {
+    'magic multiply': '魔数乘法',
+    'hardware idivl': '硬件 idivl',
+    'hardware sdiv': '硬件 sdiv',
+    'quotient multiplied back and subtracted': '商乘回除数后相减',
+    'hardware sdiv + mul + subs': '硬件 sdiv + mul + subs',
+    'msub quotient * divisor from dividend': '用 msub 从被除数减去商 × 除数'
+  };
+  var LOWERING_ZH = {
+    'jump table': '跳转表',
+    'lookup table': '查找表',
+    'compare chain': '比较链',
+    'comparison tree': '比较树'
+  };
+  var SPAN_S_ZH = {
+    'switch (sum / 10) as jump table': 'switch (sum / 10)（降级为跳转表）',
+    'switch (sum / 10) as lookup table': 'switch (sum / 10)（降级为查找表）',
+    'switch (sum / 10) as compare chain': 'switch (sum / 10)（降级为比较链）',
+    'switch (sum / 10) as comparison tree': 'switch (sum / 10)（降级为比较树）',
+    'vectorized loop: 4 lanes x 2 accumulators = 8 elements per iteration': '向量化循环：4 通道 × 2 累加器 = 每轮 8 个元素'
+  };
+  function trKind(k) { return KIND_ZH[k] || k; }
+  function trSpanS(s) { return SPAN_S_ZH[s] || s; }
+
   function ensureStyles() {
     if (document.getElementById('re39-styles')) return;
     var style = document.createElement('style');
@@ -104,17 +142,17 @@
   function detailText(span) {
     var parts = [];
     var d = span.d || {};
-    if (d.form) parts.push('form: ' + d.form);
-    if (d.lowering) parts.push('lowering: ' + d.lowering);
-    if (d.magic) parts.push('magic ' + d.magic + ', shift ' + d.shift);
-    if (d.entries !== undefined && d.entries !== null) parts.push(d.entries + ' entries');
-    if (d.values) parts.push('values [' + d.values.join(', ') + ']');
-    if (d.targets && d.targets.length) parts.push('targets ' + d.targets.join(' '));
-    if (d.lanes) parts.push(d.lanes + ' lanes x ' + d.accumulators + ' accumulators, ' + d.elementsPerIteration + ' elements per iteration');
-    if (d.copies) parts.push(d.copies + ' copies');
-    if (d.formula) parts.push('formula ' + d.formula);
-    if (d.callee) parts.push('callee ' + d.callee);
-    parts.push(span.e.length + (span.e.length === 1 ? ' instruction: ' : ' instructions: ') + span.e.map(hex).join(' '));
+    if (d.form) parts.push('实现形式：' + (FORM_ZH[d.form] || d.form));
+    if (d.lowering) parts.push('降级方式：' + (LOWERING_ZH[d.lowering] || d.lowering));
+    if (d.magic) parts.push('魔数 ' + d.magic + '，右移 ' + d.shift + ' 位');
+    if (d.entries !== undefined && d.entries !== null) parts.push(d.entries + ' 个表项');
+    if (d.values) parts.push('表值 [' + d.values.join(', ') + ']');
+    if (d.targets && d.targets.length) parts.push('目标地址 ' + d.targets.join(' '));
+    if (d.lanes) parts.push(d.lanes + ' 通道 × ' + d.accumulators + ' 累加器，每轮处理 ' + d.elementsPerIteration + ' 个元素');
+    if (d.copies) parts.push(d.copies + ' 份副本');
+    if (d.formula) parts.push('公式 ' + d.formula);
+    if (d.callee) parts.push('被调函数 ' + d.callee);
+    parts.push(span.e.length + ' 条指令：' + span.e.map(hex).join(' '));
     return parts.join('\n');
   }
 
@@ -123,22 +161,22 @@
     var names = Object.keys(counts).sort();
     var list = [];
     var i;
-    for (i = 0; i < names.length; i++) list.push(counts[names[i]] > 1 ? names[i] + ' x' + counts[names[i]] : names[i]);
+    for (i = 0; i < names.length; i++) list.push(counts[names[i]] > 1 ? trKind(names[i]) + ' ×' + counts[names[i]] : trKind(names[i]));
     var archLabel = arch === 'x86_64' ? 'x86-64' : 'arm64';
-    var head = DATA['function'] + ' at -' + LEVELS[level] + ' on ' + archLabel + ': ' + data.count + ' instructions, ' + data.bytes + ' bytes, ' + data.spans.length + (data.spans.length === 1 ? ' idiom' : ' idioms');
-    return head + (list.length ? ' (' + list.join(', ') + ').' : '.');
+    var head = DATA['function'] + '（' + archLabel + '，-' + LEVELS[level] + '）：' + data.count + ' 条指令，' + data.bytes + ' 字节，识别出 ' + data.spans.length + ' 个习语模式';
+    return head + (list.length ? '（' + list.join('、') + '）。' : '。');
   }
 
   function idiomSlider(host) {
     ensureStyles();
     var state = { arch: 'x86_64', level: 2, focus: -1 };
-    var listing = el('div', { class: 're39__listing', role: 'list', 'aria-label': 'Disassembly listing with recognized idioms' });
+    var listing = el('div', { class: 're39__listing', role: 'list', 'aria-label': '带已识别习语高亮的反汇编清单' });
     var detail = el('div', { class: 're39__detail' });
     var verdict = el('div', { class: 're39__verdict', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
-    var legend = el('div', { class: 're39__legend', role: 'group', 'aria-label': 'Idiom kinds' });
+    var legend = el('div', { class: 're39__legend', role: 'group', 'aria-label': '习语类别' });
     var archButtons = [];
     var sliderId = LF.uid('lf-re39-level');
-    var slider = el('input', { type: 'range', min: '0', max: '3', step: '1', value: String(state.level), id: sliderId, 'aria-label': 'Optimization level', 'aria-valuetext': '-O2' });
+    var slider = el('input', { type: 'range', min: '0', max: '3', step: '1', value: String(state.level), id: sliderId, 'aria-label': '优化级别', 'aria-valuetext': '-O2' });
     var ticks = el('div', { class: 're39__ticks', 'aria-hidden': 'true' });
     var tickNodes = [];
     var i;
@@ -161,7 +199,7 @@
         var attrs = { class: 're39__line', role: 'listitem' };
         if (spanIndex !== undefined) {
           attrs.style = 'background:' + (TINTS[data.spans[spanIndex].k] || 'transparent');
-          attrs.title = data.spans[spanIndex].k + ': ' + data.spans[spanIndex].s;
+          attrs.title = trKind(data.spans[spanIndex].k) + '：' + trSpanS(data.spans[spanIndex].s);
         }
         if (state.focus >= 0) {
           attrs['data-dim'] = spanIndex === state.focus ? 'false' : 'true';
@@ -175,12 +213,12 @@
       }
       while (detail.firstChild) detail.removeChild(detail.firstChild);
       if (!data.spans.length) {
-        detail.appendChild(el('div', { class: 're39__meta' }, ['no idiom recognized at this level']));
+        detail.appendChild(el('div', { class: 're39__meta' }, ['该优化级别下未识别出习语模式']));
       }
       data.spans.forEach(function (span, index) {
         var item = el('div', { class: 're39__item', role: 'button', tabindex: '0', 'data-on': state.focus === index ? 'true' : 'false', 'aria-pressed': state.focus === index ? 'true' : 'false' }, [
-          el('div', { class: 're39__kind' }, [el('span', { class: 're39__swatch', style: 'background:' + (TINTS[span.k] || 'transparent') }), span.k]),
-          el('span', { class: 're39__src' }, [span.s]),
+          el('div', { class: 're39__kind' }, [el('span', { class: 're39__swatch', style: 'background:' + (TINTS[span.k] || 'transparent') }), trKind(span.k)]),
+          el('span', { class: 're39__src' }, [trSpanS(span.s)]),
           el('div', { class: 're39__meta' }, [detailText(span)])
         ]);
         function toggle() { state.focus = state.focus === index ? -1 : index; render(); }
@@ -193,7 +231,7 @@
         var present = !!counts[kind];
         var chip = el('button', { type: 'button', class: 're39__chip', 'data-absent': present ? 'false' : 'true', 'aria-pressed': (state.focus >= 0 && data.spans[state.focus].k === kind) ? 'true' : 'false' }, [
           el('span', { class: 're39__swatch', style: 'background:' + (TINTS[kind] || 'transparent') }),
-          kind + (counts[kind] > 1 ? ' x' + counts[kind] : '')
+          trKind(kind) + (counts[kind] > 1 ? ' ×' + counts[kind] : '')
         ]);
         if (!present) chip.setAttribute('disabled', 'disabled');
         chip.addEventListener('click', function () {
@@ -212,7 +250,7 @@
       verdict.textContent = verdictText(state.arch, state.level, data);
     }
 
-    var archRow = el('div', { class: 're39__row', role: 'group', 'aria-label': 'Architecture' });
+    var archRow = el('div', { class: 're39__row', role: 'group', 'aria-label': '架构' });
     ARCHES.forEach(function (arch) {
       var button = el('button', { type: 'button', 'aria-pressed': 'false' }, [arch.label]);
       button.addEventListener('click', function () { state.arch = arch.id; state.focus = -1; render(); });
@@ -224,21 +262,21 @@
 
     var controls = el('div', { class: 're39__controls' }, [
       el('div', { class: 're39__row' }, [
-        el('div', {}, [el('div', { class: 're39__group-label' }, ['architecture']), archRow]),
-        el('div', { class: 're39__slider' }, [el('label', { class: 're39__group-label', 'for': sliderId }, ['optimization level']), slider, ticks])
+        el('div', {}, [el('div', { class: 're39__group-label' }, ['架构']), archRow]),
+        el('div', { class: 're39__slider' }, [el('label', { class: 're39__group-label', 'for': sliderId }, ['优化级别']), slider, ticks])
       ])
     ]);
 
     host.appendChild(el('div', { class: 'lf re39' }, [
-      el('div', { class: 'lf-head' }, [el('span', { class: 'lf-label' }, ['IDIOMS BY LEVEL']), el('span', {}, [DATA['function'] + ' from idioms.c, clang 17'])]),
+      el('div', { class: 'lf-head' }, [el('span', { class: 'lf-label' }, ['按优化级别查看习语模式（Idioms by Level）']), el('span', {}, ['来自 idioms.c 的 ' + DATA['function'] + '，clang 17'])]),
       el('div', { class: 'lf-body' }, [
-        el('p', { class: 're39__note' }, ['Move the slider from -O0 to -O3 and switch the architecture. The listing is llvm-objdump output of digest. Each tinted row belongs to one idiom the recognizer found; the panel on the right gives the decoded source form and the evidence instructions. Click an idiom or a legend chip to dim everything else.']),
+        el('p', { class: 're39__note' }, ['将滑块从 -O0 移至 -O3 并切换架构。左侧清单为 digest 的 llvm-objdump 输出，每种底色对应识别器发现的一个习语模式；右侧面板给出对应的源码形式与证据指令。点击某个习语或图例标签可单独聚焦并淡化其余指令。']),
         controls,
         legend,
         el('div', { class: 're39__panes' }, [listing, detail]),
         verdict
       ]),
-      el('div', { class: 'lf-cap' }, ['Blue rows are the division and the modulo by 10, amber rows are the switch lowering, green rows are the vectorized loop, purple rows are the branchless select. Rows with no tint are prologue, loop control, or moves the recognizer does not claim. On x86-64 at -O0 the division is already a magic multiply, the modulo is a hardware idivl, and the switch is a jump table. On arm64 at -O0 both use sdiv and the switch is a compare chain. At -O1 the switch becomes a lookup table on both. At -O2 and -O3 the loop is vectorized, the x86-64 switch is a jump table again, and the arm64 switch is a comparison tree.'])
+      el('div', { class: 'lf-cap' }, ['蓝色行对应除以 10 与对 10 取模，琥珀色行对应 switch 降级实现，绿色行对应向量化循环，紫色行对应无分支条件选择。无底色的行属于序言、循环控制或识别器未认领的数据传送指令。在 x86-64 的 -O0 下除法已使用魔数乘法，取模使用硬件 idivl，switch 为跳转表；arm64 的 -O0 下两者均用 sdiv 且 switch 为比较链。-O1 下两者均将 switch 变为查找表。-O2 与 -O3 下循环被向量化，x86-64 的 switch 变回跳转表，而 arm64 的 switch 变为比较树。'])
     ]));
     render();
   }

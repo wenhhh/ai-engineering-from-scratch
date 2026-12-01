@@ -1,27 +1,25 @@
 window.AIFSProjectFigures.register("pj-vocabulary-autocomplete-pad-1", {
-  title: "Tokenize a corpus and count word histories",
+  title: "对语料库分词并统计词历史",
   steps: [
     {
-      label: "Read evidence",
-      detail:
-        "Count words and one- or two-word histories without crossing sentence boundaries.",
+      label: "读取证据",
+      detail: "统计单词以及一词或两词历史，且不跨越句子边界。",
     },
     {
-      label: "Compute",
+      label: "计算",
       detail: "tokenize(text: string): string[]; train(corpus: unknown): Model",
     },
     {
-      label: "Inspect result",
-      detail: "Change an input and explain the resulting decision.",
+      label: "检查结果",
+      detail: "修改输入并解释由此产生的决策。",
     },
   ],
-  caption:
-    "Original calculated teaching mechanism. Real exported artifacts come from the TypeScript implementation.",
+  caption: "原创可计算教学机制。真实导出产物来自 TypeScript 实现。",
   lab: {
     controls: [
       {
         key: "text",
-        label: "Corpus sentence",
+        label: "语料句子",
         type: "text",
         value: "garden club shares seeds garden club shares tools",
       },
@@ -31,12 +29,12 @@ window.AIFSProjectFigures.register("pj-vocabulary-autocomplete-pad-1", {
         c = {};
       t.forEach((x) => (c[x] = (c[x] || 0) + 1));
       return {
-        summary: "Repeated tokens increment unigram evidence.",
-        columns: ["Token", "Count"],
+        summary: "重复出现的词元会累加一元语法（unigram）计数证据。",
+        columns: ["词元", "计数"],
         rows: Object.entries(c),
         metrics: [
-          { label: "Tokens", value: t.length },
-          { label: "Vocabulary", value: Object.keys(c).length },
+          { label: "词元数", value: t.length },
+          { label: "词表大小", value: Object.keys(c).length },
         ],
       };
     },
@@ -44,30 +42,28 @@ window.AIFSProjectFigures.register("pj-vocabulary-autocomplete-pad-1", {
 });
 
 window.AIFSProjectFigures.register("pj-vocabulary-autocomplete-pad-2", {
-  title: "Rank prefix and next-word candidates",
+  title: "对前缀与下一词候选进行排序",
   steps: [
     {
-      label: "Read evidence",
-      detail:
-        "Rank candidates by the longest observed history and show the underlying count.",
+      label: "读取证据",
+      detail: "按观测到的最长历史上下文对候选项排序，并展示底层计数。",
     },
     {
-      label: "Compute",
+      label: "计算",
       detail:
         "suggest(model: Model, prefix: string, history?: string[], limit?: number): Suggestion[]",
     },
     {
-      label: "Inspect result",
-      detail: "Change an input and explain the resulting decision.",
+      label: "检查结果",
+      detail: "修改输入并解释由此产生的决策。",
     },
   ],
-  caption:
-    "Original calculated teaching mechanism. Real exported artifacts come from the TypeScript implementation.",
+  caption: "原创可计算教学机制。真实导出产物来自 TypeScript 实现。",
   lab: {
     controls: [
       {
         key: "history",
-        label: "Matching history length",
+        label: "匹配的历史长度",
         type: "range",
         value: 2,
         min: 0,
@@ -76,7 +72,7 @@ window.AIFSProjectFigures.register("pj-vocabulary-autocomplete-pad-2", {
       },
       {
         key: "count",
-        label: "Observed count",
+        label: "观测计数",
         type: "range",
         value: 3,
         min: 1,
@@ -86,15 +82,15 @@ window.AIFSProjectFigures.register("pj-vocabulary-autocomplete-pad-2", {
     ],
     calculate(v) {
       return {
-        summary: "Rank first by history length, then count.",
+        summary: "先按历史长度排序，再按计数排序。",
         metrics: [
-          { label: "Display score", value: v.history * 1000000 + v.count },
-          { label: "Context order", value: v.history },
+          { label: "展示得分", value: v.history * 1000000 + v.count },
+          { label: "上下文阶数", value: v.history },
         ],
-        columns: ["Evidence", "Value"],
+        columns: ["证据", "值"],
         rows: [
-          ["Conditional count", v.count],
-          ["History tokens", v.history],
+          ["条件计数", v.count],
+          ["历史词元数", v.history],
         ],
       };
     },
@@ -102,30 +98,28 @@ window.AIFSProjectFigures.register("pj-vocabulary-autocomplete-pad-2", {
 });
 
 window.AIFSProjectFigures.register("pj-vocabulary-autocomplete-pad-3", {
-  title: "Accept suggestions in a writing pad",
+  title: "在输入板中采纳补全建议",
   steps: [
     {
-      label: "Read evidence",
-      detail:
-        "Distinguish an unfinished token from a completed word before inserting a suggestion.",
+      label: "读取证据",
+      detail: "在插入建议词前，先区分未完成的词元与已完成的单词。",
     },
     {
-      label: "Compute",
+      label: "计算",
       detail:
         "completeText(model: Model, text: string, limit?: number): {prefix:string;history:string[];suggestions:Suggestion[]}; acceptSuggestion(text:string,prefix:string,word:string):string",
     },
     {
-      label: "Inspect result",
-      detail: "Change an input and explain the resulting decision.",
+      label: "检查结果",
+      detail: "修改输入并解释由此产生的决策。",
     },
   ],
-  caption:
-    "Original calculated teaching mechanism. Real exported artifacts come from the TypeScript implementation.",
+  caption: "原创可计算教学机制。真实导出产物来自 TypeScript 实现。",
   lab: {
     controls: [
       {
         key: "text",
-        label: "Current text",
+        label: "当前文本",
         type: "text",
         value: "Garden club sh",
       },
@@ -135,13 +129,13 @@ window.AIFSProjectFigures.register("pj-vocabulary-autocomplete-pad-3", {
         t = tail.toLowerCase().match(/[a-z]+/g) || [],
         prefix = /[a-z]$/i.test(tail) ? t.pop() || "" : "";
       return {
-        summary: "Trailing whitespace marks a completed token.",
-        columns: ["Field", "Value"],
+        summary: "末尾空白符表示前一个词元已完成。",
+        columns: ["字段", "值"],
         rows: [
-          ["Prefix", prefix],
-          ["History", JSON.stringify(t.slice(-2))],
+          ["前缀", prefix],
+          ["历史上下文", JSON.stringify(t.slice(-2))],
           [
-            "Accept shares",
+            "采纳 shares",
             v.text.slice(0, v.text.length - prefix.length) + "shares ",
           ],
         ],
@@ -151,30 +145,28 @@ window.AIFSProjectFigures.register("pj-vocabulary-autocomplete-pad-3", {
 });
 
 window.AIFSProjectFigures.register("pj-vocabulary-autocomplete-pad-4", {
-  title: "Export the learned model and editor function",
+  title: "导出学到的模型与编辑器函数",
   steps: [
     {
-      label: "Read evidence",
-      detail:
-        "Validate a portable model and ship a pad that calls the same suggestion functions.",
+      label: "读取证据",
+      detail: "校验可移植模型，并交付调用同一套建议函数的输入板。",
     },
     {
-      label: "Compute",
+      label: "计算",
       detail:
         "importModel(value: unknown): Model; renderPad(model: Model, initial?: string): string",
     },
     {
-      label: "Inspect result",
-      detail: "Change an input and explain the resulting decision.",
+      label: "检查结果",
+      detail: "修改输入并解释由此产生的决策。",
     },
   ],
-  caption:
-    "Original calculated teaching mechanism. Real exported artifacts come from the TypeScript implementation.",
+  caption: "原创可计算教学机制。真实导出产物来自 TypeScript 实现。",
   lab: {
     controls: [
       {
         key: "total",
-        label: "Unigram count",
+        label: "一元语法总计数",
         type: "range",
         value: 5,
         min: 1,
@@ -183,7 +175,7 @@ window.AIFSProjectFigures.register("pj-vocabulary-autocomplete-pad-4", {
       },
       {
         key: "conditional",
-        label: "Conditional count",
+        label: "条件计数",
         type: "range",
         value: 3,
         min: 1,
@@ -195,11 +187,11 @@ window.AIFSProjectFigures.register("pj-vocabulary-autocomplete-pad-4", {
       return {
         summary:
           v.conditional <= v.total
-            ? "Counts can be imported."
-            : "Reject: conditional count exceeds its total.",
+            ? "计数合法，可以导入。"
+            : "拒绝：条件计数超过总计数。",
         metrics: [
           {
-            label: "Remaining contexts",
+            label: "剩余上下文计数",
             value: Math.max(0, v.total - v.conditional),
           },
         ],

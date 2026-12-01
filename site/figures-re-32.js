@@ -177,14 +177,14 @@
   }
 
   function regionsOf(elf) {
-    var out = [{ id: 'header', kind: 'header', name: 'ELF header', offset: 0, size: 64 }];
+    var out = [{ id: 'header', kind: 'header', name: 'ELF 头', offset: 0, size: 64 }];
     var i, s;
     for (i = 1; i < elf.sections.length; i += 1) {
       s = elf.sections[i];
       if (s.size === 0 || s.type === 8) continue;
       out.push({ id: 'section-' + i, kind: 'section', name: s.name, offset: s.offset, size: s.size, section: s });
     }
-    out.push({ id: 'table', kind: 'table', name: 'section header table', offset: elf.shoff, size: elf.shnum * SHDR_SIZE });
+    out.push({ id: 'table', kind: 'table', name: '节头表', offset: elf.shoff, size: elf.shnum * SHDR_SIZE });
     out.sort(function (a, b) { return a.offset - b.offset; });
     return out;
   }
@@ -221,29 +221,29 @@
       }
       rows.push(ascii ? row + ' |' + text + '|' : row);
     }
-    if (size > maxRows * perRow) rows.push('+ ' + (size - maxRows * perRow) + ' more bytes, ' + size + ' in all');
-    if (size === 0) rows.push('(no bytes in the file)');
+    if (size > maxRows * perRow) rows.push('+ 其余 ' + (size - maxRows * perRow) + ' 字节，共 ' + size + ' 字节');
+    if (size === 0) rows.push('（文件中无字节）');
     return rows.join('\n');
   }
 
   function verdictFor(elf, item) {
     var s, sym, extra;
     if (item.kind === 'header') {
-      return 'ELF header: 64 bytes at file offset 0x0. ' +
-        'e_shoff = ' + hex(elf.shoff) + ', e_shnum = ' + elf.shnum + ', e_shstrndx = ' + elf.shstrndx + ' (' + elf.sections[elf.shstrndx].name + ').';
+      return 'ELF 头：位于文件偏移 0x0 处，共 64 字节。' +
+        'e_shoff = ' + hex(elf.shoff) + '，e_shnum = ' + elf.shnum + '，e_shstrndx = ' + elf.shstrndx + '（' + elf.sections[elf.shstrndx].name + '）。';
     }
     if (item.kind === 'table') {
-      return 'section header table: ' + elf.shnum + ' x ' + SHDR_SIZE + ' = ' + item.size + ' bytes at file offset ' + hex(item.offset) + '.';
+      return '节头表：' + elf.shnum + ' × ' + SHDR_SIZE + ' = ' + item.size + ' 字节，位于文件偏移 ' + hex(item.offset) + '。';
     }
     if (item.kind === 'section') {
       s = item.section;
       extra = '';
-      if (s.type === 4) extra = ' Patches ' + elf.sections[s.info].name + ', symbols from ' + elf.sections[s.link].name + '.';
-      if (s.type === 2) extra = ' Names from ' + elf.sections[s.link].name + ', first non-local symbol at index ' + s.info + '.';
-      return s.name + ': ' + s.size + ' bytes at file offset ' + hex(s.offset) + '. Section ' + s.index + ', ' + (SHT_NAMES[s.type] || hex(s.type)) + ', flags ' + (flagsText(s.flags) || 'none') + ', align ' + s.align + '.' + extra;
+      if (s.type === 4) extra = ' 修补 ' + elf.sections[s.info].name + '，符号来自 ' + elf.sections[s.link].name + '。';
+      if (s.type === 2) extra = ' 名称来自 ' + elf.sections[s.link].name + '，首个非局部符号位于索引 ' + s.info + '。';
+      return s.name + '：' + s.size + ' 字节，位于文件偏移 ' + hex(s.offset) + '。第 ' + s.index + ' 节，' + (SHT_NAMES[s.type] || hex(s.type)) + '，标志 ' + (flagsText(s.flags) || '无') + '，对齐 ' + s.align + '。' + extra;
     }
     sym = item.symbol;
-    return sym.name + ': ' + sym.size + ' bytes at file offset ' + hex(item.offset) + ' (' + item.section.name + ' + ' + hex(sym.value) + '), ' + sym.bind + ' ' + sym.type + '.';
+    return sym.name + '：' + sym.size + ' 字节，位于文件偏移 ' + hex(item.offset) + '（' + item.section.name + ' + ' + hex(sym.value) + '），' + sym.bind + ' ' + sym.type + '。';
   }
 
   function elfByteMap(host) {
@@ -292,8 +292,8 @@
       var textSection = selected.kind === 'symbol' ? selected.section : null;
       var item;
       while (svg.firstChild) svg.removeChild(svg.firstChild);
-      svg.appendChild(svgEl('title', { id: titleId }, [document.createTextNode('Byte map of ledger-x86_64-O1.o')]));
-      svg.appendChild(svgEl('desc', { id: descId }, [document.createTextNode('The ' + elf.size + ' bytes of the object file drawn to scale. Selected: ' + selected.name + ', ' + selected.size + ' bytes at offset ' + hex(selected.offset) + '.')]));
+      svg.appendChild(svgEl('title', { id: titleId }, [document.createTextNode('ledger-x86_64-O1.o 字节映射图')]));
+      svg.appendChild(svgEl('desc', { id: descId }, [document.createTextNode('按比例绘制目标文件的全部 ' + elf.size + ' 字节。当前选中：' + selected.name + '，' + selected.size + ' 字节，位于偏移 ' + hex(selected.offset) + '。')]));
       svg.appendChild(svgEl('rect', { x: X0, y: 12, width: BAR, height: 32, fill: 'none', stroke: RULE, 'stroke-width': '1' }));
       for (i = 0; i < regions.length; i += 1) {
         item = regions[i];
@@ -313,7 +313,7 @@
       verdict.innerHTML = '';
       verdict.appendChild(el('b', {}, [selected.name]));
       verdict.appendChild(document.createTextNode(verdictFor(elf, selected).slice(selected.name.length)));
-      coverage.textContent = 'structures own ' + withCommas(mapped) + ' of ' + withCommas(elf.size) + ' bytes, ' + (elf.size - mapped) + ' bytes are inactive space between them';
+      coverage.textContent = '各结构共占据 ' + withCommas(elf.size) + ' 字节中的 ' + withCommas(mapped) + ' 字节，其余 ' + (elf.size - mapped) + ' 字节为结构间的未用空隙';
     }
 
     function button(item) {
@@ -330,20 +330,20 @@
     for (i = 0; i < symbols.length; i += 1) if (symbols[i].name === 'percent_change') selected = symbols[i];
 
     host.appendChild(el('div', { class: 'lf' }, [
-      el('div', { class: 'lf-head' }, [el('span', { class: 'lf-label' }, ['BYTE MAP']), el('span', {}, ['click a structure or a symbol'])]),
+      el('div', { class: 'lf-head' }, [el('span', { class: 'lf-label' }, ['字节映射（Byte Map）']), el('span', {}, ['点击结构或符号'])]),
       el('div', { class: 'lf-body re32__body' }, [
-        el('p', { class: 're32__note' }, ['The strip is ledger-x86_64-O1.o, ' + withCommas(elf.size) + ' bytes, parsed in this page the same way the lesson reader parses it. Pick a structure to see where its bytes are. Pick a symbol to see the bytes of one function.']),
-        el('div', { class: 're32__group' }, [el('div', { class: 're32__label' }, ['file structures, in file order']), el('div', { class: 're32__buttons' }, structureButtons)]),
-        el('div', { class: 're32__group' }, [el('div', { class: 're32__label' }, ['symbols with bytes']), el('div', { class: 're32__buttons' }, symbolButtons)]),
+        el('p', { class: 're32__note' }, ['上方条带为 ledger-x86_64-O1.o，共 ' + withCommas(elf.size) + ' 字节，由本页按与课程读取器相同的方式实时解析。选择结构可查看其字节所在位置；选择符号可查看单个函数的字节。']),
+        el('div', { class: 're32__group' }, [el('div', { class: 're32__label' }, ['文件结构（按文件顺序）']), el('div', { class: 're32__buttons' }, structureButtons)]),
+        el('div', { class: 're32__group' }, [el('div', { class: 're32__label' }, ['包含字节的符号']), el('div', { class: 're32__buttons' }, symbolButtons)]),
         el('div', { class: 're32__group' }, [
-          el('div', { class: 're32__ticks' }, [el('span', {}, ['offset 0x0']), el('span', {}, ['end ' + hex(elf.size)])]),
+          el('div', { class: 're32__ticks' }, [el('span', {}, ['偏移 0x0']), el('span', {}, ['末尾 ' + hex(elf.size)])]),
           svg
         ]),
         hexPanel,
         verdict,
         coverage
       ]),
-      el('div', { class: 'lf-cap' }, ['The strip draws the whole object file to scale from offset 0x0 on the left to the last byte on the right. Blue is the selected structure or function, light blue is the section that holds a selected function, grey boxes are the other structures, and the unfilled gaps are inactive space. The rows under the strip are the real bytes of the selection, 16 per row, with the file offset at the left.'])
+      el('div', { class: 'lf-cap' }, ['条带按比例绘制整个目标文件，从左侧偏移 0x0 到右侧最后一个字节。蓝色表示当前选中的结构或函数，浅蓝色表示包含所选函数的节，灰色框表示其他结构，未填充的空隙为未用空间。条带下方为所选区域的真实字节，每行 16 字节，左侧为文件偏移。'])
     ]));
     render();
   }

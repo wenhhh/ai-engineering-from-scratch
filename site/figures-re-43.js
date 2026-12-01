@@ -30,13 +30,21 @@
   var TEXT_X = 236;
   var MAX_BYTES = 6;
   var FACTS = [
-    { key: 'name', label: 'function name' },
-    { key: 'params', label: 'parameter names' },
-    { key: 'paramTypes', label: 'parameter types' },
-    { key: 'returnType', label: 'return type' },
-    { key: 'locals', label: 'local names' },
-    { key: 'lines', label: 'line numbers' }
+    { key: 'name', label: '函数名' },
+    { key: 'params', label: '参数名' },
+    { key: 'paramTypes', label: '参数类型' },
+    { key: 'returnType', label: '返回类型' },
+    { key: 'locals', label: '局部变量名' },
+    { key: 'lines', label: '行号信息' }
   ];
+  var PANEL_ZH = {
+    native: { label: 'x86-64 目标文件', container: 'ELF 可重定位目标文件，x86-64，clang -O0' },
+    python: { label: 'CPython 3.14 pyc', container: 'CPython 3.14 pyc，魔数 3627' },
+    jvm: { label: 'JVM class 文件', container: 'JVM class 文件，主版本 65，javac -g' },
+    wasm: { label: 'WebAssembly', container: 'WebAssembly 二进制版本 1，wat2wasm' },
+    dotnet: { label: '.NET 程序集', container: 'ECMA-335 程序集，运行时 2.5，v4.0.30319' }
+  };
+  function trPanel(panel) { return PANEL_ZH[panel.id] || panel; }
 
   function ensureStyles() {
     if (document.getElementById('re43-styles')) return;
@@ -79,9 +87,9 @@
 
   function factValue(panel, key) {
     var value = panel[key];
-    if (key === 'lines') return value ? 'kept' : 'none';
-    if (value === null || value === undefined) return 'none';
-    if (Object.prototype.toString.call(value) === '[object Array]') return value.length ? value.join(', ') : 'none';
+    if (key === 'lines') return value ? '保留' : '无';
+    if (value === null || value === undefined) return '无';
+    if (Object.prototype.toString.call(value) === '[object Array]') return value.length ? value.join(', ') : '无';
     return String(value);
   }
 
@@ -116,15 +124,15 @@
   function structureText(panel) {
     var s = panel.structure;
     var parts = [];
-    if (s.structured) parts.push(s.structured + ' nested blocks');
-    if (s.tables) parts.push(s.tables + ' br_table');
-    if (s.switches) parts.push(s.switches + (s.switches === 1 ? ' switch instruction' : ' switch instructions'));
-    if (s.jumps) parts.push(s.jumps + (s.jumps === 1 ? ' conditional jump' : ' jumps'));
-    if (s.indirectJumps) parts.push(s.indirectJumps + ' indirect jump through a table');
-    if (s.compares) parts.push(s.compares + ' compares');
-    if (s.caches) parts.push(s.caches + ' inline cache entries hidden');
-    if (!parts.length) parts.push('no branches');
-    return parts.join(', ');
+    if (s.structured) parts.push(s.structured + ' 层嵌套块');
+    if (s.tables) parts.push(s.tables + ' 条 br_table');
+    if (s.switches) parts.push(s.switches + ' 条 switch 指令');
+    if (s.jumps) parts.push(s.jumps + (s.jumps === 1 ? ' 次条件跳转' : ' 次跳转'));
+    if (s.indirectJumps) parts.push(s.indirectJumps + ' 次经由跳转表的间接跳转');
+    if (s.compares) parts.push(s.compares + ' 次比较');
+    if (s.caches) parts.push('隐藏了 ' + s.caches + ' 个内联缓存槽位');
+    if (!parts.length) parts.push('无分支');
+    return parts.join('，');
   }
 
   function verdictText(panel) {
@@ -132,7 +140,7 @@
     var marked = 0;
     var i;
     for (i = 0; i < panel.rows.length; i++) if (panel.rows[i].k && panel.rows[i].k !== 'name') marked++;
-    return panel.label + ' keeps ' + kept + ' of ' + FACTS.length + ' facts about grade. Body ' + panel.bodyBytes + ' bytes, ' + panel.structure.instructions + ' instructions, ' + marked + ' control-flow rows marked: ' + structureText(panel) + '.';
+    return trPanel(panel).label + ' 保留了关于 grade 的 ' + kept + ' / ' + FACTS.length + ' 项信息。函数体 ' + panel.bodyBytes + ' 字节、' + panel.structure.instructions + ' 条指令，标注了 ' + marked + ' 条控制流指令：' + structureText(panel) + '。';
   }
 
   function panelHeight(panel) {
@@ -141,7 +149,7 @@
 
   function drawFacts(svg, panel) {
     var i;
-    svg.appendChild(text(LIST_X, FACT_Y, panel.container, MUTE, 'start', 11.5));
+    svg.appendChild(text(LIST_X, FACT_Y, trPanel(panel).container, MUTE, 'start', 11.5));
     for (i = 0; i < FACTS.length; i++) {
       var y = FACT_Y + 14 + i * FACT_ROW;
       var kept = factKept(panel, FACTS[i].key);
@@ -155,9 +163,9 @@
     var top = FACT_Y + FACTS.length * FACT_ROW + 26;
     var i;
     svg.appendChild(svgEl('line', { x1: LIST_X, y1: top - 12, x2: W - LIST_X, y2: top - 12, stroke: RULE, 'stroke-width': '1' }));
-    svg.appendChild(text(LIST_X, top - 16, 'offset', MUTE, 'start', 11.5));
-    svg.appendChild(text(BYTES_X, top - 16, 'bytes', MUTE, 'start', 11.5));
-    svg.appendChild(text(TEXT_X, top - 16, 'instruction', MUTE, 'start', 11.5));
+    svg.appendChild(text(LIST_X, top - 16, '偏移', MUTE, 'start', 11.5));
+    svg.appendChild(text(BYTES_X, top - 16, '字节', MUTE, 'start', 11.5));
+    svg.appendChild(text(TEXT_X, top - 16, '指令', MUTE, 'start', 11.5));
     for (i = 0; i < panel.rows.length; i++) {
       var row = panel.rows[i];
       var y = top + i * ROW_H;
@@ -190,7 +198,7 @@
       var i;
       while (svg.firstChild) svg.removeChild(svg.firstChild);
       svg.setAttribute('viewBox', '0 0 ' + W + ' ' + panelHeight(panel));
-      svg.appendChild(svgEl('title', { id: titleId }, [document.createTextNode('The grade function as stored in one container, with the facts the container keeps')]));
+      svg.appendChild(svgEl('title', { id: titleId }, [document.createTextNode('存储于某种容器中的 grade 函数及其保留的元数据事实')]));
       svg.appendChild(svgEl('desc', { id: descId }, [document.createTextNode(verdictText(panel))]));
       drawFacts(svg, panel);
       drawRows(svg, panel);
@@ -199,9 +207,9 @@
       verdict.setAttribute('data-tone', keptCount(panel) >= 4 ? 'pass' : 'warn');
     }
 
-    var formatRow = el('div', { class: 're43__row re43__row--formats', role: 'group', 'aria-label': 'Container format' });
+    var formatRow = el('div', { class: 're43__row re43__row--formats', role: 'group', 'aria-label': '容器格式' });
     DATA.panels.forEach(function (panel) {
-      var button = el('button', { type: 'button', 'aria-pressed': 'false' }, [panel.label]);
+      var button = el('button', { type: 'button', 'aria-pressed': 'false' }, [trPanel(panel).label]);
       button.addEventListener('click', function () {
         state.id = panel.id;
         render();
@@ -211,14 +219,14 @@
     });
 
     host.appendChild(el('div', { class: 'lf re43' }, [
-      el('div', { class: 'lf-head' }, [el('span', { class: 'lf-label' }, ['ONE FUNCTION, FIVE CONTAINERS']), el('span', {}, ['grade from ledger'])]),
+      el('div', { class: 'lf-head' }, [el('span', { class: 'lf-label' }, ['一个函数，五种容器（One Function, Five Containers）']), el('span', {}, ['来自 ledger 的 grade'])]),
       el('div', { class: 'lf-body' }, [
-        el('p', { class: 're43__note' }, ['Pick a container. The six facts at the top say what that file stores about grade beside its instructions. The listing below is the body of grade as the lesson reader decodes it from the committed fixture.']),
-        el('div', {}, [el('div', { class: 're43__group-label' }, ['container']), formatRow]),
+        el('p', { class: 're43__note' }, ['选择一种容器格式。顶部的六项事实说明该文件在指令之外还保存了关于 grade 的哪些信息；下方清单为本课读取器从已提交夹具中解码得到的 grade 函数体。']),
+        el('div', {}, [el('div', { class: 're43__group-label' }, ['容器']), formatRow]),
         el('div', { class: 're43__scroll' }, [svg]),
         verdict
       ]),
-      el('div', { class: 'lf-cap' }, ['A filled blue square is a fact the container stores, a hollow square is a fact it has lost. Blue rows are control-flow instructions: jumps and a table in native code and CIL, compare-and-jump pairs in CPython, tableswitch in the JVM, nested blocks and br_table in WebAssembly. Amber rows carry a variable name inside the instruction itself, which only the CPython listing does.'])
+      el('div', { class: 'lf-cap' }, ['实心蓝色方块表示该容器保留了该项信息，空心方块表示信息已丢失。蓝色行代表控制流指令：原生机器码与 CIL 中的跳转和跳转表、CPython 中的比较与跳转指令对、JVM 中的 tableswitch，以及 WebAssembly 中的嵌套块与 br_table。琥珀色行表示指令本身携带了变量名，只有 CPython 清单具备这一特点。'])
     ]));
     render();
   }
