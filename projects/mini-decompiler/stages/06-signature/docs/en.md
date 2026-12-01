@@ -1,26 +1,26 @@
-# Recover the signature and types
+# 恢复函数签名与类型
 
-Stage 6 of 8. This stage applies [Calling Conventions and Stack Frames](../../../../../phases/13-tools-and-protocols/38-calling-conventions-and-stack-frames/docs/en.md), section "System V: Two Independent Register Sequences and a Red Zone", [Lifting to Pseudocode](../../../../../phases/13-tools-and-protocols/34-lifting-to-pseudocode/docs/en.md), sections "Stage 4: Parameters From the Calling Convention" and "Stage 7: Types From Use", and [Recovering Data and Types](../../../../../phases/13-tools-and-protocols/41-recovering-data-and-types/docs/en.md).
+第 6 阶段，共 8 阶段。本阶段应用[调用约定与栈帧](../../../../../phases/13-tools-and-protocols/38-calling-conventions-and-stack-frames/docs/en.md)中的“System V：两条独立寄存器序列与红区”一节、[提升为伪代码](../../../../../phases/13-tools-and-protocols/34-lifting-to-pseudocode/docs/en.md)中的“第 4 阶段：从调用约定恢复参数”与“第 7 阶段：从使用恢复类型”两节，以及[恢复数据与类型](../../../../../phases/13-tools-and-protocols/41-recovering-data-and-types/docs/en.md)。
 
-## What you build
+## 你将构建什么
 
-You build signature recovery for the optimized SSA function:
+你将为优化后的 SSA 函数构建签名恢复逻辑：
 
-1. **Parameters.** The System V psABI passes the first six INTEGER arguments in `%rdi`, `%rsi`, `%rdx`, `%rcx`, `%r8` and `%r9`. A register read at version 0 is read before any write. The highest such argument register fixes the count, so a function that reads only `%rsi` still has two parameters. A read of another register before any write is an undefined read. The recovery reports it and does not make it a parameter.
-2. **Webs.** A phi and its sources are one C variable. Union-find joins them, and each web gets one name: `param_N` for an argument, `local_8` for a stack slot, `eax_1` for a register value.
-3. **Types.** The widest definition in a web gives `int` or `long`. A web used as the base of a scaled element access becomes a pointer to the element. A web used as the base of constant offsets becomes a pointer to a struct with one field per offset. Pointer types spread along copies and phis.
-4. **Signedness.** Arithmetic shifts, signed division, signed compares and sign extension say signed. Logical shifts and unsigned division say unsigned. A lone unsigned compare is the range-check idiom of a `switch`, and it does not make the value unsigned.
-5. **Return type.** The width of the value in `%rax` at each return. If no path writes `%rax`, the result is `void`, and that guess is listed as an unknown.
+1. **参数。** System V psABI 将前六个 INTEGER 参数依次放在 `%rdi`、`%rsi`、`%rdx`、`%rcx`、`%r8` 与 `%r9` 中。在版本号 0 处读取某个寄存器意味着写入前读取。其中编号最高的参数寄存器决定了参数总数，因此即便只读取了 `%rsi`，函数仍有两个参数。写入前读取其他寄存器则记为未定义读取，恢复器会报告它但不会将其列为参数。
+2. **变量网（Web）。** 一条 phi 及其来源属于同一个 C 变量。使用并查集将它们合并，每个变量网获得一个名称：参数用 `param_N`，栈槽用 `local_8`，寄存器值用 `eax_1`。
+3. **类型。** 变量网中最宽的定义决定类型是 `int` 还是 `long`。作为带缩放因子元素访问基址的变量网成为对应元素的指针。作为常量偏移访问基址的变量网成为结构体指针，每个偏移对应一个字段。指针类型沿复写与 phi 传播。
+4. **有符号性。** 算术移位、有符号除法、有符号比较和符号扩展表明有符号；逻辑移位与无符号除法表明无符号。孤立的无符号比较是 `switch` 的范围检查惯用法，不会使该值变为无符号类型。
+5. **返回类型。** 由每个返回点处 `%rax` 中值的位宽决定。若没有任何路径写入 `%rax`，则返回类型为 `void`，且将该猜测记入未知项。
 
-Every decision carries the instructions that support it.
+每项决策都附带支持它的指令证据。
 
-## Why it matters
+## 为什么重要
 
-The machine code has no types. A wrong parameter count changes the call in the stage 8 driver. A wrong width truncates a `long`. A wrong signedness flips the result of a compare for negative inputs. Each of these produces C that compiles and computes the wrong answer, so each type has to point at its evidence.
+机器码本身没有类型。参数个数出错会改变第 8 阶段驱动程序的调用方式；位宽出错会截断 `long`；有符号性出错会在负数输入下反转比较结果。上述每一种错误都会生成能够编译通过但算错答案的 C 代码，因此每个类型推断都必须指向具体证据。
 
-## Work through one concrete case
+## 推演一个具体案例
 
-`record` at `-O1` after stage 5:
+第 5 阶段之后的 `-O1` 版 `record`：
 
 ```text
 block 0xa0 -> exit
@@ -31,9 +31,9 @@ block 0xa0 -> exit
   return eax_2 / ecx_2
 ```
 
-Version 0 reads: `rdi_0` and `esi_0`. The highest argument register is `%rsi`, so there are two parameters. `rdi` is read at 64 bits and `esi` at 32 bits.
+版本 0 读取：`rdi_0` 与 `esi_0`。编号最高的参数寄存器为 `%rsi`，因此有两个参数。`rdi` 以 64 位读取，`esi` 以 32 位读取。
 
-`rdi_0` is the base of `field_0` and `field_4`, both 32 bits wide. The web of `rdi_0` becomes `struct record_param_1 *` with fields at 0x0 and 0x4. The return value is 32 bits wide. The signature report:
+`rdi_0` 是 `field_0` 与 `field_4`（两者均为 32 位宽）的基址。`rdi_0` 所在的变量网成为带 0x0 与 0x4 字段的 `struct record_param_1 *`。返回值位宽为 32 位。签名报告如下：
 
 ```json
 {
@@ -50,36 +50,36 @@ Version 0 reads: `rdi_0` and `esi_0`. The highest argument register is `%rsi`, s
 }
 ```
 
-`param_2` has signedness `none`: no instruction touches it directly with a signed or unsigned choice, so `int` is a default and stage 7 lists that as an unknown.
+`param_2` 的有符号性为 `none`：没有任何指令以有符号或无符号语义直接操作它，因此默认取 `int`，第 7 阶段会将其列为未知项。
 
-Three more fixture results:
+另外三个夹具函数的结果：
 
-| function | declaration | deciding evidence |
+| 函数 | 声明 | 决定性证据 |
 |---|---|---|
-| `fold` | `int fold(int *param_1, int param_2)` | `(rdi, rdx, 4)` is a scaled 4-byte access; `jle` on `param_2` is signed |
-| `band` | `int band(int param_1)` | only `cmp $5` and `ja` touch it: `unsigned-compare`, the range check |
-| `tenths_and_fifths` without the division fold | `int tenths_and_fifths(int param_1)` | `movslq` and `sarq` say signed |
+| `fold` | `int fold(int *param_1, int param_2)` | `(rdi, rdx, 4)` 是按 4 字节缩放的访问；`param_2` 上的 `jle` 为有符号比较 |
+| `band` | `int band(int param_1)` | 只有 `cmp $5` 与 `ja` 触及它：范围检查惯用法 `unsigned-compare` |
+| 关闭除法折叠时的 `tenths_and_fifths` | `int tenths_and_fifths(int param_1)` | `movslq` 与 `sarq` 表明有符号 |
 
 ```figure
 pj-mini-decompiler-6
 ```
 
-Clear `%rdi` but keep `%rsi` in the lab. The count stays at two, because the psABI assigns registers by position. Change the `%esi` evidence to `cmp then ja`: the type stays `int` and the signedness becomes `unsigned-compare`.
+在实验中清除 `%rdi` 但保留 `%rsi`。参数数量仍为两个，因为 psABI 按位置分配寄存器。将 `%esi` 的证据改为 `cmp then ja`：类型保持 `int`，有符号性变为 `unsigned-compare`。
 
-## Implement the contract
+## 实现契约
 
-Implement these in the `types` module. The starter supplies `Param`, `Signature`, `ctype`, `utype`, `declaration` and `live_keys`.
+在 `types` 模块中实现下列接口。起始代码已提供 `Param`、`Signature`、`ctype`、`utype`、`declaration` 与 `live_keys`。
 
-| function | contract |
+| 函数 | 契约 |
 |---|---|
-| `collect_params(fn)` | Set `fn.params` to the argument registers up to the highest one read at version 0, `fn.param_widths` from `fn.def_width`, and `fn.undefined_reads` to other version 0 reads except `flags` and `rax`. |
-| `coalesce_webs(fn)` | Union every phi with its sources. Set `fn.web_names` for every SSA key and `fn.web_types` to `int` or `long` from the widest member. |
-| `signedness_by_web(fn) -> dict[str, set[str]]` | For each web label, the evidence kinds: `signed`, `unsigned-arithmetic`, `unsigned-compare`. |
-| `signedness_label(kinds) -> str` | `none`, `signed`, `unsigned`, `unsigned-compare` or `mixed`. `signed` with anything else is `mixed`; any `unsigned-arithmetic` without `signed` is `unsigned`. |
-| `infer_types(fn)` | Element pointers, struct pointers with `fn.structs`, unsigned types for `unsigned` webs, and `fn.return_type`. |
-| `recover_signature(fn) -> Signature` | Run the four steps above and build the `Signature` with parameter evidence and instruction evidence. |
+| `collect_params(fn)` | 将 `fn.params` 设为直到版本 0 读取到的最高参数寄存器为止的列表，根据 `fn.def_width` 设置 `fn.param_widths`，并将除 `flags` 与 `rax` 之外的其他版本 0 读取存入 `fn.undefined_reads`。 |
+| `coalesce_webs(fn)` | 将每条 phi 与其来源合并。为每个 SSA 键设置 `fn.web_names`，并根据最宽成员将 `fn.web_types` 设为 `int` 或 `long`。 |
+| `signedness_by_web(fn) -> dict[str, set[str]]` | 返回每个变量网标签对应的证据类别集合：`signed`、`unsigned-arithmetic`、`unsigned-compare`。 |
+| `signedness_label(kinds) -> str` | 返回 `none`、`signed`、`unsigned`、`unsigned-compare` 或 `mixed`。同时包含 `signed` 与其他类别时为 `mixed`；含任何 `unsigned-arithmetic` 且不含 `signed` 时为 `unsigned`。 |
+| `infer_types(fn)` | 推导元素指针、带 `fn.structs` 的结构体指针、`unsigned` 变量网的无符号类型，以及 `fn.return_type`。 |
+| `recover_signature(fn) -> Signature` | 按顺序执行以上四个步骤，并构建包含参数证据与指令证据的 `Signature`。 |
 
-## Verify and inspect
+## 验证并检查
 
 ```bash
 python3 scripts/project_test.py mini-decompiler --stage 6 --path learning-artifacts/mini-decompiler --strict
@@ -87,17 +87,17 @@ cd learning-artifacts/mini-decompiler
 python3 -m minidec decompile samples/samples-x86_64-O1.o --function record --json
 ```
 
-The `--json` output carries the signature report with its evidence. The C text above it needs stage 7.
+`--json` 输出包含带证据的签名报告。其上方的 C 代码文本需要完成第 7 阶段。
 
-## Failure cases
+## 失败边界
 
-- A function that reads only `%esi` has two parameters, and `param_1` is unused.
-- A function that reads `%r10` before writing it has no parameter for it. `r10` goes into `undefinedReads`, and its web is named `undefined_r10`.
-- A function that returns without writing `%rax` is `void`, with an unknown that says a caller could contradict it.
-- A value that both `sarl` and `shrl` touch is `mixed`. The type stays signed, and the unsigned use gets a cast in stage 7.
+- 只读取 `%esi` 的函数仍有两个参数，其中 `param_1` 未使用。
+- 在写入前读取 `%r10` 的函数不会为其分配参数。`r10` 会进入 `undefinedReads`，其变量网命名为 `undefined_r10`。
+- 返回时未写入 `%rax` 的函数返回类型为 `void`，并附带“调用方可能与之矛盾”的未知项。
+- 同时被 `sarl` 与 `shrl` 触及的值标记为 `mixed`。类型保持有符号，并在第 7 阶段为无符号使用处插入类型转换。
 
-## Extensions
+## 扩展方向
 
-- Read stack arguments above the return address for a seventh parameter, and floating-point arguments from `%xmm0` to `%xmm7`.
-- Merge the struct layouts of two functions that receive the same pointer, and report conflicting widths at one offset.
-- Detect a returned struct passed in `%rax` and `%rdx`, and a large struct returned through a hidden pointer in `%rdi`.
+- 从返回地址之上的栈槽读取第七个及更多栈传参数，并从 `%xmm0` 至 `%xmm7` 读取浮点参数。
+- 合并接收同一指针的两个函数的结构体布局，并报告同一偏移处的位宽冲突。
+- 识别通过 `%rax` 与 `%rdx` 返回的结构体，以及通过 `%rdi` 隐藏指针返回的大型结构体。

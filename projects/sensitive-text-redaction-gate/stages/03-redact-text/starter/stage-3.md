@@ -1,3 +1,3 @@
-# Replace spans without leaking source values
+# 替换区间而不泄露源值
 
-Implement the stage-3 function in the main.py created at initialization. Preserve earlier behavior.
+在初始化时创建的 main.py 中实现第 3 阶段函数。保留先前的行为。

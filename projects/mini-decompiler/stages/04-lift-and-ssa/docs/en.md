@@ -1,24 +1,24 @@
-# Lift to IR and build SSA
+# 提升为中间表示并构建 SSA
 
-Stage 4 of 8. This stage applies [Lifting to Pseudocode](../../../../../phases/13-tools-and-protocols/34-lifting-to-pseudocode/docs/en.md), sections "Stage 3: Lifting to a Small IR" and "Stage 5: SSA, One Name per Definition", and [Calling Conventions and Stack Frames](../../../../../phases/13-tools-and-protocols/38-calling-conventions-and-stack-frames/docs/en.md) for the frame-pointer prologue.
+第 4 阶段，共 8 阶段。本阶段应用[提升为伪代码](../../../../../phases/13-tools-and-protocols/34-lifting-to-pseudocode/docs/en.md)中的“第 3 阶段：提升为小型 IR”与“第 5 阶段：SSA，每个定义唯一命名”两节，以及[调用约定与栈帧](../../../../../phases/13-tools-and-protocols/38-calling-conventions-and-stack-frames/docs/en.md)中的帧指针序言部分。
 
-## What you build
+## 你将构建什么
 
-You build two things.
+你将构建两部分内容。
 
-The lifter turns each decoded instruction into IR statements. The IR has assignments, stores, branches, jumps, a switch through a recovered table and returns. Its expressions are constants, variables with a width, binary operations, casts, loads, flag records and section addresses. Registers become variables named by their 64-bit family (`eax` writes `rax` at width 32). The flags register is an ordinary variable named `flags`. Frame bookkeeping (`push`, `pop`, `mov %rsp, %rbp`, stack adjustments) produces no statements, and a slot at a constant offset from `%rbp` becomes a local variable such as `local_8`.
+提升器将每条已解码指令转换为 IR 语句。IR 包含赋值、存储、条件分支、无条件跳转、通过已恢复跳转表的多路分支以及返回语句。IR 表达式包括常量、带位宽的变量、二元运算、类型转换、内存加载、标志位记录以及节地址。寄存器会转化为以其 64 位寄存器族命名的变量（写 `eax` 即以位宽 32 写入 `rax`）。标志位寄存器作为一个名为 `flags` 的普通变量处理。栈帧管理指令（`push`、`pop`、`mov %rsp, %rbp`、栈调整）不产生语句，位于 `%rbp` 常量偏移处的槽位会变为诸如 `local_8` 的局部变量。
 
-The SSA builder gives every definition its own version. It places phi statements on the iterated dominance frontier of each variable's definition sites, renames uses over the dominator tree, and inserts a cast where a use has a different width than the definition it reads.
+SSA 构建器为每个定义赋予独立版本号。它在每个变量定义点的迭代支配边界处放置 phi 语句，沿支配树重命名所有使用位置，并在读取位置位宽与所读定义位宽不一致时插入类型转换。
 
-## Why it matters
+## 为什么重要
 
-x86-64 instructions do several things at once. `subl %edi, %esi` writes `%esi` and six flags. A later `jle` reads two of those flags. If the lifter writes the flags as a variable, stage 5 can see that `jle` after `testl %esi, %esi` means `esi <= 0`, and dead code removal can delete every flag write that no branch reads.
+x86-64 指令往往一次完成多个操作。`subl %edi, %esi` 会同时写入 `%esi` 与六个标志位，随后的 `jle` 则读取其中两个标志位。如果提升器把标志位写成普通变量，第 5 阶段就能看出跟在 `testl %esi, %esi` 后面的 `jle` 等价于 `esi <= 0`，而死代码消除就能删掉所有不被任何分支读取的标志位写入。
 
-SSA makes every later question local. "Which value does this use read?" has one answer, the single definition with that version. A value that arrives from two paths is a phi, and the phi lists which predecessor provides which version.
+SSA 让之后的每个问题都变成局部问题。“这次使用读取的是哪个值？”只有一个答案，即带有该版本号的唯一定义。来自两条路径的值表现为一条 phi 语句，而 phi 会清楚列出哪个前驱提供哪个版本。
 
-## Work through one concrete case
+## 推演一个具体案例
 
-`fold` at `-O1` has five blocks. Before SSA, the lifted loop block 0x80 reads:
+`-O1` 下的 `fold` 包含五个基本块。转换为 SSA 之前，提升后的循环块 0x80 如下：
 
 ```text
 block 0x80 -> 0x80, 0x92
@@ -34,9 +34,9 @@ block 0x80 -> 0x80, 0x92
   if jne(flags) goto 0x80 else goto 0x92
 ```
 
-The variables defined inside the loop are `eax`, `rdx`, `esi` and `flags`. The loop header 0x80 is in its own dominance frontier, because the back edge comes from 0x80 itself. So `insert_phis` places four phis at 0x80, one per variable. `ecx` is defined only in 0x74, whose frontier is empty, so it gets no phi.
+循环内定义的变量有 `eax`、`rdx`、`esi` 和 `flags`。由于回边来自 0x80 自身，循环首部 0x80 位于其自身的支配边界中。因此 `insert_phis` 会在 0x80 放置四条 phi，每个变量一条。`ecx` 仅在支配边界为空的 0x74 中定义，因此它没有 phi。
 
-Renaming walks the dominator tree 0x70, 0x74, 0x80, then 0x92 and 0x93:
+重命名过程按 0x70、0x74、0x80、然后 0x92 与 0x93 的顺序遍历支配树：
 
 ```text
 block 0x74 -> 0x80
@@ -53,31 +53,31 @@ block 0x80 -> 0x80, 0x92
   flags_6 = cmp(zext64(ecx_1), rdx_3)
 ```
 
-Version 0 is the value at function entry: `esi_0` is the second argument and `rdi_0` the first. Two width facts appear here. `ecx_1` is a 32-bit definition and `cmp(rcx, rdx)` reads 64 bits, so the use becomes `zext64(ecx_1)`; writing a 32-bit register clears the upper half. The `rdx` phi has a 32-bit source (`edx_1 = 0`) and a 64-bit source (`rdx_3`), so the phi is widened to 64 bits.
+版本号 0 表示函数入口处的值：`esi_0` 是第二个参数，`rdi_0` 是第一个参数。这里体现了两个位宽事实：`ecx_1` 是 32 位定义，而 `cmp(rcx, rdx)` 读取 64 位，因此该使用变为 `zext64(ecx_1)`——写入 32 位寄存器会清零高 32 位。`rdx` 的 phi 兼具 32 位来源（`edx_1 = 0`）与 64 位来源（`rdx_3`），因此该 phi 被拓宽为 64 位。
 
-At `-O0` the same loop keeps its values in stack slots. `movl %edi, -0x8(%rbp)` lifts to `local_8 = rdi`, and the loop header 0xd9 gets phis for `local_10` and `local_14`.
+`-O0` 下同一循环将值保存在栈槽中。`movl %edi, -0x8(%rbp)` 提升为 `local_8 = rdi`，循环首部 0xd9 则获得 `local_10` 与 `local_14` 的 phi。
 
 ```figure
 pj-mini-decompiler-4
 ```
 
-Move the definitions of `x` between blocks in the lab. A definition in only one arm puts a phi at the join. With the back edge to the entry, the entry gets a phi whose first source is the entry value `x_0`.
+在实验中于不同基本块之间移动 `x` 的定义位置。仅在单条分支中定义会在汇合点生成 phi。当存在指向入口的回边时，入口会获得一条 phi，且其第一个来源为入口值 `x_0`。
 
-## Implement the contract
+## 实现契约
 
-Implement these. The starter supplies the IR dataclasses, `LiftContext`, `children`, `rebuild`, `rewrite`, `iter_nodes`, `variables`, `stmt_exprs`, `map_stmt`, `IrPrinter` and `to_ssa`.
+实现下列函数。起始代码已提供 IR dataclass、`LiftContext`、`children`、`rebuild`、`rewrite`、`iter_nodes`、`variables`、`stmt_exprs`、`map_stmt`、`IrPrinter` 与 `to_ssa`。
 
-| function | contract |
+| 函数 | 契约 |
 |---|---|
-| `lift_instruction(insn, ctx) -> list` | One instruction to IR statements. `sub` and `cmp` write `Flags("cmp", destination, source)`; `test` writes `Flags("test", ...)`; `xor r, r` and `sub r, r` write constant 0. `cltd` writes `rdx = signfill(rax)`; `idivl` writes `dividend = rdx:rax`, then the quotient and remainder. A RIP-relative operand with a relocation is a `Symbolic(section, offset)`. A call becomes `rax = call name(args)` using known signatures. An instruction with no rule raises `LiftError` with its address. Signedness evidence goes into `ctx.signedness`. |
-| `lift_function(elf, graph, signatures=None) -> Function` | Lift every reachable block in address order. Unreachable blocks and unresolved jumps go into `notes`. Copy the dominators from the graph into `fn.idom`. |
-| `insert_phis(fn) -> int` | Phis on the iterated dominance frontier of every variable's definition sites. A phi at the entry block also takes `Var(name, 0, 0)` keyed by `EXIT`. Returns the number placed. |
-| `rename(fn)` | One version stack per variable over the dominator tree; version 0 is the entry value. Record every definition width in `fn.def_width`, widen each phi to its widest source, and wrap each use whose width differs from its definition in `zext` or `trunc`. |
-| `check_single_assignment(fn) -> list[str]` | The `name_version` keys defined more than once. An empty list means the function is in SSA form. |
+| `lift_instruction(insn, ctx) -> list` | 将单条指令转换为 IR 语句列表。`sub` 与 `cmp` 写入 `Flags("cmp", destination, source)`；`test` 写入 `Flags("test", ...)`；`xor r, r` 与 `sub r, r` 写入常量 0。`cltd` 写入 `rdx = signfill(rax)`；`idivl` 写入 `dividend = rdx:rax`，随后写入商与余数。带重定位的 RIP 相对操作数表示为 `Symbolic(section, offset)`。调用语句结合已知签名变为 `rax = call name(args)`。无匹配规则的指令抛出带地址的 `LiftError`。有符号性证据记入 `ctx.signedness`。 |
+| `lift_function(elf, graph, signatures=None) -> Function` | 按地址顺序提升每个可达基本块。不可达基本块与未解析跳转记入 `notes`。将控制流图中的支配者复制到 `fn.idom`。 |
+| `insert_phis(fn) -> int` | 在每个变量定义点的迭代支配边界处放置 phi。位于入口块的 phi 还需接收以 `EXIT` 为键的 `Var(name, 0, 0)`。返回放置的 phi 数量。 |
+| `rename(fn)` | 沿支配树为每个变量维护一个版本栈；版本 0 表示入口值。将每个定义位宽记录到 `fn.def_width`，把每条 phi 拓宽至其最宽来源位宽，并在使用位宽与定义位宽不同时以 `zext` 或 `trunc` 包装该使用。 |
+| `check_single_assignment(fn) -> list[str]` | 返回被定义了不止一次的 `name_version` 键。返回空列表说明函数已处于 SSA 形式。 |
 
-IR statements are mutable and compared by identity. Expressions are frozen and compared by value.
+IR 语句是可变的，按对象身份比较；表达式是不可变（frozen）的，按值比较。
 
-## Verify and inspect
+## 验证并检查
 
 ```bash
 python3 scripts/project_test.py mini-decompiler --stage 4 --path learning-artifacts/mini-decompiler --strict
@@ -85,17 +85,17 @@ cd learning-artifacts/mini-decompiler
 python3 -m minidec decompile samples/samples-x86_64-O1.o --function fold --ir
 ```
 
-The `--ir` output prints the IR before SSA and the SSA form. The decompiled C at the end of the output needs stages 5 to 7.
+`--ir` 输出会打印 SSA 之前的 IR 与 SSA 形式。输出末尾的反编译 C 代码需要完成第 5 至第 7 阶段。
 
-## Failure cases
+## 失败边界
 
-- `cmovg` (`0f 4f c1`) decodes, but the lifter has no rule for it and raises `LiftError` naming 0x40.
-- A use of a register before any write is version 0, and stage 6 decides whether it is an argument.
-- A phi that receives a 32-bit and a 64-bit version is widened; leaving it at 32 bits would truncate the loop index in the emitted C.
-- A loop whose header is the entry needs the entry value as a phi source. Without it, the first iteration reads an undefined version.
+- `cmovg`（`0f 4f c1`）可以解码，但提升器对其没有规则，会抛出包含 0x40 的 `LiftError`。
+- 在任何写入前对寄存器的使用记为版本 0，第 6 阶段据此判断它是否为参数。
+- 同时接收 32 位和 64 位版本的 phi 会被拓宽；若将其留在 32 位，生成的 C 代码中就会截断循环索引。
+- 以入口为首部的循环需要将入口值作为 phi 来源；否则首次迭代会读取未定义版本。
 
-## Extensions
+## 扩展方向
 
-- Lift `setcc` and `cmovcc` to conditional expressions and test them on a fixture with a ternary operator.
-- Split the flags variable into the six individual flags and show which branches read only ZF.
-- Replace the minimal phi placement with pruned SSA: skip a phi when the variable is not live at the join.
+- 将 `setcc` 与 `cmovcc` 提升为条件表达式，并在包含三元运算符的夹具上测试。
+- 将 flags 变量拆分为六个独立标志位，并展示哪些分支仅读取 ZF。
+- 用剪枝 SSA（pruned SSA）替代最小 phi 放置：当变量在汇合点不活跃时跳过放置 phi。

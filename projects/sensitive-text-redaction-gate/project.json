@@ -1,10 +1,10 @@
 {
-  "title": "Sensitive Text Redaction Gate",
-  "tagline": "Remove bounded sensitive-text patterns before records enter a model pipeline.",
+  "title": "敏感文本脱敏门禁（Sensitive Text Redaction Gate）",
+  "tagline": "在记录进入模型流水线之前移除有界敏感文本模式。",
   "level": 2,
-  "summary": "Detect ASCII email patterns, valid IPv4 addresses and explicit literal identifiers. Merge overlapping spans, replace their union without exposing original values in receipts, and export redacted JSONL plus an inspectable HTML ledger.",
+  "summary": "检测 ASCII 邮箱模式、有效 IPv4 地址和显式字面量标识符。合并重叠区间，在不于凭据中暴露原文的情况下替换其并集，并导出脱敏后的 JSONL 与可检查的 HTML 台账。",
   "languageWhy": {
-    "Python": "Regular expressions, Unicode string offsets, IP address parsing and JSONL processing remain visible with standard-library code."
+    "Python": "正则表达式、Unicode 字符偏移量、IP 地址解析和 JSONL 处理在标准库代码中依然清晰可见。"
   },
   "prerequisiteProjects": [
     "dataset-split-auditor"
@@ -21,14 +21,14 @@
     "github": "rohitg00"
   },
   "prerequisites": [
-    "Python 3.12+; dictionaries, lists and command-line IO"
+    "Python 3.12+；字典、列表与命令行输入输出"
   ],
-  "youWillBuild": "redacted.jsonl, receipt.json and review.html",
+  "youWillBuild": "redacted.jsonl、receipt.json 与 review.html",
   "skills": [
-    "Detect bounded sensitive spans",
-    "Merge complete overlap unions",
-    "Replace spans without leaking source values",
-    "Export redacted records and bounded evidence"
+    "检测有界敏感区间",
+    "合并完全重叠的区间并集",
+    "替换区间而不泄露源值",
+    "导出脱敏记录与有界证据"
   ],
   "figures": true,
   "overviewFigure": "pj-sensitive-text-redaction-gate-1",
@@ -47,49 +47,49 @@
   "stages": [
     {
       "id": "01-detect-spans",
-      "title": "Detect bounded sensitive spans",
-      "summary": "Return start/end Python character offsets and kind EMAIL, IPV4 or LITERAL.",
+      "title": "检测有界敏感区间",
+      "summary": "返回 Python 字符起止偏移量以及类别 EMAIL、IPV4 或 LITERAL。",
       "hours": 2,
       "language": "python",
       "difficulty": "starter",
       "concepts": [
-        "detect bounded sensitive spans"
+        "检测有界敏感区间"
       ],
       "figure": "pj-sensitive-text-redaction-gate-1"
     },
     {
       "id": "02-merge-overlaps",
-      "title": "Merge complete overlap unions",
-      "summary": "Validate each span and sort a copy.",
+      "title": "合并完全重叠的区间并集",
+      "summary": "校验每个区间并对副本排序。",
       "hours": 2,
       "language": "python",
       "difficulty": "core",
       "concepts": [
-        "merge complete overlap unions"
+        "合并完全重叠的区间并集"
       ],
       "figure": "pj-sensitive-text-redaction-gate-2"
     },
     {
       "id": "03-redact-text",
-      "title": "Replace spans without leaking source values",
-      "summary": "Compose detect and merge_spans.",
+      "title": "替换区间而不泄露源值",
+      "summary": "组合 detect 与 merge_spans。",
       "hours": 2,
       "language": "python",
       "difficulty": "core",
       "concepts": [
-        "replace spans without leaking source values"
+        "替换区间而不泄露源值"
       ],
       "figure": "pj-sensitive-text-redaction-gate-3"
     },
     {
       "id": "04-export-safe-records",
-      "title": "Export redacted records and bounded evidence",
-      "summary": "Accept up to ten thousand records with exactly id and text.",
+      "title": "导出脱敏记录与有界证据",
+      "summary": "接受最多一万条仅含 id 和 text 的记录。",
       "hours": 2,
       "language": "python",
       "difficulty": "core",
       "concepts": [
-        "export redacted records and bounded evidence"
+        "导出脱敏记录与有界证据"
       ],
       "figure": "pj-sensitive-text-redaction-gate-4"
     }
@@ -98,14 +98,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by every reference stage passing."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "记录起始代码按预期失败，随后每个参考阶段均通过。参考解答通过不代表学习者完成项目。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect actual output",
-      "caption": "Recorded interaction with the generated local interface. Run the documented command to inspect your own output."
+      "title": "检查实际输出（上游原始录屏）",
+      "caption": "记录与生成本地界面的交互过程。请运行文档中的命令以检查你自己的输出。"
     }
   ]
 }

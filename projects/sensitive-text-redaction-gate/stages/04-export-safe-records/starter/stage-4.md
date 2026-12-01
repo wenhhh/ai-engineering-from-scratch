@@ -1,3 +1,3 @@
-# Export redacted records and bounded evidence
+# 导出脱敏记录与有界证据
 
-Implement the stage-4 function in the main.py created at initialization. Preserve earlier behavior.
+在初始化时创建的 main.py 中实现第 4 阶段函数。保留先前的行为。

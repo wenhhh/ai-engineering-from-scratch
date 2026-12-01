@@ -1,3 +1,3 @@
-# Merge complete overlap unions
+# 合并完全重叠的区间并集
 
-Implement the stage-2 function in the main.py created at initialization. Preserve earlier behavior.
+在初始化时创建的 main.py 中实现第 2 阶段函数。保留先前的行为。

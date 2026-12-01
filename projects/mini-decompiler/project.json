@@ -1,10 +1,10 @@
 {
   "id": "mini-decompiler",
-  "title": "Mini Decompiler",
+  "title": "迷你反编译器（Mini Decompiler）",
   "level": 5,
   "levelName": "Frontier",
-  "tagline": "A decompiler for a defined x86-64 subset that turns functions in an object you compiled into structured C, then proves the output.",
-  "summary": "A decompiler for a defined x86-64 subset that turns functions in an ELF relocatable object you compiled into structured C. It recompiles its own output, runs a differential test over an input grid, compares relocation-masked bytes and writes an evidence report that lists every unknown.",
+  "tagline": "面向规定 x86-64 子集的反编译器，将你编译的目标文件中的函数还原为结构化 C 代码，并验证输出。",
+  "summary": "面向规定 x86-64 子集的反编译器，将你编译的 ELF 可重定位目标文件中的函数还原为结构化 C 代码。它会重新编译自身输出、在输入网格上运行差分测试、比较屏蔽重定位字段后的字节，并生成一份列出所有未知项的证据报告。",
   "hours": 18,
   "languages": ["Python"],
   "status": "ready",
@@ -14,22 +14,22 @@
     "github": "rohitg00"
   },
   "skills": [
-    "Read ELF64 sections, symbols and RELA records",
-    "Decode an x86-64 subset and check it against a disassembler listing",
-    "Recover blocks, jump tables, dominators and loops",
-    "Lift to an IR with explicit flags and build minimal SSA",
-    "Fold copies, dead code and division by a constant",
-    "Recover System V parameters, pointer and struct types and signedness",
-    "Structure a graph into C without goto",
-    "Prove the output with recompilation, a differential grid and masked bytes"
+    "读取 ELF64 节、符号与 RELA 记录",
+    "解码 x86-64 子集并与反汇编清单核对",
+    "恢复基本块、跳转表、支配者与循环",
+    "提升为带显式标志位的中间表示并构建最小 SSA",
+    "折叠复写、死代码与常量除法惯用法",
+    "恢复 System V 参数、指针与结构体类型及符号性",
+    "在不使用 goto 的前提下将控制流图结构化为 C 代码",
+    "通过重编译、差分输入网格与屏蔽重定位字节证明输出"
   ],
   "prerequisites": [
-    "Python 3.10+ with the standard library only. clang is optional and enables the recompile and differential legs of stage 8.",
-    "Lessons on ELF anatomy, disassembly and control flow, lifting to pseudocode, calling conventions, compiler idioms and rebuild-and-prove."
+    "Python 3.10+，仅使用标准库。clang 为可选项，用于启用第 8 阶段的重编译与差分验证分支。",
+    "需先修读 ELF 结构剖析、反汇编与控制流、提升至伪代码、调用约定、编译器惯用法以及重编译并证明等价相关课程。"
   ],
-  "youWillBuild": "A decompiler that turns the functions of an x86-64 relocatable object you compiled into one C file, and an evidence report that says what was proved and what stays unknown.",
+  "youWillBuild": "一个将你编译的 x86-64 可重定位目标文件中各函数还原为单个 C 文件的反编译器，以及一份说明已证明内容与未知项的证据报告。",
   "usefulFor": [
-    "Run python3 -m minidec verify on your own object and its source. The command writes decompiled.c, recompiled.o and report.json; a CI job can fail on status fail or unknown."
+    "在你自己的目标文件及源码上运行 python3 -m minidec verify。该命令会写出 decompiled.c、recompiled.o 和 report.json；CI 任务可根据 status 为 fail 或 unknown 时失败退出。"
   ],
   "demo": {
     "cwd": "solution",
@@ -38,11 +38,11 @@
   "stages": [
     {
       "id": "01-elf-loader",
-      "title": "Read an ELF relocatable object",
-      "summary": "Validate the ELF64 header, read section headers, the symbol table and every RELA record, and cut each function out of .text with its relocations and its alignment padding. A PC-relative record points at S + A + (end of instruction - P), so a target is resolved only with the end of the instruction that holds the field.",
+      "title": "读取 ELF 可重定位目标文件",
+      "summary": "校验 ELF64 文件头，读取节头表、符号表与全部 RELA 记录，并连同重定位和对齐填充一起从 .text 中切分出每个函数。PC 相对记录指向 S + A + (指令末尾 - P)，因此只有在获知包含该字段的指令末尾位置后才能解析目标。",
       "hours": 2,
       "language": "python",
-      "languageWhy": "struct.unpack_from reads fixed-layout tables with explicit little-endian formats and no third-party parser.",
+      "languageWhy": "struct.unpack_from 可使用显式小端格式读取固定布局表，无需第三方解析器。",
       "concepts": ["ElfObject", "ElfObject.function", "relocation_target"],
       "difficulty": "starter",
       "timeout": 60,
@@ -50,11 +50,11 @@
     },
     {
       "id": "02-decoder",
-      "title": "Decode the x86-64 subset",
-      "summary": "Decode legacy prefixes, REX, one and two byte opcodes, ModRM, SIB, displacements and immediates for the instructions the fixtures use. Record where the displacement and immediate fields sit so relocations can be matched to operands. Every instruction must agree with the captured disassembler listing by address, bytes and AT&T text.",
+      "title": "解码 x86-64 子集",
+      "summary": "针对夹具使用的指令解码传统前缀、REX、单字节与双字节操作码、ModRM、SIB、位移量与立即数。记录位移量与立即数字段所在位置，以便将重定位匹配到操作数。每条指令在地址、字节与 AT&T 文本上都必须与捕获的反汇编清单一致。",
       "hours": 3,
       "language": "python",
-      "languageWhy": "Integer bit operations and dataclasses express each encoding field directly.",
+      "languageWhy": "整数位运算与 dataclass 可直接表达每个编码字段。",
       "concepts": ["decode", "linear_sweep", "compare_with_objdump"],
       "difficulty": "core",
       "timeout": 60,
@@ -62,11 +62,11 @@
     },
     {
       "id": "03-control-flow",
-      "title": "Recover control flow",
-      "summary": "Follow control flow by recursive descent, resolve the position-independent jump table from its relocations and bounds check, split basic blocks, then compute dominators, dominance frontiers, post-dominators, back edges and natural loops. An indirect jump with no matching idiom stays unresolved and is reported.",
+      "title": "恢复控制流",
+      "summary": "通过递归下降跟踪控制流，依据重定位与边界检查解析位置无关跳转表，切分基本块，然后计算支配者、支配边界、后支配者、回边与自然循环。没有匹配惯用法的间接跳转保持未解析并予报告。",
       "hours": 2,
       "language": "python",
-      "languageWhy": "Dictionaries and sets carry the graph, and the iterative dominator algorithm needs no graph library.",
+      "languageWhy": "字典与集合即可承载控制流图，迭代支配者算法也无需图计算库。",
       "concepts": ["recursive_descent", "jump_table_resolver", "ControlFlowGraph", "dominance_frontiers"],
       "difficulty": "core",
       "timeout": 60,
@@ -74,11 +74,11 @@
     },
     {
       "id": "04-lift-and-ssa",
-      "title": "Lift to IR and build SSA",
-      "summary": "Lift each instruction to a small IR in which flags are an ordinary variable, frame bookkeeping disappears and frame-pointer slots become locals. Place phi statements on iterated dominance frontiers and rename over the dominator tree so every value has one definition, with explicit casts where a narrow definition meets a wide use.",
+      "title": "提升为中间表示并构建 SSA",
+      "summary": "将每条指令提升为小型中间表示（IR），其中标志位为普通变量，栈帧管理代码被消除，基于帧指针的槽位变为局部变量。在迭代支配边界处插入 phi 语句，并沿支配树重命名使每个值仅有唯一定义，在窄定义与宽使用相遇处插入显式类型转换。",
       "hours": 3,
       "language": "python",
-      "languageWhy": "Frozen dataclasses give hashable IR expressions that can be compared and rewritten.",
+      "languageWhy": "冻结的 dataclass 提供了可哈希的 IR 表达式，便于比较与重写。",
       "concepts": ["lift_instruction", "lift_function", "insert_phis", "rename"],
       "difficulty": "core",
       "timeout": 60,
@@ -86,11 +86,11 @@
     },
     {
       "id": "05-optimize",
-      "title": "Simplify and fold idioms",
-      "summary": "Turn flag conditions into comparisons, propagate copies and constants, delete dead definitions, merge congruent phis and substitute single-use values without moving a load across a store. Recognize the multiply-and-shift form of signed division by a constant and fold it only when the multiplier, shift and error bound prove the divisor.",
+      "title": "化简并折叠惯用法",
+      "summary": "将标志位条件转换为比较表达式，传播复写与常量，删除死定义，合并等价 phi，并在不跨越存储指令移动加载指令的前提下替换单次使用值。识别有符号常量除法的乘加移位模式，并仅在乘数、移位量与误差上界证明该除数时才予以折叠。",
       "hours": 2,
       "language": "python",
-      "languageWhy": "Python integers have no width, so 32 and 64-bit wraparound is explicit and testable.",
+      "languageWhy": "Python 整数没有固定位宽限制，因此 32 位与 64 位回绕可以显式实现并测试。",
       "concepts": ["magic_divisor", "optimize", "propagate_copies", "remove_dead_code"],
       "difficulty": "core",
       "timeout": 60,
@@ -98,11 +98,11 @@
     },
     {
       "id": "06-signature",
-      "title": "Recover the signature and types",
-      "summary": "A System V argument register read before any write is a parameter, and the highest one fixes the count. Coalesce phi webs into C variables, make a scaled element access a pointer to its element and constant offsets a struct, and choose signedness from the instructions that touch each value. Every choice carries its instruction evidence.",
+      "title": "恢复函数签名与类型",
+      "summary": "在写入前被读取的 System V 参数寄存器即为参数，编号最大者决定参数个数。将 phi 网合并为 C 变量，将带缩放因子的元素访问恢复为元素指针，将常量偏移访问恢复为结构体，并根据触及各值的指令选择有符号性。每项判断都附带其指令证据。",
       "hours": 2,
       "language": "python",
-      "languageWhy": "Union-find over SSA keys and plain dictionaries keep each piece of type evidence inspectable.",
+      "languageWhy": "基于 SSA 键的并查集与普通字典使每一条类型证据都可检查。",
       "concepts": ["collect_params", "coalesce_webs", "infer_types", "recover_signature"],
       "difficulty": "core",
       "timeout": 60,
@@ -110,11 +110,11 @@
     },
     {
       "id": "07-structure-and-emit",
-      "title": "Structure the graph and emit C",
-      "summary": "Match loops, two-way and n-way conditionals with the immediate post-dominator as the join, emit if, if-else, while, do-while and switch, and print C with recovered struct and table definitions. A region that matches no shape produces a counted goto, and every heuristic goes into the unknowns list.",
+      "title": "将图结构化并生成 C 代码",
+      "summary": "以直接后支配者作为汇合点匹配循环、二路与多路条件分支，生成 if、if-else、while、do-while 和 switch，并输出附带恢复结构体与常量表定义的 C 代码。不匹配任何模式的区域生成带计数的 goto，所有启发式推断都会写入 unknowns 列表。",
       "hours": 2,
       "language": "python",
-      "languageWhy": "String assembly with an explicit precedence table keeps the emitted C readable and compilable.",
+      "languageWhy": "结合显式优先级表的字符串拼接使生成的 C 代码保持可读且可编译。",
       "concepts": ["Structurer", "decompile", "decompile_all", "translation_unit"],
       "difficulty": "stretch",
       "timeout": 90,
@@ -122,11 +122,11 @@
     },
     {
       "id": "08-verify",
-      "title": "Prove the output",
-      "summary": "Recompile the emitted C with the fixture flags, compare each function with relocation fields masked, compare the constants each relocation points at, and run original and candidate side by side over an input grid that crosses limits, zero, negatives and compare constants. The report is fail-closed and lists every unknown. Without clang the recompile and differential legs skip and say why.",
+      "title": "证明输出",
+      "summary": "使用夹具编译参数重新编译生成的 C 代码，在屏蔽重定位字段后比较各函数字节，对比每个重定位指向的常量，并在跨越边界、零、负数与比较常量的输入网格上并行运行原程序与候选程序。报告采用故障封闭原则并列出所有未知项。若未安装 clang，则跳过重编译与差分测试分支并说明原因。",
       "hours": 2,
       "language": "python",
-      "languageWhy": "subprocess drives clang and the generated C driver, and json writes the evidence report.",
+      "languageWhy": "subprocess 负责驱动 clang 与生成的 C 驱动程序，json 负责写出证据报告。",
       "concepts": ["mask_relocations", "compare_function_bytes", "input_grid", "verify"],
       "difficulty": "stretch",
       "timeout": 180,
@@ -137,14 +137,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by all reference-solution stages passing. Reference passes do not earn learner certificates."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "记录起始代码按预期失败，随后全部参考解答阶段均通过。参考解答通过不能用于获取学习者完成证明。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Decompile and verify",
-      "caption": "Actual output of the decompile and verify commands on the committed O1 object. The verify leg needs clang on PATH."
+      "title": "反编译与验证（上游原始录屏）",
+      "caption": "在已提交的 O1 目标文件上运行 decompile 与 verify 命令的实际输出。verify 分支需要 PATH 中存在 clang。"
     }
   ]
 }

@@ -1,76 +1,76 @@
-# Merge complete overlap unions
+# 合并完全重叠的区间并集
 
-> Remove bounded sensitive-text patterns before records enter a model pipeline.
+> 在记录进入模型流水线之前移除有界敏感文本模式。
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** The previous project stages
-**Time:** ~120 minutes
+**Prerequisites:** 先前项目阶段
+**Time:** ~120 分钟
 
-## Learning Objectives
+## 学习目标
 
-- Implement the public function contract and reject unsupported input.
-- Predict the worked example before running the tool.
-- Explain the failure cases with stored evidence.
-- Reuse the output in the next pipeline stage.
+- 实现公开函数契约并拒绝不受支持的输入。
+- 在运行工具前先预测示例结果。
+- 借助保存的证据解释失败用例。
+- 在下一流水线阶段中复用输出结果。
 
-## What you build
+## 你将构建什么
 
-Validate each span and sort a copy. Intersecting spans become one union with sorted unique kinds. Adjacent spans remain separate. Do not remove a small nested match and accidentally expose the remainder of a larger one.
+校验每个区间并对副本排序。相交的区间合并为单一并集，并保留排序去重后的类别列表。相邻区间保持分离。不要移除嵌套的小区间而意外暴露更大区间的剩余部分。
 
 ```text
 merge_spans(spans, text_length) -> list[dict]
 ```
 
-## Work through one example
+## 推演一个示例
 
 ```python
 merge_spans([{'start': 1, 'end': 4, 'kind': 'LITERAL'}, {'start': 3, 'end': 6, 'kind': 'LITERAL'}], 6)
 ```
 
-Expected value:
+预期值：
 
 ```text
 [{'start': 1, 'end': 6, 'kinds': ['LITERAL']}]
 ```
 
-In `banana`, the literal `ana` occurs at [1,4) and [3,6). The merged interval is [1,6), covering five characters once. Keep a running final interval and extend its end when the next start lies before it. Equality is adjacency, not overlap.
+在 `banana` 中，字面量 `ana` 出现在 [1,4) 和 [3,6)。合并后的区间为 [1,6)，将五个字符整体覆盖一次。请维护一个当前累积区间，当下一个起点位于当前终点之前时延长终点。起点与终点相等属于相邻，而非重叠。
 
-## Interactive Lab
+## 交互实验
 
 ```figure
 pj-sensitive-text-redaction-gate-2
 ```
 
-Change one input in the mechanism. Predict which intermediate value should change, then compare the calculated receipt. The diagram illustrates this stage's contract; the local grader tests your actual Python code.
+修改机制图中的某一项输入。预测哪个中间值应当发生变化，再对比计算出的凭据。该图用于说明本阶段契约；本地评分器会测试你实际编写的 Python 代码。
 
-## Build it
+## 动手实现
 
-Open the `main.py` in your learner workspace. Implement this stage's function with explicit data structures. Preserve the prior stage contracts. The CLI and HTML renderer were supplied at initialization; they do not replace the implementation you are writing. Stage tests import `PROJECT_WORKSPACE`, so editing an instructor file does not complete your version.
+打开学习者工作区中的 `main.py`。使用显式数据结构实现本阶段函数，并保留前置阶段契约。初始化时提供的 CLI 和 HTML 渲染器只是脚手架，不能替代你自己编写的实现。阶段测试会导入 `PROJECT_WORKSPACE`，因此修改教师参考文件不会让你的版本通过测试。
 
-## Failure cases
+## 失败边界
 
-Reject Boolean offsets, negative starts, empty spans, ends past text_length and unsupported kinds. Never mutate the caller spans.
+拒绝布尔型偏移量、负起点、空区间、超过 text_length 的终点以及不受支持的类别。绝不原地修改调用方传入的区间列表。
 
-## Verify it
+## 验证并检查
 
-From the repository root:
+从仓库根目录运行：
 
 ```bash
 python3 scripts/project_test.py sensitive-text-redaction-gate --stage 2 --path learning-artifacts/sensitive-text-redaction-gate --strict
 ```
 
-The grader is cumulative. Read the first failed assertion, reproduce it with the smallest input and fix the responsible function. It checks ordinary cases, boundary conditions, malformed values and independent fixtures. The instructor-only equivalent is `--stage 2 --solution --strict`.
+评分器采用累计评分。请先阅读第一个失败断言，使用最小输入复现问题并修复对应函数。评分器会检查常规用例、边界条件、畸形值以及独立夹具。仅用于教师对照的等价命令为 `--stage 2 --solution --strict`。
 
-## Use it and extend it
+## 实际应用与扩展
 
-After all four stages pass, use the supplied CLI with your own JSONL:
+全部四个阶段通过后，使用随附 CLI 处理你自己的 JSONL 文件：
 
 ```bash
 cd learning-artifacts/sensitive-text-redaction-gate
 python3 cli.py samples/input.jsonl --literals samples/literals.json --output demo-output
 ```
 
-Write one additional held-out case that differs from the worked example. Explain why its result follows from the contract rather than matching a hardcoded sample.
+额外编写一个不同于本示例的留出用例，并解释为何它的结果遵循契约，而不是简单匹配硬编码样本。
 
-Keep unsupported behavior explicit. Extending the accepted input format requires new contract examples and tests before changing the implementation.
+保持不受支持行为的显式拒绝。扩展可接受输入格式之前，应先补充新的契约示例与测试，再修改实现代码。

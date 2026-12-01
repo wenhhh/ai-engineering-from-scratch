@@ -1,47 +1,47 @@
-# Public API contract
+# 公开 API 契约
 
-Detect ASCII email patterns, valid IPv4 addresses and explicit literal identifiers. Merge overlapping spans, replace their union without exposing original values in receipts, and export redacted JSONL plus an inspectable HTML ledger.
+检测 ASCII 邮箱模式、有效 IPv4 地址和显式字面量标识符。合并重叠区间，在不于凭据中暴露原文的情况下替换其并集，并导出脱敏后的 JSONL 与可检查的 HTML 台账。
 
-## Detect bounded sensitive spans
+## 检测有界敏感区间
 
 ```text
 detect(text, literals=()) -> list[dict]
 ```
 
-Return start/end Python character offsets and kind EMAIL, IPV4 or LITERAL. End is exclusive. Results sort by start, end, kind. Never return matched text. The detector validates dotted addresses with ipaddress rather than accepting every four-number string. Literal matching is case-sensitive and includes overlapping matches.
+返回起止 Python 字符偏移量以及类别 EMAIL、IPV4 或 LITERAL。结束偏移量为左闭右开区间端点（不含）。结果按 start、end、kind 排序。绝不返回匹配到的原文文本。检测器使用 ipaddress 校验点分地址，而不是接受任意四个数字组成的字符串。字面量匹配区分大小写，且包含重叠匹配。
 
-Invalid text type, text over one million characters, empty literals and more than one hundred literals raise ValueError. More than 10,000 matches in a record also raises ValueError before a partial result is returned. Check the full allowed email-prefix alphabet at the starting boundary so punctuation-only inputs do not trigger repeated scans.
+若 text 类型无效、文本超过一百万个字符、存在空字面量或字面量超过一百个，均应抛出 ValueError。单条记录中匹配超过 10,000 次时，同样应抛出 ValueError，不能返回部分结果。应在起始边界检查完整的允许邮箱前缀字符集，避免纯标点输入触发重复扫描。
 
-## Merge complete overlap unions
+## 合并完全重叠的区间并集
 
 ```text
 merge_spans(spans, text_length) -> list[dict]
 ```
 
-Validate each span and sort a copy. Intersecting spans become one union with sorted unique kinds. Adjacent spans remain separate. Do not remove a small nested match and accidentally expose the remainder of a larger one.
+校验每个区间并对副本排序。相交的区间合并为单一并集，并保留排序去重后的类别列表。相邻区间保持分离。不要移除嵌套的小区间而意外暴露更大区间的剩余部分。
 
-Reject Boolean offsets, negative starts, empty spans, ends past text_length and unsupported kinds. Never mutate the caller spans.
+拒绝布尔型偏移量、负起点、空区间、超过 text_length 的终点以及不受支持的类别。绝不原地修改调用方传入的区间列表。
 
-## Replace spans without leaking source values
+## 替换区间而不泄露源值
 
 ```text
 redact(text, literals=()) -> dict
 ```
 
-Compose detect and merge_spans. Walk left to right, append untouched text and the literal marker [REDACTED], then append the final suffix. Return text, spans and redacted_characters. Each receipt has index, start, end and kinds. Offsets always refer to the original string.
+组合 detect 与 merge_spans。从左向右遍历，依次追加未受影响文本与字面标记 [REDACTED]，最后追加末尾剩余文本。返回 text、spans 和 redacted_characters。每条凭据包含 index、start、end 和 kinds。偏移量始终相对于原始字符串计算。
 
-Do not hash short private values into public receipts: those hashes can still support dictionary guessing. Do not include source substrings in exceptions or receipts.
+不要对简短的私有值做哈希后写入公开凭据：这些哈希仍可能遭到字典猜测攻击。不要在异常信息或凭据中包含源字符串片段。
 
-## Export redacted records and bounded evidence
+## 导出脱敏记录与有界证据
 
 ```text
 process(records, literals=()) -> dict; render_html(report) -> str
 ```
 
-Accept up to ten thousand records with exactly id and text. IDs must match [A-Za-z0-9_-]{1,64} and be unique. Return schema_version=1, records, ledger, totals and scope. The provided CLI writes JSONL and a receipt without raw input text. The HTML escapes redacted content and lets a reviewer expand the offset ledger.
+接受最多一万条仅含 id 和 text 字段的记录。ID 必须匹配 [A-Za-z0-9_-]{1,64} 且保持唯一。返回 schema_version=1、records、ledger、totals 和 scope。配套 CLI 会写出不含原始输入文本的 JSONL 与凭据文件。HTML 会转义脱敏后的内容，并允许审阅者展开查看偏移量台账。
 
-Reject extra metadata rather than silently copying an unscanned field to output. A non-sensitive ID is a caller obligation; syntax validation cannot prove that an ID is public.
+应当拒绝多余元数据，而不是将未扫描字段静默复制到输出中。提供非敏感 ID 是调用方的责任；语法校验无法证明某个 ID 是公开信息。
 
-## Boundaries
+## 边界说明
 
-This is a bounded pattern-based redactor, not a general PII detector or an anonymization guarantee. It recognizes ASCII email syntax, valid dotted IPv4 addresses and case-sensitive literal strings. Names, phone numbers, IPv6, obfuscated addresses and encoded secrets can remain. IDs must be non-sensitive. Review remaining text before sharing it. The HTML contains only redacted text and offset receipts, never the original values or the configured literal dictionary.
+这是一个有界的基于模式的脱敏器，并非通用 PII 检测器，也不能提供匿名化保证。它仅识别 ASCII 邮箱语法、有效点分 IPv4 地址以及区分大小写的字面量字符串。姓名、电话号码、IPv6、混淆地址以及编码后的密钥仍可能保留。记录 ID 必须本身是非敏感的。在共享文本前，请人工复核剩余内容。HTML 仅包含脱敏后的文本与偏移量凭据，绝不包含原始值或配置好的字面量词典。
