@@ -1,8 +1,8 @@
-title: the weights and the pool of one start on unified memory
+title: 统一内存上一次启动过程中的权重与内存池变化
 source: manuals/sglang-101/capture/gpu/out-gb10/server-default.log
 lines: 18-20
 lang: text
-note: The pool takes tens of GB in about three seconds, and every other program on the machine sees that memory go.
+note: 内存池在约三秒内划走数十 GB，同机上的所有其他程序都会感知到这部分内存被占走。
 ---
 [2026-10-17 14:18:29] Load weight end. elapsed=323.61 s, type=Qwen3MoeForCausalLM, avail mem=54.84 GB, mem usage=57.75 GB.
 [2026-10-17 14:18:32] KV Cache is allocated. dtype: torch.bfloat16, #tokens: 227243, K size: 10.40 GB, V size: 10.40 GB

@@ -1,8 +1,8 @@
-title: the two replays compared
+title: 两次回放的对比结果
 source: manuals/docker-sandboxes-101/capture/out/21-sessions-diff.txt
 lines: 5-9
 lang: console
-note: Five turns and no difference.
+note: 共五轮，没有任何差异。
 ---
 $ docker-agent sessions diff -- -1 -2
 Comparing -1 (5 turns) against -2 (5 turns)

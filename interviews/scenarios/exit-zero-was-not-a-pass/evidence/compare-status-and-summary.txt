@@ -1,8 +1,8 @@
-title: the head of the compare result
+title: 比对结果的开头部分
 source: manuals/reverse-engineering-101/capture/out/14-compare-bundles.json
 lines: 1-16
 lang: json
-note: Read status first, then the unresolved count against the four records_ counters.
+note: 先看 status 字段，再将 unresolved 计数与四个 records_ 计数器对照查看。
 ---
 {
   "status": "unknown",

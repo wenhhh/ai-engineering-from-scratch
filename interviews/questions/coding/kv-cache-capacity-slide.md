@@ -1,6 +1,6 @@
 ---
 id: kv-cache-capacity-slide
-title: A KV cache that loses its last slot
+title: 会丢失最后一个槽位的 KV 缓存
 card: coding
 kind: code-reading
 level: 3
@@ -16,7 +16,7 @@ related: [coding/top-k-then-sample]
 updated: 2026-11-03
 ---
 
-A decode loop keeps keys and values in a preallocated cache and attends one query over the stored prefix. Generation always stops one token short of the configured context length, and the first tokens of a long prompt attend to extra zero rows. The cache code is:
+某解码循环在预分配的缓存中保存键和值，并将单个查询与已存储的前缀做注意力计算。生成总是比配置的上下文长度少一个词元就停止，且长提示词最初几个词元会关注到额外的全零行。缓存代码如下：
 
 ```python
 class KVCache:
@@ -38,27 +38,27 @@ class KVCache:
         return self.k
 ```
 
-Explain the two symptoms from the code and fix them.
+请从代码出发解释这两个现象并修复它们。
 
 ## Short answer
 
-The capacity test rejects an append that ends exactly at the capacity, so the last slot is never used and generation stops one token early. The counter is also updated before the test, so a refused append leaves the length wrong. The accessor returns the whole buffer rather than the filled prefix, so attention sees the empty zero rows. Check that the length plus the new steps does not exceed the capacity before touching the counter, and return views of the first `n` rows.
+容量检查拒绝了恰好填满容量的追加操作，导致最后一个槽位永远无法使用，生成也会提前一个词元停止。同时计数器在检查之前就已更新，一旦某次追加被拒绝，缓存记录的长度就会出错。读取接口返回的是整块缓冲区而非已填充的前缀，使注意力计算看到了空的全零行。应当在修改计数器之前校验当前长度加上新步数是否超过容量，并只返回前 `n` 行的视图。
 
 ## Full answer
 
-### Defect one: the boundary
+### 缺陷一：边界条件
 
-An append that fills the cache to its capacity is valid. The test must refuse only when the new length would exceed the capacity. With the strict comparison the last row is dead, and a generation loop that sizes the cache from the context length stops one token short.
+刚好把缓存填满到容量的追加操作是完全合法的。检查逻辑只应在新长度会超出容量时才拒绝。使用严格比较会导致最后一行变成死区，按上下文长度分配缓存的生成循环就会少生成一个词元并提前终止。
 
-### Defect two: the counter
+### 缺陷二：计数器更新顺序
 
-Adding to the length before the check means a failed append leaves the cache claiming steps it never stored. The next call then writes past the real data or refuses a valid append. The rule from the practice is that a refused append changes nothing.
+在校验前先增加长度，会导致一次失败的追加让缓存宣称自己存下了根本没写入的步数。下一次调用便会越界写入真实数据之后，或者错误地拒绝本该合法的追加。对应练习的规则是：被拒绝的追加不得改变任何状态。
 
-### Defect three: the view
+### 缺陷三：返回视图范围
 
-`keys()` returns every row of the buffer, filled or not. The query then attends over zero rows that carry weight after the softmax, which dilutes the output for short prefixes. Return the first `n` rows only.
+`keys()` 返回了缓冲区中的每一行，无论是否已填充。查询因此会与全零行做注意力计算，这些零行在 softmax 之后仍会分走概率权重，从而在较短前缀时稀释输出。应当只返回前 `n` 行。
 
-### The corrected class
+### 修正后的类
 
 ```python
     def append(self, k, v):
@@ -79,24 +79,24 @@ Adding to the length before the check means a failed append leaves the cache cla
         return self.v[:self.n]
 ```
 
-The copy into the buffer also protects the cache from later changes to the caller's arrays.
+将数据拷贝进预分配缓冲区也能避免调用方后续修改原数组时波及缓存内容。
 
-### How this meets the generation loop
+### 这如何衔接生成循环
 
-The assembly lesson's generator keeps the active window inside the context length by dropping the oldest tokens when the prompt plus the generated tokens would exceed it. A cache with a fixed capacity needs the same rule one level down: either refuse the append and let the loop slide the window, or evict the oldest rows. The practice pins the refusing version so the boundary is explicit.
+GPT 组装课程的生成器通过丢弃最旧的词元，使活动窗口在提示词与生成词元之和即将超限时仍保持在上下文长度内。底层具有固定容量的缓存在职责上需要遵循同样清晰的边界：要么拒绝超限追加并由外层循环滑动窗口，要么主动淘汰最旧的行。对应练习固定了拒绝追加的版本，以明确界定容量边界。
 
 ## Follow-ups
 
-- **Level 3:** What does the decode step do with the stored keys? Expected: it scores one query against every stored key, divides by the square root of the key size, takes a softmax and weights the stored values.
-- **Level 3:** A second bug writes every append at row zero. What is the symptom? Expected: new steps overwrite old ones, so attention only ever sees the latest append and the model loses its context.
-- **Level 4:** Where does a paged cache change this design? Expected: the capacity becomes a pool of fixed-size blocks shared by requests, so an append that needs a new block can wait or preempt instead of failing the request.
+- **Level 3:** 解码单步如何利用已存储的键和值？ Expected: 用当前单个查询与所有已存键计算点积分数，除以键维度的平方根，经 softmax 归一化后对已存值做加权求和。
+- **Level 3:** 另一个缺陷是每次追加都从第零行开始写，会有什么现象？ Expected: 新步数会不断覆盖旧数据，注意力只能看到最近一次追加的内容，模型彻底丢失历史上下文。
+- **Level 4:** 分页缓存会在哪些地方改变这一设计？ Expected: 容量变成由多个请求共享的固定大小块池，当追加需要新块时可以排队等待或抢占换出，而不是直接让请求失败。
 
 ## Wrong answers
 
-- "Use greater-or-equal so the cache never overflows." It also rejects the exact fill and wastes the last slot.
-- "Return the full buffer; the zero rows have no effect." Zero keys still get softmax weight and pull the output toward the zero values.
-- "Update the count first so the slice indices are simpler." A refused append then corrupts the length.
+- "使用大于等于比较以确保缓存永远不会溢出。" 这样连刚好填满的操作也会被拒绝，白白浪费最后一个槽位。
+- "直接返回完整缓冲区即可，全零行不会产生影响。" 零键经过 softmax 后依然带有正权重，会把输出向零值向量拉偏。
+- "先更新计数可以让切片索引更简单。" 一旦追加被拒绝，缓存长度状态就会被破坏。
 
 ## Taught in
 
-The [GPT assembly lesson](../../../phases/19-capstone-projects/35-gpt-model-assembly/) bounds generation to the context length with a sliding window, and the [KV cache practice](../../../practice/kv-cache-append/) pins the capacity rule and the filled-prefix views.
+[GPT 组装课程](../../../phases/19-capstone-projects/35-gpt-model-assembly/)使用滑动窗口将生成限制在上下文长度以内，而 [KV 缓存练习](../../../practice/kv-cache-append/)则固化了容量规则与已填充前缀视图契约。

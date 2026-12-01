@@ -1,6 +1,6 @@
 ---
 id: harness-or-a-smarter-model
-title: Build the harness now, or wait for a smarter model
+title: 现在构建运行框架，还是等更聪明的模型
 card: agents
 kind: tradeoff
 level: 3
@@ -16,52 +16,52 @@ related: [agents/seven-surfaces-one-symptom-each, agents/vendor-patterns-to-prim
 updated: 2026-11-03
 ---
 
-Leadership wants to pause the harness work for two quarters and wait for the next model generation, on the theory that a better model will not need the scaffolding. Make the case with evidence, and say what part of their argument is right.
+管理层想把运行框架的工作暂停两个季度，等待下一代模型发布，理由是更强的模型不再需要这些外围脚手架。请用实证依据做出论证，并指出对方论点中站得住脚的部分。
 
 ## Short answer
 
-Today the engineering that carries the load is around the model, not inside it, and the numbers say so. The same model moved a coding agent from outside the top 30 to rank five on a terminal benchmark when only the harness changed, and a team that deleted 80 percent of its agent's tools saw success go from 80 percent to 100 percent. Most enterprise agent projects that fail do so around runtime, not reasoning. Leadership is right that models absorb harness tricks over time, which is why you build the harness from primitives that survive a model swap.
+如今真正扛起系统可靠性的工程工作在模型外围而非模型内部，数字已经证明了这一点。同一款模型仅靠更换运行框架，就在终端基准测试上从前 30 名之外跃升至第五名，还有团队在删掉 80% 的智能体工具后，成功率从 80% 提升到 100%。绝大多数失败的企业级智能体项目都折戟在运行时问题上，而不是推理能力不足。管理层有一点说得对：模型确实会逐步吸收部分框架技巧，因此你应当用模型替换后依然能复用的基础原语来搭建运行框架。
 
 ## Full answer
 
-### The receipts
+### 实证记录
 
-| Observation | What changed | Result |
+| 观察项 | 改变的因素 | 结果 |
 |---|---|---|
-| Coding agent on a terminal benchmark | Harness only, same model | Outside the top 30 to rank five |
-| One team's agent | Deleted 80 percent of the tools | Success rate from 80 percent to 100 percent |
-| Legal agents | Harness optimization alone | Accuracy more than doubled |
-| Enterprise agent projects | None | 88 percent fail to reach production, with failures around runtime |
-| Three open frameworks on a benchmark | None | About 50 percent task completion |
-| A web agent in long context | Longer context | From 40 to 50 percent down to under 10 percent, mostly infinite loops and goal loss |
+| 终端基准上的编程智能体 | 仅调整运行框架，模型不变 | 从前 30 名之外跃升至第五名 |
+| 某团队的智能体 | 删去 80% 的工具 | 成功率从 80% 提升至 100% |
+| 法律领域智能体 | 仅优化运行框架 | 准确率翻倍以上 |
+| 企业级智能体项目 | 无 | 88% 未能进入生产环境，失败集中在运行时 |
+| 基准测试上的三个开源框架 | 无 | 任务完成率约为 50% |
+| 长上下文下的网页智能体 | 延长上下文 | 从 40% 至 50% 跌到 10% 以下，主要是死循环与目标丢失 |
 
-The last two rows are the argument against waiting. Infinite loops and goal loss are not reasoning failures. They are a missing turn budget, a missing state file and a missing scope.
+最后两行正是反驳「干等模型升级」的核心论据。死循环和目标丢失并不是推理失败，而是缺少轮次预算、缺少状态文件和缺少范围约束的结果。
 
-### What the harness is made of
+### 运行框架由什么构成
 
-The seven surfaces are a user-facing layer. Underneath them are the primitives every reliable production system already has: functions, workers, triggers, a runtime, a wire, queues, session persistence and an authorization policy. The agent loop is a worker that consumes events, calls functions, writes records and emits triggers. None of that is specific to this model generation, and none of it goes away when the model improves.
+七大表面只是面向使用者的呈现层。在它们之下，是任何可靠生产系统本就具备的基础原语：函数、工作进程（worker）、触发器、运行时、通信线缆、队列、会话持久化以及授权策略。智能体循环本质上就是一个消费事件、调用函数、写入记录并触发下游动作的工作进程。这些组件没有哪一样绑定于当前这一代模型，也不会因为模型变强就失去价值。
 
-### What leadership gets right
+### 管理层说对的部分
 
-Models do absorb harness tricks. A pattern that was a prompt trick two years ago is native now, and the thought-token scheme of the original loop became a reasoning channel. The honest claim is not that the harness wins forever. It is that today the load is around the model, and that the primitives you build to carry it are the ones you would need for any production system, model or not.
+模型的确在不断吸收运行框架的技巧。两年前还需要提示词技巧才能实现的行为如今已经变成原生能力，早期循环里的思考标记（thought-token）方案也已经演变为独立的推理通道。坦诚的结论并不是「运行框架永远胜出」，而是「今天扛起系统负担的是模型外围，而你为了承载这些负担所建的基础原语，是任何生产系统无论有没有大模型都需要的基石」。
 
-### The proposal to leadership
+### 向管理层提出的方案
 
-Build the surfaces as primitives, not as prompt text. Keep the state, the scope, the feedback, the gate and the handoff as files and checks that do not know which model is in the loop. When the next model arrives, swap it and keep the surfaces. The harness work is not a bet against the model. It is the part of the system you keep.
+把七大表面构建成基础原语，而不是提示词文本。让状态、范围、反馈、门禁和交接以文件和确定性检查的形式存在，完全不感知循环里接入的是哪款模型。等下一代模型到来时，直接替换模型并保留全部外围表面。运行框架工作不是在与模型对赌，而是在沉淀整个系统中能够长期留存的那一部分。
 
 ## Follow-ups
 
-- **Level 3:** Which of the receipts is the weakest evidence, and why? Expected: the enterprise failure rate, because it is a survey figure without a controlled comparison, while the benchmark rank change held the model fixed.
-- **Level 3:** A newer model stops needing the repeat detector. What do you remove? Expected: nothing yet, because the detector is a trigger plus a function that costs little, and you remove it only when the trace data shows it never fires.
-- **Level 4:** How do you make the harness investment visible to leadership each quarter? Expected: run the same task set with and without the surfaces on the current model, report completion, scope violations and interventions, and show the gap.
-- **Level 4:** What is the one harness piece most likely to be absorbed by models next? Expected: a reasoned pick, such as self-correction on tool errors, with the argument that the model sees the observation and the surface only formats it.
+- **Level 3:** 上述实证记录中哪一项证据最弱，为什么？ Expected: 企业项目失败率最弱，因为它来自没有对照实验的问卷调查数据，而基准排名变化则在固定模型的前提下做了对照。
+- **Level 3:** 假设新一代模型不再需要重复动作检测器，你应该立刻删掉什么？ Expected: 先什么都别删，因为检测器只是触发器加一个低成本函数，只有当追踪数据证明它再也不触发时才考虑移除。
+- **Level 4:** 如何按季度向管理层量化展示运行框架投入的回报？ Expected: 在当前模型上对比开启和关闭各表面时同一组任务集的表现，汇报任务完成率、范围违规次数和人工干预频次之间的差距。
+- **Level 4:** 下一阶段最有可能被模型原生吸收的运行框架能力是什么？ Expected: 给出有理有据的判断，例如针对工具报错的自我修正，理由是模型直接接收观察结果，框架表面只负责格式化错误提示。
 
 ## Wrong answers
 
-- "The model is the product, so the harness is overhead." The harness decided the rank on the benchmark while the model stayed the same.
-- "A longer context window will fix the goal loss." The long-context result in the lesson went the other way, with completion falling under 10 percent as context grew.
-- "Harness work is prompt engineering by another name." Prompting tells the model what you want this turn, and the harness carries the work across turns and sessions in files and checks.
+- "模型才是产品本身，运行框架只是额外开销。" 实证表明在模型保持完全不变的情况下，仅靠运行框架就决定了基准测试的排名。
+- "更长的上下文窗口就能解决目标丢失问题。" 课程中的长上下文实验结果恰恰相反，随着上下文增长，完成率反而跌到了 10% 以下。
+- "运行框架工作只是换了个名字的提示词工程。" 提示词只是告诉模型这一轮想让它做什么，而运行框架负责用文件和检查把工作稳定推进到跨轮次与跨会话。
 
 ## Taught in
 
-The [why capable models still fail lesson](../../../phases/14-agent-engineering/31-agent-workbench-why-models-fail/) collects the receipts and reduces the harness to primitives.
+[为何高能力模型仍会失败课程](../../../phases/14-agent-engineering/31-agent-workbench-why-models-fail/)汇总了这些实证数据，并将运行框架拆解为基础原语。

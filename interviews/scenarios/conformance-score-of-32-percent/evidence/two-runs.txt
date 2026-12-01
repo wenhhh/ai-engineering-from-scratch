@@ -1,8 +1,8 @@
-title: the numbers of the two runs, from compatibility.json and pytest
+title: 来自 compatibility.json 与 pytest 的两次运行数据
 source: manuals/a2a-101/research/tck-run.md
 lines: 76-90
 lang: text
-note: Compare the two columns row by row. The transport rows count records, and the top rows count requirements.
+note: 逐行对比两列数据。传输层行统计的是记录数，顶部行统计的是需求数。
 ---
 | | Run 1, tag as published | Run 2, exact JSON-RPC URL, fixed kit |
 |---|---|---|

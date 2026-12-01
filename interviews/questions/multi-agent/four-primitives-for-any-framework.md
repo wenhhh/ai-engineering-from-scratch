@@ -1,6 +1,6 @@
 ---
 id: four-primitives-for-any-framework
-title: Read any multi-agent framework in one paragraph
+title: 用一段话读懂任意多智能体框架
 card: multi-agent
 kind: concept
 level: 1
@@ -16,52 +16,52 @@ related: [multi-agent/the-single-agent-ceiling]
 updated: 2026-11-03
 ---
 
-A new multi-agent framework ships every few months, each with its own vocabulary. Give the method you use to understand a new one quickly, and name the part of every such system where the hard bugs live.
+每隔几个月就会出现一个新的多智能体框架，各自带着一套新名词。请说明你用来快速看懂新框架的方法，并指出这类系统中最棘手的缺陷往往藏在哪个部分。
 
 ## Short answer
 
-Map the framework onto four primitives: the agent, the handoff, the shared state and the orchestrator. Every framework picks a default on each axis, and the rest is surface syntax. The agent is a system prompt plus tools and is stateless, the handoff is a structured transfer of control, the orchestrator decides who runs next, and the shared state is the only stateful part of the system. That is where the difficult bugs sit: memory poisoning, message ordering, versioning and write contention.
+把框架映射到四个原语上：智能体、交接、共享状态和编排器。每个框架只是在四个维度上选择了不同的默认实现，其余大多是表层语法。智能体本质上是系统提示词加工具集，自身无状态；交接是结构化的控制权转移；编排器决定接下来由谁运行；而共享状态是整个系统中唯一有状态的部分。最棘手的缺陷也正集中在这里：记忆投毒、消息乱序、版本演进以及写入竞争。
 
 ## Full answer
 
-### The four axes
+### 四个核心维度
 
-| Primitive | Definition | Common implementations |
+| 原语 | 定义 | 常见实现方式 |
 |---|---|---|
-| Agent | A system prompt, a tool list and a model, with no memory of its own | Interchangeable with any agent that has the same prompt and tools |
-| Handoff | A structured transfer of control from one agent to another | A tool that returns the next agent, a graph edge with a condition, or a speaker-selection function |
-| Shared state | Any data that more than one agent reads, and sometimes writes | A full message pool, a topic-keyed blackboard, a typed state with reducers, external memory |
-| Orchestrator | Whoever decides who speaks next | A static graph, a model that picks the speaker, the current agent's handoff call, or a scheduler over a queue |
+| 智能体 | 系统提示词、工具列表与模型，自身不保有记忆 | 与拥有相同提示词和工具的任何智能体可互换 |
+| 交接 | 控制权从一个智能体向另一个智能体的结构化转移 | 返回下一个智能体的工具、带条件判断的图边，或发言者选择函数 |
+| 共享状态 | 被不止一个智能体读取（有时也写入）的任何数据 | 全量消息池、按主题分区的黑板、带归约器的类型化状态、外部记忆 |
+| 编排器 | 决定下一个由谁发言的组件 | 静态执行图、由模型挑选发言者、当前智能体发起的交接调用，或队列调度器 |
 
-### Three questions answer most of it
+### 三个问题就能看透大部分差异
 
-1. Does the orchestrator trust the model to route, or does code pin the route?
-2. Is the shared state the full history, or a projected view per role?
-3. Can agents change each other's prompts, or only hand off?
+1. 编排器是信任模型来做路由，还是由代码固定路由路径？
+2. 共享状态是全量对话历史，还是按角色裁剪的投影视图？
+3. 智能体能否修改彼此的提示词，还是只能执行交接？
 
-The lesson claims these three answer about 80 percent of which framework fits a problem. You stop shopping for the best framework and start designing for the axis you care about.
+课程认为这三个问题能解决大约 80% 的选型困惑。你不再盲目追逐「最好的框架」，而是围绕你真正关心的核心维度来做架构设计。
 
-### The stateless insight
+### 无状态洞察
 
-The agent is a function of its prompt and tools. The handoff is a function call. The orchestrator is a scheduler. Only the shared state carries anything from one step to the next, so every interesting bug is a shared-state bug. A framework that hides the state pushes the problem to the caller. A framework that centralizes it makes the state inspectable and moves the coordination cost into the state implementation.
+智能体只是其提示词与工具的函数，交接只是一次函数调用，编排器只是调度器。只有共享状态会在步骤之间保留信息，因此几乎所有值得关注的复杂缺陷归根结底都是共享状态缺陷。把状态藏起来的框架只是把难题甩给了调用方；把状态集中显式化的框架则让状态变得可检查，同时把协调成本集中到状态层的实现中。
 
-### What is not a primitive
+### 哪些设计不属于原语
 
-Durable checkpointing, human approval of a handoff, per-agent token budgets and tracing are all built on top of the four. They are design decisions, not new axes. If a framework claims a fifth primitive, check whether it is a flavor of shared state you have not seen.
+持久化检查点、交接前的人工审批、单智能体词元预算和链路追踪，全部建立在这四个原语之上。它们是工程设计决策，而不是新的正交维度。如果某个框架宣称自己发明了第五个原语，先检查它是不是某种换了包装的共享状态。
 
 ## Follow-ups
 
-- **Level 1:** Two agents have the same prompt and the same tools. How do they differ? Expected: they do not, because everything that looks like per-agent state is in the shared state or the handoff.
-- **Level 2:** Name the three ways a handoff is implemented. Expected: a tool that returns the next agent, a graph edge selected by a condition, and a selector function that picks the next speaker from a pool.
-- **Level 2:** Full pool or projected state, which scales further and what does it cost? Expected: projected state scales further, and it costs an up-front schema so that each role's view is defined.
-- **Level 3:** Before adopting a framework, what do you write first? Expected: its four-primitive mapping, and if you cannot write it, the docs are incomplete or the framework is inventing a primitive.
+- **Level 1:** 两个智能体拥有完全相同的提示词和工具，它们之间有什么区别？ Expected: 没有任何区别，因为看起来像是智能体私有状态的东西，实际上都保存在共享状态或交接载荷里。
+- **Level 2:** 说出交接的三种常见实现方式。 Expected: 返回下一个智能体的工具调用、按条件触发的图边，以及从池中挑选下一位发言者的选择函数。
+- **Level 2:** 全量消息池和投影视图相比，哪种扩展性更好，代价是什么？ Expected: 投影视图的扩展性更好，代价是需要预先定义模式（Schema）来明确每个角色的可见视图。
+- **Level 3:** 在正式引入某个框架之前，你首先会写出什么？ Expected: 写出它的四原语映射表；如果写不出来，要么是文档残缺，要么是框架在生造原语概念。
 
 ## Wrong answers
 
-- "Each framework has its own architecture, so learn them one at a time." The architectures are points in one four-axis space, and learning the axes once reads every release.
-- "The agents hold the memory." The agent is stateless by definition, and memory lives in the shared state or in the handoff payload.
-- "The orchestrator is the smart part, so pick the framework with the best one." The orchestrator is a scheduler with four flavors, and the choice depends on how much you trust the model to route.
+- "每个框架都有独特的架构，必须逐个单独学习。" 各种架构只是同一个四维空间里的不同取点，掌握这四个维度就能读懂每一次新框架发布。
+- "记忆保存在智能体自己身上。" 智能体在定义上就是无状态的，记忆要么在共享状态里，要么在交接载荷中。
+- "编排器才是系统最聪明的部分，所以选编排器最强的框架。" 编排器本质上只有四种常见调度形态，选型关键在于你愿意多大程度信任模型来做路由决策。
 
 ## Taught in
 
-The [primitive model lesson](../../../phases/16-multi-agent-and-swarms/04-primitive-model/) builds the four primitives and maps the current frameworks onto them.
+[多智能体原语模型课程](../../../phases/16-multi-agent-and-swarms/04-primitive-model/)构建了这四个原语，并将主流框架一一映射到其中。

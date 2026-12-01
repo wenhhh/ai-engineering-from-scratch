@@ -1,6 +1,6 @@
 ---
 id: metric-before-result
-title: Set the success metric before the first result exists
+title: 在首个结果出炉前设定成功指标
 card: behavioral
 kind: design
 level: 2
@@ -16,57 +16,57 @@ related: [behavioral/smallest-slice-that-decides, behavioral/feedback-ratchet-ow
 updated: 2026-11-03
 ---
 
-Tell me about a time you defined how a project would be judged before you had any results. What did you write down, and what did you refuse to leave open until later?
+请分享一次你在尚未获得任何实验结果前，就先定义好项目评判标准的经历。你当时写下了哪些内容，又坚决拒绝把哪些决定留到之后再定？
 
 ## Short answer
 
-I start from the goal, derive the questions it raises, and only then pick the smallest metrics that answer them. Each metric gets a direction, a threshold, a window, a source and a population before any value is observed, and each outcome metric is paired with a guardrail and a counter-metric. I also write the pass, fail and ambiguous decisions in advance, because a team that sees the result first moves the threshold to protect the build.
+我从目标出发，推导出它引发的核心问题，然后再挑选能回答这些问题的最小指标集。在观察到任何数值之前，每个指标都必须写明方向、阈值、时间窗口、数据来源与目标人群，且每个结果指标都要配齐护栏指标和反制指标。我还会提前写定通过、失败与结果存疑时的裁决动作，因为一旦先看到结果，团队往往会挪动阈值去迁就现有实现。
 
 ## Full answer
 
-### Goal, question, metric
+### 目标、问题与指标（GQM）
 
-For an incident tool the goal was to cut the time to identify the affected service without raising unsafe actions. The questions followed: how fast is the correct service found, how often is it correct, does diagnosis stay read-only, and does the workflow raise alert dismissal or operator load. The metrics made each question operational.
+以事故排查工具为例，目标是缩短定位受影响服务的时间，同时不增加不安全动作。由此引出四个问题：找到正确服务有多快、准确率有多高、诊断过程是否保持只读、工作流是否增加了告警误关或值班人员负担。指标正是让每个问题具备可操作性的手段。
 
-### A metric needs a contract
+### 指标必须具备完整契约
 
-| Field | Example |
+| 字段 | 示例 |
 |---|---|
-| Name | median identification seconds |
-| Direction | at most |
-| Threshold | 120 |
-| Window | ten incident replays |
-| Source | the replay event log |
-| Population | the on-call engineers in the pilot |
-| Kind | outcome or guardrail |
+| 名称 | 定位耗时的中位秒数 |
+| 方向 | 至多为 |
+| 阈值 | 120 |
+| 窗口 | 十次事故回放 |
+| 来源 | 回放事件日志 |
+| 人群 | 参与试点的值班工程师 |
+| 类别 | 结果指标或护栏指标 |
 
-Without a source and a window a number cannot be reproduced. Without a threshold it cannot drive a decision.
+没有数据来源与窗口，数值就无法复现；没有明确阈值，指标就无法驱动决策。
 
-### Three kinds of metric
+### 三类核心指标
 
-- Outcome: did the desired state improve?
-- Guardrail: did a fixed constraint stay true?
-- Counter-metric: did the local gain shift cost or harm somewhere else?
+- 结果指标：期望的系统或用户状态是否真正改善？
+- 护栏指标：既定不可突破的约束条件是否依然成立？
+- 反制指标：局部收益是否把成本或伤害转移到了其他环节？
 
-Speed alone is not enough. Correctness, production writes, operator workload and missed alerts protect against a fast but unsafe result. A plan without a guardrail is invalid even when the outcome metrics look complete.
+光追求速度远远不够。正确率、生产写入拦截、值班工作负载与漏报告警，共同防止出现「很快但不安全」的结果。哪怕结果指标看起来再完备，只要缺少护栏指标，这套度量计划就是无效的。
 
-### Decide before you measure
+### 在测量前定下裁决规则
 
-The lesson's example: pass when the correct-service rate is at least 0.9 and the median time is at most 120 seconds; fail on any production write or a correct rate below 0.75; ambiguous when the gain is small with wide variance, which calls for a larger replay set. A stable correct rate between 0.75 and 0.9 matches none of the three rules, so I also write a rule for it before the replay: it does not pass, and it names the next test. Offline replay gives repeatability and edge coverage. A bounded pilot gives real behavior and trust. I use the cheapest evidence that answers the current decision and do not expose real users only because the code is ready.
+课程中的示例如下：当正确服务识别率至少达到 0.9 且中位耗时至多 120 秒时判定通过；一旦出现任何生产写入或正确率低于 0.75 即判定失败；当提升微弱且方差较大时判定结果存疑，需要扩大回放数据集。稳定的 0.75 到 0.9 区间并未落入上述三条，因此我也会在回放前补写它的规则：不算通过，并明确下一步验证实验。离线回放提供可重复性与边界覆盖，有界试点则检验真实行为与用户信任。我会优先采用回答当前决策所需成本最低的证据，而不会仅仅因为代码写完了就把真实用户暴露在风险中。
 
 ## Follow-ups
 
-- **Level 2:** A metric is easy to collect but cannot change the decision. What do you do with it? Expected: remove it; measurement answers a decision, it does not decorate a dashboard.
-- **Level 2:** Give a counter-metric for the incident tool. Expected: review time added for the incident commander, or escalations that moved to another team.
-- **Level 3:** The outcome metric passes and the guardrail fails. What is the verdict? Expected: fail; a fixed constraint that broke means the outcome was not reached.
-- **Level 3:** Results come back ambiguous. What was already written for that case? Expected: the next step, such as a larger replay set, decided before the result so nobody argues the threshold afterwards.
+- **Level 2:** 某个指标很容易采集，但无法改变任何决策，你会怎么处理？ Expected: 删掉它；度量的目的是支撑决策，而不是装饰看板。
+- **Level 2:** 请为事故排查工具举一个反制指标的例子。 Expected: 事故指挥官额外增加的复核时间，或者转派到其他团队的升级工单数量。
+- **Level 3:** 如果结果指标达标，但护栏指标失败，最终裁决是什么？ Expected: 判定失败；突破了既定硬约束，就意味着没有真正达成目标结果。
+- **Level 3:** 如果结果出来后处于存疑区间，此前已经写好什么来应对？ Expected: 在结果出来前就已经定好的下一步动作（例如扩大回放集规模），这样事后就不会有人争执阈值该怎么调。
 
 ## Wrong answers
 
-- "Pick the metric after you see what the system can do." The threshold then moves to protect the build and the measurement decides nothing.
-- "One good outcome metric is enough." Without a guardrail, a fast but unsafe result passes.
-- "Run a live pilot since the implementation is ready." Readiness is not a reason to expose users; the cheapest evidence that answers the decision comes first.
+- "等先看看系统能跑到什么水平，再来选指标和阈值。" 这会导致阈值为了迁就实现而被挪动，测量本身也就失去了决策意义。
+- "有一个亮眼的结果指标就够了。" 缺少护栏指标时，一个速度飞快却存在安全隐患的结果也会被放行。
+- "既然代码已经实现了，不如直接上真实试点。" 实现就绪不是让用户承担风险的理由；应该先用能回答决策的最廉价证据。
 
 ## Taught in
 
-The [success metrics lesson](../../../phases/14-agent-engineering/52-design-success-metrics/) gives the metric contract, the three kinds of metric and the rule to decide before measuring.
+课程 [设计成功指标](../../../phases/14-agent-engineering/52-design-success-metrics/) 给出了指标契约、三类指标划分与测量前先定规则的方法。

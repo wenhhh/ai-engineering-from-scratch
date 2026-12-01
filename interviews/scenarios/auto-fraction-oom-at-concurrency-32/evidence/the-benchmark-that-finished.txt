@@ -1,8 +1,8 @@
-title: the same benchmark against the kit's server
+title: 对套件服务运行同一基准测试的结果
 source: manuals/sglang-101/capture/out/bench-random-c32.txt
 lines: 14-16
 lang: text
-note: Read the concurrency and the count of successful requests.
+note: 查看并发数与成功请求计数。
 ---
 Max request concurrency:                 32        
 Successful requests:                     128       

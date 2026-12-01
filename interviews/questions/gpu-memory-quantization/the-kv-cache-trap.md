@@ -1,6 +1,6 @@
 ---
 id: the-kv-cache-trap
-title: The model is 35 GB now, so it fits
+title: 模型只有 35 GB 了，所以应该装得下
 card: gpu-memory-quantization
 kind: concept
 level: 1
@@ -16,59 +16,59 @@ related: []
 updated: 2026-11-03
 ---
 
-A teammate says: we quantized the 70B model to 4-bit, so it is 35 GB now and it fits on one 80 GB card with room to spare. What is missing from that sentence?
+一位同事说：我们把 70B 模型量化到了 4-bit，现在只有 35 GB 了，一张 80 GB 的卡绝对装得下而且还有富余。这句话漏掉了什么关键因素？
 
 ## Short answer
 
-The KV cache. Weight quantization shrinks the weights, and the cache for the running requests is a separate budget that stays in BF16 or FP8 and grows with every token in flight; at 128 concurrent requests with a 2k context the lesson puts it near 20 GB for a 70B model, plus about 5 GB of activations, so the total is about 60 GB on the 80 GB card. That 20 GB is the lesson's rough figure, so check it against the config: Llama-3.1-70B keeps 320 KiB per token in BF16, and 128 full 2k-token requests then need about four times the lesson's figure, which does not fit beside the weights on one 80 GB card. Count the weights, the cache at your peak concurrency and context, and the activations together, and read the pool size in the startup log after the start.
+漏掉了 KV 缓存。权重量化只压缩权重本身，而运行中请求所需的 KV 缓存属于独立预算，通常保持在 BF16 或 FP8 并随在途词元数线性增长；在 128 并发、2k 上下文下，课程估算 70B 模型的 KV 缓存接近 20 GB，再加上约 5 GB 激活值，整张 80 GB 卡的总占用已达约 60 GB。而且这 20 GB 只是课程的粗略估算，仍须按具体模型配置核对：Llama-3.1-70B 在 BF16 下每词元占 320 KiB，128 条满 2k 词元的请求就需要约四倍于课程估算的显存，根本无法与权重一起放进单张 80 GB 显卡。预算时必须把权重、峰值并发与上下文下的缓存以及激活值一并计入，并在启动后查看启动日志中的缓存池大小。
 
 ## Full answer
 
-### The budget has three parts
+### 显存预算由三部分组成
 
-The lesson's own count for a 70B model with 4-bit weights:
+课程为 4-bit 权重的 70B 模型列出的估算表如下：
 
-| Part | Size |
+| 组成部分 | 显存大小 |
 |---|---|
-| Weights, 4-bit from 140 GB in FP16 | about 35 GB |
-| KV cache at 128 concurrent requests with a 2k context | about 20 GB |
-| Activations | about 5 GB |
-| Total | about 60 GB |
+| 权重（由 FP16 的 140 GB 量化至 4-bit） | 约 35 GB |
+| 128 并发、2k 上下文下的 KV 缓存 | 约 20 GB |
+| 激活值 | 约 5 GB |
+| 总计 | 约 60 GB |
 
-The sentence "it is 35 GB now" forgets the cache and the activations. Budget the card as a whole, and count the cache from the config of your model: Llama-3.1-70B keeps 320 KiB per token in BF16, so at full 2k contexts its cache alone is about four times the 20 GB in the table.
+“现在只有 35 GB”这句话忽略了缓存与激活值。必须按整卡统筹预算，并根据具体模型配置计算缓存需求：Llama-3.1-70B 在 BF16 下每词元占用 320 KiB，因此若全为满 2k 上下文，仅缓存一项就是上表中 20 GB 的约四倍。
 
-### Where the cache goes
+### 缓存占用去向
 
-Every token in a running request keeps its keys and values in GPU memory until the request ends. The bytes per token come from four numbers in the model config: layers times KV heads times head size times 2 for the key and the value, times the bytes per value. Qwen3-8B keeps 144 KiB per token in BF16 and Qwen3-30B-A3B keeps 96 KiB, because the KV heads decide the number and the parameter count does not. The engine gives the cache what is left after the weights and the startup profile, and the users that fit are the pool divided by the context that one user holds, prompt plus output. On the GB10 the weights of the 30B model took 56.93 GiB, 31.32 GiB was left for the cache, and at 96 KiB per token that is about 342,000 tokens.
+运行中请求的每一个词元都会在 GPU 显存中保留其键和值，直到该请求结束。每词元字节数由模型配置中的四个数字决定：层数乘以 KV 头数乘以头维度乘以 2（键和值），再乘以单个值的字节数。在 BF16 下，Qwen3-8B 每词元占 144 KiB 而 Qwen3-30B-A3B 仅占 96 KiB，因为决定开销的是 KV 头数而不是参数量。引擎会把加载权重和启动分析后剩下的内存分配给缓存，能装下的用户数等于缓存池除以单用户的上下文长度（提示词加输出）。在 GB10 上，30B 模型权重占用 56.93 GiB，留给缓存 31.32 GiB，按每词元 96 KiB 计算大约可容纳 342,000 个词元。
 
-### KV quantization is its own decision
+### KV 量化是独立的决策
 
-An FP8 cache halves the bytes per token, which doubles the users at the same length. It is a separate choice from the weight format, with its own scales and its own effect on the attention values, so it needs its own accuracy check. Quantizing the weights does not shrink the cache.
+FP8 缓存会将每词元字节减半，从而在相同长度下让并发用户数翻倍。这是一个与权重格式相互独立的选项，拥有自己的缩放因子以及对注意力数值的影响，因此必须单独做准确率验证。压缩权重并不会缩小 KV 缓存。
 
-### How to fit more, in order of cost
+### 按成本排序的扩容手段
 
-1. Lower the maximum model length to the longest real request. This does not grow the pool, but it stops one request from claiming all of it.
-2. Use an FP8 KV cache.
-3. Use FP8 or 4-bit weights, which free memory for the cache.
-4. Use a GPU with more memory, or split the model.
+1. 将最大模型长度下调至真实业务的最长请求。这不会扩大缓存池，但能避免单条请求抢光整个池子。
+2. 启用 FP8 KV 缓存。
+3. 改用 FP8 或 4-bit 权重，为缓存腾出更多显存。
+4. 换用显存更大的 GPU，或对模型进行并行切分。
 
-### Read the log
+### 查看启动日志
 
-Read two lines after every start: the weight load line and the available KV cache memory line. The pool line then gives the tokens and the maximum concurrency at the full length, which assumes that every user fills the maximum; real users hold less, so more fit.
+每次启动后都要查看两行日志：权重加载占用行和可用 KV 缓存内存行。随后的缓存池日志行会给出词元总数及满长度下的最大并发度（该并发度假设每位用户都用满最大长度）；由于实际用户往往用不满，能容纳的并发会更多。
 
 ## Follow-ups
 
-- **Level 1:** Which three things take memory on a serving GPU? Expected: the weights, the KV cache for the tokens in flight, and the activations with the startup working memory; the engine gives the cache what is left after the other two.
-- **Level 2:** What does the KV cache grow with? Expected: the number of running requests and the context that each one holds, prompt plus output, so it grows with concurrency and with length, not with the weights.
-- **Level 3:** Quantizing the weights to 4-bit and quantizing the cache to FP8 are different decisions. Why? Expected: the weights are a fixed cost and their quantization changes the matrix math; the cache is per token and its quantization changes the attention values directly, so it needs its own accuracy check and its own scales.
-- **Level 4:** Where in the startup log do you confirm that the budget held? Expected: in the weight load line, the available KV cache memory line and the pool size line with its maximum concurrency; divide the pool by prompt plus output per user rather than by the maximum length.
+- **Level 1:** 部署推理的 GPU 显存主要被哪三类数据占用？ Expected: 模型权重、在途词元的 KV 缓存，以及激活值连同启动工作内存；引擎会把前两者和工作内存之后剩余的显存都分给缓存。
+- **Level 2:** KV 缓存的大小随哪些因素增长？ Expected: 随正在运行的请求数以及每条请求持有的上下文长度（提示词加输出）增长，也就是随并发度和长度增长，而不是随权重增长。
+- **Level 3:** 把权重量化为 4-bit 和把缓存量化为 FP8 为什么是两个不同的决策？ Expected: 权重是固定开销，权重量化改变的是矩阵乘法计算；而缓存按词元分配，缓存量化直接影响注意力数值，因此需要独立的精度评测和专门的缩放因子。
+- **Level 4:** 启动后从日志的哪些位置确认显存预算符合预期？ Expected: 查看权重加载行、可用 KV 缓存内存行以及带有最大并发度的缓存池大小行；用缓存池总词元数除以单用户提示词加输出的实际长度，而不是除以最大长度。
 
 ## Wrong answers
 
-- "The model is 35 GB, so the rest is free for users." The KV cache and the activations take their share first; at 128 concurrent requests with a 2k context the lesson puts the cache near 20 GB and the total near 60 GB.
-- "Quantizing the weights also shrinks the cache." The cache stays in its own dtype; it halves only if you quantize the cache, which is a separate choice with its own accuracy effect.
-- "The cache is small because the model is small." The bytes per token depend on the layers and the KV heads; a 30B expert model keeps 96 KiB per token and an 8B dense model 144 KiB.
+- "模型只占 35 GB，剩下的空间全都可以留给用户。" KV 缓存和激活值会先占去很大一块空间；在 128 并发、2k 上下文下课程估算缓存就接近 20 GB，总占用接近 60 GB。
+- "量化权重的同时也会缩小 KV 缓存。" 缓存保持其自身的数据精度；只有显式量化缓存本身才会让单词元开销减半，而那是另一项具有独立精度影响的决策。
+- "模型小所以缓存也很小。" 每词元字节数取决于层数和 KV 头数；30B 专家模型每词元仅占 96 KiB，而 8B 稠密模型要占 144 KiB。
 
 ## Taught in
 
-[The production quantization lesson](../../../phases/17-infrastructure-and-production/09-production-quantization/docs/en.md) names the trap, and [Count the memory before you pick a GPU](../../../manuals/vllm-101/sections/2-1-count-the-memory-before-you-pick-a-gpu.md) counts the cache.
+[生产环境量化](../../../phases/17-infrastructure-and-production/09-production-quantization/docs/en.md)指出了这一常见误区，而[选 GPU 前先算清内存](../../../manuals/vllm-101/sections/2-1-count-the-memory-before-you-pick-a-gpu.md)详细计算了缓存开销。

@@ -1,8 +1,8 @@
-title: the first stream, four frames, then the client closes the connection
+title: 第一条流：收到四帧后客户端主动关闭连接
 source: manuals/a2a-101/capture/out/14-resubscribe.http
 lines: 25-36
 lang: text
-note: Each data line is one complete frame. Read the state in frame 1 and 2, the artifact in frames 3 and 4, and the last line.
+note: 每条 data 行是一整帧。读取第 1 和第 2 帧的状态、第 3 和第 4 帧的产物，以及最后一行。
 ---
 HTTP/1.1 200 OK
 Content-Type: text/event-stream

@@ -1,8 +1,8 @@
-title: the _percent_change row of the bundle summary
+title: 证据包摘要中对应 _percent_change 的行
 source: manuals/reverse-engineering-101/capture/out/11-inspect-evidence-bundle-O1.json
 lines: 237-255
 lang: json
-note: The value_flow object gives counts with a truncated flag, which the callees array does not.
+note: value_flow 对象给出了带有 truncated 标志的计数，而 callees 数组没有这样的标志。
 ---
       "operation": "analyze_function",
       "confidence": "observed",

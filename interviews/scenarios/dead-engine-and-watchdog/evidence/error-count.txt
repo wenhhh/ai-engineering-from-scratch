@@ -1,8 +1,8 @@
-title: how many error lines the run wrote
+title: 本次运行写入的错误日志总行数
 source: manuals/miles-101/capture/gpu/out-gb10/engine-died-count.txt
 lines: 1-2
 lang: console
-note: One grep over the full log of the failed run.
+note: 对失败运行的完整日志执行一次 grep 统计。
 ---
 $ grep -c "503 Service Unavailable" true-on-policy-fa3.log
 200533

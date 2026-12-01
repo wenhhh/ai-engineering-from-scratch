@@ -1,8 +1,8 @@
-title: what the checkpoint folder holds after both runs
+title: 两轮运行后检查点目录内的文件结构
 source: manuals/miles-101/capture/gpu/out-gb10/resume-check.txt
 lines: 12-16
 lang: text
-note: One tracker file sits next to the iter folders.
+note: 一个追踪器文件与各 iter 目录并列放置在父目录中。
 ---
 ## folder
 iter_0000002

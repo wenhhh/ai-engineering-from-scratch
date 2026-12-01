@@ -1,8 +1,8 @@
-title: the detail inside that error
+title: 该错误响应中的详细字段
 source: manuals/a2a-101/capture/out/14-resubscribe.http
 lines: 97-105
 lang: text
-note: The reason and the state in the metadata.
+note: 查看 metadata 中的原因与状态。
 ---
         "reason": "UNSUPPORTED_OPERATION",
         "domain": "a2a-protocol.org",

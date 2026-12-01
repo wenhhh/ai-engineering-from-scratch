@@ -1,8 +1,8 @@
-title: the toolset, the hook and the two patterns of the guarded agent
+title: 受保护智能体的工具集、钩子与两条权限模式规则
 source: manuals/docker-sandboxes-101/capture/fixtures/agents/guarded.yaml
 lines: 12-28
 lang: yaml
-note: One allow pattern for echo, one deny pattern for rm, and a preempting hook on every shell call.
+note: 一条针对 echo 的 allow 规则、一条针对 rm 的 deny 规则，以及挂在每次 shell 调用上的抢占式钩子。
 ---
     toolsets:
       - type: shell

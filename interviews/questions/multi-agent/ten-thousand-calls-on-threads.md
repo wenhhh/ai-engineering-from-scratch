@@ -1,6 +1,6 @@
 ---
 id: ten-thousand-calls-on-threads
-title: Ten thousand concurrent model calls on threads
+title: 一万个并发模型调用全压在线程上
 card: multi-agent
 kind: estimate
 level: 2
@@ -16,49 +16,49 @@ related: [multi-agent/a-worker-died-mid-run]
 updated: 2026-11-03
 ---
 
-A swarm runtime uses one thread per in-flight model call. At peak it holds about 10,000 calls at once. Estimate the memory the threads take before any work is done, say what those threads are doing most of the time, and say what you would change.
+一个智能体群体运行时为每个在途模型调用分配一个线程。峰值时期它同时持有约 10,000 个调用。请估算在任何实际工作完成之前这些线程占用的内存，说明这些线程绝大部分时间在做什么，并提出你的改造方案。
 
 ## Short answer
 
-A thread stack is about 1 MB, so 10,000 threads need about 10 GB of memory for stacks alone, before the first token arrives. Those threads are idle about 99 percent of the time, waiting for the next token from a model service. Move the model calls to cooperative fibers through asynchronous I/O, where the same 10,000 calls fit in one process, and keep threads or processes only for CPU-bound work such as embeddings.
+单个线程栈大约占用 1 MB，因此 10,000 个线程在第一个词元到达前仅栈空间就需要约 10 GB 内存。这些线程有约 99% 的时间处于空闲状态，只是在等待模型服务返回下一个词元。应当把模型调用迁移到基于异步 I/O 的协作式纤程上，让同样 10,000 个调用在单进程内就能容纳，同时只为嵌入计算这类 CPU 密集型任务保留线程或进程。
 
 ## Full answer
 
-### The estimate
+### 内存估算
 
-| Quantity | Value |
+| 指标 | 数值 |
 |---|---|
-| Stack per thread | about 1 MB |
-| Concurrent calls | 10,000 |
-| Memory for stacks | about 10 GB |
+| 单线程栈大小 | 约 1 MB |
+| 并发调用数 | 10,000 |
+| 线程栈总内存 | 约 10 GB |
 
-That is the cost of holding the calls open, not of doing anything with them. A model call is I/O bound. The thread sends a request and then waits for tokens, and it is idle for about 99 percent of its life.
+这还仅仅是维持调用连接打开的开销，并不包含任何实际计算。模型调用属于 I/O 密集型任务，线程发出请求后就一直等待词元流，整个生命周期中有约 99% 的时间都在空等。
 
-### What fibers change
+### 纤程带来了什么改变
 
-Cooperative fibers yield on I/O instead of holding a stack while they wait. In the lesson's demo, 500 concurrent simulated calls finish in under one second on the asynchronous version, while the thread version takes several seconds and uses orders of magnitude more memory per concurrent unit. At agent scale, asynchronous I/O is the architecture, not an optimization.
+协作式纤程在遇到 I/O 等待时会主动让出执行权，而不是在等待期间死死占住一个调用栈。在课程的演示中，异步版本在不到一秒内就完成了 500 个并发模拟调用，而线程版本耗时数秒，且每个并发单元消耗的内存高出好几个数量级。到了大规模智能体场景，异步 I/O 是基础架构选择，而非事后优化。
 
-### The exception
+### 例外情况
 
-CPU-bound post-processing wants threads or processes: embedding, tokenizer tricks, anything that computes rather than waits. Separate the I/O layer from the CPU layer and give each its own concurrency model.
+CPU 密集型后处理依然需要线程或进程：向量嵌入计算、分词器处理，以及任何以计算为主而非等待 I/O 的工作。应当把 I/O 层和 CPU 层拆开，各自选用匹配的并发模型。
 
-### How this fits the rest of the runtime
+### 它如何与运行时的其余部分配合
 
-The asynchronous layer handles the calls in flight. Durability is a separate concern: a checkpoint per step under a run id so that a crash of the process loses the in-flight calls and nothing else, and any worker resumes from the last checkpoint. Peak load at ten times the average is a reason for both: fibers to hold the calls cheaply, and queues with leases to spread them across workers.
+异步层只负责高效承载在途调用，持久性则是另一个正交关注点：每一步都在运行 ID 下保存检查点，一旦进程崩溃，最多只损失当前的在途调用，任何工作节点都能从最近检查点恢复。峰值负载达到平均值十倍的场景恰恰同时需要这两点：用纤程低成本持有高并发调用，再用带租约的队列把任务分散到多个工作节点。
 
 ## Follow-ups
 
-- **Level 2:** Why does the thread count matter more than the request count? Expected: each thread holds a stack whether or not it is doing work, so memory scales with concurrency, not with throughput.
-- **Level 2:** What breaks if you run the embedding step on the asynchronous loop? Expected: a CPU-bound task blocks the loop, so every waiting call stalls behind it, which is why CPU work goes to threads or processes.
-- **Level 3:** The memory fits after the change. What is the next limit? Expected: the model service's rate limits and the queue depth, so the runtime needs back-pressure and a lease per run rather than more concurrency.
-- **Level 3:** How do you prove the change before you ship it? Expected: run the lesson's comparison on your own call shape, measure wall-clock and peak memory for both versions at the same concurrency, and keep the numbers next to the decision.
+- **Level 2:** 为什么线程数量比请求总量更关键？ Expected: 因为无论线程是否在干活都要固定占有一份栈内存，所以内存开销随并发数扩展，而不是随吞吐量扩展。
+- **Level 2:** 如果把嵌入计算步骤直接放在异步事件循环里运行会出什么问题？ Expected: CPU 密集型任务会阻塞整个事件循环，导致所有正在等待响应的调用跟着一起卡死，因此 CPU 工作必须交给线程池或进程池。
+- **Level 3:** 改成异步之后内存不再吃紧，下一个瓶颈会是什么？ Expected: 模型服务的速率限制和队列深度，因此运行时需要引入背压机制和按次运行的租约，而不是一味继续堆并发。
+- **Level 3:** 上线前如何验证这项改造确实有效？ Expected: 用你自己的真实调用形态跑一遍课程里的对比测试，在相同并发度下测量两个版本的端到端耗时与峰值内存，并将实测数据附在架构决策旁。
 
 ## Wrong answers
 
-- "Add memory until the threads fit." Memory for idle stacks is waste, and the next peak needs more, while fibers remove the cost.
-- "Make the threads smaller with a reduced stack size." A smaller stack is still a stack per idle call, and the idle time stays at 99 percent.
-- "Use fibers for everything, including embeddings." A CPU-bound step on the cooperative loop blocks every waiting call, so the CPU layer keeps threads or processes.
+- "加内存直到把这些线程都装下为止。" 为空闲线程栈买单纯粹是浪费，下一次流量峰值到来时还要继续加内存，而改用纤程能直接消除这笔开销。
+- "调小线程栈大小让每个线程更轻。" 就算栈变小了，每个空闲调用依然占着一个栈，而且 99% 的空等时间比例毫无改变。
+- "所有任务全用纤程，包括嵌入计算。" 把 CPU 密集型步骤放进协作式事件循环会阻塞所有正在等待的调用，因此 CPU 计算层仍须保留线程或进程。
 
 ## Taught in
 
-The [production scaling lesson](../../../phases/16-multi-agent-and-swarms/22-production-scaling-queues-checkpoints/) runs the asynchronous and thread versions side by side.
+[生产扩展：队列、检查点与持久性课程](../../../phases/16-multi-agent-and-swarms/22-production-scaling-queues-checkpoints/)并排对比运行了异步版本与线程版本。

@@ -1,6 +1,6 @@
 ---
 id: fp8-weights
-title: When an FP8 checkpoint pays
+title: FP8 权重检查点何时值得使用
 card: inference-serving
 kind: tradeoff
 level: 3
@@ -16,73 +16,73 @@ related: []
 updated: 2026-11-03
 ---
 
-Your Qwen/Qwen3-8B server in BF16 fits on one L4, but only with a small KV pool. The model's publisher also offers an FP8 checkpoint. When does the FP8 checkpoint pay, what does it do to speed, and what does our GSM8K check say about the cost?
+在单张 L4 上用 BF16 部署 Qwen/Qwen3-8B 虽然放得下，但留给 KV 缓存池的空间很小。模型发布方同时提供了 FP8 检查点。什么时候 FP8 检查点才值得选用，它对速度有什么影响，我们的 GSM8K 核验对精度代价又给出了什么结论？
 
 ## Short answer
 
-FP8 weights store most parameters in 1 byte instead of 2, so they free memory that the engine gives to the KV pool, and on a GPU with FP8 math they also speed up the matrix work. On our clock-locked L4 with the pool held fixed, the FP8 checkpoint gave 284.7 against 208.8 output tokens per second at 32 users, 36 percent more, and cut the time per token by 30 percent. On 500 GSM8K questions it scored 90.6 percent against 91.8 in BF16, 1.2 points lower with overlapping intervals, so the run did not show a loss and cannot rule out a few points.
+FP8 权重把绝大多数参数从 2 字节压缩到 1 字节，从而腾出显存交给 KV 缓存池，并且在具备 FP8 硬件计算单元的 GPU 上还能加速矩阵运算。在时钟频率锁定的 L4 上固定缓存池大小后，FP8 检查点在 32 个用户下跑出每秒 284.7 个输出词元（BF16 为 208.8），高出 36%，并把每词元耗时缩短了 30%。在 500 道 GSM8K 题目上它拿到 90.6%（BF16 为 91.8%），低了 1.2 个百分点但置信区间重叠，因此本轮测试未证实存在精度损失，不过也无法排除几个百分点的落差。
 
 ## Full answer
 
-### Serve it
+### 如何部署
 
-Serve the published checkpoint like any model, `Qwen/Qwen3-8B-FP8`, and set no flag. vLLM reads the quantization method from the checkpoint config. SGLang does the same, and a `--quantization` flag that does not match the checkpoint raises at startup, except for a few known compatible pairs. If no FP8 checkpoint exists, vLLM can quantize a BF16 model when it loads; the manual did not test that path.
+像加载普通模型一样直接服务官方发布的检查点 `Qwen/Qwen3-8B-FP8`，无需额外参数。vLLM 会自动从检查点配置中读取量化方式。SGLang 也是如此，而且传入与检查点不匹配的 `--quantization` 参数会在启动时直接报错（少数已知兼容组合除外）。如果没有现成的 FP8 检查点，vLLM 也可以在加载时将 BF16 模型现场量化；手册未测试这条路径。
 
-### Know what your GPU runs
+### 了解你的 GPU 跑什么算子
 
-The L4 is an Ada GPU, SM 8.9, and it has FP8 math, so the matrix math runs in FP8 and the speed can rise with the free memory. GPUs before Ada, such as the A100, have no FP8 math. There vLLM keeps the weights in FP8 and runs a weight-only kernel: you keep the memory saving and expect less speed gain. The manual did not test such a GPU.
+L4 属于 Ada 架构 GPU（SM 8.9），具备原生 FP8 计算能力，因此矩阵乘法直接在 FP8 中完成，速度可以随着显存节省一起提升。Ada 之前的 GPU（如 A100）没有原生 FP8 计算单元。在这些卡上 vLLM 会把权重保存在 FP8 中但运行仅权重量化内核：你能省下显存，但预期不要指望太大的速度收益。手册未在这类 GPU 上进行实测。
 
-### The L4 result
+### L4 实测结果
 
-The session locked at 900 MHz, two seeds each, the pool held at 24,096 tokens in both runs:
+在 900 MHz 锁频会话下，每个点跑两个随机种子，两组都将缓存池固定在 24,096 个词元：
 
-| Users | Median TPOT, BF16 / FP8 | Output tok/s, BF16 / FP8 | Median SM clock, BF16 / FP8 |
+| 用户数 | 中位 TPOT，BF16 / FP8 | 输出词元/秒，BF16 / FP8 | 中位 SM 时钟频率，BF16 / FP8 |
 |---|---|---|---|
 | 32 | 119.9 / 83.8 ms | 208.8 / 284.7 | 881 / 900 MHz |
-| 1 | not compared / 35.3 ms | not compared / 25.4 | 210 / 900 MHz |
+| 1 | 未参与对比 / 35.3 ms | 未参与对比 / 25.4 | 210 / 900 MHz |
 
-At 32 users the seed ranges did not overlap for either number, and the BF16 clock was about 2 percent lower, much less than the gap. At one user the BF16 run fell to 210 MHz because the GPU throttled, so the two are not compared.
+在 32 个用户下，两项指标各自的种子区间都不重叠，且 BF16 的频率只低了约 2%，远不足以解释如此大的差距。在单用户下，BF16 组因为 GPU 热降频掉到了 210 MHz，因此两者不作对比。
 
-### What it frees
+### 它释放了多少缓存空间
 
-The speed test held the pool fixed, so it did not measure the larger pool. The gain in room comes from the bytes. The SGLang runs on the same L4 let the pool grow and changed the weights and the cache together: the pool went from 24,094 tokens in BF16 to 142,369 with FP8 weights and an FP8 cache, 5.91 times as many, and output at 64 users went from 250.85 to 735.91 tokens per second, because the BF16 pool was full and the FP8 pool was not. At one user FP8 was still faster, 39.66 against 60.16 ms per token, because decode reads every weight for every token and FP8 weights are half the bytes.
+上面的速度测试刻意固定了缓存池大小，所以没有测出大缓存池带来的红利。空间收益来自权重字节数减半。在同一张 L4 上的 SGLang 测试允许缓存池自由扩大，并同时把权重和缓存换为 FP8：缓存池从 BF16 下的 24,094 个词元涨到了 142,369 个（扩大 5.91 倍），64 个用户下的输出吞吐也从每秒 250.85 个词元跃升到 735.91，因为 BF16 缓存池已经装满而 FP8 远未装满。在单用户下 FP8 依然更快（每词元 39.66 对比 60.16 毫秒），因为解码每生成一个词元都要读取全部权重，而 FP8 权重的字节数只有一半。
 
-On the GB10 with Qwen3-30B-A3B the FP8 pair did the same: the weights went from 57.75 to 29.75 GB, the load time from 323.61 to 152.29 s, and the pool from 227,243 to 1,083,008 tokens, 4.77 times as many, because the smaller weights freed memory and each token took half the bytes. Throughput was 1.73 to 1.88 times higher at every concurrency, because decode on that machine reads weights from a memory with modest bandwidth.
+在 GB10 上运行 Qwen3-30B-A3B 时，FP8 组合也产生了同样的效果：权重体积从 57.75 GB 降到 29.75 GB，加载时间从 323.61 秒降到 152.29 秒，缓存池从 227,243 个词元扩大到 1,083,008 个（4.77 倍），既因为权重腾出了空间，也因为每个词元只占一半字节。在所有并发档位下吞吐量都提高了 1.73 到 1.88 倍，因为在该机器上解码需要从带宽有限的内存中读取权重。
 
-### The accuracy check
+### 精度核验
 
-The first 500 GSM8K questions, 8-shot and greedy, on the L4 on 2026-10-23:
+2026-10-23 在 L4 上以 8-shot 贪心解码运行了前 500 道 GSM8K 题目：
 
-| Engine | Config | Correct | Accuracy | Wilson 95 percent interval |
+| 引擎 | 配置 | 正确题数 | 准确率 | Wilson 95% 置信区间 |
 |---|---|---|---|---|
-| vLLM | BF16 | 459/500 | 91.8% | 89.1 to 93.9 |
-| vLLM | FP8 weights | 453/500 | 90.6% | 87.7 to 92.9 |
-| vLLM | FP8 weights + FP8 KV | 453/500 | 90.6% | 87.7 to 92.9 |
-| SGLang | BF16 | 458/500 | 91.6% | 88.8 to 93.7 |
-| SGLang | FP8 weights | 456/500 | 91.2% | 88.4 to 93.4 |
-| SGLang | FP8 weights + FP8 KV | 460/500 | 92.0% | 89.3 to 94.1 |
+| vLLM | BF16 | 459/500 | 91.8% | 89.1 至 93.9 |
+| vLLM | FP8 权重 | 453/500 | 90.6% | 87.7 至 92.9 |
+| vLLM | FP8 权重 + FP8 KV | 453/500 | 90.6% | 87.7 至 92.9 |
+| SGLang | BF16 | 458/500 | 91.6% | 88.8 至 93.7 |
+| SGLang | FP8 权重 | 456/500 | 91.2% | 88.4 至 93.4 |
+| SGLang | FP8 权重 + FP8 KV | 460/500 | 92.0% | 89.3 至 94.1 |
 
-All intervals overlap. The run did not show a difference, and with 500 questions it cannot rule out a loss of a few points. It is one model and one benchmark. Run your own prompts on both checkpoints before production.
+所有置信区间彼此重叠。这轮运行没有测出明显差异，但 500 道题也无法排除几个百分点的损失。这只是单个模型和单个基准的结果。上线前务必在两个检查点上实测你自己的提示词。
 
-### When it does not pay
+### 什么时候不划算
 
-- The pool has room and the GPU has no FP8 math: little gain for the risk.
-- A task that depends on long chains of reasoning: run your own check first.
-- The model still does not fit in FP8: a 4-bit checkpoint stores most weights in about half a byte, and on a 24 GB card that is the common way to serve a 14B model. A 4-bit model can lose more accuracy than FP8, and the loss depends on the model and the method.
+- 缓存池本来就有富余，且 GPU 没有原生 FP8 算力：收益很小，却要承担精度风险。
+- 高度依赖长链推理的任务：务必先在自家数据上做评测。
+- 即便换成 FP8 依然装不下：4-bit 检查点把多数权重压缩到约半个字节，在 24 GB 显卡上这是部署 14B 模型的常见做法。不过 4-bit 模型可能比 FP8 损失更多精度，具体取决于模型与量化方法。
 
 ## Follow-ups
 
-- **Level 3:** The pool was held fixed in the speed test. What did that hide, and what did it show? Expected: it hid the larger pool that FP8 frees, so the test shows only the change in speed; the gain in room comes from the bytes, and the SGLang run that let the pool grow went from 24,094 to 142,369 tokens with an FP8 cache too.
-- **Level 3:** Why was the one-user row not compared? Expected: the BF16 run fell to 210 MHz, below the 900 MHz lock, because the GPU throttled; a lock caps the clock and cannot stop a throttle, so the two runs were at different clocks.
-- **Level 4:** On the GB10 the FP8 pair nearly doubled the speed at every load, while a field report of an FP8 cache alone was a little slower per token. Reconcile the two. Expected: the GB10 decodes from a memory with modest bandwidth, so half the weight bytes gave almost twice the speed; an FP8 cache alone changes no weight bytes and adds the scale work, so it wins on capacity and not on speed per token.
+- **Level 3:** 速度测试中把缓存池固定了下来。这样做掩盖了什么，又揭示了什么？ Expected: 它掩盖了 FP8 腾出显存后带来的更大缓存池，从而只单独展示了计算速度本身的变化；空间收益来自字节数减半，而在允许缓存池扩大的 SGLang 运行中，配合 FP8 缓存后容量从 24,094 涨到了 142,369 个词元。
+- **Level 3:** 为什么单用户那一行没有进行对比？ Expected: BF16 组因为 GPU 降频掉到了 210 MHz，低于 900 MHz 的锁频值；锁频只限制频率上限，无法阻止热降频，因此两组运行并不在同一个频率下。
+- **Level 4:** 在 GB10 上，FP8 组合在所有负载下几乎把速度翻倍，而此前的现网报告显示单独启用 FP8 缓存每词元反而略慢一点。如何解释这两者？ Expected: GB10 解码时受限于有限的内存带宽，权重字节减半直接换来接近翻倍的速度；而单独使用 FP8 缓存并没有减少权重字节数，还增加了缩放处理开销，因此它赢在容量而不是单词元速度。
 
 ## Wrong answers
 
-- "FP8 always speeds up decode." Only on a GPU with FP8 math, such as Ada, Hopper and Blackwell; on an A100 vLLM keeps the weights in FP8 and runs a weight-only kernel, so you keep the memory saving and expect less speed gain.
-- "Pass --quantization fp8 to be safe." vLLM reads the method from the checkpoint config, and in SGLang a flag that does not match the checkpoint raises at startup, so pass no flag for a published checkpoint.
-- "A 1.2 point drop on GSM8K means FP8 loses accuracy." The two intervals overlap, so this run did not show a difference; it also cannot rule out a loss of a few points, which is why you run your own prompts on both checkpoints.
-- "If FP8 is good, 4-bit is twice as good." A 4-bit model can lose more accuracy than an FP8 model, and the loss depends on the model and the method; use it when the model does not fit in FP8, such as a 14B model on a 24 GB card, and test it.
+- "FP8 总是能加速解码。" 只有在具备原生 FP8 计算单元的 GPU（如 Ada、Hopper 和 Blackwell）上才能明显加速计算；在 A100 上 vLLM 会以 FP8 存权重并运行仅权重量化内核，能省显存但预期速度提升有限。
+- "为了保险起见传上 --quantization fp8。" vLLM 会自动从检查点配置读取量化方法，而在 SGLang 中传入与检查点不匹配的参数会在启动时直接报错，因此部署已发布的检查点时不需要传这个参数。
+- "GSM8K 上低了 1.2 个百分点说明 FP8 会掉精度。" 两者的置信区间重叠，本次运行未证实存在差异；但它也无法排除几个百分点的损失，这正是必须在两个检查点上实测自家提示词的原因。
+- "既然 FP8 这么好，那 4-bit 肯定好两倍。" 4-bit 模型可能比 FP8 损失更多精度，具体取决于模型与方法；只在 FP8 仍放不下时（例如在 24 GB 显卡上跑 14B 模型）才选用它并做好测试。
 
 ## Taught in
 
-[Fit a bigger model with FP8 weights](../../../manuals/vllm-101/sections/2-5-fit-a-bigger-model-with-fp8-weights.md) and [the SGLang quantization section](../../../manuals/sglang-101/sections/4-3-quantization.md) give the L4 and GB10 runs and the GSM8K table.
+[用 FP8 权重塞下更大的模型](../../../manuals/vllm-101/sections/2-5-fit-a-bigger-model-with-fp8-weights.md)与[SGLang 量化章节](../../../manuals/sglang-101/sections/4-3-quantization.md)给出了 L4 与 GB10 的实测结果及 GSM8K 评测表。

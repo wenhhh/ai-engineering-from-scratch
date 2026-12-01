@@ -1,6 +1,6 @@
 ---
 id: feedback-ratchet-owner
-title: Turn telemetry nobody owns into a learning loop
+title: 将无人认领的遥测信号转化为学习闭环
 card: behavioral
 kind: design
 level: 4
@@ -16,59 +16,59 @@ related: [behavioral/correction-to-control, behavioral/retire-a-rule, behavioral
 updated: 2026-11-03
 ---
 
-You inherit a team that collects traces, evaluation scores, support tickets and incident logs for an assistant. Nobody can name a change that any of it caused. Design the mechanism that turns those signals into improvements, and tell me how you keep it from becoming another backlog.
+你接手了一个团队，他们为智能助手收集了追踪记录、评估分数、客服工单和事故日志，但没人能说清楚这些数据究竟推动过哪一次改动。请设计一套将这些信号转化为系统改进的机制，并说明如何避免它沦为又一个积压待办池。
 
 ## Short answer
 
-The missing piece is promotion: a defined path from an observation to a durable change with an owner and proof. Each signal is connected to an outcome, a constraint or an assumption, traced to a root cause, and routed to the earliest layer that owns that cause, which is evaluation, context, policy, runtime or a shaped backlog item. Every resulting action carries one owner, a priority from consequence and recurrence, the artifact to change, the verification, a review window and a retirement condition, so the loop produces controls that are later re-examined rather than rules that only accumulate.
+缺失的核心环节是「提升机制」：一条从具体观察通往带负责人和验证证明的持久化改动的明确路径。每条信号都要关联到某项业务结果、约束条件或关键假设，追溯其根因，并路由至拥有该根因的最早系统层级，也就是评估、上下文、策略、运行时或经过梳理的需求待办项。每条由此产生的行动都必须绑定唯一负责人、由后果与复发率决定的优先级、要修改的交付物、验证方式、复审窗口以及退役条件，这样闭环产出的才是会定期复检的控制措施，而不是只增不减的死规则。
 
 ## Full answer
 
-### The loop
+### 学习闭环
 
-1. Observe a concrete signal.
-2. Connect it to an outcome, a constraint or an assumption.
-3. Identify the earliest system layer that owns the cause.
-4. Create a bounded change.
-5. Verify that recurrence became less likely.
-6. Review whether the control should remain.
+1. 观察到一条具体信号。
+2. 将其关联到某项业务结果、约束条件或关键假设。
+3. 识别拥有该根因的最早系统层级。
+4. 实施一次有界改动。
+5. 验证问题复发概率确实下降。
+6. 定期复审该控制措施是否应当保留。
 
-### Route to the owning layer
+### 路由到归属层级
 
-| Signal | Destination |
+| 信号类型 | 路由目标 |
 |---|---|
-| False positive, regression, wrong result | Evaluation or test |
-| Missing context, duplicate work, stale fact | Context source or retrieval route |
-| Unsafe action or authority gap | Policy or permission boundary |
-| Timeout, retry storm, unavailable dependency | Runtime control |
-| New product need or unresolved tradeoff | Shaped backlog item |
+| 误报、性能回退、错误结果 | 评估或测试 |
+| 上下文缺失、重复劳动、过时事实 | 上下文源或检索路由 |
+| 不安全动作或权限缺口 | 策略或权限边界 |
+| 超时、重试风暴、依赖不可用 | 运行时控制 |
+| 新产品需求或未决权衡 | 经过梳理的需求待办项 |
 
-A timeout belongs to the runtime, not to the general backlog, and a wrong answer belongs to a test, not to another prompt paragraph. The cause is fixed at the earliest effective layer.
+超时问题归运行时管，不应丢进通用需求池；错误回答归测试管，不应靠在提示词里再加一段话解决。根因要在最早能生效的层级修复。
 
-### Ownership is part of the control
+### 责任归属是控制的一部分
 
-An unowned improvement is an observation with better formatting. Every action gets one owner, a priority based on consequence and recurrence, the artifact to change, the verification that proves the change, a review or expiry window, and a retirement condition.
+没有负责人的改进建议，只是格式更好看的观察记录罢了。每项行动都必须明确唯一负责人、基于后果与复发率确定的优先级、待修改的交付物、能证明改进有效的验证手段、复审或有效期窗口，以及触发退役的条件。
 
-### Why it is not a backlog
+### 为什么它不是待办列表
 
-A backlog stores wishes. The ratchet stores controls with proof and expiry. Controls are reviewed when the architecture changes, when a lower-level invariant replaces a higher-level instruction, when the protected failure has stayed away across the window, or when the control blocks legitimate work more than it prevents harm. Retirement needs evidence too.
+普通待办列表存放的是愿望清单。反馈棘轮存放的是附带证明与有效期的控制措施。当架构发生变化、底层不变量取代了上层指令、受保护的失效模式在整个窗口期内未再复发，或者该控制阻碍正常工作的代价高于它预防的风险时，就要对其进行复审。规则退役同样需要证据支撑。
 
-### Metrics close the loop
+### 指标完成最后闭环
 
-The signals only mean something against metrics defined before the result: outcome, guardrail and counter-metric, each with a threshold, a window and a source. The ratchet then changes the outcome frame, the assumptions, the slice or the measurement plan for product evidence, and the tests, context, scope or handoff for coding-agent corrections. Incidents can change both.
+这些信号只有对照结果出炉前就定好的指标才具有意义：包括结果指标、护栏指标和反制指标，且每项都要有阈值、时间窗口和数据来源。随后，棘轮会把产品侧证据转化为结果框架、假设、切片或度量计划的调整，把编程智能体纠正转化为测试、上下文、作用域或交接机制的改进。重大事故则可能同时推动这两类改进。
 
 ## Follow-ups
 
-- **Level 3:** Two teams share the assistant and disagree on a tradeoff a signal exposes. Where does it go? Expected: to a shaped backlog item with a human decision owner; the ratchet does not resolve product disagreements by itself.
-- **Level 4:** How do you prioritize across many signals? Expected: by consequence and recurrence together, so a severe single event and a frequent minor one both rise above a rare minor one.
-- **Level 4:** What proves the loop works after a quarter? Expected: named controls that trace back to signals, verification results that show recurrence fell, and retirements with their evidence; not the volume of telemetry collected.
+- **Level 3:** 两个团队共用同一个智能助手，并对某条信号暴露出的权衡存在分歧，该路由到哪里？ Expected: 路由到经过梳理的需求待办项，并指定人类决策负责人；反馈棘轮本身并不自动裁决产品路线分歧。
+- **Level 4:** 当同时涌入大量信号时，如何排出优先级？ Expected: 将影响后果与复发频率结合排序，使单次严重事故与高频轻微问题都能排在罕见轻微问题之前。
+- **Level 4:** 一个季度后，用什么证明这套闭环机制确实有效？ Expected: 能追溯到具体信号的明确控制措施、显示复发率下降的验证结果，以及附带依据的退役记录，而不是收集了多少遥测数据量。
 
 ## Wrong answers
 
-- "Build a dashboard so everyone can see the signals." Visibility without promotion and ownership changes nothing.
-- "Add each lesson learned to the system prompt." Prose is the weakest layer; a permission boundary can make the unsafe action impossible, and a test can block a release that repeats the failure.
-- "Keep every control forever since it was earned." Controls decay and conflict; each one needs a retirement condition and periodic review.
+- "建一个数据看板，让所有人都能看到这些信号。" 只有可见性而缺少提升路径与责任归属，不会带来任何实质改变。
+- "把每条经验教训都写进系统提示词。" 自然语言提示是最薄弱的控制层；权限边界能从根源杜绝越权动作，测试能直接拦住重犯同样错误的发布。
+- "每一条控制措施都来之不易，必须永久保留。" 控制措施会过时并互相冲突；每项控制都必须配有退役条件与定期复审机制。
 
 ## Taught in
 
-The [feedback ratchet lesson](../../../phases/14-agent-engineering/54-build-the-feedback-ratchet/) gives the routing table and the ownership fields, and the [success metrics lesson](../../../phases/14-agent-engineering/52-design-success-metrics/) gives the metric contract the signals are judged against.
+课程 [构建反馈棘轮](../../../phases/14-agent-engineering/54-build-the-feedback-ratchet/) 给出了路由表与归属字段，课程 [设计成功指标](../../../phases/14-agent-engineering/52-design-success-metrics/) 给出了用于评判信号的指标契约。

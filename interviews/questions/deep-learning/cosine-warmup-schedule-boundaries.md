@@ -1,6 +1,6 @@
 ---
 id: cosine-warmup-schedule-boundaries
-title: Warmup plus cosine schedule with pinned boundaries
+title: 带边界约束的预热加余弦学习率调度
 card: deep-learning
 kind: take-home
 level: 4
@@ -16,15 +16,15 @@ related: [deep-learning/warmup-before-the-peak-rate, deep-learning/pick-the-peak
 updated: 2026-11-03
 ---
 
-Take-home. Implement a learning rate schedule as one function of the step: a linear ramp from zero to a peak, a cosine decay from the peak to a floor, and a fixed floor after the last step. Deliver tests that pin the value at every boundary, prove the curve has no jumps, and show that a resumed run lands on the right value. Describe your design and your tests.
+课后作业。请将学习率调度实现为一个关于步数的单函数：从零线性上升到峰值，再按余弦曲线从峰值衰减到下限，在最后一步之后固定在下限值。提供测试以锁定每个边界值、证明曲线没有跳变，并验证断点恢复后的训练会落在正确的数值上。请说明你的设计与测试方案。
 
 ## Short answer
 
-Write one function with three branches: up to the warmup step, the peak times the step over the warmup length; between the warmup step and the total, the floor plus half the gap times one plus the cosine of pi times the progress since warmup ended; past the total, the floor. Test the fixed points: zero at step zero, the peak at the end of warmup from both branches, the floor at the last step and the floor one step later. Add a continuity test that bounds each one step change, and a resume test that computes the schedule from a saved global step.
+编写一个包含三个分支的单一函数：在预热步数内返回峰值乘以当前步数与预热长度之比；在预热步数与总步数之间返回下限加上差值的一半乘以 1 加余弦（自变量为 pi 乘以预热结束后的进度）；超过总步数后返回下限。测试需要固定关键边界点：第零步为 0，预热结束时从两个分支都能得到峰值，最后一步及其后一步都等于下限。再补充连续性测试以限定相邻单步变化的上界，以及恢复测试来验证基于已保存全局步数计算出的调度值。
 
 ## Full answer
 
-### The function
+### 调度函数
 
 ```text
 if warmup_steps > 0 and step <= warmup_steps:
@@ -36,36 +36,36 @@ else:
     lr = lr_min
 ```
 
-The cosine evaluates to 1 at the end of warmup, which gives the peak and matches the ramp's endpoint, and to -1 at the total, which gives the floor. The capstone lesson makes the point that this continuity is the reason to write one function over the step rather than three pieces glued together: a glued schedule loses a boundary the first time the peak or a step count changes. Two guards: the ramp branch runs only when the warmup is above zero, so a warmup of zero steps starts at the peak and decays at once, with no division by zero. The constructor rejects a warmup that is not less than the total, as the lesson's code does with an error, because the rate would hold the peak at the last step and drop to the floor one step later.
+在预热结束点，余弦项的值为 1，因此计算出峰值并恰好衔接斜坡分支的终点；在总步数处，余弦项的值为 -1，正好落到下限值。综合实战课程指出，正是为了保证这种连续性，才应该把调度写成关于步数的单函数，而不是把三段代码拼在一起：拼接而成的调度在峰值或步数一改时就会丢失边界对齐。函数里还有两处保护：只有当预热步数大于零时才执行斜坡分支，这样零步预热可以直接从峰值开始衰减，不会出现除零错误；构造函数还会像课程代码那样直接报错拒绝预热步数不小于总步数的情况，否则学习率会在最后一步仍停在峰值，并在下一步突然跌到下限。
 
-### Why the floor is pinned, not an error
+### 为什么超出后固定在下限而不是报错
 
-A trainer that overshoots the configured total keeps a usable rate and logs a warning. Extending a run means changing the total in the config, not editing the loop. The floor is non-zero on purpose: the lesson keeps it near 10 percent of the peak so the optimizer keeps learning in the long tail, and warns that a floor of zero looks good on a plot and leaves the model under-trained.
+训练器在超出配置总步数时仍能保留可用学习率并记录告警日志，延长训练只需修改配置中的总步数而无需改动训练循环。下限特意设为非零值：课程将其保持在峰值的 10% 左右，让优化器在长尾阶段继续学习，并警告说把下限设为零虽然画图好看，却会让模型训练不充分。
 
-### The tests
+### 测试设计
 
-1. **Fixed points.** With a non-zero warmup, lr(0) is 0, lr(warmup) equals the peak from the ramp branch and from the cosine branch, lr(total) equals the floor, lr(total + 1) equals the floor.
-2. **Continuity.** For every step from 0 to total, the change between consecutive steps is at most the larger of the warmup slope, peak over warmup steps, and the steepest cosine slope, pi times the gap over twice the decay length. The lesson's exercise notes that a short cosine segment can be steeper than the ramp, so the ramp slope alone is not a safe bound.
-3. **Resume.** Save a checkpoint with a global step, reload, and assert that the next value equals lr(global step + 1). The schedule reads a monotonic global step from the checkpoint, not an epoch counter or a loop variable, because sharded datasets and restarted loaders break the epoch to step mapping.
-4. **Shape.** Render the schedule to a text plot and a CSV, with one row per step, and check the plot into the run directory so a reviewer can see the curve without running anything.
+1. **定点测试。** 在非零预热下，lr(0) 等于 0，斜坡分支和余弦分支在预热步数处的 lr(warmup) 都等于峰值，lr(total) 等于下限，lr(total + 1) 也等于下限。
+2. **连续性测试。** 对从 0 到 total 的每一步，相邻两步的变化量不超过以下两者的较大值：预热斜率（峰值除以预热步数）以及最陡余弦斜率（pi 乘以峰谷差除以两倍衰减长度）。课程练习提示，较短的余弦段可能比预热斜坡更陡，因此仅用斜坡斜率作为上界并不安全。
+3. **恢复测试。** 保存带全局步数的检查点，重新加载后断言下一个学习率等于 lr(global step + 1)。调度器必须读取检查点里的单调全局步数，而不是轮次计数器或循环变量，因为分片数据集和重启的数据加载器会破坏轮次到步数的映射。
+4. **曲线输出。** 将调度曲线导出为文本图和每步一行的 CSV 文件，并放入运行目录，让审阅者无需运行代码就能看到曲线形态。
 
-### Production notes from the lesson
+### 课程中的生产实践要点
 
-The schedule's four numbers live in a versioned config, not in code. The warmup is a fraction of the total, around 1 to 3 percent, so the shape survives a longer run. The log row is step, learning rate, gradient L2 norm and loss, in that order, so dashboards can read it.
+调度器的四个数值应放在带版本管理的配置文件中，而不是写死在代码里。预热长度应设为总步数的比例（约 1% 至 3%），这样训练拉长时曲线形状仍能保持。日志行按步数、学习率、梯度 L2 范数和损失的顺序输出，以便监控面板直接读取。
 
 ## Follow-ups
 
-- **Level 3:** Why implement the three regions in one function? Expected: so the ramp endpoint and the cosine start share one formula for the peak, and a change to the peak or the step counts cannot open a gap at a boundary.
-- **Level 4:** What is the right bound for the continuity test? Expected: the larger of the ramp slope, peak over warmup steps, and the steepest cosine slope, pi times the gap over twice the decay length; a short cosine segment can be steeper than the ramp.
-- **Level 4:** Why pin at the floor after the last step instead of raising? Expected: a trainer that overshoots keeps a usable rate and logs a warning; extending training means changing the total in the config, not the loop.
-- **Level 4:** What makes a resumed run land on the right value? Expected: the schedule reads a monotonic global step saved in the checkpoint, not an epoch counter or a local loop variable.
+- **Level 3:** 为什么把三个区间写进同一个函数里？ Expected: 这样斜坡终点和余弦起点共用同一个峰值公式，修改峰值或步数时不会在边界处出现断层。
+- **Level 4:** 连续性测试的合理上界怎么取？ Expected: 取预热斜率（峰值除以预热步数）与最陡余弦斜率（pi 乘以峰谷差除以两倍衰减长度）中的较大值；短余弦段可能比预热段更陡。
+- **Level 4:** 为什么超过最后一步后固定在下限，而不是抛出异常？ Expected: 超步的训练器仍可使用有效学习率并打告警，延长训练只需要修改配置中的总步数而不用改训练循环。
+- **Level 4:** 什么能保证恢复训练后恰好落在正确的学习率上？ Expected: 调度器从检查点读取单调递增的全局步数，而不是依赖轮次计数器或局部循环变量。
 
 ## Wrong answers
 
-- "Set the floor to zero so the schedule finishes cleanly." The lesson keeps a non-zero floor near 10 percent of the peak so the optimizer keeps learning in the tail; a zero floor looks clean and leaves the model under-trained.
-- "Test a few steps in the middle, the boundaries follow from the formula." An off by one at a boundary is the bug the lesson warns about; it shows up hours into a run as a rate that is 1 percent off at the moment it matters.
-- "Compute the rate from the epoch and the batch index." Sharded datasets and restarted loaders break that mapping; the global step is the durable axis.
+- "把下限设为零，让调度干脆利落地结束。" 课程特意保留约为峰值 10% 的非零下限，以便在训练尾部继续优化；零下限看起来干净，实则会让模型欠训练。
+- "测几个中间步数就行，边界由公式自然保证。" 边界处差一步的缺陷正是课程重点警告的问题，它往往会在运行几小时后在关键时刻导致学习率偏离 1%。
+- "用轮次和批次索引来算学习率。" 分片数据集和重启后的加载器会破坏这种映射关系，只有全局步数才是可靠的坐标轴。
 
 ## Taught in
 
-The [cosine warmup capstone](../../../phases/19-capstone-projects/44-cosine-lr-warmup/) builds this schedule with its boundary contract and production patterns, and the [learning rate schedules lesson](../../../phases/03-deep-learning-core/09-learning-rate-schedules/) compares it with the other schedules.
+[余弦预热综合课](../../../phases/19-capstone-projects/44-cosine-lr-warmup/)构建了这套带边界契约与生产实践的调度器，[学习率调度课程](../../../phases/03-deep-learning-core/09-learning-rate-schedules/)则将它与其他调度策略进行了对比。

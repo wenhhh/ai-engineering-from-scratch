@@ -1,8 +1,8 @@
-title: the plausible pair over the grid, head and first mismatch
+title: 看似合理的函数对在网格上的表现：头部摘要与首个不匹配点
 source: manuals/reverse-engineering-101/capture/out/17-harness-execute-plausible.json
 lines: 1-22
 lang: json
-note: The ten naive cases passed. The first mismatch is an overflow cell.
+note: 十个朴素测试均已通过，首个不匹配点是一个溢出单元。
 ---
 {
   "candidates": {

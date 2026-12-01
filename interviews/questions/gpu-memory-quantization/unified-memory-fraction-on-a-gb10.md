@@ -1,6 +1,6 @@
 ---
 id: unified-memory-fraction-on-a-gb10
-title: Pick the memory fraction on unified memory
+title: 在统一内存架构上选择内存分配比例
 card: gpu-memory-quantization
 kind: estimate
 level: 3
@@ -16,64 +16,64 @@ related: []
 updated: 2026-11-03
 ---
 
-You run a 30B model with mixture-of-experts layers in BF16 on a GB10, a machine where CPU and GPU draw on one 128 GB memory and the operating system and other programs live in the same pool. How do you pick the memory fraction, what does the fraction not guarantee on this machine, and why does the pool size differ between two starts with the same command?
+你在一台 GB10 上以 BF16 运行一个 30B 混合专家模型。在该机器上，CPU 与 GPU 共享同一块 128 GB 内存，操作系统和其他程序也住在同一个内存池里。该如何挑选内存比例？在这个设备上这个比例不能保证什么？为什么用同一条命令两次启动得到的缓存池大小会不同？
 
 ## Short answer
 
-Add the weights, the KV cache you want and a few GiB for the startup profile and the graphs, divide by the total, and leave room for the kernel's page cache and the other programs, which use the same memory. With a fraction of 0.75 the manual's vLLM run took 91.3 of 121.69 GiB: 56.93 GiB of weights, 31.32 GiB of cache, about 342,000 tokens at 96 KiB each, and about 3 GiB for the rest, which left about 30 GiB for everything else. The fraction is a plan and not a hard limit on unified memory, and the pool moves between starts because the engine sizes it from a snapshot of free memory that the kernel's file cache changes.
+将模型权重、所需 KV 缓存以及几 GiB 的启动分析与计算图开销相加，再除以总内存，同时必须为内核页缓存和其他共享同一内存的程序留出余量。将比例设为 0.75 时，手册的 vLLM 实测共占用 121.69 GiB 中的 91.3 GiB：权重 56.93 GiB、缓存 31.32 GiB（按每词元 96 KiB 约合 342,000 个词元）、其余约 3 GiB，为系统和其余程序留下了约 30 GiB。在统一内存上，这个比例只是规划目标而非硬性上限，而两次启动缓存池大小会波动，是因为引擎基于可用内存快照来划分缓存池，而内核的文件缓存会改变该快照的值。
 
 ## Full answer
 
-### What GPU memory means here
+### 这里的 GPU 内存究竟指什么
 
-The GB10 has no separate GPU memory. The CPU and the GPU use one pool of LPDDR5x memory, sold as 128 GB; the startup log reported 121.69 GiB in total. On an integrated GPU vLLM reads free memory from the operating system, because the driver reports too little, and it releases its cached GPU memory when the whole system is more than 80 percent full. So the fraction is a share of the whole machine, not of a separate card.
+GB10 没有独立的显存。CPU 与 GPU 共用同一块标称 128 GB 的 LPDDR5x 内存池；启动日志上报的总容量为 121.69 GiB。在集成 GPU 上，由于驱动上报值偏低，vLLM 会直接向操作系统读取空闲内存，并在整机占用超过 80% 时释放已缓存的 GPU 内存。因此，这里的比例指的是整台机器内存的份额，而不是一张独立显卡的份额。
 
-### The budget at 0.75
+### 0.75 比例下的内存预算
 
-| Part | Size |
+| 组成部分 | 大小 |
 |---|---|
-| The share for vLLM, 0.75 of 121.69 GiB | 91.3 GiB |
-| The weights | 56.93 GiB |
-| Free for the KV cache | 31.32 GiB |
-| The rest, for the profile and the graphs | about 3 GiB |
+| vLLM 份额（121.69 GiB 的 0.75） | 91.3 GiB |
+| 模型权重 | 56.93 GiB |
+| 留给 KV 缓存的空间 | 31.32 GiB |
+| 其余部分（分析与计算图） | 约 3 GiB |
 
-At 96 KiB per token the cache holds about 342,000 tokens, enough for more than 500 users with 640 tokens each. About 30 GiB stayed for the system and every other program. The manual ran one fraction only and says so.
+按每词元 96 KiB 计算，缓存可容纳约 342,000 个词元，足以支撑超过 500 名各占 640 词元的用户。剩余约 30 GiB 留给操作系统及其他所有程序。手册专门说明自己只实测了这一个比例。
 
-### The fraction is not a hard limit
+### 比例不是硬性上限
 
-Two reports show the engine taking more than its share during the startup profile on this machine. One ran a fraction of 0.70, used about 112 GiB against a share of about 83 GiB, and the machine stopped responding. Another hit a negative estimate of the graph memory with a speculative method, so the cache grew too large and the start ran out of memory. The manual's own run matched the share of 0.75, with no speculation. To give the cache a fixed size instead, set it in bytes with `--kv-cache-memory-bytes`, and check that the weights, the cache and a few GiB for the profile leave room for the operating system.
+有两份故障报告表明，该机器上的推理引擎在启动性能分析期间会突破设定份额。一份报告设比例为 0.70（对应约 83 GiB 份额），启动阶段却用到了约 112 GiB，导致机器失去响应。另一份报告在使用某种投机采样方法时出现了图内存的负值估算，导致缓存分配过大并在启动时内存溢出。手册自己在未开投机采样时完美匹配了 0.75 的份额。若要为缓存指定固定大小，可通过 `--kv-cache-memory-bytes` 按字节设定，并确认权重、缓存加上几 GiB 分析开销后仍为操作系统留有足够空间。
 
-SGLang's manual adds a field report of 25 to 40 GB of short-lived allocations outside the memory accounting, from the kernel autotuner and the graph capture, which froze a host until the server ran in a container with a memory cap and a fraction of 0.50. On a shared GB10, run the server in a container with a memory limit and log free memory once a second during startup.
+SGLang 手册还记录了一则现场报告：内核自动调优器与计算图捕获会在内存记账体系之外产生 25 到 40 GB 的短生命周期分配，一度冻结整台主机，直到改用设了内存上限的容器并将比例设为 0.50 才解决。在共享的 GB10 上，应当将服务运行在限制了内存的容器中，并在启动期间每秒记录一次空闲内存。
 
-### Why the pool moves between starts
+### 为什么两次启动的缓存池大小会变
 
-SGLang sizes the pool from a snapshot of free memory after the weights load, and it measures the weights as the drop in available memory. Six BF16 starts of one command with the same weights on the GB10 read the weights at 54.78 to 57.92 GB and gave pools from 227,243 to 258,017 tokens, 14 percent apart. The kernel's file cache changed during each load. On unified memory a pool size from one start is an estimate for the next, so read the pool line at every start.
+SGLang 在权重加载完毕后根据空闲内存快照来划分缓存池，并将可用内存的下降量视作权重大小。在同一台 GB10 上用相同命令以 BF16 连续启动六次相同权重时，测得的权重占用在 54.78 到 57.92 GB 之间波动，最终给出的缓存池从 227,243 到 258,017 个词元不等，相差达 14%。这是因为每次加载过程中内核的文件缓存发生了变化。在统一内存上，一次启动的缓存池大小只能作为下次的估算参考，每次启动都必须查看缓存池日志行。
 
-### Other programs see the pool
+### 其他程序能感受到缓存池分配
 
-The pool is tens of GB and the engine allocates it in a few seconds, so every other program sees that memory go. A memory guard daemon on the manual's GB10 paused the scheduler three times during startup because it grew 36.7 GiB in 5 seconds with 34.2 GiB left. Tell the other users of the machine before you start, and do not alert on the driver's out-of-memory lines alone; alert when a server does not become healthy.
+缓存池动辄几十 GB，而引擎在几秒钟内就会完成分配，因此同机的其他程序都会明显感受到内存骤减。手册在 GB10 上测试时，一个内存守护进程在启动期间连续三次暂停了调度器，因为服务在 5 秒内暴涨了 36.7 GiB，使整机仅剩 34.2 GiB。启动前应通知机器的其他使用者，并且不要仅因驱动打印内存不足日志就触发告警，而应以服务是否健康就绪作为告警依据。
 
-### When a bigger pool pays
+### 更大的缓存池何时才划算
 
-Raising the SGLang fraction from 0.7 to 0.82 on the GB10 grew the BF16 pool from 234,600 to 383,065 tokens, 63 percent, and changed closed-loop throughput by less than 2 percent at 64 users, 238.72 against 235.38 tokens per second, because token usage peaked at 11 percent. Under a fixed arrival rate above what the machine serves, the smaller pool was 96 percent full with 101 requests waiting, the larger pool held all 480 requests, and the machine completed 5.19 against 3.88 requests per second, 34 percent more. Size the pool from token usage at peak load, bursts included, and not from free memory.
+在 GB10 上将 SGLang 的比例从 0.7 提高到 0.82 时，BF16 缓存池从 234,600 个词元增长到 383,065 个词元（增幅 63%），但在 64 并发下的闭环吞吐几乎没有变化（每秒 238.72 对比 235.38 个词元，差距不到 2%），因为词元使用率峰值只有 11%。而在超过机器处理能力的固定到达率压测下，小缓存池占用达到了 96% 且有 101 个请求排队等待，大缓存池则容纳了全部 480 个请求，使机器完成速率从每秒 3.88 提升到 5.19 个请求，高出了 34%。因此，应根据包含突发流量在内的峰值词元使用率来确定缓存池大小，而不是仅仅因为还有空闲内存就盲目拉高。
 
-### Expect a slow first start
+### 心理预期：首次启动会很慢
 
-Loading 56.93 GiB took 330 s on this machine, because each tensor is copied from a memory-mapped file one at a time, about 1.7 ms per tensor from the file view against 0.2 ms from host memory. Keep the weights on the local drive, and keep the server running.
+在这台机器上加载 56.93 GiB 花费了 330 秒，因为每个张量都要从内存映射文件中逐个拷贝，从文件视图拷贝每个张量约需 1.7 ms，而从主机内存拷贝只需 0.2 ms。请将权重保存在本地磁盘上，并尽量保持服务常驻运行。
 
 ## Follow-ups
 
-- **Level 3:** `free -g` shows almost no available memory while the server idles. What do you do? Expected: lower the fraction by 0.05 and start again; the system and its page cache share the pool, and if the cache line is larger than the share allows, set the cache size in bytes instead.
-- **Level 3:** The same command gave pools of 227,243 and 258,017 tokens on two days. Is something broken? Expected: no; the engine sizes the pool from a snapshot of free memory after the weights load, and the kernel's file cache changed during each load, so the measured weights moved by about 3 GB and the pool with them; read the pool line at every start.
-- **Level 4:** Going from 0.7 to 0.82 did nothing at 64 users and gave a third more throughput in an overload. Reconcile the two. Expected: in the closed loop the pool was never full, token usage peaked at 11 percent, so a larger pool had nothing to do; under a fixed arrival rate above what the machine serves, the small pool was 96 percent full with 101 requests waiting and the larger pool held all 480, so size the pool from token usage at peak load with its bursts.
+- **Level 3:** 如果服务空闲时用 `free -g` 查看到几乎没有可用内存了，该怎么办？ Expected: 把比例下调 0.05 后重启；操作系统及其页缓存共享同一内存池，如果缓存行算出的大小超出比例允许的余量，则改为直接按字节指定缓存大小。
+- **Level 3:** 同一条命令两天跑出了 227,243 和 258,017 个词元两种缓存池，是出故障了吗？ Expected: 不是；引擎在权重加载完后基于空闲内存快照划分缓存池，而内核的文件缓存每次加载都不同，导致测算出的权重波动了约 3 GB，缓存池也随之波动；每次启动都应当读取缓存池日志行。
+- **Level 4:** 把比例从 0.7 升到 0.82 在 64 并发用户时毫无提升，但在过载压测时吞吐高出三分之一，请解释这一看似矛盾的现象。 Expected: 闭环测试中缓存池从未装满，词元使用率峰值仅为 11%，因此更大的池子无用武之地；而在超出处理能力的固定到达率下，小缓存池满载至 96% 并积压了 101 个请求，大缓存池则装下了全部 480 个请求，所以应按包含突发在内的峰值使用率来规划池子大小。
 
 ## Wrong answers
 
-- "The fraction caps what the server can take." On unified memory it sets the share that the engine plans for; one report used about 112 GiB at a fraction of 0.70 during the startup profile against a share of about 83 GiB, and the machine stopped responding.
-- "Set the fraction as high as it goes to get the biggest pool." The system and its page cache use the same memory, and memory you do not need is memory another program cannot use; on the GB10 a 63 percent larger pool changed closed-loop throughput by less than 2 percent.
-- "Yesterday's pool size is the pool size." Six starts with the same command gave pools 14 percent apart, because the snapshot of free memory changed; read the line each time.
-- "A slow first start means something is wrong." Loading 56.93 GiB from a file-backed mapping took 330 s on this machine, about 1.7 ms per tensor against 0.2 ms from host memory; keep the weights on local storage and keep the server running.
+- "内存比例就是服务端能占用的硬性上限。" 在统一内存上它只是引擎规划的目标份额；曾有报告在 0.70 比例（对应约 83 GiB 份额）下于启动分析期间用到了约 112 GiB 并使机器失去响应。
+- "把比例尽量设到最高，换取最大的缓存池。" 操作系统及其页缓存共用同一块内存，你用不上的内存会让其他程序无法使用；在 GB10 上大出 63% 的缓存池对闭环吞吐的改变不到 2%。
+- "昨天测出的缓存池大小就是固定不变的大小。" 同一条命令启动六次给出的缓存池相差 14%，因为空闲内存快照每次都在变化；每次都要查看日志行。
+- "首次启动这么慢说明哪里出了问题。" 在这台机器上从文件映射加载 56.93 GiB 本就需要 330 秒，每个张量耗时约 1.7 ms 而主机内存为 0.2 ms；请将权重放在本地存储上并保持服务常驻。
 
 ## Taught in
 
-[Size memory on a DGX Spark](../../../manuals/vllm-101/sections/2-3-size-memory-on-a-dgx-spark.md) and [--mem-fraction-static and startup sizing](../../../manuals/sglang-101/sections/3-2-mem-fraction-static-and-startup-sizing.md) measure the fraction on the same machine.
+[在 DGX Spark 上规划内存](../../../manuals/vllm-101/sections/2-3-size-memory-on-a-dgx-spark.md)与[--mem-fraction-static 与启动容量规划](../../../manuals/sglang-101/sections/3-2-mem-fraction-static-and-startup-sizing.md)在同一台机器上实测了内存比例。

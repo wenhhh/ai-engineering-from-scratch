@@ -1,6 +1,6 @@
 ---
 id: ray-oom-unified-memory
-title: Ray stops the trainer on unified memory
+title: 统一内存上 Ray 终止了训练器进程
 card: scenarios
 kind: incident
 level: 3
@@ -29,56 +29,56 @@ source:
 
 ## Situation
 
-A team trains with GRPO on one GB10. Their runs with a 0.6B model work, so they move to `Qwen/Qwen3-4B` for better rewards. The run starts, loads the trainer, loads the engine, and finishes its first rollout. Then it stops in the training phase of that same step, about 15 minutes after the start. The log has no CUDA out-of-memory error.
+一个团队在单台 GB10 上运行 GRPO 训练。用 0.6B 模型时训练顺利，为了追求更高的奖励分数，他们换用了 `Qwen/Qwen3-4B`。任务正常启动，加载了训练器和推理引擎，并完成了第一次推演（rollout）。随后，在同一步的训练阶段、启动约 15 分钟后，任务突然中断。日志里没有任何 CUDA 内存不足（OOM）报错。
 
-The on-call engineer finds a Ray message that names the node, not a GPU, and lists three processes. The plan on the ticket has two steps: raise the Ray memory threshold, and give the engine a smaller memory fraction so the trainer gets more room. A second run with the fraction at 0.2 dies the same way.
+值班工程师翻出了一条来自 Ray 的消息：它指向整个节点而不是某张 GPU，并列出了三个进程。工单上的处理方案包含两步：调高 Ray 内存阈值，并给推理引擎分配更小的内存比例，为训练器腾出空间。然而把引擎比例降到 0.2 重跑第二次时，任务还是以完全相同的方式死掉了。
 
 ## Evidence
 
-- [three timestamps from the log of the failed run](evidence/run-timeline.txt)
-- [the Ray message that stopped the trainer](evidence/ray-kill.txt)
-- [the same run with the engine memory share lowered from 0.4 to 0.2](evidence/smaller-engine-share.txt)
-- [the trainer state estimate by model size, and what happened on the GB10](evidence/estimate-table.txt)
-- [what a very small engine share did to the pool and the rollout time](evidence/engine-share-cost.txt)
+- [失败运行日志中的三个关键时间戳](evidence/run-timeline.txt)
+- [终止训练器的 Ray 报错消息](evidence/ray-kill.txt)
+- [将引擎内存占比从 0.4 降到 0.2 后的同一运行结果](evidence/smaller-engine-share.txt)
+- [按模型规模估算的训练器状态内存以及 GB10 实测结果](evidence/estimate-table.txt)
+- [极小的引擎占比对 KV 池容量和推演耗时的影响](evidence/engine-share-cost.txt)
 
 ## Questions
 
-1. The log has no CUDA out-of-memory error. Read the kill line: which component stopped the trainer, what did it measure, and on what?
-2. The three listed processes hold far less than the node total. Where is the rest, and why can a process list not show it?
-3. The second run lowered the engine's share from 0.4 to 0.2 and died at a higher node total. What does that tell you about where the memory went?
-4. Raising the Ray threshold is a common fix on a machine with a separate GPU. Why is it the wrong fix here?
-5. Estimate the trainer state of a 4B model with mixed precision and an Adam optimizer, and pick the largest model that fits this machine.
-6. What does a very small engine share cost, and which line in the engine log tells you before the run starts?
+1. 日志中没有 CUDA 内存不足报错。仔细看终止日志行：是哪个组件杀掉了训练器，它测量了什么指标，作用对象是谁？
+2. 列出的三个进程加起来远小于节点总内存。其余内存去了哪里，为什么进程列表里看不到？
+3. 第二次运行把引擎占比从 0.4 降到 0.2，却在更高的节点总内存处被杀。这说明内存到底消耗在哪里？
+4. 调高 Ray 阈值在独立显存的机器上是常见做法。为什么在这里是错的？
+5. 请估算使用混合精度与 Adam 优化器时 4B 模型的训练器状态内存，并选出这台机器能放下的最大模型。
+6. 引擎内存占比过小会付出什么代价，启动前引擎日志中的哪一行能提前发出信号？
 
 ## Walkthrough
 
-The timeline gives the shape. The launcher started at 05:58, the trainer logged `rollout 0` about six minutes later, and the fault-tolerance line reported `phase=fail` for the train function after 629.7 s. So the engine generated a full step of answers, and the trainer died while it trained on them. That is the phase that holds the most memory.
+时间线已经勾勒出轮廓。启动器在 05:58 拉起任务，训练器约六分钟后打印了 `rollout 0`，随后容错记录行在 629.7 s 后报告训练函数进入 `phase=fail`。也就是说，推理引擎顺利生成了一整步的回答，而训练器在用这些回答执行训练时挂掉了。训练阶段恰恰是整个任务内存占用的最高峰。
 
-The second listing is a Ray memory kill, not a CUDA error. Ray's memory monitor measured the whole node and read 115.86 GB of 121.69 GB in use, which the message itself gives as 0.952127. The table under it gives 36.77 GB for the trainer, 2.73 GB for the engine scheduler and 1.33 GB for the rollout executor. The rest of the memory in use is not in the process list. On a GB10 the CPU and the GPU use one pool of memory, so the GPU allocations, the model weights, the optimizer state and the KV cache, count in the number that Ray watches. A process list shows the host side of each process and cannot show that part.
+第二份证据是一次 Ray 内存强杀，而不是 CUDA 报错。Ray 的内存监控器测量的是整个节点的内存，读数为已用 115.86 GB / 总计 121.69 GB，消息自身给出的使用率是 0.952127。下方的进程表显示训练器占 36.77 GB，引擎调度器占 2.73 GB，推演执行器占 1.33 GB。其余已用内存并未出现在这张进程表里。在 GB10 上，CPU 与 GPU 共用同一块内存池，因此模型权重、优化器状态和 KV 缓存等 GPU 分配全部计入 Ray 监控的总数中。进程列表只统计每个进程的宿主机侧开销，根本看不到那部分分配。
 
-The third listing is the second run. With the engine share at 0.2 the node reached 119.18 GB before the kill, higher than before, and the trainer process held 36.75 GB, almost the same as the 36.77 GB of the first run. A smaller engine share made no room, because the trainer side is what does not fit.
+第三份证据是第二次运行。把引擎占比降到 0.2 后，节点在被杀前冲到了 119.18 GB（比上一次还高），而训练器进程本身占 36.75 GB，与第一次的 36.77 GB 几乎完全一致。压低引擎占比根本没腾出空间，因为真正装不下的是训练器这一侧。
 
-The estimate table says why. Full fine-tuning with Adam and mixed precision keeps about 16 bytes for each parameter. That gives about 10 GB for the 0.6B model, about 27 GB for 1.7B and about 64 GB for 4B. The 4B estimate alone is half the machine, and activations, the engine and the process overhead come on top. On this GB10 the 1.7B model fit for 4 steps with answers cut at 256 tokens, and the 4B model was stopped by Ray in the first step, twice.
+估算表解释了原因。使用 Adam 与混合精度的全量微调平均每个参数需要约 16 字节。据此估算，0.6B 模型约需 10 GB，1.7B 约需 27 GB，4B 约需 64 GB。光 4B 模型的估算下限就已经吃掉半台机器，外面还要叠加激活值、推理引擎和进程开销。在这台 GB10 上，把回答截断在 256 词元时 1.7B 模型跑通了 4 步，而 4B 模型两次都在第一步被 Ray 强杀。
 
-The last listing shows the cost of the other direction. With the engine share at 0.02 the pool held 3,082 tokens against 211,813 at 0.25, and the rollout of one step took about six times longer. A tiny engine share starves the rollout and buys nothing for a trainer that still does not fit.
+最后一份证据展示了朝反方向挤压的代价。把引擎占比设成 0.02 时，KV 池只能容纳 3,082 个词元（0.25 时为 211,813 个），导致单步推演耗时暴涨到约六倍。极小的引擎占比既饿死了推演阶段，又挽救不了一个本来就装不下的训练器。
 
 ## Resolution
 
-The kill was real memory pressure, not a false alarm. On unified memory the number that Ray reads includes the GPU allocations, so a kill at 95.2 percent means the machine is close to full for every process on it.
+这次强杀反映的是真实的内存耗尽，并非误报。在统一内存架构上，Ray 读取的节点数字已经包含 GPU 显存分配，因此 95.2% 触发强杀意味着整台机器对所有进程都已接近满载。
 
-Change the run, not the watcher. Use a smaller model: on this machine the recipe fits 1.7B at most, and the team should test it at their real answer length for 4 steps while they read node memory with `free -g`. If they must train the 4B model, they need more GPUs or a recipe that keeps less optimizer state, such as LoRA on the Megatron trainer, which we did not test. Leave `RAY_memory_usage_threshold` at its default. Keep the engine share at the launcher default or near 0.25, because 0.2 did not prevent the kill and a very small share made the rollout several times slower.
+应当调整的是训练任务本身，而不是监控器。换用更小的模型：这台机器上的当前配方最多只能装下 1.7B，团队应当先用真实的回答长度试跑 4 步，同时用 `free -g` 观察节点内存。如果非要训练 4B 模型，就必须换多卡，或改用保存更少优化器状态的方案（例如 Megatron 训练器上的 LoRA，我们尚未实测该组合）。将 `RAY_memory_usage_threshold` 保持默认值，引擎内存占比也维持启动器默认值或 0.25 左右，因为 0.2 并未避免强杀，过小的占比还会把推演拖慢数倍。
 
 ## Wrong turns
 
-- "Raise the Ray threshold." The threshold lets the node get closer to full. If it does run out, the operating system stops any process on the machine, and that stop leaves no Ray message to read.
-- "Lower the engine fraction to make room for the trainer." The second run did that and died at 119.18 GB with the trainer at 36.75 GB. The engine was not the part that did not fit.
-- "It is a CUDA out of memory, so lower the engine batch." The log has no CUDA error, and the engine scheduler held 2.73 GB. The kill came from node memory.
-- "Set the Ray refresh to zero so the monitor stops killing." The log names that variable, and it only removes the warning. The operating system then stops whichever process it chooses, with no message.
+- "调高 Ray 的内存阈值。" 阈值只是允许节点被填得更满。一旦真正耗尽，操作系统会随意杀掉机器上的某个进程，而且不会留下任何 Ray 报错信息供排查。
+- "降低引擎的内存比例，给训练器让位。" 第二次运行就是这么做的，结果训练器依然占 36.75 GB，并在节点达 119.18 GB 时被杀。放不下的不是引擎。
+- "这是 CUDA 内存不足，所以调小引擎批大小。" 日志里没有任何 CUDA 报错，引擎调度器只占了 2.73 GB。强杀源于节点级内存压力。
+- "把 Ray 刷新间隔设为零，让监控器不再杀进程。" 日志里确实提到了这个环境变量，但设成零只是关掉告警通知。最终还是会由操作系统在毫无提示的情况下强杀某个进程。
 
 ## Generalize
 
-On a machine where the CPU and the GPU share one memory, every tool that reads host memory also reads the GPU allocations, and every tool that reads GPU memory reads a number without a hard limit. Read a memory kill from such a tool as a true shortage, estimate the largest consumer from first principles before you start, and make the run smaller rather than the monitor quieter.
+在 CPU 与 GPU 共享同一块物理内存的机器上，所有读取宿主机内存的工具都会把 GPU 分配算进去，而所有读取 GPU 显存的工具读到的都是一个没有硬隔离边界的数字。遇到此类工具的内存强杀时，应将其视为真实的资源短缺，在开跑前先从第一性原理估算最大内存消费者的开销，并去缩小任务规模，而不是让监控器闭嘴。
 
 ## Taught in
 
-The Miles manual reads the kill in [the Ray page](../../../manuals/miles-101/sections/2-3-stop-ray-killing-the-job.md), explains the one pool in [the unified memory page](../../../manuals/miles-101/sections/8-4-memory-on-unified-memory.md) and sizes the model in [the model size page](../../../manuals/miles-101/sections/2-1-pick-a-model-size.md), and the vLLM manual shows the same memory rule for serving in [its DGX Spark page](../../../manuals/vllm-101/sections/2-3-size-memory-on-a-dgx-spark.md).
+Miles 手册在[防止 Ray 强杀章节](../../../manuals/miles-101/sections/2-3-stop-ray-killing-the-job.md)解读了这条强杀消息，在[统一内存章节](../../../manuals/miles-101/sections/8-4-memory-on-unified-memory.md)阐明了共享内存池机制，并在[模型选型章节](../../../manuals/miles-101/sections/2-1-pick-a-model-size.md)给出了容量估算表，而 vLLM 手册也在[DGX Spark 章节](../../../manuals/vllm-101/sections/2-3-size-memory-on-a-dgx-spark.md)展示了面向推理服务的同一套内存规则。

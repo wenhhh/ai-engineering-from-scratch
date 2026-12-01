@@ -1,6 +1,6 @@
 ---
 id: emu3-generation-cost
-title: What one generated image costs in codes and seconds
+title: 生成一张图像在编码与时间上的开销
 card: multimodal
 kind: estimate
 level: 2
@@ -16,15 +16,15 @@ related: [multimodal/early-or-late-fusion]
 updated: 2026-11-03
 ---
 
-A unified next-token model generates a 512 by 512 image as a sequence of discrete codes. Estimate how long one image takes at a typical decode speed, compare it with a diffusion model, and say what a four-second video clip at low resolution costs in codes. Then name the levers that change the answer.
+一个统一的多模态下一词元预测模型将一张 512 乘 512 的图像作为离散编码序列逐个生成。请按典型解码速度估算生成一张图所需的时间，将其与扩散模型对比，再计算一段低分辨率四秒视频片段需要多少编码，最后列出能够改变这一开销的关键杠杆。
 
 ## Short answer
 
-The reference model's tokenizer reduces 8 by 8 pixels to one code, so a 512 by 512 image is 4096 codes; at about 30 codes per second that is about 2 minutes per image, against 2 to 5 seconds for a diffusion model of the same quality tier. A 4-second clip at 8 frames per second is 32 frames; with the same 8 times spatial reduction and a 4-frame temporal reduction, a 256 by 256 clip is 32 times 32 times 8, which is 8,192 codes. The levers are the codes per image, the decode speed through speculative decoding or the KV cache, and a different decoding scheme such as masked parallel decoding, which needs about 16 passes instead of one pass per code.
+参考模型的分词器将 8 乘 8 像素压缩为一个编码，因此 512 乘 512 图像共需 4096 个编码；按每秒约 30 个编码的解码速度计算，单张图像大约需要 2 分钟，而同等画质档位的扩散模型只需 2 到 5 秒。一段每秒 8 帧、时长 4 秒的视频共有 32 帧；在保持 8 倍空间压缩与 4 帧时间压缩的条件下，256 乘 256 分辨率片段需要 32 乘 32 乘 8，即 8,192 个编码。能够调节这一耗时与成本的杠杆包括：每张图的编码数量、借助推测解码或 KV 缓存提升解码速度，以及改用掩码并行解码等不同解码方案，后者整张图只需约 16 次前向传播而非逐个编码依次预测。
 
 ## Full answer
 
-### The image
+### 图像编码与耗时估算
 
 ```text
 512 / 8 = 64 codes per side
@@ -32,44 +32,44 @@ The reference model's tokenizer reduces 8 by 8 pixels to one code, so a 512 by 5
 4096 codes at about 30 per second = about 2 minutes
 ```
 
-A diffusion model samples a continuous latent in a few dozen steps and finishes in 2 to 5 seconds. Autoregressive image generation is compute-heavy by construction: one pass per code.
+扩散模型只需要在几十步内对连续潜空间采样，2 到 5 秒即可完成。自回归逐编码生成图像在构造上天然计算繁重：每生成一个编码就得完整走一遍模型前向传播。
 
-### The video
+### 视频编码估算
 
-The video tokenizer is three-dimensional: one code covers 4 frames by 8 by 8 pixels.
+视频分词器是三维的：单个编码同时覆盖 4 帧时间维度与 8 乘 8 像素空间维度。
 
 ```text
 frames: 4 s x 8 per second = 32
 codes: (256 / 8) x (256 / 8) x (32 / 4) = 32 x 32 x 8 = 8,192
 ```
 
-### Why the model pays this price
+### 为什么模型愿意付出这笔代价
 
-The same weights do image generation, image understanding and video with one next-token loss, no diffusion schedule and no separate text encoder. The tokenizer's quality is the ceiling: the reference reports a reconstruction of 30.5 dB against about 32 for a continuous latent space, with four times the codes and four times the codebook of the earlier early-fusion model.
+同一套权重只需一个下一词元预测损失就能同时胜任图像生成、图像理解与视频处理，不需要扩散噪声调度器，也不需要单独的文本编码器。分词器的重建质量依然是效果天花板：参考模型将每张图的编码数和码本规模都扩大到早期同类模型的四倍后，重建指标从早期水平提升到了 30.5 dB，对比连续潜空间约 32 的表现已经大幅拉近。
 
-### The inference knobs
+### 推理阶段的调节旋钮
 
-- Classifier-free guidance: generate with and without the caption and mix the logits with a weight, typically 3.0 to 7.0; it doubles the forward passes per code.
-- Temperature: 0.8 for image generation and 1.0 for understanding in the reference recipe.
-- Speculative decoding narrows the gap to diffusion, and so does the KV cache, but neither closes it.
+- **无分类器引导（Classifier-free guidance）：** 同时计算有描述条件和无条件两路 logits 并按权重（通常为 3.0 到 7.0）混合；这会让每个编码的前向传播次数直接翻倍。
+- **采样温度：** 参考配方中图像生成取 0.8，图像理解取 1.0。
+- **推测解码与 KV 缓存** 能够缩小与扩散模型的速度差距，但两者都无法彻底抹平上千步自回归带来的根本差异。
 
-### A different decoding scheme
+### 另一种解码机制
 
-Masked parallel decoding keeps discrete codes but predicts all masked positions at once and commits the most confident ones, in about 16 passes for an image, against about 20 for continuous diffusion and one pass per code for plain next-token generation.
+掩码并行解码同样保留离散编码，但每次同时预测所有被掩盖的位置并提交置信度最高的一批编码，因此整张图只需约 16 次前向传播，对比连续扩散的约 20 步以及普通下一词元生成的逐编码一次传播，大幅压缩了串行步数。
 
 ## Follow-ups
 
-- **Level 2:** Why does guidance double the cost? Expected: each step needs a conditional and an unconditional forward pass to mix.
-- **Level 2:** What happens to the per-image time at 1024 by 1024? Expected: four times the codes at the same reduction, so about four times the decode time; the lesson's exercise asks for that count.
-- **Level 3:** Where does the quality ceiling of this model sit, and what moved it up from the first shared-vocabulary model? Expected: in the tokenizer's reconstruction; four times the codes per image and a four times larger codebook lifted it to 30.5 dB.
-- **Level 3:** When do you still pick this over a diffusion model? Expected: when one model must understand and generate across image, video and text with one loss, and the latency budget allows minutes per image or a batch pipeline.
+- **Level 2:** 为什么无分类器引导会让计算开销翻倍？ Expected: 因为每一个解码步都需要分别跑一次有条件前向传播和一次无条件前向传播再做混合。
+- **Level 2:** 当图像分辨率提升到 1024 乘 1024 时，单张生成耗时如何变化？ Expected: 在空间压缩比不变时，编码总数变成原来的四倍，因此解码时间也大致增加到原来的四倍，课程练习中专门要求计算这一数量。
+- **Level 3:** 该模型的画质上限在哪里，相比第一代共享词表模型是什么拉高了这个上限？ Expected: 上限在于分词器的重建能力；将每张图的编码数和码本容量各扩大四倍后，重建质量提升到了 30.5 dB。
+- **Level 3:** 什么场景下你依然会选择这种模型而不是扩散模型？ Expected: 当必须用单一模型、单一损失同时统一覆盖图像、视频与文本的理解和生成，且延迟预算允许单图分钟级生成或离线批处理流水线时。
 
 ## Wrong answers
 
-- "An image is a few hundred tokens, like a VLM input." Those are projected encoder tokens for understanding; generation needs discrete codes at the tokenizer's density, 4096 for this image size.
-- "Diffusion is slower because it iterates." Diffusion takes a few dozen passes over all pixels at once; next-token generation takes one pass per code, thousands per image.
-- "A larger codebook makes generation faster." It raises the reconstruction quality; the pass count is set by the number of codes, not by the codebook size.
+- "一张图也就几百个词元，和 VLM 输入一样。" 几百个词元是用于理解任务的投影编码器特征；生成图像必须用到分词器粒度的离散编码，在这个尺寸下就是 4096 个。
+- "扩散模型因为要迭代采样所以更慢。" 扩散模型几十步就能一次性更新整张图的所有像素；下一词元生成则是每个编码一步，单张图就要跑几千步。
+- "增大码本能让生图变快。" 码本变大提升的是重建画质，前向传播的步数取决于编码数量，而不取决于码本大小。
 
 ## Taught in
 
-The [Emu3 lesson](../../../phases/12-multimodal-ai/12-emu3-next-token-for-generation/) counts the image and video codes and gives the decode cost, and the [Show-o lesson](../../../phases/12-multimodal-ai/14-show-o-discrete-diffusion-unified/) compares the pass counts of the three decoding schemes.
+[Emu3：用于图像与视频生成的下一词元预测课程](../../../phases/12-multimodal-ai/12-emu3-next-token-for-generation/)给出了图像与视频编码数量及解码耗时计算，[Show-o 与离散扩散统一模型课程](../../../phases/12-multimodal-ai/14-show-o-discrete-diffusion-unified/)则对比了三种解码方案的前向步数。

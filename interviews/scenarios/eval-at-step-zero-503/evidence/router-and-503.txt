@@ -1,8 +1,8 @@
-title: what the router is and what a 503 from it means
+title: 什么是路由器以及它返回的 503 代表什么
 source: manuals/miles-101/sections/1-2-add-a-watchdog.md
 lines: 40-42
 lang: text
-note: Two definitions from the watchdog page.
+note: 摘自看门狗章节的两条定义。
 ---
 **Router:** the small service that forwards each rollout request to an engine. [Section 8.6](#s-which-router-to-use) explains it.
 

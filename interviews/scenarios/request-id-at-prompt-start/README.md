@@ -1,6 +1,6 @@
 ---
 id: request-id-at-prompt-start
-title: A request ID that opens the prompt
+title: 放在提示词开头的请求 ID
 card: scenarios
 kind: incident
 level: 2
@@ -27,53 +27,53 @@ source:
 
 ## Situation
 
-An agent product sends every request through a relay. For tracing, the relay puts a new first line in the system prompt, in the form `Request id <hex>.`, with a new value on each call. The system prompt itself is 2,999 tokens long and never changes. The team serves `Qwen/Qwen3-8B` with SGLang on an L4, with `--enable-cache-report` on.
+一个智能体产品把所有请求都经过中继层转发。为了做链路追踪，中继层在每次调用时都会往系统提示词的第一行插入一行 `Request id <hex>.`，并且每次换一个新值。系统提示词本身长达 2,999 个词元且从不变化。团队在单张 L4 上用 SGLang 服务 `Qwen/Qwen3-8B`，并开启了 `--enable-cache-report`。
 
-Users report that the first token takes about two seconds on every turn, even when they repeat a question. The team doubles the memory fraction, tries a different eviction policy and turns on hierarchical caching. The wait does not move. The metrics endpoint reports a cache hit rate near zero.
+用户反馈说每一轮对话的首词元都要等大约两秒，哪怕把刚才的问题原样重问一遍也一样。团队把显存比例翻倍、换了淘汰策略，还打开了分层缓存，但首词元耗时纹丝不动。指标端点显示的缓存命中率接近于零。
 
 ## Evidence
 
-- [five requests whose system prompt starts with a request id](evidence/id-at-start.txt)
-- [the same five requests with a stable system prompt](evidence/stable-prompt.txt)
-- [the same request id moved to the end of the system prompt](evidence/id-at-end.txt)
-- [the scheduler log while the three forms went through](evidence/scheduler-view.txt)
-- [the summary of the same experiment on a GB10 with a larger model](evidence/second-machine.txt)
+- [系统提示词以请求 ID 开头的五个请求](evidence/id-at-start.txt)
+- [使用稳定系统提示词的相同五个请求](evidence/stable-prompt.txt)
+- [把同一请求 ID 挪到系统提示词末尾的结果](evidence/id-at-end.txt)
+- [三种提示词形态经过时的调度器日志](evidence/scheduler-view.txt)
+- [在配备更大模型的 GB10 上复现同一实验的摘要](evidence/second-machine.txt)
 
 ## Questions
 
-1. The first listing shows five requests. What does the cached token count tell you about where the match stopped?
-2. How does the radix tree match a prompt, and why can nothing after the first difference match?
-3. In the third listing the id comes last in the prompt. Predict the cached token count before you read it, then explain the difference.
-4. Which three places can confirm a hit or a miss on a running server, from the closest to the request to the most general?
-5. The team tuned the cache tiers and the eviction policy first. Why did none of those settings help, and in which order do you change prompts and server flags?
+1. 第一份证据列出了五个请求。`cached_tokens` 计数说明匹配是在哪里停下来的？
+2. 基数树是如何匹配提示词的？为什么在第一处差异之后什么都无法再匹配？
+3. 在第三份证据里，ID 被放到了提示词最后。先不看日志预测一下缓存命中词元数，再解释差异原因。
+4. 在一台运行中的服务器上，哪三个位置能用来确认缓存命中还是未命中（按从最贴近请求到最全局的顺序排列）？
+5. 团队最先调整了缓存层级和淘汰策略。为什么这些配置全都没用，修改提示词和调整服务端参数又该按什么顺序进行？
 
 ## Walkthrough
 
-Read the first listing one field at a time. Each request sends about 3,030 prompt tokens and the server reports `cached_tokens` of 3 or 6. The first token takes 2,159.2 to 2,171.2 ms on every round. So each request pays the full prefill of the system prompt, and the only tokens that the cache found are the few that come before the random hex digits.
+逐个字段阅读第一份证据。每个请求大约发送 3,030 个提示词词元，而服务端报告的 `cached_tokens` 只有 3 或 6。每一轮的首词元耗时都在 2,159.2 到 2,171.2 ms 之间。也就是说每次请求都在全量重算系统提示词的预填充，缓存唯一能找到的只是随机十六进制字符前面那几个固定词元。
 
-The second listing is the control. The same question after a stable system prompt reports 2,998 cached tokens of 2,999 from the second round on, and the first token arrives in 80.7 to 85.1 ms. The first round shows 3 cached tokens and 2,143.9 ms, because it filled the cache. So the server and the model can serve this prompt about twenty-five times faster when the prompt matches.
+第二份证据是对照组。用完全稳定的系统提示词问同一批问题时，从第二轮开始就报告了 2,999 词元中命中 2,998 个缓存词元，首词元仅需 80.7 到 85.1 ms。第一轮因为刚填充缓存，显示 3 个缓存词元和 2,143.9 ms。这证明只要前缀能匹配上，这台服务器和模型就能快上大约二十五倍。
 
-The third listing moves the same random id to the end of the system prompt. The count rises to 2,983 to 2,987 cached tokens. The first token takes 93.1 to 99.7 ms. The tokens are almost the same in all three forms. Only their order differs. The radix tree compares tokens from the first one and stops at the first difference. Nothing after a difference can match, because the attention values of every later token depend on every earlier token. A cache that reused the later tokens would return wrong answers.
+第三份证据把同一个随机 ID 挪到了系统提示词的末尾。缓存命中词元数立刻回升到 2,983 至 2,987 个，首词元降到 93.1 至 99.7 ms。三种形态包含的词元几乎一模一样，唯一变的只是顺序。基数树从第一个词元开始逐个比对，一遇到差异就停下来。差异之后的任何词元都不可能命中缓存，因为后面每个词元的注意力数值都依赖于前面所有词元。如果强行复用后面的词元，模型就会算出错误结果。
 
-The scheduler log shows the same story from the server side. The stable rounds log `#cached-token: 2998` with one new token. Then five prefill batches log about 3,025 to 3,029 new tokens with 3 or 6 cached. Then the id-at-end rounds log 45 to 50 new tokens with 2,983 to 2,987 cached. The last listing repeats the experiment on a GB10 with a mixture-of-experts model. The times are different, 632.2 ms against 44.75 ms, and the cached token counts are the same: 6 against 2,998.
+调度器日志从服务端视角印证了同一件事。稳定提示词轮次日志打印 `#cached-token: 2998` 与 1 个新词元；随后 ID 置顶的五个预填充批次每批都要算 3,025 到 3,029 个新词元，仅命中 3 或 6 个缓存词元；再之后 ID 置尾的轮次只算 45 到 50 个新词元，命中 2,983 到 2,987 个缓存词元。最后一份证据在配备混合专家模型的 GB10 上重复了实验：绝对耗时变成了 632.2 ms 对比 44.75 ms，而缓存词元数完全一致，依然是 6 对比 2,998。
 
 ## Resolution
 
-The relay put a changing value at the start of the only part of the prompt that every request shares. One edit fixed it. Move the trace id out of the system prompt and send it as request metadata, or put it at the end. In our measurement on the L4 the median first token fell from 2,161.4 ms with the id at the start to 98.2 ms with the id at the end, and the median cached token count rose from 6 to 2,986 of about 3,030.
+中继层把一个每次都在变的追踪值放进了所有请求唯一共享的那部分提示词的开头。一处修改就解决了问题：把追踪 ID 移出系统提示词、改走请求元数据，或者把它放到提示词末尾。在 L4 上的实测中，把 ID 从开头挪到末尾后，首词元时间中位数从 2,161.4 ms 降到 98.2 ms，约 3,030 个输入词元中的缓存命中词元数中位数从 6 跃升至 2,986。
 
-Prove the fix from three places. Start the server with `--enable-cache-report` and read `cached_tokens` in the usage block of each response. Read `#cached-token` on each `Prefill batch` line of the scheduler log. Read `sglang:cache_hit_rate` from `/metrics`. On vLLM, read `vllm:prefix_cache_hits_total` and `vllm:prefix_cache_queries_total`. The cache settings that the team changed first were not the problem, because no eviction policy or host tier can match tokens that differ from the start.
+从三个位置验证修复效果：启动服务时开启 `--enable-cache-report`，读取每次响应 `usage` 区块中的 `cached_tokens`；读取调度器日志每条 `Prefill batch` 行上的 `#cached-token`；从 `/metrics` 端点读取 `sglang:cache_hit_rate`（在 vLLM 上则读取 `vllm:prefix_cache_hits_total` 与 `vllm:prefix_cache_queries_total`）。团队最初调整的那批缓存参数本来就找错了方向，因为前缀从头就不一致时，没有任何淘汰策略或内存层级能让它命中。
 
 ## Wrong turns
 
-- "Raise the memory fraction so the cache holds more." The pool was not full. The misses came from the prompt order, so a larger pool holds more blocks that nothing matches.
-- "Turn on hierarchical caching." A host tier keeps evicted prefixes, and nothing was evicted. The prefix never matched in the first place.
-- "The hit rate is low because the questions differ." The question is about 30 tokens at the end of a prompt of 2,999 tokens. A changing question costs about 30 tokens of prefill, not 2,999.
-- "Hash the system prompt and route by it." Routing matters when several servers split the traffic, but this was one server, and the prompt differed on every request before routing could help.
+- "调高显存比例让缓存多装一点。" 缓存池根本没满。未命中是因为提示词顺序被破坏，扩大缓存池只会腾出更多依然无人能命中的空块。
+- "开启分层缓存。" 宿主机内存层接住的是被淘汰出去的前缀，而这里根本没有任何前缀被淘汰，打从一开始就没匹配上。
+- "命中率低是因为用户的问题每次都不一样。" 用户问题只是 2,999 词元系统提示词后面那大约 30 个词元。问题变化只会多花大约 30 词元的预填充，绝不会花掉 2,999 个。
+- "对系统提示词做哈希并按哈希路由。" 路由只在多台服务器分流时起作用，但这里只有一台服务器，而且提示词在路由介入前就已经每次都不一样了。
 
 ## Generalize
 
-Treat the prompt layout as part of the serving system. Put the content that never changes first, the content that changes per session next, and the content that changes per request last. Keep ids, timestamps, hashes and random seeds out of the system prompt, and keep tool definitions and JSON keys in a fixed order. Before you change any cache flag, read the cached token count on your real requests. A prompt fix can recover a hit rate that no server flag can.
+把提示词布局当成服务系统架构的一部分来设计。把永不变化的内容放最前面，按会话变化的内容放中间，每次请求都变的内容放最后面。绝不要把请求 ID、时间戳、哈希值或随机种子塞进系统提示词开头，同时保持工具定义与 JSON 键顺序固定不变。在动手修改任何缓存服务端参数前，先读取真实请求上的缓存命中词元数：调整提示词结构往往能救回服务端参数无论如何都救不回来的命中率。
 
 ## Taught in
 
-The SGLang manual measures the three prompt forms in [the prefix-friendly prompts page](../../../manuals/sglang-101/sections/3-4-prefix-friendly-prompts.md) and explains the tree in [the RadixCache page](../../../manuals/sglang-101/sections/3-3-radixcache.md), the vLLM manual gives the same rule in [its prefix cache page](../../../manuals/vllm-101/sections/3-2-make-repeated-prompts-hit-the-prefix-cache.md), and [the RadixAttention lesson](../../../phases/17-infrastructure-and-production/06-sglang-radixattention/docs/en.md) builds the mechanism from scratch.
+SGLang 手册在[前缀友好提示词章节](../../../manuals/sglang-101/sections/3-4-prefix-friendly-prompts.md)实测了这三种提示词形态并在[基数缓存章节](../../../manuals/sglang-101/sections/3-3-radixcache.md)解析了树结构，vLLM 手册在[前缀缓存章节](../../../manuals/vllm-101/sections/3-2-make-repeated-prompts-hit-the-prefix-cache.md)给出了相同原则，而[RadixAttention 课程](../../../phases/17-infrastructure-and-production/06-sglang-radixattention/docs/en.md)则从零构建了整套机制。

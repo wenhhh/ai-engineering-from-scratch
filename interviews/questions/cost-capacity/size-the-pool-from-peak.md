@@ -1,6 +1,6 @@
 ---
 id: size-the-pool-from-peak
-title: A bigger KV pool that bought nothing, until it did
+title: 看似毫无收益的 KV 缓存池扩容，直到压满峰值
 card: cost-capacity
 kind: tradeoff
 level: 3
@@ -16,47 +16,47 @@ related: [inference-serving/goodput-sets-the-cap, inference-serving/kv-pool-user
 updated: 2026-11-03
 ---
 
-A teammate raised the memory fraction of a self-hosted server and grew the KV pool by 63 percent. The closed-loop benchmark at 64 concurrent users did not move. They want to revert the change, because the extra memory bought nothing. What do you tell them, and which measurement settles it?
+一位同事调高了自托管服务器的显存占比参数，把 KV 缓存池扩大了 63%。然而在 64 并发用户的闭环基准测试中，吞吐几乎纹丝不动。他觉得多余显存没换来任何收益，想把改动回滚掉。你会怎么向他解释，又用哪项测量来一锤定音？
 
 ## Short answer
 
-The benchmark never filled the pool, so the extra memory had nothing to do. At 64 users the running requests held about 11 percent of the pool, and throughput stayed within 2 percent. Under an open-loop overload the same pool mattered: at the smaller fraction the pool was 96 percent full with requests waiting outside it, and the larger pool completed about a third more requests per second. Size the pool from token usage at peak load, bursts included, and read it from the scheduler's decode lines, not from a closed-loop sweep.
+那轮基准测试根本没有把缓存池填满，多出来的显存自然无事可做。在 64 并发下，运行中的请求只占用了池容量的约 11%，因此两组吞吐差距在 2% 以内。但在开环过载压测下，这块更大的缓存池立刻发挥了作用：较小占比下池使用率飙到 96% 且大量请求在池外排队，而扩大后的池则多完成了约三分之一的每秒请求数。请依据包含突发流量在内的峰值词元使用率来规划池大小，并直接从调度器的解码日志行读取，而不要依赖闭环并发扫描。
 
 ## Full answer
 
-### What the closed loop showed
+### 闭环测试显示了什么
 
-The manual ran the same load sweep at a fraction of 0.7 and at 0.82 on one machine, three seeds per point. The BF16 pool grew from 234,600 to 383,065 tokens. At every concurrency the two medians were within 2 percent of each other. The decode line with the highest token usage in the whole larger-pool sweep shows why: 64 running requests held 40,751 tokens, 11 percent of the pool. On the smaller pool the highest usage in the sweep was 18 percent. A pool that is never full has nothing to give.
+手册在同一台机器上以 0.7 和 0.82 两个显存占比运行了相同的负载扫描，每个测试点跑了三个随机种子。BF16 缓存池从 234,600 个词元扩大到了 383,065 个词元。可在所有并发档位下，两者的中位吞吐始终相差不到 2%。查看更大缓存池扫描中词元使用率最高的一行解码日志就能明白原因：64 个正在运行的请求一共只占了 40,751 个词元，仅占池子的 11%；即便在较小的池子上，峰值使用率也只有 18%。一个从未装满的池子当然体现不出扩容的价值。
 
-### What the open loop showed
+### 开环过载显示了什么
 
-The open-loop sweep offered 16 requests per second, more than the machine serves. At 0.7 the decode line read 374 running requests at a token usage of 0.96, with 101 requests waiting in the queue. At 0.82 all 480 requests of the run fit at once at a usage of 0.75, with none waiting. The run completed 5.19 requests per second against 3.88, which is 34 percent more, and 664 against 497 output tokens per second. The two runs were a day apart, so part of the gap can be the machine. The log lines prove the mechanism, and the size of the gain belongs to that run.
+开环压测以每秒 16 个请求的速率发送负载，超过了单机的服务能力。在 0.7 占比下，解码日志显示 374 个运行中请求的词元使用率达到 0.96，同时有 101 个请求在队列里等待。而在 0.82 占比下，整轮的 480 个请求全部一次装入，使用率仅 0.75，排队数为零。该次运行每秒完成了 5.19 个请求，对比之前的 3.88 提升了 34%，输出吞吐也从每秒 497 个词元升至 664。由于两次运行相隔一天，部分差值可能来自机器状态波动，但日志行明确证实了底层机制，增益幅度则属于该次实测。
 
-### Why the closed loop could not see it
+### 为什么闭环压测看不出来
 
-In a closed loop each client waits for its answer before it sends the next request. The server never holds more work than it finishes, so the pool never fills. Real users arrive on their own clock. Only an arrival rate above the service rate shows what the pool is worth.
+在闭环压测中，每个客户端都会等上一个回答返回后才发送下一个请求。服务器手头永远不会堆积超过它处理能力的工作，因此缓存池始终填不满。真实用户却各自按自己的节奏到来。只有当到达速率超过服务速率时，才看得清缓存池容量的真正价值。
 
-### The cost of memory nobody uses
+### 闲置显存的代价
 
-On a shared machine, memory in the pool is memory that another program cannot use. The manual's machine ran a memory guard that paused the scheduler when the pool allocation grew by tens of gigabytes in seconds. On a dedicated GPU, trust the automatic value first, and raise the fraction in steps of 0.02 only when the scheduler log shows a full pool and retractions.
+在共享机器上，划给缓存池的显存就是其他程序无法使用的内存。手册使用的机器就因为缓存池分配在几秒内骤增数十 GB 而触发了内存守卫并暂停了调度器。在专用 GPU 上，优先信任自动计算值；只有当调度器日志明确出现池满和请求撤回时，才以 0.02 为步长小幅上调占比。
 
-### The measurement that settles it
+### 一锤定音的测量指标
 
-Read the token usage in the decode lines at peak load, the queue length, and the retraction count. Read `max_total_num_tokens` at startup. If usage never approaches one and nothing waits, the pool is not the limit, and the extra memory belongs to something else.
+查看峰值负载下解码日志行里的词元使用率、队列长度以及撤回次数，并核对启动时的 `max_total_num_tokens`。如果使用率从未接近 1 且一直没有请求排队，说明当前瓶颈不在缓存池，多出来的显存应该留给其他用途。
 
 ## Follow-ups
 
-- **Level 3:** Why did the closed-loop sweep never fill the pool? Expected: each client waits for its answer before it sends the next request, so the server never holds more work than it finishes.
-- **Level 3:** Which log lines tell you the pool is the limit? Expected: token usage near one in the decode lines, a queue above zero, and retractions.
-- **Level 4:** On a shared machine, what does an oversized pool cost? Expected: memory that other programs cannot use. The manual's machine had a guard that paused the scheduler when the pool allocation grew by tens of gigabytes in seconds.
-- **Level 4:** The two overload runs were a day apart. How much of the gain do you trust? Expected: the mechanism, from the lines that show one pool full with requests waiting and the other with room. The size of the gain needs a same-day repeat.
+- **Level 3:** 为什么闭环扫描一直填不满缓存池？ Expected: 因为每个客户端都会等待前一个响应完成后再发下一条请求，服务器承受的工作量永远不会超出其完成速度。
+- **Level 3:** 哪些日志行能证明缓存池已经成为瓶颈？ Expected: 解码日志行中的词元使用率接近 1、队列等待数大于零以及出现请求撤回。
+- **Level 4:** 在共享机器上，把缓存池划得过大有什么代价？ Expected: 会挤占其他程序可用的内存。手册所在机器配有一道内存守卫，在池分配几秒内增长数十 GB 时直接暂停了调度器。
+- **Level 4:** 两次过载运行隔了一天，其中有多少结论是可信的？ Expected: 机制本身完全可信，因为日志直接显示一组已满池排队而另一组尚有余量；至于具体的加速幅度，需要在同一天复测确认。
 
 ## Wrong answers
 
-- "The pool did not matter, revert it." It did not matter under a load that never filled it. The overload filled it and completed a third more requests per second.
-- "Give the pool as much memory as possible." On a shared machine that memory is taken from other programs, and past the point where the pool fills it buys nothing.
-- "Throughput at 64 users is the capacity number." Capacity shows under an arrival rate above the service rate, which a closed loop cannot produce.
+- "既然没变化，说明缓存池大小无关紧要，回滚吧。" 它只是在填不满池子的负载下没体现出差异。在过载条件下，扩容后每秒完成的请求数提升了约三分之一。
+- "能给缓存池分多少显存就全部分给它。" 在共享机器上这会抢走其他程序的内存，而且在池子根本填不满的区间继续加内存没有任何收益。
+- "64 并发用户下的吞吐就是系统的容量上限。" 真实容量要靠超过服务速率的请求到达率才能测出，这是闭环压测构造不出来的场景。
 
 ## Taught in
 
-The [memory fraction section of SGLang 101](../../../manuals/sglang-101/sections/3-2-mem-fraction-static-and-startup-sizing.md) measures the same pool in a closed-loop sweep and in an overload that arrives faster than the server serves.
+本问题出自[《SGLang 101》的显存占比与启动容量规划章节](../../../manuals/sglang-101/sections/3-2-mem-fraction-static-and-startup-sizing.md)对同一缓存池在闭环扫描与超速过载下的实测对比。

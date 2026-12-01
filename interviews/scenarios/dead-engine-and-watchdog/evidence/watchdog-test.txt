@@ -1,7 +1,7 @@
-title: the watchdog against two containers that print the error on purpose
+title: 针对两个故意打印错误的容器测试看门狗的结果
 source: manuals/miles-101/capture/gpu/out-gb10/watchdog-test.txt
 lang: console
-note: The first container never stops printing, the second prints in three bursts of one minute.
+note: 第一个容器永不停止打印错误，第二个容器分三波各打印一分钟。
 ---
 $ docker run -d --rm --name wd-dead busybox:latest sh -c 'while true; do echo "Error: Server error 503 Service Unavailable for url http://x/generate"; sleep 0.1; done'
 $ sh capture/gpu/watchdog.sh wd-dead 100

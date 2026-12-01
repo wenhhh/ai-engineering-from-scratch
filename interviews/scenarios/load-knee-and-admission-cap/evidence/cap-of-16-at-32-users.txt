@@ -1,8 +1,8 @@
-title: a cap of 16 sequences against the default at 32 users
+title: 32 用户下 16 序列上限与默认配置的对比
 source: manuals/vllm-101/sections/3-1-tune-chat-for-many-users.md
 lines: 63-66
 lang: text
-note: Compare the median TTFT, the P99 ITL and the output of the two rows.
+note: 对比两行的 TTFT 中位数、P99 ITL 以及输出吞吐。
 ---
 | Users, L4 full-clock session | Config | Output tok/s | Median TTFT | Median ITL | P99 ITL | Median SM clock |
 |---|---|---|---|---|---|---|

@@ -1,8 +1,8 @@
-title: the one fact behind the four failures, and the repair for each
+title: 四次失败背后的同一个事实以及各自的修复方法
 source: manuals/sglang-101/sections/7-1-operating-sglang.md
 lines: 50-57
 lang: text
-note: One numbered item per failed start, in the order the starts failed.
+note: 每次失败对应一条编号条目，按启动失败的先后顺序排列。
 ---
 All four failures come from one fact. SGLang, Triton, and FlashInfer compile kernels on the target machine at startup, and a compiler needs a complete toolchain.
 

@@ -1,8 +1,8 @@
-title: the reward of the first ten steps
+title: 前十步的奖励值
 source: manuals/miles-101/capture/gpu/out-gb10/read-steps.txt
 lines: 1-11
 lang: text
-note: One line is one step. Read the spread before you read a trend.
+note: 一行对应一步。在判断趋势之前先看清波动范围。
 ---
 $ grep -o "'rollout/raw_reward': [0-9.]*" plain.log | head -10
 'rollout/raw_reward': 0.62890625

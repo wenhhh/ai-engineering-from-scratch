@@ -1,8 +1,8 @@
-title: the same comparison on a cooled card, both servers on one day
+title: 冷却显卡后同一天内的两套配置对比
 source: manuals/sglang-101/sections/4-1-forwardmode-and-cuda-graphs.md
 lines: 123-131
 lang: text
-note: Read the time per token and the P99 ITL columns, and the note on the last row.
+note: 查看每词元耗时与 P99 ITL 列，以及最后一行上的备注。
 ---
 | Concurrency | Median TPOT with graphs / without | Output tok/s with / without | P99 ITL with / without |
 |---|---|---|---|

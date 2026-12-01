@@ -1,8 +1,8 @@
-title: two tries of eval on the training engines, both before step 0
+title: 在训练引擎上执行评估的两次尝试（均止步于第 0 步前）
 source: manuals/miles-101/capture/gpu/out-gb10/tracker-eval-checks.txt
 lines: 12-17
 lang: text
-note: Read the step count, the count of 503 lines, and the exception that ended each job.
+note: 读取完成的步数、503 日志行数，以及每次导致作业终止的异常。
 ---
 ## eval-check: --eval-interval 1 --eval-prompt-data gsm8k_test test.parquet, steps 0, 503 lines 5311
 ray.exceptions.RayTaskError: ray::RolloutExecutor.eval() (pid=2511, ip=172.17.0.3, actor_id=30ef216341789a5b8b87b1890200

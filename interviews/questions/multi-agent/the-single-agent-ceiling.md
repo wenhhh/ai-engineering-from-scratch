@@ -1,6 +1,6 @@
 ---
 id: the-single-agent-ceiling
-title: Where one agent stops working, and why
+title: 单智能体在哪里触顶，为什么换大窗口不够用
 card: multi-agent
 kind: concept
 level: 1
@@ -16,45 +16,45 @@ related: []
 updated: 2026-11-03
 ---
 
-Your single agent does well on small tasks. Pointed at a codebase of 200 files in three languages, with tests that need infrastructure and an external API to research first, it stops making progress. The team proposes a model with a bigger window. What is the ceiling it hit, and would a bigger window remove it?
+你的单智能体在小型任务上表现很好。但一旦让它面对包含三种语言、共 200 个文件的代码库，且测试依赖基础设施搭建、还需先调研一个外部 API，它就会停滞不前。团队提议换一个上下文窗口更大的模型。它究竟撞上了什么天花板，换大窗口能突破这个限制吗？
 
 ## Short answer
 
-The task exceeds what one loop, one window and one system prompt can carry, and a bigger window only moves one of three limits. Context saturates as tool results pile up, so details from an early turn are gone by turn 30, and one prompt that asks the model to research, code, review and test produces an agent that does each one poorly. One loop reads file A, then B, then C, with no parallelism. The fix for all three is to split the work so that each agent has one job, one window and one prompt.
+这项任务超出了单个循环、单个窗口和单个系统提示词的承载能力，换更大的窗口只能缓解三个限制中的一个。随着工具返回结果不断堆积，上下文逐渐饱和，到第 30 轮时早期轮次的细节早已遗失；同时，一个要求模型同时充当调研员、程序员、审查员和测试员的提示词，只会导致每项角色都做不好。而且单个循环只能先读文件 A，再读 B，再读 C，毫无并行性可言。同时解决这三个瓶颈的方法是拆分任务，让每个智能体只承担一项职责、独占一个干净窗口并配合专属提示词。
 
 ## Full answer
 
-### Three things break
+### 三个同时触顶的瓶颈
 
-1. **Context saturation.** Tool results accumulate. By turn 30 the agent has consumed about 150k tokens of file contents, command output and its own reasoning, and the detail from turn 5 is lost. Reading 50 large files can pass a 200k window.
-2. **Role confusion.** A system prompt that says you are a researcher, a coder, a reviewer and a tester produces an agent that half-researches, half-codes and never finishes the review.
-3. **Sequential bottleneck.** The agent reads three files in three serial model calls and three serial tool executions. Nothing runs at the same time.
+1. **上下文饱和。** 工具结果持续累加，到第 30 轮时，智能体往往已经消耗了约 150k 词元用于存放文件内容、命令输出与自身推理，第 5 轮读到的关键细节早已丢失。光读取 50 个大文件就足以撑爆 200k 窗口。
+2. **角色混淆。** 如果系统提示词既要求你做调研，又要求写代码、做审查和跑测试，最终得到的智能体往往调研做一半、代码写一半，审查更是草草收场。
+3. **串行瓶颈。** 单智能体读取三个文件需要三次串行模型调用和三次串行工具执行，没有任何工作能并行推进。
 
-### What a bigger window changes
+### 换更大的窗口能改变什么
 
-It delays the first limit and does nothing for the other two. The agent still forgets what it read 40 tool calls ago, because the problem is attention over a long history, not the hard limit. The prompt still asks one model to be four roles. The loop is still serial.
+它只能延后第一个瓶颈的触发时间，对另外两个毫无帮助。智能体依然会忘记 40 次工具调用前读过的内容，因为问题出在超长历史上的注意力衰减，而不只是硬性长度上限。同一个提示词依然强迫单模型兼任四个角色，循环也依然是纯串行的。
 
-### The split
+### 如何拆分任务
 
-Give each agent one job, one window and one prompt tuned for that job. The researcher reads documents and outputs only the facts needed for implementation. The coder receives those facts and writes code. The reviewer receives the code and finds bugs. The researcher's reading never enters the reviewer's window, because each agent receives only the messages addressed to it.
+为每个智能体分配单一职责、独立窗口以及面向该职责调优的提示词。调研智能体阅读文档并只输出实现所需的事实；编码智能体接收这些事实并编写代码；审查智能体接收代码并查找缺陷。调研过程中的大量阅读材料永远不会挤进审查者的窗口，因为每个智能体只接收明确发给自己的消息。
 
-### When to stay single
+### 什么时候应该保持单智能体
 
-The lesson's rule of thumb: a task that takes fewer than 20 tool calls and fits in 100k tokens stays with one agent. Splitting costs more total tokens, adds coordination logic that has its own bugs, and turns debugging from reading one conversation into tracing messages across several.
+课程给出的经验法则是：工具调用少于 20 次且工作数据量能装进 100k 词元的任务，应当继续保留单智能体。一旦拆分，总词元消耗会上升，还会引入本身容易出错的协调逻辑，同时调试方式也会从查看一条对话变成跨多个智能体追踪消息。
 
 ## Follow-ups
 
-- **Level 1:** Which of the three limits does parallelism address? Expected: the sequential bottleneck only, because reading three files at once does not shrink any one window or sharpen any one prompt.
-- **Level 2:** Why does a specialized prompt improve each stage? Expected: a prompt that covers one role can be specific about inputs, outputs and what to ignore, while a prompt for four roles has to be generic.
-- **Level 2:** What is the cost that the split always adds? Expected: more total tokens, because each agent is a separate model call, plus latency and coordination logic.
-- **Level 3:** Where does information get lost in a multi-agent split? Expected: at every agent boundary, where one agent's full context is compressed into a message for the next.
+- **Level 1:** 并行化解决的是三个瓶颈中的哪一个？ Expected: 只解决串行瓶颈，因为同时读取三个文件并不会缩小单个窗口的体积，也不会让任何提示词更聚焦。
+- **Level 2:** 为什么拆成专用提示词能提升每个阶段的效果？ Expected: 只服务于单一角色的提示词可以精准规定输入、输出和忽略项，而兼顾四个角色的提示词只能泛泛而谈。
+- **Level 2:** 拆分后一定会付出的代价是什么？ Expected: 更高的总词元消耗，因为每个智能体都要独立发起模型调用，同时还会增加协调逻辑与部分延迟。
+- **Level 3:** 在多智能体拆分架构中，信息会在哪里丢失？ Expected: 丢失在每一个智能体边界上，因为发送方的完整上下文在传递时都会被压缩成发给下一个智能体的消息。
 
 ## Wrong answers
 
-- "A bigger context window solves it." The window moves one limit and leaves role confusion and the serial loop untouched.
-- "A longer, more detailed system prompt covers the roles." A single prompt that covers four roles is the cause of role confusion, not the cure.
-- "Always split, because specialists are better." Below about 20 tool calls and 100k tokens, the split adds cost and bugs for no gain.
+- "换个更大的上下文窗口就解决了。" 大窗口只是把其中一个限制往后推了一点，对角色混淆和串行循环没有任何改善。
+- "写一个更长、更细的系统提示词把所有角色讲清楚就行。" 让单个提示词包揽四个角色正是造成角色混淆的原因，而不是解药。
+- "既然专家分工更好，那就凡事都拆分。" 在低于约 20 次工具调用和 100k 词元的任务上拆分，只会平白增加成本与缺陷而没有收益。
 
 ## Taught in
 
-The [why multi-agent lesson](../../../phases/16-multi-agent-and-swarms/01-why-multi-agent/) names the three limits and the rule of thumb for staying single.
+[为什么使用多智能体课程](../../../phases/16-multi-agent-and-swarms/01-why-multi-agent/)指出了单智能体的三大限制以及保持单智能体的经验法则。

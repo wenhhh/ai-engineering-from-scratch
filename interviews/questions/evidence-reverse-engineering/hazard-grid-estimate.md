@@ -1,6 +1,6 @@
 ---
 id: hazard-grid-estimate
-title: How many cells prove two small functions equal
+title: 需要多少网格单元才能证明两个小函数等价
 card: evidence-reverse-engineering
 kind: estimate
 level: 3
@@ -16,43 +16,43 @@ related: [evidence-reverse-engineering/byte-match-is-not-source, evidence-revers
 updated: 2026-11-03
 ---
 
-Design the input grid that runs an original and a rebuild of `percent_change(int before, int after)` and `grade(int score)` side by side, so that every hazard the listing shows has at least one cell. Estimate how many cells you need and in which classes, and how many cells a rebuild that kept the decompiler's `long` will fail.
+请为并排运行原版与重建版 `percent_change(int before, int after)` 和 `grade(int score)` 的差分测试设计输入网格，使反汇编列表暴露的每一种边界风险都至少对应一个测试单元。估算总共需要多少个测试单元、分别归属于哪些类别，以及沿用反编译器 `long` 类型的重建版会在多少个单元上失败。
 
 ## Short answer
 
-Read the hazards off the listing: a zero guard from `TEST EDI, EDI`, truncation toward zero for negative operands, multiply-before-divide order for rounding, a 32-bit wrap from `IMUL EAX`, a divide trap when the wrapped product is `INT_MIN` and the divisor is -1, and for `grade` both sides of every band edge plus scores beyond the switch. Ten `before` values crossed with seven `after` values give 70 cells, 22 scores add the rest, 92 in all: 32 overflow, 17 negative, 14 boundary, 12 plain, 7 zero guard, 5 negative truncation, 2 beyond the switch, 2 rounding, 1 trap. The `long` rebuild fails the overflow cells with `|before| > 1`, 26 of them, and a threshold rebuild of `grade` fails the two cells beyond the switch, so the plausible pair fails 28 of 92 while all ten naive cases pass.
+直接从反汇编列表读出所有边界风险：`TEST EDI, EDI` 对应的零保护分支、负操作数的向零截断、用于舍入的先乘后除顺序、`IMUL EAX` 引起的 32 位回绕、当回绕乘积为 `INT_MIN` 且除数为 -1 时的除法陷阱，以及对 `grade` 而言每个分数段边界两侧和超出 switch 范围的输入。十个 `before` 值与七个 `after` 值交叉构成 70 个单元，加上 22 个分数用例共 92 个单元，分布为：32 个溢出、17 个负数、14 个边界、12 个常规、7 个零保护、5 个负数截断、2 个超范围、2 个舍入和 1 个陷阱。采用 `long` 的重建版会在所有满足 `|before| > 1` 的溢出单元上失败（共 26 个），而阈值写法的 `grade` 重建会在两个超范围单元上失败，因此这对看似合理的重建在全部十个朴素用例都通过的情况下仍会在 92 个单元中错掉 28 个。
 
 ## Full answer
 
-### One class per hazard
+### 每种边界风险对应一类测试
 
-Differential testing needs two comparable systems fed mechanically generated cases, and the hard part is evaluating the result. Here the original is the oracle, so the only question is where the two can disagree, and each class answers one such question. The zero guard cells take the early return. Negative cells check that `-9 / 10` is 0 and `-10 / 10` is -1. Rounding cells check that `(105 - 100) * 100 / 100` is 5 and not 0. Overflow cells make `(after - before) * 100` exceed 32 bits. The one trap cell makes the wrapped product equal `INT_MIN` with `before` equal to -1: the difference is 536870912, which wraps to -2147483648, and the divisor is -1.
+差分测试将自动生成的用例同时喂给两套可比较系统，难点在于如何评判输出。在这里原版二进制就是基准神谕（Oracle），唯一的问题是两者可能在何处产生分歧，而每一类输入正对应一个这样的问题。零保护单元触发提前返回。负数单元验证 `-9 / 10` 等于 0 且 `-10 / 10` 等于 -1。舍入单元验证 `(105 - 100) * 100 / 100` 等于 5 而不是 0。溢出单元让 `(after - before) * 100` 超出 32 位范围。唯一的陷阱单元令回绕后的乘积恰好等于 `INT_MIN` 且 `before` 等于 -1：差值为 536870912，乘以 100 后回绕为 -2147483648，而除数为 -1。
 
-### Why overflow is in scope
+### 为什么溢出属于测试范围
 
-Signed overflow is undefined in C, and a program generator that avoids undefined behaviour does so because an oracle disagreement there is noise. This oracle is a compiled object with one fixed behaviour, so the overflow cells are in scope; the lesson is to know which cells rest on the standard and which on the compiled bytes. The listing settles it: the multiply keeps the low 32 bits, and the rebuild must too.
+有符号整数溢出在 C 标准中属于未定义行为，随机程序生成器通常会避开未定义行为，因为在那里神谕分歧属于噪声。但这里的神谕是一个已编译的目标文件，它具有唯一确定的机器行为，因此溢出单元必须纳入范围；关键在于分清哪些测试单元依据的是语言标准，哪些依据的是已编译的机器字节。反汇编列表已经给出答案：乘法只保留低 32 位，因此重建版也必须如此。
 
-### The host is part of the result
+### 宿主机体系结构是结果的一部分
 
-On x86-64 the trap cell raises the divide error exception, because the quotient does not fit in 32 bits, and the driver turns `SIGFPE` into the value `trap`. On AArch64 `sdiv` has no trap and returns -2147483648. The recorded run on an arm64 host shows that value with `match: true`, and a run of the same grid on x86-64 records the string `trap`. The report names the architecture beside every row, and a proof without the host name is incomplete.
+在 x86-64 上，陷阱单元会触发除法错误异常，因为商无法装入 32 位，测试驱动会将 `SIGFPE` 捕获并记为值 `trap`。在 AArch64 上，`sdiv` 指令不会触发陷阱，而是直接返回 -2147483648。记录在案的 arm64 宿主机运行在该行输出了该数值并标注 `match: true`，而同一网格在 x86-64 上运行则记录字符串 `trap`。报告必须在每一行旁标明体系结构，缺少宿主机名称的证明是不完整的。
 
-### Model and run stay apart
+### 模型预测与实测运行保持分离
 
-A Python model of the listing, with a 32-bit wrap and a C-style division, predicts each cell; the run observes it. Zero disagreements means the model and the binary agree on every cell. The model is derived evidence and the run is observed evidence, and the report keeps them in separate fields rather than rounding one into the other.
+基于反汇编列表编写的 Python 模型（显式包含 32 位回绕与 C 风格除法）会预测每个单元的输出；实机运行则负责观测实际输出。零分歧说明模型与二进制在每个单元上完全一致。模型属于衍生（derived）证据，运行属于观测（observed）证据，报告必须将两者存放在不同字段中，绝不混为一谈。
 
 ## Follow-ups
 
-- **Level 3:** Why include cells whose behaviour is undefined in C? Expected: the oracle is a compiled object with one behaviour, and the listing shows the width, so the rebuild is held to the bytes and not to the standard.
-- **Level 3:** Of the 32 overflow cells, how many does the `long` rebuild pass, and why? Expected: six, those with `before` of 1 or -1, because the 64-bit quotient truncates back to the wrapped value by accident.
-- **Level 4:** The grid passes on an arm64 host. What stays unproven for x86-64? Expected: the trap cell, whose original result differs by architecture; rerun on x86-64 or mark it with the host.
-- **Level 4:** Extend the grid to `total(const int *values, int count)`. Which classes appear? Expected: count 0, a negative count, one element, and sums that wrap at 32 bits, each with the listing instruction that motivates it.
+- **Level 3:** 为什么还要包含在 C 语言中属于未定义行为的输入单元？ Expected: 因为基准神谕是一个行为固定不变的已编译目标文件，且反汇编列表明确展示了位宽，重建版必须忠实于机器字节而非语言标准。
+- **Level 3:** 在 32 个溢出单元中，`long` 类型的重建版碰巧通过了几个，为什么？ Expected: 通过了六个，即 `before` 为 1 或 -1 的单元，因为 64 位商在截断回 32 位时恰好与回绕后的结果吻合。
+- **Level 4:** 这套网格在 arm64 宿主机上全部通过，对 x86-64 而言还有什么尚未证明？ Expected: 陷阱单元尚未被证明，因为原版在该单元上的结果随体系结构而异；必须在 x86-64 上重新运行或在报告中明确限定宿主机。
+- **Level 4:** 如果把网格扩展到 `total(const int *values, int count)`，会出现哪些测试类别？ Expected: 计数为 0、负计数、单元素数组以及在 32 位处回绕的累加和，每一类都对应反汇编列表中的具体指令。
 
 ## Wrong answers
 
-- "Ten hand-written tests cover it." They passed on both wrong rebuilds; none crossed the width or the switch bound.
-- "Fuzz it instead of a grid." Random inputs find divergence but do not name the hazard; a class per instruction tells you what a failure means and what a pass covers.
-- "Skip the divide-by-minus-one cell; nobody does that." It is the one cell whose result depends on the architecture, and the report must name the host.
+- "手写十个单元测试就够覆盖了。" 那十个测试在两个错误重建版上全都通过了，因为它们没有跨过位宽边界或 switch 上界。
+- "用模糊测试（Fuzz）代替网格。" 随机输入能发现分歧却无法指出具体是哪项边界风险；按指令划分类别才能明确失败说明什么、通过覆盖了什么。
+- "跳过除以负一的单元吧，没人会那样调用。" 它恰恰是唯一依赖宿主机体系结构的单元，而且报告必须显式写明宿主机。
 
 ## Taught in
 
-The [rebuild lesson](../../../phases/13-tools-and-protocols/36-rebuild-and-prove-equal/) builds the grid and the driver, and the [proof harness section](../../../manuals/reverse-engineering-101/sections/7-2-a-proof-harness-outside-rea.md) records the 92 cells, the 28 mismatches and the trap row on an arm64 host.
+[重建证明课程](../../../phases/13-tools-and-protocols/36-rebuild-and-prove-equal/)构建了输入网格与测试驱动，而[外部证明框架章节](../../../manuals/reverse-engineering-101/sections/7-2-a-proof-harness-outside-rea.md)记录了 92 个单元、28 处不匹配以及 arm64 宿主机上的陷阱行。

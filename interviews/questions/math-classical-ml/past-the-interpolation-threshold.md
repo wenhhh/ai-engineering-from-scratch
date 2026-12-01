@@ -1,6 +1,6 @@
 ---
 id: past-the-interpolation-threshold
-title: Test error that falls, spikes and falls again
+title: 测试误差先降、再飙升、随后又再次下降
 card: math-classical-ml
 kind: concept
 level: 4
@@ -16,51 +16,51 @@ related: [math-classical-ml/bag-or-boost-the-base-model, math-classical-ml/compa
 updated: 2026-11-03
 ---
 
-A team keeps growing a model. Test error falls, then spikes as the parameter count approaches the number of training rows, then falls again as they keep going. The classical U-shaped curve predicts the spike but not the second fall. Explain what the curve shows, and give the team a rule about model size.
+一个团队不断增大模型规模。测试误差起初下降，随后在参数量接近训练样本行数时突然飙升，接着随着模型继续变大又再次下降。经典的 U 形权衡曲线只预言了飙升，却解释不了第二次下降。请解释这条曲线反映的现象，并给团队一条关于模型规模的实用准则。
 
 ## Short answer
 
-The spike sits at the interpolation threshold, where the model has just enough capacity to fit every training row and is forced into one specific, noise-sensitive solution, so variance peaks. Past it, many solutions fit the training data and gradient descent's implicit regularization picks a simple one, so error falls again. That is double descent. The rule: stay well below the threshold with explicit regularization, or go well past it; the worst place to sit is on it.
+尖峰出现在插值阈值（Interpolation threshold）处：此时模型刚好拥有勉强拟合所有训练样本的容量，被迫收敛到唯一一个对噪声极其敏感的解，因而方差达到顶峰。跨过该阈值后，有无数个解都能完美拟合训练数据，梯度下降的隐式正则化效应会偏向选择其中较为简单的解，于是测试误差再度下降。这就是双下降（Double descent）现象。给团队的准则是：要么配合显式正则化稳稳待在阈值下方，要么干脆大幅跨过阈值；最糟糕的位置就是恰好坐在阈值上。
 
 ## Full answer
 
-### The classical picture
+### 经典的偏差方差图像
 
-Expected error is squared bias plus variance plus irreducible noise. As capacity grows, bias falls and variance rises, and the sum has one minimum. The classical rule was that more capacity past that point always hurts.
+期望误差等于偏差平方加上方差再加上不可约噪声。随着容量增大，偏差下降而方差上升，两者之和只有一个最小值。经典理论因此认为：越过那个最优容量后继续增大模型只会让测试表现越来越差。
 
-### The three regimes
+### 三个容量区间
 
-| Regime | Parameters against rows | Behavior |
+| 区间 | 参数量与样本行数对比 | 模型行为 |
 |---|---|---|
-| Underparameterized | far fewer | the classical trade-off applies |
-| Interpolation threshold | about equal | variance peaks, test error spikes |
-| Overparameterized | far more | implicit regularization, test error falls |
+| 欠参数化区 | 远少于样本数 | 经典偏差方差权衡成立 |
+| 插值阈值附近 | 大致相等 | 方差达到顶峰，测试误差飙升 |
+| 过参数化区 | 远多于样本数 | 隐式正则化生效，测试误差再度下降 |
 
-At the threshold the model can just barely thread every training point, and a small change in the data moves the fit a lot. Past it, the training data no longer pins down one solution, and the learning algorithm chooses among the many that fit. Gradient descent tends to pick a simple one, and that bias toward simplicity is why heavily overparameterized networks generalize.
+在插值阈值处，模型刚刚好只能勉强穿过每一个训练样本点，数据的微小扰动都会导致拟合函数剧烈摆动。一旦越过阈值，训练数据不再唯一锁死一个解，学习算法必须在无数个零训练误差的解中挑出一个。梯度下降天然倾向于挑选范数较小或较平滑的简单解，这种对简单性的隐式偏好正是深度过参数化网络能够泛化的原因。
 
-### What the lesson adds
+### 课程补充的关键现象
 
-- The pattern appears in linear models, decision trees and neural networks.
-- More data can hurt near the threshold, because adding rows moves the threshold under a fixed model. That is the sample-wise form. Training longer can produce the same curve over epochs.
-- Regularization smooths and lowers the peak but does not remove it.
+- 这种现象在线性模型、决策树和神经网络中都会出现。
+- 在阈值附近增加训练数据反而可能让效果变差，因为更多样本行会改变阈值位置，让原本已在阈值右侧的固定模型重新落回阈值上，这就是样本维度的双下降。延长训练轮数也能在轮次维度上复现同样的曲线。
+- 显式正则化能够压低并平滑这个尖峰，但并不能彻底消除它。
 
-### The rule for the team
+### 给团队的模型规模准则
 
-Measure where the threshold is: training error reaches zero and test error peaks at about the same size. Then size the model far from it on one side or the other. Below it, use explicit regularization and the classical diagnostics. Above it, keep going and verify with learning curves rather than with the classical intuition.
+先定位插值阈值在哪里：训练误差刚降到零且测试误差达到峰值的地方就是阈值附近。然后刻意把模型规模选在远离该阈值的一侧。在阈值左侧，使用显式正则化和经典的诊断工具；在阈值右侧，继续扩大容量，并通过实际学习曲线而非经典直觉来检验效果。
 
 ## Follow-ups
 
-- **Level 3:** How do you recognize the threshold in a training log? Expected: training error reaches zero and test error is at its worst at about the same model size or epoch.
-- **Level 4:** Why can adding data hurt in this regime? Expected: more rows move the threshold; a fixed model that was past it can land on it, which is the sample-wise form.
-- **Level 4:** What does regularization do to the peak? Expected: it smooths and lowers the peak but does not remove it.
-- **Level 4:** Does this make the bias-variance trade-off wrong? Expected: no; it holds below the threshold and is incomplete above it, where the implicit bias of the optimizer takes over.
+- **Level 3:** 如何在训练日志中识别出插值阈值？ Expected: 训练误差降到零且测试误差达到最差值的那个模型规模或训练轮次附近，就是插值阈值。
+- **Level 4:** 为什么在这个区域里增加训练数据反而可能让测试误差上升？ Expected: 增加样本行会把插值阈值向右推；原本已经跨过阈值的固定大小模型可能会重新落到新阈值上，即样本维度双下降。
+- **Level 4:** 正则化对那个误差尖峰有什么作用？ Expected: 它能把尖峰压低并变得平缓，但无法彻底消除尖峰。
+- **Level 4:** 这说明经典的偏差方差权衡错了吗？ Expected: 没有；它在阈值下方依然完全成立，只是没有涵盖阈值上方由优化器隐式偏好主导的区域。
 
 ## Wrong answers
 
-- "The second fall is a measurement error." It appears in linear models, trees and networks, and in both the sample-wise and epoch-wise forms.
-- "Make the model as big as the budget allows and stop thinking about it." Bigger past the threshold works, but sitting on the threshold is the worst outcome; size the model deliberately away from it.
-- "Regularization removes the problem." It smooths and lowers the peak; it does not remove it.
+- "第二次下降一定是测量误差。" 它已经在各类线性模型、树模型和神经网络中稳定复现，而且同时存在于样本维度和轮次维度。
+- "只要预算允许，把模型尽量往大了做就不用管别的了。" 跨过阈值足够远确实有效，但恰好坐在阈值上是最差的结果；必须有意识地将规模定在远离阈值的地方。
+- "加上正则化就能彻底根除这个问题。" 正则化只能平滑和压低尖峰，不能把它完全消去。
 
 ## Taught in
 
-The [bias-variance lesson](../../../phases/02-ml-fundamentals/10-bias-variance/) derives the decomposition and describes double descent and its three regimes.
+[偏差与方差课](../../../phases/02-ml-fundamentals/10-bias-variance/)推导了误差分解，并讲解了双下降及其三个区间。

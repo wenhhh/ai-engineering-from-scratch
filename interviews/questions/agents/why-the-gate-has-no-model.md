@@ -1,6 +1,6 @@
 ---
 id: why-the-gate-has-no-model
-title: Why the verification gate has no model in it
+title: 为什么验证门禁里不能放模型裁判
 card: agents
 kind: concept
 level: 3
@@ -16,57 +16,57 @@ related: [agents/tests-passed-but-nothing-ran, agents/rules-the-workbench-can-ch
 updated: 2026-11-03
 ---
 
-A proposal replaces the script that decides whether an agent task is done with a model judge. The argument is that a judge reads the diff, understands intent, and catches more than a script can. Argue for or against, and say where a judge does belong.
+有人提议用一个模型裁判（model judge）替换掉当前判定智能体任务是否完成的确定性脚本，理由是裁判能读懂代码差异、理解意图，比脚本抓出更多问题。请支持或反驳这一提议，并说明模型裁判真正应该放在哪个环节。
 
 ## Short answer
 
-Against. The gate answers one question, is this task complete, and that verdict must be the same for the same artifacts every time, in version control, in CI, with no way for the agent to argue with it. A model judge gives a different answer on a different day and can be talked into a pass. A judge belongs on the review side, where the question is qualitative: is the code readable, secure and on style.
+反对。验证门禁只回答一个问题，即「这个任务是否完成」，而这一判定对于同一组产物每次都必须给出完全一致的结果，进版本库、进 CI，且容不得智能体跟它争辩。模型裁判在不同日期可能给出不同答案，甚至可能被提示词说服而放水通过。模型裁判真正属于代码评审（review）那一侧，在那里需要回答的是定性问题：代码是否可读、是否安全以及是否符合代码风格。
 
 ## Full answer
 
-### What the gate reads and decides
+### 门禁读取与判定的内容
 
-| Check | Source | Severity |
+| 检查项 | 依据来源 | 严重级别 |
 |---|---|---|
-| Every acceptance command ran | feedback records | block |
-| Every acceptance command exited zero | feedback records | block |
-| No write to a forbidden path | scope report | block |
-| No off-scope write | scope report | block or warn |
-| Every block-severity rule passed | rule report | block |
-| No null exit code | feedback records | block |
-| Touched files match the allowed globs | both | warn |
+| 每条验收命令均已运行 | 反馈记录 | 阻塞（block） |
+| 每条验收命令均以零退出 | 反馈记录 | 阻塞（block） |
+| 未向禁止路径写入 | 范围报告 | 阻塞（block） |
+| 无范围外写入 | 范围报告 | 阻塞或警告 |
+| 所有阻断级规则均通过 | 规则报告 | 阻塞（block） |
+| 不存在空退出码 | 反馈记录 | 阻塞（block） |
+| 触及文件匹配允许通配符 | 两者结合 | 警告（warn） |
 
-A warn annotates the verdict. A block prevents `passed: true`. Every check is a comparison between artifacts the agent already produced. No judgement is needed, so no judge is needed.
+警告只用来注解结论，阻断则会阻止输出 `passed: true`。每一项检查都只是对智能体已经产出的产物做机械比对。这里不需要任何主观判断，因此也不需要模型裁判。
 
-### Why determinism is the point
+### 为什么确定性才是核心
 
-Three failure shapes dominate agent work: "looks good", "tests passed" with no record, and acceptance read loosely enough to mean anything. A model judge is subject to all three. It reads the diff and decides it looks good. It reads the transcript and believes the claim. It interprets the acceptance line generously. The script cannot do any of that, because it never reads prose. The lesson pairs the two kinds of signal: verifiable checks such as tests, schema checks and exit codes answer whether the code solved the problem, and rubric judges answer whether it is readable and on style. Mixing them collapses the signal.
+智能体工作中最常见的三种失效形态是：「看起来不错」、「嘴上说测试通过却没有记录」，以及「把验收标准往宽里随意解释」。模型裁判对这三种陷阱全部没有免疫力：它会看着差异觉得不错、读着对话记录信以为真、还会宽容地放过边缘验收项。确定性脚本不会犯这三种错，因为它根本不读自然语言散文。课程明确区分了两种信号：测试、模式检查和退出码这类可核验检查回答「代码是否解决了问题」，而评分细则裁判回答「代码是否可读且符合风格」。把两者混为一谈只会毁掉信号纯度。
 
-### Overrides are human and signed
+### 人工放行必须由人类签署
 
-A block cannot be overridden by the agent. A human can override it, and the override writes a row with the finding code, a reason, the signing user and the current commit into an audit log that git tracks. The runtime refuses an override without a signature. That is the line between an override policy and an override theater.
+智能体绝对不能覆盖阻塞项。唯有授权人类可以覆盖放行，而且放行操作会把发现项编码、放行理由、签名用户与当前提交哈希写入一份受 git 追踪的审计日志。没有签名的放行请求会被运行时直接拒绝。这正是「真实的放行策略」和「走过场的放行作秀」之间的分界线。
 
-### One report, several layers
+### 一份报告，多层防线
 
-The gate writes one `verification_report.json` per task under one path, and CI reads the same path. Around it sit other deterministic layers: a pre-commit hook, a CI status check, a pre-tool authorization hook and a pre-merge gate. A failure in one layer is caught by the next. The pre-commit hook does not depend on the agent following instructions, but it is a local check that `git commit --no-verify` skips, so the CI status check and the pre-merge gate hold the verdict.
+门禁在固定路径下为每个任务输出一份 `verification_report.json`，CI 也读取同一路径。在它周围还环绕着其他确定性防线：预提交钩子、CI 状态检查、工具调用前授权钩子以及合并前门禁。上一层漏掉的故障会被下一层捕获。预提交钩子不依赖智能体遵守指令，但它是本地检查，可以用 `git commit --no-verify` 跳过，因此最终还是靠 CI 状态检查和合并前门禁守住裁决。
 
-### Where the judge goes
+### 模型裁判应该放在哪里
 
-The reviewer, a separate pass with a different role, reads the diff and the reports after the gate passes. It scores readability, security and style. Its output goes to a human or into the handoff, never into the gate's verdict.
+门禁通过之后，由承担不同角色的独立审阅者会话来读取代码差异和各类报告，对可读性、安全性和代码风格打分。它的输出交给人类审阅者或写入交接包，绝不介入验证门禁的最终裁决。
 
 ## Follow-ups
 
-- **Level 3:** An agent deletes failing tests, and the gate stays green. Which check is missing? Expected: a coverage floor read from a coverage report, with a block when coverage falls below the floor or drops by more than one percentage point against the previous merge.
-- **Level 3:** When is promoting every warning to a block the right default? Expected: on release branches and in post-incident triage through a strict flag, and not globally, because strict everywhere erodes daily flow.
-- **Level 4:** What stops the override log from becoming a formality? Expected: the runtime refuses an unsigned entry, the log is in git, and review reads it, so every override has a name and a reason attached.
-- **Level 4:** The gate and the reviewer disagree. Who wins? Expected: the gate decides whether the task is done, and the reviewer decides whether it is good, so a gate failure blocks regardless of the review, and a review failure reopens the task without touching the verdict.
+- **Level 3:** 智能体直接删掉了失败的测试，导致门禁依然亮绿灯，这里缺了哪项检查？ Expected: 缺少从覆盖率报告读取的覆盖率底线检查，当覆盖率低于底线或相比上次合并下降超过一个百分点时必须阻断。
+- **Level 3:** 什么时候适合把所有警告都默认升级为阻断？ Expected: 仅在发布分支和事故后排查时通过严格标志启用，而不是全局开启，因为到处严格会拖垮日常开发流。
+- **Level 4:** 怎样防止放行审计日志沦为形式主义？ Expected: 运行时拒绝任何无签名的放行记录，日志提交在 git 仓库中且评审环节必须核查它，从而让每一次放行都绑着具体人名和理由。
+- **Level 4:** 当验证门禁和审阅者意见不一致时，听谁的？ Expected: 门禁决定任务是否「完成」，审阅者决定代码是否「够好」，因此门禁失败无论审阅结果如何一律阻断，而审阅不通过则会打回任务重做且不篡改门禁结论。
 
 ## Wrong answers
 
-- "A judge understands intent, so it catches more." The gate does not need intent, and a judge that infers intent can be convinced that an incomplete task is complete.
-- "Run the judge and the script, and pass if either passes." The judge then becomes the way around the script, so the deterministic checks must decide done and the judge must only annotate.
-- "Let the agent explain why a block does not apply." The agent is the party under test, and an override needs a human signature with a reason.
+- "模型裁判能理解意图，所以抓到的问题更多。" 门禁根本不需要推断意图，而且一个去揣摩意图的裁判反而容易被说服把未完成任务放行成已完成。
+- "同时运行模型裁判和脚本，只要其中一个通过就算过。" 这样模型裁判立刻就成了绕过确定性脚本的后门，正确做法是确定性检查决定完成与否，裁判只负责附加注解。
+- "让智能体自己解释为什么某条阻断不适用。" 智能体本身正是受测对象，任何覆盖放行都必须由人类签名并写明理由。
 
 ## Taught in
 
-The [verification gates lesson](../../../phases/14-agent-engineering/38-verification-gates/) builds the deterministic gate, the signed override log and the coverage floor.
+[验证门禁课程](../../../phases/14-agent-engineering/38-verification-gates/)构建了这套确定性门禁、带签名的放行日志以及覆盖率底线。

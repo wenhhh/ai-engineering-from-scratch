@@ -1,8 +1,8 @@
-title: the four findings written under the tables
+title: 表格下方写出的四条结论
 source: manuals/vllm-101/capture/gpu/out-l4/bench-client-bias.txt
 lines: 26-29
 lang: text
-note: The third line names the confound, and the fourth gives the cost of temperature.
+note: 第三行指出了混淆因素，第四行给出了采样温度的性能代价。
 ---
 The two vllm bench clients agree within noise.
 The SGLang client reads 3 to 10 percent higher TTFT than vllm bench. At 16 and 64 users it reads 2 to 8 percent lower throughput. At 1 user, one SGLang round read 39.9 tok/s against about 32 for every other round, so the throughput gap does not hold there. One outlier round reached 18 percent at 16 users and temperature 0.7.

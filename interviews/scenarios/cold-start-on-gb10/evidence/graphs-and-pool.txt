@@ -1,8 +1,8 @@
-title: the graph capture and the KV cache sizing
+title: CUDA 图捕获与 KV 缓存定容日志
 source: manuals/vllm-101/capture/gpu/out-gb10/server-load-vllm.log
 lines: 58-62
 lang: text
-note: Read the capture time, the free memory for the cache, and the block override in the second to last line.
+note: 查看图捕获耗时、可用于缓存的空闲显存，以及倒数第二行中的块数量覆盖值。
 ---
 (EngineCore pid=143) INFO 10-21 10:59:45 [model_runner.py:1087] Graph capturing finished in 39 secs, took 1.17 GiB
 (EngineCore pid=143) INFO 10-21 10:59:46 [gpu_worker.py:692] Available KV cache memory: 31.32 GiB

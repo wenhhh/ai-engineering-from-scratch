@@ -1,8 +1,8 @@
-title: the second stream, six frames to the end
+title: 第二条流：六帧直到任务结束
 source: manuals/a2a-101/capture/out/14-resubscribe.http
 lines: 54-67
 lang: text
-note: Read the member of frame 1, the test file names in frames 2 to 5, and the state in frame 6.
+note: 读取第 1 帧的对象成员、第 2 到第 5 帧的测试文件名，以及第 6 帧的状态。
 ---
 HTTP/1.1 200 OK
 Content-Type: text/event-stream

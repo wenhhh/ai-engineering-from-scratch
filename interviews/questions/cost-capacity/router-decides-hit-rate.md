@@ -1,6 +1,6 @@
 ---
 id: router-decides-hit-rate
-title: A second replica that undoes the prefix cache
+title: 第二个副本为何破坏了前缀缓存
 card: cost-capacity
 kind: design
 level: 3
@@ -16,57 +16,57 @@ related: [cost-capacity/hit-rate-gauge-lies, inference-serving/prefix-cache-orde
 updated: 2026-11-03
 ---
 
-You add a second serving replica to double capacity. Throughput rises, but the first-token time of long chat sessions gets worse, and the cache hit rate on both servers falls. Explain the cause, and design the routing so that the second replica stops undoing the cache.
+你新增了第二个推理副本，希望将容量翻倍。总吞吐确实上升了，但长对话会话的首词元时间反而变差，两台服务器上的缓存命中率双双下跌。请解释原因，并设计路由方案让第二个副本不再破坏缓存。
 
 ## Short answer
 
-Each replica has its own KV cache, and a router that spreads requests at random or in turn sends turn five of a chat to the replica that never saw turns one to four. That replica prefills the whole history again, which is the prefix miss the cache exists to avoid. Route each conversation back to the replica that holds its prefix with a cache-aware policy that remembers which server saw which text, with a load-balance check in front of it. Then read the hit rate on the servers themselves, because the router's record is a guess.
+每个副本各自维护一份独立的 KV 缓存，采用随机或轮询分发请求的路由器会把对话的第五轮发到从未见过前四轮的副本上。那台副本不得不把整段历史重新预填充一遍，而这正是前缀缓存原本要避免的重复计算。请使用前置了负载均衡检查的缓存感知路由策略，记住哪台服务器处理过哪段文本并把同一会话发回持有其前缀的副本。最后直接在服务器自身指标上核对命中率，因为路由器的本地记录只是一种推测。
 
 ## Full answer
 
-### The mechanism
+### 失效机制
 
-A plain Kubernetes Service spreads requests at random. The in-server data parallel controller of SGLang defaults to round robin, which ignores prefixes. Either way, a conversation's turns land on different replicas, and each replica computes the history that the other one already holds. A field report in the SGLang manual measured the damage: with turn-by-turn routing, 23 percent of input tokens were computed again. One request header that pinned each conversation to one GPU raised the cache hit rate from 64.7 to 92.1 percent and halved the median time to first token.
+普通的 Kubernetes Service 会随机分发请求。SGLang 进程内数据并行控制器默认使用轮询，同样无视前缀。无论哪种方式，同一场对话的不同轮次都会落到不同副本上，每个副本都要重新计算对方已经算过的历史上下文。SGLang 手册记录了一则现场案例：在逐轮散落路由下，23% 的输入词元被重复计算；仅通过一个请求头将每段对话固定到同一张 GPU，缓存命中率就从 64.7% 升至 92.1%，首词元中位时间减半。
 
-### How a cache-aware router picks a server
+### 缓存感知路由器如何选服
 
-The SGLang gateway keeps one approximate radix tree per model, over the characters of the request text, so it never tokenizes to route. For each request it does three things in order:
+SGLang 网关在本地按模型维护一棵基于请求文本字符的近似基数树，从而无需分词就能做路由决策。面对每个请求，它按顺序执行三步：
 
-1. It checks balance. When the busiest server's load is more than 64 above the lightest and more than 1.5 times the lightest, the request goes to the least-loaded server.
-2. Otherwise it computes the match rate, the share of the request text that matches the tree. Above 0.3, the request goes to the server with the longest match.
-3. Below 0.3, it goes to the least-loaded server.
+1. **检查负载均衡。** 当最繁忙服务器的负载比最轻服务器高出 64 以上，且超过最轻负载的 1.5 倍时，直接将请求发往最轻负载的服务器。
+2. **计算前缀匹配率。** 否则计算请求文本与树的匹配比例；高于 0.3 时，发往拥有最长匹配前缀的服务器。
+3. **兜底分发。** 低于 0.3 时，发往当前负载最轻的服务器。
 
-Every 120 seconds a background task trims each tree to at most 67,108,864 nodes. The balance check comes first on purpose: a prefix-first policy would pile every long conversation onto one hot server.
+每隔 120 秒会有后台任务将每棵树修剪至最多 67,108,864 个节点。把负载均衡检查放在第一位是刻意设计：纯粹前缀优先的策略会把所有长对话全都堆到同一台热门服务器上。
 
-### The tree is a guess
+### 基数树只是一种推测
 
-The gateway records where it sent text. It never asks a server what it still holds, and a server can evict the prefix later. So a request can arrive at the server the tree names and still prefill. Check the hit rate on the servers themselves, from their counters over a window, and not only the routing decisions.
+网关记录的是它曾经把文本发去过哪里，它既不会反问服务器现在还留着什么，也无法阻止服务器之后淘汰掉那段前缀。因此请求仍有可能被送到树指向的服务器后依然触发全量预填充。务必结合时间窗口读取服务器自身的计数器来核实真实命中率，而不是只看路由器的调度记录。
 
-### Pick the policy by traffic
+### 按流量类型选策略
 
-Cache-aware routing for chat and agent traffic, where turns share long prefixes. A power-of-two or round-robin policy for batch traffic with unique prompts, because a match rate under the threshold gives no affinity anyway. Do not put multi-turn traffic behind in-server data parallelism with its round-robin default.
+多轮对话和智能体流量共享长前缀，适合开启缓存感知路由。每条提示词各不相同的批处理流量匹配率达不到阈值，强行用树也建立不起亲和性，更适合使用双随机选择（power-of-two）或轮询策略。切记不要把多轮对话直接放在默认轮询的进程内数据并行后端前面。
 
-### The same idea in the vLLM layers
+### vLLM 技术栈中的同类思路
 
-The vLLM manual lists routers that read the engine's metrics to pick a replica, and one that also reads the KV cache events the engine publishes with `--kv-events-config`, so that a request goes to the replica that holds its prefix. The production stack's router keeps a session on one replica. In the gateway lesson's vocabulary, this is provider routing one level down: the AI gateway routes across providers, and the engine router routes across replicas.
+vLLM 手册同样列出了读取引擎指标选副本的路由器，以及能够订阅引擎通过 `--kv-events-config` 发布的 KV 缓存事件、从而精准把请求送往持有其前缀副本的路由器。其生产部署栈的路由器也会把同一会话保持在同一个副本上。套用网关课程的术语，这相当于把路由下沉了一层：AI 网关负责跨模型服务商路由，推理引擎路由器负责跨副本路由。
 
-### Pin the router with the engine
+### 将路由器与引擎版本成对锁定
 
-The SGLang manual records an incident where the same engine build gave 132,140 tokens per second with one router version and 69,767 with the next. Benchmark the router and the engine as one system, and pin both versions.
+SGLang 手册记录过一次事故：完全相同的引擎构建版本，搭配一版路由器时吞吐达到每秒 132,140 个词元，换到下一版路由器后骤降至 69,767。请把路由器与推理引擎作为一个整体系统一起压测，并锁定两者的版本。
 
 ## Follow-ups
 
-- **Level 3:** Why does the router check load balance before the prefix match? Expected: a prefix-first policy would send every long conversation to one hot server. The imbalance test sends the request to the least-loaded server when the gap is large.
-- **Level 3:** Which traffic should not use the cache-aware policy? Expected: batch traffic with unique prompts. A match rate under the threshold gives no affinity, so a load-based policy does the same work with less state.
-- **Level 4:** One server's hit rate stays low although the gateway routes its conversations there. Why? Expected: the gateway's tree records where it sent text, not what the server still holds. The server evicted the prefix, so the request prefills. Read the server's own counters.
-- **Level 4:** You upgrade the router without touching the engine. What do you measure? Expected: throughput and hit rate of the router and the engine as one system, because a router change alone halved throughput in a reported incident.
+- **Level 3:** 为什么路由器要先检查负载均衡，再看前缀匹配？ Expected: 单纯按前缀优先会把所有长对话全压到一台热点服务器上。失衡检查能在差距过大时把请求分流到最轻负载的副本。
+- **Level 3:** 哪类流量不适合采用缓存感知策略？ Expected: 每条提示词互不相同的批处理流量。匹配率低于阈值本就没有亲和性，按负载调度用更少状态就能完成同样的工作。
+- **Level 4:** 网关明明把会话送到了同一台服务器，可该服务器的命中率依然很低，原因何在？ Expected: 网关的基数树只记录过往分发去向，并不知道服务器是否已经淘汰了该前缀。前缀被淘汰后请求还是会重新预填充，因此必须查看服务器自身的计数器。
+- **Level 4:** 仅升级了路由器而没动推理引擎，上线前应测什么？ Expected: 把路由器和引擎当作一个系统联合测试吞吐与缓存命中率，因为有真实案例仅升级路由器就让吞吐腰斩。
 
 ## Wrong answers
 
-- "Add a replica and each server's hit rate stays the same." Each replica has its own cache, and random routing splits every conversation across both.
-- "Hash the user id to a server and be done." It keeps a user on one server and ignores load. The manual's gateway balances first, so a hot user cannot saturate one replica with no relief.
-- "Turn on in-server data parallelism instead of a gateway." Its default method is round robin, which ignores prefixes, which is the problem you are solving.
+- "加一个副本后，每台服务器的命中率保持不变。" 每个副本都有自己独立的缓存，随机路由会把同一段对话拆散到两台机器上。
+- "按用户 ID 哈希到固定服务器就万事大吉。" 它能把用户固定在同一台机器，却完全忽略了负载差异。手册网关先查负载均衡，防止热点用户把单个副本打死而得不到缓解。
+- "直接打开进程内数据并行来替代网关。" 它的默认策略是轮询，依然无视前缀，这正是你要解决的根因。
 
 ## Taught in
 
-The [model gateway section of SGLang 101](../../../manuals/sglang-101/sections/6-4-sgl-model-gateway.md) explains cache-aware routing and the field report, the [Kubernetes section of vLLM 101](../../../manuals/vllm-101/sections/6-4-run-vllm-on-kubernetes.md) names the routers that read engine metrics and cache events, and the [AI gateways lesson](../../../phases/17-infrastructure-and-production/19-ai-gateways/) places routing among the gateway features.
+本问题综合了[《SGLang 101》的模型网关章节](../../../manuals/sglang-101/sections/6-4-sgl-model-gateway.md)讲解的缓存感知路由与现场案例、[《vLLM 101》的 Kubernetes 章节](../../../manuals/vllm-101/sections/6-4-run-vllm-on-kubernetes.md)介绍的指标与事件感知路由器，以及 [AI 网关课程](../../../phases/17-infrastructure-and-production/19-ai-gateways/)对网关路由层的定位。

@@ -1,7 +1,7 @@
-title: a port published without a protocol, and the listing
+title: 未指定协议的端口发布命令与列表
 source: manuals/docker-sandboxes-101/capture/out/05-ports.txt
 lang: console
-note: Read the protocol column.
+note: 查看协议列显示的内容。
 ---
 $ sbx ports m101-demo --publish 18081:8080
 Published 127.0.0.1:18081 -> 8080/tcp4

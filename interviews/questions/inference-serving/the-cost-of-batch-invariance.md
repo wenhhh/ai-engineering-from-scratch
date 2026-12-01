@@ -1,6 +1,6 @@
 ---
 id: the-cost-of-batch-invariance
-title: What determinism costs a live server
+title: 在线服务器开启批不变性的代价
 card: inference-serving
 kind: tradeoff
 level: 3
@@ -16,59 +16,59 @@ related: []
 updated: 2026-11-03
 ---
 
-Your evaluation team wants bit-identical outputs from the live server and asks you to enable batch invariance for all traffic. What does it change, what does it cost, and what would you say?
+你的评测团队希望在线服务器也能产出逐比特完全一致的结果，因此要求你为所有线上流量开启批不变性（Batch Invariance）。这会改变引擎的哪些行为、付出什么代价，你又会如何回复他们？
 
 ## Short answer
 
-The mode replaces the kernels that split their sums by the batch size with kernels that keep one reduction order, so one request gives the same logits alone and in a batch. It costs speed, most at low concurrency: on our L4 the small model paid 2.4 times the time per token at one user and 1.4 times at 32, and Qwen3-8B paid 1.4 times at 8 users with 27 percent less output. I would turn it on for evaluation and rollout servers and leave it off for production traffic, after I measured the cost at the concurrency we serve, because on SGLang with the default backend it also turns prefix caching off.
+该模式会把原本按批大小切分规约求和的算子内核，替换为保持固定规约顺序的算子内核，从而让同一条请求在单独运行和混批运行时产出完全相同的 logits。代价是推理速度显著下降，而且并发越低损失越大：在我们的 L4 上，小模型在单用户下付出了 2.4 倍的每词元耗时、在 32 个用户下是 1.4 倍，而 Qwen3-8B 在 8 个用户下耗时拉长 1.4 倍且总输出下降 27%。我会在实测所服务并发度下的具体开销后，只为评测服务器和强化学习采样服务器开启该模式，而对生产流量保持关闭，因为在 SGLang 的默认后端上该模式还会直接关掉前缀缓存。
 
 ## Full answer
 
-### What the mode switches
+### 这个模式切换了什么
 
-On vLLM, `VLLM_BATCH_INVARIANT=1` needs a GPU of compute capability 8.0 or higher, which includes the L4 and the GB10, and it turns off speed features that change the order of the sums, such as custom all-reduce with tensor parallelism. At 0.31.0 it is in beta.
+在 vLLM 上，`VLLM_BATCH_INVARIANT=1` 需要计算能力 8.0 及以上的 GPU（包含 L4 和 GB10），并会关闭一切改变求和顺序的加速特性，例如张量并行下的自定义 All-Reduce。在 0.31.0 版本中该特性仍处于测试（Beta）阶段。
 
-On SGLang, `--enable-deterministic-inference` replaces the matrix multiply, the log-softmax, the mean, the RMS norm and the batched multiply with batch-invariant kernels, forces the plain sampling backend, sets the all-reduce to a tree so that tensor-parallel sums add in a fixed order, accepts only some attention backends, turns the radix cache off unless the backend is one that supports it, and gives every request without a `sampling_seed` the seed 42. The cache rule matters most: with the default backend on the GB10 the log said that the radix cache is not compatible, so every repeated prefix paid its full prefill again. On the L4 the mode picked a different backend that keeps the cache on.
+在 SGLang 上，`--enable-deterministic-inference` 会把矩阵乘法、log-softmax、均值计算、RMS 归一化和批量乘法全部替换为批不变性算子，强制启用朴素采样后端，把 All-Reduce 设为树形规约以保证张量并行求和顺序固定，只接受特定的注意力后端，除非所选后端明确支持否则直接关闭基数缓存，并给所有未传 `sampling_seed` 的请求赋予固定种子 42。其中影响最大的是缓存规则：在 GB10 上配合默认后端时，日志明确提示基数缓存与确定性模式不兼容，结果导致每次重复前缀都要从头重新跑完预填充。而在 L4 上该模式选到了另一个支持保留缓存的后端。
 
-### What the manual measured
+### 手册实测代价
 
-vLLM on the L4 with the clock locked at 900 MHz, Qwen3-0.6B, runs in the order default, batch-invariant, default again, two seeds each with a cache reset before each run:
+在 L4 上锁定 900 MHz 时钟频率运行 Qwen3-0.6B，按默认、批不变性、再次默认的顺序交替运行，每个点跑两个随机种子并在每次运行前重置缓存：
 
-| Users | Median TPOT, default / batch-invariant | Output tok/s, default / batch-invariant |
+| 用户数 | 中位 TPOT，默认 / 批不变性 | 输出词元/秒，默认 / 批不变性 |
 |---|---|---|
-| 1 | 6.9 / 16.9 ms (2.4x) | 140.6 / 58.7 (58% lower) |
-| 8 | 9.9 / 18.2 ms (1.8x) | 755 / 420 (44% lower) |
-| 32 | 18.8 / 25.9 ms (1.4x) | 1,565 / 1,154 (26% lower) |
+| 1 | 6.9 / 16.9 ms (2.4x) | 140.6 / 58.7（降低 58%） |
+| 8 | 9.9 / 18.2 ms (1.8x) | 755 / 420（降低 44%） |
+| 32 | 18.8 / 25.9 ms (1.4x) | 1,565 / 1,154（降低 26%） |
 
-On Qwen3-8B at 8 users the time per token was 1.4 times longer and the output 27 percent lower; at 32 users 1.3 times and 23 percent. The relative cost fell as more users shared each step, and it was larger on the small model.
+在 Qwen3-8B 上，8 个用户时每词元耗时拉长到 1.4 倍、输出下降 27%；32 个用户时为 1.3 倍和下降 23%。随着更多用户共享同一步计算，相对开销有所回落，而且在小模型上相对惩罚更明显。
 
-SGLang on the GB10 with Qwen3-30B-A3B, one run per server at concurrency 8: output fell from 78.92 to 64.83 tokens per second, 18 percent, and the median time per token rose from 97.30 to 117.43 ms. The radix cache was off in that run, so a workload with shared prefixes pays more than this number shows.
+在 GB10 上用 SGLang 运行 Qwen3-30B-A3B，在并发 8 下各跑一次的对比显示：输出从每秒 78.92 个词元跌到 64.83 个（下降 18%），中位每词元耗时从 97.30 毫秒升至 117.43 毫秒。注意那次测试中基数缓存是被关掉的，因此带有共享前缀的线上负载实际付出的代价比这个数字还要大。
 
-### What other teams measured
+### 其他团队测到的开销
 
-A post on nondeterminism ran 1,000 Qwen3-8B requests on vLLM in 26 s by default, 55 s with batch-invariant kernels, and 42 s with a better attention kernel. A 2026 study measured batch-invariant kernels at more than twice the latency and up to 74 percent less throughput. A verification study found that the modes of both engines gave different logits under some changes in execution, such as prompt chunking and KV cache reuse. The manual did not measure these itself.
+一篇探讨非确定性的技术文章在 vLLM 上跑完 1,000 条 Qwen3-8B 请求，默认耗时 26 秒，开启批不变性算子后变成 55 秒，换用优化后的注意力内核也要 42 秒。2026 年的一项研究测得批不变性算子的延迟超过默认的两倍，吞吐量最多下降 74%。另一项验证研究还发现，在某些执行条件变化（例如提示词分块与 KV 缓存复用）下，两款引擎的确定性模式依然可能给出不同的 logits。手册未亲自复测这些第三方报告。
 
-### What the mode does not cover
+### 哪些场景仍然覆盖不到
 
-At 0.31.0 a vLLM model that picks its own attention backend skips the check, so its output can still depend on the batch; the next release checks every attention layer, and a fix for expert models with data, tensor and expert parallelism under compile is not in it. On SGLang a hybrid state-space model was reported as not batch-invariant, some newer architectures are not yet supported, a sliding-window kernel gave several greedy outputs in prefix mode with the issue still open, and one speculative algorithm gave different text after a restart because kernel autotuning picked different tactics on each start.
+在 vLLM 0.31.0 上，自主选择注意力后端的模型会跳过检查，因此输出依然可能受批次影响；下一个版本才覆盖所有注意力层，而且针对编译模式下同时使用数据、张量和专家并行的混合专家模型修复尚未合入。在 SGLang 上，已有报告指出混合状态空间模型不具备批不变性，部分新架构尚未获得支持，滑动窗口内核在前缀模式下曾对贪心请求输出多种结果（相关问题仍未关闭），且某种推测解码算法在重启服务器后会产出不同文本，因为内核自动调优在每次启动时可能选中不同的执行策略。
 
-### What I would say
+### 我会如何回应评测团队
 
-Use the mode where identical bits are the product: reinforcement learning rollouts and evaluations that must reproduce. Keep production traffic on the default kernels, where prefix caching and faster kernels are worth more than identical bits. Measure the cost at the concurrency you serve, not at one point, and test the exact setup: model, attention backend, parallel layout, chunk size and cache setting. Flush the cache between two runs you compare, and keep the dtype the same.
+只在“逐比特完全一致本身就是核心产出”的场景下开启它：例如强化学习采样（Rollout）和要求严格可复现的离线评测。生产流量应当继续跑在默认算子上，因为前缀缓存和高速算子的收益远大于逐比特复现。如果真要评估上线成本，务必在你实际服务的并发度下实测，不要只测单点，并且必须针对完全一致的组合做测试：相同模型、注意力后端、并行布局、分块大小和缓存设置。对比两次运行时要清空缓存，并保持数据类型一致。
 
 ## Follow-ups
 
-- **Level 3:** Why did the relative cost shrink at higher concurrency? Expected: the invariant kernels give up the fast splits that an idle GPU would use, and that loss is a larger share of a small step; with more rows per step the fixed order costs a smaller share, 1.4 times at 32 users against 2.4 at one.
-- **Level 3:** On SGLang the 18 percent understates the cost for a chat workload. Why? Expected: with the default attention backend deterministic mode turns the radix cache off, so every repeated prefix pays its full prefill again; pick a backend that keeps the cache where the GPU supports it.
-- **Level 4:** Two servers both run the mode and still give different greedy text for one prompt. Name three causes. Expected: different hardware or engine version; a model path the mode does not cover, such as an attention layer that picks its own backend or a hybrid state-space layer; and kernel autotuning that picked different tactics on each start.
+- **Level 3:** 为什么随着并发度升高，批不变性模式的相对性能损失反而缩小了？ Expected: 批不变性算子放弃了空闲 GPU 原本能用的高速并行切分策略，这笔固定损耗在很小的单步里占比极大；随着每步处理的序列数增多，固定规约顺序所占的比重相对下降，因此在小模型上从单用户的 2.4 倍降到了 32 用户的 1.4 倍。
+- **Level 3:** 为什么在对话负载下，SGLang 上测到的 18% 损失其实低估了真实代价？ Expected: 配合默认注意力后端时，确定性模式会直接关闭基数缓存，导致每个重复前缀都要重新计算完整预填充；只有在 GPU 支持的前提下选用兼容缓存的注意力后端才能保住前缀缓存。
+- **Level 4:** 两台服务器都开启了确定性模式，对同一条提示词还是吐出了不同的贪心文本。说出三个可能原因。 Expected: 一是硬件型号或引擎版本不同；二是命中了模式尚未覆盖的模型路径（如自行选择后端的注意力层或混合状态空间层）；三是内核自动调优在两次启动时挑选了不同的执行策略。
 
 ## Wrong answers
 
-- "The mode has no cost when the GPU is idle." The cost is largest at low concurrency, 2.4 times the time per token at one user on the small model, because the invariant kernels give up the fast splits that an idle GPU would use.
-- "Turn it on for production, because correctness comes first." Production traffic gains more from prefix caching and fast kernels than from identical bits; the manual's position is to use the mode for rollouts and evaluations and to measure the cost at the concurrency you serve.
-- "The flag covers every model." At 0.31.0 a model that picks its own attention backend skips the check, hybrid state-space layers are not covered, and a fix for expert models under compile is not in the next release; test the exact setup.
-- "The seed 42 makes sampled requests reproducible." It makes every request without a sampling_seed draw the same random numbers, which is reproducible and also identical across users; set a sampling_seed per request that must reproduce.
+- "GPU 空闲的时候开启批不变性没什么代价。" 恰恰相反，低并发时相对代价最大，小模型在单用户下每词元耗时飙到了 2.4 倍，因为批不变性算子放弃了空闲 GPU 本可利用的快速切分优化。
+- "生产环境直接开启，因为正确性永远第一。" 生产流量从前缀缓存和高速算子获得的收益远高于逐比特完全一致；手册的明确立场是只将该模式用于采样与评测，并在实际服务并发度下实测其成本。
+- "只要加上这个参数，所有模型就都能保证确定性。" 在 0.31.0 上自行选择注意力后端的模型会跳过检查，混合状态空间层也未受覆盖，编译下的混合专家模型修复还要等下一版；必须针对精确的线上配置进行实测。
+- "默认种子 42 能让随机采样的请求结果复现。" 它只是让所有未传 sampling_seed 的请求使用同一个固定随机数序列，既可复现也意味着不同用户之间抽到完全相同的随机数；需要独立复现的请求应各自指定专属的 sampling_seed。
 
 ## Taught in
 
-[Get reproducible outputs](../../../manuals/vllm-101/sections/3-8-get-reproducible-outputs.md) measures the cost on the L4, and [the SGLang deterministic inference section](../../../manuals/sglang-101/sections/4-6-deterministic-inference-and-logprobs.md) lists what the flag switches.
+[获取可复现的输出](../../../manuals/vllm-101/sections/3-8-get-reproducible-outputs.md)在 L4 上实测了性能开销，[SGLang 确定性推理章节](../../../manuals/sglang-101/sections/4-6-deterministic-inference-and-logprobs.md)列出了参数切换的全部底层行为。

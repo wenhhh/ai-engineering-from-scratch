@@ -1,8 +1,8 @@
-title: the record of M101_RECV_KEY in sbx secret ls
+title: sbx secret ls 中 M101_RECV_KEY 的存储记录
 source: manuals/docker-sandboxes-101/capture/out/10-placeholder.txt
 lines: 20-29
 lang: json
-note: Compare the placeholder field with the masked secret field.
+note: 对比 placeholder 字段与经过掩码处理的 secret 字段。
 ---
     {
       "scope": "global",

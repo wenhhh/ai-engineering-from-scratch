@@ -1,8 +1,8 @@
-title: the expected tool calls of the list-files eval
+title: list-files 评估期望的工具调用清单
 source: manuals/docker-sandboxes-101/capture/fixtures/evals/list-files.json
 lines: 13-30
 lang: json
-note: One call to list_directory, and nothing else.
+note: 仅一次对 list_directory 的调用，除此之外没有其他调用。
 ---
     {
       "message": {

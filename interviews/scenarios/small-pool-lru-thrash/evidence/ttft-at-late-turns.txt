@@ -1,8 +1,8 @@
-title: the median time to first token at turns 5 and 6
+title: 第 5 轮和第 6 轮的首词元时间中位数
 source: manuals/sglang-101/capture/gpu/out-l4/eviction-multiturn.txt
 lines: 18-21
 lang: text
-note: Compare the three lines, which come from one GPU with no clock lock.
+note: 对比这三行数据；它们均来自同一张未锁频的 GPU。
 ---
 Median TTFT at turns 5 and 6:
 8,192 lru: run 1 gave 699 and 449 ms, run 2 gave 716 and 355 ms

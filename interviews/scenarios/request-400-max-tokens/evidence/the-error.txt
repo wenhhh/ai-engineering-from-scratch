@@ -1,8 +1,8 @@
-title: the 400 answer to a request with max_tokens of 50000
+title: 对 max_tokens 为 50000 的请求返回的 400 响应
 source: manuals/vllm-101/capture/gpu/out-l4/livecheck-2026-10-22.txt
 lines: 46-48
 lang: text
-note: Read the two numbers in the message and the parameter that it names.
+note: 读出消息里的两个数字，以及被点名的参数名称。
 ---
 == c44 max_tokens above max model len
 HTTP/1.1 400 Bad Request

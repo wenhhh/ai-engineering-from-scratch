@@ -1,6 +1,6 @@
 ---
 id: cache-break-even
-title: How many reads a cached prefix needs to pay off
+title: 缓存前缀需要多少次读取才能回本
 card: cost-capacity
 kind: estimate
 level: 2
@@ -16,47 +16,47 @@ related: [cost-capacity/two-cache-layers, cost-capacity/parallel-calls-miss-the-
 updated: 2026-11-03
 ---
 
-Your provider charges a 25 percent premium to write a prefix into its cache, and it bills a cache read at a tenth of the normal input price. The cache lives for five minutes. A one-hour variant costs twice the normal input price to write. How many reads does each variant need to pay off, and what rule do you give the team?
+你的模型服务商在将前缀写入缓存时加收 25% 溢价，而缓存读取则按正常输入价格的十分之一计费。常规缓存的存活时间为五分钟，另外还提供一小时规格的缓存，写入价格是正常输入价格的两倍。这两种规格各自需要多少次读取才能回本，你会给团队制定什么经验法则？
 
 ## Short answer
 
-With the five-minute cache, one write and one read average 0.675 of the normal cost per request, a saving of about 32 percent, so the cache pays off on the first read. One write and ten reads average 0.205, about 80 percent saved. The one-hour cache charges 2x for the write, so that block needs two reads before it comes out ahead. The rule: cache anything you expect to reuse at least three times inside its lifetime.
+使用五分钟缓存时，一次写入加一次读取的每次请求平均成本为正常价格的 0.675 倍，约节省 32%，因此第一次读取就已经回本。一次写入加十次读取的平均成本为 0.205 倍，约节省 80%。一小时缓存的写入价格为 2x，因此该缓存块需要两次读取才能实现净节省。团队规则很简单：只缓存那些在存活期内预计至少复用三次的内容。
 
 ## Full answer
 
-### The arithmetic
+### 成本账目
 
-A write costs 1.25 times the normal input price, and a read costs 0.1 times it.
+一次写入成本是正常输入价格的 1.25 倍，一次读取成本是正常价格的 0.1 倍。
 
-- One write and one read: the two requests average 0.675 of the normal price. That is 32 percent saved on the first read already.
-- One write and ten reads: the requests average 0.205 of the normal price, about 80 percent saved.
-- The one-hour cache writes at 2 times the normal price. With one read the average sits above the normal price, and with two reads it falls below. The lesson says the one-hour block pays back fast on any batch that reuses the prefix more than five times.
+- 一次写入加一次读取：两次请求平均花费正常价格的 0.675 倍。也就是说，首次读取就已经省下 32%。
+- 一次写入加十次读取：平均花费正常价格的 0.205 倍，节省约 80%。
+- 一小时缓存的写入价格为正常的 2 倍。若只读取一次，平均成本仍高于正常价格；读取两次后则开始低于正常价格。课程指出，只要批处理任务在存活期内复用该前缀超过五次，一小时缓存块就能迅速回本。
 
-Three reuses inside the lifetime clear the break-even on either variant, which is the rule the lesson gives.
+因此，无论选用哪种规格，在存活期内复用三次都能稳稳越过盈亏平衡点，这也是课程给出的通用准则。
 
-### What breaks the arithmetic
+### 什么会破坏这笔账
 
-- A prefix that differs by one token on every request, because of a timestamp, a request id or a reshuffled tool list. Every request writes and none reads.
-- A block below the minimum cacheable size, which is 1,024 tokens on the provider in the lesson. A smaller block silently does not cache.
-- Requests that arrive in parallel before the first write has landed. Each one pays the write premium, and none reads.
+- 前缀中哪怕只差一个词元，例如包含时间戳、请求 ID 或每次乱序的工具列表，就会导致每次请求都在写入而从不读取。
+- 缓存块低于最小可缓存长度（课程中服务商的门槛为 1,024 个词元）。更短的文本块会静默跳过缓存。
+- 第一次写入尚未落盘时就有大量请求并行到达，结果每个请求都支付了写入溢价，却没有任何读取命中。
 
-### Verify it
+### 如何验证
 
-Read the usage fields on every response: the tokens written to the cache and the tokens read from it. In CI, assert that the second identical request reads more than zero. On the dashboard, split input tokens into cached and uncached, or a traffic drop will look like a cache win.
+读取每次响应中的用量字段，核对写入缓存的词元数与从缓存读取的词元数。在持续集成测试中断言第二次相同请求读取到的缓存词元大于零。在监控面板中把输入词元拆分为已缓存与未缓存两部分，否则流量下降也会在曲线上伪装成缓存命中率上升。
 
 ## Follow-ups
 
-- **Level 2:** Why does the five-minute cache pay off on the first read? Expected: the write premium is a quarter and the read saves nine tenths, so the two together already average below the normal price.
-- **Level 2:** When does the one-hour cache make sense? Expected: a batch job that reuses the prefix across runs more than five minutes apart, more than five times.
-- **Level 3:** Input tokens are down and the bill is flat. What is wrong with the dashboard? Expected: it does not split cached from uncached input, so a drop in traffic looks like a cache win.
-- **Level 3:** Ten parallel requests share a prefix that nobody has cached yet. What happens to the arithmetic? Expected: all ten pay the write premium and none reads, so the cache costs more than no cache. Send one request first, then the rest.
+- **Level 2:** 为什么五分钟缓存在第一次读取时就能回本？ Expected: 写入只多花四分之一，而读取省下十分之九，两者平均下来已经低于正常输入价格。
+- **Level 2:** 什么情况下适合使用一小时缓存？ Expected: 批处理任务在五分钟以上的时间间隔内跨批次重复使用同一前缀，且复用次数超过五次时。
+- **Level 3:** 输入词元数下降了，但账单总额却没变，监控面板出了什么问题？ Expected: 面板没有区分已缓存与未缓存的输入词元，结果流量下降被误看成了缓存省钱。
+- **Level 3:** 十个并行请求共享一个尚未被缓存的前缀，这笔账会变成什么样？ Expected: 全部十个请求都会支付写入溢价且没有一个命中读取，算下来比不开缓存还贵。应当先发一个请求完成写入，再并发其余请求。
 
 ## Wrong answers
 
-- "Caching always saves money." A prefix written once and never read costs 25 percent more than no cache.
-- "Pick the one-hour cache, it lasts longer." It writes at twice the normal input price, so a block read once costs more than without the cache.
-- "Mark the whole prompt as cacheable." The user message changes every time, so the match ends at the first differing token, and a block below the minimum size does not cache at all.
+- "开启缓存一定能省钱。" 写入一次却从未被读取的前缀，比不开缓存还多花 25%。
+- "选一小时缓存吧，毕竟保留更久。" 它的写入价格是正常输入的两倍，如果只读取一次，成本比不缓存更高。
+- "把整条提示词都标记为可缓存。" 用户消息每次都不同，匹配会在第一个不同的词元处截断，低于最小长度的块也根本不会进入缓存。
 
 ## Taught in
 
-The [prompt caching lesson](../../../phases/11-llm-engineering/15-prompt-caching/) gives the break-even arithmetic and the verification fields, and the [caching economics lesson](../../../phases/17-infrastructure-and-production/14-prompt-semantic-caching/) names the parallel-write trap.
+本问题结合[提示词缓存课程](../../../phases/11-llm-engineering/15-prompt-caching/)中的盈亏平衡计算与用量校验字段，以及[缓存经济学课程](../../../phases/17-infrastructure-and-production/14-prompt-semantic-caching/)指出的并行写入陷阱。

@@ -1,6 +1,6 @@
 ---
 id: early-or-late-fusion
-title: Adapter tokens or one shared vocabulary for images
+title: 图像用适配器词元还是共享统一词表
 card: multimodal
 kind: tradeoff
 level: 2
@@ -16,56 +16,56 @@ related: [multimodal/vlm-three-parts]
 updated: 2026-11-03
 ---
 
-A product needs a model that reads screenshots and answers questions today, and might need to draw diagrams later. Two designs are on the table: an adapter model, where a vision encoder feeds projected tokens into a text-only decoder, and a model that turns images into discrete codes in the same vocabulary as text and trains one next-token loss over interleaved sequences. Compare them and pick for this product.
+某产品目前需要模型看懂截图并回答问题，未来可能还需要直接绘制图表。摆在桌面上的有两个方案：适配器模型（由视觉编码器把投影后的词元送入纯文本解码器），以及将图像离散化为与文本同属一个词表的编码、并在图文交织序列上统一训练下一词元损失的模型。请对比两者，并为该产品做出选型。
 
 ## Short answer
 
-The adapter design is late fusion: images enter as projected continuous tokens or through cross-attention, the decoder reuses all its text pretraining, and the output is text only. The shared-vocabulary design is early fusion: a quantizer maps an image to discrete codes, the transformer trains one loss over text and image codes, and it can emit image codes, so it generates pictures. For a product that must read screenshots now, pick the adapter: it reuses more pretrained compute, has no quantizer ceiling for understanding, and is cheaper to serve; add the early-fusion model only when drawing becomes a real requirement, because its image quality is capped by the quantizer and each generated image costs a decoder pass over a thousand or more codes.
+适配器方案属于晚期融合：图像以投影后的连续词元形式输入或通过交叉注意力接入，解码器完整复用全部文本预训练权重，输出仅限文本。共享词表方案属于早期融合：量化器将图像映射为离散编码，变换器在文本与图像编码上训练单一损失，因而也能预测图像编码并直接生成图片。针对当前必须读懂截图的产品需求，应选择适配器方案，因为它复用更多预训练计算、理解能力不受量化器天花板限制，且部署推理成本更低；只有当生图成为明确需求时才考虑早期融合，因为其图像质量受限于量化器，且每生成一张图都要让解码器走完一千步以上的编码序列生成。
 
 ## Full answer
 
-### Two paths into the model
+### 两条进入模型的路径对比
 
-| | Late fusion, adapter | Early fusion, shared vocabulary |
+| 维度 | 晚期融合（适配器方案） | 早期融合（共享词表方案） |
 |---|---|---|
-| Image input | encoder features projected into the embedding space, or read through cross-attention | discrete codes from a learned quantizer, looked up like text tokens |
-| Loss | language-modeling loss on text | a single next-token loss on text and image codes together |
-| Output | text only | text and images, interleaved as the model chooses |
-| Reuse of the pretrained LLM | full | the model trains on the mixed stream from the start |
-| Ceiling for understanding | the encoder | the quantizer's reconstruction |
-| Serving cost per answer | one decoder step per generated text token | one decoder step per generated text token, plus 1024 sequential decoding steps per generated image, one per code, then a decoder pass for the pixels |
+| 图像输入 | 将编码器特征投影进嵌入空间，或通过交叉注意力读取 | 由学得的量化器转为离散编码，像文本词元一样查表输入 |
+| 损失函数 | 仅在文本上计算语言建模损失 | 在文本与图像编码混合序列上计算单一的下一词元损失 |
+| 输出能力 | 仅输出文本 | 可按模型自主选择交织输出文本与图像 |
+| 复用预训练 LLM | 完全复用 | 模型从头在混合流上共同训练 |
+| 理解能力天花板 | 取决于视觉编码器 | 取决于量化器的图像重建质量 |
+| 单次回答服务成本 | 每个生成文本词元一次解码步 | 每个文本词元一次解码步，外加每张生成图像 1024 次串行编码解码步，再经像素解码器还原 |
 
-### What early fusion buys
+### 早期融合换来了什么
 
-One sequence, one loss, and mixed-modality output. The reference model's quantizer maps a 512 by 512 image to 1024 codes from a codebook of 8192, inside a single vocabulary of 65,536 entries that also holds the text tokens and the separators. When the model emits the image-start separator, the next 1024 codes go to the decoder for pixels.
+一条序列、一个损失函数，以及真正混合模态的输出能力。参考模型的量化器将一张 512 乘 512 的图像映射为来自 8192 大小码本的 1024 个编码，与文本词元及模态分隔符共同位于 65,536 大小的统一词表中。每当模型输出图像起始分隔符，紧随其后的 1024 个编码便送入像素解码器还原为图像。
 
-### What it costs
+### 它付出的代价
 
-- A quality ceiling. The quantizer is lossy; at that codebook and code count the reconstruction peaks around 26 to 28 dB, below the 32 and more of continuous latent diffusion. A better quantizer lifts the ceiling, but the ceiling is the quantizer.
-- Training stability. Early-fusion training at scale diverged without normalization of the attention queries and keys, dropout after every residual, and an extra normalization on the last block.
-- Compute. Every generated image is a decoder pass over its codes.
+- **质量上限。** 量化器本质上是有损压缩；在该码本规模和编码数量下，重建质量峰值大约只有 26 到 28 dB，低于连续潜空间扩散模型的 32 及以上水平。更好的量化器能抬高这一上限，但天花板始终由量化器决定。
+- **训练稳定性。** 大规模早期融合训练如果不在注意力查询与键上加归一化、不在每次残差后加 Dropout、不在最后一块加额外归一化，就会直接发散。
+- **推理算力。** 每生成一张图像，都要在图像编码序列上完整执行一次解码循环。
 
-### What late fusion buys
+### 晚期融合的优势
 
-It bolts onto any pretrained decoder, keeps the text stream clean so that text ability survives, and computes the image once; with cross-attention the image keys and values are cached across decode steps. It cannot emit images.
+它可以无缝挂载到任何预训练纯文本解码器上，保持文本输入流干净从而完好保留语言能力，且图像只需编码一次；若采用交叉注意力，图像的键和值还可在各解码步之间缓存复用。唯一做不到的是直接吐出图像。
 
-### The pick
+### 最终选型建议
 
-Reading screenshots is understanding, and the adapter is the simpler and stronger tool for it today. When drawing arrives, measure whether a separate generation model behind a tool call meets the need before you move the whole stack to early fusion.
+读懂截图属于视觉理解任务，适配器方案是当下更简单也更强的选择。即便将来真的需要画图，在把整条技术栈迁向早期融合之前，也应先评估「用工具调用拉起独立生图模型」是否已经足够满足需求。
 
 ## Follow-ups
 
-- **Level 2:** Why can the adapter model not generate an image? Expected: its output head covers the text vocabulary only; images enter as embeddings and never exist as tokens it could predict.
-- **Level 2:** What is the shared vocabulary made of? Expected: text tokens, image codes and modality separators in one id space, so one embedding table and one output projection cover all of them.
-- **Level 3:** Where does the quality ceiling of the early-fusion model come from, and what moves it? Expected: the quantizer's reconstruction; a larger codebook and more codes per image raise it, as the next generation of tokenizers showed.
-- **Level 3:** A hybrid keeps images continuous and trains a diffusion loss on patches next to the text loss. What does it trade? Expected: no quantizer and higher image fidelity, against two losses on different scales to balance and a diffusion sampling loop at generation time.
+- **Level 2:** 为什么适配器模型无法直接生成图像？ Expected: 因为它的输出词表头只覆盖文本词表，图像是以连续嵌入进入模型的，根本不存在可供预测的离散图像词元。
+- **Level 2:** 早期融合的共享词表里具体包含哪些内容？ Expected: 在同一个整数编号空间内同时存放文本词元、离散图像编码以及模态分隔符，从而让一套嵌入表和输出投影层覆盖全部模态。
+- **Level 3:** 早期融合模型的图像质量天花板从何而来，什么能抬高它？ Expected: 源于量化器的重建保真度；更大的码本与单图更多的编码数量能抬高这一上限，后续新一代图像分词器证明了这一点。
+- **Level 3:** 一种混合方案保持图像连续表示，在文本损失旁对图像块训练扩散损失，它做了什么权衡？ Expected: 它摆脱了量化器瓶颈并获得更高图像保真度，但代价是必须平衡两个量级不同的损失函数，且生图时仍需执行扩散采样循环。
 
 ## Wrong answers
 
-- "Early fusion is the future, so start there." For understanding alone it reuses less pretrained compute and caps quality at the quantizer; the adapter is the simpler, stronger choice until generation is required.
-- "The adapter can draw if you add a decoder head." Its images never exist as predictable tokens; drawing needs either image codes in the vocabulary or a separate generation model.
-- "The quantizer is a detail; the transformer does the work." In the early-fusion family the quantizer sets the ceiling on every image the model produces.
+- "早期融合代表未来方向，所以直接从早期融合起步。" 在纯理解任务上，早期融合复用预训练算力更少，且表现受限于量化器；在需要生图前，适配器方案更简单也更强。
+- "只要给适配器模型加个像素解码器头就能画图了。" 适配器中的图像从未作为可预测词元存在过；想要生图要么把图像编码纳入词表，要么调用独立的生图模型。
+- "量化器只是实现细节，真正干活的是变换器。" 在早期融合家族中，量化器直接决定了模型所能产出每一张图像的质量上限。
 
 ## Taught in
 
-The [Chameleon lesson](../../../phases/12-multimodal-ai/11-chameleon-early-fusion-tokens/) sets out the early-fusion thesis and its costs, the [cross-attention fusion capstone](../../../phases/19-capstone-projects/61-cross-attention-fusion/) builds the late-fusion path, and the [Emu3 lesson](../../../phases/12-multimodal-ai/12-emu3-next-token-for-generation/) shows what a better quantizer changes.
+[Chameleon 与早期融合的纯词元多模态模型课程](../../../phases/12-multimodal-ai/11-chameleon-early-fusion-tokens/)阐述了早期融合路径及其代价，[交叉注意力融合课程](../../../phases/19-capstone-projects/61-cross-attention-fusion/)搭建了晚期融合路径，而[Emu3：用于图像与视频生成的下一词元预测课程](../../../phases/12-multimodal-ai/12-emu3-next-token-for-generation/)展示了改进量化器后的变化。

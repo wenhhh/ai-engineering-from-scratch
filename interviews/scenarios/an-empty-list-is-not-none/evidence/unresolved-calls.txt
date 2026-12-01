@@ -1,8 +1,8 @@
-title: the unresolved_calls facet of the same dossier
+title: 同一档案中的 unresolved_calls 数组
 source: manuals/reverse-engineering-101/capture/out/10-mcp-09-analyze-function-percent-change-O1.json
 lines: 1244-1245
 lang: json
-note: Also empty. Read it together with the coverage block before you decide what empty means.
+note: 同样为空。先结合覆盖率字段块一起阅读，再决定空列表意味着什么。
 ---
           "unresolved_calls": [],
           "referenced_strings": [],

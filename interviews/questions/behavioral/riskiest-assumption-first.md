@@ -1,6 +1,6 @@
 ---
 id: riskiest-assumption-first
-title: Pick the first experiment from a roadmap of features
+title: 从功能路线图中挑选首个验证实验
 card: behavioral
 kind: design
 level: 2
@@ -16,51 +16,51 @@ related: [behavioral/outcome-before-output, behavioral/smallest-slice-that-decid
 updated: 2026-11-03
 ---
 
-You join a team with a quarter-long roadmap for an assistant that recommends a next action to on-call engineers. The roadmap lists features in priority order. Tell me how you decide what to work on in week one, and why it may not be the first roadmap item.
+你加入了一个团队，他们手头有一份为期一季度的路线图，打算开发一个向值班工程师推荐下一步动作的智能助手。路线图按优先级列出了所有功能。请说明你如何在第一周决定先做什么，以及为什么它往往不是路线图上的第一项功能。
 
 ## Short answer
 
-A roadmap hides uncertainty inside features. I rewrite the features as falsifiable assumptions about value, usability, feasibility, viability and safety, then score each one on impact, uncertainty and irreversibility. Week one goes to the cheapest decisive test of the highest open risk, which is often not the top roadmap item.
+路线图把不确定性藏在了具体功能背后。我会把各项功能改写为关于价值、可用性、可行性、可持续性和安全性的可证伪假设，再从影响、不确定性与不可逆性三个维度对每条假设打分。第一周的精力要投入到针对最高未解风险的最廉价决定性测试上，而它往往并不是路线图排在最前面的那一项。
 
 ## Full answer
 
-### Features are bets
+### 功能本质上是押注
 
-The assistant only pays off if several conditions hold: alert context contains enough information to name a service, engineers trust a recommendation they did not derive, the response time matters operationally, the data is reachable without unsafe authority, and the workflow happens often enough to justify maintenance. None of these is an implementation task. They are conditions for the build to be worth doing.
+这个助手只有满足一系列前提条件才真正划算：告警上下文里有足够信息定位服务、工程师愿意信任并非自己推导的建议、响应速度在运维上确实重要、所需数据可在不授予不安全权限的前提下读取，以及该工作流发生得足够频繁以支撑维护成本。这五条没有一条属于开发任务，它们都是「值得去做这件事」的前提条件。
 
-### Five classes
+### 五类假设
 
-| Class | Question |
+| 类别 | 核心问题 |
 |---|---|
-| Value | Will the outcome matter enough? |
-| Usability | Can the user understand and act on it? |
-| Feasibility | Can the system produce it with the available data and limits? |
-| Viability | Can the organization sustain the cost, the ownership and the operation? |
-| Safety | Can it fail without an unacceptable consequence? |
+| 价值（Value） | 达成的结果是否足够重要？ |
+| 可用性（Usability） | 用户能否理解并据此采取行动？ |
+| 可行性（Feasibility） | 系统能否依托现有数据与限制产出该结果？ |
+| 可持续性（Viability） | 组织能否长期承担其成本、所有权与运维？ |
+| 安全性（Safety） | 即使它出错，是否也不会带来不可接受的后果？ |
 
-An assumption has to be written so that it can be false. "The feature is useful" cannot be tested. "Eight of ten on-call engineers name the correct service faster with the read-only result" can.
+假设必须写成能够被证伪的形式。「这个功能很有用」无法测试；而「在只读诊断结果辅助下，十名值班工程师中有八名能更快指出正确服务」则是可以测试的。
 
-### Risk is three numbers, not one
+### 风险由三个数字衡量，而非一个
 
-The lesson scores impact, uncertainty and irreversibility separately, each from one to five, multiplies impact by uncertainty and adds irreversibility. The formula is not sacred. Its job is to force the team to say why one unknown must be resolved before another. Irreversible, high-consequence choices need earlier evidence: a read-only replay can precede a production integration, and a human-approved recommendation can precede automatic action.
+课程分别用一到五分评估影响程度、不确定性与不可逆性，将影响乘以不确定性后再加不可逆性。公式本身不是死教条，它的作用是迫使团队说清为什么一个未知项必须先于另一个解决。不可逆、高后果的决策需要更早获取证据：只读回放应当先于生产系统集成，人工批准后的建议应当先于自动执行。
 
-### An experiment, not a confirmation ritual
+### 实验，而非走过场的确认仪式
 
-A useful test has a claim that could be false, a realistic sample, an observable result, a threshold decided before the result, and a next decision for pass, fail and ambiguous evidence. A demo that only shows the team can build the idea is not a test.
+一个有价值的测试包含：可被证伪的主张、贴近真实的样本、可观测的结果、在结果出来前定好的阈值，以及对应通过、失败和结果存疑的下一步决策。仅仅用来证明「团队能把想法做出来」的演示并不算测试。
 
 ## Follow-ups
 
-- **Level 2:** The highest-risk assumption is tested and holds. What changes? Expected: it moves from open to tested with its evidence attached, and the next experiment targets the next highest open risk.
-- **Level 2:** Which assumption class do feature lists most often omit? Expected: safety, the question of whether the feature can fail without unacceptable consequence.
-- **Level 3:** The roadmap owner says the ranking already reflects risk. How do you check? Expected: compare the risk ranking with the roadmap order and explain each mismatch; where they differ, one of them is wrong about the evidence.
-- **Level 3:** Write a threshold that would stop the build. Expected: for example, fewer than a stated share of engineers in the replay trust the read-only recommendation enough to act on it.
+- **Level 2:** 风险最高的那条假设经过测试成立了，接下来会发生什么变化？ Expected: 该假设附带证据从「待验证」转为「已验证」，下一场实验随即瞄准当前排名第二的未解风险。
+- **Level 2:** 功能清单里最常被遗漏的是哪一类假设？ Expected: 安全性假设，也就是「该功能在失效时是否会不引发不可接受后果」这一问题。
+- **Level 3:** 路线图负责人说优先级排序已经把风险考虑进去了，你如何核查？ Expected: 把风险排序和路线图顺序逐项对照并解释每处偏差；只要两者不一致，就说明其中一方对证据的判断有误。
+- **Level 3:** 请写出一个会让你叫停该建设的阈值条件。 Expected: 例如在离线回放实验中，信任只读建议并愿意据此行动的值班工程师比例低于预设占比时即叫停。
 
 ## Wrong answers
 
-- "Build the first roadmap item; the order was agreed." Agreement on order is not evidence that the riskiest assumption holds.
-- "Ship something small and see what happens." A small build without a claim, a threshold and a next decision learns nothing.
-- "Risk is just how likely it is to fail." Impact and irreversibility change the order even when the probability is the same.
+- "直接按路线图第一项开干，顺序大家已经对齐了。" 在排序上达成共识，并不等于风险最高的前提假设已经成立。
+- "先上线个小东西看看大家反应。" 没有明确主张、预设阈值和下一步裁决的「小试一把」，什么也验证不出来。
+- "风险就是失败的概率有多大。" 即使失败概率相同，影响程度与不可逆性也会彻底改变验证顺序。
 
 ## Taught in
 
-The [assumption map lesson](../../../phases/14-agent-engineering/49-map-assumptions-and-risk/) gives the five classes, the three risk dimensions and the shape of a decisive experiment.
+课程 [梳理假设与风险](../../../phases/14-agent-engineering/49-map-assumptions-and-risk/) 给出了五类假设、三个风险维度以及决定性实验的构造方式。

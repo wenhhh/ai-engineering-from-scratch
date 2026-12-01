@@ -1,8 +1,8 @@
-title: the troubleshooting entry for the engine memory fraction
+title: 针对引擎显存比例的故障排查条目
 source: manuals/miles-101/sections/7-1-troubleshoot-by-symptom.md
 lines: 59-63
 lang: text
-note: Read the Check line for the case of a fraction that is too low.
+note: 查看比例过低情形对应的 Check 行。
 ---
 ## The engine runs out of memory at start
 

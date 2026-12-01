@@ -1,8 +1,8 @@
-title: the same sweep with the roles swapped
+title: 角色互换后的同一组参数扫描结果
 source: manuals/sglang-101/capture/gpu/incidents/l4-pd-summary-lines.txt
 lines: 9-14
 lang: text
-note: Find the user count where the retokenized tokens stop matching the generated tokens.
+note: 找出重分词词元数开始不再匹配生成词元数的并发用户数。
 ---
 load/pd-swap/c1-s1: Successful requests: 16 |Total generated tokens: 2048 |Total generated tokens (retokenized): 2048 |Output token throughput (tok/s): 15.09 |
 load/pd-swap/c2-s1: Successful requests: 16 |Total generated tokens: 2048 |Total generated tokens (retokenized): 2048 |Output token throughput (tok/s): 28.86 |

@@ -1,8 +1,8 @@
-title: the relationship_coverage block at the end of the record
+title: 记录末尾的 relationship_coverage 字段块
 source: manuals/reverse-engineering-101/capture/out/10-mcp-09-analyze-function-percent-change-O1.json
 lines: 1899-1905
 lang: json
-note: Read the status, then the diagnostic sentence that says what complete covers.
+note: 查看 status 字段，然后阅读说明 complete 实际覆盖范围的诊断句。
 ---
         "relationship_coverage": {
           "status": "complete",

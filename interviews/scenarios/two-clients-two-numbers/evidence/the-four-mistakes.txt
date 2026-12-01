@@ -1,8 +1,8 @@
-title: the four mistakes that make two runs disagree
+title: 导致两次运行结果不一致的四个常见失误
 source: manuals/vllm-101/sections/5-1-benchmark-your-server-in-15-minutes.md
 lines: 79-84
 lang: text
-note: Each item is one variable to hold fixed.
+note: 每一项都是一个需要固定不变的变量。
 ---
 ## Avoid the four mistakes
 

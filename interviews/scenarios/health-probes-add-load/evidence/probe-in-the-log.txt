@@ -1,8 +1,8 @@
-title: the health probe around the ready line of our L4 server
+title: L4 服务器就绪行前后的健康探针日志
 source: manuals/sglang-101/capture/gpu/out-l4/server-default.log
 lines: 36-43
 lang: text
-note: Read the line before the last one, and ask what sent that batch.
+note: 查看倒数第二行，思考是什么发起了那个批次。
 ---
 [2026-10-17 14:43:37] INFO:     127.0.0.1:58250 - "GET /health HTTP/1.1" 503 Service Unavailable
 [2026-10-17 14:43:38] INFO:     127.0.0.1:58266 - "GET /model_info HTTP/1.1" 200 OK

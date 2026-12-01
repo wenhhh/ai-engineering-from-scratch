@@ -1,6 +1,6 @@
 ---
 id: merge-two-scope-contracts
-title: Two scope contracts apply to one diff, define the merge
+title: 两份范围契约同时作用于一份差异，定义合并规则
 card: agents
 kind: design
 level: 4
@@ -16,55 +16,55 @@ related: [agents/a-login-fix-touched-five-files, agents/safe-actions-harmful-tra
 updated: 2026-11-03
 ---
 
-A repository has a project-wide scope contract, and each task adds its own. The checker currently reads whichever file it finds first. Write the merge rule for every field so that the result is mechanical, reviewable and never looser than either input.
+一个仓库拥有项目级的范围契约，同时每个任务还会附带自己的任务契约。目前的检查器只是先找到哪份就读哪份。请为每个字段定义一套合并规则，使合并结果具备机械确定性、可审阅性，并且绝不会比任一输入契约更宽松。
 
 ## Short answer
 
-Merge by least privilege. Intersect the allowed globs, so that a path must be permitted by both contracts, and union the forbidden globs, so that either contract can prohibit a path. Take the smaller time budget, accumulate the approvals required, and treat the egress allowlist with three states: unset defers to the other side, two lists intersect, and an empty list stays deny-all. Write the rule into the contract schema so that the checker and the reviewer apply the same merge.
+按最小权限原则合并。对允许的通配符列表取交集，确保路径必须同时获得两份契约的许可；对禁止的通配符列表取并集，使任一契约都能禁止某条路径。取更小的时间预算，累积合并所需的审批项，并对网络出站白名单采用三态规则：未设置时服从另一方、两个列表取交集、任意一方为空列表则保持全部拒绝。把这套规则写进契约模式中，让检查器和审阅者遵循同一套合并逻辑。
 
 ## Full answer
 
-### The field rules
+### 各字段合并规则
 
-| Field | Merge | Reason |
+| 字段 | 合并方式 | 原因 |
 |---|---|---|
-| `allowed_files` | Intersection | Both contracts must permit the write |
-| `forbidden_files` | Union | Either contract can prohibit |
-| `time_budget_minutes` | Minimum | The stricter clock wins |
-| `approvals_required` | Union | A sign-off demanded by either is demanded by the merge |
-| `network_egress` | See below | Three states, with deny-all absorbing |
-| `acceptance_criteria` | Union | Every proof demanded by either must run |
-| `rollback_plan` | Both kept | The operator needs each runbook |
+| `allowed_files` | 交集 | 两份契约都必须允许该写入 |
+| `forbidden_files` | 并集 | 任一契约都有权禁止 |
+| `time_budget_minutes` | 最小值 | 更严格的时间限制胜出 |
+| `approvals_required` | 并集 | 任一方要求签字审批的操作，合并后仍须审批 |
+| `network_egress` | 见下文 | 三态语义，全部拒绝具有吸收律 |
+| `acceptance_criteria` | 并集 | 任一方要求的证明都必须执行 |
+| `rollback_plan` | 两者均保留 | 运维人员需要两份操作手册 |
 
-### The egress rule in full
+### 完整的出站规则
 
-`network_egress` has three states. `None` means no enforcement from this contract. `[]` means deny all. A list means an allowlist. Under merge, `None` defers to the other side, two lists intersect, and `[]` on either side yields `[]`. That last point matters: a task contract cannot open the network when the project contract closed it.
+`network_egress` 具有三种状态。`None` 表示当前契约不施加限制。`[]` 表示全部拒绝。非空列表表示白名单。在合并时，`None` 服从另一方，两个列表取交集，而任一方出现 `[]` 都会直接产生 `[]`。最后一点非常关键：当项目契约已经关闭网络时，任务契约绝不能私自打开网络访问。
 
-### Why the merge is in the schema
+### 为什么合并规则必须写进模式
 
-A merge rule that lives in the checker's code is invisible to the reviewer who approves the contracts. A rule that lives in the schema is read by the checker, by the reviewer and by the agent. The lesson's framing is that the contract turns "stay in scope" from a wish into a check, and a merge that is not written down is a wish again.
+如果合并规则只隐藏在检查器的代码里，负责批准契约的审阅者就看不见它。把规则写进契约模式中，检查器、审阅者和智能体读到的就是同一份权威规则。正如课程的定位所言，契约把「保持在范围内」从一句愿望变成了可执行检查，而没有白纸黑字写下来的合并规则又会退化成愿望。
 
-### Severity still comes from the contract
+### 严重级别依然来自契约
 
-Off-scope writes to documentation are usually a warning, and writes under scripts, migrations or production config are always a block. Under merge, take the stricter severity for a path that both contracts classify. Keep the per-task violation budget, so that small slips surface as warnings and only a budget overrun blocks.
+文档目录的范围外写入通常记为警告，而脚本、数据库迁移或生产配置下的写入一律记为阻塞。对于两份契约都分类过的路径，合并后取更严格的严重级别。同时保留单任务违规预算，让微小偏离显示为警告，只有超出预算才阻塞合并。
 
-### Where the feature list sits
+### 特性列表的位置
 
-The feature list bounds the project, and the contract bounds the task. The merged `allowed_files` must sit inside what the active feature touches. If the task contract asks for a path the feature does not cover, the startup check fails before any write.
+特性列表约束整个项目，而范围契约约束单个任务。合并后的 `allowed_files` 必须落在当前活跃特性允许修改的范围之内。如果任务契约申请了特性尚未覆盖的路径，启动检查就会在发生任何写入前失败。
 
 ## Follow-ups
 
-- **Level 3:** The project contract has no egress field and the task contract lists one host. What is the merged egress? Expected: the one-host allowlist, because an unset value defers to the other side.
-- **Level 4:** Why intersect allowed globs rather than union them? Expected: a union lets a task contract grant a path the project forbade by omission, and least privilege means both parties must agree on every write.
-- **Level 4:** A task legitimately needs a file outside the project contract. What is the path to approval? Expected: an entry in `approvals_required` with a human sign-off recorded, and the project contract updated in review, never a looser merge rule.
-- **Level 4:** How do you test the merge? Expected: a table of input pairs and expected outputs for each field, with the deny-all absorption and the unset deferral as named cases, run in CI against the checker.
+- **Level 3:** 项目契约没有设置出站字段，而任务契约列出了一个主机，合并后的出站配置是什么？ Expected: 就是那个单主机白名单，因为未设置的一方服从另一方。
+- **Level 4:** 为什么对允许通配符取交集而不是并集？ Expected: 取并集会允许任务契约放开项目级原本因未列出而禁止的路径，而最小权限意味着双方必须共同同意每一次写入。
+- **Level 4:** 某项任务确实合法地需要修改项目契约之外的文件，合规的审批路径是什么？ Expected: 在 `approvals_required` 中登记需要人工签字的条目，并在评审中正式更新项目契约，绝不放宽合并规则。
+- **Level 4:** 你会如何测试这套合并逻辑？ Expected: 为每个字段编写输入对与期望输出的测试表，专门把「全部拒绝的吸收律」和「未设置服从对方」列为命名用例，并在 CI 中对着检查器运行。
 
 ## Wrong answers
 
-- "Let the task contract override the project contract, because it is more specific." Specific is not the same as safe, and an override lets any task open any path or host.
-- "Take the union of allowed files so that nothing legitimate is blocked." A union is the loosest result, and the merge must never be looser than either input.
-- "Merge in the checker and keep the contracts simple." A merge the reviewer cannot read is a rule the team cannot audit.
+- "让任务契约覆盖项目契约，因为它更具体。" 更具体并不等于更安全，允许覆盖会让任何任务都能随意放开任意路径或主机。
+- "对允许文件取并集，以免误拦合法修改。" 并集是最宽松的结果，而合并结果绝不能比任一输入契约更宽松。
+- "在检查器代码里直接合并就行，让契约本身保持简单。" 审阅者看不见的合并逻辑就是团队无法审计的暗规则。
 
 ## Taught in
 
-The [scope contracts lesson](../../../phases/14-agent-engineering/36-scope-contracts/) gives the least-privilege merge and the three-state egress rule.
+[范围契约课程](../../../phases/14-agent-engineering/36-scope-contracts/)给出了最小权限合并规则以及三态网络出站策略。

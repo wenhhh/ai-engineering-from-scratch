@@ -1,6 +1,6 @@
 ---
 id: human-captions-beat-distillation
-title: Dense human captions or two million distilled ones
+title: 精细人工标注还是两百万条蒸馏图像描述
 card: multimodal
 kind: tradeoff
 level: 3
@@ -16,51 +16,51 @@ related: [multimodal/which-knob-first]
 updated: 2026-11-03
 ---
 
-You can spend your data budget on one of two things: have a strong proprietary model write captions for two million images, or pay people to describe seven hundred thousand images in detail by speaking for a minute or more about each one. Which do you choose for a new vision-language model, and what is the evidence?
+你的数据预算只够二选一：要么让强大的闭源模型为两百万张图像生成描述，要么付钱请标注员对着七十万张图像口述一分钟以上的细节描述。如果正在打造一款新的视觉语言模型，你会怎么选，依据是什么？
 
 ## Short answer
 
-Pay the people. The reference result is a model trained on 712K densely captioned images and no distilled captions that beat a much larger model on 11 of 11 benchmarks. Dense human captions carry 5 to 10 times the information of a short web caption and stay grounded in the image, while distilled captions inherit the hallucinations of the model that wrote them; about 12 percent of crawled pairs already describe things that are not in the image. Caption density beats caption quantity, which beats distillation convenience.
+请人来写。参考结论表明，仅使用 712K 张精细人工描述图像、完全不用蒸馏描述训练出的模型，在 11 项基准测试中全部 11 项都击败了参数规模大得多的对手。精细人工描述携带的信息量是网页短描述的 5 到 10 倍且紧扣图像内容，而蒸馏描述会继承生成模型本身的幻觉（网页抓取图文对中也已有约 12% 描述了图里根本不存在的东西）。描述的信息密度胜过单纯数量，更胜过图省事的模型蒸馏。
 
 ## Full answer
 
-### The evidence
+### 实证依据
 
-- The dense-caption recipe: annotators described each image for one to three minutes in speech, transcribed to text, which gave 712K densely captioned images. The 72B model trained on them beat a 90B competitor on every one of 11 benchmarks. The difference was not architecture.
-- Two other datasets followed the same path with mixed human and synthetic captions, and the trend across them is that density wins.
-- The first visual instruction set was written by a text-only model from captions and boxes without seeing the image, 158k turns; it worked to unlock dialogue, with noise.
+- 精细描述配方：标注员用语音对着每张图口述一到三分钟再转录成文本，最终产出 712K 张高密度描述图像。用这批数据训练的 72B 模型在全部 11 项基准上都超越了 90B 竞品，胜出的关键并不在架构。
+- 另外两个知名数据集沿用了混合人工与合成精细描述的路线，横跨各项目的共同趋势都是信息密度取胜。
+- 早期首个视觉指令数据集曾由纯文本模型在不看图的情况下依据短描述和边界框生成，共 158k 轮对话；它成功打开了多轮视觉对话的大门，但也带着明显的噪声。
 
-### Why density beats volume
+### 为什么信息密度胜过数量规模
 
-A dense caption of 80 to 300 tokens names objects, counts, relations, text in the image and context; a web alt text names one thing. For alignment and instruction tuning the model learns from what the caption says about the image, so the information per image is the currency, not the image count.
+一条 80 到 300 词元的精细描述会讲清画面中的物体、数量、空间关系、图内文字和场景上下文，而网页 alt 文本往往只写一个名词。在对齐阶段和指令微调阶段，模型只能从文本描述与图像内容的对应中学习，因此每张图像携带的有效信息量才是硬通货，而不是图像总张数。
 
-### Why distillation is risky
+### 为什么蒸馏隐藏着风险
 
-The writing model does not see what it does not see. It hallucinates plausible content, and the student learns to hallucinate with the same confidence. A benchmark built from similar data does not punish it; production users do.
+负责生成描述的教师模型看不见它漏掉或看错的细节，遇到模糊之处就会脑补出合理但虚假的描述，学生模型则会连同这份盲目自信一起学走。如果评测基准也用类似分布的数据构造，这种问题往往不会被暴露，但真实生产用户一眼就能发现。
 
-### When distillation still has a place
+### 蒸馏在哪些场景下依然有用
 
-- Bootstrapping a new domain fast, before human data arrives.
-- Generating questions and answers from a human-written caption, which keeps the grounding in the caption.
-- Filtered: score each synthetic caption against the image with a contrastive checker and drop the ungrounded tail.
+- 在精细人工数据尚未到位前，用来快速冷启动一个全新垂直领域。
+- 基于已经核实的人工精细描述来生成问答对，让问题与答案的依据关联牢牢锚定在人工描述上。
+- 配合过滤流水线：用对比学习校验器给每条合成描述与图像打分，剔除低相似度、缺乏依据的长尾样本。
 
-### What to do with the budget
+### 预算的正确花法
 
-Dense human captions for the alignment and instruction stages, task-specific instruction data on top, and synthetic data only where a human caption anchors it. Measure grounding on a held-out human-labelled set, not only benchmark accuracy.
+把精细人工描述投入到模态对齐和第一阶段指令微调中，上面再叠加面向具体任务的指令数据，只在有人工描述做锚点的地方使用合成数据。同时，一定要在人工标注的独立留出集上评估依据关联度，不能只盯着公开基准准确率。
 
 ## Follow-ups
 
-- **Level 3:** Why did the speech-based collection matter? Expected: people say far more in a minute than they type, so the captions are long and specific at a cost that scales.
-- **Level 3:** How do you check that a synthetic caption is grounded? Expected: embed the image and the caption with a contrastive checker and flag low similarity, then read a sample; drop or rewrite the tail.
-- **Level 4:** How would you prove to a skeptic that the gain is data and not model size? Expected: the reference comparison beat a larger model; replicate at one size with two data mixes and the same encoder, connector and schedule.
-- **Level 4:** Where in the three-stage pipeline do dense captions pay most? Expected: alignment and the first instruction stage, where the projector and the language model learn what an image contains; task-specific data pays in the last stage.
+- **Level 3:** 为什么改用语音口述采集这么关键？ Expected: 因为人在一分钟内能说出的细节远比打字多得多，从而能以可扩展的成本获得又长又具体的高密度描述。
+- **Level 3:** 如何检验一条合成图像描述是否真正紧扣图像？ Expected: 用对比学习模型分别嵌入图像与描述并标记低相似度样本，随后抽样人工复核，将缺乏依据的尾部样本剔除或重写。
+- **Level 4:** 如何向持怀疑态度的人证明收益来自数据本身而不是模型大小？ Expected: 参考实验已经证明小模型靠精细数据击败了更大的模型；可在固定视觉编码器、连接器和训练调度的前提下，用同一模型尺寸跑两组不同数据配比做对照。
+- **Level 4:** 在三阶段训练流水线中，精细描述在哪个阶段回报最高？ Expected: 在对齐阶段与第一轮指令微调阶段回报最高，因为这两个阶段负责让投影器和语言模型真正学会看清图里有什么；具体任务指令数据则在最后阶段发力。
 
 ## Wrong answers
 
-- "Two million captions beat seven hundred thousand; more data wins." The reference result beat a larger model with fewer, denser, grounded captions; volume of thin or hallucinated captions is no substitute.
-- "The strong model's captions are better than what annotators write." They are longer than web captions but not grounded; the model describes what it expects, and the student learns the same habit.
-- "Caption quality only matters for captioning tasks." The reference model gained on every benchmark, reasoning and reading included, because the alignment stage learned more about each image.
+- "两百万条肯定比七十万条强，数据越多越好。" 参考实验恰恰用更少但高密度、强依据关联的描述击败了更大模型，空洞或带幻觉的海量数据无法替代质量。
+- "强模型生成的描述比普通标注员写得更好。" 模型生成的描述只是比网页短文本长，却缺乏真正的视觉依据关联，模型倾向于描述它「以为图里该有什么」，学生模型也会学会同样坏习惯。
+- "描述质量只影响看图说话这类图像描述任务。" 参考模型在所有基准上都取得了提升，包括推理和读图，因为更扎实的对齐阶段让模型学会了更充分地理解图像内容。
 
 ## Taught in
 
-The [open-weight recipes lesson](../../../phases/12-multimodal-ai/07-open-weight-vlm-recipes/) gives the dense-caption result and the data axis, the [vision-language models lesson](../../../phases/04-computer-vision/25-vision-language-models/) quantifies the ungrounded pairs, and the [LLaVA lesson](../../../phases/12-multimodal-ai/05-llava-visual-instruction-tuning/) shows the generated instruction data that started the field.
+[开放权重 VLM 方案：真正重要的因素课程](../../../phases/12-multimodal-ai/07-open-weight-vlm-recipes/)给出了精细描述的实证结果与数据维度分析，[视觉语言模型：ViT-MLP-LLM 模式课程](../../../phases/04-computer-vision/25-vision-language-models/)量化了缺乏依据关联的图文比例，而[LLaVA 与视觉指令微调课程](../../../phases/12-multimodal-ai/05-llava-visual-instruction-tuning/)介绍了开创该领域的生成式指令数据。

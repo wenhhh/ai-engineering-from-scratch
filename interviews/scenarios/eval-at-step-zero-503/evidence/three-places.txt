@@ -1,8 +1,8 @@
-title: the three places where eval can run, and the limits of the fleet
+title: 评估可以运行的三个位置以及评估专用集群的限制
 source: manuals/miles-101/sections/6-2-run-a-separate-eval-fleet.md
 lines: 13-19
 lang: text
-note: Read the cost column, then the two limits after the table.
+note: 先读代价那一列，再读表格下方的两条限制。
 ---
 | Where | How to select it | Cost |
 |---|---|---|

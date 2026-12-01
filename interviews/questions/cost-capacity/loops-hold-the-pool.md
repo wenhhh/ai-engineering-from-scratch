@@ -1,6 +1,6 @@
 ---
 id: loops-hold-the-pool
-title: A few endless answers fill the pool for everyone
+title: 少数死循环回答如何占满所有人的缓存池
 card: cost-capacity
 kind: debug
 level: 3
@@ -16,50 +16,50 @@ related: [cost-capacity/size-the-pool-from-peak, cost-capacity/autoscale-on-the-
 updated: 2026-11-03
 ---
 
-A self-hosted server shows its KV pool near full for hours while the request rate is normal. A few requests have been generating for many minutes each, and the users behind the other requests wait. What is going on, and what do you change tonight and tomorrow?
+一台自托管服务器在请求速率完全正常的情况下，KV 缓存池却连续几小时接近满载。少数几个请求各自持续生成了好几分钟，把排在后面的其他用户全部堵在了队列里。目前发生了什么，你今晚和明天分别要修改什么？
 
 ## Short answer
 
-A handful of requests are in a generation loop. Every token of a running request stays in the pool until the request ends, so a request that never stops grows until it crowds out the rest. Tonight, cap the output length so that every request ends, and add a presence penalty for the workloads that loop. Tomorrow, set the shutdown grace period from the new cap, because a request that runs to the cap decides how long a graceful restart takes.
+有极少数请求陷入了生成死循环。运行中请求的每一个词元都会一直占据 KV 缓存池直到请求结束，因此永不停止的请求会不断膨胀并挤占所有人的空间。今晚先给输出长度加上硬上限确保每个请求都能结束，并对容易循环的负载加上存在惩罚（presence penalty）。明天再根据新的输出上限重新设定停机优雅宽限期，因为能够跑到上限的最长请求决定了平滑重启需要多久。
 
 ## Full answer
 
-### The mechanism
+### 底层机制
 
-The pool holds the keys and values of every token of every running request. A request in a loop keeps generating, so it keeps taking slots until it reaches the output limit or the context length. With no cap, one looping request can hold a large share of the pool for the whole context, and new requests wait or running ones are retracted.
+KV 缓存池保存着所有正在运行请求的每一个词元的键和值。陷入循环的请求会不断生成新词元，持续占用缓存槽位，直到撞上输出上限或上下文总长度上限。在没有输出上限的情况下，单条死循环请求就能吞掉整片上下文跨度的缓存池，迫使新请求排队甚至把其他运行中的请求撤回重算。
 
-### A production report with the same shape
+### 同构的生产现场报告
 
-The SGLang manual summarizes an academic service that served a hundred billion tokens and ran into model loops that held KV cache. Their traffic came from agentic coding tools, with a median prompt of 2,179 tokens and a 95th percentile of 99,746 tokens. Their fix was operational, not a kernel: an output cap of 32K tokens and a presence penalty for the workloads that loop. The manual's advice is to read such a report for its order of fixes, and that service capped output before it tuned anything else.
+SGLang 手册总结了一项累计服务了一千亿词元的学术服务案例，该服务正遭遇了模型死循环占满 KV 缓存的问题。其流量来自编程智能体工具，提示词长度中位数为 2,179 个词元，95 分位高达 99,746 个词元。他们的止血手段是运维配置而非修改内核：设置 32K 词元的输出上限，并为容易陷入循环的工作负载添加存在惩罚。手册强调阅读此类报告要关注修复顺序，该团队正是先限制输出长度再去调优其他参数。
 
-### Read the metrics
+### 对照指标定位
 
-The vLLM manual's alert table has the pattern: cache usage above 0.95 for more than a minute, waiting requests above zero, and a preemption rate above zero. Its pairing rule names the cause: preemptions with long answers mean that running requests grow until the pool runs out. The fixes it lists are lower concurrency or an FP8 KV cache, and the output cap is what turns the long answers into bounded ones.
+vLLM 手册的告警表记录了典型特征：缓存使用率连续超过一分钟高于 0.95、等待请求数大于零且抢占速率大于零。其成对诊断规则直接点明病因：出现抢占且伴随超长回答，意味着运行中的请求正在持续膨胀直到耗尽缓存池。手册列出的缓解措施包括降低并发度或启用 FP8 KV 缓存，而设置输出上限正是把无限长的回答变成有界请求的关键。
 
-### Why the cap comes before the grace period
+### 为什么先定输出上限，再设宽限期
 
-A graceful shutdown drains the running requests before it stops. The grace period has to outlast the longest request, and the longest request is one that runs to the cap. The SGLang manual's arithmetic: an answer of 32K tokens at 30 tokens per second needs more than 18 minutes. Cap the output first, then set the termination grace period from the cap, or a drain can never finish in time and a rolling update kills requests mid-answer.
+优雅停机需要在进程退出前排空所有正在执行的请求。宽限期必须长于单条请求的最大耗时，而耗时最长的恰恰是跑到输出上限的请求。SGLang 手册给出算式：以每秒 30 个词元的速度生成 32K 词元需要超过 18 分钟。务必先限定输出长度，再据此设定终止宽限期，否则排空永远无法按时完成，滚动更新也会在半途强杀请求。
 
-### Tomorrow
+### 明天的后续改进
 
-- Find the loops: requests that finished with the length reason at the cap, grouped by tenant and prompt template.
-- Set per-tenant output caps that the product agreed to.
-- If the long answers turn out to be real agent sessions, grow the pool with an FP8 KV cache or more memory, and lower the concurrency cap.
-- Alert on the pair: cache usage near one with a normal request rate.
+- 排查循环来源：筛选所有以长度原因在上限处结束的请求，按租户和提示词模板分组统计。
+- 与产品方对齐后，按租户设置合理的输出长度上限。
+- 如果长回答确实来自正常的智能体长程会话，则通过 FP8 KV 缓存或扩容显存来扩大缓存池，并调低并发上限。
+- 对组合信号设置告警：请求速率正常但缓存使用率接近 1。
 
 ## Follow-ups
 
-- **Level 3:** Why does a looping request hurt other users and not only itself? Expected: the pool is shared. A request that never ends keeps its slots, so new requests wait or running ones are retracted.
-- **Level 3:** How do you find the looping requests after the fact? Expected: requests that finished with the length reason at the cap, grouped by tenant and prompt template.
-- **Level 4:** Why does the cap on output length come first, before you pick how long a drain may take? Expected: the grace period must outlast the longest request, and the longest request runs to the cap. The manual's arithmetic gives more than 18 minutes for 32K tokens at 30 tokens per second.
-- **Level 4:** The long answers are legitimate agent sessions. What then? Expected: grow the pool with an FP8 KV cache or more memory, lower the concurrency cap, and keep an output cap that the product agreed to.
+- **Level 3:** 为什么一条死循环请求不仅拖慢自己，还会伤害其他所有用户？ Expected: 因为缓存池是共享的。不结束的请求会一直霸占槽位，导致新请求被迫排队或运行中的请求被撤回重算。
+- **Level 3:** 事后如何找出那些陷入死循环的请求？ Expected: 检索结束原因为达到长度上限的请求，然后按租户和提示词模板分组聚合。
+- **Level 4:** 为什么在决定优雅排空时长之前必须先设定输出长度上限？ Expected: 停机宽限期必须覆盖最长请求，而最长请求就是跑到上限的请求。手册算过，以每秒 30 词元生成 32K 词元需要超过 18 分钟。
+- **Level 4:** 如果排查后发现长回答其实是合法的智能体会话，接下来怎么办？ Expected: 采用 FP8 KV 缓存或增加显存来扩大池容量，调低并发上限，同时保留与产品一致的输出长度上限。
 
 ## Wrong answers
 
-- "Restart the server to clear the pool." Every running request fails, and the loops come back on the next prompt.
-- "Raise the memory fraction." A larger pool delays the symptom. A request with no cap fills any pool.
-- "Lower the temperature to stop the loops." Sampling settings change the odds of a loop. Only a cap guarantees that a request ends.
+- "重启服务器清一下缓存池就行了。" 这样做会直接打断所有正在运行的请求，而死循环在下一条提示词到来时还会卷土重来。
+- "把显存占比参数调高。" 更大的缓存池只是推迟症状出现。没有上限的请求迟早会填满任何大小的池。
+- "调低温度就能消除死循环。" 采样参数只能改变循环发生的概率。只有硬性的输出上限才能保证请求一定会结束。
 
 ## Taught in
 
-The [operating section of SGLang 101](../../../manuals/sglang-101/sections/7-1-operating-sglang.md) reports the output cap and the grace period arithmetic, and the [production watching section of vLLM 101](../../../manuals/vllm-101/sections/5-2-watch-vllm-in-production.md) pairs the preemption counter with the length of the answers.
+本问题汇总了[《SGLang 101》的运维章节](../../../manuals/sglang-101/sections/7-1-operating-sglang.md)给出的输出上限与宽限期计算，以及[《vLLM 101》的生产监控章节](../../../manuals/vllm-101/sections/5-2-watch-vllm-in-production.md)将抢占计数器与长回答关联的诊断方法。

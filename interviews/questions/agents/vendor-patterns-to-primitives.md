@@ -1,6 +1,6 @@
 ---
 id: vendor-patterns-to-primitives
-title: Translate eight harness patterns into primitives
+title: 把八种常见运行框架模式还原为基础原语
 card: agents
 kind: concept
 level: 4
@@ -16,65 +16,65 @@ related: [agents/harness-or-a-smarter-model]
 updated: 2026-11-03
 ---
 
-A vendor deck lists its harness features: a loop that re-injects the original intent when the agent tries to stop early, a plan-execute-verify split, control-plane separation, signed tool-call passports, progressive compaction, hooks, skills with progressive disclosure, and sandboxed agents. Translate each one into the primitive it is, and say what the deck leaves out.
+一份厂商宣传材料列出了它的运行框架特性：智能体试图过早停止时重新注入原始意图的循环、规划-执行-验证三段拆分、控制面分离、带签名的工具调用通行证、渐进式压缩、钩子、渐进披露技能以及沙箱化智能体。请把每一项还原为它背后的基础设施原语，并指出这份材料漏掉了什么。
 
 ## Short answer
 
-Every entry is a distributed-systems primitive with a new name. The re-inject loop is a trigger that re-enqueues the task with fresh context, plan-execute-verify is three workers with a queue between them, the passport is an authorization policy enforced by a pre-action worker, and compaction is a state-management worker over session persistence. Hooks are triggers around the invocation path, skills are a function registry whose metadata loads just in time, sandboxes are the compute plane, and the control-plane item is the control-plane and data-plane split that predates agents. The decks usually leave out queues, workers as the unit of deployment, trigger semantics, persistence as its own concern and authorization as a separate plane.
+每一项本质上都是换了个新名字的分布式系统原语。重新注入循环是一个用干净上下文重新将任务入队的触发器；规划-执行-验证是由队列串联起来的三个工作进程；通行证是由动作前工作进程强制执行的授权策略；压缩是作用于会话持久化层上的状态管理工作进程。钩子是围绕调用路径的触发器，技能是元数据按需加载的函数注册表，沙箱是计算平面，而控制面分离更是比智能体早出现几十年的控制面与数据面解耦。厂商材料通常会漏掉队列、作为部署单元的工作进程、触发器语义、作为独立关注点的持久化以及单独成面的授权策略。
 
 ## Full answer
 
-### The eight primitives
+### 八项基础原语
 
-| Primitive | What it carries for an agent |
+| 原语 | 它为智能体承载什么 |
 |---|---|
-| Function | A tool call, a rule check, a verification step, a model invocation |
-| Worker | The builder, the reviewer, the verifier, a protocol server |
-| Trigger | A loop tick, an HTTP request, a queue message, a cron, a file change, a hook |
-| Runtime | The boundary that decides what runs where, with which timeouts and resources |
-| HTTP or RPC | The wire between caller and worker, including the tool-call protocol and the model API |
-| Queue | The durable buffer with back-pressure, retry and idempotency: the task board, the feedback log, the review inbox |
-| Session persistence | The state file, checkpoints, key-value stores, the repository itself |
-| Authorization policy | Allowed and forbidden files, approval boundaries, capability lists |
+| 函数（Function） | 工具调用、规则检查、验证步骤、模型调用 |
+| 工作进程（Worker） | 建造者、审阅者、验证者、协议服务器 |
+| 触发器（Trigger） | 循环节拍、HTTP 请求、队列消息、定时任务、文件变更、钩子 |
+| 运行时（Runtime） | 决定什么跑在哪里、配多少超时和资源的执行边界 |
+| HTTP 或 RPC | 调用方与工作进程之间的通信线缆，包括工具调用协议和模型 API |
+| 队列（Queue） | 具备背压、重试和幂等性的持久化缓冲：任务看板、反馈日志、审阅收件箱 |
+| 会话持久化（Session persistence） | 状态文件、检查点、键值存储以及代码仓库本身 |
+| 授权策略（Authorization policy） | 允许与禁止文件、审批边界、能力清单 |
 
-### The translation
+### 逐项还原对照表
 
-| Deck entry | What it is |
+| 宣传条目 | 它实际上是什么 |
 |---|---|
-| Re-inject intent when the agent stops early | A trigger that re-enqueues the task with a clean context; persistence carries the goal forward |
-| Plan, execute, verify | Three workers, one per role, communicating through state and a queue between phases |
-| A control plane apart from the execution plane | The control-plane and data-plane split, decades old |
-| A passport that signs each tool call | An authorization policy enforced by a pre-action worker, with a signed audit queue |
-| Progressive compaction | A state-management worker that runs on a schedule over session persistence to keep it within a budget |
-| Hooks and middleware | Triggers plus functions wrapped around the runtime's invocation path |
-| Skills that disclose themselves step by step | A function registry whose metadata is loaded into context only when needed |
-| Sandboxed agents | The compute plane: a runtime with isolated filesystem, network and lifecycle |
+| 过早停止时重新注入意图 | 用干净上下文重新将任务入队的触发器；持久化层把目标延续下去 |
+| 规划、执行、验证 | 三个各自承担单一角色的工作进程，通过状态与阶段间的队列通信 |
+| 执行面之外的控制面 | 控制面与数据面分离，已是几十年历史的老架构 |
+| 为每次工具调用签名的通行证 | 由动作前工作进程强制执行的授权策略，外加带签名的审计队列 |
+| 渐进式压缩 | 定时在会话持久化上运行、使其保持在预算内的状态管理工作进程 |
+| 钩子与中间件 | 包裹在运行时调用路径周围的触发器加函数 |
+| 逐步自我披露的技能 | 仅在需要时才把元数据加载进上下文的函数注册表 |
+| 沙箱化智能体 | 计算平面：具备隔离文件系统、网络与生命周期的运行时 |
 
-### How the surfaces map
+### 七大表面如何映射到这些原语
 
-Instructions are policy plus function metadata. State is session persistence. Scope is an authorization policy per task. Feedback is an invocation log written into a queue. Verification is a deterministic function triggered on task close that fails closed. Review is a separate worker with read-only access to the builder's artifacts and write-only access to review reports. Handoff is a durable record emitted by a session-end trigger and read by the next session's startup trigger.
+指令是授权策略加函数元数据。状态是会话持久化。范围是按任务定义的授权策略。反馈是写入队列的调用日志。验证是在任务关闭时触发、失败即关闭的确定性函数。审阅是一个独立工作进程，对建造者产物只有只读权限，对审阅报告只有只写权限。交接是由会话结束触发器发出、并由下一会话启动触发器读取的持久化记录。
 
-### What the decks leave out
+### 宣传材料漏掉了什么
 
-The lesson reads the circulating writeups and finds the same gap: they describe the harness as an object you configure, not as a system you deploy. They rarely name queues, workers as a deployment unit, trigger semantics, session persistence as a separate concern, or an authorization policy as its own plane. The strongest line in that literature, that the harness is the primary security boundary, is authorization policy restated. When the system is built from the primitives, the surfaces fall out of it. When it is built without them, no amount of instruction-file polish replaces the missing queue.
+课程研读了业内广泛流传的架构文章，发现了一个共同缺口：它们把运行框架描述成一个供你配置的对象，而不是一套需要部署的分布式系统。它们很少点出队列、作为独立部署单元的工作进程、触发器语义、作为独立关注点的会话持久化，或是单独成面的授权策略。这类文献中最有力的一句话是「运行框架才是首要安全边界」，其实这只是授权策略的另一种表述。当系统从这八个原语搭建起来时，七大表面会自然涌现；如果没有这些原语，再怎么打磨指令文件也补不回缺失的队列。
 
-### Why the translation matters
+### 为什么这种还原至关重要
 
-Vocabulary changes every release cycle. The primitives do not. A team that translates each new pattern before adopting it can compare vendors on one table, spot a pattern that is two primitives wearing one name, and notice when a deck has no answer for persistence or authorization.
+概念词汇每个发布周期都在翻新，但基础设施原语不会变。只要团队在采纳任何新模式前先做一次原语还原，就能把各家厂商放在同一张表里横向对比，一眼识破把两个原语打包成一个新名词的包装术，并立刻看出哪份方案对持久化或授权避而不谈。
 
 ## Follow-ups
 
-- **Level 3:** Which primitive is most often missing from an agent product that otherwise looks complete? Expected: the queue, because without a durable buffer the board, the feedback log and the review inbox are chat messages that scroll away.
-- **Level 3:** The deck says its hooks are a security boundary. Test the claim. Expected: a hook is a trigger plus a function inside the runtime, and a security boundary is an authorization policy enforced outside the agent's reach, so ask where the policy lives and who can change it.
-- **Level 4:** Two vendors describe the same thing as a handoff and as a checkpoint. How do you tell? Expected: map both to persistence and triggers, and see whether the record is read by the next session's startup trigger, which makes it a handoff, or by the same session on resume, which makes it a checkpoint.
-- **Level 4:** What would make a ninth primitive legitimate? Expected: a capability that cannot be built from the eight, which is rare, so the first check is whether it is a shared-state flavor or a policy flavor you have not seen.
+- **Level 3:** 在一个看似功能齐全的智能体产品里，最常缺失的原语是哪一个？ Expected: 队列（Queue），因为没有持久化缓冲，任务看板、反馈日志和审阅收件箱就会沦为很快滚出窗口的聊天消息。
+- **Level 3:** 宣传材料声称它的钩子就是安全边界，你会如何检验这个说法？ Expected: 钩子只是运行时内部的触发器加函数，而真正的安全边界是执行在智能体触及范围之外的授权策略，因此要追问策略存放在哪里以及谁有权修改它。
+- **Level 4:** 两家厂商把同一种机制分别叫做「交接」和「检查点」，你如何区分？ Expected: 把两者都映射到持久化与触发器上，看这条记录是由「下一个会话的启动触发器」读取（这就是交接），还是由「同一个会话在恢复时」读取（这就是检查点）。
+- **Level 4:** 什么情况下才算真正需要引入第九个基础原语？ Expected: 只有当出现无法由现有八个原语组合构建的能力时才成立，而这种情况极为罕见，因此第一步永远是检查它是不是某种你还没见过的共享状态或策略变体。
 
 ## Wrong answers
 
-- "These patterns are new because agents are new." Each one has a name in distributed systems, and the agent label changes the vocabulary and not the engineering.
-- "Pick the vendor with the most patterns." More names on a deck is not more primitives covered, and the question is which of the eight are missing.
-- "A good instruction file is the harness." Instructions are policy and function metadata, one of eight, and a file cannot replace a queue or a persistence layer.
+- "因为智能体是新事物，所以这些模式也是全新的。" 每一项在分布式系统中都有对应的老名字，智能体标签改变的只是营销词汇而不是底层工程。
+- "选列出最多模式的那家厂商。" 宣传册上名词多不代表覆盖了更多原语，关键要看八大原语里到底缺了哪几个。
+- "写好一份指令文件就等于有了运行框架。" 指令只是策略与函数元数据，占八分之一，一份静态文件无法替代队列或持久化层。
 
 ## Taught in
 
-The [why capable models still fail lesson](../../../phases/14-agent-engineering/31-agent-workbench-why-models-fail/) gives the primitive table, the translation of circulating patterns and the gaps in the vendor writeups.
+[为何高能力模型仍会失败课程](../../../phases/14-agent-engineering/31-agent-workbench-why-models-fail/)给出了原语对照表、流行模式的还原映射以及厂商文章中的常见缺口。

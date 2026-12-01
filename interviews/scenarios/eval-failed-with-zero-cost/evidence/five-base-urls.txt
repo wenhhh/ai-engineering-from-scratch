@@ -1,8 +1,8 @@
-title: the base URL of the model runner for each caller
+title: 不同调用方访问模型运行器使用的基础 URL
 source: manuals/docker-sandboxes-101/sections/6-5-dmr-compose-models-and-the-mcp-gateway-service.md
 lines: 34-40
 lang: text
-note: The host and a container do not share a base URL.
+note: 宿主机与容器并不共用同一个基础 URL。
 ---
 | Caller | Base URL | Evidence |
 |---|---|---|

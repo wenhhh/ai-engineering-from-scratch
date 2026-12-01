@@ -1,8 +1,8 @@
-title: the speed cost of the batch-invariant mode on vLLM, clock locked
+title: 锁定 GPU 时钟频率下 vLLM 批不变模式的速率代价
 source: manuals/vllm-101/capture/gpu/out-l4/batch-invariant-cost.txt
 lines: 7-16
 lang: text
-note: Read the ratio in brackets on each row, then how it changes with more users.
+note: 先看每行括号内的倍数比，再看并发用户增加时它的变化。
 ---
 Qwen/Qwen3-0.6B, every run at a median clock of 900 MHz. The two default blocks agree within 1 percent:
 users   median TPOT default / batch-invariant   output tok/s default / batch-invariant

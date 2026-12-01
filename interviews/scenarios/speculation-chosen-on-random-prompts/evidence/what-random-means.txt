@@ -1,8 +1,8 @@
-title: what the random dataset is, and what other studies found on real prompts
+title: random 数据集的构成，以及其他研究在真实提示词上的发现
 source: manuals/sglang-101/sections/4-4-speculative-decoding.md
 lines: 170-177
 lang: text
-note: The first paragraph says where the random text comes from.
+note: 第一段说明了 random 文本的来源。
 ---
 Both sweeps used the `random` dataset of the benchmark client, with 512 tokens in, 128 tokens out, and `ignore_eos` on. At v0.5.22 that dataset takes the first turn of ShareGPT conversations, then cuts or repeats it to 512 tokens {{code}}. It is real text, but it is not your traffic.
 

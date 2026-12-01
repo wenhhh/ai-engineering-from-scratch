@@ -1,8 +1,8 @@
-title: the three commands under --safety restricted
+title: 在 --safety restricted 模式下运行三条命令的结果
 source: manuals/docker-sandboxes-101/capture/out/20-restricted.txt
 lines: 1-17
 lang: text
-note: Read which commands ran and the wording of the one refusal.
+note: 查看哪些命令运行了，以及唯一那次拒绝的措辞。
 ---
 user: Run the shell command: echo m101-ok
 root -> tool_call shell {"cmd": "echo m101-ok"}

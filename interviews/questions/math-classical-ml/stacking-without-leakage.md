@@ -1,6 +1,6 @@
 ---
 id: stacking-without-leakage
-title: Build a stacking ensemble whose meta-learner never cheats
+title: 构建元学习器绝不作弊的堆叠集成
 card: math-classical-ml
 kind: take-home
 level: 4
@@ -16,46 +16,46 @@ related: [math-classical-ml/bag-or-boost-the-base-model, math-classical-ml/scale
 updated: 2026-11-03
 ---
 
-Take-home. Build a stacking ensemble on a tabular classification dataset with three base models from different families and a logistic regression meta-learner. Deliver the training code, a comparison with each base model alone, and a written argument that the meta-learner was never trained on a prediction made for a row the base model had already seen. Describe how you structure the work and what you check before you submit.
+课后作业。在一个表格分类数据集上构建堆叠集成（Stacking ensemble），使用来自不同模型家族的三个基模型和一个逻辑回归元学习器。需要交付训练代码、与每个基模型单独表现的对比，以及一份书面论证，证明元学习器从未在基模型已经见过的样本预测结果上训练过。请描述你如何组织这项工作，以及在提交前会检查哪些事项。
 
 ## Short answer
 
-Generate the meta-features with k-fold cross-validation: for each fold, fit the base models on the other folds and predict the held-out fold, so every training row gets base predictions from models that did not train on it. Fit the meta-learner on those out-of-fold predictions, then refit the base models on all training rows for test time. Compare on a test set that neither level touched, and report the base models and the stack side by side with fold spreads.
+使用 k 折交叉验证生成元特征：对每一折，在其余折上拟合基模型并对当前留出折做预测，从而让每一条训练样本都从没有见过它的基模型那里拿到预测值。用这些折外预测结果拟合元学习器，随后在全部训练行上重新拟合基模型用于测试集推理。在两层模型均未接触过的测试集上对比效果，并连同折间离散度一起并排汇报各基模型和堆叠集成的结果。
 
 ## Full answer
 
-### Structure
+### 工程结构
 
-1. **Split first.** Hold out a test set before anything else. Do all preprocessing inside the folds, fit on the training part of each fold only.
-2. **Out-of-fold predictions.** With K folds, train each base model K times. Each row in the training set receives a prediction from the one run that did not see it. Store the predicted probabilities, not hard labels, because soft outputs carry confidence and the lesson's soft voting beats hard voting for the same reason.
-3. **Meta-learner.** Fit the logistic regression on the out-of-fold probabilities, three columns per class, with the true labels as targets. It learns which base model to trust and where.
-4. **Refit for test time.** Fit each base model on all training rows, predict the test set, and pass those predictions through the meta-learner.
-5. **Compare.** Score every base model on its own, a plain average of the three, and the stack. Report cross-validated means and spreads on the training folds, and one test number for each at the end.
+1. **先做划分。** 最先切分出测试集并封存。所有预处理必须在交叉验证折内部完成，仅在每一折的训练部分上拟合。
+2. **生成折外预测（Out-of-fold predictions）。** 若使用 K 折，则将每个基模型训练 K 次。训练集中的每一行都会从唯一没有训练过该行的那一次运行中获得预测。保存预测概率而不是硬标签，因为软输出带有置信度信息，这与课程中软投票击败硬投票的原因相同。
+3. **训练元学习器。** 以真实标签为目标，在这些折外概率（每类三列）上拟合逻辑回归。它负责学习在何种情况下该信任哪一个基模型。
+4. **重训以用于测试推理。** 在全部训练行上重新拟合每一个基模型，用它们预测测试集，再把得到的预测送入元学习器。
+5. **全面对比。** 分别评估每个单独的基模型、三者的简单平均，以及堆叠集成。先汇报训练折上的交叉验证均值与离散度，最后再对每个模型在测试集上汇报一次成绩。
 
-### The leakage argument
+### 防泄漏书面论证
 
-Write it as a table: for each training row, which fold it belonged to, and which base model run produced its meta-feature. Every meta-feature must come from a run whose training folds exclude that row. If any base model is fit on all training rows and then predicts those rows, the predictions are in-sample and too good, and the meta-learner learns to trust the base model that overfits most. The lesson states the rule in one line: never train base models and generate meta-features on the same data.
+把论证写成一张映射表：标明每条训练样本属于哪一折，以及它的元特征是由哪一次基模型运行产出的。每一条元特征都必须来自训练集不包含该行的那次运行。只要有任何基模型在全部训练行上拟合后再去预测这些行，产生的就是样本内预测，会显得异常准确，从而诱使元学习器去偏袒那个过拟合最严重的基模型。课程用一句话总结了这条铁律：绝不要在同一批数据上既训练基模型又生成元特征。
 
-### Checks before you submit
+### 提交前检查清单
 
-- Diversity: compare the base models' errors on the validation folds. Three variants of one family fail on the same rows and give the stack nothing. The lesson's example uses a forest, a support vector machine and a linear classifier.
-- Honest gain: the stack must beat the best base model by more than the fold spread. The lesson places stacking in the last 1 to 2 percent of accuracy, so a small or noisy gain is the expected outcome, and the write-up should say whether the extra models are worth it.
-- Preprocessing inside the folds, no transform fit on the full table.
-- The test set appears once, in the final table.
+- 模型多样性：在验证折上对比各基模型的错误分布。来自同一家族的三个变体会在相同行上犯错，对堆叠毫无增益。课程示例组合了随机森林、支持向量机与线性分类器。
+- 真实增益：堆叠集成相比最优基模型的提升必须超过折间方差波动。课程将堆叠定位在最后 1% 到 2% 的准确率提升区间，因此幅度微小或受噪声影响都在意料之中，报告中也应当坦诚评估引入多个额外模型的运维成本是否划算。
+- 预处理严格放在折内进行，绝不在整张表上拟合任何变换。
+- 测试集只在最后的总结对比表中出现一次。
 
 ## Follow-ups
 
-- **Level 3:** Why soft predictions rather than hard labels as meta-features? Expected: probabilities carry confidence, so the meta-learner can weight a sure base model above an unsure one.
-- **Level 4:** The stack beats every base model on the training folds but not on the test set. What is the first check? Expected: whether any meta-feature came from a base model that had seen that row; an in-sample prediction teaches the meta-learner to trust an overfit model.
-- **Level 4:** How do you show the base models are diverse enough to help? Expected: compare their errors on the validation folds; models that fail on the same rows add nothing.
-- **Level 4:** When would you not ship the stack? Expected: when the gain over the best base model is inside the fold spread, or below the cost of running three models.
+- **Level 3:** 为什么用软预测概率而不是硬分类标签作为元特征？ Expected: 概率携带了置信度信息，让元学习器能够给高置信度的基模型赋予比犹豫不决的基模型更高的权重。
+- **Level 4:** 堆叠在训练折上击败了所有基模型，到了测试集上却不如单个基模型，首先要查什么？ Expected: 检查是否有元特征来自已经见过对应训练行的基模型；样本内预测会诱导元学习器信任那个过拟合的模型。
+- **Level 4:** 如何证明选用的基模型足够多样、确实能带来互补？ Expected: 在验证折上对比它们的错误样本；总在相同行上出错的模型叠加起来毫无帮助。
+- **Level 4:** 什么情况下不应当上线这套堆叠集成？ Expected: 当它相对最优单个基模型的增益落在折间误差波动范围之内，或者收益抵不上同时维护运行三个模型的成本时。
 
 ## Wrong answers
 
-- "Fit the base models on all training rows, predict those rows, and train the meta-learner on that." Those predictions are in-sample and too good; the meta-learner learns to trust the base model that overfits most.
-- "Use three random forests with different seeds." Same family, similar errors; the stack needs models that fail on different rows.
-- "Set the meta-learner's weights by hand." The point of stacking is to learn which base model to trust where; fixed weights are a voting ensemble.
+- "在所有训练行上拟合基模型，再预测这些行来训练元学习器。" 这些预测属于样本内预测，准确率虚高，元学习器最终只会学会去信任过拟合最严重的基模型。
+- "用三个不同随机种子的随机森林做基模型。" 同一家族犯的错高度相似，堆叠需要的是会在不同样本上出错的异构模型。
+- "手工指定元学习器的权重。" 堆叠的核心意义就是自动学习在何处信任哪个基模型；固定权重只是普通投票集成。
 
 ## Taught in
 
-The [ensemble methods lesson](../../../phases/02-ml-fundamentals/11-ensemble-methods/) describes stacking and its leakage rule, and the [model evaluation lesson](../../../phases/02-ml-fundamentals/09-model-evaluation/) builds the folds behind the meta-features.
+[集成方法课](../../../phases/02-ml-fundamentals/11-ensemble-methods/)讲解了堆叠集成及其防泄漏原则，[模型评估课](../../../phases/02-ml-fundamentals/09-model-evaluation/)构建了支撑元特征生成的交叉验证折。

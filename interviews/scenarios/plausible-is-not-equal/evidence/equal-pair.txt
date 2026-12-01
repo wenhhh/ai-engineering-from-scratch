@@ -1,8 +1,8 @@
-title: the equal pair over the grid
+title: 同一网格上的等价函数对
 source: manuals/reverse-engineering-101/capture/out/17-harness-execute-equal.json
 lines: 1-13
 lang: json
-note: No mismatch and no oracle disagreement on the same 92 cells.
+note: 在同样的 92 个网格单元上无一不匹配，也无预言机分歧。
 ---
 {
   "candidates": {

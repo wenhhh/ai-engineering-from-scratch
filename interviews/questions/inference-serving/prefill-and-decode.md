@@ -1,6 +1,6 @@
 ---
 id: prefill-and-decode
-title: The two phases of one request
+title: 单次推理请求的两个阶段
 card: inference-serving
 kind: concept
 level: 1
@@ -16,61 +16,61 @@ related: []
 updated: 2026-11-03
 ---
 
-A user sends a chat request to a serving engine and the answer streams back, slowly at first and then word by word. Describe what the GPU does from the moment the request arrives until the last token. Name the phases, and name the numbers you would put on a dashboard for each of them.
+一位用户向推理服务发送了一个对话请求，回答起初停顿了一下，随后逐字流式返回。请描述从请求抵达服务器到最后一个词元生成期间，GPU 分别在做什么。说出这两个阶段的名称，并列出你会放到监控面板上衡量它们的指标。
 
 ## Short answer
 
-A request has two phases. Prefill reads the whole prompt in one pass and writes its keys and values into the KV cache, so the GPU is busy with math. Decode then writes one token per request per step, and each step reads all the weights to do it, so the GPU waits for memory. Four numbers measure them: TTFT for the wait before the first token, TPOT and ITL for the stream, and output tokens per second for the whole server.
+一次请求包含两个阶段。预填充（Prefill）阶段一次性读取整段提示词并把对应的键和值写入 KV 缓存，此时 GPU 忙于大量矩阵计算。随后解码（Decode）阶段在每一步为每个请求生成 1 个词元，而每一步都必须读取全部模型权重，此时 GPU 主要在等待显存读写。有四个指标用来衡量它们：TTFT 衡量首词元前的等待，TPOT 和 ITL 衡量流式输出体验，输出词元/秒衡量整台服务器的产出速率。
 
 ## Full answer
 
-### Prefill
+### 预填充（Prefill）
 
-Prefill handles many prompt tokens in one step. The keys and values of every prompt token go into the KV cache. The step does a lot of math for each byte it reads, so it is compute bound. A long prompt makes the first token late.
+预填充在单步内同时处理大量提示词词元。每个提示词词元的键和值都会被写入 KV 缓存。这一步相对于每字节读取执行的计算量很大，因此属于计算受限（Compute-bound）。很长的提示词会拖慢首词元的返回时间。
 
-### Decode
+### 解码（Decode）
 
-Decode makes one new token for each running request in each step. The step reads all the model weights once to do that, whatever the batch size. The step moves many bytes for little math, so it is memory bound. This is why a bigger batch is almost free per step on a dense model: the weights are read once for all the requests in the step.
+解码在每一步中为每个运行中的请求生成 1 个新词元。无论批大小是多少，每一步都要把全部模型权重完整读取一次。这一步搬运了大量字节却只做很少的计算，因此属于显存带宽受限（Memory-bound）。这也是为什么在稠密模型上增大批大小的单步额外成本很低：所有请求共享了同一次权重读取。
 
-### The four numbers
+### 四个核心指标
 
-| Number | What it measures | Who feels it |
+| 指标 | 衡量什么 | 谁最直观感受到 |
 |---|---|---|
-| TTFT | the wait from the request to the first token, mostly queue time and prefill | the person who waits for the answer to start |
-| TPOT | the mean time between tokens after the first one | the person who reads a long answer |
-| ITL | each gap between two tokens; its P99 shows the worst stalls | the person who sees the stream stop and start |
-| Throughput | output tokens per second for all users together | the person who pays for the GPU |
+| TTFT | 从发出请求到收到第一个词元的等待时间，主要是排队时间和预填充时间 | 等待回答开始的人 |
+| TPOT | 首词元之后各输出词元之间的平均间隔时间 | 阅读长回答的人 |
+| ITL | 相邻两个词元之间的每一次间隔；其 P99 暴露最严重的卡顿 | 看到输出流一顿一顿的人 |
+| Throughput | 所有用户合计的每秒输出词元数 | 为 GPU 买单的人 |
 
-Report the four together. A throughput number alone hides the latency that the users feel.
+这四个指标必须放在一起汇报。单看吞吐量一个数字，会掩盖用户实际感受到的延迟。
 
-### What load does to them
+### 负载升高对它们的影响
 
-The manual measured Qwen/Qwen3-30B-A3B with vLLM 0.31.0 from one user to 64 users at once:
+手册用 vLLM 0.31.0 在单用户到 64 并发用户下实测了 Qwen/Qwen3-30B-A3B：
 
-| Users at once | Median TTFT | Median TPOT | Output tokens per second |
+| 并发用户数 | 中位 TTFT | 中位 TPOT | 输出词元/秒 |
 |---|---|---|---|
 | 1 | 257 ms | 32.3 ms | 29.5 |
 | 64 | 965 ms | 243.8 ms | 239.3 |
 
-With 64 users the server wrote about eight times as many tokens per second. Each user waited almost four times as long for the first token, and each token took about 7.5 times longer. A busy server is cheaper per token and slower for each user. Every tuning choice moves one of these four numbers and costs another.
+在 64 个用户下，服务器每秒吐出的词元数变成了单用户的约八倍。但每个用户等待首词元的时间变长了接近四倍，生成每个词元的耗时也拉长了约 7.5 倍。负载更高的服务器单词元硬件成本更低，但对每个个体用户来说更慢。每一次调优本质上都是在用其中几个指标去换取另一个指标的改善。
 
-### One scheduler, not two stages
+### 一个统一调度器，而非两个隔离阶段
 
-The engine does not run the two phases as separate stages. In vLLM, each scheduler step has one token budget. Running requests get their next decode token first. The rest of the budget goes to prompt tokens, in chunks. A prefill is only a request with many tokens left to compute.
+推理引擎并不会把这两个阶段拆成两个互不干扰的流水段来跑。在 vLLM 中，调度器的每一步只有一个统一的词元预算。正在运行中的请求优先拿到下一个解码词元，剩余预算则按分块分配给等待预填充的提示词词元。从调度器视角看，预填充只不过是一个还有很多词元尚未计算的请求。
 
 ## Follow-ups
 
-- **Level 1:** Which of the four numbers matters most to someone who reads a long answer? Expected: TPOT, the mean gap between tokens, together with the P99 ITL for the worst stalls.
-- **Level 2:** Why is decode bound by memory and prefill by math? Expected: a decode step reads every weight to make one token per request, so the bytes moved dominate; a prefill step handles hundreds of prompt tokens per pass, so the math per byte is high.
-- **Level 3:** In the manual's run, 64 users got about eight times the output of one user. Why do the cost per token and the wait per user move in opposite directions? Expected: each decode step reads the weights once for all running requests, so more requests share one read; each request then waits for a longer step.
-- **Level 4:** The lesson describes a prefill phase and a decode phase. What does the vLLM scheduler have instead? Expected: one token budget per step; running requests take their next token first and prompt chunks fill the rest, so a prefill is a request with many tokens left to compute.
+- **Level 1:** 对于阅读长篇回答的用户，四个指标里哪个最关键？ Expected: TPOT（输出词元间的平均间隔），同时配合衡量最严重卡顿的 P99 ITL。
+- **Level 2:** 为什么解码受限于显存带宽，而预填充受限于算力？ Expected: 解码每一步都要读取全部权重却只为每个请求产出一个词元，数据搬运占主导；预填充单次处理数百个提示词词元，每字节对应的计算密度很高。
+- **Level 3:** 在手册的测试中，64 个用户的总输出大约是单用户的八倍。为什么单词元成本和单用户等待时间会朝相反方向移动？ Expected: 每个解码步只读取一次模型权重并供所有运行请求共用，因此分摊后成本下降；但单步更重，每个请求都要等待更长的单步耗时。
+- **Level 4:** 课程里把过程描述成预填充和解码两个阶段，但 vLLM 调度器实际是怎么做的？ Expected: 它在每一步只有一个统一词元预算；运行中的请求先取走下一个词元，剩余预算分给提示词分块，因此预填充只是还有大量词元待计算的请求。
 
 ## Wrong answers
 
-- "Throughput is the number to optimize, and the rest follows." Throughput is what the GPU owner pays for; the users feel TTFT and the gaps between tokens, and at 64 users the manual's server wrote eight times the tokens while each user waited about 7.5 times longer per token.
-- "Prefill and decode run as two separate stages inside the engine." The vLLM scheduler has one token budget per step; running requests get a decode token first and prompt chunks fill the rest, so the two phases mix in one step.
-- "TPOT and ITL are the same number." TPOT is the mean time per output token for one request; ITL is each gap between two tokens, and its P99 shows the stalls that the mean hides.
+- "只要把吞吐量优化上去，其他指标自然会好。" 吞吐量是 GPU 拥有者关心的成本指标，用户感受到的是 TTFT 和词元间隔；在 64 个用户下手册中的服务器总产出翻了八倍，但每名用户的单词元耗时却慢了约 7.5 倍。
+- "预填充和解码在引擎内部作为两个独立阶段先后运行。" vLLM 调度器每一步只有一个词元预算；运行请求先取走一个解码词元，提示词分块填满余量，因此两个阶段混在同一步中执行。
+- "TPOT 和 ITL 是同一个指标。" TPOT 是单个请求每输出词元的平均时间；ITL 是相邻两个词元之间的每一次实际间隔，它的 P99 能揭示被平均值掩盖的卡顿。
 
 ## Taught in
 
-The request flow is in [the vLLM 101 section on what happens to your request](../../../manuals/vllm-101/sections/1-3-understand-what-happens-to-your-request.md) and in [the serving engine internals lesson](../../../phases/17-infrastructure-and-production/04-vllm-serving-internals/docs/en.md).
+请求流转过程详见[vLLM 101 中请求在服务器内的处理过程](../../../manuals/vllm-101/sections/1-3-understand-what-happens-to-your-request.md)以及[推理引擎内部原理课程](../../../phases/17-infrastructure-and-production/04-vllm-serving-internals/docs/en.md)。

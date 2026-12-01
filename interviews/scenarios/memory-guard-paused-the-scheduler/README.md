@@ -1,6 +1,6 @@
 ---
 id: memory-guard-paused-the-scheduler
-title: A memory guard paused the scheduler mid-start
+title: 内存守卫在启动中途暂停了调度器
 card: scenarios
 kind: incident
 level: 4
@@ -28,56 +28,56 @@ source:
 
 ## Situation
 
-A team gets time on a GB10 desktop that several people share, and starts an SGLang server for `Qwen/Qwen3-30B-A3B-Instruct-2507`. Three starts in one afternoon stall after the weights load. The server log stops, the scheduler process is alive but does nothing for a while, then the log continues as if nothing happened. Nobody sees an error.
+某团队借用了多人共享的 GB10 桌面工作站，在上面为 `Qwen/Qwen3-30B-A3B-Instruct-2507` 启动 SGLang 服务器。一个下午内有三次启动在权重加载完毕后停滞不前。服务器日志戛然而止，调度器进程依然存活却什么都不做，过了一会儿日志又像什么都没发生一样继续打印。没有人看到任何报错信息。
 
-That afternoon the on-call channel also gets pages from a kernel-log alert. Nine bursts of an NVIDIA driver line that says `Out of memory` arrive between 13:52 and 16:46, up to 13 lines in one minute. The team puts the two things together: the driver is faulty, and the server leaks memory until the driver fails. They ask to move the model to a smaller, dedicated card. The owner of the desktop asks you to review before anyone changes hardware.
+同一天下午，值班频道也收到了来自内核日志告警的寻呼通知。从 13:52 到 16:46 之间，一条写着 `Out of memory` 的 NVIDIA 驱动日志先后爆发了九轮，一分钟内最多出现 13 行。团队将这两件事联系起来：驱动有故障，而且服务器存在内存泄漏直到把驱动耗尽。他们要求把模型迁移到一张更小的专用显卡上。工作站的所有者在大家更换硬件前请你先做一次审阅。
 
 ## Evidence
 
-- [the guard log around the first pause](evidence/first-pause.txt)
-- [two more pauses in the next hour](evidence/two-more-pauses.txt)
-- [the weights and the pool of a default start that was kept](evidence/the-pool-size.txt)
-- [the driver line in the kernel log, counted by minute](evidence/driver-bursts.txt)
-- [what the manual can and cannot say about the three pauses](evidence/what-is-not-proven.txt)
-- [the driver bursts and the position of the manual](evidence/alert-on-health.txt)
-- [how to start on a shared machine with unified memory](evidence/the-container-rule.txt)
+- [第一次暂停前后的守卫日志](evidence/first-pause.txt)
+- [接下来一小时内的另外两次暂停](evidence/two-more-pauses.txt)
+- [保留下来的默认启动中的权重与缓冲池大小](evidence/the-pool-size.txt)
+- [按分钟统计的内核日志驱动报错行](evidence/driver-bursts.txt)
+- [手册对这三次暂停能确定和不能确定的事实](evidence/what-is-not-proven.txt)
+- [驱动爆发日志及手册的立场](evidence/alert-on-health.txt)
+- [如何在带统一内存的共享机器上启动服务](evidence/the-container-rule.txt)
 
 ## Questions
 
-1. The scheduler stopped and later continued, and the server log shows no error. Which process stopped it, and on what rule?
-2. The guard saw one process grow by tens of GiB in five seconds. Which allocation is that likely to be, and how do you check it against a start whose log was kept?
-3. The three pauses report different growth. What can you conclude from the guard log alone, and what can you not?
-4. Nine bursts of the driver line fell on one day. What does the manual claim about them, and what would it take to tie one burst to one start?
-5. Which alert do you keep and which do you remove, and what is the start procedure for this machine from now on?
+1. 调度器暂停了一段时间后又继续运行，而服务器日志里没有任何错误。究竟是哪个进程暂停了它，依据什么规则？
+2. 守卫进程观测到某进程在五秒内增长了数十 GiB。这最可能是哪一项内存分配，又该如何用保留下来的启动日志来对照核实？
+3. 三次暂停报告的增长量各不相同。仅凭守卫日志你能得出什么结论，又有哪些是不能断言的？
+4. 驱动日志的九轮爆发落在同一天。手册对它们做出了什么判断，若要将某轮爆发与某次启动对应起来还需要什么条件？
+5. 你会保留哪条告警、撤掉哪条告警，此后这台机器上的标准启动流程应当是什么？
 
 ## Walkthrough
 
-1. **Read the guard log first.** The desktop runs a memory guard daemon for its other users. It stops the process that grows fastest when free memory gets low. Its first entry reads `Critical: 34.2 GiB left before the freeze zone`, and the same second it paused `sglang::schedul` because it grew 36.7 GiB in 5s. Eight seconds later the guard logged `Back to normal: 28.9 GiB available`. The scheduler was the fastest-growing process on the machine, so the guard was correct by its own rule. That is the stall the team saw, and no server log records it, because the server was not told anything.
-2. **Match the growth against a kept start.** The default start that the manual kept shows what the scheduler allocates right after the weights: a KV pool that holds 227,243 tokens, with 10.40 GB for K and 10.40 GB for V, allocated in a few seconds, with 54.84 GB free before and 31.22 GB free after. The manual reads the 36.7 GiB as the size of a KV pool allocation. It also notes a field report of 25 to 40 GB of short-lived allocations outside the fraction, from the autotuner and the graph capture, and says plainly that the guard log does not separate the pool from those. So the growth is the startup allocation of a server on unified memory, and its exact split is not proven.
-3. **Read the other two pauses with the same care.** They report 9.4 GiB and 28.1 GiB of growth, and each time the guard reported normal within seconds. The server logs of those three starts were not kept, so nobody can say which allocation each pause caught. The manual's table of six kept starts shows why a single number would mislead anyway: the same weights measured between 54.78 and 57.92 GB, and the pools ran from 216,775 to 258,017 tokens, because the kernel's file cache changed during each load. What the guard log does prove is a process that grows by tens of GiB in seconds and then stops growing. A leak would keep the guard busy after the pool line, and no entry shows that.
-4. **Read the driver bursts as a count, not a verdict.** The kernel line is `NV_ERR_NO_MEMORY` from the driver's allocator. The bursts are dated 2026-10-16, the day of the first test and sweep starts, with 3 to 13 lines per minute. The manual kept no server logs from that day, so it cannot match a burst to a start and refuses to. What it can say is that every server in its later captures became healthy and finished its benchmarks. To tie a burst to a start you would need the server log with timestamps and the free-memory log of the machine for the same minute.
-5. **Turn the reading into a procedure.** The manual's position for a shared GB10 has four steps: start SGLang in a container with a memory limit, start below the fraction of 0.7 that its kit used, log the free memory of the machine once a second during startup, and raise the fraction only after you saw the peak. Add two more from the same page: pass `--mem-fraction-static` on purpose, and tell the other users of the machine before you start. For the guard, the manual agreed with the owner to stop it for the time of its runs. On the alert, the position is one sentence: do not alert on the driver line alone, alert when a server does not become healthy.
+1. **先阅读守卫日志。** 这台桌面工作站为保护其他用户运行着一个内存守卫守护进程。当可用内存走低时，它会暂停增长最快的进程。第一条记录写着 `Critical: 34.2 GiB left before the freeze zone`，同一秒它就暂停了 `sglang::schedul`，因为该进程在 5s 内增长了 36.7 GiB。八秒后守卫记录 `Back to normal: 28.9 GiB available`。调度器当时确实是整台机器上内存增长最快的进程，因此守卫按自身规则行事并无过错。这就是团队看到的停滞，而服务器日志对此毫无记载，因为服务器进程根本没有收到任何通知。
+2. **将增长量与保留下来的启动日志对照。** 手册保留的那次默认启动展示了调度器在加载完权重后紧接着分配的内容：一个容纳 227,243 个词元的 KV 缓冲池，其中 K 占 10.40 GB、V 占 10.40 GB，在几秒钟内完成分配，分配前可用内存为 54.84 GB，分配后为 31.22 GB。手册将 36.7 GiB 视为一次 KV 缓冲池级别的分配。它同时引用了一份关于显存比例之外存在 25 到 40 GB 瞬时分配（来自自动调优器与图捕获）的实地报告，并坦承单看守卫日志无法区分缓冲池与这些额外分配。因此，该增长确实是统一内存上服务器启动阶段的正常分配，但其精确构成尚未得到实证拆分。
+3. **以同样谨慎的态度审视另外两次暂停。** 另外两次分别报告了 9.4 GiB 和 28.1 GiB 的增长，且每次守卫都在数秒内恢复报告正常。那三次启动自身的服务器日志没有保留下来，因此没人能断言每一次暂停具体抓到了哪段分配。手册对六次已保留启动做的统计表说明了为何单次数字容易误导：同样的权重测出过 54.78 到 57.92 GB 的不同占用，缓冲池也从 216,775 到 258,017 个词元不等，因为内核的文件页缓存在每次加载时都在变化。守卫日志真正能证明的，是一个进程在几秒内增长了数十 GiB 随后便停止增长。如果是内存泄漏，缓冲池分配完之后守卫依然会持续触发，但没有任何记录显示这种情况。
+4. **把驱动报错爆发当成计数来看，而非直接下判决。** 内核日志行是来自驱动分配器的 `NV_ERR_NO_MEMORY`。这些爆发都发生在 2026-10-16，也就是首次测试与扫描启动的同一天，每分钟出现 3 到 13 行。手册没有保留那一天的服务器日志，因此无法将任何一轮爆发与某一次启动对应起来，也拒绝做这种关联猜测。手册能确切陈述的是，在后续所有采集中，每一台服务器都顺利变为健康状态并跑完了基准测试。要将一轮爆发绑定到一次启动，你需要同一分钟内带时间戳的服务器日志以及整机的可用内存记录。
+5. **把分析转化为操作规程。** 手册针对共享 GB10 给出了四步启动规程：在带内存上限的容器内启动 SGLang、以低于其套件所用 0.7 的显存比例启动、在启动期间每秒记录一次整机可用内存，并在亲眼观测到峰值之后再考虑调高比例。同一页还补充了两条：显式传入 `--mem-fraction-static`，以及在启动前提前告知机器上的其他用户。至于内存守卫，手册作者与机器所有者协商在测试运行期间将其暂时关闭。而在告警方面，手册的立场只有一句话：不要仅凭驱动日志行触发告警，应当在服务器未能进入健康状态时才告警。
 
 ## Resolution
 
-As far as the evidence shows, the server did not leak and the driver was not faulty. A guard that watches the whole machine paused the scheduler while it allocated its pool, three times, and resumed it each time within seconds. The driver bursts fell on the same day, and the captures hold no link from any burst to a failed start or to a user who saw an error.
+就现有证据而言，服务器并没有内存泄漏，驱动也没有故障。监视整台机器的内存守卫在调度器分配缓冲池时先后三次暂停了它，每次都在几秒内恢复。驱动报错爆发落在同一天，而采集中没有任何证据把任何一轮爆发与启动失败或用户侧报错关联起来。
 
-The team kept the model on the GB10 and changed how it starts: an explicit fraction, a container with a memory cap, a free-memory log during startup, and an agreement with the owner about the guard while the server runs. The kernel-line page was replaced with a health alert on the server's ready line and its health endpoint, which in the kept start returned 503 before the ready line and 200 after it. The measurement that supports the change is the set of later starts, which reached their pool lines and ran their benchmarks with no pause and no page.
+团队决定把模型留在 GB10 上，并修改启动方式：显式指定显存比例、使用带内存上限的容器、在启动期间记录可用内存曲线，并在服务器运行期间与机器所有者就内存守卫达成协调。内核日志寻呼告警被替换为针对服务器就绪行和健康端点的健康告警：在保留的那次启动中，该端点在就绪行之前返回 503，之后返回 200。支撑这一改动的实测依据正是后续的一系列启动：它们都顺利到达了缓冲池分配行并跑完了基准测试，没有再发生暂停或告警。
 
-Two things stay open, and the write-up says so. No capture ties a driver burst to a start, and the field report of allocations outside the fraction is from before this version and was not measured here.
+有两件事保持开放结论，文档中也如实注明：没有任何采集记录把驱动爆发绑定到具体的启动，且显存比例之外额外分配的实地报告出自更早版本，未在本版本上实测。
 
 ## Wrong turns
 
-- "The server leaks memory until the driver fails." The guard logged normal within seconds of each pause, and no entry shows growth after the pool was in place. A pool of tens of GB allocated in seconds is the design, not a leak.
-- "Replace the driver." The bursts carry no user-visible failure in the captures, and every later server became healthy. A line in the kernel log is not an incident until a user or a probe sees one.
-- "Raise the fraction, so the pool is allocated once and the guard stops complaining." The fraction sets the pool size. A larger pool grows faster and leaves less for the other users. Lower it, cap the container, and watch the peak.
-- "Match each burst to a start from the timestamps." Without the server logs of that day the match is a guess, and the manual refused to make it. Keep the logs that let you correlate before you correlate.
-- "Move to a smaller dedicated card." That trades a shared machine for a smaller pool and gives up the result that the GB10 served every later run. Fix the start procedure first, then decide.
+- "服务器泄漏内存直到驱动崩溃。" 守卫在每次暂停后的几秒内都记录了恢复正常，且缓冲池就位后没有任何继续增长的记录。在几秒内分配出数十 GB 的缓冲池是系统设计使然，并非泄漏。
+- "更换驱动。" 采集中这些爆发并未伴随任何用户可见的故障，之后每台服务器也都顺利进入了健康状态。内核日志里的一行报错，在有用户或健康探针实际受损之前并不构成一次服务事故。
+- "调高显存比例，让缓冲池一次性分配完，守卫就不会再抱怨了。" 比例决定缓冲池大小。更大的缓冲池增长得更快，留给其他用户的空间更少。应当做的是调低比例、给容器加内存上限并观测真实峰值。
+- "根据时间戳把每一轮爆发匹配到对应的启动。" 没有那一天的服务器日志，这种匹配纯属猜测，手册明确拒绝这样做。先保存好可用于关联分析的日志，再去做关联。
+- "迁往更小的专用显卡。" 这是用一台已经跑通所有后续运行的 GB10 去换一个更小的缓冲池。应当先修好启动规程，然后再决定是否迁移。
 
 ## Generalize
 
-On unified memory, a KV pool is memory that the whole machine gives up in a few seconds, and every guard, daemon and user on that machine sees it go. Treat the start of a server as an event that you announce, cap and log, not as something that happens inside one process. When an alert fires, ask what it measured and who was harmed. Keep the logs that let you connect an event to a cause, and when they are missing, write down that the connection is not proven instead of asserting it.
+在统一内存架构下，KV 缓冲池是整台机器在几秒钟内共同让出的一块内存，机器上的每一个守卫进程、守护程序和其他用户都会直接感受到它的消失。把服务器启动当成一件需要提前公告、设定上限并全程记录的事件，而不是某一个进程内部自说自话的行为。当告警响起时，先问清楚它测量了什么、又究竟是谁受到了损害。保留好能将现象与因果连接起来的日志，当日志缺失时，老实写明「关联尚未证实」，而不要强行下结论。
 
 ## Taught in
 
-The memory page of SGLang 101 records the pauses and the driver bursts in [a pool that other programs see](../../../manuals/sglang-101/sections/3-2-mem-fraction-static-and-startup-sizing.md#a-pool-that-other-programs-see) and gives the start procedure in [memory outside the fraction](../../../manuals/sglang-101/sections/3-2-mem-fraction-static-and-startup-sizing.md#memory-outside-the-fraction), and [the incident index](../../../manuals/sglang-101/sections/r-3-incident-index.md#our-capture) lists both with their status.
+SGLang 101 的显存页面在[其他程序可见的缓冲池](../../../manuals/sglang-101/sections/3-2-mem-fraction-static-and-startup-sizing.md#a-pool-that-other-programs-see)中记录了这几次暂停和驱动爆发，并在[比例之外的内存](../../../manuals/sglang-101/sections/3-2-mem-fraction-static-and-startup-sizing.md#memory-outside-the-fraction)中给出了启动规程，而[问题索引](../../../manuals/sglang-101/sections/r-3-incident-index.md#our-capture)则列出了两者的当前状态。

@@ -1,6 +1,6 @@
 ---
 id: paired-difference-interval
-title: Three models, fifty tasks, one leaderboard
+title: 三个模型、五十项任务与同一份排行榜
 card: evaluation
 kind: design
 level: 3
@@ -16,50 +16,50 @@ related: [evaluation/wilson-or-bootstrap]
 updated: 2026-11-03
 ---
 
-You run three candidate models on the same fifty tasks and must publish a leaderboard with a winner. The means are 0.78, 0.75 and 0.10. The second team says their model is tied with the first. Design the aggregation and the statistics that settle it.
+你在相同的五十项任务上运行了三个候选模型，需要发布一份明确胜者的排行榜。三个模型的均值分别为 0.78、0.75 和 0.10。第二名团队主张他们的模型与第一名打平。请设计聚合逻辑与用于裁决的统计检验方法。
 
 ## Short answer
 
-Report a mean with a bootstrap interval, a win rate, and a paired interval on the difference for each pair of models. Resample the tasks with replacement to get the interval on each mean. For the tie claim, bootstrap the per task difference between the first two models; if that interval includes zero, the leaderboard shows them as tied.
+请同时报告带自助法（Bootstrap）置信区间的均值、胜率（Win rate），以及每对模型之间差值的配对区间。通过对任务进行有放回重采样来计算每个均值的置信区间。对于是否打平的争议，对前两名模型在每项任务上的得分差值做自助法重采样；如果该差值区间包含零，排行榜就将两者列为并列。
 
 ## Full answer
 
-### The input
+### 输入格式
 
-One record per model and task: model id, task id, metric name, a score in the unit range, and a category. The aggregator refuses any score outside the unit range, because a task that reports 0 to 100 would silently dominate the mean. Normalization belongs in the metric, upstream.
+每个模型与每项任务对应一条记录：模型 ID、任务 ID、指标名称、单位区间内的分数以及所属类别。聚合器会拒绝任何超出单位区间的分数，因为按 0 到 100 计分的任务会悄无声息地主导整体均值。分数归一化应当在上游指标层完成。
 
-### Two rankings
+### 两种排名口径
 
-- **Mean score** is the headline. It is sensitive to outliers and to task imbalance.
-- **Win rate** counts the tasks where the model has the best score; a tie gives every tied model a full win. It is less sensitive to outliers and to scale, and it loses magnitude information.
+- **平均分（Mean score）**是主指标。它对异常值和任务分布不均衡较为敏感。
+- **胜率（Win rate）**统计模型取得最高分的任务比例；出现并列时，每个并列模型都计为一次完整胜出。它对异常值和量纲不敏感，但会丢失差距幅度信息。
 
-Report both. Rank by mean by default and keep the win rate column.
+两者都应当报告。默认按平均分排序，并保留胜率列。
 
-### The intervals
+### 置信区间计算
 
-Bootstrap over task ids: resample the fifty tasks with replacement, compute the mean, repeat, and take the percentile interval at the 0.05 level. The low level helpers default to 1000 resamples and the public aggregators to 500. For a pair of models, bootstrap the per task difference and read whether the interval excludes zero. That is the test for the tie claim, and it is paired because both models ran the same tasks.
+按任务 ID 进行自助法重采样：对五十项任务做有放回抽样，计算均值并不断重复，然后取 0.05 水平的分位数区间。底层辅助函数默认采用 1000 次重采样，对外聚合接口默认采用 500 次。对于任意一对模型，对其逐任务得分差值做自助法重采样，观察区间是否排除零。这正是检验是否打平的依据，由于两个模型跑在完全相同的任务集上，因此属于配对比较。
 
-### Categories and rendering
+### 类别拆解与表格呈现
 
-If each task carries a category, report a per category mean. A model that is good overall and weak on code shows up there and nowhere else. Render a table sorted by mean with rank, model, mean, interval to two decimals, win rate and task count.
+如果每项任务带有类别标签，还需报告分类别均值。一个整体表现不错但代码能力偏弱的模型，只有在这里才会暴露出来。渲染按均值降序排列的表格，列包含排名、模型、均值、保留两位小数的区间、胜率以及任务数量。
 
-### What this leaves out
+### 该设计未覆盖的部分
 
-Task weighting; every task counts the same. And independence: ten arithmetic items that share one error pattern are not fifty independent samples. A hierarchical bootstrap that resamples task families, then tasks, is the follow up.
+任务权重（当前每项任务权重相等）以及样本独立性（共享同一错误模式的十道算术题并不构成五十个独立样本）。后续可升级为分层自助法：先重采样任务族，再在族内重采样具体任务。
 
 ## Follow-ups
 
-- **Level 3:** Why bootstrap over tasks and not over predictions within a task? Expected: the unit of replication is the task; resampling within a task understates the variance across tasks.
-- **Level 3:** When does win rate rank differently from the mean? Expected: when one model wins many tasks by a little and loses a few by a lot; the mean punishes the big losses, the win rate counts the wins.
-- **Level 4:** Tasks come in families that share error patterns. What breaks? Expected: the tasks are not independent, so the interval is too narrow; resample families first, then tasks.
-- **Level 4:** One task's metric returns 0 to 100 instead of 0 to 1. What should the aggregator do? Expected: refuse the run; a silent rescale would hide the bug, and the metric must return a fraction.
+- **Level 3:** 为什么按任务重采样，而不是在同一任务内的多次预测间重采样？ Expected: 重复实验的统计单元是任务；仅在任务内部重采样会低估跨任务的真实方差。
+- **Level 3:** 什么时候胜率排名会与均值排名不一致？ Expected: 当某个模型在多数任务上微弱胜出、却在少数任务上惨败时；均值会惩罚大额失分，而胜率只计胜场数。
+- **Level 4:** 如果任务按族划分且同族任务共享错误模式，会破坏什么假设？ Expected: 任务之间不再相互独立，导致置信区间过窄；应先对任务族重采样，再对任务重采样。
+- **Level 4:** 某项任务的指标返回了 0 到 100 而非 0 到 1，聚合器应当如何处理？ Expected: 直接拒绝该次运行；静默缩放到单位区间会掩盖上游漏洞，指标自身必须输出规范比例值。
 
 ## Wrong answers
 
-- "Two means with overlapping intervals are tied." The paired difference is the test; separate intervals can overlap while the difference excludes zero.
-- "Rank by win rate, it is robust." It loses magnitude; a model that wins every task by a hair and loses one badly looks perfect. Report both.
-- "Weight the tasks by importance now." The capstone counts every task the same; add weights only with a documented reason and keep the unweighted table.
+- "两个均值的置信区间重叠就说明打平。" 必须检验配对差值；两个独立置信区间即使重叠，逐任务配对差值区间仍可能排除零。
+- "直接按胜率排名，它更稳健。" 胜率会丢失差距幅度；一个每题险胜却在某题彻底崩溃的模型在胜率上会显得完美。应两者并报。
+- "现在就按任务重要性加权。" 综合实战项目默认所有任务等权；只有具备充分书面依据时才加权，并同时保留未加权表格。
 
 ## Taught in
 
-The [leaderboard aggregation capstone](../../../phases/19-capstone-projects/74-leaderboard-aggregation/) builds the mean, the win rate and the bootstrap intervals, and the [evaluation and testing lesson](../../../phases/11-llm-engineering/10-evaluation/) explains why a paired comparison decides.
+[排行榜聚合实战项目](../../../phases/19-capstone-projects/74-leaderboard-aggregation/)构建了均值、胜率与自助法区间，而[评估与测试课程](../../../phases/11-llm-engineering/10-evaluation/)解释了为什么由配对比较来做最终裁决。

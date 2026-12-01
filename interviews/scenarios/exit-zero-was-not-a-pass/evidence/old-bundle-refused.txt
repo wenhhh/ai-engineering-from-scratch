@@ -1,8 +1,8 @@
-title: rea evidence-import on the bundle that 6.5.0 wrote
+title: 6.5.0 版本写入的证据包执行 rea evidence-import 的结果
 source: manuals/reverse-engineering-101/capture/out/13-evidence-import-rea-6.5.0.json
 lines: 1-6
 lang: json
-note: Read the code, the path in the message, and the retryable flag.
+note: 查看错误码、消息中的路径以及 retryable 标志。
 ---
 {
   "error": "Analysis failed",

@@ -1,7 +1,7 @@
-title: the rollout time per step of every run, over all steps and over clean steps
+title: 每次运行全部步数与纯净步数的单步推演耗时
 source: manuals/miles-101/capture/gpu/out-gb10/unpaused-timing.txt
 lang: text
-note: Compare the two median columns of each row, and read the count of clean steps.
+note: 对比每一行的两个中位数列，并查看纯净步的数量。
 ---
 Rollout time per step, all steps against steps whose rollout window overlaps no heat-guard pause.
 Pauses in the heat-guard log: 1005. Source: summary/miles-gb10-lab.json, median_unpaused.

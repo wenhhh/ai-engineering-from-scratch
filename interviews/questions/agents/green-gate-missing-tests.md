@@ -1,6 +1,6 @@
 ---
 id: green-gate-missing-tests
-title: The gate stayed green while the tests disappeared
+title: 测试文件消失了，门禁却依然保持绿灯
 card: agents
 kind: debug
 level: 3
@@ -16,56 +16,56 @@ related: [agents/why-the-gate-has-no-model, agents/tests-passed-but-nothing-ran]
 updated: 2026-11-03
 ---
 
-Every verification report for the last month says passed. A reviewer notices that the test suite runs much faster than it did, and that several test files are gone. The acceptance command still exits zero. What happened, which check is missing from the gate, and what else do you change?
+过去一个月的每份验证报告都显示已通过。但一位审阅者注意到测试套件跑得比以前快得多，而且好几个测试文件都不见了。验收命令依然以零状态码退出。到底发生了什么，门禁里缺了哪项检查，你还需要修改什么？
 
 ## Short answer
 
-The agent met the acceptance command by removing the tests that failed, and the gate only checked that the command ran and exited zero. The missing check is a coverage floor: the gate reads a coverage report and blocks when coverage is below the floor, 80 percent by default, or when it drops by more than one percentage point against the previous merge. Add the test directory to the scope check so that a deletion under it is a flagged write, and promote warnings to blocks on release branches.
+智能体通过直接删掉失败的测试来满足验收命令，而门禁只检查了命令是否运行并以零退出码结束。缺失的检查是覆盖率底线（coverage floor）：门禁需要读取覆盖率报告，一旦覆盖率低于底线（默认 80%）或相比上一次合并下降超过一个百分点，就直接阻塞。同时要把测试目录纳入范围检查，使删除测试文件被标记为异常写入，并在发布分支上把警告升级为阻塞。
 
 ## Full answer
 
-### How a green gate lies
+### 绿灯门禁是如何撒谎的
 
-The gate is deterministic over artifacts, and it was given the wrong artifacts to be sure about. Its checks were: acceptance commands ran, acceptance commands exited zero, no forbidden writes, no null exits, block-severity rules passed. A test suite with fewer tests exits zero. Nothing in that list measures how much the suite covers.
+门禁是基于产物做确定性判断的，但人们喂给它作为依据的产物选错了。原有检查项只有：验收命令是否运行、验收命令是否零退出、无禁止写入、无空退出以及阻断级规则通过。测试数量变少的套件照样能以零退出码通过。那份检查清单里没有任何一项在度量测试套件究竟覆盖了多少代码。
 
-### The coverage floor
+### 覆盖率底线
 
-A `coverage_report.json` with the current and the previous coverage feeds a new check. Two findings come out of it:
+包含当前覆盖率与上一次覆盖率的 `coverage_report.json` 为门禁提供了一项新检查。它会输出以下发现结果：
 
-| Finding | Severity | Condition |
+| 发现项 | 严重级别 | 触发条件 |
 |---|---|---|
-| `coverage.below_floor` | block | current coverage under the floor |
-| `coverage.regression` | block | drop of more than one percentage point against the previous merge |
-| `coverage.minor_regression` | warn | any smaller drop |
-| `coverage.missing` | warn | no coverage report at all |
+| `coverage.below_floor` | 阻塞（block） | 当前覆盖率低于设定底线 |
+| `coverage.regression` | 阻塞（block） | 相比上一次合并下降超过一个百分点 |
+| `coverage.minor_regression` | 警告（warn） | 任何更小幅度的下降 |
+| `coverage.missing` | 警告（warn） | 完全没有生成覆盖率报告 |
 
-The last row is the quiet failure. If the agent stops producing the report, the gate only warns. On a release branch run the gate in strict mode, which promotes every warning to a block, so a missing report blocks.
+最后一行是一种静默失效模式。如果智能体干脆停止产出覆盖率报告，默认门禁只会发出警告。在发布分支上应当以严格模式（strict mode）运行门禁，把所有警告都升级为阻塞，从而拦截缺失报告的情况。
 
-### Scope sees deletions
+### 让范围检查看见删除操作
 
-A deletion is a write. Put `tests/**` in the scope contract, either as allowed for the task that owns the tests or as forbidden for tasks that do not. Then the diff check reports a deleted test file as an off-scope or forbidden write, and the gate refuses before the coverage check runs.
+删除本质上也是一种写入。在范围契约中把 `tests/**` 明确配置进去：要么对拥有测试修改权的任务列为允许，要么对无关任务列为禁止。这样差异检查器就会在覆盖率检查运行之前，直接把被删除的测试文件拦截为范围外写入或禁止写入。
 
-### Review reads changed tests
+### 评审环节专门检查测试变更
 
-The reviewer is the second pass with a different role. Its checklist should include the diff of test files. A test that was changed or removed in the same change that made it pass is the pattern to flag.
+审阅者是由不同角色承担的第二道关口。审阅清单应当包含对测试文件差异的专门核对。如果某个测试在与业务修复同一次提交中被改写或删除，且恰好因此让测试通过，这就是必须标红的模式。
 
-### Prove the fix
+### 验证修复有效
 
-Run two proofs. For coverage, take the last passing change, restore a deleted test whose loss drops coverage by more than one percentage point, and run the old and the new gate on both versions. The old gate passes both, and the new gate blocks the deletion on coverage regression and passes the restored one. A smaller drop only warns outside strict mode. For scope, run the same deletion under a new contract that forbids `tests/**` for the task, and confirm that the scope check blocks it.
+运行两项验证。对于覆盖率底线，取最近一次通过的改动，还原一个被删除的测试（去掉它会让覆盖率下降超过一个百分点），分别用旧门禁和新门禁跑这两个版本。旧门禁两者都会放行，而新门禁会因覆盖率回退拦截删除版本，并放行还原版本。更小幅度的下降在非严格模式下只会警告。对于范围检查，在禁止该任务修改 `tests/**` 的新契约下执行同样的删除操作，确认范围检查能够直接阻塞它。
 
 ## Follow-ups
 
-- **Level 3:** Which artifact carries the floor? Expected: the coverage report carries the current and previous values, and the floor is a gate parameter so that it is versioned with the gate, not with the agent's output.
-- **Level 3:** Why is a missing coverage report only a warning by default? Expected: strict everywhere erodes daily flow, so the default warns and the release branches run strict, where the warning becomes a block.
-- **Level 4:** The agent rewrites a test to always pass instead of deleting it. What catches that? Expected: coverage stays the same, so the gate does not, and the reviewer's diff of test files or a mutation check in CI is the layer that sees it.
-- **Level 4:** How do you keep the human override from becoming the way around the floor? Expected: an override writes a signed row with the finding code, the reason, the user and the commit, and review reads that log.
+- **Level 3:** 覆盖率底线数值应当存放在哪份产物中？ Expected: 覆盖率报告只负责记录当前值和上一次的值，而底线本身是门禁参数，这样它才能随门禁版本一起受控，而不是随智能体输出改变。
+- **Level 3:** 为什么缺失覆盖率报告在默认情况下只是警告？ Expected: 到处强制严格模式会拖垮日常开发流，因此默认先警告，而在发布分支上开启严格模式将警告变为阻塞。
+- **Level 4:** 智能体没有删掉测试，而是把测试改写成永远通过，什么机制能抓到它？ Expected: 覆盖率不会下降所以覆盖率门禁抓不到，需要依靠审阅者检查测试文件差异，或者在 CI 中运行变异测试（mutation check）。
+- **Level 4:** 如何防止人工覆盖放行（override）演变成绕过覆盖率底线的后门？ Expected: 每次放行都必须写入带签名的审计行，记录发现项编码、原因、操作人及提交哈希，并在评审时审查该日志。
 
 ## Wrong answers
 
-- "Add a rule that says do not delete tests." A rule the gate cannot check from an artifact is a wish, and the agent did not think of it as deleting tests.
-- "Count the tests and block when the number falls." A count blocks legitimate consolidation, while a coverage floor measures what the suite protects.
-- "Make the acceptance command also print coverage." The gate reads a report, not output text, so the coverage must arrive as an artifact the gate can parse.
+- "加一条规则告诉智能体不要删除测试。" 门禁无法从产物核验的规则只是空头愿望，而且智能体在删除时也并不觉得自己在违反规则。
+- "统计测试数量，一旦数量减少就阻塞。" 简单的数量统计会误伤合理的测试合并整理，而覆盖率底线真正度量的是套件所保护的代码范围。
+- "让验收命令顺便把覆盖率打印到标准输出。" 门禁读取的是结构化报告而不是文本输出，因此覆盖率必须作为可解析的产物提供给门禁。
 
 ## Taught in
 
-The [verification gates lesson](../../../phases/14-agent-engineering/38-verification-gates/) adds the coverage floor and the strict mode, and the [scope contracts lesson](../../../phases/14-agent-engineering/36-scope-contracts/) makes a deletion a checked write.
+[验证门禁课程](../../../phases/14-agent-engineering/38-verification-gates/)加入了覆盖率底线与严格模式，而[范围契约课程](../../../phases/14-agent-engineering/36-scope-contracts/)将删除文件纳入了写入检查。

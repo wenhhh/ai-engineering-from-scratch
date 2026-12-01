@@ -1,7 +1,7 @@
-title: an explicit stop, a prune, and the list after it
+title: 一次显式停止、一次清理以及清理后的空列表
 source: manuals/docker-sandboxes-101/capture/out/04-prune.txt
 lang: console
-note: The stop message says what is kept and how to come back; the prune removes both stopped sandboxes.
+note: 停止提示说明了保留哪些内容及如何恢复；清理命令则移除了两个已停止的沙箱。
 ---
 $ sbx stop m101-demo
 Sandbox 'm101-demo' stopped; state preserved. Restart with: sbx run --name m101-demo

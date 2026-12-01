@@ -1,6 +1,6 @@
 ---
 id: judge-upgrade-moved-every-score
-title: Every metric moved and the product did not
+title: 所有指标一夜全变，产品却毫无改动
 card: evaluation
 kind: debug
 level: 2
@@ -16,43 +16,43 @@ related: [evaluation/judge-calibration-before-trust]
 updated: 2026-11-03
 ---
 
-Overnight every metric on the eval dashboard moved by several points, up for some criteria and down for others, with no prompt change and no model change in the product. The last merged change switched the judge to the newest version of its model. What happened, and how should such a change be made?
+一夜之间，评估看板上的每一项指标都跳动了好几个百分点，有的维度升了、有的降了，但产品的提示词和主模型没有任何改动。查了一下，最后合并的变更把裁判模型切换到了最新版。到底发生了什么，这类变更又该如何规范执行？
 
 ## Short answer
 
-The judge is part of the measurement, so a new judge version changes every metric at once while the product stands still. Freeze the judge model and version in the pipeline. When you upgrade, run the old and the new judge on the same baseline in parallel, calibrate the new judge against the human labeled set, and reset the baseline before you compare anything new.
+裁判模型本身就是度量尺子的一部分，因此更换裁判版本会同时撬动每一项指标，哪怕产品纹丝不动。应当在评估流水线中冻结裁判的模型名称与版本号。确实需要升级时，必须让新旧两版裁判在同一个冻结基线上并行重跑，对照人工标注集完成新裁判校准，并先重设基线分数，然后再比较任何新的改动。
 
 ## Full answer
 
-### Why everything moved
+### 为什么所有分数一起变动
 
-A judge score is a function of the output and of the judge. Change the judge and every stored score is in a different unit. The lesson lists judge version drift as one of the three silent failures and asks you to flag any pipeline where a judge upgrade lands without a parallel baseline eval.
+裁判打分既取决于被测输出，也取决于裁判自身。更换了裁判，所有历史存档分数就不再处于同一个度量单位下。课程把裁判版本漂移列为三大静默失效模式之一，并要求任何未附带并行基线重跑的裁判升级都必须在流程中被直接拦标。
 
-### The upgrade protocol
+### 规范的裁判升级协议
 
-1. Pin the judge model and version, and record both with every run.
-2. Before a switch, score a frozen baseline set with the old and the new judge.
-3. Calibrate the new judge: Spearman correlation with the hand labeled set of 0.7 or more.
-4. If the new judge calibrates better, adopt it and rescore the stored baselines so that history and new runs share one judge.
-5. Mark the switch on every chart.
+1. 锁定裁判的模型与具体版本号，并在每次评估运行的元数据中如实记录。
+2. 在正式切换之前，用新旧两版裁判同时对同一份冻结基线集打分。
+3. 校准新版裁判：与人工标注集的斯皮尔曼等级相关系数须达到 0.7 或以上。
+4. 如果新版裁判校准效果更好，再予以采用，并用它重新评估历史基线，让历史曲线与后续运行共用同一把尺子。
+5. 在所有趋势图表上明确标出本次切换节点。
 
-### Other things that move every score
+### 还有哪些操作会同时改变所有分数
 
-An edit to the eval set without a version tag. A change in how missing scores are counted. A run that dropped some tasks. Tag the dataset with every change and record the task count.
+未打版本标签就偷偷修改评估集；改变缺失分数的统计口径；某次运行漏跑了部分任务。因此每次修改数据集都必须打上版本标签，并记录实际参与统计的任务数量。
 
 ## Follow-ups
 
-- **Level 2:** What else can move every score without a product change? Expected: an eval set edit without a version tag, or a change in how missing scores are counted.
-- **Level 2:** How do you tell a judge change from a product regression next time? Expected: the run metadata records the judge model and version, so a diff of the metadata answers it.
-- **Level 3:** The new judge correlates better with the human labels. Do you adopt it? Expected: yes, but rescore the stored baseline with it first so that old and new numbers share one judge.
-- **Level 3:** You must keep a trendline across the switch. How? Expected: score a fixed frozen set with both judges, publish the offset per criterion, and mark the switch on the chart.
+- **Level 2:** 在产品没有任何改动时，还有什么原因会让所有分数集体跳变？ Expected: 在未更新版本标签的情况下修改了评估集，或者改变了缺失分数的统计处理方式。
+- **Level 2:** 下次如何一眼分辨分数变动是裁判更换还是产品真退化了？ Expected: 运行元数据里记录了裁判模型与版本号，只要对比元数据差异就能立刻定位。
+- **Level 3:** 新版裁判和人工标注的相关性确实更高，可以直接切换过去吗？ Expected: 可以采用，但必须先用新裁判把历史基线重跑一遍，确保新旧分数对齐同一把度量尺。
+- **Level 3:** 业务要求跨过这次升级保留连续趋势线，该怎么做？ Expected: 用两版裁判对同一份固定冻结集打分，公布每个维度的分数偏移量，并在图表上标明切换分界点。
 
 ## Wrong answers
 
-- "Newer judge, higher scores, ship it." The product did not change; the number did. A judge change needs a parallel baseline.
-- "Follow the newest judge version automatically." Automatic upgrades make every trendline meaningless; pin the version.
-- "A minor version does not need recalibration." Any version change can change the scores; rerun the correlation.
+- "新裁判打出的分数更高了，直接上线发布吧。" 产品本身根本没变，变的只是打分尺子；任何裁判变动都必须先跑并行基线。
+- "永远自动跟踪最新发布的裁判模型版本。" 自动升级会让每一条历史趋势线失去意义；必须锁定具体版本号。
+- "只是小版本号升级，不需要重新校准。" 哪怕微小版本迭代也可能改变打分尺度；每次版本变化都必须重跑相关性校验。
 
 ## Taught in
 
-The [LLM evaluation frameworks lesson](../../../phases/05-nlp-foundations-to-advanced/27-llm-evaluation-frameworks/) names drift over judge versions and requires a side by side run on a frozen baseline before any upgrade lands.
+课程 [大语言模型评估框架](../../../phases/05-nlp-foundations-to-advanced/27-llm-evaluation-frameworks/) 点明了裁判版本漂移问题，并要求任何升级落地前必须在冻结基线上完成新旧并行对比。

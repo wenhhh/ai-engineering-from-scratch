@@ -1,6 +1,6 @@
 ---
 id: lr-peak-sweep
-title: Sweep the peak learning rate and mark divergence
+title: 扫描峰值学习率并标记发散运行
 card: coding
 kind: take-home
 level: 3
@@ -16,19 +16,19 @@ related: [coding/adamw-decoupled-decay]
 updated: 2026-11-03
 ---
 
-Before a long training run you are asked to pick the peak learning rate for a warmup and cosine schedule. Write the sweep that trains a small seeded model at each candidate rate, decides which runs diverged, picks the best stable rate and reports the smallest rate that diverged. State what "diverged" means in code.
+在开启一次长时间训练前，你需要为预热加余弦调度挑选峰值学习率。请编写扫描流程：在每个候选学习率下用固定种子训练一个小模型，判定哪些运行发生了发散，选出最稳定的最优学习率，并报告发生发散的最小学习率。同时说明代码中“发散”的具体定义。
 
 ## Short answer
 
-Run the same seeded training loop once per candidate rate and record the final loss and the loss history. A run diverged when its final loss is not finite or when the loss grew over the run, not only when it became NaN. The best rate is the lowest final loss among the stable runs, with the smaller rate on a tie, and the smallest diverging rate is reported as the ceiling, because it bounds how high the peak can go.
+在每个候选学习率下使用相同种子运行同一套训练循环，记录最终损失和完整损失历史。只要运行结束时的最终损失不是有限数，或者损失相比初始值上升了，就应判定为发散，而不仅仅是在出现 NaN 时才算发散。最优学习率是在所有稳定运行中最终损失最低的那一个，若损失相同则取较小的学习率；同时报告最小的发散学习率作为上限，因为它界定了峰值学习率能够上探的最大边界。
 
 ## Full answer
 
-### Why the peak first
+### 为什么先扫描峰值学习率
 
-The schedule lesson's advice is to sweep the peak before anything else, because the peak is the most sensitive knob and its optimum scales weakly with model size. A sweep on a small model is a strong prior for the large run. The warmup fraction and the floor matter less and come after.
+学习率调度课程的建议是先扫描峰值学习率再调其他项，因为峰值是最敏感的超参数，且其最优点随模型规模变化较弱。在小模型上做扫描能为大规模正式训练提供很强的先验参考。预热比例和下限学习率影响相对较小，可以放到后面再调。
 
-### The sweep
+### 扫描实现
 
 ```python
 def is_diverged(losses):
@@ -54,28 +54,28 @@ def smallest_diverging_lr(results):
     return min(div) if div else None
 ```
 
-Every run uses the same seed so that the only difference between runs is the rate. The results are keyed by rate, and the divergence filter runs before any argmin, because a NaN final loss compares as neither larger nor smaller and would otherwise be selected. When every run diverged, `best_lr` returns `None` and the grid must move lower.
+每次运行都使用同一颗种子，使不同运行之间唯一的变量只有学习率。结果按学习率建键存储，并在取最小值之前先过滤掉发散运行，因为 NaN 既不大于也不小于任何数，否则可能被错误选中。当所有候选学习率都发散时，`best_lr` 返回 `None`，网格搜索必须向更低区间移动。
 
-### What diverged means
+### 发散的含义
 
-A loss that ends finite but above where it started is a divergence too. A run can climb for the whole sweep and still return a number. Testing only for non-finite values marks that run stable and the sweep then recommends a rate that will blow up the long run after warmup ends.
+结束时仍是有限数值、但比初始损失更高的运行同样属于发散。一次运行可能在扫描期间一路攀升却依然返回一个普通浮点数。若只检查非有限值，就会把这种运行错判为稳定，进而让扫描推荐出一个在正式长训练结束预热后就会爆炸的学习率。
 
-### Reading the result
+### 如何解读扫描结果
 
-The schedule reaches the peak at the end of warmup and decays toward the floor. A peak just below the smallest diverging rate is aggressive; a peak with a margin below it survives the noisy gradient norms of the first steps. Log the gradient norm next to the rate on the chosen run: a well-tuned warmup shows the norm rising with the rate and settling, and a too-high peak shows a norm that stays high after warmup.
+调度会在预热结束时到达峰值，随后向底限衰减。紧贴最小发散学习率下方的峰值较为激进；留出一定安全余量的峰值更能扛住初期步数里嘈杂的梯度范数。在选定运行中把梯度范数和学习率并排记录下来：调得好的预热会显示梯度范数随学习率上升而后趋稳，而过高的峰值则会在预热结束后依然维持高位梯度范数。
 
 ## Follow-ups
 
-- **Level 3:** Two rates give the same final loss. Which one do you pick? Expected: the smaller one; it has more margin to the divergence ceiling.
-- **Level 3:** Why does the practice compare the first diverging rate with two over the top curvature of the loss? Expected: for a quadratic loss, gradient descent is stable only below that bound, so the measured ceiling should land near it and a mismatch points at a bug in the sweep.
-- **Level 4:** Warmup is set as an absolute count of steps. Why does the sweep on a short run then mislead the long one? Expected: the same count is a much smaller fraction of a long run, so the long run sits at the peak almost at once; set warmup as a fraction of total steps.
+- **Level 3:** 两个学习率给出了相同的最终损失，选哪一个？ Expected: 选较小的那一个，因为它距离发散上限还有更充裕的安全余量。
+- **Level 3:** 为什么实验练习会把最小发散学习率与二除以损失最大曲率作对比？ Expected: 对于二次型损失，梯度下降只有低于这一界限时才稳定，因此实测上限应当落在该界限附近，不匹配则说明扫描实现存在缺陷。
+- **Level 4:** 预热长度按绝对步数设定，为什么短程扫描会把长程正式训练误导？ Expected: 相同的绝对步数在长训练中只占极小比例，使长训练几乎一上来就处于峰值；应当把预热设成总步数的比例。
 
 ## Wrong answers
 
-- "Pick the rate with the lowest loss across all runs." A NaN or a climbing run must be filtered first, otherwise the argmin can return a diverged rate.
-- "A run diverged only if the loss is NaN or infinite." A finite loss that grew over the run is a divergence the long run will also show.
-- "Sweep the warmup length first since it protects the start." The peak is the most sensitive knob; the warmup fraction is tuned after it.
+- "直接在所有运行里挑最终损失最低的那个学习率。" 必须先过滤掉 NaN 和损失上升的运行，否则取最小值函数可能返回发散学习率。
+- "只有损失变成 NaN 或无穷大才算发散。" 最终有限但高于起点的损失同样是发散，长程训练也会重演这一崩溃。
+- "因为预热保护训练起步，所以先扫描预热长度。" 峰值才是最敏感的超参数，预热比例应在确定峰值后再调优。
 
 ## Taught in
 
-The [cosine schedule lesson](../../../phases/19-capstone-projects/44-cosine-lr-warmup/) says to sweep the peak first and to record the gradient norm beside the rate, and the [learning rate sweep lab](../../../practice/lab-learning-rate-sweep/) implements the sweep with its divergence rule.
+[余弦学习率调度课程](../../../phases/19-capstone-projects/44-cosine-lr-warmup/)指出应先扫描峰值学习率并伴随记录梯度范数，而[学习率扫描实验](../../../practice/lab-learning-rate-sweep/)则实现了带发散判定的扫描流程。

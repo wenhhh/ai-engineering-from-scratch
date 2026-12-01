@@ -1,6 +1,6 @@
 ---
 id: chameleon-diverged
-title: An early-fusion run that diverges at scale
+title: 大规模早期融合训练发散的原因与修复
 card: multimodal
 kind: debug
 level: 3
@@ -16,51 +16,51 @@ related: [multimodal/vq-tokenizer-ceiling]
 updated: 2026-11-03
 ---
 
-You pretrain an early-fusion model on interleaved text and image codes. The small runs are fine, but the large run's loss spikes and diverges after a while, and the attention scores climb from layer to layer. What is happening, and what did the published recipe change to make such a run converge?
+你在文本与图像离散编码交织的数据上预训练一个早期融合模型。小规模实验一切正常，但大规模运行的损失却在训练一段时间后突然尖峰并彻底发散，且注意力分数随网络深度逐层攀升。发生了什么问题，公开发表的训练配方做了哪些改动才让这种规模的训练顺利收敛？
 
 ## Short answer
 
-Early-fusion training at scale is unstable because image codes and text tokens share one softmax and one residual stream, and their gradients and norms differ; the attention logits grow with depth until the softmax saturates and the loss blows up. The published recipe at 34B parameters diverged at several checkpoints without three changes: normalization of the query and key projections before the dot product, dropout after every residual addition rather than only after attention and the MLP, and pre-normalization on the residual branch plus an extra normalization on the skip connection of the last block. The training recipe is as much of the contribution as the architecture.
+大规模早期融合训练之所以不稳定，是因为图像编码与文本词元共享同一个 Softmax 和同一条残差流，而两者的梯度尺度与向量范数存在差异，导致注意力 logits 随深度不断增大，直到 Softmax 饱和、损失爆炸。公开发表的 34B 参数配方若缺少三项改动会在多个检查点反复发散：在点积前对查询和键投影做归一化、在每一次残差相加之后都施加 Dropout（而不只是在注意力和 MLP 之后），以及在残差分支上使用前置归一化并在最后一个模块的主路跳跃连接上增加一次额外归一化。在这个模型中，训练配方与模型架构本身同样重要。
 
 ## Full answer
 
-### The signature
+### 故障特征
 
-Norm growth. The query and key vectors grow in magnitude through the layers, the attention logits grow with them, the softmax turns into a near one-hot, and the gradients become spiky. Small runs do not reach the depth or the step count where this compounds; the large run does.
+范数失控增长。查询（Query）和键（Key）向量的模长随着网络层数加深不断变大，注意力 logits 跟着水涨船高，Softmax 趋近于独热分布，梯度随即出现剧烈尖峰。小规模实验既没达到足够的层数，也没跑到足够多的步数让这种累积效应爆发；而大规模训练会跨越这个临界点。
 
-### Why early fusion makes it worse
+### 为什么早期融合会加剧这个问题
 
-A shared vocabulary of 65,536 entries holds the text tokens and 8192 image codes, and one image is 1024 codes in a row. Long runs of image codes carry gradients on a different scale from text, and they can dominate an update. The two modalities also occupy different regions of the hidden space, which pushes the norms apart.
+一个包含 65,536 个条目的共享词表同时容纳了文本词元和 8192 个图像编码，而单张图像就是连续 1024 个图像编码。长串图像编码携带的梯度与文本处于完全不同的量级，容易在单次更新中占据主导。两种模态在隐空间中也占据不同区域，进一步把范数向两极推开。
 
-### The three changes
+### 三项关键改动
 
-1. QK-Norm. Apply layer normalization to the query and key projections inside attention, before the dot product. It bounds the logit magnitude at every depth, and several large models after this adopted it.
-2. Dropout placement. Dropout after every residual addition, not only after attention and after the MLP. More regularization where image-code gradients can dominate.
-3. Normalization ordering. Pre-normalization on the residual branch, which is standard, plus an extra normalization on the skip connection of the last block, which stabilizes the gradient flow at the final layer.
+1. **QK-Norm。** 在注意力计算内部、点积运算之前，对查询和键投影施加层归一化。这在每一层都封死了 logits 的幅值上限，后来多款大模型都沿用了这一做法。
+2. **调整 Dropout 位置。** 在每一次残差相加之后都施加 Dropout，而不仅仅放在注意力层和 MLP 层之后，以此在图像编码梯度容易主导的位置增强正则化。
+3. **归一化排列顺序。** 残差分支保留常规的前置归一化，同时在最后一个模块的跳跃连接上追加一层额外归一化，用来稳定末层的梯度回传。
 
-### How you would confirm it on your run
+### 如何在你自己的训练中确认原因
 
-- Log the norm of the queries and keys and the maximum attention logit per layer over training; the divergence should follow growth in the deep layers.
-- Log the gradient norm split by the modality of the token; a dominance of image-code gradients points at the second change.
-- Restart from a checkpoint before the spike with QK-Norm on, and compare the logit curves.
+- 随训练步数记录每层查询与键的范数以及最大注意力 logit；如果深层出现持续攀升随后发散，就能印证这一机制。
+- 按词元所属模态分别记录梯度范数；若图像编码梯度长期压倒文本梯度，正指向第二项改动。
+- 从尖峰出现前的检查点开启 QK-Norm 重启训练，对比前后的 logit 曲线。
 
-### The alternative family
+### 另一条技术路线
 
-A continuous design that trains a diffusion loss on image patches next to the text loss avoids the shared softmax over image codes, but it has a balance problem of its own: the two losses live on different scales, and the weights between them are a search of their own.
+连续表示路线不对图像做离散化，而是在图像块上计算扩散损失并与文本损失并行训练，从而避开了对图像编码的共享 Softmax，但它自身也带来了新的平衡难题：两种损失天然不在同一量级上，如何设定两者之间的权重本身就需要一轮超参数搜索。
 
 ## Follow-ups
 
-- **Level 3:** Why does normalizing the queries and keys bound the logits? Expected: the dot product of two normalized vectors is bounded by their scale, so the logits cannot grow without limit as the residual stream grows.
-- **Level 3:** Why not lower the learning rate instead? Expected: a lower rate slows the growth but does not remove the mechanism; the norms still drift with depth, and the run pays in steps for a problem that normalization removes.
-- **Level 4:** What did the paper report at 34B without the changes? Expected: repeated divergence at several checkpoints, driven by growth of the attention logits, a norm explosion, which the three changes removed.
-- **Level 4:** How does the two-loss continuous design trade this problem for another? Expected: it removes the shared softmax over image codes but introduces two losses of different magnitude, where one head can dominate without careful loss weights and schedules.
+- **Level 3:** 为什么对查询和键做归一化能限制注意力 logits 的上限？ Expected: 两个归一化向量的点积受其缩放尺度严格约束，因此即便残差流的模长不断增长，logits 也不会无限制地膨胀。
+- **Level 3:** 为什么不能只靠调低学习率来解决？ Expected: 较低的学习率只能延缓范数增长的速度，并不能消除背后的机制；范数依然会随深度漂移，最终只是白白浪费更多训练步数，而归一化能直接消除根因。
+- **Level 4:** 论文报告 34B 模型在没有这三项改动时表现如何？ Expected: 在多个检查点反复出现由注意力 logits 增长引发的范数爆炸与训练发散，加入这三项改动后才彻底消除。
+- **Level 4:** 双损失的连续融合路线是如何把这个问题置换成另一个问题的？ Expected: 它消除了对图像编码的共享 Softmax，却引入了量级不同的两个损失项，如果不精心设计损失权重与调度策略，其中一个头就会压制另一个。
 
 ## Wrong answers
 
-- "Early fusion is unstable by nature; use smaller models." The published recipe converged at 34B with the three changes; the instability is a recipe problem.
-- "Clip the gradients harder." Clipping bounds the update, not the logit growth that causes the saturation; the norms keep drifting under a clip.
-- "Use post-normalization everywhere; it is more stable." The recipe kept pre-normalization on the residual branch and added normalization where the norms grew: the queries, the keys, and the skip of the last block.
+- "早期融合天生就不稳定，只能用小模型。" 公开发表的配方在加了三项改动后已在 34B 规模顺利收敛，这说明不稳定来自训练配方而非早期融合的本质。
+- "把梯度裁剪的阈值调得更严。" 梯度裁剪只能限制单步参数更新的幅度，无法阻止导致 Softmax 饱和的 logit 持续增长，范数在裁剪下仍会继续漂移。
+- "全面改用后置归一化，它更稳定。" 公开配方在残差分支上保留了前置归一化，只是在范数膨胀的位置精准补充了归一化：查询、键以及最后一个模块的跳跃连接。
 
 ## Taught in
 
-The [Chameleon lesson](../../../phases/12-multimodal-ai/11-chameleon-early-fusion-tokens/) documents the three stability changes and the divergence at scale, and the [Transfusion lesson](../../../phases/12-multimodal-ai/13-transfusion-autoregressive-diffusion/) gives the continuous alternative and its own balance problem.
+[Chameleon 与早期融合的纯词元多模态模型课程](../../../phases/12-multimodal-ai/11-chameleon-early-fusion-tokens/)记录了这三项稳定性改动与大规模发散现象，[Transfusion：一个变换器中的自回归文本与扩散图像课程](../../../phases/12-multimodal-ai/13-transfusion-autoregressive-diffusion/)则给出了连续路线及其损失平衡难题。

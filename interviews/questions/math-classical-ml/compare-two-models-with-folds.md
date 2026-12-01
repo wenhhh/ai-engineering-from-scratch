@@ -1,6 +1,6 @@
 ---
 id: compare-two-models-with-folds
-title: Decide whether a small win on one split is real
+title: 判断单次划分上的微弱优势是否真实
 card: math-classical-ml
 kind: design
 level: 4
@@ -16,51 +16,51 @@ related: [math-classical-ml/scaler-fit-before-split, math-classical-ml/threshold
 updated: 2026-11-03
 ---
 
-Two variants of a classifier differ by one hyperparameter. On one held-out split, variant B beats variant A by a small margin, and the team wants to ship B. Design the evaluation that decides whether B is better, and say what you would report.
+两个分类器变体仅差一个超参数。在某一次留出验证集划分上，变体 B 以微弱优势领先变体 A，团队想直接上线 B。请设计一套能够判断 B 是否真的更优的评估方案，并说明应当汇报哪些指标。
 
 ## Short answer
 
-One split gives one noisy number, so the gap could be chance. Run k-fold cross-validation with the same folds for both variants, keep the per-fold differences, and test whether their mean is far from zero with a paired t-statistic. Report the mean and spread of each variant's fold scores, the mean difference and the statistic, and keep the test set out of the comparison.
+单次划分只能给出一个带噪声的分数，这点差距完全可能源于随机运气。应当使用完全相同的折叠划分对两个变体做 k 折交叉验证，保留每一折上的得分差值，再用配对 t 检验检验均值差是否显著偏离零。汇报时列出各自各折得分的均值与离散度、均值差以及检验统计量，并确保测试集全程不参与此次对比。
 
 ## Full answer
 
-### Why one split is not enough
+### 为什么单次划分不够
 
-A single split depends on which rows landed in each part. A different seed gives a different gap, and nothing in one number says how large that swing is. Folds show the spread.
+单次划分的结果取决于哪些样本恰好落入验证集。换一个随机种子就会得到不同的差距，而且单个数字里看不出这种波动到底有多大。多折验证才能揭示分数的离散范围。
 
-### The design
+### 评估方案设计
 
-1. Hold the test set out before anything else. It is for the final report, once.
-2. Build K folds on the training data. The lesson uses K equal to 5 and names 5 or 10 as the standard choices. Stratify when the classes are imbalanced, so every fold keeps the class ratio.
-3. Train and score both variants on the same folds, so the two scores in each fold are a pair. Pairing removes the fold-to-fold variation from the difference.
-4. Compute the per-fold differences, their mean and their standard deviation, and the paired t-statistic: mean difference divided by the standard deviation over the square root of K. The lesson's threshold for 5 folds is a t-statistic whose magnitude exceeds 2.78, for significance at p below 0.05 with 4 degrees of freedom.
-5. If the hyperparameter was chosen on these folds, wrap the whole thing in nested cross-validation: an inner loop picks the value, an outer loop measures it.
-6. Repeat with a few fold seeds and check the conclusion holds.
+1. 首先切分出测试集并封存。它只在最后用来汇报一次最终结果。
+2. 在训练数据上构建 K 折划分。课程中示例采用 K 等于 5，并指出 5 或 10 是行业标准。当类别不平衡时采用分层抽样，使每一折保持相同的类别比例。
+3. 在同一套折上分别训练并评分两个变体，使每一折的两个分数形成一一配对。配对能消去折与折之间难度差异带来的噪声，只留下模型差异。
+4. 计算每一折的分数差、均值差及其标准差，然后计算配对 t 统计量：均值差除以（标准差除以 K 的平方根）。课程给出的 5 折显著性阈值为 t 统计量绝对值超过 2.78（对应自由度为 4、p 值低于 0.05）。
+5. 如果该超参数正是在这些折上挑选出来的，就需要把整个流程包进嵌套交叉验证：内层循环选超参数，外层循环做评估。
+6. 换几个不同的划分随机种子重复一次，确认结论依然成立。
 
-### What to report
+### 应当汇报的内容
 
-- Each variant's mean fold score with its spread.
-- The mean difference, the statistic and the fold count.
-- The effect size in product terms, so the team can weigh it against the cost of the change.
-- One test set number for the variant you ship, measured once at the end.
+- 两个变体各自各折分数的均值与离散度。
+- 均值差、t 统计量以及折数。
+- 按业务或产品口径衡量的效应量，好让团队权衡收益与改造成本。
+- 最终选定上线变体在测试集上仅测量一次的得分。
 
-### Caveats to say out loud
+### 需要坦诚说明的局限
 
-The folds share training rows, so the t-test is an approximation, not a clean independent sample. A significant difference can still be too small to matter. And a comparison made on the test set turns it into a validation set, which is the mistake the design is built to prevent.
+各折之间共享了大部分训练样本，因此这里用到的 t 检验只是近似，并非严格独立的样本。统计上显著的差异也可能小到在实际业务中毫无价值。此外，一旦在测试集上做对比选型，测试集就沦为了第二验证集，这正是整套方案极力避免的错误。
 
 ## Follow-ups
 
-- **Level 3:** Why must both variants use the same folds? Expected: pairing removes the fold-to-fold variation from the difference, so the test asks only about the variants.
-- **Level 4:** What does an absolute t above 2.78 mean with five folds? Expected: with 4 degrees of freedom the mean difference is unlikely to be zero at the 5 percent level, so the gap is probably real.
-- **Level 4:** How do you avoid tuning on the folds you report? Expected: nested cross-validation; the inner loop picks the hyperparameter and the outer loop measures it, so the reported folds never saw the choice.
-- **Level 4:** The difference is significant and tiny. Do you ship B? Expected: weigh the effect size against the cost of the change; significance says the sign is reliable, not that it matters.
+- **Level 3:** 为什么两个变体必须使用完全相同的折？ Expected: 配对能够消除不同折本身难易度变化引起的方差，从而让检验纯粹聚焦在两个变体本身的差异上。
+- **Level 4:** 五折验证下 t 绝对值大于 2.78 说明什么？ Expected: 在 4 个自由度下均值差不太可能为零（处于 5% 显著性水平），说明观察到的领先大概率是真实存在的。
+- **Level 4:** 如何避免在你最终要汇报分数的折上调参？ Expected: 采用嵌套交叉验证；内层循环负责挑选超参数，外层循环负责独立评估，确保对外汇报的折从未参与超参数选择。
+- **Level 4:** 差异统计显著但幅度极小，应该上线 B 吗？ Expected: 需要把效应量与变更成本放在一起权衡；统计显著只说明方向可靠，并不代表收益值得付出工程代价。
 
 ## Wrong answers
 
-- "One held-out split is enough if it is large." A single split still depends on which rows landed where; folds show the spread.
-- "Compare the two mean scores and pick the higher one." Without the per-fold pairing and the spread, a gap smaller than the fold noise looks like a win.
-- "Use the test set to break the tie." The test set is single use; a choice made on it turns it into a validation set.
+- "只要留出集够大，单次划分就足够了。" 单次划分的结果仍然受制于特定样本的切分落点，只有多折才能看出波动幅度。
+- "直接比较两者的平均分，选高的那个就行。" 缺乏逐折配对与离散度信息时，小于折间噪声的微弱差距也会被误判为胜出。
+- "用测试集来决出胜负。" 测试集只能用一次；一旦用它做决策选型，它就变成了验证集。
 
 ## Taught in
 
-The [model evaluation lesson](../../../phases/02-ml-fundamentals/09-model-evaluation/) builds k-fold and stratified k-fold from scratch and ends with a paired comparison of two models.
+[模型评估课](../../../phases/02-ml-fundamentals/09-model-evaluation/)从零实现了 k 折与分层 k 折交叉验证，并在结尾完成了两个模型的配对比较。

@@ -1,6 +1,6 @@
 ---
 id: loss-becomes-nan-mid-run
-title: A smooth loss that turns inf and then NaN hours in
+title: 训练数小时后平滑的损失变成 inf 和 NaN
 card: deep-learning
 kind: debug
 level: 4
@@ -16,48 +16,48 @@ related: [deep-learning/pick-the-peak-rate-and-schedule, deep-learning/half-the-
 updated: 2026-11-03
 ---
 
-A run trains for hours with a smooth loss. Then, within three logging intervals, the loss jumps, becomes inf, and every value after that is NaN. The same recipe worked on a smaller model. Give your ranked list of causes, the evidence that separates them, and the changes that keep it from happening again.
+一次训练运行了数小时，损失曲线一直很平滑。随后在短短三个日志间隔内，损失突然飙升并变成 inf，之后每一步都成了 NaN。同一套配方在更小的模型上曾顺利跑通。请给出你按可能性排序的原因列表、区分这些原因的日志证据，以及防止复发的改动方案。
 
 ## Short answer
 
-A clean run that dies late is almost always an oversized update: the peak learning rate is too high for the larger model, a rare batch produced a huge gradient, or the schedule reached its peak at a point where the model was already sensitive. The logs separate the cases: for an explosion the gradient norm spikes before the loss does, while a forward pass overflow, such as a softmax without the max shift or a normalization over a zero variance, shows a normal norm and a loss that goes to inf in one step. Fix with gradient clipping by norm at 1.0, a lower peak with warmup, and a loss computed from logits, then resume from the last good checkpoint.
+运行平稳却在后期突然崩溃，几乎总是因为更新步长过大：峰值学习率对更大的模型来说太高、某个罕见批次产生了极大梯度，或者调度恰好在模型处于敏感状态时到达峰值。日志能够区分具体情况：若是梯度爆炸，梯度范数会先于损失出现尖峰；若是前向溢出（例如未减最大值的 softmax 或对零方差做归一化），则梯度范数仍正常而损失在单步内直接变为 inf。修复方法是启用上限为 1.0 的按范数梯度裁剪、降低峰值学习率并保留预热、改用基于 logits 计算的稳定损失函数，然后从最后一个正常检查点恢复训练。
 
 ## Full answer
 
-### Rank the causes
+### 按可能性排序的原因
 
-1. **Update too large for this model.** The debugging lesson's table: a loss that goes NaN after some steps means the learning rate is too high, and the first move is to reduce it by 10 times. The peak that was safe on the smaller model is close to the edge on the larger one. The capstone lesson advises sweeping the peak on a small model as a prior, and says the optimum shifts with size, so confirm rather than copy.
-2. **One bad batch.** A single outlier batch produces a gradient large enough to corrupt every weight in one step. Without clipping, nothing stops it.
-3. **Schedule position.** Check where the schedule was when the loss jumped. A short warmup or a peak reached at the wrong time puts the largest steps on a model that cannot take them.
-4. **Forward pass overflow.** An exp in a hand written softmax without the max shift, a log of zero, or a division by a zero variance in a normalization. These produce inf at once, usually at the first step, so they rank low for a run that was clean for hours, but a rare batch can trigger them late.
+1. **更新步长对当前模型过大。** 调试课程的诊断表指出：训练若干步后损失变成 NaN 说明学习率过高，第一步动作是将其降低 10 倍。在小模型上安全的峰值对大模型而言可能已紧贴崩溃边缘。综合实战课程建议把小模型扫描出的峰值当作先验参考，并提醒最优点会随模型规模移动，因此必须重新验证而不能直接照搬。
+2. **单个异常批次。** 某一个极端离群批次产生的梯度足以在一步之内摧毁所有权重。如果没有梯度裁剪，没有任何机制能拦住它。
+3. **调度所处位置。** 检查损失跳变时调度曲线位于何处。预热过短或在错误时机到达峰值，会把最大的更新步施加在尚无法承受的模型状态上。
+4. **前向传播数值溢出。** 手写 softmax 中未减去最大值直接做指数运算、对零取对数，或者归一化时除以零方差。这类问题通常会立刻产生 inf（多半在第一步就出现），因此在平稳运行数小时后才爆发的场景里排序靠后，但罕见批次仍可能在后期触发它们。
 
-### What the logs show
+### 日志能提供的证据
 
-- The gradient L2 norm logged beside the learning rate every step. The capstone lesson's rule: a divergent run shows the norm spike before the loss does. An overflow shows a normal norm and a loss that is inf in a single step.
-- Per-layer gradient statistics. The debugging lesson flags a layer whose mean absolute gradient exceeds 100 as exploding and shows which layer went first.
-- Replay. Load the last good checkpoint, feed the batch from the failing step, and watch the norm. If that batch alone reproduces the spike, it is the trigger; if it does not, the schedule or the rate is.
-- Anomaly detection in the autograd engine, to name the operation that produced the first NaN.
+- 每一步紧挨着学习率记录的梯度 L2 范数。综合实战课程的规律是：发散运行的梯度范数会先于损失出现尖峰，而前向溢出则会呈现正常的梯度范数和单步跳变成 inf 的损失。
+- 逐层梯度统计信息。调试课程将平均绝对梯度超过 100 的层判定为梯度爆炸，据此可以定位是哪一层最先失控。
+- 故障回放。加载最后一个正常检查点，喂入出事那一步的批次并观察梯度范数：如果仅该批次就能复现尖峰，它就是诱因；如果不能，问题就出在调度或学习率上。
+- 在自动求导引擎中开启异常检测，定位最先产生 NaN 的具体算子。
 
-### Changes that prevent a repeat
+### 防止复发的改动
 
-- Clip the gradient by its global norm at 1.0 before the step. Clipping by norm keeps the direction; clipping each element does not.
-- Lower the peak and keep a warmup of 1 to 5 percent of the steps, so the largest steps arrive after the optimizer statistics settle.
-- Compute the loss from logits with a fused, stable function, and keep epsilons in logs and divisions.
-- Checkpoint often enough that a resume costs minutes, and alert on a NaN loss so the run stops at the first bad step rather than hours later.
+- 在优化器更新前按全局范数以 1.0 为上限裁剪梯度。按范数裁剪会保持梯度方向不变，而逐元素裁剪会改变方向。
+- 降低学习率峰值并保留占总步数 1% 到 5% 的预热阶段，让最大步长出现在优化器统计量稳定之后。
+- 使用以 logits 为输入的融合稳定损失函数，并在对数和除法运算中保留 epsilon。
+- 足够频繁地保存检查点，确保恢复只需几分钟，同时配置 NaN 损失告警，让任务在首个坏步就及时中止而不是白跑数小时。
 
 ## Follow-ups
 
-- **Level 3:** What in the logs separates an oversized update from a forward pass overflow? Expected: the gradient norm rises over several steps before the loss for an explosion; an overflow shows a normal norm and a loss that goes to inf in a single step.
-- **Level 4:** Why clip by norm rather than by value? Expected: clipping by norm scales the whole gradient and keeps its direction; clipping each element changes the direction.
-- **Level 4:** Why did the recipe work on the smaller model? Expected: the peak that was safe there sits near the edge for the larger one; a sweep on the small model is a prior, and the optimum shifts with size, so verify rather than copy.
-- **Level 4:** What do you add so the run never dies silently again? Expected: log the gradient norm beside the learning rate each step, alert on a NaN loss, checkpoint often enough to resume, and restart with clipping and a warmup.
+- **Level 3:** 日志中什么现象能区分步长过大和前向数值溢出？ Expected: 梯度爆炸时梯度范数会先于损失连续多步上升；前向溢出则是梯度范数正常，损失在单步内直接变为 inf。
+- **Level 4:** 为什么按范数裁剪而不是按元素值裁剪？ Expected: 按范数裁剪会等比例缩放整个梯度从而保持方向不变；逐元素裁剪则会扭曲梯度方向。
+- **Level 4:** 为什么同一套配方在小模型上能跑通？ Expected: 对小模型安全的峰值对大模型可能已逼近崩溃边缘；小模型扫描只是先验，最优点随规模变化，需要实测确认而非照搬。
+- **Level 4:** 你会增加哪些措施保证以后不会静默崩溃？ Expected: 每步将梯度范数与学习率并排记录、对 NaN 损失配置告警、按足够频率存检查点，并用梯度裁剪和预热重启训练。
 
 ## Wrong answers
 
-- "Add an epsilon to the loss and restart." An epsilon fixes a log of zero at step one; a late explosion comes from the update size, and the run will die again.
-- "Halve the learning rate and hope." Halving is a guess; the lesson's move is a 10 times reduction, together with clipping and a check of the schedule position.
-- "NaN means the data has a bad row." A bad row shows in the first epoch, not after hours of clean training; replay the failing batch on the checkpoint before you blame it.
+- "在损失里加一个 epsilon 然后重跑。" epsilon 只能解决第一步对零取对数的问题；后期发散源于更新步长过大，任务还会再次崩溃。
+- "把学习率减半碰碰运气。" 减半只是盲猜；课程标准动作是降低 10 倍，同时配合梯度裁剪并检查调度所处位置。
+- "出现 NaN 说明数据里有坏样本。" 坏样本通常在第一轮就会暴露，而不是在平稳训练数小时后才出现；在怪罪数据前应先用检查点回放故障批次。
 
 ## Taught in
 
-The [debugging lesson](../../../phases/03-deep-learning-core/13-debugging-neural-networks/) gives the NaN rows of the master table, the [optimizers lesson](../../../phases/03-deep-learning-core/06-optimizers/) places clipping in the loop, the [learning rate schedules lesson](../../../phases/03-deep-learning-core/09-learning-rate-schedules/) covers warmup and peak, and the [cosine warmup capstone](../../../phases/19-capstone-projects/44-cosine-lr-warmup/) logs the norm of the gradient next to the rate.
+[神经网络调试课程](../../../phases/03-deep-learning-core/13-debugging-neural-networks/)给出了汇总表中的 NaN 诊断条目，[优化器课程](../../../phases/03-deep-learning-core/06-optimizers/)说明了梯度裁剪在循环中的位置，[学习率调度课程](../../../phases/03-deep-learning-core/09-learning-rate-schedules/)讲解了预热与峰值，[余弦预热综合课](../../../phases/19-capstone-projects/44-cosine-lr-warmup/)则将梯度范数与学习率并排记录进日志。

@@ -1,6 +1,6 @@
 ---
 id: exact-cache-temperature
-title: Read the exact-match cache before it ships
+title: 上线前审查精确匹配缓存代码
 card: cost-capacity
 kind: code-reading
 level: 2
@@ -16,7 +16,7 @@ related: [cost-capacity/two-cache-layers]
 updated: 2026-11-03
 ---
 
-Read this exact-match cache from the caching lesson. Why does it refuse every request with a positive temperature, what goes into the key and why, and what would you change before it runs in production?
+阅读下面这段来自缓存课程的精确匹配缓存代码。它为什么拒绝所有正温度的请求，缓存键包含哪些内容及其原因是什么，以及在投入生产前你会修改哪些地方？
 
 ```python
 class ExactCache:
@@ -58,43 +58,43 @@ class ExactCache:
 
 ## Short answer
 
-The cache serves deterministic calls only. A positive temperature asks for sampled variation, and a replayed answer would remove that variation without telling the caller, so the cache treats those calls as misses and never stores them. The key is a hash of the model, the full message list and the temperature, serialized with sorted keys so that the same request always produces the same bytes. Before production, the key needs every other field that changes the answer, the eviction needs a least-recently-used policy instead of a full scan for the oldest entry, and the expiry needs a sweep, because an expired entry is only removed when someone reads it.
+这套缓存只服务于确定性调用。正温度意味着调用方希望得到采样变化，直接重放旧结果会在不通知调用方的情况下抹掉这种随机性，因此缓存将这类请求一律视为未命中且不予存储。缓存键对模型、完整消息列表和温度做哈希，并使用有序键序列化以保证相同请求始终生成相同字节。投入生产之前，缓存键必须补齐其余所有影响输出的参数，淘汰策略要从全表扫描最早写入条目改为最近最少使用策略，并且需要增加定期清理，因为当前过期条目只有在被读取时才会被删除。
 
 ## Full answer
 
-### The temperature guard
+### 温度守卫
 
-Both `get` and `put` return early above zero. The lesson's rule is that exact caching works for deterministic calls: the same model, the same prompt, temperature zero. Serving a stored sample to a caller who asked for variation changes the behavior silently, which is worse than a miss.
+`get` 和 `put` 在温度大于零时都会提前返回。课程的原则是精确缓存只适用于确定性调用：相同模型、相同提示词、零温度。把之前采样得到的结果返回给一个要求随机变化的调用方，会静默改变接口语义，这比缓存未命中更糟糕。
 
-### What the key holds, and what it misses
+### 缓存键包含什么，又漏掉了什么
 
-The key covers the model, because the same prompt on another model is another answer, the whole message list, because the system prompt and the context are part of the request, and the temperature. `sort_keys=True` makes the serialization stable, so two callers who build the same dictionary in a different order still hash alike. The key does not cover other fields that change the answer: the sampling parameters beyond temperature, the output limit, the tool definitions and the response format. Add them, or the cache returns an answer produced under different settings.
+键中包含了模型（同一提示词换用不同模型会得到不同答案）、完整消息列表（系统提示词和历史上下文都属于请求的一部分）以及温度。`sort_keys=True` 保证序列化稳定，使两个调用方即使按不同键顺序构造相同字典也能算出相同的哈希。但它漏掉了其他会改变回答的字段：温度之外的采样参数、最大输出限制、工具定义以及响应格式要求。必须把这些字段一并加入键中，否则缓存会返回另一套参数下生成的结果。
 
-### Expiry is lazy
+### 过期清理是惰性的
 
-The lifetime is checked on read. An entry past its lifetime stays in memory until a read finds it or an eviction drops it. A periodic sweep, or an expiry check during `put`, keeps the memory honest.
+存活时间仅在读取时检查。一条超过生命周期的记录会一直留在内存里，直到有人读到它或被淘汰挤出。增加周期性扫描，或在 `put` 时顺带清理过期条目，才能避免内存被无效数据长期占用。
 
-### Eviction is a full scan, oldest first
+### 淘汰是全表扫描且按写入时间先出
 
-At capacity, `put` scans every entry to find the oldest timestamp. That is linear work on every insert once the cache is full, and it evicts by insertion time, so a popular entry that was inserted early goes first. The lesson's first exercise asks for least-recently-used eviction on the last access time, which the `access_count` field hints at but does not implement.
+达到容量上限时，`put` 会扫描全部条目以找出时间戳最早的键。缓存满载后每次插入都要付出线性时间的扫描代价，而且它按插入时间淘汰，意味着早早写入的热门条目也会最先被踢出。课程的第一道练习要求改用按最近访问时间淘汰的 LRU 策略，代码里的 `access_count` 字段虽然暗示了访问统计，却尚未真正实现这一机制。
 
-### Prove that it pays
+### 用数据证明缓存确实省钱
 
-The cache counts hits and misses. The lesson's cost tracker logs a cache status on every call and computes the saved cost from the hits with the pricing table. Wire that in before you argue about the hit rate.
+缓存对象记录了命中次数与未命中次数。课程中的成本追踪器会在每次调用记录缓存状态，并结合价目表根据命中次数换算实际节省的金额。在争论命中率高低之前，先把这套统计接进去。
 
 ## Follow-ups
 
-- **Level 2:** Why serialize with sorted keys? Expected: the order of a dictionary can differ between callers, and a different byte order gives a different hash for the same request.
-- **Level 3:** Which request fields are missing from the key? Expected: anything else that changes the answer, such as the other sampling parameters, the output limit, the tool definitions and the response format.
-- **Level 3:** What does the eviction do at capacity, and what does the exercise ask for instead? Expected: it scans all entries for the oldest timestamp and drops it. The exercise asks for least-recently-used eviction on the last access time.
-- **Level 4:** How would you show that this cache pays for itself? Expected: log the cache status on every call and compute the saved cost from the hits with the pricing table, as the lesson's cost tracker does.
+- **Level 2:** 为什么序列化时要开启有序键排序？ Expected: 不同调用方构造字典时键的插入顺序可能不同，字节序一变就会让同一请求算出不同的哈希值。
+- **Level 3:** 缓存键还漏掉了哪些请求字段？ Expected: 所有其他会改变输出的字段，例如其余采样参数、输出长度限制、工具定义以及响应格式。
+- **Level 3:** 达到容量上限时当前的淘汰逻辑怎么工作，课程练习要求改成什么？ Expected: 它扫描全部条目找出写入时间戳最早的那条并删除。练习要求改为按最后访问时间淘汰的最近最少使用策略。
+- **Level 4:** 如何证明这套缓存确实收回了成本？ Expected: 在每次调用记录缓存状态，并像课程里的成本追踪器那样结合价目表根据命中次数计算节省下来的费用。
 
 ## Wrong answers
 
-- "The temperature check is pointless, a cached answer is a good answer." A positive temperature means the caller wants variation. A replay removes it without telling anyone.
-- "Hash only the user message." The same question under a different system prompt, model or tool set has a different correct answer.
-- "The lifetime removes expired entries." It only hides them on read. The entry stays in memory until a read or an eviction removes it.
+- "温度检查没必要，能命中缓存总是好事。" 正温度表示调用方需要采样多样性。重放旧响应会在无人知晓的情况下破坏这一行为。
+- "只对用户消息做哈希就够了。" 同一个问题在不同的系统提示词、模型或工具集下，正确答案完全不同。
+- "设置存活时间就会自动删除过期条目。" 当前实现只是在读取时隐藏并顺带删除过期条目，没人读到或触发淘汰前它会一直占着内存。
 
 ## Taught in
 
-The [caching and cost lesson](../../../phases/11-llm-engineering/11-caching-cost/) builds the exact cache, and its first exercise replaces the eviction policy.
+本问题出自[缓存与成本课程](../../../phases/11-llm-engineering/11-caching-cost/)构建的精确缓存示例及其替换淘汰策略的第一道练习。

@@ -1,6 +1,6 @@
 ---
 id: cost-attribution-take-home
-title: Build a cost attribution and enforcement simulator
+title: 构建成本归因与分级控制模拟器
 card: cost-capacity
 kind: take-home
 level: 4
@@ -16,48 +16,48 @@ related: [cost-capacity/cost-per-outcome, cost-capacity/budget-circuit-breaker]
 updated: 2026-11-03
 ---
 
-Take-home. You receive one day of request logs from a multi-tenant assistant. Each record follows the lesson's attribution trace: a trace id, a timestamp, the tenant, the user, the task id and its route, the model, the token counts for each of the four layers in the lesson's trace, whether the input was cached, and whether the task was resolved. You also receive the daily spend of each tenant over the previous weeks, as the baseline for the kill switch. Build a simulator that attributes spend by tenant, task and user, splits the tokens into layers, computes a cost per resolved task per tenant, and enforces a rate limit, a daily spend cap and a kill switch. Inject one abusive tenant and show when each control fires.
+笔试题。你收到一份多租户智能助手一天的请求日志。每条记录遵循课程定义的归因追踪格式：包含追踪 ID、时间戳、租户、用户、任务 ID 及其路由、模型、课程追踪中四层各自的词元数、输入是否命中缓存，以及任务是否已解决。你还拿到了过去数周每个租户的每日消费数据，作为紧急停止开关的基线。请构建一个模拟器，按租户、任务与用户维度归因支出，将词元拆分至四个层级，计算每个租户的每已解决任务成本，并执行速率限制、每日支出上限与紧急停止开关。注入一个滥用租户，展示各项控制措施在何时触发。
 
 ## Short answer
 
-Price every call from a pricing table, roll the cost up by tenant, by task with its route and by user, and split the tokens into prompt, tool, memory and response so that the report names the layer that drives each tenant's spend. Compute the cost per resolved task from the outcome field, not from the token totals. Implement the ladder from the lesson: a rate limit at 2 to 3 times the expected peak, a daily cap at 1.5 to 3 times the contracted ceiling, and a kill switch on a spend z-score above 4 against the tenant's own baseline. Show the abusive tenant hit the rate limit first, then the cap, then the kill switch when its spend jumps far above its history.
+依据价目表为每次调用计费，按租户、带路由的任务以及用户三个维度汇总支出，并将词元拆分为提示词、工具、记忆和响应四层，使报告能指明驱动各租户成本的具体层级。从任务解决状态字段计算每已解决任务成本，而不是仅看总词元数。实现课程的分级控制：速率限制设为预期峰值的 2 到 3 倍，每日支出上限设为合同额度的 1.5 到 3 倍，并在相对租户自身基线的支出 z-score 超过 4 时触发紧急停止开关。展示滥用租户依次触及速率限制、每日上限，并在支出远超历史基线时触发紧急停止开关的全过程。
 
 ## Full answer
 
-### What a complete submission contains
+### 完整提交应包含的内容
 
-1. **A cost on every call.** A pricing table with the cached input price, as the earlier caching lesson builds it, and a function that turns tokens into dollars per call.
-2. **Attribution in three dimensions.** Spend by tenant, by task and route, and by user, joined by the trace id as the telemetry joiner pattern does. Nothing is inferred after the fact.
-3. **Four token layers.** Prompt, tool, memory and response per task, as shares. The lesson's typical bands are the sanity check: prompt 40 to 60 percent, tool 20 to 40 percent on agent work, memory and response 10 to 30 percent each.
-4. **The unit metric.** For every tenant and every feature, the spend divided by the resolved tasks, from the resolution field. A task that was not resolved still cost money, and that is the point of the metric.
-5. **The enforcement ladder.** The rate limit answers with a 429 and a retry header. The cap tightens the rate limit and raises an alert. The kill switch pauses the tenant and pages.
-6. **The injected tenant.** A timeline of its spend and of the control that fired at each point, with the z-score plotted against the threshold.
-7. **The first five dashboard views.** The lesson's exercise asks for them. A strong answer: spend per tenant over time, the per-tenant spend divided by resolved tasks, the layer split per task, the top users by spend, and the enforcement events.
+1. **每次调用的精确计费。** 参考早期缓存课程搭建包含缓存输入价格的价目表，并编写将词元数换算为单次调用美元成本的函数。
+2. **三维度归因。** 按租户、按任务与路由、按用户汇总支出，并像遥测关联模式那样通过追踪 ID 进行连接，绝不事后反推猜测。
+3. **四层词元占比。** 统计每个任务在提示词、工具、记忆与响应四层的词元占比。可用课程给出的典型区间做合理性校验：提示词占 40% 到 60%，智能体任务中工具占 20% 到 40%，记忆与响应各占 10% 到 30%。
+4. **单位经济指标。** 针对每个租户与每个功能，用总支出除以已解决任务数（取自解决状态字段）。未解决的任务依然花钱，这正是该指标的意义所在。
+5. **分级强制控制。** 速率限制返回 429 状态码及重试响应头；每日上限收紧速率限制并触发告警；紧急停止开关则暂停该租户并呼叫值班人员。
+6. **注入的滥用租户轨迹。** 给出该租户的支出时间线以及各时间点触发的控制措施，并把 z-score 与阈值画在同一张图上。
+7. **首批五个监控视图。** 这正是课程练习的要求。一份扎实的答案包括：各租户随时间变化的支出、各租户每已解决任务的支出、各任务的四层词元拆分、按支出排序的头部用户，以及强制控制事件记录。
 
-### What the reviewer looks for
+### 评审人关注的核心要点
 
-- The attribution is stamped at request creation and joined by trace id, never guessed from the bill.
-- The layers are separate, and the report says which one to fix for each heavy tenant.
-- The unit metric is tied to an outcome.
-- The kill switch is relative to the tenant's own baseline, and the threshold is justified, which is the lesson's first exercise.
-- The order of the controls is explained: friction first, pause last.
+- 归因标签必须在请求创建时写入并通过追踪 ID 关联，而不是从账单反推猜测。
+- 四个词元层级相互独立，报告要能指出每个高消费租户究竟该优化哪一层。
+- 单位指标必须与真实业务结果挂钩。
+- 紧急停止开关要相对于租户自身基线判定，且阈值选取有理有据，这对应课程的第一道练习。
+- 讲清楚控制顺序：先制造适度摩擦，最后才暂停服务。
 
-### What to argue in the write-up
+### 书面报告中应当论证的问题
 
-The lesson's third exercise: the largest tenant has a negative margin. Propose three interventions ordered by customer impact, such as caching and routing on their heaviest task first, a quota change second, and a price change at renewal last. Then argue whether retroactive tagging can ever work, which the lesson asks in its last exercise. The honest answer is that it fills a gap for legacy data and always misses cases.
+课程的第三道练习：最大租户的利润率为负。请按对客户影响的先后顺序列出三项干预措施，例如先在最重度的任务上应用缓存与模型路由，其次调整配额，最后在续约时调整价格。接着讨论事后补打标签是否真正可行，这也是课程最后一道练习的问题。诚实的回答是：它只能弥补历史遗留数据的空白，并且永远存在遗漏。
 
 ## Follow-ups
 
-- **Level 3:** Why is the kill switch relative to each tenant's history instead of a fixed amount? Expected: tenants differ by orders of magnitude. A fixed amount pauses a large tenant on a normal day and never fires for a small one.
-- **Level 4:** Your largest tenant is unprofitable in the report. What do you propose? Expected: three interventions ordered by customer impact, such as caching and routing on their heaviest task, then a quota change, then a price change at renewal.
-- **Level 4:** Which five views would you put on the dashboard first? Expected: spend per tenant over time, the per-tenant spend divided by resolved tasks, the layer split per task, the top users by spend, and the enforcement events timeline.
+- **Level 3:** 为什么紧急停止开关要按租户历史基线计算，而不是设一个固定金额？ Expected: 不同租户体量相差几个数量级。固定金额会在正常日子里误停大租户，却永远拦不住小租户的异常。
+- **Level 4:** 报告显示你最大的租户处于亏损状态，你会提出什么方案？ Expected: 按对客户影响从小到大依次采取三项干预：先对其最重度的任务上缓存与路由优化，再调整配额，最后在续约时调整定价。
+- **Level 4:** 监控面板最先放哪五个视图？ Expected: 各租户随时间变化的支出、各租户每已解决任务的支出、各任务的词元层级拆分、高消费用户排行以及控制事件时间线。
 
 ## Wrong answers
 
-- "Attribute the bill by dividing it by seats." That hides the heavy tenants and the heavy features, which is what the exercise is for.
-- "One token bucket for everything." A single bucket cannot say which layer or tenant to fix, and it cannot carry a per-tenant cap.
-- "Fire the kill switch at a fixed dollar amount." Tenants differ by orders of magnitude. A fixed amount is wrong for all but one of them.
+- "按席位数均摊账单就能完成归因。" 这样做会掩盖高消费租户与高消耗功能，恰恰违背了成本归因练习的目标。
+- "所有开销都记进同一个词元桶。" 单一总额看不出该优化哪一层或哪个租户，也无法承载按租户设定的支出上限。
+- "到达固定美元金额就触发紧急停止开关。" 租户之间规模相差几个数量级，固定金额最多只对其中一类租户合适。
 
 ## Taught in
 
-The [FinOps for LLMs lesson](../../../phases/17-infrastructure-and-production/27-finops-llms/) defines the attribution dimensions, the token layers and the enforcement ladder, and the [caching and cost lesson](../../../phases/11-llm-engineering/11-caching-cost/) supplies the pricing table and the cost tracker.
+本笔试题依托[大模型 FinOps 课程](../../../phases/17-infrastructure-and-production/27-finops-llms/)定义的归因维度、词元分层与分级控制，以及[缓存与成本课程](../../../phases/11-llm-engineering/11-caching-cost/)提供的价目表与成本追踪器。

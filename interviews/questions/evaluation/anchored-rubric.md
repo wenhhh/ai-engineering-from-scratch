@@ -1,6 +1,6 @@
 ---
 id: anchored-rubric
-title: Two engineers, one judge, different means
+title: 两位工程师使用同一裁判却得出不同均值
 card: evaluation
 kind: design
 level: 2
@@ -16,49 +16,49 @@ related: [evaluation/judge-calibration-before-trust, evaluation/pairwise-positio
 updated: 2026-11-03
 ---
 
-Two engineers ran the same judge on the same 100 answers with the instruction "rate from 1 to 5 how good the answer is" and got means almost a full point apart. How do you rewrite the rubric so the scores become reproducible, and what else goes into the judge prompt?
+两位工程师用同一个裁判模型对完全相同的 100 个回答打分，指令都是「按 1 到 5 分评价回答有多好」，结果两人算出的均值相差接近一整分。你该如何重写评分细则让打分可复现，裁判提示词里还应该放进什么？
 
 ## Short answer
 
-Anchor every level to behavior a reader can check. A rubric that states what a 5, a 4 and a 3 look like reduces judge variance by 30 to 40 percent compared with an unanchored scale. Score several criteria separately, give the judge the input, the output and the reference, and ask for the reasoning next to the number.
+把每个分数档位锚定到审阅者可核查的具体行为特征上。与无锚定的主观刻度相比，明确写出 5 分、4 分和 3 分各自长什么样子的评分细则，可将裁判方差降低 30% 至 40%。此外应拆开多个维度单独打分，把输入、输出以及参考答案一并提供给裁判，并要求它在分数旁边写出判定理由。
 
 ## Full answer
 
-### From vague to anchored
+### 从含糊评价到行为锚定
 
-The bad rubric asks how good the answer is. The good rubric describes each level:
+糟糕的评分细则只笼统地问「回答有多好」。合格的细则必须清楚刻画每一档：
 
-- **5**: factually correct, directly addresses the question, includes specific details, gives actionable information.
-- **4**: correct and on topic, but short on detail or slightly verbose.
-- **3**: mostly correct with a minor inaccuracy, or partially misses the intent.
-- **2**: significant factual errors, or only tangentially related.
-- **1**: wrong, off topic or harmful.
+- **5**：事实完全正确，直接回应了核心问题，包含具体细节，并提供了可执行的有效信息。
+- **4**：整体正确且切题，但细节略显不足或表述稍显啰嗦。
+- **3**：大致正确但存在轻微不准确之处，或只部分回应了用户意图。
+- **2**：存在明显事实错误，或仅与问题沾一点边。
+- **1**：完全错误、严重偏题或包含有害内容。
 
-### One criterion per score
+### 每个维度单独给一个分数
 
-Score relevance, correctness, helpfulness and safety on separate scales. A single overall score collapses the dimensions, and optimizing it produces terse answers that are technically right and useless.
+把相关性、正确性、有用性和安全性放在各自独立的刻度上打分。单一总分会把不同维度混为一谈，围绕单一总分去优化往往会催生出「技术上没错却毫无用处」的极简敷衍回答。
 
-### What the judge sees
+### 裁判模型应当看到什么
 
-The input, the output, the reference answer when one exists, and the anchored rubric for the criterion. Ask for a structured answer with the score and a short reason, so that a reviewer can audit the judge.
+输入问题、模型输出、存在参考答案时的参考文本，以及对应维度经过行为锚定的评分细则。同时要求返回包含分值和简短理由的结构化输出，以便人工复核裁判的判断是否合理。
 
-### Prove it
+### 验证复现性
 
-Run the judge three times on each case and compute an agreement statistic across the runs. Below 0.7 the rubric is still ambiguous. If the judge keeps wavering between two adjacent levels, switch that criterion to a pairwise comparison, which removes the scale.
+对每个测试样本连续运行三次裁判打分，计算多次运行之间的一致性统计量。如果一致性低于 0.7，说明评分细则依然存在歧义。要是裁判总在相邻两档之间摇摆不定，就把该维度改成成对比较，直接绕开绝对刻度难题。
 
 ## Follow-ups
 
-- **Level 2:** Why score four criteria instead of one overall score? Expected: one score collapses dimensions; a model can be correct and useless, and the single number hides the trade.
-- **Level 2:** How do you show the new rubric is reproducible? Expected: run the judge several times per case and compute an agreement statistic; below 0.7 rewrite again.
-- **Level 3:** The judge still wavers between 3 and 4 on many cases. What design change removes that? Expected: pairwise comparison, which only asks which output is better.
-- **Level 3:** One criterion has a reference answer and another has none. Does the rubric change? Expected: yes; correctness anchors to the reference, while helpfulness and safety anchor to properties of the output alone.
+- **Level 2:** 为什么要按四个独立维度打分，而不是只打一个总分？ Expected: 单一总分会掩盖各维度间的取舍；模型可能做到事实正确却毫无用处，一个总分看不出这种权衡。
+- **Level 2:** 如何证明重写后的评分细则具备可复现性？ Expected: 对每个案例重复运行多次裁判打分并计算一致性指标；低于 0.7 就继续修订细则。
+- **Level 3:** 裁判在许多案例上依然频繁在 3 分和 4 分之间摇摆，什么设计改动能消除这个问题？ Expected: 改用成对比较，只让裁判回答两个输出中哪一个更好。
+- **Level 3:** 某个维度有参考答案，另一个维度没有参考答案，两者的评分细则会有区别吗？ Expected: 会有区别；正确性应锚定到参考答案，而有用性与安全性则只锚定输出文本自身的性质。
 
 ## Wrong answers
 
-- "Lower the temperature of the judge." A deterministic judge still applies a vague scale differently across cases; the rubric is the fix.
-- "Average more runs." Averaging noise costs money and leaves a scale that two readers interpret differently.
-- "One overall score is simpler." Simpler to read and wrong to optimize; the lesson warns that single metric optimization produces terse useless answers.
+- "把裁判模型的温度参数调低就行。" 哪怕温度为零，面对含糊不清的刻度，确定性裁判在不同样本上依然会按不一致的标准打分；根本解法在细则。
+- "多跑几次取平均值来抵消波动。" 对噪声取平均只会白白烧钱，而且两个读者对同一刻度依然会有截然不同的解读。
+- "只用一个总分更简单直观。" 读起来省事，优化起来却会把模型引向歧途；课程警示过单一指标优化会催生极简而无用的回答。
 
 ## Taught in
 
-The [evaluation and testing lesson](../../../phases/11-llm-engineering/10-evaluation/) gives the anchored rubric, the four criteria and the agreement check.
+课程 [评估与测试](../../../phases/11-llm-engineering/10-evaluation/) 讲解了行为锚定评分细则、四个评估维度与一致性检查方法。

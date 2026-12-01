@@ -1,7 +1,7 @@
-title: sbx kit validate on the v2 mixin
+title: 对 v2 混入执行 sbx kit validate
 source: manuals/docker-sandboxes-101/capture/out/12-validate.txt
 lang: console
-note: The same command, a different kit generation.
+note: 同一条命令，另一代套件格式。
 ---
 $ sbx kit validate ./fixtures/kits/hello-mixin
 VALID: ./fixtures/kits/hello-mixin (directory)

@@ -1,7 +1,7 @@
-title: the driver line in the kernel log, counted by minute
+title: 按分钟统计的内核日志驱动报错行
 source: manuals/sglang-101/capture/gpu/incidents/gb10-driver-no-memory.txt
 lang: text
-note: The bursts are all on one day. The last line is the message itself.
+note: 所有爆发均发生在同一天。最后一行是该报错消息的原文。
 ---
 count  minute (UTC)  kernel message, NVIDIA driver on the GB10
       3 2026-10-16T13:52

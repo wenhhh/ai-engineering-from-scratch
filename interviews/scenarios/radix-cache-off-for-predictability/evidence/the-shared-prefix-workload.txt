@@ -1,8 +1,8 @@
-title: the shared-prefix benchmark: four groups of 16 prompts with one system prompt each
+title: 共享前缀基准测试：四组各 16 条提示词，每组共用一个系统提示词
 source: manuals/sglang-101/sections/3-3-radixcache.md
 lines: 9-11
 lang: text
-note: Read the second paragraph.
+note: 请阅读第二段文字。
 ---
 ## The same workload with and without the tree
 

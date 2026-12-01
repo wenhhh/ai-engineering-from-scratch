@@ -1,6 +1,6 @@
 ---
 id: smaller-prefill-chunks
-title: Should the prefill chunk be smaller
+title: 预填充的分块应该调得更小吗
 card: inference-serving
 kind: tradeoff
 level: 3
@@ -16,23 +16,23 @@ related: []
 updated: 2026-11-03
 ---
 
-Long prompts make the stream pause for the other users of your SGLang server. A tuning page says to lower `--chunked-prefill-size`, so that decode steps run more often between the pieces of a long prompt. Would you follow it? What did the manual find when it tried, and what would you try instead?
+长提示词让你的 SGLang 服务器上其他用户的输出流频繁停顿。一份调优指南建议调小 `--chunked-prefill-size`，好让解码步更频繁地插在长提示词的各个分块之间执行。你会照做吗？手册实测发现了什么，你又会改试什么方案？
 
 ## Short answer
 
-Not without a measurement, because the small chunk did not help on either card in the manual's runs. On the GB10 at a low arrival rate a chunk of 1,024 made the P99 ITL worse, 1,977 against 929 ms with the default of 8,192, and at higher rates all chunk sizes tied. I would first try `--enable-mixed-chunk`, which puts the decode tokens into the prefill batch, and measure its trade: on the GB10 it cut the P99 ITL by 15 to 19 percent and at 1 and 2 requests per second it raised the median first token by 49 to 74 percent.
+不会在没有实测的情况下照做，因为在手册测试的两张卡上，调小分块不仅没有帮忙，反而可能帮倒忙。在 GB10 的低到达率下，1,024 的分块把 P99 ITL 从默认 8,192 时的 929 毫秒恶化到了 1,977 毫秒，而在更高到达率下不同分块大小打平。我会先尝试 `--enable-mixed-chunk`，它把解码词元塞进预填充批次里执行，并实测其代价：在 GB10 上它把 P99 ITL 降低了 15% 到 19%，代价是在每秒 1 和 2 个请求下让中位首词元时间上升了 49% 到 74%。
 
 ## Full answer
 
-### The rule behind the advice
+### 那条建议背后的直觉
 
-The scheduler runs a prefill batch whenever it can admit something, and otherwise one decode step. Chunked prefill splits a long prompt into pieces of at most the chunk size, one piece per prefill batch. The default depends on GPU memory: 4,096 on a 22 GB L4 and 8,192 on the GB10. The advice assumes that more pieces give the decode steps more turns.
+只要还能准入新任务，调度器就会优先跑一个预填充批次，否则跑一个解码步。分块预填充把一条长提示词拆成不超过分块大小的片段，每个预填充批次算一片。默认值取决于 GPU 显存：22 GB 的 L4 上是 4,096，GB10 上是 8,192。那条调优建议假设把切片切得更碎就能让解码步获得更多执行机会。
 
-### What the manual measured
+### 手册的实测数据
 
-Each run sent 48 prompts of 1,024 to 4,096 tokens with 256 tokens of output, at a Poisson rate of 0.5, 1 or 2 per second, three seeds:
+每次运行以每秒 0.5、1 或 2 个请求的泊松到达率发送 48 条长度为 1,024 到 4,096 个词元的提示词，输出 256 个词元，每个点跑三个随机种子：
 
-| GPU, model | Chunk | Rate per second | Output tok/s | Median TTFT | P99 ITL |
+| GPU 与模型 | 分块大小 | 每秒请求率 | 输出词元/秒 | 中位 TTFT | P99 ITL |
 |---|---|---|---|---|---|
 | GB10, Qwen3-30B-A3B | 8,192 | 0.5 | 70.1 | 892 ms | 929 ms |
 | GB10, Qwen3-30B-A3B | 1,024 | 0.5 | 68.1 | 1,253 ms | 1,977 ms |
@@ -41,49 +41,49 @@ Each run sent 48 prompts of 1,024 to 4,096 tokens with 256 tokens of output, at 
 | L4, Qwen3-8B | 4,096 | 0.5 | 44.1 | 36.0 s | 2,579 ms |
 | L4, Qwen3-8B | 1,024 | 0.5 | 43.3 | 37.4 s | 2,922 ms |
 
-At 1 and 2 per second on the GB10 the sizes were inside the seed spread of each other. At 0.5 per second the small chunk lost, and the seed ranges did not overlap. On the L4 the workload was more than the card could serve at any rate: output stayed near 44 tokens per second, the first token took 36 to 62 seconds, and the worst gap stayed between 2.5 and 2.9 s with either chunk.
+在 GB10 上每秒 1 和 2 个请求时，两种分块大小的结果完全落在彼此的种子波动区间内。在每秒 0.5 个请求时，小分块明显更差，且两组种子区间不重叠。在 L4 上，工作负载本身就已经超出了显卡在任何速率下的承受能力：输出卡在每秒 44 个词元附近，首词元耗时 36 到 62 秒，无论分块多大，最差词元间隔都维持在 2.5 到 2.9 秒之间。
 
-### Why the small chunk lost on a mixture-of-experts model
+### 为什么小分块在混合专家模型上反而吃亏
 
-Each chunk of a prompt loads the chosen expert weights again. A 2025 study of chunked prefill on such models measured up to 39 percent more memory traffic from the extra loads. With a chunk of 1,024 a 4,096-token prompt runs as up to four chunks, and each reads the experts again. The manual did not measure the expert traffic, so this is a reading and not a result.
+每一个提示词分块都要把选中的专家权重重新加载一遍。2025 年一项针对混合专家模型分块预填充的研究测出，额外的权重加载会使内存流量增加高达 39%。把分块设成 1,024 后，一条 4,096 个词元的提示词最多会被拆成四个分块，每片都要重新读一遍专家权重。手册本身没有单独测量专家内存流量，因此这里属于文献解读而非本手册实测。
 
-### Why nothing helped on the L4
+### 为什么在 L4 上怎么调都没用
 
-Prefill wins whenever the scheduler can admit something. With a full queue, a smaller chunk only adds more prefill turns ahead of the decode steps, and the stream still waits. The manual expects the fix to be more prefill capacity or fewer long prompts per second, and did not test it.
+只要队列里还有能准入的内容，预填充就会抢占调度轮次。在队列满载的情况下，把分块调小只会把更多预填充轮次插在解码步前面，输出流照样卡住。手册判断这里的真正解法是增加预填充算力或者降低每秒到达的长提示词数量，不过未对此做对比测试。
 
-### The mixed chunk
+### 混合分块（Mixed Chunk）
 
-`--enable-mixed-chunk` puts the decode tokens into the prefill batch, so a decode step does not wait for a prefill turn. On the GB10, against a default run of the same day:
+`--enable-mixed-chunk` 允许把解码词元放进预填充批次一起计算，因此解码步不用再傻等预填充轮次结束。在 GB10 上与同一天的默认配置对比如下：
 
-| Rate per second | P99 ITL, default / mixed | Median TTFT, default / mixed | Output tok/s, default / mixed |
+| 每秒请求率 | P99 ITL，默认 / 混合 | 中位 TTFT，默认 / 混合 | 输出词元/秒，默认 / 混合 |
 |---|---|---|---|
 | 0.5 | 922 / 781 ms | 841 / 910 ms | 70.9 / 72.1 |
 | 1 | 219 / 177 ms | 244 / 362 ms | 108.8 / 112.6 |
 | 2 | 261 / 221 ms | 238 / 416 ms | 133.2 / 138.1 |
 
-A smoother stream and a slower first token. The P99 ITL fell by 15 to 19 percent, outside the seed spread at 0.5 and 2 per second. The median TTFT rose by 49 to 74 percent at 1 and 2 per second, outside the spread. On the L4 the flag changed the P99 ITL by 5 to 8 percent, inside the spread, because the queue set the pace. The card decided whether you get the trade.
+输出流更平滑了，但首词元变慢了。在每秒 0.5 和 2 个请求下，P99 ITL 下降了 15% 到 19%，且超出了种子波动范围。在每秒 1 和 2 个请求下，中位 TTFT 上升了 49% 到 74%，同样超出波动范围。在 L4 上这个参数只让 P99 ITL 变动了 5% 到 8%（完全落在种子波动内），因为当时决定节奏的是排队积压。究竟能不能换到这笔收益，取决于显卡本身是否过载。
 
-### The other direction fails at startup
+### 往反方向调大则在启动时直接崩溃
 
-With a chunk of 8,192 on the L4 the server exited during graph capture. The pool took the same 24,094 tokens as before, and the prefill graph for 8,192 tokens needed more than the 2.33 GB that remained. The last log line is a PyTorch internal assert that asks for a bug report. The real error is the out-of-memory line two lines above it.
+在 L4 上把分块调大到 8,192 时，服务器在捕获 CUDA 图阶段直接退出。缓存池依然分配了与此前相同的 24,094 个词元，而 8,192 词元的预填充图需要的显存超过了池子留下的 2.33 GB。日志最后一行是一条叫你提 Bug 报告的 PyTorch 内部断言，真正的报错是它上面两行的显存不足（Out of Memory）。
 
-### The same trade in vLLM
+### vLLM 里的同类权衡
 
-vLLM has no separate chunk size. Its token budget plays the same role, and at low load a budget of 16,384 raised the P99 ITL by 39 percent against 2,048 on the GB10. Both engines trade the first token of long prompts against the gaps in the stream, and the best value moves with the load.
+vLLM 没有单独的分块大小参数，它的单步词元预算扮演着同样的角色：在 GB10 的低负载下，把预算从 2,048 调到 16,384 让 P99 ITL 上升了 39%。两款引擎本质上都是在长提示词的首词元时间与输出流的平顺度之间做权衡，最优参数会随负载变化。
 
 ## Follow-ups
 
-- **Level 3:** Why would a small chunk cost more when the model routes each token to a few experts than on a dense model? Expected: each chunk reads the chosen expert weights again, so four chunks can read the experts four times; a dense model reads the same weights once per step either way.
-- **Level 3:** On the L4 neither flag moved the stream. Why not? Expected: the card could not keep up with the prompts, so prefill won every turn it could; a smaller chunk only added prefill turns ahead of the decode steps, and the fix is more prefill capacity or fewer long prompts per second.
-- **Level 4:** You raise the chunk to 8,192 on the L4 and the server dies at startup with an assert that asks you to report a bug. What happened? Expected: the prefill graph for 8,192 tokens needed more memory than the 2.33 GB that the pool left; the assert is the last line, and the out-of-memory line above it is the cause.
+- **Level 3:** 相比稠密模型，为什么每个词元只路由到少数几个专家的模型在小分块下代价更高？ Expected: 每个分块都要重新读取被选中的专家权重，四个分块就可能把专家权重读四遍；而稠密模型无论如何每步都只读一遍相同的权重。
+- **Level 3:** 在 L4 上两个参数都没能改善输出流。为什么？ Expected: 那张卡本来就处理不过来到达的提示词，预填充抢占了每一个能抢的轮次；小分块只会在解码步前塞进更多预填充轮次，真正需要的是更多预填充算力或减少每秒长提示词数量。
+- **Level 4:** 在 L4 上把分块调大到 8,192 后，服务器启动时带着一条让你提交 Bug 报告的断言挂掉了。发生了什么？ Expected: 为 8,192 个词元捕获预填充图所需的显存超过了缓存池分配后剩下的 2.33 GB；那条断言只是最后一行表象，上面两行的显存不足才是真正原因。
 
 ## Wrong answers
 
-- "Smaller chunks always smooth the stream." On the GB10 at 0.5 requests per second the 1,024 chunk raised the P99 ITL from 929 to 1,977 ms, and at higher rates the sizes tied.
-- "The mixed chunk is free." It traded a smoother stream for a slower first token: the median TTFT rose 49 to 74 percent at 1 and 2 requests per second on the GB10.
-- "The PyTorch assert at startup is a PyTorch bug." The real error is the out-of-memory line two lines above it; the prefill graph for the larger chunk did not fit in the memory that the pool left.
-- "A bigger chunk needs no more memory because the pool is the same." The pool stayed at 24,094 tokens, but the captured prefill graph for 8,192 tokens needed more than the 2.33 GB that remained.
+- "更小的分块总是能让输出流更平顺。" 在 GB10 上每秒 0.5 个请求时，1,024 的小分块把 P99 ITL 从 929 毫秒恶化到了 1,977 毫秒，而在更高到达率下不同分块打平。
+- "混合分块是零成本的优化。" 它用更慢的首词元换取了更平顺的输出流：在 GB10 上每秒 1 和 2 个请求时，中位 TTFT 上升了 49% 到 74%。
+- "启动时的 PyTorch 断言报错是 PyTorch 的 Bug。" 真正的报错是上面两行的显存不足；更大分块对应的预填充图塞不进缓存池分配后剩下的显存里。
+- "缓存池大小没变，所以调大分块不需要额外显存。" 缓存池确实还是 24,094 个词元，但为 8,192 个词元捕获的预填充图所需的显存超过了剩余的 2.33 GB。
 
 ## Taught in
 
-[The scheduler loop and --schedule-policy](../../../manuals/sglang-101/sections/2-2-the-scheduler-loop-and-schedule-policy.md) has the chunk and mixed-chunk sweeps, and [Keep long prompts from stalling short ones](../../../manuals/vllm-101/sections/3-3-keep-long-prompts-from-stalling-short-ones.md) measures the same trade in vLLM.
+[调度循环与 --schedule-policy](../../../manuals/sglang-101/sections/2-2-the-scheduler-loop-and-schedule-policy.md)完成了分块大小与混合分块扫描，[防止长提示词阻塞短提示词](../../../manuals/vllm-101/sections/3-3-keep-long-prompts-from-stalling-short-ones.md)在 vLLM 上实测了同样的权衡。

@@ -1,8 +1,8 @@
-title: the newest session against the third newest, with the CI flag
+title: 带 CI 标志对比最新会话与倒数第三个会话
 source: manuals/docker-sandboxes-101/capture/out/21-sessions-diff.txt
 lines: 11-22
 lang: console
-note: Read which tool each side called first, and the sentence before the error.
+note: 查看两侧各自最先调用的工具，以及报错前的那句话。
 ---
 $ docker-agent sessions diff --fail-on-divergence -- -1 -3
 Comparing -1 (5 turns) against -3 (6 turns)

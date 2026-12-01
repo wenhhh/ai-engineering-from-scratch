@@ -1,6 +1,6 @@
 ---
 id: two-cache-layers
-title: Two caches, and why one did not move the bill
+title: 两层缓存：为何开启其中一层后账单几乎没降
 card: cost-capacity
 kind: concept
 level: 1
@@ -16,43 +16,43 @@ related: [cost-capacity/cache-break-even, cost-capacity/parallel-calls-miss-the-
 updated: 2026-11-03
 ---
 
-A teammate says the service already has caching, because the provider's prompt cache is on. The bill barely moved. Which two kinds of cache exist in a model service, what does each one skip, and why does one of them do nothing for a question that users keep asking?
+有同事说服务已经开启缓存了，因为模型服务商的提示词缓存已经打开。但账单几乎没怎么降。模型服务中存在哪两种缓存，各自省掉了哪部分工作，以及为什么其中一种对用户反复提出同一问题毫无帮助？
 
 ## Short answer
 
-There are two layers. The provider's prefix cache reuses the attention state of a prompt prefix that an earlier request computed, so the repeated opening tokens get cheaper, but the model still runs. An application-level semantic cache embeds the request and returns a stored answer when a similar question was answered before, so the model call is skipped. The prefix cache cannot serve a repeated question, because the user's part of the prompt still differs token by token and the model still generates the answer.
+模型服务存在两层缓存。服务商侧的前缀缓存会复用先前请求计算过的提示词前缀注意力状态，从而降低开头重复词元的费用，但模型仍然必须运行。应用侧的语义缓存则对请求做向量嵌入，当发现此前回答过相似问题时直接返回存好的答案，从而完全跳过模型调用。前缀缓存无法直接服务重复提问，因为用户那部分提示词仍需逐词元匹配且模型依然要现场生成回答。
 
 ## Full answer
 
-### The provider prefix cache
+### 服务商前缀缓存
 
-The provider stores the keys and values of a cacheable prefix. The next request with the same prefix pays a read price instead of a full prefill. The match is prefix only: the first token that differs ends it, so the stable parts of the prompt go first and the user message goes last. The cache lowers the input cost and the time to first token. Output tokens cost the same as before.
+服务商会把可缓存前缀的键和值存下来。下一个带着相同前缀到达的请求只需支付较低的读取价，而不必重新执行完整预填充。这种匹配严格按前缀顺序生效：只要遇到第一个不同的词元就会中断，因此提示词中稳定的部分必须放前面，用户消息放在最后。它能降低输入费用和首词元时间，但输出词元价格保持不变。
 
-### The semantic cache
+### 语义缓存
 
-Before the call, the application embeds the request and searches for a stored request above a similarity threshold, typically 0.95 or higher. On a hit, it returns the stored answer and no model runs. The hit rate depends on the traffic. The lesson's community numbers put open-ended chat near 10 to 15 percent and structured support near 40 to 70 percent. A simpler exact cache hashes the model, the messages and the temperature, and it serves only deterministic calls.
+在发起模型调用之前，应用程序先对请求做向量嵌入，搜索相似度高于阈值（通常为 0.95 及以上）的历史请求。一旦命中，就直接返回存储好的回答，根本不调用模型。命中率取决于业务流量形态：课程引用的社区数据显示，开放式聊天大约在 10% 到 15%，结构化客服支持可达 40% 到 70%。此外还有一种更简单的精确缓存，对模型、消息列表和温度做哈希，仅适用于确定性调用。
 
-### Why the bill did not move
+### 为什么账单几乎没降
 
-The prefix cache discounts input tokens on a repeated prefix. If the prefix is short, if something in it changes on every request, or if output tokens dominate the bill, there is little for it to save. Repeated questions are a different kind of reuse, and only the semantic cache addresses them.
+前缀缓存只对重复出现的输入前缀打折。如果前缀本身很短、每次请求里都夹带变动内容，或者账单大头其实是输出词元，它能省下的空间就很有限。用户反复问相似问题是另一种维度的复用，只有语义缓存才能承接。
 
-### Stack them
+### 叠加使用两层缓存
 
-Provider caching handles token-identical reuse. Semantic caching handles meaning-identical reuse. The earlier caching lesson combines both, and puts the combined reduction at 50 to 95 percent on a typical application.
+服务商缓存负责词元完全一致的前缀复用，语义缓存负责语义一致的整问复用。早先的缓存课程将两者结合起来，在典型应用中实现了 50% 到 95% 的综合成本降幅。
 
 ## Follow-ups
 
-- **Level 1:** Which cache returns an answer without running the model? Expected: the semantic cache. The prefix cache still runs the model on the uncached tokens and generates the output.
-- **Level 2:** Every user asks a different question under the same system prompt. Which cache helps? Expected: the prefix cache, because the shared prefix is identical and the questions are not.
-- **Level 2:** What decides whether a semantic cache is worth adding? Expected: the hit rate on your own traffic, which ranges from about 10 percent on open chat to about 70 percent on structured support, and the cost of a wrong hit.
-- **Level 3:** Why does the exact cache refuse to serve a call above temperature zero? Expected: the stored answer was one sample. A call that asks for variation would get a replay instead, which changes the behavior the caller asked for.
+- **Level 1:** 哪一种缓存可以不运行模型就直接返回答案？ Expected: 语义缓存。前缀缓存仍然需要对未缓存词元执行模型计算，并现场生成全部输出。
+- **Level 2:** 所有用户在同一个系统提示词下都问着各不相同的问题，哪种缓存能帮上忙？ Expected: 前缀缓存，因为大家共享的系统前缀完全相同，只有后面的具体问题不同。
+- **Level 2:** 什么决定了是否值得引入语义缓存？ Expected: 你自己流量上的真实命中率（从开放聊天的约 10% 到结构化客服的约 70% 不等），以及一次误命中带来的错误成本。
+- **Level 3:** 为什么精确缓存会拒绝服务温度高于零的调用？ Expected: 存下来的回答只是一次随机采样。要求随机变化的请求如果收到历史重放，接口行为就会在调用方不知情时发生改变。
 
 ## Wrong answers
 
-- "The prefix cache returns the same answer for the same question." It reuses the attention state of the prefix. The model still generates every token.
-- "A semantic cache is a prefix cache with fuzzy matching." It sits in your application, keys on embeddings and skips the model. The prefix cache sits at the provider and keys on exact tokens.
-- "One cache is enough." They cover different reuse, identical tokens against identical meaning, and the lesson combines them.
+- "前缀缓存遇到相同问题就会返回相同答案。" 它复用的只是前缀的注意力状态。模型依然要逐个词元重新生成回答。
+- "语义缓存就是支持模糊匹配的前缀缓存。" 语义缓存运行在你的应用层，按向量嵌入检索并直接跳过模型；前缀缓存运行在服务商侧，按精确词元匹配。
+- "有一层缓存就够了。" 两者解决的是截然不同的复用场景，分别是词元完全相同与语义相同，课程正是将两者组合使用。
 
 ## Taught in
 
-The [caching economics lesson](../../../phases/17-infrastructure-and-production/14-prompt-semantic-caching/) separates the two layers, and the [caching and cost lesson](../../../phases/11-llm-engineering/11-caching-cost/) builds the exact and semantic caches.
+本问题通过[缓存经济学课程](../../../phases/17-infrastructure-and-production/14-prompt-semantic-caching/)区分两层缓存，并由[缓存与成本课程](../../../phases/11-llm-engineering/11-caching-cost/)给出精确缓存与语义缓存的具体实现。

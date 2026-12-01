@@ -1,6 +1,6 @@
 ---
 id: eval-failed-with-zero-cost
-title: Two of two evals failed, and none of them ran
+title: 两项评估全部失败，实际一项都没跑起来
 card: scenarios
 kind: incident
 level: 3
@@ -31,54 +31,54 @@ source:
 
 ## Situation
 
-A nightly job scores the files agent against two saved eval sessions, with a local model as the judge. Last night the job printed `Errors: 2/2 evaluations failed` and a total cost of zero, and it blocked a pull request. The author of the pull request was told that the agent regressed. The author replied that the change was one word in the instruction and asked for the sessions, and there were none.
+一项夜间任务使用本地模型作为裁判（judge），针对两份已保存的评估会话对文件操作智能体打分。昨晚任务打印出 `Errors: 2/2 evaluations failed` 以及总成本为零，并直接拦截了一个拉取请求（PR）。PR 作者被告知智能体能力发生了回退；作者回复称自己仅仅修改了指令中的一个词，要求查看失败会话，结果却一份会话都找不到。
 
-The on-call engineer tried again with the models gateway flag on the command, pointed at the address that containers use for the model runner. That attempt exited 1 before it ran anything, with an HTTP 403 in the last line. A third attempt, with the same address set in the environment of the eval containers, ran both evals. You review the three runs and the two scores that came out of the third one.
+值班工程师随后在命令上加了模型网关参数并重试，将其指向容器用来访问模型运行器的地址。但那次尝试还没开始运行任何评估就以退出码 1 中止，最后一行显示 HTTP 403。第三次尝试改用环境变量把同一地址传进评估容器内部，两次评估终于跑通。现在你来复盘这三次运行以及第三次输出的两项得分。
 
 ## Evidence
 
-- [the eval run that blocked the pull request](evidence/the-first-run.txt)
-- [the summary block of the first run](evidence/the-first-run-summary.txt)
-- [the second attempt, with the models gateway on the command](evidence/the-gateway-flag.txt)
-- [the third attempt, with the gateway passed to the containers](evidence/the-container-variable.txt)
-- [the expected tool calls of the list-files eval](evidence/the-expected-tool-calls.txt)
-- [the second tool call the agent made in the list-files eval](evidence/the-extra-call.txt)
-- [the base URL of the model runner for each caller](evidence/five-base-urls.txt)
+- [拦截拉取请求的首次评估运行输出](evidence/the-first-run.txt)
+- [首次评估运行的汇总数据块](evidence/the-first-run-summary.txt)
+- [第二次尝试：在命令行上直接指定模型网关参数](evidence/the-gateway-flag.txt)
+- [第三次尝试：通过容器环境变量传递模型网关地址](evidence/the-container-variable.txt)
+- [list-files 评估期望的工具调用清单](evidence/the-expected-tool-calls.txt)
+- [智能体在 list-files 评估中额外发起的第二次工具调用](evidence/the-extra-call.txt)
+- [不同调用方访问模型运行器使用的基础 URL](evidence/five-base-urls.txt)
 
 ## Questions
 
-1. The first run says that two evaluations failed. What in its output tells you whether any evaluation ran?
-2. Why did the second attempt stop before the first eval, and what does the 403 name?
-3. The third attempt turned a flag into an environment variable. Who reads the variable, and who does not?
-4. Which number in the third run is a finding about the agent, and what did the agent do to earn it?
-5. Rewrite the gate so that an eval that did not run cannot block a pull request as a regression.
+1. 首次运行输出称两项评估失败。输出里的哪些信息能告诉你究竟有没有任何评估真正运行过？
+2. 为什么第二次尝试在第一项评估开始前就停了下来，那个 403 指向哪个组件？
+3. 第三次尝试把命令行参数换成了环境变量。谁会读取这个变量，谁又不会读取它？
+4. 第三次运行中的哪个数字真正反映了智能体的行为，智能体做了什么才得到这个分数？
+5. 重写发布门禁，使“根本没跑起来”的评估无法被误判为能力回退并拦截拉取请求。
 
 ## Walkthrough
 
-1. **Read the line under each verdict.** Both evals carry the same reason: the agent container failed with exit status 1, and its stderr says that it could not get models because the `docker` executable was not found in the path. The agent inside the eval image looks for the model runner through the docker command line, and the pinned release image has no docker command line. The agent never answered a prompt. Nothing was scored.
-2. **Read the summary block.** `failed_evals` is 2, and every other count is 0: `total_cost`, `sizes_total`, `tools_count`, `relevance_total`. `sessions` is null. A failed verdict with zero totals and no sessions is an eval that never started, not an agent that did badly.
-3. **Read the gateway attempt.** The flag moved the model address for the whole command. The judge is validated first, and the judge runs on the host, not in a container. The host cannot reach the container-only name, so the judge check failed with HTTP 403, and the command exited 1 before it built a container. The 403 names the judge request, not the agent.
-4. **Read the container-variable attempt.** `-e DOCKER_AGENT_MODELS_GATEWAY=...` sets the variable inside the eval containers only. The judge kept its host address. Both evals ran. Sizes passed 2 of 2, relevance passed 2 of 2, and tool calls averaged an F1 of 83.3 percent. One eval still failed, on `tool calls score 0.67`.
-5. **Read the expected calls and the extra call.** The list-files eval expects one assistant turn with one `list_directory` call. The agent made that call, and then a second call to `shell` with `wc -l README.md`. One expected call, two actual calls, F1 of 0.67. This is the only number in the three runs that says something about the agent: it did one step more than the saved session.
-6. **Read the base URL table.** One model runner, and a different base URL for each caller: a host process uses `localhost:12434`, a container uses `model-runner.docker.internal`, and a sandboxed agent goes through the sandbox proxy. The judge and the subject ran in two places, so they needed two addresses.
+1. **查看每项判定结果下方的原因行。** 两项评估失败的原因完全一致：智能体容器以退出状态 1 失败，其标准错误输出称在路径中找不到 `docker` 可执行文件，因此无法获取模型列表。评估镜像里的智能体试图通过 docker 命令行寻找模型运行器，而固定版本的发布镜像中根本没有打包 docker 命令行。智能体从未回答过任何提示词，没有任何内容进入评分环节。
+2. **阅读汇总数据块。** `failed_evals` 为 2，而其余所有计数全为 0：`total_cost`、`sizes_total`、`tools_count`、`relevance_total`，且 `sessions` 为 null。失败计数非零但汇总计数全零且没有会话记录，表明评估根本没有启动，而不是智能体答得不好。
+3. **分析加网关参数的第二次尝试。** 命令行参数改写了整个命令的模型访问地址。然而系统会先校验裁判模型，且裁判运行在宿主机上而不是容器内。宿主机无法解析仅限容器使用的内部域名，导致裁判检查收到 HTTP 403，整条命令在还没创建任何容器前就以退出码 1 退出。403 报错指向的是裁判请求，而不是被测智能体。
+4. **分析注入容器变量的第三次尝试。** `-e DOCKER_AGENT_MODELS_GATEWAY=...` 仅在评估容器内部生效，裁判依然沿用它的宿主机地址。于是两项评估全部跑了起来：sizes 2 项通过 2 项，relevance 2 项通过 2 项，工具调用平均 F1 达到百分之 83.3。不过其中一项评估仍然判定未通过，原因是 `tool calls score 0.67`。
+5. **对照期望调用与多出的那次调用。** `list-files` 评估期望一轮助手回复中包含一次 `list_directory` 调用。智能体先发起了这次调用，紧接着又发起了第二次调用，用 `shell` 执行 `wc -l README.md`。期望 1 次调用、实际 2 次调用，F1 恰好是 0.67。这是三次运行中唯一真正说明智能体行为的数字：它比已保存的基线会话多做了一步。
+6. **核对基础 URL 对照表。** 同一个模型运行器针对不同调用方有不同的基础 URL：宿主机进程使用 `localhost:12434`，普通容器使用 `model-runner.docker.internal`，而沙箱内智能体则经由沙箱代理转发。裁判与被测对象运行在两个不同的网络空间里，因此必须各自使用对应的地址。
 
 ## Resolution
 
-The blocked pull request was an infrastructure failure. The eval containers had no way to find the model runner, and the first run scored nothing. The fix is the third command: pass the gateway to the containers with `-e`, and leave the judge on the host with its own address. The proof is in that run: two evals ran, sizes 2 of 2, relevance 2 of 2, tool calls at an F1 of 83.3 percent, with cost still zero because a local model has no price. On a local runner the cost cannot tell a run from a non-run, so read the totals and the sessions.
+拦截拉取请求其实是一起基础设施故障。评估容器找不到模型运行器，第一次运行根本没有打出任何有效分数。修复方式正是第三次命令：用 `-e` 把网关地址单独传给评估容器，同时让宿主机上的裁判保留自己的本地地址。第三次运行的数据证明修复有效：两项评估全部执行完毕，sizes 2/2、relevance 2/2、工具调用 F1 为百分之 83.3；总成本仍显示零只是因为本地模型本身不产生计费，在本地运行器上不能用成本判断评估是否执行，而必须看各项总量与会话列表。
 
-The gate changes in two ways. It fails the job as broken when the error count is above 0, and it reports a regression only from evals that ran. And the remaining 0.67 becomes a decision for a person: the agent added a line count with `shell` after the directory listing. If that extra call is wanted, the saved session gains a second expected call. If it is not, the instruction changes. Either way the eval did its job, which is to catch a call that the saved session did not ask for.
+发布门禁也随之做出两项调整：只要错误计数大于 0，就直接将任务判定为环境故障（broken），绝不报作能力回退；门禁只依据真正跑通的评估结果判断是否回退。至于剩下的那个 0.67 分，则需要人工做出产品决策：智能体在列目录后主动用 `shell` 统计了文件行数。如果这是预期行为，就把第二次调用加入基线会话的期望列表；如果不希望它多做这一步，就修改指令约束。无论哪种选择，这次评估都完美履行了职责：精准抓出了与基线会话不一致的额外调用。
 
 ## Wrong turns
 
-- "The agent regressed, revert the pull request." No eval ran. Both failures are container errors, every total in the summary is 0, and `sessions` is null.
-- "Put the gateway flag on the command so the containers find the runner." The flag also moves the judge, which runs on the host and cannot reach a container-only name. The run fails with 403 before any eval starts.
-- "Rebuild the eval image with the docker command line inside." The release image is pinned, and the containers lacked an address, not a binary. The eval command has `-e` to hand them that address.
-- "Add the `shell` call to the expected list and move on." First decide whether the extra call is wanted. The eval exists to catch a call the saved session did not ask for.
+- "智能体能力回退了，直接回退这个拉取请求。" 评估根本没有运行。两项失败都是容器环境错误，汇总里所有统计总量均为 0，且 `sessions` 为 null。
+- "在命令上加上网关参数，好让容器找到运行器。" 该命令行参数会同时改写裁判模型的地址，而裁判跑在宿主机上无法访问仅容器可见的主机名，导致评估还没起步就先报 403。
+- "把 docker 命令行打进重编的评估镜像里。" 发布镜像版本是锁定的，而且容器缺的不是二进制文件，而是服务地址。评估命令本来就提供了 `-e` 用于向容器传入地址。
+- "直接把那次 shell 调用加进期望列表算了。" 在改动测试预期前，必须先确认这个额外动作究竟是不是业务想要的。评估存在的意义正是捕获偏离预期的行为。
 
 ## Generalize
 
-An eval result has two layers: whether the eval ran, and what it scored. Zero totals and no sessions say the first layer failed, so read the error under the verdict before the verdict. Separate errors from failures in the gate. And remember that a judge and a subject can run in different places, with different addresses for the same service.
+评估结果包含两个层面：评估本身是否成功跑完，以及被测对象得了多少分。总量全零与会话为空意味着第一层已经失败，因此看判定结果前必须先读它下面的报错原因，并在发布门禁中严格区分“环境错误（error）”与“能力失败（failure）”。同时牢记裁判模型与被测智能体可能位于不同运行位置，各自需要适配其网络位置的访问地址。
 
 ## Taught in
 
-[The eval section](../../../manuals/docker-sandboxes-101/sections/5-6-session-db-sessions-diff-and-eval.md#eval) records the three attempts, and [the model runner section](../../../manuals/docker-sandboxes-101/sections/6-5-dmr-compose-models-and-the-mcp-gateway-service.md#docker-model-runner-on-port-12434) maps the base URL of each caller.
+[评估章节](../../../manuals/docker-sandboxes-101/sections/5-6-session-db-sessions-diff-and-eval.md#eval)记录了这三次尝试，而[模型运行器章节](../../../manuals/docker-sandboxes-101/sections/6-5-dmr-compose-models-and-the-mcp-gateway-service.md#docker-model-runner-on-port-12434)则给出了各类调用方对应的基础 URL 映射表。

@@ -1,6 +1,6 @@
 ---
 id: shared-prefix-first
-title: Why the shared part of the prompt goes first
+title: 为何共享提示词必须放在最前面
 card: inference-serving
 kind: concept
 level: 2
@@ -16,65 +16,65 @@ related: [inference-serving/prefix-cache-order, inference-serving/low-hit-rate-w
 updated: 2026-11-03
 ---
 
-Every request to your chat service repeats the same long system prompt, and the engine has prefix caching on by default. What decides whether the next request reuses the work of the last one? How would you lay out the prompt, and how do you show a hit with a number instead of a guess?
+发往你对话服务的每个请求都重复包含同一段很长的系统提示词，而且推理引擎默认开启了前缀缓存。究竟是什么决定了下一个请求能否复用上一个请求的计算成果？你会如何排布提示词结构，又该如何用具体数值而非猜测来证明缓存确实命中了？
 
 ## Short answer
 
-The cache matches tokens from the first one onward and stops at the first difference, so a hit needs the same tokens in the same order at the start of the prompt. Put the parts that never change first, the parts that change per session next, and the question, the time and any request ID last. Prove the hit from the server: the `cached_tokens` field in the usage block, the `#cached-token` count in the prefill log line, or the prefix cache counters in `/metrics`.
+前缀缓存从第一个词元起向后顺序匹配，并在遇到第一个不同词元时立刻停止，因此要命中缓存，提示词最开头就必须保持完全相同的词元和顺序。请把永远不变的部分放在最前面，按会话变化的部分放在中间，用户提问、时间和任何请求 ID 放在最后面。验证命中必须看服务端指标：响应体用量块中的 `cached_tokens` 字段、预填充日志行里的 `#cached-token` 计数，或者 `/metrics` 接口里的前缀缓存计数器。
 
 ## Full answer
 
-### What a hit saves
+### 命中缓存能省下多少延迟
 
-On our L4 with Qwen/Qwen3-8B, vLLM 0.31.0 ran 4 groups of 16 prompts at 8 users. The prompts in a group shared a system prompt of the length in the table, then added a 128-token question and asked for 64 tokens back.
+在我们的 L4 上用 vLLM 0.31.0 部署 Qwen/Qwen3-8B，以 8 个用户并发跑了 4 组每组 16 条提示词。同一组内的提示词共享下表所示长度的系统提示词，后面接上 128 个词元的提问并请求生成 64 个输出词元：
 
-| Shared prompt tokens | Median TTFT, cache on | Median TTFT, cache off |
+| 共享提示词词元数 | 中位 TTFT，开启缓存 | 中位 TTFT，关闭缓存 |
 |---|---|---|
-| none | 408 ms | 392 ms |
+| 无共享 | 408 ms | 392 ms |
 | 256 | 488 ms | 753 ms |
 | 1,024 | 396 ms | 1,213 ms |
 | 2,048 | 410 ms | 2,550 ms |
 | 4,096 | 375 ms | 13,353 ms |
 
-With the cache on, the first token took about 400 ms at every length. Without it, the first token grew with the shared part, because every request computed the whole prompt again. The 1,024 row is the cleanest comparison, because both runs held 1,410 MHz or more; there the cache cut the first token about 3 times and gave 50 percent more output. SGLang on the same card gave the same shape: 479 ms against 14,706 ms at 4,096 shared tokens, with the cache-off run throttled to 930 MHz.
+开启缓存时，无论共享前缀有多长，首词元时间都稳定在 400 毫秒左右。关闭缓存后，首词元耗时随共享长度急剧攀升，因为每个请求都要把整段提示词从头算一遍。1,024 词元这一行是最干净的对比，因为两次运行都维持在 1,410 MHz 或以上的频率；在该点上，缓存把首词元耗时缩短了约 3 倍，并使输出吞吐量提高了 50%。在同一张卡上的 SGLang 也呈现相同趋势：在 4,096 个共享词元下，开启缓存为 479 毫秒，而关闭缓存时为 14,706 毫秒（关闭缓存那次降频到了 930 MHz）。
 
-### Why the order decides
+### 为什么顺序决定了成败
 
-The attention values of every token depend on every earlier token. A cache that reused tokens after a change would return wrong answers, so prefix caching is exact by design and unforgiving by the same design. In vLLM the match runs one 16-token block at a time and only full blocks are cached: a shared part of 20 tokens gives one cached block, and the last 4 tokens are computed every time. In SGLang the radix tree matches token by token, and the last prompt token always goes through prefill, because the model needs its logits to sample the first output token. A 2,999-token prompt reported 2,998 cached tokens.
+每一个词元的注意力计算结果都依赖排在它前面的全部词元。如果缓存去复用变动位置之后的词元，算出来的答案就是错的，因此前缀缓存在设计上必须严格精确匹配，也正因为如此它对顺序毫不宽容。在 vLLM 中，匹配按每 16 个词元一个块逐块推进，且只有写满的块会被缓存：如果共享部分有 20 个词元，只会命中一个 16 词元块，最后 4 个词元每次都要重新计算。在 SGLang 中，基数树逐个词元匹配，不过提示词的最后一个词元总是要经过预填充，因为模型需要它的 logits 来采样第一个输出词元。因此 2,999 个词元的提示词报告的已缓存词元数是 2,998。
 
-### The order
+### 正确的排布顺序
 
-1. The parts that never change: the system prompt, the tool definitions in a fixed order, the fixed instructions.
-2. The parts that change rarely: the documents of one session, the earlier turns, sent unchanged.
-3. The parts that change on every request: the user question, the time, the request ID.
+1. 永远不变的内容：系统提示词、顺序固定的工具定义、固定指令。
+2. 很少变化的内容：单个会话的参考文档，以及保持原封不动的前几轮对话历史。
+3. 每次请求都在变的内容：用户问题、当前时间、请求 ID。
 
-Check the chat template too. Some templates put the date into the system prompt. A JSON object whose keys change order is a different token sequence.
+同时检查对话模板。有些模板会把当天日期插进系统提示词。键顺序会随机变化的 JSON 对象同样会被分词成不同的词元序列。
 
-### Prove the hit
+### 如何证明缓存确实命中
 
-- vLLM: `vllm:prefix_cache_hits_total` divided by `vllm:prefix_cache_queries_total` from `/metrics`, and the log line that prints `Prefix cache hit rate`, which read 87.2 percent in the middle of the shared-prefix run.
-- SGLang: start with `--enable-cache-report` and read `cached_tokens` in the usage block, read `#cached-token` and `#new-token` in every `Prefill batch` line, or read the `sglang:cache_hit_rate` gauge, which read 0.94 after the shared-prefix benchmark and 0.0 with the cache off.
+- vLLM：从 `/metrics` 读取 `vllm:prefix_cache_hits_total` 除以 `vllm:prefix_cache_queries_total`，并查看打印 `Prefix cache hit rate` 的日志行（在共享前缀运行期间它显示为 87.2%）。
+- SGLang：用 `--enable-cache-report` 启动服务器并在用量块中读取 `cached_tokens`，查看每条 `Prefill batch` 日志行中的 `#cached-token` 与 `#new-token`，或者读取 `sglang:cache_hit_rate` 指标（在共享前缀压测后为 0.94，关闭缓存时为 0.0）。
 
-If the hit rate is low, the prompt order is almost always the cause. A full pool is the next cause, because the cache keeps old blocks only until a running request needs the memory. Routing is the third: with several servers, a request that lands on a server without its prefix misses whatever the prompt looks like, and one report moved its hit rate from 64.7 to 92.1 percent by routing each conversation to the same server.
+如果命中率很低，几乎十有八九是提示词顺序出了问题。第二个常见原因是缓存池已满，因为缓存只会在没有运行请求需要显存时才保留旧块。第三个原因是路由：多机部署时，如果请求落到了没有自己前缀的服务器上，提示词格式再完美也会未命中；一份报告通过把同一段对话固定路由到同一台服务器，将命中率从 64.7% 提高到了 92.1%。
 
-### Keep tenants apart
+### 做好租户隔离
 
-Two users with the same prefix share blocks, and the timing of one can reveal what the other sent. A `cache_salt` field per tenant goes into the block key, so different salts never share. The LoRA adapter is part of the key too.
+共享同一段前缀的两个用户会共用缓存块，而其中一个用户的响应耗时变化可能暴露另一个用户发送过什么内容。为每个租户设置独立的 `cache_salt` 字段写入块键中，可以确保不同盐值的请求绝不共享缓存块。LoRA 适配器名称同样是键的一部分。
 
 ## Follow-ups
 
-- **Level 2:** On vLLM every request starts with the same 20 tokens. How many come from the cache? Expected: 16, one full block; the last 4 are computed each time because only full blocks are cached.
-- **Level 3:** The prompt is stable, one server hits well, and the fleet still misses. Name two causes outside the prompt. Expected: a full pool that drops blocks before the next request arrives, and a router that sends a session to a server which never saw its prefix; sticky routing moved one report from 64.7 to 92.1 percent.
-- **Level 3:** Why does SGLang report 2,998 cached tokens for a 2,999-token prompt and never 2,999? Expected: the last prompt token always goes through prefill, because the model needs its logits to sample the first output token.
-- **Level 4:** A client writes a task-list snapshot at the end of the system prompt and updates it on every turn. What does the tree do? Expected: every update changes the system prompt, so every token after it misses, including the whole history behind it; in the manual's incident that invalidated more than 100,000 tokens per turn, and the fix is to move the snapshot behind the history or into request metadata.
+- **Level 2:** 在 vLLM 上每个请求都以相同的 20 个词元开头。其中有多少个词元来自缓存？ Expected: 16 个，即一个完整块；最后 4 个词元每次都要重新计算，因为只有写满的块才会被缓存。
+- **Level 3:** 提示词结构完全稳定，单台服务器命中率也很高，但整个集群的命中率依然很低。说出两个提示词之外的原因。 Expected: 一是缓存池满载，导致历史块在下一条请求到达前就被驱逐；二是路由未做会话亲和，把对话发到了从未见过该前缀的服务器上，而采用粘性路由让一份报告的命中率从 64.7% 升到了 92.1%。
+- **Level 3:** 为什么 SGLang 对一条 2,999 个词元的提示词报告 2,998 个已缓存词元，却永远不会报告 2,999？ Expected: 提示词的最后一个词元必须经过预填充，因为模型需要它输出位置的 logits 来采样第一个生成词元。
+- **Level 4:** 客户端把任务列表快照写在系统提示词末尾，并在每一轮都更新它。前缀树会发生什么？ Expected: 每次更新都会改变系统提示词，导致其后的每一个词元全部未命中，连带后面的整段历史都要重算；手册记录的事故中这让每轮超过 100,000 个词元失效，修复方法是把快照挪到历史记录之后或放进请求元数据。
 
 ## Wrong answers
 
-- "The cache is on, so repeated prompts hit it." The match is exact from the first token; a timestamp, a request ID or a reordered tool list near the start makes every later block miss, and one random ID at the start matched only 5 tokens of a 3,034-token prompt.
-- "Put the user question first so the model reads it first." The question changes on every request, so the shared system prompt behind it never matches; put the fixed part first and the question last.
-- "Turn the cache off for a fair benchmark." The cache is on in production, so the test must reset it between runs, not remove it; with it off the first token at 4,096 shared tokens took 13,353 ms on vLLM and 14,706 ms on SGLang.
-- "Measure the hit rate from the response time of the client." Read it from the server, in the usage block, the prefill line or the counters; a faster second response can also come from a warmer GPU.
+- "缓存默认是开的，所以重复提示词自然就会命中。" 前缀匹配从第一个词元起必须严格一致；开头附近只要有时间戳、请求 ID 或乱序的工具列表，后面所有块都会失效，一个放在开头的随机 ID 让 3,034 词元的提示词只命中了 5 个词元。
+- "把用户提问放最前面，好让模型先读问题。" 用户提问每次都在变，会导致它后面共享的系统提示词永远无法命中；必须把固定内容放前面，提问放最后。
+- "为了公平起见，基准测试时把缓存关掉。" 生产环境是开着缓存跑的，测试应该在两次运行之间重置缓存而不是直接禁用；关闭缓存后 4,096 共享词元的首词元耗时在 vLLM 上达到了 13,353 毫秒，在 SGLang 上达到了 14,706 毫秒。
+- "从客户端测得的响应时间就能判断缓存命中率。" 必须从服务端通过用量块、预填充日志行或监控计数器读取命中率；客户端第二次响应变快也可能是 GPU 刚好预热或并发度变化所致。
 
 ## Taught in
 
-[Make repeated prompts hit the prefix cache](../../../manuals/vllm-101/sections/3-2-make-repeated-prompts-hit-the-prefix-cache.md), [Prefix-friendly prompts](../../../manuals/sglang-101/sections/3-4-prefix-friendly-prompts.md) and [RadixCache](../../../manuals/sglang-101/sections/3-3-radixcache.md) measure the cache on both engines, and [the RadixAttention lesson](../../../phases/17-infrastructure-and-production/06-sglang-radixattention/docs/en.md) gives the ordering rule.
+[让重复提示词命中前缀缓存](../../../manuals/vllm-101/sections/3-2-make-repeated-prompts-hit-the-prefix-cache.md)、[对前缀友好的提示词](../../../manuals/sglang-101/sections/3-4-prefix-friendly-prompts.md)与[RadixCache](../../../manuals/sglang-101/sections/3-3-radixcache.md)在两款引擎上实测了前缀缓存，[RadixAttention 课程](../../../phases/17-infrastructure-and-production/06-sglang-radixattention/docs/en.md)总结了排布规则。

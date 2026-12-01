@@ -1,8 +1,8 @@
-title: the same caps again, with three seeds
+title: 换用三个随机种子重跑相同并发上限
 source: manuals/sglang-101/sections/5-1-sglang-benchmark-serving.md
 lines: 144-147
 lang: text
-note: The single kit run against a sweep with seeds 1, 2 and 3 on the same machine.
+note: 同一台机器上套件单次运行与种子 1、2、3 扫描结果的对比。
 ---
 | Cap | Single kit run, median TTFT | Three seeds, median TTFT (lowest to highest) |
 |---|---|---|

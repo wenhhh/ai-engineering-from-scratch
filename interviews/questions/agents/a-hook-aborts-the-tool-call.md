@@ -1,6 +1,6 @@
 ---
 id: a-hook-aborts-the-tool-call
-title: Read the harness, a hook aborts a tool call mid-plan
+title: 阅读运行框架：钩子在计划中途中止工具调用
 card: agents
 kind: code-reading
 level: 3
@@ -16,7 +16,7 @@ related: [agents/budget-exhausted-looks-like-an-answer]
 updated: 2026-11-03
 ---
 
-Read this part of the harness loop. A subscriber on `before_tool_call` raises `HookAbort` on the second step of a three-step plan, because the tool name is on a deny list. Trace what the loop does next: which events it emits, which hooks fire, which state it enters, and what the caller receives.
+阅读下面这段运行框架循环代码。在一个三步计划的第二步中，`before_tool_call` 的某个订阅者因工具名称位于拒绝列表中而抛出了 `HookAbort`。请追踪循环接下来会做什么：它会发出哪些事件、触发哪些钩子、进入哪个状态，以及调用方最终会收到什么。
 
 ```python
 step = self._plan[self._cursor]
@@ -41,48 +41,48 @@ if step.requires_tool:
 
 ## Short answer
 
-The abort is handled inside the loop, not thrown to the caller. The loop records the error on the step, emits `tool.error`, fires `on_error`, moves to the reflecting state and calls itself again. Reflecting advances the cursor and counts a turn, so the denied step is skipped, not retried, and the loop goes on to the third step. The caller never sees the abort as an exception: it sees the next pull request for the third step's tool call or the completion, or a pause with a budget-exceeded reason if a budget limit ran out first, and it can read the denied step in the event stream.
+这次中止会在循环内部被捕获并处理，而不会作为异常抛给调用方。循环会将错误记录到当前步骤上，发出 `tool.error` 事件，触发 `on_error` 钩子，切换到反思状态并再次调用自身。反思阶段会推进游标并计入一轮，因此被拒绝的步骤会被跳过而不是重试，循环随后继续执行第三步。调用方完全不会看到异常：它收到的要么是第三步工具调用的下一个拉取请求或任务完成结果，要么在预算提前耗尽时收到带有超预算原因的暂停结果，并且可以从事件流中读到被拒绝的步骤记录。
 
 ## Full answer
 
-### Step by step
+### 逐步执行轨迹
 
-1. `before_step` fires and `step.start` is emitted for step two.
-2. `before_tool_call` fires. The subscriber raises `HookAbort`.
-3. The loop writes `hook_abort:<reason>` into `step.error`.
-4. It emits `tool.error` with the step id and the error text.
-5. It fires `on_error` with the step and the error.
-6. It transitions to `REFLECTING`. The transition table allows executing to reflecting.
-7. It calls `_step()` again. In the reflecting branch the cursor moves to step three and the turn count goes up by one.
-8. Step three requires a tool, so the loop fires its hooks, counts a tool call, emits `tool.call`, transitions to `AWAITING_TOOL`, emits `step.end`, fires `after_step`, and returns a pull request with reason `tool_call`.
+1. 为第二步触发 `before_step` 钩子，并发出 `step.start` 事件。
+2. 触发 `before_tool_call` 钩子。订阅者抛出 `HookAbort`。
+3. 循环将 `hook_abort:<reason>` 写入 `step.error`。
+4. 发出包含步骤 ID 和错误文本的 `tool.error` 事件。
+5. 携带该步骤和错误信息触发 `on_error` 钩子。
+6. 转换到 `REFLECTING` 状态。状态转换表允许从执行中（executing）切换到反思（reflecting）。
+7. 再次调用 `_step()`。在反思分支中，游标推进到第三步，轮次计数加一。
+8. 第三步需要工具调用，因此循环会触发其钩子、累加工具调用计数、发出 `tool.call`、转换到 `AWAITING_TOOL`、发出 `step.end`、触发 `after_step`，并返回一个原因为 `tool_call` 的拉取请求。
 
-### What did not happen
+### 哪些事情没有发生
 
-- No `tool.call` event for step two, and no increment of the tool-call counter, because the abort came before both.
-- No `step.end` event and no `after_step` hook for step two. The abort path leaves the step without a closing event. That is a gap a reader should name: a subscriber that pairs `step.start` with `step.end` sees an open step.
-- No retry. The contract skips the step and reflects. A retry policy would live in the planner, which can return a new plan from reflecting.
+- 第二步没有产生 `tool.call` 事件，也没有增加工具调用计数器，因为中止发生在两者之前。
+- 第二步没有 `step.end` 事件，也没有触发 `after_step` 钩子。中止路径使该步骤缺少闭合事件，这是阅读代码时应当指出的一个缺口：把 `step.start` 与 `step.end` 配对的订阅者会看到一个未闭合的步骤。
+- 没有重试。该契约会直接跳过该步骤并进入反思。重试策略应放在规划器（planner）中，由其在反思阶段返回新计划。
 
-### Why this shape
+### 为什么采用这种设计
 
-Hooks are imperative and can mutate, abort or skip. Events are observational and only record. The abort is a hook decision, and the record of it is an event, so a tracer that subscribes to the stream sees the denial without inspecting the loop. The state machine is deterministic, so a replay of the same event log re-enters the same state without calling a model.
+钩子是命令式的，可以修改状态、中止执行或跳过步骤。事件则是观察性的，只负责记录。中止决定来自钩子，而对这一决定的记录则是事件，因此订阅事件流的追踪器无需侵入循环内部就能看到这次拒绝。状态机是确定性的，因此重放同一份事件日志无需调用模型就能重新进入相同的状态。
 
-### How the caller learns about the denial
+### 调用方如何得知工具被拒绝
 
-The pull request it receives is for step three. To see the denial it reads the event stream for `tool.error` with the `hook_abort` prefix, or it registers an `on_error` subscriber. A production harness would also put the denied step into the handoff's failed attempts.
+调用方直接收到的是第三步的拉取请求。要查看拒绝情况，它需要读取事件流中带有 `hook_abort` 前缀的 `tool.error` 事件，或者预先注册一个 `on_error` 订阅者。生产级运行框架还会把被拒绝的步骤写入交接包的失败尝试记录中。
 
 ## Follow-ups
 
-- **Level 3:** The abort happens on the last step of the plan. What does the caller receive? Expected: a session result with reason `goal_met`, because reflecting moves the cursor past the end, even though the last step never ran, so the caller must read the events to see the denied step.
-- **Level 3:** Why does the loop count the turn in reflecting and not in executing? Expected: a turn is one completed step, and reflecting is where the loop decides whether to advance, replan or finish.
-- **Level 4:** Which invariant does `_transition` protect, and what would break without it? Expected: only the listed state pairs are legal, so a bug that moved from awaiting tool straight to executing would raise instead of corrupting the replay.
-- **Level 4:** How would you make the abort path emit a matching `step.end`? Expected: emit `step.end` with an outcome of `aborted` before the transition, so that every start has an end and a tracer can pair them.
+- **Level 3:** 如果中止发生在计划的最后一步，调用方会收到什么？ Expected: 会收到原因为 `goal_met` 的会话结果，因为反思阶段会把游标推进到计划末尾之外，尽管最后一步从未执行，因此调用方必须读取事件流才能发现该步骤被拒绝。
+- **Level 3:** 为什么循环要在反思阶段而不是执行阶段计入轮次？ Expected: 因为一轮对应一个已完成推进的步骤，而反思阶段正是循环决定继续推进、重新规划还是结束的地方。
+- **Level 4:** `_transition` 保护了哪条不变式，缺少它会破坏什么？ Expected: 只有状态表列出的状态对才是合法转移，因此如果代码缺陷导致状态从等待工具直接跳回执行中，系统会立刻报错，而不会污染回放结果。
+- **Level 4:** 你会如何改造中止路径，使其发出配对的 `step.end`？ Expected: 在状态转换之前先发出结果为 `aborted` 的 `step.end` 事件，使每个开始事件都有对应的结束事件，方便追踪器配对。
 
 ## Wrong answers
 
-- "HookAbort propagates to the caller as an exception." The loop catches it, records it and continues, so the caller sees the next pull request or the result.
-- "The denied step is retried with a different tool." The contract skips to reflecting and advances the cursor, and a retry needs the planner to return a new plan.
-- "The tool-call counter goes up because a tool call was attempted." The counter increments only after the hook passes, so a denied call does not spend budget.
+- "HookAbort 会作为异常传播给调用方。" 循环会捕获并记录该异常然后继续执行，因此调用方看到的是下一个拉取请求或最终结果。
+- "被拒绝的步骤会换一个工具重试。" 当前契约会跳到反思阶段并推进游标，若要重试需要由规划器返回新计划。
+- "工具调用计数器会增加，因为系统已经尝试调用工具。" 计数器只有在钩子放行之后才会递增，因此被拒绝的调用不会消耗预算。
 
 ## Taught in
 
-The [harness loop contract](../../../phases/19-capstone-projects/20-agent-harness-loop-contract/) defines the states, the hook topics, the event stream and this abort path.
+[智能体运行框架循环契约](../../../phases/19-capstone-projects/20-agent-harness-loop-contract/)定义了状态机、钩子主题、事件流以及这条中止路径。

@@ -1,6 +1,6 @@
 ---
 id: read-the-clock-first
-title: Read the GPU clock before the throughput
+title: 先看 GPU 时钟频率再看吞吐量
 card: inference-serving
 kind: debug
 level: 2
@@ -16,48 +16,48 @@ related: []
 updated: 2026-11-03
 ---
 
-Your first sweep on an L4 says that CUDA graphs do nothing: at one user the median per-token time is 103.4 ms with graphs and 103.4 ms without, and the three seeds at that cap spread from 10.0 to 14.9 tokens per second, half the median. What do you check before you report that graphs do nothing?
+你在 L4 上跑的第一轮压测显示 CUDA 图（CUDA Graphs）毫无作用：单用户下开启与关闭图的中位每词元耗时都是 103.4 毫秒，而且在该并发档位的三个随机种子结果从每秒 10.0 个词元一路分散到 14.9 个词元，波动达到中位数的一半。在宣称 CUDA 图无效之前，你会先检查什么？
 
 ## Short answer
 
-Check the GPU clock and the temperature during the run before you believe either number. The manual's L4 sat at 87 C with software thermal slowdown active and an SM clock of 360 MHz out of 2040 during that sweep, so the server under test was not the cause. A sweep with a cool-down to 72 C and the clock recorded gave 60.16 ms per token at one user against 103.38 hot, and 270.11 against 194.16 tokens per second at a cap of 32: the hot sweep reported up to 28 percent less throughput, with the same command on the same card.
+在相信任何一组数字之前，先检查运行期间的 GPU 时钟频率与温度。手册里的那张 L4 在那轮扫描中温度达到了 87 摄氏度，触发了软件热降频标志，SM 时钟频率从最高 2040 MHz 掉到了 360 MHz，因此原因并不在被测服务器本身。在把卡冷却到 72 摄氏度并记录时钟频率后再重跑，单用户每词元耗时是 60.16 毫秒（对比发烫时的 103.38 毫秒），并发上限 32 时输出是每秒 270.11 个词元（对比发烫时的 194.16 个词元）：发烫那轮在同卡同命令下把吞吐量测低了多达 28%。
 
 ## Full answer
 
-### What the telemetry showed
+### 硬件遥测看到了什么
 
-One driver query during the sweep gave the row: 87 C, 58.36 W of a 72.00 W limit, an SM clock of 360 MHz against a maximum of 2040, the software thermal slowdown bit active, and 100 percent utilization. The L4 is a 72 W card with passive cooling, and the second card in the same chassis ran other work at the same time. The sweep had measured a hot GPU.
+扫描期间一条驱动查询返回了以下数据：温度 87 摄氏度、功耗 58.36 W（上限 72.00 W）、SM 时钟频率 360 MHz（最高 2040 MHz）、软件热降频标志位激活，以及 100% GPU 利用率。L4 是一张 72 W 的被动散热卡，同一机箱里的第二张卡当时也在跑其他任务。那轮压测其实测出来的是一张过热的 GPU。
 
-### The fix in the method
+### 测试方法的改进
 
-The sweep script now samples the driver once a second into a file beside each run. Before each run it waits up to 900 s for the GPU to cool below a limit, 65 C by default and 72 C for this chassis. The summary adds the median SM clock, the highest temperature and the share of samples with a thermal slowdown bit to each point. A run under a clock floor is set aside and repeated, up to three times.
+压测脚本现在每秒采样一次驱动状态并写到每次运行的旁路文件里。每次开跑前，脚本会最多等待 900 秒，直到 GPU 冷却到阈值以下（默认 65 摄氏度，该机箱设 72 摄氏度）。汇总表格会为每个数据点附上中位 SM 时钟频率、最高温度以及处于热降频状态的采样占比。凡是低于时钟频率下限的运行结果都会被剔除并重跑，最多三次。
 
-The cooled runs are not at full speed either. Their median SM clock was 1,080 to 1,515 MHz of 2,040, and at caps of 1 and 64 the worst seed still had the thermal bit in 41 to 49 percent of its samples. The cool-down removes the worst error, and the recorded clock tells you how much is left.
+哪怕经过降温，运行也不一定全程跑在满频。降温后的中位 SM 时钟频率在 2,040 MHz 满频中跑在 1,080 到 1,515 MHz，且在并发上限为 1 和 64 时最差的种子依然有 41% 到 49% 的采样带有热降频标志。降温消除了最严重的失真，而记录下来的时钟频率则能告诉你还剩多少偏差。
 
-### Overload heats the card
+### 过载会让显卡迅速升温
 
-Under a fixed arrival rate the L4 completed fewer requests the more were offered: 2.01 per second at 4 offered, 1.91 at 8 and 1.62 at 16. The median SM clock fell from 1,320 MHz at 4 offered to 465 MHz at 16, and at 16 the thermal bit was set in 70 percent of the samples. On a passively cooled card overload costs throughput as well as latency. The GB10 showed the same at 16 offered per second: 89 C and 7.3 percent of the samples in thermal slowdown, while its clock stayed at 2,496 MHz up to 4 per second.
+在固定请求到达率下，L4 接收到的请求越多，实际能完成的请求反而越少：每秒提供 4 个请求时完成 2.01 个，提供 8 个时跌到 1.91 个，提供 16 个时只剩 1.62 个。中位 SM 时钟频率从每秒 4 个请求时的 1,320 MHz 跌到了每秒 16 个请求时的 465 MHz，且在每秒 16 个请求时有 70% 的采样处于热降频状态。在被动散热显卡上，过载既伤害延迟，也损失吞吐量。GB10 在每秒提供 16 个请求时也出现了同样的现象：温度升至 89 摄氏度、7.3% 的采样热降频，而在每秒 4 个请求以内它的时钟频率一直稳在 2,496 MHz。
 
-### Lock or record
+### 锁定频率或全程记录
 
-For a comparison of two configs, lock the SM clock with the driver tool, at 900 MHz in the manual's runs, and release the lock after. A lock sets the highest clock and cannot stop the GPU from throttling below it: one run with no speculation fell to 210 MHz under a 900 MHz lock and was set aside. Compare two runs only at the same clock. When the clocks differ by a little, read the ratio between the runs rather than the absolute times, and say the clock in the report.
+对比两组配置时，可以用驱动工具锁定 SM 时钟频率（手册在实验中锁定在 900 MHz），测试结束后再解除锁定。锁频只是限定最高频率，依然阻止不了 GPU 因过热而跌到锁频线以下：一次无推测解码的运行在 900 MHz 锁频下仍然掉到了 210 MHz，因此被剔除。只允许对比处于相同频率下的两组运行。如果频率相差一点点，应该看两组运行之间的相对比值而不是绝对耗时，并在报告中注明频率。
 
-The manual's position: a benchmark without the clock and the temperature of each run is not evidence.
+手册的立场很明确：没有附上每次运行时钟频率与温度记录的基准测试，算不上有效证据。
 
 ## Follow-ups
 
-- **Level 2:** Which two columns do you add to every result row? Expected: the median SM clock and the highest temperature or the share of samples with the thermal flag, so that a reader can set aside hot runs.
-- **Level 3:** You locked the clock at 900 MHz and one run still reports 210 MHz. How? Expected: a lock sets the highest clock and cannot stop the GPU from throttling below it; set that run aside, repeat it after a cool-down, and compare only runs at the same clock.
-- **Level 3:** Under an open-loop overload the card finished fewer requests as you offered more. Why? Expected: the queue grew and the card heated, so the clock fell from 1,320 to 465 MHz and 70 percent of the samples showed thermal slowdown at 16 per second; on a passively cooled card overload costs throughput as well as latency.
-- **Level 4:** Your chassis cannot cool the card below 72 C. How do you still compare two configs? Expected: run both in one session and alternate them, record the clock for every run, set aside runs under a floor and repeat them, read ratios between runs at similar clocks rather than absolute times, and print the clock next to every number.
+- **Level 2:** 每一行压测结果旁边应当固定加上哪两列遥测数据？ Expected: 中位 SM 时钟频率，以及最高温度或处于热降频状态的采样占比，好让审阅者能剔除过热失真的运行。
+- **Level 3:** 明明把时钟频率锁在了 900 MHz，为什么有一次运行还是测出了 210 MHz？ Expected: 锁频只设定频率上限，无法阻止 GPU 过热降频到更低频率；应当剔除这次运行，待冷却后重测，并且只对比相同频率下的运行。
+- **Level 3:** 在开环过载下，为什么发往显卡的请求越多，它每秒完成的请求反而越少？ Expected: 队列积压让显卡持续高热，导致时钟频率从 1,320 MHz 掉到 465 MHz，在每秒 16 个请求时 70% 的采样都在热降频；被动散热显卡过载时不仅延迟变高，吞吐量也会下跌。
+- **Level 4:** 机箱散热条件有限，没法把卡降到 72 摄氏度以下。这时怎么对比两个配置？ Expected: 在同一轮会话中交替运行两个配置，全程记录每次运行的时钟频率，剔除低于频率下限的运行并重测，对比相近频率下两者的比值而非绝对耗时，并在每个数字旁标明频率。
 
 ## Wrong answers
 
-- "The GPU shows 100 percent utilization, so it runs at full speed." Utilization says the GPU was busy, not how fast; the same card read 100 percent at 360 MHz of 2040 with the thermal flag active.
-- "A spread of half the median between seeds is normal noise." On a cool card the bands were inside about 10 percent of their medians; a spread of half the median is a sign of a changing clock, so read the telemetry.
-- "A clock lock makes every run comparable." It caps the clock and cannot stop a throttle; a run under the lock fell to 210 MHz and had to be set aside.
-- "Record the clock once at the start of the sweep." The clock fell from 1,320 to 465 MHz across one open-loop sweep as the queue grew; sample it once a second during every run and report the median per run.
+- "GPU 利用率显示 100%，说明它已经跑在全速了。" 利用率只说明 GPU 核心很忙，不代表它跑在多高的频率上；那张卡在 360 MHz（最高 2040 MHz）且触发热降频时，利用率一样显示 100%。
+- "种子之间波动达到中位数的一半属于正常噪声。" 冷却后的显卡各种子波段基本都在中位数的 10% 以内；波动高达中位数一半正是时钟频率剧烈漂移的信号，必须去查遥测数据。
+- "锁频之后所有运行就都具备可比性了。" 锁频只限制上限，拦不住热降频；锁频下依然有运行跌到了 210 MHz 并必须剔除。
+- "在压测开始前记录一次时钟频率就行。" 在同一轮开环扫描中，随着队列增长时钟频率从 1,320 MHz 跌到了 465 MHz；必须在每次运行期间每秒采样一次并报告中位频率。
 
 ## Taught in
 
-[The SGLang benchmark section](../../../manuals/sglang-101/sections/5-1-sglang-benchmark-serving.md) shows the throttled sweep and the telemetry, and [Speed up decode with EAGLE3](../../../manuals/vllm-101/sections/4-1-speed-up-decode-with-eagle3.md) gives the clock lock rule.
+[SGLang 服务基准测试章节](../../../manuals/sglang-101/sections/5-1-sglang-benchmark-serving.md)展示了热降频扫描数据与遥测方案，[用 EAGLE3 加速解码](../../../manuals/vllm-101/sections/4-1-speed-up-decode-with-eagle3.md)提出了锁频对比规范。

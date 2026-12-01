@@ -1,8 +1,8 @@
-title: the nine states, their class, and the client's next step
+title: 九种状态、所属类别与客户端下一步动作
 source: manuals/a2a-101/sections/r-3-task-states.md
 lines: 7-17
 lang: text
-note: Find the two interrupted rows and read their last column.
+note: 找出两种中断态对应的行，并阅读它们的最后一列。
 ---
 | State | Class | Set by | The client does next |
 |---|---|---|---|

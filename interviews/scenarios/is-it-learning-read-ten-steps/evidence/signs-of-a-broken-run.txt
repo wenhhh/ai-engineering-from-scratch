@@ -1,8 +1,8 @@
-title: the signs of a broken run
+title: 运行损坏的征兆列表
 source: manuals/miles-101/sections/1-3-read-your-first-ten-steps.md
 lines: 75-80
 lang: text
-note: Four rows, each with the meaning and the page to go to.
+note: 四行内容，每行给出具体含义与对应的参考页面。
 ---
 | What you see | What it means | Where to go |
 |---|---|---|

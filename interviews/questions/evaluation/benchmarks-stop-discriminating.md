@@ -1,6 +1,6 @@
 ---
 id: benchmarks-stop-discriminating
-title: Two points on a saturated benchmark
+title: 在已饱和基准测试上领先的两分
 card: evaluation
 kind: concept
 level: 1
@@ -16,45 +16,45 @@ related: [evaluation/benchmark-jump-capability-or-leak]
 updated: 2026-11-03
 ---
 
-A vendor shows you that their new model scores 89 percent on a public multiple choice benchmark and the model you run today scores 87. They say the gap proves the new model is smarter. Why are you not convinced, and what do you ask for instead?
+某供应商向你展示，他们的新模型在一个公开选择题基准上拿到了 89%，而你当前线上运行的模型只有 87%，对方以此宣称新模型明显更聪明。为什么这组数字无法说服你，你接下来会要求查看什么数据？
 
 ## Short answer
 
-Public benchmarks stop telling models apart once every frontier model sits in a narrow band near the top. Three mechanisms cause this: training data that contains the test, training mixes tuned to the test format, and saturation, where the questions that remain are ambiguous or mislabeled. A gap of two points in that band is noise or memorization. Ask for a run on your task with your data.
+一旦所有前沿模型都挤进顶部的窄幅分数段，公开基准就失去了区分模型优劣的能力。这背后有三种机制：训练数据混入了测试题、训练配比专门迎合测试格式，以及基准本身走向饱和导致剩下的题目大多存在歧义或标注错误。在这个高位区间里相差两分，往往只是随机噪声或记忆背题的结果。此时应当要求对方使用你的真实数据在你的实际任务上跑一遍。
 
 ## Full answer
 
-### The compression
+### 分数压缩现象
 
-The benchmark in the lesson has 15,908 questions across 57 subjects. Within three years the frontier models compressed into a 3-point range at the top. A model that scored 88.7 percent on it could not count the letters in a short word, a task that needs no world knowledge. The score measures the benchmark, not the job.
+课程中提到的那个基准测试涵盖 57 个学科、共 15,908 道题。短短三年内，各大前沿模型的成绩就全部挤压到了顶部 3 个百分点的狭小区间里。曾有一个在该基准上拿到 88.7% 的模型，连一个短单词里有几个字母都数不对，而这项任务根本不需要世界知识。可见这个分数衡量的只是基准本身，而不是实际工作能力。
 
-### Three mechanisms
+### 背后的三种机制
 
-1. **Data contamination.** Training corpora scrape the web, and the questions live on the web. Nobody has to cheat for the answers to end up in training.
-2. **Teaching to the test.** Labs tune the training mix toward the format. On a 4-way multiple choice test, a model that learns the answer distribution gains points without knowing the answers.
-3. **Saturation.** When every model scores 85 to 90 percent, the remaining 10 to 15 percent of questions are often ambiguous, mislabeled or obscure. Moving from 87 to 89 can mean two more memorized questions.
+1. **数据污染。** 训练语料直接从互联网抓取，而测试题目本身就公开在网络上。根本无需刻意作弊，答案也会自然落入训练集。
+2. **面向考试调参。** 实验室会把训练数据配比调优至贴合题库格式。在 4 选一的多选题上，只要模型摸清了答案分布规律，即便不会做题也能凭格式多拿几分。
+3. **基准饱和。** 当所有模型都能考到 85% 到 90% 时，剩下那 10% 到 15% 的题目往往本身就模棱两可、标注有误或极其偏门。从 87 分涨到 89 分，可能仅仅意味着多背下了两道题。
 
-### What to ask for
+### 你应当索取什么证据
 
-- A custom eval on your task: at least 50 cases for a prototype and 200 or more for a production decision, with edge cases and adversarial inputs.
-- Per-category results, not one aggregate.
-- A contamination check: search the training corpus for the eval questions and close paraphrases.
+- 针对你自身任务的自定义评估：原型验证至少需要 50 个用例，生产选型决策则需要 200 个以上用例，且必须包含边界情况与对抗性输入。
+- 分类别细项结果，而不是单一汇总总分。
+- 数据污染排查结果：在训练语料中检索评估原题及其相近改写。
 
-Benchmarks still help with rough model selection. The final decision needs your eval.
+公开基准仍有助于做粗筛选型，但最终拍板必须依赖你自己的评估集。
 
 ## Follow-ups
 
-- **Level 1:** Name the three categories of evaluation. Expected: public benchmarks, custom evals on your own data, and human evals.
-- **Level 2:** A model does not know an answer. How does the test format still help it? Expected: the test has four options with a near uniform answer distribution, so format knowledge alone raises the score.
-- **Level 2:** What are benchmarks still good for? Expected: rough model selection before you build a custom eval.
-- **Level 3:** How would you test whether a benchmark leaked into training? Expected: search the training corpus for the eval questions and close paraphrases, and report the share that appears.
+- **Level 1:** 请说出评估的三大类别。 Expected: 公开基准测试、基于自身数据的自定义评估，以及人工评估。
+- **Level 2:** 当模型根本不知道某道题的答案时，测试格式本身为什么还能帮它提分？ Expected: 题目采用四个选项且正确答案分布接近均匀，仅掌握做题格式与分布规律就能拉高得分。
+- **Level 2:** 公开基准测试目前还有什么用处？ Expected: 在你投入构建自定义评估之前，用于快速的模型粗筛。
+- **Level 3:** 如何检验某个公开基准是否已经泄漏进了训练语料？ Expected: 在训练语料中检索评估原题及其相近改写，并如实报告命中所占的比例。
 
 ## Wrong answers
 
-- "Two points on a standard benchmark is a real gap." At the top of a saturated benchmark the remaining questions are often ambiguous or obscure, so two points can be two memorized questions.
-- "Labs cheat by training on the test." Web scale scraping pulls the questions in without intent; the effect is the same, and the fix is a contamination audit, not an accusation.
-- "Use the coding benchmark instead." A function completion benchmark with 164 problems covers isolated function generation and says nothing about debugging or refactoring across files.
+- "在标准基准上多两分就是实打实的能力差距。" 在已饱和基准的顶部区间，剩下的题目往往存在歧义或过于冷僻，两分之差很可能只是多背了两道题。
+- "肯定是模型厂商故意把测试题放进训练集作弊。" 大规模网页抓取会在毫无刻意意图的情况下把题目带进来；结果相同，正确的应对是做污染审计，而不是空口指责。
+- "那就改看代码基准分数好了。" 包含 164 道题的函数补全基准只能考察孤立的函数生成，完全反映不了跨文件调试或重构能力。
 
 ## Taught in
 
-The [evaluation lesson in the LLMs from scratch phase](../../../phases/10-llms-from-scratch/10-evaluation/) explains contamination, teaching to the test and saturation.
+从零构建大语言模型阶段的 [模型评估](../../../phases/10-llms-from-scratch/10-evaluation/) 一课系统阐释了数据污染、面向考试调参和基准饱和三种机制。

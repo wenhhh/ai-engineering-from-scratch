@@ -1,6 +1,6 @@
 ---
 id: speculation-depth-vs-batch
-title: Speculation depth against batch size
+title: 推测深度与批大小的权衡
 card: scenarios
 kind: incident
 level: 3
@@ -28,58 +28,58 @@ source:
 
 ## Situation
 
-A team serves `Qwen/Qwen3-8B` on one L4 and wants shorter answers for its users. They turn on EAGLE3 with a trained draft and set the draft depth to 5, because a deeper draft guesses more tokens in each step. At one user the time per token almost halves, and the demo is a success.
+一支团队在单张 L4 上服务 `Qwen/Qwen3-8B`，希望让用户更快收到完整回答。他们开启了带已训练草稿模型的 EAGLE3，并将草稿深度设为 5，因为他们认为更深的草稿每步能猜出更多词元。在 1 并发下，每词元耗时几乎减半，演示非常成功。
 
-The load test at 32 users tells another story. Each token still arrives faster, but the server writes no more total tokens each second than it did without speculation, while the first token now takes several seconds. The team concludes that speculation does not scale and schedules its removal. A second team, which serves a model of a second family on a GB10 with the same method, reports that their gain holds at 64 users and asks what the first team did wrong.
+但 32 并发的压测却给出了另一番景象。单个词元仍然来得更快，但服务器每秒输出的总词元数并不比关闭推测解码时更高，同时首词元时间却拉长到了好几秒。团队据此得出"推测解码无法随并发扩展"的结论，并排期将其移除。而另一支团队在 GB10 上用同样的方法服务另一系列模型，却报告称 64 并发下加速依然存在，于是反问第一支团队究竟哪里做错了。
 
 ## Evidence
 
-- [EAGLE3 at three draft depths against no speculation, with the clock locked](evidence/depth-sweep-locked.txt)
-- [the same draft on the other engine, time per token against output on the L4](evidence/dense-model-on-l4.txt)
-- [the startup lines of the server with the draft loaded on the L4](evidence/draft-pool-cost.txt)
-- [the one warning that sets the request limit](evidence/the-silent-cap.txt)
-- [EAGLE3 with its own draft on a mixture-of-experts model on the GB10](evidence/moe-model-on-gb10.txt)
-- [the acceptance length on answers of about 2,000 tokens, both engines](evidence/acceptance-long-answers.txt)
+- [锁定 GPU 时钟频率下，三种草稿深度的 EAGLE3 与无推测解码的对比](evidence/depth-sweep-locked.txt)
+- [同一草稿模型在另一引擎与 L4 上的每词元耗时与总输出对比](evidence/dense-model-on-l4.txt)
+- [L4 上加载草稿模型时的服务器启动日志行](evidence/draft-pool-cost.txt)
+- [自动设定请求上限的那一条告警日志](evidence/the-silent-cap.txt)
+- [GB10 上混合专家模型搭配自带草稿的 EAGLE3 表现](evidence/moe-model-on-gb10.txt)
+- [两套引擎在约 2,000 词元长回答上的接受长度](evidence/acceptance-long-answers.txt)
 
 ## Questions
 
-1. Why does a deeper draft pay at one user and cost at 32? Name what a wrong guess spends in each case.
-2. From the depth sweep, which depth wins at 32 users and which at one user, and how do you know that the gain is real and not noise?
-3. On the L4 each token got faster at every load, and the output stopped growing from 32 users. Which two startup lines explain that, and what does each one cost?
-4. On the GB10, an MoE model with its own EAGLE3 draft kept its gain at 64 users. The model, the draft and the card all changed. Which change do you think explains most of the result, and how would you test it?
-5. Acceptance stayed between 2.32 and 2.69 tokens per step on long answers. Why would you still measure it on the longest answers that your users get?
-6. Design the rollout: which depth, which limits you set by hand, which metrics you read, and which runs come before production.
+1. 为什么更深的草稿在 1 并发下划算，而在 32 并发下得不偿失？分别说明两种情况下猜错所消耗的资源。
+2. 从深度扫描表来看，哪种深度在 32 并发下胜出，哪种在 1 并发下胜出？如何确认这一收益真实存在而非噪声？
+3. 在 L4 上，各并发下的单词元速度都变快了，但总输出却从 32 并发起停止增长。哪两条启动日志解释了这一现象，各自代价是什么？
+4. 在 GB10 上，带自有 EAGLE3 草稿的 MoE 模型在 64 并发下仍保持了收益。这里模型、草稿和显卡同时发生了变化，你认为哪一项变化最能解释该结果，又该如何设计测试来验证？
+5. 长回答中的接受长度维持在每步 2.32 到 2.69 个词元之间。为什么仍然有必要在用户实际遇到的最长回答上实测这一指标？
+6. 设计完整的上线方案：选用什么深度、手动设置哪些限制、关注哪些指标，以及上线前需要运行哪些测试。
 
 ## Walkthrough
 
-A draft model guesses the next tokens, and the target model checks all the guesses in one pass. At one user the GPU has spare compute in each step, so the extra guesses are almost free and each accepted guess is a token that the target did not have to compute alone. At 32 users each step is already full, and every wrong guess takes compute from a real token of another user.
+草稿模型先猜测接下来的词元，目标模型则在一次前向传播中并行校验这些猜测。在 1 并发时，GPU 每步都有大量空闲算力，因此额外猜测几乎没有成本，而每猜中一个词元，就替目标模型省下了一次单独计算。到了 32 并发时，每一步的计算都已饱和，每一次猜错都是在抢占其他用户真实词元的算力。
 
-The depth sweep shows that trade with the clock locked at 900 MHz. At 32 users the run without speculation gave 208.8 tokens per second. Depth 1 gave 271.1, depth 3 gave 333.6 and depth 5 gave 289.5. Depth 3 is 1.6 times the baseline, and its seed range did not overlap with any other config. Depth 5 lost output against depth 3, so its extra guesses cost more than they gave. At one user depth 3 cut the time per token from 39.4 to 27.8 ms against depth 1, and depth 5 at 26.2 ms tied with it inside the seed spread. The one-user run without speculation fell to 210 MHz, below the lock, so it is left out of the comparison. One more cost hides in the median: the ITL at 32 users rose from 84 ms to 133 ms at depth 3, because each step now delivers several tokens at once and the stream arrives in larger, less frequent groups.
+锁定 900 MHz 时钟后的深度扫描清楚地展示了这一权衡。32 并发下，不启用推测解码的吞吐为 208.8 词元每秒。深度 1 为 271.1，深度 3 为 333.6，深度 5 跌回 289.5。深度 3 达到基线的 1.6 倍，且不同随机种子的波动区间与其他配置完全不重叠。深度 5 的总输出低于深度 3，说明多猜出来的部分得不偿失。在 1 并发下，深度 3 相比深度 1 把每词元耗时从 39.4 ms 降到 27.8 ms，而深度 5 的 26.2 ms 在种子波动范围内与深度 3 持平。1 并发无推测解码的运行降频到了 210 MHz（低于锁频目标），因此不纳入对比。中位数背后还藏着另一项代价：32 并发下深度 3 的 ITL 从 84 ms 升至 133 ms，因为每次计算会成批吐出多个词元，导致流式输出变得更成块、间隔更久。
 
-The second listing is the other engine with the same draft on the same card. Each token came out 1.6 to 2.3 times faster at every load. At 32 users the output was 269.42 against 270.11 tokens per second without the draft, a ratio of 1.00, and at 64 users 245.34 against 250.85. The startup lines explain it. With the draft loaded, the KV pool held 9,951 tokens against 24,094 without it, about 15 of our 640-token requests, because the draft took its share of the card. And the server set `max_running_requests=48` by itself. The fourth listing is the warning that does it: when nobody sets the limit, the engine resets it to 48 for speculative decoding, prints that once, and the line scrolls away. At 32 users the first token took 8,040 ms with the draft against 2,970 ms without, because the pool held about 15 requests and the rest waited.
+第二份证据来自同卡同草稿在另一款推理引擎上的结果。在所有并发下，单词元速度都快了 1.6 到 2.3 倍。但在 32 并发下，开启草稿的输出为 269.42 词元每秒，对比无草稿的 270.11，比值为 1.00；在 64 并发下为 245.34 对 250.85。启动日志揭示了原因：加载草稿后，KV 池容量仅剩 9,951 个词元（不加载时为 24,094），大约只能容纳 15 个 640 词元的请求，因为草稿本身占用了显存。同时，服务器自动将 `max_running_requests=48` 设为了上限。第四份证据就是这条告警：当用户未显式设置该限制时，引擎会针对推测解码把它重置为 48，只在启动时打印一次，随后便滚出屏幕。在 32 并发下，首词元时间开启草稿时达到 8,040 ms，而无草稿时只有 2,970 ms，原因正是池里只能跑约 15 个请求，其余都在队列中等待。
 
-The GB10 run is the counterexample, with a caveat: that run used another model, another draft and another card, so it does not isolate the architecture. On a mixture-of-experts model the time per token fell by 1.56 times or more at every load, with a peak of 1.89 times at 32 and 1.84 at 64, and the acceptance length stayed between 2.71 and 2.74 tokens per step. A dense model reads all its weights in each step, so a larger batch already uses the spare compute that speculation needs. A mixture-of-experts model reads only the experts that the tokens of the step chose, and the verify pass scores four positions per request with the expert weights that it already read. Even there the cap bit: at 64 users the output was 276.32 against 235.38, but the median first token was 7,772 ms against 557 ms, because 48 requests ran and 16 waited.
+GB10 的运行是一个反例，但需要附加前提：那次测试同时更换了模型、草稿和显卡，并未单独隔离架构变量。在混合专家（MoE）模型上，各并发下的每词元耗时都下降了 1.56 倍以上，32 并发峰值达到 1.89 倍，64 并发也有 1.84 倍，平均接受长度保持在每步 2.71 到 2.74 个词元。稠密模型每步都要读取全部权重，因此更大的批大小已经吃满了推测解码赖以生存的空闲算力；而混合专家模型每步只读取当前词元选中的专家权重，校验前向可以直接复用刚读进来的专家权重，同时打分四个候选位置。即便如此，请求上限依然触发了瓶颈：64 并发下输出从 235.38 升至 276.32，但首词元时间中位数却从 557 ms 飙升到 7,772 ms，因为 48 个请求在运行，另外 16 个被迫排队。
 
-The last listing is the acceptance on long answers at 8 users: 2.68 and 2.32 tokens per step on two datasets for one engine, 2.69 and 2.35 for the other, with the first draft position accepted 0.77 and 0.67 of the time and each later position less. It did not fall from 128-token answers to answers of about 2,000 tokens. That is our measurement, on two datasets. A 2026 study of reasoning answers that ran toward 20,000 tokens found the acceptance length fall from about 3.7 to about 1.5, and another found that synthetic prompts overstate the gain of real prompts. So the number to trust is the one from your own longest answers.
+最后一份证据展示了 8 并发下长回答的接受长度：一款引擎在两个数据集上分别是每步 2.68 和 2.32 个词元，另一款是 2.69 和 2.35，首个草稿位置的接受率分别为 0.77 和 0.67，后续位置依次递减。在我们的测试集上，回答从 128 词元拉长到约 2,000 词元时接受长度并未下滑。但这只是我们在两个数据集上的实测。2026 年的一项研究发现，在长达约 20,000 词元的推理回答中，接受长度会从大约 3.7 跌到大约 1.5；另一项研究指出，合成提示词会高估真实提示词上的收益。因此，唯一可信的数字是你自己最长回答上的实测值。
 
 ## Resolution
 
-For this model and draft on the L4, the right depth is 3. With the clock locked it gave 1.6 times the output at 32 users and tied depth 5 at one user, while depth 5 lost output under load. The first team measured depth 5 at one user and read that result as a property of speculation.
+针对 L4 上的这个模型和草稿，合适的深度是 3。锁定频率后，它在 32 并发下提供了 1.6 倍的总输出，在 1 并发下与深度 5 打平，而深度 5 在高并发下反而损失了总输出。第一支团队只在 1 并发下测了深度 5，就把它当成了推测解码的普遍规律。
 
-Two settings decided the load test, and neither was the draft depth. The draft shrank the pool to 9,951 tokens, which holds about 15 of the 32 requests, and the engine capped the running requests at 48 without being asked, which binds at 64 users. Read the pool line and the cap warning after you load a draft, set `--max-running-requests` yourself, and count how many of your requests fit in the smaller pool. Then measure on your own traffic without `--ignore-eos`: the acceptance from the draft and accepted token counters, the median time per token and the output, and the P99 ITL and P99 TTFT, because a better median can hide a worse tail. Lock or record the clock for every pair. The second team was right for their machine and wrong to generalize: on a mixture-of-experts model the gain held as the batch grew, and on a dense 8B model it did not.
+真正决定压测结果的其实是两项配置，而且都不是草稿深度。草稿把 KV 池压缩到了 9,951 个词元，只够容纳 32 个请求中的约 15 个；同时引擎在无人指定的情况下悄悄把并发运行上限锁在 48，在 64 并发时直接触发限制。加载草稿后务必核对显存池日志行与上限告警，手动设置 `--max-running-requests`，并核算缩小后的池子能同时装下多少真实请求。接着在真实流量上关闭 `--ignore-eos` 进行对比测试：读取草稿与接受词元计数器计算的接受长度、每词元耗时中位数与总输出吞吐，以及 P99 ITL 和 P99 TTFT，防止好看的中位数掩盖糟糕的尾延迟。每组对比测试都要锁定或记录 GPU 时钟频率。第二支团队的做法在他们的机器上是正确的，但不应盲目推广：在混合专家模型上收益能随批大小保持，而在 8B 稠密模型上则无法维持。
 
 ## Wrong turns
 
-- "A deeper draft always gives more tokens per step." At 32 users depth 5 gave 289.5 tokens per second and depth 3 gave 333.6. Past the depth that the acceptance supports, each extra guess is compute taken from another user.
-- "Speculation does not scale, remove it." The output tie on the dense model came from a pool of 9,951 tokens, not from the draft. At 32 users the cap of 48 did not bind; at 64 users it did. The mixture-of-experts model kept 1.84 times at 64 users.
-- "Compare against the run without speculation at one user too." That run fell to 210 MHz while the others held 900. A clock gap that large hides the effect, so the row is left out.
-- "The acceptance from the 128-token benchmark is the acceptance we will see." Our long answers held it, but a study of answers toward 20,000 tokens saw it fall from about 3.7 to about 1.5. Measure your own tail.
-- "Raise the running request limit and the queue disappears." The pool holds about 15 requests of 640 tokens. A higher limit does not add memory, it adds waiting on a different line of the log.
+- "草稿越深，每步得到的词元总是越多。" 在 32 并发下，深度 5 只给出 289.5 词元每秒，而深度 3 给出 333.6。一旦超过接受率能支撑的深度，多猜的每一步都在抢占其他用户的算力。
+- "推测解码无法扩展，直接移除。" 稠密模型总输出打平是因为池容量只剩 9,951 个词元，而不是草稿机制本身。32 并发时 48 的上限尚未触顶，到了 64 并发才触发。而混合专家模型在 64 并发下依然保持了 1.84 倍的加速。
+- "1 并发下也该和无推测解码的基线做对比。" 当时无推测解码的 1 并发运行降频到了 210 MHz，其余运行则保持在 900 MHz。如此大的频率差距会掩盖真实效果，因此必须剔除该行。
+- "128 词元基准测出的接受率就是线上会看到的表现。" 我们的长回答测试确实保住了接受率，但有研究在趋近 20,000 词元的回答中观测到接受率从大约 3.7 降至大约 1.5。必须实测自家流量的长尾部分。
+- "调高运行请求上限，排队就会消失。" 当前 KV 池大约只装得下 15 个 640 词元的请求。调高上限不会凭空变出显存，只会把排队从这一行日志转移到另一行日志。
 
 ## Generalize
 
-A feature that spends idle capacity pays when the capacity is idle and costs when it is not, so its value is a function of the load, the model architecture and the memory it takes, not a property of the feature. Measure it across the load range you serve, read every startup line that a new component changes, and treat a default that a component sets for you as a setting you now own.
+任何靠消耗空闲算力换取提速的特性，在系统空闲时带来收益，在算力饱和时就会变成负担。它的实际价值取决于负载水平、模型架构和额外内存开销，而不是特性本身的固有属性。要在真实服务的全部负载区间内实测，通读引入新组件后变化的每一条启动日志，并把组件替你设定的默认值当作你必须亲自负责的配置项。
 
 ## Taught in
 
-The vLLM manual sweeps the depth in [the EAGLE3 page](../../../manuals/vllm-101/sections/4-1-speed-up-decode-with-eagle3.md) and explains the check in [the speculative decoding page](../../../manuals/vllm-101/sections/8-7-how-speculative-decoding-checks-drafts.md), and the SGLang manual measures the dense and the mixture-of-experts case and names the request limit in [its speculative decoding page](../../../manuals/sglang-101/sections/4-4-speculative-decoding.md).
+vLLM 手册在 [EAGLE3 章节](../../../manuals/vllm-101/sections/4-1-speed-up-decode-with-eagle3.md)中扫描了不同草稿深度，并在[推测解码校验章节](../../../manuals/vllm-101/sections/8-7-how-speculative-decoding-checks-drafts.md)解释了校验原理；SGLang 手册则在其[推测解码章节](../../../manuals/sglang-101/sections/4-4-speculative-decoding.md)中对比了稠密模型与混合专家模型的表现，并指出了隐含的请求数上限。

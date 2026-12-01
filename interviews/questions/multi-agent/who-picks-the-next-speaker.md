@@ -1,6 +1,6 @@
 ---
 id: who-picks-the-next-speaker
-title: Round-robin, a model selector, or the current agent decides
+title: 下一位发言者由轮询、模型选择器还是当前智能体决定
 card: multi-agent
 kind: tradeoff
 level: 2
@@ -16,58 +16,58 @@ related: [multi-agent/two-agents-hand-off-forever, multi-agent/four-primitives-f
 updated: 2026-11-03
 ---
 
-Four agents, a coder, a reviewer, a tester and a researcher, share one conversation. You must decide how the next speaker is chosen on each turn. The options on the table are a fixed rotation, a model that reads the recent messages and picks, and letting the current agent name its successor. Compare them and say what you would ship with each.
+编码者、审查者、测试者和调研者四个智能体共享同一段对话。你必须决定每一轮由谁来接话。桌面上有三个方案：固定轮询、由一个模型阅读最近消息后挑选，以及由当前发言的智能体指定接替者。请对比这三种方案，并说明上线每一种时各自要配套什么保护措施。
 
 ## Short answer
 
-A fixed rotation is deterministic and cheap, and it gives the coder the turn when the topic is a legal question. A model selector is context-aware, and it costs one extra model call per turn, picks differently on identical input, and tends to favor one agent. A handoff by the current agent keeps the routing in the prompts with no external manager, and it is the pattern that loops when two prompts disagree. Most production chats use a selector with fallback rules, a round cap, a termination signal and a log of every selection.
+固定轮询确定性强且零额外开销，但在遇到法务问题时也会照样轮到编码者发言。模型选择器能感知上下文，但每轮要多花一次模型调用，在相同输入下也可能选出不同的人，且容易偏袒某一个热门智能体。由当前智能体主动交接不需要外部管理者、把路由留在提示词里，但当两份提示词规则冲突时就会陷入死循环。大多数生产群聊系统会采用带兜底规则的选择器，并配套轮次上限、终止信号以及全量选择日志。
 
 ## Full answer
 
-### The three selectors
+### 三种选择方式对比
 
-| Selector | Strength | Weakness |
+| 选择方式 | 优势 | 劣势 |
 |---|---|---|
-| Round-robin | Deterministic, no extra calls, scales linearly in agents | Ignores context, so the wrong agent gets the turn |
-| Model-selected | Reads the pool and picks the best next speaker | One extra call per turn, inconsistent across runs, and it can favor a hot speaker |
-| Current agent hands off | No manager, routing lives in each prompt | Two prompts can form a cycle, and an injected message can force a handoff |
+| 固定轮询（Round-robin） | 确定性强、无额外调用、随智能体数线性扩展 | 完全忽略上下文，容易让不相干的智能体发言 |
+| 模型选择（Model-selected） | 读取共享消息池并挑选最合适的下一位发言者 | 每轮多一次模型调用、多次运行结果不一致，且容易偏爱高频发言者 |
+| 当前智能体交接 | 无需外部管理者，路由规则直接写在各自提示词中 | 两个提示词可能形成死循环，且注入文本可诱导强行交接 |
 
-### Who decides, and where
+### 谁来做决定，在哪里做决定
 
-The difference between the second and the third is where the decision lives. In a group chat the selector sits outside the agents and reads the shared pool. In the handoff pattern the active agent decides by calling a tool that returns the next agent. A manager outside can see an alternation between two agents and break it. An agent inside the loop cannot.
+第二种和第三种的核心区别在于决策权的位置。在群聊模式中，选择器位于所有智能体之外，负责观察共享消息池并调度；而在交接模式中，正在发言的智能体通过调用返回下一位智能体的工具来做决定。外部管理者能够一眼看穿两个智能体在来回踢皮球并及时打断，而身处循环内部的智能体自己看不见。
 
-### What goes wrong in a group chat
+### 群聊中常见的问题
 
-- **Nondeterminism.** The same pool gives different next speakers on different runs, which hurts audit and replay.
-- **Deference cascades.** Agents follow whoever spoke most confidently, so the prompts must say when to disagree.
-- **Context growth.** Every agent reads every message, and after about 10 turns the pool is large, so give each agent a scoped view.
-- **One agent dominates.** The selector keeps picking the agent whose specialty matches the recent messages, so track turns per agent and alert on imbalance.
+- **非确定性。** 同样的消息池在不同次运行中可能选出不同发言者，给审计和重放带来麻烦。
+- **盲从级联。** 后面的智能体往往顺着语气最笃定的上一位发言者附和，因此提示词里必须明确规定何时应当提出异议。
+- **上下文膨胀。** 每个智能体都要读全部消息，大约 10 轮之后消息池就会变得很大，需要为各角色提供裁剪后的视图。
+- **单个智能体垄断。** 选择器会反复挑出专长刚好贴合最近几条消息的智能体，因此需要统计各智能体的发言轮次并在失衡时告警。
 
-### What to ship
+### 上线必备清单
 
-1. A round cap, 10 to 20 for a typical task.
-2. A termination signal: a sentinel token from an agent, or a verifier that checks the goal each turn.
-3. A speaker-balance metric, with an alert when one agent takes too many turns.
-4. A custom selector that combines the model's pick with rules such as "the tester speaks after the coder".
-5. A log of the selector's input and its choice, because without it a wrong selection cannot be debugged.
+1. 设置轮次上限，典型任务一般为 10 到 20 轮。
+2. 明确的终止信号：既可以是智能体输出的哨兵词元，也可以是每轮检查目标是否达成的验证器。
+3. 发言均衡度指标，在某个智能体连续霸占过多轮次时触发告警。
+4. 混合自定义选择器：将模型的上下文推荐与硬性规则结合，例如规定「编码者之后必须轮到测试者」。
+5. 完整记录选择器的输入与决策结果，没有输入快照就无法排查某次错误调度是怎么产生的。
 
-### When each one fits
+### 各自的适用场景
 
-A fixed rotation fits a staged pipeline where the order is known. A model selector fits an exploratory conversation where the flow is not a graph. Handoffs fit triage, where a front agent routes a user to one specialist and the conversation is short.
+固定轮询适合顺序已知的流水线任务；模型选择器适合流程无法预先画成静态图的探索性协作；交接模式则最适合一线分诊，即前台智能体快速把用户转交给单个领域专家的短对话场景。
 
 ## Follow-ups
 
-- **Level 2:** Why does the model selector need a log of its input as well as its output? Expected: the choice depends on what the selector saw, and without the input a reviewer cannot tell whether the pick was wrong or the pool was.
-- **Level 2:** What does a verifier-based termination add over a sentinel token? Expected: the chat stops when a check passes, not when an agent claims it is done, which removes early termination by a confident agent.
-- **Level 3:** Which of the three makes prompt injection worse, and why? Expected: the handoff pattern, because the deciding tool call is made by the agent that just read the injected text, while an external selector can apply rules the agents do not control.
-- **Level 3:** How does a custom selector fix the hot-speaker problem without losing context awareness? Expected: let the model propose, then apply a rule that caps consecutive turns per agent and forces the verifier or a quiet agent in.
+- **Level 2:** 为什么模型选择器既要记录输出结果，也要记录输入上下文？ Expected: 因为选择结果高度依赖当时看到的消息池内容，没有输入记录，事后复盘时就无法判断是选择器选错了，还是池子里的消息误导了它。
+- **Level 2:** 相比哨兵词元，基于验证器的终止机制强在哪里？ Expected: 群聊会在实际检查真正通过时才停止，而不是只要某个自信过头的智能体口头宣称完成就提前结束。
+- **Level 3:** 三种方案里哪一种对提示词注入最脆弱，为什么？ Expected: 当前智能体交接模式，因为发起交接工具调用的恰恰是刚刚读入注入文本的那个智能体；而外部选择器可以执行智能体自身无法篡改的硬性规则。
+- **Level 3:** 混合自定义选择器如何在保留上下文感知的同时解决「热门发言者垄断」问题？ Expected: 先让模型给出候选建议，再由代码规则限制同一智能体的连续发言轮次，必要时强制插入验证器或长期沉默的智能体。
 
 ## Wrong answers
 
-- "Use the model selector, because it understands the conversation." It also adds a call per turn, picks inconsistently, and favors one agent unless rules and a balance metric constrain it.
-- "Round-robin is fair, so it is safe." Fair turns are not useful turns, and a coder speaking on a legal question wastes a round and adds noise to the pool.
-- "Let the agents decide among themselves." That is the handoff pattern, and it is the one that forms cycles and that an injected message can steer.
+- "直接用模型选择器，因为它最懂对话上下文。" 如果缺少硬性规则和均衡度监控，它不仅每轮多一次调用、结果不稳定，还会反复偏袒同一个智能体。
+- "固定轮询最公平，所以最安全。" 公平的轮次不等于有用的轮次，让编码者对法务问题发言只会浪费一轮并污染消息池。
+- "让智能体自己决定下一步交给谁就行。" 这正是交接模式，而它恰恰最容易形成死循环，也最容易被注入文本劫持路由。
 
 ## Taught in
 
-The [group chat lesson](../../../phases/16-multi-agent-and-swarms/10-group-chat-speaker-selection/) builds the three selectors and the termination rules, and the [handoffs and routines lesson](../../../phases/16-multi-agent-and-swarms/11-handoffs-and-routines/) contrasts the manager's decision with the agent's.
+[群聊与发言者选择课程](../../../phases/16-multi-agent-and-swarms/10-group-chat-speaker-selection/)构建了三种选择器与终止规则，[交接与例程：无状态编排课程](../../../phases/16-multi-agent-and-swarms/11-handoffs-and-routines/)对比了管理者决策与智能体自主交接的差异。

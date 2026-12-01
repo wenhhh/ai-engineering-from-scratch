@@ -1,6 +1,6 @@
 ---
 id: bigram-beats-unigram
-title: Train the smallest language model past its baseline
+title: 训练最小语言模型并超越基线
 card: coding
 kind: take-home
 level: 3
@@ -16,15 +16,15 @@ related: [coding/loss-shift-flatten, coding/lr-peak-sweep]
 updated: 2026-11-03
 ---
 
-Write a training loop for a table of next-character logits: one row per context character, one column per next character. Train it with gradient descent on a text, under a fixed step budget and a seeded generator, until its held-out NLL is lower than a model that ignores the context. Tell me what the held-out check must look like for the comparison to mean anything.
+为下一字符 logits 表编写一个训练循环：每个上下文字符占一行，每个下一字符占一列。在固定步数预算和给定种子的随机数生成器下，用梯度下降在文本上训练它，直到其留出集负对数似然（NLL）低于忽略上下文的模型。请说明为了让这一对比有意义，留出集检查必须满足什么条件。
 
 ## Short answer
 
-Build the pairs so that the current character is the context and the following character is the target, compute the log-softmax over each row, and descend the mean of the negative target log-probabilities over the training pairs within the step budget. The held-out check scores a fixed split that training never saw, with the same loss definition for the bigram and the unigram baseline, and the model only passes when its held-out value is lower than the baseline's. Reproducibility comes from drawing the initial table from the generator that the caller passes, not from a global one.
+构造样本对时以当前字符作为上下文、后续字符作为目标，对每行计算 log-softmax，并在步数预算内对训练样本对的目标负对数概率均值做梯度下降。留出集检查必须在训练从未见过的固定划分上评测，对二元语法模型和一元语法基线使用完全相同的损失定义，且只有当二元语法模型的留出集指标更低时才算通过。可复现性来自使用调用方传入的随机数生成器初始化参数表，而非依赖全局随机数状态。
 
 ## Full answer
 
-### The model and the loop
+### 模型与训练循环
 
 ```python
 def train(text, rng, steps, lr):
@@ -45,32 +45,32 @@ def next_log_probs(W, context):
     return log_softmax(W[context])
 ```
 
-The pair direction is the whole model: context first, target second. Reversing them trains a model that predicts the previous character, and counting each next character as its own context trains nothing about what follows what.
+样本对的方向决定了整个模型：上下文在前，目标在后。如果把顺序颠倒，训练出的是预测前一个字符的模型；而把每个下一字符当作自身的上下文，则学不到任何前后转移规律。
 
-### The gradient sign
+### 梯度符号
 
-The update subtracts the gradient. Adding it climbs the loss, which is visible on the first evaluation, and is the first mutant the practice checks.
+参数更新必须减去梯度。如果改成加上梯度，损失就会持续上升，这在第一次评估时就会暴露出来，也是练习测试检查的第一个变异体。
 
-### The held-out check
+### 留出集检查
 
-The loop lesson's rule is that evaluation runs on a fixed held-out slice with no gradient, and the number must be comparable across runs. For this task that means three things. The split is fixed before training and never touched by the loop. The unigram baseline, which assigns each character its frequency in the training text regardless of context, is scored on the same held-out characters with the same loss definition. The bigram passes only when its held-out value is strictly lower. A model that wins on the training text and not on the held-out text has memorized the training text.
+训练循环课程的规则是：评估必须在固定的留出切片上无梯度运行，且数值在多次运行间必须可比。对于本任务而言，这包含三点要求。其一，留出集划分必须在训练开始前固定好，且绝不被训练循环接触。其二，不考虑上下文、仅按训练文本字符频率预测的一元语法基线，必须使用完全相同的损失定义在同一批留出字符上评分。其三，只有当二元语法模型的留出集损失严格更低时才算通过。仅在训练文本上胜出却在留出文本上落败的模型，只是死记硬背了训练集。
 
-### The budget
+### 步数预算
 
-A step budget is part of the contract. A loop that runs more steps than the budget may reach the target but fails the task, and in a real run it is the difference between a planned job and an overrun.
+步数预算是契约的一部分。超出预算才达到目标损失的循环依然算失败；在真实训练任务中，这正是按计划完成任务与算力超支的区别。
 
 ## Follow-ups
 
-- **Level 3:** Why return log-probabilities and not raw logits from the scoring function? Expected: the loss needs a normalized distribution per row; raw logits are not comparable across contexts.
-- **Level 3:** The model beats the baseline on training text and loses on held-out text. What happened? Expected: it memorized the training pairs; a held-out split exists to catch exactly that.
-- **Level 4:** How does this toy loop map onto the full training loop in the lesson? Expected: the pair construction is the shift-by-one, the row lookup is the forward, the held-out check is the fixed evaluation, and the budget is the step count of the schedule.
+- **Level 3:** 为什么评分函数要返回对数概率而不是原始 logits？ Expected: 计算损失需要每一行都是归一化分布，原始 logits 在不同上下文之间无法直接比较。
+- **Level 3:** 模型在训练文本上击败了基线，但在留出文本上输了，发生了什么？ Expected: 它记住了训练样本对而非学到泛化规律，设立留出集正是为了捕捉这种过拟合。
+- **Level 4:** 这个极简循环如何对应到课程中的完整训练循环？ Expected: 样本对构造对应右移一位的输入输出对齐，行查找对应前向传播，留出集检查对应固定验证评估，而步数预算对应学习率调度的总步数。
 
 ## Wrong answers
 
-- "Evaluate on the training text to save time." The comparison then measures memorization and the baseline comparison means nothing.
-- "Draw the initial table from the global random state." Two runs with one seed then differ, and the test for reproducibility fails.
-- "Train until the loss stops improving." The budget is part of the contract and an open-ended loop hides a slow or stuck run.
+- "为了省时间直接在训练文本上评估。" 这样测出来的只是记忆能力，与基线的对比也就失去了意义。
+- "从全局随机状态初始化权重表。" 同一颗种子下的两次运行会得到不同结果，可复现性测试会失败。
+- "一直训练到损失不再下降为止。" 步数预算是契约的一部分，无上限循环会掩盖收敛过慢或停滞的运行。
 
 ## Taught in
 
-The [training loop lesson](../../../phases/19-capstone-projects/36-training-loop-eval/) sets the rules for held-out evaluation and loss alignment, and the [character bigram practice](../../../practice/train-char-bigram/) trains the smallest model under a step budget.
+[训练循环课程](../../../phases/19-capstone-projects/36-training-loop-eval/)规定了留出集评估与损失对齐的规则，而[字符二元语法练习](../../../practice/train-char-bigram/)则要求在步数预算内训练这个最小模型。

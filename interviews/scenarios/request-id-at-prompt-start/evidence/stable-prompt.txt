@@ -1,8 +1,8 @@
-title: the same five requests with a stable system prompt
+title: 使用稳定系统提示词的相同五个请求
 source: manuals/sglang-101/capture/gpu/out-l4/cache-experiment.txt
 lines: 1-5
 lang: text
-note: The first round fills the cache, so read the four rounds after it.
+note: 第一轮用于填充缓存，重点阅读其后四轮的数据。
 ---
 {"case": "stable-system-prompt", "round": 1, "ttft_ms": 2143.9, "prompt_tokens": 2999, "cached_tokens": 3}
 {"case": "stable-system-prompt", "round": 2, "ttft_ms": 82.8, "prompt_tokens": 2999, "cached_tokens": 2998}

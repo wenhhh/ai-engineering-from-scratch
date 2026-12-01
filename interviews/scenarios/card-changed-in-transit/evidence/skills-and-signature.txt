@@ -1,8 +1,8 @@
-title: the skills and the signature of the published deployer card
+title: 已发布部署器卡片中的技能与签名字段
 source: manuals/a2a-101/capture/out/01-agent-cards.http
 lines: 181-200
 lang: text
-note: Read where the skill says the build goes, then the two fields of the signature entry.
+note: 先看技能描述写明构建产物部署到哪里，再看签名条目里的两个字段。
 ---
   "skills": [
     {

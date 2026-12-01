@@ -1,8 +1,8 @@
-title: the first pauses and the rule change
+title: 首批暂停记录与阈值调整
 source: manuals/miles-101/capture/gpu/out-gb10/thermostat.log
 lines: 1-12
 lang: text
-note: The limits were 80 C and 68 C first, and changed to 84 C and 74 C that morning.
+note: 阈值最初为 80 C 与 68 C，当天上午改为了 84 C 与 74 C。
 ---
 2026-10-18T10:57:59Z pause at 80C
 2026-10-18T10:58:14Z resume at 68C

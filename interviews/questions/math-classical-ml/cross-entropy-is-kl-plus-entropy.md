@@ -1,6 +1,6 @@
 ---
 id: cross-entropy-is-kl-plus-entropy
-title: Why minimizing cross-entropy also minimizes KL
+title: 为什么最小化交叉熵同时也在最小化 KL 散度
 card: math-classical-ml
 kind: concept
 level: 2
@@ -16,15 +16,15 @@ related: [math-classical-ml/perplexity-from-cross-entropy, math-classical-ml/sof
 updated: 2026-11-03
 ---
 
-Your classifier trains on a cross-entropy loss. A reviewer asks why you do not train on the KL divergence between the labels and the predictions instead. Explain how the two quantities relate and what would change, if anything, in training.
+你的分类器使用交叉熵损失进行训练。审阅者问为什么不直接用标签与预测分布之间的 KL 散度作为训练目标。请解释这两个量之间的关系，以及换成 KL 散度后训练会发生什么变化（如果有的话）。
 
 ## Short answer
 
-Cross-entropy of P and Q equals the entropy of P plus the KL divergence from P to Q. The labels fix P, so their entropy is a constant during training, and the two objectives have the same gradient. With one-hot labels the entropy is zero and the two numbers are equal: minus the log of the predicted probability of the true class.
+分布 P 与 Q 的交叉熵等于 P 的信息熵加上从 P 到 Q 的 KL 散度。训练标签固定了 P，因此 P 的熵在训练过程中是一个常数，使得两个优化目标对模型参数的梯度完全相同。当使用独热（One-hot）标签时，P 的熵为零，两个数值甚至完全相等，都等于真实类别预测概率的负对数。
 
 ## Full answer
 
-### The three quantities
+### 三个核心信息论指标
 
 ```text
 H(P)     = - sum_x p(x) log p(x)             entropy of the true distribution
@@ -32,34 +32,34 @@ H(P, Q)  = - sum_x p(x) log q(x)             cross-entropy, P true, Q predicted
 KL(P||Q) =   sum_x p(x) log (p(x) / q(x))    = H(P, Q) - H(P)
 ```
 
-Entropy is the average surprise of P under its own code. Cross-entropy is the average surprise when events from P are coded with Q. KL is the extra surprise, the bits wasted by coding with Q instead of P.
+熵衡量的是分布 P 在其自身最优编码下的平均惊奇度。交叉熵是用预测分布 Q 的编码去编码来自真实分布 P 的事件时的平均惊奇度。KL 散度则是多出来的那部分惊奇度，即用 Q 替代 P 编码所浪费的比特数。
 
-### Why the optimizer cannot tell them apart
+### 为什么优化器分辨不出两者的区别
 
-The model controls Q. The labels fix P, so H(P) is a constant for each sample. The gradient of a constant is zero, so the gradient of H(P, Q) and the gradient of KL(P||Q) with respect to the model are the same. With a one-hot label the sum has one nonzero term, H(P) is 0, and the loss is minus the log of the predicted probability of the true class.
+模型只能控制预测分布 Q。标签决定了真实分布 P，因此对于每个样本而言 H(P) 都是常数。常数的梯度为零，所以 H(P, Q) 与 KL(P||Q) 对模型参数的梯度完全一致。当采用独热标签时，求和式中只有真实类别那一项非零，H(P) 等于 0，损失就简化为真实类别预测概率的负对数。
 
-### When the two numbers differ
+### 什么时候两者的数值会不同
 
-The values differ when the target has positive entropy. Label smoothing turns a hard target into a soft one, and a teacher's softmax in distillation is soft from the start. Then cross-entropy cannot go below H(P), while KL reaches 0 at a perfect match. The gradients are still equal, so the choice changes the number you log, not the model you get.
+当目标分布本身具有正熵时，两个数值会出现差值。例如标签平滑会把硬标签变成软分布，知识蒸馏中教师模型的 softmax 输出也天生是软分布。此时交叉熵无法降到 H(P) 以下，而 KL 散度在完全匹配时能降到 0。但梯度依然完全一致，因此两者的选择只影响你记录到日志里的数字，而不影响最终训出来的模型。
 
-### Two facts to say out loud
+### 需要补充说明的两个事实
 
-- KL is not symmetric. KL(P||Q) and KL(Q||P) weight the log ratio by different distributions, so it is not a distance.
-- The gradient of cross-entropy with respect to the logits is the predicted probability minus the target. That clean form is why it pairs with softmax.
+- KL 散度不具有对称性。KL(P||Q) 与 KL(Q||P) 分别用不同的分布去加权对数比，因此它不是严格意义上的距离度量。
+- 交叉熵对 logits 的梯度恰好等于预测概率减去目标值。这一极其简洁的形式正是它常与 softmax 配对使用的原因。
 
 ## Follow-ups
 
-- **Level 2:** Why is KL not a distance? Expected: it is not symmetric; each direction weights the log ratio by a different distribution.
-- **Level 3:** With label smoothing the loss never reaches zero. Why? Expected: the soft target has positive entropy, and cross-entropy is at least the entropy of the target; KL would reach zero at a perfect match.
-- **Level 3:** Differentiate the loss by each logit. What form do you get? Expected: the predicted probability minus the target, for each class.
-- **Level 4:** In distillation the target is a teacher's softmax. Which of the two numbers do you log? Expected: KL, because the teacher's entropy is a constant offset per sample that hides how close the student is; the gradient is the same either way.
+- **Level 2:** 为什么 KL 散度不能被称为距离？ Expected: 因为它不对称；两个方向分别用不同的分布去加权对数比值。
+- **Level 3:** 启用标签平滑后，训练损失永远降不到零，为什么？ Expected: 软标签本身拥有正的熵，而交叉熵下界就是目标分布的熵；若改记 KL 散度则在完美匹配时会降到零。
+- **Level 3:** 将交叉熵损失对每个 logit 求导会得到什么形式？ Expected: 对每个类别而言，梯度都等于预测概率减去目标标签值。
+- **Level 4:** 在知识蒸馏中，目标分布是教师模型的 softmax 输出，日志里记哪一个数值更好？ Expected: 记录 KL 散度，因为教师分布本身的熵是每个样本上的固定偏移量，会掩盖学生模型究竟贴近了多少；不过两者的梯度完全一样。
 
 ## Wrong answers
 
-- "They are different objectives and give different models." They differ by the entropy of the labels, which does not depend on the model, so the gradients are equal.
-- "Cross-entropy is a distance between two distributions." It is not symmetric, and it is not zero when the distributions match; it equals the entropy of P at a match.
-- "KL is smaller, so it is the better loss." KL is cross-entropy minus a constant. The optimizer sees the same slope.
+- "这是两个不同的优化目标，会训出不同的模型。" 两者只差一个标签分布的熵，而该项不依赖模型参数，因此梯度完全相同。
+- "交叉熵是两个分布之间的距离。" 它既不对称，在两个分布完全一致时也不为零，此时它等于 P 的信息熵。
+- "KL 散度数值更小，所以是更好的损失函数。" KL 散度只是交叉熵减去一个常数，优化器看到的梯度斜率没有任何区别。
 
 ## Taught in
 
-The [information theory lesson](../../../phases/01-math-foundations/09-information-theory/) derives entropy, cross-entropy and KL from scratch and shows the three views of the classification loss.
+[信息论课](../../../phases/01-math-foundations/09-information-theory/)从零推导了熵、交叉熵与 KL 散度，并展示了分类损失的三种等价视角。

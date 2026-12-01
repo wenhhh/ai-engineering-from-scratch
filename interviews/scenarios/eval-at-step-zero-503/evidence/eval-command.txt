@@ -1,7 +1,7 @@
-title: the flags that run eval on the training engines
+title: 在训练引擎上启用评估的参数命令
 source: manuals/miles-101/sections/6-2-run-a-separate-eval-fleet.md
 lines: 26-26
 lang: text
-note: The interval counts steps and the data is the test split that the launcher downloads.
+note: interval 参数按步数计数，数据参数指定了启动器下载的测试集分片。
 ---
 -e MILES_EXTRA_ARGS="--eval-interval 10 --eval-prompt-data gsm8k_test /root/lab/datasets/gsm8k/test.parquet"

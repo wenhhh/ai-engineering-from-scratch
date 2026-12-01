@@ -1,7 +1,7 @@
-title: a HEAD request and a GET request to example.com from inside m101-policy
+title: 在 m101-policy 内部向 example.com 发起的 HEAD 请求与 GET 请求
 source: manuals/docker-sandboxes-101/capture/out/09-blocked.txt
 lang: console
-note: Read the two status lines of the first request, the body of the second, and the exit codes.
+note: 查看第一次请求的两行状态行、第二次请求的响应体以及退出码。
 ---
 $ sbx exec m101-policy sh -c 'curl -sS --max-time 10 -I https://example.com; echo exit=$?'
 HTTP/1.1 200 OK

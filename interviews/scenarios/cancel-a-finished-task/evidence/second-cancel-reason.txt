@@ -1,8 +1,8 @@
-title: the detail inside the second cancel error
+title: 第二次取消错误中的详细字段
 source: manuals/a2a-101/capture/out/10-cancel.http
 lines: 165-174
 lang: text
-note: The reason names the error, and the metadata names the state the task is in.
+note: reason 指明了错误类型，metadata 指明了任务当时所处的状态。
 ---
         "reason": "TASK_NOT_CANCELABLE",
         "domain": "a2a-protocol.org",

@@ -1,6 +1,6 @@
 ---
 id: seven-surfaces-one-symptom-each
-title: Seven surfaces, and the symptom when each is missing
+title: 七大表面，以及缺少每一面时的症状
 card: agents
 kind: concept
 level: 1
@@ -16,54 +16,54 @@ related: [agents/a-login-fix-touched-five-files]
 updated: 2026-11-03
 ---
 
-A team ran a frontier model on a small repo task. The result had plausible code, two red tests, one edit in a file that had nothing to do with the task, and no note of what the model assumed or what remains. The team wants to buy a bigger model. What do you tell them?
+一个团队让前沿模型处理一个小型仓库任务。提交结果里代码看似合理，但有两个测试报红、顺手改了一个与任务毫不相干的文件，而且没有留下任何关于模型假设或剩余事项的说明。团队想买一个更大的模型。你会对他们说什么？
 
 ## Short answer
 
-The model was right about the language and wrong about the work, and a bigger model does not fix that. Reliable agents need a workbench with seven surfaces around the model: instructions, state, scope, feedback, verification, review and handoff. Each symptom in the run maps to one missing surface. You can swap the model and keep the surfaces, but you cannot drop the surfaces and keep the reliability.
+模型在语言表达上没问题，但在工程工作上出了问题，换成更大的模型也解决不了这一点。可靠的智能体需要一套围绕模型搭建的七大表面工作台：指令、状态、范围、反馈、验证、评审和交接。这次运行中的每一个症状都精确对应着其中缺失的一面。你可以随时替换模型而保留这七个表面，却不能丢掉这些表面还指望系统保持可靠。
 
 ## Full answer
 
-### The seven surfaces
+### 七大表面
 
-| Surface | What it carries | Failure when it is missing |
+| 表面 | 它承载的内容 | 缺失时的典型故障 |
 |---|---|---|
-| Instructions | Startup rules, forbidden actions, the definition of done | The agent guesses what done means |
-| State | Current task, touched files, blockers, next action | Every session starts from zero |
-| Scope | Allowed files, forbidden files, acceptance criteria | Edits spread into unrelated code |
-| Feedback | Real command output captured into the loop | The agent declares success on an error |
-| Verification | Tests, lint, smoke run, scope check | "Looks good" reaches the main branch |
-| Review | A second pass with a different role | The builder grades its own work |
-| Handoff | What changed, why, what is left | The next session finds everything again |
+| 指令（Instructions） | 启动规则、禁止动作、完成定义 | 智能体全凭猜测理解什么叫「完成」 |
+| 状态（State） | 当前任务、已触及文件、阻塞项、下一步动作 | 每次会话都要从零开始摸索 |
+| 范围（Scope） | 允许文件、禁止文件、验收标准 | 修改蔓延到毫不相关的代码里 |
+| 反馈（Feedback） | 捕获进循环的真实命令输出 | 智能体面对报错却宣布任务成功 |
+| 验证（Verification） | 测试、lint、冒烟运行、范围检查 | 「看起来不错」的代码直接流向主分支 |
+| 评审（Review） | 由不同角色执行第二道审视 | 建造者自己给自己打分 |
+| 交接（Handoff） | 改了什么、为什么改、还剩什么 | 下一个会话不得不把所有背景重新找一遍 |
 
-### Map the run to the table
+### 将故障症状映射到表面表
 
-- Two red tests and a success claim: feedback and verification were missing.
-- An edit in an unrelated file: scope was missing.
-- No note of assumptions or of what remains: state and handoff were missing.
-- Nobody but the builder read the diff: review was missing.
+- 两个测试报红却宣称成功：缺少**反馈**与**验证**。
+- 修改了无关文件：缺少**范围**。
+- 既没有说明假设也没有写明遗留事项：缺少**状态**与**交接**。
+- 除了建造者自己没有别人读过差异：缺少**评审**。
 
-### Why not a bigger model
+### 为什么不靠换更大的模型
 
-The loop closes on the state file, not on the chat history. Chat is volatile. The repo is the system of record. The lesson collects the receipts: one coding agent moved from outside the top 30 to rank five on a terminal benchmark with the same model and a changed harness, and one team deleted 80 percent of its agent's tools and saw the success rate go from 80 percent to 100 percent. The load today is carried by the engineering around the model.
+智能体循环应当闭合在状态文件上，而不是闭合在聊天记录上。对话是易逝的，代码仓库才是权威的记录系统。课程收集了实证数据：同一款模型仅靠调整运行框架，就让一个编程智能体在终端基准测试上从前 30 名之外跃升到第五名；另一个团队在删掉了智能体 80% 的工具后，成功率从 80% 提升至 100%。如今真正扛起系统负荷的，是模型外围的工程建设。
 
-### What a workbench is not
+### 工作台不是什么
 
-It is not prompt engineering, which tells the model what you want this turn. It is not the framework, which gives you a runtime. The workbench is the place the agent works in, across turns and across sessions, inside whatever runtime you chose.
+工作台不是提示词工程，提示词工程只负责告诉模型这一轮你想要什么。它也不是框架本身，框架提供的是运行时。无论你选用哪一种运行时，工作台都是智能体在跨轮次和跨会话之间真正身处其中进行读写操作的工作空间。
 
 ## Follow-ups
 
-- **Level 1:** Which of the seven surfaces does a pull request template cover? Expected: handoff, because it records what changed, why, and what is left.
-- **Level 2:** Which surface catches an agent that writes an extra file nobody asked for? Expected: scope first, because the diff check compares touched files with the contract, and then verification, which refuses the forbidden write.
-- **Level 2:** Why does the lesson say the loop closes on a file and not on the chat? Expected: sessions end and conversations get trimmed, so the file is the only record that the next session can trust.
-- **Level 3:** The lesson maps each surface to a distributed-systems primitive. What is verification? Expected: a function that is deterministic over its inputs, triggered when the task closes, and that fails closed.
+- **Level 1:** 拉取请求模板对应七大表面中的哪一面？ Expected: 交接（Handoff），因为它记录了改了什么、为什么改以及还剩下什么工作。
+- **Level 2:** 哪一个表面能够抓到智能体擅自修改了没人要求它碰的额外文件？ Expected: 首先是范围（Scope），因为差异检查会把已修改文件与契约比对；其次是验证（Verification），它会直接拒绝禁止写入。
+- **Level 2:** 为什么课程强调循环必须闭合在文件上，而不是聊天历史里？ Expected: 因为会话会结束且对话会被裁剪压缩，唯有磁盘文件才是下一个会话能够信任的唯一记录。
+- **Level 3:** 课程把每个表面映射到了分布式系统原语，其中的「验证」对应什么？ Expected: 对应一个对输入具有确定性的纯函数，在任务结束时触发，且遵循失败即关闭（fail closed）原则。
 
 ## Wrong answers
 
-- "The model hallucinated, so pick a model that hallucinates less." The model did not know what done meant or where it could write, and no model knows that without the surfaces.
-- "Write a longer system prompt with all the rules." A prompt covers one turn, while the surfaces carry the work across turns and sessions.
-- "The framework already does this." A framework gives the agent a runtime, and the workbench is what the agent reads and writes inside that runtime.
+- "模型产生幻觉了，所以换一个幻觉更少的模型。" 模型并不知道什么算完成、也不清楚自己被允许写哪些文件，如果不提供这些表面，没有任何模型能凭空知道。
+- "写一段把所有规则都塞进去的更长系统提示词。" 提示词只能管住当前这一轮，而工作台表面才能把约束稳定延续到跨轮次与跨会话。
+- "现有智能体框架已经把这些都做掉了。" 框架给智能体提供的是运行时，而工作台才是智能体在那个运行时里面真正读取和写入的工作契约。
 
 ## Taught in
 
-The [why capable models still fail lesson](../../../phases/14-agent-engineering/31-agent-workbench-why-models-fail/) names the seven surfaces and runs the same task with and without them.
+[为何高能力模型仍会失败课程](../../../phases/14-agent-engineering/31-agent-workbench-why-models-fail/)命名了这七大表面，并在有和没有这些表面的情况下对比运行了同一项任务。

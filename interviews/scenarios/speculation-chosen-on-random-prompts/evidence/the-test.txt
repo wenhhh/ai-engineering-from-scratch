@@ -1,8 +1,8 @@
-title: the machine, the model, the two drafts and the four datasets
+title: 测试机器、模型、两种草稿方案以及四个数据集
 source: manuals/sglang-101/capture/gpu/out-l4/spec-real-prompts.txt
 lines: 1-5
 lang: text
-note: The clock lock, the cache flush and the two seeds are in lines 3 and 4.
+note: 第 3 行和第 4 行记录了锁频、清缓存以及两个随机种子。
 ---
 Speculative decoding on real prompts, SGLang 0.5.22 (backlog B-01a)
 Date: 2026-10-23

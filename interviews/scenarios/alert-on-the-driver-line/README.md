@@ -1,6 +1,6 @@
 ---
 id: alert-on-the-driver-line
-title: An alert on a driver line that paged nine times
+title: 一条触发九次传呼告警的驱动日志
 card: scenarios
 kind: incident
 level: 3
@@ -28,51 +28,51 @@ source:
 
 ## Situation
 
-A platform team runs SGLang on desktop machines with unified memory, which several teams share. After a memory incident elsewhere, they add an alert rule to the kernel log: page on-call whenever the GPU driver logs `NV_ERR_NO_MEMORY`. On the first afternoon the rule pages nine times between 13:52 and 16:46. Each page is a burst of 3 to 13 identical lines inside one minute, then silence.
+某平台团队在搭载统一内存（Unified Memory）的桌面机器上运行 SGLang，机器由多个团队共用。此前另一台机器发生内存事故后，团队在内核日志上新增了一条告警规则：只要 GPU 驱动打印 `NV_ERR_NO_MEMORY`，就向值班人员发送传呼告警。上线后的第一天下午，该规则在 13:52 至 16:46 之间共触发九次传呼告警。每次告警都是在单分钟内连续出现 3 到 13 条完全相同的日志，随后便恢复静默。
 
-On-call finds no user complaint, no failed request and every server healthy. The team proposes to keep the rule and raise its threshold so that only a long burst pages. You review the alert design before the next on-call week, with the burst table, the server log of one start on that machine and the manual.
+值班人员介入后未发现任何用户投诉或请求失败，每台服务实例也都处于健康状态。团队提议保留该规则并调高阈值，仅在出现长突发时才触发告警。你需要在下一轮值班周开始前评审这套告警设计，手头有按分钟汇总的突发统计表、该机器一次启动时的服务日志，以及项目手册。
 
 ## Evidence
 
-- [the kernel log bursts that the alert rule matched, by minute](evidence/the-alert-feed.txt)
-- [a server start on the same machine: the probe before and after the ready line](evidence/a-server-that-became-healthy.txt)
-- [the weights and the pool of one start on unified memory](evidence/the-startup-memory-moves.txt)
-- [what the manual says about the driver line and what it could not match](evidence/what-the-manual-could-match.txt)
-- [the row of the incident index for this line](evidence/the-incident-index-row.txt)
+- [按分钟统计的内核日志突发（告警规则匹配结果）](evidence/the-alert-feed.txt)
+- [同一台机器上的一次服务启动：就绪行前后的探针结果](evidence/a-server-that-became-healthy.txt)
+- [统一内存上一次启动过程中的权重与内存池变化](evidence/the-startup-memory-moves.txt)
+- [手册对该驱动日志行的说明以及未能完成匹配的记录](evidence/what-the-manual-could-match.txt)
+- [事故索引表中对应该日志行的条目](evidence/the-incident-index-row.txt)
 
 ## Questions
 
-1. Read the burst table. What pattern do the timestamps and the counts show, and what does a server do at those moments?
-2. The server log shows a 503 and then a 200 on the health route. Which signal did on-call need, and did the rule carry it?
-3. The manual could not match each burst to one start. Why not, and what does that say about the evidence you keep?
-4. Design the alert: which signal pages a person, which signal is a diagnostic, and where does the driver line go?
-5. Which runbook turns this page into a five-minute check instead of an investigation?
+1. 阅读突发统计表。时间戳和计数呈现什么规律，服务实例在这些时刻正在执行什么操作？
+2. 服务日志显示健康路由先返回 503，随后返回 200。值班人员真正需要的信号是什么，当前规则是否提供了该信号？
+3. 手册未能将每次突发与单次启动对应起来。原因是什么，这对你应保留哪些证据有什么启示？
+4. 重新设计这套告警：哪些信号应当触发值班传呼，哪些信号适合作为诊断指标，这条驱动日志应当放在哪里？
+5. 怎样的运行手册能将此类告警排查变成五分钟核查，而不是漫长的事故调查？
 
 ## Walkthrough
 
-1. **Read the shape of the bursts.** Nine minutes carry lines, over about three hours of 2026-10-16, and every burst sits inside a single minute. The manual dates them: that was the day of the first test and sweep starts on that machine. A server start on unified memory is a burst of allocation. In the startup listing the weights settle at 57.75 GB, and three seconds later the pool takes 10.40 GB for keys and 10.40 GB for values. The manual's position is that every other program on the machine sees that memory go. The driver line is something the machine prints around a start, and the rule paged on starts.
-2. **Read the signal that matters.** In the server log the first health probe returns 503 at 14:19:12, because the server is still starting. Two seconds later the ready line prints, and the probe at 14:19:15 returns 200. That transition answers the on-call question: did the server come up and serve? The driver line answers nothing about that. It fires on an allocation whether the start succeeds or fails, so it carries no health information at all.
-3. **Read what could not be matched.** The manual says the server logs of that day were not kept, so no burst can be matched to one start, and that every server in the later captures became healthy and finished its benchmarks. The incident index records the same status and the same rule: alert on health, not on this line. The evidence lesson sits inside that sentence. A kernel line without the server log of the same minute is a clue with no suspect. Keep both logs, with timestamps, or you cannot say which process caused which line.
-4. **Design the alert.** Page on a server that does not reach its ready line inside its start budget, and on a server that stops answering its readiness probe after it was ready. Page on a queue that grows for longer than the users accept. Turn the driver line into a counter on the dashboard, attached to a page as context and never a page on its own. On a shared machine of this kind the manual adds two more measures: run the server in a container with a memory limit, and log the free memory of the machine once a second during startup, so that the next burst comes with the number that explains it.
-5. **Write the runbook.** The SRE lesson gives the shape: symptom, hypothesis, verify, act. Symptom: a burst of the driver line. Hypothesis: a server allocated its pool in that minute. Verify: find a start in the server log within the same minute, and read the health transition after its ready line. Act: nothing if the server became healthy; if a start failed, the startup page of the manual takes over. With the logs kept, this is a five-minute check.
+1. **识别突发形态。** 2026-10-16 约三小时内共有九个分钟级时间窗口出现该日志，且每次突发都集中在一个自然分钟内。手册标明了日期含义：当天正是这台机器执行首次测试与参数扫描启动的日子。在统一内存机器上启动服务时，会产生一次集中的内存分配突发。启动清单显示，模型权重稳定在 57.75 GB，三秒后内存池又分别分配了 10.40 GB 的键空间和 10.40 GB 的值空间。手册的观点是：同机上的所有其他程序都会感知到这部分内存被迅速占走。驱动日志行只是机器在启动前后打印的伴随信息，而告警规则实际上是在对服务启动发传呼。
+2. **捕捉真正关键的信号。** 服务日志显示，首次健康探针在 14:19:12 返回 503，因为服务仍在启动中。两秒后日志打印了就绪行，随后 14:19:15 的探针返回 200。这一状态转换直接回答了值班最关心的问题：服务是否成功拉起并开始提供推理服务？驱动日志行对此毫无说明力。只要触发内存分配，无论启动最终成功还是失败，它都会打印，因此根本不携带健康状态信息。
+3. **分析无法完成匹配的原因。** 手册指出，当天的服务日志并未保留，因此无法把某次突发对应到具体某一次启动；而在保留了采集日志的后续运行中，每台服务都顺利达到健康状态并完成了基准测试。事故索引表记录了相同的状态与同一条规则：针对健康状态告警，而不是针对这行驱动日志告警。这背后的取证教训很明确：一条没有同期服务日志对照的内核日志，就像只有线索却没有嫌疑人。必须同时保留带时间戳的两类日志，否则无法判断究竟是哪个进程触发了哪一行日志。
+4. **重新设计告警体系。** 应当对两类情况触发传呼：服务未在启动预算时间内到达就绪行，以及服务就绪后不再响应就绪探针；此外，当请求队列持续增长超过用户可接受时长时也应传呼。把这条驱动日志转为监控面板上的计数器，作为背景上下文附在传呼告警中，绝不单独触发传呼。针对此类共享机器，手册还补充了两项措施：在带内存限制的容器中运行服务，并在启动期间每秒记录一次机器的可用内存，让下次突发时旁边直接带有可解释的数值。
+5. **编写运行手册。** SRE 课程给出的标准结构是：症状、假设、验证、处置。症状：驱动日志突发；假设：某台服务实例在该分钟内分配了内存池；验证：在同一分钟的服务日志中查找启动记录，并检查就绪行前后的健康探针状态转换；处置：若服务已转为健康则无需操作；若启动失败，则转入手册的启动排障章节。只要日志保留完整，这就是一次五分钟即可完成的核查。
 
 ## Resolution
 
-The rule measured allocations, not failures. It paged on every start of a healthy server, nine times in one afternoon, and gave on-call nothing to act on. The rule is retired as a pager and kept as a diagnostic counter. The pages that replace it are the health transitions: a start that does not reach its ready line in its budget, and a ready server whose probe fails. On the days with server logs, every start on that machine reached its ready line, so the health rule pages zero times where the driver rule paged on every start.
+原告警规则衡量的是内存分配事件，而不是服务故障。它在一个下午内对每次健康服务的启动都触发传呼，共九次把值班人员叫醒，却没有任何可执行的处置动作。因此，团队将该规则从传呼告警中退役，保留为诊断计数器。替代它的传呼规则基于健康状态转换：启动超时未到达就绪行，或已就绪服务的健康探针失败。在保留了服务日志的运行日里，这台机器的每次启动都顺利到达了就绪行，因此新规则触发零次传呼，而旧驱动日志规则却会在每次启动时误报。
 
-Two changes to the evidence come with it. The kernel log and the server log of each machine are kept together, so that a future burst can be matched to a process. During startup the machine's free memory is logged once a second, which puts the allocation that the driver line reports next to the pool size the server prints. The threshold proposal is dropped, because a higher threshold silences a rule that was never a signal.
+同时落地的还有两项证据留存改进。第一，每台机器的内核日志与服务日志必须一起保留，确保后续突发能够关联到具体进程。第二，启动期间每秒记录一次机器剩余可用内存，将驱动日志报告的分配瞬间与服务打印的内存池大小并排对齐。调高阈值的提议被否决，因为对一条本就不是故障信号的规则提高阈值，只是掩盖了问题本身。
 
 ## Wrong turns
 
-- "Raise the threshold so that only a long burst pages." The bursts were 3 to 13 lines. A threshold above them silences the rule on a day like this one, and on a worse day it still says nothing about whether a server serves.
-- "Lower the memory fraction until the driver stops complaining." Nobody matched a burst to a start, so nobody knows that a smaller pool removes the line, and a smaller pool costs users at every load. Set the fraction on purpose for the shared machine, for its own reason.
-- "Keep the page, a driver error is always serious." Every server in the later captures became healthy. A page with no action teaches on-call to ignore pages.
-- "Drop the line from the log pipeline." Keep it as a diagnostic next to the health signal. It dates an allocation, and with the server logs kept it names the process.
+- "调高阈值，只在出现长突发时才触发传呼。" 当天的突发为 3 到 13 行，调高阈值确实能让类似当天的正常启动不再报警，但在真正糟糕的日子里，它依然无法说明服务是否在正常响应。
+- "调低内存比例，直到驱动不再打印这条日志。" 没有任何一次突发曾与具体启动完成过配对，因此没人能证明缩小内存池就能消除该日志；相反，更小的内存池会在各种负载下直接损害吞吐与并发能力。共享机器的内存比例应当基于容量规划刻意设定，而不是为了迎合日志而下调。
+- "继续保留传呼，驱动层报错总是严重问题。" 在后续保留完整采集数据的运行中，每台服务都顺利进入健康状态。一个不需要任何处置的传呼告警，只会教会值班人员忽略告警。
+- "直接把这行日志从采集流水线中丢弃。" 应当保留它作为紧邻健康信号的诊断信息。它记录了内存分配的时间点，再结合留存的服务日志即可定位到对应进程。
 
 ## Generalize
 
-Alert on the symptom a user would feel, and keep the mechanism lines as diagnostics. A line that fires on normal work pages you on every success. Before a rule pages a person, replay it against a known-good day, and keep the logs that let you match each firing to a cause.
+针对用户可感知的症状设置传呼告警，将内部机制类日志保留为诊断上下文。一条在正常工作期间就会触发的日志，意味着每次成功都会把你叫醒。在一条规则真正启用值班传呼前，先用已知正常的运行日日志回放验证，并保留足以把每次触发精准关联到根因的配套日志。
 
 ## Taught in
 
-The SGLang manual records the bursts and sets the rule in [the shared-pool part of the memory page](../../../manuals/sglang-101/sections/3-2-mem-fraction-static-and-startup-sizing.md#a-pool-that-other-programs-see), lists the status in [the incident index](../../../manuals/sglang-101/sections/r-3-incident-index.md), names the health endpoints in [the operating page](../../../manuals/sglang-101/sections/7-1-operating-sglang.md), and [the SRE for AI lesson](../../../phases/17-infrastructure-and-production/23-sre-for-ai/docs/en.md#runbooks-as-code) gives the runbook shape.
+SGLang 手册在[内存章节的共享内存池部分](../../../manuals/sglang-101/sections/3-2-mem-fraction-static-and-startup-sizing.md#a-pool-that-other-programs-see)记录了这些突发并确立了规则，在[事故索引](../../../manuals/sglang-101/sections/r-3-incident-index.md)中列出了对应状态，在[运维指南](../../../manuals/sglang-101/sections/7-1-operating-sglang.md)中给出了健康检查端点，而[AI 站点可靠性工程课程](../../../phases/17-infrastructure-and-production/23-sre-for-ai/docs/en.md#runbooks-as-code)则提供了运行手册的组织结构。

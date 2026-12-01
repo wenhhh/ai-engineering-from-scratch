@@ -1,8 +1,8 @@
-title: the FP8 KV cache with the Triton backend against the BF16 default, pool held fixed
+title: 固定缓冲池下 Triton 后端 FP8 KV 缓存与 BF16 默认配置的对比
 source: manuals/vllm-101/sections/2-4-fit-more-users-with-an-fp8-kv-cache.md
 lines: 69-72
 lang: text
-note: Compare the clock and the seed count of each row before you read the time per token.
+note: 在查看每词元耗时之前，先对比每一行的时钟频率与随机种子数量。
 ---
 | Users, L4 throttled session | Median TPOT, BF16 / FP8 | Output tok/s, BF16 / FP8 | Median SM clock, BF16 / FP8 | Seeds, BF16 / FP8 |
 |---|---|---|---|---|

@@ -1,6 +1,6 @@
 ---
 id: cross-attention-mask-bug
-title: A caption decoder with its masks swapped
+title: 把掩码接反了的图像描述解码器
 card: multimodal
 kind: code-reading
 level: 2
@@ -16,7 +16,7 @@ related: [multimodal/perceiver-fixed-tokens]
 updated: 2026-11-03
 ---
 
-A teammate's vision-language decoder trains well, but at inference the captions are wrong from the second token on, and a test with an image of 197 tokens crashes with a shape error. Read the block and the decode loop and find the problems.
+一位队友实现的视觉语言解码器在训练阶段表现良好，但到了推理阶段生成的图像描述从第二个词元开始就完全跑偏，而且在输入包含 197 个图像词元的测试样本时会直接因形状错误而崩溃。请阅读下面的解码器模块和生成循环，找出其中的问题。
 
 ```python
 def causal_mask(n):
@@ -43,32 +43,32 @@ def generate(model, image, prompt_ids, steps):
 
 ## Short answer
 
-The masks are swapped. Self-attention over the text runs with no mask, so every position sees the future during training, and the model learns to copy the next token instead of predicting it, which breaks as soon as it must generate. Cross-attention gets the causal text mask, which is square over the text length and cannot apply to scores that span text by image, hence the shape error with 197 image tokens. The decode loop also re-encodes the image on every step; encode once, cache the image keys and values, and reuse them.
+两个注意力的掩码接反了。文本自注意力在运行时没有传入掩码，导致训练期间每个位置都能偷看到未来词元，模型学到的是直接抄写下一个词元而非预测，一旦进入自回归生成就会立刻崩溃。而交叉注意力反而拿到了文本因果掩码，该掩码是按文本长度构造的方阵，无法套用在形状为「文本长度乘以图像长度」的注意力分数上，因此遇到 197 个图像词元时便报形状错误。此外，生成循环每一步都在重复编码图像，应当只编码一次并将图像的键和值缓存下来复用。
 
 ## Full answer
 
-### The mask discipline
+### 掩码使用规范
 
-| Attention | Query | Key | Mask |
+| 注意力层 | 查询（Query） | 键（Key） | 掩码要求 |
 |---|---|---|---|
-| Self-attention over text | text, length Nt | text, length Nt | causal, lower-triangular Nt by Nt |
-| Cross-attention into the image | text, length Nt | image, length Nv | none |
+| 文本自注意力 | 文本，长度 Nt | 文本，长度 Nt | 因果下三角掩码，形状 Nt 乘 Nt |
+| 面向图像的交叉注意力 | 文本，长度 Nt | 图像，长度 Nv | 无掩码 |
 
-Text may not look ahead during autoregression. The image is fully observed before any text exists, and its patches have no order, so every text position may attend to every patch.
+在自回归过程中，文本绝不能偷看未来的位置。而图像在任何文本生成之前就已经完整观测完毕，图像块之间也不存在先后因果顺序，因此每个文本位置都可以关注所有图像块。
 
-### Bug 1: no mask on self-attention
+### 缺陷 1：自注意力缺少掩码
 
-With `mask=None`, position i attends to the positions after it. Under teacher forcing the target of position i is the token at i plus one, which is now visible, so the loss falls fast and the model learns to look it up. At inference the future does not exist, and from the second token the captions fall apart. That is the symptom in the report.
+传入 `mask=None` 后，位置 i 可以直接关注它后面的位置。在教师强制（Teacher Forcing）训练下，位置 i 的预测目标正好就是输入序列里 i 加一位置的词元，如今目标就在眼皮底下，损失迅速下降，模型学会的只是查表抄答案。到了推理阶段未来词元根本不存在，生成从第二个词元起便彻底瓦解，这正是问题报告中的症状。
 
-### Bug 2: the causal mask on cross-attention
+### 缺陷 2：把因果掩码用在了交叉注意力上
 
-The scores of cross-attention have the shape Nt by Nv. A causal mask of shape Nt by Nt fits only when Nv equals Nt, and then it silently hides part of the image from the early text tokens. With a 197-token image memory and a shorter text, the shapes do not broadcast and the forward pass raises. The capstone adds one shape-validation function, so that this mistake raises a clear error instead of corrupting a loss curve.
+交叉注意力的分数矩阵形状是 Nt 乘 Nv。形状为 Nt 乘 Nt 的因果掩码只有在 Nv 恰好等于 Nt 时才勉强不报错，即便那时也会悄悄把图像的一部分遮挡在早期文本词元之外。当遇到 197 个图像词元与更短的文本序列时，张量形状无法广播，前向传播直接抛出异常。综合项目专门为此增加了一个形状校验函数，让此类接错掩码的失误第一时间报错，而不是悄悄污染损失曲线。
 
-### Observation 3: no key and value cache
+### 问题 3：没有缓存图像的键和值
 
-The image does not change during decoding. Encoding it on every step and projecting its keys and values again multiplies the cost of the heavy encoder by the number of generated tokens. Encode once, project once, store the keys and values, and pass them to every step. The capstone tests that the cached and the uncached paths give identical logits.
+解码期间图像自始至终不会变化。每生成一个词元就重新对图像编码并重新投影键和值，相当于把原本最沉重的视觉编码器开销乘以生成词元数。正确做法是只编码一次、只投影一次，把图像的键和值缓存起来传给每一步解码。综合项目的测试会校验走缓存路径与不走缓存路径得到的 logits 完全一致。
 
-### The fixed block
+### 修复后的模块
 
 ```python
 def forward(self, text, image_kv, text_mask):
@@ -80,17 +80,17 @@ def forward(self, text, image_kv, text_mask):
 
 ## Follow-ups
 
-- **Level 2:** Why does the training loss look fine with the first bug? Expected: teacher forcing puts the target token in the input one position later, and an unmasked attention can read it; the loss measures a lookup, not a prediction.
-- **Level 2:** When does cross-attention need a mask? Expected: with several images and text segments interleaved, where a segment may see only the images before it; for one image and one caption, none.
-- **Level 3:** What does the gate from the Flamingo design add to this block, and why? Expected: a learned scalar through a hyperbolic tangent on the cross-attention residual, starting at zero, so that a frozen language model keeps its text behavior at initialization and mixes the image in gradually.
-- **Level 3:** How do you test the cache path? Expected: run the same prompt with and without the cache and assert that the logits match to float tolerance; the capstone ships that test.
+- **Level 2:** 为什么存在第一个缺陷时训练损失看起来依然很正常？ Expected: 因为教师强制把目标词元放在了输入序列的后一位，未加掩码的自注意力可以直接读取它，此时损失衡量的是查表抄写而不是预测。
+- **Level 2:** 交叉注意力在什么情况下才需要掩码？ Expected: 当多张图像与多段文本交织输入时，需要掩码限制每段文本只能关注排在它前面的图像；对于单张图像配一段描述，不需要掩码。
+- **Level 3:** Flamingo 设计在这个模块上额外加了什么门控机制，为什么？ Expected: 在交叉注意力残差上乘以一个经过双曲正切激活的可学习标量门控，初始化为零，从而让冻结的语言模型在训练初期保持原有文本能力，再平缓融入视觉信息。
+- **Level 3:** 如何测试图像键值缓存路径的正确性？ Expected: 用同一段提示词分别运行带缓存与不带缓存的解码路径，断言两者的输出 logits 在浮点误差容限内完全一致，综合项目中就包含该测试。
 
 ## Wrong answers
 
-- "Use the causal mask on both attentions to be safe." Cross-attention scores are text by image, so a square text mask either raises or hides part of the image; the image needs no mask.
-- "The captions are wrong because the image encoder is weak." A model that is right on the first token and wrong from the second leaked the future in training; the mask is the cause.
-- "Recomputing the image each step is fine, the encoder is small." The encoder is the heaviest part per call, and the image never changes; the cache is what makes captioning fast.
+- "为了稳妥，两个注意力都加上因果掩码。" 交叉注意力分数的形状是文本长度乘以图像长度，方阵形状的文本因果掩码要么直接报错，要么遮住部分图像，图像侧不需要掩码。
+- "图像描述写错是因为图像编码器太弱。" 一个首词元正确、从第二个词元开始全错的模型，根源在于训练时泄露了未来信息，问题出在掩码。
+- "每步重算一次图像编码器无所谓，编码器很小。" 视觉编码器往往是单次推理中最沉重的模块，而且图像全程不变，缓存才是让图像描述推理变快的关键。
 
 ## Taught in
 
-The [cross-attention fusion capstone](../../../phases/19-capstone-projects/61-cross-attention-fusion/) sets the mask shapes and the key and value cache, and the [Flamingo lesson](../../../phases/12-multimodal-ai/04-flamingo-gated-cross-attention/) adds the gate and the interleaved mask.
+[交叉注意力融合课程](../../../phases/19-capstone-projects/61-cross-attention-fusion/)确立了掩码形状规范与键值缓存机制，[Flamingo 与用于少样本 VLM 的门控交叉注意力课程](../../../phases/12-multimodal-ai/04-flamingo-gated-cross-attention/)则补充了门控标量与多图交织掩码。

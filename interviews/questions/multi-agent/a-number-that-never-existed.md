@@ -1,6 +1,6 @@
 ---
 id: a-number-that-never-existed
-title: A number that never existed reached the final report
+title: 一个根本不存在的数字写进了最终报告
 card: multi-agent
 kind: debug
 level: 2
@@ -16,49 +16,49 @@ related: [multi-agent/two-workers-return-different-facts]
 updated: 2026-11-03
 ---
 
-Three agents share a memory on a research task. A retrieval agent reads a page and writes that a study found a 42 percent improvement. The page says 4.2 percent. A summarizer builds on the entry, an analyst recommends adoption on the strength of the number, and the final report cites it. No agent crashed and no test failed. What is this failure called, why is it structural, and what are the three changes that stop it?
+三个智能体在一项研究任务中共享同一份记忆。检索智能体读取页面后，写入某项研究带来了 42% 的提升，但原页面实际写的是 4.2%。摘要智能体在此条目基础上继续归纳，分析智能体依据这个数字建议采纳该方案，最终报告也引用了它。整个过程中没有智能体崩溃，也没有任何测试失败。这种故障叫什么，为什么说它是结构性的，阻止它需要哪三项改动？
 
 ## Short answer
 
-This is memory poisoning. One agent's hallucination entered the shared state, and every agent downstream read it as a verified fact, so the error was turned into evidence as it moved. It is structural because any shared memory without provenance and without an independent verifier will do this eventually. The three changes are provenance on every write, an append-only log where corrections supersede instead of overwrite, and at least one read-only verifier that re-fetches sources and reports on a separate channel.
+这属于记忆投毒。一个智能体的幻觉进入共享状态后，下游每个智能体都将其视为已核实的事实，错误就在传递过程中被包装成了证据。它之所以是结构性的，是因为任何缺乏来源信息且没有独立验证器的共享记忆最终都会发生此类问题。阻止它需要三项改动：每次写入都附带来源信息、采用只追加日志让纠正条目替代而非覆盖原条目，以及设置至少一个只读验证器重新抓取来源并通过单独通道汇报结果。
 
 ## Full answer
 
-### Why it is worse than a crash
+### 为什么它比崩溃更严重
 
-Without shared state, the retrieval agent's error stays in its own context, and a downstream agent that re-fetches the page might catch it. With shared state, the first agent's context becomes everyone's context. The symptom is a slow decay of accuracy, not a failure. By the time a human notices, the reasoning chain is several steps deep and the root cause is one of the first entries ever written. The lesson places this family second in the measured taxonomy of multi-agent failures.
+如果没有共享状态，检索智能体的错误会停留在它自己的上下文中，下游智能体重新抓取页面时还有机会发现问题。一旦引入共享状态，第一个智能体的上下文就变成了所有人的上下文。它的外在表现是准确度缓慢退化，而不是直接报错失败。等到人工察觉时，推理链条已经延伸了好几步，而根源却是最早写入的几条记录之一。课程将这类故障列为多智能体故障实证分类体系中的第二大类。
 
-### The three mitigations
+### 三项缓解措施
 
-| Change | What it does |
+| 改动 | 作用 |
 |---|---|
-| Provenance on every write | Each entry records who wrote it, when, under what prompt, and which source it cites, so a downstream reader can weigh an entry by where it came from |
-| Append-only with supersession | A correction is a new entry that points at the one it replaces, so the audit trail stays and a reader can see that a value was contested |
-| A read-only verifier | An agent that reads the pool, re-fetches the cited sources, flags a mismatch, and has no write handle to the pool |
+| 每次写入附带来源信息 | 每条记录都注明写入者、写入时间、所用提示词以及引用的来源，使下游读取者能依据来源可信度权衡条目权重 |
+| 只追加且支持替代 | 纠正信息作为一条新记录写入并指向被替代的旧记录，从而保留审计轨迹，也让读取者能看到某个数值曾存在争议 |
+| 只读验证器 | 一个读取记忆池、重新抓取所引来源并标记不一致之处的智能体，但对记忆池没有写入句柄 |
 
-In the lesson's demo the verifier finds that the entry does not match the fetched text, the entry is flagged, and the analyst sees the flag before it writes its verdict.
+在课程的演示中，验证器发现条目与抓回的文本不符后会标记该条目，分析智能体在给出结论前就能看到这个标记。
 
-### Why the verifier must not write
+### 为什么验证器不能写入
 
-If the verifier's output goes back into the pool, a poisoned pool poisons the verifier, and the verifier's verdicts carry the poison further. Its findings go to a human or to a separate decision agent on their own channel. It can still be fooled by a bad entry, but it checks each entry against the original source, and its mistakes never become shared facts.
+如果验证器的输出写回共享记忆池，被投毒的记忆池就会反过来污染验证器，使验证器的结论把毒素传播得更远。它的发现结果必须通过独立通道发送给人工或单独的决策智能体。验证器依然可能被错误条目误导，但它会对照原始来源核查每条记录，且自身的失误绝不会变成共享事实。
 
-### What to monitor
+### 需要监控的指标
 
-Log the share of writes that supersede an earlier entry. A rising share is early evidence that agents are correcting each other more often, which is how poisoning shows up before anyone reads a wrong report.
+记录替代早期条目的写入在总写入中所占的比例。比例上升往往意味着智能体之间互相纠正得越来越频繁，这是投毒现象在任何人读到错误报告之前就已出现的早期信号。
 
 ## Follow-ups
 
-- **Level 2:** Why does provenance help a reader who cannot re-fetch the source? Expected: the reader can see that one claim rests on one retrieval with no citation, and weigh it lower than a claim with a source and a verifier flag.
-- **Level 2:** What does the analyst do when it sees a flag on the entry it depends on? Expected: it withholds the recommendation or writes it with the flag attached, and the final report carries a retraction instead of the number.
-- **Level 3:** Which of the three changes would topic partitioning of the memory replace? Expected: none, because partitions limit which agents read an entry, and a poisoned entry in one topic still poisons everyone subscribed to it.
-- **Level 3:** The verifier itself hallucinates a mismatch. What is the damage? Expected: a false flag on a correct entry, which a human on the verification channel can clear, and no new false fact in the pool because the verifier cannot write.
+- **Level 2:** 为什么来源信息能帮到无法重新抓取来源的读取者？ Expected: 读取者可以看到某条主张仅来自一次无引用的检索，从而赋予它比带有来源且经过验证器核查的主张更低的权重。
+- **Level 2:** 当分析智能体看到其依赖的条目上带有标记时应该怎么做？ Expected: 暂缓给出采纳建议，或在附带该标记的前提下撰写建议，同时最终报告中保留撤回说明而不是继续引用那个数字。
+- **Level 3:** 将共享记忆按主题分区能替代上述三项改动中的哪一项？ Expected: 哪一项都不能替代，因为分区只是限制了哪些智能体读取某条记录，某个主题中一旦出现投毒条目，仍会污染所有订阅该主题的智能体。
+- **Level 3:** 如果验证器自身出现幻觉并误报了不一致，会造成什么损害？ Expected: 只会在正确条目上产生一个误报标记，验证通道上的人工可以清除它；由于验证器无法写入，记忆池中不会新增错误事实。
 
 ## Wrong answers
 
-- "Add a line to every prompt that says to verify numbers." The summarizer and the analyst had no source to verify against, only the shared entry, and a prompt does not give them one.
-- "Let the verifier correct the entry in place." An in-place correction destroys the audit trail and gives the verifier a write handle that a poisoned pool can turn against it.
-- "Switch from a shared pool to passing messages." Messages are shared state with extra copying, and a wrong number in a message poisons the receiver the same way.
+- "在每个提示词里加一句要求核对数字。" 摘要智能体和分析智能体手头只有共享条目而没有可供核对的原始来源，光靠提示词无法凭空变出来源。
+- "让验证器直接就地修正错误条目。" 就地修改会破坏审计轨迹，而且给了验证器写入句柄，被投毒的记忆池可能会反过来利用这个写入路径。
+- "从共享记忆池改用智能体之间直接传递消息。" 消息传递本质上仍是带有额外复制开销的共享状态，消息里的错误数字同样会污染接收方。
 
 ## Taught in
 
-The [shared memory lesson](../../../phases/16-multi-agent-and-swarms/13-shared-memory-blackboard/) runs the poisoning scenario with and without the read-only verifier.
+[共享记忆与黑板模式课程](../../../phases/16-multi-agent-and-swarms/13-shared-memory-blackboard/)运行了包含与不包含只读验证器的记忆投毒场景。

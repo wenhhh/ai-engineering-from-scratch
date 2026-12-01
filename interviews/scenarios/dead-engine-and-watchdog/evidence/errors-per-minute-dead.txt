@@ -1,8 +1,8 @@
-title: the quietest and the busiest minutes of the dead run
+title: 宕机运行中最安静与最繁忙的分钟错误统计
 source: manuals/miles-101/capture/gpu/out-gb10/503-bursts.txt
 lines: 36-40
 lang: console
-note: The first two rows are the partial first and last minutes, the last two are full minutes.
+note: 前两行是不足一分钟的首尾两分钟，后两行是完整的一分钟。
 ---
 $ grep "503 Service Unavailable" true-on-policy-fa3.log | grep -o "20[0-9][0-9]-[0-9-]* [0-9][0-9]:[0-9][0-9]" | sort | uniq -c | sort -n | sed -n "1,3p;\$p"
    1838 2026-10-17 21:03

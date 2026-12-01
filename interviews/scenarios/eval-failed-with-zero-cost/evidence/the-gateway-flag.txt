@@ -1,8 +1,8 @@
-title: the second attempt, with the models gateway on the command
+title: 第二次尝试：在命令行上直接指定模型网关参数
 source: manuals/docker-sandboxes-101/capture/out/22-eval-gateway.txt
 lines: 1-14
 lang: console
-note: The failure comes before any eval runs, and it names the judge.
+note: 失败发生在任何评估启动之前，且报错指向裁判模型。
 ---
 $ docker-agent eval fixtures/agents/files.yaml fixtures/evals --judge-model dmr/ai/qwen3:4b -c 1 --models-gateway http://model-runner.docker.internal/engines --output work/eval-results-gateway
 Evaluation run: <run>

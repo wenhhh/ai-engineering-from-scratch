@@ -1,6 +1,6 @@
 ---
 id: an-8b-model-on-a-24-gb-card
-title: Why an 8B model fails to start on a 24 GB card
+title: 为什么 8B 模型在 24 GB 显卡上无法启动
 card: gpu-memory-quantization
 kind: estimate
 level: 2
@@ -16,47 +16,47 @@ related: []
 updated: 2026-11-03
 ---
 
-Your teammate starts Qwen/Qwen3-8B in BF16 on an L4 with no flags, and the start fails with an error about the KV cache and --max-model-len. The same command works on a larger card. Explain the failure with numbers, and say what you set.
+你的同事在 L4 上不加任何参数、以 BF16 精度启动 Qwen/Qwen3-8B，结果启动失败并报出关于 KV 缓存与 --max-model-len 的错误。同一条命令在显存更大的显卡上可以正常运行。请用数字解释这次失败的原因，并说明你应当设置什么参数。
 
 ## Short answer
 
-The model config gives a context of 40,960 tokens, and vLLM takes that as the maximum length when you set none. At 144 KiB per token one request at that length needs 5.6 GiB of KV cache, and on a 24 GB card the 16.4 GB of weights can leave less than that, so the start check fails before the pool line prints. Set `--max-model-len` to the longest prompt plus answer that your users send; the pool stays the same size, and the limit only stops one request from claiming all of it.
+模型配置给出的上下文长度为 40,960 个词元，当你未作设置时，vLLM 会将其作为最大长度。按每个词元 144 KiB 计算，单条达到该长度的请求就需要 5.6 GiB 的 KV 缓存，而在 24 GB 显卡上，16.4 GB 的权重加载后剩余空间可能不足以容纳这一大小，因此启动检查会在打印缓存池行之前失败。请将 `--max-model-len` 设为业务中实际发送的最长提示词与输出之和。缓存池本身大小不变，这一上限只是防止单条请求占满整个缓存池。
 
 ## Full answer
 
-### The arithmetic
+### 计算过程
 
-The weights of Qwen3-8B in BF16 take 16.4 GB. SGLang measured the load on the same card at 15.28 GB and had 6.59 GB left, from which it sized a pool of 24,094 tokens, 1.65 GB for the keys and 1.65 GB for the values, at a memory fraction of 0.85. A pool of that size holds about 3.31 GiB. One request at the default length of 40,960 tokens needs 40,960 times 144 KiB, which is 5.6 GiB, more than the whole pool. vLLM checks that at least one request at the maximum length fits, so the start stops.
+BF16 精度下 Qwen3-8B 的权重占用 16.4 GB。SGLang 在同款显卡上实测加载占用为 15.28 GB，剩余 6.59 GB，并据此在 0.85 的内存比例下划分出 24,094 个词元的缓存池，其中键（Key）和值（Value）各占 1.65 GB。该大小的缓存池总容量约为 3.31 GiB。按默认长度 40,960 个词元计算，单条请求需要 40,960 乘以 144 KiB，即 5.6 GiB，超出了整个缓存池的容量。vLLM 会检查显存是否至少能容纳一条最大长度的请求，因此启动直接终止。
 
-### Set the length on purpose
+### 有意识地设置长度
 
-Set `--max-model-len` to the longest prompt plus answer that your users send. The pool size stays the same. A shorter limit only stops one request from claiming the whole pool, and it lets the start check pass. The pool line then prints the maximum concurrency at that length: on the L4 it read `GPU KV cache size: 24,096 tokens, Maximum concurrency for 8,192 tokens per request: 2.94x`. Real requests hold less than the limit, so more of them fit: about 37 users with 512 prompt tokens and 128 output tokens each.
+请将 `--max-model-len` 设为用户实际发送的最长提示词与输出词元数之和。缓存池大小保持不变。更短的上限只是阻止单条请求占满整个缓存池，从而让启动检查得以通过。随后缓存池日志行会打印该长度下的最大并发度：在 L4 上打印为 `GPU KV cache size: 24,096 tokens, Maximum concurrency for 8,192 tokens per request: 2.94x`。真实请求占用的长度通常小于上限，因此能容纳更多并发：大约可同时服务 37 个各含 512 个提示词元和 128 个输出词元的用户。
 
-### Check the length after an upgrade
+### 升级后核对长度
 
-Some models extend their context with a scaling method. In release 0.30.0 vLLM changed how it reads that method, and for some models the length that vLLM derived from the config became shorter; the release notes give one model that went from 131,072 to 32,768 tokens. After an upgrade, read the derived length in the startup log, and set the length yourself if it changed.
+部分模型会通过缩放方法扩展上下文长度。在 0.30.0 版本中，vLLM 更改了读取该缩放方法的方式，导致部分模型从配置推导出的默认长度变短；发布说明中提到有一个模型从 131,072 个词元变成了 32,768 个词元。升级版本后，请查看启动日志中推导出的长度，如果发生变化请自行显式设置。
 
-### Other ways to make room
+### 其他腾出空间的方法
 
-The FP8 checkpoint of the same model loaded 8.81 GB of weights on the L4 and left 13.06 GB. With an FP8 cache too, the pool was 142,369 tokens against 24,094. A memory fraction set too low has the opposite effect: at 0.74 the BF16 pool was 6,559 tokens, and four shared prompts of 2,048 tokens no longer fit together.
+同一模型的 FP8 检查点在 L4 上加载了 8.81 GB 权重，剩余 13.06 GB。如果同时启用 FP8 缓存，缓存池可达到 142,369 个词元，对比原来的 24,094 个词元大幅增加。相反，内存比例设得过低会产生反效果：比例为 0.74 时，BF16 缓存池只剩 6,559 个词元，四条各 2,048 个词元的共享提示词就无法同时装下。
 
-### Check the setup
+### 检查配置
 
-The pool line prints only when the start succeeds. If the start stops with the error about the cache and the maximum length, lower `--max-model-len` until the pool line prints, read its concurrency, and compare it with the users you plan to serve at full length.
+缓存池信息行仅在启动成功时打印。如果启动因 KV 缓存与最大长度报错而中止，可以逐步调低 `--max-model-len` 直到缓存池行打印出来，读取其并发度指标，并与你计划在满长度下服务的用户数进行对比。
 
 ## Follow-ups
 
-- **Level 2:** Does lowering the maximum model length give you more users? Expected: no; the pool stays the same size, and the limit only stops one request from taking all of it and lets the start check pass; more users need a bigger pool, from an FP8 cache, FP8 weights or a bigger card.
-- **Level 3:** The same model started last month and fails after an upgrade with the same flags. What do you check? Expected: the derived context length in the startup log; a release changed how the scaling method is read and shortened one model's length from 131,072 to 32,768, and a change the other way can make the check fail, so set the length yourself.
-- **Level 4:** Estimate the pool when the FP8 checkpoint replaces BF16 on the same card and the cache is FP8 too. Expected: the weights fall to 8.81 GB and leave 13.06 GB, and each token takes half the bytes, so the pool rose from 24,094 to 142,369 tokens in the manual's run.
+- **Level 2:** 调低最大模型长度能让你服务更多用户吗？ Expected: 不能；缓存池的总大小不变，该上限只是防止单条请求占光所有空间从而让启动检查通过；要想服务更多用户，需要通过 FP8 缓存、FP8 权重或更大的显卡来获得更大的缓存池。
+- **Level 3:** 同一个模型上个月还能正常启动，升级后用相同参数却启动失败了，你会检查什么？ Expected: 检查启动日志中推导出的上下文长度；某个版本更改了缩放方法的读取逻辑，曾把一个模型的长度从 131,072 缩短到 32,768，如果反向变化变长了就可能导致检查失败，因此应由自己显式设定该长度。
+- **Level 4:** 估算在同一张卡上用 FP8 检查点替换 BF16 权重、且同时启用 FP8 缓存后的缓存池大小。 Expected: 权重降至 8.81 GB 并留出 13.06 GB 空间，每个词元占用字节数减半，因此手册实测中缓存池从 24,094 个词元增长到了 142,369 个词元。
 
 ## Wrong answers
 
-- "The card is too small for an 8B model." The weights fit with about 6.59 GB to spare; the check fails because one request at the default length of 40,960 tokens needs 5.6 GiB of cache, so set the length to what your users send.
-- "Raise the memory fraction to make it start." The gap between 5.6 GiB and the room left is larger than a fraction step can close on this card; the length is the lever, and a fraction set too high leaves nothing for the activations.
-- "Lower the maximum length to fit more users." It fits the start, not more users; the pool size does not change with the limit.
-- "The KV pool is sized from the weights." It is sized from what is left after the weights and the startup profile, so read the available KV memory line, not the parameter count.
+- "这张卡对 8B 模型来说太小了。" 权重装入后还剩约 6.59 GB 空间；检查失败是因为按 40,960 词元的默认长度计算单条请求就需要 5.6 GiB 缓存，因此只需将长度设为业务实际发送的上限即可。
+- "调高内存比例就能启动。" 5.6 GiB 与剩余空间之间的缺口大于微调比例所能弥补的幅度；长度才是关键控制项，而且比例设得过高会挤占激活值的空间。
+- "调低最大长度是为了装下更多用户。" 它只能让启动检查通过，并不能增加并发用户数；缓存池大小不会随该上限改变。
+- "KV 缓存池大小是根据权重大小算出来的。" 它是根据加载权重和启动性能分析后剩余的显存来划分的，因此应当查看可用 KV 内存日志行，而不是只看参数量。
 
 ## Taught in
 
-[Serve long contexts and hybrid models](../../../manuals/vllm-101/sections/2-6-serve-long-contexts-and-hybrid-models.md) explains the length check, [Count the memory before you pick a GPU](../../../manuals/vllm-101/sections/2-1-count-the-memory-before-you-pick-a-gpu.md) sizes the pool, and [the SGLang quantization section](../../../manuals/sglang-101/sections/4-3-quantization.md) shows the startup lines of the same card.
+[服务长上下文与混合模型](../../../manuals/vllm-101/sections/2-6-serve-long-contexts-and-hybrid-models.md)解释了长度检查机制，[选 GPU 前先算清内存](../../../manuals/vllm-101/sections/2-1-count-the-memory-before-you-pick-a-gpu.md)计算了缓存池容量，而 [SGLang 量化章节](../../../manuals/sglang-101/sections/4-3-quantization.md)展示了同款显卡上的启动日志输出。

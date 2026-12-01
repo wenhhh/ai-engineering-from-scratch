@@ -1,8 +1,8 @@
-title: EAGLE3 with its own draft on a mixture-of-experts model on the GB10
+title: GB10 上混合专家模型搭配自带草稿的 EAGLE3 表现
 source: manuals/sglang-101/sections/4-4-speculative-decoding.md
 lines: 112-117
 lang: text
-note: Divide the baseline time per token by the EAGLE-3 time per token on each row.
+note: 在每一行上用基线每词元耗时除以 EAGLE-3 的每词元耗时。
 ---
 | Concurrency | Baseline median TPOT | EAGLE-3 median TPOT | Baseline output tok/s | EAGLE-3 output tok/s |
 |---|---|---|---|---|

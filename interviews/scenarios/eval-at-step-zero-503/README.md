@@ -1,6 +1,6 @@
 ---
 id: eval-at-step-zero-503
-title: An eval that stopped the run before step 0
+title: 第 0 步前即叫停整轮训练的评估任务
 card: scenarios
 kind: incident
 level: 4
@@ -26,55 +26,55 @@ source:
 
 ## Situation
 
-An RL team wants an accuracy score on a held-out math set during its long GRPO runs. Before they touch the long run, they do the right thing and add the eval flags to a 2-step smoke test, with the interval set to every step. The job stops before it finishes step 0, with a Ray task error from the eval task after thousands of HTTP 503 lines. They run it again. It stops the same way.
+某强化学习团队希望在长时间 GRPO 训练过程中实时看到留出数学测试集上的准确率得分。在改动长程训练配置前，他们按规范先在 2 步冒烟测试中加上了评估参数，并将评估间隔设为每步一次。结果任务还没跑完第 0 步就中断了：评估任务在刷出数千行 HTTP 503 后抛出了一个 Ray 任务异常。他们重跑了一次，依然以同样的方式中止。
 
-In the review, one engineer says the rollout engine died, as in the dead-engine incident, and wants the watchdog tuned. Another says the test set is too large for one GPU. The lead asks for a design that puts an eval score next to each step of the long run without this risk, and asks what the two failed tries prove and what they do not.
+复盘时，一位工程师认为这是和“引擎宕机”事故一样的情况，提议调优看门狗脚本；另一位工程师则认为测试集对于单卡而言太大了。负责人要求给出一个设计方案，能够在不引入这种风险的前提下为长程训练的每一步附上评估得分，并要求说明这两次失败尝试究竟证明了什么、又没有证明什么。
 
 ## Evidence
 
-- [two tries of eval on the training engines, both before step 0](evidence/two-eval-tries.txt)
-- [two 2-step runs of the same day without eval, which reached step 0 and step 1](evidence/same-day-runs-without-eval.txt)
-- [the flags that run eval on the training engines](evidence/eval-command.txt)
-- [how eval on the training engines works, and what happened on the GB10](evidence/what-the-manual-saw.txt)
-- [the three places where eval can run, and the limits of the fleet](evidence/three-places.txt)
-- [what the router is and what a 503 from it means](evidence/router-and-503.txt)
+- [在训练引擎上执行评估的两次尝试（均止步于第 0 步前）](evidence/two-eval-tries.txt)
+- [同一天不带评估参数的两轮 2 步运行（均顺利完成 step 0 与 step 1）](evidence/same-day-runs-without-eval.txt)
+- [在训练引擎上启用评估的参数命令](evidence/eval-command.txt)
+- [训练引擎内置评估的工作方式以及 GB10 上实际发生的情况](evidence/what-the-manual-saw.txt)
+- [评估可以运行的三个位置以及评估专用集群的限制](evidence/three-places.txt)
+- [什么是路由器以及它返回的 503 代表什么](evidence/router-and-503.txt)
 
 ## Questions
 
-1. Compare this failure with a run whose engine died. Which component raised, which component retried, and why did this job stop while that one hung for an hour?
-2. The same recipe ran twice that day without the eval flags. What do those two runs rule out?
-3. Name what the two failed tries prove about the router and the eval client, and name the one thing they do not prove.
-4. Which component in this layout answered 503, and why does the count of those lines not tell you the cause?
-5. Lay out the three places eval can run, with the cost and the limit of each, and pick one for a long run on this machine.
-6. Write the gate that every eval configuration passes before it joins a long run, and the signal that proves it passed.
+1. 将这次故障与“采样引擎宕机”那次运行做对比。哪次由哪个组件主动抛异常，哪次由哪个组件重试，为什么这次任务直接中止而那次挂起了一小时？
+2. 同一配方在当天不带评估参数跑了两次且全部成功。这两次对照排除了哪些嫌疑？
+3. 指出两次失败尝试关于路由器与评估客户端各自证明了什么，以及唯一没有证明的事情是什么。
+4. 在当前拓扑中是哪个组件回复了 503，为什么单看 503 日志行数无法揭示根因？
+5. 列出评估可以部署的三个位置，说明各自的代价与限制，并为这台机器上的长程训练选定一个方案。
+6. 拟定准入测试门禁：任何新评估配置并入长程训练前必须通过什么验证，什么信号证明它已通过？
 
 ## Walkthrough
 
-1. **Read the two tries.** Both ran the 2-step recipe with `--eval-interval 1` and the GSM8K test file. Both finished zero steps. The first wrote 5311 lines of `503 Service Unavailable`, the second 4339, and each ended with `ray.exceptions.RayTaskError` raised inside `RolloutExecutor.eval()`, from an `HTTPStatusError`. The eval client raised on the status code. This job did not hang, it failed and stopped. In the run whose engine died, the training rollout path retried the same status for 63 minutes and never raised. Two paths, two behaviors on one status code.
-2. **Read the runs without eval.** The tracker checks of the same day ran the same 2-step recipe, on the same image and machine, and logged `step 0` and `step 1`. They differ from the failed tries only in the eval flags. So the recipe, the engine start and the trainer were healthy that day. The eval flags are the change that broke the job.
-3. **Read what the eval sends.** The documented command sets the interval in steps and names the test split that the launcher downloads. With the interval at 1, the first eval ran at once, and the manual's record says that it sent the 1,319 test questions and that the router answered 503 to them. That is the whole burst: one eval of 1,319 prompts, many of them refused, counted as 5311 and 4339 error lines.
-4. **Separate what is proven from what is not.** The router is the small service that forwards each rollout request to an engine, and 503 is what it returns when no engine can take the request. So the evidence proves that, at the moment of the eval, the router had no engine that would take those requests, and that the eval client treats that status as fatal. It does not prove why the engine was not available at that moment. The manual ran this twice and did not find the cause. A design that depends on the cause being known is not available.
-5. **Read the three places.** On the training engines, the default, rollout production stops while the eval runs, the engines already hold the current weights, and on this machine the path failed twice. On a dedicated fleet, `--eval-num-gpus N` takes N GPUs of the job for eval and training never stops for it, with `eval/lag_steps` telling how late each score arrives, but the fleet cannot be combined with a checkpoint eval function and rollout fault tolerance does not work with it. Through your own service, `--eval-function-path` runs a checkpoint eval function, and the cost is only the checkpoint export.
-6. **Place the two proposals.** The watchdog guards a run that never stops. This job stopped by itself, so a watchdog finds no container and exits. The size of the test set is a guess with no measurement behind it, because the manual did not isolate the cause, and the only way to test the guess is the same 2-step smoke test with a smaller set.
+1. **查看两次失败尝试。** 两次都使用 `--eval-interval 1` 与 GSM8K 测试集执行 2 步配方，且完成步数均为 0。第一次写出了 5311 行 `503 Service Unavailable`，第二次写了 4339 行，每次最终都因 `HTTPStatusError` 在 `RolloutExecutor.eval()` 内部抛出 `ray.exceptions.RayTaskError` 而终止。评估客户端遇到该状态码会直接抛错，所以任务没有挂起，而是当场失败退出。而在引擎宕机的那次运行中，训练采样链路面对完全相同的状态码持续重试了 63 分钟且从未抛异常。面对同一个状态码，两条链路表现出截然不同的行为。
+2. **查看不带评估的对照运行。** 同一天的验证记录在完全相同的镜像与机器上运行了同一 2 步配方，顺利打印出 `step 0` 和 `step 1`。它们与失败尝试唯一的区别就是没有评估参数。由此证明当天的训练配方、引擎启动以及训练器本身均健康无恙，破坏任务的唯一变量就是评估参数。
+3. **追踪评估发出的请求量。** 文档命令按步数设置评估间隔，并指定了启动器下载的测试分片。将间隔设为 1 后，首次评估立刻触发；手册记录表明，它一次性发出了全部 1,319 道测试题，而路由器对它们回复了 503。整波报错正是来自这一次包含 1,319 个提示词的评估突发，其中大量请求被拒，分别累计出了 5311 行和 4339 行错误日志。
+4. **严格区分“已证实”与“未证实”。** 路由器是负责把每个采样请求转发给后端引擎的小型服务，当没有可用引擎能接收请求时就返回 503。因此现有证据只证明了一件事：在发起评估的那一刻，路由器手里没有愿意接收这些请求的引擎，且评估客户端把 503 当作致命异常。它并没有证明当时引擎究竟为何不可用。手册连跑两次都未能定论具体诱因，因此任何依赖“已经查明诱因”的设计在当前都是不可行的。
+5. **比较评估的三个部署位置。** 第一种是复用训练引擎（默认方式）：评估期间训练采样生成必须暂停，好处是引擎里已经驻留最新权重，但在这台机器上该路径连续失败两次。第二种是使用独立评估集群：`--eval-num-gpus N` 会从任务中划拨 N 张 GPU 专供评估，训练永不因评估暂停，并通过 `eval/lag_steps` 指示每次得分滞后多少步，但该集群不能与检查点评估函数联用，且采样容错机制在该布局下无法工作。第三种是通过外部自有服务：`--eval-function-path` 运行一个检查点评估函数，唯一额外开销只是导出检查点。
+6. **评估另外两项提议。** 看门狗用来兜底永不停止的任务，而这次任务自己立刻中止了，看门狗进场时连容器都找不到就会直接退出。至于缩减测试集规模只是毫无实测依据的猜测，因为手册并未隔离出根因；检验这个猜测的唯一办法也是用更小的数据集再跑一次同样的 2 步冒烟测试。
 
 ## Resolution
 
-The two tries prove that eval on the training engines fails on this machine at the first eval, loudly and before step 0, and that the cause is open. The team should not add that mode to a long run, and the smoke test did its job by failing first. For the long run on one GB10, run eval through a checkpoint eval function with `--eval-function-path`, which costs only the checkpoint export and keeps the training engines out of the eval. When a second GPU is available, use a dedicated fleet with `--eval-num-gpus 1`, give its engines their own memory share with `--eval-sglang-mem-fraction-static 0.9`, read `eval/lag_steps`, and accept that rollout fault tolerance is off with that layout.
+这两次尝试证实了一点：在这台机器上直接在训练引擎上跑评估会在首次评估（第 0 步之前）即高调失败，且具体原因尚属未知。团队绝不能把这种模式带入长程训练，而冒烟测试恰恰通过提前暴露失败尽到了职责。在单张 GB10 上运行长程训练时，应通过 `--eval-function-path` 调用外部检查点评估函数执行评估，只付出导出检查点的代价，把训练引擎彻底从评估流量中隔离开。待到具备第二张 GPU 时，可启用 `--eval-num-gpus 1` 部署独立评估集群，通过 `--eval-sglang-mem-fraction-static 0.9` 为其引擎单独划分显存比例，关注 `eval/lag_steps` 指标，并明确接受该布局下禁用采样容错的权衡。
 
-The gate stays: each new eval setting runs on the 2-step recipe first, with the interval at 1, and passes only when the log shows `step 0`, `step 1` and an eval score, with no `RayTaskError`. Keep the watchdog for the engine-death case, which is a different failure with a different signature.
+准入门禁维持不变：任何新评估配置都必须先在间隔为 1 的 2 步配方上试跑，只有日志明确出现 `step 0`、`step 1` 以及评估得分且无任何 `RayTaskError` 时才算通过。看门狗则继续专用于处理“引擎宕机但训练器无限重试”那类症状完全不同的故障。
 
 ## Wrong turns
 
-- "The engine died, tune the watchdog." The job raised and stopped within its first step. The watchdog exists for the opposite case, a job that keeps sending requests to a dead engine and never fails.
-- "Cut the test set to a few hundred questions and start the long run." The cause is not known, so a smaller set is a guess. Test it on the 2-step recipe, and only a pass earns a place in the long run.
-- "Set the interval to 10 so that eval runs less often." The failure happened at the first eval. A longer interval moves the first eval later into a long run, where the same stop costs the work of every step before it.
-- "Use the fleet together with rollout fault tolerance." Rollout fault tolerance does not work with a dedicated fleet in this version. Pick one.
-- "Eval on the training engines is free, because they already hold the weights." It stops rollout production for the whole eval, and on this machine it stopped the job.
+- "肯定又是引擎死了，去调看门狗。" 本次任务在第一步还没跑完时就抛异常自停了。看门狗对付的是相反的情况：引擎已死但客户端无限重试、任务永远挂着不退出。
+- "把测试集砍到几百道题然后直接启动长程训练。" 诱因尚未查明，缩小数据集只是猜测。必须先放到 2 步配方里验证，跑通了才有资格进入长程训练。
+- "把评估间隔调成 10，让评估少跑几回。" 故障是在第一次评估时发生的。拉长间隔只是把第一次崩溃推迟到长程训练中后段，届时停机将白白浪费前面所有训练步的计算。
+- "同时开启独立评估集群和采样容错。" 当前版本中采样容错与独立评估集群不兼容，二者只能取其一。
+- "直接在训练引擎上评估是免费的，因为权重本来就在里面。" 事实上评估期间会全程阻塞训练采样生成，而且在这台机器上直接导致整个作业终止。
 
 ## Generalize
 
-A smoke test that fails is a result, not a delay. Record what the failure proves and what it leaves open, and design around the open part instead of guessing at it. When one dependency answers the same error to two clients, know how each client treats it, because a retry turns an outage into a hang and a raise turns it into a fast stop. Keep the work that must not stop, here training, on different engines from the work that may fail, here eval, and let every new configuration earn its place through the same short test.
+一次失败的冒烟测试本身就是有价值的结果，而不是进度拖延。动手设计前，先分清失败已经证明了什么、又留下了哪些悬而未决的问题，并围绕未决部分做隔离设计，而不是靠猜去绕开。当同一个下游依赖对两个客户端返回相同错误码时，务必清楚每个客户端的处置策略：重试会把宕机变成静默挂起，而直接抛异常则会变成快速中止。把绝不能停的核心工作（训练）和允许失败的旁路工作（评估）放到相互隔离的引擎上，并要求所有新配置都必须通过同一套短程测试门禁。
 
 ## Taught in
 
-The Miles manual lays out the three places for eval and records the two failed tries in [the eval fleet page](../../../manuals/miles-101/sections/6-2-run-a-separate-eval-fleet.md), defines the router and the 503 in [the watchdog page](../../../manuals/miles-101/sections/1-2-add-a-watchdog.md), and gives the fault tolerance limits in [the failures page](../../../manuals/miles-101/sections/6-3-survive-failures.md).
+Miles 手册在[独立评估集群章节](../../../manuals/miles-101/sections/6-2-run-a-separate-eval-fleet.md)列出了三种评估位置并记录了这两次失败尝试，在[看门狗章节](../../../manuals/miles-101/sections/1-2-add-a-watchdog.md)定义了路由器与 503 语义，并在[故障恢复章节](../../../manuals/miles-101/sections/6-3-survive-failures.md)给出了容错能力的边界限制。

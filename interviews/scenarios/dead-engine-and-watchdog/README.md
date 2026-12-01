@@ -1,6 +1,6 @@
 ---
 id: dead-engine-and-watchdog
-title: A dead rollout engine and a watchdog that kills
+title: 宕机的采样引擎与乱杀任务的看门狗
 card: scenarios
 kind: incident
 level: 3
@@ -29,58 +29,58 @@ source:
 
 ## Situation
 
-A team runs GRPO on one GB10 and leaves a run alone for an hour. When they come back, the GPU is idle, the container is still running, and the log has grown to 147 MB. No failure appeared in the output of the run. The rollout engine had been started with an attention setting that this GPU cannot run, and it stopped during startup. The trainer did not stop: it went on sending requests to the dead engine.
+某团队在单张 GB10 上运行 GRPO 训练，让任务无人值守跑了一个小时。回来后发现 GPU 空闲着，容器仍在运行，而日志文件已经涨到了 147 MB，任务输出里没有任何报错。原来采样（rollout）引擎启动时配了一个该 GPU 无法运行的注意力后端设置，早在启动阶段就已经退出；但训练器并未停止，而是持续向已宕机的引擎发送请求。
 
-The team writes a watchdog. Every 30 seconds it counts the `503 Service Unavailable` lines of the last 60 seconds and, when it finds more than 100 such lines in six checks in a row, it stops the container. The next day the watchdog stops a healthy run that generated 16 answers per prompt, in the middle of its steps. The team now distrusts both the run and the watchdog.
+于是团队写了一个看门狗脚本：每隔 30 秒统计最近 60 秒内的 `503 Service Unavailable` 日志行数，只要连续六次检查都超过 100 行，就强行停止容器。结果第二天，这个看门狗把一个每条提示词生成 16 个回答的健康训练任务在半途中直接杀掉了。现在团队对训练任务和看门狗都失去了信任。
 
 ## Evidence
 
-- [the engine failure and the first and last error from the trainer side](evidence/engine-died.txt)
-- [how many error lines the run wrote](evidence/error-count.txt)
-- [the quietest and the busiest minutes of the dead run](evidence/errors-per-minute-dead.txt)
-- [the first fifteen minutes of errors in a run that finished every step](evidence/errors-per-minute-healthy.txt)
-- [the watchdog against two containers that print the error on purpose](evidence/watchdog-test.txt)
-- [the watchdog rule replayed on the real error times of the healthy run](evidence/replay.txt)
+- [引擎宕机原因以及训练器侧的首尾两条错误日志](evidence/engine-died.txt)
+- [本次运行写入的错误日志总行数](evidence/error-count.txt)
+- [宕机运行中最安静与最繁忙的分钟错误统计](evidence/errors-per-minute-dead.txt)
+- [顺利跑完全部步骤的健康运行前十五分钟错误分布](evidence/errors-per-minute-healthy.txt)
+- [针对两个故意打印错误的容器测试看门狗的结果](evidence/watchdog-test.txt)
+- [在健康运行的真实错误时间线上回放看门狗规则](evidence/replay.txt)
 
 ## Questions
 
-1. The trainer never failed. Which component returned the 503, and why did the trainer treat it as something to retry?
-2. A count of errors alone cannot separate the dead run from the healthy one. Which property can, and how do you write it as a rule?
-3. Replay the six-check rule on the healthy run. Why did it fire, and in how many of the 30 start offsets?
-4. Pick the number of checks. What does each extra check cost when the engine really is dead?
-5. The script exits with 0, 1 or 2. What should a queue of runs do with each code?
-6. On a cluster of many GPUs you would not run this script. What replaces it, and what did the fault tolerance of the version we ran not cover?
+1. 训练器本身一直没有报错退出。是哪个组件返回了 503，为什么训练器把它当成了可重试的信号？
+2. 单看错误计数无法区分宕机运行与健康运行。哪项特征能把它们区分开，如何将其写成一条判定规则？
+3. 在健康运行上回放连续六次检查规则。它为什么会误触发，在 30 个可能的检查起始偏移量中有多少个会命中？
+4. 如何确定连续检查的次数？当引擎真的宕机时，每多检查一次会付出什么代价？
+5. 该脚本以 0、1 或 2 退出。任务调度队列面对每种退出码应当如何处理？
+6. 在多 GPU 集群上你不会运行这个脚本。什么机制会取代它，而我们当前运行的版本中内置容错机制没有覆盖哪些场景？
 
 ## Walkthrough
 
-Read the first listing from the top. The engine enabled deterministic inference for the on-policy target, then an assertion stopped it: the FlashAttention v3 backend needs an SM between 80 and 90, and the GB10 is outside that range. The parent received a SIGQUIT from the child. From that moment the trainer's rollout executor logged `503 Service Unavailable` from the router at `172.17.0.3:20035`. The router is the small service that forwards each rollout request to an engine, and 503 is what it returns when no engine can take the request. The client retries a 503, because a busy engine returns it too. The last two lines are 63 minutes apart, from 21:03 to 22:06, and the second listing counts 200,533 such lines in that log.
+从头阅读第一份清单。引擎为在策略（on-policy）目标开启了确定性推理，随后一条断言直接中止了它：FlashAttention v3 后端要求算力架构 SM 介于 80 和 90 之间，而 GB10 不在此范围内。父进程收到了子进程发来的 SIGQUIT。从那一刻起，训练器的采样执行器就开始记录来自位于 `172.17.0.3:20035` 的路由器的 `503 Service Unavailable`。路由器是将每个采样请求转发给后端引擎的小型组件，当没有任何可用引擎能接收请求时就会返回 503。客户端会对 503 重试，因为引擎仅仅处于繁忙状态时也会返回同样的状态码。首尾两条日志相隔 63 分钟（从 21:03 到 22:06），第二份清单统计到该日志里一共写了 200,533 行这样的错误。
 
-The third and fourth listings compare the two runs minute by minute. The dead run never went quiet. Its two partial minutes held 1,838 and 2,281 errors, and every full minute held at least 2,669, up to 3,719. The healthy 16-answer run logged 22,357 errors in total, but in bursts: 286 and 271 in the first two minutes, nothing for ten minutes, then 686 and 882, then 18. One minute reached 2,209. The client retried each request and the run finished all its steps. A count alone cannot tell these two runs apart. The time can. A dead engine produces errors in every window, a busy engine produces them in bursts with gaps.
+第三份与第四份清单逐分钟对比了两次运行。宕机运行从未安静过：两个不足一分钟的边界切片各产生 1,838 和 2,281 条错误，而每个完整分钟至少有 2,669 条，最高达 3,719 条。生成 16 个回答的健康运行总共也记了 22,357 条错误，但全部呈突发脉冲分布：前两分钟分别为 286 和 271 条，接着十分钟归零，随后出现 686 和 882 条，再降为 18 条，其中最高一分钟达到 2,209 条。客户端重试后每个请求都成功了，整个训练跑完了全部步数。单靠次数无法区分这两次运行，只有时间维度可以：宕机引擎在每个时间窗口都会持续报错，而繁忙引擎的错误之间存在静默间隙。
 
-The watchdog turns that into a rule: every 30 s, count the errors of the last 60 s, and stop only once the count has stayed above 100 for a set number of checks in a row. The fifth listing tests it on two containers with no GPU. A container that prints ten error lines a second was stopped after 183 s with six checks, and the script exited with 1. A container that prints for 60 s and then stays quiet for two minutes, three times over, ran to its end after 541 s, and the script exited with 0.
+看门狗把这一观察转化为规则：每 30 s 统计过去 60 s 的错误数，只有当计数连续多次超过 100 时才停机。第五份清单在两个无 GPU 容器上做了测试：一个每秒打印十行错误的容器在连续六次检查后于 183 s 时被停止，脚本退出码为 1；另一个打印 60 s、静默两分钟并循环三次的容器在 541 s 后正常跑完，脚本退出码为 0。
 
-The last listing shows why six checks was still wrong. Replayed on the real error times of the healthy run, for each of the 30 possible start offsets of the checks, six checks stopped the run in 17 of 30 cases. Two bursts came 45 s apart, so the 60 s window held errors for six consecutive checks. No offset reached more than six checks in a row. With eight checks the rule stopped the healthy run in 0 of 30 cases, and with ten checks also 0 of 30. The cost is time on a dead engine: 153 to 182 s at six checks, 273 to 302 s at ten.
+最后一份清单揭示了为何连续六次仍然不对。把检查规则放到健康运行的真实错误时间线上，对 30 个可能的启动偏移秒数逐一回放后，六次规则在 30 种情况里错杀了 17 次。原因是健康运行中有两波突发仅仅相隔 45 s，使得 60 s 的滑动窗口连续六次都抓到了错误。不过没有一个偏移量超过连续六次。改为八次后，健康运行被错杀次数降为 30 次中 0 次，十次同样是 0 次。代价是面对真正宕机引擎时的反应时间：六次需耗时 153 到 182 s，十次需耗时 273 到 302 s。
 
 ## Resolution
 
-The engine died because of a backend assertion, and the run did not notice because a 503 looks like a busy engine to the client. The fix for the run is to read the engine lines above the first error and change the attention backend, as the assertion message says.
+引擎因后端断言在启动期死亡，而训练任务毫无察觉，因为在客户端眼里 503 和引擎繁忙毫无区别。针对训练任务的修复是向上读取第一条报错之前的引擎日志，按断言提示切换注意力后端。
 
-The fix for the watchdog is the number of checks. Set it to 10, because a healthy run did not reach more than 6 checks in a row and 8 or 10 stopped it in 0 of 30 replays, while a dead engine is still stopped in about five minutes. Keep the limit at 100 errors per 60 s window and the check every 30 s. Test the script on the two fake containers before you trust it, and keep the replay against a real healthy log, because the fake burst container has quiet gaps of two minutes, longer than the real gaps of 45 s.
+针对看门狗的修复则是调整连续检查次数。将其设为 10，因为健康运行最多只达到连续 6 次，设为 8 或 10 在 30 次回放中均误杀 0 次，同时对真正宕机的引擎也能在约五分钟内及时停机。保持 60 s 窗口超过 100 条错误及每 30 s 检查一次的阈值不变。上线前不仅要在两个模拟容器上验证脚本，还必须保留对真实健康日志的回放校验，因为模拟突发容器设置的静默间隙长达两分钟，比真实运行中 45 s 的间隙宽容得多。
 
-Give the exit codes meaning. Exit 1 means the watchdog stopped the run, so a queue skips to the next run and keeps the log. Exit 0 means the run ended on its own. Exit 2 means the watchdog lost its view of the containers, so the run has no guard and a person must look.
+同时明确脚本退出码的语义：退出码 1 表示由看门狗叫停，任务队列应保留日志并跳到下一个任务；退出码 0 表示任务自行正常结束；退出码 2 表示看门狗失去了对容器的观测视角，任务处于无保护状态，必须人工介入检查。
 
 ## Wrong turns
 
-- "Alert when the count of 503 lines in a minute is high." A healthy run logged 2,209 in one minute and finished every step. The count fires on bursts, the time between bursts is the signal.
-- "Six checks in a row is enough, the test passed." The test container paused for two minutes between bursts. The real run had bursts 45 s apart, and the replay on its real times fired in 17 of 30 cases.
-- "Raise the limit until the healthy run passes." The largest healthy minute held 2,209 errors and the quietest full minute of the dead run 2,669. A limit between them fits this pair of runs only, and a slower dead engine or a busier healthy run breaks it. The time rule does not depend on the rate.
-- "Turn on fault tolerance instead of a script." On one GPU a dead engine means a dead run. In the version we ran, rollout fault tolerance did not work with a dedicated eval fleet or with the fully async colocated layout, and without it the trainer keeps sending requests to a dead engine and never fails.
-- "Let the watchdog restart the engine." The script only stops the run. The cause is in the engine lines above the first error, and a restart with the same setting fails the same way.
+- "只要一分钟内 503 行数过高就告警。" 一次健康运行单分钟就记录了 2,209 条并照样跑完了每一步。计数只能抓到突发峰值，突发之间的静默时长才是关键信号。
+- "连续六次就够了，模拟测试已经过了。" 模拟容器在两次突发之间停顿了两分钟，而真实健康运行的突发间隙只有 45 s，真实时间线回放在 30 次中有 17 次被误杀。
+- "把错误行数阈值调高到健康运行之上。" 健康运行最大一分钟为 2,209 条，而宕机运行最安静的一分钟为 2,669 条。卡在两者之间的阈值只对这一对特定样本有效，换一个请求慢些的宕机引擎或更忙的健康运行就会失效。时间窗口规则不依赖绝对速率。
+- "直接打开内置容错，别用看门狗脚本。" 在单卡环境引擎挂掉就等于整轮任务挂掉。况且在我们运行的版本中，采样容错并不支持独立评估集群，也不支持全异步同机共置布局；若无看门狗，训练器只会不停向死引擎发请求却永不失败。
+- "让看门狗自动重启引擎。" 脚本只负责止损停机。故障根因在第一条错误上方的引擎启动日志里，按原配置重启只会以完全相同的方式再次崩溃。
 
 ## Generalize
 
-A component that retries forever turns a dead dependency into a silent hang, and the only honest signal is time, not count. Build the alarm from the duration of the error condition, replay the rule on the logs of real healthy runs before you trust it, and give the alarm an exit code that a queue can act on. Then read the first error, not the last, because the cause sits above the noise.
+一个无限重试的组件会把下游依赖死亡伪装成静默挂起，此时唯一诚实的判断信号是持续时间，而非次数。围绕错误状态的持续时长构建告警规则，信任前先拿真实健康运行的日志做时间线回放，并为告警设计能让外围队列直接响应的退出码。最后记住读第一条报错而不是最后一条，因为根因通常藏在铺天盖地的噪音上方。
 
 ## Taught in
 
-The Miles manual builds and tests the watchdog in [the watchdog page](../../../manuals/miles-101/sections/1-2-add-a-watchdog.md), covers checkpoints and fault tolerance in [the failures page](../../../manuals/miles-101/sections/6-3-survive-failures.md), lists the engine causes in [the troubleshooting page](../../../manuals/miles-101/sections/7-1-troubleshoot-by-symptom.md) and explains the 503 in [the router page](../../../manuals/miles-101/sections/8-6-which-router-to-use.md), and [the SRE for AI lesson](../../../phases/17-infrastructure-and-production/23-sre-for-ai/docs/en.md) frames the alarm design.
+Miles 手册在[看门狗章节](../../../manuals/miles-101/sections/1-2-add-a-watchdog.md)构建并测试了该看门狗，在[故障恢复章节](../../../manuals/miles-101/sections/6-3-survive-failures.md)讨论了检查点与容错边界，在[按症状排障章节](../../../manuals/miles-101/sections/7-1-troubleshoot-by-symptom.md)列举了引擎故障根因，在[路由器选型章节](../../../manuals/miles-101/sections/8-6-which-router-to-use.md)解释了 503 来源，而[AI 站点可靠性工程课程](../../../phases/17-infrastructure-and-production/23-sre-for-ai/docs/en.md)则系统阐述了告警设计原则。

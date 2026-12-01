@@ -1,6 +1,6 @@
 ---
 id: semantic-threshold
-title: A lower cache threshold hits more and answers wrong
+title: 降低语义缓存阈值：命中更多，答错也更多
 card: cost-capacity
 kind: tradeoff
 level: 2
@@ -16,51 +16,51 @@ related: [cost-capacity/two-cache-layers, cost-capacity/cache-break-even]
 updated: 2026-11-03
 ---
 
-Your semantic cache serves 20 percent of requests at a similarity threshold of 0.95. A teammate lowered it to 0.85 in staging. The hit rate rose to 50 percent, and a few cached answers did not fit the question asked. Which threshold do you ship, and how do you decide?
+你的语义缓存目前在 0.95 的相似度阈值下服务了 20% 的请求。一位同事在预发环境把阈值降到了 0.85，命中率立刻升到 50%，但也出现了几条与用户所问问题并不相符的缓存回答。你会发布哪个阈值，又该如何决策？
 
 ## Short answer
 
-Ship the threshold whose wrong hits you can afford, and measure that instead of guessing. A wrong cached answer is a correctness failure that a user sees, while a miss costs one model call. Keep the strict threshold on the general path, and lower it only where the answers are interchangeable or where a disclaimer is acceptable. A vendor's accuracy figure describes how often a hit was appropriate, not how often your traffic hits, so label pairs from your own traffic at both thresholds.
+选择那个你能承受其误命中代价的阈值，并用真实样本实测而不是靠猜。一次误命中缓存就是直接暴露在用户面前的正确性故障，而一次未命中最多只多花一次模型调用费用。在通用路径上保留严格阈值，只在答案彼此可互换或允许附带免责声明的路径上放宽。此外，供应商宣传的准确率指的是命中是否恰当，而不是你的实际流量命中率，因此必须在两个阈值下分别对真实流量样本做人工标注。
 
 ## Full answer
 
-### Two numbers that get confused
+### 两个常被混淆的数字
 
-The hit rate is the share of requests served from the cache. The accuracy of a hit is whether the stored answer fits the new question. The lesson warns that a vendor's accuracy claim describes match correctness, and that production hit rates are community telemetry that runs from about 10 percent on open chat to about 70 percent on structured support.
+命中率指的是由缓存直接返回结果的请求占比；命中准确率指的是返回的缓存回答是否真正切合新问题。课程特别提醒，供应商宣称的准确率衡量的是匹配正确性，而生产环境命中率则来自社区遥测统计，区间大约从开放式聊天的 10% 到结构化客服支持的 70% 不等。
 
-### The cost of each error
+### 两种错误的成本
 
-A miss costs one model call, which you know to the cent. A wrong hit costs a wrong answer in front of a user, a support ticket and some trust, and only the product can price it. The two thresholds trade one for the other.
+一次未命中的代价是一次模型调用，这笔钱可以精确算到分。一次误命中的代价则是向用户展示错误答案、引发工单以及折损信任，只能由产品业务方来定价。调整阈值本质上是在这两种代价之间做权衡。
 
-### Decide with labeled pairs
+### 用标注样本做决策
 
-Sample pairs of a new question and the cached answer it would receive at each threshold. Label each pair as fitting or not. At 0.85 and at 0.95 you then have a hit rate and a precision of hits. Expected saving is the hit rate times the cost of a call. Expected damage is the wrong-hit rate times the cost of a wrong answer. Ship the threshold where the second number is acceptable to the product owner.
+在每个候选阈值下抽取新问题及其将会拿到的缓存回答，逐对标注是否恰当。于是你在 0.85 和 0.95 两个阈值上都同时拥有了命中率与命中精确率。预期收益等于命中率乘以单次调用成本；预期损失等于误命中率乘以单次错误回答的代价。选择第二个数字处于产品负责人可接受范围内的阈值上线。
 
-### A two-tier scheme
+### 两级阈值方案
 
-The earlier caching lesson's exercise uses two thresholds: hits at 0.98 return at once, and hits at 0.90 return with a disclaimer that the answer comes from a similar earlier question. Log the tier that served each hit, and compare satisfaction per tier. This keeps the strict path strict and still takes the cheap wins.
+早先缓存课程的练习采用两级阈值设计：相似度达到 0.98 以上的命中直接返回，处于 0.90 以上的命中则在返回时附带声明，提示用户该回答来自一个相似的历史问题。记录每次命中所属的层级并对比各层的用户满意度，这样既能守住严格路径的准确度，又能吃下低成本的复用收益。
 
-### Why some workloads cannot go low
+### 为什么有些负载无法调低阈值
 
-Code questions hit about 20 to 30 percent at best, because a small change in a code question changes the correct answer. Near-duplicate text is not near-duplicate intent there. Voice agents on a fixed prompt set reach 50 to 80 percent, because the questions really repeat.
+编程类问题的命中率最高也就 20% 到 30% 左右，因为代码问题里一个微小的改动就会彻底改变正确答案。文字相近在那里并不等于意图相同。相反，采用固定提示词集合的语音智能体能达到 50% 到 80%，因为用户的提问确实在高度重复。
 
-### The checks around the threshold
+### 阈值之外的配套检查
 
-Run the exact-match cache first, because a byte-identical repeat needs no embedding. Set a lifetime so that stale answers expire. The embedding cost is small, the lesson quotes a per-million-token price of 0.02 dollars for a small embedding model, so the threshold is the lever, not the embedding bill.
+先过一层精确匹配缓存，字节完全一致的重复请求根本不需要计算嵌入向量。同时设置过期时间，避免陈旧回答长期残留。至于嵌入计算成本其实很低，课程引用小型嵌入模型的每百万词元价格仅为 0.02 美元，所以真正决定账单和质量的杠杆是阈值，而不是嵌入费用。
 
 ## Follow-ups
 
-- **Level 2:** Why is the accuracy number in a vendor's brochure not your hit rate? Expected: accuracy says how often a returned hit was appropriate. The hit rate says how often there was a hit at all, and it depends on your traffic.
-- **Level 2:** What does a miss cost, and what does a wrong hit cost? Expected: a miss costs one model call. A wrong hit costs a wrong answer in front of a user, which the product has to price.
-- **Level 3:** How do you lower the threshold without lowering the correctness of the strict path? Expected: a two-tier scheme, with strict matches served as they are and medium matches served with a disclaimer, and the tier logged so that satisfaction can be compared.
-- **Level 3:** Why do code questions hit so rarely? Expected: a small variant in a code question changes the correct answer, so similar text is not similar intent.
+- **Level 2:** 为什么供应商宣传册上的准确率不等于你的命中率？ Expected: 准确率衡量的是返回的命中结果有多大比例是恰当的。命中率衡量的则是请求有多大比例能命中缓存，它完全取决于你的真实流量分布。
+- **Level 2:** 一次未命中的成本是什么，一次误命中的成本又是什么？ Expected: 未命中花掉的是一次模型调用费。误命中则是在用户面前给出错误答案，这个业务代价必须由产品方来定价。
+- **Level 3:** 如何在不拉低严格路径正确率的前提下适当放宽阈值？ Expected: 采用两级阈值方案，高度匹配直接原样返回，中等匹配则附带提示声明再返回，并记录层级以对比用户满意度。
+- **Level 3:** 为什么编程类问题的缓存命中率这么低？ Expected: 编程问题的一点微小差异就可能改变正确答案，所以文本相似并不代表意图相同。
 
 ## Wrong answers
 
-- "Lower the threshold, the savings are bigger." A wrong hit is a correctness failure that a user sees. Its cost is not one model call.
-- "Raise the threshold until no hit is ever wrong." The hit rate then approaches the exact-match rate, and the cache stops paying for itself.
-- "Use the vendor's accuracy number as the hit rate." The figure describes match correctness, not how often your traffic hits.
+- "把阈值降下来，省的钱更多。" 误命中是用户可见的正确性事故。它的代价绝不只是一次模型调用。
+- "把阈值一路拉高，直到永远不会答错。" 那样命中率会退化到接近精确匹配缓存，语义缓存也就无法收回成本。
+- "直接拿供应商的准确率数字当作预期命中率。" 那个数字反映的是匹配正确性，而不是你的流量会有多频繁地命中。
 
 ## Taught in
 
-The [caching economics lesson](../../../phases/17-infrastructure-and-production/14-prompt-semantic-caching/) separates match accuracy from hit rate and poses the threshold decision, and the [caching and cost lesson](../../../phases/11-llm-engineering/11-caching-cost/) builds the two-tier thresholds.
+本问题结合了[缓存经济学课程](../../../phases/17-infrastructure-and-production/14-prompt-semantic-caching/)对匹配准确率与命中率的区分及阈值决策框架，以及[缓存与成本课程](../../../phases/11-llm-engineering/11-caching-cost/)构建的两级阈值练习。

@@ -1,6 +1,6 @@
 ---
 id: sigmoid-gradient-after-ten-layers
-title: How much gradient survives ten sigmoid layers
+title: 十层 Sigmoid 网络后还剩多少梯度
 card: deep-learning
 kind: estimate
 level: 2
@@ -16,46 +16,46 @@ related: [deep-learning/stacked-linear-layers-collapse, deep-learning/half-the-r
 updated: 2026-11-03
 ---
 
-A network has ten hidden layers, each with a sigmoid activation. Estimate the largest factor that the sigmoid derivatives alone let a gradient keep on the way from the loss to the first layer, and say what that number means for training.
+一个网络有十个隐藏层，每层都使用 sigmoid 激活函数。请估算仅仅由于 sigmoid 导数，梯度从损失函数传回第一层时最多还能保留多大的比例，并说明这个数字对训练意味着什么。
 
 ## Short answer
 
-The sigmoid derivative is s times (1 - s), which peaks at 0.25 when the output is 0.5. Backpropagation multiplies by that derivative once per layer, so after ten layers the activation factors multiply to at most 0.25 to the tenth power, about one millionth. Each layer also multiplies by its transposed weight matrix, and weights with a norm above 1 can enlarge the gradient, so the figure bounds only the activation part. With the small initial weights of the lesson, the first layers receive almost no signal and stay near their initialization while the last layers learn, which is the vanishing gradient problem.
+sigmoid 的导数为 s 乘以 (1 - s)，它在输出为 0.5 时取得最大值 0.25。反向传播每经过一层都要乘以该导数，因此穿过十层之后，激活函数部分的连乘因子最多只有 0.25 的十次方，大约为百万分之一。每一层还会乘以权重矩阵的转置，若权重范数大于 1 则可能放大梯度，因此该数值仅限定激活函数本身的影响上界。在课程使用的较小初始权重下，浅层几乎收不到有效信号而停留在初始值附近，只有最后几层在学习，这就是梯度消失问题。
 
 ## Full answer
 
-### The chain through the layers
+### 逐层链式传播
 
-At each layer the backward pass computes the gradient of the loss with respect to the pre-activation as the incoming gradient times the activation's derivative at that point. With a sigmoid that derivative is a(1 - a) for an output a. Its maximum is 0.25, at a equal to 0.5. Three layers deep the product is at most 0.25 cubed, which is 0.0156. Ten layers deep it is 0.25 to the tenth, which the lessons write as 0.000001 and as 0.000000953674.
+在每一层中，反向传播将损失对前激活值的梯度算作传入梯度乘以该位置激活函数的导数。对于输出为 a 的 sigmoid，其导数是 a(1 - a)，在 a 等于 0.5 时达到最大值 0.25。穿透三层后的连乘积最多是 0.25 的立方，即 0.0156。穿透十层后则是 0.25 的十次方，课程中将其写作 0.000001 以及 0.000000953674。
 
-### Why the bound is optimistic
+### 为什么这个上界偏乐观
 
-The 0.25 holds only for a unit whose output is exactly 0.5. A unit near 0 or near 1 is saturated and has a derivative near 0. Real networks have many saturated units, so the activation part shrinks more than one millionth. The bound also leaves out the weight matrices. Backpropagation multiplies by each layer's transposed weights, and weights with a norm above 1 can enlarge the gradient, while small weights shrink it more. A second cost: sigmoid outputs are always positive, so the gradients on a layer's weights share a sign and descent zigzags.
+0.25 仅在单元输出恰好等于 0.5 时成立。接近 0 或 1 的单元已经饱和，导数几乎为 0。真实网络中有大量单元处于饱和区，因此激活函数带来的衰减比百万分之一还要严重。此外该上界忽略了权重矩阵：反向传播还要乘以各层权重矩阵的转置，范数大于 1 的权重会放大梯度，而小权重则会进一步缩小梯度。另一个代价在于 sigmoid 的输出恒为正，导致同一层权重的梯度共享相同符号，梯度下降会走出之字形路径。
 
-### What changes the arithmetic
+### 改变这一算术的因素
 
-- Tanh has a derivative that peaks at 1.0, four times the sigmoid's, but it still falls toward 0 for large inputs, so deep tanh stacks vanish too, only more slowly.
-- ReLU has a derivative of exactly 1 for positive inputs. The gradient passes through unchanged and the product does not shrink. This is the change that made deep networks trainable.
-- GELU keeps a smooth gradient and avoids the dead unit failure of ReLU, which is why transformers use it.
-- The lesson's own network scales its initial weights by the square root of 2 over the input count, to keep early sigmoid units out of saturation.
+- tanh 的导数最大值为 1.0，是 sigmoid 的四倍，但对于较大幅值的输入仍会趋近于 0，因此深层 tanh 堆叠同样会梯度消失，只是速度慢一些。
+- ReLU 对正输入的导数恰好为 1，梯度可以无损穿过且连乘不会缩小，正是这一改变让深层网络变得可以训练。
+- GELU 保持平滑梯度并避免了 ReLU 的死亡单元问题，因此成为 Transformer 的主流选择。
+- 课程自身示例网络会将初始权重按输入维度的平方根倒数乘以根号 2 来缩放，以尽量避免早期 sigmoid 单元进入饱和区。
 
-### How to see it in a run
+### 如何在训练中观察到它
 
-Log the mean absolute gradient per layer. In a healthy network the layers sit within a small factor of each other. In a vanishing network the first layer is orders of magnitude below the last.
+记录每一层的平均绝对梯度。在健康的网络中，各层的梯度量级处于相近的较小倍数范围内；而在梯度消失的网络中，第一层的梯度会比最后一层低好几个数量级。
 
 ## Follow-ups
 
-- **Level 2:** Why is 0.25 an upper bound and not the typical value? Expected: the derivative is 0.25 only at an output of 0.5; saturated units near 0 or 1 have derivatives near 0, so the real shrink is worse.
-- **Level 2:** How does tanh compare? Expected: its derivative peaks at 1.0, four times better, but it still falls toward 0 for large inputs, so deep tanh stacks vanish as well.
-- **Level 3:** What does ReLU change in the calculation? Expected: the derivative is exactly 1 for positive inputs, so the gradient passes through unchanged and the product does not shrink.
-- **Level 3:** How do you observe the problem without the formula? Expected: log the mean absolute gradient per layer; the first layers show values orders of magnitude below the last.
+- **Level 2:** 为什么 0.25 只是上界而不是典型值？ Expected: 只有当输出恰好为 0.5 时导数才是 0.25；接近 0 或 1 的饱和单元导数趋近于 0，实际衰减会更严重。
+- **Level 2:** tanh 与之相比表现如何？ Expected: 它的导数峰值可达 1.0，强出四倍，但输入较大时导数仍会降向 0，因此极深的 tanh 网络同样会消失。
+- **Level 3:** ReLU 在这个连乘计算中改变了什么？ Expected: 正输入的导数恒等于 1，梯度得以原封不动地穿过，连乘不再缩小。
+- **Level 3:** 不靠公式计算，如何在运行中观测这个问题？ Expected: 按层记录平均绝对梯度，会看到前几层的数值比最后一层小好几个数量级。
 
 ## Wrong answers
 
-- "The gradient vanishes because the learning rate is too small." A larger learning rate scales every layer; the ratio between the first and the last layers stays near one millionth.
-- "Sigmoid outputs are between 0 and 1, so the gradient is between 0 and 1 and that is fine." The derivative, not the output, multiplies through the layers, and its maximum is 0.25.
-- "Backpropagation is broken for deep networks." Backpropagation computes the exact gradient; the gradient itself is tiny because of what it passes through.
+- "梯度消失是因为学习率太小。" 调大学习率会等比例放大所有层，第一层与最后一层之间大约百万分之一的比值依然不变。
+- "sigmoid 输出在 0 到 1 之间，所以梯度也在 0 到 1 之间，这样没问题。" 逐层相乘的是导数而不是输出本身，而导数的最大值只有 0.25。
+- "反向传播对深层网络失效了。" 反向传播算出的是精确数学梯度，梯度本身极小是由它穿过的函数特性决定的。
 
 ## Taught in
 
-The [backpropagation lesson](../../../phases/03-deep-learning-core/03-backpropagation/) computes the product through the layers, and the [activation functions lesson](../../../phases/03-deep-learning-core/04-activation-functions/) compares the derivatives of sigmoid, tanh, ReLU and GELU.
+[反向传播课程](../../../phases/03-deep-learning-core/03-backpropagation/)逐层计算了这一连乘结果，[激活函数课程](../../../phases/03-deep-learning-core/04-activation-functions/)则对比了 sigmoid、tanh、ReLU 和 GELU 的导数特性。

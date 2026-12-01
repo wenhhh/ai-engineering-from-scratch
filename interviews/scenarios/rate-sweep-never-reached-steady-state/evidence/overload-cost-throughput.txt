@@ -1,8 +1,8 @@
-title: completed requests per second as the offered rate rose past the peak
+title: 当提供速率越过峰值后每秒完成请求数的变化
 source: manuals/sglang-101/sections/5-1-sglang-benchmark-serving.md
 lines: 325-327
 lang: text
-note: Read the completed rate at 4, 8 and 16 offered, then the clock and the thermal share.
+note: 查看提供速率为 4、8、16 时的完成速率，以及频率和热降频比例。
 ---
 **We measured** a different shape on the smaller card. Both servers met the target for every request up to 1 per second. BF16 held 0.88 within the target at 2 offered and none from 4. FP8 held 3.18 within the target at 4 offered, three times the best BF16 point. The FP8 server also had a pool of 142,369 tokens against 24,094 for BF16. From 4 offered, the BF16 pool was the limit.
 

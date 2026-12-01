@@ -1,8 +1,8 @@
-title: the chat sweep with the share of requests that met the target
+title: 不同并发用户数下的对话压测及达标请求占比
 source: manuals/vllm-101/sections/3-1-tune-chat-for-many-users.md
 lines: 19-24
 lang: text
-note: Read the output column and the share column together, row by row.
+note: 逐行对照阅读输出吞吐列与达标占比列。
 ---
 | Users, L4 full-clock session | Output tok/s | Median TTFT | P99 ITL | Share of requests that met the target | Median SM clock |
 |---|---|---|---|---|---|

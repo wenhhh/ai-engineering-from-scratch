@@ -1,6 +1,6 @@
 ---
 id: thermal-throttle-voided-ab-test
-title: A thermal throttle that voided an A/B test
+title: 过热降频导致 A/B 测试失效
 card: scenarios
 kind: incident
 level: 2
@@ -27,58 +27,58 @@ source:
 
 ## Situation
 
-A team wants to know whether CUDA graphs help their `Qwen/Qwen3-8B` server on an L4. They run the concurrency sweep with graphs on, then the same sweep with graphs off, one after the other on the same afternoon, three seeds each. The two tables agree within a few percent, and at several points the run with graphs off reads a little faster. They conclude that graphs do nothing on this card and plan to turn them off in production to start faster and save memory.
+一支团队想知道开启 CUDA 图（CUDA graphs）对 L4 上的 `Qwen/Qwen3-8B` 服务是否有帮助。他们在同一个下午先开启图跑完并发扫描，接着关闭图再跑一遍，每组各跑三个随机种子。两张结果表在几个百分点内吻合，甚至好几个点上关闭图还显得略快一点。于是他们得出结论：CUDA 图在这张卡上毫无作用，并计划在生产环境关闭它以加快启动速度并节省显存。
 
-One teammate mentions that the fans of the node were loud all afternoon, and that the other L4 in the node was running another team's test pods and an FP8 sweep at the same time.
+一位队友提到，整个下午节点风扇都在高速咆哮，而且同节点的另一张 L4 当时正在运行另一支团队的测试 Pod 以及一场 FP8 扫描。
 
 ## Evidence
 
-- [the first comparison of CUDA graphs on and off, as the team read it](evidence/first-ab-table.txt)
-- [the state of both GPUs in the node during that sweep](evidence/gpu-state-during-sweep.txt)
-- [the start of each run in the repeated sweep, with the wait before it](evidence/cooled-restarts.txt)
-- [the same comparison on a cooled card, both servers on one day](evidence/same-day-pair.txt)
-- [the same mistake in a speculative decoding test on the other engine](evidence/the-other-engine.txt)
+- [团队最初看到的 CUDA 图开关 A/B 对比表](evidence/first-ab-table.txt)
+- [扫描期间节点内两张 GPU 的状态](evidence/gpu-state-during-sweep.txt)
+- [复测扫描中每次运行的启动温度与前置冷却等待](evidence/cooled-restarts.txt)
+- [冷却显卡后同一天内的两套配置对比](evidence/same-day-pair.txt)
+- [另一款引擎的推测解码测试中出现的相同失误](evidence/the-other-engine.txt)
 
 ## Questions
 
-1. The two sweeps agree within a few percent. Why is that agreement not evidence that graphs do nothing?
-2. Read the GPU state line. Which slowdown flag is set, what clock does the card run at, and what share of its maximum is that?
-3. What does a slow clock do to a launch-bound step and to a memory-bound step, and why does that hide a graph effect in particular?
-4. Design the protocol that makes an A/B pair comparable on this card. Give the start condition, the repeat rule and what you record.
-5. With that protocol, what did graphs change on this card, and where did the result surprise us?
-6. The same mistake appeared in a speculative decoding test on another engine. What was the clock gap there, and what did the team do with those runs?
+1. 两组扫描结果在几个百分点内一致。为什么这种吻合不能证明 CUDA 图毫无作用？
+2. 阅读 GPU 状态行。哪个降频标志位被置起，显卡运行在什么频率下，这大约占其最高频率的几分之几？
+3. 偏低的时钟频率会如何影响启动受限（Launch-bound）步骤与访存受限（Memory-bound）步骤，为什么尤其会掩盖 CUDA 图的效果？
+4. 设计一套能在这张卡上保证 A/B 对比可比的测试规程，说明启动条件、重跑规则和需要记录的数据。
+5. 按照这套规程实测后，CUDA 图在这张卡上究竟改变了什么，又有哪些结果出乎意料？
+6. 同样的失误也出现在另一款引擎的推测解码测试中。那里的时钟差距有多大，团队是如何处理那些运行数据的？
 
 ## Walkthrough
 
-Start with the first table. The default server and the server without graphs sit within a few percent at every concurrency, and the seed ranges overlap. At one user the ranges are 10.0 to 14.9 and 10.2 to 12.3 tokens per second, which is wide for a point that should be stable. The sweep had no GPU telemetry, so nothing in the table says what the card was doing.
+先看第一张表。默认配置与关闭 CUDA 图的配置在每个并发度下都只差几个百分点，且不同种子的区间相互重叠。在 1 并发下，两组输出区间分别是每秒 10.0 至 14.9 和 10.2 至 12.3 个词元，对于一个本该稳定的数据点来说波动太大了。这次扫描完全没有采集 GPU 遥测数据，因此表格里没有任何信息能说明显卡当时处于什么状态。
 
-The GPU state line says it. The first GPU, the one that ran the sweep, was at 87 C, its SM clock was 360 MHz against a maximum of 2,040, and the software thermal slowdown flag was active while the card reported 100 percent utilization. The second GPU, at 81 C, held 2,025 MHz while it ran the other tenants' pods. The card under test was running at about a sixth of its clock for a reason that has nothing to do with the server flags.
+GPU 状态行给出了答案。承担扫描的第一张 GPU 温度高达 87 C，SM 时钟频率只有 360 MHz（最高频率为 2,040），软件过热降频标志位已激活，而显卡报告的利用率却是 100%。第二张 GPU 在 81 C 下运行其他租户的任务，频率仍维持在 2,025 MHz。被测显卡当时只以大约六分之一的频率在跑，而这与服务器启动参数毫无关系。
 
-A CUDA graph removes the launch time of the kernels in one decode step. On this card and model that saving is about half a millisecond of a step of 60 to 70 ms, and a throttled GPU is slow on every step, so the saving disappears in the noise. At the same time the throttle moves with temperature and with the neighbour's load, so two sweeps that ran one after the other did not run at the same speed. Agreement within a few percent on a card whose clock wandered is no evidence at all. The team removed those numbers.
+CUDA 图消除的是单次解码步骤中的内核启动（Launch）耗时。在这张卡和这个模型上，这笔开销在 60 到 70 ms 的单步耗时里只占大约半毫秒；而被过热降频拖慢的 GPU 每一步都很慢，这点节省直接淹没在噪声里。与此同时，降频幅度还会随温度和邻卡负载不断波动，前后紧接着跑的两轮扫描根本不在同一速度下运行。在一张时钟漂移的卡上得到的"几个百分点内吻合"完全不能作为证据。团队剔除了那组数字。
 
-The third listing shows the repaired method. Every run of the repeated sweep started at 72 C or below, and the kit waited for that temperature before each start, from 116 to 287 s. A run whose median SM clock fell under 1,000 MHz was set aside and repeated, up to three times. Both servers ran on one day, one after the other, with the same pool of 24,094 tokens, and a sampler recorded the clock and the temperature every second.
+第三份证据展示了修复后的测试方法。复测扫描中的每一次运行都必须在 72 C 或更低温度下启动，测试套件在每次启动前都会等待降温到位，等待时间从 116 到 287 s 不等。任何中位 SM 时钟低于 1,000 MHz 的运行都会作废并重跑，最多重跑三次。两套服务端在同一天内先后运行，共用相同的 24,094 词元缓存池，采样器每秒记录一次时钟频率和温度。
 
-The same-day pair is the result. Up to 16 users the graphs saved 0.5 to 0.7 ms of a step, about 1 percent, 60.15 against 60.64 ms at one user. Throughput was within 1.2 percent from 2 users up. At 16 and 32 users the server without graphs had the lower P99 ITL, 73 against 80 ms and 87 against 103 ms, with no seed overlap, and the manual reports that gap without a mechanism for it. At 64 users batches above 48 ran eager on both servers, so that row does not measure graphs at all.
+同日对比组给出了真实结果。在 16 并发以内，CUDA 图每步省下 0.5 到 0.7 ms，大约 1%（1 并发下为 60.15 ms 对比 60.64 ms）。从 2 并发往上，总吞吐差距都在 1.2% 以内。在 16 和 32 并发下，关闭 CUDA 图的服务反而拥有更低的 P99 ITL（73 对 80 ms，以及 87 对 103 ms），且不同种子区间互不重叠；手册如实报告了这一差距，但尚未明确其机理。到了 64 并发，批大小超过 48 后两套服务都回退到即时执行（Eager），因此这一行其实根本没有测到 CUDA 图。
 
-The last listing is the other engine. Its first speculative decoding runs had no clock lock. At one user the run with no speculation ran at 210 MHz and the run with speculation at about 1,400 MHz. A gap that large hides any effect of the feature, so the team set those runs aside and locked the clock at 900 MHz before it compared again.
+最后一份证据来自另一款引擎。它最初的推测解码测试没有锁频。在 1 并发下，关闭推测解码的运行频率掉到 210 MHz，而开启推测解码的运行却在约 1,400 MHz。如此巨大的频率差足以掩盖任何特性的真实效果，因此团队剔除了那批数据，将频率锁定在 900 MHz 后重新对比。
 
 ## Resolution
 
-The first A/B was void. The card ran at 360 MHz with the thermal slowdown active, the clock was not recorded, and the two sweeps did not share a clock. Any conclusion about graphs from those tables is a conclusion about heat.
+第一轮 A/B 测试无效。显卡当时因过热降频只跑在 360 MHz，期间没有记录时钟，两轮扫描也不在同一频率下进行。从那两张表里得出的任何关于 CUDA 图的结论，本质上都是在测散热。
 
-The repaired comparison kept graphs on. They saved about 1 percent of each decode step on this dense model, the throughput tie held within 1.2 percent, and the unexplained lower tail without graphs at 16 and 32 users is a reason to measure the tail on your model, not a reason to turn graphs off for memory. Size the graphs to your traffic instead. The method is the real fix: record `clocks.sm` and the temperature every second during every benchmark, start each run at a temperature that the card can hold, repeat any run whose median clock falls under your floor, and compare two runs only at similar clocks. The lab notes of the vLLM manual name four L4 sessions for the same reason, and compare numbers only inside one session.
+按新规程复测后，团队保留了 CUDA 图的开启状态。它在这类稠密模型上每步解码能省下约 1%，吞吐保持在 1.2% 以内；至于 16 和 32 并发下关闭图时尾延迟略低的未解现象，应当成为在自家模型上实测尾延迟的理由，而不是为了省显存就关掉 CUDA 图的理由，更合理的是根据业务流量调整图捕获规模。真正的修复在于测试方法：每次基准测试期间每秒记录 `clocks.sm` 和温度，每次运行都在显卡能够稳住的起始温度下开始，重跑所有中位频率低于下限的运行，且只在相近时钟频率下对比两组结果。vLLM 手册的实验记录出于同样原因区分了四个 L4 测试时段，并且只在同一时段内横向比较数字。
 
 ## Wrong turns
 
-- "Both configs ran on the same hot card, so the heat cancels out." The throttle moved with the temperature and with the neighbour's load. Two runs an hour apart did not share a clock, and a card at a sixth of its clock hides a half-millisecond effect in any case.
-- "Lock the clock at the maximum and the problem is gone." A lock sets the highest clock, and a GPU at a high temperature still slows below it. We locked at 900 MHz, a value that the card could hold, and still set aside runs that fell under it.
-- "Run the two configs in the other order." The second run still inherits the heat of the first. Alternate the configs, cool the card to the same temperature before each run, and record the clock.
-- "Wait one minute between runs." The repeated sweep needed 116 to 287 s to reach 72 C before a start. Wait for a temperature, not for a time.
+- "两套配置都在同一张发烫的卡上跑，热量影响相互抵消。" 降频幅度会随着温度和邻卡负载动态变化。相隔一小时跑的两组测试时钟并不一致，况且在六分之一频率下运行本身就会吞没半毫秒级的优化效果。
+- "把时钟锁在最高频率，问题就消失了。" 锁频只是设定上限，高温下的 GPU 依然会向下掉频。我们锁在显卡稳得住的 900 MHz，仍然要剔除掉频到该值以下的运行。
+- "把两套配置的运行顺序反过来再跑一次。" 第二轮依然会继承第一轮留下来的余热。应当交替运行配置，每次运行前都冷却到相同温度，并全程记录时钟频率。
+- "每轮之间固定等一分钟。" 复测扫描实际需要等待 116 到 287 s 才能在启动前降到 72 C。应当按温度条件等待，而不是按固定时间等待。
 
 ## Generalize
 
-Every A/B on hardware needs a control for the hardware. A clock that changes with heat or with a neighbour is a hidden variable that moves every number by the same factor, and that factor swallows small effects and invents large ones. Record the clock with every measurement, hold the start condition fixed, and treat two numbers from different clocks as two numbers from different machines.
+硬件上的每一次 A/B 测试都必须控制硬件状态变量。随温度或邻卡负载变化的时钟频率是一个隐藏变量，它会按比例放大或缩小所有耗时指标，从而吞掉细微的真实改进，或凭空制造出巨大的虚假差异。每次测量都必须记录时钟频率、固定起始条件，并把不同时钟下测得的两组数据视为来自两台不同机器的结果。
 
 ## Taught in
 
-The SGLang manual records the first sweep and the repaired pair in [the CUDA graphs page](../../../manuals/sglang-101/sections/4-1-forwardmode-and-cuda-graphs.md) and sets the clock rule in [its benchmark page](../../../manuals/sglang-101/sections/5-1-sglang-benchmark-serving.md), the vLLM manual tells the speculative decoding version in [the EAGLE3 page](../../../manuals/vllm-101/sections/4-1-speed-up-decode-with-eagle3.md) and names the sessions in [the lab notes](../../../manuals/vllm-101/sections/r-7-lab-notes.md), and [the load testing lesson](../../../phases/17-infrastructure-and-production/22-load-testing-llm-apis/docs/en.md) covers what a client cannot see.
+SGLang 手册在 [CUDA 图章节](../../../manuals/sglang-101/sections/4-1-forwardmode-and-cuda-graphs.md)记录了首轮扫描与复测对比，并在[基准测试章节](../../../manuals/sglang-101/sections/5-1-sglang-benchmark-serving.md)定下了时钟规程；vLLM 手册则在 [EAGLE3 章节](../../../manuals/vllm-101/sections/4-1-speed-up-decode-with-eagle3.md)讲述了推测解码中的同类失误，并在[实验记录](../../../manuals/vllm-101/sections/r-7-lab-notes.md)标明了各个测试时段；[LLM API 负载测试课程](../../../phases/17-infrastructure-and-production/22-load-testing-llm-apis/docs/en.md)则覆盖了客户端视角看不到的系统层面约束。

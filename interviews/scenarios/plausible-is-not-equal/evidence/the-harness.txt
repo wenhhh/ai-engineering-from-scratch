@@ -1,7 +1,7 @@
-title: what the harness is and what it ran
+title: 测试框架的构成与运行内容
 source: manuals/reverse-engineering-101/capture/out/17-harness.txt
 lang: text
-note: Two legs: run both over a grid, then compare bytes after relocation masking.
+note: 两个阶段：先在网格上同时运行双方，再在屏蔽重定位后比对字节。
 ---
 harness: phases/13-tools-and-protocols/36-rebuild-and-prove-equal/code/main.py loaded from phases/13-tools-and-protocols/36-rebuild-and-prove-equal/code
 original object: fixtures/ledger-x86_64-O1.o (9a4a8082ba5e285a732552981a6935e0c5255725664f380e37c44ebfb04d803f)

@@ -1,6 +1,6 @@
 ---
 id: perplexity-from-cross-entropy
-title: Read a perplexity from a mean cross-entropy
+title: 从平均交叉熵推算困惑度
 card: math-classical-ml
 kind: estimate
 level: 2
@@ -16,45 +16,45 @@ related: [math-classical-ml/cross-entropy-is-kl-plus-entropy, math-classical-ml/
 updated: 2026-11-03
 ---
 
-A language model has a vocabulary of V tokens. On a held-out text, its mean cross-entropy per token, measured in nats, equals the natural log of V. Estimate the perplexity and say what the number tells you about the model.
+一个语言模型的词表大小为 V 个词元。在留出文本上，它以自然对数单位（nats）测得的每词元平均交叉熵恰好等于 V 的自然对数。请估算其困惑度（Perplexity），并说明这个数值反映出模型的什么状态。
 
 ## Short answer
 
-Perplexity is the exponential of the mean cross-entropy, so here it equals V. On average the model is as uncertain as a uniform pick over the whole vocabulary. A trained model should sit far below V. The mean alone does not prove that the model learned nothing, because other per-token predictions can give the same average, so check per-token predictions and the data.
+困惑度是平均交叉熵的指数，因此这里它恰好等于 V。从平均水平看，模型在每一步预测时的不确定度等价于在整个词表上完全均匀地随机猜测。正常训练好的模型应当远低于 V。不过仅凭平均值还不足以断定模型什么也没学到，因为不同的逐词元预测分布也可能凑出相同的平均值，所以还需检查具体词元的预测结果与数据本身。
 
 ## Full answer
 
-### The definition
+### 困惑度的定义
 
 ```text
 perplexity = e ^ H(P, Q)    when the loss is in nats
 perplexity = 2 ^ H(P, Q)    when the loss is in bits
 ```
 
-The two give the same number, because 1 nat is 1.4427 bits and the base of the exponential changes with the base of the log. Perplexity reads as the effective number of equally likely choices the model is torn between at each step. A perplexity of 50 means the model is, on average, as confused as if it had to pick uniformly from 50 tokens.
+两种写法算出的是同一个数字，因为 1 nat 等于 1.4427 比特，指数的底数正好随对数的底数同步变化。困惑度可以直观理解为：模型在每一步平均相当于在多少个等概率候选项之间犹豫不决。困惑度为 50 意味着模型平均的不确定程度和从 50 个词元里均匀盲猜差不多。
 
-### The estimate
+### 本题数值推算
 
-The loss is ln V. The exponential of ln V is V. Uniform logits over V tokens give exactly this loss and exactly this perplexity. Other per-token predictions can give the same average, so this number alone does not prove that the model learned nothing. Look at the per-token predictions and at the data distribution before you decide. The lesson gives a scale: GPT-2 reached about 30 on common benchmarks, and modern models are in the single digits on well-represented domains.
+已知损失为 ln V，而 ln V 的指数正是 V。对 V 个词元输出均匀分布 logits 就会精确得到这个损失与这个困惑度。但其他逐词元预测模式也可能碰巧产生同样的平均损失，因此仅靠这一个汇总数字不能证明模型毫无学习成果。下结论前要检查具体词元的预测概率以及评估数据的分布。课程还给出了参考量级：GPT-2 在常见基准上的困惑度约为 30，而现代模型在代表性良好的领域文本上已降至个位数。
 
-### What to check before you blame the model
+### 怪罪模型之前先检查的两件事
 
-- The text and the tokenizer must match the training setup. A different tokenizer changes the token count and the vocabulary, and the per-token number is not comparable.
-- A perplexity near V on an in-domain text points at a bug: a shuffled label stream, a wrong vocabulary mapping, or weights that never loaded.
+- 评估文本和分词器必须与训练配置一致。更换分词器会改变切分出的词元总数和词表大小，单词元困惑度之间将不再具有可比性。
+- 在同领域文本上出现接近 V 的困惑度往往意味着流水线缺陷：例如标签流错位、词表映射错误，或者模型权重根本没有加载成功。
 
 ## Follow-ups
 
-- **Level 2:** The loss is reported in bits instead of nats. What changes? Expected: raise 2 to the loss instead of e; the perplexity is the same number.
-- **Level 2:** What does a perplexity of 50 mean in words? Expected: on average the model is as uncertain as a uniform pick among 50 tokens.
-- **Level 3:** Two models use different tokenizers. Can you compare their perplexities? Expected: not directly; the token count and the vocabulary differ, so the per-token numbers measure different things.
-- **Level 3:** A perplexity equal to V shows up on in-domain text after training. What do you suspect first? Expected: a pipeline bug, such as labels that do not line up with inputs or weights that did not load, because the model is doing no better than chance.
+- **Level 2:** 如果损失改用比特（bits）而不是自然对数单位（nats）汇报，公式要怎么改？ Expected: 用 2 的损失次方替代 e 的损失次方；算出的困惑度数值完全相同。
+- **Level 2:** 用通俗的话解释困惑度为 50 代表什么？ Expected: 模型平均在每一步的不确定度，相当于在 50 个词元中做均匀随机选择。
+- **Level 3:** 两个模型使用了不同的分词器，能直接比较它们的困惑度吗？ Expected: 不能直接比较；两者的词元总数和词表不同，平均到每个词元上的数值衡量的不是同一件事。
+- **Level 3:** 训练完成后在同领域文本上测出困惑度等于 V，你首先怀疑什么？ Expected: 怀疑流水线存在缺陷，例如标签与输入没有对齐，或者权重压根没加载进来，因为模型表现跟瞎猜没什么两样。
 
 ## Wrong answers
 
-- "Perplexity equal to V means the model is perfect." A perfect model has perplexity 1. V is what a uniform guess gets.
-- "Divide the loss by V to get the perplexity." Perplexity is the exponential of the loss, not a ratio.
-- "A lower perplexity on any text means a better model." Only on the same text with the same tokenizer. A different text or vocabulary moves the number without any change in the model.
+- "困惑度等于 V 说明模型已经完美了。" 完美模型的困惑度是 1，V 才是均匀瞎猜的结果。
+- "把损失除以 V 就得到困惑度。" 困惑度是损失的指数，而不是比值。
+- "在任何文本上困惑度更低都说明模型更好。" 只有在同一段文本、使用同一个分词器时才成立；更换文本或词表都会改变数字，哪怕模型本身毫无变化。
 
 ## Taught in
 
-The [information theory lesson](../../../phases/01-math-foundations/09-information-theory/) defines perplexity as the exponential of cross-entropy and gives the uniform case as a check.
+[信息论课](../../../phases/01-math-foundations/09-information-theory/)将困惑度定义为交叉熵的指数，并用均匀分布作为验证算例。

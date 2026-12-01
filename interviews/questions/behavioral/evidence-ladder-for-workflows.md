@@ -1,6 +1,6 @@
 ---
 id: evidence-ladder-for-workflows
-title: Weigh what a stakeholder tells you about their workflow
+title: 衡量利益相关方对你描述的工作流信息
 card: behavioral
 kind: concept
 level: 2
@@ -16,53 +16,53 @@ related: [behavioral/two-users-two-workflows]
 updated: 2026-11-03
 ---
 
-A customer lead spends an hour describing how their support team handles a refund request. You now have to decide what the first version of an assistant does. Tell me how you treat that hour of description, and what you do next.
+一位客户方负责人花了一个小时向你描述他们的客服团队是如何处理退款请求的。现在你需要决定第一版智能助手应该做什么。请说说你如何看待这一小时的口头描述，以及你接下来会做什么。
 
 ## Short answer
 
-An interview is reported behavior, which is the third rung of a four-rung ladder. I label every claim from the hour by its rung, then look for direct evidence for the claims that matter most: a trace, a recording, a ticket or a completed form. The steps that stay unproven remain visible as open claims instead of turning into requirements.
+访谈内容属于「口头转述的行为」，在四级证据阶梯中处于第三级。我会把这一小时里听到的每条信息都按阶梯层级贴上标签，然后为最关键的几项结论寻找直接证据：一条追踪记录、一段录屏、一张工单或一份填妥的表单。那些仍缺乏实证的步骤会继续作为待验证主张保留在清单上，而不是直接变成开发需求。
 
 ## Full answer
 
-### The ladder
+### 四级证据阶梯
 
-1. Direct behavior: an observation, a trace, a recording or a system event.
-2. An artifact: a ticket, a runbook, a log, a form or a finished output.
-3. Reported behavior: a person describes what they do.
-4. Inference: the team concludes what probably happens.
+1. 直接行为：现场观察、系统追踪、录屏或系统事件。
+2. 真实产出物：工单、运维手册、日志、表单或最终交付成果。
+3. 口头转述的行为：当事人描述他们平时怎么做。
+4. 团队推断：团队自己推测实际上大概是怎么发生的。
 
-All four help. Only the first two prove current behavior. When I write the workflow down, each step carries its rung, so confidence does not grow on its own.
+四个层级都有参考价值，但只有前两级能够证明真实发生的现状。当我把工作流写进文档时，每一步都会标明它的证据层级，避免团队误把听来的说法当成已证实事实。
 
-### What I reconstruct
+### 我会还原哪些信息
 
-I do not begin with feature wishes. I rebuild what happens now, step by step, with the actor, the trigger, the action, the input, the output, the friction, who holds authority for a consequential change, and the evidence. The workflow is larger than the screen. It includes waiting, copy and paste, side channels, approvals, error recovery and steps people have stopped noticing.
+我不会一上来就收集功能许愿单，而是先一步步还原当前真实发生的过程：包含执行者、触发条件、具体动作、输入、输出、摩擦点、谁对重要变更拥有拍板权，以及对应证据。真实工作流远不止屏幕上的操作。它还包括等待时间、复制粘贴、私下沟通渠道、审批环节、错误恢复，以及人们自己都已经习以为常而忽略掉的步骤。
 
-### Four things I search for
+### 我重点寻找的四类线索
 
-- Friction: repeated effort, delay, re-entry or recovery.
-- Hidden state: facts carried in memory, chat or personal notes.
-- Authority: the person or system allowed to make the consequential change.
-- Exceptions: the case where the normal path stops being normal.
+- 摩擦点：重复劳动、等待延迟、二次录入或故障恢复。
+- 隐藏状态：记在人脑中、聊天窗口里或个人笔记里的事实。
+- 决策权限：被允许做出重要变更的具体人员或系统。
+- 异常路径：正常流程中断后，实际如何处理例外情况。
 
-Assistants fail most often at handoffs and exceptions, because only the happy path was shaped. So the first thing I ask for after the interview is one real trace of an exception.
+智能助手最常在交接和异常分支上失灵，因为团队往往只围绕理想正常路径设计系统。所以访谈结束后，我第一件要索取的材料就是一条真实异常案例的完整追踪记录。
 
-### How this changes the first version
+### 这如何改变第一版范围
 
-A step with direct evidence can become a requirement. A step with only reported evidence becomes an assumption to test. The description from the hour tells me where to look, not what to build.
+具备直接证据的步骤可以转化为明确需求。只有口头转述的步骤则作为待检验的假设保留。那一小时的访谈告诉我应该去哪里查证，而不是直接告诉我该开发什么。
 
 ## Follow-ups
 
-- **Level 2:** The lead says "we always check the order history first." How do you confirm that? Expected: ask for a recording or a log of three real cases and mark the claim as reported until one of them shows it.
-- **Level 2:** What is the direct-evidence ratio and why track it? Expected: the share of workflow steps backed by observation or an artifact; a low ratio means the model of the workflow is mostly belief.
-- **Level 3:** You can only observe the happy path. What is the risk? Expected: the exception path, where most failures live, stays unshaped, so the assistant breaks at the handoff that matters.
-- **Level 3:** A proposed feature removes a visible step. What do you check before you accept it? Expected: whether hidden work behind that step still exists, so the feature only moves the effort somewhere invisible.
+- **Level 2:** 负责人说「我们总是先查订单历史」。你如何核实这一说法？ Expected: 索取三个真实案例的录屏或系统日志，在至少一条记录确实展示这一动作之前，将该说法标记为口头转述。
+- **Level 2:** 什么是直接证据占比，为什么要跟踪它？ Expected: 有现场观察或真实产出物支撑的工作流步骤所占的比例；占比过低说明团队对工作流的理解主要建立在主观相信上。
+- **Level 3:** 如果你只能观察到理想正常路径，会有什么风险？ Expected: 绝大多数故障所在的异常路径将始终未被刻画，导致智能助手恰恰在最关键的交接处崩溃。
+- **Level 3:** 某个拟议功能号称能删掉一个可见步骤。在采纳前你会核查什么？ Expected: 核查该步骤背后隐藏的实际工作是否依然存在，防止所谓简化只是把工作量转移到了看不见的地方。
 
 ## Wrong answers
 
-- "The customer knows their process, so the interview is the requirement." A description is reported behavior; it is useful but it does not prove what happens.
-- "Average the descriptions from several people into one workflow." An averaged workflow can describe nobody; the variants must stay separate until their cause is known.
-- "Infer the missing steps from similar teams." Inference is the weakest rung and must stay labeled as a guess.
+- "客户最懂自己的流程，所以访谈结论就是需求文档。" 口头描述属于转述行为，虽然很有参考价值，但并不能证明实际发生的过程。
+- "把几个人的描述取平均，整理成一条标准工作流。" 取平均拼出的流程可能与任何人的真实工作都不符；不同变体必须保持独立，直到查明差异原因。
+- "参照类似团队的经验把缺失步骤补全。" 推断处于证据阶梯最末一级，必须始终明确标注为猜测。
 
 ## Taught in
 
-The [workflow discovery lesson](../../../phases/14-agent-engineering/48-discover-the-real-workflow/) gives the evidence ladder and the step record.
+课程 [发掘真实工作流](../../../phases/14-agent-engineering/48-discover-the-real-workflow/) 介绍了四级证据阶梯与步骤记录结构。

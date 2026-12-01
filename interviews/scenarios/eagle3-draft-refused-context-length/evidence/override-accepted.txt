@@ -1,8 +1,8 @@
-title: the same check with the override set
+title: 设置环境变量后同一项长度检查的输出
 source: manuals/sglang-101/capture/gpu/out-gb10/server-eagle3.log
 lines: 19-21
 lang: text
-note: The warning stays, and the next line says what the override changed.
+note: 警告依然会打印，但紧接着的下一行说明了环境变量实际覆盖了什么。
 ---
 [2026-10-17 15:20:18] Load weight end. elapsed=312.38 s, type=Qwen3MoeForCausalLM, avail mem=55.96 GB, mem usage=57.49 GB.
 [2026-10-17 15:20:19] Warning: Target model's context_length (262144) is greater than the derived context_length (2048). This may lead to incorrect model outputs or CUDA errors. Note that the derived context_length may differ from max_position_embeddings in the model's config.

@@ -1,8 +1,8 @@
-title: the detail inside the error for the message
+title: 该消息错误响应中的详细字段
 source: manuals/a2a-101/capture/out/10-cancel.http
 lines: 213-222
 lang: text
-note: Compare the reason and the state with the ones in the cancel error.
+note: 将这里的 reason 和状态与取消错误响应中的字段对比。
 ---
         "reason": "UNSUPPORTED_OPERATION",
         "domain": "a2a-protocol.org",

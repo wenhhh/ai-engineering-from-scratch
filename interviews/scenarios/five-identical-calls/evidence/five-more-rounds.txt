@@ -1,8 +1,8 @@
-title: the next five calls and their five answers
+title: 随后五次调用及其五次返回结果
 source: manuals/docker-sandboxes-101/capture/out/19-background.txt
 lines: 4-13
 lang: text
-note: Compare the arguments of each call with the one before it.
+note: 将每次调用的参数与前一次进行对比。
 ---
 tool_call_confirmation: {"agent_name": "root", "tool_call": {"id": "<call-id>", "type": "function", "function": {"name": "run_background_agent", "arguments": "{\"agent\": \"writer\", \"task\": \"Write one sentence on the topic microVMs\"}"}}, "metadata": {"safety_label": "unknown"}}
 root <- tool_call_response Run Background Agent: The user rejected the tool call.

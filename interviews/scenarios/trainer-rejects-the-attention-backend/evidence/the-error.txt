@@ -1,8 +1,8 @@
-title: the launcher line, the trainer error and the failed init
+title: 启动器日志行、训练器报错以及初始化失败记录
 source: manuals/sglang-101/capture/gpu/out-miles/true-on-policy-error.log
 lines: 1-3
 lang: text
-note: Read the list of accepted names in the error, then the time between the first and the last line.
+note: 阅读报错中支持的名称列表，再看第一行与最后一行之间的间隔时间。
 ---
 [2026-10-17 16:28:41.340 launcher] common.py:290 - EXEC: mkdir -p /root/lab/mode
 ValueError: Specified `attn_implementation="triton"` is not supported. The only possible arguments are `attn_implementation="eager"`, `"paged|eager"`, `"attn_implementation=flash_attention_2"`, `"attn_implementation=paged|flash_attention_2"`, `"attn_implementation=flash_attention_3"`, `"attn_implementation=paged|flash_attention_3"`, `"attn_implementation=flash_attention_4"`, `"attn_implementation=paged|flash_attention_4"`, `"attn_implementation=sdpa"`, `"attn_implementation=paged|sdpa"`, `"attn_implementation=flex_attention"`.

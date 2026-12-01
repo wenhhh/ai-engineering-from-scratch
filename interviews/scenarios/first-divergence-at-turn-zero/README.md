@@ -1,6 +1,6 @@
 ---
 id: first-divergence-at-turn-zero
-title: A flaky agent check that compared the wrong sessions
+title: 对比错会话导致的不稳定智能体检查
 card: scenarios
 kind: incident
 level: 3
@@ -30,55 +30,55 @@ source:
 
 ## Situation
 
-A team keeps a small agent that lists the files of a repository and counts lines. Every change to its agent file goes through a check: run the agent, then compare the newest session with the one before it with `sessions diff`, and fail the job when the two differ. In one week the check gave three different results. Once it printed `Error: unknown shorthand flag: '1' in -1`. Once it passed. Once it failed with `sessions diverged` and a first divergence at turn 0, where one side called `list_directory` and the other side called `shell`.
+某团队维护了一个小型智能体，用于列出仓库文件并统计代码行数。每次修改其智能体文件都要经过一项检查：运行该智能体，然后用 `sessions diff` 将最新会话与前一次会话进行对比，若两者存在差异则令任务失败。然而在一周之内，这项检查给出了三种截然不同的结果。一次它打印出 `Error: unknown shorthand flag: '1' in -1`。一次它通过了。还有一次它因 `sessions diverged` 失败，并指出首次分歧发生在第 0 轮，其中一侧调用了 `list_directory`，而另一侧调用了 `shell`。
 
-The team reads the three results as proof that the agent is nondeterministic, and a pull request proposes to delete the check. You have the command lines, the outputs of the three comparisons, and the session store of the machine that ran them.
+团队将这三种结果视为智能体具有非确定性的证据，甚至有拉取请求提议直接删掉这项检查。你手头拿到了相关命令行、三次对比的输出结果，以及执行这些运行的机器上的会话存储。
 
 ## Evidence
 
-- [two runs of the files agent from the same cassette](evidence/two-replays-of-one-cassette.txt)
-- [the transcript that the cassette replays](evidence/the-five-turns.txt)
-- [the first attempt, in the form the help text gives](evidence/the-help-form.txt)
-- [the two replays compared](evidence/identical-over-five-turns.txt)
-- [the newest session against the third newest, with the CI flag](evidence/the-divergence.txt)
-- [the first turn of the restricted run of the guarded agent](evidence/the-third-newest-session.txt)
-- [the sessions table and the five newest titles](evidence/the-sessions-table.txt)
+- [基于同一回放盒带运行两次文件智能体](evidence/two-replays-of-one-cassette.txt)
+- [回放盒带所重放的完整交互记录](evidence/the-five-turns.txt)
+- [按帮助文本给出的格式进行的首次尝试](evidence/the-help-form.txt)
+- [两次回放的对比结果](evidence/identical-over-five-turns.txt)
+- [带 CI 标志对比最新会话与倒数第三个会话](evidence/the-divergence.txt)
+- [受限运行的守卫智能体的第一轮交互](evidence/the-third-newest-session.txt)
+- [会话表及五个最新会话的标题](evidence/the-sessions-table.txt)
 
 ## Questions
 
-1. Which of the three results says anything about the agent, and which say something about the command?
-2. Two runs from the same recording agreed with each other. What does a cassette fix, and what does it leave free?
-3. The divergence names `list_directory` against `shell` at turn 0. What are the two sessions, and how do you know?
-4. What does the comparison compare, and why does it stop at the first difference?
-5. Rewrite the check so that a divergence can only come from a change to the agent.
+1. 这三种结果中，哪些反映了智能体的行为，哪些反映的是命令本身的问题？
+2. 来自同一份录制的两次运行彼此一致。回放盒带（cassette）固定住了什么，又留下了哪些自由度？
+3. 分歧点指出了第 0 轮的 `list_directory` 对战 `shell`。这两个会话分别是什么，你是如何判断的？
+4. 该对比究竟在比较什么，又为什么在发现第一个差异时就停下来？
+5. 请重写这项检查，确保任何分歧都只能源于对智能体本身的修改。
 
 ## Walkthrough
 
-1. **Read the two runs.** Same flags, same working directory, same cassette, same two messages, and the same final answer both times. A cassette holds the recorded model replies, and `--fake` replays them with no model. The model is out of the loop, so the only free parts are the operands and the measure.
-2. **Count the turns.** The transcript the cassette replays has five model replies: a `list_directory` call, an answer, a `shell` call that the user rejected, a `read_file` call, and an answer. Those five replies are the five turns the comparison reports.
-3. **Read the failed command.** The help text gives the form with bare negative references, and the parser reads the first one as a flag. The error names the flag parser and nothing else. Put `--` before the references, as the second command does. This result says nothing about the agent.
-4. **Read the pass.** The two replays compared identical over all five turns, and the JSON form counts `turns_a` 5, `turns_b` 5, `turns_matched` 5. This is the result the check exists for.
-5. **Read the failure.** The comparison is between the newest session, with 5 turns, and the third newest, with 6 turns. The newest called `list_directory` first. The third newest called `shell` with `echo m101-ok` first. That first call matches the restricted run of a different agent file, the guarded agent, which answers a different user message. The reference `-3` did not point at a run of the files agent at all.
-6. **Read the session store.** Relative references count every session in one `session.db` by creation time, and the table holds runs of every agent file plus the sub-sessions of the team runs. The five newest rows are all titled `Running agent`, so a title cannot tell runs apart. Whatever ran last on this machine is `-1`.
-7. **Read what the comparison measures.** It compares the sequence of tool calls and ignores the prose of the assistant. After the first difference every later turn is downstream, so it reports one divergence and stops.
+1. **查看两次运行。** 相同的标志、相同的工作目录、相同的回放盒带、相同的两条用户消息，以及两次完全相同的最终回答。回放盒带保存了录制好的模型回复，而 `--fake` 会在不调用模型的情况下重放这些回复。模型已经被排除在循环之外，因此剩下的自由部分只有操作数和度量方式。
+2. **统计轮数。** 回放盒带重放的交互记录包含五次模型回复：一次 `list_directory` 调用、一次回答、一次被用户拒绝的 `shell` 调用、一次 `read_file` 调用，以及一次回答。这五次回复就是对比报告中的五轮（turns）。
+3. **查看失败的命令。** 帮助文本给出了带裸负数引用的命令形式，而参数解析器把第一个负数引用读成了短标志。报错信息只指向了标志解析器，与智能体无关。正如第二个命令所示，在引用前加上 `--` 即可。这个结果不能说明智能体的任何问题。
+4. **查看通过的那次。** 两次回放对比在全部五轮上完全一致，JSON 格式输出计数为 `turns_a` 5、`turns_b` 5、`turns_matched` 5。这正是该检查存在的目的。
+5. **查看失败的那次。** 这次对比的对象是拥有 5 轮的最新会话，以及拥有 6 轮的倒数第三个会话。最新会话首先调用了 `list_directory`。倒数第三个会话则首先调用了 `shell` 并执行 `echo m101-ok`。这第一次调用恰好匹配了另一个智能体文件（即守卫智能体）的受限运行，它响应的是另一条完全不同的用户消息。引用 `-3` 根本没有指向文件智能体的某次运行。
+6. **查看会话存储。** 相对引用会按创建时间计算同一个 `session.db` 中的所有会话，而该表保存了所有智能体文件的运行记录以及团队运行时的子会话。最新的五行记录标题全都是 `Running agent`，因此仅靠标题无法区分不同的运行。在这台机器上最后运行的是什么，`-1` 就指向什么。
+7. **弄清对比度量的是什么。** 它对比的是工具调用序列，并忽略助手的散文回复文本。一旦出现第一个差异，之后每一轮都处于其下游，因此它报告一处分歧后便会停止。
 
 ## Resolution
 
-The agent did not change. The flaky result came from the operands: a relative reference into a shared session store that held runs of other agents, and a command form from the help text that the parser rejects. The one honest comparison, two replays of one cassette, matched on all five turns.
+智能体并没有发生变化。不稳定的结果来自操作数：指向共享会话存储（其中混杂了其他智能体的运行记录）的相对引用，以及一条来自帮助文本却被解析器拒绝的命令形式。唯一诚实的那次对比（基于同一回放盒带的两次重放）在全部五轮上都完全匹配。
 
-The repaired check fixes three things. It fixes the model, by recording one cassette with `--record=PATH` and `--models-gateway` and replaying both sides with `--fake`, one tool call per message, because a turn with two parallel calls answers 500 on replay. It fixes the operands, by giving the check its own data directory with `--data-dir`, so that its `session.db` holds only its own runs, and by writing `--` before the references. It fixes the measure, by running `sessions diff --fail-on-divergence` and reading only the first divergence. The proof is the pass that already exists: with one cassette on both sides, the report counted 5 matched turns of 5, and the exit code was 0.
+修复后的检查需要固定三件事。第一是固定模型：使用 `--record=PATH` 和 `--models-gateway` 录制一个回放盒带，再用 `--fake` 重放两侧，每次消息仅包含一次工具调用，因为同一轮中包含两次并行调用在重放时会返回 500。第二是固定操作数：通过 `--data-dir` 为检查分配专属的数据目录，使其 `session.db` 只保存自身的运行记录，并在引用前加上 `--`。第三是固定度量方式：运行 `sessions diff --fail-on-divergence`，并只读取第一处分歧。现有通过的结果就是明证：当两侧使用同一份回放盒带时，报告统计出 5 轮中匹配 5 轮，退出码为 0。
 
 ## Wrong turns
 
-- "The agent is nondeterministic, so delete the check." Two replays from one cassette matched on all five turns. The comparison that failed compared two different agents.
-- "Quote the reference as `'-1'` to fix the flag error." The parser still sees a leading hyphen. `--` ends flag parsing.
-- "Compare the assistant text instead of the tool calls." Prose varies between live runs, and the comparison ignores it on purpose. The tool calls are the behaviour.
-- "Read the turns after turn 0 to find more bugs." Everything after the first divergence is downstream of it and is not compared.
+- "智能体具有非确定性，因此删掉这项检查。" 基于同一回放盒带的两次重放已经在全部五轮上完全匹配。失败的那次对比实际上比较了两个不同的智能体。
+- "把引用写成带引号的 `'-1'` 来修复标志报错。" 解析器依然会看到前导连字符。必须使用 `--` 来终止标志解析。
+- "改为对比助手文本而不是工具调用。" 散文文本在实时运行之间本来就会变化，对比故意忽略它。工具调用序列才是智能体的行为。
+- "继续读取第 0 轮之后的轮次来寻找更多缺陷。" 第一个分歧之后的所有内容都处于其下游，不再具有可比性，因此不会继续对比。
 
 ## Generalize
 
-A regression check on an agent needs three fixed things: the model replies, the operands, and the measure. A cassette fixes the first. A private session store and explicit references fix the second. A comparison of tool calls that stops at the first difference fixes the third. When a check flips between pass and fail, find out what it compared before you blame what it measured.
+针对智能体的回归测试需要固定三件事：模型回复、操作数和度量指标。回放盒带固定第一项。私有会话存储与显式引用固定第二项。仅比较工具调用并在第一处差异处停止的比对方式固定第三项。当一项检查在通过与失败之间反复横跳时，先弄清楚它到底在比较什么，再去责怪它所度量的对象。
 
 ## Taught in
 
-[The sessions section](../../../manuals/docker-sandboxes-101/sections/5-6-session-db-sessions-diff-and-eval.md#sessions-diff) shows the help form, the working form and this divergence.
+[会话管理章节](../../../manuals/docker-sandboxes-101/sections/5-6-session-db-sessions-diff-and-eval.md#sessions-diff)展示了帮助命令形式、实际可用的命令形式以及这次分歧。

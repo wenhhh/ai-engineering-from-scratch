@@ -1,6 +1,6 @@
 ---
 id: output-projection-missing
-title: Attention heads that never mix
+title: 彼此从未混合的注意力头
 card: coding
 kind: debug
 level: 3
@@ -16,7 +16,7 @@ related: [coding/split-heads-reshape, coding/gqa-repeat-not-tile]
 updated: 2026-11-03
 ---
 
-A multi-head attention forward passes the split and merge tests but fails the end-to-end test against a reference, and a trained checkpoint loaded into it generates nonsense:
+某多头注意力前向实现通过了拆分和合并测试，却在端到端对照参考实现测试中失败，而且加载已训练检查点后只能生成无意义内容：
 
 ```python
 def multi_head_attention(x, w_q, w_k, w_v, w_o, n_heads):
@@ -27,23 +27,23 @@ def multi_head_attention(x, w_q, w_k, w_v, w_o, n_heads):
     return merge_heads(weights @ V), weights
 ```
 
-Find both defects and explain what each one does to the model.
+请找出两处缺陷，并说明每一处分别会对模型造成什么影响。
 
 ## Short answer
 
-The softmax normalizes over the query axis instead of the key axis, so each column sums to one and a query's weights no longer form a distribution over the keys. The output projection is also missing: the merged heads are returned without the multiplication by `w_o`, which is the only place where heads exchange information. Normalize over the last axis and multiply the merged result by the output matrix.
+此处 softmax 沿着查询轴而非键轴做归一化，导致每一列之和为一，单个查询的权重不再构成对键的概率分布。此外还漏掉了输出投影，合并后的各头结果没有乘以 `w_o`，而这正是各注意力头之间交换信息的唯一通道。应当沿着最后一维做归一化，并将合并后的结果乘以输出矩阵。
 
 ## Full answer
 
-### Defect one: the softmax axis
+### 缺陷一：softmax 轴选择错误
 
-Scores have shape batch, heads, queries, keys. Each query row must become a distribution over the keys, so the softmax runs over the last axis. Over the second-to-last axis each key column sums to one across queries instead, and the weighted sum of values no longer means "what this token attends to".
+分数的形状为批次、注意力头、查询、键。每个查询行都必须变成对所有键的概率分布，因此 softmax 应当沿最后一个维度运行。若改在倒数第二个维度上归一化，则变成每个键列跨查询求和为一，对值向量的加权和也就不再表示「该词元关注了什么」。
 
-### Defect two: the output projection
+### 缺陷二：缺失输出投影
 
-Each head computes attention in its own subspace and the heads never interact during the attention computation itself. The concatenation followed by the output matrix is where the heads mix. Without it, the model's output is a stack of independent per-head results, the next layer sees a different function than the one the weights were trained for, and a loaded checkpoint produces noise.
+每个注意力头都是在各自独立的子空间里计算注意力，在注意力计算本身的过程中各头互不交互。把各头拼接起来后再乘以输出矩阵，才是各头信息混合的地方。少了这一步，模型输出的只是一堆彼此独立的单头结果拼接，下一层看到的函数完全不同于权重训练时的函数，加载检查点后自然只会输出噪声。
 
-### The corrected function
+### 修正后的函数
 
 ```python
 def multi_head_attention(x, w_q, w_k, w_v, w_o, n_heads):
@@ -56,26 +56,26 @@ def multi_head_attention(x, w_q, w_k, w_v, w_o, n_heads):
     return merge_heads(weights @ V) @ w_o, weights
 ```
 
-### Why the reshape tests passed
+### 为什么重塑形状测试能通过
 
-Both defects live after the split and before the merge, or after the merge. The reshape helpers are correct, and the shapes of the final output match the reference because `w_o` is square. Only a value comparison against a reference, or a real checkpoint, exposes them.
+两处缺陷都发生在拆分之后、合并之前或合并之后。负责重塑形状的辅助函数本身是正确的，而且因为 `w_o` 是方阵，最终输出的形状也恰好与参考实现一致。只有对照参考实现比较数值，或者加载真实检查点运行，才能把它们暴露出来。
 
-### Why the scale is still right
+### 为什么这里的缩放因子仍然正确
 
-The division uses the head size, not the full width. That part of the submission is correct; dividing by the square root of the full width is a third common error that the practice also tests.
+分数除法使用的是单头维度，而不是模型的完整宽度。提交代码中的这一部分是正确的；误除以完整宽度的平方根是对应练习同时检验的第三种常见错误。
 
 ## Follow-ups
 
-- **Level 3:** Why does the output projection have shape full width by full width? Expected: it maps the concatenation of all heads, which has the full width, back to the model width, and it is the one matrix that reads from every head.
-- **Level 3:** Which test would you add to catch the missing projection early? Expected: a case where `w_o` is not the identity, so the projected and unprojected outputs differ.
-- **Level 4:** A probing study finds one head attends to the previous token. Where in this code does that head's result reach the residual stream? Expected: only through its block of columns in the concatenation and the rows of `w_o` that read it; `w_o` decides how much of that head the next layer sees.
+- **Level 3:** 为什么输出投影矩阵的形状是完整宽度乘完整宽度？ Expected: 它负责把所有头拼接后具有完整宽度的张量映射回模型维度，也是唯一能同时读取每个头结果的矩阵。
+- **Level 3:** 你会补充哪项测试来尽早发现缺失输出投影的问题？ Expected: 构造一个 `w_o` 不是单位矩阵的测试用例，使经过投影与未经投影的输出产生明显差异。
+- **Level 4:** 一项探针研究发现某个头专门关注前一个词元，该头的结果在这段代码中经由何处进入残差流？ Expected: 它只能通过拼接结果中属于自己的那一列块以及读取该列块的 `w_o` 对应行进入残差流，`w_o` 决定了下一层能看到该头多少信息。
 
 ## Wrong answers
 
-- "The softmax axis does not matter because the scores are symmetric." Scores are query by key and not symmetric; the two normalizations differ for every real input.
-- "Skip the output projection to save parameters; the merge already recombines the heads." The merge only concatenates; without the projection the heads never interact.
-- "Use the identity for the output projection when a checkpoint lacks one." A trained checkpoint always has one; a missing tensor means the name map is wrong.
+- "注意力分数是对称的，所以 softmax 选哪个轴无所谓。" 分数矩阵是查询乘以键，并不对称，两种归一化方式对任何真实输入都会给出不同结果。
+- "为了节省参数可以跳过输出投影，合并操作已经把各头重新组合在一起了。" 合并只是单纯拼接，没有输出投影，各头之间永远不会产生交互。
+- "如果检查点缺少输出投影权重，就用单位矩阵代替。" 训练好的检查点一定包含输出投影，找不到该张量只说明权重名称映射写错了。
 
 ## Taught in
 
-The [multi-head attention lesson](../../../phases/07-transformers-deep-dive/03-multi-head-attention/) explains that heads only mix through the output projection, and the [split and merge practice](../../../practice/multi-head-split-merge/) checks the softmax axis and the projection.
+[多头注意力课程](../../../phases/07-transformers-deep-dive/03-multi-head-attention/)阐明了各头只能通过输出投影相互混合，而[拆分与合并练习](../../../practice/multi-head-split-merge/)则直接校验 softmax 轴与输出投影。

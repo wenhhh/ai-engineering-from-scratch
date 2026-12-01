@@ -1,6 +1,6 @@
 ---
 id: when-one-agent-is-enough
-title: Five agents for a task that one call handles
+title: 一个调用就能搞定的任务却上了五个智能体
 card: multi-agent
 kind: tradeoff
 level: 2
@@ -16,53 +16,53 @@ related: [multi-agent/the-single-agent-ceiling]
 updated: 2026-11-03
 ---
 
-A team proposes a five-agent pipeline, with a planner, a retriever, a writer, a critic and a formatter, for a summarization feature that one agent handles today in a dozen tool calls. The argument is that specialists produce better output. How do you decide, and what will the pipeline cost that the slide does not show?
+某团队提议为一个摘要功能搭建由规划者、检索者、撰稿者、批评者和格式化者组成的五智能体流水线，而目前单个智能体通过十几次工具调用就能完成该功能。他们的理由是「专家分工产出质量更高」。你如何做出技术选型，这条流水线又会带来哪些汇报幻灯片里没写出来的隐藏成本？
 
 ## Short answer
 
-Keep the single agent unless the task fails one of three tests: it needs more context than one window holds, it needs different prompts at different stages, or it has work that can run at the same time. A dozen tool calls on a task that fits in one window passes none of them. The pipeline adds a lossy compression step at each of four boundaries, coordination logic that has its own bugs, at least five serial model calls of latency, and five times the token cost.
+继续保留单智能体，除非任务未能通过以下三项检验中的任意一项：需要超出单窗口容量的上下文、不同阶段需要截然不同的提示词，或存在可以并行执行的子任务。在单窗口内只需十几次工具调用的任务一项都不满足。盲目拆成五智能体流水线会在四个边界上引入有损压缩、新增容易出错的协调逻辑、至少增加五次串行模型调用的延迟，并把词元成本放大五倍。
 
 ## Full answer
 
-### The three tests
+### 三项检验标准
 
-| Test | What it asks | This task |
+| 检验维度 | 核心问题 | 本任务情况 |
 |---|---|---|
-| Context | Does the working data exceed one window, roughly 100k tokens? | No, a dozen tool calls fit |
-| Expertise | Do stages need different system prompts? | A summarizer and a formatter can share one prompt |
-| Parallelism | Can parts of the work run at the same time? | The stages are serial |
+| 上下文容量 | 工作数据是否超过单个窗口（约 100k 词元）？ | 否，十几次工具调用完全装得下 |
+| 专业分工 | 不同阶段是否需要不同的系统提示词？ | 摘要撰写与格式整理完全可以共用一个提示词 |
+| 并行性 | 任务的某些部分能否同时运行？ | 各个阶段天然串行依赖 |
 
-The lesson's rule of thumb is that a task under 20 tool calls and 100k tokens stays with one agent.
+课程给出的经验法则是：工具调用少于 20 次且数据量在 100k 词元以内的任务，应当留给单智能体。
 
-### The hidden costs
+### 幻灯片没写的隐藏成本
 
-- **Lossy boundaries.** Every message between agents compresses the sender's full context into a message. Four boundaries are four places where the detail the critic needed is gone.
-- **Coordination bugs.** Who runs when, in which order, with which input is new code, and it fails in new ways.
-- **Latency.** Five agents are at least five serial model calls, more if the critic sends work back to the writer.
-- **Cost.** Each agent spends its own tokens, so the bill multiplies.
-- **Debugging.** One conversation becomes five, and a wrong answer has to be traced across the messages between them.
+- **有损边界。** 智能体之间每传递一次消息，都要把发送方的完整上下文压缩进一条消息里。四个交接边界意味着四个可能丢掉批评者所需关键细节的地方。
+- **协调缺陷。** 谁在何时、按什么顺序、带着什么输入运行，全都是新增的控制代码，而这些代码自己就会出故障。
+- **端到端延迟。** 五个智能体至少意味着五次串行模型调用，一旦批评者打回重写，延迟还会继续翻倍。
+- **账单成本。** 每个智能体都要单独消耗词元，整体费用成倍增长。
+- **调试难度。** 一段对话变成了五段对话，排查错误答案必须跨多条智能体消息逐段追踪。
 
-### When the slide would be right
+### 什么时候那张幻灯片才是对的
 
-If the feature grows to summarize documents that do not fit in one window, split by document and merge. If the critic needs a prompt that argues against the writer, that is a real second role. If three sources can be read at once, fan out. Each of those is one of the three tests, and the split should match the test it passes, not add every role at once.
+如果后续功能扩展到需要摘要单窗口装不下的超长文档，按文档拆分再合并就通过了第一项检验；如果批评者必须用对抗式提示词挑刺撰稿者，那就构成了一个真正需要独立提示词的第二角色；如果三份资料可以同时读取，那就适合扇出并行。每一次拆分都应当精准对应通过的那一项检验，而不是一上来把所有角色全堆上去。
 
-### How to settle it
+### 如何用数据拍板
 
-Run both on the same task set and measure quality, latency and tokens. The lesson's comparison shows the multi-agent version using more total tokens while each stage's context stays clean. If the quality gain does not pay for the latency and the cost, the single agent wins.
+在同一个任务集上同时运行单智能体与多智能体版本，并列对比质量、延迟和词元开销。课程的对比实验显示，多智能体版本虽然让每个阶段的局部上下文更干净，但总词元消耗明显更高。如果质量提升不足以覆盖额外的延迟与成本，单智能体就是赢家。
 
 ## Follow-ups
 
-- **Level 2:** The critic sends the draft back to the writer. What does that do to the latency? Expected: each round adds two more serial model calls, so the loop must have a cap on rounds.
-- **Level 2:** Which single split would you accept first, if any? Expected: a critic with an adversarial prompt, because it is the one role that needs a different system prompt, and only if the eval shows a gain.
-- **Level 3:** Why is the boundary between agents described as lossy compression? Expected: the receiving agent sees only the message, not the sender's tool results and reasoning, so any detail that was not written into the message is gone.
-- **Level 3:** How does the choice change if the summaries must be produced under a strict latency target? Expected: serial stages are the enemy of latency, so stay single or fan out only the parts that run in parallel.
+- **Level 2:** 如果批评者把草稿打回给撰稿者修改，延迟会发生什么变化？ Expected: 每打回一轮就会多出两次串行模型调用，因此这个回环必须设置明确的轮次上限。
+- **Level 2:** 如果必须先拆分出一个角色，你会最先接受哪一个？ Expected: 带有对抗式提示词的批评者，因为它是唯一真正需要不同系统提示词的角色，但前提依然是评估集证明确实有收益。
+- **Level 3:** 为什么说智能体之间的边界是一种有损压缩？ Expected: 因为接收方只能看到显式写进消息里的内容，发送方的原始工具结果和中间推理过程只要没写进去就会永久丢失。
+- **Level 3:** 如果摘要功能面临严格的端到端延迟上限，选型会如何变化？ Expected: 串行阶段是延迟的天敌，因此要么坚持单智能体，要么只把真正能并行的读取步骤扇出执行。
 
 ## Wrong answers
 
-- "Specialists always beat a generalist." Specialists win when the task fails one of the three tests, and this task fails none.
-- "More agents means more checks, so quality goes up." Each boundary loses information, and a critic that never sees the sources cannot check them.
-- "Token cost does not matter at our scale." Five agents multiply the bill and the latency on every request, and that is a product decision, not a detail.
+- "专家分工永远比通才强。" 只有当任务没通过那三项检验之一时专家分工才占优势，而眼下这项任务一条都没触发。
+- "智能体越多、检查越多，质量自然越高。" 每个边界都会丢失信息，一个根本看不到原始来源的批评者其实无从核查事实。
+- "按我们现在的规模，词元成本可以忽略不计。" 五个智能体会在每一次请求上成倍放大账单和延迟，这直接影响产品体验与经济性，绝不是无关紧要的细节。
 
 ## Taught in
 
-The [why multi-agent lesson](../../../phases/16-multi-agent-and-swarms/01-why-multi-agent/) gives the three tests, the complexity cost and the rule of thumb.
+[为什么使用多智能体课程](../../../phases/16-multi-agent-and-swarms/01-why-multi-agent/)给出了这三项检验、复杂度代价以及保持单智能体的经验法则。

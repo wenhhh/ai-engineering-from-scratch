@@ -1,8 +1,8 @@
-title: the abort, the hang, and what hid the fault
+title: 异常中止、挂死的位置以及什么屏蔽了故障
 source: manuals/sglang-101/capture/gpu/out-l4/small-pool-crash.txt
 lines: 18-26
 lang: text
-note: Both failures stop in the same call, and the last three lines say what made the fault disappear.
+note: 两类故障都停在同一个调用处，最后三行说明了是什么让故障不再出现。
 ---
 The abort:
 torch.AcceleratorError: CUDA error: an illegal memory access was encountered

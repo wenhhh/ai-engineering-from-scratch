@@ -1,8 +1,8 @@
-title: the last six lines of the failed start
+title: 启动失败时的最后六行日志
 source: manuals/sglang-101/capture/gpu/incidents/l4-chunk-8192-prefill-graph-oom.txt
 lines: 3-8
 lang: text
-note: Read the line that starts with Capturing and the line below it before you read the PyTorch assert.
+note: 阅读 PyTorch 断言之前，先读以 Capturing 开头的那一行及其紧接着的下一行。
 ---
 [2026-10-18 07:27:15] KV Cache is allocated. dtype: torch.bfloat16, #tokens: 24094, K size: 1.65 GB, V size: 1.65 GB
 [2026-10-18 07:27:15] Memory pool end. avail mem=2.90 GB

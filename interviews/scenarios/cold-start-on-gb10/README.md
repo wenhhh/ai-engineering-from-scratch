@@ -1,6 +1,6 @@
 ---
 id: cold-start-on-gb10
-title: A five-minute cold start on the GB10
+title: GB10 上耗时五分钟的冷启动
 card: scenarios
 kind: incident
 level: 2
@@ -26,54 +26,54 @@ source:
 
 ## Situation
 
-A team serves `Qwen/Qwen3-30B-A3B-Instruct-2507` from a pool of GB10 machines behind an autoscaler. At a traffic spike the autoscaler starts new replicas. Each new replica takes more than five minutes before it answers its first request, so the autoscaler counts it as unhealthy and starts more. By the time the replicas are up, the spike is over, and the team pays for machines that served nothing.
+某团队在一组位于自动扩缩器后的 GB10 机器上部署提供 `Qwen/Qwen3-30B-A3B-Instruct-2507` 服务。遇到流量波峰时，自动扩缩器会拉起新副本。但每个新副本都要五分钟以上才能响应第一个请求，于是扩缩器判定它不健康并继续拉起更多副本。等副本终于就绪时波峰早已过去，团队为大量毫无服务的机器白白付了费。
 
-The first guess is the image pull or the network. The logs rule both out: the container image was already on each machine, and the weights were on the local NVMe drive. The second guess is that the model is simply too large for the machine, but each replica serves well once it is up.
+团队最初怀疑是镜像拉取或网络拖慢了速度，但日志排除了这两点：容器镜像早已缓存于每台机器本地，模型权重也就在本地 NVMe 盘上。第二种猜测是模型对于这台机器来说实在太大，但事实上每个副本一旦拉起后都能流畅提供服务。
 
 ## Evidence
 
-- [the settings of the server that started](evidence/the-settings.txt)
-- [the end of the weight load](evidence/weight-load.txt)
-- [the compile and the warmup](evidence/compile-time.txt)
-- [the graph capture and the KV cache sizing](evidence/graphs-and-pool.txt)
-- [the memory accounting line at the end of startup](evidence/memory-split.txt)
+- [启动成功的服务的参数设置](evidence/the-settings.txt)
+- [权重加载阶段结束时的日志](evidence/weight-load.txt)
+- [模型编译与预热耗时](evidence/compile-time.txt)
+- [CUDA 图捕获与 KV 缓存定容日志](evidence/graphs-and-pool.txt)
+- [启动结束时的内存分配统计行](evidence/memory-split.txt)
 
 ## Questions
 
-1. Read the startup lines in order. Where did the five minutes go, and how much of that was the copy of the weights?
-2. On this machine the weights and the GPU allocation live in one memory. Why does the load still take minutes?
-3. Which lines prove that the server sized itself as planned, and what do they say about a fraction of 0.75 on this machine?
-4. What can a second start of the same image on the same machine skip, and what must it pay again?
-5. A field report cut a cold start of another engine from 695 s to 88 s and then to 9.6 s. Which cost did each step remove, and which of those steps apply here?
-6. How does this change the autoscaling design?
+1. 按时间顺序阅读启动日志。这五分钟主要花在了哪里，其中权重拷贝占了多少时间？
+2. 在这台机器上，模型权重与 GPU 分配同处一片物理内存中。为什么加载仍然需要好几分钟？
+3. 哪些日志行证明服务按预期完成了显存规划，它们如何说明 0.75 这一比例在这台机器上的表现？
+4. 同台机器上使用同一镜像第二次启动时，哪些开销可以跳过，哪些开销必须重新支付？
+5. 一份业界实战报告将另一套引擎的冷启动从 695 s 压到了 88 s，再压到 9.6 s。每一步分别消除了什么开销，其中哪些步骤适用于当前机器？
+6. 这些事实会如何改变自动扩缩容架构的设计？
 
 ## Walkthrough
 
-Read the log as a timeline. The weight loader finished after 325.26 seconds, and the model loading line reports 56.93 GiB of memory and 330.542793 seconds. The compile took 18.67 s in total and the warmup 0.40 s. The graph capture finished in 39 secs and took 1.17 GiB. So the weights are almost all of the start, and the compile and the graphs together are about one minute of it.
+把日志按时间线来读。权重加载器在 325.26 秒后完成，模型加载统计行报告占用 56.93 GiB 内存、耗时 330.542793 秒。编译阶段总计耗时 18.67 s，预热耗时 0.40 s。图捕获在 39 secs 内完成并占用 1.17 GiB。因此，几乎整个启动时间都消耗在加载权重上，编译与图捕获加起来只占其中约一分钟。
 
-The second question is why a copy inside one memory takes so long. The loader copies each tensor from the memory-mapped safetensors file into the GPU allocation, one tensor at a time. On the GB10, a copy from a file-backed page is slow. An open issue in the engine's tracker measured about 1.7 ms for each tensor copied from the file view, against about 0.2 ms for a copy that started in host memory. The 0.31.0 release made a different part of the load faster, an indexed lookup of expert names that saves about 25 s on this machine, and the cost of each tensor copy stays. The fix is not in a flag.
+第二个问题是为什么在同一块内存内部拷贝还会这么慢。加载器从内存映射的 safetensors 文件中逐个张量地将权重拷入 GPU 分配区域。在 GB10 上，从文件映射页发起拷贝的速度很慢。该引擎追踪库中的一个公开问题实测显示，从文件视图拷贝每个张量约耗时 1.7 ms，而从主机内存发起拷贝仅约 0.2 ms。0.31.0 版本加速了加载流程中的另一部分（专家名称索引查找，在这台机器上省下约 25 s），但逐张量拷贝的开销依然存在。这不是改一个启动参数就能解决的。
 
-The sizing lines show that the memory plan held. The settings line asked for a fraction of 0.75 and an override of 14,685 blocks. The server found 31.32 GiB available for the KV cache, overrode its own count of 21,381 blocks with the 14,685 that the sweep wanted, and reported a pool of 234,960 tokens, enough for 28.68 concurrent requests of 8,192 tokens. The accounting line at the end gives the whole split: 114.94 of 121.69 GiB free at startup, a desired share of 91.27 GiB at 0.75, and an actual use of 58.16 GiB for the weights and other memory, 1.78 GiB for the peak activation and 0.31 GiB for the graphs, with 31.32 GiB of cache in use. On unified memory the fraction is a share of the whole machine, and the rest stays free for the OS and its page cache.
+定容日志行表明内存规划完全生效。设置行要求 0.75 的比例并覆盖指定 14,685 个块。服务检测到 KV 缓存可用空间为 31.32 GiB，按参数扫描所需的 14,685 块覆盖了其自算的 21,381 块，并报告可容纳 234,960 个词元，足以支持 28.68 个 8,192 词元的并发请求。末尾的统计行给出了完整切分：启动时 121.69 GiB 中有 114.94 GiB 空闲，按 0.75 计算的目标配额为 91.27 GiB，实际消耗为权重及其他内存 58.16 GiB、峰值激活值 1.78 GiB、图占 0.31 GiB，以及在用缓存 31.32 GiB。在统一内存上，该比例针对的是整机内存，其余空间留给操作系统及其页缓存。
 
-A second start on the same machine pays the weights again. The compile is different: the log shows the engine saving its compiled function to a cache directory, so the next start loads it instead of compiling. The graph capture repeats. The field report in the SGLang manual, from an engineer blog of April 2026 about an eight-GPU server, timed the same phases on the other engine: 695 s cold, with 531 s of it the weight load. Kernel caches kept between runs brought a warm start to 88 s, and a process checkpoint with the weights staged in host memory brought it to 9.6 s. The first step is the cache mount that applies here. The last step needs host memory that the weights can wait in, which this machine shares with the GPU.
+同一台机器上的第二次启动仍要再次支付权重加载时间。编译阶段则不同：日志显示引擎把编译后的函数保存到了缓存目录，因此下次启动可以直接加载而无需重新编译。图捕获则每次都要重复。SGLang 手册引用的那份来自 2026 年四月工程师博客、针对八卡服务器的实战报告，在另一套引擎上计时了相同阶段：冷启动 695 s，其中权重加载占 531 s；在多次运行间保留内核缓存将热启动降到 88 s；再结合将权重预置于主机内存的进程检查点则进一步降到 9.6 s。第一步对应的缓存挂载适用于当前场景；而最后一步要求主机内存足以单独暂存一份权重，这在这台由 GPU 与主机共享同一片内存的机器上行不通。
 
 ## Resolution
 
-The cold start is the weight copy, 325.26 s of a 330 s load, and no serving flag shortens it. The team changes the design around that fact. Each replica starts once and stays up, because a restart pays the full load again. The weights stay on the local NVMe drive and never on a network mount. The compile cache directory is on a volume that survives the container, so the second start skips the 18.67 s compile.
+冷启动的瓶颈就是权重拷贝，在 330 s 的加载过程中占了 325.26 s，没有任何推理服务参数能够缩短它。团队围绕这一客观事实调整了架构设计：每个副本启动一次后保持常驻，因为重启就会重新支付完整的加载时间；权重始终放在本地 NVMe 盘上，绝不放在网络挂载盘；将编译缓存目录挂载到生命周期长于容器的持久卷上，使第二次启动跳过 18.67 s 的编译开销。
 
-The autoscaler changes in two ways. Its readiness check waits for the application startup line and one short request, and a replica that is still loading counts as starting, not as unhealthy, so the autoscaler stops adding replicas on top of replicas that are about to come up. And the scaling signal moves from the current queue to a forecast with a lead time longer than the six minutes that a start takes, or the pool keeps warm standby replicas that are already loaded. On this machine the fraction of 0.75 left 31.32 GiB for the cache. The block override capped the pool at 234,960 tokens, and without the override the same memory holds about 342,000 tokens at 96 KiB per token, so a standby replica can take a large share of a spike by itself.
+自动扩缩器同步做出两项改造。首先，就绪探针会等待应用启动就绪行和一次短请求成功后再放行流量，同时把仍在加载中的副本标记为“正在启动”而非“不健康”，避免扩缩器在即将就绪的副本之上盲目叠加新副本。其次，扩缩信号从当前队列长度改为提前量大于六分钟启动耗时的负载预测，或者干脆保留已完成加载的热备副本。在这台机器上，0.75 的比例为缓存留出了 31.32 GiB。块数量覆盖参数把内存池限制在了 234,960 个词元；若取消该覆盖，按每词元 96 KiB 计算，同一片显存可容纳约 342,000 个词元，使单个热备副本就能独自承接相当大一部分突发流量。
 
 ## Wrong turns
 
-- "The image pull is slow, cache the image." The image was local. The log puts 325.26 s in the weight loader after the container had started.
-- "Add replicas faster when the queue grows." Every replica pays the same five minutes, and the spike lasts less than that. More replicas that arrive late cost more and serve nothing.
-- "Lower the memory fraction so the server starts sooner." The fraction decides the cache size, not the copy speed. The weights take 56.93 GiB and 325.26 s at any fraction.
-- "Turn off the compile and the graphs to save a minute." Together they cost about one minute of a five-minute start, the compile is cached after the first start, and both pay back on every decode step for the life of the replica.
+- "镜像拉取太慢，把镜像缓存到本地就行。" 镜像本来就在本地。日志显示容器启动之后，权重加载器单独耗费了 325.26 s。
+- "队列一增长就加快扩容速度。" 每个新副本都要耗时五分钟，而流量波峰持续时间往往短于这个周期。姗姗来迟的副本只会白花钱却什么流量也接不到。
+- "调低显存比例让服务启动更快。" 该比例决定的是 KV 缓存池大小，而不是拷贝速度。无论比例设多少，56.93 GiB 的权重照样需要 325.26 s。
+- "关掉编译和 CUDA 图来省下一分钟。" 两者加起来在五分钟冷启动里只占一分钟左右，首次启动后编译还会被缓存，而这两项优化在副本整个生命周期的每一步解码中都能持续回本。
 
 ## Generalize
 
-When a start is slow, read the phase timings before you change anything, because the largest phase is usually one that no flag controls. Then move the design to fit it: start rarely, keep what a restart can reuse on storage that survives, and give the autoscaler a signal with more lead time than the start takes. A replica that is loading is not unhealthy, and a probe that cannot tell the difference will scale a fleet into the ground.
+当启动变慢时，动手改配置前先读一遍各阶段的耗时分布，因为占比最大的阶段往往不受任何参数控制。随后根据这个瓶颈去调整系统设计：减少重启频率，把可复用的产物放在持久化存储上，并为自动扩缩器提供提前量大于启动耗时的预测信号。正在加载中的副本并不是故障实例，无法区分这两者的探针会把整个集群拖入无效扩容的死循环。
 
 ## Taught in
 
-The vLLM manual reads this startup log in [the DGX Spark page](../../../manuals/vllm-101/sections/2-3-size-memory-on-a-dgx-spark.md), weighs compile and graph capture in [the compile page](../../../manuals/vllm-101/sections/4-3-keep-cuda-graphs-and-compile-on.md) and names the image and the driver in [the version pins](../../../manuals/vllm-101/sections/r-4-version-pins.md), and the SGLang manual gives the cache directories and the field report in [its operating page](../../../manuals/sglang-101/sections/7-1-operating-sglang.md).
+vLLM 手册在[DGX Spark 章节](../../../manuals/vllm-101/sections/2-3-size-memory-on-a-dgx-spark.md)解析了这份启动日志，在[编译章节](../../../manuals/vllm-101/sections/4-3-keep-cuda-graphs-and-compile-on.md)权衡了编译与图捕获开销，在[版本锁定章节](../../../manuals/vllm-101/sections/r-4-version-pins.md)标明了镜像与驱动版本，而 SGLang 手册则在[运维章节](../../../manuals/sglang-101/sections/7-1-operating-sglang.md)给出了缓存目录设置及那份实战报告。

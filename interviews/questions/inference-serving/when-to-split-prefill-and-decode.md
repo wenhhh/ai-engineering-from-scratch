@@ -1,6 +1,6 @@
 ---
 id: when-to-split-prefill-and-decode
-title: When prefill-decode disaggregation pays
+title: 何时值得拆分预填充与解码服务器
 card: inference-serving
 kind: design
 level: 3
@@ -16,61 +16,61 @@ related: []
 updated: 2026-11-03
 ---
 
-Your chat users see a smooth stream until someone pastes a long document, and then every stream pauses while the server prefills it. A colleague proposes prefill-decode disaggregation: separate prefill servers and decode servers. When does that split pay, what does it not do, and how would you decide?
+你的对话用户平时收到的输出流很平滑，但只要有人贴入一篇长文档，全服所有用户的输出流就会一起卡顿，直到服务器把长文档预填充完。一位同事提议采用预填充与解码分离架构（Prefill-Decode Disaggregation），把预填充服务器和解码服务器拆开部署。这种拆分什么时候才划算、它做不到什么，你又该如何做出决策？
 
 ## Short answer
 
-Split prefill from decode when the measured problem is the tail of the inter-token latency and long prompts cause it, because a prefill server then never shares a step with a stream. It does not raise throughput: the documentation says so, it costs a KV transfer for every request plus more servers and a router, and a 2025 study found that even the tail gain depends on the load and on the path that moves the cache. Decide with a measurement: one server first, then copies behind a gateway, and the split last, compared with the same GPUs run as plain servers at your real load.
+只有当实测瓶颈明确是由长提示词引发的词元间尾延迟时才考虑拆分预填充与解码，因为拆分后预填充服务器再也不会与正在解码的输出流共享同一步计算。它并不能提高总吞吐量（官方文档也明确指出了这一点），还会为每个请求增加跨机键值传输开销以及更多服务器与路由组件，而且 2025 年的一项研究发现连尾延迟的改善本身也取决于负载水平与缓存传输路径。决策应当依靠逐级实测对比：先测单机，再测网关后面的多副本，最后才测分离架构，并在真实负载下与等量 GPU 跑普通混合部署的表现正面比较。
 
 ## Full answer
 
-### What it solves and what it does not
+### 它解决了什么，又解决不了什么
 
-On one server a long prompt shares each step with the running streams, and every stream waits a little longer for its next token. Chunked prefill makes the pause shorter but cannot remove it. Two kinds of server remove it: a prefill server computes the prompt and builds its KV cache, and a decode server receives that cache and writes the answer.
+在单台混合部署服务器上，长提示词会与正在流式输出解码的请求共享同一步计算，导致每条流都要等更久才能吐出下一个词元。分块预填充可以缩短单次卡顿，但无法彻底消除它。把角色拆成两类服务器能根除这种干扰：预填充服务器专职计算提示词并生成键值缓存，解码服务器接收这份缓存并负责生成回答。
 
-The vLLM documentation says that disaggregated prefill does not raise throughput. It gives control over the first token and the stream as two separate numbers, and it controls the tail of the inter-token latency. Even that gain is a condition, not a default: the study that compared split servers with servers that run both stages found that it depends on the request load and on the path that moves the cache.
+vLLM 官方文档明确指出，分离式预填充并不会提升吞吐量。它真正的价值在于把首词元时间和流式平滑度拆成两个可以独立控制的指标，并压低词元间延迟的尾部尖刺。即便这项尾延迟收益也不是无条件送的：对比分离部署与混合部署的研究发现，效果取决于具体请求负载以及搬运缓存所用的传输链路。
 
-### How the cache moves
+### 键值缓存是如何跨机搬运的
 
-In SGLang the gateway starts every exchange. It picks one prefill server and one decode server, adds the bootstrap host and port of the prefill server and a random 63-bit room number, and sends the same request to both. The decode server reserves KV slots and publishes their addresses. The prefill server runs a normal prefill and writes the KV pages straight into those slots, a one-sided RDMA write with the default transfer backend, or over TCP on a cluster without RDMA cards. The decode server sees the transfer finish and adds the request to its running batch. Every transfer moves through bootstrapping, waiting, transferring and success, and any stage can fail. The bootstrap port defaults to 8998, both timeouts to 300 seconds, and the transfer queue count to 4.
+在 SGLang 中，网关负责发起每一次交互。它挑选一台预填充服务器和一台解码服务器，附加预填充服务器的引导（Bootstrap）主机端口以及一个随机的 63 位房间号，然后把同一份请求同时发给两端。解码服务器先预留 KV 槽位并公布其内存地址。预填充服务器跑完正常预填充后，直接把 KV 页写入这些远端槽位（默认传输后端走单边 RDMA 写入，没有 RDMA 网卡的集群则走 TCP）。解码服务器确认传输完成后，就把请求加入运行批次。每次传输都会经历引导、等待、传输和成功几个阶段，任何一个阶段都可能失败。引导端口默认为 8998，两项超时默认均为 300 秒，传输队列数默认为 4。
 
-In vLLM each server gets a KV connector and a role, `kv_producer` or `kv_consumer`, and the common connector needs a library that the wheel does not install, pinned at 1.4.1. A router sends each request to the prefill server first, reads the transfer parameters from its response, and sends the request to the decode server with them. If a transfer fails, the default policy fails the request; `kv_load_failure_policy` set to `recompute` computes the prompt again on the decode server instead.
+在 vLLM 中，每台服务器配置一个 KV 连接器并指定角色（`kv_producer` 或 `kv_consumer`），常用连接器还依赖一个默认安装包未附带的库（版本固定在 1.4.1）。路由器先把请求发给预填充服务器，从响应里拿到传输参数后，再带着这些参数把请求发给解码服务器。如果传输失败，默认策略是直接让请求失败；若把 `kv_load_failure_policy` 设为 `recompute`，解码服务器则会退回到本地重新计算该提示词。
 
-Never send a request straight to a role server. The scheduler asserts that a bootstrap room exists and tells you to use the router.
+切勿把请求直接发往单个角色服务器。调度器会断言引导房间号必须存在，并报错提示你必须走路由器。
 
-### The order to decide
+### 渐进式决策顺序
 
-1. Measure TTFT and inter-token latency on one server with a benchmark that mixes long and short prompts.
-2. Add data-parallel copies behind a gateway, and measure again.
-3. Split only when the inter-token tail still rises when long prompts arrive, and compare the split with the same GPUs as plain servers at your real load.
+1. 先用混合了长短提示词的压测集，在单台服务器上实测 TTFT 与词元间延迟。
+2. 在网关后面增加数据并行副本，再次测量。
+3. 只有当长提示词到达时词元间尾延迟依然飙升，才动手拆分，并在真实负载下把分离方案与等量 GPU 跑普通混合服务器的方案直接对比。
 
-### Size the two sides
+### 如何配比两端的机器数量
 
-Long prompts with short answers need more prefill capacity. Short prompts with long answers need more decode capacity. One test on eight GPUs found that at high concurrency one prefill server for three decode servers won every metric, while at low concurrency three to one and two to two gave a better first token. It shows the direction, not your ratio. Measure the first token and the stream on each side and move one server at a time.
+长提示词配短回答需要更多预填充算力；短提示词配长回答则需要更多解码算力。一项在八张 GPU 上进行的测试显示：在高并发下，一台预填充配三台解码服务器在所有指标上全面胜出；而在低并发下，三配一或二配二反而能给出更低的首词元时间。这组数据只说明方向，不能直接套用为你的配比。实际部署时应分别测量两端的首词元和输出流表现，一次挪动一台机器来调优。
 
-### What went wrong for other teams
+### 其他团队踩过的坑
 
-- A pair with one prefill and one decode server had a higher first token than one plain server with the same split of GPUs. An old transfer library was the cause, and an upgrade fixed it. Without the single-server baseline nobody would have known.
-- At 64 concurrent requests one setup logged many bootstrap failures and `Aborted by AbortReq` on the prefill side, while 4 to 7 concurrent requests worked. The router's timeout for the prefill client was too short, and a later fix lengthened it. The rule: an abort means the client or the router aborted, so check timeouts before you suspect the transfer.
-- With the overlap scheduler on, one deployment saw throughput rise about 10 percent and the first token get much worse, because the KV transfer waited for the next kernel launch; their fix was a flag that the manual could not find in the pinned version.
+- 一组一预填充配一解码的分离部署，首词元时间反而不如把同样几张 GPU 跑成一台普通服务器。根因是旧版传输库拖慢了搬运，升级传输库后才修好。若没有单机基线作对照，根本发现不了分离反而变慢了。
+- 一套部署在 64 并发请求下报出大量引导失败和预填充端的 `Aborted by AbortReq`，而在 4 到 7 并发时却完全正常。最终查明是路由器给预填充客户端设的超时太短，调长超时后解决。一条铁律：日志里出现 abort 说明是客户端或路由器主动中止了请求，先查超时设置再去怀疑传输链路。
+- 某次部署在开启重叠调度器后，吞吐量涨了约 10%，但首词元时间却大幅恶化，因为 KV 传输被卡住去等下一次内核启动；他们的修复依赖一个参数，但手册在当前固定版本中未能找到该参数。
 
-### What to watch after the split
+### 拆分后必须盯紧哪些指标
 
-The bootstrap-failed and transfer-failed counters must stay flat. The transfer latency and speed gauges show the cost of each move. The decode pre-allocation and transfer queue gauges show requests that wait for memory or for a transfer. In every benchmark, read the retokenized output tokens before the throughput.
+bootstrap 失败与传输失败计数器必须保持平稳不涨。传输延迟与速率指标反映了每次跨机搬运的代价。解码端预分配队列与传输队列指标则能暴露出请求是在等显存还是在等传输。在每一轮基准测试中，看吞吐量之前一定要先核对重分词后的输出词元数。
 
 ## Follow-ups
 
-- **Level 3:** On the same GPUs, the split pair's first token arrives later than the plain server's. What do you suspect first? Expected: the transfer path, an old transfer library or a router timeout; one incident fixed it with an upgrade, and only the single-server baseline showed that the split made it worse.
-- **Level 3:** Prefill logs aborts at a load of 64 users and works at 4 to 7. Where is the fault? Expected: in the router or client timeouts, which aborted requests that were still running, not in the transfer; a later fix lengthened the router timeout.
-- **Level 4:** How do you pick the ratio of prefill to decode servers? Expected: from your prompt and answer lengths and your concurrency; long prompts with short answers need more prefill and the reverse more decode; one test found one prefill for three decode servers won at high concurrency and three to one or two to two gave a better first token at low concurrency, so measure both sides and move one server at a time.
+- **Level 3:** 用同样的 GPU，拆分后的双机首词元却比普通单机还要慢。你最先怀疑什么？ Expected: 首先怀疑传输路径，例如旧版传输库或路由器超时；有案例就是靠升级传输库才修好，而且当时正是靠单机基线对比才发现拆分把性能拉垮了。
+- **Level 3:** 预填充端在 64 个用户下频频记录请求中止日志，而在 4 到 7 个用户下一切正常。故障出在哪里？ Expected: 出在路由器或客户端超时太短，把还在正常执行的请求强行中止了，问题不在传输本身；后来加长路由器超时时间就解决了。
+- **Level 4:** 如何确定预填充服务器与解码服务器的配比？ Expected: 取决于提示词长度、回答长度和并发度；长提示词短回答需要更多预填充，反之需要更多解码；一项测试显示高并发下 1 台预填充配 3 台解码全面胜出，而低并发下 3 配 1 或 2 配 2 首词元更快，因此应分别实测两端并逐台调整。
 
 ## Wrong answers
 
-- "Disaggregation raises throughput." The documentation says it does not; it gives control over the first token and the stream as two numbers and costs a KV transfer per request and more servers.
-- "Send requests straight to the decode server to skip the router." The scheduler asserts that a bootstrap room exists and tells you to send requests to the router; the room is how the two servers find each other's half of one request.
-- "A failed transfer falls back to a normal prefill." The vLLM default policy fails the request; set the failure policy to recompute if you want the decode server to compute the prompt again.
-- "Chunked prefill already solves this." It makes the pause shorter but cannot remove it, because the chunk still shares the step with the running decodes; the split removes the sharing at the cost of a transfer and a second set of failures.
+- "分离部署能提高系统总吞吐量。" 文档明确指出它不会提升吞吐量；它的作用是把首词元和输出流解耦成两个独立指标，代价是每个请求都要跨机传输 KV 且增加服务器与路由复杂度。
+- "为了省掉路由开销，直接把请求发给解码服务器。" 调度器会断言请求必须带有引导房间号并拒绝直连；房间号正是两端服务器对齐同一个请求上下文的凭证。
+- "万一 KV 传输失败，引擎会自动回退成普通预填充。" vLLM 的默认策略是直接让请求失败；只有显式把失败策略设为 recompute，解码服务器才会重新计算提示词。
+- "分块预填充已经彻底解决这个问题了。" 分块预填充只是缩短了单次停顿而无法根除，因为每个分块依然要与运行中的解码步共享算力；分离部署才真正取消了这种共享，代价是引入跨机传输和新一类故障面。
 
 ## Taught in
 
-[Split prefill and decode](../../../manuals/vllm-101/sections/6-3-split-prefill-and-decode.md) and [the SGLang disaggregation section](../../../manuals/sglang-101/sections/6-3-prefill-decode-disaggregation.md) cover the setup, the limits and the incidents.
+[拆分预填充与解码](../../../manuals/vllm-101/sections/6-3-split-prefill-and-decode.md)与[SGLang 预填充与解码分离章节](../../../manuals/sglang-101/sections/6-3-prefill-decode-disaggregation.md)完整覆盖了架构配置、限制条件与现网故障案例。

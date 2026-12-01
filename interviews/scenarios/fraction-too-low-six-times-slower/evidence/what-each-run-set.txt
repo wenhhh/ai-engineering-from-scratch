@@ -1,8 +1,8 @@
-title: the one flag that differed between the runs
+title: 几次运行之间唯一不同的标志
 source: manuals/miles-101/capture/gpu/out-gb10/frac-low-kv.txt
 lines: 1-2
 lang: text
-note: The second line gives the fraction of each run.
+note: 第二行给出了每次运行设置的比例。
 ---
 # Live check 2026-10-23, Qwen3-0.6B, 1 step, launcher defaults plus one flag.
 # frac-low: --sglang-mem-fraction-static 0.02. frac-check: 0.25. plain: launcher default 0.4.

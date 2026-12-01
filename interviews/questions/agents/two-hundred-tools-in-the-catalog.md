@@ -1,6 +1,6 @@
 ---
 id: two-hundred-tools-in-the-catalog
-title: Two hundred registered tools, forty visible at a time
+title: 目录里注册了两百个工具，但每次只暴露四十个
 card: agents
 kind: design
 level: 4
@@ -16,56 +16,56 @@ related: [agents/error-paths-the-model-can-fix]
 updated: 2026-11-03
 ---
 
-Your harness has grown to about two hundred tools across several teams. The model cannot hold all of them in context, two teams once registered the same name and the second silently replaced the first, and the success rate has fallen as the catalog grew. Design the registry and the policy for what the model sees on each turn.
+你的运行框架已经膨胀到跨多个团队的约两百个工具。模型无法把它们全部装进上下文；曾有两个团队注册了同名工具，后注册的悄无声息地覆盖了前一个；随着目录变大，工具调用成功率也一路下滑。请设计一套工具注册表，并制定模型在每一轮能看到哪些工具的暴露策略。
 
 ## Short answer
 
-Make the registry the only source of truth for what exists, what shape the arguments take and which handler runs, and surface only ten to forty tools per turn. The registry holds a typed record per tool, rejects a second registration of a name unless the caller asks to override, and validates every call against a small schema subset with pointer-shaped errors. The exposure policy loads tool metadata into context only when the task needs it, and the fewer tools the model sees, the better it calls them.
+把注册表打造成「存在哪些工具、参数是什么形状以及由哪个处理函数执行」的唯一事实来源，同时每轮只向模型暴露十到四十个工具。注册表为每个工具维护一条类型化记录，除非调用方明确要求覆盖否则拒绝重复注册同名工具，并依据一个精简模式子集在调用前完成校验并返回指针格式的错误。暴露策略只在任务需要时才把工具元数据加载进上下文，模型看到的工具越精简，调用得就越准确。
 
 ## Full answer
 
-### The record
+### 工具记录结构
 
-| Field | Purpose |
+| 字段 | 作用 |
 |---|---|
-| `name` | Unique, lower-case segments separated by dots |
-| `description` | One line shown to the model |
-| `schema` | A subset of JSON Schema with eight keywords |
-| `handler` | The callable, opaque to the validator |
-| `idempotent` | Lets the dispatcher decide whether a retry is safe |
-| `timeout_ms` | Per-tool override of the dispatcher default |
+| `name` | 唯一名称，由点号分隔的小写分段组成 |
+| `description` | 展示给模型的单行说明 |
+| `schema` | 包含八个关键字的 JSON Schema 子集 |
+| `handler` | 可调用处理函数，对校验器保持不透明 |
+| `idempotent` | 让分发器判断失败后是否可以安全重试 |
+| `timeout_ms` | 覆盖分发器默认值的单工具超时配置 |
 
-The schema is data and the handler is code. Keep them apart so that validation never ends up inside handlers.
+模式是数据，处理函数是代码。把两者彻底分离，才能保证校验逻辑永远不会跑进各团队自己的处理函数里。
 
-### Three registry rules
+### 三条注册表硬规则
 
-1. **No silent overwrite.** `register` raises on a known name unless `override=True`. The incident in the prompt is this rule missing.
-2. **Validate before dispatch.** A pure, recursive walk over the schema returns `Ok` or a list of errors with JSON pointer paths. No coercion, no handler call, no I/O, so the validator can run again over a replay log.
-3. **The registry is shape, not safety.** Timeouts and sandboxing live in the dispatcher. A validated call can still misbehave.
+1. **禁止静默覆盖。** 除非传入 `override=True`，否则 `register` 遇到已存在名称直接抛错。题干中的命名冲突事故正是因为缺少这条规则。
+2. **分发前先校验。** 对模式执行纯递归遍历，返回 `Ok` 或带有 JSON Pointer 路径的错误列表。不做隐式类型转换、不调用处理函数、不执行 I/O，从而确保校验器可以在重放日志上反复复现运行。
+3. **注册表管形状，不管安全。** 超时控制与沙箱隔离放在分发器层。一个通过了形状校验的调用依然可能做出危险行为。
 
-### The exposure policy
+### 工具暴露策略
 
-A catalog of two hundred tools and a context that fits forty is a routing problem. Surface a subset per turn based on the task, and load the rest just in time. The workbench lesson describes the pattern as skills that are revealed step by step: a function registry whose metadata enters context only when needed. The same lesson reports a team that deleted 80 percent of its agent's tools and saw the success rate go from 80 percent to 100 percent. More tools in view means more wrong choices, longer prompts and more schema to misread.
+面对两百个工具的目录和只放得下四十个工具的上下文，这本质上是一个路由问题。每轮根据当前任务只暴露一个子集，其余工具按需即时加载。工作台课程将这一模式描述为「按步骤渐进揭示的技能」：只有当任务确实需要时，函数注册表中的元数据才会进入上下文。同一节课还报告了一个案例：某团队删掉了智能体 80% 的工具后，任务成功率从 80% 跃升至 100%。视野里工具越多，错误选择就越多，提示词也越冗长，需要误读的模式也越多。
 
-Practical selection signals: the active scope contract, the task type on the board, the tools used in the last few turns, and an explicit request from the model for a named family. Log the exposed set per turn so that a failure can be traced to a missing tool rather than a wrong call.
+实用的筛选信号包括：当前范围契约、任务看板上的任务类型、最近几轮使用过的工具，以及模型显式请求加载某一具名工具族。记录每一轮实际暴露的工具集合，这样事后排查时就能分清故障究竟是「缺少所需工具」还是「调用出错」。
 
-### What grows next
+### 规模继续增长后的演进
 
-Past about fifty tools, add `$ref` against a local definitions block so that shared argument shapes are written once, and `additionalProperties: false` so that an extra argument is an error rather than a silent drop. Both are small. Both are common.
+当工具数量超过大约五十个时，先添加两项轻量且通用的扩展：引用本地定义块的 `$ref` 让共享参数结构只需写一遍，以及 `additionalProperties: false` 让多余参数直接报错而不是被静默忽略。
 
 ## Follow-ups
 
-- **Level 3:** Two teams want the same tool name for different handlers. What do you do? Expected: refuse the collision, namespace by dotted segment, and let the exposure policy pick the family the task needs.
-- **Level 3:** How do you prove the validator is still correct after a refactor? Expected: run it over a saved replay log of real calls, which works because it has no I/O, no clock and no globals.
-- **Level 4:** What breaks if the exposure policy is itself a model call? Expected: a second nondeterministic step on every turn, so the selection should be rule-based from the contract and the board, with the model allowed only to request a named family.
-- **Level 4:** The dispatcher retries a failed call. Which record field decides whether it may? Expected: `idempotent`, because a retry of a non-idempotent tool can repeat a side effect.
+- **Level 3:** 两个团队想用同一个工具名称绑定不同的处理函数，怎么处理？ Expected: 拒绝命名冲突，采用点分隔命名空间隔离，再由暴露策略挑选当前任务所需的那一个命名空间工具族。
+- **Level 3:** 重构代码之后，如何证明校验器依然完全正确？ Expected: 拿保存的真实调用重放日志重跑一遍校验器，因为它没有 I/O、不依赖时钟也不依赖全局状态。
+- **Level 4:** 如果把暴露策略本身也做成一次模型调用，会出什么问题？ Expected: 这会在每一轮引入第二个非确定性步骤，因此筛选应由基于契约和看板的确定性规则主导，最多只允许模型主动请求某一具名工具族。
+- **Level 4:** 分发器准备重试一次失败的工具调用，记录里的哪个字段决定能否重试？ Expected: `idempotent` 字段，因为对非幂等工具重试可能会重复触发不可逆副作用。
 
 ## Wrong answers
 
-- "Give the model the whole catalog and let it choose." The model cannot hold two hundred schemas, and success fell as the catalog grew, so the fix is fewer tools in view.
-- "Put validation in each handler, close to the code it protects." Validation inside handlers drifts per team and turns the dispatcher into a guessing game that ends in a stack trace.
-- "Allow re-registration so that teams can hot-fix a tool." A silent replace is the incident in the prompt, and a fix should pass an explicit override that shows up in review.
+- "把整个目录都交给模型让它自己挑。" 模型无法在上下文中容纳两百份模式，而且成功率会随目录扩大而下降，解决之道正是减少同屏暴露的工具数量。
+- "把参数校验写进每个处理函数内部，贴近被保护的代码。" 散落在处理函数里的校验会随团队各自漂移，还会让分发器陷入靠堆栈报错猜原因的境地。
+- "允许重复注册以方便团队热更新工具。" 静默覆盖正是题目里的事故原因，热更新修复应当显式传入并在评审中可见的覆盖参数。
 
 ## Taught in
 
-The [tool registry lesson](../../../phases/19-capstone-projects/21-tool-registry-schema-validation/) builds the record and the validator, and the [why capable models still fail lesson](../../../phases/14-agent-engineering/31-agent-workbench-why-models-fail/) places skills and tool catalogs among the harness primitives.
+[工具注册表课程](../../../phases/19-capstone-projects/21-tool-registry-schema-validation/)构建了记录结构与校验器，而[为何高能力模型仍会失败课程](../../../phases/14-agent-engineering/31-agent-workbench-why-models-fail/)将技能与工具目录归入了运行框架基础原语。

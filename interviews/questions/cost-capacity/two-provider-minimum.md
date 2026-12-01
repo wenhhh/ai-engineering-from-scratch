@@ -1,6 +1,6 @@
 ---
 id: two-provider-minimum
-title: Survive a provider outage without a redeploy
+title: 无需重新部署，扛住一家服务商完全中断
 card: cost-capacity
 kind: design
 level: 4
@@ -16,52 +16,52 @@ related: [cost-capacity/gateway-latency-budget, cost-capacity/cache-break-even]
 updated: 2026-11-03
 ---
 
-The CTO wants every product-critical model call to survive a full outage of one provider, with no redeploy and without doubling the bill. Design the setup: where the second provider sits, how a request moves between the two, what has to be identical on both sides, and what the design costs.
+首席技术官要求所有核心产品路径上的模型调用都能在不重新部署、且账单不翻倍的前提下，扛住单家模型服务商的完全中断。请设计这套架构：第二家服务商放在哪里、请求如何在两家之间切换、两边必须保持哪些完全一致，以及这套设计需要付出什么代价。
 
 ## Short answer
 
-Put a gateway in front of the application with one model alias per use case, a priority list of two providers behind each alias, and a fallback rule on server errors and rate limits with a bounded retry budget. Keep the cacheable prefix layout, the tool order and the output schema identical on both providers, so that a failed-over request can hit the second provider's cache once that prefix is cached there, and still parses. The steady-state uplift is small, because the gateway sends traffic to the preferred provider most of the time, and the real price is paid in evals and prompt tests that run twice.
+在应用前方放置一层网关，为每个用例设定一个模型别名，在每个别名背后配置包含两家服务商的优先级列表，并设置针对服务端错误和限流的重试预算受控回退规则。同时让两侧保持完全一致的可缓存前缀布局、工具顺序和输出模式，使得切流后的请求一旦在备用服务商侧写入缓存就能命中读取，并且结果仍能被正常解析。由于常态下网关几乎将全部流量发往首选服务商，稳态费用增幅微乎其微，真正的额外投入在于评估集和提示词测试每次都要跑两套。
 
 ## Full answer
 
-### Why two
+### 为什么至少要两家
 
-The lesson on managed platforms argues that locking into one platform locks you out of most of the frontier, because the strongest model moves between vendors every few months, and that a single platform's regional outage is a product outage. Its policy is a two-provider minimum for any product-critical call. The cost uplift is negligible because the gateway routes to the better option in normal operation, and the availability gain during an outage is decisive.
+托管平台课程指出，把业务绑定在单一平台会让你错失大多数前沿能力（因为最强模型每隔几个月就会在不同厂商之间轮换），而且单家平台的区域性故障就会直接演变为产品级瘫痪。课程给出的原则是：任何核心产品路径上的调用至少接入两家服务商。稳态下网关始终优先发往更优选项，因此成本增幅几乎可以忽略，而在故障期间换来的可用性提升却是决定性的。
 
-### The gateway in front
+### 前置网关层
 
-The lesson on the routing layer gives the shape. Everyone speaks one API schema, so the gateway exposes one endpoint and translates behind it. Your code names an alias such as `our_smart_model`, and the gateway maps the alias to a concrete model on a concrete provider. Behind each alias sits a priority list: the primary, then the second provider on a server error or a rate limit, then refuse. Retries count against a budget, so that a failing primary cannot multiply the cost. The gateways lesson adds the rest of what the layer owns: rate limits per tenant, credentials pulled from a vault at runtime, observability and guardrails.
+路由层课程给出了具体结构：对内统一使用一套接口规范，由网关对外暴露单一端点并在后端完成协议转换。应用代码只传诸如 `our_smart_model` 这样的别名，由网关把别名映射到某家服务商的具体模型。每个别名后面挂一条优先级链：先走主服务商，遇服务端错误或限流再切第二家，再不行则拒绝请求。所有重试都计入有限预算，避免主服务商故障时把费用成倍放大。网关课程还补充了这一层的其余职责：按租户限流、运行时从密钥库拉取凭证、可观测性以及安全防护机制。
 
-### What the two sides share
+### 两侧必须共享的要素
 
-1. **The cacheable prefix layout.** The rule for cross-provider fallback in the lesson on prompt caching is to keep the layout identical, so that any hit works on either side. Stable parts first, the user message last.
-2. **The tool serialization order.** A reshuffled tool list breaks the cache on every request.
-3. **The output schema and the parser.** A failover that returns a shape the application cannot parse is still an outage.
-4. **The eval set.** Both providers run the same regression suite on every prompt change, or the fallback path drifts without anyone noticing.
+1. **可缓存前缀布局。** 提示词缓存课程提出的跨服务商回退铁律是保持提示词布局完全一致，让缓存命中机制在两边都能工作：稳定内容放前面，用户消息放最后。
+2. **工具序列化顺序。** 工具列表顺序一乱，每次请求都会打穿缓存。
+3. **输出模式与解析器。** 如果故障切换后返回了应用解析不了的格式，产品依然处于故障状态。
+4. **评估测试集。** 每次改动提示词都必须在两家服务商上跑同一套回归测试，否则备用路径会在无人察觉的情况下悄然漂移。
 
-### What it costs
+### 需要付出的代价
 
-- Two sets of evals and prompt regressions per release.
-- Cold caches on the second provider when the outage begins. The first requests pay the write premium, and the minimum cacheable block has to be met on both sides.
-- The gateway's own latency, from a few milliseconds to tens, depending on its class.
-- A log line per call that names the provider that served it, so that the bill splits and the failover rate is visible.
+- 每次发布都要针对两家服务商运行两轮评估与提示词回归测试。
+- 故障刚开始切换时，第二家服务商的缓存处于冷状态：首批请求要支付缓存写入溢价，且两侧都必须满足最小可缓存词元块长度。
+- 网关自身引入的延迟，视网关类别而定从几毫秒到几十毫秒不等。
+- 每次调用都必须记录实际提供服务的厂商日志，以便拆分账单并监控故障切换比例。
 
-### Prove it before the outage
+### 在真实故障前先验证
 
-Inject rate-limit errors from the primary in staging and watch the traffic move. Measure the time to the first successful response on the second provider, and compare the first-token time and the cache reads during the failover with the steady state.
+在预发环境主动注入来自主服务商的限流错误，观察流量是否顺利切走。测量切到第二家服务商后首条成功响应的耗时，并对比切换期间与稳态下的首词元时间和缓存读取情况。
 
 ## Follow-ups
 
-- **Level 3:** Why does the second provider cost little in steady state? Expected: the gateway sends most traffic to the preferred provider. The second one carries traffic only during failures and drills.
-- **Level 4:** What breaks first on a failover without the identical prefix layout? Expected: the cache on the second provider misses on every request, so the outage hour costs full price and the first-token time jumps.
-- **Level 4:** Which failures trigger the failover, and which do not? Expected: server errors, rate limits and timeouts on the primary. Not a guardrail block or a malformed response, which would fail the same way on the second provider.
+- **Level 3:** 为什么稳态下保留第二家服务商几乎不怎么增加费用？ Expected: 因为网关在正常时期把绝大多数流量都发给首选服务商，第二家只在实际故障和演练时才承接流量。
+- **Level 4:** 如果两侧没有保持一致的前缀布局，故障切换时最先出什么问题？ Expected: 第二家服务商上的缓存会每次都未命中，导致故障期间每一小时都按全价计费，同时首词元时间大幅飙升。
+- **Level 4:** 哪些失败应该触发故障切换，哪些不应该？ Expected: 主服务商的服务端错误、限流和超时应当触发切换。防护机制拦截或格式畸形的响应则不应该切换，因为换到第二家也会同样失败。
 
 ## Wrong answers
 
-- "Two providers double the bill." The second provider carries traffic only during failures. The gateway routes to the preferred one the rest of the time.
-- "Tune a separate prompt per provider." Then every change ships twice and the fallback path drifts. Keep one layout and one eval set for both.
-- "Fail over on any error." A guardrail block or a schema error repeats on the second provider and doubles the cost of a request that should fail fast.
+- "接两家服务商就会让账单翻倍。" 第二家平时并不承接流量。除了故障期间外，网关一直把请求发往首选服务商。
+- "为每家服务商分别精调一套提示词。" 那样每次改动都要发两套，备用链路必然渐渐漂移。两边应当共用一套布局和一套评估集。
+- "只要报错就一律切换。" 防护机制拦截或模式校验错误在第二家服务商同样会重演，盲目切换只会让本该快速失败的请求白花两倍钱。
 
 ## Taught in
 
-The [managed platforms lesson](../../../phases/17-infrastructure-and-production/01-managed-llm-platforms/) sets the two-provider policy, the [routing layer lesson](../../../phases/13-tools-and-protocols/21-llm-routing-layer/) gives aliases and fallback chains, the [AI gateways lesson](../../../phases/17-infrastructure-and-production/19-ai-gateways/) lists the gateway features, and the [prompt caching lesson](../../../phases/11-llm-engineering/15-prompt-caching/) keeps the cacheable layout identical across providers.
+本问题综合了[托管大模型平台课程](../../../phases/17-infrastructure-and-production/01-managed-llm-platforms/)的双服务商底线原则、[模型路由层课程](../../../phases/13-tools-and-protocols/21-llm-routing-layer/)的模型别名与回退链、[AI 网关课程](../../../phases/17-infrastructure-and-production/19-ai-gateways/)的网关能力清单，以及[提示词缓存课程](../../../phases/11-llm-engineering/15-prompt-caching/)要求跨服务商保持缓存布局一致的规范。

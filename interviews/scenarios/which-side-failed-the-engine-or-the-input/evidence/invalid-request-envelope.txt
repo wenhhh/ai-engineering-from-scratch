@@ -1,8 +1,8 @@
-title: the decoded error of the MCP call
+title: 该次 MCP 调用解码后的错误信息
 source: manuals/reverse-engineering-101/capture/out/10-mcp-13-analyze-function-missing.json
 lines: 32-49
 lang: json
-note: Read code, category and retryable, then the one issue in details.
+note: 先看 code、category 和 retryable，再看 details 中唯一列出的问题。
 ---
   "decoded_text": {
     "error": {

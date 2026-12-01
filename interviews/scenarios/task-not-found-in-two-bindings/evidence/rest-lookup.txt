@@ -1,8 +1,8 @@
-title: the same lookup over HTTP+JSON, status and body head
+title: 通过 HTTP+JSON 进行同一查询的状态行与响应体头部
 source: manuals/a2a-101/capture/out/16-rest-binding.http
 lines: 180-194
 lang: text
-note: Compare the status line with the code and status fields of the body.
+note: 将状态行与响应体中的 code 和 status 字段进行对比。
 ---
 ### 3 · GET /tasks/{id}: not found
 GET /a2a/rest/tasks/00000000-0000-4000-8000-000000000000 HTTP/1.1

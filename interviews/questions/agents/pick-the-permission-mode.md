@@ -1,6 +1,6 @@
 ---
 id: pick-the-permission-mode
-title: Pick the permission mode for the task in front of you
+title: 为眼前的任务选择合适的权限模式
 card: agents
 kind: tradeoff
 level: 2
@@ -16,50 +16,50 @@ related: []
 updated: 2026-11-03
 ---
 
-A coding agent offers six permission modes, from one that asks before every action to one that approves everything. A colleague runs every task in the mode that approves everything, because the prompts are annoying. Give the rule you use to pick a mode, and say which tasks go where.
+一款编程智能体提供了六种权限模式，从每次操作前都询问一路到全部自动批准。有位同事因为觉得确认提示很烦，对所有任务都直接开启全部批准模式。请给出你选择权限模式的原则，并说明各类任务分别适合哪种模式。
 
 ## Short answer
 
-Pick the mode from the task, not from the annoyance. Start an unfamiliar or production-adjacent task in plan mode, where reading the plan is cheaper than undoing a bad run. Use the default mode for most interactive sessions, and the mode that auto-approves file writes for a known refactor across many files. Reserve the classifier-driven auto mode for unattended runs inside a workspace whose reach you have measured, and reserve the approve-everything mode for a disposable container.
+应当根据任务性质而不是图省事来选择权限模式。对于不熟悉或贴近生产环境的任务，先用计划（plan）模式，因为审阅计划远比撤销一次糟糕的执行便宜。大多数交互式会话使用默认模式，跨越多个文件的已知重构可以使用自动批准文件编辑的模式。将分类器驱动的自动（auto）模式留给在受测受限工作区中执行的无人值守运行，并把全部批准模式严格限制在一次性容器中。
 
 ## Full answer
 
-### The ladder
+### 权限模式阶梯
 
-| Mode | Behavior | Fits |
+| 模式 | 行为 | 适用场景 |
 |---|---|---|
-| `plan` | The agent proposes a plan, and every action is reviewed before it runs | An unfamiliar task, code near production, the first run on a repo |
-| `default` | Actions run, and the agent asks on anything risky such as shell, destructive operations or network | Most interactive sessions |
-| `acceptEdits` | File writes are approved, and shell and network still ask | A refactor across many files |
-| `auto` | A separate classifier model reviews each action and blocks escalation beyond the request | A long unattended run in a constrained workspace |
-| `dontAsk` | Never prompts, and anything not pre-approved by a rule is denied | Ephemeral sandboxes, CI jobs |
-| `bypassPermissions` | Approves everything | Only a container you are willing to throw away |
+| `plan` | 智能体先提出计划，每项操作都在执行前经过审阅 | 不熟悉的任务、贴近生产的代码、首次接手新仓库 |
+| `default` | 常规操作直接执行，涉及 shell、破坏性操作或网络等高风险动作时询问 | 大多数交互式开发会话 |
+| `acceptEdits` | 自动批准文件写入，但 shell 和网络操作依然需要询问 | 跨多个文件的已知重构 |
+| `auto` | 由独立的分类器模型审查每个动作，拦截超出请求范围的越权升级 | 在受限工作区中长时间无人值守运行 |
+| `dontAsk` | 从不弹出提示，凡是未经规则预先批准的一律拒绝 | 临时沙箱、CI 流水线任务 |
+| `bypassPermissions` | 无条件批准一切操作 | 仅限于你随时准备销毁的一次性容器 |
 
-### What the classifier mode adds and misses
+### 分类器模式能拦截什么与会漏掉什么
 
-The auto mode moves approval off the user's path. A separate model judges each proposed action against the declared task and the session state, and a blocked action falls back to the user. It catches plain prompt injection that maps to a known risky action shape, repeated tool loops where action N+1 looks like action N five times in a row, and shell commands that are out of place in a file-edit session. It misses subtle injection that changes behavior without one flagged action, and it misses a harmful trajectory made of individually safe actions, because it judges the action and does not re-derive the user's intent. Availability depends on plan, organization, model and provider, and the documentation is explicit that the classifier is a layer, not a solution.
+自动（auto）模式把人工审批移出了主路径。一个独立的模型会根据已声明的任务和会话状态评估每个拟议动作，被拦截的动作会回退给用户确认。它能抓到直接对应已知危险动作形态的显性提示词注入、动作 N+1 与动作 N 连续五次几乎一致的重复工具死循环，以及在纯文件编辑任务中格格不入的 shell 命令。但它会漏掉在不触发高危动作的前提下悄悄改变行为的隐蔽注入，也会漏掉由一系列单个看似安全的操作拼凑出的有害轨迹，因为它只评估单个动作，而不会重新推演用户的整体意图。该模式的可用性取决于订阅方案、组织策略、模型与提供方，文档也明确指出分类器只是一层防线，而非完整解决方案。
 
-### Budgets travel with the mode
+### 预算控制要随模式同行
 
-Whatever the mode, set the budget controls: a cap on turns, a dollar cap that aborts the session, and action-count limits per tool. In the unattended case, add an allowlist, an isolated workspace with no credentials and no production mounts, and a trajectory audit afterwards.
+无论选择哪种模式，都必须配置预算控制：轮次上限、触发即中止会话的金额上限，以及按工具划分的动作次数限制。在无人值守场景下，还要加上工具白名单、不含凭据与生产挂载的隔离工作区，以及事后的轨迹审计。
 
-### The answer to the colleague
+### 对那位同事的回应
 
-The approve-everything mode is documented for a disposable container. On a laptop with credentials, a browser session and an open terminal, the attack surface is everything the agent can reach. The prompts are the control, and the fix for too many prompts is a mode one step up the ladder, not the top of it.
+官方文档明确规定全部批准模式只适用于一次性容器。在一台存有各类凭据、开着浏览器会话和终端的个人笔记本上，攻击面等同于智能体能够触及的一切资源。确认提示本身就是控制手段，解决提示过多的办法是在阶梯上往高一档选模式，而不是一步跳到最顶端。
 
 ## Follow-ups
 
-- **Level 2:** Why does the refactor mode still ask on shell commands? Expected: a file write is reversible from version control, while a shell command can delete, send or install, so the mode approves the cheap-to-undo class only.
-- **Level 2:** How does the never-prompt mode differ from the top of the ladder? Expected: the never-prompt mode denies anything that a rule did not pre-approve, while the approve-everything mode approves it.
-- **Level 3:** An unattended run needs a 24-hour budget. What do you set? Expected: a turn cap, a dollar cap, per-tool action caps and an allowlist, each with a reason, inside a workspace with no credentials and no egress you did not opt into.
-- **Level 3:** The classifier approved every action and the run still exfiltrated data. How? Expected: a sequence of allowed actions, such as writing data you own to a file and then pushing to a public repository, where the composition is the problem and no single action was flagged.
+- **Level 2:** 为什么针对重构的模式在遇到 shell 命令时仍然要询问？ Expected: 因为文件写入可以通过版本控制轻松回滚，而 shell 命令可能删除数据、外发信息或安装软件，所以该模式只自动批准撤销成本低的操作类别。
+- **Level 2:** 从不提示模式与阶梯顶端的模式有什么本质区别？ Expected: 从不提示模式会拒绝任何未被规则预先批准的操作，而全部批准模式则会无条件放行所有操作。
+- **Level 3:** 一个无人值守任务需要连续运行 24 小时，你应当设置哪些约束？ Expected: 设定轮次上限、金额上限、单工具动作次数上限和工具白名单（每项都附带理由），并且将其运行在没有凭据、且禁止未经允许出站通信的隔离工作区中。
+- **Level 3:** 分类器批准了每一个单步动作，结果系统依然发生了数据泄露，这是怎么发生的？ Expected: 攻击者组合了一系列单个合法的动作，例如先把自有数据写入文件，再推送到公开仓库，问题出在整体组合轨迹上，而单个动作都没有踩中拦截特征。
 
 ## Wrong answers
 
-- "Approve everything, because the agent is in version control anyway." Version control covers file writes, and the risk is in shell, network and credentials, which no commit reverts.
-- "The classifier mode is safe for anything, because a model reviews each step." The classifier judges actions, not trajectories, and the documentation pairs it with budgets, allowlists and isolation.
-- "Plan mode is for beginners." Plan mode is for the task where a wrong run costs more than a read, and that is a property of the task, not of the operator.
+- "反正代码都在版本控制里，全部批准也没事。" 版本控制只能保护文件写入，真正的风险在于 shell 命令、网络请求和本机凭据，这些都不是版本控制提交能挽回的。
+- "只要有分类器模型审查每一步，auto 模式对任何任务都是安全的。" 分类器只能评估单个动作而看不见整条轨迹，因此文档将其与预算、白名单和环境隔离配套使用。
+- "plan 模式是给新手用的。" plan 模式服务于「跑错一次的代价高于先读一遍计划」的任务，这取决于任务风险本身，与操作者水平无关。
 
 ## Taught in
 
-The [permission modes lesson](../../../phases/15-autonomous-systems/10-claude-code-permission-modes/) lays out the six modes, the classifier and the budget controls.
+[权限模式课程](../../../phases/15-autonomous-systems/10-claude-code-permission-modes/)系统梳理了这六种模式、分类器防线与预算控制策略。

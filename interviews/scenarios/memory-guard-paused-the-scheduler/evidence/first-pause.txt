@@ -1,8 +1,8 @@
-title: the guard log around the first pause
+title: 第一次暂停前后的守卫日志
 source: manuals/sglang-101/capture/gpu/incidents/gb10-memory-guard-pauses.txt
 lines: 1-5
 lang: text
-note: Read the process name, the growth in five seconds, and the time until the guard reported normal.
+note: 查看进程名称、五秒内的增长量，以及守卫恢复报告正常经过的时间。
 ---
 2026-10-16T12:53:16+00:00 2026/10/16 12:53:16 guardian level: Critical: 34.2 GiB left before the freeze zone.
 2026-10-16T12:53:16+00:00 2026/10/16 12:53:16 guardian pause: Paused sglang::schedul (pid 2983880, rohit): it grew 36.7 GiB in 5s with 34.2 GiB left. Resume or stop it from the app.

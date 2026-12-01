@@ -1,8 +1,8 @@
-title: the send that started the suite, and the state it came back in
+title: 启动测试套件的发送请求及其返回的初始状态
 source: manuals/a2a-101/capture/out/10-cancel.http
 lines: 21-40
 lang: text
-note: The configuration asks the server to return at once. Read the state and the timestamp of the task that came back.
+note: 配置要求服务端立即返回。查看返回任务的状态和时间戳。
 ---
     "configuration": {
       "returnImmediately": true

@@ -1,8 +1,8 @@
-title: the log probability gap between the engine and a trainer forward pass, by dtype
+title: 引擎与训练器前向传播之间按数据精度统计的对数概率差距
 source: manuals/miles-101/capture/gpu/out-l4/logprob-gap-by-dtype.txt
 lines: 10-20
 lang: text
-note: Compare the rows that change the dtype on one side with the row that changes it on both.
+note: 将仅改变单侧精度的行同双侧同时改变精度的行作对比。
 ---
 engine   trainer   median    p90      mean     max
 BF16     BF16      0.0073    0.087    0.027    0.355

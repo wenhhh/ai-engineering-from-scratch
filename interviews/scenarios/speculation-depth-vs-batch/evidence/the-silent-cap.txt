@@ -1,7 +1,7 @@
-title: the one warning that sets the request limit
+title: 自动设定请求上限的那一条告警日志
 source: manuals/sglang-101/capture/gpu/out-gb10/server-eagle3.log
 lines: 4-4
 lang: text
-note: This line prints once at startup and scrolls away before the first request.
+note: 这一行在启动时只打印一次，在第一个请求到达前就会滚出视野。
 ---
 [2026-10-17 15:14:58] Max running requests is reset to 48 for speculative decoding. You can override this by explicitly setting --max-running-requests.

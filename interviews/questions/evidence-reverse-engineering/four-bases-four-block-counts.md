@@ -1,6 +1,6 @@
 ---
 id: four-bases-four-block-counts
-title: Three addresses for grade and four block counts
+title: grade 的三个地址与四个基本块计数
 card: evidence-reverse-engineering
 kind: debug
 level: 3
@@ -16,43 +16,43 @@ related: [evidence-reverse-engineering/sweep-trap-addq-at-0x13]
 updated: 2026-11-03
 ---
 
-An agent runs four tools on one relocatable object and reports that `grade` sits at `0x08000050` in one, `0x400010` in another and `0x100010` in a third, so the tools disagree about where the function is. On the `-O0` object it then reports 3, 8, 8 and 9 basic blocks for the same function. Explain both reports, and say what a block count measures.
+智能体在同一个可重定位目标文件上运行了四个工具，随后报告说 `grade` 在一个工具里位于 `0x08000050`，在第二个里位于 `0x400010`，在第三个里位于 `0x100010`，因此几个工具对函数位置存在分歧。接着在 `-O0` 目标文件上，它对同一个函数分别报出了 3、8、8 和 9 个基本块。请解释这两组报告，并说明基本块计数实际衡量了什么。
 
 ## Short answer
 
-The object has no load address, so each tool picks one: `0x08000000` for the file in two tools, which puts `.text` at `0x08000040`, `0x400000` in a third, `0x100000` in a fourth, and the sweep prints offsets with no base at all. Subtract each tool's `.text` address and every answer is `0x10`, which is what the symbol table says. The block counts are four answers to how far each tool followed one indirect jump and where it cut: 3 blocks is a tool that stopped at `jmp rax` and left 36 bytes unreached, 8 with 11 edges is a tool that read the five relocations behind the table and found four distinct targets, 8 with 7 edges is a tool whose case blocks exist but whose transfer at `0x62` goes to an unresolvable node, and 9 with 12 edges is a tool whose switch analysis placed a label on the jump at `0x74` and whose block model starts a new block at a label.
+可重定位目标文件本身没有固定加载地址，因此每个工具各自挑选了一个基址：两个工具把文件基址设为 `0x08000000`，从而将 `.text` 放在 `0x08000040`，第三个设为 `0x400000`，第四个设为 `0x100000`，而线性扫描工具则直接打印不带基址的偏移。只要减去各自工具分配的代码节（.text）起始地址，所有结果都是 `0x10`，与符号表完全一致。基本块计数差异则是四个工具在追踪同一条间接跳转时能走多远、又在何处切块的四种结果：3 个块说明工具在 `jmp rax` 处停下，留下了 36 字节未抵达；8 个块配 11 条边说明工具读取了跳转表背后的五条重定位记录并找出了四个不同目标；8 个块配 7 条边说明工具建出了各分支块，但 `0x62` 处的转移指向了无法解析的节点；9 个块配 12 条边说明该工具的 switch 分析在 `0x74` 的跳转处挂了标签，而它的块模型规定遇到标签就开启新基本块。
 
 ## Full answer
 
-### Reduce before you compare
+### 先归约基址再做对比
 
-The harness reads the base from each capture and compares after reduction. A disagreement on raw addresses is a disagreement about loaders, and the test that every tool places `grade` at offset `0x10` from its own base is the first thing to fix in place. Loaders also differ on relocations: one processes them on import, one applies them, and one prints a hint that relocations were not applied unless a setting says so. What a loader does with relocations decides what every later stage can see.
+对比框架会从每份采集记录中读取基址，先归约偏移再做比较。对原始地址的争论本质上是加载器选址的差异，首先应当固化的测试就是确认每个工具都把 `grade` 放在相对于各自 `.text` 基址偏移 `0x10` 的位置。各加载器处理重定位的方式也不同：有的在导入时立即处理，有的应用部分重定位，还有的会输出提示说明除非开启特定设置否则未应用重定位。加载器如何对待重定位，直接决定了后续每个阶段能看到什么控制流。
 
-### Compare in order, read the notes
+### 按顺序对比，并阅读工具附注
 
-Instruction starts first: in the agreement case all four tools report the same starts in every function, and the four graph builders report 3, 3, 5 and 4 blocks with identical edge sets. Then blocks, then edges, and each tool's own note before judging a count: a `switch_op` with five cases and four distinct targets, a `COMPUTED_JUMP` flow with four targets, or an unresolvable target node explains most differences. All four tools decoded the same 33 instructions once they reached them. The lesson-33 graph had 8 blocks and 11 edges, and one tool matches it exactly; the tool with 9 and 12 found the same four targets and split one block at a label.
+首先比对指令起始偏移：在达成一致的基准测试中，四个工具在每个函数里都报出了完全相同的指令起点，而四个控制流图构建器尽管边集合完全相同，却分别报出了 3、3、5 和 4 个基本块。接着再按基本块、边的顺序对比，并在评判任何计数前先读各自工具的附注：一条标注了五个分支和四个不同目标的 `switch_op`、带有四个目标的 `COMPUTED_JUMP` 流，或是一个无法解析的目标节点，就能解释绝大多数差异。四个工具只要触达了这些代码，就都解码出了完全相同的 33 条指令。第 33 课构造的图有 8 个块和 11 条边，其中一个工具与其完全吻合；报出 9 块和 12 边的工具也找到了相同的四个目标，只是在标签处多切分了一个块。
 
-### Where tools invent and miss
+### 工具在哪些地方会虚构或遗漏
 
-One framework ends a block at a `call`, because its IR block is single-entry multiple-exit, so a function that calls another reports 2 blocks where the other three report 1 for the same instructions. The same framework invents functions at padding gaps with no symbol, 9 across the four objects, and one more on the trap table. The sweep decodes padding bytes that no graph builder treats as code. The harness names one missed range in one tool, the 36 case bytes of `grade`, and no missed function in any tool.
+其中一套框架会在 `call` 指令处结束基本块，因为它的中间表示（IR）采用单入口多出口块模型，所以一个调用其他函数的函数在它这里报出 2 个块，而在其余三个工具里相同指令只报出 1 个块。同一套框架还会在没有符号的填充空隙处凭空创建函数，在四个目标文件上共多出 9 个假函数，在陷阱表上还多出 1 个。线性扫描则会把控制流图构建器从不当作代码的填充字节一并解码。对比框架在一个工具里标出了一段遗漏范围（即 `grade` 的那 36 个分支字节），而在所有工具中均未发现遗漏整个函数的情况。
 
-### What was run and what was read
+### 实跑工具与文档对照
 
-Two commercial tools were described from documentation only and are marked as not run in the figure and the table. A description is useful evidence of a different kind from a capture, and the report says which is which. Every capture is stored with its command, version and date; a disagreement you cannot re-read is not a finding.
+两款商业工具仅依据公开文档描述，在图表与表格中均标明「未运行」。文档描述也是有价值的证据，只是与实机采集证据属于不同类别，报告会明确区分二者。每份实机采集结果都连同命令、版本号与日期一起保存；无法重新核读采集日志的分歧不算有效结论。
 
 ## Follow-ups
 
-- **Level 3:** One tool reports 9 blocks and 12 edges, another 8 and 11, for the same control flow. Who is wrong? Expected: neither; a label on the indirect jump started a new block, and both found the same four computed targets.
-- **Level 3:** On the caller of `grade`, one tool reports two blocks and the rest one. Explain. Expected: that tool's IR block ends at a call; the instruction set is the same.
-- **Level 4:** One listing shows the four case blocks as dead code. How do you classify those bytes? Expected: missed by a stopped walk, since three tools reach them through the table; the byte accounting names the range and the tool.
-- **Level 4:** You could not run two commercial tools. How do they appear in the report? Expected: from their documentation, marked as not run, with no measured number attributed to them.
+- **Level 3:** 同一个控制流，一个工具报 9 块 12 边，另一个报 8 块 11 边，谁错了？ Expected: 都没错；前者只是因为间接跳转上的标签开启了一个新基本块，双方找到的四个计算跳转目标完全一致。
+- **Level 3:** 在 `grade` 的调用者函数中，一个工具报 2 个块而其余工具报 1 个块，请解释原因。 Expected: 该工具的 IR 基本块模型规定在 call 处结束当前块；两侧对应的机器指令集合完全相同。
+- **Level 4:** 一份列表把四个 switch 分支块标成了死代码，该如何归类这些字节？ Expected: 归类为因追踪提前中止而遗漏的字节，因为另外三个工具都能通过跳转表抵达它们；字节核算表会记录这段地址范围及对应工具。
+- **Level 4:** 你无法实际运行两款商业工具，它们应当如何在报告中体现？ Expected: 仅依据官方文档进行描述并明确标注「未运行」，不得为其附上任何实测对比数字。
 
 ## Wrong answers
 
-- "The tool with the most blocks found the most code." The extra block is a label split; all four decoded the same instructions where they reached them.
-- "Compare the raw addresses; the tools disagree." The object is relocatable, and each tool chose a base; the offset agrees.
-- "The sweep tool is broken because it prints `0x10`." It prints section offsets with no base, which is the correct answer with the base removed.
+- "基本块数量最多的工具发现的代码最多。" 多出的那个块只是在标签处切分出来的；四个工具在抵达的区域解码出的指令完全一致。
+- "直接对比原始地址，这些工具相互矛盾。" 目标文件是可重定位的，每个工具各自选择了加载基址；扣除基址后的偏移完全一致。
+- "线性扫描工具坏掉了，因为它只打印 `0x10`。" 它打印的是不带基址的节内偏移，这恰好就是去除基址后的正确坐标。
 
 ## Taught in
 
-The [landscape lesson](../../../phases/13-tools-and-protocols/37-the-reverse-engineering-landscape/) reduces the four bases and explains each block count from the tool's own note, and the [disassembly lesson](../../../phases/13-tools-and-protocols/33-disassembly-and-control-flow/) builds the graph the counts are compared against.
+[逆向工程工具全景课程](../../../phases/13-tools-and-protocols/37-the-reverse-engineering-landscape/)归约了四个工具的加载基址并依据工具附注解释了每种块计数，而[反汇编与控制流课程](../../../phases/13-tools-and-protocols/33-disassembly-and-control-flow/)构建了用于比对的基准控制流图。

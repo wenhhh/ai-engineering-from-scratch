@@ -1,8 +1,8 @@
-title: the first comparison of CUDA graphs on and off, as the team read it
+title: 团队最初看到的 CUDA 图开关 A/B 对比表
 source: manuals/sglang-101/capture/gpu/incidents/l4-thermal-throttle.txt
 lines: 6-23
 lang: text
-note: Compare the two configs row by row, then read the seed ranges in the last column.
+note: 逐行对比两套配置，再看最后一列的随机种子范围。
 ---
 GPU 0 ran the sweep. GPU 1 ran two other tenants' test pods and an FP8 sweep at the same time.
 Qwen/Qwen3-8B, BF16, 512 tokens in, 128 out, median over three seeds; the sweep had no GPU telemetry yet.

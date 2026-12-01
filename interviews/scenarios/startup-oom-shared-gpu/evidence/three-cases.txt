@@ -1,8 +1,8 @@
-title: the three startup failures and the flag for each
+title: 三种启动失败场景及其对应的调节参数
 source: manuals/vllm-101/sections/2-2-fix-out-of-memory-at-startup.md
 lines: 22-26
 lang: text
-note: Match the error text of each failed start with a row.
+note: 将每次启动失败的报错文本与表格中的一行对应起来。
 ---
 | What the log says | Cause | Fix |
 |---|---|---|

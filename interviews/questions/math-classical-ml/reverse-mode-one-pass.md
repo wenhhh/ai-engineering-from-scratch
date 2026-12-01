@@ -1,6 +1,6 @@
 ---
 id: reverse-mode-one-pass
-title: Why backpropagation runs the chain rule in reverse
+title: 为什么反向传播要沿计算图反向应用链式法则
 card: math-classical-ml
 kind: concept
 level: 2
@@ -16,46 +16,46 @@ related: [math-classical-ml/grad-accumulate-plus-equals]
 updated: 2026-11-03
 ---
 
-Automatic differentiation can push derivatives forward from the inputs or pull them backward from the output. Training frameworks pick the backward direction. Why, and in which situation would the forward direction be the better choice?
+自动微分既可以从输入端向前推送导数，也可以从输出端向后拉回导数。训练框架一致选择了反向。这是为什么？在什么情况下前向反而会是更好的选择？
 
 ## Short answer
 
-A network has millions of parameters and one scalar loss. Reverse mode seeds the output with a gradient of 1 and gets the gradient of every parameter in one backward sweep. Forward mode needs one sweep for each input variable, so it wins only when the inputs are few and the outputs are many.
+神经网络拥有数百万个参数，却只有一个标量损失输出。反向模式在输出端注入初始梯度 1，只需一次反向扫描就能同时算出每一个参数的梯度。而前向模式需要为每一个输入变量单独扫描一遍计算图，因此只有在输入变量极少而输出维度很多时才占优势。
 
 ## Full answer
 
-### The two modes
+### 两种求导模式对比
 
-Both modes apply the chain rule at every node of the computation graph. They differ in where the seed goes.
+两种模式都在计算图的每一个节点上应用链式法则，区别只在于导数的初始种子放在哪一端。
 
-| Mode | Seed | Direction | Best when |
+| 模式 | 初始种子 | 传播方向 | 适用场景 |
 |---|---|---|---|
-| Forward | the derivative of one input with respect to itself, set to 1 | input to output | few inputs, many outputs |
-| Reverse | the derivative of the output with respect to itself, set to 1 | output to input | many inputs, few outputs |
+| 前向模式 | 某一个输入对自身的导数，设为 1 | 从输入到输出 | 输入很少、输出很多 |
+| 反向模式 | 输出对自身的导数，设为 1 | 从输出到输入 | 输入很多、输出很少 |
 
-Forward mode carries one derivative through the graph. To get the gradient of a loss with respect to a million weights, you would run it a million times. Reverse mode carries the gradient of the single loss back to every node, and each node multiplies by its local derivative and passes the result to its children.
+前向模式每次沿着计算图传播针对单个变量的导数。如果想求损失对一百万个权重的梯度，你就得把整张图跑上一百万次。反向模式则把单一损失的梯度往回传给所有节点，每个节点将其乘以自身的局部导数后继续传给上游子节点。
 
-### What reverse mode costs
+### 反向模式的开销
 
-The backward sweep visits each node once, so the time is proportional to one forward pass. The engine must order the nodes first. A topological sort guarantees that a node has received the gradient from every consumer before it passes gradient on. When a value feeds several operations, the contributions add.
+反向扫描只访问每个节点一次，因此耗时与一次前向传播处于同一量级。引擎必须先排好节点顺序：拓扑排序确保每个节点在把梯度继续传向输入子节点之前，已经收齐了所有下游使用方传回来的梯度。当一个值同时馈送给多个运算时，各个分支传回的梯度直接相加。
 
-### When forward mode is the right choice
+### 什么时候前向模式才是正确选择
 
-Forward mode fits a function with one or two inputs and a large output, because one sweep gives the derivative of the whole output along one input direction. Dual numbers implement it with almost no code: a pair of value and derivative, with the rule that the square of the derivative part is zero, so the product rule falls out of the arithmetic.
+对于只有一两个输入、却输出一个庞大向量的函数，前向模式最为合适，因为一次扫描就能得到整个输出向量沿着该输入方向的导数。用对偶（Dual）数几乎不写几行代码就能实现前向模式：把每个量表示为数值与导数的二元组，并规定导数部分的平方等于零，乘法求导法则便会从代数运算中自然浮现。
 
 ## Follow-ups
 
-- **Level 2:** Why does the backward sweep need a topological order? Expected: a node must receive the full gradient from every consumer before it passes gradient to its children.
-- **Level 3:** How many forward-mode sweeps does a model with one million weights need for one gradient? Expected: one million, one per input variable, which is why nobody trains that way.
-- **Level 3:** What is a dual number and how does it carry a derivative? Expected: a pair of a value and a derivative, where the derivative part squares to zero, so each arithmetic rule carries the derivative along.
-- **Level 4:** Name a case in an ML system where you would pick forward mode. Expected: a function with one or two inputs and a large vector output, where one sweep gives the derivative of the whole output along one input direction.
+- **Level 2:** 为什么反向扫描之前需要拓扑排序？ Expected: 必须确保一个节点先从所有下游使用方收齐完整梯度，再向自己的子节点传递梯度。
+- **Level 3:** 对一个拥有一百万个权重的模型，前向模式求一次全量梯度需要扫描几遍？ Expected: 一百万遍，每个输入变量一遍，这也是没人用前向模式训练神经网络的原因。
+- **Level 3:** 什么是对偶数，它如何自动携带导数？ Expected: 它是数值与导数的二元组，规定导数部分的平方为零，于是每条基础算术规则都会自动把导数一起算出来。
+- **Level 4:** 举出一个在机器学习系统中你会选用前向模式的场景。 Expected: 一个只有一两个输入却输出高维向量的函数，此时前向模式只需扫描一次就能拿到整个输出向量沿单一输入方向的导数。
 
 ## Wrong answers
 
-- "Reverse mode is more accurate than forward mode." Both are exact up to floating point rounding. The difference is the cost, not the result.
-- "Forward mode cannot handle a composition of functions." Both modes apply the chain rule through every link. Forward mode pushes the derivative from the input side.
-- "Backpropagation is a different algorithm from reverse-mode autodiff." Backpropagation is reverse-mode autodiff applied to the network graph, with the loss as the single output.
+- "反向模式比前向模式精度更高。" 两者在浮点舍入误差范围内都是完全精确的；差别在于计算复杂度，而不是数值结果。
+- "前向模式处理不了多层复合函数。" 两种模式同样在每一层嵌套处应用链式法则；前向模式只是从输入端开始向前推送导数。
+- "反向传播是和反向模式自动微分完全不同的另一种算法。" 反向传播就是把反向模式自动微分应用到以损失作为唯一输出的神经网络计算图上。
 
 ## Taught in
 
-The [chain rule and autodiff lesson](../../../phases/01-math-foundations/05-chain-rule-and-autodiff/) compares the two modes and builds a reverse-mode engine.
+[链式法则与自动微分课](../../../phases/01-math-foundations/05-chain-rule-and-autodiff/)对比了这两种模式，并从零构建了一个反向模式自动微分引擎。

@@ -1,6 +1,6 @@
 ---
 id: function-finders-in-a-stripped-build
-title: nm says one function, the file has five
+title: nm 只显示一个函数，但文件里其实有五个
 card: evidence-reverse-engineering
 kind: tradeoff
 level: 2
@@ -16,46 +16,46 @@ related: [evidence-reverse-engineering/sweep-trap-addq-at-0x13]
 updated: 2026-11-03
 ---
 
-A stripped arm64 executable holds five functions, and `nm` lists one name. Compare four ways to recover the function starts, score each against the unstripped twin at `-O0` and `-O2`, and say how you name the functions afterwards and where that naming collides.
+一个剥离符号表的 arm64 可执行文件包含五个函数，而 `nm` 只列出一个名称。请比较四种恢复函数起始地址的方法，对照 `-O0` 和 `-O2` 两个级别下未剥离符号的对照版评估各自得分，并说明之后如何为这些函数命名、以及命名会在哪里发生冲突。
 
 ## Short answer
 
-The link editor's own table wins: `LC_FUNCTION_STARTS` is nine bytes of uleb128 deltas that list all five starts at both levels, and `strip` does not touch it. A prologue scan for the pre-indexed frame store finds 0 of 5, because the compiler emits `sub sp, sp, #N` first; a mask for that `sub` finds 5 of 5 at `-O0` and 1 of 5 at `-O2`, where four leaf functions have no frame at all. Call targets plus the entry point find 5 of 5, since a `bl` into the middle of a function is something a compiler does not emit for C. Names come from signatures built from your own objects, a 32-byte pattern with relocation bytes wildcarded and a CRC16 of the tail; at `-O2` two functions share their first 36 bytes because one inlined the other, and the tail byte at 44 and the lengths 60 against 72 split the collision.
+链接编辑器自己生成的表胜出：`LC_FUNCTION_STARTS` 是由九个字节的 uleb128 差值组成的表，在两个优化级别下都能完整列出全部五个起点，而且 `strip` 不会移除它。搜索前变址栈帧保存指令的序言扫描在两级下都只找到 0 个（共 5 个），因为编译器先发射 `sub sp, sp, #N`；针对该 `sub` 指令的掩码扫描在 `-O0` 下能找到全部 5 个，但在 `-O2` 下只能找到 1 个，因为四个叶子函数根本没有栈帧。结合调用目标与入口点可以找到全部 5 个，因为 C 编译器不会发射跳转到函数中间的 `bl` 指令。函数命名来自基于你自有目标文件构建的签名（将重定位字节设为通配符的 32 字节前缀模式加上尾部 CRC16）；在 `-O2` 下有两个函数因内联共享前 36 字节，最终依靠第 44 字节的尾部差异以及 60 对 72 的总长度将冲突分开。
 
 ## Full answer
 
-### The four finders
+### 四种函数起点探测器
 
-| Method | What it reads | `-O0` | `-O2` | Why |
+| 方法 | 读取目标 | `-O0` | `-O2` | 原因 |
 |---|---|---|---|---|
-| `LC_FUNCTION_STARTS` | uleb128 deltas in `__LINKEDIT` | 5 of 5 | 5 of 5 | written for the unwinder and crash reporter; survives `strip` |
-| frame-store prologue | `stp x29, x30, [sp, #-0x10]!` | 0 of 5 | 0 of 5 | the compiler stores the pair at a positive offset after `sub sp` |
-| `sub sp` mask | `(word & 0xff0003ff) == 0xd10003ff` | 5 of 5 | 1 of 5 | leaf functions at `-O2` allocate no frame; one starts with `cbz` |
-| call targets | every `bl` inside `__text`, plus the `LC_MAIN` entry | 5 of 5 | 5 of 5 | nothing calls `main`, so the entry is added by hand |
+| `LC_FUNCTION_STARTS` | `__LINKEDIT` 中的 uleb128 差值 | 5 / 5 | 5 / 5 | 专供栈回溯器与崩溃报告器使用；经 `strip` 后依然保留 |
+| 栈帧保存序言 | `stp x29, x30, [sp, #-0x10]!` | 0 / 5 | 0 / 5 | 编译器在 `sub sp` 之后以正偏移量保存寄存器对 |
+| `sub sp` 掩码 | `(word & 0xff0003ff) == 0xd10003ff` | 5 / 5 | 1 / 5 | `-O2` 下叶子函数不分配栈帧；其中一个以 `cbz` 开头 |
+| 调用目标 | `__text` 内所有 `bl` 目标加上 `LC_MAIN` 入口 | 5 / 5 | 5 / 5 | 没有任何指令调用 `main`，因此入口需手工补充 |
 
-No false positives appeared here because the program is small. One-byte patterns such as the x86-64 `push rbp` byte hit inside other instructions, which is why real pattern files pair a start pattern with a byte that must end the previous function. Prefer the tables the link editor wrote, then call targets to fill gaps, and scan for bytes last.
+本例中没有出现误报是因为程序规模很小。诸如 x86-64 `push rbp` 之类的单字节模式很容易在其它指令内部误匹配，因此真实世界的特征模式文件都会把起点模式与前一个函数的结束字节配对使用。应当优先读取链接编辑器写下的表，其次用调用目标补全缺口，最后才使用字节扫描。
 
-### What strip leaves per format
+### 不同格式在 strip 之后保留了什么
 
-The names the loader binds survive everywhere: imports and exports in the dynamic symbol table, the import and export directories of a PE image, the chained imports table and the exports trie of a Mach-O. Function starts survive as unwind data (`.eh_frame` unless built without unwind tables), as `.pdata` entries for non-leaf functions in a PE image, and as `LC_FUNCTION_STARTS`. The static symbol table and the debug sections go. A fully stripped library whose symbol table holds zero records still links, because the link editor reads the exports trie.
+加载器需要绑定的符号名称在所有格式中都会保留：动态符号表中的导入与导出项、PE 镜像的导入导出目录，以及 Mach-O 的链式导入表和导出前缀树（Exports trie）。函数起点则作为异常展开数据保留下来：ELF 中的 `.eh_frame`（除非编译时禁用展开表）、PE 镜像中面向非叶子函数的 `.pdata` 表项，以及 Mach-O 的 `LC_FUNCTION_STARTS`。会被剥离的只是静态符号表与调试节。一个静态符号表记录数为零的完全剥离动态库依然可以正常链接，因为链接编辑器读取的是导出前缀树。
 
-### Signatures and the collision
+### 特征签名与命名冲突
 
-A signature is the first 32 bytes of a function with every relocated byte marked variant, a CRC16 over the bytes after the pattern up to the first variant byte, and the names the function references. Built from the unstripped objects and applied at every recovered start, the signatures name all five functions at both levels. At `-O2` the two colliding functions produce identical pattern and CRC lines; the report records both candidates and the byte that decided them. A collision that nothing separates stays an unknown. The premise is checked too: every non-variant byte of each object function equals the byte at the same offset in the linked file, so the link editor changed only the relocated words.
+一条函数签名由三部分组成：将所有重定位字节标记为可变通配符的函数前 32 字节模式、模式之后直到第一个可变字节之间的 CRC16 校验值，以及该函数引用的外部符号名。用未剥离符号的目标文件生成签名并应用到每个恢复出的起点，可以在两个优化级别下命名全部五个函数。在 `-O2` 下，两个发生内联的函数产出了完全相同的模式行与 CRC 行；报告如实记录两个候选者以及最终区分它们的字节位置。如果没有任何特征能区分冲突，则必须保持为未知（unknown）。工具还同时校验了前提假设：目标文件中每个函数的非可变字节与链接后文件对应偏移处的字节完全相等，证明链接编辑器只修改了重定位字。
 
 ## Follow-ups
 
-- **Level 2:** Why does the frame-store scan find nothing even at `-O0`? Expected: the compiler emits `sub sp` first and stores the frame record at a positive offset, so the pre-indexed form never occurs.
-- **Level 3:** Why can `strip` not remove the function starts table? Expected: the unwinder and the crash reporter read it, the link editor writes it into `__LINKEDIT`, and only the symbol table is the debugger's.
-- **Level 3:** Two signatures match at the same start. What do you record? Expected: both candidates, the tail byte and the lengths that split them, and an unknown when nothing does.
-- **Level 4:** Which table plays this role in a PE image, and whom does it omit? Expected: `.pdata` with its `RUNTIME_FUNCTION` entries, which omit leaf functions that allocate no stack and call nothing.
+- **Level 2:** 为什么栈帧保存序言扫描甚至在 `-O0` 下都一个也找不到？ Expected: 编译器先执行 `sub sp`，再以正偏移量保存栈帧记录，因此先减后存的前变址指令形式从未出现。
+- **Level 3:** 为什么 `strip` 不能移除函数起始地址表？ Expected: 栈回溯器与崩溃报告器在运行时需要读取它，它由链接编辑器写入 `__LINKEDIT`，而仅属于调试器的只有符号表。
+- **Level 3:** 两条特征签名在同一个起点上同时匹配，你该如何记录？ Expected: 同时记录两个候选函数、用于区分它们的尾部字节位置和各自长度；如果毫无区分依据则标记为未知。
+- **Level 4:** PE 镜像中由哪张表承担这一职责，它会漏掉谁？ Expected: 带有 `RUNTIME_FUNCTION` 表项的 `.pdata` 节，它会漏掉不分配栈空间也不调用其他函数的叶子函数。
 
 ## Wrong answers
 
-- "`nm` shows one function, so there is one." It shows the symbol table; the link editor's starts table lists five.
-- "Scan for the standard prologue." At `-O2` four of five functions have no frame; the scan reports what the compiler chose to emit.
-- "A matching CRC proves the name." Two functions shared pattern and CRC; the tail byte and the lengths decided, and the record says so.
+- "`nm` 只显示一个函数，所以文件里只有一个函数。" 工具 nm 读取的是符号表；链接编辑器写入的起点表列出了全部五个函数。
+- "直接扫描标准函数序言就行了。" 在 `-O2` 下五个函数中有四个没有栈帧；扫描器测出来的只是编译器选择了哪种指令模板。
+- "CRC 匹配就证明函数名确定无疑。" 有两个函数共享了相同的模式与 CRC；必须靠尾部字节和总长度才将它们分开，且记录中也明确注明了这一点。
 
 ## Taught in
 
-The [linking lesson](../../../phases/13-tools-and-protocols/40-linking-loading-and-stripped-binaries/) scores the four finders against the unstripped twin and builds the signatures that collide at `-O2`.
+[链接、加载与剥离二进制课程](../../../phases/13-tools-and-protocols/40-linking-loading-and-stripped-binaries/)对照未剥离对照版评估了四种起点探测器，并构建了在 `-O2` 下发生冲突的函数签名。

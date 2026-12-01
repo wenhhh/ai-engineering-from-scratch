@@ -1,8 +1,8 @@
-title: SIGTERM to the main process only, with one request running
+title: 在有请求运行时仅向主进程发送 SIGTERM
 source: manuals/sglang-101/capture/out/shutdown-exploratory.log
 lines: 120-127
 lang: text
-note: The decode batches continue after the signal, and the health check returns 503 during the drain.
+note: 收到信号后解码批次仍在继续推进，且排空期间健康检查返回 503。
 ---
 [2026-10-16 14:13:54] SIGTERM received. signum=None frame=None. Draining requests and shutting down...
 [2026-10-16 14:13:54] Decode batch, #running-req: 1, #token: 8, token usage: 0.00, cuda graph: False, gen throughput (token/s): 155.12, #queue-req: 0

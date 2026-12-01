@@ -1,8 +1,8 @@
-title: the first fifteen minutes of errors in a run that finished every step
+title: 顺利跑完全部步骤的健康运行前十五分钟错误分布
 source: manuals/miles-101/capture/gpu/out-gb10/503-bursts.txt
 lines: 41-56
 lang: console
-note: Look for the gaps between the minutes, and for the largest count in one minute.
+note: 留意分钟之间的静默间隙，以及单分钟内出现的最大计数。
 ---
 $ grep "503 Service Unavailable" e2-n16.log | grep -o "20[0-9][0-9]-[0-9-]* [0-9][0-9]:[0-9][0-9]" | sort | uniq -c
     286 2026-10-22 07:16

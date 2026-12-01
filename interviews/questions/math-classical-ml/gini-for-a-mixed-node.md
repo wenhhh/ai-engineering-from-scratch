@@ -1,6 +1,6 @@
 ---
 id: gini-for-a-mixed-node
-title: Score a tree node with Gini and with entropy
+title: 用基尼不纯度和熵评估混合树节点
 card: math-classical-ml
 kind: estimate
 level: 2
@@ -16,15 +16,15 @@ related: [math-classical-ml/mdi-ranks-noise-feature, math-classical-ml/bag-or-bo
 updated: 2026-11-03
 ---
 
-A node in a classification tree holds 6 cats and 4 dogs. Give its Gini impurity and its entropy in bits, and explain how a tree uses either number to choose a split.
+分类树中的一个节点包含 6 只猫和 4 只狗。请给出它的基尼不纯度与以比特为单位的信息熵，并说明决策树如何利用这两个指标来选择分裂点。
 
 ## Short answer
 
-The class shares are 0.6 and 0.4. Gini is 1 minus the sum of squared shares, so 1 minus 0.36 minus 0.16, which is 0.48. Entropy is minus the sum of share times log base 2 of share, which comes to 0.971 bits. The tree tries every feature and threshold and keeps the split with the largest drop from the parent's impurity to the weighted impurity of the two children.
+两个类别的占比分别为 0.6 和 0.4。基尼不纯度等于 1 减去各类别占比的平方和，即 1 减去 0.36 再减去 0.16，结果是 0.48。信息熵等于负的各类别占比乘以以 2 为底占比的对数之和，算得 0.971 比特。决策树会尝试每一个特征和候选阈值，保留那个使父节点不纯度减去两个子节点加权不纯度之差最大的分裂方式。
 
 ## Full answer
 
-### The two numbers
+### 两个指标的计算
 
 ```text
 Gini    = 1 - (0.6^2 + 0.4^2) = 1 - (0.36 + 0.16) = 0.48
@@ -33,29 +33,29 @@ Entropy = -(0.6 * log2(0.6) + 0.4 * log2(0.4))
         = 0.442 + 0.529 = 0.971 bits
 ```
 
-Gini is the chance that a random sample at the node is labeled wrong when you label it by the node's class distribution. Entropy is the average surprise of the labels at the node. Both are 0 for a pure node. For a two class node with equal shares, Gini is 0.5 and entropy is 1.0 bit.
+基尼不纯度表示按照该节点的类别分布随机给节点内一个样本贴标签时贴错的概率。熵表示该节点标签的平均惊奇度。对于纯节点，两者的值均为 0。对于两类占比完全相等的节点，基尼不纯度为 0.5，熵为 1.0 比特。
 
-### How the tree uses them
+### 决策树如何使用它们
 
-The information gain of a split is the parent's impurity minus the weighted average of the children's impurity, where each child is weighted by its share of the samples. The algorithm is greedy: at each node it sorts each feature, tries every midpoint between distinct values as a threshold, and keeps the pair with the highest gain. Then it recurses into both children. Greedy splitting does not find the best tree, because that problem is NP-hard, but it works well in practice.
+一次分裂的信息增益等于父节点的不纯度减去两个子节点不纯度的加权平均值，其中每个子节点的权重是它所占的样本比例。该算法采用贪心策略：在每个节点处对每个特征排序，尝试每两个相邻不同取值之间的中点作为阈值，并保留信息增益最大的特征与阈值组合，随后在两个子节点上递归重复这一过程。贪心分裂并不能保证找到全局最优树（因为最优决策树问题是 NP 难的），但在实践中效果很好。
 
-### Gini or entropy
+### 选基尼不纯度还是选熵
 
-On most data the two criteria pick the same splits and give trees of about the same depth. Gini has no logarithm, so it is a little cheaper to compute. Entropy connects the split to information theory: the split that minimizes the conditional entropy of the label given the feature is the split that removes the most uncertainty.
+在绝大多数数据集上，这两个准则会选出相同的分裂点并长出深度相近的树。基尼不纯度不需要计算对数，因此计算开销略小一点。熵则把分裂与信息论联系起来：使给定特征后标签的条件熵最小化的分裂，正是消除不确定性最多的分裂。
 
 ## Follow-ups
 
-- **Level 2:** What is the gain of a split that puts all the cats on one side and all the dogs on the other? Expected: the children are pure, so their impurity is 0 and the gain equals the parent's impurity, 0.48 for Gini.
-- **Level 2:** Why weight the children by their sample share? Expected: a pure child with one sample should not count as much as a mixed child with the rest of the data.
-- **Level 3:** How does the tree turn a continuous feature into candidate thresholds? Expected: sort the values and try the midpoint between each pair of distinct neighbors.
-- **Level 3:** What stops the recursion before every leaf holds one sample? Expected: pre-pruning limits such as a maximum depth, a minimum number of samples per leaf, or a minimum gain, or post-pruning after the full tree is grown.
+- **Level 2:** 如果一个分裂把所有猫放到一边、所有狗放到另一边，信息增益是多少？ Expected: 两个子节点都是纯的，所以子节点不纯度为 0，信息增益就等于父节点的不纯度，按基尼算就是 0.48。
+- **Level 2:** 为什么要按样本占比对子节点的不纯度加权？ Expected: 因为只包含一个样本的纯子节点，不应该和包含其余所有样本的混合子节点拥有同样的话语权。
+- **Level 3:** 决策树如何把连续特征变成候选分裂阈值？ Expected: 对取值排序，并尝试每对相邻不同值之间的中点。
+- **Level 3:** 是什么阻止递归一直分裂到每个叶子只剩一个样本？ Expected: 预剪枝限制（例如最大深度、叶子最小样本数或最小增益阈值），或者在整棵树长成后再进行后剪枝。
 
 ## Wrong answers
 
-- "Gini is 0.6 times 0.4." That product is half of the two class Gini. The formula is 1 minus the sum of squared shares, which gives 0.48 here.
-- "Entropy of a 6 to 4 node is 1 bit because there are two classes." One bit is the maximum, reached only at equal shares. Unequal shares give less, 0.971 bits here.
-- "Pick the split with the lowest child impurity, and the parent does not matter." The parent's impurity is the same for every candidate split at that node, so the ranking is the same, but the gain is what the tree stores and reports as feature importance.
+- "基尼不纯度等于 0.6 乘以 0.4。" 这个乘积只是二分类基尼不纯度的一半；正确公式是 1 减去各类别占比的平方和，此处结果为 0.48。
+- "6 比 4 的节点因为有两个类别，所以熵是 1 比特。" 1 比特是二分类熵的最大值，只有两类比例相等时才能达到；比例不等时小于该值，此处为 0.971 比特。
+- "直接选子节点不纯度最低的分裂就行了，父节点不重要。" 在同一个节点上对比不同候选分裂时父节点不纯度相同，因此排名一致，但信息增益才是树用来记录和汇报特征重要性的量。
 
 ## Taught in
 
-The [decision trees lesson](../../../phases/02-ml-fundamentals/04-decision-trees/) computes both criteria for this node, and the [information theory lesson](../../../phases/01-math-foundations/09-information-theory/) defines entropy and conditional entropy.
+[决策树课](../../../phases/02-ml-fundamentals/04-decision-trees/)针对该节点计算了两种准则，[信息论课](../../../phases/01-math-foundations/09-information-theory/)定义了熵与条件熵。

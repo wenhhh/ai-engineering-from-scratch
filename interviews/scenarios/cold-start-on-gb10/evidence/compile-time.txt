@@ -1,8 +1,8 @@
-title: the compile and the warmup
+title: 模型编译与预热耗时
 source: manuals/vllm-101/capture/gpu/out-gb10/server-load-vllm.log
 lines: 54-55
 lang: text
-note: Compare these seconds with the weight load.
+note: 把这里的秒数与权重加载阶段的秒数做对比。
 ---
 (EngineCore pid=143) INFO 10-21 10:59:05 [monitor.py:53] torch.compile took 18.67 s in total
 (EngineCore pid=143) INFO 10-21 10:59:05 [monitor.py:81] Initial profiling/warmup run took 0.40 s

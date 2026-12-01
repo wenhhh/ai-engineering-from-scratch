@@ -1,6 +1,6 @@
 ---
 id: attention-data-parallel-for-latent-attention
-title: Eight copies of the same KV cache
+title: 同一份 KV 缓存存了八份副本
 card: gpu-memory-quantization
 kind: concept
 level: 4
@@ -16,53 +16,53 @@ related: []
 updated: 2026-11-03
 ---
 
-A teammate serves a model that uses latent attention (MLA) on eight GPUs with `--tp-size 8` and asks why the server holds so few KV tokens on 640 GB of memory. Explain how a tensor-parallel split treats that cache, what the attention-group mode changes, and what it changes without a flag of its own.
+一名同事在八张 GPU 上使用 `--tp-size 8` 部署采用潜在注意力（MLA）的模型，并疑惑为什么 640 GB 显存的服务却只能容纳这么少的 KV 词元。请解释张量并行切分是如何处理这类缓存的、注意力组模式改变了什么，以及它在没有独立开关的情况下还会连带改变哪些行为。
 
 ## Short answer
 
-Latent attention stores one compressed latent per token and layer, about 68.6 KiB for the 61-layer model, and tensor parallelism cannot split one head across GPUs, so every one of the 8 ranks stores the full cache for every token: eight copies and no more tokens. Attention data parallelism runs the attention layers data parallel inside the tensor group, each group with its own scheduler, requests and KV cache, while the expert layers stay split across all GPUs, so the KV capacity grows with the number of groups; `--attn-dp-size 8` with `--tp-size 8` is the layout for these models. It also divides the chunked prefill size by the group count and multiplies the schedule conservativeness by 0.3, so a chunk tuned on one GPU becomes smaller and admission grows bolder.
+潜在注意力在每个词元和每一层只保存一个压缩后的潜在向量，61 层模型大约为 68.6 KiB，而张量并行无法把单一注意力头拆到多张 GPU 上，因此 8 个秩都会存一份完整的缓存，相当于存了八份副本却没有增加任何词元容量。注意力数据并行会在张量组内部以数据并行方式运行注意力层，每个组拥有各自的调度器、请求和 KV 缓存，同时专家层仍然跨所有 GPU 切分，从而使 KV 容量随组数线性增长；对于这类模型，推荐布局是 `--attn-dp-size 8` 搭配 `--tp-size 8`。该模式还会将分块预填充大小除以组数，并将调度保守系数乘以 0.3，因此单卡上调好的分块会变小，准入策略也会变得更激进。
 
 ## Full answer
 
-### One world, many ways to split it
+### 一套世界，多种切分方式
 
-The model world is the set of GPUs that hold one copy of the model, and SGLang builds it from two numbers only: the world size must equal `--tp-size` times `--pp-size`. Attention data parallelism, expert parallelism and context parallelism do not add GPUs. They regroup the GPUs of the tensor group differently for different layers. Every one of these flags defaults to 1.
+模型世界是共同持有一份完整模型副本的 GPU 集合，SGLang 仅由两个数字决定它的规模：世界大小必须等于 `--tp-size` 乘以 `--pp-size`。注意力数据并行、专家并行和上下文并行都不会增加 GPU 数量，它们只是在不同层之间以不同方式重新编排张量组内的 GPU。所有这些参数默认值均为 1。
 
-### Two meanings of data parallel
+### 数据并行的两种含义
 
-Data parallelism with `--dp-size` means several complete copies of the model, each with its own requests and KV cache, behind a controller that sends each request to one copy, round robin by default. Attention data parallelism with `--attn-dp-size` means that inside one tensor group the attention layers run data parallel while the feed-forward or expert layers stay split across all GPUs; `--attn-dp-size 4` with `--tp-size 8` gives four attention groups of two GPUs each.
+使用 `--dp-size` 的数据并行意味着运行多份完整的模型副本，每份都有自己的请求队列和 KV 缓存，前端由控制器默认以轮询方式把每条请求发往其中一份副本。而使用 `--attn-dp-size` 的注意力数据并行则是指在一个张量组内部，注意力层按数据并行运行，同时前馈网络或专家层仍然跨全部 GPU 切分；例如 `--attn-dp-size 4` 配合 `--tp-size 8` 会构成四个各含两张 GPU 的注意力组。
 
-Before v0.5.22 one flag carried both meanings: `--dp-size` counted copies unless `--enable-dp-attention` was set, when it counted attention groups. The change merged on 2026-09-30 gave the reason in one sentence: the flag meant two different things and every reader had to look at both flags to know which. At the pinned version `--dp-size 8 --enable-dp-attention` is rewritten to `--attn-dp-size 8 --dp-size 1` with a deprecation warning, `--dp-size 2 --attn-dp-size 4` raises an error because copies combined with attention groups are not supported, and a code comment says to remove the old flag after 2026-12-31. Many recipes on the web still use the old spelling.
+在 v0.5.22 之前，同一个参数承载了两种含义：`--dp-size` 默认计数模型副本数，但如果设置了 `--enable-dp-attention` 则改为计数注意力组数。2026-09-30 合并的改动用一句话解释了变更原因：同一个参数表达两件不同的事，每位读者都必须同时查看两个参数才能明白意思。在当前固定版本中，`--dp-size 8 --enable-dp-attention` 会被改写为 `--attn-dp-size 8 --dp-size 1` 并输出弃用警告，`--dp-size 2 --attn-dp-size 4` 会直接报错，因为不支持模型副本与注意力组混用，代码注释中写明将在 2026-12-31 之后移除旧参数。网上许多配置教程仍然沿用旧写法。
 
-### Why attention gets its own mode
+### 为什么注意力层需要单独的并行模式
 
-Latent attention stores one compressed latent per token and layer, one KV head in effect. Tensor parallelism cannot split one head across GPUs, so with `--tp-size 8` every GPU stores the full latent cache for every token, and eight GPUs hold eight copies. With attention data parallelism each group keeps only its own requests, so the KV capacity grows with the groups. The team that added the mode reported up to 1.9 times more decode throughput for these models, which is their claim. For a dense model with grouped-query attention the reason does not hold: it has several KV heads, and tensor parallelism splits its cache without copies while the tensor size is at most the number of KV heads. Above that count, each KV head is copied to more than one rank.
+潜在注意力为每个词元和每一层只存储一个压缩潜在向量，等效于只有一个 KV 头。张量并行无法把单个头切分到多张 GPU 上，因此在 `--tp-size 8` 下每张 GPU 都必须存下每个词元的完整潜在缓存，八张 GPU 就存了八份副本。启用注意力数据并行后，每个组只保留发给本组的请求，因此 KV 容量随组数增长。加入该模式的团队报告称这类模型的解码吞吐量最高提升了 1.9 倍，这是他们宣称的结果。对于采用分组查询注意力的稠密模型，这一前提不成立：它有多个 KV 头，只要张量并行度不超过 KV 头数，张量并行就能无冗余地切分缓存；只有当并行度超过 KV 头数时，每个 KV 头才会被复制到多个秩上。
 
-### Two side effects
+### 两个副作用
 
-Turning on attention data parallelism changes two other settings. The chunked prefill size is divided by the group count, so a chunk of 8192 tuned on one GPU becomes 1024 with eight groups, and the log prints the old and the new value; long prompts then take more scheduler steps. The schedule conservativeness is multiplied by 0.3, so the scheduler admits new requests with a smaller reservation for their future tokens.
+开启注意力数据并行还会改变另外两项设置。分块预填充大小会被除以注意力组数，因此单卡上调优过的 8192 分块在八个组下会变成 1024，日志会打印新旧值；长提示词随后需要更多调度步数才能完成。此外，调度保守系数会乘以 0.3，使调度器在为新请求预留未来词元空间时更加大胆地接纳请求。
 
-### Field data points
+### 现场实测数据点
 
-A student team tuning a latent-attention model for a competition got about 5.9k tokens per second offline with plain 16-way tensor parallelism, and 17,417 tokens per second with a layout of tensor 4, data 4, pipeline 2 and attention data parallelism on one node; read it as one data point, because their write-up explains the memory fraction incorrectly. A production deployment of the same model family runs decode on two nodes with 16 attention groups and 16-way expert parallelism. Watch `sglang:dp_attention_token_imbalance_ratio`, the busiest group's tokens over the average, where 1.0 means balanced.
+一支学生团队在竞赛中调优潜在注意力模型时，使用普通 16 路张量并行测得约 5.9k 词元每秒的离线吞吐，而在单节点上改为张量 4、数据 4、流水线 2 结合注意力数据并行的布局后测得 17,417 词元每秒；请把它当作单个参考数据点来看待，因为他们对内存比例的解释并不准确。同一模型家族的生产部署在两个节点上以 16 个注意力组和 16 路专家并行运行解码。注意观察指标 `sglang:dp_attention_token_imbalance_ratio`，它表示最繁忙组的词元数与平均值之比，1.0 代表完全均衡。
 
-### The position
+### 推荐原则
 
-Use tensor parallelism to make the model fit and nothing more. Add capacity with copies, inside one server or behind a gateway, with equal pools. Set the attention group count equal to the tensor size for latent-attention expert models, and leave it at 1 for dense grouped-query models.
+张量并行只用于让模型装进显存，不要过度使用。通过增加副本在单机内或网关后扩展容量，并保持各副本缓存池相等。对于潜在注意力专家模型，将注意力组数设为等于张量并行度；对于稠密分组查询模型，保持为 1 即可。
 
 ## Follow-ups
 
-- **Level 3:** Why does the same server with a grouped-query dense model not need the attention groups? Expected: that model has several KV heads, so tensor parallelism splits the cache across ranks without copies, as long as there are at least as many KV heads as ranks; the copy problem exists only when the attention keeps one latent that cannot be split.
-- **Level 4:** A recipe from last year passes the old copy flag together with the attention flag. What happens at the pinned version, and what do you write instead? Expected: the server rewrites it to --attn-dp-size with --dp-size 1 and prints a deprecation warning, with the old flag due for removal after the end of 2026; write --attn-dp-size, and know that copies combined with attention groups raise an error.
-- **Level 4:** A team tuned the first token with a chunk of 8192 and then turned on eight attention groups. Why did long prompts get slower? Expected: the chunk size is divided by the group count, so each group now prefills in chunks of 1024 and a long prompt takes more scheduler steps; the log prints the old and new values, and the admission ratio was also multiplied by 0.3.
+- **Level 3:** 为什么同一个服务运行分组查询稠密模型时不需要开启注意力组模式？ Expected: 该模型有多个 KV 头，只要 KV 头数不少于张量并行秩数，张量并行就可以跨秩无冗余切分缓存；副本问题只发生在仅保留单一不可切分潜在向量的注意力机制上。
+- **Level 4:** 一份去年的配置同时传入了旧的副本参数和注意力开关，在固定版本中会发生什么，应当改写为什么？ Expected: 服务端会将其改写为 --attn-dp-size 并加上 --dp-size 1 且打印弃用警告，旧参数计划在 2026 年底后移除；应直接写 --attn-dp-size，并注意同时指定模型副本与注意力组会报错。
+- **Level 4:** 某团队用 8192 的分块调好了首词元延迟，开启八个注意力组后长提示词反而变慢了，为什么？ Expected: 分块大小会被组数相除，因此每个组现在以 1024 为块做预填充，长提示词需要更多调度步数；日志会输出新旧值，同时准入预留比例也被乘以了 0.3。
 
 ## Wrong answers
 
-- "Eight GPUs give eight times the KV capacity." Under tensor parallelism with latent attention every rank stores the full cache, so eight GPUs hold eight copies and the capacity of one; attention data parallelism is what grows it with the groups.
-- "--dp-size 8 means eight attention groups." At the pinned version --dp-size counts model copies; attention groups are --attn-dp-size, and the old spelling with the extra flag is rewritten with a warning until it is removed.
-- "Attention data parallelism only changes the attention layers." It also divides the chunked prefill size by the group count and multiplies the schedule conservativeness by 0.3, so the first token and admission both change.
-- "Use it on every model for more capacity." For a dense grouped-query model tensor parallelism already splits the cache without copies; the manual's position is attention groups equal to the tensor size for latent-attention expert models only.
+- "八张 GPU 带来八倍的 KV 容量。" 在潜在注意力模型配合张量并行时，每个秩都存着完整缓存，八张 GPU 只是存了八份副本，容量仍相当于一张卡；只有注意力数据并行才能让容量随组数增长。
+- "--dp-size 8 代表八个注意力组。" 在固定版本中 --dp-size 计数的是模型副本数；注意力组使用 --attn-dp-size，带着旧开关的写法只会被暂时改写并附带警告直到移除。
+- "注意力数据并行只改变注意力层的执行。" 它还会把分块预填充大小除以组数，并将调度保守系数乘以 0.3，因此首词元延迟和请求准入都会发生变化。
+- "所有模型都该开启它以换取更大容量。" 对于稠密分组查询模型，张量并行本身就能无副本切分缓存；手册建议仅对潜在注意力专家模型将注意力组数设为等于张量并行度。
 
 ## Taught in
 
-[The SGLang parallelism section](../../../manuals/sglang-101/sections/6-1-tp-size-dp-size-and-attn-dp-size.md) explains both kinds of data parallelism, and [The KV pool and bytes per token](../../../manuals/sglang-101/sections/3-1-kv-bytes-per-token-and-the-kv-pool.md) works through the latent size.
+[SGLang 并行配置章节](../../../manuals/sglang-101/sections/6-1-tp-size-dp-size-and-attn-dp-size.md)讲解了两种数据并行，[KV 缓存池与单词元字节数](../../../manuals/sglang-101/sections/3-1-kv-bytes-per-token-and-the-kv-pool.md)推导了潜在向量的体积计算。

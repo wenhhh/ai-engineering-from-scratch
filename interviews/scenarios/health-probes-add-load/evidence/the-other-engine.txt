@@ -1,8 +1,8 @@
-title: the routes of a vLLM server with an API key, with and without the key
+title: 配置了 API 密钥的 vLLM 服务器在带密钥与不带密钥时的路由响应
 source: manuals/vllm-101/capture/gpu/out-l4/livecheck-2026-10-22.txt
 lines: 52-62
 lang: text
-note: Find the routes that answer without a key, and think about which of them touch the model.
+note: 找出无需密钥即可应答的路由，并思考其中哪些会触及模型。
 ---
 /v1/models       nokey=401 key=200
 /health          nokey=200 key=200

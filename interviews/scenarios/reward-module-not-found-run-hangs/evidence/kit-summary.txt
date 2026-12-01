@@ -1,8 +1,8 @@
-title: the summary that the capture kit wrote for this run
+title: 采集套件为本次运行生成的摘要
 source: manuals/miles-101/capture/gpu/out-gb10/custom-rm-noenv-hang.txt
 lines: 1-5
 lang: text
-note: The first line names the setting that this run did not pass.
+note: 第一行直接点出了本次运行漏传的那个配置项。
 ---
 # custom-rm-noenv: --custom-rm-path my_rewards.custom_rm without -e PYTHONPATH=/root/lab
 # run started 2026-10-23T00:19:01Z, container stopped by hand 2026-10-23T02:17Z

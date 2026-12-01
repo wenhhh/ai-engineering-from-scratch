@@ -1,8 +1,8 @@
-title: the head of the bundle summary
+title: 证据包摘要头部信息
 source: manuals/reverse-engineering-101/capture/out/11-inspect-evidence-bundle-O1.json
 lines: 1-6
 lang: json
-note: Eight records and zero unknown revisions, because no unknown was recorded before the export.
+note: 共有八条记录和零个未知项修订，因为导出前未登记过任何未知项。
 ---
 {
   "kind": "evidence-bundle-summary",

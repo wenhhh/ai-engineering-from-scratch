@@ -1,8 +1,8 @@
-title: one kit run at one user with graphs on
+title: 开启图时单用户下的一次测试套件运行
 source: manuals/sglang-101/capture/gpu/out-gb10/bench-random-c1.txt
 lines: 34-51
 lang: text
-note: Read the median TPOT and the P99 ITL.
+note: 读取 TPOT 中位数和 P99 ITL。
 ---
 ---------------Time to First Token----------------
 Mean TTFT (ms):                          209.92    

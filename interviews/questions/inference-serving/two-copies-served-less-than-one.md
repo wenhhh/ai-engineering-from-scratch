@@ -1,6 +1,6 @@
 ---
 id: two-copies-served-less-than-one
-title: Two data-parallel copies, less output than one card
+title: 两个数据并行副本，总输出反而不如单卡
 card: inference-serving
 kind: debug
 level: 3
@@ -16,55 +16,55 @@ related: []
 updated: 2026-11-03
 ---
 
-You add a second L4 to an SGLang server with `--dp-size 2` and expect about twice the throughput. The sweep shows less than one card gave: at 64 users the pair peaks at 64 tokens per second and falls to 42, and the P99 first token is 391 seconds against 33.4 on one card. Both copies loaded the weights without an error. What do you check, and what went wrong?
+你用 `--dp-size 2` 为一台 SGLang 服务器加上了第二张 L4，预期吞吐量能接近翻倍。然而压测结果显示产出甚至不如单卡：在 64 个用户下，双卡组合峰值只有每秒 64 个词元随后跌到 42，P99 首词元时间高达 391 秒（单卡只要 33.4 秒）。两份副本都顺利加载了模型权重且没有任何报错。你会检查什么，究竟出了什么错？
 
 ## Short answer
 
-Read the `KV Cache is allocated` line of every DP rank before you trust the sum. On that pair the second card ran two pods of another team, so its copy had 3.17 GB free after the weights against 6.59 GB and a pool of 2,925 tokens against 24,094, an eighth of the first. The round-robin controller does not look at pools, so it sent every second request to the small copy, where 4 ran and 59 waited, while the large copy held one to three requests and used 2 to 7 percent of its pool.
+在指望总容量翻倍之前，先核对每一个 DP 等级的 `KV Cache is allocated` 日志行。在那对显卡上，第二张卡同时跑着另一个团队的两个容器（Pod），导致它加载完权重后只剩下 3.17 GB 空闲显存（主卡是 6.59 GB），缓存池只有 2,925 个词元（主卡是 24,094 个），仅仅是第一张卡的八分之一。默认的轮询控制器根本不看缓存池大小，于是把每两个请求里的一个发给了小副本，导致小副本上跑着 4 个请求、排着 59 个，而大副本上却只拿着一到三个请求，缓存池占用率只有 2% 到 7%。
 
 ## Full answer
 
-### The two pools
+### 两个不对等的缓存池
 
-The startup lines of the two ranks tell the story before the first request:
+两个等级在启动日志里的这几行，在第一个请求到来前就已经把问题交代清楚了：
 
-- `DP0` loaded the weights in 3.61 s and had 6.59 GB left; its pool was 24,094 tokens.
-- `DP1` loaded the same 15.28 GB of weights in 3.73 s and had 3.17 GB left, because two pods of 1,746 MiB each held the rest; its pool was 2,925 tokens. Four requests of 640 tokens fill it.
+- `DP0` 用 3.61 秒加载权重后还剩 6.59 GB 空闲显存；它的缓存池是 24,094 个词元。
+- `DP1` 用 3.73 秒加载了同样 15.28 GB 的权重后只剩 3.17 GB 空闲显存，因为两个各占 1,746 MiB 的容器占着其余显存；它的缓存池只有 2,925 个词元，四个 640 词元的请求就能把它填满。
 
-The decode lines at 64 running requests show the result. `DP1` ran 4 requests at a token usage of 0.82 to 0.87 with 59 in its queue. `DP0` ran one to three requests at a usage of 0.02 to 0.07 with an empty queue.
+64 个并发请求下的解码日志直接展示了后果：`DP1` 运行着 4 个请求（词元使用率 0.82 到 0.87），队列里积压了 59 个请求。与此同时，`DP0` 只跑着一到三个请求（词元使用率 0.02 到 0.07），队列完全是空的。
 
-### Why the client could not help
+### 为什么客户端也救不了场
 
-The benchmark keeps 64 requests open at a time. Round robin alternates requests between the copies without a look at pools or queues. At 64 users, 63 requests sat on the small copy, 4 running and 59 waiting. The client could not send the large copy more work until the small copy gave a slot back.
+闭环压测始终保持 64 个在途请求。轮询分发完全不看缓存池或队列，机械地在两个副本之间交替派发请求。在 64 个并发用户下，整整 63 个请求卡在了小副本上：4 个在跑、59 个在等。在小副本腾出一个名额返回结果之前，客户端根本无法把新请求发给空闲的大副本。
 
-### What it cost
+### 这付出了多大的代价
 
-One L4 reached 270 tokens per second. The pair peaked at 64 and fell to 42 as its clock fell: it ran at 765 and 675 MHz at 32 and 64 users, under the manual's clock floor, while the single card ran at 1,320 and 1,080 MHz, so part of the loss is the clock. At 64 users the median P99 first token of three seeds was 33.4 seconds on one card and 391 seconds on the pair. Up to 4 users the pair was already 16 to 41 percent slower for a reason the manual did not isolate, and at one user it took 79.6 ms per token against 60.2 at a higher clock. With a fixed arrival rate the pair completed at most 0.21 requests per second inside the latency target, against 0.96 for one card.
+单张 L4 原本能跑到每秒 270 个词元。而这对双卡在 32 和 64 个用户下因为降频到了 765 和 675 MHz（低于手册的频率下限，而单卡跑在 1,320 和 1,080 MHz），吞吐量峰值只到 64 就跌到了 42，因此一部分吞吐损失确实来自硬件频率。但在 64 个用户下，三个随机种子的中位 P99 首词元时间在单卡上是 33.4 秒，在双卡上却高达 391 秒。而且在 4 个用户以内（尚未降频前）双卡就已经慢了 16% 到 41%（手册未单独隔离这一项原因），在单用户下每词元耗时为 79.6 毫秒，对比高时钟频率单卡的 60.2 毫秒。在固定到达率下，双卡在延迟目标内最多只完成了每秒 0.21 个请求，而单卡能完成每秒 0.96 个。
 
-### Route by tokens
+### 按持有的词元数做路由
 
-`--load-balance-method total_tokens` sends each request to the copy that holds the fewest tokens. On the same uneven pair it gave 114.7 tokens per second at 64 users, against 41.7 with round robin and 250.9 on one L4. At 8 users it gave 92.1 against 64.2 and 112.6. The median first token at 64 users fell from 4,763 to 3,977 ms. That run had a median clock of 1,020 MHz against 675 in the round-robin run, so part of the gain is the card. A large gain over round robin, and still a loss against one card.
+`--load-balance-method total_tokens` 会把每个新请求发给当前持有最少词元的副本。在同一对不均等双卡上，它在 64 个用户下把吞吐量拉到了每秒 114.7 个词元（轮询只有 41.7 个，而单卡 L4 为 250.9 个）。在 8 个用户下达到了 92.1 个（轮询 64.2 个，单卡 112.6 个）。64 用户下的中位首词元时间也从 4,763 毫秒降到了 3,977 毫秒。不过那次运行的中位时钟频率是 1,020 MHz（轮询那次是 675 MHz），因此其中一部分提升来自时钟频率恢复。即便比轮询强很多，依然输给单卡。
 
-### Tensor parallelism would have refused
+### 如果是张量并行，启动时就会直接报错
 
-`--tp-size 2` on the same pair stopped two seconds after the collective library started. Before it loads weights, each rank measures its free memory and the group keeps the smallest value. If that value is under 90 percent of the local free memory, the server stops. The shared card had 18.28 GB free against the 19.53 GB that the check required. Each rank of a tensor group holds the same share of weights and the same pool, so the smallest card sets the size for all. `--dp-size 2` has no such check, because each copy sizes its own pool, so it started and lost.
+同一对显卡上跑 `--tp-size 2` 在集合通信库启动两秒后就直接退出了。在加载权重前，张量组的每个等级都会测量空闲显存并取全组最小值；只要这个最小值低于某张卡本地空闲显存的 90%，服务器就会直接中止。共享卡只剩 18.28 GB 空闲显存，达不到校验要求的 19.53 GB。张量组的每张卡必须持有等量的权重和缓存池，所以最小的那张卡决定了全部卡的上限。而 `--dp-size 2` 没有这项检查，因为每个副本各自独立计算自己的缓存池，于是它带着畸形的缓存池启动了，并在运行时惨败。
 
-### The rule
+### 扩容铁律
 
-Add capacity with copies only when every copy has about the same pool. Give a group whole GPUs on a shared machine. Check the `#tokens` line of each DP rank before you count on the sum. The other fix, two separate servers behind a gateway with weights, the manual did not measure.
+只有当每个副本拥有相近大小的缓存池时，增加副本才能扩容。在共享机器上务必给并行组分配整张独占的 GPU。在指望多卡叠加吞吐前，先核对每个 DP 等级日志里的 `#tokens` 行。至于另一种解法（在带权重的网关后面跑两台各自独立的服务器），手册未做实测。
 
 ## Follow-ups
 
-- **Level 3:** Why did the large copy sit almost idle while 59 requests waited? Expected: the benchmark is a closed loop with 64 open requests, round robin put half of them on the small copy, and the client could not send new work to the large copy until the small copy returned a slot.
-- **Level 3:** Why did a tensor split refuse the same pair while the data-parallel pair started? Expected: tensor parallelism checks that every rank has at least 90 percent of the local free memory, because every rank holds the same share and pool, and the shared card had 18.28 GB against the 19.53 GB required; data parallelism sizes each copy's pool on its own and has no such check.
-- **Level 4:** Routing by total tokens lifted the pair to 114.7 at 64 users. Is the problem solved? Expected: no; one card alone gave 250.9, the token-routed run also had a higher clock than the round-robin run so part of the gain is the card, and the fix is equal pools, with whole GPUs for each copy or separate servers behind a gateway with weights.
+- **Level 3:** 为什么 59 个请求在小副本门口排队时，大副本却几乎一直闲着？ Expected: 因为压测是保持 64 个在途请求的闭环，轮询分发把一半请求塞给了小副本，导致 63 个在途请求全堵在那里；在小副本结束请求腾出名额前，客户端没法给大副本发新工作。
+- **Level 3:** 为什么同一对显卡上张量并行直接拒绝启动，而数据并行却正常启动了？ Expected: 张量并行要求所有等级持有相同的权重分片和缓存池，因此启动时会检查全组最小空闲显存是否达到本地空闲显存的 90%，而共享卡只有 18.28 GB（低于要求的 19.53 GB）；数据并行各自独立初始化缓存池且没有该校验。
+- **Level 4:** 按总词元数路由把 64 用户下的吞吐量拉回到了 114.7。问题解决了吗？ Expected: 没有；单张卡原本能跑出 250.9，而且按词元路由那组时钟频率也比轮询组高，因此部分改善来自频率；真正的根治方案是让各个缓存池对等，即给每个副本分配独占的整卡，或在带权重的网关后面部署独立服务器。
 
 ## Wrong answers
 
-- "Both copies loaded, so the second card is fine." The weights need 15.28 GB on each card; the pool is sized from what is left, and the shared card had 3.17 GB left against 6.59, an eighth of the pool.
-- "The controller balances load, so a slow copy gets fewer requests." The default round robin does not look at pools or queues; it alternated requests, so 63 of 64 open requests ended on the small copy.
-- "The pair is slower because of the clock, so run it again when the card is cool." The pair did run under the clock floor at 32 and 64 users, but it was already 16 to 41 percent slower up to 4 users, and the log shows 59 requests waiting on one copy; the pool explains the shape and the clock explains part of the size.
+- "两个副本都成功加载了权重，说明第二张卡没问题。" 每个副本都要在各自卡上划出 15.28 GB 放权重，缓存池只能用剩下的显存来算；共享卡只剩 3.17 GB（主卡剩 6.59 GB），缓存池只有主卡的八分之一。
+- "控制器会自动负载均衡，慢的那张卡自然会少分到请求。" 默认的轮询策略根本不看缓存池大小或队列深度；它机械交替派发，把 64 个并发请求里的 63 个都堆在了小副本上。
+- "双卡更慢只是因为降频了，等卡冷却后再重跑就行。" 双卡在 32 和 64 用户下确实降频了，但在 4 个用户以内它就已经慢了 16% 到 41%，而且日志明确显示 59 个请求全堵在其中一张卡上；是缓存池决定性能形态，时钟频率只解释了一部分幅度。
 
 ## Taught in
 
-[The SGLang parallelism section](../../../manuals/sglang-101/sections/6-1-tp-size-dp-size-and-attn-dp-size.md) has the two-pool listing, the sweep and the routing fix.
+[SGLang 并行配置章节](../../../manuals/sglang-101/sections/6-1-tp-size-dp-size-and-attn-dp-size.md)记录了双卡缓存池日志、并发扫描结果以及路由参数修复方案。

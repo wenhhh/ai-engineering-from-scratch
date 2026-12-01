@@ -1,6 +1,6 @@
 ---
 id: resume-that-started-fresh
-title: A resumed run that started from step 0 in silence
+title: 静默从第 0 步重新开始的恢复运行
 card: scenarios
 kind: incident
 level: 2
@@ -26,56 +26,56 @@ source:
 
 ## Situation
 
-A long GRPO run saves a checkpoint every 20 steps into a host folder that is mounted into the container. One night the run dies. The on-call engineer starts the same command again at once. To be safe, she points `--load` at the newest `iter_` folder inside the checkpoint folder, and she keeps the same `> runs/plain.log` redirect, because the dashboard reads that file.
+一个长周期 GRPO 训练任务每 20 步向挂载进容器的宿主机目录保存一次检查点。某天夜里任务意外中断。值班工程师立刻重新执行同一条启动命令。为了稳妥，她把 `--load` 指向了检查点目录里最新的那个 `iter_` 子目录，并且沿用了原来的 `> runs/plain.log` 重定向，因为监控面板读取的正是那个文件。
 
-In the morning the reward curve of the new run begins where the first run began days ago. The first step line in the new log reads `step 0`. The team splits: one side says the checkpoints are corrupt, the other says the resume feature does not work on this trainer. Nobody can say why the first run died, because the old log is gone.
+第二天早上，新运行的奖励曲线竟然又从几天前第一轮起点处重新画起。新日志里的第一条步数行赫然写着 `step 0`。团队立刻分成两派：一方认定检查点文件已经损坏，另一方认定这个训练器的断点续训功能根本没法用。而且没人说得清昨晚为什么崩溃，因为旧日志已经被覆盖清空了。
 
 ## Evidence
 
-- [the two runs of the restart check](evidence/check-setup.txt)
-- [the first run: its save line, and its silence about the empty folder](evidence/first-run-saved.txt)
-- [the second run: what a real resume prints](evidence/resume-lines.txt)
-- [what the checkpoint folder holds after both runs](evidence/folder.txt)
-- [the manual's rule for the load flag and the log file](evidence/load-rule.txt)
-- [the lines a resumed run must show, and the test before a long run](evidence/resume-checklist.txt)
-- [the files that the checkpoint converter wrote](evidence/converter.txt)
+- [重启验证测试的两轮运行参数设置](evidence/check-setup.txt)
+- [第一轮运行：保存行以及对空目录保持沉默](evidence/first-run-saved.txt)
+- [第二轮运行：真正恢复训练时会打印什么](evidence/resume-lines.txt)
+- [两轮运行之后检查点目录内的文件结构](evidence/folder.txt)
+- [手册关于加载参数与日志文件的规定](evidence/load-rule.txt)
+- [恢复运行必须出现的日志行以及长跑前的测试流程](evidence/resume-checklist.txt)
+- [检查点转换器生成的模型文件列表](evidence/converter.txt)
 
 ## Questions
 
-1. The new log starts at `step 0`. Which lines must appear above it when a resume works, and what does their absence prove?
-2. How loudly does Miles complain when the folder it loads from holds no checkpoint? What does that mean for the runbook?
-3. The flag named the newest `iter_` folder. Why is that the wrong path, and which file does Miles read to find the last step?
-4. The restart also destroyed something that the team now misses. What, and how do you restart so that it survives?
-5. Write the test that every long run passes before it starts, with the step numbers you expect to see.
-6. The team wants to serve the model from a saved step. Which tool does that, and what does it need besides the checkpoint?
+1. 新日志从 `step 0` 开始。当断点续训真正生效时，它上方必须出现哪些日志行？这些日志行的缺失又证明了什么？
+2. 当 Miles 要加载的目录里找不到检查点时，它的报错有多显眼？这对运维手册（runbook）意味着什么？
+3. 启动参数里指定了最新的 `iter_` 子目录。为什么这是错误的路径，Miles 究竟读取哪个文件来定位最后一步？
+4. 这次重启还顺带毁掉了团队现在急需的什么信息？重启时应当怎样操作才能保全它？
+5. 写出每个长周期训练任务在正式启动前都应通过的验证测试，以及你预期看到的步数编号。
+6. 团队希望把某个已保存步数的检查点部署为推理服务。该使用哪个工具，除了检查点外它还需要什么输入？
 
 ## Walkthrough
 
-1. **Read the shape of the check.** The manual ran two short runs with the same flags: `--save /ckpt/run-a --save-interval 20 --load /ckpt/run-a`. The first ran 2 steps on an empty folder. The second ran 4 steps on the folder the first one left. This is the smallest test of a resume, and it is what the team should have run before the long run.
-2. **Read the first run.** It wrote `[FSDP] Saved checkpoint to /ckpt/run-a/iter_0000002`, because Miles always saves after the last step. The count of lines that mention a missing tracker or a missing folder is 0. The load folder was empty and Miles said nothing about it. That silence is the whole incident: a run that finds nothing to load looks exactly like a run that was never asked to load.
-3. **Read the second run.** It printed three `Loaded` lines, for the model, the optimizer and the LR scheduler, each with the folder of the step. Its first step line is `step 2`, not `step 0`, and it saved `iter_0000004` at its end. These three lines and that first step number are the proof of a resume. The team's log has none of them, so the new run started fresh.
-4. **Read the folder.** It holds `iter_0000002`, `iter_0000004`, a `rollout` folder and one file, `latest_checkpointed_iteration.txt`. That file is the tracker. It sits in the parent folder, not inside an `iter_` folder.
-5. **Apply the rule for the flag.** `--load` names the parent folder, never one `iter_` folder inside it, because Miles reads the tracker file there to find the last saved step. The engineer pointed the flag at a folder with no tracker, so Miles had no step to resume, which is the same case as an empty folder, and the manual's test shows that this case prints nothing.
-6. **Apply the rule for the log.** The manual asks for a new log file on a restart, such as `> runs/plain-resume.log`, because the redirect empties the old log and the old log is where the cause of the failure is. The team lost the cause of the night's crash with the same keystroke that lost the resume.
-7. **Read the converter output.** The FSDP trainer writes distributed checkpoints that other tools cannot load. The converter turned the step 2 checkpoint into a model folder with the weights, the configuration and the tokenizer files, given the base model folder for the configuration and the tokenizer.
+1. **看清验证测试的结构。** 手册用完全相同的参数跑了两轮短测试：`--save /ckpt/run-a --save-interval 20 --load /ckpt/run-a`。第一轮在空目录上跑了 2 步，第二轮在第一轮留下的目录上跑了 4 步。这是断点续训的最小验证实验，也正是团队在启动长周期训练前就该先跑通的测试。
+2. **检查第一轮运行。** 它打印了 `[FSDP] Saved checkpoint to /ckpt/run-a/iter_0000002`，因为 Miles 总是会在最后一步结束后保存一次。日志中提及缺失追踪文件或缺失目录的行数为 0。加载目录明明是空的，Miles 却对此只字未提。这种静默正是整起事故的根源：找不到可加载检查点的运行，看上去与从未配置过加载参数的运行一模一样。
+3. **检查第二轮运行。** 它打印了三条 `Loaded` 日志，分别对应模型、优化器和学习率调度器，且各自标明了所在步数目录。随后它的第一条步数行是 `step 2`（而非 `step 0`），并在结束时保存了 `iter_0000004`。这三条加载日志和第一个步数编号就是续训成功的铁证。团队的新日志里一条都没有，说明新任务是从头冷启动的。
+4. **查看检查点目录内容。** 目录内除了 `iter_0000002`、`iter_0000004` 和 `rollout` 文件夹外，还有一个文件 `latest_checkpointed_iteration.txt`。这个文件就是进度追踪器。它放在父级检查点目录里，而不在任何 `iter_` 子目录里面。
+5. **落实参数路径规则。** `--load` 必须指向父级目录，绝不能指向里面的某一个 `iter_` 子目录，因为 Miles 要读取父目录下的追踪器文件来确定上次保存的步数。工程师把参数指到了一个没有追踪器文件的子目录里，导致 Miles 找不到可恢复的步数，效果等同于指向空目录，而手册的测试已经证明该情况不会打印任何提示。
+6. **落实日志文件规则。** 手册要求每次重启都换用新的日志文件（例如 `> runs/plain-resume.log`），因为 shell 重定向会立刻清空旧日志，而旧日志里正保存着导致崩溃的根因。团队敲下同一条命令时，顺手把昨晚崩溃的线索连同续训进度一起销毁了。
+7. **查看转换器输出。** FSDP 训练器写出的是分布式格式检查点，其他工具无法直接加载。在同时传入包含配置文件与分词器的基础模型目录后，转换器把第 2 步的检查点转成了包含权重、配置与分词器文件的标准模型目录。
 
 ## Resolution
 
-The checkpoints were fine. The resume did not happen because `--load` named an `iter_` folder, which holds no tracker file, and Miles starts fresh without a message when it finds no step to load. Point `--load` at the parent folder, `/ckpt/run-a`, start again with a new log file, and read the three `Loaded` lines and the first step number before you walk away. The run then continues from the last saved step, as the check run did from `step 2`.
+检查点本身完全正常。断点续训之所以没发生，是因为 `--load` 错误地指向了不含追踪器文件的 `iter_` 子目录，而 Miles 在找不到可加载步数时会静默从头开跑。将 `--load` 改回父级目录 `/ckpt/run-a`，换用新的日志文件名重新启动，并在离开前亲眼核对三条 `Loaded` 日志行与第一个步数编号。之后任务就会从上次保存的步数接续运行，正如验证实验从 `step 2` 接续那样。
 
-Make the check part of the runbook. Before a long run, run the command with `MILES_NUM_ROLLOUT=2`, then again with `MILES_NUM_ROLLOUT=4`, and require `step 2` as the first step line of the second run. Choose `--save-interval` from the step time, so that a crash costs less than you accept: with a step of five minutes, an interval of 12 loses at most one hour. To serve a saved step, run the converter inside the container with the step folder, an output folder and the base model folder.
+把这项验证写入标准运维手册。长周期任务开跑前，先用 `MILES_NUM_ROLLOUT=2` 跑一轮，再用 `MILES_NUM_ROLLOUT=4` 跑第二轮，并强制要求第二轮第一条步数行必须是 `step 2`。结合单步耗时来设定 `--save-interval`，使单次崩溃的损失控制在可接受范围内：例如单步五分钟时，间隔设为 12 最多损失一小时进度。如需部署已保存的检查点，则在容器内运行转换器，传入目标步数目录、输出目录和基础模型目录即可。
 
 ## Wrong turns
 
-- "The checkpoints are corrupt." The folder holds the step folders and the tracker file, and the manual's second run loaded the model, the optimizer and the LR scheduler from the same kind of folder. Nothing in the new log says that a load failed, because no load was attempted.
-- "The resume feature does not work on the FSDP trainer." The check run resumed at `step 2` on the FSDP trainer and saved `iter_0000004`. The feature needs the parent folder, and it got a step folder.
-- "Point the flag at the step folder to be sure it loads the right step." The tracker file in the parent folder names the last step. A step folder has no tracker, so the flag loads nothing.
-- "Keep the same log file so the dashboard does not break." The redirect empties the old log and destroys the only record of the crash. Use a new file for each restart and point the dashboard at a folder.
+- "检查点已经损坏。" 目录里完整保存着步数子目录和追踪器文件，且手册第二轮测试从完全同款目录里顺利加载了模型、优化器和学习率调度器。新日志没有报加载失败，是因为根本没触发加载。
+- "FSDP 训练器的续训功能是坏的。" 验证实验在 FSDP 训练器上顺利从 `step 2` 恢复并保存了 `iter_0000004`。该功能需要传入父目录，而它收到的是步数子目录。
+- "把参数指到具体的步数子目录，这样才稳妥确保加载那一步。" 记录最后步数的追踪器文件放在父目录里。步数子目录中没有追踪器，因此什么都不会加载。
+- "继续写同一个日志文件，免得监控面板断掉。" 覆盖重定向会清空旧日志，毁掉唯一的崩溃现场记录。每次重启都应新建日志文件，并让面板改为读取目录。
 
 ## Generalize
 
-A feature that fails silently must be verified by its positive signal, never by the absence of an error. For every resume, every cache load and every state restore, know the log lines that prove it happened and the first value that must differ from a cold start, and test the whole restart path on a short run before you rely on it. Never let a restart overwrite the evidence of the failure that caused it.
+凡是可能静默失败的功能，都必须通过正面成功信号来验收，绝不能用“没有报错”当作成功。对于每一次断点恢复、缓存加载和状态还原，都要明确写出哪几行日志证明它确实发生、哪个初始数值必须不同于冷启动，并在依赖它之前先通过一次短跑完整验证整条重启链路。永远不要让重启操作覆盖掉引发那次重启的故障现场证据。
 
 ## Taught in
 
-The Miles manual gives the checkpoint flags, the resume lines, the two-step test and the converter in [the failures page](../../../manuals/miles-101/sections/6-3-survive-failures.md).
+Miles 手册在[故障恢复章节](../../../manuals/miles-101/sections/6-3-survive-failures.md)给出了检查点参数、续训验证日志行、两步测试法以及模型转换器的完整用法。

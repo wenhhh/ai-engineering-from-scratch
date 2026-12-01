@@ -1,8 +1,8 @@
-title: the forced exit, the variable name trap and the grace period rule
+title: 强制退出路径、环境变量名称陷阱以及宽限期规则
 source: manuals/sglang-101/sections/7-1-operating-sglang.md
 lines: 157-161
 lang: text
-note: Read which variable name the watchdog reads at 0.5.22, then the rule for the grace period.
+note: 先看 0.5.22 版本中看门狗实际读取的变量名，再看宽限期的设定规则。
 ---
 The code has two exits that skip the drain. If the server is already `UnHealthy`, the watchdog exits at once. It also exits at once if the environment variable `SGL_FORCE_SHUTDOWN` is true. At v0.5.22 the watchdog reads that old name directly {{code}}.
 

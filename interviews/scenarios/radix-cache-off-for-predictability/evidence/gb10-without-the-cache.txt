@@ -1,8 +1,8 @@
-title: the same run on the GB10 with --disable-radix-cache
+title: GB10 上加上 --disable-radix-cache 后的同一测试结果
 source: manuals/sglang-101/capture/gpu/out-gb10/no-radix-cache-bench-shared-prefix.txt
 lines: 11-39
 lang: text
-note: The input token count is the same as before; compare the duration, the output and the TTFT block.
+note: 输入词元总数与之前一致；对比总耗时、输出吞吐与首词元时间区块。
 ---
 ============ Serving Benchmark Result ============
 Backend:                                 sglang    

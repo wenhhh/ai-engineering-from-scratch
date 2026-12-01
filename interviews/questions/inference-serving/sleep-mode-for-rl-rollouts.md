@@ -1,6 +1,6 @@
 ---
 id: sleep-mode-for-rl-rollouts
-title: Sleep, wake and weight updates for an RL loop
+title: RL 采样训练循环中的休眠、唤醒与权重更新
 card: inference-serving
 kind: concept
 level: 2
@@ -16,58 +16,58 @@ related: []
 updated: 2026-11-03
 ---
 
-Your RL trainer shares its GPUs with the vLLM server that generates the rollouts. Between rollout steps the trainer needs the GPU memory back, and after each step the server needs the new weights. What does vLLM give you for this loop, and what can go wrong at the pinned version?
+你的强化学习（RL）训练器与负责生成采样轨迹（Rollout）的 vLLM 服务器共享同一批 GPU。在两轮采样步之间，训练器需要收回 GPU 显存，而在每个训练步之后，推理服务器需要换上最新权重。针对这种循环 vLLM 提供了哪些能力，在当前固定版本下又有哪些地方容易踩坑？
 
 ## Short answer
 
-vLLM has development-mode routes for the loop: sleep mode frees GPU memory on `/sleep` and takes it back on `/wake_up`, `/pause` and `/resume` stop and restart generation, and a weight transfer runs through `/init_weight_transfer_engine`, `/start_weight_update` and `/finish_weight_update`, over NCCL between GPUs or through CUDA memory handles on one machine. At level 1 the sleep keeps the weights, and at level 2 it drops them too, which suits a step where the trainer sends new weights anyway. Three problems are known at 0.31.0: a level 2 wake does not reload a speculative draft, a level 2 sleep clears calibrated KV scales, and a weight update during sleep stops the engine, so wake first, reload, reset the prefix cache and read the acceptance counters.
+vLLM 为这类循环提供了一组开发模式接口：休眠模式通过 `/sleep` 释放 GPU 显存并在 `/wake_up` 时收回，`/pause` 和 `/resume` 负责暂停与恢复生成，权重传输则通过 `/init_weight_transfer_engine`、`/start_weight_update` 和 `/finish_weight_update` 经由跨卡 NCCL 或单机 CUDA 显存句柄完成。1 级休眠会保留权重，2 级休眠连同权重一并释放，适合训练器本就要推送新权重的步骤。在 0.31.0 版本中有三个已知问题：2 级唤醒不会重新加载推测解码草稿、2 级休眠会清掉已校准的 KV 缩放因子、而在休眠期间更新权重会让引擎崩溃，因此务必先唤醒、再重载、重置前缀缓存并核对接受率计数器。
 
 ## Full answer
 
-### The loop
+### 循环的两半
 
-An RL step has two halves. The rollout half generates answers with the current weights. The training half computes a loss and updates the weights, and the generator needs the new weights before the next rollout. On one set of GPUs the two halves take turns on the same memory, so the generator must give its memory back during training and take it again after.
+一个 RL 迭代包含两半。采样（Rollout）阶段使用当前权重生成回答。训练阶段计算损失并更新权重，随后生成器必须拿到新权重才能开启下一轮采样。在同一组 GPU 上，这两半轮流使用同一块显存，因此生成器必须在训练期间把显存交出来，训练完再拿回来。
 
-### The pieces
+### 关键控制组件
 
-All of these routes exist only when the server starts with `VLLM_SERVER_DEV_MODE=1`. They free memory, replace weights and run methods on every worker, so never expose a server in this mode outside the network of the trainer; bind it to the local host when you try it by hand.
+以下所有接口都只在服务器以 `VLLM_SERVER_DEV_MODE=1` 启动时才存在。它们会释放显存、替换权重并在每个工作进程上执行方法，因此绝不能把开启该模式的服务器暴露在训练器所在网络之外；手动测试时请绑定在本地回环地址上。
 
-- **Sleep mode.** Start with `--enable-sleep-mode`. `/sleep?level=1` frees the KV cache and other memory and keeps the weights; level 2 drops the weights too. `--sleep-preserve-parameter-names` keeps frozen weights on the GPU so that they do not move each step. `/is_sleeping` reports the state.
-- **Pause and resume.** `/pause` stops new generation and can abort the running requests, wait for them or keep them; `/resume` starts again.
-- **Weight updates.** The trainer starts a transfer, calls start, sends the weights, calls finish, and records the version with `/update_weight_version` so that the next rollouts are labelled.
-- **Collective calls.** `/collective_rpc` runs a method on every worker, for setup that vLLM does not cover.
-- **External launch.** With the external launcher backend, a launcher such as torchrun starts the vLLM workers inside the trainer's processes.
+- **休眠模式。** 启动时传入 `--enable-sleep-mode`。`/sleep?level=1` 释放 KV 缓存和其他运行显存但保留模型权重；2 级休眠连权重一并释放。`--sleep-preserve-parameter-names` 可以把冻结的权重留在 GPU 上，避免每步来回搬运。`/is_sleeping` 用于查询当前状态。
+- **暂停与恢复。** `/pause` 停止接纳新生成，并可选择中止运行中的请求、等待它们完成或保持挂起；`/resume` 恢复生成。
+- **权重更新。** 训练器先初始化传输引擎，调用开始接口、推送新权重、调用结束接口，再通过 `/update_weight_version` 记录版本号，给后续采样打上版本标签。
+- **集合调用。** `/collective_rpc` 在所有工作进程上执行指定方法，用于处理 vLLM 未内置的自定义初始化。
+- **外部启动器。** 使用外部启动器后端时，可以由 torchrun 这类启动器直接在训练器进程内拉起 vLLM 工作进程。
 
-### What the manual saw
+### 手册实测数据
 
-A level 1 sleep with Qwen3-0.6B on an L4: each POST returned 200 with an empty body, the sleep took 1.9 s, the GPU memory fell from 14,861 to 4,245 MiB and came back after the wake, and the log line read `Sleep mode freed 10.37 GiB memory`. That is the only timing the manual has; a level 2 sleep and a weight update were not timed.
+在 L4 上用 Qwen3-0.6B 执行 1 级休眠：每个 POST 请求都返回状态码 200 和空响应体，休眠耗时 1.9 秒，GPU 显存占用从 14,861 MiB 降到 4,245 MiB 并在唤醒后恢复，日志打印 `Sleep mode freed 10.37 GiB memory`。这是手册中唯一测过耗时的数据；2 级休眠与权重更新的耗时未实测。
 
-### What can go wrong at 0.31.0
+### 0.31.0 版本下容易出什么问题
 
-- A level 2 wake does not reload a speculative draft. The reload covers only the target model, so the target rejects every draft token and decode falls to about the speed with no speculation. The output stays correct and no error appears. The issue is open.
-- A level 2 sleep clears calibrated KV scales on some checkpoints with an FP8 cache. The first request after a reload returned NaN logprobs and a wrong first token. The next release fixes this.
-- A weight update during sleep segfaults the engine. The API server stays up and every later request fails. The issue is open.
+- 2 级唤醒不会重新加载推测解码草稿模型。重加载流程只覆盖目标模型，于是目标模型会拒绝所有草稿词元，解码速度退化到与关闭推测解码相当。输出结果依然正确且没有任何报错。该问题尚未关闭。
+- 2 级休眠在某些带 FP8 缓存的检查点上会清空校准好的 KV 缩放因子。重载权重后的第一个请求返回了 NaN 对数概率以及错误的首词元。下一版本修复了这个问题。
+- 在休眠状态下推送权重更新会导致引擎段错误（Segfault）崩溃。API 服务器进程看似还在，但此后所有请求都会失败。该问题尚未关闭。
 
-So after each level 2 wake, reload the weights, reset the prefix cache and read the speculative acceptance counters. A reload does not bring back cleared KV scales at 0.31.0; release 0.32.0 fixes that case. Always wake the server before the trainer sends weights.
+因此每次 2 级唤醒后，都必须重新加载权重、重置前缀缓存并检查推测解码的接受率计数器。在 0.31.0 下重载权重并不能恢复被清掉的 KV 缩放因子，0.32.0 才修复该问题。此外务必先唤醒服务器，再让训练器发送权重。
 
-### The logprob gap
+### 对数概率偏差的排查
 
-The trainer compares the logprobs that the server returned with the ones it computes itself. They never match exactly, because the kernels differ; a small steady gap is normal, and a growing gap means the weights did not reach the generator. Check which value the server returns first. `--logprobs-mode raw_logprobs`, the default, gives the logprob over the full vocabulary; `processed_logprobs` gives it after the sampling settings change the distribution. With top-p 0.9 the raw mode matched a full-vocabulary reference with a median absolute gap of 0.005, and the processed mode was higher by minus the log of the kept mass, a median shift of about 0.053. Match the mode to the way the trainer scores tokens.
+训练器会把服务器返回的 logprobs 与自己算出的 logprobs 做比对。两者永远不会逐比特完全一致，因为底层算子内核不同；一个微小且稳定的差值是正常的，如果差值持续扩大则说明新权重根本没送到生成器。排查时先确认服务器返回的是哪种口径。默认的 `--logprobs-mode raw_logprobs` 返回整个词表上的对数概率；`processed_logprobs` 则返回经过采样参数裁剪分布后的值。在 top-p 0.9 下，原始模式与全词表参考值的中位绝对误差为 0.005，而处理后模式会系统性偏高一个负的保留概率质量对数（中位偏移约 0.053）。务必让返回口径与训练器打分方式保持一致。
 
 ## Follow-ups
 
-- **Level 2:** What is the difference between the two sleep levels? Expected: level 1 frees the KV cache and other memory and keeps the weights; level 2 drops the weights too, which suits a step where new weights arrive anyway and costs a reload.
-- **Level 3:** After a level 2 wake the output is correct but decode runs as slowly as with no speculation. Why? Expected: the weight reload covers only the target model, so the draft is not reloaded and the target rejects every draft token; no error appears, and the acceptance counters show it.
-- **Level 3:** The trainer's logprobs differ from the server's on every token. Bug or not? Expected: a small steady gap is normal because the kernels differ, 0.005 median absolute with raw logprobs; a growing gap means the weights did not arrive, and a constant offset near the log of the kept mass means the server returned processed logprobs under top-p while the trainer scored the full vocabulary.
-- **Level 4:** Order the steps of one RL iteration around these routes. Expected: pause or drain generation, sleep, train, wake, then start and finish the weight update and record the version, reset the prefix cache, reload the draft if speculation is on, read the acceptance counters, resume; never send weights while the server sleeps, because that stops the engine.
+- **Level 2:** 两个休眠级别有什么区别？ Expected: 1 级休眠释放 KV 缓存和其他显存但保留权重；2 级休眠连同权重一起释放，适合训练器本就要推送新权重的场景，代价是唤醒后需要重新加载权重。
+- **Level 3:** 2 级唤醒后输出文本没错，但解码速度慢得跟没开推测解码一样。为什么？ Expected: 权重重载流程只覆盖了目标模型而没有重载草稿模型，导致目标模型拒绝全部草稿词元；不会有任何报错，但查看接受率计数器就能发现。
+- **Level 3:** 训练器算出的 logprobs 在每个词元上都和服务器返回的不一致。这是 Bug 吗？ Expected: 小幅稳定差异属于正常现象，因为算子内核不同（raw_logprobs 下中位绝对误差为 0.005）；差值不断扩大说明新权重未送达，而如果是接近保留概率质量对数的固定偏移，则说明服务器在 top-p 下返回了 processed_logprobs 而训练器按全词表在算。
+- **Level 4:** 请按正确顺序排列一轮 RL 迭代中这些接口的调用步骤。 Expected: 暂停或排空生成、休眠、执行训练、唤醒、开始并完成权重更新同时记录版本号、重置前缀缓存、若开启推测解码则重载草稿模型、检查接受率计数器、恢复生成；绝不能在休眠状态下推送权重，因为这会让引擎崩溃。
 
 ## Wrong answers
 
-- "Expose the sleep and weight routes on the public port." They exist only in development mode, and they free memory, replace weights and run methods on every worker; keep them on the trainer's network, bound to the local host when you test by hand.
-- "Send the new weights while the server sleeps to save time." At 0.31.0 that segfaults the engine; the API server stays up and every later request fails, so always wake before the trainer sends weights.
-- "Logprobs from the server and the trainer should match exactly." The kernels differ, so a small steady gap is normal; track it every step and treat a growing gap as a sign that the weights did not reach the generator.
-- "A level 2 wake restores the server to its state before the sleep." It reloads the target weights only; the speculative draft is not reloaded and calibrated KV scales were cleared on some checkpoints, so reload, reset the cache and read the acceptance after each level 2 wake, and on 0.31.0 a reload does not bring back the scales.
+- "把休眠和权重更新接口暴露在公网端口上方便调试。" 这些接口仅在开发模式下存在，且能释放显存、替换权重并在所有工作进程执行方法；必须严格隔离在训练器内网中，手动测试时绑定在本地回环地址。
+- "趁服务器还在休眠时直接推新权重可以省时间。" 在 0.31.0 下这会直接让引擎段错误崩溃，API 服务看似还在但后续所有请求全部失败，因此必须先唤醒再推送权重。
+- "服务器和训练器算出的 logprobs 应该完全一模一样。" 两者底层算子不同，微小的稳定差值是正常的；需要每步追踪的是差值是否随训练扩大，扩大才代表权重未生效。
+- "2 级唤醒会把服务器恢复到休眠前的完整状态。" 它只重新加载目标模型权重；推测解码草稿不会被重载，且部分检查点上已校准的 KV 缩放因子会被清空，因此每次 2 级唤醒后都要重载、清缓存并检查接受率，且 0.31.0 中重载也无法恢复被清的缩放因子。
 
 ## Taught in
 
-[Use vLLM as an RL rollout engine](../../../manuals/vllm-101/sections/3-9-use-vllm-as-an-rl-rollout-engine.md) lists the routes, the sleep check and the known problems.
+[将 vLLM 用作 RL 采样引擎](../../../manuals/vllm-101/sections/3-9-use-vllm-as-an-rl-rollout-engine.md)列出了完整控制接口、休眠实测数据以及已知缺陷清单。
