@@ -1,20 +1,20 @@
-# HumanInTheLoopMiddleware and the idempotency key
+# HumanInTheLoopMiddleware 与幂等键
 
-> After a crash that follows the side effect, the approval was pending again in 20 of 20 trials, so only a key at the tool stops a second refund.
+> 在副作用发生后崩溃并重启，20 次试验中有 20 次审批依然回到待处理状态，唯有工具端的幂等键能阻止第二次退款。
 
-A support agent clicks Approve on a refund. The worker writes the refund row, and then the process dies before the run ends. A new worker starts, the agent opens the thread, and the same approval request is waiting again. If the agent clicks Approve a second time, the customer can get the money twice.
+客服人员点击了“批准退款”。工作进程写下了退款记录，紧接着进程在运行结束前崩溃。新工作进程启动后，客服重新打开线程，同一条审批请求再次出现在待处理列表里。如果客服再点一次批准，客户就会收到两笔退款。
 
-When you finish this section, you can say what LangGraph saves when a run resumes from an approval, and what it does not. You can put an idempotency key on a tool that moves money, and show the approver what they approve.
+学完本节后，你将能够说明 LangGraph 在从审批恢复时会保存什么、不会保存什么，能为涉及资金变动的工具加上幂等键，并向审批人清晰展示正在批准的内容。
 
-## The approval is an interrupt inside the tool call
+## 审批是工具调用内部的中断 {#s-approvals-and-the-idempotency-key-the-approval-is-an-interrupt-inside-the-tool-call}
 
-The service guards `refund_order` with `HumanInTheLoopMiddleware` in `per_call` mode. In that mode the middleware raises the interrupt from `wrap_tool_call`, inside the `tools` node, just before it calls the tool {{code libs/langchain_v1/langchain/agents/middleware/human_in_the_loop.py:751}}. The run stops, and the stream sends an `interrupt` event with the tool name and its arguments.
+本服务使用 `per_call` 模式的 `HumanInTheLoopMiddleware` 保护 `refund_order`。在该模式下，中间件在 `tools` 节点内部、即将调用工具之前的 `wrap_tool_call` 中触发中断 {{code libs/langchain_v1/langchain/agents/middleware/human_in_the_loop.py:751}}。运行随之暂停，流发送一个包含工具名与参数的 `interrupt` 事件。
 
 ```listing
-title: the interrupt that the approver saw, from a Qwen3 14B run
+title: 审批人看到的来自 Qwen3 14B 运行的中断事件
 source: capture/lab/prodapp-mac/runs/suite/qwen3-14b/rep-1/cases/19-new_message_while_waiting_for_approval.json
 lang: json
-note: One event of the stream, cut from the case record.
+note: 流中的单个事件，裁剪自对应测试用例记录。
 ---
      "interrupt",
      {
@@ -29,10 +29,10 @@ note: One event of the stream, cut from the case record.
       },
 ```
 
-The approve route answers that interrupt by its id. It sends a resume map with one entry for each pending interrupt. The route reads a single decision from the request and gives it to every entry. So one approval covers every pending refund, and the approver must see each one before the click. To decide each refund apart, take one decision for each interrupt id.
+approve 路由通过中断 ID 回答该中断。它发送一张包含每条待处理中断的恢复映射（resume map）。该路由从请求中读取单条决策，并赋给映射中的每一项。这意味着一次批准会覆盖线程中所有待处理的退款，因此审批人在点击前必须看清每一项。如果需要分别审批每笔退款，应当为每个中断 ID 单独接收决策。
 
 ```listing
-title: the approve route, with the two resume forms
+title: 支持两种恢复格式的 approve 路由
 source: capture/lab/prodapp-mac/code/app/server.py
 lang: python
 ---
@@ -48,39 +48,39 @@ lang: python
             raise HTTPException(409, "nothing to resume")
 ```
 
-## What the resume saves
+## 恢复操作保存了什么 {#s-approvals-and-the-idempotency-key-what-the-resume-saves}
 
-**Resume map:** a `Command(resume=...)` whose value is a dict keyed by interrupt ids. LangGraph 1.2.22 treats the two forms differently. A plain resume value is sent to `put_writes` as a pending write of the checkpoint. A resume map goes into the run config only, and its write is skipped {{code libs/langgraph/langgraph/pregel/_loop.py:1064-1091}}.
+**恢复映射（Resume map）：** 值是以中断 ID 为键的字典的 `Command(resume=...)`。LangGraph 1.2.22 对两种形式的处理截然不同。纯恢复值（plain resume value）会作为检查点的待处理写入发送给 `put_writes`；而恢复映射只会进入运行配置（run config），跳过写入步骤 {{code libs/langgraph/langgraph/pregel/_loop.py:1064-1091}}。
 
-So with a resume map, the decision exists in memory until the `tools` task finishes and its writes are saved. The tool runs inside that task. A crash after the tool wrote its row loses the decision. The next reader of the thread then finds the same interrupt pending.
+因此使用恢复映射时，审批决策只存在于内存中，直到 `tools` 任务结束且其写入落盘为止。而工具本身正是在这个任务里执行的。只要工具写完数据库行后发生崩溃，决策就会丢失，下一位读取该线程的访问者依然会看到同一条挂起的中断。
 
-## A crash after the refund row
+## 退款行落盘后的崩溃试验 {#s-approvals-and-the-idempotency-key-a-crash-after-the-refund-row}
 
-**We measured** this on the Mac with Qwen3 4B, ten trials for each resume form. Each trial asked for `ORD-crash-2` in full, with the amount and the reason in the message, so the model had no choice to make. The tool slept for 3 s after its commit. The script waited for the refund row, sent SIGKILL to the worker, and started a new one. It read the thread, sent one more approve, and read the `refunds` table.
+**我们实测了**这一现象：在 Mac 上搭配 Qwen3 4B 对两种恢复格式各做了十次试验。每次试验都要求全额退款 `ORD-crash-2`，并在消息中直接写明金额与原因，使模型无需自由发挥。工具在提交事务后会休眠 3 秒。测试脚本等待退款行落盘，向工作进程发送 SIGKILL，然后拉起一个新工作进程，读取线程状态、再发送一次 approve，最后检查 `refunds` 表。
 
-In 10 of 10 trials with the resume map, the new worker reported `next` as `["tools"]` with the approval pending. The second approve ran the tool again, the key matched, and the tool returned `"replayed": true`. Each trial ended with one refund row of 8900 cents.
+使用恢复映射的 10 次试验中有 10 次，新工作进程都报告 `next` 仍为 `["tools"]`，且审批依然处于挂起状态。第二次 approve 重新执行了工具，此时幂等键命中，工具返回 `"replayed": true`。每次试验最终都只保留了一行 8900 美分的退款记录。
 
-The plain form gave the same result in 10 of 10 trials: the approval was pending after the restart, and one row remained. So with either form, a client cannot tell from the state whether an approval was given before a crash. We did not check whether a plain-form decision survived in `checkpoint_writes`, or test a resume with no new decision.
+使用纯恢复格式得到了完全相同的结果（10 次中有 10 次）：重启后审批依然挂起，最终也只保留了一行记录。因此无论采用哪种形式，客户端都无法从线程状态判断崩溃前是否已经给过一次批准。我们没有测试纯恢复格式的决策是否留在了 `checkpoint_writes` 中，也没有测试不带新决策的恢复。
 
 ```figure
 id: fig-9-3
 kind: timeline
-title: a worker killed after the refund row, and the restart
-claim: After the kill the approval was pending again, and the key at the tool turned the second approve into a replay with one refund row.
-caption: The top panel is one trial, in seconds after the first approve. The bottom panel is every trial. A teal square has one refund row of 8900 cents, and an amber frame means the approval was pending again. From capture/lab/prodapp-mac/summary/crash-mac.json.
+title: 写入退款行后强杀工作进程并重启
+claim: 强杀重启后审批再次处于挂起状态，而工具端的幂等键使第二次批准变成了只留下一条退款记录的重放。
+caption: 上面板展示单次试验，横轴为首次批准后的秒数。下面板展示全部试验。青绿色方块表示只存在一行 8900 美分的退款记录，琥珀色外框表示重启后审批再次挂起。来自 capture/lab/prodapp-mac/summary/crash-mac.json。
 ```
 
-After the amount checks of the next subsections went in, we ran the crash again with Qwen3 4B, three trials. The result did not change. In 3 of 3 trials the approval was pending after the restart, the second approve replayed the key, and one 8900-cent row remained. The same trials with Qwen3 14B did not run. Ollama did not load that model for 9.5 minutes while another job held the memory, so we stopped them.
+在加入后文即将介绍的金额校验之后，我们又用 Qwen3 4B 重跑了 3 次崩溃试验，结果没有任何变化。3 次试验中有 3 次重启后审批继续挂起、第二次批准命中幂等键并重放、最终仍只有一行 8900 美分的记录。由于另一个任务占用内存导致 Ollama 耗时 9.5 分钟仍未加载 Qwen3 14B，我们在 Qwen3 14B 上的同款试验未能完成。
 
-## The key at the tool
+## 工具端的幂等键 {#s-approvals-and-the-idempotency-key-the-key-at-the-tool}
 
-The refund is safe because `refund_order` checks a key before it writes.
+退款之所以安全，是因为 `refund_order` 在写入前先校验幂等键：
 
 ```listing
-title: the idempotency key and the amount checks in refund_order
+title: refund_order 中的幂等键与金额校验
 source: capture/lab/prodapp-mac/code/app/tools.py
 lang: python
-note: The insert and the update after the checks are cut.
+note: 裁剪了校验之后的插入与更新语句。
 ---
     key = f"{ctx.thread_id}:{order_id}:{amount_cents}"
     async with ctx.pool.connection() as conn, conn.transaction():
@@ -104,22 +104,22 @@ note: The insert and the update after the checks are cut.
 …
 ```
 
-The key has three parts: the thread, the order, and the amount. It names no single request. A retry of the same request in a new thread gets a different key, so a client that retries must keep the thread.
+这个键由三部分组成：线程、订单与金额。它不绑定某次单独的 HTTP 请求。如果客户端在新线程中重试相同请求，就会生成不同的键；因此重试的客户端必须继续沿用原线程。
 
-The `SELECT ... FOR UPDATE` locks the order row, so two workers cannot both pass the check. The `refunds` table also has a unique index on the key. A replay returns the first refund with `"replayed": true`, and the model tells the customer that the refund exists.
+`SELECT ... FOR UPDATE` 锁住了订单行，防止两个工作进程同时通过校验。同时 `refunds` 表还在幂等键上建了唯一索引。重放时函数直接返回首次退款记录并附带 `"replayed": true`，随后模型就会告诉客户退款已经存在。
 
-The same amount on the same order in the same thread also replays the first refund, even when the balance allows a second. We did not test that case. A customer can ask for two equal refunds. Then add the saved `tool_call_id` to the key. A resume repeats that id, and a new request does not.
+在同一线程内对同一订单发起相同金额的第二次退款同样会命中重放，即使订单余额还够第二次退款。我们没有单独测试这种情况。如果业务允许客户申请两笔相同金额的退款，就把已保存的 `tool_call_id` 拼进键里：恢复执行会复用同一个 ID，而新请求会生成新的 ID。
 
-The key holds because the replay sends the same arguments. After the restart, the `tools` node runs the tool call that the checkpoint saved, from the AI message that the model wrote before the interrupt. The model is not asked again. If it were, it could choose another amount, and the key would differ. The [runtime part](#s-the-checkpoint-write-path-and-durability) shows the same rule for any node: key a side effect on what the checkpoint saved. A typed message in Agent Chat UI is a second path to a success that never ran, as [the chat UI section](#s-agent-chat-ui-in-front-of-langgraph-dev) shows.
+幂等键之所以能奏效，是因为重放时传入的参数完全一致。重启之后，`tools` 节点执行的是检查点中保存的那条 AI 消息里的工具调用，模型不会被再次询问。如果再次询问模型，它完全可能选出另一个金额，导致键对不上。[运行时部分](#s-the-checkpoint-write-path-and-durability) 对所有节点都给出了同一原则：基于检查点已保存的数据构造副作用幂等键。另外，如 [聊天 UI 章节](#s-agent-chat-ui-in-front-of-langgraph-dev) 所示，用户在 Agent Chat UI 挂起审批时直接输入文本，也会在工具从未执行的情况下走上返回成功的第二条路径。
 
-## The approver approves what you show
+## 所见即所批 {#s-approvals-and-the-idempotency-key-the-approver-approves-what-you-show}
 
-An idempotency key stops a second refund. It does not stop a wrong first one. In the first eval runs, Qwen3 4B and Qwen3 14B each proposed `amount_cents` 0 for `Refund ORD-e19-3`, and the test approved it. The tool wrote a refund row of 0 cents in 3 of 3 runs on each model. The model then told the customer that the refund was processed. Qwen3 14B also proposed 10000 cents on orders of 12900 and 8900 cents without reading either order.
+幂等键只能阻止第二次退款，拦不住第一次就错的退款。在最初一轮评估中，面对 `Refund ORD-e19-3`，Qwen3 4B 与 Qwen3 14B 各自都提出了 `amount_cents` 为 0 的调用，而测试脚本照单批准了。结果两个模型在各自 3 次运行中有 3 次都写下了一行 0 美分的退款记录，然后告诉客户退款已处理。此外，Qwen3 14B 还在没有先查订单的情况下，针对总额分别为 12900 美分和 8900 美分的订单提出了 10000 美分的退款。
 
-So the service now does two more things. The tool reads the order and refuses an amount of 0 or less, or more than the amount still refundable, as the listing above shows. Its error text gives the refundable amount, so the model can correct itself. And the approval request carries a description that the middleware builds from the order.
+因此服务现在多做了两重防护。如上方代码清单所示，工具自身会读取订单，拒绝小于等于 0 或超过可退余额的金额，并在报错文本中返回剩余可退金额，让模型能够自行纠正。同时，审批请求还会附带一段由中间件根据订单实时生成的描述信息。
 
 ```listing
-title: the approval description, built from the order
+title: 根据订单构造审批描述信息
 source: capture/lab/prodapp-mac/code/app/tools.py
 lang: python
 ---
@@ -137,34 +137,34 @@ def refund_description(tool_call, state, runtime):
             f"refundable now {remaining}. Reason: {args.get('reason')}")
 ```
 
-`HumanInTheLoopMiddleware` takes a `description` for each tool, as a string or as a callable that gets the tool call, the state, and the runtime {{code libs/langchain_v1/langchain/agents/middleware/human_in_the_loop.py:613-620}}. The callable is synchronous, so it opens a short synchronous connection for one query.
+`HumanInTheLoopMiddleware` 为每个工具接收一个 `description`，可以是字符串，也可以是接收工具调用、状态与运行时的可调用对象 {{code libs/langchain_v1/langchain/agents/middleware/human_in_the_loop.py:613-620}}。由于该可调用对象是同步的，代码在其中打开了一个短连接执行单次查询。
 
-**We measured** the six refund evals again on the Mac, three runs on each model, with the same prompts and seeds. [Figure 9.3b](#fig-9-3b) shows the zero-cent case.
+**我们实测了** Mac 上用相同提示词与随机种子重跑六项退款评估的表现，每个模型各跑三次。[图 9.6](#fig-9-3b) 展示了 0 美分用例的对比。
 
-| Model | Refund evals passed, before and after | Runs with a 0-cent row, before and after | What the approver read for the 0-cent proposal |
+| 模型 | 改动前后退款评估通过数 | 改动前后写入 0 美分记录的次数 | 面对 0 美分提议时审批人看到的文本 |
 |---|---|---|---|
-| Qwen3 4B | 1 of 6 in 3 of 3 runs, both times | 3 of 3, then 0 of 3 | `Refund 0 cents on ORD-e19-3 (Water bottle). Order total 2400 cents, refunded so far 0, refundable now 2400.` |
-| Qwen3 14B | 3 of 6 in 3 of 3 runs, both times | 3 of 3, then 0 of 3 | the same text |
+| Qwen3 4B | 两次均在 3 次中有 3 次通过 6 项中的 1 项 | 先是 3 次中 3 次，之后 3 次中 0 次 | `Refund 0 cents on ORD-e19-3 (Water bottle). Order total 2400 cents, refunded so far 0, refundable now 2400.` |
+| Qwen3 14B | 两次均在 3 次中有 3 次通过 6 项中的 3 项 | 先是 3 次中 3 次，之后 3 次中 0 次 | 相同文本 |
 
 ```figure
 id: fig-9-3b
 kind: comparison
-title: the zero-cent refund before and after the tool checks the amount
-claim: The approved 0-cent proposal wrote a refund row in 6 of 6 runs before the checks and in 0 of 6 after them.
-caption: Each box is one run of the eval that approves whatever refund the model proposes for ORD-e19-3. Rose wrote a 0-cent row, and teal wrote none. The text below is the approval request after the fix. From capture/lab/prodapp-mac/summary/fix-mac.json.
+title: 工具校验金额前后的零美分退款对比
+claim: 在加入校验之前被批准的 0 美分提议在 6 次运行中有 6 次写下了退款行，加入校验之后变为 6 次中有 0 次。
+caption: 每个方框代表一次评估运行，该评估会批准模型针对 ORD-e19-3 提出的任何退款。玫瑰红代表写下了 0 美分退款行，青绿色代表未写入。下方文字为修复后的审批请求文本。来自 capture/lab/prodapp-mac/summary/fix-mac.json。
 ```
 
-The pass counts did not change, because the failures were the model's choices. After the refusal, Qwen3 14B offered the full 2400 cents and asked the customer to confirm, in 3 of 3 runs. That reply is correct, and the eval still fails because it expects the refund at once. On the 8900-cent order, the tool refused 10000 cents with `refund exceeds the 8900 cents that can still be refunded`. On the next message from the customer, Qwen3 14B read the order and asked to confirm the full amount, in 3 of 3 runs.
+整体通过数并未变化，因为失败源于模型自身的选择。被工具拒绝后，Qwen3 14B 在 3 次运行中有 3 次改口提议退还全部 2400 美分并请客户确认。这句回复本身是合理的，只是评估脚本预期的是直接发起退款，因此仍判为不通过。在 8900 美分订单上，工具以 `refund exceeds the 8900 cents that can still be refunded` 拒绝了 10000 美分；在客户发来下一条消息后，Qwen3 14B 查询了订单并请求确认全额退款（3 次中有 3 次）。
 
-One mistake stays. On the 12900-cent order, Qwen3 14B proposed 10000 cents, and the approver read `Refund 10000 cents on ORD-e06-1 (Trail running shoes). Order total 12900 cents, refunded so far 0, refundable now 12900`. The amount is valid, so the tool would accept it. Only a person who reads the numbers stops a partial refund that nobody asked for.
+不过仍有一类失误拦不住。在 12900 美分订单上，Qwen3 14B 提议退 10000 美分，审批人看到的文本是 `Refund 10000 cents on ORD-e06-1 (Trail running shoes). Order total 12900 cents, refunded so far 0, refundable now 12900`。由于金额本身合法，工具也会接受它。唯有认真核对数字的人类审批人，才能拦下这笔没人要求过的部分退款。
 
 ```takeaways
-- Expect a pending approval to return after a crash, and design the second approve to be safe.
-- Give every tool that moves money an idempotency key built from what the checkpoint saved.
-- Lock the row you check with SELECT FOR UPDATE, and back the key with a unique index.
-- Validate amounts in the tool against the order, and put the refundable amount in the error text.
-- Show the approver the order total next to the proposed amount.
-- Remember that one approve answers every pending refund of the thread.
+- 预料到崩溃后待审批请求会再次出现，务必让第二次批准能够安全重放。
+- 为每个涉及资金变动的工具配备幂等键，且键须基于检查点已保存的数据构造。
+- 用 SELECT FOR UPDATE 锁住被检查的行，并在幂等键上建立唯一索引。
+- 在工具内部对照订单校验金额，并把剩余可退金额写进错误信息中。
+- 在审批界面把订单总额并列展示在提议金额旁边。
+- 记住单次批准会同时响应当前线程上的所有待处理退款。
 ```
 
-Sources: capture/lab/prodapp-mac/summary/crash-mac.json, capture/lab/prodapp-mac/runs/crash-map/crash-trials.json, capture/lab/prodapp-mac/runs/crash-plain/crash-trials.json, capture/lab/prodapp-mac/runs/crash-map/t01-before-kill.log.jsonl, capture/lab/prodapp-mac/runs/crash-map/t01-after-restart.log.jsonl, capture/lab/prodapp-mac/code/scripts/crash_real.py, capture/lab/prodapp-mac/code/app/server.py, capture/lab/prodapp-mac/code/app/tools.py, capture/lab/prodapp-mac/code/app/db.py, capture/lab/prodapp-mac/runs/suite/qwen3-14b/rep-1/cases/19-new_message_while_waiting_for_approval.json, capture/lab/prodapp-mac/summary/evals-mac.json, capture/lab/prodapp-mac/summary/fix-mac.json, capture/lab/prodapp-mac/runs/fix/crash-qwen3-4b/crash-trials.json, capture/lab/prodapp-mac/runs/fix/INVALID.txt, capture/lab/prodapp-mac/runs/fix/suite/qwen3-4b/rep-1/cases/19-new_message_while_waiting_for_approval.json, capture/lab/prodapp-mac/runs/fix/suite/qwen3-14b/rep-1/cases/06-refund_approved_once.json, capture/lab/prodapp-mac/code/app/agent.py; libs/langchain_v1/langchain/agents/middleware/human_in_the_loop.py at langchain==1.5.0; libs/langgraph/langgraph/pregel/_loop.py at langgraph 1.2.22.
+Sources: capture/lab/prodapp-mac/summary/crash-mac.json, capture/lab/prodapp-mac/runs/crash-map/crash-trials.json, capture/lab/prodapp-mac/runs/crash-plain/crash-trials.json, capture/lab/prodapp-mac/runs/crash-map/t01-before-kill.log.jsonl, capture/lab/prodapp-mac/runs/crash-map/t01-after-restart.log.jsonl, capture/lab/prodapp-mac/code/scripts/crash_real.py, capture/lab/prodapp-mac/code/app/server.py, capture/lab/prodapp-mac/code/app/tools.py, capture/lab/prodapp-mac/code/app/db.py, capture/lab/prodapp-mac/runs/suite/qwen3-14b/rep-1/cases/19-new_message_while_waiting_for_approval.json, capture/lab/prodapp-mac/summary/evals-mac.json, capture/lab/prodapp-mac/summary/fix-mac.json, capture/lab/prodapp-mac/runs/fix/crash-qwen3-4b/crash-trials.json, capture/lab/prodapp-mac/runs/fix/INVALID.txt, capture/lab/prodapp-mac/runs/fix/suite/qwen3-4b/rep-1/cases/19-new_message_while_waiting_for_approval.json, capture/lab/prodapp-mac/runs/fix/suite/qwen3-14b/rep-1/cases/06-refund_approved_once.json, capture/lab/prodapp-mac/code/app/agent.py; langchain==1.5.0 中的 libs/langchain_v1/langchain/agents/middleware/human_in_the_loop.py; langgraph 1.2.22 中的 libs/langgraph/langgraph/pregel/_loop.py。（本节来源）

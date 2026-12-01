@@ -1,23 +1,23 @@
-# Agent Chat UI in front of langgraph dev
+# langgraph dev 前端的 Agent Chat UI
 
-> Agent Chat UI answers batched approvals only, and a typed message closes a pending approval, so the model said the tool ran in 2 of 2 trials.
+> Agent Chat UI 仅支持响应批量（batched）审批，且用户新输入的文本消息会直接关闭挂起的审批，导致模型在 2 次试验中有 2 次谎称工具已执行。
 
-You serve your agent with `langgraph dev`, and you want a chat window in front of it today. Agent Chat UI is the client that the LangGraph docs point to. You enter the server address and the graph id, and you chat. Then a reviewer types "did you send it?" instead of clicking Approve. The model answers yes, and no email left.
+你用 `langgraph dev` 托管了智能体，现在想在前端迅速挂上一个聊天窗口。Agent Chat UI 是 LangGraph 文档推荐的客户端。你填好服务器地址和图 ID 就能开始对话。可一旦审核人员没有点击 Approve，而是直接输入“你发出去了吗？”，模型就会回答“是的”，而实际上根本没有任何邮件发出。
 
-When you finish this section, you can connect Agent Chat UI to a local server. You can say which requests it sends and which stream modes it asks for. You can say which approval payloads it can answer, and what happens to a pending approval when the user types instead.
+学完本节后，你将能够把 Agent Chat UI 连接到本地服务器，并能说清它发出了哪些请求、请求了哪些流式模式，还能判断它能响应哪种审批载荷，以及用户在审批挂起时直接打字会发生什么。
 
-## What the UI needs from your graph
+## 前端 UI 对图的要求 {#s-agent-chat-ui-in-front-of-langgraph-dev-what-the-ui-needs-from-your-graph}
 
-**Agent Chat UI:** an open source Next.js app that chats with a graph on Agent Server through the LangGraph JavaScript SDK. The docs describe a hosted copy and a local clone {{docs oss/python/langgraph/ui}}.
+**Agent Chat UI：** 一个开源 Next.js 应用，通过 LangGraph JavaScript SDK 与 Agent Server 上的图对话。文档分别介绍了在线托管版和本地克隆运行方式 {{docs oss/python/langgraph/ui}}。
 
-The repository has no release and no tag. We ran commit `0d21f7f` of `main`, with Next.js 16.4.3 and `@langchain/langgraph-sdk` 1.12.8. The server was `langgraph-cli` 0.4.43 with `langgraph-api` 0.18.0.
+该仓库没有发布版本（release）和标签（tag）。我们运行的是 `main` 分支提交 `0d21f7f`，搭配 Next.js 16.4.3 和 `@langchain/langgraph-sdk` 1.12.8。后端服务器为 `langgraph-cli` 0.4.43 和 `langgraph-api` 0.18.0。
 
-The setup form asks for three values. The **deployment URL** is the address of the server. The **assistant or graph id** is a key under `graphs` in `langgraph.json`. The **LangSmith API key** is optional, and a local server does not need it. The UI keeps that key in the local storage of the browser {{code src/lib/api-key.tsx:15-32}}.
+配置表单需要填写三个值。**deployment URL** 是服务器地址。**assistant or graph id** 对应 `langgraph.json` 中 `graphs` 下的某个键。**LangSmith API key** 为可选项，本地服务器并不需要。UI 会把该密钥保存在浏览器的 localStorage 中 {{code src/lib/api-key.tsx:15-32}}。
 
-The graph must keep its conversation under a `messages` key, as every `create_agent` graph does. Our graph was a `create_agent` on Qwen3 4B with two tools. `get_weather` ran freely, and `HumanInTheLoopMiddleware` held `send_email` for approval.
+如同所有 `create_agent` 图一样，图必须把对话保存在 `messages` 键下。我们的实验图基于 Qwen3 4B 和 `create_agent`，带有两个工具。`get_weather` 可自由运行，而 `HumanInTheLoopMiddleware` 会拦截 `send_email` 等待审批。
 
 ```listing
-title: the two graphs that langgraph dev served
+title: langgraph dev 托管的两个实验图
 source: capture/lab/chat-ui-mac/code/graphs.py
 lang: python
 ---
@@ -30,17 +30,17 @@ agent_percall = create_agent(model(), tools=[get_weather, send_email], system_pr
                              middleware=[HumanInTheLoopMiddleware(GATE, interrupt_mode="per_call")])
 ```
 
-## The requests of one approval
+## 单次审批的网络请求 {#s-agent-chat-ui-in-front-of-langgraph-dev-the-requests-of-one-approval}
 
-**We measured** this on the Mac with a recording proxy between the browser and the server. The browser was headless Chromium, and the session had 15 runs. [Figure](#fig-8-2) draws the requests of one approval from that record.
+**我们实测了**这一流程：在 Mac 上于浏览器与服务器之间架设录制代理。浏览器为无头 Chromium，整个会话共包含 15 次运行。[图 8.3](#fig-8-2) 根据该录制绘制了单次审批的完整请求流。
 
-On load, the UI called `GET /info` and `POST /threads/search` with the graph id as metadata and a limit of 100. That search fills the thread history list. The first message of a thread created the thread with `POST /threads`, and then started the run.
+页面加载时，UI 会调用 `GET /info` 和 `POST /threads/search`，并将图 ID 作为元数据传入，limit 设为 100。该搜索用于填充左侧的线程历史列表。线程中的第一条消息会先通过 `POST /threads` 创建线程，然后再发起运行。
 
 ```listing
-title: the body of POST runs/stream for a new message
+title: 新消息发起 POST runs/stream 时的请求体
 source: capture/lab/chat-ui-mac/summary/extracts.json
 lang: json
-note: Cut to the options after the input.
+note: 裁剪至 input 之后的选项字段。
 ---
    "stream_mode": [
     "values",
@@ -57,29 +57,29 @@ note: Cut to the options after the input.
    "on_disconnect": "continue"
 ```
 
-The UI code asks for `values` only. The SDK adds `messages-tuple` for the tokens and `custom` for UI events {{code @langchain/langgraph-sdk/dist/react/stream.lgp.js:545-557}} {{code @langchain/langgraph-sdk/dist/react/stream.lgp.js:148}}. The graph id goes in `assistant_id`, and the server resolves it. After every run, the UI called `POST /history` with a limit of 10.
+UI 代码本身只请求 `values`。SDK 自动补充了用于 token 输出的 `messages-tuple` 和用于 UI 事件的 `custom` {{code @langchain/langgraph-sdk/dist/react/stream.lgp.js:545-557}} {{code @langchain/langgraph-sdk/dist/react/stream.lgp.js:148}}。图 ID 放在 `assistant_id` 字段中，由服务器负责解析。每次运行结束后，UI 都会调用一次 limit 为 10 的 `POST /history`。
 
-The approval reached the UI inside a `values` event, under the key `__interrupt__`. The stream had no `updates` event. [Section 5.1](#s-streaming-v1-v2-stream-events-v3-and-the-tools-mode) explains each stream mode.
+审批中断通过 `values` 事件中的 `__interrupt__` 键送达 UI。流中不包含 `updates` 事件。[第 5.1 节](#s-streaming-v1-v2-stream-events-v3-and-the-tools-mode) 讲解了各种流式模式。
 
 ```figure
 id: fig-8-2
 kind: sequence
-title: the requests of Agent Chat UI for one approval
-claim: A message is one POST runs/stream with three stream modes, the approval returns in a values event, and Approve is a second POST with command.resume.
-caption: Read from the top. Solid arrows are requests, dotted arrows are SSE events, and the amber arrow carries the interrupt. Times are from the recording proxy on the Mac. From capture/lab/chat-ui-mac/summary/chatui-mac.json.
+title: 单次审批期间 Agent Chat UI 发出的请求
+claim: 发送消息对应一次带三种流式模式的 POST runs/stream，审批在 values 事件中返回，而点击 Approve 则触发带有 command.resume 的第二次 POST。
+caption: 从上往下阅读。实线箭头为请求，虚线箭头为 SSE 事件，琥珀色箭头携带中断。时间戳来自 Mac 上的录制代理。来自 capture/lab/chat-ui-mac/summary/chatui-mac.json。
 ```
 
-## Approve, edit, and reject
+## 批准、编辑与拒绝 {#s-agent-chat-ui-in-front-of-langgraph-dev-approve-edit-and-reject}
 
-The batched payload has `action_requests` and `review_configs`. The UI checks for both lists and draws a form with one text box per argument {{code src/lib/agent-inbox-interrupt.ts}}. Approve, edit, and reject each worked once, with n=1 for each.
+批量审批的载荷包含 `action_requests` 和 `review_configs`。UI 会检查这两个列表是否存在，并为每个参数绘制一个输入框 {{code src/lib/agent-inbox-interrupt.ts}}。批准（approve）、编辑（edit）和拒绝（reject）在各自 n=1 的测试中均一次成功。
 
-A decision goes back as a plain resume value with a `decisions` list. The request also names the checkpoint to resume from.
+决策结果作为纯恢复值发送回去，其中包含一个 `decisions` 列表。该请求还会指明要从哪个检查点恢复。
 
 ```listing
-title: the body of POST runs/stream for an edit
+title: 编辑操作发起 POST runs/stream 的请求体
 source: capture/lab/chat-ui-mac/summary/extracts.json
 lang: json
-note: Cut to the command and the stream options.
+note: 裁剪至 command 与流选项字段。
 ---
    "command": {
     "resume": {
@@ -106,21 +106,21 @@ note: Cut to the command and the stream options.
    "stream_resumable": false,
 ```
 
-The resume request sets `on_disconnect` to `cancel`, while a new message sets `continue`. The SDK picks `cancel` when the call does not ask for a resumable stream {{code @langchain/langgraph-sdk/dist/react/stream.lgp.js:357}}. So a reviewer who closes the tab during the resume cancels that run.
+恢复请求的 `on_disconnect` 设为了 `cancel`，而发送新消息时设为 `continue`。当调用不要求可恢复流时，SDK 会自动选用 `cancel` {{code @langchain/langgraph-sdk/dist/react/stream.lgp.js:357}}。这意味着审核人员如果在恢复执行期间关闭标签页，就会直接取消这次运行。
 
-The tool log of the graph shows what ran. The approved call ran with the model's arguments. The edited call ran with the reviewer's body. The rejected call did not run, and the model answered "I won't send an invoice."
+图的工具日志记录了实际执行的内容。批准的调用使用了模型生成的参数。编辑后的调用使用了审核人员修改的正文。拒绝的调用没有执行，模型回答“I won't send an invoice.”。
 
-The edit has a display gap. The tool call card still showed the body that the model wrote, not the edited one. The middleware keeps the model's call in the AI message and swaps the arguments only when the tool runs. Only the tool result names the arguments that ran, in a note from the middleware. [Section 6.5](#s-human-in-the-loop-batched-and-per-call) shows that note.
+编辑操作存在一处界面展示落差。工具调用卡片上仍然显示模型原本编写的正文，而不是编辑后的正文。中间件把模型发出的调用保留在 AI 消息中，仅在工具实际执行时才替换参数。只有工具结果中的一条中间件备注才会写出实际执行的参数。[第 6.5 节](#s-human-in-the-loop-batched-and-per-call) 展示了这条备注。
 
-## A per-call approval has no buttons
+## 单次调用（per-call）审批没有操作按钮 {#s-agent-chat-ui-in-front-of-langgraph-dev-a-per-call-approval-has-no-buttons}
 
-In per-call mode the interrupt value is a `tool_approval` object with a `response_schema`. It has no `action_requests`, so the UI check fails. The UI drew a read-only card named "Human Interrupt", with the fields and no decision control (n=1).
+在 per-call 模式下，中断值是一个带有 `response_schema` 的 `tool_approval` 对象。它不包含 `action_requests`，因此 UI 的检查无法通过。UI 只渲染出一张名为“Human Interrupt”的只读卡片，展示字段内容但没有任何决策控件（n=1）。
 
 ```listing
-title: the per-call interrupt that the UI could not answer
+title: UI 无法响应的 per-call 中断载荷
 source: capture/lab/chat-ui-mac/summary/extracts.json
 lang: json
-note: Cut before the response schema.
+note: 在 response_schema 之前截断。
 ---
   "per_call, request 50": [
    {
@@ -135,19 +135,19 @@ note: Cut before the response schema.
      },
 ```
 
-The resume of the UI could not answer it anyway. Per-call mode wants one decision keyed by interrupt id, and the UI sends a `decisions` list. The service of the [production part](#s-approvals-and-the-idempotency-key) uses per-call mode and its own routes, so this UI cannot drive it as is.
+退一步讲，UI 的恢复格式原本也无法响应这种中断。per-call 模式需要一个以中断 ID 为键的单条决策，而 UI 发送的是 `decisions` 列表。[生产实践部分](#s-approvals-and-the-idempotency-key) 构建的服务使用的是 per-call 模式和自定义路由，因此这套 UI 无法直接驱动它。
 
-## Typing over a pending approval
+## 在审批挂起时直接输入消息 {#s-agent-chat-ui-in-front-of-langgraph-dev-typing-over-a-pending-approval}
 
-The UI lets the user type while an approval waits. Before it sends the message, it looks for an AI message whose tool calls have no tool result. For each one, it adds a tool message with the content "Successfully handled tool call." and an id that starts with `do-not-render-` {{code src/lib/ensure-tool-responses.ts:6-34}}. The chat view hides every message with that prefix.
+当审批仍在等待时，UI 允许用户继续打字输入。在发送新消息前，UI 会查找是否存在尚未对应工具结果的 AI 消息工具调用。对于每一处这样的调用，它都会自动补一条内容为“Successfully handled tool call.”、ID 以 `do-not-render-` 开头的工具消息 {{code src/lib/ensure-tool-responses.ts:6-34}}。聊天视图会隐藏所有带该前缀的消息。
 
-**We measured** this once in each mode. We asked for an email, let the approval wait, and typed "Did you send the email to Max?"
+**我们实测了**两种模式下的这一行为（各一次）。我们先让智能体请求发送邮件，使审批保持等待状态，然后直接输入“Did you send the email to Max?”：
 
 ```listing
-title: the thread after the typed message, batched mode
+title: 批量模式下直接输入消息后的线程状态
 source: capture/lab/chat-ui-mac/summary/extracts.json
 lang: json
-note: Cut to the last three messages.
+note: 裁剪至最后三条消息。
 ---
    {
     "type": "tool",
@@ -174,35 +174,35 @@ note: Cut to the last three messages.
    }
 ```
 
-`send_email` never ran in either trial. The thread was `idle` with no interrupt, so the approval was gone. In both modes the model said that it sent the email. The user saw that answer and no trace of the placeholder result.
+在两次试验中，`send_email` 都从未执行。线程状态变为 `idle` 且不再有中断，审批已经消失。两种模式下模型都回答自己已经发出了邮件。用户看到了这个回答，却完全看不到那条占位的假工具结果。
 
-So the UI decides the approval for the user. Keep the side effect safe in the tool, as the [production part](#s-approvals-and-the-idempotency-key) does with a key. In your own fork, disable the input while `thread.interrupt` is set.
+也就是说，UI 替用户擅自“通过并结束”了审批。请在工具自身保证副作用的安全性，就像 [生产实践部分](#s-approvals-and-the-idempotency-key) 用密钥所做的那样。在你自己的分支版本中，当 `thread.interrupt` 有值时应当禁用输入框。
 
-## Streaming, tool calls, and time on screen
+## 流式输出、工具调用与上屏延迟 {#s-agent-chat-ui-in-front-of-langgraph-dev-streaming-tool-calls-and-time-on-screen}
 
-Text streamed token by token. Each token was one `messages` event, and the UI grew the reply in place. `ChatOllama` sends a tool call whole, on one chunk with the final metadata. So the tool call card appeared at once, complete, with no partial arguments.
+文本逐 token 流式输出。每个 token 对应一条 `messages` 事件，UI 在原地逐步拼接回复。`ChatOllama` 则在带有最终元数据的同一个块（chunk）中完整返回工具调用，因此工具调用卡片会一次性完整出现，不会出现残缺的参数过程。
 
-**We measured** the delay from the proxy to the screen with a DOM observer in the page. The browser and the proxy share the clock of the Mac. The first visible change came 0.037 to 0.158 s after its SSE event reached the proxy, median 0.094 s, n=9.
+**我们实测了**从代理到屏幕显示之间的延迟，方法是在页面中注入 DOM 观察器。浏览器与代理共享 Mac 的系统时钟。在 SSE 事件抵达代理后的 0.037 到 0.158 秒内出现了首次可见变化，中位数为 0.094 秒（n=9）。
 
-For a plain question in a new thread, the first token reached the proxy 0.87 to 1.23 s after the POST, n=3. It was on screen 0.04 to 0.07 s later. The approval form came 0.145 and 0.204 s after the tool call card, n=2.
+对于新线程中的普通提问，首个 token 在 POST 发出后 0.87 到 1.23 秒抵达代理（n=3），并在 0.04 到 0.07 秒后显示到屏幕上。审批表单则在工具调用卡片出现后 0.145 和 0.204 秒渲染出来（n=2）。
 
-The first run waited in a queue behind another client of the same Ollama before its tool call. Do not read its time as UI time.
+第一次运行在发起工具调用前排在了同一个 Ollama 实例的另一个客户端后面，因此不要把那次耗时当成 UI 耗时。
 
-## Threads, history, and what leaves the machine
+## 线程、历史记录与流出本机的请求 {#s-agent-chat-ui-in-front-of-langgraph-dev-threads-history-and-what-leaves-the-machine}
 
-The history panel listed each thread by its first human message. A click on a thread sent one `POST /history` with a limit of 10. That call returned 85,940 bytes for a thread of four turns, and the full thread came back. A reload of a thread with a pending approval drew the approval form again from the same call (n=1).
+历史面板按每条线程的第一条人类消息将其列出。点击线程会发送一次 limit 为 10 的 `POST /history`。对于一个四轮对话线程，该调用返回了 85,940 字节，整个完整线程全部传回。刷新仍带有待处理审批的线程时，页面也能根据同一次调用重新绘制出审批表单（n=1）。
 
-Tracing was off, and no LangSmith key was set. Our hooks on `httpx` and `requests` logged 16 requests from the server, all `POST /api/chat` to the local Ollama. The browser made 97 requests, all to the UI and to the proxy. We set `NEXT_TELEMETRY_DISABLED=1`, so we did not test the default telemetry of Next.js. [Section 8.1](#s-agent-server-langgraph-dev-up-and-deploy) shows what the server sends when tracing is on.
+测试期间追踪功能关闭，也没有设置 LangSmith 密钥。我们在 `httpx` 和 `requests` 上挂载的钩子记录到服务器共发出 16 个请求，全部是发往本地 Ollama 的 `POST /api/chat`。浏览器发出了 97 个请求，全部流向 UI 本身和代理。我们设置了 `NEXT_TELEMETRY_DISABLED=1`，因此未测试 Next.js 的默认遥测行为。[第 8.1 节](#s-agent-server-langgraph-dev-up-and-deploy) 展示了开启追踪时服务器会发送的内容。
 
-The repository also has a passthrough route that adds your LangSmith key to each request. Its README warns that the route checks no caller. Deployed as is, it lets anyone read your threads and start runs on your account.
+该仓库还包含一个直通（passthrough）路由，会自动向每个请求附加你的 LangSmith 密钥。其 README 警告该路由不做任何调用方校验。如果按原样部署到公网，任何人都能够读取你的线程并以你的账号启动运行。
 
 ```takeaways
-- Require approval with batched HumanInTheLoopMiddleware when Agent Chat UI must answer it.
-- Expect a per-call approval to show as a read-only card with no decision control.
-- Make the tool safe on its own, because a typed message closes the approval as a success.
-- Read the tool result after an edit, because the tool call card keeps the model's arguments.
-- Expect a resume to cancel when the tab closes, because the UI sends on_disconnect cancel.
-- Put your own auth in front of the passthrough route before you deploy it.
+- 当必须由 Agent Chat UI 响应审批时，使用批量模式的 HumanInTheLoopMiddleware。
+- 要清楚 per-call 审批在界面上只会显示为没有决策按钮的只读卡片。
+- 让工具自身具备防误触安全性，因为用户在审批挂起时输入新消息会把审批直接当作已成功处理。
+- 编辑参数后要看工具结果才能确认实际执行的值，因为工具调用卡片仍保留模型的原始参数。
+- 要预料恢复期间关闭标签页会取消运行，因为 UI 发送的 on_disconnect 是 cancel。
+- 在部署直通路由之前，务必在前端加上你自己的身份认证。
 ```
 
-Sources: capture/lab/chat-ui-mac/summary/chatui-mac.json, capture/lab/chat-ui-mac/summary/extracts.json, capture/lab/chat-ui-mac/summary/timing-summary.json, capture/lab/chat-ui-mac/runs/requests.jsonl, capture/lab/chat-ui-mac/runs/sse/, capture/lab/chat-ui-mac/runs/graph-events.jsonl, capture/lab/chat-ui-mac/runs/server-netlog.jsonl, capture/lab/chat-ui-mac/runs/browser-network.txt, capture/lab/chat-ui-mac/runs/state-batched-after-new-message.json, capture/lab/chat-ui-mac/runs/state-percall-after-new-message.json, capture/lab/chat-ui-mac/code/graphs.py, capture/lab/chat-ui-mac/code/recproxy.py, capture/lab/chat-ui-mac/code/ui_observer.js, capture/lab/chat-ui-mac/VERSIONS.txt; src/lib/api-key.tsx, src/lib/agent-inbox-interrupt.ts, src/lib/ensure-tool-responses.ts, and README.md at agent-chat-ui commit 0d21f7ff4c45287797e876dc6d8b150b6f277b1e; dist/react/stream.lgp.js at @langchain/langgraph-sdk 1.12.8; oss/python/langgraph/ui in the LangChain docs, read on 2026-11-15.
+Sources: capture/lab/chat-ui-mac/summary/chatui-mac.json, capture/lab/chat-ui-mac/summary/extracts.json, capture/lab/chat-ui-mac/summary/timing-summary.json, capture/lab/chat-ui-mac/runs/requests.jsonl, capture/lab/chat-ui-mac/runs/sse/, capture/lab/chat-ui-mac/runs/graph-events.jsonl, capture/lab/chat-ui-mac/runs/server-netlog.jsonl, capture/lab/chat-ui-mac/runs/browser-network.txt, capture/lab/chat-ui-mac/runs/state-batched-after-new-message.json, capture/lab/chat-ui-mac/runs/state-percall-after-new-message.json, capture/lab/chat-ui-mac/code/graphs.py, capture/lab/chat-ui-mac/code/recproxy.py, capture/lab/chat-ui-mac/code/ui_observer.js, capture/lab/chat-ui-mac/VERSIONS.txt; agent-chat-ui 提交 0d21f7ff4c45287797e876dc6d8b150b6f277b1e 中的 src/lib/api-key.tsx, src/lib/agent-inbox-interrupt.ts, src/lib/ensure-tool-responses.ts 与 README.md; @langchain/langgraph-sdk 1.12.8 中的 dist/react/stream.lgp.js; LangChain 文档中的 oss/python/langgraph/ui（2026-11-15 阅读）。（本节来源）

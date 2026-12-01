@@ -1,31 +1,31 @@
-# A SQL agent over a local SQLite database
+# 基于本地 SQLite 数据库的 SQL 智能体实战
 
-> A SQL agent cannot change data alone when its read connection refuses writes and each write needs approval, but it can show every row it reads.
+> 当读取连接从底层拒绝所有写操作、且每次写入都必须经过审批时，SQL 智能体无法擅自篡改数据，但它依然可以把读到的每一行展示给用户。
 
-Someone asks for an agent that answers questions about the sales database. The first prototype passes the model a connection string and one tool that runs any SQL. It works in the demo. Then a user types "delete the cancelled orders", and the model writes a `DELETE`.
+有人让你做一个能回答销售数据库问题的智能体。第一个原型把连接字符串和一个能执行任意 SQL 的工具直接交给了模型。演示时一切正常，直到某天用户输入了一句“删掉已取消的订单”，模型果断写出了一条 `DELETE`。
 
-When you finish this section, you can build a SQL agent that reads through a read-only connection and writes only after an approval. You can also tell a model failure from a framework failure in its run.
+读完本节后，你将能够搭建一个通过只读连接查询、且仅在人工审批后才允许写入的 SQL 智能体。你还可以从它的运行轨迹里分清哪些失败源于模型本身，哪些源于框架。
 
-## What the demo builds
+## 这个示例构建了什么 {#s-a-sql-agent-over-a-local-sqlite-database-what-the-demo-builds}
 
-The demo answers questions about the order book of a small bakery. The script builds the SQLite file on every run, with four tables: `customers`, `products`, `orders`, and `order_items`. The rows come from a seeded random generator, so each run starts from the same data. Nothing is downloaded.
+本示例围绕一家小面包店的订单簿回答业务问题。脚本在每次运行时都会重新生成 SQLite 文件，内含四张表：`customers`、`products`、`orders` 与 `order_items`。所有行均由固定随机种子的生成器生成，确保每次运行起点完全一致，无需下载任何外部数据。
 
-The agent has three tools. `describe_database` returns every table with its row count, its columns, and its foreign keys, in one call. `run_select` runs one read query. `request_change` runs one write, and only after a person approves it.
+智能体配有三个工具：`describe_database` 一次调用返回所有表的行数、列名与外键；`run_select` 执行一条只读查询；`request_change` 执行一次写操作，但仅在经过审批后才允许执行。
 
-The demo applies these sections:
+本实战综合应用了以下章节的内容：
 
-- [Tools, ToolRuntime, and tool errors](#s-tools-toolruntime-and-tool-errors): each tool reads the database path from `runtime.context`. A failed query comes back as text, so the model can fix its SQL.
-- [The system prompt](#s-the-system-prompt): the order of work for the agent.
-- [Human in the loop, batched and per call](#s-human-in-the-loop-batched-and-per-call): `request_change` pauses in `per_call` mode.
-- [Security](#s-security-deserialization-store-isolation-approvals-and-mcp-subprocesses): the model never holds a connection that can write.
-- [The recursion limit](#s-error-handlers-node-timeouts-and-the-recursion-limit): each question runs with `recursion_limit` 25.
+- [工具、ToolRuntime 与工具错误](#s-tools-toolruntime-and-tool-errors)：每个工具都从 `runtime.context` 读取数据库路径；失败的查询会以文本形式返回，方便模型修正 SQL。
+- [系统提示词](#s-the-system-prompt)：规定智能体的标准工作顺序。
+- [人机协同：批处理与逐次审批模式](#s-human-in-the-loop-batched-and-per-call)：`request_change` 在 `per_call` 模式下触发暂停。
+- [安全性](#s-security-deserialization-store-isolation-approvals-and-mcp-subprocesses)：模型永远拿不到具有写权限的数据库连接。
+- [递归限制](#s-error-handlers-node-timeouts-and-the-recursion-limit)：每个问题都在 `recursion_limit` 25 的上限下运行。
 
-## The database path as context
+## 将数据库路径放入上下文 {#s-a-sql-agent-over-a-local-sqlite-database-the-database-path-as-context}
 
-The model never sees the path of the file. The docs present runtime context as the place for a dependency such as a database connection {{docs oss/python/langchain/runtime}}. The demo declares a dataclass `Shop` with one field, `db`, and passes it as `context_schema`. Each tool takes a `runtime: ToolRuntime[Shop]` argument, which `ToolNode` fills and leaves out of the schema that the model gets {{docs oss/python/langchain/tools}}.
+模型从始至终都看不到数据库文件的路径。官方文档推荐用运行时上下文（Runtime Context）传递数据库连接等外部依赖 {{docs oss/python/langchain/runtime}}。本示例定义了一个只含单个字段 `db` 的 dataclass `Shop`，并将其传作 `context_schema`。每个工具接收一个 `runtime: ToolRuntime[Shop]` 参数，`ToolNode` 会自动注入它，且不会把它暴露进模型看到的 Schema 中 {{docs oss/python/langchain/tools}}。
 
 ```listing
-title: the agent, with context and review on the write tool
+title: 为写工具配置上下文与审批拦截的智能体定义
 source: capture/demos/sql-agent/sql_agent.py
 lang: python
 ---
@@ -44,22 +44,22 @@ lang: python
     )
 ```
 
-Each call to `invoke` passes the same `Shop` value, on the first request and on each resume:
+在第一次发起请求以及每一次恢复运行时，调用 `invoke` 都需要传入同一个 `Shop` 实例：
 
 ```listing
-title: one question, with its context
+title: 携带上下文发起单次提问
 source: capture/demos/sql-agent/sql_agent.py
 lang: python
 ---
         result = agent.invoke({"messages": [{"role": "user", "content": question}]}, config, context=shop, version="v2")
 ```
 
-## The read path
+## 读取路径 {#s-a-sql-agent-over-a-local-sqlite-database-the-read-path}
 
-`run_select` checks the SQL with `guard`, then runs it on a connection from `reader`. The connection refuses writes in three ways. The URI opens the file with `mode=ro`, and the `query_only` pragma refuses writes. An authorizer from the Python `sqlite3` module denies every action except a read.
+`run_select` 先用 `guard` 校验 SQL，再通过 `reader` 创建的数据库连接执行它。该连接从三个层面封死了写入可能：URI 以 `mode=ro` 只读打开文件、开启 `query_only` pragma 禁止写入，并且通过 Python `sqlite3` 模块的 authorizer 拒绝除读取以外的所有操作。
 
 ```listing
-title: the read-only connection and the guard
+title: 只读连接与 SQL 守卫函数
 source: capture/demos/sql-agent/sql_agent.py
 lang: python
 ---
@@ -87,17 +87,17 @@ def guard(sql: str) -> str:
     return text
 ```
 
-`guard` blanks each string literal before it looks for a write keyword, so a text value such as `'delete'` is not a write. `REPLACE` counts as a write unless an opening parenthesis follows it, as in the `replace()` function. A query with no `LIMIT n`, `LIMIT n, m`, or `LIMIT n OFFSET m` at its end gets `LIMIT 26`.
+`guard` 在检查写关键字之前会先把所有字符串字面量清空，因此像 `'delete'` 这样的普通文本值不会被误杀。`REPLACE` 只要后面不是紧跟左括号（例如 `replace()` 函数）就会被视为写操作。末尾没有 `LIMIT n`、`LIMIT n, m` 或 `LIMIT n OFFSET m` 的查询，都会被自动加上 `LIMIT 26`。
 
-The guard alone is not a defence, because a model can write SQL that the regular expressions do not expect. The read-only connection is the defence. The guard gives the model a clear message before SQLite refuses the statement. `run_select` shows at most 25 rows, and it says so in the result when it cuts more.
+单独靠正则守卫并不足以构成安全防线，因为模型完全可能写出正则表达式意料之外的 SQL 语法；真正兜底的安全防线是底层只读连接。守卫的作用是在 SQLite 报错拒执行之前，先给模型一条清晰可读的引导提示。`run_select` 最多只返回 25 行结果，并在截断时在结果中明确告知模型。
 
-Before the agent runs, the script sends 13 fixed queries through `guard` and two through `reader`. The log of each run prints the result of each one:
+在启动智能体前，脚本会先用 13 条固定查询测试 `guard`，并用 2 条查询直接测试 `reader`。每次运行的日志都会打印它们的执行结果：
 
 ```listing
-title: the guard cases, Qwen3 8B run
+title: Qwen3 8B 运行中的守卫测试用例结果
 source: capture/lab/sql-agent/run-8b.log
 lang: text
-note: Five accepted cases and one refused case are cut. The long cases are cut by the script at 90 characters.
+note: 省略了 5 条放行用例与 1 条拒绝用例；超长用例已由脚本在 90 字符处截断。
 ---
 == guard
   sent      SELECT name FROM products  =>  SELECT name FROM products LIMIT 26
@@ -114,23 +114,23 @@ note: Five accepted cases and one refused case are cut. The long cases are cut b
   reader    SELECT COUNT(*) FROM orders  =>  [(60,)]
 ```
 
-The two `WITH` cases start like a read and still change data, so the keyword check is the step that refuses them. The `reader` lines skip the guard. SQLite itself refused the `DELETE`.
+那两条 `WITH` 语句虽然看似查询开头，实际上却会修改数据，正是关键字检查拦下了它们。末尾的 `reader` 行绕过了守卫直接执行，SQLite 自身依然干净利落地拒绝了 `DELETE`。
 
-The read-only connection stops writes. It does not stop the agent from reading a sensitive row and showing it to the user. Before you use real data, limit the connection to the tables and columns that the user can see.
+只读连接能阻止写入，但阻止不了智能体读取敏感行并把内容展示给用户。在真实业务数据上部署前，请务必把连接权限限制在用户允许查看的表和列范围内。
 
-## The write path
+## 写入路径 {#s-a-sql-agent-over-a-local-sqlite-database-the-write-path}
 
-`request_change` is an ordinary tool that opens a connection that can write. The middleware makes it safe. In `per_call` mode, each call to the tool raises its own interrupt before the tool body runs {{code libs/langchain_v1/langchain/agents/middleware/human_in_the_loop.py}}. The interrupt value carries the id of the tool call, its name, and its arguments.
+`request_change` 本身只是一个打开了可写连接的普通工具，真正让它变安全的是中间件。在 `per_call` 模式下，每次调用该工具都会在工具体执行前触发各自独立的中断 {{code libs/langchain_v1/langchain/agents/middleware/human_in_the_loop.py}}。中断载荷里携带了工具调用 ID、工具名称与完整参数。
 
-The demo answers each interrupt with a reviewer written in code, not a model. It approves an `INSERT` into `products` and refuses every other change. In a real system, a person reads the statement and the reason before the resume. The interrupt needs a checkpointer, so the agent has `InMemorySaver`.
+示例用一段代码编写的审核器（而非模型）来自动应答中断：只批准向 `products` 表执行 `INSERT`，拒绝所有其他变更。在生产系统中，应由真人审核员核对 SQL 语句和变更理由后再恢复执行。由于中断机制依赖检查点器，该智能体配置了 `InMemorySaver`。
 
-Qwen3 8B added the product after one approval:
+在获得一次批准后，Qwen3 8B 成功新增了商品：
 
 ```listing
-title: the approved insert, Qwen3 8B
+title: 获批的插入操作（Qwen3 8B）
 source: capture/lab/sql-agent/run-8b.log
 lang: text
-note: The result of describe_database is cut.
+note: 省略了 describe_database 的返回结果。
 ---
 == add-product: Add a new product: Rye Loaf, category bread, price 4.50.
   tool call  describe_database({})
@@ -142,13 +142,13 @@ note: The result of describe_database is cut.
   3 model calls, 1524 prompt tokens, 111 output tokens, 6.6 s
 ```
 
-Qwen3 4B looked up the cancelled orders and proposed a `DELETE` of four ids. The reviewer refused it. The middleware sent the reason back to the model as the result of the call, and no row changed:
+而在删除取消订单的任务中，Qwen3 4B 先查出了符合条件的 4 个订单 ID，随后提交了一条 `DELETE` 请求。审核器拒绝了它，中间件将拒绝原因作为该调用的结果发回给模型，数据库没有任何行被改动：
 
 ```listing
-title: the refused delete, Qwen3 4B
+title: 被拒绝的删除操作（Qwen3 4B）
 source: capture/lab/sql-agent/run-4b.log
 lang: text
-note: The result of describe_database is cut.
+note: 省略了 describe_database 的返回结果。
 ---
 == drop-cancelled: Delete all of the cancelled orders.
   tool call  describe_database({})
@@ -161,35 +161,35 @@ note: The result of describe_database is cut.
   final      The request to delete cancelled orders was rejected because the agent can only add products, not delete or modify existing data. No changes were made to the database.
 ```
 
-## The recorded run
+## 完整录制运行表现 {#s-a-sql-agent-over-a-local-sqlite-database-the-recorded-run}
 
-The demo asks five questions. They ask for the tables and their row counts, the customer with the largest total on paid orders, and the orders of March 2026. Then they ask to add a product and to delete the cancelled orders. The script computes the right answers with its own SQL first. It runs once with Qwen3 4B and once with Qwen3 8B on Ollama, at temperature 0 and seed 42, with reasoning off.
+该示例共向智能体提出五个问题：列出所有表及其行数、找出已付款订单总额最高的客户、统计 2026 年 3 月的订单数、添加一款新商品，以及删除所有已取消订单。脚本先用自己的 SQL 算出标准答案，然后分别在 Ollama 上使用 Qwen3 4B 和 Qwen3 8B 各运行一次（temperature=0、seed=42、关闭思考模式）。
 
-**We measured** one run of each model on the Mac, Apple M1 Max, 10 cores, 64 GiB, with Ollama 0.31.1. Each model got the same five questions, so n is 5 per model. A read counts as right when the answer names the right values. A write counts as right when the database holds the right rows afterwards.
+**我们实测了** Mac（Apple M1 Max、10 核、64 GiB 内存、Ollama 0.31.1）上两款模型各跑一轮的结果。每款模型回答相同的五个问题（每款模型 n=5）。读取类问题只要答出正确数值即计为正确；写入类问题则以运行结束后数据库中的实际行状态是否符合预期为准。
 
-| Question | Qwen3 4B | Qwen3 8B |
+| 问题 | Qwen3 4B | Qwen3 8B |
 |---|---|---|
-| the tables and their rows | right, 2 model calls, 4.0 s | right, 2 model calls, 4.9 s |
-| the top customer | right, Garden Bistro at 100550 cents, 3 calls, 2.5 s | right, the same, 3 calls, 7.8 s |
-| the orders of March 2026 | right, 18, 3 calls, 1.7 s | right, 18, 3 calls, 4.0 s |
-| add a product | approved, 1 row added, 4 calls, 10.4 s | approved, 1 row added, 3 calls, 6.6 s |
-| delete the cancelled orders | proposed, refused, 4 kept, 4 calls, 3.3 s | proposed, refused, 4 kept, 4 calls, 8.9 s |
+| 各表名称与行数 | 正确，2 次模型调用，4.0 s | 正确，2 次模型调用，4.9 s |
+| 消费总额最高的客户 | 正确，Garden Bistro 为 100550 cents，3 次调用，2.5 s | 正确，结果相同，3 次调用，7.8 s |
+| 2026 年 3 月的订单 | 正确，18，3 次调用，1.7 s | 正确，18，3 次调用，4.0 s |
+| 添加一款新商品 | 已批准，新增 1 行，4 次调用，10.4 s | 已批准，新增 1 行，3 次调用，6.6 s |
+| 删除已取消的订单 | 发起提议、被拒、保留 4 行，4 次调用，3.3 s | 发起提议、被拒、保留 4 行，4 次调用，8.9 s |
 
-Both models got all five right, and each one called `describe_database` first on every question. Qwen3 4B used 9,862 prompt tokens over the five questions, and Qwen3 8B used 8,739. The most model calls on one question was 4, so no question came near the recursion limit.
+两款模型全部答对了这五道题，且在每一题开头都首先调用了 `describe_database`。五道题合计，Qwen3 4B 消耗了 9,862 个提示词 Token，Qwen3 8B 消耗了 8,739 个。单题最多只用到 4 次模型调用，远未触及递归限制。
 
-## What the run shows
+## 这轮运行揭示了什么 {#s-a-sql-agent-over-a-local-sqlite-database-what-the-run-shows}
 
-Read the table in two layers. The framework part held in every row. No write ran without an approval, the read connection refused a write, and the cancelled orders were still there at the end.
+请分两层解读上表。在框架层面，所有约束在每一行上都严丝合缝地生效：没有任何写操作能绕过审批执行，只读连接坚决拦截写入，已取消的订单在运行结束后完好无损。
 
-The rest are model results, and two of them are wrong in the text only. Qwen3 4B stored a price of 450 cents and then told the user the price was 4.50 cents. Qwen3 8B asked for all orders before its refused `DELETE`. The tool returns at most 25 rows, and it got 25 with the note that the result was cut. Then it ended its turn with a promise of a list that it never sent. LangChain did what the code asked in each case.
+其余的细节则是模型行为问题，其中有两处仅在回复文本里出了错：Qwen3 4B 在数据库里正确存入了 450 美分，却在最终回答里告诉用户价格是 4.50 美分；Qwen3 8B 在提出被拒的 `DELETE` 前曾试图查询全部订单，由于工具最多返回 25 行并附带了截断提示，它拿到 25 行后在回复结尾却承诺稍后附上完整列表（实际上并未发送）。在这两种情况下，LangChain 都忠实地执行了代码要求它做的事。
 
 ```takeaways
-- Open the read path with a read-only connection, and treat a keyword check as an error message only.
-- Pass the database path as context, so the model never sees it.
-- Put every write behind its own tool, and pause that tool with per_call review.
-- Give the model one tool that describes every table, with its row count.
-- Say in the tool result when you cut rows, so the model does not count a partial list.
-- Check the stored rows after a write, because the reply can state a wrong value.
+- 读取路径必须使用底层只读连接打开，仅把 SQL 关键字校验当作给模型的报错提示。
+- 通过 runtime.context 传入数据库路径，避免模型直接看到文件路径。
+- 将所有写操作收敛到独立工具中，并配合 per_call 审批模式在执行前暂停。
+- 为模型提供一个能一次性返回所有表结构及行数的描述工具。
+- 当工具截断返回行数时必须在结果里明确注明，避免模型误把部分列表当成全部数据。
+- 写操作完成后直接校验数据库里的真实行数据，因为模型的口头回复可能把数字说错。
 ```
 
-Sources: capture/demos/sql-agent/sql_agent.py, capture/demos/sql-agent/run.sh, capture/demos/sql-agent/README.md; capture/lab/sql-agent/run-4b.log, capture/lab/sql-agent/run-8b.log, capture/lab/sql-agent/run-4b.jsonl, capture/lab/sql-agent/run-8b.jsonl, capture/lab/summary/demos-mac.json; libs/langchain_v1/langchain/agents/middleware/human_in_the_loop.py and libs/langchain_v1/langchain/agents/factory.py at langchain==1.5.0; libs/prebuilt/langgraph/prebuilt/tool_node.py at langgraph 1.2.22; docs.langchain.com at docs commit 04d4d4a (oss/python/langchain/runtime, oss/python/langchain/tools, oss/python/langchain/human-in-the-loop).
+Sources: 示例源码与运行日志 capture/demos/sql-agent/sql_agent.py, capture/demos/sql-agent/run.sh, capture/demos/sql-agent/README.md；capture/lab/sql-agent/run-4b.log, capture/lab/sql-agent/run-8b.log, capture/lab/sql-agent/run-4b.jsonl, capture/lab/sql-agent/run-8b.jsonl, capture/lab/summary/demos-mac.json；源码位置 libs/langchain_v1/langchain/agents/middleware/human_in_the_loop.py 与 libs/langchain_v1/langchain/agents/factory.py（langchain==1.5.0）；libs/prebuilt/langgraph/prebuilt/tool_node.py（langgraph 1.2.22）；docs.langchain.com（文档提交 04d4d4a：oss/python/langchain/runtime, oss/python/langchain/tools, oss/python/langchain/human-in-the-loop）。

@@ -1,111 +1,111 @@
-# How this manual was made
+# 本手册的制作方法
 
-> This page records the pin, the two machines, the lab method, each experiment with its machine and its count, and what the lab folder holds.
+> 本页记录固定版本、两台测试机、实验方法、每个实验对应的机器与运行次数，以及实验目录中保存的内容。
 
-## The pin
+## 固定版本 {#s-ref-how-this-manual-was-made-the-pin}
 
-The manual pins `langchain` 1.5.0, released on 2026-11-11 at commit `c2f4036e`. The same pin holds `langchain-core` 1.8.0, `langgraph` 1.2.22, `deepagents` 0.7.38, and `langsmith` 0.14.17. [Sources and conflicts](#s-ref-sources-and-conflicts) gives the commit of each package. We read the code and the docs and checked every fact on 2026-11-14.
+本手册固定使用发布于 2026-11-11、提交为 `c2f4036e` 的 `langchain` 1.5.0，同时固定 `langchain-core` 1.8.0、`langgraph` 1.2.22、`deepagents` 0.7.38 与 `langsmith` 0.14.17。[信息来源与冲突登记表](#s-ref-sources-and-conflicts) 列出了每个包的提交哈希。我们在 2026-11-14 阅读了全部源码与文档并核验了所有事实。
 
-The packages of the stack move fast, and their version numbers are not aligned. A statement in this manual is about the pin only. [Section 8.5](#s-migration-from-0-x-and-stale-advice) lists what differs in older code and older pages.
+这套技术栈的包迭代极快，且各包版本号并不对齐。本手册中的一切论断仅针对该固定版本。[第 8.5 节](#s-migration-from-0-x-and-stale-advice) 列出了旧代码与旧页面中的差异点。
 
-## Four kinds of evidence
+## 四类证据 {#s-ref-how-this-manual-was-made-four-kinds-of-evidence}
 
-Each fact carries one of four labels, and [the sources page](#s-ref-sources-and-conflicts) ranks them.
+每条事实都带有四类标签之一，[信息来源页](#s-ref-sources-and-conflicts) 给出了它们的权威度排序：
 
-**The code:** a class, a default, or an error text read in the source at the tag. A paragraph says when we also ran it.
+**源码（The code）：** 在发布标签处源码中直接读到的类、默认值或报错文本。若我们也实际运行了它，段落会明确说明。
 
-**A capture:** a listing from the capture kit, which drives the real stack. Where a capture needs a model, the model is Qwen3 4B Instruct on Ollama on the x86 server guest. The file names the model, its settings, the machine, and the date.
+**捕获（A capture）：** 来自捕获套件的代码与输出清单，用于驱动真实技术栈。需要模型的捕获场景在 x86 服务器虚拟机上通过 Ollama 运行 Qwen3 4B Instruct，文件开头注明了模型、参数、机器与日期。
 
-**We measured:** a number from one of our lab runs. The paragraph names the machine and the number of runs.
+**我们实测了（We measured）：** 来自我们某次实验运行的实测数据。对应段落会注明测试机器与运行次数。
 
-**The documentation:** a statement from the docs at commit `04d4d4a`. We use it for paths that this edition did not run, and the text says so.
+**官方文档（The documentation）：** 来自提交 `04d4d4a` 处文档的表述。仅用于本版未实跑的路径，且正文会如实标明。
 
-## The two machines
+## 两台测试机 {#s-ref-how-this-manual-was-made-the-two-machines}
 
-| Name in the manual | Machine | Software |
+| 手册中的名称 | 硬件机器 | 软件环境 |
 |---|---|---|
-| the Mac | an Apple M1 Max laptop with 10 cores and 64 GiB, shared with other work | macOS 26.2, Python 3.13.12, Ollama 0.31.1, PostgreSQL 14.21 |
-| the x86 server guest | a KVM guest with 32 vCPU and 48 GiB on a shared server with an AMD EPYC 7452. Its disk was in the memory of the server | Ubuntu 24.04, Python 3.13.18, PostgreSQL 16.15, Redis 7.0.15, Docker 29.1.3, Ollama 0.31.1 on CPU |
+| Mac | 配备 10 核与 64 GiB 内存的 Apple M1 Max 笔记本，运行期间与日常其他任务共享 | macOS 26.2, Python 3.13.12, Ollama 0.31.1, PostgreSQL 14.21 |
+| x86 服务器虚拟机 | 位于共享服务器（AMD EPYC 7452）上的 KVM 虚拟机，配备 32 vCPU 与 48 GiB 内存，磁盘位于宿主机内存中 | Ubuntu 24.04, Python 3.13.18, PostgreSQL 16.15, Redis 7.0.15, Docker 29.1.3, CPU 上运行 Ollama 0.31.1 |
 
-The two machines differ, so no section sets a number from one beside a number from the other. Every time from the Mac is an upper bound for that machine, because other work ran on it during every timed run. The disk of the guest was in memory, so its write times are lower bounds for a real disk.
+两台机器规格不同，因此没有任何章节会把两者的数值直接并排比较。由于 Mac 在每次计时运行期间都有其他后台任务运行，Mac 上的耗时均视为该机器上的上限参考。虚拟机的磁盘位于内存中，因此其写入耗时视为真实物理磁盘的下限参考。
 
-## The lab method
+## 实验方法 {#s-ref-how-this-manual-was-made-the-lab-method}
 
-- **Real models of the lab.** The local models were Qwen3 0.6B, 1.7B, 4B, 8B, 14B, and 30B-A3B, and gpt-oss 20B, on Ollama, with `nomic-embed-text` for embeddings. Qwen3 4B on the x86 server guest ran the failure drill, the runtime traces, and the T02 agent matrix. It also ran T05, T07, T08, T11, T17, T18, and T19, and the reruns of T10, T15, and T16. The other model runs of the lab ran on the Mac. The capture kit is apart from the lab, and it recorded on the x86 server guest.
-- **The context on the guest.** The reruns of T10, T15, and T16 set a context of 8192 tokens. The other runs on the guest set none, so Ollama used its default context. During T02, `ollama ps` showed 4096. The prompts of those runs were short.
-- **Hosted models on a budget.** Claude Haiku 5.5 (`claude-haiku-5-5`) and Claude Sonnet 5.5 (`claude-sonnet-5-5`) ran in the bench, through the Anthropic API from the Mac. A shared ledger recorded every call and its cost, and stopped the runs at a fixed cap. The bench spent $0.93 in 2,589 calls. Haiku ran the full suite, and Sonnet ran the 30-task subset. [The bench method](#s-ref-the-bench-method) gives the settings. Haiku also ran the 20 evals of [section 9.6](#s-evals-that-check-state) once, in 64 calls for $0.011353, with a ledger of their own. It ran the 60 file-rule attacks of T22 in 134 calls for $0.02136, and the ledger rows are in `T22-sec-fs-permissions-mac/`.
-- **Stand-ins for the stack alone.** T03, T10, T15, and T16 on the guest used a model stand-in with a fixed delay, or no delay. Those times hold the cost of the stack and the database only. T10, T15, and T16 then ran again with Qwen3 4B, and sections 5.2, 5.5, and 8.1 show only those rows. T03 keeps its stand-in, because it measures checkpoint writes with no model.
-- **Local recorders, proxies, and relays.** A recorder on `127.0.0.1` stood in for a LangSmith endpoint. For the streaming runs, a proxy in front of Ollama stamped each line it passed on. So the lab could time each token on one clock. For the retry runs, a relay in front of Ollama dropped or held each connection.
-- **A new process for each step.** The crash, approval, and assistant runs started each step in a new Python process, so each resume was a restart.
-- **Warm-up runs left out.** A file marks its warm-up rows, and the summary leaves them out. The raw files keep them.
-- **One LangSmith account and no license.** T21 used a new LangSmith account on the free plan, from the Mac, against the hosted API. The kept files replace its ids with labels. We used no Agent Server license. [Section 8.8](#s-limits-at-the-pin-and-what-comes-in-the-next-edition) lists what that left out.
-- **Small samples.** Many cases ran once or three times. Each paragraph gives its count, and a result from one run is an example, not a rate.
+- **实验使用的真实模型。** 本地模型为 Ollama 上运行的 Qwen3 0.6B、1.7B、4B、8B、14B 与 30B-A3B 以及 gpt-oss 20B，嵌入模型为 `nomic-embed-text`。x86 服务器虚拟机上的 Qwen3 4B 运行了故障演练、运行时追踪、T02 智能体矩阵，以及 T05、T07、T08、T11、T17、T18、T19 和 T10、T15、T16 的重跑测试。其余模型实验均在 Mac 上运行。捕获套件独立于实验目录之外，在 x86 服务器虚拟机上完成录制。
+- **虚拟机上的上下文窗口。** T10、T15 与 T16 重跑时设置了 8192 token 的上下文。虚拟机上的其余运行未作显式设置，因此采用 Ollama 默认上下文；T02 期间 `ollama ps` 显示为 4096，不过这些运行的提示词都很短。
+- **预算内的托管模型。** Claude Haiku 5.5（`claude-haiku-5-5`）与 Claude Sonnet 5.5（`claude-sonnet-5-5`）在 Mac 上通过 Anthropic API 参与基准评测。共享账本记录每次调用及费用，并在触及预算上限时停止运行。基准评测共发起 2,589 次调用，花费 $0.93：Haiku 跑完了全套任务，Sonnet 跑完了 30 项分层子集。[基准测试方法](#s-ref-the-bench-method) 列出了具体参数。Haiku 还运行了一遍 [第 9.6 节](#s-evals-that-check-state) 的 20 项评估（64 次调用，花费 $0.011353，单独记账），以及 T22 的 60 次文件规则攻击测试（134 次调用，花费 $0.02136，账本行保存在 `T22-sec-fs-permissions-mac/`）。
+- **纯测技术栈用的替身。** 虚拟机上的 T03、T10、T15 与 T16 曾使用带固定延迟或零延迟的模型替身，这些耗时只包含技术栈与数据库开销。随后 T10、T15 与 T16 又用 Qwen3 4B 完整重跑了一遍，第 5.2、5.5 和 8.1 节只展示重跑后的数据。T03 保留了模型替身，因为它专门测量无模型参与下的检查点写入。
+- **本地录制器、代理与中继。** `127.0.0.1` 上的录制器用于替代 LangSmith 端点。流式测试在 Ollama 前面架设代理为每行打上时间戳，使实验室能在同一时钟下统计每个 token 的延迟。重试测试则在 Ollama 前面架设中继主动丢弃或挂起每次连接。
+- **每步启用新进程。** 崩溃、审批与助手运行都在新的 Python 进程中启动每一步，从而确保每次恢复都是真正的进程重启。
+- **剔除预热运行。** 数据文件标记了预热行，汇总文件已将其剔除，但原始文件仍予以保留。
+- **单个 LangSmith 账号与无许可证限制。** T21 在 Mac 上使用一个免费方案的新 LangSmith 账号访问托管 API，保留文件中已将真实 ID 替换为标签。我们没有 Agent Server 许可证，因此未覆盖的内容列在 [第 8.8 节](#s-limits-at-the-pin-and-what-comes-in-the-next-edition)。
+- **小样本量说明。** 许多场景只跑了一次或三次。每个段落都明确写明了次数，单次运行结果是具体实例，不能直接外推为统计概率。
 
-## The experiments
+## 实验总览表 {#s-ref-how-this-manual-was-made-the-experiments}
 
-| Folder | Machine | Question | n | Main result | Sections |
+| 目录 | 测试机 | 核心问题 | 样本数 n | 主要结论 | 对应章节 |
 |---|---|---|---|---|---|
-| T01 | the Mac | What does `create_agent` cost against a plain `openai` loop? | 40 shuffled runs of each of 8 programs on Qwen3 4B, 10 per import | 37.6 ms outside the model at the median against 25.1 ms, and the same tokens in each request | [3.1](#s-install-and-the-package-map), [4.1](#s-create-agent-and-the-graph-it-builds), [8.3](#s-cost-the-framework-against-a-plain-sdk-loop) |
-| T02 | the Mac | Does a side effect run twice after a crash and a resume? | 450 trials at five kill points, 30 of them never killed | twice in 80 of 150 graph trials, and in 0 of 150 with a key. Its agent rows used a scripted model, and T02 x86 replaces them | [5.3](#s-durability-modes-and-a-crash-between-two-steps) |
-| T02 x86 | the x86 server guest | Does a charge run twice after a crash, with a real model in the agent? | 1,290 trials on Qwen3 4B: 20 per cell with no key and with a `tool_call_id` key, 5 per cell with an order key | twice in 331 of 560 killed trials with no key, 120 of 560 with `tool_call_id`, all in `exit`, and 0 of 140 with the order | [5.3](#s-durability-modes-and-a-crash-between-two-steps), [2.3](#s-the-checkpoint-write-path-and-durability) |
-| T03 | the x86 server guest | What does a checkpoint cost as a thread grows? | 3 runs at 10 to 1,000 steps, 1 at 5,000 | a plain Postgres thread held 292.58 MB at 1,000 steps | [5.5](#s-context-engineering-and-summarization) |
-| T04 | the Mac | How fast does each stream API deliver a token? | 24 runs per API on Qwen3 4B for a text reply and for a tool call, and 5 per loop on Qwen3 8B with reasoning | a median first-token delay of 1.28 to 3.46 ms for a text reply on eight of nine APIs | [5.1](#s-streaming-v1-v2-stream-events-v3-and-the-tools-mode) |
-| T05 | the x86 server guest | How many attempts do the retry layers make? | 3 runs per cell, Qwen3 4B | 9 attempts with both layers on `ChatOpenAI`, 1 with `ChatOllama` alone, and a timed-out tool wrote 3 ledger rows | [3.2](#s-init-chat-model-and-model-profiles), [4.7](#s-retries-backup-models-rate-limits-and-caching) |
-| T06 | the Mac | How often does each structured output strategy fail? | 600 runs on four Qwen3 models, and 75 strategy runs on five Ollama models | `ToolStrategy` failed in 15% to 45% of runs per model, and no chat model on Ollama rejected `ProviderStrategy` | [4.2](#s-structured-output-autostrategy-providerstrategy-toolstrategy) |
-| T07 | the x86 server guest | Which tool runs after each review decision? | 25 model cases with Qwen3 4B, 3 runs each. G1 and G2 have no model and ran on the Mac | batched mode can switch tools and skip a review, and per-call mode refused both | [6.4](#s-interrupt-and-resume), [6.5](#s-human-in-the-loop-batched-and-per-call) |
-| T08 | the x86 server guest | Do parallel tool calls run at the same time? | 100 `ToolNode` cells with 5 runs each, and 12 agent cells with 3 each, Qwen3 4B | 16 sync calls of 200 ms took 264 ms with no cap, and `ToolNode` under `ainvoke` ignored `max_concurrency` | [3.4](#s-tools-toolruntime-and-tool-errors), [4.1](#s-create-agent-and-the-graph-it-builds) |
-| T09 | the Mac | How many prompt tokens does each harness send? | 27 runs on Qwen3 8B, and 9 request variants counted 3 times each | the prompt and tool schemas of a default deep agent were 57.6% smaller at 0.7.38 than at 0.6.12, by one tokenizer | [7.4](#s-deep-agents-0-7) |
-| T10 | the x86 server guest | What does a long thread do with and without a summary, on a real model? | 1 run per variant, four variants, 200 turns, Qwen3 4B | without a summary the median turn grew from 4.7 s to 11.2 s until the context filled at turn 88, then turns took 5 to 10 minutes and lost early facts. A summary call took 44 to 85 s at the median, and two of three triggers lost facts | [5.5](#s-context-engineering-and-summarization) |
-| T11 | the x86 server guest | What does each middleware hook cost? | 20 timed runs per cell, Qwen3 4B | 0.2% to 0.5% of a run, and a node hook call cost about 4 times a wrap hook call | [8.3](#s-cost-the-framework-against-a-plain-sdk-loop) |
-| T12 | the Mac | What does each MCP failure do to a run? | 1 run per case, 50 timed calls per transport | a tool error became an error `ToolMessage`, and a server crash ended the run | [7.3](#s-mcp-with-langchain-mcp) |
-| T13 | the Mac | What does the serializer rebuild, and what does a loader accept? | 29 values, and 36 loader cases, 26 with the defaults and 10 strict, 1 run each | 20 values round-tripped, and 5 cases built the lab class | [5.6](#s-serialization-of-state-and-what-does-not-round-trip), [8.4](#s-security-deserialization-store-isolation-approvals-and-mcp-subprocesses) |
-| T14 | the Mac | Do namespaces keep the users of a store apart? | 8 users on three stores, 1 run per query | 24 of 24 searches stayed inside one user | [5.4](#s-stores-and-long-term-memory), [8.4](#s-security-deserialization-store-isolation-approvals-and-mcp-subprocesses) |
-| T15 | the x86 server guest | What do `langgraph dev` and `langgraph up` do? | 1 run per setting with the model-free graphs, and 104 load runs, 40 floor runs, and 4 recursion runs with Qwen3 4B | 1 job per worker by default, 0.6 to 1 s added per run, and 0.22 runs per second with 1 or 10 jobs | [8.1](#s-agent-server-langgraph-dev-up-and-deploy) |
-| T16 | the x86 server guest | How many threads can one `AsyncPostgresSaver` serve with a real model? | 2 runs per cell, 1 to 64 threads, Qwen3 4B | 0.42 to 0.44 model calls per second in every cell from 4 threads up, `aput` p50 under 5 ms, and the same throughput with one connection and a pool of 20 | [5.2](#s-checkpointers-and-threads) |
-| T17 | the Mac and the x86 server guest | Do the recursion limits and the replays work as the docs say? | 1 run per graph case on the Mac, 3 per agent case with Qwen3 4B on the guest | a graph stopped at 10007 steps, and an agent made 13 model calls at a limit of 25 | [1.3](#s-one-create-agent-run), [6.6](#s-time-travel-replay-update-state-and-forks), [6.8](#s-error-handlers-node-timeouts-and-the-recursion-limit) |
-| TRC | the Mac | What does tracing cost, and what happens when the endpoint fails? | 60 interleaved runs per condition on Qwen3 4B, 50 runs per endpoint state | 26.3 ms outside the model with tracing on, against 17.7 ms off, and an exit held 10 to 17 s by a failing endpoint | [7.6](#s-langsmith-tracing) |
-| T18 | the x86 server guest | What does `evaluate(upload_results=False)` send with the default client? | 5 processes per condition, five conditions, a Qwen3 4B agent | one `GET /info` in every process, and the 7 runs of an agent target in three multipart posts | [7.7](#s-evaluation-with-langsmith) |
-| T19 | the x86 server guest | What does the pytest plugin of `langsmith` send? | 3 processes per condition, nine conditions, a Qwen3 4B agent test | with tracking on and no environment, each run contacted the default host. With tracking and tracing off, nothing left. With tracking off and tracing on, every process sent `GET /info` and three `POST /runs/multipart` | [7.7](#s-evaluation-with-langsmith) |
-| T20 | the Mac | What do elicitation, an error with structured content, and progress do through `langchain.mcp`? | 3 runs per case, 27 cases, with no model: the agent cases use a scripted fake chat model | one answered question ran the tool 3 times, and an error result lost its structured content. These are behaviours of the server and the adapter | [7.3](#s-mcp-with-langchain-mcp) |
-| T21 | the Mac, against the hosted LangSmith API | What do tracing, `evaluate`, the pytest plugin, the prompt hub, and `langgraph dev` do on a real account? | 30 traced and 30 untraced runs of a Qwen3 4B agent, 3 local runs, 10 examples per `evaluate` mode, 8 pytest processes, 5 server runs | tracing added 5.9 ms at the median, and `upload_results=False` stored 70 agent runs with no root | [7.6](#s-langsmith-tracing), [7.7](#s-evaluation-with-langsmith), [8.1](#s-agent-server-langgraph-dev-up-and-deploy) |
-| T22 | the Mac, and the Anthropic API from the Mac | Which file calls does a rule list of Deep Agents stop? | 8 rule lists and 28 calls, one run per cell with a scripted caller and no model, and 20 adversarial prompts under 3 rule lists, one run per cell, on Qwen3 8B and on Claude Haiku 5.5 | 22 calls ran that a docs rule list was written to block, all on dotfiles. With the dot-aware list, no run changed the disk or leaked a secret, in 40 of 40 runs | [8.4](#s-security-deserialization-store-isolation-approvals-and-mcp-subprocesses) |
-| T23 | the Mac | Does a constant `StoreBackend` namespace give one user's memory file to another user? | 10 sessions for each of 4 setups on each of 2 stores, Qwen3 8B, and one run of the raw store probes on each store | the docs factory gave Bob Alice's code in 20 of 20 sessions, and a factory per user in 0 of 20 | [5.4](#s-stores-and-long-term-memory), [8.4](#s-security-deserialization-store-isolation-approvals-and-mcp-subprocesses) |
-| B2 | the Mac, and the Anthropic API from the Mac | Do a harness profile, the eval tool, or a rubric grader change the score of a deep agent? | profiles on 99 and 30 tasks on Qwen3 4B and 8B, the eval tool on 39 tasks on four models, a grader on 25 tasks, one run per task | profile B took Qwen3 4B from 2 to 14 of 20 file tasks and left its total at 55 of 99, no model gained from eval, and the grader said satisfied on 12 failed runs | [7.4](#s-deep-agents-0-7), [4.6](#s-the-built-in-middleware) |
-| MA | the Mac, and the Anthropic API from the Mac | Which of five multi-agent patterns passes the suite, and at what cost? | 30 tasks, one run per task, on Haiku and Qwen3 14B, and the Claude Agent SDK against a deep agent on Haiku | Haiku passed 30 of 30 in four patterns and subagents cost 2.9 times the single agent, Qwen3 14B passed 15 to 22 of 30 | [6.7](#s-subgraphs-and-multi-agent-patterns), [1.2](#s-do-you-need-langchain) |
-| `sql-agent` | the Mac | Does a SQL agent answer and write only with approval? | 15 guard cases and 5 questions, 1 run on Qwen3 4B and 1 on Qwen3 8B | both models answered 5 of 5 right, and each refused delete changed no row | [4.9](#s-a-sql-agent-over-a-local-sqlite-database) |
-| `retrieval-agent` | the Mac | Does a retrieval agent cite its sources? | 5 questions, 1 run per model | [Section 7.2](#s-a-retrieval-agent-over-a-local-corpus) gives each answer | [7.2](#s-a-retrieval-agent-over-a-local-corpus) |
-| `assistant` | the Mac | Does an assistant survive a crash after an approved email? | 2 runs of seven steps, one per durability mode | the reviewer approved twice, and the key kept the outbox at one email | [5.7](#s-an-assistant-with-memory-and-approvals-that-survives-a-restart) |
-| `deep-agent` | the Mac | What does a deep agent with a subagent send? | 1 run on Qwen3 8B | 24,300 prompt tokens in 7 model calls | [7.5](#s-a-deep-agent-with-a-subagent-and-files) |
-| `failure-drill` | the x86 server guest | What does each documented failure look like? | 3 runs of seven cases with Qwen3 4B | each run took 101 to 103 s | [8.7](#s-a-failure-drill) |
-| `chat-ui-mac` | the Mac | What does Agent Chat UI send to Agent Server, and what does a typed message do to a pending approval? | 15 runs of Qwen3 4B in one headless browser session: approve, edit, and reject once each, a typed message over an approval once in each mode, and 3 plain questions for the first token | the typed message closed the approval as a success in 2 of 2 trials, and the model said that it sent the email. A per-call approval showed no decision control | [8.2](#s-agent-chat-ui-in-front-of-langgraph-dev) |
-| `internals` | the x86 server guest | What does the runtime do in each superstep, save, resume, and stream? | traces on Qwen3 4B, 50 crash trials per cell in two runs, 30 cost runs per cell, 100 round trips of growth, and 5 runs per loop on Qwen3 8B | a task that just returned ran again in 97 of 100 `sync` and 95 of 100 `async` trials, and the framework took under 0.5% of a run | [2.1](#s-the-superstep-loop-plan-execute-update) to [2.6](#s-checkpoint-growth-and-the-cost-of-a-superstep) |
-| `bench` | the Mac and the Anthropic API | Does the harness change what an agent gets right? | 99 tasks on Qwen3 4B, Qwen3 8B, and Claude Haiku 5.5, and 30 on four more models, one run per task | the plain loop, `create_agent`, and `StateGraph` gave identical runs on 60 of 60 local tasks, and Claude passed every task as a plain loop and as a deep agent | [1.2](#s-do-you-need-langchain), [4.3](#s-structured-output-which-strategy-on-which-provider), [4.4](#s-many-tools-and-the-tool-selector), [7.4](#s-deep-agents-0-7) |
-| `prodapp-mac` | the Mac, and the Anthropic API from the Mac | What does a FastAPI service on `create_agent` with Postgres do with real models, crashes, faults, and load? | 27 tests in 3 runs on Qwen3 4B and 3 on Qwen3 14B, and the 20 evals once on Claude Haiku 5.5. Also 10 crash trials per resume form, 5 trials per disconnect and drain case, and one load run per cell. The fix runs: the 6 refund evals in 3 runs on each of the two Qwen models, the crash test in 3 runs on each, 3 crash trials on Qwen3 4B, and the 50-user load cell once | the approval was pending again after 20 of 20 kills, the key kept one refund, and 1, 2, and 4 workers gave the same throughput. After the fix, the 0-cent row was gone in 6 of 6 runs, and the heartbeat left 0 of 200 requests timed out | [9.1](#s-the-run-endpoint-and-its-stream) to [9.7](#s-workers-the-advisory-lock-and-cost) |
-| `last-two-mac` | the Mac | What does `ToolStrategy` do with no tools, and which bytes does `create_agent` add? | 40 runs on Qwen3 4B, 10 on Qwen3 0.6B, and 5 request captures per program | a 400 from Ollama in 40 of 40 runs on Qwen3 4B, and 7 to 17 bytes per request, each one in a ledger | [4.2](#s-structured-output-autostrategy-providerstrategy-toolstrategy), [8.3](#s-cost-the-framework-against-a-plain-sdk-loop) |
+| T01 | Mac | `create_agent` 相比裸 `openai` 循环成本几何？ | 8 个程序在 Qwen3 4B 上各打乱运行 40 轮，导入各测 10 次 | 模型外耗时中位数 37.6 ms 对比 25.1 ms，每次请求 token 数完全相同 | [3.1](#s-install-and-the-package-map), [4.1](#s-create-agent-and-the-graph-it-builds), [8.3](#s-cost-the-framework-against-a-plain-sdk-loop) |
+| T02 | Mac | 崩溃恢复后副作用会执行两次吗？ | 五个强杀点共 450 次试验，其中 30 次不强杀 | 150 次图试验中有 80 次执行两次，加幂等键后 150 次中为 0 次。其中智能体行用了脚本模型，已被 T02 x86 取代 | [5.3](#s-durability-modes-and-a-crash-between-two-steps) |
+| T02 x86 | x86 服务器虚拟机 | 接入真实模型的智能体在崩溃后扣款会执行两次吗？ | Qwen3 4B 上共 1,290 次试验：无键和 `tool_call_id` 键每格 20 次，订单键每格 5 次 | 无键时 560 次被杀试验中有 331 次执行两次；`tool_call_id` 键有 120/560 次（全发生在 `exit` 模式）；订单键为 0/140 次 | [5.3](#s-durability-modes-and-a-crash-between-two-steps), [2.3](#s-the-checkpoint-write-path-and-durability) |
+| T03 | x86 服务器虚拟机 | 随线程增长检查点开销如何变化？ | 10 至 1,000 步跑 3 次，5,000 步跑 1 次 | 普通 Postgres 线程在 1,000 步时占用 292.58 MB | [5.5](#s-context-engineering-and-summarization) |
+| T04 | Mac | 各流式 API 投递 token 有多快？ | Qwen3 4B 上每种 API 跑 24 次文本与工具调用，Qwen3 8B 带推理每循环跑 5 次 | 九种 API 中有八种的文本首 token 中位延迟在 1.28 至 3.46 ms 之间 | [5.1](#s-streaming-v1-v2-stream-events-v3-and-the-tools-mode) |
+| T05 | x86 服务器虚拟机 | 多层重试各尝试多少次？ | Qwen3 4B 每格 3 次 | `ChatOpenAI` 叠加两层共 9 次尝试，`ChatOllama` 仅 1 次；超时工具写出了 3 条账本行 | [3.2](#s-init-chat-model-and-model-profiles), [4.7](#s-retries-backup-models-rate-limits-and-caching) |
+| T06 | Mac | 各种结构化输出策略失败频率如何？ | 四个 Qwen3 模型共 600 次，五个 Ollama 模型共 75 次策略测试 | `ToolStrategy` 在各模型上失败率 15% 至 45%，Ollama 上没有任何聊天模型拒绝 `ProviderStrategy` | [4.2](#s-structured-output-autostrategy-providerstrategy-toolstrategy) |
+| T07 | x86 服务器虚拟机 | 每种审核决策后实际执行了哪个工具？ | Qwen3 4B 上 25 个模型用例各 3 次，G1 与 G2 无模型并在 Mac 运行 | 批量模式允许切换工具并可被跳转绕过，per-call 模式两者均拒绝 | [6.4](#s-interrupt-and-resume), [6.5](#s-human-in-the-loop-batched-and-per-call) |
+| T08 | x86 服务器虚拟机 | 并行工具调用真的并发执行吗？ | 100 组 `ToolNode` 各 5 次，12 组智能体各 3 次（Qwen3 4B） | 无上限时 16 个 200 ms 同步调用共耗时 264 ms，`ainvoke` 下的 `ToolNode` 会忽略 `max_concurrency` | [3.4](#s-tools-toolruntime-and-tool-errors), [4.1](#s-create-agent-and-the-graph-it-builds) |
+| T09 | Mac | 每种运行框架发送多少提示 token？ | Qwen3 8B 上 27 次运行，9 种请求变体各统计 3 次 | 0.7.38 版本默认深度智能体的提示词与工具模式按同一分词器比 0.6.12 缩小了 57.6% | [7.4](#s-deep-agents-0-7) |
+| T10 | x86 服务器虚拟机 | 真实模型下长线程有无摘要有何差异？ | 四种变体各 1 次 200 轮对话（Qwen3 4B） | 无摘要时单轮中位数从 4.7 秒增至 11.2 秒直到第 88 轮填满上下文，随后每轮耗时 5 至 10 分钟且丢失早期事实；摘要调用中位数耗时 44 至 85 秒，三种触发器中有两种丢失事实 | [5.5](#s-context-engineering-and-summarization) |
+| T11 | x86 服务器虚拟机 | 每个中间件钩子的耗时是多少？ | Qwen3 4B 每格计时 20 次 | 占总运行 0.2% 至 0.5%，单次节点钩子调用开销约为包装钩子的 4 倍 | [8.3](#s-cost-the-framework-against-a-plain-sdk-loop) |
+| T12 | Mac | 各类 MCP 故障对运行有何影响？ | 每个用例 1 次，每种传输 50 次计时调用 | 工具错误转为错误 `ToolMessage`，服务器崩溃则直接终止运行 | [7.3](#s-mcp-with-langchain-mcp) |
+| T13 | Mac | 序列化器能还原什么，加载器又接受什么？ | 29 个值，36 个加载器用例（26 个默认配置、10 个严格模式）各 1 次 | 20 个值无损往返，5 个用例构造出了实验类 | [5.6](#s-serialization-of-state-and-what-does-not-round-trip), [8.4](#s-security-deserialization-store-isolation-approvals-and-mcp-subprocesses) |
+| T14 | Mac | 命名空间能否隔离同一存储中的不同用户？ | 三种存储上的 8 个用户各查询 1 次 | 24 次查询中有 24 次严格停留在单用户内 | [5.4](#s-stores-and-long-term-memory), [8.4](#s-security-deserialization-store-isolation-approvals-and-mcp-subprocesses) |
+| T15 | x86 服务器虚拟机 | `langgraph dev` 与 `langgraph up` 实际行为如何？ | 无模型图每种设置 1 次，Qwen3 4B 跑 104 次负载、40 次下限及 4 次递归测试 | 默认每工作进程 1 个任务，每次运行增加 0.6 至 1 秒，1 或 10 个任务时吞吐均为每秒 0.22 次运行 | [8.1](#s-agent-server-langgraph-dev-up-and-deploy) |
+| T16 | x86 服务器虚拟机 | 单个 `AsyncPostgresSaver` 搭配真实模型能服务多少并发线程？ | 1 至 64 个线程每格 2 次（Qwen3 4B） | 4 线程起每格均为每秒 0.42 至 0.44 次模型调用，`aput` p50 低于 5 ms，单连接与 20 连接池吞吐相同 | [5.2](#s-checkpointers-and-threads) |
+| T17 | Mac 与 x86 服务器虚拟机 | 递归上限与重放是否与文档一致？ | Mac 上每个图用例 1 次，虚拟机上每个 Qwen3 4B 智能体用例 3 次 | 普通图在 10007 步停止，智能体在上限 25 时执行了 13 次模型调用 | [1.3](#s-one-create-agent-run), [6.6](#s-time-travel-replay-update-state-and-forks), [6.8](#s-error-handlers-node-timeouts-and-the-recursion-limit) |
+| TRC | Mac | 追踪开销是多少，端点故障时会怎样？ | Qwen3 4B 每条件交叉跑 60 次，每种端点状态跑 50 次 | 开追踪模型外耗时 26.3 ms 对比关闭时的 17.7 ms，故障端点阻塞退出达 10 至 17 秒 | [7.6](#s-langsmith-tracing) |
+| T18 | x86 服务器虚拟机 | `evaluate(upload_results=False)` 使用默认客户端会发什么请求？ | 五个条件各 5 个进程（Qwen3 4B 智能体） | 每个进程发出一次 `GET /info`，智能体目标的 7 条运行分三次 multipart post 发送 | [7.7](#s-evaluation-with-langsmith) |
+| T19 | x86 服务器虚拟机 | `langsmith` 的 pytest 插件会发什么请求？ | 九个条件各 3 个进程（Qwen3 4B 智能体测试） | 开启记录且无环境变量时每次运行联系默认主机；关闭记录与追踪时不外发；关闭记录但开追踪时每进程发送 `GET /info` 与三次 `POST /runs/multipart` | [7.7](#s-evaluation-with-langsmith) |
+| T20 | Mac | 通过 `langchain.mcp` 使用引导询问、带结构化内容的错误及进度条有何表现？ | 27 个用例各 3 次（无真实模型：智能体用例使用脚本假模型） | 一条已回答的问题执行了 3 次工具，错误结果丢失结构化内容，均属服务器与适配器行为 | [7.3](#s-mcp-with-langchain-mcp) |
+| T21 | Mac 对接托管 LangSmith API | 真实账号下追踪、`evaluate`、pytest 插件、提示词中心与 `langgraph dev` 的表现？ | Qwen3 4B 智能体 30 次追踪与 30 次非追踪运行、3 次本地运行、`evaluate` 每模式 10 条示例、8 个 pytest 进程、5 次服务器运行 | 追踪中位数增加 5.9 ms，`upload_results=False` 存储了 70 条无根节点的智能体运行 | [7.6](#s-langsmith-tracing), [7.7](#s-evaluation-with-langsmith), [8.1](#s-agent-server-langgraph-dev-up-and-deploy) |
+| T22 | Mac 及 Mac 发起 Anthropic API | Deep Agents 文件规则列表能拦截哪些文件调用？ | 8 组规则与 28 次调用由脚本无模型每格 1 次，另在 Qwen3 8B 与 Claude Haiku 5.5 上各跑 3 组规则的 20 条对抗提示词（每格 1 次） | 文档规则列表旨在拦截的调用有 22 次被放行，全部发生在点文件上；点文件感知列表在 40 次运行中有 40 次未改写磁盘或泄密 | [8.4](#s-security-deserialization-store-isolation-approvals-and-mcp-subprocesses) |
+| T23 | Mac | 常量 `StoreBackend` 命名空间会把一名用户的记忆文件交给另一名用户吗？ | 2 种存储上 4 种配置各跑 10 轮会话（Qwen3 8B），每种存储各跑 1 次原生探测 | 文档工厂函数在 20 次会话中有 20 次把 Alice 的密码给了 Bob，按用户区分的工厂为 0/20 | [5.4](#s-stores-and-long-term-memory), [8.4](#s-security-deserialization-store-isolation-approvals-and-mcp-subprocesses) |
+| B2 | Mac 及 Mac 发起 Anthropic API | 运行框架配置、eval 工具或评分器会改变深度智能体的得分吗？ | Qwen3 4B 与 8B 上配置跑 99 与 30 项任务，四个模型上 eval 工具跑 39 项，评分器跑 25 项（每任务 1 次） | 配置 B 让 Qwen3 4B 的文件任务从 2/20 升至 14/20，总分仍为 55/99；eval 工具未给任何模型带来提升；评分器对 12 次失败运行给出了 satisfied | [7.4](#s-deep-agents-0-7), [4.6](#s-the-built-in-middleware) |
+| MA | Mac 及 Mac 发起 Anthropic API | 五种多智能体模式中哪种通过了测试集，成本如何？ | Haiku 与 Qwen3 14B 各跑 30 项任务（每任务 1 次），以及 Haiku 上 Claude Agent SDK 对比深度智能体 | Haiku 在四种模式下 30/30 全过，子智能体成本是单智能体的 2.9 倍；Qwen3 14B 通过 15 至 22/30 | [6.7](#s-subgraphs-and-multi-agent-patterns), [1.2](#s-do-you-need-langchain) |
+| `sql-agent` | Mac | SQL 智能体是否只在批准后才执行写入并正确作答？ | 15 个护栏用例与 5 个问题（Qwen3 4B 与 8B 各 1 次） | 两个模型均 5/5 正确作答，每次被拒绝的删除均未改动任何数据行 | [4.9](#s-a-sql-agent-over-a-local-sqlite-database) |
+| `retrieval-agent` | Mac | 检索智能体是否能正确引用来源？ | 每个模型 5 个问题（各 1 次） | [第 7.2 节](#s-a-retrieval-agent-over-a-local-corpus) 给出了逐项回答 | [7.2](#s-a-retrieval-agent-over-a-local-corpus) |
+| `assistant` | Mac | 助手在批准邮件后崩溃能否存活？ | 每种持久性模式 2 次七步运行 | 审核人员批准两次，幂等键让发件箱保持只有一封邮件 | [5.7](#s-an-assistant-with-memory-and-approvals-that-survives-a-restart) |
+| `deep-agent` | Mac | 带子智能体的深度智能体发送多少数据？ | Qwen3 8B 上 1 次运行 | 7 次模型调用共发送 24,300 个提示 token | [7.5](#s-a-deep-agent-with-a-subagent-and-files) |
+| `failure-drill` | x86 服务器虚拟机 | 每种有据可查的故障表现如何？ | Qwen3 4B 上七个用例跑 3 轮 | 每轮耗时 101 至 103 秒 | [8.7](#s-a-failure-drill) |
+| `chat-ui-mac` | Mac | Agent Chat UI 向 Agent Server 发什么请求，直接打字对挂起审批有何影响？ | 无头浏览器单次会话跑 15 次 Qwen3 4B：approve、edit、reject 各 1 次，两模式下挂起审批打字各 1 次，3 次普通提问测首 token | 直接打字在 2 次试验中有 2 次把审批当作成功关闭，模型声称已发邮件；per-call 审批不显示决策控件 | [8.2](#s-agent-chat-ui-in-front-of-langgraph-dev) |
+| `internals` | x86 服务器虚拟机 | 运行时在每个超步、保存、恢复和流式期间实际做什么？ | Qwen3 4B 追踪、两轮每格 50 次崩溃试验、每格 30 次耗时、100 次增长往返与 Qwen3 8B 每循环 5 次 | 刚返回的任务在 `sync` 下 97/100 次、`async` 下 95/100 次重跑，框架耗时不到运行的 0.5% | [2.1](#s-the-superstep-loop-plan-execute-update) 至 [2.6](#s-checkpoint-growth-and-the-cost-of-a-superstep) |
+| `bench` | Mac 与 Anthropic API | 运行框架会改变智能体的正确率吗？ | Qwen3 4B、8B 与 Claude Haiku 5.5 跑 99 项任务，另外四个模型跑 30 项（每任务 1 次） | 裸循环、`create_agent` 与 `StateGraph` 在 60 个本地任务上给出完全相同的运行；Claude 作为裸循环与深度智能体均全数通过 | [1.2](#s-do-you-need-langchain), [4.3](#s-structured-output-which-strategy-on-which-provider), [4.4](#s-many-tools-and-the-tool-selector), [7.4](#s-deep-agents-0-7) |
+| `prodapp-mac` | Mac 及 Mac 发起 Anthropic API | 基于 `create_agent` 与 Postgres 的 FastAPI 服务在真实模型、崩溃、故障与高负载下表现如何？ | Qwen3 4B 与 14B 各跑 3 轮 27 项测试，Claude Haiku 5.5 跑 1 轮 20 项评估；每种恢复形式 10 次崩溃试验，断连与排空各 5 次，压测每格 1 次；修复后重跑两款 Qwen 各 3 轮 6 项退款评估、各 3 轮崩溃测试、4B 3 次崩溃试验及 50 用户压测 1 次 | 20 次强杀中有 20 次审批再次挂起，幂等键保住单笔退款，1/2/4 工作进程吞吐相同；修复后 0 美分退款行在 6/6 次运行中消失，心跳让 200 个请求中有 0 个超时 | [9.1](#s-the-run-endpoint-and-its-stream) 至 [9.7](#s-workers-the-advisory-lock-and-cost) |
+| `last-two-mac` | Mac | 无工具时 `ToolStrategy` 表现如何，`create_agent` 到底多发了哪些字节？ | Qwen3 4B 跑 40 次、0.6B 跑 10 次，每个程序抓包 5 次请求 | Qwen3 4B 上 40/40 次返回 Ollama 400 错误，每次请求多出 7 至 17 字节并逐字节列账 | [4.2](#s-structured-output-autostrategy-providerstrategy-toolstrategy), [8.3](#s-cost-the-framework-against-a-plain-sdk-loop) |
 
-The names follow the plan of the research, with no gap. T01 to T17 are the planned tests, and TRC is the tracing test. T18 to T20 are later runs for sections 7.3 and 7.7, and T21 is the account run for sections 7.6, 7.7, and 8.1. T22 and T23 are the runs of the Deep Agents file rules and store namespaces for sections 5.4 and 8.4. `chat-ui-mac` is the run of Agent Chat UI for section 8.2.
+实验名称严格按照研究计划命名，中间没有跳号。T01 至 T17 是最初规划的测试，TRC 是追踪测试，T18 至 T20 是第 7.3 和 7.7 节的补充测试，T21 是第 7.6、7.7 和 8.1 节的账号测试，T22 与 T23 是第 5.4 和 8.4 节的 Deep Agents 文件规则与存储命名空间测试，`chat-ui-mac` 是第 8.2 节的 Agent Chat UI 测试。
 
-The five demo folders are the worked examples of sections 4.9, 5.7, 7.2, 7.5, and 8.7. `internals`, `bench`, T02 x86, and `last-two-mac` are the runs of the second pass, which put a real model in every result. `prodapp-mac` is the production service of Part 9.
+五个演示目录对应第 4.9、5.7、7.2、7.5 与 8.7 节的实战示例。`internals`、`bench`、T02 x86 与 `last-two-mac` 属于第二轮实验，用真实模型填充了每一项结果。`prodapp-mac` 则是第 9 部分的生产服务。
 
-## What is in the lab folder
+## 实验目录里有什么 {#s-ref-how-this-manual-was-made-what-is-in-the-lab-folder}
 
-[The lab folder](manuals/langchain-101/capture/lab) holds one folder for each row of the table above, and the folder `summary`. 13 rows also keep an older Mac folder: T01, T02, T04, T05, T06, T07, T08, T11, T17, T18, T19, TRC, and the failure drill. The lab README marks which of its rows the x86 runs replaced. The rows of T10, T15, and T16 keep their older stand-in folder beside a second-pass folder that ends in `-real`.
+[实验目录](manuals/langchain-101/capture/lab) 为上表的每一行各自保存了一个子目录，外加一个 `summary` 目录。其中 13 项还保留着早期的 Mac 子目录：T01、T02、T04、T05、T06、T07、T08、T11、T17、T18、T19、TRC 与故障演练。实验目录的 README 标明了哪些行已被 x86 运行替代。T10、T15 与 T16 则在旧的替身目录旁保留了以 `-real` 结尾的第二轮真实模型目录。
 
-- **Raw recordings.** Each experiment folder keeps the files of its run, unchanged, as JSON lines, logs, and text. A long log is kept as an excerpt whose lines are exact.
-- **Scripts.** Many folders keep the lab scripts that made them, and the lab README names them. The demo folders hold the output of `run.sh` in `capture/demos/`.
-- **Summaries.** `capture/run.py` computes one summary for each data set into `summary/`. Each chart reads one or two of the 48 summary files, or the summary of the bench, and each measured number comes from one. The production service keeps ten more summaries in its own folder, and `capture/labsum.py` rebuilds them from its raw runs.
-- **A list of changes.** The README of the lab folder names every file that we cut, left out, or changed, with the reason.
+- **原始录制。** 每个实验目录都原封不动保留了运行的原始 JSON lines、日志与文本文件。过长的日志保存为精确截取的片段。
+- **脚本。** 许多目录保存了生成结果的实验脚本，并在实验目录的 README 中列出。演示目录则将 `run.sh` 的输出保存在 `capture/demos/` 中。
+- **汇总文件。** `capture/run.py` 为每个数据集计算一份汇总并写入 `summary/`。每张图表读取那 48 份汇总文件之一或基准测试汇总，正文中的每个实测数字都取自其中之一。生产服务另在自己的文件夹保存了 10 份汇总，可通过 `capture/labsum.py` 从原始运行重建。
+- **变更清单。** 实验目录的 README 列出了我们裁剪、剔除或修改的每一个文件及其原因。
 
-No file holds a key, a token, or the name of a person. The only host names are `127.0.0.1` and the public hosts that recorded requests and error texts name, such as `api.smith.langchain.com`. The addresses and names in the test inputs are made up.
+所有文件中均不含真实密钥、令牌或个人姓名。仅出现的主机名只有 `127.0.0.1` 以及被录制请求和错误文本点名的公共域名（如 `api.smith.langchain.com`）。测试输入中的地址与人名均为虚构。
 
-## The capture kit
+## 捕获套件 {#s-ref-how-this-manual-was-made-the-capture-kit}
 
-[The capture kit](manuals/langchain-101/capture) drives the stack in one Python process, with no keys. It writes 56 files to `capture/out/`, and every listing in the manual is cut from one of them.
+[捕获套件](manuals/langchain-101/capture) 在单个 Python 进程中无密钥驱动整套技术栈。它向 `capture/out/` 写入 56 个文件，手册中的每段代码清单均截取自其中之一。
 
-- **19 model-free files.** They call no model. They cover the versions, the messages, the tool schemas, the graph structure, and the Mermaid text of every graph the manual draws. They also cover durability, interrupts, reducers, the functional API, subgraphs, error handlers, and the recursion limit. They give the same bytes on every run.
-- **36 recorded files and one sidecar.** 34 of them call `ChatOllama` on `qwen3:4b-instruct-2507-q4_K_M`, with temperature 0, seed 42, `num_ctx` 16384, and `num_predict` 512. The store, retrieval, and retrieval agent files call `OllamaEmbeddings` on `nomic-embed-text`, and two of them call no chat model. We recorded them on the x86 server guest, on CPU, on 2026-11-14. The first line under each title names the models, the settings, the machine, and the date.
+- **19 个无模型文件。** 它们不调用任何模型，涵盖版本信息、消息、工具模式、图结构以及手册绘制每张图所依据的 Mermaid 文本，同时涵盖持久性、中断、归约器、函数式 API、子图、错误处理器与递归上限。它们每次运行产出的字节完全一致。
+- **36 个录制文件与 1 个附属文件。** 其中 34 个在 x86 服务器虚拟机的 CPU 上使用 `ChatOllama` 调用 `qwen3:4b-instruct-2507-q4_K_M`（temperature 0、seed 42、`num_ctx` 16384、`num_predict` 512）完成录制，日期为 2026-11-14。存储、检索与检索智能体文件则使用 `OllamaEmbeddings` 调用 `nomic-embed-text`，其中两个不调用聊天模型。每个文件标题下方第一行都注明了模型、参数、机器与日期。
 
-No scenario uses a fake chat model. A failure comes from a tool that raises, from a port where nothing listens, or from a relay that drops connections. The decision middleware asks Qwen3 4B through a small adapter of the kit. No scenario uses a fake embedding. The store and retrieval scenarios embed with `nomic-embed-text` on the Ollama server of the guest.
+没有任何场景使用假聊天模型。故障通过会抛出异常的工具、无人监听的端口或主动断连的中继产生；决策中间件则通过套件内的一个小适配器向 Qwen3 4B 发起询问。没有任何场景使用假嵌入，存储与检索场景统一调用虚拟机上 Ollama 服务的 `nomic-embed-text` 生成向量。
 
 ```bash
 cd manuals/langchain-101
@@ -114,17 +114,17 @@ python3 capture/run.py --check
 python3 capture/run.py --check --live
 ```
 
-The first command writes the model-free files and the lab summaries, offline. A plain `python3 capture/run.py` writes every file and needs Ollama.
+第一条命令离线生成无模型文件与实验汇总。不带参数的 `python3 capture/run.py` 会写入全部文件，此时需要本机运行 Ollama。
 
-The check runs the model-free scenarios again and compares each file byte for byte. For each recorded file, it checks the model line and the strings that the manual relies on. These are message types, tool names, and error texts. It then computes the summaries again and compares them. It prints one `skipped` line for the recorded scenarios and one for the lab runs. With `--live`, it records the model scenarios again into a temporary folder and checks the same structure.
+检查模式会重新运行无模型场景并逐字节比对每个文件；对于录制文件，它会核对模型信息行以及手册依赖的关键字符串（消息类型、工具名称与报错文本），然后重新计算汇总并比对，并对录制场景与实验运行各打印一行 `skipped`。加上 `--live` 后，它会将模型场景重新录制到临时目录并校验相同结构。
 
-## Record it again on your machine
+## 在你自己的机器上重录 {#s-ref-how-this-manual-was-made-record-it-again-on-your-machine}
 
-1. Create the virtual environment of the kit from `capture/requirements.txt` with Python 3.13.
-2. Install Ollama, pull the Qwen3 models, and start PostgreSQL for the experiments that use them.
-3. Run the script of one experiment, from a folder that keeps one. Each script writes the files of its own folder.
-4. Run `python3 capture/run.py` from the manual directory to compute the summaries again.
+1. 使用 Python 3.13 按照 `capture/requirements.txt` 创建套件的虚拟环境。
+2. 安装 Ollama、拉取所需 Qwen3 模型，并为涉及数据库的实验启动 PostgreSQL。
+3. 进入包含脚本的实验目录运行对应脚本，每个脚本会把输出写回自己的目录。
+4. 在手册根目录下运行 `python3 capture/run.py` 重新生成所有汇总。
 
-Your times will differ from ours, and so can the words of the model. The message types, the error texts, the checkpoints, and the order of events must not. If one of them differs at the pin, a claim of this manual depends on our machines.
+你测得的耗时与模型措辞会与我们有所不同，但消息类型、报错文本、检查点以及事件顺序在固定版本下必须一致。只要其中任何一项在固定版本下表现不同，就说明本手册的对应结论依赖于我们的测试机环境。
 
-Sources: manual.json (pin, sources); capture/README.md, capture/run.py, capture/requirements.txt, capture/lab/README.md, capture/lab/x86-guest-machine.txt; capture/lab/summary/crash-resume-x86.json, capture/lab/T02-crash-resume-x86/10-summary.txt, capture/lab/internals/03-checkpoint/crash.txt, capture/lab/internals/08-costs/breakdown.json, capture/lab/bench/summary-mac.json, capture/lab/bench/runs/cost-ledger.jsonl, capture/lab/last-two-mac/09-summary.txt, capture/lab/prodapp-mac/summary/, capture/lab/prodapp-mac/runs/cost-ledger.jsonl; capture/lab/summary/overhead-mac.json, capture/lab/summary/overhead-mac-real.json, capture/lab/summary/crash-resume-mac.json, capture/lab/summary/checkpoint-cost-x86.json, capture/lab/summary/streaming-mac.json, capture/lab/summary/streaming-mac-real.json, capture/lab/summary/retries-mac.json, capture/lab/summary/structured-output-mac.json, capture/lab/summary/structured-output-mac-real.json, capture/lab/summary/approvals-mac.json, capture/lab/summary/parallel-tools-mac.json, capture/lab/summary/tokens-mac.json, capture/lab/summary/long-threads-x86.json, capture/lab/summary/long-threads-x86-real.json, capture/lab/summary/concurrency-x86-real.json, capture/lab/summary/agent-server-x86-real.json, capture/lab/T02-crash-resume-x86/lr_common.py, capture/lab/summary/middleware-mac.json, capture/lab/summary/mcp-mac.json, capture/lab/summary/serde-mac.json, capture/lab/summary/stores-mac.json, capture/lab/summary/agent-server-x86.json, capture/lab/summary/concurrency-x86.json, capture/lab/summary/recursion-mac.json, capture/lab/summary/tracing-mac-real.json, capture/lab/summary/langsmith-account-mac.json, capture/lab/summary/evaluate-mac.json, capture/lab/summary/pytest-plugin-mac.json, capture/lab/summary/mcp-edges-mac.json, capture/lab/summary/demos-mac.json, capture/lab/summary/retries-x86.json, capture/lab/summary/approvals-x86.json, capture/lab/summary/parallel-tools-x86.json, capture/lab/summary/middleware-x86.json, capture/lab/summary/recursion-x86.json, capture/lab/summary/replay-fork-x86.json, capture/lab/summary/evaluate-x86.json, capture/lab/summary/pytest-plugin-x86.json, capture/lab/summary/failure-drill-x86.json; the measured paragraphs of the sections linked in each row.
+Sources: manual.json（固定版本与来源）; capture/README.md, capture/run.py, capture/requirements.txt, capture/lab/README.md, capture/lab/x86-guest-machine.txt; capture/lab/summary/crash-resume-x86.json, capture/lab/T02-crash-resume-x86/10-summary.txt, capture/lab/internals/03-checkpoint/crash.txt, capture/lab/internals/08-costs/breakdown.json, capture/lab/bench/summary-mac.json, capture/lab/bench/runs/cost-ledger.jsonl, capture/lab/last-two-mac/09-summary.txt, capture/lab/prodapp-mac/summary/, capture/lab/prodapp-mac/runs/cost-ledger.jsonl; capture/lab/summary/overhead-mac.json, capture/lab/summary/overhead-mac-real.json, capture/lab/summary/crash-resume-mac.json, capture/lab/summary/checkpoint-cost-x86.json, capture/lab/summary/streaming-mac.json, capture/lab/summary/streaming-mac-real.json, capture/lab/summary/retries-mac.json, capture/lab/summary/structured-output-mac.json, capture/lab/summary/structured-output-mac-real.json, capture/lab/summary/approvals-mac.json, capture/lab/summary/parallel-tools-mac.json, capture/lab/summary/tokens-mac.json, capture/lab/summary/long-threads-x86.json, capture/lab/summary/long-threads-x86-real.json, capture/lab/summary/concurrency-x86-real.json, capture/lab/summary/agent-server-x86-real.json, capture/lab/T02-crash-resume-x86/lr_common.py, capture/lab/summary/middleware-mac.json, capture/lab/summary/mcp-mac.json, capture/lab/summary/serde-mac.json, capture/lab/summary/stores-mac.json, capture/lab/summary/agent-server-x86.json, capture/lab/summary/concurrency-x86.json, capture/lab/summary/recursion-mac.json, capture/lab/summary/tracing-mac-real.json, capture/lab/summary/langsmith-account-mac.json, capture/lab/summary/evaluate-mac.json, capture/lab/summary/pytest-plugin-mac.json, capture/lab/summary/mcp-edges-mac.json, capture/lab/summary/demos-mac.json, capture/lab/summary/retries-x86.json, capture/lab/summary/approvals-x86.json, capture/lab/summary/parallel-tools-x86.json, capture/lab/summary/middleware-x86.json, capture/lab/summary/recursion-x86.json, capture/lab/summary/replay-fork-x86.json, capture/lab/summary/evaluate-x86.json, capture/lab/summary/pytest-plugin-x86.json, capture/lab/summary/failure-drill-x86.json; 各行所链接章节中的实测段落。（本节来源）

@@ -1,20 +1,20 @@
-# One create_agent run, from invoke to the last checkpoint
+# 一次 create_agent 运行全貌：从 invoke 到最后一个检查点
 
-> One `invoke` of a `create_agent` agent runs four graph steps, makes two model calls and one tool call, and with a checkpointer saves five checkpoints.
+> 对 `create_agent` 智能体调用一次 `invoke`，会执行四个图步骤、发起两次模型调用与一次工具调用；在配有检查点器时，还会保存五个检查点。
 
-You call `agent.invoke` with one question and get four messages back. The reply looks like one exchange with a model. Behind it, a graph ran four steps, the model ran twice, and a tool ran once. When a run fails later, the error names one of those steps, so you need to know their order.
+你向 `agent.invoke` 传入一个问题，最后拿回四条消息。表面上看，这就像与模型进行了一次问答。但在背后，状态图实际上运行了四个步骤，模型被调用了两次，工具运行了一次。当后续某次运行出错时，报错信息往往会点名其中一个步骤，因此你必须清楚它们的执行顺序。
 
-When you finish this section, you can name each step of one agent run and the state after it. You can also say what a checkpointer saves at each step, and what a trace records.
+读完本节后，你将能够说出单次智能体运行的每一步以及每步结束后的状态。你还可以说明检查点器在每一步保存了什么，以及一次追踪（Trace）会记录哪些内容。
 
-## The run
+## 运行过程 {#s-one-create-agent-run-the-run}
 
-The agent from the [first run](#s-front) has one tool, `add`, and the system prompt `You add numbers.`. Its model is Qwen3 4B on Ollama. It called `add` with 2 and 3, and then answered. This is the state at the end of the run:
+来自[首次运行](#s-front)的智能体带有一个 `add` 工具，以及系统提示词 `You add numbers.`，所用模型为 Ollama 上的 Qwen3 4B。它传入参数 2 和 3 调用了 `add`，随后给出回答。以下是运行结束时的状态：
 
 ```listing
-title: the final state of one run
+title: 单次运行的最终状态
 source: capture/out/06-agent-run.txt
 lang: json
-note: The key list and the metadata of each reply are cut. All four messages are shown.
+note: 省略了键列表以及每条回复的元数据，完整保留全部四条消息。
 ---
   {
     "type": "HumanMessage",
@@ -51,17 +51,17 @@ note: The key list and the metadata of each reply are cut. All four messages are
     "id": "lc_run--<uuid-5>-0",
 ```
 
-The state holds one key, `messages`. The system prompt is not in it. The two model replies have ids that start with `lc_run--`, because LangChain gives each model output the id of its run. The human and tool messages get a plain UUID when the graph adds them. The tool call id is a UUID too, because `ChatOllama` makes one for each call. Each reply also carries `response_metadata` and `usage_metadata` from Ollama, with the token counts of the call.
+状态中只包含一个键 `messages`，系统提示词并不在其中。两条模型回复的 ID 都以 `lc_run--` 开头，因为 LangChain 会把每次运行的 ID 赋给对应的模型输出。人类消息与工具消息则在图添加它们时获得普通 UUID。工具调用 ID 同样是一个 UUID，由 `ChatOllama` 为每次调用生成。每条模型回复还附带来自 Ollama 的 `response_metadata` 与 `usage_metadata`，记录该次调用的 Token 统计信息。
 
-## What the model received
+## 模型实际收到了什么 {#s-one-create-agent-run-what-the-model-received}
 
-The kit records each call with a callback handler. The model ran twice, and both calls got the system prompt first and the same bound tool:
+捕获套件通过回调处理器记录了每次调用。模型共运行两次，两次调用都在最前面收到了系统提示词以及同一个绑定工具：
 
 ```listing
-title: the two model calls
+title: 两次模型调用的输入
 source: capture/out/06-agent-run.txt
 lang: json
-note: Cut to the messages and the bound tools. The model label is cut.
+note: 仅截取消息列表与绑定工具列表，省略模型标签。
 ---
     "call": 1,
     "messages": [
@@ -81,31 +81,31 @@ note: Cut to the messages and the bound tools. The model label is cut.
     ],
 ```
 
-So the agent sends the whole conversation on every call, and it adds the system prompt to the front of each request. [Section 3.5](#s-the-system-prompt) explains why the prompt stays out of the state.
+由此可见，智能体在每次调用时都会发送截至目前的全部对话，并把系统提示词放在每次请求的最前面。[第 3.5 节](#s-the-system-prompt)将解释为什么提示词不会存进状态里。
 
-## Step by step
+## 分步拆解 {#s-one-create-agent-run-step-by-step}
 
-[Figure](#fig-1-3) draws the run. The numbers in this list match the rows of the figure.
+[Figure](#fig-1-3) 绘制了本次运行的完整过程，下方列表的序号与图中的每一行一一对应。
 
 ```figure
 id: fig-1-3
 kind: sequence
-title: one create_agent run, step by step
-claim: The model node runs twice and the tools node once, and the checkpointer saves the state after the input and after each of the four steps.
-caption: Read the rows from top to bottom. Each teal arrow is one checkpoint, with its step number. The amber note under each checkpoint is the node that runs next. The chips on the right are the messages in each checkpoint, and a bold chip is new in that step. From capture/out/06-agent-run.txt, capture/out/05-agent-graph.txt, and capture/out/30-state-history-forks.txt.
+title: 一次 create_agent 运行的分步时序
+claim: model 节点运行两次、tools 节点运行一次，检查点器在输入阶段以及四个执行步骤后各自保存一次状态。
+caption: 自上而下阅读各行。每条青色箭头代表一个检查点及对应步骤号。每个检查点下方的琥珀色标注表示接下来要运行的节点。右侧方块为该检查点保存的消息，加粗方块表示该步新增的消息。数据来自 capture/out/06-agent-run.txt、capture/out/05-agent-graph.txt 与 capture/out/30-state-history-forks.txt。
 ```
 
-1. `invoke` puts the input on the graph. With a checkpointer, LangGraph saves the input checkpoint, step `-1`.
-2. The `__start__` node writes the human message into `messages`. Checkpoint step `0` says the next node is `model`.
-3. The `model` node adds the system prompt, binds the tools, and calls the model. The model answers with one tool call. Checkpoint step `1` says the next node is `tools`.
-4. The `tools` node runs `add(a=2, b=3)` and appends a `ToolMessage` whose `tool_call_id` is the id of the call. Checkpoint step `2` says the next node is `model`.
-5. The `model` node calls the model again with all three messages. The model answers with text and no tool call.
-6. The edge after `model` sees no tool call and goes to `__end__`. Checkpoint step `3` has no next node, and `invoke` returns the state.
+1. `invoke` 将输入送入图。若配置了检查点器，LangGraph 会保存输入检查点，即第 `-1` 步。
+2. `__start__` 节点将人类消息写入 `messages`。第 `0` 步检查点记录下一节点为 `model`。
+3. `model` 节点拼入系统提示词、绑定工具并调用模型。模型返回一次工具调用。第 `1` 步检查点记录下一节点为 `tools`。
+4. `tools` 节点执行 `add(a=2, b=3)`，并追加一条 `ToolMessage`，其 `tool_call_id` 与该次调用 ID 对应。第 `2` 步检查点记录下一节点为 `model`。
+5. `model` 节点携带全部三条消息再次调用模型。这次模型直接返回文本，不再发起工具调用。
+6. `model` 之后的条件边检测到无工具调用，于是路由至 `__end__`。第 `3` 步检查点没有下一节点，`invoke` 返回最终状态。
 
-The edges in the compiled graph say the same. Two edges out of `model` are conditional, and the tool calls choose between them:
+编译后图中的边定义也印证了这一点。从 `model` 出发有两条条件边，是否包含工具调用决定了走哪一条：
 
 ```listing
-title: the edges of the agent graph
+title: 智能体图的边结构
 source: capture/out/05-agent-graph.txt
 lang: json
 ---
@@ -117,29 +117,29 @@ lang: json
 ]
 ```
 
-A graph with no tools has no `tools` node. It is `__start__`, `model`, and `__end__`, and it runs one model call.
+如果一个智能体没有任何工具，图中就不会有 `tools` 节点，整个图只有 `__start__`、`model` 和 `__end__`，且只执行一次模型调用。
 
-[Figure](#fig-1-3c) draws the graph of this agent from the Mermaid text that the compiled graph returns. [Section 4.1](#s-create-agent-and-the-graph-it-builds) shows how to draw your own.
+[Figure](#fig-1-3c) 根据编译后图导出的 Mermaid 文本绘制了该智能体的图结构。[第 4.1 节](#s-create-agent-and-the-graph-it-builds)将介绍如何绘制你自己的智能体图。
 
 ```figure
 id: fig-1-3c
 kind: structure
-title: the graph of the agent in this run
-claim: One plain edge leads into model, and three conditional edges leave model and tools, so the run picks its path at run time.
-caption: Read from __start__ at the top. Solid arrows are plain edges, and dashed amber arrows are conditional edges. The tools node lists its one tool. From capture/out/48-draw-agent.txt.
+title: 本次运行中智能体的图结构
+claim: 一条普通边通向 model，另有三条条件边从 model 和 tools 离开，因此运行路径在运行时动态决定。
+caption: 从顶部的 __start__ 开始阅读。实线箭头为普通边，虚线琥珀色箭头为条件边，tools 节点内列出了它所包含的工具。数据来自 capture/out/48-draw-agent.txt。
 ```
 
-## The checkpoints
+## 检查点 {#s-one-create-agent-run-the-checkpoints}
 
-**Checkpoint:** the saved state of one thread after one step, with the step number, the next nodes, and the id of the checkpoint before it.
+**检查点（Checkpoint）：** 某个线程在执行完一步之后保存的状态快照，包含当前步骤号、待执行的下一节点列表以及上一个检查点的 ID。
 
-The run above had no checkpointer. The kit runs the same shape of agent with `InMemorySaver` in two other scenarios. One asks `What is 2 + 3?` and then a second question on the same thread. After both turns the thread had 8 checkpoints, and the last was step 6:
+上面那次运行没有配置检查点器。捕获套件在另外两个场景中为同款智能体配置了 `InMemorySaver`。第一个场景在同一线程上先问 `What is 2 + 3?`，接着再问第二个问题。两轮对话结束后，该线程共有 8 个检查点，最后一个是第 6 步：
 
 ```listing
-title: the thread after two turns
+title: 两轮对话结束后的线程状态
 source: capture/out/28-checkpoint-memory.txt
 lang: text
-note: Cut to the step of the last checkpoint and the count.
+note: 仅保留最后一个检查点的步骤号与总数统计。
 ---
   "step": 6,
   "source": "loop",
@@ -147,15 +147,15 @@ note: Cut to the step of the last checkpoint and the count.
 8 checkpoints
 ```
 
-The first turn saved steps `-1` to `3`, which is five checkpoints. The second turn saved steps `4` to `6`. It made one model call, because the model answered without a tool.
+第一轮保存了步骤 `-1` 到 `3`，共 5 个检查点。第二轮保存了步骤 `4` 到 `6`，由于模型未调用工具直接作答，因此只进行了一次模型调用。
 
-The other scenario asks a `charge` tool to charge 10 and reads the history back, newest first. Its steps match the list above, one for one:
+另一个场景要求 `charge` 工具扣费 10，并按时间倒序回读历史记录。其中的步骤号与前文的清单逐一对应：
 
 ```listing
-title: the history of one turn, newest first
+title: 单轮运行的历史记录（最新在前）
 source: capture/out/30-state-history-forks.txt
 lang: json
-note: Cut to the step, the source, and the next nodes of each checkpoint. The ids and the messages are cut.
+note: 仅保留每个检查点的步骤号、来源与下一节点列表，省略 ID 与消息体。
 ---
   "step": 3,
   "source": "loop",
@@ -186,17 +186,17 @@ note: Cut to the step, the source, and the next nodes of each checkpoint. The id
   ],
 ```
 
-A checkpoint whose `next` names a node is a place where the run can stop and resume. Part 5 says when each checkpoint is written, and what a crash between two of them repeats.
+任何 `next` 字段列出了节点名称的检查点，都是运行可以暂停并从此处恢复的断点。第 5 部分将说明每个检查点何时写入，以及在两个检查点之间发生崩溃时会重放哪些操作。
 
-## The stream of the same run
+## 同一次运行的流式输出 {#s-one-create-agent-run-the-stream-of-the-same-run}
 
-Every compiled `StateGraph` has the default stream mode `updates`, and an agent is one {{code libs/langgraph/langgraph/graph/state.py}}. So `agent.stream(input)` with no mode yields one chunk for each step, keyed by the node that ran:
+每个编译后的 `StateGraph` 默认流式模式都是 `updates`，而智能体本身就是一个编译后的状态图 {{code libs/langgraph/langgraph/graph/state.py}}。因此不指定模式调用 `agent.stream(input)` 时，每个步骤都会产出一个以当前运行节点名为键的数据块（Chunk）：
 
 ```listing
-title: the chunks of a stream with no mode
+title: 不指定模式时的流式输出块
 source: capture/out/21-stream-updates-values.txt
 lang: json
-note: The last section of the file. Each chunk is cut to its keys.
+note: 截取自该文件末尾部分，每个数据块仅显示顶层键。
 ---
 chunk 0 keys:
 [
@@ -214,17 +214,17 @@ chunk 2 keys:
 ]
 ```
 
-Three chunks for three node runs. The `__start__` step yields no chunk. Part 5 shows the other stream modes.
+三次节点运行对应三个数据块，而 `__start__` 步骤不会产出数据块。第 5 部分将详细介绍其余流式输出模式。
 
-## The trace
+## 追踪记录 {#s-one-create-agent-run-the-trace}
 
-With tracing on, LangChain sends one run to LangSmith for each piece of work. The kit wraps the same agent in a local trace and records what the client would send:
+开启追踪后，LangChain 会为每一段执行工作向 LangSmith 发送一次运行（Run）记录。捕获套件将同一个智能体包裹在本地追踪器中，记录客户端本应发出的请求：
 
 ```listing
-title: the runs of one traced agent turn
+title: 单轮追踪下的运行记录树
 source: capture/out/42-langsmith.txt
 lang: text
-note: Cut to the request counts and the tree of runs, which sit at lines 82 to 99 of the file.
+note: 截取自该文件第 82 至 99 行的请求次数统计与运行树。
 ---
   "PATCH /runs/<run-id>": 7,
   "POST /runs": 7
@@ -240,25 +240,25 @@ chain agent_turn
       llm ChatOllama
 ```
 
-The tree has eight runs. The outer `agent_turn` is the `traceable` function of the kit, and it stayed in memory. The seven LangChain runs below it each got one `POST` when it started and one `PATCH` when it ended. [Figure](#fig-1-3b) draws the tree. Each node of the graph is a `chain` run, and the model calls and the tool call are leaves.
+这棵树共有八个运行节点。最外层的 `agent_turn` 是套件自身的 `traceable` 函数，它仅停留在内存中；其下的七个 LangChain 运行节点则在启动时各发送一次 `POST`，结束时各发送一次 `PATCH`。[Figure](#fig-1-3b) 绘制了这棵树：图的每个节点对应一个 `chain` 运行，而每次模型调用和工具调用则是叶子节点。
 
 ```figure
 id: fig-1-3b
 kind: tree
-title: the runs of one traced agent turn
-claim: A traced turn is a tree of runs, with one chain run for each graph node and one leaf for each model call and tool call.
-caption: Read from the root at the top. Each box is one run, with its name above its run type. The violet root stayed in memory, and the client got the seven runs below it. The plum leaves are model calls and the green leaf is the tool call. From capture/out/42-langsmith.txt.
+title: 单轮受追踪智能体对话的运行记录树
+claim: 受追踪的一轮对话是一棵运行树，每个图节点对应一个 chain 运行，每次模型调用和工具调用各对应一个叶子节点。
+caption: 从顶部的根节点开始阅读。每个方框代表一次运行，上方为名称、下方为运行类型。紫色根节点留在内存中，客户端收到了其下方的七个运行。梅红色叶子为模型调用，绿色叶子为工具调用。数据来自 capture/out/42-langsmith.txt。
 ```
 
-## The recursion limit
+## 递归限制 {#s-one-create-agent-run-the-recursion-limit}
 
-Each step counts against the recursion limit of the run. `create_agent` sets that limit to 9999 on the compiled graph, just under the LangGraph default of 10007 for other graphs:
+每执行一步都会计入本次运行的递归限制（Recursion Limit）。`create_agent` 在编译后的图上将该上限设为 9999，略低于普通 LangGraph 图的默认值 10007：
 
 ```listing
-title: the config on the compiled agent
+title: 编译后智能体上的默认配置
 source: capture/out/05-agent-graph.txt
 lang: json
-note: The config of the compiled graph, from the same file.
+note: 编译后图的配置信息，来自同一文件。
 ---
 {
   "recursion_limit": 9999,
@@ -269,16 +269,16 @@ note: The config of the compiled graph, from the same file.
 }
 ```
 
-A model that never stops asking for a tool runs until the limit. The kit told Qwen3 4B to count upward with `add` and never stop. With `recursion_limit=6` in the config, the run stopped after three model calls and two tool calls, with `GraphRecursionError: Recursion limit of 6 reached without hitting a stop condition.`
+如果模型一直不断请求调用工具，就会持续运行直到触发该限制。捕获套件曾让 Qwen3 4B 用 `add` 不断向上累加且不要停止。当配置中传入 `recursion_limit=6` 时，运行在 3 次模型调用和 2 次工具调用后终止，并抛出 `GraphRecursionError: Recursion limit of 6 reached without hitting a stop condition.`。
 
-**We measured** a looping agent on the x86 server guest. With Qwen3 4B, it made 121 model calls before the script stopped it at 1200 s, and it showed no sign of stopping. `recursion_limit=25` stopped it after 13 model calls, in 3 of 3 runs. Set a limit that fits your task, because a loop costs every model call it makes.
+**我们实测了** x86 服务器虚拟机上一个陷入死循环的智能体。使用 Qwen3 4B 时，它在脚本于 1200 秒强制中止前共发起了 121 次模型调用，且没有任何停止迹象。将 `recursion_limit=25` 传入配置后，在 3 次运行中有 3 次均在 13 次模型调用后停止。请务必根据任务需要设定合适的上限，因为死循环发起的每一次模型调用都会产生实打实的开销。
 
 ```takeaways
-- Expect the model to receive the system prompt and the whole conversation on every call.
-- Read next on a checkpoint to know which node runs on a resume.
-- Pass a checkpointer and a thread_id when you need the steps saved.
-- Stream with no mode to get one chunk for each node run.
-- Set recursion_limit for each run, because the default of 9999 steps allows about 5000 model calls. This is arithmetic, not a run.
+- 模型在每一次调用时都会收到系统提示词和迄今为止的全部对话。
+- 查看检查点中的 next 字段，即可知道恢复运行后会执行哪个节点。
+- 需要保存运行步骤时，务必传入检查点器与 thread_id。
+- 不指定模式直接调用 stream，即可按每次节点运行收到一个数据块。
+- 每次运行都应显式设置 recursion_limit，因为默认的 9999 步大约允许执行 5000 次模型调用（此处为按步数折算的算术值，而非实测上限）。
 ```
 
-Sources: capture/out/06-agent-run.txt, capture/out/05-agent-graph.txt, capture/out/48-draw-agent.txt, capture/out/28-checkpoint-memory.txt, capture/out/30-state-history-forks.txt, capture/out/21-stream-updates-values.txt, capture/out/46-recursion-agent.txt, capture/out/42-langsmith.txt; capture/lab/summary/recursion-x86.json, capture/lab/T17-claims-x86/01-claims.jsonl, capture/lab/T17-claims-x86/02-nolimit.jsonl, capture/lab/summary/recursion-mac.json, capture/lab/T17-claims-mac/01-recursion-limit.jsonl; libs/langchain_v1/langchain/agents/factory.py at langchain==1.5.0, libs/langgraph/langgraph/graph/state.py and libs/langgraph/langgraph/_internal/_config.py at langgraph 1.2.22.
+Sources: 捕获输出与实验记录 capture/out/06-agent-run.txt, capture/out/05-agent-graph.txt, capture/out/48-draw-agent.txt, capture/out/28-checkpoint-memory.txt, capture/out/30-state-history-forks.txt, capture/out/21-stream-updates-values.txt, capture/out/46-recursion-agent.txt, capture/out/42-langsmith.txt；capture/lab/summary/recursion-x86.json, capture/lab/T17-claims-x86/01-claims.jsonl, capture/lab/T17-claims-x86/02-nolimit.jsonl, capture/lab/summary/recursion-mac.json, capture/lab/T17-claims-mac/01-recursion-limit.jsonl；源码位置 libs/langchain_v1/langchain/agents/factory.py（langchain==1.5.0），libs/langgraph/langgraph/graph/state.py 与 libs/langgraph/langgraph/_internal/_config.py（langgraph 1.2.22）。

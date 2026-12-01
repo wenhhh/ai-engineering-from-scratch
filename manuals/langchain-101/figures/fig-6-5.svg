@@ -1,37 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 318" role="img" aria-labelledby="fig-6-5-title fig-6-5-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-6-5-title">Batched mode and per-call mode</title>
-  <desc id="fig-6-5-desc">A table of four rows and two columns, batched mode on the left and per-call mode on the right. The pause: one interrupt with action requests for all calls, against one interrupt per call of type tool_approval with a schema. The resume: a list of decisions in the order of the calls, against a map of interrupt id to decision checked by response_schema. An edit to another tool: in batched case B3 delete_file ran in 3 of 3 runs, and in per-call case P3 a ValidationError meant nothing ran. A middleware that jumps to tools: in batched cases J1 to J3 the tool ran anyway, and in per-call cases J4 and J5 the review held.</desc>
-  <text x="188" y="20" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">BATCHED</text>
-  <text x="408" y="20" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">PER CALL</text>
-  <text x="20" y="56" font-size="11.5" font-weight="700">the pause</text>
+  <title id="fig-6-5-title">批处理模式与逐次调用模式</title>
+  <desc id="fig-6-5-desc">一张四行两列的对比表，左侧为批处理模式（batched），右侧为逐次调用模式（per-call）。暂停方式：所有调用共用一个携带 action_requests 的中断，对比每次调用一个带模式的 tool_approval 类型中断。恢复方式：按调用顺序排列的决策列表，对比经 response_schema 校验的中断 ID 到决策的映射。编辑切换为另一工具：批处理用例 B3 中 delete_file 在 3 次运行中执行了 3 次，逐次调用用例 P3 则触发 ValidationError 且未执行任何操作。中间件跳转到 tools 节点：批处理用例 J1 至 J3 中工具仍被执行，而逐次调用用例 J4 与 J5 的人工审批拦截生效。</desc>
+  <text x="188" y="20" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">批处理（BATCHED）</text>
+  <text x="408" y="20" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">逐次调用（PER CALL）</text>
+  <text x="20" y="56" font-size="11.5" font-weight="700">暂停机制</text>
   <rect x="188" y="34" width="208" height="50" fill="var(--m-blue-fill, #e6edf6)" stroke="var(--m-blue-ink, #2f5d9a)"/>
-  <text x="200" y="54.1" font-size="12" font-weight="700">one interrupt</text>
-  <text x="200" y="71.3" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">action_requests for all calls</text>
+  <text x="200" y="54.1" font-size="12" font-weight="700">单个中断</text>
+  <text x="200" y="71.3" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">包含全部调用的 action_requests</text>
   <rect x="408" y="34" width="212" height="50" fill="var(--m-blue-fill, #e6edf6)" stroke="var(--m-blue-ink, #2f5d9a)"/>
-  <text x="420" y="54.1" font-size="12" font-weight="700">one interrupt per call</text>
-  <text x="420" y="71.3" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">type tool_approval, a schema</text>
-  <text x="20" y="126" font-size="11.5" font-weight="700">the resume</text>
+  <text x="420" y="54.1" font-size="12" font-weight="700">每次调用一个中断</text>
+  <text x="420" y="71.3" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">类型为 tool_approval，附带 schema</text>
+  <text x="20" y="126" font-size="11.5" font-weight="700">恢复输入</text>
   <rect x="188" y="104" width="208" height="50" fill="var(--m-blue-fill, #e6edf6)" stroke="var(--m-blue-ink, #2f5d9a)"/>
-  <text x="200" y="124.1" font-size="12" font-weight="700">a list of decisions</text>
-  <text x="200" y="141.3" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">in the order of the calls</text>
+  <text x="200" y="124.1" font-size="12" font-weight="700">决策列表</text>
+  <text x="200" y="141.3" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">按工具调用顺序对应</text>
   <rect x="408" y="104" width="212" height="50" fill="var(--m-blue-fill, #e6edf6)" stroke="var(--m-blue-ink, #2f5d9a)"/>
-  <text x="420" y="124.1" font-size="12" font-weight="700">a map of id to decision</text>
-  <text x="420" y="141.3" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">checked by response_schema</text>
-  <text x="20" y="189" font-size="11.5" font-weight="700">an edit to</text>
-  <text x="20" y="204" font-size="11.5" font-weight="700">another tool</text>
+  <text x="420" y="124.1" font-size="12" font-weight="700">中断 id 到决策的映射</text>
+  <text x="420" y="141.3" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">由 response_schema 校验</text>
+  <text x="20" y="189" font-size="11.5" font-weight="700">编辑修改为</text>
+  <text x="20" y="204" font-size="11.5" font-weight="700">另一个工具</text>
   <rect x="188" y="174" width="208" height="50" fill="var(--m-rose-fill, #f7e4e7)" stroke="var(--m-rose-ink, #b0344d)"/>
-  <text x="200" y="194.1" font-size="12" font-weight="700">delete_file ran</text>
-  <text x="200" y="211.3" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">B3, 3 of 3 runs</text>
+  <text x="200" y="194.1" font-size="12" font-weight="700">delete_file 被执行</text>
+  <text x="200" y="211.3" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">B3，3/3 次均运行</text>
   <rect x="408" y="174" width="212" height="50" fill="var(--m-blue-fill, #e6edf6)" stroke="var(--m-blue-ink, #2f5d9a)"/>
   <text x="420" y="194.1" font-size="12" font-weight="700">ValidationError</text>
-  <text x="420" y="211.3" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">P3, nothing ran, 3 of 3</text>
-  <text x="20" y="259" font-size="11.5" font-weight="700">a middleware</text>
-  <text x="20" y="274" font-size="11.5" font-weight="700">jumps to tools</text>
+  <text x="420" y="211.3" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">P3，3/3 次均未运行</text>
+  <text x="20" y="259" font-size="11.5" font-weight="700">中间件</text>
+  <text x="20" y="274" font-size="11.5" font-weight="700">直接跳至 tools</text>
   <rect x="188" y="244" width="208" height="50" fill="var(--m-rose-fill, #f7e4e7)" stroke="var(--m-rose-ink, #b0344d)"/>
-  <text x="200" y="264.1" font-size="12" font-weight="700">the tool ran anyway</text>
-  <text x="200" y="281.3" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">J1, J2, J3, 3 of 3 runs</text>
+  <text x="200" y="264.1" font-size="12" font-weight="700">工具仍然被执行</text>
+  <text x="200" y="281.3" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">J1、J2、J3，3/3 次均运行</text>
   <rect x="408" y="244" width="212" height="50" fill="var(--m-blue-fill, #e6edf6)" stroke="var(--m-blue-ink, #2f5d9a)"/>
-  <text x="420" y="264.1" font-size="12" font-weight="700">the review held</text>
-  <text x="420" y="281.3" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">J4, J5, nothing ran</text>
-  <text x="20" y="312" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">Rows 1 and 2 are from the capture kit. Rows 3 and 4 are lab runs on the x86 server guest.</text>
+  <text x="420" y="264.1" font-size="12" font-weight="700">审批拦截生效</text>
+  <text x="420" y="281.3" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">J4、J5，未运行任何工具</text>
+  <text x="20" y="312" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">第 1、2 行来自采样套件，第 3、4 行来自 x86 服务器客机上的实测运行。</text>
 </svg>

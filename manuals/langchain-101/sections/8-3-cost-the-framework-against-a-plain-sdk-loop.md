@@ -1,75 +1,75 @@
-# Cost: the framework against a plain SDK loop
+# 成本对比：框架与裸 SDK 循环
 
-> `create_agent` adds about 5 ms per model call and no tokens to a plain loop, while Deep Agents, long plain threads, and a failing trace endpoint cost far more.
+> `create_agent` 相比裸循环每次模型调用仅增加约 5 ms 耗时且不增加 token，而 Deep Agents、未压缩的长线程和故障追踪端点则会显著抬高开销。
 
-Your team has a plain loop on the `openai` client that works. Someone asks what LangChain would cost before you move to it. The answer has several parts: time per call, tokens, request bytes, import time, disk, checkpoints, and traces.
+你们团队已经用 `openai` 客户端写好了一个稳定运行的裸循环。在迁移到 LangChain 之前，有人问起这会带来多少额外成本。答案由多个维度组成：单次调用耗时、token 数、请求体字节数、导入耗时、磁盘占用、检查点以及追踪。
 
-When you finish this section, you can say what each layer of the stack adds to a run, and choose where to spend it.
+学完本节后，你将能够说清技术栈每一层给单次运行带来的增量开销，并决定把成本花在何处。
 
-## The cost sheet
+## 成本总表 {#s-cost-the-framework-against-a-plain-sdk-loop-the-cost-sheet}
 
-**We measured** each row of this table on one machine, and the row names the machine and the count. The Mac is an Apple M1 Max with 10 cores and 64 GiB, shared with other work. The x86 server guest has 32 vCPU and 48 GiB. The machines differ, so compare numbers inside a row, never across rows.
+**我们实测了**下表的每一行数据，均在单台机器上完成，表中标明了具体机器与运行次数。Mac 是 10 核 64 GiB 内存的 Apple M1 Max，测试期间共享给其他任务。x86 服务器虚拟机配置为 32 vCPU 与 48 GiB 内存。两台机器硬件不同，因此只在同一行内比较数值，切勿跨行对比。
 
-| Cost | Plain loop | LangChain | Machine and count | Section |
+| 成本项 | 裸循环 | LangChain | 测试机器与次数 | 对应章节 |
 |---|---|---|---|---|
-| time beyond the model in one run of three Qwen3 4B calls | 25.1 ms (1.3% of the run) | 37.6 ms with `create_agent` (2.3%), 15.6 ms more in the same round | the Mac, 40 runs each | this section |
-| prompt tokens of the three calls of that run, on Qwen3 4B | 261, 300, 340 | the same | the Mac, 40 runs each | this section |
-| request bytes of those three calls, on Qwen3 4B | 679, 936, 1,199 | 696, 948, 1,206 | the Mac, 40 runs each | this section |
-| prompt tokens of a one-word answer, on Qwen3 8B | 28 | 28 with `create_agent`, 2,279 with `create_deep_agent` | the Mac, 3 runs each | [7.4](#s-deep-agents-0-7) |
-| imports, with bytecode written | 0.329 s for `openai` | 0.831 s for `create_agent` and `ChatOpenAI` | the Mac, 10 runs each | [3.1](#s-install-and-the-package-map) |
-| install | 14 packages, 26,356 KiB | 44 packages, 54,312 KiB | the Mac, one install each | [3.1](#s-install-and-the-package-map) |
-| one checkpoint write on `PostgresSaver`, median of the last 10 of 5,000 steps | none | 148.65 ms plain, 1.13 ms with `DeltaChannel` | the x86 server guest, one run | [5.5](#s-context-engineering-and-summarization) |
-| time outside the model of one Qwen3 4B agent run with tracing on, against a local recorder | none | 26.3 ms against 17.7 ms with tracing off, 0.5% of the run | the Mac, 60 interleaved runs each | [7.6](#s-langsmith-tracing) |
-| one middleware hook, each time it runs | none | 183 to 190 µs node hook, 45 to 50 µs wrap hook, 0.2 to 0.5% of a real Qwen3 4B run | the x86 server guest under load 14 to 25, 20 runs per cell | this section |
+| 一次包含三次 Qwen3 4B 调用的运行中，模型之外的耗时 | 25.1 ms（占运行的 1.3%） | `create_agent` 为 37.6 ms（2.3%），同轮次多出 15.6 ms | Mac，各 40 次运行 | 本节 |
+| 该运行三次调用在 Qwen3 4B 上的提示 token | 261, 300, 340 | 相同 | Mac，各 40 次运行 | 本节 |
+| 该运行三次调用在 Qwen3 4B 上的请求字节数 | 679, 936, 1,199 | 696, 948, 1,206 | Mac，各 40 次运行 | 本节 |
+| 在 Qwen3 8B 上回答单个词的提示 token | 28 | `create_agent` 为 28，`create_deep_agent` 为 2,279 | Mac，各 3 次运行 | [7.4](#s-deep-agents-0-7) |
+| 已写入字节码时的导入耗时 | `openai` 为 0.329 s | `create_agent` 与 `ChatOpenAI` 为 0.831 s | Mac，各 10 次运行 | [3.1](#s-install-and-the-package-map) |
+| 安装体积 | 14 个包，26,356 KiB | 44 个包，54,312 KiB | Mac，各安装一次 | [3.1](#s-install-and-the-package-map) |
+| `PostgresSaver` 单次检查点写入（5,000 步中最后 10 步的中位数） | 无 | 普通列表 148.65 ms，使用 `DeltaChannel` 为 1.13 ms | x86 服务器虚拟机，1 次运行 | [5.5](#s-context-engineering-and-summarization) |
+| 开启追踪（对接本地录制器）时 Qwen3 4B 智能体运行的模型外耗时 | 无 | 26.3 ms（关闭追踪为 17.7 ms），占运行 0.5% | Mac，各 60 次交叉运行 | [7.6](#s-langsmith-tracing) |
+| 单个中间件钩子每次执行的耗时 | 无 | 节点钩子 183 至 190 µs，包装钩子 45 至 50 µs，占真实 Qwen3 4B 运行的 0.2% 至 0.5% | x86 服务器虚拟机（负载 14 至 25），每格 20 次运行 | 本节 |
 
-The rest of this section gives the recordings behind the first three rows and the last row, which no other section shows in full. [Section 9.7](#s-workers-the-advisory-lock-and-cost) prices a whole support conversation from measured tokens: $0.61 for 1,000 conversations on Claude Haiku 5.5.
+本节其余部分展开前两项以及最后一项的完整录制细节，其他章节未重复展示这些内容。[第 9.7 节](#s-workers-the-advisory-lock-and-cost) 根据实测 token 计算了整段客服对话的费用：在 Claude Haiku 5.5 上每 1,000 次对话为 $0.61。
 
-## Time per run
+## 单次运行耗时 {#s-cost-the-framework-against-a-plain-sdk-loop-time-per-run}
 
-The task of the recording is one question that needs two tools, `add` and then `multiply`, and three model calls. Eight programs ran it against Qwen3 4B on Ollama, five on the `/v1` path and three on the native path. A proxy timed each model call. Every run gave the right answer, and each program called the same tools with the same arguments.
+录制任务是一个需要依次调用 `add` 和 `multiply` 两个工具、共触发三次模型调用的问题。八个程序针对 Ollama 上的 Qwen3 4B 运行了该任务，其中五个走 `/v1` 路径，三个走原生路径。代理负责为每次模型调用计时。每次运行都得到了正确答案，且每个程序都以相同参数调用了相同的工具。
 
-**Time outside the model:** the wall time of a run minus the time of its model calls at the proxy. It holds the HTTP client and the proxy hop too, so a plain loop also has some.
+**模型外耗时（Time outside the model）：** 一次运行的挂钟时间减去其在代理处测得的模型调用时间。它也包含 HTTP 客户端与代理转发开销，因此裸循环同样会有这部分时间。
 
-- **plain `openai` loop**: the `openai` client, a list of messages, and a loop over the tool calls.
-- **`ChatOpenAI.bind_tools` loop**: the same loop, with the model of `langchain-openai` in place of the client.
-- **`create_agent`**: the agent with `ChatOpenAI` and the two tools.
-- **`create_agent` with `InMemorySaver`**: the same agent with a checkpointer and a thread.
-- **hand-built `StateGraph`**: a model node, a `ToolNode`, and `tools_condition`, the same graph as `create_agent` written by hand.
-- **native programs**: a plain `ollama` loop, `create_agent` with `ChatOllama`, and the hand-built `StateGraph` with `ChatOllama`, all on `/api/chat`.
+- **裸 `openai` 循环**：使用 `openai` 客户端、消息列表以及遍历工具调用的循环。
+- **`ChatOpenAI.bind_tools` 循环**：同样的循环结构，仅将客户端替换为 `langchain-openai` 的模型对象。
+- **`create_agent`**：使用 `ChatOpenAI` 和上述两个工具构建的智能体。
+- **带 `InMemorySaver` 的 `create_agent`**：在同一个智能体上加上检查点器与线程 ID。
+- **手写 `StateGraph`**：由模型节点、`ToolNode` 与 `tools_condition` 组成，手写还原 `create_agent` 的同款图结构。
+- **原生路径程序**：裸 `ollama` 循环、搭配 `ChatOllama` 的 `create_agent`，以及搭配 `ChatOllama` 的手写 `StateGraph`，全部走 `/api/chat`。
 
 ```figure
 id: fig-8-3
 kind: chart
-title: time beyond the model in one run of three Qwen3 4B calls
-claim: In a real run of 1.8 s, create_agent spent 37.6 ms outside the model against 25.1 ms for a plain openai loop, and a hand-built StateGraph 36.7 ms.
-caption: Each dot is one run on the Mac, 40 per program, in shuffled rounds, and the black line is the median. From capture/lab/summary/overhead-mac-real.json.
+title: 一次包含三次 Qwen3 4B 调用的运行中的模型外耗时
+claim: 在一次 1.8 秒的真实运行中，create_agent 的模型外耗时为 37.6 ms，裸 openai 循环为 25.1 ms，手写 StateGraph 为 36.7 ms。
+caption: 每个点为 Mac 上的一次运行，每个程序按打乱轮次各运行 40 次，黑线为中位数。来自 capture/lab/summary/overhead-mac-real.json。
 ```
 
-**We measured** 40 runs of each program on the Mac, in 40 shuffled rounds after 2 warm-up rounds. [Figure](#fig-8-3) shows each run. Every run gave 20 after `add(2, 3)` and `multiply(5, 4)`. The median time outside the model was 25.1 ms for the plain loop and 29.3 ms for the `bind_tools` loop. It was 37.6 ms for `create_agent`, 37.6 ms with `InMemorySaver`, and 36.7 ms for the hand-built `StateGraph`. Against the plain loop in the same round, they added 6.6, 15.6, 12.2, and 11.5 ms.
+**我们实测了** Mac 上在 2 轮预热之后打乱顺序执行的 40 轮运行，每个程序共计 40 次。[图 8.4](#fig-8-3) 展示了每次运行的结果。每次运行在依次调用 `add(2, 3)` 和 `multiply(5, 4)` 后都返回了 20。裸循环的模型外耗时中位数为 25.1 ms，`bind_tools` 循环为 29.3 ms。`create_agent` 为 37.6 ms，带 `InMemorySaver` 时同样为 37.6 ms，手写 `StateGraph` 为 36.7 ms。与同一轮次的裸循环相比，它们分别增加了 6.6、15.6、12.2 和 11.5 ms。
 
-On the native path, the plain `ollama` loop spent 11.7 ms outside the model. `create_agent` with `ChatOllama` spent 29.0 ms, 13.0 ms more, and the `StateGraph` 22.2 ms, 7.8 ms more.
+在原生路径上，裸 `ollama` 循环的模型外耗时为 11.7 ms。使用 `ChatOllama` 的 `create_agent` 为 29.0 ms（多出 13.0 ms），手写 `StateGraph` 为 22.2 ms（多出 7.8 ms）。
 
-Per model call, the agent layer adds about 4 to 5 ms, and 3 ms of CPU. On the `/v1` path, the time outside the model was 1.3 to 2.3% of a run of 1.7 to 2.0 s. The model time moved from 1.2 s to 3.7 s per run with the other load on the machine. So compare the time outside the model, not the wall time.
+分摊到每次模型调用，智能体层大约增加 4 到 5 ms 总耗时，其中 CPU 开销约 3 ms。在 `/v1` 路径上，模型外耗时占整个 1.7 到 2.0 秒运行的 1.3% 到 2.3%。受机器上其他负载影响，模型自身耗时在每次运行间会在 1.2 秒到 3.7 秒之间波动。因此对比时应看模型外耗时，而不是总挂钟时间。
 
-## Tokens and request bytes
+## Token 与请求字节数 {#s-cost-the-framework-against-a-plain-sdk-loop-tokens-and-request-bytes}
 
-A framework could add tokens: a system prompt of its own, extra tool fields, or a schema. `create_agent` adds none. **We measured** the usage that Ollama returned for each call, through a proxy that recorded each request, 40 runs per program on the Mac. Every run of a program had the same three calls:
+框架有可能会悄悄增加 token：例如自带系统提示词、额外工具字段或模式定义。`create_agent` 并不会增加任何 token。**我们实测了** Mac 上代理为每次请求记录的 Ollama 返回用量，每个程序运行 40 次。一个程序的每次运行都包含完全相同的三次调用：
 
-| Call | Plain loop: bytes, prompt tokens, completion tokens | `create_agent`: bytes, prompt tokens, completion tokens |
+| 调用次序 | 裸循环：字节数、提示 token、补全 token | `create_agent`：字节数、提示 token、补全 token |
 |---|---|---|
 | 1 | 679, 261, 25 | 696, 261, 25 |
 | 2 | 936, 300, 25 | 948, 300, 25 |
 | 3 | 1,199, 340, 3 | 1,206, 340, 3 |
 
-The tokens were the same for both programs, call by call. The request of `create_agent` was 7 to 17 bytes longer on each call.
+两次对比中，每次调用的 token 数完全一致。`create_agent` 的请求体仅在每次调用上长出 7 到 17 字节。
 
-**We captured** the raw request bodies of both programs at the proxy, 5 runs each, and compared them call by call. Every byte of the difference is in this ledger:
+**我们捕获了**代理处两个程序的原始请求体（各 5 次运行），并逐次调用进行了对比。每一字节的差异都列在下面这份账本中：
 
 ```listing
-title: the bytes that create_agent adds to each request
+title: create_agent 向每次请求额外添加的字节
 source: capture/lab/last-two-mac/03-request-body-diff.txt
 lang: text
-note: Cut to the ledger of each request. The other bytes are the same keys and values in another order.
+note: 裁剪至每次请求的差异账本。其余字节为相同键值按不同顺序排列。
 ---
 ### request 1: a_plain_openai (679 B) vs c_create_agent (696 B), round 1, raw bodies as sent
 …
@@ -92,37 +92,37 @@ note: Cut to the ledger of each request. The other bytes are the same keys and v
   ledger sum +7 B; measured +7 B
 ```
 
-`ChatOpenAI` adds `"stream": false` and writes the temperature as a float, 17 bytes on every call. For each earlier tool call in the history, it sends `"content": null` where the plain loop echoed the empty string of Ollama. It writes the arguments again with spaces, and it leaves out the `"index": 0` that the plain loop copied from `model_dump()`. That is 5 bytes fewer per turn. The tool schemas are equal as JSON but not as bytes: `create_agent` writes `"type": "object"` after `"required"`, and `"content"` before `"role"` in each message.
+`ChatOpenAI` 会加上 `"stream": false`，并把 temperature 写成浮点数，这部分在每次调用上固定占 17 字节。对于历史记录中此前的每次工具调用，它会发送 `"content": null`，而裸循环则是原样回显 Ollama 返回的空字符串。此外它在重新序列化参数时会加上空格，同时省去了裸循环从 `model_dump()` 复制来的 `"index": 0`。这部分每轮反而少了 5 字节。两者的工具模式作为 JSON 是等价的，只是字节排布不同：`create_agent` 会把 `"type": "object"` 写在 `"required"` 之后，并在每条消息中把 `"content"` 写在 `"role"` 之前。
 
-The headers differ in two fields. The LangChain programs send `x-stainless-raw-response: true`, because `ChatOpenAI` calls the client through `with_raw_response` {{code libs/partners/openai/langchain_openai/chat_models/base.py}}. In the recorded requests they also had no `x-stainless-read-timeout`, which the plain loop sent.
+请求头只有两个字段不同。LangChain 程序会发送 `x-stainless-raw-response: true`，因为 `ChatOpenAI` 通过 `with_raw_response` 调用客户端 {{code libs/partners/openai/langchain_openai/chat_models/base.py}}。而在录制到的请求中，它们也没有发送裸循环附带的 `x-stainless-read-timeout`。
 
-The Deep Agents harness is the exception. On Qwen3 8B, `create_deep_agent` sent 2,075 to 2,251 more prompt tokens on every call than a plain loop. That was 81.4 times the tokens of a one-word answer, 10.0 times for two tool calls, and 9.1 times for a file task. [Section 7.4](#s-deep-agents-0-7) and [figure](#fig-7-4) show each call. Pay those tokens only when you use the planning, the files, or the subagents.
+Deep Agents 运行框架（harness）是唯一的例外。在 Qwen3 8B 上，`create_deep_agent` 每次调用比裸循环多发出 2,075 到 2,251 个提示 token。对于单个词的回答，这是裸循环 token 数的 81.4 倍；对于两次工具调用任务是 10.0 倍；对于文件任务是 9.1 倍。[第 7.4 节](#s-deep-agents-0-7) 与 [图 7.8](#fig-7-4) 展示了每次调用的具体数字。只有当你确实需要它的规划、文件操作或子智能体能力时，才值得支付这些 token。
 
-The task suite of [section 1.2](#s-do-you-need-langchain) gives the same picture at scale. The deep agent sent 3.6 to 4.3 times the prompt tokens of the plain loop. On Claude Haiku 5.5 that was about 3,570 more per call. Prompt caching changes the bill. On Claude the deep agent cost 1.16 to 1.24 times the plain loop, and 3.10 to 3.14 times at list price with no cache.
+[第 1.2 节](#s-do-you-need-langchain) 的任务测试集在更大规模上得出了相同结论。深度智能体发出的提示 token 是裸循环的 3.6 到 4.3 倍。在 Claude Haiku 5.5 上，这意味着每次调用多出约 3,570 个 token。提示词缓存（Prompt caching）会显著改变账单。在 Claude 上开启缓存后，深度智能体的费用是裸循环的 1.16 到 1.24 倍；而若无缓存按牌价计费，则是 3.10 到 3.14 倍。
 
-## Imports and disk
+## 导入耗时与磁盘占用 {#s-cost-the-framework-against-a-plain-sdk-loop-imports-and-disk}
 
-The cost of a process start matters for a CLI tool, a test run, and a serverless handler. [Section 3.1](#s-install-and-the-package-map) gives the import times with [figure](#fig-3-1b). With bytecode already written, the imports for `create_agent` and `ChatOpenAI` took 0.831 s at the median, against 0.329 s for `import openai`. On the first start with no bytecode, they took 2.64 s against 1.064 s. The install is about twice the size: 54,312 KiB against 26,356 KiB.
+对于 CLI 工具、测试运行和无服务器（serverless）处理函数而言，进程启动成本至关重要。[第 3.1 节](#s-install-and-the-package-map) 结合 [图 3.2](#fig-3-1b) 给出了导入时间。在字节码已写入磁盘的情况下，导入 `create_agent` 与 `ChatOpenAI` 的中位数耗时为 0.831 秒，而 `import openai` 仅需 0.329 秒。在无字节码的首次冷启动中，两者分别耗时 2.64 秒与 1.064 秒。安装体积大约翻倍：54,312 KiB 对比 26,356 KiB。
 
-## Checkpoints
+## 检查点 {#s-cost-the-framework-against-a-plain-sdk-loop-checkpoints}
 
-A checkpointer writes the whole state at each step, unless a channel saves only the change. [Section 5.5](#s-context-engineering-and-summarization) gives the recording with [figure](#fig-5-5b). On `PostgresSaver` with a plain message list, the median of the last 10 writes was 2.88 ms at 10 steps. At 5,000 steps it was 148.65 ms.
+除非某个通道（channel）只保存增量变更，否则检查点器在每一步都会写入完整状态。[第 5.5 节](#s-context-engineering-and-summarization) 结合 [图 5.12](#fig-5-5b) 展示了录制数据。在采用普通消息列表的 `PostgresSaver` 上，10 步时最后 10 次写入的中位数耗时为 2.88 ms。到了 5,000 步时，这一数字飙升到 148.65 ms。
 
-One thread of 5,000 steps held 7,289 MB. With `DeltaChannel`, the write stayed near 1.1 ms, and the thread held 81 MB with a snapshot every 100 steps. Summarize long threads, and measure the step count of your own threads.
+一条 5,000 步的线程占用了 7,289 MB。而使用 `DeltaChannel`（每 100 步保存一次快照）时，写入耗时始终保持在 1.1 ms 左右，线程总占用仅为 81 MB。请对长线程做摘要压缩，并实测自己业务线程的步数规模。
 
-## Tracing
+## 追踪 {#s-cost-the-framework-against-a-plain-sdk-loop-tracing}
 
-Tracing adds a cost to each run and a cost at exit. [Section 7.6](#s-langsmith-tracing) gives both with [figure](#fig-7-6). Against a local recorder that answered at once, tracing added 7.4 ms to a 1.6 s agent run on Qwen3 4B. In six of seven processes, the first traced run spent 83 to 243 ms outside the model. A failing endpoint held the exit for 10 to 17 s, and a hanging endpoint kept the process alive.
+追踪会同时增加单次运行耗时与进程退出耗时。[第 7.6 节](#s-langsmith-tracing) 结合 [图 7.13](#fig-7-6) 测量了这两部分开销。面对立即响应的本地录制器，开启追踪给 Qwen3 4B 上 1.6 秒的智能体运行增加了 7.4 ms。在七个测试进程中有六个在首次被追踪运行期间花费了 83 到 243 ms 的模型外耗时。遇到故障的端点会让进程退出卡住 10 到 17 秒，而挂起无响应的端点甚至会让进程一直无法退出。
 
-[Section 9.4](#s-opentelemetry-spans-with-langsmith-off) traces a service with its own OpenTelemetry spans. With `LANGSMITH_TRACING` false or unset, a recorder got no request.
+[第 9.4 节](#s-opentelemetry-spans-with-langsmith-off) 使用自建 OpenTelemetry span 来追踪服务。当 `LANGSMITH_TRACING` 为 false 或未设置时，录制器未收到任何请求。
 
-## Middleware hooks
+## 中间件钩子 {#s-cost-the-framework-against-a-plain-sdk-loop-middleware-hooks}
 
-Each middleware hook is one more node of the graph or one more wrapper around a call, as [section 4.5](#s-middleware-hooks-and-their-order) shows. A node hook, such as `before_model`, adds a step of the loop each time it runs. A wrap hook, such as `wrap_model_call`, adds a function call and no node.
+每个中间件钩子要么在图中增加一个节点，要么在调用外层增加一层包装，如 [第 4.5 节](#s-middleware-hooks-and-their-order) 所示。节点钩子（如 `before_model`）在每次运行时都会给循环增加一步。包装钩子（如 `wrap_model_call`）只增加一次函数调用，不增加图节点。
 
-**We measured** the cost on the x86 server guest with Qwen3 4B on Ollama. Framework time is wall time minus time inside the model call. A run of two model calls and one tool call took 2.61 s, of which 5.88 ms was framework. Cells had 1, 10, or 20 middlewares, 20 timed runs each in shuffled rounds. Every run gave the right answer, and the middlewares did nothing. The cost per hook call is the slope of the median over the middleware count, divided by the calls of that hook in one run.
+**我们实测了**该项开销：在 x86 服务器虚拟机上用 Ollama 运行 Qwen3 4B。框架耗时定义为挂钟时间减去模型调用内部耗时。一次包含两次模型调用和一次工具调用的运行总耗时 2.61 秒，其中框架占 5.88 ms。测试组分别包含 1、10 或 20 个空操作中间件，打乱轮次后每组计时运行 20 次。每次运行均得到正确答案。单次钩子调用的开销计算方式为：中位数随中间件数量变化的斜率除以单次运行中该钩子的调用次数。
 
-| Hook | Calls in one run | Cost of each call | Framework time with 20 middlewares | Graph nodes with 20 |
+| 钩子 | 单次运行调用次数 | 每次调用开销 | 挂载 20 个中间件时的框架耗时 | 挂载 20 个时的图节点数 |
 |---|---|---|---|---|
 | `before_model` | 2 | 183 µs | 13.2 ms | 24 |
 | `after_model` | 2 | 190 µs | 13.5 ms | 24 |
@@ -130,32 +130,32 @@ Each middleware hook is one more node of the graph or one more wrapper around a 
 | `wrap_model_call` | 2 | 45 µs | 7.7 ms | 4 |
 | `wrap_tool_call` | 1 | 50 µs | 6.9 ms | 4 |
 
-The framework share of the run was 0.2% with no middleware and 0.5% with 20 node hooks. The load average was 14 to 25, because Ollama used every core. So read the shares and the ratio of node hooks to wrap hooks, not the microseconds.
+框架耗时占整次运行的比例在无中间件时为 0.2%，在挂载 20 个节点钩子时为 0.5%。当时系统平均负载达到 14 至 25，因为 Ollama 占满了所有 CPU 核心。因此请重点关注耗时占比以及节点钩子与包装钩子之间的倍率关系，而非绝对微秒数值。
 
-**We measured** nine setups of built-in middleware in the same way on the x86 server guest with Qwen3 4B, 20 runs per cell. Seven held one middleware, one held five `PIIMiddleware` instances, and one held a stack of five. None of them acted: no retry, no limit reached, no summary, no interrupt.
+**我们实测了**九种内置中间件配置：在同一个 x86 服务器虚拟机上搭配 Qwen3 4B 以相同方法进行，每组运行 20 次。前七组各包含单个中间件，一组包含五个 `PIIMiddleware` 实例，最后一组包含由五种中间件组成的栈。测试中均未触发任何实际动作：没有重试、没有触及上限、没有生成摘要、也没有触发中断。
 
-| Middleware, as configured | Added to a run | Graph nodes |
+| 中间件及配置 | 单次运行增加耗时 | 图节点数 |
 |---|---|---|
 | `ToolRetryMiddleware()` | 0.14 ms | 4 |
 | `ModelRetryMiddleware()` | 0.15 ms | 4 |
-| `SummarizationMiddleware` with a trigger that never fires | 0.36 ms | 5 |
+| 带有永不触发条件的 `SummarizationMiddleware` | 0.36 ms | 5 |
 | `ToolCallLimitMiddleware(run_limit=1000)` | 0.75 ms | 5 |
-| `HumanInTheLoopMiddleware` with no interrupt for the tool that ran | 0.86 ms | 5 |
+| 对实际运行工具不触发中断的 `HumanInTheLoopMiddleware` | 0.86 ms | 5 |
 | `ModelCallLimitMiddleware(run_limit=1000)` | 1.30 ms | 6 |
 | `PIIMiddleware("email", strategy="redact")` | 1.36 ms | 6 |
-| five `PIIMiddleware` instances, one per type | 4.77 ms | 14 |
-| a stack of summarization, PII, a model call limit, tool retry, and review | 3.39 ms | 10 |
+| 五个 `PIIMiddleware` 实例，每种类型一个 | 4.77 ms | 14 |
+| 由摘要、PII、模型调用上限、工具重试和人工审核组成的栈 | 3.39 ms | 10 |
 
-The cost follows the node count. The retries wrap calls and add under 0.2 ms, and each middleware with a node adds 0.4 to 1.4 ms. The five PII instances added 4.8 ms to a 2.64 s run of Qwen3 4B, 0.4%. So choose middleware for what it does, and keep node hooks out of a loop that makes thousands of fast calls.
+开销随图节点数量线性增长。重试类中间件采用包装方式，增加耗时不到 0.2 ms；而每个带图节点的中间件增加 0.4 到 1.4 ms。五个 PII 实例使一次 2.64 秒的 Qwen3 4B 运行增加了 4.8 ms，占比 0.4%。因此请按功能需求选用中间件，并在需要执行数千次高速调用的循环中避免使用节点钩子。
 
 ```takeaways
-- Budget about 5 ms per model call for create_agent beyond the model, under 3% of a local model run.
-- Expect the same prompt tokens from create_agent as from your plain loop.
-- Choose Deep Agents for its tools, and turn on prompt caching, because each call carries thousands more tokens.
-- Use DeltaChannel or summarization when a thread runs to thousands of steps.
-- Count the import time in every short-lived process, such as a CLI tool or a handler.
-- Call wait_for_all_tracers() before a traced process exits.
-- Prefer a wrap hook to a node hook when a middleware runs on every call of a fast loop.
+- 为 create_agent 在模型之外的开销预留每次模型调用约 5 ms 的预算，在本地模型运行中占比不到 3%。
+- create_agent 发出的提示 token 数量与你的裸循环完全一致。
+- 为工具能力而选用 Deep Agents 时务必开启提示词缓存，因为每次调用会多携带数千个 token。
+- 当线程步数可能达到数千步时，使用 DeltaChannel 或摘要压缩。
+- 对于 CLI 工具或无服务器处理函数等短生命周期进程，把导入耗时计入启动预算。
+- 在开启追踪的进程退出前，调用 wait_for_all_tracers()。
+- 当中间件需要在高速循环的每次调用上执行时，优先选择包装钩子而非节点钩子。
 ```
 
-Sources: capture/lab/summary/overhead-mac-real.json, capture/lab/T01-overhead-mac-real/01-runs.jsonl, capture/lab/T01-overhead-mac-real/t01_real.py, capture/lab/T01-overhead-mac-real/mr_common.py, capture/lab/last-two-mac/02-request-bodies.jsonl, capture/lab/last-two-mac/03-request-body-diff.txt, capture/lab/last-two-mac/lt2_body_diff.py, capture/lab/last-two-mac/lt2_diff.py, capture/lab/last-two-mac/lt_common.py; capture/lab/bench/summary-mac.json, capture/lab/bench/runs/main.jsonl, capture/lab/bench/runs/cost-ledger.jsonl; capture/lab/summary/import-times-mac.json, capture/lab/summary/install-size-mac.json, capture/lab/summary/tokens-mac.json, capture/lab/summary/checkpoint-cost-x86.json, capture/lab/summary/tracing-mac-real.json; capture/lab/summary/middleware-x86.json, capture/lab/T11-middleware-cost-x86/01-cost.jsonl, capture/lab/T11-middleware-cost-x86/t11_real.py; capture/lab/summary/middleware-mac.json; libs/partners/openai/langchain_openai/chat_models/base.py at langchain-openai 1.8.0.
+Sources: capture/lab/summary/overhead-mac-real.json, capture/lab/T01-overhead-mac-real/01-runs.jsonl, capture/lab/T01-overhead-mac-real/t01_real.py, capture/lab/T01-overhead-mac-real/mr_common.py, capture/lab/last-two-mac/02-request-bodies.jsonl, capture/lab/last-two-mac/03-request-body-diff.txt, capture/lab/last-two-mac/lt2_body_diff.py, capture/lab/last-two-mac/lt2_diff.py, capture/lab/last-two-mac/lt_common.py; capture/lab/bench/summary-mac.json, capture/lab/bench/runs/main.jsonl, capture/lab/bench/runs/cost-ledger.jsonl; capture/lab/summary/import-times-mac.json, capture/lab/summary/install-size-mac.json, capture/lab/summary/tokens-mac.json, capture/lab/summary/checkpoint-cost-x86.json, capture/lab/summary/tracing-mac-real.json; capture/lab/summary/middleware-x86.json, capture/lab/T11-middleware-cost-x86/01-cost.jsonl, capture/lab/T11-middleware-cost-x86/t11_real.py; capture/lab/summary/middleware-mac.json; langchain-openai 1.8.0 中的 libs/partners/openai/langchain_openai/chat_models/base.py。（本节来源）

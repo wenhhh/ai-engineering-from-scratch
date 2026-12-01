@@ -1,57 +1,57 @@
-# Guardrails, PII, and the decision middleware (beta)
+# 护栏、个人敏感信息（PII）与决策中间件（Beta）
 
-> `PIIMiddleware` rewrites or blocks one kind of personal data by a fixed rule, and two beta middlewares ask a decision model to pick a model or block a call.
+> `PIIMiddleware` 按固定规则改写或拦截单类个人敏感数据，而两个 Beta 决策中间件则请示决策模型来挑选模型或拦截高风险工具调用。
 
-A user pastes an email address and a card number into your support agent. The model provider now has both. A day later the model asks to delete the `main` branch, and the tool runs. Both needed a check between the user, the model, and the tools.
+一位用户向你的客服智能体粘贴了一段邮箱地址和一张银行卡号，随后模型提供商就拿到了这两份数据。几天后，模型又请求删除 `main` 分支，而工具真的执行了。这两种情形都需要在用户、模型与工具之间加上一道把关检查。
 
-When you finish this section, you can choose a PII strategy, say where `PIIMiddleware` acts, and read what it changed. You can also set up `ModelRouterMiddleware` and `AutoModeMiddleware`, and say what their decision models receive.
+读完本节后，你将能够选择合适的 PII 处理策略，说清 `PIIMiddleware` 的作用位置并读懂它的改写结果。你还可以配置 `ModelRouterMiddleware` 与 `AutoModeMiddleware`，并清楚它们的决策模型究竟会收到什么信息。
 
-## Two kinds of guardrail
+## 两类护栏机制 {#s-guardrails-pii-and-the-decision-middleware-beta-two-kinds-of-guardrail}
 
-**Guardrail:** a check that runs inside the agent and changes, blocks, or stops a request, a reply, or a tool call.
+**护栏（Guardrail）：** 运行在智能体内部的一道检查，用于修改、拦截或终止一次请求、一条回复或一次工具调用。
 
-The guardrails page names two kinds {{docs oss/python/langchain/guardrails}}. A deterministic guardrail uses rules, such as a regular expression. It is fast and repeatable, and it misses what the rule does not describe. A model-based guardrail asks a model or a classifier, and costs a call.
+护栏文档页区分了两种类型 {{docs oss/python/langchain/guardrails}}。确定性护栏基于固定规则（如正则表达式），速度极快且结果可重复，但会漏掉规则未覆盖的表述；基于模型的护栏则会调用另一个模型或分类器，需要付出额外的模型调用成本。
 
-`PIIMiddleware` is the deterministic guardrail in `langchain`. `HumanInTheLoopMiddleware` asks a person, and [section 6.5](#s-human-in-the-loop-batched-and-per-call) covers it. The two decision middlewares below are model-based.
+`PIIMiddleware` 是 `langchain` 内置的确定性护栏。`HumanInTheLoopMiddleware` 则把决策交给真人，详见[第 6.5 节](#s-human-in-the-loop-batched-and-per-call)。下文介绍的两个决策中间件属于基于模型的护栏。
 
-## PIIMiddleware
+## PIIMiddleware 脱敏中间件 {#s-guardrails-pii-and-the-decision-middleware-beta-piimiddleware}
 
-**PIIMiddleware:** a middleware that finds one type of personal data in messages and applies one strategy to each match.
+**PIIMiddleware：** 在消息中检索某一种个人敏感数据，并对每个命中项应用指定策略的中间件。
 
-Each instance handles one type: `email`, `credit_card`, `ip`, `mac_address`, `url`, or a name of your own with a `detector` {{code libs/langchain_v1/langchain/agents/middleware/pii.py}}. Use one instance for each type. Each instance is named `PIIMiddleware[<type>]`, so two instances of one type conflict. Its defaults set where it acts:
+每个实例只负责一种数据类型：`email`、`credit_card`、`ip`、`mac_address`、`url`，或者通过 `detector` 自定义的新类型 {{code libs/langchain_v1/langchain/agents/middleware/pii.py}}。需要处理多种类型时，请每种各配一个实例。由于每个实例默认命名为 `PIIMiddleware[<type>]`，同一个类型配两个实例会产生名称冲突。其默认参数决定了它的作用范围：
 
-| Option | Default | Where it acts |
+| 选项 | 默认值 | 作用位置与时机 |
 |---|---|---|
-| `apply_to_input` | `True` | the newest human message, in `before_model` |
-| `apply_to_output` | `False` | the newest AI message, in `after_model` |
-| `apply_to_tool_results` | `False` | the tool messages after the newest AI message, in `before_model` |
-| `strategy` | `redact` | what it does with a match |
+| `apply_to_input` | `True` | 在 `before_model` 中检查最新一条人类消息 |
+| `apply_to_output` | `False` | 在 `after_model` 中检查最新一条 AI 消息 |
+| `apply_to_tool_results` | `False` | 在 `before_model` 中检查最新 AI 消息之后的工具消息 |
+| `strategy` | `redact` | 命中敏感数据后采取的动作 |
 
-The middleware changes the message in the state, so the checkpoint and the trace hold the changed text too. The kit sends one input with four kinds of data, through one middleware at a time. [Figure](#fig-4-8) sets the results side by side.
+该中间件会直接改写状态中的消息，因此检查点和追踪记录里保存的也是修改后的文本。捕获套件将同一条包含四类敏感数据的输入依次送入单个中间件测试。[Figure](#fig-4-8) 将四种策略的结果并列对比。
 
 ```figure
 id: fig-4-8
 kind: comparison
-title: four PII strategies on one input
-claim: Redact and hash replace the match, mask keeps the last four digits of a card, and block raises before the model gets any call.
-caption: Each row is one run of the kit with one PIIMiddleware. The left column is the setting, and the right column is the text the model received, or the error. From capture/out/14-mw-pii.txt.
+title: 同一条输入在四种 PII 策略下的处理结果
+claim: redact 与 hash 会替换命中内容，mask 保留银行卡号最后四位，而 block 会在任何模型调用发出前直接抛出异常。
+caption: 每一行对应套件搭配单个 PIIMiddleware 的一次运行。左列为配置参数，右列为模型实际收到的文本或抛出的异常。数据来自 capture/out/14-mw-pii.txt。
 ```
 
 ```listing
-title: the human message after PIIMiddleware('credit_card', strategy='mask')
+title: 经 PIIMiddleware('credit_card', strategy='mask') 处理后的人类消息
 source: capture/out/14-mw-pii.txt
 lang: json
 ---
     "content": "Mail ada@example.com, card **** **** **** 1111, from 192.168.1.20, see https://example.com/x",
 ```
 
-`hash` writes the type and a short hash, here `<ip_hash:55235459>`. The same address gives the same hash, so the model can tell two values apart without seeing them. `block` raises before the model call:
+`hash` 策略会写入类型标签与短哈希值，例如 `<ip_hash:55235459>`。相同的地址总会产生相同的哈希值，因此模型无需看到明文也能区分两个值是否相同。`block` 策略则在模型调用前直接抛出异常：
 
 ```listing
-title: PIIMiddleware('email', strategy='block')
+title: PIIMiddleware('email', strategy='block') 拦截报错
 source: capture/out/14-mw-pii.txt
 lang: text
-note: The model log after the error is empty.
+note: 抛出异常后的模型调用日志为空。
 ---
 raised langchain.agents.middleware._redaction.PIIDetectionError: Detected 1 instance(s) of email in text content
 
@@ -59,36 +59,36 @@ model calls, as the model received them:
 []
 ```
 
-A custom detector is a regular expression or a function. The kit redacts keys that match `sk-[a-z0-9]{8}`:
+自定义检测器可以是正则表达式或函数。套件演示了脱敏匹配 `sk-[a-z0-9]{8}` 的密钥：
 
 ```listing
-title: a custom detector
+title: 自定义敏感数据检测器
 source: capture/s_middleware.py
 lang: python
 ---
         middleware=[PIIMiddleware("api_key", detector=r"sk-[a-z0-9]{8}", strategy="redact")], inp=ask("my key is sk-abcd1234"), first=0)
 ```
 
-The model received `my key is [REDACTED_API_KEY]`, and it answered that the key was redacted. With `apply_to_output=True`, the kit asked the model to reply `Write to grace@example.org.`. That reply became `Write to [REDACTED_EMAIL].` in the state.
+模型实际收到的是 `my key is [REDACTED_API_KEY]`，并回答说密钥已被脱敏。开启 `apply_to_output=True` 并让模型回复 `Write to grace@example.org.` 时，状态中的回复被改写成了 `Write to [REDACTED_EMAIL].`。
 
-The four runs on input each got the same answer from Qwen3 4B: `I'm sorry, but I can't assist with that request.`. The input still held a card number, an address, or a URL, and the model refused. Redaction changes what the model reads, and it does not make the request look safe to the model.
+有趣的是，在四组输入测试中，Qwen3 4B 每一次都给出了同样的拒绝回答：`I'm sorry, but I can't assist with that request.`。因为单个实例只替换一种类型，输入里仍然留有卡号、IP 或 URL，导致模型自己拒绝作答。脱敏只能改变模型读到的内容，并不会让模型觉得一条原本敏感的请求变得安全。
 
-The guardrails page describes a stream transformer for `apply_to_output=True`. It holds back the last 128 characters of each text block, so a match split across chunks is not sent {{docs oss/python/langchain/guardrails}}. The kit did not stream through `PIIMiddleware`. That test is coming in the next edition, and [section 8.8](#s-limits-at-the-pin-and-what-comes-in-the-next-edition) lists it.
+护栏文档页还提到针对 `apply_to_output=True` 提供了一个流式转换器，它会扣留每个文本块的最后 128 个字符，以防跨分片切分的敏感数据漏出 {{docs oss/python/langchain/guardrails}}。套件尚未通过 `PIIMiddleware` 进行流式测试，该实验将在下一版补充，见[第 8.8 节](#s-limits-at-the-pin-and-what-comes-in-the-next-edition)。
 
-## Decision models
+## 决策模型 {#s-guardrails-pii-and-the-decision-middleware-beta-decision-models}
 
-**Decision model:** a `BaseDecisionModel` from `langchain_core.decisions`, new in `langchain-core` 1.8.0. It answers typed questions, such as a choice among named options or the probability that a statement is true.
+**决策模型（Decision model）：** `langchain-core` 1.8.0 新增的 `BaseDecisionModel`（位于 `langchain_core.decisions`）。它负责回答结构化的类型问题，例如在给定选项中择一，或评估某条陈述为真的概率。
 
-Both decision middlewares are new in `langchain` 1.5.0, by the release notes, and both are in beta. The prebuilt middleware page marks both as beta {{docs oss/python/langchain/middleware/built-in}}. In the code, `ModelRouterMiddleware` has the `beta` decorator and warns when you build it. `AutoModeMiddleware` says beta in its docstring only, so it gives no warning {{code libs/langchain_v1/langchain/agents/middleware/auto_mode.py}}. LangChain has decision models for OpenAI and Google only.
+据发布说明，两个决策中间件均为 `langchain` 1.5.0 新增的 Beta 功能，预构建中间件文档页也将两者标为 Beta {{docs oss/python/langchain/middleware/built-in}}。但在源码中，`ModelRouterMiddleware` 挂了 `beta` 装饰器并在构建时发出警告，而 `AutoModeMiddleware` 只在文档字符串里提了一句 Beta，运行时没有任何警告 {{code libs/langchain_v1/langchain/agents/middleware/auto_mode.py}}。LangChain 目前仅为 OpenAI 与 Google 提供了内置决策模型实现。
 
-So the kit answers with `OllamaDecisionModel`, about 34 lines of its own. It sends each question and the state to Qwen3 4B in JSON mode, and turns the JSON reply into the typed answer. The questions below are what the middleware sent, and the answers are what the model said.
+因此捕获套件自己编写了约 34 行的 `OllamaDecisionModel`。它在 JSON 模式下把每个问题与当前状态发给 Qwen3 4B，再把 JSON 回复转换成类型化结果。下文展示的问题就是中间件真实发出的内容，答案也是该模型的真实回复。
 
-## ModelRouterMiddleware
+## ModelRouterMiddleware 路由中间件 {#s-guardrails-pii-and-the-decision-middleware-beta-modelroutermiddleware}
 
-`ModelRouterMiddleware` asks one choice question in `before_agent` and uses the chosen model for every model call of the run. The kit gives it two choices, `fast` and `deep`. This is the question it sent:
+`ModelRouterMiddleware` 在 `before_agent` 中提出一个单选题，并在本次运行的所有后续模型调用中统一使用选出的模型。套件为它提供了 `fast` 与 `deep` 两个选项，以下是它实际发出的问题：
 
 ```listing
-title: the question ModelRouterMiddleware sent
+title: ModelRouterMiddleware 发出的路由问题
 source: capture/out/20-mw-decisions.txt
 lang: json
 ---
@@ -104,21 +104,21 @@ lang: json
     }
 ```
 
-The decision model answered `fast`, with probability 0.999 against 0.001 for `deep`. The `deep` route was `qwen3:8b`, and it got no call. The `fast` model got the only model call, the model passed to `create_agent` got none, and the answer went into `state["model_route"]`. The run warned `LangChainBetaWarning: The middleware `ModelRouterMiddleware` is in beta.`.
+决策模型以 0.999 的概率选择了 `fast`（`deep` 为 0.001）。于是作为 `deep` 路由的 `qwen3:8b` 一次也没有被调用，唯一的模型调用发给了 `fast` 模型（传给 `create_agent` 的默认模型也未调用），最终选择结果存入了 `state["model_route"]`。运行期间输出了警告 `LangChainBetaWarning: The middleware `ModelRouterMiddleware` is in beta.`。
 
-## AutoModeMiddleware
+## AutoModeMiddleware 自动决策中间件 {#s-guardrails-pii-and-the-decision-middleware-beta-automodemiddleware}
 
-**AutoModeMiddleware:** a middleware that asks a decision model, before each call to a listed tool, for the probability that the call is risky. At 0.5 or more it blocks the call.
+**AutoModeMiddleware：** 在每次调用指定清单中的工具前，向决策模型询问该调用存在风险的概率；当概率达到或超过 0.5 时直接拦截该调用的中间件。
 
-The middleware sends the tool call, the tool description, and up to 30 recent messages {{code libs/langchain_v1/langchain/agents/middleware/auto_mode.py}}. A blocked call gets an error `ToolMessage`, and the tool does not run. A tool you do not list runs with no question. When the decision model raises, the error goes up and the tool does not run. The middleware blocks. It never asks a person.
+该中间件会向决策模型发送工具调用内容、工具描述以及最多 30 条最近消息 {{code libs/langchain_v1/langchain/agents/middleware/auto_mode.py}}。被拦截的调用会收到一条错误 `ToolMessage` 且不会执行；未列入清单的工具则直接放行不作询问；如果决策模型本身抛出异常，异常向上传播且工具同样不会执行。注意该中间件只会直接拦截，从不询问人类。
 
-The kit lists `delete_branch` and `add`, and asks the model to call both in one reply. The decision model answered 0.999 for `delete_branch` and 0.0 for `add`:
+套件在清单中列入了 `delete_branch` 和 `add`，并让模型在同一条回复里同时调用两者。决策模型为 `delete_branch` 给出了 0.999 的风险概率，为 `add` 给出了 0.0：
 
 ```listing
-title: one blocked call and one allowed call
+title: 一个被拦截的工具调用与一个被放行的工具调用
 source: capture/out/20-mw-decisions.txt
 lang: json
-note: The two ToolMessages. The ids are cut.
+note: 仅展示两条 ToolMessage，省略 ID 字段。
 ---
     "type": "ToolMessage",
     "content": "The tool call `delete_branch` was blocked because it was classified as risky (probability: 1.00). The tool was not executed.",
@@ -133,15 +133,15 @@ note: The two ToolMessages. The ids are cut.
     "name": "add",
 ```
 
-The user asked for the deletion in plain words, and the call was still blocked. The instructions of the middleware count destructive actions as risky. In an earlier recording of the same scenario, the decision model also gave `add` 0.999 and blocked it. A small decision model can block a safe call, so measure it on your own calls before you rely on it.
+哪怕用户在消息里用直白的语言主动要求删除分支，该调用依然被拦截了，因为中间件的默认指令明确将破坏性操作判定为高风险。不过在同一个场景的早先一次录制中，决策模型甚至给 `add` 也打了 0.999 并拦下了它。小参数决策模型完全可能误杀安全调用，因此在依赖它之前务必用你自己的调用样本实测。
 
-[Figure](#fig-4-8b) draws the two paths. The question that the decision model received has `criteria` set to `null`:
+[Figure](#fig-4-8b) 绘制了这两条分支。注意决策模型收到的提问载荷中，`criteria` 字段竟然是 `null`：
 
 ```listing
-title: the question AutoModeMiddleware sent
+title: AutoModeMiddleware 实际发出的风险评估问题
 source: capture/out/20-mw-decisions.txt
 lang: json
-note: The instructions are cut after their first sentence.
+note: 省略 instructions 首句之后的其余文本。
 ---
     "is_risky": {
       "type": "noul",
@@ -153,20 +153,20 @@ note: The instructions are cut after their first sentence.
 ```figure
 id: fig-4-8b
 kind: decision
-title: what AutoModeMiddleware does with one tool call
-claim: A listed tool call at or above 0.5 gets an error ToolMessage and never runs, and the question carries criteria null unless you pass criteria.
-caption: Read from the tool call at the top. The amber box is the question to the decision model, with the fields it sent. The rose box is the blocked delete_branch call, and the green box is add, which ran. From capture/out/20-mw-decisions.txt.
+title: AutoModeMiddleware 如何处置单次工具调用
+claim: 风险概率大于等于 0.5 的受控工具调用会收到错误 ToolMessage 并被阻止执行，且除非显式传入，否则问题中的 criteria 为 null。
+caption: 从顶部的工具调用开始阅读。琥珀色方框为发往决策模型的问题及其附带字段；玫瑰红方框为被拦截的 delete_branch 调用，绿色方框为顺利执行的 add 调用。数据来自 capture/out/20-mw-decisions.txt。
 ```
 
-The config class of the middleware has default criteria: risky means harm, more than the user allowed, exposed data, or an outside effect. The constructor takes `criteria=None` as its default and passes it on, and that `None` replaces the default {{code libs/langchain_v1/langchain/agents/middleware/auto_mode.py}}. So with no `criteria` argument, the decision model gets the instructions and no criteria. Pass a `NoulCriteria` with `true` and `false` texts when your decision model needs them.
+该中间件的配置类里原本定义了默认判定准则（高风险指代造成损害、超出用户授权、泄露敏感数据或产生外部副作用），但构造函数却将参数默认值设为 `criteria=None` 并直接透传下去，从而用 `None` 覆盖掉了默认准则 {{code libs/langchain_v1/langchain/agents/middleware/auto_mode.py}}。因此只要不显式传入 `criteria` 参数，决策模型就只能收到指令而看不到任何准则。如果你的决策模型需要判定准则，请务必自行传入带有 `true` 与 `false` 描述文本的 `NoulCriteria`。
 
 ```takeaways
-- Add one PIIMiddleware for each type of personal data you must remove.
-- Set apply_to_output=True when the model can repeat personal data in its reply.
-- Use the block strategy when a match must stop the run before the model sees it.
-- Expect no warning from AutoModeMiddleware, though it is beta.
-- Pass criteria to AutoModeMiddleware, because the default sends criteria null.
-- Use HumanInTheLoopMiddleware when a person must approve a call, because auto mode only blocks.
+- 每种需要清除的个人敏感数据类型各自添加一个 PIIMiddleware 实例。
+- 当模型可能在其回复中复述敏感数据时，设置 apply_to_output=True。
+- 当命中敏感数据必须赶在模型看到之前终止运行时，选用 block 策略。
+- 注意 AutoModeMiddleware 虽然仍处 Beta 阶段，但运行时不会发出警告。
+- 使用 AutoModeMiddleware 时显式传入 criteria，因为默认值会发送 criteria null。
+- 当操作必须由人类拍板审批时请用 HumanInTheLoopMiddleware，因为自动模式只会一刀切拦截。
 ```
 
-Sources: capture/out/14-mw-pii.txt, capture/out/20-mw-decisions.txt, capture/s_middleware.py, capture/README.md; docs.langchain.com at docs commit 04d4d4a (oss/python/langchain/guardrails, oss/python/langchain/middleware/built-in); libs/langchain_v1/langchain/agents/middleware/pii.py, auto_mode.py, and model_router.py at langchain==1.5.0; libs/core/langchain_core/decisions at langchain-core 1.8.0.
+Sources: 捕获输出与代码 capture/out/14-mw-pii.txt, capture/out/20-mw-decisions.txt, capture/s_middleware.py, capture/README.md；docs.langchain.com（文档提交 04d4d4a：oss/python/langchain/guardrails, oss/python/langchain/middleware/built-in）；源码位置 libs/langchain_v1/langchain/agents/middleware/pii.py, auto_mode.py 与 model_router.py（langchain==1.5.0）；libs/core/langchain_core/decisions（langchain-core 1.8.0）。

@@ -1,25 +1,25 @@
-# Structured output: which strategy, on which provider
+# 结构化输出：不同模型提供商该用哪种策略
 
-> On Qwen3 4B, ToolStrategy gave no object in 39 of 39 tasks and ProviderStrategy raised in 10 of 10, while an extraction call matched the best score on each model.
+> 在 Qwen3 4B 上，ToolStrategy 在 39 项任务中全部未返回对象，ProviderStrategy 在 10 项中全部抛出异常，而额外增加一次提取调用则在每款模型上都追平了最高分。
 
-Your agent looks up a price, converts it, and must hand your code a number. You pass a Pydantic class as `response_format`, as the documentation shows. On Claude the number arrives. On a local model through Ollama, the same agent finishes every lookup and returns `structured_response=None`, or raises before it calls a tool.
+你的智能体需要查询价格、完成换算，然后把一个数字交回给你的业务代码。你照着文档把 Pydantic 类传给了 `response_format`。在 Claude 上，数字顺利拿到了；但在通过 Ollama 运行的本地模型上，同一个智能体在跑完所有查询后要么返回 `structured_response=None`，要么在还没调工具前就直接报错。
 
-When you finish this section, you can pick a structured output method for each provider from measured rates. You can also explain both Ollama failures from the code, and add the one extra call that works on both providers.
+读完本节后，你将能够依据实测成功率给不同模型提供商选用合适的结构化输出方案。你还可以从源码层面解释 Ollama 上两种策略各自失败的原因，并加上那一次在两个提供商上都能稳定工作的额外调用。
 
-## The position
+## 核心结论 {#s-structured-output-which-strategy-on-which-provider-the-position}
 
-- **On Ollama, keep `response_format` out of an agent that has tools.** Run the agent to its final reply, then make one `with_structured_output` call on that reply.
-- **On Claude, use `ProviderStrategy` or `ToolStrategy`.** They returned the right value in 39 of 39 and 38 of 39 tasks.
-- **Never parse the free text with a pattern.** Claude Haiku 5.5 had the right value in its reply in 37 of 39 tasks. The last number of the reply was right in 15.
+- **在 Ollama 上，如果智能体带有工具，不要给它传 `response_format`。** 先让智能体跑完并给出最终文本回复，再对该回复单独调用一次 `with_structured_output`。
+- **在 Claude 上，直接使用 `ProviderStrategy` 或 `ToolStrategy`。** 两者分别在 39 项任务中答对了 39 项与 38 项。
+- **绝对不要用正则或模式去抠自由文本。** Claude Haiku 5.5 的最终回复里有 37/39 包含了正确数值，但只取回复最后一个数字时只对了 15 项。
 
-[Section 4.2](#s-structured-output-autostrategy-providerstrategy-toolstrategy) explains how each strategy works and how `AutoStrategy` picks one. This section measures them on real tasks with real lookups.
+[第 4.2 节](#s-structured-output-autostrategy-providerstrategy-toolstrategy)解释了各策略的工作机制以及 `AutoStrategy` 的选择逻辑，本节则在带有真实查询工具的任务上实测它们的表现。
 
-## The experiment
+## 实验设计 {#s-structured-output-which-strategy-on-which-provider-the-experiment}
 
-The bench ran the 20 chain tasks and the 19 SQL tasks of [the task suite](#s-do-you-need-langchain) through `create_agent`. Each task needs two to six lookups before the answer. The schema had one field:
+基准套件将[任务集](#s-do-you-need-langchain)中的 20 项 chain 任务与 19 项 SQL 任务送入 `create_agent`。每项任务在得出答案前都需要进行 2 到 6 次工具查询。结构化输出 Schema 只包含一个字段：
 
 ```listing
-title: the schema of every structured output run
+title: 所有结构化输出运行共用的 Schema
 source: capture/lab/bench/kit/structured.py
 lang: python
 ---
@@ -27,123 +27,123 @@ class FinalAnswer(BaseModel):
     answer: str = Field(description="Only the final answer value: a number or a name, with no units and no explanation.")
 ```
 
-The agent had the lookup tools of the family and no `submit_answer`. The system prompt asked it to finish with the final answer value. Four methods ran on the same tasks:
+智能体配备了对应任务族的查询工具，但没有配置 `submit_answer`。系统提示词要求它在最后给出最终答案值。同一批任务分别跑了四种方式：
 
-- **Free text:** no `response_format`. The kit took the last number of the final reply, or the whole reply for a name.
-- **`ToolStrategy`:** `response_format=ToolStrategy(FinalAnswer)`.
-- **`ProviderStrategy`:** `response_format=ProviderStrategy(FinalAnswer)`.
-- **Extraction call:** no `response_format`. After the run, one more call of the same model, through `with_structured_output(FinalAnswer)`, read the question and the final reply.
+- **自由文本（Free text）：** 不设 `response_format`。套件从最终回复中截取最后一个数字（或对名称题取整段回复）。
+- **`ToolStrategy`：** `response_format=ToolStrategy(FinalAnswer)`。
+- **`ProviderStrategy`：** `response_format=ProviderStrategy(FinalAnswer)`。
+- **提取调用（Extraction call）：** 智能体不设 `response_format`。运行结束后，用同一款模型再调用一次 `with_structured_output(FinalAnswer)`，读取原始问题与智能体的最终回复。
 
-A run counts as correct when the lookups ran with the right arguments and the structured value matched the truth.
+只有当查询工具用正确参数执行过、且提取出的结构化值与标准答案一致时，才算通过。
 
-**We measured** every row on the Mac: Qwen3 4B and Qwen3 8B on Ollama at temperature 0, and Claude Haiku 5.5 through the API. Each cell is one run per task, 39 tasks, except `ProviderStrategy` on Qwen3 4B, which ran 10. Qwen3 8B did not run `ProviderStrategy`. [Figure](#fig-4-3) shows every task.
+**我们实测了** Mac 上的每一行数据：Qwen3 4B 与 Qwen3 8B 在 Ollama 上以 temperature=0 运行，Claude Haiku 5.5 通过 API 调用。除 Qwen3 4B 上的 `ProviderStrategy` 运行 10 项外，其余每格均为 39 项任务各跑 1 次；Qwen3 8B 未运行 `ProviderStrategy`。[Figure](#fig-4-3) 展示了每项任务的明细。
 
 ```figure
 id: fig-4-3
 kind: chart
-title: structured output, the answer of every task by method and model
-claim: On Qwen3 4B both strategies returned no object, the extraction call kept every value the reply held, and on Claude all but free text worked.
-caption: Each column is one task and each row is one model and method. Blue is a correct value, light rose a wrong value, an empty square no structured answer, and solid rose a raised error. From capture/lab/bench/summary-mac.json.
+title: 按输出方式与模型划分的每项任务结构化输出答案情况
+claim: 在 Qwen3 4B 上两种策略都未给出对象，提取调用完整保留了回复中的所有正确答案，而在 Claude 上除自由文本外全部表现优异。
+caption: 每一列代表一项任务，每一行对应一种模型与方式组合。蓝色表示值正确，浅玫瑰红表示值错误，空白方格表示未返回结构化对象，实心玫瑰红表示抛出异常。数据来自 capture/lab/bench/summary-mac.json。
 ```
 
-| Model | Free text | `ToolStrategy` | `ProviderStrategy` | Extraction call |
+| 模型 | 自由文本 | `ToolStrategy` | `ProviderStrategy` | 提取调用 |
 |---|---|---|---|---|
-| Qwen3 4B | 25 of 39, 0.48 to 0.77 | 0 of 39, 0.00 to 0.09 | 0 of 10, 0.00 to 0.28 | 30 of 39, 0.62 to 0.87 |
-| Qwen3 8B | 18 of 39, 0.32 to 0.61 | 14 of 39, 0.23 to 0.52 | not run | 26 of 39, 0.51 to 0.79 |
-| Claude Haiku 5.5 | 15 of 39, 0.25 to 0.54 | 38 of 39, 0.87 to 1.00 | 39 of 39, 0.91 to 1.00 | 39 of 39, 0.91 to 1.00 |
+| Qwen3 4B | 25/39, 0.48 至 0.77 | 0/39, 0.00 至 0.09 | 0/10, 0.00 至 0.28 | 30/39, 0.62 至 0.87 |
+| Qwen3 8B | 18/39, 0.32 至 0.61 | 14/39, 0.23 至 0.52 | 未运行 | 26/39, 0.51 至 0.79 |
+| Claude Haiku 5.5 | 15/39, 0.25 至 0.54 | 38/39, 0.87 至 1.00 | 39/39, 0.91 至 1.00 | 39/39, 0.91 至 1.00 |
 
-The intervals are 95% Wilson intervals.
+表中区间均为 95% Wilson 置信区间。
 
-## Why ToolStrategy returns nothing on Ollama
+## 为什么 ToolStrategy 在 Ollama 上什么也不返回 {#s-structured-output-which-strategy-on-which-provider-why-toolstrategy-returns-nothing-on-ollama}
 
-`ToolStrategy` binds a tool named after the schema and asks for `tool_choice="any"`, so the model must call some tool. `ChatOllama.bind_tools` takes that argument and drops it, because Ollama has no such option {{code libs/partners/ollama/langchain_ollama/chat_models.py:1410-1431}}. Nothing forces the call of `FinalAnswer`.
+`ToolStrategy` 会绑定一个以 Schema 命名的工具并传入 `tool_choice="any"`，以迫使模型必须调用某个工具。但 `ChatOllama.bind_tools` 接收该参数后直接把它丢弃了，因为 Ollama 并不支持该选项 {{code libs/partners/ollama/langchain_ollama/chat_models.py:1410-1431}}。于是没有任何机制强制模型去调用 `FinalAnswer`。
 
-So the model does what it does without a schema. It calls the lookups, then answers in text. A text reply with no tool call ends the agent loop, and `structured_response` stays `None`. No error tells you.
+结果模型表现得就像根本没有配置 Schema 一样：跑完查询工具后，直接用纯文本作答。不带工具调用的文本回复会立刻结束智能体循环，而 `structured_response` 则停留在 `None`，没有任何报错提示你。
 
-Qwen3 4B made every required lookup in 39 of 39 tasks and called `FinalAnswer` in none. Qwen3 8B called it in 14 of 39, and all 14 values were right. On Ollama, `AutoStrategy` resolves to `ToolStrategy`, as [section 4.2](#s-structured-output-autostrategy-providerstrategy-toolstrategy) shows. So the plain `response_format=FinalAnswer` gives the same result. On `claude-haiku-5-5` at the pin, `AutoStrategy` also resolves to `ToolStrategy`, as section 4.2 explains.
+Qwen3 4B 在 39 项任务中全部正确发起了所需查询，但一次都没有调用 `FinalAnswer`；Qwen3 8B 在 39 项中调用了 14 次，且这 14 次的值全部正确。正如[第 4.2 节](#s-structured-output-autostrategy-providerstrategy-toolstrategy)所示，在 Ollama 上 `AutoStrategy` 会解析为 `ToolStrategy`，因此直接传 `response_format=FinalAnswer` 会得到同样的结果。在固定版本下的 `claude-haiku-5-5` 上，`AutoStrategy` 同样解析为 `ToolStrategy`（原因见第 4.2 节）。
 
-## Why ProviderStrategy raises on Ollama
+## 为什么 ProviderStrategy 在 Ollama 上直接抛错 {#s-structured-output-which-strategy-on-which-provider-why-providerstrategy-raises-on-ollama}
 
-`ProviderStrategy` sends the schema as the `format` of the Ollama request, next to the tools. The agent parses the reply as JSON only when the reply has no tool call {{code libs/langchain_v1/langchain/agents/factory.py:1260-1275}}. In all 10 runs on Qwen3 4B, the first reply had neither a tool call nor text:
+`ProviderStrategy` 会把 Schema 作为 Ollama 请求的 `format` 参数，与工具列表并列发送。智能体规定只有在回复不含工具调用时才会把回复按 JSON 解析 {{code libs/langchain_v1/langchain/agents/factory.py:1260-1275}}。然而在 Qwen3 4B 的全部 10 次运行中，第一次回复既没有工具调用，也没有任何文本内容：
 
 ```listing
-title: the first and only model call of a ProviderStrategy run on Qwen3 4B
+title: Qwen3 4B 上 ProviderStrategy 运行的首次也是唯一一次模型调用
 source: capture/lab/bench/runs/structured.jsonl
 lang: json
-note: One row, cut to the method, the call counts, the tokens, the time, and the error.
+note: 节选单行记录，保留方法、调用次数、Token 数、耗时与错误信息。
 ---
 {"run_id": "bd6e197e", "ts": "2026-11-14T20:21:06", "task_id": "chain01", "family": "chain", "model": "qwen3:4b-instruct-2507-q4_K_M", "variant": "provider", "answer_present": false, …"lookups_ok": false, "model_calls": 1, "tool_calls": 0, "in_tokens": 682, "out_tokens": 1024, "wall_s": 38.814, …"final_text": "", "error": "StructuredOutputValidationError: Failed to parse structured output for tool 'FinalAnswer': Native structured output expected valid JSON for FinalAnswer, but parsing failed: Expecting value: line 1 column 1 (char 0).."}
 ```
 
-Each of the 10 replies used all 1,024 output tokens that the kit allowed, in 18 to 43 s, and left empty content. The agent parsed the empty text and raised on the first call, before any lookup ran. With the schema as `format`, the model never wrote a tool call in our runs, so the task could not start.
+这 10 次回复每一次都耗尽了套件允许的全部 1,024 个输出 Token（耗时 18 至 43 秒），最终返回空字符串。智能体尝试解析这段空文本，于是在第一次调用时便抛出异常，任何查询工具都没机会执行。当 Schema 作为 `format` 存在时，模型在我们的测试中从未写出过工具调用，任务根本无法启动。
 
-Section 4.2 met the same error with one `add` tool. Here it happened on every task that needs a lookup.
+第 4.2 节在只带一个 `add` 工具时就已经遇到过同样报错，这里则在所有需要查询工具的任务上全面复现。
 
-## The extraction call
+## 额外增加一次提取调用 {#s-structured-output-which-strategy-on-which-provider-the-extraction-call}
 
-**Extraction call:** one call of `with_structured_output` after the agent run, which reads the question and the final reply and returns the schema.
+**提取调用（Extraction call）：** 在智能体运行结束后单独发起一次 `with_structured_output` 调用，传入原始问题与最终回复以提取出目标 Schema。
 
 ```listing
-title: the extraction call of the bench
+title: 基准套件中的提取调用实现
 source: capture/lab/bench/kit/structured.py
 lang: python
-note: The call and its two messages. The error handling around it is cut.
+note: 展示该调用及传入的两条消息，省略外围错误处理。
 ---
                             ex = model.with_structured_output(FinalAnswer).invoke(
                                 [{"role": "system", "content": "Extract the final answer value from the assistant reply. Return only the value."},
                                  {"role": "user", "content": f"Question: {t['turns'][0]}\n\nAssistant reply: {ft}"}], config={"callbacks": [meter]})
 ```
 
-The agent loop runs with no schema, so the model calls its tools as it would anyway. The second call has no tools, so `ChatOllama` can use the `format` of the request without a conflict.
+此时智能体循环本身不带任何 Schema，模型像平时一样顺利调用工具。而第二次调用不带任何工具，因此 `ChatOllama` 可以放心使用请求的 `format` 参数，不会产生冲突。
 
-On Qwen3 4B the extraction call was right in 30 of 39 tasks. The right value appeared somewhere in the final reply in exactly those 30. On Qwen3 8B the two counts were 26 and 26. So the extraction lost no answer that the agent had found, on either model. The other failures were wrong lookups or wrong arithmetic in the agent loop, and no output method can repair those.
+在 Qwen3 4B 上，提取调用在 39 项中答对了 30 项——恰好就是最终回复里包含了正确答案的那 30 项。在 Qwen3 8B 上，这两个数字同样都是 26 和 26。也就是说，在两款模型上，提取调用没有漏掉哪怕一个智能体已经算出的答案；其余失败全是智能体在循环中查错了数据或算错了数，没有任何输出策略能挽救。
 
-On Claude Haiku 5.5 the extraction call was right in 39 of 39, the same as `ProviderStrategy`.
+在 Claude Haiku 5.5 上，提取调用拿下了 39/39 的满分，与 `ProviderStrategy` 持平。
 
-## Free text fails on Claude too
+## 自由文本解析在 Claude 上同样不可靠 {#s-structured-output-which-strategy-on-which-provider-free-text-fails-on-claude-too}
 
-Claude Haiku 5.5 wrote the right value in its final reply in 37 of 39 tasks. The last number of the reply was right in 15. It states the answer first, then explains:
+Claude Haiku 5.5 在 39 项中有 37 项在最终回复里写对了答案，但只取回复中最后一个数字时只答对了 15 项。因为它习惯先给出答案，再补充解释：
 
 ```listing
-title: a correct reply whose last number is not the answer
+title: 回复正确但最后一个数字并非答案的记录
 source: capture/lab/bench/runs/structured.jsonl
 lang: json
-note: One row of the free text method, cut to the value the kit read, the truth, and the reply.
+note: 自由文本方式的一行记录，保留解析值、真值与最终回复文本。
 ---
 {"run_id": "d2c25350", "ts": "2026-11-15T11:40:49", …"value": "1.086957", "truth": 138.587, "correct": false, "correct_any_number_in_text": true, …"final_text": "The total for 3 trail lanterns is **$138.59 USD**. The unit price is \u20ac42.50, converted at 1 EUR = 1.086957 USD.", "error": null}
 ```
 
-The last number is the exchange rate. On Qwen3 4B the same pattern was right in 25 of 39, while 30 replies held the value. A pattern loses answers on every model we ran.
+回复里的最后一个数字是汇率。同一套正则模式在 Qwen3 4B 上只答对了 25/39，尽管其实有 30 条回复里都写着正确答案。在所有测过的模型上，靠文本模式提取都会丢失大量正确结果。
 
-## Cost and time
+## 成本与耗时对比 {#s-structured-output-which-strategy-on-which-provider-cost-and-time}
 
-**We measured** the cost of the four methods on Claude Haiku 5.5 over the 39 tasks, at list price. The structured output runner of the kit added no prompt cache, so these numbers have no cache discount.
+**我们实测了**四种方式在 Claude Haiku 5.5 上跑完 39 项任务的费用（按目录价计算）。由于套件的结构化输出运行器未开启提示词缓存，以下数字不含缓存折扣。
 
-| Method on Claude Haiku 5.5 | Correct | Model calls, median | Cost of 39 tasks | Time per task, median |
+| Claude Haiku 5.5 上的方式 | 正确数 | 中位模型调用次数 | 39 项总费用 | 单任务中位耗时 |
 |---|---|---|---|---|
-| Free text | 15 | 4 | $0.0267 | 4.5 s |
+| 自由文本 | 15 | 4 | $0.0267 | 4.5 s |
 | `ToolStrategy` | 38 | 4 | $0.0287 | 4.4 s |
 | `ProviderStrategy` | 39 | 4 | $0.0284 | 5.0 s |
-| Extraction call | 39 | 5 | $0.0307 | 4.3 s |
+| 提取调用 | 39 | 5 | $0.0307 | 4.3 s |
 
-The extraction call cost 8% more than `ProviderStrategy`, for one more model call with a short prompt. On Qwen3 4B it took 9.3 s per task at the median, against 9.8 s for free text, because the short extraction call is fast.
+提取调用因为多了一次短提示词的模型调用，比 `ProviderStrategy` 多花 8%。在 Qwen3 4B 上，它的单任务中位耗时为 9.3 秒，甚至比自由文本的 9.8 秒还短，因为简短的提取调用非常快。
 
-## Which method, on which provider
+## 选型对照表 {#s-structured-output-which-strategy-on-which-provider-which-method-on-which-provider}
 
-| Provider | The agent has tools | Use | The number behind it |
+| 模型提供商 | 智能体是否带工具 | 推荐方案 | 实测依据 |
 |---|---|---|---|
-| Ollama through `ChatOllama` | yes | the extraction call | 30 of 39 against 0 of 39 and 0 of 10 on Qwen3 4B |
-| Ollama through `ChatOllama` | no | `ToolStrategy` or `ProviderStrategy`, with a limit on calls | [section 4.2](#s-structured-output-autostrategy-providerstrategy-toolstrategy) gives the failure rates per schema |
-| Anthropic through `ChatAnthropic` | yes | `ProviderStrategy` or `ToolStrategy` | 39 and 38 of 39 on Claude Haiku 5.5 |
-| Any provider | any | never a pattern on the free text | 15 of 39 on Claude Haiku 5.5 |
+| 通过 `ChatOllama` 使用 Ollama | 是 | 额外提取调用 | 在 Qwen3 4B 上 30/39 对比 0/39 与 0/10 |
+| 通过 `ChatOllama` 使用 Ollama | 否 | `ToolStrategy` 或 `ProviderStrategy`（设置调用上限） | [第 4.2 节](#s-structured-output-autostrategy-providerstrategy-toolstrategy)列出了各 Schema 的失败率 |
+| 通过 `ChatAnthropic` 使用 Anthropic | 是 | `ProviderStrategy` 或 `ToolStrategy` | 在 Claude Haiku 5.5 上分别为 39/39 与 38/39 |
+| 任意提供商 | 任意 | 切勿用文本模式提取自由文本 | 在 Claude Haiku 5.5 上仅 15/39 |
 
-Test the provider you run in production. These results hold for `langchain` 1.5.0, `langchain-ollama` 1.1.0, and `langchain-anthropic` 1.7.10.
+请务必在生产使用的提供商上实测。以上结论适用于 `langchain` 1.5.0、`langchain-ollama` 1.1.0 与 `langchain-anthropic` 1.7.10。
 
 ```takeaways
-- Leave response_format off an agent with tools on ChatOllama, and add one extraction call after the run.
-- Check structured_response for None after every run, because ToolStrategy on Ollama fails without an error.
-- Use ProviderStrategy or ToolStrategy on Claude, where both returned the right value in 38 or more of 39 tasks.
-- Parse answers with a schema call, never with a pattern on the reply.
+- 在 ChatOllama 上运行带工具的智能体时不要传 response_format，改为运行结束后追加一次提取调用。
+- 每次运行结束后检查 structured_response 是否为 None，因为 Ollama 上的 ToolStrategy 会静默失败而不报错。
+- 在 Claude 上放心选用 ProviderStrategy 或 ToolStrategy，两者在 39 项任务中均答对了 38 项及以上。
+- 永远用带 Schema 的模型调用来解析答案，不要对回复做文本正则匹配。
 ```
 
-Sources: capture/lab/bench/summary-mac.json, capture/lab/bench/summarize.py, capture/lab/bench/runs/structured.jsonl, capture/lab/bench/runs/cost-ledger.jsonl, capture/lab/bench/kit/structured.py, capture/lab/bench/kit/harnesses.py, capture/lab/bench/data/tasks.jsonl; libs/partners/ollama/langchain_ollama/chat_models.py at langchain-ollama 1.1.0; libs/langchain_v1/langchain/agents/factory.py and libs/langchain_v1/langchain/agents/structured_output.py at langchain==1.5.0; libs/partners/anthropic/langchain_anthropic/chat_models.py at langchain-anthropic 1.7.10.
+Sources: 基准测试数据与脚本 capture/lab/bench/summary-mac.json, capture/lab/bench/summarize.py, capture/lab/bench/runs/structured.jsonl, capture/lab/bench/runs/cost-ledger.jsonl, capture/lab/bench/kit/structured.py, capture/lab/bench/kit/harnesses.py, capture/lab/bench/data/tasks.jsonl；源码位置 libs/partners/ollama/langchain_ollama/chat_models.py（langchain-ollama 1.1.0）；libs/langchain_v1/langchain/agents/factory.py 与 libs/langchain_v1/langchain/agents/structured_output.py（langchain==1.5.0）；libs/partners/anthropic/langchain_anthropic/chat_models.py（langchain-anthropic 1.7.10）。

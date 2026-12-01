@@ -1,29 +1,29 @@
-# An assistant with memory and approvals that survives a restart
+# 具备跨重启记忆与审批能力的助手
 
-> An assistant that must survive a restart needs a durable checkpointer, a store, per-call review, a summary trigger, and an idempotency key, and a crash still asks the reviewer twice.
+> 一个必须在进程重启后存活的助手，需要同时配备持久化检查点器、存储（Store）、逐调用审批（per-call review）、摘要触发器与幂等键；即便如此，崩溃后依然会再次询问审批人。
 
-Your assistant asks for approval before it sends an email. The reviewer clicks approve, and the server restarts a moment later. Did the email go out? Will the assistant ask again, or send it again? The user also expects the assistant to remember their manager next week, in a new conversation.
+你的助手在发送电子邮件前请求审批。审批人点击批准，可服务器在片刻之后重启了。邮件究竟发出去了没有？助手重启后会再次请求审批，还是会直接重发一次邮件？此外，用户还指望助手在下周开启新对话时依然记得他的主管是谁。
 
-When you finish this section, you can build an assistant that keeps its threads, its memories, and its pending approvals across processes. You can also predict what a crash after an approved side effect does, and keep that effect to one run.
+读完本节后，你将能够构建一个在跨进程重启后依然保留线程、长期记忆与待处理审批的助手，并能准确预测已批准副作用之后发生崩溃的行为，确保该副作用只真正执行一次。
 
-## What the demo builds
+## 本演示构建的内容 {#s-an-assistant-with-memory-and-approvals-that-survives-a-restart-what-the-demo-builds}
 
-The demo is one `create_agent` assistant with three tools: `remember` and `recall` for facts about the user, and `send_email`. Each step of the run is a new Python process, so each resume is a restart. The model is Qwen3 4B on Ollama.
+该演示是一个基于 `create_agent` 的助手，配备三个工具：用于记录和召回用户信息的 `remember` 与 `recall`，以及 `send_email`。运行中的每一步都在一个全新的 Python 进程中执行，因此每次恢复都等同于一次重启。模型选用运行在 Ollama 上的 Qwen3 4B。
 
-The demo applies these sections:
+本演示综合应用了以下几节的知识：
 
-- [Checkpointers and threads](#s-checkpointers-and-threads): `SqliteSaver` keeps each thread in a file.
-- [Durability modes, and a crash between two steps](#s-durability-modes-and-a-crash-between-two-steps): the crash, and the idempotency key.
-- [Stores and long-term memory](#s-stores-and-long-term-memory): `SqliteStore`, with the user id from `context`.
-- [Context engineering and summarization](#s-context-engineering-and-summarization): `SummarizationMiddleware` with a trigger.
-- [Human in the loop, batched and per call](#s-human-in-the-loop-batched-and-per-call): `per_call` review on `send_email`.
+- [检查点器与线程](#s-checkpointers-and-threads)：使用 `SqliteSaver` 将每个线程保存在文件里。
+- [持久性模式与两步之间的崩溃](#s-durability-modes-and-a-crash-between-two-steps)：崩溃点分析与幂等键机制。
+- [存储与长期记忆](#s-stores-and-long-term-memory)：使用 `SqliteStore`，并从 `context` 中读取用户 ID。
+- [上下文工程与摘要压缩](#s-context-engineering-and-summarization)：带触发器的 `SummarizationMiddleware`。
+- [人机协同：批处理与逐调用模式](#s-human-in-the-loop-batched-and-per-call)：在 `send_email` 上启用 `per_call` 审批。
 
-## The code
+## 代码实现 {#s-an-assistant-with-memory-and-approvals-that-survives-a-restart-the-code}
 
-The agent takes both persistence objects and two middlewares. The summary trigger is 10 messages, and the summary keeps the last 4:
+该智能体同时接收上述两种持久化组件以及两个中间件。摘要触发条件设为 10 条消息，每次保留最后 4 条：
 
 ```listing
-title: the assistant
+title: 助手构建代码
 source: capture/demos/assistant/assistant.py
 lang: python
 ---
@@ -42,15 +42,15 @@ def build(saver, store):
     )
 ```
 
-The tools read the user id from `runtime.context`, which your code sets. The model cannot name another user, and `context_schema` types the context as a dataclass.
+工具从你的代码设置的 `runtime.context` 读取用户 ID，模型无法指定其他用户，且 `context_schema` 用 dataclass 为上下文提供了类型约束。
 
-`send_email` uses its `tool_call_id` as the idempotency key. The key is the primary key of the `sent` table, so a second insert with the same key changes nothing. Every run of the tool also writes a row to `attempts`, so the run can count how often the tool ran:
+`send_email` 将自身的 `tool_call_id` 作为幂等键。该键是 `sent` 发件箱表的主键，因此使用相同键执行第二次插入时不会产生任何变更。同时，工具每次执行都会向 `attempts` 表写入一行记录，以便统计工具实际运行了多少次：
 
 ```listing
-title: the side effect with its key
+title: 带幂等键的副作用工具
 source: capture/demos/assistant/assistant.py
 lang: python
-note: The print lines and the crash switch of the demo are cut.
+note: 已节略打印日志语句以及演示用的崩溃开关代码。
 ---
 @tool
 def send_email(to: str, subject: str, body: str, runtime: ToolRuntime[Context]) -> str:
@@ -66,14 +66,14 @@ def send_email(to: str, subject: str, body: str, runtime: ToolRuntime[Context]) 
     return f"email {outcome}: to {to}, subject {subject!r}"
 ```
 
-A real email service needs the same check on its side. Send the key with the request, and let the service refuse a second request with a key it has seen.
+真实的邮件服务同样需要在服务端实现这套检查：随请求一起发送幂等键，让服务端拒绝具有相同键的第二次请求。
 
-## The recorded run
+## 录制运行过程 {#s-an-assistant-with-memory-and-approvals-that-survives-a-restart-the-recorded-run}
 
-`run.sh` runs seven steps. In step 1 the user gives two facts, and the assistant saves them. In step 2 the user asks for the email. The assistant calls `recall`, then `send_email`, and the run stops at the approval:
+`run.sh` 共执行了七个步骤。在第 1 步，用户提供了两条事实，助手将它们保存进存储。在第 2 步，用户要求发一封邮件；助手先调用 `recall`，接着发起 `send_email`，随后运行停在等待审批处：
 
 ```listing
-title: step 2, the approval waits in the checkpoint
+title: 第 2 步：审批请求停留在检查点中
 source: capture/lab/assistant/run.log
 lang: text
 ---
@@ -88,10 +88,10 @@ lang: text
   exit       0
 ```
 
-Step 3 is a new process. It reads the pending interrupt from the file, approves it, and sends the email. Then it kills itself before LangGraph saves the step. Step 4 resumes the thread in another new process:
+第 3 步在一个新进程中启动，它从数据库文件里读取挂起的中断、予以批准并发送了邮件，随后在 LangGraph 来得及保存这一步的检查点前主动杀死了自己。第 4 步则在又一个新进程中恢复该线程：
 
 ```listing
-title: steps 3 and 4, a crash after the send and a resume
+title: 第 3 与第 4 步：发送后崩溃并恢复
 source: capture/lab/assistant/run.log
 lang: text
 ---
@@ -110,13 +110,13 @@ lang: text
   exit       0
 ```
 
-The approval was gone. The thread had 18 checkpoints before step 3 and 18 after it, and the same interrupt waited again with the same `tool_call_id`. The reviewer sees a request for an email that is already in the outbox. Step 5 approves again. The tool runs a second time, finds its key, and skips the send:
+之前的批准记录丢失了：线程在第 3 步前有 18 个检查点，第 3 步后依然是 18 个，同一个中断带着相同的 `tool_call_id` 再次等待审批。审批人会看到一封其实早已躺在发件箱里的邮件请求。第 5 步再次点击批准，工具第二次运行，但命中了幂等键并跳过了发送：
 
 ```listing
-title: step 5, the second approval
+title: 第 5 步：第二次审批
 source: capture/lab/assistant/run.log
 lang: text
-note: The summary line is cut at the mark.
+note: 摘要内容行在省略号标记处截断。
 ---
 == 5-approve-again: process 88037, thread t1, durability default, approve
   reviewer   approve send_email({"to": "lead@example.org", "subject": "Quarterly Report Ready", "body": "The quarterly report is ready for review."})
@@ -130,20 +130,20 @@ note: The summary line is cut at the mark.
   exit       0
 ```
 
-The same step shows the summary. The thread had passed 10 messages, so `SummarizationMiddleware` replaced the old ones with one summary message before the model call. The state held 6 messages after the step. In step 6, the assistant answered the address of the manager from the summary, with no tool call. In step 7, a new thread `t2` called `recall` and found both facts in the store. [Figure](#fig-5-7) shows each process.
+同一步里还触发了摘要压缩。线程消息数已经超过 10 条，于是 `SummarizationMiddleware` 在模型调用前将旧消息替换为一条摘要消息，该步结束后状态里共保留了 6 条消息。第 6 步中，助手未调用任何工具就直接根据摘要回答出了主管的邮箱地址。第 7 步中，全新线程 `t2` 调用 `recall` 成功从存储中找出了之前存下的两条事实。[图](#fig-5-7)展示了全部七个进程的过程。
 
 ```figure
 id: fig-5-7
 kind: timeline
-title: seven processes of the assistant, and what each one left behind
-claim: The crash lost the approved step, so the reviewer approved twice and send_email ran twice, and the key kept the outbox at one email.
-caption: Read one row per process, top to bottom. The counts were read when the process ended. The rose row is the process that was killed and left no state. From capture/lab/summary/demos-mac.json.
+title: 助手的七个进程及其留下的状态
+claim: 崩溃丢失了已批准的那一步，因此审批人批准了两次、send_email 运行了两次，而幂等键使发件箱始终只有一封邮件。
+caption: 从上到下逐行阅读每个进程。各项计数均在进程结束时读取。玫红色行代表被杀死且未留下检查点状态的进程。数据源自 capture/lab/summary/demos-mac.json。
 ```
 
-The run ended with these rows in the three files:
+全部运行结束时，三个文件中保留的记录如下：
 
 ```listing
-title: the outbox, the checkpoints, and the store after the run
+title: 运行结束后的发件箱、检查点与存储内容
 source: capture/lab/assistant/run.log
 lang: text
 ---
@@ -155,30 +155,30 @@ checkpoints|t1|27
 checkpoints|t2|9
 ```
 
-## What the run shows
+## 这次运行说明了什么 {#s-an-assistant-with-memory-and-approvals-that-survives-a-restart-what-the-run-shows}
 
-**We measured** two runs of the seven steps on the Mac, Apple M1 Max, 10 cores, 64 GiB. One used the default durability, and one used `durability="sync"`. Each run is one trial, so read the counts as one example, not a rate.
+**我们实测了**上述七步流程两次：环境为 Mac（Apple M1 Max、10 核、64 GiB 内存），一次采用默认持久性模式，另一次采用 `durability="sync"`。每次运行只是一次单样本试验，因此请把这些计数当作具体示例而非统计概率。
 
-The two runs gave the same counts in every step. In both, the approval did not survive the crash. The checkpoint count did not change in step 3, and the resume raised the same interrupt again. In both, `send_email` ran twice and the outbox held one email. [Section 5.3](#s-durability-modes-and-a-crash-between-two-steps) ran its agent matrix without a key, and these two runs are a first trial of an agent with one.
+两次运行每一步得到的计数结果完全相同：审批状态都没能撑过崩溃；第 3 步前后检查点数均未改变，恢复后再次抛出了同一个中断；`send_email` 运行了两次，而发件箱里只保存了一封邮件。[第 5.3 节](#s-durability-modes-and-a-crash-between-two-steps)在无幂等键条件下测试了整个崩溃矩阵，而这里的两次运行则是带幂等键智能体的首次端到端演示。
 
-The summary step took 10.2 s in the default run, against 1.4 s for step 2. `SummarizationMiddleware` writes the summary with a model call of its own, and the run did not time that call apart. The pending approval, the store, and the summary all lived in the two SQLite files, so each new process found them.
+触发摘要的第 5 步在默认模式下耗时 10.2 s，而第 2 步只用了 1.4 s。`SummarizationMiddleware` 会单独发起一次模型调用来生成摘要，本次演示脚本没有将该次调用的耗时单独拆分计时。待审批状态、长期存储与对话摘要全部保存在两个 SQLite 文件里，所以每个新启动的进程都能顺利读取它们。
 
-Two results come from the model. Qwen3 4B followed the rule to call `recall` before it wrote, and it answered step 6 from the summary. A model that skips `recall` has to guess the address, and the review is the place to stop that.
+另外有两项结果源于模型本身的表现：Qwen3 4B 遵守了提示要求，在写邮件前先调用了 `recall`，并在第 6 步直接依据摘要回答了问题。如果换成不主动调用 `recall` 的模型，它就会胡乱猜测收件地址，而审批环节正是拦截这类错误的最后关口。
 
-## What to change for production
+## 上线生产时还需要改动什么 {#s-an-assistant-with-memory-and-approvals-that-survives-a-restart-what-to-change-for-production}
 
-- Show the reviewer what the outbox holds for the key of the call, so a second request after a crash is clear.
-- Put the key check in the service that sends, not only in your tool.
-- Keep the store and the checkpointer in a database that your other processes can reach, such as Postgres.
-- Expect the summary model call to add time to the turn that fires the trigger.
+- 向审批人展示发件箱里该调用幂等键对应的现状，这样在崩溃后再次弹出审批请求时，审批人能一目了然。
+- 把幂等键校验放在真正执行发送的服务端，而不仅仅留在智能体的工具函数里。
+- 将存储与检查点器放在其他工作进程都能访问到的数据库中，例如 Postgres。
+- 要预期触发摘要的那一轮对话会因为额外的摘要模型调用而明显变慢。
 
 ```takeaways
-- Use the tool_call_id to stop a rerun of one call.
-- Add a key of the business action, because the model can send the same email in two calls.
-- Expect a crash after an approved effect to ask the reviewer again.
-- Read the user id from context in every tool that touches the store.
-- Set a trigger on SummarizationMiddleware, and expect one slow turn when it fires.
-- Run each step of your tests in a new process, so every resume is a restart.
+- 使用 tool_call_id 阻止单次工具调用的重放。
+- 还要补充业务动作本身的幂等键，因为模型可能会通过两次不同调用发送同一封邮件。
+- 要预期在已批准副作用之后发生的崩溃会再次向审批人弹出请求。
+- 在每个访问存储的工具中都从上下文读取用户 ID。
+- 为 SummarizationMiddleware 设置触发器，并预期触发那一轮会变慢。
+- 在测试中把每一步放进独立的进程运行，让每一次恢复都经历真实的重启。
 ```
 
-Sources: capture/demos/assistant/assistant.py, capture/demos/assistant/run.sh, capture/demos/assistant/README.md; capture/lab/assistant/run.log, capture/lab/assistant/run-sync.log, capture/lab/assistant/run.jsonl, capture/lab/assistant/run-sync.jsonl, capture/lab/summary/demos-mac.json; libs/langchain_v1/langchain/agents/middleware/human_in_the_loop.py and summarization.py at langchain==1.5.0; libs/checkpoint-sqlite/langgraph/checkpoint/sqlite/__init__.py and libs/checkpoint-sqlite/langgraph/store/sqlite/base.py at langgraph 1.2.22.
+Sources: capture/demos/assistant/assistant.py, capture/demos/assistant/run.sh, capture/demos/assistant/README.md; capture/lab/assistant/run.log, capture/lab/assistant/run-sync.log, capture/lab/assistant/run.jsonl, capture/lab/assistant/run-sync.jsonl, capture/lab/summary/demos-mac.json; libs/langchain_v1/langchain/agents/middleware/human_in_the_loop.py 与 summarization.py（langchain==1.5.0）; libs/checkpoint-sqlite/langgraph/checkpoint/sqlite/__init__.py 与 libs/checkpoint-sqlite/langgraph/store/sqlite/base.py（langgraph 1.2.22）。

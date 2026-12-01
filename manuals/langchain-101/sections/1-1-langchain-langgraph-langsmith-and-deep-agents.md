@@ -1,45 +1,45 @@
-# LangChain, LangGraph, LangSmith, and Deep Agents
+# LangChain、LangGraph、LangSmith 与 Deep Agents
 
-> LangChain builds the agent, LangGraph runs it as a graph with checkpoints, LangSmith records it, and Deep Agents adds a harness, each in packages with their own versions.
+> LangChain 负责构建智能体，LangGraph 负责将其作为带检查点的图运行，LangSmith 负责记录追踪，Deep Agents 则在其之上增添了一层执行框架（Harness），四者分属不同版本体系的软件包。
 
-You search for how to build an agent with LangChain and find four product names, three install commands, and code from four years. One answer imports `AgentExecutor`, another `create_react_agent`, a third `create_deep_agent`. All three names still exist at the pin. Only `create_react_agent` is deprecated, and `AgentExecutor` lives on in `langchain-classic` {{code libs/langchain/langchain_classic/agents/agent.py}}.
+当你搜索如何使用 LangChain 构建智能体时，往往会同时看到四个产品名称、三条安装命令，以及横跨四年的各种示例代码。有的回答导入 `AgentExecutor`，有的导入 `create_react_agent`，还有的导入 `create_deep_agent`。在当前固定版本下，这三个名称依然都存在。其中只有 `create_react_agent` 已被弃用，而 `AgentExecutor` 则保留在 `langchain-classic` 中 {{code libs/langchain/langchain_classic/agents/agent.py}}。
 
-When you finish this section, you can say what each of the four projects does and which package holds it. You can also set each headline claim of the project beside what our runs showed, and find the section that proves it.
+读完本节后，你将能够说出这四个项目各自的功能以及它们分别属于哪个软件包。你还可以将官方的每一项核心宣传语与我们的实测结果并列对比，并定位到给出证明的具体章节。
 
-## Four projects, four version numbers
+## 四个项目，四套版本号 {#s-langchain-langgraph-langsmith-and-deep-agents-four-projects-four-version-numbers}
 
-The documentation describes the stack in four lines, one for each project {{docs oss/python/langgraph/overview}}:
+官方文档用四句话概括了这个技术栈，每个项目各占一行 {{docs oss/python/langgraph/overview}}：
 
-- Deep Agents is a harness that adds planning, subagents, file tools, and context management on top of LangGraph.
-- LangChain is the framework, with the interfaces and integrations for models, tools, and the agent loop.
-- LangGraph is the runtime that gives durable execution, streaming, human review, and persistence.
-- LangSmith is the platform for traces, evaluations, prompts, and deployments, for any framework.
+- Deep Agents 是一个构建在 LangGraph 之上的智能体执行框架（Harness），增加了规划、子智能体、文件工具与上下文管理能力。
+- LangChain 是核心框架，提供模型、工具以及智能体循环所需的接口与集成。
+- LangGraph 是底层运行时，提供持久执行、流式输出、人工审核与持久化能力。
+- LangSmith 是面向任意框架的平台，提供追踪（Trace）、评估（Evaluation）、提示词管理与部署能力。
 
-**LangChain:** the agent framework, in the packages `langchain` and `langchain-core`. `langchain` holds `create_agent`, the middleware, and `init_chat_model`. `langchain-core` holds messages, tools, the base chat model, and the fake models.
+**LangChain：** 智能体框架，包含 `langchain` 与 `langchain-core` 两个包。`langchain` 提供 `create_agent`、中间件以及 `init_chat_model`；`langchain-core` 提供消息、工具、基础对话模型以及用于测试的模拟模型。
 
-**LangGraph:** the runtime that runs an agent as a graph of nodes, in the package `langgraph`. It holds `StateGraph`, the loop that runs it, checkpoints, interrupts, and streaming.
+**LangGraph：** 将智能体作为节点图运行的运行时，位于 `langgraph` 包中。它包含 `StateGraph`、驱动其执行的循环、检查点（Checkpoint）、中断（Interrupt）与流式输出机制。
 
-**LangSmith:** the hosted platform for traces, evaluations, prompts, and deployments, and its client package `langsmith`. Agent Server, the server that runs a graph behind an HTTP API, belongs to LangSmith.
+**LangSmith：** 提供追踪、评估、提示词与部署能力的托管平台，及其客户端包 `langsmith`。通过 HTTP API 运行图的服务器 Agent Server 也属于 LangSmith。
 
-**Deep Agents:** a harness built on `create_agent`, in the package `deepagents`. It adds file tools, subagents, and summarization to an agent.
+**Deep Agents：** 基于 `create_agent` 构建的执行框架，位于 `deepagents` 包中。它为智能体增加了文件工具、子智能体与摘要压缩能力。
 
-The four sets of packages do not share version numbers. At the pin, `langchain` is 1.5.0, `langchain-core` is 1.8.0, `langgraph` is 1.2.22, `deepagents` is 0.7.38, and `langsmith` is 0.14.17. A sentence that says "LangChain 1.5" without a package name is ambiguous, because `langchain-core` had its own, earlier 1.5.0 release, by the release history on PyPI. [Figure](#fig-1-1) shows which package each layer is in.
+这四组软件包并不共用同一套版本号。在当前固定版本下，`langchain` 为 1.5.0，`langchain-core` 为 1.8.0，`langgraph` 为 1.2.22，`deepagents` 为 0.7.38，`langsmith` 为 0.14.17。根据 PyPI 的发布历史，`langchain-core` 此前也曾有过自己的 1.5.0 版本，因此只说“LangChain 1.5”而不指明包名会产生歧义。[Figure](#fig-1-1) 展示了各层所属的软件包。
 
 ```figure
 id: fig-1-1
 kind: layers
-title: the four projects and their packages at the pin
-claim: An agent from create_agent is a LangGraph graph, so every LangChain agent depends on LangGraph, and LangSmith sits beside the stack.
-caption: Each band is one project, with its packages and versions at the pin. Read from the top down: each layer imports the one below it. LangSmith sits at the side because langchain-core imports its client, and tracing stays off until you turn it on. The numbered arrows follow one call through the layers. From capture/out/00-versions.txt, capture/out/05-agent-graph.txt, and capture/out/42-langsmith.txt.
+title: 固定版本下的四个项目及其软件包
+claim: 由 create_agent 创建的智能体本质上是一个 LangGraph 图，因此每个 LangChain 智能体都依赖 LangGraph，而 LangSmith 位于技术栈一侧。
+caption: 每一横条代表一个项目及其在固定版本下的软件包与版本号。自上而下阅读：每一层都会导入其下方的层。LangSmith 位于一侧，因为 langchain-core 导入了其客户端，但在你主动开启前追踪保持关闭状态。带编号的箭头追踪了一次调用穿过各层的路径。数据来自 capture/out/00-versions.txt、capture/out/05-agent-graph.txt 与 capture/out/42-langsmith.txt。
 ```
 
-The layers are visible in a compiled agent. `create_agent` returns a `CompiledStateGraph` from `langgraph.graph.state`, with the nodes `model` and `tools`:
+这些层级在编译后的智能体中清晰可见。`create_agent` 返回一个来自 `langgraph.graph.state` 的 `CompiledStateGraph`，其中包含 `model` 和 `tools` 节点：
 
 ```listing
-title: the type and the nodes of an agent
+title: 智能体的类型与节点列表
 source: capture/out/05-agent-graph.txt
 lang: text
-note: Cut to the node list and the type line. The edges, the Mermaid text, and the config are cut.
+note: 仅保留节点列表与类型行，省略边、Mermaid 文本及配置部分。
 ---
 [
   "__start__",
@@ -51,98 +51,98 @@ note: Cut to the node list and the type line. The edges, the Mermaid text, and t
 type langgraph.graph.state.CompiledStateGraph
 ```
 
-`langsmith` is a dependency of `langchain-core`, so it is installed with every agent {{code libs/core/pyproject.toml}}. An agent sends nothing until an environment variable turns tracing on {{code langsmith/utils.py}}. Two parts of `langsmith` send without that variable: `evaluate` and the pytest plugin, as [section 7.7](#s-evaluation-with-langsmith) shows. The capture kit sets `LANGSMITH_TRACING=false`, and a LangSmith run tree is built only in memory.
+`langsmith` 是 `langchain-core` 的依赖之一，因此会随每个智能体一同安装 {{code libs/core/pyproject.toml}}。但在通过环境变量开启追踪之前，智能体不会发送任何数据 {{code langsmith/utils.py}}。不过 `langsmith` 中有两个部分无需该变量也会发送数据，即 `evaluate` 和 pytest 插件，这一点将在[第 7.7 节](#s-evaluation-with-langsmith)中演示。捕获套件将 `LANGSMITH_TRACING=false` 设为默认，因此 LangSmith 的运行树（Run Tree）仅在内存中构建。
 
-## What the stack standardizes
+## 技术栈标准化的五个方面 {#s-langchain-langgraph-langsmith-and-deep-agents-what-the-stack-standardizes}
 
-LangChain gives you five things with fixed names and shapes.
+LangChain 为你统一了五个具有固定名称与形态的组件。
 
-- **One message format.** `SystemMessage`, `HumanMessage`, `AIMessage`, and `ToolMessage`, with standard content blocks across providers. [Section 3.3](#s-messages-and-content-blocks) shows them.
-- **One tool interface.** A function with type hints becomes a tool with a JSON schema. [Section 3.4](#s-tools-toolruntime-and-tool-errors) shows the schema the model sees.
-- **One agent loop.** `create_agent` builds a graph that calls the model, runs the tools it asks for, and stops when the model asks for none. [Section 1.3](#s-one-create-agent-run) follows one run.
-- **One checkpoint interface.** A checkpointer saves the state of the graph after each step, in memory, in SQLite, or in Postgres.
-- **One set of stream modes.** `updates`, `values`, `messages`, `custom`, and four more name what a stream yields at each step.
+- **统一的消息格式。** 包括 `SystemMessage`、`HumanMessage`、`AIMessage` 与 `ToolMessage`，并跨模型提供商提供标准内容块（Content Block），详见[第 3.3 节](#s-messages-and-content-blocks)。
+- **统一的工具接口。** 带类型注解的函数会自动转换为附带 JSON Schema 的工具，详见[第 3.4 节](#s-tools-toolruntime-and-tool-errors)中展示的模型所见 Schema。
+- **统一的智能体循环。** `create_agent` 构建的图会调用模型、执行模型请求的工具，并在模型不再请求工具时停止，详见[第 1.3 节](#s-one-create-agent-run)对单次运行的完整追踪。
+- **统一的检查点接口。** 检查点器（Checkpointer）会在每一步后将图状态保存至内存、SQLite 或 Postgres 中。
+- **统一的流式输出模式。** `updates`、`values`、`messages`、`custom` 以及另外四种模式定义了流在每一步产出的数据形式。
 
-## What it leaves to you
+## 留给开发者自行决定的部分 {#s-langchain-langgraph-langsmith-and-deep-agents-what-it-leaves-to-you}
 
-### The model and its package
+### 模型及其所属包 {#s-langchain-langgraph-langsmith-and-deep-agents-the-model-and-its-package}
 
-LangChain calls no model by itself. You install a provider package, such as `langchain-openai` or `langchain-ollama`, and pass a model or a model string. Each provider package has its own version and its own retry defaults. [Section 3.2](#s-init-chat-model-and-model-profiles) counts the retries of one of them.
+LangChain 本身不会直接调用模型。你需要安装模型提供商包（例如 `langchain-openai` 或 `langchain-ollama`），并传入模型实例或模型字符串。每个提供商包都有自己的版本号与默认重试策略。[第 3.2 节](#s-init-chat-model-and-model-profiles)统计了其中一种包的实际重试次数。
 
-### Persistence
+### 持久化 {#s-langchain-langgraph-langsmith-and-deep-agents-persistence}
 
-An agent keeps no conversation unless you pass a checkpointer. The release notes for v1 say that conversations persist across sessions by themselves, through built-in checkpoints {{docs oss/python/releases/langchain-v1}}. The agents page says that a thread keeps its history only with a checkpointer, which you pass yourself when you run locally {{docs oss/python/langchain/agents}}. The code agrees with the agents page: the `checkpointer` parameter of `create_agent` defaults to `None` {{code langchain/agents/factory.py}}. On Agent Server, the server provides the checkpointer.
+除非你显式传入检查点器，否则智能体不会保留对话历史。v1 发布说明称，通过内置检查点机制，对话可跨会话自动持久化 {{docs oss/python/releases/langchain-v1}}。而智能体文档页则表示，只有在搭配检查点器时线程才会保留历史记录，本地运行时需要自行传入 {{docs oss/python/langchain/agents}}。代码实现与智能体文档页一致：`create_agent` 的 `checkpointer` 参数默认为 `None` {{code langchain/agents/factory.py}}。在 Agent Server 上运行时，则由服务端提供检查点器。
 
-### Side effects that run twice
+### 可能重复执行的副作用 {#s-langchain-langgraph-langsmith-and-deep-agents-side-effects-that-run-twice}
 
-A checkpointer makes a run resumable. It does not make a tool call happen once. A tool that ran before a crash can run again on the resume, and the tool must make that safe.
+检查点器能使运行具备可恢复性，但并不能保证工具调用“只执行一次”。在崩溃前已经执行过的工具，在恢复运行时可能会再次执行，因此工具本身必须保证重复执行是安全的。
 
-**We measured** this on the Mac with a three-node graph whose middle node appends one line to a file. We set a kill at five points, for three durability modes and two savers, five times in each cell. In 10 of the 150 trials the kill point never came. In 80 of 150 trials the line was written twice. With an idempotency key in the node, it was written twice in 0 of 150.
+**我们实测了**这一现象：在 Mac 上运行一个三节点图，其中间节点向文件追加一行内容。我们在五个位置设置进程终止点，覆盖三种持久性模式和两种保存器，每个组合运行五次。在 150 次测试中，有 10 次未触发终止点；有 80 次该行被写入了两次。而在节点中加入幂等键（Idempotency Key）后，150 次测试中重复写入为 0 次。
 
-**We measured** the same five points on the x86 server guest, on a `create_agent` agent with Qwen3 4B whose tool inserts a charge into PostgreSQL. With no key, 331 of 560 killed trials charged the order twice. With a key on the thread and the order id, 0 of 140 did. [Section 5.3](#s-durability-modes-and-a-crash-between-two-steps) shows each cell, and [section 2.3](#s-the-checkpoint-write-path-and-durability) shows the code path.
+**我们实测了**相同的五个终止点：在 x86 服务器虚拟机上运行使用 Qwen3 4B 的 `create_agent` 智能体，其工具会向 PostgreSQL 插入一条扣费记录。未加幂等键时，560 次被终止的测试中有 331 次对订单重复扣费。以线程和订单 ID 构造幂等键后，140 次测试中重复扣费为 0 次。[第 5.3 节](#s-durability-modes-and-a-crash-between-two-steps)展示了每个组合的具体数据，[第 2.3 节](#s-the-checkpoint-write-path-and-durability)追踪了相关代码路径。
 
-### Retries
+### 重试 {#s-langchain-langgraph-langsmith-and-deep-agents-retries}
 
-Two layers retry a failed model call: the client of the provider package, and `ModelRetryMiddleware`. They multiply. [Section 3.2](#s-init-chat-model-and-model-profiles) shows 9 attempts through a relay in front of Ollama for one model call with both layers at their defaults. `ChatOllama` made 1 attempt with no middleware.
+失败的模型调用会受到两层重试的影响：一层来自模型提供商包的客户端，另一层来自 `ModelRetryMiddleware`，两者的次数会相乘。[第 3.2 节](#s-init-chat-model-and-model-profiles)在 Ollama 前置中继上测得，当两层都保持默认配置时，单次模型调用共发起了 9 次尝试；而不使用中间件时，`ChatOllama` 仅发起 1 次尝试。
 
-### The server
+### 服务端 {#s-langchain-langgraph-langsmith-and-deep-agents-the-server}
 
-Agent Server, which runs a graph behind an HTTP API with a task queue, is part of LangSmith. `langgraph dev` runs it in memory on your machine with no key. The full stack under `langgraph up`, with Postgres and Redis, refused to start for us without a LangSmith API key or a license key:
+将图封装为带任务队列的 HTTP API 服务运行的 Agent Server 属于 LangSmith。`langgraph dev` 可以在本地以内存模式免密钥运行。而在 `langgraph up` 下搭配 Postgres 和 Redis 的完整服务栈，在未提供 LangSmith API 密钥或许可证密钥时会拒绝启动：
 
 ```listing
-title: the API container under langgraph up, with no key
+title: 未配置密钥时 langgraph up 下的 API 容器报错
 source: capture/lab/T15-agent-server-x86/10-up-license-excerpt.txt
 lang: text
-note: The first two lines of the error.
+note: 仅保留报错信息的前两行。
 ---
 ValueError: License verification failed. Please ensure proper configuration:
 - For local development, set a valid LANGSMITH_API_KEY for an account with LangGraph Cloud access in the environment defined in your langgraph.json file.
 ```
 
-## What the project says, and what we measured
+## 官方怎么说，实测又如何 {#s-langchain-langgraph-langsmith-and-deep-agents-what-the-project-says-and-what-we-measured}
 
-The project makes short statements in its documentation and on its product pages. Most have no conditions. The table sets each statement beside our result.
+项目在文档与产品页面中给出了许多简短的断言，其中多数未附带前提条件。下表将每一条断言与我们的实测结果并列呈现。
 
-**We measured** every result in this table on the Mac or on the x86 server guest, or recorded it with the capture kit. Each row names its machine and the count. The two machines differ, so do not compare a number from one row with a number from another.
+**我们实测了**表中的每一项结果，测试环境为 Mac 或 x86 服务器虚拟机，或由捕获套件记录。每行均标明了测试机器与运行次数。两台机器硬件环境不同，请勿将不同行中的数值直接横向对比。
 
-| The project says | Our result | Section |
+| 官方说法 | 实测结果 | 对应章节 |
 |---|---|---|
-| LangChain v1 is a focused foundation for agents, ready for production {{docs oss/python/releases/langchain-v1}} | We tested behaviour, not this phrase. One rule of its own release policy did not hold: `langchain` 1.5.0, a minor release, raised the Python floor to 3.11. | [3.1](#s-install-and-the-package-map) |
-| Chat models retry a failed call up to 6 times for network errors, 429, and 5xx {{docs oss/python/langchain/models}} | Not at the pin for `ChatOpenAI` from `langchain-openai` 1.8.0: 3 attempts through a relay in front of Ollama, then an error. `ChatOllama`: 1. The x86 server guest, 3 runs for each of a dropped connection, a refused port, and a timeout. | [3.2](#s-init-chat-model-and-model-profiles) |
-| `ModelRetryMiddleware` makes 3 attempts in total with its defaults {{docs oss/python/langchain/middleware/built-in}} | Confirmed: 3 attempts with the client retries off. With the client default left on, the layers made 9 attempts. The x86 server guest, 3 runs each. | [3.2](#s-init-chat-model-and-model-profiles) |
-| From `langgraph` 1.1.4, the default recursion limit is 10,007 steps {{docs oss/python/langgraph/graph-api}} | Confirmed for a `StateGraph`: the kit stops at 10007. `create_agent` sets its own limit of 9999. A Qwen3 4B agent made 121 model calls without stopping, until the script stopped it at 1200 s, in one run on the x86 server guest. | [1.3](#s-one-create-agent-run) |
-| The default recursion limit of Agent Server is `10011` {{docs langsmith/env-var-cloud}} | Not seen. Under `langgraph dev`, a looping graph stopped at 10007 steps, in one run on the x86 server guest. | [8.1](#s-agent-server-langgraph-dev-up-and-deploy) |
-| Conversations persist across sessions by themselves {{docs oss/python/releases/langchain-v1}} | Only with a checkpointer that you pass. The default of `create_agent` is no checkpointer, as the agents page says. | [1.3](#s-one-create-agent-run) |
-| With `durability="sync"`, LangGraph writes each checkpoint before the run goes on {{docs oss/python/langgraph/checkpointers}} | Holds at the step boundary only. With no key, a kill after the tool step repeated the charge in 0 of 40 agent trials. A kill after the tool returned and before its writes were saved repeated it in 24 of 40. Qwen3 4B, the x86 server guest. | [5.3](#s-durability-modes-and-a-crash-between-two-steps) |
-| With `durability="async"`, a crash has a small chance to lose checkpoints {{docs oss/python/langgraph/checkpointers}} | Confirmed. With no key, a kill after the tool step repeated the charge in 38 of 40 agent trials. Qwen3 4B, the x86 server guest. | [5.3](#s-durability-modes-and-a-crash-between-two-steps) |
-| On a resume, the node that called `interrupt()` runs again from its first line {{docs oss/python/langgraph/interrupts}} | Confirmed in the kit: the code before `interrupt()` ran twice. | [6.4](#s-interrupt-and-resume) |
-| A replay runs the nodes again and does not read them from a cache {{docs oss/python/langgraph/use-time-travel}} | Confirmed in the kit: a replay from the checkpoint before the tool ran the tool again. | [6.6](#s-time-travel-replay-update-state-and-forks) |
-| Structured output comes from the main loop, with no extra model call {{docs oss/python/releases/langchain-v1}} | Holds on Claude, and fails on Ollama when the agent has tools. On Qwen3 4B with lookup tools, `ToolStrategy` returned no object in 39 of 39 tasks, and `ProviderStrategy` raised in 10 of 10. One extra extraction call worked on both providers. The Mac and the Anthropic API. | [4.3](#s-structured-output-which-strategy-on-which-provider) |
-| A queue worker runs up to `N_JOBS_PER_WORKER` runs at one time, and the default is 10 {{docs langsmith/agent-server-scale}} | Not under `langgraph dev`, whose default is 1. 20 background runs of 2 s took 41.0 s with 1 run at a time, and 5.1 s with the setting at 10. With Qwen3 4B on CPU, 10 background agent runs took 47.1 s with 1 job and 44.4 s with 10, because the model served one call at a time. The x86 server guest, one run each. | [8.1](#s-agent-server-langgraph-dev-up-and-deploy) |
-| The Postgres task queue of Agent Server runs each task exactly once {{docs langsmith/deploy-standalone-server}} | Coming in the next edition. The full server needs a license key. Our runs of the library alone showed no exactly-once side effect: 80 of 150 trials wrote twice, and 10 of them were never killed. | [8.8](#s-limits-at-the-pin-and-what-comes-in-the-next-edition) |
-| Agent Server recovers from short Redis or Postgres outages on both deployment types {{docs langsmith/cloud-platform-features}} | Coming in the next edition, for the same reason. | [8.8](#s-limits-at-the-pin-and-what-comes-in-the-next-edition) |
-| A run on an interrupted worker resumes from its last checkpoint {{docs langsmith/agent-server}} | Coming in the next edition, for the same reason. | [8.8](#s-limits-at-the-pin-and-what-comes-in-the-next-edition) |
-| Redis keeps no user or run data {{docs langsmith/agent-server}} | Coming in the next edition, for the same reason. | [8.8](#s-limits-at-the-pin-and-what-comes-in-the-next-edition) |
-| The LangChain product page says that LangChain runs on a durable runtime with built-in persistence and checkpointing {{site langchain.com/langchain}} | Built in only when you pass a checkpointer, as above. | [1.3](#s-one-create-agent-run) |
+| LangChain v1 是专注于智能体的基础框架，已具备生产就绪能力 {{docs oss/python/releases/langchain-v1}} | 我们测试的是具体行为而非这句口号。但其自身发布政策中的一条规则并未兑现：`langchain` 1.5.0 作为次要版本（Minor Release），却将最低 Python 版本提高到了 3.11。 | [3.1](#s-install-and-the-package-map) |
+| 对话模型在遇到网络错误、429 和 5xx 时，最多会重试失败调用 6 次 {{docs oss/python/langchain/models}} | 在固定版本下 `langchain-openai` 1.8.0 的 `ChatOpenAI` 并非如此：通过 Ollama 前置中继共尝试 3 次后报错。`ChatOllama` 为 1 次。x86 服务器虚拟机上针对连接中断、端口拒绝与超时各运行 3 次。 | [3.2](#s-init-chat-model-and-model-profiles) |
+| 默认配置下 `ModelRetryMiddleware` 总计尝试 3 次 {{docs oss/python/langchain/middleware/built-in}} | 实测成立：关闭客户端重试时为 3 次；若保留客户端默认配置，两层叠加共尝试 9 次。x86 服务器虚拟机，每种情况运行 3 次。 | [3.2](#s-init-chat-model-and-model-profiles) |
+| 自 `langgraph` 1.1.4 起，默认递归限制（Recursion Limit）为 10,007 步 {{docs oss/python/langgraph/graph-api}} | 对 `StateGraph` 成立：捕获套件在 10007 步停止。`create_agent` 则设置了自己的上限 9999。在 x86 服务器虚拟机的一次运行中，Qwen3 4B 智能体连续进行了 121 次模型调用仍未停止，直到脚本在 1200 秒时强制终止。 | [1.3](#s-one-create-agent-run) |
+| Agent Server 的默认递归限制为 `10011` {{docs langsmith/env-var-cloud}} | 未观察到该现象。在 x86 服务器虚拟机上运行 `langgraph dev` 时，一个循环图在 10007 步停止（运行 1 次）。 | [8.1](#s-agent-server-langgraph-dev-up-and-deploy) |
+| 对话可跨会话自动持久化 {{docs oss/python/releases/langchain-v1}} | 仅当你显式传入检查点器时才成立。如智能体文档页所述，`create_agent` 默认不附带检查点器。 | [1.3](#s-one-create-agent-run) |
+| 使用 `durability="sync"` 时，LangGraph 会在继续执行前写入每个检查点 {{docs oss/python/langgraph/checkpointers}} | 仅在步骤边界成立。未加幂等键时，在工具步骤之后终止进程，40 次智能体测试中有 0 次重复扣费；而在工具返回后、写入保存前终止进程，40 次中有 24 次重复扣费。Qwen3 4B，x86 服务器虚拟机。 | [5.3](#s-durability-modes-and-a-crash-between-two-steps) |
+| 使用 `durability="async"` 时，崩溃有小概率丢失检查点 {{docs oss/python/langgraph/checkpointers}} | 实测成立。未加幂等键时，在工具步骤之后终止进程，40 次智能体测试中有 38 次重复扣费。Qwen3 4B，x86 服务器虚拟机。 | [5.3](#s-durability-modes-and-a-crash-between-two-steps) |
+| 恢复运行时，调用 `interrupt()` 的节点会从第一行代码重新执行 {{docs oss/python/langgraph/interrupts}} | 在捕获套件中实测成立：`interrupt()` 之前的代码执行了两次。 | [6.4](#s-interrupt-and-resume) |
+| 重放（Replay）会重新运行节点，而不会从缓存中读取结果 {{docs oss/python/langgraph/use-time-travel}} | 在捕获套件中实测成立：从工具步骤之前的检查点重放时，工具重新执行了一遍。 | [6.6](#s-time-travel-replay-update-state-and-forks) |
+| 结构化输出直接由主循环产出，无需额外的模型调用 {{docs oss/python/releases/langchain-v1}} | 在 Claude 上成立，但在绑定了工具的 Ollama 上失败。使用 Qwen3 4B 并附带查询工具时，`ToolStrategy` 在 39 项任务中全部未返回对象，`ProviderStrategy` 在 10 项任务中全部抛出异常。改用一次额外的提取调用则在两个提供商上均正常工作。Mac 与 Anthropic API。 | [4.3](#s-structured-output-which-strategy-on-which-provider) |
+| 队列工作进程每次最多并行运行 `N_JOBS_PER_WORKER` 个任务，默认值为 10 {{docs langsmith/agent-server-scale}} | 在 `langgraph dev` 下并非如此，其默认值为 1。20 个耗时 2 秒的后台任务，单并发耗时 41.0 秒，设为 10 时耗时 5.1 秒。使用 CPU 运行 Qwen3 4B 时，10 个后台智能体运行在 1 并发下耗时 47.1 秒，在 10 并发下耗时 44.4 秒，因为模型一次只能服务一个调用。x86 服务器虚拟机，各运行 1 次。 | [8.1](#s-agent-server-langgraph-dev-up-and-deploy) |
+| Agent Server 的 Postgres 任务队列确保每个任务精确执行一次（Exactly Once） {{docs langsmith/deploy-standalone-server}} | 将在下一版补充实测。完整服务端需要许可证密钥。仅运行库本身时并未提供“精确一次”的副作用保障：150 次测试中有 80 次写入两次，其中有 10 次甚至未触发进程终止。 | [8.8](#s-limits-at-the-pin-and-what-comes-in-the-next-edition) |
+| 两种部署类型的 Agent Server 都能从短暂的 Redis 或 Postgres 中断中恢复 {{docs langsmith/cloud-platform-features}} | 基于同样原因，将在下一版补充实测。 | [8.8](#s-limits-at-the-pin-and-what-comes-in-the-next-edition) |
+| 被中断工作进程上的运行任务会从其最后一个检查点恢复 {{docs langsmith/agent-server}} | 基于同样原因，将在下一版补充实测。 | [8.8](#s-limits-at-the-pin-and-what-comes-in-the-next-edition) |
+| Redis 不保存任何用户或运行数据 {{docs langsmith/agent-server}} | 基于同样原因，将在下一版补充实测。 | [8.8](#s-limits-at-the-pin-and-what-comes-in-the-next-edition) |
+| LangChain 产品页宣称 LangChain 运行在自带内置持久化与检查点机制的持久运行时之上 {{site langchain.com/langchain}} | 如前所述，只有当你显式传入检查点器时才生效。 | [1.3](#s-one-create-agent-run) |
 
-Five statements match our runs as written. Four hold only under a condition that the page does not state: a checkpointer that you pass, the point of the crash, or the provider. Four did not match at the pin. They are the retry count, the server recursion limit, the jobs default, and the Python rule of the release policy. Four need the full Agent Server, and [section 8.8](#s-limits-at-the-pin-and-what-comes-in-the-next-edition) lists them with the runs planned for the next edition.
+其中五条断言与我们的实测完全一致。四条仅在文档未注明的条件下成立（例如自行传入检查点器、特定的崩溃时机或特定模型提供商）。四条在固定版本下与实测不符，分别是重试次数、服务端递归限制、默认并发任务数以及发布政策中的 Python 版本规则。另有四条依赖完整的 Agent Server，[第 8.8 节](#s-limits-at-the-pin-and-what-comes-in-the-next-edition)列出了这些限制以及下一版计划进行的测试。
 
-Three of these results change how you build. Count the retries of your own provider package. Make each side effect safe to repeat. Test structured output on your own provider with tools bound.
+其中三项结果会直接影响你的构建方式：算清所用提供商包自身的重试次数；保证每个副作用操作都可安全重放；在绑定了工具的实际模型提供商上测试结构化输出。
 
-## When this is the wrong tool
+## 什么时候它不是合适的工具 {#s-langchain-langgraph-langsmith-and-deep-agents-when-this-is-the-wrong-tool}
 
-LangChain fits an agent that calls tools in a loop and needs to pause, stream, or resume. It costs some Python time on each model call, and disk space.
+LangChain 适合那些需要在循环中调用工具，并且需要暂停、流式输出或恢复执行的智能体。代价是每次模型调用会增加少量的 Python 执行开销以及额外的磁盘占用。
 
-**We measured** both on the Mac. On a real Qwen3 4B run of three model calls, `create_agent` added 15.6 ms to a run of 1.8 s. That is about 5 ms per call, from 40 shuffled runs. A fresh install of `langchain` with `langchain-openai` held 44 packages in 54,312 KiB, and `openai` alone held 14 packages in 26,356 KiB. [Section 3.1](#s-install-and-the-package-map) has the install and the import times.
+**我们实测了** Mac 上的这两项开销。在一次包含三次模型调用的真实 Qwen3 4B 运行中，`create_agent` 为总耗时 1.8 秒的运行增加了 15.6 毫秒，相当于每次调用约 5 毫秒（基于 40 次交替运行）。全新安装 `langchain` 与 `langchain-openai` 共包含 44 个包、占用 54,312 KiB，而单独安装 `openai` 仅包含 14 个包、占用 26,356 KiB。[第 3.1 节](#s-install-and-the-package-map)列出了完整的安装体积与导入耗时。
 
-If your program makes one model call with no tools and no state, the provider SDK alone does the same job with less code.
+如果你的程序只是发起一次不带工具、无需状态的单次模型调用，直接使用模型提供商的 SDK 代码更少，也能完成同样的工作。
 
 ```takeaways
-- Name the package with each version you write down, because the four projects number their packages apart.
-- Pass a checkpointer when you need a conversation to survive a turn.
-- Make every tool with a side effect safe to run twice.
-- Count the retry layers of your model before you set a timeout.
-- Check each claim in the table on your own provider before you depend on it.
+- 记录版本号时务必连带写出包名，因为四个项目各自维护独立的版本序列。
+- 需要对话跨轮次保留时，显式传入检查点器。
+- 让每一个带有副作用的工具都能够安全地重复执行。
+- 设定超时之前，先算清模型各层的叠加重试次数。
+- 在依赖上表中的任何一条特性前，先在你的实际模型提供商上验证。
 ```
 
-Sources: docs.langchain.com at docs commit 04d4d4a (oss/python/langgraph/overview, oss/python/releases/langchain-v1, oss/python/langchain/agents, oss/python/langchain/models, oss/python/langchain/middleware/built-in, oss/python/langgraph/graph-api, oss/python/langgraph/checkpointers, oss/python/langgraph/interrupts, oss/python/langgraph/use-time-travel, langsmith/env-var-cloud, langsmith/agent-server-scale, langsmith/deploy-standalone-server, langsmith/cloud-platform-features, langsmith/agent-server); capture/out/00-versions.txt, capture/out/05-agent-graph.txt, capture/out/07-structured-output.txt, capture/out/30-state-history-forks.txt, capture/out/32-interrupt-resume.txt, capture/out/38-recursion-limit.txt, capture/out/42-langsmith.txt; capture/lab/summary/crash-resume-mac.json, capture/lab/summary/retries-x86.json, capture/lab/summary/recursion-mac.json, capture/lab/summary/recursion-x86.json, capture/lab/summary/overhead-mac-real.json, capture/lab/summary/agent-server-x86.json, capture/lab/summary/agent-server-x86-real.json, capture/lab/summary/install-size-mac.json, capture/lab/T15-agent-server-x86/10-up-license-excerpt.txt, capture/lab/summary/crash-resume-x86.json, capture/lab/T02-crash-resume-x86/10-summary.txt, capture/lab/bench/summary-mac.json, capture/lab/bench/runs/structured.jsonl; libs/langchain_v1/langchain/agents/factory.py, libs/core/pyproject.toml, libs/langchain/langchain_classic/agents/agent.py at langchain==1.5.0; libs/prebuilt/langgraph/prebuilt/chat_agent_executor.py at langgraph 1.2.22; src/langsmith/utils.py at langsmith v0.14.17; the product page www.langchain.com/langchain, read 2026-11-14.
+Sources: 文档来源 docs.langchain.com（文档提交 04d4d4a：oss/python/langgraph/overview, oss/python/releases/langchain-v1, oss/python/langchain/agents, oss/python/langchain/models, oss/python/langchain/middleware/built-in, oss/python/langgraph/graph-api, oss/python/langgraph/checkpointers, oss/python/langgraph/interrupts, oss/python/langgraph/use-time-travel, langsmith/env-var-cloud, langsmith/agent-server-scale, langsmith/deploy-standalone-server, langsmith/cloud-platform-features, langsmith/agent-server）；捕获输出与实验记录 capture/out/00-versions.txt, capture/out/05-agent-graph.txt, capture/out/07-structured-output.txt, capture/out/30-state-history-forks.txt, capture/out/32-interrupt-resume.txt, capture/out/38-recursion-limit.txt, capture/out/42-langsmith.txt；capture/lab/summary/crash-resume-mac.json, capture/lab/summary/retries-x86.json, capture/lab/summary/recursion-mac.json, capture/lab/summary/recursion-x86.json, capture/lab/summary/overhead-mac-real.json, capture/lab/summary/agent-server-x86.json, capture/lab/summary/agent-server-x86-real.json, capture/lab/summary/install-size-mac.json, capture/lab/T15-agent-server-x86/10-up-license-excerpt.txt, capture/lab/summary/crash-resume-x86.json, capture/lab/T02-crash-resume-x86/10-summary.txt, capture/lab/bench/summary-mac.json, capture/lab/bench/runs/structured.jsonl；源码位置 libs/langchain_v1/langchain/agents/factory.py, libs/core/pyproject.toml, libs/langchain/langchain_classic/agents/agent.py（langchain==1.5.0）；libs/prebuilt/langgraph/prebuilt/chat_agent_executor.py（langgraph 1.2.22）；src/langsmith/utils.py（langsmith v0.14.17）；产品页面 www.langchain.com/langchain（2026-11-14 查阅）。

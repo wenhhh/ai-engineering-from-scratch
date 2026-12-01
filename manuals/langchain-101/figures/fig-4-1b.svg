@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 310" role="img" aria-labelledby="fig-4-1b-title fig-4-1b-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-4-1b-title">From draw_mermaid lines to a drawing</title>
-  <desc id="fig-4-1b-desc">The draw_mermaid output of the agent with one tool, line by line, next to the drawing it describes. 4 node lines give each node an id and a label: the :::first and :::last classes mark __start__ and __end__, and the label of tools carries the metadata __tools = add. 4 edge lines follow: --&gt; is a plain edge and -.-&gt; is a conditional edge. The drawing has 4 nodes, 1 plain edge, and 3 conditional edges.</desc>
+  <title id="fig-4-1b-title">从 draw_mermaid 文本行到图形的映射</title>
+  <desc id="fig-4-1b-desc">带有一个工具的智能体的 draw_mermaid 输出文本逐行对照其右侧图形。4 行节点定义给出各节点的 id 与标签：:::first 与 :::last 类分别标记 __start__ 与 __end__，tools 的标签携带元数据 __tools = add。随后是 4 行边定义：--&gt; 表示普通边，-.-&gt; 表示条件边。图形共包含 4 个节点、1 条普通边与 3 条条件边。</desc>
   <defs><marker id="fig-4-1b-head-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-ink, #1a1a1a)"/></marker><marker id="fig-4-1b-head-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-amber-ink, #85590c)"/></marker></defs>
-  <text x="20" y="20" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">THE LINES OF DRAW_MERMAID()</text>
-  <text x="420" y="20" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">THE DRAWING</text>
-  <text x="20" y="50" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">node lines: id(label), number matches the drawing</text>
+  <text x="20" y="20" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">DRAW_MERMAID() 输出行</text>
+  <text x="420" y="20" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">对应图形</text>
+  <text x="20" y="50" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">节点行：id(label)，编号与右侧图形对应</text>
   <circle cx="30" cy="68" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-indigo-ink, #4b4f9e)" stroke-width="1"/>
   <text x="30" y="72" font-size="11" text-anchor="middle" fill="var(--m-indigo-ink, #4b4f9e)">1</text>
   <text x="46" y="72" font-size="11">__start__([&lt;p&gt;__start__&lt;/p&gt;]):::first</text>
@@ -17,7 +17,7 @@
   <circle cx="30" cy="140" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-indigo-ink, #4b4f9e)" stroke-width="1"/>
   <text x="30" y="144" font-size="11" text-anchor="middle" fill="var(--m-indigo-ink, #4b4f9e)">4</text>
   <text x="46" y="144" font-size="11">__end__([&lt;p&gt;__end__&lt;/p&gt;]):::last</text>
-  <text x="20" y="174" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">edge lines: --&gt; plain, -.-&gt; conditional</text>
+  <text x="20" y="174" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">边行：--&gt; 为普通边，-.-&gt; 为条件边</text>
   <line x1="20" y1="192" x2="40" y2="192" stroke="var(--m-ink, #1a1a1a)" stroke-width="1.2" marker-end="url(#fig-4-1b-head-ink)"/>
   <text x="46" y="196" font-size="11">__start__ --&gt; model;</text>
   <line x1="20" y1="212" x2="40" y2="212" stroke="var(--m-amber-ink, #85590c)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#fig-4-1b-head-amber)"/>
@@ -47,5 +47,5 @@
   <text x="399" y="167.5" font-size="11" text-anchor="middle" fill="var(--m-indigo-ink, #4b4f9e)">3</text>
   <circle cx="525" cy="163.5" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-indigo-ink, #4b4f9e)" stroke-width="1"/>
   <text x="525" y="167.5" font-size="11" text-anchor="middle" fill="var(--m-indigo-ink, #4b4f9e)">4</text>
-  <text x="20" y="284" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">The frontmatter and the classDef lines only set the style.</text>
+  <text x="20" y="284" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">frontmatter 与 classDef 行仅用于设置样式。</text>
 </svg>

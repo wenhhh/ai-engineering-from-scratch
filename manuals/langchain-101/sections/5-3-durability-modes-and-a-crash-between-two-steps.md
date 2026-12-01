@@ -1,29 +1,29 @@
-# Durability modes, and a crash between two steps
+# 持久性模式与两步之间的崩溃
 
-> No durability mode protects a task that just returned, and a model can ask for one charge twice, so key each side effect and check your records first.
+> 没有任何持久性模式能够保护刚刚返回的任务，而且模型还可能对同一笔扣款发起两次请求，因此必须为每个副作用（Side effect）设置业务键并先查询本地记录。
 
-Your agent charges a card in a tool, and the process dies a moment later. You start it again and resume the thread. You ran `durability="sync"`, because the docs list it as the most durable mode. The ledger still holds two charges for the order.
+你的智能体在一个工具中完成银行卡扣款，片刻之后进程崩溃。你重启服务并恢复该线程。你明明传入了 `durability="sync"`，因为文档将其列为持久性最强的模式，可账本里这笔订单还是出现了两笔扣款记录。
 
-When you finish this section, you can say what each durability mode saves and what it waits for. You can predict what a resume runs after a crash, and make a side effect run once.
+读完本节后，你将能够说出每种持久性模式保存的内容与等待的时机，能够预测崩溃后恢复执行时会重跑哪些步骤，并能确保副作用只执行一次。
 
-## Three modes
+## 三种模式 {#s-durability-modes-and-a-crash-between-two-steps-three-modes}
 
-**Durability mode:** the `durability` argument of `invoke` and `stream`, which decides when the checkpoints of a run are written: `sync`, `async`, or `exit`.
+**持久性模式（Durability mode）：** `invoke` 和 `stream` 的 `durability` 参数，用于决定运行期间何时写入检查点，可选值为 `sync`、`async` 或 `exit`。
 
-The checkpointers page orders the modes from least to most durable {{docs oss/python/langgraph/checkpointers}}. The code gives `sync` one extra wait, and only one. [Section 2.3](#s-the-checkpoint-write-path-and-durability) traces every saver call of a run. The loop saves the output of each finished task with `put_writes` in the background, in every mode. `sync` then waits for the checkpoint `put` at the end of each step, before it plans the next step.
+文档的 checkpointers 页面按持久性从低到高排列了这三种模式 {{docs oss/python/langgraph/checkpointers}}。在源码中，`sync` 只比另一种模式多了一次等待，而且仅有这一次。[第 2.3 节](#s-the-checkpoint-write-path-and-durability)追踪了单次运行中的所有保存器调用。无论在哪种模式下，循环都会在后台通过 `put_writes` 保存每个已完成任务的输出；而 `sync` 仅是在每一步结束时等待该步检查点的 `put` 完成，然后再规划下一步。
 
-| Mode | What the loop saves during a run | What it waits for | What a crash repeated in our runs |
+| 模式 | 循环在运行期间保存什么 | 它会等待什么 | 实测中崩溃后恢复时会重跑什么 |
 |---|---|---|---|
-| `exit` | nothing until the run ends, fails, or stops at an interrupt | nothing | the whole run, from the input |
-| `async` | each checkpoint and the writes of each task, in the background | nothing | a task that had just returned, and a step after the last saved checkpoint |
-| `sync` | the same as `async` | the `put` of each checkpoint, before the next step | a task that had just returned |
+| `exit` | 在运行结束、失败或触发中断前不保存任何内容 | 什么都不等 | 从原始输入开始整次重跑 |
+| `async` | 在后台保存每个检查点及各任务的写入 | 什么都不等 | 刚刚返回但写入尚未落盘的任务，以及上次已保存检查点之后的步骤 |
+| `sync` | 与 `async` 相同 | 在进入下一步前等待每步检查点的 `put` 完成 | 刚刚返回但写入尚未落盘的任务 |
 
-The default is `async` in the code {{code libs/langgraph/langgraph/pregel/main.py}}. The checkpointers page does not say which mode is the default, and the Agent Server pages say `async` {{docs langsmith/agent-server}}. This manual records the gap as conflict D119.
+源码中的默认模式是 `async` {{code libs/langgraph/langgraph/pregel/main.py}}。checkpointers 页面没有说明默认模式是什么，而 Agent Server 页面注明默认是 `async` {{docs langsmith/agent-server}}。本手册将这处文档遗漏记录为冲突 D119。
 
-The kit runs a graph with two nodes on `InMemorySaver` in each mode, and counts the checkpoints:
+捕获套件在 `InMemorySaver` 上以三种模式分别运行了一个双节点图，并统计了保存的检查点数量：
 
 ```listing
-title: checkpoints saved in each mode
+title: 每种模式下保存的检查点数
 source: capture/out/31-durability.txt
 lang: text
 ---
@@ -34,14 +34,14 @@ durability=async: result {'n': 2}, 4 checkpoints, steps [2, 1, 0, -1]
 durability=exit: result {'n': 2}, 1 checkpoints, steps [2]
 ```
 
-`exit` saves only the last checkpoint, so a thread run in `exit` mode has no history to go back to.
+`exit` 仅保存最后一个检查点，因此以 `exit` 模式运行的线程没有可供回溯的历史记录。
 
-## sync with no checkpointer
+## 无检查点器时使用 sync {#s-durability-modes-and-a-crash-between-two-steps-sync-with-no-checkpointer}
 
-With no checkpointer, every mode warns that it has no effect. `async` and `exit` then run. `sync` raises, in `invoke` and in `stream`:
+当没有配置检查点器时，所有模式都会发出“无效果”警告。`async` 和 `exit` 随后可以正常运行，而 `sync` 无论在 `invoke` 还是 `stream` 中都会直接抛出异常：
 
 ```listing
-title: durability="sync" with no checkpointer
+title: 未配置检查点器时传入 durability="sync" 的报错
 source: capture/out/31-durability.txt
 lang: text
 ---
@@ -49,96 +49,96 @@ durability=sync invoke: raised AttributeError: 'SyncPregelLoop' object has no at
   warning: `durability` has no effect when no checkpointer is present.
 ```
 
-The loop waits on a checkpoint write that it never started {{code libs/langgraph/langgraph/pregel/main.py}}. This is issue #9267, open at the pin, and this manual records it as conflict D6. Pass `durability="sync"` only to a graph with a checkpointer. The old `checkpoint_during` argument still works, and it warns `LangGraphDeprecatedSinceV10`.
+这是因为循环试图等待一个它从未启动过的检查点写入操作 {{code libs/langgraph/langgraph/pregel/main.py}}。这就是在固定版本中尚未关闭的 issue #9267，本手册将其记录为冲突 D6。只有在图配备了检查点器时才能传入 `durability="sync"`。旧参数 `checkpoint_during` 依然可用，但会触发 `LangGraphDeprecatedSinceV10` 弃用警告。
 
-## A task that just returned
+## 刚刚返回的任务 {#s-durability-modes-and-a-crash-between-two-steps-a-task-that-just-returned}
 
-**Side effect:** a change that a node or tool makes outside the graph state, such as a charge or an email. A checkpoint cannot undo it.
+**副作用（Side effect）：** 节点或工具在图状态之外产生的变更，例如扣款或发送电子邮件。检查点无法撤销这种变更。
 
-The runtime part ran the case that `sync` is meant to cover. Three nodes run in parallel on `SqliteSaver`. `a` asks Qwen3 4B to name a fruit, and `b` calls a weather tool. `c` waits until both have returned, then waits a set time and exits the process. A new process resumes the thread with `invoke(None)`.
+运行时部分专门针对 `sync` 本应覆盖的场景做了测试：三个节点在 `SqliteSaver` 上并行执行，`a` 让 Qwen3 4B 说出一种水果，`b` 调用天气工具，`c` 等前两者都返回后等待指定时间并退出进程。随后由新进程通过 `invoke(None)` 恢复该线程。
 
-**We measured** this on the x86 server guest, 50 trials in each cell, in two runs. The intervals are Wilson 95 percent intervals:
+**我们实测了**这一过程：环境为 x86 服务器虚拟机，每组 50 次试验、共运行两轮。区间为 Wilson 95% 置信区间：
 
-| Mode | Wait before the crash | `a` ran again, run 1 and run 2 | Pooled |
+| 模式 | 崩溃前的等待时间 | 第 1 轮与第 2 轮中 `a` 重跑次数 | 合并统计 |
 |---|---|---|---|
-| `sync` | 0 s | 49 of 50, 48 of 50 | 97 of 100, 0.915 to 0.990 |
-| `async` | 0 s | 45 of 50, 50 of 50 | 95 of 100, 0.888 to 0.978 |
-| `sync` and `async` | 0.2 s | 0 of 50 in each run | 0 of 200 |
-| `exit` | 0 s and 0.2 s | no checkpoint, 100 of 100 | |
+| `sync` | 0 s | 50 次中 49 次，50 次中 48 次 | 100 次中 97 次，0.915 至 0.990 |
+| `async` | 0 s | 50 次中 45 次，50 次中 50 次 | 100 次中 95 次，0.888 至 0.978 |
+| `sync` 与 `async` | 0.2 s | 两轮均为 50 次中 0 次 | 200 次中 0 次 |
+| `exit` | 0 s 与 0.2 s | 无检查点，100 次中 100 次 | |
 
-The intervals overlap, so `sync` gave no protection over `async` here. `a` returned a few milliseconds before the crash, and its `put_writes` call had not finished. Both modes wait only at the end of the step, and the crash came first. After a wait of 0.2 s, the writes were saved in every trial. Every `exit` trial left no checkpoint, and `invoke(None)` raised `EmptyInputError`.
+两者的置信区间重叠，因此在这里 `sync` 并不比 `async` 提供更多保护。`a` 在崩溃前几毫秒刚返回，它的 `put_writes` 调用还没来得及完成。两种模式都只在步骤结束时等待，而崩溃发生在此之前。等待 0.2 秒后，所有试验的写入都已落盘。`exit` 的所有试验均未留下检查点，调用 `invoke(None)` 时都会抛出 `EmptyInputError`。
 
-## A crash at five points in an agent
+## 智能体五个时间点上的崩溃测试 {#s-durability-modes-and-a-crash-between-two-steps-a-crash-at-five-points-in-an-agent}
 
-The lab agent is `create_agent` with Qwen3 4B on Ollama and one tool, `charge(order_id, amount_usd)`. The tool inserts one row into a PostgreSQL ledger table, with autocommit. A driver started the agent in a new process and killed it with SIGKILL at one of five points. Another new process then resumed the thread with `invoke(None)`, or ran the input again when there was no checkpoint. [Figure](#fig-5-3b) shows the five points in one step.
+实验智能体由 `create_agent` 搭配运行在 Ollama 上的 Qwen3 4B 以及单个工具 `charge(order_id, amount_usd)` 构成。该工具会以自动提交（autocommit）方式向 PostgreSQL 账本表插入一行记录。驱动脚本每次都在新进程中启动智能体，并在五个时间点之一用 SIGKILL 杀死进程；之后另一个新进程调用 `invoke(None)` 恢复线程，若没有检查点则用原始输入重跑。[图](#fig-5-3b)展示了单步内的五个杀进程时间点。
 
 ```figure
 id: fig-5-3b
 kind: sequence
-title: the five kill points in the step of the tool
-claim: The charge is in the ledger from the second kill point on, and the step is durable only after put returns.
-caption: Read the rows from top to bottom. Each rose line is one kill point of the test, at the place in the step where the process died. From capture/lab/T02-crash-resume-x86/t02r_child.py.
+title: 工具执行步骤中的五个杀进程时间点
+claim: 从第二个杀进程时间点起扣款已进入账本，而该步骤只有在 put 返回后才真正持久化。
+caption: 从上到下按行阅读。每条玫红色线代表测试中的一个杀进程时间点，标示进程在步骤中死亡的位置。数据源自 capture/lab/T02-crash-resume-x86/t02r_child.py。
 ```
 
-1. `before_tool`: the tool started, and the charge has not run.
-2. `inside_tool`: the charge is committed, and the tool has not returned.
-3. `before_put_writes`: the tool returned, and its writes are not saved.
-4. `before_put`: the writes were given to the saver, and the checkpoint of the step is not saved.
-5. `after_tool`: the next model call is about to start.
+1. `before_tool`：工具已开始，但扣款尚未执行。
+2. `inside_tool`：扣款已经提交，但工具尚未返回。
+3. `before_put_writes`：工具已经返回，但其写入尚未保存。
+4. `before_put`：写入已交给保存器，但当前步骤的检查点尚未保存。
+5. `after_tool`：下一次模型调用即将开始。
 
-**We measured** this on the x86 server guest, with `SqliteSaver` and with `PostgresSaver` on PostgreSQL 16.15. Each cell of mode, saver, and kill point had 20 trials with no key. Of 560 killed trials, 331 charged the order twice. The final state was correct in all of them. Counts per mode, both savers together:
+**我们实测了**这一矩阵：在 x86 服务器虚拟机上分别测试 `SqliteSaver` 与基于 PostgreSQL 16.15 的 `PostgresSaver`。每种模式、保存器和杀进程时间点的组合均在无幂等键下运行 20 次试验。在 560 次被杀死的试验中，有 331 次对订单重复扣款，但所有试验的最终图状态都是正确的。以下为两种保存器合并后的重复扣款次数统计：
 
-| Kill point | `sync` | `async` | `exit` |
+| 杀进程时间点 | `sync` | `async` | `exit` |
 |---|---|---|---|
-| `before_tool` | 0 of 40 | 0 of 40 | 0 of 40 |
-| `inside_tool` | 40 of 40 | 40 of 40 | 40 of 40 |
-| `before_put_writes` | 24 of 40 | 38 of 40 | never reached, 10 trials |
-| `before_put` | 20 of 40 | 11 of 40 | 40 of 40 |
-| `after_tool` | 0 of 40 | 38 of 40 | 40 of 40 |
+| `before_tool` | 40 次中 0 次 | 40 次中 0 次 | 40 次中 0 次 |
+| `inside_tool` | 40 次中 40 次 | 40 次中 40 次 | 40 次中 40 次 |
+| `before_put_writes` | 40 次中 24 次 | 40 次中 38 次 | 从未到达，共 10 次试验 |
+| `before_put` | 40 次中 20 次 | 40 次中 11 次 | 40 次中 40 次 |
+| `after_tool` | 40 次中 0 次 | 40 次中 38 次 | 40 次中 40 次 |
 
 ```figure
 id: fig-5-3
 kind: chart
-title: crash trials that charged the order twice
-claim: Without a key, a kill inside the tool repeated the charge in every mode, and after the tool returned only sync at the next step was safe.
-caption: The left panel is the graph on the Mac, with no model, and each dot is one trial. Rose dots wrote twice, teal dots once, and hollow dots were never killed. The right panel is the Qwen3 4B agent on the x86 server guest, with no key. Each bar is 20 trials in the same colours, and the number counts the trials that charged twice. From capture/lab/summary/crash-resume-mac.json and capture/lab/summary/crash-resume-x86.json.
+title: 导致订单重复扣款的崩溃试验分布
+claim: 在没有幂等键的情况下，工具内部崩溃在所有模式下都会重复扣款；而在工具返回后，只有 sync 能在进入下一步时保证安全。
+caption: 左侧面板为 Mac 上无模型的图运行，每个圆点代表一次试验：玫红色表示写入两次，青绿色表示写入一次，空心点表示未被杀死。右侧面板为 x86 服务器虚拟机上无幂等键的 Qwen3 4B 智能体，每个柱状条代表采用相同配色的 20 次试验，数值为重复扣款的试验次数。数据源自 capture/lab/summary/crash-resume-mac.json 与 capture/lab/summary/crash-resume-x86.json。
 ```
 
-Read the table by kill point:
+按杀进程时间点逐行解读上表：
 
-- `inside_tool` repeated the charge in all 120 trials. The tool had no saved result, so the resume ran it again. No durability mode changes this.
-- `before_put_writes` is the task that just returned. `sync` repeated it in 24 of 40 trials, on SQLite 8 of 20 and on Postgres 16 of 20. `async` repeated it in 38 of 40.
-- `before_put` under `sync` repeated it on both savers, SQLite 12 of 20 and Postgres 8 of 20. The `put_writes` of the tool runs in the background, and it can still be running when `put` starts ([section 2.3](#s-the-checkpoint-write-path-and-durability)).
-- `after_tool` is where `sync` helps: 0 of 40 against 38 of 40 under `async`. The checkpoint of the tool step was saved before the next step began.
-- `exit` writes no pending writes during the run, so the kill at `before_put_writes` never came. Every other kill after the charge left no checkpoint, and the rerun charged again.
+- `inside_tool` 在全部 120 次试验中都重复扣款。工具没有保存下结果，恢复时自然会重新执行它。任何持久性模式都无法改变这一点。
+- `before_put_writes` 正好对应“刚刚返回的任务”。`sync` 在 40 次中重复了 24 次（SQLite 为 20 次中 8 次，Postgres 为 20 次中 16 次）；`async` 在 40 次中重复了 38 次。
+- 在 `before_put` 处，`sync` 在两种保存器上依然发生了重复（SQLite 为 20 次中 12 次，Postgres 为 20 次中 8 次）。因为工具的 `put_writes` 是在后台执行的，在 `put` 开始时它可能仍在运行（见[第 2.3 节](#s-the-checkpoint-write-path-and-durability)）。
+- `after_tool` 才是 `sync` 发挥作用的地方：重复率为 40 次中 0 次，而 `async` 为 40 次中 38 次。此时工具步骤的检查点已经在下一步开始前落盘。
+- `exit` 在运行期间不会写出待写入项，因此 `before_put_writes` 这一时间点不会触发；扣款之后的其余每个崩溃点都不会留下检查点，重跑就会再次扣款。
 
-Issue #8039 reports that `sync` does not fix the order of `put_writes` and `put`, so recovery differs between hosts {{issue 8039}}. It is open at the pin. The docs promise of `sync` holds at the step boundary, and our `after_tool` cells confirm it. It says nothing about a crash inside a step.
+issue #8039 报告指出 `sync` 并不固定 `put_writes` 与 `put` 的顺序，因此不同宿主机上的恢复表现可能不同 {{issue 8039}}，该问题在当前固定版本中仍处于开放状态。文档关于 `sync` 的承诺仅在步骤边界成立，我们的 `after_tool` 测试数据证实了这一点，但它对步骤内部发生崩溃的情况不作保证。
 
-The Mac ran the same five points on a graph whose node appends one line to a file, with no model. The line was written twice in 80 of 150 trials, with the same shape by kill point. Those rows stay valid. The agent rows of that matrix used a scripted model, and the x86 rows above replace them.
+在 Mac 上我们对一个不含模型、仅由节点向文件追加一行的图也跑了同样的五个崩溃点。在 150 次试验中有 80 次写入了两行，各时间点的分布形态一致，这批图试验数据依然有效；而 Mac 上原本使用脚本模拟模型的智能体数据已被上述 x86 真实模型数据替代。
 
-A resume also repeats model calls. A run needs two. Under `sync`, every trial made 2 model calls in all. Under `async`, 77 of 450 trials made 3, because the first model call ran again after a kill at `before_tool`. Under `exit`, 270 of 390 trials made 3 and 90 made 4.
+崩溃恢复同样会导致模型调用重跑。一次完整运行本应只需两次模型调用：在 `sync` 下，每次试验总计确实只发起了 2 次模型调用；在 `async` 下，450 次试验中有 77 次发起了 3 次调用，因为 `before_tool` 崩溃后首次模型调用被重跑了；在 `exit` 下，390 次试验中有 270 次发起了 3 次调用、90 次发起了 4 次调用。
 
-## next is empty, and the run is not done
+## next 为空，但运行尚未结束 {#s-durability-modes-and-a-crash-between-two-steps-next-is-empty-and-the-run-is-not-done}
 
-After a crash, you read the thread and decide if it needs a resume. A natural check is `get_state(config).next`: an empty tuple means the run ended. At the pin, that check is wrong after a crash.
+崩溃之后，你通常会读取线程状态来判断是否需要恢复。一个很自然的检查方式是看 `get_state(config).next`：如果返回空元组，似乎就代表运行已经结束。但在当前固定版本中，崩溃后这种判断是错误的。
 
-**We measured** this on the same agent matrix on the x86 server guest. After the kill, `next` was `()` in 217 of 1,260 killed trials, and none of those runs had finished. In each of them, `invoke(None, config)` ran the rest of the run and gave the correct final state. 177 of them were under `async`. The other 40 were under `sync` at `before_put`. The Mac graph matrix, with no model, showed it in 31 of 140 killed trials.
+**我们实测了**上述 x86 服务器虚拟机智能体矩阵中的同一批数据。在被杀死的 1,260 次试验中，有 217 次在崩溃后读取到的 `next` 为 `()`，而这些运行实际上全都没有结束。在这 217 次试验中调用 `invoke(None, config)` 都能顺利跑完剩余流程并给出正确的最终状态。其中 177 次来自 `async` 模式，另外 40 次来自 `sync` 模式下的 `before_put`。Mac 上无模型的图矩阵也在 140 次被杀死试验中出现了 31 次这种现象。
 
-Do not decide on `next` alone. Record in your own store that a run started and that it finished, and resume every thread that started and did not finish. A thread with no checkpoint has nothing to resume, so keep the original input in that store and start the run again.
+切勿仅凭 `next` 下结论。你需要在自己的业务存储中记录某次运行何时开始、何时完成，并对所有已开始但未完成的线程执行恢复。由于完全没有检查点的线程无法恢复，因此还要在该存储中保留原始输入，以便从头重启运行。
 
-The history after a kill at `before_tool` also differs by mode. Under `sync` it held 3 checkpoints in 90 of 90 trials, and under `async` 2 in 90 of 90. Under `exit` it held none, so the driver had to start the run again from the input. The checkpointers page warns that a thread with no durable checkpoint looks like a thread that was never run {{docs oss/python/langgraph/checkpointers}}.
+在 `before_tool` 处崩溃后的历史记录也会因模式而异。`sync` 下 90 次中有 90 次保留了 3 个检查点，`async` 下 90 次中有 90 次保留了 2 个，而 `exit` 下一个检查点也没有，驱动只能从输入重新开始。checkpointers 页面也提醒：没有持久化检查点的线程看起来就像从未运行过一样 {{docs oss/python/langgraph/checkpointers}}。
 
-## The fix: a key on the effect, and a check of your records
+## 修复方案：为副作用加键并核查自身记录 {#s-durability-modes-and-a-crash-between-two-steps-the-fix-a-key-on-the-effect-and-a-check-of-your-records}
 
-**Idempotency key:** a value that names one side effect, so that the effect can check if it already happened and skip itself.
+**幂等键（Idempotency key）：** 唯一标识某一次副作用的值，使该副作用在执行前能够检查自身是否已经发生，若已发生则跳过。
 
-The fault tolerance page says that the key must be durable before the effect runs {{docs oss/python/langgraph/fault-tolerance}}. The lab tool builds one of two keys and writes it in the same statement as the charge. A unique column on the key refuses a second row:
+官方文档的 fault tolerance 页面指出，幂等键必须在副作用执行前就持久化 {{docs oss/python/langgraph/fault-tolerance}}。实验工具构造了两种键之一，并在扣款的同一条 SQL 语句中写入它，利用唯一约束列拒绝重复行：
 
 ```listing
-title: the charge tool with an idempotency key
+title: 带幂等键的扣款工具实现
 source: capture/lab/T02-crash-resume-x86/t02r_child.py
 lang: python
-note: The insert into the attempts table and the branch with no key are cut.
+note: 已节略插入 attempts 表的代码以及无键分支。
 ---
     @tool
     def charge(order_id: str, amount_usd: int, runtime: ToolRuntime) -> str:
@@ -156,34 +156,34 @@ note: The insert into the attempts table and the branch with no key are cut.
                          (A.trial, A.phase, call_id, str(order_id), amount_usd, time.time(), key))
 ```
 
-**We measured** both keys on the same matrix on the x86 server guest:
+**我们实测了** x86 服务器虚拟机同一矩阵下的两种幂等键表现：
 
-| Key | Killed trials that charged twice | Where |
+| 幂等键 | 重复扣款的崩溃试验数 | 发生位置 |
 |---|---|---|
-| none | 331 of 560 | every mode, see the table above |
-| thread and `tool_call_id` | 120 of 560 | all 120 in `exit`, 0 of 400 in `sync` and `async` |
-| thread and order id | 0 of 140 | none, 5 trials per cell |
+| 无 | 560 次中 331 次 | 所有模式，见上表 |
+| 线程与 `tool_call_id` | 560 次中 120 次 | 全部 120 次均在 `exit`，`sync` 与 `async` 为 400 次中 0 次 |
+| 线程与订单 ID | 140 次中 0 次 | 无重复，每格 5 次试验 |
 
-The `tool_call_id` key failed only in `exit`. There was no checkpoint, so the rerun called the model again, and `ChatOllama` gave the new call a new id. A maintainer suggests the `tool_call_id` key on issue #9185 {{issue 9185}}. It works once the AI message that holds the id is in a checkpoint, which `sync` and `async` gave in every trial here. On the Mac graph with no model, a key on the thread and the node name gave 0 repeats in 150 trials.
+`tool_call_id` 键仅在 `exit` 模式下失效。因为没有检查点，重跑会再次调用模型，而 `ChatOllama` 为新生成的调用分配了新的 ID。有维护者在 issue #9185 中建议使用 `tool_call_id` 作为键 {{issue 9185}}；只要包含该 ID 的 AI 消息已经落盘到检查点中，它就能生效——这里的 `sync` 和 `async` 在每一次试验中都做到了这一点。在 Mac 的无模型图中，采用“线程与节点名”作为键在 150 次试验中也取得了 0 次重复。
 
-For a node in a graph, the task namespace plays the same part. A node reads it as `checkpoint_ns`, in the form `<node>:<task id>`:
+对于图中的普通节点，任务命名空间起着相同的作用。节点可以通过 `checkpoint_ns` 读取它，格式为 `<node>:<task id>`：
 
 ```listing
-title: reading the task namespace in a node
+title: 在节点内读取任务命名空间
 source: capture/lab/internals/03-checkpoint/crash.py
 lang: python
 ---
         rec["ns"] = get_config()["configurable"]["checkpoint_ns"]
 ```
 
-In the crash runs of the runtime part, every node that ran again had the namespace of its first run, in `sync` and in `async`. A key built on it would have skipped all 98 repeats of `a`. Under `exit`, a crash leaves nothing to resume, so the ids are new there too.
+在运行时部分的崩溃测试中，无论是 `sync` 还是 `async`，每个重跑的节点拿到的都是第一次运行时的同一个命名空间；基于它构造的键本可以拦下 `a` 全部 98 次重跑。而在 `exit` 模式下崩溃不会留下任何恢复信息，因此各 ID 也都会重新生成。
 
-## A model that asks twice
+## 模型自己请求了两次 {#s-durability-modes-and-a-crash-between-two-steps-a-model-that-asks-twice}
 
-A key on the call stops the rerun of a call that the checkpoint saved. It cannot stop a second call that the model asked for. The failure drill of [section 8.7](#s-a-failure-drill) asks Qwen3 4B to charge a card once, on `SqliteSaver` with `durability="sync"`, and kills the process inside the tool:
+针对单次调用的键可以阻止已保存调用的重放，却拦不住模型主动发出第二次工具调用。[第 8.7 节](#s-a-failure-drill)的故障演练要求 Qwen3 4B 在搭配 `durability="sync"` 的 `SqliteSaver` 上对一张卡扣款一次，并在工具执行内部杀死进程：
 
 ```listing
-title: the crash case of the failure drill, first of three runs
+title: 故障演练中的崩溃用例（三次运行中的第一次）
 source: capture/lab/failure-drill-x86/drill-run1.log
 lang: text
 ---
@@ -193,22 +193,22 @@ lang: text
   after     exit -9, then the resume: 2 charge, next [], last 'Charged'
 ```
 
-**We measured** it three times on the x86 server guest. The model sent two `charge_card` calls for the one charge in its first reply, in 3 of 3 runs. With no key, the runs charged 4, 4, and 3 times. With the `tool_call_id` key, they charged 2, 2, and 2 times. The key stopped every rerun of a saved call, and it let the second call through.
+**我们实测了**三次，均在 x86 服务器虚拟机上完成。在 3 次运行中有 3 次，模型在首轮回复中就针对这一笔扣款发出了两个 `charge_card` 工具调用。没有幂等键时，三次运行分别扣款 4 次、4 次和 3 次；加上 `tool_call_id` 键后，分别扣款 2 次、2 次和 2 次。该键成功阻止了已保存调用的每一次重放，但依然放行了模型自己发起的第二个调用。
 
-In the agent matrix, the system prompt said to call the tool once. There the model asked for exactly one call in 1,290 of 1,290 trials. A prompt lowers the rate, and the effect still needs a check.
+在前面的智能体矩阵测试中，系统提示词明确规定了只能调用一次该工具，结果模型在 1,290 次试验中有 1,290 次都只发起了恰好一次调用。提示词可以降低重复请求概率，但副作用本身仍然必须做校验。
 
-So key the effect on what it means. Use the order id, or the id of the business record that the effect changes, and leave the thread id out of the key. The same order in a second thread must give the same key. Check your records for that key before the effect, and return the saved result when it is there. With an outside service, send the key with the request, and let the service refuse a second request with the same key.
+因此，要按照副作用的业务含义来构造幂等键：使用订单 ID 或被该副作用修改的业务记录 ID，并且不要把线程 ID 放进键里——同一个订单就算出现在另一个线程里也应当得到相同的键。执行副作用前先在你的记录中查询该键，如果已有记录就直接返回保存的结果。调用外部服务时，把该键随请求一并发送，由外部服务拒绝重复键的第二次请求。
 
-`AsyncSqliteSaver`, `AsyncPostgresSaver` under a crash, and Agent Server under a crash come in the next edition, as [section 8.8](#s-limits-at-the-pin-and-what-comes-in-the-next-edition) says.
+`AsyncSqliteSaver`、崩溃场景下的 `AsyncPostgresSaver` 以及崩溃场景下的 Agent Server 将在下一版补充，详见[第 8.8 节](#s-limits-at-the-pin-and-what-comes-in-the-next-edition)。
 
 ```takeaways
-- Expect a node or tool that returned just before a crash to run again, in sync and in async.
-- Expect sync to protect the step boundary only, and pass it only with a checkpointer.
-- Key each side effect on the business record, such as the order id, and leave the thread id out.
-- Use checkpoint_ns or tool_call_id only to spot a replayed call, never to stop a repeated request.
-- Check your records before the effect, because a model can ask for one charge twice.
-- Do not read an empty next as a finished run after a crash.
-- Record run start and end in your own store, and resume every run without an end.
+- 要预期在崩溃前刚刚返回的节点或工具会在恢复时重跑，无论处于 sync 还是 async 模式。
+- 要清楚 sync 只保护步骤边界，并且只能在配备检查点器时传入它。
+- 为每个副作用按业务记录（如订单 ID）构造幂等键，且不要包含线程 ID。
+- 仅使用 checkpoint_ns 或 tool_call_id 来识别重放调用，绝不能指望它阻止模型发起的重复请求。
+- 执行副作用前先检查自身记录，因为模型可能会对同一笔扣款请求两次。
+- 崩溃后不要仅凭 next 为空就认定运行已经结束。
+- 在自己的存储中记录每次运行的开始与结束，并恢复所有尚未结束的运行。
 ```
 
-Sources: capture/s_persist.py, capture/out/31-durability.txt; capture/lab/internals/03-checkpoint/crash.py, capture/lab/internals/03-checkpoint/crash.txt, capture/lab/internals/03-checkpoint/crash.json, capture/lab/internals/03-checkpoint/taskns.txt, capture/lab/internals/03-checkpoint/taskns.json; capture/lab/summary/crash-resume-x86.json, capture/lab/T02-crash-resume-x86/01-agent-matrix.jsonl, capture/lab/T02-crash-resume-x86/02-agent-matrix-rep5-19.jsonl, capture/lab/T02-crash-resume-x86/09-summary-table.txt, capture/lab/T02-crash-resume-x86/10-summary.txt, capture/lab/T02-crash-resume-x86/t02r_child.py, capture/lab/T02-crash-resume-x86/t02r_drive.py; capture/lab/summary/failure-drill-x86.json, capture/lab/failure-drill-x86/drill-run1.log, capture/lab/failure-drill-x86/drill-run2.log, capture/lab/failure-drill-x86/drill-run3.log, capture/lab/failure-drill-x86/drill_real.py; capture/lab/summary/crash-resume-mac.json, capture/lab/summary/crash-next-mac.json, capture/lab/T02-crash-resume-mac/01-graph-matrix.jsonl, capture/lab/T02-crash-resume-mac/03-graph-idempotent.jsonl, capture/lab/T02-crash-resume-mac/t02_child.py; libs/langgraph/langgraph/pregel/main.py, libs/langgraph/langgraph/pregel/_loop.py, and libs/langgraph/langgraph/types.py at langgraph 1.2.22; docs.langchain.com at docs commit 04d4d4a (oss/python/langgraph/checkpointers, oss/python/langgraph/fault-tolerance, langsmith/agent-server); GitHub issues langchain-ai/langgraph#9267, #8039, #9185.
+Sources: capture/s_persist.py, capture/out/31-durability.txt; capture/lab/internals/03-checkpoint/crash.py, capture/lab/internals/03-checkpoint/crash.txt, capture/lab/internals/03-checkpoint/crash.json, capture/lab/internals/03-checkpoint/taskns.txt, capture/lab/internals/03-checkpoint/taskns.json; capture/lab/summary/crash-resume-x86.json, capture/lab/T02-crash-resume-x86/01-agent-matrix.jsonl, capture/lab/T02-crash-resume-x86/02-agent-matrix-rep5-19.jsonl, capture/lab/T02-crash-resume-x86/09-summary-table.txt, capture/lab/T02-crash-resume-x86/10-summary.txt, capture/lab/T02-crash-resume-x86/t02r_child.py, capture/lab/T02-crash-resume-x86/t02r_drive.py; capture/lab/summary/failure-drill-x86.json, capture/lab/failure-drill-x86/drill-run1.log, capture/lab/failure-drill-x86/drill-run2.log, capture/lab/failure-drill-x86/drill-run3.log, capture/lab/failure-drill-x86/drill_real.py; capture/lab/summary/crash-resume-mac.json, capture/lab/summary/crash-next-mac.json, capture/lab/T02-crash-resume-mac/01-graph-matrix.jsonl, capture/lab/T02-crash-resume-mac/03-graph-idempotent.jsonl, capture/lab/T02-crash-resume-mac/t02_child.py; libs/langgraph/langgraph/pregel/main.py、libs/langgraph/langgraph/pregel/_loop.py 与 libs/langgraph/langgraph/types.py（langgraph 1.2.22）; docs.langchain.com（docs 提交 04d4d4a：oss/python/langgraph/checkpointers、oss/python/langgraph/fault-tolerance、langsmith/agent-server）; GitHub issues langchain-ai/langgraph#9267、#8039、#9185。
