@@ -3,7 +3,7 @@
 > 三类系统塑造了现代问答：抽取式寻找跨度，检索增强式以文档为依据，生成式产出答案。现代 AI 助手都融合了这三者。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 5 · 11（机器翻译，Machine Translation），阶段 5 · 10（注意力机制，Attention Mechanism）
 **Time:** ~75 分钟
 

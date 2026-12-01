@@ -3,7 +3,7 @@
 > 自动语音识别问“说了什么”，说话人识别问“谁说的”。数学形式看起来相同，都是嵌入加余弦，但生产中的每项决策都围绕一个等错误率数字展开。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 6 · 02（频谱图与梅尔特征），阶段 5 · 22（嵌入模型）
 **Time:** ~45 分钟
 

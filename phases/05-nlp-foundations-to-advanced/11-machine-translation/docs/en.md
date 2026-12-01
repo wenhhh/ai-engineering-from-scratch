@@ -3,7 +3,7 @@
 > 翻译为 NLP 研究提供了三十年的资金支持，如今仍在继续。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 5 · 10（注意力机制，Attention Mechanism），阶段 5 · 04（GloVe、FastText 与子词，Subword）
 **Time:** ~75 分钟
 

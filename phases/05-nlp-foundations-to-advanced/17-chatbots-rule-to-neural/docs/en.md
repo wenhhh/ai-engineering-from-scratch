@@ -3,7 +3,7 @@
 > ELIZA 用模式匹配回应。DialogFlow 映射意图。GPT 从权重中回答。Claude 运行工具并验证。每个时代都解决了上一代最严重的失败。
 
 **Type:** Learn
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 5 · 13（问答 Question Answering）、阶段 5 · 14（信息检索 Information Retrieval）
 **Time:** 约 75 分钟
 

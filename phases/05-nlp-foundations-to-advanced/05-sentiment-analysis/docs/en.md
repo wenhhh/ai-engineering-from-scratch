@@ -3,7 +3,7 @@
 > 经典的 NLP 任务。传统文本分类需要掌握的大部分知识，都能在这里看到。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 5 · 02（词袋与 TF-IDF，BoW + TF-IDF），阶段 2 · 14（朴素贝叶斯，Naive Bayes）
 **Time:** ~75 分钟
 
@@ -200,7 +200,7 @@ pipe.fit(X_train, y_train)
 print(pipe.score(X_test, y_test))
 ```
 
-注意三点：`stop_words=None` 保留否定词；`ngram_range=(1, 2)` 加入二元词组，使 `not_good` 成为特征；`sublinear_tf=True` 抑制重复词。这三个开关，正是 SST-2 上准确率 75% 的基线与 85% 的基线之间的区别。
+注意三点：`stop_words=None` 保留否定词；`ngram_range=(1, 2)` 加入二元词组，使 `not good` 成为特征（scikit-learn 用空格连接两个词）；`sublinear_tf=True` 抑制重复词。这三个开关，正是 SST-2 上准确率 75% 的基线与 85% 的基线之间的区别。
 
 ### 何时使用 Transformer（When to reach for a transformer）
 

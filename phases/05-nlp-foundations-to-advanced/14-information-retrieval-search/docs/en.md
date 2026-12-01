@@ -3,7 +3,7 @@
 > BM25 精确但脆弱，稠密检索覆盖广却会漏关键词。混合检索是 2026 年的默认选择，其余工作都是调优。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 5 · 02（词袋与 TF-IDF，BoW + TF-IDF），阶段 5 · 04（GloVe、FastText 与子词，Subword）
 **Time:** ~75 分钟
 

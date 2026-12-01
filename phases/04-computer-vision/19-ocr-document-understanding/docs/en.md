@@ -71,7 +71,7 @@ CTC 让卷积循环神经网络（Convolutional Recurrent Neural Network，CRNN�
 
 ### 版面解析（Layout parsing）
 
-对于结构化文档，运行版面检测器，例如 LayoutLMv3、DocLayNet，为各区域标注标题、段落、插图、表格、脚注。阅读顺序就变为“按版面顺序遍历区域并拼接”。
+对于结构化文档，运行版面模型（LayoutLMv3，或在 DocLayNet 数据集上训练的检测器），为各区域标注标题、段落、插图、表格、脚注。阅读顺序就变为“按版面顺序遍历区域并拼接”。
 
 表单使用**键值提取（Key-Value Extraction）**模型，视觉丰富文档用 Donut，普通扫描件用 LayoutLMv3。它们接收图像、检测文本与位置，预测结构化键值对。
 
@@ -160,18 +160,23 @@ class TinyCRNN(nn.Module):
 
 ### 第 3 步：合成 OCR（Step 3: Synthetic OCR）
 
-生成白底黑字的数字字符串，用于端到端冒烟测试。
+生成白底黑字字符串，用于端到端冒烟测试。每个字符变成一列六条横杠，用二进制编码其在词汇表中的索引。图像必须携带字符身份信息：如果每个字符都是相同的空白方块，模型就无法区分 `a` 和 `x`，损失也会停滞。
 
 ```python
 import numpy as np
+
+GLYPHS = "0123456789abcdefghijklmnopqrstuvwxyz"
 
 def synthetic_line(text, height=32, char_width=16):
     W = char_width * len(text)
     img = np.ones((height, W), dtype=np.float32)
     for i, c in enumerate(text):
         x = i * char_width
-        shade = 0.0 if c.isalnum() else 0.5
-        img[6:height - 6, x + 2:x + char_width - 2] = shade
+        code = GLYPHS.find(c) + 1
+        for bit in range(6):
+            if code >> bit & 1:
+                y = 4 + 4 * bit
+                img[y:y + 3, x + 2:x + char_width - 2] = 0.0
     return img
 
 
@@ -202,7 +207,7 @@ print(f"images: {imgs.shape}   targets: {targets.shape}   lengths: {lengths.toli
 model = TinyCRNN(vocab_size=len(vocab))
 opt = torch.optim.Adam(model.parameters(), lr=1e-3)
 
-for step in range(200):
+for step in range(400):
     strings = ["abc" + str(step % 10)] * 4 + ["xyz" + str((step + 1) % 10)] * 4
     imgs, targets, target_lens = build_batch(strings, vocab)
     log_probs = model(imgs)  # (W', 8, vocab)
@@ -211,7 +216,7 @@ for step in range(200):
     opt.zero_grad(); loss.backward(); opt.step()
 ```
 
-在这个简单合成数据上，损失应在 200 步内从约 3 降至约 0.2。
+在这个简单合成数据上，损失应在 400 步内从两位数降至约 0.3。`code/main.py` 在其自己的字符串集上运行相同循环，然后解码三个测试字符串。
 
 ## 实际使用（Use It）
 

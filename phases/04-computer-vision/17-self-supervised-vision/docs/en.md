@@ -177,7 +177,7 @@ print(f"InfoNCE with identical pairs:  {loss_same:.3f}")
 print(f"InfoNCE with random pairs:     {loss_random:.3f}")
 ```
 
-相同配对应产生较低损失，在大批量与低温度下接近 0。16 对样本的批次中，随机配对应产生 log(2N-1) = ~log(31) = ~3.4。
+相同配对应产生较低损失，在大批量与低温度下接近 0。16 对样本的批次中，随机配对应产生 $\log(2N-1) \approx \log(31) \approx 3.4$。
 
 ### 第 4 步：MAE 风格遮蔽（Step 4: MAE-style masking）
 

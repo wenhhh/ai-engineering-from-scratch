@@ -22,8 +22,8 @@ tags: [evaluation, wer, mos, utmos, eer, der, fad, mmau, leaderboard]
 
 示例输出：
 - 主指标：UTMOS，每语言 50 条提示词的配对音频；人工 MOS，每语言 20 名听者，与基线盲测 A/B。
-- 次指标：首音频时间（Time to First Audio，TTFA）中位数与 P95，必须达到基线；对固定声音参考 SECS &gt; 0.80，确保说话人不退化；往返 ASR（Whisper-large-v3-turbo）的 CER &lt; 2%。
-- 归一化：英语用 Whisper-normalizer，西班牙语用 Hugging Face multilingual-normalizer，计算往返 WER。
+- 次指标：首音频时间（Time to First Audio，TTFA）中位数与 P95，必须达到基线；对固定声音参考 SECS &gt; 0.80，确保说话人不退化；往返 ASR（Whisper-large-v3-turbo）在英语与西班牙语上每语言的 WER &lt; 2%（两者均以空格分词，适合使用 WER；没有词边界的语言使用 CER）。
+- 归一化：英语使用 `openai-whisper` 包中的 `EnglishTextNormalizer`，西班牙语及语码混合提示词使用其 `BasicTextNormalizer`，在计算往返 WER 前同时应用于参考文本与假设文本。本课的 `wer()` 辅助函数仅支持 ASCII，因此西班牙语请使用这些归一化器（或外部评估器）。
 - 公共基准：TTS Arena（英语）与 Artificial Analysis Speech，用于相对 ELO 定位。目标是与最近竞争对手差距不超过 50 ELO。
 - 内部数据：200 条留出提示词，每语言 100 条，覆盖金额、日期、产品名、两句旁白、情绪朗读、语码混合；10 种人口特征声音。
-- 报告：发布说明突出 UTMOS 与 MOS，包含 P50/P95 TTFA 直方图、SECS 累积分布函数（CDF）、CER 逐类细分及失效模式说明，如语码混合提示词失败率 X%。
+- 报告：发布说明突出 UTMOS 与 MOS，包含 P50/P95 TTFA 直方图、SECS 累积分布函数（CDF）、WER/CER 逐类细分及失效模式说明，如语码混合提示词失败率 X%。

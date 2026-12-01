@@ -83,14 +83,16 @@ Marigold（Ke 等，CVPR 2024）将深度估计重构为条件图生图扩散，
 
 将深度为 `d` 的像素 `(u, v)` 提升为相机坐标系中的三维点 `(X, Y, Z)`：
 
-```
-fx, fy, cx, cy = 相机内参
-X = (u - cx) * d / fx
-Y = (v - cy) * d / fy
-Z = d
+```math
+\begin{aligned}
+f_x, f_y, c_x, c_y &= \text{camera intrinsics} \\
+X &= (u - c_x) \cdot d / f_x \\
+Y &= (v - c_y) \cdot d / f_y \\
+Z &= d
+\end{aligned}
 ```
 
-内参来自可交换图像文件格式（Exchangeable Image File Format，EXIF）元数据、标定图案或单目内参估计器，例如 Perspective Fields、UniDepth。没有内参时，也可假设 60–70° 视场角（Field of View，FOV）以及适合中等分辨率的主点位置来渲染点云，但仅适合可视化，不适合测量。
+内参来自可交换图像文件格式（Exchangeable Image File Format，EXIF）元数据、标定图案或单目内参估计器，例如 Perspective Fields、UniDepth。没有内参时，也可假设 60–70° 视场角（Field of View，FOV）并将主点设在图像中心来渲染点云。这可用于可视化，但不适合测量。
 
 ### 评估（Evaluation）
 
@@ -246,7 +248,7 @@ depth_np = np.array(out["depth"])
 | 单目深度（Monocular Depth） | “单图深度” | 从一帧 RGB 估计深度，无需立体视觉或 LiDAR |
 | 相对深度（Relative Depth） | “有序深度” | 有顺序但没有现实单位的 z 值 |
 | 度量深度（Metric Depth） | “绝对距离” | 以米表示的深度，需要标定或接受度量监督训练的模型 |
-| 绝对相对误差（Absolute Relative Error，AbsRel） | “绝对相对误差” | |d_pred - d_gt| / d_gt 的均值，标准深度指标 |
+| 绝对相对误差（Absolute Relative Error，AbsRel） | “绝对相对误差” | $\lvert d_{\text{pred}} - d_{\text{gt}} \rvert / d_{\text{gt}}$ 的均值，标准深度指标 |
 | 阈值准确率（Delta Accuracy） | “delta < 1.25” | 预测与真值差距在 25% 以内的像素比例 |
 | 针孔相机（Pinhole Camera） | “fx, fy, cx, cy” | 将 (u, v, d) 提升为 (X, Y, Z) 的相机模型 |
 | 密集预测 Transformer（Dense Prediction Transformer，DPT） | “密集预测 Transformer” | 冻结 ViT 编码器之上的卷积解码器，用于深度估计 |

@@ -60,7 +60,7 @@ flowchart LR
 
 位置编码是三维的：为每个 (t, h, w) 坐标使用旋转嵌入或学习嵌入。注意力可采用：
 
-- **全联合注意力（Full Joint Attention）**：所有词元关注所有词元，N 个词元的复杂度为 O(N^2)，长视频难以承受。
+- **全联合注意力（Full Joint Attention）**：所有词元关注所有词元，$N$ 个词元的复杂度为 $O(N^2)$，长视频难以承受。
 - **分离注意力（Divided Attention）**：交替进行时间注意力（同一空间位置跨时间：`(H*W) * T^2`）与空间注意力（同一时间步跨空间：`T * (H*W)^2`）。TimeSformer 和多数视频 DiT 使用此方式。
 - **窗口注意力（Window Attention）**：在 (t, h, w) 局部窗口内计算，Video Swin 使用此方式。
 
@@ -213,7 +213,7 @@ class DividedAttentionBlock(nn.Module):
         return xs
 ```
 
-时间注意力在各空间位置跨时间计算，空间注意力在各帧内跨位置计算。用两次 O(T^2 + (HW)^2) 操作代替一次 O((THW)^2) 操作，这是 TimeSformer 和所有现代视频 DiT 的核心。
+时间注意力在各空间位置跨时间计算，空间注意力在各帧内跨位置计算。用两次 $O(T^2 + (HW)^2)$ 操作代替一次 $O((THW)^2)$ 操作，这是 TimeSformer 和所有现代视频 DiT 的核心。
 
 ### 第 4 步：组装微型视频 DiT（Step 4: Compose a tiny video DiT）
 
@@ -286,7 +286,7 @@ print(f"output {tuple(out.shape)}")
 | 世界模型（World Model） | “学习出来的模拟器” | 给定状态与动作，预测未来观测的模型 |
 | 视频 DiT（Video DiT） | “时空 Transformer” | 使用三维分块与分离注意力的扩散 Transformer |
 | 潜动作（Latent Action） | “推断出的控制” | 从帧对推断的离散或连续动作潜变量，用于下一帧生成的条件 |
-| 分离注意力（Divided Attention） | “先时间后空间” | 每个模块执行两次注意力，先跨时间再跨空间，使 O(N^2) 成本可控 |
+| 分离注意力（Divided Attention） | “先时间后空间” | 每个模块执行两次注意力，先跨时间再跨空间，使 $O(N^2)$ 成本可控 |
 | 对象恒存性（Object Permanence） | “物体持续存在” | 视频模型必须学习的场景属性，在食物与玻璃器皿上是经典失效点 |
 | 弗雷歇视频距离（Fréchet Video Distance，FVD） | “视频分布距离” | 弗雷歇 Inception 距离（Fréchet Inception Distance，FID）的视频对应指标，主要视觉质量指标 |
 | 逆动力学模型（Inverse Dynamics Model） | “观测转动作” | 给定当前状态与下一状态，输出连接两者的动作，闭合机器人控制回路 |

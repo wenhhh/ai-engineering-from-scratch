@@ -3,7 +3,7 @@
 > 无法衡量，就无法交付。本课列出 2026 年各音频任务的指标：自动语音识别（WER、CER、RTFx）、文本转语音（MOS、UTMOS、SECS、ASR 往返词错误率）、音频语言（MMAU、LongAudioBench）、音乐（FAD、CLAP）、说话人（EER），以及可用于比较的排行榜。
 
 **Type:** Learn
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 6 · 04、06、07、09、10；阶段 2 · 09（模型评估）
 **Time:** ~60 分钟
 
@@ -45,7 +45,7 @@
 
 **说话人编码器余弦相似度（Speaker Encoder Cosine Similarity，SECS）。** 用于声音克隆，计算参考与克隆输出的 ECAPA 嵌入余弦。&gt; 0.75 表示可辨识的克隆。
 
-**ASR 往返词错误率（WER-on-ASR-Round-Trip）。** 用 Whisper 识别 TTS 输出，对照输入文本计算 WER，捕获可懂度退化。2026 年最先进水平为 CER &lt; 2%。
+**ASR 往返词错误率（WER-on-ASR-Round-Trip）。** 用 Whisper 识别 TTS 输出，对照输入文本计算 WER，捕获可懂度退化。2026 年最先进水平为英语测试集上的 WER &lt; 2%（普通话测试集改为报告 CER）。
 
 **首音频时间（Time-to-First-Audio，TTFA）。** 实际墙钟延迟，Kokoro-82M 约 100 ms，F5-TTS 约 1 秒。
 
@@ -79,7 +79,7 @@
 
 **CLAP 分数（CLAP Score）。** 使用对比语言–音频预训练（CLAP）嵌入衡量文本–音频对齐，&gt; 0.3 表示合理对齐。
 
-**听评小组 MOS（Listening Panel MOS）。** 仍是消费级音乐的最终判据。Suno v5 在 TTS Arena 上 ELO 1293，来自人工成对偏好。
+**听评小组 MOS（Listening Panel MOS）。** 仍是消费级音乐的最终判据。Suno v5 在 Suno 自己的成对偏好基准测试中获得 ELO 1293。这是厂商提供的数据；TTS Arena 排名的是语音，而非音乐。
 
 ### 音频语言基准（Audio-language benchmarks）
 

@@ -79,7 +79,7 @@ def encode_bpe(word, merges):
     return symbols
 ```
 
-朴素实现的复杂度是 O(n·|merges|)。生产实现（tiktoken、HF Tokenizers）使用合并优先级查询和优先队列，运行时间接近线性。
+朴素实现的复杂度是 $O(n \cdot \lvert \text{merges} \rvert)$。生产实现（tiktoken、HF Tokenizers）使用合并优先级查询和优先队列，运行时间接近线性。
 
 ### 步骤 3：SentencePiece 实践
 

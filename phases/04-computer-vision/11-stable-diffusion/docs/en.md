@@ -55,8 +55,8 @@ flowchart LR
 
 普通文本条件为每个提示词 `c` 学习 `epsilon_theta(x_t, t, c)`。CFG 在训练相同网络时，以 10% 概率丢弃 `c`，替换为空嵌入，使一个模型同时预测条件与无条件噪声。推理时：
 
-```
-eps = eps_uncond + w * (eps_cond - eps_uncond)
+```math
+\epsilon = \epsilon_{\text{uncond}} + w \cdot (\epsilon_{\text{cond}} - \epsilon_{\text{uncond}})
 ```
 
 `w` 是引导强度，`w=0` 为无条件，`w=1` 为普通条件，`w>1` 牺牲多样性，让输出更加服从提示词。SD 默认为 `w=7.5`。
@@ -235,7 +235,7 @@ for step, batch in enumerate(dataloader):
 
 - **模型家族**：SD 1.5 适合开源社区微调，SDXL 适合更高保真度，SD3 / FLUX 适合最佳水平及严格许可要求。
 - **调度器**：20–30 步用 DPM-Solver++ 2M Karras，延迟要求低于 1 秒用 LCM-LoRA。
-- **精度**：4080/4090 用 `float16`，A100 及更新硬件用 `bfloat16`，显存紧张时通过 `bitsandbytes` 或 `compel` 使用 `int8`。
+- **精度**：4080/4090 用 `float16`，A100 及更新硬件用 `bfloat16`，显存紧张时通过 `bitsandbytes` 使用 `int8`。
 - **条件控制**：纯文本可用，更强控制则在基础流水线上增加 ControlNet，使用 Canny 边缘、深度或姿态。
 
 批量生成的社区工具是 `AUTO1111` / `ComfyUI`；生产 API 用 `diffusers` 加 `accelerate`，或配合 TensorRT 编译的 `optimum-nvidia`。

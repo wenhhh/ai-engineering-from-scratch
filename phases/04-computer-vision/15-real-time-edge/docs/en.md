@@ -41,7 +41,7 @@ flowchart LR
     style PWR fill:#dbeafe,stroke:#2563eb
 ```
 
-- **延迟（Latency）**：p50、p95、p99。仅对 p50 求平均会掩盖对实时系统重要的尾部行为。
+- **延迟（Latency）**：p50、p95、p99。仅报告 p50（或均值）会掩盖对实时系统重要的尾部行为。
 - **峰值内存（Peak memory）**：设备运行中出现的最大值，而非稳态平均值。嵌入式目标上的内存不足（Out of Memory，OOM）是致命问题，因此这一指标很重要。
 - **功率与能耗（Power / energy）**：电池设备每次推理消耗的毫焦耳数。常用 CPU/GPU 利用率 * 时间作为近似指标。
 

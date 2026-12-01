@@ -67,7 +67,7 @@ I3D 的技巧：选取预训练的二维 ImageNet 模型，沿新增时间轴复
 - I3D 膨胀免费带来迁移学习能力。
 
 缺点：
-- 比对应二维模型多 T/8 倍浮点运算量（Floating-Point Operations，FLOPs），这里指时间卷积核大小为 3、堆叠 3 次的情况。
+- 浮点运算量（Floating-Point Operations，FLOPs）大约是逐帧运行二维网络的 3 倍，因为每个 3x3 卷积核变成了 3x3x3。
 - 时间卷积核较小；长程运动需要金字塔或双流方法。
 
 适用场景：以运动为信号的动作识别，例如 Something-Something V2，以及 Kinetics 中运动特征占主导的类别。

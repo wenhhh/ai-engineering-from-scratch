@@ -3,7 +3,7 @@
 > 精确匹配和 F1 会遗漏语义等价，人工复核难以扩展。用 LLM 作裁判是生产方案，但必须充分校准，才能信任分数。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 5 · 13（问答 Question Answering）、阶段 5 · 14（信息检索 Information Retrieval）
 **Time:** 约 75 分钟
 

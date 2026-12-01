@@ -59,8 +59,8 @@ DDPM 将前向过程定义为带噪声的随机微分方程（Stochastic Differe
 
 整流流在干净数据与纯噪声之间定义**直线插值**：
 
-```
-x_t = (1 - t) * x_0 + t * epsilon,     t in [0, 1]
+```math
+x_t = (1 - t) \, x_0 + t \, \epsilon, \qquad t \in [0, 1]
 ```
 
 训练网络预测速度 `v_theta(x_t, t) = epsilon - x_0`，即沿干净数据到噪声直线路径的前向方向（`dx_t/dt`）。采样时反向积分该速度，从噪声向数据移动。得到的常微分方程（Ordinary Differential Equation，ODE）轨迹更接近直线，因此采样所需积分步数少得多。
@@ -338,7 +338,7 @@ out = pipe(prompt, guidance_scale=3.5, num_inference_steps=28).images[0]
 | 扩散 Transformer（DiT） | “Transformer 去噪器” | 替代 U-Net 作为扩散去噪器的 Transformer，处理分块潜变量 |
 | 自适应层归一化（AdaLN） | “条件化层归一化” | 在 LayerNorm 后应用可学习缩放、平移、门控，注入时间或文本条件，是现代 DiT 标准 |
 | 多模态 DiT（MMDiT） | “SD3 的多模态 DiT” | 文本与图像词元使用独立权重流，共享联合自注意力 |
-| 单流 / 双流（Single-stream / double-stream） | “FLUX 技巧” | 前 N 个模块双流，各模态独立权重；后续模块单流，拼接并共享权重以提高效率 |
+| 单流 / 双流（Single-stream / double-stream） | “FLUX 技巧” | 前 $N$ 个模块双流，各模态独立权重；后续模块单流，拼接并共享权重以提高效率 |
 | 整流流（Rectified flow） | “从噪声直线到数据” | 数据与噪声间线性插值，网络预测速度，推理所需 ODE 步数更少 |
 | 速度目标（Velocity target） | “epsilon - x_0” | 整流流回归目标，从干净数据指向噪声 |
 | 无分类器引导（CFG guidance） | “无分类器的条件引导” | 混合条件与无条件预测，整流流模型仍使用 |

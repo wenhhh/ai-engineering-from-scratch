@@ -3,7 +3,7 @@
 > 波形是原始信号，频谱图是表示形式，梅尔特征是适合机器学习的形式。现代自动语音识别和文本转语音流水线都会经过这些层次，第一步是理解采样与傅里叶变换。
 
 **Type:** Learn
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 1 · 06（向量与矩阵），阶段 1 · 14（概率分布）
 **Time:** ~45 分钟
 

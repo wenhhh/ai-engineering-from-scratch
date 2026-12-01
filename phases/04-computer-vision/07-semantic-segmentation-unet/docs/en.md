@@ -87,10 +87,10 @@ flowchart LR
 
 ### 像素网格上的交叉熵（Cross-entropy on a pixel grid）
 
-对于 C 类语义分割，模型输出为 `(N, C, H, W)`，目标为包含整数类别 ID 的 `(N, H, W)`。交叉熵与分类时相同，只是应用于每个空间位置：
+对于 $C$ 类语义分割，模型输出为 `(N, C, H, W)`，目标为包含整数类别 ID 的 `(N, H, W)`。交叉熵与分类时相同，只是应用于每个空间位置：
 
-```
-Loss = mean over (n, h, w) of -log( softmax(logits[n, :, h, w])[target[n, h, w]] )
+```math
+\text{Loss} = \mathop{\mathrm{mean}}\limits_{(n, h, w)} \left[ -\log\left( \mathop{\mathrm{softmax}}(\text{logits}[n, :, h, w])[\text{target}[n, h, w]] \right) \right]
 ```
 
 PyTorch 的 `F.cross_entropy` 原生支持该形状，无需重塑。
@@ -101,17 +101,19 @@ PyTorch 的 `F.cross_entropy` 原生支持该形状，无需重塑。
 
 Dice 损失直接优化预测掩码与真实掩码的重叠，解决这一问题：
 
-```
-Dice(p, y) = 2 * sum(p * y) / (sum(p) + sum(y) + epsilon)
-Dice_loss = 1 - Dice
+```math
+\begin{aligned}
+\mathop{\mathrm{Dice}}(p, y) &= \frac{2 \sum (p \cdot y)}{\sum p + \sum y + \epsilon} \\
+\text{Dice}_{\text{loss}} &= 1 - \text{Dice}
+\end{aligned}
 ```
 
 其中 `p` 是某类的 sigmoid/softmax 概率图，`y` 是二值真实掩码。只有完全重叠时损失才为零。因为基于比例，类别不平衡不会影响它。
 
 实践中使用**组合损失（Combined loss）**：
 
-```
-L = L_cross_entropy + lambda * L_dice       (lambda ~ 1)
+```math
+L = L_{\text{cross\_entropy}} + \lambda \cdot L_{\text{dice}} \qquad (\lambda \approx 1)
 ```
 
 交叉熵在训练早期提供稳定梯度，Dice 让训练后期专注于真正匹配掩码形状。这一组合是医学成像默认方案，在任何类别不平衡数据集上都很难被超越。
@@ -120,14 +122,14 @@ L = L_cross_entropy + lambda * L_dice       (lambda ~ 1)
 
 - **像素准确率（Pixel accuracy）**：预测正确的像素百分比，计算便宜。但在不平衡数据上失效，原因与分类准确率相同。
 - **逐类别交并比（IoU per class）**：各类掩码的交并比，按类别求平均得到 mIoU。
-- **Dice，像素上的 F1**：与 IoU 类似，`Dice = 2 * IoU / (1 + IoU)`。医学成像更常用 Dice，自动驾驶社区更常用 IoU，二者单调相关。
+- **Dice，像素上的 F1**：与 IoU 类似，$\text{Dice} = 2 \cdot \text{IoU} / (1 + \text{IoU})$。医学成像更常用 Dice，自动驾驶社区更常用 IoU，二者单调相关。
 - **边界 F1（Boundary F1）**：衡量预测边界与真实边界的接近程度，即使小偏移也会受罚。对半导体检测等高精度任务很重要。
 
 应报告逐类别 IoU，而不只是 mIoU。其他九类为 85% 时，平均值会掩盖某一类只有 15% 的事实。
 
 ### 输入分辨率取舍（Input resolution trade-off）
 
-U-Net 编码器四次将分辨率减半，因此输入尺寸必须能被 16 整除。医学图像常为 512x512 或 1024x1024，自动驾驶裁剪为 2048x1024。U-Net 内存成本随 `H * W * C_max` 增长；1024x1024 输入配 1024 瓶颈通道时，仅前向传播就已占用数 GB 显存。
+U-Net 编码器四次将分辨率减半，因此只有当输入尺寸能被 16 整除时，跳跃连接才能精确对齐；其他尺寸需要填充或在上采样模块（第 2 步）中调整尺寸。医学图像常为 512x512 或 1024x1024，自动驾驶裁剪为 2048x1024。U-Net 内存成本随 `H * W * C_max` 增长；1024x1024 输入配 1024 瓶颈通道时，仅前向传播就已占用数 GB 显存。
 
 两种标准应对方式：
 1. 将输入分块，处理相互重叠的 256x256 图块，再拼接。

@@ -52,18 +52,20 @@ flowchart LR
 
 分类器对每张图像输出 `C` 个数值，称为逻辑值（Logits）。应用 softmax 后，它们变成概率分布：
 
-```
-softmax(z)_i = exp(z_i) / sum_j exp(z_j)
+```math
+\mathop{\mathrm{softmax}}(z)_i = \frac{\exp(z_i)}{\sum_j \exp(z_j)}
 ```
 
 交叉熵（Cross-entropy）衡量正确类别概率的负对数：
 
-```
-CE(z, y) = -log( softmax(z)_y )
-        = -z_y + log( sum_j exp(z_j) )
+```math
+\begin{aligned}
+\mathrm{CE}(z, y) &= -\log\left( \mathop{\mathrm{softmax}}(z)_y \right) \\
+&= -z_y + \log\left( \sum_j \exp(z_j) \right)
+\end{aligned}
 ```
 
-右侧形式具有数值稳定性，即对数指数和（Log-sum-exp）。PyTorch 的 `nn.CrossEntropyLoss` 将 softmax 与负对数似然（Negative Log-Likelihood，NLL）融合为一个操作，直接接收原始逻辑值。自行先应用 softmax 几乎总是错误的，因为你计算的是 log(softmax(softmax(z)))，一个没有意义的量。
+右侧形式具有数值稳定性，即对数指数和（Log-sum-exp）。PyTorch 的 `nn.CrossEntropyLoss` 将 softmax 与负对数似然（Negative Log-Likelihood，NLL）融合为一个操作，直接接收原始逻辑值。自行先应用 softmax 几乎总是错误的，因为你计算的是 $\log(\mathop{\mathrm{softmax}}(\mathop{\mathrm{softmax}}(z)))$，一个没有意义的量。
 
 ### 数据增强为何有效（Why augmentation works）
 
@@ -98,14 +100,14 @@ CNN 因权重共享而具有关于平移的归纳偏置，但没有内置的裁�
 
 ### 标签平滑（Label smoothing）
 
-这是 Mixup 的近亲。不再以 `[0, 0, 1, 0, 0]` 为目标，而是用较小的 `eps`（例如 0.1），以 `[eps/C, eps/C, 1-eps, eps/C, eps/C]` 为目标训练。它防止模型产生任意尖锐的逻辑值，几乎不增加成本就能改善校准。自 PyTorch 1.10 起，已内置于 `nn.CrossEntropyLoss(label_smoothing=0.1)`。
+这是 Mixup 的近亲。不再以 `[0, 0, 1, 0, 0]` 为目标，而是用较小的 `eps`（例如 0.1），以 `[eps/C, eps/C, 1-eps+eps/C, eps/C, eps/C]` 为目标训练（将独热目标与均匀分布混合，因此总和仍为 1）。它防止模型产生任意尖锐的逻辑值，几乎不增加成本就能改善校准。自 PyTorch 1.10 起，已内置于 `nn.CrossEntropyLoss(label_smoothing=0.1)`。
 
 ### 准确率之外的评估（Evaluation beyond accuracy）
 
 总体准确率会掩盖类别不平衡。在类别比例为 90–10 的二分类任务中，始终预测多数类也能得 90%。以下工具才能揭示实际情况：
 
 - **逐类别准确率（Per-class accuracy）**：每类一个数值，立即暴露表现不佳的类别。
-- **混淆矩阵（Confusion matrix）**：C x C 网格，第 i 行第 j 列表示真实类别 i 被预测为类别 j 的数量；对角线表示正确预测，非对角线揭示模型的问题。
+- **混淆矩阵（Confusion matrix）**：$C \times C$ 网格，第 $i$ 行第 $j$ 列表示真实类别 $i$ 被预测为类别 $j$ 的数量；对角线表示正确预测，非对角线揭示模型的问题。
 - **首选 / 前五准确率（Top-1 / Top-5）**：正确类别是否位于前 1 或前 5 个预测中；Top-5 对 ImageNet 很重要，因为“诺里奇梗”和“诺福克梗”这类类别确实难以区分。
 - **校准与期望校准误差（Expected Calibration Error，ECE）**：置信度为 0.8 的预测是否有 80% 正确？现代网络普遍过度自信，可用温度缩放或标签平滑修正。
 
@@ -413,7 +415,7 @@ val_ds   = CIFAR10(root="./data", train=False, download=True, transform=eval_tf)
 | 数据加载器（DataLoader） | “批次生成器” | 为数据集封装打乱、分批和可选的多进程加载；半数训练错误常被归咎于它 |
 | 数据增强（Augmentation） | “随机变换” | 训练时保持标签不变的任意像素级变换，教会 CNN 本来不具备的不变性 |
 | 混合增强 / 区域混合（Mixup / Cutmix） | “混合两张图像” | 同时混合输入和标签，让分类器学习平滑插值而非硬边界 |
-| 标签平滑（Label smoothing） | “更软的目标” | 用 (1-eps, eps/(C-1), ...) 替代独热标签，改善校准并略微提高准确率 |
+| 标签平滑（Label smoothing） | “更软的目标” | 用 (1-eps+eps/C, eps/C, ...) 替代独热标签，改善校准并略微提高准确率 |
 | 前 k 准确率（Top-k accuracy） | “Top-5” | 正确类别在概率最高的 k 个预测中；用于存在真正模糊类别的数据集 |
 | 混淆矩阵（Confusion matrix） | “错误所在” | C x C 表，(i, j) 统计真实类别 i 被预测为 j 的图像数；对角线正确，非对角线指出应修复什么 |
 

@@ -3,7 +3,7 @@
 > 2026 年音乐生成领域，Suno v5 和 Udio v4 主导商业市场，MusicGen、Stable Audio Open 和 ACE-Step 领先开源领域。技术问题大体解决，法律问题（Warner Music 的 5 亿美元和解、UMG 和解）在 2025–2026 年重塑了行业。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 6 · 02（频谱图），阶段 4 · 10（扩散模型）
 **Time:** ~75 分钟
 
