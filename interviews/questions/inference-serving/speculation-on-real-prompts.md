@@ -1,6 +1,6 @@
 ---
 id: speculation-on-real-prompts
-title: Speculation won the benchmark and lost in production
+title: 基准测试赢了，生产环境却失效的推测解码
 card: inference-serving
 kind: debug
 level: 3
@@ -16,73 +16,73 @@ related: []
 updated: 2026-11-03
 ---
 
-A teammate benchmarked EAGLE-3 on Qwen/Qwen3-8B on one L4 with the random dataset and saw the time per token fall by half at 8 users. In production, with 32 concurrent chat users, the output throughput did not rise and the first token came later. The acceptance length in the log looks fine. What happened?
+一位队友在单张 L4 上用 random 数据集对 Qwen/Qwen3-8B 做了 EAGLE-3 基准测试，看到 8 个用户下的每词元耗时减半了。但到了生产环境，在 32 个并发对话用户下输出吞吐量不但没有涨，首词元反而变得更慢了。日志里的接受长度看起来一切正常。到底出了什么问题？
 
 ## Short answer
 
-Two things, and the acceptance length hides both. On a 24 GB card the draft weights took pool space: the KV pool fell from 24,094 to 9,951 tokens, about 15 of the 640-token requests, so at 32 users most requests waited for a slot and the median first token went from 2,970 to 8,040 ms. The dataset also matters: at 32 users EAGLE-3 gave 1.6 times the output on GSM8K and code prompts and no more output on the random set or on ShareGPT, because the draft only pays when the GPU has idle time to spend on guesses.
+同时有两个原因在起作用，而接受长度把它们都掩盖了。在 24 GB 显卡上，草稿模型权重挤占了缓存池空间：KV 缓存池从 24,094 个词元跌到了 9,951 个词元，仅够容纳约 15 个 640 词元的请求，因此在 32 个用户下大多数请求只能排队等槽位，中位首词元时间从 2,970 毫秒飙升到了 8,040 毫秒。数据集差异同样关键：在 32 个用户下 EAGLE-3 在 GSM8K 和代码提示词上带来了 1.6 倍输出，但在 random 集和 ShareGPT 上却完全没有增益，因为只有当 GPU 还有空闲算力可以拿去猜词元时，草稿才会产生回报。
 
 ## Full answer
 
-### The L4 sweep
+### L4 并发扫描实测
 
-The default server against the EAGLE-3 server with the `Tengyunw/qwen3_8b_eagle3` draft, three seeds per point, 512 tokens in and 128 out:
+默认服务器对比挂载 `Tengyunw/qwen3_8b_eagle3` 草稿模型的 EAGLE-3 服务器，每个点三个随机种子，输入 512 个词元、输出 128 个词元：
 
-| Concurrency | Default median TPOT | EAGLE-3 median TPOT | Default output tok/s | EAGLE-3 output tok/s |
+| 并发度 | 默认中位 TPOT | EAGLE-3 中位 TPOT | 默认输出词元/秒 | EAGLE-3 输出词元/秒 |
 |---|---|---|---|---|
 | 1 | 60.16 ms | 25.61 ms | 13.42 | 31.81 |
 | 8 | 66.01 ms | 35.58 ms | 112.62 | 181.55 |
 | 32 | 96.18 ms | 43.82 ms | 270.11 | 269.42 |
 | 64 | 107.42 ms | 51.50 ms | 250.85 | 245.34 |
 
-The acceptance length was 2.73 to 2.74 tokens per step at every concurrency. Each token came out 1.6 to 2.3 times faster at every load. From concurrency 32 the server delivered no more tokens per second than the default.
+在所有并发度下，每步接受长度都在 2.73 到 2.74 个词元之间。每个负载下单个词元的输出速度都快了 1.6 到 2.3 倍。但从并发 32 开始，服务器每秒吐出的总词元数就已经不再高于默认服务器了。
 
-### The pool explains the first half
+### 缓存池缩水解释了一半原因
 
-The startup log of the EAGLE-3 server shows the price of a draft on a small card. The target alone had a pool of 24,094 tokens. With the draft loaded, the pool held 9,951 tokens, about 15 requests of 640 tokens, and the draft took nearly 60 percent of the pool. With 15 requests in the pool, the rest waited for a slot. At concurrency 32 the median first token was 8,040 ms with EAGLE-3 and 2,970 ms without it.
+EAGLE-3 服务器的启动日志暴露了小显存卡上挂草稿模型的代价。单独运行目标模型时缓存池有 24,094 个词元。加载草稿模型后，缓存池只剩 9,951 个词元，仅够装下约 15 个 640 词元的请求，草稿吃掉了接近 60% 的缓存池。池子里只能跑 15 个请求，剩下的全在等槽位。在并发 32 时，EAGLE-3 的中位首词元时间高达 8,040 毫秒，而无草稿时只有 2,970 毫秒。
 
-The same log line shows `max_running_requests=48`. The speculative handlers set that cap when you do not set it, with one warning that scrolls away before the first request. On the GB10, where the pool had room, the cap was the limit instead: at 64 users throughput was still higher with speculation, 276.32 against 235.38 tokens per second, but the median first token was 7,772 ms against 557 ms, because 16 requests waited behind the 48.
+同一行启动日志里还写着 `max_running_requests=48`。如果你没有显式指定该参数，推测解码处理器会默认设成这个上限，并在日志里只打一条开服后很快被刷走的告警。在缓存池充足的 GB10 上，反而是这个默认上限成了瓶颈：在 64 个用户下开启推测解码时吞吐依然更高（每秒 276.32 个词元对比 235.38 个），但中位首词元时间飙到了 7,772 毫秒对比 557 毫秒，因为有 16 个请求被挡在了 48 个名额之外排队。
 
-### The dataset explains the second half
+### 数据集差异解释了另一半原因
 
-The random dataset at this version takes the first turn of ShareGPT conversations and cuts or repeats it to 512 tokens, with the end token ignored. The manual then ran the same L4 sweep on four datasets with the clock locked at 900 MHz and a flush before each run:
+该版本的 random 数据集只是把 ShareGPT 对话的第一轮截取或重复凑成 512 个词元，并忽略结束词元。手册随后在 900 MHz 锁频且每次运行前清空缓存的条件下，在四个数据集上重跑了这套 L4 扫描：
 
-| Dataset | Median TPOT at 8 users, default / EAGLE-3 / NGRAM | Output tok/s at 32 users, default / EAGLE-3 / NGRAM |
+| 数据集 | 8 用户中位 TPOT，默认 / EAGLE-3 / NGRAM | 32 用户输出词元/秒，默认 / EAGLE-3 / NGRAM |
 |---|---|---|
-| random | 67.6 to 68.2 / 33.8 to 39.4 / 68.2 to 71.4 ms | 250 to 254 / 239 to 242 / 236 to 250 |
-| ShareGPT | 66.4 to 68.6 / 39.5 to 43.1 / 69.5 to 72.4 ms | 281 to 288 / 277 to 283 / 245 to 256 |
-| GSM8K | 65.5 / 33.3 to 34.3 / 54.6 to 55.0 ms | 397 / 648 to 660 / 433 to 435 |
-| code | 65.9 to 66.4 / 36.8 / 58.2 to 58.8 ms | 365 to 366 / 566 to 581 / 377 to 386 |
+| random | 67.6 至 68.2 / 33.8 至 39.4 / 68.2 至 71.4 ms | 250 至 254 / 239 至 242 / 236 至 250 |
+| ShareGPT | 66.4 至 68.6 / 39.5 至 43.1 / 69.5 至 72.4 ms | 281 至 288 / 277 至 283 / 245 至 256 |
+| GSM8K | 65.5 / 33.3 至 34.3 / 54.6 至 55.0 ms | 397 / 648 至 660 / 433 至 435 |
+| code | 65.9 至 66.4 / 36.8 / 58.2 至 58.8 ms | 365 至 366 / 566 至 581 / 377 至 386 |
 
-EAGLE-3 cut the time per token about in half at 8 users on every dataset, with an acceptance length of 2.35 to 2.78. At 32 users it gave 1.6 times the output on GSM8K and code. On the random set and ShareGPT it gave no more output, and its first token came 2 to 3 times later, because the draft took pool space that the queue needed. NGRAM helped only on GSM8K and code, by about 1.1 to 1.2 times at 8 users, and on the other two sets it was slower, with a P99 ITL of 244 to 779 ms.
+在 8 个用户下，EAGLE-3 在所有数据集上都把每词元耗时大约减半，接受长度达到 2.35 到 2.78。到了 32 个用户时，它在 GSM8K 和代码题上给出了 1.6 倍的输出吞吐。但在 random 集和 ShareGPT 上却没有任何吞吐增益，且首词元时间慢了 2 到 3 倍，因为草稿挤占了排队急需的缓存池空间。NGRAM 只在 GSM8K 和代码题上在 8 用户时带来了约 1.1 到 1.2 倍的改善，在另外两个数据集上反而变慢，P99 ITL 达到了 244 到 779 毫秒。
 
-### The card and the model decide
+### 显卡与模型架构决定最终边界
 
-The same feature on the GB10 with the mixture-of-experts Qwen3-30B-A3B held its gain at every load, 1.56 to 1.89 times shorter time per token, and still gave 1.17 times the throughput at 64 users. The manual's reading: a dense model reads all its weights per step, so a larger batch already uses the spare compute, while the expert model reads only the experts that the step's tokens chose and the verify pass scores four positions with weights it already read. That is one model and one GPU.
+在 GB10 上运行混合专家模型 Qwen3-30B-A3B 时，同一功能在所有负载下都保住了收益：每词元耗时缩短了 1.56 到 1.89 倍，在 64 个用户下依然保持了 1.17 倍的总吞吐量。手册的解释是：稠密模型每一步都要读取全部权重，大批量本身就已经把算力吃满了；而专家模型每步只读取当前词元选中的专家，验证前向传播用同一批已读取的权重就能同时给四个草稿位置打分。注意这只是单模型单卡的观察。
 
-Other teams found the same limits. A benchmark study found that synthetic prompts overstated speculative throughput by 23 percent on average, that the best draft length fell to 1 as the batch grew, and that random token ids left 20 to 30 percent of the experts idle in some layers. A 2025 study of serving benchmarks saw the median TPOT 1.3 times lower and the P99 TPOT 1.16 times higher with speculation, and a later first token because the draft runs its own prefill.
+其他团队也发现了类似边界。一项基准研究指出，合成提示词平均会高估推测吞吐量 23%，最佳草稿深度会随批大小增加退化为 1，且随机词元 ID 会让某些层里 20% 到 30% 的专家处于闲置状态。2025 年一项服务基准研究测出推测解码使中位 TPOT 降低了 1.3 倍，但 P99 TPOT 反而上升了 1.16 倍，且首词元也因为草稿模型自身需要跑预填充而变慢。
 
-### What to do
+### 应该怎么做
 
-1. Read the `KV Cache is allocated` line of the speculative server and compare it with the plain server.
-2. Set `--max-running-requests` yourself, from the concurrency where your sweep shows speculation still wins.
-3. Benchmark with your own prompts and real output lengths, with `--disable-ignore-eos`, and read `accept len` on them.
-4. Compare the P99 ITL and the P99 TTFT, not only the median.
-5. Turn speculation on for interactive traffic with a few users per replica; leave it off for batch jobs and for high concurrency on a card where the pool is the limit.
+1. 查看推测解码服务器的 `KV Cache is allocated` 日志行，并与普通服务器对照。
+2. 根据压测扫出的推测解码仍然胜出的并发位置，亲自设置 `--max-running-requests`。
+3. 开启 `--disable-ignore-eos` 并用自有提示词和真实输出长度做基准测试，同时读取其上的 `accept len`。
+4. 对比 P99 ITL 与 P99 TTFT，不要只看中位数。
+5. 只在单副本用户数较少的交互式流量上开启推测解码；对于批处理任务以及缓存池本就吃紧的高并发显卡，应当保持关闭。
 
 ## Follow-ups
 
-- **Level 3:** The log showed 2.73 accepted tokens per step whatever the load. Why did that not predict the throughput? Expected: acceptance measures how well the draft guesses, not whether the GPU has idle time for the guesses or whether the pool has room; the draft took pool space, the queue grew, so each token was faster and the server was not.
-- **Level 3:** Which startup lines should the teammate have read? Expected: the allocated KV cache line, 9,951 tokens against 24,094 without the draft, and the running-request cap of 48 that speculation sets when you do not.
-- **Level 4:** On the GB10 with Qwen3-30B-A3B the gain held at 64 users. Why would an expert model behave differently? Expected: a dense model reads all its weights per step and a larger batch already uses the spare compute; the expert model reads only the experts that the step's tokens chose, and the verify pass scores four positions with weights it already read, so the gain held at 1.56 times or more; the manual calls this a reading from one model and one GPU.
+- **Level 3:** 日志显示无论负载多高，每步都能稳定接受 2.73 个词元。为什么这个指标没能预测出线上吞吐量？ Expected: 接受长度只衡量草稿猜得有多准，并不反映 GPU 是否有空闲算力去消化验证，也不反映缓存池是否够大；草稿挤占了缓存池导致队列积压，结果单个词元变快了，整台服务器并没有变快。
+- **Level 3:** 队友上线前漏看了哪几行启动日志？ Expected: 漏看了已分配 KV 缓存那一行（从无草稿时的 24,094 个词元缩水到 9,951 个），以及未手动指定时推测解码默认设置的运行请求上限 48。
+- **Level 4:** 在 GB10 上运行 Qwen3-30B-A3B 时，收益一路保持到了 64 个用户。为什么混合专家模型表现不同？ Expected: 稠密模型每步都要读取所有权重，大批量很快把算力用满；专家模型每步只读所选专家，验证前向传播能复用已经读入的权重同时评估四个位置，因此收益保持在 1.56 倍以上；手册也提醒这只是单一模型和单张显卡上的解读。
 
 ## Wrong answers
 
-- "The acceptance length is fine, so speculation is working." It measures the draft's guesses, not the server; on the L4 each token came 1.6 to 2.3 times faster at every load and the server delivered no more tokens per second from 32 users.
-- "Random prompts are real text, so the benchmark is realistic." The random set cuts or repeats the first turn of ShareGPT conversations to 512 tokens with the end token ignored; on GSM8K and code prompts speculation gave 1.6 times the output at 32 users, and on ShareGPT it gave none.
-- "Raise --max-running-requests to let more users in." On the L4 the pool held about 15 requests, so a higher cap changes nothing; the pool was the limit, and the draft took nearly 60 percent of it.
-- "Use NGRAM instead, it needs no draft weights." It helped only on GSM8K and code, by about 1.1 to 1.2 times at 8 users, and on the other two sets it was slower with a P99 ITL of 244 to 779 ms.
+- "接受长度完全正常，说明推测解码工作得好好的。" 它只衡量草稿猜测准确度，不代表服务器整体表现；在 L4 上每个负载下词元都快了 1.6 到 2.3 倍，但从 32 个用户起服务器总输出词元数完全没有增加。
+- "随机提示词也是真实文本，所以那次测试是贴近真实的。" random 数据集只是把 ShareGPT 第一轮对话截断或重复凑到 512 个词元且忽略结束符；32 个用户下 GSM8K 和代码题拿到了 1.6 倍输出，而 ShareGPT 完全没有提升。
+- "调高 --max-running-requests 让更多用户同时进场就行了。" 在 L4 上缓存池只能装下约 15 个请求，把上限调高毫无用处；真正的硬瓶颈是草稿吃掉近 60% 空间后剩下的缓存池容量。
+- "改用 NGRAM 就行，它不占草稿权重显存。" NGRAM 只在 GSM8K 和代码题上在 8 用户时快了约 1.1 到 1.2 倍，在其余两个数据集上反而更慢，且 P99 ITL 恶化到了 244 到 779 毫秒。
 
 ## Taught in
 
-[The SGLang speculative decoding section](../../../manuals/sglang-101/sections/4-4-speculative-decoding.md) has the L4 and GB10 sweeps and the four-dataset test.
+[SGLang 推测解码章节](../../../manuals/sglang-101/sections/4-4-speculative-decoding.md)记录了 L4 与 GB10 的并发扫描以及四个数据集的对比测试。

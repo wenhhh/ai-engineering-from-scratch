@@ -1,6 +1,6 @@
 ---
 id: acceptance-length-on-long-answers
-title: Acceptance by draft position, tokens per pass
+title: 按草稿位置估算单次验证的接受长度
 card: inference-serving
 kind: estimate
 level: 3
@@ -16,73 +16,73 @@ related: []
 updated: 2026-11-03
 ---
 
-A vLLM server runs Qwen/Qwen3-8B with an EAGLE3 draft of depth 3. Over a run of answers near 2,000 tokens at 8 users, the counters show that the draft at position one was accepted with probability 0.77, position two with 0.54, and position three with 0.38. Estimate the mean number of tokens that one verify pass commits, and say what you would check before you rely on that gain for long answers.
+一台 vLLM 服务器使用深度为 3 的 EAGLE3 草稿模型来运行 Qwen/Qwen3-8B。在 8 个用户、回答长度接近 2,000 个词元的一轮运行中，计数器显示第一个草稿位置的接受概率为 0.77，第二个位置为 0.54，第三个位置为 0.38。请估算每次验证前向传播平均提交的词元数，并说明在依赖这个加速比服务长回答之前需要检查什么。
 
 ## Short answer
 
-Each verify pass commits the accepted drafts plus one bonus token from the target, so the mean acceptance length is one plus the sum of the per-position acceptance rates. With 0.77, 0.54 and 0.38 that is about 2.69 tokens per pass, which is the value vLLM reported on GSM8K in that run. Before I trust it on long answers I would read the acceptance of the longest answers alone, with real output lengths and without ignore-eos, because another study saw the acceptance fall from about 3.7 to about 1.5 on answers that ran toward 20,000 tokens.
+每次验证前向传播都会提交所有被接受的草稿词元，再加上目标模型自己额外给出的一个奖励词元，因此平均接受长度等于一加上各位置接受率之和。按 0.77、0.54 和 0.38 计算，结果约为每次前向传播 2.69 个词元，这与该次运行中 vLLM 在 GSM8K 上报告的数值一致。在将这一收益用于长回答场景之前，我会先关闭 ignore-eos 并按真实输出长度单独查看最长回答的接受长度，因为另一项研究观测到，当回答长度走向 20,000 个词元时，接受长度会从约 3.7 下降到约 1.5。
 
 ## Full answer
 
-### The arithmetic
+### 算术推导
 
-The per-position rates already include the order of the chain: position two can only be accepted when position one was, and 0.54 is the share of all passes in which position two was accepted. The expected number of accepted drafts is the sum of the rates, and the target always adds one token of its own, so:
+各位置的接受率本身就已经包含了链式顺序的条件：只有当第一个位置被接受时，第二个位置才可能被接受，而 0.54 正是所有验证步中第二个位置被接受的比例。被接受草稿词元的期望数量就是各位置接受率之和，再加上目标模型必定给出的一个词元，因此：
 
 ```text
 mean acceptance length = 1 + 0.77 + 0.54 + 0.38 = 2.69
 ```
 
-On ShareGPT the same run gave 0.67, 0.42 and 0.26, which is 2.35. Both match the mean acceptance length that vLLM reported from its counters.
+在同一次运行中，ShareGPT 上的各位置接受率为 0.67、0.42 和 0.26，加起来就是 2.35。这两个结果都与 vLLM 从计数器报告的平均接受长度一致。
 
-### What the manual measured on long answers
+### 手册在长回答上的实测结果
 
-Qwen/Qwen3-8B in BF16 at 8 users, answers up to 2,048 tokens, no ignore-eos, median answer 1,800 to 2,000 tokens:
+在 8 个用户下以 BF16 运行 Qwen/Qwen3-8B，回答上限为 2,048 个词元，不开启 ignore-eos，中位回答长度为 1,800 到 2,000 个词元：
 
-| Engine | Dataset | Mean acceptance length | Accepted per draft position 1 / 2 / 3 |
+| 引擎 | 数据集 | 平均接受长度 | 各草稿位置接受率 1 / 2 / 3 |
 |---|---|---|---|
 | SGLang EAGLE3 | GSM8K | 2.68 | |
 | SGLang EAGLE3 | ShareGPT | 2.32 | |
 | vLLM EAGLE3 | GSM8K | 2.69 | 0.77 / 0.54 / 0.38 |
 | vLLM EAGLE3 | ShareGPT | 2.35 | 0.67 / 0.42 / 0.26 |
 
-On short 128-token answers in the same session, SGLang gave 2.69 to 2.78 on GSM8K and 2.33 to 2.43 on ShareGPT. Its long answers stayed within 0.01 of those ranges.
+在同一轮会话的 128 词元短回答测试中，SGLang 在 GSM8K 上得到 2.69 到 2.78，在 ShareGPT 上得到 2.33 到 2.43。它的长回答表现与这些区间相差不到 0.01。
 
-### By position inside the answer
+### 回答内部按位置分段的表现
 
-A second test ran 8 prompts with thinking on, greedy, at one user, up to 4,096 tokens, and read the acceptance in segments:
+第二项测试在单用户贪心解码且开启思考模式下运行了 8 条提示词，输出上限为 4,096 个词元，并分段读取接受长度：
 
-| Segment of the output | SGLang | vLLM |
+| 输出分段 | SGLang | vLLM |
 |---|---|---|
-| 0 to 256 | 2.05 to 2.64 (8) | 2.14 to 2.51 (8) |
-| 256 to 512 | 1.95 to 2.64 (8) | 2.09 to 2.55 (8) |
-| 512 to 1,024 | 2.11 to 2.77 (8) | 2.12 to 2.79 (8) |
-| 1,024 to 2,048 | 2.09 to 2.47 (5) | 1.72 to 2.66 (5) |
-| 2,048 to 4,096 | 2.33 and 2.48 (2) | 2.35 and 2.60 (2) |
+| 0 至 256 | 2.05 至 2.64 (8) | 2.14 至 2.51 (8) |
+| 256 至 512 | 1.95 至 2.64 (8) | 2.09 至 2.55 (8) |
+| 512 至 1,024 | 2.11 至 2.77 (8) | 2.12 至 2.79 (8) |
+| 1,024 至 2,048 | 2.09 至 2.47 (5) | 1.72 至 2.66 (5) |
+| 2,048 至 4,096 | 2.33 与 2.48 (2) | 2.35 与 2.60 (2) |
 
-Up to 4,096 tokens the acceptance did not fall steadily. Only 2 of the 8 prompts ran past 2,048 tokens, so the last segment rests on two answers, and the limit of 4,096 came from the memory on that GPU. So the test did not reach the range of the study that saw the fall.
+在 4,096 个词元以内，接受长度并没有持续下滑。8 条提示词中只有 2 条超过了 2,048 个词元，因此最后一段仅基于两个回答，而 4,096 的上限受限于当时那张 GPU 的显存。也就是说，这项测试并没有覆盖到此前观测到下滑的那项研究所涉及的长度区间。
 
-### When acceptance does fall
+### 什么情况下接受长度真的会暴跌
 
-One incident shows a different cause. A draft config with 2,048 positions and no rope scaling accepted 3.2 tokens at 1k input tokens, 1.6 at 3k and 1.2 at 10k. At 10k the server produced 63.9 tokens per second against 102.7 without speculation. The draft could not read past its position limit. Adding the rope scaling and 131,072 positions to the draft config fixed it. The override variable that skips the context check removes the check and does not teach the draft to read long prompts.
+另一起事故展示了一个不同的原因。一个仅支持 2,048 个位置且没有 RoPE 缩放的草稿配置，在 1k 输入词元时接受 3.2 个词元，在 3k 时降到 1.6，到 10k 时只剩 1.2。在 10k 输入下，服务器输出速度跌到每秒 63.9 个词元，而关闭推测解码时是 102.7。原因在于草稿模型读不懂超过其位置上限的上下文。在草稿配置中加入 RoPE 缩放并把位置数扩展到 131,072 后问题就解决了。用覆盖环境变量去跳过上下文长度检查，只是关闭了检查，并没有教会草稿模型理解长提示词。
 
-### What to read
+### 需要查看哪些指标
 
-- vLLM: `spec_decode_num_draft_tokens` and `spec_decode_num_accepted_tokens` from `/metrics`, and the `SpecDecoding metrics` line in the log.
-- SGLang: `accept len` and `accept rate` on each decode log line, `sglang:spec_accept_length` from `/metrics`, and `spec_accept_length` in the `meta_info` of each `/generate` response, which gives you the value per answer.
-- Compare the P99 ITL and the P99 TTFT with and without the draft, and compare `max_position_embeddings` of the draft with your longest prompts.
+- vLLM：从 `/metrics` 读取 `spec_decode_num_draft_tokens` 和 `spec_decode_num_accepted_tokens`，以及日志中的 `SpecDecoding metrics` 行。
+- SGLang：读取每条解码日志里的 `accept len` 和 `accept rate`，从 `/metrics` 读取 `sglang:spec_accept_length`，以及每次 `/generate` 响应 `meta_info` 中的 `spec_accept_length`（可精确到单个回答）。
+- 对比开启和关闭草稿模型时的 P99 ITL 与 P99 TTFT，并核对草稿模型的 `max_position_embeddings` 是否覆盖你的最长提示词。
 
 ## Follow-ups
 
-- **Level 3:** Why is the bonus token always there? Expected: the target computes a distribution one position past the last accepted draft, so even when every draft is rejected the pass still writes one token of its own, as plain decoding would.
-- **Level 3:** The ShareGPT rates were 0.67, 0.42 and 0.26. What length do you get, and why is it below GSM8K? Expected: 2.35; open chat is harder for the draft to predict than math steps and code, so fewer drafts match the target.
-- **Level 4:** Acceptance was 3.2 at 1k input tokens and 1.2 at 10k on a draft with 2,048 positions. Cause and fix? Expected: the draft could not read past its position limit, so its guesses degrade with the prompt length; the rope scaling and the longer position count in the draft config fixed it, and the override variable only removes the check.
+- **Level 3:** 为什么目标模型的那一个奖励词元总是存在？ Expected: 目标模型会在最后一个被接受的草稿位置之后再多算一个位置的分布，因此即便所有草稿词元都被拒绝，这一步依然会像普通解码那样输出一个属于目标模型自己的词元。
+- **Level 3:** ShareGPT 上的各位置接受率是 0.67、0.42 和 0.26。最终接受长度是多少，为什么低于 GSM8K？ Expected: 2.35；开放式对话比数学推导和代码更难被草稿模型猜中，因此与目标模型一致的草稿更少。
+- **Level 4:** 一个仅有 2,048 个位置的草稿模型，在 1k 输入词元时接受率为 3.2，到 10k 时掉到 1.2。原因与修复方案是什么？ Expected: 草稿模型无法读取超过其位置上限的上下文，导致猜测随提示词变长而退化；在草稿配置中添加 RoPE 缩放并增大位置上限即可修复，而覆盖环境变量只是跳过校验。
 
 ## Wrong answers
 
-- "The mean acceptance length is the mean of the three rates." It is the expected count of accepted drafts, the sum of the rates, plus the bonus token; 0.77 plus 0.54 plus 0.38 plus one is 2.69, not a value below one.
-- "An acceptance length of 2.69 means 2.69 times the speed." Each pass also pays the draft steps and the check; on the L4 the dense model gave each token 1.6 to 2.3 times faster and no more output from 32 users, because the draft took pool space.
-- "A long answer keeps the acceptance of a short one." In the manual's own test to 4,096 tokens it did, but another study saw it fall from about 3.7 to about 1.5 toward 20,000 tokens, and a draft with too few positions fell from 3.2 to 1.2 with the prompt length; read your own long answers.
+- "平均接受长度等于三个位置接受率的平均值。" 它等于被接受草稿词元的期望数量（各位置接受率之和）再加上目标模型的一个奖励词元；0.77 加 0.54 加 0.38 再加一等于 2.69，而不是小于一的数。
+- "接受长度为 2.69 就意味着 2.69 倍的加速。" 每次验证还要付出草稿步和验证校验的开销；在 L4 上，这个稠密模型只是让每个词元快了 1.6 到 2.3 倍，且在 32 个用户下总输出并没有增加，因为草稿模型占用了缓存池空间。
+- "长回答会保持和短回答一样的接受长度。" 手册在 4,096 个词元内的测试确实保持了水平，但另一项研究看到在走向 20,000 个词元时从约 3.7 降到约 1.5，而且位置上限过小的草稿会随提示词变长从 3.2 跌到 1.2；必须实测你自己的长回答。
 
 ## Taught in
 
-[Speed up decode with EAGLE3](../../../manuals/vllm-101/sections/4-1-speed-up-decode-with-eagle3.md) and [the SGLang speculative decoding section](../../../manuals/sglang-101/sections/4-4-speculative-decoding.md) hold the acceptance tables by position and by answer length.
+[用 EAGLE3 加速解码](../../../manuals/vllm-101/sections/4-1-speed-up-decode-with-eagle3.md)和[SGLang 推测解码章节](../../../manuals/sglang-101/sections/4-4-speculative-decoding.md)记录了按草稿位置与按回答长度统计的接受长度数据表。

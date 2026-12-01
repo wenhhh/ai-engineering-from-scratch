@@ -1,6 +1,6 @@
 ---
 id: temperature-zero-two-answers
-title: Temperature zero gave two different answers
+title: 温度为零为何仍会给出两个不同答案
 card: inference-serving
 kind: concept
 level: 2
@@ -16,65 +16,65 @@ related: []
 updated: 2026-11-03
 ---
 
-You run the same evaluation twice at temperature 0 on a serving engine and the scores differ. You send one failing prompt alone and get one answer, then send it inside a busy batch and get another. Nothing in the request changed. Explain what did change, and what a seed can and cannot fix.
+你在推理引擎上把温度设为 0 跑了两遍完全相同的评测，得分却不一样。你把其中一条失败的提示词单独发过去得到一个答案，把它混进繁忙批次里再发一次却得到了另一个答案。请求本身没有任何改动。请解释究竟是什么发生了变化，以及随机种子（Seed）能修好什么、又修不好什么。
 
 ## Short answer
 
-The batch changed the arithmetic. Floating-point addition is not associative, and the kernels split their sums by the batch size, so the same request adds its numbers in a different order in a batch of 3 than in a batch of 30; a change in the last bit can flip the top logit, and every later token then follows a different text. The prefix cache does the same, because a request that reuses cached blocks runs a different prefill path, and so does the dtype. A seed fixes only the random draws of sampling, so it is not enough: offline, run the engine in one process with the same order; online, use the batch-invariant mode and pay its speed cost.
+改变数值计算过程的是批次本身。浮点数加法不满足结合律，而算子内核会根据批大小拆分规约求和的分块，导致同一条请求在大小为 3 的批次和大小为 30 的批次中按不同顺序累加数字；最低比特位的微小差异就可能翻转最高概率的 logit，此后生成的每一个词元都会沿着另一条文本分支走下去。前缀缓存和数值精度也会造成同样的问题，因为复用缓存块的请求走的是另一条预填充计算路径。随机种子只能固定采样阶段的随机数抽取，因此光靠设种子不够：离线评测需要单进程按相同顺序运行，在线服务则必须开启批不变性（Batch-invariant）模式并承担相应的速度开销。
 
 ## Full answer
 
-### Four things that change one request
+### 改变同一个请求结果的四个因素
 
-- **The batch.** Matrix multiplies, softmax and norms split their sums into tiles, and many kernels pick the split from the batch size.
-- **The schedule.** In a multiprocess server, the timing of requests decides which batch each one joins.
-- **The prefix cache.** A request that reuses cached blocks computes its prompt in a different way than a request with no hit.
-- **The dtype.** BF16 and FP16 round each number differently, so the same model writes different text in the two.
+- **批次构成。** 矩阵乘法、Softmax 和归一化层都会把求和拆分成计算瓦片（Tile），而许多算子内核会根据批大小动态选择拆分方式。
+- **调度时序。** 在多进程服务器中，请求抵达的微妙时间差决定了它最终被并入哪一个批次。
+- **前缀缓存。** 复用缓存块的请求与完全未命中的请求，计算提示词所走的代码路径并不相同。
+- **数值类型。** BF16 和 FP16 的舍入方式不同，同一个模型在两种精度下会写出不同的文本。
 
-The vLLM seed defaults to 0 and cannot be unset, because speculative decoding needs every worker to sample the same tokens. So a seed is always there, and it is not enough by itself.
+vLLM 的随机种子默认为 0 且无法取消设置，因为推测解码需要所有工作进程采样出一致的词元。也就是说，随机种子一直都在，但它本身远远不够。
 
-### What the manual counted
+### 手册实测统计到的差异率
 
-Greedy outputs of Qwen3-0.6B, 32 ShareGPT questions after one shared system prompt of about 170 tokens, 128 output tokens, compared token by token between two runs. The number in brackets is the median position of the first token that differs:
+用 Qwen3-0.6B 在约 170 词元的共享系统提示词后接 32 条 ShareGPT 问题，贪心解码生成 128 个输出词元，在两次运行之间逐词元对比。括号里的数字是首次出现差异词元的中位位置：
 
-| Comparison | SGLang | vLLM |
+| 对比组 | SGLang | vLLM |
 |---|---|---|
-| flushed repeat against fresh | 0 of 32 | 0 of 32 |
-| cache off against cache off | 0 of 32 | 0 of 32 |
-| fresh against warm cache | 21 of 32 (45) | 11 of 32 (57) |
-| cache on against cache off | 25 of 32 (26) | 21 of 32 (48) |
+| 清空缓存复跑对比首次冷跑 | 32 条里 0 条 | 32 条里 0 条 |
+| 双方关闭缓存对比 | 32 条里 0 条 | 32 条里 0 条 |
+| 冷缓存对比热缓存 | 32 条里 21 条（45） | 32 条里 11 条（57） |
+| 开启缓存对比关闭缓存 | 32 条里 25 条（26） | 32 条里 21 条（48） |
 
-At one user and the same cache state, the text repeated exactly. A warm cache changed 21 of 32 outputs on SGLang and 11 of 32 on vLLM. At 64 users sent at once, two runs with the cache off still differed, in 27 of 64 outputs on SGLang and 50 of 64 on vLLM: the batch alone changed most outputs. BF16 against FP16 at one user changed 48 of 64 outputs on vLLM and 51 of 64 on SGLang for the 0.6B model, and 56 and 57 of 64 for Qwen3-1.7B.
+在单用户且缓存状态完全相同时，输出文本每次都能精确复现。换用热缓存后，SGLang 有 32 条里的 21 条输出变了，vLLM 有 11 条变了。当 64 个用户同时发请求时，即便双方都关闭缓存，两次运行依然有差异：SGLang 变了 64 条里的 27 条，vLLM 变了 64 条里的 50 条，说明光是批次变化就足以改变大多数输出。在单用户下把 BF16 与 FP16 对比，0.6B 模型在 vLLM 上有 64 条里的 48 条不同、在 SGLang 上有 51 条不同，而 Qwen3-1.7B 更是高达 56 和 57 条。
 
-The SGLang probe on the GB10 makes the point in one prompt. Sent five times alone and five times inside a batch of 16 at temperature 0, the default server wrote two texts, which parted after 238 characters. The first request alone had computed its prompt from nothing; the four later ones found it in the radix cache. With deterministic mode on, all ten requests wrote the same text.
+GB10 上的一次 SGLang 探针用同一条提示词直观印证了这一点。在温度为 0 时把该提示词单独连发五次、再塞进大小为 16 的批次里发五次，默认服务器写出了两份截然不同的文本，在第 238 个字符之后分道扬镳。单独发送的第一个请求从零计算了整段提示词，后四个则直接从基数缓存里命中了它。开启确定性模式后，全部十次请求都输出了一模一样的文本。
 
-### What fixes it
+### 如何修复
 
-| Case | Fix | Cost |
+| 场景 | 修复方案 | 代价 |
 |---|---|---|
-| Offline evals with the `LLM` class | `VLLM_ENABLE_V1_MULTIPROCESSING=0`, the same seed, the same prompts in the same order | the engine runs in your process, so the schedule repeats |
-| A live server | `VLLM_BATCH_INVARIANT=1`, or `--enable-deterministic-inference` on SGLang | slower kernels for every request |
-| Greedy evals that must match exactly | greedy sampling plus one of the two above | as above |
+| 使用 `LLM` 类的离线评测 | `VLLM_ENABLE_V1_MULTIPROCESSING=0`、相同种子、相同提示词且相同顺序 | 引擎在你的当前进程内运行，调度顺序可复现 |
+| 在线服务 | `VLLM_BATCH_INVARIANT=1`，或在 SGLang 上使用 `--enable-deterministic-inference` | 每个请求都要使用更慢的算子内核 |
+| 必须逐词元精确对齐的贪心评测 | 贪心采样配合上述任一模式 | 同上 |
 
-Every fix also needs the same hardware, the same engine version and the same settings. On SGLang the flag replaces the matrix, softmax, norm and batched-multiply operators with batch-invariant kernels, forces the plain sampler, fixes the all-reduce order under tensor parallelism, accepts only some attention backends, turns the radix cache off unless the backend supports it, and gives every request without a `sampling_seed` the seed 42.
+所有修复方案还要求硬件型号、引擎版本与运行参数完全一致。在 SGLang 上，该参数会把矩阵乘、Softmax、归一化和批量乘法替换为批不变性算子，强制使用朴素采样器，把张量并行的 All-Reduce 固定为树形规约顺序，只允许部分兼容的注意力后端，除非后端明确支持否则关闭基数缓存，并给所有未传 `sampling_seed` 的请求统一赋予种子 42。
 
-### How to test it
+### 如何排查验证
 
-Run the same eval twice and compare the outputs token by token, not only the score. Flush the prefix cache or restart the server before each probe. If the outputs differ, take one prompt that differs and run it alone twice. If the two answers match when alone, and the batched probe started from the same cache state, the batch causes the difference. SGLang ships a test that sends one prompt in random batch sizes and counts distinct outputs, with modes for a single prompt, shared prefixes and cached against uncached prefill.
+把同一套评测连跑两遍并逐词元对比输出，不要只看最终汇总分数。每次探针测试前都先清空前缀缓存或重启服务器。如果输出有差异，挑出一条有差异的提示词单独连跑两次。如果单独跑两次完全一致，而在相同初始缓存状态下混进批次就出现分歧，那根源就是批次变化。SGLang 自带一个专项测试脚本，会把同一条提示词塞进随机大小的批次里统计产生了多少种不同输出，并分别提供单提示词、共享前缀以及缓存对比非缓存预填充几种测试模式。
 
 ## Follow-ups
 
-- **Level 2:** Which comparisons in the manual's table gave the same text every time? Expected: a repeat after a cache flush against a fresh run, and a repeat with the cache off against the cache off, both 0 of 32 changed on both engines.
-- **Level 3:** Why can a warm prefix cache change a greedy answer when the model and the prompt are the same? Expected: a request that reuses cached blocks computes its prompt in a different path than a full prefill, so the logits differ in their last bits, and one changed token changes the rest; it changed 21 of 32 outputs on SGLang and 11 of 32 on vLLM.
-- **Level 4:** Under load two cache-off runs still differed. What does that say about the fix? Expected: the batch alone changed most outputs, 50 of 64 on vLLM, so a cache reset is enough only at one user; a live server needs batch-invariant kernels, and the manual did not test that mode at that load.
+- **Level 2:** 在手册的对比表里，哪两种对比每次都给出了完全一致的文本？ Expected: 清空缓存后的复跑对比首次冷跑，以及关闭缓存状态下的两次运行对比，在两款引擎上都是 32 条里 0 条发生变化。
+- **Level 3:** 模型和提示词都一模一样，为什么热前缀缓存会改变贪心解码的答案？ Expected: 复用缓存块的请求计算提示词所走的路径不同于完整预填充，导致 logits 在最低比特位产生偏差，只要翻转了一个词元后面就会全跟着变；这在 SGLang 上改变了 32 条里的 21 条，在 vLLM 上改变了 11 条。
+- **Level 4:** 高并发下即使关闭缓存，两次运行的结果依然不一样。这对修复方案意味着什么？ Expected: 光是批次构成改变就足以改变大多数输出（vLLM 上 64 条里变了 50 条），因此仅靠重置缓存只在单用户下有效；在线服务必须启用批不变性算子，而手册并未在该高负载下实测该模式。
 
 ## Wrong answers
 
-- "Temperature 0 makes the output deterministic." Greedy picks the top logit, and the batch changes the logits in their last bits; the GB10 server gave two texts for one prompt at temperature 0 with nothing in the request changed.
-- "Set a seed and the outputs match." The seed only fixes the random draws; the vLLM seed defaults to 0 and cannot be unset, and the outputs still changed with the batch and the cache.
-- "Flush the cache before each run and you are done." At one user that was enough, 0 of 32 changed; at 64 users two runs with the cache off still differed in 50 of 64 outputs, because the batch changed the sums.
-- "Switch to FP16 for exact results." BF16 and FP16 round differently, so the same model writes different text in the two dtypes, 48 of 64 outputs for the 0.6B model; keep one dtype between runs you compare.
+- "温度设为 0 就能保证输出是确定性的。" 贪心解码挑选的是最大 logit，而批次变化会改变 logits 的最低有效位；GB10 服务器在请求完全不变、温度为 0 时依然写出了两份不同文本。
+- "只要传一个固定种子，输出就会一致。" 种子只控制随机采样抽取；vLLM 默认自带种子 0 且无法取消，但输出仍然会随批次和缓存状态改变。
+- "每次运行前清空缓存就万事大吉了。" 这只在单用户下够用（32 条里 0 条变化）；在 64 个并发用户下，即便关闭缓存，两次运行依然有 64 条里的 50 条不同，因为批次改变了求和顺序。
+- "换成 FP16 就能得到精确一致的结果。" BF16 和 FP16 的舍入规则不同，同一个模型在两种精度下会输出不同的文本（0.6B 模型上有 64 条里的 48 条不同）；要对比两组运行，必须保持使用同一数据类型。
 
 ## Taught in
 
-[Get reproducible outputs](../../../manuals/vllm-101/sections/3-8-get-reproducible-outputs.md) and [the SGLang deterministic inference section](../../../manuals/sglang-101/sections/4-6-deterministic-inference-and-logprobs.md) count the changed outputs and list the fixes.
+[获取可复现的输出](../../../manuals/vllm-101/sections/3-8-get-reproducible-outputs.md)与[SGLang 确定性推理章节](../../../manuals/sglang-101/sections/4-6-deterministic-inference-and-logprobs.md)统计了输出变化比例并列出了全套修复方案。

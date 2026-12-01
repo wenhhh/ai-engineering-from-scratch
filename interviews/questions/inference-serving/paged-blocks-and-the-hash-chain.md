@@ -1,6 +1,6 @@
 ---
 id: paged-blocks-and-the-hash-chain
-title: Why the KV cache is a pool of 16-token blocks
+title: 为何 KV 缓存是 16 词元块的池化结构
 card: inference-serving
 kind: concept
 level: 2
@@ -16,50 +16,50 @@ related: []
 updated: 2026-11-03
 ---
 
-Explain how vLLM keeps the KV cache in GPU memory. Why does it not give each request its own buffer, how does it recognize a prompt it has seen before, and what happens when the memory runs out?
+请解释 vLLM 如何在 GPU 显存中管理 KV 缓存。为什么它不给每个请求分配独立缓冲区，它如何识别以前见过的提示词，以及显存耗尽时会发生什么？
 
 ## Short answer
 
-The KV cache is one pool of 16-token blocks, and a request takes blocks one at a time as it grows, mapped by a small block table. A buffer per request wastes memory twice: on length that the request never reaches, and on gaps between requests of different sizes. Each full block gets a hash that is chained with the hash of the block before it, so one hash names a whole prefix, and a new request walks its chain and stops at the first miss. When no block is free, the scheduler preempts the newest request and computes it again later.
+KV 缓存是一个由 16 个词元组成的小块构成的统一显存池，请求在增长过程中按需一次申请一块，并由一张小巧的块表（Block Table）完成映射。为每个请求单独分配缓冲区会造成双重浪费：一方面浪费在请求永远达不到的预留长度上，另一方面浪费在不同长度请求之间的内存碎片缝隙里。每个写满的块都会结合前一个块的哈希生成链式哈希，从而用一个哈希代表整段前缀，新请求只需顺着哈希链查找并在首次未命中处停下即可。当没有空闲块时，调度器会抢占最新的运行请求，并在稍后重新计算它。
 
 ## Full answer
 
-### Blocks, not buffers
+### 用块池而非连续缓冲区
 
-At startup vLLM splits the cache into blocks of 16 tokens and keeps all of them in one pool. The blocks of a request do not need to be next to each other. A block table maps the token positions of the request to block numbers. The original paper called this PagedAttention, after the way an operating system pages memory.
+启动时，vLLM 会把可用缓存划分为一个个 16 词元大小的块，并统一放入一个显存池中。同一个请求占用的各个块在显存中不需要连续存放。块表负责把请求的词元逻辑位置映射到物理块编号。原论文借鉴操作系统的内存分页机制，将其命名为 PagedAttention。
 
-The lesson gives the size of the waste that this removes. A classic allocator that reserves the full length for every request loses 60 to 80 percent of the memory to fragmentation. With blocks the waste stays under 4 percent. For a 70B model at 8192 tokens, one reserved sequence is about 1.25 GB in BF16, and a request that uses 1500 tokens wastes about 82 percent of it.
+课程给出了这种设计消除的浪费规模。传统分配器为每个请求按最大长度预留缓冲区，会因内存碎片损失 60% 到 80% 的显存。改用分页块后，浪费率可以控制在 4% 以下。以 70B 模型在 8192 词元长度下为例，单条预留序列在 BF16 下约占 1.25 GB，若请求实际只用 1500 个词元，就会白白浪费约 82% 的显存。
 
-### The hash chain
+### 链式哈希（Hash Chain）
 
-When a block fills, vLLM hashes its tokens together with the hash of the block before it. The chain means that one hash names a whole prefix, not only 16 tokens. The hash also covers the other inputs that change the keys and values: the LoRA adapter, the images in the prompt, and an optional salt for each request. A new request computes the same chain over its prompt and looks each hash up in a map. Every block before the first miss is a hit and needs no compute. Only full blocks are cached, so the tail of a prompt below 16 tokens is always computed.
+每当一个块被填满，vLLM 就会把该块内的词元连同前一个块的哈希值一起计算哈希。这种链式结构意味着单个哈希标识的是从头开始的整段前缀，而不只是这 16 个词元。哈希输入还会覆盖其他会影响键和值的因素：LoRA 适配器、提示词中的图像，以及可选的逐请求盐值（Salt）。新请求到达时，会沿自己的提示词算出相同的哈希链并逐块查表。首次未命中之前的每一个完整块都是缓存命中，无需重新计算。因为只有写满的块才会被缓存，提示词末尾不足 16 个词元的部分每次都必须重新计算。
 
-Since version 0.11 the hash is SHA-256 by default. A faster hash exists, and the documentation warns that a collision could return the wrong blocks or leak data between tenants.
+自 0.11 版本起，默认哈希算法为 SHA-256。虽然存在更快的哈希函数，但文档警告说哈希碰撞可能导致返回错误的历史块，甚至在租户之间泄漏数据。
 
-### Eviction
+### 缓存驱逐机制
 
-A block that no request uses goes to a free list and keeps its hash. A later request with the same prefix can still use it. When vLLM needs a new block, it takes the head of the free list, the block unused the longest. Only then does the old content go away. So the cache is the pool: no separate cache memory exists, and a busy server keeps fewer old prefixes than an idle one.
+不再被任何请求使用的块会回到空闲链表，同时保留它原有的哈希映射。之后携带相同前缀的请求依然可以复用它。只有当 vLLM 需要分配新块时，才会从空闲链表头部取走最久未被使用的块，此时旧内容才会被真正覆写。也就是说缓存就是显存池本身：并不存在单独划出来的缓存区，繁忙的服务器能留住的历史前缀自然比空闲服务器更少。
 
-### When memory runs out
+### 显存耗尽时的处理
 
-A running request needs a new block every 16 tokens. If none is free, the scheduler preempts a request. Under the default first-come policy it picks the newest running request, frees all of its blocks, and puts it back at the head of the waiting queue. When the request runs again, vLLM computes its tokens again from the start. Older versions could also copy blocks to CPU memory and back; the current engine only recomputes, because the documentation judges that cheaper. The cost shows as a longer time for the preempted request and in the `vllm:num_preemptions` counter.
+运行中的请求每生成 16 个词元就需要申请一个新块。如果此时没有空闲块，调度器就会触发抢占（Preemption）。在默认的先来先服务策略下，它会挑出最新加入运行的请求，释放它的所有块，并把它放回等待队列的队首。当该请求再次获得调度时，vLLM 会从头重新计算它的所有词元。早期版本还支持把块换出到 CPU 内存再换回；当前引擎只采用重算策略，因为文档评估重算比换入换出更省代价。这种开销会体现为被抢占请求的耗时拉长，并记录在 `vllm:num_preemptions` 计数器中。
 
-### Hybrid models
+### 混合架构模型
 
-A model with sliding-window or state-space layers does not keep one entry per token in every layer. Each kind of layer gets its own group with its own page size and its own rule for a hit. The groups share one pool.
+带有滑动窗口注意力或状态空间层的模型并不会在每一层都为每个词元保留一条 KV 记录。因此每一类层都会拥有自己独立的块组、自己的页大小和自己的命中规则，而这些组仍然共享同一个显存池。
 
 ## Follow-ups
 
-- **Level 2:** Every request starts with the same 25 tokens. How many of them come from the cache? Expected: 16, one full block; the last 9 tokens are computed on every request because only full blocks are cached.
-- **Level 3:** Two tenants send the same system prompt. What can one learn about the other, and what field stops it? Expected: they share blocks, so the timing of one tenant can reveal what the other sent; a cache_salt per tenant goes into the hash, so the two never share a block.
-- **Level 4:** Under the default policy, which request does vLLM preempt when no block is free, and what does it cost? Expected: the newest running request; all of its blocks are freed, it goes to the head of the waiting queue, and its tokens are computed again from the start, which the preemption counter records.
+- **Level 2:** 每个请求都以相同的 25 个词元开头。其中有多少个词元能直接来自缓存？ Expected: 16 个，即一个完整块；最后 9 个词元每次都必须重新计算，因为只有写满的块才会被缓存。
+- **Level 3:** 两个租户发送了完全相同的系统提示词。一方可能从另一方那里探知什么，又该如何阻止？ Expected: 两者会共享同一批缓存块，因此一方可以通过响应时间差推断另一方是否发送过相同内容；为每个租户传入不同的 cache_salt 写入哈希即可确保双方绝不共享缓存块。
+- **Level 4:** 在默认策略下，没有空闲块时 vLLM 会抢占哪个请求，付出什么代价？ Expected: 抢占最新启动的运行中请求；释放它占用的所有块并放回等待队列队首，后续从头重新计算它的全部词元，这一过程会被记录在抢占计数器中。
 
 ## Wrong answers
 
-- "vLLM swaps preempted requests to CPU memory." Older versions could; the current engine only recomputes, because the documentation judges the recompute cheaper, and the cost shows in the time of that request and in the preemption counter.
-- "The prefix cache has its own memory budget." The cache is the pool; a freed block keeps its hash on the free list until a new block is needed, so a busy server keeps fewer old prefixes than an idle one.
-- "A block hash covers only its own 16 tokens." It is chained with the hash of the block before it, so one hash names a whole prefix, and it also covers the adapter, the images and the salt.
+- "vLLM 会把被抢占的请求换出到 CPU 内存。" 早期版本曾经支持；当前引擎只使用重算，因为文档认为重算代价更低，其成本会体现在该请求的响应耗时和抢占计数器上。
+- "前缀缓存有自己独立的显存预算。" 缓存就是池本身；被释放的块只是带着哈希留在空闲链表上等待新分配覆写，因此高负载服务器留下的旧前缀比空闲服务器少。
+- "块哈希只覆盖它自己的那 16 个词元。" 它会连同前一个块的哈希一起串联计算，从而用单个哈希代表整段前缀，并且还会纳入适配器、图像与盐值。
 
 ## Taught in
 
-[How the block pool manages KV memory](../../../manuals/vllm-101/sections/8-3-how-the-block-pool-manages-kv-memory.md) explains the pool, [the token budget section](../../../manuals/vllm-101/sections/8-2-why-one-token-budget-replaces-a-prefill-phase.md) covers preemption, and [the serving engine internals lesson](../../../phases/17-infrastructure-and-production/04-vllm-serving-internals/docs/en.md) gives the fragmentation numbers.
+[块池如何管理 KV 显存](../../../manuals/vllm-101/sections/8-3-how-the-block-pool-manages-kv-memory.md)剖析了显存池与哈希链，[词元预算章节](../../../manuals/vllm-101/sections/8-2-why-one-token-budget-replaces-a-prefill-phase.md)说明了抢占逻辑，[推理引擎内部原理课程](../../../phases/17-infrastructure-and-production/04-vllm-serving-internals/docs/en.md)给出了内存碎片率对比数据。

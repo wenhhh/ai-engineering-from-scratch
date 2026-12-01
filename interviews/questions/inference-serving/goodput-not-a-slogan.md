@@ -1,6 +1,6 @@
 ---
 id: goodput-not-a-slogan
-title: Why 255 tokens per second is a slogan
+title: 为什么每秒 255 个词元只是口号
 card: inference-serving
 kind: concept
 level: 1
@@ -16,67 +16,67 @@ related: []
 updated: 2026-11-03
 ---
 
-A teammate posts in the team channel that the server does 255 tokens per second. Is that a result? What would you ask for, and what single number tells you where to stop adding users?
+一位队友在团队频道里发消息说服务器能跑到每秒 255 个词元。这能算作有效结果吗？你会追问哪些信息，又该用哪一个核心指标来决定何时停止继续增加用户？
 
 ## Short answer
 
-It is a slogan, not a result, because a throughput number without the latency that came with it describes nothing a user feels. Ask for the concurrency, the median and P99 first token and time per token at that concurrency, the client and the temperature, and the clock. Goodput is the number that sets the limit: the requests per second, or the share of requests, that met every latency target at once, and on the manual's GB10 the BF16 server's goodput was highest at a cap of 4 while its throughput kept rising to a cap of 64.
+这只是一句口号，算不上结果，因为没有附上对应延迟的吞吐量根本无法反映用户的真实体验。你应当追问当时的并发度、该并发度下首词元时间与单词元耗时的中位数及 P99、所用的压测客户端与温度参数，以及 GPU 时钟频率。真正决定上限的指标是有效吞吐量（Goodput），也就是同时满足全部延迟目标的每秒请求数或请求占比；在手册测试的 GB10 上，BF16 服务的有效吞吐量在并发上限为 4 时最高，而它的原始吞吐量却一路涨到了并发上限 64。
 
 ## Full answer
 
-### The same server, two loads
+### 同一台服务器，两种负载
 
-The 255 came from the manual's own capture. The same server gave that throughput with a median time to first token of 0.8 s at one load and 3.9 s at another:
+255 这个数字正是来自手册自己的采样。同一台服务器跑出这个吞吐量时，在一种负载下中位首词元时间是 0.8 秒，在另一种负载下却高达 3.9 秒：
 
-| Cap | Output tok/s | Median TTFT | P99 TTFT | Median TPOT |
+| 并发上限 | 输出词元/秒 | 中位 TTFT | P99 TTFT | 中位 TPOT |
 |---|---|---|---|---|
 | 1 | 175.15 | 162.98 ms | 270.18 ms | 4.38 ms |
 | 8 | 255.63 | 785.79 ms | 2180.87 ms | 22.52 ms |
 | 32 | 252.74 | 3917.54 ms | 8262.86 ms | 93.61 ms |
 
-From a cap of 8 to 32 the throughput fell about 1 percent, the median first token got 5 times slower, and the median time per token got 4.2 times slower. The server had no idle compute left to give; new users only waited for a share of the same steps.
+并发上限从 8 升到 32 时，吞吐量下降了约 1%，中位首词元时间却变慢了 5 倍，中位每词元耗时变慢了 4.2 倍。此时服务器已经没有多余算力可给，新增用户只是在排队瓜分同样的计算步。
 
-### Goodput
+### 有效吞吐量（Goodput）
 
-Goodput is the share of requests, or the rate of requests per second, that met every latency bound at the same time: the first token under a limit, the time per token under a limit, and the end-to-end time under a limit. A request that misses any one of them is not good. The lesson's rule: high throughput at 60 percent goodput is failure, and lower throughput at 99 percent goodput is the target.
+有效吞吐量是指同时满足所有延迟边界的请求占比或每秒请求数：首词元时间低于上限、每词元耗时低于上限、端到端耗时低于上限。只要有一项未达标，这个请求就不算有效。课程给出的铁律是：60% 有效吞吐下的高吞吐是失败，99% 有效吞吐下的较低吞吐才是目标。
 
-The manual's target was a first token under 1 s and a mean time per token under 100 ms. On the GB10 with Qwen3-30B-A3B:
+手册设定的目标是首词元时间低于 1 秒，且平均每词元耗时低于 100 毫秒。在 GB10 上运行 Qwen3-30B-A3B 的实测如下：
 
-| Cap | BF16 goodput | BF16 median TPOT | FP8 goodput | FP8 median TPOT |
+| 并发上限 | BF16 有效吞吐量 | BF16 中位 TPOT | FP8 有效吞吐量 | FP8 中位 TPOT |
 |---|---|---|---|---|
 | 4 | 0.44 req/s | 71.01 ms | 0.80 req/s | 38.60 ms |
-| 8 | 0, up to 0.04 in one seed | 102.21 ms | 1.07 req/s | 54.96 ms |
+| 8 | 0（单个种子中最高 0.04） | 102.21 ms | 1.07 req/s | 54.96 ms |
 | 16 | 0 | 154.24 ms | 1.10 req/s | 81.90 ms |
 | 32 | 0 | 201.91 ms | 0 | 104.12 ms |
 
-BF16 goodput was highest at a cap of 4. At a cap of 8 the median request took longer than 100 ms per token, so at least half of the requests missed the target, and goodput was 0, up to 0.04 in one seed, while throughput at that cap was 74.11 tokens per second and still rising. FP8 held the target up to a cap of 16. Choose the cap from goodput at your own target, and use the throughput curve only to explain it.
+BF16 的有效吞吐量在并发上限为 4 时达到最高。到了上限 8 时，中位请求的每词元耗时已经超过 100 毫秒，意味着至少一半请求未达标，有效吞吐量跌到 0（仅在一个种子中最高达到 0.04），而此时原始吞吐量却在每秒 74.11 个词元且仍在上涨。FP8 则一路撑到了上限 16 才跌破目标。因此应该由目标阈值下的有效吞吐量来拍板并发上限，而吞吐量曲线只用来解释原因。
 
-### Why the mean is the wrong statistic
+### 为什么平均值是错误的统计量
 
-The lesson gives the shape: a decode batch with one long prefill neighbour can ship most tokens near 7 ms per token and a few near 60 ms, so the mean reads 9 ms while the P99 reads 65 ms, and users hit the P99 regularly. Report the median, the P90 and the P99 together. The tools also disagree on the definition: for a request with a 500 ms first token and 100 output tokens over 700 ms of decode, one tool that excludes the first token reports 7.07 ms per token and one that includes it reports 12.00 ms. State the tool and the definition with every number.
+课程解释了分布形态：一个解码批次里只要混进一个长预填充邻居，大部分词元就能在 7 毫秒左右发出，而少数几个会拖到 60 毫秒左右，导致平均值看起来只有 9 毫秒，P99 却高达 65 毫秒，而用户会经常撞上这个 P99 卡顿。因此必须把中位数、P90 和 P99 一起报告。此外不同工具对指标的定义也不一致：对于一个首词元耗时 500 毫秒、随后在 700 毫秒内解码出 100 个输出词元的请求，把首词元排除在外的工具报告每词元 7.07 毫秒，而把首词元算进去的工具报告 12.00 毫秒。报出每个数值时都要注明工具与统计口径。
 
-### Where the knee is, and who enforces it
+### 拐点在哪里，又该由谁来守门
 
-A closed loop never falls behind, because each client waits for its answer before it sends the next request. A fixed arrival rate does not wait. Under a fixed rate the GB10 BF16 server already had a median time per token of 177.5 ms at 0.5 requests per second and met the target for only 0.07 requests per second, while FP8 met the target for every request up to 1 per second and fell to 0.17 at 2. Enforce the knee outside the engine, in the client or the gateway, because the engine's own admission limit comes from memory and sat at 4096 running requests on that server, far above the knee.
+闭环压测永远不会积压，因为每个客户端都会等上一个回答结束后再发下一条请求。固定到达率却不会等。在固定到达率下，GB10 上的 BF16 服务器在每秒 0.5 个请求时中位每词元耗时就已经达到 177.5 毫秒，仅有每秒 0.07 个请求能达标；而 FP8 在每秒 1 个请求以内都能让所有请求达标，到每秒 2 个请求时跌至 0.17。拐点限流必须做在引擎之外（客户端或网关层），因为引擎自身的准入限制来自显存容量，在那台服务器上高达 4096 个运行请求，远远高于延迟拐点。
 
-### The floor behind one number
+### 单个数字背后的硬件下限
 
-The lesson shows where the time per token comes from on an L4: one decode step reads 16.41 GB of weights, which takes at least 54.7 ms at 300 GB/s, and the measured step took 60.16 ms. A target of 100 ms per token leaves little room on that card for an 8B model in BF16, which is why the pool and the precision matter before the scheduler does.
+课程展示了 L4 上每词元耗时的物理下限：一次解码步需要读取 16.41 GB 权重，在 300 GB/s 显存带宽下理论最快也要 54.7 毫秒，而实测单步耗时为 60.16 毫秒。100 毫秒的每词元目标在那张卡上给 BF16 8B 模型留下的余量极小，这正是为什么缓存池和数值精度往往比调度器本身更早决定上限。
 
 ## Follow-ups
 
-- **Level 1:** Which numbers go next to a throughput figure? Expected: the concurrency or request rate, and the median and P99 of the first token and of the time per token at that point, with the client, temperature and clock as context.
-- **Level 2:** Goodput fell to zero at a cap of 8 while throughput still rose. How can both be true? Expected: the server wrote more tokens per second, but the median request took longer than 100 ms per token, so at least half of the requests missed the target and almost none met every bound; throughput counts tokens and goodput counts requests that arrived on time.
-- **Level 3:** Why is the mean the wrong statistic for the time per token? Expected: the distribution has a long right tail; a batch with one long prefill neighbour can ship most tokens near 7 ms and a few near 60, so the mean reads 9 ms while the P99 reads 65, and users hit the P99 regularly.
-- **Level 4:** Two tools report different time per token for the same run. Why, and what do you do? Expected: one excludes the first token from the inter-token calculation and the other includes it, 7.07 against 12.00 ms in the lesson's example; state the tool and the definition with every number, and keep one tool for every run you compare.
+- **Level 1:** 报出一个吞吐量数字时，旁边必须附上哪些数字？ Expected: 该点对应的并发度或请求到达率，首词元时间和每词元耗时的中位数与 P99，以及作为测试上下文的客户端、温度参数和 GPU 时钟频率。
+- **Level 2:** 并发上限为 8 时有效吞吐量跌到了零，原始吞吐量却还在涨。两者怎么可能同时成立？ Expected: 服务器每秒确实产出了更多词元，但中位请求的每词元耗时已经超过 100 毫秒，导致至少一半请求未达标且几乎没有请求同时满足所有延迟边界；吞吐量数的是词元总数，有效吞吐量数的是按时到达的请求数。
+- **Level 3:** 为什么平均值不适合用来衡量每词元耗时？ Expected: 它的分布有很长的右尾；一个批次里只要有一个长预填充邻居，多数词元会在 7 毫秒左右输出而少数拖到 60 毫秒，平均值看起来只有 9 毫秒，P99 却高达 65 毫秒，用户会经常感受到卡顿。
+- **Level 4:** 同一次运行，两个工具报告的每词元耗时不一样。原因是什么，你该怎么处理？ Expected: 一个工具在计算词元间隔时排除了首词元而另一个把它算了进去，在课程示例里分别是 7.07 毫秒对比 12.00 毫秒；报告每个数字时必须注明工具与定义，并且在所有要对比的运行中保持使用同一个工具。
 
 ## Wrong answers
 
-- "255 tokens per second is the capacity of the server." The same server gave that throughput with a median time to first token of 0.8 s at one load and 3.9 s at another; the number without its latency is not a result.
-- "Add users until throughput stops rising, then stop." On the GB10 the BF16 throughput kept rising to a cap of 64 while goodput was 0 or close to it from a cap of 8; the latency target, not the throughput curve, sets the limit.
-- "Report the mean time per token." The distribution is right-skewed, so a mean of 9 ms can hide a P99 of 65; report the median, P90 and P99.
-- "The engine's own admission limit protects the users." The engine's limit comes from memory, which runs out long after latency is unacceptable; enforce the knee in the client or the gateway.
+- "每秒 255 个词元就是这台服务器的处理能力。" 同一台服务器跑出这个吞吐量时，在一种负载下中位首词元时间是 0.8 秒，另一种下是 3.9 秒；不带延迟指标的吞吐量不是有效结果。
+- "一直加用户直到吞吐量不再上升为止。" 在 GB10 上 BF16 的吞吐量一直涨到并发上限 64，但有效吞吐量从上限 8 起就已经是 0 或接近 0；决定上限的是延迟目标，而不是吞吐量曲线。
+- "汇报平均每词元耗时就行。" 该分布呈右偏态，9 毫秒的平均值背后可能藏着 65 毫秒的 P99；应当同时汇报中位数、P90 和 P99。
+- "引擎自带的准入上限会保护用户体验。" 引擎的上限来自显存耗尽，这往往发生在延迟早已不可接受之后；必须在客户端或网关层把流量拦在拐点之内。
 
 ## Taught in
 
-[The SGLang benchmark section](../../../manuals/sglang-101/sections/5-1-sglang-benchmark-serving.md) and [Benchmark your server in 15 minutes](../../../manuals/vllm-101/sections/5-1-benchmark-your-server-in-15-minutes.md) measure the knee, and [the inference metrics lesson](../../../phases/17-infrastructure-and-production/08-inference-metrics-goodput/docs/en.md) defines goodput.
+[SGLang 基准测试章节](../../../manuals/sglang-101/sections/5-1-sglang-benchmark-serving.md)与[15 分钟完成服务器基准测试](../../../manuals/vllm-101/sections/5-1-benchmark-your-server-in-15-minutes.md)实测了性能拐点，而[推理指标与有效吞吐量课程](../../../phases/17-infrastructure-and-production/08-inference-metrics-goodput/docs/en.md)定义了有效吞吐量（Goodput）。

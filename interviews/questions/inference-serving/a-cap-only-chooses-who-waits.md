@@ -1,6 +1,6 @@
 ---
 id: a-cap-only-chooses-who-waits
-title: An admission cap decides who waits
+title: 并发上限只决定谁在排队等待
 card: inference-serving
 kind: tradeoff
 level: 3
@@ -16,79 +16,79 @@ related: []
 updated: 2026-11-03
 ---
 
-At 32 concurrent users your L4 chat service streams badly: the P99 inter-token gap is 613 ms, and your target is 100 ms or less per token with a first token within 1 second. A teammate proposes `--max-num-seqs 16` so that each step holds fewer requests. What do you expect, and what does the measurement say?
+在 32 个并发用户下，你的 L4 对话服务流式输出明显卡顿：P99 词元间延迟（ITL）高达 613 毫秒，而你的目标是每词元不超过 100 毫秒，且首词元时间（TTFT）在 1 秒以内。一位队友提议设置 `--max-num-seqs 16`，让每一步处理的请求更少。你预期会发生什么，实测结果又说明了什么？
 
 ## Short answer
 
-A cap does not make room for more users; it only chooses who waits. With the cap at 16 and 32 users, each stream got a little smoother, a median ITL of 69.8 against 80.5 ms and a P99 ITL of 595 against 613, but half the users waited in the queue, the median first token went from 1.8 to 12.3 s, and output fell 38 percent to 171.8 tokens per second. At 64 users no cap that the manual tried brought the P99 ITL under 1.1 s, so the fix on this card is fewer users per replica, not a cap.
+设置上限并不能为更多用户腾出算力或空间，它只是决定了谁在排队等待。把上限设为 16 来服务 32 个用户后，单条输出流确实略微平顺了一些，中位 ITL 从 80.5 毫秒降至 69.8 毫秒，P99 ITL 从 613 毫秒降至 595 毫秒，但一半用户只能在队列里干等，中位首词元时间从 1.8 秒飙升到 12.3 秒，输出吞吐量也下降了 38% 至每秒 171.8 个词元。在 64 个用户下，手册尝试的所有上限都未能把 P99 ITL 压到 1.1 秒以下，因此这张卡上的真正解法是减少单副本的用户数，而不是加并发上限。
 
 ## Full answer
 
-### Where the stream broke
+### 流式输出在哪里开始崩掉
 
-Qwen/Qwen3-8B on the L4 in the full-clock session, 512 prompt tokens and 128 output tokens, three seeds:
+在全时钟会话下的 L4 显卡上运行 Qwen/Qwen3-8B，提示词 512 个词元，输出 128 个词元，三个随机种子：
 
-| Users | Output tok/s | Median TTFT | P99 ITL | Met the target | Median SM clock |
+| 用户数 | 输出词元/秒 | 中位 TTFT | P99 ITL | 达标比例 | 中位 SM 时钟频率 |
 |---|---|---|---|---|---|
 | 8 | 112.8 | 0.25 s | 67 ms | 75% | 1,485 MHz |
 | 16 | 201.3 | 0.29 s | 85 ms | 64% | 1,455 MHz |
 | 32 | 275.1 | 1.80 s | 613 ms | 0% | 1,275 MHz |
 | 64 | 242.3 | 11.18 s | 1,233 ms | 0% | 1,005 MHz |
 
-This sweep did not reset the prefix cache, so the rows below 32 users read too well; with a reset the share that met the target at 16 users fell to 25 percent and the P99 ITL there was 522 ms. Each step on this GPU has a budget of 2,048 tokens, and new prompt chunks share the step with the running streams, so the streams pause.
+这组扫描没有重置前缀缓存，因此 32 用户以下各行的数据显得过于乐观；在重置缓存后，16 用户下的达标比例掉到了 25%，P99 ITL 高达 522 毫秒。这张 GPU 上每一步的词元预算是 2,048 个，新请求的分块预填充会与正在运行的解码流共享同一步，导致输出流出现停顿。
 
-### The cap at 32 users
+### 32 个用户下的上限测试
 
-| Config | Output tok/s | Median TTFT | Median ITL | P99 ITL | Median SM clock |
+| 配置 | 输出词元/秒 | 中位 TTFT | 中位 ITL | P99 ITL | 中位 SM 时钟频率 |
 |---|---|---|---|---|---|
-| default, 256 | 275.1 | 1.8 s | 80.5 ms | 613 ms | 1,275 MHz |
+| 默认值 256 | 275.1 | 1.8 s | 80.5 ms | 613 ms | 1,275 MHz |
 | `--max-num-seqs 16` | 171.8 | 12.3 s | 69.8 ms | 595 ms | 1,365 MHz |
 
-The cap run had the higher clock, so the clock does not explain the loss. The stream got a little smoother, half the users waited for their first token, and output fell by 38 percent.
+加了上限的那次运行时钟频率反而更高，所以时钟频率无法解释吞吐损失。结果是输出流只平顺了一点点，一半用户不得不等待首词元，总输出下降了 38%。
 
-### Caps at 64 users
+### 64 个用户下的多种上限测试
 
-With the clock locked at 900 MHz, two seeds and a reset per run, against SGLang on the same card:
+把时钟频率锁定在 900 MHz，每个配置跑两个随机种子并在每次运行前重置缓存，在同一张卡上与 SGLang 对比：
 
-| Config | Median TTFT | P99 ITL | Output tok/s |
+| 配置 | 中位 TTFT | P99 ITL | 输出词元/秒 |
 |---|---|---|---|
-| SGLang default | 19.4 s | 143 to 153 ms | 225 to 231 |
-| vLLM default | 11.8 s | 1,359 ms | 220 |
-| `--max-num-seqs 32` | 17.2 to 20.6 s | 1,163 to 1,399 ms | 196 to 230 |
-| `--max-num-active-seqs 48` | 11.8 s | 1,329 to 1,373 ms | 215 to 218 |
-| `--max-num-active-seqs 16` | 44.8 to 48.8 s | 1,133 to 1,139 ms | 129 to 136 |
+| SGLang 默认 | 19.4 s | 143 至 153 ms | 225 至 231 |
+| vLLM 默认 | 11.8 s | 1,359 ms | 220 |
+| `--max-num-seqs 32` | 17.2 至 20.6 s | 1,163 至 1,399 ms | 196 至 230 |
+| `--max-num-active-seqs 48` | 11.8 s | 1,329 至 1,373 ms | 215 至 218 |
+| `--max-num-active-seqs 16` | 44.8 至 48.8 s | 1,133 至 1,139 ms | 129 至 136 |
 
-No cap brought the vLLM P99 ITL near the SGLang value. At 16 or 32 running requests the P99 ITL stayed above 1.1 s and the first token waited 17 to 65 s. On this card a cap does not fix the long gaps at 64 users. Fewer users per replica does.
+没有任何一个上限能让 vLLM 的 P99 ITL 接近 SGLang 的水平。无论是限制为 16 个还是 32 个运行请求，P99 ITL 始终高于 1.1 秒，而首词元等待时间长达 17 到 65 秒。在这张卡上，在 64 个用户场景下靠上限无法消除长停顿。减少每个副本承载的用户数才有效。
 
-### The small pool is the other queue
+### 过小的缓存池是另一条队列
 
-A pool of 6,560 tokens against 24,096 at 32 users gave a median time to first token of 31.6 s against 3.1 s and a P99 first token of 48.0 against 7.1 s. A request of 640 tokens needs 640 tokens of pool by its end, so about 10 requests fit in the small pool and the other 22 waited for a running request to finish. The small-pool run also fell to 248 MHz, but a clock 3.6 times lower cannot explain a first token 10 times later; the queue did.
+在 32 个用户下，将 6,560 个词元的缓存池与 24,096 个词元的缓存池对比，中位首词元时间从 3.1 秒变成 31.6 秒，P99 首词元时间从 7.1 秒变成 48.0 秒。一个 640 词元的请求在结束时共需占用 640 个词元的缓存池，因此小缓存池大约只能容纳 10 个请求，其余 22 个请求只能等运行中的请求结束。小缓存池那组运行后来也降频到了 248 MHz，但降频 3.6 倍无法解释首词元时间拉长 10 倍，真正的原因是排队。
 
-### How SGLang admits, and why a queue is the honest failure
+### SGLang 如何做准入控制，以及为什么排队才是正常的失败方式
 
-SGLang admits a request only when a forecast fits the pool. A new request must fit its uncached prompt tokens plus its remaining `max_new_tokens`, clipped to 4,096. Each running request holds back its remaining `max_new_tokens` times a ratio that starts at 0.7 and falls to 0.098 over 600 decode steps, because most requests stop early. When the forecast is too bold, the scheduler retracts running requests to the queue and they prefill again. In a small pool of 4,096 tokens with 16 users asking for 512 tokens each, exactly five requests ran at a time: each token took 24 ms once a request started, and the median user waited 27.9 s for the first token. Every request succeeded. A long queue with fast tokens is admission control doing its job; a retraction is the alarm, and more than about one per minute is a configuration bug. Set realistic `max_new_tokens` in clients: a client that asks for 4,096 tokens and uses 200 makes the reservation of every new request about 20 times too big.
+SGLang 只有在预测需求能装进缓存池时才准入新请求。新请求必须能装下其未命中的提示词词元数加上剩余的 `max_new_tokens`（上限裁剪为 4,096）。每个运行中的请求还会预留其剩余 `max_new_tokens` 乘以一个随步数衰减的比例，该比例在 600 个解码步内从 0.7 降到 0.098，因为多数请求会提前结束。当预测过于乐观时，调度器就会把运行中的请求撤回队列，之后再重新预填充。在一个只有 4,096 个词元的缓存池里，16 个用户各自请求 512 个词元，结果每次恰好运行 5 个请求：一旦启动，每个词元耗时 24 毫秒，中位用户等待首词元的时间是 27.9 秒。每个请求最终都成功了。较长的队列配合流畅的逐词输出，正说明准入控制在正常工作；触发撤回（Retraction）才是警报，如果每分钟超过约一次，通常就是配置问题。客户端应当设置切合实际的 `max_new_tokens`：如果客户端实际只用 200 个词元却请求 4,096 个，就会让每个新请求的预留量偏大约 20 倍。
 
-### What to do
+### 应该怎么做
 
-1. Set the targets for the first token and the time per token.
-2. Sweep users with a reset per run, and find the last count that meets both.
-3. If the cache usage is near full and requests wait, the pool is too small: add room with an FP8 cache or FP8 weights.
-4. If the pool has room and the P99 ITL is too high, the GPU is full: add a GPU or a replica, and enforce the knee in the client or the gateway.
-5. Read the P99 ITL when you pick an engine for chat. On the GB10 the two engines gave the same output at 32 and 64 users, and the vLLM P99 ITL was 478 against 220 ms at 32 users.
+1. 先明确首词元时间和单词元耗时的延迟目标。
+2. 每次运行前重置缓存来扫描用户并发数，找出同时满足两项指标的最后一个并发数。
+3. 如果缓存使用率接近满载且请求在排队，说明缓存池太小：改用 FP8 缓存或 FP8 权重来扩容。
+4. 如果缓存池还有余量而 P99 ITL 过高，说明 GPU 算力已满：增加 GPU 或副本，并在客户端或网关层把流量限制在拐点以内。
+5. 为对话服务选型推理引擎时要看 P99 ITL。在 GB10 上，两款引擎在 32 和 64 个用户下的输出吞吐量相同，但 32 用户时 vLLM 的 P99 ITL 是 478 毫秒，而 SGLang 是 220 毫秒。
 
 ## Follow-ups
 
-- **Level 3:** The cap run had a higher clock than the default run. Why does that matter for the conclusion? Expected: a higher clock should help the cap run, so the clock does not explain its 38 percent lower output; the loss belongs to the cap.
-- **Level 3:** How does SGLang decide to admit a request, and what happens when its forecast is wrong? Expected: a new request must fit its uncached prompt plus its remaining max_new_tokens, and running requests hold back their remaining output times a ratio that starts at 0.7 and falls to 0.098 over 600 decode steps; when the forecast is too bold the scheduler retracts running requests to the queue and they prefill again.
-- **Level 4:** The pool has room, the tail gap is still over target, and a cap only moves the wait. What is left? Expected: the GPU is full; add a GPU or a replica and put fewer users on each, enforce the knee in the client or the gateway, and read the P99 ITL when you pick an engine, because at the same output the two engines differed about twofold on the GB10.
+- **Level 3:** 加了上限的那组运行时钟频率反而高于默认运行。这对结论有什么意义？ Expected: 更高的时钟频率本该对限流组有利，因此时钟频率无法解释它 38% 的输出下降；这部分损失就是上限本身造成的。
+- **Level 3:** SGLang 如何决定是否准入一个请求，预测出错时会发生什么？ Expected: 新请求必须装下未命中的提示词词元加上剩余的 max_new_tokens，运行中的请求则会按一个在 600 个解码步内从 0.7 降到 0.098 的比例预留剩余输出；若预测过于乐观，调度器会将运行中的请求撤回队列并重新预填充。
+- **Level 4:** 缓存池还有空间，尾延迟依然超标，设上限又只会把等待转移到排队阶段。还能怎么办？ Expected: 说明 GPU 算力已经饱和；需要增加 GPU 或副本以减少每个副本的用户数，在客户端或网关强制执行拐点限流，并在选型引擎时对比 P99 ITL，因为在相同输出吞吐下两款引擎在 GB10 上相差约两倍。
 
 ## Wrong answers
 
-- "A cap on running requests makes room for more users." It only chooses who waits; at 32 users the cap of 16 moved the wait into the queue, with the first token at 12.3 s, and cost 38 percent of the output.
-- "Lower the maximum model length to help the queue." The pool stays the same size, so it does not help when the cache usage is near full; add room with an FP8 cache or FP8 weights.
-- "Clients should ask for a large max_new_tokens to be safe." The admission forecast reserves it; a client that asks for 4,096 tokens and uses 200 makes the reservation of every new request about 20 times too big, so fewer requests are admitted.
-- "A queue means the server is broken." A long queue with fast tokens is admission control doing its job; the five admitted requests in the small-pool run got 24 ms per token while the median user waited 27.9 s, and a retraction, not a queue, is the alarm.
+- "限制运行请求数的上限能为更多用户腾出空间。" 上限只会决定谁在排队；在 32 个用户下把上限设为 16 只是把等待转移到队列中，导致首词元时间涨到 12.3 秒，同时损失了 38% 的输出。
+- "调低最大模型长度能缓解排队。" 缓存池的总大小并没有变化，因此当缓存使用率接近满载时这毫无帮助；需要通过 FP8 缓存或 FP8 权重来增加可用空间。
+- "客户端为了保险起见应该把 max_new_tokens 设得很大。" 准入预测会按这个值预留空间；客户端只用 200 个词元却请求 4,096 个，会让每个新请求的预留空间大出约 20 倍，导致能同时准入的请求变少。
+- "出现排队就说明服务器出故障了。" 较长的队列配合流畅的生成速度正是准入控制在发挥作用；在小缓存池测试中，获准运行的五个请求每词元仅耗时 24 毫秒，中位用户等待 27.9 秒，真正该警惕的警报是撤回而非排队。
 
 ## Taught in
 
-[Tune chat for many users](../../../manuals/vllm-101/sections/3-1-tune-chat-for-many-users.md) measures the caps and the small pool, and [Admission and retraction](../../../manuals/sglang-101/sections/2-3-admission-and-retraction.md) explains the forecast.
+[为多用户对话场景调优](../../../manuals/vllm-101/sections/3-1-tune-chat-for-many-users.md)实测了不同并发上限与小缓存池的影响，[准入控制与撤回](../../../manuals/sglang-101/sections/2-3-admission-and-retraction.md)解释了准入预测机制。

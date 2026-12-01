@@ -1,6 +1,6 @@
 ---
 id: one-token-budget-per-step
-title: One token budget instead of two phases
+title: 单步统一词元预算替代两阶段调度
 card: inference-serving
 kind: concept
 level: 2
@@ -16,57 +16,57 @@ related: []
 updated: 2026-11-03
 ---
 
-Most explanations of continuous batching describe a prefill phase and a decode phase that take turns on the GPU. Describe what the vLLM scheduler does in one step instead. Where does chunked prefill come from in that design, and where do you read the value that controls it?
+大多数对连续批处理（Continuous Batching）的解释都会把推理描述成在 GPU 上轮流执行的预填充（Prefill）阶段和解码（Decode）阶段。请说明 vLLM 调度器在单步中实际是怎么做的。在这种设计下分块预填充（Chunked Prefill）是如何自然产生的，控制它的参数值又该在哪里查看？
 
 ## Short answer
 
-The scheduler asks the same question of every request: how many tokens does it still need to compute? Each step has a budget of tokens, set by `--max-num-batched-tokens`, and the running requests take their next token first. Waiting prompts fill the rest of the budget, so a long prompt is split over several steps, and chunked prefill needs no extra mechanism.
+调度器对每个请求只问同一个问题：它还有多少个词元需要计算？每一步都有一个由 `--max-num-batched-tokens` 设定的词元总预算，正在运行中的请求优先拿走自己下一个词元所需的预算，等待中的提示词则填满剩余的预算，因此一条长提示词会自动拆分成多个步骤完成，分块预填充完全不需要额外机制。
 
 ## Full answer
 
-### One question for every request
+### 对每个请求一视同仁的问题
 
-A new request needs all of its prompt tokens. A running request needs one token, or more with speculative decoding. No prefill phase and no decode phase exist in the code, only a count of tokens still to compute.
+新请求需要计算它的全部提示词词元。运行中的请求每步需要 1 个词元（若开启推测解码则更多）。代码里根本不存在预填充阶段和解码阶段，只有每个请求“尚待计算的词元数”。
 
-### The order inside a step
+### 单步内部的分配顺序
 
-1. Each running request gets the tokens it needs, up to the budget.
-2. Waiting requests are admitted while budget and room remain. `--max-num-seqs` caps the running requests.
+1. 每个正在运行的请求先拿走它所需的词元数，直到用完预算。
+2. 只要预算和缓存空间还有余量，就准入等待中的请求。`--max-num-seqs` 限制同时运行的请求总数。
 
-A prompt that does not fit the rest of the budget gets a part now and the rest in later steps. That is chunked prefill, and it is on by default because the budget design needs nothing else to support it.
+一条放不进剩余预算的提示词会在这一步先算一部分，剩下的留到后续步骤。这就是分块预填充，由于单步预算设计本身就天然支持这种拆解，因此它默认就是开启的。
 
-### The default depends on the memory that vLLM reads
+### 默认预算取决于 vLLM 读取到的显存大小
 
-| GPU memory that vLLM reads | Budget, `vllm serve` | Budget, `LLM` class | `--max-num-seqs`, both |
+| vLLM 读取到的 GPU 显存 | `vllm serve` 默认预算 | `LLM` 类默认预算 | 两者通用的 `--max-num-seqs` |
 |---|---|---|---|
-| 160 GiB or more | 16,384 | 16,384 | 1,024 |
-| 70 GiB or more, but not an A100 | 8,192 | 16,384 | 1,024 |
-| less, or unknown | 2,048 | 8,192 | 256 |
+| 160 GiB 及以上 | 16,384 | 16,384 | 1,024 |
+| 70 GiB 及以上（非 A100） | 8,192 | 16,384 | 1,024 |
+| 更小或未知 | 2,048 | 8,192 | 256 |
 
-The unified-memory machine in the manual has 121.69 GiB that the CPU and the GPU share, and its log still shows 2,048, the value for a small or unknown GPU. Read the value that your server uses before you change it. At 0.31.0 the log does not print the budget under its own name; find `compile_ranges_endpoints` in the engine config line, and the largest number in that list is the budget.
+手册测试的那台统一内存机器拥有 121.69 GiB 由 CPU 与 GPU 共享的内存，日志里依然显示 2,048（即小显存或未知显存对应的默认值）。调整预算前，务必先查看服务器实际采用的值。在 0.31.0 版本中，日志不会用这个参数名单独打印预算，请在引擎配置行中查找 `compile_ranges_endpoints`，该列表里最大的数字就是单步词元预算。
 
-### Why decode goes first
+### 为什么解码优先
 
-Running requests come first so that a user who already sees a stream keeps seeing it. A new prompt waits for what is left. A smaller budget gives a smoother stream; a larger one gives a faster first token for long prompts. The small default of 2,048 is a choice for the stream.
+正在运行的请求排在前面，是为了保证已经看到流式输出的用户能够继续流畅地看到下文。新来的提示词只能等待剩余预算。预算越小，输出流越平滑；预算越大，长提示词的首词元时间越快。较小的默认值 2,048 正是倾向于保障流式体验的选择。
 
-### Why one budget
+### 为什么只用一个统一预算
 
-One budget for every kind of work keeps the scheduler simple. Prefix caching only lowers the count of tokens to compute. Speculative decoding only raises the count for a running request. The same loop serves all of them. The cost is that one number decides the balance between the first token and the stream, and no single value suits every workload.
+用一个预算统筹所有计算让调度器极其简洁。前缀缓存只是减少了待计算的词元数。推测解码只是增加了运行中请求每步需要的词元数。同一个循环就能服务全部场景。它的代价是，单靠这一个数字来权衡首词元速度和输出流平顺度，很难在所有负载下都达到最优。
 
-The lesson's toy scheduler uses a fixed 512-token chunk. The real engine has no separate chunk size at 0.31.0: the chunk is what is left of the budget in that step.
+课程里的教学版调度器采用了固定的 512 词元分块大小。而 0.31.0 版本的真实引擎没有独立的分块大小参数：每一块的大小就是这一步预算扣完解码后剩下的余量。
 
 ## Follow-ups
 
-- **Level 2:** Prefix caching is on, and a request with a 2,048-token prompt finds 1,024 tokens in the cache. What does the scheduler count for it? Expected: 1,024 tokens still to compute; the cache only lowers the count, and the same loop serves the request.
-- **Level 3:** A server with 121.69 GiB of unified memory logs a budget of 2,048. Why not 8,192? Expected: the default comes from the memory that vLLM reads, and the unified machine reads as small or unknown, so it gets the small value; read compile_ranges_endpoints before you change it.
-- **Level 4:** Speculative decoding is on with three draft tokens. How does the budget rule change? Expected: it does not; a running request now needs more than one token per step, so its count rises, and the budget is spent in the same order.
+- **Level 2:** 前缀缓存已开启，一个 2,048 词元提示词的请求在缓存里命中了 1,024 个词元。调度器会为它记多少待计算词元？ Expected: 还有 1,024 个词元需要计算；缓存只是减少了计数，同一套调度循环照常服务这个请求。
+- **Level 3:** 一台拥有 121.69 GiB 统一内存的服务器在日志里却记录了 2,048 的预算，为什么不是 8,192？ Expected: 默认值取决于 vLLM 读取到的显存容量，而统一内存机器会被识别为小显存或未知显存，因此落到了较小的默认值；调整前应先检查日志里的 compile_ranges_endpoints。
+- **Level 4:** 开启带三个草稿词元的推测解码后，预算规则会怎么变？ Expected: 规则不变；只是运行中的请求每步需要的词元数超过了一个，因此它的计数上升，预算依然按相同优先级顺序分配。
 
 ## Wrong answers
 
-- "Chunked prefill is a flag you turn on." It follows from the budget: a prompt that does not fit the rest of the budget gets part now and the rest later, so it is on by default and has no separate mechanism.
-- "New prompts go first so that the first token comes fast." Running requests take their tokens first so that a user who sees a stream keeps seeing it; a new prompt waits for the budget that is left.
-- "The budget is 2,048 on every GPU." It depends on the memory that vLLM reads: 2,048 below 70 GiB, 8,192 at 70 GiB or more, and 16,384 at 160 GiB or more, and the offline LLM class uses larger values.
+- "分块预填充是一个需要手动开启的功能开关。" 它由词元预算机制自然衍生：一步放不下的提示词先算一部分、剩下的留给后续步骤，因此它默认开启且没有单独的机制。
+- "新提示词排在最前面，这样首词元才快。" 正在运行的请求先拿走自己的词元，以保证已经开始看输出的用户不卡顿；新提示词只能使用剩余预算。
+- "所有 GPU 上的默认预算都是 2,048。" 它取决于 vLLM 读取到的显存：70 GiB 以下为 2,048，70 GiB 及以上为 8,192，160 GiB 及以上为 16,384，且离线 LLM 类的默认值更大。
 
 ## Taught in
 
-[Why one token budget replaces a prefill phase](../../../manuals/vllm-101/sections/8-2-why-one-token-budget-replaces-a-prefill-phase.md) and [the long prompts section](../../../manuals/vllm-101/sections/3-3-keep-long-prompts-from-stalling-short-ones.md) give the rule and the defaults, and [the serving engine internals lesson](../../../phases/17-infrastructure-and-production/04-vllm-serving-internals/docs/en.md) has the toy scheduler.
+[为何单步词元预算取代了预填充阶段](../../../manuals/vllm-101/sections/8-2-why-one-token-budget-replaces-a-prefill-phase.md)与[防止长提示词阻塞短提示词](../../../manuals/vllm-101/sections/3-3-keep-long-prompts-from-stalling-short-ones.md)讲解了调度规则与默认值，[推理引擎内部原理课程](../../../phases/17-infrastructure-and-production/04-vllm-serving-internals/docs/en.md)实现了一个教学版调度器。

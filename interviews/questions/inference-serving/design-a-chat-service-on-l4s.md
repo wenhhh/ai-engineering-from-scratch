@@ -1,6 +1,6 @@
 ---
 id: design-a-chat-service-on-l4s
-title: Design a chat service on a fleet of L4 cards
+title: 在 L4 卡集群上设计对话推理服务
 card: inference-serving
 kind: design
 level: 4
@@ -16,62 +16,62 @@ related: []
 updated: 2026-11-03
 ---
 
-Design the serving layer for a chat product on a fleet of L4 cards with Qwen/Qwen3-8B. The target is a first token within 1 second and 100 ms or less per token for the P99 user. Every request shares a 2,048-token system prompt, and sessions run for several turns. How many users per card, which precision, which caps, and what do you measure before launch?
+请为一款运行在 L4 显卡集群上的对话产品设计推理服务层，模型为 Qwen/Qwen3-8B。目标是让 P99 用户的首词元时间在 1 秒以内，且每词元耗时不超过 100 毫秒。所有请求共享一段 2,048 个词元的系统提示词，且会话通常会持续多轮。你会为每张卡规划多少用户、选用什么精度、设置哪些上限，又会在上线前测量哪些指标？
 
 ## Short answer
 
-Size from the pool and the knee, not from throughput. In BF16 the 24,094-token pool on an L4 holds about 37 requests of 640 tokens, and with a cache reset the P99 gap between tokens at 16 users was already 522 ms, so a BF16 replica meets the target for well under 16 users; the FP8 checkpoint with an FP8 cache grows the pool to 142,369 tokens and served 2.87 requests per second within the same target at 64 users, where BF16 served none. So I would serve FP8 after an accuracy check on our prompts, put the shared system prompt first so that the cache holds it, keep the pool large enough for the sessions that return, cap users per replica at the measured knee in the gateway, and run the sweep with a flush, a clock record and a mixed length distribution before launch.
+容量规划要依据缓存池和延迟拐点，而不是峰值吞吐量。在 BF16 下，单张 L4 上 24,094 个词元的缓存池大约能容纳 37 个 640 词元的请求，且在重置缓存后 16 个用户时的 P99 词元间延迟已经达到 522 毫秒，因此一个 BF16 副本能在目标内服务的用户数远低于 16；而配合 FP8 缓存的 FP8 检查点能把缓存池扩大到 142,369 个词元，在 64 个用户下以同一延迟目标提供每秒 2.87 个请求的有效吞吐量，此时 BF16 已经跌到零。因此，我会在用自家提示词完成精度核验后优先采用 FP8，把共享系统提示词放在最前面以便缓存命中，确保缓存池足以容纳高频回访的活跃会话工作集，在网关处按实测拐点限制单副本用户数，并在上线前完成带缓存清空、时钟频率记录与真实长度混合分布的压测扫描。
 
 ## Full answer
 
-### Users per card
+### 每张卡承载的用户数
 
-The knee on an L4 in BF16 sits between 8 and 16 users once the prefix cache is reset before each run. With the reset, 50 percent of requests met the target at 8 users against 75 to 81 percent without it, and at 16 users the share fell from about 65 percent to 25 percent, with a P99 ITL of 522 ms against 82 to 84 ms unflushed. The median first token with the reset was about 650 ms at 4 users, 951 to 978 ms at 8, and 1,550 to 1,587 ms at 16. Under a fixed arrival rate, both precisions met the target for every request up to 1 request per second; BF16 held 0.88 requests per second within target at 2 offered and none from 4, while FP8 held 3.18 at 4 offered. So a BF16 replica carries a handful of chat users, and an FP8 replica several times more; the sweep decides the exact count.
+一旦在每次运行前重置前缀缓存，BF16 在 L4 上的延迟拐点就落在 8 到 16 个用户之间。重置缓存后，8 个用户下的达标比例是 50%（不重置时为 75% 到 81%），16 个用户下则从约 65% 跌到 25%，P99 ITL 也从不重置时的 82 到 84 毫秒恶化到 522 毫秒。重置后的中位首词元时间在 4 个用户时约为 650 毫秒，8 个用户时为 951 到 978 毫秒，16 个用户时为 1,550 到 1,587 毫秒。在固定到达率下，两种精度在每秒 1 个请求以内都能让所有请求达标；当负载提高到每秒 2 个请求时，BF16 能在目标内服务每秒 0.88 个请求，而从每秒 4 个请求起彻底归零，相比之下 FP8 在每秒 4 个请求下仍能保持每秒 3.18 个请求达标。因此，单张 BF16 副本只能承载少数几位对话用户，而 FP8 副本能承载数倍用户；具体数字由压测扫描确定。
 
-### Precision
+### 精度选择
 
-On the same L4 the FP8 checkpoint with an FP8 cache changed the shape of the whole curve:
+在同一张 L4 上，FP8 检查点配合 FP8 缓存直接改变了整条性能曲线：
 
-| Concurrency | BF16 output tok/s | FP8 output tok/s | BF16 median TTFT | FP8 median TTFT |
+| 并发度 | BF16 输出词元/秒 | FP8 输出词元/秒 | BF16 中位 TTFT | FP8 中位 TTFT |
 |---|---|---|---|---|
 | 1 | 13.42 | 24.53 | 189.16 ms | 140.72 ms |
 | 16 | 201.09 | 313.92 | 211.78 ms | 147.52 ms |
 | 32 | 270.11 | 507.20 | 2,969.61 ms | 199.09 ms |
 | 64 | 250.85 | 735.91 | 18,348.57 ms | 296.42 ms |
 
-The pool explains it: 24,094 tokens against 142,369. At 64 users the BF16 server ran at most 38 requests at a token usage of 0.99 with 26 in the queue; the FP8 server ran all 64 at 0.29 with an empty queue. Goodput at the target was 0 for BF16 at 32 and 64 users and 2.87 requests per second for FP8 at 64. The accuracy check on 500 GSM8K questions gave overlapping intervals for every FP8 configuration, with a KV scale of 1.0 because this model has no scales; run the same check on your own prompts, and read the scale warning in the startup log.
+缓存池大小解释了一切：24,094 个词元对比 142,369 个词元。在 64 个用户下，BF16 服务器最多只能同时运行 38 个请求（词元使用率 0.99），另有 26 个在队列里等待；而 FP8 服务器能同时运行全部 64 个请求，词元使用率仅 0.29，队列为空。按目标计算的有效吞吐量在 32 和 64 个用户下对 BF16 而言是 0，而 FP8 在 64 个用户下依然有每秒 2.87 个请求。在 500 道 GSM8K 题目上的精度核验显示，所有 FP8 配置的置信区间均与 BF16 重叠（由于该模型没有内置缩放因子，KV 缩放因子为 1.0）；上线前要用你自己的提示词跑一遍同样的核验，并检查启动日志里的缩放因子告警。
 
-### The shared prompt and the sessions that return
+### 共享提示词与多轮回访会话
 
-Put the shared system prompt first and keep it byte-identical, with the tool list in a fixed order and nothing that changes per request before the user turn. The pool must then hold the working set. On the L4 with a 2,048-token prompt per group of users, the 24,094-token BF16 pool held about 11 such prompts: at 4 groups the median first token was 360 ms, at 16 groups the GPU-only server evicted prompts it needed again and the first token rose to 3,259 ms, and at 32 groups to 5,449 ms. A host tier held the evicted prompts and gave 553 ms at 16 groups and 817 at 32; at 64 groups the prompts needed more than the GPU and host pools together and the host tier only cut the wait to 3,610 ms from 6,821. With FP8 the pool holds far more prompts, so the first fix for the working set is the pool, and the host tier comes after.
+把共享系统提示词放在最前面，保证逐字节完全一致，工具列表顺序固定，且在用户轮次之前不要插入任何逐请求变化的内容。接着要保证缓存池装得下工作集。在 L4 上，假设每组用户各自共享一个 2,048 词元的提示词，BF16 的 24,094 词元缓存池大约能装下 11 个这样的提示词：在 4 组用户时中位首词元时间是 360 毫秒，到 16 组时仅用 GPU 的服务器开始驱逐马上又要用到的提示词，导致首词元时间飙升到 3,259 毫秒，32 组时升至 5,449 毫秒。接入主机内存层级接住被驱逐的提示词后，16 组降到了 553 毫秒，32 组降到了 817 毫秒；到了 64 组时提示词总需求超过了 GPU 与主机缓存池之和，主机层级也只能把等待从 6,821 毫秒降到 3,610 毫秒。换成 FP8 后，GPU 缓存池能容纳多得多的提示词，因此解决工作集问题的第一手段是扩大 GPU 缓存池，其次才是主机内存层级。
 
-Multi-turn sessions add the same problem over time. In an 8,192-token pool a trace of 24 sessions made the default eviction thrash: the hit rate fell to about 1.5 percent at turns 5 and 6, and a different policy only lifted it to 25 to 34 percent there. A 16,384-token pool reached 0.69 over the whole trace with every policy. Grow the pool before you change the policy, and route each session to the same replica so that its prefix is where it returns.
+多轮会话在时间维度上会带来同样的问题。在 8,192 个词元的缓存池里，一组 24 个会话的回放轨迹让默认驱逐策略发生了抖动：到第 5 轮和第 6 轮时命中率跌到约 1.5%，换用其他驱逐策略在那里也只把命中率拉回到 25% 到 34%。把缓存池扩大到 16,384 个词元后，所有策略在整个轨迹上的命中率都达到了 0.69。所以先扩大缓存池再考虑调整驱逐策略，并把同一会话的请求固定路由到同一个副本，让前缀留在它下一次回来时的那台机器上。
 
-### Caps
+### 上限控制
 
-Enforce the knee in the gateway, not only in the engine. The engine admits until memory runs out, and a cap on the engine only chooses who waits: at 32 users on the L4 a cap of 16 moved the median first token from 1.8 to 12.3 s and cut output by 38 percent. Set the gateway limit one or two steps below the measured knee, and shed or queue above it. A second guard on the engine at the same count does no harm.
+把拐点限流做在网关层，而不仅仅做在推理引擎里。引擎会一直准入请求直到显存耗尽，而在引擎上设并发上限只是决定谁在队列里等：在 L4 上 32 个用户时把上限设为 16，中位首词元时间直接从 1.8 秒变成 12.3 秒，输出吞吐量下降 38%。应该把网关层的并发限制设在实测拐点下方一两个档位，超出部分直接限流或排队。在引擎端也保留一个同数值的保护上限则不会带来额外坏处。
 
-### Before launch
+### 上线前必做的验证
 
-1. Sweep concurrency with a flush and a new seed before every run, and record the cached tokens. The unflushed sweep put the knee between 16 and 32 users; the flushed one put it between 8 and 16.
-2. Record the SM clock and the temperature of every run, cool the card between runs, and set aside runs under a clock floor. Under an open-loop overload the L4 fell from 1,320 to 465 MHz with 70 percent of samples in thermal slowdown, so overload costs throughput as well as latency.
-3. Run your real length mix. Fixed lengths form waves and gave a median time to first token of 1,996 ms with a P99 ITL of 82 ms at 16 users; mixed lengths gave 291 ms and 300 ms. The two shapes measure two different servers.
-4. Run a fixed arrival rate as well as the closed loop, because real users do not wait for each other.
-5. Choose the limit from goodput at the target, and read the P99 ITL next to the first token.
+1. 每次运行前都清空缓存并使用新随机种子来扫描并发度，并记录已缓存词元数。未清空缓存的扫描把拐点误判在了 16 到 32 个用户之间，清空后真实拐点其实在 8 到 16 个用户之间。
+2. 记录每次运行的 SM 时钟频率与显卡温度，两次运行之间让显卡充分降温，并剔除低于时钟频率下限的运行结果。在开环过载下，L4 从 1,320 MHz 掉到了 465 MHz，70% 的采样处于热降频状态，过载不仅伤害延迟，也会损失吞吐量。
+3. 用真实的长度混合分布做压测。固定长度会形成请求波峰，在 16 个用户下测得中位首词元时间为 1,996 毫秒、P99 ITL 为 82 毫秒；混合长度下却是 291 毫秒和 300 毫秒。两种输入测出的是完全不同的服务器表现。
+4. 除了闭环并发扫描，还要运行固定到达率的开环测试，因为真实用户并不会等前一个请求结束才发下一个请求。
+5. 依据目标阈值下的有效吞吐量来拍板上限，并把 P99 ITL 放在首词元时间旁边一起评估。
 
 ## Follow-ups
 
-- **Level 3:** Why not take the user count from the throughput peak of the sweep? Expected: throughput peaked at 32 users while no request met the target there, and the knee with a reset was between 8 and 16 users; goodput at the target sets the limit and throughput only explains it.
-- **Level 4:** The product adds long sessions that return after minutes. What changes? Expected: the working set grows past the GPU pool, the default eviction drops each session just before it returns, and the hit rate collapses, about 1.5 percent at later turns in an 8,192-token pool; grow the pool first, route each session to the same replica, and add a host tier only when the working set is larger than the GPU pool and smaller than the GPU and host pools together.
-- **Level 4:** Traffic doubles for an hour. What protects the users? Expected: a limit at the gateway that sheds or queues above the knee, because the engine admits until memory runs out and a cap on the engine only moves the wait to the first token, and because a passively cooled L4 under overload also loses clock, from 1,320 to 465 MHz, so overload costs throughput as well as latency.
+- **Level 3:** 为什么不能直接按压测扫描中吞吐量峰值对应的用户数来配置并发？ Expected: 吞吐量在 32 个用户时见顶，但此时没有任何请求能满足延迟目标，重置缓存后的真实拐点其实在 8 到 16 个用户之间；有效吞吐量才用来确定上限，吞吐量曲线只用来解释原因。
+- **Level 4:** 产品新增了会隔几分钟再回来继续的长会话，架构上有哪些地方会受影响？ Expected: 工作集增大并超出 GPU 缓存池后，默认驱逐策略会在会话再次回来前刚好把它踢出缓存，导致命中率崩盘（8,192 词元缓存池中后期轮次仅约 1.5%）；应当先扩大缓存池，通过粘性路由把同一会话发往同一副本，仅当工作集大于 GPU 缓存池且小于 GPU 与主机缓存池之和时才引入主机内存层级。
+- **Level 4:** 流量连续一小时翻倍，靠什么保护用户体验？ Expected: 靠网关层在拐点之上实施丢弃或排队限流，因为引擎会一直准入直到显存耗尽，引擎端的上限只会把等待转移到首词元时间上，而且被动散热的 L4 在过载下还会热降频（从 1,320 掉到 465 MHz），导致吞吐量与延迟一并受损。
 
 ## Wrong answers
 
-- "Run 32 users per card; the sweep showed 275 tokens per second there." No request met the target at 32 users, where the P99 ITL was 613 ms; the knee with a cache reset was between 8 and 16 users.
-- "Keep BF16, FP8 is a quality risk we cannot take." On 500 GSM8K questions every FP8 interval overlapped BF16, and FP8 was the difference between zero and 2.87 requests per second within target at 64 users; run the check on your prompts and decide on evidence.
-- "Set the engine cap at the knee and you are done." The engine cap only chooses who waits and moved the first token to 12.3 s at 32 users; enforce the knee in the gateway and shed load above it.
-- "Benchmark with fixed 512-token prompts, that is the standard." Fixed lengths form waves and gave a first token of 1,996 ms with a P99 ITL of 82 ms, while mixed lengths gave 291 and 300 ms; test your real length mix before you set the limit.
+- "每张卡跑 32 个用户，因为压测显示这时能输出每秒 275 个词元。" 在 32 个用户下没有任何请求达标，P99 ITL 高达 613 毫秒；重置缓存后的真实拐点在 8 到 16 个用户之间。
+- "必须保留 BF16，FP8 的质量风险我们承担不起。" 在 500 道 GSM8K 题目上所有 FP8 配置的区间都与 BF16 重叠，而且在 64 个用户下 FP8 决定了目标有效吞吐量是 0 还是每秒 2.87 个请求；应当用自家提示词实测后再凭数据决策。
+- "把引擎的并发上限设在拐点位置就万事大吉了。" 引擎端的上限只决定谁在等待，在 32 个用户下把首词元时间拉到了 12.3 秒；需要在网关层执行拐点限流并丢弃超出部分的负载。
+- "用固定 512 词元的提示词做基准测试就行，这是行业标准。" 固定长度会形成波峰，测出 1,996 毫秒的首词元时间和 82 毫秒的 P99 ITL，而混合长度下是 291 毫秒和 300 毫秒；设定上限前必须测试真实的长度分布。
 
 ## Taught in
 
-[Tune chat for many users](../../../manuals/vllm-101/sections/3-1-tune-chat-for-many-users.md) finds the knee, [the SGLang quantization section](../../../manuals/sglang-101/sections/4-3-quantization.md) measures FP8 on the same card, [the SGLang benchmark section](../../../manuals/sglang-101/sections/5-1-sglang-benchmark-serving.md) gives the goodput method, and [Eviction policies and HiCache](../../../manuals/sglang-101/sections/3-5-eviction-policies-and-hicache.md) sizes the working set.
+[为多用户对话场景调优](../../../manuals/vllm-101/sections/3-1-tune-chat-for-many-users.md)找出了并发拐点，[SGLang 量化章节](../../../manuals/sglang-101/sections/4-3-quantization.md)在同一张卡上对比了 FP8，[SGLang 基准测试章节](../../../manuals/sglang-101/sections/5-1-sglang-benchmark-serving.md)给出了有效吞吐量评估方法，而[驱逐策略与 HiCache](../../../manuals/sglang-101/sections/3-5-eviction-policies-and-hicache.md)确定了工作集容量需求。
