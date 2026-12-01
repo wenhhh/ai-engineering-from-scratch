@@ -1,82 +1,82 @@
-# 声反和音频水标  ASVspoof 5,音频密封,波浪验证
+# 语音防伪与音频水印:ASVspoof 5、AudioSeal、WaveVerify(声音反伪造和音频水标  ASVspoof 5,音频密码,波浪Verify)
 
-> 语音克隆的运输速度比防御更快. 2026 年生产语音系统需要两件事:一个检测器 (AASIST,RawNet2) 将真实与假语音分类,以及一个能够存活压缩和编辑的水印 (AudioSeal).
+> 音符克隆的交付速度超过防护.2026年生产语音系统需要两件事:区分真实和假语音检测器 (AASIST、RawNet2),以及压缩和编辑仍然保留的水印 (AudioSeal) ──两者都交付,否则不要交付音符克隆──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 06 (Speaker Recognition), Phase 6 · 08 (Voice Cloning)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 06（说话人识别），阶段 6 · 08（声音克隆）
+**Time:** ~75 分钟
 
-## 问题
+## 问题问题问题
 
-相关的三种防御:
+三种相关防护:
 
-1. **Anti-spoofing / deepfake detection.**根据音频剪辑,它是合成还是真实的?ASVspoof基准 (ASVspoof 2019 → 2021 → 5) 是黄金标准.
-2. **Audio watermarking.**嵌入一个不知晓的信号在生成的音频中,一个探测器可以稍后提取.
-3. **Authenticated provenance.**编码音频文件+元数据.C2PA/内容认证倡议.
+1. **防伪 / 深度伪造检测（Anti-Spoofing / Deepfake Detection）。**给定音频,判断是合成还是真实的──ASVspoof基准(2019 → 2021 → 5) 是黄金标准──
+2. **音频水印（Audio Watermarking）。**在生成音频中嵌入不可知信号,供检测器后提取──AudioSeal(Meta) 与WavMark是开放选择──
+3. **可信来源证明（Authenticated Provenance）。**对于音频文件和元数据做密码学签名,如C2PA / 内容真实性倡议 (Content Authenticity Initiative) 👇
 
-检测处理不合作的对手.水标处理合规性 人工智能生成的音频应该被识别为这样.两者都需要在2026年.
+检测应对不配合的攻击者,水印处理合规:AI 生成音频应被识别为AI 生成──2026年两者都需要──
 
-## 概念
+## 概念:概念
 
-![Anti-spoofing vs watermarking vs provenance — three defense layers](../assets/spoofing-watermark.svg)
+![防伪、水印与来源证明：三层防护](../assets/spoofing-watermark.svg)
 
-### 美国国家标准5 2024-2025年基准
+### 美国国家标准标准 (ASVspoof 5:20242025年基准(ASVspoof 5 2024-2025年基准)
 
-根据之前的版本,
+相较前版本最大变化:
 
-- **Crowdsourced data**现实条件.
-- **~2000 speakers**其他地方的子.
-- **32 attack algorithms.**语音转换+反击扰乱.
-- **Two tracks.**反措施 (CM) 独立检测;生物识别系统的伪造强 ASV (SASV).
+- **众包数据**现在,我们已经不再是录音室干净音频,更接近真实条件.
+- **约 2000 名说话人**现在,我们有100个.
+- **32 种攻击算法。**文本转语音、声音转变和对抗扰动.
+- **两条赛道。**针对反措施,CM) 独立检测,以及面向生物识别系统的反伪造自动说话人验证.
 
-美国avspoof5最新版本:~7.23%EER.旧avspoof2019LA:0.42%EER.现实世界部署:在野生片段上预计5-10%EER.
+美国5最先进等错误率约为7.23%;旧的美国2019年LA为0.42%──真实部署中,对自然环境音频应预期510%等错误率──
 
-### 检测模型家族AASIST和RawNet2
+### 分析模型家族 (AASIST和RawNet2 检测模型家族)
 
-**AASIST**现在的SOTA在ASVspoof 5反措施任务上.
+**AASIST**为了实现这一目标,美国政府将继续采取行动,并将继续采取行动.
 
-**RawNet2.**曲式前端,超出原始波形+TDNN脊柱. 简单的基线;仍然具有细调的竞争力.
+**RawNet2。**基本的基础线,微调后仍然有竞争力.
 
-**NeXt-TDNN + SSL features.**2025 变种:ECAPA 式 + WavLM 功能 + 焦点损失. 在 ASVspoof 2019 LA 上达到 0.42% EER.
+**NeXt-TDNN 加自监督学习（SSL）特征。**美国的市场变化:ECAPA 风格、WavLM特征和焦点损失,在美国的2019年LA上升实现0.42%等误差率.
 
-### 音频密码 2024年水印默认
+### 音频密码:2024年默认水印(音频密码 2024年默认水印)
 
-标签**AudioSeal**基本设计:
+标签:**AudioSeal**据悉,该公司的公司已在3月9日发布了该报告.
 
-- **Localized.**检测每一个的水印,在16 kHz样本分辨率 (1/16000s) 上.
-- **Generator + detector jointly trained.**发电机学会嵌入无声信号;探测器通过增强学习找到它.
-- **Robust.**能保持MP3/AAC压缩,EQ,速度变化 ±10%,噪音混合 +10 dB SNR.
-- **Fast.**探测器的速度是485倍,比WavMark快1000倍.
-- **Capacity.**16位实用载荷 (可编码模型ID,生成时间印,用户ID) 可嵌入每个语句.
+- **局部定位。**在16kHz采样分辨率 (1/16000秒) 下一步检测水印.
+- **生成器与检测器联合训练。**生成机学习嵌入不可听信号,检测机学习在增强变化后找出它.
+- **稳健。**经 MP3 / AAC 压缩,均衡, ±10% 变速,混入+10 dB 信噪比噪音后仍可保留
+- **快速。**检测器运行速度为实时485倍,比WavMark快1000倍.
+- **容量。**每条语句可嵌入16位载荷,编码模型标识,生成时间,用户标识.
 
-### 波音标
+### 马克 (马克)
 
-音频密封前的开放基线,可逆神经网络,32位/秒.
+之前的开放基线,可逆神经网络,32位/秒.
 
-- 同步的速度很慢.
-- 通过高斯噪音或MP3压缩可以移除.
-- 不是实时友好的.
+- 暴力搜索很慢.
+- 可被高噪音或MP3压缩移除
+- 不适合实际处理.
 
-### 波动验证 (2025年7月)
+### 波浪验证,2025年 7 月(波浪验证 (2025年7月)
 
-解决AudioSeal的弱点 具体用于时间操作 (逆转,速度).使用基于FiLM的发电机 +专家混合探测器.在标准攻击上与AudioSeal竞争力;处理时间编辑.
+针对AudioSeal的弱点,特别是时间变换(反转、变速) ⋅使用基于特征级线性调制的生成器和混合专家 (FiLM) ⋅ 混合专家 (Mixure-of-Experts,MoE) 检测器──在标准攻击上与AudioSeal 相当,还能处理时间编辑──
 
-### 敌人利用的差距
+### 攻击者利用的缺口 (攻击者利用的缺口)
 
-根据AudioMarkBench的数据, "在音速转移下,所有水标显示Bit恢复精度低于0.6,表明几乎完全删除. "**Pitch-shift is the universal attack.**无2026水标完全适用于攻击性音调修改.
+音符克·伯奇指出:音高偏移下,所有水印的比特恢复准确率低于0.6,表明水印几乎完全移除了.**音高偏移是通用攻击。**2026年没有水印能完全抵御强烈音高修改,因此除水印之外还需要AASIST检测.
 
-### 内容真实性倡议
+### 内容真实性倡议 (C2PA/内容真实性倡议)
 
-无线电技术 一个显现格式.音频文件包含加密签名的创建工具,作者,日期的元数据.Audobox/无使用它.好来源;如果一个坏演员重新编码和排行元数据,什么都不做.
+它不是机器学习技术,而是清单格式. 音频文件带着有关创建工具,作者,日期的密码学签名数据,Audobox/无使用它.
 
 ```figure
 v4-audio-watermark
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:简单的光谱特征探测器 (玩具)
+### 第1步:简单频谱特征检测器,教学示例(第一步:一个简单的光谱特征探测器 (玩具))
 
 ```python
 def spectral_rolloff(spec, percentile=0.85):
@@ -97,9 +97,9 @@ def is_suspicious(audio):
     return rolloff / len(spec) > 0.92
 ```
 
-合成语音通常具有异常平坦的高频能量. 生产探测器使用AASIST,而不是这. 但直觉是正确的.
+合成语音常具有异常平坦的高频能量――生产检测使用AASIST,而不是这个代码,但直觉成立――
 
-### 步骤2: 音频密码嵌入+检测
+### 第2步:AudioSeal 嵌入与检测(步骤2:AudioSeal嵌入+检测)
 
 ```python
 from audioseal import AudioSeal
@@ -118,7 +118,7 @@ result, decoded_payload = detector.detect_watermark(watermarked, sample_rate=160
 # decoded_payload: 16 bits; match against embedded payload
 ```
 
-### 评估 EER
+### 第3步:等错误率评估(第三步:评估 EER)
 
 ```python
 def eer(real_scores, fake_scores):
@@ -132,7 +132,7 @@ def eer(real_scores, fake_scores):
     return best[1]
 ```
 
-### 步骤4:生产一体化
+### 第4步:生产集成 (第四步:生产集成)
 
 ```python
 def safe_tts(text, voice, clone_reference=None):
@@ -144,53 +144,53 @@ def safe_tts(text, voice, clone_reference=None):
     return audio_with_wm, manifest
 ```
 
-每一代船舶: (1) 水标, (2) 签署的公告, (3) 保持政策的审计记录.
+每次生成都附带: 1) 水印, 2) 签名清单, 3) 符合保留策略的审计日志.
 
-## 用它
+## 实际应用 (使用它)
 
-| Use case | Defense |
+| 用例 | 防护 |
 |----------|---------|
-| Shipping TTS / voice cloning | AudioSeal embed on every output (non-negotiable) |
-| Biometric voice unlock | AASIST + ECAPA ensemble; liveness challenge |
-| Call-center fraud detection | AASIST on 20% sample of incoming calls |
-| Podcast authenticity | C2PA signing on upload, AudioSeal if AI-generated |
-| Research / training detectors | ASVspoof 5 train/dev/eval sets |
+| 交付 TTS / 声音克隆 | 每份输出嵌入 AudioSeal，不可省略 |
+| 声纹解锁 | AASIST 与 ECAPA 集成，加活体挑战 |
+| 呼叫中心欺诈检测 | 对 20% 来电样本运行 AASIST |
+| 播客真实性 | 上传时 C2PA 签名；AI 生成时加 AudioSeal |
+| 研究 / 训练检测器 | ASVspoof 5 训练、开发、评估集 |
 
-## 陷
+## 常见陷 (陷)
 
-- **Watermark without detector ever running.**没有意义,把探测器送进你的信息中心.
-- **Detection without calibration.**助手训练了美国的LA过度,现实世界精度下降.
-- **Pitch-shift gap.**攻击性音调移除了大多数水印.
-- **Metadata strip-and-rehost.**通过重新编码,C2PA可以轻微绕过. 总是加加密 + 感知 (水印) 防御在一起.
-- **Liveness as detection.**防止重播攻击,但不是实时克隆.
+- **加水印却从不运行检测器。**无意义――将检测器放入持续集成
+- **检测未经校准。**在美国,LA上训练的AASIST会过拟,真实准确率下降,应在自己的领域准准.
+- **音高偏移缺口。**强烈变调移除多数水印,需要检测回退.
+- **剥离元数据后重新托管。**重编码很容易绕过C2PA,始终同时加入密码学和感知层(水印) 防护.
+- **把活体挑战当检测。**要求用户说随机短语可防重放,不能防实时克隆。
 
-## 运送它
+## 交付成果(发送它)
 
-保存如`outputs/skill-spoof-defender.md`选择检测模型,水印,来源表和语音代码部署的操作操作手册.
+保存为`outputs/skill-spoof-defender.md`◎为语音生成部署选择检测模型、水印、来源清单和运营操作手册──
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**跑步`code/main.py`玩具探测器+玩具水印嵌入/检测到合成音频.
-2. **Medium.**安装`audioseal`通过噪音破坏音频,并测量位恢复精度.
-3. **Hard.**在 ASVspoof 2019 LA 上调整RawNet2或AASIST.测量EER.在F5-TTS生成的剪辑组上测试看OOD检测如何降低.
+1. **简单。**运行`code/main.py`在合成音频上使用教学检测器及教学印记嵌入,检测.
+2. **中等。**装备`audioseal`通过噪音破坏音频,测量比特恢复准确率.
+3. **困难。**在 ASVspoof 2019 LA 上微调 RawNet2 或 AASIST,测量等误差率──再测试留下的F5-TTS 生成片段,观察分布外(Out-of-Distribution,OOD)检测如何退化──
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| ASVspoof | The benchmark | Biennial challenge; 2024 = ASVspoof 5. |
-| CM (countermeasure) | Detector | Classifier: real speech vs synthetic / converted. |
-| SASV | Speaker verif + CM | Integrated biometric + spoof detection. |
-| AudioSeal | Meta watermark | Localized, 16-bit payload, 485× faster than WavMark. |
-| Bit Recovery Accuracy | Watermark survival | Fraction of payload bits recovered after attack. |
-| C2PA | Provenance manifest | Cryptographic metadata about creation / authorship. |
-| AASIST | Detector family | Graph-attention-based anti-spoofing SOTA. |
+| ASVspoof | 那个基准 | 两年一届挑战赛，2024 年为 ASVspoof 5。 |
+| 对抗措施（Countermeasure，CM） | 检测器 | 区分真实语音与合成 / 转换语音的分类器。 |
+| 抗伪造自动说话人验证（SASV） | 说话人验证加 CM | 集成生物识别与伪造检测。 |
+| AudioSeal | Meta 水印 | 可局部定位、16 位载荷，比 WavMark 快 485 倍。 |
+| 比特恢复准确率（Bit Recovery Accuracy） | 水印存活率 | 攻击后恢复的载荷比特比例。 |
+| 内容来源与真实性联盟标准（C2PA） | 来源清单 | 关于创建与作者身份的密码学元数据。 |
+| AASIST | 检测器家族 | 基于图注意力的最先进防伪方案。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Todisco et al. (2024). ASVspoof 5](https://dl.acm.org/doi/10.1016/j.csl.2025.101825)目前的基准指数.
-- [Defossez et al. (2024). AudioSeal](https://arxiv.org/abs/2401.17264)默认的水标.
-- [Chen et al. (2025). WaveVerify](https://arxiv.org/abs/2507.21150) 时间攻击的 MoE 探测器.
-- [Jung et al. (2022). AASIST](https://arxiv.org/abs/2110.01200) SOTA检测脊柱.
-- [AudioMarkBench (2024)](https://proceedings.neurips.cc/paper_files/paper/2024/file/5d9b7775296a641a1913ab6b4425d5e8-Paper-Datasets_and_Benchmarks_Track.pdf)强度评估.
-- [C2PA specification](https://c2pa.org/specifications/specifications/)来源表格.
+- [Todisco 等（2024）：ASVspoof 5 论文](https://dl.acm.org/doi/10.1016/j.csl.2025.101825)现在的基准
+- [Defossez 等（2024）：AudioSeal 论文](https://arxiv.org/abs/2401.17264)默认水印方案
+- [Chen 等（2025）：WaveVerify 论文](https://arxiv.org/abs/2507.21150)应对时间攻击的混合专家检测器.
+- [Jung 等（2022）：AASIST 论文](https://arxiv.org/abs/2110.01200)首先,我们要做什么?
+- [AudioMarkBench 基准（2024）](https://proceedings.neurips.cc/paper_files/paper/2024/file/5d9b7775296a641a1913ab6b4425d5e8-Paper-Datasets_and_Benchmarks_Track.pdf)稳健性评估.
+- [C2PA 规范](https://spec.c2pa.org/specifications/specifications/2.4/index.html)清单格式的来源:

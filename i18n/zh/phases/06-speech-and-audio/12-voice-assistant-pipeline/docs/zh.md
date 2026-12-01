@@ -1,63 +1,63 @@
-# 建立一个语音助理管道 第6阶段的石头
+# 构建语音助手流水线:阶段 6 综合实践(构建语音助手管道 阶段 6 石头)
 
-> 根据"一"课程,编织在一起. 建立一个听取,推理和回复的语音助理. 2026年,这是一个解决的工程问题,而不是一个研究问题.
+> 构建能听,能推理,能回答语音助手.2026年,这是一个成熟的解决方案工程问题,而不是研究问题,但集成细节决定了它是否能交付.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 04, 05, 06, 07, 11; Phase 11 · 09 (Function Calling); Phase 14 · 01 (Agent Loop)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 04、05、06、07、11；阶段 11 · 09（函数调用）；阶段 14 · 01（智能体循环）
+**Time:** ~120 分钟
 
-## 问题
+## 问题问题问题
 
-建立一个端到端助理:
+构建端到端助手:
 
-1. 捕捉麦克风输入 (16 kHz单频).
-2. 检测用户语音的开始/结束.
-3. 转载了流媒体.
-4. 通过转录到可以调用工具的LLM (计时器,天气,日历).
-5. 传递法学士文本给一个TTS.
-6. 播放音频回给用户.
-7. 如果用户中途响应中断,则停止.
+1. 采集麦克风输入(16kHz 单声道)
+2. 检测用户语音起止──
+3. 流式转录.
+4. 将转录传给可调用工具 (计时器,天气,日历) 大语言模型.
+5. 将模型文本流式传给文本转语音系统.
+6. 向用户播放音频──
+7. 用户在响应中途插话时停止.
 
-延迟目标:用户在笔记本电脑CPU上完成语音后800ms内首个TTS音频字节.质量目标:没有错过的字符,没有沉默的幻觉字幕,没有语音克隆泄漏,没有快速注射成功.
+延迟目标:在笔记本CPU上,用户说完后800ms内产生首个TTS 音频字节──质量目标:不漏词、不静音上生成幻觉字幕、不泄漏隆声音、不让提示词注入成功──
 
-## 概念
+## 概念:概念
 
-![Voice assistant pipeline: mic → VAD → STT → LLM+tools → TTS → speaker](../assets/voice-assistant.svg)
+![语音助手流水线：麦克风 → VAD → STT → LLM 与工具 → TTS → 扬声器](../assets/voice-assistant.svg)
 
-### 七个组成部分
+### 七个组件 (七个组件)
 
-1. **Audio capture.**微 → 16 kHz 单 → 20 ms 块. 通常`sounddevice`在Python或本土AudioUnit/ALSA/WASAPI中制作.
-2. **VAD (Lesson 11).**声,声,声,声,声,声,声,声,声,声,声,声,声,声,声,声,声,声,声,声,声,声,声,声,声,声,声,声,声,声,声,声,声,声,声.
-3. **Streaming STT (Lesson 4-5).**微声流,Parakeet-TDT,或深度图 Nova-3 (API).部分+最终转录.
-4. **LLM with tool calling.**简单的方法是:
-5. **Streaming TTS (Lesson 7).**开启的时间是20个LLM代币后开始TTS.
-6. **Playback.**低带宽网络的编码.
-7. **Interruption handler.**如果在TTS播放期间发生VAD火灾,停止播放,取消LLM,重新启动STT.
+1. **音频采集（Audio Capture）。**麦克风 → 16 kHz 单声道 → 20 ms 块──Python 通常用 `sounddevice`产业环境用原生音频单位/ALSA/WASAPI。
+2. **语音活动检测（Voice Activity Detection，VAD；第 11 课）。**音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音 音
+3. **流式语音转文本（Speech-to-Text，STT；第 4–5 课）。**声流,鱼-TDT或深度图片新3 (API),提供部分与最终转录
+4. **带工具调用的大语言模型（Large Language Model，LLM）。**简体中文版:GPT-4o / Claude 3.5 / Gemini 2.5 Flash──以 JSON 模式定义工具,流式输出词元──
+5. **流式文本转语音（Text-to-Speech，TTS；第 7 课）。**科科罗-82M (最快开放方案) 或卡特西亚索尼克 (商业),在20个 LLM 词元后启动TTS──
+6. **播放（Playback）。**扬声器输出,低带宽网络采用Opus编码.
+7. **中断处理器（Interruption Handler）。** 播放期间 VAD 触发,则停止播放,取消LLM,重新启动STT──
 
-### 你将击中的三个失败模式
+### 遇到的三种失效模式 (你会击中的三种失败模式)
 
-1. **First-word clip.**升速度太晚了,用户的""没有,开始门为0.3,而不是0.5.
-2. **Mid-response interrupt confusion.**接下来,在用户中断后,LLM继续生成;助理在用户之间谈话.
-3. **Silence hallucination.**声在安静的加热上发出"谢谢你看的"
+1. **首词被截断。**开始稍晚,漏掉用户的──初始值设为0.3而不是0.5──
+2. **响应中断混乱。**接下来,我们将会在此进行一次的应用.
+3. **静音幻觉。**语 在静音预热上输出 感谢观看──始终使用 VAD门控──
 
-### 2026生产参考堆
+### 2026年生产参考(2026年生产参考堆)
 
-| Stack | Latency | License | Notes |
+| 技术栈 | 延迟 | 许可 | 说明 |
 |-------|---------|---------|-------|
-| LiveKit + Deepgram + GPT-4o + Cartesia | 350-500 ms | commercial API | Industry default 2026 |
-| Pipecat + Whisper-streaming + GPT-4o + Kokoro | 500-800 ms | mostly open | DIY-friendly |
-| Moshi (full-duplex) | 200-300 ms | CC-BY 4.0 | Single-model; different architecture, lesson 15 |
-| Vapi / Retell (managed) | 300-500 ms | commercial | Fastest to launch; limited customization |
-| Whisper.cpp + llama.cpp + Kokoro-ONNX | offline | open | Privacy / edge |
+| LiveKit + Deepgram + GPT-4o + Cartesia | 350–500 ms | 商业 API | 2026 年行业默认 |
+| Pipecat + Whisper-streaming + GPT-4o + Kokoro | 500–800 ms | 大部分开放 | 适合自行搭建 |
+| Moshi（全双工） | 200–300 ms | CC-BY 4.0 | 单模型，不同架构，见第 15 课 |
+| Vapi / Retell（托管） | 300–500 ms | 商业 | 上线最快，定制受限 |
+| Whisper.cpp + llama.cpp + Kokoro-ONNX | 离线 | 开放 | 隐私 / 边缘端 |
 
 ```figure
 v4-voice-latency
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:通过分块 (伪代码) 捕获微信
+### 第1步:麦克风采集与分块,伪代码(第一步:通过分块 (伪代码) 捕获微信
 
 ```python
 import sounddevice as sd
@@ -71,7 +71,7 @@ def mic_stream(chunk_ms=20, sr=16000):
             yield q.get()
 ```
 
-### 步骤2:VAD门转录
+### 第2步:VAD 门控的轮次采集
 
 ```python
 def capture_turn(stream, vad, pre_roll_ms=300, silence_ms=500):
@@ -92,7 +92,7 @@ def capture_turn(stream, vad, pre_roll_ms=300, silence_ms=500):
                 return b"".join(buf)
 ```
 
-### 步骤3:播放STT →LLM →TTS
+### 第3步:流式 STT → LLM → TTS(步骤3:播放 STT → LLM → TTS)
 
 ```python
 async def turn(audio_bytes):
@@ -102,7 +102,7 @@ async def turn(audio_bytes):
             await speaker.play(audio)
 ```
 
-### 步骤4:在LLM循环中调用工具
+### 第4步:LLM循环中的工具调用(步骤4:在LLM循环内调用工具)
 
 ```python
 tools = [
@@ -118,7 +118,7 @@ async for chunk in llm.stream(user_text, tools=tools):
         await tts.stream(chunk.text)
 ```
 
-### 步骤5: 打断处理
+### 第5步:中断处理 (第5步:中断处理)
 
 ```python
 tts_task = asyncio.create_task(tts_loop())
@@ -131,51 +131,51 @@ while True:
         break
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-看到`code/main.py`对于一个可运行模拟,将所有七个组件都与模进行连接,以便即使没有硬件,也可以看到管道形状.
+`code/main.py`提供可运行模拟,使用模型连接全部七个组件,无硬件也能看到流水线结构──真实实现使用以下组件替换:
 
-- `silero-vad`(`pip install silero-vad`)
-- `deepgram-sdk`或`openai-whisper`
-- `openai`(`gpt-4o`) 或`anthropic`
-- `kokoro`或`cartesia`
-- `sounddevice`对于I/O
+- 语音活动检测:`silero-vad`(`pip install silero-vad`)
+- 语音识别:`deepgram-sdk`或`openai-whisper`
+- 大语言模型:`openai`(`gpt-4o`) 或`anthropic`
+- 文本转语音:`kokoro`或`cartesia`
+- 输入输出:`sounddevice`
 
-## 陷
+## 常见陷 (陷)
 
-- **Logging PII forever.**在大多数司法管辖区,全转音频是个人信息.
-- **No barge-in.**用户会打断,你的助理必须停止说话.
-- **TTS that blocks.**通过同步的TTS,可以阻止事件循环.
-- **No tool-call error handling.**工具失败. 法律法师必须恢复错误,再尝试一次,然后优雅地降低.
-- **Overzealous hallucination filters.**过度过,助理说"我不能帮你",过下,它说任何东西.
-- **No wake-word option.**总是倾听是隐私责任. 添加一个警觉门 (Porcupine或 openWakeWord).
+- **永久记录个人身份信息。**完整轮次音频 大多数司法管辖区属于个人身份信息(个人身份信息,PII) ⋅保留 30 天,静态加密──
+- **不支持插话。**用户会打断,助手必须停止说话.
+- **阻塞式 TTS。**同步TTS 阻塞事件循环应使用异步或独立线程.
+- **没有工具调用错误处理。**工具会失败,LLM必须收到错误并再次尝试一次,然后平稳降级.
+- **幻觉过滤过强。**过度会让助手反复说我不能帮助处理,不足则让它说一切――在留出集上校准――
+- **没有唤醒词选项。**持续监听有隐私风险,加入唤醒词门控(Porcupine或开启WakeWord)
 
-## 运送它
+## 交付成果(发送它)
 
-保存如`outputs/skill-voice-assistant-architect.md`鉴于预算+规模+语言+合规性限制, 制作完整的堆规格.
+保存为`outputs/skill-voice-assistant-architect.md`△根据预算,规模,语言和合规规约束,产出完整的技术规格.
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**跑步`code/main.py`它模拟一个完整的转向端到端,
-2. **Medium.**取代STT的片用一个现实的Whisper模型在预录音的`.wav`测量WER和端到端延迟.
-3. **Hard.**添加工具调用:实现 `get_weather`(任何API) 和`set_timer`通过工具引导LLM,并检查用户说"设置5分钟计时器"时,正确的函数会启动,口头回复会确认这一点.
+1. **简单。**运行`code/main.py`通过模块模拟完整端到端轮次,打印逐阶段延迟.
+2. **中等。**将STT 换为真实 模拟,处理预录制 `.wav`测量词误率和端到端延迟.
+3. **困难。**加入工具调用:实现`get_weather`(任意的API) 和 `set_timer`△让LLM 通过工具执行,验证用户说设一个 5 分钟计时器时触发正确函数,语音答复确认结果──
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Turn | A user + assistant round-trip | One VAD-bounded user speech + one LLM-TTS response. |
-| Barge-in | Interruption | User speaks while assistant talks; assistant stops. |
-| Wake word | "Hey assistant" | Short keyword detector; Porcupine, Snowboy, openWakeWord. |
-| End-pointing | Turn ending | VAD + min-silence decision that user has finished. |
-| Pre-roll | Pre-speech buffer | Keep 200-400 ms of audio before VAD fires to avoid first-word clip. |
-| Tool call | Function invocation | LLM emits JSON; runtime dispatches; result feeds back in-loop. |
+| 轮次（Turn） | 用户与助手的一次往返 | 一段由 VAD 划界的用户语音，加一次 LLM-TTS 响应。 |
+| 插话（Barge-In） | 中断 | 用户在助手说话时开口，助手停止。 |
+| 唤醒词（Wake Word） | “嘿，助手” | 短关键词检测器，如 Porcupine、Snowboy、openWakeWord。 |
+| 端点检测（End-Pointing） | 轮次结束 | 用 VAD 和最短静音时长判断用户已说完。 |
+| 预录缓冲（Pre-Roll） | 语音前缓冲 | 保留 VAD 触发前 200–400 ms 音频，防止首词截断。 |
+| 工具调用（Tool Call） | 函数调用 | LLM 输出 JSON，运行时分发，结果反馈回循环。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [LiveKit — voice agent quickstart](https://docs.livekit.io/agents/)生产级参考.
-- [Pipecat — voice agent examples](https://github.com/pipecat-ai/pipecat) 适合自动制作的框架.
-- [OpenAI Realtime API](https://platform.openai.com/docs/guides/realtime)管理的语音母语路径.
-- [Kyutai Moshi](https://github.com/kyutai-labs/moshi) 完全双重参考 (课 15).
-- [Porcupine wake-word](https://picovoice.ai/products/porcupine/)警报关门.
-- [Anthropic — tool use guide](https://docs.anthropic.com/en/docs/build-with-claude/tool-use) 法学士职能调用.
+- [LiveKit：语音智能体快速入门](https://docs.livekit.io/agents/)产阶级参考:
+- [Pipecat：语音智能体示例](https://github.com/pipecat-ai/pipecat)适合自行构建的框架.
+- [OpenAI Realtime API 文档](https://platform.openai.com/docs/guides/realtime)语音原生路线――
+- [Kyutai Moshi 项目](https://github.com/kyutai-labs/moshi)其他类型: 综合工业参考,见第15课.
+- [Porcupine 唤醒词检测](https://picovoice.ai/products/porcupine/)唤醒词门控――
+- [Anthropic：工具使用指南](https://docs.anthropic.com/en/docs/build-with-claude/tool-use):LLM 函数调用──

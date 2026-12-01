@@ -1,70 +1,70 @@
-# 神经音频代码器 EnCodec,SNAC,Mimi,DAC和语音分区
+# 神经音频编解码器:EnCodec、SNAC、Mimi、DAC 与语义声学分离(神经音频编码器 EnCodec,SNAC,Mimi,DAC和语音音分离)
 
-> 2026年音频生成几乎是所有代币.EnCodec,SNAC,Mimi和DAC将连续波形转化为变压器可以预测的分离序列.语义与音响代币分为语义,休息为音响,这是自变压器以来最重要的建筑转变.
+> 2026年的音频生成几乎都是基于词元的.EnCodec、SNAC、Mimi 和 DAC将连续波形转化为变体. 可以预测的离散序列.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 6 · 02 (Spectrograms), Phase 10 · 11 (Quantization), Phase 5 · 19 (Subword Tokenization)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 02（频谱图），阶段 10 · 11（量化），阶段 5 · 19（子词分词）
+**Time:** ~60 分钟
 
-## 问题
+## 问题问题问题
 
-语言模型在单独的代币上工作.音频是连续的.如果你想要一个语音/音乐的LLM样式模型,首先你需要一个**neural audio codec**编码器可以将音频分为小的代币词汇,
+语言模型处理离散词元,音频却是连续的.**神经音频编解码器（Neural Audio Codec）**编码器将频频分散成小词表中的词元;配套解码器重建波形――
 
-两个家庭出现了:
+目前形成两类:
 
-1. **Reconstruction-first codecs** EnCodec,DAC. 优化感知音频质量. 代币是"音响"它们捕捉到包括扬声器身份,音调,背景噪音等所有内容.
-2. **Semantic-first codecs**米米 (九泰),语音托克尼泽. 强迫第一本代码书编码语言/音响内容 (通常通过从WavLM蒸).随后的代码书是音响细节.
+1. **重建优先编解码器（Reconstruction-First Codecs）**作为EnCodec、DAC──优化感知音质,词元属于声学表示,涵盖说话人身份、音色、背景噪音等所有内容──
+2. **语义优先编解码器（Semantic-First Codecs）**强制第一个码本编码语言或音素内容,通常通过波浪LM 蒸实现,后续码本表示声学细节.
 
-2024-2026年的见解:**a pure reconstruction codec gives you blurry speech when you try to generate from text.**编码代码代码的LLM必须在同一代码书中学习语言结构和声学结构,这不会扩展.分离它们的语义代码书0,声学代码书1-N 是使莫西和芝麻CSM工作的原因.
+预测:**用纯重建编解码器从文本生成语音，语音会模糊**〇编解码词元语言模型必须在同一码本中同时学习语言结构和声学结构,难以扩展──将语义放在码本 0、声学放在码本 1N,正是莫西和芝麻CSM能够工作的原因──
 
-## 概念
+## 概念:概念
 
-![Four codec landscape: EnCodec, DAC, SNAC (multi-scale), Mimi (semantic+acoustic)](../assets/codec-comparison.svg)
+![四类编解码器版图：EnCodec、DAC、多尺度 SNAC 与语义加声学 Mimi](../assets/codec-comparison.svg)
 
-### 核心技巧:残留向量定量化 (RVQ)
+### 核心技巧:残差向量量化
 
-而不是一个大代码书 (需要数百万代码才能达到高质量),**RVQ**编码书的数量量:一个小编码书.第一本编码书量化编码器输出;第二本量化残余;等.每个编码书是1024个代码.
+单个大码本若要高质量,需要数百万个码字.因此,所有现代音频编解码器都采用**残差向量量化（Residual Vector Quantization，RVQ）**类联多个小码本.第一个量化编码器输出,第二个量化残差,根据此类推.$1024^8 = 10^{24}$,我知道.
 
-在推断时,解码器将每个框架中所选的所有代码总和起来,以重建.
+推理时,解码器对每选中的全部码字求和重建.
 
-### 2026年有关键的四个编程器
+### 2026年重要四个编解码器 (四个在2026年重要的编码器)
 
-**EnCodec (Meta, 2022).**基线. 波形加码器-解码器,RVQ瓶. 24 kHz,32个代码库可能,默认4个代码库 @ 1.5 kbps. 使用 `1D conv + transformer + 1D conv`建筑,由音乐Gen使用.
+**EnCodec（Meta，2022）。**基线方案,波形编码器解码器加 RVQ 瓶──24 kHz,可用32个码本,默认4个码本、1.5 kbps──采用`1D conv + transformer + 1D conv`架构,音乐Gen 使用它.
 
-**DAC (Descript, 2023).**随着L2标准化的代码簿,定期激活功能,损失改善. 任何开放代码的最高重建忠实度有时无法与原始语音区分,有12个代码簿. 44.1 kHz 频段.
+**DAC（Descript，2023）。**使用L2 归化码本、周期激活函数和改进损失的RVQ──在开放编码器中重建保证最高,12个码本时有时与原始语音难以区分──44.1 kHz 全频带──
 
-**SNAC (Hubert Siuzdak, 2024).**多尺度RVQ 粗代码书在较细的图像速度下运行.有效地以语音层次模型:粗的"sketch"在 ~ 12 Hz 加上50 Hz 细节.Orpheus-3B使用,因为层次结构很好地映射到基于LM的生成.
+**SNAC（Hubert Siuzdak，2024）。**多尺寸RVQ:粗码本的率低于细码本,以约12Hz的粗略草图加50Hz的音频分层建模细节.Orpheus-3B使用它,因为层结构适合基于语言模型的生成.
 
-**Mimi (Kyutai, 2024).**游戏变化器2026年. 12.5Hz的框架速度 (极低), 8个代码书 @ 4.4 kbps.**distilled from WavLM**训练以预测WavLM的语音内容特性.编码书1-7是声学残留物.这分类支持Moshi (课 15) 和芝麻CSM.
+**Mimi（Kyutai，2024）。**改变2026年格局方案──率只有12.5Hz,8个码本、4.4 kbps──码本 0 **从 WavLM 蒸馏**训练其预测波浪的语音内容特征;码本 17 表示声学残差──该分离支莫西第15课) 和芝麻CSM──
 
-### 框架速度对于语言建模是重要的
+### 率对语言建模的重要性 (率对语言建模的重要性)
 
-低的图像速度 = 短的序列 = 快的LM.
+率越低,序列越短,语言模型越快――
 
-| Codec | Frame rate | 1 s = N frames | Good for |
+| 编解码器 | 帧率 | 1 秒的帧数 | 适用场景 |
 |-------|-----------|----------------|---------|
-| EnCodec-24k | 75 Hz | 75 | music, general audio |
-| DAC-44.1k | 86 Hz | 86 | high-fidelity music |
-| SNAC-24k (coarse) | ~12 Hz | 12 | AR-LM efficient |
-| Mimi | 12.5 Hz | 12.5 | streaming speech |
+| EnCodec-24k | 75 Hz | 75 | 音乐、通用音频 |
+| DAC-44.1k | 86 Hz | 86 | 高保真音乐 |
+| SNAC-24k（粗尺度） | ~12 Hz | 12 | 高效自回归语言模型 |
+| Mimi | 12.5 Hz | 12.5 | 流式语音 |
 
-在12.5Hz,一个10秒的发言量只有125个编程框架一个变压器可以轻松预测它们.
+在 12.5 Hz 下,10 秒语句 只有 125 个编解码,变压器 很容易预测
 
-### 语义与声学代币
+### 语义与声学词元(语义与声学代币)
 
 ```
 frame_t → [semantic_token_t, acoustic_token_0_t, acoustic_token_1_t, ..., acoustic_token_6_t]
 ```
 
-- **Semantic token (codebook 0 in Mimi).**通过辅助预测损失从WavLM蒸.
-- **Acoustic tokens (codebooks 1-7).**编码音调,扬声器身份,音声,背景噪音,细节.
+- **语义词元（Semantic Token，Mimi 码本 0）。**编码所说内容:音素、词和内容,通过辅助预测损失从波LM 蒸。
+- **声学词元（Acoustic Tokens，码本 1–7）。**编码音色、说话人身份、律、背景噪音和精细信息──
 
-亚尔LM首先预测语义代币 (基于文字),然后预测声义代币 (基于语义 +扬声器参考).这种因素化是现代TTS可以零射击克隆声音的原因:语义模型处理内容;声义模型处理音调.
+自归语言模型先以文本为条件预测语义词元,再以语义和说话人参考为条件预测声学词元――这种分解让现代文本转语音(文字到语言,TTS) 可以零样本克隆声音:语义模型处理内容,声学模型处理音色――
 
-### 2026重建质量 (每秒位,比特速率较低更好)
+### 2026年重建质量,每秒比特数越低越好(2026重建质量 (每秒比特,比特速率较低更好))
 
-| Codec | Bitrate | PESQ | ViSQOL |
+| 编解码器 | 码率 | PESQ | ViSQOL |
 |-------|---------|------|--------|
 | Opus-20kbps | 20 kbps | 4.0 | 4.3 |
 | EnCodec-6kbps | 6 kbps | 3.2 | 3.8 |
@@ -72,15 +72,15 @@ frame_t → [semantic_token_t, acoustic_token_0_t, acoustic_token_1_t, ..., acou
 | SNAC-3kbps | 3 kbps | 3.3 | 3.8 |
 | Mimi-4.4kbps | 4.4 kbps | 3.1 | 3.7 |
 
-传统的编码器,如Opus,仍然在感知质量上获胜.**discrete tokens**(Opus不生产) 和**generative-model quality**(LM可以用这些代币做什么).
+果和果的传统编码器在单元比特的感知质量方面仍然领先.**离散词元**提供服务**生成模型质量**(语言模型可用这些词元做什么)
 
 ```figure
 rvq-codec-cascade
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:使用EnCodec编码
+### 第1步:用EnCodec编码(第一步:用EnCodec编码)
 
 ```python
 from encodec import EncodecModel
@@ -96,9 +96,9 @@ codes, scale = encoded[0]
 # codes: (1, n_codebooks, n_frames), dtype=int64
 ```
 
-`n_codebooks=8`每个代码是0-1023 (10位).
+时速6 kbps`n_codebooks=8`字符的值为1023 位.
 
-### 步骤2:解码和测量重建
+### 第2步:解码并测量重建(步骤2:解码和测量重建)
 
 ```python
 with torch.no_grad():
@@ -110,7 +110,7 @@ import torch.nn.functional as F
 mse = F.mse_loss(wav_recon[:, :, :wav.shape[-1]], wav).item()
 ```
 
-### 步骤3:语义音分离 (Mimi式)
+### 第3步:米米风格的语义声学分离(步骤3:语义-音声分离 (米米风格))
 
 ```python
 from moshi.models import loaders
@@ -123,67 +123,67 @@ semantic = codes[:, 0]
 acoustic = codes[:, 1:]
 ```
 
-语义代码簿0是与WavLM一致的.你可以训练一个文本到语义变换器比直接到音频更小的词汇.然后在扬声器参考上设置一个单独的声态到波形解码器.
+语义码本 0 与波LM对齐.你可以训练文本到语义的变换器,词表远小于直接生成音频的方案,再使用独立的声学到波形解码器,以说话人参考为条件生成.
 
-### 步骤4:为什么AR LM超过代码代码符号工作
+### 第4步:为何编解码词元上的自归语言模型有效(步骤4:为什么AR LM在代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代代代码代码代码代码代码代码代码代码代码代代码代码代码代码代码代码代码代码代码代代码代码代码代代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代码代代
 
-对于米米的12.5Hz × 8码书的10秒语音剪辑:
+语音在米米的12.5Hz、8个码本下:
 
+```math
+N_{\text{tokens}} = 10 \times 12.5 \times 8 = 1000 \text{ tokens}
 ```
-N_tokens = 10 * 12.5 * 8 = 1000 tokens
-```
 
-1000代币对于变压器来说是一个微不足道的背景. 256M参数变压器可以在现代GPU上在毫秒内产生10秒的语音.
+转变器的数量仅为2.56亿参数,可在现代GPU上以毫秒级生成10秒语音.
 
-## 用它
+## 实际应用 (使用它)
 
-图片问题 → 编程:
+将问题映射到编解码器:
 
-| Task | Codec |
+| 任务 | 编解码器 |
 |------|-------|
-| General music generation | EnCodec-24k |
-| Highest-fidelity reconstruction | DAC-44.1k |
-| AR LM over speech (TTS) | SNAC or Mimi |
-| Streaming full-duplex speech | Mimi (12.5 Hz) |
-| Sound-effect library with text | EnCodec + T5 condition |
-| Fine-grained audio editing | DAC + inpainting |
+| 通用音乐生成 | EnCodec-24k |
+| 最高保真重建 | DAC-44.1k |
+| 语音上的自回归语言模型（TTS） | SNAC 或 Mimi |
+| 流式全双工语音 | Mimi（12.5 Hz） |
+| 带文本的音效库 | EnCodec 加 T5 条件 |
+| 细粒度音频编辑 | DAC 加局部重绘 |
 
-指规则:**if you're building a generative model, start with Mimi or SNAC. If you're building a compression pipeline, use Opus.**
+经验法则:**构建生成模型，先用 Mimi 或 SNAC；构建压缩流水线，用 Opus。**
 
-## 陷
+## 常见陷 (陷)
 
-- **Too many codebooks.**添加代码书则将线性增强,但LM序列长度也会线性增长.
-- **Frame-rate mismatch.**训练LM在12.5Hz米米然后细调在50HzEnCodec默默失败.
-- **Assuming all codebooks equal.**在米米中,代码书0带有内容;失去它破坏了理解性.失去代码书7几乎是不明显的.
-- **Using reconstruction quality as the only metric.**如果语义结构不好,则编程器可以进行很好的重建,
+- **码本过多。**增加码本会线性提高保真度,也线性增加语言模型序列长度.
+- **帧率不匹配。**在 12.5 Hz Mimi 上训练语言模型,再到 50 Hz EnCodec 上微调,会静默失败.
+- **假定各码本等价。**迷失将摧毁可理解性;迷失几乎没有意识.
+- **只看重建质量。**编解码器重建可以很好,但语义结构差时,语言模型的生成仍然没有用处.
 
-## 运送它
+## 交付成果(发送它)
 
-保存如`outputs/skill-codec-picker.md`选择一个代码器用于特定的生成或压缩任务.
+保存为`outputs/skill-codec-picker.md`◎为给定生成或压缩任务选择编码器──
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**跑步`code/main.py`它实现了玩具的尺度量化器+残余量化器,并测量了重建错误,
-2. **Medium.**安装`encodec`通过使用一个长时间的语音片段,将1,4,8,32个代码簿进行比较.
-3. **Hard.**装载米米.编码一段片段.用随机整数取代代代码书0;解码.然后类似地取代代码书7.比较两种腐败代码书0腐败应该破坏理解性;代码书7腐败几乎不应该改变任何东西.
+1. **简单。**运行`code/main.py`实现教学使用标量加残差量化器,测量增加本时重建差距.
+2. **中等。**装备`encodec`留出语音上比较 1、4、8、32 个码本,绘制 PESQ 或平均差异 (MSE) 随码率的变化.
+3. **困难。**加载 Mimi 并编码片段,将码本 0 换为随机整数后解码,再对码本 7 做相同操作――比较两种损坏:码本 0 损坏应破坏可理解性,码本 7 损坏应几乎不改变结果――
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| RVQ | Residual quantization | Cascade of small codebooks; each quantizes the previous residual. |
-| Frame rate | Codec speed | How many token-frames per second. Lower = faster LM. |
-| Semantic codebook | Codebook 0 (Mimi) | Codebook distilled from SSL features; encodes content. |
-| Acoustic codebooks | Everything else | Timbre, prosody, noise, fine detail. |
-| PESQ / ViSQOL | Perceptual quality | Objective metrics correlating with MOS. |
-| EnCodec | Meta codec | The RVQ baseline; used by MusicGen. |
-| Mimi | Kyutai codec | 12.5 Hz frame rate; semantic-acoustic split; powers Moshi. |
+| 残差向量量化（RVQ） | 残差量化 | 小码本级联，每个量化前一步残差。 |
+| 帧率（Frame Rate） | 编解码器速度 | 每秒词元帧数，越低则语言模型越快。 |
+| 语义码本（Semantic Codebook） | Mimi 的码本 0 | 从自监督特征蒸馏、编码内容的码本。 |
+| 声学码本（Acoustic Codebooks） | 其余全部 | 音色、韵律、噪声和精细信息。 |
+| 语音质量感知评估（PESQ）/ 虚拟语音质量客观评估（ViSQOL） | 感知质量 | 与平均意见分（MOS）相关的客观指标。 |
+| EnCodec | Meta 编解码器 | RVQ 基线，MusicGen 使用它。 |
+| Mimi | Kyutai 编解码器 | 12.5 Hz 帧率、语义–声学分离，支撑 Moshi。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Défossez et al. (2023). EnCodec](https://arxiv.org/abs/2210.13438) RVQ基线.
-- [Kumar et al. (2023). Descript Audio Codec (DAC)](https://arxiv.org/abs/2306.06546)最高忠诚度开放.
-- [Siuzdak (2024). SNAC](https://arxiv.org/abs/2410.14411)多尺度的RVQ.
-- [Kyutai (2024). Mimi codec](https://kyutai.org/codec-explainer)语音分离,波蒸.
-- [Borsos et al. (2023). AudioLM](https://arxiv.org/abs/2209.03143)两阶段的语义/音声范式.
-- [Zeghidour et al. (2021). SoundStream](https://arxiv.org/abs/2107.03312)原始可播放的RVQ编程.
+- [Défossez 等（2023）：EnCodec 论文](https://arxiv.org/abs/2210.13438) 基线――
+- [Kumar 等（2023）：Descript 音频编解码器 DAC](https://arxiv.org/abs/2306.06546)现在,我们必须要做什么?
+- [Siuzdak（2024）：SNAC 论文](https://arxiv.org/abs/2410.14411)子的尺寸
+- [Kyutai（2024）：Mimi 编解码器说明](https://kyutai.org/codec-explainer)语义声学分离与波动LM蒸──
+- [Borsos 等（2023）：AudioLM 论文](https://arxiv.org/abs/2209.03143)语义 / 声学范式──
+- [Zeghidour 等（2021）：SoundStream 论文](https://arxiv.org/abs/2107.03312)编解码器:原始可流式RVQ

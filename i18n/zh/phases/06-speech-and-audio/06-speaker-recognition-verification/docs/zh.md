@@ -1,61 +1,61 @@
-# 发言人识别和验证
+# 说话人识别与验证 (语音识别和验证)
 
->  ASR问"他们说什么?"扬声器识别问"谁说?"数学看起来是相同的嵌体加上,但每个生产决定都依赖于一个EER号码.
+> 自动语音识别问说了什么,说话人识别问谁说的──数学形式看起来是一样的,都是嵌入余弦,但生产中的每个决策都围绕着一个等错误率数字展开──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 02 (Spectrograms & Mel), Phase 5 · 22 (Embedding Models)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 02（频谱图与梅尔特征），阶段 5 · 22（嵌入模型）
+**Time:** ~45 分钟
 
-## 问题
+## 问题问题问题
 
-您想知道:这是他们声称自己 (*验证*, 1:1),还是您的注册银行 (*识别*, 1:N) 的第一个人?
+用户说出口令,你想知道:此人是否是其声称身份 ((*验证,验证*,1:1),还是注册库中的第一个人 ((*识别,识别*,1:N)?也可能都不是,而是未知说话人 ((*开放集,Open-Set*)?
 
-2018年前:GMM-UBM+i-向量.合理的EER但对道转移 (电话与笔记本电脑) 和情感很脆弱. 20182022:x向量 (TDNN脊柱训练有素的角差距). 2022+:ECAPA-TDNN和WavLM-大嵌入式.到2026年,该领域由三种模型和一个指标主导.
+2018年之前使用高斯混合模型通用背景模型(GMM-UBM) 加 i-矢量等错误率还可见,但容易受到通道变化 (电话与笔记本) 和情绪影响.20182022年使用 x-矢量 (以角度间隔训练的时延神经网络骨干) ⋅2022年后使用 ECAPA-TDNN和波浪大型嵌入.到2026年,该领域由三个模型和一个指标主导.
 
-测量量是**EER**  错误率. 设定你的决定门,所以错误接受率 =错误拒绝率. 交叉是EER. 在每篇论文,每篇排名表,每次采购调用中都使用.
+这个标志是**等错误率（Equal Error Rate，EER）**根据"FALSE ACCEPT RATE,FAR"的定义,FALSE ACCEPT RATE,FAR) 等于"FALSE REFJECT RATE,FRR",交点即EER──论文、排行榜和采购讨论都会使用它──
 
-## 概念
+## 概念:概念
 
-![Enrollment + verification pipeline with embedding + cosine + EER](../assets/speaker-verification.svg)
+![通过嵌入、余弦与等错误率实现注册及验证的流水线](../assets/speaker-verification.svg)
 
-**The pipeline.**录制:记录目标扬声器的530秒;计算固定维度嵌入 (192-d ECAPA-TDNN,256-d WavLM-大).验证:获取测试语音嵌入;计算共音相似性;与门进行比较.
+**流水线（Pipeline）。**注册时录制目标说话人 530秒音频,计算定维嵌入(ECAPA-TDNN 为 192 维,WavLM-大为 256 维) △验证时提取测试语句嵌入,计算余弦相似度,与值比较──
 
-**ECAPA-TDNN (2020, still dominant 2026).**强调频道关注,传播和聚合 - 时间延迟神经网络. 1D conv 块具有挤压激动,多头关注聚合,随后有一个直线层到192d.训练于 VoxCeleb 1+2 (2700扬声器,1.1M发言) 具有增量角利率损失 (AAM-软max).
+**ECAPA-TDNN（2020，2026 年仍占主导）。**强化通道注意力、传播与聚合的时延神经网络(强调频道注意力,传播和聚合 - 时间延迟神经网络) ⋅采用带压缩激励的1维卷积块、多头注意力池化,再接映到192维的线性层――在VoxCeleb 1+2 ((2,700 名说话人、110条万语句) 上加性角度间隔损失(添加角差,AAM-软max) 训练――
 
-**WavLM-SV (2022+).**精细调节预训练的WavLM大SSL背骨,AAM损失.更高质量,但更慢的300+MBvs15MB.
+**WavLM-SV（2022 年以后）。**用AAM 损失微调已预训练的波浪LM-大自监督学习(自监督学习,SSL) 骨干――质量更高但更慢,大小超过300MB,相比之下另一个方案为15MB――
 
-**x-vector (baseline).**传统;仍然在CPU/边缘上有用.
+**x-vector（基线）。**时延神经网络 (TDNN) 加统计池化――经典方案,在CPU和边缘端仍然有价值――
 
-**AAM-softmax.**标准软max 附加边缘`m`在角空间中: `cos(θ + m)`对于正确的类别. 类别间的角分离. 典型`m=0.2`规模`s=30`现在,我们要去.
+**AAM-softmax。**在标准软max 的角度空间加入间隔 `m`,正确类别使用`cos(θ + m)`强制不同类别在角度分离.`m=0.2`缩放系数`s=30`,我知道.
 
-### 评分
+### 打分(得分)
 
-- **Cosine**根据值决定.
-- **PLDA (Probabilistic LDA).**项目嵌入在一个隐藏空间中,相同扬声器与不同扬声器具有闭式形式概率比.增加在可西因上以减少+1020%的EER.标准前-2020;现在仅用于闭式设置.
-- **Score normalization.** `S-norm`或`AS-norm`对于跨领域评价来说,这是必不可少的.
+- 注册嵌入与测试嵌入之间**余弦相似度（Cosine）**根据价值决策.
+- **概率线性判别分析（Probabilistic Linear Discriminant Analysis，PLDA）。**投影将嵌入潜在空间,其中可对同一个说话的人和不同说话的人计算闭式似然比. 在余弦方案中加入它,可额外降低1020%的EER.
+- **分数归一化（Score Normalization）。** `S-norm`或`AS-norm`根据一组冒险者分数的平均值和标准差异的统一,跨领域评估不可缺少.
 
-### 你应该知道的数字 (2026)
+### 应了解的2026年数据(你应该知道的数字 (2026))
 
-| Model | VoxCeleb1-O EER | Params | Throughput (A100) |
+| 模型 | VoxCeleb1-O 等错误率 | 参数量 | 吞吐量（A100） |
 |-------|-----------------|--------|-------------------|
-| x-vector (classic) | 3.10% | 5 M | 400× RT |
-| ECAPA-TDNN | 0.87% | 15 M | 200× RT |
-| WavLM-SV large | 0.42% | 316 M | 20× RT |
-| Pyannote 3.1 segmentation + embedding | 0.65% | 6 M | 100× RT |
-| ReDimNet (2024) | 0.39% | 24 M | 100× RT |
+| x-vector（经典） | 3.10% | 500 万 | 400× 实时 |
+| ECAPA-TDNN | 0.87% | 1500 万 | 200× 实时 |
+| WavLM-SV large | 0.42% | 3.16 亿 | 20× 实时 |
+| Pyannote 3.1 分段与嵌入 | 0.65% | 600 万 | 100× 实时 |
+| ReDimNet（2024） | 0.39% | 2400 万 | 100× 实时 |
 
-### 腹化
+### 说话人分离(日记)
 
-管道:VAD → 段 → 嵌入每个段 → 集群 (聚合或光谱) → 滑的边界. 现代堆: `pyannote.audio`总体而言,在2026年,AMI的SOTA DER率为15% (从2022年的23%下降).
+确定多人音频中谁在何时说话──流水线为:语音活动检测(声音活动检测,VAD) → 分段 → 每段提取嵌入 → 聚类(凝聚式或谱聚类)→ 平滑边界──现代技术 `pyannote.audio`3.1 将语文分段,嵌入和聚类封装进行一次调用――2026年AMI上最先进的语文分离错误率约为15%,低于2022年的23%.
 
 ```figure
 sp-eer-crossover
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:从MFCC统计数据中嵌入玩具
+### 第1步:从MFCC 统计构造教学嵌入(第一步:从MFCC统计中嵌入玩具)
 
 ```python
 def embed_mfcc_stats(signal, sr):
@@ -68,9 +68,9 @@ def embed_mfcc_stats(signal, sr):
     return mean + std  # 26-d
 ```
 
-只有教学.`code/main.py`使用这种方法作为合成扬声器数据的概念证明.
+它远非最先进的方法,仅用于教学.`code/main.py`在合成语文的人数据上使用它做概念验证.
 
-### 步骤2: 数相似性+门
+### 第2步:余弦相似度与值(第2步:共弦相似性+门)
 
 ```python
 def cosine(a, b):
@@ -83,7 +83,7 @@ def verify(enroll, test, threshold=0.75):
     return cosine(enroll, test) >= threshold
 ```
 
-### 步骤3:从相似性对的EER
+### 第3步:从成对相似度计算EER(步骤3:EER从相似性对)
 
 ```python
 def eer(same_scores, diff_scores):
@@ -97,9 +97,9 @@ def eer(same_scores, diff_scores):
     return (best[0] + best[1]) / 2, best[2]
 ```
 
-报表两者.
+返回等错误率及对应值 (值),两者都必须报告.
 
-### 步骤4:使用SpeechBrain制作
+### 第4步:用SpeechBrain实现生产方案(步骤4:使用SpeechBrain生产)
 
 ```python
 from speechbrain.pretrained import EncoderClassifier
@@ -113,7 +113,7 @@ score = clf.similarity(enroll, clf.encode_batch(load("test.wav"))).item()
 verdict = score > 0.25   # ECAPA typical threshold; tune on your data
 ```
 
-### 步骤5:用笔记记记本日记
+### 第五步:用钢琴笔做话人分离(第五步:用钢琴笔记日记)
 
 ```python
 from pyannote.audio import Pipeline
@@ -124,53 +124,53 @@ for turn, _, speaker in diarization.itertracks(yield_label=True):
     print(f"{turn.start:.1f}–{turn.end:.1f}  {speaker}")
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-现在,我们要做什么?
+2026 年技术:
 
-| Situation | Pick |
+| 情况 | 选择 |
 |-----------|------|
-| Closed-set 1:1 verification, edge | ECAPA-TDNN + cosine threshold |
-| Open-set verification, cloud | WavLM-SV + AS-norm |
-| Diarization (meetings, podcasts) | `pyannote/speaker-diarization-3.1` |
-| Anti-spoofing (replay / deepfake detection) | AASIST or RawNet2 |
-| Tiny embedded (KWS + enrollment) | Titanet-Small (NeMo) |
+| 封闭集 1:1 验证、边缘端 | ECAPA-TDNN 加余弦阈值 |
+| 开放集验证、云端 | WavLM-SV 加 AS-norm |
+| 说话人分离（会议、播客） | `pyannote/speaker-diarization-3.1` |
+| 防伪（重放 / 深度伪造检测） | AASIST 或 RawNet2 |
+| 微型嵌入式设备（关键词检测加注册） | Titanet-Small（NeMo） |
 
-## 陷
+## 常见陷 (陷)
 
-- **Channel mismatch.**通过VoxCeleb (网络视频) 训练的模型 ≠电话呼叫音频.
-- **Short utterances.**测试音频的EER明显降低到测试音频的3秒以下.
-- **Enrollment with noise.**声的接毒了.使用 ≥3 清洁样本和平均.
-- **Fixed threshold across conditions.**总是调整目标域的开发设置.
-- **Cosine on non-normalized embeddings.**首先将L2正常化;否则大小占主导地位.
+- **通道不匹配。**网络视频) 训练模型不等于电话音频模型,始终在目标通道上评估.
+- **语句过短。**测试音频短于3秒钟,EER急剧恶化.
+- **带噪注册。**一条杂注册音频就会污染参考点──至少使用3条干净样本并取平均──
+- **跨条件固定阈值。**始终调值来自目标领域的留出开发集.
+- **对未归一化嵌入使用余弦。**首先做L2归结,否则幅值会主导结果.
 
-## 运送它
+## 交付成果(发送它)
 
-保存如`outputs/skill-speaker-verifier.md`选择模式,注册协议,值调整计划,以及欺诈保障措施.
+保存为`outputs/skill-speaker-verifier.md`选择模型"",注册协议"",价值调整计划及防欺诈措施"",
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**跑步`code/main.py`构建合成"扬声器" (不同音调配置),在100对试验列表中注册,计算EER.
-2. **Medium.**使用SpeechBrain ECAPA在30个 VoxCeleb1语音中 (每个5个扬声器 × 6个).使用Cosine vs PLDA计算EER.
-3. **Hard.**建立全报 →日记 → 验证管道`pyannote.audio`在 AMI 开发装置上评估DER.
+1. **简单。**运行`code/main.py`它构建合成说话人不同音调组合) 进行注册,并计算EER100对试验列表.
+2. **中等。**在 30 条 VoxCeleb1 语句上使用SpeechBrain ECAPA(5 名说话人,每人 6 条),分别用余弦与PLDA 计算 EER。
+3. **困难。**用`pyannote.audio`构建完整注册 → 说话人分离 → 验证流水线,在AMI 开发集上评估说话人分离错误率──
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| EER | The headline metric | Threshold where False Accept = False Reject. |
-| Verification | 1:1 | "Is this Alice?" |
-| Identification | 1:N | "Who is speaking?" |
-| Open-set | Unknown possible | Test set can contain unenrolled speakers. |
-| Enrollment | Registering | Computing a speaker's reference embedding. |
-| AAM-softmax | The loss | Softmax with additive angular margin; forces cluster separation. |
-| PLDA | Classic scoring | Probabilistic LDA; likelihood-ratio scoring on top of embeddings. |
-| DER | Diarization metric | Diarization Error Rate — miss + false alarm + confusion. |
+| 等错误率（EER） | 核心指标 | 错误接受率等于错误拒绝率的阈值处的错误率。 |
+| 验证（Verification） | 1:1 | “这是 Alice 吗？” |
+| 辨识（Identification） | 1:N | “是谁在说话？” |
+| 开放集（Open-Set） | 可能未知 | 测试集可以包含未注册说话人。 |
+| 注册（Enrollment） | 登记 | 计算说话人的参考嵌入。 |
+| AAM-softmax | 那个损失函数 | 带加性角度间隔的 softmax，强制簇间分离。 |
+| 概率线性判别分析（PLDA） | 经典打分 | 在嵌入上进行似然比打分的概率线性判别分析。 |
+| 说话人分离错误率（Diarization Error Rate，DER） | 说话人分离指标 | 漏检加误报加说话人混淆。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Snyder et al. (2018). X-Vectors: Robust DNN Embeddings for Speaker Recognition](https://www.danielpovey.com/files/2018_icassp_xvectors.pdf)经典的深入嵌入式纸.
-- [Desplanques et al. (2020). ECAPA-TDNN](https://arxiv.org/abs/2005.07143)主导建筑 20202026
-- [Chen et al. (2022). WavLM: Large-Scale Self-Supervised Pre-Training for Full Stack Speech Processing](https://arxiv.org/abs/2110.13900)SV和日记化的SSL脊柱.
-- [Bredin et al. (2023). pyannote.audio 3.1](https://github.com/pyannote/pyannote-audio)生产日记化+嵌入堆.
-- [VoxCeleb leaderboard (updated 2026)](https://www.robots.ox.ac.uk/~vgg/data/voxceleb/)各车型的EER现行排名.
+- [Snyder 等（2018）：X-Vectors，用于说话人识别的稳健深度神经网络嵌入](https://www.danielpovey.com/files/2018_icassp_xvectors.pdf)经典深度嵌入文献
+- [Desplanques 等（2020）：ECAPA-TDNN 论文](https://arxiv.org/abs/2005.07143):20202026年的主导架构──
+- [Chen 等（2022）：WavLM，面向全栈语音处理的大规模自监督预训练](https://arxiv.org/abs/2110.13900)为了说话的人验证与分离的自监督骨干.
+- [Bredin 等（2023）：pyannote.audio 3.1 项目](https://github.com/pyannote/pyannote-audio)语:生产级说话人分离与嵌入技术──
+- [VoxCeleb 排行榜（2026 年更新）](https://www.robots.ox.ac.uk/~vgg/data/voxceleb/)其他国家:各模型的当前EER排名

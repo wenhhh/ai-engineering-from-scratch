@@ -1,69 +1,69 @@
-# 语音克隆和语音转换
+# 声音克隆与声音转换(声音克隆和声音转换)
 
-> 语音克隆读取你的文字在别人的声音中.语音转换将你的声音重写成别人的声音,同时保留了你所说的.
+> 声音用别人的声音阅读你的文本;声音转换保留你所说的内容,而将声音转换为别人的声音.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 06 (Speaker Recognition), Phase 6 · 07 (TTS)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 06（说话人识别），阶段 6 · 07（文本转语音）
+**Time:** ~75 分钟
 
-## 问题
+## 问题问题问题
 
-2026年,一个5秒音频剪辑足以使用消费者GPU制作高质量的任何人的声音克隆.ElevenLabs,F5-TTS,OpenVoice v2,VoiceBox都提供零射击或少数射击克隆.该技术是一种祝福 (可访问性TTS,翻译,辅助声音) 和武器 (诈骗呼叫,政治深假,IP盗窃).
+2026年,使用消费级GPU和5秒音频就足以高质量克隆任何人的声音――ElevenLabs、F5-TTS、OpenVoice v2 和 VoiceBox都提供零样本或少样本克隆――这种技术既可造福用户 (无障碍文本转语音、配音、辅助发声),也可成为武器 (诈电话、政治深度伪造、知识产权盗窃)
 
-两个紧密相关的任务:
+两项密切相关任务:
 
-- **Voice cloning (TTS-side):**文字+5秒的参考语音 →在这个语音中的音频.
-- **Voice conversion (speech-side):**源音频 (人 A 说 X) +人 B 的参考声音 → B 说 X 的音频.
+- **声音克隆（Voice Cloning，文本转语音侧）：**文本 + 5 秒参考声音 → 该声音说出的音频──
+- **声音转换（Voice Conversion，语音侧）：**源音频(A 说 X) + B 的参考声音 → B 说 X 的音频。
 
-两者都将波形 (内容,扬声器,声) 纳入一个形式,并将来自一个来源的内容重新组合到另一个来源的扬声器.
+两者都将波形分解为内容"",说话者与人",再组合一个来源的内容与另一来源的说话者身份.
 
-现在你在2026年将面临的关键限制:**watermarking and consent gates are legally required in the EU (AI Act, enforceable August 2026) and in California (AB 2905, effective 2025)**你的管道必须发出无声水印,拒绝非同意的克隆.
+交付时关键约束是:**欧盟（《人工智能法案》，2026 年 8 月开始执行）和加利福尼亚州（AB 2905，2025 年生效）在法律上要求水印与授权门控**流水线必须嵌入不可听水印,并拒绝未经批准的克隆.
 
-## 概念
+## 概念:概念
 
-![Voice cloning vs conversion: factorize, swap speaker, recombine](../assets/voice-cloning.svg)
+![声音克隆与转换：分解、替换说话人、重新组合](../assets/voice-cloning.svg)
 
-**Zero-shot cloning.**传递一个5秒钟的剪辑到一个已经在数千个扬声器上训练的模型.扬声器编码器将剪辑映射到一个嵌入式扬声器;TTS解码器在嵌入式加上文本上设置条件.
+**零样本克隆（Zero-Shot Cloning）。**编码器将其映射为编码器嵌入,文本转语音(文本到语音,TTS) 解码器以该嵌入和文本为条件生成──
 
-已使用:F5-TTS (2024),YourTTS (2022),XTTS v2 (2024),OpenVoice v2 (2024).
+采用者包括F5-TTS(2024) 、您的TTS(2022) 、XTTS v2(2024) 、OpenVoice v2(2024) 。
 
-**Few-shot fine-tuning.**记录目标声音的5-30分钟.LoRA-细调一个基本模型一个小时.质量从"好"跳到"不可分辨".科基和ElevenLabs都支持这种模式;社区使用它与F5-TTS.
+**少样本微调（Few-Shot Fine-Tuning）。**录制目标声音 530分钟,对基础模型进行一小时低级适配(低级适应,LoRA) 微调,质量从尚可跃升到难以区分──Coqui 和 ElevenLabs 都支持这种模式,社区也使用它微调 F5-TTS──
 
-**Voice conversion (VC).**两个家庭:
+**声音转换（Voice Conversion，VC）。**分类:
 
-- **Recognition-synthesis.**运行ASR类似模型以提取内容表示 (例如软音响后面,PPG),然后再合成目标扬声器嵌入. 强有力的语言和口音. KNN-VC (2023),Diff-HierVC (2023).
-- **Disentanglement.**训练一个自动编码器,在瓶中隐藏空间中分开内容,扬声器和声器.在推理时内嵌的音箱交换.质量较低但更快.由 AutoVC (2019) 应用,VITS-VC变体.
+- **识别–合成（Recognition-Synthesis）。**用类似自动语音识别的模型提取内容表示 (如软音素后验概率、音素后验概率图 PPG),再用目标说话人嵌入重新合成──对语言和口音变化稳健,KNN-VC(2023)、Diff-HierVC(2023) 采用它──
+- **解耦（Disentanglement）。**训练自编码器,在瓶的潜在空间中分离内容、说话人和律,推理时替换说话的人嵌入──质量较低但更快,AutoVC(2019) 和VITS-VC 变体采用它──
 
-**Neural codec-based cloning (2024+).**视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视频视
+**基于神经编解码器的克隆（Neural Codec-Based Cloning，2024 年以后）。**音频视频视频为 SoundStream / EnCodec 的离散词元,在这些词元上训练大型自归或流匹配模型──短提示词元下质量与ElevenLabs相当──
 
-### 伦理问题,不是一个子
+### 伦理不是附加功能(道德的部分,不是一个螺栓)
 
-**Watermarking.**珀斯 (珀斯) 和SilentCipher (2024) 嵌入了~16-32位ID无形地在音频中. 存活了重新编码,流媒体和常见编辑. 准备生产的开源.
+**水印（Watermarking）。**珀斯 (Perth) 和SilentCipher (SilentCipher) 将在2024年约1632位标识嵌入音频,人耳无法察觉.
 
-**Consent gates.**必须将所有被克隆的输出与可验证的同意记录结合起来. "我,罗希特,在2026-04-22日,授权这个声音X目的.
+**授权门控（Consent Gates）。**每个克隆输出都必须关联可验证的同意记录,例如本人罗希特 于2026-04-22 授权此声音用于X 用途──存入可检查改的日志──
 
-**Detection.**美国ASIST,RawNet2和Wav2Vec2-AASIST作为探测器. ASVspoof 2025挑战发布了对ElevenLabs,VALL-E2和Bark输出的最先进探测器的0.82.3%的EER.
+**检测（Detection）。**挑战赛公布:面对 ElevenLabs、VALL-E 2 和 Bark 输出,最先进的检测器等错误率为0.82.3%──
 
-### 统计数 (2026)
+### 2026 年数据 (数字)
 
-| Model | Zero-shot? | SECS (target sim) | WER (intel.) | Params |
+| 模型 | 零样本？ | SECS（目标相似度） | WER（可懂度） | 参数量 |
 |-------|-----------|--------------------|--------------|--------|
-| F5-TTS | Yes | 0.72 | 2.1% | 335M |
-| XTTS v2 | Yes | 0.65 | 3.5% | 470M |
-| OpenVoice v2 | Yes | 0.70 | 2.8% | 220M |
-| VALL-E 2 | Yes | 0.77 | 2.4% | 370M |
-| VoiceBox | Yes | 0.78 | 2.1% | 330M |
+| F5-TTS | 是 | 0.72 | 2.1% | 3.35 亿 |
+| XTTS v2 | 是 | 0.65 | 3.5% | 4.7 亿 |
+| OpenVoice v2 | 是 | 0.70 | 2.8% | 2.2 亿 |
+| VALL-E 2 | 是 | 0.77 | 2.4% | 3.7 亿 |
+| VoiceBox | 是 | 0.78 | 2.1% | 3.3 亿 |
 
-对于大多数听众来说,SECS > 0.70通常无法与目标区分.
+说话人嵌入余弦相似度 (Speaker Embedding Cosine Similarity,SECS)>0.70 时,大多数听者通常无法输出与目标区分.
 
 ```figure
 sp-voice-factorize
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:与识别合成分解 (仅在 main.py 中进行代码演示)
+### 第1步:以识别合成方式分解,main.py 中的纯代码演示(步骤1:分解与识别合成 (仅在main.py 中进行代码演示))
 
 ```python
 def clone_pipeline(ref_audio, text, target_embedder, tts_model):
@@ -72,9 +72,9 @@ def clone_pipeline(ref_audio, text, target_embedder, tts_model):
     return vocoder(mel)
 ```
 
-概念简单; 实施量为`tts_model`它们是"音器"的编码器.
+概念简单,主要实现体量在`tts_model`和说话人编码器中.
 
-### 步骤2:F5-TTS的零射击克隆
+### 第2步:用F5-TTS 零样本克隆(步骤2:F5-TTS的零射击克隆)
 
 ```python
 from f5_tts.api import F5TTS
@@ -86,9 +86,9 @@ wav = tts.infer(
 )
 ```
 
-引用文本必须与音频完全匹配;不匹配打断了对齐.
+转录必须与音频完全一致,不匹配会破坏对齐.
 
-### 步骤3:使用 KNN-VC 进行语音转换
+### 第3步:用KNN-VC 转换声音(步骤3:用KNN-VC转换语音)
 
 ```python
 import torch
@@ -97,9 +97,9 @@ vc = KNNVC.load("wavlm-base-plus")
 out_wav = vc.convert(source="my_voice.wav", target_pool=["alice_1.wav", "alice_2.wav"])
 ```
 
-KNN-VC运行WavLM以提取源和目标池的每个框架嵌入,然后将每个源框架替换成池中的最近邻居.非参数,使用一个分钟的目标语音.
+KNN-VC 用WavLM 提取源音频与目标池的逐嵌入,再使用目标池中近邻替换每个源──这是非参数方法,一分钟目标语音即可使用──
 
-### 步骤 4:嵌入一个水印
+### 第4步:嵌入水印(步骤4:嵌入一个水印)
 
 ```python
 from silentcipher import SilentCipher
@@ -109,9 +109,9 @@ watermarked = sc.embed(wav, sr=24000, message=payload)
 detected = sc.detect(watermarked, sr=24000)   # returns payload bytes
 ```
 
-通过MP3重新编码和轻噪声可检测到的32位的有效载荷.
+载荷约32位,经 MP3 重编码并加入轻微噪音后仍可检测──
 
-### 步骤5:同意门
+### 第5步:授权门控(第5步:同意门)
 
 ```python
 def cloned_inference(text, ref_audio, consent_record):
@@ -122,54 +122,54 @@ def cloned_inference(text, ref_audio, consent_record):
     return wav
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-现在,我们要做什么?
+2026 年技术:
 
-| Situation | Pick |
+| 情况 | 选择 |
 |-----------|------|
-| 5-sec zero-shot clone, open-source | F5-TTS or OpenVoice v2 |
-| Commercial production cloning | ElevenLabs Instant Voice Clone v2.5 |
-| Voice conversion (rewriting) | KNN-VC or Diff-HierVC |
-| Many-speaker fine-tune | StyleTTS 2 + speaker adapter |
-| Cross-lingual cloning | XTTS v2 or VALL-E X |
-| Deepfake detection | Wav2Vec2-AASIST |
+| 5 秒零样本克隆、开源 | F5-TTS 或 OpenVoice v2 |
+| 商业生产克隆 | ElevenLabs Instant Voice Clone v2.5 |
+| 声音转换（改写声音） | KNN-VC 或 Diff-HierVC |
+| 多说话人微调 | StyleTTS 2 加说话人适配器 |
+| 跨语言克隆 | XTTS v2 或 VALL-E X |
+| 深度伪造检测 | Wav2Vec2-AASIST |
 
-## 陷
+## 常见陷 (陷)
 
-- **Misaligned reference transcript.**要求引用文本与引用音频精确一致,包括分分.
-- **Reverberant reference.**声声杀了克隆,记录干燥,近距离麦克风.
-- **Emotional mismatch.**训练参考"欢乐"产生欢乐的克隆, 匹配参考情感与目标使用.
-- **Language leakage.**克隆一个英语发音者,然后要求模型说法语,通常都带着口音;使用跨语言模型 (XTTS,VALL-E X).
-- **No watermark.**从2026年8月起,在欧盟合法不可出货.
+- **参考转录不对齐。**标准标准要求参考文本与参考音频完全匹配,包括标点.
+- **参考音频有混响。**声声会破坏克隆效果――录制干声,并靠近麦克风――
+- **情绪不匹配。**通过快速的参考声音,将使所有产品都显得快乐.
+- **语言泄漏。**克隆英语说话人后要求说法语,常常带有原口音;使用跨语言模型 ((XTTS、VALL-E X) ⋅
+- **没有水印。**2026年8月起,在欧盟无法合法交付.
 
-## 运送它
+## 交付成果(发送它)
 
-保存如`outputs/skill-voice-cloner.md`设计一个具有同意门+水标+质量目标的克隆或转换管道.
+保存为`outputs/skill-voice-cloner.md`◎设计包含授权门控、水印和质量目标的化或转换流水线.
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**跑步`code/main.py`通过计算两个"扬声器"之间的前后和后的代价,证明了扬声器嵌入式交换.
-2. **Medium.**通过OpenVoice v2来克隆自己的声音. 测量引用和克隆之间的SECS. 测量通过声的 CER.
-3. **Hard.**应用SilentCipher水标到20个克隆,运行它们通过128 kbps MP3编码+解码,检测有效载荷.报告位准确性.
+1. **简单。**运行`code/main.py`通过计算两个说话人在替换前后的余弦相似度,演示说话人嵌入替换.
+2. **中等。**用OpenVoice v2 克隆自己的声音,测量参考与克隆之间的SECS,并通过语 测量字符错误率(Character Error Rate,CER) ⋅
+3. **困难。**对于20个克隆输出加上SilentCipher水印,进行 128 kbps MP3编解码后检测载荷,报告比特准确率.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Zero-shot clone | 5 seconds is enough | Pretrained model + speaker embedding; no training. |
-| PPG | Phonetic posteriorgram | Per-frame ASR posteriors used as language-agnostic content rep. |
-| KNN-VC | Nearest-neighbor conversion | Replace each source frame with nearest target-pool frame. |
-| Neural codec TTS | VALL-E style | AR model over EnCodec/SoundStream tokens. |
-| Watermark | Inaudible signature | Bits embedded in audio, survive re-encode. |
-| SECS | Cloning fidelity | Cosine between target and clone speaker embeddings. |
-| AASIST | Deepfake detector | Anti-spoof model; detects synthesized speech. |
+| 零样本克隆（Zero-Shot Clone） | 5 秒足够 | 预训练模型加说话人嵌入，不需训练。 |
+| 音素后验概率图（Phonetic Posteriorgram，PPG） | 音素后验图 | 逐帧 ASR 后验概率，用作语言无关内容表示。 |
+| KNN-VC | 最近邻转换 | 用最近的目标池帧替换每个源帧。 |
+| 神经编解码 TTS（Neural Codec TTS） | VALL-E 风格 | 对 EnCodec/SoundStream 词元建模的自回归模型。 |
+| 水印（Watermark） | 不可听签名 | 嵌入音频、经重编码仍保留的比特。 |
+| 说话人嵌入余弦相似度（SECS） | 克隆保真度 | 目标与克隆说话人嵌入的余弦相似度。 |
+| AASIST | 深度伪造检测器 | 检测合成语音的防伪模型。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Chen et al. (2024). F5-TTS](https://arxiv.org/abs/2410.06885)开源SOTA零射击克隆.
-- [Baevski et al. / Microsoft (2023). VALL-E](https://arxiv.org/abs/2301.02111)其他[VALL-E 2 (2024)](https://arxiv.org/abs/2406.05370)神经编码器TTS.
-- [Qian et al. (2019). AutoVC](https://arxiv.org/abs/1905.05879)基于解脱的语音转换.
-- [Baas, Waubert de Puiseau, Kamper (2023). KNN-VC](https://arxiv.org/abs/2305.18975)基于检索的风险投资.
-- [SilentCipher (2024) — Audio Watermarking](https://github.com/sony/silentcipher) 已准备生产的32位音频水标.
-- [ASVspoof 2025 results](https://www.asvspoof.org/)检测器与合成器武器竞赛,更新于2026年.
+- [Chen 等（2024）：F5-TTS 论文](https://arxiv.org/abs/2410.06885)开源最先进的零样本克隆.
+- [Baevski 等 / Microsoft（2023）：VALL-E 论文](https://arxiv.org/abs/2301.02111)和 [VALL-E 2 论文（2024）](https://arxiv.org/abs/2406.05370)们都在着.
+- [Qian 等（2019）：AutoVC 论文](https://arxiv.org/abs/1905.05879)基于解的声音转换.
+- [Baas、Waubert de Puiseau、Kamper（2023）：KNN-VC 论文](https://arxiv.org/abs/2305.18975)基于检索的声音转换.
+- [SilentCipher（2024）：音频水印](https://github.com/sony/silentcipher)可用于生产的32位音频水印
+- [ASVspoof 2025 结果](https://www.asvspoof.org/)检测器与合成器的抗争竞赛,2026年更新.

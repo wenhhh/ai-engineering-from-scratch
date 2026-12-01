@@ -1,86 +1,86 @@
-# 流媒体语音与语音 莫希,希比基和双重对话
+# 流式语音到语音:Moshi、Hibiki 与全双工对话
 
-> 2024-2026年重新定义了语音AI.莫希发出一个单个模型,可以在200ms延迟同时听和说话.希比基会逐步进行语音翻译.这两个都放弃了ASR → LLM → TTS管道,以实现Mimi代码代码代码的统一全双结构.这是新的参考设计.
+> 20242026年重新定义语音AI──Moshi用单模型以200ms延迟同时听和说,Hibiki 逐块进行语音到语音翻译──两者都放弃ASR → LLM → TTS流水线,改用基于Mimi 编解码词元的统一全双工架构──这是新的参考设计──
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 6 · 13 (Neural Audio Codecs), Phase 6 · 11 (Real-Time Audio), Phase 7 · 05 (Full Transformer)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 13（神经音频编解码器），阶段 6 · 11（实时音频），阶段 7 · 05（完整 Transformer）
+**Time:** ~75 分钟
 
-## 问题
+## 问题问题问题
 
-每个从课11+12构建的语音代理都具有基本的延迟地板约300-500ms:VAD火灾,STT过程,LLM原因,TTS生成.每个阶段都有自己的最低延迟.你可以调和并行,但管道形状限制你.
+根据第11、12 课程构建的每个语音智能体,有约300500 ms的固定的延迟下限:VAD 触发,STT 处理,LLM 推理,TTS 生成──各阶段都有最小的延迟,可以调优和并行,但流水线结构限制你──
 
-莫希 (九台,2024-2026) 提出了一个不同的问题:如果没有管道呢?如果一个模型接收了音频并直接,连续地发出音频,文字作为中间的"内在单独话语"而不是所需的阶段呢?
+莫希·九泰,20242026)提出另一个问题:假如没有流水线呢?假如一个模型连续直接接收并输出音频,文本只作为中间内心独白,而不是必经阶段呢?
 
-答案是**full-duplex speech-to-speech**理论上的延迟160ms (80ms米米框架 +80ms声响延迟). 实际的延迟200ms在单个L4GPU上. 这就是最好的管道语音代理能实现的一半.
+答案是**全双工语音到语音（Full-Duplex Speech-to-Speech）**△理论延迟160 ms(80 ms Mimi 加80 ms 声学延迟),单张 L4 GPU 实际延迟200 ms,仅为最优流水线语音智能体的一半──
 
-## 概念
+## 概念:概念
 
-![Moshi architecture: two parallel Mimi streams + inner-monologue text](../assets/moshi-hibiki.svg)
+![Moshi 架构：两条并行 Mimi 流与内心独白文本](../assets/moshi-hibiki.svg)
 
-### 莫希建筑
+### 莫希架构 (莫希建筑)
 
-**Inputs.**两条米米编码流,都在12.5Hz × 8编码书:
+**输入（Inputs）。**两条 Mimi 编解码流,平均为12.5 Hz、8个码本:
 
-- 流 1:用户音频 (Mimi编码,不断到达)
-- 流2:莫希的声音 (由莫希制作)
+- 流1:用户音频,经米米编码,持续到达──
+- 流 2:Moshi 自身音频,由Moshi 生成。
 
-**The transformer.**时间变压器处理了两个流和一个文本"内部单独"流.每80ms步骤,它:
+**Transformer。**一个70亿参数的时间变压器 (Temporal Transformer) 处理两条流及一条文本内心独白流――每80 ms 步骤中,它:
 
-1. 消耗最新用户的Mimi代币 (8本代码书).
-2. 消耗了最新的Moshi Mimi代币 (8本编码书,如产品).
-3. 生成下一个Moshi文本代码 (内部单词).
-4. 通过小的深度变压器生成下一个Moshi Mimi代币 (8本代码书).
+1. 接收最新用户米米 词元,8个码本。
+2. 接收最近生成的莫希米米词元,8个码本。
+3. 生成下一个莫希文本词元,即内心独白──
+4. 经小型深度变压器 生成下一个莫希米米词元组,8个码本。
 
-所有三条流程都运行并行.莫希可以听到用户在说话时;可以打断自己当用户打断;可以反频道 ("mhm") 没有打破其主语句.
+用户音频、Moshi 音频、Moshi 文本三条流并行运行──Moshi 说话时能听用户,用户插话时可以断开自己,还可用进行反而不断断主要话语──
 
-**The depth transformer.**在一个框架内,8个代码书不会平行预测.它们具有代码书之间的依赖性.一个小型的2层"深度变压器"在80ms内测序预测它们.这是AR代码 LM的标准因子化 (VALL-E,VibeVoice也使用).
+**深度 Transformer（Depth Transformer）。**单内8个码本并非并行预测,因为码本间存在依赖.小型两层深度变压器在80ms内顺序预测它们.
 
-### 为什么内面单词文本有帮助
+### 内心独白文本为何有帮助 (为什么内蒙古文本有帮助)
 
-没有明确的文本,模型必须隐含地模拟语言在声流中.莫希的见解:强迫它与音频一起发射文本代码.文本流基本上是莫希所说的转录.这改善了语义一致性,使更容易更换语言模型头,并免费提供转录.
+没有显式文本,模型必须在声学流中隐藏建模语言――莫希的洞见是强制音频旁边同时输出文本词元――文本流实质上是莫希所说的内容的转录,可以改善语义连贯性,更容易更换语言模型头,也免费提供转录――
 
-### 语文:流媒体语文翻译
+### 希比基:流式语音到语音翻译
 
-基比基-零 (Feb 2026) 消除了文字级对齐训练数据的需要. 使用语句级数据 + GRPO强化学习来优化延迟.
+同一架构在翻译数据对上训练,连续接收源语言音频并输出目标语言音频──Hibiki-Zero(2026年2月)不再需要词级对齐训练数据,改用句级数据和组对策略优化(群相对政策优化,GRPO)强化学习来优化延迟──
 
-首先支持四种语言对;可在1000小时内适应新语言.
+首先支持四种语言,约1000小时数据即可适应新语言.
 
-### 更多的九泰堆 (2026)
+### 更完整的九台技术,2026年(更广泛的九台堆 (2026))
 
-- **Moshi** 双重对话 (首先是法语,英语支持良好)
-- **Hibiki / Hibiki-Zero**同时演讲翻译
-- **Kyutai STT**流动ASR (500 ms或2.5秒前景)
-- **Kyutai Pocket TTS** 100M-param TTS运行在CPU上 (2026年1月)
-- **Unmute**将这些数据在公共服务器上结合
+- **Moshi**语:全双工对话,法语优先,英语支持良好。
+- **Hibiki / Hibiki-Zero**语音翻译:同声语音翻译:
+- **Kyutai STT**流式自动语音识别,前 500 ms或2.5秒.
+- **Kyutai Pocket TTS**简介:CPU可运行的1亿参数文本转语音模型,2026年1月发布.
+- **Unmute**公共服务器组合这些组件的完整流水线.
 
-在L40SGPU上吞吐量: 64次同时会议,实时3x.
+速度为实时3倍.
 
-### 芝麻CSM 表哥
+### 香 (香) 亲近方案
 
-芝麻CSM (2025) 使用类似的想法. 一个Llama-3背骨和米米编程头. 但CSM是单向的 (采取文本 + 语文,产生语音) 而不是全双重. 它是市场上最好的"语音存在"TTS; 不和莫希的全双重能力完全相同.
+芝麻CSM (Sesame CSM) 采用类似的思路:Llama-3 骨干加 Mimi 编解码头.但CSM是单向的,接收下文和文本,生成语音,而不是全双工.它是市场上声音临场感最好的TTS,但不等于莫希的全双工能力.
 
-### 2026 年的绩效数字
+### 2026 年性能数据(2026 年性能数字)
 
-| Model | Latency | Use case | License |
+| 模型 | 延迟 | 用例 | 许可 |
 |-------|---------|----------|---------|
-| Moshi | 200 ms (L4) | full-duplex English / French dialogue | CC-BY 4.0 |
-| Hibiki | 12.5 Hz framerate | French ↔ English streaming translation | CC-BY 4.0 |
-| Hibiki-Zero | same | 5 language-pairs, no aligned data | CC-BY 4.0 |
-| Sesame CSM-1B | 200 ms TTFA | context-conditioned TTS | Apache-2.0 |
-| GPT-4o Realtime | ~300 ms | closed, OpenAI API | commercial |
-| Gemini 2.5 Live | ~350 ms | closed, Google API | commercial |
+| Moshi | 200 ms（L4） | 英语 / 法语全双工对话 | CC-BY 4.0 |
+| Hibiki | 帧率 12.5 Hz | 法语 ↔ 英语流式翻译 | CC-BY 4.0 |
+| Hibiki-Zero | 相同 | 5 个语言对，无需对齐数据 | CC-BY 4.0 |
+| Sesame CSM-1B | 首音频时间 200 ms | 上下文条件 TTS | Apache-2.0 |
+| GPT-4o Realtime | ~300 ms | 闭源，OpenAI API | 商业 |
+| Gemini 2.5 Live | ~350 ms | 闭源，Google API | 商业 |
 
 ```figure
 sp-fullduplex
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:接口
+### 第1步:接口(第一步:接口)
 
-莫希暴露了一个WebSocket服务器,它接收了80毫米的Mimi编码音频,
+莫希 暴露WebSocket 服务器,持续接收和回归80 ms的 Mimi 编码音频块,双向同时进行.
 
 ```python
 import asyncio
@@ -94,7 +94,7 @@ async def moshi_chat():
         await asyncio.gather(mic_task, spk_task)
 ```
 
-### 步骤2:全双循环
+### 第2步:全双工循环 (第二步:全双工循环)
 
 ```python
 async def stream_mic_to(ws):
@@ -109,76 +109,76 @@ async def stream_from_to_speaker(ws):
         await play(audio)
 ```
 
-两条方向同时运行.  Python 异步或 Rust 期货是标准的运输.
+两方向同时运行,Python无机或化期货是标准传输实现方式.
 
-### 步骤3:培训目标 (概念)
+### 第3步:训练目标,概念说明
 
-每80ms的时间`t`其他:
+对于每80ms`t`其他:
 
-- 输入:`user_mimi[0..t]`现在`moshi_mimi[0..t-1]`现在`moshi_text[0..t-1]`
-- 预测:`moshi_text[t]`现在`moshi_mimi[t, codebook_0..7]`
+- 输入:`user_mimi[0..t]`,我知道.`moshi_mimi[0..t-1]`,我知道.`moshi_text[0..t-1]`
+- 预测:`moshi_text[t]`随后`moshi_mimi[t, codebook_0..7]`
 
-文字预测在音频之前 (内部单词);音频预测在深度变压器内是代码书序列.
+文本先于音频预测,即内心独白;音频在深度变压器内按码本顺序预测。
 
-### 步骤4:莫希在哪里赢,在哪里不赢
+### 第4步:莫希的优势与不足(步骤4:莫希在哪里赢,在哪里不赢)
 
-莫希赢了:
+莫希的优势:
 
-- 在廉价硬件上,Sub-250ms端到端.
-- 自然的后通道和中断.
-- 没有管道合码.
+- 便宜硬件上端到端低于250 ms──
+- 自然的反应答和中断.
+- 无需流水线水代码――
 
-莫希没有赢得:
+莫希不擅长:
 
-- 工具调用 (没有接受培训;你需要单独的LLM途径).
-- 长时间推理 (莫希是一个8B式对话模型,而不是克劳德/GPT-4).
-- 关于基层主题的事实准确性.
-- 大多数生产企业使用案例 (2026年仍使用管道).
+- 工具调用,未针对其训练,需要独立的LLM路径.
+- 长推理,莫希是约8亿参数对话模型,不是克劳德/GPT-4──
+- 众议题的事实准确性
+- 多数企业生产用例,2026年仍在流水线使用.
 
-## 用它
+## 实际应用 (使用它)
 
-| Situation | Pick |
+| 情况 | 选择 |
 |-----------|------|
-| Lowest-latency voice companion | Moshi |
-| Live translation call | Hibiki |
-| Voice demo / research | Moshi, CSM |
-| Enterprise agent with tools | Pipeline (Lesson 12), not Moshi |
-| Custom-voice TTS in context | Sesame CSM |
-| Speech-to-speech, any languages | GPT-4o Realtime or Gemini 2.5 Live (commercial) |
+| 最低延迟语音陪伴 | Moshi |
+| 实时翻译通话 | Hibiki |
+| 语音演示 / 研究 | Moshi、CSM |
+| 带工具的企业智能体 | 第 12 课流水线，而非 Moshi |
+| 上下文中的自定义声音 TTS | Sesame CSM |
+| 任意语言语音到语音 | GPT-4o Realtime 或 Gemini 2.5 Live，商业 |
 
-## 陷
+## 常见陷 (陷)
 
-- **Limited tool calling.**莫希是一个对话模式,而不是代理框架.
-- **Specific-voice conditioning.**莫希使用一个训练有素的人物;克隆是一个独立的训练.
-- **Language coverage.**汉语+英语是优秀的,其他语言有限.
-- **Resource cost.**一个完整的Moshi会话里,有一个GPU插槽,而不是一个便宜的共享租户部署模式.
+- **工具调用受限。**莫希是对话模型,不是智能体框架,需要组合流水线处理工具.
+- **特定声音条件。**莫希使用单一训练角色,克隆需要独立训练.
+- **语言覆盖。**汉语和英语出色,其他有限──Hibiki-Zero有帮助,但仍然需要训练数据──
+- **资源成本。**完整的Moshi会话占据GPU槽位,不是低成本共享租户部署模式.
 
-## 运送它
+## 交付成果(发送它)
 
-保存如`outputs/skill-duplex-pipeline.md`选择管道与全双结构来进行语音代理工作,有理由.
+保存为`outputs/skill-duplex-pipeline.md`◎为语音智能体工作负载选择流水线或全双工业架构,并说明理由──
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**跑步`code/main.py`它象征性地模拟了两流+内格架构.
-2. **Medium.**拉出Moshi从HuggingFace,运行服务器,测试一场对话. 从用户结束的语音到Moshi响应的时间.
-3. **Hard.**根据20个匹配的测试演示,比较P50延迟与Moshi.
+1. **简单。**运行`code/main.py`通过符号模拟双流加内心单白架构.
+2. **中等。**从拥抱脸 拉取Moshi,运行服务器,测试一次对话――测量用户说完到Moshi 开始响应的实际墙钟延迟――
+3. **困难。**对于水线智能体和莫希的20条匹配测试语句中的P50延迟比较,写出哪些情况下水线在架构中仍然占优势.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Full-duplex | Hear-and-speak at once | Two audio streams active simultaneously on the same model. |
-| Inner monologue | Model's text stream | Moshi emits text tokens alongside its audio output. |
-| Depth transformer | Inter-codebook predictor | Small transformer that predicts 8 codebooks within one 80 ms frame. |
-| Mimi | Kyutai's codec | 12.5 Hz × 8 codebooks; semantic+acoustic; powers Moshi. |
-| Streaming S2S | Audio → audio live | Chunk-by-chunk translation/dialogue, no pipeline stages. |
-| Back-channeling | "Mhm" reactions | Moshi can emit small acknowledgments without breaking its turn. |
+| 全双工（Full-Duplex） | 同时听和说 | 同一模型上两条音频流同时活跃。 |
+| 内心独白（Inner Monologue） | 模型文本流 | Moshi 输出音频的同时输出文本词元。 |
+| 深度 Transformer（Depth Transformer） | 码本间预测器 | 在一个 80 ms 帧内预测 8 个码本的小型 Transformer。 |
+| Mimi | Kyutai 编解码器 | 12.5 Hz、8 个码本，语义加声学，支撑 Moshi。 |
+| 流式语音到语音（Streaming Speech-to-Speech，S2S） | 实时音频 → 音频 | 逐块翻译或对话，没有流水线阶段。 |
+| 反馈应答（Back-Channeling） | “嗯”式回应 | Moshi 可发出简短确认，不打断自身轮次。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Défossez et al. (2024). Moshi — speech-text foundation model](https://arxiv.org/html/2410.00037v2)报纸.
-- [Kyutai Labs (2026). Hibiki-Zero](https://arxiv.org/abs/2602.12345)无线数据的流媒体翻译.
-- [Sesame (2025). Crossing the uncanny valley of voice](https://www.sesame.com/research/crossing_the_uncanny_valley_of_voice) CSM规格
-- [Kyutai — Moshi repo](https://github.com/kyutai-labs/moshi)安装+服务器.
-- [OpenAI — Realtime API](https://platform.openai.com/docs/guides/realtime)关闭商业同行
-- [Kyutai — Delayed Streams Modeling](https://github.com/kyutai-labs/delayed-streams-modeling)罩子下面的STT/TTS框架.
+- [Défossez 等（2024）：Moshi，语音–文本基础模型](https://arxiv.org/html/2410.00037v2)关于""的文章
+- [Kyutai Labs（2026）：Hibiki-Zero 论文](https://arxiv.org/abs/2602.12345)没有必要对齐数据的流式翻译.
+- [Sesame（2025）：跨越声音的恐怖谷](https://www.sesame.com/research/crossing_the_uncanny_valley_of_voice)规格:CSM规格:
+- [Kyutai：Moshi 仓库](https://github.com/kyutai-labs/moshi)装机与服务器
+- [OpenAI：Realtime API 文档](https://platform.openai.com/docs/guides/realtime)封闭商业与方案
+- [Kyutai：延迟流建模](https://github.com/kyutai-labs/delayed-streams-modeling)基础 STT/TTS 框架──

@@ -1,65 +1,65 @@
-# 声活动检测和转移 西勒罗,科布拉和流动技巧
+# 语音活动检测与轮次切换:Silero、Cobra 与刷新技巧(声活动检测和转变 Silero,Cobra和流技巧)
 
-> 每个语音代理都根据两个决定生活或死亡:用户现在在说话,他们已经完成了吗?VAD回答第一个.转发检测 (VAD +沉默-置 +语义终点模型) 回答第二个.要么错误,你的助理要么关闭用户,要么永远不关闭嘴.
+> 每个语音智能体都依赖于两个判断:用户现在是否在说话,以及是否已经说完.语音活动检测回答前者,轮次检测.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 11 (Real-Time Audio), Phase 6 · 12 (Voice Assistant)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 11（实时音频），阶段 6 · 12（语音助手）
+**Time:** ~45 分钟
 
-## 问题
+## 问题问题问题
 
-语音代理每20毫米分钟就会做出三个不同的决定:
+语音智能体对每一个20ms块做出三项不同的判断:
 
-1. **Is this frame speech?**VAD,双式,每一个框架.
-2. **Has the user started a new utterance?** 发病的检测.
-3. **Has the user finished?**终点指向 (转向).
+1. **本帧是语音吗？**语音活动检测(声活动检测,VAD),逐二分类──
+2. **用户开始了新语句吗？**起始检测 开始检测
+3. **用户说完了吗？**端点检测,即轮次结束.
 
-简单的答案 (能量门) 在任何噪音,键盘,人群语上都失败了. 2026 答案:Silero VAD (开放,深入学习) + 转向检测模型 (语义终点指标) + VAD校准的沉默.
+简单的能量值遇到任何噪音都会失败,包括交通,键盘和杂人声.
 
-## 概念
+## 概念:概念
 
-![VAD cascade: energy → Silero → turn-detector → flush trick](../assets/vad-turn-taking.svg)
+![VAD 级联：能量 → Silero → 轮次检测器 → 刷新技巧](../assets/vad-turn-taking.svg)
 
-### 排列三的VAD
+### 三级VAD 级联(三层VAD台)
 
-**Tier 1: energy gate.**最便宜的,门RMS在 -40 dBFS. 过明显的沉默,但在门以上的任何噪音上,
+**第一级：能量门控（Energy Gate）。**成本最低――均方根(根中方方方,RMS) 值设为 -40 dBFS,掉明显静音,但任何超过值的噪音都会触发──
 
-**Tier 2: Silero VAD**运行在一个CPU线程上每30ms块的1ms. 87.7%的TPR在5%的FPR.开源默认.
+**第二级：Silero VAD**实际正率 (True Positive Rate) 为87.7%,是开源默认选择.
 
-**Tier 3: semantic turn detector.**动Kit的轮回检测模型 (2024-2026) 或您自己的小分类器. 区分"语句中暂停"和"做完谈话". 使用语言背景 (语法 + 最近的词),而不仅仅是沉默.
+**第三级：语义轮次检测器（Semantic Turn Detector）。**使用LiveKit 轮次检测模型 (以下简称LiveKit 轮次检测模型) (以下简称LiveKit 轮次检测模型) (以下简称LiveKit 轮次检测模型) (以下简称LiveKit 轮次检测模型) (以下简称LiveKit 轮次检测模型) (以下简称LiveKit 轮次检测模型) (以下简称LiveKit 轮次检测模型) (以下简称LiveKit 轮次检测模型) (以下简称LiveKit 轮次检测模型) (以下简称LiveKit 轮次检测模型) (以下简称LiveKit 轮次检测模型) (以下简称LiveKit 轮次检测模型) (以下简称LiveKit 轮次检测模型) (以下简称LiveKit 轮次检测模型) (以下简称LiveKit 轮次检测模型) (以下简称LiveKit 轮次检测模型) (以下简称LiveKit 轮次检测模型)),不仅仅看静音,而已使用静音).
 
-### 关键参数及其默认设置
+### 关键参数与默认值 (关键参数及其默认参数)
 
-- **Threshold.**希勒罗输出一个概率;将语音分为&gt;0.5 (默认) 或&gt;0.3 (敏感).较低的门 = 减少第一词剪辑,更多的虚假积极.
-- **Minimum speech duration.**拒绝超过250 ms的语音 通常咳或椅子噪音.
-- **Silence hangover (end-pointing).**在VAD返回0后,等待500-800ms,然后宣布转换结束.太短 →打断用户.太长 →感觉缓慢.
-- **Pre-roll buffer.**在VAD发射之前保持300-500ms的音频,防止""被剪切.
+- **阈值（Threshold）。**字母输出概率,&gt; 0.5 为语音(默认),或设 &gt; 0.3(敏感) ――值越低,首词截断越少,误报越多――
+- **最短语音时长（Minimum Speech Duration）。**拒绝短于250ms的语音,通常是咳或椅子噪音.
+- **静音延续（Silence Hangover，端点检测）。**报道结束. 过短会打断用户,过长显得迟缓.
+- **预录缓冲（Pre-Roll Buffer）。**保持VAD 触发前 300500 ms 频频,防止被截断──
 
-### 鱼的技巧 (九台2025年)
+### 刷新技巧,九台2025 ()
 
-流媒体STT模型的前进延迟 (Kyutai STT-1B的500ms,STT-2.6B的2.5s). 通常你会等待这么长时间后的演讲结束.**send a flush signal to the STT**通过4×实时处理,所以500ms缓冲器在125ms内完成.
+流式语音转文本(Speech-to-Text,STT) 模型有前延迟:Kyutai STT-1B 为 500 ms,STT-2.6B 为 2.5 秒.**向 STT 发送刷新信号**强制即时输出.STT 处理速度为实时的4倍,因此500 ms 缓冲约125 ms 就能完成处理.
 
-终端到终端:125 ms VAD + 流动STT = 对话延迟.
+端到端看,125 ms的VAD与刷新STT组合可达到对话级延迟.
 
-### 2026 年的VAD比较
+### 2026 年 VAD 比较(2026 年 VAD 比较)
 
-| VAD | TPR @ 5% FPR | Latency | License |
+| VAD | FPR 5% 时的 TPR | 延迟 | 许可 |
 |-----|--------------|---------|---------|
-| WebRTC VAD (Google, 2013) | 50.0% | 30 ms | BSD |
-| Silero VAD (2020-2026) | 87.7% | ~1 ms | MIT |
-| Cobra VAD (Picovoice) | 98.9% | ~1 ms | commercial |
-| pyannote segmentation | 95% | ~10 ms | MIT-ish |
+| WebRTC VAD（Google，2013） | 50.0% | 30 ms | BSD |
+| Silero VAD（2020–2026） | 87.7% | ~1 ms | MIT |
+| Cobra VAD（Picovoice） | 98.9% | ~1 ms | 商业 |
+| pyannote 分段 | 95% | ~10 ms | 类 MIT |
 
-果是正确的默认. 科布拉是合规性/精度升级. 仅能VAD在2026年生产没有地方.
+果是合适的默认选择,Cobra是合规与准确率升级方案.
 
 ```figure
 sp-vad-cascade
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:能源门
+### 第1步:能量门控(第一步:能量门)
 
 ```python
 def energy_vad(chunk, threshold_dbfs=-40.0):
@@ -68,7 +68,7 @@ def energy_vad(chunk, threshold_dbfs=-40.0):
     return dbfs > threshold_dbfs
 ```
 
-### 步骤 2: 在 Python 中使用 Silero VAD
+### 第2步:在Python中使用Silero VAD(步骤2:Python中Silero VAD)
 
 ```python
 from silero_vad import load_silero_vad, get_speech_timestamps
@@ -86,7 +86,7 @@ for s in segments:
     print(f"{s['start']/16000:.2f}s - {s['end']/16000:.2f}s")
 ```
 
-### 步骤3:转端状态机
+### 第3步:轮次结束状态机(步骤3:轮次状态机)
 
 ```python
 class TurnDetector:
@@ -113,7 +113,7 @@ class TurnDetector:
         return None
 ```
 
-### 步骤4: 鱼技巧骨架
+### 第4步:刷新技巧骨架(步骤4: 刺技骨架)
 
 ```python
 def flush_on_end(stt_client, audio_buffer):
@@ -122,56 +122,56 @@ def flush_on_end(stt_client, audio_buffer):
     return stt_client.recv_transcript(timeout_ms=150)
 ```
 
-为了实现这一目标,STT (Kyutai,Deepgram,AssemblyAI) 必须支持flush.
+声流不支持,因为它基于块,总是需要等待块完成.
 
-## 用它
+## 实际应用 (使用它)
 
-| Situation | VAD choice |
+| 情况 | VAD 选择 |
 |-----------|-----------|
-| Open, fast, general | Silero VAD |
-| Commercial call center | Cobra VAD |
-| On-device (phone) | Silero VAD ONNX |
-| Research / diarization | pyannote segmentation |
-| Zero-dependency fallback | WebRTC VAD (legacy) |
-| Need turn-ending quality | Silero + LiveKit turn-detector layered |
+| 开放、快速、通用 | Silero VAD |
+| 商业呼叫中心 | Cobra VAD |
+| 端侧，手机 | Silero VAD ONNX |
+| 研究 / 说话人分离 | pyannote 分段 |
+| 零依赖回退 | WebRTC VAD（旧方案） |
+| 要求轮次结束质量 | Silero 叠加 LiveKit turn-detector |
 
-指规则:除非你真的没有其他选择,否则,永远不要运送纯能动的VAD.
+经验法则:除非确实别无选择,否则不要交付纯能量 VAD。
 
-## 陷
+## 常见陷 (陷)
 
-- **Fixed threshold.**机器在安静状态下工作,噪音时失败.
-- **Too-short silence hangover.**代理打断句子中. 500-800ms是谈话的最好地方.
-- **Too-long hangover.**对于目标用户来说,A/B测试.
-- **No pre-roll buffer.**首先,用户的音频输出200-300ms,总是保持滚动前滚动.
-- **Ignoring semantic endpointing.**"让我思考"...包含长时间的暂停.用户讨厌被停留在思考中.使用LiveKit的转换探测器或类似.
+- **固定阈值。**静态环境有效,噪音环境失效,端侧校准,或改用Silero.
+- **静音延续过短。**智能体在句中打断,对话语音的最佳范围是500800 ms──
+- **静音延续过长。**显得迟缓,与目标用户做A/B测试.
+- **没有预录缓冲。**用户音频前 200300 ms 会丢失──始终保留滚动预录──
+- **忽略语义端点。**,让我想想......包含长停顿――用户不想想在中途被断断――使用LiveKit轮检测器或类似模型――
 
-## 运送它
+## 交付成果(发送它)
 
-保存如`outputs/skill-vad-tuner.md`选择VAD模型,门,,预滚和转变检测策略.
+保存为`outputs/skill-vad-tuner.md`△为工作负载选择VAD 模型、值、静音延续、预录缓冲和轮次检测策略──
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**跑步`code/main.py`它模拟了语音+沉默+语音+咳序列,并测试了三个VAD级别.
-2. **Medium.**安装`silero-vad`通过5分钟的录音,调整门以尽量减少第一字剪辑和错误触发.
-3. **Hard.**建立一个小型转换检测器:Silero VAD + 在最后10个字的嵌入式上进行3层MLP (使用句子转换器).使用手动标记的转换端数据集训练.仅打败Silero-F110%
+1. **简单。**运行`code/main.py`模拟语音、静音、语音、咳序列,测试三级VAD。
+2. **中等。**装备`silero-vad`处理 5 分钟录音,调值同时减少首发词断与误触,报告精确率和召回率.
+3. **困难。**构建小型轮次检测器:Silero VAD 加三层多层感知机 (MLP),输入最近10个词的嵌入式 (输入式) 通过使用句子变换器.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| VAD | Voice detector | Binary per-frame: is this speech? |
-| Turn detection | End-pointing | VAD + silence-hangover + semantic endpoint. |
-| Silence hangover | Wait-after-speech | Time to wait before declaring turn end; 500-800 ms. |
-| Pre-roll | Pre-speech buffer | Keep 300-500 ms audio before VAD fires. |
-| Flush trick | Kyutai hack | VAD → flush-STT → 125 ms instead of 500 ms delay. |
-| Semantic endpoint | "Did they mean to stop?" | ML classifier that looks at words, not just silence. |
-| TPR @ FPR 5% | ROC point | Standard VAD benchmark; 87.7% for Silero, 50% WebRTC. |
+| 语音活动检测（VAD） | 语音检测器 | 逐帧二分类：是不是语音？ |
+| 轮次检测（Turn Detection） | 端点检测 | VAD 加静音延续加语义端点。 |
+| 静音延续（Silence Hangover） | 说完后等待 | 宣告轮次结束前等待的 500–800 ms。 |
+| 预录缓冲（Pre-Roll） | 语音前缓冲 | 保留 VAD 触发前 300–500 ms 音频。 |
+| 刷新技巧（Flush Trick） | Kyutai 技巧 | VAD → 刷新 STT，将延迟从 500 ms 降为 125 ms。 |
+| 语义端点（Semantic Endpoint） | “他是想停下来吗？” | 查看词语而不只查看静音的机器学习分类器。 |
+| FPR 5% 时的 TPR | 接收者操作特征曲线（ROC）上的点 | 标准 VAD 基准，Silero 为 87.7%，WebRTC 为 50%。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Silero VAD](https://github.com/snakers4/silero-vad) 参考开放的VAD.
-- [Picovoice Cobra VAD](https://picovoice.ai/products/cobra/)商业精度领先者.
-- [Kyutai — Unmute + flush trick](https://kyutai.org/stt)200ms下级工程技巧.
-- [LiveKit — turn detection](https://docs.livekit.io/agents/logic/turns/)生产中的语义终点.
-- [WebRTC VAD](https://webrtc.googlesource.com/src/)遗产基线.
-- [pyannote segmentation](https://github.com/pyannote/pyannote-audio)日记级分类.
+- [Silero VAD 项目](https://github.com/snakers4/silero-vad)参考开放的VAD.
+- [Picovoice Cobra VAD 产品](https://picovoice.ai/products/voice/voice-activity-detection/)商业准确率领先者
+- [Kyutai：Unmute 与刷新技巧](https://kyutai.org/stt)工程技巧:低于200ms
+- [LiveKit：轮次检测](https://docs.livekit.io/agents/logic/turns/)语义端点检测――
+- [WebRTC VAD 源码](https://webrtc.googlesource.com/src/)旧版基线.
+- [pyannote 分段项目](https://github.com/pyannote/pyannote-audio)话语人分离级分段.

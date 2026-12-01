@@ -1,60 +1,60 @@
-# 实时音频处理
+# 实时音频处理 (实时音频处理)
 
-> 批量管道处理一个文件. 实时管道处理下20毫秒前,下20毫秒到来. 每个对话人工智能,广播工作室和电话机器人都以这个延迟预算生活和死亡.
+> 批量处理流水线处理文件,实时流水线必须在下一个20毫秒内到达前处理完工前 20毫秒――对话式AI、广播工作室和电话机器人都承受了这个延迟预算约束――
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 6 · 02 (Spectrograms), Phase 6 · 04 (ASR), Phase 6 · 07 (TTS)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 6 · 02（频谱图），阶段 6 · 04（自动语音识别），阶段 6 · 07（文本转语音）
+**Time:** ~75 分钟
 
-## 问题
+## 问题问题问题
 
-您想要一个感觉活跃的语音助理. 人类对话转换延迟约230ms (沉默回应).500ms以上的任何东西都感觉机器人;1500ms以上的东西感觉破碎.**hear → understand → respond → speak**2026年循环是:
+你希望语音助手像真人一样及时回应――人类对话轮次转换延迟约230 ms(从静音到响应) 超过500 ms 显得机械,超过1500 ms 则像系统出故障――2026年完整**听见 → 理解 → 回应 → 说出**循环预算如下:
 
-| Stage | Budget |
+| 阶段 | 预算 |
 |-------|--------|
-| Mic → buffer | 20 ms |
-| VAD | 10 ms |
-| ASR (streaming) | 150 ms |
-| LLM (first token) | 100 ms |
-| TTS (first chunk) | 100 ms |
-| Render → speaker | 20 ms |
-| **Total** | **~400 ms** |
+| 麦克风 → 缓冲区 | 20 ms |
+| 语音活动检测（VAD） | 10 ms |
+| 自动语音识别（ASR，流式） | 150 ms |
+| 大语言模型（LLM，首词元） | 100 ms |
+| 文本转语音（TTS，首块） | 100 ms |
+| 渲染 → 扬声器 | 20 ms |
+| **总计** | **~400 ms** |
 
-莫希 (九台,2024) 完成了200 ms的全双重时钟.GPT-4o实时 (2024) 钟~320 ms. 2022 年的管道以 2500 ms 运输. 10 倍的改进来自三个技术: (1) 流通到处, (2) 有部分结果的异步管道, (3) 可断断的生成.
+莫希·九台,2024年实现了200 ms 全双工,GPT-4o实时(2024) 约320 ms──2022年级联流水线交付延迟为2500 ms──10倍提升来自三项技术:
 
-## 概念
+## 概念:概念
 
-![Streaming audio pipeline with ring buffer, VAD gate, interruption](../assets/real-time.svg)
+![包含环形缓冲区、语音活动门控和中断的流式音频流水线](../assets/real-time.svg)
 
-**Frame / chunk / window.**现实时间音频流动是固定尺寸的块. 常见选择:20 ms (320 个样本在 16 kHz). 下游的所有东西都必须跟上这个节奏.
+**帧 / 块 / 窗口（Frame / Chunk / Window）。**实时音频以固定小块流动,常用20 ms;;16 kHz 下 320 采样点) ;;所有下游处理都必须按照这个节奏.
 
-**Ring buffer.**固体尺寸圆形缓冲器.生产线写出新的框架,消费线阅读.防止在热路中的分配. 尺寸≈最大延迟 ×样品速率; 2 秒 16 kHz 环 = 32,000 样品.
+**环形缓冲区（Ring Buffer）。**固定大小的循环缓冲区,生产者线程写新,消费者线程读取,避免热点路径分配内存──大小约等于最大延迟乘样率;2秒、16kHz的环形缓冲区包含32,000个样本点──
 
-**VAD (Voice Activity Detection).**通过"Silero VAD 4.0 (2024) "在CPU上运行每30ms的框架. `webrtcvad`现在,我们需要一个更好的选择.
+**语音活动检测（Voice Activity Detection，VAD）。**无人说话时停止下游工作──Silero VAD 4.0(2024) 在CPU上处理每30ms 耗时 <1ms──`webrtcvad`是早期的替代方案.
 
-**Streaming ASR.**通过传输方式 (NeMo, 2024) 发射部分转录的模型. 子-CTC-0.6B 在流媒体模式下 (NeMo, 2024) 在 320 ms 延迟时实现25% WER. 声流 (Macháček等, 2023) 块 Whisper 在 ~ 2 秒的延迟时进行近流.
+**流式自动语音识别（Streaming ASR）。**音频到达时就输出部分转录――子-CTC-0.6B 的流式模式(NeMo,2024) 在 320 ms 延迟下实现 25% 词误率――声-流程(Macháček 等,2023) 通过分块让声 近似流式工作,延迟约 2 秒──
 
-**Interruption.**当用户在助理在说话时,你必须 (a) 检测到入, (b) 停止TTS, (c) 丢弃剩余的LLM输出.所有这些都在100ms内,否则用户会感知助理是聋的.
+**中断（Interruption）。**用户在助手说话时开口,系统必须:(a) 检测插话,(b) 停止TTS,(c) 丢弃剩余的LLM输出――所有操作需要在100ms内完成,否则用户会觉得助手听不见――
 
-**WebRTC Opus transport.**浏览器和移动设备的标准. 莱夫基特,日报.co,皮昂是2026年建立语音应用程序的堆.
+**WebRTC Opus 传输（WebRTC Opus Transport）。**20 ms 、48 kHz 自适应码率 8128 kbps,是浏览器和移动端标准──LiveKit、Daily.co、Pion 是2026年构建语音应用技术──
 
-**Jitter buffer.**网络包裹到达时间已过时. 节缓冲器重新排序和平滑; 太小 → 听力间隙,太大 → 延迟. 典型的6080 ms.
+**抖动缓冲区（Jitter Buffer）。**网络包会乱序或迟到,动缓冲区负责重排和平滑.过小会出现可听的间隙,过大则增加延迟,典型为6080 ms.
 
-### 常见的
+### 常见问题 (常见问题)
 
-- **Thread contention.**通过使用C-callback音频库 (音频设备,PortAudio) 让Python远离热线.
-- **Sample-rate conversion latency.**输入管道内重新样本增加520ms.`soxr_hq`)
-- **TTS priming.**即使像Kokoro这样的快速TTS也可以在第一次请求时加热100200ms.缓存模型+在第一次真正转之前用模拟运行加热.
-- **Echo cancellation.**没有AEC,TTS输出重新进入麦克风,并触发机器人自己的声音上的ASR.WebRTC AEC3是开源默认的.
+- **线程争用。**字符串的重型模型可能饿死音频线程──使用C 回调音频库──音机──PortAudio),让字符串 离开热点路径──
+- **采样率转换延迟。**流水线内部重采采集增加520 ms──提前重采集,或使用零延迟重采集器(聚阶段、`soxr_hq`
+- **TTS 预热。**即使Kokoro等快速TTS,首次请求也需要100200 ms预热――缓存模型,并在首个真实轮次前进行一次虚拟运行――
+- **回声消除。**没有声学回声消除(声学回声取消,AEC),TTS 输见重入麦克风,让ASR 识别机器人自身的声音──WebRTC AEC3 是默认开源方案──
 
 ```figure
 nyquist-aliasing
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:环保器
+### 第1步:环形缓冲区(第一步:环保器)
 
 ```python
 import collections
@@ -70,16 +70,16 @@ class RingBuffer:
         return len(self.buf)
 ```
 
-容量决定了最大缓冲延迟.
+容量决定最大缓冲延迟──16kHz 下的32,000个采样点等于2秒──
 
-### 步骤2:VAD门
+### 第2步:VAD门控(步骤2:VAD门)
 
 ```python
 def simple_energy_vad(frame, threshold=0.01):
     return sum(x * x for x in frame) / len(frame) > threshold ** 2
 ```
 
-在生产中用Silero VAD取代:
+生产环境转换为Silero VAD:
 
 ```python
 import torch
@@ -87,7 +87,7 @@ vad, _ = torch.hub.load("snakers4/silero-vad", "silero_vad")
 is_speech = vad(torch.tensor(frame), 16000).item() > 0.5
 ```
 
-### 步骤3: 流媒体ASR
+### 第3步:流式ASR(步骤3:流动ASR)
 
 ```python
 # Parakeet-CTC-0.6B streaming via NeMo
@@ -99,7 +99,7 @@ for chunk in audio_stream():
     print(partial_text, end="\r")
 ```
 
-### 步骤4: 断路处理器
+### 第4步:中断处理器(步骤4:中断处理器)
 
 ```python
 class Dialog:
@@ -119,56 +119,56 @@ class Dialog:
             speaker.write(tts_chunk)
 ```
 
-网络网络同行连接.停止() 在音频轨道是正规的方式.
+关键是异步输入输出和可取消的TTS流.
 
-## 用它
+## 实际应用 (使用它)
 
-现在,我们要做什么?
+2026 年技术:
 
-| Layer | Pick |
+| 层 | 选择 |
 |-------|------|
-| Transport | LiveKit (WebRTC) or Pion (Go) |
+| 传输 | LiveKit（WebRTC）或 Pion（Go） |
 | VAD | Silero VAD 4.0 |
-| Streaming ASR | Parakeet-CTC-0.6B or Whisper-Streaming |
-| LLM first-token | Groq, Cerebras, vLLM-streaming |
-| Streaming TTS | Kokoro or ElevenLabs Turbo v2.5 |
-| Echo cancel | WebRTC AEC3 |
-| End-to-end native | OpenAI Realtime API or Moshi |
+| 流式 ASR | Parakeet-CTC-0.6B 或 Whisper-Streaming |
+| LLM 首词元 | Groq、Cerebras、vLLM-streaming |
+| 流式 TTS | Kokoro 或 ElevenLabs Turbo v2.5 |
+| 回声消除 | WebRTC AEC3 |
+| 端到端原生 | OpenAI Realtime API 或 Moshi |
 
-## 陷
+## 常见陷 (陷)
 
-- **Buffering 500 ms to be safe.**缓冲器是你的延迟地板.
-- **Not pinning threads.**在优先级低于UI线程上的音频回调 = 负载下出现故障.
-- **TTS chunks too small.**微分数为200ms,使声码器的文物听起来.
-- **No jitter buffer.**实际的网络是紧张的,没有平滑的你得到了爆发.
-- **Single-shot error handling.**音频管道必须是防撞的.
+- **为保险而缓冲 500 ms。**缓冲区就是延迟下限,应缩小.
+- **不固定线程调度。**频频调运行在线程优先级低于界面线程位置,负载下就会出现频频故障.
+- **TTS 块过小。**低于200ms的块会使声码器伪影可听,320ms是较好的折扣中.
+- **没有抖动缓冲区。**网络存在动,不平滑会产生爆音.
+- **一次性错误处理。**频流水线必须能抵御崩,一次异常就可能结束会话.
 
-## 运送它
+## 交付成果(发送它)
 
-保存如`outputs/skill-realtime-designer.md`设计一个实时音频管道,每个阶段的具体延迟预算.
+保存为`outputs/skill-realtime-designer.md`◎设计各阶段有明确延迟预算的实时频流水线.
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**跑步`code/main.py`模拟环保器+能量VAD; 打印假的10秒流的阶段延迟.
-2. **Medium.**使用`sounddevice`通过一个循环,将你的麦克风处理在20毫米的框架中,
-3. **Hard.**通过 构建一个完整的双重回声测试`aiortc`通过1kHz脉冲测量玻璃到玻璃延迟.
+1. **简单。**运行`code/main.py`模拟环形缓冲区和能量VAD,打印模拟 10 秒流的各阶段延迟
+2. **中等。**用`sounddevice`构建直通循环,以20 ms 处理麦克风输入,每打印 VAD 状态.
+3. **困难。**用`aiortc`构建全双工回声测试:浏览器 → WebRTC → Python → WebRTC → 浏览器──用 1 kHz 脉冲测量端到端延迟──
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Ring buffer | The circular queue | Fixed-size, lock-free (or SPSC-locked) FIFO for audio frames. |
-| VAD | Silence gate | Model or heuristic marking speech vs non-speech. |
-| Streaming ASR | Real-time STT | Emits partial text as audio arrives; bounded lookahead. |
-| Jitter buffer | Network smoother | Queue reordering out-of-order packets; 60–80 ms typical. |
-| AEC | Echo cancellation | Subtracts speaker-to-mic feedback path. |
-| Barge-in | User interrupt | System detects user speech mid-TTS; must cancel playback. |
-| Full duplex | Simultaneous both ways | User and bot can talk at the same time; Moshi is full duplex. |
+| 环形缓冲区（Ring Buffer） | 循环队列 | 固定大小、无锁或单生产者单消费者锁保护的音频帧先进先出队列。 |
+| 语音活动检测（VAD） | 静音门控 | 标记语音与非语音的模型或启发式算法。 |
+| 流式 ASR（Streaming ASR） | 实时语音转文本 | 音频到达即输出部分文本，前瞻有界。 |
+| 抖动缓冲区（Jitter Buffer） | 网络平滑器 | 对乱序包重排的队列，典型 60–80 ms。 |
+| 声学回声消除（AEC） | 消除回声 | 消除扬声器到麦克风的反馈路径。 |
+| 插话（Barge-In） | 用户打断 | 系统在 TTS 期间检测到用户语音，必须取消播放。 |
+| 全双工（Full Duplex） | 双向同时进行 | 用户与机器人可同时说话，Moshi 是全双工。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Macháček et al. (2023). Whisper-Streaming](https://arxiv.org/abs/2307.14743)           
-- [Kyutai (2024). Moshi](https://kyutai.org/Moshi.pdf) 完全双重200 ms延迟
-- [LiveKit Agents framework (2024)](https://docs.livekit.io/agents/)制作音频代理管弦乐.
-- [Silero VAD repo](https://github.com/snakers4/silero-vad)下-1 ms VAD,Apache 2.0.
-- [WebRTC AEC3 paper](https://webrtc.googlesource.com/src/+/main/modules/audio_processing/aec3/)在开源下回声取消.
+- [Macháček 等（2023）：Whisper-Streaming 论文](https://arxiv.org/abs/2307.14743)语:分块近似流式语
+- [Kyutai（2024）：Moshi 论文](https://kyutai.org/Moshi.pdf)工作时间:全双工,200 ms 延迟
+- [LiveKit Agents 框架（2024）](https://docs.livekit.io/agents/)产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品类: 产品
+- [Silero VAD 仓库](https://github.com/snakers4/silero-vad)没有到1ms的VAD,Apache 2.0.
+- [WebRTC AEC3 论文与实现](https://webrtc.googlesource.com/src/+/main/modules/audio_processing/aec3/)开源回声消除.

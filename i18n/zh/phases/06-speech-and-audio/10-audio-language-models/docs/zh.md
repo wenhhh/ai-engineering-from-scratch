@@ -1,92 +1,92 @@
-# 音频语言模型  Qwen2.5-Omni,音频弗拉明戈,GPT-4o音频
+# 音频语言模型:Qwen2.5Omni、Audio Flamingo 与 GPT-4o Audio(音频语言模型  Qwen2.5Omni,音频 Flamingo,GPT-4o Audio)
 
-> 2026年音频语言模型推理语音+环境声音+音乐.Qwen2.5-Omni-7B与MMAU-Pro的GPT-4o音频相匹配.Audio Flamingo Next在LongAudioBench上超过了Gemini 2.5 Pro.开放和关闭之间的差距基本上是关闭的除了多音频任务,每个人都几乎是随机的.
+> 2026年的音频语言模型可以对语音,环境声音和音乐进行推理. 在MMAU-Pro上追赶GPT-4o音频,Audio Flamingo 下在长音频上超过双子 2.5 Pro.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 6 · 04 (ASR), Phase 12 · 03 (Vision-Language Models), Phase 7 · 10 (Audio Transformers)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 04（自动语音识别），阶段 12 · 03（视觉语言模型），阶段 7 · 10（音频 Transformer）
+**Time:** ~45 分钟
 
-## 问题
+## 问题问题问题
 
-您有5秒的音频:狗吠叫,有人喊"停止!",然后沉默.
+首先有狗叫,有人叫停!,然后静音.
 
-- **Transcription.**"有什么说?" 阿斯里亚地区.
-- **Semantic reasoning.**"人是否处于危险之中?" 需要共同理解叫+喊叫+沉默.
-- **Music reasoning.**"什么乐器演奏这首歌曲?"
-- **Long-audio retrieval.**"在这90分钟的讲座中,教师在哪里解释了梯度下降?"
+- **转录。**说了什么?属于自动语音识别(自动语音识别,ASR) 
+- **语义推理。**这个人在危险中吗?需要共同理解狗叫,喊声和静音.
+- **音乐推理。**什么乐器在演奏旋律?
+- **长音频检索。**在这堂90分钟课中,老师在哪里解释了梯度下降?
 
-一个单个模型,只能用一个提示来回答所有这些问题,**audio-language model**单独与纯ASR:LALM产生自由形式的自然语言答案,而不是仅仅是转录.
+一个模型通过一个提示词回答这些问题,就是**音频语言模型（Audio-Language Model，ALM；大型版本也称 LALM）**与纯ASR不同,LALM 生成自由形式的自然语言回答,而不仅仅是转录
 
-## 概念
+## 概念:概念
 
-![Audio-language model: audio encoder + projector + LLM decoder](../assets/alm-architecture.svg)
+![音频语言模型：音频编码器、投影器与大语言模型解码器](../assets/alm-architecture.svg)
 
-### 三个组成部分的模板
+### 三组件模板 (三组件模板)
 
-每个2026年的LALM都具有相同的骨:
+2026年,每个LALM都会有相同的骨架:
 
-1. **Audio encoder.**语编码器 · BEATs · CLAP · WavLM ·或每款车型的定制编码器.
-2. **Projector.**线性或MLP桥接音频编码器功能在LLM的代币嵌入空间.
-3. **LLM.**基于Llama/Qwen/Gemma的解码器. 接收交织的文本 + 音频代币;生成文本.
+1. **音频编码器（Audio Encoder）。**语编码器、BEATs、CLAP、WavLM,或模型自定义编码器──
+2. **投影器（Projector）。**用线性层或多层感知机 (Multilayer Perceptron,MLP),将频频编码器特征连接到大语言模型的词元嵌入空间.
+3. **大语言模型（Large Language Model，LLM）。**基于Llama、Qwen或 Gemma的解码器,接收交错的文本与音频词元,生成文本──
 
-培训:
+训练:
 
-- **Stage 1.**结编码器 + LLM;仅使用ASR/字幕数据的火车投影机.
-- **Stage 2.**完成/LoRA细节调整后续指令的音频任务 (QA,推理,音乐理解).
-- **Stage 3 (optional).**语音输入/发音增加语音解码器. Qwen2.5Omni和AF3聊天这样做.
+- **阶段 1。**结编码器和LLM,仅根据ASR/音频描述数据训练投影器.
+- **阶段 2。**在遵循指令的音频任务 (问答、推理、音乐理解) 上全量或低排适配 (LoRA) 微调――
+- **阶段 3（可选）。**语音输入和输出需要增加语音解码器,Qwen2.5Omni 和 AF3-Chat 采用这种方式──
 
-### 2026年模型地图
+### 2026年模型版图 (图)
 
-| Model | Backbone | Audio encoder | Output modality | Access |
+| 模型 | 骨干 | 音频编码器 | 输出模态 | 获取方式 |
 |-------|----------|---------------|-----------------|--------|
-| Qwen2.5-Omni-7B | Qwen2.5-7B | Custom + Whisper | text + speech | Apache-2.0 |
-| Qwen3-Omni | Qwen3 | Custom | text + speech | Apache-2.0 |
-| Audio Flamingo 3 | Qwen2 | AF-CLAP | text | NVIDIA non-commercial |
-| Audio Flamingo Next | Qwen2 | AF-CLAP v2 | text | NVIDIA non-commercial |
-| SALMONN | Vicuna | Whisper + BEATs | text | Apache-2.0 |
-| LTU / LTU-AS | Llama | CAV-MAE | text | Apache-2.0 |
-| GAMA | Llama | AST + Q-Former | text | Apache-2.0 |
-| Gemini 2.5 Flash/Pro (closed) | Gemini | proprietary | text + speech | API |
-| GPT-4o Audio (closed) | GPT-4o | proprietary | text + speech | API |
+| Qwen2.5-Omni-7B | Qwen2.5-7B | 自定义 + Whisper | 文本 + 语音 | Apache-2.0 |
+| Qwen3-Omni | Qwen3 | 自定义 | 文本 + 语音 | Apache-2.0 |
+| Audio Flamingo 3 | Qwen2 | AF-CLAP | 文本 | NVIDIA 非商业 |
+| Audio Flamingo Next | Qwen2 | AF-CLAP v2 | 文本 | NVIDIA 非商业 |
+| SALMONN | Vicuna | Whisper + BEATs | 文本 | Apache-2.0 |
+| LTU / LTU-AS | Llama | CAV-MAE | 文本 | Apache-2.0 |
+| GAMA | Llama | AST + Q-Former | 文本 | Apache-2.0 |
+| Gemini 2.5 Flash/Pro（闭源） | Gemini | 专有 | 文本 + 语音 | API |
+| GPT-4o Audio（闭源） | GPT-4o | 专有 | 文本 + 语音 | API |
 
-### 实实况检查标准 (2026)
+### 基准现实检验,2026年(基准现实检查 (2026))
 
-**MMAU-Pro.**1800 个QA对涵盖语音/声音/音乐/混合.多音频子集包括在内.
+**MMAU-Pro。**1,800 个问题答案,覆盖语音、声音、音乐及混合任务,也包含多音频子集.
 
-| Model | Overall | Speech | Sound | Music | Multi-audio |
+| 模型 | 总体 | 语音 | 声音 | 音乐 | 多音频 |
 |-------|---------|--------|-------|-------|-------------|
 | Gemini 2.5 Pro | ~60% | 73.4% | 51.9% | 64.9% | ~22% |
 | Gemini 2.5 Flash | ~57% | 73.4% | 50.5% | 64.9% | 21.2% |
 | GPT-4o Audio | 52.5% | — | — | — | 26.5% |
 | Qwen2.5-Omni-7B | 52.2% | 57.4% | 47.6% | 61.5% | ~20% |
 | Audio Flamingo 3 | ~54% | — | — | — | — |
-| Audio Flamingo Next | SOTA on LongAudioBench | — | — | — | — |
+| Audio Flamingo Next | LongAudioBench 最先进水平 | — | — | — | — |
 
-其他**multi-audio column is damning for everyone.**随机机会在4选项多选项=25%;大多数模型在此处得分.LALM仍然难以比较两个剪辑.
+**多音频一列暴露了所有模型的短板。**随机猜测的正确率为25%,大多数模型都在这个水平附近.
 
-### 2026年LALM的使用
+### 2026年LALM 有用场景(2026年LALM有用场景)
 
-- **Compliance audit of call-center recordings.**"代理人提及了必要的披露吗?"
-- **Accessibility.**描述听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力者听力障碍者听力障碍者听力者听力障碍者听力者听力障碍者听力者听力障碍者听力者听力障碍者听力障碍者听力障碍者听力者听力障碍者听力者听力障碍者听力障碍者听力障碍者听力者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力障碍者听力者听力障碍者听力障碍者听力障碍者听力障碍者听力者听力障碍者听力者听力障碍者听力者听力.
-- **Content moderation.**检测暴力语言+威胁性语调+背景背景.
-- **Podcast / meeting chaptering.**语义概述,而不是演讲者转转.
-- **Music catalog analysis.**"用B部分键变换找到所有轨道".
+- **呼叫中心录音合规审计。**客服是否出了规定的披露内容?
+- **无障碍。**对于聋人用户来说,
+- **内容审核。**检测暴力语言、威胁语气及背景下文──
+- **播客 / 会议分章。**生成语义摘要,而不仅仅分类话轮次.
+- **音乐曲库分析。**找出所有B 段发生转调曲目.
 
-### 它们 (尚未) 有用处
+### 尚不适用的场景(在哪里它们 (还) 没有用)
 
-- 精细的音乐理论 (低于合唱水平).
-- 长时间对话 (过去10分钟的程度) 时,讲者所归功的推理.
-- 无线电和无线电的比较 (22-26%几乎不超过随机).
-- 实时流媒体推理 (大多数是离线批量推理).
+- 细粒度理,细于和弦层面的分析.
+- 长对话中带话人归属的推理,超过10分钟就会退化.
+- 多音频比较,2226% 几乎不比随机猜测好.
+- 实际流程推理,大多数模型采用离线批量推理.
 
 ```figure
 v4-alm-tokens
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:查询Qwen2.5-Omni
+### 第1步:查询Qwen2.5-Omni(第一步:查询Qwen2.5-Omni)
 
 ```python
 from transformers import AutoModelForCausalLM, AutoProcessor
@@ -107,7 +107,7 @@ output = model.generate(**inputs, max_new_tokens=200)
 print(processor.decode(output[0], skip_special_tokens=True))
 ```
 
-### 步骤2:投影仪模式
+### 第2步:投影器模式(第二步:投影器模式)
 
 ```python
 import torch.nn as nn
@@ -123,68 +123,69 @@ class AudioProjector(nn.Module):
         return self.up(self.act(self.down(audio_features)))
 ```
 
-预测器通常是1-3个线性层.在ASR对 (音频 →转录) 上训练它是第一阶段的借口任务.
+在ASR 数据对音频 →转录中,它是阶段1的预训代理任务.
 
-### 步骤3:MMAU/LongAudioBench的基准评估
+### 第3步:测试 MMAU / LongAudioBench(步骤3:基准测量 MMAU / LongAudioBench)
 
 ```python
 from datasets import load_dataset
-mmau = load_dataset("MMAU/MMAU-Pro")
+mmau = load_dataset("gamma-lab-umd/MMAU-Pro", split="test")
+mcq = mmau.filter(lambda item: len(item["choices"] or []) > 1)
 
 correct = 0
-for item in mmau["test"]:
-    answer = call_model(item["audio"], item["question"], item["choices"])
-    if answer == item["correct_choice"]:
+for item in mcq:
+    answer = call_model(item["audio_path"], item["question"], item["choices"])
+    if answer == item["answer"]:
         correct += 1
-print(f"Accuracy: {correct / len(mmau['test']):.3f}")
+print(f"Accuracy: {correct / len(mcq):.3f}")
 ```
 
-单独报告每类别 (语音/声音/音乐/多音频). 总数隐藏在模型失败的地方.
+`audio_path`指向数据集仓库中的`data.zip`(约47GB),因此评分前需要先下载并解压. 这种完全匹配循环仅用于基本理性检查,其结果不能与已发布的MMAU-Pro基准成绩直接比较.官方评估器通过嵌入式相似性 (NV-Embed-v2) 匹配题选择答案,使用大语言模型评判器开放题评分,并通过正规规则检查指令遵循题:将预测结果写入.`model_output`列,然后运行[MMAU-Pro 仓库](https://github.com/sonalkum/MMAUPro)中中 `evaluate_mmau_pro_comprehensive.py`应分别报告`category`总分数将掩盖模型的弱点.
 
-## 用它
+## 实际应用 (使用它)
 
-| Task | 2026 pick |
+| 任务 | 2026 年选择 |
 |------|-----------|
-| Free-form audio QA (open) | Qwen2.5-Omni-7B |
-| Best open on long audio | Audio Flamingo Next |
-| Best closed | Gemini 2.5 Pro |
-| Voice-in / voice-out agent | Qwen2.5-Omni or GPT-4o Audio |
-| Music reasoning | Audio Flamingo 3 or 2 (music-specialized AF-CLAP) |
-| Call-center audit | Gemini 2.5 Pro via API, with RAG over your policy docs |
+| 自由形式音频问答，开放 | Qwen2.5-Omni-7B |
+| 长音频最佳开放模型 | Audio Flamingo Next |
+| 最佳封闭模型 | Gemini 2.5 Pro |
+| 语音输入与输出智能体 | Qwen2.5-Omni 或 GPT-4o Audio |
+| 音乐推理 | Audio Flamingo 3 或 2，使用专门面向音乐的 AF-CLAP |
+| 呼叫中心审计 | 通过 API 使用 Gemini 2.5 Pro，结合政策文档的检索增强生成（RAG） |
 
-## 陷
+## 常见陷 (陷)
 
-- **Over-trust on multi-audio.**如果你的任务需要"哪个剪辑有X", 随机运算水平的性能是真实的.
-- **Long-audio degradation.**过去10分钟,大多数模型的扬声器属性断裂.
-- **Hallucinations on silence.**像LALM一样,使用Whisper编码器的Whisper样式问题.
-- **Benchmark cherry-picking.**销售商博客文章突出了最佳类别.
+- **过度相信多音频能力。**如果任务问有哪些片段有X,随机水平表现是真实存在的.
+- **长音频退化。**超过10分钟,大多数模型的说话人归属会出错.
+- **静音幻觉。**使用Whisper编码器的 LALM 继承了同类问题──加入语音活动检测(VAD)门控──
+- **挑选有利基准。**厂商博客突出表现最好的类别──应亲自运行MMAU-Pro 多音频子集──
 
-## 运送它
+## 交付成果(发送它)
 
-保存如`outputs/skill-alm-picker.md`选择LALM+基准子集+输出模式 (文字与语音) 为特定的音频理解任务.
+保存为`outputs/skill-alm-picker.md`〔为给定音频理解任务选择 LALM、基准子集和输出模态(文本或语音) 』
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**跑步`code/main.py`查看玩具投影器模式 + 输出代币的虚假 LALM 路由 (音频嵌入,文本代币) →
-2. **Medium.**根据100个MMAU-Pro语音项目, 评分Qwen2.5Omni-7B.
-3. **Hard.**建立一个最小的音频标题基线:BEAT编码器+2层投影器+结的Llama-3.2-1B. 仅在AudioCaps上调整投影器.比较Clotho-AQA上的SALMONN.
+1. **简单。**运行`code/main.py`查看教学投影器模式,以及从音频嵌入文本词元到输出词元的模拟LALM路由.
+2. **中等。**在100个MMAU-Pro语音样本上评估Qwen2.5-Omni-7B,与论文报告比较.
+3. **困难。**构建最小音频描述基线:BEATs编码器、两层投影机、结的Llama-3.2-1B──仅在AudioCaps上微调投影机,在Clotho-AQA上与SALMONN比较──
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| LALM | Audio ChatGPT | Audio encoder + projector + LLM decoder. |
-| Projector | Adapter | Small MLP mapping audio features into LLM embedding space. |
-| MMAU | The benchmark | 10k audio-QA pairs across speech, sound, music. |
-| MMAU-Pro | Harder MMAU | 1800 multi-audio / reasoning-heavy questions. |
-| LongAudioBench | Long-form eval | Multi-minute clips with semantic queries. |
-| Voice-in / voice-out | Speech-native | Model ingests speech and emits speech without text detour. |
+| 大型音频语言模型（Large Audio-Language Model，LALM） | 音频 ChatGPT | 音频编码器加投影器加 LLM 解码器。 |
+| 投影器（Projector） | 适配器 | 将音频特征映射到 LLM 嵌入空间的小型 MLP。 |
+| MMAU | 那个基准 | 跨语音、声音和音乐的 1 万对音频问答。 |
+| MMAU-Pro | 更难的 MMAU | 1800 道多音频或偏重推理的问题。 |
+| LongAudioBench | 长音频评估 | 多分钟片段搭配语义查询。 |
+| 语音输入与输出（Voice-In / Voice-Out） | 语音原生 | 模型直接接收并输出语音，不绕道文本。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Chu et al. (2024). Qwen2-Audio](https://arxiv.org/abs/2407.10759)参考架构.
-- [Alibaba (2025). Qwen2.5-Omni](https://huggingface.co/Qwen/Qwen2.5-Omni-7B)说话中说话.
-- [NVIDIA (2025). Audio Flamingo 3](https://arxiv.org/abs/2507.08128)开放长音频领导者.
-- [NVIDIA (2026). Audio Flamingo Next](https://arxiv.org/abs/2604.10905)长音频.
-- [Tang et al. (2023). SALMONN](https://arxiv.org/abs/2310.13289)双码码开创者
-- [MMAU-Pro leaderboard](https://mmaubenchmark.github.io/)2026年现场排名.
+- [Chu 等（2024）：Qwen2-Audio 论文](https://arxiv.org/abs/2407.10759)参考架构
+- [Alibaba（2025）：Qwen2.5-Omni 模型](https://huggingface.co/Qwen/Qwen2.5-Omni-7B)语音输入与输出
+- [NVIDIA（2025）：Audio Flamingo 3 论文](https://arxiv.org/abs/2507.08128)开放长音频领先模型――
+- [NVIDIA（2026）：Audio Flamingo Next 论文](https://arxiv.org/abs/2604.10905)长声最先进水平.
+- [Tang 等（2023）：SALMONN 论文](https://arxiv.org/abs/2310.13289)编码器先驱:
+- [MMAU-Pro 排行榜](https://sonalkum.github.io/mmau-pro/) 2026年实时排名──

@@ -1,60 +1,60 @@
-# 语音识别 (ASR) CTC,RNN-T,注意力
+# 自动语音识别:CTC、RNN-T 与注意力(语音识别 (ASR) CTC,RNN-T,注意力)
 
-> 语音识别是每个时间步骤上的音频分类,由一个知道英语和沉默的序列模型粘在一起.CTC,RNN-T和注意力是这三个方法.
+> 语音识别是每一个时间步骤进行音频分类,再用理解英语和静音的序列模型连接结果──CTC、RNN-T 和注意力是三条路线──选择一种,并理解原因──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 02 (Spectrograms & Mel), Phase 5 · 08 (CNNs & RNNs for Text), Phase 5 · 10 (Attention)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 02（频谱图与梅尔特征），阶段 5 · 08（用于文本的卷积神经网络与循环神经网络），阶段 5 · 10（注意力）
+**Time:** ~45 分钟
 
-## 问题
+## 问题问题问题
 
-你有一个10秒16kHz的剪辑.你想要一个字符串:"点燃厨房灯".挑战是结构性的:音频框架不会与字符一致. "好吧"字可能需要200ms或1200ms.沉默点击发言.有些音符比其他更长.输出代码的数量未知事先.
+你有一个段子10秒、16kHz的音频,希望得到开厨房灯这样的字符串──困难来自结构:音频与字符并非一对应──okay可能持续200ms,也可能持续120ms;静音穿插在话语中;有些音素比其他音素长;输出词元数量事先未知──
 
-现在,我们有三种方法来解决这个问题:
+三种建模方式解决了这个问题:
 
-1. **CTC (Connectionist Temporal Classification).**发射每个框架的代币概率,包括一个特殊的 *空白*. 解码时的崩重复和空白. 非自动降低,快速. 用于 wav2vec 2.0, MMS.
-2. **RNN-T (Recurrent Neural Network Transducer).**联合网络预测下一个代码器框架和之前的代码. 流式. 谷歌的设备ASR,NVIDIA Parakeet使用.
-3. **Attention encoder-decoder.**编码器将音频压缩到隐藏状态,解码器交叉处理以自动降低生成代币.
+1. **连接时序分类（Connectionist Temporal Classification，CTC）。**输出每的词元概率,其中包含特殊的*空白词元(空白) *。解码时合并重复并移除空白──非自归、速度快,wav2vec 2.0 和 MMS 使用它──
+2. **循环神经网络转导器（Recurrent Neural Network Transducer，RNN-T）。**联合网络根据编码器和先前词元预测 下一个词元,支持流式处理──Google端侧ASR和NVIDIA鱼使用它──
+3. **注意力编码器–解码器（Attention Encoder-Decoder）。**编码器将音频压缩为隐藏状态,解码器通过交叉注意力自归归生成词元――语 和无M4T 使用它――
 
-2026年,在 LibriSpeech 测试清洁度上,SOTA WER 是1.4% (Parakeet-TDT-1.1B,NVIDIA) 和1.58%.
+2026年,LibriSpeech测试-清洁 上最先进的词错误率为1.4%(NVIDIA 子-TDT-1.1B) 和1.58%,(语-大v3-turbo) △质量差异很小,部署差异却很大──
 
-## 概念
+## 概念:概念
 
-![Three ASR formulations: CTC, RNN-T, attention-encoder-decoder](../assets/asr-formulations.svg)
+![三种 ASR 建模方式：CTC、RNN-T 和注意力编码器–解码器](../assets/asr-formulations.svg)
 
-**CTC intuition.**让编码器输出`T`框架水平分布`V+1`标记 (V字符号 + 空格).`y`长度`U < T`任何的架配线都会崩到`y`输出:每的 argmax,崩重复,删除空白.
+**CTC 直觉。**编码器输出`T`个级分布,每个分布覆盖`V+1`个词元(V 个字符加空白) ――目标字符串 `y`的长度为`U < T`时,所有能折叠成`y`对于所有物种的收益和损失,CTC 损失对这些物种的收益和损失.
 
-优点:非自行降低,可流动,视角零.缺点: *条件独立假设* 每个框架预测是独立的,因此没有内部语言模型.通过光束搜索或浅融合通过外部LM来解决.
+优点:非自归归、可流式处理、不需要前──缺点是*条件独立假设) *:各预测彼此独立,因此没有内部语言模型──可通过束搜索或浅层融合引入外部语言模型──语言模型,LM)弥补──
 
-**RNN-T intuition.**添加一个 *预测器* 网络,嵌入符号历史和一个 * 结合器* 结合预测器状态和编码器框架,成为一个共同分布`V+1`其他`+1`显然模型了CTC忽略的条件依赖性. 流动性,因为每个步骤只在过去的框架和过去的代币上.
+**RNN-T 直觉。**增加一个嵌入式词元历史的*预测器(预测器) *网络,以及把预测器状态和编码器合并成`V+1`联合分布的连接器`+1`表示空值或不输出) ・它显然建模 CTC 忽略的条件依赖.
 
-优点:可流动+内部LM. 缺点:训练更复杂,更需要记忆 (3D损失网格);RNN-T损失内核本身是一个整体库类别.
+优点:支持流式处理并包含内部语言模型――缺点:训练更复杂,更耗内存――三维损失格;RNN-T 损失内核本身就构成一类库――
 
-**Attention encoder-decoder.**编码器 (6-32 个变压器层) 在日志邮件框架上. 编码器 (6-32 个变压器层) 交叉监督编码输出以自行降低代币. 没有对齐限制 注意力可以在音频中任何地方看. 除非你限制注意力外,无法流媒体 (碎片的声流, 2024).
+**注意力编码器–解码器。**编码器用 632层变压器 处理数量.解码器也有 632层,通过编码器输出做交叉注意,自归生成词元――没有对齐约束,注意力可查看音频任意位置――除非限制注意力,否则无法流式处理(例如 2024年分块的声流) ――
 
-优点:在线ASR上提供最高质量,使用标准seq2seq工具进行训练很容易.缺点:自动降低延迟与输出长度相比例;不能在没有工程的情况下流.
+优点:离线ASR质量最高,可用标准序列到序列(序列到序列,次2次) 工具方便训练――缺点:自归延迟与输出长度成正比,需要额外工程才能流式处理――
 
-### 单个号码
+### 词错误率:核心指标(WER:一个数字)
 
-**Word Error Rate**`(S + D + I) / N`根据Levenstein的数据,在Levenstein的数据中,S=替代,D=删除,I=插入,N=引用词数.
+**词错误率（Word Error Rate，WER）**$(S + D + I) / N$在其中$S$换取数量,$D$为了删除数量,$I$为了插入数量,$N$阅读语音识别可与人类水平相当.
 
-| Model | LibriSpeech test-clean | LibriSpeech test-other | Size |
+| 模型 | LibriSpeech test-clean | LibriSpeech test-other | 大小 |
 |-------|------------------------|------------------------|------|
-| Parakeet-TDT-1.1B | 1.40% | 2.78% | 1.1B params |
-| Whisper-Large-v3-turbo | 1.58% | 3.03% | 809M |
-| Canary-1B Flash | 1.48% | 2.87% | 1B |
-| Seamless M4T v2 | 1.7% | 3.5% | 2.3B |
+| Parakeet-TDT-1.1B | 1.40% | 2.78% | 11 亿参数 |
+| Whisper-Large-v3-turbo | 1.58% | 3.03% | 8.09 亿 |
+| Canary-1B Flash | 1.48% | 2.87% | 10 亿 |
+| Seamless M4T v2 | 1.7% | 3.5% | 23 亿 |
 
-所有这些都是基于编码器-解码器或RNN-T的.纯CTC系统 (wav2vec 2.0) 在测试清洁时约为1.82.1%.
+它们均基于编码器解码器或RNN-T──纯CTC系统.
 
 ```figure
 ctc-collapse
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-### 步骤1:贪的CTC解码
+### 第1步:CTC 贪心解码(第一步:贪心CTC解码)
 
 ```python
 def ctc_greedy(frame_logits, blank=0, vocab=None):
@@ -69,9 +69,9 @@ def ctc_greedy(frame_logits, blank=0, vocab=None):
     return "".join(vocab[i] for i in out) if vocab else out
 ```
 
-两条规则: 连续重复,放空.`a a _ _ a b b _ c`其他`a a b c`现在,我们要去.
+两条规则:合并连续重复,删除空白──例如 `a a _ _ a b b _ c`其他`a a b c`,我知道.
 
-### 步骤2:光束检查CTC
+### 第2步:CTC 束搜索(步骤2:光束搜索CTC)
 
 ```python
 def ctc_beam(frame_logits, beam=8, blank=0):
@@ -89,9 +89,9 @@ def ctc_beam(frame_logits, beam=8, blank=0):
     return beams[0][0]
 ```
 
-制作使用LM融合的先树束搜索;这是概念骨架.
+生产环境使用带语言模型融合的前树束搜索;这里只展示概念骨架.
 
-### 步骤3: WER
+### 第3步:词错率(步骤3:WER)
 
 ```python
 def wer(ref, hyp):
@@ -112,7 +112,7 @@ def wer(ref, hyp):
     return dp[len(r)][len(h)] / max(1, len(r))
 ```
 
-### 步骤4:推断与语
+### 第4步:使用语推理(步骤4:推断与语)
 
 ```python
 import whisper
@@ -121,9 +121,9 @@ result = model.transcribe("clip.wav")
 print(result["text"])
 ```
 
-单线器为2026年最强的一般ASR. 运行在24GB的GPU上以20x实时.
+几行代码即可调用2026年最强的通用ASR――在24GB的GPU上运行速度约为实时的20倍――
 
-### 步骤5:使用Parakeet或 wav2vec 2.0 流媒体
+### 第5步:使用子或波2vec 2.0 流式处理
 
 ```python
 from transformers import pipeline
@@ -132,54 +132,54 @@ for chunk in streaming_audio():
     print(asr(chunk, return_timestamps=True))
 ```
 
-流媒体ASR需要分片编码器注意和运输状态;使用支持它的库 (NeMo为Parakeet,`transformers`配合的管道`chunk_length_s`)
+流式ASR 需要分块编码器注意力与跨块状态传递;使用支持这些能力的库`chunk_length_s`的`transformers`流水线) 〔
 
-## 用它
+## 实际应用 (使用它)
 
-现在,我们要做什么?
+2026 年技术:
 
-| Situation | Pick |
+| 情况 | 选择 |
 |-----------|------|
-| English, offline, max quality | Whisper-large-v3-turbo |
-| Multilingual, robust | SeamlessM4T v2 |
-| Streaming, low latency | Parakeet-TDT-1.1B or Riva |
-| Edge, mobile, <500 ms latency | Whisper-Tiny quantized or Moonshine (2024) |
-| Long-form | Whisper with VAD-based chunking (WhisperX) |
-| Domain-specific (medical, legal) | Fine-tune wav2vec 2.0 + domain LM fusion |
+| 英语、离线、追求最高质量 | Whisper-large-v3-turbo |
+| 多语言、要求稳健 | SeamlessM4T v2 |
+| 流式、低延迟 | Parakeet-TDT-1.1B 或 Riva |
+| 边缘端、移动端、延迟 <500 ms | 量化 Whisper-Tiny 或 Moonshine（2024） |
+| 长音频 | 基于语音活动检测分块的 Whisper（WhisperX） |
+| 专业领域（医疗、法律） | 微调 wav2vec 2.0，加领域语言模型融合 |
 
-## 陷在2026年仍存在
+## 2026年仍将进入生产问题 (陷在2026年仍将出现)
 
-- **No VAD.**语在沉默中产生幻觉 ("谢谢你观看!").
-- **Character vs word vs subword WER.**报告词级 WER *后*正常化 (小字母,切符符删除).
-- **Language ID drift.**声的自动LID误导噪音的视频到日本语或威尔士语;`language="en"`当你知道的时候.
-- **Long clips without chunking.**语有30秒的时间.`chunk_length_s=30, stride=5`任何更长时间.
+- **没有语音活动检测（Voice Activity Detection，VAD）。**语在静音上会产生幻觉,例如谢观看!──始终使用VAD 把关──
+- **字符、词与子词级 WER 混淆。**应在文本归归一化 (小写、去标点) *之后*报告词级 WER。
+- **语言识别漂移。**语自动语言识别会将杂音频错分为日语或威尔士语;已知语言时强制设置 `language="en"`,我知道.
+- **长音频不分块。**微笑窗口为30秒,更长内容使用 `chunk_length_s=30, stride=5`,我知道.
 
-## 运送它
+## 交付成果(发送它)
 
-保存如`outputs/skill-asr-picker.md`选择模型,解码策略,分化和LM融合,
+保存为`outputs/skill-asr-picker.md`为了确定部署目标选择模型,解码策略,分块和语言模型融合方案.
 
-## 运动
+## 练习(练习)
 
-1. **Easy.**跑步`code/main.py`它贪地解读了手工制作的CTC输出,并将WER计算在参考中.
-2. **Medium.**按照第2步的前树束搜索进行正确执行 (考虑空格合并规则).在10个合成数据集中,比较贪.
-3. **Hard.**使用`whisper-large-v3-turbo`现在[LibriSpeech test-clean](https://www.openslr.org/12)计算第100次发言的WER.
+1. **简单。**运行`code/main.py`△它对手工构造的CTC 输出做贪心解码,并与参考文本相比计算WER──
+2. **中等。**正确实现第二步的前树束搜索,考虑空白合并规则──在包含10个样本的合成数据集上与贪心解码比较──
+3. **困难。**在[LibriSpeech test-clean 数据集](https://www.openslr.org/12)上使用 `whisper-large-v3-turbo`△计算前 100 条语句的 WER,与公布的数据比较──
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| CTC | The blank-token loss | Marginal over all frame-to-token alignments; non-AR. |
-| RNN-T | The streaming loss | CTC + next-token predictor; handles word-order. |
-| Attention enc-dec | Whisper-style | Encoder + cross-attending decoder; best offline quality. |
-| WER | The number you report | `(S+D+I)/N` at word level. |
-| Blank | The emptiness | Special token in CTC signalling "no emission this frame". |
-| LM fusion | External language model | Add weighted LM log-probs during beam search. |
-| VAD | The silence gate | Voice activity detector; trims non-speech. |
+| 连接时序分类（CTC） | 空白词元损失 | 对所有帧到词元对齐进行边缘化；非自回归。 |
+| 循环神经网络转导器（RNN-T） | 流式损失 | CTC 加下一词元预测器；能处理词序。 |
+| 注意力编码器–解码器（Attention Enc-Dec） | Whisper 风格 | 编码器加交叉注意力解码器；离线质量最佳。 |
+| 词错误率（WER） | 要报告的那个数字 | 词级 `(S+D+I)/N`。 |
+| 空白（Blank） | 空内容 | CTC 中表示“本帧不输出”的特殊词元。 |
+| 语言模型融合（LM Fusion） | 外部语言模型 | 束搜索时加入加权的语言模型对数概率。 |
+| 语音活动检测（VAD） | 静音门控 | 检测语音活动，裁去非语音内容。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Graves et al. (2006). Connectionist Temporal Classification](https://www.cs.toronto.edu/~graves/icml_2006.pdf)CTC文件.
-- [Graves (2012). Sequence Transduction with RNNs](https://arxiv.org/abs/1211.3711)RNN-T的报纸.
-- [Radford et al. / OpenAI (2022). Whisper: Robust Speech Recognition via Large-Scale Weak Supervision](https://arxiv.org/abs/2212.04356)2022年法典文件;2024年将扩展到v3轮机.
-- [NVIDIA NeMo — Parakeet-TDT card](https://huggingface.co/nvidia/parakeet-tdt-1.1b) 2026年开放ASR排名榜领导人.
-- [Hugging Face — Open ASR Leaderboard](https://huggingface.co/spaces/hf-audio/open_asr_leaderboard)25多个模型的现场基准.
+- [Graves 等（2006）：连接时序分类](https://www.cs.toronto.edu/~graves/icml_2006.pdf)其他研究
+- [Graves（2012）：使用循环神经网络进行序列转导](https://arxiv.org/abs/1211.3711)关于""的论文
+- [Radford 等 / OpenAI（2022）：Whisper，通过大规模弱监督实现稳健语音识别](https://arxiv.org/abs/2212.04356):2022年经典论文,2024年扩展为v3turbo──
+- [NVIDIA NeMo：Parakeet-TDT 模型卡](https://huggingface.co/nvidia/parakeet-tdt-1.1b):2026年开放ASR排行榜领先者──
+- [Hugging Face：Open ASR 排行榜](https://huggingface.co/spaces/hf-audio/open_asr_leaderboard)覆盖25个以上模型的动态基准.
