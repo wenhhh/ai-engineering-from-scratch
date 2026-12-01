@@ -168,7 +168,7 @@ test('cheat sheet annotated code copies the code parts without data attributes',
   assert.ok(pages.length > 0);
   for (const page of pages) {
     assert.doesNotMatch(page.html, /data-copy=/, page.file);
-    const block = /<div class="cs-ann" data-lang="[^"]*"><button type="button" class="cb-copy" aria-label="Copy code">Copy<\/button>([\s\S]*?)<\/div><\/div><\/section>/.exec(page.html);
+    const block = /<div class="cs-ann" data-lang="[^"]*"><button type="button" class="cb-copy" aria-label="复制代码">复制<\/button>([\s\S]*?)<\/div><\/div><\/section>/.exec(page.html);
     assert.ok(block, page.file);
     assert.match(block[1], /<code class="cb-ln">/, page.file);
   }

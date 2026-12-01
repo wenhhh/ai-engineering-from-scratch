@@ -24,7 +24,7 @@ const NESTED_ITEM = /^\s+([-*]|\d+\.)\s+/;
 const LISTING_LANGS = new Set(['json', 'jsonl', 'http', 'sse']);
 const SCHEMA = JSON.parse(fs.readFileSync(path.join(MANUALS, 'manual.schema.json'), 'utf8'));
 const FONT_LINK = 'https://fonts.googleapis.com/css2?family=VT323&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&family=JetBrains+Mono:wght@400;500;700&display=swap';
-const TAKEAWAYS_LABEL = 'What to do with this';
+const TAKEAWAYS_LABEL = '实践要点';
 const OUTCOME_PHRASE = 'When you finish this section, you can';
 const escapeHtml = figkit.escapeHtml;
 
@@ -319,24 +319,24 @@ function labRunsHtml(manual, where) {
   for (const name of fs.readdirSync(dir).filter(file => file.endsWith('.json')).sort()) {
     const file = path.join(dir, name);
     const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-    const link = evidenceLink(evidenceUrl(file, where), 'Raw runs');
+    const link = evidenceLink(evidenceUrl(file, where), '原始运行记录');
     if (data.profile && data.environment) {
       for (const [sweep, configs] of Object.entries(data)) {
         if (['profile', 'slo', 'environment', 'quantiles'].includes(sweep) || !configs || typeof configs !== 'object') continue;
         const counts = Object.values(configs).flatMap(config => (config.points || []).map(point => (point.output_throughput && point.output_throughput.n) || 0)).filter(Boolean);
         const low = counts.length ? Math.min(...counts) : 0;
         const high = counts.length ? Math.max(...counts) : 0;
-        const seeds = !high ? 'see the section' : low === high ? String(high) : `${low} to ${high}`;
-        rows.push({ cells: [escapeHtml(sweep), escapeHtml(`${data.environment.gpu}${name.includes('throttled') ? ', throttled' : ''}`), String(Object.keys(configs).length), seeds, link] });
+        const seeds = !high ? '见正文章节' : low === high ? String(high) : `${low} 至 ${high}`;
+        rows.push({ cells: [escapeHtml(sweep), escapeHtml(`${data.environment.gpu}${name.includes('throttled') ? '（降频）' : ''}`), String(Object.keys(configs).length), seeds, link] });
       }
     } else {
       for (const [run, result] of Object.entries(data)) {
         const started = result && Array.isArray(result.rollouts) && result.rollouts.length > 0;
-        rows.push({ cells: [escapeHtml(run), 'see the section', '1', started ? '1' : 'none, the job stopped before its first rollout', link] });
+        rows.push({ cells: [escapeHtml(run), '见正文章节', '1', started ? '1' : '无，任务在首个 rollout 前已停止', link] });
       }
     }
   }
-  return tableHtml(['Experiment', 'Hardware', 'Configurations', 'Seeds per point', 'Data'], rows);
+  return tableHtml(['实验', '硬件', '配置数', '每点随机种子数', '数据'], rows);
 }
 
 function readerCaption(caption) {
@@ -554,7 +554,7 @@ function frameHtml({ attrs, num, title, kind, svg, caption }) {
 }
 
 function figureHtml(block) {
-  return frameHtml({ attrs: `class="m-fig" id="${block.id}" data-accent="${block.accent}"`, num: `Fig. ${block.number}`, title: block.title, kind: block.kind, svg: block.art.svg, caption: `<strong>${block.claimHtml}</strong> ${block.captionHtml}` });
+  return frameHtml({ attrs: `class="m-fig" id="${block.id}" data-accent="${block.accent}"`, num: `图 ${block.number}`, title: block.title, kind: block.kind, svg: block.art.svg, caption: `<strong>${block.claimHtml}</strong> ${block.captionHtml}` });
 }
 
 function tableHtml(head, rows) {
@@ -573,7 +573,7 @@ function blockHtml(block, doc, manual, acc) {
         inline(block.text.replace(/^Sources:\s*/, ''));
         return '';
       }
-      return `<p${/^\*\*[^*]+:\*\*\s/.test(block.text) ? ' class="m-def"' : ''}>${inline(block.text)}${block.evidence ? ` ${evidenceLink(block.evidence, 'Raw runs')}` : ''}</p>`;
+      return `<p${/^\*\*[^*]+:\*\*\s/.test(block.text) ? ' class="m-def"' : ''}>${inline(block.text)}${block.evidence ? ` ${evidenceLink(block.evidence, '原始运行记录')}` : ''}</p>`;
     }
     case 'list': {
       const tag = block.ordered ? 'ol' : 'ul';
@@ -586,12 +586,12 @@ function blockHtml(block, doc, manual, acc) {
     case 'parts': {
       const rows = manual.parts.map(part => ({ accent: part.accent, cells: [`<span class="m-kicker">${part.number} · ${escapeHtml(part.title)}</span>`, part.summaryHtml] }));
       if (manual.reference) rows.push({ accent: manual.reference.accent, cells: [`<span class="m-kicker">R · ${escapeHtml(manual.reference.title)}</span>`, manual.reference.summaryHtml] });
-      return tableHtml(['Part', 'What it covers'], rows);
+      return tableHtml(['分部', '涵盖内容'], rows);
     }
-    case 'figure-index': return tableHtml(['Fig.', 'The claim it makes'], [...manual.figures.values()].map(figure => ({ accent: figure.accent, cells: [`<a class="m-xref" href="#${figure.id}">${figure.number}</a>`, figure.claimHtml] })));
+    case 'figure-index': return tableHtml(['图号', '核心结论'], [...manual.figures.values()].map(figure => ({ accent: figure.accent, cells: [`<a class="m-xref" href="#${figure.id}">${figure.number}</a>`, figure.claimHtml] })));
     case 'contents': return tocHtml(manual, 'web');
     case 'lab-runs': return labRunsHtml(manual, where);
-    case 'listing': return `<figure class="m-listing">${code.render(block.code, block.lang, { extra: `<span class="m-listing-title">${inline(block.title)}</span>${block.sourceFile ? evidenceLink(evidenceUrl(block.sourceFile, where), 'Full log') : ''}` })}${block.note ? `<figcaption class="m-listing-note">${inline(block.note)}</figcaption>` : ''}</figure>`;
+    case 'listing': return `<figure class="m-listing">${code.render(block.code, block.lang, { extra: `<span class="m-listing-title">${inline(block.title)}</span>${block.sourceFile ? evidenceLink(evidenceUrl(block.sourceFile, where), '完整日志') : ''}` })}${block.note ? `<figcaption class="m-listing-note">${inline(block.note)}</figcaption>` : ''}</figure>`;
     case 'takeaways': return `<aside class="m-takeaways"><div class="m-box-label">${TAKEAWAYS_LABEL}</div><ul>${block.items.map(item => `<li>${inline(item)}</li>`).join('')}</ul></aside>`;
     case 'rule': return `<aside class="m-rule"><div class="m-box-label">${escapeHtml(block.label)}</div><p>${inline(block.quote)}</p></aside>`;
     default: throw new Error(`${where}: unknown block ${block.type}`);
@@ -606,7 +606,7 @@ function renderAll(manual, acc) {
   const label = manual.label;
   manual.paletteHtml = manual.palette.map(entry => ({ hue: entry.hue, html: inlineHtml(entry.meaning, `${label} palette`, acc) }));
   for (const part of manual.parts) part.summaryHtml = inlineHtml(part.summary || part.thesis, `${label} part ${part.number}`, acc);
-  if (manual.reference) manual.reference.summaryHtml = inlineHtml(manual.reference.summary || manual.reference.thesis || 'Lookup tables for every name in the manual.', `${label} reference`, acc);
+  if (manual.reference) manual.reference.summaryHtml = inlineHtml(manual.reference.summary || manual.reference.thesis || '手册全部术语与接口速查表。', `${label} reference`, acc);
   if (manual.plate) manual.plate.captionHtml = inlineHtml(readerCaption(manual.plate.caption), `${label} plate caption`, acc);
   for (const doc of manual.documents) {
     for (const block of doc.blocks.filter(item => item.type === 'figure')) {
@@ -629,8 +629,8 @@ function tocHtml(manual, mode) {
   if (manual.front) groups.push(group('grey', 's-front', '00', manual.front.title));
   for (const part of manual.parts) groups.push(group(part.accent, part.anchor, String(part.number).padStart(2, '0'), part.title, part.sections));
   if (manual.reference) groups.push(group(manual.reference.accent, 'p-r', 'R', manual.reference.title, manual.reference.sections));
-  const head = mode === 'web' ? '<div class="m-kicker m-toc-label">Contents</div>' : '<div class="m-section-head"><div class="m-section-num">Contents</div></div>';
-  return `<nav class="m-toc" aria-label="Contents">${head}<ol>${groups.join('')}</ol></nav>`;
+  const head = mode === 'web' ? '<div class="m-kicker m-toc-label">目录</div>' : '<div class="m-section-head"><div class="m-section-num">目录</div></div>';
+  return `<nav class="m-toc" aria-label="目录">${head}<ol>${groups.join('')}</ol></nav>`;
 }
 
 function docHtml(doc, href = '') {
@@ -650,15 +650,15 @@ function partHtml(part, kicker, band = '') {
 function pdfUrl(manual) { return `${RELEASE_URL}/aiefs-manual-${manual.id}.pdf`; }
 function sectionCount(manual) { return manual.parts.reduce((total, part) => total + part.sections.length, 0); }
 function action(href, label, primary = false) { return `<a class="m-action${primary ? ' is-primary' : ''}" href="${href}">${label}</a>`; }
-function sourceAction(manual) { return action(escapeHtml(githubSourceUrl(`manuals/${manual.id}`)), 'Source files'); }
+function sourceAction(manual) { return action(escapeHtml(githubSourceUrl(`manuals/${manual.id}`)), '查看源码'); }
 
 function pinLine(manual) {
   const pin = manual.pin;
-  return `${escapeHtml(pin.subject)} ${escapeHtml(pin.version)} · ${escapeHtml(pin.commit.slice(0, 7))} · ${escapeHtml(pin.date)} · Edition ${escapeHtml(manual.edition)}`;
+  return `${escapeHtml(pin.subject)} ${escapeHtml(pin.version)} · ${escapeHtml(pin.commit.slice(0, 7))} · ${escapeHtml(pin.date)} · ${escapeHtml(manual.edition)} 版`;
 }
 
 function plateHtml(manual, attrs) {
-  return manual.plate ? frameHtml({ attrs, num: 'Plate I', title: manual.plate.title, svg: manual.plate.art.svg, caption: manual.plate.captionHtml }) : '';
+  return manual.plate ? frameHtml({ attrs, num: '总览图 I', title: manual.plate.title, svg: manual.plate.art.svg, caption: manual.plate.captionHtml }) : '';
 }
 
 function partDots(manual) {
@@ -669,23 +669,23 @@ function copyLine(manual) { return `© ${manual.edition.slice(0, 4)} ${AUTHOR} �
 
 function editionHtml(manual) {
   const page = `${SITE_ORIGIN}/${pageName(manual.id)}`;
-  return `<div class="m-cover-edition"><div class="m-kicker">Edition ${escapeHtml(manual.edition)} · a snapshot of a living manual · the newest edition is at the link below</div><div class="m-cover-links"><a href="${page}">${page.replace('https://', '')}</a><a href="${escapeHtml(githubSourceUrl(`manuals/${manual.id}`))}">source on GitHub</a></div></div>`;
+  return `<div class="m-cover-edition"><div class="m-kicker">版本 ${escapeHtml(manual.edition)} · 在线手册快照 · 最新版请访问下方链接</div><div class="m-cover-links"><a href="${page}">${page.replace('https://', '')}</a><a href="${escapeHtml(githubSourceUrl(`manuals/${manual.id}`))}">GitHub 源码</a></div></div>`;
 }
 
 function colophonHtml(manual) {
   const page = `${SITE_ORIGIN}/${pageName(manual.id)}`;
   const pin = manual.pin;
-  return `<section class="m-colophon" id="colophon"><div class="m-kicker">About this edition</div><p>${escapeHtml(manual.title)}, edition ${escapeHtml(manual.edition)}, by ${AUTHOR}. It is part of AI Engineering from Scratch, an open source course at <a href="${SITE_ORIGIN}">aiengineeringfromscratch.com</a>. The newest edition is always at <a href="${page}">${page.replace('https://', '')}</a>.</p><p>${escapeHtml(pin.subject)} ${escapeHtml(pin.version)} is the subject, at commit ${escapeHtml(pin.commit)} of ${escapeHtml(pin.date)}, checked on ${escapeHtml(pin.verified)}. Every listing comes from a recorded run of the capture kit in the manual's source directory, and every rule is written in our own words from a declared source.</p><p>${copyLine(manual)}. You can copy and share this manual. Keep this page and the copyright line with it. Report an error at <a href="${ISSUES_URL}">${ISSUES_URL.replace('https://', '')}</a>.</p></section>`;
+  return `<section class="m-colophon" id="colophon"><div class="m-kicker">关于本版本</div><p>${escapeHtml(manual.title)}，第 ${escapeHtml(manual.edition)} 版，作者 ${AUTHOR}。本手册属于开源课程《从零开始的 AI 工程》（<a href="${SITE_ORIGIN}">aiengineeringfromscratch.com</a>）。最新版本始终发布在 <a href="${page}">${page.replace('https://', '')}</a>。</p><p>本手册覆盖 ${escapeHtml(pin.subject)} ${escapeHtml(pin.version)}（提交 ${escapeHtml(pin.commit)}，日期 ${escapeHtml(pin.date)}，核验于 ${escapeHtml(pin.verified)}）。所有输出列表均来自手册源码目录中离线采集套件的实际运行记录，所有规则均依据声明的权威来源独立编写。</p><p>${copyLine(manual)}。你可以复制并分享本手册，请保留本页及版权声明。如发现错误，请在 <a href="${ISSUES_URL}">${ISSUES_URL.replace('https://', '')}</a> 提交反馈。</p></section>`;
 }
 
 function coverHtml(manual, mode) {
   const plate = plateHtml(manual, 'class="m-fig m-plate" id="plate"');
-  const head = `<div class="m-cover-stamp"><span class="m-kicker m-cover-kicker">AI Engineering from Scratch · Manual</span><span class="m-kicker m-copy">${copyLine(manual)}</span></div><h1 class="m-cover-title">${escapeHtml(manual.title)}</h1><p class="m-cover-subtitle">${escapeHtml(manual.subtitle)}</p><div class="m-cover-pin">${pinLine(manual)}</div>`;
+  const head = `<div class="m-cover-stamp"><span class="m-kicker m-cover-kicker">从零开始的 AI 工程 · 技术手册</span><span class="m-kicker m-copy">${copyLine(manual)}</span></div><h1 class="m-cover-title">${escapeHtml(manual.title)}</h1><p class="m-cover-subtitle">${escapeHtml(manual.subtitle)}</p><div class="m-cover-pin">${pinLine(manual)}</div>`;
   if (mode === 'print') return `<section class="m-cover" id="cover">${plate}${head}${partDots(manual)}${editionHtml(manual)}</section>`;
   const band = ditherHtml(manual.id, `${manual.pin.subject} ${manual.pin.version}`, false);
-  const download = manual.status === 'ready' ? action(pdfUrl(manual), 'Download the PDF', true) : '';
-  const draft = manual.status === 'draft' ? '<div class="m-draft-note">Draft edition, not yet listed</div>' : '';
-  return `<section class="m-cover" id="cover">${band}${draft}${head}<div class="m-cover-actions">${download}${action('#s-front', 'Start reading', !download)}${sourceAction(manual)}</div>${partDots(manual)}${plate}</section>`;
+  const download = manual.status === 'ready' ? action(pdfUrl(manual), '下载 PDF', true) : '';
+  const draft = manual.status === 'draft' ? '<div class="m-draft-note">草稿版，尚未公开列出</div>' : '';
+  return `<section class="m-cover" id="cover">${band}${draft}${head}<div class="m-cover-actions">${download}${action('#s-front', '开始阅读', !download)}${sourceAction(manual)}</div>${partDots(manual)}${plate}</section>`;
 }
 
 function manualArticle(manual, mode) {
@@ -694,17 +694,17 @@ function manualArticle(manual, mode) {
   const sectionHtml = doc => docHtml(doc, mode === 'web' && manual.status === 'ready' ? sectionPath(manual, doc) : '');
   if (manual.front) body.push(sectionHtml(manual.front));
   for (const part of manual.parts) {
-    body.push(partHtml(part, `Part ${part.number}`, band(part.anchor, `Part ${part.number} · ${part.title}`)));
+    body.push(partHtml(part, `第 ${part.number} 部分`, band(part.anchor, `第 ${part.number} 部分 · ${part.title}`)));
     for (const section of part.sections) body.push(sectionHtml(section));
   }
   if (manual.reference) {
-    body.push(partHtml(manual.reference, 'Reference', band('reference', manual.reference.title)));
+    body.push(partHtml(manual.reference, '参考资料', band('reference', manual.reference.title)));
     for (const section of manual.reference.sections) body.push(sectionHtml(section));
   }
   return `<article class="manual">${coverHtml(manual, mode)}${mode === 'print' ? tocHtml(manual, 'print') : ''}${body.join('\n')}\n${colophonHtml(manual)}</article>`;
 }
 
-const SITE_HEADER = '<header class="site-header"><div class="header-inner"><a href="index.html" class="logo"><span class="logo-icon" aria-hidden="true"></span> AI / FROM SCRATCH</a><nav class="header-nav"><a href="index.html#contents">Contents</a><a href="catalog.html">Catalog</a><a href="projects.html">Projects</a><a href="manuals.html">Manuals</a><a href="roadmap.html">Roadmap</a><a href="glossary.html">Glossary</a><a href="about.html">About</a><a href="https://github.com/rohitg00/ai-engineering-from-scratch" target="_blank" rel="noopener" class="header-github"><span>GitHub</span><span class="star-count" data-loading="true">…</span></a></nav><button class="search-toggle" type="button" data-cmd-palette aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="20" y2="20"/></svg></button><button class="theme-toggle" id="themeToggle" aria-label="Toggle theme" type="button"><span class="theme-icon" id="themeIcon">N</span></button></div></header>';
+const SITE_HEADER = '<header class="site-header"><div class="header-inner"><a href="index.html" class="logo"><span class="logo-icon" aria-hidden="true"></span> AI / 从零开始</a><nav class="header-nav"><a href="index.html#contents">目录</a><a href="catalog.html">课程目录</a><a href="projects.html">实战项目</a><a href="manuals.html">技术手册</a><a href="roadmap.html">路线图</a><a href="glossary.html">术语表</a><a href="about.html">关于</a><a href="https://github.com/rohitg00/ai-engineering-from-scratch" target="_blank" rel="noopener" class="header-github"><span>GitHub</span><span class="star-count" data-loading="true">…</span></a></nav><button class="search-toggle" type="button" data-cmd-palette aria-label="搜索"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="20" y2="20"/></svg></button><button class="theme-toggle" id="themeToggle" aria-label="切换主题" type="button"><span class="theme-icon" id="themeIcon">N</span></button></div></header>';
 
 function highlightsScripts(highlights) {
   if (!highlights) return '';
@@ -783,8 +783,8 @@ function lastModified(files, fallback, shallow) {
 function readingOrder(manual) {
   const order = [];
   if (manual.front) order.push({ doc: manual.front, part: null });
-  for (const part of manual.parts) for (const doc of part.sections) order.push({ doc, part: { label: `Part ${part.number}`, title: part.title, anchor: part.anchor } });
-  if (manual.reference) for (const doc of manual.reference.sections) order.push({ doc, part: { label: 'Reference', title: manual.reference.title, anchor: manual.reference.anchor } });
+  for (const part of manual.parts) for (const doc of part.sections) order.push({ doc, part: { label: `第 ${part.number} 部分`, title: part.title, anchor: part.anchor } });
+  if (manual.reference) for (const doc of manual.reference.sections) order.push({ doc, part: { label: '参考资料', title: manual.reference.title, anchor: manual.reference.anchor } });
   return order;
 }
 
@@ -810,7 +810,7 @@ function codeCss() { return fs.readFileSync(path.join(SITE, 'code.css'), 'utf8')
 function pageShell({ title, ogTitle, description, canonical, noindex, card, main, highlights, jsonld = [], rooted = false, self = '' }) {
   const css = shared('tokens.css') + shared('manual.css') + shared('web.css') + codeCss();
   return `<!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -831,10 +831,10 @@ ${highlights ? '<link rel="stylesheet" href="highlights.css">\n' : ''}<style>${c
 <script>${shared('theme.js')}</script>
 </head>
 <body>
-<a href="${self}#main" class="skip-link">Skip to content</a>
+<a href="${self}#main" class="skip-link">跳到正文</a>
 ${SITE_HEADER}
 ${main}
-<footer class="site-footer"><div class="container footer-inner"><p>AI Engineering from Scratch · open source · free forever.</p><div class="footer-links"><a href="index.html">Home</a><a href="manuals.html">Manuals</a><a href="catalog.html">Course catalog</a><a href="https://github.com/rohitg00/ai-engineering-from-scratch" target="_blank" rel="noopener">GitHub</a><a href="sponsors.html">Sponsor us</a></div></div></footer>
+<footer class="site-footer"><div class="container footer-inner"><p>从零开始的 AI 工程 · 开源 · 永久免费。</p><div class="footer-links"><a href="index.html">首页</a><a href="manuals.html">技术手册</a><a href="catalog.html">课程目录</a><a href="https://github.com/rohitg00/ai-engineering-from-scratch" target="_blank" rel="noopener">GitHub</a><a href="sponsors.html">赞助我们</a></div></div></footer>
 <script src="data.js"></script>
 <script src="content-source.js"></script>
 <script src="header.js" defer></script>
@@ -861,11 +861,11 @@ function webPage(manual) {
         hasPart: readingOrder(manual).map(({ doc }) => ({ '@type': 'WebPage', name: doc.title, url: `${SITE_ORIGIN}${sectionPath(manual, doc)}` })),
       },
     }),
-    breadcrumbLd(url, [['Home', `${SITE_ORIGIN}/`], ['Manuals', `${SITE_ORIGIN}/manuals`], [manual.title, url]]),
+    breadcrumbLd(url, [['首页', `${SITE_ORIGIN}/`], ['技术手册', `${SITE_ORIGIN}/manuals`], [manual.title, url]]),
   ] : [];
   return pageShell({
-    title: `${manual.title}: ${manual.subtitle} - AI Engineering from Scratch`,
-    ogTitle: `${manual.title} · AI Engineering from Scratch`,
+    title: `${manual.title}：${manual.subtitle} - 从零开始的 AI 工程`,
+    ogTitle: `${manual.title} · 从零开始的 AI 工程`,
     description: manual.summary,
     canonical: `${SITE_ORIGIN}/${pageName(manual.id)}`,
     noindex: !ready,
@@ -885,7 +885,7 @@ function sectionTocHtml(manual, current) {
   if (manual.front) groups.push(group('grey', sectionPath(manual, manual.front), '00', manual.front.title, [], manual.front === current));
   for (const part of manual.parts) groups.push(group(part.accent, `${base}#${part.anchor}`, String(part.number).padStart(2, '0'), part.title, part.sections));
   if (manual.reference) groups.push(group(manual.reference.accent, `${base}#p-r`, 'R', manual.reference.title, manual.reference.sections));
-  return `<nav class="m-toc" aria-label="Contents"><div class="m-kicker m-toc-label"><a href="${base}">${escapeHtml(manual.title)}</a></div><ol>${groups.join('')}</ol></nav>`;
+  return `<nav class="m-toc" aria-label="目录"><div class="m-kicker m-toc-label"><a href="${base}">${escapeHtml(manual.title)}</a></div><ol>${groups.join('')}</ol></nav>`;
 }
 
 function sectionTargets(manual) {
@@ -904,16 +904,16 @@ function sectionPage(manual, order, index, targets) {
   const { doc, part } = order[index];
   const url = `${SITE_ORIGIN}${sectionPath(manual, doc)}`;
   const description = sectionDescription(doc);
-  const crumbs = [`<a href="/manuals">Manuals</a>`, `<a href="/manual-${manual.id}">${escapeHtml(manual.title)}</a>`];
+  const crumbs = [`<a href="/manuals">技术手册</a>`, `<a href="/manual-${manual.id}">${escapeHtml(manual.title)}</a>`];
   if (part) crumbs.push(`<a href="/manual-${manual.id}#${part.anchor}">${escapeHtml(`${part.label} · ${part.title}`)}</a>`);
   const pager = [];
-  if (index > 0) pager.push(`<a class="m-action" rel="prev" href="${sectionPath(manual, order[index - 1].doc)}">Previous: ${escapeHtml(order[index - 1].doc.title)}</a>`);
-  pager.push(action(`/manual-${manual.id}#${doc.anchor}`, 'Read it in the full manual'));
-  if (index < order.length - 1) pager.push(`<a class="m-action is-primary" rel="next" href="${sectionPath(manual, order[index + 1].doc)}">Next: ${escapeHtml(order[index + 1].doc.title)}</a>`);
-  const trail = [['Home', `${SITE_ORIGIN}/`], ['Manuals', `${SITE_ORIGIN}/manuals`], [manual.title, manualUrl(manual)], [doc.title, url]];
-  const article = `<article class="manual m-section-page"><div class="m-kicker m-crumbs">${crumbs.join(' / ')}</div>${retarget(docHtml(doc), manual, targets)}<nav class="m-cover-actions m-pager" aria-label="Sections">${pager.join('')}</nav><p class="m-kicker m-section-pin">${pinLine(manual)}</p></article>`;
+  if (index > 0) pager.push(`<a class="m-action" rel="prev" href="${sectionPath(manual, order[index - 1].doc)}">上一节：${escapeHtml(order[index - 1].doc.title)}</a>`);
+  pager.push(action(`/manual-${manual.id}#${doc.anchor}`, '在完整手册中阅读'));
+  if (index < order.length - 1) pager.push(`<a class="m-action is-primary" rel="next" href="${sectionPath(manual, order[index + 1].doc)}">下一节：${escapeHtml(order[index + 1].doc.title)}</a>`);
+  const trail = [['首页', `${SITE_ORIGIN}/`], ['技术手册', `${SITE_ORIGIN}/manuals`], [manual.title, manualUrl(manual)], [doc.title, url]];
+  const article = `<article class="manual m-section-page"><div class="m-kicker m-crumbs">${crumbs.join(' / ')}</div>${retarget(docHtml(doc), manual, targets)}<nav class="m-cover-actions m-pager" aria-label="章节导航">${pager.join('')}</nav><p class="m-kicker m-section-pin">${pinLine(manual)}</p></article>`;
   return pageShell({
-    title: `${doc.title} - ${manual.title} - AI Engineering from Scratch`,
+    title: `${doc.title} - ${manual.title} - 从零开始的 AI 工程`,
     ogTitle: `${doc.title} · ${manual.title}`,
     description,
     canonical: url,
@@ -1003,39 +1003,39 @@ function writeLlms(ready, siteDir) {
   return true;
 }
 
-const INDEX_LEDE = 'Each manual explains one subject at one exact version, from its purpose to each request and response. The examples come from recorded runs of a working system, and each rule links to the specification text that it comes from.';
+const INDEX_LEDE = '每本技术手册聚焦一个精确版本下的单一主题，从核心定位一直讲透到每一次请求与响应。示例均来自真实运行系统的离线采集记录，每条规则都链接至原始规范来源。';
 const INDEX_GIVES = [
-  ['Read', 'The web edition, with figures that play as you scroll.'],
-  ['Keep', 'A PDF of the same text, attached to every release of the course.'],
-  ['Rerun', 'A capture kit that regenerates every listing in the manual with one command.'],
+  ['在线阅读', '网页端阅读体验，图表支持随滚动逐步播放。'],
+  ['离线保存', '随课程每个版本附带同内容 PDF，便于离线查阅与归档。'],
+  ['一键复现', '配套离线采集套件，一条命令即可重新生成手册中的所有输出列表。'],
 ];
 
 function manualCard(manual) {
-  const actions = [action(pageName(manual.id), 'Read the manual', true)];
-  if (manual.status === 'ready') actions.push(action(pdfUrl(manual), 'Download the PDF'));
+  const actions = [action(pageName(manual.id), '阅读手册', true)];
+  if (manual.status === 'ready') actions.push(action(pdfUrl(manual), '下载 PDF'));
   actions.push(sourceAction(manual));
-  const draft = manual.status === 'draft' ? '<div class="m-draft-note">Draft edition</div>' : '';
-  return `<article class="m-index-card">${plateHtml(manual, 'class="m-fig m-plate"')}<div class="m-index-body">${draft}<div class="m-kicker m-index-pin">${pinLine(manual)}</div><h2 class="m-index-name"><a href="${pageName(manual.id)}">${escapeHtml(manual.title)}</a></h2><p class="m-index-subtitle">${escapeHtml(manual.subtitle)}</p><p class="m-index-summary">${escapeHtml(manual.summary)}</p>${partDots(manual)}<div class="m-kicker m-index-stats">${manual.parts.length} parts · ${sectionCount(manual)} sections · ${manual.figures.size} figures</div><div class="m-index-actions">${actions.join('')}</div></div></article>`;
+  const draft = manual.status === 'draft' ? '<div class="m-draft-note">草稿版</div>' : '';
+  return `<article class="m-index-card">${plateHtml(manual, 'class="m-fig m-plate"')}<div class="m-index-body">${draft}<div class="m-kicker m-index-pin">${pinLine(manual)}</div><h2 class="m-index-name"><a href="${pageName(manual.id)}">${escapeHtml(manual.title)}</a></h2><p class="m-index-subtitle">${escapeHtml(manual.subtitle)}</p><p class="m-index-summary">${escapeHtml(manual.summary)}</p>${partDots(manual)}<div class="m-kicker m-index-stats">${manual.parts.length} 部分 · ${sectionCount(manual)} 节 · ${manual.figures.size} 张图表</div><div class="m-index-actions">${actions.join('')}</div></div></article>`;
 }
 
 function indexPage(listed) {
   const gives = INDEX_GIVES.map(([label, text]) => `<li><span class="m-kicker">${label}</span><p>${text}</p></li>`).join('');
-  const body = listed.length ? `<div class="m-index-grid">${listed.map(manualCard).join('')}</div>` : '<p class="m-index-empty">No manual is published yet.</p>';
+  const body = listed.length ? `<div class="m-index-grid">${listed.map(manualCard).join('')}</div>` : '<p class="m-index-empty">暂无已发布的技术手册。</p>';
   const ready = listed.filter(manual => manual.status === 'ready');
   const url = `${SITE_ORIGIN}/manuals`;
   const jsonld = ready.length ? [
-    { '@type': 'CollectionPage', '@id': `${url}#page`, url, name: 'Manuals', inLanguage: 'en', breadcrumb: { '@id': `${url}#breadcrumb` }, mainEntity: { '@type': 'ItemList', itemListElement: ready.map((manual, index) => ({ '@type': 'ListItem', position: index + 1, name: manual.title, url: manualUrl(manual) })) } },
-    breadcrumbLd(url, [['Home', `${SITE_ORIGIN}/`], ['Manuals', url]]),
+    { '@type': 'CollectionPage', '@id': `${url}#page`, url, name: '技术手册', inLanguage: 'zh-CN', breadcrumb: { '@id': `${url}#breadcrumb` }, mainEntity: { '@type': 'ItemList', itemListElement: ready.map((manual, index) => ({ '@type': 'ListItem', position: index + 1, name: manual.title, url: manualUrl(manual) })) } },
+    breadcrumbLd(url, [['首页', `${SITE_ORIGIN}/`], ['技术手册', url]]),
   ] : [];
   return pageShell({
     jsonld,
-    title: 'Manuals - AI Engineering from Scratch',
-    ogTitle: 'Manuals · AI Engineering from Scratch',
-    description: 'Long technical manuals that explain one subject at one exact version, from its purpose to each request and response.',
+    title: '技术手册 - 从零开始的 AI 工程',
+    ogTitle: '技术手册 · 从零开始的 AI 工程',
+    description: '深度技术手册，系统讲解精确版本下的单一主题，从核心原理剖析到逐条请求与响应。',
     canonical: `${SITE_ORIGIN}/manuals.html`,
     noindex: !listed.some(manual => manual.status === 'ready'),
     card: 'page/manuals',
-    main: `<main id="main" class="m-web"><div class="manual m-index"><section class="m-index-hero">${ditherHtml('manuals', 'Manuals', true)}<div class="m-index-intro"><div class="m-kicker m-cover-kicker">AI Engineering from Scratch</div><h1 class="m-index-title">Manuals</h1><p class="m-index-lede">${INDEX_LEDE}</p></div><ul class="m-index-gives">${gives}</ul></section>${body}</div></main>`,
+    main: `<main id="main" class="m-web"><div class="manual m-index"><section class="m-index-hero">${ditherHtml('manuals', '技术手册', true)}<div class="m-index-intro"><div class="m-kicker m-cover-kicker">从零开始的 AI 工程</div><h1 class="m-index-title">技术手册</h1><p class="m-index-lede">${INDEX_LEDE}</p></div><ul class="m-index-gives">${gives}</ul></section>${body}</div></main>`,
   });
 }
 
@@ -1046,7 +1046,7 @@ function stripMotion(html) {
 function printPage(manual) {
   const css = shared('tokens.css') + shared('manual.css') + codeCss() + shared('print.css');
   return `<!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <title>${escapeHtml(manual.title)}: ${escapeHtml(manual.subtitle)}</title>

@@ -180,12 +180,12 @@ test('evidence is linked to the repository, never printed', () => {
   const manual = manuals.loadManual(path.join(__dirname, '..', 'manuals', 'sglang-101'));
   const html = manuals.printPage(manual);
   const listing = html.match(/<figure class="m-listing">[\s\S]*?<\/figure>/)[0];
-  assert.match(listing, /<a class="m-evidence" href="https:\/\/github\.com\/rohitg00\/ai-engineering-from-scratch\/blob\/[0-9a-f]{40}\/manuals\/sglang-101\/capture\/[^"]+" target="_blank" rel="noopener">Full log<\/a>/);
+  assert.match(listing, /<a class="m-evidence" href="https:\/\/github\.com\/rohitg00\/ai-engineering-from-scratch\/blob\/[0-9a-f]{40}\/manuals\/sglang-101\/capture\/[^"]+" target="_blank" rel="noopener">完整日志<\/a>/);
   assert.doesNotMatch(listing.replace(/href="[^"]*"/g, ''), /capture\//);
-  assert.match(html, /<a class="m-evidence" href="[^"]+\/summary\/l4\.json"[^>]*>Raw runs<\/a>/);
-  assert.match(html, /<a class="m-evidence" href="[^"]+\/summary\/l4-throttled\.json"[^>]*>Raw runs<\/a>/);
+  assert.match(html, /<a class="m-evidence" href="[^"]+\/summary\/l4\.json"[^>]*>原始运行记录<\/a>/);
+  assert.match(html, /<a class="m-evidence" href="[^"]+\/summary\/l4-throttled\.json"[^>]*>原始运行记录<\/a>/);
   assert.match(html, /<td>plain-48-s2<\/td>/);
-  assert.match(html, /<td>true-on-policy<\/td><td>see the section<\/td><td>1<\/td><td>none, the job stopped before its first rollout<\/td>/);
+  assert.match(html, /<td>true-on-policy<\/td><td>见正文章节<\/td><td>1<\/td><td>无，任务在首个 rollout 前已停止<\/td>/);
   for (const [, kind, rel] of html.matchAll(/github\.com\/rohitg00\/ai-engineering-from-scratch\/(blob|tree)\/main\/([^"]+)"/g)) {
     const full = path.join(__dirname, '..', rel);
     assert.ok(fs.existsSync(full), rel);
@@ -202,7 +202,7 @@ test('numbers figures per part and renders the print edition', () => {
   const manual = manuals.loadManual(dir);
   assert.equal(manual.figures.get('fig-1-1').number, '1.1');
   const html = manuals.printPage(manual);
-  assert.match(html, /Fig\. 1\.1/);
+  assert.match(html, /图 1\.1/);
   assert.match(html, /href="#fig-1-1">1\.1<\/a>/);
   assert.match(html, /string-set: mtitle content\(text\)/);
   const listing = html.match(/<figure class="m-listing"><div class="cb" data-kind="code" data-lang="json">[\s\S]*?<\/figure>/);
@@ -320,7 +320,7 @@ test('web output is flat, lists only ready manuals, and a scoped build leaves ot
   const page = fs.readFileSync(path.join(site, 'manual-demo-101.html'), 'utf8');
   assert.match(page, /noindex/);
   assert.match(page, /<script src="header\.js" defer>/);
-  assert.doesNotMatch(page, /Download the PDF/);
+  assert.doesNotMatch(page, /下载 PDF/);
   fs.writeFileSync(path.join(dir, 'manual.json'), manifest({ status: 'ready' }));
   fs.writeFileSync(path.join(dir, 'README.md'), '# Demo\n');
   assert.equal(manuals.writeWeb(manuals.loadAll({ root }), site), 1);
@@ -446,13 +446,13 @@ test('the manuals index lists ready manuals, and lists drafts only on request', 
   const site = tempDir('manuals-index-');
   assert.equal(manuals.writeWeb(manuals.loadAll({ root }), site), 0);
   let index = fs.readFileSync(path.join(site, 'manuals.html'), 'utf8');
-  assert.match(index, /No manual is published yet/);
+  assert.match(index, /暂无已发布的技术手册/);
   assert.match(index, /noindex/);
   assert.equal(manuals.writeWeb(manuals.loadAll({ root }), site, { drafts: true }), 1);
   index = fs.readFileSync(path.join(site, 'manuals.html'), 'utf8');
   assert.match(index, /href="manual-demo-101\.html"/);
-  assert.match(index, /Draft edition/);
-  assert.match(index, /<a href="manuals\.html">Manuals<\/a>/);
+  assert.match(index, /草稿版/);
+  assert.match(index, /<a href="manuals\.html">技术手册<\/a>/);
   const page = fs.readFileSync(path.join(site, 'manual-demo-101.html'), 'utf8');
   assert.match(page, /class="m-dither"/);
   assert.match(page, /m-fig-replay/);

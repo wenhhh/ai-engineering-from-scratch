@@ -26,20 +26,20 @@ const MAX_PAGES = 2;
 const PAGE_BUDGETS = [870, 930];
 const MAX_SUBTITLE = 120;
 const SEARCH_DETAIL = 60;
-const KIND_LABELS = { concept: 'Concepts', commands: 'Commands and APIs', comparison: 'Comparisons', debugging: 'Debugging', manual: 'Manuals', project: 'Projects' };
+const KIND_LABELS = { concept: '核心概念', commands: '命令与 API', comparison: '横向对比', debugging: '排查调试', manual: '技术手册', project: '实战项目' };
 const TRACKS = [
-  ['foundations', 'Foundations', ['00', '01', '02', '03']],
-  ['vision-audio', 'Vision and audio', ['04', '06']],
-  ['language', 'Language and transformers', ['05', '07', '10']],
-  ['generative', 'Generative and multimodal', ['08', '12']],
-  ['rl-safety', 'RL, safety and alignment', ['09', '18']],
-  ['llm-engineering', 'LLM engineering', ['11']],
-  ['tools', 'Tools and protocols', ['13']],
-  ['agents', 'Agents and autonomy', ['14', '15', '16']],
-  ['production', 'Production and infrastructure', ['17']],
-  ['capstones', 'Capstones', ['19']],
-  ['manuals', 'Manuals', []],
-  ['projects', 'Projects', []],
+  ['foundations', '核心基础', ['00', '01', '02', '03']],
+  ['vision-audio', '视觉与音频', ['04', '06']],
+  ['language', '语言与 Transformer', ['05', '07', '10']],
+  ['generative', '生成式与多模态', ['08', '12']],
+  ['rl-safety', '强化学习、安全与对齐', ['09', '18']],
+  ['llm-engineering', '大模型工程', ['11']],
+  ['tools', '工具与协议', ['13']],
+  ['agents', '智能体与自主性', ['14', '15', '16']],
+  ['production', '生产部署与基础设施', ['17']],
+  ['capstones', '综合实战项目', ['19']],
+  ['manuals', '技术手册', []],
+  ['projects', '实战项目', []],
 ];
 const FONT_LINK = 'https://fonts.googleapis.com/css2?family=VT323&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&family=JetBrains+Mono:wght@400;500;700&display=swap';
 const THEME_SCRIPT = "(function(){var r=document.documentElement,s='';try{s=localStorage.getItem('theme')||'';}catch(_){}r.setAttribute('data-theme',s||(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));function i(){var e=document.getElementById('themeIcon');if(e)e.textContent=r.getAttribute('data-theme')==='light'?'N':'D';}document.addEventListener('DOMContentLoaded',function(){i();var b=document.getElementById('themeToggle');if(b)b.addEventListener('click',function(){var n=r.getAttribute('data-theme')==='light'?'dark':'light';r.setAttribute('data-theme',n);try{localStorage.setItem('theme',n);}catch(_){}i();});});})();";
@@ -61,14 +61,14 @@ const TYPES = {
   tips: { group: 'recall', label: 'Recall' },
 };
 const GROUPS = [
-  ['know', 'Concepts and terms'],
-  ['do', 'Tasks and commands'],
-  ['code', 'Annotated code'],
-  ['see', 'Diagrams'],
-  ['compare', 'Comparisons'],
-  ['numbers', 'Defaults and numbers'],
-  ['fix', 'Troubleshooting'],
-  ['recall', 'Questions and tips'],
+  ['know', '概念与术语'],
+  ['do', '任务与命令'],
+  ['code', '带注源码'],
+  ['see', '架构与流程图'],
+  ['compare', '横向对比'],
+  ['numbers', '默认值与参数'],
+  ['fix', '故障排查'],
+  ['recall', '问答与技巧'],
 ];
 const TABLE_SHAPES = {
   'task-table': 2,
@@ -636,7 +636,7 @@ function annotatedHtml(block) {
     if (heading(line)) return `<div class="cs-ann-head">${escapeHtml(line.replace(FULL_COMMENT, ''))}</div>`;
     return `<div class="cs-ann-row"><code class="cb-ln">${placeholders(lit[at++])}</code><span>${escapeHtml(parts[index].note)}</span></div>`;
   });
-  return `<div class="cs-ann" data-lang="${escapeHtml(block.lang)}"><button type="button" class="cb-copy" aria-label="Copy code">Copy</button>${rows.join('')}</div>`;
+  return `<div class="cs-ann" data-lang="${escapeHtml(block.lang)}"><button type="button" class="cb-copy" aria-label="复制代码">复制</button>${rows.join('')}</div>`;
 }
 
 function tableHtml(block) {
@@ -658,7 +658,7 @@ function listHtml(block) {
 function sourceLink(source) {
   const lesson = /^phases\/(\d+)-[^/]+\/(\d+)-[^/]+(?:\/(.*))?$/.exec(source);
   const lessonDir = /^(phases\/[^/]+\/[^/]+)/.exec(source);
-  if (lesson && (!lesson[3] || lesson[3] === 'docs/en.md')) return { href: lessonCleanPath(lessonDir[1]), label: `Lesson ${lesson[1]}.${lesson[2]}` };
+  if (lesson && (!lesson[3] || lesson[3] === 'docs/en.md')) return { href: lessonCleanPath(lessonDir[1]), label: `第 ${lesson[1]}.${lesson[2]} 课` };
   if (lesson) return { href: `${REPO}/blob/main/${source}`, label: `${lesson[1]}.${lesson[2]} ${lesson[3]}` };
   const section = /^manuals\/([^/]+)\/sections\/((?:r-)?\d+(?:-\d+)?)-[^/]+\.md$/.exec(source);
   if (section) {
@@ -686,7 +686,7 @@ function blockHtml(block, place, href = '') {
   const group = TYPES[block.type] ? TYPES[block.type].group : 'know';
   const style = place ? ` style="grid-column:${place.col} / span ${place.span};grid-row:${place.row} / span ${place.rows}"` : '';
   const wide = place && place.span > 1 ? ' cs-wide' : '';
-  return `<section class="cs-block cs-g-${group} cs-t-${block.type}${wide}" id="${block.id}"${style}><h2 class="cs-bar"><span>${placeholders(inline(block.title))}</span><a class="cs-anchor" href="${href}#${block.id}" aria-label="Link to this block">#</a></h2><div class="cs-bb">${blockBody(block)}</div></section>`;
+  return `<section class="cs-block cs-g-${group} cs-t-${block.type}${wide}" id="${block.id}"${style}><h2 class="cs-bar"><span>${placeholders(inline(block.title))}</span><a class="cs-anchor" href="${href}#${block.id}" aria-label="链接到此区块">#</a></h2><div class="cs-bb">${blockBody(block)}</div></section>`;
 }
 
 function textLength(html) {
@@ -831,7 +831,7 @@ function packBlocks(topic, heights, order) {
 
 function legendHtml(topic) {
   const used = new Set(topic.blocks.map(block => TYPES[block.type] && TYPES[block.type].group));
-  return `<ul class="cs-legend" aria-label="Colour key">${GROUPS.filter(([group]) => used.has(group)).map(([group, label]) => `<li class="cs-g-${group}"><span aria-hidden="true"></span>${label}</li>`).join('')}</ul>`;
+  return `<ul class="cs-legend" aria-label="色块图例">${GROUPS.filter(([group]) => used.has(group)).map(([group, label]) => `<li class="cs-g-${group}"><span aria-hidden="true"></span>${label}</li>`).join('')}</ul>`;
 }
 
 function copyLine(year) {
@@ -845,9 +845,9 @@ function posterMain(topic, year, neighbours) {
     const link = sourceLink(source);
     return `<a href="${escapeHtml(link.href)}">${escapeHtml(link.label)}</a>`;
   }).join('');
-  const head = `<header class="cs-poster-head"><div class="cs-title-block"><span class="cs-code" aria-hidden="true">${escapeHtml(topic.code)}</span><div><p class="cs-kicker"><a href="${BASE}">Cheat sheets</a></p><h1>${escapeHtml(topic.title)}</h1><p class="cs-sub">${placeholders(inline(topic.subtitle))}</p></div></div><div class="cs-head-side">${legendHtml(topic)}<p class="cs-actions"><button type="button" class="cs-print" data-print>Print</button>${topic.explainer ? `<a href="/${escapeHtml(topic.explainer.replace(/\.html$/, ''))}">Interactive machine</a>` : ''}<a href="${REPO}/blob/main/${TOPIC_DIR}/${topic.id}.md">Source</a></p></div></header>`;
-  const pager = [neighbours.previous && `<a href="${neighbours.previous.href}" rel="prev">← ${escapeHtml(neighbours.previous.title)}</a>`, `<a href="${BASE}">All cheat sheets</a>`, neighbours.next && `<a href="${neighbours.next.href}" rel="next">${escapeHtml(neighbours.next.title)} →</a>`].filter(Boolean).join('');
-  const foot = `<footer class="cs-foot"><p class="cs-covers"><span>Covers</span>${sources}</p><nav class="cs-pager" aria-label="Cheat sheet navigation">${pager}</nav><p class="cs-stamp"><span>aiengineeringfromscratch.com${BASE}/${topic.id}</span><span>${copyLine(year)}</span><span>source ${topic.hash}</span></p></footer>`;
+  const head = `<header class="cs-poster-head"><div class="cs-title-block"><span class="cs-code" aria-hidden="true">${escapeHtml(topic.code)}</span><div><p class="cs-kicker"><a href="${BASE}">速查表</a></p><h1>${escapeHtml(topic.title)}</h1><p class="cs-sub">${placeholders(inline(topic.subtitle))}</p></div></div><div class="cs-head-side">${legendHtml(topic)}<p class="cs-actions"><button type="button" class="cs-print" data-print>打印</button>${topic.explainer ? `<a href="/${escapeHtml(topic.explainer.replace(/\.html$/, ''))}">交互式演示</a>` : ''}<a href="${REPO}/blob/main/${TOPIC_DIR}/${topic.id}.md">源码</a></p></div></header>`;
+  const pager = [neighbours.previous && `<a href="${neighbours.previous.href}" rel="prev">← ${escapeHtml(neighbours.previous.title)}</a>`, `<a href="${BASE}">全部速查表</a>`, neighbours.next && `<a href="${neighbours.next.href}" rel="next">${escapeHtml(neighbours.next.title)} →</a>`].filter(Boolean).join('');
+  const foot = `<footer class="cs-foot"><p class="cs-covers"><span>涵盖来源</span>${sources}</p><nav class="cs-pager" aria-label="速查表导航">${pager}</nav><p class="cs-stamp"><span>aiengineeringfromscratch.com${BASE}/${topic.id}</span><span>${copyLine(year)}</span><span>源校验 ${topic.hash}</span></p></footer>`;
   return `<main id="main" class="cs-page cs-poster">${head}${cols}${foot}</main>`;
 }
 
@@ -859,19 +859,19 @@ function topicCounts(topic) {
 
 function tileHtml(topic) {
   const counts = topicCounts(topic);
-  return `<li class="cs-tile" data-kind="${topic.kind}" style="--h:${topic.hue}"><a href="${topic.href}"><span class="cs-code" aria-hidden="true">${escapeHtml(topic.code)}</span><span class="cs-tile-name">${escapeHtml(topic.title)}</span><span class="cs-tile-sub">${escapeHtml(plain(topic.subtitle))}</span><span class="cs-tile-meta"><span class="cs-tile-kind">${KIND_LABELS[topic.kind]}</span>${counts.rows} rows · ${counts.diagrams} ${counts.diagrams === 1 ? 'diagram' : 'diagrams'}</span></a></li>`;
+  return `<li class="cs-tile" data-kind="${topic.kind}" style="--h:${topic.hue}"><a href="${topic.href}"><span class="cs-code" aria-hidden="true">${escapeHtml(topic.code)}</span><span class="cs-tile-name">${escapeHtml(topic.title)}</span><span class="cs-tile-sub">${escapeHtml(plain(topic.subtitle))}</span><span class="cs-tile-meta"><span class="cs-tile-kind">${KIND_LABELS[topic.kind]}</span>${counts.rows} 条要点 · ${counts.diagrams} 张图示</span></a></li>`;
 }
 
 function indexMain(topics, year, phases) {
-  const search = `<div class="cs-search" role="search"><label for="cs-q" class="cs-kicker">Search topics, tasks, commands and terms</label><input id="cs-q" type="search" autocomplete="off" spellcheck="false" placeholder="mem fraction, causal mask, budget" data-index="${BASE}/search.json"><p class="cs-search-count" aria-live="polite"></p><ol class="cs-results" hidden></ol></div>`;
+  const search = `<div class="cs-search" role="search"><label for="cs-q" class="cs-kicker">搜索主题、任务、命令与术语</label><input id="cs-q" type="search" autocomplete="off" spellcheck="false" placeholder="mem fraction, causal mask, budget" data-index="${BASE}/search.json"><p class="cs-search-count" aria-live="polite"></p><ol class="cs-results" hidden></ol></div>`;
   const tracks = TRACKS.map(([slug, label]) => ({ slug, label, topics: topics.filter(topic => topic.track === slug).sort((a, b) => a.title.localeCompare(b.title)) })).filter(track => track.topics.length);
   const kinds = Object.keys(KIND_LABELS).map(kind => [kind, topics.filter(topic => topic.kind === kind).length]).filter(([, count]) => count);
-  const filters = `<div class="cs-filters"><div class="cs-filter-kinds" role="group" aria-label="Show one kind of sheet"><button type="button" data-kind="" aria-pressed="true">All <span>${topics.length}</span></button>${kinds.map(([kind, count]) => `<button type="button" data-kind="${kind}" aria-pressed="false">${KIND_LABELS[kind]} <span>${count}</span></button>`).join('')}</div><nav class="cs-track-nav" aria-label="Tracks">${tracks.map(track => `<a href="${BASE}#t-${track.slug}">${escapeHtml(track.label)} <span>${track.topics.length}</span></a>`).join('')}</nav><p class="cs-filter-count" aria-live="polite"></p></div>`;
+  const filters = `<div class="cs-filters"><div class="cs-filter-kinds" role="group" aria-label="按类型筛选速查表"><button type="button" data-kind="" aria-pressed="true">全部 <span>${topics.length}</span></button>${kinds.map(([kind, count]) => `<button type="button" data-kind="${kind}" aria-pressed="false">${KIND_LABELS[kind]} <span>${count}</span></button>`).join('')}</div><nav class="cs-track-nav" aria-label="分类导航">${tracks.map(track => `<a href="${BASE}#t-${track.slug}">${escapeHtml(track.label)} <span>${track.topics.length}</span></a>`).join('')}</nav><p class="cs-filter-count" aria-live="polite"></p></div>`;
   const sections = tracks.map(track => `<section class="cs-index-section cs-track" id="t-${track.slug}" aria-labelledby="h-${track.slug}"><h2 id="h-${track.slug}">${escapeHtml(track.label)} <span class="cs-count">${track.topics.length}</span></h2><ol class="cs-tiles">${track.topics.map(tileHtml).join('')}</ol></section>`).join('');
-  const byPhase = phases.filter(phase => phase.topics.length).map(phase => `<li id="p-${phase.slug}"><a href="/phase/${phase.slug}">${escapeHtml(phase.label)}</a><span>${phase.topics.map(topic => `<a href="${topic.href}">${escapeHtml(topic.title)}</a>`).join(', ')}</span></li>`).join('');
-  const head = `<header class="cs-index-head"><p class="cs-kicker">AI Engineering from Scratch</p><h1>Cheat sheets</h1><p class="cs-sub">${topics.length} posters. Each poster holds the tasks, commands, code, diagrams, defaults and fixes that you use while you work. Every fact comes from a lesson, a manual or a project of this course.</p>${search}${filters}</header>`;
-  const phaseList = byPhase ? `<section class="cs-index-section" aria-labelledby="by-phase"><h2 id="by-phase">By phase</h2><ul class="cs-by-phase">${byPhase}</ul></section>` : '';
-  const how = '<section class="cs-index-section" aria-labelledby="how"><h2 id="how">How to use them</h2><ul class="cs-tips"><li>Each colour means one kind of block. Blue blocks are tasks and commands. Red blocks are fixes. The key is at the top of each poster.</li><li>Click a command to copy it. Replace each value in angle brackets, such as <code>&lt;model&gt;</code>.</li><li>The foot of each poster lists the lessons and manuals that it covers. Open one when you need the reason.</li><li>Print a poster on one or two landscape pages. It fits A4 and Letter paper.</li></ul></section>';
+  const byPhase = phases.filter(phase => phase.topics.length).map(phase => `<li id="p-${phase.slug}"><a href="/phase/${phase.slug}">${escapeHtml(phase.label)}</a><span>${phase.topics.map(topic => `<a href="${topic.href}">${escapeHtml(topic.title)}</a>`).join('、')}</span></li>`).join('');
+  const head = `<header class="cs-index-head"><p class="cs-kicker">从零开始的 AI 工程</p><h1>速查表</h1><p class="cs-sub">共 ${topics.length} 张主题海报。每张海报汇总了你在实战中常用的任务、命令、带注代码、架构图、默认参数与排错方法，每条事实均来自本课程的章节、技术手册或实战项目。</p>${search}${filters}</header>`;
+  const phaseList = byPhase ? `<section class="cs-index-section" aria-labelledby="by-phase"><h2 id="by-phase">按课程阶段浏览</h2><ul class="cs-by-phase">${byPhase}</ul></section>` : '';
+  const how = '<section class="cs-index-section" aria-labelledby="how"><h2 id="how">使用说明</h2><ul class="cs-tips"><li>每种颜色代表一类信息块：蓝色表示任务与命令，红色表示问题排查。色块图例位于每张海报顶部。</li><li>点击命令即可一键复制。请将尖括号内的占位符（例如 <code>&lt;model&gt;</code>）替换为实际值。</li><li>每张海报底部列出了所涵盖的课程章节与技术手册，需要深入理解原理时可直接跳转阅读。</li><li>每张速查表均可按横向 1 至 2 页打印，适配 A4 与 Letter 纸张。</li></ul></section>';
   return `<main id="main" class="cs-page cs-index">${head}${sections}${phaseList}${how}<footer class="cs-foot"><p class="cs-stamp"><span>aiengineeringfromscratch.com${BASE}</span><span>${copyLine(year)}</span></p></footer></main>`;
 }
 
@@ -879,7 +879,7 @@ function shell({ title, description, href, card, main, bodyClass, hue = 222 }, a
   const canonical = ORIGIN + href;
   const image = `${ORIGIN}/og/${card}.png`;
   return `<!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -892,7 +892,7 @@ function shell({ title, description, href, card, main, bodyClass, hue = 222 }, a
 <meta property="og:image" content="${image}">
 <meta property="og:url" content="${canonical}">
 <meta property="og:type" content="article">
-<meta property="og:site_name" content="AI Engineering from Scratch">
+<meta property="og:site_name" content="从零开始的 AI 工程">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${escapeHtml(title)}">
 <meta name="twitter:description" content="${escapeHtml(description)}">
@@ -907,7 +907,7 @@ ${assets.head}
 <script>${THEME_SCRIPT}</script>
 </head>
 <body class="${bodyClass}" style="--h:${hue}">
-<a href="${href}#main" class="skip-link">Skip to content</a>
+<a href="${href}#main" class="skip-link">跳到正文</a>
 ${SITE_HEADER}
 ${main}
 ${assets.body}
@@ -1044,14 +1044,14 @@ function buildCheatsheets({ root = REPO_ROOT, siteDir = __dirname, edition } = {
   const pages = [{
     file: 'index.html',
     href: BASE,
-    html: shell({ title: 'Cheat sheets - AI Engineering from Scratch', description: 'Printable cheat sheets: tasks, commands, annotated code, diagrams, defaults and fixes for each topic of AI Engineering from Scratch.', href: BASE, card: 'page/home', main: indexMain(topics, year, phases), bodyClass: 'cs-body' }, assets),
+    html: shell({ title: '速查表 - 从零开始的 AI 工程', description: '可打印的主题速查表：涵盖《从零开始的 AI 工程》各主题的任务、命令、带注代码、架构图、默认值与排错方法。', href: BASE, card: 'page/home', main: indexMain(topics, year, phases), bodyClass: 'cs-body' }, assets),
   }];
   topics.forEach((topic, index) => {
     const neighbours = { previous: topics[index - 1], next: topics[index + 1] };
     pages.push({
       file: `${topic.id}.html`,
       href: topic.href,
-      html: shell({ title: `${topic.title} cheat sheet - AI Engineering from Scratch`, description: `${topic.title} cheat sheet. ${plain(topic.subtitle)}`, href: topic.href, card: 'page/home', main: posterMain(topic, year, neighbours), bodyClass: 'cs-body', hue: topic.hue }, assets),
+      html: shell({ title: `${topic.title} 速查表 - 从零开始的 AI 工程`, description: `${topic.title}速查表。${plain(topic.subtitle)}`, href: topic.href, card: 'page/home', main: posterMain(topic, year, neighbours), bodyClass: 'cs-body', hue: topic.hue }, assets),
     });
   });
   return { topics, pages, date, map, search: JSON.stringify(searchIndex(topics)) };

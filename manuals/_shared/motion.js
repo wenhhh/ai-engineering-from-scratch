@@ -18,8 +18,8 @@
       var button = document.createElement('button');
       button.type = 'button';
       button.className = 'm-fig-replay';
-      button.textContent = 'Replay';
-      button.setAttribute('aria-label', 'Replay the animation of ' + (number ? number.textContent : 'this figure'));
+      button.textContent = '重播';
+      button.setAttribute('aria-label', '重播图表动画：' + (number ? number.textContent : '本图'));
       button.addEventListener('click', function () { play(item); });
       head.appendChild(button);
     }
