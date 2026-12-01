@@ -1,68 +1,68 @@
-# How to read this manual
+# 如何阅读本手册
 
-> Every claim in this manual traces to a ranked source, and every request, response, and stream frame comes from a capture kit you can run yourself.
+> 本手册中的每一项论断都可追溯至分级来源，而每一条请求、响应与流式数据帧均来自你可以亲自运行的抓取套件。
 
-This manual explains the Agent2Agent protocol, A2A, at release 1.0.1, through one system: a planner that gives work to three agents it cannot see inside.
+本手册以 1.0.1 版本的 Agent2Agent 协议（A2A）为对象，通过同一个完整系统来讲解它：一个规划器向三个无法窥探内部实现的智能体派发工作。
 
-## Who this manual is for
+## 读者对象 {#s-front-who-this-manual-is-for}
 
-You have built an agent that calls tools or a model API, and you know HTTP and JSON. Now you want to give work to an agent that another team owns.
+你已经构建过会调用工具或模型 API 的智能体，也熟悉 HTTP 与 JSON。现在你想把任务交给由另一支团队维护的智能体。
 
-After the last part, you can:
+读完最后一部分后，你将能够：
 
-- Read an agent card and say what the agent offers, how to reach it, and what it requires.
-- Predict which state a task is in at any point of a run, and what a client can do next.
-- Choose between a blocking call, polling, streaming, and push notifications for a given job.
-- Read any A2A request, response, or stream frame line by line, in either JSON binding.
-- Name the errors a client must handle and the rules a server can break without noticing.
+- 读懂一张智能体卡片，说明该智能体提供哪些能力、如何访问它，以及发送请求前需要满足哪些条件。
+- 预测任务在运行任意时刻所处的状态，以及客户端接下来可以执行什么操作。
+- 针对具体作业，在阻塞调用、轮询、流式传输与推送通知之间做出选择。
+- 在任一 JSON 绑定格式下，逐行读懂任意 A2A 请求、响应或流式数据帧。
+- 指出客户端必须处理的错误类型，以及服务端可能在不知情下违反的规则。
 
-[The A2A lesson](phases/13-tools-and-protocols/19-a2a-protocol) predates version 1.0, so where the two differ, follow this manual.
+[A2A 协议课程](phases/13-tools-and-protocols/19-a2a-protocol)早于 1.0 版本编写，因此当两者存在差异时，请以本手册为准。
 
-## How it was made
+## 编写依据 {#s-front-how-it-was-made}
 
-The manual pins tag `v1.0.1` of the A2A repository, commit `3303592`. In requests and cards, that release is protocol version `1.0`, because requests, responses, and Agent Cards should not carry a patch version number {{spec §3.6}}. The facts were also checked against the main branch at commit `679ab3a` of 2026-10-05, where v1.0.1 was still the latest release.
+本手册锁定 A2A 仓库的 `v1.0.1` 标签，对应提交 `3303592`。在请求与卡片中，该发行版对应的协议版本号为 `1.0`，因为请求、响应与 Agent Card 不应携带补丁版本号 {{spec §3.6}}。手册中的事实也对照了 2026-10-05 的 main 分支提交 `679ab3a` 进行核对，截至该时间点 v1.0.1 仍是最新发布版本。
 
-Facts come from five sources, ranked by authority. When two of them disagree, the higher one wins and the text says so.
+所有事实均来自按权威性排序的五类来源。当其中两类来源存在冲突时，以位阶更高者为准，并在正文中明确说明。
 
-| Rank | Source | What the manual takes from it | Source key |
+| 位阶 | 来源 | 本手册从中采信的内容 | 来源标记 |
 |---|---|---|---|
-| 1 | `specification/a2a.proto` at v1.0.1 | every object, field, enum value, and method | `proto` and a message or enum name |
-| 2 | `docs/specification.md` at v1.0.1 | every behavior rule, stated in our own words | `spec` and a section number |
-| 3 | the project's documentation pages at v1.0.1 | the project's own framing, flagged where a page is out of date | `docs` and a page name |
-| 4 | the reference SDK, a2a-python 1.2.2 | what a production implementation does where the specification is silent | `sdk` and a source file |
-| 5 | the capture kit in `capture/` | every request, response, and stream frame the manual shows | the capture file name |
+| 1 | v1.0.1 下的 `specification/a2a.proto` | 所有对象、字段、枚举值与方法 | `proto` 及消息或枚举名称 |
+| 2 | v1.0.1 下的 `docs/specification.md` | 所有行为规则，以手册自己的话术重述 | `spec` 及章节编号 |
+| 3 | v1.0.1 下的项目文档页面 | 项目自身的表述框架，页面过时会另行标注 | `docs` 及页面名称 |
+| 4 | 参考 SDK a2a-python 1.2.2 | 在规范保持沉默之处展示生产级实现的行为 | `sdk` 及源文件路径 |
+| 5 | `capture/` 中的抓取套件 | 手册展示的每一条请求、响应与流式数据帧 | 抓取文件名 |
 
-The proto, the specification, and the documentation pages are vendored unchanged [in the repository](manuals/a2a-101/research/sources).
+上述 proto 文件、规范与文档页面均已原封不动地归档[在仓库中](manuals/a2a-101/research/sources)。
 
-The specification disagrees with itself or the proto on [the HTTP verb for `SubscribeToTask`](#s-json-rpc) ([conflict D1](#s-ref-sources)) and on [whether a send waits](#s-send-message) ([conflict D2](#s-ref-sources)). It also disagrees on [when a stream closes](#s-input-required-and-auth-required) ([conflict D3](#s-ref-sources)) and on [the name of the card's security field](#s-security-schemes-and-in-task-authorization) ([conflict D6](#s-ref-sources)). [The sources reference](#s-ref-sources) lists all forty conflicts with the section that discusses each.
+规范自身或其与 proto 之间存在几处矛盾：例如[`SubscribeToTask` 的 HTTP 动词](#s-json-rpc)（[冲突 D1](#s-ref-sources)）以及[发送操作是否阻塞等待](#s-send-message)（[冲突 D2](#s-ref-sources)）。规范在[流何时关闭](#s-input-required-and-auth-required)（[冲突 D3](#s-ref-sources)）和[卡片安全字段的名称](#s-security-schemes-and-in-task-authorization)（[冲突 D6](#s-ref-sources)）上也自相矛盾。[来源参考](#s-ref-sources)列出了全部四十处冲突及其所在章节。
 
-## The capture kit
+## 抓取套件 {#s-front-the-capture-kit}
 
-The capture kit runs three remote agents and a recording client on your machine, with the Python standard library only and no network or keys.
+抓取套件可在你的本机运行三个远端智能体与一个负责录制的客户端，仅依赖 Python 标准库，无需联网或配置密钥。
 
-| Agent | Port | What it does | What its runs show |
+| 智能体 | 端口 | 职责 | 其运行输出展示的内容 |
 |---|---|---|---|
-| `test-runner` | 41241 | runs a test suite and streams the log | streaming, artifacts in chunks, polling, cancel, push notifications, both JSON bindings |
-| `code-reviewer` | 41242 | reviews a diff against a base branch | direct message replies, `TASK_STATE_INPUT_REQUIRED`, rejected content types, no push support |
-| `deployer` | 41243 | deploys a build to staging after an operator approves | bearer authentication, `TASK_STATE_AUTH_REQUIRED` with approval outside A2A, rejection, extended and signed cards |
+| `test-runner` | 41241 | 运行测试套件并流式输出日志 | 流式传输、分块 Artifact、轮询、取消、推送通知、两种 JSON 绑定 |
+| `code-reviewer` | 41242 | 对照基准分支审查代码差异 | 直接消息回复、`TASK_STATE_INPUT_REQUIRED`、拒收不支持的内容类型、不支持推送 |
+| `deployer` | 41243 | 经操作员批准后将构建部署至预发环境 | Bearer 鉴权、带 A2A 外部审批的 `TASK_STATE_AUTH_REQUIRED`、拒绝执行、扩展卡片与签名卡片 |
 
-[A client](#s-a-client) walks through [the real planner](manuals/a2a-101/capture/planner.py).
+[客户端实现](#s-a-client)会带你逐行阅读[真实的规划器代码](manuals/a2a-101/capture/planner.py)。
 
-Seeded ids and a fixed clock make two runs byte-identical. [The kit README](manuals/a2a-101/capture/README.md) lists where the kit differs from the reference SDK.
+固定种子的 ID 与固定时钟使两次运行的输出在字节级别完全一致。[套件说明](manuals/a2a-101/capture/README.md)列出了该套件与参考 SDK 存在差异之处。
 
-## Conventions
+## 阅读约定 {#s-front-conventions}
 
-Each section records its sources in the manual source, where the audit checks every quote and number. The sections do not show them. The sources reference lists them.
+每一节都会在手册源文件中记录其来源，由审计脚本据此核对每一处引述与数字。正文渲染时不显示这些来源行，而是汇总列在来源参考中。
 
-A listing copies lines from a capture file unchanged, and a `…` marks a cut that the note explains.
+代码清单（listing）会原样复制抓取文件中的行，其中的 `…` 表示省略，并由下方注释加以说明。
 
-Field names and enum values are set in code type as they travel, such as `messageId`. Figures shorten task and context ids to 8 characters, so `728ba084-97eb-422b-b94b-b0fe9153ce2c` appears as `728ba084`.
+字段名与枚举值在网络传输时采用原样，均以代码字体排印（如 `messageId`）。插图中会将任务 ID 与上下文 ID 缩短至 8 个字符，因此 `728ba084-97eb-422b-b94b-b0fe9153ce2c` 会显示为 `728ba084`。
 
-Figures animate on the web, where a Replay button runs the steps again, and print and reduced motion show the final frame.
+插图在网页端支持动画，点击重放（Replay）按钮即可再次播放步骤；而在打印版或开启减弱动态效果时则直接显示最后一帧。
 
-## A first run
+## 首次运行 {#s-front-a-first-run}
 
-The kit needs Python 3 and four free ports on `127.0.0.1`: 41241 to 41243 for the agents and 41250 for the webhook receiver. From the repository root, run it and check it:
+该套件需要 Python 3 以及 `127.0.0.1` 上的四个空闲端口：41241 至 41243 供三个智能体使用，41250 供 Webhook 接收器使用。在仓库根目录运行并校验：
 
 ```bash
 cd manuals/a2a-101
@@ -70,13 +70,13 @@ python3 capture/run.py
 python3 capture/run.py --check
 ```
 
-Open `capture/out/02-message-reply.http` first: a question to `code-reviewer` and a direct answer, with no task. Then open `capture/out/05-streaming.http`, where a request to `test-runner` opens a stream of nine `data:` lines:
+请先打开 `capture/out/02-message-reply.http`：这是发给 `code-reviewer` 的一次询问及直接答复，未创建任务。接着打开 `capture/out/05-streaming.http`，发往 `test-runner` 的请求开启了一条包含九行 `data:` 的事件流：
 
 ```listing
-title: the start of a stream
+title: 事件流的起始部分
 source: capture/out/05-streaming.http
 lang: http
-note: The request body and the rest of the first frame are cut. Frames 2 to 9 follow it in the file.
+note: 此处省略了请求体与第一帧的其余字段；文件中的第 2 至第 9 帧紧随其后。
 ---
 POST /a2a/jsonrpc HTTP/1.1
 Host: localhost:41241
@@ -90,30 +90,30 @@ Content-Type: text/event-stream
 data: {"jsonrpc": "2.0", "id": 1, "result": {"task": {"id": "728ba084-97eb-422b-b94b-b0fe9153ce2c", … "state": "TASK_STATE_SUBMITTED", …
 ```
 
-The first frame is the `task` itself, and [one task, request by request](#s-one-task-request-by-request) reads all nine.
+第一帧即是 `task` 本身，而[逐请求剖析单个任务](#s-one-task-request-by-request)会带你逐帧读完这九帧。
 
-## How the parts are ordered
+## 章节编排 {#s-front-how-the-parts-are-ordered}
 
-Part 1 gives you the whole protocol. Parts 2 to 6 each take one layer, from the AgentCard to security and extensions, and Part 7 builds a client and a server:
+第 1 部分先给出协议全貌。第 2 至第 6 部分逐层深入，从 AgentCard 一直讲到安全与扩展；第 7 部分则亲手构建一个客户端与一个服务端：
 
 ```parts
 ```
 
-## Colour in figures
+## 插图配色 {#s-front-colour-in-figures}
 
-Each hue keeps one meaning in every figure:
+每种颜色在全书所有插图中始终代表同一种含义：
 
 ```palette
 ```
 
-[Figure](#fig-reading-a-sequence) teaches seven of the eight arrow styles. It leaves out solid plum, because A2A never carries a model call.
+[图](#fig-reading-a-sequence)展示了八种箭头样式中的七种。图中未出现实线梅红色（plum），因为 A2A 协议本身永远不会直接传输模型调用。
 
 ```figure
 id: fig-reading-a-sequence
 kind: sequence
-title: reading a sequence figure in this manual
-claim: Each of the seven arrow styles marks one kind of exchange, and the label on each arrow is a real name from a run of the kit.
-caption: Read each numbered row from the tail of the arrow to its head. The note under a label gives the style and its meaning. The rows come from 03-blocking-task.http, 05-streaming.http, 15-push.http, 19-planner.log, and 11-errors.http, and the task store is the kit's own store inside test-runner.
+title: 如何读懂本手册中的时序图
+claim: 七种箭头样式分别对应一种交互类型，每条箭头上的标签均取自抓取套件真实运行产生的名称。
+caption: 请按编号顺序自箭尾向箭头方向阅读每一行。标签下方的说明标注了箭头样式及其含义。各行数据分别来自 03-blocking-task.http、05-streaming.http、15-push.http、19-planner.log 与 11-errors.http，其中任务存储区位于 test-runner 内部。
 ```
 
-Sources: spec §3.6, §3.7 (research/sources/specification.md); proto TaskState (research/sources/a2a.proto); docs life-of-a-task (research/sources/docs.md); sdk src/a2a/server/tasks/task_manager.py; manual.json; research/sources/README.md; research/brief-spec.md §12.2; research/brief-docs.md; research/sources/specification-main.md (main at 679ab3a); capture/README.md, capture/run.py, capture/agents.py, capture/a2a_ref.py, capture/planner.py; capture/out/02-message-reply.http, 03-blocking-task.http, 05-streaming.http, 11-errors.http, 15-push.http, 19-planner.log
+Sources: spec §3.6, §3.7 (research/sources/specification.md); proto TaskState (research/sources/a2a.proto); docs life-of-a-task (research/sources/docs.md); sdk src/a2a/server/tasks/task_manager.py; manual.json; research/sources/README.md; research/brief-spec.md §12.2; research/brief-docs.md; research/sources/specification-main.md (main 分支 679ab3a); capture/README.md, capture/run.py, capture/agents.py, capture/a2a_ref.py, capture/planner.py; capture/out/02-message-reply.http, 03-blocking-task.http, 05-streaming.http, 11-errors.http, 15-push.http, 19-planner.log

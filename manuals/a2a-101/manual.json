@@ -1,9 +1,9 @@
 {
   "id": "a2a-101",
   "title": "A2A 101",
-  "subtitle": "The Agent2Agent protocol, from its purpose to each request and response",
-  "summary": "How one agent gives work to another agent that it cannot see inside. Each request, response, and stream event in this manual comes from a recorded run.",
-  "audience": "You are an engineer who has built an agent that calls tools or a model API. You know HTTP and JSON. You have not read the A2A specification.",
+  "subtitle": "Agent2Agent 协议详解：从设计目的到每一条请求与响应",
+  "summary": "一个智能体如何把工作交给另一个无法窥探内部实现的智能体。本手册中的每一条请求、响应与流式事件均来自真实录制的运行结果。",
+  "audience": "你是一名已经构建过调用工具或模型 API 的智能体、熟悉 HTTP 与 JSON、但尚未阅读过 A2A 规范的工程师。",
   "edition": "2026.10",
   "status": "ready",
   "pin": {
@@ -15,84 +15,84 @@
     "verified": "2026-10-06"
   },
   "outcomes": [
-    "Read an agent card and say what the agent offers, how to reach it, and what it requires before you send anything.",
-    "Predict which state a task is in at any point of a run, and what a client is allowed to do next.",
-    "Choose between a blocking call, polling, streaming, and push notifications for a given job.",
-    "Read any A2A request, response, or stream frame line by line, in either JSON binding.",
-    "Name the errors a client must handle and the rules a server can break without noticing."
+    "读懂智能体卡片（Agent Card），说明智能体提供哪些能力、如何访问它，以及发送请求前需要满足什么条件。",
+    "预测任务在运行任意时刻处于哪种状态，以及客户端接下来允许执行什么操作。",
+    "针对具体作业，在阻塞调用、轮询、流式传输与推送通知之间做出选择。",
+    "在任一 JSON 绑定格式下，逐行读懂任意 A2A 请求、响应或流式数据帧。",
+    "指出客户端必须处理的各类错误，以及服务端可能在不知情下违反的规则。"
   ],
   "palette": [
     {
       "hue": "violet",
-      "meaning": "the client agent and what it sends"
+      "meaning": "客户端智能体及其发送的内容"
     },
     {
       "hue": "blue",
-      "meaning": "remote agents, their cards, and the messages they send back"
+      "meaning": "远端智能体、其卡片以及它们返回的消息"
     },
     {
       "hue": "green",
-      "meaning": "parts and artifacts: the content a task produces"
+      "meaning": "Part 与 Artifact：任务产出的内容"
     },
     {
       "hue": "amber",
-      "meaning": "tasks, task states, and transitions"
+      "meaning": "Task、任务状态与状态转移"
     },
     {
       "hue": "teal",
-      "meaning": "the server's stored task records"
+      "meaning": "服务端存储的任务记录"
     },
     {
       "hue": "indigo",
-      "meaning": "streams, subscriptions, and push notifications"
+      "meaning": "流式传输、订阅与推送通知"
     },
     {
       "hue": "plum",
-      "meaning": "the model or logic inside an agent, which A2A never shows"
+      "meaning": "智能体内部的模型或逻辑，A2A 协议永远不会暴露这部分"
     },
     {
       "hue": "olive",
-      "meaning": "tools and systems an agent calls on its own: CI, Git, MCP servers"
+      "meaning": "智能体自行调用的工具与系统：CI、Git、MCP 服务器"
     },
     {
       "hue": "rose",
-      "meaning": "errors, failure, rejection, and cancellation"
+      "meaning": "错误、失败、拒绝与取消"
     },
     {
       "hue": "grey",
-      "meaning": "the operator, the host, and anything outside the protocol"
+      "meaning": "操作员、宿主系统以及协议之外的一切"
     }
   ],
   "sources": [
     {
-      "name": "Protocol definition",
+      "name": "协议定义",
       "path": "specification/a2a.proto at v1.0.1",
-      "usedFor": "every object, field, enum value, and method; cited as proto"
+      "usedFor": "所有对象、字段、枚举值与方法；引用标记为 proto"
     },
     {
-      "name": "Specification",
+      "name": "协议规范",
       "path": "docs/specification.md at v1.0.1",
-      "usedFor": "every rule, quoted exactly; cited as spec §N"
+      "usedFor": "所有行为规则，均以手册自己的语言转述；引用标记为 spec §N"
     },
     {
-      "name": "Specification on main",
+      "name": "main 分支最新规范",
       "path": "docs/specification.md at main 679ab3a (2026-10-05)",
-      "usedFor": "rules added after v1.0.1, quoted exactly and labelled as unreleased; cited as spec-main §N"
+      "usedFor": "v1.0.1 之后新增的规则，已标注为未发布；引用标记为 spec-main §N"
     },
     {
-      "name": "Project documentation (vendored)",
+      "name": "项目文档（本地归档）",
       "path": "research/sources/docs.md",
-      "usedFor": "quotes from the project's own pages, checked word for word"
+      "usedFor": "项目自身页面的原始表述，已逐字核对"
     },
     {
-      "name": "Reference SDK",
+      "name": "参考 SDK",
       "path": "a2a-python v1.2.2",
-      "usedFor": "how a production implementation behaves where the spec is silent; cited as sdk"
+      "usedFor": "在规范保持沉默之处展示生产级实现的行为；引用标记为 sdk"
     },
     {
-      "name": "Capture kit",
+      "name": "抓取套件",
       "path": "manuals/a2a-101/capture/",
-      "usedFor": "every request, response, and stream frame shown; cited by file"
+      "usedFor": "展示的每一条请求、响应与流式数据帧；按文件名引用"
     }
   ],
   "quoteSources": {
@@ -121,14 +121,14 @@
   "front": "front.md",
   "plate": {
     "figure": "plate-planner-run",
-    "title": "One planner, three remote agents",
-    "caption": "The planner reads three cards and delegates three tasks: one completes at once, one after a question, and one after an operator approves. Lanes run top to bottom in the order of the planner log, and ids are shortened to 8 characters."
+    "title": "一个规划器，三个远端智能体",
+    "caption": "规划器读取三张卡片并委派三项任务：一项立即完成，一项在追问后完成，另一项在操作员批准后完成。泳道按规划器日志顺序自上而下展开，ID 缩短为 8 个字符。"
   },
   "parts": [
     {
       "number": 1,
-      "title": "The Protocol on One Page",
-      "thesis": "A2A standardizes how one agent finds another agent, gives it work, and follows that work, and it leaves the agent itself out of scope.",
+      "title": "一页看懂协议",
+      "thesis": "A2A 标准化了一个智能体如何发现另一个智能体、向其派发工作并跟进该工作，同时将智能体自身的实现排除在规范范围之外。",
       "accent": "blue",
       "sections": [
         {
@@ -144,7 +144,7 @@
     {
       "number": 2,
       "title": "AgentCard",
-      "thesis": "Before a client sends a message, the AgentCard tells it what the agent offers, where to reach it, and what it requires.",
+      "thesis": "在客户端发送消息之前，AgentCard 会告知它该智能体提供什么能力、从何处访问以及需要什么前置条件。",
       "accent": "violet",
       "sections": [
         {
@@ -163,8 +163,8 @@
     },
     {
       "number": 3,
-      "title": "Data Model",
-      "thesis": "Every A2A exchange is built from five objects: Message, Part, Artifact, Task, and the contextId that groups tasks.",
+      "title": "数据模型",
+      "thesis": "每一次 A2A 交互都由五个对象构成：Message、Part、Artifact、Task，以及用于归组任务的 contextId。",
       "accent": "green",
       "sections": [
         {
@@ -191,8 +191,8 @@
     },
     {
       "number": 4,
-      "title": "Operations",
-      "thesis": "Eleven operations create, read, cancel, and follow tasks, and each one has rules that a client must know before it calls.",
+      "title": "操作原语",
+      "thesis": "十一项操作负责创建、读取、取消和跟进任务，每项操作都有客户端在调用前必须了解的规则。",
       "accent": "amber",
       "sections": [
         {
@@ -223,8 +223,8 @@
     },
     {
       "number": 5,
-      "title": "Bindings",
-      "thesis": "The same operations travel over JSON-RPC, HTTP+JSON, and gRPC, with two headers and one error model shared by all three.",
+      "title": "协议绑定",
+      "thesis": "同一套操作可通过 JSON-RPC、HTTP+JSON 与 gRPC 传输，且三者共用两个请求头与一套错误模型。",
       "accent": "indigo",
       "sections": [
         {
@@ -251,8 +251,8 @@
     },
     {
       "number": 6,
-      "title": "Security and Extensions",
-      "thesis": "The card declares how to authenticate and which extensions apply, and the specification lists what each side must check.",
+      "title": "安全与扩展",
+      "thesis": "卡片声明如何鉴权以及适用哪些扩展，规范则列出双方各自必须检查的内容。",
       "accent": "plum",
       "sections": [
         {
@@ -271,8 +271,8 @@
     },
     {
       "number": 7,
-      "title": "Implementing A2A",
-      "thesis": "A client and a server follow the rules of the earlier parts, and the official test kit checks the server against them.",
+      "title": "实现 A2A",
+      "thesis": "客户端与服务端遵循前文各部分的规则，而官方测试套件用于对照这些规则检验服务端。",
       "accent": "teal",
       "sections": [
         {
@@ -295,10 +295,10 @@
     }
   ],
   "reference": {
-    "title": "Reference",
+    "title": "参考附录",
     "accent": "grey",
-    "thesis": "Lookup tables for every name in the manual.",
-    "summary": "Operations by binding, objects and fields, task states, errors, a glossary, the sources, and the index of figures.",
+    "thesis": "本手册中所有名称的速查表。",
+    "summary": "按绑定分类的操作、对象与字段、任务状态、错误码、术语表、来源列表与插图索引。",
     "sections": [
       {
         "id": "R.1",
@@ -319,7 +319,7 @@
       {
         "id": "R.5",
         "file": "sections/r-5-glossary.md"
-      },
+        },
       {
         "id": "R.6",
         "file": "sections/r-6-sources.md"
