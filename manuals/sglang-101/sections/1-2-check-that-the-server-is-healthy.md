@@ -1,26 +1,26 @@
-# Check that the server is healthy
+# 检查服务器是否健康
 
-> Before you send traffic, confirm that the server answers, that it can produce a token, and that it chose the memory sizes you expect.
+> 在接入真实流量前，先确认服务器能够响应、能够生成 token，并且选择了你预期的显存规模。
 
-The ready line in the log says that the server started. It does not say that the server can serve your traffic. A pool that is too small, or a server that cannot produce a token, still prints the same line.
+日志里的就绪行只代表服务器启动完成，并不代表它已经能承载你的流量。KV 池太小或者根本无法吐出 token 的服务器，依然会打印同一行就绪日志。
 
-When you finish this section, you can choose the right health endpoint for a script or a probe. You can also read the three startup lines that size the server, warm it up, and read its first metrics.
+学完本节后，你可以为脚本或探针选出合适的健康检查端点。你还能读懂决定服务器容量的三行启动日志，在测量前完成预热，并读取最初的核心指标。
 
-## Wait until /health returns 200
+## 等待 /health 返回 200 {#s-check-that-the-server-is-healthy-wait-until-health-returns-200}
 
-To wait for the server in a script, ask `/health` until it returns 200:
+在脚本中等待服务器就绪时，可以轮询 `/health` 直到返回 200：
 
 ```bash
 until curl -sf -o /dev/null http://127.0.0.1:30000/health; do sleep 2; done
 ```
 
-Our capture kit did the same, every 2 seconds. The server log shows the answer change from 503 to 200:
+我们的采集套件也是每隔 2 秒轮询一次。服务器日志记录了响应从 503 变为 200 的过程：
 
 ```listing
-title: /health during the start of our L4 server
+title: 实录 L4 服务器启动期间的 /health 响应
 source: capture/gpu/out-l4/server-default.log
 lang: text
-note: Lines 36 to 43 of the log. The /model_info request and the first two prefill lines are cut.
+note: 日志第 36 至 43 行，省略了 /model_info 请求与前两条 prefill 日志。
 ---
 [2026-10-17 14:43:37] INFO:     127.0.0.1:58250 - "GET /health HTTP/1.1" 503 Service Unavailable
 …
@@ -31,27 +31,27 @@ note: Lines 36 to 43 of the log. The /model_info request and the first two prefi
 [2026-10-17 14:43:40] INFO:     127.0.0.1:58298 - "GET /health HTTP/1.1" 200 OK
 ```
 
-Look at the line before the 200. The scheduler ran a one-token prefill for the health check. By default, `/health` does not only answer. It sends a one-token request through the model and waits for the result.
+留意返回 200 前面的那一行日志：调度器为这次健康检查执行了一个单 token 的 prefill。默认情况下，`/health` 并不只是返回状态码，而是会真正向模型发送一个单 token 请求并等待结果返回。
 
-## Choose the endpoint for the job
+## 按场景选择健康端点 {#s-check-that-the-server-is-healthy-choose-the-endpoint-for-the-job}
 
-SGLang has three health endpoints {{code}}. Pick one by the question you ask:
+SGLang 提供了三个健康端点 {{code}}，请按你要确认的问题来选择：
 
-- **Is the server up and accepting requests?** Use `/ready`. It returns 200 when the tokenizer manager is ready, and it sends no request to the model.
-- **Can the server produce a token now?** Use `/health_generate`. It sends a one-token request and returns 503 when no output arrives within 20 s.
-- **`/health`** shares the handler of `/health_generate`. With the default settings, it also generates a token.
+- **服务器是否已启动并开始接收请求？** 使用 `/ready`。当 tokenizer manager 准备就绪时它即返回 200，不会向模型发送任何请求。
+- **服务器此刻能否生成 token？** 使用 `/health_generate`。它会发送一个单 token 请求，若 20 秒内没有输出则返回 503。
+- **`/health`** 与 `/health_generate` 共用处理函数。在默认配置下，它同样会生成一个 token。
 
-For a script that waits for a start, any of the three works. For Kubernetes probes, the choice matters under load. A probe that generates waits in the same queue as your users. [Section 7.1](#s-operating-sglang) gives the probe settings we recommend and the incident behind them.
+对于等待启动的脚本，这三个端点都可以。但对于 Kubernetes 探针，在高负载下如何选择至关重要：需要生成 token 的探针会和用户请求排在同一条队列里。[第 7.1 节](#s-operating-sglang)给出了我们推荐的探针配置及其背后的真实故障案例。
 
-## Read the three startup lines
+## 读懂三行启动容量日志 {#s-check-that-the-server-is-healthy-read-the-three-startup-lines}
 
-Three lines in the startup log tell you how much the server can hold. Read them on every start, because SGLang computes them for you:
+启动日志中有三行直接告诉你服务器能承载多少容量。每次启动都应当核对这三行，因为这些数值是由 SGLang 自动计算出来的：
 
 ```listing
-title: the sizing lines of our L4 server
+title: 实录 L4 服务器的容量配置日志
 source: capture/gpu/out-l4/server-default.log
 lang: text
-note: Three lines from the startup log. The lines between them are cut.
+note: 节选自启动日志的三行，省略了中间日志。
 ---
 [2026-10-17 14:42:45] KV Cache is allocated. dtype: torch.bfloat16, #tokens: 22939, K size: 1.58 GB, V size: 1.58 GB
 …
@@ -60,37 +60,37 @@ note: Three lines from the startup log. The lines between them are cut.
 [2026-10-17 14:43:36] Tree cache initialized: source=default impl=UnifiedRadixCache hybrid_swa=False hybrid_ssm=False hicache_attached=False
 ```
 
-**KV pool:** the GPU memory that holds the keys and values of every token that the server keeps, for all requests together. Our pool holds 22,939 tokens.
+**KV pool（KV 池）：** 用于存放服务器当前保留的所有请求 token 的 key 与 value 的 GPU 显存空间。我们的池子共可容纳 22,939 个 token。
 
-Compare the pool with `context_len=40960`. One request can be longer than the whole pool, so a single long request can fill it. Twenty-three users with 1,000 tokens each also fill it.
+将 KV 池容量与 `context_len=40960` 对比来看：单条超长请求就可能超过整个 KV 池的上限，把它填满；23 个各自带有 1,000 个 token 的并发用户同样会把它填满。
 
-`max_running_requests=2048` is the most requests that the scheduler runs at once. The server computed this value, and we did not set it. The pool is the real limit long before 2,048 requests.
+`max_running_requests=2048` 是调度器允许同时运行的最大请求数。这是服务器自动算出的上限，而非我们手动指定。在实际到达 2,048 个请求之前很久，KV 池就会先成为真正的瓶颈。
 
-The last line names the prefix cache that the server uses. `UnifiedRadixCache` is the default radix cache, and `hicache_attached=False` says that HiCache is off. [Section 3.5](#s-eviction-policies-and-hicache) explains when to turn it on.
+最后一行标明了服务器启用的前缀缓存实现。`UnifiedRadixCache` 是默认的基数树缓存，而 `hicache_attached=False` 说明 HiCache 处于关闭状态。[第 3.5 节](#s-eviction-policies-and-hicache)会说明何时需要开启它。
 
-If the pool is smaller than your traffic needs, go to [section 3.1](#s-kv-bytes-per-token-and-the-kv-pool) to count the memory, and to [section 3.2](#s-mem-fraction-static-and-startup-sizing) to change the size.
+如果 KV 池容量小于你的业务流量需求，请查看[第 3.1 节](#s-kv-bytes-per-token-and-the-kv-pool)核算显存占用，并参考[第 3.2 节](#s-mem-fraction-static-and-startup-sizing)调整大小。
 
-## Warm up the server before you measure
+## 测量前先预热服务器 {#s-check-that-the-server-is-healthy-warm-up-the-server-before-you-measure}
 
-The listing in the first part of this section shows a `POST /generate` and a `POST /freeze_gc` before the ready line. The server sent itself one request. Then it froze the Python garbage collector, so the objects from the start are not scanned again.
+第一节的日志清单显示，在就绪行打印之前出现了一次 `POST /generate` 和一次 `POST /freeze_gc`。服务器在内部给自己发送了一条请求，随后冻结了 Python 垃圾回收器（GC），使启动阶段创建的对象不再被反复扫描。
 
-The freeze has a history. A field report from LinkedIn found garbage collection pauses of 100 to 300 ms every few seconds on a small ranking model {{field LinkedIn 2026-02}}. The fix was this warm-up and the frozen collector, merged as pull request 9241.
+这次 GC 冻结背后有一段实战教训：LinkedIn 的一份一线报告发现，在一个小型排序模型上，Python 垃圾回收每隔几秒就会引起 100 到 300 ms 的停顿 {{field LinkedIn 2026-02}}。对应的修复方案正是这次内部预热加冻结 GC，合入于 PR 9241。
 
-The warm-up does not make your first request fast on every machine. On our L4, the first request after the start reached its first token in 68 ms. On our Mac, the first request of the same kind took 889 ms. Send a few requests of your own before you measure anything.
+内部预热并不能保证所有机器上的第一条用户请求都很快。在我们的 L4 上，启动后的第一条请求在 68 ms 内返回了首 token；而在我们的 Mac 上，同一类首条请求耗时 889 ms。正式采集任何基准数据前，请先自行发送几条预热请求。
 
-## Check the first metrics
+## 查看首批监控指标 {#s-check-that-the-server-is-healthy-check-the-first-metrics}
 
-The server that we started with `--enable-metrics` serves Prometheus metrics on `/metrics`. Read four of them now, and keep the command for later:
+使用 `--enable-metrics` 启动的服务器会在 `/metrics` 暴露 Prometheus 指标。现在读取其中四个指标，并把这条命令留作后续排查用：
 
 ```bash
 curl -s http://127.0.0.1:30000/metrics | grep -E '^sglang:(num_running_reqs|num_queue_reqs|token_usage|cache_hit_rate)\{'
 ```
 
 ```listing
-title: four metrics after our L4 runs
+title: 实录 L4 服务器在基准测试后的四个指标
 source: capture/gpu/out-l4/metrics.txt
 lang: text
-note: Four lines from /metrics, read after the benchmark runs of the default server.
+note: 在默认服务器上跑完基准测试后从 /metrics 读取的四行指标。
 ---
 sglang:num_running_reqs{engine_type="unified",model_name="Qwen/Qwen3-8B",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
 sglang:num_queue_reqs{engine_type="unified",model_name="Qwen/Qwen3-8B",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
@@ -98,19 +98,19 @@ sglang:cache_hit_rate{engine_type="unified",model_name="Qwen/Qwen3-8B",moe_ep_ra
 sglang:token_usage{engine_type="unified",model_name="Qwen/Qwen3-8B",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 0.0
 ```
 
-- `num_running_reqs` and `num_queue_reqs` count the requests that run now and the requests that wait.
-- `token_usage` is the share of the KV pool in use, from 0 to 1.
-- `cache_hit_rate` is the share of prompt tokens that the prefix cache found.
+- `num_running_reqs` 和 `num_queue_reqs` 分别统计当前正在运行的请求数和正在排队等待的请求数。
+- `token_usage` 表示 KV 池当前被占用的比例，取值范围为 0 到 1。
+- `cache_hit_rate` 表示前缀缓存命中的 prompt token 比例。
 
-Our hit rate is 0.956 because our benchmarks sent many prompts with a shared prefix. On an idle server, all four values are near 0.
+我们的命中率达到 0.956，是因为基准测试发送了大量共享前缀的 prompt；在空闲服务器上，这四个值都接近 0。
 
-The endpoint is off by default. If the command prints nothing, start the server again with `--enable-metrics`. [Section 5.2](#s-the-metrics-endpoint) lists the metrics to alert on.
+该指标端点默认关闭。如果上述命令没有任何输出，请加上 `--enable-metrics` 重启服务器。[第 5.2 节](#s-the-metrics-endpoint)列出了应当配置告警的核心指标。
 
 ```takeaways
-- Use /ready to wait for a start, and /health_generate to prove the model answers.
-- Read the KV pool, max_running_requests, and tree cache lines on every start.
-- Send warm-up requests before you measure anything.
-- Read num_queue_reqs and token_usage before you blame the model for slow answers.
+- 用 /ready 等待启动完成，用 /health_generate 验证模型能够正常吐字。
+- 每次启动都核对日志里的 KV 池容量、max_running_requests 和树缓存配置行。
+- 采集任何性能指标前，先自己发送几条预热请求。
+- 在把响应慢归咎于模型前，先看 num_queue_reqs 和 token_usage。
 ```
 
-Sources: capture/gpu/out-l4/server-default.log, capture/gpu/out-l4/metrics.txt, capture/gpu/out-l4/generate.txt, capture/gpu/run.py, capture/out/generate.txt; python/sglang/srt/entrypoints/http_server.py (health, health_generate, ready, _execute_server_warmup, _freeze_gc_after_server_warmup) at v0.5.22; LinkedIn Engineering, "Scaling LLM-based ranking systems with SGLang at LinkedIn" (https://www.linkedin.com/blog/engineering/ai/scaling-llm-based-ranking-systems-with-sglang-at-linkedin, 2026-02-20); pull request 9241 (https://github.com/sgl-project/sglang/pull/9241).
+Sources: capture/gpu/out-l4/server-default.log, capture/gpu/out-l4/metrics.txt, capture/gpu/out-l4/generate.txt, capture/gpu/run.py, capture/out/generate.txt; python/sglang/srt/entrypoints/http_server.py (health, health_generate, ready, _execute_server_warmup, _freeze_gc_after_server_warmup)（v0.5.22）; LinkedIn Engineering, "Scaling LLM-based ranking systems with SGLang at LinkedIn" (https://www.linkedin.com/blog/engineering/ai/scaling-llm-based-ranking-systems-with-sglang-at-linkedin, 2026-02-20); 拉取请求 9241 (https://github.com/sgl-project/sglang/pull/9241)。
