@@ -1,57 +1,57 @@
-# Terminal y Shell
+# 终端与命令解释器(Terminal y Shell)
 
-> La terminal es donde viven los ingenieros de IA.
+> 终端是AI 工程师日常工作的地方──先熟悉这里──
 
 **Type:** Learn
 **Languages:** --
-**Prerequisites:** Phase 0, Lesson 01
-**Time:** ~35 minutes
+**Prerequisites:** 阶段 0，第 01 课
+**Time:** ~35 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Usar tuberías, redirecciones y `grep`filtrar y procesar los registros de entrenamiento desde la línea de comandos
-- Crear sesiones de tmux persistentes con múltiples paneles para entrenamiento simultáneo y monitoreo de GPU
-- Monitorear los recursos del sistema y de la GPU con `htop`¿ Qué ?`nvtop`, y `nvidia-smi`
-- Transferencia de archivos entre máquinas locales y remotas utilizando SSH, `scp`, y `rsync`
+- En orden de la línea de uso de tubos y`grep`选、处理训练日志
+- 创建带多个窗格(Pane) de duración tmux 会话, simultáneamente运行训练和GPU 监控
+- Uso `htop`¿Qué es esto?`nvtop`Y `nvidia-smi` sistemas de control y recursos de GPU
+- Utiliza SSH`scp`Y `rsync`Ficha de transmisión entre máquinas locales y remotas
 
-## El problema
+## 问题(El problema)
 
-Pasará más tiempo en el terminal que en cualquier editor. Entrenamiento, monitoreo de GPU, registro de secuencias, sesiones remotas de SSH, gestión ambiental. Cada flujo de trabajo de IA toca la cáscara. Si eres lento aquí, eres lento en todas partes.
+El tiempo que pasas en el terminal será mayor que en cualquier editor: manejar entrenamiento, controlar GPUs, hacer un registro de seguimiento, usar SSH a distancia, hablar y administrar el entorno.
 
-Esta lección cubre las habilidades terminales que son importantes para el trabajo de la IA. No hay historia de Unix. No hay inmersión profunda en el scripting Bash.
+Este curso presenta las habilidades finales de la IA  trabajo necesita ⋅ no hablar Unix  historia, no profundizar en Bash 脚本, sólo hablar de lo que necesitas ⋅
 
-## El concepto
+## 概念(El concepto)
 
 ```mermaid
 graph TD
-    subgraph tmux["tmux session: training"]
-        subgraph top["Top row"]
-            P1["Pane 1: Training run<br/>python train.py<br/>Epoch 12/100 ..."]
-            P2["Pane 2: GPU monitor<br/>watch -n1 nvidia-smi<br/>GPU: 78% | Mem: 14/24G"]
+    subgraph tmux["tmux 会话（Session）：training"]
+        subgraph top["顶部一行"]
+            P1["窗格（Pane）1：运行训练<br/>python train.py<br/>训练轮次（Epoch）12/100 ..."]
+            P2["窗格 2：GPU 监控<br/>watch -n1 nvidia-smi<br/>GPU: 78% | 显存: 14/24G"]
         end
-        P3["Pane 3: Logs + experiments<br/>tail -f logs/train.log | grep loss"]
+        P3["窗格 3：日志与实验<br/>tail -f logs/train.log | grep loss"]
     end
 ```
 
-Tres cosas funcionan a la vez, una terminal, puedes desprenderte, ir a casa, volver a la SSH y volver a conectarte.
+Una terminación simultáneamente hacer tres cosas. Puedes separarte de la conversación.
 
 ```figure
 s0-shell-pipeline
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Conozca su cáscara
+### Paso 1: Conozca su cáscara)
 
-Compruebe qué proyectil está ejecutando:
+检查正在运行哪种贝:
 
 ```bash
 echo $SHELL
 ```
 
-La mayoría de los sistemas utilizan `bash`o `zsh`Ambos funcionan bien, los comandos de este curso funcionan en ambos.
+La mayoría de los sistemas usan`bash`O `zsh`, ambos pueden ser usados.
 
-Cosas clave que hay que saber:
+需要掌握的要点:
 
 ```bash
 # Move around
@@ -73,9 +73,9 @@ clear   # or Ctrl+L
 # Ctrl+Z
 ```
 
-### Paso 2: Piping y redirecciones
+### Paso 2: tuberías y redirecciones)
 
-El tubo conecta los comandos entre sí. Así es como procesas registros, filtros de salida y herramientas de cadena.
+El tubo conectará varias órdenes, para procesar el diario, seleccionar las salidas y los instrumentos de conexión.
 
 ```bash
 # Count how many times "loss" appears in a log
@@ -97,19 +97,19 @@ python train.py > output.log 2> errors.log
 python train.py > train_full.log 2>&1
 ```
 
-Los tres redirecciones que necesitas:
+Necesitas dominar cuatro tipos de canalización y conducción:
 
-| Symbol | What it does |
+| 符号 | 作用 |
 |--------|-------------|
-| `>` | Write stdout to file (overwrite) |
-| `>>` | Append stdout to file |
-| `2>` | Write stderr to file |
-| `2>&1` | Send stderr to same place as stdout |
-| `\|` | Send stdout of one command as stdin to the next |
+| `>` | 将标准输出（stdout）写入文件，覆盖已有内容 |
+| `>>` | 将标准输出追加到文件 |
+| `2>` | 将标准错误（stderr）写入文件 |
+| `2>&1` | 将标准错误发送到与标准输出相同的位置 |
+| `\|` | 将一个命令的标准输出作为下一个命令的标准输入（stdin） |
 
-### Paso 3: Procesos de fondo
+### 第 3 步:后台进程(Pase 3: Procesos de fondo)
 
-Las carreras de entrenamiento tardan horas, no quieres mantener abierto el terminal todo el tiempo.
+El entrenamiento se lleva un par de horas. No quieres que me quedes en el final.
 
 ```bash
 # Run in background (output still goes to terminal)
@@ -131,19 +131,19 @@ kill %1
 kill $(pgrep -f "train.py")
 ```
 
-La diferencia entre `&`¿ Qué ?`nohup`, y `screen`- ¿ Qué ?`tmux`¿Qué es esto ?
+`&`¿Qué es esto?`nohup`Y `screen`- ¿ Qué ?`tmux`的区别:
 
-| Method | Survives terminal close? | Can reattach? |
+| 方法 | 关闭终端后继续运行？ | 能重新附加？ |
 |--------|-------------------------|---------------|
-| `command &` | No | No |
-| `nohup command &` | Yes | No (check log file) |
-| `screen` / `tmux` | Yes | Yes |
+| `command &` | 否 | 否 |
+| `nohup command &` | 是 | 否（查看日志文件） |
+| `screen` / `tmux` | 是 | 是 |
 
-Para cualquier cosa que dure más de unos minutos, use tmux.
+Si quieres que funcione más de unos minutos, usa tu tucto.
 
-### Paso 4: Tmux
+### ¡Cuál es el primer paso!
 
-tmux permite crear sesiones terminales persistentes con múltiples paneles. Esta es la herramienta única más útil para gestionar las carreras de entrenamiento.
+Tmux puede crear con varias ventanas de terminal permanente. Es el instrumento más práctico para manejar el entrenamiento de operación.
 
 ```bash
 # Install
@@ -177,7 +177,7 @@ tmux ls
 tmux kill-session -t training
 ```
 
-Una sesión típica de flujo de trabajo de IA:
+典型 AI 工作流程会话:
 
 ```bash
 tmux new -s train
@@ -196,7 +196,7 @@ tail -f logs/experiment.log
 # tmux attach -t train
 ```
 
-### Paso 5: Monitoreo con htop y nvtop
+### 第 5 步: usar htop 和 nvtop 监控(Pase 5: Monitoreo con htop y nvtop)
 
 ```bash
 # System processes (better than top)
@@ -216,15 +216,15 @@ watch -n1 nvidia-smi
 nvidia-smi --query-compute-apps=pid,name,used_memory --format=csv
 ```
 
-`htop`las llaves que utilizará:
-- `F6`o `>`para ordenar por columna (ordenar por memoria para encontrar fugas de memoria)
-- `F5`para cambiar la vista de árbol (ver procesos infantiles)
-- `F9`para matar un proceso
-- `/`para buscar un nombre de proceso
+ Uso habitual `htop`快捷键:
+- `F6`O `>`:按列排序(按内存排序可寻找内存泄漏(Leaque de memoria))
+- `F5`:切换树状视图,查看子进程(Programa de los niños)
+- `F9`: Finalización del proceso
+- `/`: búsqueda de los procesos
 
-### Paso 6: SSH para cajas de GPU remotas
+### Paso 6: a través de SSH 连接远程 GPU 机器(Pase 6: SSH para cajas de GPU remotas)
 
-Cuando alquila una GPU en la nube (Lambda, RunPod, Vast.ai), se conecta a través de SSH.
+租用云端 GPU(Lambda、RunPod、Vast.ai) 时, mediante SSH 连接。
 
 ```bash
 # Basic connection
@@ -257,15 +257,15 @@ ssh -L 8888:localhost:8888 user@gpu-box-ip
 # ssh gpu
 ```
 
-### Paso 7: Alias útiles para el trabajo de IA
+### 第 7 步:AI 工作中的实用别名(Pase 7: Alias útiles para el trabajo de la IA)
 
-Añade esto a su `~/.bashrc`o `~/.zshrc`¿Qué es esto ?
+Añadir el siguiente contenido`~/.bashrc`O `~/.zshrc`¿Qué es esto ?
 
 ```bash
 source phases/00-setup-and-tooling/10-terminal-and-shell/code/shell_aliases.sh
 ```
 
-O copiar las que quieras.
+También puede sólo copiar la parte necesaria.
 
 ```bash
 # GPU status at a glance
@@ -281,11 +281,11 @@ alias ae='source .venv/bin/activate'
 alias watchloss='tail -f logs/*.log | grep --line-buffered "loss"'
 ```
 
-¿ Qué ?`code/shell_aliases.sh`para el conjunto completo.
+完整集合见 `code/shell_aliases.sh`¿Qué es eso?
 
-### Paso 8: patrones de terminales comunes de IA
+### 第 8 步:常见 AI 终端操作模式(Pase 8: patrones comunes de terminales de IA)
 
-Estos se presentan repetidamente en la práctica:
+Los siguientes procedimientos en la práctica se utilizan repetidamente:
 
 ```bash
 # Run training, log everything, notify when done
@@ -315,34 +315,44 @@ env | grep -i cuda
 env | grep -i torch
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-Aquí está cuando cada herramienta entra en juego durante este curso:
+Las situaciones de uso de cada instrumento en este curso son las siguientes:
 
-| Tool | When you use it |
+| 工具 | 使用场景 |
 |------|----------------|
-| tmux | Every training run (Phases 3+) |
-| `tail -f` + `grep` | Monitoring training logs |
-| `nohup` / `&` | Quick background tasks |
-| `htop` / `nvtop` | Debugging slow training, OOM errors |
-| SSH + `rsync` | Working on cloud GPUs |
-| Piping + redirects | Processing experiment results |
-| Aliases | Saving time on repetitive commands |
+| tmux | 每次训练运行（阶段 3 及以后） |
+| `tail -f` + `grep` | 监控训练日志 |
+| `nohup` / `&` | 快速执行后台任务 |
+| `htop` / `nvtop` | 排查训练缓慢、内存不足（Out of Memory，OOM）错误 |
+| SSH + `rsync` | 在云端 GPU 上工作 |
+| 管道与重定向 | 处理实验结果 |
+| 别名 | 节省重复输入命令的时间 |
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Instale tmux, cree una sesión con tres paneles y ejecuta `htop`en uno,`watch -n1 date`En otro, y un script Python en el tercero.
-2. Añadir los alias de `code/shell_aliases.sh`Configurar y recargar con su carcasa`source ~/.zshrc`(o `~/.bashrc`¿Qué es lo que se hace?
-3. Crear un registro de entrenamiento falso con `for i in $(seq 1 100); do echo "epoch $i loss: $(echo "scale=4; 1/$i" | bc)"; sleep 0.1; done > fake_train.log`y luego usar `grep`¿ Qué ?`tail`, y `awk`para extraer sólo los valores de pérdida.
-4. Configurar una entrada de configuración SSH para un servidor al que tiene acceso (o utiliza `localhost`para practicar la sintaxis).
+1. Instalar un muxo, crear con tres ventanas`htop`, otro operar `watch -n1 date`, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , y , , , , , , y , , , , , , , , , , , , , , , , , , , , , , , y , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , y , , , , , , , , , , , , , , , y , , , , , , , , , ,
+2. ¿ Qué ?`code/shell_aliases.sh`中的别名加入 shell 配置,用 `source ~/.zshrc`(o `~/.bashrc`) Recargar
+3. Uso `for i in $(seq 1 100); do echo "epoch $i loss: $(echo "scale=4; 1/$i" | bc)"; sleep 0.1; done > fake_train.log`创建模拟训练日志, reutilización `grep`¿Qué es esto?`tail`Y `awk`Sólo se puede perder el valor.
+4. Para que puedas visitar el servidor configurar SSH 条目, o usar `localhost`练习语法。
 
-## Términos clave
+### 提示(Intigo)
 
-| Term | What people say | What it actually means |
+**练习 1。**Préviene`tmux new -s practice`启动会话,按前键 `Ctrl+B`¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡ ¡`"`Y `%`切分窗格,并用 `Ctrl+B`Cambio de dirección en la ventana.`Ctrl+B`后按 `d`Se separó de la conversación, se marchó.`tmux ls`, reutilizar`tmux attach -t practice`Tres procedimientos en curso:
+
+**练习 2。**¿ Qué ?`code/shell_aliases.sh`Medio contenido añadido a `~/.zshrc`O `~/.bashrc`末尾, entonces para ejecutar el documento `source`◊ para uno de ellos un nuevo nombre de trabajo `alias`O `type <name>`, confirme el caparazón ya lo ha identificado.
+
+**练习 3。**¿ Qué es eso ?`tail -5 fake_train.log`查看日志行格式──随后用 `grep loss`过,并用 `awk '{print $NF}'` sólo imprimir la última fila;                                                                                                                                                                                                                                                           
+
+**练习 4。**¿Qué es esto?`Host gpu`配置块复制到                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        `~/.ssh/config`,把 `HostName`Y `User`改为你的服务器地址(或 `localhost`Con tu nombre de usuario)。运行 `ssh -G gpu`Imprimir SSH  Configuración completa de uso; si usted tiene un servidor accesible y confía en su clave SSH  , se puede ejecutar `ssh gpu`验证连通──
+
+## 关键术语(Términos clave)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Shell | "The terminal" | The program that interprets your commands (bash, zsh, fish) |
-| tmux | "Terminal multiplexer" | A program that lets you run multiple terminal sessions inside one window, and detach/reattach |
-| Pipe | "The bar thing" | The `\|` operator that sends one command's output as input to another |
-| PID | "Process ID" | A unique number assigned to every running process, used to monitor or kill it |
-| nohup | "No hangup" | Runs a command immune to the hangup signal, so closing the terminal won't kill it |
-| SSH | "Connecting to the server" | Secure Shell, an encrypted protocol for running commands on a remote machine |
+| 命令解释器（Shell） | “终端” | 解释命令的程序，例如 bash、zsh、fish |
+| tmux | “终端复用器（Terminal Multiplexer）” | 让你在一个窗口内运行多个终端会话，并支持分离和重新附加的程序 |
+| 管道（Pipe） | “那根竖线” | 将一个命令的输出作为另一个命令输入的 `\|` 运算符 |
+| 进程标识符（Process ID，PID） | “进程 ID” | 分配给每个运行进程的唯一编号，用于监控或终止该进程 |
+| nohup | “不挂断（No Hangup）” | 让命令不受挂断信号影响，因此关闭终端不会终止它 |
+| 安全外壳协议（Secure Shell，SSH） | “连接服务器” | 在远程机器上运行命令的加密协议 |

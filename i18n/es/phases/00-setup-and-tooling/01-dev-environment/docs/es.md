@@ -1,47 +1,47 @@
-# Medio ambiente de desarrollo
+# 开发环境 (Dev Medio ambiente)
 
-> Sus herramientas dan forma a su pensamiento.
+> 工具会塑造你的思考方式―― Una vez configurado, ponerlo en marcha―
 
 **Type:** Build
 **Languages:** Python, Node.js, Rust
-**Prerequisites:** None
-**Time:** ~45 minutes
+**Prerequisites:** 无
+**Time:** ~45 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Configure Python 3.11+, Node.js 20+, y cadenas de herramientas Rust desde cero
-- Configurar entornos virtuales y administradores de paquetes para edificaciones reproducibles
-- Verificar el acceso de la GPU con CUDA/MPS y ejecutar una operación de tensor de prueba
-- Comprender la pila de cuatro capas: sistema, paquetes, tiempos de ejecución, bibliotecas de IA
+- Desde la configuración de Python 3.11+、Node.js 20+ 和 Rust 工具链(Toolchain)
+- 配置虚拟环境(Entorno virtual) y包管理器(Package Manager), realizar la construcción de
+- 验证能否通过 CUDA/MPS 使用图形处理器(Graphics Processing Unit,GPU),并运行一次张量(Tensor)测试运算
+- Comprender sistemas 包 运行时(Runtime) AI 库 四层技术
 
-## El problema
+## 问题(El problema)
 
-Estás a punto de aprender ingeniería de IA en más de 500 lecciones usando Python, TypeScript, Rust y Julia. Si tu entorno se rompe, cada lección se convierte en una lucha contra la herramienta en lugar de aprender.
+Ustedes van a utilizar Python, TypeScript, Rust y Julia, en 500 clases más de aprendizaje de ingeniería artificial. Si el ambiente tiene problemas, cada clase se convertirá en un instrumento, en lugar de un conocimiento de aprendizaje.
 
-La mayoría de la gente omite la configuración del entorno y luego pasa horas debujando errores de importación, conflictos de versiones y controladores de CUDA faltantes.
+Muchas personas saltaron la configuración ambiental, y luego pasaron unas horas buscando errores, conflictos de versiones y CUDA.
 
-## El concepto
+## 概念(El concepto)
 
-Un entorno de ingeniería de IA tiene cuatro capas:
+La IA  Ingeniería Ambiental se divide en cuatro niveles:
 
 ```mermaid
 graph TD
-    A["4. AI/ML Libraries\nPyTorch, JAX, transformers, etc."] --> B["3. Language Runtimes\nPython 3.11+, Node 20+, Rust, Julia"]
-    B --> C["2. Package Managers\nuv, pnpm, cargo, juliaup"]
-    C --> D["1. System Foundation\nOS, shell, git, editor, GPU drivers"]
+    A["4. AI/机器学习（ML）库\nPyTorch、JAX、transformers 等"] --> B["3. 语言运行时\nPython 3.11+、Node 20+、Rust、Julia"]
+    B --> C["2. 包管理器\nuv、pnpm、cargo、juliaup"]
+    C --> D["1. 系统基础\n操作系统、shell、git、编辑器、GPU 驱动"]
 ```
 
-Installamos abajo arriba. Cada capa depende de la que está debajo de ella.
+Nos instalamos de abajo hacia arriba, cada uno de los niveles depende de la capa de abajo.
 
 ```figure
 s0-env-stack
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Fundamento del sistema
+### 第 1 步: sistemas基础(Pase 1: Fundamento del sistema)
 
-Compruebe su sistema e instale los elementos básicos.
+检查系统并安装基础工具──
 
 ```bash
 # macOS
@@ -49,15 +49,15 @@ xcode-select --install
 brew install git curl wget
 
 # Ubuntu/Debian
-sudo apt update && sudo apt install -y build-essential git curl wget
+sudo apt update && sudo apt install -y build-essential git curl wget unzip
 
 # Windows (use WSL2)
 wsl --install -d Ubuntu-24.04
 ```
 
-### Paso 2: Python con UV
+### Paso 2: Python con uv)
 
-Usamos`uv`Es 10-100 veces más rápido que pip y maneja entornos virtuales automáticamente.
+Nosotros usamos`uv`Es más rápido que el pip 10100 veces,并能自动管理虚拟环境──
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -70,7 +70,7 @@ source .venv/bin/activate  # or .venv\Scripts\activate on Windows
 uv pip install numpy matplotlib jupyter
 ```
 
-Verifique:
+验证:
 
 ```python
 import sys
@@ -82,9 +82,9 @@ a = np.array([1, 2, 3])
 print(f"Vector: {a}, dot product with itself: {np.dot(a, a)}")
 ```
 
-### Paso 3: Node.js con pnpm
+### 第 3 步: Configurar Node.js con pnpm(Pase 3: Node.js con pnpm)
 
-Para clases de TypeScript (agentes, servidores MCP, aplicaciones web).
+Utilizado en el tipo de programación de tipo de escritura, incluyendo el sistema inteligente (Agent) 模型上下文协议 (MCP) servidor y aplicación web (Web 应用)).
 
 ```bash
 curl -fsSL https://fnm.vercel.app/install | bash
@@ -96,7 +96,9 @@ npm install -g pnpm
 node -e "console.log('Node', process.version)"
 ```
 
-**macOS / Apple Silicon (M1/M2/M3/M4):**Si el instalador deja de instalar `Error: Cannot install under Rosetta 2 in ARM default prefix (/opt/homebrew)`, su terminal está funcionando bajo Rosetta 2 (`arch`huellas`i386`Instálle el arm64 forzador de fnm, cablealo en su caparazón, y luego vuelva a ejecutar los comandos anteriores desde `fnm install 22`¿Qué es esto ?
+fnm 安装器会先检查 `unzip`La falta de que dependa, se le sugiere.`Not installing fnm due to missing dependencies.`No se ha vuelto a publicar. Se encuentra en Linux, en macOS, en MacOS, en MacOS, en MacOS, en MacOS.`unzip`Ubuntu、Debian 和 WSL2 可通过步骤 1 的 apt 命令安装它(跳过这个步骤时,运行 `sudo apt install -y unzip`)。
+
+**macOS / Apple Silicon（M1/M2/M3/M4）：**Si se instala el procedimiento`Error: Cannot install under Rosetta 2 in ARM default prefix (/opt/homebrew)`停止,说明终端运行在Rosetta 2 下(`arch`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `i386`), mientras que Homebrew es el original arm64  versión.`fnm install 22`开始重新运行:
 
 ```bash
 arch -arm64 brew install fnm
@@ -104,9 +106,9 @@ echo 'eval "$(fnm env --use-on-cd)"' >> ~/.zshrc
 source ~/.zshrc
 ```
 
-### Paso 4: Corrosidad
+### Se trata de un proyecto de investigación que se desarrolla en el ámbito de la seguridad social.
 
-Para las lecciones críticas al rendimiento (inferencia, sistemas).
+Se utiliza para cursos de alto rendimiento, por ejemplo, la teoría de la inferencia y el desarrollo de sistemas.
 
 ```bash
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
@@ -117,7 +119,7 @@ cargo --version
 
 ### Paso 5: Julia (opcional)
 
-Para clases de matemáticas pesadas donde Julia brilla.
+Utilizando un curso de matemáticas de cálculo intenso, aprovechar las ventajas de Julia.
 
 ```bash
 curl -fsSL https://install.julialang.org | sh
@@ -125,7 +127,7 @@ curl -fsSL https://install.julialang.org | sh
 julia -e 'println("Julia ", VERSION)'
 ```
 
-### Paso 6: Configuración de GPU (si tiene uno)
+### 第 6 步: Configurar GPUs (si tiene uno)
 
 **NVIDIA (Linux / Windows):**
 
@@ -136,13 +138,13 @@ nvidia-smi
 uv pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu124
 ```
 
-**macOS / Apple Silicon (M1/M2/M3/M4):**No hay CUDA en un Mac que se espera, no un fracaso.**not**Pasé .`--index-url .../cuXXX`(aquellas ruedas son solo Linux / Windows, por lo que la instalación falla). Instale la construcción simple, que incluye el backend de la GPU MPS (Metal) de Apple:
+**macOS / Apple Silicon（M1/M2/M3/M4）：**Mac no apoya CUDA, es normal, no es un fallo.**不要**传入 `--index-url .../cuXXX`(Estas ruedas 包 sólo se aplica para Linux / Windows, por lo tanto se instalará)
 
 ```bash
 uv pip install torch torchvision torchaudio
 ```
 
-Verificar (funciona en cualquier plataforma):
+验证( se aplica a todas las plataformas):
 
 ```python
 import torch
@@ -152,22 +154,22 @@ if torch.cuda.is_available():
     print(f"GPU: {torch.cuda.get_device_name(0)}")
 ```
 
-No hay GPU? No hay problema. La mayoría de las clases funcionan en CPU. Para las clases pesadas de entrenamiento, utilice Google Colab o GPUs en la nube.
+没有 GPU也没关系──la mayoría de los cursos se pueden ejecutar en un procesador central (CPU) ──para los cursos de gran cantidad de entrenamiento, se puede utilizar Google Colab o GPU de nube──
 
-### Paso 7: Verifique la ruta que desea iniciar
+### Paso 7: Verifique la ruta que desea comenzar)
 
-ejecuta cada comando en esta lección desde la raíz del repositorio, el directorio que
-contiene `README.md`y `phases/`El prevuelo sólo comprueba lo que necesitas .
-comienza la ruta seleccionada. Salta las herramientas posteriores por defecto para que un nuevo aprendiz vea
-una respuesta clara en lugar de un muro de advertencias.
+Todos los mandamientos de esta clase deben funcionar en el registro de almacenamiento, es decir, incluir
+`README.md`Y `phases/`Su nombre es el de la familia de los "Profesores".
+开始选路需要的项目──默认跳过后续才会使用的工具,让新学员看到
+Una conclusión clara, no una advertencia completa.
 
-Comience la secuencia completa de principiantes:
+开始完整的初学者学习序列:
 
 ```bash
 python3 phases/00-setup-and-tooling/01-dev-environment/code/verify.py --route beginner
 ```
 
-O sólo compruebe la ruta que quieras:
+También puedo sólo revisar tu ruta de aprendizaje:
 
 ```bash
 python3 phases/00-setup-and-tooling/01-dev-environment/code/verify.py --route ml-foundations
@@ -178,43 +180,51 @@ python3 phases/00-setup-and-tooling/01-dev-environment/code/verify.py --route ag
 python3 phases/00-setup-and-tooling/01-dev-environment/code/verify.py --route certification
 ```
 
-Añadir`--show-later`cuando se desea el mismo prevuelo para inspeccionar herramientas opcionales
-Una herramienta posterior que no haya sido utilizada nunca bloqueará la
-la ruta seleccionada.
+Si quieres y una vez pre-check también check
+及后续课程使用的依赖, por favor añada `--show-later`◊ Posterior herramienta falta no lo impedirá
+Tú comienzas a elegir el camino.
 
-Cada verificación requerida fallida incluye el camino detectado o el error de importación y un
-Las habilidades de los agentes y las rutas de certificación también muestran
-las comprobaciones manuales del host porque un script Python no puede probar que un host de IA tiene
-Descubre una habilidad o que el alcance de habilidad que elijas es escritorio.
+Cada inspección necesaria que falla dará un camino de inspección o un error de entrada, así como
+具体修复命令──智能体技能(Agent Skills) y el certificado también mostrará
+需要手动执行的宿主检查, porque Python 脚本无法证明 AI 宿主已经
+发现某项技能,也无法证明所选技能作用域可写──
 
-Cuando el prevuelo de principiante pasa, imprime la primera lección ejecutable exacta:
+Después de la primera prueba del curso, se imprimirá la primera sección de la instrucción:
 
 ```text
 Ready to start Beginner course.
 Next: python3 phases/01-math-foundations/01-linear-algebra-intuition/code/vectors.py
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-Su entorno está listo para comenzar la ruta que comprobó.
-Cuando una lección pide por ellos en lugar de bloquear su primera lección en su conjunto
-Esto es lo que usará en todo el plan de estudios:
+Su entorno está listo, podemos empezar a revisar el camino.
+El programa requiere tiempo de reinstalación, no necesariamente para preparar todo el conjunto de técnicas y retrasar la primera clase.
+Todo el curso se utilizará hasta los siguientes instrumentos:
 
-| Language | Used In | Package Manager |
+| 语言 | 使用阶段 | 包管理器 |
 |----------|---------|-----------------|
-| Python | Phases 1-12 (ML, DL, NLP, Vision, Audio, LLMs) | uv |
-| TypeScript | Phases 13-17 (Tools, Agents, Swarms, Infra) | pnpm |
-| Rust | Phases 12, 15-17 (Performance-critical systems) | cargo |
-| Julia | Phase 1 (Math foundations) | Pkg |
+| Python | 阶段 1–12（机器学习（Machine Learning，ML）、深度学习（Deep Learning，DL）、自然语言处理（Natural Language Processing，NLP）、视觉、音频、大语言模型（Large Language Model，LLM）） | uv |
+| TypeScript | 阶段 13–17（工具、智能体、智能体群（Swarm）、基础设施） | pnpm |
+| Rust | 阶段 12、15–17（对性能要求高的系统） | cargo |
+| Julia | 阶段 1（数学基础） | Pkg |
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce un guión de verificación que cualquiera puede ejecutar para comprobar su configuración.
+Este curso produce un guión de verificación, cualquiera puede usarlo para revisar su propio ambiente.
 
-¿ Qué ?`outputs/prompt-env-check.md`para una respuesta que ayuda a los asistentes de IA a diagnosticar problemas ambientales.
+`outputs/prompt-env-check.md`提供一个提示词(Prompt), para ayudar a la IA 助手诊断环境问题──
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Ejecutar el guión de verificación y corregir cualquier falla
-2. Crear un entorno virtual Python para este curso e instalar PyTorch
-3. Escriba un "hola mundo" en los cuatro idiomas y ejecuta cada uno
+1. 运行验证脚本并修复所有失败项 运行验证脚本并修复所有失败项 运行验证脚本并修复所有失败项 运行验证脚本并修复所有失败项
+2. Para este curso crear Python  ambiente virtual y instalar PyTorch
+3. Usar cuatro idiomas para escribir "Hola mundo" y hacer un programa de forma progresiva
+
+### 提示(Intigo)
+
+**练习 1。**Desde el registro de almacenamiento`python3 phases/00-setup-and-tooling/01-dev-environment/code/verify.py --route beginner`, primero revisar la primera línea de la inspección fallida, volver a procesar la siguiente línea. Cuando vuelvas a ejecutar el guión y todos los controles necesarios sean completos, el examen está terminado.
+
+**练习 2。**En el registro de almacenamiento`uv venv`Crear un entorno virtual, activarlo, volver a cumplir con el paso 6 en el orden de su hardware instalar PyTorch.`python -c "import torch; print(torch.__version__)"`• Si imprimir la publicación, indicar el éxito de la instalación.
+
+**练习 3。**Utiliza概念(El concepto) 技术里四运行时:Python、基于Node.js的TypeScript、Rust 和 Julia──各自写一个小文件并分别使用`python3`¿Qué es esto?`npx tsx`(Node.js 无法直接运行) (Node.js 无法直接运行) (Node.js 无法直接运行) (Node.js 无法直接运行) (Node.js 无法直接运行) (Node.js 无法直接运行)`.ts`文件) 、`cargo run`O `rustc`y también`julia`执行── cada vez que se ejecuta, debe imprimir su mensaje y terminar el proceso.

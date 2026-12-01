@@ -1,50 +1,50 @@
-# Gestión de datos
+# Número de datos administrados
 
-> Los datos son el combustible, y la forma en que los manejas determina la velocidad.
+> Los datos son combustible. El modo de manejar lo determina.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 0, Lesson 01
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 0，第 01 课
+**Time:** ~45 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Cargar, transmitir y almacenar en caché conjuntos de datos utilizando el Face Hugging `datasets`biblioteca
-- Convertir entre los formatos CSV, JSON, Parquet y Arrow y explicar sus compensaciones
-- Crear divisiones reproducibles de tren/validación/pruebas con semillas aleatorias fijas
-- Gestionar archivos de modelos y conjuntos de datos grandes utilizando `.gitignore`, Git LFS o DVC
+- Uso de cara abrazada`datasets`库加载、流式读取(Streaming) y缓存(Cache) Datos de la colección
+- En CSV、JSON、Parquet y Arrow format entre los cambios, y explicar sus respectivos cambios
+- Usar semillas fijas y aleatorias (Random Seed) Crea un conjunto de entrenamientos, pruebas y pruebas
+- Uso `.gitignore`、Git LFS o DVC 管理大型模型和数据集文件
 
-## El problema
+## 问题(El problema)
 
-Cada proyecto de IA comienza con datos. Necesitas encontrar conjuntos de datos, descargarlos, convertirlos entre formatos, dividirlos para entrenamiento y evaluación, y versionarlos para que los experimentos sean reproducibles. Hacer esto manualmente cada vez es lento y propenso a errores. Necesitas un flujo de trabajo repetible.
+Cada proyecto de IA se inicia con datos. Necesitas buscar y descargar conjuntos de datos, transformar formatos, dividir entrenamiento y evaluar datos, y realizar la gestión de versiones para garantizar la repetibilidad de los experimentos. Cada vez que se realiza estos trabajos, es lento y fácil de hacer errores. Necesitas un conjunto de procesos de trabajo que se pueden repetir.
 
-## El concepto
+## 概念(El concepto)
 
 ```mermaid
 graph TD
-    A["Hugging Face Hub"] --> B["datasets library"]
-    B --> C["Load / Stream"]
-    C --> D["Local Cache<br/>~/.cache/huggingface/"]
-    B --> E["Format Conversion<br/>CSV, JSON, Parquet, Arrow"]
-    E --> F["Data Splits<br/>train / val / test"]
-    F --> G["Your Training Pipeline"]
+    A["Hugging Face Hub"] --> B["datasets 库"]
+    B --> C["加载 / 流式读取（Streaming）"]
+    C --> D["本地缓存（Local Cache）<br/>~/.cache/huggingface/"]
+    B --> E["格式转换（Format Conversion）<br/>CSV、JSON、Parquet、Arrow"]
+    E --> F["数据划分（Data Splits）<br/>train / val / test"]
+    F --> G["你的训练流水线（Training Pipeline）"]
 ```
 
-El rostro abrazado`datasets`La biblioteca es la forma estándar de cargar datos para el trabajo de IA. Se encarga de descargar, almacenar en caché, convertir formato y transmitir fuera de la caja.
+Un rostro abrazador .`datasets`库是 AI 工作中加载数据的标准方式,开箱即用地处理下载,缓存,形式转换和流式读取.
 
 ```figure
 s0-data-pipeline
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Instalar la biblioteca de conjuntos de datos
+### 第 1 步:安装 datasets 库(Pase 1: Instalar la biblioteca de los conjuntos de datos)
 
 ```bash
 pip install datasets huggingface_hub
 ```
 
-### Paso 2: Cargar un conjunto de datos
+### Paso 2: Cargar un conjunto de datos)
 
 ```python
 from datasets import load_dataset
@@ -54,14 +54,14 @@ print(dataset)
 print(dataset["train"][0])
 ```
 
-Esto descarga el conjunto de datos de revisión de películas de IMDB. Después de la primera descarga, se carga desde la caché en `~/.cache/huggingface/datasets/`¿ Qué ?
+Esta será la primera descarga en IMDB.`~/.cache/huggingface/datasets/`De los archivos de carga.
 
-### Paso 3: Transmite grandes conjuntos de datos
+### 第 3 步:流式读取大型数据集( Paso 3: Transmitir grandes conjuntos de datos)
 
-Algunos conjuntos de datos son demasiado grandes para caber en el disco.
+Algunos datos son demasiado grandes, el disco también se incrusta.
 
 ```python
-dataset = load_dataset("wikimedia/wikipedia", "20220301.en", split="train", streaming=True)
+dataset = load_dataset("wikimedia/wikipedia", "20231101.en", split="train", streaming=True)
 
 for i, example in enumerate(dataset):
     print(example["title"])
@@ -69,11 +69,11 @@ for i, example in enumerate(dataset):
         break
 ```
 
-El streaming te da una oportunidad .`IterableDataset`El uso de memoria se mantiene constante independientemente del tamaño del conjunto de datos.
+流式读取返回                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       `IterableDataset` La data line es procesable hasta la llegada, sin importar la cantidad de datos que haya, la ocupación de memoria se mantiene constante.
 
-### Paso 4: Formatos de conjunto de datos
+### 第 4 步: datos集格式(Pase 4: Formatos de conjunto de datos)
 
-El `datasets`La biblioteca utiliza Apache Arrow bajo el capó. Puedes convertirlo a otros formatos dependiendo de lo que tu tubería necesite.
+`datasets`库底层使用Apache Arrow──你可以根据流水线需求转换为其他格式──
 
 ```python
 dataset = load_dataset("stanfordnlp/imdb", split="train")
@@ -83,26 +83,26 @@ dataset.to_json("imdb_train.json")
 dataset.to_parquet("imdb_train.parquet")
 ```
 
-Comparación de formato:
+格式对比:
 
-| Format | Size | Read Speed | Best For |
+| 格式 | 大小 | 读取速度 | 最适合的场景 |
 |--------|------|-----------|----------|
-| CSV | Large | Slow | Human readability, spreadsheets |
-| JSON | Large | Slow | APIs, nested data |
-| Parquet | Small | Fast | Analytics, columnar queries |
-| Arrow | Small | Fastest | In-memory processing (what `datasets` uses internally) |
+| CSV | 大 | 慢 | 人工阅读、电子表格 |
+| JSON | 大 | 慢 | API、嵌套数据 |
+| Parquet | 小 | 快 | 分析、列式查询（Columnar Query） |
+| Arrow | 小 | 最快 | 内存处理（`datasets` 内部使用的格式） |
 
-Para el trabajo de IA, Parquet es el mejor formato de almacenamiento. Arrow es lo que se trabaja en la memoria. CSV y JSON son para el intercambio.
+Para la IA, Parquet es el mejor formato de almacenamiento.
 
-### Paso 5: División de datos
+### 第 5 步: datos划分(Pase 5: División de datos)
 
-Cada proyecto de ML necesita tres divisiones:
+Cada uno de los proyectos de aprendizaje automático necesita tres divisiones:
 
-- **Train**El modelo aprende de esto (normalmente el 80%)
-- **Validation**: Verifica el progreso durante la formación (normalmente 10%)
-- **Test**: Evaluación final después de la formación (normalmente 10%)
+- **训练集（Train）**El modelo de aprendizaje (normalmente 80%)
+- **验证集（Validation）**: uso de la prueba de progreso en el proceso de entrenamiento (normalmente representa el 10%)
+- **测试集（Test）**: después de la finalización del entrenamiento para la evaluación final (normalmente un 10%)
 
-Algunos conjuntos de datos vienen pre-divididos. Cuando no lo hacen, dividielos tú mismo:
+Algunos conjuntos de datos previamente se han hecho bien la división; sin palabras se divide por sí mismo:
 
 ```python
 dataset = load_dataset("stanfordnlp/imdb", split="train")
@@ -117,11 +117,11 @@ test_ds = split["test"]
 print(f"Train: {len(train_ds)}, Val: {len(val_ds)}, Test: {len(test_ds)}")
 ```
 
-Siempre fije una semilla para la reproducibilidad.
+始终设随机种子以保证可复现性 (可复现性)                                                                                                                                                                                                                                                     
 
-### Paso 6: Descargar y almacenar modelos en caché
+### 第 6 步:下载与缓存模型(Pase 6: Modelos de descarga y caché)
 
-Los modelos son archivos grandes.`huggingface_hub`librería maneja descarga y almacenamiento en caché.
+El modelo de documentos es muy grande.`huggingface_hub`库负责下载和缓存──
 
 ```python
 from huggingface_hub import hf_hub_download, snapshot_download
@@ -136,15 +136,15 @@ model_dir = snapshot_download("sentence-transformers/all-MiniLM-L6-v2")
 print(f"Full model at: {model_dir}")
 ```
 
-Modelos en caché para `~/.cache/huggingface/hub/`Una vez descargados, se cargan instantáneamente en las siguientes carreras.
+模型缓存到                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         `~/.cache/huggingface/hub/`下载完成后,后续运行即可直接加载
 
-### Paso 7: Manejar archivos grandes
+### 第 7 步: procesar grandes archivos (Etaposo 7: manejar archivos grandes)
 
-Los pesos de modelo y los grandes conjuntos de datos no deben entrar en git.
+模型权重 (Peso de modelo) y grandes datos no deben ser introducidos en la lista.
 
-**Option A: .gitignore (simplest)**
+**方案 A：.gitignore（最简单）**
 
-```
+```text
 *.bin
 *.safetensors
 *.pt
@@ -154,7 +154,7 @@ data/*.csv
 models/
 ```
 
-**Option B: Git LFS (track large files in git)**
+**方案 B：Git LFS（在 git 中跟踪大型文件）**
 
 ```bash
 git lfs install
@@ -163,9 +163,9 @@ git lfs track "*.safetensors"
 git add .gitattributes
 ```
 
-Git LFS almacena los punteros en su repo y los archivos reales en un servidor separado. GitHub le da 1 GB gratis.
+Git LFS en el almacenamiento en el almacenamiento de datos, el punto de referencia, los documentos reales se mantienen en un servidor independiente.
 
-**Option C: DVC (data version control)**
+**方案 C：DVC（数据版本控制，Data Version Control）**
 
 ```bash
 pip install dvc
@@ -175,21 +175,21 @@ git add data/training_set.parquet.dvc data/.gitignore
 git commit -m "Track training data with DVC"
 ```
 
-DVC crea pequeñas .`.dvc`Los datos en sí viven en S3, GCS, o otro backend de almacenamiento remoto.
+DVC 创建小型 `.dvc`文件来指向数据──数据本身存在 S3、GCS或其他远程存储后端 (后端存储后端) ]]
 
-| Approach | Complexity | Best For |
+| 方法 | 复杂度 | 最适合的场景 |
 |----------|-----------|----------|
-| .gitignore | Low | Personal projects, downloaded data you can re-fetch |
-| Git LFS | Medium | Teams sharing model weights via git |
-| DVC | High | Reproducible experiments, large datasets, teams |
+| .gitignore | 低 | 个人项目、可以重新获取的已下载数据 |
+| Git LFS | 中 | 团队通过 git 共享模型权重 |
+| DVC | 高 | 可复现实验、大型数据集、团队协作 |
 
-Para este curso,`.gitignore`Utilice DVC cuando necesite reproducir experimentos exactos en máquinas.
+本课程使用 `.gitignore`Ya es suficiente. Necesita reutilizar DVC en diferentes máquinas.
 
-### Paso 8: Modelos de almacenamiento
+### 第 8 步: modo de almacenamiento
 
-**Local storage**funciona para conjuntos de datos de menos de ~ 10 GB. El caché HF maneja esto automáticamente.
+**本地存储（Local Storage）** Aplicable para un conjunto de datos de aproximadamente 10 GB. HF 缓存会自动处理──
 
-**Cloud storage**es para cualquier cosa más grande o compartida entre máquinas:
+**云存储（Cloud Storage）** Aplicable para datos más grandes, o que requiere ser compartido entre varios equipos:
 
 ```python
 import os
@@ -200,59 +200,69 @@ local_path = os.path.expanduser("~/.cache/huggingface/datasets/")
 # gcs_path = "gs://my-bucket/datasets/"
 ```
 
-DVC se integra directamente con S3 y GCS:
+DVC puede integrarse directamente en S3 y GCS:
 
 ```bash
 dvc remote add -d myremote s3://my-bucket/dvc-store
 dvc push
 ```
 
-El almacenamiento en la nube se vuelve relevante cuando se ajusta a las instancias remotas de la GPU.
+Cuando se realizan pequeños ajustes en el ejemplo de GPU remoto, solo se necesitará almacenamiento.
 
-## Datos utilizados en este curso
+## 本课程使用的数据集(Configuraciones de datos utilizadas en este curso)
 
-| Dataset | Lessons | Size | What It Teaches |
+| 数据集 | 课程主题 | 大小 | 学习内容 |
 |---------|---------|------|----------------|
-| IMDB | Tokenization, classification | 84 MB | Text classification basics |
-| WikiText | Language modeling | 181 MB | Next-token prediction |
-| SQuAD | QA systems | 35 MB | Question answering, spans |
-| Common Crawl (subset) | Embeddings | Varies | Large-scale text processing |
-| MNIST | Vision basics | 21 MB | Image classification fundamentals |
-| COCO (subset) | Multimodal | Varies | Image-text pairs |
+| IMDB | 分词（Tokenization）、分类 | 84 MB | 文本分类基础 |
+| WikiText | 语言建模（Language Modeling） | 181 MB | 下一词元预测（Next-token Prediction） |
+| SQuAD | 问答系统（Question Answering，QA） | 35 MB | 问答、文本跨度（Span） |
+| Common Crawl（子集） | 嵌入（Embedding） | 不固定 | 大规模文本处理 |
+| MNIST | 视觉基础 | 21 MB | 图像分类基础 |
+| COCO（子集） | 多模态（Multimodal） | 不固定 | 图像与文本配对 |
 
-No es necesario descargar todas estas cosas ahora, cada lección especifica lo que necesita.
+Ahora no es necesario descargarlo todo. Cada clase explicará qué datos necesita.
 
-## Usalo
+## 实际应用(Use It)
 
-Ejecutar el script de utilidad para verificar todo funciona:
+运行工具脚本,验证一切正常:
 
 ```bash
 python code/data_utils.py
 ```
 
-Esto descarga un pequeño conjunto de datos, lo convierte, lo divide y imprime un resumen.
+Se descarga un pequeño conjunto de datos, se transforma en formato, se divide los datos, y se imprime un resumen.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce:
-- `code/data_utils.py`- utilidad de carga y almacenamiento en caché de datos reutilizables
-- `outputs/prompt-data-helper.md`- de manera rápida para encontrar el conjunto de datos adecuado para una tarea
+本课产 出:
+- `code/data_utils.py`: herramienta de carga y almacenamiento de datos de uso repetible
+- `outputs/prompt-data-helper.md`: para utilizarlo para tareas de búsqueda de datos
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Carga el `glue`conjunto de datos con el `mrpc`Configurar e inspeccionar los primeros 5 ejemplos
-2. Envía el `c4`conjunto de datos y contar cuántos ejemplos puede procesar en 10 segundos
-3. Convierta un conjunto de datos a Parquet y compara el tamaño del archivo a CSV
-4. Crear una división de tren/val/prueba 70/15/15 con semilla fija y verificar los tamaños
+1. Uso `mrpc`配置加载 `glue`Número de datos, ver 5 muestras
+2. 流式读取                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         `c4`Datos, estadísticas en 10 segundos
+3. Convirtiendo el conjunto de datos en Parquet, compararlo con el tamaño de los archivos de CSV
+4. Utiliza semillas fijas según el 70/15/15 划分训练集、验证集和测试集,并核实各部分大小
 
-## Términos clave
+### 提示(Intigo)
 
-| Term | What people say | What it actually means |
+**练习 1。**调用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/data_utils.py`En el centro`load_and_inspect("glue", "mrpc")`, o directamente调用 `load_dataset("glue", "mrpc")`,并打印 `ds["train"][:5]`                                                                                                                                                                                                                                                              `sentence1`¿Qué es esto?`sentence2`Y `label`¿Qué es eso?
+
+**练习 2。**¿ Qué ?`stream_dataset`Así que entremos.`streaming=True`Cargar datos y leer ejemplos en el ciclo, cuando`time.time()`超开始时间加 10秒时停止──打印读取计数; por favor, sigue funcionando dos veces, ya que la primera contiene el tiempo de inicio de la conexión──
+
+**练习 3。** referente `convert_format`, usar `to_csv`Y `to_parquet`Guardar la misma parte de los datos, y luego usar `ls -lh`O `os.path.getsize`En comparación con los documentos en tamaño.`load_from_parquet`Cuando el parque se encuentra en la zona, el número de parques no ha cambiado.
+
+**练习 4。**Uso fijo `seed`调用两次                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         `train_test_split`La primera separación es del 30%, la segunda separación es del 30%, la segunda separación es del 30%.
+
+## 关键术语(Términos clave)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Dataset split | "Training data" | A named subset (train/val/test) used at different stages of the ML lifecycle |
-| Streaming | "Load it lazily" | Processing data row by row from a remote source without downloading the full dataset |
-| Parquet | "Compressed CSV" | A columnar file format optimized for analytical queries and storage efficiency |
-| Arrow | "Fast dataframe" | An in-memory columnar format used internally by the datasets library for zero-copy reads |
-| Git LFS | "Git for big files" | An extension that stores large files outside the git repo while keeping pointers in version control |
-| DVC | "Git for data" | A version control system for datasets and models that integrates with cloud storage |
-| Cache | "Already downloaded" | A local copy of previously fetched data, stored at ~/.cache/huggingface/ by default |
+| 数据集划分（Dataset Split） | “训练数据” | 在 ML 生命周期不同阶段使用的具名子集（train/val/test） |
+| 流式读取（Streaming） | “惰性加载” | 从远程来源逐行处理数据，而不下载完整数据集 |
+| Parquet | “压缩版 CSV” | 为分析查询和存储效率优化的列式文件格式（Columnar File Format） |
+| Arrow | “快速数据帧” | datasets 库内部用于零拷贝（Zero-copy）读取的内存列式格式 |
+| Git LFS | “大文件版 Git” | 将大型文件存储在 git 仓库之外，同时将指针保留在版本控制中的扩展 |
+| DVC | “数据版 Git” | 与云存储集成、用于数据集和模型的版本控制系统 |
+| 缓存（Cache） | “已经下载过了” | 先前获取数据的本地副本，默认保存在 ~/.cache/huggingface/ |

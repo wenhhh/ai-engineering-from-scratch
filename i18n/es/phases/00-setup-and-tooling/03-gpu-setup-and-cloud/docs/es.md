@@ -1,61 +1,67 @@
-# Configuración de GPU y nube
+# GPU 配置与云端使用(GPU Configuración y nube)
 
-> El entrenamiento en CPU es bueno para aprender.
+> Aprender a usar la CPU  entrenamiento no tiene problemas ⋅ realmente realizar el entrenamiento necesita GPU⋅
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 0, Lesson 01
-**Time:** ~45 minutes
+**Prerequisites:** 阶段 0，第 01 课
+**Time:** ~45 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Verifique la disponibilidad de GPU local utilizando `nvidia-smi`y la API CUDA de PyTorch
-- Configurar Google Colab con una GPU T4 para experimentos gratuitos basados en la nube
-- Indique la multiplicación de matriz de referencia en CPU vs GPU y mide la aceleración
-- Estima el modelo más grande que se ajusta a su VRAM usando la regla de pulgar fp16
+- Uso `nvidia-smi`Y PyTorch de CUDA API 验证本地 GPU ¿Y si está disponible
+- Para Google Colab  Configurar T4 GPU, gratis para llevar a cabo la experiencia en el nube
+- Para el CPU y GPU de la matriz multiplicada por el proceso de base de pruebas (BENCHMARK), la medida de aceleración (ASPED)
+- Según la ley de la experiencia de fp16, la estimación de la RAM de vídeo, VRAM) puede contener el mayor modelo
 
-## El problema
+## 问题(El problema)
 
-La mayoría de las clases en las fases 1-3 funcionan bien en CPU. Pero una vez que comienzas a entrenar CNNs, transformadores o LLM (fase 4+), necesitas aceleración de GPU. Una carrera de entrenamiento que dura 8 horas en CPU toma 10 minutos en GPU.
+La mayoría de los cursos de la fase 13 usan CPU para funcionar bien. Pero cuando empiezas a entrenar en la red neuronal convolucionaria (CNN) ‒Transformer o en el modelo de lenguaje (Large Language Model, LLM) ‒La fase 4 及 posterior), necesitas GPU para acelerar la velocidad.
 
-Tienes tres opciones: GPU local, GPU en la nube o Google Colab (gratuito).
+Tienes tres opciones: GPU local, GPU de terminal o Google Colab.
 
-## El concepto
+## 概念(El concepto)
 
-```
-Your options:
+```text
+可选方案：
 
-1. Local NVIDIA GPU
-   Cost: $0 (you already have it)
-   Setup: Install CUDA + cuDNN
-   Best for: Regular use, large datasets
+1. 本地 NVIDIA GPU
+   费用：$0（你已经拥有它）
+   配置：安装 CUDA + cuDNN
+   最适合：日常使用、大型数据集
 
-2. Google Colab (free tier)
-   Cost: $0
-   Setup: None
-   Best for: Quick experiments, no GPU at home
+2. Google Colab（免费套餐）
+   费用：$0
+   配置：无
+   最适合：快速实验、家中没有 GPU 的情况
 
-3. Cloud GPU (Lambda, RunPod, Vast.ai)
-   Cost: $0.20-2.00/hr
-   Setup: SSH + install
-   Best for: Serious training, large models
+3. 云端 GPU（Lambda、RunPod、Vast.ai）
+   费用：$0.20-2.00/小时
+   配置：SSH 连接 + 安装
+   最适合：正式训练、大型模型
 ```
 
 ```figure
 s0-gpu-dispatch
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Opción 1: GPU local de NVIDIA
+### 方案 1:本地 NVIDIA GPU(opción 1: GPU local de NVIDIA)
 
-Compruebe si tiene uno:
+Chequear si hay GPU disponible:
 
 ```bash
 nvidia-smi
 ```
 
-Instalar PyTorch con CUDA:
+En Linux, las ruedas de configuración están equipadas con CUDA; en Windows, por favor, visite el selector de pytorch.org para copiar el comando de instalación de CUDA.
+
+```bash
+pip install torch torchvision torchaudio
+```
+
+ Seguir el control PyTorch si puede reconocer a la GPU:
 
 ```python
 import torch
@@ -67,17 +73,17 @@ if torch.cuda.is_available():
     print(f"Memory: {torch.cuda.get_device_properties(0).total_memory / 1e9:.1f} GB")
 ```
 
-### Opción 2: Colab de Google
+### 方案 2:Google Colab(Opción 2: Google Colab)
 
-1. ¡ Vamos ![colab.research.google.com](https://colab.research.google.com)
-2. Tiempo de ejecución > Cambia el tipo de tiempo de ejecución > GPU T4
-3. - ¿ Qué ?`!nvidia-smi`para verificar
+1. 访问 [colab.research.google.com](https://colab.research.google.com)
+2. 选择运行时(Runtime)> 更改运行时类型(Cambiar el tipo de tiempo de ejecución)> T4 GPU
+3. 运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `!nvidia-smi` realizar la prueba
 
-Cargue los cuadernos de este curso directamente a Colab.
+将本课程的笔记本 (Notebook) directamente hasta Colab.
 
-### Opción 3: GPU en la nube
+### 方案 3: GPU de la nube
 
-Para Lambda Labs, RunPod o Vast.ai:
+Para Lambda Labs、RunPod o Vast.ai:
 
 ```bash
 ssh user@your-gpu-instance
@@ -86,16 +92,16 @@ pip install torch torchvision torchaudio
 python -c "import torch; print(torch.cuda.get_device_name(0))"
 ```
 
-### ¿No hay GPU?
+### ¿No hay GPU, no hay problema?
 
-La mayoría de las clases funcionan en CPU. Los que necesitan GPU dirán eso e incluirán enlaces Colab.
+La mayoría de los cursos pueden funcionar en la CPU.
 
 ```python
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print(f"Using: {device}")
 ```
 
-## Construir: GPU vs CPU referencia
+## 动手实现:GPU y CPU 基准测试(Construirlo: GPU vs CPU benchmark)
 
 ```python
 import torch
@@ -124,17 +130,25 @@ if torch.cuda.is_available():
     print(f"Speedup: {cpu_time / gpu_time:.0f}x")
 ```
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Ejecutar el índice de referencia de arriba y comparar CPU vs GPU veces
-2. Si no tienes una GPU, ejecuta en Google Colab y compara
-3. Compruebe la cantidad de memoria de GPU que tiene y estima el modelo más grande que pueda caber (regla de pulgar: 2 bytes por parámetro para fp16)
+1. 运行上述基准测试, comparación de CPU y GPU de consumo
+2. Si no hay GPU, está en Google Colab
+3. 检查显存容量,估算能容纳的最大模型 (la mayor capacidad de almacenamiento en el sistema de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos
 
-## Términos clave
+### 提示(Intigo)
 
-| Term | What people say | What it actually means |
+**练习 1。**El código de la primera línea de CPU se utiliza para la segunda línea de CPU, así que el segundo número de CPU se utiliza para la segunda línea de CPU.
+
+**练习 2。**En Colab selecciona Runtime > Cambia el tipo de tiempo de ejecución > GPU, luego pega el test de base en un único modo.`!nvidia-smi`Sólo cuando realmente muestra un GPU de tipo, los resultados de la prueba de base son significativos.
+
+**练习 3。** referente `code/gpu_check.py`, usar `torch.cuda.get_device_properties(0).total_memory / 1e9`读取总显存──将字节数除以2 即可估算出fp16下的理论最大参数, pero debe dejarse un excedente, ya que el valor activado y CUDA 上下文 también ocupan el显存──
+
+## 关键术语(Términos clave)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| CUDA | "GPU programming" | NVIDIA's parallel computing platform that lets you run code on the GPU |
-| VRAM | "GPU memory" | Video RAM on the GPU, separate from system RAM. Limits model size. |
-| fp16 | "Half precision" | 16-bit floating point, uses half the memory of fp32 with minimal accuracy loss |
-| Tensor Core | "Fast matrix hardware" | Specialized GPU cores for matrix multiplication, 4-8x faster than regular cores |
+| CUDA | “GPU 编程” | NVIDIA 的并行计算平台，让你可以在 GPU 上运行代码 |
+| 显存（Video RAM，VRAM） | “GPU 内存” | GPU 上的视频内存，独立于系统内存，其容量限制了模型大小。 |
+| fp16 | “半精度（Half precision）” | 16 位浮点数，内存占用是 fp32 的一半，精度损失很小 |
+| 张量核心（Tensor Core） | “高速矩阵硬件” | 专用于矩阵乘法的 GPU 核心，比普通核心快 4–8 倍 |

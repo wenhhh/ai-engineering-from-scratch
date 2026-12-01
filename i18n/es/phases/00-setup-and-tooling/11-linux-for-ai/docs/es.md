@@ -1,47 +1,47 @@
-# Linux para IA
+# 面向 AI de Linux (Linux para AI)
 
-> La mayoría de la IA funciona en Linux. Necesitas saber lo suficiente para no quedar atascado.
+> La mayoría de las operaciones de IA se realizan en Linux.
 
 **Type:** Learn
 **Languages:** --
-**Prerequisites:** Phase 0, Lesson 01
-**Time:** ~30 minutes
+**Prerequisites:** 阶段 0，第 01 课
+**Time:** ~30 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Navega el sistema de archivos Linux y realiza operaciones de archivos esenciales desde la línea de comandos
-- Gestionar los permisos de archivos con `chmod`y `chown`para resolver los errores de "Permiso negado"
-- Instalar paquetes de sistema con `apt`y configurar una caja de GPU fresca para el trabajo de IA
-- Identificar las diferencias entre macOS y Linux que generalmente causan problemas a los desarrolladores que trabajan en máquinas remotas
+- 浏览 Linux 文件系统(File System), desde orden行执行基本文件操作
+- Uso `chmod`Y `chown`管理文件权限(Permiso), resolverPermiso rechazado(权限被拒绝) error
+- Uso `apt`Instalar un sistema de procesamiento para nuevas GPUs
+- 识别 转向Linux 时, 区别与陷在远程机器工作中常见的差异与陷
 
-## El problema
+## 问题(El problema)
 
-Se desarrolla en macOS o Windows. Pero en el momento en que se pone en una caja de GPU en la nube, alquilar una instancia Lambda, o girar una máquina EC2, se aterriza en Ubuntu. La terminal es tu única interfaz. No hay Finder, no hay Explorer, no hay interfaz gráfica. Si no puedes navegar por el sistema de archivos, instalar paquetes y administrar procesos desde la línea de comandos, estás atrapado pagando horas de GPU inactivas mientras buscas en Google "cómo deszipar un archivo en Linux".
+Usted está en macOS o Windows en el desarrollo. Pero una vez que se conecta a la nube de la GPU de la terminal SSH ⋅ alquila Lambda ⋅ ejemplo o inicia EC2 ⋅ máquina, ya entró en Ubuntu. El terminal es la única interfaz de operación, sin Finder ⋅ recursos administradores, ni interfaz gráfica de usuario ⋅ Interfaz gráfica de usuario, GUI ⋅ si no se realiza el proceso de instalación y gestión de la orden de un sistema de archivos, sólo puede un lado para el pago de GPU ⋅ en blanco, un lado para la búsqueda de cómo resolver archivos en Linux ⋅
 
-Esta es una guía de supervivencia. Cubre exactamente lo que necesitas para operar en una máquina Linux remota para el trabajo de la IA. Nada más.
+Este es un manual de supervivencia, que sólo cubre las operaciones necesarias para realizar el trabajo de IA en máquinas Linux remotas, sin hacer expansiones adicionales.
 
-## Diseño del sistema de archivos
+## 文件系统布局(Layout del sistema de archivos)
 
-Linux organiza todo bajo una sola raíz .`/`No hay ninguna .`C:\`o `/Volumes`Los directorios que realmente tocarás:
+Linux organizará todo el contenido en un único directorio raíz .`/`¡No hay nada!`C:\`O `/Volumes` 你实际会接触的目录如下:
 
 ```mermaid
 graph TD
-    root["/"] --> home["home/your-username/<br/>Your files — clone repos, run training"]
-    root --> tmp["tmp/<br/>Temporary files, cleared on reboot"]
-    root --> usr["usr/<br/>System programs and libraries"]
-    root --> etc["etc/<br/>Config files"]
-    root --> varlog["var/log/<br/>Logs — check when something breaks"]
-    root --> mnt["mnt/ or /media/<br/>External drives and volumes"]
-    root --> proc["proc/ and /sys/<br/>Virtual files — kernel and hardware info"]
+    root["/"] --> home["home/your-username/<br/>你的文件：克隆仓库、运行训练"]
+    root --> tmp["tmp/<br/>临时文件，重启时清空"]
+    root --> usr["usr/<br/>系统程序与库"]
+    root --> etc["etc/<br/>配置文件"]
+    root --> varlog["var/log/<br/>日志：出错时查看"]
+    root --> mnt["mnt/ 或 /media/<br/>外接磁盘与卷（Volume）"]
+    root --> proc["proc/ 和 /sys/<br/>虚拟文件：内核（Kernel）与硬件信息"]
 ```
 
-Su directorio de hogar es`~`o `/home/your-username`Casi todo lo que haces sucede aquí.
+Su principal directorio (Home Directory) es`~`O `/home/your-username` Prácticamente todo el trabajo se lleva a cabo aquí
 
-## Mandamientos esenciales
+## 基本命令 (Comando esencial)
 
-Estos son los 15 comandos que cubren el 95% de lo que harás en una caja de GPU remota.
+Los siguientes 13 comandos cubren la mayoría de las operaciones diarias en las máquinas de GPU remotas:
 
-### De moverse
+### 切换位置(Moving Around)
 
 ```bash
 pwd                         # Where am I?
@@ -52,7 +52,7 @@ cd ~                        # Go home
 cd ..                       # Go up one level
 ```
 
-### Archivos y directorios
+### 文件与目录 (Files y directorios)
 
 ```bash
 mkdir my-project            # Create a directory
@@ -68,9 +68,9 @@ rm file.txt                 # Delete a file (no trash, it's gone)
 rm -rf my-dir/              # Delete a directory and everything inside
 ```
 
-`rm -rf`No hay nada que deshacer, revisa el camino antes de entrar.
+`rm -rf`Se puede eliminar el contenido permanente, no se puede revocar.
 
-### Leer archivos
+### 读取文件(Leer archivos)
 
 ```bash
 cat file.txt                # Print entire file
@@ -80,7 +80,7 @@ tail -f log.txt             # Follow a log file in real time (Ctrl+C to stop)
 less file.txt               # Scroll through a file (q to quit)
 ```
 
-### Buscando
+### 搜索(Buscar)
 
 ```bash
 grep "error" training.log           # Find lines containing "error"
@@ -91,9 +91,9 @@ find . -name "*.py"                 # Find all Python files under current dir
 find . -name "*.ckpt" -size +1G     # Find checkpoint files larger than 1GB
 ```
 
-## Permisos
+## 权限(Permisos)
 
-Cada archivo en Linux tiene un propietario y bits de permisos. Te encontrarás con esto cuando los scripts no se ejecutan o no puedes escribir a un directorio.
+Cada archivo en Linux tiene un propietario y un permiso de acceso. Cuando el guión no puede ejecutarse o el directorio no puede escribirse, se encuentra con estos conceptos.
 
 ```bash
 ls -l train.py
@@ -103,7 +103,7 @@ ls -l train.py
 #        ^^        everyone else: read only
 ```
 
-Correcciones comunes:
+常见修复方法:
 
 ```bash
 chmod +x train.sh           # Make a script executable
@@ -113,11 +113,11 @@ chmod 644 config.yaml       # Owner: read+write, others: read only
 chown user:group file.txt   # Change who owns a file (needs sudo)
 ```
 
-Cuando algo dice "Permisón negada", casi siempre es un problema de permisos. `chmod +x`o `sudo`arreglará la mayoría de los casos.
+Cuando se niega el permiso, casi siempre se trata de un problema de derecho.`chmod +x`O `sudo`¿Qué es eso?
 
-## Gestión de paquetes (apto)
+## 包管理(Gestión de paquetes,apto)
 
-Utiliza Ubuntu `apt`Así es como se instala software a nivel de sistema.
+Ubuntu `apt`, a través de la cual se instala un sistema de software de clase.
 
 ```bash
 sudo apt update             # Refresh the package list (always do this first)
@@ -129,7 +129,7 @@ apt list --installed        # What's installed?
 sudo apt remove htop        # Uninstall
 ```
 
-Paquetes comunes que instalarás en una caja de GPU nueva:
+Nuevo paquete de GPU  Máquinas de instalación constante:
 
 ```bash
 sudo apt update && sudo apt install -y \
@@ -143,9 +143,9 @@ sudo apt update && sudo apt install -y \
     python3-venv
 ```
 
-## Usuarios y sudo
+## User户与 sudo(Usuarios y sudo)
 
-Normalmente estás conectado como usuario regular. Algunas operaciones necesitan acceso root (admin).
+Usted normalmente se registra como usuario ordinario. Algunas operaciones requieren de la raíz.
 
 ```bash
 whoami                      # What user am I?
@@ -153,11 +153,11 @@ sudo command                # Run a single command as root
 sudo su                     # Become root (exit to go back, use sparingly)
 ```
 
-En las instancias de GPU en la nube, normalmente eres el único usuario y ya tienes acceso a sudo. No ejecutes todo como root.
+En el caso de la GPU de nube, usualmente eres el único usuario, y ya tienes los derechos de sudo. No uses sudo en tu root, sólo cuando lo necesites.
 
-## Procesos y sistemas
+## 进程与系统d
 
-Cuando tu entrenamiento está suspendido, o necesitas comprobar lo que está funcionando:
+训练挂起 () 或需要检查正在运行程序时:
 
 ```bash
 htop                        # Interactive process viewer (q to quit)
@@ -167,7 +167,7 @@ kill -9 12345               # Force kill (use when graceful doesn't work)
 nvidia-smi                  # GPU processes and memory usage
 ```
 
-sistemad administra servicios (daemones de fondo). lo utilizará si ejecuta servidores de inferencia:
+sistemad 管理服务,也就是后台守护进程(Daemon) ・・・运行推理服务器(Inference Server) 时会使用到它:
 
 ```bash
 sudo systemctl start nginx          # Start a service
@@ -177,9 +177,9 @@ sudo systemctl status nginx         # Check if it's running
 sudo systemctl enable nginx         # Start automatically on boot
 ```
 
-## Espacio en disco
+## 磁盘空间(Espacio en disco)
 
-Las cajas de GPU a menudo tienen espacio limitado en el disco. Los modelos y conjuntos de datos lo llenan rápidamente.
+El espacio en el disco de las máquinas GPU es normalmente limitado, los modelos y los conjuntos de datos pronto se llenarán.
 
 ```bash
 df -h                       # Disk usage for all mounted drives
@@ -193,7 +193,7 @@ du -sh /data/checkpoints/   # Check how big your checkpoints are
 du -h --max-depth=1 / 2>/dev/null | sort -hr | head -20
 ```
 
-Los ahorros de espacio comunes:
+常见节省空间的方法:
 
 ```bash
 # Clear pip cache
@@ -206,9 +206,9 @@ sudo apt clean
 rm -rf checkpoints/epoch_01/ checkpoints/epoch_02/
 ```
 
-## Las redes
+## 网络操作(Red)
 
-Se descargarán modelos, transferir archivos, y golpear API desde la línea de comandos.
+Usted va a descargar el modelo de orden, transmitir archivos y modificar API.
 
 ```bash
 # Download files
@@ -226,11 +226,11 @@ rsync -avz --progress ./data/ user@remote:/data/
 rsync -avz --progress user@remote:/results/ ./results/
 ```
 
-Usar`rsync`- ¿ Qué ?`scp`Sólo transfiere cambios de bytes y maneja conexiones interrumpidas.
+传输大型内容时, prioridad `rsync`Y no`scp`◊ Sólo transmite los cambios de la letra,并能处理连接中断──
 
-## Mantenga las sesiones vivas
+## Mantener las sesiones vivas)
 
-Cuando se pone en una caja remota, cerrar su computadora portátil mata su entrenamiento.
+通过SSH 连接远程机器后,合上笔记本电脑会终止训练――tmux se puede evitar esta situación――
 
 ```bash
 tmux new -s train           # Start a new session named "train"
@@ -246,11 +246,11 @@ tmux attach -t train        # Reattach to session
 # Ctrl+B, then arrow keys   # Switch between panes
 ```
 
-Siempre se ejecuta un largo entrenamiento dentro de la casa.
+长时间训练任务务必在tmux内运行,每次都应如此──
 
-## WSL2 para usuarios de Windows
+## Windows usuario de WSL2(WSL2 para usuarios de Windows)
 
-Si estás en Windows, WSL2 te da un ambiente Linux real sin doble arranque.
+Si se utiliza Windows, WSL2 puede proporcionar un verdadero Linux  ambiente, sin necesidad de configurar dos sistemas para iniciar (Dual Boot) 
 
 ```bash
 # In PowerShell (admin)
@@ -260,48 +260,60 @@ wsl --install -d Ubuntu-24.04
 sudo apt update && sudo apt upgrade -y
 ```
 
-WSL2 ejecuta un kernel Linux real. Todo en esta lección funciona dentro de él. Sus archivos de Windows están en`/mnt/c/Users/YourName/`desde dentro de WSL.
+WSL2 运行真正的Linux内核──本课所有操作都能在其中使用──在 WSL 内部, tus Windows 文件位于 `/mnt/c/Users/YourName/`¿Qué es eso?
 
-La GPU de paso funciona con los controladores NVIDIA instalados en el lado de Windows. Instale el controlador NVIDIA de Windows (no el de Linux), y CUDA estará disponible dentro de WSL2.
+GPU 直通(GPU Passthrough) se combina con Windows 端安装的 NVIDIA 驱动工作──安装 Windows NVIDIA 驱动, en lugar de Linux 驱动, en WSL2 se puede utilizar CUDA──
 
-## Gotchas: macOS a Linux
+## Desde macOS a Linux de la trampa común (Gotchas: macOS a Linux)
 
-Cosas que te echarán de trampa si vienes de macOS:
+Desde macOS, las siguientes diferencias te hacen encontrar problemas fácilmente:
 
-| macOS | Linux | Notes |
+| macOS | Linux | 说明 |
 |-------|-------|-------|
-| `brew install` | `sudo apt install` | Different package names sometimes. `brew install htop` vs `sudo apt install htop` works the same, but `brew install readline` vs `sudo apt install libreadline-dev` does not. |
-| `open file.txt` | `xdg-open file.txt` | But you won't have a GUI on a remote box. Use `cat` or `less`. |
-| `pbcopy` / `pbpaste` | Not available | Pipe to/from clipboard doesn't exist over SSH. |
-| `~/.zshrc` | `~/.bashrc` | macOS defaults to zsh. Most Linux servers use bash. |
-| `/opt/homebrew/` | `/usr/bin/`, `/usr/local/bin/` | Binaries live in different places. |
-| `sed -i '' 's/a/b/' file` | `sed -i 's/a/b/' file` | macOS sed needs an empty string after `-i`. Linux does not. |
-| Case-insensitive filesystem | Case-sensitive filesystem | `Model.py` and `model.py` are two different files on Linux. |
-| Line endings `\n` | Line endings `\n` | Same. But Windows uses `\r\n`, which breaks bash scripts. Run `dos2unix` to fix. |
+| `brew install` | `sudo apt install` | 包名称有时不同。`brew install htop` 与 `sudo apt install htop` 的包名相同，但 `brew install readline` 对应的是 `sudo apt install libreadline-dev`。 |
+| `open file.txt` | `xdg-open file.txt` | 但远程机器通常没有 GUI，应使用 `cat` 或 `less`。 |
+| `pbcopy` / `pbpaste` | 不可用 | SSH 中没有这种通过管道读写剪贴板的方式。 |
+| `~/.zshrc` | `~/.bashrc` | macOS 默认使用 zsh，大多数 Linux 服务器使用 bash。 |
+| `/opt/homebrew/` | `/usr/bin/`, `/usr/local/bin/` | 二进制程序位于不同位置。 |
+| `sed -i '' 's/a/b/' file` | `sed -i 's/a/b/' file` | macOS sed 在 `-i` 后需要空字符串，Linux 不需要。 |
+| 不区分大小写的文件系统 | 区分大小写的文件系统 | 在 Linux 上，`Model.py` 和 `model.py` 是两个不同文件。 |
+| 换行符 `\n` | 换行符 `\n` | 两者相同。但 Windows 使用 `\r\n`，会破坏 bash 脚本，可运行 `dos2unix` 修复。 |
 
-## Tarjeta de referencia rápida
+## 速查表(Tarjeta de referencia rápida)
 
-```
-Navigation:     pwd, ls, cd, find
-Files:          cp, mv, rm, mkdir, cat, head, tail, less
-Search:         grep, find
-Permissions:    chmod, chown, sudo
-Packages:       apt update, apt install
-Processes:      htop, ps, kill, nvidia-smi
-Services:       systemctl start/stop/restart/status
-Disk:           df -h, du -sh
-Network:        curl, wget, scp, rsync
-Sessions:       tmux new/attach/detach
+```text
+目录导航：      pwd, ls, cd, find
+文件操作：      cp, mv, rm, mkdir, cat, head, tail, less
+搜索：          grep, find
+权限：          chmod, chown, sudo
+包管理：        apt update, apt install
+进程：          htop, ps, kill, nvidia-smi
+服务：          systemctl start/stop/restart/status
+磁盘：          df -h, du -sh
+网络：          curl, wget, scp, rsync
+会话：          tmux new/attach/detach
 ```
 
 ```figure
 s0-process-fork
 ```
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. SSH en cualquier máquina Linux (o abrir WSL2) y navegar a su directorio de origen. Crea una carpeta de proyecto, crea tres archivos vacíos dentro de ella con `touch`, luego los enumeran con `ls -la`¿ Qué ?
-2. Instalar`htop`con apt, ejecutarlo, y identificar qué proceso está utilizando más memoria.
-3. Comience una sesión de tmux, ejecuta`sleep 300`dentro de ella, desprenderse, hacer una lista de sesiones y volver a unir.
-4. Usar`df -h`para comprobar el espacio disponible en el disco, luego utilizar `du -sh ~/.cache/*`para encontrar lo que está ocupando espacio en su caché.
-5. Transfiere un archivo de su máquina local a una remota usando `scp`, entonces haga la misma transferencia con `rsync`y comparar la experiencia.
+1.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              `touch`En el cual creamos tres documentos vacíos, reutilizar.`ls -la`Los he sacado.
+2. Utilizado para el montaje`htop`, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , y , , , , , , , , , , , , , , , , , , , , , , , , y , , , , , , , , , , , , , , y , , , , , , , , , , , , , , , y , , , , , , , , , , , , , y , , , , , , , , , , , , y , , , , , , , , , , , , , , y , , , , , y , , , , , , , y , , , , y , , , , , , y , , , , , , y , , , , , , y , , y , , , , , , y , , , , , y , , , , , , y , , , , , , , , y , , y , , , , , y , , , , , , y , , , , y , , y , , , y , , y , , , , , ,
+3. 启动 tmux 会话, trong trong trong trong运行 `sleep 300`, separarse de una reunión, encontrarse, volver a añadir.
+4. ¿ Qué ?`df -h`检查可用磁盘空间, reutilización `du -sh ~/.cache/*`找出缓存中占用空间的内容──
+5. ¿ Qué ?`scp`Transmitir los archivos desde el lugar a la máquina remota, reutilizar.`rsync`完成同样传输, comparar uso experiencia
+
+### 提示(Intigo)
+
+**练习 1。**Uso `cd ~`¿Qué es esto?`mkdir`创建目录并 `cd`Entrar, luego usar.`touch`创建三个文件名──在 `ls -la`En el medio de la salida, compruebe si estos tres archivos muestran un tamaño de 0 y un nombre de usuario de su propietario.
+
+**练习 2。**Uso `sudo apt install -y htop`Instala y inicia, por favor.`F6`(or punto de la lista)`MEM%`排序──排在列表最顶端的进程即占内存最多的进程──
+
+**练习 3。**Uso本课中                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          `tmux new -s train`,运行 `sleep 300`, re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re re`Ctrl+B`后按 `d`Se separó.`tmux ls`查看会话, luego运行 `tmux attach -t train`; entre ellos `sleep` todavía debería estar en funcionamiento
+
+**练习 4。**运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `df -h`Y ver el archivo de su directorio principal del sistema de archivos`Avail`列──接着运行 `du -sh ~/.cache/* | sort -h`, así ocupar el mayor espacio de la lista se encuentra en la última línea.
+
+**练习 5。**Préviene`scp file.txt user@host:~/`复制文件, volver a ejecutar el mismo documento `rsync -avP file.txt user@host:~/`紧接下第二次运行这条 `rsync`命令:Debido a que el archivo no ha cambiado, casi no transmite ningún dato.
