@@ -1,116 +1,118 @@
-# Ingeniería y selección
+# TEMPO: Ingeniería y selección de características
 
-> Una buena característica vale mil puntos de datos.
+> Una buena característica es llegar a 1000 puntos de datos.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 1 (Statistics for ML, Linear Algebra), Phase 2 Lessons 1-7
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1（机器学习统计学、线性代数），阶段 2 第 1–7 课
+**Time:** ~90 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Implementar transformaciones numéricas (estandarización, escalación mínima máxima, transformación de registro, enlaces) y explicar cuándo cada una es apropiada
-- Construir una codificación de un solo punto, etiqueta y objetivo para características categoricas e identificar el riesgo de fuga de datos en la codificación de destino
-- Construir un vectorizador TF-IDF desde cero y explicar por qué supera el conteo de palabras en bruto para la clasificación de texto
-- Aplicar la selección de características basada en filtros (umbral de variación, correlación, información mutua) para reducir la dimensionalidad
+- 实现数值变换(标准化、最小最大缩放、对数变换、分箱), explicar sus respectivos escenarios de aplicación
+- Para la clasificación de características de la construcción de código exclusivo, código de etiquetas y código de objetivos, identificación de riesgos de fuga de datos en el código de objetivos
+- Desde la construcción de TF-IDF hacia el cuantificador, explica por qué es mejor que el cuantificación de frecuencia de los términos originales en el texto
+- Usando la diferencia de características de la selección de la dimensión de la relación
 
-## El problema
+## 问题(El problema)
 
-Tienes un conjunto de datos, eliges un algoritmo, lo entrenas, los resultados son mediocres, intentas un algoritmo más sofisticado, todavía mediocre, pasas una semana sintonizando los hiperparámetros, mejora marginal.
+Tienes un conjunto de datos, elegiste un algoritmo y entrenaste, resultados son planos. Cambias un algoritmo más complejo, todavía es plano.
 
-Entonces alguien transforma los datos en bruto en mejores características y una simple regresión logística supera tu conjunto ajustado con gradiente aumentado.
+Luego alguien transformó los datos originales en mejores características, el simple regreso lógico derrotó tu nivel de optimización de la escalación de los modelos integrados.
 
-Esto sucede constantemente. En el ML clásico, la representación de los datos importa más que la elección del algoritmo. Un modelo de precio de la casa con "escena cuadrada" y "número de habitaciones" vencerá a un modelo con "dirección como una cadena cruda" sin importar cuán sofisticado sea el aprendiz. El algoritmo solo puede funcionar con lo que le das.
+Esta situación ocurre con frecuencia. En el aprendizaje de máquinas clásicas, los datos son más importantes que los algoritmos de selección.
 
-La ingeniería de características es el proceso de transformar datos en bruto en representaciones que hacen que los patrones sean más fáciles de encontrar para los modelos. La selección de características es el proceso de tirar las características que añaden ruido sin agregar señal. Juntos, son la actividad de mayor apalancamiento en el ML clásico.
+Feature Engineering) convertirá los datos originales en un modelo fácil de encontrar.
 
-## El concepto
+## 概念(El concepto)
 
-### El gasoducto de características
+### "El gasoducto de la característica")
 
 ```mermaid
 flowchart LR
-    A[Raw Data] --> B[Handle Missing Values]
-    B --> C[Numerical Transforms]
-    B --> D[Categorical Encoding]
-    B --> E[Text Features]
-    C --> F[Feature Interactions]
+    A[原始数据] --> B[处理缺失值]
+    B --> C[数值变换]
+    B --> D[类别编码]
+    B --> E[文本特征]
+    C --> F[特征交互]
     D --> F
     E --> F
-    F --> G[Feature Selection]
-    G --> H[Model-Ready Data]
+    F --> G[特征选择]
+    G --> H[可供模型使用的数据]
 ```
 
-### Características numéricas
+### Número de características (numericas)
 
-Los números en bruto rara vez están listos para el modelo.
+El valor inicial es muy pequeño y puede ser utilizado directamente en el modelo.
 
-**Scaling:**Colocar características en el mismo rango para que los algoritmos basados en la distancia (K-Means, KNN, SVM) traten todas las características de manera igual. mapas de escalación min-max a [0, 1]. mapas de estandarización (z-score) a media=0, std=1.
+**缩放（Scaling）：**Se puede aplicar a los datos de la base de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de
 
-**Log transform:**Comprime las distribuciones a la derecha (ingresos, población, recuento de palabras).
+**对数变换（Log Transform）：**压缩右偏分布,如收入、人口、词数,并将乘法关系变为加法关系.
 
-**Binning:**Conversión de valores continuos en categorías. Útil cuando la relación entre característica y objetivo no es lineal, pero es gradual (por ejemplo, grupos de edad).
+**分箱（Binning）：**La relación entre los caracteres y los objetivos es no lineal, pero es útil en forma de escalera, como el grupo de edad.
 
-**Polynomial features:**Crea términos x^2, x^3, x1*x2. permite que los modelos lineales capturen relaciones no lineales a costa de más características.
+**多项式特征（Polynomial Features）：** Crear $x^2$¿Qué es esto?$x^3$¿Qué es esto?$x_1 x_2$项,让线性模型捕捉非线性关系,代价是特征增多.
 
-### Características de la categoría
+### 类别特征(Categorías de las características)
 
-Los modelos necesitan números, las categorías necesitan codificación.
+模型 necesita un valor numérico, clase necesita codificación.
 
-**One-hot encoding:**Crea una columna binaria para cada categoría. "color = red/blue/green" se convierte en tres columnas: is_red, is_blue, is_green. Funciona bien para características de baja cardinalidad pero explota con muchas categorías.
+**独热编码（One-hot Encoding）：**Para cada clase crea una segunda fila. El color = rojo/azul/verde. Se transforma en rojo.
 
-**Label encoding:**Mapea cada categoría a un número entero: rojo=0, azul=1, verde=2. Introduce un ordenamiento falso (el modelo podría pensar verde > azul > rojo). Sólo apropiado para modelos basados en árboles que se dividen en valores individuales.
+**标签编码（Label Encoding）：**Esto introducirá una orden falsa, el modelo podría pensar que el verde > azul > rojo. Sólo se adapta a un modelo de árbol de distribución individual.
 
-**Target encoding:**Reemplaza cada categoría por la media de la variable objetivo para esa categoría. Poderosa pero peligrosa: alto riesgo de fuga de datos. Debe calcularse únicamente sobre datos de formación y aplicarse a los datos de ensayo.
+**目标编码（Target Encoding）：**Se sustituye por la media de variables de objetivos de cada categoría. Es válido pero peligroso, riesgo de fuga de datos alto.
 
-### Características del texto
+### 文本特征(Features de texto)
 
-**Count vectorizer:**Cuenta cuántas veces aparece cada palabra en un documento. "el gato se sentó en la alfombra" se convierte en {el: 2, el gato: 1, sat: 1, en: 1, la alfombra: 1}.
+**计数向量化器（Count Vectorizer）：**统计每个词在文档中出现的次数──the cat sat on the mat变为 {el: 2, el gato: 1, sat: 1, en: 1, mat: 1}──
 
-**TF-IDF:**El término frecuencia inversa frecuencia de documento. Pese las palabras por lo únicas que son en los documentos. palabras comunes como "el" tienen un peso bajo.
+**词频–逆文档频率（Term Frequency-Inverse Document Frequency，TF-IDF）：**Según el significado de la palabra en el conjunto de archivos, la palabra tiene un peso bajo, raro y con diferenciación.
 
+```math
+\begin{aligned}
+\text{TF}(\text{word}, \text{doc}) &= \frac{\text{count(word in doc)}}{\text{total words in doc}} \\
+\text{IDF}(\text{word}) &= \log \frac{\text{total docs}}{\text{docs containing word}} \\
+\text{TF-IDF} &= \text{TF} \cdot \text{IDF}
+\end{aligned}
 ```
-TF(word, doc) = count(word in doc) / total words in doc
-IDF(word) = log(total docs / docs containing word)
-TF-IDF = TF * IDF
-```
 
-### Los valores que faltan
+### 缺失值 (valores perdidos)
 
-Los datos reales tienen agujeros.
+Los datos reales tendrán carencias.
 
-- **Drop rows:**Sólo cuando los datos faltantes son raros y aleatorios
-- **Mean/median imputation:**Simple, conserva la forma de distribución (mediana es más robusta a los valores extremos)
-- **Mode imputation:**Para características categoricas
-- **Indicator column:**Añadir una columna binaria "era_este_falta" antes de imputar. El hecho de que los datos faltan puede ser informativo
-- **Forward/backward fill:**Para datos de series temporales
+- **删除行**: sólo en ausencia y en la adopción
+- **均值/中位数插补（Mean/Median Imputation）**: simple, puede mantener la posición central de la característica, pero reducir el tamaño y colocar todos los valores de relleno en una cima, alterando así la forma de distribución
+- **众数插补（Mode Imputation）**: para las características de la categoría
+- **指示列（Indicator Column）**El hecho de que haya una falta de datos en sí mismo puede llevar información.
+- **前向/后向填充（Forward/Backward Fill）**: para el tiempo de la secuencia de datos
 
-### Interacción de las características
+### 特征交互 (interacción de las características)
 
-A veces la relación está en la combinación. "Alteza" y "peso" por sí solos son menos predictivos que "BMI = peso / altura^2". Las interacciones de características multiplican el espacio de características, por lo que utilice el conocimiento del dominio para elegir los adecuados.
+Algunas veces existe una relación en el conjunto.$\text{BMI} = \text{weight} / \text{height}^2$Hay un poder de predicción. Las características de la interacción se multiplican en el espacio de características, por lo que se debe utilizar el conocimiento en el campo de la selección de la combinación adecuada.
 
-### Selección de características
+### 特征选择(Selección de características)
 
-Las características irrelevantes aumentan el ruido, aumentan el tiempo de entrenamiento y pueden causar sobreadaptación.
+No tiene que ver con el aumento del ruido y el tiempo de entrenamiento, también puede provocar exceso de adaptación.
 
-**Filter methods (pre-model):**
-- Correlación: elimina las características altamente correlacionadas entre sí (redundante)
-- Información mutua: mide en qué medida conocer una característica reduce la incertidumbre sobre el objetivo
-- Umbral de variación: eliminar características que apenas varían
+**过滤式方法（Filter Methods，建模前）：**
+- 相关性(Correlación): el desvío de los rasgos redundantes altamente relacionados entre sí
+- 互信息(Mutual Information): Medir la información obtenida después de un determinado rasgo, disminuir la incertidumbre de objetivos
+- 方差值(Variencia Umbral): desplazarse casi no cambia de características
 
-**Wrapper methods (model-based):**
-- Regularización L1 (Lasso): conduce los pesos de las características irrelevantes a cero exactamente
-- Eliminación de las características recurrentes: tren, eliminación de las características menos importantes, repetición
+**包裹式方法（Wrapper Methods，基于模型）：**
+- L1 L1 L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: L: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l: l:
+- 递归特征消除(Reguirente Eliminando la característica): entrenamiento、移除最不重要特征,再重复
 
-**Why selection matters:**Un modelo con 10 buenas características generalmente superará a un modelo con 10 buenas características y 90 ruidosos.
+**为什么选择很重要：** Sólo 10 modelos de buenas características, por lo general mejores que los modelos de 10 buenas características y 90 de ruido simultáneamente.
 
 ```figure
 feature-scaling
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Transformaciones numéricas desde cero
+### 第 1 步: desde el 0 realizar el número de valores de cambio (numerical transforms from scratch)
 
 ```python
 import math
@@ -162,7 +164,7 @@ def polynomial_features(row, degree=2):
     return result
 ```
 
-### Paso 2: codificación categórica desde cero
+### Sección 2: desde el punto de vista de la creación de un código de código de código (Categorical coding from scratch)
 
 ```python
 def one_hot_encode(values):
@@ -204,7 +206,7 @@ def target_encode(feature_values, target_values, smoothing=10):
     return [encoding[v] for v in feature_values], encoding
 ```
 
-### Paso 3: Características del texto desde cero
+### Sección 3: desde zero implementar el texto (tácticas del texto desde cero)
 
 ```python
 def count_vectorize(documents):
@@ -263,7 +265,7 @@ def tfidf(documents):
     return vectors, vocab
 ```
 
-### Paso 4: Imputación de valor ausente desde cero
+### 第 4 步: desde zero实现缺失值插补(Imputación de valor perdido desde cero)
 
 ```python
 def impute_mean(values):
@@ -301,7 +303,7 @@ def add_missing_indicator(values):
     return [0 if v is not None else 1 for v in values]
 ```
 
-### Paso 5: Selección de características desde cero
+### 第 5 步: desde零实现特征选择(selección de características desde cero)
 
 ```python
 def correlation(x, y):
@@ -384,7 +386,7 @@ def remove_correlated(features, threshold=0.9):
     return [i for i in range(n_features) if i not in to_remove]
 ```
 
-### Paso 6: Líneas completas y demostración
+### Seis pasos: ¡¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿
 
 ```python
 import random
@@ -523,9 +525,9 @@ if __name__ == "__main__":
         print(f"    {feature_names[j]}: r={corr:.4f}")
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-Con scikit-learn, estas transformaciones son tuberías composibles:
+Usando el pequeño aprendizaje, se pueden cambiar estos componentes para fluir en línea:
 
 ```python
 from sklearn.preprocessing import StandardScaler, OneHotEncoder, PolynomialFeatures
@@ -550,35 +552,35 @@ preprocessor = ColumnTransformer([
 ])
 ```
 
-Las versiones de la biblioteca añaden manejo de borde, apoyo de matriz escasa y composición de tubería, pero las matemáticas son las mismas.
+Desde la versión de la implementación de cero se muestra exactamente lo que ocurrió dentro de cada cambio. La versión de la biblioteca aumenta el procesamiento de situaciones de frontera.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce:
-- `outputs/prompt-feature-engineer.md`- una solicitud para la ingeniería sistemática de características a partir de datos en bruto
+本课产 出:
+- `outputs/prompt-feature-engineer.md`: desde el sistema de datos original para desarrollar características del proyecto
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Añadir una escala robusta (utilizando el rango mediano e intercuartilar en lugar de la media y la desviación estándar) a las transformaciones numéricas.
-2. Implementar una codificación de objetivo exclusivo: para cada fila, calcular el promedio de objetivo excluyendo el valor de objetivo de esa fila. Muestre cómo esto reduce el sobreajuste en comparación con la codificación de objetivos ingenuos.
-3. Construir una línea de selección de características automática que combine el umbral de variación, el filtro de correlación y el ranking de información mutua. Aplicarlo al conjunto de datos de la vivienda y comparar el rendimiento del modelo (utilice una regresión lineal simple) con todas las características frente a las características seleccionadas.
+1. En el cambio de valores, se incluye un balance de datos (Rust Scaling), en el que se sustituye el promedio con el estándar de diferenciación en el medio y el cuarto de punto.
+2. 实现留一法目标编码(Leave-one-out Target Encoding): para cada línea de cálculo de un objetivo promedio, excluye el mismo valor de un objetivo.
+3.  Construir combinaciones de diferencia valor relatividad  y clasificación de información entre sí                                                                                                                                                                                                                                                   
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Feature engineering | "Making new columns" | Transforming raw data into representations that expose patterns to the model |
-| Standardization | "Making it normal" | Subtracting the mean and dividing by standard deviation so the feature has mean=0 and std=1 |
-| One-hot encoding | "Making dummy variables" | Creating one binary column per category, where exactly one column is 1 for each row |
-| Target encoding | "Using the answer to encode" | Replacing each category with the average target value for that category, with smoothing to prevent overfitting |
-| TF-IDF | "Fancy word counts" | Term Frequency times Inverse Document Frequency: words weighted by how distinctive they are across the corpus |
-| Imputation | "Filling in blanks" | Replacing missing values with estimated values (mean, median, mode, or model-predicted) |
-| Feature selection | "Throwing out bad columns" | Removing features that add noise or redundancy, keeping only those with signal about the target |
-| Mutual information | "How much one thing tells you about another" | A measure of the reduction in uncertainty about variable Y gained by observing variable X |
-| Data leakage | "Accidentally cheating" | Using information during training that would not be available at prediction time, giving falsely optimistic results |
+| 特征工程（Feature Engineering） | “创建新列” | 将原始数据转换成向模型揭示模式的表示 |
+| 标准化（Standardization） | “让它正常” | 减去均值并除以标准差，使特征 mean=0 且 std=1 |
+| 独热编码（One-hot Encoding） | “创建哑变量” | 每个类别创建一个二元列，每行恰好有一列为 1 |
+| 目标编码（Target Encoding） | “用答案编码” | 将各类别替换为该类别的目标均值，并用平滑防止过拟合 |
+| TF-IDF | “高级词频计数” | 词频乘以逆文档频率，根据词在语料库中的区分力赋权 |
+| 插补（Imputation） | “填空” | 用估计值替换缺失值，如均值、中位数、众数或模型预测值 |
+| 特征选择（Feature Selection） | “丢掉坏列” | 移除增加噪声或冗余的特征，只保留携带目标信号的特征 |
+| 互信息（Mutual Information） | “一件事能告诉你多少关于另一件事的信息” | 衡量观察变量 X 后，变量 Y 的不确定性减少多少 |
+| 数据泄漏（Data Leakage） | “无意中作弊” | 训练时使用预测时不可获得的信息，产生虚假乐观的结果 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Feature Engineering and Selection (Max Kuhn & Kjell Johnson)](http://www.feat.engineering/)- libro en línea gratuito que cubre todo el panorama de la ingeniería de características
-- [scikit-learn Preprocessing Guide](https://scikit-learn.org/stable/modules/preprocessing.html)- referencia práctica para todas las transformaciones estándar
-- [Target Encoding Done Right (Micci-Barreca, 2001)](https://dl.acm.org/doi/10.1145/507533.507538)- el documento original sobre codificación de objetivos con suavizamiento
+- [特征工程与选择（Feature Engineering and Selection，Max Kuhn 与 Kjell Johnson）](http://www.feat.engineering/): completa introducción de los rasgos del proyecto
+- [scikit-learn 预处理指南（Preprocessing Guide）](https://scikit-learn.org/stable/modules/preprocessing.html): Varios estándares de cambio de referencia práctica
+- [正确进行目标编码（Target Encoding Done Right，Micci-Barreca，2001）](https://dl.acm.org/doi/10.1145/507533.507538):带平滑的目标编码 original artículo

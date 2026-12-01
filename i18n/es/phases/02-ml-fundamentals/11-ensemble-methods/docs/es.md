@@ -1,195 +1,195 @@
-# Métodos de ensamblaje
+# 集成方法(Ensemble métodos)
 
-> Un grupo de estudiantes débiles, combinados correctamente, se convierten en un aprendiz fuerte.
+> Un grupo de aprendices débiles (en inglés) pueden ser aprendices fuertes (en inglés).
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 2, Lesson 10 (Bias-Variance Tradeoff)
-**Time:** ~120 minutes
+**Prerequisites:** 第 2 阶段，第 10 课：偏差–方差权衡（Bias-Variance Tradeoff）
+**Time:** 约 120 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Implemente AdaBoost y gradiente de impulso desde cero y explique cómo el impulso secuencialmente reduce el sesgo
-- Construir un conjunto de embalaje y demostrar cómo la media de modelos descorrelados reduce la varianza sin aumentar el sesgo
-- Comparar el embalaje, el refuerzo y la embalaje en términos de qué componente de error se destina cada método
-- Evaluar la diversidad del conjunto y explicar por qué la precisión de la votación en la mayoría mejora con estudiantes débiles más independientes
+- Desde la implementación de AdaBoost y gradiente de aumento, explicar cómo incrementar el descenso de la diferencia
+- 构建装袋集成(Bagging Ensemble), muestra cómo reducir el diferencial en un modelo relacionado con el modelo
+- Comparar los sacos de equipaje, aumento y acumulación de errores
+- 评估集成多样性 (Ensemble Diversity), explicar aumentar la capacidad de aprendizaje independiente por qué puede mejorar la precisión de la mayoría de los votos
 
-## El problema
+## 问题(El problema)
 
-Un árbol de decisión es rápido de entrenar y fácil de interpretar, pero se sobrepasa. Un modelo lineal único se adapta a límites complejos. Podrías pasar días diseñando la arquitectura de modelo perfecta. O podrías combinar un montón de modelos imperfectos y obtener algo mejor que cualquiera de ellos individualmente.
+单棵决策树 (单棵决策树) 训练快、易解释,但过合――单个线性模型在复杂边界上又过合―― puedes pasar unos días diseñando una arquitectura de modelo perfecta, o puedes juntar un conjunto de modelos imperfectos, obteniendo mejores resultados que cualquiera de ellos−−
 
-Los métodos de ensamblaje hacen exactamente esto. Son la técnica más confiable para ganar competencias Kaggle en datos tablales, impulsan la mayoría de los sistemas de producción ML, e ilustran el compromiso de variación de sesgo en acción.
+El método de integración hace exactamente esto. Ellos ganan la competencia de datos de forma más fiable de Kaggle, apoyándose en la mayoría de los sistemas de aprendizaje automático en el entorno de producción, también muestran el efecto real de la medición de la diferencia de diferencia.
 
-## El concepto
+## 核心概念 (El concepto)
 
-### Por qué trabajan los grupos
+### 集成为何有效 (por qué los conjuntos trabajan)
 
-Supongamos que usted tiene N clasificadores independientes, cada uno con precisión p > 0.5.
+假设有                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          $N$个独立分类器(Clasificadores), cada uno de los cuales tiene un índice de precisión de$p > 0.5$◊La mayoría de los votos en el Parlamento Europeo:
 
+```math
+P(\text{majority correct}) = \sum_{k > N/2} \binom{N}{k} p^k (1-p)^{N-k}
 ```
-P(majority correct) = sum over k > N/2 of C(N,k) * p^k * (1-p)^(N-k)
-```
 
-Para 21 clasificadores, cada uno con una precisión del 60%, la precisión de la mayoría de votos es de aproximadamente 74%. Con 101 clasificadores, aumenta a 84%.
+Si hay 21 tasas de precisión medias al 60% de los clasificadores, la mayoría de los votos tiene una tasa de precisión de aproximadamente 74%; aumentando a 101 tasas, la tasa de precisión aumenta a 84%―cuando los errores del modelo de culpabilidad difieren, los errores se rechazan mutuamente―.
 
-El requisito clave es **diversity**Si todos los modelos cometen los mismos errores, la combinación de ellos no ayuda nada.
+关键要求是:**多样性（Diversity）**Si todos los modelos cometen los mismos errores, no hay ayuda en la combinación.
 
-- Diferentes subconjuntos de formación (de retardo)
-- Subconjuntos de características diferentes (bosques aleatorios)
-- Corrección de errores secuenciales (impulso)
-- Familias de modelos diferentes (estaclamiento)
+- Uso diferentes entrenamiento (en inglés)
+- Uso diferentes rasgos y rasgos
+- Y ahora corregir el error
+- Uso diferentes modelos familiares (en inglés)
 
-### El producto se utiliza para la fabricación de productos de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la Unión.
+### 装袋:自助聚合(Saqueo / Bootstrap Aggregating)
 
-La embalaje crea diversidad mediante la formación de cada modelo en una muestra diferente de los datos de formación.
+装袋通过让每个模型在训练数据的不同自助采样 (Bootstrap Sample) 上训练以创造多样性──
 
 ```mermaid
 flowchart TD
-    D[Training Data] --> B1[Bootstrap Sample 1]
-    D --> B2[Bootstrap Sample 2]
-    D --> B3[Bootstrap Sample 3]
-    D --> BN[Bootstrap Sample N]
+    D[训练数据] --> B1[自助样本 1]
+    D --> B2[自助样本 2]
+    D --> B3[自助样本 3]
+    D --> BN[自助样本 N]
 
-    B1 --> M1[Model 1]
-    B2 --> M2[Model 2]
-    B3 --> M3[Model 3]
-    BN --> MN[Model N]
+    B1 --> M1[模型 1]
+    B2 --> M2[模型 2]
+    B3 --> M3[模型 3]
+    BN --> MN[模型 N]
 
-    M1 --> V[Average or Majority Vote]
+    M1 --> V[平均或多数投票]
     M2 --> V
     M3 --> V
     MN --> V
 
-    V --> P[Final Prediction]
+    V --> P[最终预测]
 ```
 
-Se extrae una muestra de arranque con reemplazo de los datos originales, del mismo tamaño que el original. Aproximadamente el 63.2% de las muestras únicas aparecen en cada arranque. El 36.8% restante (muestras fuera de bolsa) proporcionan un conjunto de validación gratuito.
+Una muestra de autoayuda se realiza a través de muestras de extracción de datos originales, de la misma tamaño que los datos originales.
 
-El embalaje reduce la varianza sin aumentar mucho el sesgo. Cada árbol individual se sobrepone a su muestra de banda de arranque, pero el sobrepone es diferente para cada árbol, por lo que la media anula el ruido.
+装袋在不明显增加偏差的情况下降低方差──每棵树都适应自己的自助样本, pero cada árbol se adapta de manera diferente, por lo que se busca un medio de resistir el ruido──
 
-**Random Forests**Los árboles que se encuentran en el área de la planta de árboles se encuentran en el área de la planta de árboles que se encuentran en el área de árboles que se encuentran en el área de árboles.`sqrt(n_features)`para la clasificación y `n_features / 3`para la regresión.
+**随机森林（Random Forests）**En base a la bolsa de la capa se aumenta un paso: cada división sólo considera el conjunto de características seleccionadas a su vez. Esto aumenta aún más la diversidad entre los árboles.`sqrt(n_features)`, en el regreso`n_features / 3`¿Qué es eso?
 
-### El aumento de la capacidad de corrección de errores secuenciales
+### 提升:顺序纠错(Boosting / Corrección de error secuencial)
 
-Cada nuevo modelo se centra en los ejemplos que los modelos anteriores se equivocaron.
+提升按顺序训练模型, cada nuevo modelo está en el proceso de procesamiento anterior del modelo
 
 ```mermaid
 flowchart LR
-    D[Data with weights] --> M1[Model 1]
-    M1 --> E1[Find errors]
-    E1 --> W1[Increase weights on errors]
-    W1 --> M2[Model 2]
-    M2 --> E2[Find errors]
-    E2 --> W2[Increase weights on errors]
-    W2 --> M3[Model 3]
-    M3 --> F[Weighted sum of all models]
+    D[带权重的数据] --> M1[模型 1]
+    M1 --> E1[找出错误]
+    E1 --> W1[增加错误样本的权重]
+    W1 --> M2[模型 2]
+    M2 --> E2[找出错误]
+    E2 --> W2[增加错误样本的权重]
+    W2 --> M3[模型 3]
+    M3 --> F[所有模型的加权和]
 ```
 
-El aumento reduce el sesgo. Cada nuevo modelo corrige los errores sistemáticos del conjunto hasta ahora. La predicción final es una suma ponderada de todos los modelos, donde los modelos mejores obtienen mayores pesos.
+提升降偏差──每一个新模型纠正正正正前集成的系统性错误──最终预测是所有模型的加权和,表现更好的模型获得更高权重──
 
-La compensación: el impulso puede sobresalir si ejecutas demasiadas rondas, porque sigue ajustando ejemplos más duros, algunos de los cuales pueden ser ruidosos.
+代价是: cuando el número de vueltas es demasiado grande, el aumento puede ser demasiado adecuado, ya que se mantiene en el modelo más difícil, y algunos de ellos pueden ser sólo ruidos.
 
-### AdaBoost
+### Autodidactación y adaptación
 
-AdaBoost (Aducción Adaptativa) fue el primer algoritmo de impulso práctico. Trabaja con cualquier estudiante base, típicamente los troncos de decisión (árboles de profundidad-1).
+El algoritmo de aumento de la capacidad de aprendizaje (AdaBoost / Adaptive Boosting) es el primer algoritmo de aumento práctico.
 
-El algoritmo:
+算法如下:
 
 ```
-1. Initialize sample weights: w_i = 1/N for all i
+1. 初始化样本权重：对所有 i，w_i = 1/N
 
-2. For t = 1 to T:
-   a. Train weak learner h_t on weighted data
-   b. Compute weighted error:
+2. 对 t = 1 到 T：
+   a. 在加权数据上训练弱学习器 h_t
+   b. 计算加权误差：
       err_t = sum(w_i * I(h_t(x_i) != y_i)) / sum(w_i)
-   c. Compute model weight:
+   c. 计算模型权重：
       alpha_t = 0.5 * ln((1 - err_t) / err_t)
-   d. Update sample weights:
+   d. 更新样本权重：
       w_i = w_i * exp(-alpha_t * y_i * h_t(x_i))
-   e. Normalize weights to sum to 1
+   e. 归一化权重，使其总和为 1
 
-3. Final prediction: H(x) = sign(sum(alpha_t * h_t(x)))
+3. 最终预测：H(x) = sign(sum(alpha_t * h_t(x)))
 ```
 
-Los modelos con menos errores obtienen más alto alfa. las muestras mal clasificadas obtienen mayores pesos para que el siguiente modelo se concentre en ellos.
+误差较低的模型获得更大的 alpha――误分类样本获得更高权重,让下一个模型重点关注它们――
 
-### Un aumento gradual
+### 梯度提升 (Incremento de grado)
 
-El aumento de gradiente generaliza el aumento a funciones de pérdida arbitrarias. En lugar de volver a ponderar las muestras, se ajusta cada nuevo modelo a los residuos (gradiente negativo de la pérdida) del conjunto actual.
+梯度提升将提升方法推广到任意损失函数──它不对样本重新加权,而是让每个新模型适应当前集成的残差 (Restaurials),即损失的负梯度──
 
 ```
-1. Initialize: F_0(x) = argmin_c sum(L(y_i, c))
+1. 初始化：F_0(x) = argmin_c sum(L(y_i, c))
 
-2. For t = 1 to T:
-   a. Compute pseudo-residuals:
+2. 对 t = 1 到 T：
+   a. 计算伪残差（Pseudo-Residuals）：
       r_i = -dL(y_i, F_{t-1}(x_i)) / dF_{t-1}(x_i)
-   b. Fit a tree h_t to the residuals r_i
-   c. Find optimal step size:
+   b. 用树 h_t 拟合残差 r_i
+   c. 寻找最优步长：
       gamma_t = argmin_gamma sum(L(y_i, F_{t-1}(x_i) + gamma * h_t(x_i)))
-   d. Update:
+   d. 更新：
       F_t(x) = F_{t-1}(x) + learning_rate * gamma_t * h_t(x)
 
-3. Final prediction: F_T(x)
+3. 最终预测：F_T(x)
 ```
 
-Para la pérdida cuadrada de error, los pseudo-residuos son sólo los residuos reales: `r_i = y_i - F_{t-1}(x_i)`Cada árbol se ajusta a los errores del conjunto anterior.
+对于平方误差损失,伪残差就是实际残差:$r_i = y_i - F_{t-1}(x_i)$ Cada árbol se adapta a la realidad de los errores de la integración anterior
 
-La tasa de aprendizaje (crescimiento) controla cuánto contribuye cada árbol.
+La tasa de aprendizaje (también llamada tasa de contracción, reducción), control de la contribución de cada árbol.
 
-### XGBoost: Por qué domina los datos tabulares
+### XGBoost: ¿qué es lo que hace que domine los datos tablales)
 
-XGBoost (eXtreme Gradient Boosting) es un aumento de gradiente con optimizaciones de ingeniería que lo hacen rápido, preciso y resistente a la sobremesa:
+XGBoost (extreme Gradient Boosting) a través de la optimización de ingeniería, hace que la gradiencia se eleve más rápido, el pronóstico se eleva más rápido, y puede resistir a la adaptación:
 
-- **Regularized objective:**Las sanciones L1 y L2 sobre los pesos de las hojas impiden que los árboles individuales se sientan demasiado seguros
-- **Second-order approximation:**Utiliza tanto la primera como la segunda derivada de la pérdida, dando mejores decisiones divididas
-- **Sparsity-aware splits:**Maneja valores faltantes de forma nativa aprendiendo la mejor dirección para los datos faltantes en cada división
-- **Column subsampling:**Como los bosques aleatorios, las muestras se caracterizan en cada división para la diversidad
-- **Weighted quantile sketch:**Encuentra de manera eficiente puntos de división para características continuas en datos distribuidos
-- **Cache-aware block structure:**Disposiciones de memoria optimizadas para líneas de caché de CPU
+- **正则化目标（Regularized Objective）：**El poder de la planta se incrementa en el L1 y L2  puni, evitando el exceso de confianza en el árbol
+- **二阶近似（Second-Order Approximation）：**Al mismo tiempo, utilizar los números de pérdida de una y segunda etapa, tomar una mejor decisión de división
+- **稀疏感知分裂（Sparsity-Aware Splits）：**Cada división se aprende a la mejor dirección de la falta de datos, el tratamiento de la falta de valor original
+- **列子采样（Column Subsampling）：**Como el bosque natural, en cada división se adoptan características para aumentar la diversidad.
+- **加权分位数摘要（Weighted Quantile Sketch）：**High efficiency para la búsqueda de puntos de división en la información distribuida
+- **缓存感知块结构（Cache-Aware Block Structure）：** para CPU 缓存行优化内存布局
 
-Para los datos tablales, XGBoost (y su sucesor LightGBM) superan consistentemente a las redes neuronales. Esto no cambiará en ningún momento pronto. Si sus datos se ajustan a una tabla con filas y columnas, comience con el aumento de gradiente.
+Para el sistema de datos, XGBoost (y su sucesor LightGBM) que continúa mejor que las redes neuronales, esta situación no cambiará en el corto plazo. Si tus datos pueden organizarse en un sistema de datos, empieza a subir desde la escala.
 
-### La acumulación (Meta-Learning)
+### 堆叠:元学习(Parejamiento / Meta-aprendizaje)
 
-La acumulación utiliza las predicciones de múltiples modelos base como características para un metaaprendizaje.
+堆叠将多基模型的预测作为元学习器的特征 (en inglés: prediction of multiple基模型)
 
 ```mermaid
 flowchart TD
-    D[Training Data] --> M1[Model 1: Random Forest]
-    D --> M2[Model 2: SVM]
-    D --> M3[Model 3: Logistic Regression]
+    D[训练数据] --> M1[模型 1：随机森林]
+    D --> M2[模型 2：支持向量机]
+    D --> M3[模型 3：逻辑回归]
 
-    M1 --> P1[Predictions 1]
-    M2 --> P2[Predictions 2]
-    M3 --> P3[Predictions 3]
+    M1 --> P1[预测 1]
+    M2 --> P2[预测 2]
+    M3 --> P3[预测 3]
 
-    P1 --> META[Meta-Learner]
+    P1 --> META[元学习器]
     P2 --> META
     P3 --> META
 
-    META --> F[Final Prediction]
+    META --> F[最终预测]
 ```
 
-El metaaprendizaje aprende qué modelo base confiar para qué entradas. Si el bosque aleatorio es mejor en ciertas regiones y el SVM en otras, el metaaprendizaje aprenderá a recorrer en consecuencia.
+Si el bosque en ciertas regiones es mejor, y el SVM en otras regiones es mejor, el aprendizaje en el mundo se encuentra en condiciones de distribuir la confianza.
 
-Para evitar la fuga de datos, las predicciones del modelo base deben generarse a través de la validación cruzada en el conjunto de entrenamiento.
+Para evitar la fuga de datos, se debe pasar por el ensamblaje de pruebas en el training set.
 
-### Votación
+### 投票(Voto)
 
-El conjunto más simple. Combina las predicciones directamente.
+Es la combinación más simple, la combinación directa.
 
-- **Hard voting:**La mayoría vota en las etiquetas de clase.
-- **Soft voting:**Las probabilidades promedio previstas, elige la clase con la probabilidad promedio más alta.
+- **硬投票（Hard Voting）：**Se votó en mayoría sobre los etiquetas de las categorías.
+- **软投票（Soft Voting）：**Para la probabilidad de pronóstico de obtener la media, se elige la categoría de probabilidad media más alta.
 
 ```figure
 f3-ensemble-average
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Tómpulo de decisión (aprendizaje básico)
+### 第 1 步: decision 树,基学习器 (la base de aprendizaje)
 
-El código en `code/ensembles.py`Comenzamos con un tronco de decisión: un árbol con una sola división.
+`code/ensembles.py`El código medio se inicia en el árbol de decisión: un árbol que sólo se divide una vez.
 
 ```python
 class DecisionStump:
@@ -224,7 +224,7 @@ class DecisionStump:
         return pred
 ```
 
-### Paso 2: AdaBoost desde cero
+### Segundo paso: desde zero implementar AdaBoost (AdaBoost desde cero)
 
 ```python
 class AdaBoostScratch:
@@ -258,7 +258,7 @@ class AdaBoostScratch:
         return np.sign(total)
 ```
 
-### Paso 3: Aumentar gradualmente desde cero
+### Sección 3: Desde el zero lograr la escala de aumento (Gradiente aumento desde cero)
 
 ```python
 class GradientBoostingScratch:
@@ -288,68 +288,68 @@ class GradientBoostingScratch:
         return pred
 ```
 
-### Paso 4: Compare con sklearn
+### Se trata de un proceso de desarrollo de la tecnología de la información.
 
-El código verifica que nuestras implementaciones desde cero producen una precisión similar a la de sklearn `AdaBoostClassifier`y `GradientBoostingClassifier`, y compara todos los métodos uno al lado del otro.
+代码验证 nuestro desde cero logro con el sklearn `AdaBoostClassifier`Y `GradientBoostingClassifier`具有相近准确率,并对所有方法进行并列比较──
 
-## Usalo
+## 实际应用(Use It)
 
-### Cuándo usar cada método
+### Diferentes métodos de tiempo de uso (cuándo utilizar cada método)
 
-| Method | Reduces | Best for | Watch out for |
+| 方法 | 降低的误差 | 最适合 | 注意事项 |
 |--------|---------|----------|---------------|
-| Bagging / Random Forest | Variance | Noisy data, many features | Does not help with bias |
-| AdaBoost | Bias | Clean data, simple base learners | Sensitive to outliers and noise |
-| Gradient Boosting | Bias | Tabular data, competitions | Slow to train, easy to overfit without tuning |
-| XGBoost / LightGBM | Both | Production tabular ML | Many hyperparameters |
-| Stacking | Both | Getting last 1-2% accuracy | Complex, risk of overfitting meta-learner |
-| Voting | Variance | Quick combination of diverse models | Only helps if models are diverse |
+| 装袋 / 随机森林（Bagging / Random Forest） | 方差 | 噪声数据、特征较多 | 无法改善偏差 |
+| AdaBoost | 偏差 | 干净数据、简单基学习器 | 对离群点和噪声敏感 |
+| 梯度提升（Gradient Boosting） | 偏差 | 表格数据、竞赛 | 训练慢，不调参容易过拟合 |
+| XGBoost / LightGBM | 两者 | 生产环境中的表格机器学习 | 超参数较多 |
+| 堆叠（Stacking） | 两者 | 争取最后 1–2% 的准确率提升 | 复杂，元学习器可能过拟合 |
+| 投票（Voting） | 方差 | 快速组合多样化模型 | 只有模型具有多样性时才有效 |
 
-### La pila de producción de datos tablales
+### 表格数据的生产技术组合 (la pila de producción para los datos tablales)
 
-Para la mayoría de los problemas de predicción tabular, este es el orden para intentar:
+对于大多数表格预测问题,按下列顺序尝试:
 
-1. **LightGBM or XGBoost**con parámetros predeterminados
-2. Tune n_estimatores, tasa de aprendizaje, profundidad máxima, peso min_child_
-3. Si necesitas el último 0,5%, construye un conjunto de apilamiento con 3-5 modelos diversos
-4. Utilice la validación cruzada en todo el proceso
+1. Uso de los valores de**LightGBM 或 XGBoost**
+2. 调整 n_estimators、learning_rate、max_depth、min_child_weight
+3. Si se necesita volver a buscar la última subida del 0,5%, utilice 35 modelos de diversificación para construir acumulaciones de acumulaciones
+4. Todo el tiempo
 
-Las redes neuronales en datos tablales son casi siempre peores que el aumento de gradientes, a pesar de los intentos continuos de investigación. TabNet, NODE y arquitecturas similares coinciden ocasionalmente, pero rara vez superan un XGBoost bien sintonizado.
+A pesar de los continuos intentos de investigación, las redes neuronales en los datos de la estructura son casi siempre inferiores a la escala de mejora.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/prompt-ensemble-selector.md`- una solicitud que le ayuda a elegir el método conjunto adecuado para un conjunto de datos dado. Describa sus datos (tamaño, tipos de características, nivel de ruido, equilibrio de clases) y el problema que está resolviendo. La solicitud recorre una lista de verificación de decisiones, recomienda un método, sugiere iniciar hiperparámetros y advierte de errores comunes para ese método. También produce `outputs/skill-ensemble-builder.md`con la guía completa de selección.
+本课产 出  `outputs/prompt-ensemble-selector.md`, entre los cuales los consejos te ayudarán a elegir un método de integración adecuado para un conjunto de datos determinado. Describir tu datos (tamaño, características, tipos, niveles de ruido, equilibrio de clases) y resolver los problemas.`outputs/skill-ensemble-builder.md`¿Qué es eso?
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Modificar la implementación de AdaBoost para rastrear la precisión del entrenamiento después de cada ronda.
+1.  modificar AdaBoost                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
 
-2. Implemente un bosque aleatorio desde cero agregando una característica de submuestreo aleatorio al árbol de regresión.`max_features=sqrt(n_features)`Comparar la reducción de variación con un solo árbol.
+2. Para regresar al bosque, se incluye el uso de los mismos rasgos, desde el punto de vista de la implementación de los mismos.`max_features=sqrt(n_features)`訓練 100 樹,并對预测求平均──與單樹相比差降程度──
 
-3. En la implementación de incrementos de gradiente, añadir parada temprana: rastrear la pérdida de validación después de cada ronda y detenerse cuando no ha mejorado durante 10 rondas consecutivas. ¿Cuántos árboles necesita realmente?
+3. En la actualidad, el número de árboles que se han detenido en el período de transición de la producción de árboles en el período de transición de la producción de árboles en el período de transición de la producción de árboles en el período de transición de la producción de árboles en el período de transición de la producción de árboles en el período de transición de la producción de árboles en el período de transición de la producción de árboles en el período de transición de la producción de árboles en el período de transición de la producción de árboles en el período de transición de la producción de árboles en el período de transición de la producción de árboles en el período de transición de la producción de árboles en el período de transición de la producción de árboles en el período de transición de la producción de árboles en el período de transición de la producción de árboles en el período de transición de la producción de los árboles en la producción de árboles en el período de transición de la producción de los árboles en la producción de árboles en el período de la producción de la producción de los árboles en la producción de árboles en la producción de árboles en el período de la producción de la producción de los que se han crecido de la producción de los árboles en el año de la producción de la producción de los árboles en el año de la producción de la producción de los árboles en el año de la producción de la producción de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los árboles de los
 
-4. Construir un conjunto de apilamiento con tres modelos básicos (regresión logística, árbol de decisión, k-vizinos más cercanos) y un meta-aprendizaje de regresión logística. Utilice la validación cruzada de 5 veces para generar meta-funciones. Comparar con cada modelo base solo.
+4. Utiliza tres modelos básicos: el regreso lógico, el regreso de decisiones y el regreso lógico de un módulo de aprendizaje.
 
-5. ejecuta XGBoost en el mismo conjunto de datos con parámetros predeterminados. compara su precisión con tu aumento de gradiente desde cero. tiempo ambos. ¿Cuán grande es la diferencia de velocidad?
+5. En el mismo conjunto de datos, usando los parámetros predeterminados para ejecutar XGBoost, ¿comparará la tasa de precisión con la escala de incremento de la realización desde cero?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Bagging | "Train on random subsets" | Bootstrap aggregating: train models on bootstrap samples, average predictions to reduce variance |
-| Boosting | "Focus on hard examples" | Train models sequentially, each correcting errors of the ensemble so far, to reduce bias |
-| AdaBoost | "Reweight the data" | Boosting via sample weight updates; misclassified points get higher weight for the next learner |
-| Gradient boosting | "Fit the residuals" | Boosting via fitting each new model to the negative gradient of the loss function |
-| XGBoost | "The Kaggle weapon" | Gradient boosting with regularization, second-order optimization, and systems-level speed tricks |
-| Stacking | "Models on top of models" | Use predictions of base models as input features for a meta-learner |
-| Random forest | "Many randomized trees" | Bagging with decision trees, adding random feature subsampling at each split for diversity |
-| Ensemble diversity | "Make different mistakes" | Models must be uncorrelated in their errors for the ensemble to improve over individuals |
-| Out-of-bag error | "Free validation" | Samples not in a bootstrap draw (~36.8%) serve as a validation set without needing a holdout |
+| 装袋（Bagging） | “在随机子集上训练” | 自助聚合：在自助样本上训练模型，通过预测平均降低方差 |
+| 提升（Boosting） | “关注难样本” | 顺序训练模型，让每个模型纠正当前集成的错误，以降低偏差 |
+| 自适应提升（AdaBoost） | “重新加权数据” | 通过更新样本权重进行提升；给误分类点更高权重，供下一个学习器使用 |
+| 梯度提升（Gradient Boosting） | “拟合残差” | 让每个新模型拟合损失函数的负梯度，实现提升 |
+| XGBoost | “Kaggle 利器” | 结合正则化、二阶优化和系统级加速技巧的梯度提升 |
+| 堆叠（Stacking） | “模型之上再放模型” | 将基模型的预测作为元学习器的输入特征 |
+| 随机森林（Random Forest） | “许多随机化的树” | 对决策树进行装袋，并在每次分裂时随机采样特征，以增加多样性 |
+| 集成多样性（Ensemble Diversity） | “犯不同的错误” | 模型错误之间必须不相关，集成才有可能优于单个模型 |
+| 袋外误差（Out-of-Bag Error） | “免费的验证” | 将未被自助采样抽中的样本（约 36.8%）作为验证集，无须另留数据 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Schapire & Freund: Boosting: Foundations and Algorithms](https://mitpress.mit.edu/9780262526036/)-- el libro de los creadores de AdaBoost
-- [Friedman: Greedy Function Approximation: A Gradient Boosting Machine (2001)](https://statweb.stanford.edu/~jhf/ftp/trebst.pdf)-- el papel de aumento de gradiente original
-- [Chen & Guestrin: XGBoost (2016)](https://arxiv.org/abs/1603.02754)-- el papel XGBoost
-- [Wolpert: Stacked Generalization (1992)](https://www.sciencedirect.com/science/article/abs/pii/S0893608005800231)-- el papel de empilación original
-- [scikit-learn Ensemble Methods](https://scikit-learn.org/stable/modules/ensemble.html)-- referencia práctica
+- [Schapire 与 Freund：提升方法：基础与算法（Boosting: Foundations and Algorithms）](https://mitpress.mit.edu/9780262526036/)AdaBoost 创始人编写的书: AdaBoost 创始人编写的书
+- [Friedman：贪心函数逼近：梯度提升机（Greedy Function Approximation: A Gradient Boosting Machine，2001）](https://doi.org/10.1214/aos/1013203451)El trabajo original de la Universidad de San Francisco
+- [Chen 与 Guestrin：XGBoost（2016）](https://arxiv.org/abs/1603.02754):XGBoost 论文
+- [Wolpert：堆叠泛化（Stacked Generalization，1992）](https://www.sciencedirect.com/science/article/abs/pii/S0893608005800231): composición de original
+- [scikit-learn 集成方法（Ensemble Methods）](https://scikit-learn.org/stable/modules/ensemble.html): práctica referencia

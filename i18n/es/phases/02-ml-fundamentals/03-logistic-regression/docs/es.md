@@ -1,181 +1,183 @@
-# Regresión logística
+# 逻辑回归 (Regressión logística)
 
-> La regresión logística dobla una línea recta en una curva S para responder preguntas de sí o no con probabilidades.
+> 逻辑回归将直线成 S 形曲线, con la probabilidad responder a la pregunta
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 2 Lesson 1-2 (What Is ML, Linear Regression)
-**Time:** ~90 minutes
+**Languages:** Python, Julia, Rust
+**Prerequisites:** 阶段 2 第 1–2 课（什么是机器学习、线性回归）
+**Time:** ~90 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Implementar la regresión logística desde cero utilizando la función sigmoide y la pérdida binaria de entropía cruzada
-- Computación e interpretación de la precisión, el recuerdo, la puntuación F1 y la matriz de confusión para la clasificación binaria
-- Explicar por qué el MSE no puede clasificarse y por qué la entropía binaria cruzada produce una superficie de costes convexa
-- Construir un modelo de regresión de softmax para la clasificación de múltiples clases y evaluar las compensaciones de ajuste de umbral
+- Utiliza Sigmoid  función y 交叉 损失, desde el zero lograr la lógica regreso
+- 计算并解释二分类精确率、召回率、F1 分数和混矩阵
+-  Explicar por qué MSE no es adecuado para las categorías, así como por qué se producen
+- Construido para la mayoría de las clases de Softmax modelo de regreso, y evaluar valor de la regulación de peso
 
-## El problema
+## 问题(El problema)
 
-Si quieres predecir si un tumor es maligno o benigno dada su tamaño, intenta una regresión lineal. Da resultados como 0.3 o 1.7 o -0.5. ¿Qué significan? ¿Es 1.7 "muy maligno"? ¿Es -0.5 "muy benigno"? La regresión lineal da resultados sin límites. La clasificación necesita probabilidades limitadas entre 0 y 1, y una decisión clara: sí o no.
+¿Quieres predecir su carácter maligno o positivo en función del tumor? Después de intentar regresar a la línea, produce 0.3 ̊1.7 o -0.5 ̊. ¿Qué significan? 1.7 ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊ ̊  ̊  ̊ ̊  ̊ ̊ ̊    ̊       ̊ ̊                                       
 
-La regresión logística resuelve esto. Toma la misma combinación lineal (wx + b) y la pasa a través de la función sigmoide, que aplasta cualquier número en el rango (0, 1). La salida es una probabilidad. Establece un umbral (generalmente 0,5) y toma una decisión.
+逻辑回归解决了这个问题―― se va a hacer el mismo lineal组合($wx + b$)输入 Sigmoid 函数,将任意数压缩到 (0, 1) 范围──输出是概率,设置值(Umbral, normalmente de 0.5) 后即可决策──
 
-Este es uno de los algoritmos más utilizados en la práctica. A pesar de su nombre, la regresión logística es un algoritmo de clasificación, no un algoritmo de regresión. El nombre proviene de la función logística (sigmoide) que utiliza.
+Es uno de los algoritmos más amplios utilizados en la práctica. Aunque el nombre es 归归, el logístico regreso es 分类算法, y no regreso 算法. El nombre proviene de la función lógica utilizada en la práctica.
 
-## El concepto
+## 概念(El concepto)
 
-### Por qué la regresión lineal no puede clasificarse
+### ¿Por qué la regresión lineal no puede clasificarse?
 
-Imagina predecir el paso/fallo (1/0) basado en las horas de estudio.
+假设根据学习小时数预测通过或未通过(1/0) ――线性归归为数据拟合一条直线:
 
 ```
 hours:  1   2   3   4   5   6   7   8   9   10
 actual: 0   0   0   0   1   1   1   1   1   1
 ```
 
-Un ajuste lineal podría producir predicciones como -0,2 a la hora 1 y 1.3 a la hora 10. Estos valores no son probabilidades. Van por debajo de 0 y por encima de 1.
+线性拟合可能在 1 小时时预测 -0.2,在 10 小时时预测 1.3── estos valores son inferiores a 0 o superiores a 1, no es probabilidad── peor aún, un valor anormal (por ejemplo, un estudiante de 50 horas) se retira en toda la línea directa, cambiando la predicción de los propietarios──
 
-La clasificación necesita una función que:
-- Valores de salida entre 0 y 1 (probabilidades)
-- Crea una transición aguda (un límite de decisión)
-- No se distorsiona por los valores extremos lejos del límite
+La función de la clase necesita:
+-           entre 0 a 1  valor, es decir, la probabilidad
+- 形成明确的过渡,即决策边界 (Limitación de decisión)
+- No se ve afectado por los valores anormales de las fronteras
 
-### La función sigmóide
+### Sigmoid 函数(La función Sigmoid)
 
-La función sigmoide hace exactamente esto:
+Sigmoid 函数 está bien para lograr esto:
 
+```math
+\sigma(z) = \frac{1}{1 + e^{-z}}
 ```
-sigmoid(z) = 1 / (1 + e^(-z))
-```
 
-Propiedades:
-- Cuando z es grande y positivo, sigmoid(z) se acerca a 1
-- Cuando z es grande y negativo, sigmoid(z) se acerca a 0
-- Cuando z = 0, sigmoid(z) = 0,5
-- La salida siempre está entre 0 y 1
-- La función es suave y diferenciable en todas partes
+Se trata de:
+- $z$Por un gran número de veces,$\sigma(z)$趋近于 1
+- $z$Para el valor absoluto de un gran número negativo,$\sigma(z)$趋近于 0
+- $z = 0$时,$\sigma(z) = 0.5$
+- 输出始终位于 0 y 1 之间
+-  Funcción de la información
 
-La derivada tiene una forma conveniente: sigmoid'(z) = sigmoid(z) * (1 - sigmoid(z)). Esto hace que el cálculo de gradientes sea eficiente.
+Su dirección es muy fácil:$\sigma'(z) = \sigma(z) (1 - \sigma(z))$ Esto hace que la escala de cálculo sea muy eficaz
 
-### Regresión logística = Modelo lineal + sigmoide
+### 逻辑回归 = 线性模型 + Sigmoid(Regressión logística = Modelo lineal + Sigmoid)
 
-El modelo calcula z = wx + b (el mismo que la regresión lineal), luego aplica sigmoide:
+模型计算   ejemplos$z = wx + b$(con la misma línea), luego aplica Sigmoid:
 
 ```mermaid
 flowchart LR
-    X[Input features x] --> L["Linear: z = wx + b"]
+    X[输入特征 x] --> L["线性：z = wx + b"]
     L --> S["Sigmoid: p = 1/(1+e^-z)"]
     S --> D{"p >= 0.5?"}
-    D -->|Yes| P[Predict 1]
-    D -->|No| N[Predict 0]
+    D -->|是| P[预测 1]
+    D -->|否| N[预测 0]
 ```
 
-La salida p se interpreta como P ((y=1\x), la probabilidad de que la entrada pertenece a la clase 1. El límite de decisión es donde wx + b = 0, lo que hace que la salida sigmoide sea exactamente 0.5.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $p$ Explicar por $P(y=1 \mid x)$, es decir, la probabilidad de que la entrada pertenezca a la clase 1 ∞$wx + b = 0$处, ahora la salida de Sigmoid es de 0,5 ⋅
 
-### Perdida de entropía cruzada binaria
+### Las pérdidas de entropias cruzadas binarias
 
-No se puede utilizar MSE para la regresión logística. MSE con sigmoide crea una superficie de costos no convexa con muchos mínimos locales.
+逻辑回归不能使用均方误差, MSE) ――MSE y Sigmoid 结合会产生含有许多局部最小值的非凸代价曲面──应使用二元交叉(Binary Cross-entropy), también llamada对数损失(Log Loss):
 
-```
-Loss = -(1/n) * sum(y * log(p) + (1-y) * log(1-p))
-```
-
-Por qué funciona esto:
-- Cuando y=1 y p es cerca de 1: log(1) = 0, por lo que la pérdida es cerca de 0 (correcto, bajo costo)
-- Cuando y=1 y p está cerca de 0: log(0) se acerca al infinito negativo, por lo que la pérdida es enorme (erróneo, alto costo)
-- Cuando y=0 y p está cerca de 0: log(1) = 0, por lo que la pérdida está cerca de 0 (correcto, bajo costo)
-- Cuando y=0 y p está cerca de 1: log(0) se acerca al infinito negativo, por lo que la pérdida es enorme (erróneo, alto costo)
-
-Esta función de pérdida es convexa para la regresión logística, garantizando un mínimo global único.
-
-### Descenso gradual de la regresión logística
-
-Los gradientes para la entropía binaria cruzada con sigmoides tienen una forma limpia:
-
-```
-dL/dw = (1/n) * sum((p - y) * x)
-dL/db = (1/n) * sum(p - y)
+```math
+\text{Loss} = -\frac{1}{n} \sum \left( y \log(p) + (1-y) \log(1-p) \right)
 ```
 
-Estos se ven idénticos a los gradientes de regresión lineal. La diferencia es que p = sigmoid(wx + b) en lugar de p = wx + b. El sigmoid introduce la no linealidad, pero la regla de actualización de gradientes permanece la misma.
+¿Por qué es válido?
+- $y=1$且 $p$接近 1 时:$\log(1) = 0$, por lo tanto la pérdida se acerca a 0(预测正确,代价低)
+- $y=1$且 $p$接近 0 时:$\log(0)$趋向负无穷, por lo tanto pérdida muy grande(预测错误,代价高)
+- $y=0$且 $p$接近 0 时:$\log(1) = 0$, por lo tanto la pérdida se acerca a 0(预测正确,代价低)
+- $y=0$且 $p$接近 1 时:$\log(0)$趋向负无穷, por lo tanto pérdida muy grande(预测错误,代价高)
+
+Para la regreso lógica, esta función de pérdida es de forma congénita, por lo que cada valor mínimo local es el mínimo local de la totalidad, la reducción de gradiente no se cae en el valor mínimo local de la inferioridad. En los datos de la totalidad lineal, con el aumento de peso, la pérdida continúa disminuyendo, ya que no existe un valor mínimo limitado.
+
+### 逻辑回归的梯度下降 (Descenso gradual para la Regresión Logística)
+
+La forma de la escala posterior a la unión de los sigmoides es simple:
+
+```math
+\begin{aligned}
+\frac{\partial L}{\partial w} &= \frac{1}{n} \sum (p - y) \, x \\
+\frac{\partial L}{\partial b} &= \frac{1}{n} \sum (p - y)
+\end{aligned}
+```
+
+Se ven en la misma escala que el regreso sexual.$p = \sigma(wx + b)$, en lugar de$p = wx + b$ Sigmoide  introdujo la no lineal, pero la graduación de las normas se mantiene inalterada 
 
 ```mermaid
 flowchart TD
-    A[Initialize w=0, b=0] --> B[Forward pass: z = wx+b, p = sigmoid z]
-    B --> C[Compute loss: binary cross-entropy]
-    C --> D["Compute gradients: dw = (1/n) * sum((p-y)*x)"]
-    D --> E[Update: w = w - lr*dw, b = b - lr*db]
-    E --> F{Converged?}
-    F -->|No| B
-    F -->|Yes| G[Model trained]
+    A[初始化 w=0, b=0] --> B[前向传播：z = wx+b, p = sigmoid z]
+    B --> C[计算损失：二元交叉熵]
+    C --> D["计算梯度：dw = (1/n) * sum((p-y)*x)"]
+    D --> E[更新：w = w - lr*dw, b = b - lr*db]
+    E --> F{已收敛？}
+    F -->|否| B
+    F -->|是| G[模型训练完成]
 ```
 
-### El límite de la decisión
+### 决策边界 (La frontera de la decisión)
 
-Para una entrada 2D (dos características), el límite de decisión es la línea donde:
+对于二维输入 (二维输入) 两个特征), la frontera de la decisión es la línea directa de satisfacer los requisitos siguientes:
 
-```
-w1*x1 + w2*x2 + b = 0
-```
-
-Los puntos de un lado se clasifican como 1, los puntos del otro lado como 0. La regresión logística siempre produce un límite de decisión lineal. Si necesitas un límite curvo, añades características polinómicas o utilizas un modelo no lineal.
-
-### Clasificación de clases múltiples con Softmax
-
-La regresión logística binaria maneja dos clases. Para las clases k, utilice la función softmax:
-
-```
-softmax(z_i) = e^(z_i) / sum(e^(z_j) for all j)
+```math
+w_1 x_1 + w_2 x_2 + b = 0
 ```
 
-Cada clase tiene su propio vector de peso. El modelo calcula una puntuación z_i para cada clase, luego softmax convierte las puntuaciones en probabilidades que suman a 1.
+Un lado de los puntos se clasifican en 1, el otro en 0. La regreso lógica generalmente es producir un límite de decisión lineal. Si se necesita un límite de curva, se debe añadir varios rasgos o utilizar un modelo no lineal.
 
-La función de pérdida se convierte en entropía cruzada categórica:
+### Use Softmax  realizar muchos clases(Clasificación de clases múltiples con Softmax)
 
+Dos categorías de tratamiento de regreso lógico.$k$个类别, usar Softmax  función:
+
+```math
+\text{softmax}(z_i) = \frac{e^{z_i}}{\sum_j e^{z_j}}
 ```
-Loss = -(1/n) * sum(sum(y_k * log(p_k)))
+
+Cada clase tiene su propio peso y peso.$z_i$, luego Softmax convertirá el porcentaje en probabilidad total y 1 . La clase de probabilidad más alta es la clase de predicción .
+
+损失函数变为类别交叉(Categorical Cross-entropy):
+
+```math
+\text{Loss} = -\frac{1}{n} \sum \sum_k y_k \log(p_k)
 ```
 
-donde y_k es 1 para la clase verdadera y 0 para todas las demás (codrando de una sola calidez).
+Entre ellos, el verdadero tipo de$y_k$Por 1, otros tipos de código para 0, esto es un código único.
 
-### Metricas de evaluación
+### 评估指标(Métricas de evaluación)
 
-Para un conjunto de datos con 95% negativo y 5% positivo, un modelo que siempre predice negativo obtiene una precisión del 95% pero es inútil.
+Sólo mira la precisión (precisión) todavía no es suficiente. Si el conjunto de datos tiene un 95% de casos negativos, el 5% de casos correctos, siempre se predice que un modelo negativo puede obtener un 95% de precisión, pero no tiene valor práctico.
 
-**Confusion Matrix**¿Qué es esto ?
+**混淆矩阵（Confusion Matrix）**¿Qué es esto ?
 
-| | Predicted Positive | Predicted Negative |
+| | 预测为正 | 预测为负 |
 |---|---|---|
-| Actually Positive | True Positive (TP) | False Negative (FN) |
-| Actually Negative | False Positive (FP) | True Negative (TN) |
+| 实际为正 | 真阳性（True Positive，TP） | 假阴性（False Negative，FN） |
+| 实际为负 | 假阳性（False Positive，FP） | 真阴性（True Negative，TN） |
 
-**Precision**De todos los positivos previstos, ¿cuántos son realmente positivos?
-```
-Precision = TP / (TP + FP)
-```
-
-**Recall**(Sensibilidad): De todos los positivos reales, ¿cuántos hemos capturado?
-```
-Recall = TP / (TP + FN)
+**精确率（Precision）**: entre todos los casos previos, ¿cuánto hay real para estar correcto?
+```math
+\text{Precision} = \frac{TP}{TP + FP}
 ```
 
-**F1 Score**: Medios armónicos de precisión y recuerdo.
-```
-F1 = 2 * (Precision * Recall) / (Precision + Recall)
+**召回率（Recall）**, también llamado sensibilidad: entre todos los casos reales, ¿cuánto hemos encontrado?
+```math
+\text{Recall} = \frac{TP}{TP + FN}
 ```
 
-Cuándo priorizar:
-- **Precision**: cuando los falsos positivos son costosos (filtro de spam, no quieres bloquear el correo electrónico legítimo)
-- **Recall**: cuando los falsos negativos son costosos (señalización del cáncer, no se quiere perder un tumor)
-- **F1**: cuando se necesita una única métrica equilibrada
+**F1 分数（F1 Score）**El índice de precisión y el índice de retorno son los dos indicadores de equilibrio.
+```math
+F_1 = 2 \cdot \frac{\text{Precision} \cdot \text{Recall}}{\text{Precision} + \text{Recall}}
+```
+
+Cómo determinar las prioridades:
+- **精确率**: falso positivo cuando el correo basura pasa, no quiere interceptar el correo normal
+- **召回率**Cuando el cáncer es alto, no se quiere perder el tumor.
+- **F1**: necesita un solo indicador de equilibrio
 
 ```figure
 logistic-sigmoid
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Función Sigmoid y generación de datos
+### Sección 1 步:Sigmoid 函数与数据生成 (función y generación de datos sigmoid)
 
 ```python
 import random
@@ -212,7 +214,7 @@ for i in range(5):
     print(f"  Features: [{X[i][0]:.2f}, {X[i][1]:.2f}], Label: {y[i]}")
 ```
 
-### Paso 2: Regresión logística desde cero
+### Sección 2 步: desde zero实现逻辑回归 (regresor lógico desde cero)
 
 ```python
 class LogisticRegression:
@@ -278,7 +280,7 @@ print(f"Weights: [{model.weights[0]:.4f}, {model.weights[1]:.4f}]")
 print(f"Bias: {model.bias:.4f}")
 ```
 
-### Paso 3: Matriz de confusión y métricas desde cero
+### Sección 3: Desde el punto de vista de la realidad (from zero)
 
 ```python
 class ClassificationMetrics:
@@ -326,7 +328,7 @@ metrics = ClassificationMetrics(y_test, y_pred_test)
 metrics.print_report()
 ```
 
-### Paso 4: Análisis de los límites de la decisión
+### Sección 4 步: análisis de límites de decisión
 
 ```python
 print("\n=== Decision Boundary ===")
@@ -350,7 +352,7 @@ for point in test_points:
     print(f"  [{point[0]}, {point[1]}] -> prob={prob:.4f}, class={pred}")
 ```
 
-### Paso 5: Multi-clase con softmax
+### 第 5 步: con Softmax  realizar mayoría de clases
 
 ```python
 class SoftmaxRegression:
@@ -442,7 +444,7 @@ for i in range(5):
     print(f"  True: {y_test_3[i]}, Predicted: {pred}, Probs: [{', '.join(f'{p:.3f}' for p in probs)}]")
 ```
 
-### Paso 6: Ajuste de umbral
+### Sección 6: 值调优 (ajuste del umbral)
 
 ```python
 print("\n=== Threshold Tuning ===")
@@ -458,9 +460,9 @@ for t in thresholds:
     print(f"{t:>10.1f} {m.accuracy():>10.4f} {m.precision():>10.4f} {m.recall():>10.4f} {m.f1():>10.4f}")
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-Ahora lo mismo con el aprendizaje de la escobilera.
+Ahora con un poco de aprendizaje, terminamos el mismo trabajo.
 
 ```python
 from sklearn.linear_model import LogisticRegression as SklearnLR
@@ -495,32 +497,33 @@ print(f"\nConfusion Matrix:\n{confusion_matrix(y_te, y_pred)}")
 print(f"\nClassification Report:\n{classification_report(y_te, y_pred)}")
 ```
 
-Su implementación desde cero produce el mismo límite de decisión y métricas. Scikit-learn agrega opciones de solver (liblinear, lbfgs, saga), regularización automática, estrategias de múltiples clases (uno contra otro, multinomía) y optimizaciones de estabilidad numérica.
+Desde la versión de la implementación de zERO se producen los mismos límites y indicadores de decisión.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce:
-- `code/logistic_regression.py`- Regresión logística desde cero con métricas
+本课产 出:
+- `code/logistic_regression.py`: desde el zero logro de la logística regreso y evaluación indicador
+- `code/main.rs`: sólo utilizar las mismas funciones de la biblioteca de normas`rustc --edition 2021 code/main.rs && ./main`运行
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Generar un conjunto de datos que no sea linealmente separable (por ejemplo, dos círculos concéntricos). Entrenar la regresión logística y observar su falla. Luego añadir características polinómicas (x1^2, x2^2, x1*x2) y entrenar de nuevo. Muestre que la precisión mejora.
-2. Implemente una matriz de confusión de varias clases para el modelo softmax de 3 clases. Computa precisión por clase y recuerda. ¿Cuál clase es más difícil de clasificar?
-3. Construir una curva ROC desde cero. Para 100 valores de umbral de 0 a 1, calcular la tasa positiva verdadera y la tasa positiva falsa. Calcular la AUC (zona debajo de la curva) utilizando la regla trapezoidal.
+1. Se crea un conjunto de datos no lineal (como dos círculos de la misma forma) ⋅ entrenamiento lógico regresar y observar su fracaso, y luego añadir características múltiples (como el de un círculo de la misma forma) ⋅$x_1^2, x_2^2, x_1 x_2$• Reentrenamiento, muestra el aumento de la tasa de precisión.
+2. Por tres clases Softmax  Modelo de realización de la mayoría de las clases de la matriz de mezcla, calcular la precisión y la tasa de recomposición de cada clase. ¿Cuál clase es la más difícil de distinguir?
+3. Desde零 construir beneficiario trabajo características de la curva, el receptor de la función de funcionamiento, ROC) ⋅ entre 0 a 1 ⋅ 100 个值, calcular la tasa de efectividad y la tasa de falsidad,并用梯形法则计算曲线下面积 (Area Under the Curve, AUC) ⋅
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Logistic regression | "Regression for classification" | A linear model followed by a sigmoid function that outputs class probabilities |
-| Sigmoid function | "The S-curve" | The function 1/(1+e^(-z)) that maps any real number to the range (0, 1) |
-| Binary cross-entropy | "Log loss" | The loss function -[y*log(p) + (1-y)*log(1-p)] that penalizes confident wrong predictions severely |
-| Decision boundary | "The dividing line" | The surface where the model's output probability equals 0.5, separating predicted classes |
-| Softmax | "Multi-class sigmoid" | A function that converts a vector of scores into probabilities that sum to 1 |
-| Precision | "How many selected are relevant" | TP / (TP + FP), the fraction of positive predictions that are actually positive |
-| Recall | "How many relevant are selected" | TP / (TP + FN), the fraction of actual positives that the model correctly identifies |
-| F1 score | "Balanced accuracy" | The harmonic mean of precision and recall: 2*P*R / (P+R) |
-| Confusion matrix | "The error breakdown" | A table showing TP, TN, FP, FN counts for each class pair |
-| Threshold | "The cutoff" | The probability value above which the model predicts class 1 (default 0.5, tunable) |
-| One-hot encoding | "Binary columns for categories" | Representing class k as a vector of zeros with a 1 at position k |
-| Categorical cross-entropy | "Multi-class log loss" | The extension of binary cross-entropy to k classes using one-hot encoded labels |
+| 逻辑回归（Logistic Regression） | “用于分类的回归” | 在线性模型后接 Sigmoid 函数，输出类别概率 |
+| Sigmoid 函数（Sigmoid Function） | “S 形曲线” | 将任意实数映射到 (0, 1) 范围的函数 $1/(1+e^{-z})$ |
+| 二元交叉熵（Binary Cross-entropy） | “对数损失” | 损失函数 $-[y \log(p) + (1-y) \log(1-p)]$，对置信度高但错误的预测施加重罚 |
+| 决策边界（Decision Boundary） | “分界线” | 模型输出概率等于 0.5 的曲面，将预测类别分开 |
+| Softmax | “多分类的 Sigmoid” | 将分数向量转换为总和为 1 的概率的函数 |
+| 精确率（Precision） | “选中的有多少相关” | $TP / (TP + FP)$，预测正例中实际为正的比例 |
+| 召回率（Recall） | “相关的有多少被选中” | $TP / (TP + FN)$，实际正例中被模型正确识别的比例 |
+| F1 分数（F1 Score） | “平衡的准确率” | 精确率与召回率的调和平均数：$2PR / (P+R)$ |
+| 混淆矩阵（Confusion Matrix） | “错误明细” | 展示各类别对的 TP、TN、FP、FN 计数的表格 |
+| 阈值（Threshold） | “分界值” | 模型在概率超过该值时预测类别 1，默认 0.5，可调整 |
+| 独热编码（One-hot Encoding） | “用二进制列表示类别” | 用一个除第 $k$ 位为 1 外其余均为零的向量表示类别 $k$ |
+| 类别交叉熵（Categorical Cross-entropy） | “多分类对数损失” | 使用独热编码标签，将二元交叉熵扩展到 $k$ 个类别 |

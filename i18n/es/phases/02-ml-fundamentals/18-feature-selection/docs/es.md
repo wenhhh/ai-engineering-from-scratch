@@ -1,214 +1,212 @@
-# Selección de características
+# 特征选择(Selección de características)
 
-> Más características no es mejor.
+> El carácter no es más mejor, sino que se opta por el talento.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 2, Lessons 01-09, 08 (feature engineering)
-**Time:** ~75 minutes
+**Prerequisites:** 第 2 阶段，第 01–09 课、08 课：特征工程（Feature Engineering）
+**Time:** 约 75 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Implementar desde cero los métodos de filtro (umbral de variación, información mutua, cuadrado de chi) y los métodos de envoltura (RFE, selección hacia adelante)
-- Explica por qué la información mutua captura relaciones no lineales de características y objetivos que la correlación no tiene
-- Comparar la regularización de L1 (selección integrada) con la RFE (selección de envoltura) y evaluar sus compensaciones computacionales
-- Construir una línea de selección de características que combine múltiples métodos y demuestre una mejor generalización en los datos retenidos
+- Desde零实现过法 (Métodos de filtro, cuadro de diferencia value, información entre sí) 包装法 (Método de envoltura, RFE) y emplacement法 (Métodos integrados, L1 树重要性), y en el ejercicio se completa
+-  Explicar información entre sí por qué puede captar las características no lineales de la relación de relación  relación objetivo
+- Comparar L1 正则化 (嵌入式选择) con RFE (包装式选择), evaluar el cálculo de los costes
+- Construcción de un conjunto de múltiples métodos de características de la selección de flujo de agua, mostrando una mejora generalizada en los datos de salida
 
-## El problema
+## 问题(El problema)
 
-Tienes 500 características, tu modelo se entrena lentamente, se sobrecarga constantemente y nadie puede explicar lo que aprendió. Añadas más características con la esperanza de mejorar el rendimiento.
+Tienes 500 características. El modelo se ha adaptado lentamente, no hay nadie que pueda explicar lo que ha aprendido.
 
-Esto es la maldición de la dimensionalidad en acción. A medida que aumenta el número de características, el volumen del espacio de características explota. Los puntos de datos se vuelven escasos. Las distancias entre los puntos convergen. El modelo necesita exponencialmente más datos para encontrar patrones reales. Las características de ruido ahogan las características de la señal.
+Éste es el avance de la dimensión (la maldición de la dimensionalidad)  Con el aumento de la cantidad de datos, la explosión de la cantidad de datos, los puntos de datos se vuelven raros, los puntos de distancia se vuelven raros, los modelos necesitan un aumento de la cantidad de datos para encontrar el modelo real                                                                                                                                                                                                                         
 
-La selección de características es el antídoto. Elimine el ruido. Elimine la redundancia. Guarde las características que llevan información real sobre el objetivo. El resultado: entrenamiento más rápido, una mejor generalización y modelos que realmente puede explicar.
+El resultado es entrenar más rápido, generalizar mejor, el modelo también puede explicar claramente.
 
 El objetivo no es utilizar toda la información disponible, sino utilizar la información correcta.
 
-## El concepto
+## 核心概念 (El concepto)
 
-### Tres categorías de selección de características
+### 特征选择的三类方法 (Tres categorías de selección de características)
 
-Cada método de selección de características se clasifica en una de las tres categorías:
+Cada método de selección de características pertenece a una de las tres categorías siguientes:
 
 ```mermaid
 flowchart TD
-    A[Feature Selection Methods] --> B[Filter Methods]
-    A --> C[Wrapper Methods]
-    A --> D[Embedded Methods]
+    A[特征选择方法] --> B[过滤法]
+    A --> C[包装法]
+    A --> D[嵌入法]
 
-    B --> B1["Variance Threshold"]
-    B --> B2["Mutual Information"]
-    B --> B3["Chi-squared Test"]
-    B --> B4["Correlation Filtering"]
+    B --> B1["方差阈值"]
+    B --> B2["互信息"]
+    B --> B3["卡方检验"]
+    B --> B4["相关性过滤"]
 
-    C --> C1["Recursive Feature Elimination"]
-    C --> C2["Forward Selection"]
-    C --> C3["Backward Elimination"]
+    C --> C1["递归特征消除"]
+    C --> C2["前向选择"]
+    C --> C3["后向消除"]
 
-    D --> D1["L1 / Lasso Regularization"]
-    D --> D2["Tree-based Importance"]
-    D --> D3["Elastic Net"]
+    D --> D1["L1 / Lasso 正则化"]
+    D --> D2["基于树的重要性"]
+    D --> D3["弹性网络"]
 ```
 
-**Filter methods**Los resultados de las pruebas de la prueba de la prueba de probabilidad de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de un resultado de
+**过滤法（Filter Methods）**Usando estadísticas independent evaluar cada característica, no utilizar el modelo.
 
-**Wrapper methods**El modelo de trabajo de la empresa es un modelo de trabajo que se utiliza para evaluar los subconjuntos de características.
+**包装法（Wrapper Methods）**通过训练模型评估特征子集,以模型性能作为得分──结果更好,但需要多次重训,成本高──
 
-**Embedded methods**La selección de los elementos se realiza durante el montaje, no como un paso separado.
+**嵌入法（Embedded Methods）**En el proceso de entrenamiento del modelo, la selección de características. La regularización regularmente se pondrá en peso a cero, el árbol de decisión se divide por las características más útiles. La selección ocurre durante la preparación, y no en un solo paso.
 
-### El umbral de variación
+### 方差值 (Párrafo de variación)
 
-El filtro más simple. Si una característica apenas varía entre muestras, casi no lleva información.
+El método más simple es: si una característica en diferentes ejemplos casi no cambia, casi no hay información.
 
-Considere una característica que es 0.0 para 999 de 1000 muestras. Su varianza es cercana a cero. Ningún modelo puede usarlo para distinguir entre clases.
+⋅ Considerar una característica, en 1000 muestras, 999 de ellas son de 0,0, cuya diferencia es casi nula.
 
-```
-variance(x) = mean((x - mean(x))^2)
-```
-
-Establezca un umbral (por ejemplo, 0.01). Dejar cada característica con variación por debajo de ella. Esto elimina las características constantes o casi constantes sin mirar la variable objetivo en absoluto.
-
-Cuando utilizarlo: como un paso de preprocesamiento antes que otros métodos. Obviamente capta características inútiles a un costo cercano a cero.
-
-Limitación: una característica puede tener una alta variación y seguir siendo ruido puro.
-
-### Información mutua
-
-La información mutua mide hasta qué punto conocer el valor de la característica X reduce la incertidumbre sobre el objetivo Y.
-
-```
-I(X; Y) = sum_x sum_y p(x, y) * log(p(x, y) / (p(x) * p(y)))
+```math
+\text{variance}(x) = \text{mean}\bigl((x - \text{mean}(x))^2\bigr)
 ```
 
-Si X y Y son independientes, p(x, y) = p(x) * p(y), por lo que el término de registro es cero y I(X; Y) = 0.
+valor de configuración, por ejemplo 0.01, eliminación de diferencia inferior a los rasgos de ese valor. Esto elimina la cantidad de valores constantes o de valores cercanos, completamente sin necesidad de ver la cantidad de valores objetivo.
 
-Una característica puede tener una correlación cero con el objetivo, pero una información mutua alta porque la relación es cuadrática o periódica.
+适用时机: En otros métodos, como preprocesamiento, casi a ningún costo se encuentran características obvias inútiles.
 
-Para las características continuas, primero discrete en contenedores (estimación basada en histograma). El número de contenedores afecta la estimación - muy pocos contenedores pierden información, demasiados contenedores añaden ruido. Una opción común: cuadrados n) contenedores o regla de Sturges (1 + log2(n)).
+Limitación: la característica de alta distancia todavía puede ser pura ruido, pero no es suficiente
+
+### 互信息(Información mutua)
+
+互信息衡知道特征                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       $X$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $Y$La incertidumbre se redujo mucho.
+
+```math
+I(X; Y) = \sum_x \sum_y p(x, y) \cdot \log \frac{p(x, y)}{p(x) \cdot p(y)}
+```
+
+Si es que$X$Con$Y$ independencia,$p(x, y) = p(x) \cdot p(y)$, para el número de elementos para cero,$I(X; Y) = 0$¿Qué es eso?$X$ proporcionado $Y$信息越多,互信息越高── más información entre sí.
+
+En comparación con la correlación, la ventaja clave es poder captar relaciones no lineales. La correlación entre los rasgos y los objetivos puede ser cero, pero si la relación es secundaria o periódica, la información entre sí sigue siendo muy alta.
+
+连续特征先分箱离散化, es decir, basándose en la estimación de la cuadro de la caja.$\sqrt{n}$La regla de Sturges,$1 + \log_2 n$)。
 
 ```mermaid
 flowchart LR
-    A[Feature X] --> B[Discretize into Bins]
-    B --> C["Compute Joint Distribution p(x,y)"]
-    C --> D["Compute MI = sum p(x,y) * log(p(x,y) / p(x)p(y))"]
-    D --> E["Rank Features by MI Score"]
-    E --> F[Select Top K]
+    A[特征 X] --> B[离散化分箱]
+    B --> C["计算联合分布 p(x,y)"]
+    C --> D["计算 MI = sum p(x,y) * log(p(x,y) / p(x)p(y))"]
+    D --> E["按互信息得分排序特征"]
+    E --> F[选择前 K 个]
 ```
 
-### Eliminación de la característica recurrente (RFE)
+### 递归特征消除 (Eliminando la característica recurrente, RFE)
 
-RFE es un método de envoltura. Utiliza la propia importancia de las características de un modelo para poda iterativamente:
+RFE es el método de empaquetado, utilizando las características del modelo en su propio proceso de corte.
 
-1. Entrenar el modelo con todas las características
-2. Características de rango por importancia (coefficientes para modelos lineales, reducción de impurezas para árboles)
-3. Eliminar la característica menos importante
-4. Repita hasta que el número deseado de características permanezca
+1. Con todas las características del modelo de entrenamiento
+2. 按重要性排序,线性模型使用系数,树使用不纯度下降
+3. Movimiento de una o más características más no importantes
+4. 重复, hasta que quede el número de características de la meta
 
 ```mermaid
 flowchart TD
-    A["Start: All N Features"] --> B["Train Model"]
-    B --> C["Rank Feature Importances"]
-    C --> D["Remove Least Important"]
-    D --> E{"Features == Target Count?"}
-    E -->|No| B
-    E -->|Yes| F["Return Selected Features"]
+    A["开始：全部 N 个特征"] --> B["训练模型"]
+    B --> C["按特征重要性排序"]
+    C --> D["移除最不重要的特征"]
+    D --> E{"特征数 == 目标数量？"}
+    E -->|否| B
+    E -->|是| F["返回选中特征"]
 ```
 
-La RFE considera las interacciones de características porque el modelo ve todas las características restantes juntas.
+El modelo también ve todas las características restantes, por lo que RFE puede considerar las características de la interacción.
 
-El costo: entrenar el modelo N - tiempo objetivo. Con 500 características y un objetivo de 10, es 490 carreras de entrenamiento. Para modelos caros, esto es lento. Puedes acelerarlo eliminando múltiples características por paso (por ejemplo, eliminar el 10% inferior en cada ronda).
+代价是训练模型 $N - \text{target}$Si hay 500 características, el objetivo es mantener 10 características, deberíamos entrenar 490 veces. Para un modelo caro, es muy lento.
 
-### L1 (Lasso) Regularización
+### L1 / Lasso 正则化(L1 / Lasso Regularization)
 
-La regularización L1 agrega el valor absoluto de los pesos a la función de pérdida:
+L1 La normalización se pondrá en peso de la función de valor absoluto y de pérdida de adjunto:
 
-```
-loss = prediction_error + alpha * sum(|w_i|)
-```
-
-El parámetro alfa controla la agresividad con que se poda las características.
-
-La penalización L1 crea una región de restricción en forma de diamante en el espacio de peso. La solución óptima tiende a aterrizar en una esquina de este diamante, donde uno o más pesos son cero. La regularización L2 (arido) crea una restricción circular donde los pesos se contraen pero rara vez alcanzan cero.
-
-Se trata de una selección de características integradas: el modelo aprende durante el entrenamiento qué características ignorar.
-
-Ventajas: una sola carrera de entrenamiento, maneja características correlacionadas (pickes uno y cero los otros), integradas en la mayoría de las implementaciones de modelos lineales.
-
-Limitación: sólo funciona para modelos lineales. No puede capturar la importancia de las características no lineales.
-
-### La importancia de la característica basada en el árbol
-
-Los árboles de decisión y sus conjuntos (bosques aleatorios, aumento de gradientes) clasifican naturalmente las características.
-
-Para un bosque aleatorio con árboles T:
-
-```
-importance(feature_j) = (1/T) * sum over all trees of
-    sum over all nodes splitting on feature_j of
-        (n_samples * impurity_decrease)
+```math
+\text{loss} = \text{prediction\_error} + \alpha \cdot \sum \lvert w_i \rvert
 ```
 
-Esto da una puntuación de importancia normalizada para cada característica.
+alfa  control características cortar intensidad―alfa 越高,越多权重会精确变为零──
 
-Atención: la importancia basada en árboles es sesgada hacia características con muchos valores únicos (alta cardinalidad). Una columna de ID aleatoria aparecerá importante porque divide perfectamente cada muestra.
+¿Por qué ocurre que el peso se limite a cero? ¿Por qué ocurre que el peso se limite a cero? ¿Por qué ocurre que el peso se limite a cero? ¿Por qué ocurre que el peso se limite a cero? ¿Por qué ocurre que el peso se limite a cero? ¿Por qué ocurre que el peso se limite a cero? ¿Por qué ocurre que el peso se limite a cero? ¿Por qué ocurre que el peso se limite a cero? ¿Por qué ocurre que el peso se limite a cero? ¿Por qué ocurre que el peso se limite a cero? ¿Por qué ocurre que el peso se limite a cero? ¿Por qué ocurre que el peso se limite a cero? ¿Por qué ocurre que el peso se limite a cero? ¿Por qué ocurre que el peso se limite a cero? ¿Por qué ocurre que el peso se limite a cero?
 
-### Importancia de la permutación
+Esto es la selección de características de los modelos: los modelos que se aprenden en el entrenamiento ignoran las características, y las características de peso cero se eliminan en realidad.
 
-Un método modelo-agnóstico:
+优点: sólo entrenar una vez, puede tratar las características relacionadas, elegir una y colocar otros derechos en cero, la mayoría de los modelos lineales logran el apoyo ya en juego.
 
-1. Entrenar el modelo y registrar el rendimiento de referencia en los datos de validación
-2. Para cada característica: mezclar sus valores al azar, medir la caída en el rendimiento
-3. Cuanto mayor sea la caída, más importante será la característica
+Limites: sólo se aplica a modelos lineales, no se puede captar la importancia de las características no lineales.
 
-Si la mezcla de una característica no daña el rendimiento, el modelo no depende de ella.
+### 基于树的特征重要性 (Importancia de la característica basada en el árbol)
 
-La importancia de la permutación evita el sesgo de cardinalidad de la importancia basada en el árbol. Pero es lenta: una evaluación completa por característica, repetida varias veces para la estabilidad.
+El árbol de decisión y su integración, como el aumento de la temperatura, la energía natural y la clasificación de las características, la división de la naturaleza y la reducción de la impureza, la reducción de la naturaleza y la reducción de la naturaleza, la reducción de la naturaleza y la reducción de la naturaleza, la reducción de la naturaleza y la reducción de la naturaleza, la reducción de la naturaleza y la reducción de la naturaleza, la reducción de la naturaleza y la reducción de la naturaleza, la reducción de la naturaleza y la reducción de la naturaleza, la reducción de la naturaleza y la reducción de la naturaleza, la reducción de la naturaleza y la reducción de la naturaleza, la reducción de la naturaleza y la reducción de la naturaleza, la reducción de la naturaleza y la reducción de la naturaleza, la reducción de la naturaleza y la naturaleza, la reducción de la naturaleza y la naturaleza, la reducción de la naturaleza, la reducción de la naturaleza y la naturaleza, la reducción de la naturaleza, la naturaleza, la reducción de la naturaleza, la naturaleza y la naturaleza, la reducción de la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza y la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza y la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza y la naturaleza, la naturaleza, la naturaleza, la naturaleza del uso de la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza del uso de la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza y la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza, la naturaleza
 
-### Tabla de comparación
+Para contener$T$樹樹的随机森林:
 
-| Method | Type | Speed | Nonlinear | Feature Interactions |
+```math
+\text{importance}(\text{feature}_j) = \frac{1}{T} \sum_{\text{all trees}} \; \sum_{\text{all nodes splitting on } \text{feature}_j} (\text{n\_samples} \cdot \text{impurity\_decrease})
+```
+
+Esto proporciona un punto de importancia de integración para cada característica, procesando automáticamente las relaciones no lineales con la interacción de características.
+
+Nota: la importancia del árbol tiende a tener muchas características diferentes, es decir, un alto número de bases, una alta cardinalidad, una característica.
+
+### 置换重要性 (Importancia de la permutación)
+
+Un tipo de método sin relación con el modelo:
+
+1. entrenamiento de modelos, registros de datos de verificación de la base de datos
+2. Para cada característica, el rendimiento de la medición disminuye
+3. La baja es más grande, la característica es más importante.
+
+打乱特征不影响性能,说明模型不依赖它;性能崩,则说明它至关重要.
+
+La importancia de sustituir para evitar la diferencia en el número de base de la importancia del árbol, pero la velocidad lenta: cada característica debe evaluarse completamente una vez, también debe repetirse varias veces para obtener resultados estables
+
+### 方法对照表 (Tabla de comparación)
+
+| 方法 | 类型 | 速度 | 非线性 | 特征交互 |
 |--------|------|-------|-----------|---------------------|
-| Variance threshold | Filter | Very fast | No | No |
-| Mutual information | Filter | Fast | Yes | No |
-| Correlation filter | Filter | Fast | No | No |
-| RFE | Wrapper | Slow | Depends on model | Yes |
-| L1 / Lasso | Embedded | Fast | No (linear) | No |
-| Tree importance | Embedded | Medium | Yes | Yes |
-| Permutation importance | Model-agnostic | Slow | Yes | Yes |
+| 方差阈值（Variance Threshold） | 过滤法 | 很快 | 否 | 否 |
+| 互信息（Mutual Information） | 过滤法 | 快 | 是 | 否 |
+| 相关性过滤（Correlation Filter） | 过滤法 | 快 | 否 | 否 |
+| 递归特征消除（RFE） | 包装法 | 慢 | 取决于模型 | 是 |
+| L1 / Lasso | 嵌入法 | 快 | 否，仅线性 | 否 |
+| 树重要性（Tree Importance） | 嵌入法 | 中等 | 是 | 是 |
+| 置换重要性（Permutation Importance） | 与模型无关 | 慢 | 是 | 是 |
 
-### Diagrama de flujo de decisiones
+### 决策流程图(Cáplos de flujo de decisiones)
 
 ```mermaid
 flowchart TD
-    A[Start: Feature Selection] --> B{How many features?}
-    B -->|"< 50"| C["Start with variance threshold + mutual information"]
-    B -->|"50-500"| D["Variance threshold, then L1 or tree importance"]
-    B -->|"> 500"| E["Variance threshold, then mutual info filter, then RFE on survivors"]
+    A[开始：特征选择] --> B{有多少特征？}
+    B -->|"< 50"| C["从方差阈值 + 互信息开始"]
+    B -->|"50-500"| D["先方差阈值，再 L1 或树重要性"]
+    B -->|"> 500"| E["先方差阈值，再互信息过滤，对剩余特征运行 RFE"]
 
-    C --> F{Using linear model?}
+    C --> F{使用线性模型？}
     D --> F
     E --> F
 
-    F -->|Yes| G["L1 regularization for final selection"]
-    F -->|No - trees| H["Tree importance + permutation importance"]
-    F -->|No - other| I["RFE with your model"]
+    F -->|是| G["用 L1 正则化完成最终选择"]
+    F -->|否：树模型| H["树重要性 + 置换重要性"]
+    F -->|否：其他模型| I["用你的模型执行 RFE"]
 
-    G --> J[Validate: compare selected vs all features]
+    G --> J[验证：比较选中特征与全部特征]
     H --> J
     I --> J
 
-    J --> K{Performance improved?}
-    K -->|Yes| L["Ship with selected features"]
-    K -->|No| M["Try different method or keep all features"]
+    J --> K{性能改善了吗？}
+    K -->|是| L["使用选中特征交付"]
+    K -->|否| M["尝试其他方法或保留全部特征"]
 ```
 
 ```figure
 f3-feature-prune
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Generar datos sintéticos con estructura de características conocida
+### 第 1 步: generar características estructuras ya conocidos sintetizados datos (Generar Datos sintéticos con estructura de características conocidas)
 
 ```python
 import numpy as np
@@ -247,9 +245,9 @@ def make_feature_selection_data(n_samples=500, seed=42):
     return X, y, feature_names
 ```
 
-Sabemos la verdad fundamental: las características 0-4 son informativas (más 3 y 4 son copias correlacionadas de 0 y 1), las características 5-9 están correlacionadas con las características informativas, las características 10-19 son ruido puro.
+Sabemos que la verdadera estructura: características 04  contiene información, de las cuales 3 和 4 son también copias relacionadas de 0 和 1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
 
-### Paso 2: Umbral de variación
+### Sector de la información (sector de información)
 
 ```python
 def variance_threshold(X, threshold=0.01):
@@ -258,7 +256,7 @@ def variance_threshold(X, threshold=0.01):
     return mask, variances
 ```
 
-### Paso 3: Información mutua (discreta)
+### Sección 3: Información recíproca, discretos
 
 ```python
 def discretize(x, n_bins=10):
@@ -294,7 +292,7 @@ def mutual_information(X, y, n_bins=10):
     return mi_scores
 ```
 
-### Paso 4: Eliminación de la característica recurrente
+### Sección 4 步:递归特征消除 (eliminación de la característica recurrente)
 
 ```python
 def simple_logistic_importance(X, y, lr=0.1, epochs=100):
@@ -336,7 +334,7 @@ def rfe(X, y, n_features_to_select=5, lr=0.1, epochs=100):
     return selected_mask, rankings
 ```
 
-### Paso 5: Selección de la función L1
+### 第 5 步:L1 特征选择(L1 Selección de características)
 
 ```python
 def soft_threshold(w, alpha):
@@ -364,7 +362,7 @@ def l1_feature_selection(X, y, alpha=0.1, lr=0.01, epochs=500):
     return selected_mask, w
 ```
 
-### Paso 6: Importancia basada en el árbol (árbol de decisión simple)
+### Sección 6: Based on simple decision tree (Importancia del árbol, árbol de decisión simple)
 
 ```python
 def gini_impurity(y):
@@ -459,13 +457,13 @@ def _build_tree_importance(X, y, feature_subset, max_depth, depth=0):
     return importances
 ```
 
-### Paso 7: ejecutar todos los métodos y comparar
+### Sección 7 步:运行并比较所有方法(Run All Methods y Compare)
 
-El archivo de código ejecuta los cinco métodos en el mismo conjunto de datos sintéticos e imprime una tabla de comparación que muestra qué características selecciona cada método.
+Los ficheros de código se ejecutan en el mismo conjunto de datos de composición de todos los cinco métodos, se imprimen en la tabla de imágenes, se muestran las características de cada método seleccionado.
 
-## Usalo
+## 实际应用(Use It)
 
-Con scikit-learn, la selección de características se integra en la línea de producción:
+Usando el método de aprendizaje, puede seleccionar los rasgos que se encuentran en el flujo de agua:
 
 ```python
 from sklearn.feature_selection import (
@@ -496,45 +494,45 @@ rf.fit(X, y)
 importances = rf.feature_importances_
 ```
 
-Las implementaciones desde cero muestran exactamente lo que sucede dentro de cada método.`var(X, axis=0)`La información mutua es contar las frecuencias articulares y marginales en una tabla de contingencias. RFE es un bucle que entrena, rango y prunas. L1 es un descenso de gradiente con un paso de umbral suave. La importancia del árbol acumula reducciones de impurezas a través de las particiones. No hay magia, sólo estadísticas y bucles.
+Desde la realización de cero se muestra el proceso concreto dentro de cada método: el diferencial es sólo el cálculo.`var(X, axis=0)`Y aplica ocultar; la información se encuentra en la tabla de contingencias de la lista de la unidad estadística y la frecuencia de la frontera; RFE es el ciclo de entrenamiento, ordenamiento, corte; L1 es el ciclo de la reducción de la escala de los pasos de la reducción de la reducción de la reducción de la reducción de la importancia de la reducción acumulada de la impureza de las divisiones.
 
-Las versiones sklearn añaden robustez (por ejemplo, mutual_info_classif utiliza estimación de densidad k-NN en lugar de binning), velocidad (implementaciones C) e integración de tuberías.
+La versión de la tienda aumentó la robustez, por ejemplo, mutual_info_classif utiliza k proximidad densidad estimación y no la caja de distribución, también a través de C 实现 aceleración,并支持流水线集成──
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce:
-- `outputs/skill-feature-selector.md`-- un árbol de decisión de referencia rápido para elegir el método de selección de características adecuado
+本课产 出:
+- `outputs/skill-feature-selector.md`: seleccionar el método de selección de rasgos
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Forward selection**En cada paso, añade la característica que mejorará el rendimiento del modelo más. Detenerse cuando agregue características ya no ayuda. Comparar las características seleccionadas con los resultados de RFE. ¿Cuál es más rápido? ¿Cuál da mejores resultados?
+1. **前向选择（Forward Selection）：** Realizar el proceso de reversación de la RFE. Comenzando con 0 características, cada paso se incorpora a las características que mejoran la calidad del modelo, hasta que el aumento de las características deja de ser útil.
 
-2. **Stability selection**: ejecuta la selección de características L1 50 veces, cada vez en una submuestra aleatoria del 80% de los datos, con valores alfa ligeramente diferentes. Cuente la frecuencia con la que se selecciona cada característica. Las características seleccionadas en > 80% de las carreras son "estables". Comparar características estables con la selección de L1 de una sola carrera. ¿Cuál es más confiable?
+2. **稳定性选择（Stability Selection）：**运行 L1 特征选择 50 次, cada vez se utiliza con el 80% de datos de muestras y un poco diferentes alfa. 统计每一个特征被选的频率,超过80%的数量被选的特征称为稳定──与单次L1 选择比较, ¿cuál es más fiable?
 
-3. **Multicollinearity detection**La función de correlación de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de datos de un par de par de datos de un par de par de datos de un par de par de datos de un par de par de datos de un par de par de datos de un par de par de datos de un par de par de par de datos de un par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de par de
+3. **多重共线性检测（Multicollinearity Detection）：**计算所有特征的相关矩阵―― ejecutar una función, dado un valor relacionado, por ejemplo 0.9, de cada característica relacionada con la altura, eliminar una, conservar con el objetivo de información mutuo más alto. En un conjunto de datos de ensayo, verificar que puede eliminar características redundantes―
 
-4. **Feature selection pipeline**El sistema de flujo de flujo de datos de la cadena, el filtro de información mutua y el RFE en una sola tubería. Primero, elimine las características de variación cercana a cero, luego mantenga el 50% superior por información mutua, y luego ejecute RFE en los supervivientes. Compara este tubo con el funcionamiento de RFE solo en todas las características. ¿Es el tubo más rápido? ¿Es igual de preciso?
+4. **特征选择流水线：**Para la aplicación de la RFE, el flujo de agua es más rápido que el flujo de agua, ¿es el mismo tipo de precisión?
 
-5. **Permutation importance from scratch**Para cada característica, mezcle sus valores 10 veces, mide la caída promedio en la puntuación de F1. Compara la clasificación con la importancia basada en árboles. Encuentra casos en los que no estén de acuerdo y explique por qué (sugerencia: características correlacionadas).
+5. **从零实现置换重要性：**Para cada característica, se calcula el valor de la F1 en un promedio de 10 veces, se mide la baja de la F1 en un promedio de 10 veces.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Filter method | "Score features independently" | A feature selection approach that ranks features using a statistical measure without training a model, evaluating each feature in isolation |
-| Wrapper method | "Use the model to pick features" | A feature selection approach that evaluates feature subsets by training a model and using its performance as the selection criterion |
-| Embedded method | "The model selects features during training" | Feature selection that happens as part of model fitting, such as L1 regularization driving weights to zero |
-| Mutual information | "How much one variable tells you about another" | A measure of the reduction in uncertainty about Y given knowledge of X, capturing both linear and nonlinear dependencies |
-| Recursive Feature Elimination | "Train, rank, prune, repeat" | An iterative wrapper method that trains a model, removes the least important feature(s), and repeats until a target count is reached |
-| L1 / Lasso regularization | "Penalty that kills features" | Adding the sum of absolute weight values to the loss function, which drives unimportant feature weights to exactly zero |
-| Variance threshold | "Remove constant features" | Dropping features whose variance across samples falls below a specified threshold, filtering out features that carry no information |
-| Feature importance | "Which features matter most" | A score indicating how much each feature contributes to model predictions, computed from split gains (trees) or coefficient magnitudes (linear) |
-| Permutation importance | "Shuffle and measure the damage" | Evaluating feature importance by randomly shuffling each feature's values and measuring the resulting drop in model performance |
-| Curse of dimensionality | "Too many features, not enough data" | The phenomenon where adding features increases the volume of the feature space exponentially, making data sparse and distances meaningless |
+| 过滤法（Filter Method） | “独立评价特征” | 不训练模型，使用统计量分别评估和排序每个特征的选择方法 |
+| 包装法（Wrapper Method） | “让模型挑特征” | 训练模型评估特征子集，以性能为选择标准的方法 |
+| 嵌入法（Embedded Method） | “模型训练时选择特征” | 在拟合过程中进行特征选择，例如 L1 正则化将权重压到零 |
+| 互信息（Mutual Information） | “一个变量告诉你多少另一个变量的信息” | 衡量已知 $X$ 后 $Y$ 的不确定性降低多少，同时捕捉线性和非线性依赖 |
+| 递归特征消除（Recursive Feature Elimination） | “训练、排序、剪除、重复” | 训练模型、移除最不重要特征、重复直到目标数量的迭代包装法 |
+| L1 / Lasso 正则化（L1 / Lasso Regularization） | “杀掉特征的惩罚” | 将权重绝对值之和加入损失，把不重要特征的权重精确压到零 |
+| 方差阈值（Variance Threshold） | “移除常量特征” | 删除跨样本方差低于指定阈值的特征，过滤无信息特征 |
+| 特征重要性（Feature Importance） | “哪些特征最重要” | 表示各特征对预测贡献的得分，来自树分裂增益或线性模型系数大小 |
+| 置换重要性（Permutation Importance） | “打乱并测量损害” | 随机打乱各特征值，测量模型性能下降，以评估重要性 |
+| 维度灾难（Curse of Dimensionality） | “特征太多，数据不够” | 增加特征使特征空间体积指数增长，数据变稀疏、距离失去意义的现象 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [An Introduction to Variable and Feature Selection (Guyon & Elisseeff, 2003)](https://jmlr.org/papers/v3/guyon03a.html)- la encuesta fundamental sobre los métodos de selección de características, todavía ampliamente referenciada
-- [scikit-learn Feature Selection Guide](https://scikit-learn.org/stable/modules/feature_selection.html)-- referencia práctica para los métodos de filtro, envoltura y embebedidos con ejemplos de código
-- [Stability Selection (Meinshausen & Buhlmann, 2010)](https://arxiv.org/abs/0809.2932)-- combina la submuestreo con la selección de características para obtener resultados robustos y reproducibles
-- [Beware Default Random Forest Importances (Strobl et al., 2007)](https://bmcbioinformatics.biomedcentral.com/articles/10.1186/1471-2105-8-25)-- demuestra el sesgo de cardinalidad en la importancia basada en los árboles y propone la importancia condicional como alternativa
+- [变量与特征选择导论（An Introduction to Variable and Feature Selection，Guyon 与 Elisseeff，2003）](https://jmlr.org/papers/v3/guyon03a.html): características de la selección de métodos de la base de la descripción, hasta ahora ampliamente citado
+- [scikit-learn 特征选择指南（Feature Selection Guide）](https://scikit-learn.org/stable/modules/feature_selection.html)Con el ejemplo de la transcripción, el embalaje y la práctica de la incorporación
+- [稳定性选择（Stability Selection，Meinshausen 与 Buhlmann，2010）](https://arxiv.org/abs/0809.2932)El resultado de la evaluación de los resultados de la evaluación de los resultados de la evaluación de los resultados de la evaluación de los resultados de la evaluación de los resultados de la evaluación de los resultados de la evaluación de los resultados de la evaluación de los resultados de la evaluación de los resultados de la evaluación de los resultados de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la cuadro de la evaluación de la evaluación de la evaluación de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de la cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuadro de cuento de cuento de cuento de cuento de cuento de cuento de cuento de cuento de cuento de cuento de cuento de cuento de cuento de cuento de cuento de cuento de cuento de cuento de cuento de cuento de cuento de cuento de cuento de cuento de cuento de cuento de
+- [警惕默认随机森林重要性（Beware Default Random Forest Importances，Strobl 等，2007）](https://bmcbioinformatics.biomedcentral.com/articles/10.1186/1471-2105-8-25): mostrar la importancia de los árboles, y presentar la importancia de las condiciones como sustituto

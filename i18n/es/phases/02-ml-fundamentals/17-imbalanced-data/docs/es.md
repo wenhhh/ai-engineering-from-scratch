@@ -1,223 +1,225 @@
-# Tratar datos desequilibrados
+# 处理不平衡数据(Tratar datos desequilibrados)
 
-> Cuando el 99% de sus datos son "normales", la precisión es una mentira.
+> Cuando el 99% de los datos son normales, la precisión es mentira.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 2, Lessons 01-09 (especially evaluation metrics)
-**Time:** ~90 minutes
+**Prerequisites:** 第 2 阶段，第 01–09 课，尤其是评估指标（Evaluation Metrics）
+**Time:** 约 90 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Implemente SMOTE desde cero y explique cómo la sobresampulación sintética difiere de la duplicación aleatoria
-- Evaluar clasificadores desequilibrados utilizando el coeficiente de correlación de F1, AUPRC y Matthews en lugar de precisión
-- Comparar las estrategias de ponderación de clases, ajuste de umbral y repetición de muestras y seleccionar el enfoque adecuado para una relación de desequilibrio dada
-- Construir una línea de datos desequilibrada completa que combine SMOTE, pesos de clase y optimización de umbral
+- Desde el zero realizar SMOTE, explicar la diferencia entre sintetizado y tomado
+- Utiliza F1、AUPRC 和马修斯相关系数(Matthews Correlación Coefficient) en lugar de la tasa de precisión evaluación desequilibrio分类器
+- Compare las medidas de evaluación de los resultados de las pruebas de evaluación de los resultados de las pruebas de evaluación de los resultados de las pruebas de evaluación de los resultados de las pruebas de evaluación de los resultados de las pruebas de evaluación de los resultados de las pruebas de evaluación de los resultados de las pruebas de evaluación de los resultados de las pruebas de evaluación de los resultados de las pruebas de evaluación de los resultados de las pruebas de evaluación de los resultados de las pruebas de evaluación de los resultados de las pruebas de evaluación de los resultados de las pruebas de evaluación de los resultados de las pruebas de evaluación de los resultados de la evaluación de los resultados de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la cuento de la evaluación de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento
+- Construir un conjunto de SMOTE 类权重和值优化完整不平衡数据流水线
 
-## El problema
+## 问题(El problema)
 
-Construye un modelo de detección de fraude, tiene una precisión del 99,9%, celebra y se da cuenta de que predice "no fraude" para cada transacción.
+Construiste un modelo de análisis de fraude, la precisión alcanzó el 99.9%... y luego descubriste que no es un fraude.
 
-Esto no es un error. Es lo racional que se debe hacer cuando solo el 0,1% de las transacciones son fraudulentas. El modelo aprende que siempre adivinar a la clase mayoritaria minimiza el error general. Es técnicamente correcto y completamente inútil.
+Esto no es un error de procedimiento. Cuando solo el 0,1% de las transacciones son engañosas, es razonable hacerlo.
 
-Esto sucede en todas partes en materia de clasificación real. Diagnóstico de enfermedad: 1% tasa positiva. Intrusión de red: 0.01% ataques. Defectos de fabricación: 0.5% defectuosos. Filtración de spam: 20% spam. Previsión de churn: 5% churners. Cuanto más consecuente sea la clase minoritaria, más rara tiende a ser.
+La verdadera importancia de las categorías de escenarios es la siguiente: porcentaje de diagnóstico positivo de enfermedades 1%, porcentaje de ataque de intrusión en redes 0.01%, tasa de fallas de fabricación 0.5%, porcentaje de correo basura 20%, porcentaje de pérdida de clientes 5%:
 
-La precisión falla porque trata todas las predicciones correctas de manera igual. Etiquetar correctamente una transacción legítima y detectar el fraude correctamente son ambos puntos de precisión. Pero detectar el fraude es la razón por la que existe el modelo. Necesitamos métricas, técnicas y estrategias de entrenamiento que obliguen al modelo a prestar atención a la clase rara pero importante.
+ Precisión de la tasa de fracaso, es porque se considera igual a todos los pronósticos correctos                                                                                                                                                                                                                                                  
 
-## El concepto
+## 核心概念 (El concepto)
 
-### Por qué no es exacto
+### 准确率为何失效 (por qué falla la precisión)
 
-Considere un conjunto de datos con 1000 muestras: 990 negativas, 10 positivas. Un modelo que siempre predice negativo:
+考虑 1000 个样本的数据集:990 个负类,10 个正类――一个始终预测负类的模型:
 
-|  | Predicted Positive | Predicted Negative |
+|  | 预测为正 | 预测为负 |
 |--|---|---|
-| Actually Positive | 0 (TP) | 10 (FN) |
-| Actually Negative | 0 (FP) | 990 (TN) |
+| 实际为正 | 0 (TP) | 10 (FN) |
+| 实际为负 | 0 (FP) | 990 (TN) |
 
-Precisión = (0 + 990) / 1000 = 99,0%
+```math
+\text{Accuracy} = (0 + 990) / 1000 = 99.0\%
+```
 
-El modelo detecta cero fraude, cero enfermedad, cero defectos, pero la precisión dice 99%.
+El modelo no capta ningún fraude, enfermedad o deficiencia, pero la tasa de precisión dice el 99%― esto es el riesgo de usar la tasa de precisión en problemas de desequilibrio―.
 
-### Mejores métricas
+### Más buenas indicadoras (Métricas mejores)
 
-**Precision**¿Cuántos son realmente de todo lo que se marca como positivo?
+**精确率（Precision）**¿ Qué es esto ?$\text{TP} / (\text{TP} + \text{FP})$ En todas las muestras etiquetadas como correctas, ¿cuánto realmente es correcto?
 
-**Recall**¿Cuántos de todos los positivos que hemos capturado?
+**召回率（Recall）**¿ Qué es esto ?$\text{TP} / (\text{TP} + \text{FN})$◊ En todos los tipos reales, ¿cuánto capturar?
 
-**F1 Score**= 2 * precisión * recall / (precisión + recall). La media armónica. Penaliza el desequilibrio extremo entre precisión y recall más que lo haría la media aritmética.
+**F1 得分（F1 Score）**¿ Qué es esto ?$2 \cdot \text{precision} \cdot \text{recall} / (\text{precision} + \text{recall})$Es un número de ajustes y de media, un extremo de desequilibrio entre la precisión y la tasa de retorno, más pesado que el cálculo de la media de pena.
 
-**F-beta Score**= (1 + beta^2) * precisión * recall / (beta^2 * precisión + recall). Cuando beta > 1, el recall es más importante. Cuando beta < 1, la precisión es más importante. F2 es común en la detección de fraude (falto fraude es peor que una falsa alarma).
+**F-beta 得分（F-beta Score）**¿ Qué es esto ?$(1 + \beta^2) \cdot \text{precision} \cdot \text{recall} / (\beta^2 \cdot \text{precision} + \text{recall})$¿Qué es eso?$\beta > 1$时更重视 la tasa de recuperación,$\beta < 1$时更重视精确率──欺诈检测常用F2,因为漏掉欺诈比误报更糟──
 
-**AUPRC**(Area bajo curva de recuerdo de precisión). Como AUC-ROC pero más informativo para los datos desequilibrados. Un clasificador aleatorio tiene AUPRC igual a la tasa de clase positiva (no 0.5 como ROC). Esto hace que las mejoras sean más fáciles de ver.
+**精确率–召回率曲线下面积（Area Under Precision-Recall Curve，AUPRC）** Similar a AUC-ROC, pero con datos desequilibrados hay más información.  AUPRC de los ordenadores es similar a la proporción de tipo correcto, no como la línea de base de ROC es de 0,5, por lo que es más fácil ver mejoras.
 
-**Matthews Correlation Coefficient**= (TP * TN - FP * FN) / sqrt((TP+FP)(TP+FN)(TN+FP)(TN+FN)). Va desde -1 hasta +1. Sólo da una puntuación alta cuando el modelo lo hace bien en ambas clases. Equilibrado incluso cuando las clases son de tamaños muy diferentes.
+**马修斯相关系数（Matthews Correlation Coefficient）**¿ Qué es esto ?$(\text{TP} \cdot \text{TN} - \text{FP} \cdot \text{FN}) / \sqrt{(\text{TP}+\text{FP})(\text{TP}+\text{FN})(\text{TN}+\text{FP})(\text{TN}+\text{FN})}$ El rango es de -1 a +1, solo el modelo de ambos tipos se ha mantenido bien cuando se ha dado un gran porcentaje.
 
-Para el modelo "prevé siempre negativo" anterior: precisión = 0/0 (indefinido, a menudo fijado en 0), recuerdo = 0/10 = 0, F1 = 0, MCC = 0. Estas métricas identifican correctamente el modelo como sin valor.
+Para el modelo de los anteriores:$\text{precision} = 0/0$, sin definición, normalmente se establece para 0;$\text{recall} = 0/10 = 0$El artículo 1$\text{F1} = 0$El artículo 1$\text{MCC} = 0$ Estos indicadores señalan correctamente que el modelo no tiene valor
 
-### El flujo de datos desequilibrado
+### Imparcialidad de los datos (Independencia de los datos)
 
 ```mermaid
 flowchart TD
-    A[Imbalanced Dataset] --> B{Imbalance Ratio?}
-    B -->|Mild: 80/20| C[Class Weights]
-    B -->|Moderate: 95/5| D[SMOTE + Threshold Tuning]
-    B -->|Severe: 99/1| E[SMOTE + Class Weights + Threshold]
-    C --> F[Train Model]
+    A[不平衡数据集] --> B{不平衡比例？}
+    B -->|轻度：80/20| C[类别权重]
+    B -->|中度：95/5| D[SMOTE + 阈值调优]
+    B -->|重度：99/1| E[SMOTE + 类别权重 + 阈值]
+    C --> F[训练模型]
     D --> F
     E --> F
-    F --> G[Evaluate with F1 / AUPRC / MCC]
-    G --> H{Good Enough?}
-    H -->|No| I[Try Different Strategy]
-    H -->|Yes| J[Deploy with Monitoring]
+    F --> G[使用 F1 / AUPRC / MCC 评估]
+    G --> H{足够好吗？}
+    H -->|否| I[尝试其他策略]
+    H -->|是| J[部署并监控]
     I --> B
 ```
 
-### SMOTE: Técnica de sobresamplificación de la minoría sintética
+### 合成少数类过采样技术 (SMOTE: Técnica de sobresamplificación de la minoría sintética)
 
-La extracción aleatoria duplica las muestras de minorías existentes, pero corre el riesgo de sobreajustarlas porque el modelo ve puntos idénticos repetidamente.
+随机过采样复制现有少数类型样本―― es válido, pero el modelo reaparece en el mismo punto, existe el riesgo de que se adapte.
 
-SMOTE crea nuevas muestras de minorías sintéticas que son plausibles pero no copias.
+SMOTE  crear razonable pero no copia de la nueva sintética de la minoría de muestras.
 
-1. Para cada muestra minoritaria x, encuentre sus vecinos más cercanos k entre otras muestras minorarias
-2. Escoge un vecino al azar
-3. Crear una nueva muestra en el segmento de línea entre x y ese vecino
+1. Para cada pequeña cantidad de muestras$x$, entre otros pocos ejemplos$k$个近邻
+2. 随机选择一个邻居
+3. En el$x$Crear un nuevo modelo en la línea entre el vecino y el vecino
 
-La fórmula: `new_sample = x + random(0, 1) * (neighbor - x)`
+公式为:`new_sample = x + random(0, 1) * (neighbor - x)`
 
-Esto interpola entre puntos de minoría reales, creando muestras en la misma región del espacio de características sin simplemente copiar los datos existentes.
+Se genera en una verdadera minoría de tipos de puntos entre valores, en la misma característica de la región espacial, y no en un simple dato de copia.
 
 ```mermaid
 flowchart LR
-    subgraph Original["Original Minority Points"]
+    subgraph Original["原始少数类点"]
         P1["x1 (1.0, 2.0)"]
         P2["x2 (1.5, 2.5)"]
         P3["x3 (2.0, 1.5)"]
     end
-    subgraph SMOTE["SMOTE Generation"]
+    subgraph SMOTE["SMOTE 生成"]
         direction TB
-        S1["Pick x1, neighbor x2"]
-        S2["random t = 0.4"]
+        S1["选择 x1，邻居 x2"]
+        S2["随机取 t = 0.4"]
         S3["new = x1 + 0.4*(x2-x1)"]
         S4["new = (1.2, 2.2)"]
         S1 --> S2 --> S3 --> S4
     end
     Original --> SMOTE
-    subgraph Result["Augmented Set"]
+    subgraph Result["增广后的集合"]
         R1["x1 (1.0, 2.0)"]
         R2["x2 (1.5, 2.5)"]
         R3["x3 (2.0, 1.5)"]
-        R4["synthetic (1.2, 2.2)"]
+        R4["合成点 (1.2, 2.2)"]
     end
     SMOTE --> Result
 ```
 
-### Estrategias de muestreo comparadas
+### 采样策略比较(Estrategias de muestreo Comparado)
 
-**Random Oversampling**: duplicar las muestras de minorías para coincidir con el recuento de mayoría.
-- Pros: sencillo, sin pérdida de información
-- Los inconvenientes: duplicados exactos causan sobreajuste, aumenta el tiempo de entrenamiento
+**随机过采样（Random Oversampling）**: Replicar las muestras de la minoría, haciendo que el número sea igual a la mayoría de las muestras.
+- 优点:简单, no hay pérdida de información
+- 缺点: punto completo重复的导致过适合, entrenamiento tiempo aumentado
 
-**Random Undersampling**: eliminar las muestras de mayoría para que coincidan con el número de minorías.
-- Ventajas: entrenamiento rápido, sencillo
-- Los inconvenientes: elimina los datos de mayoría potencialmente útiles, mayor variación
+**随机欠采样（Random Undersampling）**: elimina la mayoría de las clases, haciendo que el número sea igual al de las clases minoritarias.
+- 优点: entrenamiento rápido,简单
+- 缺点: Perder la mayoría de los tipos de datos útiles, cuyo tamaño es superior
 
-**SMOTE**: crear muestras de minorías sintéticas mediante interpolación.
-- Pros: genera nuevos puntos de datos, reduce el sobreajuste en comparación con el sobreampliado aleatorio
-- Los inconvenientes: pueden crear muestras ruidosas cerca del límite de decisión, no tiene en cuenta la distribución de clases mayoritarias
+**SMOTE**Por medio de la inserción se genera una pequeña cantidad de muestras.
+- 优点: generar nuevos datos puntos, comparado con la adopción y reducción de los datos adaptados
+- 缺点: posiblemente generar ruido cerca de la frontera de la decisión muestreo, no tiene en cuenta la mayoría de las clases de distribución
 
-| Strategy | Data Changed | Risk | When to Use |
+| 策略 | 数据变化 | 风险 | 适用情况 |
 |----------|-------------|------|-------------|
-| Oversample | Minority duplicated | Overfitting | Small datasets, moderate imbalance |
-| Undersample | Majority removed | Information loss | Large datasets, want fast training |
-| SMOTE | Synthetic minority added | Boundary noise | Moderate imbalance, enough minority samples for k-NN |
+| 过采样（Oversample） | 复制少数类 | 过拟合 | 小数据集、中度不平衡 |
+| 欠采样（Undersample） | 删除多数类 | 信息损失 | 大数据集、希望训练快 |
+| SMOTE | 添加合成少数类 | 边界噪声 | 中度不平衡，少数类样本足够用于 k 近邻 |
 
-### Peso de clase
+### 类别权重(Peso de clase)
 
-En lugar de cambiar los datos, cambie la forma en que el modelo trata los errores.
+No cambia los datos, sino que cambia la forma en que el modelo trata los errores.
 
-Para un problema binario con 950 muestras negativas y 50 positivas:
-- Peso para clase negativa = n_muestras / (2 * n_negativo) = 1000 / (2 * 950) = 0.526
-- Peso para la clase positiva = n_muestras / (2 * n_positivo) = 1000 / (2 * 50) = 10,0
+Para los problemas de dos clases positivas que contienen 950 clases negativas:
+- 负类权重 = $n_{\text{samples}} / (2 \cdot n_{\text{negative}}) = 1000 / (2 \cdot 950) = 0.526$
+- Número de peso$n_{\text{samples}} / (2 \cdot n_{\text{positive}}) = 1000 / (2 \cdot 50) = 10.0$
 
-La clase positiva obtiene 19 veces el peso. clasificar mal una muestra positiva cuesta tanto como clasificar mal 19 muestras negativas. El modelo se ve obligado a prestar atención a la clase minoritaria.
+El peso de la clase correcta es 19 veces el peso de la clase negativa. El precio de una muestra de la clase correcta es equivalente a 19 muestras de la clase negativa.
 
-En la regresión logística, esto modifica la función de pérdida:
+En el regreso lógico, esto modificará la función de pérdida:
 
+```math
+\text{weighted\_loss} = -\sum \bigl( w_i \cdot [y_i \log(p_i) + (1-y_i) \log(1-p_i)] \bigr)
 ```
-weighted_loss = -sum(w_i * [y_i * log(p_i) + (1-y_i) * log(1-p_i)])
-```
 
-donde w_i depende de la clase de muestra i.
+Entre ellos $w_i$取決于样本                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        $i$de la categoría:
 
-Los pesos de clase son matemáticamente equivalentes a la sobresampulación en la expectativa, pero sin crear nuevos puntos de datos. Esto los hace más rápidos y evita el riesgo de sobresampulación de muestras duplicadas.
+Desde la perspectiva, el peso de la categoría y el peso de la muestra son equivalentes en matemáticas, pero no se necesita crear nuevos datos, por lo tanto, más rápido, también evitar el riesgo de repetición de la muestra.
 
-### La regulación del umbral
+### 值调优(Tuning de umbral)
 
-La mayoría de los clasificadores producen una probabilidad. El umbral predeterminado es 0.5: si P(positivo) >= 0.5, predice positivo. Pero 0.5 es arbitrario. Cuando las clases están desequilibradas, el umbral óptimo suele ser mucho menor.
+La mayoría de las categorías de datos de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información.$P(\text{positive}) \ge 0.5$, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , y , , , , , , , , , , , , y , , , , , , , , , , , y , , , , , , , , , , , , y , , , , , , , , , y , , , , , , , , , y , , , , , , , , , , , , , , y , , , , , y , , , , , , , , y , , , , , , y , , , , , , y , , y , , , , , , , , , y , y , , , , , , y , , , , , , y , , y , , , , y , , , , , y , y , , , , y , , , , , , , y , , , y , y , y , , , , y , y , , , , , ,
 
-El proceso:
-1. Entrenamiento de un modelo
-2. Obtenga probabilidades previstas en el conjunto de validación
-3. Los límites de barrido de 0,0 a 1,0
-4. Calcule F1 (o la métrica elegida) en cada umbral
-5. Elige el umbral que maximiza tu métrica
+过程如下:
+1. 训练模型
+2. 获取验证集预测概率 获取验证集预测概率 获取验证集预测概率 获取验证集预测概率 获取验证集预测概率 获取验证集预测概率
+3. 遍历 0.0 hasta 1.0 值
+4. En cada valor calculado F1 o indicador seleccionado
+5. 选择使指标最大的值
 
 ```mermaid
 flowchart LR
-    A[Model] --> B[Predict Probabilities]
-    B --> C[Sweep Thresholds 0.0 to 1.0]
-    C --> D[Compute F1 at Each]
-    D --> E[Pick Best Threshold]
-    E --> F[Use in Production]
+    A[模型] --> B[预测概率]
+    B --> C[遍历 0.0 到 1.0 的阈值]
+    C --> D[计算各阈值的 F1]
+    D --> E[选择最佳阈值]
+    E --> F[用于生产]
 ```
 
-Un modelo puede emitir P ((fraude) = 0.15 para una transacción fraudulenta. En el umbral 0.5, esto se clasifica como no fraude. En el umbral 0.10, se capta correctamente. La calibración de probabilidad importa menos que la clasificación - siempre y cuando el fraude obtenga probabilidades más altas que el no fraude, existe un umbral que los separa.
+模型可能为一个欺诈交易输出 $P(\text{fraud}) = 0.15$                                                                                                                                                                                                                                                              
 
-### Aprendizaje económico
+### 成本敏感学习(Aprendizaje sensible a los costes)
 
-Generalización de los pesos de las clases: en lugar de costos uniformes, asignen costos de clasificación errónea específicos:
+Es la promoción de la categoría de peso. No se utiliza el costo de la clasificación, sino que se especifica el costo de la clasificación específica:
 
-| | Predict Positive | Predict Negative |
+| | 预测为正 | 预测为负 |
 |--|---|---|
-| Actually Positive | 0 (correct) | C_FN = 100 |
-| Actually Negative | C_FP = 1 | 0 (correct) |
+| 实际为正 | 0（正确） | $C_{\text{FN}} = 100$ |
+| 实际为负 | $C_{\text{FP}} = 1$ | 0（正确） |
 
-El error de falta de una transacción fraudulenta (FN) cuesta 100 veces más que una falsa alarma (FP).
+漏掉欺诈交易 (FN) 费用是错报 (FP) 的100倍――模型优化总成本,而不是总错误数――
 
-Este es el enfoque más de principio cuando se pueden estimar los costos del mundo real. Un diagnóstico de cáncer omitido tiene un costo muy diferente a una falsa alarma que conduce a una biopsia adicional.
+ Estimar el coste real, es el método más eficaz.  El diagnóstico de cáncer y los errores de informe conducen a un coste de exámenes de vida extra muy diferente.
 
-### Diagrama de flujo de decisiones
+### 决策流程图(Cáplos de flujo de decisiones)
 
 ```mermaid
 flowchart TD
-    A[Start: Imbalanced Dataset] --> B{How imbalanced?}
-    B -->|"< 70/30"| C["Mild: try class weights first"]
-    B -->|"70/30 to 95/5"| D["Moderate: SMOTE + class weights"]
-    B -->|"> 95/5"| E["Severe: combine multiple strategies"]
-    C --> F{Enough data?}
+    A[开始：不平衡数据集] --> B{不平衡程度？}
+    B -->|"< 70/30"| C["轻度：先尝试类别权重"]
+    B -->|"70/30 to 95/5"| D["中度：SMOTE + 类别权重"]
+    B -->|"> 95/5"| E["重度：组合多种策略"]
+    C --> F{数据足够吗？}
     D --> F
     E --> F
-    F -->|"< 1000 samples"| G["Oversample or SMOTE, avoid undersampling"]
-    F -->|"1000-10000"| H["SMOTE + threshold tuning"]
-    F -->|"> 10000"| I["Undersampling OK, or class weights"]
-    G --> J[Train + Evaluate with F1/AUPRC]
+    F -->|"< 1000 个样本"| G["过采样或 SMOTE，避免欠采样"]
+    F -->|"1000-10000"| H["SMOTE + 阈值调优"]
+    F -->|"> 10000"| I["可欠采样，或使用类别权重"]
+    G --> J[训练，并用 F1/AUPRC 评估]
     H --> J
     I --> J
-    J --> K{Recall high enough?}
-    K -->|No| L[Lower threshold]
-    K -->|Yes| M{Precision acceptable?}
-    M -->|No| N[Raise threshold or add features]
-    M -->|Yes| O[Ship it]
+    J --> K{召回率足够高吗？}
+    K -->|否| L[降低阈值]
+    K -->|是| M{精确率可接受吗？}
+    M -->|否| N[提高阈值或增加特征]
+    M -->|是| O[交付]
 ```
 
 ```figure
 class-imbalance
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Generar un conjunto de datos desequilibrado
+### Se trata de un proyecto de investigación que se desarrolla en el ámbito de la información y de la información.
 
 ```python
 import numpy as np
@@ -236,7 +238,7 @@ def make_imbalanced_data(n_majority=950, n_minority=50, seed=42):
     return X[shuffle_idx], y[shuffle_idx]
 ```
 
-### Paso 2: SMOTE desde cero
+### Sección 2: desde el cero para realizar SMOTE (SMOTE desde cero)
 
 ```python
 def euclidean_distance(a, b):
@@ -271,7 +273,7 @@ def smote(X_minority, k=5, n_synthetic=100, seed=42):
     return np.array(synthetic)
 ```
 
-### Paso 3: Muestreo aleatorio y muestreo aleatorio
+### Sección 3: Asimismo, se han realizado pruebas de la existencia de un grupo de personas que no han podido participar en el proceso de evaluación.
 
 ```python
 def random_oversample(X, y, seed=42):
@@ -316,7 +318,7 @@ def random_undersample(X, y, seed=42):
     return X_out[shuffle], y_out[shuffle]
 ```
 
-### Paso 4: Regresión logística con pesos de clase
+### 第 4 步:带类别权重的逻辑回归(Regressión logística con pesos de clase)
 
 ```python
 def sigmoid(z):
@@ -353,7 +355,7 @@ def compute_class_weights(y):
     return np.array([weight_map[yi] for yi in y])
 ```
 
-### Paso 5: Ajuste de umbral
+### Se trata de un sistema de control de la calidad de la energía.
 
 ```python
 def find_optimal_threshold(y_true, y_probs, metric="f1"):
@@ -382,7 +384,7 @@ def find_optimal_threshold(y_true, y_probs, metric="f1"):
     return best_threshold, best_score
 ```
 
-### Paso 6: Funciones de evaluación
+### 第 6 步: evaluación función
 
 ```python
 def confusion_matrix_values(y_true, y_pred):
@@ -412,7 +414,7 @@ def compute_metrics(y_true, y_pred):
     }
 ```
 
-### Paso 7: Comparar todos los enfoques
+### Sección 7 步: Compare todos los métodos
 
 ```python
 X, y = make_imbalanced_data(950, 50, seed=42)
@@ -453,17 +455,23 @@ w_cw, b_cw = logistic_regression_weighted(
 probs_cw = sigmoid(X_test @ w_cw + b_cw)
 preds_cw = (probs_cw >= 0.5).astype(int)
 
-# Threshold tuning (tune on held-out validation set, not test set)
-probs_val = sigmoid(X_val @ w_cw + b_cw)
+# Threshold tuning (tune on a validation slice of the training set, not the test set)
+val_split = int(0.75 * len(y_train))
+X_tr, X_val = X_train[:val_split], X_train[val_split:]
+y_tr, y_val = y_train[:val_split], y_train[val_split:]
+w_val, b_val = logistic_regression_weighted(
+    X_tr, y_tr, compute_class_weights(y_tr), lr=0.1, epochs=300
+)
+probs_val = sigmoid(X_val @ w_val + b_val)
 best_thresh, best_f1 = find_optimal_threshold(y_val, probs_val, metric="f1")
 preds_thresh = (probs_cw >= best_thresh).astype(int)
 ```
 
-El archivo de código ejecuta todo esto en un solo guión e imprime los resultados.
+代码文件在单一脚本中运行以上全部内容并印结果──
 
-## Usalo
+## 实际应用(Use It)
 
-Con el aprendizaje escit y el aprendizaje desequilibrado, estas técnicas son de una línea:
+Utiliza poco-aprendizaje y desequilibrio-aprendizaje, estas técnicas todo-podrían una línea de调用:
 
 ```python
 from sklearn.linear_model import LogisticRegression
@@ -493,42 +501,42 @@ pipeline.fit(X_train, y_train)
 print(classification_report(y_test, pipeline.predict(X_test)))
 ```
 
-Las implementaciones desde cero muestran exactamente lo que cada técnica hace. SMOTE es sólo una interpolación k-NN en la clase minoritaria. Los pesos de clase multiplican la pérdida.
+Desde la realización de cero se muestra claramente el papel de cada tipo de tecnología: SMOTE                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce:
-- `outputs/skill-imbalanced-data.md`-- una lista de control de decisiones para manejar problemas de clasificación desequilibrados
+本课产 出:
+- `outputs/skill-imbalanced-data.md`: Tratar problemas de desequilibrio
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Borderline-SMOTE**: modificar la implementación de SMOTE para generar muestras sintéticas solo para puntos minoritarios que se encuentran cerca del límite de decisión (aquellos cuyos vecinos k más cercanos incluyen muestras de clases mayoritarias).
+1. **边界 SMOTE（Borderline-SMOTE）：**Modificar SMOTE, sólo para generar muestras sintéticas de un pequeño número de puntos cercanos a la frontera de la decisión, es decir, en los puntos cercanos que contienen la mayoría de muestras de tipo.
 
-2. **Cost matrix optimization**• Implementar el aprendizaje sensible al costo donde la matriz de costos es un parámetro. Crea una función que tome una matriz de costos y devuelva predicciones óptimas que minimizan el costo esperado. Prueba con diferentes relaciones de costos (1:10, 1:100, 1:1000) y trace cómo cambia la compensación de recuperación de precisión.
+2. **成本矩阵优化：** Implementar la matriz de costos sensible a los parámetros.  Crear funciones, matrices de costos de entrada, regresar a la minimizar la expectativa de costos.  Prueba 1:10:100、1:1000 etc.
 
-3. **Threshold calibration**• Implementar la escalación de Platt (ajustar una regresión logística en las salidas primas del modelo para producir probabilidades calibradas). Comparar la curva de recuperación de precisión antes y después de la calibración. Muestre que la calibración no cambia el ranking (AUC permanece igual) pero hace que las probabilidades sean más significativas.
+3. **阈值校准：**实现 Platt 缩放(Platt Scaling), en el modelo original de salida, se genera la probabilidad de clasificación, en la que se genera la probabilidad de clasificación.
 
-4. **Ensemble with balanced bagging**En el caso de los modelos de simulación de velocidad, el modelo de simulación de velocidad de simulación de velocidad de simulación de simulación de velocidad de simulación de simulación de velocidad de simulación de simulación de velocidad de simulación de simulación de velocidad de simulación de simulación de velocidad de simulación de simulación de velocidad de simulación de simulación de velocidad de simulación de simulación de velocidad de simulación de simulación de velocidad de simulación de simulación de velocidad de simulación de simulación de velocidad de simulación de simulación de velocidad de simulación de simulación de velocidad de simulación de simulación de velocidad de simulación de simulación de simulación de velocidad de simulación de simulación de simulación de simulación de velocidad de simulación de simulación de simulación de simulación de simulación de simulación de velocidad de simulación de simulación de simulación de simulación de simulación de velocidad de simulación de simulación de simulación de simulación de velocidad de simulación de simulación de velocidad de simulación de simulación de velocidad de simulación de velocidad de simulación de velocidad de simulación de simulación de velocidad de simulación de velocidad de simulación de velocidad de simulación de velocidad de simulación de velocidad de simulación de velocidad de simulación de velocidad de velocidad de velocidad de velocidad de simulación de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad de velocidad
+4. **平衡装袋集成（Balanced Bagging）：** entrenar varios modelos, cada uno usando un ejemplar de equilibrio, es decir, todos los grupos de clases minoritaria adicionados a la mayoría de los grupos de clases.
 
-5. **Imbalance ratio experiment**En el caso de los sistemas de análisis de datos, el sistema de análisis de datos de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de la información de
+5. **不平衡比例实验：**取一个平衡数据集,逐步增加不平衡比例:50/50、70/30、90/10、95/5、99/1── cada porcentaje es diferente en el uso y no uso de SMOTE 时训练, trazar dos métodos de F1 随比例变化的曲线──SMOTE ¿De qué proporción comienza a tener un efecto evidente?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Class imbalance | "One class has way more samples" | The distribution of classes in the dataset is significantly skewed, causing models to favor the majority class |
-| SMOTE | "Synthetic oversampling" | Creates new minority samples by interpolating between existing minority samples and their k-nearest minority neighbors |
-| Class weights | "Making errors on rare classes more expensive" | Multiplying the loss function by class-specific weights so the model penalizes minority misclassification more heavily |
-| Threshold tuning | "Moving the decision boundary" | Changing the probability cutoff for classification from the default 0.5 to a value that optimizes the desired metric |
-| Precision-recall tradeoff | "You cannot have both" | Lowering the threshold catches more positives (higher recall) but also flags more false positives (lower precision), and vice versa |
-| AUPRC | "Area under the PR curve" | Summarizes the precision-recall curve into a single number; more informative than AUC-ROC when classes are heavily imbalanced |
-| Matthews Correlation Coefficient | "The balanced metric" | A correlation between predicted and actual labels that produces a high score only when the model performs well on both classes |
-| Cost-sensitive learning | "Different mistakes cost different amounts" | Incorporating real-world misclassification costs into the training objective so the model optimizes for total cost, not error count |
-| Random oversampling | "Duplicate the minority" | Repeating minority class samples to balance class counts; simple but risks overfitting to duplicated points |
+| 类别不平衡（Class Imbalance） | “一个类别样本多得多” | 数据集类别分布显著偏斜，使模型偏向多数类 |
+| SMOTE | “合成过采样” | 在现有少数类样本与其 k 个最近少数类邻居间插值，创建新少数类样本 |
+| 类别权重（Class Weights） | “稀有类犯错代价更高” | 用类别特定权重乘损失函数，让模型更重地惩罚少数类误分类 |
+| 阈值调优（Threshold Tuning） | “移动决策边界” | 将分类概率截断点从默认 0.5 改为优化目标指标的值 |
+| 精确率–召回率权衡（Precision-Recall Tradeoff） | “不能两全” | 降低阈值捕捉更多正类、提高召回率，但也标记更多假阳性、降低精确率；反之亦然 |
+| 精确率–召回率曲线下面积（AUPRC） | “PR 曲线下的面积” | 将 PR 曲线汇总为一个数字，类别严重不平衡时比 AUC-ROC 更有信息量 |
+| 马修斯相关系数（Matthews Correlation Coefficient） | “平衡的指标” | 预测与实际标签之间的相关性，只有模型对两类均表现良好时才得到高分 |
+| 成本敏感学习（Cost-Sensitive Learning） | “不同错误代价不同” | 将真实误分类成本纳入训练目标，使模型优化总成本而非错误数量 |
+| 随机过采样（Random Oversampling） | “复制少数类” | 重复少数类样本以平衡数量，简单但可能对重复点过拟合 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [SMOTE: Synthetic Minority Over-sampling Technique (Chawla et al., 2002)](https://arxiv.org/abs/1106.1813)-- el documento original de SMOTE, todavía el trabajo más citado sobre el aprendizaje desequilibrado
-- [Learning from Imbalanced Data (He & Garcia, 2009)](https://ieeexplore.ieee.org/document/5128907)-- encuesta integral que cubra los enfoques de muestreo, de coste y de algoritmos
-- [imbalanced-learn documentation](https://imbalanced-learn.org/stable/)-- Biblioteca de Python con variantes SMOTE, estrategias de submuestreo e integración de tuberías
-- [The Precision-Recall Plot Is More Informative than the ROC Plot (Saito & Rehmsmeier, 2015)](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0118432)-- cuándo y por qué preferir las curvas de relaciones públicas a las curvas de ROC para problemas desequilibrados
+- [SMOTE：合成少数类过采样技术（Synthetic Minority Over-sampling Technique，Chawla 等，2002）](https://arxiv.org/abs/1106.1813)El trabajo más citado en el campo del aprendizaje desequilibrado sigue siendo el de la SMOTE.
+- [从不平衡数据中学习（Learning from Imbalanced Data，He 与 Garcia，2009）](https://ieeexplore.ieee.org/document/5128907)En el caso de los sistemas de gestión de los costes, el sistema de gestión de los costes y el método de algoritmo se puede considerar que el sistema de gestión de los costes es un sistema de gestión de los costes.
+- [imbalanced-learn 文档](https://imbalanced-learn.org/stable/): proporcionar SMOTE 变体、欠采样策略和流水线集成的python库
+- [精确率–召回率图比 ROC 图更有信息量（The Precision-Recall Plot Is More Informative than the ROC Plot，Saito 与 Rehmsmeier，2015）](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0118432): problema de desequilibrio en el tiempo y por qué debería ser prioritario utilizar la curva de relaciones públicas
