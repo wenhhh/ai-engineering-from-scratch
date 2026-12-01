@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 468" role="img" aria-labelledby="fig-input-required-title fig-input-required-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-input-required-title">The review question and its answer</title>
-  <desc id="fig-input-required-desc">A sequence with three lifelines: the planner, the code-reviewer agent, and the stored task e5c95b09. The planner sends a diff with no task id. The reviewer moves the task to TASK_STATE_INPUT_REQUIRED with the question which base branch, and the blocking call returns the task. The planner sends main with the same task and context ids. The reviewer moves the question into history, works, adds the review.json artifact, completes the task, and returns it with four history messages.</desc>
+  <title id="fig-input-required-title">审查提问与其回答</title>
+  <desc id="fig-input-required-desc">包含三条生命线的时序图：planner、code-reviewer 智能体与已存储的任务 e5c95b09。planner 发送不带任务 ID 的 diff。审查者将任务转入 TASK_STATE_INPUT_REQUIRED 并询问基础分支，阻塞调用返回该任务。planner 携带相同的任务 ID 与上下文 ID 回复 main。审查者将提问移入历史、执行分析、添加 review.json 制品、完成任务并返回包含四条历史消息的任务对象。</desc>
   <defs><marker id="fig-input-required-head-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-ink, #1a1a1a)"/></marker><marker id="fig-input-required-head-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-amber-ink, #85590c)"/></marker><marker id="fig-input-required-head-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--m-teal-ink, #18696a)"/></marker></defs>
   <rect x="25" y="8" width="150" height="38" fill="var(--m-violet-fill, #ebe8f5)" stroke="var(--m-violet-ink, #5b4fa3)"/>
   <text x="100" y="22.25" font-size="12.5" text-anchor="middle" font-weight="700">planner</text>
-  <text x="100" y="39.55" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">client agent</text>
+  <text x="100" y="39.55" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">客户端智能体</text>
   <line x1="100" y1="46" x2="100" y2="456" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-dasharray="2 3"/>
   <rect x="275" y="8" width="150" height="38" fill="var(--m-blue-fill, #e6edf6)" stroke="var(--m-blue-ink, #2f5d9a)"/>
   <text x="350" y="22.25" font-size="12.5" text-anchor="middle" font-weight="700">code-reviewer</text>
-  <text x="350" y="39.55" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">remote agent</text>
+  <text x="350" y="39.55" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">远程智能体</text>
   <line x1="350" y1="46" x2="350" y2="456" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-dasharray="2 3"/>
   <rect x="481" y="8" width="150" height="38" fill="var(--m-teal-fill, #e1efee)" stroke="var(--m-teal-ink, #18696a)"/>
-  <text x="556" y="22.25" font-size="12.5" text-anchor="middle" font-weight="700">task e5c95b09</text>
-  <text x="556" y="39.55" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">stored task record</text>
+  <text x="556" y="22.25" font-size="12.5" text-anchor="middle" font-weight="700">任务 e5c95b09</text>
+  <text x="556" y="39.55" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">已存储任务记录</text>
   <line x1="556" y1="46" x2="556" y2="456" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-dasharray="2 3"/>
   <g data-beat="1"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="0.45s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="0.45s" begin="indefinite" fill="freeze"/>
   <circle cx="24" cy="84" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -22,7 +22,7 @@
   <rect class="m-knock" x="184.05" y="67.03" width="81.9" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
   <text x="225" y="78" font-size="11.5" text-anchor="middle">SendMessage</text>
   <rect class="m-knock" x="126.96" y="88.42" width="196.08" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="225" y="99" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">text and refunds.diff, no taskId</text>
+  <text x="225" y="99" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">文本与 refunds.diff，无 taskId</text>
   </g>
   <g data-beat="2"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.571;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="1.05s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.571;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="1.05s" begin="indefinite" fill="freeze"/>
   <circle cx="24" cy="128" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -32,7 +32,7 @@
   <rect class="m-knock" x="363.75" y="111.03" width="178.5" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
   <text x="453" y="122" font-size="11.5" text-anchor="middle" fill="var(--m-amber-ink, #85590c)">TASK_STATE_INPUT_REQUIRED</text>
   <rect class="m-knock" x="378.72" y="132.42" width="148.56" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="453" y="143" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">asks: which base branch?</text>
+  <text x="453" y="143" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">询问：哪个基础分支？</text>
   </g>
   <g data-beat="3"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.727;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="1.65s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.727;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="1.65s" begin="indefinite" fill="freeze"/>
   <circle cx="24" cy="172" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -40,9 +40,9 @@
   <line x1="350" y1="172" x2="101" y2="172" stroke="var(--m-ink, #1a1a1a)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#fig-input-required-head-ink)"/>
   <circle class="m-packet" r="3.5" fill="var(--m-ink, #1a1a1a)" opacity="0"><animateMotion path="M350 172 L101 172" keyPoints="0;0;1;1" keyTimes="0;0.6;0.875;1" calcMode="linear" dur="2s" begin="indefinite" fill="freeze"/><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.6;0.64;0.875;1" dur="2s" begin="indefinite" fill="freeze"/></circle>
   <rect class="m-knock" x="115.05" y="155.03" width="219.9" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="225" y="166" font-size="11.5" text-anchor="middle">task, TASK_STATE_INPUT_REQUIRED</text>
+  <text x="225" y="166" font-size="11.5" text-anchor="middle">任务，TASK_STATE_INPUT_REQUIRED</text>
   <rect class="m-knock" x="132.9" y="176.42" width="184.2" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="225" y="187" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">the blocking call returns here</text>
+  <text x="225" y="187" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">阻塞调用在此处返回</text>
   </g>
   <g data-beat="4"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.8;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="2.25s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.8;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="2.25s" begin="indefinite" fill="freeze"/>
   <circle cx="24" cy="216" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -60,9 +60,9 @@
   <line x1="350" y1="260" x2="555" y2="260" stroke="var(--m-teal-ink, #18696a)" stroke-width="1.2" marker-end="url(#fig-input-required-head-teal)"/>
   <circle class="m-packet" r="3.5" fill="var(--m-teal-ink, #18696a)" opacity="0"><animateMotion path="M350 260 L555 260" keyPoints="0;0;1;1" keyTimes="0;0.75;0.922;1" calcMode="linear" dur="3.2s" begin="indefinite" fill="freeze"/><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.75;0.775;0.922;1" dur="3.2s" begin="indefinite" fill="freeze"/></circle>
   <rect class="m-knock" x="370.65" y="243.03" width="164.7" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="453" y="254" font-size="11.5" text-anchor="middle" fill="var(--m-teal-ink, #18696a)">history: question, main</text>
+  <text x="453" y="254" font-size="11.5" text-anchor="middle" fill="var(--m-teal-ink, #18696a)">history：提问、main</text>
   <rect class="m-knock" x="360.9" y="264.42" width="184.2" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="453" y="275" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">the question leaves the status</text>
+  <text x="453" y="275" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">提问从 status 移出</text>
   </g>
   <g data-beat="6"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.87;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="3.45s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.87;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="3.45s" begin="indefinite" fill="freeze"/>
   <circle cx="24" cy="304" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -72,7 +72,7 @@
   <rect class="m-knock" x="387.9" y="287.03" width="130.2" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
   <text x="453" y="298" font-size="11.5" text-anchor="middle" fill="var(--m-amber-ink, #85590c)">TASK_STATE_WORKING</text>
   <rect class="m-knock" x="357.93" y="308.42" width="190.14" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="453" y="319" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">Comparing the diff against main</text>
+  <text x="453" y="319" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">正在将 diff 与 main 对比</text>
   </g>
   <g data-beat="7"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.889;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="4.05s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.889;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="4.05s" begin="indefinite" fill="freeze"/>
   <circle cx="24" cy="348" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -80,9 +80,9 @@
   <line x1="350" y1="348" x2="555" y2="348" stroke="var(--m-teal-ink, #18696a)" stroke-width="1.2" marker-end="url(#fig-input-required-head-teal)"/>
   <circle class="m-packet" r="3.5" fill="var(--m-teal-ink, #18696a)" opacity="0"><animateMotion path="M350 348 L555 348" keyPoints="0;0;1;1" keyTimes="0;0.818;0.943;1" calcMode="linear" dur="4.4s" begin="indefinite" fill="freeze"/><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.818;0.836;0.943;1" dur="4.4s" begin="indefinite" fill="freeze"/></circle>
   <rect class="m-knock" x="381" y="331.03" width="144" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="453" y="342" font-size="11.5" text-anchor="middle" fill="var(--m-teal-ink, #18696a)">artifact review.json</text>
+  <text x="453" y="342" font-size="11.5" text-anchor="middle" fill="var(--m-teal-ink, #18696a)">制品 review.json</text>
   <rect class="m-knock" x="369.81" y="352.42" width="166.38" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="453" y="363" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">a text part and a data part</text>
+  <text x="453" y="363" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">1 个文本部件与 1 个数据部件</text>
   </g>
   <g data-beat="8"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.903;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="4.65s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.903;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="4.65s" begin="indefinite" fill="freeze"/>
   <circle cx="24" cy="392" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -92,7 +92,7 @@
   <rect class="m-knock" x="381" y="375.03" width="144" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
   <text x="453" y="386" font-size="11.5" text-anchor="middle" fill="var(--m-amber-ink, #85590c)">TASK_STATE_COMPLETED</text>
   <rect class="m-knock" x="372.78" y="396.42" width="160.44" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="453" y="407" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">status message: 2 findings</text>
+  <text x="453" y="407" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">状态消息：2 项发现</text>
   </g>
   <g data-beat="9"><animate attributeName="opacity" values="0;0;1" keyTimes="0;0.914;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="5.25s" begin="indefinite" fill="freeze"/><animateTransform attributeName="transform" type="translate" values="0 4;0 4;0 0" keyTimes="0;0.914;1" calcMode="spline" keySplines="0 0 1 1;0.23 1 0.32 1" dur="5.25s" begin="indefinite" fill="freeze"/>
   <circle cx="24" cy="436" r="9" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
@@ -100,8 +100,8 @@
   <line x1="350" y1="436" x2="101" y2="436" stroke="var(--m-ink, #1a1a1a)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#fig-input-required-head-ink)"/>
   <circle class="m-packet" r="3.5" fill="var(--m-ink, #1a1a1a)" opacity="0"><animateMotion path="M350 436 L101 436" keyPoints="0;0;1;1" keyTimes="0;0.857;0.955;1" calcMode="linear" dur="5.6s" begin="indefinite" fill="freeze"/><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.857;0.871;0.955;1" dur="5.6s" begin="indefinite" fill="freeze"/></circle>
   <rect class="m-knock" x="132.3" y="419.03" width="185.4" height="15.5" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="225" y="430" font-size="11.5" text-anchor="middle">task, TASK_STATE_COMPLETED</text>
+  <text x="225" y="430" font-size="11.5" text-anchor="middle">任务，TASK_STATE_COMPLETED</text>
   <rect class="m-knock" x="121.02" y="440.42" width="207.96" height="15" fill="var(--m-panel, #f3f1e8)"/>
-  <text x="225" y="451" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">review.json, four history messages</text>
+  <text x="225" y="451" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">review.json，四条历史消息</text>
   </g>
 </svg>
