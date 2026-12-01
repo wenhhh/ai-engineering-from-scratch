@@ -59,4 +59,4 @@ updated: 2026-11-03
 
 ## Taught in
 
-[综合实践第 38 课（分类器微调）](../../../phases/19-capstone-projects/38-classifier-finetuning/)在同一训练循环中构建了这两种方案，并对比读取各自的精确率、召回率和 F1。
+[分类器微调综合实践课](../../../phases/19-capstone-projects/38-classifier-finetuning/)在同一训练循环中构建了这两种方案，并对比读取各自的精确率、召回率和 F1。
