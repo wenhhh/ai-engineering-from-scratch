@@ -1,21 +1,21 @@
-# Index of figures
+# 图表索引
 
-> Every figure of this manual, in order, by the one claim that its caption makes.
+> 按顺序汇总本手册的全部图表，以及每张图注所提出的单一核心论断。
 
-Each row links to its figure, and the claim is the `claim:` field of the figure block. A measured number in a figure comes from [our recorded runs](manuals/agent-substrate-101/capture/lab), and the chart figures read [the summary files](manuals/agent-substrate-101/capture/lab/summary) directly. Two charts are exceptions: figure 1.2b and figure 6.6 read their recordings directly. The colours follow the palette of the front matter:
+每行均可点击跳转到对应图表，核心论断取自该图表块的 `claim:` 字段。图中的实测数据源自[我们的实验记录](manuals/agent-substrate-101/capture/lab)，统计图表则直接读取[汇总文件](manuals/agent-substrate-101/capture/lab/summary)。其中图 1.2b 与图 6.6 例外，它们直接读取原始记录文件。图表色调沿用导读部分的约定：
 
-- blue is the Substrate control plane: `ate-api-server`, `ate-controller`, and `ate-idp-server`
-- violet is workers and sandboxes: `atelet`, worker pods, gVisor, and microVM
-- green is the actor, the workload that you run
-- plum is the agent harness and its model calls: kagent and the model
-- olive is the client and hosts outside the cluster
-- indigo is the dataplane: `atenet-router`, `atenet-egress`, Envoy, and agentgateway
-- amber is a lifecycle state or a step between two states
-- teal is durable state: Postgres, the object store, and snapshots
-- rose is a failure: a crashed actor, a 500, a 503, or lost calls
-- grey is outside Substrate: Kubernetes, the node, and the operator
+- 蓝色表示 Substrate 控制面：`ate-api-server`、`ate-controller` 与 `ate-idp-server`
+- 紫色表示 Worker 与沙箱：`atelet`、Worker Pod、gVisor 与 microVM
+- 绿色表示 Actor，即你运行的工作负载
+- 梅红色表示智能体框架与模型调用：kagent 与模型
+- 橄榄色表示客户端与集群外部主机
+- 靛蓝色表示数据面：`atenet-router`、`atenet-egress`、Envoy 与 agentgateway
+- 琥珀色表示生命周期状态或状态之间的转换步骤
+- 青色表示持久状态：Postgres、对象存储与快照
+- 玫瑰色表示故障：崩溃的 Actor、500、503 或丢失的调用
+- 灰色表示 Substrate 外部：Kubernetes、节点与运维人员
 
 ```figure-index
 ```
 
-Sources: the figure blocks of front.md and of every file under sections/; manual.json (palette)
+Sources: front.md 与 sections/ 下各文件的 figure 块；manual.json（palette）

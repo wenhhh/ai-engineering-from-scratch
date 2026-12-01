@@ -1,69 +1,69 @@
 # Agent Substrate 101
 
-Agent Substrate v1.0.0 on Kubernetes, from the first actor to a cluster that you can size, upgrade, and debug. Each decision has a measured answer. The documentation tells you what each object and flag does. This manual tells you what happened when we ran it, broke it, and recovered it. The web edition is at [aiengineeringfromscratch.com/manual-agent-substrate-101.html](https://aiengineeringfromscratch.com/manual-agent-substrate-101.html), and each release of the course attaches the PDF as `aiefs-manual-agent-substrate-101.pdf`.
+基于 Kubernetes 的 Agent Substrate v1.0.0 实战手册：从创建第一个 Actor 起步，直至能够独立完成集群容量规划、版本升级与故障排障。每一项工程决策都配有实测数据。官方文档告诉你每个对象和参数的作用；本手册则记录我们实际运行、刻意破坏并恢复集群时的真实表现。网页版发布于 [aiengineeringfromscratch.com/manual-agent-substrate-101.html](https://aiengineeringfromscratch.com/manual-agent-substrate-101.html)，课程每次发布都会附带名为 `aiefs-manual-agent-substrate-101.pdf` 的 PDF 版本。
 
-## What is in it
+## 手册内容
 
-- 40 sections in 9 parts, then ten reference sections. Part 1 puts the whole system on one page. Parts 2 to 6 cover the install, actors, workers and capacity, identity and access, and the network. Part 7 connects kagent 1.0, agentgateway v1.7.0, and Agent Executor. Part 8 covers operation, failure, and upgrade. Part 9 builds four agents that you can run.
-- Each measured number names its machine and the number of runs. Pages that this edition does not measure yet say so, and section 8.5 lists the runs that come in the next edition.
-- 75 figures and a cover plate, drawn with the figure kit. The charts read the summary files, and most show each run, not only a median.
-- 177 listings. Each one is cut from a recorded file or from the source at the pinned tag, and the audit checks it line for line.
-- Section 1.1 sets each headline claim of the project site beside the result that we measured.
+- 共 9 个部分 40 节正文，外加 10 节参考手册。第 1 部分在一页内建立全局认知；第 2 至第 6 部分涵盖安装部署、Actor 生命周期、Worker 与容量、身份与访问控制以及网络隔离；第 7 部分介绍与 kagent 1.0、agentgateway v1.7.0 及 Agent Executor 的集成；第 8 部分讲解运维、故障处理与升级；第 9 部分构建四个可直接运行的智能体示例程序。
+- 每一项实测数据都明确标注测试机器与运行次数。当前版本尚未实测的页面均如实说明，第 8.5 节列出了计划在下一版补充的实验。
+- 全册包含 75 张图解与 1 张封面插图，均由 figure kit 绘制。统计图表直接读取汇总文件，大多数图表展示了每次运行的原始点位，而非仅给出中位数。
+- 全册包含 177 段代码与日志清单，每一段都直接截取自实测记录文件或固定标签处的源码，并由审计脚本逐行核验。
+- 第 1.1 节将项目官网的每一项核心宣称与我们的实测结果并列对照。
 
-## Files
+## 目录结构
 
-| Path | Holds |
+| 路径 | 内容 |
 |---|---|
-| `manual.json` | the manifest: the pin, the parts, the palette, the sources, the cover plate |
-| `front.md`, `sections/` | the text, one file per section |
-| `figures/src/` | the figure sources, built to `figures/*.svg` |
-| `capture/lab/` | 24 recorded experiments, `A-quickstart` to `Z-bursts`. Each holds its scripts, its raw output, and a README that names the rows not to use |
-| `capture/lab/summary/` | 38 summary files that the tables and charts read |
-| `capture/lab/REDACTIONS.txt` | each file that was cut, shortened, or scrubbed before it was committed, and why |
-| `capture/run.py` | rebuilds the summaries from the recordings and checks them, with no network |
-| `capture/demos/` | four demos with their recorded runs: an idle suspender, a stateful agent, a tool sandbox, and a failure drill |
-| `research/brief.md` | the research brief that the manual was written from |
+| `manual.json` | 清单文件：版本锚定、章节结构、配色说明、信息来源与封面插图 |
+| `front.md`, `sections/` | 全部正文，每节对应一个文件 |
+| `figures/src/` | 图表源码脚本，编译生成 `figures/*.svg` |
+| `capture/lab/` | 24 组实测实验（`A-quickstart` 至 `Z-bursts`），每组包含脚本、原始输出及说明失效行的 README |
+| `capture/lab/summary/` | 供表格和图表直接读取的 38 个汇总文件 |
+| `capture/lab/REDACTIONS.txt` | 提交前经过裁剪、缩短或脱敏处理的所有文件清单及原因 |
+| `capture/run.py` | 离线重建并校验全部汇总文件（无需网络连接） |
+| `capture/demos/` | 四个示例程序及其录制输出：空闲挂起器、有状态智能体、工具沙箱与故障演练 |
+| `research/brief.md` | 编写本手册所依据的调研简报 |
 
-## The pin
+## 版本锚定
 
-| Item | Value |
+| 项目 | 版本信息 |
 |---|---|
-| Agent Substrate | v1.0.0, commit `b34fbee742906494b5eb4f1f36987176bf8770a4`, released 2026-11-05 |
+| Agent Substrate | v1.0.0，提交 `b34fbee742906494b5eb4f1f36987176bf8770a4`，发布于 2026-11-05 |
 | kagent | v1.0.0 |
 | agentgateway | v1.7.0 |
-| Agent Executor | commit `a72b8ca4`, and release v0.3.1 for one comparison |
-| Verified | 2026-11-12 to 2026-11-13 |
+| Agent Executor | 提交 `a72b8ca4`，以及用于对比的发行版 v0.3.1 |
+| 核验时间 | 2026-11-12 至 2026-11-13 |
 
-## The recording hosts
+## 测试宿主机
 
-| Name in the manual | Machine |
+| 手册中的称呼 | 实际机器配置 |
 |---|---|
-| the x86 server guest | a KVM guest with 24 vCPU and 47 GB, with nested KVM |
-| a second x86 server guest | a KVM guest with 16 vCPU and 23 GB, or one with 16 vCPU and 31 GB. The manual names each by its memory |
-| the Mac | an Apple silicon laptop under Docker Desktop, with the arm64 release images |
+| x86 服务器虚拟机（x86 server guest） | 配备 24 vCPU、47 GB 内存且开启嵌套 KVM 的 KVM 虚拟机 |
+| 第二台 x86 服务器虚拟机 | 配备 16 vCPU、23 GB 内存，或 16 vCPU、31 GB 内存的 KVM 虚拟机，文中按内存大小加以区分 |
+| Mac | 运行 Docker Desktop 的 Apple Silicon 笔记本，使用 arm64 发行版镜像 |
 
-The clusters are kind clusters with one to three nodes. The kagent and Agent Executor runs used a small open model on CPU, 1 to 2 GB, at 7 to 14 tokens per second. No GPU was used. `capture/README.md` maps each experiment to its machine. Do not compare a number from one machine with a number from another.
+所有集群均为包含 1 至 3 个节点的 kind 集群。kagent 与 Agent Executor 实验均在 CPU 上运行 1 至 2 GB 的小型开源模型，生成速率为 7 至 14 tokens/s，未使用 GPU。`capture/README.md` 列出了每项实验对应的机器。切勿将不同机器上测得的耗时直接进行横向对比。
 
-## How to read it
+## 阅读顺序
 
-Start with the front matter, "How to read this manual". It installs Agent Substrate from the release images and wakes one actor. Read Part 1 once and completely. After that, go to the page that answers your question. When something breaks, start at the symptom table in section 8.3.
+请从导读部分《如何使用本手册》开始，它会带你用发行版镜像安装 Agent Substrate 并唤醒一个 Actor。随后请完整通读第 1 部分，之后即可直接翻阅对应你当前问题的章节。当集群出现异常时，请直接查看第 8.3 节的症状速查表。
 
-## Run the recordings again
+## 复现实验记录
 
-The recordings need a Kubernetes cluster, so they cannot run in CI. The scripts of each experiment are in its folder under `capture/lab/`, and `capture/README.md` lists the machines, the versions, and the method. The four demos in `capture/demos/` each have a README and a `run.sh`.
+这些实验依赖 Kubernetes 集群，因此无法在 CI 中直接运行。每项实验的脚本都位于 `capture/lab/` 对应的子目录中，`capture/README.md` 记录了实验机器、版本与操作方法。`capture/demos/` 下的四个示例也各自附带 README 与 `run.sh`。
 
-The summaries rebuild offline:
+汇总数据可完全离线重建与核验：
 
 ```bash
 cd manuals/agent-substrate-101
 python3 capture/run.py --check
 ```
 
-The check rebuilds every summary in a temporary folder and compares it with the committed file. It prints one `skipped:` line for the recordings, because it does not start a cluster.
+该校验命令会在临时目录中重新生成所有汇总文件并与已提交版本对比。由于不会启动集群，它会为实测记录打印一行 `skipped:` 提示。
 
-## Build and check
+## 构建与检查
 
-From the repository root:
+在仓库根目录下执行：
 
 ```bash
 node manuals/_shared/figkit.js build manuals/agent-substrate-101
@@ -71,4 +71,4 @@ node site/build-manuals.js
 node scripts/audit_manuals.js --manual agent-substrate-101
 ```
 
-The audit must report `TOTAL 0`. See [manuals/AUTHORING.md](../AUTHORING.md) for the contract.
+审计命令必须输出 `TOTAL 0`。相关规范契约请参阅 [manuals/AUTHORING.md](../AUTHORING.md)。

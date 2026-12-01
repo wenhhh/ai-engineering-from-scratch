@@ -1,9 +1,9 @@
 {
   "id": "agent-substrate-101",
   "title": "Agent Substrate 101",
-  "subtitle": "Install, run, connect, and debug stateful agent actors on Kubernetes, with a measured answer for each decision",
-  "summary": "How to install Agent Substrate, run actors that suspend and resume, control their network, connect kagent and agentgateway, and fix a cluster from the symptom. Measured on our own clusters with Agent Substrate v1.0.0.",
-  "audience": "You run agents on Kubernetes, or you plan to. You know pods, Services, and kubectl. You have not used Agent Substrate, and you want to know what it does and what it costs before you depend on it.",
+  "subtitle": "在 Kubernetes 上安装、运行、连接与调试有状态智能体 Actor，每项决策都有实测依据",
+  "summary": "讲解如何安装 Agent Substrate、运行可挂起与恢复的 Actor、控制其网络、接入 kagent 与 agentgateway，以及如何从症状定位并修复集群故障。所有实测均在自有集群上基于 Agent Substrate v1.0.0 完成。",
+  "audience": "你在 Kubernetes 上运行智能体，或正计划这样做。你熟悉 Pod、Service 和 kubectl，但尚未使用过 Agent Substrate，希望在依赖它之前了解它能做什么以及代价是什么。",
   "edition": "2026.11",
   "status": "ready",
   "pin": {
@@ -15,95 +15,95 @@
     "verified": "2026-11-12"
   },
   "outcomes": [
-    "Install Agent Substrate on a kind cluster from the release images, create an actor, and send it a request.",
-    "Predict how long an actor takes to resume from the memory it holds, and choose between an asynchronous and a synchronous suspend.",
-    "Size a WorkerPool, and say what a client sees when the pool is full.",
-    "Write an egress policy, inject a credential, and choose between the Envoy and the agentgateway dataplane.",
-    "Find the cause of a 500 or a 503 from its text, and bring a crashed actor back with RevertActor.",
-    "Build the parts Substrate leaves to you: an idle suspender, a stateful agent actor, a tool sandbox, and a failure drill."
+    "使用发行版镜像在 kind 集群上安装 Agent Substrate，创建一个 Actor 并向其发送请求。",
+    "根据 Actor 持有的内存数据量预测其恢复耗时，并在异步挂起与同步挂起之间做出选择。",
+    "合理规划 WorkerPool 容量，并说明当池满时客户端会收到什么响应。",
+    "编写出站策略（EgressPolicy）、配置凭据注入，并在 Envoy 与 agentgateway 两种数据面之间做选型。",
+    "根据报错文本定位 500 或 503 的根因，并使用 RevertActor 恢复已崩溃的 Actor。",
+    "构建 Substrate 留给你的外围组件：空闲挂起器、有状态智能体 Actor、工具沙箱以及故障演练脚本。"
   ],
   "palette": [
     {
       "hue": "blue",
-      "meaning": "the Substrate control plane: ate-api-server, ate-controller, ate-idp-server"
+      "meaning": "Substrate 控制面：ate-api-server、ate-controller、ate-idp-server"
     },
     {
       "hue": "violet",
-      "meaning": "workers and sandboxes: atelet, worker pods, gVisor, microVM"
+      "meaning": "Worker 与沙箱：atelet、worker Pod、gVisor、microVM"
     },
     {
       "hue": "green",
-      "meaning": "the actor: the workload you run"
+      "meaning": "Actor：你所运行的有状态工作负载"
     },
     {
       "hue": "plum",
-      "meaning": "the agent harness and model calls: kagent, the model"
+      "meaning": "智能体框架与模型调用：kagent、大语言模型"
     },
     {
       "hue": "olive",
-      "meaning": "the client and hosts outside the cluster"
+      "meaning": "客户端及集群外部主机"
     },
     {
       "hue": "indigo",
-      "meaning": "the dataplane: atenet-router, atenet-egress, Envoy, agentgateway"
+      "meaning": "数据面：atenet-router、atenet-egress、Envoy、agentgateway"
     },
     {
       "hue": "amber",
-      "meaning": "lifecycle: actor states and the steps between them"
+      "meaning": "生命周期：Actor 状态及其之间的状态转换步骤"
     },
     {
       "hue": "teal",
-      "meaning": "durable state: Postgres, the object store, snapshots"
+      "meaning": "持久状态：Postgres、对象存储、快照"
     },
     {
       "hue": "rose",
-      "meaning": "failure: a crashed actor, a 500, a 503, lost calls"
+      "meaning": "故障：Actor 崩溃、500、503、丢失的调用"
     },
     {
       "hue": "grey",
-      "meaning": "outside Substrate: Kubernetes, the node, the operator"
+      "meaning": "Substrate 外部：Kubernetes、节点、运维人员"
     }
   ],
   "sources": [
     {
-      "name": "Recorded runs",
+      "name": "实测记录（Recorded runs）",
       "path": "capture/lab/ (two x86 server guests and an Apple silicon laptop, Agent Substrate v1.0.0, kagent v1.0.0, agentgateway v1.7.0)",
-      "usedFor": "every listing and every number marked as measured"
+      "usedFor": "所有代码/日志清单以及所有标注为“我们实测”的数据"
     },
     {
-      "name": "Agent Substrate source at the release tag",
+      "name": "发行版标签处的 Agent Substrate 源码",
       "path": "v1.0.0 (b34fbee7)",
-      "usedFor": "every default, state, flag, and mechanism, and the reference tables"
+      "usedFor": "所有默认值、状态、命令行标志、内部机制以及参考速查表"
     },
     {
-      "name": "Agent Substrate documentation at the tag",
+      "name": "发行版标签处的 Agent Substrate 文档",
       "path": "docs/ at v1.0.0",
-      "usedFor": "install paths and documented behaviour, checked against the code and our runs"
+      "usedFor": "安装路径与文档记载的行为，并对照源码与实测进行核验"
     },
     {
-      "name": "Agent Substrate GitHub issues and pull requests",
+      "name": "Agent Substrate GitHub Issue 与 PR",
       "path": "github.com/agent-substrate/substrate",
-      "usedFor": "known failures, limits, and the history of each feature"
+      "usedFor": "已知故障、能力边界以及各项特性的演进历史"
     },
     {
-      "name": "kagent source at its release tag",
+      "name": "发行版标签处的 kagent 源码",
       "path": "github.com/kagent-dev/kagent v1.0.0",
-      "usedFor": "how a Session becomes an Actor, and the egress policy that kagent writes"
+      "usedFor": "Session 如何映射为 Actor，以及 kagent 所生成的出站策略"
     },
     {
-      "name": "agentgateway source at its release tag",
+      "name": "发行版标签处的 agentgateway 源码",
       "path": "github.com/agentgateway/agentgateway v1.7.0",
-      "usedFor": "the Substrate policies of the agentgateway dataplane"
+      "usedFor": "agentgateway 数据面中的 Substrate 策略实现"
     },
     {
-      "name": "The Agent Substrate project site at version 1.0",
+      "name": "1.0 版本时的 Agent Substrate 项目官网",
       "path": "ate.dev, read 2026-11-12",
-      "usedFor": "the headline claims that section 1.1 sets beside our runs, checked against the docs at the tag"
+      "usedFor": "第 1.1 节中与我们实测结果逐条对比的官网核心宣称，并对照标签处文档进行核验"
     },
     {
-      "name": "Agent Executor source and documentation",
+      "name": "Agent Executor 源码与文档",
       "path": "github.com/google/ax, read 2026-11-12",
-      "usedFor": "section 7.5, built from source at one commit and run"
+      "usedFor": "第 7.5 节，基于指定提交从源码构建并实测运行"
     }
   ],
   "quoteSources": {
@@ -129,15 +129,15 @@
   "front": "front.md",
   "plate": {
     "figure": "plate-substrate-request",
-    "title": "One request wakes one actor",
-    "caption": "On our test server, the first request to a suspended actor took 0.36 s, and the next four took 0.06 to 0.09 s. The router asked ate-api-server before each one. From capture/lab/B-lifecycle/10-trace.tsv."
+    "title": "一次请求唤醒一个 Actor",
+    "caption": "在我们的测试服务器上，发往已挂起 Actor 的第 1 次请求耗时 0.36 s，随后 4 次请求耗时 0.06 至 0.09 s。路由器在每次请求前都会询问 ate-api-server。数据源自 capture/lab/B-lifecycle/10-trace.tsv。"
   },
   "parts": [
     {
       "number": 1,
-      "title": "Substrate on One Page",
-      "thesis": "Substrate runs many actors on few worker pods, and it leaves the decision to suspend an actor to you.",
-      "summary": "What Substrate does and what it leaves to you, then one request from the client to a suspended actor and back.",
+      "title": "一页读懂 Substrate",
+      "thesis": "Substrate 在少量 Worker Pod 上承载大量 Actor，而何时挂起 Actor 则交由你自行决定。",
+      "summary": "先概览 Substrate 负责什么、留给你什么，再追踪一次请求从客户端到已挂起 Actor 并返回的完整路径。",
       "accent": "blue",
       "sections": [
         {
@@ -152,9 +152,9 @@
     },
     {
       "number": 2,
-      "title": "Start",
-      "thesis": "Install from the release images, create one actor, and prove that it answers before you change a setting.",
-      "summary": "The install with ate-setup, the kubectl ate plugin, a first actor behind the proxy, and the objects that the install created.",
+      "title": "快速起步",
+      "thesis": "使用发行版镜像完成安装、创建一个 Actor 并验证其能够响应请求，然后再动手调整配置。",
+      "summary": "使用 ate-setup 安装、kubectl ate 插件、通过代理访问第一个 Actor，以及安装过程所创建的对象清单。",
       "accent": "green",
       "sections": [
         {
@@ -177,9 +177,9 @@
     },
     {
       "number": 3,
-      "title": "Actors",
-      "thesis": "An actor is a snapshot that runs for a while, so its speed and its safety both depend on where that snapshot is.",
-      "summary": "The ActorTemplate and its golden snapshot, the seven states, suspend and resume with their measured cost, snapshot fidelity, CRASHED and RevertActor, and atespaces.",
+      "title": "Actor 生命周期",
+      "thesis": "Actor 本质上是一个按需运行的快照，因此其恢复速度与安全性都取决于快照所在的位置。",
+      "summary": "ActorTemplate 与黄金快照、七种状态、挂起与恢复及其实际开销、快照保真度、CRASHED 与 RevertActor，以及 atespace。",
       "accent": "amber",
       "sections": [
         {
@@ -210,9 +210,9 @@
     },
     {
       "number": 4,
-      "title": "Workers and Capacity",
-      "thesis": "A WorkerPool decides how many actors run at one time, and a full pool answers with a 503 after five seconds.",
-      "summary": "The WorkerPool, the gVisor and microVM sandbox classes, placement, request parking, and how to size a pool.",
+      "title": "Worker 与容量规划",
+      "thesis": "WorkerPool 决定同时可运行多少个 Actor；当池满时，请求会在等待 5 秒后收到 503。",
+      "summary": "WorkerPool、gVisor 与 microVM 沙箱类、调度放置策略、请求停靠机制，以及如何估算池容量。",
       "accent": "violet",
       "sections": [
         {
@@ -239,9 +239,9 @@
     },
     {
       "number": 5,
-      "title": "Identity and Access",
-      "thesis": "Every caller and every actor has an identity, and the default install lets all clients share one.",
-      "summary": "How a client authenticates, how an access policy limits an atespace, and what an actor JWT carries.",
+      "title": "身份认证与访问控制",
+      "thesis": "每个调用方与每个 Actor 都拥有独立身份，但默认安装会让所有客户端共享同一个身份。",
+      "summary": "客户端如何完成认证、访问策略如何限制 atespace 权限，以及 Actor JWT 中包含哪些声明。",
       "accent": "indigo",
       "sections": [
         {
@@ -260,9 +260,9 @@
     },
     {
       "number": 6,
-      "title": "Network",
-      "thesis": "An actor reaches nothing until a policy names the host, and a removed rule does not close an open connection.",
-      "summary": "The router and ingress, the egress policy and default deny, the DNS relay, TLS interception, credential injection, and the choice between Envoy and agentgateway.",
+      "title": "网络与安全",
+      "thesis": "除非策略明确放行目标主机，否则 Actor 无法访问任何外部网络；且移除规则不会关闭已建立的连接。",
+      "summary": "路由器与入站流量、EgressPolicy 与默认拒绝、DNS 中继、TLS 拦截、凭据注入，以及 Envoy 与 agentgateway 数据面之选。",
       "accent": "olive",
       "sections": [
         {
@@ -293,9 +293,9 @@
     },
     {
       "number": 7,
-      "title": "Integrations",
-      "thesis": "kagent does the suspending that Substrate leaves to you, and agentgateway can carry the traffic in both directions.",
-      "summary": "kagent 1.0 on Substrate, agentgateway with Substrate, Substrate on GKE, when Substrate is the right choice, and Agent Executor.",
+      "title": "生态集成",
+      "thesis": "kagent 替你完成了 Substrate 留白的主动挂起逻辑，而 agentgateway 则可同时承载双向流量。",
+      "summary": "Substrate 上的 kagent 1.0、agentgateway 与 Substrate 协同、GKE 上的 Substrate、何时应选择 Substrate，以及 Agent Executor。",
       "accent": "plum",
       "sections": [
         {
@@ -322,9 +322,9 @@
     },
     {
       "number": 8,
-      "title": "Operate and Debug",
-      "thesis": "Postgres and ate-api-server are on every request path, so their health is the health of every actor.",
-      "summary": "Postgres and the object store, what fails when a dependency is down, symptoms and their fixes, the upgrade path, and the limits at v1.0.0.",
+      "title": "运维与排障",
+      "thesis": "Postgres 与 ate-api-server 位于每次请求的关键路径上，它们的健康状况直接决定所有 Actor 的可用性。",
+      "summary": "Postgres 与对象存储、依赖组件宕机时的表现、症状与修复方法、升级路径，以及 v1.0.0 的已知边界。",
       "accent": "rose",
       "sections": [
         {
@@ -351,9 +351,9 @@
     },
     {
       "number": 9,
-      "title": "Build",
-      "thesis": "Four small programs that you can run show what you must build around Substrate: an idle suspender, a stateful agent, a tool sandbox, and a failure drill.",
-      "summary": "An idle suspender, an agent actor that keeps its conversation, a sandbox for commands you do not trust, and a drill for six failures.",
+      "title": "动手构建",
+      "thesis": "四个可直接运行的小程序，展示你必须在 Substrate 之外自行构建的能力：空闲挂起器、有状态智能体、工具沙箱与故障演练。",
+      "summary": "空闲挂起器、可保存会话的智能体 Actor、隔离不可信命令的工具沙箱，以及覆盖六类故障的演练程序。",
       "accent": "green",
       "sections": [
         {
@@ -376,8 +376,8 @@
     }
   ],
   "reference": {
-    "title": "Reference",
-    "thesis": "The methods, objects, states, commands, flags, errors, terms, and sources this manual uses, in one place.",
+    "title": "参考手册",
+    "thesis": "集中查阅本手册涉及的所有方法、对象、状态、命令、标志、错误文本、术语与信息来源。",
     "accent": "teal",
     "sections": [
       {
