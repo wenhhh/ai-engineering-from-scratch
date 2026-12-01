@@ -3,7 +3,7 @@
 > GPT 预测下一个词，BERT 预测缺失的词。一句话的差异，支撑了此后五年各种嵌入相关应用。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, Rust
 **Prerequisites:** 阶段 7 · 05（完整 Transformer），阶段 5 · 02（文本表示）
 **Time:** ~45 分钟
 

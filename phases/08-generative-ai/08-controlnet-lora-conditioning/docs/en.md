@@ -3,7 +3,7 @@
 > 仅靠文本，控制信号很笨拙。ControlNet 让你克隆预训练扩散模型，用深度图、姿态骨架、涂鸦或边缘图引导它。LoRA 让你只训练一千万个参数，就能微调二十亿参数的模型。两者共同把 Stable Diffusion 从玩具变成 2026 年各家机构交付的图像流水线。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 8 · 07（潜空间扩散），阶段 10（从零实现大语言模型，提供 LoRA 基础）
 **Time:** ~75 分钟
 
@@ -39,15 +39,15 @@ features += weight_a * control_a(depth) + weight_b * control_b(pose)
 
 ### LoRA（Hu 等，2021）（LoRA (Hu et al., 2021)）
 
-对模型中任意线性层 `W ∈ R^{d×d}`，冻结 `W` 并加入低秩增量：
+对模型中任意线性层 $W \in \mathbb{R}^{d \times d}$，冻结 $W$ 并加入低秩增量：
 
-```text
-W' = W + ΔW,  ΔW = B @ A,  A ∈ R^{r×d},  B ∈ R^{d×r}
+```math
+W' = W + \Delta W, \quad \Delta W = B A, \quad A \in \mathbb{R}^{r \times d}, \quad B \in \mathbb{R}^{d \times r}
 ```
 
-其中 `r << d`。注意力通常用秩 4 至 16，重度微调用秩 64 至 128。新增参数数目为 `2 · d · r`，而不是 `d²`。SDXL 注意力若 `d=640`、`r=16`，每个适配器为 20k 参数而非 410k，少 20 倍。整个模型来看，LoRA 通常 20 至 200MB，基模型则为 5GB。
+其中 $r \ll d$。注意力通常用秩 4 至 16，重度微调用秩 64 至 128。新增参数数目为 $2 \cdot d \cdot r$，而不是 $d^2$。SDXL 注意力若 $d=640$、$r=16$，每个适配器为 20k 参数而非 410k，少 20 倍。整个模型来看，LoRA 通常 20 至 200MB，基模型则为 5GB。
 
-推理时可以缩放 LoRA：`W' = W + α · B @ A`。`α = 0.5-1.5` 很常见。多个 LoRA 可相加叠加，但仍须注意它们会非线性交互。
+推理时可以缩放 LoRA：$W' = W + \alpha \cdot B A$。$\alpha = 0.5\text{-}1.5$ 很常见。多个 LoRA 可相加叠加，但仍须注意它们会非线性交互。
 
 ### IP-Adapter（Ye 等，2023）（IP-Adapter (Ye et al., 2023)）
 
@@ -74,7 +74,7 @@ v4-controlnet-zero
 
 `code/main.py` 在一维中模拟两种机制：
 
-1. **LoRA。** 冻结预训练线性层 `W`。训练低秩 `B @ A`，使 `W + BA` 匹配目标线性层。展示 `r = 1` 足以完美学习秩为 1 的修正。
+1. **LoRA。** 冻结预训练线性层 $W$。训练低秩 $BA$，使 $W + BA$ 匹配目标线性层。展示 $r = 1$ 足以完美学习秩为 1 的修正。
 
 2. **轻量 ControlNet。** 一个“冻结基模型”预测器，加上读取额外信号的“侧支网络”。侧支输出由初始化为零的可学习标量门控（本例的零卷积版本）。训练并观察门值逐渐增加。
 
@@ -98,11 +98,11 @@ h = base(x) + gated
 
 ## 常见陷阱（Pitfalls）
 
-- **LoRA 缩放过大。** `α = 2` 或 `α = 3` 是常见的“增强效果”做法，却会产生过度风格化或损坏的输出。保持 `α ≤ 1.5`。
+- **LoRA 缩放过大。** $\alpha = 2$ 或 $\alpha = 3$ 是常见的“增强效果”做法，却会产生过度风格化或损坏的输出。保持 $\alpha \le 1.5$。
 - **ControlNet 权重冲突。** 姿态 ControlNet 和深度 ControlNet 都用权重 1.0，通常会过度控制。安全默认值是权重和约为 1.0。
 - **LoRA 用错基模型。** SDXL LoRA 在 SD 1.5 上因注意力维度不匹配而静默无效。Diffusers 0.30+ 会警告。
 - **文本反演漂移。** 在某检查点训练的词元换到另一检查点会严重漂移。LoRA 更易移植。
-- **LoRA 权重合并与存储。** 可将 LoRA 烘焙进基模型权重以加快推理（运行时无需相加），但会失去运行时缩放 `α` 的能力。保留两个版本。
+- **LoRA 权重合并与存储。** 可将 LoRA 烘焙进基模型权重以加快推理（运行时无需相加），但会失去运行时缩放 $\alpha$ 的能力。保留两个版本。
 
 ## 实际应用（Use It）
 
@@ -125,7 +125,7 @@ h = base(x) + gated
 
 1. **简单。** 在 `code/main.py` 中将 LoRA 秩 `r` 从 1 变到 4。哪个秩能精确匹配秩为 2 的目标增量？
 2. **中等。** 针对两个目标变换分别训练 LoRA，一起加载并展示相加交互。交互何时破坏线性？
-3. **困难。** 用 diffusers 叠加 SDXL-base + Canny-ControlNet（权重 0.8）+ 风格 LoRA（α 0.8）+ IP-Adapter（权重 0.6）。改变组合权重，测量弗雷歇起始距离（FID）与提示词遵循的权衡。
+3. **困难。** 用 diffusers 叠加 SDXL-base + Canny-ControlNet（权重 0.8）+ 风格 LoRA（$\alpha$ 0.8）+ IP-Adapter（权重 0.6）。改变组合权重，测量弗雷歇起始距离（FID）与提示词遵循的权衡。
 
 ## 关键术语（Key Terms）
 
@@ -133,9 +133,9 @@ h = base(x) + gated
 |------|-----------------|-----------------------|
 | ControlNet | “空间控制” | 克隆编码器与零卷积跳跃连接，读取条件图像。 |
 | 零卷积（Zero Convolution） | “从恒等开始” | 初始化为零的 1×1 卷积；ControlNet 起初无操作。 |
-| LoRA | “低秩适配器” | `W + B @ A`，`r << d`；比全量微调少 100 倍参数。 |
+| LoRA | “低秩适配器” | $W + BA$，$r \ll d$；比全量微调少 100 倍参数。 |
 | 秩 r（rank r） | “调节参数” | LoRA 压缩程度，通常 4 至 16，重度个性化为 64 以上。 |
-| α | “LoRA 强度” | 运行时缩放 LoRA 增量。 |
+| $\alpha$ | “LoRA 强度” | 运行时缩放 LoRA 增量。 |
 | IP-Adapter | “参考图像” | 通过 CLIP 图像词元实现的小型图像条件适配器。 |
 | DreamBooth | “完整主体微调” | 用主体约 30 张图像训练整个模型。 |
 | 文本反演（Textual Inversion） | “新词元” | 只学习新词嵌入；旧方法，大多已被替代。 |
@@ -144,7 +144,7 @@ h = base(x) + gated
 
 真实文生图软件即服务（Software as a Service，SaaS）会在同一基检查点上提供数百个 LoRA 和十来个 ControlNet。服务问题类似大语言模型（LLM）多租户，生产文献在连续批处理与 LoRAX／S-LoRA 中讨论了 LLM 情形：
 
-- **热切换 LoRA，不合并。** 将 `W' = W + α·B·A` 合入基模型，可使每步推理快约 3% 至 5%，却固定了 `α` 和基模型。将 LoRA 作为秩 r 增量热驻留显存；diffusers 提供 `pipe.load_lora_weights()` + `pipe.set_adapters([...], adapter_weights=[...])`，逐请求激活。切换成本是 `2 · d · r · num_layers` 个权重，MB 级，耗时不到一秒。
+- **热切换 LoRA，不合并。** 将 $W' = W + \alpha \cdot B \cdot A$ 合入基模型，可使每步推理快约 3% 至 5%，却固定了 $\alpha$ 和基模型。将 LoRA 作为秩 r 增量热驻留显存；diffusers 提供 `pipe.load_lora_weights()` + `pipe.set_adapters([...], adapter_weights=[...])`，逐请求激活。切换成本是 `2 · d · r · num_layers` 个权重，MB 级，耗时不到一秒。
 - **ControlNet 是第二条注意力通路。** 克隆编码器与基模型并行运行。两个权重各为 1.0 的 ControlNet，意味着每步增加两次前向传播，不是一次合并传播。批大小余量按平方下降。每个活跃 ControlNet 预算约 1.5 倍单步成本。
 - **LoRA 也量化。** 基模型量化后（见第 07 课，8GB 上的 Flux），LoRA 增量也能良好量化为 8 位或 4 位。量化低秩适配（Quantized LoRA，QLoRA）式加载允许在 4 位 Flux 基模型上叠加 5 至 10 个 LoRA，而不撑爆内存。
 

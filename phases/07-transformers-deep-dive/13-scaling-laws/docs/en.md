@@ -3,7 +3,7 @@
 > Kaplan 2020 年论文说：模型越大，损失越低。Hoffmann 2022 年论文说：你们训练不足。计算资源分为参数与词元两部分，如何分配并不显然。
 
 **Type:** Learn
-**Languages:** Python
+**Languages:** Python, Rust
 **Prerequisites:** 阶段 7 · 05（完整 Transformer），阶段 7 · 07（GPT）
 **Time:** ~45 分钟
 
@@ -30,22 +30,24 @@ Hoffmann 等（2022）训练 Chinchilla 小型模型家族时发现了不同结�
 
 Chinchilla 论文给出的损失规律为：
 
-```
-L(N, D) = A / N^α + B / D^β + E
+```math
+L(N, D) = \frac{A}{N^\alpha} + \frac{B}{D^\beta} + E
 ```
 
-- `N` = 参数量（不含嵌入）。
-- `D` = 训练词元数。
-- `α ≈ 0.34`、`β ≈ 0.28`（大致对称）。
-- `E ≈ 1.69`，不可约损失界限。
-- `A ≈ 406`、`B ≈ 411`。
+- $N$ = 参数量（不含嵌入）。
+- $D$ = 训练词元数。
+- $\alpha \approx 0.34$、$\beta \approx 0.28$（大致对称）。
+- $E \approx 1.69$，不可约损失界限。
+- $A \approx 406$、$B \approx 411$。
 
-扩展时，两项相互权衡。固定计算量（C = 6ND），对 `N` 求导并求解：
+扩展时，两项相互权衡。固定计算量（$C = 6ND$），对 $N$ 求导并求解。采用上述 $\alpha$ 与 $\beta$ 时，求得的指数分别约为 $N$ 取 0.45、$D$ 取 0.55，因此精确的最优比例会随预算缓慢变化；`code/main.py` 通过网格搜索求解。论文中直接测量最优点位置的前两种拟合方法将两个指数都定在约 0.5，由此得到固定比例的经验法则。将 $D = 20N$ 代入 $C = 6ND$，经验法则写作：
 
-```
-N_opt ≈ 0.6 × (C/6)^0.5
-D_opt ≈ 0.6 × (C/6)^0.5
-D_opt / N_opt ≈ 20
+```math
+\begin{aligned}
+N_{\text{opt}} &\approx 0.22 \times (C/6)^{0.5} \\
+D_{\text{opt}} &\approx 4.5 \times (C/6)^{0.5} \\
+D_{\text{opt}} / N_{\text{opt}} &\approx 20
+\end{aligned}
 ```
 
 计算最优：每参数 20 个词元。
@@ -90,7 +92,7 @@ scaling-laws
 
 ## 动手实现（Build It）
 
-参见 `code/main.py`。我们实现 Chinchilla 损失方程，并为多个计算预算分别求解计算最优的 `(N, D)`。
+参见 `code/main.py`。我们实现 Chinchilla 损失方程，并为多个计算预算分别求解计算最优的 $(N, D)$。
 
 ### 第 1 步：Chinchilla 损失（Step 1: Chinchilla loss）
 
@@ -99,11 +101,11 @@ def chinchilla_loss(N, D, A=406.4, B=410.7, alpha=0.34, beta=0.28, E=1.69):
     return A / N ** alpha + B / D ** beta + E
 ```
 
-在固定 `C = 6ND` 下，绘制 `L` 关于 `(N, D)` 的等高线并寻找最小值。
+在固定 $C = 6ND$ 下，绘制 $L$ 关于 $(N, D)$ 的等高线并寻找最小值。
 
 ### 第 2 步：计算最优前沿（Step 2: compute-optimal frontier）
 
-对 `1e17` 到 `1e25` FLOPs 预算，寻找满足 `6ND = C` 且使损失最小的 `(N, D)`，验证比例 `D/N ≈ 20`。
+对 `1e17` 到 `1e25` FLOPs 预算，寻找满足 $6ND = C$ 且使损失最小的 $(N, D)$，验证比例 $D/N \approx 20$。
 
 ### 第 3 步：过度训练成本（Step 3: over-training cost）
 
@@ -133,9 +135,9 @@ def chinchilla_loss(N, D, A=406.4, B=410.7, alpha=0.34, beta=0.28, E=1.69):
 
 ## 练习（Exercises）
 
-1. **简单。** 运行 `code/main.py`，打印预算 `1e20`、`1e22`、`1e24` 下 Chinchilla 最优 `(N, D)`，与真实模型表比较。
-2. **中等。** 实现 Hoffmann 的损失—计算量曲线。为计算最优前沿绘制损失与 `log10(C)` 关系。找出何时该定律预测再降低 0.1 交叉熵需要 `>10^28` FLOPs。
-3. **困难。** 在同一数据集上训练 5 个微型模型（100K 到 10M 参数），拟合自己的扩展定律，估计 `α` 和 `E`。你的指数与公布值匹配到什么程度？
+1. **简单。** 运行 `code/main.py`，打印预算 `1e20`、`1e22`、`1e24` 下 Chinchilla 最优 $(N, D)$，与真实模型表比较。
+2. **中等。** 实现 Hoffmann 的损失—计算量曲线。为计算最优前沿绘制损失与 `log10(C)` 关系。找出何时该定律预测再降低 0.1 交叉熵需要 $>10^{28}$ FLOPs。
+3. **困难。** 在同一数据集上训练 5 个微型模型（100K 到 10M 参数），拟合自己的扩展定律，估计 $\alpha$ 和 $E$。你的指数与公布值匹配到什么程度？
 
 ## 关键术语（Key Terms）
 
@@ -146,7 +148,7 @@ def chinchilla_loss(N, D, A=406.4, B=410.7, alpha=0.34, beta=0.28, E=1.69):
 | 计算量（Compute，C） | “花掉的 FLOPs” | 标准 Transformer 近似为 `6 × N × D`。 |
 | Chinchilla 最优（Chinchilla-optimal） | “D/N ≈ 20” | 使每预训练 FLOP 损失最低的比例。 |
 | 过度训练（Over-training） | “超过 Chinchilla” | 花额外训练 FLOPs 节省推理 FLOPs；D/N >> 20。 |
-| 不可约损失（Irreducible loss） | “下限” | 扩展定律的 `E` 项，即数据本身的熵。 |
+| 不可约损失（Irreducible loss） | “下限” | 扩展定律的 $E$ 项，即数据本身的熵。 |
 | 涌现能力（Emergent capability） | “规模增大时突然跳跃” | 常是评分器假象；连续损失是平滑的。 |
 | 有效计算量（Effective compute） | “训练效率倍增器” | 更好的数据、优化器或架构，使一次 FLOP 发挥更大作用。 |
 

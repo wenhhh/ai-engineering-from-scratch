@@ -3,7 +3,7 @@
 > 文生图创造新内容，局部重绘修正既有内容。生产中，70% 可计费图像工作是编辑：换背景、去标志、扩画布、重生一只手。局部重绘是扩散发挥价值的地方。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 8 · 07（潜空间扩散），阶段 8 · 08（ControlNet 与 LoRA）
 **Time:** ~75 分钟
 

@@ -1,19 +1,19 @@
 # 注意力变体：滑动窗口、稀疏与差分（Attention Variants — Sliding Window, Sparse, Differential）
 
-> 完整注意力像一个圆，每个词元看到所有词元，内存为此付费。四种变体改变圆的形状，收回一半成本。
+> 完整注意力像一个圆，每个词元看到所有词元，内存为此付费。三种变体改变圆的形状，收回一半成本。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, Rust
 **Prerequisites:** 阶段 7 · 02（自注意力），阶段 7 · 03（多头注意力），阶段 7 · 12（KV 缓存 / Flash Attention）
 **Time:** ~60 分钟
 
 ## 问题（The Problem）
 
-完整注意力相对于序列长度的内存成本为 `O(N²)`，计算成本为 `O(N²)`。128K 上下文的 Llama 3 70B 每层有 160 亿注意力条目，再乘以 80 层。Flash Attention（第 12 课）隐藏 `O(N²)` 激活内存，却不改变算术成本，每个词元仍关注其他所有词元。
+完整注意力相对于序列长度的内存成本为 $O(N^2)$，计算成本为 $O(N^2)$。128K 上下文的 Llama 3 70B 每层有 160 亿注意力条目，再乘以 80 层。Flash Attention（第 12 课）隐藏 $O(N^2)$ 激活内存，却不改变算术成本，每个词元仍关注其他所有词元。
 
 三类变体改变注意力矩阵本身的拓扑：
 
-1. **滑动窗口注意力（Sliding Window Attention，SWA）。** 每词元只关注固定邻域，而非完整前缀。内存与计算降为 `O(N · W)`，其中 `W` 是窗口。用于 Gemma 2/3、Mistral 7B 前几层、Phi-3-Long。
+1. **滑动窗口注意力（Sliding Window Attention，SWA）。** 每词元只关注固定邻域，而非完整前缀。内存与计算降为 $O(N \cdot W)$，其中 $W$ 是窗口。用于 Gemma 2/3、Mistral 7B 前几层、Phi-3-Long。
 2. **稀疏/分块注意力（Sparse / block attention）。** 只给选定的 `(i, j)` 对打分，其余强制零权重。用于 Longformer、BigBird、OpenAI 稀疏 Transformer。
 3. **差分注意力（Differential attention）。** 用独立 Q/K 投影计算两张注意力图，再相减。消除把权重泄漏到前几个词元的“注意力汇聚点”。Microsoft 的 DIFF Transformer（2024）。
 
@@ -23,7 +23,7 @@
 
 ### 滑动窗口注意力（Sliding Window Attention (SWA)）
 
-位置 `i` 的查询只关注 `[i - W, i]`（因果 SWA）或 `[i - W/2, i + W/2]`（双向）。窗口外词元在分数矩阵中设为 `-inf`。
+位置 $i$ 的查询只关注 $[i - W, i]$（因果 SWA）或 $[i - W/2, i + W/2]$（双向）。窗口外词元在分数矩阵中设为 $-\infty$。
 
 ```
 完整因果：             滑动窗口（W=4）：
@@ -39,17 +39,17 @@
 7 | x x x x x x x x  7 |          x x x x
 ```
 
-当 `N = 8192`、`W = 1024` 时，分数矩阵期望有 1024 × 8192 个非零行，缩减 8 倍。
+当 $N = 8192$、$W = 1024$ 时，分数矩阵期望有 1024 × 8192 个非零行，缩减 8 倍。
 
-**SWA 缩小 KV 缓存。** 每层只需保留最后 `W` 个词元的 K、V。对于类 Gemma-3 配置（1024 窗口、128K 上下文），KV 缓存缩小 128 倍。
+**SWA 缩小 KV 缓存。** 每层只需保留最后 $W$ 个词元的 K、V。对于类 Gemma-3 配置（1024 窗口、128K 上下文），KV 缓存缩小 128 倍。
 
-**质量代价。** 纯 SWA Transformer 难以处理长距离检索。解决办法是交错 SWA 与完整注意力层。Gemma 3 用 5:1 的 SWA:全局比例。Mistral 7B 使用因果 SWA 堆叠，信息经重叠窗口“向前流动”：每层将有效感受野扩展 `W`，经过 `L` 层后可关注之前 `L × W` 个词元。
+**质量代价。** 纯 SWA Transformer 难以处理长距离检索。解决办法是交错 SWA 与完整注意力层。Gemma 3 用 5:1 的 SWA:全局比例。Mistral 7B 使用因果 SWA 堆叠，信息经重叠窗口“向前流动”：每层将有效感受野扩展 $W$，经过 `L` 层后可关注之前 `L × W` 个词元。
 
 ### 稀疏/分块注意力（Sparse / Block Attention）
 
 预先选择 `N × N` 稀疏模式。三种典型形态：
 
-- **局部与跨步（OpenAI 稀疏 Transformer）。** 关注最后 `W` 个词元，再关注更早部分每隔 `stride` 个的词元，以 `O(N · sqrt(N))` 计算同时捕捉局部与长距离关系。
+- **局部与跨步（OpenAI 稀疏 Transformer）。** 关注最后 $W$ 个词元，再关注更早部分每隔 `stride` 个的词元，以 $O(N \cdot \sqrt{N})$ 计算同时捕捉局部与长距离关系。
 - **Longformer / BigBird。** 局部窗口、小组全局词元（如 `[CLS]`，关注所有位置且被所有位置关注）与随机稀疏连接。实测相同质量下上下文可达 2 倍。
 - **原生稀疏注意力（Native Sparse Attention，DeepSeek，2025）。** 学习 `(Q, K)` 的哪些块重要，在内核层跳过零块，兼容 FlashAttention。
 
@@ -61,13 +61,15 @@
 
 差分注意力通过计算**两张**注意力图并相减解决它：
 
-```
-A1 = softmax(Q1 K1^T / √d)
-A2 = softmax(Q2 K2^T / √d)
-DiffAttn = (A1 - λ · A2) V
+```math
+\begin{aligned}
+A_1 &= \mathop{\mathrm{softmax}}(Q_1 K_1^T / \sqrt{d}) \\
+A_2 &= \mathop{\mathrm{softmax}}(Q_2 K_2^T / \sqrt{d}) \\
+\text{DiffAttn} &= (A_1 - \lambda \cdot A_2) V
+\end{aligned}
 ```
 
-其中 `λ` 是可学习标量，通常 0.5–0.8。A1 捕捉真实内容权重，A2 捕捉汇聚点。相减消除汇聚点，将权重重新分给相关词元。
+其中 $\lambda$ 是可学习标量，通常 0.5–0.8。A1 捕捉真实内容权重，A2 捕捉汇聚点。相减消除汇聚点，将权重重新分给相关词元。
 
 Microsoft 2024 年报告：困惑度降低 5–10%，相同训练长度下有效上下文长 1.5–2 倍，大海捞针检索更准确。
 
@@ -75,12 +77,12 @@ Microsoft 2024 年报告：困惑度降低 5–10%，相同训练长度下有效
 
 | 变体 | 计算量 | KV 缓存 | 相较完整注意力的质量 | 生产用途 |
 |---------|---------|----------|-----------------|----------------|
-| 完整注意力 | O(N²) | 每层 O(N) | 基线 | 各模型默认层 |
-| SWA（窗口 1024） | O(N·W) | 每层 O(W) | 困惑度 -0.1，配合全局层效果好 | Gemma 2/3, Phi-3-Long |
-| 局部与跨步稀疏 | O(N·√N) | 混合 | 类似 SWA | OpenAI 稀疏 Transformer、Longformer |
-| BigBird（局部、全局、随机） | 近似 O(N) | 混合 | 2× 上下文时匹敌完整注意力 | 早期长上下文 BERT |
-| 原生稀疏（DeepSeek-V3.2） | O(N · active fraction) | O(N) | 困惑度差距在 0.05 以内 | DeepSeek-V3.2，2025 |
-| 差分 | O(2·N²) | O(2N) | 困惑度 -5% 至 -10% | DIFF Transformer、2026 年早期模型 |
+| 完整注意力 | $O(N^2)$ | 每层 $O(N)$ | 基线 | 各模型默认层 |
+| SWA（窗口 1024） | $O(N \cdot W)$ | 每层 $O(W)$ | 困惑度 -0.1，配合全局层效果好 | Gemma 2/3, Phi-3-Long |
+| 局部与跨步稀疏 | $O(N \cdot \sqrt{N})$ | 混合 | 类似 SWA | OpenAI 稀疏 Transformer、Longformer |
+| BigBird（局部、全局、随机） | 近似 $O(N)$ | 混合 | 2× 上下文时匹敌完整注意力 | 早期长上下文 BERT |
+| 原生稀疏（DeepSeek-V3.2） | $O(N \cdot \text{active fraction})$ | $O(N)$ | 困惑度差距在 0.05 以内 | DeepSeek-V3.2，2025 |
+| 差分 | $O(2 \cdot N^2)$ | $O(2N)$ | 困惑度 -5% 至 -10% | DIFF Transformer、2026 年早期模型 |
 
 ```figure
 gqa-kv-sharing
@@ -88,7 +90,7 @@ gqa-kv-sharing
 
 ## 动手实现（Build It）
 
-参见 `code/main.py`。实现因果掩码比较器，在玩具序列上并排展示完整、SWA、局部与跨步、差分注意力。
+参见 `code/main.py` 或其 Rust 移植版本 `code/main.rs`。运行 Rust 版本：`rustc --edition 2021 -O code/main.rs -o /tmp/lesson && /tmp/lesson`。实现因果掩码比较器，在玩具序列上并排展示完整、SWA、局部与跨步、差分注意力。
 
 ### 第 1 步：完整因果掩码基线（Step 1: full causal mask (baseline)）
 
@@ -142,7 +144,7 @@ def diff_attention(Q1, K1, Q2, K2, V, lam):
 
 ### 第 5 步：KV 缓存大小（Step 5: KV cache sizes）
 
-在 `N = 131072` 时打印各变体每层缓存。SWA 与稀疏变体减少 10–100 倍，差分则翻倍。要清楚自己支付的内存成本。
+在 $N = 131072$ 时打印各变体每层缓存。SWA 与稀疏变体减少 10–100 倍，差分则翻倍。要清楚自己支付的内存成本。
 
 ## 实际应用（Use It）
 
@@ -185,17 +187,17 @@ out = flex_attention(q, k, v, block_mask=mask)
 1. **简单。** 运行 `code/main.py`。验证 `window=4` 的 SWA 将每行最后 4 个词元之外全部置零；验证 `window=n` 与完整因果注意力逐比特相同。
 2. **中等。** 在第 07 课综合实践基础上实现 `window=1024` 的因果 SWA，在 tinyshakespeare 上训练 1,000 步。相较完整注意力，验证损失退化多少？峰值内存降低多少？
 3. **困难。** 在综合实践模型中实现 Gemma-3 式 5:1 层混合，即 5 层 SWA、1 层全局。在相同参数下，与纯 SWA 和纯全局基线比较损失、内存与生成质量。
-4. **困难。** 实现每头具有可学习 `λ` 的差分注意力。在合成检索任务上训练（1 条目标信息、2,000 条干扰信息），测量相较同参数单注意力基线的检索准确率。
+4. **困难。** 实现每头具有可学习 $\lambda$ 的差分注意力。在合成检索任务上训练（1 条目标信息、2,000 条干扰信息），测量相较同参数单注意力基线的检索准确率。
 
 ## 关键术语（Key Terms）
 
 | 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| 滑动窗口注意力（SWA） | “局部注意力” | 每查询关注最近 `W` 个词元，KV 缓存缩为 `O(W)`。 |
-| 有效感受野（Effective receptive field） | “模型能回看多远” | 窗口 `W`、`L` 层的 SWA 堆叠最多覆盖 `L × W` 个词元。 |
+| 滑动窗口注意力（SWA） | “局部注意力” | 每查询关注最近 $W$ 个词元，KV 缓存缩为 $O(W)$。 |
+| 有效感受野（Effective receptive field） | “模型能回看多远” | 窗口 $W$、$L$ 层的 SWA 堆叠最多覆盖 $L \times W$ 个词元。 |
 | Longformer / BigBird | “局部、全局、随机” | 带少量始终参与注意力的全局词元的稀疏模式，是早期长上下文方案。 |
 | 原生稀疏注意力（Native Sparse Attention） | “DeepSeek 的内核技巧” | 学习块级稀疏性，在内核层跳过零块并保持质量。 |
-| 差分注意力（Differential attention） | “两张图，一张用来相减” | DIFF Transformer 从第一张图减去可学习 `λ` 乘第二张图，消除注意力汇聚点。 |
+| 差分注意力（Differential attention） | “两张图，一张用来相减” | DIFF Transformer 从第一张图减去可学习 $\lambda$ 乘第二张图，消除注意力汇聚点。 |
 | 注意力汇聚点（Attention sink） | “权重流到词元 0” | Softmax 归一化强制行和为 1，无信息查询将权重倒向位置 0。 |
 | FlexAttention | “用 Python 写掩码” | PyTorch 2.5+ API，将任意掩码函数编译为 FlashAttention 式内核。 |
 | 层类型混合（Layer type mix） | “SWA 与全局 5:1” | 堆叠中交错稀疏与完整注意力，以更低内存保持质量。 |

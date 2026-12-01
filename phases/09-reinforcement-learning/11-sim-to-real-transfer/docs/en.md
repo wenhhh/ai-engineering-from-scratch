@@ -3,7 +3,7 @@
 > 在仿真中训练却在硬件上失败的策略，是记住了仿真器的策略。域随机化、域适应和系统辨识，是让学习型控制器跨越现实差距的三种工具。
 
 **Type:** Learn
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 9 · 08（PPO），阶段 2 · 10（偏差 / 方差）
 **Time:** 约 45 分钟
 
@@ -31,7 +31,7 @@
 
 **域适应（Domain Adaptation）。** 在仿真中训练，再用少量真实数据微调。有两种形式：
 
-- **现实—仿真—现实（Real2Sim2Real）：** 用真实轨迹学习残差仿真器 `f(s, a, z) - f_sim(s, a)`，再在修正后的仿真中训练。无需大量真实数据就能缩小差距。
+- **现实—仿真—现实（Real2Sim2Real）：** 用真实轨迹学习残差仿真器 $f(s, a, z) - f_{\text{sim}}(s, a)$，再在修正后的仿真中训练。无需大量真实数据就能缩小差距。
 - **观测适应（Observation Adaptation）：** 用学习型特征提取器，例如生成对抗网络（Generative Adversarial Network，GAN）的像素到像素映射，训练将真实观测转为仿真风格观测的策略。控制器仍处于仿真侧。
 
 **特权学习 / 教师—学生（Privileged Learning / Teacher-Student）。** Miki 等（2022，ANYmal 四足机器人）提出。在仿真中训练能访问特权信息的*教师*，例如摩擦真值、地形高度、惯性测量单元（Inertial Measurement Unit，IMU）漂移。蒸馏出只看到真实传感器观测的*学生*。学生学会从历史推断特权特征，从而适应不同物理参数。
@@ -128,7 +128,7 @@ tags: [rl, sim2real, robotics, domain-randomization]
 
 ## 练习（Exercises）
 
-1. **简单。** 在固定滑移网格世界（slip=0.0）训练 Q 学习智能体，在 slip ∈ {0.0, 0.1, 0.3, 0.5} 上评估，绘制回报随滑移变化的曲线。
+1. **简单。** 在固定滑移网格世界（slip=0.0）训练 Q 学习智能体，在 $\text{slip} \in \lbrace 0.0, 0.1, 0.3, 0.5 \rbrace$ 上评估，绘制回报随滑移变化的曲线。
 2. **中等。** 采样 `slip ~ Uniform[0, 0.3]` 训练 DR Q 学习智能体，使用同样的扫描范围评估。在分布外 slip=0.5 时，DR 带来多少收益？
 3. **困难。** 实现课程：从 slip=0.0 开始，每当策略达到最优的 90% 就扩大 DR 范围。与固定 DR 基线比较，达到 slip=0.3 零样本能力共需多少环境步。
 

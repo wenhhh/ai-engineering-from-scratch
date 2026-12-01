@@ -3,7 +3,7 @@
 > 图像是二维张量，视频是三维张量。理论相同，计算却难 10 至 100 倍。OpenAI 的 Sora（2024 年 2 月）证明它可行。到 2026 年，Veo 2、Kling 1.5、Runway Gen-3、Pika 2.0 和 WAN 2.2 已从文本交付 1080p 生产视频；开放权重技术栈（CogVideoX、HunyuanVideo、Mochi-1、WAN 2.2）则落后 12 个月。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 8 · 07（潜空间扩散），阶段 7 · 09（视觉 Transformer），阶段 8 · 06（DDPM）
 **Time:** ~45 分钟
 
@@ -152,7 +152,7 @@ def pos_embed(t, dim):
 - [Brooks 等（2024）：作为世界模拟器的视频生成模型（Video generation models as world simulators）](https://openai.com/index/video-generation-models-as-world-simulators/)：Sora 技术报告。
 - [Yang 等（2024）：CogVideoX：采用专家 Transformer 的文生视频扩散模型（CogVideoX: Text-to-Video Diffusion Models with An Expert Transformer）](https://arxiv.org/abs/2408.06072)：CogVideoX。
 - [Kong 等（2024）：HunyuanVideo：大型视频生成模型的系统框架（HunyuanVideo: A Systematic Framework for Large Video Generative Models）](https://arxiv.org/abs/2412.03603)：HunyuanVideo。
-- [Genmo（2024）：Mochi-1 技术报告（Mochi-1 Technical Report）](https://www.genmo.ai/blog/mochi)：Mochi-1。
+- [Genmo（2024）：Mochi 1 预览版模型卡（Mochi 1 preview model card）](https://huggingface.co/genmo/mochi-1-preview)：Mochi-1。
 - [Alibaba（2025）：WAN 2.2](https://wanvideo.io/)：2025 年中最先进开放模型。
 - [Ho、Salimans、Gritsenko 等（2022）：视频扩散模型（Video Diffusion Models）](https://arxiv.org/abs/2204.03458)：开创性视频扩散论文。
 - [Blattmann 等（2023）：对齐你的潜变量（Align your Latents，Video LDM）](https://arxiv.org/abs/2304.08818)：Stable Video Diffusion 的前身。
