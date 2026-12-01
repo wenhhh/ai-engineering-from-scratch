@@ -1,237 +1,239 @@
-# K - Vizinhos e distâncias mais próximas
+# K-vizinhos e distâncias mais próximas)
 
-> Armazenar tudo, prever olhando para os vizinhos, o algoritmo mais simples que realmente funciona.
+> 存储全部数据,通过查看邻居来预测―― é o algoritmo mais simples e realmente eficaz――
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1 (Lesson 14 Norms and Distances)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1（第 14 课范数与距离）
+**Time:** ~90 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Implementar a classificação e a regressão KNN a partir do zero com K configurável e votação ponderada por distância
-- Comparar as métricas de distância L1, L2, cosino e Minkowski e selecionar a adequada para um determinado tipo de dados
-- Explique a maldição da dimensionalidade e demonstre por que o KNN se degrada em espaços de alta dimensão
-- Construir uma árvore KD para pesquisa e análise eficiente do vizinho mais próximo quando superar a força bruta
+- A partir de zero realizabilidade de configuração K ̊ apoio à distância de aumento do poder de voto KNN
+- Comparar L1、L2、 restos de cordas com a distância de base de coefficientes, para escolher a medida adequada para um determinado tipo de dados
+- Explicar a dimensão do desastre, e demonstrar o KNN por que está em alta dimensão no espaço
+- Construir para pesquisas de proximidade de alto desempenho, análise de quando é melhor que pesquisas violentas
 
-## O problema
+## 问题(O problema)
 
-Você tem um conjunto de dados. Um novo ponto de dados chega. Você precisa classificá-lo ou prever seu valor. Em vez de aprender parâmetros dos dados (como regressão linear ou SVMs), você apenas encontra os pontos de treinamento K mais próximos do novo ponto e deixa-os votar.
+Você tem um conjunto de dados. Quando um novo ponto de dados chega, precisa de seu valor de classificação ou previsão. Você não precisa de um parâmetro de aprendizado do dados como o regresso linear ou o SVM, basta encontrar o K de treinamento mais próximo do novo ponto, deixe-os votar.
 
-Não há fase de treinamento, não há parâmetros para aprender, não há função de perda para minimizar, você armazena todo o conjunto de treinamento e calcula as distâncias no tempo de previsão.
+É o que K é o vizinho mais próximo. Não há fase de treinamento, não há necessidade de aprender, nem há necessidade de minimizar a função de perda.
 
-Parece muito simples para funcionar. Mas a KNN é surpreendentemente competitiva para muitos problemas, especialmente com conjuntos de dados pequenos e médios, e entendê-la revela profundamente conceitos fundamentais: a escolha da métrica de distância (conectando-se à lição 14 da fase 1), a maldição da dimensionalidade e a diferença entre aprendizagem preguiçosa e ansiosa.
+Parece simples e parece impossível, mas em muitos problemas, especialmente em pequenos conjuntos de dados, a competitividade do KNN é superior à intuição.
 
-A KNN também aparece em todos os lugares na IA moderna, sob nomes diferentes. Base de dados vetoriais fazem pesquisa KNN em embebimentos. A geração aumentada de recuperação (RAG) encontra os blocos de documento mais próximos de K. Os sistemas de recomendação encontram usuários ou itens semelhantes. O algoritmo é o mesmo. A escala e as estruturas de dados são diferentes.
+KNN também é conhecido por diferentes nomes em todos os cantos da IA moderna.
 
-## O conceito
+## 概念(O conceito)
 
-### Como funciona a KNN
+### KNN 如何工作(Como funciona a KNN)
 
-Dado um conjunto de dados de pontos rotulados e um novo ponto de consulta:
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
 
-1. Calcule a distância da consulta para cada ponto no conjunto de dados
-2. Classificação por distância
-3. Tome os pontos mais próximos de K
-4. Para classificação: voto majoritário entre os vizinhos K
-5. Para regressão: média (ou média ponderada) dos valores dos vizinhos K
+1.  calcular a distância de cada ponto de consulta para o centro de dados
+2. 按距离排序
+3. 取最近的 K 个点
+4. 分类时: para K 个邻居 realizar maioria das votações
+5. Regresso: média ou aumento de valor em relação a K 个邻居的平均取或加权平均
 
 ```mermaid
 graph TD
-    Q["Query point ?"] --> D["Compute distances<br>to all training points"]
-    D --> S["Sort by distance"]
-    S --> K["Select K nearest"]
-    K --> C{"Classification<br>or Regression?"}
-    C -->|Classification| V["Majority vote"]
-    C -->|Regression| A["Average values"]
-    V --> P["Prediction"]
+    Q["查询点 ?"] --> D["计算到所有<br>训练点的距离"]
+    D --> S["按距离排序"]
+    S --> K["选择最近的 K 个"]
+    K --> C{"分类<br>还是回归？"}
+    C -->|分类| V["多数投票"]
+    C -->|回归| A["取平均值"]
+    V --> P["预测"]
     A --> P
 ```
 
-Não há encaixes, descida de gradiente, nenhuma época.
+É o algoritmo inteiro. Não é preciso adaptar-se.
 
-### Escolher K
+### 选择 K(Escolher K)
 
-K é o único hiperparâmetro.
+K é o único superparâmetro, controle de diferença e diferença de peso (Bias-Variance Trade-off):
 
-| K | Behavior |
+| K | 行为 |
 |---|----------|
-| K = 1 | Decision boundary follows every point. Zero training error. High variance. Overfits |
-| Small K (3-5) | Sensitive to local structure. Can capture complex boundaries |
-| Large K | Smoother boundaries. More robust to noise. May underfit |
-| K = N | Predicts the majority class for every point. Maximum bias |
+| $K = 1$ | 决策边界跟随每个点。训练误差为零，方差高，会过拟合 |
+| 小 K（3–5） | 对局部结构敏感，可以捕捉复杂边界 |
+| 大 K | 边界更平滑，对噪声更稳健，可能欠拟合 |
+| $K = N$ | 对每个点都预测多数类，偏差最大 |
 
-Um ponto de partida comum é K = sqrt(N) para um conjunto de dados de N pontos.
+Para o$N$个点的数据集, de sempre $K = \sqrt{N}$开始──二分类 奇数 K, evitar平票──
 
 ```mermaid
 graph LR
-    subgraph "K=1 (overfitting)"
-        A["Jagged boundary<br>follows every point"]
+    subgraph "K=1 (overfitting)" ["K=1（过拟合）"]
+        A["锯齿状边界<br>跟随每个点"]
     end
-    subgraph "K=15 (good)"
-        B["Smooth boundary<br>captures true pattern"]
+    subgraph "K=15 (good)" ["K=15（良好）"]
+        B["平滑边界<br>捕捉真实模式"]
     end
-    subgraph "K=N (underfitting)"
-        C["Flat boundary<br>predicts majority class"]
+    subgraph "K=N (underfitting)" ["K=N（欠拟合）"]
+        C["平坦边界<br>预测多数类"]
     end
-    A -->|"increase K"| B -->|"increase K"| C
+    A -->|"增大 K"| B -->|"增大 K"| C
 ```
 
-### Metricas de distância
+### 距离度量(metricas de distância)
 
-A função de distância define o que significa "quase". Diferentes métricas produzem vizinhos diferentes, previsões diferentes.
+A distância define a função que é o tipo de distância.
 
-**L2 (Euclidean)**É o padrão.
+默认使用 **L2 欧氏距离（Euclidean Distance）**, é a distância direta.
 
-```
-d(a, b) = sqrt(sum((a_i - b_i)^2))
-```
-
-Sensível à escala de características. Sempre padronize características antes de usar L2 com KNN.
-
-**L1 (Manhattan)**A diferença de um ponto de vista de um ponto de vista de um ponto de vista de outro ponto é a diferença de um ponto de vista de outro ponto de vista de um ponto de vista de outro ponto de vista de um ponto de vista de outro ponto de vista de outro ponto de vista de outro ponto.
-
-```
-d(a, b) = sum(|a_i - b_i|)
+```math
+d(a, b) = \sqrt{\sum_i (a_i - b_i)^2}
 ```
 
-**Cosine distance**O que é essencial para o texto e a incorporação de dados.
+É sensível à medida de características.
 
-```
-d(a, b) = 1 - (a . b) / (||a|| * ||b||)
-```
+**L1 曼哈顿距离（Manhattan Distance）**Para o diferencial absoluto, não é o diferencial quadrado, portanto, é mais resistente ao valor anormal do que o L2.
 
-**Minkowski**generaliza L1 e L2 com o parâmetro p.
-
-```
-d(a, b) = (sum(|a_i - b_i|^p))^(1/p)
-
-p=1: Manhattan
-p=2: Euclidean
-p->inf: Chebyshev (max absolute difference)
+```math
+d(a, b) = \sum_i \lvert a_i - b_i \rvert
 ```
 
-Qual métrica a utilizar depende dos dados:
+**余弦距离（Cosine Distance）**角, ignorar o modelo, é essencial para o texto e para o inserimento de dados.
 
-| Data type | Best metric | Why |
+```math
+d(a, b) = 1 - \frac{a \cdot b}{\lVert a \rVert \, \lVert b \rVert}
+```
+
+**闵可夫斯基距离（Minkowski Distance）**Usar o número$p$"O que é que é o que é?
+
+```math
+\begin{aligned}
+& d(a, b) = \left( \sum_i \lvert a_i - b_i \rvert^p \right)^{1/p} \\[6pt]
+& p=1\text{: Manhattan} \\
+& p=2\text{: Euclidean} \\
+& p \to \infty\text{: Chebyshev (max absolute difference)}
+\end{aligned}
+```
+
+选择哪种度取决于数据:
+
+| 数据类型 | 最佳度量 | 原因 |
 |-----------|------------|-----|
-| Numeric features, similar scale | L2 (Euclidean) | Default, works for spatial data |
-| Numeric features, outliers | L1 (Manhattan) | Robust, does not amplify large differences |
-| Text embeddings | Cosine | Magnitude is noise, direction is meaning |
-| High-dimensional sparse | Cosine or L1 | L2 suffers from curse of dimensionality |
-| Mixed types | Custom distance | Combine metrics per feature type |
+| 数值特征，尺度相近 | L2（欧氏距离） | 默认选择，适用于空间数据 |
+| 数值特征，存在异常值 | L1（曼哈顿距离） | 稳健，不放大大差值 |
+| 文本嵌入 | 余弦距离 | 模长是噪声，方向表达含义 |
+| 高维稀疏数据 | 余弦距离或 L1 | L2 受维度灾难影响 |
+| 混合类型 | 自定义距离 | 按特征类型组合度量 |
 
-### KNN ponderado
+### 加权 KNN(Peso KNN)
 
-O KNN padrão dá o mesmo peso a todos os vizinhos K. Mas um vizinho na distância 0,1 deve importar mais do que um na distância 5.0.
+O KNN padrão atribui o mesmo peso a todos os vizinhos K, mas a distância de vizinhos 0,1 deve ser mais importante do que a distância de vizinhos 5,0 
 
-**Distance-weighted KNN**pesa cada vizinho inversamente pela distância:
+**距离加权 KNN（Distance-weighted KNN）** por distância de número de depósitos para cada vizinho:
+
+```math
+\begin{aligned}
+& \text{weight}_i = \frac{1}{\text{distance}_i + \epsilon} \\[6pt]
+& \text{For classification: weighted vote} \\
+& \text{For regression: weighted average} = \frac{\sum_i w_i y_i}{\sum_i w_i}
+\end{aligned}
+```
+
+$\epsilon$Para evitar a completa reintegração dos pontos de consulta e de treinamento,
+
+A KNN é mais insensível à escolha de K, pois, de qualquer forma, a contribuição do vizinho distante é muito pequena.
+
+### A maldição da dimensão.
+
+KNN em alta dimensão espaço desempenho degradação. Não é uma preocupação, mas sim um fato matemático.
+
+**问题 1：距离趋同。**Quando a dimensão aumenta, a distância máxima e a distância mínima se aproximam de 1. Todos os pontos de consulta são iguais.
 
 ```
-weight_i = 1 / (distance_i + epsilon)
+在 d 维空间中，对于均匀随机点：
 
-For classification: weighted vote
-For regression:     weighted average = sum(w_i * y_i) / sum(w_i)
-```
-
-O epsilon impede a divisão por zero quando um ponto de consulta corresponde exatamente a um ponto de treinamento.
-
-A KNN ponderada é menos sensível à escolha de K porque os vizinhos distantes contribuem muito pouco, independentemente.
-
-### A maldição da dimensionalidade
-
-O desempenho do KNN degrada-se em grandes dimensões.
-
-**Problem 1: distances converge.**À medida que a dimensionalidade aumenta, a relação entre a distância máxima e a distância mínima se aproxima de 1. Todos os pontos se tornam igualmente "longe" da consulta.
-
-```
-In d dimensions, for random uniform points:
-
-d=2:    max_dist / min_dist = varies widely
+d=2:    max_dist / min_dist = 变化范围很大
 d=100:  max_dist / min_dist ~ 1.01
 d=1000: max_dist / min_dist ~ 1.001
 
-When all distances are nearly equal, "nearest" is meaningless.
+所有距离几乎相同时，“最近”就失去了意义。
 ```
 
-**Problem 2: volume explodes.**Para capturar os vizinhos K dentro de uma fração fixa dos dados, é necessário alargar o raio de busca para cobrir uma fração muito maior do espaço de características.
+**问题 2：体积爆炸。**Para encontrar K de vizinhos no âmbito de uma proporção fixa de dados, é necessário ampliar o meio de busca, cobrindo uma proporção muito maior do espaço característico.
 
-**Problem 3: corners dominate.**Em um hipercubo unitário em dimensões d, a maior parte do volume é concentrada perto dos cantos, não no centro.
+**问题 3：角落占主导。**Em d 维单位超立体, a maior parte do volume é concentrada perto do canto, e não no centro.
 
-Consequência prática: o KNN funciona bem até cerca de 20 a 50 características. Além disso, você precisa de redução de dimensão (PCA, UMAP, t-SNE) antes de aplicar o KNN, ou você precisa usar estruturas de pesquisa baseadas em árvores que exploram a dimensão inferior intrínseca dos dados.
+O resultado real é: o número de características em torno de 2050 个以内时,KNN 效果良好――超过这个范围,应先降维) ), como PCA、UMAP、t-SNE, reutilizar KNN; ou adoptar que possa utilizar dados dentro de estrutura de baixo nível de estrutura de árvore.
 
-### Árvores KD: busca rápida do vizinho mais próximo
+### KD 树:快速近邻搜索(KD-árvores: busca rápida do vizinho mais próximo)
 
-A força bruta KNN calcula a distância da consulta a cada ponto de treinamento. Isto é O(n * d) por consulta. Para grandes conjuntos de dados, isso é muito lento.
+暴力 KNN  calcular a distância de cada ponto de treinamento, por consulta$O(n \cdot d)$, muito lento para grandes conjuntos de dados.
 
-Uma árvore KD divide recursivamente o espaço ao longo de eixos de características.
+KD 树 (KD-tree) along traits of the axis of the distribution space, cada nível along a dimension in the middle of the distribution.
 
 ```mermaid
 graph TD
-    R["Split on x1 at 5.0"] -->|"x1 <= 5.0"| L["Split on x2 at 3.0"]
-    R -->|"x1 > 5.0"| RR["Split on x2 at 7.0"]
-    L -->|"x2 <= 3.0"| LL["Leaf: 3 points"]
-    L -->|"x2 > 3.0"| LR["Leaf: 4 points"]
-    RR -->|"x2 <= 7.0"| RL["Leaf: 2 points"]
-    RR -->|"x2 > 7.0"| RRR["Leaf: 5 points"]
+    R["在 x1 的 5.0 处划分"] -->|"x1 <= 5.0"| L["在 x2 的 3.0 处划分"]
+    R -->|"x1 > 5.0"| RR["在 x2 的 7.0 处划分"]
+    L -->|"x2 <= 3.0"| LL["叶节点：3 个点"]
+    L -->|"x2 > 3.0"| LR["叶节点：4 个点"]
+    RR -->|"x2 <= 7.0"| RL["叶节点：2 个点"]
+    RR -->|"x2 > 7.0"| RRR["叶节点：5 个点"]
 ```
 
-Para encontrar o vizinho mais próximo, atravesse a árvore até a folha que contém a consulta, depois retrocede e verifique as partições vizinhas apenas se elas puderem conter pontos mais próximos.
+ procurar o vizinho mais próximo, atravessar o árvore até os pontos de consulta, e depois voltar, apenas em áreas próximas pode conter mais perto quando os verificar
 
-Tempo médio de consulta: O(log n) para dimensões baixas. Mas os árvores KD degradam para O(n) em dimensões altas (d > 20) porque o retrocesso elimina cada vez menos ramos.
+低维时平均查询时间为 $O(\log n)$Mas está em alta altura.$d > 20$) ,KD 树退化为 $O(n)$A redução da taxa de desemprego é um dos principais factores que contribuem para a redução da taxa de desemprego.
 
-### Árvores de bola: melhor para dimensões moderadas
+### 球树:更适合中等维度(Ball trees: melhor para dimensões moderadas)
 
-As árvores de bolas dividem os dados em hiperesferas aninhadas em vez de caixas alinhadas com eixo. Cada nó define uma bola (centro + raio) que contém todos os pontos nessa subárvore.
+球树 (Ball Tree) vai dividir os dados em um conjunto de super-esferas, e não em um conjunto de caixas. Cada um dos pontos define um conjunto de esferas que contém todos os pontos da sua árvore.
 
-Vantagens em relação às árvores KD:
-- Funcionam melhor em dimensões moderadas (até ~50)
-- Manutenção de estruturas não alinhadas com eixos
-- Volumes mais estreitos significam que mais ramos são podados durante a busca
+Comparado com KD 树:
+- Em média, a performance é melhor.
+- 能处理 não-axial à estrutura
+- Envolve-o mais, procura-o mais
 
-Tanto as árvores KD como as árvores de bolas são algoritmos exatos. Para pesquisas realmente em grande escala (milhões de pontos, centenas de dimensões), são usados métodos próximos aproximados (HNSW, IVF, quantização de produtos).
+KD 树和球树都是精确算法──真正的大规模搜索 ((数百万点、数百维)则使用近似近邻 (近邻) 方法,如HNSW、IVF、乘积量化 (乘积量化) 产品量化 (产品量化) ⋅阶段 1 第 14 课介绍了这些方法──
 
-### Aprendizagem preguiçosa vs aprendizagem ansiosa
+### 惰性学习与急切学习 (aprendizagem preguiçosa vs. aprendizagem ansiosa)
 
-A KNN é um aprendiz preguiçoso: não funciona no tempo de treinamento e tudo funciona no tempo de previsão. A maioria dos outros algoritmos (regressão linear, SVM, redes neurais) são aprendizes ansiosos: eles fazem computações pesadas no tempo de treinamento para construir um modelo compacto, então as previsões são rápidas.
+KNN é um aprendizagem inerte (inércia) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Learning) (Leer) (Leer) (), (Leer) (), (Leer) (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), (), ()) (), (), ()) (e) (e) (e) (e) (e) (e) (e) (e) (e) (e) (e) (e) (e) (e) (e) (e) (e) (e) (e) (e) (e
 
-| Aspect | Lazy (KNN) | Eager (SVM, neural net) |
+| 维度 | 惰性学习（KNN） | 急切学习（SVM、神经网络） |
 |--------|------------|------------------------|
-| Training time | O(1) just store data | O(n * epochs) |
-| Prediction time | O(n * d) per query | O(d) or O(parameters) |
-| Memory at prediction | Store entire training set | Store model parameters only |
-| Adapts to new data | Add points instantly | Retrain the model |
-| Decision boundary | Implicit, computed on the fly | Explicit, fixed after training |
+| 训练时间 | $O(1)$，只存储数据 | $O(n \cdot \text{epochs})$ |
+| 预测时间 | 每次查询 $O(n \cdot d)$ | $O(d)$ 或 $O(\text{parameters})$ |
+| 预测时内存 | 存储整个训练集 | 只存储模型参数 |
+| 适应新数据 | 立即添加点 | 重新训练模型 |
+| 决策边界 | 隐式，实时计算 | 显式，训练后固定 |
 
-Aprender preguiçoso é ideal quando:
-- O conjunto de dados muda frequentemente (adicionar/retirar pontos sem reformulação)
-- Precisas de previsões para poucas perguntas.
-- Queres tempo de treino zero.
-- O conjunto de dados é pequeno o suficiente para que a busca de força bruta seja rápida
+惰性学习适应以下情况:
+- Número de dados frequentemente alterados, não é necessário re-trainar
+- Só preciso de prever.
+- Espero que o tempo de treinamento seja zero
+- Número de dados é pequeno, violento e rápido.
 
-### KNN para regressão
+### Utilizado para regressão)
 
-Em vez de votar em maioria, o KNN para regressão media os valores-alvo dos vizinhos K.
+O KNN não faz a maioria dos votos, mas a média dos valores-alvo dos vizinhos K 个.
 
+```math
+\begin{aligned}
+& \text{prediction} = \frac{1}{K} \sum_{i \in K \text{ nearest neighbors}} y_i \\[6pt]
+& \text{Or with distance weighting:} \\
+& \text{prediction} = \frac{\sum_i w_i y_i}{\sum_i w_i} \quad \text{where } w_i = \frac{1}{\text{distance}_i + \epsilon}
+\end{aligned}
 ```
-prediction = (1/K) * sum(y_i for i in K nearest neighbors)
 
-Or with distance weighting:
-prediction = sum(w_i * y_i) / sum(w_i)
-where w_i = 1 / distance_i
-```
-
-A regressão KNN produz previsões de constante por peça (ou suave por peça com ponderação).
+O KNN regressou a produzir um segmento de previsão de números regulares, aumentando o poder de previsão de números regulares. Não pode ser extrapolado para fora do alcance dos dados de treinamento.
 
 ```figure
 knn-smoothness
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: Funções de distância
+### 第 1 步: funções de distância
 
-Implementar as distâncias L1, L2, cosino e Minkowski.
+Realizar a distância L1、L2、余弦和可夫斯基, com a fase 1 第 14 课直接接──
 
 ```python
 import math
@@ -256,9 +258,9 @@ def minkowski_distance(a, b, p=2):
     return sum(abs(ai - bi) ** p for ai, bi in zip(a, b)) ** (1 / p)
 ```
 
-### Passo 2: Classificador KNN e regressor
+### 第 2 步:KNN 分类器与归归器(KNN classificador e regressor)
 
-Construa o KNN completo com K configurável, métrica de distância e ponderação opcional de distância.
+Construir KNN completo, apoiar a configuração de K ̊ medida de distância, bem como a eleção de aumento de distância 
 
 ```python
 class KNN:
@@ -279,9 +281,9 @@ class KNN:
         return [self._predict_one(x) for x in X]
 ```
 
-### Passo 3: Árvore KD para uma busca eficiente
+### 第 3 步:用于高效搜索的 KD 树(KD-tree para pesquisa eficiente)
 
-Construir uma árvore KD a partir do zero que se divide recursivamente na mediana de cada dimensão.
+Desde o zero de construção KD 树, em cada dimensão, os núcleos de centro são redigidos em divisão.
 
 ```python
 class KDTree:
@@ -296,11 +298,11 @@ class KDTree:
         ...
 ```
 
-Veja .`code/knn.py`Para a implementação completa com todos os métodos auxiliares e demonstrações.
+incluindo todos os métodos de apoio e a execução completa da demonstração `code/knn.py`- Não.`code/knn.ts`É uma versão portada de TypeScript que contém a mesma função e apresentação, disponível para uso.`npx tsx code/knn.ts`- Não.
 
-### Passo 4: Escalagem de características
+### 第 4 步: 特征缩放 (Escalagem de características)
 
-A KNN requer escalagem de características porque as distâncias são sensíveis às magnitudes das características.
+A KNN precisa de características reduzidas, pois a distância para as características é sensível à escala de quantidade.
 
 ```python
 def standardize(X):
@@ -314,9 +316,9 @@ def standardize(X):
     return [[((X[i][j] - means[j]) / stds[j]) for j in range(d)] for i in range(n)], means, stds
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-Com a aprendizagem de escikit:
+Utilize scikit-learn:
 
 ```python
 from sklearn.neighbors import KNeighborsClassifier
@@ -331,9 +333,9 @@ clf.fit(X_train, y_train)
 print(f"Accuracy: {clf.score(X_test, y_test):.4f}")
 ```
 
-O Scikit-learn usa automaticamente árvores KD ou árvores de bolas quando o conjunto de dados é grande o suficiente e a dimensionalidade é baixa o suficiente.`algorithm`Parâmetro.
+Quando o conjunto de dados é grande e dimensional é baixo, aprenda a usar o KD 树或球树──高维数据则回归暴力搜索──可以通过`algorithm`参数控制 esse comportamento.
 
-Para pesquisas em grande escala do vizinho mais próximo (milhões de vetores), use FAISS, Annoy ou um banco de dados de vetores:
+Para pesquisas de grande escala de vizinhanças (数百万向量), use FAISS、Annoy 或向量数据库:
 
 ```python
 import faiss
@@ -343,39 +345,39 @@ index.add(embeddings)
 distances, indices = index.search(query_vectors, k=5)
 ```
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Implementar a classificação KNN em um conjunto de dados 2D com 3 classes. Desenhar o limite de decisão para K=1, K=5, K=15, e K=N. Observar a transição de sobre-ajustamento para infraajustamento.
+1. Em três categorias de dados em duas dimensões, implementar KNN$K=1$- Não.$K=5$- Não.$K=15$和 $K=N$A evolução da situação de um país é muito mais importante do que a evolução da situação de um país.
 
-2. Gerar 1000 pontos aleatórios em 2, 5, 10, 50, 100 e 500 dimensões. Para cada dimensão, calcular a relação da distância parista máxima à distância parista mínima.
+2. Diferenciar em 2、5、10、50、100、500 dimensões de espaço gerar 1000 pontos aleatórios. Para cada dimensão calcular a relação entre as duas maiores distâncias e as duas menores, desenhar a curva de variação de valor com a dimensão, demonstrar a dimensão desastrosa.
 
-3. Compare L1, L2 e distância cosínea para KNN em um problema de classificação de texto (use vectores TF-IDF). Qual métrica dá a melhor precisão?
+3. Em relação ao número de letras de distância de corda superior de KNN, qual é a maior taxa de precisão?
 
-4. Implementar uma árvore KD e medir tempo de consulta vs força bruta para conjuntos de dados de 1k, 10k e 100k pontos em 2D, 10D e 50D. Em que dimensão a árvore KD deixa de ser mais rápida do que a força bruta?
+4.  Realizar o arco KD, que contém 1k ̊ 10k ̊ 100k ̊ pontos em espaço 2D ̊ 10D ̊ 50D ̊, medir e comparar com o tempo de pesquisa de pesquisa violenta.
 
-5. Construa um regressor KNN ponderado para y = sin(x) + ruído. Compare-o com KNN não ponderado para K = 3, 10, 30. Mostre que a ponderação produz previsões mais suaves, especialmente para grandes K.
+5. Por$y = \sin(x) + \text{noise}$构建加权 KNN 回归器──在 $K=3, 10, 30$Comparar o poder com o não-acrescentado, demonstrar como o poder acrescentado produz uma previsão mais suave, especialmente em tempos mais grandes.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What it actually means |
+| 术语 | 实际含义 |
 |------|----------------------|
-| K-nearest neighbors | Non-parametric algorithm that predicts by finding the K closest training points to a query |
-| Lazy learning | No computation at training time. All work happens at prediction time. KNN is the canonical example |
-| Eager learning | Heavy computation at training time to build a compact model. Most ML algorithms are eager |
-| Curse of dimensionality | In high dimensions, distances converge and neighborhoods expand to cover most of the space, making KNN ineffective |
-| KD-tree | Binary tree that recursively partitions space along feature axes. O(log n) queries in low dimensions |
-| Ball tree | Tree of nested hyperspheres. Works better than KD-trees in moderate dimensions (up to ~50) |
-| Weighted KNN | Neighbors weighted inversely by distance. Closer neighbors have more influence on the prediction |
-| Feature scaling | Normalizing features to comparable ranges. Required for distance-based methods like KNN |
-| Majority vote | Classification by counting which class is most common among K neighbors |
-| Brute force search | Computing distance to every training point. O(n*d) per query. Exact but slow for large n |
-| Approximate nearest neighbor | Algorithms (HNSW, LSH, IVF) that find approximately nearest points much faster than exact search |
-| Voronoi diagram | The partition of space where each region contains all points closer to one training point than any other. K=1 KNN produces Voronoi boundaries |
+| K 近邻（K-nearest Neighbors） | 找到距离查询最近的 K 个训练点来预测的非参数算法 |
+| 惰性学习（Lazy Learning） | 训练时不计算，所有工作在预测时完成。KNN 是典型例子 |
+| 急切学习（Eager Learning） | 训练时大量计算，构建紧凑模型。大多数机器学习算法属于此类 |
+| 维度灾难（Curse of Dimensionality） | 高维中距离趋同，邻域扩大到覆盖大部分空间，使 KNN 失效 |
+| KD 树（KD-tree） | 沿特征轴递归划分空间的二叉树，低维查询为 $O(\log n)$ |
+| 球树（Ball Tree） | 嵌套超球体构成的树，在中等维度（最高约 50 维）中优于 KD 树 |
+| 加权 KNN（Weighted KNN） | 按距离倒数赋予邻居权重，越近的邻居对预测影响越大 |
+| 特征缩放（Feature Scaling） | 将特征归一到可比较的范围，KNN 等基于距离的方法需要这一步 |
+| 多数投票（Majority Vote） | 统计 K 个邻居中哪个类别最常见，以此分类 |
+| 暴力搜索（Brute Force Search） | 计算到每个训练点的距离，每次查询 $O(n \cdot d)$。精确，但 $n$ 大时很慢 |
+| 近似最近邻（Approximate Nearest Neighbor） | 比精确搜索快得多地寻找近似最近点的算法，如 HNSW、LSH、IVF |
+| 沃罗诺伊图（Voronoi Diagram） | 一种空间划分，每个区域包含距离某个训练点比其他训练点更近的所有点。$K=1$ 的 KNN 产生这种边界 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Cover & Hart: Nearest Neighbor Pattern Classification (1967)](https://ieeexplore.ieee.org/document/1053964)- o documento KNN de base que comprova que tem uma taxa de erro no máximo duas vezes superior à Bayes ideal
-- [Friedman, Bentley, Finkel: An Algorithm for Finding Best Matches in Logarithmic Expected Time (1977)](https://dl.acm.org/doi/10.1145/355744.355745)- o papel original de árvore KD
-- [Beyer et al.: When Is "Nearest Neighbor" Meaningful? (1999)](https://link.springer.com/chapter/10.1007/3-540-49257-7_15)- Análise formal da maldição da dimensionalidade para o vizinho mais próximo
-- [scikit-learn Nearest Neighbors documentation](https://scikit-learn.org/stable/modules/neighbors.html)- guia prático com a selecção de algoritmos
-- [FAISS: A Library for Efficient Similarity Search](https://github.com/facebookresearch/faiss)- Biblioteca Meta para pesquisa de vizinhos mais próximos em escala de bilhões
+- [Cover 与 Hart：最近邻模式分类（Nearest Neighbor Pattern Classification，1967）](https://ieeexplore.ieee.org/document/1053964)O artigo base do CNN, que prova a sua taxa de erro até ao dobro da taxa de erro ideal de Bayes
+- [Friedman、Bentley、Finkel：在对数期望时间内寻找最佳匹配的算法（An Algorithm for Finding Best Matches in Logarithmic Expected Time，1977）](https://dl.acm.org/doi/10.1145/355744.355745):KD 树原始论文
+- [Beyer 等：“最近邻”何时有意义？（When Is "Nearest Neighbor" Meaningful?，1999）](https://link.springer.com/chapter/10.1007/3-540-49257-7_15): Análise formal das catástrofes de proximidade
+- [scikit-learn 最近邻文档（Nearest Neighbors documentation）](https://scikit-learn.org/stable/modules/neighbors.html):包含算法选择的实用指南
+- [FAISS：高效相似度搜索库（A Library for Efficient Similarity Search）](https://github.com/facebookresearch/faiss)Meta: Utilizando a biblioteca de pesquisas de bilhões de dólares.

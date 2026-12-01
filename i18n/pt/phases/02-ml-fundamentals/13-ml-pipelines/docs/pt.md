@@ -1,53 +1,53 @@
-# Tubos de transporte de água
+# 机器学习流水线(ML Pipelines)
 
-> Um modelo não é um produto, um pipeline é. O pipeline é tudo, desde dados brutos até previsão implementada, e cada passo deve ser reprodutivo.
+> O modelo não é um produto, a linha de fluxo é apenas o fluxo de água.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 2, Lesson 12 (Hyperparameter Tuning)
-**Time:** ~120 minutes
+**Prerequisites:** 第 2 阶段，第 12 课：超参数调优（Hyperparameter Tuning）
+**Time:** 约 120 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Construir um pipeline de ML a partir do zero que encadeia imputação, escalagem, codificação e treinamento de modelo em um único objeto reprodutível
-- Identificar cenários de vazamento de dados e explicar como os canais os impedem montando transformadores apenas em dados de formação
-- Construa um ColumnTransformer que aplica diferentes pré-processamento para características numéricas e categorias
-- Implementar a serialização dos canais e demonstrar que o mesmo canais montado produz resultados idênticos em formação e produção
+- A partir do zero construção de máquinas de aprendizagem fluido de água (ML Pipeline), será preenchido, enrolado, codificado e treinado modelo ligado a um único objeto replicável
+- Identificar cenários de vazamento de dados, explicar como o fluxo de água passa apenas em dados de treinamento adaptado para transformador para prevenir a fuga
+- Construir ColunaTransformer, para características numéricas e características de classe aplicações diferentes
+- 实现流水线序列化, provando que o mesmo fluxo de água já preparado produz os mesmos resultados no ambiente de treinamento e produção
 
-## O problema
+## 问题(O problema)
 
-Tem um bloco de notas que carrega dados, preenche valores faltantes com a mediana, escala características, treina um modelo e imprime precisão.
+Você tem um notebook (Nótulo), ele carrega dados, usa um número médio para preencher o valor perdido, reduzir os traços, treinar o modelo e imprimir a taxa de precisão, e então você o entrega.
 
-Um mês depois, alguém reestrena o modelo e obtém resultados diferentes. A mediana foi calculada no conjunto de dados completo, incluindo os dados de ensaio (vazamento de dados). Os parâmetros de escala não foram salvos, por isso a inferência usa estatísticas diferentes. O código de engenharia de recursos foi copiado e colado entre treinamento e serviço, e as cópias divergiram. Uma coluna categórica ganhou um novo valor em produção que o codificador nunca viu.
+Um mês depois, alguém re-treinou o modelo, mas obteve resultados diferentes. O número médio foi calculado com um conjunto completo de dados que continha dados de teste, causando vazamentos de dados; o parâmetro de redução não foi guardado, a hipótese foi feita usando diferentes estatísticas; o código de engenharia de características foi copiado entre o código de treinamento e o serviço, e os dois cópias apareceram em divisões; a classificação do ambiente de produção também apareceu um novo valor que o codificador nunca tinha visto.
 
-Estas não são hipotéticas, são as razões mais comuns pelas quais os sistemas ML falham na produção.
+Estas não são hipóteses, mas são as causas mais comuns de falhas de sistemas de aprendizagem de máquina na produção.
 
-## O conceito
+## 核心概念 (O conceito)
 
-### O que é um oleoduto
+### O que é um oleoduto?
 
-Um pipeline é uma sequência ordenada de transformações de dados seguido por um modelo. Cada etapa leva a saída da etapa anterior como entrada. Todo o pipeline é montado uma vez em dados de treinamento. No momento da inferência, o mesmo pipeline montado transforma novos dados e produz previsões.
+流水线 é uma série de transformações de dados ordenadas, última a seguinte modelo.
 
 ```mermaid
 flowchart LR
-    A[Raw Data] --> B[Impute Missing Values]
-    B --> C[Scale Numeric Features]
-    C --> D[Encode Categoricals]
-    D --> E[Train Model]
-    E --> F[Prediction]
+    A[原始数据] --> B[填补缺失值]
+    B --> C[缩放数值特征]
+    C --> D[编码类别特征]
+    D --> E[训练模型]
+    E --> F[预测]
 ```
 
-O gasoduto garante:
-- As transformações são montadas apenas em dados de formação (sem vazamento)
-- As mesmas transformações são aplicadas no momento da inferência
-- Todo o objeto pode ser serializado e implantado como um artefato
-- A validação cruzada aplica-se ao gasoduto por dobra, evitando uma fuga sutil
+流水线保证:
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+- 推理时应用相同转换
+-  O objeto inteiro pode ser ordenado, como um único produto
+- O processo de verificação de transferência de água em cada rotação é aplicado para evitar a fuga oculta
 
-### Fugas de dados: O assassino silencioso
+### Data Leakage: O assassino silencioso)
 
-O vazamento de dados ocorre quando as informações do conjunto de testes ou dos dados futuros contaminam o treinamento.
+Data Leakage) é uma contaminação de dados de um conjunto de testes ou de dados futuros.
 
-**Leaky (wrong):**
+**存在泄漏的错误做法：**
 ```python
 X = df.drop("target", axis=1)
 y = df["target"]
@@ -59,9 +59,9 @@ X_train, X_test = X_scaled[:800], X_scaled[800:]
 y_train, y_test = y[:800], y[800:]
 ```
 
-O escalador viu dados de teste. O meio e o desvio padrão incluem amostras de teste.
+O envelhecimento de dados de teste, valores médios e diferença de padrão contém informações sobre as amostras de teste, o que exagerará a estimativa da taxa de precisão.
 
-**Correct:**
+**正确做法：**
 ```python
 X_train, X_test = X[:800], X[800:]
 
@@ -70,11 +70,11 @@ X_train_scaled = scaler.fit_transform(X_train)
 X_test_scaled = scaler.transform(X_test)
 ```
 
-Com um gasoduto, não é preciso pensar nisso.
+Quando usamos a corrente, não há necessidade de reaprender a tratá-la.
 
-### Escola de condução
+### sklearn 流水线(sklearn Pipeline)
 
-O sklearn `Pipeline`Transformadores de cadeia e estimador.`.fit()`- Não .`.predict()`, e `.score()`que aplicam todas as medidas em ordem.
+sklearn `Pipeline`串联转换器 (transformadores) 和估算器 (estimator), fornecer por ordem aplicadas todos os passos `.fit()`- Não.`.predict()`和 `.score()`- Não.
 
 ```python
 from sklearn.pipeline import Pipeline
@@ -90,19 +90,19 @@ pipe.fit(X_train, y_train)
 predictions = pipe.predict(X_test)
 ```
 
-Quando ligares .`pipe.fit(X_train, y_train)`- Não .
-1. As chamadas do escalador .`fit_transform`No comboio X_
-2. Modelo de chamadas`fit`no trem X_escalado
+调用 `pipe.fit(X_train, y_train)`时:
+1. 缩放器对 X_train 调用 `fit_transform`
+2. Modelo para a redução de volume do X_train 调用 `fit`
 
-Quando ligares .`pipe.predict(X_test)`- Não .
-1. As chamadas do escalador .`transform`(não fit_transform) em X_test
-2. Modelo de chamadas`predict`no teste X_test em escala
+调用 `pipe.predict(X_test)`时:
+1. 缩放器对 X_test 调用 `transform`, e não fit_transform
+2. 模型对缩放后的 X_test 调用 `predict`
 
-O escalador nunca vê dados de teste durante a montagem.
+O envelope nunca viu dados de teste durante a preparação, isso é o que é importante.
 
-### ColunaTransformer: diferentes oleodutos para diferentes colunas
+### 列转换器:不同列使用不同流水线(ColumnTransformer: Diferentes oleodutos para Diferentes Colunas)
 
-Os conjuntos de dados reais têm colunas numéricas e categorias que necessitam de diferentes pré-processamentos. `ColumnTransformer`- Eu trato disto.
+O conjunto de dados real contém diferentes cadeias de valores e categorias que precisam de tratamento prévio,`ColumnTransformer`Pode tratar esta situação.
 
 ```python
 from sklearn.compose import ColumnTransformer
@@ -130,13 +130,13 @@ full_pipeline = Pipeline([
 ])
 ```
 
-O `handle_unknown="ignore"`Quando uma nova categoria aparece (uma cidade que o modelo nunca viu), ele produz um vetor zero em vez de cair.
+OneHotEncoder 中的 `handle_unknown="ignore"`É essencial para o ambiente de produção. Quando surgem novas categorias, como cidades que nunca foram vistas, elas produzem zero-vector, em vez de desmoronar.
 
-### Perseguimento de Experimentos
+### 实验跟踪 (Experimento de rastreamento)
 
-Um pipeline torna o treinamento reprodutivel, mas também é preciso rastrear o que aconteceu em todos os experimentos: quais os hiperparâmetros usados, qual a versão do conjunto de dados, quais as métricas, qual o código que estava a ser executado.
+流水线让训练可复现, mas você também precisa acompanhar o que aconteceu em cada experiência: quais superparâmetros foram usados, quais versões de conjuntos de dados, quanto é o indicador e qual é a versão do código que funciona.
 
-**MLflow**é a solução de código aberto mais comum:
+**MLflow**É o mais comum:
 
 ```python
 import mlflow
@@ -153,9 +153,9 @@ with mlflow.start_run():
     mlflow.sklearn.log_model(pipe, "model")
 ```
 
-Cada execução é gravada com parâmetros, métricas, artefatos e o modelo completo.
+Cada execução registra os parâmetros, indicadores, produtos e modelos completos. Você pode comparar a execução, repetir qualquer experiência e implementar qualquer versão do modelo.
 
-**Weights & Biases (wandb)**fornece a mesma funcionalidade com um painel de controle hospedado:
+**Weights & Biases（wandb）**通过托管仪表板提供相同功能:
 
 ```python
 import wandb
@@ -169,19 +169,19 @@ accuracy = pipe.score(X_test, y_test)
 wandb.log({"accuracy": accuracy})
 ```
 
-### Modelo de versão
+### 模型版本管理(Modelo Versão)
 
-Depois de fazer o rastreamento de experimentos, é preciso gerir as versões do modelo.
+Depois do experimento, você precisa gerenciar a versão do modelo. Qual modelo está produzindo ambiente? Qual está em pré-posição ambiente? Qual é a versão da semana passada?
 
-O Registo Modelo da MLflow fornece:
-- **Version tracking:**Cada modelo salvo recebe um número de versão
-- **Stage transitions:**"Stage", "Produzção", "Arquivo"
-- **Approval workflow:**Os modelos devem ser explicitamente promovidos à produção
-- **Rollback:**Passe para uma versão anterior instantaneamente
+MLflow 的模型注册表(Model Registry) fornecer:
+- **版本跟踪（Version Tracking）：**Cada modelo de conservação obtém uma versão número
+- **阶段迁移（Stage Transitions）：**预发布 "Stageing"、生产 "Production"、归档 "Archivizado"
+- **审批流程（Approval Workflow）：**O modelo deve ser claramente submetido à fase de produção.
+- **回滚（Rollback）：**立即切回之前的版本
 
-### Versão de dados com DVC
+### Utilize DVC 管理数据版本(Data Versioning com DVC)
 
-O código é versionado com git. Os dados também devem ser versionados, mas git não pode lidar com arquivos grandes.
+代码使用 git 管理版本, dados também deveria ser, mas git 无法处理大文件――DVC(Data Version Control) resolveu este problema――
 
 ```
 dvc init
@@ -191,18 +191,18 @@ git commit -m "Track training data"
 dvc push
 ```
 
-O DVC armazena os dados reais em armazenamento remoto (S3, GCS, Azure) e mantém um pequeno `.dvc`Quando você verifica um compromisso de Git,`dvc checkout`restaura os dados exatos que foram usados.
+DVC irá armazenar dados reais em armazenamento remoto ((S3、GCS、Azure), em git manter um registro de hash em miniatura`.dvc`文件──检出某 git 提交时,`dvc checkout`会原当时使用的确切数据.
 
-Isto significa que cada pin de comitamento de git, tanto o código como os dados, é totalmente reprodutivel.
+Isso significa que cada um dos dados é enviado para a mesma hora e que o código e dados são fixados, para que o resultado seja completo.
 
-### Experimentos Reproduíveis
+### 可复现实验(Experimentos Reprodutíveis)
 
-Uma experiência reprodutivel requer quatro coisas:
+A experiência actual requer quatro condições:
 
-1. **Fixed random seeds:**Set sementes para numpy, random, e a estrutura (torca, sklearn)
-2. **Pinned dependencies:**requirements.txt ou poetry.lock com versões exatas
-3. **Versioned data:**DVC ou similares
-4. **Config files:**Todos os hiperparâmetros num configurador, não codificados
+1. **固定随机种子：**Para numpy、random 和 framework(torch、sklearn) configuração de sementes
+2. **固定依赖：**Em requisitos.txt ou poetry.lock 中指定确切版本
+3. **数据版本管理：**Utilize DVC ou ferramentas similares
+4. **配置文件：**Colocar todos os superparâmetros em configuração, não codificar duro
 
 ```python
 import numpy as np
@@ -220,53 +220,53 @@ def set_seed(seed=42):
         pass
 ```
 
-### Do Notebook ao Pipeline de Produção
+### De笔记本到生产流水线 ((De Notesbook para Pipeline de Produção)
 
 ```mermaid
 flowchart TD
-    A[Jupyter Notebook] --> B[Extract functions]
-    B --> C[Build Pipeline object]
-    C --> D[Add config file for hyperparameters]
-    D --> E[Add experiment tracking]
-    E --> F[Add data validation]
-    F --> G[Add tests]
-    G --> H[Package for deployment]
+    A[Jupyter Notebook] --> B[提取函数]
+    B --> C[构建流水线对象]
+    C --> D[为超参数添加配置文件]
+    D --> E[添加实验跟踪]
+    E --> F[添加数据验证]
+    F --> G[添加测试]
+    G --> H[打包部署]
 
     style A fill:#fdd,stroke:#333
     style H fill:#dfd,stroke:#333
 ```
 
-A progressão típica:
+典型演进过程:
 
-1. **Notebook exploration:**Experimentos rápidos, visualizações, ideias de recursos
-2. **Extract functions:**Mover o pré-processamento, a engenharia de recursos, a avaliação em módulos
-3. **Build Pipeline:**Transformações de cadeia em um gasoduto de sklearn ou em uma classe personalizada
-4. **Config management:**Mover todos os hiperparâmetros para uma configuração YAML/JSON
-5. **Experiment tracking:**Adicionar registros de fluxo ML ou de barras
-6. **Data validation:**Verifique esquemas, distribuições e padrões de valores faltantes antes do treinamento
-7. **Tests:**Ensaios unitários de transformadores, ensaios de integração para todo o gasoduto
-8. **Deployment:**Serialize o gasoduto, enrolem numa API (FastAPI, Flask), contenerize
+1. **笔记本探索：**快速实验、可视化、构思特征
+2. **提取函数：**Preprocessamento, características, avaliação transferência para o módulo
+3. **构建流水线：**将转换串联为 sklearn Pipeline 或自定义类
+4. **配置管理：**Vai transferir todos os superparametros para configuração YAML/JSON
+5. **实验跟踪：**加入 MLflow 或 wandb 日志
+6. **数据验证：**訓練前检查数据模式(Schema) 、 distribuição e falta de valor
+7. **测试：**Para transformador de redação de testes unitários, para fluxo completo de água de redação de testes integrados
+8. **部署：**序列化流水线, usando API(FastAPI、Flask)封装,并容器化
 
-### Erros comuns no transporte de gasodutos
+### 常见流水线错误(Erros comuns de oleoduto)
 
-| Mistake | Why it is bad | Fix |
+| 错误 | 危害 | 修复 |
 |---------|-------------|-----|
-| Fitting on full data before splitting | Data leakage | Use Pipeline with cross_val_score |
-| Feature engineering outside pipeline | Different transforms at train vs serve | Put all transforms in the Pipeline |
-| Not handling unknown categories | Production crash on new values | OneHotEncoder(handle_unknown="ignore") |
-| Hardcoded column names | Breaks when schema changes | Use column name lists from config |
-| No data validation | Silently wrong predictions on bad data | Add schema checks before prediction |
-| Training/serving skew | Model sees different features in prod | One Pipeline object for both |
+| 划分前在完整数据上拟合 | 数据泄漏 | 使用 Pipeline 配合 cross_val_score |
+| 在流水线外进行特征工程 | 训练与服务转换不同 | 将全部转换放入 Pipeline |
+| 不处理未知类别 | 生产环境出现新值时崩溃 | OneHotEncoder(handle_unknown="ignore") |
+| 硬编码列名 | 数据模式变化时失效 | 从配置读取列名列表 |
+| 没有数据验证 | 坏数据导致预测悄悄出错 | 预测前加入数据模式检查 |
+| 训练与服务偏差（Training/Serving Skew） | 生产环境中的模型看到不同特征 | 两者使用同一 Pipeline 对象 |
 
 ```figure
 f3-pipeline-flow
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-O código está em `code/pipeline.py`Construirá um oleoduto ML completo a partir do zero:
+`code/pipeline.py`Codificação de código de zero construção de máquina completa
 
-### Passo 1: Transformador personalizado
+### 第 1 步: auto-definir transformador (Custom Transformer)
 
 ```python
 class CustomTransformer:
@@ -287,7 +287,7 @@ class CustomTransformer:
         return self.fit(X).transform(X)
 ```
 
-### Passo 2: Pipeline a partir do zero
+### 第 2 步: desde zero实现流水线 (pipelina a partir do zero)
 
 ```python
 class PipelineFromScratch:
@@ -310,50 +310,50 @@ class PipelineFromScratch:
         return model.predict(X_current)
 ```
 
-### Passo 3: Validação cruzada com oleoduto
+### 第 3 步:流水线与交叉验证 (Cross-Validation com o gasoduto)
 
-O código demonstra como a validação cruzada com um pipeline impede a fuga de dados: o escalador é montado separadamente nos dados de formação de cada dobra.
+Como prevenir a fuga de dados: O envelopeiro se adapta aos dados de cada frota de treinamento.
 
-### Passo 4: Pipeline de produção completa com sklearn
+### 第 4 步: usar sklearn 构建完整生产流水线(Pulseiro de produção completo com sklearn)
 
-Um gasoduto completo com `ColumnTransformer`, vários caminhos de pré-processamento e um modelo, treinado com validação cruzada adequada e registro de experiências.
+Uma secção contém`ColumnTransformer`、多条预处理路径和模型的完整流水线, utilizando o apropriado teste de transição e diário de experimentação para realizar treinamento──
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
-- `outputs/prompt-ml-pipeline.md`-- habilidade para construir e depurar os oleodutos ML
-- `code/pipeline.py`- um gasoduto completo a partir do zero através de sklearn
+本课产出:
+- `outputs/prompt-ml-pipeline.md`: para a construção e o controle de máquinas de aprendizagem de fluxo de água
+- `code/pipeline.py`: do zero realizado até o sklearn 实现的完整流水线
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Construir um pipeline que trate um conjunto de dados com 3 colunas numéricas e 2 colunas categorias.`ColumnTransformer`Aplicar imputação mediana + escalação para números e imputação mais frequente + codificação de um só calor para categorias. Treinar com validação cruzada de 5 vezes.
+1. Para conter 3 linhas de valores numéricos e 2 categorias de linhas de dados construção de fluxos de água.`ColumnTransformer`Para a aplicação de cadeias de valores, preencher o número de aplicações, preencher o número de aplicações de categorias, preencher o código de codificação exclusivo, utilizar o treino de verificação de 5 vezes.
 
-2. Introdução deliberada de vazamento de dados: ajuste o escalador no conjunto de dados completo antes de dividir. Compare a pontuação de validação cruzada (queca) com a pontuação de validação cruzada do pipeline (limpo). Quão grande é a diferença?
+2. Por isso, introduzir vazamentos de dados: antes de dividir, com um conjunto de dados completo, é necessário um envelhecedor.
 
-3. Serialize o seu gasoduto com `joblib.dump`Carregue-o num script separado e execute previsões.
+3. Utilização `joblib.dump`序列化流水线──在单独脚本中加载并预测,验证预测完全一致──
 
-4. Adicione um transformador personalizado ao pipeline que crie características polinômicas (grado 2) para as duas colunas numéricas mais importantes.
+4. Para fluid line join a self-definition converter, para a mais importante de duas linhas de valores criar 2 times more-owned features (polimônios)
 
-5. Configurar o rastreamento de fluxo de fluxo de fluxo de fluxo de fluxo de fluxo de fluxo para o gasoduto.`mlflow ui`) para comparar corridas e escolher o melhor modelo.
+5. Para fluir em linha de configuração de fluxo de luz e acompanhamento.`mlflow ui`) comparar o funcionamento e escolher o melhor modelo.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Pipeline | "Chain of transforms + model" | An ordered sequence of fitted transformers and a model, applied as one unit to prevent leakage |
-| Data leakage | "Test info leaked into training" | Using information from outside the training set to build the model, inflating performance estimates |
-| ColumnTransformer | "Different preprocessing per column" | Applies different pipelines to different subsets of columns, combining results |
-| Experiment tracking | "Logging your runs" | Recording parameters, metrics, artifacts, and code versions for every training run |
-| MLflow | "Track and deploy models" | Open-source platform for experiment tracking, model registry, and deployment |
-| DVC | "Git for data" | Version control system for large data files, storing hashes in git and data in remote storage |
-| Model registry | "Model version catalog" | A system that tracks model versions with stage labels (staging, production, archived) |
-| Training/serving skew | "It worked in the notebook" | Differences between how data is processed during training versus inference, causing silent errors |
-| Reproducibility | "Same code, same result" | The ability to get identical results from the same code, data, and configuration |
+| 流水线（Pipeline） | “转换链加模型” | 已拟合转换器与模型组成的有序序列，作为一个整体应用以防止泄漏 |
+| 数据泄漏（Data Leakage） | “测试信息泄漏进训练” | 利用训练集之外的信息构建模型，夸大性能估计 |
+| 列转换器（ColumnTransformer） | “每列采用不同预处理” | 为不同列子集应用不同流水线，再合并结果 |
+| 实验跟踪（Experiment Tracking） | “记录每次运行” | 为每次训练记录参数、指标、制品和代码版本 |
+| MLflow | “跟踪和部署模型” | 用于实验跟踪、模型注册和部署的开源平台 |
+| DVC | “数据的 Git” | 大型数据文件的版本控制系统，在 git 中存哈希，在远端存数据 |
+| 模型注册表（Model Registry） | “模型版本目录” | 使用阶段标签（staging、production、archived）跟踪模型版本的系统 |
+| 训练与服务偏差（Training/Serving Skew） | “笔记本里明明能用” | 训练与推理期间数据处理方式不同，导致隐蔽错误 |
+| 可复现性（Reproducibility） | “相同代码，相同结果” | 使用相同代码、数据和配置得到完全相同结果的能力 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [scikit-learn Pipeline docs](https://scikit-learn.org/stable/modules/compose.html)-- a referência oficial do gasoduto
-- [MLflow documentation](https://mlflow.org/docs/latest/index.html)-- rastreamento de experiências e registo de modelos
-- [DVC documentation](https://dvc.org/doc)-- versão de dados
-- [Sculley et al., Hidden Technical Debt in Machine Learning Systems (2015)](https://papers.nips.cc/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html)-- o documento seminal sobre a complexidade dos sistemas de ML
-- [Google ML Best Practices: Rules of ML](https://developers.google.com/machine-learning/guides/rules-of-ml)-- aconselhamento prático de produção de máquinas de máquinas
+- [scikit-learn 流水线文档（Pipeline Docs）](https://scikit-learn.org/stable/modules/compose.html): oficial fluxo de água
+- [MLflow 文档](https://mlflow.org/docs/latest/index.html): experiência acompanhamento e modelo registro
+- [DVC 文档](https://dvc.org/doc): dados edição gestão
+- [Sculley 等：机器学习系统中隐藏的技术债（Hidden Technical Debt in Machine Learning Systems，2015）](https://papers.nips.cc/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html)O que é um sistema de aprendizagem de máquina?
+- [Google 机器学习最佳实践：机器学习规则（Rules of ML）](https://developers.google.com/machine-learning/guides/rules-of-ml): produção de máquinas de aprendizagem

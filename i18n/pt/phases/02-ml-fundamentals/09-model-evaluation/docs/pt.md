@@ -1,154 +1,154 @@
-# Avaliação de modelo
+# 模型评估(Avaliação de modelo)
 
-> Um modelo é tão bom quanto a forma como o medes.
+> O modelo é excelente, depende de como você a mede.
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 1 (Probability & Distributions, Statistics for ML), Phase 2 Lessons 1-8
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 1（概率与分布、机器学习统计学），阶段 2 第 1–8 课
+**Time:** ~90 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Implementar a validação cruzada de K-fold e de K-fold estratificada a partir do zero e explicar por que a estratificação é importante para dados desequilibrados
-- Computação de precisão, recall, F1, AUC-ROC e métricas de regressão (MSE, RMSE, MAE, R-quadrado) a partir do zero
-- Interpreta as curvas de aprendizagem para diagnosticar se um modelo sofre de alto viés ou alta variância
-- Identificar erros comuns de avaliação, incluindo vazamento de dados, seleção errada de métricas e contaminação do conjunto de ensaio
+- Desde zero a realização K 折及分层 K 折交叉验证, explicar a importância da separação de dados sobre desequilíbrio
+- Desde zero cálculo de precisão, taxa de recomposição, F1 AUC-ROC, bem como indicador de regresso MSE, RMSE, MAE, R-quadrado
+- 解读学习曲线, diagnóstico modelo é de alta diferença ou de alta diferença
+- Identificação de erros de avaliação de frequência, incluindo vazamentos de dados, indicações de erro de seleção e contaminação do conjunto de testes
 
-## O problema
+## 问题(O problema)
 
-Treinou um modelo, tem 95% de precisão nos seus dados.
+Você treinou um modelo, obtendo 95% de precisão nos dados.
 
-- Talvez. - Sim. Talvez não. Se 95% dos seus dados pertencem a uma classe, um modelo que sempre prevê que a classe obtém 95% de precisão enquanto é completamente inútil. Se avaliarmos com base nos mesmos dados que treinamos, o número de 95% não tem sentido porque o modelo apenas memorizou as respostas. Se o seu conjunto de dados tiver um componente de tempo e você misturou aleatoriamente antes de dividir, o seu modelo pode estar usando dados futuros para prever o passado.
+Talvez bom, talvez mau. Se 95% dos dados pertencem à mesma categoria, sempre prevê que esse tipo de modelo pode obter 95% de precisão, mas é completamente inútil. Se avaliar no mesmo conjunto de dados utilizados no treinamento, 95% não faz sentido, porque o modelo pode apenas lembrar a resposta.
 
-A avaliação de modelos é onde a maioria dos projetos de ML vai mal. A métrica errada faz um modelo ruim parecer bom. A divisão errada deixa um modelo enganar. A comparação errada faz você escolher o modelo pior. Obter a avaliação correta não é opcional. É a diferença entre um modelo que funciona na produção e um que falha no momento em que vê dados reais.
+ avaliação de modelos é o lugar onde a maioria dos projetos de aprendizagem de máquina sai erroneamente                                                                                                                                                                                                                                                  
 
-## O conceito
+## 概念(O conceito)
 
-### Treno, validação, teste
+### 训练、验证、测试(Trenagem, validação, teste)
 
 ```mermaid
 flowchart LR
-    A[Full Dataset] --> B[Train Set 60-70%]
-    A --> C[Validation Set 15-20%]
-    A --> D[Test Set 15-20%]
-    B --> E[Fit Model]
+    A[完整数据集] --> B[训练集 60-70%]
+    A --> C[验证集 15-20%]
+    A --> D[测试集 15-20%]
+    B --> E[拟合模型]
     E --> C
-    C --> F[Tune Hyperparameters]
+    C --> F[调整超参数]
     F --> E
-    F --> G[Final Model]
+    F --> G[最终模型]
     G --> D
-    D --> H[Report Performance]
+    D --> H[报告性能]
 ```
 
-Três divisões, três propósitos:
+Três tipos de utilização:
 
-- **Training set**O modelo aprende com base nesses dados e vê estes exemplos durante o treinamento.
-- **Validation set**O modelo nunca se baseia nesses dados, mas as suas decisões são influenciadas por eles.
-- **Test set**Se olharmos para o desempenho do teste e depois voltarmos a alterar o nosso modelo, não é mais um conjunto de teste, mas um segundo conjunto de validação.
+- **训练集（Training Set）**O modelo é o que se vê durante o treino.
+- **验证集（Validation Set）**O modelo não está treinado, mas suas decisões serão influenciadas.
+- **测试集（Test Set）**Se olharmos para o teste de desempenho e voltarmos a modificar o modelo, não será mais um teste de conjunto, mas um segundo teste de conjunto.
 
-O conjunto de testes é a garantia de que o desempenho relatado reflete como o modelo irá fazer com dados verdadeiramente invisíveis.
+测试集是留出保证 (Hold-out Guarantee), garantir que o desempenho do relatório reflita o modelo em desempenho em dados verdadeiramente invisíveis.
 
-### Validação cruzada K-fold
+### K 折交叉验证(K-Fold Cross-Validation)
 
-Com pequenos conjuntos de dados, um único treno/validação divide os dados e dá estimativas ruidosas.
+Em pequenos conjuntos de dados, os dados são divididos em treinos e geram maior volume de pesquisa.
 
 ```mermaid
 flowchart TB
-    subgraph Fold1["Fold 1"]
+    subgraph Fold1["第 1 折"]
         direction LR
-        V1["Val"] --- T1a["Train"] --- T1b["Train"] --- T1c["Train"] --- T1d["Train"]
+        V1["验证"] --- T1a["训练"] --- T1b["训练"] --- T1c["训练"] --- T1d["训练"]
     end
-    subgraph Fold2["Fold 2"]
+    subgraph Fold2["第 2 折"]
         direction LR
-        T2a["Train"] --- V2["Val"] --- T2b["Train"] --- T2c["Train"] --- T2d["Train"]
+        T2a["训练"] --- V2["验证"] --- T2b["训练"] --- T2c["训练"] --- T2d["训练"]
     end
-    subgraph Fold3["Fold 3"]
+    subgraph Fold3["第 3 折"]
         direction LR
-        T3a["Train"] --- T3b["Train"] --- V3["Val"] --- T3c["Train"] --- T3d["Train"]
+        T3a["训练"] --- T3b["训练"] --- V3["验证"] --- T3c["训练"] --- T3d["训练"]
     end
-    subgraph Fold4["Fold 4"]
+    subgraph Fold4["第 4 折"]
         direction LR
-        T4a["Train"] --- T4b["Train"] --- T4c["Train"] --- V4["Val"] --- T4d["Train"]
+        T4a["训练"] --- T4b["训练"] --- T4c["训练"] --- V4["验证"] --- T4d["训练"]
     end
-    subgraph Fold5["Fold 5"]
+    subgraph Fold5["第 5 折"]
         direction LR
-        T5a["Train"] --- T5b["Train"] --- T5c["Train"] --- T5d["Train"] --- V5["Val"]
+        T5a["训练"] --- T5b["训练"] --- T5c["训练"] --- T5d["训练"] --- V5["验证"]
     end
-    Fold1 --> R["Average scores"]
+    Fold1 --> R["分数取平均"]
     Fold2 --> R
     Fold3 --> R
     Fold4 --> R
     Fold5 --> R
 ```
 
-1. Dividir os dados em folhas de tamanho igual a K
-2. Para cada dobra, empenhe-se nas dobras K-1 e valida-se na dobra restante
-3. Mediana das pontuações de validação K
+1. A partir de agora ,$K$个等大折
+2. Para cada um, para o outro.$K-1$O treinamento é um teste de experiência.
+3. Para o$K$个验证分数取平均
 
-K=5 ou K=10 são escolhas padrão. Cada ponto de dados é usado para validação exatamente uma vez. A pontuação média é uma estimativa mais estável do que qualquer divisão única.
+$K=5$Ou $K=10$É uma escolha padrão. Cada ponto de dados é bem usado para verificar uma vez.
 
-**Stratified K-fold**A distribuição de classes em cada dobra é preservada. Se o seu conjunto de dados for 70% classe A e 30% classe B, cada dobra terá aproximadamente a mesma proporção.
+**分层 K 折（Stratified K-fold）**Se a concentração de dados A ocupa 70% B ocupa 30%, a proporção de fendas é aproximadamente a mesma.
 
-### Metricas de classificação
+### 分类指标(Classificação Metricas)
 
-**Confusion matrix**Para classificação binária:
+**混淆矩阵（Confusion Matrix）**É tudo baseado em:
 
-|  | Predicted Positive | Predicted Negative |
+|  | 预测为正 | 预测为负 |
 |--|---|---|
-| Actually Positive | True Positive (TP) | False Negative (FN) |
-| Actually Negative | False Positive (FP) | True Negative (TN) |
+| 实际为正 | 真阳性（True Positive，TP） | 假阴性（False Negative，FN） |
+| 实际为负 | 假阳性（False Positive，FP） | 真阴性（True Negative，TN） |
 
-A partir desta matriz, todas as outras métricas seguem:
+其他指标都可由该矩阵推导:
 
-- **Accuracy**= (TP + TN) / (TP + TN + FP + FN). Fração de previsões corretas.
-- **Precision**= TP / (TP + FP). De todas as coisas previstas positivas, quantas foram realmente?
-- **Recall**(sensibilidade) = TP / (TP + FN). De todos os positivos reais, quantos capturamos?
-- **F1 score**= 2 * precisão * recall / (precisão + recall).
-- **AUC-ROC**Área sob a curva de características operacionais do receptor. Descreve a taxa positiva verdadeira vs taxa positiva falsa em vários limiares de classificação. AUC = 0,5 significa adivinhação aleatória, AUC = 1,0 significa separação perfeita.
+- **准确率（Accuracy）**- Não .$(TP + TN) / (TP + TN + FP + FN)$◊ Proporção de previsão correcta, classe desequilíbrio
+- **精确率（Precision）**- Não .$TP / (TP + FP)$                                                                                                                                                                                                                                                              
+- **召回率（Recall，灵敏度 Sensitivity）**- Não .$TP / (TP + FN)$
+- **F1 分数（F1 Score）**- Não .$2 \cdot \text{precision} \cdot \text{recall} / (\text{precision} + \text{recall})$ A taxa de precisão e a taxa de recomposição são indicadas em números de média, sendo que não há prioridade definida para a sua equilíbrio.
+- **受试者工作特征曲线下面积（Area Under the Receiver Operating Characteristic Curve，AUC-ROC）**AUC = 0,5 mostra como um sucesso, AUC = 1,0 mostra perfeita separação. Não tem relação com o valor, o modelo de medida será o caso em que o caso em que o caso em que o caso em que o caso em que o caso em que o caso em que o caso em que o caso em que o caso em que o caso em que o caso em que o caso em que o caso em que o caso em que o caso em que o caso em que o caso em que o caso em que o caso em que o caso em que o caso em que o caso em que o caso em que o caso em que o caso em que o caso em que o caso em que o caso em que se encontra o caso em que o caso em que o caso em que o caso em que o caso em que se encontra o caso em que o caso em que o caso em que o caso em que se encontra o caso em que o caso em que o caso em que o caso em que se encontra o caso em que o caso em que o caso em que o caso em que se encontra o caso em que o caso em que o caso em que o caso em que o caso em que se encontra.
 
-### Metricas de regressão
+### Regressão de dados
 
-- **MSE**(Erro quadrado médio) = mean((y_true - y_pred) ^ 2). Penaliza erros grandes quadraticamente.
-- **RMSE**(Erro quadrado da raiz) = sqrt(MSE). As mesmas unidades que a variável alvo. É mais fácil de interpretar do que MSE.
-- **MAE**(Mediante Erro Absoluto) = média de erro (y_true - y_pred = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
-- **R-squared**= 1 - SS_res / SS_tot, onde SS_res = soma((y_true - y_pred) ^2) e SS_tot = soma(((y_true - y_mean) ^2). Fração de variância explicada pelo modelo. R^2 = 1,0 é perfeito. R^2 = 0,0 significa que o modelo não é melhor do que sempre prever a média. R^2 pode ser negativo se o modelo for pior que a média.
+- **均方误差（Mean Squared Error，MSE）**- Não .$\text{mean}((y_{\text{true}} - y_{\text{pred}})^2)$                                                                                                                                                                                                                                                              
+- **均方根误差（Root Mean Squared Error，RMSE）**- Não .$\sqrt{\text{MSE}}$ Com a mesma unidade de variação de meta, mais fácil de explicar do que o MSE
+- **平均绝对误差（Mean Absolute Error，MAE）**- Não .$\text{mean}(\lvert y_{\text{true}} - y_{\text{pred}} \rvert)$◊ Tratamento linear de todos os erros, em comparação com o MSE, mais resistente aos valores anormais.
+- **决定系数（R-squared）**- Não .$1 - SS_{\text{res}} / SS_{\text{tot}}$, entre os $SS_{\text{res}} = \sum (y_{\text{true}} - y_{\text{pred}})^2$- Não .$SS_{\text{tot}} = \sum (y_{\text{true}} - y_{\text{mean}})^2$◊ Expressação de uma relação de diferença$R^2 = 1.0$Para o perfeito,$R^2 = 0.0$Indicações de valor médio de previsão;$R^2$Pode ser negativo.
 
-### Curvas de aprendizagem
+### 学习曲线(Curvas de aprendizagem)
 
-Resultados de formação e validação de planos em função do tamanho do conjunto de formação:
+ desenhar treinamento e teste de divisão com treinamento conjunto curva de grandes variações:
 
-- **High bias (underfitting)**A redução da taxa de variação de dados é um problema de grande quantidade de dados.
-- **High variance (overfitting)**A diferença entre os dois está grande, mas a adição de mais dados deve ajudar.
+- **高偏差（High Bias，欠拟合）**O aumento de dados não serve de nada, é necessário um modelo mais complexo.
+- **高方差（High Variance，过拟合）**O número de treinamentos é elevado, o número de testes é muito baixo, a diferença é grande.
 
-### Curvas de validação
+### 验证曲线(Curvas de validação)
 
-Resultados de formação e validação de gráficos em função de um hiperparâmetro:
+Desenhar treinamento e teste de divisão com uma curva de variação de um superparâmetro:
 
-- Com baixa complexidade: ambas as pontuações são baixas (sub-ajustamento)
-- Na complexidade certa: ambas as pontuações são altas e próximas
-- Em situações de elevada complexidade: a pontuação de formação permanece elevada, mas a pontuação de validação diminui (overfitting)
+- 复杂度低时: dois分数都低, é a falta de adaptação
+- 复杂度合适时: dois分数都高且接近
+- 复杂度高时: o número de treinamentos ainda é alto, o número de testes diminui, ou seja, está em excesso
 
-O valor óptimo do hiperparâmetro é o ponto máximo da pontuação de validação.
+O valor de superparâmetro do respetivo é o valor ideal quando o ponto de verificação atinge o seu valor máximo.
 
-### Erros comuns na avaliação
+### 常见评估错误 (erros comuns de avaliação)
 
-**Data leakage**Exemplos: instalação de um escalador no conjunto de dados completo antes de dividir, incluindo dados futuros na previsão de séries temporais, usando uma característica derivada do alvo.
+**数据泄漏（Data Leakage）**A análise de dados é feita em um conjunto de dados, que contém dados futuros, usando características de um determinado objetivo.
 
-**Class imbalance**O modelo que sempre prevê "legítimo" obtém 99% de precisão. Use precisão, recall, F1, ou AUC-ROC em vez disso.
+**类别不平衡（Class Imbalance）**:99% das transações legais, 1% são fraudulentas.
 
-**Wrong metric**Otimizar a precisão quando se deve otimizar a chamada (diagnóstico médico) ou otimizar o RMSE quando os dados têm valores extremos (usar MAE em vez disso).
+**指标错误**Otimizar a taxa de recomposição (ou o valor de recomposição) do diagnóstico médico (ou o valor de recomposição) da RMSE, o que significa que o MAE deve ser utilizado.
 
-**Not using stratified splits**A análise de dados não equilibrados pode implicar que uma divisão aleatória coloque muito poucas amostras minoritárias no pliegue de validação, dando estimativas instáveis.
+**不使用分层划分**A diferença entre os dados não equilibrados e os dados de distribuição, a diferença de probabilidade de verificação é limitada a uma pequena quantidade de amostras, o que resulta em uma estimativa instável.
 
-**Testing too often**A cada vez que se observa o desempenho do ensaio e se ajusta, se encaixa no conjunto de ensaio.
+**测试过于频繁**Cada vez que você vê o teste de desempenho é ajustado, todo está em direção ao testado.
 
 ```figure
 precision-recall-threshold
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: Ferro/validação/teste dividido
+### 第 1 步: treinamento/验证/测试划分(Treinamento/validação/test split)
 
 ```python
 import random
@@ -178,7 +178,7 @@ def train_val_test_split(X, y, train_ratio=0.6, val_ratio=0.2, seed=42):
     return X_train, y_train, X_val, y_val, X_test, y_test
 ```
 
-### Passo 2: Validação cruzada de K-fold e de K-fold estratificada
+### 第 2 步:K 折与分层 K 折交叉验证(K-fold e estratificada K-fold cruzada de validação)
 
 ```python
 def kfold_split(n, k=5, seed=42):
@@ -252,7 +252,7 @@ def cross_validate(X, y, model_fn, k=5, metric_fn=None, stratified=False):
     return scores
 ```
 
-### Passo 3: Matriz de confusão e métricas de classificação
+### 第 3 步:混矩阵与分类指标 (matriz de confusão e métricas de classificação)
 
 ```python
 def confusion_matrix(y_true, y_pred):
@@ -323,7 +323,7 @@ def auc_roc(y_true, y_scores):
     return area
 ```
 
-### Passo 4: Metricas de regressão
+### 第 4 步: regresso (regressão)
 
 ```python
 def mse(y_true, y_pred):
@@ -349,7 +349,7 @@ def r_squared(y_true, y_pred):
     return 1.0 - ss_res / ss_tot
 ```
 
-### Passo 5: Curvas de aprendizagem
+### 第 5 步:学习曲线 (curvas de aprendizagem)
 
 ```python
 def learning_curve(X, y, model_fn, metric_fn, train_sizes=None, val_ratio=0.2, seed=42):
@@ -388,7 +388,7 @@ def learning_curve(X, y, model_fn, metric_fn, train_sizes=None, val_ratio=0.2, s
     return train_sizes, train_scores, val_scores
 ```
 
-### Passo 6: Um classificador simples para testes, mais a demonstração completa
+### 第 6 步:用于测试的简单分类器及完整演示(Um classificador simples para testes, mais a demo completa)
 
 ```python
 class SimpleLogistic:
@@ -629,9 +629,9 @@ if __name__ == "__main__":
     print(f"  (|t| > 2.78 for significance at p<0.05 with df=4)")
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-Com o scikit-learn, a avaliação é incorporada no fluxo de trabalho:
+Utilizando o aprendizado, pode-se avaliar a integração no fluxo de trabalho:
 
 ```python
 from sklearn.model_selection import cross_val_score, StratifiedKFold, learning_curve
@@ -645,35 +645,35 @@ model = LogisticRegression()
 scores = cross_val_score(model, X, y, cv=StratifiedKFold(5), scoring="f1")
 ```
 
-As versões do zero mostram exatamente o que a validação cruzada faz (não há magia, apenas para-loops e rastreamento de índice), como cada métrica é calculada (só contando TP /FP /TN / FN), e por que a estratificação importa (preservando as proporções de classe em cada dobra).
+Desde zero realizações de versões de exibição de exibição de experiências em que fazer (não há magia, apenas para o ciclo e o seguimento de índices) 、 como calcular os indicadores (todos os índices)  Estatística TP/FP/TN/FN), bem como por que é importante manter a proporção de diferentes tipos de descontos (continua a variar) 
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
-- `outputs/skill-evaluation.md`- uma competência que abrange a estratégia de avaliação dos modelos de classificação e regressão
+本课产出:
+- `outputs/skill-evaluation.md`O programa de avaliação de modelos de regresso e de classificação inclui:
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Implementar curvas de recall de precisão: precisão do gráfico vs recall em diferentes limiares. Calcular a precisão média (área sob a curva de PR). Comparar a curva de PR com a curva de ROC em um conjunto de dados desequilibrados e explicar quando cada uma é mais informativa.
-2. Construir um loop de validação cruzada em ninho: o loop externo avalia o desempenho do modelo, o loop interno sintoniza os hiperparâmetros.
-3. Implementar um teste de permutação para comparação de modelos: misturar os rótulos, retrain e medir o desempenho. Repita 100 vezes para construir uma distribuição nula. Calcule o valor p do desempenho observado do modelo contra essa distribuição.
+1. 实现精确率召回率曲线(Precision-Retall Curve,PR): desenhar diferentes值下精确率与召回率的关系, calcular média精确率(Average Precision,即PR 曲线下面积) ⋅在不平衡数据集上比较PR 和ROC 曲线,解释各自何时有更多信息量──
+2. 构建嵌套交叉验证(Nested Cross-validation) ciclo: externa avaliação de desempenho do modelo, interna configuração de superparâmetros―Use it equamente comparar dois modelos, não deixar que o teste de dados vazem até a avaliação―
+3. 实现用于模型比较的置换检验(Permutation Test):打乱标签、重新训练并测量性能──重复 100 次构建零假设分布(Null Distribution), de acordo com este cálculo p 值实际模型性能的──
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Overfitting | "Memorizing the training data" | The model captures noise in the training data, performing well on training but poorly on unseen data |
-| Cross-validation | "Testing on different subsets" | Systematically rotating which portion of data is used for validation, averaging results across all rotations |
-| Precision | "How many predicted positives are correct" | TP / (TP + FP): the fraction of positive predictions that are actually positive |
-| Recall | "How many actual positives we found" | TP / (TP + FN): the fraction of actual positives that were correctly identified |
-| AUC-ROC | "How well the model separates classes" | The area under the curve of true positive rate vs false positive rate across all thresholds, from 0.5 (random) to 1.0 (perfect) |
-| R-squared | "How much variance is explained" | 1 - (sum of squared residuals / total sum of squares): the fraction of target variance captured by the model |
-| Data leakage | "The model cheated" | Using information during training that would not be available at prediction time, leading to optimistic evaluation |
-| Learning curve | "How performance changes with more data" | A plot of training and validation scores vs training set size, revealing underfitting or overfitting |
-| Stratified split | "Keeping class ratios balanced" | Splitting data so each subset has the same proportion of each class as the full dataset |
+| 过拟合（Overfitting） | “记住训练数据” | 模型捕捉训练数据中的噪声，在训练数据上好，在未见数据上差 |
+| 交叉验证（Cross-validation） | “在不同子集上测试” | 系统轮换用于验证的数据部分，对所有轮换结果取平均 |
+| 精确率（Precision） | “预测正例中有多少正确” | $TP / (TP + FP)$：预测正例中实际为正的比例 |
+| 召回率（Recall） | “找到了多少实际正例” | $TP / (TP + FN)$：实际正例中被正确识别的比例 |
+| AUC-ROC | “模型区分类别的能力” | 所有阈值下真阳性率对假阳性率曲线的面积，从 0.5（随机）到 1.0（完美） |
+| 决定系数（R-squared） | “解释了多少方差” | $1 - (\text{sum of squared residuals} / \text{total sum of squares})$：模型捕捉的目标方差比例 |
+| 数据泄漏（Data Leakage） | “模型作弊了” | 训练时使用预测时不可获得的信息，导致评估乐观 |
+| 学习曲线（Learning Curve） | “数据增多时性能如何变化” | 训练、验证分数相对于训练集大小的图，揭示欠拟合或过拟合 |
+| 分层划分（Stratified Split） | “保持类别比例平衡” | 划分数据，使每个子集的各类别比例与完整数据集相同 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [scikit-learn Model Selection Guide](https://scikit-learn.org/stable/model_selection.html)- referência abrangente sobre validação cruzada, métricas e sintonização de hiperparâmetros
-- [Beyond Accuracy: Precision and Recall (Google ML Crash Course)](https://developers.google.com/machine-learning/crash-course/classification/precision-and-recall)- explicação clara com exemplos interativos
-- [A Survey of Cross-Validation Procedures (Arlot & Celisse, 2010)](https://projecteuclid.org/journals/statistics-surveys/volume-4/issue-none/A-survey-of-cross-validation-procedures-for-model-selection/10.1214/09-SS054.full)- tratamento rigoroso de quando e por que as diferentes estratégias de currículo funcionam
+- [scikit-learn 模型选择指南（Model Selection Guide）](https://scikit-learn.org/stable/model_selection.html)O que é um "controlo de dados"
+- [准确率之外：精确率与召回率（Beyond Accuracy: Precision and Recall，Google ML Crash Course）](https://developers.google.com/machine-learning/crash-course/classification/precision-and-recall)Exemplos de combinação:
+- [交叉验证过程综述（A Survey of Cross-Validation Procedures，Arlot 与 Celisse，2010）](https://projecteuclid.org/journals/statistics-surveys/volume-4/issue-none/A-survey-of-cross-validation-procedures-for-model-selection/10.1214/09-SS054.full)Discussion: Régis discussão diferentes estratégias de verificação de divisões

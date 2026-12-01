@@ -1,50 +1,50 @@
-# Fundamentos da série temporal
+# 时间序列基础 (Fundamentos da série do tempo)
 
-> O desempenho passado prevê resultados futuros - se verificarmos a estacionalidade primeiro.
+> O passado pode prever os resultados futuros, desde que seja verificado o nível de estabilidade.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 2, Lessons 01-09
-**Time:** ~90 minutes
+**Prerequisites:** 第 2 阶段，第 01–09 课
+**Time:** 约 90 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Descompõe uma série temporal em componentes de tendência, estacionalidade e resíduos e teste de estacionalidade
-- Implementar características de atraso e estatísticas de rotação para converter uma série temporal em um problema de aprendizagem supervisionada
-- Construir um quadro de validação avançada que impeça a fuga de dados futuros para o treinamento
-- Explique por que as divisões aleatórias de trens/testes são inválidas para as séries temporais e demonstre a diferença de desempenho em relação às divisões temporais adequadas
+- Para fazer a sequência de tempo (série de tempo) se divide em tendências, estações e diferença de volume, e para verificar a estabilidade (série de tempo)
+- 实现滞后特征 (Lág Features) 和滚动统计量 (Rolling Statistics),将时间序列转换为监督学习问题 (Lág Features)
+- 构建前向验证(Walk-Forward Validation) framework, prevenção de futuras vazamentos de dados
+- Explicar por que o treinamento / teste de divisão não é adequado para a sequência de tempo, e demonstrar a diferença de desempenho entre o treinamento / teste de divisão de tempo real
 
-## O problema
+## 问题(O problema)
 
-Temos dados ordenados por tempo, vendas diárias, temperatura horária, uso de CPU por minuto, preços de ações semanais, queremos prever o próximo valor, a próxima semana, o próximo trimestre.
+Você tem dados por ordem de tempo: volume de vendas diário, temperatura por hora, taxa de uso de CPU por minuto, preço de ações por semana, você quer prever o próximo valor, a próxima semana, a próxima trimestre.
 
-Você busca o seu conjunto de ferramentas padrão de ML: divisão aleatória de treinamento/teste, validação cruzada, matriz de recursos, previsão. Cada passo é errado.
+Você tira fora ferramentas de aprendizado de máquina padrão: As vezes, você divide os treinos e testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, os testes, etc.
 
-A série temporal quebra as suposições que o ML padrão depende. As amostras não são independentes - a temperatura de hoje depende da de ontem. As divisões aleatórias vazam informações futuras para o passado. As características que parecem ótimas em backtest falham na produção porque dependem de padrões que mudam ao longo do tempo.
+ Sequência de tempo quebrou a suposição de que a aprendizagem de máquina depende de padrões.  A amostra não é independente, a temperatura de hoje depende de ontem.  As oportunidades de divisão permitem que o futuro seja divulgado para o passado.  As características que parecem ser boas em reviews não funcionam na produção, pois dependem de um padrão que muda com o tempo.
 
-Um modelo que obtém 95% de precisão com validação cruzada aleatória pode obter 55% com avaliação baseada em tempo adequada. A diferença não é uma tecnique. É a diferença entre um modelo que trabalha em papel e um que trabalha na produção.
+O modelo de 95% de precisão de verificação de transferência é possível em tempo real apenas 55%. A diferença não é detalhe técnico, mas o modelo é apenas válido no papel, mas também realmente válido na produção.
 
-Esta lição abrange os fundamentos: o que torna os dados do tempo diferentes, como avaliar os modelos honestamente e como transformar uma série de tempos em características que os modelos padrão de ML podem consumir.
+Esta aula apresenta conhecimentos básicos: o que é diferente dos dados do tempo, como avaliar honestamente o modelo, e como transformar a sequência de tempo em características usáveis para o modelo de aprendizado de máquina padrão.
 
-## O conceito
+## 核心概念 (O conceito)
 
-### O que torna a série de tempos diferente
+### 时间序列有何不同 (O que faz a série do tempo diferente)
 
-A ML padrão assume i.i.d. - independente e distribuída de forma idêntica. Cada amostra é tirada da mesma distribuição, independentemente de outras amostras.
+标准机器学习假设独立同分布 (Independente e Distribuído Identicamente, i.i.d.): cada modelo é independente do outro, de uma mesma distribuição.
 
-- **Not independent.**O preço das ações de hoje depende do de ontem. As vendas desta semana se correlacionam com as da semana passada.
-- **Not identically distributed.**As vendas em Dezembro parecem diferentes das de Março.
+- **不独立。**O preço das ações de hoje depende de ontem, as vendas desta semana estão relacionadas com a semana passada.
+- **不同分布。**Distribuição: variação de tempo, situação de vendas de 12 meses em relação a 3 meses.
 
-Estas violações não são menores, alteram a forma como se construem recursos, como se avaliam modelos e quais algoritmos funcionam.
+Estes desvios não são pequenas coisas, mudarão as características da construção, a forma de avaliação do modelo, bem como quais algoritmos são eficazes.
 
 ```mermaid
 flowchart LR
-    subgraph IID["Standard ML (i.i.d.)"]
+    subgraph IID["标准机器学习（独立同分布）"]
         direction TB
-        S1[Sample 1] ~~~ S2[Sample 2]
-        S2 ~~~ S3[Sample 3]
+        S1[样本 1] ~~~ S2[样本 2]
+        S2 ~~~ S3[样本 3]
     end
-    subgraph TS["Time Series (not i.i.d.)"]
+    subgraph TS["时间序列（非独立同分布）"]
         direction LR
         T1[t=1] --> T2[t=2]
         T2 --> T3[t=3]
@@ -60,69 +60,69 @@ flowchart LR
     style T4 fill:#ffd
 ```
 
-No ML padrão, as amostras são intercambiáveis. misturando-as não muda nada.
+Em aprendizado de máquina padrão, o modelo pode ser trocado, o arranjo não muda nada.
 
-### Componentes de uma série temporal
+### 时间序列的组成(Componentes de uma série de tempo)
 
-Cada série de tempos é uma combinação de:
+Cada linha de tempo é composta pelos seguintes componentes:
 
 ```mermaid
 flowchart TD
-    A[Observed Time Series] --> B[Trend]
-    A --> C[Seasonality]
-    A --> D[Residual/Noise]
+    A[观测时间序列] --> B[趋势]
+    A --> C[季节性]
+    A --> D[残差 / 噪声]
 
-    B --> E[Long-term direction: up, down, flat]
-    C --> F[Repeating patterns: daily, weekly, yearly]
-    D --> G[Random variation after removing trend and seasonality]
+    B --> E[长期方向：上升、下降、持平]
+    C --> F[重复模式：每天、每周、每年]
+    D --> G[去除趋势和季节性后的随机变化]
 ```
 
-- **Trend**A direcção a longo prazo: crescimento de 10% de receita por ano.
-- **Seasonality**A utilização de ar condicionado é de um modo mais elevado em Julho.
-- **Residual**Se o resíduo parece ruído branco, a decomposição captura o sinal.
+- **趋势（Trend）：**长期方向, por exemplo, o aumento anual das receitas de 10%, aumento da temperatura global.
+- **季节性（Seasonality）：**De acordo com o modelo de re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-re-
+- **残差（Residual）：**Se o que resta parece um ruído branco, a descrição é detallada e captura de sinal.
 
-### Estacionalidade
+### 平稳性 (estacionalidade)
 
-Uma série temporal é estacionária se suas propriedades estatísticas (média, variância, autocorrelação) não mudarem ao longo do tempo.
+Se a natureza estatística da sequência de tempo, incluindo o valor médio, a diferença e a sua relação, não mudar com o tempo, é chamado de plano.
 
-**Why it matters:**Uma série não estacionária tem uma média que deriva. Um modelo treinado com dados de Janeiro aprendeu uma média diferente do que fevereiro mostrará.
+**为何重要：**O valor médio da sequência não-estabilizada vai deslocar-se. No modelo de treinamento em dados de 1 de janeiro, o valor médio aprendido é diferente do valor médio apresentado em 2 de janeiro, por isso, o resultado é sistemático.
 
-**How to check:**Calcule a média de rolamento e o desvio padrão de rolamento sobre as janelas.
+**如何检查：**按窗口计算滚动平均值和滚动标准差──如果它们漂移,序列就不平稳──
 
-**How to fix:**Diferenciamento: em vez de modelar os valores brutos, modelar a mudança entre os valores consecutivos:
+**如何修复：**差分(Diferenciamento)。不建模原始值,而是建模相邻值的变化:
 
+```math
+\text{diff}[t] = \text{value}[t] - \text{value}[t-1]
 ```
-diff[t] = value[t] - value[t-1]
-```
 
-Se uma rodada de diferenciação não faz com que a série fique estacionária, aplique-a novamente (diferença de segunda ordem).
+Se uma diferença não conseguir fazer a sequência estabilizar, faz-a outra vez, ou seja, a segunda diferença.
 
-**Example:**
+**示例：**
 
-Série original: [100, 102, 106, 112, 120]
-Primeira diferença: [2, 4, 6, 8] (ainda em tendência para cima)
-Segunda diferença: [2, 2, 2] (constante -- estacionário)
+Primeiro período: [100, 102, 106, 112, 120]
+一阶差分: [2, 4, 6, 8]( ainda há tendência de aumento)
+二阶差分:[2, 2, 2](恒定,即平稳)
 
-A série original tinha uma tendência quadrática. A primeira diferenciação tornou-a uma tendência linear. A segunda diferenciação tornou-a plana. Na prática, raramente é necessário mais de duas rodadas.
+O primeiro é que a primeira é que a segunda é que a primeira é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a segunda é que a primeira é que a primeira é que a primeira é que a primeira é que a primeira é que a primeira é que a primeira é que se faz.
 
-**Formal test:**O teste Augmented Dickey-Fuller (ADF) é o teste estatístico padrão para estacionalidade. A hipótese nula é "a série é não estacionária". Um p-valor abaixo de 0,05 significa que você pode rejeitar o zero e concluir estacionalidade. Não implementamos ADF do zero (requer tabelas de distribuição assintóticas), mas a abordagem de estatística rodante em nosso código dá uma verificação visual prática.
+**正式检验：**增广迪基富勒检验(Augmented Dickey-Fuller, ADF) é um método estatístico padrão de inspeção de planeamento. O método estatístico original para a sequência não é planeada. O valor p p é inferior a 0,05 时, pode ser rejeitado para a base.
 
-### Autocorrelação
+### 自相关(Autocorrelação)
 
-A autocorrelação mede o quanto um valor no tempo t correlaciona com o valor no tempo t-k (pasos k no passado).
+自相关衡量时间 $t$                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $t-k$, é o passado .$k$步的值,相关程度有多大──自相关函数(Fúnção de autocorrelação, ACF) desenhar cada atraso $k$Relatividade de resposta:
 
-**ACF tells you:**
-- Se o ACF cair para zero após o lag 5, os valores de mais de 5 passos atrás são irrelevantes.
-- Se a ACF aumenta em atraso de 12 (dados mensais), há estacionalidade anual.
-- Usar lags até onde o ACF se torna insignificante.
+**ACF 告诉你：**
+- 序列記憶有多长. Se o ACF em lag 5 后降至零,5 步之前的值就不再相关.
+- Se o ACF dos dados mensalos aparecer em picos no período de 12 meses atrasados, indica a existência de estações anuais.
+- 应创建多少滞后特征──使用直到ACF可以忽视止止滞后──
 
-**PACF (Partial Autocorrelation Function)**Se hoje correlacionar com 3 dias atrás apenas porque ambos correlacionam com ontem, o PACF no lag 3 será zero enquanto o ACF no lag 3 não será.
+**偏自相关函数（Partial Autocorrelation Function，PACF）**Se hoje estiver relacionado com 3 天前, apenas porque ambos estiverem relacionados com ontem, então o PACF de 3 está atrasado para zero, enquanto o ACF não é para zero.
 
-### Características do Lag: Transformar a série do tempo em aprendizado supervisionado
+### 滞后特征:将时间序列转为监督学习(Lag Características: Transforming Time Series into Supervised Learning)
 
-Os modelos ML padrão precisam de uma matriz de características X e um alvo y. A série temporal dá-lhe uma única coluna de valores.
+O aprendizado de máquina padrão requer características de matrizes X e objetivos y, enquanto a sequência de tempo fornece apenas uma série de valores numéricos.
 
-Tome a série [10, 12, 14, 13, 15] e crie características lag-1 e lag-2:
+以序列 [10, 12, 14, 13, 15] 创建滞后 1 和滞后 2 特征:
 
 | lag_2 | lag_1 | target |
 |-------|-------|--------|
@@ -130,32 +130,32 @@ Tome a série [10, 12, 14, 13, 15] e crie características lag-1 e lag-2:
 | 12    | 14    | 13     |
 | 14    | 13    | 15     |
 
-Agora você tem um problema de regressão padrão. Qualquer modelo ML (regressão linear, floresta aleatória, aumento de gradiente) pode prever o alvo a partir dos lags.
+Agora você tem um problema de regresso padrão. Qualquer modelo de aprendizagem de máquina, como regresso linear, como floresta ou aumento de gradiente, pode ser um objetivo de previsão de valor atrasado.
 
-Características adicionais que você pode criar:
-- **Rolling statistics:**média, std, min, max sobre os últimos valores k
-- **Calendar features:**dia da semana, mês, feriado, fim de semana
-- **Differenced values:**alteração em relação à etapa anterior
-- **Expanding statistics:**média acumulada, soma acumulada
-- **Ratio features:**Valor corrente / média de rotação (quão longe da média recente)
-- **Interaction features:**1 * dia_da_semana (efeitos dos dias de semana sobre o impulso)
+Também podem ser construídas as seguintes características:
+- **滚动统计量：**Recent k 个值的平均值,标准差,最小值,最大值
+- **日历特征（Calendar Features）：**O dia de férias é o fim de semana.
+- **差分值：**Comparado com o passo anterior
+- **扩展统计量（Expanding Statistics）：**累累计平均值、累计和
+- **比率特征（Ratio Features）：**Valor actual / média de rolamento, medida do nível do médio período recente
+- **交互特征（Interaction Features）：**lag_1 * dia_da_semana, indicando o impacto do mês sobre a variação da quantidade de
 
-**How many lags?**Use a função de autocorrelação. Se o ACF for significativo até 10 lag, use pelo menos 10 lags. Se houver estacionalidade semanal, inclua lag 7 (e possivelmente 14).
+**用多少个滞后？**Se o ACF até 10 atrasos forem significativos, use pelo menos 10 atrasos. Se houver estação de semana, contém atrasos 7, também pode conter 14.
 
-**The target alignment trap.**Quando se criam características de lag, o objetivo deve ser o valor no tempo t, e todas as características devem usar valores no tempo t-1 ou antes. Se você accidentalmente incluir o valor no tempo t como uma característica, você tem um preditor perfeito - e um modelo completamente inútil. Este é o bug mais comum na engenharia de características de séries temporais.
+**目标对齐陷阱。**                                                                                                                                                                                                                                                              $t$时刻的值, todos os traços só podem ser usados $t-1$Ou dados mais antigos... se for um acidente.$t$时刻的值作为特征, você obtém um prédictor perfeito, bem como um modelo completamente inútil. É o erro mais comum no engenharia de caracteres de sequência de tempo.
 
-### Validação de avanço
+### 前向验证 ((Validação de caminhada para a frente)
 
-Esta é a ideia mais importante desta lição. A validação cruzada padrão de k-fold atribui aleatoriamente amostras para treinar e testar. Para séries temporais, isso vazou informações futuras.
+É o conceito mais importante deste curso. O padrão de teste de transição irá distribuir as amostras para treinamento e teste, e a sequência de tempo irá divulgar informações futuras.
 
 ```mermaid
 flowchart TD
-    subgraph WRONG["Random Split (WRONG)"]
+    subgraph WRONG["随机划分（错误）"]
         direction LR
-        W1[Jan] --> W2[Mar]
-        W2 --> W3[Feb]
-        W3 --> W4[May]
-        W4 --> W5[Apr]
+        W1[1 月] --> W2[3 月]
+        W2 --> W3[2 月]
+        W3 --> W4[5 月]
+        W4 --> W5[4 月]
         style W1 fill:#fdd
         style W3 fill:#fdd
         style W5 fill:#fdd
@@ -163,11 +163,11 @@ flowchart TD
         style W4 fill:#dfd
     end
 
-    subgraph RIGHT["Walk-Forward (CORRECT)"]
+    subgraph RIGHT["前向验证（正确）"]
         direction LR
-        R1["Train: Jan-Mar"] --> R2["Test: Apr"]
-        R3["Train: Jan-Apr"] --> R4["Test: May"]
-        R5["Train: Jan-May"] --> R6["Test: Jun"]
+        R1["训练：1–3 月"] --> R2["测试：4 月"]
+        R3["训练：1–4 月"] --> R4["测试：5 月"]
+        R5["训练：1–5 月"] --> R6["测试：6 月"]
         style R1 fill:#dfd
         style R2 fill:#fdd
         style R3 fill:#dfd
@@ -177,72 +177,72 @@ flowchart TD
     end
 ```
 
-Validação de avanço:
-1. Traçar dados até o tempo t
-2. Previsão no tempo t+1 (ou t+1 a t+k para várias etapas)
-3. Deslizar a janela para a frente
-4. Repitação
+O processo de verificação:
+1. Utilize até o tempo $t$O treinamento de dados
+2. 预测时间 $t+1$,多步预测                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         $t+1$Até$t+k$
+3. A janela vai para a frente
+4. O que é isso?
 
-Cada teste contém apenas dados que vêm após todos os dados de treinamento. Não há vazamento futuro. Isso dá uma estimativa honesta de como o modelo irá funcionar quando implantado.
+Cada teste de folga contém apenas os dados de todos os treinamentos, sem vazamentos futuros, portanto, pode ser honesto o desempenho após a implantação do modelo de avaliação.
 
-**Expanding window**utiliza todos os dados históricos para a formação (a janela cresce). **Sliding window**Use a expansão quando você acha que dados antigos ainda são relevantes. Use a deslizagem quando o mundo muda e os dados antigos dão mal.
+**扩展窗口（Expanding Window）**Utilize todos os treinamentos de dados históricos, janela crescendo continuamente;**滑动窗口（Sliding Window）**Usar janela de treinamento de duração fixa, janela para frente, mover-se para frente, pensar que os dados antigos ainda estão relacionados, usar janela de expansão, mundo mudou, usar janela de esfoliação, quando os dados antigos são prejudiciais.
 
-### Intuição ARIMA
+### Arima de Intuição
 
-ARIMA é o modelo clássico de séries temporais.
+ARIMA é um modelo clássico de sequências de tempo, contendo três partes:
 
-- **AR (Autoregressive):**Prevê-lo a partir de valores passados.
-- **I (Integrated):**Diferenciamento para obter estacionalidade.
-- **MA (Moving Average):**Previsão a partir de erros de previsão passados.
+- **自回归（Autoregressive，AR）：**根据过去值预测──AR(p) 使用最近 $p$个值──
+- **单整（Integrated，I）：**通过差分实现平稳――I(d) 进行 $d$A diferença é que...
+- **移动平均（Moving Average，MA）：**根据过去预测误差预测──MA(q) 使用最近 $q$个误差──
 
-ARIMA ((p, d, q) combina os três.
+ARIMA(p, d, q) 组合三者──根据ACF/PACF 分析或自动搜索(auto-ARIMA)选择 $p$- Não.$d$- Não.$q$- Não.
 
-Não vamos implementar o ARIMA do zero - requer otimização numérica que está além do escopo desta lição. A principal ideia é entender o que cada componente faz para que você possa interpretar os resultados do ARIMA e saber quando usá-lo.
+Nós não conseguimos implementar ARIMA a partir de zero, porque ela precisa de otimizar os valores numéricos além do alcance da aula.
 
-### Quando usar o quê
+### Diferentes métodos de utilização
 
-| Approach | Best For | Handles Seasonality | Handles External Features |
+| 方法 | 最适合 | 处理季节性 | 处理外部特征 |
 |----------|---------|-------------------|------------------------|
-| Lag features + ML | Tabular with many external features | With calendar features | Yes |
-| ARIMA | Single univariate series, short-term | SARIMA variant | No (ARIMAX for limited) |
-| Exponential smoothing | Simple trend + seasonality | Yes (Holt-Winters) | No |
-| Prophet | Business forecasting, holidays | Yes (Fourier terms) | Limited |
-| Neural networks (LSTM, Transformer) | Long sequences, many series | Learned | Yes |
+| 滞后特征 + 机器学习 | 外部特征很多的表格数据 | 配合日历特征 | 是 |
+| ARIMA | 单条单变量序列、短期预测 | SARIMA 变体 | 否，ARIMAX 有限支持 |
+| 指数平滑（Exponential Smoothing） | 简单趋势加季节性 | 是，Holt-Winters | 否 |
+| Prophet | 业务预测、节假日 | 是，傅里叶项（Fourier Terms） | 有限 |
+| 神经网络（LSTM、Transformer） | 长序列、多条序列 | 学习得到 | 是 |
 
-Para a maioria dos problemas práticos, os recursos de lag + aumento de gradiente é o ponto de partida mais forte.
+Para a maioria dos problemas reais, o atraso é o ponto de partida mais forte.
 
-### Previsões de horizontes e estratégias
+### 预测跨度与策略(Previsião de Horizontes e Estratégias)
 
-A previsão de um passo prevê um passo de frente.
+单步预测预测未来一步,多步预测未来多步. Há três estratégias:
 
-**Recursive (iterated):**Previnha um passo à frente, use a previsão como entrada para o próximo passo. É simples, mas os erros se acumulam - cada previsão usa a previsão anterior, por isso os erros são compostos.
+**递归式（Recursive / Iterated）：**预测 Next step,再将预测作为下一步输入――简单,但错误会积累,因为 cada previsão é feita com a previsão anterior, errores são superpuxados por fases――
 
-**Direct:**Treinar um modelo separado para cada horizonte. O modelo-1 prevê t+1, o modelo-5 prevê t+5. Não há acumulação de erros, mas cada modelo tem menos amostras de treinamento e não compartilham informações.
+**直接式（Direct）：**Para cada previsão, através de um modelo de treinamento individual.$t+1$,Model-5 预测 $t+5$Não há erros acumulados, mas cada modelo tem menos amostras de treinamento, nem informações compartilhadas entre os modelos.
 
-**Multi-output:**Treinar um modelo que sai todos os horizontes simultaneamente. Compartilha informações através de horizontes, mas requer um modelo que suporta múltiplas saídas (ou uma função de perda personalizada).
+**多输出（Multi-Output）：** treinar um modelo de todos os transmissões ao mesmo tempo.  Compartilhar informações entre os transmissões, mas o modelo deve suportar mais de saída, ou precisa de função de perda auto-definida.
 
-Para a maioria dos problemas práticos, comece com o recursivo para horizontes curtos (1-5 passos) e direto para horizontes mais longos.
+Para a maioria dos problemas reais, a transição é um período de transição (de 1 a 5 步) e a transição é um período de transição.
 
-### Erros comuns na série de tempos
+### 时间序列的常见错误(Erros comuns na série de tempo)
 
-| Mistake | Why it happens | How to fix |
+| 错误 | 原因 | 修复方法 |
 |---------|---------------|-----------|
-| Random train/test split | Habit from standard ML | Use walk-forward or temporal split |
-| Using future features | Feature at time t included by mistake | Audit every feature for temporal alignment |
-| Overfitting to seasonality | Model memorizes calendar patterns | Hold out a full seasonal cycle in the test set |
-| Ignoring scale changes | Revenue doubles but patterns stay | Model percentage change instead of absolute |
-| Too many lag features | "More history is better" | Use ACF to determine relevant lags |
-| Not differencing | "The model will figure it out" | Tree models handle trends; linear models need stationarity |
+| 随机训练/测试划分 | 沿用标准机器学习习惯 | 使用前向验证或时间划分 |
+| 使用未来特征 | 误将 $t$ 时刻的特征纳入 | 审查每个特征的时间对齐 |
+| 对季节性过拟合 | 模型记住日历模式 | 在测试集中留出完整季节周期 |
+| 忽略尺度变化 | 营收翻倍但模式不变 | 建模百分比变化而非绝对值 |
+| 滞后特征过多 | “历史越多越好” | 使用 ACF 确定相关滞后 |
+| 不做差分 | “模型会自己学会” | 树模型处理趋势，线性模型需要平稳性 |
 
 ```figure
 f3-series-decompose
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-O código está em `code/time_series.py`Implementa os blocos de construção do núcleo a partir do zero.
+`code/time_series.py`O código do meio é implementado em componentes do núcleo do núcleo.
 
-### Criador de características Lag
+### 滞后特征生成器 (Generador de características de lag)
 
 ```python
 def make_lag_features(series, n_lags):
@@ -254,9 +254,9 @@ def make_lag_features(series, n_lags):
     return X[valid], series[valid]
 ```
 
-Isto converte uma série 1D em uma matriz de características onde cada linha tem a última `n_lags`Os valores são característicos e o valor atual é o objetivo.
+Vai transformar uma série em matrizes de caracteres, cada linha para a próxima.`n_lags`个值为特征, 当前值为目标──
 
-### Validação cruzada
+### 前向交叉验证 (Validação cruzada de caminhada para a frente)
 
 ```python
 def walk_forward_split(n_samples, n_splits=5, min_train=50):
@@ -270,11 +270,11 @@ def walk_forward_split(n_samples, n_splits=5, min_train=50):
         yield slice(0, train_end), slice(train_end, test_end)
 ```
 
-Cada divisão garante que os dados de treinamento sejam estritamente apresentados antes dos dados de teste.
+Cada divisão assegura que os dados de treinamento sejam rigorosamente anteriores aos dados de teste, a janela de treinamento se expandirá gradualmente.
 
-### Modelo Autoregressivo Simples
+### 简单自归模型(Modelo autoregressivo simples)
 
-Um modelo de AR puro é apenas regressão linear em características de lag:
+O modelo de RA é o regresso linear ao atraso:
 
 ```python
 class SimpleAR:
@@ -293,11 +293,11 @@ class SimpleAR:
         return self
 ```
 
-Isto é conceptualmente idêntico à regressão linear da lição 02, mas aplicado a versões atrasadas no tempo da mesma variável.
+O regresso linear do conceito é completamente o mesmo do que o do capítulo 2, mas é aplicado apenas à versão posterior do mesmo valor de tempo.
 
-### Verificação de estacionalidade
+### 平稳性检查(Control de estacionalidade)
 
-O código calcula estatísticas de rotação para avaliar visualmente e numericamente a estacionalidade:
+代码计算滚动统计, avaliar a planezação dos dois aspectos, visuais e numéricos:
 
 ```python
 def check_stationarity(series, window=50):
@@ -312,11 +312,11 @@ def check_stationarity(series, window=50):
     return rolling_mean, rolling_std
 ```
 
-Se a deriva média de rolamento ou a std de rolamento mudar, a série não é estacionária.
+Se o valor médio de rolamento deslocar ou os padrões de rolamento variarem, o processo será desestabilizado.
 
-O código verifica também a estacionalidade comparando a primeira metade e a segunda metade da série. Se os meios diferirem em mais de metade de um desvio padrão ou a relação de variância exceder 2x, a série é sinalizada como não estacionária.
+O código também passa pela comparação da sequência, em primeiro e segundo estágios, para verificar a estabilidade. Se o valor médio da diferença for superior a metade da diferença padrão, ou a diferença de tamanho for superior a duas vezes, a sequência será marcada como não-estabilidade.
 
-### Autocorrelação
+### 自相关(Autocorrelação)
 
 ```python
 def autocorrelation(series, max_lag=20):
@@ -330,9 +330,9 @@ def autocorrelation(series, max_lag=20):
     return acf
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-Com sklearn, você usa características de lag diretamente com qualquer regressor:
+Utilizando o sistema de recuperação, pode ser transmitido diretamente ao regressoador:
 
 ```python
 from sklearn.linear_model import Ridge
@@ -346,7 +346,7 @@ for train_idx, test_idx in walk_forward_split(len(X)):
     predictions = model.predict(X[test_idx])
 ```
 
-Para ARIMA, use modelos estatísticos:
+ARIMA Utilize Estatísticasmodelos:
 
 ```python
 from statsmodels.tsa.arima.model import ARIMA
@@ -356,11 +356,11 @@ fitted = model.fit()
 forecast = fitted.forecast(steps=30)
 ```
 
-O código está em `time_series.py`demonstra ambas as abordagens e as compara utilizando a validação avançada.
+`time_series.py`O código do meio mostra duas formas, e passa por uma comparação de testes.
 
-### sklearn TimeSeriesSplit
+### sklearn 时间序列划分(sklearn TimeSeriesSplit)
 
-sklearn fornece `TimeSeriesSplit`que implementa a validação avançada:
+O processo de aprendizagem de dados é um processo de aprendizagem de dados.`TimeSeriesSplit`- Não .
 
 ```python
 from sklearn.model_selection import TimeSeriesSplit
@@ -373,7 +373,7 @@ for train_index, test_index in tscv.split(X):
     score = model.score(X_test, y_test)
 ```
 
-Isto é equivalente ao nosso de cero .`walk_forward_split`Mas integrado no quadro de validação cruzada do sklearn.`cross_val_score`- Não .
+É o mesmo que o que conseguimos de zero.`walk_forward_split`, mas integrado no quadro de verificação de intercâmbio, pode ser`cross_val_score`配合:
 
 ```python
 from sklearn.model_selection import cross_val_score
@@ -382,82 +382,82 @@ scores = cross_val_score(model, X, y, cv=TimeSeriesSplit(n_splits=5))
 print(f"Mean score: {scores.mean():.4f} +/- {scores.std():.4f}")
 ```
 
-### Metricas de avaliação
+### 评估指标(Métricas de avaliação)
 
-A previsão de séries temporais usa métricas de regressão, mas com contexto consciente do tempo:
+时间序列预测 Usar indicador de regresso, mas deve ser combinado com o contexto do tempo:
 
-- **MAE (Mean Absolute Error):**"Em média, as previsões estão desfeitas em 3,2 graus".
-- **RMSE (Root Mean Squared Error):**Raiz quadrada do erro quadrado médio. Penaliza erros grandes mais do que MAE. Use quando erros grandes são piores do que muitos erros pequenos.
-- **MAPE (Mean Absolute Percentage Error):**Média de erro / verdadeiro_valor = 100. Independente de escala, útil para comparação entre diferentes séries. Mas indefinido quando os valores verdadeiros são zero.
-- **Naive baseline comparison:**Sempre compare com linhas de base simples. A linha de base sazonal ingênua prevê o valor de um período anterior (ontem, na semana passada).
+- **平均绝对误差（Mean Absolute Error，MAE）：**$\lvert y_{\text{true}} - y_{\text{pred}} \rvert$O valor médio é fácil de explicar, por exemplo, a diferença média de imagem de 3,2 graus.
+- **均方根误差（Root Mean Squared Error，RMSE）：**均方差差的平方根,比MAE 更重地惩罚大差.
+- **平均绝对百分比误差（Mean Absolute Percentage Error，MAPE）：** erro / valor verdadeiro  * 100 ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈
+- **朴素基线比较（Naive Baseline Comparison）：**始终与简单基线比较──季节性朴素基线预测一周期前的值,例如昨天或上周──如果模型不能胜过它,就有问题──
 
-### Características de rolagem
+### 滚动特征(Figurações rodantes)
 
-O código demonstra a adição de estatísticas de rotação (média, std, min, max sobre janelas de 7 e 14 dias) para características de lag.
+O código demonstrações adicionam estatísticas de rolagem além das características de atraso: 7 dias e 14 dias, valores médios, diferença de padrão, valor mínimo, valor máximo. Eles fornecem informações de tendências e variações de curto prazo, que só por causa das características de atraso não podem capturar essas informações.
 
-Por exemplo, se a média de rolamento está aumentando, sugere uma tendência ascendente. Se a std de rolamento está aumentando, sugere uma volatilidade crescente. Estes são os tipos de padrões que os modelos baseados em árvores podem aprender, mas os modelos lineares não podem.
+Por exemplo, a rotatividade média aumenta a tendência de aumento; a rotatividade padrão varia a grande tendência de aumento de movimento.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
-- `outputs/prompt-time-series-advisor.md`-- um aviso para enquadrar os problemas de séries temporais
-- `code/time_series.py`-- características de atraso, validação avançada, modelo AR, verificações de estacionalidade
+本课产出:
+- `outputs/prompt-time-series-advisor.md`: para definir o tempo de ordem de questões
+- `code/time_series.py`: atrasos, características, avanços, verificações, modelos de AR e inspeção de estabilidade
 
-### Linhas de base que você deve superar
+### 必须超越的基线(Baselines Você deve bater)
 
-Antes de construir qualquer modelo, estabeleça as linhas de base:
+构建任何模型之前, primeiro construir基线:
 
-1. **Last value (persistence).**Previne que amanhã será o mesmo que hoje.
-2. **Seasonal naive.**Preveja que hoje será o mesmo dia da semana passada (ou do ano passado). Se o seu modelo não conseguir vencer isso, não aprendeu nenhum padrão útil além da estacionalidade.
-3. **Moving average.**Previnha a média dos últimos valores k.
+1. **最后值，持续性预测（Last Value / Persistence）。**预测 amanhã é igual a hoje. Para muitas sequências, é inesperadamente difícil de superar.
+2. **季节性朴素预测（Seasonal Naive）。**预测 Hoje é o mesmo dia que na semana passada ou no ano passado. Se o modelo não conseguir superá-lo, não há nenhum modelo útil além da estação.
+3. **移动平均（Moving Average）。**预测 Recent k 个值的平均值──能平滑噪音,但无法捕捉突变──
 
-Se o seu modelo de ML de fantasia perde para a linha de base sazonal ingênua, você tem um bug.
+Se seu modelo de aprendizagem de máquina complexo for transmitido para uma linha de base simples, há erros.
 
-### Dicas Práticas
+### 实践建议 (consejos práticos)
 
-1. **Start with plotting.**Antes de qualquer modelagem, trace a série crua. Procure tendências, estacionalidade, valores fora da linha, rupturas estruturais (mudanças repentinas no comportamento). Uma inspeção visual de 30 segundos muitas vezes diz mais de uma hora de análise automatizada.
+1. **从画图开始。**建模前先绘制原始序列,寻找趋势、季节性、离群点和结构突变( comportamento subitamente mudar) ・30 segundos Informações fornecidas pelo exame visual geralmente são mais de uma hora de análise automática。
 
-2. **Difference first, model second.**Se a série tiver uma tendência clara, diferencie-a antes de criar características de lag. Os modelos baseados em árvores podem lidar com tendências, mas os modelos lineares não podem, e a diferenciação nunca faz mal.
+2. **先差分，再建模。**Se a sequência tiver tendências evidentes, o modelo de árvore pode lidar com as tendências, mas sem tendências evidentes, o modelo linear não pode. Uma vez que a sequência atinge uma diferença estável, a diferença de parada: cada uma das rotas de diferença aumenta o ruído e perde informações de posição horizontal.
 
-3. **Hold out at least one full seasonal cycle.**Se tiver uma estacionalidade semanal, o seu conjunto de testes precisa de pelo menos uma semana completa.
+3. **至少留出一个完整季节周期。**Se houver uma semana de estação, o test set cobre pelo menos uma semana completa; se houver uma semana de estação de um mês, pelo menos um mês completo.
 
-4. **Monitor in production.**Os modelos de séries temporais se degradam ao longo do tempo à medida que o mundo muda.
+4. **在生产环境中监控。**Com a mudança do mundo, o modelo de sequência de tempo irá gradualmente se degradar.
 
-5. **Beware of regime changes.**Um modelo treinado em dados pré-pandêmicos não prevê o comportamento pós-pandêmico. Incluir indicadores de mudanças de regime conhecidas como características, ou usar uma janela deslizante que esqueça dados antigos.
+5. **警惕状态变化（Regime Changes）。**Os modelos treinados em dados pré-epidêmicos não podem prever o comportamento pós-epidêmico.
 
-6. **Log-transform skewed series.**Receita, preços e contagens são muitas vezes distorcidos à direita. Tomar o registro estabiliza a variância e torna os padrões multiplicativos aditivos, que os modelos lineares podem lidar.
+6. **对偏斜序列进行对数变换。**营收、价格和计数通常右偏──取对数能稳定方差,将乘法模式转为线性模型可处理的加法模式──在对数空间预测中,再取指数还原原始单位──
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Stationarity experiment.**Gerar uma série com uma tendência linear. Verificar a estacionalidade com estatísticas de rolamento. Aplicar a primeira diferenciação. Verificar novamente. Quantas rodadas de diferenciação é necessário para uma tendência quadrática?
+1. **平稳性实验。**O que é o que se passa com a evolução das tendências lineares, com o uso de análises estatísticas de rolagem, com a realização de uma análise de uma fase de diferença e depois de uma revisão de uma segunda?
 
-2. **Lag selection.**Calcule ACF em uma série sazonal (período = 7). Quais lags têm a maior autocorrelação? Crie características de lag usando apenas esses lags (não lags consecutivos). Melhora a precisão em comparação com o uso de lags 1 a 7?
+2. **滞后选择。**Para a sequência sazonal ((período = 7) calcular ACF. Quais são os atrasos mais relevantes?
 
-3. **Walk-forward vs random split.**Treinar uma regressão Ridge em características de lag. Avaliação com divisão aleatória 80/20 e com validação avançada.
+3. **前向验证与随机划分。**Em especial, a Ridge Regression, que é uma das principais características do Ridge Regression, é a sua capacidade de fazer uma avaliação de 80/20 e de teste de antecedência.
 
-4. **Feature engineering.**Adicione a média de rodada (window=7), a std de rodada (window=7), e as características de dia da semana às características de lag. Compare a precisão com e sem esses extras usando validação avançada.
+4. **特征工程。**Além do atraso, a taxa de preconceito de inscrição em relação ao período de inscrição é de 0,00%.
 
-5. **Multi-step forecasting.**Modifique o modelo AR para prever 5 passos à frente em vez de 1. Compare duas estratégias: (a) prever um passo, usar a previsão como entrada para o próximo passo (recursivo) e (b) treinar modelos separados para cada horizonte (directo). Qual é mais preciso?
+5. **多步预测。**Modificar o modelo AR, fazendo com que o seu futuro seja previsto em 5 etapas e não em 1 etapas.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Stationarity | "The stats don't change over time" | A series whose mean, variance, and autocorrelation structure are constant over time |
-| Differencing | "Subtract consecutive values" | Computing y[t] - y[t-1] to remove trends and achieve stationarity |
-| Autocorrelation (ACF) | "How a series correlates with itself" | The correlation between a time series and a lagged copy of itself, as a function of the lag |
-| Partial autocorrelation (PACF) | "Direct correlation only" | Autocorrelation at lag k after removing the effect of all shorter lags |
-| Lag features | "Past values as inputs" | Using y[t-1], y[t-2], ..., y[t-k] as features to predict y[t] |
-| Walk-forward validation | "Time-respecting cross-validation" | Evaluation where training data always precedes test data chronologically |
-| ARIMA | "The classic time series model" | AutoRegressive Integrated Moving Average: combines past values (AR), differencing (I), and past errors (MA) |
-| Seasonality | "Repeating calendar patterns" | Regular, predictable cycles in a time series tied to calendar periods (daily, weekly, yearly) |
-| Trend | "The long-term direction" | A persistent increase or decrease in the series level over time |
-| Expanding window | "Use all history" | Walk-forward validation where the training set grows with each fold |
-| Sliding window | "Fixed-size history" | Walk-forward validation where the training set is a fixed-length window that slides forward |
+| 平稳性（Stationarity） | “统计量不随时间变化” | 序列的均值、方差和自相关结构随时间保持恒定 |
+| 差分（Differencing） | “相邻值相减” | 计算 $y[t] - y[t-1]$，去除趋势并实现平稳 |
+| 自相关（Autocorrelation，ACF） | “序列与自身的相关性” | 时间序列与其滞后副本的相关性，是滞后的函数 |
+| 偏自相关（Partial Autocorrelation，PACF） | “只看直接相关” | 去掉所有更短滞后影响后，滞后 $k$ 处的自相关 |
+| 滞后特征（Lag Features） | “过去值作为输入” | 使用 $y[t-1], y[t-2], \ldots, y[t-k]$ 作为特征预测 $y[t]$ |
+| 前向验证（Walk-Forward Validation） | “尊重时间的交叉验证” | 训练数据在时间上始终先于测试数据的评估 |
+| ARIMA | “经典时间序列模型” | 自回归单整移动平均（AutoRegressive Integrated Moving Average）：结合过去值 AR、差分 I 和过去误差 MA |
+| 季节性（Seasonality） | “重复的日历模式” | 与每日、每周、每年等日历周期关联的规则、可预测循环 |
+| 趋势（Trend） | “长期方向” | 序列水平随时间持续增加或降低 |
+| 扩展窗口（Expanding Window） | “使用全部历史” | 训练集随每折增长的前向验证 |
+| 滑动窗口（Sliding Window） | “固定长度历史” | 训练集是向前滑动的固定长度窗口的前向验证 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Hyndman and Athanasopoulos, Forecasting: Principles and Practice (3rd ed.)](https://otexts.com/fpp3/)- O melhor livro de texto gratuito sobre previsão de séries temporais
-- [scikit-learn Time Series Split](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html)- O divisor de marcha de sklearn
-- [statsmodels ARIMA docs](https://www.statsmodels.org/stable/generated/statsmodels.tsa.arima.model.ARIMA.html)-- Implementação do ARIMA com diagnóstico
-- [Makridakis et al., The M5 Competition (2022)](https://www.sciencedirect.com/science/article/pii/S0169207021001874)-- concorrência de previsão em larga escala que mostra métodos de ML versus métodos estatísticos
+- [Hyndman 与 Athanasopoulos：预测：原理与实践（Forecasting: Principles and Practice，第 3 版）](https://otexts.com/fpp3/): melhor programação de pré-exame
+- [scikit-learn 时间序列划分（Time Series Split）](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html):sklearn 的前向划分器
+- [statsmodels ARIMA 文档](https://www.statsmodels.org/stable/generated/statsmodels.tsa.arima.model.ARIMA.html):带诊断的ARIMA 实现
+- [Makridakis 等：M5 竞赛（The M5 Competition，2022）](https://www.sciencedirect.com/science/article/pii/S0169207021001874)Comparar aprendizado de máquina com métodos estatísticos

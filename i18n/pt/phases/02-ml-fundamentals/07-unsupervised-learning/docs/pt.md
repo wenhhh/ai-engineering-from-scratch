@@ -1,134 +1,134 @@
-# Aprender sem supervisão
+# 无监督学习(Aprendizagem sem supervisão)
 
-> Sem rótulos, sem professores, o algoritmo encontra estrutura por si só.
+> Não há etiquetas, não há professores.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 1 (Norms & Distances, Probability & Distributions), Phase 2 Lessons 1-6
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1（范数与距离、概率与分布），阶段 2 第 1–6 课
+**Time:** ~90 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Implementar K-Means, DBSCAN e Gaussian Mix Models a partir do zero e comparar seu comportamento de agrupamento
-- Avaliação da qualidade do cluster utilizando a pontuação da silueta e o método do cotovelo para selecionar o K ideal
-- Explicar quando o DBSCAN supera os K-Means e identificar qual algoritmo lida com aglomerados não esféricos e valores fora do horizonte
-- Construir um canal de detecção de anomalias utilizando métodos de agrupamento para marcar pontos que se desviam dos padrões normais
+- A partir de zero, a realização de K                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
+- Utilizando o número de rotas e o método de encosto para avaliar a qualidade do grupo, escolher o melhor K
+-  Explicar DBSCAN 何時優越 K 平均值, identificando-se capaz de processar não-esfera和异常值的算法
+- Usar métodos de aglutinação para construir uma linha de fluxo de água anormal, marcando pontos de desvio do modo normal
 
-## O problema
+## 问题(O problema)
 
-Todas as aulas de ML até agora assumiram dados rotulados: "aqui está a entrada, aqui está a saída correta". No mundo real, os rótulos são caros. Um hospital tem milhões de registos de pacientes, mas ninguém tem marcado manualmente cada um com uma categoria de doença. Um site de comércio eletrônico tem milhões de sessões de usuários, mas ninguém tem segmentos de clientes etiquetados à mão. Uma equipa de segurança tem registos de rede, mas ninguém marcou todas as anomalias.
+Há um número de milhões de registros de pacientes, mas não há ninguém para cada registro, que marca a categoria de doenças; um site de comércio eletrônico tem milhões de sessões de usuários, mas não tem grupos de clientes de marcação artificial; uma equipe de segurança tem um diário de rede, mas não há ninguém para cada anormal.
 
-A aprendizagem não supervisionada encontra padrões sem que se lhe diga o que procurar. Agrupa pontos de dados semelhantes, descobre estruturas ocultas e supervisiona anomalias.
+无监督学习不需要先知道寻找什么,就能发现模式――它将相似数据点分组,发现隐藏结构,并揭露异常――如果监督学习是通过附有答案的教材学习,那么无监督学习就是观察原始数据,直到模式显现――
 
-A questão é: sem rótulos, não se pode medir diretamente o "certo" ou o "errado".
+O problema é que não há etiquetas que possam medir diretamente a estrutura de um algoritmo de avaliação.
 
-## O conceito
+## 概念(O conceito)
 
-### Agrupamento: Agrupamento de coisas semelhantes
+### 聚类:将相似事物分组(Clustering: Agrupando Coisas Semelhantes Juntas)
 
-O clustering atribui cada ponto de dados a um grupo (cluster) de modo que os pontos dentro do mesmo grupo são mais semelhantes uns aos outros do que aos pontos em outros grupos.
+聚类(Clustering) distribuirá cada ponto de dados em um grupo, ou seja, (Cluster), para que os mesmos pontos sejam mais semelhantes entre os diferentes grupos.
 
 ```mermaid
 flowchart LR
-    A[Raw Data] --> B{Choose Method}
+    A[原始数据] --> B{选择方法}
     B --> C[K-Means]
     B --> D[DBSCAN]
-    B --> E[Hierarchical]
+    B --> E[层次聚类]
     B --> F[GMM]
-    C --> G[Flat, spherical clusters]
-    D --> H[Arbitrary shapes, noise detection]
-    E --> I[Tree of nested clusters]
-    F --> J[Soft assignments, elliptical clusters]
+    C --> G[扁平的球形簇]
+    D --> H[任意形状，噪声检测]
+    E --> I[嵌套簇构成的树]
+    F --> J[软分配，椭圆形簇]
 ```
 
-### K-Means: O Cavalo de Trabalho
+### K 均值:主力方法(K-Means: O Cavalo de Trabalho)
 
-K-Means divide os dados em aglomerados exatamente K. Cada aglomerado tem um centróide (seu centro de massa), e cada ponto pertence ao centroide mais próximo.
+K 均值 (K-Means) 将数据划分为恰好 K 个──每个有一个质心 (Centroide),即质量中心; cada ponto pertence ao último质心──
 
-Algoritmo de Lloyd:
+Lloyd 算法:
 
-1. Escolha pontos aleatórios K como centroides iniciais
-2. Asigne cada ponto de dados para o centroide mais próximo
-3. Recompõe cada centróide como a média dos seus pontos atribuídos
-4. Repita os passos 2-3 até que as atribuições parem de mudar
+1. 随机选择 K 个点作为初始质心
+2. Distribuir cada ponto de dados para o centro de qualidade mais recente
+3.                                                                                                                                                                                                                                                               
+4. 重复第 23 步, até que a distribuição não mude
 
-A função objetiva (inertia) mede a distância total quadrada de cada ponto até o centroide atribuído. K-Means minimiza isso, mas só encontra um mínimo local.
+目標函数,即惯性(Inertia), mede cada ponto até a distância de seu próprio tamanho total e quadrado. K 均值将其最小化,但只能找到局部最小值,不同初始化可能产生不同结果──
 
-### Escolher K
+### 选择 K(Escolher K)
 
-Dois métodos padrão:
+Há dois métodos:
 
-**Elbow method:**Execute K-Means para K = 1, 2, 3, ..., n. Inércia de trama vs K. Procure o "cotovelo" onde adicionar mais aglomerados para reduzir significativamente a inércia.
+**肘部法（Elbow Method）：**Para o$K = 1, 2, 3, \ldots, n$Seus resultados são bem claros, os resultados são bem claros.
 
-**Silhouette score:**Para cada ponto, medir o quão semelhante é ao seu próprio aglomerado (a) versus o mais próximo outro aglomerado (b). O coeficiente de silhueta é (b - a) / max(a, b), variando de -1 (aglomerado errado) a +1 (bem aglomerado).
+**轮廓分数（Silhouette Score）：**Para cada ponto, a comparação com o que pertence$a$) e a sua similaridade com outras$b$)― rot系数为 $(b - a) / \max(a, b)$, o alcance de -1 ((分错) a +1 ((聚类好) ⋅ para todos os pontos de média obtido por toda a área
 
-### DBSCAN: Clustering baseado na densidade
+### DBSCAN: baseada na densidade de聚类(DBSCAN: Clustering Baseado na densidade)
 
-O K-Means assume que os aglomerados são esféricos e exige que você escolha K com antecedência.
+K 平均值假设为球形,并要求预先选择 K。DBSCAN não faz estas duas hipóteses, mas será separado por zonas raras separadas por zonas densas de identificação──
 
-Dois parâmetros:
-- **eps**: o raio de um bairro
-- **min_samples**: o número mínimo de pontos necessários para formar uma região densa
+两个参数:
+- **eps**: Quadro de área
+- **min_samples**: Número mínimo de pontos necessários para formar uma área densamente
 
-Três tipos de pontos:
-- **Core point**: tem pelo menos min_samples points dentro de eps distância
-- **Border point**: dentro de eps de um ponto central, mas não em si um ponto central
-- **Noise point**Não há núcleo nem fronteira, são excepcionais.
+Três categorias:
+- **核心点（Core Point）**:eps  distância                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        
+- **边界点（Border Point）**Está localizado num ponto central, mas não é o ponto central.
+- **噪声点（Noise Point）**: tanto não-cêntrico como não-limite, isto é, valor anormal
 
-DBSCAN conecta pontos centrais que estão dentro de eps um do outro para o mesmo grupo. pontos de fronteira juntar-se ao grupo de um ponto central próximo. pontos de ruído não pertencem a nenhum grupo.
+DBSCAN irá ligar os pontos centrais em eps e dentro de cada um deles para o mesmo.
 
-Forças: encontra aglomerados de qualquer forma, determina automaticamente o número de aglomerados, identifica valores anormais.
+优点:发现任意形的,自动确定数,识别异常值──缺点:难以处理密度各不相同──
 
-### Clustering hierárquico
+### 层次聚类 (Clustering hierárquico)
 
-Construi uma árvore (dendrograma) de aglomerados aninhados.
+Construção de um arco-íris (Dendrogram)
 
-Aglomerativo (de baixo para cima):
-1. Comece com cada ponto como seu próprio aglomerado
-2. Fundi os dois aglomerados mais próximos
-3. Repita até que apenas um grupo permaneça
-4. Cortar o dendrograma no nível desejado para obter aglomerados K
+凝聚式 (Agglomerativo), isto é, de baixo para cima:
+1. Inicialmente cada ponto é um
+2. 合并最近的两个
+3. 重复, até que só resta um
+4. Em nível necessário, corte de árvore, obter K 个
 
-A "certeza" entre os aglomerados pode ser medida como:
-- **Single linkage**: distância mínima entre quaisquer dois pontos dos dois aglomerados
-- **Complete linkage**: distância máxima entre quaisquer dois pontos
-- **Average linkage**: distância média entre todos os pares
-- **Ward's method**: a fusão que causa o menor aumento da variância total dentro do cluster
+间接近程度 pode ser medido assim:
+- **单链接（Single Linkage）**: a distância mínima entre dois pontos arbitrários
+- **全链接（Complete Linkage）**: a maior distância entre qualquer dois pontos
+- **平均链接（Average Linkage）**: todos os pontos para o valor médio da distância
+- **Ward 方法（Ward's Method）**: seleccionar fazer o total 内方差增量最小的合并
 
-### Modelos de mistura gaussiana (GMM)
+### 高斯混合模型 (GCM)
 
-K-Means dá atribuições difíceis: cada ponto pertence a exatamente um cluster. GMM dá atribuições macias: cada ponto tem uma probabilidade de pertencer a cada cluster.
+K 均值给出硬分配 (Hard Assignment): cada ponto é de fato um ──GMM 给出软分配 (Soft Assignment): cada ponto tem uma probabilidade de ser um ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-GMM assume que os dados são gerados a partir de uma mistura de distribuições de K Gaussian, cada uma com sua própria média e covariância.
+GMM 假设数据由 K 个高斯分布混合生成, cada distribuição tem seu próprio valor médio e diferença de conexão.
 
-- **E-step**: calcular a probabilidade de cada ponto pertencer a cada Gaussian
-- **M-step**A partir da data de obtenção dos dados, a data de obtenção dos dados deve ser de acordo com o método de cálculo.
+- **期望步（E-step）**Calculação: cada ponto pertence à probabilidade de distribuição de cada altitude
+- **最大化步（M-step）**A nova versão da série de dados é a seguinte:
 
-O GMM pode modelar aglomerados elípticos (não apenas esféricos como K-Means) e naturalmente lida com aglomerados sobrepostos.
+GMM 能建模圆形, não como K 平均值只处理球形,并能自然处理重叠──
 
-### Quando usar qual
+### Diferentes métodos de utilização
 
-| Method | Best for | Avoid when |
+| 方法 | 最适合 | 应避免的情况 |
 |--------|----------|------------|
-| K-Means | Large datasets, spherical clusters, known K | Irregular shapes, outliers present |
-| DBSCAN | Unknown K, arbitrary shapes, outlier detection | Varying densities, very high dimensions |
-| Hierarchical | Small datasets, need dendrogram, unknown K | Large datasets (O(n^2) memory) |
-| GMM | Overlapping clusters, soft assignments needed | Very large datasets, too many dimensions |
+| K 均值（K-Means） | 大数据集、球形簇、已知 K | 形状不规则、存在异常值 |
+| DBSCAN | 未知 K、任意形状、异常值检测 | 密度不一、维度很高 |
+| 层次聚类（Hierarchical） | 小数据集、需要树状图、未知 K | 大数据集，内存为 $O(n^2)$ |
+| GMM | 重叠簇、需要软分配 | 数据集极大、维度过多 |
 
-### Detecção de anomalias com aglomeração
+### Use聚类 realizar análises anormais (Detecção de anomalias com aglomeração)
 
-O agrupamento suporta naturalmente a detecção de anomalias:
-- **K-Means**Os pontos distantes de qualquer centroide são anomalias .
-- **DBSCAN**: pontos de ruído são anomalias por definição
-- **GMM**Os pontos com baixa probabilidade em todos os Gaussianos são anomalias .
+聚类天然支持异常检测(Detecção de anomalia):
+- **K 均值**O ponto de distância de todo o centro é o ponto de excepção .
+- **DBSCAN**Por definição, o ruído é um ponto extraordinário.
+- **GMM**A probabilidade de todos os altos e baixos pontos de distribuição é extraordinária.
 
 ```figure
 kmeans-step
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: K-Means do zero
+### 第 1 步: desde zero realizar K 均值(K-Medios do zero)
 
 ```python
 import math
@@ -178,7 +178,7 @@ def kmeans(data, k, max_iterations=100, seed=42):
     return assignments, centroids
 ```
 
-### Passo 2: Método de cotovelo e pontuação de silueta
+### 第 2 步: Elbow法与轮分数 (metodo do cotovelo e pontuação da silueta)
 
 ```python
 def compute_inertia(data, assignments, centroids):
@@ -244,7 +244,7 @@ def find_best_k(data, max_k=10):
     return inertias
 ```
 
-### Passo 3: DBSCAN a partir do zero
+### 第 3 步: desde zero implementar DBSCAN(DBSCAN do zero)
 
 ```python
 def dbscan(data, eps, min_samples):
@@ -298,7 +298,7 @@ def dbscan(data, eps, min_samples):
     return labels
 ```
 
-### Passo 4: Modelo de mistura gaussiana (algoritmo EM)
+### 第 4 步:高斯混合模型与 EM 算法 (Módelo de mistura gaussiana: algoritmo EM)
 
 ```python
 def gmm(data, k, max_iterations=100, seed=42):
@@ -363,7 +363,7 @@ def gmm(data, k, max_iterations=100, seed=42):
     return assignments, means, weights, responsibilities
 ```
 
-### Passo 5: Gerar dados de teste e executar tudo
+### 第 5 步:生成测试数据并运行全部算法(Generar dados de teste e executar tudo)
 
 ```python
 def make_blobs(centers, n_per_cluster=50, spread=0.5, seed=42):
@@ -454,9 +454,9 @@ if __name__ == "__main__":
         print(f"    Point {[round(v, 2) for v in a]}")
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-Com o scikit-learn, os mesmos algoritmos são de linha única:
+Utilize scikit-learn, assim como algoritmos de cada linha.
 
 ```python
 from sklearn.cluster import KMeans, DBSCAN, AgglomerativeClustering
@@ -469,33 +469,33 @@ agg = AgglomerativeClustering(n_clusters=3).fit(data)
 gmm_model = GaussianMixture(n_components=3, random_state=42).fit(data)
 ```
 
-As versões do zero mostram exatamente o que essas bibliotecas compute. K-Means itera entre atribuir e recomputar. DBSCAN cresce aglomerados a partir de sementes densas. GMM alternar entre a expectativa e a maximização. As versões da biblioteca adicionam estabilidade numérica, inicialização mais inteligente (K-Means ++), e aceleração da GPU, mas a lógica central é a mesma.
+A versão de implementar o zero permite que você entenda bem o que é o cálculo. K                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz implementações de trabalho de K-Means, DBSCAN e GMM a partir do zero.
+Este curso é produzido a partir de zero redação e operação K                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Implementar a inicialização K-Means++: em vez de escolher centróides aleatórios, escolha o primeiro aleatoriamente e cada centróide subsequente com probabilidade proporcional à sua distância quadrada do centroide existente mais próximo. Compare a velocidade de convergência com a inicialização aleatória.
-2. Adicione aglomeração hierárquica ao código. Implemente a ligação de Ward e produzir um dendrograma (como uma lista aninhada de fusões). Corte-o em diferentes níveis e compare com os resultados de K-Means.
-3. Construir um simples pipeline de detecção de anomalias: executar DBSCAN e GMM nos mesmos dados, pontos de referência que ambos os métodos concordarem são anormais (ruído em DBSCAN, baixa probabilidade em GMM).
+1. 实现 K-Means++ 初始化: não escolher todas as qualidades, mas escolher a primeira, posterior qualidades segundo a sua probabilidade de escolha de proporção de distância quadrada de uma forma que já tinha qualidades até o momento.
+2. Em código adicionado em conjuntos de níveis de aglutinação.
+3. Construir um simples fluxo de teste anormal: em um mesmo dados, DBSCAN e GMM, marcam dois métodos considerados anormais, ou seja, o ponto de ruído no DBSCAN e o ponto de baixa probabilidade no GMM.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Clustering | "Grouping similar things" | Partitioning data into subsets where within-group similarity exceeds between-group similarity, measured by a specific distance metric |
-| Centroid | "The center of a cluster" | The mean of all points assigned to a cluster; used by K-Means as the cluster representative |
-| Inertia | "How tight the clusters are" | Sum of squared distances from each point to its assigned centroid; lower is tighter |
-| Silhouette score | "How well-separated clusters are" | For each point, (b - a) / max(a, b) where a is mean intra-cluster distance and b is mean nearest-cluster distance |
-| Core point | "A point in a dense region" | A point with at least min_samples neighbors within eps distance, in DBSCAN |
-| EM algorithm | "Soft K-Means" | Expectation-Maximization: iteratively compute membership probabilities (E-step) and update distribution parameters (M-step) |
-| Dendrogram | "A tree of clusters" | A tree diagram showing the order and distance at which clusters were merged in hierarchical clustering |
-| Anomaly | "An outlier" | A data point that does not conform to the expected pattern, identified as noise by DBSCAN or low-probability by GMM |
+| 聚类（Clustering） | “把相似事物分组” | 根据特定距离度量，将数据划分为组内相似度高于组间相似度的子集 |
+| 质心（Centroid） | “簇的中心” | 分配到簇的所有点的均值，K 均值用它代表簇 |
+| 惯性（Inertia） | “簇有多紧密” | 每个点到所属质心的距离平方和，越低越紧密 |
+| 轮廓分数（Silhouette Score） | “簇分得有多开” | 对每个点计算 $(b - a) / \max(a, b)$，$a$ 为平均簇内距离，$b$ 为到最近其他簇的平均距离 |
+| 核心点（Core Point） | “密集区域中的点” | DBSCAN 中 eps 距离内至少有 min_samples 个邻居的点 |
+| EM 算法（EM Algorithm） | “软 K 均值” | 期望最大化：迭代计算归属概率（E-step），更新分布参数（M-step） |
+| 树状图（Dendrogram） | “簇组成的树” | 展示层次聚类中簇合并顺序及合并距离的树形图 |
+| 异常（Anomaly） | “离群点” | 不符合预期模式的数据点，被 DBSCAN 识别为噪声或被 GMM 判为低概率 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Stanford CS229 - Unsupervised Learning](https://cs229.stanford.edu/notes2022fall/main_notes.pdf)- Notas de Andrew Ng sobre clustering e EM
-- [scikit-learn Clustering Guide](https://scikit-learn.org/stable/modules/clustering.html)- comparação prática de todos os algoritmos de agrupamento com exemplos visuais
-- [DBSCAN original paper (Ester et al., 1996)](https://www.aaai.org/Papers/KDD/1996/KDD96-037.pdf)- o papel que introduziu o agrupamento baseado na densidade
+- [Stanford CS229：无监督学习（Unsupervised Learning）](https://cs229.stanford.edu/notes2022fall/main_notes.pdf)Andrew Ng  Sobre a concentração e a EM
+- [scikit-learn 聚类指南（Clustering Guide）](https://scikit-learn.org/stable/modules/clustering.html)• combinar exemplos visíveis, comparar práticamente vários algoritmos de aglutinação
+- [DBSCAN 原始论文（original paper，Ester 等，1996）](https://www.aaai.org/Papers/KDD/1996/KDD96-037.pdf)Introdução: artigo sobre métodos de concentração baseados na densidade

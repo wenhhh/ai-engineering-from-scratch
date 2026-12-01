@@ -1,247 +1,249 @@
-# Bayes ingênuo
+# 朴素贝叶斯 (Naive Bayes)
 
-> A suposição "ingênua" é errada, e funciona de qualquer maneira.
+> Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-Pure-P
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 2, Lessons 01-07 (classification, Bayes' theorem)
-**Time:** ~75 minutes
+**Prerequisites:** 第 2 阶段，第 01–07 课：分类、贝叶斯定理（Classification, Bayes' Theorem）
+**Time:** 约 75 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Implementar Bayes Naívo Multinômio a partir do zero com suavizamento Laplace para classificação de texto
-- Explique por que a suposição ingênua de independência é matematicamente errada, mas produz classificações de classes corretas na prática
-- Compare as variantes multinomial, bernoulli e gaussiana de Bayes ingênua e selecione a certa para um determinado tipo de característica
-- Avaliação de Bayes Ingênuo contra a regressão logística em dados escassos de alta dimensão e explicação da compensação de variação de viés no trabalho
+- Desde zero realizando带拉普拉斯平滑 (Laplace Smoothing) de multi-jeo式朴素贝叶斯 (Multinomial Naive Bayes), para uso em textos
+- Explicar a simples suposição de independência por que não é matematicamente válida, mas pode produzir uma ordem de classes correta na prática
+- Comparar vários tipos de variações, para determinar o tipo de variável adequado
+- Em alta dimensão rara data comparado simples Bayesian com logical regression (Logistic Regression), explicar entre os parâmetros
 
-## O problema
+## 问题(O problema)
 
-Você precisa classificar o texto. E-mails em spam ou não-spam. avaliações de clientes em positivos ou negativos. bilhetes de suporte em categorias. Você tem milhares de recursos (um por palavra) e dados de treinamento limitados.
+Você precisa de um texto dividido em categorias: classificar o correio em lixo e correio normal, classificar os comentários dos clientes em positivos e negativos, distribuir o trabalho em diferentes categorias. Você tem milhares de características, cada palavra em relação a uma, mas os dados de treinamento são limitados.
 
-A maioria dos classificadores se esmaga aqui. A regressão logística precisa de amostras suficientes para estimar milhares de pesos de forma confiável. As árvores de decisão se dividem em uma palavra por vez e se encaixam de forma selvagem.
+A maioria dos classificadores aqui encontrará dificuldades. O regresso lógico precisa de um modelo suficiente para estimar com confiança milhares de pesos.
 
-O Bayes ingênuo lidou com isto. Ele faz uma suposição matematicamente errada (que cada característica é independente de qualquer outra característica dada a classe), e ainda supera os modelos "mais inteligentes" na classificação de texto, especialmente com pequenos conjuntos de treinamento. Ele treina em uma única passagem através dos dados. Escala para milhões de características. Ele produz estimativas de probabilidade (embora muitas vezes mal calibrado devido à suposição de independência).
+O simples Bayes pode ser tratado. Ele faz uma suposição matematicamente errada: depois de uma determinada classe, as características são independentes umas das outras, mas ainda pode ser superado por modelos mais inteligentes em textos, especialmente em treinos mais pequenos. Ele só precisa atravessar os dados uma vez que o treinamento pode ser concluído, pode se expandir para milhões de características, também pode produzir estimativas de probabilidade, embora as suposições de independência geralmente tornem as probabilidades mais difíceis.
 
-Entender por que uma suposição errada leva a boas previsões ensina-nos algo fundamental sobre aprendizado de máquina: o melhor modelo não é o mais correto, é aquele com a melhor compensação de variação de viés para os nossos dados.
+Compreender as hipóteses erradas por que podem trazer boas previsões, fará você aprender um princípio fundamental da aprendizagem de máquina: o melhor modelo não é o modelo mais correto, mas sim o modelo com a melhor diferença de peso para os seus dados.
 
-## O conceito
+## 核心概念 (O conceito)
 
-### Teorema de Bayes (Revisão Rápida)
+### 贝叶斯定理速览 ((Teorema de Bayes, Review rápido)
 
-Teorema de Bayes inverte probabilidades condicionais:
+贝叶斯定理将条件概率反转:
 
-```
-P(class | features) = P(features | class) * P(class) / P(features)
-```
-
-Queremos .`P(class | features)`-- a probabilidade de que um documento pertença a uma classe dada as palavras nele.
-- `P(features | class)`-- a probabilidade de ver estas palavras em documentos desta classe
-- `P(class)`-- a probabilidade anterior da classe (como comum é o spam em geral?)
-- `P(features)`- a evidência, igual para todas as classes, para que possamos ignorá-la quando comparamos
-
-A classe com o mais alto .`P(class | features)`Ganha.
-
-### A suposição ingênua de independência
-
-Computação`P(features | class)`Mas, se você tiver um vocabulário de 10 mil palavras, você precisaria estimar uma distribuição de 2 em 10 mil combinações possíveis.
-
-A suposição ingênua: cada característica é condicionalmente independente dada a classe.
-
-```
-P(w1, w2, ..., wn | class) = P(w1 | class) * P(w2 | class) * ... * P(wn | class)
+```math
+P(\text{class} \mid \text{features}) = \frac{P(\text{features} \mid \text{class}) \cdot P(\text{class})}{P(\text{features})}
 ```
 
-Em vez de uma distribuição conjunta impossível, você estima n distribuições simples por característica. cada uma precisa apenas de uma contagem.
+Nós precisamos de`P(class | features)`, isto é, em termos de dados de arquivos, os arquivos pertencem a uma categoria de probabilidade.
+- `P(features | class)`: ver estas palavras em este tipo de arquivo parece mesmo (probablemente)
+- `P(class)`Categoria:Previous probabilidade (Previous), por exemplo, em geral em lixo
+- `P(features)`Evidências), para todas as categorias são iguais, portanto, a comparação pode ser ignorada
 
-Esta suposição é obviamente errada. As palavras "máquina" e "aprendizagem" não são independentes em nenhum documento. Mas o classificador não precisa de estimativas de probabilidade corretas. Ele precisa de classificações corretas - qual classe tem a maior probabilidade. A suposição de independência introduz erros sistemáticos, mas esses erros afetam todas as classes de forma semelhante, então a classificação permanece correta.
+`P(class | features)`A melhor classe de vitória.
 
-### Por que ainda funciona
+### 朴素独立性假设 (a suposição ingênua de independência)
 
-Três razões:
+精确计算 `P(features | class)`需要估计所有特征共同出现的联合概率──若词表含10,000词,需要估计覆盖$2^{10{,}000}$A distribuição de variedades é impossível.
 
-1. **Ranking over calibration.**A classificação só precisa da classe de topo para ser correta. Mesmo que P(spam) = 0,99999 quando a probabilidade verdadeira é 0,7, o classificador ainda escolhe o spam corretamente. Não precisamos de probabilidades corretas. Precisamos do vencedor correto.
+朴素假设是:给定类别后,每个特征都条件独立 (Conditionally Independent)
 
-2. **High bias, low variance.**A suposição de independência é um forte antecedente. Ele restringe fortemente o modelo, o que impede o excesso de encaixe. Com dados de treinamento limitados, um modelo que é ligeiramente errado, mas estável, supera um modelo que é teoricamente correto, mas muito instável.
-
-3. **Feature redundancy cancels out.**As características correlacionadas fornecem evidências redundantes. O classificador contagia duas vezes essas evidências, mas também as contagia para a classe correta. Se "máquina" e "aprendizagem" aparecem sempre juntas, ambas fornecem evidências para a classe "tecnológica". NB as contagia duas vezes, mas as contagia duas vezes para a classe correta.
-
-Uma quarta razão prática: Bayes ingênuo é extremamente rápido. O treinamento é uma única passagem através das frequências de contagem de dados. A previsão é uma multiplicação de matriz. Você pode treinar em um milhão de documentos em segundos. Esta velocidade significa que você pode iterar mais rápido, experimentar mais conjuntos de recursos e executar mais experimentos do que com modelos mais lentos.
-
-### A matemática passo a passo
-
-Vamos rastrear através de um exemplo concreto. Suponhamos que temos duas classes: spam e não-spam. O nosso vocabulário tem três palavras: "gratuito", "dinheiro", "reunião".
-
-Dados de formação:
-- Os e-mails de spam mencionam "gratuito" 80 vezes, "dinheiro" 60 vezes, "reunião" 10 vezes (150 palavras no total)
-- E-mails não-spam mencionam "gratuito" 5 vezes, "dinheiro" 10 vezes, "reunião" 100 vezes (115 palavras no total)
-- 40% dos e-mails são spam, 60% não são spam
-
-Com suavizamento Laplace (alfa=1):
-
-```
-P(free | spam)    = (80 + 1) / (150 + 3) = 81/153 = 0.529
-P(money | spam)   = (60 + 1) / (150 + 3) = 61/153 = 0.399
-P(meeting | spam) = (10 + 1) / (150 + 3) = 11/153 = 0.072
-
-P(free | not-spam)    = (5 + 1) / (115 + 3) = 6/118 = 0.051
-P(money | not-spam)   = (10 + 1) / (115 + 3) = 11/118 = 0.093
-P(meeting | not-spam) = (100 + 1) / (115 + 3) = 101/118 = 0.856
+```math
+P(w_1, w_2, \ldots, w_n \mid \text{class}) = P(w_1 \mid \text{class}) \cdot P(w_2 \mid \text{class}) \cdots P(w_n \mid \text{class})
 ```
 
-O novo e-mail contém: "gratuito" (2 vezes), "dinheiro" (1 vez), "reunião" (0 vezes).
+Não se estima mais uma distribuição conjunta de impossível tratamento, mas se estima.$n$个简单单特征分布, cada um só precisa ser contado.
 
-```
-log P(spam | email) = log(0.4) + 2*log(0.529) + 1*log(0.399) + 0*log(0.072)
-                    = -0.916 + 2*(-0.637) + (-0.919) + 0
-                    = -3.109
+Esta hipótese é obviamente contrária. Em qualquer documento, as máquinas e o aprendizado não são independentes. Mas as categorias não precisam de uma estimativa de probabilidade correta, mas precisam de uma classificação correta: qual é a maior probabilidade de classes.
 
-log P(not-spam | email) = log(0.6) + 2*log(0.051) + 1*log(0.093) + 0*log(0.856)
-                        = -0.511 + 2*(-2.976) + (-2.375) + 0
-                        = -8.838
-```
+### Por que ainda funciona?
 
-Spam ganha por uma grande margem. A palavra "gratuito" aparecendo duas vezes é uma forte evidência para spam. Observe que "reunião" não aparecer contribui zero para ambas as somas de log (0 * log(P)) - em Multinomial NB, palavras ausentes não têm efeito. É Bernoulli NB que explicitamente modela a ausência de palavras.
+Há três razões:
 
-### Três Variantes
+1. **排序比校准更重要。**A classificação só precisa de classificação de primeira classe.$P(\text{spam}) = 0.99999$Não precisamos de probabilidade certa, precisamos apenas de vencedores certos.
 
-O Bayes Ingénuo vem em três sabores.`P(feature | class)`- Não, não.
+2. **高偏差、低方差。**A hipótese de independência é uma forte premissa, que impede a complicação do modelo, impedindo a sobreadaptação. Quando o treinamento é limitado, um modelo ligeiramente diferenciado mas estável, vence o modelo de teoria correta mas extremamente instável.
 
-#### Bayes ingênuo multinômico
+3. **特征冗余会抵消。** Related Features Provide Redundant Evidence,分类器会重复计数, mas para classes certas também irá重复计数. Semachine和learning总是出现, ambos são para classes técnicas科技提供证据──朴素贝叶斯NB) calculado duas vezes, mas também para classes certas calcularam duas vezes.
 
-Modelos cada característica como uma contagem. Melhor para dados de texto onde as características são frequências de palavras ou valores TF-IDF.
+Há também uma quarta razão prática: simples Bayes é muito rápido. O treino só precisa atravessar uma frequência estatística de dados, a previsão é apenas uma multiplicidade de matrizes, em poucos segundos você pode treinar em um milhão de artigos. Essa velocidade permite que você tente mais características, execute mais experiências.
 
-```
-P(word_i | class) = (count of word_i in class + alpha) / (total words in class + alpha * vocab_size)
-```
+### 逐步推导数学过程(A Matemática Passo a Passo)
 
-O `alpha`É o suavização Laplace (explicada abaixo). Esta variante é o cavalo de trabalho para classificação de texto.
+Vamos ver um exemplo específico. Suponhamos que haja duas categorias: spam de lixo e não-spam.
 
-#### Gaussian Naive Bayes
+訓練資料:
+- 垃垃邮提及免费80次、钱60次、会议10次,共 150 个词
+- O que é que é o "comércio de mercadorias"?
+- 40% dos correio são lixo, 60% são correio normal.
 
-Modela cada característica como uma distribuição normal.
+ Adotar                                                                                                                                                                                                                                                             $\alpha=1$):
 
-```
-P(x_i | class) = (1 / sqrt(2 * pi * var)) * exp(-(x_i - mean)^2 / (2 * var))
-```
-
-Cada classe tem sua própria média e variação por característica. Isso funciona bem quando as características seguem genuinamente uma curva de sino dentro de cada classe.
-
-#### Bernoulli Naive Bayes
-
-Modela cada característica como binária (presente ou ausente). Melhor para texto curto ou vetores de características binárias.
-
-```
-P(word_i | class) = (docs in class containing word_i + alpha) / (total docs in class + 2 * alpha)
+```math
+\begin{aligned}
+P(\text{free} \mid \text{spam}) &= (80 + 1) / (150 + 3) = 81/153 = 0.529 \\
+P(\text{money} \mid \text{spam}) &= (60 + 1) / (150 + 3) = 61/153 = 0.399 \\
+P(\text{meeting} \mid \text{spam}) &= (10 + 1) / (150 + 3) = 11/153 = 0.072 \\[6pt]
+P(\text{free} \mid \text{not-spam}) &= (5 + 1) / (115 + 3) = 6/118 = 0.051 \\
+P(\text{money} \mid \text{not-spam}) &= (10 + 1) / (115 + 3) = 11/118 = 0.093 \\
+P(\text{meeting} \mid \text{not-spam}) &= (100 + 1) / (115 + 3) = 101/118 = 0.856
+\end{aligned}
 ```
 
-Ao contrário do Multinomial, Bernoulli penaliza explicitamente a ausência de uma palavra. Se "livre" aparece tipicamente no spam, mas está ausente deste e-mail, Bernoulli conta que como evidência contra o spam.
+Novo post contém 2 vezes gratuito, 1 vez dinheiro, 0 vezes reunião.
 
-### Quando usar cada variante
+```math
+\begin{aligned}
+\log P(\text{spam} \mid \text{email}) &= \log(0.4) + 2 \log(0.529) + 1 \log(0.399) + 0 \log(0.072) \\
+&= -0.916 + 2(-0.637) + (-0.919) + 0 \\
+&= -3.109 \\[6pt]
+\log P(\text{not-spam} \mid \text{email}) &= \log(0.6) + 2 \log(0.051) + 1 \log(0.093) + 0 \log(0.856) \\
+&= -0.511 + 2(-2.976) + (-2.375) + 0 \\
+&= -8.838
+\end{aligned}
+```
 
-| Variant | Feature Type | Best For | Example |
+O uso de lixo em grande número de vezes foi um forte sinal de apoio ao lixo.$0 \cdot \log P$ Em muitos projetos simples, as palavras não aparecem sem efeito; a falta de palavras é evidente.
+
+### 三种变体(Três Variantes)
+
+Há três formas, cada uma para a outra.`P(feature | class)`É diferente.
+
+#### 多项式朴素贝叶斯 (Multinomial Naive Bayes)
+
+Classificar cada característica como um modelo, mais adequado para o conteúdo de dados de frequência ou valor TF-IDF para a característica.
+
+```math
+P(\text{word}_i \mid \text{class}) = \frac{\text{count of } \text{word}_i \text{ in class} + \alpha}{\text{total words in class} + \alpha \cdot \text{vocab\_size}}
+```
+
+`alpha`É um parâmetro de planeamento de labras, que é o principal poder do texto.
+
+#### 高斯朴素贝叶斯 (Gaussian Naive Bayes)
+
+Capacitará cada característica para a distribuição normal, mais adequada para a continuidade das características.
+
+```math
+P(x_i \mid \text{class}) = \frac{1}{\sqrt{2 \pi \cdot \text{var}}} \cdot \exp\left(-\frac{(x_i - \text{mean})^2}{2 \cdot \text{var}}\right)
+```
+
+Cada categoria tem seu próprio valor médio e diferença. Se os caracteres forem realmente distribuídos em cada categoria, o efeito será bom.
+
+#### 伯努利朴素贝叶斯 (Bernoulli Naive Bayes)
+
+Classificar cada característica em valor de 2o, indicando a existência ou ausência, mais adequada para um texto curto ou um valor de 2o.
+
+```math
+P(\text{word}_i \mid \text{class}) = \frac{\text{docs in class containing } \text{word}_i + \alpha}{\text{total docs in class} + 2 \alpha}
+```
+
+Diferentemente de variantes multi-políticas, os variantes de Bernuli explicitamente consideram a punição que uma palavra não surge traz. Se o "free" normalmente aparece no spam, mas não aparece neste email, o modelo de Bernuli considerará isso como uma prova de oposição ao spam.
+
+### Diferentes variações de tempo de uso (quando usar cada variante)
+
+| 变体 | 特征类型 | 最适合 | 示例 |
 |---------|-------------|----------|---------|
-| Multinomial | Counts or frequencies | Text classification, bag-of-words | Email spam, topic classification |
-| Gaussian | Continuous values | Tabular data with normal-ish features | Iris classification, sensor data |
-| Bernoulli | Binary (0/1) | Short text, binary feature vectors | SMS spam, presence/absence features |
+| 多项式（Multinomial） | 计数或频率 | 文本分类、词袋（Bag-of-Words） | 垃圾邮件、主题分类 |
+| 高斯（Gaussian） | 连续值 | 特征近似正态的表格数据 | 鸢尾花分类、传感器数据 |
+| 伯努利（Bernoulli） | 二元值（0/1） | 短文本、二元特征向量 | 垃圾短信、出现与否特征 |
 
-### Laplace Smoothing
+### 拉普拉斯平滑 (Laplace Smoothing)
 
-O que acontece quando uma palavra aparece nos dados de teste mas nunca aparece nos dados de formação para uma determinada classe?
+Se uma palavra aparecer em dados de teste, mas nunca aparecer em dados de treinamento de uma categoria, o que acontece?
 
-Sem suavizar: `P(word | class) = 0/N = 0`Um zero multiplicado por todo o produto faz`P(class | features) = 0`Uma única palavra invisível destrói toda a previsão, não importa quantos outros elementos a apoiem.
+Não é fácil.`P(word | class) = 0/N = 0`◊ multiplicado num zero `P(class | features) = 0`, independentemente de outras evidências terem mais força. Uma única palavra invisível destruirá toda a previsão, mesmo que haja uma grande quantidade de evidências a favor dessa categoria.
 
-O suavizamento de laplace acrescenta uma pequena contagem .`alpha`(geralmente 1) para cada número de características:
+Rapra-s e-mail para cada conta de características aumentar um pequeno conta`alpha`, normalmente para 1:
 
+```math
+P(\text{word}_i \mid \text{class}) = \frac{\text{count}(\text{word}_i, \text{class}) + \alpha}{\text{total\_words\_in\_class} + \alpha \cdot \text{vocab\_size}}
 ```
-P(word_i | class) = (count(word_i, class) + alpha) / (total_words_in_class + alpha * vocab_size)
-```
 
-Com alpha = 1, cada palavra obtém pelo menos uma pequena probabilidade. A palavra "discombobulate" que aparece em um e-mail de teste não mata mais a probabilidade de spam. O suavizamento tem uma interpretação bayesiana: é equivalente a colocar um Dirichlet uniforme antes das distribuições de palavras.
+$\alpha=1$时, cada palavra pelo menos tem uma pequena probabilidade. Testing e-mail aparecem discombobulate(使困惑) não deixar de fazer o lixo e-mail probabilidade para zero.
 
-O alfa superior significa suavização mais forte (distribuições mais uniformes).
+Alfa maior significa mais forte, mais uniforme, mais distribuído; alfa menor indica modelo mais confiante em dados.
 
-Efeito do alfa:
+Influência do alfa:
 
-| Alpha | Effect | When to use |
+| Alpha | 影响 | 适用情况 |
 |-------|--------|-------------|
-| 0.001 | Almost no smoothing, trust the data | Very large training set, no unseen features expected |
-| 0.1 | Light smoothing | Large training set |
-| 1.0 | Standard Laplace smoothing | Default starting point |
-| 10.0 | Heavy smoothing, flattens distributions | Very small training set, many unseen features expected |
+| 0.001 | 几乎不平滑，信任数据 | 训练集很大，预计没有未见特征 |
+| 0.1 | 轻度平滑 | 大训练集 |
+| 1.0 | 标准拉普拉斯平滑 | 默认起点 |
+| 10.0 | 强平滑，使分布平坦 | 训练集很小，预计有很多未见特征 |
 
-### Computação de log-espaço
+### À numeração espacial calculação (Log-Space Computation)
 
-Multiplicar centenas de probabilidades (cada uma menor que 1) causa o fluxo inferior de ponto flutuante. O produto se torna zero no ponto flutuante, mesmo que o valor verdadeiro seja um número positivo muito pequeno.
+Se se multiplicasse a probabilidade de centenas de pontos menores que 1, isso causará o fluxo de pontos abaixo de 1 (Floating Point Underflow).
 
-A solução: trabalhar no espaço de log. Em vez de multiplicar as probabilidades, adicionar os seus logaritmos:
+), a solução é o trabalho em número de espaços, que irá transformar a probabilidade em número de números adicionados:
 
+```math
+\log P(\text{class} \mid x_1, x_2, \ldots, x_n) = \log P(\text{class}) + \sum_i \log P(x_i \mid \text{class})
 ```
-log P(class | x1, x2, ..., xn) = log P(class) + sum_i log P(xi | class)
-```
 
-Isto transforma a previsão em um produto de pontos:
+Assim, a previsão se transforma em ponto:
 
 ```
 log_scores = X @ log_feature_probs.T + log_class_priors
 prediction = argmax(log_scores)
 ```
 
-Multiplicação de matriz. É por isso que a previsão de Bayes é tão rápida - é a mesma operação que um modelo linear de camada única.
+A matriz multiplicadora é a razão pela qual a previsão de Bayes é tão rápida: ela executa a mesma operação com o modelo linear de uma única camada.
 
-### Bayes Ingênuo vs Regressão Logística
+### 朴素贝叶斯与逻辑归归(Naive Bayes vs. Regressão Logística)
 
-Ambos são classificadores lineares para texto. A diferença é no que eles modelam.
+Os dois são utilizados como classificadores de texto, a diferença está na construção de objetos.
 
-| Aspect | Naive Bayes | Logistic Regression |
+| 方面 | 朴素贝叶斯（Naive Bayes） | 逻辑回归（Logistic Regression） |
 |--------|------------|-------------------|
-| Type | Generative (models P(X\|Y)) | Discriminative (models P(Y\|X)) |
-| Training | Count frequencies | Optimize loss function |
-| Small data | Better (strong prior helps) | Worse (not enough to estimate weights) |
-| Large data | Worse (wrong assumption hurts) | Better (flexible boundary) |
-| Features | Assumes independence | Handles correlations |
-| Speed | Single pass, very fast | Iterative optimization |
-| Calibration | Poor probabilities | Better probabilities |
+| 类型 | 生成式，建模 $P(X \mid Y){}$ | 判别式，建模 $P(Y \mid X){}$ |
+| 训练 | 统计频率 | 优化损失函数 |
+| 小数据 | 更好，强先验有帮助 | 更差，数据不足以估计权重 |
+| 大数据 | 更差，错误假设造成损害 | 更好，边界灵活 |
+| 特征 | 假设独立 | 处理相关性 |
+| 速度 | 单次遍历，很快 | 迭代优化 |
+| 校准 | 概率较差 | 概率较好 |
 
-Regra geral: comece com Bayes Ingénuo. Se tiver dados suficientes e planícies NB, passe para regressão logística.
+经验法则: From Simple Bayesian Beginning. Se os dados forem suficientes e os desempenhos forem suficientes, o utilizador deve voltar a usar a lógica.
 
-### Classificação de gasodutos
+### 分类流水线(Classificação do gasoduto)
 
 ```mermaid
 flowchart LR
-    A[Raw Text] --> B[Tokenize]
-    B --> C[Build Vocabulary]
-    C --> D[Count Word Frequencies]
-    D --> E[Apply Smoothing]
-    E --> F[Compute Log Probabilities]
-    F --> G[Predict: argmax P class given words]
+    A[原始文本] --> B[分词]
+    B --> C[构建词表]
+    C --> D[统计词频]
+    D --> E[应用平滑]
+    E --> F[计算对数概率]
+    F --> G[预测：给定词语后取类别概率最大值]
 
     style A fill:#f9f,stroke:#333
     style G fill:#9f9,stroke:#333
 ```
 
-Na prática, trabalhamos no espaço log para evitar o fluxo inferior de pontos flutuantes. Em vez de multiplicar muitas pequenas probabilidades, adicionamos os seus logaritmos:
+Na prática, nós calculamos em relação ao espaço numérico para evitar o sub-povo. Não multiplicamos muitas probabilidades pequenas, mas as multiplicamos em relação ao número:
 
-```
-log P(class | features) = log P(class) + sum_i log P(feature_i | class)
+```math
+\log P(\text{class} \mid \text{features}) = \log P(\text{class}) + \sum_i \log P(\text{feature}_i \mid \text{class})
 ```
 
 ```figure
 naive-bayes
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-O código está em `code/naive_bayes.py`Implementa tanto o MultinomialNB como o GaussianNB a partir do zero.
+`code/naive_bayes.py`中的代码从零实现 MultinomialNB 和 GaussianNB。
 
-### MultinômioNB
+### 多项式朴素贝叶斯 (MultinomialNB)
 
-A implementação desde o zero:
+Desde zero realizando os passos:
 
-1. **fit(X, y)**Para cada classe, conte a frequência de cada característica. Adicione suavização Laplace. Compute probabilidades de registro. Armazenar prioridades de classe (log de frequências de classe).
+1. **fit(X, y)**Para cada categoria estatística, adicionar a rapra-spaivagem, calcular a probabilidade de número, conservar a classificação anterior, ou seja, a taxa de frequência da categoria.
 
-2. **predict_log_proba(X)**Para cada amostra, calcular log P(classe) + soma de log P(feature_i ➡classe) para todas as classes.
+2. **predict_log_proba(X)**Para cada amostra, para todas as categorias$\log P(\text{class})$Adição$\log P(\text{feature}_i \mid \text{class})$之和──这是矩阵乘法:X @ log_probs.T + log_priors──
 
-3. **predict(X)**Retorna a classe com maior probabilidade de registro.
+3. **predict(X)**: Retorno à categoria de maior probabilidade numérica
 
 ```python
 class MultinomialNB:
@@ -266,11 +268,11 @@ class MultinomialNB:
         return self
 ```
 
-A ideia chave: depois de ser ajustado, a previsão é apenas uma multiplicação de matriz mais um viés.
+O que é importante é que, depois de o planejamento ser feito, o pré-projeto seja apenas um planejamento multiplicado.
 
-### GaussianNB
+### 高斯朴素贝叶斯 (GaussianNB)
 
-Para características contínuas, estimamos a média e a variância por classe por característica:
+Para a continuidade das características, estimar a média e a diferença de cada categoria de características:
 
 ```python
 class GaussianNB:
@@ -293,34 +295,34 @@ class GaussianNB:
         return self
 ```
 
-A previsão usa o PDF gaussiano por característica, multiplicado por características (adjunto no espaço de log).
+预测 usando os diferentes caracteres da alta probabilidade densidade função ((Gaussian PDF), re-transcender caracteres de forma multiplicada, em um espaço numérico em um espaço em forma aumentada.
 
-### Demo: Classificação do texto
+### 演示:文本分类(Demo: Classificação do texto)
 
-O código gera dados sintéticos de sacos de palavras que simulam duas classes (artículos tecnológicos vs artigos esportivos). Cada classe tem uma distribuição de frequência de palavras diferente.
+代码生成模拟两类文章的合成词袋数据:科技文章与体育文章──cada classe tem diferentes palavras frequência distribuição,MultinomialNB 使用词计数分类──
 
-Os dados sintéticos funcionam assim: criamos 200 "palavras" (colunas de características). As palavras 0-39 têm alta frequência em artigos de tecnologia e baixa frequência em esportes. As palavras 80-119 têm alta frequência em esportes e baixa frequência em tecnologia. As palavras 40-79 são de frequência média em ambos. Isso cria um cenário realista onde algumas palavras são fortes indicadores de classe e outras são ruídos.
+合成数据的构造如下:创建 200 个词,即特征列──第 039 个词在科技文章中高频、体育文章中低频;第 80119 个词在体育文章中高频、科技文章中低频;第 4079 个词在两类中均为中等频率── assim simula a realidade: alguns termos são fortes类指示, outros são apenas ruídos──
 
-### Demo: Características contínuas
+### 演示:连续特征(Demo: Continuos recursos)
 
-O código gera dados similares a Iris (3 classes, 4 características, aglomerados gaussianos). GaussianNB classifica usando média e variância por classe. Cada classe tem um centro diferente (vector médio) e uma diferença de espalhamento (variância), imitando dados do mundo real onde as medições diferem sistematicamente entre categorias.
+Codificação de dados similares a Iris, contendo 3 categorias, 4 características e altos ︎ GaussianNB utiliza cada classe de média e quadrada diferença. Cada classe tem diferentes centros (~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
 
-O código também demonstra:
-- **Smoothing comparison:**Treinar a MultinomialNB com diferentes valores alfa para demonstrar o efeito da força de suavizagem na precisão.
-- **Training size experiment:**Como a precisão da NB melhora à medida que os dados de treinamento crescem de 20 para 1600 amostras.
-- **Confusion matrix:**Precisão por classe, recall e pontuação da F1 para mostrar onde o NB comete erros.
+代码还演示:
+- **平滑比较：**Utilize diferentes alfa trenagem MultinomialNB, demonstrar o impacto da intensidade de planeamento sobre a taxa de precisão.
+- **训练规模实验：**Quando os dados de treinamento aumentam de 20 para 1600 amostras, a taxa de precisão da NB pode melhorar.
+- **混淆矩阵（Confusion Matrix）：**Por meio de diferentes categorias de precisão, recompração e F1
 
-### Velocidade de previsão
+### 预测速度(Velocidade de previsão)
 
-A previsão de Bayes ingênua é uma multiplicação de matriz. Para n amostras com d características e k classes:
-- MultinomialNB: uma matriz multiplicar (n x d) @ (d x k) = O(n * d * k)
-- GaussianNB: n * k Avaliações PDF Gaussian, cada uma com d características = O(n * d * k)
+O que é que é que é?$n$- Não, não.$d$个特征和                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         $k$个类别:
+- MultinomialNB: uma vez矩阵乘法 $(n \times d) \mathbin{@} (d \times k) = O(n \cdot d \cdot k)$
+- GaussianNB:$n \cdot k$Próximo post PDF 计算, cada vez $d$个特征 = $O(n \cdot d \cdot k)$
 
-Ambos são lineares em todas as dimensões. Compare isso com KNN (que requer computação de distância para todos os pontos de treinamento) ou SVM com kernel RBF (que requer avaliação do kernel contra todos os vetores de suporte). NB é mais rápido por ordens de magnitude no tempo de previsão.
+Os dois são de complexidade linear em relação a cada dimensão. Em comparação, o KNN precisa calcular até a distância de todos os pontos de treinamento, usando o SVM do núcleo RBF, precisa calcular todas as funções nucleares de força.
 
-## Usá-lo
+## 实际应用(Use It)
 
-Com sklearn, ambas as variantes são de linha única:
+Usando o sklearn, duas variantes podem ser criadas:
 
 ```python
 from sklearn.naive_bayes import GaussianNB, MultinomialNB
@@ -334,7 +336,7 @@ mnb.fit(X_train_counts, y_train)
 print(f"MultinomialNB accuracy: {mnb.score(X_test_counts, y_test):.3f}")
 ```
 
-Para classificação de textos com sklearn:
+Utilize shoparn  fazer texto分类:
 
 ```python
 from sklearn.feature_extraction.text import CountVectorizer
@@ -350,11 +352,11 @@ text_clf.fit(train_texts, train_labels)
 accuracy = text_clf.score(test_texts, test_labels)
 ```
 
-O código está em `naive_bayes.py`Comparar implementações de zero com as de sklearn com base nos mesmos dados para verificar a correcção.
+`naive_bayes.py`O código central é comparado a partir de zero em dados iguais com o do sklearn, para verificar a sua veracidade.
 
-### TF-IDF com Naive Bayes
+### TF-IDF &gt;Poice Bayes&gt;
 
-As contagens de palavras em bruto dão a cada palavra o mesmo peso por ocorrência. Mas palavras comuns como "o" e "é" aparecem com frequência em todas as classes - elas não contêm informações. TF-IDF (Term Frequency - Inverse Document Frequency) reduz o peso das palavras comuns e aumenta o peso das palavras raras e discriminatórias.
+O número de palavras em cada palavra dá o mesmo peso em cada aparição. Mas as palavras comuns em cada classe são frequentemente apresentadas, não trazendo informações.
 
 ```python
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -367,11 +369,11 @@ text_clf = Pipeline([
 ])
 ```
 
-Os valores TF-IDF são não negativos, por isso eles funcionam com MultinomialNB. A combinação de TF-IDF + MultinomialNB é uma das linhas de base mais fortes para classificação de texto. Frequentemente vence modelos mais complexos em conjuntos de dados com menos de 10.000 amostras de treinamento.
+TF-IDF valor não negativo, portanto, aplicável a MultinomialNB──TF-IDF + MultinomialNB é uma das linhas-chave mais fortes do texto, em um conjunto de dados com menos de 10.000 modelos de treinamento.
 
-### BernoulliNB para texto curto
+### Utilizado em breve (BernoulliNB para Curto-Texto)
 
-Para texto curto (tweets, SMS, mensagens de bate-papo), BernoulliNB pode superar MultinomialNB. textos curtos têm baixa contagem de palavras, então a informação de frequência que MultinomialNB depende é barulhenta. BernoulliNB só se importa com presença ou ausência, o que é mais confiável com texto curto.
+Para o seu texto, o BernouliNB pode ser superior ao MultinomialNB.
 
 ```python
 from sklearn.naive_bayes import BernoulliNB
@@ -383,11 +385,11 @@ text_clf = Pipeline([
 ])
 ```
 
-O `binary=True`A bandeira no CountVectorizer converte todas as contagens em 0/1. Sem ele, o BernoulliNB ainda funciona, mas está a ver contagens para as quais não foi projetado.
+CountVectorizer `binary=True`标志将所有计数转换为0/1──不设置它,BernoulliNB 仍然可运行,但看到的是并非为其设计的计数数据──
 
-### Calibração NB Probabilidades
+### 校准朴素贝叶斯概率(Calibração NB Probabilidades)
 
-Quando o NB diz que P(spam) = 0,95, a probabilidade real pode ser de 0,7. Se você precisar de estimativas de probabilidade confiáveis (por exemplo, para definir um limiar ou combinar com outros modelos), use o CalibratedClassifierCV de sklearn:
+NB                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $P(\text{spam}) = 0.95$时, a probabilidade real pode ser de apenas 0,7... Se for necessário uma estimativa de probabilidade confiável, por exemplo, definir valores ou combinar com outros modelos, pode-se usar o Classificador Calibrado CV de sklearn:
 
 ```python
 from sklearn.calibration import CalibratedClassifierCV
@@ -397,65 +399,65 @@ calibrated_nb.fit(X_train, y_train)
 proba = calibrated_nb.predict_proba(X_test)
 ```
 
-Isso corresponde a uma regressão logística em cima das pontuações brutas do NB usando validação cruzada.
+Ele através de um teste de intervalo de logística de regresso a partir da pontuação original do NB, a probabilidade de obter mais perto da frequência de classe real.
 
-### Gotchas comuns
+### 常见陷(Comum Gotchas)
 
-1. **Negative feature values.**MultinomialNB requer recursos não negativos. Se você tem valores negativos (como TF-IDF com certas configurações ou recursos padronizados), use GaussianNB em vez disso, ou mude os recursos para ser positivo.
+1. **负特征值。**MultimônimoNB  requer características não negativas. Se existirem valores negativos, por exemplo, TF-IDF ou características padronizadas sob certas configurações, deve ser modificado para usar GaussianNB, ou para usar as características de forma normal.
 
-2. **Zero variance features.**O GaussianNB divide por variância. Se uma característica tem variância zero para uma classe (todos os valores são idênticos), a computação de probabilidade rompe. O código adiciona um pequeno termo de suavizamento (1e-9) a todas as variâncias para evitar isso.
+2. **零方差特征。**GaussianNB deve ser separado de diferença. Se uma característica em um tipo de diferença de diferença de zero, ou seja, todos os valores são iguais, a probabilidade calculada vai falhar.
 
-3. **Class imbalance.**Se 99% dos e-mails não são spam, o anterior P(não-spam) = 0,99 é tão forte que supera a evidência de probabilidade.
+3. **类别不平衡。**Se 99% dos correio são correio normal, primeiro.$P(\text{not-spam}) = 0.99$会强到压倒似然证证── pode ser manualmente definido classe anterior, ou usar o 参数 de classe_prior do sklearn──
 
-4. **Feature scaling.**O MultinomialNB não precisa de escala (funciona com contagens). O GaussianNB também não precisa de escala (estima estatísticas por característica).
+4. **特征缩放。**MultinomialNB  baseado em contabilidade, não precisa de encolhimento; GaussianNB  estimativa de cada característica da estatística, nem precisa de encolhimento.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
-- `outputs/skill-naive-bayes-chooser.md`-- uma habilidade de decisão para escolher a variante NB certa
-- `code/naive_bayes.py`-- MultinomialNB e GaussianNB a partir do zero, com comparação sklearn
+本课产出:
+- `outputs/skill-naive-bayes-chooser.md`: seleccion合适 NB 变体的决策技能
+- `code/naive_bayes.py`Comparar: desde zero a realização do MultinomialNB com o GaussianNB,并与 sklearn
 
-### Quando Bayes, ingênuo, falha
+### 朴素贝叶斯何时失效 (Quando o ingênuo Bayes falha)
 
-A NB falha quando a suposição de independência causa classificações incorretas (não apenas probabilidades incorretas).
+Quando a hipótese de independência resulta em errores de classificação, não apenas em errores de probabilidade, NB vai falhar.
 
-1. **Strong feature interactions.**Se a classe depende da combinação de duas características, mas não de qualquer um sozinho (patrões semelhantes a XOR), a NB irá perder completamente.
+1. **强特征交互。**Se a classe depender da combinação de dois traços, e não de qualquer traço único, por exemplo, o modelo de anomalia ou XOR, NB vai ficar completamente perdido.
 
-2. **Highly correlated features with opposing evidence.**Se a característica A diz "spam" e a característica B diz "não-spam", mas A e B estão perfeitamente correlacionadas (sempre concordam na realidade), NB verá evidências conflitantes onde não há nenhuma.
+2. **高度相关且证据相反的特征。**Se a característica A indica o lixo, a característica B indica o lixo normal, mas A e B estão totalmente relacionados, na realidade são todos iguais, NB, apenas em locais sem conflito, vêem evidências de conflito.
 
-3. **Very large training sets.**Com dados suficientes, modelos discriminativos como a regressão logística aprendem o verdadeiro limite de decisão e superam a NB. A suposição de independência que ajudou com pequenos dados agora retém o modelo.
+3. **非常大的训练集。**Quando dados são suficientes, o regresso lógico e o modelo de determinação podem ser aprendidos até as fronteiras da decisão real, superando NB.
 
-Na prática, esses modos de falha são raros para classificação de texto. As características do texto são numerosas, individualmente fracas, e os erros da suposição de independência tendem a cancelar. Para dados tabuleários com poucos recursos fortemente correlacionados, considere a regressão logística ou modelos baseados em árvores primeiro.
+Na prática, estes modelos de falha são muito raros em textos de classe. Os erros causados por várias características individuais, fracas, suposições de independência, são muitas vezes mutuamente resgatados.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Smoothing experiment.**Treinar MultinomialNB em dados de texto com valores alfa de 0.01, 0.1, 1.0, 10.0 e 100.0.
+1. **平滑实验。**Em dados de texto, usar alfa para 0.01、0.1、1.0、10.0 e 100.0  Treinamento MultinomialNB── desenhar a taxa de precisão com a curva de variação do alfa, onde o desempenho atinge o pico?
 
-2. **Feature independence test.**Pegue um conjunto de dados de texto real. Escolha duas palavras que são obviamente correlacionadas ("máquina" e "aprendizagem"). Compute P  palavra1  classe) * P  palavra2  classe) e compare com P  palavra1 E palavra2  classe. Quão errada é a suposição de independência? Afeta a precisão da classificação?
+2. **特征独立性检验。**select a real textbook data collection, escolha duas palavras claramente relacionadas, por exemplo machine和learning──计算 $P(\text{word}_1 \mid \text{class}) \cdot P(\text{word}_2 \mid \text{class})$,$P(\text{word}_1 \text{ AND } \text{word}_2 \mid \text{class})$Comparar: Há grandes erros na hipótese de independência?
 
-3. **Bernoulli implementation.**Extenda o código com uma classe BernoulliNB. Converte sacos de palavras em binário (presente/ausente) e compare a precisão contra MultinomialNB em dados de texto. Quando Bernoulli ganha?
+3. **伯努利实现。**扩展代码,加入 BernoulliNB 类──将词袋转换为二元形式,表示出现或缺席,在文本数据上与多边数的NB比较准确率──伯努利何时获胜?
 
-4. **NB vs Logistic Regression.**Treinar ambos com dados de texto. Comece com 100 amostras de treinamento e aumente para 10.000. A precisão da trama vs tamanho do conjunto de treinamento para ambos. Em que ponto a Regressão Logística ultrapassa o Bayes Ingénuo?
+4. **NB 与逻辑回归。**Em dados de texto, os dois treinamentos, de 100 modelos de treinamento aumentaram gradualmente para 10.000.
 
-5. **Spam filter.**Construir um classificador de spam completo: tokenizar o texto de e-mail bruto, construir vocabulário, criar recursos de sacos de palavras, treinar MultinomialNB, avaliar com precisão e recordar (não apenas precisão - porquê?).
+5. **垃圾邮件过滤器。**构建完整分类器:对原始邮件文本分词、构建词表、创建词袋特征、训练 MultinomialNB, usar a avaliação da precisão e da taxa de convocação, e não apenas a precisão.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Naive Bayes | "Simple probabilistic classifier" | A classifier that applies Bayes' theorem with the assumption that features are conditionally independent given the class |
-| Conditional independence | "Features don't affect each other" | P(A, B \| C) = P(A \| C) * P(B \| C) -- knowing B tells you nothing new about A once you know C |
-| Laplace smoothing | "Add-one smoothing" | Adding a small count to every feature to prevent zero probabilities from dominating the prediction |
-| Prior | "What you believed before seeing data" | P(class) -- the probability of each class before observing any features |
-| Likelihood | "How well the data fits" | P(features \| class) -- the probability of observing these features if the class is known |
-| Posterior | "What you believe after seeing data" | P(class \| features) -- the updated probability of the class after observing the features |
-| Generative model | "Models how data is generated" | A model that learns P(X \| Y) and P(Y), then uses Bayes' theorem to get P(Y \| X) |
-| Discriminative model | "Models the decision boundary" | A model that directly learns P(Y \| X) without modeling how X is generated |
-| Log probability | "Avoid underflow" | Working with log P instead of P to prevent the product of many small numbers from becoming zero in floating point |
+| 朴素贝叶斯（Naive Bayes） | “简单概率分类器” | 在给定类别后特征条件独立的假设下，应用贝叶斯定理的分类器 |
+| 条件独立（Conditional Independence） | “特征互不影响” | $P(A, B \mid C) = P(A \mid C) \cdot P(B \mid C)$：已知 $C$ 后，知道 $B$ 不会提供关于 $A$ 的新信息 |
+| 拉普拉斯平滑（Laplace Smoothing） | “加一平滑” | 给每个特征添加小计数，防止零概率主导预测 |
+| 先验（Prior） | “看到数据前的信念” | $P(\text{class})$：观测任何特征之前各类别的概率 |
+| 似然（Likelihood） | “数据有多吻合” | $P(\text{features} \mid \text{class})$：已知类别时观测到这些特征的概率 |
+| 后验（Posterior） | “看到数据后的信念” | $P(\text{class} \mid \text{features})$：观测特征后更新的类别概率 |
+| 生成模型（Generative Model） | “建模数据如何生成” | 学习 $P(X \mid Y)$ 和 $P(Y)$，再用贝叶斯定理得到 $P(Y \mid X)$ 的模型 |
+| 判别模型（Discriminative Model） | “建模决策边界” | 直接学习 $P(Y \mid X)$，不建模 $X$ 如何生成的模型 |
+| 对数概率（Log Probability） | “避免下溢” | 使用 $\log P$ 而非 $P$，防止许多小数乘积在浮点表示中变为零 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [scikit-learn Naive Bayes docs](https://scikit-learn.org/stable/modules/naive_bayes.html)- As três variantes com detalhes matemáticos
-- [McCallum and Nigam, A Comparison of Event Models for Naive Bayes Text Classification (1998)](https://www.cs.cmu.edu/~knigam/papers/multinomial-aaaiws98.pdf)-- a comparação clássica de Multinomial vs Bernoulli para texto
-- [Rennie et al., Tackling the Poor Assumptions of Naive Bayes Text Classifiers (2003)](https://people.csail.mit.edu/jrennie/papers/icml03-nb.pdf)-- Melhorias no texto
-- [Ng and Jordan, On Discriminative vs. Generative Classifiers (2001)](https://ai.stanford.edu/~ang/papers/nips01-discriminativegenerative.pdf)-- prova que a NB converge mais rapidamente do que a LR com menos dados
+- [scikit-learn 朴素贝叶斯文档（Naive Bayes Docs）](https://scikit-learn.org/stable/modules/naive_bayes.html): 三种变体及数学细节: três variações e três variações matemáticas
+- [McCallum 与 Nigam：朴素贝叶斯文本分类事件模型比较（A Comparison of Event Models for Naive Bayes Text Classification，1998）](https://www.cs.cmu.edu/~knigam/papers/multinomial-aaaiws98.pdf)Comparar: Multicolor com o modelo clássico de texto de Bernuli
+- [Rennie 等：应对朴素贝叶斯文本分类器的不良假设（Tackling the Poor Assumptions of Naive Bayes Text Classifiers，2003）](https://people.csail.mit.edu/jrennie/papers/icml03-nb.pdf): para o texto NB 改进
+- [Ng 与 Jordan：论判别式与生成式分类器（On Discriminative vs. Generative Classifiers，2001）](https://ai.stanford.edu/~ang/papers/nips01-discriminativegenerative.pdf)Prova: NB em menor dados abaixo do que o logico regresso recebido  mais rápido

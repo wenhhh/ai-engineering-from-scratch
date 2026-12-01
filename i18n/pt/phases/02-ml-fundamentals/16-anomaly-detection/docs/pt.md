@@ -1,241 +1,241 @@
-# Detecção de anomalias
+# 异常检测(Detecção de anomalia)
 
-> Normal é fácil de definir, anormal é o que não se encaixa.
+> Normalmente, é fácil definir que as coisas não estão em conformidade com o padrão normal.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 2, Lessons 01-09
-**Time:** ~75 minutes
+**Prerequisites:** 第 2 阶段，第 01–09 课
+**Time:** 约 75 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Implementar métodos de detecção de anomalias florestais de zero em termos de pontuação Z, RQI e isolamento
-- Distinguir entre anomalias pontuais, contextuais e coletivas e selecionar o método de detecção adequado para cada
-- Explicar por que a detecção de anomalias é enquadrada como modelagem de dados normais em vez de classificação de anomalias
-- Comparar a detecção de anomalias não supervisionadas com a classificação supervisionada e avaliar a compensação entre a cobertura de anomalias novas e a precisão
+- Desde zero realizando Z 分数(Z-Score)、四分位距 (IQR)和孤立森林 (Isolation Forest)
+- 区分点异常、上下文异常和集体异常, para cada classe escolher métodos de exame apropriados
+- Explicação de por que a definição de exames anormais é definida para construir dados normais, em vez de para classes anormais
+- Comparar entre a inspeção de anomalias sem supervisão e a classificação de supervisão, avaliar a cobertura de novas anomalias e a taxa de precisão
 
-## O problema
+## 问题(O problema)
 
-Um cartão de crédito é usado em Nova York às 14h, depois em Tóquio às 15h05. Um sensor de fábrica lê 150 graus quando a faixa normal é 80-120. Um servidor envia 50.000 solicitações por segundo quando a média diária é 200.
+Uma tarjeta de crédito no meio-dia 2 horas em Nova York, 2 horas em Tóquio, 5 horas em Tóquio; o sensor de fábrica tem uma gama normal de 80120°, mas lê até 150°; o servidor envia 200 solicitações por segundo por dia em média, mas chega de repente a 50.000 por segundo.
 
-Estas são anomalias, encontrar-as importa, a fraude custa bilhões, falhas de equipamento custam tempo de inatividade, dados de custos de intrusões na rede.
+Estas são coisas incomuns. Encontrá-las é importante: fraude causa perda de bilhões de dólares, falhas de equipamento levam a parada, invasão de redes leva a perda de dados.
 
-O desafio: raramente têm rotulado exemplos de anomalias. A fraude representa 0,1% das transacções. As falhas de equipamento acontecem algumas vezes por ano. Não se pode treinar um classificador padrão porque não há quase nada na classe de "anomalias" para aprender. Mesmo que você tenha algumas etiquetas, as anomalias que você viu não são os únicos tipos que você encontrará. O esquema de fraude de amanhã parece diferente do de hoje.
+O desafio é que você raramente possui um tipo de anomalia com um rótulo. A fraude ocupa apenas 0,1% das transações. O equipamento só falha algumas vezes por ano.
 
-A detecção de anomalias inverte o problema. Em vez de aprender o que é anormal, aprenda o que é normal. Qualquer coisa que se desvia do normal é suspeita. Isso funciona sem rótulos, se adapta a novos tipos de anomalias e se escala a conjuntos de dados massivos.
+O problema da análise de anomalias é: não aprender o que é anormal, mas aprender o que é normal.
 
-## O conceito
+## 核心概念 (O conceito)
 
-### Tipos de Anomalias
+### 异常类型(Típos de Anomalias)
 
-Nem todas as anomalias são iguais:
+Não é o mesmo.
 
-- **Point anomalies.**Um único ponto de dados incomum, independentemente do contexto.$50,000 from an account that normally spends $- 50 anos.
-- **Contextual anomalies.**Um ponto de dados incomum dado o seu contexto. Uma temperatura de 90 graus é normal no verão, anormal no inverno.
-- **Collective anomalies.**Uma sequência de pontos de dados que é incomum como um grupo, embora cada ponto individual possa ser normal. Cinco falhas de login é normal. Cinquenta seguidas é um ataque de força bruta.
+- **点异常（Point Anomalies）。**Independentemente do que se passa acima, um único ponto de dados não é comum. Por exemplo, a temperatura de leitura é de 500 °C, ou normalmente, apenas custam 50 dólares para uma transação de 50.000 dólares.
+- **上下文异常（Contextual Anomalies）。**Em determinado, no subtítulo não são comuns dados pontos. Por exemplo, 90 graus em verão normal, inverno anormal; valor igual, no subtítulo diferente.
+- **集体异常（Collective Anomalies）。**Como uma série de dados incomum, mesmo que cada ponto seja normal, 5 vezes o registro é falhado, 50 vezes é violento.
 
-A maioria dos métodos detecta anomalias de pontos. anomalias contextuais precisam de características de tempo ou localização. anomalias coletivas precisam de métodos conscientes de sequência.
+A maioria dos métodos de exame de pontos de anomalia.
 
 ```mermaid
 flowchart TD
-    A[Anomaly Types] --> B[Point Anomaly]
-    A --> C[Contextual Anomaly]
-    A --> D[Collective Anomaly]
+    A[异常类型] --> B[点异常]
+    A --> C[上下文异常]
+    A --> D[集体异常]
 
-    B --> B1["Single unusual value<br/>Temperature: 500F"]
-    C --> C1["Unusual in context<br/>90F in January"]
-    D --> D1["Unusual sequence<br/>50 failed logins"]
+    B --> B1["单个异常值<br/>温度：500°F"]
+    C --> C1["在上下文中异常<br/>1 月出现 90°F"]
+    D --> D1["异常序列<br/>50 次登录失败"]
 
     style B fill:#fdd,stroke:#333
     style C fill:#ffd,stroke:#333
     style D fill:#fdf,stroke:#333
 ```
 
-### A enquadramento sem supervisão
+### 无监督问题界定 (O enquadramento não supervisionado)
 
-Na classificação padrão, você tem rótulos para ambas as classes.
+Os padrões classificados têm duas categorias de etiquetas, os exames anormais geralmente enfrentam uma das três situações:
 
-1. **Fully unsupervised.**Não há rótulos, encaixas o detector em todos os dados e espero que as anomalias sejam raras o suficiente para não corromper o modelo "normal".
-2. **Semi-supervised.**Você tem um conjunto de dados limpo de dados normais apenas. Você encaixa neste conjunto limpo e pontua tudo o resto. Esta é a configuração mais forte quando possível.
-3. **Weakly supervised.**Tem algumas anomalias rotuladas. Usa-as para avaliação, não para treinamento. Treina sem supervisão, depois mede precisão/recall no subconjunto rotulado.
+1. **完全无监督（Fully Unsupervised）。**Não há nenhuma etiqueta. Em todos os dados, um testeiro adequado, espera que haja alguma anomalia, não há nada que possa contaminar o modelo normal.
+2. **半监督（Semi-Supervised）。**Há apenas um conjunto de dados limpos que contém dados normais. Quando se encaixa nele, as condições permitem que o restante dos dados seja avaliado, é a configuração mais forte.
+3. **弱监督（Weakly Supervised）。**Há pouca quantidade de marcas de identificação. É utilizada para avaliação, não para formação.
 
-A principal ideia: a detecção de anomalias é fundamentalmente diferente da classificação.
+O conhecimento fundamental é: as análises anormais são fundamentalmente diferentes das categorias.
 
-### Supervisados vs. Não Supervisados: A compensação
+### 监督与无监督的权衡(Supervisados vs. Não Supervisados: O Comércio)
 
-Se tiverem etiquetado anomalias, devem ser utilizadas para formação (classificação supervisionada) ou apenas para avaliação (detecção não supervisionada)?
+Se houver realmente uma anomalia de etiqueta, que deve ser utilizada para treinar, ou seja, para avaliar, ou seja, para verificar?
 
-**Supervised (treat as classification):**
-- Capta os tipos exatos de anomalias que já viste antes
-- Precisão mais elevada em tipos de anomalias conhecidos
-- Falta-lhe completamente os tipos de anomalias novelas
-- Requer reformulação quando surgem novos tipos de anomalias
-- Precisa de exemplos suficientes de anomalias (muitas vezes poucos)
+**监督方式，将其视为分类：**
+- Captura tipos de anomalias definidas antes
+- Tem maior precisão para os tipos de anomalias conhecidos
+-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+- Quando surgem novos tipos de anomalia, é necessário re-treinar
+- necessita de amostra bastante extraordinária, mas normalmente amostra muito pequena
 
-**Unsupervised (model normal, flag deviations):**
-- Captura qualquer desvio do normal, incluindo os tipos novos
-- Não requer anomalias rotuladas
-- Taxa de falsos positivos mais elevada (não tudo o que é incomum é ruim)
-- Mais robusto para a mudança de distribuição
+**无监督方式，建模正常并标记偏离：**
+- Captar qualquer situação de desvio do normal, incluindo novidades
+- Não exige que haja marcas
+- 误报率更高,因为不寻常不一定有害
+- Para a variação da distribuição
 
-Na prática, os melhores sistemas combinam ambas as coisas: detecção não supervisionada para uma ampla cobertura, modelos supervisionados para tipos de anomalias conhecidos de alta prioridade e revisão humana para casos ambíguos.
+Na prática, o melhor sistema combina dois: não supervisionar o teste amplo, supervisionar o modelo de tratamento de tipos de anomalias de alta prioridade, não ter certeza sobre a situação entregue ao controle artificial.
 
-### Método de pontuação Z
+### Z 分数方法(Método de pontuação Z)
 
-A abordagem mais simples: calcular a média e o desvio padrão de cada característica. Marcar qualquer ponto mais que k desvios padrão da média.
+O método mais simples: calcular o valor médio e o diferencial padrão de cada característica, o valor médio de desvio será superior a $k$个标准差的点标记为异常──
 
 ```text
 z_score = (x - mean) / std
-anomaly if |z_score| > threshold
+若 |z_score| > threshold，则为异常
 ```
 
-O limiar padrão é de 3,0 (99,7% dos dados normais estão dentro de 3 desvios padrão para uma distribuição gaussiana).
+O valor padrão é de 3,0―% da distribuição de 99,7% dos dados normais caem dentro de 3 padrões de diferença―
 
-**Strengths:**Simples, rápidos, interpretáveis ("este valor é 4,5 desvios padrão do normal").
+**优点：**简单、快速、可解释, por exemplo, 该值偏离正常水平 4.5 标准差──
 
-**Weaknesses:**Supõe que os dados sejam normalmente distribuídos. Sensivel aos valores fora dos dados de treinamento (os valores fora do valor alteram a média e inflacionam o std, tornando-os mais difíceis de detectar).
+**缺点：**Suponha que os dados se adaptem à distribuição normal.
 
-**When it works well:**Monitorização de uma única característica, onde os dados são aproximadamente em forma de sino. tempos de resposta do servidor, tolerâncias de fabricação, leituras de sensores com linhas de base estáveis.
+**适用情况：**Data proximidade de um sistema de controle de características, por exemplo, tempo de resposta do servidor, construção de um sistema de controle de dados,
 
-**When it fails:**Dados de vários clusters (dois locais de escritório com diferentes temperaturas de base), dados distorcidos (montantes de transações em que 1000$ é raro, mas não anômalo), dados com valores fora do conjunto de treinamento.
+**失效情况：**Dois locais de trabalho diferentes, como a temperatura de base; dados inclinados, como 1000 dólares, quantidade de transações rara mas não anormal; um training cluster contém dados de pontos separados.
 
-### Método de RIC
+### Quatro pontos de distância método (IQR método)
 
-É mais robusto do que o Z-score, usa o interquartile em vez de desvio médio e padrão.
+比 Z 分数更鲁棒, usando quatro divisões de distância (Interquartile Range) e não média e diferença padrão.
 
 ```
-Q1 = 25th percentile
-Q3 = 75th percentile
+Q1 = 第 25 百分位数
+Q3 = 第 75 百分位数
 IQR = Q3 - Q1
 lower_bound = Q1 - factor * IQR
 upper_bound = Q3 + factor * IQR
-anomaly if x < lower_bound or x > upper_bound
+异常条件：x < lower_bound or x > upper_bound
 ```
 
-O fator padrão é 1.5.
+默认系数为1.5──
 
-**Strengths:**Robusto a valores fora do normal (os percentil não são afetados por valores extremos). Trabalha em distribuições distorcidas.
+**优点：**Para o isolamento de pontos, o percentual não é influenciado pelo valor extremo; é adequado para a distribuição inclinada, não se supõe a correção.
 
-**Weaknesses:**Apenas univariado (aplica-se por característica de forma independente). Não pode detectar anomalias incomuns apenas quando as características são consideradas juntas (um ponto pode ser normal em cada característica individualmente, mas anormal no espaço conjunto).
+**缺点：**Não se pode encontrar apenas pontos de anomalia em conjunto quando se consideram características: um ponto em cada característica é normal, mas pode ser anormal em espaço conjunto.
 
-**Practical note:**O fator 1,5 no IQR corresponde aos bigodes de um gráfico de caixa. Os pontos fora dos bigodes são potenciais valores fora. Usando 3,0 em vez de 1,5 torna o detector mais conservador (menos sinais, menos falsos positivos). O fator certo depende da sua tolerância aos falsos alarmes.
+**实践说明：**O IQR de 1,5 fator de correlação é um ponto de separação potencial. A mudança de 3.0 fará com que o testeiro seja mais conservado, marque menos, informe menos.
 
-### Floresta de isolamento
+### 孤立森林 (Foresta isolada)
 
-A principal ideia: as anomalias são poucas e diferentes. Em uma partição aleatória dos dados, as anomalias são mais fáceis de isolar - precisam de menos divisões aleatórias para serem separadas do resto.
+O conhecimento fundamental é: as anomalias raras e diferentes. Quando os dados são divididos de forma regular, as anomalias são mais facilmente separadas, e é necessário que haja menos separação de forma regular para poderem ser separadas de outros dados.
 
 ```mermaid
 flowchart TD
-    A[All Data Points] --> B{Random Feature + Random Split}
-    B --> C[Left Partition]
-    B --> D[Right Partition]
-    C --> E{Random Feature + Random Split}
-    E --> F[Normal Point - deep in tree]
-    E --> G[More splits needed...]
-    D --> H["Anomaly - isolated quickly (short path)"]
+    A[所有数据点] --> B{随机特征 + 随机分裂}
+    B --> C[左分区]
+    B --> D[右分区]
+    C --> E{随机特征 + 随机分裂}
+    E --> F[正常点：位于树深处]
+    E --> G[需要更多分裂……]
+    D --> H["异常点：很快被隔离（路径短）"]
 
     style H fill:#fdd,stroke:#333
     style F fill:#dfd,stroke:#333
 ```
 
-**How it works:**
-1. Construir muitas árvores aleatórias (uma floresta de isolamento)
-2. Em cada nó, escolha uma característica aleatória e um valor de divisão aleatória entre min e max da característica
-3. Continue a dividir até que cada ponto seja isolado (em sua própria folha)
-4. As anomalias têm comprimentos médios mais curtos de caminhos em todas as árvores
+**工作方式：**
+1. 构建多棵随机树,组成孤立森林
+2. Cada ponto escolhe o seu valor, dividindo-se entre o valor mínimo e o valor máximo do seu valor.
+3. Continuar dividido até que cada ponto seja separado em seu próprio ponto de ligação
+4. Ao longo de todo o caminho em todos os árvores
 
-**Why it works:**Os pontos normais vivem em regiões densas. Muitos espaços aleatórios são necessários para isolar um dos seus vizinhos. Anomalias vivem em regiões escassas. Um ou dois espaços aleatórios são suficientes para isolar-los.
+**为何有效：**O ponto normal está localizado em uma zona densa, e requer várias divisões de tempo para se separar dos vizinhos; o ponto normal está localizado em uma zona rara, e duas divisões de tempo são suficientes para se separar.
 
-A pontuação de anomalia é baseada no comprimento médio de caminho em todas as árvores, normalizada pelo comprimento esperado de caminho de uma árvore de busca binária aleatória:
+Notação anormal baseada na comprimento médio de caminho de todas as árvores, re-púsqueda Notação de longo caminho de espera de árvore de busca binária:
 
+```math
+\text{score}(x) = 2^{-\text{average\_path\_length}(x) / c(n)}
 ```
-score(x) = 2^(-average_path_length(x) / c(n))
-```
 
-Onde ?`c(n)`É o comprimento esperado de caminho para n amostras. A pontuação perto de 1 significa anomalia. A pontuação perto de 0,5 significa normal. A pontuação perto de 0 significa muito normal (profundamente em aglomerados densos).
+Entre eles `c(n)`Sim $n$个样本的期望路径长度──得分接近 1 表示异常,接近 0.5 表示正常,接近 0 表示非常正常,位于密集深处──
 
-**Strengths:**Não há hipóteses de distribuição. Funciona em grandes dimensões. Escala bem (sublinear no tamanho da amostra porque cada árvore usa uma subamostra).
+**优点：**Não se supõe distribuição, adequada para alta altura, extensão e boa utilização.
 
-**Weaknesses:**Luta com anomalias em regiões densas (efeito de enmascaramento).
+**缺点：** Dificuldade de lidar com as anomalias de uma área densamente ocupada, isto é, efeito de ocultação                                                                                                                                                                                                                                                 
 
-**Key hyperparameters:**
-- `n_estimators`Numero de árvores. 100 é geralmente suficiente. Mais árvores dão pontuações mais estáveis, mas com uma computação mais lenta.
-- `max_samples`O número de amostras por árvore. 256 é o padrão no papel original. Valores menores tornam árvores individuais menos precisas, mas aumentam a diversidade. A sub-sampulação é o que torna a Floresta de Isolamento rápida - cada árvore vê uma pequena fração dos dados.
-- `contamination`: Fracção esperada de anomalias. Utilizada apenas para a fixação do limiar.
+**关键超参数：**
+- `n_estimators`A quantidade de árvores::
+- `max_samples`O número de amostras de cada árvore é de 256 unidades.
+- `contamination`O resultado é o resultado da avaliação.
 
-### Factor local de desvalorização (LOF)
+### 局部离群因子 (Fator de Outlier Local, LOF)
 
-O LOF compara a densidade local em torno de um ponto com a densidade em torno de seus vizinhos.
+LOF compara a densidade local em torno de um ponto com a densidade do seu vizinho em torno de um ponto.
 
-**How it works:**
-1. Para cada ponto, encontrar os seus vizinhos mais próximos k
-2. Calcule a densidade de acessibilidade local (quão densa é a vizinhança)
-3. Compare a densidade de cada ponto com a densidade de seus vizinhos
-4. Se um ponto tem uma densidade muito menor que os seus vizinhos, é um outlier
+**工作方式：**
+1. Para cada um procurar.$k$个近邻
+2. 计算局部可达密度 (Densidade de Accessibilidade Local), ou seja, o vizinho tem vários densidades
+3. Comparar a densidade de cada ponto com a densidade de seus vizinhos
+4. Se a densidade de um ponto é muito menor que a do outro, é o ponto de separação.
 
-**LOF score:**
-- LOF próximo a 1,0 significa densidade semelhante à dos vizinhos (normal)
-- LOF superior a 1,0 significa menor densidade do que os vizinhos (potencialmente anômalo)
-- LOF muito maior que 1,0 (por exemplo, 2,0+) significa densidade significativamente menor (anomalia provável)
+**LOF 得分：**
+-  aproximando 1.0: densidade em relação ao vizinho, normal
+- Grande de 1.0: densidade inferior ao vizinho, pode ser anormal.
+- 远大于1.0,例如2.0以上: densidade significativamente menor, muito possivelmente anormal
 
-A parte "local" é crítica. Considere um conjunto de dados com dois aglomerados: um aglomerado denso de 1000 pontos e um aglomerado esparso de 50 pontos. Um ponto na borda do aglomerado esparso não é globalmente incomum - tem 50 vizinhos. Mas é localmente incomum se seus vizinhos imediatos são mais densos do que ele é. LOF capta essa nuância que os métodos globais não têm.
+ Localização é muito importante: um conjunto de dados tem duas partes: contém 1000 pontos de densidade e contém 50 pontos de raridade.
 
-**Strengths:**Detecta anomalias locais (pontos incomuns em sua vizinhança, mesmo que não sejam incomuns globalmente).
+**优点：**检测局部异常, isto é, em áreas vizinhas, mesmo que o local inteiro não seja anormal.
 
-**Weaknesses:**Lenta em grandes conjuntos de dados (O(n^2) para implementação ingênua). Sensivel à escolha de k. Não funciona bem em dimensões muito altas (a maldição da dimensionalidade afeta os cálculos de distância).
+**缺点：**Em grande data collection lento, simples e realista$O(n^2)$;对 $k$O resultado é ruim, a dimensão do desastre afetará a distância de cálculo.
 
-### Comparativo
+### 方法比较(Comparação)
 
-| Method | Assumptions | Speed | Handles High Dims | Detects Local Anomalies |
+| 方法 | 假设 | 速度 | 处理高维 | 检测局部异常 |
 |--------|------------|-------|-------------------|------------------------|
-| Z-score | Normal distribution | Very fast | Yes (per feature) | No |
-| IQR | None (per feature) | Very fast | Yes (per feature) | No |
-| Isolation Forest | None | Fast | Yes | Partially |
-| LOF | Distance is meaningful | Slow | Poorly | Yes |
+| Z 分数（Z-Score） | 正态分布 | 很快 | 是，逐特征 | 否 |
+| 四分位距（IQR） | 无，逐特征 | 很快 | 是，逐特征 | 否 |
+| 孤立森林（Isolation Forest） | 无 | 快 | 是 | 部分 |
+| 局部离群因子（LOF） | 距离有意义 | 慢 | 较差 | 是 |
 
-### Desafios de Avaliação
+### 评估挑战 (Desafios de avaliação)
 
-A avaliação dos detectores de anomalias é mais difícil do que a avaliação dos classificadores:
+异常检测器比分类器更难评估:
 
-- **Extreme class imbalance.**Com anomalias de 0,1%, prever "normal" para tudo dá 99,9% de precisão.
-- **AUROC is misleading.**Com um desequilíbrio pesado, o AUROC pode parecer bom mesmo quando o modelo não apresenta a maioria das anomalias nos limiares práticos.
-- **Better metrics:**Precision@k (dos itens marcados com o sinal k superior, quantas são as anomalias reais), AUPRC (área sob curva de recall de precisão) e recall a uma taxa fixa de falso positivo.
+- **极端类别不平衡。**O número de pontos de previsão é de 0,1% e a taxa de precisão é de 99,9%.
+- **AUROC 会误导。** gravemente desequilibrado, mesmo que o modelo em valor real  baixe a maior parte das anomalias, AUROC também pode ser muito bom olhar
+- **更好的指标：**Precision@k,前  $k$个标记项中多少是真异常) 精确率召回率曲线下面积 (AUPRC), bem como a taxa de convocação abaixo de uma taxa fixa de falsos positivos──
 
 ```mermaid
 flowchart LR
-    A[Raw Data] --> B[Train on Normal Data Only]
-    B --> C[Score All Test Data]
-    C --> D[Rank by Anomaly Score]
-    D --> E[Evaluate Top-K Flagged Items]
-    E --> F[Precision at K / AUPRC]
+    A[原始数据] --> B[只用正常数据训练]
+    B --> C[对所有测试数据评分]
+    C --> D[按异常得分排序]
+    D --> E[评估排名前 K 的标记项]
+    E --> F[前 K 项精确率 / AUPRC]
 
     style A fill:#f9f,stroke:#333
     style F fill:#9f9,stroke:#333
 ```
 
-### O canal de detecção de anomalias
+### 异常检测流水线(Paipe de detecção de anomalia)
 
-Na prática, a detecção de anomalias segue este fluxo de trabalho:
+实践中采用以下流程:
 
-1. **Collect baseline data.**Idealmente, um período em que você sabe que não há anomalias (ou muito poucas).
-2. **Feature engineering.**Características primas mais características derivadas (estadísticas de rotação, características de tempo, proporções).
-3. **Train the detector.**Aplica-se aos dados de base. O modelo aprende como é normal.
-4. **Score new data.**Cada nova observação recebe uma pontuação de anomalia.
-5. **Threshold selection.**É uma decisão de negócios: um limiar mais elevado significa menos falsos alarmes mas mais anomalias perdidas.
-6. **Alert and investigate.**Os pontos marcados são analisados por humanos ou respondidos automaticamente.
-7. **Feedback collection.**Registrar se os itens sinalizados foram verdadeiras anomalias ou falsos alarmes.
+1. **收集基线数据。**Idealmente, a seleção já conhece-se como abnormal ou abnormal em poucos momentos.
+2. **特征工程。**As características primitivas são as características de um período de tempo, como a taxa de rotatividade, a taxa de tempo, a taxa de variação.
+3. **训练检测器。**Em base em dados, permita que o modelo aprenda de forma normal.
+4. **对新数据评分。**Cada nova observação recebe uma pontuação diferente.
+5. **选择阈值。**Determine o ponto de partida. É uma decisão de negócio: valor cada vez maior, erro menor, falta de norma mais.
+6. **告警与调查。**O ponto de marcas será entregue a reação artificial ou a resposta automática.
+7. **收集反馈。**Os registos de marcas são verdadeiros ou errados, usando estes dados avaliar testadores, e continuam a ajustar o valor.
 
-O pipeline nunca está "feito". As distribuições de dados mudam, novos tipos de anomalias surgem e os limiares precisam ser ajustados.
+流水线永远不会一劳永逸──数据分布会改变, novos tipos de anomalias aparecerão, 值需要调整──把异常检测当作持续运行的系统,而不是一次性模型──
 
 ```figure
 f3-anomaly-fence
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-O código está em `code/anomaly_detection.py`Implementa o Z-score, o IQR e a Isolação Forest a partir do zero.
+`code/anomaly_detection.py`O código do meio é implementado a partir de zero, Z, divisão de números, RQI e floresta isolada.
 
-### Detector de pontuação Z
+### Z 分数检测器(Z-Score Detector)
 
 ```python
 def zscore_detect(X, threshold=3.0):
@@ -246,9 +246,9 @@ def zscore_detect(X, threshold=3.0):
     return z.max(axis=1) > threshold
 ```
 
-Simples e vectorizado.
+                                                                                                                                                                                                                                                              
 
-### Detetor de RIC
+### Quatro minutos de distância (IQR Detector)
 
 ```python
 def iqr_detect(X, factor=1.5):
@@ -262,11 +262,19 @@ def iqr_detect(X, factor=1.5):
     return outside.any(axis=1)
 ```
 
-### Isolamento Floresta do zero
+### Desde零实现孤立森林 (Isolation Forest from Scratch)
 
-A implementação do zero cria árvores de isolamento que particionam aleatoriamente o espaço de recursos:
+Desde o zero, através da construção de árvores isoladas, as características do espaço são:
 
 ```python
+def _c_factor(n):
+    if n <= 1:
+        return 0.0
+    if n == 2:
+        return 1.0
+    return 2.0 * (np.log(n - 1) + 0.5772156649) - 2.0 * (n - 1.0) / n
+
+
 class IsolationTree:
     def __init__(self, max_depth):
         self.max_depth = max_depth
@@ -290,19 +298,32 @@ class IsolationTree:
         self.left = IsolationTree(self.max_depth).fit(X[left_mask], depth + 1)
         self.right = IsolationTree(self.max_depth).fit(X[~left_mask], depth + 1)
         return self
+
+    def path_length(self, x, depth=0):
+        if self.is_leaf:
+            return depth + _c_factor(self.size)
+        if x[self.feature] < self.threshold:
+            return self.left.path_length(x, depth + 1)
+        return self.right.path_length(x, depth + 1)
 ```
 
-O comprimento do caminho para isolar um ponto determina a sua pontuação de anomalia.
+ Distância de um ponto de longo caminho determina a pontuação anormal, caminho mais curto mais anormal
 
-O `IsolationForest`classe envolve várias árvores:
+`IsolationForest`类封装多树树:
 
 ```python
 class IsolationForest:
     def __init__(self, n_estimators=100, max_samples=256, seed=42):
         self.n_estimators = n_estimators
         self.max_samples = max_samples
+        self.seed = seed
+        self.trees = []
+        self.n_train = 0
 
     def fit(self, X):
+        self.n_train = X.shape[0]
+        rng = np.random.RandomState(self.seed)
+        self.trees = []
         sample_size = min(self.max_samples, X.shape[0])
         max_depth = int(np.ceil(np.log2(sample_size)))
         for _ in range(self.n_estimators):
@@ -310,28 +331,33 @@ class IsolationForest:
             tree = IsolationTree(max_depth=max_depth)
             tree.fit(X[idx])
             self.trees.append(tree)
+        return self
 
     def anomaly_score(self, X):
-        avg_path = average path length across all trees
-        scores = 2.0 ** (-avg_path / c(max_samples))
-        return scores
+        avg_path = np.zeros(X.shape[0])
+        for tree in self.trees:
+            for i in range(X.shape[0]):
+                avg_path[i] += tree.path_length(X[i])
+        avg_path /= self.n_estimators
+        c = _c_factor(min(self.max_samples, self.n_train))
+        return 2.0 ** (-avg_path / c) if c > 0 else np.zeros(X.shape[0])
 ```
 
-O fator de normalização `c(n)`é o comprimento esperado de uma busca fracassa numa árvore de busca binária com n elementos.`2 * H(n-1) - 2*(n-1)/n`onde`H`Esta normalização garante que as pontuações sejam comparáveis em conjuntos de dados de diferentes tamanhos.
+归一化因子 `c(n)`(代码中                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          `_c_factor`) é incluído $n$O elemento de busca binária na árvore de busca falha em encontrar a expectativa de longo caminho, igual a `2 * H(n-1) - 2*(n-1)/n`, entre os `H`É o número e o número (Harmonic Number) ⋅ assim como o original isolamento forestal, o código usa o padrão de aproximação `H(i) ≈ ln(i) + 0.5772`(Eurasuma) ⋅ A redução assegura a comparação de resultados de diferentes conjuntos de dados.
 
-### Scenários de demonstração
+### 演示场景(Scenários de demonstração)
 
-O código gera vários cenários de teste:
+代码生成多个测试场景:
 
-1. **Single cluster with outliers.**Um aglomerado Gaussiano 2D com anomalias injetadas longe do centro.
-2. **Multimodal data.**Três aglomerados de tamanhos e densidades diferentes. Os pontos entre os aglomerados são anómalos.
-3. **High-dimensional data.**50 características, mas as anomalias diferem em apenas 5 delas.
+1. **带离群点的单簇。**O que é que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é.
+2. **多峰数据。**Três dimensões e densidade diferentes, por vezes diferentes.
+3. **高维数据。**50 características, mas as anomalias só diferem entre as cinco.
 
-Cada demonstração compara todos os métodos usando precisão, recall, F1, e Precision@k.
+Cada apresentação usa a precisão, a recitação, a F1 e a precisão, comparando todos os métodos.
 
-## Usá-lo
+## 实际应用(Use It)
 
-Com sklearn (usando implementações de biblioteca, não a partir do zero):
+Utilize sklearn ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓ ̓  ̓                                                                                                                                                                                                        
 
 ```python
 from sklearn.ensemble import IsolationForest
@@ -346,24 +372,24 @@ lof.fit(X_train)
 predictions = lof.predict(X_test)
 ```
 
-Nota `contamination`A definição correta é importante - muito baixo deixa de existir anomalias, muito alto cria falsos alarmes.
+Atenção,`contamination`setting anticipation abnormal proportion──setting correct is important: too low will miss out abnormal, too high will generate error report──setting correct is important: too low will miss out abnormal, too high will generate error report──setting correct is important: too low will miss out abnormal, too high will generate error reporting──setting correct is important: too low will miss out abnormal, too high will generate error reporting──setting correct is important: too low will miss out abnormal, too high will generate error reporting──setting correct is important: too low will miss out abnormal, too high will generate error reporting──setting wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong wrong
 
-O código está em `anomaly_detection.py`Comparar implementações a partir do zero com as de sklearn com base nos mesmos dados.
+`anomaly_detection.py`O código central é comparado com o do zero realizado em dados similares.
 
-### Parâmetro de Contaminação
+### Skelarn 的污染比例参数(sklearn Parâmetro de Contaminação)
 
-O `contamination`O parâmetro no sklearn determina o limiar para a conversão de pontuações de anomalia contínua em previsões binárias.
+Sklern 中的 `contamination`Decidirá transformar o resultado de uma variação de valores em valores de previsão de dois valores, sem alterar o resultado de nível inferior.
 
 ```python
 iso_5 = IsolationForest(contamination=0.05)
 iso_10 = IsolationForest(contamination=0.10)
 ```
 
-Ambos produzem os mesmos resultados de anomalia.`iso_5`- 5%, enquanto `iso_10`Se não conhece a verdadeira taxa de anomalia (normalmente não conhece), configure a contaminação para "automática" e trabalhe diretamente com as pontuações brutas.
+Os dois têm a mesma diferença, mas...`iso_5`标记前 5%`iso_10`Se não sabermos a taxa de anomalia real, normalmente é assim, a contaminação será definida como "auto", usando diretamente o resultado original.
 
-### Mudanças de controlo de segurança
+### 单类支持向量机 (VM de uma classe)
 
-Outro detector de anomalias não supervisionado que vale a pena conhecer.
+Este é outro teste de anomalia sem supervisão que vale a pena entender.
 
 ```python
 from sklearn.svm import OneClassSVM
@@ -373,91 +399,91 @@ oc_svm.fit(X_train)
 predictions = oc_svm.predict(X_test)
 ```
 
-O `nu`O sistema de análise de dados de classe única funciona bem em conjuntos de dados pequenos e médios, mas não se escala para dados muito grandes (a matriz do núcleo cresce quadraticamente).
+`nu`Os parâmetros de aproximação representam proporções anormais.
 
-### Autoencoder abordagem (previsão)
+### Autoencoder abordagem, Preview)
 
-Os autoencodadores são redes neurais que aprendem a comprimir e reconstruir dados. Treinar em dados normais. No momento do teste, as anomalias têm alto erro de reconstrução porque a rede aprendeu a reconstruir apenas padrões normais.
+Autoencoders são uma rede de aprendizado de compressão e reconstrução de dados. Com treinamento de dados normais, os testes normalmente têm maior erro de construção, pois a rede só consegue reconstruir o modo normal.
 
-Isto é coberto na Fase 3 (Depth Learning), mas o princípio é o mesmo: modelo o que é normal, marca o que desvia.
+A terceira fase da pesquisa é a seguinte:
 
-### Ensemble Detecção de Anomalias
+### 集成异常检测(Assemble Detecção de Anomalia)
 
-Assim como os métodos de conjunto melhoram a classificação (Lessão 11), a combinação de vários detectores de anomalias melhora a detecção.
+Assim como o método de integração do 11o curso para melhorar a classificação, a combinação de vários exames anormais também pode melhorar a verificação.
 
-1. Exercer detectores múltiplos (puntuação Z, IQR, floresta de isolamento, LOF)
-2. Normalize as pontuações de cada detector para [0, 1]
-3. Mediana das pontuações normalizadas
-4. Pontos de bandeira acima do limiar da pontuação média
+1. 运行多个检测器, tais como Z 分数、IQR、孤立森林、LOF
+2. A classificação de cada testeiro é de [0, 1]
+3. Por um lado, a média de resultados
+4. 标记平均分超过值的点
 
-Isso reduz os falsos positivos porque diferentes métodos têm modos de falha diferentes. Um ponto marcado por todos os quatro métodos é quase certamente anômalo. Um ponto marcado por apenas um pode ser uma peculiaridade desse método.
+Os diferentes métodos têm diferentes padrões de falha, por isso pode reduzir os erros de comunicação.
 
-Os conjuntos mais sofisticados pesam cada detector por sua confiabilidade estimada (medida em um conjunto de validação com anomalias conhecidas, se disponível).
+A integração mais complexa será feita de acordo com a estimativa de confiabilidade de cada testeiro.
 
-### Considerações de produção
+### 生产环境注意事项 (considerar a produção)
 
-1. **Threshold drift.**A distribuição de dados muda, o limite fixo fica ultrapassado.
-2. **Alert fatigue.**Muitos falsos alarmes e operadores deixam de prestar atenção, começando com um limiar elevado (menos, mais confiáveis alertas) e diminuindo-o à medida que a confiança se constrói.
-3. **Ensemble approach.**Na produção, combinar vários detectores. Marcar um ponto somente se vários métodos concordarem que é anômalo. Isso reduz significativamente os falsos positivos.
-4. **Feature engineering.**As características brutas raramente são suficientes. Adicione estatísticas de rodamento, proporções, tempo desde o último evento e características específicas de domínio.
-5. **Feedback loop.**Quando os operadores examinam os itens sinalizados e os confirmam ou rejeitam, enviam-nos de volta ao sistema.
+1. **阈值漂移（Threshold Drift）。**Após a alteração da distribuição de dados, o valor fixo é passado de tempo.
+2. **告警疲劳（Alert Fatigue）。**误报太多,操作人员就不再关注──先用较高值,减少报警并提高可靠性,建立信任后再降低──
+3. **集成方案。**O produto é composto por vários testadores, apenas vários métodos concordam com o sinal de talentos anormais, reduzindo significativamente os erros de comunicação.
+4. **特征工程。**As características iniciais são muito poucas, devem ser incluídas na estatística de rolamento, taxa, tempo e área de eventos anteriores.
+5. **反馈循环（Feedback Loop）。**O operador de pesquisa de marcas confirma ou elimina, e depois disso, os resultados serão dados ao sistema.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
-- `outputs/skill-anomaly-detector.md`- uma habilidade de decisão para escolher o detector certo
-- `code/anomaly_detection.py`-- Z-score, IQR e Isolação Forest desde zero, com comparação sklearn
+本课产出:
+- `outputs/skill-anomaly-detector.md`: seleccion合适检测器's decisão habilidades
+- `code/anomaly_detection.py`A partir de zero: realização de Z, número de divisões, RQI, isolamento de florestas, e comparação com a
 
-### Escolhendo um limiar
+### 选择值(Escolher um limiar)
 
-A pontuação de anomalia é contínua, é preciso um limite para tomar decisões binárias, é uma decisão de negócios, não técnica.
 
-Consideremos dois cenários:
-- **Fraud detection.**A falta de fraude é cara (reembolso, confiança do cliente).
-- **Equipment maintenance.**Um falso alarme significa um desligamento desnecessário que custa muito .$50,000. A missed failure means a $500 mil reparos, fixa o limite para equilibrar os custos.
 
-Em ambos os casos, o limite ideal depende da relação de custos entre falsos positivos e falsos negativos.
+考虑两种场景:
+- **欺诈检测。**漏掉欺诈代价高,包括拒付和客户信任损失; 误报只需分析员花5分钟调查;;应降低值,捕获更多欺诈,接受更多误报;;
+- **设备维护。**误报引发不必停机, custo 50.000 美元;漏掉故障 significa 500.000 美元维修──应设置值平衡两种成本──
 
-### Escalada para produção
+Em ambos os casos, o melhor valor depende da relação de custos falsos e negativos.
 
-Para detecção de anomalias em tempo real na produção:
+### 扩展到生产(Escalação para produção)
 
-1. **Batch training, online scoring.**Treinar o modelo periodicamente (diariamente, semanalmente) com dados normais recentes.
-2. **Feature computation must match.**Se você treinou com estatísticas de rolamento durante 30 dias, precisa de 30 dias de história para calcular características para uma nova observação.
-3. **Score distribution monitoring.**Seguir a distribuição das pontuações de anomalia ao longo do tempo. Se a pontuação média deslocar-se para cima, ou os dados estão a mudar ou o modelo está obsoleto.
-4. **Explainability.**Quando marcar uma anomalia, diga porquê. Z-score: "Figura X é de 4,2 desvios padrão acima do normal". Isolação Floresta: "Este ponto foi isolado em 3,1 divisões em média (pontos normais tomam 8,5). "
+O que é o problema?
 
-## Exercícios
+1. **批量训练、在线评分。**定期, por exemplo, diariamente ou semanalmente, com modelo de treinamento de dados normais de recentes períodos; cada nova observação chega a um momento de avaliação imediata.
+2. **特征计算必须一致。**Se o treinamento usa 30 dias de dados, para novos dados também é necessário 30 dias de história,
+3. **监控得分分布。**Se o índice médio aumenta, pode ser uma variação de dados, também pode ser um modelo de tempo.
+4. **可解释性（Explainability）。**标记异常时说明原因──Z 分数:特征 X 高于正常水平 4.2 个标准差──孤立森林:此点平均经过3.1次分裂就被隔离,正常点需要8.5次──
 
-1. **Threshold tuning.**Execute o detector de pontuação Z com limiares de 1.0 a 5.0 em etapas de 0.5.
+## 练习(Exercícios)
 
-2. **Multivariate anomalies.**Criar dados 2D onde cada característica individual parece normal, mas a combinação é anómala (por exemplo, pontos longe da diagonal do cluster principal). Mostrar que o Z-score por característica perde estes, mas Isolation Forest os pega.
+1. **阈值调优。**Em 0,5 por passo, de 1.0 a 5.0                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
 
-3. **LOF from scratch.**Implementar o Local Outlier Factor usando os vizinhos mais próximos de k. Compare com o LocalOutlierFactor de sklearn nos mesmos dados. Use k=10 e k=50 - como a escolha de k afeta os resultados?
+2. **多变量异常。**Construir dados em duas dimensões, fazendo com que cada característica seja normal, mas a composição é anormal, por exemplo, distante do principal e de pontos de linha de angular.
 
-4. **Streaming anomaly detection.**Modifique o detector de pontuação Z para funcionar em uma configuração de streaming: atualize a média e a variância em execução à medida que novos pontos chegam (algoritmo online de Welford).
+3. **从零实现 LOF。**Utilize k proximidade para realizar o isolamento local, em comparação com o LocalOutlierFactor de sklearn, em dados similares.$k=10$和 $k=50$- Não .$k$Como a escolha afeta o resultado?
 
-5. **Real-world evaluation.**Tomar um conjunto de dados com anomalias conhecidas (fraude de cartão de crédito da Kaggle, por exemplo). Avalie os quatro métodos usando precision@100, precision@500 e AUPRC. Qual método funciona melhor? Por quê?
+4. **流式异常检测。**Modificar o Z-partilha de teste, tornando-o adequado para ambiente fluido: novo ponto de chegada, usando o algoritmo online Welford atualizar a execução de média e diferença de partilha.
 
-## Termos-chave
+5. **真实评估。**选择有已知异常的数据集,例如 Kaggle 信用卡欺诈数据──使用精度@100、精度@500 和 AUPRC 评估四种方法──哪种最好?为什么?
 
-| Term | What people say | What it actually means |
+## 关键术语(Condimentos-chave)
+
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Anomaly | "Outlier, unusual point" | A data point that deviates significantly from the expected pattern of normal data |
-| Point anomaly | "A single weird value" | An individual observation that is unusual regardless of context |
-| Contextual anomaly | "Normal value, wrong context" | An observation that is unusual given its context (time, location, etc.) but might be normal in another context |
-| Isolation Forest | "Random splits to find outliers" | An ensemble of random trees that isolates anomalies with fewer splits than normal points |
-| Local Outlier Factor | "Compare density to neighbors" | A method that flags points whose local density is much lower than their neighbors' density |
-| Z-score | "Standard deviations from mean" | (x - mean) / std, measuring how far a point is from the center in units of standard deviation |
-| IQR | "Interquartile range" | Q3 - Q1, measuring the spread of the middle 50% of data, used for robust outlier detection |
-| Contamination | "Expected fraction of anomalies" | A hyperparameter telling the detector what proportion of the data it should flag as anomalous |
-| Precision@k | "Of the top k flags, how many are real" | Precision computed on only the k most suspicious points, useful for imbalanced anomaly detection |
-| AUPRC | "Area under precision-recall curve" | A metric that summarizes precision-recall performance across all thresholds, better than AUROC for imbalanced data |
+| 异常（Anomaly） | “离群点、不寻常点” | 显著偏离正常数据预期模式的数据点 |
+| 点异常（Point Anomaly） | “单个奇怪的值” | 无论上下文如何都不寻常的单个观测 |
+| 上下文异常（Contextual Anomaly） | “正常值，错误上下文” | 在时间、地点等给定上下文中不寻常，但在其他上下文可能正常的观测 |
+| 孤立森林（Isolation Forest） | “随机分裂找离群点” | 通过比正常点更少的分裂隔离异常的随机树集成 |
+| 局部离群因子（Local Outlier Factor） | “与邻居比较密度” | 标记局部密度远低于邻居密度的点的方法 |
+| Z 分数（Z-Score） | “离均值多少个标准差” | $(x - \text{mean}) / \text{std}$，以标准差为单位衡量点偏离中心的距离 |
+| 四分位距（IQR） | “四分位间距” | $Q3 - Q1$，衡量中间 50% 数据的离散程度，用于鲁棒离群检测 |
+| 污染比例（Contamination） | “预期异常比例” | 告诉检测器应将多少比例数据标为异常的超参数 |
+| 前 k 项精确率（Precision@k） | “前 k 个标记中多少是真的” | 仅对最可疑的 $k$ 个点计算精确率，适用于不平衡异常检测 |
+| 精确率–召回率曲线下面积（AUPRC） | “PR 曲线下的面积” | 汇总所有阈值下精确率与召回率表现的指标，对不平衡数据优于 AUROC |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Liu et al., Isolation Forest (2008)](https://cs.nju.edu.cn/zhouzh/zhouzh.files/publication/icdm08b.pdf)-- o papel original de Isolamento Floresta
-- [Breunig et al., LOF: Identifying Density-Based Local Outliers (2000)](https://dl.acm.org/doi/10.1145/342009.335388)-- o papel LOF original
-- [scikit-learn Outlier Detection docs](https://scikit-learn.org/stable/modules/outlier_detection.html)-- visão geral de todos os detectores de anomalias de sklearn
-- [Chandola et al., Anomaly Detection: A Survey (2009)](https://dl.acm.org/doi/10.1145/1541880.1541882)-- análise abrangente dos métodos de detecção de anomalias
-- [Goldstein and Uchida, A Comparative Evaluation of Unsupervised Anomaly Detection Algorithms (2016)](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0152173)-- comparação empírica de 10 métodos em conjuntos de dados reais
+- [Liu 等：孤立森林（Isolation Forest，2008）](https://cs.nju.edu.cn/zhouzh/zhouzh.files/publication/icdm08b.pdf): isolação de florestas
+- [Breunig 等：LOF：识别基于密度的局部离群点（Identifying Density-Based Local Outliers，2000）](https://dl.acm.org/doi/10.1145/342009.335388)O amor
+- [scikit-learn 离群检测文档（Outlier Detection Docs）](https://scikit-learn.org/stable/modules/outlier_detection.html)Aprenda todas as peças de teste
+- [Chandola 等：异常检测综述（Anomaly Detection: A Survey，2009）](https://dl.acm.org/doi/10.1145/1541880.1541882): Análise completa do método de inspecção anormal
+- [Goldstein 与 Uchida：无监督异常检测算法的比较评估（A Comparative Evaluation of Unsupervised Anomaly Detection Algorithms，2016）](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0152173)A comparação de 10 métodos em um conjunto de dados real

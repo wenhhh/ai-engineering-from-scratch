@@ -1,159 +1,165 @@
-# Regressão linear
+# 线性回归 (Regressão linear)
 
-> A regressão linear traça a melhor linha reta através dos seus dados. É o "mundo de olá" do aprendizado de máquina.
+> 线性归归为数据拟合最合适的直线,是机器学习 (Machine Learning) Hello world──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 1 (Linear Algebra, Calculus, Optimization), Phase 2 Lesson 1
-**Time:** ~90 minutes
+**Languages:** Python, Julia, Rust
+**Prerequisites:** 阶段 1（线性代数、微积分、优化），阶段 2 第 1 课
+**Time:** ~90 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Derivar as regras de atualização de descida de gradiente para o erro quadrado médio e implementar regressão linear a partir do zero
-- Comparar a descida de gradiente e a equação normal em termos de complexidade computacional e quando usar cada
-- Construir um modelo de regressão linear múltipla com padronização de características e interpretar os pesos aprendidos
-- Explique como a regressão de Ridge (regularizar L2) impede o sobreajuste por penalização de pesos grandes
+- 推导平均差差的梯度下降更新规则,并从零实现线性回归
+- Comparar a redução de gradiente com a complexidade de cálculo das equívocas normais e suas respectivas situações de aplicação
+- Construir um modelo de retorno multi-linear padronizado, e explicar o peso do
+- 解释回归(Ridge Regression) de L2 正则化 如何通过惩罚大权重防止过拟合
 
-## O problema
+## 问题(O problema)
 
-Você tem dados: tamanhos de casas e seus preços de venda. Você quer prever o preço de uma casa nova dada o seu tamanho. Você pode olhar para ele em um gráfico de disperso, mas você precisa de uma fórmula. Você precisa de uma linha que melhor se encaixa nos dados para que você possa conectar qualquer tamanho e obter uma previsão de preço.
+Você tem um conjunto de dados sobre a área de habitação e preço de venda, que deseja basear-se no preço de pré-estimativa de área da nova casa. Você pode fazer um pre-estimativo no gráfico de pontos de expansão, mas na realidade precisa de uma fórmula: encontrar a linha direta mais adequada aos dados, e entrar em qualquer área pode obter uma previsão de preço.
 
-A regressão linear dá-lhe essa linha. O mais importante, ela introduz todo o ciclo de treinamento de ML: definir um modelo, definir uma função de custo, otimizar os parâmetros. Todo algoritmo ML segue esse mesmo padrão. Dominar aqui com o caso mais simples, e você vai reconhecê-lo em todos os lugares.
+O regresso linear pode dar esta linha direta. Mais importante, ele deu origem a um ciclo completo de treinamento de aprendizado de máquina: definir modelos, definir funções de preço, otimizar parâmetros. Todos os algoritmos de aprendizado de máquina seguem este modelo.
 
-Não se trata apenas de problemas simples. A regressão linear é usada em sistemas de produção para previsão de demanda, análise de testes A/B, modelagem financeira e como linha de base para cada tarefa de regressão.
+Não é apenas aplicável a questões simples. O sistema de produção usa regressões lineares para prever a demanda, fazer análises de testes e construir finanças.
 
-## O conceito
+## 概念(O conceito)
 
-### O Modelo
+### 模型(O Modelo)
 
-A regressão linear assume uma relação linear entre entrada (x) e saída (y):
+线性回归假设输入($x$)$y$) existem relações sexuais:
 
-```
+```math
 y = wx + b
 ```
 
-- `w`(peso/inclinação): quanto a y muda quando x aumenta em 1
-- `b`(bias/intercepção): o valor de y quando x = 0
+- `w`(权重/斜率,Peso/Slope):$x$增加 1 时 $y$de variação
+- `b`(偏置/截距, Bias/Intercept):$x = 0$时  $y$Valor
 
-Para entradas múltiplas (funções), este se estende a:
+对于多个输入(特征,Feature), pode ser expandido para:
 
-```
-y = w1*x1 + w2*x2 + ... + wn*xn + b
-```
-
-Ou em forma vetorial: `y = w^T * x + b`
-
-O objetivo: encontrar os valores de w e b que tornem o y previsto o mais próximo possível do y real em todos os exemplos de treinamento.
-
-### A função custo (erro quadrado médio)
-
-Como medir "o mais próximo possível"? Você precisa de um único número que capte o quão errados suas previsões são. A escolha mais comum é o erro médio quadrado (MSE):
-
-```
-MSE = (1/n) * sum((y_predicted - y_actual)^2)
+```math
+y = w_1 x_1 + w_2 x_2 + \cdots + w_n x_n + b
 ```
 
-Por que quadrado? Duas razões. Primeiro, penaliza erros grandes mais do que pequenos erros (um erro de 10 é 100 vezes pior do que um erro de 1, não 10x). Segundo, a função quadrada é lisa e diferenciável em todos os lugares, o que torna a otimização direta.
+Ou escrever em forma de:$y = w^T x + b$
 
-A função custo cria uma superfície. Para um único peso w e bias b, a superfície MSE parece uma tigela (um paraboloide convexo).
+目標是找到 $w$和 $b$, fazer todos os treinos de amostra de previsão $y$尽可能接近实际 $y$- Não.
 
-### Descenso gradual
+### 代价函数:均方误差(A função custo: Erro médio quadrado)
 
-A descida gradual encontra o fundo da tigela, fazendo passos para baixo.
+Como medir o máximo possível de aproximação? precisa usar um número geral de erros de previsão.
+
+```math
+\text{MSE} = \frac{1}{n} \sum (y_{\text{predicted}} - y_{\text{actual}})^2
+```
+
+Por que tomar quadrado? Há duas razões. Primeiro, é mais pesado para o grande erro: o erro 10 é 100 vezes o erro 1, e não 10 vezes.
+
+A função de preço forma uma forma de forma.$w$E em posição$b$,MSE 曲面像一碗,凸抛物面,Convex Paraboloid) ⋅ Bowl bottom é MSE 最小的位置,训练就是寻找这个碗底.
+
+### 梯度下降 (Descenso gradual)
+
+梯度下降通过逐步下坡寻找碗底──
 
 ```mermaid
 flowchart TD
-    A[Initialize w and b randomly] --> B[Compute predictions: y_hat = wx + b]
-    B --> C[Compute cost: MSE]
-    C --> D[Compute gradients: dMSE/dw, dMSE/db]
-    D --> E[Update parameters]
-    E --> F{Cost low enough?}
-    F -->|No| B
-    F -->|Yes| G[Done: optimal w and b found]
+    A[随机初始化 w 和 b] --> B[计算预测值：y_hat = wx + b]
+    B --> C[计算代价：MSE]
+    C --> D[计算梯度：dMSE/dw, dMSE/db]
+    D --> E[更新参数]
+    E --> F{代价足够低了吗？}
+    F -->|否| B
+    F -->|是| G[完成：找到最优 w 和 b]
 ```
 
-Os gradientes dizem duas coisas: qual a direção para mover cada parâmetro e quanto mover.
+A gradiência diz duas coisas: cada parâmetro deve mover-se em que direção e quanto se move.
 
-Para MSE com y_hat = wx + b:
+- Não .$\hat{y} = wx + b$时,MSE 的梯度为:
 
-```
-dMSE/dw = (2/n) * sum((y_hat - y) * x)
-dMSE/db = (2/n) * sum(y_hat - y)
-```
-
-A regra de actualização:
-
-```
-w = w - learning_rate * dMSE/dw
-b = b - learning_rate * dMSE/db
+```math
+\begin{aligned}
+\frac{\partial \text{MSE}}{\partial w} &= \frac{2}{n} \sum (\hat{y} - y) \, x \\
+\frac{\partial \text{MSE}}{\partial b} &= \frac{2}{n} \sum (\hat{y} - y)
+\end{aligned}
 ```
 
-A taxa de aprendizagem controla o tamanho do passo. Muito grande: você ultrapassa o mínimo e diverge. Muito pequeno: o treinamento leva para sempre. Valores iniciais típicos: 0,01, 0,001 ou 0,0001.
+更新规则如下:
 
-### A Equação Normal (Solução de Forma Fechada)
-
-Para regressão linear especificamente, há uma fórmula direta que dá os pesos ótimos sem qualquer iteração:
-
-```
-w = (X^T * X)^(-1) * X^T * y
-```
-
-Isso inverte uma matriz para resolver para w em um passo. Funciona perfeitamente para pequenos conjuntos de dados. Para grandes conjuntos de dados (milhões de linhas ou milhares de características), a descida de gradiente é preferida porque a inversão da matriz é O(n^3) no número de características.
-
-### Regressão Linear Multipla
-
-Com múltiplas características, o modelo se torna:
-
-```
-y = w1*x1 + w2*x2 + ... + wn*xn + b
+```math
+\begin{aligned}
+w &= w - \text{learning\_rate} \cdot \frac{\partial \text{MSE}}{\partial w} \\
+b &= b - \text{learning\_rate} \cdot \frac{\partial \text{MSE}}{\partial b}
+\end{aligned}
 ```
 
-Tudo funciona da mesma forma: MSE é a função de custo, descida de gradiente atualiza todos os pesos simultaneamente. A única diferença é que você está montando um hiperplano em vez de uma linha.
+Taxa de aprendizagem (taxa de aprendizagem) control步长──太大时会过最小值并发散;太小时训练会十分长──常见初始值为0.01、0.001或0.0001──
 
-A escalação de características importa aqui. Se uma característica varia de 0 a 1 e outra varia de 0 a 1.000.000, a descida de gradiente vai ter dificuldade porque a superfície de custo se alongua.
+### 正规方程:闭式解(A Equação Normal: Solução de Forma Fechada)
 
-### Regressão polinômica
+Para o regresso sexual, pode-se usar diretamente uma fórmula, sem necessidade de obter o máximo peso:
 
-E se a relação não for linear? Você ainda pode usar regressão linear criando características polinômias:
-
-```
-y = w1*x + w2*x^2 + w3*x^3 + b
+```math
+w = (X^T X)^{-1} X^T y
 ```
 
-Isto ainda é regressão "linear" porque o modelo é linear nos pesos (w1, w2, w3).
+O método é de um passo atrás.$w$, adaptado a pequenos dados.$O(n^3)$- Não.
 
-Polinômios de grau superior podem caber curvas mais complexas, mas correm o risco de sobreajustar. Um polinômio de grau 10 passará por todos os pontos de um conjunto de dados de 10 pontos, mas prevê mal sobre novos dados.
+### 多元线性回归 (Múltiplo Regressão Linear)
 
-### R-Correção quadrada
+存在多特征时,模型变为:
 
-O MSE diz-lhe o quão errado você está, mas o número depende da escala de y. R-quadrado (R^2) dá uma medida independente da escala:
-
-```
-R^2 = 1 - (sum of squared residuals) / (sum of squared deviations from mean)
-    = 1 - SS_res / SS_tot
+```math
+y = w_1 x_1 + w_2 x_2 + \cdots + w_n x_n + b
 ```
 
-- R^2 = 1,0: previsões perfeitas
-- R^2 = 0,0: o modelo não é melhor do que prever a média cada vez
-- R^2 < 0,0: o modelo é pior do que prever a média
+工作原理不变: Em MSE como função de preço, através da gradiência baixa ao mesmo tempo actualizar todos os direitos de peso. A única diferença é que agora se adapta a superplano (Hyperplane) e não a linha reta.
 
-### Previsão de regularização (regressão de Ridge)
+Se um recurso é de 0 a 1, outro é de 0 a 1.000.000, a curva de preço será aumentada, tornando a redução de gradiente difícil de aceitar.
 
-Quando você tem muitos recursos, o modelo pode overfit atribuindo grandes pesos.
+### 多项式回归 (Regressão polinômica)
 
+Se a relação não for linear, através da construção de características multi-moduladas, ainda pode ser usada a regressão linear:
+
+```math
+y = w_1 x + w_2 x^2 + w_3 x^3 + b
 ```
-Cost = MSE + lambda * sum(w_i^2)
+
+Isto ainda é um regresso sexual, porque o modelo é sobre o peso.$w_1, w_2, w_3$- É sexual, só usou.$x$De características não-lineares:
+
+O método de alta frequência pode se adaptar a curvas mais complexas, mas há um risco de adaptação.
+
+### Determine os números (R-Squared Score)
+
+O MSE diz-te que há muitos erros, mas o valor depende de$y$É a medida.$R^2$) forneceu medidas não relacionadas com a medida:
+
+```math
+\begin{aligned}
+R^2 &= 1 - \frac{\text{sum of squared residuals}}{\text{sum of squared deviations from mean}} \\
+&= 1 - \frac{SS_{\text{res}}}{SS_{\text{tot}}}
+\end{aligned}
 ```
 
-O termo penalidade desencoraja grandes pesos. O lambda hiperparâmetro controla a troca: lambda mais alta significa pesos menores e mais regularização. Isto é abordado em profundidade em uma lição posterior.
+- $R^2 = 1.0$Previo: totalmente准确
+- $R^2 = 0.0$Modelo não é melhor do que o valor médio de previsão
+- $R^2 < 0.0$Modelo: modelo比预测均值还差
+
+### 正则化预览:回归(Regularization Preview: Ridge Regression)
+
+Tráfico muito tempo, modelo pode ser dado por dar muito peso e sobre-aplicado.
+
+```math
+\text{Cost} = \text{MSE} + \lambda \sum w_i^2
+```
+
+惩罚项抑制大权重──超参数(Hyperparameter)$\lambda$ controlar este peso:$\lambda$越大,权重越小,正则化越强──后课程会深入讲解, agora primeiro compreender este método e seu papel é
 
 ```figure
 linear-regression-fit
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: Gerenciar dados de amostra
+### 第 1 步:生成样本数据 (Generar dados de amostra)
 
 ```python
 import random
@@ -173,7 +179,7 @@ print(f"True relationship: y = {TRUE_W}x + {TRUE_B} (+ noise)")
 print(f"First 5 points: {[(round(X[i], 2), round(y[i], 2)) for i in range(5)]}")
 ```
 
-### Passo 2: Regressão linear a partir do zero com descida de gradiente
+### 第 2 步: Use梯度下降从零实现线性归归 (Regressão linear do zero com descida de gradiente)
 
 ```python
 class LinearRegression:
@@ -226,7 +232,7 @@ print(f"True:    y = {TRUE_W}x + {TRUE_B}")
 print(f"R-squared: {model.r_squared(X, y):.4f}")
 ```
 
-### Passo 3: Equação normal (solução de forma fechada)
+### 第 3 步:正规方程与闭式解 (equação normal: solução fechada)
 
 ```python
 class LinearRegressionNormal:
@@ -262,7 +268,7 @@ print(f"Learned: y = {model_normal.w:.4f}x + {model_normal.b:.4f}")
 print(f"R-squared: {model_normal.r_squared(X, y):.4f}")
 ```
 
-### Passo 4: Regressão linear múltipla
+### 第 4 步:多元线性回归 (Regressão linear múltipla)
 
 ```python
 class MultipleLinearRegression:
@@ -351,7 +357,7 @@ print(f"Bias (standardized): {multi_model.bias:.4f}")
 print(f"R-squared: {multi_model.r_squared(X_scaled, y_scaled):.4f}")
 ```
 
-### Passo 5: Regressão polinômica
+### 第 5 步:多项式回归 (regressão polinômica)
 
 ```python
 class PolynomialRegression:
@@ -419,7 +425,7 @@ print("\nDegree 2 fits the true curve well. Degree 5 fits training data slightly
 print("but risks overfitting on new data.")
 ```
 
-### Passo 6: Regressão de escala (regularizar L2)
+### 第 6 步:归归与L2 正则化(Ridge regression: L2 regularização)
 
 ```python
 class RidgeRegression:
@@ -464,9 +470,9 @@ print(f"Plain weights: {[round(w, 4) for w in multi_model.weights]}")
 print("Ridge weights are smaller (shrunk toward zero) due to the L2 penalty.")
 ```
 
-## Usá-lo
+## 实际应用(Use It)
 
-Agora a mesma coisa com o scikit-learn, que é o que você vai realmente usar na produção.
+Agora, com um pouco de aprendizagem, você pode fazer o mesmo trabalho, que é também uma ferramenta de uso prático no ambiente de produção.
 
 ```python
 from sklearn.linear_model import LinearRegression as SklearnLR
@@ -510,39 +516,39 @@ print(f"Ridge R-squared: {r2_score(y_test, ridge.predict(X_test_scaled)):.4f}")
 print(f"Ridge coefficient: {ridge.coef_[0]:.4f}")
 ```
 
-A sua implementação desde o zero e a scikit-learn produzem os mesmos resultados. A diferença: scikit-learn lida com casos de borda, estabilidade numérica e otimização de desempenho. Use a biblioteca para produção. Use a versão do zero para entender o que está acontecendo.
+A diferença é que a aprendizagem pequena lida com a situação de fronteira, a estabilidade numérica e a optimização de desempenho, a base de dados de utilização do ambiente de produção, a partir de zero realizações é usada para entender os princípios internos.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz:
-- `outputs/skill-regression.md`- habilidade para escolher a abordagem de regressão correta com base no problema
+本课产出:
+- `outputs/skill-regression.md`Baseando-se no problema escolher o método de regressão
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Implementar descida de gradiente de lote, descida de gradiente estocástico (SGD) e descida de gradiente de mini lote. Compare a velocidade de convergência no mesmo conjunto de dados. Qual converge mais rápido? Qual tem a curva de custo mais suave?
-2. Gerar dados a partir de uma função cúbica (y = ax^3 + bx^2 + cx + d + ruído). Polinômios de graus 1, 3 e 10. Compare treinamento R^2 e teste R^2.
-3. Implementar a regressão de Lasso (regularização L1: penalidade * soma alfa em direção = i i i i i i i i)). Treinar os dados de habitação de várias características. Comparar quais pesos vão para zero vs Ridge. Por que L1 produz soluções escassas enquanto L2 não?
+1. 实现批量梯度下降 (BATCH GRADIENT DESCENT) 随机梯度下降 (STOCHASTIC GRADIENT DESCENT, SGD) 及小批量梯度下降 (Mini-batch Gradient DesCENT) ⋅
+2. Use três vezes$y = ax^3 + bx^2 + cx + d + \text{noise}$(Generar dados, comparar treinamento)$R^2$Com testes$R^2$Quantas vezes o que se passa é evidente?
+3. 实现 Lasso 回归(Lasso Regressão), adoção L1 正则化:$\text{penalty} = \alpha \sum \lvert w_i \rvert$◊ Em muitos aspectos da construção de casas, em comparação com a sua recuperação, quais os seus valores de peso variam para zero?
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Linear regression | "Draw a line through data" | Find weight w and bias b that minimize the sum of squared differences between wx+b and actual y values |
-| Cost function | "How bad the model is" | A function that maps model parameters to a single number measuring prediction error, which optimization minimizes |
-| Mean squared error | "Average of squared errors" | (1/n) * sum of (predicted - actual)^2, penalizing large errors disproportionately |
-| Gradient descent | "Walk downhill" | Iteratively adjust parameters in the direction that reduces the cost function, using partial derivatives |
-| Learning rate | "Step size" | A scalar that controls how much parameters change per gradient descent step |
-| Normal equation | "Solve it directly" | The closed-form solution w = (X^T X)^-1 X^T y that gives optimal weights without iteration |
-| R-squared | "How good the fit is" | The fraction of variance in y explained by the model, ranging from negative infinity to 1.0 |
-| Feature scaling | "Make features comparable" | Transforming features to similar ranges (e.g., zero mean, unit variance) so gradient descent converges faster |
-| Regularization | "Penalize complexity" | Adding a term to the cost function that shrinks weights, preventing overfitting |
-| Ridge regression | "L2 regularization" | Linear regression with a penalty of lambda * sum(w_i^2) added to MSE |
-| Polynomial regression | "Fitting curves with linear math" | Linear regression on polynomial features (x, x^2, x^3, ...), still linear in the weights |
-| Overfitting | "Memorizing training data" | Using a model so complex that it fits noise in training data and fails on new data |
+| 线性回归（Linear Regression） | “画一条穿过数据的直线” | 寻找权重 $w$ 和偏置 $b$，使 $wx+b$ 与实际 $y$ 值之差的平方和最小 |
+| 代价函数（Cost Function） | “模型有多差” | 将模型参数映射为衡量预测误差的单个数值，优化的目标是将其最小化 |
+| 均方误差（Mean Squared Error） | “误差平方的平均值” | $\frac{1}{n} \sum (\text{predicted} - \text{actual})^2$，对大误差施加不成比例的更重惩罚 |
+| 梯度下降（Gradient Descent） | “走下坡” | 利用偏导数，沿减小代价函数的方向迭代调整参数 |
+| 学习率（Learning Rate） | “步长” | 控制每一步梯度下降中参数变化幅度的标量 |
+| 正规方程（Normal Equation） | “直接求解” | 无须迭代即可求得最优权重的闭式解 $w = (X^T X)^{-1} X^T y$ |
+| 决定系数（R-squared） | “拟合得有多好” | 模型解释的 $y$ 方差所占比例，取值从负无穷到 1.0 |
+| 特征缩放（Feature Scaling） | “让特征可比” | 将特征变换到相近范围（例如零均值、单位方差），使梯度下降更快收敛 |
+| 正则化（Regularization） | “惩罚复杂度” | 在代价函数中加入收缩权重的项，以防过拟合 |
+| 岭回归（Ridge Regression） | “L2 正则化” | 在 MSE 上增加 $\lambda \sum w_i^2$ 惩罚项的线性回归 |
+| 多项式回归（Polynomial Regression） | “用线性数学拟合曲线” | 对多项式特征（$x, x^2, x^3, \ldots$）进行线性回归，模型关于权重仍是线性的 |
+| 过拟合（Overfitting） | “记住训练数据” | 模型过于复杂，拟合了训练数据的噪声，因而无法适用于新数据 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [An Introduction to Statistical Learning (ISLR)](https://www.statlearning.com/)-- PDF gratuito, os capítulos 3 e 6 cobrem regressão linear e regularização com exemplos práticos de R
-- [The Elements of Statistical Learning (ESL)](https://hastie.su.domains/ElemStatLearn/)-- PDF gratuito, o companheiro mais matemático da ISLR com tratamento mais profundo da cresta e lasso
-- [Stanford CS229 Lecture Notes on Linear Regression](https://cs229.stanford.edu/main_notes.pdf)-- As notas de Andrew Ng derivando a equação normal e descida de gradiente dos primeiros princípios
-- [scikit-learn LinearRegression documentation](https://scikit-learn.org/stable/modules/linear_model.html)-- referência prática para LinearRegression, Ridge, Lasso e ElasticNet com exemplos de código
+- [统计学习导论（An Introduction to Statistical Learning，ISLR）](https://www.statlearning.com/)PDF, capítulo 3  6 结合 R 实践例介绍线性归归与正规化
+- [统计学习基础（The Elements of Statistical Learning，ESL）](https://hastie.su.domains/ElemStatLearn/)PDF gratuito, mais matemática do que a ISLR, mais aprofundada sobre o regresso e a descrição de Lasso
+- [Stanford CS229 线性回归讲义（Lecture Notes on Linear Regression）](https://cs229.stanford.edu/main_notes.pdf)Andrew Ng's lecture, de princípios básicos para a regulamentação e a gradiência
+- [scikit-learn LinearRegression 文档（documentation）](https://scikit-learn.org/stable/modules/linear_model.html): contém LinearRegression、Ridge、Lasso、ElasticNet 代码示例的实用参考

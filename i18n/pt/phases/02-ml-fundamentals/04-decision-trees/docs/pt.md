@@ -1,77 +1,75 @@
-# Árvores de decisão e florestas aleatórias
+# 决策树与随机森林 ( Árvores de decisão e florestas aleatórias)
 
-> Uma árvore de decisão é apenas um fluxo, mas uma floresta delas é uma das ferramentas mais poderosas do ML.
+> O árvore de decisão é um processo de aprendizagem, mas é uma das ferramentas mais poderosas do aprendizagem de máquina.
 
 **Type:** Build
-**Language:**Python
-**Prerequisites:** Phase 1 (Lessons 09 Information Theory, 06 Probability)
-**Time:** ~90 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 1（第 09 课信息论，第 06 课概率）
+**Time:** ~90 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Implementar cálculos de impureza de Gini, entropia e ganho de informações para encontrar as divisões ótimas da árvore de decisão
-- Construir um classificador de árvore de decisão a partir do zero com controles pré-titular (profundeza máxima, amostras mínimas)
-- Construir uma floresta aleatória usando amostragem de bootstrap e randomization de recursos, e explicar por que reduz a variância
-- Comparar a importância da característica MDI com a importância da permutação e identificar quando a MDI é tendenciosa
+- 实现基尼不纯度 (Gini Impurity) 、(Entropy) 和信息增益 (Information Gain) 的计算, encontrar a melhor decisão 树划分──
+- A partir de zero construção com pré-cortada de ramos (pre-tono) controle (máxima profundidade, menor número de amostras)
+- Utilize auto-assistente采样 (Bootstrap Sampling) 和特征随机化 (Feature Randomization) Construir随机森林,并解释为何能降低方差──
+- Comparar média não pureza baixa (MEDA)
 
-## O problema
+## 问题(O problema)
 
-Você tem dados tabulares. As linhas são amostras, as colunas são características, e há uma coluna-alvo que você quer prever. Você pode jogar uma rede neural para ela. Mas para dados tabulares, os modelos baseados em árvores (árvores de decisão, florestas aleatórias, árvores aumentadas de gradiente) superam consistentemente a aprendizagem profunda. As competições de Kaggle em dados estruturados são dominadas pelo XGBoost e LightGBM, não por transformadores.
+Você tem um conjunto de dados de forma: linha é modelo, linha é característica, uma delas é o objetivo que você quer prever. Você pode usar diretamente a rede neural. Mas para o modelo de dados de forma: árvore de decisão, árvore de aumento de gradiente, o desempenho tem sido superior ao aprendizado profundo.
 
-Por que? As árvores lidam com tipos de características mistos (números e categorias) sem pré-processamento. Eles lidam com relações não lineares sem engenharia de características. Eles são interpretáveis: você pode olhar para a árvore e ver exatamente por que uma previsão foi feita. E florestas aleatórias, que médiamente muitas árvores, são altamente resistentes a sobreajustes em conjuntos de dados de tamanho moderado.
+Por que? Árvores sem necessidade de pré-processamento em relação ao tratamento de características mistas tipo de tipos de valores e tipos de tipos), engenharia sem necessidade de características Engenharia de características) em relação ao tratamento de relações não lineares.
 
-Esta lição constrói árvores de decisão a partir do zero usando divisão recursiva, depois constrói uma floresta aleatória no topo. Você implementará a matemática por trás dos critérios de divisão (impuridade de Gini, entropia, ganho de informações) e entenderá por que um conjunto de aprendizes fracos se torna um forte.
+Este curso usa a divisão de dados de forma regressiva de zero construção de decisão árvore, re-construir assim como floresta. Você vai realizar a divisão de dados de dados de cálculo matemático atrás de Kini não é pureza, 、 informação aumenta), e compreender por que a integração de aprendizagem fraca (Lerador fraco) (Ensemble) pode se tornar um aprendizagem forte.
 
-## O conceito
+## 概念(O conceito)
 
-### O que faz uma árvore de decisão
+### 决策树做什么 (o que uma árvore de decisão faz)
 
-Uma árvore de decisão divide o espaço de características em regiões retangulares, fazendo uma sequência de perguntas sim/não.
+决策树通过提出一连串非问题,把特征空间 (Espaço de características) divide em rectangular.
 
 ```mermaid
 graph TD
-    A["Age < 30?"] -->|Yes| B["Income > 50k?"]
-    A -->|No| C["Credit Score > 700?"]
-    B -->|Yes| D["Approve"]
-    B -->|No| E["Deny"]
-    C -->|Yes| F["Approve"]
-    C -->|No| G["Deny"]
+    A["年龄 < 30？"] -->|是| B["收入 > 50k？"]
+    A -->|否| C["信用评分 > 700？"]
+    B -->|是| D["批准"]
+    B -->|否| E["拒绝"]
+    C -->|是| F["批准"]
+    C -->|否| G["拒绝"]
 ```
 
-Cada nó interno testa uma característica contra um limiar. Cada nó de folha faz uma previsão. Para classificar um novo ponto de dados, você começa na raiz e segue os ramos até chegar a uma folha.
+Cada ponto interno irá comparar uma característica com o valor, cada ponto de folha dará uma previsão.
 
-A árvore é construída de cima para baixo escolhendo, em cada nó, a característica e o limiar que melhor separam os dados.
+树自顶向下构建,在每个节点选择最能区分数据的特征和值──最好由划分准则 (分标准) define──
 
-### Critérios de separação: medição da impureza
+### 划分准则:衡量不纯度 (Critérios de separação: medição da impureza)
 
-Em cada nó, temos um conjunto de amostras. Queremos dividir-los para que os nódulos infantis resultantes sejam o mais "puro" possível, o que significa que cada criança contém principalmente uma classe.
+Cada ponto tem um conjunto de amostras. Depois de separá-los, queremos obter o menor ponto possível, o que significa que cada ponto principal contém a mesma categoria.
 
-**Gini impurity**Messa a probabilidade de uma amostra escolhida aleatoriamente ser classificada erroneamente se for rotulada de acordo com a distribuição de classes nesse nó.
+**基尼不纯度（Gini Impurity）**Measuramento: Se a distribuição de categorias de acordo com esse ponto for atribuída a um modelo escolhido de forma aleatória, a probabilidade de que o modelo seja erroneamente classificado será menor.
 
-```
-Gini(S) = 1 - sum(p_k^2)
-
-where p_k is the proportion of class k in set S.
+```math
+\text{Gini}(S) = 1 - \sum_k p_k^2 \quad \text{where } p_k \text{ is the proportion of class } k \text{ in set } S.
 ```
 
-Para um nó puro (todos uma classe), Gini = 0. Para uma divisão binária com classes 50/50, Gini = 0.5.
+Para os pontos puros, todos pertencem a uma classe, Gini = 0. Para as classes, cada classe ocupa 50/50 de divisões, Gini = 0,5.
 
 ```
-Example: 6 cats, 4 dogs
+示例：6 只猫，4 只狗
 
 Gini = 1 - (0.6^2 + 0.4^2) = 1 - (0.36 + 0.16) = 0.48
 ```
 
-**Entropy**Método de avaliação de dados e de dados de um nó.
+**熵（Entropy）**衡量节点中的信息量 (message)                                                                                                                                                                                                                                                         
+
+```math
+\text{Entropy}(S) = -\sum_k p_k \log_2(p_k)
+```
+
+Para os pontos de pureza, entropia = 0;; para os tipos de divisão de 50/50 de divisão, entropia = 1.0;;
 
 ```
-Entropy(S) = -sum(p_k * log2(p_k))
-```
-
-Para um nó puro, entropia = 0. Para uma divisão binária 50/50, entropia = 1.0.
-
-```
-Example: 6 cats, 4 dogs
+示例：6 只猫，4 只狗
 
 Entropy = -(0.6 * log2(0.6) + 0.4 * log2(0.4))
         = -(0.6 * -0.737 + 0.4 * -1.322)
@@ -79,125 +77,125 @@ Entropy = -(0.6 * log2(0.6) + 0.4 * log2(0.4))
         = 0.971 bits
 ```
 
-**Information gain**é a redução da impureza (entropia ou Gini) após a separação.
+**信息增益（Information Gain）**É o resultado da redução da taxa de desemprego.
 
-```
-IG(S, feature, threshold) = Impurity(S) - weighted_avg(Impurity(S_left), Impurity(S_right))
-
-where the weights are the proportions of samples in each child.
-```
-
-O algoritmo ganancioso em cada nó: tente todas as características e todos os limites possíveis. Escolha o par (função, limite) que maximiza o ganho de informações.
-
-### Como funciona a separação
-
-Para um conjunto de dados com n características e m amostras no nó corrente:
-
-1. Para cada característica j (j = 1 a n):
-   - Classificar as amostras por característica j
-   - Tente cada ponto médio entre valores distintos consecutivos como um limiar
-   - Calcular o ganho de informação para cada limiar
-2. Selecionar a característica e o limiar com o maior ganho de informações
-3. Dividir os dados em esquerda (ponto <= função) e direita (ponto > função)
-4. Recurso em cada criança
-
-Esta abordagem gananciosa não garante a árvore globalmente ideal. Encontrar a árvore ideal é NP-difícil. Mas a divisão gananciosa funciona bem na prática.
-
-### Condições de parada
-
-Sem condições de parada, a árvore cresce até que cada folha seja pura (uma amostra por folha).
-
-**Pre-pruning**para a árvore antes de crescer completamente:
-- Profundeza máxima: parar de se dividir quando a árvore atingir uma profundidade definida
-- Práticas de análise de dados e de dados
-- Ganhamento mínimo de informações: parar se a melhor divisão melhorar a impureza em menos de um limiar
-- Núcleos de folhas máximos: limite o número total de folhas
-
-**Post-pruning**cresce a árvore cheia, depois a corta de volta:
-- A redução de custos e complexidade (usada pela scikit-learn): adiciona uma penalidade proporcional ao número de folhas.
-- Reduzir a poda de erros: remover uma subárvore se o erro de validação não aumentar
-
-A pré-titulação é mais simples e mais rápida. A pós-titulação geralmente produz melhores árvores porque não impede prematuramente as divisões que podem levar a novas divisões úteis.
-
-### Árvores de decisão para regressão
-
-Para regressão, a previsão de folha é a média dos valores-alvo nessa folha.
-
-**Variance reduction**Substitui o ganho de informações:
-
-```
-VR(S, feature, threshold) = Var(S) - weighted_avg(Var(S_left), Var(S_right))
+```math
+\begin{aligned}
+& IG(S, \text{feature}, \text{threshold}) = \text{Impurity}(S) - \text{weighted\_avg}(\text{Impurity}(S_{\text{left}}), \text{Impurity}(S_{\text{right}})) \\[4pt]
+& \text{where the weights are the proportions of samples in each child.}
+\end{aligned}
 ```
 
-Escolha a divisão que reduz a variância mais. A árvore divide o espaço de entrada em regiões e prevê uma constante (a média) em cada região.
+Cada ponto utiliza algoritmo de ganância: tente cada característica e cada possível valor, selecione o maior aumento de informações de cada característica, valor)
 
-### Florestas aleatórias: o poder dos conjuntos
+### 划分如何进行(Como funciona a divisão)
 
-Uma única árvore de decisão é de alta variação. Pequenas mudanças nos dados podem produzir árvores completamente diferentes.
+对于当前节点中具有 $n$- As características$m$个样本的数据集:
+
+1. Para cada característica$j$($j = 1$Até$n$):
+   - 按特征 $j$Para o modelo de ordem
+   - Cada ponto entre os valores de cada outro será o valor de candidato
+   - 计算每个值的信息增益
+2. 选择信息增益 增益 增益 增益 增益 增益 增益 增益 增益 增益 增益 增益 增益 增益 增益 增益 增益 增益 增益 增益 增益 增益 增益 增益 增益 增益 增益 增益 增益 增益 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增 增
+3. 将数据分为左侧(feature <= praze)
+4. Para cada ponto de execução
+
+Este método não garante obter a melhor árvore da área.
+
+### 停止条件(Condições de parada)
+
+ Sem condições de parada, o árvore continuará crescendo até que cada ponto da folha seja puro, ou sem divisão capaz de separar entre as amostras, geralmente se agraciará com uma única amostra
+
+**预剪枝（Pre-pruning）**Na árvore completamente crescer antes de parar de crescer:
+- Maxima profundidade: árvore atingir uma profundidade definida quando parar de dividir
+- Número mínimo de amostras de cada ponto de folha:$k$个时停止
+- Último aumento de informações: melhor divisão trazido Improvimento de impureza menor que o valor quando parar
+- Número máximo de pontos: limite de pontos
+
+**后剪枝（Post-pruning）**Primeiro, deixe o árvore crescer completamente, depois,
+- 代价复杂度剪枝;;Cost-complexity Pruning,slitt-learn Usage of methods): adicionar com o número de pontos de folha em proporção à punição;; aumentar a punição pode ser obtido em árvores menores
+- 误差率降低剪枝(Reduced Error Pruning): Se o removimento de um árvore não aumenta o erro de verificação, é necessário removê-lo
+
+预剪枝更简单、更快──后剪枝通常可以得到更好的树,因为它不会过早停止那些可能引发后续有效分分的分分.
+
+### Usar para regresso de árvores de decisão para regressão)
+
+对于回归 (回归),叶节点的预测是该叶节内目标值的平均值──分分准则也将改变:
+
+Usado**方差减少量（Variance Reduction）**替代信息增益:
+
+```math
+VR(S, \text{feature}, \text{threshold}) = \text{Var}(S) - \text{weighted\_avg}(\text{Var}(S_{\text{left}}), \text{Var}(S_{\text{right}}))
+```
+
+选择使方差降低最多的划分――树将输入空间划分多个区域,并预测每个区域一个常数 (平均值) 
+
+### 随机森林:集成的力量(Forestas aleatórias: o poder dos conjuntos)
+
+As pequenas variações dos dados podem gerar árvores completamente diferentes.
 
 ```mermaid
 graph TD
-    D["Training Data"] --> B1["Bootstrap Sample 1"]
-    D --> B2["Bootstrap Sample 2"]
-    D --> B3["Bootstrap Sample 3"]
-    D --> BN["Bootstrap Sample N"]
-    B1 --> T1["Tree 1<br>(random feature subset)"]
-    B2 --> T2["Tree 2<br>(random feature subset)"]
-    B3 --> T3["Tree 3<br>(random feature subset)"]
-    BN --> TN["Tree N<br>(random feature subset)"]
-    T1 --> V["Aggregate Predictions<br>(majority vote or average)"]
+    D["训练数据"] --> B1["自助样本 1"]
+    D --> B2["自助样本 2"]
+    D --> B3["自助样本 3"]
+    D --> BN["自助样本 N"]
+    B1 --> T1["树 1<br>（随机特征子集）"]
+    B2 --> T2["树 2<br>（随机特征子集）"]
+    B3 --> T3["树 3<br>（随机特征子集）"]
+    BN --> TN["树 N<br>（随机特征子集）"]
+    T1 --> V["汇总预测<br>（多数投票或平均）"]
     T2 --> V
     T3 --> V
     TN --> V
 ```
 
-Duas fontes de aleatoriedade tornam as árvores diversas:
+As duas fontes aleatórias tornam as árvores diversas:
 
-**Bagging (bootstrap aggregating):**Cada árvore é treinada em uma amostra de bootstrap, uma amostra aleatória com substituição dos dados de treinamento. Cerca de 63% das amostras originais aparecem em cada bootstrap (o resto são amostras fora do saco que podem ser usadas para validação).
+**自助聚合（Bootstrap Aggregating，Bagging）：**Cada árvore é treinada em uma amostra autônoma, isto é, a amostra que é liberada de dados de treinamento. Em cada amostra autônoma, cerca de 63% das amostras originais aparecem.
 
-**Feature randomization:**Em cada divisão, apenas um subconjunto aleatório de características é considerado. Para classificação, o padrão é sqrt(n_features). Para regressão, n_features/3. Isso impede que todas as árvores se dividam na mesma característica dominante.
+**特征随机化（Feature Randomization）：**Cada divisão só considera o conjunto de características selecionadas.$\sqrt{n_{\text{features}}}$, voltando a tempo é$n_{\text{features}}/3$ Isto impede que todas as árvores utilizem a mesma característica dominante para se dividir
 
-A principal ideia: a média de muitas árvores descorreladas reduz a variância sem aumentar o viés. Cada árvore individual pode ser mediocre.
+关键认识是: para muitos árvores que se relacionam, a média pode reduzir a diferença de tamanho sem aumentar a diferença de tamanho.
 
-### Importância das características
+### 特征重要性 (Importância das características)
 
-As florestas aleatórias fornecem naturalmente pontuações de importância das características.
+随机森林天然可以提供特征重要性分数── os métodos mais comuns são:
 
-**Mean Decrease in Impurity (MDI):**Para cada característica, soma a redução total de impureza em todas as árvores e todos os nós onde essa característica é usada.
+**平均不纯度下降（Mean Decrease in Impurity，MDI）：**Para cada característica, será combinado o número de descidas de impureza que todos os árvores usam para todos os elementos dessa característica.
 
+```math
+\text{importance}(\text{feature}_j) = \sum_{\text{nodes where feature}_j \text{ is used}} \frac{n_{\text{samples at node}}}{n_{\text{total samples}}} \cdot \text{impurity\_decrease}
 ```
-importance(feature_j) = sum over all nodes where feature_j is used:
-    (n_samples_at_node / n_total_samples) * impurity_decrease
-```
 
-Isto é rápido (computado durante o treinamento), mas tendencioso em direção a características e características de alta cardinalidade com muitos pontos de divisão possíveis.
+Este método é muito rápido, mas tem características de alta cardinalidade e com um grande número de pontos de divisão.
 
-**Permutation importance**A alternativa é misturar os valores de uma característica e medir o quanto a precisão do modelo diminui. Mais confiável, mas mais lento.
+O método de substituição é:**排列重要性（Permutation Importance）**O valor de uma característica é menor, mas a velocidade é mais lenta.
 
-### Quando as árvores batem em redes neurais
+### 树何时胜过神经网络 (Quando as árvores batem as redes neurais)
 
-As árvores e as florestas dominam as redes neurais em dados tabulares.
+Em dados de forma geral, árvores e florestas são melhores que redes neuronais, por várias razões:
 
-| Factor | Trees | Neural networks |
+| 因素 | 树 | 神经网络 |
 |--------|-------|----------------|
-| Mixed types (numeric + categorical) | Native support | Need encoding |
-| Small datasets (< 10k rows) | Work well | Overfit |
-| Feature interactions | Found by splitting | Need architecture design |
-| Interpretability | Full transparency | Black box |
-| Training time | Minutes | Hours |
-| Hyperparameter sensitivity | Low | High |
+| 混合类型（数值型 + 类别型） | 原生支持 | 需要编码 |
+| 小数据集（< 10k 行） | 效果好 | 过拟合 |
+| 特征交互 | 通过划分发现 | 需要架构设计 |
+| 可解释性 | 完全透明 | 黑箱 |
+| 训练时间 | 分钟级 | 小时级 |
+| 超参数（Hyperparameter）敏感性 | 低 | 高 |
 
-As redes neurais ganham quando os dados têm estrutura espacial ou seqüencial (imagens, texto, áudio).
+Quando os dados têm estrutura espacial ou de sequência (imagem, texto, áudio) a rede neuronal ocupa um lugar privilegiado.
 
 ```figure
 decision-tree-depth
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: impureza e entropia de Gini
+### 第 1 步:基尼不纯度与(Étapes 1: Impuridade e entropia de Gini)
 
-Construir ambos os critérios de divisão a partir do zero e verificar que eles concordam sobre quais divisões são boas.
+A partir do zero, a realização destes dois princípios de divisão, e a verificação de que eles concordam em que divisão é melhor julgar.
 
 ```python
 import math
@@ -223,9 +221,9 @@ def entropy(labels):
     )
 ```
 
-### Passo 2: Encontre a melhor divisão
+### 第 2 步: buscar o melhor划分(Passo 2: encontrar a melhor divisão)
 
-Tente cada característica e cada limiar, devolva o que tem o maior ganho de informações.
+尝试每个特征和每个值, retornar informações 尝试每个特征和每个值, retornar informações 尝试每个特征和每个值, retornar informações 尝试每个特征和每个值, retornar informações 尝试
 
 ```python
 def information_gain(parent_labels, left_labels, right_labels, criterion="gini"):
@@ -243,9 +241,9 @@ def information_gain(parent_labels, left_labels, right_labels, criterion="gini")
     return parent_impurity - child_impurity
 ```
 
-### Passo 3: Construir a classe DecisionTree
+### 第 3 步: construir DecisionTree 类(Passo 3: Construir a classe DecisionTree)
 
-Divisão recorrente, previsão e rastreamento de importância de características. `_build`é o coração da árvore: ela para quando um nó é puro ou atinge um limite pré-tado, caso contrário, ela toma a melhor divisão e recorre em ambos os filhos.
+ Realizar a regressão  Previsão e a importância das características  Seguir o seguimento.`_build`É o núcleo da árvore: quando o ponto é puro ou atinge a limitação pré-cortada quando se interrompe; caso contrário, escolha a melhor divisão, e regressar ao tratamento dos dois pontos.
 
 ```python
 import random
@@ -371,9 +369,9 @@ class DecisionTree:
         return self._predict_one(x, node["right"])
 ```
 
-### Passo 4: Construir a classe RandomForest
+### 第 4 步: construir RandomForest 类(Passo 4: Construir a classe RandomForest)
 
-Probelamento de bootstrap, aleatorização de recursos e votação da maioria.
+实现自助采样、特征随机化和多数投票 (Voto da maioria)
 
 ```python
 class RandomForest:
@@ -414,11 +412,11 @@ class RandomForest:
         return predictions
 ```
 
-Veja .`code/trees.py`Para a execução completa com todos os métodos auxiliares.
+incluindo toda a implementação completa dos métodos de assistência `code/trees.py`- Não.`code/trees.ts`É uma versão portada de TypeScript que contém a mesma função e apresentação, disponível para uso.`npx tsx code/trees.ts`- Não.
 
-## Usá-lo
+## 实际应用(Use It)
 
-Com a aprendizagem de escobilha, treinar uma floresta aleatória é três linhas:
+Usar um pouco de aprendizagem, treinar como floresta só precisa de três linhas:
 
 ```python
 from sklearn.ensemble import RandomForestClassifier
@@ -434,44 +432,44 @@ print(f"Accuracy: {rf.score(X_test, y_test):.4f}")
 print(f"Feature importances: {rf.feature_importances_}")
 ```
 
-Na prática, as árvores aumentadas de gradiente (XGBoost, LightGBM, CatBoost) são muitas vezes mais fortes do que as florestas aleatórias porque construem árvores sequencialmente, com cada árvore corrigindo os erros das anteriores.
+Na prática, as árvores aumentadas de gradiente (ex.: XGBoost, LightGBM, CatBoost) são geralmente mais fortes do que as florestas, pois elas são construídas em ordem de árvore, cada árvore corrigindo erros de cada árvore.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Esta lição produz`outputs/prompt-tree-interpreter.md`-- um prompt que interpreta as divisões de árvores de decisão para as partes interessadas do negócio. Alimenta-o com a estrutura de uma árvore treinada (profundeza, características, limiares divididos, precisão) e traduz o modelo em regras de linguagem simples, classifica a importância das características, sobrepõe bandeiras ou vazamento e recomenda os próximos passos.
+本课产 出 `outputs/prompt-tree-interpreter.md`, esta parte da palavra (Prompt) face a negócios relacionado para explicar a decisão tree划分. A ela fornecer uma boa estrutura de árvore treinada (depensão, características, divisão, valor, precisibilidade), ele vai transformar o modelo em regras comuns, a importância de características de categorização, marcando o excesso de adequação ou fuga, e sugerir o próximo passo a ser feito.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Treinar uma árvore de decisão única em um conjunto de dados 2D com 3 classes. Traçar manualmente as divisões e desenhar os limites de decisão retangular. Compare os limites em max_depth=2 vs max_depth=10.
+1. Em três categorias de dados em dois níveis, o processo de traçação manual, desenho de margens de decisão é dividido em três categorias.
 
-2. Implemente a divisão de redução de variância para árvores de regressão. Gerencie y = sin(x) + ruído para 200 pontos e ajuste a sua árvore de regressão. Planeje as previsões constantes da árvore contra a curva verdadeira.
+2. Para regressar ao arbusto, a divisão de quantidade baseada na redução da diferença é realizada.$y = \sin(x) + \text{noise}$de pontos,并拟合你的归归树──绘画树的分段常数预测,与真实曲线对比──
 
-3. Construir uma floresta aleatória com 1, 5, 10, 50 e 200 árvores. Planejar a precisão de treinamento e testar a precisão versus o número de árvores. Observe que a precisão de teste planícies, mas não diminui (forestas resistem ao excesso de montagem).
+3. A construção contém 1⁄5,10⁄50⁄200 árvores de árvores.
 
-4. Compare a impureza de Gini vs entropia como critérios divididos em 5 conjuntos de dados diferentes. Messa a precisão e a profundidade da árvore. Na maioria dos casos, eles produzem resultados quase idênticos. Explique por quê.
+4. Em cinco conjuntos de dados diferentes, a comparação entre a inpuridade e os efeitos de um código de divisão, a taxa de precisão e a profundidade de um árvore são quase todos os mesmos.
 
-5. Implementar a importância da permutação. Compare-a com a importância do MDI em um conjunto de dados onde uma característica é ruído aleatório, mas tem alta cardinalidade.
+5.  Realizar a importância da classificação. Em um conjunto de dados de um recurso para alto número de bases de dados, compará-lo com a importância do MDI.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Decision tree | "A flowchart for predictions" | A model that partitions feature space into rectangular regions by learning a sequence of if/else splits |
-| Gini impurity | "How mixed the node is" | Probability of misclassifying a random sample at a node. 0 = pure, 0.5 = maximum impurity for binary |
-| Entropy | "The disorder in a node" | Information content at a node. 0 = pure, 1.0 = maximum uncertainty for binary. From information theory |
-| Information gain | "How good a split is" | Reduction in impurity after a split. The greedy criterion for choosing splits |
-| Pre-pruning | "Stop the tree early" | Stopping tree growth early by setting max depth, min samples, or min gain thresholds |
-| Post-pruning | "Trim the tree after" | Growing the full tree, then removing subtrees that do not improve validation performance |
-| Bagging | "Train on random subsets" | Bootstrap aggregating. Train each model on a different random sample with replacement |
-| Random forest | "A bunch of trees" | Ensemble of decision trees, each trained on a bootstrap sample with random feature subsets at each split |
-| Feature importance (MDI) | "Which features matter" | Total impurity decrease contributed by each feature, summed across all trees and nodes |
-| Permutation importance | "Shuffle and check" | Accuracy drop when a feature's values are randomly shuffled. More reliable than MDI for noisy features |
-| Variance reduction | "The regression version of info gain" | The regression tree analogue of information gain. Picks the split that reduces target variance the most |
-| Bootstrap sample | "Random sample with repeats" | A random sample drawn with replacement from the original dataset. Same size, but with duplicates |
+| 决策树（Decision Tree） | “用于预测的流程图” | 通过学习一系列 if/else 划分，将特征空间分成矩形区域的模型 |
+| 基尼不纯度（Gini Impurity） | “节点有多混杂” | 在节点处将随机样本误分类的概率。0 = 纯净，0.5 = 二分类的最大不纯度 |
+| 熵（Entropy） | “节点中的混乱程度” | 节点的信息量。0 = 纯净，1.0 = 二分类的最大不确定性。源自信息论 |
+| 信息增益（Information Gain） | “划分有多好” | 划分后不纯度的下降量，是选择划分的贪心准则 |
+| 预剪枝（Pre-pruning） | “提前停止树生长” | 设置最大深度、最小样本数或最小增益阈值，让树提前停止生长 |
+| 后剪枝（Post-pruning） | “长完再修剪” | 先让树完全长成，再移除不能改善验证表现的子树 |
+| 自助聚合（Bootstrap Aggregating，Bagging） | “在随机子集上训练” | 每个模型在不同的有放回随机样本上训练 |
+| 随机森林（Random Forest） | “一堆树” | 决策树的集成，每棵树在自助样本上训练，每次划分使用随机特征子集 |
+| 特征重要性（Mean Decrease in Impurity，MDI） | “哪些特征重要” | 每个特征贡献的不纯度下降总量，在所有树和节点上求和 |
+| 排列重要性（Permutation Importance） | “打乱后检查” | 随机打乱特征值后准确率的下降量。对于噪声特征，比 MDI 更可靠 |
+| 方差减少量（Variance Reduction） | “回归版信息增益” | 回归树中与信息增益对应的量。选择使目标方差下降最多的划分 |
+| 自助样本（Bootstrap Sample） | “有重复的随机样本” | 从原始数据集中有放回抽取的随机样本。大小相同，但包含重复项 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Breiman: Random Forests (2001)](https://link.springer.com/article/10.1023/A:1010933404324)- O papel original da floresta aleatória
-- [Grinsztajn et al.: Why do tree-based models still outperform deep learning on tabular data? (2022)](https://arxiv.org/abs/2207.08815)- uma comparação rigorosa entre árvores e redes neurais em tarefas tabuleiras
-- [scikit-learn Decision Trees documentation](https://scikit-learn.org/stable/modules/tree.html)- guia prático com ferramentas de visualização
-- [XGBoost: A Scalable Tree Boosting System (Chen & Guestrin, 2016)](https://arxiv.org/abs/1603.02754)- o papel de aumento de gradiente que domina o Kaggle
+- [Breiman：随机森林（Random Forests，2001）](https://link.springer.com/article/10.1023/A:1010933404324)- 随机森林的原始论文
+- [Grinsztajn 等：为什么树模型在表格数据上仍然优于深度学习？（2022）](https://arxiv.org/abs/2207.08815)- Comparar rigorosamente as redes de árvores e neurais em tarefas de formação
+- [scikit-learn 决策树文档](https://scikit-learn.org/stable/modules/tree.html)- incluindo orientações práticas de ferramentas visíveis
+- [XGBoost：可扩展的树提升系统（Chen 与 Guestrin，2016）](https://arxiv.org/abs/1603.02754)- 主导 Kaggle's gradiente提升论文

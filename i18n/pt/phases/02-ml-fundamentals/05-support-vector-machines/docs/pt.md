@@ -1,117 +1,123 @@
-# Máquinas de apoio de vetores
+# 支持向量机(Machines de Vector de Suporte)
 
-> Encontrar a rua mais larga entre duas classes.
+> Entre as duas categorias, encontrar a rua mais larga.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 1 (Lessons 08 Optimization, 14 Norms and Distances, 18 Convex Optimization)
-**Time:** ~90 minutes
+**Prerequisites:** 阶段 1（第 08 课优化、第 14 课范数与距离、第 18 课凸优化）
+**Time:** ~90 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Implementar um SVM linear a partir do zero usando perda de biscoitos e descida de gradiente na formulação primária
-- Explicar o princípio da margem máxima e identificar vetores de apoio de um modelo treinado
-- Comparar kernels lineares, polinômios e RBF e explicar como o truque do kernel evita mapeamento explícito em alta dimensão
-- Avaliação da compensação controlada pelo parâmetro C entre largura de margem e erros de classificação
+- Utilizando a perda de página, em forma original, a descer de gradiente, a partir do zero realizar o apoio linear do volume
+- 解释最大间隔原则,并从训练好的模型中识别支持向量
+- Comparar núcleo de linha, núcleo multi-ponte com núcleo RBF, explicar como técnicas nucleares evitarem um visível alto nível de mapeamento
+-  avaliar o balanço entre a largura de intervalo e a classificação de erros controlados pelos C 参数
 
-## O problema
+## 问题(O problema)
 
-Você tem duas classes de pontos de dados e precisa desenhar uma linha (ou hiperplano) separando-os. infinitamente muitas linhas poderiam funcionar. Qual você deve escolher?
+Você tem dois tipos de pontos de dados, precisa desenhar uma linha reta (ou superplano, hiperplano) para separá-los.
 
-A margem é a distância entre o limite de decisão e os pontos de dados mais próximos em cada lado. Uma margem mais ampla significa que o classificador é mais confiante e generaliza melhor os dados invisíveis.
+选择间隔 (margem) maior da linha.间隔 é a distância entre a fronteira de decisão e os pontos de dados mais próximos de ambos os lados.
 
-Esta intuição leva a Support Vector Machines, um dos algoritmos mais matematicamente elegantes do ML. Os SVM eram o método de classificação dominante antes da aprendizagem profunda e continuam sendo a melhor escolha para pequenos conjuntos de dados, dados de alta dimensão e problemas em que você precisa de um modelo de princípios bem compreendido com garantias teóricas.
+Esta intuição deu origem ao suporte a um vector de máquina (SVM), um dos algoritmos mais elegantes da forma de matemática de aprendizagem de máquina.
 
-Os SVM se conectam diretamente à Fase 1: a otimização é convexa (Lessão 18), a margem é medida com normas (Lessão 14), e o truque do kernel explora produtos de pontos para lidar com fronteiras não lineares sem nunca computação no espaço de alta dimensão.
+SVM e estágio 1  direct相连: seu optimização é de凸的 (第 18 课),间隔通过范数 (间隔通过范数) (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) 量 (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (Norm) (N) (N) (N) (N) (N) (N) (N
 
-## O conceito
+## 概念(O conceito)
 
-### Classificador de margem máxima
+### O máximo de margem classificador)
 
-Dados dados linearmente separaveis com rótulos y_i em {-1, +1} e vetores de características x_i, queremos um hiperplano w^T x + b = 0 que separa as classes.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $y_i \in \lbrace -1, +1 \rbrace$,                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             $x_i$◊ Nós queremos encontrar uma superplano de classes separadas $w^T x + b = 0$- Não.
 
-A distância de um ponto x_i para o hiperplano é:
+É um bom momento .$x_i$Até a distância superplano é:
 
+```math
+\text{distance} = \frac{\lvert w^T x_i + b \rvert}{\lVert w \rVert}
 ```
-distance = |w^T x_i + b| / ||w||
-```
 
-Para um ponto corretamente classificado: y_i * (w^T x_i + b) > 0. A margem é o dobro da distância do hiperplano ao ponto mais próximo de ambos os lados.
+Para o ponto certo, há.$y_i (w^T x_i + b) > 0$ A largura de intermédio é igual a duas vezes a distância do ponto mais próximo de qualquer lado.
 
 ```mermaid
 graph LR
-    subgraph Margin
+    subgraph Margin["间隔（Margin）"]
         direction TB
         A["w^T x + b = +1"] ~~~ B["w^T x + b = 0"] ~~~ C["w^T x + b = -1"]
     end
-    D["+ class points"] --> A
-    E["- class points"] --> C
-    B --- F["Decision boundary"]
+    D["+ 类数据点"] --> A
+    E["- 类数据点"] --> C
+    B --- F["决策边界"]
 ```
 
-O problema da otimização:
+优化问题为:
 
-```
-maximize    2 / ||w||     (the margin width)
-subject to  y_i * (w^T x_i + b) >= 1  for all i
-```
-
-Igualmente (a minimizar o desempenho é mais fácil de otimizar):
-
-```
-minimize    (1/2) ||w||^2
-subject to  y_i * (w^T x_i + b) >= 1  for all i
+```math
+\begin{aligned}
+\text{maximize} \quad & \frac{2}{\lVert w \rVert} \quad \text{(the margin width)} \\
+\text{subject to} \quad & y_i (w^T x_i + b) \ge 1 \quad \text{for all } i
+\end{aligned}
 ```
 
-Este é um programa quadrático convexo. Ele tem uma solução global única. Os pontos de dados que estão exatamente nos limites da margem (onde y_i * (w^T x_i + b) = 1) são os vetores de suporte. Eles são os únicos pontos que determinam o limite de decisão. Mover ou remover qualquer ponto não-suporte-vetor, e o limite não muda.
+É o que é o preço?$\lVert w \rVert^2$Mais fácil de optimizar:
 
-### Vectores de apoio: os poucos críticos
+```math
+\begin{aligned}
+\text{minimize} \quad & \frac{1}{2} \lVert w \rVert^2 \\
+\text{subject to} \quad & y_i (w^T x_i + b) \ge 1 \quad \text{for all } i
+\end{aligned}
+```
+
+É o Programa Quadrático Convexo, com única solução integral.$y_i (w^T x_i + b) = 1$Os pontos de suporte são os vetores de suporte. Só eles decidem a decisão sobre a fronteira.
+
+### 支持向量:关键的少数(Vetores de apoio: os poucos críticos)
 
 ```mermaid
 graph TD
-    subgraph Classification
-        SV1["Support Vector (+ class)<br>y(w'x+b) = 1"] --- DB["Decision Boundary<br>w'x+b = 0"]
-        DB --- SV2["Support Vector (- class)<br>y(w'x+b) = 1"]
+    subgraph Classification["分类（Classification）"]
+        SV1["支持向量（+ 类）<br>y(w'x+b) = 1"] --- DB["决策边界<br>w'x+b = 0"]
+        DB --- SV2["支持向量（- 类）<br>y(w'x+b) = 1"]
     end
-    O1["Other + points<br>(do not affect boundary)"] -.-> SV1
-    O2["Other - points<br>(do not affect boundary)"] -.-> SV2
+    O1["其他 + 类点<br>（不影响边界）"] -.-> SV1
+    O2["其他 - 类点<br>（不影响边界）"] -.-> SV2
 ```
 
-A maioria dos pontos de treinamento são irrelevantes. Somente os vetores de suporte são importantes. É por isso que os SVM são eficientes na memória no tempo de previsão: você só precisa armazenar os vetores de suporte, não todo o conjunto de treinamento.
+A maioria dos pontos de treinamento não é importante, apenas o suporte é importante.
 
-O número de vetores de suporte também dá um limite no erro de generalização.
+支持向量数也给出泛化差的界面── em relação ao conjunto de dados de tamanho,支持向量越少,泛化越好──
 
-### Margem suave: ruído de manipulação com o parâmetro C
+### 软间隔:用 C 参数处理噪声(Margem suave: manipulação de ruído com o parâmetro C)
 
-Os dados reais raramente são perfeitamente separaveis. Alguns pontos podem estar no lado errado da fronteira, ou dentro da margem. A formulação de margem macia permite violações introduzindo variáveis de folga.
+Alguns pontos podem estar localizados no lado errado da fronteira, ou em um espaço dentro de um espaço.
 
+```math
+\begin{aligned}
+\text{minimize} \quad & \frac{1}{2} \lVert w \rVert^2 + C \sum_i \xi_i \\
+\text{subject to} \quad & y_i (w^T x_i + b) \ge 1 - \xi_i \\
+& \xi_i \ge 0 \quad \text{for all } i
+\end{aligned}
 ```
-minimize    (1/2) ||w||^2 + C * sum(xi_i)
-subject to  y_i * (w^T x_i + b) >= 1 - xi_i
-            xi_i >= 0  for all i
-```
 
-A variável de flexibilidade xi_i mede a quantidade de violação do ponto i da margem.
+松变量                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         $\xi_i$衡量点 $i$违反间隔约束的程度──$C$ controlar este peso:
 
-| C value | Behavior |
+| $C$ 值 | 行为 |
 |---------|----------|
-| Large C | Penalizes violations heavily. Narrow margin, fewer misclassifications. Overfits |
-| Small C | Allows more violations. Wide margin, more misclassifications. Underfits |
+| 大 $C$ | 重罚违约。间隔窄，误分类少。过拟合 |
+| 小 $C$ | 允许更多违约。间隔宽，误分类多。欠拟合 |
 
-C é a força de regularização, invertida. C maior = menos regularização. C menor = mais regularização.
+$C$Com a intensidade de normalização em contra-comparatividade.$C$= 弱正则化──小 $C$= 强正则化──
 
-### Perda de barriga: função de perda de SVM
+### 合页损失:SVM 的损失函数(Hinge loss: a função de perda do SVM)
 
-O SVM de margem suave pode ser reescriturado como uma otimização sem restrições:
+软间隔 SVM pode ser modificado para não-constrangimento
+
+```math
+\text{minimize} \quad \frac{1}{2} \lVert w \rVert^2 + C \sum_i \max(0, 1 - y_i (w^T x_i + b))
+```
+
+Entre eles $\max(0, 1 - y_i f(x_i))$É quando o ponto está dentro ou fora do espaço, ele é zero; quando o ponto está dentro ou fora do espaço, ele é um crescimento linear.
 
 ```
-minimize    (1/2) ||w||^2 + C * sum(max(0, 1 - y_i * (w^T x_i + b)))
-```
-
-O termo max(0, 1 - y_i * f(x_i)) é a perda de biscoito. É zero quando o ponto é corretamente classificado e além da margem. É linear quando o ponto está dentro da margem ou classificado erroneamente.
-
-```
-Hinge loss for a single point:
+单个点的合页损失：
 
 loss
   |
@@ -124,112 +130,120 @@ loss
   +-----|-----|-------->  y * f(x)
        0     1
 
-Zero loss when y*f(x) >= 1 (correctly classified, outside margin).
-Linear penalty when y*f(x) < 1.
+y*f(x) >= 1 时损失为零（分类正确，位于间隔之外）。
+y*f(x) < 1 时施加线性惩罚。
 ```
 
-Comparar com a perda logística (regressão logística):
+Comparar com:
 
-```
-Hinge:     max(0, 1 - y*f(x))          Hard cutoff at margin
-Logistic:  log(1 + exp(-y*f(x)))        Smooth, never exactly zero
-```
-
-A perda de engarrafamento produz soluções escassas (apenas os vetores de suporte têm contribuição não zero). A perda logística usa todos os pontos de dados.
-
-### Treinamento de um SVM linear com descida de gradiente
-
-Você pode treinar um SVM linear usando descida de gradiente na perda de cartilagem mais regularização L2, sem resolver o QP restrito:
-
-```
-L(w, b) = (lambda/2) * ||w||^2 + (1/n) * sum(max(0, 1 - y_i * (w^T x_i + b)))
-
-Gradient with respect to w:
-  If y_i * (w^T x_i + b) >= 1:  dL/dw = lambda * w
-  If y_i * (w^T x_i + b) < 1:   dL/dw = lambda * w - y_i * x_i
-
-Gradient with respect to b:
-  If y_i * (w^T x_i + b) >= 1:  dL/db = 0
-  If y_i * (w^T x_i + b) < 1:   dL/db = -y_i
+```math
+\begin{aligned}
+\text{Hinge:} \quad & \max(0, 1 - y f(x)) && \text{Hard cutoff at margin} \\
+\text{Logistic:} \quad & \log(1 + \exp(-y f(x))) && \text{Smooth, never exactly zero}
+\end{aligned}
 ```
 
-Esta é chamada de formulação primária. Ela é executada em O ((n * d) por época, onde n é o número de amostras e d é o número de características. Para dados grandes, escassos e de alta dimensão (classificação de texto), isso é rápido.
+合页损失产生稀疏解(Sparse Solution), apenas contribuição de apoio em quantidade não-zero;;
 
-### A dupla formulação e o truque do núcleo
+### Us gradiente do curso de treinamento de SVM (trainagem de um SVM linear com descida de gradiente)
 
-O duplo Lagrangiano do problema SVM (a partir da lição de fase 1, condições KKT) é:
+O programa quadrático, QP:
 
-```
-maximize    sum(alpha_i) - (1/2) * sum_ij(alpha_i * alpha_j * y_i * y_j * (x_i . x_j))
-subject to  0 <= alpha_i <= C
-            sum(alpha_i * y_i) = 0
-```
-
-O dual envolve apenas produtos de pontos x_i. x_j entre pontos de dados. Esta é a visão chave. Substitua cada produto de pontos com uma função do kernel K(x_i, x_j) e o SVM pode aprender limites não lineares sem nunca calcular explicitamente a transformação.
-
-```
-Linear kernel:      K(x, z) = x . z
-Polynomial kernel:  K(x, z) = (x . z + c)^d
-RBF (Gaussian):     K(x, z) = exp(-gamma * ||x - z||^2)
+```math
+\begin{aligned}
+& L(w, b) = \frac{\lambda}{2} \lVert w \rVert^2 + \frac{1}{n} \sum_i \max(0, 1 - y_i (w^T x_i + b)) \\[6pt]
+& \text{Gradient with respect to } w\text{:} \\
+& \quad \text{If } y_i (w^T x_i + b) \ge 1\text{:} \quad \frac{\partial L}{\partial w} = \lambda w \\
+& \quad \text{If } y_i (w^T x_i + b) < 1\text{:} \quad \frac{\partial L}{\partial w} = \lambda w - y_i x_i \\[6pt]
+& \text{Gradient with respect to } b\text{:} \\
+& \quad \text{If } y_i (w^T x_i + b) \ge 1\text{:} \quad \frac{\partial L}{\partial b} = 0 \\
+& \quad \text{If } y_i (w^T x_i + b) < 1\text{:} \quad \frac{\partial L}{\partial b} = -y_i
+\end{aligned}
 ```
 
-O kernel RBF mapeia dados em um espaço de dimensões infinitas. Os pontos que estão próximos no espaço de entrada têm valor do kernel perto de 1.
+Esta é chamada de forma original (primária) ⋅ por ciclo de complexidade$O(n \cdot d)$, entre os $n$É um número de modelos,$d$É um método muito rápido para grandes, raros e grandes dados.
+
+### À偶形式与核技巧 (a dupla formulação e o truque do núcleo)
+
+O problema da SVM 拉格朗日对偶 (Lagrangian Dual,见阶段 1 第 18 课 KKT 条件) é:
+
+```math
+\begin{aligned}
+\text{maximize} \quad & \sum_i \alpha_i - \frac{1}{2} \sum_{i,j} \alpha_i \alpha_j y_i y_j (x_i \cdot x_j) \\
+\text{subject to} \quad & 0 \le \alpha_i \le C \\
+& \sum_i \alpha_i y_i = 0
+\end{aligned}
+```
+
+Para os problemas de par, apenas se trata de pontos entre pontos de dados.$x_i \cdot x_j$△ é o que é importante:把每个点积替换为核函数 (Fúnção do núcleo)$K(x_i, x_j)$,SVM é capaz de aprender as fronteiras não lineares, sem necessidade de mudanças de cálculo.
+
+```math
+\begin{aligned}
+\text{Linear kernel:} \quad & K(x, z) = x \cdot z \\
+\text{Polynomial kernel:} \quad & K(x, z) = (x \cdot z + c)^d \\
+\text{RBF (Gaussian):} \quad & K(x, z) = \exp(-\gamma \lVert x - z \rVert^2)
+\end{aligned}
+```
+
+径向基函数核 (RBF) irá mapear dados até o infinito espaço.
 
 ```mermaid
 graph LR
-    subgraph "Input Space (not separable)"
-        A["Data points in 2D<br>circular boundary"]
+    subgraph "Input Space (not separable)" ["输入空间（不可分）"]
+        A["二维数据点<br>圆形边界"]
     end
-    subgraph "Feature Space (separable)"
-        B["Data points in higher dim<br>linear boundary"]
+    subgraph "Feature Space (separable)" ["特征空间（可分）"]
+        B["更高维的数据点<br>线性边界"]
     end
-    A -->|"Kernel trick<br>K(x,z) = phi(x).phi(z)"| B
+    A -->|"核技巧<br>K(x,z) = phi(x).phi(z)"| B
 ```
 
-O truque do kernel calcula o produto de pontos no espaço de alta dimensão sem nunca ir lá. Para o kernel polinômico de grau d em dimensões D, o espaço de características explícito tem dimensões O(D^d. Mas K(x, z) é calculado em tempo O(D).
+O tecnculo nuclear não precisa entrar em um espaço elevado, é capaz de calcular os pontos no espaço.$D$维输入上 $d$O núcleo é um núcleo de vários elementos, com características de espaço.$O(D^d)$维,而计算 $K(x, z)$Só preciso.$O(D)$- É o tempo.
 
-### MPS para regressão (MPS)
+### Usado para regresso SVM ((SVM para regressão,SVR)
 
-O VECTOR DE SUPPORT regressão encaixa um tubo de largura epsilon em torno dos dados. Os pontos dentro do tubo têm perda zero. Os pontos fora do tubo são penalizados linearmente.
+支持向量回归(Support Vector Regression,SVR) em torno de dados$\epsilon$O ponto de perda no interior do tubo é zero, o ponto externo é punido por um punho linear.
 
+```math
+\begin{aligned}
+\text{minimize} \quad & \frac{1}{2} \lVert w \rVert^2 + C \sum_i (\xi_i + \xi_i^*) \\
+\text{subject to} \quad & y_i - (w^T x_i + b) \le \epsilon + \xi_i \\
+& (w^T x_i + b) - y_i \le \epsilon + \xi_i^* \\
+& \xi_i, \xi_i^* \ge 0
+\end{aligned}
 ```
-minimize    (1/2) ||w||^2 + C * sum(xi_i + xi_i*)
-subject to  y_i - (w^T x_i + b) <= epsilon + xi_i
-            (w^T x_i + b) - y_i <= epsilon + xi_i*
-            xi_i, xi_i* >= 0
-```
 
-O parâmetro epsilon controla a largura do tubo. tubo mais amplo = menos vetores de apoio = ajuste mais liso. tubo mais estreito = mais vetores de apoio = ajuste mais apertado.
+$\epsilon$参数控制管道宽度──管道越宽,支持向量越少,拟合越平滑;管道越窄,支持向量越多,拟合越紧──
 
-### Por que os SVM perderam para a aprendizagem profunda (e quando ainda ganham)
+### O SVM 为何被深度学习超越,以及何时仍占优 (por que os SVM perderam para o aprendizado profundo e quando ainda ganham)
 
-Os SVM dominaram a ML desde o final dos anos 1990 até o início dos anos 2010.
+De finais de 1990 até início de 2010, a SVM dominou o aprendizado em profundidade por:
 
-| Factor | SVMs | Deep learning |
+| 因素 | SVM | 深度学习（Deep Learning） |
 |--------|------|---------------|
-| Feature engineering | Requires it | Learns features |
-| Scalability | O(n^2) to O(n^3) for kernel | O(n) per epoch with SGD |
-| Image/text/audio | Needs handcrafted features | Learns from raw data |
-| Large datasets (>100k) | Slow | Scales well |
-| GPU acceleration | Limited benefit | Massive speedup |
+| 特征工程 | 需要 | 学习特征 |
+| 可扩展性 | 核方法为 $O(n^2)$ 到 $O(n^3)$ | SGD 每轮为 $O(n)$ |
+| 图像/文本/音频 | 需要手工特征 | 从原始数据学习 |
+| 大数据集（>100k） | 慢 | 扩展性好 |
+| GPU 加速 | 收益有限 | 大幅提速 |
 
-Os SVM ainda ganham nestas situações:
-- Pequenas datas (centenas a milhares de amostras)
-- Dados escassos de alta dimensão (texto com características TF-IDF)
-- Quando precise de garantias matemáticas (limite de margem)
-- Quando o tempo de formação deve ser mínimo (o SVM linear é muito rápido)
-- Classificação binária com estrutura de margem clara
-- Detecção de anomalias (SVM de uma classe)
+A SVM continua a desempenhar vantagens nas seguintes situações:
+- Pequenas coleções de dados, de algumas centenas a milhares de amostras
+- Alto nível de dados raros, como o texto de características do TF-IDF
+- 需要数学保证,如间隔界(Margin Bounds)
+- 必須尽可能短縮訓練時間, 線性 SVM 快速
+- 间隔结构清楚的二分类
+- 异常检测(Detecção de anomalia), utiliza单类 SVM(Uma classe SVM)
 
 ```figure
 svm-margin
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: perda de barras e gradiente
+### 第 1 步:合页损失与梯度 (perda de penhasco e gradiente)
 
-Calcule a perda de biscoitos para um lote e a sua gradiência.
+Primeiro: calcular a perda de um lote de páginas e sua gradiência.
 
 ```python
 def hinge_loss(X, y, w, b):
@@ -241,9 +255,9 @@ def hinge_loss(X, y, w, b):
     return total_loss / n
 ```
 
-### Passo 2: SVM linear através da descida de gradiente
+### 第 2 步: através da gradiência descendente para realizar a SVM linear
 
-Treinar minimizando a perda de biscoitos regulares.
+O máximo de redução de perda de composto para treinamento, não é necessário QP 求解器──
 
 ```python
 class LinearSVM:
@@ -274,9 +288,9 @@ class LinearSVM:
         return [1 if dot(self.w, x) + self.b >= 0 else -1 for x in X]
 ```
 
-### Passo 3: Funções do núcleo
+### 第 3 步: funções nucleares
 
-Implementar núcleos lineares, polinômios e RBF.
+实现线性核、多项式核和 RBF 核──
 
 ```python
 def linear_kernel(x, z):
@@ -290,9 +304,9 @@ def rbf_kernel(x, z, gamma=0.5):
     return math.exp(-gamma * dot(diff, diff))
 ```
 
-### Passo 4: Identificação de margens e vetores de apoio
+### 第 4 步:间隔与支持向量识别 (identificação de margens e vetores de apoio)
 
-Após o treino, identifique quais pontos são vetores de apoio e calcule a largura da margem.
+                                                                                                                                                                                                                                                              
 
 ```python
 def find_support_vectors(X, y, w, b, tol=1e-3):
@@ -304,11 +318,11 @@ def find_support_vectors(X, y, w, b, tol=1e-3):
     return support_vectors
 ```
 
-Veja .`code/svm.py`para a implementação completa com todas as demonstrações.
+incluindo toda a demonstração `code/svm.py`- Não.
 
-## Usá-lo
+## 实际应用(Use It)
 
-Com a aprendizagem de escikit:
+Utilize scikit-learn:
 
 ```python
 from sklearn.svm import SVC, LinearSVC, SVR
@@ -324,9 +338,9 @@ print(f"Accuracy: {clf.score(X_test, y_test):.4f}")
 print(f"Support vectors: {clf['svm'].n_support_}")
 ```
 
-Importante: sempre escalar as suas características antes de treinar um SVM. Os SVM são sensíveis às magnitudes das características porque a margem depende de que as características não escaladas distorçam a geometria.
+importante: treinar SVM                                                                                                                                                                                                                                                           $\lVert w \rVert$, caracteres não reduzidos distorcem a estrutura geométrica.
 
-Para grandes conjuntos de dados, use `LinearSVC`(formulação primária, O ((n) por época) em vez de `SVC`(formulação dupla, O ((n^2) a O ((n^3)):
+对于大数据集,使用 `LinearSVC`(original forma, cada rodada $O(n \cdot d)$, Sobre$n$Por isso, não é necessário que o`SVC`(de forma ocasional,$O(n^2)$Até$O(n^3){}$):
 
 ```python
 from sklearn.svm import LinearSVC
@@ -337,40 +351,40 @@ clf = Pipeline([
 ])
 ```
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Gerar um conjunto de dados linearmente separável em 2D. Treinar o seu LinearSVM e identificar os vetores de suporte. Verificar que os vetores de suporte são os pontos mais próximos do limite de decisão.
+1. O seu LinearSVM não é capaz de identificar o seu suporte de torque, o suporte de verificação é o seu ponto mais próximo da fronteira de decisão.
 
-2. Varia C de 0,001 a 1000 em um conjunto de dados barulhentos. Descreva o limite de decisão para cada valor C. Observe a transição de margem larga (sub-ajustamento) para margem estreita (over-ajustamento).
+2. Em conteúdo de dados$C$Do 0,001 调 até 1000 ∙$C$值绘制决策边界,观察宽间隔 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变 (α) 转变) 转变 (α) 转变 (α) 转变) 转变 (α) 转变 (α) 转变) 转变 (α) 转变) 转变 (α) 转变) 转变 (α) 转变 (α) 转变) 转变 (α) 转变) 转变 (α) 转变) 转变 (α) 转变) 
 
-3. Crie um conjunto de dados onde os limites das classes sejam circulares (não lineares). Mostre que um SVM linear falha. Compute a matriz do kernel RBF e mostre que as classes se tornam separáveis no espaço de recursos induzido pelo kernel.
+3.  criar uma classe de fronteira para um conjunto de dados redondo e não linear, demonstrando o fracasso do SVM linear.
 
-4. Compare perda de biscoito vs perda logística no mesmo conjunto de dados. Treinar um SVM linear e regressão logística. Contar quantos pontos de treinamento contribuem para o limite de decisão de cada modelo (vectores de suporte vs todos os pontos).
+4. Em comparação com a perda de página e a perda lógica no mesmo conjunto de dados, o treinamento de SVM e regresso lógico, muitos dos modelos estatísticos contribuem para a fronteira de decisão, ou seja, o apoio à relação entre os veículos e os pontos de propriedade.
 
-5. Implementar SVR (perda insensível ao epsilon). Ajuste-o a y = sin(x) + ruído. Planeje o tubo de epsilon em torno das previsões e destaque os vetores de suporte (pontos fora do tubo).
+5.  Implementar o RSE, adotar epsilon 不敏感损失 (Loss) $y = \sin(x) + \text{noise}$, em torno de um pre-projecto de epsilon 管道,并突出标记支持向量,即管道外的点──
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What it actually means |
+| 术语 | 实际含义 |
 |------|----------------------|
-| Support vectors | The training points closest to the decision boundary. The only points that determine the hyperplane |
-| Margin | The distance between the decision boundary and the nearest support vectors. SVMs maximize this |
-| Hinge loss | max(0, 1 - y*f(x)). Zero when correctly classified and outside the margin. Linear penalty otherwise |
-| C parameter | Trade-off between margin width and classification errors. Large C = narrow margin, small C = wide margin |
-| Soft margin | SVM formulation that allows margin violations via slack variables. Handles non-separable data |
-| Kernel trick | Computing dot products in a high-dimensional feature space without explicitly mapping to that space |
-| Linear kernel | K(x, z) = x . z. Equivalent to standard dot product. For linearly separable data |
-| RBF kernel | K(x, z) = exp(-gamma * \|\|x-z\|\|^2). Maps to infinite dimensions. Learns any smooth boundary |
-| Polynomial kernel | K(x, z) = (x . z + c)^d. Maps to a feature space of polynomial combinations |
-| Dual formulation | Reformulation of the SVM problem that depends only on dot products between data points. Enables kernels |
-| SVR | Support Vector Regression. Fits an epsilon-tube around the data. Points inside the tube have zero loss |
-| Slack variables | xi_i: measures how much a point violates the margin. Zero for correctly classified points outside margin |
-| Maximum margin | The principle of choosing the hyperplane that maximizes the distance to the nearest points of each class |
+| 支持向量（Support Vectors） | 距决策边界最近的训练点，只有它们决定超平面 |
+| 间隔（Margin） | 决策边界与最近支持向量之间的距离，SVM 将其最大化 |
+| 合页损失（Hinge Loss） | $\max(0, 1 - y f(x))$。分类正确且在间隔外时为零，否则线性惩罚 |
+| C 参数（C Parameter） | 权衡间隔宽度与分类错误。大 $C$ = 窄间隔，小 $C$ = 宽间隔 |
+| 软间隔（Soft Margin） | 通过松弛变量允许违反间隔约束的 SVM 形式，用于不可分数据 |
+| 核技巧（Kernel Trick） | 无须显式映射到高维特征空间，即可计算该空间中的点积 |
+| 线性核（Linear Kernel） | $K(x, z) = x \cdot z$。等价于标准点积，用于线性可分数据 |
+| RBF 核（RBF Kernel） | $K(x, z) = \exp(-\gamma \Vert x-z \Vert^2)$。映射到无限维，学习任意平滑边界 |
+| 多项式核（Polynomial Kernel） | $K(x, z) = (x \cdot z + c)^d$。映射到由多项式组合构成的特征空间 |
+| 对偶形式（Dual Formulation） | 将 SVM 问题改写为仅依赖数据点间点积的形式，使核方法成为可能 |
+| 支持向量回归（Support Vector Regression，SVR） | 围绕数据拟合 epsilon 管道，内部点的损失为零 |
+| 松弛变量（Slack Variables） | $\xi_i$：衡量某点违反间隔约束的程度。分类正确且位于间隔外时为零 |
+| 最大间隔（Maximum Margin） | 选择使到每个类别最近点的距离最大的超平面的原则 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Vapnik: The Nature of Statistical Learning Theory (1995)](https://link.springer.com/book/10.1007/978-1-4757-3264-1)- o texto fundamental sobre os MSS e a aprendizagem estatística
-- [Cortes & Vapnik: Support-vector networks (1995)](https://link.springer.com/article/10.1007/BF00994018)- o papel original do SVM
-- [Platt: Sequential Minimal Optimization (1998)](https://www.microsoft.com/en-us/research/publication/sequential-minimal-optimization-a-fast-algorithm-for-training-support-vector-machines/)- o algoritmo de gestão de dados que tornou prático o treinamento de dados de dados de dados
-- [scikit-learn SVM documentation](https://scikit-learn.org/stable/modules/svm.html)- guia prático com detalhes de execução
-- [LIBSVM: A Library for Support Vector Machines](https://www.csie.ntu.edu.tw/~cjlin/libsvm/)- a biblioteca C++ por trás da maioria das implementações SVM
+- [Vapnik：统计学习理论的本质（The Nature of Statistical Learning Theory，1995）](https://link.springer.com/book/10.1007/978-1-4757-3264-1)O SVM e os estudos de base
+- [Cortes 与 Vapnik：支持向量网络（Support-vector networks，1995）](https://link.springer.com/article/10.1007/BF00994018):SVM 的原始论文
+- [Platt：序列最小优化（Sequential Minimal Optimization，1998）](https://www.microsoft.com/en-us/research/publication/sequential-minimal-optimization-a-fast-algorithm-for-training-support-vector-machines/): fazer o treinamento de SVM utiliza-se em prática do algoritmo de SMO
+- [scikit-learn SVM 文档（documentation）](https://scikit-learn.org/stable/modules/svm.html): contendo direção prática para realizar detalhes
+- [LIBSVM：支持向量机库（A Library for Support Vector Machines）](https://www.csie.ntu.edu.tw/~cjlin/libsvm/)A maioria dos SVM                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         

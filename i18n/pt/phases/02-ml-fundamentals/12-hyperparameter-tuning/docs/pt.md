@@ -1,202 +1,202 @@
-# Apontação de hiperparâmetros
+# 超参数调优(Hyperparameter Tuning)
 
-> Os hiperparâmetros são os botões que se giram antes do início do treino.
+> Os superparâmetros são os principais elementos do processo de formação.
 
 **Type:** Build
 **Language:**Python
-**Prerequisites:** Phase 2, Lesson 11 (Ensemble Methods)
-**Time:** ~90 minutes
+**Prerequisites:** 第 2 阶段，第 11 课：集成方法（Ensemble Methods）
+**Time:** 约 90 分钟
 
-## Objetivos de aprendizagem
+## Objectivos de aprendizagem)
 
-- Implementar a pesquisa em rede, pesquisa aleatória e otimização Bayesiana a partir do zero e comparar a eficiência da amostra
-- Explique por que a pesquisa aleatória supera a pesquisa em rede quando a maioria dos hiperparâmetros tem uma dimensionalidade eficaz baixa
-- Construir um loop de otimização Bayesian usando um modelo substitutivo e função de aquisição para guiar a pesquisa
-- Desenhar uma estratégia de sintonização de hiperparâmetros que evite o excesso de encaixe do conjunto de validação através de uma validação cruzada adequada
+- Desde zero realização de redes de busca (Red Search) 随机搜索 (Random Search) e Bayesian Optimization (Beiesian Optimization), compare a eficiência de amostra delas
+- Explicação quando a dimensão válida de um superparâmetro é menor, o que é melhor para pesquisar
+- Utilize代理模型(Surgente Modelo) 和采集函数(Acquisition Function) Construir guia busca de abeias
+- design superparâmetros                                                                                                                                                                                                                                                            
 
-## O problema
+## 问题(O problema)
 
-O seu modelo de aumento de gradiente tem uma taxa de aprendizagem, número de árvores, profundidade máxima, min amostras por folha, sub-muestra proporção e coluna proporção de amostras. Isso é seis hiperparâmetros. Se cada um tem 5 valores razoáveis, a grade tem 5 ^ 6 = 15.625 combinações. Treinamento cada leva 10 segundos. Isso é 43 horas de computação para testá-los todos.
+O seu modelo de escala de elevação contém a taxa de aprendizagem, o número de árvores, a maior profundidade, o menor número de amostras de cada ponto de folha, a proporção de sub-multiplicação e a proporção de colunação, com seis superparâmetros.$5^6 = 15{,}625$种组合── Cada treino leva 10 segundos, todas as tentativas necessitam de 43 horas de tempo de cálculo──
 
-A pesquisa de rede é a abordagem óbvia e a pior em escala. A pesquisa aleatória faz melhor com menos computação. A otimização bayesiana faz ainda melhor aprendendo com avaliações passadas. Sabendo qual estratégia usar e quais hiperparâmetros realmente importam, economiza dias de tempo de GPU desperdiçado.
+A pesquisa em rede é a mais intuitiva, mas também a pior, após a expansão de escala. À medida que a pesquisa com menos cálculos obtém melhores resultados, a optimização de Beyaz é melhorada através do estudo dos resultados de avaliação do passado.
 
-## O conceito
+## 核心概念 (O conceito)
 
-### Parâmetros vs. Hiperparâmetros
+### 参数与超参数(Parâmetros vs Hiperparâmetros)
 
-Os parâmetros são aprendidos durante o treinamento (pesos, preconceitos, limiares divididos).
+参数(parameters) são aprendidos no treinamento, por exemplo, o peso, a posição e a divisão valor──超参数(Hyperparameters) são definidos no treinamento, controlando como o aprendizado é realizado──
 
-| Hyperparameter | What it controls | Typical range |
+| 超参数 | 控制什么 | 典型范围 |
 |---------------|-----------------|---------------|
-| Learning rate | Step size per update | 0.001 to 1.0 |
-| Number of trees/epochs | How long to train | 10 to 10,000 |
-| Max depth | Model complexity | 1 to 30 |
-| Regularization (lambda) | Overfitting prevention | 0.0001 to 100 |
-| Batch size | Gradient estimation noise | 16 to 512 |
-| Dropout rate | Fraction of neurons dropped | 0.0 to 0.5 |
+| 学习率（Learning Rate） | 每次更新的步长 | 0.001 到 1.0 |
+| 树的数量 / 训练轮数（Epochs） | 训练多久 | 10 到 10,000 |
+| 最大深度（Max Depth） | 模型复杂度 | 1 到 30 |
+| 正则化（Regularization，$\lambda$） | 防止过拟合 | 0.0001 到 100 |
+| 批大小（Batch Size） | 梯度估计噪声 | 16 到 512 |
+| 丢弃率（Dropout Rate） | 丢弃的神经元比例 | 0.0 到 0.5 |
 
-### Pesquisa da Gradeira
+### 网格搜索(Reixa de Pesquisa)
 
-A pesquisa de rede avalia cada combinação de valores especificados. É exaustiva e fácil de entender, mas escala exponencialmente com o número de hiperparâmetros.
+网格搜索评估指定取值的每种组合──它穷尽一切情况,易于理解,但开销随着超参数数数呈指数增长──
 
 ```
-Grid for 2 hyperparameters:
+两个超参数的网格：
 
   learning_rate: [0.01, 0.1, 1.0]
   max_depth:     [3, 5, 7]
 
-  Evaluations: 3 x 3 = 9 combinations
+  评估次数：3 x 3 = 9 种组合
 
   (0.01, 3)  (0.01, 5)  (0.01, 7)
   (0.1,  3)  (0.1,  5)  (0.1,  7)
   (1.0,  3)  (1.0,  5)  (1.0,  7)
 ```
 
-A pesquisa de rede tem uma falha fundamental: se um hiperparâmetro importa e o outro não, a maioria das avaliações é desperdiçada.
+A pesquisa em redes tem uma falha fundamental: se um superparâmetro é importante e outro não, a maioria das avaliações é desperdiçada.
 
-### Pesquisa aleatória
+### 随机搜索(Random Search)
 
-Pesquisas aleatórias de amostras de hiperparâmetros de distribuições em vez de uma grade. Com o mesmo orçamento de 9 avaliações, você obtém 9 valores únicos de cada hiperparâmetro.
+随时搜索从分布中采采样超参数,而不是使用网格――, em igual modo, sob o orçamento de avaliação de 9 vezes, cada superparâmetro pode obter 9 valores diferentes――.
 
 ```mermaid
 flowchart LR
-    subgraph Grid Search
-        G1[3 unique learning rates]
-        G2[3 unique max depths]
-        G3[9 total evaluations]
+    subgraph "Grid Search" ["网格搜索"]
+        G1[3 个不同学习率]
+        G2[3 个不同最大深度]
+        G3[共 9 次评估]
     end
 
-    subgraph Random Search
-        R1[9 unique learning rates]
-        R2[9 unique max depths]
-        R3[9 total evaluations]
+    subgraph "Random Search" ["随机搜索"]
+        R1[9 个不同学习率]
+        R2[9 个不同最大深度]
+        R3[共 9 次评估]
     end
 ```
 
-Por que o acaso bate à grade (Bergstra & Bengio, 2012):
+随机搜索胜过网格搜索的原因(Bergstra 与 Bengio,2012):
 
-- A maioria dos hiperparâmetros tem baixa dimensionalidade eficaz. Apenas 1-2 de 6 hiperparâmetros geralmente importam para um determinado problema.
-- Avaliações de resíduos de busca em rede em dimensões não importantes.
-- A pesquisa aleatória cobre as dimensões importantes mais densamente para o mesmo orçamento.
-- Em 60 ensaios aleatórios, você tem 95% de chances de encontrar um ponto dentro de 5% do ótimo (se existe um no espaço de busca).
+- Os superparâmetros geralmente têm uma dimensão eficaz menor. Para um determinado problema, apenas 1  2  são realmente importantes.
+- 网格搜索在不重要维度上浪费评估──
+- Em um mesmo orçamento, a procura pode cobrir mais intensamente dimensões importantes.
+-  conduzir 60 vezes o teste randomizado, há 95% de probabilidade de encontrar pontos com o valor ideal de diferença de não mais do que 5%, desde que exista tal ponto no espaço de pesquisa.
 
-### Optimização Bayesiana
+### 贝叶斯优化(Optimização baionesa)
 
-A pesquisa aleatória ignora os resultados. Não aprende que as altas taxas de aprendizagem causam divergências ou que a profundidade 3 supera consistentemente a profundidade 10.
+随机搜索忽略结果──它不会学到高学习率导致发散,也不会学到深度 3 持续优于深度 10──贝叶斯优化利用过去的评估决定下一步在哪里搜索──
 
 ```mermaid
 flowchart TD
-    A[Define search space] --> B[Evaluate initial random points]
-    B --> C[Fit surrogate model to results]
-    C --> D[Use acquisition function to pick next point]
-    D --> E[Evaluate the model at that point]
-    E --> F{Budget exhausted?}
-    F -->|No| C
-    F -->|Yes| G[Return best hyperparameters found]
+    A[定义搜索空间] --> B[评估初始随机点]
+    B --> C[用结果拟合代理模型]
+    C --> D[使用采集函数选择下一个点]
+    D --> E[在该点评估模型]
+    E --> F{预算耗尽？}
+    F -->|否| C
+    F -->|是| G[返回已找到的最佳超参数]
 ```
 
-Os dois componentes fundamentais:
+两个关键组成部分:
 
-**Surrogate model:**Um modelo barato para avaliar (geralmente um processo gaussiano) que aproxima a função objetiva cara. Ele dá uma previsão e uma estimativa de incerteza em qualquer ponto do espaço de pesquisa.
+**代理模型（Surrogate Model）：**评估 low cost model, normalmente é o processo de Gauss), usado para aproximar-se de uma função de objetivo caro.
 
-**Acquisition function:**Decide onde avaliar a seguir, equilibrando a exploração (busca perto de pontos bons conhecidos) e a exploração (busca onde há grande incerteza).
+**采集函数（Acquisition Function）：**平衡利用(Exploitation,在已知好点附近搜索) 和探索(Exploração,在高不确定性区域搜索),决定下一次评估位置──常见选择包括:
 
-- **Expected Improvement (EI):**Quanto melhoramento em relação ao melhor atual esperamos neste ponto?
-- **Upper Confidence Bound (UCB):**Previsão mais um múltiplo de incerteza.
-- **Probability of Improvement (PI):**Qual é a probabilidade de este ponto bater o melhor atual?
+- **期望改进（Expected Improvement，EI）：**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
+- **置信上界（Upper Confidence Bound，UCB）：**预测加上某倍数不确定性──较高的UCB表示该点有希望,或尚未充分探索──
+- **改进概率（Probability of Improvement，PI）：**Qual é a probabilidade de um ponto superior ao resultado ideal?
 
-A otimização bayesiana normalmente encontra melhores hiperparâmetros do que a pesquisa aleatória com 2-5 vezes menos avaliações.
+Otimizar o Beyaz geralmente requer apenas pesquisas arbitrárias de 1/2 a 1/5 de vezes de avaliação, para encontrar um superparâmetro melhor. Comparado com o modelo real de treinamento, o custo do modelo de agente adequado pode ser ignorado.
 
-### Parar cedo
+### 早停 (Pára cedo)
 
-Não é necessário que todas as corridas de treinamento terminem. Se uma configuração é claramente ruim após 10 épocas, pare-a e continue.
+Não é necessário completar todos os treinos. Se uma configuração tiver um desempenho evidente em 10 voltas, pare e continue tentando outras configurações.
 
-Estratégias:
-- **Patience-based:**Suspende se a perda de validação não tiver melhorado durante N épocas consecutivas
-- **Median pruning:**Parar se o resultado intermediário do ensaio for pior do que a média dos ensaios concluídos no mesmo passo
-- **Hyperband:**Asignar pequenos orçamentos para muitas configurações, e depois aumentar progressivamente o orçamento para os melhores
+策略incluem:
+- **基于耐心值（Patience-Based）：**O processo de verificação de perdas continuou sem melhoria.
+- **中位数剪枝（Median Pruning）：** O resultado intermediário de um teste é diferente do resultado concluído quando o teste termina em um mesmo passo.
+- **Hyperband：**Dado que muitas dotações são atribuídas, o orçamento é reduzido, aumentando progressivamente a melhor dotação orçamental
 
-A banda-mãe é particularmente eficaz. Inicia 81 configurações com 1 época cada, mantém o terceiro maior, dá-lhes 3 épocas, mantém o terceiro maior, etc. Isso encontra boas configurações 10 a 50 vezes mais rápido do que avaliar todas as configurações para o orçamento completo.
+A banda de hiperligação é especialmente eficaz. Primeiro permite que 81 tipos de configurações de cada treinamento exerçam 1 rodada, conservem o melhor 1/3 deles, dê-lhes 3 rodadas de orçamento, re-reservem o melhor 1/3 deles, de acordo com este tipo de recomendações. Comparado com permitir que todas as configurações usem o orçamento completo, encontrar uma boa configuração pode ser 1050 vezes mais rápida.
 
-### Programadores de Taxas de Aprendizagem
+### O programa de aprendizagem é o seguinte:
 
-A taxa de aprendizagem é quase sempre o hiperparâmetro mais importante.
+A taxa de aprendizagem é quase sempre a superparâmetro mais importante.
 
-| Scheduler | Formula | When to use |
+| 调度器 | 公式 | 适用场景 |
 |-----------|---------|-------------|
-| Step decay | Multiply by 0.1 every N epochs | Classic CNN training |
-| Cosine annealing | lr * 0.5 * (1 + cos(pi * t / T)) | Modern default |
-| Warmup + decay | Linear increase then cosine decay | Transformers |
-| One-cycle | Increase then decrease over one cycle | Fast convergence |
-| Reduce on plateau | Reduce by factor when metric stalls | Safe default |
+| 阶梯衰减（Step Decay） | 每 N 轮乘以 0.1 | 经典卷积神经网络（CNN）训练 |
+| 余弦退火（Cosine Annealing） | $\text{lr} \cdot 0.5 \cdot (1 + \cos(\pi t / T))$ | 现代默认方案 |
+| 预热加衰减（Warmup + Decay） | 线性增大后进行余弦衰减 | Transformer |
+| 单周期（One-Cycle） | 在一个周期内先增大后减小 | 快速收敛 |
+| 平台期降率（Reduce on Plateau） | 指标停滞时按系数降低 | 稳妥的默认方案 |
 
-### Importância do hiperparâmetro
+### 超参数重要性 (Importância de hiperparâmetro)
 
-Não todos os hiperparâmetros importam igualmente. A pesquisa em florestas aleatórias (Probst et al., 2019) e aumento de gradientes mostra padrões consistentes:
+Não todos os superparâmetros são igualmente importantes.
 
-**High importance:**
-- Taxa de aprendizagem (sempre sintonizar primeiro)
-- Número de estimadores/épocas (utilizar paragem precoce em vez de sintonização)
+**高重要性：**
+- O que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é o que é?
+- 估计器数量 / 训练轮数(使用早停代替调参)
 - Força de regularização
 
-**Medium importance:**
-- Profundeza máxima / número de camadas
-- Minas amostras por folha / decadência de peso
-- Relação de submuestras
+**中等重要性：**
+- Maxima profundidade / Número de níveis
+- Cada um dos números mínimos de peso (Peso decadente)
+- - proporção
 
-**Low importance:**
-- Características máximas (para florestas aleatórias)
-- Escolha de função de ativação específica
-- Dimensão do lote (dentro de um intervalo razoável)
+**低重要性：**
+- Maximum Features Number (para as florestas)
+- 具体激活函数的选择
+- 批大小(在合理范围内)
 
-Primeiro sintonize as importantes, deixe o resto em padrão.
+Primeiro, os elementos importantes, restantes, conservam o valor de referência.
 
-### Estratégia prática
-
-```mermaid
-flowchart TD
-    A[Start with defaults] --> B[Coarse random search: 20-50 trials]
-    B --> C[Identify important hyperparameters]
-    C --> D[Fine random or Bayesian search: 50-100 trials in narrowed space]
-    D --> E[Final model with best hyperparameters]
-    E --> F[Retrain on full training data]
-```
-
-O fluxo de trabalho concreto:
-
-1. **Start with library defaults.**São escolhidos por profissionais experientes e muitas vezes são 80% do caminho até lá.
-2. **Coarse random search.**Largos intervalos, 20 a 50 testes, usar paradas iniciais para matar corridas ruins rapidamente.
-3. **Analyze results.**Quais hiperparametros correlacionam com o desempenho?
-4. **Fine search.**Optimização Bayesiana ou busca aleatória focada no espaço estreito. 50-100 ensaios.
-5. **Retrain on all training data**com os melhores hiperparâmetros encontrados.
-
-### Integração de validação cruzada
-
-A sintonização de hiperparâmetros em uma única divisão de validação é arriscada. Os melhores hiperparâmetros podem se encaixar na dobra de validação específica.
-
-- **Outer loop**(avaliação): divide os dados em treino+val e teste.
-- **Inner loop**(tuning): divide o tren+val em tren e val. Encontre os melhores hiperparâmetros.
+### 实践策略 (Estratégia prática)
 
 ```mermaid
 flowchart TD
-    D[Full Dataset] --> O1[Outer Fold 1: Test]
-    D --> O2[Outer Fold 2: Test]
-    D --> O3[Outer Fold 3: Test]
-    D --> O4[Outer Fold 4: Test]
-    D --> O5[Outer Fold 5: Test]
-
-    O1 --> I1[Inner 5-fold CV on remaining data]
-    I1 --> T1[Best hyperparams for fold 1]
-    T1 --> E1[Evaluate on outer test fold 1]
-
-    O2 --> I2[Inner 5-fold CV on remaining data]
-    I2 --> T2[Best hyperparams for fold 2]
-    T2 --> E2[Evaluate on outer test fold 2]
+    A[从默认值开始] --> B[粗粒度随机搜索：20–50 次试验]
+    B --> C[识别重要超参数]
+    C --> D[精细随机或贝叶斯搜索：在缩小的空间内试验 50–100 次]
+    D --> E[采用最佳超参数的最终模型]
+    E --> F[在完整训练数据上重新训练]
 ```
 
-Cada dobra externa encontra os seus melhores hiperparâmetros de forma independente.
+具体流程:
 
-Com sklearn:
+1. **从库的默认值开始。**São escolhidas por praticantes experientes, geralmente já completaram 80% dos objetivos.
+2. **粗粒度随机搜索。**Utilize larga gama, experimento 2050 vezes.
+3. **分析结果。** quais são os superparâmetros relacionados com a performance?
+4. **精细搜索。**Em espaço reduzido para realizar otimizamento de dados ou pesquisa aleatória específica, experimentação 50100 vezes.
+5. Utilize encontrar os melhores superparâmetros,**在全部训练数据上重新训练**- Não.
+
+### 整合交叉验证(Integração de validação cruzada)
+
+Em uma única prova, existe o risco de existirem superparâmetros, o melhor superparâmetro possível para essa prova ser ajustado.
+
+- **外层循环**(avaliação): os dados serão divididos em parte de treinamento e de teste, o relatório não tem desempenho parcial.
+- **内层循环**(调参):将训练加验证部分进一步分为训练与验证,寻找最佳超参数──
+
+```mermaid
+flowchart TD
+    D[完整数据集] --> O1[外层第 1 折：测试]
+    D --> O2[外层第 2 折：测试]
+    D --> O3[外层第 3 折：测试]
+    D --> O4[外层第 4 折：测试]
+    D --> O5[外层第 5 折：测试]
+
+    O1 --> I1[在其余数据上进行内层 5 折交叉验证]
+    I1 --> T1[第 1 折的最佳超参数]
+    T1 --> E1[在外层测试第 1 折上评估]
+
+    O2 --> I2[在其余数据上进行内层 5 折交叉验证]
+    I2 --> T2[第 2 折的最佳超参数]
+    T2 --> E2[在外层测试第 2 折上评估]
+```
+
+Cada divisão externa procura independentemente a sua melhor superparâmetro.
+
+Utilize sklearn:
 
 ```python
 from sklearn.model_selection import cross_val_score, GridSearchCV
@@ -220,40 +220,40 @@ outer_scores = cross_val_score(
 print(f"Nested CV MSE: {-outer_scores.mean():.4f} +/- {outer_scores.std():.4f}")
 ```
 
-Esta é cara (5 pistas externas x 5 pistas internas x 27 pontos de grade = 675 pontos de rede) mas dá-lhe uma estimativa de desempenho confiável.
+Assim, o custo é elevado: 5 个外层折 x 5 个内层折 x 27 网格点 = 675 个模型适合, mas pode obter uma estimativa de desempenho confiável.
 
-### Dicas Práticas
+### 实践建议 (consejos práticos)
 
-**Start with the learning rate.**É sempre o hiperparâmetro mais importante para métodos baseados em gradientes. Uma taxa de aprendizagem ruim torna tudo o mais irrelevante.
+**从学习率开始。**Para o método baseado em gradientes, ele sempre foi o superparâmetro mais importante.
 
-**Use log-uniform distributions for learning rate and regularization.**A diferença entre 0,001 e 0,01 é tão importante quanto a diferença entre 0,1 e 1,0.
+**学习率和正则化使用对数均匀分布（Log-Uniform Distributions）。**A diferença entre 0,001 e 0,01 e entre 0,1 e 1,0 é igualmente importante.
 
-**Use early stopping instead of tuning n_estimators.**Para a estimativa e redes neurais, definir n_estimatores ou épocas elevadas e deixar que a parada precoce decida quando parar.
+**使用早停代替调整 n_estimators。**Para a elevação e a rede neuronal, os n_estimatores ou o número de rotas de treinamento são maiores, por um precoce parar de decidir quando parar.
 
-**Budget allocation.**Gaste 60% do teu orçamento de sintonia nos dois mais importantes hiperparâmetros. Gaste os 40% restantes em tudo o mais. Os dois primeiros são responsáveis pela maior parte da variação de desempenho.
+**预算分配。**Usar 60% do orçamento de ajuste para os dois superparâmetros mais importantes, o restante 40% para outros parâmetros. Os dois primeiros parâmetros explicam a maior parte das mudanças de desempenho.
 
-**Scale matters.**Nunca procure tamanho de lote em uma escala de log (16, 32, 64 são boas). Sempre procure taxa de aprendizagem em uma escala de log. Compare a distribuição da busca com como o hiperparâmetro afeta o modelo.
+**尺度很重要。**Não se preocupe em pesquisar em quantidades grandes (16、32、64), assim pode ser feito.
 
-| Model Type | Top Hyperparameters | Recommended Search | Budget |
+| 模型类型 | 最重要的超参数 | 推荐搜索方法 | 预算 |
 |-----------|--------------------|--------------------|--------|
-| Random Forest | n_estimators, max_depth, min_samples_leaf | Random search, 50 trials | Low (fast training) |
-| Gradient Boosting | learning_rate, n_estimators, max_depth | Bayesian, 100 trials + early stopping | Medium |
-| Neural Network | learning_rate, weight_decay, batch_size | Bayesian or random, 100+ trials | High (slow training) |
-| SVM | C, gamma (RBF kernel) | Grid on log scale, 25-50 trials | Low (2 params) |
-| Lasso/Ridge | alpha | 1D search on log scale, 20 trials | Very low |
-| XGBoost | learning_rate, max_depth, subsample, colsample | Bayesian, 100-200 trials + early stopping | Medium |
+| 随机森林（Random Forest） | n_estimators, max_depth, min_samples_leaf | 随机搜索，50 次试验 | 低（训练快） |
+| 梯度提升（Gradient Boosting） | learning_rate, n_estimators, max_depth | 贝叶斯优化，100 次试验加早停 | 中等 |
+| 神经网络（Neural Network） | learning_rate, weight_decay, batch_size | 贝叶斯或随机搜索，100 次以上 | 高（训练慢） |
+| 支持向量机（SVM） | C, gamma（径向基函数核，RBF Kernel） | 对数尺度网格搜索，25–50 次 | 低（2 个参数） |
+| Lasso / 岭回归（Ridge） | alpha | 对数尺度一维搜索，20 次 | 很低 |
+| XGBoost | learning_rate, max_depth, subsample, colsample | 贝叶斯优化，100–200 次试验加早停 | 中等 |
 
-**When in doubt:**Pesquisa aleatória com 2x o número de hiperparâmetros como ensaios (por exemplo, 6 hiperparâmetros = 12+ ensaios mínimos). Você ficará surpreso com a frequência com que a pesquisa aleatória com 50 ensaios supera a pesquisa de grade cuidadosamente projetada.
+**不确定时：**Usar pesquisa casual, o número de testes pelo menos para o dobro do número de superparâmetros, por exemplo, 6 superparâmetros pelo menos o número de testes 12 vezes.
 
 ```figure
 k-fold-cv
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: Pesquisa da Grade desde o zero
+### 第 1 步: desde zero实现网格搜索(Relâmpago de busca do zero)
 
-O código está em `code/tuning.py`Implementa a busca em rede, a busca aleatória e um simples optimizador bayesiano a partir do zero.
+`code/tuning.py`O código central realizou a pesquisa de rede a partir de zero, pesquisa automática e um simples optimizador de base.
 
 ```python
 def grid_search(model_fn, param_grid, X_train, y_train, X_val, y_val):
@@ -277,7 +277,7 @@ def grid_search(model_fn, param_grid, X_train, y_train, X_val, y_val):
     return best_params, best_score, n_evals
 ```
 
-### Passo 2: Pesquisa aleatória a partir do zero
+### 第 2 步: From零实现随机搜索(Random Search From Scratch)
 
 ```python
 def random_search(model_fn, param_distributions, X_train, y_train,
@@ -299,9 +299,9 @@ def random_search(model_fn, param_distributions, X_train, y_train,
     return best_params, best_score, n_iter
 ```
 
-### Passo 3: Optimização Bayesiana (Simplificada)
+### 第 3 步:简化版贝叶斯优化(Optimização baionesa, simplificada)
 
-A ideia principal: ajustar um processo gaussiano a pares observados (hiperparâmetro, pontuação), em seguida, usar uma função de aquisição para decidir onde procurar a seguir.
+O conceito central é: para os superparâmetros observados, os dados são dados para o processo de alta qualidade, e a função de captação determina o próximo passo da busca.
 
 ```python
 class SimpleBayesianOptimizer:
@@ -355,11 +355,11 @@ class SimpleBayesianOptimizer:
         self.y_observed.append(score)
 ```
 
-O GP surrogado dá duas coisas em cada ponto candidato: uma pontuação prevista (mu) e uma incerteza (var). A Melhoria Esperada equilibra estas: favorece pontos onde o modelo prevê pontuações altas OR onde a incerteza é alta. No início, a maioria dos pontos tem alta incerteza para que o optimizador explore. Mais tarde, foca-se na região mais promissora.
+高斯过程(GP) Modelo de agente em cada candidato fornece duas informações: pré-estimação de resultados ((mu) e incerteza ((var) ⋅ expectativa de melhorar o equilíbrio entre os dois, preferição pré-estimação de resultados altos ou incertezas de alto ponto.
 
-### Passo 4: Compare todos os métodos
+### 第 4 步: Compare todos os métodos
 
-Execute os três métodos no mesmo objetivo sintético e compare. Esta comparação usa um envolvente simplificado que chama cada optimizador com uma função objetiva direta (sem treinamento de modelo), de modo que a API difere das implementações baseadas em modelos acima:
+Em um mesmo objetivo de composição, executar três métodos e comparar. Aqui, usando um embalagem simplificado, você pode usar os optimizadores diretamente com funções de objetivo, não treinando o modelo, portanto, a API é diferente da implementação baseada no modelo acima:
 
 ```python
 def synthetic_objective(params):
@@ -416,13 +416,13 @@ print(f"{'Random Search':<20} {rand_score:>12.4f} {len(rand_history):>12}")
 print(f"{'Bayesian Opt':<20} {bayes_score:>12.4f} {len(bayes_history):>12}")
 ```
 
-Com o mesmo orçamento, a otimização bayesiana geralmente encontra a melhor pontuação mais rápida porque não desperdiça avaliações em regiões claramente ruins. A pesquisa aleatória cobre mais terreno do que a pesquisa em grade. A pesquisa em grade só ganha quando você tem muito poucos hiperparâmetros e pode se dar ao luxo de ser exaustivo.
+Sob o mesmo orçamento, a optimização de Bayes geralmente encontra o melhor resultado mais rápido, pois não avalia os desperdícios regionais de uma diferença evidente.
 
-## Usá-lo
+## 实际应用(Use It)
 
-### Optuna em prática
+### Optuna 实践(Optuna na prática)
 
-Optuna é a biblioteca recomendada para ajustar os hiperparâmetros graves.
+                                                                                                                                                                                                                                                              
 
 ```python
 import optuna
@@ -447,16 +447,16 @@ print(f"Best params: {study.best_params}")
 print(f"Best MSE: {study.best_value:.4f}")
 ```
 
-Características-chave da Optuna:
-- `suggest_float(..., log=True)`Para os parâmetros mais procurados na escala de registro (taxa de aprendizagem, regularização)
-- `suggest_int`para parâmetros inteiros
-- `suggest_categorical`para escolhas discretas
-- MedianPruner integrado para parar precocemente maus testes
-- `study.trials_dataframe()`para análise
+Optuna's principais funções:
+- `suggest_float(..., log=True)`Utilizado para se adequar a parâmetros de pesquisa em quantidades, como a taxa de aprendizagem e a normalização
+- `suggest_int`Utilizando para parâmetros inteiros
+- `suggest_categorical`Usado para separar
+- Introdução MedianPruner,提前停止表现差的试验
+- `study.trials_dataframe()`Usado para análise
 
-### Optuna com poda
+### Use Optuna 剪枝(Optuna com poda)
 
-A poda parava testes pouco promissores cedo, economizando grande computação.
+剪枝提前停止希望不大试验,节省大量计算──
 
 ```python
 import optuna
@@ -486,11 +486,11 @@ study = optuna.create_study(direction="minimize", pruner=pruner)
 study.optimize(objective, n_trials=200)
 ```
 
-O `MedianPruner`O processo de corte requer a chamada de um grupo de estudos de medianação.`trial.report()`Para comunicar as métricas intermediárias e `trial.should_prune()`A Comissão deve verificar se o processo deve ser interrompido.`n_startup_trials=10`A redução da quantidade de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados
+Se o valor médio de um teste for inferior a todos os valores médios do teste concluído no mesmo passo,`MedianPruner`Vamos parar de cortar os ramos.`trial.report()` relatório intermediário, re调用 `trial.should_prune()`检查是否应该停止试验──`n_startup_trials=10` assegure que existam pelo menos 10 vezes de teste completos e que só comecem a cortar ramos
 
-### - Sim. - Sim. - Sim.
+### sklearn 内置调优器(sklearn's Tuners embutidos)
 
-Para experimentos rápidos, sklearn fornece `GridSearchCV`- Não .`RandomizedSearchCV`, e `HalvingRandomSearchCV`- Não .
+Para experiências rápidas, aprenda a oferecer.`GridSearchCV`- Não.`RandomizedSearchCV`和 `HalvingRandomSearchCV`- Não .
 
 ```python
 from sklearn.model_selection import RandomizedSearchCV
@@ -516,50 +516,50 @@ print(f"Best params: {search.best_params_}")
 print(f"Best CV MSE: {-search.best_score_:.4f}")
 ```
 
-Utilização`loguniform`A partir da aprendizagem para a taxa de aprendizagem e regularização.`randint`para hiperparâmetros inteiros.`n_jobs=-1`A bandeira é paralela a todos os núcleos da CPU.
+Taxa de aprendizagem e normalização do uso de aprendizagem`loguniform`,整数超参数使用 `randint`- Não.`n_jobs=-1`O sinal irá funcionar em todos os núcleos da CPU.
 
-### Erros comuns na sintonização de hiperparâmetros
+### 超参数调优的常见错误(Erros comuns na sintonização de hiperparâmetros)
 
-**Data leakage through preprocessing.**Se inserir um escalador no conjunto de dados completo antes da validação cruzada, as informações do pliegue de validação vazam para o treinamento.`Pipeline`Assim, só se encaixa na colcha de treinamento.
+**预处理造成数据泄漏。**Se, antes de ser verificado, o conjunto de dados completo for utilizado em um envelopeador, a informação da verificação será divulgada para o treinamento.`Pipeline`, assegurem-se de que apenas se encaixam no treino.
 
-**Overfitting to the validation set.**Usar a validação cruzada em ninhos para estimativas finais de desempenho, ou manter um conjunto de testes separado que você nunca toca durante o sintonização.
+**对验证集过拟合。** realizar milhares de experiências é praticamente equivalente a treinar em um conjunto de testes                                                                                                                                                                                                                                                     
 
-**Searching too narrow a range.**Se o seu melhor valor estiver no limite do seu espaço de pesquisa, você não pesquisou amplamente o suficiente. O valor ideal pode estar fora do seu alcance. Verifique sempre se os melhores parâmetros estão nas bordas.
+**搜索范围太窄。**Se o melhor valor cair na margem do espaço de busca, indique que a busca não é ampla o melhor valor pode estar fora do alcance.
 
-**Ignoring interaction effects.**A taxa de aprendizagem e o número de estimadores interagem fortemente para aumentar a taxa de aprendizagem.
+**忽略交互效应。**Em ascensão, a taxa de aprendizagem e o número de estimadores estão fortemente interligados.
 
-**Not using early stopping for iterative models.**Para aumentar o gradiente e redes neurais, definir n_estimatores ou épocas para um valor alto e usar parada precoce.
+**迭代模型不使用早停。**Para a escala de elevação e rede neuronal, os n_estimatores ou o número de rotas de treinamento são de maior valor, reutilizar-se antes de parar.
 
-## Exercícios
+## 练习(Exercícios)
 
-1. Exerça pesquisa em rede e pesquisa aleatória com o mesmo orçamento total (por exemplo, 50 avaliações). Comparar as melhores pontuações encontradas. Exerça o experimento 10 vezes com sementes diferentes. Com que frequência a pesquisa aleatória ganha?
+1. Com o mesmo orçamento total, por exemplo, 50 avaliações, pesquisas em rede e pesquisas em casal, comparar os melhores resultados encontrados por cada um.
 
-2. Implementar a banda hiper desde zero. Comece com 81 configurações, cada uma treinada por 1 época. Mantenha os 1/3 superiores em cada rodada e triplica seu orçamento. Compare computação total (suma de todas as épocas em todas as configurações) para executar 81 configurações para o orçamento completo.
+2. A partir de zero, a hiperbanda é implementada. A partir de 81 tipos de configuração, cada tipo de configuração é de 1 rodada, cada rodada é melhor de 1/3, e o seu orçamento aumenta até três vezes.
 
-3. Adicionar um cronograma de taxa de aprendizagem (annelamento de cosina) à implementação de gradientes a partir da lição 11.
+3. Para a 11a classe, o aumento da graduação em relação à taxa fixa de aprendizagem é útil?
 
-4. Use Optuna para ajustar um RandomForestClassifier em um conjunto de dados real (por exemplo, o conjunto de dados sobre o cancro da mama de sklearn). Use `optuna.visualization.plot_param_importances(study)`Para ver quais hiperparametros são mais importantes.
+4. Usar Optuna em real dados de configuração RandomForestClassifier, por exemplo, sklearn's breast cancer data collection.`optuna.visualization.plot_param_importances(study)`查看哪些超参数最重要──与本课的重要性排序一致吗?
 
-5. Implementar uma função de aquisição simples (Melhoramento Esperado) e demonstrar exploração versus exploração.
+5.  realizar uma função simples de captação (expectativa de melhoria), demonstrar exploração e utilização, desenhar o valor médio e a incerteza do modelo de agência, e mostrar a próxima posição de avaliação da EI 选择,
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|----------------------|
-| Hyperparameter | "A setting you choose" | A value set before training that controls the learning process, not learned from data |
-| Grid search | "Try every combination" | Exhaustive search over a specified parameter grid. Exponential cost. |
-| Random search | "Just sample randomly" | Sample hyperparameters from distributions. Covers important dimensions better than grid search. |
-| Bayesian optimization | "Smart search" | Uses a surrogate model of the objective to decide where to evaluate next, balancing exploration and exploitation |
-| Surrogate model | "A cheap approximation" | A model (usually Gaussian process) that approximates the expensive objective function from observed evaluations |
-| Acquisition function | "Where to look next" | Scores candidate points by balancing expected improvement with uncertainty. EI and UCB are common choices. |
-| Early stopping | "Stop wasting time" | Terminate training early when validation performance stops improving |
-| Hyperband | "Tournament bracket for configs" | Adaptive resource allocation: start many configs with small budgets, keep the best and increase their budgets |
-| Learning rate scheduler | "Change lr during training" | A function that adjusts the learning rate over the course of training for better convergence |
+| 超参数（Hyperparameter） | “你选择的设置” | 训练前设定、控制学习过程的值，不从数据中学习 |
+| 网格搜索（Grid Search） | “尝试所有组合” | 穷尽指定参数网格，成本呈指数增长 |
+| 随机搜索（Random Search） | “随机采样就行” | 从分布采样超参数，比网格搜索更好地覆盖重要维度 |
+| 贝叶斯优化（Bayesian Optimization） | “智能搜索” | 用目标函数的代理模型决定下一次评估位置，平衡探索与利用 |
+| 代理模型（Surrogate Model） | “低成本近似” | 根据已有评估近似昂贵目标函数的模型，通常是高斯过程 |
+| 采集函数（Acquisition Function） | “下一步看哪里” | 平衡期望改进与不确定性，为候选点评分；常用 EI 和 UCB |
+| 早停（Early Stopping） | “别再浪费时间” | 验证性能停止改善时提前终止训练 |
+| Hyperband | “配置的淘汰赛” | 自适应资源分配：让许多配置以小预算开始，保留最佳配置并增加预算 |
+| 学习率调度器（Learning Rate Scheduler） | “训练中改变 lr” | 在训练期间调整学习率以改善收敛的函数 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Bergstra & Bengio: Random Search for Hyper-Parameter Optimization (2012)](https://jmlr.org/papers/v13/bergstra12a.html)- O jornal que mostrou a grade de batimentos aleatórios
-- [Snoek et al., Practical Bayesian Optimization of Machine Learning Algorithms (2012)](https://arxiv.org/abs/1206.2944)-- Optimização Bayesiana para ML
-- [Li et al., Hyperband: A Novel Bandit-Based Approach (2018)](https://jmlr.org/papers/v18/16-558.html)- o papel de banda hiper
-- [Optuna: A Next-generation Hyperparameter Optimization Framework](https://arxiv.org/abs/1907.10902)- O jornal Optuna
-- [Probst et al., Tunability: Importance of Hyperparameters (2019)](https://jmlr.org/papers/v20/18-444.html)-- quais os hiperparâmetros importam
+- [Bergstra 与 Bengio：超参数优化的随机搜索（Random Search for Hyper-Parameter Optimization，2012）](https://jmlr.org/papers/v13/bergstra12a.html)Probabilidade de um processo de pesquisa
+- [Snoek 等：机器学习算法的实用贝叶斯优化（Practical Bayesian Optimization of Machine Learning Algorithms，2012）](https://arxiv.org/abs/1206.2944)Otimizar a aprendizagem de máquina
+- [Li 等：Hyperband：一种新型多臂老虎机方法（Hyperband: A Novel Bandit-Based Approach，2018）](https://jmlr.org/papers/v18/16-558.html): Hiperbanda 论文
+- [Optuna：下一代超参数优化框架（A Next-generation Hyperparameter Optimization Framework）](https://arxiv.org/abs/1907.10902)Optuna 论文
+- [Probst 等：可调性：超参数的重要性（Tunability: Importance of Hyperparameters，2019）](https://jmlr.org/papers/v20/18-444.html): quais são os super-parâmetros importantes
