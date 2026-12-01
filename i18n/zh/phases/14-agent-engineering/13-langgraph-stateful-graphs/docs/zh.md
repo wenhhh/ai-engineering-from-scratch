@@ -1,125 +1,125 @@
-# 状态图管弦乐  持久执行和检查点
+# 有状态图编排:持久执行与检查点(状态图管弦乐  持久执行和检查点)
 
-> 代理是一个状态机;节点是函数;边缘是过渡;状态是每个节点后的检查点.在最后一个成功检查点中恢复任何失败. 兰格格拉夫是2026年低级状态调整模型的参考.
+> 智能体是状态机 (智能体是状态机) 节点是函数,边是转移,每个节点后都保存状态检查点――任何失败都从最近成功的检查点恢复――长图是2026年这种底层有状态编排模型的参考实现――
 
 **Type:** Learn + Build
 **Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 12 (Workflow Patterns)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 12（工作流模式，Workflow Patterns）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 描述兰格拉夫的核心模型:状态机,具有打字状态,函数节点,条件边缘和节点后检查点.
-- 文件强调的四个功能:持久执行,流媒体,人在循环,全面的内存.
-- 解释LangGraph支持的三个管弦乐拓:监督,同行 (群) 和层次 (嵌套子图).
-- 实现一个具有输入状态,条件边缘和检查点/恢复周期的 stdlib状态图.
+- 描述LangGraph 核心模型:带类型状态、函数节点、条件边和节点后检查点的状态机──
+- 发表在 文章中强调的四项能力:持久执行 (持久执行) 流式输出 (流式输出) 流程 (流式输出) 的人回路 (回路) 人在循环中 (回路) 全面记忆 (回忆) 综合记忆 (回忆)
+- 解释 拉格格拉夫 支持的三种编排拓:监督者 (监督者) 点对点群体 (群体) 交友/群体) 分层 (层次) 层次,嵌套子图) ⋅
+- 使用标准库实现类型状态,条件边和检查点保存,恢复循环状态图.
 
-## 问题
+## 问题问题问题
 
-代理人和工作流程都有一个问题:当40步运行在38步失败时,你想从38步开始,而不是重新开始.二级状态模型让运营商在一个库中重新尝试,该库假设新的运行.
+智能体和工作流有一个共同问题:40 步运行在第38步失败时,你希望从第38步恢复,而不是重头开始――不把状态放在核心位置的模型上,迫使运维人员围绕假设每次都是全新运行库,拼重试逻辑――
 
-兰格拉夫的设计答案:状态是一个第一类类的类型对象,突变是明确的,并且检查点在每个节点之后仍然存在.`load_state(session_id)`给我打电话.
+张图的设计答案是:状态是等级的带类型对象,变更显然发生,每个节点后都持久化检查点.恢复是一次.`load_state(session_id)`调用.
 
-## 概念
+## 概念:概念
 
-### 图表
+### 图(图表)
 
-图表由:
+图由以下内容定义:
 
-- **State type.**一个打字的定律 (或皮达因模型),每个节点都会读取和变异.
-- **Nodes.**纯功能的`(state) -> state_update`更新后将合并到状态.
-- **Edges.**节点之间的条件或直接过渡.
-- **Entry and exit.** `START`其他`END`卫兵节点标记了边界.
+- **状态类型（State type）。**带类型字典或Pydantic 模型,每个节点都读取并修改它.
+- **节点（Nodes）。**纯函数`(state) -> state_update`回后,将更新合并到状态
+- **边（Edges）。**节点之间的条件转移或直接转移.
+- **入口与出口（Entry and exit）。** `START`和 `END`哨兵节点标记边界――
 
-举个例子:一个代理人`classify`现在`refund`现在`bug`现在`sales`现在`done`节点 作为图的路由工作流程.
+例如,一个智能体包含`classify`,我知道.`refund`,我知道.`bug`,我知道.`sales`,我知道.`done`节点,即图表示的路由工作流――
 
-### 持续执行
+### 持久执行 (持久执行)
 
-每个节点返回后,运行时间将状态串行并将其写入一个检查点 (SQLite,Postgres,Redis,定制).在步骤N中失败时,运行时间可以`resume(session_id)`接下来从步骤N+1进行精确状态.
+每个节点返回后,运行时序列化状态,并写入检查点存储器 (checkpointer),可用SQLite、Postgres、Redis或自定义实现.`resume(session_id)`继续从第N+1 步骤
 
-拉格格拉夫文件明确强调生产用户在哪里重要:克拉纳,Uber,J.P.摩根.
+张格拉夫文档特别指出,对Klarna,Uber,J.P. Morgan等生产用户的重要性.
 
-### 流媒体
+### 流式输出(流媒体)
 
-每个节点都能产生部分输出. 图表向调用者传输每个节点-delta事件,以便随着图表运行 UI 更新.
+每个节点都可以产生部分输出.图将每节点增量事件流式传递给调用者,使界面随图运行而更新.
 
-### 轮中的人
+### 人在回路 (人在循环)
 
-检查和修改节点之间的状态. 实现:在关键节点之前暂停,向人类表现状态,接受修改,恢复. 检查点使这很容易,因为状态已经串行.
+在关键节点前暂停,向人工展示状态,接受修改,恢复.
 
-### 记忆
+### 记忆(记忆)
 
-短期 (运行中对话历史状态) 和长期 (通过检查点加上单独的长期存储器持续的跨运行). 兰格拉夫通过工具与外部内存系统 (Mem0,定制) 集成.
+短期记忆位于单次运行内,即状态中的对话历史;长期记忆跨运行,通过检查点存储器和独立长期存储持久化――长图 通过工具集成外部记忆系统,如Mem0或自定义系统――
 
-### 三种拓
+### 三种拓 (三种拓)
 
-1. **Supervisor.**专业的子管. `create_supervisor()`在`langgraph-supervisor`(尽管2026年兰格链团队建议通过直接调用工具来进行更多的语境控制).
-2. **Swarm / peer-to-peer.**代理人直接通过共享工具表面交付.
-3. **Hierarchical.**监管部门管理子监管部门,作为嵌套子图.
+1. **监督者（Supervisor）。**中央路由 LLM 分派给专门子智能体──使用 `langgraph-supervisor`的`create_supervisor()`尽管LangChain 团队在2026年建议通过直接调用实现的工具,以更好地掌握下文.
+2. **群体 / 点对点（Swarm / peer-to-peer）。**智能体通过共享工具接口直接接口,没有中央路由器.
+3. **分层（Hierarchical）。**监督者管理子监督者,通过嵌套子图实现.
 
-### 在这个模式出现错误的地方
+### 这一模式会在哪里出错 (在哪里出错)
 
-- **Checkpoints too small.**只有检查对话转换, 工具状态和记忆写不可回收. 完整状态必须串行.
-- **Non-deterministic nodes.**简历假设节点输入产生相同状态更新. 随机种子,墙钟,外部API必须捕获.
-- **Over-use of conditional edges.**图表的每个边缘都是条件的,这是一个无法推理的状态机器.
+- **检查点太小（Checkpoints too small）。**只有保存对话轮,使工具状态和记忆写入无法恢复.
+- **非确定性节点（Non-deterministic nodes）。**恢复假设节点输入产生相同状态更新.随机种子,墙上的时钟和外部API必须记录.
+- **过度使用条件边（Over-use of conditional edges）。**每条边都是条件边图,难以推断的状态机.
 
 ```figure
 langgraph-state
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`执行一个 stdlib 状态图:
+`code/main.py`实现标准库有状态图:
 
-- `State`一个字符号的字符号`messages`现在`step`现在`route`现在`output`现在`human_approval`现在,我们要去.
-- `Node`可调用状态检查和返回更新命令.
-- `StateGraph`节点+边缘+条件边缘+运行+续航.
-- `SQLiteCheckpointer`将每个节点后的状态串行;`load(session_id)`恢复.
-- 展示图:分类 -> 分类(退款 / 错误 / 销售) -> 人类门 -> 发送.
+- `State`带类型字典,包含`messages`,我知道.`step`,我知道.`route`,我知道.`output`,我知道.`human_approval`,我知道.
+- `Node`接受状态,返回更新字典的可调用对象.
+- `StateGraph`节点 + 边 + 条件边 + 运行 + 恢复。
+- `SQLiteCheckpointer`节点后序列化状态,`load(session_id)`为了恢复.
+- 演示图:分类 -> 分支(退款 / 缺陷 / 销售) -> 人工门禁 -> 发送──
 
-运行它:
+运行:
 
 ```
 python3 code/main.py
 ```
 
-后续的痕迹显示,第一次跑步失败了,
+轨迹显示第一次运行在人工禁区失败,持续,然后恢复并产生最终输出.
 
-## 用它
+## 实际应用 (使用它)
 
-- **LangGraph**参考,生产准备. 使用`create_react_agent`现在`create_supervisor`没有任何可能的图表.
-- **AutoGen v0.4**演员模式替代性高竞争性场景.
-- **Claude Agent SDK**管理带有内置的会议商店.
-- **Custom**当你需要对状态形状或检查点后端的确切控制时.
+- **LangGraph**可用于生产的参考实现.`create_react_agent`,我知道.`create_supervisor`或构建自己的图片.
+- **AutoGen v0.4**面向高并发场景的参与者模型 (第14课):替代方案――
+- **Claude Agent SDK**管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理管理
+- **自定义（Custom）**需要精确控制状态结构或检查点后端时.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-state-graph.md`在任何目标运行时间内生成一个长图形状态图,
+`outputs/skill-state-graph.md`为了任意目标运行时生成LangGraph 式状态图,接好检查点保存和恢复。
 
-## 运动
+## 练习(练习)
 
-1. 添加一个条件边缘从`classify`为了`end`继续运行,然后再追踪人类的设置.`route`通过手动.
-2. 换一个真实的SQLite检查点,按步骤测量序列化.
-3. 实现平行边缘:两个节点同时运行,通过定制减速器合并.
-4. 阅读`langgraph-supervisor`转移玩具到`create_supervisor`比较了痕迹的形状.
-5. 添加流量:每一个节点在运行时都会产生部分状态.
+1. 添加从`classify`到了`end`选择它时,在分类的信任低于值.`route`后恢复运行.
+2. 将类 SQLite 模拟实现转换为真实 SQLite 检查点存储器,测量每步序列化开销
+3. 实现并行边:两个节点并发运行,由自定义归约器 (自定义归约器) 减小器) 合并.
+4. 阅读 `langgraph-supervisor`参考文档.将玩具实现迁移到`create_supervisor`道形状与轨道形态相比
+5. 添加流式输出:每节点运行时产出部分状态,在增量到达时打印.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| State graph | "Agent as state machine" | Typed state + nodes + edges + reducers |
-| Checkpointer | "Persistence backend" | Serializes state after every node; enables resume |
-| Reducer | "State merger" | Function that combines current state with a node's update |
-| Conditional edge | "Branch" | Edge chosen by a function of state |
-| Subgraph | "Nested graph" | A graph used as a node inside another graph |
-| Durable execution | "Resume from failure" | Restart at the last successful node with exact state |
-| Supervisor | "Router LLM" | Central dispatcher for specialist subagents |
-| Swarm | "P2P agents" | Agents hand off via shared tools; no central router |
+| 状态图（State graph） | “智能体即状态机” | 带类型状态 + 节点 + 边 + 归约器 |
+| 检查点存储器（Checkpointer） | “持久化后端” | 每个节点后序列化状态，支持恢复 |
+| 归约器（Reducer） | “状态合并器” | 将当前状态与节点更新组合起来的函数 |
+| 条件边（Conditional edge） | “分支” | 由状态函数选择的边 |
+| 子图（Subgraph） | “嵌套图” | 在另一个图中充当节点的图 |
+| 持久执行（Durable execution） | “从失败中恢复” | 以精确状态从最近成功节点重新开始 |
+| 监督者（Supervisor） | “路由 LLM” | 专门子智能体的中央分派器 |
+| 群体（Swarm） | “点对点智能体” | 通过共享工具交接，没有中央路由器 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview)参考文件
-- [langgraph-supervisor reference](https://reference.langchain.com/python/langgraph/supervisor/)监督模式API
-- [AutoGen v0.4, Microsoft Research](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/)演员模式替代
-- [Claude Agent SDK overview](https://platform.claude.com/docs/en/agent-sdk/overview)会议店和副行
+- [LangGraph 概览（Overview）](https://docs.langchain.com/oss/python/langgraph/overview)参考文档:
+- [langgraph-supervisor 参考文档（Reference）](https://reference.langchain.com/python/langgraph/supervisor/)监督者模式 API。
+- [AutoGen v0.4，Microsoft Research](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/)参与者模型替代方案
+- [Claude Agent SDK 概览（Overview）](https://platform.claude.com/docs/en/agent-sdk/overview)作为一个智能体,

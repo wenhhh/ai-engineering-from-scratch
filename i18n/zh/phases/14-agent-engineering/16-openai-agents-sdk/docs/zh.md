@@ -1,128 +1,129 @@
-# 开放AI代理 SDK:交付,护卫,追踪
+# 开放AI代理 SDK:交接、护与追踪(交付,护轨,追踪)
 
-> 开放AI代理SDK是基于响应API的轻量级多代理框架.五个原始:代理,Handoff,守护轨道,会议,追踪.Handoffs是命名的工具.`transfer_to_<agent>`导入或输出时,防护轨道会发生故障.
+> 基于响应API的轻量级多智能体框架. 它包含五种基本构件:智能体 (智能体) 代理 (交接) 交接 (交接) 交接 (交接) 交接 (交接) 交接 (交接) 交接 (交接) 交接 (交接) 交接 (交接) 交接 (交接) 交接 (交接) 交接 (追踪) 交接 (追踪) 交接 (交接) 交接 (交接) 交接 (交接) 交接 (交接) 交接 (交接) 交接 (交接) 交接 (交接) 交接 (追踪) 交接 (交接) 交接 (交接) 交接 (交接) 交接 (交接) 交接 (交接) 交接 (交接) 交接) 交接 (交接) 交接 (交接) 交接) 交接 (交接) 交接)`transfer_to_<agent>`工具呈现──护可在输入或输出环节触发拦截──追踪默认开启──
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 06 (Tool Use)
-**Time:** ~75 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 01（智能体循环），第 14 阶段 · 06（工具使用）
+**Time:** 约 75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 举个OpenAI代理SDK的五个原始元素.
-- 解释交付:为什么它们被模拟为工具,模型看到什么名称形状,以及如何转移文本.
-- 区分输入护,输出护和工具护;解释`run_in_parallel`阻塞模式
-- 执行一个随时运行的时间,使用手柄 + 护 + 跨度式追踪.
+- 列出OpenAI代理SDK的五种基本组成部分.
+- 解释交接:为何将它建模为工具、模型看到的名称形式,以及上下文如何转移――
+- 区分输入护、输出护和工具护;解释`run_in_parallel`阻塞模式.
+- 使用标准库实现包含交接,护和跨度的运行时.
 
-## 问题
+## 问题问题问题
 
-无法清洁地委托的代理最终将所有内容都填入一个提示中.没有护的代理运输PII,违反政策输出或永远循环.OpenAI的SDK编码了使多代理工作易于处理的三个原始.
+无法清晰委托工作的智能体,最终将所有内容塞进一个提示词――缺少护的智能体可能泄露个人身份信息――PII) 输出违反策略的内容,或陷入无限循环――OpenAI的SDK将使多个智能体工作成为可控的三种基本构件规范――
 
-## 概念
+## 概念:概念
 
-### 五个原始
+### 五种基本构件 (五种原始)
 
-1. **Agent.**士师资格:指令:工具:手工
-2. **Handoff.**代表于模型作为一个名为工具`transfer_to_<agent_name>`现在,我们要去.
-3. **Guardrail.**验证输入 (仅为第一代理),输出 (仅为最后代理) 或工具调用 (每个函数工具).
-4. **Session.**交换时间的自动对话历史.
-5. **Tracing.**专业化专业的代人,工具调用,交付,护卫.
+1. **智能体（Agent）。**大语言模型(LLM) + 指令 + 工具 + 交接──
+2. **交接（Handoff）。**在模型面前,它表现为名字.`transfer_to_<agent_name>`工具.
+3. **护栏（Guardrail）。**校验输入 (仅仅是第一个智能体) 输出 (仅仅是最后一个智能体) 或工具调用 (仅仅是个个函数工具)
+4. **会话（Session）。**自动维护跨轮次的对话历史.
+5. **追踪（Tracing）。**为 LLM 生成、工具调用、交接和护内置跨度记录──
 
-### 作为工具的手渡
+### 作为工具的交接 (作为工具)
 
-模型看到`transfer_to_billing_agent`运行时间的信号是:
+模型会在工具列表中看到`transfer_to_billing_agent`调用它将通知运行时执行以下操作:
 
-1. 复制对话背景 (或通过 `nest_handoff_history`其他类型
-2. 启动目标代理,并提供指示.
-3. 继续与目标代理进行逃跑.
+1. 复制对话上下文 通过或正在测试阶段的`nest_handoff_history`它们将折叠.
+2. 使用目标智能体的指令初始化该智能体.
+3. 智能体继续运行.
 
-这就是监督模式 (课13/课28),
+这是监督者模式的产品化实现.
 
-### 防护
+### 护(护)
 
-它们有三个味道:
+三种类型:
 
-- **Input guardrails.**在任何LLM电话之前,拒绝不安全或不适合的请求.
-- **Output guardrails.**检查了最后一个特工的输出,检查了个人信息泄露,违反政策,错误的反应.
-- **Tool guardrails.**运行每个函数工具,验证参数,检查权限,审计执行.
+- **输入护栏（Input guardrails）。**作用于第一个智能体的输入. 在任何 LLM调用之前拒绝不安全或超出范围的请求.
+- **输出护栏（Output guardrails）。**作用于最后一个智能体的输出――捕获 PII 泄露、策略违规和格式错误的响应――
+- **工具护栏（Tool guardrails）。**对于每个函数工具运行――校验参数、检查权限并审计执行过程――
 
-模式:
+运行模式:
 
-- **Parallel**门线路LLM与主LLM一起运行. 低尾延迟. 如果脚,主LLM的工作会被丢弃 (代币浪费).
-- **Blocking**(`run_in_parallel=False`如果,没有代币浪费在主调用.
+- **并行（Parallel）**由于此,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中,当中.
+- **阻塞（Blocking）**(`run_in_parallel=False`首先运行护 LLM.如果触发拦截,主调用不会浪费词元.
 
-三线电升级`InputGuardrailTripwireTriggered`现在,`OutputGuardrailTripwireTriggered`现在,我们要去.
+触发拦截时会抛出`InputGuardrailTripwireTriggered`现在,`OutputGuardrailTripwireTriggered`,我知道.
 
-### 追踪
+### 追踪(追踪)
 
-默认启动. 每一个LLM代,工具调用,交付,和防护线都发出一个跨度.`OPENAI_AGENTS_DISABLE_TRACING=1`选择退出.`add_trace_processor(processor)`粉丝的范围扩展到你自己的后端,
+默认开启. 每次LLM 生成,工具调用,交接和护执行都会发出一个跨度.`OPENAI_AGENTS_DISABLE_TRACING=1`关闭追踪.`add_trace_processor(processor)`它们将同时跨度发射到你自己的后端和OpenAI的后端.
 
-### 会议
+### 会话(会议)
 
-`Session`存储对话历史在后端 (SQLite,Redis,定制). `Runner.run(agent, input, session=session)`汽车装载和附加.
+`Session`将对话历史存储在后端中(SQLite、Redis或自定义后端)`Runner.run(agent, input, session=session)`会自动加载历史并添加新内容.
 
-### 在这个模式出现错误的地方
+### 模式的失效点 (如果这个模式出现错误)
 
-- **Handoff drift.**代理A向B递交,B向A递交.
-- **Guardrail bypass.**工具防护只会在功能工具上使用;内置工具 (文件阅读器,网页搜索) 需要单独的政策.
-- **Over-tracing.**结与OTel GenAI内容捕获规则 (课3) 存储外部,引用通过ID.
+- **交接漂移（Handoff drift）。**智能体 A 交给 B,B 又交回 A──应添加跳数计器──
+- **护栏绕过（Guardrail bypass）。**工具护只对函数工具触发;内置工具 (文件读取,网页获取) 需要单独的策略.
+- **过度追踪（Over-tracing）。**跨度可能包含敏感内容――应结合OTel GenAI 内容采集规则 (第23课),将内容存储到外部,通过ID 引用――
 
 ```figure
 ae-agent-handoff
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`在 stdlib 中实现SDK形状:
+`code/main.py`使用标准库实现了SDK的基本形式:
 
-- `Agent`现在`FunctionTool`现在`Handoff`(作为一个功能工具,具有传输语义).
-- `Runner`配备输入/输出/工具防护,送货和跳转计数器.
-- 简单的跨度发射器显示痕迹形状.
-- 根据用户的查询,交付账单或支持的分类代理;在一个输入时,防护轨道旅行.
+- `Agent`,我知道.`FunctionTool`,我知道.`Handoff`(具有转移语义的函数工具)
+- 包含输入,输出及工具,交接分派和跳数计器`Runner`,我知道.
+- 用于展示追踪结构的简单跨度发射器.
+- 根据用户查询交付账单或支持智能体的分诊智能体;其中一个输入会触发护拦截.
 
-运行它:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-痕迹显示了两次成功的转让, 一次输入护旅行,
+追踪结果显示了两次成功交往,一次输入护拦截,以及与真实的SDK 输出对应的跨度树
 
-## 用它
+## 实际应用 (使用它)
 
-- **OpenAI Agents SDK**对于OpenAI首批产品.
-- **Claude Agent SDK**(课 17) 对克劳德第一产品.
-- **LangGraph**需要明确的状态和持久的简历.
-- **Custom**当你需要精确的控制 (语音,多供应商,联合部署).
+- **OpenAI Agents SDK**用于OpenAI的主要产品.
+- **Claude Agent SDK**(第17课):用于克劳德的主产品
+- **LangGraph**(第13课):用于需要显然状态和持久恢复的场景.
+- **自定义实现（Custom）**需要精确控制的场景,如语音,多供应商和联邦部署.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-agents-sdk-scaffold.md`配备一个Agents SDK应用程序,包括分类代理,手持,输入/输出/工具护,会议存储器和追踪处理器.
+`outputs/skill-agents-sdk-scaffold.md`为代理人 SDK 应用构建骨架,包含分诊智能体、交接、输入/输出/工具护、会话存储和追踪处理器──
 
-## 运动
+## 练习(练习)
 
-1. 加入一个转发跳计:N转移后拒绝.
-2. 实施`nest_handoff_history`在转移之前,将先前的信息分解成一个总结.
-3. 写一个阻断输出防护护,比较会使它脚的提示和通过的提示的延迟.
-4. 电线`add_trace_processor`它们每次发射的形状是什么?
-5. 读取 SDK 文件,将你的玩具移植到`openai-agents-python`你错了什么模型?
+1. 添加交接跳数计器:转移 N 次后拒绝继续――追踪这一行为――
+2. 将`nest_handoff_history`实现可选配置,在转移之前把此前消息折叠为一个摘要.
+3. 编写一个阻塞式输出护──比较触发拦截和通过检查的提示词各自的延迟──
+4. 将`add_trace_processor`接到JSON日志记录器. 它针对每个跨度输出什么结构?
+5. 阅读 SDK 文档――将标准库实验程序移植到`openai-agents-python`哪些部分原先建模错了?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Agent | "LLM + instructions" | Agent type in the SDK; owns tools and handoffs |
-| Handoff | "Transfer" | Tool the model calls to delegate to another agent |
-| Guardrail | "Policy check" | Validation on input / output / tool invocation |
-| Tripwire | "Guardrail trip" | Exception raised when guardrail rejects |
-| Session | "History store" | Conversation memory persisted between runs |
-| Tracing | "Spans" | Built-in observability over LLM + tool + handoff + guardrail |
-| Blocking guardrail | "Sequential check" | Guardrail runs first; no token waste on trip |
-| Parallel guardrail | "Concurrent check" | Guardrail runs alongside; lower latency, wastes tokens on trip |
+| 智能体（Agent） | “LLM + 指令” | SDK 中的智能体类型，拥有工具和交接 |
+| 交接（Handoff） | “转移” | 模型调用的工具，用于委派给另一个智能体 |
+| 护栏（Guardrail） | “策略检查” | 对输入、输出或工具调用进行校验 |
+| 触发线（Tripwire） | “护栏触发拦截” | 护栏拒绝时抛出的异常 |
+| 会话（Session） | “历史存储” | 在运行之间持久保存的对话记忆 |
+| 追踪（Tracing） | “跨度” | 对 LLM、工具、交接和护栏提供内置可观测性 |
+| 阻塞式护栏（Blocking guardrail） | “顺序检查” | 先运行护栏；拦截时不浪费词元 |
+| 并行式护栏（Parallel guardrail） | “并发检查” | 护栏同时运行；延迟更低，但拦截时会浪费词元 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [OpenAI Agents SDK docs](https://openai.github.io/openai-agents-python/)原始品,手渡,护卫,追踪
-- [Claude Agent SDK overview](https://platform.claude.com/docs/en/agent-sdk/overview) 克劳德味的同类
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents)什么时候可以向人提供手柄
-- [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/)标准的代理SDK范围为
+- [OpenAI Agents SDK 文档](https://openai.github.io/openai-agents-python/)基本构件,交接,护和追踪
+- [Claude Agent SDK 概览](https://platform.claude.com/docs/en/agent-sdk/overview)面向克劳德的应对方案
+- [Anthropic《构建有效的智能体》（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)什么时候值得使用交接
+- [OpenTelemetry GenAI 语义约定](https://opentelemetry.io/docs/specs/semconv/gen-ai/)经纪人 SDK 跨度所映射的标准

@@ -1,108 +1,109 @@
-# 在结果出现之前设计成功指标
+# 在结果出现前设计成功指标 (设计成功指标结果之前)
 
-> 测量应该回答一个决定,而不是装饰仪表板. 首先要从目标开始,提问,然后选择回答这些问题的最小指标.
+> 测量应回答决策问题,而不是装饰仪表盘――从目标发发,推导问题,再选择能回答问题的最小指标集合――
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lessons 47 and 51
-**Time:** ~70 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 47、51 课
+**Time:** 约 70 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 根据一个结果目标来提取问题和指标.
-- 在观察结果之前,定义门,窗户,来源和方向.
-- 结合结果指标与防护和反指标.
-- 评估证据与建筑必须支持的决定相匹配.
+- 实现目标推广问题与标志:
+- 观察结果前定义值、窗口、来源与方向──
+- 效果指标与护、反向指标配合.
+- 让评估证据匹配的建设必须支持的决定.
 
-## 目标,问题,指标
+## 目标,问题,度量
 
-开始一个目标:
+从一个目标开始:
 
-> 减少确定受影响服务的时间,而不会增加不安全的行动.
+> 缩短识别受影响服务时间,同时不增加不安全操作.
 
-导出问题:
+推导问题:
 
-- 如何快速确定正确的服务?
-- 检测到的服务是正确的多么频繁?
-- 诊断是否只能读取?
-- 工作流增加了警报的解雇或操作员的工作负载吗?
+- 多快能识别正确服务?
+- 识别服务的比例是多少?
+- 诊断是否保持只读?
+- 工作流是否增加警方忽视或操作员工作负担?
 
-然后选择运行这些问题的指标.
+然后选择将这些问题转化为可操作测量指标.
 
 ```mermaid
 flowchart LR
-  G[Goal] --> Q1[Question about outcome]
-  G --> Q2[Question about risk]
-  Q1 --> M1[Outcome metric]
-  Q2 --> M2[Guardrail metric]
-  M1 --> D[Decision rule]
+  G[目标] --> Q1[成效问题]
+  G --> Q2[风险问题]
+  Q1 --> M1[成效指标]
+  Q2 --> M2[护栏指标]
+  M1 --> D[决策规则]
   M2 --> D
 ```
 
-## 测量需要合同
+## 指标需要契约(一个指标需要合同)
 
-每个标准需要:
+每个标志需要:
 
-| Field | Example |
+| 字段 | 示例 |
 |---|---|
-| Name | `median_identification_seconds` |
-| Direction | at most |
-| Threshold | 120 |
-| Window | ten incident replays |
-| Source | replay event log |
-| Population | on-call engineers in the pilot |
-| Kind | outcome or guardrail |
+| 名称（Name） | `median_identification_seconds` |
+| 方向（Direction） | 至多 |
+| 阈值（Threshold） | 120 |
+| 窗口（Window） | 十次事故回放 |
+| 来源（Source） | 回放事件日志 |
+| 人群（Population） | 试点中的值班工程师 |
+| 类型（Kind） | 成效或护栏 |
 
-没有源头和窗口,一个数字不能复制.
+没有源与窗口,数字无法复制;没有值,数字无法驱动决定――
 
-## 结果,防护轨道和反测量
+## 成效、护与反向指标 (结果,防线,反衡量)
 
-- **Outcome metric:**想要的状态有没有改善?
-- **Guardrail:**一个固定的限制是否仍然是真的?
-- **Counter-metric:**地方改进的转移成本或损害在其他地方吗?
+- **成效指标（Outcome Metric）：**期望状况是否改善?
+- **护栏（Guardrail）：**固定约束是否仍存在?
+- **反向指标（Counter-metric）：**局部改善是否将转移成本或损害到其他地方?
 
-对于一个事件工作流程,速度不够. 正确性,生产写作,操作员工作负载和错过的警报保护于快速但不安全的结果.
+对于事故工作流,只有速度不够――正确性、生产写入、操作员工作量和失败的告示警,共同防范快速但不安全的结果――
 
-## 线上和在线证据
+## 离线与在线证据 (Offline和在线证据)
 
-线下重播对于重复性和边缘覆盖性有用.一个有限的试点对于真实行为,信任和工作流的影响是有用的.
+离线回放有助于可重复性和边界覆盖性. 有边界试点有助于观察真实行为,信任和工作流的影响.
 
-仅仅因为实施已经准备好,不要暴露真正的用户.
+使用能够回答当前决策问题,获得最低成本的证据.
 
-## 在你测量之前,做出决定
+## 先决定,再测量 (决定你测量之前)
 
-在看到结果之前,写出通过,失败和模糊的路径.否则团队将移动门以保护构建.
+在看到结果之前,写明结果通过,失败或不清楚如何处理.否则,团队可能为了保持已实现的调整.
 
-举个例子:
+例如:
 
-- 通过:正确的服务速度至少为0.9秒,平均时间最多为120秒;
-- 产品输出或正确率低于0.75的任何产品输出率;
-- 模糊:较小改进,变异很大,需要更大的重播集.
+- 通过:服务识别正确率至少0.9,时间中位数至120秒;
+- 失败:发生任何生产报名,或正确率低于0.75;
+- 模糊:改善小且方差大,需要更大的回放集.
 
-## 建立它
+## 动手实现(建立它)
 
-实验室验证了测量计划,评估包括在内的门值,记录缺失值,并写下`outputs/measurement-report.json`现在,我们要去.
+实验证测量计划,评估包含边界值的值,记录缺失值,并写入 `outputs/measurement-report.json`,我知道.
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-删除防护轨迹指标,观察计划的无效性,即使结果指标仍然存在.
+移除标志,观察为什么即使成效标志仍然存在,计划也会失效.
 
-## 运动
+## 练习(练习)
 
-1. 根据一个目标,可以提取三个问题.
-2. 增加一个反衡量,以捕捉转移到另一个角色的成本.
-3. 定义每个指标的来源,人口和窗口.
-4. 在生成值之前,写出通过,失败和模糊的决定.
-5. 确定一个容易收集的指标,但不能改变决定.
+1. 从一个成效目标推导三个问题:
+2. 添加一个能发现成本转移到另一个角色的反向标志.
+3. 为每一个指标定义来源,群体和窗口.
+4. 经过的失败与模糊决定.
+5. 找出一个容易收集但不能改变决定的标志,移除它.
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Basili, Software Modeling and Measurement: The Goal/Question/Metric Paradigm](https://drum.lib.umd.edu/items/8119803a-362b-42ec-b6ce-2311713e7236)通过明确的目标来推导运营测量.
-- [Basili, Caldiera, and Rombach, The Goal Question Metric Approach](https://www.cs.toronto.edu/~sme/CSC444F/handouts/GQM-paper.pdf)对于应用该方法作为反和改进系统.
+- [Basili：软件建模与测量，目标／问题／度量范式（Software Modeling and Measurement: The Goal/Question/Metric Paradigm）](https://drum.lib.umd.edu/items/8119803a-362b-42ec-b6ce-2311713e7236)讨论可操作测量的具体目标.
+- [Basili、Caldiera 与 Rombach：目标—问题—度量方法（The Goal Question Metric Approach）](https://www.cs.toronto.edu/~sme/CSC444F/handouts/GQM-paper.pdf)讨论将使用这种方法作为反与改进系统.
 
-## 你留下什么
+## 保留产物 (你留下的东西)
 
-保持`outputs/measurement-report.json`确定原型,试点或生产阶段的证据门口.
+留下`outputs/measurement-report.json`△它定义原型,试点或生产阶段的证据关卡.

@@ -1,98 +1,99 @@
-# 写出保存判断的具体说明
+# 编写保留判断空间的规格 (写出保留判断的规格)
 
-> 有用的规格可以修复变量和证据,同时让可逆的实施选择保持开放.
+> 没有任何证据,同时开放可逆的实现选择.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lesson 50
-**Time:** ~75 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 50 课
+**Time:** 约 75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 单独的结果,不变量,例子,非目标和证据.
-- 标记决定为被锁定,限制或委托.
-- 保持代理判断力,在选择便宜和可逆的情况下.
-- 要求人检查点,
+- 区分成效,不变量,示例,非目标与证明.
+- 确定决策的标记,有界限或委托.
+- 在选择成本低且可逆时保留智能判断空间.
+- 后果或公开行为变化时需要人工检查点.
 
-## 两种极端的恶性
+## 两个糟糕极端 (两个坏极端)
 
-过度指定任务要求代理猜测系统,过度指定任务要求它转载可能已经错误的设计.
+规范不足的任务迫使智能体猜测系统的实际要求;规范过小的任务则让它像可能已经错误的设计实现一样.
 
-有效的中位是可执行的合同:
+有使用的中间路是可执行的契约:
 
-| Surface | Purpose |
+| 方面 | 用途 |
 |---|---|
-| Outcome | The observable result |
-| Invariants | Conditions that must always remain true |
-| Examples | Concrete cases that reveal intent |
-| Non-goals | Adjacent behavior intentionally excluded |
-| Decision policy | Which choices are locked, bounded, or delegated |
-| Proof | Evidence required before completion |
+| 成效（Outcome） | 可观察结果 |
+| 不变量（Invariants） | 必须始终成立的条件 |
+| 示例（Examples） | 揭示意图的具体案例 |
+| 非目标（Non-goals） | 有意排除的相邻行为 |
+| 决策政策（Decision Policy） | 哪些选择锁定、有界或委托 |
+| 证明（Proof） | 完成前需要的证据 |
 
-## 三种决策方式
+## 三种决策模式 (三种决策模式)
 
-- **Locked:**代理人不得选择使用,用于公共兼容性,权威性,安全性,不可逆转的成本或产品承诺.
-- **Bounded:**代理可以在明确的限制内选择.用于搜索预算,重复计算,允许的依赖性或已知界面家族.
-- **Delegated:**经理拥有选择,必须解释它. 用于本地结构,名称,可逆的回变器和实施细节.
+- **锁定（Locked）：**智能体必须选择. 用于公开兼容性,权限,安全性,不可逆成本或产品承诺.
+- **有界（Bounded）：**智能体可在明确限制内选择.用于搜索预算,重试次数,允许依赖或已知接口家族.
+- **委托（Delegated）：**智能体拥有选择权,并必须解释――用于本地结构,名称,可逆重构和实现细节――
 
 ```mermaid
 flowchart LR
-  D[Decision] --> C{Consequence and reversibility}
-  C -->|High consequence| L[Locked]
-  C -->|Known safe range| B[Bounded]
-  C -->|Cheap and reversible| A[Delegated]
-  L --> H[Human checkpoint]
-  B --> P[Agent proposes within limits]
-  A --> I[Agent implements and proves]
+  D[决策] --> C{后果与可逆性}
+  C -->|后果重大| L[锁定]
+  C -->|已知安全范围| B[有界]
+  C -->|成本低且可逆| A[委托]
+  L --> H[人工检查点]
+  B --> P[智能体在限制内提出方案]
+  A --> I[智能体实现并证明]
 ```
 
-## 通过例子说明行为
+## 通过示例规则行为 (通过示例规则行为)
 
-  强,  生产准备的是无法执行的.一个小组的正常,边缘,失败和禁止的例子给了构建者和验证者都具备了具体的东西.
+例子比形容词更能缩意图――有帮助稳健生产就绪都不可执行――一小组正常、边界、失败与禁止案例,让构建者和验证者有具体的对象――
 
-没有任何例子可以取代不变的元素.
+示例不能替代不变量. 一个通过案例不能证明普遍的安全规则.
 
-## 证据必须与说法相匹配
+## 证明必须匹配主张
 
-- 一个单位测试证明了本地函数合同.
-- 电线测试证明了序列化和运输行为.
-- 浏览器的旅行证明了接口路径.
-- 复制集证明了对代表性案件的行为.
-- 审计日志证明了权限限制.
+- 单元测试证明局部函数契约――
+- 网络测试证明序列化与传输行为
+- 浏览器操作流程证明界面路径──
+- 回放集证明代表性案例上的行为
+- 审计日志证明权限边界得到遵守.
 
-应不要接受低层作为高层的证据.
+不要接受低层证据来证明高层主张.
 
-## 故意保存未知的东西
+## 有意保留未知项 (故意保存未知项)
 
-具体说明可以说: 执行程序可以选择任何在预算内返回的只可读的来源.
+规则可以说实现可选择的任何可以在时间预算内回归的单纯来源──这不是含糊的,而是有边界与证明要求的有意委托决策──
 
-根据证据的变化,规格应不断变化. 保持锁定和限制的选择背后的原因,以便后来的团队可以在没有考古学的情况下修改它们.
+证据变化时,规格也应进步. 保留锁定和有界选择背后的原因,让后续团队无需查看历史就能修改.
 
-## 建立它
+## 动手实现(建立它)
 
-实验室验证了每一个合同表面,检查了决策模式,`outputs/executable-specification.json`现在,我们要去.
+实验证协议的各个方面,检查决策模式,并写入`outputs/executable-specification.json`,我知道.
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-移动生产写决策从锁定到委托.解释为什么方案接受值,而产品风险不接受.
+解释为什么这个值符合结构定义,但仍然不符合产品对风险的要求.
 
-## 运动
+## 练习(练习)
 
-1. 转换一个后期票到六个规格表面.
-2. 取代三个执行说明一个不变和两个例子.
-3. 记住每一个决定,并证明每个被锁定或限制的选择是正确的.
-4. 添加每一个不变的证明收据.
-5. 消除没有证据或风险合理性的限制.
+1. 工作将在六个方面进行单次转换为规则.
+2. 用一个不变量和两个示例替换三条实现指令.
+3. 标记每一个决策,并说明每个锁定或有界选择的依据.
+4. 为每一个不变量添加证据.
+5. 移除一个没有证据或风险依据的约束.
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Nuseibeh and Easterbrook, Requirements Engineering: A Roadmap](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf)对于目标,精确规格,验证,一致性和进化之间的关系.
-- [Zave and Jackson, Four Dark Corners of Requirements Engineering](https://doi.org/10.1145/267895.267896)对于环境假设,要求和规格的分离.
-- [Gotel and Finkelstein, An Analysis of the Requirements Traceability Problem](https://doi.org/10.1109/ICRE.1994.292398)为了保护要求的存在和来源.
+- [Nuseibeh 与 Easterbrook：需求工程路线图（Requirements Engineering: A Roadmap）](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf)讨论目标,精确规格,验证,共识与发展之间的关系.
+- [Zave 与 Jackson：需求工程的四个暗角（Four Dark Corners of Requirements Engineering）](https://doi.org/10.1145/237432.237434)讨论区环境假设,需求与规则
+- [Gotel 与 Finkelstein：需求可追溯性问题分析（An Analysis of the Requirements Traceability Problem）](https://doi.org/10.1109/ICRE.1994.292398)讨论保留需求的存在及其来源.
 
-## 你留下什么
+## 保留产物 (你留下的东西)
 
-保持`outputs/executable-specification.json`编码代理人和人类审查员的合同.
+留下`outputs/executable-specification.json`,它成为编程智能体与人工审查者共享的契约.

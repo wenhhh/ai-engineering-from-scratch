@@ -1,105 +1,106 @@
-# 发现人们实际上做什么工作流程
+# 发现人们实际执行的工作流 (发现人们实际执行的工作流)
 
-> 要求不是在会议上等待收集,而是分散在行动,解决方案,记录和分歧中.
+> 需求并非在会议中等待收集.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lesson 47
-**Time:** ~70 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 47 课
+**Time:** 约 70 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 模型当前工作流程作为有序的行动,有证据.
-- 单独的直接观察与报告或推断行为.
-- 找出摩擦,交手,权威和隐藏状态.
-- 让不确定的要求显而易见,而不是把它们变成要求.
+- 将目前的工作流建模为证据的有序动作.
+- 直接观察与转述或推断的行为之间的区别.
+- 定位阻力、交接、权限与隐藏状态――
+- 保持不确定主张可见,不要把它们直接变为需求.
 
-## 开始使用当前系统
+## 从当前系统开始(开始与当前系统)
 
-首先不要问人们想要什么特征,而是重新构建现在发生的事情.
+不要先问人们想要什么功能.
 
-记录每一步:
+每一步记录:
 
-| Field | Example |
+| 字段 | 示例 |
 |---|---|
-| Actor | On-call engineer |
-| Trigger | Production alert arrives |
-| Action | Opens alert, then searches dashboards |
-| Input | Alert payload and deployment record |
-| Output | Candidate service and owner |
-| Friction | Context switching across three tools |
-| Authority | Incident commander approves a write |
-| Evidence | Screen recording, incident log, runbook |
+| 行动者（Actor） | 值班工程师 |
+| 触发（Trigger） | 生产告警到达 |
+| 动作（Action） | 打开告警，然后搜索仪表盘 |
+| 输入（Input） | 告警载荷与部署记录 |
+| 输出（Output） | 候选服务与负责人 |
+| 阻力（Friction） | 在三个工具间切换上下文 |
+| 权限（Authority） | 事故指挥者批准写入 |
+| 证据（Evidence） | 屏幕录制、事故日志、操作手册 |
 
-工作流程比屏幕更大,包括等待,复制粘贴,侧路,批准,错误恢复以及人们已经停止注意到的步骤.
+工作流不止屏幕见见.它包括等待,复制粘贴,旁路道,审批,错误恢复以及人们不再注意的步骤.
 
-## 证据有实力
+## 证据有强弱 (证据有实力)
 
-通过简单的证据梯度:
+使用简单的证据阶梯:
 
-1. **Direct behavior:**观察,追踪,记录或系统事件.
-2. **Artifact:**票,运行簿,日志,表格或完成输出.
-3. **Reported behavior:**一个人描述他们的行为.
-4. **Inference:**团队得出可能发生的事情的结论.
+1. **直接行为（Direct Behavior）：**观察,追踪,录制或系统事件.
+2. **产物（Artifact）：**工单,操作手册,日志,表单或完成输出.
+3. **转述行为（Reported Behavior）：**某人描述自己怎么做.
+4. **推断（Inference）：**团队推测大概发生了什么.
 
-只有前两种直接证明当前的行为. 标签剩下的,这样信心不会沉默地膨胀.
+只有前两种直接证明当前行为,标记其余类型,防止信任膨胀.
 
 ```mermaid
 flowchart TD
-  T[Trigger] --> A1[Actor action]
-  A1 --> H[Handoff]
-  H --> A2[Next actor action]
-  A2 --> O[Outcome]
-  E1[Direct evidence] -.supports.-> A1
-  E2[Artifact] -.supports.-> H
-  E3[Reported behavior] -.supports.-> A2
+  T[触发] --> A1[行动者动作]
+  A1 --> H[交接]
+  H --> A2[下一位行动者动作]
+  A2 --> O[成效]
+  E1[直接证据] -.支持.-> A1
+  E2[产物] -.支持.-> H
+  E3[转述行为] -.支持.-> A2
 ```
 
-## 寻找四件事
+## 寻找四类信息 (搜索四件事)
 
-- **Friction:**复制努力,延迟,重新进入或恢复.
-- **Hidden state:**记忆,聊天或个人笔记中的事实.
-- **Authority:**允许人或系统进行后续变化.
-- **Exceptions:**正常工作流程不再正常的情况.
+- **阻力（Friction）：**重复劳动、延迟、重复录入或恢复.
+- **隐藏状态（Hidden State）：**保持记忆,聊天或个人笔记中的事实.
+- **权限（Authority）：**允许进行重大变化的人或系统.
+- **异常（Exceptions）：**工作流已不再正常.
 
-由于幸福之路是唯一的道路,所以人工智能的特征在交付和例外时经常失败.
+由于设计时只考虑正常的路径,AI 功能常常与异常相交失败.
 
-## 不要把分歧视为平凡
+## 不要用平均抹去分歧 (不要平均分歧)
 
-两个用户可以做不同的工作流程,有充分的理由.
+两名用户可能因合理原因执行不同工作流. 在了解差异代表什么之前,保留各个变体:
 
 - 不同角色;
-- 风险水平不同;
-- 遗产和当前流程;
-- 专业知识差异;
-- 实际的政策分歧.
+- 不同风险级别;
+- 旧流程与现行流程
+- 专业能力差异
+- 真正的政策分歧.
 
-平均工作流程无法描述任何人.
+平均后的工作流可能不符合任何人.
 
-## 建立它
+## 动手实现(建立它)
 
-实验室存储了工作流程的每一步的证据,验证了订单和信任,计算了直接证据的比率,`outputs/workflow-evidence.json`现在,我们要去.
+实验在每一个工作流的步骤存储证据,验证顺序与信任度,计算直接证据比例,并写入`outputs/workflow-evidence.json`,我知道.
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-添加一个缺失部署记录的例外路径. 保持主序完整,并记录分支开始的地方.
+添加部署记录缺失的异常路径――保持主序不变,记录分支从何处开始――
 
-## 运动
+## 练习(练习)
 
-1. 没有人接受采访.
-2. 面试用户,并标记所有仍缺乏直接证据的指控.
-3. 增加一个权限界限和一个失败恢复步骤.
-4. 没有合并的两个工作流程变体模型.
-5. 确定一个提议的特征,它可以删除可见的步骤,但不影响隐藏的工作.
+1. 没有人面试,只根据日志还原一个工作流.
+2. 访谈用户并标记,仍缺乏直接证据.
+3. 加入一个权限边界和一个失败恢复步骤.
+4. 两种工作流变体分别建模,不合并它们.
+5. 找出一个拟议功能:它移除了可见步骤,但没有改变隐藏的工作.
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Nuseibeh and Easterbrook, Requirements Engineering: A Roadmap](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf)尤其是它对诱导的处理,作为解释,建模和验证而不是简单的捕获.
-- [Gotel and Finkelstein, An Analysis of the Requirements Traceability Problem](https://doi.org/10.1109/ICRE.1994.292398)要求与其来源之间的关系难以维持.
+- [Nuseibeh 与 Easterbrook：需求工程路线图（Requirements Engineering: A Roadmap）](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf)尤其关注需要得到的视为解释,建模和验证,而不是简单的收集.
+- [Gotel 与 Finkelstein：需求可追溯性问题分析（An Analysis of the Requirements Traceability Problem）](https://doi.org/10.1109/ICRE.1994.292398)讨论维持需求与来源关系的困难.
 
-## 你留下什么
+## 保留产物 (你留下的东西)
 
-保持`outputs/workflow-evidence.json`观察到的摩擦和不确定性将在下课中变成一个假设地图.
+留下`outputs/workflow-evidence.json`下一课将观察到的阻力与不确定性转化为假设地图

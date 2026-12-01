@@ -1,140 +1,140 @@
-# 工具使用和功能调用
+# 工具使用与函数调用 (工具使用和函数调用)
 
-> 工具former (Schick等同,2023) 开始自主监督工具注释.伯克利函数调用领袖板 V4 (Patil等同,2025) 设定了2026年条:40%的代理,30%的多转,10%的现场,10%的非现场,10%的幻觉.单转是解决的.记忆,动态决策和长视线工具链不是.
+> 工具former(Schick 等人,2023) 启动自监督工具标注(自监督工具注释) ――伯克利函数调用领袖表 V4(Patil 等人,2025) 建立了2026年的标准:40% 智能体式(Agentic) 、30% 多轮 (多轮) 、10% 真实请求(Live)、10% 合成请求(非现场) 10% 幻觉(幻觉) ─单轮调用已解决,但记忆、动决策和长程工具尚未解决.
 
 **Type:** Build
 **Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 13 · 01 (Function Calling Deep Dive)
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 13 · 01（深入函数调用，Function Calling Deep Dive）
+**Time:** ~60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 解释Toolformer的自我监督训练信号:只在执行后节点损失时保留工具注释.
-- 列出BFCL V4的五个评估类别,并列出每个评估类别的标准.
-- 实现一个使用方案验证,引证强制和执行沙盒的 stdlib 工具登记.
-- 诊断2026年出现的三个问题:长视野工具链,动态决策和记忆.
+- 解释工具former的自监训练信号:只有执行工具后降低下一词元损失,才保留工具标注.
+- 描述BFCL V4的五个评估类别以及各自的衡量什么.
+- 用标准库实现工具注册表,支持结构定义, 测试, 参数强制转换和沙箱内执行.
+- 诊断2026年三个未解决的问题:长时程工具链、动态决策和记忆――
 
-## 问题
+## 问题问题问题
 
-早期工具使用被问到:模型能预测一个正确的函数调用吗?现代工具使用问:模型链工具可以跨越40步,具有内存,有部分可观测性,从工具故障中恢复,而不产生幻觉的工具?
+早期工具使用问题是:模型能预测正确的函数调用吗?现代工具使用问题是:模型能否在40步中串联工具、运用记忆、应对部分可观测环境、从工具故障恢复,并且不虚构不存在的工具?
 
-工具创始人建立了基线:模型可以学习在自主监督下何时调用工具.BFCL V4定义了2026年评估目标.
+工具制造商建立了基线:模型可以通过自监督学习何时调用工具.
 
-## 概念
+## 概念:概念
 
-### 工具former (Schick等人,NeurIPS 2023)
+### 工具前 (Schick 等人,NeurIPS 2023)
 
-想法:让模型用候选人 API 调用来注释自己的预训练库.对于每个候选人,执行它.只要包括工具结果,就会减少下一个代币的损失. 选的库.
+想路是:让模型在自己的预训语料上标记候选人API调用.执行每个候选人调用,只有加入工具结果后下一词的损失降低,才保留该标记.
 
-工具包括:计算器,质量检测系统,搜索引擎,翻译器,日历.自监测信号纯粹是关于工具是否有助于预测文本没有人类标签.
+覆盖的工具包括计算器,问答系统,搜索引擎,翻译器和日历.
 
-规模结果:工具使用出现规模.较小的模型受工具注释的影响;较大的模型获益.这就是为什么2026年边界模型具有强大的工具使用,而大多数7B模型需要明确的工具使用细节调节才能靠谱.
+规模方面结果是:工具使用随着规模扩大而涌现.较小的模型会受到工具标签的负面影响,较大的模型会受益. 这解释了为什么2026年前沿模型内置了强大的工具使用能力,而大多数7B模型需要显而易见的工具使用微调才能可靠.
 
-### 伯克利函数调用排名表 V4 (帕蒂尔等人,ICML 2025)
+### 伯克利职能调用排名表 V4(帕蒂尔 等人,ICML 2025)
 
-根据"2026年"的实际评估,
+根据BFCL的2026年事实上的评估标准,V4的组成如下:
 
-- **Agentic (40%)** 完全代理轨迹:记忆,多轮,动态决策.
-- **Multi-Turn (30%)**与工具链进行互动对话.
-- **Live (10%)**用户提交的真实提示 (更硬的分布).
-- **Non-Live (10%)**合成试验案例.
-- **Hallucination (10%)**检测不应调用任何工具时.
+- **智能体式（Agentic，40%）**智能体轨迹,包含记忆,多轮交互和动态决策.
+- **多轮（Multi-Turn，30%）**包含工具链的交互式对话.
+- **真实请求（Live，10%）**用户提交的真实提示词,分布更难.
+- **合成请求（Non-Live，10%）**合成测试用例:
+- **幻觉（Hallucination，10%）**检测何时不应调用工具.
 
-V3引入了基于状态的评估:在工具序列之后,检查API的实际状态 (例如"文件是否创建?") 而不是与工具调用的AST匹配. V4增加了网页搜索,内存和格式敏感性类别.
+基于状态的评估:在一串工具调用后,检查API的实际状态,例如文件创建了吗?,而不是匹配工具调用的抽象语法树.
 
-关键2026发现:单转函数调用几乎解决了.失败集中在记忆中 (跨转中运载文本),动态决策 (基于先前结果选择工具),长视线链 (20多步后漂移) 和幻觉检测 (拒绝调用当没有工具合适时).
+2026年关键发现是:单轮函数调用已接近解决.失败集中在记忆中.
 
-### 工具方案
+### 工具结构定义 (工具方案)
 
-每个提供商都有一个方案.
+每个提供商都有自己的结构定义,但整体结构相同:
 
 ```
 name: string
-description: string (what it does, when to use it)
+description: string（它做什么，何时使用）
 input_schema: JSON Schema (properties, required, types, enums)
 ```
 
-人类用途 `input_schema`直接使用.`function.parameters`两个都接受JSON方案.描述承载量,模型阅读它们来选择正确的工具.不良的工具描述是错误的工具失败的第一根原因.
+直接使用`input_schema`开放AI使用`function.parameters`△两者都接受JSON 结构定义(JSON Schema) △描述至关重要:模型通过阅读描述选择正确的工具──糟糕的工具描述是选择错误的工具故障的首要原因──
 
-### 证据验证
+### 参数验证(证据验证)
 
-没有工具的呼叫.
+没有任何工具调用.
 
-1. **Type coercion.**模型可能会返回一个字符串 "5",该字符串表示 int. 如果不含糊,强迫;如果不,拒绝.
-2. **Enum validation.**如果该方案说`status in {"open", "closed"}`及模型排放量`"in_progress"`拒绝使用描述错误.
-3. **Required fields.**错失的需要字段 -> 立即回到模型,而不是崩.
-4. **Format validation.**通过混凝土仪验证日期,电子邮件,URL,而不是regex.
+1. **类型强制转换（Type coercion）。**结构定义要求整数时,模型可能返回字符串5──无歧义时转换,有歧义时拒绝──
+2. **枚举验证（Enum validation）。**如果结构定义要求`status in {"open", "closed"}`模型输出`"in_progress"`应回复说明原因的错误并拒绝.
+3. **必填字段（Required fields）。**缺少必填字段 -> 立即向模型反错误观察结果,而不是崩──
+4. **格式验证（Format validation）。**日期、电子邮件、URL 应使用具体解析器验证,而不是正规表达式.
 
-每次验证失败都应返回结构性观察,以便模型能够再次尝试正确的形状.
+每次试验失败都应返回结构化观察结果,使模型能够使用正确的结构重试.
 
-### 并行工具调用
+### 并行工具调用 (并行工具调用)
 
-现代提供商支持平行工具调用,
+现代提供商支持在一个助手轮内并行调用工具.
 
-1. 模型发出3个工具调用,具有不同的`tool_use_id`其他
-2. 运行时间执行它们 (如果独立,则并行).
-3. 每个结果都回归为`tool_result`相关的块`tool_use_id`现在,我们要去.
+1. 模型输出 3个工具调用,各自具有不同的`tool_use_id`,我知道.
+2. 运行时执行它们,若彼此独立则并行执行──
+3. 每个结果作为`tool_result`块返回,并通过`tool_use_id`关联:
 
-工程规则:把相关性ID视为承载,交换它们,你得到错误工具到错误结果的路由.
+工程规则:必须将关联标识 (关联标识) 视为关键要素.
 
-### 沙盒
+### 沙箱隔离(沙盒)
 
-简短版本:每个工具都应该指定阅读/写面,网络访问,时间限,内存盖. 概括 `run_shell(cmd)`是红旗;具体`git_status()`这更安全.
+工具执行就是沙箱边界――详见第13阶段 · 26 课――简而言之,每个工具都应声明读写范围、网络访问、超时和内存上限――通用`run_shell(cmd)`是危险信号;具体的`git_status()`更安全.
 
 ```figure
 tool-routing
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`执行生产形工具登记册:
+`code/main.py`实现具有生产系统形态的工具注册表:
 
-- 通过JSON Schema的子集验证器 (仅在stdlib).
-- 工具注册,包含描述,输入方案,时间限和执行器.
-- 证据强制和证实.
-- 配合工具发送与相关身份证.
-- 错误观测作为结构字符串.
+- 仅使用标准库、支持JSON 结构定义(JSON Schema) 子集的验证器。
+- 注册工具时包含描述、输入结构定义(方案)、超时和执行器──
+- 参数强制转换与枚举验证――
+- 带关联标识的并行工具分派.
+- 将错误观察结果表示为结构化字符串.
 
-运行它:
+运行:
 
 ```
 python3 code/main.py
 ```
 
-痕迹显示一个小代理在一次轮回召唤三个工具, 一次故意错误的呼叫被拒绝,
+轨迹显示一个小智能体在同一轮调用三种工具,其中一个调用故意使用错误格式,因此被拒绝,并收到模型可以根据此行动的描述性错误.
 
-## 用它
+## 实际应用 (使用它)
 
-每个提供商都有自己的工具方案.如果需要多提供商,请使用翻译层 (OpenAI Agents SDK,Vercel AI SDK,LangChain工具适配器).BFCL是参考基准.
+机器人、OpenAI、Gemini、Bedrock 各个工具结构定义了自己的工具结构.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-tool-registry.md`包含描述质量检查 (每个工具的描述是否告诉模型何时使用它?).
+`outputs/skill-tool-registry.md`为给定任务领域生成工具目录,结构定义,方案和注册表,包含描述质量检查:每个工具的描述是否告诉模型何时使用它?
 
-## 运动
+## 练习(练习)
 
-1. 添加一个"无操作"工具,允许模型明确拒绝使用任何其他工具.
-2. 强制性是什么原因?
-3. 增加每种工具的时间和断路器 (在连续3次故障后拒绝60年的工具). 这改变了模型恢复方式的情况.
-4. 阅读BFCL V4描述. 选择一个类别 (例如"多转") 并通过代理运行10个示例提示. 报告通过率.
-5. 让我们把SDLB验证器转移到Pydantic或Zod.
+1. 添加无操作(无操作) 工具,让模型能够显然拒绝使用其他工具――在类似BFCL的幻觉测试中测量表现――
+2. 实现字符串形式整数和浮点数的参数强制转换. 从哪里开始,强制转换会掩盖真正的错误?
+3. 添加每种工具超时和断断器:连续3次失败后,60秒内拒绝使用该工具.
+4. 阅读BFCL V4 说明──选择一个类别,例如多轮,将将10个示例提示词交给智能体运行,报告通过率──
+5. 将标准库验证器迁移到Pydantic或Zod.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Function calling | "Tool use" | Structured-output tool invocation with validated schema |
-| Toolformer | "Self-supervised tool annotation" | Schick 2023 — keep tool calls whose results reduce next-token loss |
-| BFCL | "Berkeley Function Calling Leaderboard" | 2026 benchmark: 40% agentic, 30% multi-turn, 10% live, 10% non-live, 10% hallucination |
-| Tool schema | "Function signature for the model" | name, description, JSON Schema of arguments |
-| tool_use_id | "Correlation ID" | Ties a tool call to its result; essential for parallel dispatch |
-| Hallucination detection | "Know when not to call" | V4 category: refuse to call when no tool fits |
-| Argument coercion | "String-to-int repair" | Narrow fixes for predictable schema-mismatch; reject if ambiguous |
-| Sandboxing | "Tool execution boundary" | Per-tool read/write surface, network, timeout, memory cap |
+| 函数调用（Function calling） | “工具使用” | 以结构化输出发起工具调用，并验证其是否符合结构定义（Schema） |
+| Toolformer | “自监督工具标注” | Schick 于 2023 年提出，保留结果能够降低下一词元损失的工具调用 |
+| BFCL | “Berkeley Function Calling Leaderboard” | 2026 年基准：40% 智能体式、30% 多轮、10% 真实请求、10% 合成请求、10% 幻觉 |
+| 工具结构定义（Tool schema） | “面向模型的函数签名” | name、description 和参数的 JSON 结构定义（JSON Schema） |
+| tool_use_id | “关联标识（Correlation ID）” | 将工具调用与其结果绑定，对并行分派必不可少 |
+| 幻觉检测（Hallucination detection） | “知道何时不调用” | V4 类别：没有适用工具时拒绝调用 |
+| 参数强制转换（Argument coercion） | “字符串转整数修复” | 针对可预见的不符合结构定义（Schema）的输入进行有限修复，有歧义则拒绝 |
+| 沙箱隔离（Sandboxing） | “工具执行边界” | 每工具的读写范围、网络、超时和内存上限 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Schick et al., Toolformer (arXiv:2302.04761)](https://arxiv.org/abs/2302.04761)自主监督工具注释
-- [Berkeley Function Calling Leaderboard (V4)](https://gorilla.cs.berkeley.edu/leaderboard.html)2026年评估基准
-- [Anthropic, Tool use documentation](https://platform.claude.com/docs/en/agent-sdk/overview) Claude Agent SDK中的生产工具方案
-- [OpenAI Agents SDK docs](https://openai.github.io/openai-agents-python/)功能工具类型和Guardails
+- [Schick 等人，Toolformer（arXiv:2302.04761）](https://arxiv.org/abs/2302.04761)监督工具标注:自监督工具标注:
+- [Berkeley 函数调用排行榜（Berkeley Function Calling Leaderboard，V4）](https://gorilla.cs.berkeley.edu/leaderboard.html):2026 年评估基准──
+- [Anthropic，工具使用文档（Tool use documentation）](https://platform.claude.com/docs/en/agent-sdk/overview)产业环境中的工具结构定义 (图)
+- [OpenAI Agents SDK 文档（Docs）](https://openai.github.io/openai-agents-python/)防护机械和防护机械

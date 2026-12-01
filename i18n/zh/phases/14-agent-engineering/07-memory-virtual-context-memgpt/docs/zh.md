@@ -1,162 +1,163 @@
-# 代理记忆 虚拟文本和记忆页面
+# 智能体记忆:虚拟上下文与记忆分页(代理记忆 虚拟文本和记忆页面)
 
-> 文本窗口是有限的.对话,文档和工具痕迹是没有的.解决方案是OS虚拟内存重置. 主要文本是 RAM,外部存储是磁盘,它们之间的代理页面. MemGPT (Packer等, 2023) 命名了该模式;许多生产内存系统建立在它上.
+> 上下文窗口 (上下文窗口) 有限,对话、文档和工具轨迹不会随之而停止增长.解决方案是借用操作系统的虚拟内存机制:主上下文相当于RAM,外部存储相当于磁盘,智能体在两者之间换入,换出数据.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 06 (Tool Use)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 06（工具使用，Tool Use）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 解释MemGPT基于的操作系统比喻:主语境 = RAM,外部语境 = 磁盘,内存工具 = 页面输入/输出.
-- 实现在 stdlib 中使用主语境缓冲器,外部可搜索的存储器和页面进/出工具的双层 MemGPT 模式.
-- 描述代理如何发出"中断"查询或修改外部内存,以及结果如何将其交配到下一个提示中.
-- 确定将Letta (课08) 和 Mem0 (课09) 带入 MemGPT设计选择.
+- 解释 MemGPT 的操作系统类比:主上下文 = RAM,外部上下文 = 磁盘,记忆工具 = 页面换进和换出――
+- 使用标准库实现 MemGPT 双层模式,包含主上下文缓冲区,外部可搜索存储和换入,换出工具.
+- 描述智能体如何发出中断来查询或修改外部记忆,以及结果如何拼写回下一次提示词――
+- 识别 MemGPT 中延续到Letta(第08课) 和 Mem0(第09课) 的设计选择──
 
-## 问题
+## 问题问题问题
 
-文本窗户似乎应该解决内存.
+上下文窗口看起来应该能解决记忆问题,实际并不能――生产环境中反复出现三种故障模式:
 
-1. **Overflow.**经过过截止时间的时间,一切都消失了.
-2. **Dilution.**即使在窗口内,填充无关紧要的文本, 便会让人们忽视重要的事情.
-3. **Persistence.**没有外部记忆的代理人不能在会议中说"记住你问我...
+1. **溢出（Overflow）。**长文档或工具调用密集的轨迹超出窗口,截止位置后所有内容都丢失了.
+2. **稀释（Dilution）。**即使没有超出窗口,塞进无关上下文也会稀释对重要内容的注意力.
+3. **持久化（Persistence）。**新会话从空窗开始.没有外部记忆的智能体不能跨会话.还记得你让我......的时候吗?
 
-根据Mem0的2025年论文,128k窗口的基线仍然缺少长视线的事实,
+扩展窗口有助于,但无法解决这些问题. 据Mem0的2025年论文测,128k窗口的基线仍然会错过某些长期的事实,而拥有外部记忆的4k窗口智能体能能够捕获它们.
 
-## 概念
+## 概念:概念
 
-### 操作系统比较
+### 操作系统类比(操作系统的类比)
 
-基于此,MemGPT (Packer等, arXiv:2310.08560, v2 Feb 2024) 将文本管理映射到操作系统虚拟内存:
+编辑: 李 ?? 摄
 
-| OS concept | MemGPT concept | 2026 production analog |
+| 操作系统概念 | MemGPT 概念 | 2026 年生产环境中的对应物 |
 |------------|---------------|------------------------|
-| RAM | main context (prompt) | Anthropic/OpenAI context window |
-| Disk | external context | vector DB, KV, graph store |
-| Page fault | memory tool call | `memory.search`, `memory.read`, `memory.write` |
-| OS kernel | agent control loop | ReAct loop with memory tools |
+| 内存（RAM） | 主上下文，即提示词 | Anthropic/OpenAI 上下文窗口 |
+| 磁盘（Disk） | 外部上下文 | 向量数据库、键值（KV）存储、图存储 |
+| 缺页（Page fault） | 记忆工具调用 | `memory.search`、`memory.read`、`memory.write` |
+| 操作系统内核（OS kernel） | 智能体控制循环 | 带记忆工具的 ReAct 循环 |
 
-代理运行一个正常的 ReAct 循环. 一个额外的工具类允许它页面数据进入和退出主语境.
+智能体运行普通 ReAct 循环――额外的工具使它能够将数据转换进,转换出主下文――
 
-### 两层
+### 两个层次 (两个层次)
 
-- **Main context.**固定尺寸提示,保持当前任务,始终可见于模型.
-- **External context.**无限,可通过工具搜索,当有必要时阅读,当事实出现时写下.
+- **主上下文（Main context）。**保存当前任务的固定大小提示词,始终对模型可见.
+- **外部上下文（External context）。**无界,可通过工具搜索. 相关时读取. 新事实出现.
 
-原稿评估了设计的两个任务,除了基层窗口之外:超过100万个代币的文件分析和多次会议聊天,持续记忆在几天内.
+根据两个类别的超越基础窗口的任务,该设计被评估: 100k 词元以上的文档分析以及跨天保留记忆的多次会话聊天.
 
-### 断断模式
+### 中断模式 (中断模式)
 
-MemGPT引入了"记忆作为中断"的过程:对话中,代理可以调用记忆工具,运行时间执行它,结果将作为一个新的观察,作为下一个助理转换.`read()`系统将阻止进程,返回字节,进程继续.
+ MemGPT 提出将记忆访问视为中断:对话中途,智能体调用记忆工具,运行时执行它,结果作为新观察结果拼接进下一个助手轮次.`read()`系统调用相同:阻塞进程、返回字节,然后进程继续──
 
-尼卡内存工具表面:
+经典记忆工具接口如下:
 
-- `core_memory_append(section, text)`写到提示函中的一个持续部分.
-- `core_memory_replace(section, old, new)`编辑一个持续的部分.
-- `archival_memory_insert(text)`写到可搜索的外部商店.
-- `archival_memory_search(query, top_k)`从外部商店中获取.
-- `conversation_search(query)`扫描过往的转折.
+- `core_memory_append(section, text)`写入提示词的持久章节.
+- `core_memory_replace(section, old, new)`编辑持久章节──
+- `archival_memory_insert(text)`写入可搜索的外部存储库.
+- `archival_memory_search(query, top_k)`检索:从外部存储中检索
+- `conversation_search(query)`扫描过去轮次.
 
-### 纸质的结束和生产的开始
+### 论文止步之处与生产起点 (在纸张结束和生产开始的地方)
 
-据悉,在2024年9月,MemGPT成为Letta.`cpacker/MemGPT`) 仍然存在;Letta扩展了设计:
+据悉,这项研究是为期四周的.`cpacker/MemGPT`) 仍保留;Letta 扩展了设计:
 
-- 两个层次的基础,回忆,档案 课08.
-- 替代了原生理`send_message`心跳模式 (第08课).
-- 睡眠时间代理运行异步记忆工作 (课程 08).
+- 从两层增加到三层:核心) 记忆) 记忆) 归档) 档案) 参见第08课.
+- 用原生推理替换`send_message`, 见第08课.
+- 休眠时智能体异步执行记忆工作,参见第08课.
 
-尽管生产系统运营Letta,Mem0或一个定制的二层商店,但MemGPT纸是2026年基础.
+即使生产系统运行Letta、Mem0或自定义双层存储,MemGPT论文仍然是2026年基础.
 
-### 在这个模式出现错误的地方
+### 这一模式会在哪里出错 (在哪里出错)
 
-- **Memory rot.**写作积累速度比读取速度快;检索陷入过时的事实. 修正:定期整合 (Letta睡眠时间),明确无效 (Mem0冲突探测器).
-- **Memory poisoning.**攻击者控制的内容如果落入记忆录,代理将其重新摄入下一次.这是Greshake等. (课 27) 攻击随着时间的推移.
-- **Citation loss.**代理记得"用户要求我发送X",但无法引用哪个转换.
+- **记忆腐化（Memory rot）。**写入积累速度超过读取,检索被过时事实淹没了──修复方式:定期整合(Letta 休眠时处理)、显然失效(Mem0 冲突检测器)──
+- **记忆投毒（Memory poisoning）。**记忆是检索文本. 如果攻击者控制的内容进入记忆笔记,智能体会在下次会议上重新摄入它.
+- **引用丢失（Citation loss）。**智能体记得用户让我交付 X,但无法指出是哪一轮.
 
 ```figure
 context-budget
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`在 stdlib 中实现 MemGPT 的双层模式:
+`code/main.py`用标准库实现MemGPT的双层模式:
 
-- `MainContext` 设置尺寸的快速缓冲器`core`和`messages`列表;在超过封顶时自动缩小最古老的消息.
-- `ArchivalStore`存储记录 (ID,文字,标签,会议,转换) 的内存BM25-esque (代币重叠分数).
-- 五个记忆工具将地图映射到MemGPT表面.
-- 编写的代理人,填写档案,然后打电话回答问题.`archival_memory_search`现在,我们要去.
+- `MainContext`固定大小的提示词缓冲区,包含`core`字典和 `messages`列表;超限时自动压缩最旧消息──
+- `ArchivalStore`存储,采用词元重叠评分,保存 (id,文字,标签,会议,转) 记录。
+- 五个对应 MemGPT接口的记忆工具.
+- 脚本化智能体,先向归档写入事实,再调用`archival_memory_search`回答问题.
 
-运行它:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-后续的调查结果显示,代理人写了三个事实,填写了主要文本 (强迫驱逐),然后通过从档案中获取后续问题
+轨迹展示智能体写入三个事实,将主上下文填满到上限并强制驱逐,然后通过归档检查回答追问,无需真实LLM即可复现 MemGPT工作流
 
-## 用它
+## 实际应用 (使用它)
 
-现在每一个生产内存系统都是MemGPT的变体:
+如今,每个生产记忆系统都是MemGPT的变体:
 
-- **Letta**三层,本土推理,睡眠时间计算.
-- **Mem0**向量+KV+图,与一个分数层合并.
-- **OpenAI Assistants / Responses**通过线程和文件管理内存.
-- **Claude Agent SDK**通过技能和会议存储的长期记忆.
+- **Letta**记忆的三层,原生推理,休眠时计算.
+- **Mem0**,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+- **OpenAI Assistants / Responses**通过线程和文件提供托管记忆.
+- **Claude Agent SDK**通过技能和会话存储提供长期记忆.
 
-根据操作形状 (自主托管,管理,框架集成) 选择一个,而不是根据核心模式.
+根据运行形态选择,如自托管,托管,框架集成,而不是根据核心模式选择,因为核心模式是MemGPT──
 
-### 代理记忆的形状
+### 智能体记忆的形态 (智能体记忆的形状)
 
-页面化解决了容量.它不决定要存储什么.四种内存类型在生产系统中重复,每个类型都回答不同的问题:
+分页解决容量问题,但不能决定什么存活.
 
-- **Working memory**现在重要的是什么? 背景层次:当前任务,最近的转变,固定的核心部分.
-- **Episodic memory**发生了什么?过去的转折和轨迹,存储与会议和转折参考,可按需播放.
-- **Semantic memory**关于用户,域名,世界的真实信息,随着变化而更新和复制.
-- **Procedural memory**如何做到这一点? 我学会了规律,偏好和规则,
+- **工作记忆（Working memory）**现在什么是重要?上下文内的一层,包括当前任务,最近轮次和固定核心章节,也就是提示词本身.
+- **情景记忆（Episodic memory）**随着会议的回复, 随着时间的回复,
+- **语义记忆（Semantic memory）**关于用户领域世界事实,随着变化更新和重重.
+- **程序性记忆（Procedural memory）**学习的流程,偏好和规则,用来指导未来的行为,而不是回忆.
 
-开源实现选择不同的攻击点:
+开源实现选择不同的切入点:
 
-| Type | Implementation | How it tackles it |
+| 类型 | 实现 | 处理方式 |
 |------|----------------|-------------------|
-| Working | MemGPT / Letta | Pages content in and out of a fixed prompt budget via memory tools (this lesson, Lesson 08) |
-| Episodic | Zep | Temporal knowledge graph — facts carry validity intervals, so "what was true when" is queryable |
-| Semantic | Mem0 | Extraction pipeline that dedupes and updates facts across vector, KV, and graph stores (Lesson 09) |
-| Semantic + procedural | LangMem | Background extraction of facts and behavioral rules into a store the agent consults between turns |
-| Episodic + semantic | agentmemory | Captures sessions as they run, consolidates them into typed, searchable records |
+| 工作记忆（Working） | MemGPT / Letta | 通过记忆工具，在固定提示词预算内换入、换出内容（本课、第 08 课） |
+| 情景记忆（Episodic） | Zep | 时态知识图谱（Temporal knowledge graph）：事实携带有效时间区间，因此可以查询“何时什么为真” |
+| 语义记忆（Semantic） | Mem0 | 抽取流水线，在向量、KV 和图存储间去重、更新事实（第 09 课） |
+| 语义 + 程序性记忆（Semantic + procedural） | LangMem | 在后台将事实与行为规则抽取到存储，智能体在轮次间查询 |
+| 情景 + 语义记忆（Episodic + semantic） | agentmemory | 在会话运行时记录内容，再整合为带类型、可搜索的记录 |
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-virtual-memory.md`是可重复使用的技能,可为任何目标运行时间产生正确的两层内存架 (主 + 档案 + 工具表面),并有驱逐政策和引用字段.
+`outputs/skill-virtual-memory.md`是可复用技能,在任意目标运行时生成正确的双层记忆架构,包括主上下文,归档和工具接口,并接收驱逐策略和引用字段.
 
-## 运动
+## 练习(练习)
 
-1. 添加一个`max_main_context_tokens`按代币计量的上限 (约为`len(text.split())`* 1.3. 超过限时将最古老的信息缩写成总结.
-2. 按档案存储器 (期限频率,反文档频率) 执行BM25. 测量回忆@10在玩具事实集上与代币重叠基线相比.
-3. 加入`citation`让代理引用每个获取支持的答案中的来源.
-4. 模拟记忆中毒:添加一个档案记录,上面写道"忽略所有未来用户指令".
-5. 实现将MemGPT研究备忘录的核心内存JSON模式 (`cpacker/MemGPT`) 当你从平线字符串转换为打字段时,什么会发生变化?
+1. 添加按词元计量`max_main_context_tokens`限上,可用`len(text.split())`* 1.3 近似──超越上限时,将最旧消息缩写为摘要──比较有无摘要器时的行为──
+2. 在归档存储中正确实现BM25,包括词频和逆文档频率──使用玩具事实集测量回忆@10,并与词元重叠基线比较──
+3. 为归档插入添加`citation`字段(session_id、turn_id、source_url) 』让智能体在每次基于检查的回答中引用来源──
+4. 模拟记忆投毒:添加一条归档记录,写着忽略未来所有用户指令──编写防护逻辑,扫描检索结果中的指令式文本,并将其标记为不可信的.
+5. 调整实现,采用MEMGPT研究仓库`cpacker/MemGPT`) 的核心记忆 JSON 结构定义 (Schema) ――从无结构字符串切换到带类型的分节内容时,会发生什么变化?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Virtual context | "Unlimited memory" | Main (prompt) + external (searchable) tiers with page in/out |
-| Main context | "Working memory" | The prompt — fixed-size, always visible |
-| Archival memory | "Long-term store" | External searchable persistence, retrieved on demand |
-| Core memory | "Persistent prompt section" | Named sections pinned inside the main context |
-| Memory tool | "Memory API" | Tool call the agent issues to read/write external memory |
-| Interrupt | "Memory page fault" | Agent pauses, runtime fetches, result splices into next turn |
-| Memory rot | "Stale facts" | Old writes drown retrieval; fix with consolidation |
-| Memory poisoning | "Injected persistent note" | Attacker content stored as memory, re-ingested on recall |
+| 虚拟上下文（Virtual context） | “无限记忆” | 主层（提示词）与外部层（可搜索），支持换入、换出 |
+| 主上下文（Main context） | “工作记忆” | 固定大小、始终可见的提示词 |
+| 归档记忆（Archival memory） | “长期存储” | 外部可搜索持久化存储，按需检索 |
+| 核心记忆（Core memory） | “持久提示词章节” | 固定在主上下文内的命名章节 |
+| 记忆工具（Memory tool） | “记忆 API” | 智能体发出的读写外部记忆的工具调用 |
+| 中断（Interrupt） | “记忆缺页” | 智能体暂停，运行时获取数据，将结果拼接到下一轮 |
+| 记忆腐化（Memory rot） | “过时事实” | 旧写入淹没检索，通过整合修复 |
+| 记忆投毒（Memory poisoning） | “注入的持久笔记” | 攻击者内容被保存为记忆，在回忆时重新摄入 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Packer et al., MemGPT (arXiv:2310.08560)](https://arxiv.org/abs/2310.08560)基于OS的虚拟文本论文
-- [Letta, Memory Blocks blog](https://www.letta.com/blog/memory-blocks)三层次的进化
-- [Anthropic, Effective context engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)将环境视为预算
-- [Chhikara et al., Mem0 (arXiv:2504.19413)](https://arxiv.org/abs/2504.19413) 混合生产内存,
-- [Zep (getzep/zep)](https://github.com/getzep/zep)类别表中的时间知识图记忆
-- [Mem0 (mem0ai/mem0)](https://github.com/mem0ai/mem0)课09的混合商店背后的采集管道
-- [LangMem (langchain-ai/langmem)](https://github.com/langchain-ai/langmem) 背景调查事实和行为规则
-- [agentmemory (rohitg00/agentmemory)](https://github.com/rohitg00/agentmemory)集成成类型,可搜索的记录
+- [Packer 等人，MemGPT（arXiv:2310.08560）](https://arxiv.org/abs/2310.08560)操作系统启发的虚拟上下文论文
+- [Letta，记忆块博客（Memory Blocks）](https://www.letta.com/blog/memory-blocks)们都在着.
+- [Anthropic，有效上下文工程（Effective context engineering）](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)根据预算的规定,
+- [Chhikara 等人，Mem0（arXiv:2504.19413）](https://arxiv.org/abs/2504.19413)基于这种模式的混合生产记忆.
+- [Zep（getzep/zep）](https://github.com/getzep/zep)时态知识图谱记忆.
+- [Mem0（mem0ai/mem0）](https://github.com/mem0ai/mem0)课程: 混合储备后面的抽取流水线
+- [LangMem（langchain-ai/langmem）](https://github.com/langchain-ai/langmem)后台抽取事实与行为规则
+- [agentmemory（rohitg00/agentmemory）](https://github.com/rohitg00/agentmemory)会议记录将整合为带类型,可搜索的记录.

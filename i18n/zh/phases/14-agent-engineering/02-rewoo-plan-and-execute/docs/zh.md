@@ -1,125 +1,126 @@
-# 复制和计划和执行:离合规规划
+# 预订和执行:解规划
 
-> 雷亚克特将思想和行动交织成一个流.雷亚克特分开它们:一个大计划前面,然后执行. 5倍少于代币,HotpotQA上的准确度为4%,你可以将计划器化为7B模型.计划和执行将其概括;计划和行动将其扩展到网络导航.
+> 反应在同一个流中交换进行思考和行动――ReWOO将分开两者:先制定完整计划,再执行――词元的使用量降至原来的1/5,HotpotQA 准确率提高4个百分点,还可以将规划器蒸到7B模型中――先规划后执行 ((计划-执行) 将其推广为通用模式;先规划后行动(计划-和-行为)则将其扩展到网页导航――
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）
+**Time:** ~60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 解释为什么ReWOO的规划者/工人/解决器分区节省了代币,并提高了ReAct的互联循环的强度.
-- 实现一个计划DAG,一个依赖命令执行器,以及一个构成员工输出的解决器.
-- 决定一个任务应该在2026年"五个工作流程模式"框架 (Anthropic) 中运行时,将计划然后执行与交互 ReAct进行.
-- 识别在长远网络或移动任务中需要什么时候使用 Plan-and-Act 的合成计划数据.
+- 解释为什么 ReWOO 的规划器(规划器) / 执行器(工人) / 求解器(解决方案) 分分比 ReAct 的交替循环更省词元、更稳健──
+- 仅使用标准库实现计划有向无环图 (DAG) 按顺序运行的执行器以及组合执行器输出的求解器.
+- 借助2026年五种工作流模式                                                                                                                                                                                                                                                         
+- 识别长时程网页或移动任务何时需要计划和行动的合成计划数据 (合成计划数据) 👇
 
-## 问题
+## 问题问题问题
 
-雷亚克的互联思考-行动-观察循环简单而灵活,但每个工具调用必须携带完整的先前文本,包括每一个先前思想.代币使用随着深度的增长而增长.更糟糕的是:当工具中期失败时,模型必须从错误观察中重新衍生整个计划.
+反应交换进行思考,行动,观察循环简单而灵活,但每次调用工具都必须携带完整的前后,包括前后的每次思考.词量随着深度的第二次增长而增加.更糟糕的是,当工具在循环中失败时,模型必须根据错误观察结果重新推向整个计划.
 
-雷沃 (Xu et al., arXiv:2305.18323,2023年5月) 注意到这一点,并投注:提前计划整个事情,并行地收集证据,在最后编写答案.一个LLM调用计划,N工具要求证据 (可以并行),一个LLM调用解决.交易更少的灵活性 (计划是静态的) 获得更好的代币效率和更清晰的失败模式.
+李 (李) 指出这一点,并尝试了另一条路:一开始规划全部工作,并行获取证据,最后组合答案――调用一次LLM 进行规划,调用N 次工具获取证据(可并行),再调用一次LLM 求解――价格是灵活性降低,因为计划是静态的;收益则更高的词效率和更清的故障模式――
 
-## 概念
+## 概念:概念
 
-### 三个角色
+### 三个角色 (三个角色)
 
 ```
-Planner:  user_question -> [plan_dag]
-Workers:  [plan_dag]     -> [evidence]        (tool calls, possibly parallel)
-Solver:   user_question, plan_dag, evidence -> final_answer
+规划者（Planner）：user_question -> [plan_dag]
+工作者（Workers）：[plan_dag] -> [evidence]（工具调用，可并行）
+求解者（Solver）：user_question, plan_dag, evidence -> final_answer
 ```
 
-规划器生成DAG. 每个节点都会命名一个工具,它的参数,以及它取决于哪些早期节点 (如`#E1`现在`#E2`工人按拓顺序执行节点.
+规划器生成DAG──每个节点指定工具名称、参数,以及它依赖于哪些早期节点,使用 `#E1`,我知道.`#E2`之类的引用──执行器按拓顺序(拓顺序) 执行节点,求解器将所有结果拼合起来──
 
-### 为什么5倍少的代币
+### 为什么词元用量降至1/5 ((为什么5倍少的代币)
 
-反应随步数线性增长.在步骤10时,提示包含1加行动1加观察1加思考2加行动2加观察2等.每个中间步骤也含有原始提示.
+反应的提示词长度随着数线性增长――到第十步,提示词包含思考1、行动1、观察1,再加上思考2、行动2、观察2,依此类推――每个中间步骤也会重复包含原始提示词――
 
-在HotpotQA上,纸质测量比5倍少的代币,同时获得+4绝对精度.
+只有一个更大的规划器提示词,一个更小的执行器提示词,每个只使用工具,没有完整链条),以及一个求解器提示词.
 
-### 为什么它更强
+### 为什么更稳健(为什么它更强)
 
-如果 ReAct 中工作者3失败,循环必须在误差中流中推理出来.在 ReWOO 中,工作者3返回一个错误字符串;解决器将其视为与原始计划的背景,并且可以优雅地降级.故障定位是每个节点,而不是每个步骤.
+在ReAct中,如果执行器3 失败,循环必须在推理如何摆脱错误中. 在ReWOO中,执行器3 返回错误字符串;求解器结合原始计划看到该错误,可以平稳降级.
 
-### 调制剂蒸
+### 规划器蒸(规划器蒸)
 
-由于规划者不看到观察,所以你可以从175B老师对规划者输出进行细节调整7B模型.小模型处理规划;在推断时,大模型不需要.现在这是标准的.
+论文的第二个结果是:由于规划器看不到观察结果,你可以用175B教师模型的规划器输出微调一个7B模型――小模型负责规划,推理时无需大模型――如今,这是一个常规的做法:许多2026年生产智能体使用小规划器配大执行器,或反过来――
 
-### 计划和执行 (2023)
+### 先规划后执行 (计划和执行,2023)
 
-兰格链团队在2023年8月的帖子将REWOO整体化为模式名称:计划和执行.前面规划器发布一步列表,执行器运行每个步骤,可选的重组规划器可以在观察结果后修改.这更接近ReAct比REWOO (重组规划器将观察恢复到规划中),但保留了代币节省.
+兰格链团队在2023年8月的文章中将推广REWOO的名为计划和执行模式:前置规划器输出步骤列表,执行器执行各步骤,可选的重规划器 (重规划器) 在观察结果后修改计划――它比REWOO更接近ReAct,因为重规划器将观察结果重新带回规划过程,但仍然保留节省词元的优势.
 
-### 计划和法案 (埃尔多根等人, arXiv:2503.09572, ICML 2025)
+### 预规划后行动(计划和法案,埃尔多安 等人,arXiv:2503.09572,ICML 2025)
 
-计划和行动将模式扩展到长视野网络和移动代理.主要贡献是合成计划数据:标记轨迹生成器生成了计划明确的训练数据.用于在一个ReAct轨迹失去了一致性的情况下继续在WebArena类任务上工作3050步后调整规划器模型.
+计划和行动将该模式扩展到长时间的网页和移动智能体. 其关键贡献是合成计划数据:带标签轨迹生成器产生显然包含计划的训练数据. 这些数据用于微调规划器模型,使其在类似WebArena的任务中超过3050步后仍然可以持续工作,而单条 ReAct轨迹在此类任务中将失去连贯性.
 
-### 什么时候选择哪个
+### 何时选择哪一种 (何时选择哪一种)
 
-| Pattern | When |
+| 模式（Pattern） | 适用情况 |
 |---------|------|
-| ReAct | Short tasks, unknown environment, need reactive exception handling |
-| ReWOO | Structured tasks with known tools, token-sensitive, parallelizable evidence |
-| Plan-and-Execute | Like ReWOO but with replanning after partial execution |
-| Plan-and-Act | Long-horizon (>30 steps), web/mobile/computer-use |
-| Tree of Thoughts | Search is worth paying for (Lesson 04) |
+| ReAct | 短任务、未知环境、需要即时响应的异常处理 |
+| ReWOO | 工具已知的结构化任务、对词元用量敏感、证据获取可并行 |
+| 先规划后执行（Plan-and-Execute） | 类似 ReWOO，但在部分执行后重新规划 |
+| 先规划后行动（Plan-and-Act） | 长时程（>30 步）的网页、移动或计算机使用任务 |
+| 思维树（Tree of Thoughts） | 值得为搜索付出成本时（第 04 课） |
 
-根据"人类学"的2024年12月指导:从最简单的开始. 如果任务是一个工具调用加上一个总结,不要构建ReWOO. 如果任务是40步的研究任务,不要单独做ReAct.
+对于2024年12月的建议是:从最简单的方案开始. 如果任务只是一次调用工具加一段摘要,就不要构建REWOO.
 
 ```figure
 rewoo-plan
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`实现玩具ReWOO:
+`code/main.py`实现一个玩具:
 
-- `Planner`一个编写的政策,从提示中发出计划DAG.
-- `Worker`通过注册表发送每个节点的工具调用.
-- `Solver`编写的作文,阅读证据并产生最终答案.
-- 依赖性决议 如`#E1`工人产量更换为以前的工人产量.
+- `Planner`根据提示词输出计划 DAG──
+- `Worker`通过注册表分派各节点的工具调用.
+- `Solver`通过脚本化组合读取证据并生成最终答案.
+- 根据解析:将`#E1`类型的引用替换为较早执行器的输出.
 
-演示题回答"法国首都人口是多少,总数为数百万?"
+演讲回答法国首都的人口是多少,按百万取整?这个问题,采用两步计划: 1) 查找首都, 2) 查找人口,然后求解.
 
-运行它:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-追踪首先显示了完整的计划,然后是工人结果,然后是解决器组合.将代币数量 (我们打印粗略的字符数量) 与ReAct式的交叉运行进行比较.
+轨迹先展示完整计划,再展示执行器结果,最后展示求解器的组合过程――将词元数 (程序打印是粗略字符数) 与 ReAct 式交换运行进行比较:在这种结构化任务中,ReWOO 更有优势――
 
-## 用它
+## 实际应用 (使用它)
 
-兰格拉夫公司作为配方 (`create_react_agent`对于ReAct,定制图为计划执行).CrewAI的流程直接编码模式:您先定义任务,流程DAG执行它们.计划和行动的合成数据方法仍然主要是研究;运行时间模式 (明确计划DAG) 通过LangGraph和CrewAI流程进行生产.
+提供计划和执行 实现范例:ReAct 使用 `create_react_agent`首先规划后执行使用自定义图. 机组人员的流程 (流程) 直接编码这一模式:预先定义任务,再由流程日期执行.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-rewoo-planner.md`在执行器交付之前,它验证该计划 (循环,每个参考已解决,每个工具都存在).
+`outputs/skill-rewoo-planner.md`根据给定的工具目录和用户请求生成ReWOO 计划DAG──交给执行器之前,它会验证计划无环──每一个引用都可解析──每一个工具都存在──
 
-## 运动
+## 练习(练习)
 
-1. 通过一个6节点 DAG,两个平行组,你会得到什么?
-2. 如果任何员工返回错误,添加一个重组节点,如果任何员工返回错误,它会被执行.
-3. 取代`Planner`具有小型型号 (7B类) 和保持`Solver` 哪里是分断失败?
-4. 阅读REWOO关于计划器蒸的论文第4节. 概念上复制175B -> 7B结果:您需要哪些培训数据,以及如何评分计划质量?
-5. 运输玩具到计划和行动的轨迹形状:计划是序列,而不是DAG.
+1. 在一个有6个节点,2个并行组的 DAG上,这能带来什么好处?
+2. 添加重规划器节点,只要任意执行器返回错误就触发它. 要把REWOO变成计划和执行,最小的改动是什么?
+3. 用小模型(7B级别) 替换`Planner`让我`Solver`继续使用前沿模型――比较端到端质量:这种分分会在哪些地方失败?
+4. 阅读ReWOO论文 第4节的规划器蒸内容――从概念上复现 175B -> 7B 结果:需要什么训练数据?如何给计划质量评分?
+5. 计划是序列而不是DAG. 权衡会如何变化?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| ReWOO | "Reasoning without observations" | Plan, then fetch evidence in parallel, then solve — no observations in the planning prompt |
-| Plan-and-Execute | "LangChain's plan-execute pattern" | ReWOO with an optional replanner node after execution |
-| Plan-and-Act | "Scaled plan-execute" | Explicit planner/executor split with synthetic plan training data for long-horizon tasks |
-| Evidence reference | "#E1, #E2, ..." | Plan-node placeholder substituted with prior worker output at dispatch time |
-| Planner distillation | "Small planner, big executor" | Fine-tune a small model on planner traces from a large teacher |
-| Token efficiency | "Fewer round trips" | 5x fewer tokens on HotpotQA vs ReAct in the paper |
-| DAG executor | "Topological dispatcher" | Runs plan nodes in dependency order; parallel at each level |
+| ReWOO | “无观察推理（Reasoning without observations）” | 先规划、再并行获取证据、最后求解；规划提示词中没有观察结果 |
+| 先规划后执行（Plan-and-Execute） | “LangChain 的规划执行模式” | 在执行后增加可选重规划器节点的 ReWOO |
+| 先规划后行动（Plan-and-Act） | “扩展版规划执行” | 显式划分规划器与执行器，并用合成计划训练数据支持长时程任务 |
+| 证据引用（Evidence reference） | “#E1、#E2、……” | 计划节点的占位符，分派时替换为先前执行器输出 |
+| 规划器蒸馏（Planner distillation） | “小规划器、大执行器” | 用大型教师模型的规划轨迹微调小模型 |
+| 词元效率（Token efficiency） | “更少往返” | 论文中，在 HotpotQA 上的词元用量为 ReAct 的 1/5 |
+| DAG 执行器（DAG executor） | “拓扑分派器” | 按依赖顺序运行计划节点，每一层可并行执行 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Xu et al., ReWOO: Decoupling Reasoning from Observations (arXiv:2305.18323)](https://arxiv.org/abs/2305.18323)法典论文
-- [Erdogan et al., Plan-and-Act (arXiv:2503.09572)](https://arxiv.org/abs/2503.09572) 具有合成计划的规模规划者执行者
-- [LangGraph Plan-and-Execute tutorial](https://docs.langchain.com/oss/python/langgraph/overview)框架配方
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents)选择最简单的模式,
+- [Xu 等人，ReWOO：将推理与观察解耦（Decoupling Reasoning from Observations，arXiv:2305.18323）](https://arxiv.org/abs/2305.18323)经典论文
+- [Erdogan 等人，先规划后行动（Plan-and-Act，arXiv:2503.09572）](https://arxiv.org/abs/2503.09572)借助合成计划扩展规划器和执行器
+- [LangGraph 先规划后执行教程（Plan-and-Execute tutorial）](https://docs.langchain.com/oss/python/langgraph/overview)框架实现范例――
+- [Anthropic，构建有效智能体（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)选择最简单的可行模式.

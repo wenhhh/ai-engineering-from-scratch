@@ -1,141 +1,142 @@
-# 评论员代理: 独立的建筑师和标记器
+# 审查智能体:分离构建者与评分者
 
-> 编写代码的代理人不能评级代码. 审核器是一个第二循环,其系统提示不同,目标不同,并且只能读取构建者制作的所有内容.构建者和审核器之间的差距是最可靠的地方.
+> 编码的智能体不能给自己的代码评分――审查者是第二循环,使用不同的系统提示词、不同的目标,并以只读的方式访问构建者产生的所有内容――大部分可靠性来自构建者和审查者之间的分离――
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 38 (Verification Gate)
-**Time:** ~55 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 · 38（验证关卡）
+**Time:** 约 55 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 解释为什么同一代理人不能可靠地审查自己的工作.
-- 建立一个审查代理循环,它消耗了构建器文物,并发出了一个结构化审查报告.
-- 写作一个评审者条目, 评分特定的尺寸, 而不是振动.
-- 让审稿人进入工作台,让人类审稿步骤从一个真正的文物开始.
+- 解释为什么一个智能体不能可靠地审查自己的工作.
+- 构建消费 构建者产品并输出结构化审查报告的审查智能体循环──
+- 编写针对具体尺寸而非感觉评分的审查标准.
+- 将审查员进入工作台,让人工审查从真实产品开始.
 
-## 问题
+## 问题问题问题
 
-检查门 (阶段14·38) 确认接受运行和范围保持. 门说`passed: true`两天后,你发现,修复解决了错误的半个错误.
+你让智能体修复一个缺陷. 它编辑了四个文件,运行测试,然后报告完成.`passed: true`两天后,你发现它只修复了部分缺陷,而且不是真正需要修复的部分.
 
-接受是必要的,不够的. 审查者提出了接受不能提出的问题:这是否解决了正确的问题?
+验证是必要的条件,但不充分. 审查者提出了验证无法提出的问题:解决问题是正确的吗?是否有扩大范围但没有标记?
 
-## 概念
+## 概念:概念
 
 ```mermaid
 flowchart LR
-  Builder[Builder Agent] --> Artifacts[diff + state + feedback + verdict]
-  Artifacts --> Reviewer[Reviewer Agent]
+  Builder[构建智能体] --> Artifacts[差异与状态与反馈与判定]
+  Artifacts --> Reviewer[审查智能体]
   Reviewer --> Rubric[reviewer_checklist.md]
   Reviewer --> Report[review_report.json]
-  Report --> Human[Human Sign-Off]
+  Report --> Human[人工批准]
 ```
 
-### 审查员条款
+### 审查评分标准(审查员条例)
 
-五个维度,每个维度都是0到2的.
+五个维度,每个维度计数 0 至 2 分.
 
-| Dimension | Question |
+| 维度 | 问题 |
 |-----------|----------|
-| Problem fit | Did the change solve the task as stated, not a nearby task? |
-| Scope discipline | Were edits confined to the contract or was the contract grown deliberately? |
-| Assumptions | Are all hidden assumptions written down somewhere reviewable? |
-| Verification quality | Does the acceptance command actually prove the goal, or did it prove a weaker version? |
-| Handoff readiness | Could the next session pick up cleanly from the current state? |
+| 问题匹配度（Problem Fit） | 变更是否解决了明确提出的任务，而非相近任务？ |
+| 范围纪律（Scope Discipline） | 编辑是否限定在契约内，或者契约是否经过有意扩展？ |
+| 假设（Assumptions） | 所有隐藏假设是否都记录在可审查的位置？ |
+| 验证质量（Verification Quality） | 验收命令是否真的证明目标达成，还是只证明了较弱版本？ |
+| 交接就绪度（Handoff Readiness） | 下一次会话能否从当前状态顺利接手？ |
 
-总数是10个. 7以下的运行是软失败; 5以下的运行是硬失败.
+总分为10分. 低于7分为软失败.低于5分.
 
-### 评审员是一个独立的角色,而不是一个独立的模型
+### 审查者是独立角色,而非独立模型 (审查者是一个独立角色,而不是一个独立模型)
 
-修建器可以使用同样的模型运行评论器. 纪律是角色分离:不同的系统提示,不同的输入,没有写入差异. 姿势的变化是信号的变化.
+审查者可以使用与构建者相同的模型.
 
-### 评论员不能编辑差异
+### 审查者不能编辑差异 (审查者不能编辑差异)
 
-评论员阅读差异,状态,反,判决. 它写了一个报告. 它不补丁差异. 如果报告说"修复这个",下一个构建者转会修复; 评论员回到审查. 混合角色打败了差距.
+审查员读取差异,状态,反与判断,写出报告,不修复差异. 如果报告说修复这里,由下一轮构建者修复,审查员继续审查.
 
-### 审查员分类与验证门
+### 审查标准与验证关卡(审查员条款与验证门)
 
-通过"审核"的过程,检查了确定性事实:是否接受,是否通过规则,是否适用.审核者做出了质量判断:这是否正确的工作,是否有文档,是否可使用.
+关卡(阶段 14 · 38) 检查确定性事实:验收是否运行、规则是否通过、范围是否守住──审查者作定性判断:工作是否正确、是否有文档、交接是否可用──两者都需要──
 
 ```figure
 wb-builder-marker
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`执行:
+`code/main.py`实现:
 
-- `ReviewerInputs`分析师阅读的文物.
-- 每个函数都是对课程的决定性和 stub 级;实际的实现将称为LLM.
-- `review_report.json`总数和判决 (`pass`现在`soft_fail`现在`hard_fail`)
-- 两种示范案例:一个清洁的变化和一个"正确的测试,错误的问题"的变化.
+- `ReviewerInputs`数据类,打包审查者读取的产品.
+- 每个维度一个函数的评分器. 本课程的每个函数均为确定性评分;真实实现将调用LLM.
+- `review_report.json`写入器,包含五项分数、总分和判定`pass`,我知道.`soft_fail`,我知道.`hard_fail`
+- 两个示例:干净的变化,以及测试正确的变化,问题错误的变化.
 
-运行它:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-输出:两个写到磁盘上的审查报告和一个控制台的维度分数表.
+输出:写入磁盘的两份审查报告以及控制台中的维度评分表
 
-## 野生生产模式
+## 实际生产中的模式 (自然生产模式)
 
-收据:Cloudflare 2026年4月的AI代码审查系统在30天内通过5169个备忘录进行了48,095次合并请求的131,246次审查. 平均检查完成在3分39秒. 七名专业审查员 (安全性,性能,代码质量,文档,释放管理,合规性,工程编辑) 在审查协调员的同时进行了审查,该委员会将调查结果进行复制并判断严重性. 专家们在更便宜的阶段运行.
+实证:Cloudflare的2026年4月AI代码审查系统,在30天内针对5,169个仓库的48,095个合并请求运行了131,246次审查――审查耗时中位为3分39秒――最多七名专业审查员 (安全,性能,代码质量,文档,发布管理,合规,工程编辑) 在审查协调员 (审查协调员) 管理下并行运行,由协调员重新发现并判断严重性――顶级模型仅供协调员使用,专业审查员使用更便宜的位置――
 
-只有四种模式使得这个工作可以在规模上进行.
+让这种方式能够扩大规模.
 
-**Specialist pool, not one big reviewer.**一个具有5维分类的评论员为单独备份工作.一旦代码库具有安全关键,性能关键和文件表面,分为具有较小提示的专家.协调员进行排版;专家从来没有运行完整分类.模型层分离不出:廉价专家,昂贵的协调员.
+**专业审查池（Specialist Pool），而非一个庞大审查者。**一个使用五维标准的审查员适合个人仓库. 一旦代码库具有安全关键,性能关键和档案区域,就就把它拆成提示词更小的专业角色.
 
-**Bias mitigation as design requirement, not optimization.**法律法官显示有四种可靠的偏见 (Adnan Masood,2026年4月):位置偏见 (GPT-4 ~40%不一致于 (A,B) vs (B,A) 订单),语法偏见 (~15%的指数通胀向更长的输出),自偏 (法官更喜欢来自同一个模型家族的输出),权威 (法官对已知的作者进行过度引用). 减轻:评估两种排序,只计算一致的胜利;使用1-4个尺度,显然奖励简洁;在模型家庭中旋转评委;在得分之前剥离作者名称.
+**把偏差缓解（Bias Mitigation）作为设计要求，而非优化项。**士呈现四种稳定偏差(Adnan Masood,2026年4月):位置偏差(GPT-4对 (A,B) 与 (B,A) 顺序判断约有40%不一致) 冗长偏差(较长输出分分分约高估15%) 自身偏差(法官偏爱和模型家族的输出) 权力偏差 ((对引用名作者的内容高估评分) 缓解方法:两种顺序都评估,只明确一致的胜利;使用确实奖励简洁的14 分量表;跨模型家族轮换法官;评分前删除作者姓名.
 
-**Calibration set, not vibes.**根据历史记录,每次变化都会让审稿人重新审核.如果历史记录的一致性低于80%,审稿人需要在审稿人发出之前修改.这就是每个团队最终重新发现的东西;更好从中开始.
+**使用校准集（Calibration Set），而非凭感觉。**准备1020个已知正确确确确确定的历史任务――每次修改提示词都让审查员一遍又一次――如果与历史记录一致率低于80%,必须先修改标准,再交付审查员――每个团队都会迟早重新发现这一点,不如从一开始就做――
 
-**Hybrid norm with the gate.**验证门 (阶段14 · 38) 处理确定性检查 (是否接受运行,是否通过测试,是否保持范围). 评论员处理语义检查 (这是正确的工作,假设已记录,是否可使用). 人类2026指南明确于这个分区:不要要求评论员重复已经证明的门.
+**与关卡配合的混合规范（Hybrid Norm）。**验证关卡(阶段 14 · 38) 处理确定性检查(验收是否运行、测试是否通过、范围是否守住) ――审查员处理语义检查(工作是否正确、假设是否记录、交接是否可用) ――人类的2026年指导明确要求这种分工:不要让审查员重复做关卡已经证明的事情――
 
-## 用它
+## 实际应用 (使用它)
 
 生产模式:
 
-- **Claude Code subagents.**建筑师完成任务后,一个审核员就会跑去,并发布一个评论,
-- **OpenAI Agents SDK handoffs.**建筑师可以向审核员交出完成任务.审核员可以向一个人交出一份发现列表.
-- **Two-model pairing.**构建者使用更快的更便宜的模型. 评论者使用更强大的模型,
+- **Claude Code 子智能体（Subagents）。**构建者关闭任务后运行审查子智能体,并将维度分数作为评论发布到 PR──
+- **OpenAI Agents SDK 交接（Handoffs）。**任务完成时,构建者交给审查员.审查员可以带着发现列表交回,也可以上交人工.
+- **双模型配对（Two-model Pairing）。**构建者运行更快,更便宜的模型――审查者使用更强的模型和更小的下文,专注于判断――
 
-评论家是第二双眼睛,当人类不能自己做每一次评论时,工作台就会成长.
+当人工无法逐一审查时,审查者就是工作台增加的第二双眼.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-reviewer-agent.md`生成一个项目特定的审查员标签,一个与建筑商的文物连接的审查员代理标签,并与验证网关集成,
+`outputs/skill-reviewer-agent.md`项目专业审查标准,接入建设者产品审查智能体,以及与验证卡的集成,让人工审查从书面报告而不是空白页开始.
 
-## 运动
+## 练习(练习)
 
-1. 添加一个特定产品域的第六维度. 辩护为什么它不被现有五个吸收.
-2. 通过两个不同的系统提示 (第三,词语) 运行评论器.
-3. 添加一个`confidence`拒绝在最低维度的可信度低于0.6时发送报告.
-4. 建立一个校准集: 10个历史任务的结局,已知正确的判决. 运行审查员在它们上. 它与历史记录不同的地方.
-5. 补充一个"要求更多证据"的条件:审查员可以在得分之前要求建筑师进行特定的测试.
+1. 添加与您的产品领域相关的第六维度.
+2. 用两种系统提示词 (简短,冗长) 运行审查员――哪种报告更可能被人工阅读?
+3. 为每一个维度加`confidence`字段──最低分维度的信任率低于0.6 时,拒绝交付报告──
+4. 构建校准集:10 已知正确判定的历史任务终结记录――让审查员评估,找出与历史记录不一致的地方――
+5. 添加请求更多证据的交互:审查员可以在评分前要求构建者运行某项测试――应如何退出,避免陷入循环?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Reviewer rubric | "Checklist" | Five-dimension 0-2 scoring with a written question per dimension |
-| Soft fail | "Needs revisions" | Total below 7; builder gets findings to address |
-| Hard fail | "Reject" | Total below 5 or any dimension at 0; halt and surface to human |
-| Role separation | "Different prompt" | Same model can be both roles; the discipline is inputs and posture |
-| Confidence floor | "Don't ship low-signal reports" | Refuse to emit a verdict when the rubric is uncertain |
+| 审查评分标准（Reviewer Rubric） | “检查清单” | 五维 0–2 分评分，每个维度有书面问题 |
+| 软失败（Soft Fail） | “需要修改” | 总分低于 7；构建者收到待处理发现 |
+| 硬失败（Hard Fail） | “拒绝” | 总分低于 5 或任一维度为 0；中止并告知人工 |
+| 角色分离（Role Separation） | “换提示词” | 同一模型可担任两个角色；关键在输入与立场 |
+| 置信度下限（Confidence Floor） | “不交付低信号报告” | 标准判断不确定时拒绝输出判定 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [OpenAI Agents SDK handoffs](https://openai.github.io/openai-agents-python/handoffs/)
-- [Anthropic Claude Code subagents](https://code.claude.com/docs/en/sub-agents)
-- [Cloudflare, Orchestrating AI Code Review at Scale](https://blog.cloudflare.com/ai-code-review/) 7名专家+协调员架构,131万次运行/30天
-- [Agent-as-a-Judge: Evaluating Agents with Agents (OpenReview / ICLR)](https://openreview.net/forum?id=DeVm3YUnpj) DevAI基准,366个层次解决方案要求
-- [Adnan Masood, Rubric-Based Evaluations and LLM-as-a-Judge: Methodologies, Biases, Empirical Validation](https://medium.com/@adnanmasood/rubric-based-evals-llm-as-a-judge-methodologies-and-empirical-validation-in-domain-context-71936b989e80)四个偏见和减轻
-- [MLflow, LLM-as-a-Judge Evaluation](https://mlflow.org/llm-as-a-judge) 对于分离的建筑/评估人员的生产工具
-- [LangChain, How to Calibrate LLM-as-a-Judge with Human Corrections](https://www.langchain.com/articles/llm-as-a-judge)校准设置工作流程
-- [Evidently AI, LLM-as-a-judge: a complete guide](https://www.evidentlyai.com/llm-guide/llm-as-a-judge)
-- [Arize, LLM as a Judge — Primer and Pre-Built Evaluators](https://arize.com/llm-as-a-judge/)
-- 阶段14 · 05 自我精炼和临界 (单代理自我审查的基准)
-- 阶段14 · 30  Eval驱动的代理开发 (校准组生成器)
-- 阶段14 · 38  审查员阅读的验证门
-- 阶段14 · 40  审查者报告提供的交付包
+- [OpenAI Agents SDK 交接（Handoffs）](https://openai.github.io/openai-agents-python/handoffs/)
+- [Anthropic Claude Code 子智能体（Subagents）](https://code.claude.com/docs/en/sub-agents)
+- [Cloudflare：规模化编排 AI 代码审查（Orchestrating AI Code Review at Scale）](https://blog.cloudflare.com/ai-code-review/) 七个专业角色加协调者架构,30 天运行13.1万次
+- [智能体作为裁判：用智能体评估智能体（Agent-as-a-Judge: Evaluating Agents with Agents，OpenReview / ICLR）](https://openreview.net/forum?id=DeVm3YUnpj) DevAI 基准,366项分层解决方案要求
+- [Adnan Masood：基于评分标准的评估与 LLM 裁判：方法、偏差与实证验证（Rubric-Based Evaluations and LLM-as-a-Judge: Methodologies, Biases, Empirical Validation）](https://medium.com/@adnanmasood/rubric-based-evals-llm-as-a-judge-methodologies-and-empirical-validation-in-domain-context-71936b989e80)四种偏差及缓解方法
+- [MLflow：LLM 裁判评估（LLM-as-a-Judge Evaluation）](https://mlflow.org/llm-as-a-judge) 分离构建者/评估者生产工具
+- [LangChain：用人工修正校准 LLM 裁判（How to Calibrate LLM-as-a-Judge with Human Corrections）](https://www.langchain.com/articles/llm-as-a-judge)校准集工作流
+- [Evidently AI：LLM 裁判完整指南（LLM-as-a-judge: A Complete Guide）](https://www.evidentlyai.com/llm-guide/llm-as-a-judge)
+- [Arize：LLM 裁判入门与预置评估器（LLM as a Judge — Primer and Pre-Built Evaluators）](https://arize.com/llm-as-a-judge/)
+- 阶段 14 · 05  自我改进 (自我改进) 自我清洗 (自我改进) 和批判 (单智能体自审基线)
+- 阶段 14 · 30  评估驱动的智能体开发 (校准集生成器)
+- 阶段 14 · 38  审查者读取的验证关卡
+- 阶段 14 · 40  审查报告进入的交接包

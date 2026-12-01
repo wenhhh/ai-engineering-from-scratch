@@ -1,105 +1,106 @@
-# 在选择产品之前,先确定结果
+# 先定义成效,再选择产出 (先定义结果,然后选择输出)
 
-> 快速执行增加了选择错误的问题的惩罚.
+> 快速实现将会大选错误问题的代价.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** None
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 无
+**Time:** 约 60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 写出一个结果框架,而不是命名一个解决方案.
-- 识别用户,情况,当前的行为,以及所需的变化.
-- 具体说明限制和非目标.
-- 在溶液硬化到范围之前检测到溶液泄漏.
+- 编写不指定解决方案的成效框架 (编写不指定解决方案的成效框架)
+- 识别用户的情况,当前行为和期望的变化.
+- 明确约束与非目标.
+- 在解决方案中入并固化为范围前识别它.
 
-## 产出不是结果
+## 产出不是成效 (产出不是结果)
 
-构建一个事件助理命名输出. 它不说明谁需要它,什么变得更好,或者什么必须保持安全.
+建筑事故助理指定产出,但没有说明谁需要它,什么会改善,以及什么必须保持安全.
 
-结果框架说:
+成效框架这样说:
 
-> 随着生产警报的到来,现场工程师在两分钟内确定故障服务和安全下一步行动,而诊断仍然仅可读和可审计.
+> 产品警报到达时,值班工程师在两分钟内识别故障服务和安全的下一步行动,同时保持诊断只能阅读和审核.
 
-通过软件,运行簿,数据维修或更小的界面更改,
+软件,操作手册,数据修复或更小的界面变化,都可能满足这个句子――它让团队关注结果,而不是某人最先想到的产品――
 
-## 六部分框架
+## 六部分框架 (六部分框架)
 
-| Part | Question |
+| 部分 | 问题 |
 |---|---|
-| User | Who experiences the problem directly? |
-| Situation | When and where does it occur? |
-| Current behavior | What happens today, including workarounds? |
-| Desired outcome | What observable state should improve? |
-| Constraints | Which safety, policy, cost, or compatibility limits are fixed? |
-| Non-goals | What tempting adjacent work is excluded? |
+| 用户（User） | 谁直接经历问题？ |
+| 情境（Situation） | 问题何时、何地发生？ |
+| 当前行为（Current Behavior） | 今天实际发生什么，包括变通办法？ |
+| 期望成效（Desired Outcome） | 哪种可观察状态应改善？ |
+| 约束（Constraints） | 哪些安全、政策、成本或兼容性限制是固定的？ |
+| 非目标（Non-goals） | 排除哪些有诱惑力的相邻工作？ |
 
 ```mermaid
 flowchart LR
-  U[User and situation] --> C[Current behavior]
-  C --> O[Desired outcome]
-  O --> K[Constraints]
-  K --> N[Non-goals]
-  N --> E[Evidence question]
+  U[用户与情境] --> C[当前行为]
+  C --> O[期望成效]
+  O --> K[约束]
+  K --> N[非目标]
+  N --> E[证据问题]
 ```
 
-## 找出解决方案
+## 发现解决方案入(找到解决方案泄漏)
 
-结果声明在包含未经证据获得的产品形式,界面,模型选择,框架或架构时泄漏解决方案.
+如果成效陈述包含未经证据支持的产品形态,界面,模型选择,框架或架构,就会发生了解决方案入解决方案泄露)
 
-- 用户收到每周的AI总结泄漏总结和序列.
-- 用户在批准之前了解账户变化表示结果.
-- 部署一个向量数据库泄漏基础设施.
-- 审查期间可获得相关政策证据指出能力.
+- 用户每周收到AI摘要 提前确定摘要形式和频率──
+- 用户在批准前了解账户变化 陈述结果──
+- 部署量数据库 提前确定基础设施
+- 审查时可获得相关政策证据陈述能力
 
-限制可以命名技术,当兼容性真正解决它.
+如果兼容性要求确实限制了技术选择,可以将该技术写入束,同时记录为什么必须使用它.
 
-## 限制保护结果
+## 约束保护成效 (约束保护成效)
 
-限制不是执行细节,而是现实目标的一部分:
+约束不是实现细节,而是现实目标的一部分:
 
-- 在诊断期间没有产品写作;
-- 应对事件时间预算内;
-- 目前的审计活动仍然具有权威性;
-- 没有新的运行时间依赖性;
-- 访问性行为仍然不变.
+- 诊断期间不写入生产;
+- 在事故时间预算内应对;
+- 现有审计事件仍是权威记录;
+- 不新增运行时依赖;
+- 保持无障碍行为完整.
 
-通过违反限制而达到结果的建设并没有达到结果.
+违反约的结果未实现,未实现效果.
 
-## 没有目标是限制的
+## 非目标建立边界 (非目标)
 
-没有目标阻止一个有用的片子变成平台.好的没有目标足以拒绝工作:
+没有目标阻止有用的小片变成平台.
 
-- 没有自动补救;
-- 没有新的警报路由系统;
-- 没有取代事件指挥官;
-- 没有历史分析.
+- 不自动修复;
+- 不新增警路由系统;
+- 不取代事故指挥官;
+- 当前切片不做历史分析.
 
-## 建立它
+## 动手实现(建立它)
 
-实验室验证了`OutcomeFrame`他写了`outputs/outcome-frame.json`现在,我们要去.
+实验验证`OutcomeFrame`并写入`outputs/outcome-frame.json`,我知道.
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-使用事件助理.验证器应标记拟议输出泄漏到结果中.
+将期望成效替换为使用事故助手(使用事故助手) ――验证器应标记:拟议产出进入成效──
 
-## 运动
+## 练习(练习)
 
-1. 作为结果框架,将您的后期记录中的功能请求重写.
-2. 增加一个限制,改变哪些解决方案仍然是可能的.
-3. 加入两个非目标,保持第一块小.
-4. 确定最早的观察,可以驳斥所需结果.
-5. 写出三种不同的结果,可以满足相同的结果.
+1. 将待待清单中的功能请求转写为成效框架.
+2. 添加一个将改变可行解决方案集合的约束.
+3. 添加两个非目标,让第一切片保持小巧.
+4. 找出最早能否定的效果预期的观察.
+5. 写出三个不同的产品,使其全部能满足相同的效果.
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Nuseibeh and Easterbrook, Requirements Engineering: A Roadmap](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf)对于对待现实目标而言,
-- [Dardenne, van Lamsweerde, and Fickas, Goal-Directed Requirements Acquisition](https://doi.org/10.1016/0167-6423(93)为了使高层目标变得有限和运营要求.
+- [Nuseibeh 与 Easterbrook：需求工程路线图（Requirements Engineering: A Roadmap）](https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf)讨论将现实目标作为软件工作的点.
+- [Dardenne、van Lamsweerde 与 Fickas：目标导向需求获取（Goal-Directed Requirements Acquisition）](https://doi.org/10.1016/0167-6423(93)讨论将高层目标细化为与可操作需求的联系.
 
-## 你留下什么
+## 保留产物 (你留下的东西)
 
-保持`outputs/outcome-frame.json`下一堂课试验了人们实际的工作流程.
+留下`outputs/outcome-frame.json`下一课将用人们实际执行工作流来检查它.

@@ -1,135 +1,136 @@
-# 工作桌的最小代理
+# 最小智能体工作台 ((最小代理工作台)
 
-> 最小的有用工作台是三个文件:根指令路由器,状态文件和任务板.其他所有东西都被层次叠加在上面.如果一个备忘录不能携带这三个文件,则没有模型会保存它.
+> 最小有用工作台由三个文件组成:根指令路由器,状态文件,任务板.其他所有东西都叠加在上面.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 31 (Why Capable Models Still Fail)
-**Time:** ~45 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 31（有能力的模型为什么仍然失败）
+**Time:** 约 45 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 定义构成最小可行的工作台的三个文件.
-- 解释为什么一个短的根路由器比一个长的单形路由器更好`AGENTS.md`现在,我们要去.
-- 建立一个状态文件, 代理可以在每一个转折阅读,
-- 建立一个可以在不需要聊天历史的情况下进行多次工作的任务板.
+- 定义构成可行工作台的最小三文件.
+- 解释简短根路由器为什么优于冗长单体`AGENTS.md`,我知道.
+- 构建智能体每轮可读,结束时可写的状态文件.
+- 构建不依赖聊天历史,可跨会话保留工作的任务板.
 
-## 问题
+## 问题问题问题
 
-大多数团队通过写一个3000行来达到工作台`AGENTS.md`模型将其加载,忽略无法总结的部分,
+团队的数量在3000行`AGENTS.md`建工作台,并宣告完成――模型加载后忽略无法概括的部分,过去缺失的工作台支能力 (工作台表面) 仍未补充,失败也照旧发生――
 
-需要相反的东西.一个小的根文件,只能将代理导向更深的文件,只有当它相关时. 持久状态,代理在行动之前读取,然后写出.一个任务板,说明飞行中什么,被阻止什么,以及接下来什么.
+你需要反过来做. 小根文件只在相关时将智能体路由到深层文件.
 
-每个文件都有一个工作,每个文件都能被机器读取,以后可以演变成一个真正的系统.
+文件,各个职位. 每个都足够机器可读,以便后发展成真实系统.
 
-## 概念
+## 概念:概念
 
 ```mermaid
 flowchart LR
-  Agent[Agent Loop] --> Router[AGENTS.md]
+  Agent[智能体循环] --> Router[AGENTS.md]
   Router --> State[agent_state.json]
   Router --> Board[task_board.json]
   State --> Agent
   Board --> Agent
 ```
 
-### 代理.md 是一个路由器,而不是一个手册
+### 作为一个路由器,不是手册(AGENTS.md是一个路由器,不是手册)
 
-一个好`AGENTS.md`简短,指向代理人:
+很好`AGENTS.md`很短,将智能体指向:
 
-- 州文件 (你所在的地方).
-- 任务板 (剩下的).
-- 更深层次的规则 (`docs/agent-rules.md`)
-- 验证命令 (如何知道它运行).
+- 状态文件:你在哪里
+- 任务板:还剩什么
+- 深层规则:位于`docs/agent-rules.md`,我知道.
+- 验证命令:如何知道工作有效.
 
-长时间的文件只能在需要时加载,长时间的手册被忽视,短时间的路由器被追踪.
+长手册会被忽视,短路由器会被遵循.
 
-### 代理_状态.json是记录系统
+### 代理_状态.json 是权威记录系统(代理_状态.json 是记录系统)
 
-状态载有:活动任务ID,触及的文件,所做的假设,阻塞器和下一步操作. 代理在每次转机上读取它. 下一次会议读取它,而不是重播聊天.
+状态包含活跃任务 ID、改动文件、所作假设、阻塞和下一步动作──智能体每轮阅读它,下次会话也阅读它,而不是重置聊天──
 
-由于聊天历史是不可靠的,会议会死亡,对话会被削减.
+状态文件,因为聊天历史不可靠. 会话会结束,对话会被切断,状态文件会保留.
 
-### 任务板.json是排队
+### 任务板.json 是队列(任务板.json 是队列)
 
-任务委员会将每个任务都进行状态`todo | in_progress | done | blocked`随着该状态空,代理人从哪里拉到的排队,
+任务板承载所有任务,状态为 `todo | in_progress | done | blocked`◎状态为空时,智能体从这个队列中拉取工作;你想知道智能体是否按计划推进时,也查看这个队列.
 
-工作板上有个ID,一个目标,一个主 (`builder`现在`reviewer`其他`human`面板是故意小的:它在屏幕上长大时,你有计划问题,而不是面板问题.
+任务板中的任务有ID、目标、负责人(`builder`,我知道.`reviewer`或`human`任务板的设计是小规模的:超过一屏时,是规划出问题,不是任务板出问题.
 
-### 三个文件是地板,而不是天花板
+### 三个文件是下限,不是上限(三个文件是地板,不是天花板)
 
-后来的课程增加了范围合约,反运行器,验证门户,审查员检查列表和交付包.
+后续课程增加了契约的范围,反运营器,验证门禁,审查员清单和交接包.
 
 ```figure
 wb-three-files
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`写出最小工作桌子为空置 repo,并证明一个单个代理转换:
+`code/main.py`将最小工作台写入空仓库,演示智能体单轮执行:
 
-1. 阅读`agent_state.json`现在,我们要去.
-2. 从 中拉下一个任务`task_board.json`如果国家是空的.
-3. 触及一个文件的范围.
+1. 读取`agent_state.json`,我知道.
+2. 状态为空时,从 `task_board.json`领取下个任务.
+3. 修改范围内的文件.
 4. 写回更新状态.
 
-运行它:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-剧本创造了`workdir/`转换一个转换,然后打印了差异. 再次运行,看第二转换如何继续前进.
+脚本在自己旁边创建`workdir/`写入三个文件,运行一轮并打印差异.
 
-## 用它
+## 实际应用 (使用它)
 
-在生产代理产品中,相同的三份文件以不同的名称出现:
+产品中,同样出现了三个文件,名称不同:
 
-- **Claude Code:** `AGENTS.md`或`CLAUDE.md`对于路由器,`.claude/state.json`对于州的风格店,对于董事会的子.
-- **Codex / Cursor:**路由器的工作空间规则,状态的会议内存,板块的聊天侧排列任务.
-- **Custom Python agent:**你刚刚写的文件.
+- **Claude Code：** `AGENTS.md`或`CLAUDE.md`作为路由器,`.claude/state.json`式存储保存状态,子承担任务板作用──
+- **Codex / Cursor：**工作区规则作为路由器,会话记忆作为状态,聊天侧的排队任务作为任务板――
+- **自定义 Python 智能体：**这就是你刚写的文件.
 
-名称改变,形状却不改变.
+名称会变,结构不变――
 
-## 野生生产模式
+## 真实生产模式 (在野外的生产模式)
 
-工作桌面在三种模式上层时会与真正的单机机保持联系.
+在最小工作台上叠加了三种模式,才能适应真实单体仓库――它们彼此独立,只选择仓库实际需要――
 
-**Nested `AGENTS.md` with nearest-wins precedence.**开放AI船 88 `AGENTS.md`编程,课件,克劳德代码和Copilot都从工作文件走向 repo 根,并连接每一个`AGENTS.md`它们在路上找到. 字母目录文件扩大了根文件.`AGENTS.override.md`增强代码的测量是最重要的:最好的方法是:`AGENTS.md`文件的质量跳跃相当于升级从海库到Opus; 最差的文件的输出比根本没有文件更糟.
+**嵌套 `AGENTS.md`，最近者优先。**开放AI主要仓库分布在88个`AGENTS.md`文件,每个子组件,一个――Codex、Cursor、Claude Code、Copilot 都从工作文件到仓库根目录遍历,拼接沿途找到的每一个 文件`AGENTS.md`△子目录文件扩展根文件──Codex 增加 `AGENTS.override.md`为了替代而不是扩展;该覆盖机制仅限于Codex,跨工具工作应避免──增量代码的测量最值得关注:最好的`AGENTS.md`带来相当于从海库升级到Opus的质量升级;最差的则比完全没有文件更糟.
 
-**Anti-patterns to refuse, even when they look like coverage.**矛盾的指示默默地将代理从互动模式下放到贪模式 (ICLR 2026 AMBIG-SWE: 48.8% → 28% 分辨率); 编号优先级,而不是堆它们. 没有执行命令的不可验证的风格规则 ("遵循Google Python Style Guide") 让代理发明遵守;将每个风格规则与精确的 lint命令结合起来. 引导用风格而不是命令埋葬了验证路径;命令先,风格最后. 写作是为了人类而不是代理人,
+**看似覆盖全面也必须拒绝的反模式。**冲突指令将让智能体静默地从交互模式转向贪心模式(ICLR 2026 AMBIG-SWE:解决率从48.8% 降至28%);应编号定义优先级,而不是平铺堆叠――没有执行命令的不可验证风格规则,如遵循谷歌Python风格指南,将让智能体编制合规结论;每条风格规则都应配准确的检查命令――先讲风格而不是命令,将埋没验证路径;命令优先,风格最后――面向人而不是智能体写作浪费下文预算;会简洁本身就是功能――
 
-**Cross-tool symlinks.**单个根文件,具有符号链接 (`ln -s AGENTS.md CLAUDE.md`现在`ln -s AGENTS.md .github/copilot-instructions.md`现在`ln -s AGENTS.md .cursorrules`让每个编码代理都能找到相同的真相来源.`nx ai-setup`通过一个配置,可自动化了Cloade Code,Cursor,Copilot,Gemini,Codex和OpenCode.
+**跨工具符号链接。**单个根文件加符号链接(`ln -s AGENTS.md CLAUDE.md`,我知道.`ln -s AGENTS.md .github/copilot-instructions.md`,我知道.`ln -s AGENTS.md .cursorrules`让每个编码智能体使用相同的事实来源.`nx ai-setup`从一个自动配置为Claude Code、Cursor、Copilot、Gemini、Code、OpenCode 完成此设置──
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-minimal-workbench.md`创建任何新的 repo 的三文件工作台:`AGENTS.md`路由器调整到项目,一个`agent_state.json`按右键,`task_board.json`现在的后备.
+`outputs/skill-minimal-workbench.md`为任意新仓库生成三文件工作台:适配项目目的`AGENTS.md`路由器带正确键的`agent_state.json`及由目前待办事项初始化`task_board.json`,我知道.
 
-## 运动
+## 练习(练习)
 
-1. 添加一个`last_run`时间标签`agent_state.json`如果文件超过24小时,除非经营者确认.
-2. 添加一个`priority`按键盘,然后更改拉机,以选择最高优先级.`todo`现在,我们要去.
-3. 迁移`task_board.json`为了使每个任务都是一个行,并且在版本控制中,差异是清洁的.
-4. 写一个`lint_workbench.py`如果`AGENTS.md`超过80行或引用一个不存在的文件.
-5. 决定哪个文件最伤害失去.
+1. 为`agent_state.json`添加`last_run`时间──如果文件超过24小时,除非运维人员确认,否则拒绝运行──
+2. 为任务板添加`priority`字段,修改领取器,始终选择最高优先级的`todo`,我知道.
+3. 将`task_board.json`迁移到JSON 线条,每个任务一行,使版本控制差异清晰――
+4. 编写`lint_workbench.py`现在`AGENTS.md`超过80行或引用不存在文件时失败.
+5. 判断失去了三个文件中最大的伤害,并论证.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Router | `AGENTS.md` | Short root file that points the agent at deeper docs and files |
-| State file | "The notes" | Machine-readable record of where the agent is, written every turn |
-| Task board | "The backlog" | JSON queue of work with status, owner, acceptance |
-| System of record | "Source of truth" | The file the workbench treats as authoritative when chat is gone |
+| 路由器（Router） | `AGENTS.md` | 将智能体指向深层文档和文件的简短根文件 |
+| 状态文件（State file） | “笔记” | 机器可读的当前位置记录，每轮写入 |
+| 任务板（Task board） | “待办清单” | 带状态、负责人、验收标准的 JSON 工作队列 |
+| 权威记录系统（System of record） | “事实来源” | 聊天消失后，工作台视为权威的文件 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [agents.md — the open spec](https://agents.md/)由Cursor,Codex,Claude Code,Copilot,Gemini,OpenCode采用
-- [Augment Code, A good AGENTS.md is a model upgrade. A bad one is worse than no docs at all](https://www.augmentcode.com/blog/how-to-write-good-agents-dot-md-files)测量质量跳跃
-- [Blake Crosley, AGENTS.md Patterns: What Actually Changes Agent Behavior](https://blakecrosley.com/blog/agents-md-patterns)经验性工作,不
-- [Datadog Frontend, Steering AI Agents in Monorepos with AGENTS.md](https://dev.to/datadog-frontend-dev/steering-ai-agents-in-monorepos-with-agentsmd-13g0)实践中的先进性
-- [Nx Blog, Teach Your AI Agent How to Work in a Monorepo](https://nx.dev/blog/nx-ai-agent-skills) 六种工具的单源生成
-- [The Prompt Shelf, AGENTS.md Best Practices: Structure, Scope, and Real Examples](https://thepromptshelf.dev/blog/agents-md-best-practices/) 部分订单,经过审查
-- [Anthropic, Claude Code subagents](https://code.claude.com/docs/en/sub-agents)
--                
-- 阶段14 · 34  长期状态方案本课前景
+- [agents.md：开放规范（The open spec）](https://agents.md/)通过Cursor,Codex,Claude Code,Copilot,Gemini,OpenCode,
+- [Augment Code《好的 AGENTS.md 相当于模型升级，坏的比没有文档还糟》（A good AGENTS.md is a model upgrade. A bad one is worse than no docs at all）](https://www.augmentcode.com/blog/how-to-write-good-agents-dot-md-files)质量提升测量
+- [Blake Crosley《AGENTS.md 模式：什么真正改变智能体行为》（AGENTS.md Patterns: What Actually Changes Agent Behavior）](https://blakecrosley.com/blog/agents-md-patterns)实证中什么有效什么无效
+- [Datadog Frontend《用 AGENTS.md 引导单体仓库中的 AI 智能体》（Steering AI Agents in Monorepos with AGENTS.md）](https://dev.to/datadog-frontend-dev/steering-ai-agents-in-monorepos-with-agentsmd-13g0)首要的实践
+- [Nx 博客《教 AI 智能体如何在单体仓库中工作》（Teach Your AI Agent How to Work in a Monorepo）](https://nx.dev/blog/nx-ai-agent-skills)单个来源为6种工具生成配置
+- [The Prompt Shelf《AGENTS.md 最佳实践：结构、范围和真实示例》（AGENTS.md Best Practices: Structure, Scope, and Real Examples）](https://thepromptshelf.dev/blog/agents-md-best-practices/)经过审查的章节排序
+- [Anthropic，Claude Code 子智能体（Subagents）](https://code.claude.com/docs/en/sub-agents)
+- 第14阶段 · 31: 最小方案的解脱失效模式
+- 第14阶段 · 34:本课预先介绍的持久状态结构定义(方案)

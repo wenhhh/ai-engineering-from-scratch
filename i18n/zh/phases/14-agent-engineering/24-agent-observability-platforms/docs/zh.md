@@ -1,123 +1,124 @@
-# 监测人员:兰格斯,城,奥皮克
+# 智能体可观测性:长,enix、Opik(代理可观测性:长,enix,Opik)
 
-> 长 (MIT)  6M+安装/月,追踪+提示管理+评估+会议重播. Arize Phoenix (Elastic 2.0)  深度特异性代理评估,RAG相关性,OpenInference自动仪器化.彗星Opik (Apache 2.0) 自动提示优化,护,LLM法官幻觉检测.
+> 三个可自控的智能体可观测性平台主导 2026年――Langfuse(MIT):每月安装量超过600万,提供追踪、提示词管理、评估与会话回放――Arize Phoenix(Elastic 2.0):深入的智能体专用评估、RAG 相关性和OpenInference 自动插插──Comet Opik(Apache 2.0):自动提示词优化护和LLM 裁判幻觉检测──
 
 **Type:** Learn
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 23 (OTel GenAI)
-**Time:** ~45 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 23（OTel GenAI）
+**Time:** 约 45 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 举个例子说明三个顶级的开源代理可观测平台及其许可证.
-- 区分每个人都最强大的:Langfuse (即时mgmt + 会议),Phoenix (RAG + 自动仪器),Opik (优化 + 护).
-- 解释为什么89%的组织报告到2026年将有代理可观察性.
-- 实施一个由线路到仪表板的线路,包括法师评审.
+- 列出三个主要可自控智能体可观测性平台及其许可证,并说明哪种许可证不属于OSI开源许可证.
+- 区分各自最强的领域:长 (Langfuse) 提示词管理与会话) 尼克斯 (Fenix) RAG与自动插 (Opik) 优化与护 (护) .
+- 解释为什么到2026年,89%的组织报告已部署智能体可观测性.
+- 使用标准库实现从追踪到仪表盘的流水线,包含LLM 裁判评估.
 
-## 问题
+## 问题问题问题
 
-您仍然需要一个平台,可以吸收跨度,运行评估,存储提示版本和表面回归.
+您仍然需要一个平台来接收跨度,运行评估,储存提示词版本并发现质量退步.
 
-## 概念
+## 概念:概念
 
-### 拉恩福斯 (MIT)
+### 鱼鱼鱼鱼
 
-- 个月安装6M+SDK,GitHub星星为19k+
-- 功能:追踪,即时管理,版本化+游乐场,评估 (LLM作为评审,用户反,定制),会议重复.
-- 2025年6月:以前的商业模块 (LLM-as-a-judge,注释队列,即时实验,游乐场) 在MIT下开源.
-- 最强的:端到端可观测性,紧密的快速管理循环.
+- 据悉,在该地区,
+- 功能:追踪、带版本控制与试验场 (玩场) 的提示词管理、评估
+- 2025 年 6 月:此前商业化模块 (LLM 作为法官,标注队列,提示词实验,游戏场) 以MIT许可开源.
+- 最强场景:与提示词管理循环密切结合的端到端可观测性.
 
-### 鱼 (弹性许可证 2.0)
+### 鱼鱼 (鱼鱼)
 
-- 具体的特征评估:痕迹集群,异常检测,RAG检索相关性.
-- 基于原生开放式传输的自动仪器.
-- 配对管理的Arize AX生产.
-- 没有即时版本 作为一个漂移/行为回归工具与更广泛的平台一起定位.
-- 最强的:RAG相关性,行为漂移,异常检测.
+- 更深入的智能体专业评估:追踪聚类,异常检测,RAG检查相关性.
+- 原生 开放式 开放式 自动插插
+- 在生产环境与托管中,Ariz AX 配合.
+- 不提供提示词版本控制,定位为配合更广泛的平台使用漂移与行为回归工具.
+- 最强场景:RAG 相关性,行为漂移,异常检测
 
-### 彗星奥皮克 (Apache 2.0)
+### 星Opik(Apache 2.0)
 
-- 通过A/B实验进行自动化快速优化.
-- 防护护 (PII编辑,现场限制).
-- 士的幻觉检测.
-- 根据彗星自身的测量标准:在 23.44s 与 Langfuse 327.15s 的Opik 记录 + 评估 (~ 14x 差距)  取出供应商的标准作为方向性.
-- 最强用于:优化循环,自动化实验,防护.
+- 通过A/B 实验自动优化提示词――
+- 护:PII 脱敏、主题约束──
+- 法律法官 裁判幻觉检测――
+- 彗星自测基准:Opik 日志与评估耗时 23.44 秒,长相为 327.15 秒,差距约 14 倍──厂商基准只能作为方向参考──
+- 最强场景:优化循环,自动实验,护执行.
 
-### 产业数据
+### 行业数据(行业数据)
 
-根据马克思 (2026年实地分析):89%的组织有代理可观察性;质量问题是生产的最大障碍 (32%的受访者引用它们).
+根据马克思2026年实地分析,89%的组织已经部署智能体可观测性;质量问题是首要的生产障碍,32%的受访者提到了这一点.
 
-### 选择一个
+### 如何选择(选择一个)
 
-| Need | Pick |
+| 需求 | 选择 |
 |------|------|
-| All-in-one with prompt management | Langfuse |
-| Deep RAG evaluation + drift | Phoenix |
-| Automated optimization + guardrails | Opik |
-| Open licensing, no ELv2 | Langfuse (MIT) or Opik (Apache 2.0) |
-| Datadog / New Relic integration | Any — they all export OTel |
+| 包含提示词管理的一体化平台 | Langfuse |
+| 深入 RAG 评估与漂移检测 | Phoenix |
+| 自动优化与护栏 | Opik |
+| 开放许可，不使用 ELv2 | Langfuse（MIT）或 Opik（Apache 2.0） |
+| Datadog / New Relic 集成 | 任意一个，三者都导出 OTel |
 
-### 在这个模式出现错误的地方
+### 模式的失效点 (如果这个模式出现错误)
 
-- **No eval strategy.**没有评估的追踪只是昂贵的伐木.
-- **Self-rolled LLM-judge without grounding.**法官需要外部工具来验证事实.
-- **Prompt versions not tied to traces.**当子退后,你不能分离到导致的提示.
+- **没有评估策略（No eval strategy）。**没有评估的追踪只是昂贵的日志.
+- **自制 LLM 裁判缺乏事实依据（Self-rolled LLM-judge without grounding）。**评审模式 (第05课) 同样适用:裁判需要外部工具核验事实.
+- **提示词版本未关联追踪（Prompt versions not tied to traces）。**产发生回归时,无法分定位到导致回归的提示词.
 
 ```figure
 wb-trace-ingest
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`执行一个STDlib追踪收集器+LLM评审员:
+`code/main.py`使用标准库实现追踪收集器和LLM裁判评估器:
 
-- 摄入基因AI形状的.
-- 按会议组,标签失败运行 (防护轨道旅行,低信心评估).
-- 写作的法师法官,在一个类别上评分代理的反应.
-- 像仪表板这样的总结:失败率,最大的失败原因,评估分数分布.
+- 接收GENAI形式的跨度――
+- 按会话分组,标记失败运行,例如护拦截和低信任评估.
+- 脚本化 LLM 裁判,按评分量规则(章) 为智能体响应打分――
+- 仪表盘式摘要:失败率、主要失败原因、评估分数分布──
 
-运行它:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-输出:每次会议的评分和失败分类,与兰格斯/尼克斯/奥皮克所显示的相匹配.
+输出:每会话评估分数和失败分类,对应兰格斯/尼克斯/奥皮克会展示内容.
 
-## 用它
+## 实际应用 (使用它)
 
-- **Langfuse**通过 OTel 或其 SDK 进行自主托管或云端;
-- **Arize Phoenix**自主托管;自动工具OpenInference.
-- **Comet Opik**自主托管或云;自动化优化循环.
-- **Datadog LLM Observability**对于已经运行Datadog的混合运营+ML团队.
+- **Langfuse**通过OTel或其SDK 接入.
+- **Arize Phoenix**通过开放式自动插插──
+- **Comet Opik**提供自动优化循环.
+- **Datadog LLM Observability**适合已运行的数据库的运维与机器学习混合团队.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-obs-platform-wiring.md`选择一个平台,将其追踪+评估+提示版本传输到现有代理中.
+`outputs/skill-obs-platform-wiring.md`选择平台,将追踪,评估和提示词版本接入现有智能体――
 
-## 运动
+## 练习(练习)
 
-1. 导出一周的OTel痕迹到Langfuse云.哪些会议失败了?为什么?
-2. 写一个法师法官的专业 (事实正确性,语调,范围遵守).测试50个线索.
-3. 让我们比较Langfuse的快速版本与尼克斯的追踪集群.
-4. 读一读奥皮克的护文件,向你的代理人之一运行一个 PII编辑护.
-5. 忽略出售商发布的数字, 测量自己的数字.
+1. 为了让我们可以在这个地方找到一个好消息,
+2. 为了你的领域编写LLM 裁判评分量规则,涵盖事实正确性、语气、范围遵循,在 50条追踪上测试――
+3. 对于Langfuse 提示词版本控制与城 追踪聚类...
+4. 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅读 阅 阅 阅读 阅 阅 阅 阅 阅 阅 阅 阅 阅 阅 阅 阅 阅 阅 阅 阅       阅 阅                                                                                                              
+5. 忽略厂商发布的数字,自己测量.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Tracing | "Spans collector" | Ingest OTel / SDK spans; index by session |
-| Prompt management | "Prompt CMS" | Versioned prompts tied to traces |
-| LLM-as-judge | "Automated eval" | Separate LLM scores agent output against a rubric |
-| Session replay | "Trace playback" | Step through past runs for debugging |
-| RAG relevancy | "Retrieval quality" | Does the retrieved context match the query |
-| Trace clustering | "Behavioral grouping" | Cluster similar runs for drift detection |
-| Guardrail enforcement | "Policy at log time" | PII/toxicity/scope checks on logged content |
+| 追踪（Tracing） | “跨度收集器” | 接收 OTel / SDK 跨度，按会话索引 |
+| 提示词管理（Prompt management） | “提示词 CMS” | 与追踪关联的版本化提示词 |
+| LLM 作为裁判（LLM-as-judge） | “自动评估” | 独立 LLM 按评分量规对智能体输出评分 |
+| 会话回放（Session replay） | “追踪播放” | 逐步查看过去运行以调试 |
+| RAG 相关性（RAG relevancy） | “检索质量” | 检索到的上下文是否匹配查询 |
+| 追踪聚类（Trace clustering） | “行为分组” | 聚类相似运行，以检测漂移 |
+| 护栏执行（Guardrail enforcement） | “记录日志时应用策略” | 对记录内容检查 PII、有害性和范围 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Langfuse docs](https://langfuse.com/)追踪,评估,提示
-- [Arize Phoenix docs](https://docs.arize.com/phoenix)自动仪器,漂移
-- [Comet Opik](https://www.comet.com/site/products/opik/)优化+防护
-- [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/)三种方案都消耗
+- [Langfuse 文档](https://langfuse.com/)追踪,评估,提示词管理
+- [Arize Phoenix 文档](https://docs.arize.com/phoenix)动插 漂移
+- [Comet Opik](https://www.comet.com/site/products/opik/)优化与护理
+- [OpenTelemetry GenAI 语义约定](https://opentelemetry.io/docs/specs/semconv/gen-ai/)其他:三者共同使用的数据模式

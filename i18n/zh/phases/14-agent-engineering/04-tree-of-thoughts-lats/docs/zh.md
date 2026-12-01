@@ -1,134 +1,135 @@
-# 思想和行动的树:故意搜索
+# 思考树与LATS:审慎搜索
 
-> 单一的思想链轨迹没有回溯的空间.ToT (Yao等同,2023) 将推理转化为一个树,每个节点都具有自我评估.LATS (Zhou等同,2024) 在蒙特卡罗树搜索下统一了ToT与ReAct和反思.24的游戏从4% (CoT) 降至74% (ToT);LATS在HumanEval上达到92.7%的pass@1.
+> 单条思维链 (Chain-of-thought,CoT)轨迹没有回溯空间――思维树 (Tree of Thought,ToT,Yao 等人,2023) 把推理变成树,并对每个节点进行自我评估――LATS(Zhou 等人,2024) 通过蒙特卡洛树搜索 (Monte Carlo Tree Search,MCTS) 统一到T、React与 Reflection──24点游戏的准确率从CT的4%升至ToT的74%,LATS在人平衡达到92.7%的通过@1──
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 03 (Reflexion)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 03（Reflexion）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 框架推理是搜索:节点是"思想",边缘是"扩展",价值是"有多有希望".
-- 执行一个以Stdlib ToT方式的BFS树搜索,并进行自我评估分数.
-- 扩展到玩具LATS MCTS循环,选择/扩展/模拟/反扩散.
-- 决定什么时候搜索值得代币乘法 (24的游戏,代码生成) 和什么时候一个轨迹足够 (简单的问答).
+-  求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求求
+- 用标准库实现带自我评估评分的ToT 式广度优先搜索(BFS)树搜索──
+- 扩展为玩具 LATS MCTS 循环,包含选择,扩展,模拟和反向传播.
+- 判断何时值得承受搜索带来的词元倍增,如24点游戏、代码生成;何时单条轨迹就够用,如简单问答──
 
-## 问题
+## 问题问题问题
 
-思考链是一个线性走路.如果第一步是错误的,每一步都会基于一个错误的前提.在24游戏 (使用+ − × ÷的四个数字使24),GPT-4 CoT达到4%的准确性.模型早就选择错误的子表达,无法恢复.
+想维链沿着单一路径逐步推理. 如果第一步错误,后续每一步都会建立在错误的前提下. 在24点游戏中,使用四个数字和 + − × ÷ 计算出24个,GPT-4 CoT的准确率只有4%――模型在早期的选择错误表达式中,便无法恢复.
 
-推理需要能够提出多个候选人,评估他们,选择有前途的候选人,然后在出现死胡同时回头.
+推理需要提出多个候选人,评估候选人,选择有希望的候选人,并找到死亡时回归的能力.
 
-## 概念
+## 概念:概念
 
-### 思想树 (Yao等, NeurIPS 2023)
+### 想维树,思想的树,也等,NeurIPS 2023)
 
-每个节点是一个连贯的中间步骤 ("一个想法").每个节点可以扩展到K儿童思想.LLM自行评估每个节点.搜索探索树BFS,DFS或束.
+每节点是一个连贯的中间步骤,即一段思考──每个节点可以扩展到K个子思考──LLM 使用评分提示词对每个节点进行自我评估──搜索通过广度优先BFS (BFS) 、深度优先DFS (DFS) 或束搜索光束搜索) 探索这个树──
 
 ```
-                     (root: "find 24 from 4 6 4 1")
+                     (根节点（root）: "find 24 from 4 6 4 1")
                     /               |            \
-           ("6 - 4 = 2")    ("4 + 1 = 5")    ("4 * 6 = 24")  <- Score: HIGH
+           ("6 - 4 = 2")    ("4 + 1 = 5")    ("4 * 6 = 24")  <- 评分（Score）: HIGH
               /   \              |                  |
           ...    ...          ...                finish
 ```
 
-报告显示有三个变体:`sure / likely / impossible`类别`1..10`两位候选人都在24场比赛中大大击败了CoT (4% -> 74%与GPT-4).
+自我评估是关键环节.`sure / likely / impossible`类别`1..10`在24分钟的比赛中,三位选手显著优于CoT,GPT-4的准确率从4%升至74%.
 
-### 和其他 (LATS)
+###  等人,ICML 2024)
 
-通过MCS,LATS统一了ToT,ReAct和Reflexion.
+在 MCTS 框架下统一 TOT、ReAct 和 Reflection──LLM 扮演三个角色:
 
-- **Policy**:提出候选人下一步行动 (ReAct式).
-- **Value function**部分轨迹 (ToT式自计).
-- **Self-reflector**对于失败,请写一个自然语言反思 (反思式) 并使用它来重新考虑未来的推广.
+- **策略（Policy）**提出下一步候选行动,采用ReAct风格.
+- **价值函数（Value function）**为了部分轨迹评分,采用ToT风格的自我评价.
+- **自我反思器（Self-reflector）**失败时写下自然语言反思,采用反思风格,并用它为未来模拟轨迹重新提供起点.
 
-环境反 (观察) 混合在值函数中,因此搜索由实际工具结果进行信息,而不是仅仅是模型意见. 结果在纸质时间:HumanEval pass@1 92.7%与GPT-4 (SOTA),WebShop平均 75.9与GPT-3.5 (接近基梯度细调).
+环境反,即观察结果,会混入值函数,使搜索根据真实工具结果,而不仅仅是模型意见.论文发表时的结果是:使用GPT-4在HumanEval上达到92.7%的通过@1,为当时最佳;使用GPT-3.5在WebShop上平均分数75.9,接近基于梯度的微调.
 
-### 低于 MCTS
+### 简介: 低调
 
-每次代的四个阶段:
+每次有四个阶段:
 
-1. **Select**使用UCT (树木上部的信任) 从根到叶子走路.
-2. **Expand**通过政策产生K儿童.
-3. **Simulate**使用政策的孩子的推广,以值函数 (或环境奖励) 评分.
-4. **Backpropagate**更新访问数量和值估计.
+1. **选择（Select）**树置信上界 (树置信上界)
+2. **扩展（Expand）**通过策略生成K个子节点.
+3. **模拟（Simulate）**通过使用策略展开模拟轨迹,以价值函数或环境奖励为叶节评分.
+4. **反向传播（Backpropagate）**通过上升更新访问次数和价值估计.
 
-电气电气电气`Q(s, a) + c * sqrt(ln N(s) / N(s, a))`首先是剥削,第二是探索.`c`根据任务.
+统计数据公式:`Q(s, a) + c * sqrt(ln N(s) / N(s, a))`△第一项是利用,第二项是探索,`c`,我知道.
 
-### 成本现实
+### 成本现实 (成本现实)
 
-搜索爆炸代币.24游戏的ToT使用了1001000倍的CoT代币.LATS类似.这不是免费的;保留搜索:
+搜索使词元使用量激增──24点游戏上 ToT 使用 CoT 的1001000倍词元,LATS 也类似──这并非没有价格,应搜索留给:
 
-- 单一轨迹显而易见不够的任务 (24个游戏,复杂代码).
-- 工作时钟的重点不如正确.
-- 具有廉价可靠值函数的任务 (代码的单元测试,数学的明确目标).
+- 已经证明单条轨迹不够的任务,如24点游戏、复杂代码──
+- 确实性比实际耗时更重要任务.
+- 具有廉价可靠的价值函数任务,如代码的单元测试,数学的明确目标.
 
-如果你的任务只有一个正确的答案,并且有个杂的评价者,搜索往往会使事情变得更糟它会找到一个"好评"的错误答案.
+如果任务只有一个正确的答案,而评估器的噪音很大,搜索总会使情况变得更糟:它会找到一个评分很高的错误答案.
 
-### 2026 定位
+### 2026 年的定位 (2026 年的定位)
 
-许多生产代理都不运行LATS. 他们运行ReAct,使用工具基准验证 (CRITIC,课05).
+大多数生产智能体不运行LATS,而是运行结合工具依验证的 ReAct,即Critic(第05课) 搜索用于专门场景:
 
-- 编码器,以值函数运行测试 (HumanEval式).
-- 探讨多个查询路径的深度研究代理.
-- 计划重的工作流程在LangGraph子图中.
+- 将测试作为值函数编码智能体,类似于HumanEval.
+- 探索多条查询路径的深度研究智能体――
+- 长图子中高度依赖规划工作流.
 
-炼 (课 11) 是2025年的极端:进化搜索代码,机器可检查的健身,边界增长 (56年来第一次4×4的炼改善).
+进化搜索),使用机器可检查的适应度 (Fitness),取得前沿进展,包括56年来首次改进4×4矩阵乘法.
 
 ```figure
 tree-of-thoughts
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`执行:
+`code/main.py`实现:
 
-- 对于一个风格化的"选择算术运营"任务.
-- 玩具LATS MCTS循环在同一任务上 (选择/扩展/模拟/回传) 与UCT选择.
-- 构成一个象征性分数加上一个自我等值分数的值函数.
+- 在简化中,选择算术运算任务上运行一个小型的ToT BFS.
+- 在同一任务上运行玩具 LATS MCTS 循环,包含选择,扩展,模拟,反向传播,并使用UCT 选择.
+- 将符号评分和自我评分分组合的值函数.
 
-运行它:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-随着BFS的扩展,TT的每个节点扩展了3个候选人,而LATS通过MCTS在最佳推出时相对而相比.
+轨迹展示 如何使用BFS为每个节点扩展三个候选人,并与LATS通过MCTS 收到最佳模拟轨迹的过程对比.
 
-## 用它
+## 实际应用 (使用它)
 
-兰格拉夫将ToT类型的探索作为子图案;兰格莱恩团队在LATS上的博客 (2024年5月) 是参考教程.`TreeOfThoughts`对于大多数2026年生产代理人来说,这种模式存在于`if task_complexity > threshold: use_search()`查看课05中的评估者优化模式.
+长链团队2024年5月关于LATS的博客是参考教程──LlamaIndex 提供 `TreeOfThoughts`智能体――对大多数2026年生产智能体,这种模式是`if task_complexity > threshold: use_search()`门禁后;参见第05课的评估器-优化器 (Evaluator-optimizer) 模式.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-search-policy.md`根据任务形状,预算和评估者忠诚度,选择线性ReAct,ToT,LATS和进化搜索.
+`outputs/skill-search-policy.md`根据任务形态,预算和评估器的保证,在单线 ReAct、ToT、LATS 和进化搜索之间做出选择.
 
-## 运动
+## 练习(练习)
 
-1. 运行玩具LATS与UCT c=0.1vsc=2.0. 什么改变的痕迹?
-2. 换取一个噪音得分器的值函数 (添加随机震动). MCTS是否仍然找到最好的叶子?它容忍的最低信号噪音是多少?
-3. 执行光束搜索ToT (在每个级别保持顶级) 和比较BFS. 紧张的代币预算中哪个更好?
-4. 读LATS第5.1节. 复制HumanEval轨迹数量:需要多少次推出才能达到报告的pass@1?
-5. 阅读LATS论文讨论"LATS帮助不多的时候".写一段决定规则,绘制任务形状,以搜索策略.
+1. 运行玩具 LATS 轨迹有什么变化?
+2. 换成更大的噪音价值评分器,即加入随机扰动.MCTS还能找到最佳节点吗?它能容忍最低信噪比是多少?
+3. 实现束搜索 ToT,每层保留前 k 个节点,并与BFS比较――词元预算紧张时哪种更好?
+4. 阅读LATS 第5.1节. 复现人数的轨迹数量:达到论文报告的通过@1 需要多少次模拟?
+5. 阅读LATS论文关于LATS何时帮助比小的讨论──写一段决策规则,将任务形态映射到搜索策略──
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Tree of Thoughts | "Branching CoT" | Yao et al. — tree of thought nodes with self-evaluation |
-| LATS | "MCTS for LLMs" | Zhou et al. — unifies ToT + ReAct + Reflexion under MCTS |
-| UCT | "Upper confidence bound" | Select formula balancing exploitation (Q) and exploration (ln N / n) |
-| Value function | "How good is this state" | Prompted LLM score or environment reward; feeds backprop |
-| Policy | "Action proposer" | ReAct-style generator; emits candidate next thoughts/actions |
-| Rollout | "Simulated trajectory" | Walk from a node to a leaf using policy, score with value |
-| Backpropagate | "Update ancestors" | Push the leaf's reward up the path, updating visit counts and Q |
-| Search cost | "Token explosion" | 100-1000x CoT on Game of 24; budget before you adopt |
+| 思维树（Tree of Thoughts） | “分支式 CoT” | Yao 等人提出，由带自我评估的思考节点构成的树 |
+| LATS | “面向 LLM 的 MCTS” | Zhou 等人提出，在 MCTS 下统一 ToT + ReAct + Reflexion |
+| 树置信上界（UCT） | “置信上界” | 平衡利用（Q）与探索（ln N / n）的选择公式 |
+| 价值函数（Value function） | “这个状态有多好” | 提示词诱导的 LLM 评分或环境奖励，用于反向传播 |
+| 策略（Policy） | “行动提议器” | ReAct 式生成器，输出下一步候选思考或行动 |
+| 模拟轨迹（Rollout） | “模拟的轨迹” | 使用策略从节点走到叶节点，再用价值函数评分 |
+| 反向传播（Backpropagate） | “更新祖先节点” | 将叶节点奖励沿路径向上传递，更新访问次数与 Q |
+| 搜索成本（Search cost） | “词元激增” | 24 点游戏中为 CoT 的 100-1000 倍，采用之前先做预算 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Yao et al., Tree of Thoughts (arXiv:2305.10601)](https://arxiv.org/abs/2305.10601)法典论文
-- [Zhou et al., LATS (arXiv:2310.04406)](https://arxiv.org/abs/2310.04406) MCTS与反思反
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview)搜索的子图模式
-- [AlphaEvolve (arXiv:2506.13131)](https://arxiv.org/abs/2506.13131)与程序评价者进行进化搜索
+- [Yao 等人，思维树（Tree of Thoughts，arXiv:2305.10601）](https://arxiv.org/abs/2305.10601)经典论文
+- [Zhou 等人，LATS（arXiv:2310.04406）](https://arxiv.org/abs/2310.04406)结合反的反的MCTS──
+- [LangGraph 概览（Overview）](https://docs.langchain.com/oss/python/langgraph/overview)搜索的图模式
+- [AlphaEvolve（arXiv:2506.13131）](https://arxiv.org/abs/2506.13131)应用程序化评估器的进化搜索

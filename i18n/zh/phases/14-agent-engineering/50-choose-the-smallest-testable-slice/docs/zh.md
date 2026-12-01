@@ -1,102 +1,103 @@
-# 选择最小的部分,可以改变决定
+# 选择能够改变决定的最小切片 (选择可以改变决定的最小切片)
 
-> 只有当它证明了重要的事情时,一个小的构建才会改变下一个决定,只是不完整.
+> 缩小范围只有在能够证明重要事项时才有价值.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lesson 49
-**Time:** ~65 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 49 课
+**Time:** 约 65 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 根据它证明的假设来定义一个部分.
-- 均衡结果价值,减少不确定性,努力和后果.
-- 偏爱可逆证据,而不是早产承诺.
-- 拒绝省略工作流程的危险部分的切片.
+- 根据切片证明的假设定义它.
+- 衡量成效价值,不确定性降低,投入与后果.
+- 优先获得可逆证据,避免过早投入生产.
+- 拒绝遗漏工作流风险部分的片段.
 
-## 垂直的证据 终结到终结
+## 垂直意味着端到端证据 (垂直意味着证据端到端)
 
-实用切片可以通过观察结果所需的最小实际工作流程.它可能是用户,数据,持续时间和能力的狭窄.它不应该通过消除你需要测试的确切不确定性来缩小.
+切片应通过观察到所需的最小实际工作流的成效. 它可以限制用户范围,数据量,持续时间和能力,但不能为了缩小范围,恰恰排除检查的不确定性.
 
-举个例子:
+例如:
 
-- 通过10个真实事件进行阅读的重播,测试服务的身份和运营商的信任.
-- 合成数据上的抛光仪表板可以测试理解性,但不能测试数据可行性.
-- 生产自动调整器一次性测试一切,
+- 对于10次真实事故进行回放,测试服务识别与操作员信任.
+- 通过合成数据精密仪表盘可能试验理解,但不能测试数据可行性.
+- 产品自动修复器一次测试全部内容,后果却是不可接受的.
 
-## 首先确定所需的证据
+## 先定义必需证明 (先定义必需证明)
 
-假设是最有风险的,并将其转化为所需的证据集.
+将风险最高的未解假设转化为必需证明集合.
 
-然后将可接受的片段进行比较:
+然后比较合格的片段:
 
-| Dimension | Direction |
+| 维度 | 方向 |
 |---|---|
-| Outcome value | More is better |
-| Uncertainty reduced | More is better |
-| Effort | Less is better |
-| Consequence | Less is better |
-| Reversibility | More is better |
+| 成效价值（Outcome Value） | 越多越好 |
+| 降低的不确定性（Uncertainty Reduced） | 越多越好 |
+| 投入（Effort） | 越少越好 |
+| 后果（Consequence） | 越小越好 |
+| 可逆性（Reversibility） | 越高越好 |
 
-实验室的成绩是故意简单的.
+实验评分刻意保持简单――资格关卡比算术更重要――
 
 ```mermaid
 flowchart TD
-  R[Required proof] --> C1[Candidate slice 1]
-  R --> C2[Candidate slice 2]
-  R --> C3[Candidate slice 3]
-  C1 --> G{Covers all proof?}
+  R[必需证明] --> C1[候选切片 1]
+  R --> C2[候选切片 2]
+  R --> C3[候选切片 3]
+  C1 --> G{覆盖全部证明?}
   C2 --> G
   C3 --> G
-  G -->|No| X[Reject]
-  G -->|Yes| S[Compare evidence per effort and risk]
-  S --> B[Build one slice]
+  G -->|否| X[拒绝]
+  G -->|是| S[比较每个候选切片：单位投入与风险获得的证据]
+  S --> B[构建一个切片]
 ```
 
-## 常见的虚假最低限度
+## 常见的伪最小方案 (常见的假最小方案)
 
-- **The UI-only minimum:**消除数据和运营不确定性.
-- **The infrastructure-only minimum:**证明技术可能性,而无用户价值.
-- **The happy-path minimum:**没有任何例外,
-- **The demo minimum:**能产生一种说服力的器件,但没有可重复的测量.
-- **The platform minimum:**在一个工作流程获得之前,建立可重复使用的机器.
+- **仅 UI 的最小方案：**移动数据与运营不确定性.
+- **仅基础设施的最小方案：**证明技术可能性,但没有用户价值.
+- **仅正常路径的最小方案：**遗漏产生大部分风险的异常.
+- **演示型最小方案：**产出有说服力的产品,但没有可重复测量.
+- **平台型最小方案：**没有一个工作流证明合理性,就建立可复制的机制.
 
-## 添加一个停止规则
+## 添加停止规则 (添加停止规则)
 
-在执行之前,写下如果切片失败发生什么情况:
+实现前写明切片失败时怎么办:
 
-- 放弃结果;
+- 放弃该成效;
 - 改变目标用户或情况;
-- 测试不同的机制;
-- 收集更好的证据;
-- 进一步限制权力.
+- 测试不同机制;
+- 收集更好证据;
+- 进一步收窄权限.
 
-如果每一个结果都导致了保持建筑,那么切片不是实验.
+如果每个结果都向继续构建,切片就不是实验.
 
-## 建立它
+## 动手实现(建立它)
 
-实验室通过必要证据来过候选人,`outputs/slice-decision.json`现在,我们要去.
+实验根据必需证明 选选候选人,对合格片评分,并写入 `outputs/slice-decision.json`,我知道.
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-加入一个只证明一个要求假设的更便宜的候选人.即使其数值得高,它也应该不合格.
+添加一个更便宜的选项,但只需要证明一个假设的选项.
 
-## 运动
+## 练习(练习)
 
-1. 设计三片片,以达到不同的效果水平.
-2. 在打分之前,请说明所需的证据.
-3. 删除一个能力,同时保留决定性证据.
-4. 给失败的飞行员添加一个停止规则.
-5. 确定可重复使用的平台组件,该组件应等到切片完成后.
+1. 为了相同的效果设计,
+2. 评分前说明必需证明集合――
+3. 移除一项能力,同时保留决定性证据.
+4. 为失败的试点添加停止规则.
+5. 找出一个应等切片完成后重建可复用平台组件.
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Barry Boehm, A Spiral Model of Software Development and Enhancement](https://dl.acm.org/doi/10.1145/12944.12948)为了使每个发展周期与必须解决的风险相匹配.
-- [Lenarduzzi and Taibi, MVP Explained: A Systematic Mapping Study on the Definitions of Minimal Viable Product](https://arxiv.org/abs/1609.07592)软件产品实践中最小和可行的模糊性.
+- [Barry Boehm：软件开发与改进的螺旋模型（A Spiral Model of Software Development and Enhancement）](https://dl.acm.org/doi/10.1145/12944.12948)讨论每个发展周期的应对,
+- [Lenarduzzi 与 Taibi：MVP 释义，最小可行产品定义的系统映射研究（MVP Explained: A Systematic Mapping Study on the Definitions of Minimal Viable Product）](https://arxiv.org/abs/1609.07592)讨论软件产品实践中最小与可行的差异性.
 
-## 你留下什么
+## 保留产物 (你留下的东西)
 
-保持`outputs/slice-decision.json`它记录了为什么这个片子是最小的改变决定.
+留下`outputs/slice-decision.json`,它记录了为什么这个片子是能够改变决定的最小方案.

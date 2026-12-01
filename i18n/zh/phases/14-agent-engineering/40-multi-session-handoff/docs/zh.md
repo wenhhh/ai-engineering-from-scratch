@@ -1,26 +1,26 @@
-# 多次会议交换
+# 多会话交接(多次会议交换)
 
-> 交付包是把"代理工作了一个小时"变成"下一次会议在第一分钟就产生了效果". 建立它是有意的,不是后期思考.
+> 会议即将结束,工作却不会. 交接包把智能体工作一个小时,变成了下一次会议的第一分钟,就能产生.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 34 (Repo Memory), Phase 14 · 38 (Verification), Phase 14 · 39 (Reviewer)
-**Time:** ~50 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 · 34（仓库记忆），阶段 14 · 38（验证），阶段 14 · 39（审查者）
+**Time:** 约 50 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 确定每一个发送包需要的7个字段.
-- 通过手写散文,从工作桌上的文物中生成传递.
-- 切除大数据记录,并将其编写成一个简要的概述.
-- 让下一次会议的第一步决定性.
+- 识别每份交接包必需的七段段.
+- 从工作台产品生成交接材料,不手写说明.
+- 为了适合交往的摘要,将大型反日志剪切.
+- 让下一次会话的第一个动作具有确定性.
 
-## 问题
+## 问题问题问题
 
-会议结束. 代理说"很好,我们取得了进展". 下一个会议开幕. 下一个代理问"我们在哪里停下来?" 第一个代理的答案消失了. 下一个代理重新发现,重复执行相同的命令,重复问人类相同的问题,并燃烧三十分钟恢复前一个会议的最后三十秒.
+会话结束了.智能体说好,我们取得了进展. 下一次会话开启,下一次智能体问下次做了什么? 前一个智能体的回答已经消失了.
 
-错误的交付费用每次交付,每次交付费用都会持续到任务的寿命. 修正是交付结束时自动生成的数据包:什么改变了,为什么,什么尝试了,什么失败了,什么剩下,下次要做什么.
+糟糕的交互成本,会在任务持续期间每次会议中重复支付.解决方案是交互包自动生成的,在会议结束时:改变了什么,为什么改变了什么,尝试了什么,失败了什么,还剩什么,下次做什么.
 
-## 概念
+## 概念:概念
 
 ```mermaid
 flowchart LR
@@ -29,129 +29,130 @@ flowchart LR
   Review[review_report.json] --> Generator
   Feedback[feedback_record.jsonl] --> Generator
   Generator --> Handoff[handoff.md + handoff.json]
-  Handoff --> Next[Next Session]
+  Handoff --> Next[下一次会话]
 ```
 
-### 每次交付都带有七个田野
+### 每份交接包含七个字段 ((每张交付都带有七个字段)
 
-| Field | Question it answers |
+| 字段 | 回答的问题 |
 |-------|---------------------|
-| `summary` | One paragraph of what was done |
-| `changed_files` | The diff at a glance |
-| `commands_run` | What was actually executed |
-| `failed_attempts` | What was tried and why it did not work |
-| `open_risks` | What could bite next session, with severity |
-| `next_action` | The first concrete step next session takes |
-| `verdict_pointer` | Path to the verification + review reports |
+| `summary` | 用一段话说明完成了什么 |
+| `changed_files` | 一眼看清差异 |
+| `commands_run` | 实际执行了什么 |
+| `failed_attempts` | 尝试过什么，为什么没成功 |
+| `open_risks` | 下次会话可能遇到什么问题，严重度如何 |
+| `next_action` | 下一次会话的第一个具体步骤 |
+| `verdict_pointer` | 验证与审查报告的路径 |
 
-其他`next_action`只有一个,只有一个,只有一个.`next_action`报告是状态报告,而不是转让.
+`next_action`才是关键字段.`next_action`没有交互.
 
-### 转让是产生的,而不是写的
+### 交接通过生成,而非手写(交付生成,不是写)
 
-机器阅读工作桌的文物并发射包.代理人的工作是让工作桌在一个状态中,机器可以总结,而不是写总结.
+手写交互在忙碌时容易跳过. 生成器读取工作台产品并输出交互包. 智能体的职责是把工作台留在生成器能够概括的状态,而不是编写摘要.
 
-### 两种形式:可读于人和可读于机器
+### 两种形式:人类可读与机器可读 (两种形式:人可读和机器可读)
 
-`handoff.md`人类读到的.`handoff.json`它们来自同一源件,如果它们分歧,JSON获胜.
+人工读取`handoff.md`接下来一个智能体加载`handoff.json`△两者来自相同来源的产品.
 
-### 反日志剪裁
+### 反日志裁剪(反日志剪裁)
 
-完全的`feedback_record.jsonl`转发只包含最后一个K加上每一个输入的输出,但没有零. 下一个会议将加载完整的日志,但包保持小.
+完整的`feedback_record.jsonl`可能有数百条记录. 交接包只保留最后的K条,以及所有非零退出条款.
 
-### 离开一个清洁的状态
+### 留下干净状态 (离开一个干净状态)
 
-简单的描述工作,清洁的状态使工作可以重复.`handoff.md`如果下一个会议开放到一个半应用差异,一个临时文件代理忘记,一个流浪的分支,然后在它们甚至运行之前测试错误.下一个代理然后花费其第十分钟清理后的最后一个而不是建造,成本复合每一个会议的寿命任务.
+交接描述工作,干净状态使工作恢复,两者不同.如果下一次会面只应用一半的差异,智能体忘记清理临时文件,多余分支以及未运行的报错测试,再完美.`handoff.md`另外,下一个智能体的前10分钟将用于取代上一个收拾残留局,而不是构建;这成本在任务持续期间的每次会议中积累.
 
-清理是自己的阶段,在交付之前运行,这是一个检查,而不是习惯,因为一个习惯是在一个艰难的日子里被跳过的东西.
+因此,会议不是在功能可用时结束,而是在工作台处于生成器能够概括的状态下结束. 下一次会议可以信任的状态下结束.清理是独立阶段,在交互前运行;它是一种检查,而不是习惯,因为习惯在忙碌时就会被省略.
 
-| Check | Clean means | Dirty blocks because |
+| 检查 | 干净意味着 | 不干净会阻止交接的原因 |
 |-------|-------------|----------------------|
-| Working tree | Every change committed or explicitly stashed with a note | A half-applied diff looks like intentional work to the next agent |
-| Temp artifacts | No `*.tmp`, scratch dirs, debug prints, or commented-out blocks left behind | Stray files pollute the diff and the next agent's mental model |
-| Tests | Green, or red with the failure named in `open_risks` | A silent red test is a trap the next session steps in |
-| Feature board | `feature_list.json` status reflects reality (Phase 14 · 36) | A stale board sends the next session to work that is already done |
-| Branch | On the expected branch, no detached HEAD, no orphan branches | Wrong branch means the next session's first commit lands in the wrong place |
+| 工作树 | 每项变更都已提交，或明确储藏并附备注 | 半应用的差异在下一个智能体看来像有意保留的工作 |
+| 临时产物 | 没有遗留 `*.tmp`、草稿目录、调试打印或注释掉的代码块 | 多余文件污染差异和下一个智能体的理解 |
+| 测试 | 全绿，或已在 `open_risks` 中点明失败的红色测试 | 未说明的失败会成为下一次会话踩中的陷阱 |
+| 功能看板 | `feature_list.json` 状态反映现实（阶段 14 · 36） | 过时看板会引导下一次会话去做已完成工作 |
+| 分支 | 位于预期分支，没有分离 HEAD，没有孤立分支 | 错误分支会让下一次会话的首个提交落错位置 |
 
-清洁阶段发射了`clean_state.json`通过一个脏的树上建立的置不是置,而是转发的混乱.这两个文物对:清洁证明工作台是安全的离开,置证明下一个会议知道从哪里开始.
+清理阶段输出列有阻项`clean_state.json`空列表是交接生成器写包前断言的前置条件. 基于脏工作树的交接只是交换混乱.
 
 ```figure
 wb-handoff-packet
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`执行:
+`code/main.py`实现:
 
-- 收藏状态,判决,审查和反的载体.`WorkbenchSnapshot`现在,我们要去.
-- `generate_handoff(snapshot) -> (markdown, payload)`功能.
-- 选取最后的K反输入和所有非零出口.
-- 写一个演示程序`handoff.md`其他`handoff.json`在剧本旁边.
+- 运载器将状态,判断,审查和反汇总到一个`WorkbenchSnapshot`,我知道.
+- `generate_handoff(snapshot) -> (markdown, payload)`函数――
+- 选器,选取最后的K条反以及所有非零退出条条.
+- 演示运行,在脚本旁写入`handoff.md`和 `handoff.json`,我知道.
 
-运行它:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-输出:印制的传输机体,加上磁盘上的两个文件.
+输出:印的交接正文,以及磁盘上的两个文件.
 
-## 野生生产模式
+## 实际生产中的模式 (自然生产模式)
 
-编程CLI,克劳德编程Code和OpenCode每个都运送不同的缩放故事;结构化的交付包都位于三个以上.
+编程CLI、Claude Code 和 OpenCode 各种采用不同的压缩方式;结构化交接包建立在三者之上.
 
-**Compaction strategies vary; the packet schema does not.**编辑器CLI的POST /v1/responses/compact是一个服务器侧不透明的AES (OpenAI模型的快速路径);倒退是局部"补贴总结"附加为`_summary`开源代码在 95% 的语境中运行了五阶段的渐进式缩小.开源代码基于时间标签的信息隐藏以及一个五头的LLM摘要.三个不同的机制,相同的需要:将压缩存活的东西串行成便携式文物.包是那个文物.
+**压缩策略各异，交接包的结构定义（Schema）不变。**复返方案是将本地交接摘要作为`_summary`用户角色消息追加. Claude Code 在上下文中达到95% 时执行五阶段渐进缩缩. 开放代码 根据时间隐藏消息,并生成包含五个标题的 LLM摘要.
 
-**Fresh-session handoff is not compaction.**紧缩延长一个会议; 交给一个干净关闭, 赫尔默斯号#20372框架 (2026年4月) 是正确的:当内部压缩开始降低时,代理应该写一个紧的交付,结束会议,并在新文本中恢复. 包裹是使得过渡便宜的. 错误是继续压缩,直到质量崩; 解决办法是预算早些时候,
+**新会话交接不是压缩（Compaction）。**压缩延长会话;交接妥善关闭当前会话并开下一个──赫尔梅斯号#20372(2026年4月) 的表述是正确的:原地压缩开始降质量时,智能体应写精简交接、结束会话,再在全新上下文中恢复──交接包让转换成本降低──错误做法是持续压缩直到质量崩;解决办法是预留预算,尽早妥善交接──
 
-**One active handoff per branch and topic.**复合机器人协调在不良模型输出时会更容易出现故障.`branch`现在`last_known_good_commit`其他`status`其他`active | superseded | archived`现存的交付存储,只有活跃的交付驱动下一个会议.这是交付作为笔记和交付作为状态之间的区别.
+**每个分支和主题只保留一份当前交接。**多智能体协调因过往交互而崩的情况而比糟糕模型输出更多――总包含`branch`,我知道.`last_known_good_commit`和取值为`active | superseded | archived`的`status`过时交接归档;只有当前交接驱动下一次会话.
 
-**Wrap up before 50-75% context, not at the wall.**通过手写模式的玩法簿 (CLAUDE.md + HANDOVER.md) 报告了会议结束时最好的结果,而不是95%的文本预算. 包装生成器在压缩文物污染源状态之前运行得很清洁.文本完整时写作便宜;模型已经失去了位置时昂贵.
+**在上下文预算达到 50–75% 前收尾，而非耗尽时。**报告显示,在上下文预算5075% 结束会话时,效果比95% 更好.
 
-## 用它
+## 实际应用 (使用它)
 
 生产模式:
 
-- **Session-end hook.**运行时间在用户关闭聊天时启动发电机.`outputs/handoff/<session_id>/`现在,我们要去.
-- **PR template.**评论员们没有打开五份文件.
-- **Cross-agent handoff.**通过一个产品 (Claude Code) 构建,继续使用另一个产品 (Codex).
+- **会话结束钩子（Session-end Hook）。**用户关闭聊天时,运行时触发器.`outputs/handoff/<session_id>/`,我知道.
+- **PR 模板。**审查员无需再打开五份文件即可阅读.
+- **跨智能体交接（Cross-agent Handoff）。**用一个产品 (Claude Code) 构建,再用另一个 (Codex) 继续――交接包是通用语言――
 
-包装是小的,定期的,而且便宜的生产.
+交接包体积小、结构规整、生产成本低――节省成本随每次会议积累――
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-handoff-generator.md`产生的生成器调整到项目的文物路径,一个结束会议的子,`handoff.json`下一个代理在启动时读到的方案.
+`outputs/skill-handoff-generator.md`产出适应项目产品路径的生成器,运行它的会议结束子,以及下一个智能体在启动时读取的`handoff.json`结构定义 (结构定义)
 
-## 运动
+## 练习(练习)
 
-1. 添加一个`assumptions_to_validate`构建者登记的每一个假设都会出现,但审查者没有超过1的分数.
-2. 为了避免失败,要把反总结改成不同的,而不是通过的.
-3. 问一个问题可以进入包装或聊天信息的门是多少?
-4. 让发电机无力:运行两次就产生相同的包.
-5. 添加一个"下一个会议预设"部分,列出下一个会议必须在执行之前装载的精品.
+1. 添加`assumptions_to_validate`字段,列出构建者记录过,但审查者评分不高于1个假设.
+2. 对于失败与通过运行采用不同的反摘要剪裁方式.
+3. 加入给人工问题列表 问题进入交往包而不是聊天消息门是什么?
+4. 让生成器等:运行两次生成相同交接包.
+5. 添加 下一次会话前置条件部分,逐一列出行动前必须加载的产品
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Handoff packet | "Session summary" | Generated artifact carrying the seven fields, both markdown and JSON |
-| Next action | "What to do first" | The one concrete step that starts the next session |
-| Feedback trim | "Log summary" | Last K records plus every non-zero exit |
-| Status report | "What we did" | A document missing `next_action`; useful, but not a handoff |
-| Verdict pointer | "Receipt" | Path to the verification + review reports for traceability |
+| 交接包（Handoff Packet） | “会话摘要” | 包含七个字段、同时具备 Markdown 与 JSON 形式的生成产物 |
+| 下一步动作（Next Action） | “先做什么” | 启动下一次会话的一个具体步骤 |
+| 反馈裁剪（Feedback Trim） | “日志摘要” | 最后 K 条记录，以及所有非零退出记录 |
+| 状态报告（Status Report） | “我们做了什么” | 缺少 `next_action` 的文档；有用，但不是交接 |
+| 判定指针（Verdict Pointer） | “凭据” | 指向验证与审查报告的路径，用于追溯 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Anthropic, Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
-- [OpenAI Agents SDK handoffs](https://openai.github.io/openai-agents-python/handoffs/)
-- [Codex Blog, Codex CLI Context Compaction: Architecture, Configuration, Managing Long Sessions](https://codex.danielvaughan.com/2026/03/31/codex-cli-context-compaction-architecture/) POST /v1/响应/紧和本地回落
-- [Justin3go, Shedding Heavy Memories: Context Compaction in Codex, Claude Code, OpenCode](https://justin3go.com/en/posts/2026/04/09-context-compaction-in-codex-claude-code-and-opencode)三家供应商的压缩比较
-- [JD Hodges, Claude Handoff Prompt: How to Keep Context Across Sessions (2026)](https://www.jdhodges.com/blog/ai-session-handoffs-keep-context-across-conversations/)CLAUDE.md + HANDOVER.md,50-75%的文本预算
-- [Mervin Praison, Managing Handoffs in Multi-Agent Coding Sessions: Fresh Context Without Losing Continuity](https://mer.vin/2026/04/managing-handoffs-in-multi-agent-coding-sessions-fresh-context-without-losing-continuity/)分布式系统框架
-- [Hermes Issue #20372 — automatic fresh-session handoff when compression becomes risky](https://github.com/NousResearch/hermes-agent/issues/20372)
-- [Hermes Issue #499 — Context Compaction Quality Overhaul](https://github.com/NousResearch/hermes-agent/issues/499)Codex CLI中转移指导
-- [Microsoft Agent Framework, Compaction](https://learn.microsoft.com/en-us/agent-framework/agents/conversations/compaction)
-- [OpenCode, Context Management and Compaction](https://deepwiki.com/sst/opencode/2.4-context-management-and-compaction)
-- [LangChain, Context Engineering for Agents](https://www.langchain.com/blog/context-engineering-for-agents)
-- 阶段 14 · 34  状态文件发电器读取
-- 阶段14 · 38 验证判决
-- 阶段14 · 39  审查报告包装
+- [Anthropic：长时间运行智能体的有效执行框架（Effective Harnesses for Long-running Agents）](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
+- [OpenAI Agents SDK 交接（Handoffs）](https://openai.github.io/openai-agents-python/handoffs/)
+- [Codex Blog：Codex CLI 上下文压缩：架构、配置与长会话管理（Codex CLI Context Compaction: Architecture, Configuration, Managing Long Sessions）](https://codex.danielvaughan.com/2026/03/31/codex-cli-context-compaction-architecture/) POST /v1/回复/复合与本地回退
+- [Justin3go：卸下沉重记忆，Codex、Claude Code、OpenCode 中的上下文压缩（Shedding Heavy Memories: Context Compaction in Codex, Claude Code, OpenCode）](https://justin3go.com/en/posts/2026/04/09-context-compaction-in-codex-claude-code-and-opencode) 三家产品压缩方式比较
+- [JD Hodges：Claude 交接提示词，如何跨会话保留上下文（Claude Handoff Prompt: How to Keep Context Across Sessions，2026）](https://www.jdhodges.com/blog/ai-session-handoffs-keep-context-across-conversations/) 云端.md + 汉德沃尔.md,5075% 上下文预算
+- [Mervin Praison：管理多智能体编程会话交接，在新上下文中保持连续性（Managing Handoffs in Multi-Agent Coding Sessions: Fresh Context Without Losing Continuity）](https://mer.vin/2026/04/managing-handoffs-in-multi-agent-coding-sessions-fresh-context-without-losing-continuity/) 分布式系统视角
+- [Hermes Issue #20372：压缩变得危险时自动交接到新会话（Automatic Fresh-session Handoff）](https://github.com/NousResearch/hermes-agent/issues/20372)
+- [Hermes Issue #499：上下文压缩质量改进（Context Compaction Quality Overhaul）](https://github.com/NousResearch/hermes-agent/issues/499)                                                                                                                                                                                                                                                              
+- [Microsoft Agent Framework：压缩（Compaction）](https://learn.microsoft.com/en-us/agent-framework/agents/conversations/compaction)
+- [OpenCode：上下文管理与压缩（Context Management and Compaction）](https://deepwiki.com/sst/opencode/2.4-context-management-and-compaction)
+- [LangChain：智能体上下文工程（Context Engineering for Agents）](https://www.langchain.com/blog/context-engineering-for-agents)
+- 阶段 14 · 34  生成器读取的状态文件
+- 阶段 14 · 38  交接包指向的验证判定
+- 阶段 14 · 39  纳入交接包的审查报告

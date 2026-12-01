@@ -1,157 +1,158 @@
-# 代理指令作为可执行的限制
+# 将智能体指令变成可执行约束 (将代理指令作为可执行的限制)
 
-> 作为散文写的指示是愿望.作为限制写的指示是测试.工作台将每一个规则变成一个代理在运行时间检查的东西,一个审查员可以验证事实之后.
+> 只有文字表达期望,指令就只是愿望;写成可检查的束,指令才能成为测试.工作台将每条规则变成智能体运行时可检查的条件.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 32 (Minimal Workbench)
-**Time:** ~50 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 32（最小工作台）
+**Time:** 约 50 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 单独从操作规则中分开路由散文.
-- 声明启动规则,禁止行动,完成的定义,不确定性处理和批准界限作为可机器检查的限制.
-- 执行一个规则检查器,以对规则设置进行运行.
-- 让规则设置变异友好,以便审查可以看到发生了什么变化.
+- 区分路由文字与操作规则.
+- 启动规则,禁止动作,完成定义,不确定性处理和审批边界表达为机器可检查约束.
+- 实现规则检查器,按规则集为运行评分.
+- 让审查能看清变化.
 
-## 问题
+## 问题问题问题
 
-典型的`AGENTS.md`经理说:"要小心",要彻底测试",要问"如果不确定".三天后,经理发送了没有测试的变更,写到一个被禁止的目录,
+典型的`AGENTS.md`像入职文档,要求智能体小心充分测试不确定就问──三天后,智能体交付的修改没有测试,写入禁止目录,也从未问过,因为它不知道边界在哪里──
 
-工作指令是有效的,而有抱负的时代是弱的. 解决方案是写出工作桌可以解释的规则,评审员可以得分.
+具体的指令是可操作的,只有愿望是无力的.
 
-## 概念
+## 概念:概念
 
-规则属于`docs/agent-rules.md`每个规则都有一个名字,一个类别,一个检查.
+规则应被放入`docs/agent-rules.md`单条规则名称,类别和检查.
 
 ```mermaid
 flowchart LR
   Router[AGENTS.md] --> Rules[docs/agent-rules.md]
   Rules --> Checker[rule_checker.py]
   Checker --> Report[rule_report.json]
-  Report --> Reviewer[Reviewer]
+  Report --> Reviewer[审查者]
 ```
 
-### 五类涵盖大多数规则
+### 覆盖多数规则的五类 (五类,涵盖大多数规则)
 
-| Category | Question the rule answers | Example |
+| 类别 | 规则回答的问题 | 示例 |
 |----------|---------------------------|---------|
-| Startup | What must be true before work begins? | "state file exists and is fresh" |
-| Forbidden | What must never happen? | "do not edit `scripts/release.sh`" |
-| Definition of done | What proves the task is complete? | "pytest exits 0 and acceptance line passes" |
-| Uncertainty | What does the agent do when unsure? | "open a question note instead of guessing" |
-| Approval | What requires human approval? | "any new dependency, any prod write" |
+| 启动（Startup） | 工作开始前必须满足什么？ | “状态文件存在且未过期” |
+| 禁止（Forbidden） | 什么绝不能发生？ | “不要修改 `scripts/release.sh`” |
+| 完成定义（Definition of done） | 什么证明任务完成？ | “pytest 以 0 退出且验收项通过” |
+| 不确定性（Uncertainty） | 智能体不确定时怎么办？ | “创建问题笔记，而非猜测” |
+| 审批（Approval） | 什么需要人工批准？ | “任何新依赖、任何生产写入” |
 
-没有一个规则,通常需要两个规则.
+无法归纳在这五类规则中的一个,通常应分成两条.
 
-### 规则是机器可读的
+### 规则机器可读(规则是机器可读的)
 
-每个规则都有一个字符,一个类别,一个单行描述,`check`域中一个函数的名称`rule_checker.py`增加规则意味着增加支票; 随着工作桌的增长,支票也会增长.
+每条规则都有短标识,类别,一行描述和`check`字段,后者指向 `rule_checker.py`中的函数──增加规则就意味着增加检查,检查器随工作台长长──
 
-### 规则是不同的
+### 规则便于差异比较(规则是不同的)
 
-规则在一个标记文件中每个标题都有一个. 名称在不同中可见. 新规则位于其类别的顶部. 旧规则被删除,而不是发表评论,因为工作台是真相的来源,而不是团队上季度感觉的聊天日志.
+规则存储在单个标记文件中,每个条标题. 改名在差异中可见,新规则被放在属于类别的顶部.
 
-### 规则与框架护
+### 规则与框架护(规则与框架护)
 
-框架护 (OpenAI Agents SDK护,LangGraph中断) 执行运行时间水平的规则.本课中设定的规则是这些护实施的可读,可审查的合同.你需要两者:运行时间在转换过程中捕获违规行为,规则设定证明运行时间正在做正确的事情.
+框架护,如OpenAI Agents SDK护、长图 中断,在运行时层面执行规则──本课规则集是这些护实现的人类可读、可审查契约──两者都需要:运行时在轮次中捕获违规,规则集证明运行时正确的事──
 
-### 渐进的披露:地图,而不是百科全书
+### 渐进披露:地图,不是百科全书
 
-原因`AGENTS.md`每次事件都增加了一个规则,没有事件删除了一个.一年后,文件是2000行,代理阅读了第一张屏幕,没有注意力预算,并以所被告知的部分行动.一个巨大的指令文件由于40页的登录文件失败的原因而失败:读者一次扫描它,从来没有回到重要部分.
+`AGENTS.md`由于每次事故增加规则,但没有事故删除规则.一年后文件达到2000行,智能体读完第一屏就耗尽注意力预算,只按照收到的指令的小部分行动.
 
-解决方案不是一个更短的文件.它是一个层次的文件.根路由器保持足够小,可以阅读每次会议,只能包含指针. 文件的深度只在任务触及时才会被代理加载.给代理一个地图,而不是整个百科全书,让它走到它需要的页面.
+解决方案不仅仅是缩短文件,而是分层. 根路由器小到每一次会话都能读,只包含指针. 内容深入放在主题文件中,任务涉及才载.
 
 ```
-AGENTS.md                  # router, < 50 lines: what this repo is, where to look, the 5 hard rules
+AGENTS.md                  # 路由入口，少于 50 行：仓库是什么、去哪里看、五条硬规则
 docs/
-  agent-rules.md           # the full rule set (this lesson)
-  architecture.md          # loaded when the task touches module boundaries
-  testing.md               # loaded when the task writes or runs tests
-  deploy.md                # loaded only for release work, gated behind an approval rule
-feature_list.json          # the backlog (Phase 14 · 36)
+  agent-rules.md           # 完整规则集（本课）
+  architecture.md          # 任务涉及模块边界时加载
+  testing.md               # 任务编写或运行测试时加载
+  deploy.md                # 仅发布工作加载，受审批规则限制
+feature_list.json          # 待办清单（阶段 14 · 36）
 ```
 
-| Tier | Lives in | Read when | Size budget |
+| 层级 | 所在位置 | 何时读取 | 大小预算 |
 |------|----------|-----------|-------------|
-| Router | `AGENTS.md` | Every session, always | Under ~50 lines |
-| Rules | `docs/agent-rules.md` | Every session, on startup | One screen per category |
-| Topic docs | `docs/<topic>.md` | Only when the task touches that topic | As deep as needed |
+| 路由器（Router） | `AGENTS.md` | 每个会话，始终 | 约 50 行以内 |
+| 规则（Rules） | `docs/agent-rules.md` | 每个会话启动时 | 每类一屏 |
+| 主题文档（Topic docs） | `docs/<topic>.md` | 仅任务涉及该主题时 | 按需深入 |
 
-两次测试让层次保持诚实. 可达性测试:代理应在路由器最多两次跳到任何规则,因此路由器必须按路径链接每个主题文档,而不是用散文描述它. 调节器的短短足以让评论员在每一个公关上重新阅读它, 这就是唯一阻止它默默地重新成长到它所取代的百科全书. 没有解决的指针比缺失的规则更糟糕, 所以路由器中断的链接本身就是启动检查违规.
+两种测试确保分层名副其实――可达性测试:智能体从路由器最多两跳应能达到任意规则,因此路由器必须按路径链接每个主题文档,而不是用文字描述――新鲜度测试:路由器应足够短,让审查员每个PR都重读;这是防止它静默长回百科全书的唯一方法――失效指标比缺失规则更糟糕,因此路由器坏链接本身就是启动检查违规.
 
 ```figure
 wb-rule-checkoff
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`船舶:
+`code/main.py`提供:
 
-- `agent-rules.md`解析器将规则加载到数据类中.
-- `rule_checker.py`风格检查器功能,每一个`check`参考
-- 经过两项规则的演示代理,并通过一个检查证来抓住他们.
+- 将规则加载为数据类型`agent-rules.md`解析器.
+- `rule_checker.py`式检查函数,每个 `check`引用对应一个.
+- 为了违反两条规则,
 
-运行它:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-输出:解析规则集,运行跟踪,通过/失败每规则,`rule_report.json`保存在脚本旁边.
+输出:解析后的规则集,运行追踪,逐规则通过或失败,以及保证脚本旁边的规则`rule_report.json`,我知道.
 
-## 野生生产模式
+## 真实生产模式 (在野外的生产模式)
 
-只有三种模式, 隔离一个持续四分之一的规则,
+三种模式决定规则集能维持一个季度,也是一周就腐化.
 
-**Severity tagging at write time.**每一个规则都包含`severity`其他`block`现在`warn`其他`info`检查器报告了所有三个; 运行时间只拒绝了`block`许多团队在预期期期内过度估值严重性,然后在最后期限压力下轻松削弱它;在写作时标签,将校准带来前进.`block`规则成一个`overrides.jsonl`审计记录.
+**编写时标注严重性。**每条规则携带`severity`其他:`block`,我知道.`warn`或`info`△检查器报告员,运行时仅在`block`时拒绝――多数团队早期夸大严重性,截止日期压力下又静默削弱;编写时标注迫使事先校准――配合验证门禁(第14阶段 · 38),对任何`block`规则的覆盖都签名写入`overrides.jsonl`审计日志――
 
-**Rule expiry as a forcing function.**每一个规则都有一个规则.`expires_at`检查器在未到期的规则已连续60天没有违反过的时发出警告;下一个季度审查要么证明保留它是合理的,要么削弱它.`info`云飞云的生产AI代码审查数据 (2026年4月,131,246次审查在30天内进行了5,169个备忘录) 显示,明确过期的规则集保持在每个备忘录的30个规则下;没有的组长到80多个,大多数从来没有开放.
+**以规则过期强制审查。**每条规则携带`expires_at`日期,默认编写后 90 天──未过期规则连续 60 天零违规时,检查器发出警告;下季度审查要说明保留理由,要降为`info`云产业AI代码审查 数据(2026年4月30日内在 5,169个仓库执行 131,246次审查) 显示,显然过期规则集保持在每仓库30条内;没有过期机制增长到80多条,而且大多数从未触发过.
 
-**Markdown-as-source, JSON-as-cache.** `agent-rules.md`是作者文件;`agent-rules.lock.json`检查器在热路中读取的缓存.锁由预约重建. 标记差异可检查; JSON 解析不出每一个转折. 同样的形状`package.json`现在,`package-lock.json`其他`Cargo.toml`现在,`Cargo.lock`现在,我们要去.
+**Markdown 为源，JSON 为缓存。** `agent-rules.md`是编写文件;`agent-rules.lock.json`是检查器在热路径读取的缓存――锁文件由提交前子再生成――Markdown 差异可审查;Markdown 解析不进入每轮,因为检查器只加载预构的小型JSON――结构与`package.json`现在,`package-lock.json`,我知道.`Cargo.toml`现在,`Cargo.lock`同样.
 
-## 用它
+## 实际应用 (使用它)
 
-在生产中:
+生产中:
 
-- 考试员在拒绝行动时引用规则, 检查员在CI中重新运行它们,
-- 开放AI代理SDK护卫器记录与输入和输出护卫器相同的检查. 标记是文件表面;SDK是运行时间表面.
-- 长度图器在飞行中违反规则时打断火. 打断处理器读取规则,询问人类,并恢复.
+- 查查器在CI中重新运行,以捕获静默漂移――
+- 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积: 面积:
+- 拉格格拉夫 中断在执行中的节点违反规则时触发――中断处理器读取规则、询问人类,再恢复――
 
-规则集是可移植的,因为它只是一个标记加上函数名称.
+规则集可以移植在三者之间,因为它只是一个标记加函数名.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-rule-set-builder.md`采访项目主人,将现有的散文说明分为五类,并发出一个版本的`agent-rules.md`另外还有一张检查片.
+`outputs/skill-rule-set-builder.md`访谈项目负责人将现有散文式指令归类五,输出出版本化`agent-rules.md`和检查器──
 
-## 运动
+## 练习(练习)
 
-1. 如果您的产品真的需要它,请添加第六类别,并解释为什么产品不会被分为五类.
-2. 扩展检查器,使规则具有严重性 (`block`现在`warn`现在`info`) 报告相应的总结.
-3. 通过电线将检查器输入CI:如果在最新的代理运行中失败了区块严格规则,则无法构建.
-4. 通过"过期"的字段,每条规则都会被修改.
-5. 找一个真正的`AGENTS.md`它们中的几条是运行的?
+1. 产品确实需要增加第六类,论证为什么不能归类为五类之一.
+2. 扩展检查器,使规则可携带严重性`block`,我知道.`warn`,我知道.`info`报告报告总汇――
+3. 检查器连接CI:最新智能体运行违反阻断严重性规则,使构建失败.
+4. 每条规则增加过期字段──90天没有检查失败后,规则进入审查──
+5. 找一份真实`AGENTS.md`什么是什么? 什么是什么?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Operational rule | "A real instruction" | A rule the workbench can check at runtime |
-| Aspirational rule | "Be careful" | A rule with no check; either delete or upgrade |
-| Definition of done | "Acceptance" | An objective, file-backed proof the task is complete |
-| Block severity | "Hard rule" | Violation halts the run; cannot be silenced without an operator |
-| Rule expiry | "Stale rule sweep" | A rule with no fails in N days is up for retirement |
+| 操作规则（Operational rule） | “真实指令” | 工作台运行时可检查的规则 |
+| 愿望规则（Aspirational rule） | “小心” | 没有检查的规则，应删除或升级 |
+| 完成定义（Definition of done） | “验收” | 有文件依据、客观的任务完成证明 |
+| 阻断级别（Block severity） | “硬规则” | 违规时停止运行，只有运维人员才能批准例外放行 |
+| 规则过期（Rule expiry） | “清扫过时规则” | N 天无失败的规则进入退役评审 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [OpenAI Agents SDK guardrails](https://openai.github.io/openai-agents-python/guardrails/)
-- [LangGraph interrupts](https://langchain-ai.github.io/langgraph/how-tos/human_in_the_loop/breakpoints/)
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents)
-- [Rick Hightower, Agent RuleZ: A Deterministic Policy Engine](https://medium.com/@richardhightower/agent-rulez-a-deterministic-policy-engine-for-ai-coding-agents-9489e0561edf)  产量中阻塞/警告/信息严重性
-- [Cloudflare, Orchestrating AI Code Review at Scale](https://blog.cloudflare.com/ai-code-review/)131万次复习,规则编制课程
-- [microservices.io, GenAI development platform — part 1: guardrails](https://microservices.io/post/architecture/2026/03/09/genai-development-platform-part-1-development-guardrails.html)规则与CI之间的深度防御
-- [Type-Checked Compliance: Deterministic Guardrails (arXiv 2604.01483)](https://arxiv.org/pdf/2604.01483)                                                                                                                                                                                                                                                              
-- [logi-cmd/agent-guardrails](https://github.com/logi-cmd/agent-guardrails)融合门的实施:范围,突变测试,违规预算
-- 阶段 14 · 32  工作台最小这个规则设置下降到
-- 阶段14 · 38  消耗规则报告的验证门
-- 阶段14 · 39 评审员评分规则遵守
+- [OpenAI Agents SDK 护栏（Guardrails）](https://openai.github.io/openai-agents-python/guardrails/)
+- [LangGraph 中断（Interrupts）](https://langchain-ai.github.io/langgraph/how-tos/human_in_the_loop/breakpoints/)
+- [Anthropic《构建有效的智能体》（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)
+- [Rick Hightower，Agent RuleZ：确定性策略引擎（A Deterministic Policy Engine）](https://medium.com/@richardhightower/agent-rulez-a-deterministic-policy-engine-for-ai-coding-agents-9489e0561edf)产业中/警告/信息 严重性
+- [Cloudflare《大规模编排 AI 代码审查》（Orchestrating AI Code Review at Scale）](https://blog.cloudflare.com/ai-code-review/)经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验: 经验:
+- [microservices.io《GenAI 开发平台，第 1 部分：护栏》（GenAI development platform — part 1: guardrails）](https://microservices.io/post/architecture/2026/03/09/genai-development-platform-part-1-development-guardrails.html)规则与CI之间的深度防御
+- [类型检查的合规：确定性护栏（Type-Checked Compliance: Deterministic Guardrails，arXiv 2604.01483）](https://arxiv.org/pdf/2604.01483)向4 作为规则即检查的上限
+- [logi-cmd/agent-guardrails](https://github.com/logi-cmd/agent-guardrails)合并门禁实现,包括范围,变异测试,违规预算
+- 第14阶段 · 32:本规则集嵌入最小工作台
+- 第14阶段 · 38:消费规则报告的验证门禁
+- 第14阶段 · 39: 根据规则,审核评分智能体

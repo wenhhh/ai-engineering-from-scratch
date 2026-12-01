@@ -1,147 +1,148 @@
-# 基于Eval驱动的代理开发
+# 评估驱动的智能体开发 (Eval-Driven Agent Development)
 
-> 国际娱乐平台注册平台"在线娱乐平台注册平台"在线娱乐平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册平台注册
+> 推:从简单提示词开始,通过全面评估优化,只需要增加多步骤智能体系统.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** All of Phase 14.
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段全部内容。
+**Time:** 约 60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 列出三个评估层静态基准,定制离线,在线生产以及每个层的目的.
-- 解释评估者-优化器紧密循环.
-- 描述2026年最佳实践:评估在代码旁边进行,运行在CI中,关口 PR.
-- 连接每个阶段14课程到它生成的评估案例.
+- 列出三个评估层次:静态基准,自定义离线,在线生产以及各自的用途.
+- 解释评估器优化器的密切循环.
+- 描述2026年最佳实践:评估与代码放在一起,在CI中运行,为 PR 把关.
+- 将第14阶段的每课程与其产生的评估用例相关.
 
-## 问题
+## 问题问题问题
 
-代理通过演示.他们无法预测的方法无法生产.基准答案是"这个模型是否广泛的?"而不是"这个代理是否为我的产品发送正确的补丁?"答案是:在三个层次的评估,连续运行,每个防护和学习规则都被映射到一个评估案例.
+智能体能通过演示,却以演示无法预测的方式在生产中失败.基准回答是模型总体有能力吗,而不是智能体是否为我的产品交付正确补丁──答案是三个层次的持续评估,并将每个护和学到的规则映射到评估用例──
 
-## 概念
+## 概念:概念
 
-### 评估三层
+### 三个评估层 (三层评估)
 
-1. **Static benchmarks**SWE-bench 验证代码 (课时19),WebArena/OSWorld 浏览/桌面 (课时20),GAIA 对于一般主义者 (课时19),BFCL V4用于工具使用 (课时06).用于跨模型比较和回归盖特.污染是真实的:SWE-bench+发现了32.67%的解决方案泄漏.总是报告验证/+审计得分.
+1. **静态基准（Static benchmarks）**通过"SWE-bench"进行检查,发现32.67%的解答泄漏.始终报告SWE-bench进行检查或经过泄漏审计的数据.
 
-2. **Custom offline evals**产品的形状:
-   - 作为法官的LLM (Langfuse,城,Opik 课 24).
-   - 基于执行 (运行补丁,检查测试).
-   - 基于轨迹 (比较与黄金的行动序列;OSWorld-Human显示黄金的顶级代理人1.4-2.7倍).
+2. **自定义离线评估（Custom offline evals）**针对产品形态:
+   - 作为法官,士,士,奥皮克,第24课)
+   - 基于执行:运行补丁,检查测试――
+   - 基于轨迹:将动作序列与黄金轨迹相比;OS世界-人类显示顶尖智能体步骤数为黄金轨迹的1.42.7倍.
 
-3. **Online evals**生产:
-   - 会议重播 (长).
-   - 警报警报 (课 16,21).
-   - 逐步成本/延迟追踪 (课程23 OTel范围).
+3. **在线评估（Online evals）**面向生产:
+   - 现在我还在做什么?
+   - 护触发告警 第16节
+   - 逐步成本与延迟跟踪 (第23课 OTel 跨度)
 
-### 评价器优化器 (人类)
+### 评估器优化器 (Evaluator-optimizer,人类)
 
-紧密的循环:
+密切循环:
 
-1. 发射器产生输出.
-2. 评价员评审员.
-3. 在评估员通过之前,再精炼.
+1. 提议者生成输出――
+2. 评估器判断.
+3. 改进,直到评估器决定通过.
 
-任何你关心的代理流量都可以用评估器优化,以确保可靠性.
+对于任何需要保证可靠的智能体流程,都可以在外部加入评估器和优化器组成的循环.
 
-### 2026 年最佳实践
+### 2026年最佳实践 (最佳实践)
 
-- 子住在代码旁边.
-- 报警每次公关.
-- 通过测试结果,关口结合 (例如"没有回归>5%与主要").
-- 每个护都会给一个评估案例.
-- 每个学到的规则 (反思,工作流动支持学习规则) 都将一个失败案例映射出来.
+- 评估与代码一起放在一起.
+- 每个公关都在公关中运行.
+- 根据评估分数把关合并,例如对主不返回 > 5%──
+- 每个护映射到一个评估用例.
+- 每个学习的规则,如反思,工作流程学习规则,都映射到一个失败的例子.
 
-### 结合14期
+### 串联第14阶段 (连接14阶段)
 
-阶段14的每一个课程都会产生评估案例:
+第14阶段大多数课程都会产生评估用例,下表列出最典型的内容:
 
-| Lesson | Eval case it generates |
+| 课程 | 生成的评估用例 |
 |--------|------------------------|
-| 01 Agent Loop | Budget-exhausted, infinite-loop guard |
-| 02 ReWOO | Planner replans correctly when a tool fails |
-| 03 Reflexion | Learned reflections apply on retry |
-| 05 Self-Refine/CRITIC | Judge passes refined output |
-| 06 Tool Use | Argument coercion works; unknown tools rejected |
-| 07-10 Memory | Retrieval citations match sources; stale facts invalidate |
-| 12 Workflow Patterns | Each pattern produces correct output |
-| 13 LangGraph | Resume reproduces state exactly |
-| 14 AutoGen Actors | DLQ catches crashed handlers |
-| 16 OpenAI Agents SDK | Guardrail trips on the right inputs |
-| 17 Claude Agent SDK | Subagent results return to orchestrator |
-| 19-20 Benchmarks | SWE-bench Verified score, WebArena success rate, OSWorld efficiency |
-| 21 Computer Use | Per-step safety catches injected DOM |
-| 23 OTel | Spans emit required attributes |
-| 26 Failure Modes | Detectors tag known failures |
-| 27 Prompt Injection | PVE refuses poisoned retrievals |
-| 28 Orchestration | Supervisor routes to the right specialist |
-| 29 Runtime Shapes | DLQ handles N% failure |
+| 01 智能体循环（Agent Loop） | 预算耗尽、无限循环守卫 |
+| 02 ReWOO | 工具失败时规划器正确重规划 |
+| 03 Reflexion | 重试时应用学到的反思 |
+| 05 Self-Refine/CRITIC | 裁判判定改进后的输出通过 |
+| 06 工具使用（Tool Use） | 参数强制转换有效，未知工具被拒绝 |
+| 07-10 记忆（Memory） | 检索引用匹配来源，过期事实失效 |
+| 12 工作流模式（Workflow Patterns） | 每种模式产生正确输出 |
+| 13 LangGraph | 恢复准确重现状态 |
+| 14 AutoGen 参与者（Actors） | 死信队列捕获崩溃处理器 |
+| 16 OpenAI Agents SDK | 护栏针对正确输入触发拦截 |
+| 17 Claude Agent SDK | 子智能体结果返回编排器 |
+| 19-20 基准（Benchmarks） | SWE-bench Verified 分数、WebArena 成功率、OSWorld 效率 |
+| 21 计算机使用（Computer Use） | 逐步骤安全捕获注入 DOM |
+| 23 OTel | 跨度发出必需属性 |
+| 26 失效模式（Failure Modes） | 检测器标注已知失败 |
+| 27 提示词注入（Prompt Injection） | PVE 拒绝被投毒的检索内容 |
+| 28 编排（Orchestration） | 监督者路由到正确专家 |
+| 29 运行时形态（Runtime Shapes） | 死信队列处理 N% 的失败 |
 
-如果你的评估套件中每个案例都有病例,你已经覆盖了14阶段.
+如果评估套件每行都有用例,你就已经覆盖了第14阶段的核心部分.
 
-### 没有评估驱动的开发
+### 评估驱动开发的失效点 (在评估驱动的开发失败的地方)
 
-- **No baseline.**没有最后一个已知的东西的等值是不可读的.
-- **LLM-judge without grounding.**评判模式 (课05) 评判理由在外部工具上.
-- **Over-fitting to evals.**优化评估与生产有用性不同.
-- **Flaky evals.**没有确定性的情况会引起虚假报警.
+- **没有基线（No baseline）。**没有最后的正常状态评估难以解读,应存储基线.
+- **LLM 裁判缺乏事实依据（LLM-judge without grounding）。**裁判也会幻觉──采用Critic模式 (第05课),用外部工具来判断提供依据──
+- **对评估过拟合（Over-fitting to evals）。**为了评估优化会偏离实用生产,应轮换用例.
+- **不稳定评估（Flaky evals）。**无确定性使用例产生误报,应固定随机种子、保存状态快照。
 
 ```figure
 ae-eval-three-layers
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`是一个 stdlib eval 带:
+`code/main.py`是使用标准库实现的评估执行框架:
 
-- 类别的案例登记簿 (标准标志,定制,在线).
-- 一个经过测试的经纪人.
-- 评估者-优化者循环:提出,判断,完善到通过或最大轮.
-- 关口:总通过率+与基线相反的回归.
+- 带类别(基准、定制、在线) 的使用例注册表
+- 待测脚本化智能体――
+- 评估器优化器循环:提议,判断,改进,直到通过或达到最大轮数.
+- 关键词:汇总通过率以及基线的回归
 
-运行它:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-输出:每案合格/失败,退缩标志,CI门判决.
+输出:逐例通过或失败,回归标志,CI禁裁决.
 
-## 用它
+## 实际应用 (使用它)
 
-- 写出评估案例与代理代码相同的备忘录.
-- 通过信息通讯,查看他们每一个公关.
-- 没有回归的基础.
-- 随着时间的推移.
-- 连接每一个生产失败到一个新的案例.
+- 将在智能体代码的同一仓库中写的使用例进行评估.
+- 每个公关都通过了CI运行.
+- 回归时使构建失败.
+- 持续跟踪通过率
+- 将每次生产失败关联到一个新的使用例.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-eval-suite.md`建立一个为代理产品的三层评估套件,具有CI门和回归跟踪.
+`outputs/skill-eval-suite.md`为智能体产品构建三层评估套件,包括CI门禁与回归跟踪.
 
-## 运动
+## 练习(练习)
 
-1. 写一个复制的评估案例,你的代理现在通过了吗?
-2. 建立一个为您的领域的LLM法官分类,以三个维度 (事实,语调,范围).
-3. 输入评估套件到CI. 输出在>=5%回归.
-4. 添加一个轨迹效率指标:代理采取了多少步骤?
-5. 给你一个评估案例,每一个14阶段的课程.
+1. 选择一次生产失败,编写可复现的评估用例.
+2. 为了自己的领域构建包含事实,语气,范围三个维度的LLM 裁判量规,对50个会议评分.
+3. 评估套件进入CI,回归 >=5% 时使建筑失败.
+4. 增加轨迹效率指标:智能体相对于黄金轨迹所需的步骤是多少?
+5. 对于14阶段的每课程,将其映射到套件中的评估用例中.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Static benchmark | "Off-the-shelf eval" | SWE-bench, GAIA, AgentBench, WebArena, OSWorld |
-| Custom offline eval | "Domain eval" | LLM-as-judge / exec / trajectory on your product shape |
-| Online eval | "Production eval" | Session replay, guardrail alerts, cost/latency tracking |
-| Evaluator-optimizer | "Propose-judge-refine" | Iterate until judge passes |
-| CI gate | "Merge blocker" | Fail the build on eval regression |
-| Baseline | "Last-known-good" | Reference score to detect regression |
-| Trajectory efficiency | "Steps over gold" | Agent step count divided by human expert minimum |
+| 静态基准（Static benchmark） | “现成评估” | SWE-bench、GAIA、AgentBench、WebArena、OSWorld |
+| 自定义离线评估（Custom offline eval） | “领域评估” | 针对产品形态使用 LLM 裁判、执行或轨迹评估 |
+| 在线评估（Online eval） | “生产评估” | 会话回放、护栏告警、成本和延迟跟踪 |
+| 评估器优化器（Evaluator-optimizer） | “提议—判断—改进” | 迭代直到裁判判定通过 |
+| CI 门禁（CI gate） | “合并阻断器” | 评估回归时使构建失败 |
+| 基线（Baseline） | “最后已知正常状态” | 用于检测回归的参考分数 |
+| 轨迹效率（Trajectory efficiency） | “相对黄金轨迹的步骤数” | 智能体步骤数除以人类专家最少步骤数 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents)"开始简单,优化使用评估"
-- [OpenAI, SWE-bench Verified](https://openai.com/index/introducing-swe-bench-verified/) 评选的基准指数
-- [Berkeley Function Calling Leaderboard](https://gorilla.cs.berkeley.edu/leaderboard.html)工具使用基准
-- [Langfuse docs](https://langfuse.com/)评估+实践中重播会议
+- [Anthropic《构建有效的智能体》（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)简单开始,用评估优化
+- [OpenAI，SWE-bench Verified](https://openai.com/index/introducing-swe-bench-verified/)的人工选基准
+- [Berkeley 函数调用排行榜（Function Calling Leaderboard）](https://gorilla.cs.berkeley.edu/leaderboard.html)工具使用基准
+- [Langfuse 文档](https://langfuse.com/)评估与会话回放实践

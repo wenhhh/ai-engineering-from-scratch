@@ -1,131 +1,132 @@
-# 运行时间反循环
+# 运行时反循环(运行时间反循环)
 
-> 后者可以读取一个结构化记录中,然后代理会反事实而不是对事实的预测.
+> 看不到真实命令输出的智能体只能猜测. 反运行器将标准输出,标准错误,退出码和耗时捕获为结构化记录,供下一轮阅读.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 32 (Minimal Workbench), Phase 14 · 35 (Init Script)
-**Time:** ~50 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 · 32（最小工作台），阶段 14 · 35（初始化脚本）
+**Time:** 约 50 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 区分运行时间反与可观测性远程测量.
-- 建立一个反运行器,将 shell 命令包裹起来,并保留结构化的记录.
-- 通过确定性来缩小大输出,使循环保持在代币预算范围内.
-- 拒绝在没有反时推进循环.
+- 区分运行时反与可观测性遥测――
+- 构建封装子 命令并持久化结构化记录的反运行器──
+- 确定性地截断大型输出,使循环保持在词元预算内.
+- 缺少反时拒绝推进循环
 
-## 问题
+## 问题问题问题
 
-实际上没有测试进行. 代理想象出口,或者运行命令,但从来没有读取结果,或者读取结果,然后默默地缩小失败线.
+智能体说现在运行测试,下一条消息说全部测试通过──实际上没有运行任何测试──它可能想象出口,也可能运行命令没有读取结果,或者读取后截断失败行──
 
-反运行器消除了这一差距.每个命令通过运行器.每个记录都包含命令,捕获的 stdout 和 stderr,出口代码,墙钟的持续时间,以及一个线条的代理注释. 代理在下一个转折上读取记录.验证门在任务结束时读取记录.
+反运行器(反运行器) 消除这一缺陷.每个命令都通过运行器.每个记录包含命令,捕获标准输出和标准错误,退出码,实际耗时以及智能体的一行备注.
 
-## 概念
+## 概念:概念
 
 ```mermaid
 flowchart LR
-  Agent[Agent Loop] --> Runner[run_with_feedback.py]
+  Agent[智能体循环] --> Runner[run_with_feedback.py]
   Runner --> Shell[subprocess]
   Shell --> Capture[stdout / stderr / exit / duration]
   Capture --> Record[feedback_record.jsonl]
   Record --> Agent
-  Record --> Gate[Verification Gate]
+  Record --> Gate[验证关卡]
 ```
 
-### 关于反记录的内容
+### 反记录包含什么?
 
-| Field | Why it matters |
+| 字段 | 重要性 |
 |-------|----------------|
-| `command` | Exact argv, no shell expansion surprises |
-| `stdout_tail` | Last N lines, deterministic truncation |
-| `stderr_tail` | Last N lines, separate from stdout |
-| `exit_code` | The unambiguous success signal |
-| `duration_ms` | Surfaces slow probes and runaway processes |
-| `started_at` | Timestamp for replay |
-| `agent_note` | One line the agent writes about what it expected |
+| `command` | 确切的参数数组，避免 shell 展开带来的意外 |
+| `stdout_tail` | 最后 N 行，确定性截断 |
+| `stderr_tail` | 最后 N 行，与标准输出分开 |
+| `exit_code` | 明确的成功信号 |
+| `duration_ms` | 暴露缓慢探测与失控进程 |
+| `started_at` | 用于回放的时间戳 |
+| `agent_note` | 智能体记录预期结果的一行备注 |
 
-### 切割是决定性的
+### 截断是确定性的 (截断是确定性的)
 
-运行者将用一个子切断头和尾巴.`...truncated N lines...`没有样本采集,代理需要看到的部分 (最终错误,最终总结) 在尾部.
+运行器保留头尾,并使用 `...truncated N lines...`标记省略部分,确保相同输出始终产生相同的记录――不使用采样;智能体需要查看的最后一条错误和最终摘要位于输出尾部――
 
-### 反与远程测量
+### 反与遥测(反与远程测量)
 
-电测 (阶段14·23 OTel GenAI公约) 是用于人类操作员在时间内审查运行.反是该运行的下一轮.它们共享字段,但它们存在于不同的文件中,具有不同的保留.
+遥测(电气,阶段 14 · 23,OTel GenAI 约定)面向跨时间审查运行情况的人工操作员――反面向本次运行下一轮――两者共享字段,但保存在不同文件中,采用不同保留策略――
 
-### 拒绝没有反的进步
+### 缺少反时拒绝推进
 
-如果跑步者在捕获出口之前犯错误,记录将载有`exit_code: null`其他`error: <reason>`代理环必须拒绝在一个`null`没有出口,没有进步.
+如果运行器在捕获退出状态前出错,记录携带`exit_code: null`和 `error: <reason>`退出状态为`null`时,智能体循环必须拒绝宣称成功.
 
 ```figure
 wb-feedback-loop
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`执行:
+`code/main.py`实现:
 
-- `run_with_feedback(command, agent_note)`这是一子.`subprocess.run`截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, 截图中, `feedback_record.jsonl`现在,我们要去.
-- 简单的编程器,
-- 演示程序,运行三个命令 (成功,失败,缓慢) 并每命令打印最后一个记录.
+- `run_with_feedback(command, agent_note)`封装`subprocess.run`获取标准输出/标准错误/退出码/耗时,确定性截止,再添加到`feedback_record.jsonl`,我知道.
+- 将JSONL流式加载为Python列表的小型加载器.
+- 运行三条命令(成功、失败、缓慢) 并打印各条命令的最后条记录演示.
 
-运行它:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-输出:附加了三个反记录`feedback_record.jsonl`随着文件的重复运行,循环积累.
+输出:向`feedback_record.jsonl`追加三条反记录,并直接打印各命令的最后条记录.
 
-## 野生生产模式
+## 实际生产中的模式 (自然生产模式)
 
-跑步者可以发射的3种模式.
+三种模式能强化运行器,使其达到可交付程度.
 
-**Redact at write, not at read.**任何触及stdout或stderr的记录都会泄露秘密. 运行者在JSONL附件之前发送编辑通行:`^Bearer `现在`password=`现在`api[_-]?key=`现在`AKIA[0-9A-Z]{16}`美国`xox[baprs]-`编辑在读时是脚步枪; 攻击者在磁盘上的文件是达到的. 根据生产运行时间观察的秘密格式,每季度审核编辑模式.
+**写入时脱敏（Redaction），而非读取时。**任何涉及标准输出或标准错误的记录都可能泄露秘密.运营器在添加 JSONL 前执行脱敏:移除匹配`^Bearer `,我知道.`password=`,我知道.`api[_-]?key=`,我知道.`AKIA[0-9A-Z]{16}`没有什么可言.`xox[baprs]-`据悉,在中国, 据称, 据称, 据称, 据称, 据称, 据称, 据称, 据称, 据称, 据称, 据称, 据称 据称, 据称 据称 据称 据称 据称 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 据 报道.
 
-**Rotation policy, not a single file.**公司`feedback_record.jsonl`在每文件的1 MB;在过度流动时旋转到 `.1`现在`.2`放下`.5`运行时间成本是有限的.CI原件存储得到了全轮集.没有旋转,文件成为每次加载电话的瓶.
+**使用轮转策略（Rotation Policy），不要只用单一文件。**将`feedback_record.jsonl`限为每文件1 MB;溢出后轮转为`.1`,我知道.`.2`丢弃了`.5`△智能体循环只读取当前文件,因此运行时成本有界限.
 
-**Parent-command id for retry chains.**每个记录都得到了`command_id`试图进行`parent_command_id`审查员的"失败尝试"列表 (阶段14 · 40) 和验证门的审计都遵循链接.没有这种链接,重试看起来像独立的成功,审计掩盖了失败历史.
+**用父命令 ID 连接重试链（Retry Chains）。**每条记录获得`command_id`试着重复携带指上一次尝试`parent_command_id`△审查员失败尝试列表 (阶段14 · 40) 与验证关卡审计都沿链追踪.
 
-## 用它
+## 实际应用 (使用它)
 
 生产模式:
 
-- **Claude Code Bash tool.**工具已经捕捉到stdout,stderr,出口和持续时间.本课程中的运行者是任何代理产品的框架-无知等效.
-- **LangGraph nodes.**入运行器中的任何节点,以便记录在图形状态之外存在.
-- **CI logs.**输入JSONL到您的CI文物存储器中; 审查人员可以重复任何命令,而不需要重启会议.
+- **Claude Code Bash 工具。**该工具已经捕获了标准输出,标准错误,退出码和耗时. 本课程运行器适用于任意智能体产品,不依赖框架实现等效应.
+- **LangGraph 节点（Nodes）。**用运行器封装任何节点,让记录持久保存图状态之外.
+- **CI 日志。**将JSONL 传入CI产品存储器;审查员无需重启会话即可回放任意命令.
 
-跑者是一个薄薄的包装, 能够生存到每一个框架迁移, 因为它拥有记录的形状.
+运行器只是薄封装,但由于它具有记录格式,可以在每个框架迁移后继续使用.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-feedback-runner.md`产生一个特定项目`run_with_feedback.py`经过适当的裁剪预算,一个JSONL编写器连接到工作台,
+`outputs/skill-feedback-runner.md`生成项目专属的`run_with_feedback.py`配置合适的截截图预算,连接工作台的JSONL写机以及智能体每轮读取的加载机.
 
-## 运动
+## 练习(练习)
 
-1. 添加一个`cwd`根据记录的字段,可以区分不同目录中的相同命令运行.
-2. 添加一个`redaction`步骤,将相匹配的线条划分`^Bearer `或`password=`测试一个固定记录.
-3. 总额`feedback_record.jsonl`转向 转向 转向 转向 转向 转向 转向 转向 转向 转向 转向 转向 转向 转向 转向 转向 转移`.1`现在`.2`保护轮换政策.
-4. 添加一个`parent_command_id`后一个命令输入了输入的输入.
-5. 输入JSONL到一个小的TUI中,突出了最新的非零出口.
+1. 为每条记录添加`cwd`字段,区分在不同目录运行的相同命令.
+2. 添加`redaction`步骤,移除匹配`^Bearer `或`password=`通过固定样例记录测试.
+3. 通过轮转到`.1`,我知道.`.2`文件,将 `feedback_record.jsonl`总大小限制为1MB,说明轮转策略的依据.
+4. 添加`parent_command_id`让重试链可见:哪个命令生成下一个命令消费的输入.
+5. 将JSONL 传入小型终端用户界面 (TUI),突出最近的非零退出结果.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Feedback record | "Run log" | Structured JSONL entry with command, output, exit, duration |
-| Tail truncation | "Trim the log" | Deterministic head+tail capture so records fit in token budget |
-| Refuse-on-null | "Block on missing data" | The loop must not advance when `exit_code` is null |
-| Agent note | "Expectation tag" | The one-line prediction the agent writes before reading the result |
-| Telemetry split | "Two log files" | Feedback for the next turn, telemetry for the operator |
+| 反馈记录（Feedback Record） | “运行日志” | 包含命令、输出、退出码、耗时的结构化 JSONL 条目 |
+| 尾部截断（Tail Truncation） | “裁剪日志” | 确定性地捕获头尾，让记录适配词元预算 |
+| 空值即拒绝（Refuse-on-null） | “缺数据就阻止” | `exit_code` 为 null 时循环不得推进 |
+| 智能体备注（Agent Note） | “预期标签” | 智能体读取结果前写下的一行预测 |
+| 遥测分离（Telemetry Split） | “两个日志文件” | 反馈供下一轮使用，遥测供操作者使用 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/)
-- [Anthropic, Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
-- [Guardrails AI x MLflow — deterministic safety, PII, quality validators](https://guardrailsai.com/blog/guardrails-mlflow)编辑模式作为回归测试
-- [Aport.io, Best AI Agent Guardrails 2026: Pre-Action Authorization Compared](https://aport.io/blog/best-ai-agent-guardrails-2026-pre-action-authorization-compared/) 工具前/后捕获
-- [Andrii Furmanets, AI Agents in 2026: Practical Architecture for Tools, Memory, Evals, Guardrails](https://andriifurmanets.com/blogs/ai-agents-2026-practical-architecture-tools-memory-evals-guardrails)可观测表面
-- 阶段14 · 23  电力测量领域的OTel GenAI会议
-- 阶段14 · 24  代理可观测平台 (Langfuse,Phoenix,Opik)
-- 阶段14 · 33  要求在宣布完成之前反的规则
-- 阶段 14 · 38 读取JSONL的验证门
+- [OpenTelemetry GenAI 语义约定（Semantic Conventions）](https://opentelemetry.io/docs/specs/semconv/gen-ai/)
+- [Anthropic：长时间运行智能体的有效执行框架（Effective Harnesses for Long-running Agents）](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
+- [Guardrails AI x MLflow：确定性安全、个人身份信息与质量验证器（Deterministic Safety, PII, Quality Validators）](https://guardrailsai.com/blog/guardrails-mlflow)将脱敏模式作为回归测试
+- [Aport.io：2026 年最佳 AI 智能体护栏，行动前授权比较（Best AI Agent Guardrails 2026: Pre-Action Authorization Compared）](https://aport.io/blog/best-ai-agent-guardrails-2026-pre-action-authorization-compared/) 工具调用前后捕获
+- [Andrii Furmanets：2026 年 AI 智能体，工具、记忆、评估与护栏的实用架构（AI Agents in 2026: Practical Architecture for Tools, Memory, Evals, Guardrails）](https://andriifurmanets.com/blogs/ai-agents-2026-practical-architecture-tools-memory-evals-guardrails) 可观测性支能力
+- 阶段 14 · 23  遥测侧的 OTel GenAI 约定
+- 阶段 14 · 24  智能体可观测性平台(长,城,奥皮克)
+- 阶段 14 · 33  要求宣称完成前必须有反的规则
+- 阶段 14 · 38  读取 JSONL 的验证关卡

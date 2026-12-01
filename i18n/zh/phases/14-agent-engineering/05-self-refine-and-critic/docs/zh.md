@@ -1,32 +1,32 @@
-# 自我精炼和批判:反复产出改善
+# 自我精炼与批判:代改进输出
 
-> 自理修 (Madaan et al., 2023) 在一个循环中使用一个LLM在三个角色中生成,反,完善.平均收益:7项任务上+20绝对.CRITIC (Gou et al., 2023) 通过通过外部工具路由验证来加固反步骤.2026年,这种模式将在每个框架中作为"评估者优化器" (Anthropic) 或一个防护轨道循环 (OpenAI Agents SDK).
+> 通过外部工具执行验证,增强反步骤的可靠性,2026年,各框架都以评估器-优化器 (Evaluator-optimizer,Anthropic) 或防护循环的形式提供这种模式.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 03 (Reflexion)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 03（Reflexion）
+**Time:** ~60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 状态自我清理的三个提示 (生成,反,精炼) 并解释为什么历史对精炼提示很重要.
-- 解释Critic的关键见解:在没有外部依据的情况下,LLC在自我验证上是不可靠的.
-- 实现一个具有历史和可选的外部验证器的 stdlib 自定义循环.
-- 绘制这个模式到安特罗皮克的"评估者优化器"工作流程和OpenAI代理SDK的输出防护窗口.
+- 说出自我清洗的三个提示词:生成 (生成) 、反 (反) 评论 (反) 、改进 (改进) ◎清洗),并解释历史记录为什么对改进提示词重要──
+- 解释Critic的关键认识:没有外部依据时,LLM的自我验证不可靠.
+- 用标准库实现历史记录和可选的外部验证器的自精循环.
+- 通过"人类"的评估器-优化器工作流和OpenAI代理SDK的输出防护机制来映射这一模式.
 
-## 问题
+## 问题问题问题
 
-代码可能有一个语法错误. 总结可能太长. 也许一个计划错过了一个边缘案例. 你想要的是: 代码批评自己的输出,然后修复它.
+智能体产生了一个接近正确的答案――可能某行代码存在语法错误,可能摘要太长,也可能计划错过边界情况――你希望智能体批评自己的输出,然后修改它――
 
-简单的方法是通过单个模型,没有训练数据,没有RL来实现这一目标.但有一个问题:LLM在硬实实上自我验证方面很不好.
+单个模型不需要训练数据或RL,就能做到这一点.
 
-它们将在2026年实现反复改进的默认标准:生成,验证 (在可能的情况下,外部),完善,停止验证器通过时.
+这两篇论文共同定义了2026年代改进的默认做法:生成、验证 (尽可能使用外部验证) 改进,在验证器通过时停止──
 
-## 概念
+## 概念:概念
 
-### 个人清理 (Madaan等, NeurIPS 2023)
+### 其他国家:
 
-一个法师,三个角色:
+一个法学士,三个角色:
 
 ```
 generate(task)            -> output_0
@@ -35,110 +35,111 @@ refine(task, output_0, critique_0, history) -> output_1
 feedback(task, output_1)  -> critique_1
 refine(task, output_1, critique_1, history) -> output_2
 ...
-stop when feedback says "no issues" or budget exhausted.
+反馈为 "no issues"（没有问题）或预算耗尽时停止。
 ```
 
-关键细节:`refine`报纸中指出:历史下降,质量急剧下降.
+关键细节:`refine`能看到全部历史,即所有前面的输出和评论意见,因此不会重复错误.
 
-标题:平均在7项任务 (数学,代码,缩写,对话) 中实现+20的绝对改善,包括GPT-4.没有培训,没有外部工具,单一模型.
+主要结果:在数学,代码,首字母缩略词,对话等7项任务上,平均绝对提升为20个百分点,测试模型包括GPT-4――无需训练,无需外部工具,只使用单个模型――
 
-### 评论 (Gou等人, arXiv:2305.11738, v4 Feb 2024)
+### 评论: 评论: 评论:
 
-对于事实性说法来说,这不可靠 (一种幻觉往往看起来令人信服的模型).`feedback(task, output)`随着`verify(task, output, tools)`在哪里`tools`包括:
+对于事实性说法,这是不可靠的,因为幻觉在产生它的模型看来往是有说服力的.`feedback(task, output)`替换为`verify(task, output, tools)`在其中`tools`包括:
 
-- 搜索引擎寻找事实性索赔.
-- 代码解释器,以确保代码正确.
-- 算数计算器.
-- 域特定验证器 (单位测试,类型检查器,接器).
+- 根据事实性说法搜索引擎.
+- 用于正确的代码解释器.
+- 算术的计算器.
+- 专业验证器,如单元测试,类型检查器和代码检查器 (Linter) 
 
-验证器根据工具结果进行结构化批评,然后对此进行条件.
+验证器生成基于工具结果的结构化批评意见,改进器再根据这些意见进行改写.
 
-标题:Critic在事实任务上优于Self-Refine,因为批评是基于地面的.在没有外部验证器 (创意写作,格式化) 的任务上,Critic将其降低到Self-Refine.
+主要结论:在事实性任务上,批判优于自我清理,因为批评有外部依据.在没有外部验证器的任务中,如创意写作,格式调整,
 
-### 停车条件
+### 停止条件 (停止条件)
 
-两种常见的形状:
+两种常见形式:
 
-1. **Verifier passes.**外部测试结果成功. 当可用时最好 (单元测试,类型检查器,防护断).
-2. **No feedback issued.**价格更便宜,但不可靠; 配合最大.
+1. **验证器通过（Verifier passes）。**外部测试回归成功――有条件时优先采用,如单元测试、类型检查器、防护断言――
+2. **没有反馈（No feedback issued）。**模型说输出没问题──成本较低,但不可靠;应配合最大代次数的上限──
 
-2026默认:结合它们. "如果验证器通过OR模型说好,停止,并且反复 >= 2 OR反复 >= max_iterations".
+2026 年的默认做法是组合两者: 验证器通过 OR 模型认为没问题和代 >= 2 OR 代 >= max_iterations 时停止──
 
-### 评价者-优化器 (人类学, 2024)
+### 评估器-优化器(评估器-优化器,人类,2024)
 
-亚当普奇的2024年12月的帖子将这列为五个工作流程模式之一.
+在2024年12月的文章中,将它列为五种工作流模式之一.
 
-- 评价者:评分产品并产生批评.
-- 优化器:根据批评,修改输出.
+- 评估器 (Evaluator):为输出评分并生成批评意见.
+- 优化器 (优化器):根据批评意见修改输出.
 
-循环直到评估器通过.这是Anthropic的框架中的自我清理/CRITIC.Anthropic补充说:评估器和优化器提示应该很大程度上不同,所以模型不仅仅是印.
+循环直到评估器决定通过――这就是人类表述下自精/批判性――人类补充的关键工程细节是:评估器和优化器的提示词应该明显不同,避免模型只是不加审查地认可自己――
 
-### 开放AI代理SDK输出防护护
+### 输出防护机制 (输出防护机制)
 
-防护护是一个验证器,在代理的最终输出上运行.如果防护护出行 (升高)`OutputGuardrailTripwireTriggered`防护轨道可以调用工具 (CRITIC式) 或是纯函数 (Self-Refine式).
+通过OpenAI代理SDK以输出防护机制提供这种模式.`OutputGuardrailTripwireTriggered`防护机制可以调用工具,采用Critic风格;也可以是纯函数,采用Self-Refine风格.
 
-### 2026 年陷
+### ,我认为这是一个问题.
 
-- **Rubber-stamp loops.**采用结构上不同的提示,或者采用较小的廉价模型来批评.
-- **Over-refinement.**每次精炼通过都增加了延迟和代币.预算1到3通过;之后,升级到人体审查.
-- **CRITIC on trivial tasks.**如果没有外部验证器,Critic将退化为自行清理;不要为 stub验证器支付延迟.
+- **盲目认可循环（Rubber-stamp loop）。**同一个模型以同样的提示词风格进行生成和批评,会收到我觉得不错──使用不同的结构提示词,或使用更小,更便宜的模型负责批评──
+- **过度改进（Over-refinement）。**每次改进都会增加延迟和词元使用量.预算设定为1-3轮,然后升级为人工评审.
+- **在简单任务上使用 CRITIC。**没有外部验证器时,Critic会退化为自理化;不要为占据验证器付出延迟成本.
 
 ```figure
 self-refine
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`通过自定义和CRITIC在玩具任务中实现:制作一个特定主题的短弹名单.验证器检查格式 (3弹,每个小于60个).Critic添加一个外部的"事实验证器",惩罚已知的幻觉.
+`code/main.py`在玩具任务实现自我清理和批判:根据主题生成简短项目符号列表.验证器检查格式,要求3条目,每条小于60个字符.
 
-组件:
+组件如下:
 
-- `generate`剧本制作人.
-- `feedback` 法学士式的自我批评.
-- `verify_external` 基于基层的Critic类型验证器.
-- `refine`重写输出给出历史.
-- 停止条件 验证器通过或最大4次代.
+- `generate`编辑器:脚本化生成器
+- `feedback`士: 式自我批评
+- `verify_external`根据的验证器.
+- `refine`根据历史记录重写输出.
+- 停止条件:验证器通过,或达到最多4次代.
 
-运行它:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-分析结果显示,自定义错误是因为外部验证器已经将自定义错误误误解读到.
+对于自我清洗和批判的运行而言,Critic 能发现自我清洗漏掉的事实错误,因为外部验证器拥有自我批评器没有的依据.
 
-## 用它
+## 实际应用 (使用它)
 
-安特罗皮克的评估器优化器是这种模式的克劳德友好的语言.OpenAI Agents SDK的输出护是Critic形状的 (护可以调用工具).LangGraph发送一个反射节点,读起来像自定义.谷歌的Gemini 2.5计算机使用添加一个每步安全评估器,这是一个Critic变体:每一个操作都在提交之前被验证.
+基于CLAUD的语言表述,Anthropic的评估器-优化器是适合这种模式的.OpenAI Agents SDK的输出防护机制具有Critic的形态,因为防护机制可以调用工具.长图提供类似于自我清理的反思节点.Google的双子 2.5计算机使用增加了逐步安全评估器,这是Critic的变化:每个行动都必须在提交之前进行验证.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-refine-loop.md`设置评估器优化器循环,以任务形状,验证器可用性和代预算. 发出生成器,评估器/验证器和优化器的提示,加上停止政策.
+`outputs/skill-refine-loop.md`根据任务形态,验证器可用性和预算配置评估器优化器循环,输出出生成器,评估器或验证器的提示词,以及停止策略.
 
-## 运动
+## 练习(练习)
 
-1. 运行玩具的最大_率=1. 评论仍然有帮助吗?
-2. 换一个噪音的外部验证器 (随机30%的假正值).循环是什么?这是大多数护堆的2026现实.
-3. 实施"不同模型的生成器批评"变体:大模型生成,小模型批评. 它是否超过相同的模型?
-4. 阅读Critic Section 3 (arXiv:2305.11738 v4). 举个证实工具类别,并为每一个类别举一个例子.
-5. 图片OpenAI代理SDK的`output_guardrails`什么是 SDK 错误的,什么是正确的?
+1. 以最大_iterations=1 运行玩具示例――Critic 还有帮助吗?
+2. 如何运行?这是2026年大多数防护技术的现实.
+3. 实现生成器和批评器使用不同模型的变体:大模型生成,小模型批评――比使用相同模型更好吗?
+4. 阅读Critic 第3节 ((arXiv:2305.11738 v4) 〕说出三类验证工具,并分别举例──
+5. 将OpenAI代理 SDK 的`output_guardrails`映射到Critic的验证器角色.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Self-Refine | "LLM that fixes itself" | Generate -> feedback -> refine loop in one model, with history |
-| CRITIC | "Tool-grounded verification" | Replace feedback with an external verifier (search, code, calc, tests) |
-| Evaluator-Optimizer | "Anthropic workflow pattern" | Two roles — evaluator scores, optimizer revises — looped to convergence |
-| Output guardrail | "Post-hoc check" | OpenAI Agents SDK validator that runs after an agent produces output |
-| Verify step | "Critique phase" | The load-bearing decision: grounded or self-rated |
-| Refine history | "What the model already tried" | Prior outputs + critiques prepended to refine prompt; drop and quality collapses |
-| Rubber-stamp loop | "Self-agreement failure" | Same-prompt critique returns "looks good"; fix with structurally different prompts |
-| Stop condition | "Convergence test" | Verifier passes OR no feedback AND iteration cap; never single-condition |
+| Self-Refine | “会修正自己的 LLM” | 单模型中的生成 -> 反馈 -> 改进循环，带历史记录 |
+| CRITIC | “以工具为依据的验证” | 用外部验证器替代反馈，如搜索、代码、计算器、测试 |
+| 评估器-优化器（Evaluator-Optimizer） | “Anthropic 工作流模式” | 两个角色：评估器评分、优化器修改，循环到收敛 |
+| 输出防护机制（Output guardrail） | “事后检查” | 智能体产生输出后运行的 OpenAI Agents SDK 验证器 |
+| 验证步骤（Verify step） | “批评阶段” | 关键决策在于使用外部依据还是自我评分 |
+| 改进历史（Refine history） | “模型已经尝试过什么” | 将先前输出和批评意见前置到改进提示词；去掉后质量会崩塌 |
+| 盲目认可循环（Rubber-stamp loop） | “自我赞同故障” | 同提示词批评只返回“看起来不错”，用结构不同的提示词修复 |
+| 停止条件（Stop condition） | “收敛测试” | 验证器通过 OR 没有反馈 AND 迭代上限，绝不只用单一条件 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Madaan et al., Self-Refine (arXiv:2303.17651)](https://arxiv.org/abs/2303.17651)法典论文
-- [Gou et al., CRITIC (arXiv:2305.11738)](https://arxiv.org/abs/2305.11738)基于工具的验证
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents)评估者-优化器工作流程模式
-- [OpenAI Agents SDK docs](https://openai.github.io/openai-agents-python/)作为Critic型验证器的输出护
+- [Madaan 等人，Self-Refine（arXiv:2303.17651）](https://arxiv.org/abs/2303.17651)经典论文
+- [Gou 等人，CRITIC（arXiv:2305.11738）](https://arxiv.org/abs/2305.11738)根据证据的证据.
+- [Anthropic，构建有效智能体（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)评价器-优化器工作流模式
+- [OpenAI Agents SDK 文档（Docs）](https://openai.github.io/openai-agents-python/)作为一个关键的验证器.

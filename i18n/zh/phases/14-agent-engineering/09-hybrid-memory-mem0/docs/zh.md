@@ -1,48 +1,48 @@
-# 混合型内存:向量+图表+KV
+# 混合记忆:向量 + 图 + KV(混合记忆:向量 +图表 + KV)
 
-> 混合存储器在并行中运行三个存储器 向量用于语义相似性,KV用于快速的事实搜索,图为实体关系推理,并具有在检索时合并它们的分数层.这是外部存储器的广泛使用的生产模式;Mem0 (Chhikara等,2025) 是一个参考实现.
+> 混合记忆 (混合记忆) 并行运行三种存储:向量用于语义相似度,键值 (KV) 用于快速事实查询,图用于实体关系推理,再由评分层在检索时融合结果――这是广泛使用的生产外部记忆模式;Mem0(Chhikara 等人,2025) 是参考实现之一――
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 07 (MemGPT), Phase 14 · 08 (Letta Blocks)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 07（MemGPT）、阶段 14 · 08（Letta 记忆块，Letta Blocks）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 解释为什么单个存储器 (仅为向量,仅为图,仅为KV) 为代理记忆不够.
-- 给Mem0的三个平行商店一个名称,每个商店都为什么优化.
-- 描述Mem0的融合评分 相关性,重要性,近期性 以及为什么它是一个权重的数量,而不是一个层次.
-- 通过一个   应用一个玩具三层内存在 stdlib`add()`这写给三个和一个`search()`这会导致结.
+- 解释为什么单个存储,无论是单向量,单图还是单KV,都不足以满足智能体的记忆需求.
+- 描述 Mem0的三种并行存储以及每个优化目标.
+- 描述 Mem0的融合评分:相关性,重要性,近期性以及为什么它是加权和而不是层次结构.
+- 通过标准库实现玩具三存储记忆系统,`add()`写入全部三种存储,`search()`融合结果.
 
-## 问题
+## 问题问题问题
 
-对于三个查询类别之一,一个商店是错误的:
+每种存储只适合三类查询中的一类:
 
-- **Semantic similarity**"我们上周讨论了什么关于代理漂移?" 矢量获胜;KV和图表失败.
-- **Fact lookup**"用户的电话号码是什么?"KV获胜;向量是浪费的,图表是过度的.
-- **Relationship reasoning** "哪些客户共享相同的发票实体?"图表获胜;向量和KV无法回答.
+- **语义相似度（Semantic similarity）**上周我们讨论了智能体偏移的问题.
+- **事实查询（Fact lookup）**电话号码是什么? 电话号码是什么? 电话号码是什么?
+- **关系推理（Relationship reasoning）** 哪些客户共享同一个计费实体?
 
-制作代理人在一次会议中发布了所有三个. 一个单店内存总是对两个错误的. Mem0的贡献是将所有三个连接到一个单个内存.`add`现在,我们要去.`search`表面具有分数函数,将它们合并.
+生产智能体会在同一会话中发出了这三类查询.`add`现在,我们要去.`search`接接后连接三者,再以评分函数融合它们──
 
-## 概念
+## 概念:概念
 
-### 连续三家商店
+### 三种存储并行(三家商店并行)
 
-关于"联合国"的决议`add(text, user_id, metadata)`其他:
+执行 执行 执行 执行 执行`add(text, user_id, metadata)`时:
 
-1. 从文本中提取候选事实 (基于LLM的步骤).
-2. 写每一个事实到向量存储 (嵌入) 中进行语义搜索.
-3. 写出每个事实到按键 (user_id, fact_type, entity) 键入的 KV存储中,用于O(1) 搜索.
-4. 写每一个事实到图库 (Mem0g) 作为键入边缘关系查询.
+1. 根据本文中抽取的候选事实,这是由LLM驱动的步骤.
+2. 将每一个事实写入向量存储,使用嵌入 (嵌入) 支持语义搜索.
+3. 将每个事实写入KV存储中,以 (user_id, fact_type, entity) 为键,支持$O(1)$查询.
+4. 支持关系查询.
 
-现在`search(query, user_id)`其他:
+执行`search(query, user_id)`时:
 
-1. 通过嵌入 cosine,向量商店返回 top-k.
-2. 查询来源 (user_id,类型,实体) 上键入的直接击中返回.
-3. 图库返回从查询实体可访问的子图.
-4. 结合了三种.
+1. 按嵌入余弦相似度返回顶-k.
+2. 按查询推导出的 (user_id, type, entity) 键返回直接命中──
+3. 图库从查询实体可达的图片返回
+4. 评分层融合三者──
 
-### 聚合分数
+### 融合评分(融合分数)
 
 ```
 score = w_relevance * relevance(q, record)
@@ -50,100 +50,101 @@ score = w_relevance * relevance(q, record)
       + w_recency * recency(record)
 ```
 
-- **Relevance**向量共数,KV的确切匹配,图路径重量.
-- **Importance**标记在写作时间或学习 (一些事实更重要:名称,身份证,政策).
-- **Recency**自上一次写或阅读以来,随时间的推移而呈指数级衰退.
+- **相关性（Relevance）**图路径权重:向量余弦相似度,KV 精确匹配,图路径权重.
+- **重要性（Importance）**写入时标注或通过学习获得.
+- **近期性（Recency）**根据上次写入或读取时间进行指数衰减.
 
-按产品调整的重量.`w_recency`对于聊天代理人;更高`w_importance`对于合规代理人;`w_relevance`为了检索人员.
+权重按产品调整.`w_recency`合规智能体提高`w_importance`检索智能体提高`w_relevance`,我知道.
 
-### 记忆和时间推理
+### 时间推理
 
-Mem0g添加了冲突探测器.当一个新的事实与现有边缘相矛盾时,现有边缘被标记为无效但不会被删除.时间查询 ("3月用户的城市是什么?") 穿越了有效时代子图.
+增加冲突检测器. 新事实与已有边缘矛盾时,已有边缘被标记为无效,但不删除. 时态查询,例如:
 
-这就是Letta的无效模式一般化的合规性行为.
+这是Letta 失效处理模式推广的合规级行为.
 
-### 基准号码
+### 基准测试数字 (基准测试数字)
 
-报告 (2025):
+报告报告了以下结果(2025):
 
-- **LoCoMo**(长时间对话记忆): 91.6
-- **LongMemEval**长视野事件记忆:93.4
-- **BEAM 1M**(M-代币内存基准值): 64.1
+- **LoCoMo**长对话记忆:91.6
+- **LongMemEval**长时程情景记忆:93.4
+- **BEAM 1M**记忆基准: 64.1
 
-比较基线 (全文 128k LLM,平面向量存储,平面KV) 都损失了10+分.仅仅的基准不证明选择的操作形状是,但数字显示融合设计不是圆形错误.
+对于基线,包括全上下文 128k LLM、平面向量存储、平面KV,都落后10个可能――单靠基准不足以决定选择型,运行形态才是依据;但这些数字表明,融合设计的收益不是微不足道的错误――
 
-### 范围分类
+### 作用域分类(范围分类)
 
-Mem0 分开记忆范围:
+根据作用域划分记忆:
 
-- **User memory**持续在整个会议中,按键开.`user_id`现在,我们要去.
-- **Session memory**在一个线程内持续.
-- **Agent memory**每代理实例状态.
+- **用户记忆（User memory）**跨会话持久化,以`user_id`为了关键.
+- **会话记忆（Session memory）**连续存在在单一线程内.
+- **智能体记忆（Agent memory）**智能体的状态:
 
-每个写作都会选择一个范围. 检索可以通过每个范围的权重进行查询. 混合范围是如何得到"助理告诉爱丽丝关于勃的项目"事件.
+每次写入选择一个作用域.检查可以跨作用域查询,并设置各作用域权重.不加思考地混合范围,就会出现助手向爱丽丝 透露勃的项目这种事故.
 
-### 在这个模式出现错误的地方
+### 这一模式会在哪里出错 (在哪里出错)
 
-- **Embedding drift.**随着体积的增长,向量结果在第一百个查询中会降低.
-- **KV schema creep.** `(user_id, type, entity)`看起来很简单,直到每个团队都加入了自己的团队.`type`季度检查类型.
-- **Graph explosion.**一个噪音的提取器每条消息增加了50个边缘.`add`让人们放弃低信心的边缘.
+- **嵌入偏移（Embedding drift）。**随着语料的增长和退化而出现的正确的向量结果.
+- **KV 结构定义无序扩张（KV schema creep）。** `(user_id, type, entity)`看起来很简单,但每个团队都增加了自己的.`type`后就不再如此.
+- **图膨胀（Graph explosion）。**一个带噪音的抽插器每条消息增加50条边缘. 每次限制.`add`图写入量,丢弃低置信度边缘.
 
 ```figure
 ae-memory-fusion
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`在 stdlib 中实现了三层格式:
+`code/main.py`用标准库实现三存储模式:
 
-- `VectorStore`作为嵌入式替代品的无明的代币重叠相似性.
-- `KVStore` 按键键键`(user_id, fact_type, entity)`现在,我们要去.
-- `GraphStore`打字边缘 (主体,关系,对象,有效).
-- `Mem0`顶层面面`add()`现在`search()`合分数,以及意识到范围的检索.
-- 通过多个用户进行的对话,
+- `VectorStore`简单词:以重叠相似度代替嵌入.
+- `KVStore`其他`(user_id, fact_type, entity)`为键的字典.
+- `GraphStore`带类型的边 (主体,关系,对象,有效)
+- `Mem0`面,提供`add()`,我知道.`search()`、融合评分和感知作用域的检查
+- 一份多用户多会话对话的完整轨迹示例.
 
-运行它:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-输出显示了三个独立的召回路径加上合并的顶-k.`main()`看到排名变化.
+输出展示 三条独立召回路径和融合后的顶部调整`main()`顶部的评分权重,观察排序变化――
 
-## 用它
+## 实际应用 (使用它)
 
-- **Mem0 (Apache 2.0)** 准备生产.自主主持人使用Postgres + Qdrant + Neo4j,或使用管理云.
-- **Letta**三层核心/回忆/档案;带你自己的向量和图形后端.
-- **Zep**商业替代品,即时间KG和事实提取.
-- **Custom builds**需要对取器 (合规性) 或合权重 (声源主导的声源) 的确控制.
+- **Mem0（Apache 2.0）**可用于生产::用 Postgres + Qdrant + Neo4j 自托管,或使用托管云.
+- **Letta**核心 记忆 归档 三层可自带向量和图后端
+- **Zep**商业替代方案,包含时态知识图谱
+- **自定义构建（Custom builds）**适应需要精确控制抽取器的场景,如合规,或需要控制融合权重的场景,如近期主导语音智能体.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-hybrid-memory.md`产生一个三层内存架子, 配有合分数, 范围分类和时间无效的电缆.
+`outputs/skill-hybrid-memory.md`生成三存储记忆骨架,接好融合评分器,作用域分类和时态失效处理.
 
-## 运动
+## 练习(练习)
 
-1. 取代玩具向量相似性用一个真正的嵌入模型 (句子变换器,Ollama,OpenAI嵌入).在合成长对话中测量回忆@10.排名漂移超过1000写?
-2. 添加时间查询:`search(query, as_of=timestamp)`返回只有在那个时间或之前有效的记录.哪家商店需要最多的工作?
-3. 实现冲突检测器:如果一个传入的事实与图表边缘相矛盾,请无效取消旧边缘并记录两者.
-4. 移植合分数器,包括一个`user_feedback`如何防止游戏 (代理只返回已喜欢的记录)?
-5. 阅读 Mem0文件 (`docs.mem0.ai`把玩具带到`mem0`根据相同的20个测试查询,
+1. 用真实嵌入模型替换玩具向量相似度,如句子变换器、Ollama、OpenAI嵌入式──在合成长对话上测量回忆@10──写入1000次后排序会偏移吗?
+2. 添加时态查询:`search(query, as_of=timestamp)`只有返回该时间或此前有效的记录.
+3. 实现冲突检测器:传入事实与图边矛盾时,使旧边失效并记录两者――使用用户居住在柏林
+4. 扩展融合评分器,加入 `user_feedback`维度,即对检索记录点赞. 如何防止钻空子,例如智能体只返回它已经喜欢的记录?
+5. 阅读 Mem0 文档(`docs.mem0.ai`将玩具实现迁移到`mem0`客户端调用,使用相同的20条测试查询比较检索质量.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Hybrid memory | "Vector plus graph plus KV" | Three stores written in parallel, fused on retrieval |
-| Fact extraction | "Memory ingestion" | LLM step that breaks text into (entity, relation, fact) tuples |
-| Fusion scoring | "Relevance ranking" | Weighted sum of relevance, importance, recency |
-| Scope | "Memory namespace" | user / session / agent — determines who sees what |
-| Mem0g | "Memory graph" | Typed edges with temporal validity for relationship queries |
-| Temporal invalidation | "Soft delete" | Mark contradicted edges invalid; never delete |
-| Embedding drift | "Retrieval rot" | Vector quality degrades as corpus grows; re-embed periodically |
+| 混合记忆（Hybrid memory） | “向量加图加 KV” | 并行写入三种存储，检索时融合 |
+| 事实抽取（Fact extraction） | “记忆摄入” | 用 LLM 将文本分解为 (entity, relation, fact) 元组 |
+| 融合评分（Fusion scoring） | “相关性排序” | 相关性、重要性、近期性的加权和 |
+| 作用域（Scope） | “记忆命名空间” | user / session / agent，决定谁能看到什么 |
+| Mem0g | “记忆图” | 带时态有效性的类型化边，用于关系查询 |
+| 时态失效（Temporal invalidation） | “软删除” | 将被反驳的边标记为无效，绝不删除 |
+| 嵌入偏移（Embedding drift） | “检索腐化” | 向量质量随语料增长而退化，应定期重新嵌入 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Chhikara et al., Mem0 (arXiv:2504.19413)](https://arxiv.org/abs/2504.19413)原始纸
-- [Mem0 docs](https://docs.mem0.ai/platform/overview)生产API,SDK,管理云
-- [Packer et al., MemGPT (arXiv:2310.08560)](https://arxiv.org/abs/2310.08560)虚拟文本前身
-- [Letta, Memory Blocks blog](https://www.letta.com/blog/memory-blocks)三层式的兄弟设计
+- [Chhikara 等人，Mem0（arXiv:2504.19413）](https://arxiv.org/abs/2504.19413)关于""的文章
+- [Mem0 文档（Docs）](https://docs.mem0.ai/platform/overview)产品:生产API、SDK、托管云。
+- [Packer 等人，MemGPT（arXiv:2310.08560）](https://arxiv.org/abs/2310.08560)现在,我在上.
+- [Letta，记忆块博客（Memory Blocks）](https://www.letta.com/blog/memory-blocks)源源的三层设计.

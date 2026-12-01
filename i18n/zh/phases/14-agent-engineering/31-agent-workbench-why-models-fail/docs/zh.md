@@ -1,231 +1,231 @@
-# 机器人工作台工程:为什么有能力的模型仍然失败
+# 智能体工作台工程:有能力的模型为什么仍然失败(代理工作台工程:为什么有能力的模型仍然失败)
 
-> 能否使用模型不够.可靠的代理人需要工作台:指令,状态,范围,反,验证,审查和交付.
+> 只有一个强有能力的模型还不够.可靠的智能体需要工作台.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 26 (Failure Modes)
-**Time:** ~45 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 01（智能体循环），第 14 阶段 · 26（失效模式）
+**Time:** 约 45 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 单独的模型能力与执行可靠性.
-- 给出一个代理是否出海的七个工作桌面的名称.
-- 进行一个小的回复任务的即时运行与工作台指导运行.
-- 输出失败模式报告,将每个错过的表面映射到它引起的症状.
+- 区分模型能力与执行可靠性.
+- 列出决定智能体能否交付的七项工作台支能力
+- 在小型仓库任务上,对比仅提示词运行与工作台引导运行.
+- 产出失效模式报告将每项缺失的支能力映射到它造成的症状.
 
-## 问题
+## 问题问题问题
 
-您将边界模型放入一个真正的备忘录中,并要求它添加输入验证.它打开四个文件,写出可信的代码,声明成功,然后停止.您运行测试.两个失败. 触及第三个文件与验证无关. 没有记录代理假设了什么,它首先尝试了什么,或者剩下什么.
+你将前沿模型放进真实仓库,要求增加入口验证. 它打开了四个文件,写出看似合理的代码,宣告成功并停止. 你运行测试,两个失败. 它还动了一个与校验无关的文件.
 
-模型对Python没有错,它对工作有错,它不知道什么被认为是完成的,它被允许写什么,哪些测试是权威的,或者下一个会议应该如何接下来.
+模型不是不懂字符,而是不懂这个工作. 它不知道什么算完成.
 
-这不是模型错误,而是工作台错误. 代理周围的表面缺少了将一击生成变成可靠的,可重启工程的零件.
+这不是模型缺陷,而是工作台缺陷.
 
-## 概念
+## 概念:概念
 
-工作台是模型在任务中包裹的操作环境. 它有七个表面:
+工作台是模型执行任务时处的操作环境,具有七支能力:
 
-| Surface | What it carries | Failure when missing |
+| 支撑能力 | 承载内容 | 缺失时的失败 |
 |---------|-----------------|----------------------|
-| Instructions | Startup rules, forbidden actions, definition of done | Agent guesses what shipping means |
-| State | Current task, touched files, blockers, next action | Each session restarts from zero |
-| Scope | Allowed files, forbidden files, acceptance criteria | Edits leak into unrelated code |
-| Feedback | Real command output captured into the loop | Agent declares success on a 400 |
-| Verification | Tests, lint, smoke run, scope check | "Looks good" reaches main |
-| Review | A second pass with a different role | Builder marks own homework |
-| Handoff | What changed, why, what is left | Next session re-discovers everything |
+| 指令（Instructions） | 启动规则、禁止动作、完成定义 | 智能体猜测交付意味着什么 |
+| 状态（State） | 当前任务、改动文件、阻塞、下一步动作 | 每个会话从零开始 |
+| 范围（Scope） | 允许文件、禁止文件、验收标准 | 修改蔓延到无关代码 |
+| 反馈（Feedback） | 将真实命令输出送回循环 | 智能体收到 400 仍宣告成功 |
+| 验证（Verification） | 测试、代码检查、冒烟运行、范围检查 | “看起来不错”就进入 main |
+| 审查（Review） | 不同角色的第二轮检查 | 构建者自己评判工作是否合格 |
+| 交接（Handoff） | 改了什么、为什么、还剩什么 | 下个会话重新发现一切 |
 
-工作台独立于模型.你可以换模型并保留表面.你不能换表面并保持可靠性.
+工作台独立于模型. 你可以改变模型并保留这些支能力,但不能随意改变支能力也保持可靠性.
 
 ```mermaid
 flowchart LR
-  Task[Task] --> Scope[Scope Contract]
-  Scope --> State[Repo Memory]
-  State --> Agent[Agent Loop]
-  Agent --> Feedback[Runtime Feedback]
-  Feedback --> Verify[Verification Gate]
-  Verify --> Review[Reviewer]
-  Review --> Handoff[Handoff]
+  Task[任务] --> Scope[范围契约]
+  Scope --> State[仓库记忆]
+  State --> Agent[智能体循环]
+  Agent --> Feedback[运行时反馈]
+  Feedback --> Verify[验证关卡]
+  Verify --> Review[审查者]
+  Review --> Handoff[交接]
   Handoff --> State
 ```
 
-循环在状态文件上关闭,而不是聊天历史.聊天是不动态的. 备忘录是记录系统.
+整个循环通过状态文件接,不依赖聊天历史聊天记录可能丢失,仓库才是权威记录系统
 
-### 工作台与快速工程
+### 工作台与提示词工程(工作台与快速工程)
 
-提示告诉模型你想要什么转换.一个工作台告诉模型如何在转换和跨会议上做工作.大多数代理失败故事是工作台失败穿着提示工程服装.
+提示词告诉模型本轮要什么,工作台告诉模型如何跨轮次、跨会话做工作──大多数被称为提示词工程问题的智能体失败,实际是工作台失败──
 
-### 工作台与框架
+### 工作台与框架 (工作台与框架)
 
-框架给你一个运行时间 (LangGraph, AutoGen, Agents SDK).一个工作台给代理一个工作的地方在运行时间.你需要两者.这个迷你轨道是关于第二个.
+框架提供运行时,如LangGraph、AutoGen、Agents SDK──工作台在运行时给智能体提供工作场所──两者都需要──本小专题讨论后者──
 
-### 从原始的推理,而不是从供应商的分类
+### 从基本构件推理而非厂商分类 (从原始的推理,而不是从供应商的分类)
 
-现在很多关于"带工程"的文章. 艾迪·奥斯曼尼,OpenAI,人类,兰格链,马丁·福勒,蒙古DB,人层,增强代码,思维,行程实验室的惊人的列表, 他们不同意什么是带,什么是范围,以及使用什么词汇. 我们不需要选择一边. 七个表面是UX层; 每个工作台下面都是同一组分布式系统原始的,
+当前关于执行框架工程 (?? 运用工程) 的文章很多──阿迪奥斯曼,OpenAI,人类,长链,马丁·福勒,蒙戈DB,人层,增长代码,思维工作,行程实验室 精选列表,以及持续出现的中等和黑客新闻文章,都在讨论它──它们对执行框架的边界,范围和词汇都有看法──我们不必选择边缘──七个支能力是用户体验层;每个工作台底下,都是支可靠后端的同一组分布式系统的基本构建──
 
-运行代理是跨越时间,过程和机器的计算.为了使其可靠,你需要任何生产系统所需的原始元素.
+暂时取消智能体标签――智能体运行是跨时间,进程和机器的计算――要使其可靠,就需要任何生产系统所需的基本组成部分――
 
-| Primitive | What it is | What it carries for an agent |
+| 基本构件 | 它是什么 | 为智能体承载什么 |
 |-----------|------------|------------------------------|
-| Function | Typed handler. Pure where possible. Owns its inputs and outputs. | A tool call, a rule check, a verification step, a model invocation |
-| Worker | Long-lived process that owns one or more functions and a lifecycle | The builder, the reviewer, the verifier, an MCP server |
-| Trigger | Event source that invokes a function | Agent loop tick, HTTP request, queue message, cron, file change, hook |
-| Runtime | The boundary that decides what runs where, with what timeouts and resources | Claude Code's process, LangGraph's runtime, a worker container |
-| HTTP / RPC | The wire between caller and worker | Tool-call protocol, MCP request, model API |
-| Queue | Durable buffer between trigger and worker; back-pressure, retry, idempotency | The task board, the feedback log, the review inbox |
-| Session persistence | State that survives crashes, restarts, model swaps | `agent_state.json`, checkpoints, KV stores, the repo itself |
-| Authorization policy | Who can call what function with which scope | Allowed/forbidden files, approval boundaries, MCP capability lists |
+| 函数（Function） | 带类型的处理程序，尽可能保持纯函数，拥有自身输入与输出 | 工具调用、规则检查、验证步骤、模型调用 |
+| 工作者（Worker） | 拥有一个或多个函数及生命周期的长期进程 | 构建者、审查者、验证者、MCP 服务器 |
+| 触发器（Trigger） | 调用函数的事件源 | 智能体循环节拍、HTTP 请求、队列消息、定时任务、文件变化、钩子 |
+| 运行时（Runtime） | 决定什么在哪里运行，以及超时和资源限制的边界 | Claude Code 进程、LangGraph 运行时、工作者容器 |
+| HTTP / RPC | 调用方与工作者之间的通信线路 | 工具调用协议、MCP 请求、模型 API |
+| 队列（Queue） | 触发器与工作者之间的持久缓冲，提供背压、重试、幂等性 | 任务板、反馈日志、审查收件箱 |
+| 会话持久化（Session persistence） | 在崩溃、重启、模型切换后保留的状态 | `agent_state.json`、检查点、键值存储、仓库本身 |
+| 授权策略（Authorization policy） | 谁能在何种范围内调用什么函数 | 允许/禁止文件、审批边界、MCP 能力列表 |
 
-现在将七个工作桌面地图绘制在这些原始的表面上.
+现在将将七项工作台支能力 (工作台表面) 映射到这些基本构件中.
 
-- **Instructions**政策+函数元数据.规则是检查 (函数).路由器 (`AGENTS.md`) 是运行时间启动的政策.
-- **State** 会议持久性.一个键存储每个步骤都会读取运行时间.文件,KV或DB;持久性语义是重要的,存储后端不是.
-- **Scope**每任务授权政策.允许/禁止的球是ACL.需要的批准是授权网格.
-- **Feedback** 召唤日志写入队列. 每次电话都是记录,持久,可播放.
-- **Verification**函数. 输入的确定性. 任务关闭时触发. 失败关闭.
-- **Review**一个独立的工人,只能阅读建筑物和只能写作审查报告的著作权.
-- **Handoff**由一个会议结束触发器发射的持久记录. 下一个会议的启动触发器读取它.
+- **指令**规则是检查函数――路由器`AGENTS.md`) 是运行时启动的策略.
+- **状态**文件、键值存储或数据库都可以;重要的是持久化语义,而不是存储后端.
+- **范围**允许/禁止的通配模式是访问控制列表 (ACL),需要审批构建权限格 (Permission lattice) 👇
+- **反馈**写入队列调用日志. 每次调用都是持久的记录.
+- **验证**对于输入具有确定性.任务关闭时触发.失败时拒绝放行.
+- **审查**独立工作者,仅有阅读权,仅有写入权,仅有审查报告权.
+- **交接**会议结束触发器发射持久记录,下个会议启动触发器阅读它.
 
-代理循环本身是一个消耗事件 (用户消息,工具结果,计时器点击),调用函数 (模型,然后模型选择的工具),编写记录 (状态,反),并发出触发器 (验证,审查,转发).
+智能体循环本身就是工作者:消费用户消息、工具结果、计时器节拍等事件,调用模型及模型中选中的工具等函数,写入状态和反记录,发出验证、审查、交接触发送信号──它的结构与普通作业处理器相同.
 
-### 流通的模式,转换为原始
+### 将流行模式译回基本构件 (图案流通,转换为原始)
 
-每个流行的带纹都缩小到八个原始的.
+每种流行执行框架模式都归结为以下八种基本构件.
 
-| Vendor or community pattern | What it actually is |
+| 厂商或社区模式 | 实际是什么 |
 |------------------------------|--------------------|
-| Ralph Loop (Claude Code, Codex, agentic_harness book) — re-inject original intent into a fresh context window when the agent tries to stop early | A trigger that re-enqueues a task with a clean context; session persistence carries the goal forward |
-| Plan / Execute / Verify (PEV) | Three workers, one per role, communicating via state and a queue between phases |
-| Harness-compute separation (OpenAI Agents SDK, April 2026) — split control plane from execution plane | Restating control-plane / data-plane. Predates the agent label by decades |
-| Open Agent Passport (OAP, March 2026) — sign and audit every tool call against a declarative policy before execution | An authorization policy enforced by a pre-action worker, with a signed audit queue |
-| Guides and Sensors (Birgitta Böckeler / Thoughtworks) — feedforward rules + feedback observability | Authorization policy + verification functions + observability traces |
-| Progressive compaction, 5-stage (Claude Code reverse engineering, April 2026) | A state-management worker that runs cron-like over session persistence to keep it within a budget |
-| Hooks / middleware (LangChain, Claude Code) — intercept model and tool calls | Triggers + functions wrapped around the runtime's invocation path |
-| Skills as Markdown with progressive disclosure (Anthropic, Flue) | A function registry where the function metadata is loaded into context just-in-time |
-| Sandbox agents (Codex, Sandcastle, Vercel Sandbox) | The compute plane: a runtime with isolated filesystem, network, and lifecycle |
-| MCP servers | Workers exposing functions over a stable RPC, with capability lists as authorization |
+| Ralph Loop（Claude Code、Codex、agentic_harness 书籍）：智能体尝试提前停止时，将原始意图重新注入新上下文窗口 | 将任务以干净上下文重新入队的触发器；会话持久化将目标向前传递 |
+| 计划 / 执行 / 验证（PEV） | 三个工作者各担任一个角色，通过状态与阶段间队列通信 |
+| 执行框架与计算分离（OpenAI Agents SDK，2026 年 4 月）：分离控制平面与执行平面 | 重述控制平面 / 数据平面；该概念比智能体标签早几十年 |
+| Open Agent Passport（OAP，2026 年 3 月）：执行前按声明式策略签名并审计每次工具调用 | 动作前工作者执行授权策略，并附带签名审计队列 |
+| 指引与传感器（Guides and Sensors，Birgitta Böckeler / Thoughtworks）：前馈规则与反馈可观测性 | 授权策略、验证函数、可观测性追踪 |
+| 五阶段渐进压缩（Claude Code 逆向工程，2026 年 4 月） | 像定时任务一样作用于会话持久化的状态管理工作者，使其保持在预算内 |
+| 钩子 / 中间件（LangChain、Claude Code）：拦截模型和工具调用 | 包裹运行时调用路径的触发器与函数 |
+| 渐进披露的 Markdown 技能（Anthropic、Flue） | 函数注册表，函数元数据按需及时加载到上下文 |
+| 沙箱智能体（Codex、Sandcastle、Vercel Sandbox） | 计算平面：文件系统、网络、生命周期隔离的运行时 |
+| MCP 服务器 | 通过稳定 RPC 暴露函数的工作者，以能力列表作为授权 |
 
-每个进口都是在该表中,代理社区到达一个原始的分布式系统中已经有一个名字,给它一个新的.有用的标签用于营销;不有用的工程词汇.
+标签是已知名的分布式系统基本构件,重新赋予新的名称.
 
-### 收据实际上说什么
+### 证据究竟说明什么?
 
-现在,这种"超级型号"的说法有很多数字,值得知道,因为它们也是唯一一个诚实的反对"等待更聪明的模型"的论点.
+执行框架重于模型的主张如今有数字支持.值得了解,因为这也是反对更聪明的模型的唯一诚实论据.
 
-- 终端台2.0 相同的模型,使用权变化将编码代理从前30名之外移至第五名 (LangChain, *Anatomy of an Agent Harness*).
-- 公司删除了其代理工具的80%;成功率从80%升至100% (MongoDB).
-- 通过仅仅利用利用优化 (MongoDB) 提高了法律代理的准确度.
-- 企业AI代理项目中有88%未能达到生产.失败的原因是运行时间而不是推理 (preprints.org,2026年3月*语言代理商的利用工程).
-- 根据2025年的三个受欢迎的开源框架的基准研究,任务完成率为50%;长文本WebAgent在长文本条件下从40-50%下降到10%以下,主要是由于无限循环和目标损失 (在2026年初的写作中广泛覆盖).
+- 终端台2.0:同一个模型,仅改变执行框架,就使编码智能体从前30名之外升至第5名(长链,智能体执行框架剖析,机器人运用器的解剖) ⋅
+- 翻译:删除智能体80%的工具,成功率从80%升至100%
+- 哈维:仅优化执行框架,法律智能体准确率就翻倍以上
+- 88%的企业AI智能体项目未能进入生产.
+- 根据下文条件,WebAgent从4050%下降到10%以下,主要由无限循环和目标丢失造成.
 
-模型确实随着时间的推移吸收了这种技巧. 结果是,今天,载荷工程是围绕模型而不是内部的,并且承载这种负载的原始品是每个生产系统都需要的.
+结论不是执行框架永远胜出──模型确实随着时间的吸收而成的执行框架技巧──结论是,今天承担关键作用的工程在模型周围,而不是模型内部;承担这些作用的基本组成部分,就是所有生产系统总是需要的那些──
 
-### 销售人员的写字停止短暂
+### 厂商文章止步于何处(供应商写作停留在哪里)
 
-这就是你不需要对此有礼貌的部分.
+这部分不必是客气.
 
-- 兰格链的*代理的解剖学*列出了十一个组件:提示,工具,,沙盒,配套,内存,技能,子弹和运行时间"循环".它不列表排队,作为部署单位的员工,触发语义,作为单独的关注,或授权政策的会议持久性.它将作为一个你配置的对象,而不是一个你部署的系统.
-- 艾迪·奥斯曼尼的"机器人"工程部`Agent = Model + Harness`没有说一个带是什么. 它读作立场,而不是规范.
-- 亚洲人体和OpenAI在表面上最深入,但保持在自己的运行时间内. 2026年4月的Agents SDK中的"带计算分离"公告是第一个明确支持控制平面/数据平面分离的供应商.这是一个原始的想法,不是新的.
-- 机器人带书将带视为一个配置对象 (Jaymin West的*Agentic Engineering*第6章),其中最强的条款是"机器人系统中的首要安全边界是带".
-- 黑客新闻线程不断到达同一地点. 2026年4月的线程*代理链接属于沙盒外*认为该链接应该像"一个在一切之外的超级监视器,根据环境和用户授权访问".
+- 长链智能体执行框架剖析(代理运用器的解剖) 理核心执行框架组件:提示词,工具,子,沙箱,编排,记忆,技能,子智能体以及运行时循环──但没有指出队列,作为部署单元工作者,触发语义,作为独立关注点的会话持久化或授权策略. 它将执行框架视为配置对象,而不是部署的系统──
+- 艾迪奥斯曼尼智能体执行框架工程(代理器工程) 给出`Agent = Model + Harness`和棘轮模式,但没有说明执行框架由什么构成.
+- 关于这些支能力的讨论最深入,但仍在自身运行时内.
+- 机器人_harness 书籍将执行框架视为配置对象(Jaymin West智能体工程,Agentic Engineering,第6章),其中最有力的句子之一是执行框架是智能体系统的主要安全边界;;这只是一种说法重述授权策略;;
+- 黑客新闻 讨论不断回到同一点.2026年4月智能体执行框架应该在沙箱外(代理带属于沙箱外) 主张,执行框架应更像置于一切之外.根据上下文和用户授权访问的虚拟机监控器──这仍然将授权策略作为独立平面.
 
-它们是写出已经存在的系统的 UX描述.我们正在写出系统.当系统正确构建时,七面都会从原始中掉下来.当它被错误构建时,没有多少`AGENTS.md`抛光解决了缺失的排队.
+无需反对任何文章,也能看到缺点:它们在写一个既有系统的用户体验描述,我们则在构建系统.`AGENTS.md`也没有缺失队列.
 
-所以,当你听到"带工程"的时候, 转换为原始. 提示和规则是政策和功能. 架是跑步时间. 防护轨道是授权+验证. 子是触发器. 记忆是持续的会议. 拉尔夫环是排队. 们是工人. 沙盒是计算飞机. 词汇库改变,工程学不会. 工作台是面向代理的UX; 带,在下一个供应商重组中存活的意义上, 是功能,工人,触发器,运行时间,排队,坚持和政策正确连接在一起.
+因此,在其他地方听到执行框架工程时,应将其转化为基本构件.提示词和规则是策略和函数,脚手架是运行时,护是授权加验证,子是触发器,记忆是会话持久化,拉尔夫环是重新加入队伍,子智能体是工作者,沙箱是计算平面.词汇会面变化,工程不会工作.台面向智能体的用户体验;能够接受下一轮的厂商概念重塑的执行框架,则是正确连接的函数,工作者,触发器,运行时间,队列,持久化和策略.
 
 ```figure
 wb-seven-surfaces
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`首先是只作为提示,然后是有线的七个表面.相同的模型,相同的任务.脚本计算失败运行中缺失的表面,然后打印失败模式报告.
+`code/main.py`对于同一微型仓库任务运行两次:先仅用提示词,再连接七支能力――同一模型、同一任务――脚本统计失败运行中缺失支能力,并打印失效模式报告――
 
-备忘录任务是小的:将输入验证添加到一个文件 FastAPI 式处理器中,并写一个通过测试.
+仓库任务刻意保持小规模:为单文件快速API 式处理器添加输入试验,并写一个通过试验.
 
-运行它:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-输出:两次运行的隔离记录,`failure_modes.json`总结了即时运行, 并为工作台运行作出一线判决.
+输出:两次运行的并排日志、汇总仅提示词运行的 `failure_modes.json`工作台运行的判定结果.
 
-经纪人是一个基于规则的小块, 问题是表面, 而不是模型. 在这个迷你轨道的其他部分,
+智能体是微型规则,重点在于支能力而不是模型. 在本小专题的余课中,你将每项支能力重建成真正可重复的产品.
 
-## 用它
+## 实际应用 (使用它)
 
-现在,三个工作桌面已经存在于自然界,
+现实中已经有工作台支能力的三个地方,即使没有人这样称呼:
 
-- **Claude Code, Codex, Cursor.** `AGENTS.md`其他`CLAUDE.md`命令是范围,子是验证.
-- **LangGraph, OpenAI Agents SDK.**检查点和会议店是州的表面. 交付是交付的表面.
-- **CI on a real repo.**检测,,检查类型是验证.  PR 模板是交付. 编码所有者是审查.
+- **Claude Code、Codex、Cursor。** `AGENTS.md`和 `CLAUDE.md`是指令支能力;斜命令是范围;子是验证.
+- **LangGraph、OpenAI Agents SDK。**检查点和会话存储是状态支能力,交接就是交接支能力──
+- **真实仓库的 CI。**测试、代码检查和类型检查是验证;PR 模板是交接;CODEOWNERS是审查──
 
-工作台工程是使这些表面明确和可重复使用的学科,而不是让每个团队重新发现它们.
+工作台工程就是明确这些支能力,并使其可重复使用,而不是让每个团队重新发现它们.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-workbench-audit.md`现在,我们可以在一个工作桌上进行检查,检查一个现有 repo 面积和报告,这些报告是缺失的,是部分的,并且是健康的.
+`outputs/skill-workbench-audit.md`是可移植技能,审计现有仓库的七个工作台支能力,报告缺失,部分具备或健康状态.
 
-## 运动
+## 练习(练习)
 
-1. 选择一个已经运行代理的备忘录,从0 (缺失) 到2 (健康) 评分.你最弱的表面是什么?
-2. 延长时间`main.py`检查验网关会发现它.
-3. 给自己的产品添加一个第八个表面,证明为什么它不会崩到现有的七个.
-4. 通过不同的片代理重新运行脚本,让一个额外的文件写出幻觉.
-5. 从14·26阶段到7个表面上映出五种行业重复故障模式.每个表面都设计成吸收哪种模式?
+1. 选择已运行的智能体的仓库,为7支能力从0(缺失) 到2(健康) 评分.
+2. 扩展`main.py`让仅仅提示词运行也产生虚假的成功宣传.
+3. 为了增加自己的产品的第八支能力,说明为什么它不能归纳到现有七支.
+4. 另一个会见的智能体,重新运行脚本.
+5. 将第14阶段 · 26个行业常见失效模式映射到七支能力.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Workbench | "The setup" | Engineered surfaces around the model that make work reliable |
-| Surface | "A doc" or "a script" | A named, machine-readable input the agent reads or writes every turn |
-| System of record | "The notes" | The file the agent treats as truth when chat history is gone |
-| Definition of done | "Acceptance" | An objective, file-backed checklist the agent cannot fake |
-| Workbench audit | "Repo readiness check" | A pass over the seven surfaces that flags missing pieces before work begins |
+| 工作台（Workbench） | “配置环境” | 模型周围经过工程设计、使工作可靠的支撑能力 |
+| 支撑能力（Surface） | “文档”或“脚本” | 智能体每轮读写的、具名且机器可读的输入 |
+| 权威记录系统（System of record） | “笔记” | 聊天历史消失后，智能体视为事实来源的文件 |
+| 完成定义（Definition of done） | “验收” | 有文件依据、客观且智能体无法伪造的清单 |
+| 工作台审计（Workbench audit） | “仓库就绪检查” | 工作开始前检查七项支撑能力，标记缺失部分 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-读这些作为数据点,而不是权威. 每一个都是部分分类. 在决定是否采用之前,把每个概念都转化为原始 (函数,工作者,触发器,运行时间,HTTP/RPC,排队,持久性,政策).
+在使用之前,将每个概念转化为基本组成部分:函数,工作者,触发器,运行时,HTTP/RPC,队列,持久化,策略.
 
-供应商的框架:
+厂商视角:
 
-- [Addy Osmani, Agent Harness Engineering](https://addyosmani.com/blog/agent-harness-engineering/) `Agent = Model + Harness`子的图案;基础设施薄
-- [LangChain, The Anatomy of an Agent Harness](https://blog.langchain.com/the-anatomy-of-an-agent-harness/)十一个组件:提示,工具,子,配乐,沙盒,记忆,技能,子弹,运行时间;遗漏排列,部署, authz
-- [OpenAI, Harness engineering: leveraging Codex in an agent-first world](https://openai.com/index/harness-engineering/)Codex团队对它们运行时间周围的表面的视角
-- [OpenAI, Unrolling the Codex agent loop](https://openai.com/index/unrolling-the-codex-agent-loop/) 代理循环缩小到一个`while`函数调用
-- [Anthropic, Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)在特定运行时间内长视界表面
-- [Anthropic, Harness design for long-running application development](https://www.anthropic.com/engineering/harness-design-long-running-apps)应用设计说明
-- [LangChain Deep Agents harness capabilities](https://docs.langchain.com/oss/python/deepagents/harness)运行时间配置表面
+- [Addy Osmani《智能体执行框架工程》（Agent Harness Engineering）](https://addyosmani.com/blog/agent-harness-engineering/)其他:`Agent = Model + Harness`与棘轮模式,基础设施论述较薄
+- [LangChain《智能体执行框架剖析》（The Anatomy of an Agent Harness）](https://blog.langchain.com/the-anatomy-of-an-agent-harness/)核心执行框架组件 提示词,工具,子,编排,沙箱,记忆,技能,子智能体,运行时;遗漏队列,部署和授权
+- [OpenAI《执行框架工程：在智能体优先世界中利用 Codex》（Harness engineering: leveraging Codex in an agent-first world）](https://openai.com/index/harness-engineering/)团队对运行时周围支能力的看法
+- [OpenAI《展开 Codex 智能体循环》（Unrolling the Codex agent loop）](https://openai.com/index/unrolling-the-codex-agent-loop/)将智能体循环归结为围绕函数调用`while`
+- [Anthropic《长时间运行智能体的有效执行框架》（Effective harnesses for long-running agents）](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)特定运行时中的长周期支能力
+- [Anthropic《长时间应用开发的执行框架设计》（Harness design for long-running application development）](https://www.anthropic.com/engineering/harness-design-long-running-apps)应用设计笔记
+- [LangChain Deep Agents 执行框架能力](https://docs.langchain.com/oss/python/deepagents/harness)运行时配置接口
 
-实践者用处细节的作品:
+含可用细节的实践文章:
 
-- [Martin Fowler / Birgitta Böckeler, Harness engineering for coding agent users](https://martinfowler.com/articles/harness-engineering.html)指导 (前进传输) +传感器 (反);最干净的控制理论框架
-- [HumanLayer, Skill Issue: Harness Engineering for Coding Agents](https://www.humanlayer.dev/blog/skill-issue-harness-engineering-for-coding-agents)"这不是模型问题,而是配置问题"
-- [MongoDB, The Agent Harness: Why the LLM Is the Smallest Part of Your Agent System](https://www.mongodb.com/company/blog/technical/agent-harness-why-llm-is-smallest-part-of-your-agent-system)收据:80%至100%的真实性,哈维两倍的准确性,终端位最高30至最高5
-- [Augment Code, Harness Engineering for AI Coding Agents](https://www.augmentcode.com/guides/harness-engineering-ai-coding-agents) 限制-第一步通行
-- [Sequoia podcast, Harrison Chase on Context Engineering Long-Horizon Agents](https://sequoiacap.com/podcast/context-engineering-our-way-to-long-horizon-agents-langchains-harrison-chase/) 运行时间问题与模型问题
+- [Martin Fowler / Birgitta Böckeler《编码智能体用户的执行框架工程》（Harness engineering for coding agent users）](https://martinfowler.com/articles/harness-engineering.html)导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演: 导演:
+- [HumanLayer《技能问题：编码智能体执行框架工程》（Skill Issue: Harness Engineering for Coding Agents）](https://www.humanlayer.dev/blog/skill-issue-harness-engineering-for-coding-agents)没有模型问题,而是配置问题
+- [MongoDB《智能体执行框架：为什么 LLM 是智能体系统中最小的部分》（The Agent Harness: Why the LLM Is the Smallest Part of Your Agent System）](https://www.mongodb.com/company/blog/technical/agent-harness-why-llm-is-smallest-part-of-your-agent-system)证据包括Vercel从80%到100%的哈维准确率翻倍 终端位从前30名外到前5名
+- [Augment Code《AI 编码智能体的执行框架工程》（Harness Engineering for AI Coding Agents）](https://www.augmentcode.com/guides/harness-engineering-ai-coding-agents)首要的讲解
+- [Sequoia 播客，Harrison Chase 谈长周期智能体上下文工程（Context Engineering Long-Horizon Agents）](https://sequoiacap.com/podcast/context-engineering-our-way-to-long-horizon-agents-langchains-harrison-chase/)运行时问题重重模型问题
 
-书籍,论文和参考实施:
+书籍、论文和参考实现:
 
-- [Jaymin West, Agentic Engineering — Chapter 6: Harnesses](https://www.jayminwest.com/agentic-engineering-book/6-harnesses) 长度处理,把带作为主要的安全边界
-- [preprints.org, Harness Engineering for Language Agents (March 2026)](https://www.preprints.org/manuscript/202603.1756)作为控制/代理/运行时间的学术框架
-- [walkinglabs/awesome-harness-engineering](https://github.com/walkinglabs/awesome-harness-engineering) 评选文本,评估,可观测性,编排
-- [ai-boost/awesome-harness-engineering](https://github.com/ai-boost/awesome-harness-engineering)替代选定列表 (工具,评估,内存,MCP,权限)
-- [andrewgarst/agentic_harness](https://github.com/andrewgarst/agentic_harness) 随着Redis支持的内存和评估套件的生产准备的参考实现
-- [HKUDS/OpenHarness](https://github.com/HKUDS/OpenHarness) 开放代理带内置个人代理
+- [Jaymin West《智能体工程》第 6 章：执行框架（Agentic Engineering — Chapter 6: Harnesses）](https://www.jayminwest.com/agentic-engineering-book/6-harnesses)书籍级讨论将执行框架视为主要安全边界
+- [preprints.org《语言智能体执行框架工程》（Harness Engineering for Language Agents，2026 年 3 月）](https://www.preprints.org/manuscript/202603.1756)控制,自主性,运行时的学术表述
+- [walkinglabs/awesome-harness-engineering](https://github.com/walkinglabs/awesome-harness-engineering)包含下文,评估,可观测性,编排的精选阅读列表
+- [ai-boost/awesome-harness-engineering](https://github.com/ai-boost/awesome-harness-engineering)其他精选列表,包括工具,评估,记忆,MCP,权限
+- [HKUDS/OpenHarness](https://github.com/HKUDS/OpenHarness)个人智能体的开放执行框架
 
-哈克新闻值得阅读的线程是因为分歧,而不是共识:
+值得阅读分歧而非共识的黑客新闻 讨论:
 
-- [HN: Effective harnesses for long-running agents](https://news.ycombinator.com/item?id=46081704)
-- [HN: Improving 15 LLMs at Coding in One Afternoon. Only the Harness Changed](https://news.ycombinator.com/item?id=46988596)
-- [HN: The agent harness belongs outside the sandbox](https://news.ycombinator.com/item?id=47990675)要求作为单独飞机授权
+- [HN：长时间运行智能体的有效执行框架（Effective harnesses for long-running agents）](https://news.ycombinator.com/item?id=46081704)
+- [HN：一下午改善 15 个 LLM 的编码表现，只改变执行框架（Improving 15 LLMs at Coding in One Afternoon. Only the Harness Changed）](https://news.ycombinator.com/item?id=46988596)
+- [HN：智能体执行框架应在沙箱之外（The agent harness belongs outside the sandbox）](https://news.ycombinator.com/item?id=47990675)的主张将授权作为独立平面
 
-在本课程中交叉引用:
+本课程内部交叉引用:
 
-- 阶段14 · 23  开放Telemetry GenAI公约:传感器文献指出的可观性层
-- 阶段 14 · 26  失败模式目录七个表面是设计的吸收
-- 阶段14 · 27  直接注射的防御措施,在授权政策原始状态下
-- 阶段14 · 29  制作运行时间 (排列,事件, cron):本课中的原始在部署中生活
+- 第14阶段 · 23:开放电气技术 约定,传感器文献指向可观测性层
+- 第14阶段 · 26: 七项支能力设计用于解决失效模式目录
+- 第14阶段 · 27: 授权策略基本构件上的提示词注入防御
+- 第14阶段 · 29:生产运行时(队列、事件、定时任务),即本课程的基本组成部分在部署中的落点

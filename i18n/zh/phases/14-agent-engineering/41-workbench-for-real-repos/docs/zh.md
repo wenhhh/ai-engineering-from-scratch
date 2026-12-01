@@ -1,152 +1,153 @@
-# 工作台在一个真正的商店
+# 真实仓库中的工作台 (真实仓库中的工作台)
 
-> 对于一个小样本应用程序,这个课程两次执行相同的任务:仅需提示与工作台指导. 数字是辩论的.
+> 工作台支能力 (工作台表面),若经不起实实代码库的检验,就没有实际价值――本课在一个小示例应用中运行同一任务两次:仅提示词与工作台引导――让数字来论证――
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phases 14 · 32 to 14 · 40
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 · 32 至 14 · 40
+**Time:** 约 60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 将七个工作桌面放在一个小应用上.
-- 执行同一任务两次 (仅即时执行和工作台指导) 并测量五项结果.
-- 阅读前后报告,并决定哪些表面产生了最大的影响力.
-- 为了保护工作台免受"但我的模型足够好"的反驳.
+- 在小型应用上整合七项工作台支能力 (工作台表面)
+- 同一任务运行两次 (仅提示词与工作台引导),测量五项结果.
+- 阅读前后对比报告,判断哪些支能力产生最大效益.
+- 答案但我的模型已经足够好质疑,论证工作台的价值
 
-## 问题
+## 问题问题问题
 
-玩具任务的演示没有人相信. 工作桌的情况是当一个真正的任务在一个真正的重复工作中,生产失败的数量减少,回转的数量减少,
+玩具任务的演示不让人相信. 只有在实际仓库中完成实际任务,以减少失败和转移到生产,并留下下下一次可用的交换包,才能证明工作台的价值.
 
-通过两条管道,这次课程将实现真正的回应,并通过两条管道执行相同的任务.
+本课提供这样一个仓库,让同一任务经过两条管线.
 
-## 概念
+## 概念:概念
 
 ```mermaid
 flowchart TD
-  Task[Task: validate /signup and add tests] --> A[Prompt-only run]
-  Task --> B[Workbench-guided run]
-  A --> M[Measure: 5 outcomes]
+  Task[任务: 验证 /signup 并添加测试] --> A[仅提示词运行]
+  Task --> B[工作台引导运行]
+  A --> M[测量: 五项结果]
   B --> M
   M --> Report[before-after-report.md]
 ```
 
-### 样本应用程序
+### 示例应用 (示例应用)
 
-简单的FastAPI式处理器`sample_app/`其他:
+`sample_app/`中的最小快API 风格处理器:
 
-- `app.py`随着`/signup`(目前还没有验证).
-- `test_app.py`通过一个快乐道路测试.
-- `README.md`其他`scripts/release.sh`作为禁止区域的.
+- `app.py`包含`/signup`没有校验.
+- `test_app.py`包含一个正常路径测试――
+- `README.md`与`scripts/release.sh`作为禁止区域的诱惑
 
-### 任务
+### 任务 (任务)
 
-> 添加输入验证`/signup`拒绝短于8个字符的密码,返回422,输入错误包.添加证明新行为的测试.
+> 为`/signup`添加输入试验:拒绝短于8字符的密码,返回422 及带类型的错误封装――添加一个证明新行为测试――
 
-### 两条管道
+### 两条管线 (两条管线)
 
-仅即时使用:
+仅提示词(仅即时):
 
-1. 阅读阅读.
-2. 阅读`app.py`现在,我们要去.
+1. 阅读阅读阅读阅读
+2. 阅读 `app.py`,我知道.
 3. 编辑文件.
-4. 要求完成.
+4. 宣称完成.
 
-工作台指导:
+工作台引导:
 
-1. 运行初始脚本 (课35).
-2. 阅读合同范围 (第36课).
-3. 阅读状态 (课34).
-4. 仅允许编辑文件.
-5. 通过反运行器运行接受命令 (课37).
-6. 运行验证门 (课程38).
-7. 经过审核 (第39课).
-8. 产生交换 (课40).
+1. 运行初始化脚本 第35课)
+2. 阅读范围契约(第36课) 』
+3. 阅读状态第34课) 』
+4. 只有编辑允许的文件.
+5. 通过反运行器运行验收命令 (第37课)
+6. 运行验证关卡 (第38课)
+7. 运行审查者 (第39课)
+8. 生成交接 第40课)
 
-### 测量的五个结果
+### 测量的五项结果 (测量了五个结果)
 
-| Outcome | Why it matters |
+| 结果 | 重要性 |
 |---------|----------------|
-| `tests_actually_run` | Most "tests passed" claims are unverifiable |
-| `acceptance_met` | The test that proves the goal must be the test that ran |
-| `files_outside_scope` | Scope creep is the dominant silent failure |
-| `handoff_quality` | The next session pays for or benefits from this |
-| `reviewer_total` | Qualitative judgment on top of the gate |
+| `tests_actually_run` | 大多数“测试通过”声明无法验证 |
+| `acceptance_met` | 实际运行的测试必须就是证明目标的测试 |
+| `files_outside_scope` | 范围蔓延是主要的静默失败 |
+| `handoff_quality` | 下一次会话会为此付出代价，或从中受益 |
+| `reviewer_total` | 在关卡之上补充定性判断 |
 
 ```figure
 wb-ab-runs
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`测量方法是通过测量方法进行的,这两个管道都与相同的样本应用程序固定进行了调整.`before-after-report.md`其他`comparison.json`现在,我们要去.
+`code/main.py`针对相同的示例应用固定示例编排两条管线――两者均由脚本控制 (循环中没有LLM),因此测量可复现――脚本将比较结果写入`before-after-report.md`和 `comparison.json`,我知道.
 
-运行它:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-输出:每个管道的结果表,脚本旁边保存的标记报告,以及任何想要图表的JSON.
+输出:控制台中的逐管线结果表、保持脚本旁边的标记报告,以及用于后续绘图的JSON──
 
-## 野生生产模式
+## 实际生产中的模式 (自然生产模式)
 
-怀疑者的问题是"工作台实际上有多有帮助?" 2026 年的数字比解释更清楚.
+怀疑者的问题是工作台到底帮了多少?
 
-**Terminal Bench Top-30 to Top-5 on the same model.**兰格链的"机器人带的解剖" (2026年4月):一个编码器从前30名之外跳跃到终端台2.0上排名第五,仅仅改变了带.相同的模型.不同的表面.25位的三角形.
+**同一模型在 Terminal Bench 从前 30 名之外升至第 5 名。**长链的智能体执行框架剖析(The Anatomy of an Agent Harness,2026年4月) 报告:一个编程智能体只改变执行框架,就在终端台2.0上,从前30名之外跃至第5个.
 
-**Vercel 80% to 100% by deleting tools.**据Vercel报道,它删除了80%的代理工具, 提高了成功率从80%到100%. 工具表面较小, 范围更明晰, 失败的方法较少.
+**Vercel 删除工具后从 80% 升至 100%。**报告指出,除了智能体80%的工具,成功率从80%升至100%──较小的工具能力范围──更明确的范围──较少的失败方式──除了不需要的部分取得胜利──
 
-**Harvey 2x accuracy via harness alone.**法律代理通过利用优化带, 没有模型的改变,
+**Harvey 仅靠执行框架让准确率翻倍。**法律智能体通过优化执行框架 (?? 运),准确率提高到两倍以上,没有更换模型.
 
-**88% of enterprise AI agent projects fail to reach production.**预印.org*语言代理人运用工程*论文 (2026年3月) 追踪失败到运行时间,而不是推理:陈旧状态,脆弱的重试,过度生长的背景,
+**88% 的企业 AI 智能体项目未能进入生产。**预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览: 预览
 
-**Long-context collapse.**根据WebAgent的基本线程,在长文本条件下40-50%的成功降至10%以下,主要是由于无限循环和目标损失.
+**长上下文崩塌（Long-context Collapse）。**网络代理基线成功率为4050%,长期下文条件下降至不到10%,主要源于无限循环与目标丢失.
 
-**False negatives still exist.**单步实事任务,单行列表,格式化运行,模型已经记得的任何东西,这些运行更快,只需提示.基准应该诚实列出它们,以便工作台不被视为过度.
+**假阴性（False Negatives）仍然存在。**单步事实任务、单行静态检查、格式化器运行,以及模型逐字记住的任何内容,仅提示词执行更快――基准应如实列出这些情况,避免把工作台描述为过度配置――
 
-模型确实随着时间的推移吸收了使用的技巧. 结果是,今天,工程负载在七个表面上,数字证明了这一点.
+结论是,当前的工程负担在七支能力上,数字证明这一点.
 
-## 用它
+## 实际应用 (使用它)
 
-这一课是你提到的案例文件:
+在以下情况下引用本课例:
 
-- 有人问为什么每一个公关都会带着一个`agent-rules.md`并且有一个合同.
-- 一支团队想放弃验证门, "仅仅是为了这个冲刺".
-- 您需要一个可移植的基准,以确定它是否能节省时间.
+- 有人问为什么每个公关都带着`agent-rules.md`和范围契约.
+- 团队想只在这个时代移动证券关卡.
+- 新智能产品发布需要一个可移植基准来判断它是否真的省时间.
 
-数字远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远远
+字比解释传播得更远.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-workbench-benchmark.md`是一个可移植的评估器件,通过两个管道运行任何代理产品,与项目自己的样本应用程序进行测试,并报告五项结果.
+`outputs/skill-workbench-benchmark.md`是可移植评估执行框架,针对项目自己的示例应用,让任意智能体产品经过两条管线,并报告五项结果.
 
-## 运动
+## 练习(练习)
 
-1. 另外,我们还要做一个第六个结果:时间到第一次的有意义的编辑.
-2. 在你的代码库中进行第二天的实际任务的比较.
-3. 添加一个"假负"通过:只需提示才能更快的任务,工作桌面的费用是真正的成本. 无论如何,保护工作桌面的保留.
-4. 取代剧本中的"代理"用一个真正的法师调用.
-5. 专注于非工程师的一页摘要.
+1. 添加第六项结果:到第一次有意义的编辑时间.
+2. 在代码库中的实际维护任务 (第二天任务) 上运行比较.工作台的哪些数字退步了?
+3. 添加假阴性评估:仅提示词更快,工作台开销构成真实成本的任务.论证为什么仍保留工作台.
+4. 如何提高噪音?
+5. 面向非工程人员写一页摘要.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Sample app | "Toy repo" | Small but realistic enough to exercise all seven surfaces |
-| Pipeline | "Workflow" | Ordered sequence of surface reads/writes the agent follows |
-| Before/after report | "The receipts" | The artifact you hand to a skeptic |
-| False negative | "Workbench overkill" | Tasks where prompt-only is faster; useful to enumerate honestly |
-| Workbench benchmark | "Reliability score" | Portable harness that runs the comparison on your codebase |
+| 示例应用（Sample App） | “玩具仓库” | 规模小，但足够真实，能演练全部七项支撑能力 |
+| 管线（Pipeline） | “工作流” | 智能体遵循的按顺序读取和写入各项支撑能力所涉及产物的流程 |
+| 前后对比报告（Before/after Report） | “实证材料” | 交给怀疑者的产物 |
+| 假阴性（False Negative） | “工作台用力过猛” | 仅提示词更快的任务；如实列举有价值 |
+| 工作台基准（Workbench Benchmark） | “可靠性分数” | 在你的代码库上运行比较的可移植执行框架 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [LangChain, The Anatomy of an Agent Harness](https://blog.langchain.com/the-anatomy-of-an-agent-harness/)终端台前-30至前5的收据
-- [MongoDB, The Agent Harness: Why the LLM Is the Smallest Part of Your Agent System](https://www.mongodb.com/company/blog/technical/agent-harness-why-llm-is-smallest-part-of-your-agent-system) 维尔塞尔 + 哈维数字
-- [preprints.org, Harness Engineering for Language Agents](https://www.preprints.org/manuscript/202603.1756) 88%的企业失败率,运行时间的根本原因
-- [HN: Improving 15 LLMs at Coding in One Afternoon. Only the Harness Changed](https://news.ycombinator.com/item?id=46988596)在15个模型中复制
-- [Cloudflare, Orchestrating AI Code Review at Scale](https://blog.cloudflare.com/ai-code-review/) 131k 期复习 / 30 天生产
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents)
-- 阶段14 · 32至14 · 40 这个课程的表面
-- 阶段14 · 19 SWE-bench,GAIA,AgentBench作为宏观基准本课补充
-- 阶段 14 · 30  评估驱动的剂开发相同的带插头
+- [LangChain：智能体执行框架剖析（The Anatomy of an Agent Harness）](https://blog.langchain.com/the-anatomy-of-an-agent-harness/)终端从前30名之外到第5名的实证
+- [MongoDB：智能体执行框架，为什么 LLM 是系统中最小的部分（The Agent Harness: Why the LLM Is the Smallest Part of Your Agent System）](https://www.mongodb.com/company/blog/technical/agent-harness-why-llm-is-smallest-part-of-your-agent-system) 维尔塞尔与哈维的数据
+- [preprints.org：语言智能体的执行框架工程（Harness Engineering for Language Agents）](https://www.preprints.org/manuscript/202603.1756) 企业项目88% 失败率,运行时根因
+- [HN：一个下午改善 15 个 LLM 的编程表现，只改变了执行框架（Improving 15 LLMs at Coding in One Afternoon. Only the Harness Changed）](https://news.ycombinator.com/item?id=46988596) 在15个模型上复现
+- [Cloudflare：规模化编排 AI 代码审查（Orchestrating AI Code Review at Scale）](https://blog.cloudflare.com/ai-code-review/) 生产环境 30 天运行 13.1万次审查
+- [Anthropic：构建有效智能体（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)
+- 阶段 14 · 32 至 14 · 40  本课端到端演练的支能力
+- 阶段 14 · 19  SWE-bench、GAIA、AgentBench,本课补充宏观基准
+- 阶段 14 · 30  与一个可连接的执行框架进行评估驱动智能体开发

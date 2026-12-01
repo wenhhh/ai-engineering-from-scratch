@@ -1,44 +1,44 @@
-# 技能图书馆和终身学习 (旅行社)
+# 技能库与终身学习(技能图书馆和终身学习,旅行者)
 
-> 旅行者 (Wang等等,TMLR 2024) 将可执行代码视为技能.技能通过环境反命名,可检索,可组合和精炼.这是克劳德代理SDK技能,技能套件和2026技能图书馆模式的参考架构.
+> 航海机 (Voyager) 号 (Wang 等人,TMLR 2024) 将可执行代码视为技能 (Skill) 号 (技能名稱),可检索,可组合,并由环境反推动改进.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 07 (MemGPT), Phase 14 · 08 (Letta Blocks)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 07（MemGPT）、阶段 14 · 08（Letta 记忆块，Letta Blocks）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 命名旅行者三部份 自动课程,技能库,反复提示 和每个组件的作用.
-- 解释为什么旅行者编写了行动空间代码,而不是原始命令.
-- 实现一个具有注册,检索,组合和故障驱动的精炼的 stdlib技能库.
-- 绘制旅行者模式,将2026年克劳德特工 SDK技能和技能套件生态系统介绍.
+- 讲出旅行者的三个组件:自动课程 (自动课程) 技能库 (技能库) 技能库 (技能库) 代提示 (反复提示) 以及各自的作用.
+- 解释为什么旅行者将行动空间设为代码而不是原始命令.
+- 通过标准库实现支持注册,检查,组合和失败驱动改进的技能库.
+- 将旅行者模式映射到2026年 克劳德代理 SDK 技能和技能套装 生态
 
-## 问题
+## 问题问题问题
 
-那些在每次会议中重建一切能力的人,都做了三件事:
+每次会议都从头上重建所有智能体,会犯三个错误:
 
-1. **Waste tokens.**每个任务都会重新引发相同的推理.
-2. **Lose progress.**修改在A会话中学习的,不会转移到B会话中.
-3. **Fail on long-horizon composition.**复杂的任务需要能力等级; 一次提示不能表达它们.
+1. **浪费词元（Waste tokens）。**每个任务都重新提出相同的推理.
+2. **丢失进展（Lose progress）。**会话 A 学到的纠正不能转移到会话 B.
+3. **无法完成长时程组合（Fail on long-horizon composition）。**复杂任务需要能力级别,单次提示无法表达.
 
-旅行者的答案:把每一个可重复使用的功能都视为一个名字的代码,存储在图书馆里,
+旅行者回答是:将每项可复用能力视为命名代码片段,存储在库中,根据相似性检查,与其他技能组合,并根据执行反改进.
 
-## 概念
+## 概念:概念
 
-### 三个组成部分
+### 三个组件 (三个组件)
 
-旅行者 (arXiv:2305.16291) 建立了一个代理在:
+旅行者: 周围:
 
-1. **Automatic curriculum.**根据代理人的当前技能和环境状态,一个好奇心驱动的提议者选择下一个任务.
-2. **Skill library.**每个技能都是可执行的代码.任务成功时,新技能被添加.技能通过查询到描述相似性获取.
-3. **Iterative prompting mechanism.**在失败时,代理收到执行错误,环境反和自我验证输出,然后改进技能.
+1. **自动课程（Automatic curriculum）。**根据智能体当前技能集和环境状态,选择下一个任务――探索是自底向上――
+2. **技能库（Skill library）。**每个技能都是可执行的代码.任务成功时,增加新的技能,根据查询和描述之间的相似性检查技能.
+3. **迭代提示机制（Iterative prompting mechanism）。**失败时,智能体接收执行错误,环境反和自我验证输出,再改进技能.
 
-克莱夫特评估 (Wang等同等,2024):有3.3倍的独特物品,8.5倍的更快的石头工具,6.4倍的更快的铁工具,2.3倍的更长的地图穿越与基线.数字是克莱夫特特异性的,但模式转移.
+微观观观看,微观观观看,微观观观看,微观观观观看,微观观观观看,微观观观观看,微观观观观看,微观观观观看,微观观观看,微观观观观看,微观观观观看,微观观观看,微观观观看,微观观观看,微观观观看,微观观观看,微观观观看,微观观观看,微观观观看,微观观观看,微观观观看,微观观观看,微观观观看,微观观观看,微观观观看,微观观观观看,微观观观观观看,微观观观观观观看,微观观观观观观看,微观观观观观观看,微观观观观观观观看,微观观观观观观观看,微观观观观观观观观观看,微观观观观观观观观观观观观观观观观观观看,微观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观观
 
-### 行动空间 = 代码
+### 行动空间 = 代码(行动空间 = 代码)
 
-许多代理都发出原始命令. 旅行者发出JavaScript功能.
+大多数智能体输出原始命令,旅行者输出 JavaScript 函数―― 一项技能如下:
 
 ```
 async function craftIronPickaxe(bot) {
@@ -49,99 +49,100 @@ async function craftIronPickaxe(bot) {
 }
 ```
 
-包含了次技能,存储在描述和嵌入键上,作为程序,而不是提示.
+它由子技能组成,根据描述和嵌入存储索引,检查得到程序,而不是提示词.
 
-这就是2026年Claude Agent SDK技能:一个命名的可检索的代码加上指令,
+这就是2026年Claude Agent SDK的技能:命名可检索的代码片段加命令,由智能体按需加载.
 
-### 技能提升
+### 技能检索(技能检索)
 
-另一个任务是做钻石.
+面对新任务制作一把钻石,智能体:
 
-1. 嵌入任务描述.
-2. 查询技能库,查询上级的类似技能.
-3. 检索`craftIronPickaxe`现在`mineDiamond`现在`placeCraftingTable`其他
-4. 构建了从检索的原始+新逻辑的新技能.
+1. 任务描述生成嵌入式.
+2. 查询技能库中最相似的顶级技能.
+3. 检索`craftIronPickaxe`,我知道.`mineDiamond`,我知道.`placeCraftingTable`其他
+4. 用检查到的基础技能加上新的逻辑组合出新的技能.
 
-采用MCP资源 (第13阶段) 和代理SDK技能实现的模式:在知识/代码表面上检索,针对当前任务.
+这就是MCP资源 (阶段13) 与代理 SDK 技能实现模式:在知识和代码范围内检查,并局限于当前任务.
 
-### 复制的精炼
+### 代改进 (反复精炼)
 
 旅行者的反循环:
 
-1. 代理写出一个技能.
-2. 技能与环境相反.
-3. 报道三种信号中的一个:`success`现在`error`子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子`self-verification failure`现在,我们要去.
-4. 代理用信号作为背景重新写技能.
-5. 循环到成功或最大轮.
+1. 智能体编写技能――
+2. 技能在环境中运行.
+3. 返回三种信号之一:`success`,我知道.`error`没有任何其他方法.`self-verification failure`,我知道.
+4. 智能体以信号为上下文重写技能.
+5. 循环直到成功或达到最大轮数.
 
-通过环境基准验证来生成代码,它是自定义 (课05) 应用的.
+作为一个验证器,它只是一个外部工具.
 
-### 课程和探索
+### 课程与探索 (课程与探索)
 
-旅行者课程模块提出了"在湖边建造避难所"等任务,根据代理人有什么以及尚未做什么. 提出者使用环境状态 +技能库存来选择一个任务,仅仅在当前能力度高于探索的甜点.
+根据智能体现能力和未完成的工作,提出在湖边建设庇护所等任务――提议器械环境状态和技能清单,选择略高于当前能力的任务,这是恰当的探索难度――
 
-对于生产代理人来说,这意味着"缺失了什么"的操作员:鉴于目前的技能库和域名,我们还没有涵盖哪些技能?
+对于生产智能体,这对应缺少什么操作:给定当前技能库和一个领域,哪些技能尚未覆盖?团队通常通过人工课程评审实现这一点.
 
-### 在这个模式出现错误的地方
+### 这一模式会在哪里出错 (在哪里出错)
 
-- **Skill library rot.**写作时添加除倍数,检索只返回一个.
-- **Composed-skill drift.**孩子的父母技能取决于孩子的精炼. 版本技能;一个被绑定到v1的父母不会神奇地接收v3.
-- **Retrieval quality.**随着库的数量增加,技能描述的向量检索会恶化.`category=tooling`")
+- **技能库腐化（Skill library rot）。**写作时重复,检查只返回一个项.
+- **组合技能偏移（Composed-skill drift）。**父技能依赖的子技能被改进应给技能加版本;固定到v1的父技能不会自动获得v3──
+- **检索质量（Retrieval quality）。**技能库超过几百项后,基于描述的向量检查会退化.`category=tooling`技能──
 
 ```figure
 voyager-skills
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`实现了 stdlib 技能库:
+`code/main.py`实现标准库技能库:
 
-- `Skill`名称,描述,代码 (作为字符串),版本,标签,依赖性.
-- `SkillLibrary`注册,搜索 (代币重叠),编写 (顶级类型的 deps),并精炼 (更新版本弹).
-- 编写剧本的代理,记录了三个原始技能, 编写了第四个, 击败了失败,
+- `Skill`字符串形式) 版本,标签,依赖性.
+- `SkillLibrary`编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑:   编辑:                        
+- 编写智能体注册三个基础技能 组合出第四个 遇到失败并改进.
 
-运行它:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-痕迹显示图书馆写作,检索,编译,失败执行,
+轨迹展示技能库写入,检查,组合,一次执行失败,以及 v2 改进,端到端呈现旅行者循环.
 
-## 用它
+## 实际应用 (使用它)
 
-- **Claude Agent SDK skills**根据2026年参考,每个技能都有描述,代码和指令,
-- **skillkit**跨代理技能管理,用于32+个AI编码代理.
-- **Custom skill libraries**域名特定 (数据代理的SQL技能,地形代理的Terraform技能).
-- **OpenAI Agents SDK `tools`**在低端;每个工具都是轻量级的技能.
+- **Claude Agent SDK 技能（Skills）**根据"智能体会话中按需加载"的指令,每项技能都有描述.
+- **skillkit**面向32+个AI编码智能体跨智能体技能管理.
+- **自定义技能库（Custom skill libraries）**技术:用于数据智能体的SQL技能,基础设施智能体的Terraform技能,旅行模式也适用于小规模实现.
+- **OpenAI Agents SDK `tools`**简单的形式是,每个工具都是轻量技能.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-skill-library.md`通过电子设备,我们可以在任何目标运行时间内进行编辑,检索,版本化和改进.
+`outputs/skill-skill-library.md`为了任意的目标运行时生成Voyager 式技能库,接好注册,检查,版本管理和改进.
 
-## 运动
+## 练习(练习)
 
-1. 添加依赖周期检测器`compose()`什么会发生,当技能A取决于B取决于A?错误与警告?
-2. 实现每技能版本的点. 当一个父母的技能构成孩子时`crafting@1`改进了`crafting@2`必须不默默地升级父母.
-3. 替换代代币重叠检索用语句变换器嵌入式 (或BM25 stdlib impl).在50技能玩具库中测量检索@5.
-4. 添加一个"课程"代理:鉴于当前的图书馆和域名描述,建议5个缺失技能.
-5. 读到人类的Claude Agent SDK技能文件. 将玩具库移植到 SDK的技能方案.
+1. 为`compose()`增加依赖环检测器. 技能 A依赖B,而B又依赖A.
+2. 实现每技能版本固定――父技能组合子技能`crafting@1`时,改进为`crafting@2`没有升级的技能.
+3. 用句子变换器 嵌入或标准库BM25 实现替换词元重叠检索――在含50技能的玩具库上测量检索@5。
+4. 添加课程智能体:给定当前技能库和领域描述,提出5项缺失技能――每周调用一次――
+5. 阅读人类的Claude Agent SDK 技能文档――调整示例技能库,使其符合 SDK的技能结构定义(方案) ――技能的可发现性有什么变化?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Skill | "Reusable capability" | Named chunk of code + description, retrievable by similarity |
-| Skill library | "Agent memory of how-to" | Persistent store of skills, searchable and composable |
-| Curriculum | "Task proposer" | Bottom-up goal generator driven by current capability gap |
-| Composition | "Skill DAG" | Skills invoking skills; topologically sorted on execution |
-| Iterative refinement | "Self-correcting loop" | Env feedback + errors + self-verification fold back into the next version |
-| Action-space-as-code | "Programmatic actions" | Emit functions, not primitive commands, for temporally extended behavior |
-| Dedup on write | "Skill collapse" | Near-duplicate descriptions collapse to one canonical skill |
+| 技能（Skill） | “可复用能力” | 命名代码片段 + 描述，可按相似度检索 |
+| 技能库（Skill library） | “智能体的操作经验记忆” | 技能的持久存储，可搜索、可组合 |
+| 课程（Curriculum） | “任务提议器” | 由当前能力差距驱动、自底向上的目标生成器 |
+| 组合（Composition） | “技能 DAG” | 技能调用技能，执行时按拓扑排序 |
+| 迭代改进（Iterative refinement） | “自我纠错循环” | 环境反馈、错误、自我验证被纳入下一版本 |
+| 代码即行动空间（Action-space-as-code） | “程序化行动” | 输出函数而不是原始命令，以支持跨时间延展的行为 |
+| 写入去重（Dedup on write） | “技能合并” | 将近似重复描述合并为一个规范技能 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Wang et al., Voyager (arXiv:2305.16291)](https://arxiv.org/abs/2305.16291)原始的技能图书馆论文
-- [Claude Agent SDK overview](https://platform.claude.com/docs/en/agent-sdk/overview)2026年生产能力
-- [Anthropic, Building agents with the Claude Agent SDK](https://www.anthropic.com/engineering/building-agents-with-the-claude-agent-sdk)实践中的技能和潜力
-- [Madaan et al., Self-Refine (arXiv:2303.17651)](https://arxiv.org/abs/2303.17651)航母下面的精炼循环
+- [Wang 等人，Voyager（arXiv:2305.16291）](https://arxiv.org/abs/2305.16291)技术的基础知识
+- [Claude Agent SDK 概览（Overview）](https://platform.claude.com/docs/en/agent-sdk/overview)技术在2026年产品化.
+- [Anthropic，用 Claude Agent SDK 构建智能体（Building agents with the Claude Agent SDK）](https://www.anthropic.com/engineering/building-agents-with-the-claude-agent-sdk)技能和子智能体实践.
+- [Madaan 等人，Self-Refine（arXiv:2303.17651）](https://arxiv.org/abs/2303.17651)旅行者 底层的改进循环

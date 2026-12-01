@@ -1,135 +1,136 @@
-# 思考:口头增强学习
+# 思考:语言强化学习 (语言强化学习)
 
-> 基于基梯的RL需要数千次试验和GPU集群来修复故障模式. 反思 (Shinn et al., NeurIPS 2023) 用自然语言进行:每次失败试验后,代理人写出反思,存储在情节记忆中,并将下一次试验定制在那个记忆上. 这就是莱塔的睡眠时间计算,克劳德·科德的CLAUDE.md学习和工作流动的学习规则背后的模式.
+> 基于梯度强化学习 (RL) 需要数千次试验和GPU集群才能修复一种故障模式――反思 (Reflection)  等人,NeurIPS 2023) 用自然语言完成这一事物:每次试验失败后,智能体写下反思,存入情景记忆 (Episodic memory),并将这种记忆作为下一次试验的条件――这正是Letta的休眠时计算 (Sleep-time computation) ‧Claude Code的CLAUDE.md 经验记录和亲工作流的学习规则 背后的模式――
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 02 (ReWOO)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 01（智能体循环，Agent Loop）、阶段 14 · 02（ReWOO）
+**Time:** ~60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 描述反思的三个组成部分 (演员,评估者,自我反射者) 和情节记忆的作用.
-- 执行一个与二进制评估器,反射缓冲器,和新的重试的 stdlib 反射循环.
-- 选择一个特定任务的尺度,论和自我评估反来源.
-- 解释为什么口头强化会发现基于梯度的RL需要数千次试验来修复的错误.
+- 描述反思的三个组件:行动者 (演员) 评价器 (评价器) 自己反思器 (自我反思器) 和情景记忆的作用.
+- 使用标准库实现带二元评估器"",反思缓冲区和重新尝试机制的反思循环.
+- 为给定任务选择标量 (标量) 开始式 (启发式) 观念式 (Heuristic) 或自我评估 (Self-evaluated) 反来源――
+- 解释为什么语言强化能够发现基于梯度的RL需要数千次试验才能修复错误.
 
-## 问题
+## 问题问题问题
 
-经纪人失败任务. 在标准RL中,你会运行数千个更多的试验,计算梯度,更新权重.昂贵,缓慢,大多数生产经纪人没有每次失败的训练预算.
+智能体执行任务失败了. 根据标准RL的方法,你会再运行数千次试验,计算梯度,更新权重. 这既昂贵又缓慢,而大多数生产智能体没有针对每次失败的训练预算.
 
-思考 (Shinn et al., arXiv:2303.11366) 提出了一个不同的问题:如果代理人只是想知道为什么它失败了,然后再试试一次?没有重量更新.没有梯度.
+思考:如果智能体只想自己为什么失败,再把这个思考放进提示词中再尝试,会怎样?不更新权重,也没有梯度,只在试验之间保存自然语言.
 
-结果:在ALFWorld上,它超过了ReAct和其他非精细调节的基线.在HotpotQA上,它在ReAct上改进.在代码生成 (HumanEval/MBPP) 上,它设置了当时的最先进状态.所有这些都没有单个梯度步骤.
+结果是:在ALFWorld上,它超过了ReAct 和其他未经微调的基线;在HotpotQA上,它优于ReAct;在代码生成 (HumanEval/MBPP) 上,它达到当时的最佳水平.
 
-## 概念
+## 概念:概念
 
-### 三个组成部分
-
-```
-Actor         : generates a trajectory (ReAct-style loop)
-Evaluator     : scores the trajectory — binary, heuristic, or self-eval
-Self-Reflector: writes a natural-language reflection on the failure
-```
-
-另外一个数据结构:
+### 三个组件 (三个组件)
 
 ```
-Episodic memory: list of prior reflections, prepended to the next trial's prompt
+行动者（Actor）：生成轨迹（ReAct 风格循环）
+评估者（Evaluator）：为轨迹评分，可采用二元判定、启发式或自我评估
+自我反思者（Self-Reflector）：用自然语言撰写针对失败的反思
 ```
 
-一次试验是演员.评价者评分.如果得分低,自反射器产生反射 ("我选择错误的工具,因为我读错了问题,因为问X,问Y").反射进入剧情记忆.下一次试验开始新鲜,但看到反射.
+再加上一个数据结构:
 
-### 三种评估者类型
+```
+情景记忆（Episodic Memory）：此前反思的列表，放在下一次试验的提示词开头
+```
 
-1. **Scalar**外部二进制信号.ALFWorld成功或失败.HumanEval测试通过或失败.最简单,最高信号.
-2. **Heuristic**预定义失败签名. "如果代理在连续两次执行相同的操作,标记为被困. " "如果轨迹超过50步,标记为不有效. "
-3. **Self-evaluated**法学士的轨迹是自有的. 需要在没有基础真理时. 信号较弱;与工具基础验证 (课05  关键) 很好.
+一次试验运行行动者,由评测器评分. 如果分数低,自我反思器就产生反思,例如:我选择错误的工具,因为我把问题误读成X问题,而实际问题是Y──反思进入情景记忆.
 
-默认的2026是混合的:可用时的尺度,不用时的自行,
+### 三类评估器 (三种评估员类型)
 
-### 为什么这将普遍化
+1. **标量（Scalar）**,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+2. **启发式（Heuristic）**预定义故障特征――例如,智能体连续两次产生相同行动,则标记为卡住;轨迹超过50步,则标记为低效──
+3. **自我评估（Self-evaluated）**对于自己的轨迹评分.没有真实参照.
 
-反思不是一个新的算法,而是一个命名的模式.几乎每个生产"自我治疗"代理运行某种变体:
+2026年默认做法是混合使用:有标志量信号就标志量,没有就自我评估,再以启动规则作为安全防线.
 
-- 雷塔的睡眠时间计算 (课程 08):一个独立的代理反思过去的对话,并写入记忆区块.
-- 克劳德·科德的`CLAUDE.md`记忆存储模式:作为学习的反射,预备未来的会议.
-- 支持工作流程`/learn-rule`命令:作为明确的规则所捕获的修正.
-- 兰格拉夫的反射节点:一个节点,以分出口和路线进行调整,如果需要.
+### 为什么能够推广(为什么这一般化)
 
-所有这些都源于同一个见解:自然语言是足够丰富的媒介,
+反思是一种新算法,不如说它是一个命名模式.
 
-### 什么时候有效,什么时候不有效
+- 李的休眠时计算 (第08课):独立智能体反思过去的对话,并写入记忆块 (记忆块) 〔第8课〕
+- 克劳德代码的`CLAUDE.md`保存记忆模式:将反思记录为经验,前置到未来会话.
+- 工作流程的支持`/learn-rule`命令:将纠正意见记录为显式规则.
+- 对于输出评分,需要时路由到改进节点.
 
-反思作用在:
+它们都来自于一个认识:自然语言的表达能力足以承担我从失败中学到的东西,并将这些经验传递给后续运行.
 
-- 存在明显的故障信号 (测试故障,工具错误,错误答案).
-- 任务类可复制 (可以再次提出相同类型的问题).
-- 反映了这一趋势的改善 (足够的行动预算).
+### 何时有效,何时无效 (何时有效,何时无效)
 
-如果:
+考虑在以下条件下有效:
 
-- 经纪人已经在第一次尝试中成功了.
-- "网络故障"的反思不会帮助未来运行.
-- 反映变成了迷信, 保存了关于一次性滑的故事.
+- 试验失败,工具错误或答案错误等明显的失败信号.
+- 任务类可复现,即可以再次提出同类问题.
+- 反思有机会改善轨迹,即行动预算足够.
 
-2026 陷:记忆腐烂.反射积累;有些是过时或错误的;随着事件缓冲器的增长,重启变得慢.减轻:周期性紧缩 (课06),反射的TTL,或单独的睡眠时间清洁剂 (Letta).
+思考在以下情况下没有帮助:
+
+- 智能体第一次就成功了.
+- 失败来自外部,如网络中断,工具损坏;反思网络中断对未来运行没有帮助.
+- 反思变成迷信,即为一次偶尔发生的不稳定运行编写故事并保存.
+
+2026年陷是记忆腐烂 (记忆腐烂):反思不断积累,其中一些过时或错误;随着情景缓冲区的增长,重新运行也越来越慢.缓解方式包括定期压缩 (共情,第06课) 、为反思设置生存期 (TTL),或使用独立的休眠时清理智能体 (Letta) ⋅
 
 ```figure
 react-trace
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`演员发出候选人名单;评价者检查了数量;自我反射者写了一行关于错误的内容.反射进入下一次试验的节目记忆.
+`code/main.py`在玩具题实现反思:生成包含3个元素的列表,总和等于目标值的列表.
 
-组件:
+组件如下:
 
-- `Actor`一个有脚本的政策,
-- `Evaluator.binary()` 通过/失败目标金额.
-- `SelfReflector`产生了单线诊断失败.
-- `EpisodicMemory`一个含有TL语义的有限列表.
+- `Actor`看到反思后会改进的脚本化策略.
+- `Evaluator.binary()`判断是否达到目标总和,回归通过或失败.
+- `SelfReflector`没有任何问题.
+- `EpisodicMemory`带TTL语义的有界列表
 
-运行它:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-测试显示了三个试验.试验1失败,一个反射被存储,试验2看到反射并改善,但仍然失败,试验3成功.与基线运行 (没有反射) 进行比较它在试验1的答案中留下来.
+轨迹展示三次试验――试验1 失败并保存反思;试验2 看到反思后有所改进,但仍失败;试验3 成功――与不使用反思的基线运行比较,后者始终停留在试验1的答案――
 
-## 用它
+## 实际应用 (使用它)
 
-长度图像将反射作为一个节点模式.`/memory`管理和支持工作流程`/learn-rule`通过Letta的睡眠时间计算,在停机时间内运行自反射器,因此主要代理保持延迟.OpenAI Agents SDK不会直接运送反射;您使用一个自定义的 Guardrail 构建它,它会根据分数和内存拒绝轨迹`Session`它们可以在其他地区生存.
+长图将反思作为一个节点模式提供.`/memory`命令和工作流程的支持`/learn-rule`将情景缓冲区外置为Markdown文件―― 缓慢的休眠时计算在空期运行自我反思器,使主智能体仍然能够满足延迟约束―― 开放AI代理SDK 不直接提供反思;你可以使用自定义防护机制 ((守护) 按分数拒绝轨迹,再使用跨运行保留的记忆`Session`构建它.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-reflexion-buffer.md`创建和维护一个以反射捕捉,TTL和减倍的节奏缓冲器. 考虑到任务类和失败,它会发出一个反射,实际上帮助下一个试验 (不是一个通用"要更加小心").
+`outputs/skill-reflexion-buffer.md`创建并维护情景缓冲区,支持反思记录、TTL 和去重 (Deduplication) ⋅给定任务类别和失败情况,它会产生真正有助于下一次试验的反思,而不是泛泛地说更小心一点──
 
-## 运动
+## 练习(练习)
 
-1. 转换从二进制到规模评估器,返回距离指标 (距离目标是多远). 它是否更快地收缩?
-2. 增加10次试验的TTL. 旧的反思是否会伤害或帮助?
-3. 执行论评估器:如果同样的操作重复,标记试验为被固.
-4. 试着与一个不愿意反射的演员进行反射.
-5. 阅读AlfWorld的反思论文第4节. 概念上复制130%的成功率改善:什么是Delta与尼拉 ReAct的关键?
+1. 转换为回归距离指标的标量评估仪,测量距离目标有多远.收是否更快?
+2. 后,旧反思会带来帮助还是损害?
+3. 实现启动式评估器:如果同样的行动重复出现,就把试验标记为卡住.
+4. 思考. 最少需要什么样的反思提示词工程,才能迫使行动者注意到反思?
+5. 阅读反思论文 第4节关于AlfWorld的内容. 从概念上复现成功率提高了130%.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Reflexion | "Self-correction" | Shinn et al. 2023 — Actor, Evaluator, Self-Reflector plus episodic memory |
-| Verbal reinforcement | "Learning without gradients" | Natural-language reflection prepended to the next trial's prompt |
-| Episodic memory | "Per-task reflections" | Bounded buffer of prior reflections for one task class |
-| Scalar evaluator | "Binary success signal" | Pass/fail or numeric score from ground truth |
-| Heuristic evaluator | "Pattern-based detector" | Predefined failure signatures (e.g. stuck-loop, too-many-steps) |
-| Self-evaluator | "LLM-as-judge on own trace" | Lower-signal fallback when no ground truth — pair with tool-grounded verification |
-| Memory rot | "Stale reflections" | Episodic buffer fills with obsolete entries; fix with compaction/TTL |
-| Sleep-time reflection | "Async self-reflection" | Run Self-Reflector off the hot path so primary agent stays fast |
+| Reflexion | “自我纠错” | Shinn 等人于 2023 年提出，包含行动者、评估器、自我反思器与情景记忆 |
+| 语言强化（Verbal reinforcement） | “无梯度学习” | 将自然语言反思前置到下一次试验的提示词 |
+| 情景记忆（Episodic memory） | “按任务保存的反思” | 针对某一任务类别，保存先前反思的有界缓冲区 |
+| 标量评估器（Scalar evaluator） | “二元成功信号” | 来自真实参照的通过、失败信号或数值分数 |
+| 启发式评估器（Heuristic evaluator） | “基于模式的检测器” | 预定义故障特征，如循环卡住、步数过多 |
+| 自我评估器（Self-evaluator） | “LLM 为自己的轨迹当裁判” | 没有真实参照时的弱信号后备方案，应结合以工具为依据的验证 |
+| 记忆腐化（Memory rot） | “过时反思” | 情景缓冲区被过时条目填满，通过压缩或 TTL 修复 |
+| 休眠时反思（Sleep-time reflection） | “异步自我反思” | 在关键执行路径之外运行自我反思器，使主智能体保持快速响应 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Shinn et al., Reflexion: Language Agents with Verbal Reinforcement Learning (arXiv:2303.11366)](https://arxiv.org/abs/2303.11366)法典论文
-- [Letta, Sleep-time Compute](https://www.letta.com/blog/sleep-time-compute)生产中的异步反射
-- [Anthropic, Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)作为环境的一部分管理事件缓冲
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview)反射节点模式
+- [Shinn 等人，Reflexion：采用语言强化学习的语言智能体（Language Agents with Verbal Reinforcement Learning，arXiv:2303.11366）](https://arxiv.org/abs/2303.11366)经典论文
+- [Letta，休眠时计算（Sleep-time Compute）](https://www.letta.com/blog/sleep-time-compute)产业环境中的异步反思
+- [Anthropic，面向 AI 智能体的有效上下文工程（Effective context engineering for AI agents）](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)作为上下文的一部分管理.
+- [LangGraph 概览（Overview）](https://docs.langchain.com/oss/python/langgraph/overview)们的想法是:

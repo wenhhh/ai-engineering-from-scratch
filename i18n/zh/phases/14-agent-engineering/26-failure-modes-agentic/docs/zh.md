@@ -1,132 +1,133 @@
-# 失败模式:为什么代理人会断裂
+# 失效模式:智能体为什么出错(失败模式:为什么代理人断裂)
 
-> 马斯夫特 (伯克利, 2025) 在3类别中列出了14种多代理故障模式.微软的分类记录了现有AI故障如何在代理设置中放大.行业领域数据汇集在五种重复模式上:幻觉行为,范围爬,级错误,文本损失,工具滥用.
+> 微软的分类体系记录了现有AI 失败如何在智能体场景中扩大. 行业实地数据指向五种反复出现的模式:幻觉动作,范围蔓延,级联错误,上下文丢失,工具误用.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 05 (Self-Refine and CRITIC), Phase 14 · 24 (Observability)
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 05（自我改进（Self-Refine）与 CRITIC），第 14 阶段 · 24（可观测性）
+**Time:** 约 60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 列出MASFT的三个故障类别,每个类别至少有四种特定模式.
-- 解释为什么代理失败会放大现有AI失败模式 (偏见,幻觉).
-- 描述五种行业重复的模式及其减轻措施.
-- 执行一个标签代理追踪的 stdlib 探测器,
+- 列出MASFT的三种失败类别,并列出每个类别至少有四种具体模式.
+- 解释智能体失败为什么会增加现有AI失败模式,如偏见和幻觉.
+- 描述行业出现的五种模式及其缓解措施.
+- 使用标准库实现检测器,为智能体追踪标注失效模式.
 
-## 问题
+## 问题问题问题
 
-团队运输代理,他们处理90%的痕迹.10%的故障不是随机噪音.
+从运行追踪来看,团队交付的智能体可能有90%的正常运行. 其余10%的失败不是随机噪声,而是属于少数出现的类别.
 
-## 概念
+## 概念:概念
 
-### 美国国家:
+### 美国联邦政府的政府
 
-多代理系统故障类别.14种故障模式分为3类.科恩的卡帕 0.88 类别可靠地区分.
+多智能体系统失败分类体系 (多代理系统失败类别) 14种失效模式聚为3类.
 
-主要要求:多代理系统的设计缺陷是基本的缺陷,而不是通过更好的基模型来解决LLM的限制.
+核心主张:失败源于多智能体系统的根本设计缺陷,而不是通过更好的基础模型解决的LLM局限性.
 
-### 微软在代理人工智能系统中故障模式的分类
+### 微软智能体AI 系统失效模式分类(微软在代理AI系统中失败模式的分类)
 
-- 现有的AI失败 (偏见,幻觉,数据泄漏) 在代理环境中加剧.
-- 独立性带来了新的失败:规模上的意想不到的行动,工具的滥用,任务漂移.
-- 报纸是对药物产品的风险登记表.
+- 现有AI 失败,如偏见,幻觉和数据泄露,在智能体场景中得到了扩大.
+- 自主性带来新的失败:大规模的未预期动作,工具误用,任务漂移.
+- 智能产品的风险登记表.
 
-### 标识人工智能代理中的缺陷 (arXiv:2603.06847)
+### 智能体AI 故障特征(特征化AI中的缺陷,arXiv:2603.06847)
 
-- 失败是由于管弦乐,内部状态的进化和环境相互作用.
-- 不仅仅是"坏代码"或"坏模型输出".
+- 失败来自编排,内部状态演变和环境交互.
+- 不只是一个坏代码或一个坏模型输出.
 
-### 士研究员的幻觉调查 (arXiv:2509.18970)
+### 智能体幻觉综述 (LLM) 代理幻觉调查,arXiv:2509.18970)
 
 两种主要表现:
 
-1. **Instruction-following Deviation**代理不跟随系统提示.
-2. **Long-range Contextual Misuse** 代理人忘记或误用之前的转折的文本.
+1. **指令遵循偏离（Instruction-following Deviation）**智能体不遵循系统提示词.
+2. **长距离上下文误用（Long-range Contextual Misuse）**智能体遗忘或错误使用早期轮次的上下文.
 
-部分意图错误:遗漏 (错过步骤),冗余 (重复步骤),混乱 (排行之外的步骤).
+遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏 遗漏
 
-### 五种行业重复模式
+### 行业反复出现的五种模式
 
-亚里兹,加利略,尼姆布莱恩2024-2026场分析汇集于:
+亚里兹·加利略·尼姆布莱恩在2024年2026年实地分析中共同指出:
 
-1. **Hallucinated actions.**代理呼唤一个不存在的工具或捏造论点.
-2. **Scope creep.**代理扩大任务,超出用户要求 (创建额外的公关,发送额外的电子邮件).
-3. **Cascading errors.**一次错误的呼叫会引发下游效应. 一次幻觉的 SKU 引发了四次API呼叫.
-4. **Context loss.**长远任务忘记了早期转换的限制.
-5. **Tool misuse.**调用错误的论点,或者完全错误的工具.
+1. **幻觉动作（Hallucinated actions）。**智能体调用不存在的工具或捏造参数.
+2. **范围蔓延（Scope creep）。**智能体将扩展到用户要求之外,例如创建额外的 PR、发送额外的邮件──
+3. **级联错误（Cascading errors）。**一个错误调用引发下游影响――虚构 SKU 的幻觉触发四次 API调用,演变为多系统事故――
+4. **上下文丢失（Context loss）。**长周期任务忘记早期轮次的约束.
+5. **工具误用（Tool misuse）。**用错误参数调用正确工具,或完全调用错误工具.
 
-代理人无法区分"我失败了"和"任务是不可能的",并且经常在400个错误中产生成功信息,
+智能体无法区分我失败了与任务不可能完成,常常在收到400个错误时编制成功消息,以结束循环
 
-### 减轻:每一步都有门
+### 缓解措施:每步设置门禁
 
-根据环境状态,检查事实的基础.
+在推理链的每一步设置自动验证门禁,对照环境状态检查事实依据.具体包括:
 
-- 步骤安全分类器 (课 21).
-- 工具调用参数验证 (课06).
-- 检查已获取的内容与已知事实 (课05,批判).
-- 通过重新检查状态检测到成功幻觉 (文件是否真的创建了?).
+- 逐步步安全分类器 (第21课)
+- 工具调用参数校验 ((第 06 课) 👇
+- 查询内容与已知事实交叉查询第05课,关键)
+- 重新探测状态,检测成功幻觉,例如文件是否真的创建了.
 
-### 在失败监测失败的地方
+### 失败监控的错区 (如果失败监控失败)
 
-- **Tagging only crashes.**大多数代理失败都会产生有效的输出.
-- **No baseline.**没有它,你不能说"情况正在恶化".
-- **Over-alerting.**每次失败都会产生一个页面,集群和速度限制.
+- **只标注崩溃（Tagging only crashes）。**大多数智能体失败会产生看似有效的输出,需要内容层面检查.
+- **没有基线（No baseline）。**漂移检测需要最后一个已知正常版本;否则无法判断情况正在变化.
+- **过度告警（Over-alerting）。**每次失败都叫值班人员应聚类并限速.
 
 ```figure
 failure-cascade
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`执行stdlib失败模式标签:
+`code/main.py`使用标准库实现失效模式标记器:
 
-- 综合地追踪数据集,涵盖五种模式.
-- 检测器按模式的功能 (工具调用,输出,重复操作的签名模式).
-- 标签标签每一个痕迹,并报告模式分布.
+- 覆盖五种模式的合成追踪数据集
+- 每种模式的检测函数,在工具调用,输出和重复动作中匹配的特征.
+- 为每条追踪标记并报告模式分布标记器
 
-运行它:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-产量:每条标签+总分量, 便宜地复制城的痕迹集群表面.
+输出:逐个追踪标签与汇总分布,以低成本复现城 追踪聚类揭示的内容――
 
-## 用它
+## 实际应用 (使用它)
 
-- **Phoenix**对于生产漂移集群 (课 24)
-- **Langfuse**对于回放+注释的会话.
-- **Custom**对于域名特定的签名, 你的可观测平台无法检测.
+- **Phoenix**其他类型:用于生产漂移聚类
+- **Langfuse**标注:用于会话回放与标注
+- **自定义实现（Custom）**检测可观测性平台无法识别的领域的特定特征
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-failure-detector.md`产生适合您的域的故障模式探测器, 连接到一个追踪商店.
+`outputs/skill-failure-detector.md`产生针对自己的领域的失效模式检测器,并连接到追踪存储器.
 
-## 运动
+## 练习(练习)
 
-1. 添加一个检测器来"成功幻觉":代理返回成功,但目标状态没有改变.
-2. 标记100个真正的产品痕迹.哪种模式占主导地位?
-3. 实施"射径"指标:鉴于步骤N失败,它影响了多少下游步骤?
-4. 阅读MASFT的14个故障模式,选择适用于产品的三个.
-5. 连接一个探测器到一个CI工作:如果>=5%的痕迹标记模式,则无法构建.
+1. 添加成功幻觉检测器:智能体回归成功,但目标状态没有改变.
+2. 标签自开发产品的100条真实追踪――哪种模式占主导地位?修复成本是什么?
+3. 实现级联半径指标:第N步失败影响了多少下游步骤?
+4. 阅读 MASFT的14种失效模式,选择适合您的产品的模式,编写检测器──
+5. 连接测试器到CI:如果 >=5%的追踪标记了某种模式,就会导致构建失败.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| MASFT | "Multi-agent failure taxonomy" | Berkeley 14-mode categorization |
-| Cascading error | "Ripple failure" | One early mistake propagates through N steps |
-| Context loss | "Forgot the constraint" | Long-horizon turn drops early-turn facts |
-| Tool misuse | "Wrong tool / wrong args" | Valid call, wrong invocation |
-| Success hallucination | "Faked completion" | Agent claims success on a 400; state unchanged |
-| Scope creep | "Overreach" | Agent does more than asked |
-| Instruction-following deviation | "Disobedience" | Ignores system prompt or user constraint |
-| Sub-intention errors | "Plan bugs" | Omission, redundancy, disorder in plan execution |
+| MASFT | “多智能体失败分类体系” | Berkeley 的 14 模式分类 |
+| 级联错误（Cascading error） | “连锁失败” | 一个早期错误传播到 N 个步骤 |
+| 上下文丢失（Context loss） | “忘了约束” | 长周期轮次丢失早期事实 |
+| 工具误用（Tool misuse） | “工具错 / 参数错” | 调用形式有效，实际使用错误 |
+| 成功幻觉（Success hallucination） | “伪造完成” | 收到 400 时声称成功，但状态未变 |
+| 范围蔓延（Scope creep） | “越界” | 智能体做得比要求更多 |
+| 指令遵循偏离（Instruction-following deviation） | “不服从” | 忽略系统提示词或用户约束 |
+| 子意图错误（Sub-intention errors） | “计划缺陷” | 执行计划时遗漏、冗余或乱序 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Cemri et al., MASFT (arXiv:2503.13657)](https://arxiv.org/abs/2503.13657)14种故障模式,3种类别
-- [Microsoft, Taxonomy of Failure Mode in Agentic AI Systems](https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/final/en-us/microsoft-brand/documents/Taxonomy-of-Failure-Mode-in-Agentic-AI-Systems-Whitepaper.pdf)风险登记
-- [Arize Phoenix](https://docs.arize.com/phoenix) 实际上的漂移集群
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents)简单的模式完全避免模式
+- [Cemri 等，MASFT（arXiv:2503.13657）](https://arxiv.org/abs/2503.13657)类型: 类型:
+- [Microsoft《智能体 AI 系统失效模式分类》（Taxonomy of Failure Mode in Agentic AI Systems）](https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/final/en-us/microsoft-brand/documents/Taxonomy-of-Failure-Mode-in-Agentic-AI-Systems-Whitepaper.pdf)风险登记表
+- [Arize Phoenix](https://docs.arize.com/phoenix)流动聚类实践
+- [Anthropic《构建有效的智能体》（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)什么时候可以使用更简单的模式完全避免失效模式

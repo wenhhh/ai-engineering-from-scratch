@@ -1,115 +1,115 @@
-# 快速实例化和类型工作流程
+# 生产智能体运行时:快速实例化与类型化工作流(生产代理运行时间 快速实例化和类型工作流程)
 
-> 生产代理运行时间优化了原型框架忽略的内容:实例化成本,打字工作流表面和服务准备的后端. 2026 配对:Agno (Python) 旨在实现微秒代理实例化和无状态FastAPI后端.Mastra 将代理,工具,工作流程,统一模型路由和复合存储放在Vercel AI SDK基板上.
+> 生产智能体运行时优化原型框架忽略问题:实例化成本、类型化工作流接口和可直接提供服务的后端──2026年两种选择:Agno(Python) 追求微秒级智能体实例化和无状态 快API 后端;Mastra 基于Vercel AI SDK 提供智能体、工具、工作流、统一模型路由和组合存储──
 
 **Type:** Learn
 **Languages:** Python, TypeScript
-**Prerequisites:** Phase 14 · 01 (Agent Loop), Phase 14 · 13 (LangGraph)
-**Time:** ~45 minutes
+**Prerequisites:** 第 14 阶段 · 01（智能体循环），第 14 阶段 · 13（LangGraph）
+**Time:** 约 45 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 确定阿格诺的性能目标,以及它们什么时候重要.
-- 命名Mastra的三个原始物件 代理,工具,工作流程 和支持的服务器适配器.
-- 解释为什么无状态的FastAPI后端是AgnO生产路径的建议.
-- 选择给定的堆 (Python-first vs TypeScript-first).
+- 识别Agro的性能目标及其适用场景――
+- 列出Mastra的三种基本构件:智能体 (智能体) 工具 (工具) 工作流 (工作流) 工作流 (工作流),以及支持的服务器适配器.
+- 解释为什么Agn 推在生产中采用按会话组织的无状态 快API 后端――
+- 根据技术选择Agnō或Mastra:以Python为主,还是以TypeScript为主.
 
-## 问题
+## 问题问题问题
 
-拉格格拉夫,自动生成,CrewAI是框架重的.想要"只需要代理循环,快速,在我的运行时间"的团队可以使用Agno (Python) 或Mastra (TypeScript).这两者都以原始的速度和更紧密的适应环境堆来交易一些框架所有的原始.
+长图,自动生成,机组AI依赖于较重的框架.希望在运行过程中,只要一个快速智能体循环的团队选择Agno (Python) 或Mastra (TypeScript) 则,他们都会放弃部分框架的自带构件,以换取执行速度和与周边技术的更紧密适应.
 
-## 概念
+## 概念:概念
 
-### 果
+### 果果
 
-- 之前是Python运行时间,
-- "没有图形,链条,或复杂的模式,
-- 根据其文件的性能目标: ~ 2μs 代理实例化, ~ 3.75 KiB 存储量每代理, ~ 23 个模型提供商.
-- 制作路径:无状态的会话缩写 FastAPI 后端. 每个请求都启动一个新的代理;会话状态在DB中.
-- 产生的多模 (文字,图像,音频,视频,文件) 和代理RAG.
+- 字符串运行时,前身为 Phi-data.
+- 没有图,链或复杂模式,只有纯 Python.
+- 文件给出的性能目标:智能体实例化约2微秒,每个智能体约占3.75KB内存,支持约23个模型提供商.
+- 生产路径:按会话组织无状态 快API后端.
+- 原生支持多模态 (文本,图像,音频,视频,文件) 和智能体式检索增强生成 (Agentic RAG) ⋅
 
-速度目标在每秒有数千个短暂的代理时重要 (聊天风扇,评估管道),而当一个代理运行10分钟时,它们更不重要.
+当每秒有数千个短生命周期智能体时,这些速度目标是重要的,例如聊天请求汇聚或评估流线.
 
-### 马斯特拉
+### 士士
 
 - 基于Vercel AI SDK的TypeScript.
-- 三个原始:**Agents**现在**Tools**子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子**Workflows**现在,我们要去.
-- 统一型路由器  3,300+ 型号在 94 个供应商中 (2026 年 3 月).
-- 复合存储:内存,工作流程,可观测到不同的后台;ClickHouse建议以实现规模观测.
--  Apache 2.0 版本`ee/`源可用企业许可证下载的目录.
-- 服务器适配器用于Express,Hono,Fastify,Koa;第一级Next.js和Astro集成.
-- 导航Mastra Studio (本地主机:4111) 进行调试.
-- 据悉,GitHub的数据量超过22万,每周每小时下载量超过300万,
+- 三种基本构件:**智能体（Agents）**,我知道.**工具（Tools）**(由Zod定义类型)**工作流（Workflows）**,我知道.
+- 统一模型路由器(统一模型路由器):涵盖 94 家提供商的 3,300 多个模型(2026 年 3 月) 👇
+- 组合存储:记忆,工作流和可观测性可用不同后端;大规模可观测性场景推 ClickHouse。
+- 使用Apache 2.0许可证,但`ee/`目前采用可见的企业许可证.
+- 提供快速化服务器适配器;对Next.js 和 Astro提供一等集成支持.
+- 提供用于调试的Mastra Studio(本地主持人:4111)。
+- 版本发布时(2026年1月),GitHub 星标超过22,000,每周下载量超过300,000.
 
-### 定位
+### 定位 位置
 
-他们都不想成为兰格拉夫.
+两者都不打算成为LangGraph.
 
-- **Language fit.**首先为Python团队提供AgnO,而TypeScript则为Mastra.
-- **Runtime ergonomics.**亚格诺=近零的通用费用;马斯特拉=与Vercel生态系统集成.
-- **Observability.**两者都与Langfuse/Phoenix/Opik (课 24) 结合起来,但Mastra Studio是第一方.
+- **语言适配（Language fit）。**博面向Python的主人团队;Mastra面向TypeScript的主人团队.
+- **运行时易用性（Runtime ergonomics）。** 追求接近零开销;  融入Vercel 生态──
+- **可观测性（Observability）。**两者都集成 兰格斯/尼克斯/奥皮克 (第24课),但Mastra Studio 是官方自带工具.
 
-### 选出每一个
+### 各自适用条件 (当选择每一个)
 
-- **Agno**Python后端,许多短暂的代理,强大的性能要求,FastAPI商店.
-- **Mastra** 类型脚本后台,下一个.js / Vercel部署,统一的多提供商模型路由,Zod类型工具.
-- **LangGraph**长期状态和明确的图形推理比原始速度更重要.
-- **OpenAI / Claude Agent SDK**当你想要提供商的生产形状时 (课程1617).
+- **Agno**图:后端,大量短生命周期智能体,严格性能要求,采用FastAPI的团队.
+- **Mastra**类型:TypeScript 后端、Next.js / Vercel 部署、统一的多供应商模型路由、Zod 类型化工具──
+- **LangGraph**长期状态和显而易见图像推理比纯粹速度更重要.
+- **OpenAI / Claude Agent SDK**其他类型的产品:
 
-### 在这个模式出现错误的地方
+### 模式的失效点 (如果这个模式出现错误)
 
-- **Perf-for-perf's-sake.**选择Agno因为2μs听起来很好,当工作负载是每次要求一个缓慢的代理调用.
-- **Ecosystem lock-in.**马斯特拉的Vercel味道整合是Vercel的加倍,其他地方是负的.
-- **Enterprise license confusion.**马斯特拉的`ee/`如果您打算叉,请阅读许可证.
+- **为性能而性能（Perf-for-perf's-sake）。**每次请求只有一次缓慢的智能调调,但因为2微秒听起来不错,选择了Agno.
+- **生态锁定（Ecosystem lock-in）。**士的集成在Vercel上是优点,在其他环境中则是缺点.
+- **企业许可证混淆（Enterprise license confusion）。**马斯特拉的`ee/`目录只是源码可见,并非Apache 2.0.
 
 ```figure
 wb-runtime-spawn
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-没有单个代码文物可以对这两个框架进行正义.`code/main.py`对于一款横边玩具:至少执行两次 (一次Agnō形,一次Mastra形) 的"运行代理,输出流,持续会议"流程.
+本课程主要以比较为基础,单个代码产品无法充分体现两个框架.`code/main.py`中的并排实验:同一套最小流程运行智能体、流式输出、持久化会话实现两次,一次采用Agno 式结构,一次采用Mastra 式结构──
 
-运行它:
+运行:
 
 ```
 python3 code/main.py
 ```
 
-两种结构不同但功能相等的痕迹.
+得到两条不同结构的功能同价追踪.
 
-## 用它
+## 实际应用 (使用它)
 
-- **Agno** Python后端需要速度和FastAPI形状.
-- **Mastra** 类型Script后台与许多提供商和工作流原始.
-- 两艘船都能使用第一方可观测,
+- **Agno**需要速度和快API 结构的Python后端.
+- **Mastra**需要多个供应商和工作流的基本构件.
+- 两者都提供官方可观测性子,也都集成了长子.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-runtime-picker.md`根据堆,延迟预算和运营形状,选择Agno,Mastra,LangGraph或提供商SDK.
+`outputs/skill-runtime-picker.md`根据技术、延迟预算和运维形态,在Agno、Mastra、LangGraph或供应商SDK之间进行选择.
 
-## 运动
+## 练习(练习)
 
-1. 读出阿格诺的文件,将Sdlib ReAct循环 (课1) 转移到阿格诺.
-2. 阅读Mastra的文件.将相同的循环移植到Mastra.工具打字 (Zod vs.什么都没有) 发生了什么变化?
-3. 测量代理实时延迟. 亚格诺的2μs对你的工作负载有什么关系?
-4. 如果您在Python中运行CrewAI,如果您搬到Agno,会有什么问题?
-5. 阅读马斯特拉的书`ee/`什么限制会影响一个开源叉子?
+1. 阅读Agno 文档――将标准库 ReAct 循环(第01课) 移植到Agno――哪些部分消失了?哪些保留下来?
+2. 阅读Mastra 文档――将同一个循环移植到Mastra――工具类型定义有什么变化:使用Zod与没有类型定义有什么区别?
+3. 基准测试:在你的技术中测量智能体实例化延迟――阿格诺的2微秒对你的工作负载有什么重要意义?
+4. 设计迁移:如果此前在Python中运行CrewAI,迁移到Agno会破坏什么?
+5. 阅读 师父的`ee/`许可条款. 什么限制会影响开源分支版本?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Agno | "Fast Python agents" | Stateless session-scoped agent runtime |
-| Mastra | "TypeScript agents on Vercel AI SDK" | Agents + Tools + Workflows + Model Router |
-| Unified Model Router | "Multi-provider access" | Single client for 3,300+ models across 94 providers |
-| Composite storage | "Multiple backends" | Memory/workflows/observability each to a different store |
-| Mastra Studio | "Local debugger" | localhost:4111 UI for introspecting agents |
-| Source-available | "Not OSS" | License permits source reading but restricts commercial use |
+| Agno | “快速 Python 智能体” | 按会话组织的无状态智能体运行时 |
+| Mastra | “Vercel AI SDK 上的 TypeScript 智能体” | 智能体 + 工具 + 工作流 + 模型路由器 |
+| 统一模型路由器（Unified Model Router） | “多提供商访问” | 通过单个客户端访问 94 家提供商的 3,300 多个模型 |
+| 组合存储（Composite storage） | “多个后端” | 记忆、工作流、可观测性分别写入不同存储 |
+| Mastra Studio | “本地调试器” | 在 localhost:4111 提供用于检查智能体内部状态的界面 |
+| 源码可见（Source-available） | “不是开源软件” | 许可证允许阅读源码，但限制商业使用 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Agno Agent Framework docs](https://www.agno.com/agent-framework)绩效目标,FastAPI集成
-- [Mastra docs](https://mastra.ai/docs)原始设备,服务器适配器,路由器模型
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview)国家图的替代方案
-- [Comet Opik](https://www.comet.com/site/products/opik/)Mastra集成所引用的可观性比较
+- [Agno Agent Framework 文档](https://www.agno.com/agent-framework)性能目标 快速API 集成
+- [Mastra 文档](https://mastra.ai/docs)基本构件,服务器适配器,模型路由器
+- [LangGraph 概览](https://docs.langchain.com/oss/python/langgraph/overview)现状图替代方案
+- [Comet Opik](https://www.comet.com/site/products/opik/)士 集成所引用的可观测性比较

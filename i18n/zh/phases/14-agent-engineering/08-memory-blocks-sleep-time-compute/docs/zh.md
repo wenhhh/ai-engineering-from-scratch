@@ -1,134 +1,135 @@
-# 记忆阻碍和睡眠时间计算
+# 记忆块与休眠时计算 (记忆区块和睡眠时间计算)
 
-> 模特可以直接编辑的功能性记忆区块,以及一个睡眠时间代理,在主要代理在置时,将记忆稳定成一致.
+> 将记忆分为各个有用途径,可由模型直接编辑的记忆块;在主智能体空时,由休眠时智能体异步整合记忆.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 07 (MemGPT)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 07（MemGPT）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 列塔使用的三个内存层次 (核心,回忆,存档) 和每个层次的作用.
-- 解释内存区块模式:人区块,人区块和用户定义的区块作为一级打字对象.
-- 描述睡眠时间计算是什么,为什么它不处于关键路径,为什么它可以运行比主要代理更强的模型.
-- 执行一个脚本式的两代理循环,其中一个主要代理提供响应,而一个睡眠时间代理在轮流之间巩固区块.
+- 讲出Letta的三个记忆层级:核心) 记忆) 归档) 以及各自的作用.
+- 解释记忆块模式:用户块 (用户块) 角色设定块 (用户块) 和用户自定义块等于带类型的对象.
+- 描述什么是休眠时计算 (休眠时计算) 什么是睡眠时间计算) 什么是关键路径之外的原因,以及为什么它可以使用比主智能体更强的模型.
+- 实现脚本化双智能体循环,主智能体响应应用户,休眠时智能体在轮次之间整合记忆块──
 
-## 问题
+## 问题问题问题
 
-解决了虚拟内存控制流程.
+解决虚拟内存控制流,但生产中出现了三个问题:
 
-1. **Latency.**如果代理人必须在用户等待时剪切,总结或调整,
-2. **Memory rot.**书籍积累,矛盾的事实仍然存在,检索却沉浸在陈旧的内容中.
-3. **Structure loss.**一个平坦的档案存储器不能表达"人块总是在提示中;人块总是在提示中;任务块每次交换".
+1. **延迟（Latency）。**每个记忆操作都在关键路径上. 如果用户等待时智能体还需要剪切,总结或协调冲突,尾延迟 (尾延迟) 就会增长.
+2. **记忆腐化（Memory rot）。**写入不断积累,被反驳的事实仍然保留,检索被过时内容淹没.
+3. **结构丢失（Structure loss）。**平面归档存储无法表达用户块始终在提示词中;角色设定块始终在提示词中;任务块按会话变换──
 
-雷塔 (letta.com) 是原始MemGPT项目在2024年通过的平台名称. 纸质的模式保持了MemGPT名称. 2026年雷塔 V1重写是一个后来的,独立的步骤. 记忆区块使结构明确;睡眠时间计算将整合转移到关键路径.
+雷塔 (Letta) 是原来的MemGPT项目. 项目于2024年开始使用. 论文中的模式仍然被称为MemGPT; 2026年的雷塔 V1 重写则是后来独立的一步.
 
-## 概念
+## 概念:概念
 
-### 三个层
+### 三层级 (三层级)
 
-| Tier | Scope | Where it lives | Written by |
+| 层级 | 范围 | 存放位置 | 写入者 |
 |------|-------|----------------|------------|
-| Core | Always visible | Inside the main prompt | Agent tool call + sleep-time rewrites |
-| Recall | Conversation history | Retrievable | Automatic turn logging |
-| Archival | Arbitrary facts | Vector + KV + graph | Agent tool call + sleep-time ingest |
+| 核心（Core） | 始终可见 | 主提示词内部 | 智能体工具调用 + 休眠时重写 |
+| 回忆（Recall） | 对话历史 | 可检索 | 自动记录轮次 |
+| 归档（Archival） | 任意事实 | 向量 + KV + 图 | 智能体工具调用 + 休眠时摄入 |
 
-核心是MemGPT的核心. 记住是对话缓冲器,它被驱逐出后尾. 档案是外部商店. 分裂清除了MemGPT的两层过载.
+核心层对应 MemGPT的核心记忆,回忆层是对话缓冲区及被驱逐的尾部,归档层是外部存储.
 
-### 记忆区块
+### 记忆块(记忆块)
 
-一块是核心层面的打字,持久,可编辑的部分.原始的MemGPT论文定义了两个:
+块是核心层中带类型,持久,可编辑的章节.
 
-- **Human block**用户的事实 (姓名,角色,偏好,目标).
-- **Persona block**代理人的自我概念 (身份,语调,限制).
+- **用户块（Human block）**关于用户的事实,如姓名,角色,偏好,目标.
+- **角色设定块（Persona block）**智能体的自我概念,如身份、语气、约束──
 
-列塔将其一般化为任意用户定义的区块:`Task`现在的目标是`Project`对于代码基础事实的区块,`Safety`对于硬约束,每个块都有一个`id`现在`label`现在`value`现在`limit`(字符封顶),`description`(所以模型知道何时编辑它).
+乐达将其推广为任意用户自定义块:保存当前目标的 `Task`块、保存代码库事实`Project`块、保存硬约束的`Safety`每块都有`id`,我知道.`label`,我知道.`value`,我知道.`limit`没有任何其他方法.`description`(让模型知道何时编辑它)
 
-通过工具表面可编辑块:
+块可通过工具接口编辑:
 
 - `block_append(label, text)`
 - `block_replace(label, old, new)`
 - `block_read(label)`
-- `block_summarize(label)`凝结一个接近其极限的块.
+- `block_summarize(label)`压缩接近上限的块.
 
-### 睡眠时间计算
+### 休眠时计算 (睡眠时间计算)
 
-拉特塔的2025年补充:在背景下运行第二个代理,离开关键路径.`learned_context`文件的存储记录,并将其整合或无效.
+莱塔在2025年增加了这一能力:在后台,关键路径之外运行第二个智能体.`learned_context`写入共享块,并整合归档记录或使其失效.
 
-产品出炉:
+造成的性质包括:
 
-- **No latency cost.**基本响应不会等待记忆操作.
-- **Stronger model allowed.**睡眠时间代理可能更昂贵,更慢的模型,因为它没有延迟限制.
-- **Natural consolidation window.**假定,总结,无效,当用户不等待时.
+- **没有延迟代价（No latency cost）。**主响应无需等待记忆操作.
+- **允许使用更强模型（Stronger model allowed）。**休眠时智能体可以使用更贵的更慢的模型,因为它不受延迟束.
+- **自然的整合时机（Natural consolidation window）。**总结,并使被反驳的事实失效.
 
-形状与人类的工作方式相匹配:你完成任务,你睡觉,长期记忆一夜之间就会稳定.
+这种形式类似于人的工作方式:先做任务,睡觉,长期记忆在夜间逐渐巩固.
 
-### 基于本地的推理
+### 原生推理 (原生推理)
 
-雷塔 V1 (`letta_v1_agent`美国国家`send_message`心跳和直线`Thought:`答案API (OpenAI) 和信息API (有扩展思维) 在单独的道上发射推理,通过轮流 (在生产中加密的供应商).控制循环仍然是ReAct.思维痕迹是结构性的,不是提示的.
+雷塔 V1`letta_v1_agent`废弃使用`send_message`跳动和内联`Thought:`词元,转向原生推理――响应API(OpenAI) 和带扩展思考的消息API(人类) 在独立通道输出推理,并跨轮次传传;在生产环境中跨供应商传递时采用加密――控制循环仍然是 ReAct――思考轨迹成为结构的一部分,而不是提示词形式文本――
 
-### 在这个模式出现错误的地方
+### 这一模式会在哪里出错 (在哪里出错)
 
-- **Block bloat.**无限`block_append`在写到字幕之前,请在字幕上按一下一个区块总结器.
-- **Silent drift.**睡眠时代代理重写一个区块,而主要代理永远不会注意到.
-- **Poisoned consolidation.**睡眠时间代理将攻击者可以进入的内容处理到核心.
+- **块膨胀（Block bloat）。**无限调用`block_append`很快就会达到上限.
+- **静默偏移（Silent drift）。**休眠时智能体重写块,主智能体却从来没有注意到――为块添加版本,并在轨迹中呈现差异――
+- **整合投毒（Poisoned consolidation）。**休眠时智能体将攻击者可触及的内容处理后写入核心层面.
 
 ```figure
 memory-blocks
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`执行:
+`code/main.py`实现:
 
-- `Block` id,标签,值,限制,描述.
-- `BlockStore`   `near_limit(label)`帮助人.
-- 两名经纪人`PrimaryAgent`子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子子`SleepTimeAgent`转折之间结合.
-- 显示了与区块的三轮对话,加上一个睡眠时间的传递,
+- `Block`标签 值 限制 描述
+- `BlockStore`增加删改查(CRUD) 与 `near_limit(label)`辅助方法.
+- 两种智能体:`PrimaryAgent`处理轮次,`SleepTimeAgent`在轮次之间整合.
+- 轨迹展示三轮对话及块写入,再展示一次休眠时处理,对块进行总结并使一个过时事实失效.
 
-运行它:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-转录显示了分开:主要转折速度快,产生原始写作;睡眠通道紧,清洁.
+记录显示了职责分类:主轮次快速响应并产生原始写入,休眠时处理负责压缩和清理.
 
-## 用它
+## 实际应用 (使用它)
 
-- **Letta**对于参考实现, (letta.com) 提供自主托管或管理云.
-- **Claude Agent SDK skills**作为一个块形知识 一个技能是代理按要求加载的命名,版本,可检索的指令块.
-- **Custom builds**对于想要控制存储后端的团队,使用Letta API合同,以便您稍后迁移.
+- **Letta**提供参考实现,可自托管或使用托管云.
+- **Claude Agent SDK 技能（Skills）**可视为块状知识:技能是命名,有版本,可检索的指令块,智能体按需加载.
+- **自定义构建（Custom builds）**适合希望控制后端存储的团队――采用Letta API 契约,方便后移动――
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-memory-blocks.md`产生Letta形状的块系统,用于任何运行时间,包括安全规则和引用线.
+`outputs/skill-memory-blocks.md`随意运行时生成带休眠时子的Letta 式块系统,包括安全规则和引用连接.
 
-## 运动
+## 练习(练习)
 
-1. 添加一个`block_summarize`工具,以模型生成的总结取代区块值,`near_limit`什么触发门可以减少总结调用和区块过度?
-2. 实现睡眠时间的减值在档案中:两个文本具有90%以上的标志性重叠的记录,将其崩成一个.
-3. 在每一个写记录上,旧值和差异.`block_history(label)`操作员可以调试"为什么代理忘记X".
-4. 让睡眠时间代理人看作是不值得信赖的作家.
-5. 移植该例子使用Letta API (`letta_v1_agent`区块方案发生了什么变化,原生推理如何改变痕迹形状?
+1. 添加`block_summarize`工具,在`near_limit`返回真实时,使用模型生成的摘要取代块值.
+2. 归档实现休眠时重复:文本词元重叠 >90% 的两条记录合并为一条.
+3. 为块添加版本. 每次写记录旧值和差异. 暴露.`block_history(label)`让运维人员调试智能体为什么忘记 X──
+4. 作为一个不信任的作家,它们涉及到角色设定块或安全块,提交前要求第二个智能体评审.
+5. 将示例迁移为使用Letta API(`letta_v1_agent`块的结构定义 方案 什么变化?原生推理如何改变轨迹结构?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Memory block | "Editable prompt section" | Typed, persistent, LLM-editable segment of core memory |
-| Human block | "User memory" | Facts about the user, pinned in core |
-| Persona block | "Agent identity" | Self-concept, tone, constraints, pinned in core |
-| Sleep-time compute | "Async memory work" | Second agent doing consolidation off the critical path |
-| Core / Recall / Archival | "Tiers" | Three-layer memory split: always-visible / conversation / external |
-| Block limit | "Cap" | Character limit per block; forces summarization |
-| Native reasoning | "Thinking channel" | Provider-level reasoning output, not prompt-level `Thought:` |
-| Learned context | "Sleep output" | Facts the sleep-time agent writes into shared blocks |
+| 记忆块（Memory block） | “可编辑提示词章节” | 核心记忆中带类型、持久、可由 LLM 编辑的片段 |
+| 用户块（Human block） | “用户记忆” | 关于用户的事实，固定在核心层 |
+| 角色设定块（Persona block） | “智能体身份” | 自我概念、语气、约束，固定在核心层 |
+| 休眠时计算（Sleep-time compute） | “异步记忆工作” | 第二个智能体在关键路径之外进行整合 |
+| 核心 / 回忆 / 归档（Core / Recall / Archival） | “层级” | 三层记忆划分：始终可见 / 对话 / 外部 |
+| 块上限（Block limit） | “容量上限” | 每块的字符限制，会强制触发总结 |
+| 原生推理（Native reasoning） | “思考通道” | 提供商级推理输出，不是提示词级 `Thought:` |
+| 已学习上下文（Learned context） | “休眠输出” | 休眠时智能体写入共享块的事实 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Letta, Memory Blocks blog](https://www.letta.com/blog/memory-blocks) 块图案
-- [Letta, Sleep-time Compute blog](https://www.letta.com/blog/sleep-time-compute)同步整合
-- [Letta, Rearchitecting the Agent Loop](https://www.letta.com/blog/letta-v1-agent)原生推理重写
-- [Packer et al., MemGPT (arXiv:2310.08560)](https://arxiv.org/abs/2310.08560)来源
+- [Letta，记忆块博客（Memory Blocks）](https://www.letta.com/blog/memory-blocks)们都在着.
+- [Letta，休眠时计算博客（Sleep-time Compute）](https://www.letta.com/blog/sleep-time-compute)其他类型:
+- [Letta，重新设计智能体循环（Rearchitecting the Agent Loop）](https://www.letta.com/blog/letta-v1-agent)现在我还在写作.
+- [Packer 等人，MemGPT（arXiv:2310.08560）](https://arxiv.org/abs/2310.08560)起源:

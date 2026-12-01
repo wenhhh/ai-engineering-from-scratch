@@ -1,143 +1,144 @@
-# 生产运行时间:排列,事件,时间表
+# 生产运行时:队列、事件与定时任务(生产运行时间:队列,事件, Cron)
 
-> 制作代理运行在六种运行时间形状上:请求响应,流媒体,耐用执行,排队背景,事件驱动和计划. 在选择框架之前选择形状.可观测性在每个形状上承载.
+> 生产智能体运行在六种形式:请求响应,流式,持久执行,队列后台,事件驱动,定时运行,先选形态,再选框架,每种形式都不开观测性.
 
 **Type:** Learn
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 13 (LangGraph), Phase 14 · 22 (Voice)
-**Time:** ~60 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 13（LangGraph），第 14 阶段 · 22（语音）
+**Time:** 约 60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 列出六种生产运行时间形状,并将每一种形状与框架/产品模式相匹配.
-- 解释为什么长期执行 (长图) 对长期任务很重要.
-- 描述活动驱动的运行时间以及Claude Managed Agents适合时.
-- 解释多步骤剂的可观测量载荷承载要求.
+- 列出6种生产运行时形态,并为每种匹配框架或产品模式.
+- 解释持久执行 (长图) 为什么长周期任务很重要?
+- 描述事件驱动运行时及Claude管理代理的适用场景──
+- 解释为什么可观测性是智能体不可缺少的多步骤基础.
 
-## 问题
+## 问题问题问题
 
-制作代理在Jupyter笔记本书不出现的方式失败:在第37步时,网络时间停止,用户在中音调中挂,机器重启时,cron工作会死亡,背景工作者会失去内存.运行时间的形状决定了哪些故障是可存活的.
+生产智能体会遇到木星 笔记本难以暴露故障:第37步网络超时"",用户在语音通话中途挂"",定时任务因机器重启而终止"",后台工作者内存耗尽"",运行时形态决定哪些失败可以恢复"",
 
-## 概念
+## 概念:概念
 
-### 要求-回应
+### 要求响应
 
-- 用户等待完成.
-- 只有短任务 (<30s) 实现.
-- 堆:Agnó (Python + FastAPI),Mastra (TypeScript + Express/Hono/Fastify/Koa).
-- 观察性:标准HTTP访问日志 + OTel跨度.
+- 同步 HTTP,用户等待完成.
+- 仅适用于短任务,<30秒.
+- 技术:Agno(Python + FastAPI)、Mastra(TypeScript + Express/Hono/Fastify/Koa)。
+- 可观测性:标准 HTTP 访问日志与OTel 跨度
 
-### 流媒体
+### 流式(流流)
 
-- 通过 SSE 或 WebSocket进行渐进输出.
-- 现场开户将此扩展到WebRTC语音/视频 (课2)
-- 堆:任何有流媒体支持的框架+处理SSE/WS的前端.
-- 观察性:每分钟时间,第一代标的延迟,尾声延迟.
+- 通过SSE或WebSocket逐步输出.
+- 果版将扩展到语音和视频的WebRTC (第22课) 方面.
+- 技术:任意支持流式输出框架,加上能处理SSE/WS的前端.
+- 可观测性:逐块计时、首词元延迟、尾延迟──
 
-### 持续执行
+### 持久执行 (持久执行)
 
-- 检查站每一步后,自动恢复失败.
-- 机器人v0.4演员模型将失败分离为一个代理 (课 14).
-- 长度图的核心分辨器 (课13).
-- 基本的情况是, 步骤数量不清楚, 恢复成本高.
+- 通过检查,自动恢复.
+- 参与者模型将失败分离到单个智能体 (第14课)
+- 语言的核心差异化能力 (第13课)
+- 步骤数量未知且恢复成本高时不可缺少――
 
-### 基于队列/背景
+### 队列式 / 后台 (基于队列 / 背景)
 
-- 工作人员接待,结果通过网页或酒吧/潜水艇回流.
-- 对于长视线代理 (每项任务的几十到数百步,根据人类计算机使用公告)
-- 堆:菜 (Python),BullMQ (节点),SQS + Lambda (AWS),定制.
-- 观察性:排队深度,每工作延迟分布,DLQ大小.
+- 作业进入队列,工作者领取,通过Webhook或发布订阅返回结果.
+- 根据人类计算机使用公告,每个任务可能有数十到数百步.
+- 技术:Celery(Python)、BullMQ(Node)、SQS + Lambda(AWS)、自定义实现──
+- 可观测性:队列深度,逐作业延迟分布,死信队列,DLQ大小.
 
-### 事件驱动
+### 事件驱动(事件驱动)
 
-- 代理人会订阅触发器:新电子邮件,公关开,时间火.
-- 克劳德管理代理人 (Claude Managed Agents) 解释了这一点 (课17).
-- 工作人员AI流程 (课 15) 构建基于事件的确定性工作流程.
-- 观察性:触发源,事件到启动延迟,代理延迟.
+- 智能体订阅触发条件:新邮件、PR 创建、定时任务触发。
+- 克劳德管理代理人 开箱即用地覆盖此场景 ((第17课)
+- 工作流程的确定性.
+- 可观测性:触发来源、事件到启动的延迟、智能体延迟──
 
-### 时间表
+### 定时运行 (计划)
 
-- 时间表的代理.
-- 结合耐用执行,以使每晚一次失败的运行重启下一次.
-- 堆: Kubernetes CronJob + 持久框架; 主机 (Render cron, Vercel cron).
+- 周期运行的 Cron 式智能体──
+- 让失败的夜间运行在下次触发时继续.
+- 技术:Kubernetes CronJob + 持久框架;托管服务如Render cron、Vercel cron──
 
-### 2026部署模式
+### 2026年部署模式 (部署模式)
 
-- **CrewAI Flows**对于活动驱动的生产.
-- **Agno**无国有的Python微服务FastAPI.
-- **Mastra**服务器适配器 (Express,Hono,Fastify,Koa) 用于嵌入.
-- **Pipecat Cloud / LiveKit Cloud**对于管理声音 (课2)
-- **Claude Managed Agents**对于长期运行的主机异步.
+- **CrewAI Flows**事件驱动生产
+- **Agno**无状态: 快API 服务 Python 微服务。
+- **Mastra**通过 Express、Hono、Fastify、Koa 服务器适配器嵌入式
+- **Pipecat Cloud / LiveKit Cloud**其他类型: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语音: 语
+- **Claude Managed Agents**长时间的工作.
 
-### 可观测性是承载性
+### 可观测性是必要的基础 (可观测性是承载性的)
 
-没有OpenTelemetry GenAI跨度 (课3) 加上Langfuse/Phoenix/Opik后端 (课24),你不能调试40步失败的多步骤代理.这不是生产的选择性.这是"我们快速调试"和"我们从零开始重复,更多的记录".
+没有OpenTelemetry GenAI 跨度(第23课) 和Langfuse/Phoenix/Opik 后端(第24课),就无法调试在第40步失败的多步骤智能体――在生产中这不是可选项――它决定你是快速调试,还是增加日志后从头重放──
 
-### 生产运行时间失败
+### 生产运行时的失效点 (生产运行时间失败的地方)
 
-- **Wrong shape choice.**选取5分钟的任务的请求-响应.用户挂了电话,工人堆积了,重复试验复杂.
-- **No DLQ.**没有死字的员工排队,失败的工作消失.
-- **Opaque background work.**后台代理运行,没有出口痕迹. 失败是不可见的,直到用户报告它们.
-- **Skipping durable state.**任何运行超过30秒,你无法再启动的运行需要持久的执行.
+- **形态选择错误（Wrong shape choice）。**为5分钟任务选择请求响应.用户会断开连接,工作者不断积压,重试进一步加重负担.
+- **没有死信队列（No DLQ）。**队列工作者没有死信机制,失败作业就消失了.
+- **不透明的后台工作（Opaque background work）。**后台智能体运行却没有追踪,直到用户报告才知道失败.
+- **跳过持久状态（Skipping durable state）。**任何超过30秒的运行成本都需要持续执行.
 
 ```figure
 wb-runtime-shapes
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`是一个多形体现式的 stdlib:
+`code/main.py`是标准库多形态演示:
 
-- 要求响应终端点 (平函数).
-- 流动处理器 (发电机).
-- 排队员,有DLQ.
-- 事件触发程序.
-- 时间表表表.
+- 请求响应端点,使用普通函数――
+- 流式处理器,使用生成器──
+- 带死信队列的队列式工作者──
+- 事件触发器注册表
+- 时间调度器
 
-运行它:
+运行:
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-输出:五个痕迹显示每个形状的行为在同一任务上.相同的代理逻辑,不同的外层.持续执行 (第六个形状) 是故意在13课中通过LangGraph检查点覆盖的.
+输出:五条追踪展示不同形式处理同一个任务的行为――同样的智能体逻辑,不同的外――第六种形式持久执行,特意放在第13课时 LangGraph 检查点讲解――
 
-## 用它
+## 实际应用 (使用它)
 
-- **Request-response**对于聊天式的UX.
-- **Streaming**对于渐进的反应.
-- **Durable**对于长远任务.
-- **Queue**对于批量/异步/长期使用.
-- **Event**对于代理反应性.
-- **Cron**对于家庭管理 (内存整合,评估,成本报告).
+- **请求响应（Request-response）**通过网络网络,
+- **流式（Streaming）**逐步响应.
+- **持久执行（Durable）**长周期任务.
+- **队列（Queue）**批量,异步,长时间运行.
+- **事件（Event）**智能体响应外部事件
+- **定时任务（Cron）**维护工作,如记忆整合,评估,成本报告.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-runtime-shape.md`选择一个任务的运行时间形状,并线索可观测性要求.
+`outputs/skill-runtime-shape.md`为选择运行时形态,并接入所需可观测性.
 
-## 运动
+## 练习(练习)
 
-1. 根据你的学习方法,你需要在一个模型中找到一个模型.
-2. 加入一个DLQ到排队的演示. 模拟10%的失败工作;表面DLQ大小.
-3. 写一个 cron-触发的评估代理, 每晚都会对照你当天的前20个痕迹.
-4. 执行反压的流媒体:如果客户端缓慢,请暂停代理.
-5. 你什么时候会把一个自主主持的长视线代理转移到管理?
+1. 在自己的技术中,将第01 课 ReAct 循环移植到全部六种形态.
+2. 为队列演示增加死信队列──模拟10% 作业失败,展示死信队列大小──
+3. 编写定时触发的评估智能体,每晚评估当天最重要的20条追踪.
+4. 实现带背压 (反压) 的流式输出:客户端缓慢时暂停智能体――这将如何影响轮次预算?
+5. 阅读Claude管理代理 文档.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Request-response | "Synchronous" | User waits; short tasks only |
-| Streaming | "SSE / WS" | Progressive output; better UX; latency observable per chunk |
-| Durable execution | "Resume from failure" | Checkpointed state; restart at last step |
-| Queue-based | "Background jobs" | Producer / worker pool / DLQ |
-| Event-driven | "Trigger-based" | Agent reacts to external events |
-| DLQ | "Dead-letter queue" | Parking lot for failed jobs |
-| Claude Managed Agents | "Hosted harness" | Anthropic-hosted long-running async with caching + compaction |
+| 请求响应（Request-response） | “同步” | 用户等待，仅用于短任务 |
+| 流式（Streaming） | “SSE / WS” | 逐步输出，改善体验，可按块观测延迟 |
+| 持久执行（Durable execution） | “失败后恢复” | 对状态建立检查点，从最后一步重启 |
+| 队列式（Queue-based） | “后台作业” | 生产者 / 工作者池 / 死信队列 |
+| 事件驱动（Event-driven） | “基于触发器” | 智能体响应外部事件 |
+| DLQ | “死信队列（Dead-letter queue）” | 暂存失败作业的位置 |
+| Claude Managed Agents | “托管执行框架（Harness）” | Anthropic 托管的长时间异步工作，带缓存与压缩 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview)持续执行细节
-- [Claude Managed Agents overview](https://platform.claude.com/docs/en/managed-agents/overview)长期的主机异步
-- [Anthropic, Introducing computer use](https://www.anthropic.com/news/3-5-models-and-computer-use) "每项任务每次的几十到数百步"
-- [AutoGen v0.4 (Microsoft Research)](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/)演员模型故障隔离
+- [LangGraph 概览](https://docs.langchain.com/oss/python/langgraph/overview)持久执行细节
+- [Claude Managed Agents 概览](https://platform.claude.com/docs/en/managed-agents/overview)长时间异步
+- [Anthropic《引入计算机使用能力》（Introducing computer use）](https://www.anthropic.com/news/3-5-models-and-computer-use)每个任务都需要几十到几百步.
+- [AutoGen v0.4（Microsoft Research）](https://www.microsoft.com/en-us/research/articles/autogen-v0-4-reimagining-the-foundation-of-agentic-ai-for-scale-extensibility-and-robustness/)参与者模型故障隔离

@@ -1,131 +1,132 @@
-# 代理的初始化脚本
+# 智能体初始化脚本 (原始化脚本)
 
-> 每个开始冷的会议都会缴纳税收. 代理阅读相同的文件,再试同样的探测,再发现相同的路径. 一个 init 脚本一次支付税收,然后写出答案.
+> 每个冷启动会话都必须支付准备成本:智能体读相同文件,重试相同探测,重新发现相同路径,初始脚本只支付一次,将答案写入状态.
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 32 (Minimal Workbench), Phase 14 · 34 (Repo Memory)
-**Time:** ~45 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 第 14 阶段 · 32（最小工作台），第 14 阶段 · 34（仓库记忆）
+**Time:** 约 45 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 确定一个代理人不应该每次重复的工作.
-- 建立一个确定性 init 脚本,检查运行时间,依赖性和 repo 状态.
-- 继续检查结果,使代理阅读它,而不是重新检查.
-- 设置一个地方,当初始化失败时.
+- 识别智能体每一次会话都不应重复做的工作.
+- 建设确定性初始化脚本,探测运行时、依赖和仓库健康
+- 持久化探测结果,让智能体读取,而不是重跑检查.
+- 首先失败时,快速、明确失败,并提供单一排查位置.
 
-## 问题
+## 问题问题问题
 
-打开一个会议. 代理猜测Python版本. 猜测测试命令. 列出 repo 根五次找到入口点. 尝试导入未安装的包. 问用户配置文件居住在哪里. 到它真正编辑时,已经有了十万个代币已经进入设置工作,应该是单个脚本.
+打开会话,智能体猜 Python 版本、猜测命令、列五次仓库根目录寻找入口、尝试导入未安装包、问用户配置文件在哪里──等到真正修改,已经花了一万个词元做本应由单个脚本完成的准备工作──
 
-解决方案是一个初始化脚本,在代理做任何其他事情之前运行,`init_report.json`代理在启动时读取.
+解决方案是一个初始脚本:在智能体做任何其他事情之前运行,写出启动时读取的`init_report.json`,我知道.
 
-## 概念
+## 概念:概念
 
 ```mermaid
 flowchart TD
-  Start[Session Start] --> Init[init_agent.py]
-  Init --> Probes[probe runtime / deps / paths / env / tests]
+  Start[会话开始] --> Init[init_agent.py]
+  Init --> Probes[探测运行时与依赖与路径与环境与测试]
   Probes --> Report[init_report.json]
-  Report --> Decision{healthy?}
-  Decision -- yes --> Agent[Agent Loop]
-  Decision -- no --> Halt[fail loud, halt, surface to human]
+  Report --> Decision{健康?}
+  Decision -- 是 --> Agent[智能体循环]
+  Decision -- 否 --> Halt[明确报错并中止并告知人工]
 ```
 
-### 导向脚本探测的内容
+### 始始化脚本探测什么 (初始脚本探测什么)
 
-| Probe | Why it matters |
+| 探测项 | 为什么重要 |
 |-------|----------------|
-| Runtime versions | Wrong Python or Node version means silent wrong-version bugs |
-| Dependency availability | A missing package later costs ten times the cost of catching it now |
-| Test command | The agent must know how to verify; if the command is missing the workbench is broken |
-| Repo paths | Hard-coded paths drift; resolve them once and pin |
-| Environment variables | Missing `OPENAI_API_KEY` is a failure surface, not a runtime mystery |
-| State + board freshness | Stale state from a crashed session is a footgun |
-| Last-known-good commit | Anchor for the handoff diff at the end of the session |
+| 运行时版本 | 错误 Python 或 Node 版本会产生静默版本缺陷 |
+| 依赖可用性 | 稍后才发现缺包，成本是现在捕获的十倍 |
+| 测试命令 | 智能体必须知道如何验证；命令缺失说明工作台损坏 |
+| 仓库路径 | 硬编码路径会漂移，应一次解析并固定 |
+| 环境变量 | 缺少 `OPENAI_API_KEY` 是明确失效点，不是运行时谜团 |
+| 状态与任务板新鲜度 | 崩溃会话留下的陈旧状态易造成误操作 |
+| 最后已知正常提交 | 会话结束时交接差异的锚点 |
 
-### 声,快速,在一个地方
+### 明确、快速、集中地失败(声失败,快速失败,在一个地方失败)
 
-探测器失败意味着停止和表面的人. 没有"代理会弄清楚. " 整个点是拒绝开始当工作台被打破.
+探测失败就停止并向人报告,不接受智能体会想办法.
 
-### 无力
+### 等性 (等性)
 
-运行两次连续.第二次运行应该是无运行,除了新的时间印. 无效率是让你将脚本连接到CI,子或任务前的切割命令.
+连续运行两次,第二次除了更新时间,应不会发生变化等性让脚本能连接到CI、子或任务前斜命令.
 
-### 启动规则与初始规则
+### 启动与启动规则 (初始化与启动规则)
 
-规则 (阶段14 · 33) 描述了必须是真的的行为. 开始是脚本,确定这些规则可以检查. 没有 init 的规则成为"小心. "没有规则的开始变成了抛光的失败.
+规则 (第14阶段) 规范行动前必须满足条件,初始脚本则确保这些规则能够得到检查.
 
 ```figure
 wb-init-probes
 ```
 
-## 建立它
+## 动手实现(建立它)
 
 `code/main.py`实现`init_agent.py`其他:
 
-- 五个探测器:Python版本,通过 列出依赖性`importlib.util.find_spec`检测命令可解决性,环境要求,状态文件的新鲜性.
-- 每个探测器都回来了`(name, status, detail)`现在,我们要去.
-- 剧本写着`init_report.json`如果任何块重度探测器失败,
+- 五项探测:字thon 版本 通过`importlib.util.find_spec`检查列出的依赖,测试命令能否解析,必要环境变量,状态文件新鲜度.
+- 每个回归`(name, status, detail)`,我知道.
+- 写入包含全部探测结果的`init_report.json`任何阻级测试失败时,退出码均为非零值.
 
-运行它:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-脚本打印了探测器的表,写了`init_report.json`通过一个错误的探测器,
+脚本打印探测表,写入 `init_report.json`正常路径以零退出,否则列出失败探测并非零退出.
 
-## 野生生产模式
+## 真实生产模式 (在野外的生产模式)
 
-三个模式将有用的 init 脚本与仪式分开.
+以下三种实践使初始化脚本发挥实际作用,避免成为常规仪式.
 
-**Last-known-good commit anchoring.**检查当前的承诺`LKG`根据最新成功的合并文件.如果差异超过预算 (默认50文件),拒绝启动并要求一个人批准新的基线.这是Cloudflare的AI代码审查用来范围审查代理:每个审查会议着相同的最后知名好,从来没有化合物漂移在会议之间.
+**锚定最后已知正常提交。**将当前提交与最后成功合并时写入的内容`LKG`文件对照. 如果差异超过预算,默认50份文件,拒绝启动并要求人工认可新基线.
 
-**Lock files with TTL.**写一个`prereqs.lock`之后的运行信任锁 N 小时 (24h默认) 并跳过昂贵的探测器. init 脚本首先读取锁;如果它是新鲜的,并且依赖表达式匹配哈希,它会短路.这是Docker用于层缓存的相同模式:无权探测器 +内容哈希 =跳.
+**带生存时间（TTL）的锁文件。**首次探测全部成功后写入`prereqs.lock`◎后续运行在 N 小时内信任锁,默认 24 小时,跳过昂贵的探测.◎初始化先读锁,新鲜且依赖清单哈希匹配就直接返回.
 
-**No network, no LLM, no surprises in the hot path.**试验室探测器是确定性管道.一个探测器调用LLM来分类故障或击中外部服务检查许可证不是探测器;它是一个工作流程.如果试验室在干燥运行中需要超过三秒,请把它视为工作桌气味,或者将其从 init移动或缓存结果.
+**热路径无网络、无 LLM、无意外。**试运行中探测超过三秒,应视为工作台设计信号,将其移动到初始化或缓存结果.
 
-## 用它
+## 实际应用 (使用它)
 
-在生产中:
+生产中:
 
-- **Claude Code hooks.** `pre-task`如果它失败,Hook会调用 init脚本,拒绝发射代理.
-- **GitHub Actions.**`setup-agent`工作运行了 init脚本; 代理工作取决于它.
-- **Docker entrypoint.**代理容器在执行代理运行时间之前运行 init 脚本;在故障时记录表格.
+- **Claude Code 钩子。** `pre-task`子调用初始化脚本,失败就拒绝启动智能体――
+- **GitHub Actions。** `setup-agent`作业运行初始化脚本,智能体作业依赖于它.
+- **Docker 入口点。**智能体容器先运行初始化,再执行智能体运行时;失败时展示日志。
 
-由于它没有调用特定框架,所以 init 脚本是便携式的.
+始始化脚本不调用特定框架,因此可移植.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-init-script.md`项目进行采访,将其设置工作分为探测器,并发出项目具体的信息.`init_agent.py`另外一个CI工作流程,在任何代理步骤之前运行它.
+`outputs/skill-init-script.md`调研项目,将准备工作归类为探测,输出项目特定`init_agent.py`随着CI 工作流,在任何智能体步骤前运行.
 
-## 运动
+## 练习(练习)
 
-1. 添加一个探测器,将当前的提交与最后的已知-好提交区分开放,如果更改了50多个文件,则拒绝启动.
-2. 编写脚本`prereqs.lock`如果锁定时间超过7天,请申请并拒绝启动.
-3. 添加一个`--fix`旗自动安装缺失的开发器依赖,但从来没有在未经批准的情况下修改运行时间依赖.
-4. 移动探测器从硬码函数到YAML注册表.
-5. 探测器的时间比3秒长,就是工作桌的气味.
+1. 增加查询,与当前提交和最后已知正常提交相比,超过50个文件变化被拒绝启动.
+2. 让脚本写`prereqs.lock`锁超过7天就拒绝启动.
+3. 添加`--fix`标志,自动安装缺失开发依赖,但未经批准绝对不修改运行依赖.
+4. 将探测从硬编码函数转移到YAML注册表,论证取舍.
+5. 为了每项探测增加时间预算,超过三秒就是工作台设计警报.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Probe | "A check" | A deterministic function returning `(name, status, detail)` |
-| Init report | "Setup output" | JSON written next to state with the probe results |
-| Idempotent | "Safe to re-run" | Two runs in a row produce identical reports modulo timestamp |
-| Fail loud | "Don't swallow" | Halt and surface to the human; no silent fallback |
-| Setup tax | "Bootstrap cost" | The tokens the agent spends per session rediscovering the obvious |
+| 探测（Probe） | “检查” | 返回 `(name, status, detail)` 的确定性函数 |
+| 初始化报告（Init report） | “准备输出” | 写在状态旁、包含探测结果的 JSON |
+| 幂等（Idempotent） | “可安全重跑” | 连续两次报告除时间戳外完全相同 |
+| 明确失败（Fail loud） | “不要吞错” | 停止并向人报告，不静默回退 |
+| 准备成本（Setup tax） | “引导成本” | 智能体每个会话重新发现显而易见内容消耗的词元 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Anthropic, Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
-- [GitHub Actions, composite actions for setup](https://docs.github.com/en/actions/sharing-automations/creating-actions/creating-a-composite-action)
-- [microservices.io, GenAI dev platform: guardrails](https://microservices.io/post/architecture/2026/03/09/genai-development-platform-part-1-development-guardrails.html)预约+IC检查作为初始
-- [Augment Code, How to Build Your AGENTS.md (2026)](https://www.augmentcode.com/guides/how-to-build-agents-md)初始期望
-- [Codex Blog, Codex CLI Context Compaction](https://codex.danielvaughan.com/2026/03/31/codex-cli-context-compaction-architecture/)开始会议作为紧缩意识的 init
-- 阶段 14 · 33  规则设置本脚本使
-- 阶段 14 · 34 状态文件这个脚本种子
-- 阶段 14 · 38 验证门 init脚本输入
-- 阶段14 · 40  消耗了初始报告最后已知好处的转让
+- [Anthropic《长时间运行智能体的有效执行框架》（Effective harnesses for long-running agents）](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
+- [GitHub Actions：用于准备工作的复合动作（Composite actions for setup）](https://docs.github.com/en/actions/sharing-automations/creating-actions/creating-a-composite-action)
+- [microservices.io，GenAI 开发平台：护栏（Guardrails）](https://microservices.io/post/architecture/2026/03/09/genai-development-platform-part-1-development-guardrails.html)提交前与CI检查作为初始化
+- [Augment Code《如何构建 AGENTS.md》（How to Build Your AGENTS.md，2026）](https://www.augmentcode.com/guides/how-to-build-agents-md)预期:初始化预期
+- [Codex Blog《Codex CLI 上下文压缩》（Codex CLI Context Compaction）](https://codex.danielvaughan.com/2026/03/31/codex-cli-context-compaction-architecture/)会议将开始作为感知压缩的初始化
+- 第14阶段 · 33:本脚本启动规则集
+- 第14阶段 · 34:本脚本初始化状态文件
+- 第14阶段 · 38:初始化脚本供应的验证门禁
+- 第14阶段 · 40:消费初始化报告中最后已知正常点的交互

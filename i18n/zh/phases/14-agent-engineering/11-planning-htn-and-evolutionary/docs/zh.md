@@ -1,144 +1,145 @@
-# 通过HTN和进化搜索进行规划
+# 使用HTN与进化搜索进行规划 (使用HTN和进化搜索进行规划)
 
-> 象征性规划处理了计划可以证明正确的情况.进化代码搜索处理了健身功能可以机器检查的情况.ChatHTN (2025) 和AlphaEvolve (2025) 显示了与LLM结合时每个程序都会解锁什么.
+> 符号规划(象征性规划) 处理需要证明计划正确的场景――进化代码搜索(进化代码搜索) 处理适应度函数可由机器检查的场景――ChatHTN(2025) 和 AlphaEvolve(2025) 展示了两者结合 LLM 后各自能实现什么──
 
 **Type:** Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 02 (ReWOO and Plan-and-Execute)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** 阶段 14 · 02（ReWOO 与先规划后执行，ReWOO and Plan-and-Execute）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 解释层次任务网络:任务,方法,操作员,先决条件,效果.
-- 描述ChatHTN的混合循环与LLM倒退分解的象征搜索.
-- 解释AlphaEvolve的进化循环,以及为什么它只能与程序评估器合作.
-- 执行玩具HTN规划器加上玩具进化搜索在STDlib.
+- 解释分层任务网络:任务、方法、算子、前置条件、效果──
+- 描述ChatHTN的混合循环:符号搜索结合 LLM 后备分解──
+- 解释AlphaEvolve的进化循环,以及为什么它必须有程序化评估器才能工作.
+- 用标准库实现玩具 HTN 规划器和玩具进化搜索.
 
-## 问题
+## 问题问题问题
 
-计划和执行,以及 ReAct 涵盖了大多数代理计划.
+首先规划后执行 (计划执行) 和 ReAct 覆盖了大多数智能体规划.
 
-1. **Plans with provable correctness.**计划必须是合适的构建. 一个流动的LLM计划,有时会产生幻觉,是不可接受的.
-2. **Optimizations with a machine-checkable fitness function.**矩阵乘法,规划的论,编译器通过 目标不是"正确的计划",而是"最佳计划".
+1. **可证明正确的计划（Plans with provable correctness）。**调度,飞行路径规划,合规工作流等要求计划在构建时就保证可靠性.
+2. **具有机器可检查适应度函数的优化（Optimizations with a machine-checkable fitness function）。**矩阵乘法、调度启发式、编译器优化阶段等,目标不是正确计划,而是最佳计划──
 
- HTN 规划和 AlphaEvolve 解决了两个不同的问题.
+两者都把LLM作为增强手段,而不是替代品.
 
-## 概念
+## 概念:概念
 
-### 层次任务网络
+### 分层任务网络 (上层任务网络)
 
- HTN 是:
+ HTN 包含:
 
-- **Tasks**复合 (可分解) 和原始 (直接执行).
-- **Methods**方法将复合任务分解成子任务,有先决条件.
-- **Operators**具有先决条件和影响的原始行动.
-- **State**一系列事实.
+- **任务（Tasks）**复合任务有待解散,原始任务可以直接执行.
+- **方法（Methods）**任务将复合任务分解为子任务的方式,带前置条件.
+- **算子（Operators）**带前置条件和效果的原始行动.
+- **状态（State）**现在,我们已经知道了.
 
-规划:给出目标任务和初始状态,找到一个分解为原始运营商,其先决条件是顺序满足的.
+规划就是:给定目标任务和初始状态,找到由原始算子组成的分解,使它们的前置条件按顺序得到满足.
 
- HTN比 LLM更老,仍然是可证明正确的计划的参考.
+虽然在LLC之前,但仍可以证明正确计划的参考方法.
 
-### 特纳 (Gopalakrishnan等, 2025)
+###                                                                                                                                                                                                                           
 
-聊天网络 (arXiv:2505.11814) 与LLM查询交换了象征性HTN:
+交替使用符号 HTN 与 LLM 查询:
 
-1. 试图用现有方法分解当前的复合任务.
-2. 如果没有方法,请问法师:"你会如何分解?`task`在州`s`"我没有什么.
-3. 转化LLM答案为候选子任务.
-4. 根据操作符方案验证;拒绝无效的分解.
-5. 复制.
+1. 尝试使用已有方法分解当前复合任务――
+2. 如果没有适用方法,请问LLM:在状态`s`下,你会怎么分解?`task`
+3. 将LLM 应转为候选子任务.
+4. 对照算子的结构定义 (对照算子的结构定义) 进行验证,拒绝无效分解.
+5. 递归处理
 
-论文的核心要求:每一个制造的计划都很合理,因为LLM建议只作为候选分解,从来没有作为直接的计划编辑.
+论文的核心主张是:每一个生成的计划都可证明可靠,因为LLM 建议只作为一个候选分解进入系统,绝对不是直接编辑计划.
 
-在线学习方法 (OpenReview `gwYEDY9j2x`通过回归将LLM产生的分解量缩,降低LLM查询频率至75%的学习者.
+在线方法学习,OpenReview `gwYEDY9j2x`通过回归泛化LLM 生成的分解,使LLM查询频率最大降低 75%.
 
-### 果 (果) 产品
+### 博国际娱乐平台
 
-亚尔法Evolve (arXiv:2506.13131,DeepMind,2025年6月) 是一个不同的野兽:由双子座2.0闪电/Pro组合主导的进化代码搜索.
+通过Gemini 2.0 Flash/Pro 集成模型编排进化代码搜索.
 
-环节:
+循环如下:
 
-1. 开始一个种子程序 +一个程序评估员 (返回一个健身分数).
-2. 法律法学团队提出突变.
-3. 通过评估器进行突变.
-4. 保持最好的; 变化再次.
+1. 从种子程序和回应率分数的程序化评估器开始.
+2. 专业知识士 集成提出变异 (变异) 士
+3. 通过评估器运行变异版本.
+4. 留下最好的,再次变异.
 
-发布的获奖:
+已发表的成果包括:
 
-- 在56年来,对4×4复杂矩阵乘法的斯特拉森的第一次改进 (48次 skalar乘法).
-- 只有0.7%的人通过Borg的时间表表表表度来恢复谷歌的计算.
-- 边境工作量增速32%.
+- 56年来首次改进了斯特拉森的4×4乘数矩阵乘法,需要48次标量乘法.
+- 通过Borg调度启发式回收谷歌0.7%的计算资源.
+- 在一个前沿工作负载上,将FlashAttention加快32%.
 
-们的们都在们的眼前,
+硬约束是:适应度函数必须由机器检查.
 
-### 什么时候使用
+### 何时使用哪一种(何时使用哪种)
 
-| Problem class | Use | Why |
+| 问题类别 | 使用方案 | 原因 |
 |---------------|-----|-----|
-| Scheduling with hard constraints | HTN + ChatHTN | Provable soundness |
-| Compiler optimization | AlphaEvolve | Machine-checkable fitness |
-| Multi-step task execution | ReAct / ReWOO | LLM in the loop, no formal guarantees |
-| Code improvement with tests | AlphaEvolve | Tests are the evaluator |
-| Policy-bound automation | HTN | Preconditions encode policy |
+| 带硬约束的调度 | HTN + ChatHTN | 可证明可靠性（Provable soundness） |
+| 编译器优化 | AlphaEvolve | 机器可检查的适应度 |
+| 多步任务执行 | ReAct / ReWOO | LLM 在循环中，没有形式化保证 |
+| 带测试的代码改进 | AlphaEvolve | 测试就是评估器 |
+| 受策略约束的自动化 | HTN | 前置条件编码策略 |
 
-### 在这个模式出现错误的地方
+### 这一模式会在哪里出错 (在哪里出错)
 
-- **HTN without operators.**没有先决条件/效果方案,稳定性要求崩.ChatHTN的"LLM建议分解"要求该方案拒绝无效的运动.
-- **AlphaEvolve without a real evaluator.**"问法师,如果代码更好"不是一个健身功能.
-- **Over-engineering.**大多数代理任务都不需要,先找ReAct或ReWOO.
+- **没有算子的 HTN（HTN without operators）。**没有前置条件和效果的结构定义,可靠性主张就不存在.
+- **没有真实评估器的 AlphaEvolve（AlphaEvolve without a real evaluator）。**问 LLM 代码是否更好不是适应度函数――评估器必须确定且快速――
+- **过度工程（Over-engineering）。**大多数智能体任务不需要二者──先考虑 ReAct 或 ReWOO──
 
 ```figure
 htn-tree-expand
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`实现两个玩具:
+`code/main.py`实现两个玩具示例:
 
-- 具有操作员,方法,先决条件,效果和一个`LLMFallback`现在,我们需要一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个程序,一个,一个程序,一个,一个,一个程序,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个, 谁,一个
-- 通过数学的程序进行一个简单的进化搜索: 增长出口量最小化的表达式`|f(x) - target|`评估器是确定性的.
+- 标准库 HTN规划器,包含算子,方法,前置条件,效果,以及没有方法匹配复杂任务时介入的`LLMFallback`LLM是脚本化分解器,因此规划器可离线运行.
+- 对于算术程序进行标准库进化搜索:逐步生成表达式,使测试集上`|f(x) - target|`最小的评估器是确定性的.
 
-运行它:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-痕迹显示HTN规划器分解一个复合任务 (具有中期计划LLM倒退) 和进化循环在目标表达式上融合.
+轨迹展示 HTN 规划器分解复杂任务,中途使用 LLM 后备方案,以及进化循环收到目标表达过程.
 
-## 用它
+## 实际应用 (使用它)
 
-- **HTN planners** `pyhop`现在`SHOP3`或是为特定领域的政策执行而建立自己的.
-- **ChatHTN**研究代码;图案 (象征性+LLM倒退) 清洁地将其输送到任何HTN规划器.
-- **AlphaEvolve** DeepMind 论文;模式 (组件+评估器) 可复制.OpenEvolve 和类似的开源叉子正在出现.
-- **Agent frameworks**没有出货第一级 HTN或AlphaEvolve.
+- **HTN 规划器（HTN planners）**其他:`pyhop`,我知道.`SHOP3`专业策略执行自建.
+- **ChatHTN**编程:研究代码;符号方法 + LLM 后备的模式可直接迁移到任意的HTN 规划器.
+- **AlphaEvolve**分析: 思论文;集成模型 + 评估器的模式可复现――OpenEvolve 和类似开源分支正在出现――
+- **智能体框架（Agent frameworks）**目前还没有框架提供一等HTN或AlphaEvolve支持.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-hybrid-planner.md`产生一个混合规划器架子 (HTN或进化) 具有明确的 LLM 角色.
+`outputs/skill-hybrid-planner.md`生成混合规划器骨架,可以是HTN或进化式,并明确限制LLM的角色范围.
 
-## 运动
+## 练习(练习)
 
-1. 延长HTN规划器后续追踪:当运营商的后条件在运行时失败时,倒车并尝试下一个方法.
-2. 添加LLM方法缓存到ChatHTN:当LLM分解任务时`T`在状态模式中`P`在下一次电话中,请检查方法库.
-3. 改进进性搜索评估器,将其转换为实验套件. 开发一个通过20个测试案例的排序函数; 报告代数到融合.
-4. 阅读AlphaEvolve的评估器设计说明. 设计一个对您关心的域名进行评估器 (SQL查询优化,测试组最小化,部署YAML).
-5. 结合:使用HTN将复合任务分解为子任务,然后使用进化搜索在每个子任务的原始运算器上.它在哪里闪耀,它在哪里过度工程?
+1. 为 HTN 规划器扩展回溯:算子的后置条件在运行时失败时,回滚并尝试下一个方法――
+2. 为 ChatHTN 添加LLM 方法缓存:LLM 在状态模式`P`下分解任务`T`时保存结果――下次调用先重新检查方法库――
+3. 将进化搜索评估器转换为真实测试套件――进化通过20个测试用例的排序函数,报告收收所需代数――
+4. 阅读 AlphaEvolve的评估器设计说明――为您关心的领域设计评估器,如SQL查询优化、测试套件最小化、部署YAML――
+5. 组合两者:使用HTN将复杂任务分解为子任务,再对每个子任务的原始算子使用进化搜索.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| HTN | "Hierarchical planner" | Task decomposition with operators, preconditions, effects |
-| Method | "Decomposition rule" | Way to break a compound task into subtasks |
-| Operator | "Primitive action" | Concrete step with precondition and effect |
-| ChatHTN | "LLM + HTN" | Symbolic planner asks LLM when no method matches |
-| AlphaEvolve | "Evolutionary code search" | Ensemble LLMs mutate code; deterministic evaluator selects |
-| Fitness function | "Evaluator" | Deterministic, machine-checkable score over outputs |
-| Online method learning | "Cached LLM decomposition" | Store + generalize LLM plans to cut query cost |
+| 分层任务网络（HTN） | “分层规划器” | 带算子、前置条件、效果的任务分解 |
+| 方法（Method） | “分解规则” | 将复合任务拆为子任务的方式 |
+| 算子（Operator） | “原始行动” | 带前置条件和效果的具体步骤 |
+| ChatHTN | “LLM + HTN” | 没有匹配方法时，符号规划器询问 LLM |
+| AlphaEvolve | “进化代码搜索” | LLM 集成对代码进行变异，确定性评估器进行选择 |
+| 适应度函数（Fitness function） | “评估器” | 对输出进行确定、机器可检查的评分 |
+| 在线方法学习（Online method learning） | “缓存 LLM 分解” | 保存并泛化 LLM 计划，以减少查询成本 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Gopalakrishnan et al., ChatHTN (arXiv:2505.11814)](https://arxiv.org/abs/2505.11814)象征性+LLM混合规划器
-- [Novikov et al., AlphaEvolve (arXiv:2506.13131)](https://arxiv.org/abs/2506.13131)与LLM突变的进化代码搜索
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents)什么时候达到规划器与简单循环
+- [Gopalakrishnan 等人，ChatHTN（arXiv:2505.11814）](https://arxiv.org/abs/2505.11814)编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑: 编辑:
+- [Novikov 等人，AlphaEvolve（arXiv:2506.13131）](https://arxiv.org/abs/2506.13131)通过使用LLM 变异的进化代码搜索.
+- [Anthropic，构建有效智能体（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)如何选择规划器,如何使用简单循环

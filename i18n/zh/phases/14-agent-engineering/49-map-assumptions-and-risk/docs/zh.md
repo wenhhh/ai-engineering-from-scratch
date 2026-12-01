@@ -1,105 +1,106 @@
-# 绘制假设,首先解决最危险的假设
+# 绘制假设地图,先解决风险最高的一项(地图假设和解决最危险的第一)
 
-> 路线图隐藏了某些特征的不确定性.
+> 路线图把不确定性藏在功能里.假设地图揭示:哪些条件必须存在,这些功能才值得存在.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 lesson 48
-**Time:** ~65 minutes
+**Languages:** Python（标准库）, TypeScript
+**Prerequisites:** 阶段 14 第 48 课
+**Time:** 约 65 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 将拟议的工作转化为明确的假设.
-- 分别评分影响,不确定性和不可逆转性.
-- 选择下一个实验,以风险而不是热情.
-- 取代经过测试的假设,用证据和决定.
+- 将拟议工作转为明确假设.
+- 分别评估影响,不确定性和不可逆性.
+- 根据风险而非热情选择下一项实验――
+- 用证据与决定替换已试假设.
 
-## 每个建筑都包含了注
+## 每个建筑都包含押注 (每个建筑都包含投注)
 
-事件工具可能取决于所有这些都是真的:
+事故工具可能依赖以下条件全部成立:
 
-- 警报环境包含足够的信息来识别服务;
-- 工程师相信他们自己没有得到的建议;
-- 需要的响应时间在运营方面是重要的;
-- 要求的数据可以在不安全的权威的情况下访问;
-- 工作流程发生的频率足以证明维护是合理的.
+- 警方下文有足够的信息识别服务;
+- 工程师信任并非自主推导的建议;
+- 期望响应时间在运维上有意义;
+- 无需不安全权限即可访问所需数据;
+- 工作流发生频率足以证明维护投入合理.
 
-这些不是执行任务,而是构建的条件,使其具有价值,可用,可行和安全性.
+这些不是实现任务,而是构建具有价值,可用,可行和安全的条件.
 
-## 假设类
+## 假设类别(假设类)
 
-| Class | Question |
+| 类别 | 问题 |
 |---|---|
-| Value | Will the outcome matter enough? |
-| Usability | Can the user understand and act on it? |
-| Feasibility | Can the system produce it with available data and constraints? |
-| Viability | Can the organization sustain cost, ownership, and operation? |
-| Safety | Can it fail without unacceptable consequence? |
+| 价值（Value） | 成效是否足够重要？ |
+| 可用性（Usability） | 用户能否理解并据此行动？ |
+| 技术可行性（Feasibility） | 系统能否在现有数据与约束下产出它？ |
+| 运营可持续性（Viability） | 组织能否承担成本、责任与运营？ |
+| 安全性（Safety） | 失败时能否避免不可接受的后果？ |
 
-该功能是有用的不能测试的. 十名电话工程师中八名通过只读取结果更快地识别正确的服务.
+假设写成可证伪陈述. 功能有用,无法测试.
 
-## 风险不是一个数字
+## 风险不是单个数字 (风险不是一个数字)
 
-实验室使用1到5的三维度:
+实验使用三个 1 至 5 分维度:
 
-- **Impact:**如果假设是错误的,损害.
-- **Uncertainty:**目前证据的弱点.
-- **Irreversibility:**承诺后学习成本.
+- **影响（Impact）：**假设为假时的损害.
+- **不确定性（Uncertainty）：**当前证据的薄弱程度.
+- **不可逆性（Irreversibility）：**已投入实施后才发现新情况需要付出代价.
 
-结果是为了让团队解释为什么一个未知的问题应该在另一个问题之前解决.
+公式并非通用;目的是迫使团队说明,为什么某个未知项目的应先解决另一个.
 
 ```mermaid
 flowchart LR
-  A[Assumptions] --> S[Score risk]
-  S --> H[Highest open risk]
-  H --> X[Cheapest decisive experiment]
-  X --> E{Evidence}
-  E -->|Supports| B[Bounded build]
-  E -->|Rejects| R[Reframe or stop]
+  A[假设] --> S[风险评分]
+  S --> H[最高未解风险]
+  H --> X[最便宜的决定性实验]
+  X --> E{证据}
+  E -->|支持| B[有边界的构建]
+  E -->|否定| R[重新界定或停止]
 ```
 
-## 设计一个实验,而不是一个确认仪式
+## 设计实验,而非确认仪式 (设计实验,而不是确认仪式)
 
-有用的测试包括:
+有用测试设备:
 
-- 可能是错误的索赔;
-- 人口或现实样本;
-- 观察到的结果;
-- 在结果之前确定的门;
-- 接下来决定通过,失败,以及模糊的证据.
+- 可能为假的主张;
+- 人群或真实样本;
+- 可观察结果;
+- 看到结果前决定的值;
+- 通过失败与模糊证据分别设定的下一步决定.
 
-避免测试,只能证明团队能够构建这个想法.
+避免只展示团队能做出想法的测试.
 
-## 逆转性改变了秩序
+## 可逆性改变顺序 (可逆性改变顺序)
 
-具有高效性,不可逆转的选择需要早期的证据.只读的重播可以先于生产集成.临时适配器可以先于数据迁移.人类批准的建议可以先于自动行动.
+后果重大且不可逆的选择需要更早获得证据.
 
-建筑的形状应该遵循不确定性的形状.
+如何安排建设工作应取决于待解决的不确定性.
 
-## 建立它
+## 动手实现(建立它)
 
-实验室将假设排名, 区分测试的和开放的要求, 选择最高的开放风险,`outputs/assumption-map.json`现在,我们要去.
+实验对假设排序,区分已测试与未解决主张,选择最高未解风险,并写入 `outputs/assumption-map.json`,我知道.
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover code/tests -v
 ```
 
-改变最高风险假设的证据,观察下一次实验的变化.
+改变最高风险假设的证据,观察下一项实验如何变化.
 
-## 运动
+## 练习(练习)
 
-1. 写出你想要构建的功能的五种假设.
-2. 添加一个安全假设,您的功能列表遗漏.
-3. 设定一个限制,让你停止建造.
-4. 换一个大型实验,一个更便宜的决定性实验.
-5. 比较风险排名与路线图优先级,并解释不匹配情况.
+1. 为构建的功能写五项假设.
+2. 添加功能清单遗漏 一项安全假设――
+3. 定义一个会导致构建停止值.
+4. 用更便宜的决定性测试取代一个大型实验.
+5. 风险排名与路线图优先级相比,解释不一致的处处.
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Barry Boehm, A Spiral Model of Software Development and Enhancement](https://dl.acm.org/doi/10.1145/12944.12948)对于一个以风险为导向的发展周期,在更深入的承诺之前,解决不确定性.
-- [Dardenne, van Lamsweerde, and Fickas, Goal-Directed Requirements Acquisition](https://doi.org/10.1016/0167-6423(93)通过"化"的方法,可以在消除障碍和限制的情况下实现目标.
+- [Barry Boehm：软件开发与改进的螺旋模型（A Spiral Model of Software Development and Enhancement）](https://dl.acm.org/doi/10.1145/12944.12948)讨论在更深入的投入之前解决不确定性风险驱动开发循环.
+- [Dardenne、van Lamsweerde 与 Fickas：目标导向需求获取（Goal-Directed Requirements Acquisition）](https://doi.org/10.1016/0167-6423(93)讨论细化目标,同时揭示障碍与约束.
 
-## 你留下什么
+## 保留产物 (你留下的东西)
 
-保持`outputs/assumption-map.json`下一堂课时,我们用它来选择最小的证据.
+留下`outputs/assumption-map.json`△下一课 用它选择能产生决定性证据的最小片子.

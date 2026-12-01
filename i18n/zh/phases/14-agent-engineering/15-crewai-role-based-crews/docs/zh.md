@@ -1,67 +1,67 @@
-# 基于角色的代理团队 角色,任务,过程
+# 基于角色的智能体团队:角色、任务、执行过程(角色基于代理团队 角色,任务,过程)
 
-> 两个顶级形状: 团队 (自主,基于角色的协作) 和流动 (事件驱动,定决). CrewAI是2026年参考实现,其文件是直接的: "对于任何准备生产的应用程序,从流动开始".
+> 四个基本元素:智能体 (智能体) 代理 (智能体) 任务 (任务) 团队 (团队) 工作人员 (团队) 执行过程 (过程) 两种顶层形态:团队 (团队) 团队 (团队) 团队 (团队) 团队 (团队) 团队 (团队) 团队 (团队) 团队 (团队) 团队 (团队) 团队) 团队 (团队) 团队 (团队) 团队 (团队) 团队) 团队 (团队) 团队 (团队) 团队) 团队 (团队) 团队 (团队) 团队) 团队 (团队) 团队 (团队) 团队) 团队 (团队) 团队 (团队) 团队) 团队 (团队) 团队 (团队) 团队) 团队 (团队) 团队 (团队) 团队) 团队 (团队) 团队 (团队) 团队) 团队 (团队) 团队 (团队) 团队 (团队) 团队) 团队 (团队) 团队 (团队) 团队 (团队) 团队) 团队 (团队) 团队 (团队) 团队) 团队 (团队) 团队 (团队) 团队) 团队 (团队) 团队 (团队) 团队 (团队) 团队 (团队) 团队) 团队 (团队) 团队 (团队) 团队 (团队) 团队) 团队 (团队) 团队 (团队) 团队 (团队) 团队) 团队 (团队) 团队 (团队) 团队 (团队) 团队) 团队 (团队) 团队 (团队) 团队 (团队) 团队) 团队 (团队) 团队) 团队 (团队) 团队 (团队) 团队 (
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 · 12 (Workflow Patterns), Phase 14 · 14 (Actor Model)
-**Time:** ~75 minutes
+**Languages:** Python (with numpy)
+**Prerequisites:** 阶段 14 · 12（工作流模式，Workflow Patterns）、阶段 14 · 14（参与者模型，Actor Model）
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 给CrewAI的四个原始人 (代理,任务,机组人员,过程) 名称,以及每个人的所有物.
-- 区分序列,层次和计划的共识过程; 每个工作负载中选择一个.
-- 区分Crew (自主角色) 和Flows (事件驱动的确定性),并解释 doc's生产建议.
-- 具有电线工具的`@tool`装饰师和`BaseTool`部分类;关于结构化输出与自由文本的理由.
-- 给出四种CrewAI内存类型,以及每种类型的效果.
-- 执行一个由三名特工组成的工作组 (研究人员,作家,编辑) 制作简报.
-- 发现三种 CrewAI失败模式:快速膨胀,管理者-LLM税,脆弱的交付.
+- 描述了机组人员的四个基本元素: 代理,任务,机组人员,过程以及各自的责任.
+- 区分顺序式 (区分顺序式) 序列式 (分层式) 层式 (分层式) 层次式 (下列式) 和计划中的共识式 (共识式) 共识式 (共识式) 执行过程,为每种工作负载选择一种――
+- 区分自主,基于角色的船员与事件驱动,确定性的流动,解释文档中的生产建议.
+- 通过`@tool`装饰器和 `BaseTool`类接入工具,分析结构化输出与自由文本的区别
+- 描述了四种机组人员的记忆类型,以及它们是什么时候值得使用.
+- 通过普通Python 实现研究人员,写作者,编辑组成的三智能体团队,生成简报.
+- 识别CrewAI的四种故障模式:提示词膨胀,管理者 LLM额外成本,脆弱交接,将船员直接用于生产.
 
-## 问题
+## 问题问题问题
 
-采用多代理框架的团队都在同一墙上. "自主合作"在演示中听起来很好.然后一个客户提交了一个错误,你需要确定性重播.或者金融问一个LLM路由人员每次运行成本多少.或者在调用时需要知道哪个代理停滞在3AM.
+采用多智能体框架的团队总会遇到相同的障碍. 自主协作在演讲中听起来不错,但随后的客户报告缺陷,你需要确定性回放;
 
-纯粹的DAG回答所有,但失去探索形式一个脑风暴代理需要.
+没有任何答案,但却失去了智能体所需的探索形式.
 
-团队的分离是诚实的. 团队为合作,基于角色,探索工作. 活动驱动,代码所有,可审计的生产流动. 同样的框架,两个形状,每表面选择.
+机组人员的分类清楚地体现了这一权力:机组人员使用基于角色协作的探索工作;流动使用事件驱动的,由代码控制和可审核的生产流程.
 
-## 概念
+## 概念:概念
 
-### 四个原始
+### 四个基本元素 (四个原始元素)
 
-机组人员的表面很小,记住这个,剩下的都在配置.
+记住下列内容,其余都是配置.
 
-- **Agent.** `role + goal + backstory + tools + (optional) llm`后台故事是承载性的.它塑造音调,判断,当代理停止.工具是代理可以调用的功能 (下面更多).
-- **Task.** `description + expected_output + agent + (optional) context + (optional) output_pydantic`能重复使用的工作单位.`expected_output`现在,我们要做什么?`context`列出出输出输入的上游任务. `output_pydantic`它们的结构是结构性的.
-- **Crew.**集装箱,拥有列表`agents`列表`tasks`其他`process`其他选择性`memory`其他`verbose`其他`manager_llm`设置
-- **Process.**执行策略:序列,层次,共识 (计划). 选择运行的形状.
+- **智能体（Agent）。** `role + goal + backstory + tools + (optional) llm`◎背景故事 (背景故事) 至关重要,会影响语气,判断以及何时停止──工具是智能体可调用的函数,下文详述──
+- **任务（Task）。** `description + expected_output + agent + (optional) context + (optional) output_pydantic`△可复用工作单元──`expected_output`是合约的.`context`列出输出见面传入的上游任务――`output_pydantic`强制结构化形态――
+- **团队（Crew）。**容器,负责`agents`列表`tasks`列表`process`及可选`memory`其他`verbose`其他`manager_llm`设置.
+- **执行过程（Process）。**执行策略,包含序列性,层次性,共识,决定运行形态,
 
-经纪人不会直接见到彼此,任务是指标人员,机组人员是排序任务,过程决定谁选择下一个任务.这是整个心理模型.
+智能体不能直接看到彼此.任务引用智能体,工作人员为任务排序,过程由谁选择下一个任务决定.
 
-> **Validated against**更新版本可能会更改名称或合并过程类型; 查看[CrewAI Processes docs](https://docs.crewai.com/concepts/processes)在依赖特定的形状之前.
+> **核验版本（Validated against）**根据具体形态前,请检查[CrewAI 执行过程文档（Processes docs）](https://docs.crewai.com/concepts/processes),我知道.
 
-### 序列与等级与共识
+### 顺序式、分层式与共识式(序列式与等级式与共识)
 
-- **Sequential.**任务按声明顺序运行.任务N的输出可用为 `context`需要一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个小组,一个,一个小组,一个,一个小组,一个,一个小组,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,一个,
-- **Hierarchical.**经理代理 (分别的LLM调用) 间专业人员的路线.`manager_llm`管理员每次选择下一个任务,可以拒绝或重新引导. 使用当你有四个或更多的专家,订单真正取决于之前的输出.
-- **Consensus.**现在,我们需要在公开API中进行计划,但目前没有实现. 文件保留了未来基于投票的程序的名字.
+- **顺序式（Sequential）。**任务按声明顺序运行――任务 N 的输出可作为 `context`供任务 N+1 使用──成本最低、最可预测,适用于顺序固定的情况──
+- **分层式（Hierarchical）。**管理者智能体通过额外的LLM调用在专门智能体之间路由──根据你的 `manager_llm`配置或默认设置创建管理者──管理者每轮选择下一个任务,并可拒绝或重新路由──适用于四个或更多的专门智能体──并且顺序确实取决于前输出的情况──
+- **共识式（Consensus）。**现在正在计划中,公开API尚未实现. 文件将保留这个名称,目前不要依赖于它.
 
-层次性增加每轮LLM调用 (经理) 在每个专业调用之上.代币成本可以在五步运行中增加三倍.只需要路由时支付.
+单次管理员的使用量可能增加到三倍,只需要路由时才为此付费.
 
-### 机组与流动
+### 团队与流程 (团队与流程)
 
-这就是医生在2026年将会带来的框架.
+这是一个文档的表述框架,
 
-- **Crew.**基于LLM的自主化.框架在运行时选择形状.好用于:研究,大脑风暴,第一轮草稿,无论路径是答案的一部分.难以重复.难以测试.
-- **Flow.**根据事件的图表,你拥有.`@start`标记入口.`@listen(topic)`标志着一个步骤,当另一个步骤发射这个话题时,一个步骤.每个步骤是简单的Python (可以内部调用一个船员).
+- **团队（Crew）。**基于LLM的自主性,框架在运行时选择形态,适合研究,头脑风暴,初稿以及路径本身也是答案的一部分.
+- **流程（Flow）。**事件由你控制的驱动图.`@start`标记入口.`@listen(topic)`标记另一个步骤发出这个主题时触发的步骤. 每一步都是普通的Python,内部可调用的船员.
 
-医生2026年产品建议:从流动开始.`Crew.kickoff()`流动给你审计轨道,机组给你探索.编写,不要挑选.
+文档在2026年的生产建议是:从流动开始自主性值得其成本时,在流动内部步骤中以`Crew.kickoff()`调用接入 机组――流动 提供审计轨迹,机组提供探索能力――应组合,而不是二选一――
 
-### 工具集成
+### 工具集成 (工具集成)
 
-给一个代理一个工具的三个方法.
+给代理提供工具有三种方式――选择适用的最简单的方式――
 
-1. **`@tool` decorator.**字符是方案,文件串是 LLM看到的描述.最适合一次性帮助者.
+1. **`@tool` 装饰器。**将纯函数变为工具――函数签名充当结构定义(Schema),文档字符串则是 LLM 看到的描述,最适合一次性辅助函数――
 
    ```python
    from crewai.tools import tool
@@ -72,7 +72,7 @@
        return run_search(query)
    ```
 
-2. **`BaseTool` subclass.**基于类的工具,有明确的 args 方案,支持异步,重试. 使用工具有状态 (客户端,缓存) 或需要结构化的 args.
+2. **`BaseTool` 子类。**基于类型的工具,具有显式参数结构定义,并支持异步执行和重试――当工具需要保存客户端,缓存等状态,或需要结构化参数时使用――
 
    ```python
    from crewai.tools import BaseTool
@@ -91,133 +91,133 @@
            return self.client.search(query, limit=limit)
    ```
 
-3. **Built-in toolkits.**机组人员运输的第一方适配器: `SerperDevTool`现在`FileReadTool`现在`DirectoryReadTool`现在`CodeInterpreterTool`现在`RagTool`现在`WebsiteSearchTool`只有一个进口.
+3. **内置工具包（Built-in toolkits）。**机组人员提供第一方适配器:`SerperDevTool`,我知道.`FileReadTool`,我知道.`DirectoryReadTool`,我知道.`CodeInterpreterTool`,我知道.`RagTool`,我知道.`WebsiteSearchTool` 导入即可接入
 
-结构化输出使用Pydantic.`output_pydantic=MyModel`工作人员验证了LLC反应与模型,或者强迫或重新尝试.`expected_output`文字字符串. 免费文本输出对于草稿来说很好;结构化输出是下游流可以消耗的.
+结构化输出使用Pydantic──在任务上传入 `output_pydantic=MyModel`◎ 根据模型验证LLM 响应,再执行强制转换或重试――配合明确的`expected_output`字符串使用──自由文本输出适合草稿,结构化输出才能供下游流动 消费──
 
-### 记忆
+### 记忆子(记忆)
 
-机组人员可以同时启动四种内存类型.
+机组人员可以同时启用所有四种记忆.
 
-> **Validated against**最新版本通过统一的路线`Memory`下面的概念模型仍然存在,但公共类面可能会崩到一个`Memory`在更新的版本中,进入点;[CrewAI memory docs](https://docs.crewai.com/concepts/memory)对于当前的API.
+> **核验版本（Validated against）**通过统一的近期版本`Memory`系统路由所有内容,该系统封装了四种存储库.下述概念模型仍然存在,但新版本的公开类接口可能被收取为单一.`Memory`进入;当前API 请查阅 [CrewAI 记忆文档（Memory docs）](https://docs.crewai.com/concepts/memory),我知道.
 
-- **Short-term.**只有一个次,就会谈缓冲器,最后就会被抹去.
-- **Long-term.**连续运行.存储在向量DB (默认Chroma,可交换). 通过与当前任务相似性获取.
-- **Entity.**实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体实体
-- **Contextual.**收集时间,在代理需要时,提取相关的记忆,而不是预装.
+- **短期记忆（Short-term）。**单次运行内对话缓冲区,结束时清除──
+- **长期记忆（Long-term）。**跨运行持久化,存储向量数据库,默认Chroma,可替换――根据当前任务的相似性检查――
+- **实体记忆（Entity）。**每个实体事实,例如 客户 X 使用企业套餐 ──按实体而不是相似度索引,跨运行保留──
+- **上下文记忆（Contextual）。**在组装时检索――代理需要时才拉取相关记忆,而不是预载――
 
-启动机组使用`memory=True`存储器是CrewAI在较薄的框架中获得的位置之一;纯的LangGraph需要你自己将这些设置都线索.
+通过船员上`memory=True`根据类型配置启用. 底层使用你配置的嵌入提供商,默认的OpenAI,可替换为本地. 相比较轻量级的框架,记忆是CrewAI体现价值的地方之一.
 
-### 角色为基础的团队适合时
+### 基于角色的团队何时适用 (当基于角色的团队适合)
 
-- 只有三到六名代理人,有名字,有合作工作流程,编写,审查,规划,大脑风暴.
-- 路由,在 LLM关于下一步的判断是价值的一部分 (层次).
-- 任何地方,团队更喜欢阅读.`role + goal + backstory`而不是阅读图表的定义.
+- 三到六个智能体,具有命名角色和协作工作流,如起草,评审,规划,头脑风暴.
+- 对于下一步的判断本身具有价值的路径,适用于层次性.
+- 团队更愿意阅读`role + goal + backstory`而不是一个定义的场景.
 
-### 当他们没有
+### 何时不适用 (当他们没有)
 
-- 确定性 DAG 具有严格的排序.使用LangGraph (课程 13).图形形是正确的抽象; CrewAI的角色框架是摩擦.
-- 连续性连续化提示包括背景故事和之前的输出.
-- 单代理循环. 跳过框架;一个代理循环 (课 1) 加上工具注册表更短.
+- 严格排序的确定性 DAG──使用LangGraph(第13课)──图形态才是合适的抽象,CrewAI的角色表述将增加阻力──
+- 亚秒级延迟预算――等级增往返,即使是序列也需要序列化包含背景故事和先前输出的提示词――
+- 单智能体循环――跳过框架,智能体循环(第 1 课) 加工具注册表更短――
 
-简短版本:CrewAI坐落在"基于角色的合作"角落.
+第28课 编排模式,乐队组合模式)并列比较这些拓──简言之,CrewAI 位于协作式、基于角色这个类──
 
-### 依赖性形状
+### 根据形态 (依赖形状)
 
- Python 3.10 到 3.13 使用 `uv`星数:看看[crewAIInc/crewAI](https://github.com/crewAIInc/crewAI)据悉,AWS Bedrock 集成已有记录;供应商基准报告了QA 工作负载上的快速相比,但方法 (数据集,硬件,评估指标) 并没有公布,因此只将框架供应商数字视为指向.
+独立于LangChain,支持Python 3.10到3.13使用`uv`△星标数量参见 [crewAIInc/crewAI](https://github.com/crewAIInc/crewAI)截至2026-05年,AWS Bedrock 集成有文档;厂商基准报告,在问答工作负载上相对于LangGraph有明显的加速,但方法,包括数据集、硬件、评估指标,未公开,因此框架厂商数字只能作为指导参考.
 
-### 在这个模式出现错误的地方
+### 这一模式会在哪里出错 (在哪里出错)
 
-- **Prompt-bloat from backstories.**每个代理和五名代理团队的2000字背景故事在第一次工具调用之前会燃烧背景预算. 保持背景故事在200字以下. 重复代理中短语;不要重复房子风格五次.
-- **Manager-LLM token tax.**在一个五任务组上,这是六个LLM电话而不是五个,而管理员电话带有完整的任务列表加上之前的输出. 切换到序列,除非路由取决于输出.
-- **Brittle handoffs.**任务N的`expected_output`任务N+1读为`context`法律法师生产了四个. 下游代理的广告.`output_pydantic`在任务N上,所以任务N+1读取输入的对象,而不是自由文本.
-- **Crew-as-prod.**无轮装机出货. 输出可变性很高;重播是不可能的; 在调用时不能分辨一个坏跑与一个好的. 装用流.
+- **背景故事导致提示词膨胀（Prompt-bloat from backstories）。**在五智能体团队中,每个智能体有2000个词背景故事,将在第一次工具调用前耗尽下文预算――背景故事应少于200个词――跨智能体重复使用措辞,不要重复五次统一写作风格――
+- **管理者 LLM 的词元额外成本（Manager-LLM token tax）。**管理员调用也携带完整任务列表和前输出. 除了通过依赖输出,否则转换为序列.
+- **脆弱交接（Brittle handoffs）。**任务N 的`expected_output`大纲,任务N+1将其作为`context`读取,试图解析三个章节,但LLM生成四章,下游代理只好即兴应对――为任务 N 添加`output_pydantic`使任务 N+1 读取带类型对象,而不是自由文本.
+- **将 Crew 直接用于生产（Crew-as-prod）。**自由形式 工作人员 没有流动 包装就交付生产,输出变动大、无法回放,值班人员无法对应失败与成功运营的差异――应使用流动 包装――
 
 ```figure
 ae-crew-vs-flow
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`执行了两种形状的SDLB版本,加上一个三名特工机组.
+`code/main.py`实现两种形式的普通Python版本,以及三智能体团队――标准库以外的唯一依赖是用于模拟相似性的模拟.
 
-形状:
+结构如下:
 
-- `Agent`现在`Task`数据类与CrewAI的表面相匹配.
-- `SequentialCrew.kickoff(inputs)`按声明顺序执行任务,按输出线程进行编程.`context`现在,我们要去.
-- `HierarchicalCrew.kickoff(topic)`总经理将每次选出下一个专家,
-- `Flow`随着`@start`其他`@listen(topic)`装饰器,一个小事件循环,一个痕迹.
-- `tool(name)`装饰师反映了CrewAI的`@tool`它们的形状.
-- `Memory`随着`short_term`现在`long_term`现在`entity`商店; 嘲笑的相似性使用了 numpy.
-- 假的LLM响应是硬码字符串,关键字角色加输入前. 没有网络. 确定性.
+- 与机组人员接口对应`Agent`,我知道.`Task`数据类.
+- `SequentialCrew.kickoff(inputs)`按声明顺序运行任务,将输出作为`context`串联传递.
+- `HierarchicalCrew.kickoff(topic)`加入管理员代理,每轮选择下一个专门智能体,直到完成时停止.
+- `Flow`包含`@start`,我知道.`@listen(topic)`装饰器、小型事件循环和轨迹──
+- `tool(name)`装饰器对应 机组人员的`@tool`形态
+- `Memory`包含`short_term`,我知道.`long_term`,我知道.`entity`存储;模拟相似度使用 numpy。
+- 模拟 LLM 响应是按角色和输入前索引的硬编码字符串――无网络,确定性运行――
 
-具体演示:研究人员,作家,编辑团队制作"代理工程2026"的简报.研究人员拉出 (嘲笑) 来源.作家草案.编辑紧缩.同一个团队通过流来显示确定性形状.
+具体演示:研究人员,写作者,编辑组成团队,生成关于2026年智能体工程的简报.
 
-运行它:
+运行:
 
 ```bash
 python3 code/main.py
 ```
 
-后续人员线路输出`context`管理者选择 (研究人员,作家,编辑,然后"完成"),流动运行相同的三个步骤,有明确的主题 (`researched`现在`drafted`现在`edited`),工具调用通过`@tool`长期记忆,在两次击中幸存下来.
+轨迹覆盖:顺序团队通过`context`串联输出;分层团队由管理者选择研究人员,写作者,编辑,最后完成;流程以明显的主题`researched`,我知道.`drafted`,我知道.`edited`运行相同三步;工具调用通过 `@tool`路由;长期记忆跨两次启动保留──
 
-机组人员的踪迹是流动的,管理者原则上可以重新订购. 流量痕迹是固定的. 这种选择是教训.
+机组人员轨迹可变,管理者原则上可以重新排序;流动轨迹固定──如何选择,就是本课的关键点──
 
-## 用它
+## 实际应用 (使用它)
 
-- **CrewAI Flow**尽管流量只是一个要求`Crew.kickoff()`流量给出了审计界限.
-- **CrewAI Crew (Sequential)**对于清晰的合作工作,特别是第一份草案和审查循环.
-- **CrewAI Crew (Hierarchical)**路由取决于输出,并且您有四名或更多的专家.
-- **LangGraph**对于明确状态机器,持久简历,严格的排序.
-- **AutoGen v0.4**(课 14) 演员模型同步和故障隔离.
-- **OpenAI Agents SDK**(课 16) 对于使用手柄和护的OpenAI第一产品.
-- **Claude Agent SDK**(课 17) 对于用品,包括用品和会议店.
+- **CrewAI Flow**为了生产.即使流动,只有一步调用.`Crew.kickoff()`尽管如此,它仍然提供审计边界.
+- **CrewAI Crew（Sequential）**为了确定合作工作,特别是初稿和审核循环.
+- **CrewAI Crew（Hierarchical）**通过路由依赖输出,并且有四个或更多的专用智能体情况.
+- **LangGraph**对于显式状态机,持久恢复,严格排序而言.
+- **AutoGen v0.4**(第14课) 用于参与者模型并发和故障隔离.
+- **OpenAI Agents SDK**(第16课) 用于OpenAI的目的,需要交互和防护机制的产品.
+- **Claude Agent SDK**需要子智能体和会话存储的产品.
 
-## 运送它
+## 交付成果(发送它)
 
-`outputs/skill-crew-or-flow.md`对于一个任务,选出 Crew vs Flow,并设置最小的实现. 硬拒绝了 Crew-without-backstory,Flow-without-explicit-topics,有不到三位专家的层次性.
+`outputs/skill-crew-or-flow.md`为了选择机组或流程,并构建最小实现――严格拒绝没有背景故事的机组――没有明显的主题的流程,以及少于三个专门智能体的等级――
 
-## 陷
+## 陷(陷)
 
-- **Backstory as flavor.**测试每位代理的3种变体,变体是真实的.
-- **Skipping `expected_output`.**没有每项任务的合同,下游任务都会接收到 LLM所产生的任何东西.
-- **Memory always-on.**长期写每一个运行. 矢量DB增长. 检索变得杂. 范围写到事实持续的任务.
-- **Manager prompt drift.**如果路由变得奇怪,放下语音模式,然后读.
-- **Tool side effects in Crews.**邮件,删除,支付属于流动步骤,从来没有一个船员工具.
+- **将背景故事视为装饰（Backstory as flavor）。**它影响输出. 每个智能体测试三个变体,差异真的存在.
+- **跳过 `expected_output`。**如果每个任务没有明确的契约,下游就只能接收LLM随意生成的内容.
+- **记忆始终开启（Memory always-on）。**长期记忆每次运行都写入,向量数据库增长,检索噪音增长.
+- **管理者提示词偏移（Manager prompt drift）。**管理者提示词是隐式的. 路由异常时,在详细模式中输出并阅读它.
+- **Crew 中的工具副作用（Tool side effects in Crews）。**机组人员调用工具的次数可能超过预期.
 
-## 运动
+## 练习(练习)
 
-1. 转换序列机组成流量,计算变化量下降的触摸点,注意可读性下降的地方.
-2. 通过检查检索,检查对实体的检索.
-3. 执行一个层次性进程,管理者拒绝向编辑提供路线,直到编辑输出至少有三个段落.
-4. 电线`BaseTool`为了在网上搜索的子类.`@tool`装饰品版本.
-5. 加入`output_pydantic=Brief`编辑任务,在哪里`Brief`没有`title`现在`summary`现在`sections`让编写任务输出错误的JSON一次;验证CrewAI在追踪中重新尝试行为.
-6. 读一读CrewAI的文件介绍,把玩具带到真实中.`crewai`什么保证是SDLB版本错过的?
-7. 导向代理运营或长 (课 24) 进行真正的运行.
+1. 统计哪些环节变得更可预测,并记录哪些部分可读性反而降低.
+2. 为团队添加实体记忆,让客户事实跨启动保留――验证检索取正确实体――
+3. 实现层次性 执行过程:写作者输出至少三个段落前,管理者拒绝路由到编辑.
+4. 为模拟网页搜索接入`BaseTool`子类,与`@tool`装饰器版本比较轨迹形态
+5. 为编辑任务添加`output_pydantic=Brief`在其中`Brief`包含`title`,我知道.`summary`,我知道.`sections`◎让写作任务输出一次格式错误的JSON,在轨迹中验证 CrewAI的重试行为.
+6. 阅读 CrewAI 文档介绍,将玩具实现迁移到真实`crewai`标准库版本省略了什么保证?
+7. 为真运行接入代理运营或长 (第24课) 标准库版本遗漏了哪些轨迹?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Agent | "Persona" | Role + goal + backstory + tools |
-| Task | "Unit of work" | Description + expected output + assignee + optional structured output |
-| Crew | "Agent team" | Container for Agents + Tasks + Process |
-| Process | "Execution strategy" | Sequential / Hierarchical / Consensus (planned) |
-| Flow | "Deterministic workflow" | Event-driven, code-owned, testable |
-| Backstory | "Persona prompt" | Tone and judgment shaper for the Agent |
-| `@tool` | "Function tool" | Decorator that turns a function into a tool the Agent can call |
-| `BaseTool` | "Class tool" | Class-based tool with args schema, retries, async support |
-| Entity memory | "Per-entity facts" | Memory scoped to a customer / account / issue |
-| Long-term memory | "Cross-run memory" | Vector-backed memory that survives between kickoffs |
-| Contextual memory | "Just-in-time retrieval" | Memory pulled at the moment the Agent needs it |
-| Manager LLM | "Router agent" | Extra LLM in Hierarchical process that picks the next task |
-| `expected_output` | "Task contract" | String that tells the Agent (and audit) what shape to return |
+| 智能体（Agent） | “角色设定” | 角色 + 目标 + 背景故事 + 工具 |
+| 任务（Task） | “工作单元” | 描述 + 预期输出 + 执行者 + 可选结构化输出 |
+| 团队（Crew） | “智能体团队” | Agent + Task + Process 的容器 |
+| 执行过程（Process） | “执行策略” | Sequential / Hierarchical / Consensus（计划中） |
+| 流程（Flow） | “确定性工作流” | 事件驱动、代码掌控、可测试 |
+| 背景故事（Backstory） | “角色设定提示词” | 塑造 Agent 的语气和判断 |
+| `@tool` | “函数工具” | 将函数变为 Agent 可调用工具的装饰器 |
+| `BaseTool` | “类工具” | 基于类的工具，具有参数结构定义（Schema），支持重试和异步执行 |
+| 实体记忆（Entity memory） | “每实体事实” | 限定于客户、账户或问题的记忆 |
+| 长期记忆（Long-term memory） | “跨运行记忆” | 向量支持的记忆，跨启动保留 |
+| 上下文记忆（Contextual memory） | “即时检索” | Agent 需要时才拉取的记忆 |
+| 管理者 LLM（Manager LLM） | “路由智能体” | Hierarchical 中额外的 LLM，负责选择下一任务 |
+| `expected_output` | “任务契约” | 告诉 Agent 和审计应返回何种结构的字符串 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [CrewAI docs introduction](https://docs.crewai.com/en/introduction):概念和建议的生产路径
-- [CrewAI Flows guide](https://docs.crewai.com/en/concepts/flows)活动驱动的形状`@start`现在`@listen`
-- [CrewAI tools reference](https://docs.crewai.com/en/concepts/tools)其他`@tool`现在`BaseTool`集成工具包
-- [CrewAI memory](https://docs.crewai.com/en/concepts/memory)短期,长期,实体,文本性
-- [Anthropic, Building Effective Agents](https://www.anthropic.com/research/building-effective-agents)什么时候多剂帮助,什么时候不帮助
-- [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview)另一个国家机器
+- [CrewAI 文档介绍（Docs introduction）](https://docs.crewai.com/en/introduction)概念与推生产路径
+- [CrewAI 流程指南（Flows guide）](https://docs.crewai.com/en/concepts/flows)事件驱动形态`@start`,我知道.`@listen`,我知道.
+- [CrewAI 工具参考（Tools reference）](https://docs.crewai.com/en/concepts/tools)其他:`@tool`,我知道.`BaseTool`、内置工具包──
+- [CrewAI 记忆（Memory）](https://docs.crewai.com/en/concepts/memory)长期的记忆.
+- [Anthropic，构建有效智能体（Building Effective Agents）](https://www.anthropic.com/research/building-effective-agents)智能体有什么帮助,有什么没有.
+- [LangGraph 概览（Overview）](https://docs.langchain.com/oss/python/langgraph/overview)状态机替代方案
