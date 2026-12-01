@@ -8,41 +8,41 @@
   var DOORS = [
     {
       id: 'new',
-      label: 'New to AI',
-      question: 'I am new to AI or machine learning.',
-      promise: 'Run your first code in two minutes. Nothing to install.'
+      label: '零基础入门 AI',
+      question: '我是 AI 或机器学习的新手。',
+      promise: '两分钟内运行你的第一段代码，无需安装任何环境。'
     },
     {
       id: 'builder',
-      label: 'I can code',
-      question: 'I write software and want to build with AI.',
-      promise: 'Skip what you know. Ship a working project this week.'
+      label: '我有编程经验',
+      question: '我会写代码，希望用 AI 构建应用。',
+      promise: '跳过已掌握的基础，本周就能交付一个可运行项目。'
     },
     {
       id: 'advanced',
-      label: 'I work in AI',
-      question: 'I already work with models and want depth.',
-      promise: 'Find the exact lesson, manual, or API in seconds.'
+      label: '我已在从事 AI 工作',
+      question: '我已熟悉模型开发，希望深入底层细节。',
+      promise: '几秒内直达所需课程、工程手册或 API 文档。'
     }
   ];
 
   var BEGINNER = [
-    { path: 'phases/02-ml-fundamentals/01-what-is-machine-learning', title: 'What Is Machine Learning', minutes: 45, why: 'The whole field in one lesson, with code you run in the page.' },
-    { path: 'phases/01-math-foundations/01-linear-algebra-intuition', title: 'Linear Algebra Intuition', minutes: 60, why: 'Vectors and matrices as pictures before formulas.' },
-    { path: 'phases/01-math-foundations/02-vectors-matrices-operations', title: 'Vectors, Matrices & Operations', minutes: 60, why: 'The operations every model is built from.' },
-    { path: 'phases/01-math-foundations/04-calculus-for-ml', title: 'Calculus for Machine Learning', minutes: 60, why: 'How a model knows which way to improve.' },
-    { path: 'phases/02-ml-fundamentals/02-linear-regression', title: 'Linear Regression', minutes: 90, why: 'Your first model, trained by your own code.' },
-    { path: 'phases/03-deep-learning-core/01-the-perceptron', title: 'The Perceptron', minutes: 60, why: 'The neuron that every network starts from.' }
+    { path: 'phases/02-ml-fundamentals/01-what-is-machine-learning', title: 'What Is Machine Learning', minutes: 45, why: '一节课讲透领域全貌，代码直接在页面中运行。' },
+    { path: 'phases/01-math-foundations/01-linear-algebra-intuition', title: 'Linear Algebra Intuition', minutes: 60, why: '先用几何图像建立向量与矩阵直觉，再看公式推导。' },
+    { path: 'phases/01-math-foundations/02-vectors-matrices-operations', title: 'Vectors, Matrices & Operations', minutes: 60, why: '掌握构建所有模型的基本数学运算。' },
+    { path: 'phases/01-math-foundations/04-calculus-for-ml', title: 'Calculus for Machine Learning', minutes: 60, why: '理解模型如何知道参数应该朝哪个方向改进。' },
+    { path: 'phases/02-ml-fundamentals/02-linear-regression', title: 'Linear Regression', minutes: 90, why: '用你自己的代码亲手训练出第一个模型。' },
+    { path: 'phases/03-deep-learning-core/01-the-perceptron', title: 'The Perceptron', minutes: 60, why: '认识所有神经网络赖以起步的神经元结构。' }
   ];
 
-  var PYTHON_PREP = { path: 'phases/00-setup-and-tooling/13-python-for-ai-engineering', title: 'Python for AI Engineering', minutes: 120, why: 'Only if Python is new to you. It runs in the page too.' };
-  var SETUP = { path: 'phases/00-setup-and-tooling/01-dev-environment', title: 'Dev Environment', minutes: 45, why: 'Set up your computer when a lesson first needs it.' };
+  var PYTHON_PREP = { path: 'phases/00-setup-and-tooling/13-python-for-ai-engineering', title: 'Python for AI Engineering', minutes: 120, why: '仅当你不熟悉 Python 时阅读，同样支持页面内运行。' };
+  var SETUP = { path: 'phases/00-setup-and-tooling/01-dev-environment', title: 'Dev Environment', minutes: 45, why: '仅在后续课程首次需要本地运行环境时再配置电脑。' };
 
   var GOALS = [
     {
       id: 'rag',
-      title: 'Ship a RAG app',
-      outcome: 'A chatbot that answers from your own documents, with tests for its answers.',
+      title: '交付一个 RAG 应用',
+      outcome: '打造能基于你自己的文档作答，并配有自动化测试的聊天机器人。',
       lessons: [
         'phases/11-llm-engineering/01-prompt-engineering',
         'phases/11-llm-engineering/04-embeddings',
@@ -55,8 +55,8 @@
     },
     {
       id: 'agent',
-      title: 'Build an agent',
-      outcome: 'A tool-using agent with memory, checks, and a stop condition.',
+      title: '构建智能体（Agent）',
+      outcome: '实现具备记忆、校验与终止条件、可调用工具的智能体。',
       lessons: [
         'phases/13-tools-and-protocols/01-the-tool-interface',
         'phases/11-llm-engineering/09-function-calling',
@@ -69,8 +69,8 @@
     },
     {
       id: 'llm',
-      title: 'Understand how LLMs work',
-      outcome: 'A small GPT that you build, train, and evaluate yourself.',
+      title: '吃透大语言模型原理',
+      outcome: '亲手实现、训练并评估一个小型 GPT 模型。',
       lessons: [
         'phases/07-transformers-deep-dive/01-why-transformers',
         'phases/07-transformers-deep-dive/02-self-attention-from-scratch',
@@ -82,8 +82,8 @@
     },
     {
       id: 'production',
-      title: 'Run AI in production',
-      outcome: 'A served model with evaluation, guardrails, tracing, and an on-call plan.',
+      title: '在生产环境运维 AI',
+      outcome: '搭建带评估、护栏、链路追踪与值班预案的模型服务系统。',
       lessons: [
         'phases/11-llm-engineering/10-evaluation',
         'phases/11-llm-engineering/12-guardrails',
@@ -96,26 +96,26 @@
   ];
 
   var PLACEMENT = [
-    { phase: 0, name: 'Python for AI', lesson: 'phases/00-setup-and-tooling/13-python-for-ai-engineering' },
-    { phase: 1, name: 'Math foundations', lesson: 'phases/01-math-foundations/02-vectors-matrices-operations' },
-    { phase: 2, name: 'Machine learning', lesson: 'phases/02-ml-fundamentals/02-linear-regression' },
-    { phase: 3, name: 'Deep learning', lesson: 'phases/03-deep-learning-core/03-backpropagation' },
-    { phase: 7, name: 'Transformers', lesson: 'phases/07-transformers-deep-dive/02-self-attention-from-scratch' },
-    { phase: 10, name: 'LLMs from scratch', lesson: 'phases/10-llms-from-scratch/01-tokenizers' },
-    { phase: 11, name: 'LLM engineering', lesson: 'phases/11-llm-engineering/06-rag' },
-    { phase: 13, name: 'Tools and protocols', lesson: 'phases/13-tools-and-protocols/06-mcp-fundamentals' },
-    { phase: 14, name: 'Agent engineering', lesson: 'phases/14-agent-engineering/01-the-agent-loop' },
-    { phase: 17, name: 'Production', lesson: 'phases/17-infrastructure-and-production/04-vllm-serving-internals' }
+    { phase: 0, name: 'AI 工程 Python 基础', lesson: 'phases/00-setup-and-tooling/13-python-for-ai-engineering' },
+    { phase: 1, name: '数学基础', lesson: 'phases/01-math-foundations/02-vectors-matrices-operations' },
+    { phase: 2, name: '机器学习基础', lesson: 'phases/02-ml-fundamentals/02-linear-regression' },
+    { phase: 3, name: '深度学习核心', lesson: 'phases/03-deep-learning-core/03-backpropagation' },
+    { phase: 7, name: 'Transformer 架构', lesson: 'phases/07-transformers-deep-dive/02-self-attention-from-scratch' },
+    { phase: 10, name: '从零实现大模型', lesson: 'phases/10-llms-from-scratch/01-tokenizers' },
+    { phase: 11, name: 'LLM 应用工程', lesson: 'phases/11-llm-engineering/06-rag' },
+    { phase: 13, name: '工具与协议', lesson: 'phases/13-tools-and-protocols/06-mcp-fundamentals' },
+    { phase: 14, name: '智能体工程', lesson: 'phases/14-agent-engineering/01-the-agent-loop' },
+    { phase: 17, name: '生产基础设施', lesson: 'phases/17-infrastructure-and-production/04-vllm-serving-internals' }
   ];
 
   var ADVANCED = [
-    { href: 'catalog', title: 'Every lesson, filterable', detail: 'Filter by phase, language, and whether it runs in the browser.' },
-    { href: 'manuals', title: 'Manuals', detail: 'vLLM, SGLang, LangChain, A2A, Agent Substrate, Docker Sandboxes, and more.' },
-    { href: 'inside-an-llm-serving-gpu', title: 'Inside an LLM serving GPU', detail: 'One request traced through scheduler, KV cache, and kernels.' },
-    { href: 'phases/19-capstone-projects', title: 'Capstone projects', detail: 'End-to-end builds that combine several phases.', repo: true },
-    { href: 'interviews', title: 'Interview practice', detail: 'Questions and incident scenarios graded against the lessons.' },
-    { href: 'developer', title: 'API and MCP server', detail: 'Query the curriculum from your own tools and agents.' },
-    { href: 'skills', title: 'Skills for your coding agent', detail: 'Let your agent teach and test lessons inside your repository.' }
+    { href: 'catalog', title: '全部课程，支持筛选', detail: '按阶段、编程语言和是否支持浏览器内运行进行筛选。' },
+    { href: 'manuals', title: '工程手册（Manuals）', detail: '涵盖 vLLM、SGLang、LangChain、A2A、Agent Substrate、Docker Sandboxes 等专题。' },
+    { href: 'inside-an-llm-serving-gpu', title: '深入剖析 LLM 推理 GPU', detail: '跟踪单个请求如何依次穿过调度器、KV 缓存与计算内核。' },
+    { href: 'phases/19-capstone-projects', title: '综合实践项目（Capstone）', detail: '串联多个阶段知识点的端到端实战项目。', repo: true },
+    { href: 'interviews', title: '面试实战练习', detail: '依据课程标准评分的面试问答题与真实故障演练。' },
+    { href: 'developer', title: 'API 与 MCP 服务器', detail: '通过你自己的工具和智能体直接检索课程内容。' },
+    { href: 'skills', title: '面向编码智能体的技能集', detail: '让你的智能体在本地仓库中为你讲解并测试课程。' }
   ];
 
   function storage() {
@@ -222,7 +222,7 @@
       var open = null;
       for (var b = 0; b < BEGINNER.length; b++) if (!done(BEGINNER[b].path)) { open = BEGINNER[b]; break; }
       if (open) return { level: level, path: open.path, title: open.title, minutes: open.minutes, reason: open.why };
-      return { level: level, path: 'phases/03-deep-learning-core/02-multi-layer-networks', title: 'Multi-Layer Networks and Forward Pass', minutes: 90, reason: 'Your first week is done. Keep going through deep learning.' };
+      return { level: level, path: 'phases/03-deep-learning-core/02-multi-layer-networks', title: 'Multi-Layer Networks and Forward Pass', minutes: 90, reason: '第一周学习已完成，继续深入深度学习吧。' };
     }
     if (level === 'builder') {
       var goal = goalById(getGoal());
@@ -231,13 +231,13 @@
         if (path) return { level: level, path: path, goal: goal.id, reason: goal.title };
       }
       var placement = getPlacement();
-      if (placement) return { level: level, path: placement.start, reason: 'Where your placement check started you.' };
-      return { level: level, path: null, reason: 'Pick a goal or take the 10-minute placement check.' };
+      if (placement) return { level: level, path: placement.start, reason: '来自你完成的分级自测起点。' };
+      return { level: level, path: null, reason: '选择一个目标或参加 10 分钟分级自测。' };
     }
     if (level === 'advanced') {
       var recent = progress && progress.lastVisited ? progress.lastVisited('phases/') : null;
-      if (recent) return { level: level, path: recent, reason: 'Where you left off.' };
-      return { level: level, path: null, href: 'catalog', reason: 'Search every lesson.' };
+      if (recent) return { level: level, path: recent, reason: '接续上次学习进度。' };
+      return { level: level, path: null, href: 'catalog', reason: '检索所有课程。' };
     }
     return null;
   }

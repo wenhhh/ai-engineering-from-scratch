@@ -22,12 +22,27 @@
   var DATA = {"elf":{"file":"tiny-dyn-x86_64","symbol":"puts","call":{"address":551,"bytes":"e8 d4 ff ff ff","text":"callq 0x200 <puts@plt>","target":512},"stub":{"label":"puts@plt","address":512,"bytes":"ff 25 d2 0e 00 00 68 00 00 00 00 e9 e0 ff ff ff","lines":["jmpq *0xed2(%rip)   -> GOT slot 0x10d8","pushq $0x0   (index into DT_JMPREL)","jmp 0x1f0 <.plt>   (PLT0, into the dynamic linker)"],"slot":4312},"plt0":{"address":496,"bytes":"ff 35 d2 0e 00 00 ff 25 d4 0e 00 00 0f 1f 40 00","lines":["pushq 0x10c8(%rip)   (GOT[1], the link_map)","jmpq *0x10d0(%rip)   (GOT[2], the resolver)","nopl (%rax)"]},"slot":{"label":".got.plt","address":4312,"initial":"0x206","initialMeaning":"0x206 = the pushq inside puts@plt, so the first call falls into PLT0","relocation":"R_X86_64_JUMP_SLOT puts","after":"ld.so writes the address of puts from libc.so.6 here on the first call, or at startup with DF_BIND_NOW"},"dynamic":[["DT_NEEDED","libc.so.6"],["DT_PLTGOT","0x10c0"],["DT_PLTRELSZ","0x30"],["DT_PLTREL","RELA"],["DT_JMPREL","0x1b8"],["DT_FLAGS_1","DF_1_PIE"]]},"pe":{"file":"tiny-x86_64.exe","symbol":"puts","call":{"address":4107,"bytes":"ff 15 2f 10 00 00","text":"call qword ptr [rip + 0x102f]","target":8256},"slot":{"label":"IAT","address":8256,"initial":"0x2058","initialMeaning":"0x2058 = RVA of the hint/name entry: hint 0, name puts","relocation":"import descriptor at 0x2000: msvcrt.dll","after":"the Windows loader writes the address of puts from msvcrt.dll here before the entry point runs"},"descriptor":{"address":8192,"lookup":8232,"name":8296,"iat":8256,"dll":"msvcrt.dll"}},"macho":{"file":"ledger_main","symbol":"_puts","call":{"address":4294968736,"bytes":"3d 00 00 94","text":"bl 0x100000694","target":4294968980},"stub":{"label":"__stubs","address":4294968980,"bytes":"30 00 00 90 10 1e 40 f9 00 02 1f d6","lines":["adrp x16, 0x100004000","ldr x16, [x16, #0x38]   -> slot 0x100004038","br x16"],"slot":4294983736},"slot":{"label":"__got","address":4294983736,"initial":"0x8010000000000007","initialMeaning":"0x8010000000000007 is not an address: bit 63 = bind, next = 2 (x4 bytes), ordinal = 7","relocation":"chained import 7: _puts (from libSystem)","after":"dyld writes the address of _puts from libSystem here while it walks the chain, before main runs"},"imports":[[0,"_grade","libledger"],[1,"_grade_label","libledger"],[2,"_percent_change","libledger"],[3,"_total","libledger"],[4,"___stack_chk_fail","libSystem"],[5,"___stack_chk_guard","libSystem"],[6,"_printf","libSystem"],[7,"_puts","libSystem"]]},"stripped":{"file":"static-arm64-O2.stripped","textStart":4294968576,"textEnd":4294969224,"truth":[{"name":"_main","start":4294968576,"end":4294968820},{"name":"_percent_change","start":4294968820,"end":4294968844},{"name":"_grade","start":4294968844,"end":4294968904},{"name":"_total","start":4294968904,"end":4294969152},{"name":"_grade_label","start":4294969152,"end":4294969224}],"methods":[{"id":"functionStarts","label":"LC_FUNCTION_STARTS","found":[4294968576,4294968820,4294968844,4294968904,4294969152]},{"id":"prologueSub","label":"prologue scan: sub sp, sp, #imm","found":[4294968576]},{"id":"prologueStp","label":"prologue scan: stp x29, x30, [sp, #-0x10]!","found":[]},{"id":"callTargets","label":"bl targets + LC_MAIN entry","found":[4294968576,4294968820,4294968844,4294968904,4294969152]},{"id":"signatures","label":"signatures from our objects","found":[4294968576,4294968820,4294968844,4294968904,4294969152],"names":{"0x100000500":"_main","0x1000005f4":"_percent_change","0x10000060c":"_grade","0x100000648":"_total","0x100000740":"_grade_label"}}],"collisions":[{"address":"0x10000060c","candidates":["_grade","_grade_label"],"resolvedBy":{"tailOffset":44,"bytes":{"_grade":"20","_grade_label":"28"},"lengths":{"_grade":60,"_grade_label":72}},"winner":"_grade"},{"address":"0x100000740","candidates":["_grade","_grade_label"],"resolvedBy":{"tailOffset":44,"bytes":{"_grade":"20","_grade_label":"28"},"lengths":{"_grade":60,"_grade_label":72}},"winner":"_grade_label"}]}};
 
   var FORMATS = [
-    { id: 'elf', label: 'ELF: PLT and GOT', loader: 'ld.so', stubName: 'puts@plt in .plt', slotName: '.got.plt slot' },
-    { id: 'pe', label: 'PE: import address table', loader: 'the Windows loader', stubName: null, slotName: 'IAT slot in .rdata' },
-    { id: 'macho', label: 'Mach-O: stub and chained fixup', loader: 'dyld', stubName: 'stub in __TEXT,__stubs', slotName: '__DATA_CONST,__got slot' }
+    { id: 'elf', label: 'ELF：PLT 与 GOT', loader: 'ld.so', stubName: '.plt 中的 puts@plt', slotName: '.got.plt 槽位' },
+    { id: 'pe', label: 'PE：导入地址表（IAT）', loader: 'Windows 加载器', stubName: null, slotName: '.rdata 中的 IAT 槽位' },
+    { id: 'macho', label: 'Mach-O：桩代码与链式修正', loader: 'dyld', stubName: '__TEXT,__stubs 中的桩代码', slotName: '__DATA_CONST,__got 槽位' }
   ];
 
-  var STAGES = ['call site', 'stub', 'slot in the file', 'slot after the loader'];
+  var STAGES = ['调用点', '跳转桩', '文件中的槽位', '加载器写入后'];
+  var RELOC_ZH = {
+    'R_X86_64_JUMP_SLOT puts': '重定位 R_X86_64_JUMP_SLOT puts',
+    'import descriptor at 0x2000: msvcrt.dll': '位于 0x2000 的导入描述符：msvcrt.dll',
+    'chained import 7: _puts (from libSystem)': '链式导入序号 7：_puts（来自 libSystem）'
+  };
+  var MEANING_ZH = {
+    '0x206 = the pushq inside puts@plt, so the first call falls into PLT0': '0x206 = puts@plt 内部的 pushq 地址，首次调用会落入 PLT0 解析',
+    '0x2058 = RVA of the hint/name entry: hint 0, name puts': '0x2058 = hint/name 表项的 RVA：hint 0，符号名 puts',
+    '0x8010000000000007 is not an address: bit 63 = bind, next = 2 (x4 bytes), ordinal = 7': '0x8010000000000007 不是地址：第 63 位为 bind 标志，next = 2（×4 字节），序号 = 7'
+  };
+  var AFTER_ZH = {
+    'ld.so writes the address of puts from libc.so.6 here on the first call, or at startup with DF_BIND_NOW': 'ld.so 在首次调用时（若带 DF_BIND_NOW 则在启动时）将 libc.so.6 中 puts 的地址写入此处',
+    'the Windows loader writes the address of puts from msvcrt.dll here before the entry point runs': 'Windows 加载器在入口点运行前将 msvcrt.dll 中 puts 的地址写入此处',
+    'dyld writes the address of _puts from libSystem here while it walks the chain, before main runs': 'dyld 在 main 运行前遍历修正链，并将 libSystem 中 _puts 的地址写入此处'
+  };
 
   var W = 560;
   var BOX_X = 150;
@@ -88,32 +103,32 @@
     var d = DATA[format.id];
     var boxes = [];
     boxes.push({
-      title: 'call site in main, ' + hex(d.call.address),
+      title: 'main 中的调用点，' + hex(d.call.address),
       lines: [d.call.bytes, d.call.text],
-      note: format.id === 'pe' ? 'ff 15 is call qword ptr [rip+disp32]; the target is a data slot that holds an address' : 'the call goes to a small piece of code the link editor made, and that code jumps to puts'
+      note: format.id === 'pe' ? 'ff 15 即 call qword ptr [rip+disp32]；目标是一个存放地址的数据槽位' : '该调用跳转到链接器生成的一小段桩代码，再由它跳转到 puts'
     });
     if (d.stub) {
       boxes.push({
-        title: format.stubName + ', ' + hex(d.stub.address),
+        title: format.stubName + '，' + hex(d.stub.address),
         lines: d.stub.lines.slice(0, 3),
         note: d.stub.bytes
       });
     } else {
       boxes.push({
-        title: 'no stub: PE code reaches the slot directly',
-        lines: ['rip after the call = ' + hex(d.call.address + 6), '+ disp32 = ' + hex(d.call.target)],
-        note: 'the IAT slot is the operand of the call itself'
+        title: '无跳转桩：PE 代码直接访问槽位',
+        lines: ['call 后的 rip = ' + hex(d.call.address + 6), '+ disp32 = ' + hex(d.call.target)],
+        note: 'IAT 槽位本身就是这条 call 指令的操作数'
       });
     }
     boxes.push({
-      title: format.slotName + ', ' + hex(d.slot.address),
-      lines: ['word in the file: ' + d.slot.initial, d.slot.relocation],
-      note: d.slot.initialMeaning
+      title: format.slotName + '，' + hex(d.slot.address),
+      lines: ['文件中的初始字：' + d.slot.initial, RELOC_ZH[d.slot.relocation] || d.slot.relocation],
+      note: MEANING_ZH[d.slot.initialMeaning] || d.slot.initialMeaning
     });
     boxes.push({
-      title: 'after ' + format.loader + ' runs',
-      lines: ['slot = address of puts in the shared library'],
-      note: d.slot.after
+      title: format.loader + ' 运行之后',
+      lines: ['槽位 = 共享库中 puts 的实际地址'],
+      note: AFTER_ZH[d.slot.after] || d.slot.after
     });
     return boxes;
   }
@@ -169,8 +184,8 @@
     var s = DATA.stripped;
     var methods = s.methods;
     var i, j;
-    svg.appendChild(text(GRID_X, GRID_Y + 12, 'stripped build: ' + s.file, MUTE, 'start', 11));
-    var heads = ['starts', 'sub sp', 'stp fp', 'bl+entry', 'signature'];
+    svg.appendChild(text(GRID_X, GRID_Y + 12, '已剥离符号构建：' + s.file, MUTE, 'start', 11));
+    var heads = ['函数起点表', 'sub sp', 'stp fp', 'bl+入口', '特征签名'];
     for (j = 0; j < methods.length; j++) {
       svg.appendChild(text(GRID_X + j * CELL_W + CELL_W / 2, GRID_Y + GRID_TOP - 10, heads[j], INK, 'middle', 10.5));
     }
@@ -185,7 +200,7 @@
           class: 're40__cell', x: GRID_X + j * CELL_W + 4, y: y + 2, width: CELL_W - 8, height: ROW_H - 4,
           fill: found ? (methods[j].id === 'signatures' && !named ? WARN : BP) : SURF, stroke: RULE
         }));
-        svg.appendChild(text(GRID_X + j * CELL_W + CELL_W / 2, y + 15, found ? (methods[j].id === 'signatures' ? 'named' : 'found') : 'missed', found ? BG : MUTE, 'middle', 9.5));
+        svg.appendChild(text(GRID_X + j * CELL_W + CELL_W / 2, y + 15, found ? (methods[j].id === 'signatures' ? '已命名' : '找到') : '遗漏', found ? BG : MUTE, 'middle', 9.5));
       }
     }
     var totals = [];
@@ -200,11 +215,11 @@
   function verdictText(format, stage) {
     var d = DATA[format.id];
     var boxes = stageBoxes(format);
-    var head = format.label + ', stage ' + (stage + 1) + ' of 4, ' + STAGES[stage] + ': ';
+    var head = format.label + '，第 ' + (stage + 1) + ' / 4 阶段（' + STAGES[stage] + '）：';
     var body = boxes[stage].note;
-    if (stage === 2 && format.id === 'elf') body += '. ' + d.dynamic.map(function (pair) { return pair[0] + ' ' + pair[1]; }).join(', ');
-    if (stage === 2 && format.id === 'macho') body += '. Import ' + d.imports.length + ' entries, ordinal 7 is ' + d.imports[7][1] + ' from ' + d.imports[7][2];
-    return head + body + '.';
+    if (stage === 2 && format.id === 'elf') body += '。' + d.dynamic.map(function (pair) { return pair[0] + ' ' + pair[1]; }).join('，');
+    if (stage === 2 && format.id === 'macho') body += '。共 ' + d.imports.length + ' 项导入，序号 7 为来自 ' + d.imports[7][2] + ' 的 ' + d.imports[7][1];
+    return head + body + '。';
   }
 
   function setDisabled(button, disabled) {
@@ -222,14 +237,14 @@
     var current = el('div', { class: 're40__current' });
     var verdict = el('div', { class: 're40__verdict', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
     var formatButtons = [];
-    var stepButton = el('button', { type: 'button' }, ['next stage']);
-    var resetButton = el('button', { type: 'button' }, ['back to the call']);
+    var stepButton = el('button', { type: 'button' }, ['下一阶段']);
+    var resetButton = el('button', { type: 'button' }, ['回到调用点']);
 
     function render() {
       var format = FORMATS[formatIndex(state.format)];
       var i;
       while (svg.firstChild) svg.removeChild(svg.firstChild);
-      svg.appendChild(svgEl('title', { id: titleId }, [document.createTextNode('One call to puts traced from the call site to the loader-written slot, and the function finders of a stripped build')]));
+      svg.appendChild(svgEl('title', { id: titleId }, [document.createTextNode('追踪一次 puts 调用从调用点到加载器写入槽位的全过程，以及已剥离二进制中的函数识别器对比')]));
       svg.appendChild(svgEl('desc', { id: descId }, [document.createTextNode(verdictText(format, state.stage))]));
       var defs = svgEl('defs');
       var marker = svgEl('marker', { id: markerId, viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '7', markerHeight: '7', orient: 'auto-start-reverse' });
@@ -242,12 +257,12 @@
       setDisabled(stepButton, state.stage >= 3);
       setDisabled(resetButton, state.stage === 0);
       var d = DATA[format.id];
-      current.textContent = d.file + ': ' + d.call.text + ' at ' + hex(d.call.address) + ', slot ' + hex(d.slot.address) + ' holds ' + d.slot.initial + ' in the file';
+      current.textContent = d.file + '：位于 ' + hex(d.call.address) + ' 的 ' + d.call.text + '；槽位 ' + hex(d.slot.address) + ' 在文件中的初始值为 ' + d.slot.initial;
       verdict.textContent = verdictText(format, state.stage);
       verdict.setAttribute('data-tone', state.stage === 2 ? 'warn' : 'pass');
     }
 
-    var formatRow = el('div', { class: 're40__row re40__row--formats', role: 'group', 'aria-label': 'Object format' });
+    var formatRow = el('div', { class: 're40__row re40__row--formats', role: 'group', 'aria-label': '目标文件格式' });
     FORMATS.forEach(function (format) {
       var button = el('button', { type: 'button', 'aria-pressed': 'false' }, [format.label]);
       button.addEventListener('click', function () {
@@ -262,20 +277,20 @@
     resetButton.addEventListener('click', function () { state.stage = 0; render(); });
 
     var controls = el('div', { class: 're40__controls' }, [
-      el('div', {}, [el('div', { class: 're40__group-label' }, ['format']), formatRow]),
-      el('div', {}, [el('div', { class: 're40__group-label' }, ['stage']), el('div', { class: 're40__row' }, [stepButton, resetButton])])
+      el('div', {}, [el('div', { class: 're40__group-label' }, ['格式']), formatRow]),
+      el('div', {}, [el('div', { class: 're40__group-label' }, ['阶段']), el('div', { class: 're40__row' }, [stepButton, resetButton])])
     ]);
 
     host.appendChild(el('div', { class: 'lf re40' }, [
-      el('div', { class: 'lf-head' }, [el('span', { class: 'lf-label' }, ['ONE CALL, THREE LOADERS']), el('span', {}, ['main calls puts'])]),
+      el('div', { class: 'lf-head' }, [el('span', { class: 'lf-label' }, ['一次调用，三种加载器（One Call, Three Loaders）']), el('span', {}, ['main 调用 puts'])]),
       el('div', { class: 'lf-body' }, [
-        el('p', { class: 're40__note' }, ['Pick a format, then step from the call in main to the slot the loader fills. The bytes are from the lesson fixtures: the hand-built tiny-dyn-x86_64 and tiny-x86_64.exe, and the linked ledger_main. The grid below shows which function finders recover the five functions of static-arm64-O2.stripped.']),
+        el('p', { class: 're40__note' }, ['选择一种格式，然后从 main 中的调用点逐步追踪到加载器填充的槽位。字节均来自本课夹具：手工构造的 tiny-dyn-x86_64、tiny-x86_64.exe 以及链接后的 ledger_main。下方网格展示哪些函数识别方法能找回 static-arm64-O2.stripped 中的五个函数。']),
         controls,
         el('div', { class: 're40__scroll' }, [svg]),
         current,
         verdict
       ]),
-      el('div', { class: 'lf-cap' }, ['Solid boxes are stages already reached, the blue outline is the current stage, dashed boxes are stages still ahead. In the grid a blue cell means the method found or named that function start, a grey cell means it missed it, and an amber cell would mean a signature matched the wrong name.'])
+      el('div', { class: 'lf-cap' }, ['实线框为已到达的阶段，蓝色边框为当前阶段，虚线框为后续阶段。在下方网格中，蓝色格表示该方法找到或命名了该函数起点，灰色格表示遗漏，琥珀色格则表示特征签名匹配到了错误的函数名。'])
     ]));
     render();
   }

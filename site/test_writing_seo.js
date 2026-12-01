@@ -48,7 +48,7 @@ test('structured listings follow additions and removals and safely serialize unt
 
 test('the course homepage has a static collection link and topic links resolve to real lessons', () => {
   const homepage = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-  assert.match(homepage, /<a\b[^>]*href="\/blogs"[^>]*>Blogs &amp; Guides<\/a>/);
+  assert.match(homepage, /<a\b[^>]*href="\/blogs"[^>]*>博客与指南<\/a>/);
   const lessonLinks = [...template.matchAll(/href="(\/lesson\?path=[^"]+)"/g)];
   assert.ok(lessonLinks.length >= 4);
   for (const [, href] of lessonLinks) {

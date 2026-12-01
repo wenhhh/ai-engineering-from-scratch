@@ -13,7 +13,35 @@ class Events {
   async fire(name, event = {}) { for (const fn of [...(this.listeners.get(name) || [])]) await fn({ target: this, ...event }); }
 }
 class Element extends Events {
-  constructor(tag, doc) { super(); this.tagName = tag; this.doc = doc; this.children = []; this.attributes = {}; this.style = {}; this._text = ''; this._value = ''; this.disabled = false; this.checked = false; this.hidden = false; this.open = false; this.parentNode = null; this.dataset = {}; }
+  constructor(tag, doc) {
+    super(); this.tagName = tag; this.doc = doc; this.children = []; this.attributes = {}; this.style = {}; this._text = ''; this._value = ''; this.disabled = false; this.checked = false; this.hidden = false; this.open = false; this.parentNode = null; this.dataset = {};
+  }
+  get classList() {
+    const self = this;
+    const values = () => new Set(String(self.className || self.getAttribute('class') || '').split(/\s+/).filter(Boolean));
+    const store = set => self.setAttribute('class', [...set].join(' '));
+    return {
+      add: (...names) => {
+        const set = values();
+        names.forEach(n => set.add(n));
+        store(set);
+      },
+      remove: (...names) => {
+        const set = values();
+        names.forEach(n => set.delete(n));
+        store(set);
+      },
+      contains: name => values().has(name),
+      toggle: (name, force) => {
+        const set = values();
+        const on = force === undefined ? !set.has(name) : !!force;
+        if (on) set.add(name);
+        else set.delete(name);
+        store(set);
+        return on;
+      }
+    };
+  }
   setAttribute(key, value) {
     this.attributes[key] = String(value);
     if (key.startsWith('data-')) this.dataset[key.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = String(value);

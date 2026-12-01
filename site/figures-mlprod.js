@@ -68,24 +68,24 @@
       svg.appendChild(svgEl('line', { x1: px(state.stale), y1: T, x2: px(state.stale), y2: B, stroke: INK, 'stroke-width': '1', 'stroke-dasharray': '3 3' }));
       if (isFinite(batch)) svg.appendChild(svgEl('circle', { cx: px(state.stale), cy: py(batch), r: '4.5', fill: BP }));
       svg.appendChild(svgEl('circle', { cx: px(state.stale), cy: py(online), r: '4.5', fill: WARN }));
-      svg.appendChild(txt(R, py(online) - 6, 'online', '10', WARN, 'end'));
-      svg.appendChild(txt(R, py(batchCost(XMAX, state.rpd)) + 14, 'batch', '10', BP, 'end'));
-      svg.appendChild(txt(px(JOB_H) + 4, T + 12, 'batch impossible', '9', MUTE, 'start'));
-      svg.appendChild(txt((L + R) / 2, B + 26, 'max staleness allowed (hours)  ·  cost per day on a log scale', '9', MUTE));
+      svg.appendChild(txt(R, py(online) - 6, '在线', '10', WARN, 'end'));
+      svg.appendChild(txt(R, py(batchCost(XMAX, state.rpd)) + 14, '批处理', '10', BP, 'end'));
+      svg.appendChild(txt(px(JOB_H) + 4, T + 12, '批处理不可达', '9', MUTE, 'start'));
+      svg.appendChild(txt((L + R) / 2, B + 26, '允许的最大陈旧度（小时） · 每日成本（对数刻度）', '9', MUTE));
       [0, 12, 24, 36, 48].forEach(function (v) { svg.appendChild(txt(px(v), B + 12, String(v), '9', MUTE)); });
-      var pick = !isFinite(batch) || online < batch ? 'online' : 'batch';
-      num.innerHTML = pick + ' <small>is cheaper at these budgets</small>';
-      meta.textContent = 'batch ' + (isFinite(batch) ? money(batch) + '/day, ' + (24 / (state.stale - JOB_H)).toFixed(1) + ' runs/day' : 'cannot meet the limit') +
-        '  ·  online ' + money(online) + '/day, ' + replicas(state.rpd) + ' replicas';
-      formula.textContent = 'batch = 2M users × 24/(staleness − 1 h job) × $0.40/M + lookups  ·  online = replicas for peak QPS (3 × average) × $0.50/h × 24';
+      var pick = !isFinite(batch) || online < batch ? '在线服务' : '批处理';
+      num.innerHTML = pick + ' <small>在这些预算下更省钱</small>';
+      meta.textContent = '批处理 ' + (isFinite(batch) ? money(batch) + '/天，每天 ' + (24 / (state.stale - JOB_H)).toFixed(1) + ' 次运行' : '无法满足时效限制') +
+        '  ·  在线 ' + money(online) + '/天，' + replicas(state.rpd) + ' 个副本';
+      formula.textContent = '批处理 = 2M 用户 × 24/(陈旧度 − 1 小时作业) × $0.40/M + 查询费  ·  在线 = 按峰值 QPS（3 × 平均）配置的副本数 × $0.50/小时 × 24';
     };
     var grid = el('div', { class: 'lf-grid' }, [
-      slider(state, 'rpd', 'requests per day (millions)', 0.1, 50, 0.1),
-      slider(state, 'stale', 'max staleness (hours)', 0.5, 48, 0.5)
+      slider(state, 'rpd', '每日请求量（百万次）', 0.1, 50, 0.1),
+      slider(state, 'stale', '最大允许陈旧度（小时）', 0.5, 48, 0.5)
     ]);
-    host.appendChild(shell('BATCH VS ONLINE', 'drag traffic and freshness',
+    host.appendChild(shell('批处理与在线服务（Batch vs Online）', '拖动调整流量与新鲜度要求',
       grid, [svg, num, meta, formula],
-      'Batch scoring computes a score for every user on each run, so its cost grows as the freshness limit gets shorter. Online serving pays for replicas sized for peak traffic, so its cost follows requests and ignores freshness. Below one hour, a one-hour batch job cannot meet the limit at all. The prices are round numbers for the exercise.'));
+      '批处理评分（Batch Scoring）每次运行都要为所有用户重新算分，因此新鲜度要求越高（允许陈旧度越短），成本就越高。在线服务（Online Serving）按峰值流量配置副本数，成本取决于请求量而与新鲜度无关。低于 1 小时时，耗时 1 小时的批处理作业根本无法满足时效要求。此处价格为便于演示的整数示例。'));
     state._render();
   }
 
@@ -119,21 +119,21 @@
       }
       svg.appendChild(svgEl('line', { x1: L, y1: B, x2: R, y2: B, stroke: SOFT, 'stroke-width': '1' }));
       svg.appendChild(svgEl('line', { x1: L, y1: py(0.1), x2: R, y2: py(0.1), stroke: MUTE, 'stroke-width': '1', 'stroke-dasharray': '3 3' }));
-      svg.appendChild(txt(L, py(0.1) - 4, '10% per bin in the reference', '9', MUTE, 'start'));
-      svg.appendChild(txt(L + 5 * slot, B + 16, 'bins = deciles of the reference window  ·  grey reference, blue current', '9', MUTE));
-      svg.appendChild(txt(R, T + 4, 'bars above 80% are clipped', '8', MUTE, 'end'));
-      var band = psi < 0.1 ? 'stable, below 0.1' : psi < 0.25 ? 'moderate, 0.1 to 0.25' : 'significant, above 0.25';
+      svg.appendChild(txt(L, py(0.1) - 4, '基准分布每箱占比 10%', '9', MUTE, 'start'));
+      svg.appendChild(txt(L + 5 * slot, B + 16, '分箱 = 基准窗口十分位数 · 灰色为基准，蓝色为当前', '9', MUTE));
+      svg.appendChild(txt(R, T + 4, '超过 80% 的柱条已截断', '8', MUTE, 'end'));
+      var band = psi < 0.1 ? '稳定（低于 0.1）' : psi < 0.25 ? '中等漂移（0.1 至 0.25）' : '显著漂移（高于 0.25）';
       num.innerHTML = psi.toFixed(3) + ' <small>PSI · ' + band + '</small>';
-      meta.textContent = 'KS D = ' + ks.toFixed(3) + '  ·  largest change in bin ' + (worst + 1) + ': 10% → ' + (cur[worst] * 100).toFixed(1) + '%';
-      formula.textContent = 'PSI = Σ (current − reference) × ln(current / reference), summed over the 10 bins';
+      meta.textContent = 'KS 统计量 D = ' + ks.toFixed(3) + '  ·  变化最大的是第 ' + (worst + 1) + ' 箱：10% → ' + (cur[worst] * 100).toFixed(1) + '%';
+      formula.textContent = 'PSI = Σ (当前占比 − 基准占比) × ln(当前占比 / 基准占比)，对 10 个分箱求和';
     };
     var grid = el('div', { class: 'lf-grid' }, [
-      slider(state, 'shift', 'mean shift (reference std units)', -2, 2, 0.05),
-      slider(state, 'spread', 'spread ratio (current std / reference std)', 0.5, 2, 0.05)
+      slider(state, 'shift', '均值偏移（基准标准差倍数）', -2, 2, 0.05),
+      slider(state, 'spread', '离散度比（当前标准差 / 基准标准差）', 0.5, 2, 0.05)
     ]);
-    host.appendChild(shell('POPULATION STABILITY INDEX', 'drag the drift',
+    host.appendChild(shell('群体稳定性指标（PSI）', '拖动调整分布漂移',
       grid, [svg, num, meta, formula],
-      'The reference window is cut into ten bins that each hold 10 percent of its values. Move the current window and the share in each bin changes. PSI adds up those changes, weighted by the log ratio. A bin that grows from 10 to 30 percent adds much more than one that grows to 12. The 0.1 and 0.25 bands are a credit-scoring rule of thumb, not a statistical test.'));
+      '基准窗口被切分为十个分箱（Bin），每个分箱包含基准分布 10% 的样本。移动当前窗口时，各箱的占比会发生变化。PSI 对这些变化按对数比值加权求和：从 10% 涨到 30% 的分箱对指标的贡献远大于涨到 12% 的分箱。0.1 和 0.25 两个阈值源自信用评分领域的经验法则，并非严格统计检验。'));
     state._render();
   }
 
@@ -164,26 +164,26 @@
       }
       if (chosen >= 0) svg.appendChild(svgEl('circle', { cx: px(ROWS[chosen][0]), cy: AXIS, r: '11', fill: 'none', stroke: BP, 'stroke-width': '2' }));
       svg.appendChild(svgEl('line', { x1: px(state.label), y1: AXIS - 62, x2: px(state.label), y2: AXIS + 34, stroke: INK, 'stroke-width': '1.6' }));
-      svg.appendChild(txt(px(state.label), AXIS - 66, 'label day ' + state.label, '10', INK));
-      svg.appendChild(txt(px(36), AXIS + 44, 'naive join reads d36', '9', WARN, 'end'));
-      svg.appendChild(txt(L, 16, 'feature rows for one user: value above, event day below  ·  blue band = TTL window', '9', MUTE, 'start'));
+      svg.appendChild(txt(px(state.label), AXIS - 66, '标签第 ' + state.label + ' 天', '10', INK));
+      svg.appendChild(txt(px(36), AXIS + 44, '朴素连接读取 d36', '9', WARN, 'end'));
+      svg.appendChild(txt(L, 16, '单个用户的特征行：上方为值，下方为事件日期 · 蓝色区域 = TTL 窗口', '9', MUTE, 'start'));
       var future = 0;
       for (i = 0; i < ROWS.length; i++) if (ROWS[i][0] > state.label) future++;
       if (chosen >= 0) {
-        num.innerHTML = ROWS[chosen][1] + ' <small>joined from day ' + ROWS[chosen][0] + ', ' + (state.label - ROWS[chosen][0]) + ' days old</small>';
+        num.innerHTML = ROWS[chosen][1] + ' <small>连接自第 ' + ROWS[chosen][0] + ' 天（已过 ' + (state.label - ROWS[chosen][0]) + ' 天）</small>';
       } else {
-        num.innerHTML = 'none <small>no row inside the TTL, so the default value is used</small>';
+        num.innerHTML = '无 <small>TTL 窗口内没有可用行，使用默认值</small>';
       }
-      meta.textContent = future + ' future row' + (future === 1 ? '' : 's') + ' hidden from this label  ·  naive latest join returns ' + ROWS[ROWS.length - 1][1] + ' from day 36' + (state.label < 36 ? ', which leaks the future' : '');
-      formula.textContent = 'join a row when row.day ≤ label.day and label.day − row.day ≤ TTL, then take the latest one';
+      meta.textContent = '对该标签隐藏了 ' + future + ' 条未来行  ·  朴素最新连接返回第 36 天的值 ' + ROWS[ROWS.length - 1][1] + (state.label < 36 ? '（造成未来信息泄漏）' : '');
+      formula.textContent = '仅当 row.day ≤ label.day 且 label.day − row.day ≤ TTL 时才连接特征行，并取最新的一条';
     };
     var grid = el('div', { class: 'lf-grid' }, [
-      slider(state, 'label', 'label day', 0, 40, 1),
-      slider(state, 'ttl', 'TTL (days)', 1, 20, 1)
+      slider(state, 'label', '标签日期（天）', 0, 40, 1),
+      slider(state, 'ttl', '有效期 TTL（天）', 1, 20, 1)
     ]);
-    host.appendChild(shell('POINT-IN-TIME JOIN', 'drag the label day',
+    host.appendChild(shell('时间点连接（Point-in-Time Join）', '拖动调整标签日期',
       grid, [svg, num, meta, formula],
-      'A training row for a label at day t can only use feature values that existed at day t. The point-in-time join takes the latest row on or before the label day, and drops it if it is older than the TTL. A naive join on the user ID takes the newest row in the table. That row often comes from after the label and copies the future into training.'));
+      '第 t 天标签对应的训练样本，只能使用第 t 天及之前已经存在的特征值。时间点连接（Point-in-Time Join）会选取标签日期当天或之前最新的一行，并丢弃超出有效期（TTL）的过时行。按用户 ID 做的朴素连接只会取表里最新的一行，这一行往往来自标签之后的时间，从而把未来信息泄漏进训练集。'));
     state._render();
   }
 

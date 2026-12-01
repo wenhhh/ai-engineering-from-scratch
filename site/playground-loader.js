@@ -9,9 +9,9 @@
     torchvision: 'torchvision',
     jax: 'JAX',
     optax: 'Optax',
-    anthropic: 'the Anthropic SDK',
+    anthropic: 'Anthropic SDK',
     datasets: 'Hugging Face Datasets',
-    huggingface_hub: 'the Hugging Face Hub client',
+    huggingface_hub: 'Hugging Face Hub 客户端',
     diffusers: 'Diffusers',
     langchain_core: 'LangChain',
     langchain_anthropic: 'LangChain',
@@ -22,19 +22,19 @@
     elftools: 'pyelftools'
   };
   var REASONS = {
-    network: 'This lesson opens network connections, which Python in the browser cannot do.',
-    async: 'This lesson runs an asyncio event loop, which Python in the browser cannot do.',
-    threads: 'This lesson starts threads, which Python in the browser cannot do.',
-    process: 'This lesson starts other programs, which Python in the browser cannot do.',
-    files: 'This lesson uses files that are not available in the browser.',
-    large: 'This lesson needs more files than the browser can load for one run.',
-    input: 'This lesson waits for typed input, which the browser playground cannot give it.',
-    timeout: 'This lesson runs longer than the time limit of the browser.',
-    error: 'This lesson stopped with an error when it was tested in the browser.',
-    'no-python': 'This lesson has no Python program to run in the browser.',
-    'no-entry': 'This lesson has more than one Python file and no main.py, so it runs on your computer only.'
+    network: '本课程需要发起网络连接，浏览器中的 Python 无法执行该操作。',
+    async: '本课程运行了 asyncio 事件循环，浏览器中的 Python 无法执行该操作。',
+    threads: '本课程启动了线程，浏览器中的 Python 无法执行该操作。',
+    process: '本课程启动了其他外部程序，浏览器中的 Python 无法执行该操作。',
+    files: '本课程使用的文件在浏览器中不可用。',
+    large: '本课程所需文件数量超出浏览器单次运行的加载上限。',
+    input: '本课程需要等待键盘输入，浏览器演练场无法提供交互输入。',
+    timeout: '本课程的运行时长超出了浏览器的时间限制。',
+    error: '本课程在浏览器环境中测试时报错中止。',
+    'no-python': '本课程没有可在浏览器中运行的 Python 程序。',
+    'no-entry': '本课程包含多个 Python 文件且没有 main.py，因此仅支持在本地电脑运行。'
   };
-  var UNTESTED = 'This lesson has not been tested in the browser yet.';
+  var UNTESTED = '本课程尚未在浏览器中完成测试。';
 
   function repoRootCommand(filename, path) {
     var ext = filename.split('.').pop().toLowerCase();
@@ -53,7 +53,7 @@
 
   function joinNames(names) {
     if (names.length < 2) return names.join('');
-    return names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+    return names.slice(0, -1).join('、') + ' 和 ' + names[names.length - 1];
   }
 
   function reasonText(item) {
@@ -64,7 +64,7 @@
         var label = PACKAGE_NAMES[need] || need;
         if (names.indexOf(label) < 0) names.push(label);
       });
-      return 'This lesson needs ' + joinNames(names) + ', which ' + (names.length > 1 ? 'are' : 'is') + ' not available in the browser.';
+      return '本课程需要 ' + joinNames(names) + '，浏览器环境中暂不支持' + (names.length > 1 ? '这些依赖包。' : '该依赖包。');
     }
     return REASONS[item.reason] || UNTESTED;
   }
@@ -333,7 +333,7 @@
 
     function linksFor(item, options) {
       return (item.practice || []).map(function (problem) {
-        return { label: 'Practice: ' + problem.title, href: problem.href };
+        return { label: '练习：' + problem.title, href: problem.href };
       }).concat(options.links || []);
     }
 

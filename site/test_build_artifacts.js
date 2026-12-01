@@ -1115,13 +1115,13 @@ test('optional MCP capstone keeps its prerequisite gate in every lesson reader s
 
   const lessonHtml = fs.readFileSync(path.join(__dirname, 'lesson.html'), 'utf8');
   assert.match(lessonHtml, /var focusedEntry = flatLessons\.find\(function \(item\) \{ return item\.path === lessonPath; \}\) \|\| null/);
-  assert.match(lessonHtml, /learningPathPrerequisiteCallout\(focusedEntry, 'Required before this lesson'\)/);
+  assert.match(lessonHtml, /learningPathPrerequisiteCallout\(focusedEntry, '学习本课前所需先修'\)/);
   assert.match(lessonHtml, /var focusedOptionalLocked = learningPathEntryLocked\(focusedOptionalLesson\)/);
   assert.match(
     lessonHtml,
     /class="path-completion-link' \+ learningPathGateClass\(focusedOptionalLesson\)[\s\S]{0,300}learningPathGateAttributes\(focusedOptionalLesson\)/
   );
-  assert.match(lessonHtml, /focusedOptionalLocked \? 'Locked optional capstone: ' : 'Optional capstone: '/);
+  assert.match(lessonHtml, /focusedOptionalLocked \? '未解锁选修综合实践：' : '选修综合实践：'/);
 });
 
 test('Agent Skills knowledge preflight persists per path and gates Lesson 26 deterministically', () => {
@@ -1385,15 +1385,15 @@ test('public curriculum counts match the canonical lesson and artifact inventory
   const lessonPage = fs.readFileSync(path.join(__dirname, 'lesson.html'), 'utf8');
 
   assert.equal(lessonDirectories, lessons, 'README lesson inventory must match numbered lesson directories');
-  assert.match(readme, new RegExp(`> ${lessons} lessons\\. ${phaseCount} phases\\.`));
-  assert.match(readme, new RegExp(`The repo ships ${skills} skills and ${prompts} prompts`));
-  assert.match(agents, new RegExp(`${lessons} lessons\\. ${phaseCount} phases\\.`));
+  assert.match(readme, new RegExp(`> ${lessons}(?: lessons\\. ${phaseCount} phases\\.| 课，${phaseCount} 个阶段，)`));
+  assert.match(readme, new RegExp(`(?:The repo ships ${skills} skills and ${prompts} prompts|本仓库提供 ${skills} 个技能和 ${prompts} 个提示词)`));
+  assert.match(agents, new RegExp(`(?:${lessons} lessons\\. ${phaseCount} phases\\.|${lessons} 课，${phaseCount} 个阶段。)`));
   assert.match(
     banner,
     new RegExp(`${phaseCount} PHASES\\s+·\\s+${lessons} LESSONS\\s+·\\s+${skills} SKILLS\\s+·\\s+${prompts} PROMPTS`)
   );
-  assert.match(homepage, new RegExp(`${lessons} lessons\\. ${phaseCount} phases\\.`));
-  assert.match(lessonPage, new RegExp(`${lessons} lessons across ${phaseCount} phases`));
+  assert.match(homepage, new RegExp(`${lessons} 课，${phaseCount} 个阶段。`));
+  assert.match(lessonPage, new RegExp(`${lessons} 课，${phaseCount} 个阶段`));
   const socialSources = fs.readdirSync(__dirname).filter(filename => filename.endsWith('.html')).map(filename => path.join(__dirname, filename))
     .concat(['lesson.js', 'certification.js'].map(filename => path.join(root, 'api', filename)), path.join(__dirname, 'build-manuals.js'), path.join(__dirname, 'build-hubs.js'));
   for (const filename of socialSources) {
@@ -1481,16 +1481,16 @@ test('homepage preserves live GitHub CTAs and the motion-aware learner marquee',
   const learnerStyles = homepage.match(/\/\* Learner organization index \*\/([\s\S]*?)\.masthead-install-caption/);
 
   assert.ok(mastheadCta, 'prominent masthead CTA row is missing');
-  assert.match(mastheadCta[0], /<span id="mastheadStartLabel">Start the Course<\/span>/);
-  assert.match(mastheadCta[0], /href="learning-paths\.html"[\s\S]*?<span>Explore Learning Paths<\/span>/);
+  assert.match(mastheadCta[0], /<span id="mastheadStartLabel">开始课程<\/span>/);
+  assert.match(mastheadCta[0], /href="learning-paths\.html"[\s\S]*?<span>探索学习路径<\/span>/);
   assert.doesNotMatch(mastheadCta[0], /Start (?:MCP Engineering|Agent Skills)/i);
   assert.match(
     mastheadCta[0],
-    /<a class="masthead-btn masthead-btn--quiet" href="https:\/\/github\.com\/rohitg00\/ai-engineering-from-scratch"[^>]*aria-label="Star ai-engineering-from-scratch on GitHub"[^>]*>[\s\S]*?<span>Star on GitHub<\/span>[\s\S]*?<span class="masthead-btn-count" data-gh-stars="rohitg00\/ai-engineering-from-scratch" data-loading="true">/
+    /<a class="masthead-btn masthead-btn--quiet" href="https:\/\/github\.com\/rohitg00\/ai-engineering-from-scratch"[^>]*aria-label="在 GitHub 为 ai-engineering-from-scratch 点亮星标"[^>]*>[\s\S]*?<span>在 GitHub 点亮星标<\/span>[\s\S]*?<span class="masthead-btn-count" data-gh-stars="rohitg00\/ai-engineering-from-scratch" data-loading="true">/
   );
   assert.match(
     mastheadCta[0],
-    /<a class="masthead-btn masthead-btn--quiet" href="https:\/\/github\.com\/rohitg00"[^>]*aria-label="Follow Rohit Ghumare on GitHub"[^>]*>[\s\S]*?<span>Follow @rohitg00<\/span>/
+    /<a class="masthead-btn masthead-btn--quiet" href="https:\/\/github\.com\/rohitg00"[^>]*aria-label="在 GitHub 关注 Rohit Ghumare"[^>]*>[\s\S]*?<span>关注 @rohitg00<\/span>/
   );
   assert.match(homepage, /<script src="header\.js\?v=[^"]+" defer><\/script>/);
   assert.match(headerSource, /\[data-gh-stars="' \+ REPO \+ '"\]/);
@@ -1570,13 +1570,13 @@ test('shared header keeps its menu at desktop widths without hiding GitHub stars
 
   assert.doesNotMatch(headerSource, /restoreDesktopTools/);
   assert.match(headerSource, /var COMPACT_HEADER_QUERY = '\(max-width: 1180px\)'/);
-  assert.match(headerSource, /var PRIORITY_LABELS = \['catalog', 'learning paths', 'projects', 'practice', 'interviews'\]/);
+  assert.match(headerSource, /var PRIORITY_LABELS = \['catalog', 'learning paths', 'projects', 'practice', 'interviews', '课程目录', '学习路径', '实战项目', '实战练习', '面试题库'\]/);
   assert.match(headerSource, /function setupTabBar\(\) \{[\s\S]*?document\.querySelector\('\.lesson-layout'\)\) return;/);
   assert.match(headerSource, /nav\.hidden = !open;/);
   assert.match(headerSource, /var NARROW_HEADER_QUERY = '\(max-width: 820px\)'/);
   assert.match(headerSource, /priorityNav\.className = 'header-priority-nav'/);
   assert.match(headerSource, /PRIORITY_LABELS\.indexOf\(label\) < 0/);
-  assert.match(headerSource, /ensureNavigationLink\(nav, 'learning-paths\.html', 'Learning Paths', ''\)/);
+  assert.match(headerSource, /ensureNavigationLink\(nav, 'learning-paths\.html', '学习路径', ''\)/);
   assert.match(headerSource, /if \(isNarrow\) restorePriorityLinks\(\);[\s\S]*?else movePriorityLinksOut\(\)/);
 
   assert.match(
@@ -1628,7 +1628,7 @@ test('website motion contracts keep interaction state stable and compositor-frie
   assert.match(agentLoop[0], /transition:stroke 180ms[^'\"]*,opacity 180ms/);
   assert.doesNotMatch(agentLoop[0], /transition:[^'\"]*stroke-width/);
   assert.doesNotMatch(agentLoop[0], /edgeEls\[i\]\.setAttribute\('stroke-width'/);
-  assert.match(agentLoop[0], /STEP ' \+ \(state\.step \+ 1\) \+ ' OF 12/);
+  assert.match(agentLoop[0], /第 ' \+ \(state\.step \+ 1\) \+ ' \/ 12 步/);
 
   const place = ttsSource.match(/function place\(x, y, persist, limits\) \{[\s\S]*?\n  \}/);
   const placeDuringDrag = ttsSource.match(/function placeDuringDrag\(x, y, limits\) \{[\s\S]*?\n  \}/);
@@ -1705,7 +1705,7 @@ test('career lessons return to their exact learning paths guide without a fake c
   assert.match(lessonHtml, /var pathReturnHref = 'catalog\.html';/);
   assert.match(lessonHtml, /if \(learningPath\.kind === 'career-route'\)/);
   assert.match(lessonHtml, /pathReturnHref = 'learning-paths\.html#career-route-' \+ encodeURIComponent\(learningPath\.id\);/);
-  assert.match(lessonHtml, /pathReturnLabel = 'Back to career route';/);
+  assert.match(lessonHtml, /pathReturnLabel = '返回职业路线';/);
   assert.match(lessonHtml, /href="' \+ pathReturnHref \+ '">&larr; ' \+ pathReturnLabel/);
   assert.doesNotMatch(lessonHtml, /catalog\.html\?q=' \+ encodeURIComponent\(learningPath\.title/);
 });
@@ -1746,7 +1746,7 @@ test('lesson reader keeps learning-path context and renders a copyable full-dept
   assert.match(lessonHtml, /'mcp-engineering': 'model-context-protocol'/);
   assert.match(lessonHtml, /requestedLearningPathId = LEARNING_PATH_ID_ALIASES\[incomingLearningPathId\]/);
   assert.match(lessonHtml, /searchParams\.set\('learningPath', pathId\)/);
-  assert.match(lessonHtml, /Lesson ' \+ \(focusedIndex \+ 1\) \+ ' of ' \+ focusedLessons\.length/);
+  assert.match(lessonHtml, /第 ' \+ \(focusedIndex \+ 1\) \+ ' \/ ' \+ focusedLessons\.length \+ ' 课'/);
   assert.match(lessonHtml, /prerequisitePaths: pathEntry/);
   assert.match(lessonHtml, /prerequisiteChecks: pathEntry/);
   assert.match(lessonHtml, /data-prerequisite-paths/);
@@ -1761,7 +1761,7 @@ test('lesson reader keeps learning-path context and renders a copyable full-dept
   assert.match(lessonHtml, /var nextLocked = learningPathMode && learningPathEntryLocked\(next\)/);
   assert.match(
     lessonHtml,
-    /data-learning-path-gate-label>'\s*\+\s*\(nextLocked\s*\?\s*'Locked'\s*:\s*'Next &rarr;'\)/
+    /data-learning-path-gate-label>'\s*\+\s*\(nextLocked\s*\?\s*'未解锁'\s*:\s*'下一课 &rarr;'\)/
   );
   assert.doesNotMatch(lessonHtml, /\|\| \{ id: checkId, title: checkId, description: '' \}/);
   assert.match(lessonHtml, /learningPathPrerequisiteCallout\(nextRequired/);
@@ -1771,13 +1771,13 @@ test('lesson reader keeps learning-path context and renders a copyable full-dept
   assert.match(lessonHtml, /btn\.setAttribute\('aria-expanded', expanded \? 'true' : 'false'\)/);
   assert.match(lessonHtml, /currentLessonIndex - 1/);
   assert.doesNotMatch(lessonHtml, /currentLessonIndex - 2/);
-  assert.match(lessonHtml, /Requires a local clone/);
+  assert.match(lessonHtml, /需要在本地克隆仓库/);
   assert.doesNotMatch(lessonHtml, /git rev-parse --show-toplevel/);
   assert.match(lessonHtml, /lessonQuizCorrectAnswers\[qid\] = q\.correct/);
   assert.doesNotMatch(lessonHtml, /data-correct=/);
-  assert.match(lessonHtml, /In Codex use <code>check-understanding /);
+  assert.match(lessonHtml, /在 Codex 中使用 <code>check-understanding /);
   assert.match(lessonHtml, /\/check-understanding/);
-  assert.match(lessonHtml, /Act on this lesson/);
+  assert.match(lessonHtml, /动手实践本课/);
   assert.match(lessonHtml, /data-checkpoint="read"/);
   assert.match(lessonHtml, /data-checkpoint="built"/);
   assert.match(lessonHtml, /data-checkpoint="ran"/);
@@ -1812,13 +1812,13 @@ test('lesson reader keeps learning-path context and renders a copyable full-dept
   assert.doesNotMatch(lessonHtml, /id="desc-/);
   assert.match(lessonHtml, /@media \(max-width: 768px\) \{[\s\S]*?\.output-cards,[\s\S]*?\.code-cards \{ grid-template-columns: 1fr; \}/);
   assert.match(lessonHtml, /@media \(max-width: 480px\) \{[\s\S]*?\.code-card-actions,[\s\S]*?\.output-actions \{[\s\S]*?grid-template-columns: 1fr;/);
-  assert.match(lessonHtml, /Run from the repository root, the folder containing README\.md/);
-  assert.match(lessonHtml, /Run copied commands from the repository root, the directory containing README\.md and phases\//);
+  assert.match(lessonHtml, /请在仓库根目录（即包含 README\.md/);
+  assert.match(lessonHtml, /请在仓库根目录（包含 README\.md 与 phases\/ 的目录）运行复制的命令/);
   assert.doesNotMatch(lessonHtml, /shell is anywhere inside the repository/);
   assert.doesNotMatch(lessonHtml, /inferLearningPath/);
   assert.match(lessonHtml, /\? findLearningPath\(requestedLearningPathId\)/);
-  assert.match(lessonHtml, /'">Phase view<\/a><\/div>'/);
-  assert.match(lessonHtml, /A code fence is not automatically a runnable program/);
+  assert.match(lessonHtml, /'">按阶段查看<\/a><\/div>'/);
+  assert.match(lessonHtml, /代码块本身并不自动构成可独立运行的程序/);
   assert.match(lessonHtml, /var fetchOptions = localPreview \? \{ cache: 'no-store' \} : undefined/);
   assert.match(lessonHtml, /fetch\(primary, fetchOptions\)/);
   assert.doesNotMatch(lessonHtml, /<script src="figures(?:\.js|-)/);
@@ -1989,12 +1989,12 @@ test('MCP evaluators expose each protocol boundary in its owning scenario', () =
   assert.equal(oauth.evidence.boundaryValues.returnedIss, oauth.evidence.boundaryValues.authorizationServer);
   const opaque = plainMcpValue(logic.evaluateJwks(byId(logic.jwksScenarios, 'opaque')));
   assert.equal(opaque.evidence.token.format, 'opaque');
-  assert.match(opaque.evidence.actions.join(' '), /introspection/);
+  assert.match(opaque.evidence.actions.join(' '), /内省/);
   const singleflight = plainMcpValue(logic.evaluateJwks(byId(logic.jwksScenarios, 'singleflight')));
   assert.match(singleflight.evidence.actions.join(' '), /singleflightRefresh/);
 
   const drift = plainMcpValue(logic.evaluateDrift(byId(logic.driftScenarios, 'aligned')));
-  assert.equal(drift.evidence.identityRule, 'display name and serverInfo are not security identity');
+  assert.equal(drift.evidence.identityRule, '显示名称和 serverInfo 不构成安全身份');
   const conformance = plainMcpValue(logic.evaluateConformance(byId(logic.conformanceScenarios, 'unknown-result'), 'differential'));
   assert.equal(conformance.kind, 'nonconformant');
   assert.deepEqual(conformance.evidence.normalizedDiff.map(entry => entry.path), ['$.decision', '$.normalized']);
@@ -2046,7 +2046,7 @@ test('every Agent Skills figure mounts through the shared lesson runtime', () =>
     );
     const range = findDescendant(host, node => node.className === 'asf-range');
     assert.ok(range, `${host.dataset.figure} did not render its step control`);
-    assert.match(range.getAttribute('aria-valuetext'), /^Step \d+ of \d+:/);
+    assert.match(range.getAttribute('aria-valuetext'), /^第 \d+ 步，共 \d+ 步：/);
   }
 
   runtime.window.AIFSFigureRuntime.disposeRoot(root);
@@ -2260,8 +2260,8 @@ test('reduced motion holds SMIL figures on a meaningful static frame', () => {
   const control = tools.children.find(child => child.className === 'lf-motion-toggle');
   assert.ok(control);
   assert.equal(control.disabled, true);
-  assert.equal(control.textContent, 'Motion reduced');
-  assert.equal(control.getAttribute('aria-label'), 'Animation disabled because reduced motion is enabled');
+  assert.equal(control.textContent, '已减少动态效果');
+  assert.equal(control.getAttribute('aria-label'), '已启用减少动态效果，动画已停用');
   assert.equal(runtime.scheduledFrames.size, 0);
 });
 
@@ -2276,7 +2276,7 @@ test('MCP contract evaluator follows empty cursors and validates every structure
   assert.equal(emptyCursor.evidence.validation.cursorPresent, true);
   assert.equal(emptyCursor.evidence.validation.follow, true);
   assert.equal(emptyCursor.evidence.continuationRequest.params.cursor, '');
-  assert.match(emptyCursor.verdict, /even when it is the empty string/i);
+  assert.match(emptyCursor.verdict, /即使它是空字符串，也必须原样使用/);
 
   const scalar = plainMcpValue(logic.evaluateContract(scenario('scalar')));
   assert.equal(scalar.kind, 'valid-complete');
@@ -2284,7 +2284,7 @@ test('MCP contract evaluator follows empty cursors and validates every structure
   assert.equal(scalar.evidence.authoredDefinition.outputSchema.type, 'string');
   assert.equal(typeof scalar.evidence.callResponse.result.structuredContent, 'string');
   assert.equal(scalar.evidence.validation.outputSchemaMatched, true);
-  assert.match(scalar.verdict, /any JSON value/i);
+  assert.match(scalar.verdict, /任意 JSON 值/);
 
   const mismatch = plainMcpValue(logic.evaluateContract(scenario('schema')));
   assert.equal(mismatch.kind, 'protocol-error');
@@ -2292,7 +2292,7 @@ test('MCP contract evaluator follows empty cursors and validates every structure
   assert.equal(mismatch.evidence.callResponse.result.isError, true);
   assert.equal(mismatch.evidence.validation.valid, false);
   assert.equal(mismatch.evidence.validation.outputSchemaMatched, false);
-  assert.match(mismatch.verdict, /does not waive outputSchema/i);
+  assert.match(mismatch.verdict, /并不免除 outputSchema/);
 
   const toolError = plainMcpValue(logic.evaluateContract(scenario('tool-error')));
   assert.equal(toolError.kind, 'tool-error');
@@ -2317,7 +2317,7 @@ test('MCP progress is server-to-client and every reliability Task snapshot is co
 
   const stream = plainMcpValue(logic.evaluateTransport(byId(logic.transportScenarios, 'request-sse')));
   assert.equal(stream.evidence.request.body.method, 'tools/call');
-  assert.equal(stream.evidence.response.progressDirection, 'server-to-client on the request-scoped response');
+  assert.equal(stream.evidence.response.progressDirection, '在请求范围内的响应上，由服务器发往客户端');
   assert.equal(stream.evidence.response.events[0].method, 'notifications/progress');
   assert.equal(stream.evidence.response.events[0].params.progressToken, stream.evidence.request.body.params._meta.progressToken);
   assert.equal(stream.evidence.response.events[1].id, stream.evidence.request.body.id);
@@ -2366,7 +2366,7 @@ test('MCP registry drift quarantines and deactivates only the drifted release', 
   assert.equal(result.evidence.currentReleaseState.version, '4.0.0');
   assert.equal(result.evidence.currentReleaseState.quarantined, true);
   assert.equal(result.evidence.currentReleaseState.activeRouting, false);
-  assert.match(result.evidence.currentReleaseState.quarantineReason, /descriptor digest/i);
+  assert.match(result.evidence.currentReleaseState.quarantineReason, /线上描述符摘要/);
   assert.equal(result.evidence.routingState.releaseVersion, '4.0.0');
   assert.equal(result.evidence.routingState.active, false);
   assert.equal(result.evidence.routingState.action, 'remove-from-active-routing');
@@ -2377,8 +2377,8 @@ test('MCP registry drift quarantines and deactivates only the drifted release', 
   assert.equal(result.evidence.rollbackCandidate.healthStatus, 'healthy');
   assert.equal(result.evidence.rollbackCandidate.rollbackEligible, true);
   assert.equal(result.evidence.rollbackCandidate.activeRouting, false);
-  assert.equal(result.evidence.rollbackCandidate.activationRequires, 'explicit rollback decision');
-  assert.match(result.verdict, /separately admitted, healthy 3\.9\.2 release/i);
+  assert.equal(result.evidence.rollbackCandidate.activationRequires, '明确的回滚决策');
+  assert.match(result.verdict, /已独立获准准入且健康的 3\.9\.2 版本/);
 });
 
 test('lesson page includes completion panel and button contract', () => {
@@ -2387,9 +2387,9 @@ test('lesson page includes completion panel and button contract', () => {
   assert.match(lessonHtml, /function mountLessonCompletionPanel/);
   assert.match(lessonHtml, /function renderLessonCompletionPanel/);
   assert.match(lessonHtml, /function syncLessonCompletionUi/);
-  assert.match(lessonHtml, /Complete Lesson/);
-  assert.match(lessonHtml, /Completed ✓/);
-  assert.match(lessonHtml, /Mark as incomplete/);
+  assert.match(lessonHtml, /完成本课/);
+  assert.match(lessonHtml, /已完成 ✓/);
+  assert.match(lessonHtml, /标记为未完成/);
   assert.match(lessonHtml, /\.ai-panel--complete/);
   assert.match(lessonHtml, /\.lesson-complete-btn/);
   assert.match(lessonHtml, /\.lesson-complete-btn\.is-completed/);

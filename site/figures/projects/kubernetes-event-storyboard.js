@@ -1,23 +1,23 @@
 (function () {
   "use strict";
   window.AIFSProjectFigures.register("pj-kubernetes-event-storyboard-1", {
-    title: "Capture lag",
+    title: "采集延迟",
     steps: [
       {
-        label: "Inputs",
-        detail: "Occurrence and observation are different timestamps.",
+        label: "输入",
+        detail: "事件发生时间与观测时间为不同的时间戳。",
       },
       {
-        label: "Compute",
-        detail: "Change an input to inspect the calculated result.",
+        label: "计算",
+        detail: "修改输入以查看计算结果。",
       },
     ],
-    caption: "Occurrence and observation are different timestamps.",
+    caption: "事件发生时间与观测时间为不同的时间戳。",
     lab: {
       controls: [
         {
           key: "occur",
-          label: "Last occurrence minute",
+          label: "最近一次发生分钟",
           type: "range",
           value: 3,
           min: 0,
@@ -26,7 +26,7 @@
         },
         {
           key: "observe",
-          label: "Observed minute",
+          label: "观测分钟",
           type: "range",
           value: 5,
           min: 0,
@@ -38,32 +38,32 @@
         return {
           summary:
             v.observe >= v.occur
-              ? "Capture lag " + (v.observe - v.occur) + " minutes"
-              : "Clock ordering needs investigation",
-          columns: ["Clock", "Minute"],
+              ? "采集延迟 " + (v.observe - v.occur) + " 分钟"
+              : "时钟顺序异常，需要排查",
+          columns: ["时钟", "分钟"],
           rows: [
-            ["occurrence", v.occur],
-            ["observation", v.observe],
+            ["发生时间", v.occur],
+            ["观测时间", v.observe],
           ],
         };
       },
     },
   });
   window.AIFSProjectFigures.register("pj-kubernetes-event-storyboard-2", {
-    title: "Series deduplication",
+    title: "系列去重",
     steps: [
-      { label: "Inputs", detail: "Snapshots of one UID use maximum count." },
+      { label: "输入", detail: "同一 UID 的多次快照应取最大计数值。" },
       {
-        label: "Compute",
-        detail: "Change an input to inspect the calculated result.",
+        label: "计算",
+        detail: "修改输入以查看计算结果。",
       },
     ],
-    caption: "Snapshots of one UID use maximum count.",
+    caption: "同一 UID 的多次快照应取最大计数值。",
     lab: {
       controls: [
         {
           key: "a",
-          label: "Earlier snapshot count",
+          label: "较早快照计数",
           type: "range",
           value: 2,
           min: 0,
@@ -72,7 +72,7 @@
         },
         {
           key: "b",
-          label: "Later snapshot count",
+          label: "较晚快照计数",
           type: "range",
           value: 4,
           min: 0,
@@ -81,7 +81,7 @@
         },
         {
           key: "other",
-          label: "Distinct event count",
+          label: "不同事件计数",
           type: "range",
           value: 1,
           min: 0,
@@ -91,14 +91,14 @@
       ],
       calculate(v) {
         return {
-          summary: "Grouped count " + (Math.max(v.a, v.b) + v.other),
+          summary: "分组后总计 " + (Math.max(v.a, v.b) + v.other),
           metrics: [
-            { label: "Same UID retained count", value: Math.max(v.a, v.b) },
-            { label: "Naive overcount", value: v.a + v.b + v.other },
+            { label: "同 UID 保留计数", value: Math.max(v.a, v.b) },
+            { label: "朴素累加重复计数", value: v.a + v.b + v.other },
           ],
           bars: [
             {
-              label: "Correct total",
+              label: "正确总计",
               value: Math.max(v.a, v.b) + v.other,
               max: 20,
             },
@@ -108,32 +108,32 @@
     },
   });
   window.AIFSProjectFigures.register("pj-kubernetes-event-storyboard-3", {
-    title: "UID matching",
+    title: "UID 匹配",
     steps: [
-      { label: "Inputs", detail: "Names are not stable object identity." },
+      { label: "输入", detail: "对象名称不是稳定的对象身份标识。" },
       {
-        label: "Compute",
-        detail: "Change an input to inspect the calculated result.",
+        label: "计算",
+        detail: "修改输入以查看计算结果。",
       },
     ],
-    caption: "Names are not stable object identity.",
+    caption: "对象名称不是稳定的对象身份标识。",
     lab: {
       controls: [
         {
           key: "event",
-          label: "Event object UID",
+          label: "事件对象 UID",
           type: "text",
           value: "pod-old",
         },
         {
           key: "workload",
-          label: "Snapshot UID",
+          label: "快照 UID",
           type: "text",
           value: "pod-new",
         },
         {
           key: "revision",
-          label: "Snapshot revision",
+          label: "快照修订版本",
           type: "text",
           value: "8",
         },
@@ -142,31 +142,31 @@
         return {
           summary:
             v.event === v.workload
-              ? "Revision " + v.revision
-              : "Revision unknown: UID mismatch",
-          metrics: [{ label: "Identity match", value: v.event === v.workload }],
+              ? "修订版本 " + v.revision
+              : "修订版本未知：UID 不匹配",
+          metrics: [{ label: "身份匹配", value: v.event === v.workload }],
         };
       },
     },
   });
   window.AIFSProjectFigures.register("pj-kubernetes-event-storyboard-4", {
-    title: "Context redaction",
+    title: "上下文脱敏",
     steps: [
       {
-        label: "Inputs",
-        detail: "Only an explicit subset reaches the assistant.",
+        label: "输入",
+        detail: "只有显式筛选后的子集才会传递给助手。",
       },
       {
-        label: "Compute",
-        detail: "Change an input to inspect the calculated result.",
+        label: "计算",
+        detail: "修改输入以查看计算结果。",
       },
     ],
-    caption: "Only an explicit subset reaches the assistant.",
+    caption: "只有显式筛选后的子集才会传递给助手。",
     lab: {
       controls: [
         {
           key: "events",
-          label: "Raw events",
+          label: "原始事件数",
           type: "range",
           value: 5,
           min: 0,
@@ -175,7 +175,7 @@
         },
         {
           key: "repeated",
-          label: "Repeated snapshots",
+          label: "重复快照数",
           type: "range",
           value: 2,
           min: 0,
@@ -186,12 +186,12 @@
       calculate(v) {
         const n = Math.max(0, v.events - v.repeated);
         return {
-          summary: n + " distinct event identities before grouping",
+          summary: "分组前共 " + n + " 个独立事件标识",
           metrics: [
-            { label: "Messages exported", value: 0 },
-            { label: "Spec fields exported", value: 0 },
+            { label: "已导出消息数", value: 0 },
+            { label: "已导出 Spec 字段数", value: 0 },
           ],
-          bars: [{ label: "Retained identities", value: n, max: 20 }],
+          bars: [{ label: "保留的标识数", value: n, max: 20 }],
         };
       },
     },

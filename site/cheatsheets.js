@@ -66,7 +66,7 @@
     if (!navigator.clipboard) return;
     navigator.clipboard.writeText(text).then(function () {
       target.classList.add('is-copied');
-      if (label) target.textContent = 'Copied';
+      if (label) target.textContent = '已复制';
       setTimeout(function () {
         target.classList.remove('is-copied');
         if (label) target.textContent = label;
@@ -115,7 +115,7 @@
         }).then(function (topics) {
           entries = [];
           topics.forEach(function (topic) {
-            entries.push({ topic: topic, title: topic.t, meta: 'Cheat sheet', href: '/cheatsheets/' + topic.i, text: (topic.t + ' ' + topic.i.replace(/-/g, ' ') + ' ' + (topic.k || '')).toLowerCase(), rank: 0 });
+            entries.push({ topic: topic, title: topic.t, meta: '速查表', href: '/cheatsheets/' + topic.i, text: (topic.t + ' ' + topic.i.replace(/-/g, ' ') + ' ' + (topic.k || '')).toLowerCase(), rank: 0 });
             topic.r.forEach(function (row) {
               entries.push({ topic: topic, title: row[0], meta: topic.t + (row[1] ? ' · ' + row[1] : ''), href: '/cheatsheets/' + topic.i + '#' + (topic.b ? topic.b[row[2]] : row[2]), text: (row[0] + ' ' + row[1] + ' ' + (row[3] || '') + ' ' + topic.t).toLowerCase(), rank: 1 });
             });
@@ -154,7 +154,7 @@
         list.appendChild(item);
       });
       list.hidden = !found.length;
-      count.textContent = found.length ? found.length + (found.length === 1 ? ' match' : ' matches') + (found.length > 40 ? ', first 40 shown' : '') : 'No match. Try a shorter word.';
+      count.textContent = found.length ? '找到 ' + found.length + ' 条匹配' + (found.length > 40 ? '（显示前 40 条）' : '') : '未找到匹配结果，请尝试更简短的关键词。';
     }
 
     input.addEventListener('focus', load);
@@ -189,7 +189,7 @@
         var link = document.querySelector('.cs-track-nav a[href$="#' + section.id + '"]');
         if (link) link.hidden = !visible;
       });
-      if (count) count.textContent = kind ? shown + (shown === 1 ? ' sheet shown' : ' sheets shown') : '';
+      if (count) count.textContent = kind ? '已显示 ' + shown + ' 张速查表' : '';
     }
     Array.prototype.forEach.call(buttons, function (button) {
       button.addEventListener('click', function () {

@@ -16,7 +16,7 @@
     function updateThemeButton() {
       var light = root.getAttribute('data-theme') === 'light';
       if (themeIcon) themeIcon.textContent = light ? 'N' : 'D';
-      if (themeButton) themeButton.setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme');
+      if (themeButton) themeButton.setAttribute('aria-label', light ? '切换到深色主题' : '切换到浅色主题');
     }
     updateThemeButton();
     if (themeButton) themeButton.addEventListener('click', function () {
@@ -53,7 +53,7 @@
       buttons.forEach(function (button) {
         button.setAttribute('aria-pressed', button.getAttribute('data-writing-filter') === kind ? 'true' : 'false');
       });
-      count.textContent = visible + ' of ' + cards.length + ' articles and guides';
+      count.textContent = '共显示 ' + visible + ' / ' + cards.length + ' 篇博客与指南';
       empty.hidden = visible !== 0;
     }
 

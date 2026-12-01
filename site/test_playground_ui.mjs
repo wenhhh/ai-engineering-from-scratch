@@ -380,13 +380,13 @@ test('reasons: every local reason has plain sentences and names the packages', (
   const seen = new Set();
   for (const reason of reasons) {
     const text = localReason({ reason, needs: [] });
-    assert.match(text, /^This lesson .+\.$/);
+    assert.match(text, /^本课程.+。$/);
     assert.doesNotMatch(text, /[—–!]/);
     seen.add(text);
   }
   assert.equal(seen.size, reasons.length);
-  assert.equal(localReason({ reason: 'packages', needs: ['torch'] }), 'This lesson needs torch. Python in the browser does not have this package.');
-  assert.equal(localReason({ reason: 'packages', needs: ['torch', 'torchvision', 'h5py'] }), 'This lesson needs torch, torchvision and h5py. Python in the browser does not have these packages.');
+  assert.equal(localReason({ reason: 'packages', needs: ['torch'] }), '本课程需要 torch，浏览器中的 Python 暂不支持该依赖包。');
+  assert.equal(localReason({ reason: 'packages', needs: ['torch', 'torchvision', 'h5py'] }), '本课程需要 torch、torchvision 和 h5py，浏览器中的 Python 暂不支持这些依赖包。');
   assert.equal(localReason({ reason: 'something-new' }), localReason({ reason: 'unverified' }));
 });
 
@@ -476,11 +476,11 @@ test('figures: a tall figure is scaled to the height limit, keeps its ratio and 
 test('figures: plotted figures are numbered in the order they arrive and a file keeps its name', () => {
   const names = createFigureNames();
   assert.deepEqual(['Figure 1', 'Figure 1', 'notebook_plot.png', 'Figure 7', '', undefined, ' ../outputs/loss.svg '].map(name => names.next(name)),
-    ['Figure 1', 'Figure 2', 'notebook_plot.png', 'Figure 3', 'Figure 4', 'Figure 5', '../outputs/loss.svg']);
+    ['图 1', '图 2', 'notebook_plot.png', '图 3', '图 4', '图 5', '../outputs/loss.svg']);
   names.reset();
-  assert.equal(names.next('Figure 9'), 'Figure 1');
-  assert.equal(figuresText(1), '1 figure');
-  assert.equal(figuresText(3), '3 figures');
+  assert.equal(names.next('Figure 9'), '图 1');
+  assert.equal(figuresText(1), '1 张图表');
+  assert.equal(figuresText(3), '3 张图表');
 });
 
 test('share: code and file name survive the trip through a link', async () => {

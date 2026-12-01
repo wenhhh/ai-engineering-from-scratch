@@ -139,7 +139,7 @@ function parseRoadmap(content) {
 
   for (const line of content.split(/\r?\n/)) {
     // Match phase headers like: ## Phase 0: Setup & Tooling — ✅
-    const phaseMatch = line.match(/^##\s+Phase\s+(\d+).*?—\s*(✅|🚧|⬚)/);
+    const phaseMatch = line.match(/^##\s+(?:Phase|阶段)\s+(\d+).*?—\s*(✅|🚧|⬚)/);
     if (phaseMatch) {
       const phaseId = parseInt(phaseMatch[1]);
       const statusEmoji = phaseMatch[2];
@@ -224,7 +224,7 @@ function parseReadme(content, roadmapStatuses) {
     }
 
     // Detect start of lesson table
-    if (currentPhase && line.match(/^\|\s*#\s*\|\s*Lesson/)) {
+    if (currentPhase && line.match(/^\|\s*#\s*\|\s*(?:Lesson|课程（Lesson）)/)) {
       inLessonTable = true;
       isCapstoneTable = false;
       continue;
@@ -247,7 +247,8 @@ function parseReadme(content, roadmapStatuses) {
 
         // Type may be plain ("Build") or a shield image: ![Build](https://...)
         const typeBadgeMatch = typeRaw.match(/!\[([^\]]+)\]/);
-        const type = typeBadgeMatch ? typeBadgeMatch[1] : typeRaw;
+        const typeLabel = typeBadgeMatch ? typeBadgeMatch[1] : typeRaw;
+        const type = typeLabel.replace(/^.*（(Build|Learn|Reference|Capstone)）$/, '$1');
 
         // Lang may be plain ("Python, Rust") or emoji flags (🐍 🟦 🦀 🟣 ⚛️)
         const EMOJI_LANG = {
@@ -324,7 +325,7 @@ function parseReadme(content, roadmapStatuses) {
     }
 
     // Also detect capstone table format (# | Project | Combines | Lang)
-    if (currentPhase && line.match(/^\|\s*#\s*\|\s*Project/)) {
+    if (currentPhase && line.match(/^\|\s*#\s*\|\s*(?:Project|项目（Project）)/)) {
       inLessonTable = true;
       isCapstoneTable = true;
       continue;
@@ -668,7 +669,7 @@ function writeFigureManifest(repoRoot = REPO_ROOT, siteDir = __dirname) {
 // phase-level learning path. Keeping the website graph generated from it
 // prevents the interactive roadmap from drifting into a second curriculum.
 function parseCurriculumPrereqs(content, phases) {
-  const section = content.match(/## The shape of the curriculum[\s\S]*?```mermaid\s*\r?\n([\s\S]*?)```/);
+  const section = content.match(/## (?:The shape of the curriculum|[^\n]+（The shape of the curriculum）)[\s\S]*?```mermaid\s*\r?\n([\s\S]*?)```/);
   if (!section) throw new Error('README.md is missing the canonical curriculum Mermaid graph');
 
   const phaseIds = phases.map(phase => phase.id).sort((a, b) => a - b);
@@ -756,8 +757,8 @@ function extractLessonMeta(relPath) {
     const h3s = [];
     for (const raw of lines) {
       const line = raw.trim();
-      const time = !result.minutes && /^\*\*Time:\*\*\s*~?\s*(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?)\b/i.exec(line);
-      if (time) result.minutes = Math.round(Number(time[1]) * (/^h/i.test(time[2]) ? 60 : 1));
+      const time = !result.minutes && /^\*\*Time:\*\*\s*~?\s*(\d+(?:\.\d+)?)\s*(小时|分钟|hours?|hrs?|h|minutes?|mins?)\b/i.exec(line);
+      if (time) result.minutes = Math.round(Number(time[1]) * (/^(?:小时|h)/i.test(time[2]) ? 60 : 1));
       if (!result.summary && line.startsWith('> ') && line.length > 3) {
         const s = line.slice(2).trim();
         result.summary = s.length > 180 ? s.slice(0, 177) + '…' : s;
@@ -829,9 +830,12 @@ function disambiguateDuplicateSeoTitles(entries) {
   for (const matches of entriesByTitle.values()) {
     if (matches.length < 2) continue;
     for (const entry of matches) {
-      const qualifier = entry.context.kind === 'course'
+      let qualifier = entry.context.kind === 'course'
         ? entry.context.phaseName
         : entry.context.programName;
+      if (`${entry.title} - ${qualifier}`.length > 60) {
+        qualifier = qualifier.replace(/（[A-Za-z][^）]*）/g, '').trim();
+      }
       entry.seoTitle = seoTitleFor(`${entry.title} - ${qualifier}`);
     }
     if (new Set(matches.map(entry => entry.seoTitle)).size !== matches.length) {
@@ -1093,6 +1097,7 @@ function renderCatalogDiscovery(phases, lessonManifest) {
 }
 
 function renderCertificationTrackDiscovery(track, certificationManifest) {
+  const certUI = require('./certification-ui.js').create('zh-CN');
   const seo = certificationManifest.tracks[track.id];
   if (!seo) return '';
   const links = seo.lessons.map(lesson =>
@@ -1101,18 +1106,19 @@ function renderCertificationTrackDiscovery(track, certificationManifest) {
   return `            <article class="cert-track-card" data-generated-discovery="certification">\n` +
     `              <h3><a href="${htmlEscape(certificationHref(track.id))}">${htmlEscape(seo.title)}</a></h3>\n` +
     `              <p>${htmlEscape(seo.description)}</p>\n` +
-    `              <ul aria-label="${htmlEscape(seo.title)} lessons">\n${links}\n              </ul>\n` +
+    `              <ul aria-label="${htmlEscape(seo.title + certUI.text(' lessons'))}">\n${links}\n              </ul>\n` +
     `            </article>`;
 }
 
 function renderCertificationProgramLinks(program) {
+  const certUI = require('./certification-ui.js').create('zh-CN');
   const label = program.shortName || program.name;
   const links = [];
   if (program.learnerGuidePath) {
-    links.push(`<a class="cert-action secondary" href="${htmlEscape(GITHUB_BLOB_BASE + program.learnerGuidePath)}" target="_blank" rel="noopener" aria-label="${htmlEscape(`Learn ${label} with an AI tutor on GitHub, opens in a new tab`)}">Learn with an AI tutor on GitHub</a>`);
+    links.push(`<a class="cert-action secondary" href="${htmlEscape(GITHUB_BLOB_BASE + program.learnerGuidePath)}" target="_blank" rel="noopener" aria-label="${htmlEscape(certUI.text('Learn ') + label + certUI.text(' with an AI tutor on GitHub, opens in a new tab'))}">${htmlEscape(certUI.text('Learn with an AI tutor on GitHub'))}</a>`);
   }
   if (program.tutorSkillPath) {
-    links.push(`<a class="cert-action secondary" href="${htmlEscape(GITHUB_BLOB_BASE + program.tutorSkillPath)}" target="_blank" rel="noopener" aria-label="${htmlEscape(`Read the ${label} tutor skill on GitHub, opens in a new tab`)}">Read the tutor skill</a>`);
+    links.push(`<a class="cert-action secondary" href="${htmlEscape(GITHUB_BLOB_BASE + program.tutorSkillPath)}" target="_blank" rel="noopener" aria-label="${htmlEscape(certUI.text('Read the ') + label + certUI.text(' tutor skill on GitHub, opens in a new tab'))}">${htmlEscape(certUI.text('Read the tutor skill'))}</a>`);
   }
   return links.length ? `          <div class="cert-track-hero-actions cert-program-actions">${links.join('')}</div>\n` : '';
 }
@@ -1127,7 +1133,7 @@ function renderCertificationDiscovery(certifications, certificationManifest) {
     if (!cards) return '';
     const headingId = `certProgram-${program.id}`;
     return `        <section class="cert-container cert-section cert-program-section" data-generated-discovery="certification-program" aria-labelledby="${htmlEscape(headingId)}">\n` +
-      `          <div class="cert-section-heading"><div><div class="cert-eyebrow">${htmlEscape(program.provider || 'Certification program')}</div><h2 id="${htmlEscape(headingId)}">${htmlEscape(program.name || program.id)}</h2></div><p>${htmlEscape(program.summary || '')}</p></div>\n` +
+      `          <div class="cert-section-heading"><div><div class="cert-eyebrow">${htmlEscape(program.provider || '认证项目')}</div><h2 id="${htmlEscape(headingId)}">${htmlEscape(program.name || program.id)}</h2></div><p>${htmlEscape(program.summary || '')}</p></div>\n` +
       renderCertificationProgramLinks(program) +
       `          <div class="cert-track-grid">\n${cards}\n          </div>\n` +
       `        </section>`;
@@ -1732,6 +1738,7 @@ function glossaryError(lineNumber, term, message) {
 
 function glossarySlug(term) {
   return term
+    .replace(/^.*（([^（）]+)）$/, '$1')
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
@@ -1822,6 +1829,7 @@ function parseGlossary(content) {
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index];
     const lineNumber = index + 1;
+    if (/^\s*<a id="[a-z0-9-]+"><\/a>\s*$/.test(line)) continue;
     if (/^###\s*$/.test(line)) glossaryError(lineNumber, '', 'term heading cannot be empty');
     const termMatch = line.match(/^###\s+(.+?)\s*$/);
     if (termMatch) {
@@ -1874,7 +1882,7 @@ function parseGlossary(content) {
     }
 
     if (fieldMatch) {
-      const label = fieldMatch[1].trim();
+      const label = fieldMatch[1].trim().replace(/^.*（([^（）]+)）$/, '$1');
       const value = fieldMatch[2].trim();
       const key = GLOSSARY_FIELD_KEYS.get(label);
       if (!key) glossaryError(lineNumber, currentTerm.term, `unknown field "${label}"`);
@@ -1883,10 +1891,11 @@ function parseGlossary(content) {
       currentTerm.fields.add(label);
 
       if (key === 'category') {
-        if (!GLOSSARY_CATEGORIES.has(value)) {
+        const category = value.replace(/^.*（([^（）]+)）$/, '$1');
+        if (!GLOSSARY_CATEGORIES.has(category)) {
           glossaryError(lineNumber, currentTerm.term, `unknown category "${value}"`);
         }
-        currentTerm.category = value;
+        currentTerm.category = category;
       } else if (key === 'aliases' || key === 'related') {
         const items = glossaryList(value);
         if (!items.length) glossaryError(lineNumber, currentTerm.term, `field "${label}" needs at least one item`);
@@ -2183,9 +2192,15 @@ function githubSourceUrl(relativePath, view = 'tree') {
 function writeBuildMeta() {
   const revision = sourceRevision();
   const repository = sourceRepository();
+  const translationPath = path.join(REPO_ROOT, 'i18n/zh-upstream-sync.json');
+  const translation = fs.existsSync(translationPath) ? JSON.parse(fs.readFileSync(translationPath, 'utf8')) : null;
+  const uiStrings = JSON.parse(fs.readFileSync(path.join(__dirname, 'ui-strings.json'), 'utf8'));
+  const zhDict = (uiStrings.overrides && uiStrings.overrides.zh) || {};
   const js = '// Auto-generated by build.js on each deploy — do not edit.\n'
     + 'window.__AIFS_REF = ' + JSON.stringify(revision) + ';\n'
-    + 'window.__AIFS_SOURCE = ' + JSON.stringify({ ...repository, revision }) + ';\n';
+    + 'window.__AIFS_SOURCE = ' + JSON.stringify({ ...repository, revision }) + ';\n'
+    + 'window.__AIFS_TRANSLATION = ' + JSON.stringify(translation) + ';\n'
+    + 'window.__AIFS_UI_ZH = ' + JSON.stringify(zhDict) + ';\n';
   fs.writeFileSync(path.join(__dirname, 'build-meta.js'), js, 'utf8');
   console.log('   wrote build-meta.js (ref: ' + revision + ')');
 }
@@ -2584,7 +2599,7 @@ function syncReadme(lessons) {
 
   // Keep the lessons badge in sync with the live count (URL value + alt text)
   md = md.replace(/badge\/lessons-\d+-/g, `badge/lessons-${lessons}-`);
-  md = md.replace(/alt="\d+ lessons"/g, `alt="${lessons} lessons"`);
+  md = md.replace(/alt="\d+ (?:lessons|课)"/g, `alt="${lessons} 课"`);
 
   // Regenerate the traffic proof block from site/stats.json
   const statsPath = path.join(__dirname, 'stats.json');
@@ -2594,16 +2609,16 @@ function syncReadme(lessons) {
       const fmt = n => Number(n).toLocaleString('en-US');
       const block =
         '<!-- STATS:START (generated from site/stats.json by build.js — do not edit by hand) -->\n' +
-        `<p align="center"><sub><b>${fmt(s.visitors30d)}</b> readers &nbsp;·&nbsp; ` +
-        `<b>${fmt(s.pageViews30d)}</b> page views in the last ${s.period} &nbsp;·&nbsp; ` +
-        `as of ${s.updated}</sub></p>\n` +
+        `<p align="center"><sub><b>${fmt(s.visitors30d)}</b> 位读者 &nbsp;·&nbsp; ` +
+        `<b>${fmt(s.pageViews30d)}</b> 次页面浏览，统计周期：${s.period} &nbsp;·&nbsp; ` +
+        `截至 ${s.updated}</sub></p>\n` +
         '<!-- STATS:END -->';
       const statsRe = /(?:<!-- STATS:START[\s\S]*?<!-- STATS:END -->|\[stats-start\]: #[\s\S]*?\[stats-end\]: #)/;
       if (statsRe.test(md)) {
         md = md.replace(statsRe, block);
       } else {
         // Self-heal: re-insert the block if the markers were removed/mangled
-        md = md.replace(/\n(?=## Start here:|## How this works)/, `\n${block}\n\n`);
+        md = md.replace(/\n(?=## (?:Start here:|How this works|如何开始|课程如何运作))/, `\n${block}\n\n`);
       }
     } catch (err) {
       console.warn(`⚠️  README stats sync skipped: ${err.message}`);

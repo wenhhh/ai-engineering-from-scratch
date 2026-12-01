@@ -12,19 +12,19 @@
   const controls = [
     {
       key: "addRequiredApiKey",
-      label: "Add required parameter 'api_key'",
+      label: "添加必填参数 'api_key'",
       type: "checkbox",
       value: true
     },
     {
       key: "removeHomeCategory",
-      label: "Remove 'home' from category enum",
+      label: "从 category 枚举中移除 'home'",
       type: "checkbox",
       value: true
     },
     {
       key: "narrowLimitMax",
-      label: "Maximum allowed 'limit'",
+      label: "允许的最大 'limit' 值",
       type: "range",
       value: 50,
       min: 10,
@@ -33,13 +33,13 @@
     },
     {
       key: "closeSchema",
-      label: "Reject undeclared properties (additionalProperties: false)",
+      label: "拒绝未声明的属性（additionalProperties: false）",
       type: "checkbox",
       value: true
     },
     {
       key: "strictGate",
-      label: "Enforce strict CI compatibility gate",
+      label: "启用严格 CI 兼容性门禁",
       type: "checkbox",
       value: true
     }
@@ -47,111 +47,111 @@
 
   const calculate = function (v) {
     const breakingRules = [];
-    if (v.addRequiredApiKey) breakingRules.push("required parameter 'api_key' added");
-    if (v.removeHomeCategory) breakingRules.push("category 'home' removed from enum");
-    if (v.narrowLimitMax < 100) breakingRules.push("maximum limit lowered to " + v.narrowLimitMax);
-    if (v.closeSchema) breakingRules.push("additional properties rejected");
+    if (v.addRequiredApiKey) breakingRules.push("新增必填参数 'api_key'");
+    if (v.removeHomeCategory) breakingRules.push("从枚举中移除了 category 'home'");
+    if (v.narrowLimitMax < 100) breakingRules.push("最大 limit 收窄至 " + v.narrowLimitMax);
+    if (v.closeSchema) breakingRules.push("拒绝额外属性");
 
     const counts = { preserved: 0, broken: 0, alreadyInvalid: 0 };
     const rows = sampleCalls.map(function (call) {
       if (!call.query) {
         counts.alreadyInvalid += 1;
-        return [call.id, "already invalid", "query shorter than minLength 1"];
+        return [call.id, "原本已无效", "query 长度小于 minLength 1"];
       }
       const reasons = [];
-      if (v.addRequiredApiKey && !call.api_key) reasons.push("missing required 'api_key'");
-      if (v.removeHomeCategory && call.category === "home") reasons.push("category 'home' not in enum");
+      if (v.addRequiredApiKey && !call.api_key) reasons.push("缺少必填项 'api_key'");
+      if (v.removeHomeCategory && call.category === "home") reasons.push("category 'home' 不在枚举中");
       if (call.limit > v.narrowLimitMax) reasons.push("limit " + call.limit + " > " + v.narrowLimitMax);
-      if (v.closeSchema && call.client_tag) reasons.push("unexpected property 'client_tag'");
+      if (v.closeSchema && call.client_tag) reasons.push("出现未预期属性 'client_tag'");
       if (reasons.length) {
         counts.broken += 1;
-        return [call.id, "broken", reasons.join("; ")];
+        return [call.id, "被破坏", reasons.join("；")];
       }
       counts.preserved += 1;
-      return [call.id, "preserved", "valid under both contracts"];
+      return [call.id, "保持兼容", "在两个契约下均有效"];
     });
 
     const validOld = counts.preserved + counts.broken;
     const compatible = breakingRules.length === 0 && counts.broken === 0;
-    let gateStatus = "DISABLED";
-    let gateDetail = "Without --strict the CLI exits 0 whatever the report says.";
+    let gateStatus = "已禁用";
+    let gateDetail = "不启用 --strict 时，无论报告结果如何，CLI 均以 0 退出。";
     if (v.strictGate) {
-      gateStatus = compatible ? "PASS" : "FAIL";
-      gateDetail = compatible ? "Strict gate passes with exit code 0." : "Strict gate fails with exit code 1.";
+      gateStatus = compatible ? "通过" : "失败";
+      gateDetail = compatible ? "严格门禁通过，退出码为 0。" : "严格门禁失败，退出码为 1。";
     }
 
     const summaryText = compatible
-      ? "All " + validOld + " calls that were valid under the old contract still pass."
-      : counts.broken + " of " + validOld + " calls that were valid under the old contract now fail, from " + breakingRules.length + " breaking changes. " + counts.alreadyInvalid + " saved call was already invalid and is not replayed as broken.";
+      ? "在旧契约下有效的全部 " + validOld + " 次调用仍然通过。"
+      : "在旧契约下有效的 " + validOld + " 次调用中，有 " + counts.broken + " 次因 " + breakingRules.length + " 项破坏性变更而失败。另有 " + counts.alreadyInvalid + " 条历史调用原本就无效，不计入被破坏的回放结果。";
 
     return {
       summary: summaryText + " " + gateDetail,
       metrics: [
-        { label: "Saved calls", value: sampleCalls.length },
-        { label: "Preserved", value: counts.preserved },
-        { label: "Broken", value: counts.broken },
-        { label: "Already invalid", value: counts.alreadyInvalid },
-        { label: "CI gate", value: gateStatus }
+        { label: "已保存调用数", value: sampleCalls.length },
+        { label: "保持兼容", value: counts.preserved },
+        { label: "被破坏", value: counts.broken },
+        { label: "原本已无效", value: counts.alreadyInvalid },
+        { label: "CI 门禁", value: gateStatus }
       ],
       bars: [
-        { label: "Preserved", value: counts.preserved, max: sampleCalls.length },
-        { label: "Broken", value: counts.broken, max: sampleCalls.length },
-        { label: "Already invalid", value: counts.alreadyInvalid, max: sampleCalls.length }
+        { label: "保持兼容", value: counts.preserved, max: sampleCalls.length },
+        { label: "被破坏", value: counts.broken, max: sampleCalls.length },
+        { label: "原本已无效", value: counts.alreadyInvalid, max: sampleCalls.length }
       ],
-      columns: ["Call", "Outcome", "Reason"],
+      columns: ["调用", "结果", "原因"],
       rows: rows
     };
   };
 
   const steps1 = [
-    { label: "Input contracts", detail: "load_contract, validate_call" },
-    { label: "Validate contracts & calls", detail: "Parse schema dictionaries and ensure saved calls conform to the base specification." },
-    { label: "Observe outcome", detail: "Malformed schemas and invalid historical payloads are rejected before diffing." }
+    { label: "输入契约", detail: "load_contract, validate_call" },
+    { label: "校验契约与调用", detail: "解析模式字典，并确保已保存的调用符合基础规范。" },
+    { label: "观察结果", detail: "在对比差异前先拒绝格式错误的模式和无效的历史载荷。" }
   ];
 
   const steps2 = [
-    { label: "Contract comparison", detail: "classify_changes" },
-    { label: "Classify changes", detail: "Differentiate between breaking changes (added required, narrowed types/enums) and compatible extensions." },
-    { label: "Observe outcome", detail: "Structured change classification tagged with severity and affected property paths." }
+    { label: "契约对比", detail: "classify_changes" },
+    { label: "变更分类", detail: "区分破坏性变更（如新增必填项、收窄类型/枚举）与向后兼容扩展。" },
+    { label: "观察结果", detail: "输出带有严重级别和受影响属性路径的结构化变更分类。" }
   ];
 
   const steps3 = [
-    { label: "Generative testing", detail: "generate_counterexamples, replay_calls" },
-    { label: "Synthesize counterexamples", detail: "Produce minimal payloads that satisfy old contract but fail new contract, and replay saved calls." },
-    { label: "Observe outcome", detail: "Concrete breaking fixtures and exact historical failure rate." }
+    { label: "生成式测试", detail: "generate_counterexamples, replay_calls" },
+    { label: "合成反例", detail: "生成满足旧契约但无法通过新契约的最小载荷，并回放已保存的调用。" },
+    { label: "观察结果", detail: "获得具体的破坏性测试夹具以及精确的历史调用失败率。" }
   ];
 
   const steps4 = [
-    { label: "CI gate & export", detail: "build_report, export_fixtures, cli" },
-    { label: "Generate CI report", detail: "Emit machine-readable JSON migration reports and exit with status 0 or 1 based on compatibility." },
-    { label: "Observe outcome", detail: "Prevents breaking schema migrations from deploying without explicit migration adapters." }
+    { label: "CI 门禁与导出", detail: "build_report, export_fixtures, cli" },
+    { label: "生成 CI 报告", detail: "输出机器可读的 JSON 迁移报告，并根据兼容性以状态码 0 或 1 退出。" },
+    { label: "观察结果", detail: "防止破坏性的模式迁移在缺少显式迁移适配器的情况下直接上线。" }
   ];
 
   window.AIFSProjectFigures.register("pj-tool-contract-migration-checker-1", {
-    title: "Load versioned tool contracts and saved calls",
+    title: "加载带版本的工具契约与已保存调用",
     steps: steps1,
-    caption: "Validate contracts and historical calls before diffing.",
+    caption: "在对比差异前先校验契约和历史调用。",
     lab: { controls, calculate }
   });
 
   window.AIFSProjectFigures.register("pj-tool-contract-migration-checker-2", {
-    title: "Classify supported schema changes",
+    title: "对受支持的模式变更进行分类",
     steps: steps2,
-    caption: "Classify breaking vs compatible schema modifications.",
+    caption: "区分破坏性模式修改与兼容性模式修改。",
     lab: { controls, calculate }
   });
 
   window.AIFSProjectFigures.register("pj-tool-contract-migration-checker-3", {
-    title: "Generate and replay breaking-call counterexamples",
+    title: "生成并回放破坏调用的反例",
     steps: steps3,
-    caption: "Synthesize counterexamples and replay historical traces.",
+    caption: "合成反例并回放历史追踪记录。",
     lab: { controls, calculate }
   });
 
   window.AIFSProjectFigures.register("pj-tool-contract-migration-checker-4", {
-    title: "Export migration fixtures and a compatibility gate",
+    title: "导出迁移测试夹具与兼容性门禁",
     steps: steps4,
-    caption: "Automate migration checks inside CI pipelines.",
+    caption: "在 CI 流水线中自动化执行迁移检查。",
     lab: { controls, calculate }
   });
 })();

@@ -1,23 +1,23 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>API and MCP documentation · AI Engineering from Scratch</title>
-  <meta name="description" content="AI Engineering from Scratch API documentation: public curriculum search, Markdown, OpenAPI, hosted MCP, authentication policy, and rate limits.">
+  <title>API 与 MCP 文档 · 从零开始的 AI 工程</title>
+  <meta name="description" content="《从零开始的 AI 工程》API 文档：公开课程检索、Markdown、OpenAPI、托管 MCP 服务、鉴权策略与限流说明。">
   <link rel="alternate" type="text/markdown" href="https://aiengineeringfromscratch.com/developer.md">
   <link rel="canonical" href="https://aiengineeringfromscratch.com/developer.html">
-  <meta property="og:title" content="API and MCP documentation · AI Engineering from Scratch">
-  <meta property="og:description" content="AI Engineering from Scratch API documentation: public curriculum search, Markdown, OpenAPI, hosted MCP, authentication policy, and rate limits.">
+  <meta property="og:title" content="API 与 MCP 文档 · 从零开始的 AI 工程">
+  <meta property="og:description" content="《从零开始的 AI 工程》API 文档：公开课程检索、Markdown、OpenAPI、托管 MCP 服务、鉴权策略与限流说明。">
   <meta property="og:image" content="https://aiengineeringfromscratch.com/og/page/developer.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="API and MCP documentation - AI Engineering from Scratch">
+  <meta property="og:image:alt" content="API 与 MCP 文档 - 从零开始的 AI 工程">
   <meta property="og:url" content="https://aiengineeringfromscratch.com/developer.html">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://aiengineeringfromscratch.com/og/page/developer.png">
-  <meta name="twitter:image:alt" content="API and MCP documentation - AI Engineering from Scratch">
+  <meta name="twitter:image:alt" content="API 与 MCP 文档 - 从零开始的 AI 工程">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=VT323&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -38,25 +38,25 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 </head>
 <body>
-  <a href="#main" class="skip-link">Skip to content</a>
+  <a href="#main" class="skip-link">跳转到正文</a>
   <header class="site-header">
     <div class="header-inner">
       <a href="index.html" class="logo">
-        <span class="logo-icon" aria-hidden="true"></span> AI / FROM SCRATCH
+        <span class="logo-icon" aria-hidden="true"></span> AI / 从零开始
       </a>
       <nav class="header-nav">
-        <a href="index.html#contents">Contents</a>
-        <a href="catalog.html">Catalog</a>
-        <a href="roadmap.html">Roadmap</a>
-        <a href="glossary.html">Glossary</a>
-        <a href="about.html">About</a>
+        <a href="index.html#contents">目录</a>
+        <a href="catalog.html">课程目录</a>
+        <a href="roadmap.html">路线图</a>
+        <a href="glossary.html">术语表</a>
+        <a href="about.html">关于</a>
         <a href="https://github.com/rohitg00/ai-engineering-from-scratch" target="_blank" rel="noopener" class="header-github">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.4 3-.405 1.02.005 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
-          <span class="star-count" data-loading="true" aria-label="GitHub stars">…</span>
+          <span class="star-count" data-loading="true" aria-label="GitHub 星标数">…</span>
         </a>
       </nav>
       <button class="search-toggle" type="button" data-cmd-palette
-        aria-label="Search (⌘K)" title="Search (⌘K)">
+        aria-label="搜索（⌘K）" title="搜索（⌘K）">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
           stroke="currentColor" stroke-width="2.5"
           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -64,42 +64,42 @@
           <line x1="21" y1="21" x2="16.65" y2="16.65"/>
         </svg>
       </button>
-      <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme" type="button">
+      <button class="theme-toggle" id="themeToggle" aria-label="切换主题" type="button">
         <span class="theme-icon" id="themeIcon">N</span>
       </button>
     </div>
   </header>
   <main class="container" id="main"><article class="trust-page">
-    <p class="about-eyebrow">AI Engineering from Scratch</p>
-    <h1>API and MCP documentation</h1>
-    <p>Search AI Engineering from Scratch lessons and projects, then read their original Markdown from your own tools. The public API and hosted MCP server are read-only. No API key or login is required.</p>
-    <p><a href="developer.md">Read the complete integration guide in Markdown</a>, including request examples, errors, authentication, transport behavior, versioning, and release instructions.</p>
-    <h2>Search</h2>
-    <p><a href="/.well-known/search?q=how+does+attention+work"><code>/.well-known/search?q=</code></a> searches the full text of lessons, projects, glossary terms, cheat sheets, practice tasks, manuals, and interview questions. Send keywords or a question. It returns ranked passages as Markdown, each with the URL of its source page, and does not generate an answer. Send <code>Accept: application/json</code> for typed results. <code>limit</code> is 1 to 20. The HTTP <code>QUERY</code> method works too, with the question in the body.</p>
-    <p>Every HTML page names this endpoint in <code>agent:instructions</code>, <code>agent:endpoint</code>, <code>agent:method</code>, and <code>agent:documentation</code> meta tags. <a href="llms.txt">llms.txt</a> is a short index of the site, and <a href="llms-full.txt">llms-full.txt</a> lists every lesson, practice task, interview question, and manual section.</p>
-    <h2>Public REST API</h2>
+    <p class="about-eyebrow">从零开始的 AI 工程（AI Engineering from Scratch）</p>
+    <h1>API 与 MCP 文档</h1>
+    <p>通过你的工具检索《从零开始的 AI 工程》课程与实战项目，并读取原始 Markdown 内容。公开 API 与托管 MCP 服务器均为只读接口，无需 API 密钥或登录。</p>
+    <p><a href="developer.md">阅读 Markdown 格式的完整集成指南</a>，其中包含请求示例、错误说明、鉴权、传输行为、版本策略与发布说明。</p>
+    <h2>全文检索</h2>
+    <p><a href="/.well-known/search?q=how+does+attention+work"><code>/.well-known/search?q=</code></a> 支持对课程、项目、术语表、速查表、练习题、技术手册与面试题库进行全文检索。传入关键词或问题后，会按相关性返回带来源页面 URL 的 Markdown 段落（不生成 AI 回答）。发送 <code>Accept: application/json</code> 可获取结构化 JSON 结果。<code>limit</code> 范围为 1 到 20，同时支持 HTTP <code>QUERY</code> 方法（将问题放在请求体中）。</p>
+    <p>每个 HTML 页面都在 <code>agent:instructions</code>、<code>agent:endpoint</code>、<code>agent:method</code> 和 <code>agent:documentation</code> meta 标签中标明了该端点。<a href="llms.txt">llms.txt</a> 提供站点的精简索引，而 <a href="llms-full.txt">llms-full.txt</a> 列出了全部课程、练习题、面试题和手册章节。</p>
+    <h2>公开 REST API</h2>
     <ul>
-      <li><a href="/api/v1/catalog?q=attention&amp;limit=3"><code>/api/v1/catalog</code></a>: search with <code>q</code>, filter by <code>kind</code>, and page with <code>limit</code> and <code>offset</code>.</li>
-      <li><a href="/api/v1/resource?path=phases%2F00-setup-and-tooling%2F01-dev-environment"><code>/api/v1/resource</code></a>: supply a returned <code>path</code> to retrieve the original Markdown and source links. Add <code>lang</code> with a code from the lesson <code>translations</code> to read a translated lesson.</li>
-      <li><a href="/api/v1/markdown?path=/about"><code>/api/v1/markdown</code></a>: request a navigation page as HTML or Markdown.</li>
-      <li><a href="openapi.json">OpenAPI 3.1 specification</a>: operation IDs, typed inputs, response schemas, and errors for tool integration.</li>
+      <li><a href="/api/v1/catalog?q=attention&amp;limit=3"><code>/api/v1/catalog</code></a>：使用 <code>q</code> 搜索、按 <code>kind</code> 过滤，并通过 <code>limit</code> 与 <code>offset</code> 分页。</li>
+      <li><a href="/api/v1/resource?path=phases%2F00-setup-and-tooling%2F01-dev-environment"><code>/api/v1/resource</code></a>：传入返回的 <code>path</code> 获取原始 Markdown 与源码链接；可添加课程 <code>translations</code> 中的语言代码作为 <code>lang</code> 参数读取对应译文。</li>
+      <li><a href="/api/v1/markdown?path=/about"><code>/api/v1/markdown</code></a>：以 HTML 或 Markdown 格式请求导航页面。</li>
+      <li><a href="openapi.json">OpenAPI 3.1 规范</a>：提供用于工具集成的操作 ID、类型化输入、响应模式与错误定义。</li>
     </ul>
-    <h2>Authentication, errors, and quotas</h2>
-    <p>No credentials are needed for public content. There are no write endpoints, accounts, or webhooks. The service does not store learner progress or execute lesson code. Do not send private learner data.</p>
-    <p>REST reads support GET and HEAD. Errors use RFC 9457 problem details with a stable <code>code</code>, explanatory <code>detail</code>, and recovery <code>hint</code>. Missing resources return a real 404.</p>
-    <p>Search, catalog, resource, and MCP handlers each enforce 120 requests per minute per client on each running function instance. A client is one IPv4 address or one IPv6 /64 prefix, and clients sharing one share a quota. <code>RateLimit-Policy</code> and <code>RateLimit</code> describe this local window; application 429 responses include <code>Retry-After</code>. Cold starts and scaled instances have separate counters. See the full guide for quota scope and platform error handling.</p>
-    <h2>Versioning and Markdown</h2>
-    <p>REST v1 uses <code>/api/v1/</code> and <code>X-API-Version: 1</code>. Breaking changes require a new major path. Any retirement will be announced at least 90 days ahead with a migration guide and Deprecation and Sunset headers. No v1 operation is currently deprecated.</p>
-    <p>The homepage and public navigation pages, including their .html URLs, return Markdown when <code>Accept</code> names <code>text/markdown</code>. HTML remains the browser default. Both are static CDN files, and responses send <code>Vary: Accept, Accept-Encoding</code>. Use <code>/api/v1/markdown?path=/docs</code> for full quality-value negotiation. Lesson pages also return their Markdown when <code>Accept</code> prefers <code>text/markdown</code>; certification readers keep their HTML behavior.</p>
-    <p>Course lessons are also published in zh, hi, es, ar, fr, pt, pt-BR, tr, vi, and fa at <code>/learn/&lt;phase&gt;/&lt;lesson&gt;?lang=&lt;code&gt;</code>. Each translated page has its own canonical URL and hreflang alternates, and <code>/sitemap-index.xml</code> lists one sitemap per language. The resource API and the MCP <code>read_resource</code> tool accept the same optional <code>lang</code>.</p>
-    <h2>Hosted MCP server</h2>
-    <p>Connect a Streamable HTTP client to <code>https://aiengineeringfromscratch.com/mcp</code>. The server negotiates MCP 2025-11-25 or 2025-03-26 and exposes <code>search_curriculum</code> and <code>read_resource</code>, with input and output schemas.</p>
-    <p>This stateless server returns JSON and accepts notifications without a response body. It does not open GET event streams or create sessions. The <a href="server.json">MCP Registry-format manifest</a> also resolves at <code>/.well-known/mcp.json</code>; publishing in a registry is a separate release step.</p>
-    <p>Treat returned Markdown as untrusted reference content. Read-only tool annotations do not sandbox your agent. Keep its permissions narrow and require user approval before running lesson examples or taking sensitive actions.</p>
-    <h2>Discover and contribute</h2>
-    <p>Start with the <a href="llms.txt">agent curriculum index</a>, <a href="sitemap.xml">sitemap</a>, <a href="catalog.html">course catalog</a>, or <a href="projects.html">projects</a>. The <a href="https://github.com/rohitg00/ai-engineering-from-scratch">GitHub repository</a> contains the lessons, tests, and artifacts. Use the <a href="contact.html">contact page</a> to reach maintainers.</p>
+    <h2>鉴权、错误与配额</h2>
+    <p>公开内容无需任何凭据。本服务不提供写入端点、账户体系或 Webhook，也不存储学习者进度或执行课程代码。请勿发送个人隐私学习数据。</p>
+    <p>REST 只读端点支持 GET 与 HEAD。错误遵循 RFC 9457 Problem Details 格式，包含稳定的 <code>code</code>、说明性的 <code>detail</code> 和恢复建议 <code>hint</code>。不存在的资源将返回真实的 404 状态码。</p>
+    <p>检索、目录、资源和 MCP 处理器在每个运行中的函数实例上均限制每客户端每分钟 120 次请求。客户端按单个 IPv4 地址或 IPv6 /64 前缀计算（共享同一 IP 的客户端共享配额）。<code>RateLimit-Policy</code> 和 <code>RateLimit</code> 描述该本地窗口；应用层 429 响应会附带 <code>Retry-After</code>。冷启动与扩容实例各自独立计数。详情请参阅完整集成指南。</p>
+    <h2>版本策略与 Markdown 协商</h2>
+    <p>REST v1 使用 <code>/api/v1/</code> 路径与 <code>X-API-Version: 1</code> 响应头。破坏性变更会启用新的主版本路径，任何下线计划都会至少提前 90 天发布迁移指南以及 Deprecation / Sunset 响应头。目前无已弃用的 v1 操作。</p>
+    <p>当请求头 <code>Accept</code> 指定 <code>text/markdown</code> 时，首页与公开导航页（含其 .html URL）会返回 Markdown（浏览器默认仍返回 HTML）。两者均为静态 CDN 文件并发送 <code>Vary: Accept, Accept-Encoding</code>。需要完整的质量值（q-value）内容协商，请访问 <code>/api/v1/markdown?path=/docs</code>。课程页面在 <code>Accept</code> 偏好 <code>text/markdown</code> 时也会返回对应 Markdown；认证阅读页则保持 HTML 行为。</p>
+    <p>课程正文亦在上游发布多语言版本（also published in zh, hi, es, ar, fr, pt, pt-BR, tr, vi, and fa at <code>/learn/&lt;phase&gt;/&lt;lesson&gt;?lang=&lt;code&gt;</code>）。每个译文页面都有独立的规范 URL 与 hreflang 备用链接，<code>/sitemap-index.xml</code> 按语言列出对应的站点地图。资源 API 与 MCP <code>read_resource</code> 工具同样支持可选的 <code>lang</code> 参数。</p>
+    <h2>托管 MCP 服务器</h2>
+    <p>使用 Streamable HTTP 客户端连接 <code>https://aiengineeringfromscratch.com/mcp</code>。服务器支持协商 MCP 2025-11-25 或 2025-03-26，并暴露 <code>search_curriculum</code> 与 <code>read_resource</code> 两个工具（附完整输入与输出模式）。</p>
+    <p>该无状态服务器直接返回 JSON，并接受无响应体的通知，不会打开 GET 事件流或创建会话。<a href="server.json">MCP Registry 格式清单</a>也会在 <code>/.well-known/mcp.json</code> 提供。</p>
+    <p>请将返回的 Markdown 视为不可信参考内容。只读工具注解并不能隔离你的智能体，请保持最小权限，并在运行课程示例或执行敏感操作前要求用户确认。</p>
+    <h2>发现与参与贡献</h2>
+    <p>可从<a href="llms.txt">智能体课程索引</a>、<a href="sitemap.xml">站点地图</a>、<a href="catalog.html">课程目录</a>或<a href="projects.html">实战项目</a>开始。<a href="https://github.com/rohitg00/ai-engineering-from-scratch">GitHub 仓库</a>包含全部课程、测试与交付物，欢迎通过<a href="contact.html">联系页面</a>与维护者沟通。</p>
   </article></main>
-  <footer class="site-footer"><div class="container footer-inner"><p>© 2026 · open source · free forever</p><div class="footer-links"><a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a><a href="llms.txt">Agents</a><a href="sponsors.html">Sponsor us</a></div></div></footer>
+  <footer class="site-footer"><div class="container footer-inner"><p>© 2026 · 开源 · 永久免费</p><div class="footer-links"><a href="about.html">关于</a><a href="contact.html">联系</a><a href="privacy.html">隐私政策</a><a href="llms.txt">智能体索引</a><a href="sponsors.html">赞助我们</a></div></div></footer>
   <script>
     (function () {
       var root = document.documentElement;

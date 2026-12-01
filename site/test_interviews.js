@@ -51,12 +51,13 @@ test('answers are in the HTML, folded behind details, and nowhere else on the pa
   assert.deepEqual(interviews.checkInterviews(built), []);
   for (const item of built.questions) {
     const html = page(itemHref(item)).html;
-    assert.match(html, /<details class="iv-answer" data-answer="short"><summary>Show short answer<\/summary>/);
-    assert.match(html, /<details class="iv-answer" data-answer="full"><summary>Show full answer<\/summary>/);
+    assert.match(html, /<details class="iv-answer" data-answer="short"><summary>查看简短回答<\/summary>/);
+    assert.match(html, /<details class="iv-answer" data-answer="full"><summary>查看完整解析<\/summary>/);
     const folded = Array.from(html.matchAll(/<details\b[\s\S]*?<\/details>/g), match => match[0]).join('\n');
-    const firstWords = item.sections['Short answer'].replace(/`/g, '').split(/\s+/).slice(0, 5).join(' ');
+    const cleanShort = item.sections['Short answer'].replace(/`/g, '').replace(/\s+/g, ' ').trim();
+    const firstWords = /\s/.test(cleanShort.slice(0, 24)) ? cleanShort.split(/\s+/).slice(0, 5).join(' ') : cleanShort.slice(0, 12);
     assert.ok(interviews.visibleText(folded.replace(/<\/?details[^>]*>/g, '')).replace(/\s+/g, ' ').includes(firstWords), `${item.id}: the short answer is not in a details element`);
-    assert.equal(item.followUps.length, (html.match(/Show expected answer/g) || []).length);
+    assert.equal(item.followUps.length, (html.match(/查看参考回答/g) || []).length);
   }
   for (const item of built.scenarios) {
     const html = page(itemHref(item)).html;
@@ -191,13 +192,13 @@ test('clean URLs route to the pages and the old .html URLs redirect', () => {
 });
 
 test('the menu, the footers, the hub pages and the roadmap link to the interviews', () => {
-  assert.match(fs.readFileSync(path.join(__dirname, 'header.js'), 'utf8'), /ensureNavigationLink\(nav, '\/interviews', 'Interviews', ''\)/);
-  assert.match(fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8'), /<a href="\/interviews">Interviews<\/a>/);
+  assert.match(fs.readFileSync(path.join(__dirname, 'header.js'), 'utf8'), /ensureNavigationLink\(nav, '\/interviews', '面试题库', ''\)/);
+  assert.match(fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8'), /<a href="\/interviews">面试题库<\/a>/);
   assert.match(fs.readFileSync(path.join(__dirname, 'build-hubs.js'), 'utf8'), /\['\/interviews', 'Interviews'\]/);
   const roadmap = fs.readFileSync(path.join(__dirname, 'roadmap.html'), 'utf8');
   const main = roadmap.slice(roadmap.indexOf('<main'), roadmap.indexOf('</main>'));
   for (const href of ['/practice', '/cheatsheets', '/interviews']) assert.ok(main.includes(`href="${href}"`), href);
-  assert.ok(page('/interviews').html.includes('<a href="/interviews">Interviews</a>'));
+  assert.ok(page('/interviews').html.includes('<a href="/interviews">面试题库</a>'));
 });
 
 test('structured data describes each item', () => {

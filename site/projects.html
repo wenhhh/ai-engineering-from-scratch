@@ -1,20 +1,20 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Projects - AI Engineering from Scratch</title>
-  <meta name="description" content="Build real AI projects from simple to advanced. Every project ships a useful artifact, stage-by-stage tests, and a tutor. Open to community submissions.">
+  <title>实践项目 · 从零开始的 AI 工程（AI Engineering from Scratch）</title>
+  <meta name="description" content="从入门到进阶构建真实的 AI 项目。每个项目均产出可用成果、分阶段测试和互动导师。欢迎社区投稿。">
   <link rel="canonical" href="https://aiengineeringfromscratch.com/projects.html">
-  <meta property="og:title" content="Projects · AI Engineering from Scratch">
-  <meta property="og:description" content="Build real AI projects from simple to advanced, graded stage by stage.">
+  <meta property="og:title" content="实践项目 · 从零开始的 AI 工程">
+  <meta property="og:description" content="从简单到高阶构建真实 AI 项目，分阶段评分验证。">
   <meta property="og:image" content="https://aiengineeringfromscratch.com/og/page/projects.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Projects - AI Engineering from Scratch">
+  <meta property="og:image:alt" content="实践项目 - 从零开始的 AI 工程">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://aiengineeringfromscratch.com/og/page/projects.png">
-  <meta name="twitter:image:alt" content="Projects - AI Engineering from Scratch">
+  <meta name="twitter:image:alt" content="实践项目 - 从零开始的 AI 工程">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=VT323&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -25,63 +25,65 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 </head>
 <body data-projects-page="catalog">
-  <a href="#main" class="skip-link">Skip to content</a>
+  <a href="#main" class="skip-link">跳到正文</a>
   <header class="site-header">
     <div class="header-inner">
-      <a href="index.html" class="logo"><span class="logo-icon" aria-hidden="true"></span> AI / FROM SCRATCH</a>
+      <a href="index.html" class="logo"><span class="logo-icon" aria-hidden="true"></span> AI / 从零开始</a>
       <nav class="header-nav">
-        <a href="index.html#contents">Contents</a>
-        <a href="catalog.html">Catalog</a>
-        <a href="projects.html">Projects</a>
-        <a href="roadmap.html">Roadmap</a>
-        <a href="glossary.html">Glossary</a>
-        <a href="about.html">About</a>
+        <a href="index.html#contents">目录</a>
+        <a href="catalog.html">课程目录</a>
+        <a href="projects.html">实践项目</a>
+        <a href="roadmap.html">学习路线</a>
+        <a href="glossary.html">术语表</a>
+        <a href="about.html">关于</a>
         <a href="https://github.com/rohitg00/ai-engineering-from-scratch" target="_blank" rel="noopener" class="header-github"><span>GitHub</span><span class="star-count" data-loading="true">…</span></a>
       </nav>
-      <button class="search-toggle" type="button" data-cmd-palette aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="20" y2="20"/></svg></button>
-      <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme" type="button"><span class="theme-icon" id="themeIcon">N</span></button>
+      <button class="search-toggle" type="button" data-cmd-palette aria-label="搜索"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="20" y2="20"/></svg></button>
+      <button class="theme-toggle" id="themeToggle" aria-label="切换主题" type="button"><span class="theme-icon" id="themeIcon">N</span></button>
     </div>
   </header>
 
   <main id="main" class="pj-page">
+    <aside class="translation-notice" id="pjTranslationNotice" lang="zh-CN" role="note">正在读取汉化清单。项目主体内容、运行验证和视觉验收分别记录在 i18n/zh-upstream-sync.json。</aside>
+
     <section class="pj-container pj-hero" aria-labelledby="pjTitle">
-      <div class="pj-eyebrow">PROJECTS · SIMPLE TO ADVANCED</div>
-      <h1 id="pjTitle">Build things people actually use.</h1>
-      <p class="pj-lede">Each project turns course lessons into a working artifact: a report generator, a memory server, a task queue, an agent. You build it stage by stage, a grader checks every stage, and a tutor walks you through it.</p>
+      <div class="pj-eyebrow">实践项目 · 从入门到进阶</div>
+      <h1 id="pjTitle">构建真正有用的项目。</h1>
+      <p class="pj-lede">将课程知识变成可运行的交付物：报告生成器、记忆服务器、任务队列或智能体。你逐阶段构建，评分器检查各阶段，导师提供学习指导。</p>
       <div class="pj-hero-stats" id="pjStats"></div>
       <div class="pj-actions">
-        <a class="pj-action" id="pjStartLink" href="#ladder">Start the first project</a>
-        <a class="pj-action secondary" href="#submit">Submit your project</a>
+        <a class="pj-action" id="pjStartLink" href="#ladder">从第一个项目开始</a>
+        <a class="pj-action secondary" href="#submit">提交你的项目</a>
       </div>
     </section>
 
     <section class="pj-container pj-section" aria-labelledby="howTitle">
-      <div class="pj-section-heading"><div><div class="pj-eyebrow">HOW IT WORKS</div><h2 id="howTitle">Three commands, one project</h2></div><p>Choose Python, Rust, TypeScript, or Go for the job. Core tests run offline; optional framework labs list their dependencies.</p></div>
+      <div class="pj-section-heading"><div><div class="pj-eyebrow">使用方法</div><h2 id="howTitle">三个命令，开始一个项目</h2></div><p>根据任务选择 Python、Rust、TypeScript 或 Go。核心测试可离线运行；可选框架实验会列明依赖。</p></div>
       <ol class="pj-steps">
         <li>
-          <div class="pj-step-head"><span class="pj-step-n" aria-hidden="true">01</span><h3>Create your workspace</h3></div>
-          <p>Copy the starter files. Each stub gives you the exact signature to implement.</p>
-          <pre class="pj-cmd" data-copy-label="Copy starter command"><code>python3 scripts/project_test.py research-report-agent --init my-report-agent</code></pre>
+          <div class="pj-step-head"><span class="pj-step-n" aria-hidden="true">01</span><h3>创建工作区</h3></div>
+          <p>复制起始文件。每个占位函数都给出需要实现的精确签名。</p>
+          <pre class="pj-cmd" data-copy-label="复制初始化命令"><code>python3 scripts/project_test.py research-report-agent --init my-report-agent</code></pre>
         </li>
         <li>
-          <div class="pj-step-head"><span class="pj-step-n" aria-hidden="true">02</span><h3>Run the grader</h3></div>
-          <p>Build one stage at a time. The grader checks your work and every earlier stage.</p>
-          <pre class="pj-cmd" data-copy-label="Copy grader command"><code>python3 scripts/project_test.py research-report-agent --stage 1 --path my-report-agent</code></pre>
+          <div class="pj-step-head"><span class="pj-step-n" aria-hidden="true">02</span><h3>运行评分器</h3></div>
+          <p>一次构建一个阶段。评分器会检查本阶段与此前所有阶段的实现。</p>
+          <pre class="pj-cmd" data-copy-label="复制评分命令"><code>python3 scripts/project_test.py research-report-agent --stage 1 --path my-report-agent</code></pre>
         </li>
         <li>
-          <div class="pj-step-head"><span class="pj-step-n" aria-hidden="true">03</span><h3>Learn with the tutor</h3></div>
-          <p>Want guidance? In Claude Code, work through each stage with hints and feedback.</p>
-          <pre class="pj-cmd" data-command-label="Claude Code" data-copy-label="Copy tutor command"><code>/build-project research-report-agent</code></pre>
+          <div class="pj-step-head"><span class="pj-step-n" aria-hidden="true">03</span><h3>跟随导师学习</h3></div>
+          <p>想要引导？在 Claude Code 中按阶段学习，获取提示和反馈。</p>
+          <pre class="pj-cmd" data-command-label="Claude Code" data-copy-label="复制导师命令"><code>/build-project research-report-agent</code></pre>
         </li>
       </ol>
     </section>
 
     <section class="pj-container pj-section" id="ladder" aria-labelledby="ladderTitle">
-      <div class="pj-section-heading"><div><div class="pj-eyebrow">THE LADDER</div><h2 id="ladderTitle">Pick your level</h2></div><p>Five levels. Each adds one new kind of engineering. New projects join a level as they are written or submitted.</p></div>
-      <div class="pj-filters" role="toolbar" aria-label="Filter projects">
+      <div class="pj-section-heading"><div><div class="pj-eyebrow">分级项目目录</div><h2 id="ladderTitle">选择你的级别</h2></div><p>共五个级别，每级增加一类工程能力。新编写或提交的项目会加入对应级别。</p></div>
+      <div class="pj-filters" role="toolbar" aria-label="筛选项目">
         <div class="pj-filter-group" id="pjSourceFilter"></div>
-        <label class="pj-role-pick" for="pjRole"><span>Pick by role</span><select id="pjRole"></select></label>
-        <label class="pj-toggle"><input type="checkbox" id="pjShowPlanned" checked> Show planned</label>
+        <label class="pj-role-pick" for="pjRole"><span>按职业路线选择</span><select id="pjRole"></select></label>
+        <label class="pj-toggle"><input type="checkbox" id="pjShowPlanned" checked> 显示规划项目</label>
       </div>
       <p class="pj-role-note" id="pjRoleNote" role="status" hidden></p>
       <div class="pj-ladder" id="pjLadder" aria-live="polite"></div>
@@ -90,31 +92,33 @@
     <section class="pj-container pj-section" id="submit" aria-labelledby="submitTitle">
       <div class="pj-submit">
         <div>
-          <div class="pj-eyebrow">COMMUNITY</div>
-          <h2 id="submitTitle">Built something useful? Add it to the ladder.</h2>
-          <p>Community projects use the same layout as core ones: a <code>project.json</code>, stages with a lesson, a starter, and tests, plus a reference solution. They appear here with your GitHub handle.</p>
+          <div class="pj-eyebrow">社区贡献</div>
+          <h2 id="submitTitle">把你的实用项目加入目录。</h2>
+          <p>社区项目与核心项目采用相同结构：<code>project.json</code>、包含课程正文、起始代码和测试的各阶段，以及参考实现。项目会展示你的 GitHub 用户名。</p>
           <ul class="pj-checklist">
-            <li>Produces a real artifact, not a chat demo</li>
-            <li>Every stage has tests that pass offline, with no API key</li>
-            <li>Independent evaluation fixtures and clear limits on what the score proves</li>
-            <li>Original implementations with links to official specs and research</li>
+            <li>交付可用成果，不只演示聊天</li>
+            <li>每个阶段都有可离线通过的测试，无需 API 密钥</li>
+            <li>提供独立评估夹具，并说明分数能够证明什么</li>
+            <li>提供原创实现，并链接官方规范与研究资料</li>
           </ul>
         </div>
         <div class="pj-submit-card">
-          <p>After copying, set <code>id</code> in <code>projects/my-project/project.json</code> to <code>my-project</code> before running the grader.</p>
+          <p>复制后，先将 <code>projects/my-project/project.json</code> 中的 <code>id</code> 设为 <code>my-project</code>，再运行评分器。</p>
           <pre class="pj-cmd"><code>cp -r projects/_template projects/my-project
 python3 scripts/project_test.py my-project \
   --all --solution --strict</code></pre>
-          <a class="pj-action" id="pjSubmitGuide" href="https://github.com/rohitg00/ai-engineering-from-scratch/blob/main/projects/SUBMITTING.md" target="_blank" rel="noopener">Read the submission guide</a>
+          <a class="pj-action" id="pjSubmitGuide" href="https://github.com/rohitg00/ai-engineering-from-scratch/blob/main/projects/SUBMITTING.md" target="_blank" rel="noopener">阅读投稿指南</a>
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer"><div class="container footer-inner"><p>AI Engineering from Scratch · open source · free forever.</p><div class="footer-links"><a href="index.html">Home</a><a href="catalog.html">Course catalog</a><a href="https://github.com/rohitg00/ai-engineering-from-scratch" target="_blank" rel="noopener">GitHub</a><a href="sponsors.html">Sponsor us</a></div></div></footer>
+  <footer class="site-footer"><div class="container footer-inner"><p>从零开始的 AI 工程 · 开源 · 永久免费。</p><div class="footer-links"><a href="index.html">首页</a><a href="catalog.html">课程目录</a><a href="https://github.com/rohitg00/ai-engineering-from-scratch" target="_blank" rel="noopener">GitHub</a><a href="sponsors.html">赞助我们</a></div></div></footer>
 
   <script src="data.js?v=20260821c"></script>
   <script src="projects-data.js?v=20260929b"></script>
+  <script src="build-meta.js"></script>
+  <script src="project-ui.js?v=20261007zh22"></script>
   <script src="content-source.js?v=20260821a"></script>
   <script src="header.js?v=20261118a" defer></script>
   <script src="cmdpalette.js?v=20261103a" defer></script>

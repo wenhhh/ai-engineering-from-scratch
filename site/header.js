@@ -14,7 +14,7 @@
   var STAR_NUDGE_VERSION = '20261013a';
   var THEME_MENU_VERSION = '20261029a';
   var COMPACT_HEADER_QUERY = '(max-width: 1180px)';
-  var PRIORITY_LABELS = ['catalog', 'learning paths', 'projects', 'practice', 'interviews'];
+  var PRIORITY_LABELS = ['catalog', 'learning paths', 'projects', 'practice', 'interviews', '课程目录', '学习路径', '实战项目', '实战练习', '面试题库'];
   var COMPACT_PRIORITY_COUNT = 3;
   var NAV_ORDER = [
     'how-to-learn.html', 'skills.html', 'catalog.html', 'learning-paths.html', 'index.html#contents',
@@ -23,11 +23,11 @@
     'blogs.html', 'landscape.html', 'whats-new.html', 'about.html', 'sponsors.html'
   ];
   var TAB_ITEMS = [
-    { href: 'catalog.html', label: 'Learn', icon: 'M3 4h7v16H3zM14 4h7v16h-7z' },
-    { href: 'learning-paths.html', label: 'Paths', icon: 'M5 19V9M5 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM19 5v10M19 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5 19h8a6 6 0 0 0 6-6' },
-    { href: '/practice', label: 'Practice', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z' },
-    { href: 'projects.html', label: 'Projects', icon: 'M4 20l6-6M14 4l6 6-8 8-6-6z' },
-    { href: 'roadmap.html', label: 'Progress', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2' }
+    { href: 'catalog.html', label: '学习', icon: 'M3 4h7v16H3zM14 4h7v16h-7z' },
+    { href: 'learning-paths.html', label: '路径', icon: 'M5 19V9M5 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM19 5v10M19 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5 19h8a6 6 0 0 0 6-6' },
+    { href: '/practice', label: '练习', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z' },
+    { href: 'projects.html', label: '项目', icon: 'M4 20l6-6M14 4l6 6-8 8-6-6z' },
+    { href: 'roadmap.html', label: '进度', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2' }
   ];
   var navId = 0;
 
@@ -144,7 +144,7 @@
     }
     var links = document.querySelectorAll('.header-github');
     for (var j = 0; j < links.length; j++) {
-      links[j].setAttribute('aria-label', 'View ai-engineering-from-scratch on GitHub, ' + format(n) + ' stars');
+      links[j].setAttribute('aria-label', '在 GitHub 查看 ai-engineering-from-scratch，' + format(n) + ' 次星标');
     }
   }
 
@@ -206,10 +206,17 @@
   }
 
   function ensureUiI18n() {
+    if (!window.__AIFS_UI_ZH && !document.querySelector('script[data-aifs-build-meta]')) {
+      var meta = document.createElement('script');
+      meta.src = 'build-meta.js?v=' + UI_I18N_VERSION;
+      meta.async = false;
+      meta.setAttribute('data-aifs-build-meta', 'true');
+      document.head.appendChild(meta);
+    }
     if (window.AIFSUiI18n || document.querySelector('script[data-aifs-ui-i18n="' + UI_I18N_VERSION + '"]')) return;
     var script = document.createElement('script');
     script.src = 'ui-i18n.js?v=' + UI_I18N_VERSION;
-    script.async = true;
+    script.async = false;
     script.setAttribute('data-aifs-ui-i18n', UI_I18N_VERSION);
     document.head.appendChild(script);
   }
@@ -315,20 +322,20 @@
   }
 
   function addNavigationLinks(nav) {
-    ensureNavigationLink(nav, 'learning-paths.html', 'Learning Paths', '');
-    ensureNavigationLink(nav, 'how-to-learn.html', 'How to Learn', '');
-    ensureNavigationLink(nav, 'projects.html', 'Projects', '');
-    ensureNavigationLink(nav, 'manuals.html', 'Manuals', '');
-    ensureNavigationLink(nav, '/cheatsheets', 'Cheat Sheets', '');
-    ensureNavigationLink(nav, '/practice', 'Practice', '');
-    ensureNavigationLink(nav, '/interviews', 'Interviews', '');
-    ensureNavigationLink(nav, 'skills.html', 'Skills', '');
-    ensureNavigationLink(nav, 'highlights.html', 'My Highlights', '');
-    ensureNavigationLink(nav, '/blogs', 'Blogs & Guides', '');
-    ensureNavigationLink(nav, 'landscape.html', 'Landscape', '');
-    ensureNavigationLink(nav, '/whats-new', "What's New", '');
-    ensureNavigationLink(nav, 'certifications.html', 'Certifications', 'header-mobile-only');
-    ensureNavigationLink(nav, 'sponsors.html', 'Sponsor us', 'header-mobile-only');
+    ensureNavigationLink(nav, 'learning-paths.html', '学习路径', '');
+    ensureNavigationLink(nav, 'how-to-learn.html', '学习指南', '');
+    ensureNavigationLink(nav, 'projects.html', '实战项目', '');
+    ensureNavigationLink(nav, 'manuals.html', '技术手册', '');
+    ensureNavigationLink(nav, '/cheatsheets', '速查表', '');
+    ensureNavigationLink(nav, '/practice', '实战练习', '');
+    ensureNavigationLink(nav, '/interviews', '面试题库', '');
+    ensureNavigationLink(nav, 'skills.html', '技能库', '');
+    ensureNavigationLink(nav, 'highlights.html', '我的高亮', '');
+    ensureNavigationLink(nav, '/blogs', '博客与指南', '');
+    ensureNavigationLink(nav, 'landscape.html', '技术全景', '');
+    ensureNavigationLink(nav, '/whats-new', '更新日志', '');
+    ensureNavigationLink(nav, 'certifications.html', '认证备考', 'header-mobile-only');
+    ensureNavigationLink(nav, 'sponsors.html', '赞助我们', 'header-mobile-only');
   }
 
   function navigationKey(href) {
@@ -372,21 +379,21 @@
 
     navId += 1;
     if (!nav.id) nav.id = 'siteNavigation' + navId;
-    if (!nav.getAttribute('aria-label')) nav.setAttribute('aria-label', 'Primary');
+    if (!nav.getAttribute('aria-label')) nav.setAttribute('aria-label', '主导航');
 
     var toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = 'header-menu-toggle';
     toggle.setAttribute('aria-controls', nav.id);
     toggle.setAttribute('aria-expanded', 'false');
-    toggle.setAttribute('aria-label', 'Open navigation');
+    toggle.setAttribute('aria-label', '打开导航');
     toggle.innerHTML = '<span class="header-menu-icon" aria-hidden="true">'
       + '<span></span><span></span><span></span></span>';
     inner.insertBefore(toggle, nav);
 
     var priorityNav = document.createElement('nav');
     priorityNav.className = 'header-priority-nav';
-    priorityNav.setAttribute('aria-label', 'Quick links');
+    priorityNav.setAttribute('aria-label', '快捷链接');
     priorityNav.hidden = true;
     inner.insertBefore(priorityNav, nav);
 
@@ -411,7 +418,7 @@
     var tools = document.createElement('div');
     tools.className = 'header-mobile-tools';
     tools.setAttribute('role', 'group');
-    tools.setAttribute('aria-label', 'Site tools');
+    tools.setAttribute('aria-label', '站点工具');
     nav.appendChild(tools);
 
     var directChildren = Array.prototype.slice.call(inner.children);
@@ -464,7 +471,7 @@
       open = !!next;
       header.classList.toggle('header-nav-open', open);
       toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      toggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+      toggle.setAttribute('aria-label', open ? '关闭导航' : '打开导航');
       nav.hidden = !open;
       if (restoreFocus && !open) toggle.focus();
     }
@@ -527,13 +534,13 @@
   var BANNER_KEY = 'aifs:banner:dismissed';
   var BANNER_ID = 'manuals-20261114';
   var BANNER_HTML = '<div class="site-banner-inner">'
-    + '<span class="site-banner-tag">New</span>'
+    + '<span class="site-banner-tag">上新</span>'
     + '<p class="site-banner-text">'
-    + '<span class="site-banner-long">Detailed manuals for LangChain, Agent Substrate, vLLM, Miles, SGLang, A2A, Docker Sandboxes and Reverse Engineering. </span>'
-    + '<span class="site-banner-short">Detailed manuals. </span>'
-    + '<a class="site-banner-link" href="manuals.html">Read the manuals<span aria-hidden="true"> →</span></a>'
+    + '<span class="site-banner-long">LangChain、Agent Substrate、vLLM、Miles、SGLang、A2A、Docker Sandboxes 与逆向工程深度技术手册现已上线。</span>'
+    + '<span class="site-banner-short">深度技术手册。</span>'
+    + '<a class="site-banner-link" href="manuals.html">阅读技术手册<span aria-hidden="true"> →</span></a>'
     + '</p>'
-    + '<button type="button" class="site-banner-close" aria-label="Dismiss the manuals announcement">'
+    + '<button type="button" class="site-banner-close" aria-label="关闭技术手册公告">'
     + '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">'
     + '<path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" fill="none"/></svg>'
     + '</button></div>';
@@ -559,7 +566,7 @@
     var root = document.documentElement;
     var banner = document.createElement('aside');
     banner.className = 'site-banner';
-    banner.setAttribute('aria-label', 'Announcement');
+    banner.setAttribute('aria-label', '公告');
     banner.innerHTML = BANNER_HTML;
     adaptRouteTree(banner);
     header.parentNode.insertBefore(banner, header);
@@ -612,7 +619,7 @@
     if (document.documentElement.hasAttribute('data-poster') || document.querySelector('.lesson-layout')) return;
     var bar = document.createElement('nav');
     bar.className = 'site-tabbar';
-    bar.setAttribute('aria-label', 'Sections');
+    bar.setAttribute('aria-label', '栏目导航');
     var current = pageFile(location.href);
     var html = '';
     for (var i = 0; i < TAB_ITEMS.length; i++) {
@@ -635,11 +642,11 @@
     for (var i = 0; i < headers.length; i++) setupNavigation(headers[i]);
     var footers = document.querySelectorAll('.footer-links');
     for (var j = 0; j < footers.length; j++) {
-      ensureNavigationLink(footers[j], '/blogs', 'Blogs & Guides', '');
-      ensureNavigationLink(footers[j], 'skills.html', 'Skills', '');
-      ensureNavigationLink(footers[j], '/practice', 'Practice', '');
-      ensureNavigationLink(footers[j], '/interviews', 'Interviews', '');
-      ensureNavigationLink(footers[j], 'highlights.html', 'My Highlights', '');
+      ensureNavigationLink(footers[j], '/blogs', '博客与指南', '');
+      ensureNavigationLink(footers[j], 'skills.html', '技能库', '');
+      ensureNavigationLink(footers[j], '/practice', '实战练习', '');
+      ensureNavigationLink(footers[j], '/interviews', '面试题库', '');
+      ensureNavigationLink(footers[j], 'highlights.html', '我的高亮', '');
     }
     loadStars();
     ensureThemeMenu();

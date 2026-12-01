@@ -15,24 +15,24 @@
     section.setAttribute('aria-labelledby', id + '-title');
     section.innerHTML = `<div class="newsletter-strip">
       <div class="newsletter-copy">
-        <h2 id="${id}-title">${lesson ? 'AI Engineering Newsletter' : 'Learn AI from scratch. Stay ahead of what’s next.'}</h2>
-        <p>${lesson ? 'Practical lessons and updates on AI, DevOps, and cloud native. One email a week.' : 'Practical lessons, tools worth trying, and the week’s key developments across AI, DevOps, and cloud native. One free email, every week.'}</p>
+        <h2 id="${id}-title">${lesson ? 'AI 工程周报' : '从零学习 AI，把握前沿动态。'}</h2>
+        <p>${lesson ? '每周一封邮件，精选 AI、DevOps 与云原生实战课程与动态更新。' : '精选实战课程、值得一试的工程工具，以及每周 AI、DevOps 与云原生核心进展。每周一封，完全免费。'}</p>
       </div>
       <div class="newsletter-signup">
         <form action="${publicationUrl}/subscribe" method="get" aria-describedby="${id}-note">
-          <label class="newsletter-email-label" for="${id}-email">Email address</label>
+          <label class="newsletter-email-label" for="${id}-email">电子邮箱</label>
           <div class="newsletter-input-row">
-            <input id="${id}-email" name="email" type="email" placeholder="Your email address" autocomplete="email" required>
-            <button type="submit">Subscribe free <span aria-hidden="true">↗</span></button>
+            <input id="${id}-email" name="email" type="email" placeholder="请输入你的电子邮箱" autocomplete="email" required>
+            <button type="submit">免费订阅 <span aria-hidden="true">↗</span></button>
           </div>
         </form>
-        <p id="${id}-note" class="newsletter-note">Free. Unsubscribe anytime. Finish signup on Substack.</p>
+        <p id="${id}-note" class="newsletter-note">免费订阅，可随时退订，将在 Substack 完成订阅。</p>
       </div>
     </div>`;
     return section;
   }
 
-  function newsletterLink(label = 'Newsletter') {
+  function newsletterLink(label = '工程周报') {
     const link = document.createElement('a');
     link.href = publicationUrl + '/subscribe';
     link.textContent = label;
@@ -59,8 +59,8 @@
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'newsletter-modal-close';
-    close.textContent = 'Close ×';
-    close.setAttribute('aria-label', 'Close newsletter signup');
+    close.textContent = '关闭 ×';
+    close.setAttribute('aria-label', '关闭周报订阅弹窗');
     close.autofocus = true;
     close.addEventListener('click', function () { element.close(); });
     element.append(close, signupSection('dialog'));
@@ -105,13 +105,13 @@
       return;
     }
     const placements = {
-      'learning-paths': ['#overview', 'after', 'Keep building your AI skills, every week.', 'learning-paths-container'],
-      catalog: ['.catalog-header', 'append', 'Get practical lessons and the week’s AI updates.'],
-      certifications: ['.cert-hero', 'after', 'Keep learning as AI tools and practices evolve.', 'cert-container'],
-      certification: ['#trackProgramNotice', 'before', 'Keep building beyond your study plan.', 'cert-container'],
-      glossary: ['.glossary-explorer', 'after', 'Turn AI concepts into practical skills.'],
-      roadmap: ['.roadmap-workspace', 'after', 'Keep your learning connected to what’s next.', 'roadmap-container'],
-      developer: ['.trust-page', 'append', 'Follow the tools and ideas shaping AI engineering.']
+      'learning-paths': ['#overview', 'after', '每周持续精进你的 AI 工程技能。', 'learning-paths-container'],
+      catalog: ['.catalog-header', 'append', '每周获取实战课程与 AI 工程前沿动态。'],
+      certifications: ['.cert-hero', 'after', '随 AI 工具与工程实践演进持续学习。', 'cert-container'],
+      certification: ['#trackProgramNotice', 'before', '在学习计划之外继续动手构建。', 'cert-container'],
+      glossary: ['.glossary-explorer', 'after', '将 AI 概念转化为实战工程技能。'],
+      roadmap: ['.roadmap-workspace', 'after', '让你的学习节奏始终连接下一步实践。', 'roadmap-container'],
+      developer: ['.trust-page', 'append', '追踪塑造 AI 工程领域的工具与思想。']
     };
     const placement = placements[page];
     if (!placement) return;
@@ -121,12 +121,12 @@
     const callout = document.createElement('aside');
     callout.id = 'newsletter-cta';
     callout.className = 'newsletter-callout ' + container;
-    callout.setAttribute('aria-label', 'AI Engineering Newsletter');
+    callout.setAttribute('aria-label', 'AI 工程周报');
     const row = document.createElement('div');
     row.className = 'newsletter-callout-row';
     const copy = document.createElement('p');
     copy.textContent = message;
-    row.append(copy, newsletterLink('Get the free newsletter →'));
+    row.append(copy, newsletterLink('免费获取工程周报 →'));
     callout.append(row);
     target[position](callout);
   }
@@ -156,7 +156,7 @@
     if (readers) {
       readers.after(signupSection('home'));
       const colophon = document.querySelector('.colophon p');
-      if (colophon) colophon.textContent = colophon.textContent.replace('No paywall, no signup.', 'No paywall, no account required.');
+      if (colophon) colophon.textContent = colophon.textContent.replace('No paywall, no signup.', 'No paywall, no account required.').replace('没有付费墙，无需注册。', '没有付费墙，无需登录账号。');
     } else {
       addPagePlacement();
       addLessonPlacement();

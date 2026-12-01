@@ -8,7 +8,7 @@ const vm = require('node:vm');
 const crypto = require('node:crypto');
 const cp = require('node:child_process');
 const ROOT = path.resolve(__dirname, '..');
-const SOURCE_COMMIT = 'c02ca08d8a49ce24c3c1c1cf8e3b422f2c7393ca';
+const SOURCE_COMMIT = '2ffed0d603f27f40a2b4b14d3afa6280e63eb880';
 const FIGURES = [
   ['03-json-rpc-and-meta', 'mcpa-03-envelope', 'envelopeFigure'],
   ['04-the-stateless-core', 'mcpa-04-stateless-requests', 'statelessRequestsFigure'],
@@ -44,7 +44,7 @@ const FIGURES = [
 ];
 const EXPECTED_LAYOUTS = {
   "mcpa-03-envelope": {
-    "runtime": "1664b3d8fb07d95f9e71022237ea10221836a1c9b15d38edea8808e2e5ebe41f",
+    "runtime": "95422c2c990c5f82a838f2dd39189506bf317d76b8451d753383d2e0f7126699",
     "snippet": "919fdcb908257d4423e266170a6b02d1e59bfc4d31574760a8743a76d064f55f"
   },
   "mcpa-04-stateless-requests": {
@@ -72,7 +72,7 @@ const EXPECTED_LAYOUTS = {
     "snippet": "f18de3327e4efc69a0b109419c0513149cabc0614093bc297f0840bcd08d431d"
   },
   "mcpa-10-interaction-flow": {
-    "runtime": "5b6f9db94901ee7af7128a41839b889257cd497584a9e37237f10bd5a09f98d2",
+    "runtime": "c514564f772fd92d9d1ac8dcc95ba765868212faff4d0b2363b3e0e37212b543",
     "snippet": "cf7af1bbd533184d3c2d68188ca2660ff5d5fc6789918d916ca2387dc99f83b6"
   },
   "mcpa-11-tool-call": {
@@ -108,7 +108,7 @@ const EXPECTED_LAYOUTS = {
     "snippet": "920b3a235a61ccaac9d03ae5718c1ffa9f90c628ee66c8e5d68a0231a76f6bb0"
   },
   "mcpa-19-transports": {
-    "runtime": "103d59283af1fbf3c8a83bc4bc807a4b93f4fffecf41894cf4ee23b30f7f8b52",
+    "runtime": "e7e8d52842b4eb36200a1f32e1dd02922fd14652321dd8bc82fed65aa71d16b7",
     "snippet": "a5475c9f51d6097297f31a0787974d8fe6f27b99b4f382c5ae7c65dbbc0a3c10"
   },
   "mcpa-20-cache-freshness": {
@@ -116,7 +116,7 @@ const EXPECTED_LAYOUTS = {
     "snippet": "bef5064c2706b5fe0dcbe0eb97471f5ba7607d4004e2566bd1cfd2112ea192b7"
   },
   "mcpa-21-task-states": {
-    "runtime": "675e2b14dc58f8dadb7f31dad5004b084bb8cf037b22f9e02c33f1eba0f36ae0",
+    "runtime": "5805bfe4822f7ee173f72be74a8b8e3c615f3dd3234b4970d2262d98b2e10311",
     "snippet": "1a1ba17cc1c0a57123f3af2a2c0c594a537818fb84a305d7176e00f0e49321d3"
   },
   "mcpa-22-trust-zones": {
@@ -152,7 +152,7 @@ const EXPECTED_LAYOUTS = {
     "snippet": "1436684d269f53bbeb680ce5532e6899f9839bb0469aeec62527159c94b923c2"
   },
   "mcpa-30-extension-negotiation": {
-    "runtime": "24cdecf83a2026f908c992d7795d9edf62e43d6af35c6c98e0ae758d7d997f38",
+    "runtime": "282f8a5291d4a87253dcf19ebef169ae989caed49156a86435d67137bf8c4f01",
     "snippet": "9d57cc5cb44fa579f302c7a0c3586c8574e471a66b6dd3c03350d99ace62d97f"
   },
   "mcpa-31-app-sandbox": {

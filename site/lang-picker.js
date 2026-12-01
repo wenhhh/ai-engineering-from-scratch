@@ -1,53 +1,67 @@
-// Shared language picker in the reference-manual aesthetic: a mono blueprint
-// button that opens a filterable panel of native language names. Reads the
-// registry from window.AIFS_LANGS (site/langs.js). On a lesson page the host
-// sets window.AIFS_onLangChange to re-render in the chosen language; on the
-// home page selecting a language just stores the preference for later.
+// 本分支正文默认中文；基于上游语言选择器面板结构，英文选项仅读取同步清单指定的上游原文。
 (function () {
   'use strict';
-  var LANGS = Array.isArray(window.AIFS_LANGS) ? window.AIFS_LANGS : [{ code: 'en', native: 'English' }];
+  var baseLangs = Array.isArray(window.AIFS_LANGS)
+    ? window.AIFS_LANGS.filter(function (l) { return l && l.code && l.code !== 'zh' && l.code !== 'zh-CN'; })
+    : [{ code: 'en', native: 'English（上游原文）' }];
+  var LANGS = [{ code: 'zh-CN', native: '简体中文' }].concat(baseLangs.map(function (l) {
+    return l.code === 'en' ? { code: 'en', native: 'English（上游原文）' } : l;
+  }));
   var RTL = {};
   LANGS.forEach(function (l) { if (l.dir === 'rtl') RTL[l.code] = 1; });
   var pickerId = 0;
   var applied = '';
 
-  function isCertificationLesson() {
-    try {
-      var path = new URLSearchParams(location.search).get('path') || (document.querySelector('meta[name="aifs-lesson-path"]') || {}).content || '';
-      return /^certifications\/[a-z0-9][a-z0-9-]*\/lessons\//.test(path);
-    } catch (_) {
-      return false;
-    }
-  }
-
   function supported(code) {
     return !!code && code !== 'en' && LANGS.some(function (l) { return l.code === code; });
   }
   function current() {
-    if (isCertificationLesson()) return 'en';
-    var q = new URLSearchParams(location.search).get('lang');
+    var q = '';
+    try {
+      if (typeof URLSearchParams === 'function' && window.location && window.location.search) {
+        q = new URLSearchParams(window.location.search).get('lang') || '';
+      }
+    } catch (_) {}
+    if (q === 'en') return 'en';
     if (supported(q)) return q;
     if (applied) return applied;
     var saved = '';
-    try { saved = localStorage.getItem('lang') || ''; } catch (_) {}
-    return supported(saved) ? saved : 'en';
+    try { saved = window.localStorage.getItem('lang') || ''; } catch (_) {}
+    if (saved === 'en') return 'en';
+    return supported(saved) ? saved : 'zh-CN';
   }
   function nativeOf(code) {
     for (var i = 0; i < LANGS.length; i++) if (LANGS[i].code === code) return LANGS[i].native;
-    return 'English';
+    return '简体中文';
   }
   function applyDir(code) {
     applied = supported(code) ? code : 'en';
-    document.documentElement.lang = code;
-    document.documentElement.dir = RTL[code] ? 'rtl' : 'ltr';
+    document.documentElement.lang = applied;
+    document.documentElement.dir = RTL[applied] ? 'rtl' : 'ltr';
+  }
+  function englishUrl(relativePath) {
+    if (current() !== 'en') return null;
+    var sync = window.__AIFS_TRANSLATION;
+    if (!sync || !/^[a-f0-9]{40}$/.test(sync.upstreamCommit || '')) throw new Error('missing-pinned-upstream');
+    if (typeof relativePath !== 'string' || !/^(phases|certifications|projects)\//.test(relativePath)
+        || /[\\?#\x00]/.test(relativePath) || relativePath.split('/').some(function (part) { return part === '..' || part === '.'; })) {
+      throw new Error('invalid-source-path');
+    }
+    return 'https://raw.githubusercontent.com/rohitg00/ai-engineering-from-scratch/'
+      + sync.upstreamCommit + '/' + relativePath.split('/').map(encodeURIComponent).join('/');
   }
   window.AIFS_currentLang = current;
   window.AIFS_applyLangDir = applyDir;
+  window.AIFS_englishSourceUrl = englishUrl;
+  applyDir(current());
 
   function alternateHrefs() {
     var hrefs = {};
+    if (typeof document.querySelectorAll !== 'function' || !window.location) return hrefs;
     var links = document.querySelectorAll('link[rel="alternate"][hreflang]');
-    for (var i = 0; i < links.length; i++) hrefs[links[i].hreflang] = location.pathname + new URL(links[i].href).search;
+    for (var i = 0; i < links.length; i++) {
+      try { hrefs[links[i].hreflang] = window.location.pathname + new URL(links[i].href).search; } catch (_) {}
+    }
     return hrefs;
   }
 
@@ -55,6 +69,7 @@
     pickerId += 1;
     var id = 'languagePicker' + pickerId;
     host.classList.add('lang-picker');
+    host.hidden = false;
     host.innerHTML = '';
 
     var btn = document.createElement('button');
@@ -63,7 +78,7 @@
     btn.setAttribute('aria-haspopup', 'dialog');
     btn.setAttribute('aria-controls', id + 'Panel');
     btn.setAttribute('aria-expanded', 'false');
-    btn.innerHTML = '<span class="lang-glyph" aria-hidden="true">A文</span>'
+    btn.innerHTML = '<span class="lang-glyph" aria-hidden="true">文A</span>'
       + '<span class="lang-current"></span><span class="lang-caret" aria-hidden="true">▾</span>';
     host.appendChild(btn);
 
@@ -73,11 +88,11 @@
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-labelledby', id + 'Title');
     panel.hidden = true;
-    panel.innerHTML = '<div class="lang-panel-head" id="' + id + 'Title">LANGUAGE</div>'
-      + '<input class="lang-filter" type="text" placeholder="filter…" aria-label="Filter languages"'
+    panel.innerHTML = '<div class="lang-panel-head" id="' + id + 'Title">语言</div>'
+      + '<input class="lang-filter" type="text" placeholder="筛选语言…" aria-label="筛选语言"'
       + ' role="combobox" aria-autocomplete="list" aria-expanded="false"'
       + ' aria-controls="' + id + 'List">'
-      + '<div class="lang-list" id="' + id + 'List" role="listbox" aria-label="Languages"></div>';
+      + '<div class="lang-list" id="' + id + 'List" role="listbox" aria-label="语言列表"></div>';
     host.appendChild(panel);
 
     var currentLabel = btn.querySelector('.lang-current');
@@ -88,7 +103,7 @@
     function updateButton() {
       var label = nativeOf(current());
       currentLabel.textContent = label;
-      btn.setAttribute('aria-label', 'Choose language. Current language: ' + label);
+      btn.setAttribute('aria-label', '选择语言。当前语言：' + label);
     }
 
     function renderList(q) {
@@ -149,16 +164,18 @@
     function toggle() { panel.hidden ? open() : close(false); }
 
     function choose(code) {
-      var lang = supported(code) ? code : 'en';
-      var url = new URL(location.href);
-      if (lang === 'en') {
-        try { localStorage.removeItem('lang'); } catch (_) {}
-        url.searchParams.delete('lang');
-      } else {
-        try { localStorage.setItem('lang', lang); } catch (_) {}
-        url.searchParams.set('lang', lang);
-      }
-      history.replaceState(null, '', url);
+      var lang = code === 'en' ? 'en' : (supported(code) ? code : 'zh-CN');
+      try {
+        var url = new URL(window.location.href);
+        if (lang === 'zh-CN') {
+          try { window.localStorage.removeItem('lang'); } catch (_) {}
+          url.searchParams.delete('lang');
+        } else {
+          try { window.localStorage.setItem('lang', lang); } catch (_) {}
+          url.searchParams.set('lang', lang);
+        }
+        window.history.replaceState(null, '', url);
+      } catch (_) {}
       applyDir(lang);
       updateButton();
       close(true);
@@ -231,13 +248,11 @@
 
   function init() {
     var host = document.getElementById('langPicker');
-    if (isCertificationLesson()) {
-      applyDir('en');
-      if (host) host.hidden = true;
-      return;
-    }
     if (host) mount(host);
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  if (document.readyState === 'loading' && typeof document.addEventListener === 'function') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
 })();

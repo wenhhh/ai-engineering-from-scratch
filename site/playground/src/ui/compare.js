@@ -80,7 +80,7 @@ function fileOf(name, contents, lang) {
 function nameButtons(root) {
   for (const button of root.querySelectorAll('[data-expand-button]:not([tabindex])')) {
     button.tabIndex = 0;
-    if (!button.textContent.trim()) button.setAttribute('aria-label', 'Show unchanged lines');
+    if (!button.textContent.trim()) button.setAttribute('aria-label', '展开未修改的行');
   }
 }
 

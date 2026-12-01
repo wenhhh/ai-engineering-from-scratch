@@ -118,8 +118,8 @@ test('quizzes without a post stage still place every stage they have', () => {
 
 test('the fallback quiz marks the Ship answer correctly', () => {
   const html = fs.readFileSync(path.join(__dirname, 'lesson.html'), 'utf8');
-  const line = html.split('\n').find((l) => l.includes('What is the "Ship" step'));
+  const line = html.split('\n').find((l) => l.includes('框架中的交付步骤是什么'));
   const opts = JSON.parse('[' + line.match(/opts: \[(.*?)\], answer/)[1].replace(/'/g, '"') + ']');
   const answer = Number(line.match(/answer: (\d)/)[1]);
-  assert.match(opts[answer], /reusable artifact/);
+  assert.match(opts[answer], /可复用的.*交付物/);
 });

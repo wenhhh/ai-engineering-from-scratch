@@ -315,7 +315,7 @@
     host.appendChild(el('div', { class: 'lf' }, [
       el('div', { class: 'lf-head' }, [el('span', { class: 'lf-label' }, ['有状态图（Stateful Graph）']), el('span', {}, ['调整执行步骤'])]),
       el('div', { class: 'lf-body' }, [grid, el('div', { class: 'lf-out' }, [svg, el('div', { style: 'margin-top:10px' }, [stateOut]), meta])]),
-      el('div', { class: 'lf-cap' }, ['有状态图（Stateful Graph）用边连接的节点来建模智能体，让同一个共享状态对象贯穿所有节点。各节点读取状态、执行工作并写回；条件边（Conditional Edge）根据状态分支，因此评分失败时可以返回改写，而非直接结束。图让控制流（Control Flow）显式化，并允许逐步检查状态。图中保留可执行节点名和原始状态样例：START 为起点，retrieve 为检索，generate 为生成，grade 为评分，rewrite 为改写；查询示例从“如何部署”改写为“部署 iii 引擎”。'])
+      el('div', { class: 'lf-cap' }, ['有状态图（Stateful Graph）用边连接的节点来建模智能体，让同一个共享状态对象贯穿所有节点。各节点读取状态、执行工作并写回；条件边（Conditional Edge）根据状态分支，因此评分失败时可以返回改写，而非直接结束。图让控制流（Control Flow）显式化，并允许逐步检查状态。图中保留可执行节点名和原始状态样例：START 为起点，retrieve 为检索，generate 为生成，grade 为评分，rewrite 为改写；查询示例从“how to deploy”改写为“deploy a container”。'])
     ]));
     state._render();
   }

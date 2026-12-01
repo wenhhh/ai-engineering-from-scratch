@@ -1,27 +1,25 @@
 window.AIFSProjectFigures.register("pj-plain-language-rewrite-desk-1", {
-  title: "Segment prose and record protected terms and facts",
+  title: "切分正文并记录受保护的术语与事实",
   steps: [
     {
-      label: "Read evidence",
-      detail:
-        "Separate paragraphs while recording the facts later revisions must preserve.",
+      label: "读取证据",
+      detail: "切分段落，同时记录后续修订必须保留的事实。",
     },
     {
-      label: "Compute",
+      label: "计算",
       detail: "segmentProse(text:string,protectedTerms?:string[]):Paragraph[]",
     },
     {
-      label: "Inspect result",
-      detail: "Change an input and explain the resulting decision.",
+      label: "检查结果",
+      detail: "修改输入并解释由此产生的决策。",
     },
   ],
-  caption:
-    "Original calculated teaching mechanism. Real exported artifacts come from the TypeScript implementation.",
+  caption: "原创可计算教学机制。真实导出产物来自 TypeScript 实现。",
   lab: {
     controls: [
       {
         key: "text",
-        label: "Protected numeric facts",
+        label: "受保护的数值事实",
         type: "text",
         value: "A map uses 15% and 2 cm.",
       },
@@ -32,40 +30,38 @@ window.AIFSProjectFigures.register("pj-plain-language-rewrite-desk-1", {
           /[-+]?\d+(?:[.,]\d+)*(?:%|\s*(?:km|cm|mm|ms|kg|m|s)\b)?/g,
         ) || [];
       return {
-        summary: "Keep repeated numeric expressions as separate evidence.",
-        columns: ["Numeric expression"],
+        summary: "将重复出现的数值表达式作为独立证据保留。",
+        columns: ["数值表达式"],
         rows: n.map((x) => [x]),
-        metrics: [{ label: "Recorded facts", value: n.length }],
+        metrics: [{ label: "已记录事实数", value: n.length }],
       };
     },
   },
 });
 
 window.AIFSProjectFigures.register("pj-plain-language-rewrite-desk-2", {
-  title: "Produce simpler candidate paragraphs",
+  title: "生成更简明的候选段落",
   steps: [
     {
-      label: "Read evidence",
-      detail:
-        "Make the proposal source visible instead of presenting deterministic editing as model reasoning.",
+      label: "读取证据",
+      detail: "明确展示改写建议的来源，避免把确定性编辑包装成模型推理。",
     },
     {
-      label: "Compute",
+      label: "计算",
       detail:
         "proposeParagraphs(paragraphs:Paragraph[],recorded?:Record<string,string>):{id,candidate,method}[]",
     },
     {
-      label: "Inspect result",
-      detail: "Change an input and explain the resulting decision.",
+      label: "检查结果",
+      detail: "修改输入并解释由此产生的决策。",
     },
   ],
-  caption:
-    "Original calculated teaching mechanism. Real exported artifacts come from the TypeScript implementation.",
+  caption: "原创可计算教学机制。真实导出产物来自 TypeScript 实现。",
   lab: {
     controls: [
       {
         key: "text",
-        label: "Original sentence",
+        label: "原始句子",
         type: "text",
         value: "In order to utilize a map prior to walking.",
       },
@@ -76,11 +72,11 @@ window.AIFSProjectFigures.register("pj-plain-language-rewrite-desk-2", {
         .replace(/\butilize\b/gi, "use")
         .replace(/\bprior to\b/gi, "before");
       return {
-        summary: "Visible phrase substitution, not a model claim.",
-        columns: ["Original", "Candidate"],
+        summary: "可见的短语替换，而非模型推断。",
+        columns: ["原文", "候选稿"],
         rows: [[v.text, out]],
         metrics: [
-          { label: "Characters removed", value: v.text.length - out.length },
+          { label: "删减字符数", value: v.text.length - out.length },
         ],
       };
     },
@@ -88,31 +84,29 @@ window.AIFSProjectFigures.register("pj-plain-language-rewrite-desk-2", {
 });
 
 window.AIFSProjectFigures.register("pj-plain-language-rewrite-desk-3", {
-  title: "Compare omissions, numbers and readability measures",
+  title: "对比遗漏项、数值与可读性指标",
   steps: [
     {
-      label: "Read evidence",
-      detail:
-        "Compare observable editing changes and surface recorded fact violations.",
+      label: "读取证据",
+      detail: "对比可观测的编辑改动，并暴露对已记录事实的违反。",
     },
     {
-      label: "Compute",
+      label: "计算",
       detail:
         "measures(text:string):{words,sentences,averageWords,longWords}; compareParagraphs(paragraphs,proposals,definitions?):Comparison[]",
     },
     {
-      label: "Inspect result",
-      detail: "Change an input and explain the resulting decision.",
+      label: "检查结果",
+      detail: "修改输入并解释由此产生的决策。",
     },
   ],
-  caption:
-    "Original calculated teaching mechanism. Real exported artifacts come from the TypeScript implementation.",
+  caption: "原创可计算教学机制。真实导出产物来自 TypeScript 实现。",
   lab: {
     controls: [
-      { key: "original", label: "Original percent", type: "number", value: 15 },
+      { key: "original", label: "原文百分比", type: "number", value: 15 },
       {
         key: "candidate",
-        label: "Candidate percent",
+        label: "候选稿百分比",
         type: "number",
         value: 10,
       },
@@ -121,12 +115,12 @@ window.AIFSProjectFigures.register("pj-plain-language-rewrite-desk-3", {
       return {
         summary:
           v.original === v.candidate
-            ? "Numeric literal preserved."
-            : "Block acceptance: numeric fact changed.",
+            ? "数值字面量已保留。"
+            : "阻止采纳：数值事实发生变化。",
         metrics: [
-          { label: "Original", value: v.original + "%" },
-          { label: "Candidate", value: v.candidate + "%" },
-          { label: "Difference", value: v.candidate - v.original },
+          { label: "原文", value: v.original + "%" },
+          { label: "候选稿", value: v.candidate + "%" },
+          { label: "差值", value: v.candidate - v.original },
         ],
       };
     },
@@ -134,41 +128,39 @@ window.AIFSProjectFigures.register("pj-plain-language-rewrite-desk-3", {
 });
 
 window.AIFSProjectFigures.register("pj-plain-language-rewrite-desk-4", {
-  title: "Export accepted revisions and a change record",
+  title: "导出已采纳的修订稿与变更记录",
   steps: [
     {
-      label: "Read evidence",
-      detail:
-        "Apply only explicitly accepted, fact-checked proposals and retain all other original text.",
+      label: "读取证据",
+      detail: "仅应用明确采纳且通过事实校验的建议，其余原文全部保留。",
     },
     {
-      label: "Compute",
+      label: "计算",
       detail:
         "exportRevisions(comparisons,value?):{markdown,changeRecord,decisions,unresolved}; renderDesk(comparisons,state):string",
     },
     {
-      label: "Inspect result",
-      detail: "Change an input and explain the resulting decision.",
+      label: "检查结果",
+      detail: "修改输入并解释由此产生的决策。",
     },
   ],
-  caption:
-    "Original calculated teaching mechanism. Real exported artifacts come from the TypeScript implementation.",
+  caption: "原创可计算教学机制。真实导出产物来自 TypeScript 实现。",
   lab: {
     controls: [
       {
         key: "decision",
-        label: "Author decision",
+        label: "作者审阅决定",
         type: "select",
         value: "pending",
         options: [
-          { value: "pending", label: "Pending" },
-          { value: "accept", label: "Accept" },
-          { value: "reject", label: "Reject" },
+          { value: "pending", label: "待定" },
+          { value: "accept", label: "采纳" },
+          { value: "reject", label: "拒绝" },
         ],
       },
       {
         key: "issue",
-        label: "Unresolved fact issue",
+        label: "存在未解决的事实问题",
         type: "checkbox",
         value: false,
       },
@@ -177,13 +169,13 @@ window.AIFSProjectFigures.register("pj-plain-language-rewrite-desk-4", {
       return {
         summary:
           v.decision === "accept" && v.issue
-            ? "Reject the review file."
-            : "Export " +
-              (v.decision === "accept" ? "candidate" : "original") +
-              " paragraph.",
+            ? "拒绝该审阅文件。"
+            : "导出" +
+              (v.decision === "accept" ? "候选" : "原始") +
+              "段落。",
         metrics: [
           {
-            label: "Unresolved review",
+            label: "未解决审阅项",
             value: v.decision === "pending" ? 1 : 0,
           },
         ],

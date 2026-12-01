@@ -82,8 +82,8 @@ export function createConsole({ files, onOpen, onLine }) {
   const earlier = h('button.pg-earlier', { type: 'button', hidden: true });
   const lines = h('div.pg-lines');
   const end = h('div.pg-end');
-  const scroller = h('div.pg-log', { tabindex: '0', role: 'region', 'aria-label': 'Program output' }, note, earlier, lines, end);
-  const latest = h('button.pg-latest', { type: 'button', hidden: true }, icon('down'), h('span', { text: 'Latest' }));
+  const scroller = h('div.pg-log', { tabindex: '0', role: 'region', 'aria-label': '程序输出' }, note, earlier, lines, end);
+  const latest = h('button.pg-latest', { type: 'button', hidden: true }, icon('down'), h('span', { text: '最新' }));
   const element = h('div.pg-logwrap', null, scroller, latest);
 
   const figuresAt = new Map();
@@ -158,7 +158,7 @@ export function createConsole({ files, onOpen, onLine }) {
 
   function updateEarlier() {
     earlier.hidden = first === 0;
-    if (first > 0) earlier.textContent = 'Show ' + Math.min(PAGE, first).toLocaleString('en-US') + ' earlier lines';
+    if (first > 0) earlier.textContent = '显示更早的 ' + Math.min(PAGE, first).toLocaleString('zh-CN') + ' 行';
   }
 
   function sync(feedLimit) {
@@ -278,7 +278,7 @@ export function createConsole({ files, onOpen, onLine }) {
       kept.push(entry);
       if (kept.length > MAX_FIGURES) {
         const old = kept.shift();
-        old.view.release(old.name + ' was removed. The console keeps the newest ' + MAX_FIGURES + ' figures.');
+        old.view.release(old.name + ' 已移除。控制台仅保留最新的 ' + MAX_FIGURES + ' 张图表。');
       }
       if (rendered === at) lines.insertBefore(entry.view.element, openNode);
       note.hidden = true;

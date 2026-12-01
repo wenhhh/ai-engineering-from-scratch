@@ -61,7 +61,7 @@ test('catalog renders every actual project and all five translated level descrip
  assert.equal(get(env,'pjLadder').querySelectorAll('a.pj-card').length,data.projects.length);
  for(const l of data.levels)assert.ok(get(env,'pjLadder').textContent.includes(create('zh-CN').text(l.name)));
  assert.match(get(env,'pjStats').textContent,/可开始构建/);assert.match(get(env,'pjTranslationNotice').textContent,/48\/48/);
- assert.equal(get(env,'pjStartLink').href,'project.html?id='+data.projects[0].id);
+ assert.equal(get(env,'pjStartLink').href,'project?id='+data.projects[0].id);
 });
 test('source filter persists original enum and displays a Chinese empty state',async()=>{
  const env=setup({page:'catalog',data:plain(data),metadata:sync});await flush();
@@ -118,9 +118,9 @@ test('progress toggle writes the existing key and never enables certificate down
 test('stage navigation preserves URL IDs and exact grader commands',async()=>{
  const env=await reader();const link=get(env,'pjStageList').querySelector('[data-stage-index="1"]');let prevented=false;
  await get(env,'pjWorkspace').fire('click',{target:link,preventDefault(){prevented=true;}});await flush();assert.equal(prevented,true);
- assert.equal(env.urls.at(-1).href,'project.html?id=test-project&stage=02-next');assert.equal(get(env,'pjStageTitle').textContent,'第二阶段');
+ assert.equal(env.urls.at(-1).href,'project?id=test-project&stage=02-next');assert.equal(get(env,'pjStageTitle').textContent,'第二阶段');
  assert.ok(get(env,'pjStage').textContent.includes('python3 scripts/project_test.py test-project --stage 2 --path my-test-project'));
- env.window.location=new URL('http://127.0.0.1/site/project.html?id=test-project&stage=01-first');await env.window.fire('popstate');await flush();assert.equal(get(env,'pjStageTitle').textContent,'第一阶段');
+ env.window.location=new URL('http://127.0.0.1/site/project?id=test-project&stage=01-first');await env.window.fire('popstate');await flush();assert.equal(get(env,'pjStageTitle').textContent,'第一阶段');
 });
 test('latest stage request wins when an earlier response arrives late',async()=>{
  const pending=[];const env=await reader({fetcher:url=>new Promise(resolve=>pending.push({url,resolve}))});
