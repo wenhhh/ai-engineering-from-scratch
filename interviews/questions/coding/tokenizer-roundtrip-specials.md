@@ -1,6 +1,6 @@
 ---
 id: tokenizer-roundtrip-specials
-title: A byte-level tokenizer with protected special tokens
+title: 带受保护特殊词元的字节级分词器
 card: coding
 kind: take-home
 level: 4
@@ -16,59 +16,59 @@ related: [coding/bpe-train-loop, coding/bpe-merge-no-overlap]
 updated: 2026-11-03
 ---
 
-Design and implement a tokenizer for a small language model: train it on a corpus, encode fresh text, decode ids back, and reserve two special tokens for document boundaries and padding. State the guarantees the test suite must pin, and explain how the special tokens survive both training and inference without ever being merged.
+为小型语言模型设计并实现一个分词器：在语料上训练，编码新文本，将编号解码回文本，并为文档边界与填充预留两个特殊词元。请说明测试套件必须锁定的各项保证，以及特殊词元如何在训练和推理中都绝对不会被合并。
 
 ## Short answer
 
-The base symbols are the 256 raw bytes, so every input has an encoding before any merge and decoding always terminates in bytes. Training runs on pre-tokenized chunks that never contain the special strings, so no merge can produce or consume a special id. At inference a matcher splits the text on the special strings first, maps each one to its reserved id, and runs the merge table on the text between them in training order. The suite pins the round trip on unseen text, on text with multi-byte characters, and on text that contains a literal special string with the flag off.
+基础符号是 256 个原始字节，因此任何输入在执行任何合并之前都有合法编码，解码也总能还原回字节序列。训练只在绝不包含特殊字符串的预分词切片上运行，因此没有任何合并能生成或消耗特殊编号。推理阶段，匹配器会先按特殊字符串切分文本并映射为对应预留编号，再按训练顺序对其间的普通文本片段执行合并表。测试套件必须锁定三类往返保证：未见文本的往返还原、多字节字符的往返还原，以及关闭特殊词元开关时对字面特殊字符串的正确处理。
 
 ## Full answer
 
-### The pipeline
+### 处理流水线
 
-1. Normalize the text to one Unicode form so that the same visible word gets the same bytes.
-2. Split on the special strings when the caller allows them, and map each match to its reserved id.
-3. Pre-tokenize the remaining text into chunks at whitespace and punctuation boundaries.
-4. Apply the merge table to each chunk's bytes in training order, with non-overlapping left-to-right replacement.
-5. Concatenate the ids.
+1. 将文本规范化为统一的 Unicode 形式，确保视觉上相同的词拥有相同的字节序列。
+2. 当调用方允许特殊词元时，先按特殊字符串切分文本，并将每处匹配映射为其预留编号。
+3. 在空白符和标点符号边界处把剩余文本预分词为独立片段。
+4. 按训练顺序对每个片段的字节序列执行合并表，采用从左向右的无重叠替换。
+5. 将所有编号拼接成最终序列。
 
-Decoding reverses steps two to five: expand each id to its bytes, where a merged id expands to the bytes of its two parents and a reserved special id expands to the UTF-8 bytes of its string, and decode the byte string. Normalization is not reversible. A decomposed accent comes back as the composed character, so the round trip is exact only for text that is already in the normalized form.
+解码过程是第二步到第五步的逆过程：把每个编号展开为对应字节，其中合并编号展开为两个父符号的字节拼接，预留特殊编号展开为其字符串的 UTF-8 字节，最后解码整个字节串。规范化步骤不可逆：分解形式写出的重音符号在解码后会变回组合字符，因此只有原本就已规范化的文本才能保证字节级精确往返。
 
-### Why pre-tokenization
+### 为什么要做预分词
 
-Without the split, merges cross word boundaries and the vocabulary fills with common phrases that do not generalize. The split keeps merges inside a word. The chunk boundaries also stop a merge from spanning the end of one word and the start of the next at inference, which is how training and inference stay consistent.
+如果不先切分，合并就会跨越词边界，词表会被大量无法泛化的常见短语填满。预分词将合并限制在单个词的内部。同样地，片段边界在推理时也能阻止合并跨越上一个词的结尾与下一个词的开头，从而保证训练和推理行为一致。
 
-### Special tokens
+### 特殊词元的处理
 
-The ids after the byte block are reserved by hand. The training loop never sees the special strings, because the corpus is split and the strings are removed before pair counting, so no merge target can be a special id and no merge can include one. At inference the encoder takes a flag. With the flag off, the characters of a special string are ordinary bytes and tokenize as such. With the flag on, the exact string maps to its reserved id and is not subject to any merge. The matcher tries longer special strings first so that one string that contains another is matched whole.
+紧接基础字节块之后的编号由人工预留。训练循环从不会见到特殊字符串，因为语料在统计符号对之前就已经按特殊字符串切分并将其移除了，所以没有任何合并目标会是特殊编号，也没有任何合并规则会包含特殊编号。推理阶段编码器接收一个开关标志：开关关闭时，特殊字符串的字符只作为普通字节参与分词；开关打开时，精确匹配到的特殊字符串直接映射为其预留编号，绝不参与任何合并。匹配器应优先尝试较长的特殊字符串，以确保包含另一个特殊字符串的较长模式能够整体匹配。
 
-### The guarantees to pin
+### 必须锁定的各项保证
 
-| Guarantee | Test |
+| 保证 | 测试内容 |
 |---|---|
-| Round trip on unseen text | encode then decode returns the exact bytes of the normalized input |
-| Multi-byte characters | a sentence with a four-byte emoji round-trips |
-| Literal special string, flag off | the string decodes back as text, not as a boundary |
-| Special string, flag on | exactly one id, the reserved one, appears |
-| Merge order | the same merge list gives the same ids on repeated encodes |
-| Reserved range | no merge in the table has a special id as a parent or a child |
+| 未见文本往返 | 先编码再解码，精确返回已规范化输入的原始字节 |
+| 多字节字符 | 包含四字节表情符号的句子能够无损往返 |
+| 关闭开关时的字面特殊串 | 特殊字符串按普通文本解码还原，不当作边界 |
+| 开启开关时的特殊词元 | 输出中恰好只出现一个编号，即对应的预留编号 |
+| 合并顺序一致性 | 同一份合并列表重复编码同一文本得到相同编号序列 |
+| 预留编号区间隔离 | 合并表中没有任何规则以特殊编号作为父项或子项 |
 
-### The compression curve
+### 压缩率曲线
 
-The number of ids for a held-out sentence falls as the merge budget grows. Training with a target vocabulary of 300 and then of 600 ids on the lesson corpus shows the drop directly; that curve is the measurement that justifies the vocabulary size.
+随着合并次数预算增加，留出句子所需的词元编号数量会下降。在课程语料上分别训练目标词表大小为 300 和 600 个编号的分词器，可以直接观察到这一降幅；这条压缩曲线正是确定词表大小的量化依据。
 
 ## Follow-ups
 
-- **Level 3:** Why are the first 256 ids reserved for bytes rather than for the characters of the corpus? Expected: any input, including text in scripts the corpus never had, can then be encoded without an unknown token.
-- **Level 4:** Where do chat template markers fit in this design? Expected: they are special tokens like the boundary token, matched exactly before the merges, with fixed ids that the model was trained on; a wrong template puts the input outside the training distribution.
-- **Level 4:** How do you protect a deployed model from a tokenizer that drifts? Expected: hash the merge table and the special-token map, and check the hash in the pipeline before training and before serving; a different table decodes different ids.
+- **Level 3:** 为什么前 256 个编号要保留给字节，而不是语料中出现的字符？ Expected: 这样任何输入，包括训练语料从未出现过的文字体系文本，都能在不引入未知词元的情况下完成编码。
+- **Level 4:** 对话模板标记在这一设计中处于什么位置？ Expected: 它们像文档边界标记一样属于特殊词元，在合并之前精确匹配并映射为模型训练时使用的固定编号；模板写错会把输入推离训练分布。
+- **Level 4:** 如何防止已部署模型遭遇分词器漂移？ Expected: 对合并表和特殊词元映射计算哈希值，并在训练前与服务启动前校验该哈希；只要合并表不同，解码出的编号含义就会错位。
 
 ## Wrong answers
 
-- "Add the special tokens to the corpus so the model learns them." Then they can be merged with neighbors and stop being single ids.
-- "Match special strings after the merges." The merges have already split the string into byte pieces, so the matcher never sees it.
-- "Decode by looking up a string per id in a dictionary." Ids are bytes, and a multi-byte character can be split across ids; concatenate bytes first, then decode.
+- "把特殊词元放进训练语料里让模型一起学习。" 那样它们会与相邻字节发生合并，不再是独立的单个编号。
+- "在执行完合并之后再匹配特殊字符串。" 合并过程早已把特殊字符串拆散进不同字节片段里，匹配器根本抓不到完整字符串。
+- "解码时通过字典把每个编号查表映射成字符串。" 编号代表的是字节而非完整字符，一个多字节字符可能跨多个编号存储；必须先拼接全部字节再统一解码。
 
 ## Taught in
 
-The [BPE from scratch lesson](../../../phases/19-capstone-projects/30-bpe-tokenizer-from-scratch/) gives the byte floor, the reserved specials and the round-trip tests, the [production tokenizer lesson](../../../phases/10-llms-from-scratch/02-building-a-tokenizer/) adds normalization, pre-tokenization and exact matching of special strings, and the [BPE practice](../../../practice/bpe-merge-step/) is the merge step inside it.
+[从零实现 BPE 课程](../../../phases/19-capstone-projects/30-bpe-tokenizer-from-scratch/)给出了字节底座、预留特殊词元与往返测试，[生产级分词器课程](../../../phases/10-llms-from-scratch/02-building-a-tokenizer/)补充了规范化、预分词和特殊字符串精确匹配，而 [BPE 合并练习](../../../practice/bpe-merge-step/)则实现了其中的核心合并步骤。

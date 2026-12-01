@@ -1,6 +1,6 @@
 ---
 id: temperature-knob
-title: What temperature does to sampling
+title: 采样温度对概率分布的作用
 card: coding
 kind: concept
 level: 1
@@ -16,50 +16,50 @@ related: [coding/top-k-then-sample, coding/top-p-crossing-token]
 updated: 2026-11-03
 ---
 
-Write the one line that applies a sampling temperature to a vector of logits, then tell me what happens to the distribution as the temperature goes toward zero, equals one, and goes above one.
+写出把采样温度应用到 logits 向量上的那一行代码，然后说明当温度趋近于零、等于一以及大于一时，分布会分别发生什么变化。
 
 ## Short answer
 
-Divide the logits by the temperature before the softmax. Near zero the division stretches the gaps between logits, so the largest one takes almost all the mass and sampling becomes greedy. At one the model's own distribution is used, and above one the gaps shrink, the distribution flattens, and rare tokens are drawn more often.
+在计算 softmax 之前先将 logits 除以温度。温度趋近于零时，除法会放大 logits 之间的差距，使最大项占据几乎全部概率质量，采样退化为贪心选择。温度等于一时直接采用模型自身的分布，而大于一时差距缩小、分布趋于平坦，罕见词元被抽中的频率上升。
 
 ## Full answer
 
-### The line
+### 核心代码行
 
 ```python
 probs = softmax(logits / temperature)
 ```
 
-The order matters in a full sampler: the generation loop reads the final position's logits, divides by the temperature, applies any top-k or top-p filter, takes the softmax, and draws one token.
+完整采样器中的顺序至关重要：生成循环读取最后一个位置的 logits，除以温度，应用 top-k 或 top-p 过滤，计算 softmax，最后抽取一个词元。
 
-### Three regimes
+### 三种温度区间
 
-| Temperature | Effect on the gaps between logits | Behavior |
+| 温度区间 | 对 logits 差距的影响 | 采样行为 |
 |---|---|---|
-| Toward zero | Gaps grow without bound | Argmax; the same token every time |
-| Equal to one | Unchanged | The model's natural distribution |
-| Above one | Gaps shrink | Flatter distribution, more surprise, more errors |
+| 趋近于零 | 差距无限拉大 | 退化为 argmax，每次选出同一个词元 |
+| 等于一 | 保持不变 | 按模型本身的自然分布采样 |
+| 大于一 | 差距缩小 | 分布更平坦，随机性更强也更容易出错 |
 
-### Why division and not multiplication
+### 为什么是除以而不是乘以
 
-Multiplying the logits by the temperature does the opposite of what people expect: a higher value sharpens the distribution. The practice lab has a mutant that makes this mistake, and the sign of the effect is the first thing its tests check.
+把 logits 乘以温度会产生与直觉完全相反的效果：温度越高分布反而越尖锐。对应实验练习中有一个变异体正是犯了这个错误，因此作用方向是测试套件最先检验的性质。
 
-### Reading the effect
+### 如何观察效果
 
-Two measurements show what a temperature did: the probability of the top token, and the entropy of the distribution. As the temperature rises the top probability falls and the entropy rises. A sweep over temperatures on fixed logits makes both curves visible without a model in the loop.
+有两项指标能直接体现温度的作用：最高概率词元的概率值，以及整个分布的熵。随着温度升高，最高词元概率下降，分布熵上升。在固定 logits 上对温度做扫描，无需模型参与循环就能直观画出这两条曲线。
 
 ## Follow-ups
 
-- **Level 1:** Why does temperature zero need a special case in code? Expected: division by zero; implement it as argmax rather than dividing.
-- **Level 2:** A product wants deterministic output. Is temperature zero enough? Expected: it removes sampling randomness, but ties and numeric differences across batches can still change the argmax.
-- **Level 2:** How does temperature interact with a top-p cutoff? Expected: the cutoff must run on the temperature-scaled probabilities, otherwise it cuts the distribution at temperature one and the setting does less than expected.
+- **Level 1:** 为什么代码里需要对温度为零做特殊处理？ Expected: 直接除法会触发除以零错误，因此应当直接实现为取 argmax 而不是做除法。
+- **Level 2:** 某个产品需要确定性输出，把温度设为零就足够了吗？ Expected: 温度为零消除了采样随机性，但平局情况和跨批次浮点数值差异依然可能改变 argmax 的结果。
+- **Level 2:** 温度如何与 top-p 截断相互作用？ Expected: 截断必须基于经过温度缩放后的概率运行，否则它只是在温度为一的分布上截断，温度设置的效果会大打折扣。
 
 ## Wrong answers
 
-- "Temperature scales the probabilities after the softmax." Scaling probabilities and renormalizing changes nothing; the division happens on the logits.
-- "A higher temperature makes the model smarter." It only flattens the distribution, which trades repetition for more mistakes.
-- "Temperature one means no sampling." It means sampling from the unchanged distribution; greedy is temperature zero or argmax.
+- "温度是在 softmax 之后对概率做缩放。" 对概率等比缩放后再重新归一化不会改变任何结果，除法必须作用在 logits 上。
+- "提高温度能让模型更聪明。" 它只是让概率分布更平坦，用降低重复率换取更高的出错风险。
+- "温度等于一意味着不进行采样。" 它表示按未缩放的原分布采样；贪心选择对应温度为零或直接取 argmax。
 
 ## Taught in
 
-The [GPT assembly lesson](../../../phases/19-capstone-projects/35-gpt-model-assembly/) describes the three temperature regimes in its generation loop, and the [temperature lab](../../../practice/lab-sampling-temperature/) sweeps them on fixed logits.
+[GPT 组装课程](../../../phases/19-capstone-projects/35-gpt-model-assembly/)在生成循环中讲解了三种温度区间，而[温度实验](../../../practice/lab-sampling-temperature/)则在固定 logits 上对它们做扫描验证。
