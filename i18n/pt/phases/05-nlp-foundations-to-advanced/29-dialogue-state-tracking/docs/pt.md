@@ -1,64 +1,64 @@
-# O acompanhamento do estado do diálogo
+# 对话状态跟踪 (Restauramento do estado do diálogo)
 
-> "Quero um restaurante barato no norte... que seja moderado... e adicione italiano". Três turnos, três atualizações de estado.
+> 我想要北边一家便宜餐厅......还是改成中等价位......再加上意大利菜──三轮对话,三次状态更新──DST 保持槽位值字典同步,让预订正确执行──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 17 (Chatbots), Phase 5 · 20 (Structured Outputs)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 17（聊天机器人 Chatbots）、阶段 5 · 20（结构化输出 Structured Outputs）
+**Time:** 约 75 分钟
 
-## O problema
+## 问题(O problema)
 
-Em um sistema de diálogo orientado para tarefas, o objetivo do usuário é codificado como um conjunto de pares de valores de slots: `{cuisine: italian, area: north, price: moderate}`Cada turno de usuário pode adicionar, alterar ou remover um espaço. O sistema deve ler toda a conversa e emitir o estado atual corretamente.
+No sistema de diálogo de tipo tarefa, o código de usuário é um conjunto de valores de espaço para:`{cuisine: italian, area: north, price: moderate}` O usuário pode adicionar, alterar ou remover cada rodada de espaço.
 
-Se você errar em um único slot, o sistema reserva o restaurante errado, agenda o voo errado ou carrega o cartão errado.
+Um slot de saída de erro, sistema de arranjo de erro de voo ou de erro de cartão de pagamento.
 
-Por que ainda importa em 2026 apesar dos LLM:
+Mesmo que já tenha LLM, ainda é importante em 2026:
 
-- Os domínios sensíveis à conformidade (banco, saúde, reserva de companhias aéreas) exigem valores deterministas de slots, não geração de formas livres.
-- Os agentes de uso de ferramentas ainda precisam de resolução de slots antes de ligar para as APIs.
-- A correcção de várias voltas é mais difícil do que parece: "na verdade não, faça-o na quinta-feira".
+- O Banco, a saúde e o mercado de trabalho, os serviços de saúde e de saúde, os serviços de saúde e de saúde, os serviços de saúde e de saúde, os serviços de saúde e de saúde, os serviços de saúde e de saúde, os serviços de saúde e de saúde, os serviços de saúde e de saúde, os serviços de saúde e de saúde, os serviços de saúde e de saúde, os serviços de saúde e de saúde, os serviços de saúde e de saúde, os serviços de saúde e de saúde, os serviços de saúde e de saúde, os serviços de saúde e de saúde, os serviços de saúde e de saúde, os serviços de saúde e de saúde, os serviços de saúde e de saúde, os serviços de saúde e saúde, os serviços de saúde e saúde, os serviços de saúde e de saúde, os serviços de saúde e de saúde, os serviços de saúde e de saúde, e os serviços de saúde, e os serviços de saúde e de saúde, e os serviços de saúde, e os serviços de saúde, e os serviços de saúde e de saúde, e os serviços de saúde, e os serviços de saúde e de saúde, e de saúde, e de saúde e de saúde, e de saúde, e de saúde, são necessários para o mais.
+- Utilizando ferramentas, os inteligentes ainda precisam de um API para resolver os seus espaços.
+- Muitas rotas de modificação são difíceis de fazer, por exemplo, não são realmente realizadas.
 
-O gasoduto moderno: conceitos clássicos de DST + extractores LLM + barris de saída estruturadas.
+现代流水线: clásico DST 概念 + LLM 抽取器 + 结构化输出防护──
 
-## O conceito
+## 概念(O conceito)
 
-![DST: dialog history → slot-value state](../assets/dst.svg)
+![DST：对话历史 → 槽位值状态](../assets/dst.svg)
 
-**Task structure.**Um esquema define domínios (restaurante, hotel, táxi) e suas vagas (cozinha, área, preço, pessoas). Cada vagas pode ser vazio, preenchido com um valor de um conjunto fechado (preço: {barato, moderado, caro}), ou um valor de forma livre (nome: "The Copper Kettle").
+**任务结构（Task Structure）。**模式 defini厅、酒店、出租车等领域,及菜系、地区、价格、人数等槽位── cada槽位 pode ser utilizado para um valor em conjunto, por exemplo, preço: {barato, moderado, caro}, ou livre textbook value, por exemplo, nome: "The Copper Kettle"──
 
-**Two DST formulations.**
+**两种 DST 问题形式。**
 
-- **Classification.**Para cada par (slot, candidato_value), prever sim/não. Funciona para slots fechados. padrão pré-2020.
-- **Generation.**Dado o diálogo, gerar valores de slots como texto livre. Funciona para slots de vocabulário aberto.
+- **分类（Classification）。**Para cada espaço e valor de candidatura, o parâmetro de previsão é ou não, adequado ao espaço de expressão fechada, é o padrão de 2020 anterior.
+- **生成（Generation）。**给定对话,以自由文本生成槽位值,适合开放词表槽位,是现代默认方式──
 
-**Metric.**A precisão de metas conjuntas (JGA)  a fração de viradas em que * cada * slot é correto. Tudo ou nada. MultiWOZ 2.4 liderança tops em torno de 83% em 2026.
+**指标（Metric）。**联合目标准确率(Joint Goal Accuracy,JGA):*所有*槽位均正确的轮次比例,要么全对,要么不得分──2026年 MultiWOZ 2.4 排行榜最高约为83%──
 
-**Architectures.**
+**架构（Architectures）。**
 
-1. **Rule-based (slot regex + keyword).**Base forte para domínios estreitos.
-2. **TripPy / BERT-DST.**Geração baseada em cópia com codificação BERT.
-3. **LDST (LLaMA + LoRA).**LLM com instrução sintonizada com a solicitação de slots de domínio. Atinge a qualidade de nível ChatGPT no MultiWOZ 2.4.
-4. **Ontology-free (2024–26).**Salte o esquema, gerar nomes e valores de slots diretamente.
-5. **Prompt + structured output (2024–26).**LLM com esquema Pydantic + decodificação limitada. 5 linhas de código, prontas para produção.
+1. **规则方法（Rule-Based，槽位正则 + 关键词）。**狭窄領域の強基線,便于调试──
+2. **TripPy / BERT-DST。**BERT 编码配合基于复制的生成,是LLM 之前的标准──
+3. **LDST（LLaMA + LoRA）。**Utilizando o campo de aplicação de um programa de ensino superior, o Mestrado em Gestão de Pós-Graduação em Gestão de Pós-Graduação em Gestão de Pós-Graduação em Gestão de Pós-Graduação em Gestão de Pós-Graduação em Gestão de Pós-Graduação em Gestão de Pós-Graduação em Gestão de Pós-Graduação em Gestão de Pós-Graduação em Gestão de Pós-Graduação em Gestão de Pós-Graduação em Gestão de Pós-Graduação em Gestão de Pós-Graduação em Gestão de Pós-Graduação em Gestão de Pós-Graduação em Gestão de Pós-Graduação em Gestão de Pós-Graduação em Gestão de Pós-Graduação em Gestão de Pós-Graduação em Gestão de Pós-Graduação de Pós-Graduação em Gestão de Pós-Graduação de Pós-Graduação em Gestão de Pós-Graduação em Gestão de Pós-Graduação de Pós-Graduação de Pós-Graduação em Gestão de Pós-Graduação de Pós-Graduação em Gestão de Pós-Graduação de Pós-Graduação de Pós-Graduação de Pós-Graduação de Pós-Graduação de Média em Gestão de Pós-Graduação de Pós-Graduação de
+4. **无本体方法（Ontology-Free，2024–2026）。**跳过模式, directamente gerar espaço e valor,
+5. **提示 + 结构化输出（2024–2026）。**LLM  配合Pydantic 模式与约束解码,5 行代码即可用于生产──
 
-### Os modos clássicos de falha
+### 经典失败模式 (Os modos clássicos de fracasso)
 
-- **Co-reference across turns.**"Vamos ficar com a primeira opção". Precisamos de resolver qual opção.
-- **Over-write vs append.**O usuário diz " acrescentar italiano". Você substitui a cozinha ou acrescenta?
-- **Implicit confirmations.**"Ok, está bem". Aceitou a reserva?
-- **Correction.**"De fato, é às 7 da tarde". Tem de atualizar a hora sem limpar outras vagas.
-- **Coreference to previous system utterance.**"Sim, aquele". Que "que"?
+- **跨轮共指。**É a primeira opção que precisamos de resolver.
+- **覆盖还是追加。**O usuário diz que é o que é o "caso italiano"?
+- **隐式确认（Implicit Confirmations）。**- Está bem, está bem. - Aceitou o pedido?
+- **修正（Correction）。**Ainda está em mudança no 7 de noite.
+- **指向之前系统话语的共指。**- É isso mesmo. - Qual é?
 
 ```figure
 n5-slot-tracker
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: Extractor de slots baseado em regras
+### 步骤 1: máquina de extração de slots baseada em regras
 
-Veja .`code/main.py`. Os dicionários de regex + sinônimos cobrem 70% das declarações canônicas em domínios estreitos:
+参见 `code/main.py`△正则与同义词典能覆盖狭窄领域 70% dos típicos idiomas:
 
 ```python
 CUISINE_SYNONYMS = {
@@ -74,9 +74,9 @@ def extract_cuisine(utterance):
     return None
 ```
 
-Falta o vocabulário canônico, funciona para confirmações deterministas.
+超出规范词表就很脆弱, mas é adequado para a confirmação de uma posição de determinação.
 
-### Passo 2: Loop de atualização de estado
+### 步骤 2: estado update loop (loop de atualização do estado)
 
 ```python
 def update_state(state, utterance):
@@ -91,13 +91,13 @@ def update_state(state, utterance):
     return new_state
 ```
 
-Três invariantes:
+Três não mudam:
 
-- Nunca restabeleça um espaço que o usuário não tocou.
-- A negação explícita ("não se importa com a cozinha") deve ser clara.
-- A correcção do utilizador ("realmente...") deve ser substituída, não adjunta.
+- 绝不重置用户没有触及的槽位──
+- 显式否定, por exemplo 菜系无所谓的, deve ser limpo em espaço.
+- Usador modifica, por exemplo, 其实......, deve cobrir, em vez de adicionar.
 
-### Passo 3: DST orientado pela LLM com saída estruturada
+### 步骤 3:带结构化输出 LLM 驱动 DST
 
 ```python
 from pydantic import BaseModel
@@ -121,9 +121,9 @@ Update the state based on the latest user turn. Output only the JSON state."""
     return llm(prompt, response_model=RestaurantState)
 ```
 
-O Instructor + Pydantic garante um objeto de estado válido, sem regex, sem desajustes de esquema, sem slots alucinados.
+Instructor + Pydantic 保证有效状态对象──无需正则,没有模式不匹配,也没有幻觉槽位──
 
-### Passo 4: Avaliação da JGA
+### 步骤 4: JGA  avaliação
 
 ```python
 def joint_goal_accuracy(predicted_states, gold_states):
@@ -131,9 +131,9 @@ def joint_goal_accuracy(predicted_states, gold_states):
     return correct / len(predicted_states)
 ```
 
-Calibração: que fração de viradas o sistema consegue todas as slots corretas? Para MultiWOZ 2.4, os sistemas 2026 mais importantes: 80-83%.
+校准: sistema em que proporção de turnos de turnos vai ter todos os lugares de resposta? 2026 ano MultiWOZ 2.4 顶尖系统为8083%──你的领域系统在自己的狭窄词表上应超过这个水平,否则LLM 基线就胜你──
 
-### Passo 5: correcção de manuseio
+### 步骤 5: tratamento correcção
 
 ```python
 CORRECTION_CUES = {"actually", "no wait", "on second thought", "change that to"}
@@ -143,76 +143,76 @@ def is_correction(utterance):
     return any(cue in utterance.lower() for cue in CORRECTION_CUES)
 ```
 
-Em uma correção detectada, reescrever o último espaço atualizado em vez de anexar. É difícil de obter certo sem a ajuda do LLM. O padrão moderno: sempre deixe o LLM regenerar todo o estado da história em vez de atualizar gradualmente.
+检测到修正时,覆盖最近更新的槽位,而不是追加. 没有LLM辅助时很难做好.
 
-## Encurralagens
+## - Não.
 
-- **Full-history regeneration cost.**Deixar o MLL regenerar cada turno custa O ((n2) tokens totais.
-- **Schema drift.**Adicionar novos slots pós-hoc rompe dados antigos do treinamento.
-- **Case sensitivity.**"Itálico" vs. "Itálico" vs. "ITALIANO" normalizam-se em todos os lugares.
-- **Implicit inheritance.**Se o utilizador tiver especificado anteriormente "para 4 pessoas", uma nova solicitação para um tempo diferente não deve eliminar pessoas.
-- **Free-form vs closed-set.**Os nomes, horários e endereços precisam de espaços de forma livre; cozinhas e áreas estão fechadas.
+- **完整历史重生成成本。**Cada turno faz o Mestrado em Gestão de Recursos Humanos$O(n^2)$ limitar a duração histórica ou resumo da história
+- **模式漂移（Schema Drift）。**O aumento de espaços destruirá os dados do treinamento antigo, deve ser controlado por modo de versão.
+- **大小写敏感。**ItalyItalyItalyDifferent,应处处归归一化──
+- **隐式继承（Implicit Inheritance）。**Usuário anterior já explicou4 个人,新请求改变时间不应清空的人数──始终传进完整历史──
+- **自由文本与封闭集合。**姓名、時間、地址需要自由文本槽位,菜系与地区使用封闭集合──模式中混合两者──
 
-## Usá-lo
+## 实际应用(Use It)
 
-A pilha de 2026:
+Tecnologia de 2026:
 
-| Situation | Approach |
+| 场景 | 方法 |
 |-----------|----------|
-| Narrow domain (one or two intents) | Rule-based + regex |
-| Broad domain, labeled data available | LDST (LLaMA + LoRA on MultiWOZ-style data) |
-| Broad domain, no labels, prod-ready | LLM + Instructor + Pydantic schema |
-| Spoken / voice | ASR + normalizer + LLM-DST |
-| Multi-domain booking flow | Schema-guided LLM with per-domain Pydantic models |
-| Compliance-sensitive | Rule-based primary, LLM fallback with confirmation flow |
+| 狭窄领域（一两个意图） | 规则 + 正则 |
+| 广泛领域，有标注数据 | LDST（在 MultiWOZ 风格数据上使用 LLaMA + LoRA） |
+| 广泛领域，无标签，需生产可用 | LLM + Instructor + Pydantic 模式 |
+| 口语 / 语音 | ASR + 归一化器 + LLM-DST |
+| 多领域预订流程 | 模式引导 LLM，各领域使用独立 Pydantic 模型 |
+| 合规敏感 | 规则为主，带确认流程的 LLM 回退 |
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Salva como`outputs/skill-dst-designer.md`- Não .
+保存为 `outputs/skill-dst-designer.md`- Não .
 
 ```markdown
 ---
 name: dst-designer
-description: Design a dialogue state tracker — schema, extractor, update policy, evaluation.
+description: 设计对话状态跟踪器，包括模式、抽取器、更新策略和评估。
 version: 1.0.0
 phase: 5
 lesson: 29
 tags: [nlp, dialogue, task-oriented]
 ---
 
-Given a use case (domain, languages, vocab openness, compliance needs), output:
+给定用例（领域、语言、词表开放程度、合规需求），输出：
 
-1. Schema. Domain list, slots per domain, open vs closed vocabulary per slot.
-2. Extractor. Rule-based / seq2seq / LLM-with-Pydantic. Reason.
-3. Update policy. Regenerate-whole-state / incremental; correction handling; negation handling.
-4. Evaluation. Joint Goal Accuracy on a held-out dialogue set, slot-level precision/recall, confusion on the hardest slot.
-5. Confirmation flow. When to explicitly ask the user to confirm (destructive actions, low-confidence extractions).
+1. 模式（Schema）。领域列表、每个领域的槽位、每个槽位使用开放还是封闭词表。
+2. 抽取器（Extractor）。规则、seq2seq 或 LLM 配合 Pydantic，说明理由。
+3. 更新策略（Update Policy）。重生成完整状态或增量更新，修正处理、否定处理。
+4. 评估（Evaluation）。留出对话集上的联合目标准确率、槽位级精确率与召回率，以及最难槽位的混淆情况。
+5. 确认流程（Confirmation Flow）。何时明确要求用户确认，例如破坏性操作、低置信度抽取。
 
-Refuse LLM-only DST for compliance-sensitive slots without a rule-based secondary check. Refuse any DST that cannot roll back a slot on user correction. Flag schemas without version tags.
+对于合规敏感槽位，没有规则二次检查就拒绝仅用 LLM 的 DST。拒绝任何无法在用户修正时回退槽位的 DST。对没有版本标签的模式提出警示。
 ```
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Construir o rastreador de estado baseado em regras em `code/main.py`Para 3 slots (cozinha, área, preço).
-2. **Medium.**O mesmo conjunto de dados com o Instructor + Pydantic + um pequeno LLM. Compare JGA.
-3. **Hard.**Implementar ambos e rota: primária baseada em regras, LLM fallback quando baseada em regras emite < 2 slots com confiança.
+1. **简单。**Para a cozinha, a área, o preço, três lojas de construção.`code/main.py`Média de regras estado de seguimento, em 10 段人工构建对话上测试,测量 JGA──
+2. **中等。**Em um mesmo conjunto de dados, o Instructor + Pydantic + 小型 LLM, comparar JGA,并检查最难的轮次──
+3. **困难。** Realizar as duas coisas e executar os seguintes rotos: regras prioritárias, quando as regras não conseguem ter certeza de que a saída de pelo menos 2 slots é possível, voltar para o LLM.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| DST | Dialogue state tracking | Maintain the slot-value dict across dialogue turns. |
-| Slot | Unit of user intent | Named parameter the backend needs (cuisine, date). |
-| Domain | The task area | Restaurant, hotel, taxi — sets of slots. |
-| JGA | Joint Goal Accuracy | Fraction of turns where every slot is correct. All-or-nothing. |
-| MultiWOZ | The benchmark | Multi-domain WOZ dataset; standard DST evaluation. |
-| Ontology-free DST | No schema | Generate slot names and values directly, no fixed list. |
-| Correction | "Actually..." | Turn that overwrites a previously-filled slot. |
+| DST | 对话状态跟踪（Dialogue State Tracking） | 跨对话轮次维护槽位值字典。 |
+| 槽位（Slot） | 用户意图单位 | 后端所需的具名参数，例如菜系、日期。 |
+| 领域（Domain） | 任务范围 | 餐厅、酒店、出租车等槽位集合。 |
+| JGA | 联合目标准确率（Joint Goal Accuracy） | 每个槽位都正确的轮次比例，全对才计分。 |
+| MultiWOZ | 那个基准 | 多领域 WOZ 数据集，标准 DST 评估。 |
+| 无本体 DST（Ontology-Free DST） | 没有模式 | 直接生成槽位名和值，不使用固定列表。 |
+| 修正（Correction） | “其实……” | 覆盖之前已填槽位的轮次。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Budzianowski et al. (2018). MultiWOZ — A Large-Scale Multi-Domain Wizard-of-Oz](https://arxiv.org/abs/1810.00278) o critério de referência canônico.
-- [Feng et al. (2023). Towards LLM-driven Dialogue State Tracking (LDST)](https://arxiv.org/abs/2310.14970) Ajuste de instruções LLaMA + LoRA para DST.
-- [Heck et al. (2020). TripPy — A Triple Copy Strategy for Value Independent Neural Dialog State Tracking](https://arxiv.org/abs/2005.02877) o cavalo de trabalho DST baseado em cópias.
-- [King, Flanigan (2024). Unsupervised End-to-End Task-Oriented Dialogue with LLMs](https://arxiv.org/abs/2404.10753) TOD sem supervisão baseada em EM.
-- [MultiWOZ leaderboard](https://github.com/budzianowski/multiwoz) resultados canônicos da DST.
+- [Budzianowski 等（2018）：MultiWOZ：大规模多领域 Wizard-of-Oz（A Large-Scale Multi-Domain Wizard-of-Oz）](https://arxiv.org/abs/1810.00278)O que é isso?
+- [Feng 等（2023）：迈向 LLM 驱动的对话状态跟踪（Towards LLM-driven Dialogue State Tracking，LDST）](https://arxiv.org/abs/2310.14970): Fação DST's LLaMA + LoRA
+- [Heck 等（2020）：TripPy：用于值无关神经对话状态跟踪的三重复制策略（A Triple Copy Strategy for Value Independent Neural Dialog State Tracking）](https://arxiv.org/abs/2005.02877)A base de duplicação de DST
+- [King、Flanigan（2024）：使用 LLM 的无监督端到端任务型对话（Unsupervised End-to-End Task-Oriented Dialogue with LLMs）](https://arxiv.org/abs/2404.10753)O programa de trabalho é baseado em um programa de trabalho de trabalho.
+- [MultiWOZ 排行榜](https://github.com/budzianowski/multiwoz)O resultado é:

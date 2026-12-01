@@ -1,61 +1,61 @@
-# PNL multilíngue
+# 多语言自然语言处理 (NLP multilingue)
 
-> Um modelo, mais de 100 idiomas, zero dados de treinamento para a maioria deles. A transferência translangual é o milagre prático da década de 2020.
+> Um modelo, 100 diversas línguas, a maioria delas sem missão de treinamento dados.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 5 · 04 (GloVe, FastText, Subword), Phase 5 · 11 (Machine Translation)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 04（GloVe、FastText、子词 Subword）、阶段 5 · 11（机器翻译 Machine Translation）
+**Time:** 约 45 分钟
 
-## O problema
+## 问题(O problema)
 
-O inglês tem bilhões de exemplos rotulados. O urdu tem milhares. O maithili quase não tem nenhum. Qualquer sistema prático de NLP que atenda a um público global tem que trabalhar na longa cauda de línguas onde não existem dados de treinamento específicos de tarefas.
+O Inglês tem bilhões de marcas de marcas, o Urdu apenas milhares, o Maitili quase não existe. Qualquer sistema prático de PNL para usuários globais, tem que funcionar no longo prazo da missão de treinamento especial de dados.
 
-Os modelos multilíngues resolvem isto treinando um modelo em muitas línguas simultaneamente. A representação compartilhada permite que o modelo transfira as habilidades aprendidas em línguas de alto recurso para línguas de baixo recurso. Afinar o modelo com base na análise de sentimentos em inglês, e produz previsões surpreendentemente boas de sentimentos em Urdu fora da caixa. Isso é transferência interlingual de zero-shot, e remodelaram a forma como a PNL se transmite ao mundo.
+O modelo multi-lingual passa a treinar um modelo para resolver este problema em várias línguas. Compartilhamento mostra que o modelo vai transferir a capacidade de alta fonte de linguagem aprendida para a baixa fonte de linguagem.
 
-Esta lição descreve as compensações, os modelos canônicos e a única decisão que faz com que as equipes que trabalham em várias línguas se sentem em dificuldade: escolher uma língua fonte para a transferência.
+Esta aula explica os modelos clássicos e a decisão fácil de enganar: escolher a língua-fonte para a migração.
 
-## O conceito
+## 概念(O conceito)
 
-![Cross-lingual transfer via shared multilingual embedding space](../assets/multilingual.svg)
+![通过共享多语言嵌入空间实现跨语言迁移](../assets/multilingual.svg)
 
-**Shared vocabulary.**Os modelos multilíngues usam um sentencepiece ou wordpiece tokenizer treinado em texto de todas as línguas-alvo. O vocabulário é compartilhado: a mesma unidade de subpalavras representa o mesmo morfema em todas as línguas relacionadas. `anti-`em inglês e italiano, obtém o mesmo símbolo.
+**共享词表（Shared Vocabulary）。**Multi-linguística modelo de uso em todos os textos de língua-alvo treinado SentencePiece ou WordPiece 分词器──词表是共享的:相同子词单元在相关语言中表示相同语素──英语和意大利语中.`anti-`Vai ter a mesma palavra.
 
-**Shared representation.**Um transformador treinado em modelagem de linguagem mascarada em muitas línguas aprende que frases semânticamente semelhantes em diferentes línguas produzem estados ocultos semelhantes. mBERT, XLM-R e NLLB exibem isso. Embedings para "cat" em inglês agrupam perto de "chat" em francês e "gato" em espanhol, assim como embaixamentos de frases completas.
+**共享表示（Shared Representation）。**Em vários idiomas, os transformadores aprendem que as frases próximas de diferentes idiomas devem produzir um estado oculto semelhante.
 
-**Zero-shot transfer.**Afinal, a função de um modelo é de ajustar o modelo em dados rotulados em uma língua (geralmente inglês).
+**零样本迁移（Zero-Shot Transfer）。**Em uma linguagem (normalmente em inglês) de marcas de dados em modelos, quando se pensa em executar em qualquer outra linguagem que o modelo apoie, não é necessário marcas de linguagem alvo.
 
-**Few-shot fine-tuning.**Adicione 100-500 exemplos rotulados na língua-alvo. A precisão salta para 95-98% da linha de base inglês em tarefas de classificação. Esta é a alavanca mais econômica na PNL multilíngue.
+**少样本微调（Few-Shot Fine-Tuning）。**加入 100500 个目标语言标注样本,分类任务准确率就能跃升到英语基线的9598%──这是多语言NLP中性价格最高的单项手段──
 
-## Os modelos
+## 模型(Os Modelos)
 
-| Model | Year | Coverage | Notes |
+| 模型 | 年份 | 覆盖范围 | 说明 |
 |-------|------|----------|-------|
-| mBERT | 2018 | 104 languages | Trained on Wikipedia. First practical multilingual LM. Weak on low-resource. |
-| XLM-R | 2019 | 100 languages | Trained on CommonCrawl (much larger than Wikipedia). Sets the cross-lingual baseline. Base 270M, Large 550M. |
-| XLM-V | 2023 | 100 languages | XLM-R with 1M-token vocabulary (vs 250k). Better on low-resource. |
-| mT5 | 2020 | 101 languages | T5 architecture for multilingual generation. |
-| NLLB-200 | 2022 | 200 languages | Meta's translation model; includes 55 low-resource languages. |
-| BLOOM | 2022 | 46 languages + 13 programming | Open 176B LLM trained multilingually. |
-| Aya-23 | 2024 | 23 languages | Cohere's multilingual LLM. Strong on Arabic, Hindi, Swahili. |
+| mBERT | 2018 | 104 种语言 | 在 Wikipedia 上训练。第一个实用多语言语言模型，对低资源语言较弱。 |
+| XLM-R | 2019 | 100 种语言 | 在比 Wikipedia 大得多的 CommonCrawl 上训练，确立了跨语言基线。Base 为 270M，Large 为 550M。 |
+| XLM-V | 2023 | 100 种语言 | 词表从 250k 扩展为 1M 词元的 XLM-R，对低资源语言更好。 |
+| mT5 | 2020 | 101 种语言 | 用于多语言生成的 T5 架构。 |
+| NLLB-200 | 2022 | 200 种语言 | Meta 的翻译模型，包含 55 种低资源语言。 |
+| BLOOM | 2022 | 46 种自然语言 + 13 种编程语言 | 多语言训练的开放 176B LLM。 |
+| Aya-23 | 2024 | 23 种语言 | Cohere 的多语言 LLM，擅长阿拉伯语、印地语和斯瓦希里语。 |
 
-Selecione por caso de uso. Classificação funciona bem com base XLM-R como padrão sensato. tarefas geração exigem mT5 ou NLLB dependendo da tradução versus geração aberta. pares de trabalho de estilo LLM com Aya-23 ou Claude usando solicitação multilíngue explícita.
+按用例选择──分类任务采用XLM-R-base 作为合理默认值即可──生成任务根据翻译或开放生成的需求选择 mT5或NLLB──LLM 风格任务可搭配 Aya-23或Claude,并明确使用多语言提示──
 
-## A decisão sobre a língua-fonte (2026 investigação)
+## 源语言选择(A decisão da língua-fonte,2026年研究)
 
-A maioria das equipes utiliza o inglês como fonte de ajuste fino. Pesquisas recentes (2026) mostram que isso é muitas vezes errado.
+O uso de Inglês como língua de origem é um facto comum.
 
-A semelhança linguística prevê melhor qualidade de transferência do que o tamanho do corpo bruto. Para os alvos eslavos, o alemão ou o russo geralmente vencem o inglês. Para os alvos índicos, o hindi geralmente vence o inglês.**qWALS**A métrica de similaridade (2026, baseada nos recursos do Atlas Mundial de Estruturas de Línguas) quantifica isso. **LANGRANK**(Lin et al., ACL 2019) é um método separado e anterior que classifica línguas candidatas de origem a partir de uma combinação de semelhança linguística, tamanho do corpo e parentesco genético.
+语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相似性 语言相比 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语言 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语 语**qWALS**O índice de similaridade (→ 2026), baseado em características do conjunto de linguagens do mundo (→ 2026), será quantificado.**LANGRANK**(Lin 等, ACL 2019) é um método independente e mais antigo, combinando linguagem semelhança, tamanho e genealogia de linguagem, para classificar linguagens candidatas.
 
-Regra prática: se a sua língua-alvo tem um parente tipologicamente próximo de recursos, tente primeiro ajustar o que é, e depois compare com o inglês.
+Regra prática: se a língua-alvo existe um tipo de língua de alto recurso, primeiro tente uma pequena modulação na mesma, e depois a comparação com a língua inglesa.
 
 ```figure
 n5-crosslingual-bridge
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: classificação interlingual de zero-shot
+### 步骤 1:零样本跨语言分类(Classificação interlingual de tiros zero)
 
 ```python
 from transformers import AutoTokenizer, AutoModelForSequenceClassification
@@ -82,9 +82,9 @@ print(classify("मुझे यह उत्पाद पसंद है!", ["
 print(classify("J'adore ce produit !", ["positive", "negative", "neutral"]))
 ```
 
-Um modelo, três idiomas, a mesma API. XLM-R treinado em NLI transferir dados bem para classificação através do truque de envolvimento.
+Um modelo, três idiomas, a mesma API, através do treinamento de dados NLI XLM-R, através de técnicas, pode muito bem mudar para a classificação de tarefas.
 
-### Passo 2: espaço de inserção multilingue
+### 步骤 2:多语言嵌入空间 (Espaço de inserção multilíngue)
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -106,9 +106,9 @@ for eng, other in pairs:
     print(f"  {eng!r} <-> {other!r}: cos={sim:.3f}")
 ```
 
-As traduções ficam próximas no espaço de inserção. Uma frase inglesa diferente fica mais longe. É isso que faz com que a recuperação, agrupamento e semelhança interlinguários funcionem.
+互译文在嵌入空间中的距离接近,不同意义的英语句距离更远―― é por isso que a pesquisa translingüística, a concentração e a comparação podem funcionar.
 
-### Passo 3: Estratégia de ajuste fino de poucas tiras
+### 步骤 3:少样本微调策略(Few-Shot Fine-Tuning Strategy)
 
 ```python
 from transformers import TrainingArguments, Trainer
@@ -136,88 +136,88 @@ def few_shot_finetune(base_model, base_tokenizer, examples):
     return base_model
 ```
 
-Para 100-500 exemplos de linguagem-alvo, `num_train_epochs=5`E ...`learning_rate=2e-5`As taxas de aprendizagem mais altas causam o colapso do alinhamento multilingüe e obtém-se um modelo apenas em inglês.
+对于100500 个目标语言样本,`num_train_epochs=5`和 `learning_rate=2e-5`É um padrão estável. Uma taxa de aprendizagem mais alta levará à queda de várias línguas, e, eventualmente, apenas será possível lidar com o modelo do inglês.
 
-## Avaliação que realmente funcione
+## Evaluação que realmente funciona)
 
-- **Per-language accuracy on held-out sets.**Não é agregado, mas o agregado esconde a cauda longa.
-- **Benchmark against monolingual baseline.**Para línguas com dados suficientes, um modelo monolingüe treinado a partir do zero às vezes supera o multilingüe.
-- **Entity-level tests.**Os modelos multilíngues geralmente têm uma tokenization fraca para scripts longe do latim.
-- **Cross-lingual consistency.**O mesmo significado em duas línguas deve produzir a mesma previsão.
+- **在留出集上逐语言评估准确率。**Não olhes só para o valor total, o valor total oculta o seu final.
+- **与单语言基线比较。**Para linguagens com dados suficientes, um modelo monolingüe de treinamento de zero é, às vezes, superior a um modelo multilingüe.
+- **实体级测试（Entity-Level Tests）。**测试目标语言中的命名实体──多语言模型对与拉丁文字差较大的书写系统,往往分词较弱──
+- **跨语言一致性（Cross-Lingual Consistency）。**两种语言中相同含义应产生相同预测,测量其中差异──
 
-## Usá-lo
+## 实际应用(Use It)
 
-A pilha de 2026:
+Tecnologia de 2026:
 
-| Task | Recommended |
+| 任务 | 推荐方案 |
 |-----|-------------|
-| Classification, 100 languages | XLM-R-base (~270M) fine-tuned |
-| Zero-shot text classification | `joeddav/xlm-roberta-large-xnli` |
-| Multilingual sentence embeddings | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` |
-| Translation, 200 languages | `facebook/nllb-200-distilled-600M` (see lesson 11) |
-| Generative multilingual | Claude, GPT-4, Aya-23, mT5-XXL |
-| Low-resource language NLP | XLM-V or a domain-specific fine-tune on related high-resource language |
+| 100 种语言的分类 | 微调 XLM-R-base（约 270M） |
+| 零样本文本分类 | `joeddav/xlm-roberta-large-xnli` |
+| 多语言句子嵌入 | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` |
+| 200 种语言翻译 | `facebook/nllb-200-distilled-600M`（见第 11 课） |
+| 多语言生成 | Claude、GPT-4、Aya-23、mT5-XXL |
+| 低资源语言 NLP | XLM-V，或在相关高资源语言上进行领域专用微调 |
 
-Sempre orçar para ajustar a linguagem-alvo, se o desempenho é importante.
+Se se importa o efeito, é sempre o objectivo do orçamento.
 
-### O imposto de tokenização (o que vai mal para as línguas de baixo recurso)
+### 分词税:低资源语言问题(O Imposto de Tokenization)
 
-Os modelos multilíngues compartilham um tokenizer em todas as suas línguas. Esse vocabulário é treinado em um corpus dominado pelo inglês, francês, espanhol, chinês, alemão. Para qualquer língua fora do conjunto dominante, três impostos compõem silenciosamente:
+O modelo multi-linguístico permite que todas as línguas compartilhem um divisor de palavras.
 
-- **Fertility tax.**O texto de linguagem de baixo recurso tokeniza em muito mais tokens por palavra do que o inglês. Uma frase em hindi pode precisar de 3-5x os tokens de uma frase em inglês equivalente.
-- **Variant recovery tax.**Cada erro de digitação, variante diacrítica, desajuste de normalização de Unicode ou variação de caso se torna uma sequência não relacionada a início frio no espaço de inserção.
-- **Capacity spillover tax.**Os impostos 1 e 2 consomem posições de contexto, profundidade de camada e dimensões de incorporação. O que resta para o raciocínio real é sistematicamente menor do que o que uma linguagem de alto recurso obtém do mesmo modelo.
+- **词元膨胀税（Fertility Tax）。**低资源语言每一个词会被切成远多于英语的词语──一句印地语可能需要等义英语句 35 倍的词语,消耗相应倍数的上下文窗口、训练效率和延迟──
+- **变体恢复税（Variant Recovery Tax）。**Cada erro de letra, alteração de som, Unicode, em que se reúne uma grande variância, se transforma em uma sequência de inicialização em frio sem relação no espaço embuído.
+- **容量挤占税（Capacity Spillover Tax）。**Os dois tipos de custos consomem a posição, a profundidade de camada e a dimensão de inserção. O mesmo modelo deixa a capacidade de raciocínio real, sistematicamente menor que a capacidade de alta recursos de linguagem obtida.
 
-O sintoma prático: seu modelo treina normalmente em hindi, a curva de perda parece correta, a perplexidade de avaliação parece razoável e os resultados de produção são sutilmente errados. A morfologia desmorona no meio da frase. Inflações raras permanecem irrecuperaveis. **You cannot data-scale your way out of a broken tokenizer.**
+Os sintomas reais são: o modelo em indiano está em treinamento normal, a perda de curva parece ser correta, a avaliação da confusão também é razoável, mas a produção e produção são pequenas e pequenas errores.**分词器出了根本问题，扩大数据规模也救不了。**
 
-Mitigations: escolher um tokenizer com boa cobertura para a sua língua-alvo (o vocabulário de tokens 1M do XLM-V é uma solução direta); verificar a fertilidade da tokenização no texto-alvo mantido fora antes do treinamento; usar o fallback de nível de byte (SentencePiece `byte_fallback=True`, GPT-2-style byte-level BPE) para scripts verdadeiramente long tail, então nada é OOV.
+缓解方法:选择充分覆盖目标语言的分词器,XLM-V's 1M 词元词表就是直接修复; 训练前在留下的目标文本上验证词元膨胀率;对真正长尾的书写系统,使用字节级回退(Byte-Level Fallback),例如 SentencePiece's `byte_fallback=True`Ou GPT-2 风格字节级 BPE, assegurar que qualquer coisa não se torne OOV。
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Salva como`outputs/skill-multilingual-picker.md`- Não .
+保存为 `outputs/skill-multilingual-picker.md`- Não .
 
 ```markdown
 ---
 name: multilingual-picker
-description: Pick source language, target model, and evaluation plan for a multilingual NLP task.
+description: 为多语言 NLP 任务选择源语言、目标模型和评估计划。
 version: 1.0.0
 phase: 5
 lesson: 18
 tags: [nlp, multilingual, cross-lingual]
 ---
 
-Given requirements (target languages, task type, available labeled data per language), output:
+给定需求（目标语言、任务类型、每种语言可用的标注数据），输出：
 
-1. Source language for fine-tuning. Default English; check LANGRANK or qWALS if target language has a typologically close high-resource language.
-2. Base model. XLM-R (classification), mT5 (generation), NLLB (translation), Aya-23 (generative LLM).
-3. Few-shot budget. Start with 100-500 target-language examples if available. Zero-shot only if labeling is infeasible.
-4. Evaluation plan. Per-language accuracy (not aggregate), cross-lingual consistency, entity-level F1 on non-Latin scripts.
+1. 微调源语言（Source Language）。默认英语；如果目标语言存在类型接近的高资源语言，检查 LANGRANK 或 qWALS。
+2. 基础模型（Base Model）。XLM-R 用于分类，mT5 用于生成，NLLB 用于翻译，Aya-23 用于生成式 LLM。
+3. 少样本预算（Few-Shot Budget）。有条件时从 100–500 个目标语言样本开始，只有标注不可行时才采用零样本。
+4. 评估计划（Evaluation Plan）。逐语言准确率而非汇总值、跨语言一致性、非拉丁文字的实体级 F1。
 
-Refuse to ship a multilingual model without per-language evaluation — aggregate metrics hide long-tail failures. Flag scripts with low tokenization coverage (Amharic, Tigrinya, many African languages) as needing a model with byte-fallback (SentencePiece with byte_fallback=True, or byte-level tokenizer like GPT-2).
+没有逐语言评估就拒绝上线多语言模型，汇总指标会掩盖长尾失败。对于分词覆盖率较低的书写系统，例如阿姆哈拉语、提格雷尼亚语和许多非洲语言，指出需要支持字节回退的模型，例如设置 byte_fallback=True 的 SentencePiece，或类似 GPT-2 的字节级分词器。
 ```
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Execute o pipeline de classificação de tiros zero em 10 frases por língua em inglês, francês, hindi e árabe. Relate precisão em cada um. Você deve ver francês forte, hindi decente, árabe variável.
-2. **Medium.**Utilização`paraphrase-multilingual-MiniLM-L12-v2`Para construir um retriever interlingual sobre um pequeno corpus de línguas mistas.
-3. **Hard.**Compare a linguagem de origem inglesa e a linguagem de origem hindi para uma tarefa de classificação em hindi. Use 500 exemplos de linguagem-alvo para a linguagem de poucos tiros sob ambos os regimes. Relate qual fonte produz melhor precisão em hindi e quanto. Esta é a tese LANGRANK em miniatura.
+1. **简单。**Para cada 10 sentenças de inglês, francês, hindi e árabe, executar zero exemplos de classes de fluxo, relatar a taxa de precisão de cada língua.
+2. **中等。**Utilização `paraphrase-multilingual-MiniLM-L12-v2`, construção de um cross-lingual check-out em uma pequena biblioteca de linguagens misturas.
+3. **困难。**Para a tarefa de classificação de línguas indianas, em comparação com as linguagens de origem em inglês e indiano. Ambos os programas usam 500 amostras de línguas-alvo para realizar pequenas pequenas pequenas modificações.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Multilingual model | One model, many languages | Shared vocabulary and parameters across languages. |
-| Cross-lingual transfer | Train on one language, run on another | Fine-tune on source, evaluate on target without target-language labels. |
-| Zero-shot | No target-language labels | Transfer without fine-tuning on the target language. |
-| Few-shot | Small target labels | 100-500 target-language examples used for fine-tuning. |
-| mBERT | First multilingual LM | 104-language BERT pretrained on Wikipedia. |
-| XLM-R | Standard cross-lingual baseline | 100-language RoBERTa pretrained on CommonCrawl. |
-| NLLB | Meta's 200-language MT | No Language Left Behind. Includes 55 low-resource languages. |
+| 多语言模型（Multilingual Model） | 一个模型，多种语言 | 跨语言共享词表和参数。 |
+| 跨语言迁移（Cross-Lingual Transfer） | 在一种语言上训练，在另一种语言上运行 | 在源语言上微调，在没有目标语言标签的情况下评估目标语言。 |
+| 零样本（Zero-Shot） | 没有目标语言标签 | 不在目标语言上微调就进行迁移。 |
+| 少样本（Few-Shot） | 少量目标语言标签 | 使用 100–500 个目标语言样本微调。 |
+| mBERT | 第一个多语言语言模型 | 在 Wikipedia 上预训练、覆盖 104 种语言的 BERT。 |
+| XLM-R | 标准跨语言基线 | 在 CommonCrawl 上预训练、覆盖 100 种语言的 RoBERTa。 |
+| NLLB | Meta 的 200 语言机器翻译 | No Language Left Behind，包含 55 种低资源语言。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Conneau et al. (2019). Unsupervised Cross-lingual Representation Learning at Scale](https://arxiv.org/abs/1911.02116)O papel XLM-R.
-- [Pires, Schlinger, Garrette (2019). How Multilingual is Multilingual BERT?](https://arxiv.org/abs/1906.01502) o artigo de análise que iniciou a linha de investigação sobre transferência translangual.
-- [Costa-jussà et al. (2022). No Language Left Behind](https://arxiv.org/abs/2207.04672) Papel NLLB-200.
-- [Üstün et al. (2024). Aya Model: An Instruction Finetuned Open-Access Multilingual Language Model](https://arxiv.org/abs/2402.07827)Aya, o LLM multilingue da Cohere.
-- [Language Similarity Predicts Cross-Lingual Transfer Learning Performance (2026)](https://www.mdpi.com/2504-4990/8/3/65) o documento de língua-fonte QWALS/LANGRANK.
+- [Conneau 等（2019）：大规模无监督跨语言表示学习（Unsupervised Cross-lingual Representation Learning at Scale）](https://arxiv.org/abs/1911.02116)O que é que é o problema?
+- [Pires、Schlinger、Garrette（2019）：多语言 BERT 有多多语言？（How Multilingual is Multilingual BERT?）](https://arxiv.org/abs/1906.01502)O estudo foi concluído em outubro de 2015.
+- [Costa-jussà 等（2022）：不让任何语言掉队（No Language Left Behind）](https://arxiv.org/abs/2207.04672)O artigo 1.o do Tratado de Maastricht é publicado em
+- [Üstün 等（2024）：Aya 模型：指令微调的开放多语言语言模型（Aya Model: An Instruction Finetuned Open-Access Multilingual Language Model）](https://arxiv.org/abs/2402.07827):Cohere 的多语言 LLM Aya。
+- [语言相似性预测跨语言迁移学习表现（Language Similarity Predicts Cross-Lingual Transfer Learning Performance，2026）](https://www.mdpi.com/2504-4990/8/3/65):QWALS / LANGRANK 源语言选择论文──

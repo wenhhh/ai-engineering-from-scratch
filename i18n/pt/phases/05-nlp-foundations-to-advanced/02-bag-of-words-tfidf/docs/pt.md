@@ -1,44 +1,46 @@
-# Saco de Palavras, TF-IDF e Representação de Texto
+# 词袋、TF-IDF 与文本表示(Saco de Palavras, TF-IDF e Representação de Texto)
 
-> A TF-IDF ainda supera as embarcações em tarefas bem definidas em 2026.
+> Antes de mais, repensem. Até 2026, em tarefas definidas na fronteira, a TF-IDF ainda poderá vencer em
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 01 (Text Processing), Phase 2 · 02 (Linear Regression from Scratch)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 01（文本处理，Text Processing），阶段 2 · 02（从零实现线性回归，Linear Regression from Scratch）
+**Time:** ~75 分钟
 
-## O problema
+## 问题(O problema)
 
-O modelo precisa de números.
+O modelo precisa de números, mas você tem um código.
 
-Cada pipeline de PNL tem que responder à mesma pergunta. Como transformar um fluxo de tokens de comprimento variável em um vetor de tamanho fixo que um classificador pode consumir. A primeira resposta que o campo aterrou foi a mais estúpida que funciona. Conte as palavras. Faça um vetor.
+Cada linha de tratamento de linguagem natural deve responder à mesma pergunta: como transformar a longitude variable de palavras em longitude definida disponível em um aparelho?
 
-Esse vetor tem levado mais produção de PNL do que qualquer modelo de incorporação. Filtros de spam, classificadores de tópicos, detecção de anomalias de registro, classificação de pesquisa (antes do BM25), a primeira onda de análise de sentimentos, a primeira década de benchmarks acadêmicos de PNL. 2026 os profissionais ainda alcançam primeiro em tarefas de classificação estreita. É rápido, interpretável e muitas vezes indistinguível de um modelo de inserção de parâmetros de 400M em tarefas onde a presença da palavra é o que importa.
+Esta série de produção de NLP é mais aplicada do que qualquer modelo embutida: spam spam, subjetos de classificação, registros de anomalias, pesquisas anteriores ao BM25 e pesquisas de classificação, análise emocional inicial e pesquisa acadêmica do NLP. Até 2026, os profissionais ainda o escolherão em tarefas de classificação definidas.
 
-Esta lição constrói uma bolsa de palavras, depois TF-IDF, a partir do zero, mostra o scikit-learn fazendo o mesmo em três linhas, e depois nomeia o modo de falha que faz você alcançar as incorporações.
+Este curso começa com a implementação do TF-IDF, e mostra como você pode fazer o mesmo trabalho com três código, e explica quais falhas podem fazer você mudar de configuração.
 
-## O conceito
+## 概念(O conceito)
 
-**Bag of Words (BoW)**Para cada documento, conte quantas vezes cada palavra vocabulário aparece.`i`É a contagem de palavras.`i`- Não .
+**词袋（Bag of Words，BoW）**舍弃顺序──对每篇文档,统计词表中每词出现的次数──向量长度就是词表大小,位置 `i`存放词                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          `i`O número de pessoas.
 
-**TF-IDF**Uma palavra que aparece em todos os documentos é pouco informativa, por isso diminui-a. Uma palavra rara em todo o corpo, mas frequente em um único documento é sinal, por isso diminui-a.
+**词频–逆文档频率（Term Frequency–Inverse Document Frequency，TF-IDF）**重新加权词袋── em cada documento, a quantidade de palavras que aparecem com baixa informação, deve diminuir o peso; em toda a biblioteca de linguagem, raramente, mas em um determinado documento, as palavras que aparecem com frequência, devem aumentar o peso──
 
+```math
+\begin{aligned}
+\text{TF-IDF}(w, d) &= \text{TF}(w, d) \cdot \text{IDF}(w) \\
+&= \frac{\mathop{\mathrm{count}}(w \text{ in } d)}{|d|} \cdot \log\frac{N}{\mathop{\mathrm{df}}(w)}
+\end{aligned}
 ```
-TF-IDF(w, d) = TF(w, d) * IDF(w)
-             = count(w in d) / |d| * log(N / df(w))
-```
 
-Onde ?`TF`é a frequência do termo no documento, `df`é a frequência do documento (quantos documentos contêm a palavra), `N`O documento é total.`log`Mantém o peso limitado para palavras onipresentes.
+Entre eles `TF`É o que é o "Term Frequency" (frequência do termo),`df`↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑ ↑`N`É o número total de arquivos.`log`O poder de palavras de surgimento universal permanece em um alcance limitado.
 
-Propriedade chave: ambos produzem vetores escassos com eixos interpretáveis. Você pode olhar para os pesos de um classificador treinado e ler quais palavras empurram um documento em direção a cada classe.
+关键性质:两者都会生成坐标轴可解释的稀疏向量 (稀疏向量)                                                                                                                                                                                                                                                  
 
 ```figure
 bow-tfidf
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: construir o vocabulário
+### 步骤 1:构建词表(Construir o vocabulário)
 
 ```python
 def build_vocab(docs):
@@ -50,9 +52,9 @@ def build_vocab(docs):
     return vocab
 ```
 
-Entrada: lista de documentos tokenizados (qualquer tokenizer de nível de palavra o fará; o `code/main.py`Esta lição utiliza uma variante simplificada em minúsculas).`{word: index}`O índice de palavras 0 é a primeira palavra vista no primeiro documento.
+输入: já分词文档的列表,任意词级分词器均可;本课 `code/main.py`Utilize uma simplificada tradução.`{word: index}`字典──稳定的插入顺序 significa índice 0 对应第一篇文档中最先遇到的词──不同实现约定不同,skikit-learn 按字母顺序排序──
 
-### Passo 2: Saco de palavras
+### 步骤 2:词袋 (Saco de palavras)
 
 ```python
 def bag_of_words(docs, vocab):
@@ -71,9 +73,9 @@ def bag_of_words(docs, vocab):
 [[1, 1, 1, 1, 0], [2, 0, 0, 0, 1]]
 ```
 
-As linhas são documentos, as colunas são índices de vocabulário.`[i][j]`É "quantas vezes palavra `j`aparece no documento `i`. " Doc 1 tem `cat`- Doutor 0 fez.`ran`zero vezes porque não o fez.
+行对应文档,列对应词表索引──元素 `[i][j]`Expressão`j`Em arquivo`i`Número de vezes que aparecem ──文档 1 的 `cat`计数是两次,因为 realmente apareceu duas vezes; arquivo 0 `ran`O número é zero, porque não apareceu.
 
-### Passo 3: frequência dos termos e frequência dos documentos
+### 步骤 3:词频与文档频率(Frequência do termo e frequência do documento)
 
 ```python
 import math
@@ -96,9 +98,9 @@ def inverse_document_frequency(df, n_docs):
     return [math.log((n_docs + 1) / (d + 1)) + 1 for d in df]
 ```
 
-Dois truques de suavizamento que valham a pena nomear.`(n+1)/(d+1)`Evita-se .`log(x/0)`- A trailha .`+1`As aplicações de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de software de como para para para para para para para para para para para para para para para para para para para para para para para os de software de software de software de software de software de software de de software de software`log(N/df)`Ambas funcionam, a versão suave é mais amigável.
+Há duas técnicas de suavização dignas de nota:`(n+1)/(d+1)` evit `log(x/0)`- O que é ?`+1`Garantização de que em todos os documentos aparecem palavras ainda IDF 1, em vez de 0, com um pouco de aprendizagem 默认行为一致──其他实现原始使用的`log(N/df)`两种都可行, simplificada versão mais fácil de usar
 
-### Passo 4: TF-IDF
+### 步骤 4: T-F-IDF
 
 ```python
 def tfidf(bow_matrix):
@@ -124,9 +126,9 @@ def tfidf(bow_matrix):
 >>> tfidf(bow)
 ```
 
-Três documentos, cinco palavras vocabulares (`the`- Não .`cat`- Não .`sat`- Não .`dog`- Não .`ran` ).`the`Aparece em todos os três, por isso, as forças armadas são baixas.`dog`Os vetores são escassos (a maioria das entradas são pequenas) e as palavras discriminatórias pop.
+三篇文档,词表含五个词(`the`- Não.`cat`- Não.`sat`- Não.`dog`- Não.`ran`)。`the`Em três capítulos todos aparecem, portanto, IDF 低;`dog`Apenas aparecem em um artigo, portanto, IDF 高── em um quadro de palavras reais que contêm milhares de palavras, estes veículos são raros.
 
-### Passo 5: Normalização de linhas L2
+### 步骤 5:逐行 L2 归一化(L2 normalizar as linhas)
 
 ```python
 def l2_normalize(matrix):
@@ -137,11 +139,11 @@ def l2_normalize(matrix):
     return out
 ```
 
-Sem normalização, um documento mais longo obtém um vetor maior e domina as pontuações de semelhança. Normalização L2 coloca cada documento na hiperesfera unidade.
+Não se torna um conjunto de documentos (normal) quando o volume de um documento é maior, a mesma se torna um conjunto de documentos (por exemplo, um conjunto de documentos) que se coloca em uma unidade de superesfera.
 
-## Usá-lo
+## 实际应用(Use It)
 
-O Scikit-Learn vai enviar a versão de produção.
+A aprendizagem é um processo de produção e de realização.
 
 ```python
 from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
@@ -158,39 +160,39 @@ tfidf = tfidf_vectorizer.fit_transform(docs)
 print(tfidf.toarray().round(3))
 ```
 
-`CountVectorizer`faz tokenization, vocabulário e BoW em uma chamada. `TfidfVectorizer`Para 100k documentos, a versão densa não cabe na memória; permaneça densa até que o classificador exija densa.
+`CountVectorizer`Uma vez调用完成分词、词表构建和词袋表示──`TfidfVectorizer`额外加入 IDF 加权和 L2 归归化──都返回稀疏矩阵──对100k篇文档,密版本无法装进内存;在分类器明确要求密数据前,一直保留稀疏表示──
 
-Os botões que mudam tudo:
+Para efeitos significativos dos resultados:
 
-| Arg | Effect |
+| 参数 | 作用 |
 |-----|--------|
-| `ngram_range=(1, 2)` | Include bigrams. Usually boosts classification. |
-| `min_df=2` | Drop words in fewer than 2 docs. Trims vocabulary on noisy data. |
-| `max_df=0.95` | Drop words in more than 95% of docs. Approximates stopword removal without a hardcoded list. |
-| `stop_words="english"` | scikit-learn's builtin stopword list. Task-dependent — sentiment analysis should *not* drop negations. |
-| `sublinear_tf=True` | Use `1 + log(tf)` instead of raw `tf`. Helps when a term repeats many times in one doc. |
+| `ngram_range=(1, 2)` | 包含二元词组（Bigram），通常能改善分类效果。 |
+| `min_df=2` | 丢弃出现在少于 2 篇文档中的词，在噪声数据上缩减词表。 |
+| `max_df=0.95` | 丢弃出现在超过 95% 文档中的词，无须硬编码列表即可近似移除停用词。 |
+| `stop_words="english"` | 使用 scikit-learn 内置停用词列表。是否使用取决于任务，情感分析*不应*移除否定词。 |
+| `sublinear_tf=True` | 用 `1 + log(tf)` 代替原始 `tf`，适合某个词在单篇文档中反复出现的情况。 |
 
-### Quando o TF-IDF ainda vencer (a partir de 2026)
+### O TF-IDF  ainda venceo, até 2026 anos ((quando o TF-IDF ainda vence)
 
-- Detecção de spam, rotulagem de tópicos, sinalização de anomalias de registro.
-- Regimes de baixo nível de dados (centenas de exemplos rotulados).
-- Qualquer lugar que tenha latência, TF-IDF mais um modelo linear responde em microsecondas.
-- Sistemas que precisam explicar as suas previsões, inspecionar os coeficientes do classificador, as palavras mais positivas são a razão.
+- 垃垃邮检测、主题标注和日志异常标注── é importante se os termos aparecem, e não as diferenças de linguagem.
+- O programa de formação de dados é um dos principais programas de formação de dados da rede de dados.
+- 任何重视延迟的场景──TF-IDF 加线性模型可在微秒内回答,通过变压器为文档生成嵌入则需要10-100ms──
+- 必須解释预测结果的系统──查看分类器系数,正向重量最高的词就是预测原因──
 
-### Quando o TF-IDF falhar
+### TF-IDF 何时失效 ((quando TF-IDF falha)
 
-Considerem estes dois documentos:
+Uma forma de falha é para o significado de vista sem ver.
 
-- "O filme não foi bom".
-- "O filme foi excelente".
+- O filme não foi bom.
+- O filme foi excelente.
 
-Uma é uma revisão negativa, outra é positiva, a sua sobreposição entre os TF e os IDF é exatamente o mesmo.`{the, movie, was}`Um classificador de sacos de palavras tem que memorizar essa palavra .`not`Próximo`good`Pode aprender isto com dados suficientes, mas nunca tão graciosamente como um modelo que entende a sintaxe.
+Uma é um comentário negativo, uma é um comentário positivo.`{the, movie, was}`词袋分类器 deve lembrar-se:`good`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `not`O sistema de dados é bastante rápido para aprender, mas não é sempre fácil entender o modelo de linguagem.
 
-O outro fracasso: palavras fora do vocabulário na inferência.`Zoomer-approved`Se o token não apareceu no treinamento, as palavras-chave (leção 04) lidam com isso.
+另一种失效是推理时出现词表外词 ()                                                                                                                                                                                                                                                       `Zoomer-approved`Não sei como lidar com isso.
 
-### Embedings híbridos: TF-IDF ponderados
+### 混合方案:TF-IDF 加权嵌入(TF-IDF embutidos ponderados)
 
-O padrão pragmático de 2026 para classificação de dados médios: utilizar pesos TF-IDF como atenção sobre as incorporações de palavras.
+2026 面向中等数据规模分类的实用默认方案:将 TF-IDF 权重用作词嵌入上的注意力 (Attention)
 
 ```python
 def tfidf_weighted_embedding(doc, tfidf_scores, embedding_table, dim):
@@ -209,56 +211,56 @@ def tfidf_weighted_embedding(doc, tfidf_scores, embedding_table, dim):
     return [v / total_weight for v in vec]
 ```
 
-Você obtém capacidade semântica a partir de embebimentos e ênfase em palavras raras a partir de TF-IDF. Classificador treina no vetor em conjunto. Isso supera por si só para classificação de sentimento, tópico e intenção abaixo de cerca de 50 mil exemplos rotulados.
+嵌入提供语义能力,TF-IDF 突出稀有词──分类器在池化 (池化) 后的向量上训练── para o modelo de marcação menor que cerca de 50k de emoção、 tópico e intenção 分类, esta é melhor do que a utilização única de qualquer um dos métodos.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Salva como`outputs/prompt-vectorization-picker.md`- Não .
+保存为 `outputs/prompt-vectorization-picker.md`- Não .
 
 ```markdown
 ---
 name: vectorization-picker
-description: Given a text-classification task, recommend BoW, TF-IDF, embeddings, or a hybrid.
+description: 根据文本分类任务，推荐词袋（BoW）、TF-IDF、嵌入（Embedding）或混合方案。
 phase: 5
 lesson: 02
 ---
 
-You recommend a text-vectorization strategy. Given a task description, output:
+你负责推荐文本向量化（Text vectorization）策略。根据任务描述，输出：
 
-1. Representation (BoW, TF-IDF, transformer embeddings, or a hybrid). Explain why in one sentence.
-2. Specific vectorizer configuration. Name the library. Quote the arguments (`ngram_range`, `min_df`, `max_df`, `sublinear_tf`, `stop_words`).
-3. One failure mode to test before shipping.
+1. 表示方式（词袋、TF-IDF、Transformer 嵌入或混合方案），用一句话解释原因。
+2. 具体向量化器配置。给出库名，列出参数（`ngram_range`、`min_df`、`max_df`、`sublinear_tf`、`stop_words`）。
+3. 交付前应测试的一种失效情况。
 
-Refuse to recommend embeddings when the user has under 500 labeled examples unless they show evidence of semantic failure in a TF-IDF baseline. Refuse to remove stopwords for sentiment analysis (negations carry signal). Flag class imbalance as needing more than a vectorizer change.
+用户标注样本少于 500 个时，拒绝推荐嵌入，除非用户提供了 TF-IDF 基线在语义上失效的证据。拒绝为情感分析移除停用词（否定词携带信号）。指出类别不平衡（Class imbalance）不能仅靠更换向量化器解决。
 
-Example input: "Classifying 30k customer support tickets into 12 categories. Most tickets are 2-3 sentences. English only. Need explainability for audit logs."
+输入示例：“将 30k 条客户支持工单分成 12 类。大多数工单有 2-3 句话。仅英语。审计日志需要可解释性。”
 
-Example output:
+输出示例：
 
-- Representation: TF-IDF. 30k examples is not small; explainability requirement rules out dense embeddings.
-- Config: `TfidfVectorizer(ngram_range=(1, 2), min_df=3, max_df=0.95, sublinear_tf=True, stop_words=None)`. Keep stopwords because category keywords sometimes are stopwords ("not working" vs "working").
-- Failure to test: verify `min_df=3` does not drop rare category keywords. Run `get_feature_names_out` filtered by class and eyeball.
+- 表示方式：TF-IDF。30k 个样本不算少，可解释性要求排除了稠密嵌入。
+- 配置：`TfidfVectorizer(ngram_range=(1, 2), min_df=3, max_df=0.95, sublinear_tf=True, stop_words=None)`。保留停用词，因为类别关键词有时正是停用词（“not working”与“working”）。
+- 待测失效情况：确认 `min_df=3` 不会丢弃稀有类别的关键词。运行 `get_feature_names_out`，按类别筛选后人工检查。
 ```
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Implementação `cosine_similarity(doc_vec_a, doc_vec_b)`Verificar que os documentos idênticos têm uma pontuação de 1,0 e os documentos de vocabulário disjunto 0,0.
-2. **Medium.**Adicionar`n-gram`apoio a`bag_of_words`Parâmetro .`n`Produz contagens sobre `n`-Testa isso.`n=2`- Não .`["the", "cat", "sat"]`produz conteúdos de bigram para `["the cat", "cat sat"]`- Não .
-3. **Hard.**Construa o híbrido de incorporação ponderada TF-IDF acima usando vetores GloVe 100d (descarregar uma vez, cache). Compare a precisão da classificação com a simples TF-IDF e as simples incorporações medias em conjunto no conjunto de dados 20 Newsgroups. Relatório que ganha onde.
+1. **简单。**Em L2                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `cosine_similarity(doc_vec_a, doc_vec_b)` Verificação do mesmo arquivo com uma pontuação de 1.0, palavra表完全不相交的文档分分为0.0♦
+2. **中等。**Por`bag_of_words`添加 `n-gram`支持──参数 `n` 生成`n`元词组的计数──测试对 `["the", "cat", "sat"]`Utilização `n=2`- Não, não.`["the cat", "cat sat"]`O número de palavras é de 2%.
+3. **困难。**Utilize GloVe 100d 向量(download一次并缓存) para realizar os acima mencionados programas de inserção de dados em 20 Newsgroups, comparar a taxa de precisão com a taxa de inserção de dados em termos de TF-IDF, relatar os métodos em quais as situações de sucesso.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| BoW | Word frequency vector | Counts of vocabulary words in one document. Throws away order. |
-| TF | Term frequency | Count of a word in a document, optionally normalized by document length. |
-| DF | Document frequency | Count of documents containing the word at least once. |
-| IDF | Inverse document frequency | `log(N / df)` smoothed. Downweights words that appear everywhere. |
-| Sparse vector | Mostly zeros | Vocabulary is typically 10k-100k words; most are absent from any given document. |
-| Cosine similarity | Vector angle | Dot product of L2-normalized vectors. 1 is identical, 0 is orthogonal. |
+| 词袋（BoW） | 词频向量 | 一篇文档中词表各词的计数，舍弃顺序。 |
+| 词频（TF） | 词出现频率 | 词在文档中的计数，可选择按文档长度归一化。 |
+| 文档频率（DF） | 文档出现频率 | 至少包含该词一次的文档数量。 |
+| 逆文档频率（IDF） | 文档频率的逆向度量 | 平滑后的 `log(N / df)`，降低到处都出现的词的权重。 |
+| 稀疏向量（Sparse vector） | 大多为零 | 词表通常含 10k-100k 个词；其中大多数不会出现在任意一篇给定文档中。 |
+| 余弦相似度（Cosine similarity） | 向量夹角 | L2 归一化向量的点积，1 表示相同，0 表示正交。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [scikit-learn — feature extraction from text](https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction) a referência canónica da API, mais notas em cada botão.
-- [Salton, G., & Buckley, C. (1988). Term-weighting approaches in automatic text retrieval](https://www.sciencedirect.com/science/article/pii/0306457388900210) o papel que fez do TF-IDF o padrão durante uma década.
-- ["Why TF-IDF Still Beats Embeddings" — Ashfaque Thonikkadavan (Medium)](https://medium.com/@cmtwskb/why-tf-idf-still-beats-embeddings-ad85c123e1b2) 2026 assumir quando o método antigo vence e porquê.
+- [scikit-learn：文本特征提取（Feature extraction from text）](https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction)A partir daí, o processo de criação de um novo sistema de gestão de dados é realizado.
+- [Salton, G. 与 Buckley, C.（1988）：自动文本检索中的词项加权方法（Term-weighting approaches in automatic text retrieval）](https://www.sciencedirect.com/science/article/pii/0306457388900210)O TF-IDF tornou-se um tema de preferência na década seguinte.
+- [为什么 TF-IDF 仍能胜过嵌入（Why TF-IDF Still Beats Embeddings），Ashfaque Thonikkadavan，Medium](https://medium.com/@cmtwskb/why-tf-idf-still-beats-embeddings-ad85c123e1b2)A partir de 2026 anos, o velho método de como vencer e suas causas

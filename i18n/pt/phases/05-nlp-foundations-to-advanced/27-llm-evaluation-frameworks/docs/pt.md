@@ -1,62 +1,62 @@
-# Avaliação do Mestrado em Direito Jurídico  RAGAS, DeepEval, G-Eval
+# Mestrado em Direito e Direito (LLM)  avaliação  avaliação:RAGAS、DeepEval、G-Eval
 
-> A correspondência exata e a F1 não têm equivalência semântica. A revisão humana não é escalavel. LLM-as-judge é a resposta de produção  com calibração suficiente para confiar no número.
+> 精确匹配和 F1 会遗漏语义等价,复核人工难以扩展──Use LLM 作裁判是生产方案,但必须充分校准,才能信任分数──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 13 (Question Answering), Phase 5 · 14 (Information Retrieval)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 13（问答 Question Answering）、阶段 5 · 14（信息检索 Information Retrieval）
+**Time:** 约 75 分钟
 
-## O problema
+## 问题(O problema)
 
-O teu sistema RAG responde: "29 de Junho de 2007".
-A referência do ouro é: "29 de Junho de 2007".
-O Match exacto marca 0, o F1 marca 75%. Um humano marca 100%.
+RAG 系统回答:June 29th, 2007.(2007年 6月 29 日)
+标准参考答案是:29 de junho de 2007.。
+O resultado é de 0,F1 de 75%, mas os humanos dão 100%.
 
-Agora multiplica por 10.000 casos de teste. Multiplica novamente por cada mudança no retriever, em pedaços, em pedidos ou no modelo. Você precisa de um avaliador que entenda o significado, funciona a uma escala barata, não mente sobre regressões e apresenta os modos de falha certos.
+Agora, multiplica-o por 10 mil casos de teste, multiplica-o por cada mudança de pesquisador, bloco, dica ou modelo. Você precisa de um avaliador que compreenda o significado de uma operação em escala de baixo custo que não vai voltar a oculto e que pode revelar um verdadeiro modelo de fracasso.
 
-2026 tem três estruturas que possuem este problema.
+Em 2026 existem três quadros que regem esta questão:
 
-- **RAGAS.**Avaliação de avaliação de geração de recuperação-agumentada. Quatro métricas RAG (filidade, relevância de resposta, precisão de contexto, recall de contexto) com backends de NLI + LLM-juiz.
-- **DeepEval.**Pito para LLM. G-Eval, conclusão de tarefas, alucinação, métricas de viés. CI/CD nativo.
-- **G-Eval.**Um método (e uma métrica DeepEval): LLM-as-judge com cadeia de pensamento, critérios personalizados, pontuação 0-1.
+- **RAGAS。**检索增强生成评估(Retrieval-Augmented Generation ASsment) ⋅四个RAG指标:忠实性、答案相关性、上下文精确率、上下文召回率,采用NLI + LLM 裁判后端,有研究支且轻量──
+- **DeepEval。**面向 LLM Pyest, fornecendo G-Eval Tasks completude Haloes e desvios indicadores, original
+- **G-Eval。**Uma forma, também DeepEval indicador:
 
-Esta lição constrói a intuição para o método e a camada de confiança ao seu redor.
+O Mestrado em Direito e Direito (LLM) é um dos principais fundadores da aprendizagem.
 
-## O conceito
+## 概念(O conceito)
 
-![Four evaluation dimensions, LLM-as-judge architecture](../assets/llm-evaluation.svg)
+![四个评估维度与 LLM 裁判架构](../assets/llm-evaluation.svg)
 
-**LLM-as-judge.**Substituir uma métrica estática por um LLM que marca os resultados dados por uma rubrica.`(query, context, answer)`"Ponto 0-1 na fidelidade". Retorna a pontuação.
+**LLM 作裁判（LLM-as-Judge）。**Utilizando o critério de avaliação de resultados de LLM                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 `(query, context, answer)`, 提示裁判 LLM: 按忠实打 01 分,返回分数──
 
-Por que funciona: os LLM aproximam o julgamento humano a uma pequena fracção do custo.$0.003 per scored case enables 1000-sample regression eval runs for under $5.
+Causas eficazes: LLM é muito inferior ao custo de artefatos, como o julgamento humano. GPT-4o-mini, por exemplo, utiliza cerca de 0,003 dólares por avaliação, fazendo com que 1000 amostras sejam avaliadas em torno de 5 dólares.
 
-Por que falha silenciosamente:
+Causas do silêncio:
 
-1. **Judge bias.**Os juízes preferem respostas mais longas, respostas da família modelo, respostas que correspondem ao estilo de resposta.
-2. **JSON parsing failures.**Má pontuação JSON → NaN → silenciosamente excluída do agregado. Os usuários RAGAS conhecem esta dor. Porta com modo de tentativa/exceto + falha explícita.
-3. **Drift over model versions.**A atualização do juiz muda todas as métricas.
+1. **裁判偏差（Judge Bias）。**裁判偏好长答案、同系列模型生成的答案,以及符合提示词风格的答案──
+2. **JSON 解析失败。**错误 JSON → NaN 分数 → 被然排除在汇总之外,RAGAS Usuário muito familiar com este problema.
+3. **跨模型版本漂移。**升级裁判会改变所有指标──固定裁判模型及版本──
 
-**The RAG four.**
+**RAG 四项指标。**
 
-| Metric | Question | Backend |
+| 指标 | 问题 | 后端 |
 |--------|----------|---------|
-| Faithfulness | Does each claim in the answer come from the retrieved context? | NLI-based entailment |
-| Answer relevance | Does the answer address the question? | Generate hypothetical questions from answer; compare to real question |
-| Context precision | Of retrieved chunks, what fraction were relevant? | LLM-judge |
-| Context recall | Did retrieval return everything needed? | LLM-judge against gold answer |
+| 忠实性（Faithfulness） | 答案的每项主张是否来自检索上下文？ | 基于 NLI 的蕴含判断 |
+| 答案相关性（Answer Relevance） | 答案是否回应问题？ | 根据答案生成假想问题，与真实问题比较 |
+| 上下文精确率（Context Precision） | 检索块中相关块占多少？ | LLM 裁判 |
+| 上下文召回率（Context Recall） | 检索是否返回所有所需内容？ | LLM 裁判对照标准答案 |
 
-**G-Eval.**Define um critério personalizado: "A resposta cita a fonte correta?" A estrutura se expande automaticamente em etapas de avaliação de cadeia de pensamento, em seguida, pontuação 0-1. Boa para dimensões de qualidade específicas de domínio RAGAS não cobre.
+**G-Eval。** define padrões auto-definidos, por exemplo 答案是否引用正确来源── framework automatically extended for thought维链 assessment steps, re-give 01 分── adaptado ao RAGAS não abrangido áreas de dimensão de qualidade especializada──
 
-**Calibration.**Nunca confie na pontuação do juiz bruto até ter uma correlação com os rótulos humanos. Exerça 100 exemplos rotulados à mão. Juiz de trama vs. humano. Compute rho de Spearman. Se rho < 0,7, a rubrica do juiz precisa de trabalho.
+**校准（Calibration）。**Antes de fazer análises de correlação com os rótulos artificiais, absolutamente não confiamos no número de árbitros originais.
 
 ```figure
 n5-judge-gauge
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: fidelidade com a NLI (estilo RAGAS)
+### 步骤 1: Usar NLI 评估忠实性(RAGAS 风格)
 
 ```python
 from typing import Callable
@@ -91,9 +91,9 @@ def faithfulness(answer: str, context: str, llm: LLM) -> float:
     return supported / len(claims)
 ```
 
-Decompõe a resposta em alegações atômicas. NLI verifique cada alegação contra o contexto recuperado. fidelidade = fração suportada.
+Para que a resposta seja dividida em atômicos, a análise em linha de frente deve ser feita em NLI.
 
-### Passo 2: relevância da resposta
+### 步骤 2: resposta (Relatividade da resposta)
 
 ```python
 import numpy as np
@@ -113,9 +113,9 @@ def answer_relevance(question: str, answer: str, encoder, llm: LLM, n: int = 3) 
     return sum(sims) / len(sims)
 ```
 
-Se a resposta implica perguntas diferentes daquelas feitas, a relevância diminui.
+Se a resposta implicita da questão for diferente da pergunta real, a correlação diminuirá.
 
-### Passo 3: Métrica personalizada G-Eval
+### 步骤 3: G-Eval
 
 ```python
 from deepeval.metrics import GEval
@@ -141,9 +141,9 @@ metric.measure(test)
 print(metric.score, metric.reason)
 ```
 
-Os passos de avaliação são as rubricas. Os passos explícitos são mais estáveis do que as indicações implícitas de "pontuação 0-1".
+Estes passos de avaliação são os critérios de avaliação.
 
-### Passo 4: Porta de informação
+### 步骤 4: CI 检查(CI Gate)
 
 ```python
 import deepeval
@@ -161,83 +161,83 @@ def test_rag_system():
         assert rel.score >= 0.7, f"relevancy regression on {case.id}"
 ```
 
-Envio como um arquivo de pesquisa, executa todas as relações públicas, bloqueia as regressões.
+Como um dos maiores documentos de entrega, em cada PR, aparece o regresso para impedir a união.
 
-### Passo 5: Avaliação de brinquedos a partir do zero
+### 步骤 5: Avaliação de brinquedos a partir do zero
 
-Veja .`code/main.py`- Aproximações de fidelidade (superposição das reivindicações de resposta com o contexto) e de relevância (superposição dos tokens de resposta com os tokens de pergunta).
+参见 `code/main.py`◊ Apenas utilizar o padrão de base de aproximação fidelidade (→ A) e correlação (→ A) e sobreposição dos termos de resposta e dos termos de problema (→ A) e não ser usado para a produção, apenas para mostrar a forma do método (→ A) e sobreposição dos termos de resposta (→ A) e sobreposição dos termos de problema (→ A) e sobreposição dos termos de resposta (→ A) e sobreposição dos termos de problema (→ A) e sobreposição dos termos de resposta (→ A) e sobreposição dos termos de problema (→ A) e sobreposição dos termos de resposta (→ A) e sobreposição dos termos de resposta (→ A) e sobreposição dos termos de resposta (→ A) e sobreposição dos termos de resposta (→ A) e sobreposição de resposta (→ A) e sobreposição de métodos (→ A)
 
-## Encurralagens
+## - Não.
 
-- **No calibration.**Um juiz com correlação de 0,3 a rótulos humanos é ruído.
-- **Self-evaluation.**Usar o mesmo LLM para gerar e julgar infla pontuações em 10-20%. Use uma família de modelos diferente para o juiz.
-- **Positional bias in pairwise judging.**Os juízes preferem a primeira opção apresentada, sempre ordenem aleatoriamente e executem ambas.
-- **Raw aggregate hides failures.**A média de 0,85 oculta 5% de falhas catastróficas.
-- **Golden dataset rot.**Os conjuntos de avaliação não versados que se deslocam ao longo do tempo quebram a comparação longitudinal.
-- **LLM cost.**A escala, o juiz diz que o custo é mais alto, use o modelo mais barato que atenda ao limiar de calibração, GPT-4o-mini, Claude Haiku, Mistral-small.
+- **没有校准。**Relação com a etiqueta artificial apenas 0,3 de um juiz é ruído.
+- **自我评估（Self-Evaluation）。**O mesmo LLM, o mesmo tempo de produção e avaliação, faz com que o número de partidas se expanda 1020%── utilizando diferentes modelos.
+- **成对评判的位置偏差（Positional Bias）。**裁判偏好先呈现的选项──始终随机化顺序,并对两种顺序都运行──
+- **原始汇总掩盖失败。**均分 0.85 经常掩盖 5% 的灾难性失败──始终查看底部位样本──
+- **标准数据集腐化（Golden Dataset Rot）。**无版本控制,随时间漂移的评估集会破坏纵向比较.                                                                                                                                                                                                                                                      
+- **LLM 成本。**规模化时裁判调用主导成本──使用满足校准值的最便宜模型,例如 GPT-4o-mini、Claude Haiku、Mistral-small──
 
-## Usá-lo
+## 实际应用(Use It)
 
-A pilha de 2026:
+Tecnologia de 2026:
 
-| Use case | Framework |
+| 用例 | 框架 |
 |---------|-----------|
-| RAG quality monitoring | RAGAS (4 metrics) |
-| CI/CD regression gates | DeepEval + pytest |
-| Custom domain criteria | G-Eval within DeepEval |
-| Online live-traffic monitoring | RAGAS with reference-free mode |
-| Human-in-the-loop spot checks | LangSmith or Phoenix with annotation UI |
-| Red-teaming / safety eval | Promptfoo + DeepEval |
+| RAG 质量监控 | RAGAS（4 项指标） |
+| CI/CD 回归检查 | DeepEval + pytest |
+| 自定义领域标准 | DeepEval 中的 G-Eval |
+| 在线真实流量监控 | RAGAS 无参考模式 |
+| 人在回路中的抽查 | 带标注界面的 LangSmith 或 Phoenix |
+| 红队 / 安全评估 | Promptfoo + DeepEval |
 
-Estação típica: RAGAS para monitoramento, DeepEval para CI, G-Eval para novas dimensões.
+典型技术:RAGAS fazer monitoramento,DeepEval fazer CI,G-Eval 评估新维度──三都运行,它们的分歧有价值──
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Salva como`outputs/skill-eval-architect.md`- Não .
+保存为 `outputs/skill-eval-architect.md`- Não .
 
 ```markdown
 ---
 name: eval-architect
-description: Design an LLM evaluation plan with calibrated judge and CI gates.
+description: 设计具有校准裁判与 CI 检查的 LLM 评估计划。
 version: 1.0.0
 phase: 5
 lesson: 27
 tags: [nlp, evaluation, rag]
 ---
 
-Given a use case (RAG / agent / generative task), output:
+给定用例（RAG / 智能体 / 生成任务），输出：
 
-1. Metrics. Faithfulness / relevance / context-precision / context-recall + any custom G-Eval metrics with criteria.
-2. Judge model. Named model + version, rationale for cost vs accuracy.
-3. Calibration. Hand-labeled set size, target Spearman rho vs human > 0.7.
-4. Dataset versioning. Tag strategy, change log, stratification.
-5. CI gate. Thresholds per metric, regression-window logic, bottom-quantile alert.
+1. 指标（Metrics）。忠实性、相关性、上下文精确率、上下文召回率，以及附标准的自定义 G-Eval 指标。
+2. 裁判模型（Judge Model）。具体模型及版本，说明成本与准确率权衡。
+3. 校准（Calibration）。人工标注集大小，目标为相对人工的 Spearman rho > 0.7。
+4. 数据集版本控制（Dataset Versioning）。标签策略、变更日志、分层。
+5. CI 检查（CI Gate）。各指标阈值、回归窗口逻辑、底部分位告警。
 
-Refuse to rely on a judge untested against ≥50 human-labeled examples. Refuse self-evaluation (same model generates + judges). Refuse aggregate-only reporting without bottom-10% surfacing. Flag any pipeline where judge upgrade lands without parallel baseline eval.
+拒绝依赖未在至少 50 个人工标注样本上测试的裁判。拒绝同一模型生成与评分的自我评估。拒绝仅报告汇总而不展示最低 10% 样本。对裁判升级时没有并行基线评估的流水线提出警示。
 ```
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Use RAGAS em 10 exemplos de RAG com alucinações conhecidas. Verifique a fidelidade das capturas métricas de cada um.
-2. **Medium.**50 QA em mão responde 0 a 1 para corretão, pontuação com G-Eval, medida o RH entre juiz e humano.
-3. **Hard.**Construir um portão de dados mais rápido com DeepEval. Regressar intencionalmente o retriever. Verificar que o portão falha. Adicionar alerta do quântil inferior através de verificação de limiar no 10% mais baixo.
+1. **简单。**Em 10 amostras RAG contendo visão já conhecida, usando RAGAS, os indicadores de fidelidade de verificação podem capturar cada um.
+2. **中等。**Para 50 个问答案人工标注 01 正确性分数, reutilize G-Eval 评分, Measure arbitro e artificial entre Spearman rho──
+3. **困难。**Usar DeepEval construir um teste de CI check。故意让检查器退化,验证检查失败,再对至少10%样本做值检查以添加底部位告警──
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| LLM-as-judge | Scoring with an LLM | Prompt a judge model to score outputs 0-1 given a rubric. |
-| RAGAS | The RAG metric library | Open-source eval framework with 4 reference-free RAG metrics. |
-| Faithfulness | Is the answer grounded? | Fraction of answer claims entailed by retrieved context. |
-| Context precision | Were retrieved chunks relevant? | Fraction of top-K chunks that actually mattered. |
-| Context recall | Did retrieval find everything? | Fraction of gold-answer claims supported by retrieved chunks. |
-| G-Eval | Custom LLM judge | Rubric + chain-of-thought eval steps + 0-1 score. |
-| Calibration | Trust but verify | Spearman correlation between judge score and human score. |
+| LLM 作裁判（LLM-as-Judge） | 用 LLM 评分 | 给裁判模型评分标准，提示其为输出打 0–1 分。 |
+| RAGAS | RAG 指标库 | 开源评估框架，提供 4 个无参考 RAG 指标。 |
+| 忠实性（Faithfulness） | 答案有依据吗？ | 答案主张中被检索上下文蕴含的比例。 |
+| 上下文精确率（Context Precision） | 检索块相关吗？ | 前 K 个块中真正有用的比例。 |
+| 上下文召回率（Context Recall） | 检索找全了吗？ | 标准答案主张中被检索块支持的比例。 |
+| G-Eval | 自定义 LLM 裁判 | 评分标准 + 思维链评估步骤 + 0–1 分数。 |
+| 校准（Calibration） | 信任但验证 | 裁判与人工分数之间的 Spearman 相关性。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Es et al. (2023). RAGAS: Automated Evaluation of Retrieval Augmented Generation](https://arxiv.org/abs/2309.15217)O papel RAGAS.
-- [Liu et al. (2023). G-Eval: NLG Evaluation using GPT-4 with Better Human Alignment](https://arxiv.org/abs/2303.16634)- O papel G-Eval.
-- [DeepEval docs](https://deepeval.com/docs/metrics-introduction) Estaca de produção aberta.
-- [Zheng et al. (2023). Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena](https://arxiv.org/abs/2306.05685)- Preconceitos, calibração, limites.
-- [MLflow GenAI Scorer](https://mlflow.org/blog/third-party-scorers) estrutura unificadora que integra RAGAS, DeepEval, Phoenix.
+- [Es 等（2023）：RAGAS：检索增强生成的自动评估（Automated Evaluation of Retrieval Augmented Generation）](https://arxiv.org/abs/2309.15217)O que é que é que é?
+- [Liu 等（2023）：G-Eval：使用 GPT-4 实现更好人类对齐的自然语言生成评估（NLG Evaluation using GPT-4 with Better Human Alignment）](https://arxiv.org/abs/2303.16634)G-Eval 论文──
+- [DeepEval 文档](https://deepeval.com/docs/metrics-introduction): Open Production Technology (Técnica de produção aberta)
+- [Zheng 等（2023）：使用 MT-Bench 与 Chatbot Arena 评判 LLM 裁判（Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena）](https://arxiv.org/abs/2306.05685)• diferença, classificação e limitação
+- [MLflow GenAI Scorer](https://mlflow.org/blog/third-party-scorers):集成 RAGAS、DeepEval、Phoenix'统一框架──

@@ -1,63 +1,63 @@
-# Estratégias de desmantelamento de RAG
+# RAG 分块策略(Estratégias de desmantelamento para RAG)
 
-> A configuração de fragmentação influencia a qualidade da recuperação tanto quanto a escolha do modelo de incorporação (Vectara NAACL 2025).
+> O impacto da configuração de blocos sobre a qualidade da pesquisa com o modelo de seleção de inserção é igual a grande:
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 5 · 14 (Information Retrieval), Phase 5 · 22 (Embedding Models)
-**Time:** ~60 minutes
+**Prerequisites:** 阶段 5 · 14（信息检索 Information Retrieval）、阶段 5 · 22（嵌入模型 Embedding Models）
+**Time:** 约 60 分钟
 
-## O problema
+## 问题(O problema)
 
-Você coloca um contrato de 50 páginas em um sistema RAG. O usuário pergunta: "Qual é a cláusula de rescisão?" O retriever retorna a página de capa. Por quê? Porque o modelo foi treinado em 512 tokens e a cláusula de rescisão fica em 20 páginas, dividida em uma pausa de página, sem palavras-chave locais ligando-a à consulta.
+Você colocou um contrato de 50 páginas no sistema RAG, o usuário perguntou:  Termin止条款是什么?检查器却返回封面──为什么?
 
-A solução não é "comprar um modelo de incorporação melhor". A solução é a de massa.
+O método de modificação não é comprar um melhor modelo de inserção, mas dividir os blocos:
 
-Os índices de referência de Fevereiro de 2026 mostram resultados surpreendentes:
+O segundo mês de 2026 deu resultados inesperados:
 
-- O estudo de 2026 de Vectara: o chunking recorrente de 512 tokens venceu o chunking semântico com precisão de 69% → 54%.
-- SPLADE + Mistral-8B sobre questões naturais: a sobreposição proporcionou benefício medível zero.
-- Cliff de contexto: a qualidade da resposta cai drasticamente em torno de 2.500 tokens de contexto.
+- Vectara 2026 研究:递归 512 词元分块胜过语义分块,准确率为69%对54%.
+- Questões naturais 上的 SPLADE + Mistral-8B:重叠没有可测量的收益──
+- 上下文断崖(Context Cliff): 上下文 atingir cerca de 2.500 个词元时,响应质量急剧下降──
 
-A resposta "obvia" (combinação semântica, sobreposição de 20% e 1000 tokens) é muitas vezes errada.
+A resposta de forma clara, por exemplo, a palavra-chave, o 20% de peso, 1000 palavras, é frequentemente inadequada. Esta aula é baseada em uma compreensão intuitiva das seis estratégias, e explica como escolher.
 
-## O conceito
+## 概念(O conceito)
 
-![Six chunking strategies visualized on one passage](../assets/chunking.svg)
+![在同一段落上可视化六种分块策略](../assets/chunking.svg)
 
-**Fixed chunking.**Divide todos os caracteres N ou tokens. linha de base mais simples. quebra no meio da frase. boa compressão, má coerência.
+**固定分块（Fixed Chunking）。**Cada N caracteres ou palavras separados uma vez, é a linha de base mais simples.
 
-**Recursive.**A LangChain `RecursiveCharacterTextSplitter`Tenta dividir-te .`\n\n`Primeiro, depois.`\n`, então`.`O 2026 é o padrão.
+**递归分块（Recursive Chunking）。**LangChain `RecursiveCharacterTextSplitter`❖ Primeiro tentar`\n\n`, re-`\n`- Não.`.`、空格切分,能够顺回退, é um programa de 2026
 
-**Semantic.**Embed cada frase. Computa a semelhança cosínea entre frases adjacentes. Divida onde a semelhança cai abaixo de um limiar. Preserva a coerência do tópico. Mais lento; às vezes produz pequenos fragmentos de 40 tokens que prejudicam a recuperação.
+**语义分块（Semantic Chunking）。**Embutidos em cada frase, calcula os restantes semelhanças das sentenças próximas, em semelhança inferior ao valor de cada parte.
 
-**Sentence.**Divida em limites de frases. Uma frase por peça ou uma janela de frases N. Correspondem a um pedaço semântico de até ~ 5k tokens em uma fração do custo.
+**句子分块（Sentence Chunking）。**按句子边界切分, per block一句或N 句窗口── até que a escala atingisse cerca de 5k 词元, o custo dos blocos de linguagem poderia ser muito inferior ao custo dos blocos de linguagem para obter um efeito equivalente──
 
-**Parent-document.**Armazenar pequenos pedaços de criança para recuperação * e * o maior pedaço pai para contexto. Retirada por criança; retornar pai. Degrados graciosamente: pedaços de criança ruim ainda retornar pais razoáveis.
+**父文档分块（Parent-Document）。**O armazém de reservas existente para o reexame de pequenos blocos, também, o armazém de reservas fornece os seguintes grandes blocos.
 
-**Late chunking (2024).**Embed o documento inteiro no nível de token primeiro, em seguida, pool embeddings de token em embutidos de pedaços. Preserva contexto de pedaços cruzados. Funciona com embutidos de longo contexto (BGE-M3, Jina v3). Computação superior.
+**后期分块（Late Chunking，2024）。**Antes de todo o artigo, o arquivo gerar palavras em um bloco, em um bloco, para manter o bloco em um bloco, para BGE-M3、Jina v3 etc.
 
-**Contextual retrieval (Anthropic, 2024).**Prepare cada peça com um resumo gerado pelo LLM da sua posição no documento ("Esta peça é a seção 3.2 das cláusulas de rescisão...").
+**上下文化检索（Contextual Retrieval，Anthropic，2024）。**Em cada bloco, antes de se juntar ao resumo de posição do LLM, por exemplo, este bloco é o § 3.2 da cláusula de terminação.
 
-### A regra que vence todos os padrões
+### 优于任何默认值的规则 (A Regra que vence cada defeito)
 
-Compare o tamanho do pedaço com o tipo de consulta:
+让分块大小匹配查询类型:
 
-| Query type | Chunk size |
+| 查询类型 | 分块大小 |
 |------------|-----------|
-| Factoid ("what is the CEO's name?") | 256-512 tokens |
-| Analytical / multi-hop | 512-1024 tokens |
-| Whole-section comprehension | 1024-2048 tokens |
+| 事实型，例如“CEO 叫什么？” | 256–512 词元 |
+| 分析型 / 多跳 | 512–1024 词元 |
+| 整节理解 | 1024–2048 词元 |
 
-O comparativo da NVIDIA para 2026. O pedaço deve ser grande o suficiente para conter a resposta mais contexto local, pequeno o suficiente para que os retrievers top-K retornem focando na resposta em vez de ruído de contexto.
+É o resultado da NVIDIA 2026 √√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√√
 
 ```figure
 n5-chunk-cuts
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: despejo fixo e recorrente
+### 步骤 1: fixação e repartição de blocos (Fixed and Recursive Chunking)
 
 ```python
 def chunk_fixed(text, size=512, overlap=0):
@@ -94,7 +94,7 @@ def chunk_recursive(text, size=512, seps=("\n\n", "\n", ". ", " ")):
     return chunk_fixed(text, size)
 ```
 
-### Passo 2: fragmentação semântica
+### 步骤 2:语义分块(Cunção semântica)
 
 ```python
 def chunk_semantic(text, encoder, threshold=0.6, min_chars=200, max_chars=2048):
@@ -121,9 +121,9 @@ def chunk_semantic(text, encoder, threshold=0.6, min_chars=200, max_chars=2048):
     return result
 ```
 
-- Tune .`threshold`Muito alto → fragmentos.
+Em seu próprio campo .`threshold`Muito alto produzirá pedaços, muito baixo obterá um enorme pedaço.
 
-### Passo 3: documento dos pais
+### 步骤 3:父文档(Padre-documento)
 
 ```python
 def chunk_parent_child(text, parent_size=2048, child_size=256):
@@ -149,9 +149,9 @@ def retrieve_parent(child_query, mapping, encoder, top_k=3):
     return parents
 ```
 
-Uma ideia importante: pais dedupidos. Multiples filhos podem mapear para o mesmo pai; devolver tudo desperdiçaria contexto.
+关键洞见:O pai do bloco vai recarregá-lo.
 
-### Passo 4: recuperação contextual (patrão antropológico)
+### 步骤 4: 上下文化检索 (Antropic 模式)
 
 ```python
 def contextualize_chunks(document, chunks, llm):
@@ -165,9 +165,9 @@ Write 50-100 words placing this chunk in the document's context."""
     return [f"{ctx}\n\n{c}" for ctx, c in zip(contexts, chunks)]
 ```
 
-Indique os blocos contextualizados. No momento da consulta, a recuperação beneficia do sinal adicional circundante.
+Para o desenvolvimento da cultura, o processo de pesquisa é o de obter informações adicionais.
 
-### Passo 5: Avaliação
+### 步骤 5: avaliar (Evaluar)
 
 ```python
 def recall_at_k(queries, corpus_chunks, encoder, k=5):
@@ -181,78 +181,78 @@ def recall_at_k(queries, corpus_chunks, encoder, k=5):
     return hits / len(queries)
 ```
 
-A melhor estratégia para o seu corpo pode não corresponder a qualquer post no blog.
+始终做基准测试── para o seu discurso melhor estratégia, pode ser diferente de qualquer blog post.
 
-## Encurralagens
+## - Não.
 
-- **Chunking evaluated only on factoid queries.**As consultas multi-hop revelam vencedores muito diferentes. Use um conjunto de avaliação estratificado de tipo de consulta.
-- **Semantic chunking without a minimum size.**Produz 40 fragmentos de tokens que prejudicam a recuperação.`min_tokens`- Não .
-- **Overlap as cargo cult.**Os estudos de 2026 encontram que a sobreposição geralmente proporciona benefícios zero e duplica o custo do índice.
-- **No min/max enforcement.**Peças de 5 tokens ou 5000 tokens quebram a recuperação.
-- **Cross-doc chunking.**Nunca deixe um pedaço de dois documentos, sempre pedaço por documento, e depois merge.
+- **只在事实型查询上评估分块。**O "Do jump query" revela vencedores completamente diferentes.
+- **语义分块没有最小大小。**Será que a sua vida vai mudar?`min_tokens`- Não.
+- **盲从重叠（Overlap）。**2026 Anos de estudo descobriram que a sobreposição não tem lucros, mas que o custo da referência duplica-se.
+- **不强制最小或最大大小。**5 词元和 5000 词元的块都破坏检索,应限制范围──
+- **跨文档分块（Cross-Doc Chunking）。**绝不让一个块跨越两篇文档――始终逐个文档分块,再合并结果――
 
-## Usá-lo
+## 实际应用(Use It)
 
-A pilha de 2026:
+Tecnologia de 2026:
 
-| Situation | Strategy |
+| 场景 | 策略 |
 |-----------|----------|
-| First build, unknown corpus | Recursive, 512 tokens, no overlap |
-| Factoid QA | Recursive, 256-512 tokens |
-| Analytical / multi-hop | Recursive, 512-1024 tokens + parent-document |
-| Heavy cross-reference (contracts, papers) | Late chunking or contextual retrieval |
-| Conversational / dialog corpus | Turn-level chunks + speaker metadata |
-| Short utterances (tweets, reviews) | One document = one chunk |
+| 首次构建，语料未知 | 递归，512 词元，无重叠 |
+| 事实型问答 | 递归，256–512 词元 |
+| 分析型 / 多跳 | 递归，512–1024 词元 + 父文档 |
+| 大量交叉引用（合同、论文） | 后期分块或上下文化检索 |
+| 对话语料 | 按轮次分块 + 说话者元数据 |
+| 短话语（推文、评论） | 一篇文档 = 一个块 |
 
-Comece com o recorrente 512. Medir recall@5 num conjunto de avaliação de 50 perguntas.
+Desde o regresso 512 开始,在 50 查询评估集上测量 recall@5,再据此调优──
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Salva como`outputs/skill-chunker.md`- Não .
+保存为 `outputs/skill-chunker.md`- Não .
 
 ```markdown
 ---
 name: chunker
-description: Pick a chunking strategy, size, and overlap for a given corpus and query distribution.
+description: 根据给定语料库与查询分布选择分块策略、大小和重叠。
 version: 1.0.0
 phase: 5
 lesson: 23
 tags: [nlp, rag, chunking]
 ---
 
-Given a corpus (document types, avg length, domain) and query distribution (factoid / analytical / multi-hop), output:
+给定语料库（文档类型、平均长度、领域）和查询分布（事实型 / 分析型 / 多跳），输出：
 
-1. Strategy. Recursive / sentence / semantic / parent-document / late / contextual. Reason.
-2. Chunk size. Token count. Reason tied to query type.
-3. Overlap. Default 0; justify if >0.
-4. Min/max enforcement. `min_tokens`, `max_tokens` guards.
-5. Evaluation plan. Recall@5 on 50-query stratified eval set (factoid, analytical, multi-hop).
+1. 策略（Strategy）。递归、句子、语义、父文档、后期或上下文化，说明理由。
+2. 分块大小（Chunk Size）。词元数量，结合查询类型说明理由。
+3. 重叠（Overlap）。默认 0，大于 0 时说明依据。
+4. 最小与最大大小约束。`min_tokens`、`max_tokens` 防护。
+5. 评估计划（Evaluation Plan）。在 50 查询分层评估集（事实型、分析型、多跳）上测量 Recall@5。
 
-Refuse any chunking strategy without min/max chunk size enforcement. Refuse overlap above 20% without an ablation showing it helps. Flag semantic chunking recommendations without a min-token floor.
+拒绝任何不强制最小与最大块大小的策略。没有消融实验显示收益，就拒绝超过 20% 的重叠。对没有最小词元下限的语义分块建议提出警示。
 ```
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Caso o documento seja de 20 páginas, comparar o número de partes e a qualidade da fronteira.
-2. **Medium.**Construir um conjunto de avaliação de 30 perguntas em 5 documentos. Medir recall@5 para documento recursivo, semântico e parental. Qual ganha?
-3. **Hard.**Implementar a recuperação contextual. Medir a melhoria do MRR em relação ao recorrente de linha de base.
+1. **简单。**Usado fixação ((512, 0) ∞ recorrente ((512, 0) 和 recursiva ((512, 100) para um bloco de 20 páginas de arquivo, comparar o número de blocos e a qualidade da fronteira。
+2. **中等。**周围 5篇文档构建 30 查询评估集,测量递归、语义和父文档策略的回忆@5──谁胜出? Resultados concordam com as afirmações do blog?
+3. **困难。**                                                                                                                                                                                                                                                              
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Chunk | A piece of a doc | Sub-document unit that gets embedded, indexed, and retrieved. |
-| Overlap | Safety margin | N tokens shared between adjacent chunks; often useless in 2026 benchmarks. |
-| Semantic chunking | Smart chunking | Split where adjacent-sentence embedding similarity drops. |
-| Parent-document | Two-level retrieval | Retrieve small children, return larger parents. |
-| Late chunking | Chunk after embedding | Embed full doc at token level, pool into chunk vectors. |
-| Contextual retrieval | Anthropic's trick | LLM-generated summary prepended to each chunk before indexing. |
-| Context cliff | 2500-token wall | Quality drop observed around 2.5k context tokens in RAG (Jan 2026). |
+| 块（Chunk） | 文档的一部分 | 被嵌入、索引和检索的子文档单位。 |
+| 重叠（Overlap） | 安全余量 | 相邻块共享 N 个词元；在 2026 年基准中通常无用。 |
+| 语义分块（Semantic Chunking） | 智能分块 | 在相邻句子嵌入相似度下降处切分。 |
+| 父文档（Parent-Document） | 两级检索 | 检索小子块，返回大父块。 |
+| 后期分块（Late Chunking） | 嵌入后再分块 | 先对全文做词元级嵌入，再池化成块向量。 |
+| 上下文化检索（Contextual Retrieval） | Anthropic 的技巧 | 索引前在每个块前加入 LLM 生成的摘要。 |
+| 上下文断崖（Context Cliff） | 2500 词元墙 | 2026 年 1 月观察到，RAG 在约 2.5k 上下文词元附近质量下降。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Yepes et al. / LangChain — Recursive Character Splitting docs](https://python.langchain.com/docs/how_to/recursive_text_splitter/) o incumprimento da produção.
-- [Vectara (2024, NAACL 2025). Chunking configurations analysis](https://arxiv.org/abs/2410.13070) A questão da parcela é tão importante quanto a de inserir a escolha.
-- [Jina AI — Late Chunking in Long-Context Embedding Models (2024)](https://jina.ai/news/late-chunking-in-long-context-embedding-models/)O papel de pedaços atrasados.
-- [Anthropic — Contextual Retrieval](https://www.anthropic.com/news/contextual-retrieval) Melhoria de recuperação de 35-50% com prefixos de contexto gerados pelo MLL.
-- [NVIDIA 2026 chunk-size benchmark — Premai summary](https://blog.premai.io/rag-chunking-strategies-the-2026-benchmark-guide/) tamanho do pedaço por tipo de consulta.
+- [Yepes 等 / LangChain：递归字符切分文档](https://python.langchain.com/docs/how_to/recursive_text_splitter/)A produção é um processo de desenvolvimento.
+- [Vectara（2024，NAACL 2025）：分块配置分析（Chunking Configurations Analysis）](https://arxiv.org/abs/2410.13070)A seleção de blocos e inserções é igualmente importante.
+- [Jina AI：长上下文嵌入模型中的后期分块（Late Chunking in Long-Context Embedding Models，2024）](https://jina.ai/news/late-chunking-in-long-context-embedding-models/)O que é o "Publicado"
+- [Anthropic：上下文化检索（Contextual Retrieval）](https://www.anthropic.com/news/contextual-retrieval)O número de pessoas que estão em situação de risco de morte é de 35 a 50%.
+- [NVIDIA 2026 年分块大小基准：Premai 摘要](https://blog.premai.io/rag-chunking-strategies-the-2026-benchmark-guide/): por consulta tipo de seleção blocos

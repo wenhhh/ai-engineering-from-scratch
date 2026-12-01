@@ -1,60 +1,60 @@
-# Avaliação de longo contexto  NIAH, RULER, LongBench, MRCR
+# 长上下文评估(Evaluation de longo contexto):NIAH、RULER、LongBench、MRCR
 
-> Gemini 3 Pro anuncia 10 milhões de tokens de contexto. Em 1 milhão de tokens, o MRCR de 8 agulhas cai para 26,3%. Publicado ≠ utilizável. Avaliação de longo contexto diz a capacidade real do modelo que você está enviando.
+> O Gemini 3 Pro 标称 10M 词元上下文, mas em 1M 词元下,8 针 MRCR 得分降至 26.3%──标称不等于可用──长上下文评估告诉你部署模型的实际容量──
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 5 · 13 (Question Answering), Phase 5 · 23 (Chunking Strategies)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 13（问答 Question Answering）、阶段 5 · 23（分块策略 Chunking Strategies）
+**Time:** 约 60 分钟
 
-## O problema
+## 问题(O problema)
 
-Você tem um contrato de 200 páginas. O modelo reivindica um contexto de 1M-token. Você coleta o contrato e pergunta: "O que é a cláusula de rescisão?" O modelo responde , mas responde da página de capa porque a cláusula de rescisão fica em 120k tokens profundidade, além de onde o modelo realmente atende.
+Você tem um contrato de 200 páginas, o modelo afirma apoiar 1M 词元上下文── Você pega no contrato e pergunta终止条款是什么, o modelo respondeu, mas baseia-se na capa, porque o termo 条款 está localizado em 120k 词元深处, além da posição de que o modelo realmente se preocupa──
 
-Esta é a lacuna de capacidade de contexto de 2026. As folhas de especificações dizem 1M ou 10M. A realidade diz que 60-70% disso é utilizável, e "utilizavel" depende da tarefa.
+É o que significa que a diferença de capacidade de 2026 é de 1M ou 10M, na realidade apenas 6070% disponível, e a disponibilidade depende da tarefa.
 
-- **Retrieval (single needle in haystack):**- quase perfeito até ao máximo anunciado nos modelos de fronteira.
-- **Multi-hop / aggregation:**degradação acentuada acima de ~ 128k na maioria dos modelos.
-- **Reasoning over dispersed facts:**A primeira tarefa a falhar.
+- **检索（大海捞针，单针）：**O modelo de frente está quase perfeito antes de se chegar à máxima extensão.
+- **多跳 / 聚合：**O número de modelos supera os 128 mil.
+- **分散事实上的推理：**Última missão fracassada.
 
-A avaliação de longo contexto mede esses eixos. Esta lição nomeia os pontos de referência, o que cada um mede realmente e como construir um teste de agulha personalizado para o seu domínio.
+长上下文评估测量这些维度──本课说明各基准──它们实际测量什么,以及如何为您的领域构建自定义针测──
 
-## O conceito
+## 概念(O conceito)
 
-![NIAH baseline, RULER multi-task, LongBench holistic](../assets/long-context-eval.svg)
+![NIAH 基线、RULER 多任务与 LongBench 综合评估](../assets/long-context-eval.svg)
 
-**Needle-in-a-Haystack (NIAH, 2023).**Coloque um fato ("a palavra mágica é o abacaxi") em uma profundidade controlada em um contexto longo. Peça ao modelo para recuperá-lo. Esfole profundidade × comprimento. O referência original de longo contexto.
+**大海捞针（Needle-in-a-Haystack，NIAH，2023）。**Para classificar um fato, por exemplo, o termo mágico é, colocar a profundidade controlada no texto, deixe o modelo pesquisar, atravessar a combinação de profundidade e comprimento.
 
-**RULER (Nvidia, 2024).**13 tipos de tarefas em 4 categorias: recuperação (single / multi-key / multi-value), rastreamento multi-hop (tracking de variáveis), agregação (frequência de palavras comuns), QA. Comprimento de contexto configurável (4k a 128k +). Reveles modelos que saturam o NIAH, mas falham no multi-hop.
+**RULER（Nvidia，2024）。**O NIAH 满分却在多跳失败模型中. Em 2024, 17 afirmações sustentam 32k ou mais do modelo acima, apenas metade dos modelos acima mantém a qualidade.
 
-**LongBench v2 (2024).**503 perguntas de escolha múltipla, contextos de palavras 8k-2M, seis categorias de tarefas: QA single-doc, QA multi-doc, aprendizagem longa no contexto, diálogo longo, repo de código, dados estruturados longos.
+**LongBench v2（2024）。**503 道多项选择题, 上下文为 8k2M个词,六类任务:单文档问答、多文档问答、长上下文学习、长对话、代码仓库、长结构化数据── é a avaliação da base de produção do comportamento real no longo da literatura.
 
-**MRCR (Multi-Round Coreference Resolution).**Coreferência de várias voltas em escala, variantes de 8 agulhas, 24 agulhas, 100 agulhas, expõe quantos fatos um modelo pode fazer malabarismo antes que a atenção se degrada.
+**MRCR（多轮共指消解，Multi-Round Coreference Resolution）。**O grande número de rotas de comunhão, com 8 agulhas, 24 agulhas e 100 agulhas variáveis, revela que o modelo de atenção para a degeneração pode lidar com muitos fatos simultaneamente.
 
-**NoLiMa.**"Agulha não-léxica". A agulha e a consulta não compartilham sobreposição literal; a recuperação requer um passo de raciocínio semântico.
+**NoLiMa。**非词汇针(Non-Lexical Needle) ―― objetivos facts与查询没有字面重叠,检索需要一步语义推理,比NIAH 更难──
 
-**HELMET.**Concatena muitos documentos, faz uma pergunta a qualquer um, testa a atenção seletiva.
+**HELMET。**拼接多篇文档, planteando qualquer um dos problemas,测试选择性注意力──
 
-**BABILong.**Entra em cadeias de raciocínio dentro de pilhas de feno irrelevantes.
+**BABILong。**Não é apenas uma pesquisa.
 
-### O que é que realmente deve ser relatado
+### 实际应报告什么(O que realmente relatar)
 
-- **Advertised context window.**O número da folha de especificações.
-- **Effective retrieval length.**A NIAH passa a um determinado limiar (por exemplo, 90%).
-- **Effective reasoning length.**O multi-hop ou a agregação passa nesse limiar.
-- **Degradation curve.**Precisão vs comprimento do contexto, traçado por tipo de tarefa.
+- **标称上下文窗口（Advertised Context Window）。**Número de ordem de cálculo:
+- **有效检索长度（Effective Retrieval Length）。**NIAH em um determinado valor, por exemplo, 90%,
+- **有效推理长度（Effective Reasoning Length）。**A duração da tarefa de pulsação ou aglomeração ainda é igual ao valor.
+- **退化曲线（Degradation Curve）。**按任务类型绘制准确率随下文长度变化的曲线──
 
-Os números para a sua ficha de especificações: efetiva de recuperação e eficaz de raciocínio.
+O modelo deve ser dado a dois números: comprimento válido e comprimento válido.
 
 ```figure
 gx-niah-decay
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: um NIAH personalizado para o seu domínio
+### 步骤 1: For sector customization NIAH
 
-Veja .`code/main.py`O esqueleto:
+参见 `code/main.py`, estrutura básica é a seguinte:
 
 ```python
 def build_haystack(filler_text, needle, depth_ratio, total_tokens):
@@ -84,9 +84,9 @@ def score_niah(model, haystack, question, expected):
     return 1 if expected.lower() in answer.lower() else 0
 ```
 
-Esvaziar`depth_ratio`∈ {0, 0,25, 0,5, 0,75, 1,0} × `total_tokens`Traçar o heatmap. É o cartão NIAH para o seu modelo alvo.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `depth_ratio`∈ {0, 0,25, 0,5, 0,75, 1,0} × `total_tokens`∈ {1k, 4k, 16k, 64k}, desenhar calor força, é o objetivo do modelo NIAH  avaliação卡──
 
-### Passo 2: variante multiagulha
+### 步骤 2:多针变体(Multi-Aiguia)
 
 ```python
 def build_multi_needle(filler, needles, total_tokens):
@@ -99,18 +99,18 @@ def build_multi_needle(filler, needles, total_tokens):
     return " ".join(chunks)
 ```
 
-Perguntas como "Quais são as três palavras mágicas?" exigem recuperar todas as três.
+三魔法词是什么这样的问题要求找全三──单针成功并不能预测多针成功──
 
-### Passo 3: rastreamento de variáveis multi-hop (estilo RULER)
+### 步骤 3:多跳变量追踪(RULER 风格)
 
 ```python
 haystack = """X1 = 42. ... (filler) ... X2 = X1 + 10. ... (filler) ... X3 = X2 * 2."""
 question = "What is X3?"
 ```
 
-Os modelos de linha de frente com 128k frequentemente caem para 50-70% de precisão aqui.
+答案需要串联三个赋值步骤──前沿模型在128k时,这里准确率常下降到5070%──
 
-### Passo 4: LongBench v2 na sua pilha
+### Passo 4: em sua tecnologia                                                                                                                                                                                                                                                            
 
 ```python
 from datasets import load_dataset
@@ -126,79 +126,79 @@ def eval_model_on_longbench(model, subset="single-doc-qa"):
     return correct / len(tasks)
 ```
 
-As pontuações agregadas escondem grandes diferenças no nível das tarefas.
+报告逐类准确率──汇总分数会掩盖很大的任务级差异──
 
-## Encurralagens
+## - Não.
 
-- **NIAH-only evaluation.**Passar o NIAH com 1M tokens não diz nada sobre multi-hop.
-- **Uniform depth sampling.**Muitas implementações apenas testam profundidade = 0,5.
-- **Lexical overlap with filler.**Se a agulha compartilhar palavras-chave com o preenchimento, a recuperação se torna trivial.
-- **Ignoring latency.**As instruções de 1M-token levam 30-120 segundos para preencher.
-- **Vendor-self-reported numbers.**OpenAI, Google, Anthropic, todos publicam as suas próprias pontuações.
+- **仅 NIAH 评估。**Em 1M 词元通过NIAH,无法说明多跳能力──始终运行 RULER 或自定义多跳测──
+- **深度采样不充分。**许多实现只测试 depth=0.5──应测试 depth=0、0.25、0.5、0.75、1.0,因为中间迷失(Lost in the Middle)确实存在──
+- **与填充文本的词汇重叠。**目標事實與填寫文本共享關鍵詞時,检索变得简单──使用 NoLiMa 风格的无重叠目标事實──
+- **忽略延迟。**1M 词元提示的预填充(Pre-fill) necessita de 30120 秒──除准确率,还要测量首词元延迟(Time-to-First-Token)──
+- **供应商自报分数。**OpenAI, Google, Antropic, publicam seus próprios números.
 
-## Usá-lo
+## 实际应用(Use It)
 
-A pilha de 2026:
+Tecnologia de 2026:
 
-| Situation | Benchmark |
+| 场景 | 基准 |
 |-----------|-----------|
-| Quick sanity check | Custom NIAH at 3 depths × 3 lengths |
-| Model selection for production | RULER (13 tasks) at your target length |
-| Real-world QA quality | LongBench v2 single-doc-QA subset |
-| Multi-hop reasoning | BABILong or custom variable-tracing |
-| Conversational / dialogue | MRCR 8-needle at your target length |
-| Model upgrade regression | Fixed in-house NIAH + RULER harness, run on every new model |
+| 快速合理性检查 | 自定义 NIAH，3 个深度 × 3 个长度 |
+| 生产模型选择 | 目标长度上的 RULER（13 项任务） |
+| 真实问答质量 | LongBench v2 单文档问答子集 |
+| 多跳推理 | BABILong 或自定义变量追踪 |
+| 对话 | 目标长度上的 MRCR 8 针 |
+| 模型升级回归 | 固定内部 NIAH + RULER 测试工具，每个新模型都运行 |
 
-Regra geral para a produção: nunca confie numa janela de contexto até que tenha a tarefa de raciocínio NIAH + 1 no seu comprimento previsto.
+Experiência de produção: antes de completar a NIAH na duração prevista, não tenha confiança na janela seguinte:
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Salva como`outputs/skill-long-context-eval.md`- Não .
+保存为 `outputs/skill-long-context-eval.md`- Não .
 
 ```markdown
 ---
 name: long-context-eval
-description: Design a long-context evaluation battery for a given model and use case.
+description: 为给定模型和用例设计长上下文评估组合。
 version: 1.0.0
 phase: 5
 lesson: 28
 tags: [nlp, long-context, evaluation]
 ---
 
-Given a target model, target context length, and use case, output:
+给定目标模型、目标上下文长度和用例，输出：
 
-1. Tests. NIAH depth × length grid; RULER multi-hop; custom domain task.
-2. Sampling. Depths 0, 0.25, 0.5, 0.75, 1.0 at each length.
-3. Metrics. Retrieval pass rate; reasoning pass rate; time-to-first-token; cost-per-query.
-4. Cutoff. Effective retrieval length (90% pass) and effective reasoning length (70% pass). Report both.
-5. Regression. Fixed harness, rerun on every model upgrade, surface deltas.
+1. 测试（Tests）。NIAH 深度 × 长度网格、RULER 多跳、自定义领域任务。
+2. 采样（Sampling）。每个长度都测试深度 0、0.25、0.5、0.75、1.0。
+3. 指标（Metrics）。检索通过率、推理通过率、首词元延迟、每次查询成本。
+4. 截止点（Cutoff）。有效检索长度（90% 通过）和有效推理长度（70% 通过），两者都报告。
+5. 回归（Regression）。固定测试工具，每次模型升级重跑，展示差值。
 
-Refuse to trust a context window from the model card alone. Refuse NIAH-only evaluation for any multi-hop workload. Refuse vendor self-reported long-context scores as independent evidence.
+拒绝仅凭模型卡信任上下文窗口。对任何多跳工作负载拒绝仅做 NIAH 评估。拒绝把供应商自报的长上下文分数当作独立证据。
 ```
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Construir um NIAH com 3 profundidades (0,25, 0,5, 0,75) × 3 comprimentos (1k, 4k, 16k).
-2. **Medium.**Adicione uma variante de 3 agulhas. Messa a recuperação de todas as 3 em cada comprimento. Compare com a taxa de passagem de uma agulha no mesmo comprimento.
-3. **Hard.**Construa uma tarefa de rastreamento de variáveis (X1 → X2 → X3, com 3 saltos) incorporada em 64k de preenchimento. Messa a precisão em 3 modelos de fronteira. Relate comprimento de raciocínio eficaz por modelo.
+1. **简单。**构建 3 个深度(0.25、0.5、0.75) × 3 个长度(1k、4k、16k) de NIAH, em qualquer modelo de execução, será através da taxa de desenho para 3×3 热力图;;
+2. **中等。**加入 3 针变体, medir cada longitudina abaixo para encontrar a performance de todas as 3 针, comparar com a taxa de passagem de uma única agulha de igual longitudina.
+3. **困难。**Construir contém 3 跳、X1 → X2 → X3 de tarefa de rastreamento de variação, embutida em 64k 填充文本── em três modelos da frente, relatar a duração de cada modelo.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| NIAH | Needle in haystack | Plant a fact in filler, ask the model to retrieve it. |
-| RULER | NIAH on steroids | 13 task types across retrieval / multi-hop / aggregation / QA. |
-| Effective context | The real capacity | Length at which accuracy still holds above threshold. |
-| Lost in the middle | Depth bias | Models under-attend to content in the middle of long inputs. |
-| Multi-needle | Many facts at once | Multiple plants; tests attention juggling, not retrieval alone. |
-| MRCR | Multi-round coref | 8, 24, or 100-needle coreference; exposes attention saturation. |
-| NoLiMa | Non-lexical needle | Needle and query share no literal tokens; requires reasoning. |
+| NIAH | 大海捞针（Needle in a Haystack） | 在填充文本植入事实，让模型检索它。 |
+| RULER | 强化版 NIAH | 检索、多跳、聚合、问答四类共 13 种任务。 |
+| 有效上下文（Effective Context） | 实际容量 | 准确率仍高于阈值时的长度。 |
+| 中间迷失（Lost in the Middle） | 深度偏差 | 模型对长输入中部内容关注不足。 |
+| 多针（Multi-Needle） | 同时处理多个事实 | 植入多个目标，测试注意力分配，而不只是检索。 |
+| MRCR | 多轮共指消解 | 8、24 或 100 针共指，揭示注意力饱和。 |
+| NoLiMa | 非词汇针（Non-Lexical Needle） | 目标与查询没有字面词元重叠，需要推理。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Kamradt (2023). Needle in a Haystack analysis](https://github.com/gkamradt/LLMTest_NeedleInAHaystack)O repo original da NIAH.
-- [Hsieh et al. (2024). RULER: What's the Real Context Size of Your Long-Context LMs?](https://arxiv.org/abs/2404.06654) o índice de referência multi-tarefa.
-- [Bai et al. (2024). LongBench v2](https://arxiv.org/abs/2412.15204) Avaliação de contexto longo no mundo real.
-- [Modarressi et al. (2024). NoLiMa: Non-lexical needles](https://arxiv.org/abs/2404.06666)Agulhas mais duras.
-- [Kuratov et al. (2024). BABILong](https://arxiv.org/abs/2406.10149)Raciocínio em palha de feno.
-- [Liu et al. (2024). Lost in the Middle: How Language Models Use Long Contexts](https://arxiv.org/abs/2307.03172) o papel de preconceito de profundidade.
+- [Kamradt（2023）：大海捞针分析（Needle in a Haystack Analysis）](https://github.com/gkamradt/LLMTest_NeedleInAHaystack):原始 NIAH 仓库。
+- [Hsieh 等（2024）：RULER：长上下文语言模型的真实上下文有多大？（What's the Real Context Size of Your Long-Context LMs?）](https://arxiv.org/abs/2404.06654)O que é que é o que é?
+- [Bai 等（2024）：LongBench v2](https://arxiv.org/abs/2412.15204)A avaliação foi feita em um comunicado de imprensa.
+- [Modarressi 等（2024）：NoLiMa：非词汇针（Non-Lexical Needles）](https://arxiv.org/abs/2404.06666)É mais difícil de conseguir.
+- [Kuratov 等（2024）：BABILong](https://arxiv.org/abs/2406.10149)A minha opinião é que o que é que eu quero dizer.
+- [Liu 等（2024）：中间迷失：语言模型如何使用长上下文（Lost in the Middle: How Language Models Use Long Contexts）](https://arxiv.org/abs/2307.03172)A diferença de profundidade

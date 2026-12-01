@@ -1,46 +1,46 @@
-# Outputes estruturadas e decodificação restrita
+# 结构化输出与约束解码(Output estruturado e decodificação restrita)
 
-> Peça um LLM para JSON. Obtenha JSON a maior parte do tempo. Na produção, "a maioria" é o problema. A decodificação restrita transforma "a maioria" em "sempre" editando os logits antes da amostragem.
+> Para LLM Solicita JSON, a maioria das vezes pode obter JSON. Mas em ambiente de produção, a maioria é um problema.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 17 (Chatbots), Phase 5 · 19 (Subword Tokenization)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 17（聊天机器人 Chatbots）、阶段 5 · 19（子词分词 Subword Tokenization）
+**Time:** 约 60 分钟
 
-## O problema
+## 问题(O problema)
 
-Um classificador pede um LLM: "Retorna um de {positivo, negativo, neutro}." O modelo retorna "O sentimento é positivo  esta revisão é esmagadoramente favorável porque o cliente afirma explicitamente que eles ...". Seu parser falha.
+O modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de um modelo de
 
-A geração de formas livres não é um contrato, é uma sugestão.
+A liberdade de geração não é um acordo, é apenas uma recomendação.
 
-Existem três camadas em 2026.
+Em 2026 existem três níveis:
 
-1. **Prompting.**Pergunte bem. "Retorna apenas o objeto JSON". Funciona cerca de 80% em modelos de fronteira, menos em modelos menores.
-2. **Native structured output APIs.**OpenAI `response_format`, Utilização de ferramentas antropóficas, modo JSON Gemini, confiável em esquemas suportados, bloqueado pelo fornecedor.
-3. **Constrained decoding.**Modifique os logits em cada etapa de geração para que o modelo *não possa* emitir tokens inválidos. 100% válido por construção. Funciona em qualquer modelo local.
+1. **提示（Prompting）。**Boa solicitação:  apenas retornar JSON a objetos modelo da frente tem 80% de situação válida, pequeno modelo é menor
+2. **原生结构化输出 API（Native Structured Output APIs）。**OpenAI `response_format`、Antropic 工具使用、Gemini JSON 模式──对支持的模式可靠,但绑定供应商──
+3. **约束解码（Constrained Decoding）。**Em cada etapa de geração, modificação de logits, fazendo o modelo* incapaz* de sair sem termos de eficiência. O mecanismo em si garante 100% de eficiência, aplicável a qualquer modelo local.
 
-Esta lição constrói a intuição para os três e nomes para quando alcançar.
+Esta aula estabelece a intuitiva compreensão dos três, e explica como escolher qual.
 
-## O conceito
+## 概念(O conceito)
 
-![Constrained decoding masking invalid tokens at each step](../assets/constrained-decoding.svg)
+![约束解码在每一步屏蔽无效词元](../assets/constrained-decoding.svg)
 
-**How constrained decoding works.**A cada etapa de geração, o LLM produz um vetor logit sobre o vocabulário completo (~ 100k tokens). Um processador logit fica entre o modelo e o amostragem. Ele calcula quais tokens são válidos dada a posição atual na gramática-alvo  JSON Schema, regex, gramática livre de contexto  e define as logitas de todos os tokens inválidos para infinito negativo. O softmax sobre os logits restantes coloca a massa de probabilidade apenas em continuidades válidas.
+**约束解码如何工作。**Cada passo gerado, LLM para todo o vocabulário (cerca de 100k 个词元) produz um logit 向量──*logit 处理器(Logit Processor) * localiza-se entre o modelo e o amostragem, de acordo com a posição atual do vocabulário objetivo, o vocabulário objetivo pode ser JSON Schema、正则表达式或上下文无关文法── ele irá todos os logits de palavras inefficientes 设为负无穷, sobrando logits de softmax 由于只给概率质量分配合法续接──
 
-Implementações em 2026:
+Realização de 2026:
 
-- **Outlines.**Compila JSON Schema ou regex em uma máquina de estado finito. Cada token recebe uma busca O(1) válida para o próximo token. Baseado em FSM, por isso esquemas recorrentes precisam ser aplanados.
-- **XGrammar / llguidance.**Engenharia de gramática livre de contexto. Manusei esquema JSON recursivo. Descodagem quase zero. OpenAI creditou a orientação em sua implementação de saída estruturada de 2025.
-- **vLLM guided decoding.**- Incorporado .`guided_json`- Não .`guided_regex`- Não .`guided_choice`- Não .`guided_grammar`através de contornos, XGrammar, ou backends de formato Im-enforcer.
-- **Instructor.**Envolvimento baseado em Pydantic sobre qualquer LLM. Retracções em falhas de validação. Cross-provider, mas não modifica logits  ele depende de retracções + instruções estruturadas de consciência de saída.
+- **Outlines。**Para cada palavra, um sistema de dados de dados é o sistema de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de dados de$O(1)$◊ Como baseada no FSM, o modelo de regresso precisa ser planejado.
+- **XGrammar / llguidance。**上下文无关文法(Context-Free Grammar,CFG) engine, support regresso JSON Schema,解码额外开销接近零──OpenAI em seu 2025 estruturação de saída realização 中致谢了指导──
+- **vLLM 引导解码（Guided Decoding）。**通過概要、XGrammar 或 lm-format-enforcer 后端内置 `guided_json`- Não.`guided_regex`- Não.`guided_choice`- Não.`guided_grammar`- Não.
+- **Instructor。**Baseado em Pydantic, face a qualquer LLM, o envasamento de experiências de experiência é de forma rápida e rápida, e o desenvolvimento de experiências de experiência de experiência de experiência de experiência em experiência de experiência em experiência de experiência em experiência de experiência em experiência de experiência em experiência de experiência em experiência de experiência em experiência de experiência em experiência de experiência em experiência de experiência em experiência de experiência em experiência de experiência em experiência de experiência em experiência em experiência de experiência em experiência em experiência de experiência em experiência em experiência de experiência em experiência em experiência de experiência em experiência em experiência de experiência em experiência em experiência de experiência em experiência em experiência de experiência em experiência em experiência de experiência em experiência em experiência em experiência de experiência em experiência em experiência em experiência de experiência em experiência em experiência em experiência em experiência de experiência em experiência em experiência em experiência em experiência em experiência de experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência de experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência em experiência
 
-### O resultado contraditório
+### O resultado é contra-intuitivo.
 
-A decodificação restrita é muitas vezes mais rápida do que a geração sem restrições. Duas razões. Primeiro, reduz o espaço de pesquisa do próximo token. Segundo, implementações inteligentes ignoram a geração de tokens inteiramente para tokens forçados (establojamento como `{"name": "` cada byte é determinado).
+O código de resolução de restrições geralmente é mais rápido do que o de geração de restrições. Há duas razões. Primeiro, ele reduz o espaço de pesquisa de palavras.`{"name": "`Assim, cada capítulo está definido.
 
-### A armadilha que te custa
+### A armadilha que te custa)
 
-A ordem no campo é importante.`answer`Antes de`reasoning`O modelo compromete-se a uma resposta antes de pensar. JSON é válido. A resposta é errada. Nenhuma validação a pega.
+字段顺序 muito importante.`answer`- Não .`reasoning`Antes, o modelo já pensa antes de determinar a resposta.
 
 ```json
 // BAD
@@ -50,17 +50,17 @@ A ordem no campo é importante.`answer`Antes de`reasoning`O modelo compromete-se
 {"reasoning": "... therefore ...", "answer": "yes"}
 ```
 
-A ordem de campo do esquema é lógica, não formatação.
+模式字段顺序 pertence à lógica, e não ao formato.
 
 ```figure
 constrained-decoder
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: geração restringida regex a partir do zero
+### 步骤 1: de zero implementar a normação gerada (Regex-Constrained Generation)
 
-Veja .`code/main.py`A ideia central é de 30 linhas:
+ independente FSM 实现见 `code/main.py`❖ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △ △                                                                             
 
 ```python
 def mask_logits(logits, valid_token_ids):
@@ -83,9 +83,9 @@ def generate_constrained(model, tokenizer, prompt, fsm):
     return tokenizer.decode(ids)
 ```
 
-O FSM acompanha quais partes da gramática que já se encontraram satisfeitas. `valid_tokens(state, tokenizer)`Computa quais são os tokens de vocabulário que podem avançar no FSM sem deixar um caminho de aceitação.
+FSM acompanha-se já satisfeito quais são as partes do linguagem`valid_tokens(state, tokenizer)`計算哪些词表词元可以推进FSM,同时不离开通向接受状态的路径──
 
-### Passo 2: Esboços para JSON Schema
+### 步骤 2: usar Outlines 约束 JSON Schema
 
 ```python
 from pydantic import BaseModel
@@ -107,9 +107,9 @@ print(result)
 # Review(sentiment='positive', confidence=0.93, evidence_span='attentive ... hot')
 ```
 
-O FSM torna a saída inválida inacessível.
+验证错误始终为零──FSM 让无效输出不可达──
 
-### Passo 3: Instrutor para Pydantic, agnóstico do fornecedor
+### 步骤 3: Use Instructor 实现跨供应商 Pydantic
 
 ```python
 import instructor
@@ -132,9 +132,9 @@ invoice = client.messages.create(
 )
 ```
 
-O instrutor não toca logits. Ele forma o esquema no prompt, analisa a saída e retrata falhas de validação (default 3 vezes). Funciona com qualquer provedor. Retrains adicionam latência e custo.
+O instrutor não se encontra com logos, mas irá formatizar o modelo para a dica, resolver o resultado, e verificar o fracasso, testar novamente, testar novamente 3 vezes.
 
-### Passo 4: APIs nativas de fornecedores
+### 步骤 4: fornecedores nativos API
 
 ```python
 from openai import OpenAI
@@ -151,76 +151,76 @@ response = client.responses.create(
 print(response.output_parsed)
 ```
 
-Descrição limitada do lado do servidor. Paridade de confiabilidade com Outlines para esquemas suportados. Sem gerenciamento local de modelos.
+服务端约束解码──对支持的模式,可靠性与概要 相当──不必管理本地模型,但会绑定供应商──
 
-## Encurralagens
+## - Não.
 
-- **Recursive schemas.**Os resultados estruturados em árvores (comentários aninhados, AST) precisam de XGrammar ou de orientação (baseada em CFG).
-- **Huge enums.**O enum de 10 mil opções é compilado lentamente ou vezes fora.
-- **Grammar too strict.**Força .`date: "YYYY-MM-DD"`Regex e modelo não podem ser emitidos `"unknown"`O modelo compensa inventando uma data.`null`Ou um sentinela.
-- **Premature commitment.**Veja a armadilha de ordem de campo acima.
-- **Vendor JSON mode without schema.**O modo JSON puro só garante JSON válido, não válido *para o seu caso de uso*. Sempre forneça um esquema completo.
+- **递归模式（Recursive Schemas）。**Os contornos vão retornar ao plano até a profundidade fixa.
+- **巨大枚举（Huge Enums）。**包含 10,000 个选项的枚举编译缓慢,甚至超时――改用检索器:先预测前 k 个候选人,再约束为这些候选人──
+- **语法过严（Grammar Too Strict）。**强制使用 `date: "YYYY-MM-DD"`Normalmente, dias de ausência também não podem ser exportados.`"unknown"`, o modelo passará por um período de compensação.`null`Ou um sentinela.
+- **过早定案（Premature Commitment）。**参见上文的字段顺序陷──始终将推理放在前面──
+- **没有模式的供应商 JSON 模式。**純 JSON 模式只保证 JSON 语法有效,不保证*符合您的使用例*──始终提供完整模式──
 
-## Usá-lo
+## 实际应用(Use It)
 
-A pilha de 2026:
+Tecnologia de 2026:
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| OpenAI/Anthropic/Google model, simple schema | Native vendor structured output |
-| Any provider, Pydantic workflow, can tolerate retries | Instructor |
-| Local model, need 100% validity, flat schema | Outlines (FSM) |
-| Local model, recursive schema | XGrammar or llguidance |
-| Self-hosted inference server | vLLM guided decoding |
-| Batch processing with retries acceptable | Instructor + cheapest model |
+| OpenAI/Anthropic/Google 模型，简单模式 | 供应商原生结构化输出 |
+| 任意供应商，Pydantic 工作流，可容忍重试 | Instructor |
+| 本地模型，需要 100% 有效性，扁平模式 | Outlines（FSM） |
+| 本地模型，递归模式 | XGrammar 或 llguidance |
+| 自托管推理服务器 | vLLM 引导解码 |
+| 可接受重试的批处理 | Instructor + 最便宜的模型 |
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Salva como`outputs/skill-structured-output-picker.md`- Não .
+保存为 `outputs/skill-structured-output-picker.md`- Não .
 
 ```markdown
 ---
 name: structured-output-picker
-description: Choose a structured output approach, schema design, and validation plan.
+description: 选择结构化输出方案、模式设计与验证计划。
 version: 1.0.0
 phase: 5
 lesson: 20
 tags: [nlp, llm, structured-output]
 ---
 
-Given a use case (provider, latency budget, schema complexity, failure tolerance), output:
+给定用例（供应商、延迟预算、模式复杂度、失败容忍度），输出：
 
-1. Mechanism. Native vendor structured output, Instructor retries, Outlines FSM, or XGrammar CFG. One-sentence reason.
-2. Schema design. Field order (reasoning first, answer last), nullable fields for "unknown", enum vs regex, required fields.
-3. Failure strategy. Max retries, fallback model, graceful `null` handling, out-of-distribution refusal.
-4. Validation plan. Schema compliance rate (target 100%), semantic validity (LLM-judge), field-coverage rate, latency p50/p99.
+1. 机制（Mechanism）。供应商原生结构化输出、Instructor 重试、Outlines FSM 或 XGrammar CFG。用一句话说明理由。
+2. 模式设计（Schema Design）。字段顺序（推理在前、答案在后）、表示“未知”的可空字段、枚举与正则的选择、必填字段。
+3. 失败策略（Failure Strategy）。最大重试次数、回退模型、妥善处理 `null`、对分布外输入拒答。
+4. 验证计划（Validation Plan）。模式符合率（目标 100%）、语义有效性（LLM 裁判）、字段覆盖率、延迟 p50/p99。
 
-Refuse any design that puts `answer` or `decision` before reasoning fields. Refuse to use bare JSON mode without a schema. Flag recursive schemas behind an FSM-only library.
+拒绝将 `answer` 或 `decision` 放在推理字段之前的任何设计。拒绝使用没有模式的裸 JSON 模式。对使用仅支持 FSM 的库处理递归模式的方案提出警示。
 ```
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Promover um pequeno modelo de pesos abertos (por exemplo, Llama-3.2-3B) sem restrições de decodificação para `Review(sentiment, confidence, evidence_span)`- Meter a fração que analisa como JSON válido em 100 avaliações.
-2. **Medium.**O mesmo corpus com o modo JSON Outlines. Compare a taxa de conformidade, latência e precisão semântica.
-3. **Hard.**Implementar um decodificador com restrição regex a partir do zero para números de telefone (`\d{3}-\d{3}-\d{4}`) Verificar 0 resultados inválidos em 1000 amostras.
+1. **简单。**Não utiliza o código de código aberto, por exemplo, Llama-3.2-3B, gerado `Review(sentiment, confidence, evidence_span)`                                                                                                                                                                                                                                                              
+2. **中等。**Em um mesmo linguagem, use Outlines JSON 模式, comparar conformidade rate 延迟和语义准确率──
+3. **困难。**Desde zero realizando telefones`\d{3}-\d{3}-\d{4}`O número de saída é de 0 em 1000 amostras.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Constrained decoding | Force valid output | Mask invalid-token logits at every generation step. |
-| Logit processor | The thing that constrains | Function: `(logits, state) -> masked_logits`. |
-| FSM | Finite-state machine | Compiled grammar representation; O(1) valid-next-token lookup. |
-| CFG | Context-free grammar | Grammar that handles recursion; slower but more expressive than FSM. |
-| Schema field order | Does it matter? | Yes — first field commits; always put reasoning before answer. |
-| Guided decoding | vLLM's name for it | Same concept, integrated into the inference server. |
-| JSON mode | OpenAI's early version | Guarantees JSON syntax; does NOT guarantee schema match. |
+| 约束解码（Constrained Decoding） | 强制有效输出 | 在每步生成时屏蔽无效词元的 logits。 |
+| logit 处理器（Logit Processor） | 执行约束的组件 | 函数：`(logits, state) -> masked_logits`。 |
+| FSM | 有限状态机（Finite-State Machine） | 编译后的语法表示，合法下一词元查询为 $O(1)$。 |
+| CFG | 上下文无关文法（Context-Free Grammar） | 能处理递归的文法，比 FSM 慢，但表达能力更强。 |
+| 模式字段顺序（Schema Field Order） | 重要吗？ | 是的，首个字段会先定案；始终将推理放在答案前。 |
+| 引导解码（Guided Decoding） | vLLM 的叫法 | 同一概念，集成在推理服务器中。 |
+| JSON 模式（JSON Mode） | OpenAI 的早期版本 | 保证 JSON 语法，不保证匹配模式。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Willard, Louf (2023). Efficient Guided Generation for LLMs](https://arxiv.org/abs/2307.09702) O artigo Outlines.
-- [XGrammar paper (2024)](https://arxiv.org/abs/2411.15100) Descodagem limitada rápida baseada em CFG.
-- [vLLM — Structured Outputs](https://docs.vllm.ai/en/latest/features/structured_outputs.html) Integração do servidor de inferência.
-- [OpenAI — Structured Outputs guide](https://platform.openai.com/docs/guides/structured-outputs) Referência API + gotchas.
-- [Instructor library](https://python.useinstructor.com/) Pydantic + retrata os fornecedores.
-- [JSONSchemaBench (2025)](https://arxiv.org/abs/2501.10868) comparativa de 6 estruturas de decodificação restritas.
+- [Willard、Louf（2023）：LLM 的高效引导生成（Efficient Guided Generation for LLMs）](https://arxiv.org/abs/2307.09702)O que é o "conto" do artigo 1.o?
+- [XGrammar 论文（2024）](https://arxiv.org/abs/2411.15100)Baseado em CFG:
+- [vLLM：结构化输出（Structured Outputs）](https://docs.vllm.ai/en/latest/features/structured_outputs.html)O serviço de informação é um serviço de informação.
+- [OpenAI：结构化输出指南](https://platform.openai.com/docs/guides/structured-outputs):API 参考与注意项──
+- [Instructor 库](https://python.useinstructor.com/)O processo de produção de produtos de base é de um tipo de processo de produção de produtos de base.
+- [JSONSchemaBench（2025）](https://arxiv.org/abs/2501.10868)A avaliação de base é feita em 6 estruturas de resolução de restrições.

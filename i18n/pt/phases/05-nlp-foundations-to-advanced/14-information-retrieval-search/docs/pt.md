@@ -1,40 +1,40 @@
-# Recuperação e Pesquisa de Informações
+# 信息检索与搜索(Receber e procurar informações)
 
-> BM25 é preciso, mas frágil. Dense lança uma rede larga, mas falta palavras-chave. Hybrid é o padrão de 2026.
+> BM25 精确但脆弱,密检索覆盖广却会漏关键词──混合检索是2026年默认选择,其余工作是调优──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 02 (BoW + TF-IDF), Phase 5 · 04 (GloVe, FastText, Subword)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 02（词袋与 TF-IDF，BoW + TF-IDF），阶段 5 · 04（GloVe、FastText 与子词，Subword）
+**Time:** ~75 分钟
 
-## O problema
+## 问题(O problema)
 
-O usuário digita "o que acontece se alguém mentiu para obter dinheiro" e espera encontrar o estatuto que realmente cobre isso: "Seção 420 IPC". Uma pesquisa de palavras-chave perde completamente (sem vocabulário compartilhado). Uma pesquisa semântica perde se os incorporados não foram treinados em texto legal.
+Usador输入se alguém mente para ganhar dinheiro(有人骗钱会怎样), espera encontrar prática prática aplicada 条§ 420 IPC──关键词搜索完全漏掉它,因为没有共同词汇;若嵌没在法律文本上训练,语义搜索也会漏掉──真实搜索必须同时处理两者──
 
-A IR é o pipeline sob cada sistema RAG, cada barra de pesquisa, cada busca confusa do site do doc. A arquitetura de 2026 que funciona na produção não é um único método. É uma cadeia de métodos complementares, cada um capturando as falhas do anterior.
+信息检索(Information retrieval,IR) é cada RAG 系统、搜索框、文档站模糊查找背后的流水线──2026年可用于生产的架构不是单一方法,而是一系列互补方法,每个环节弥补前面的失效──
 
-Esta lição constrói cada peça e nome que falha em cada captura.
+Esta aula constrói as partes, e aponta que cada parte resolve quais são as falhas.
 
-## O conceito
+## 概念(O conceito)
 
-![Hybrid retrieval: BM25 + dense + RRF + cross-encoder rerank](../assets/retrieval.svg)
+![混合检索：BM25 + 稠密检索 + RRF + 交叉编码器重排](../assets/retrieval.svg)
 
-Quatro camadas, escolha as que precisarem.
+共四层,按需选用──
 
-1. **Sparse retrieval (BM25).**Rapido, preciso em correspondências exatas, terrível em semântica, corre um índice invertido, sub-10ms por consulta em milhões de documentos, dá-lhe referências estatutárias, códigos de produto, mensagens de erro, entidades nomeadas corretas.
-2. **Dense retrieval.**Encode query e documentos em vetores. Pesquisa vizinha mais próxima. Capta parafrases e semântica semelhança. Não há correspondências exatas de palavras-chave que diferem por um caracter. 50-200ms por consulta com FAISS ou um vector DB.
-3. **Fusion.**Combine as listas classificadas de escassas e densas. A fusão de classificação recíproca (RRF) é a padrão fácil porque ignora as pontuações brutas (que vivem em diferentes escalas) e só usa posições de classificação. A fusão ponderada é uma opção quando você sabe que um sinal domina para seu domínio.
-4. **Cross-encoder rerank.**Tome o top-30 da fusão. Execute um cross-encoder (query + document juntos, pontuação de cada par). Mantenha o top-5. Cross-encoders são mais lentos por par do que bi-encoders, mas muito mais precisos.
+1. **稀疏检索（Sparse retrieval，BM25）。**速度快,精确匹配准,语义能力差,运行于倒排索引(Invertido índice) ・・・ em milhões de artigos em arquivos por consulta inferior a 10ms,擅长法条引用、产品代码、错误消息、命名实体──
+2. **稠密检索（Dense retrieval）。**Em seguida, o usuário pode fazer uma pesquisa com um arquivo, executar uma pesquisa com o vizinho, capturar a semelhança entre o significado e a linguagem.
+3. **融合（Fusion）。**合并稀疏与密排序列表──倒数排名融合 (RRF) é uma simples opção, pois ignora diferentes números primitivos, usando apenas uma posição de classificação.
+4. **交叉编码器重排（Cross-encoder rerank）。**取融合后前30 项,将查询和文档联合输入交叉编码器,对对评分,保留前5 项──交叉编码器每对处理比双编码器慢,但确实多;只处理前30 项可摊薄成本──
 
-A recuperação em três vias (BM25 + densa + espaçamento aprendido como SPLADE) supera os dois caminhos em 2026 mas precisa de infraestrutura para índices de espaçamento aprendido.
+三路检索(BM25 + 密 + SPLADE等学习式稀疏检索) venceu os dois caminhos em 2026, mas precisa de infraestrutura de aprendizagem de índice raro.
 
 ```figure
 gx-hybrid-retrieval
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: BM25 a partir do zero
+### 步骤 1: desde zero realizar BM25(BM25 a partir do zero)
 
 ```python
 import math
@@ -87,9 +87,9 @@ class BM25:
         return scored[:top_k]
 ```
 
-Dois parâmetros que vale a pena conhecer.`k1=1.5`O sistema de regulação de frequência de termo, que é mais elevado, significa mais peso na repetição do termo. `b=0.75`Os padrões padrão são as recomendações de Robertson do papel original e raramente precisam de sintonização.
+∆os parâmetros que devem ser compreendidos:`k1=1.5`控制词频和(saturação de frequência térmica),越高越重视重复;`b=0.75`控制长度归一化,0 忽略文档长度,1 完全归一化──默认值来自Robertson 原论文建议,通常无需调整──
 
-### Passo 2: recuperação densa com um bi-encodador
+### 步骤 2: 双编码器密检索(Retrieval de densidade com um bi-encoder)
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -109,9 +109,9 @@ def dense_search(encoder, embeddings, query, top_k=10):
     return [(float(sims[i]), int(i)) for i in order]
 ```
 
-L2-normalizar embebimentos para que o produto ponto é igual a cosino. `all-MiniLM-L6-v2`É 384 dim, rápido e forte o suficiente para a maioria da recuperação em inglês.`paraphrase-multilingual-MiniLM-L12-v2`Para a máxima precisão,`bge-large-en-v1.5`ou `e5-large-v2`- Não .
+Para inserir L2 归结, fazer ponto积 igual ao restante similaridade.`all-MiniLM-L6-v2`Por 384 维, velocidade rápida, suficiente para vencer a maioria`paraphrase-multilingual-MiniLM-L12-v2`• a procura da maior precisão`bge-large-en-v1.5`Ou `e5-large-v2`- Não.
 
-### Passo 3: Fusão de Câncreas Reciprocas
+### 步骤 3:倒数排名融合(Fusão de Câncreas Reciproca)
 
 ```python
 def reciprocal_rank_fusion(rankings, k=60):
@@ -123,9 +123,9 @@ def reciprocal_rank_fusion(rankings, k=60):
     return [(score, doc_idx) for doc_idx, score in fused]
 ```
 
-O `k=60`A constante vem do papel original RRF.`k`A redução da contribuição das diferenças de grau;`k`60 é o padrão publicado e raramente precisa de sintonização.
+常量                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `k=60`A partir de RRF`k`越高,排名差异的贡献越平缓;`k`越低,靠前排名越占主导──60 é o valor de referência do tempo de publicação, normalmente sem necessidade de regulação──60
 
-### Passo 4: Busca híbrida + re-ranqueamento
+### 步骤 4: mixed search与重排 (busca híbrida + re-ranqueamento)
 
 ```python
 from sentence_transformers import CrossEncoder
@@ -144,91 +144,91 @@ def hybrid_search(query, bm25, encoder, dense_embeddings, corpus, top_k=5, pool_
     return reranked[:top_k]
 ```
 
-BM25 encontra correspondências léxicas. Denso encontra correspondências semânticas. RRF combina as duas classificações sem precisar de calibração de pontuação. Cross-encoder recorre ao top-30 usando pares de documentos de consulta juntos, o que capta a relevância de grãos finos que o bi-encoder perdeu. Mantenha o top-5.
+A partir de agora, o sistema de codificação de dados será combinado em três fases: BM25 找词汇匹配, 密检索找语义匹配, RRF 无分数校准便便可融合两排名――.
 
-### Passo 5: Avaliação
+### 步骤 5: avaliação
 
-| Metric | Meaning |
+| 指标 | 含义 |
 |--------|---------|
-| Recall@k | Of queries where the correct document exists, how often is it in the top-k? |
-| MRR (Mean Reciprocal Rank) | Average of 1/rank of first relevant document. |
-| nDCG@k | Accounts for relevance gradations, not just binary relevant/not. |
+| 前 k 项召回率（Recall@k） | 对存在正确文档的查询，正确文档有多大比例进入前 k 项？ |
+| 平均倒数排名（Mean Reciprocal Rank，MRR） | 第一个相关文档的 1/rank 的平均值。 |
+| 前 k 项归一化折损累计增益（nDCG@k） | 考虑相关性等级，而不只是相关或不相关的二元判断。 |
 
-Para o RAG especificamente, **Recall@k**O seu leitor não pode responder se a passagem correta não estiver no conjunto recuperado.
+Para o RAG, o detector.**Recall@k**É o valor mais importante. Não há nenhuma resposta.
 
-Dica de defeito: para consultas falhadas, diferencie as classificações escassas e densas. Se um encontra o documento certo e o outro não, você tem um desajuste de vocabulário (fixado: adicionar a metade faltante) ou uma ambigüidade semântica (fixado: melhores inserções ou um re-ranqueador).
+调试提示:对失败查询,比对稀疏与密排名──如果一方找到正确文档,另一方没有找到,可能是词汇不匹配,可补齐缺失的另一种检索;也可能是语义歧义,可换更好的嵌入或加重排器──
 
-## Usá-lo
+## 实际应用(Use It)
 
-A pilha de 2026:
+2026  
 
-| Scale | Stack |
+| 规模 | 技术栈 |
 |-------|-------|
-| 1k-100k docs | In-memory BM25 + `all-MiniLM-L6-v2` embeddings + RRF. No separate DB. |
-| 100k-10M docs | FAISS or pgvector for dense + Elasticsearch / OpenSearch for BM25. Run in parallel. |
-| 10M+ docs | Qdrant / Weaviate / Vespa / Milvus with hybrid support. Cross-encoder rerank on top-30. |
-| Best-quality frontier | Three-way (BM25 + dense + SPLADE) + ColBERT late-interaction reranking |
+| 1k-100k 篇文档 | 内存 BM25 + `all-MiniLM-L6-v2` 嵌入 + RRF，无须独立数据库。 |
+| 100k-10M 篇文档 | FAISS 或 pgvector 负责稠密检索，Elasticsearch / OpenSearch 负责 BM25，两者并行运行。 |
+| 10M+ 篇文档 | 使用支持混合检索的 Qdrant / Weaviate / Vespa / Milvus，对前 30 项交叉编码器重排。 |
+| 追求前沿最高质量 | 三路（BM25 + 稠密 + SPLADE）加 ColBERT 后期交互（Late-interaction）重排 |
 
-Qualquer que seja o seu orçamento para avaliação. Recall de recuperação de benchmark antes de comparar a precisão de RAG de ponta a ponta. Um leitor não pode corrigir o que o retriever perdeu.
+O que quer que seja, deve ser avaliado o orçamento.
 
-### As lições duramente obtidas da produção RAG de 2026
+### 2026 年生产 RAG 的实践教训(As lições duramente ganhas)
 
-- **80% of RAG failures trace to ingestion and chunking, not the model.**As equipes passam semanas trocando LLM e sintonizando as instruções enquanto a recuperação retorna silenciosamente o contexto errado a cada terceira consulta.
-- **Chunking strategy matters more than chunk size.**As divisões de tamanho fixo quebram tabelas, código e cabeçalhos aninhados. Sentence-aware é o padrão; o chunking semântico ou baseado em LLM compensa os documentos técnicos e manuais de produtos.
-- **Parent-doc pattern.**Retire pequenos pedaços de "criança" para precisão. Quando vários filhos da mesma seção dos pais aparecem, troque no bloco dos pais para preservar o contexto. Isso aumenta consistentemente a qualidade da resposta sem reformulação.
-- **k_rerank=3 is usually optimal.**Cada pedaço extra passado que adiciona custo de token e latência de geração sem aumentar a qualidade da resposta.
-- **HyDE / query expansion.**Gerenciar uma resposta hipotética da consulta, incorporar, recuperar. Prepara a lacuna de frase entre perguntas curtas e documentos longos.
-- **Context budget under 8K tokens.**Os ataques consistentes nesse limite significam que o limiar de re-ranqueamento é muito solto.
-- **Version everything.**Instruções, regras de fragmentação, modelo de inserção, re-ranqueador. Qualquer deriva quebra silenciosamente a qualidade da resposta. Portas de CI sobre fidelidade, precisão de contexto e taxa de perguntas sem resposta bloqueiam regressões antes que os usuários as vejam.
-- **Three-way retrieval (BM25 + dense + learned-sparse like SPLADE) outperforms two-way**Em 2026 as referências são utilizadas, especialmente para consultas que misturam substantivos adequados com semântica.
+- **80% 的 RAG 失效可追溯到数据摄取（Ingestion）和分块（Chunking），而不是模型。**O grupo passou vários dias trocando LLM, revisando cada três perguntas, e de fato voltou uma vez com o erro de escrever.
+- **分块策略比分块大小更重要。**定长切分会破坏表格、代码和嵌套标题──默认采用感知句子边界的切分;技术文档和产品手册值得使用语义或LLM 分块──
+- **父文档模式（Parent-doc pattern）。**检索较小子块提高精确率; quando vários blocos do mesmo capítulo aparecem, trocar por blocos do mesmo permanece no seguinte, não há necessidade de re-treinamento para melhorar a qualidade da resposta.
+- **k_rerank=3 通常最优。** após a saída, cada bloco aumenta o custo de produção e a demora de produção, mas não melhora a qualidade da resposta
+- **假设文档嵌入（HyDE）或查询扩展（Query expansion）。**De acordo com a consulta gerar falsos pensamentos, embuxar-se em ele reexaminar, resolver problemas e diferenças de expressão no arquivo de longa duração, não é necessário treinar para aumentar a precisão.
+- **上下文预算小于 8K 词元。**Continuar a tocar esta limite, significa que o peso é muito grande.
+- **一切纳入版本管理。**提示词、分块规则、嵌入模型、重排器, qualquer movimento vai realmente destruir a qualidade da resposta──对忠诚性、上下文精确率、未回答问题率 设置CI 门禁,在用户看到前阻止回归──
+- **三路检索（BM25 + 稠密 + SPLADE 等学习式稀疏）在 2026 年基准中胜过两路**, especialmente os dados de consulta de palavras e palavras.
 
-O design adequado de recuperação reduz as alucinações em 70-90% de acordo com medições da indústria de 2026.
+De acordo com as medições do setor de 2026, o design racional de inspeção pode reduzir 70-90% das imagens. A maioria dos RAGs aumentam o desempenho de inspeção melhor, e não de modelos de menor modulação.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Salva como`outputs/skill-retrieval-picker.md`- Não .
+保存为 `outputs/skill-retrieval-picker.md`- Não .
 
 ```markdown
 ---
 name: retrieval-picker
-description: Pick a retrieval stack for a given corpus and query pattern.
+description: 为给定语料库和查询模式选择检索（Retrieval）技术栈。
 version: 1.0.0
 phase: 5
 lesson: 14
 tags: [nlp, retrieval, rag, search]
 ---
 
-Given requirements (corpus size, query pattern, latency budget, quality bar, infra constraints), output:
+根据需求（语料库规模、查询模式、延迟预算、质量要求、基础设施约束），输出：
 
-1. Stack. BM25 only, dense only, hybrid (BM25 + dense + RRF), hybrid + cross-encoder rerank, or three-way (BM25 + dense + learned-sparse).
-2. Dense encoder. Name the specific model. Match to language(s), domain, and context length.
-3. Reranker. Name the specific cross-encoder model if used. Flag that rerank adds 30-100ms latency on top-30.
-4. Evaluation plan. Recall@10 is the primary retriever metric. MRR for multi-answer. Baseline first, incremental improvements measured against it.
+1. 技术栈：仅 BM25、仅稠密检索、混合（BM25 + 稠密 + RRF）、混合加交叉编码器重排，或三路（BM25 + 稠密 + 学习式稀疏）。
+2. 稠密编码器：给出具体模型名称，与语言、领域和上下文长度匹配。
+3. 重排器：若使用，给出具体交叉编码器模型。指出对前 30 项重排会增加 30-100ms 延迟。
+4. 评估计划：Recall@10 是检索器主要指标，多答案用 MRR。先建基线，再相对它测量增量改进。
 
-Refuse to recommend dense-only for corpora with named entities, error codes, or product SKUs unless the user has evidence dense handles exact matches. Refuse to skip reranking for high-stakes retrieval (legal, medical) where the final top-5 decides the user's answer.
+语料含命名实体、错误代码或产品 SKU 时，拒绝推荐纯稠密检索，除非用户证明它能处理精确匹配。在法律、医学等高风险检索中，若最终前 5 项决定用户答案，拒绝跳过重排。
 ```
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Implementação `hybrid_search`Comparar recall em 5 entre BM25-somente, denso-somente e híbrido.
-2. **Medium.**Adicione o cálculo do MRR. Para cada consulta de teste com um documento correto conhecido, encontre a classificação do documento correto em BM25, classificados denso e híbrido.
-3. **Hard.**Fecha uma sintonia de um codificador denso no seu domínio usando MultipleNegativesRankingLoss (Sentence Transformers). Construa um conjunto de treinamento a partir de 500 pares de documentos de consulta. Comparar a recall de pré e pós-fine-tune.
+1. **简单。**Em 500 artigos no arquivo de linguagem`hybrid_search`, test 20 inquéritos, comparado com o BM25 puro, puro, secreto, e os 5 primeiros métodos combinados.
+2. **中等。**加入 MRR 计算── para cada consulta de teste de documentos verdadeiros conhecidos, encontrar o documento verdadeiro em BM25、密与混合排名中的位置,分别报告 MRR──
+3. **困难。**Usar Transformadores de Sentença MultipleNegativosRankingLoss em seu campo de pesquisa, de 500 consultas  documentos para formação de treinamento, comparar a taxa de convocação de pesquisa anterior e posterior.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| BM25 | Keyword search | Okapi BM25. Scores documents by term frequency, IDF, and length. |
-| Dense retrieval | Vector search | Encode query + doc into vectors, find nearest neighbors. |
-| Bi-encoder | Embedding model | Encodes query and doc independently. Fast at query time. |
-| Cross-encoder | Reranker model | Encodes query + doc together. Slow but accurate. |
-| RRF | Rank fusion | Combine two rankings by summing `1/(k + rank)`. |
-| Recall@k | Retrieval metric | Fraction of queries where a relevant doc is in the top-k. |
+| BM25 | 关键词搜索 | Okapi BM25，根据词频、IDF 和长度为文档评分。 |
+| 稠密检索（Dense retrieval） | 向量搜索 | 将查询与文档编码为向量，查找最近邻。 |
+| 双编码器（Bi-encoder） | 嵌入模型 | 独立编码查询与文档，查询时快。 |
+| 交叉编码器（Cross-encoder） | 重排模型 | 联合编码查询与文档，慢但准确。 |
+| 倒数排名融合（RRF） | 排名融合 | 将 `1/(k + rank)` 求和以组合两份排名。 |
+| 前 k 项召回率（Recall@k） | 检索指标 | 相关文档进入前 k 项的查询比例。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Robertson and Zaragoza (2009). The Probabilistic Relevance Framework: BM25 and Beyond](https://www.staff.city.ac.uk/~sbrp622/papers/foundations_bm25_review.pdf) o tratamento definitivo do BM25.
-- [Karpukhin et al. (2020). Dense Passage Retrieval for Open-Domain QA](https://arxiv.org/abs/2004.04906)DPR, o bi-encodador canônico.
-- [Formal et al. (2021). SPLADE: Sparse Lexical and Expansion Model](https://arxiv.org/abs/2107.05720)O retriever de espaços aprendidos que fecha a lacuna com denso.
-- [Cormack, Clarke, Büttcher (2009). Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf)Papel RRF.
-- [Khattab and Zaharia (2020). ColBERT: Efficient and Effective Passage Search](https://arxiv.org/abs/2004.12832) Retorno de interação tardia.
+- [Robertson 与 Zaragoza（2009）：概率相关性框架，BM25 及其扩展（The Probabilistic Relevance Framework: BM25 and Beyond）](https://www.staff.city.ac.uk/~sbrp622/papers/foundations_bm25_review.pdf)O que é que eu faço?
+- [Karpukhin 等（2020）：开放域问答的稠密段落检索（Dense Passage Retrieval for Open-Domain QA）](https://arxiv.org/abs/2004.04906):DPR, clásico dobê编码器──
+- [Formal 等（2021）：SPLADE，稀疏词汇与扩展模型（Sparse Lexical and Expansion Model）](https://arxiv.org/abs/2107.05720)O método de aprendizagem de uma pequena quantidade de dados é o método de aprendizagem de uma pequena quantidade de dados.
+- [Cormack、Clarke、Büttcher（2009）：倒数排名融合优于 Condorcet 与单独排名学习方法（Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods）](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf)O artigo 1.o do Tratado de Maastricht é publicado em
+- [Khattab 与 Zaharia（2020）：ColBERT，高效有效的段落搜索（Efficient and Effective Passage Search）](https://arxiv.org/abs/2004.12832)O que é que é o que é?

@@ -1,41 +1,41 @@
-# Modelos de sequência em sequência
+# 序列到序列模型(Sequência a Sequência Modelos)
 
-> Dois RNNs fingindo ser tradutores, o gargalo de engarrafamento que atingiram é a razão pela qual existe atenção.
+> 两个RNN 尝试充当翻译器──它们遇到的瓶,正是注意力机出现的原因──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 08 (CNNs + RNNs for Text), Phase 3 · 11 (PyTorch Intro)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 08（用于文本的 CNN 与 RNN，CNNs + RNNs for Text），阶段 3 · 11（PyTorch 入门，PyTorch Intro）
+**Time:** ~75 分钟
 
-## O problema
+## 问题(O problema)
 
-A classificação mapeia uma sequência de comprimento variável para um único rótulo. A tradução mapeia uma sequência de comprimento variável para outra sequência de comprimento variável. A entrada e saída vivem em diferentes vocabulários, possivelmente em idiomas diferentes, sem garantia de paridade de comprimento.
+分类把变长序列映射为单标,翻译则把变长序列映射为另一个变长序列──输入和输出使用不同词表,可能属于不同语言,长度也不保证相同──
 
-A arquitetura seq2seq (Sutskever, Vinyals, Le, 2014) rompeu isso com uma receita deliberadamente simples. Dois RNNs. Um lê a frase fonte e produz um vetor de contexto de tamanho fixo. O outro lê esse vetor e gera o token da frase alvo por token. O mesmo código que você escreveu para a lição 08, colados de forma diferente.
+序列到序列(Sequência a sequência,seq2seq) arquitetura(Sutskever、Vinyals、Le,2014) Usou um esquema de刻意简单 resolver: duas RNN, uma读取源句并生成定长上下文向量, outra读取该向量,逐词元生成目标句──就是第08 课写的代码,只是组合方式不同──
 
-Este é um problema que vale a pena estudar por duas razões: primeiro, o gargalhão de engarrafamento do contexto-vector é o fracasso mais pedagógico útil na PNL. Ele motiva tudo o que a atenção e os transformadores são bons em.
+Há duas razões que valem a pena estudá-lo. Primeiro, é um dos casos de falha mais importantes do valor didático da PNL, capaz de explicar a atenção e o transformador por que é bom com essas coisas.
 
-## O conceito
+## 概念(O conceito)
 
-**Encoder.**Um RNN que lê a frase fonte.**context vector** um resumo de tamanho fixo de toda a entrada.
+**编码器（Encoder）。**O RNN, seu estado oculto final é**上下文向量（Context vector）**Em teoria, além da forma original do texto-fonte, a informação deve ser sem perda.
 
-**Decoder.**Outro RNN iniciado a partir do vetor de contexto. Em cada etapa, ele toma o token gerado anteriormente como entrada e produz uma distribuição sobre o vocabulário alvo.`<EOS>`O token é produzido ou o máximo de comprimento é atingido.
+**解码器（Decoder）。**Use um outro RNN de inicialização do valor de valor do valor de valor em letras.`<EOS>`Ou alcançar a maior longitude.
 
-**Training:**Perda de entropia cruzada em cada passo do decodificador, somada sobre a sequência.
+**训练（Training）：**Cada passo de cálculo de um processo de transferência de entropia (loss) através de uma série de processos de transferência de energia (cross-entropy loss), e depois de uma série de processos de transferência de energia (re-propagação através do tempo) para duas redes.
 
-**Teacher forcing.**Durante o treino, a entrada do decodificador em passo `t`é o símbolo de verdade no ponto de partida`t-1`O modelo não é um sistema de cálculo, mas um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, que é um sistema de cálculo, e que é um sistema de cálculo, é um sistema de cálculo, e que é um sistema de cálculo, é um sistema de cálculo, é um sistema de cálculo, e um sistema de cálculo, é um sistema de cálculo, que é um sistema de cálculo, e um sistema de cálculo, e um sistema de cálculo, é um sistema de cálculo, é um sistema de cálculo, que é um sistema de cálculo, e um sistema de cálculo, e um sistema de cálculo, por exemplo, é um sistema de cálculo, é um sistema de cálculo, é um sistema de cálculo, é um sistema de cálculo, é um sistema de cálculo, e um sistema de cálculo, e um sistema de cálculo, é um sistema de cálculo, e um sistema de cálculo, de cálculo, de cálculo, e um sistema de cálculo, de cálculo, e é um sistema de cálculo, de cálculo, e é um sistema de cálculo, de cálculo, e é um sistema de cálculo, por exemplo, é, é um sistema de cálculo, é um sistema de cálculo, é um sistema de cálculo, é um sistema de cálculo, e é, é um**exposure bias**- Não .
+**教师强制（Teacher forcing）。**                                                                                                                                                                                                                                                              `t`O ingresso é localizado.`t-1`De facto, o método de cálculo é um método de cálculo que permite que o método de cálculo seja mais eficaz.**暴露偏差（Exposure bias）**- Não.
 
-**The bottleneck.**Tudo o que o codificador aprendeu sobre a fonte deve ser comprimido para esse vetor de contexto. Frases longas perdem detalhes. Palavras raras ficam borbulhadas. Reordem (chat noir vs. gato preto) deve ser memorizado, não calculado.
+**瓶颈（The bottleneck）。**编码器 de origem do texto aprendido, tudo deve ser pressionado em um 长句丢失细节,稀有词变模糊,词序调整(chat noir 与黑猫) só pode ser baseado em memória, não em cálculo。
 
-Atenção (leção 10) corrige isso deixando o decodificador olhar para * cada * estado oculto do codificador, não apenas o último.
+Atenção(第 10 课) Deixe o decodificador ver o estado oculto do decodificador, não apenas o último, resolva o problema.
 
 ```figure
 lstm-gates
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: um codificador
+### 步骤 1:编码器(Um codificador)
 
 ```python
 import torch
@@ -54,9 +54,9 @@ class Encoder(nn.Module):
         return outputs, hidden
 ```
 
-`outputs`tem forma`[batch, seq_len, hidden_dim]` um estado oculto por posição de entrada. `hidden`tem forma`[1, batch, hidden_dim]`A lição 08 diz "pool over outputs for classification". Aqui mantemos o último estado oculto como o vector de contexto, e ignoramos as saídas por passo.
+`outputs`形状为 `[batch, seq_len, hidden_dim]`Cada entrada é um estado oculto.`hidden`形状为 `[1, batch, hidden_dim]`, para o último passo.   课说 分类时对输出做池化, aqui se mantém o último estado oculto como sobre o seguinte向量, ignorando o passo a passo do output.
 
-### Passo 2: um decodificador
+### 步骤 2: Un decodificador
 
 ```python
 class Decoder(nn.Module):
@@ -73,9 +73,9 @@ class Decoder(nn.Module):
         return logits, hidden
 ```
 
-O decodificador é chamado um passo a tempo. Entrada: um lote de tokens individuais e o estado oculto atual. saída: logs de vocabulário para o próximo token e o estado oculto atualizado.
+解码器每次调用推进一步──输入是一批单词元及当前隐藏状态,输出是下一个词元的词表 logits 和更新后的隐藏状态──
 
-### Passo 3: ciclo de formação com o professor forçando
+### 步骤 3:带教师强制的训练循环(O ciclo de treinamento com o professor forçando)
 
 ```python
 def train_batch(encoder, decoder, src, tgt, bos_id, optimizer, teacher_forcing_ratio=0.9):
@@ -101,9 +101,9 @@ def train_batch(encoder, decoder, src, tgt, bos_id, optimizer, teacher_forcing_r
     return loss.item() / tgt_len
 ```
 
-Duas botões que valham a pena nomear.`ignore_index=0`Salta perdas em tokens de enchimento. `teacher_forcing_ratio`é a probabilidade de usar o token verdadeiro versus a previsão do modelo em cada etapa. Comece em 1.0 (forçando o professor completo) e aneal para baixo para ~0.5 sobre o treinamento para fechar a lacuna de viés de exposição.
+∆os valores de parâmetros devem ser explicados¬¬`ignore_index=0`跳过填充词元的损失;`teacher_forcing_ratio`É a probabilidade de cada passo usar palavras reais e não modelos de previsão. A partir de 1.0, ou seja, o ensino completo deve começar, o treino gradualmente diminui para cerca de 0.5, para reduzir a diferença de exposição.
 
-### Passo 4: Localização de inferências (avidas)
+### 步骤 4: 贪心推理循环 (Curso de inferência, ganância)
 
 ```python
 @torch.no_grad()
@@ -122,24 +122,24 @@ def greedy_decode(encoder, decoder, src, bos_id, eos_id, max_len=50):
     return torch.cat(output_ids, dim=1)
 ```
 
-A codificação gananciosa escolhe o token de maior probabilidade em cada passo. Pode desviar-se: uma vez que você se compromete com um token, não pode desvincular-se. **Beam search**Mantém o topo...`k`Sequências parciais vivas e escolhe o mais alto escore completo no final.
+贪心解码(Greedy decoding) Perceito de escolha probabilidade máxima de palavras, mas possivelmente desviando direção: uma vez escolhido, não pode ser recebido.**束搜索（Beam search）** 保留前                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          `k`个部分序列, até final re-selection score of highest complete sequence──常用束宽为 3-5──
 
-### Passo 5: o gargalo de engarrafamento, demonstrado
+### 步骤 5:演示瓶(O gargalo de garrafa, demonstrado)
 
-Treinar o modelo em uma tarefa de cópia de brinquedo: fonte `[a, b, c, d, e]`, alvo`[a, b, c, d, e]`Aumentar o comprimento da sequência, observar a precisão.
+Em jogo de replicação de tarefas`[a, b, c, d, e]`O objetivo é também`[a, b, c, d, e]` gradualmente aumentar a longitude do processo, observar a precisão da taxa
 
 ```
-seq_len=5   copy accuracy: 98%
-seq_len=10  copy accuracy: 91%
-seq_len=20  copy accuracy: 62%
-seq_len=40  copy accuracy: 23%
+seq_len=5   复制准确率: 98%
+seq_len=10  复制准确率: 91%
+seq_len=20  复制准确率: 62%
+seq_len=40  复制准确率: 23%
 ```
 
-Um único estado oculto GRU não pode memorizar sem perdas uma entrada de 40 tokens. A informação está lá em cada passo do codificador, mas o decodificador só vê o último estado.
+O GRU não consegue manter o seu estado oculto em cada etapa do codificador.
 
-## Usá-lo
+## 实际应用(Use It)
 
-PyTorch tem `nn.Transformer`E ...`nn.LSTM`- baseado em modelos de sequência.`transformers`Na biblioteca, os navios completos de modelos de codificadores-decodificadores (BART, T5, mBART, NLLB) são treinados em bilhões de tokens.
+PyTorch 提供基于 `nn.Transformer`和 `nn.LSTM`模板──Hugging Face 的 `transformers`库 fornece um modelo completo de codificador de palavras treinado em bilhões de dólares, como BART、T5、mBART、NLLB。
 
 ```python
 from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
@@ -152,66 +152,66 @@ out = model.generate(**src, max_new_tokens=50, num_beams=4)
 print(tok.decode(out[0], skip_special_tokens=True))
 ```
 
-Os encodadores-decodadores modernos deixaram cair RNNs para transformadores. A forma de alto nível (encodador, decodador, gerar-token-by-token) é idêntica ao papel seq2seq de 2014. O mecanismo dentro de cada bloco é diferente.
+现代编码器解码器用变压器 取代RNN──高层结构,即编码器、解码器、逐词元生成,与2014 seq2seq 论文相同;不同于各模块内部机制──
 
-### Quando ainda se pode procurar o seq2seq baseado em RNN
+### 何时仍使用基于RNN的 seq2seq(Quando ainda chegar para basear RNN seq2seq)
 
-Quase nunca, para novos projectos.
+O novo projeto quase não o seleciona, com exceções específicas:
 
-- Tradução de streaming onde você consome entrada um token por vez com memória limitada.
-- Geração de texto no dispositivo onde o custo da memória do transformador é proibitivo.
-- Entender o gargalho de encodeador-decodeador é o caminho mais rápido para entender por que os transformadores ganharam.
+- Em códigos de registro, cada palavra é usada para fazer o seu próprio uso.
+- Transformador interno custo de armazenamento não suportável
+- O que é que é o melhor caminho para a transformação?
 
-### Preconceito de exposição e suas mitigações
+### 暴露偏差及其缓解办法 (a taxa de exposição e as suas atenuações)
 
-- **Scheduled sampling.**Relação de força do professor durante o treinamento para que o modelo aprenda a recuperar dos seus próprios erros.
-- **Minimum risk training.**Treinar em pontuação de nível de sentença BLEU em vez de nível de token entropia cruzada.
-- **Reinforcement learning fine-tuning.**Recompense o gerador de sequências com uma métrica usada no moderno LLM RLHF.
+- **计划采样（Scheduled sampling）。**                                                                                                                                                                                                                                                              
+- **最小风险训练（Minimum risk training）。**Baseado em expressões BLEU, dividido em números e não expressões, mais perto do objetivo real.
+- **强化学习微调（Reinforcement learning fine-tuning）。**Usando o gerador de cadeiras de prêmios, moderno LLM 的人类反强化学习 (RLHF) irá usá-lo.
 
-Os três ainda se aplicam à geração baseada em transformadores.
+Três métodos também são adequados para a produção baseada em Transformers.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Salva como`outputs/prompt-seq2seq-design.md`- Não .
+保存为 `outputs/prompt-seq2seq-design.md`- Não .
 
 ```markdown
 ---
 name: seq2seq-design
-description: Design a sequence-to-sequence pipeline for a given task.
+description: 为给定任务设计序列到序列（Sequence-to-sequence）流水线。
 phase: 5
 lesson: 09
 ---
 
-Given a task (translation, summarization, paraphrase, question rewrite), output:
+根据任务（翻译、摘要、释义改写、问题改写），输出：
 
-1. Architecture. Pretrained transformer encoder-decoder (BART, T5, mBART, NLLB) is the default. RNN-based seq2seq only for specific constraints.
-2. Starting checkpoint. Name it (`facebook/bart-base`, `google/flan-t5-base`, `facebook/nllb-200-distilled-600M`). Match the checkpoint to task and language coverage.
-3. Decoding strategy. Greedy for deterministic output, beam search (width 4-5) for quality, sampling with temperature for diversity. One sentence justification.
-4. One failure mode to verify before shipping. Exposure bias manifests as generation drift on longer outputs; sample 20 outputs at the 90th-percentile length and eyeball.
+1. 架构：默认使用预训练 Transformer 编码器–解码器（BART、T5、mBART、NLLB），仅在特定约束下选 RNN seq2seq。
+2. 起始检查点：给出名称（`facebook/bart-base`、`google/flan-t5-base`、`facebook/nllb-200-distilled-600M`），与任务和语言覆盖匹配。
+3. 解码策略：确定性输出用贪心，质量优先用束搜索（束宽 4-5），多样性优先用带温度的采样，用一句话解释。
+4. 交付前应验证的一种失效情况：暴露偏差表现为较长输出的生成漂移，抽取 20 个长度位于第 90 百分位的输出，人工检查。
 
-Refuse to recommend training a seq2seq from scratch for under a million parallel examples. Flag any pipeline that uses greedy decoding for user-facing content as fragile (greedy repeats and loops).
+平行样本不足一百万时，拒绝推荐从零训练 seq2seq。对使用贪心解码生成用户可见内容的流水线，指出其脆弱性，因为贪心会重复、陷入循环。
 ```
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Implementar a tarefa de cópia de brinquedo. Treinar um GRU seq2seq em pares de entrada e saída onde o alvo é igual à fonte. Medir a precisão em comprimentos 5, 10, 20. Reproduzir o gargalo de engarrafamento.
-2. **Medium.**Adicionar a decodificação de busca de feixe com largura de feixe 3. Medir o azul em um pequeno corpus paralelo contra a ganância.
-3. **Hard.**- A música é perfeita .`facebook/bart-base`Comparar a saída de feixe 4 do modelo de base com a do modelo base em entradas mantidas.
+1. **简单。**实现玩具复制任务, 实现玩具复制任务, 实现玩具复制任务, 实现玩具复制任务, 实现玩具复制任务, 实现玩具复制任务, 实现玩具复制任务, 实现玩具复制任务, 实现玩具复制任务, 实现玩具复制任务, 实现玩具复制任务, 实现玩具复制任务, 实现玩具复制任务, 实现玩具复制任务, 实现玩具复制任务, 实现玩具复制任务, 实现玩具复制任务, 实现玩具复制任务, 实现玩具复制任务, 实现玩具复制任务, 实现玩具复制任务, 复现瓶──
+2. **中等。**添加束宽为 3 的束搜索解码──在小型平行语料上测量 BLEU,与贪心比较──记录束搜索在哪些位置胜出,通常是最后几个词,以及哪里没有差异──
+3. **困难。**Em 10k para a tradução de dados de modificações`facebook/bart-base`◊ para deixar entrada, comparar modelos de baixa modelagem com modelos de base, relatar BLEU, e selecionar 10 exemplos de definição.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Encoder | Input RNN | Reads source. Produces per-step hidden states and a final context vector. |
-| Decoder | Output RNN | Initialized from context vector. Generates target tokens one at a time. |
-| Context vector | The summary | Final encoder hidden state. Fixed size. The bottleneck attention solves. |
-| Teacher forcing | Use true tokens | Feed the ground-truth previous token at training time. Stabilizes learning. |
-| Exposure bias | Train/test gap | Model trained on true tokens never practiced recovering from its own mistakes. |
-| Beam search | Better decoding | Keep top-k partial sequences alive at each step instead of committing greedily. |
+| 编码器（Encoder） | 输入 RNN | 读取源，生成逐步隐藏状态及最终上下文向量。 |
+| 解码器（Decoder） | 输出 RNN | 从上下文向量初始化，逐个生成目标词元。 |
+| 上下文向量（Context vector） | 摘要 | 编码器最终隐藏状态，大小固定，正是注意力解决的瓶颈。 |
+| 教师强制（Teacher forcing） | 使用真实词元 | 训练时输入真实的前一词元，使学习稳定。 |
+| 暴露偏差（Exposure bias） | 训练与测试差距 | 用真实词元训练的模型从未练习如何从自身错误中恢复。 |
+| 束搜索（Beam search） | 更好的解码 | 每步保留前 k 个部分序列，而非贪心地直接选定。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Sutskever, Vinyals, Le (2014). Sequence to Sequence Learning with Neural Networks](https://arxiv.org/abs/1409.3215)O papel original de sequência.
-- [Cho et al. (2014). Learning Phrase Representations using RNN Encoder-Decoder for Statistical Machine Translation](https://arxiv.org/abs/1406.1078) introduziu o GRU e o enquadramento de codificadores-decodificadores.
-- [Bahdanau, Cho, Bengio (2014). Neural Machine Translation by Jointly Learning to Align and Translate](https://arxiv.org/abs/1409.0473)- O papel de atenção.
-- [PyTorch NLP from Scratch tutorial](https://pytorch.org/tutorials/intermediate/seq2seq_translation_tutorial.html) Seq2seq + código de atenção.
+- [Sutskever、Vinyals、Le（2014）：使用神经网络进行序列到序列学习（Sequence to Sequence Learning with Neural Networks）](https://arxiv.org/abs/1409.3215)O que é o "Página 1?"
+- [Cho 等（2014）：使用 RNN 编码器–解码器学习短语表示以进行统计机器翻译（Learning Phrase Representations using RNN Encoder-Decoder for Statistical Machine Translation）](https://arxiv.org/abs/1406.1078)Introdução GRU e código-fonte
+- [Bahdanau、Cho、Bengio（2014）：联合学习对齐与翻译的神经机器翻译（Neural Machine Translation by Jointly Learning to Align and Translate）](https://arxiv.org/abs/1409.0473)O que é que você está fazendo?
+- [PyTorch 从零实现 NLP 教程（NLP from Scratch）](https://pytorch.org/tutorials/intermediate/seq2seq_translation_tutorial.html)A partir de agora, o sistema de controle de dados pode ser usado para controlar os dados.

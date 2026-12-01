@@ -1,61 +1,61 @@
-# Modelos de inserção  O mergulho profundo de 2026
+# 嵌入模型:2026年深入解析(Embedding Models  O 2026 Deep Dive)
 
-> Word2Vec deu-lhe um vetor por palavra. Modelos modernos de incorporação dão-lhe um vetor por passagem, translingual, com vistas raras, densas e multi-vetor, dimensionadas para se adequarem ao seu índice. Escolha errado e o seu RAG recupera a coisa errada.
+> Word2Vec para cada palavra fornece velocidades. Modelo moderno de inserção para cada parágrafo fornece velocidades translanguagens, com raridade, densidade e visão de multidimensional, e pode ser ajustado em tamanho para se adaptar a um índice.
 
 **Type:** Learn
-**Languages:** Python
-**Prerequisites:** Phase 5 · 03 (Word2Vec), Phase 5 · 14 (Information Retrieval)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 03（Word2Vec）、阶段 5 · 14（信息检索 Information Retrieval）
+**Time:** 约 60 分钟
 
-## O problema
+## 问题(O problema)
 
-O sistema RAG recupera a passagem errada 40% do tempo. O culpado é raramente o banco de dados vetorial ou o prompt. É o modelo de incorporação.
+Seu sistema RAG tem 40% de tempo para pesquisar erros.
 
-A escolha de um incorporador em 2026 significa escolher através de cinco eixos:
+2026 Selection Embedded Models, precisa considerar cinco dimensões:
 
-1. **Dense vs sparse vs multi-vector.**Um vetor por passagem, ou um por token, ou um saco de palavras.
-2. **Language coverage.**Os modelos monolingues ingleses ainda ganham em tarefas exclusivas de inglês.
-3. **Context length.**512 tokens vs 8.192 vs 32.768  e a capacidade efetiva real é muitas vezes 60-70% do máximo anunciado.
-4. **Dimension budget.**A temperatura de um vector é de 3072 Kb, mas a temperatura de um vector é de 100 M e a temperatura de um vector é de 1.300 Kb.
-5. **Open vs hosted.**O peso aberto significa que você controla a pilha e os dados.
+1. **稠密、稀疏或多向量（Dense / Sparse / Multi-Vector）。**Cada segmento de um movimento, cada palavra em um movimento, ou rara sequência de um movimento.
+2. **语言覆盖（Language Coverage）。**Em tarefas de pura língua inglesa, o modelo de língua inglesa de uma única língua ainda venceu; o idioma misturado de várias línguas, quando o modelo de língua inglesa de uma outra língua venceu.
+3. **上下文长度（Context Length）。**512、8,192 ̇ ou 32,768 ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇ ̇
+4. **维度预算（Dimension Budget）。**O total de 3,072 pontos de abertura é igual a 12 KB por volume.
+5. **开放或托管（Open / Hosted）。**O poder aberto significa controlar as tecnologias e dados, administrar os poderes de controle em troca de usar o modelo mais recente.
 
-Esta lição chama as trocas para que possam pegar em evidências, não em qualquer coisa que foi popular no último trimestre.
+Esta aula explica estas medidas, deixando-o baseado em evidências, em vez de seguir os padrões populares do último trimestre.
 
-## O conceito
+## 概念(O conceito)
 
-![Dense, sparse, and multi-vector embeddings](../assets/embedding-modes.svg)
+![稠密、稀疏与多向量嵌入](../assets/embedding-modes.svg)
 
-**Dense embeddings.**Um vetor por passagem (geralmente 384-3,072 dimensões).`text-embedding-3-large`, modo BGE-M3 denso, Voyage-3.
+**稠密嵌入（Dense Embeddings）。**Cada segmento de um volume, normalmente 3843,072 维──余弦相似度按语义接近程度对段落排序──代表包括OpenAI `text-embedding-3-large`BGE-M3 密模式和 Voyage-3,是默认选择──
 
-**Sparse embeddings.**Um transformador prevê um peso para cada token de vocabulário, então zeros fora a maioria deles. O resultado é um vetor de tamanho escasso, o que significa que o vocabulário não é muito grande.
+**稀疏嵌入（Sparse Embeddings）。**SPLADE 风格:Transformer 为词表中每个词元预测权重,再将大部分置零,得到大小为 vocab 的稀疏向量──它像BM25一样捕获词汇匹配,但词权重通过学习得到,擅长关键词密集查询──
 
-**Multi-vector (late interaction).**ColBERTv2, Jina-ColBERT. Um vetor por token. Scoring com MaxSim: para cada token de consulta, encontrar o token de documento mais similar, somar as pontuações. Mais caro para armazenar e marcar, mas ganha em consultas longas e corpora específicas de domínio.
+**多向量（Multi-Vector，后期交互 Late Interaction）。**Por exemplo, ColBERTv2、Jina-ColBERT, cada palavra é uma série. Usar MaxSim 评分: para cada palavra de consulta encontrar os mais semelhantes dos documentos, re-contratar o número de entrevistas e e.
 
-**BGE-M3: all three at once.**O modelo único produz representações densas, esparsas e multi-vectórias simultaneamente. Cada uma pode ser consultada de forma independente; as pontuações se fundem através de soma ponderada. O padrão 2026 quando você quer flexibilidade de um ponto de verificação.
+**BGE-M3：同时提供三者。**单个模型同时输出密、稀疏和多向量表示──各自可独立查询,再通过加权求和融合分数──2026年,希望一个检查点提供灵活性时, it is a default choice──
 
-**Matryoshka Representation Learning.**Formada para formar uma incorporação independente útil. Truncate um vector de 1.536 dim para 256 dim e pagar ~1% de precisão para economia de armazenamento 6x. Apoiado por OpenAI text-3, Cohere v4, Voyage-4, Jina v5, Gemini Embedding 2, Nomic v1.5+.
+**套娃表示学习（Matryoshka Representation Learning）。**O primeiro passo é a formação de um sistema de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração de configuração
 
-### O quadro de classificação da MTEB conta uma história parcial
+### MTEB 排行榜只反映部分情况 (A lista de resultados do MTEB)
 
-Massive Text Embedding Benchmark  56 tarefas em 8 tipos de tarefas no lançamento (2022), expandido para 100+ tarefas no MTEB v2. No início de 2026, Gemini Embedding 2 supera a recuperação (67,71 MTEB-R). Cohere embed-v4 leva geral (65,2 MTEB). BGE-M3 leva multilingual de peso aberto (63,0).
+Masselha文本嵌入基准(Massive Text Embedding Benchmark) contém 56 个任务, MTEB v2 扩展到100多个个.
 
-### O padrão de três camadas
+### 三层模式 (O padrão de três níveis)
 
-| Use case | Pattern |
+| 用例 | 模式 |
 |----------|---------|
-| Fast first-pass | Dense bi-encoder (BGE-M3, text-3-small) |
-| Recall boost | Sparse (SPLADE, BGE-M3 sparse) + RRF fuse |
-| Precision on top-50 | Multi-vector (ColBERTv2) or cross-encoder reranker |
+| 快速首轮检索 | 稠密双编码器（BGE-M3、text-3-small） |
+| 提升召回 | 稀疏检索（SPLADE、BGE-M3 稀疏模式）+ RRF 融合 |
+| 提高前 50 项精度 | 多向量（ColBERTv2）或交叉编码器重排序器 |
 
-A maioria das pilhas de produção usa as três.
+多数生产技术同时使用三者──
 
 ```figure
 gx-matryoshka
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: linha de base  embutidos densos com Sentence-BERT
+### 步骤 1:基线, usar Sentence-BERT 生成密嵌入
 
 ```python
 from sentence_transformers import SentenceTransformer
@@ -75,9 +75,9 @@ scores = emb @ q_emb
 print(sorted(enumerate(scores), key=lambda x: -x[1]))
 ```
 
-`normalize_embeddings=True`faz o produto de pontos igual a similaridade cosínica.
+`normalize_embeddings=True`让点积等于余弦相似度──始终设置它──
 
-### Passo 2: Truncamento de matrioshka
+### 步骤 2:Matryoshka 截断(Truncation)
 
 ```python
 def truncate(vectors, dim):
@@ -88,9 +88,9 @@ emb_256 = truncate(emb, 256)
 emb_128 = truncate(emb, 128)
 ```
 
-Normalise novamente após o truncamento. Nomic v1.5, OpenAI text-3, e Voyage-4 são treinados para que isso seja sem perdas para os primeiros níveis.
+截断后再归归一化──Nomic v1.5、OpenAI text-3 和 Voyage-4 訓練讓前幾層級的截断無损──未采用Matryoshka's model,例如原始 Sentence-BERT,截断后效果会急剧下降──
 
-### Passo 3: Multifunkção do BGE-M3
+### 步骤 3:BGE-M3 的多功能性(Multi-Funcionalidade)
 
 ```python
 from FlagEmbedding import BGEM3FlagModel
@@ -108,7 +108,7 @@ output = model.encode(
 # output["colbert_vecs"]:  list of (n_tokens, 1024) arrays
 ```
 
-Três índices, uma chamada de inferência.
+Três indicadores, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez, uma vez,
 
 ```python
 dense_score = ... # cosine over dense_vecs
@@ -117,9 +117,9 @@ colbert_score = model.colbert_score(q_col, d_col)
 final = 0.4 * dense_score + 0.2 * sparse_score + 0.4 * colbert_score
 ```
 
-Ajuste os pesos no seu domínio.
+Em seu próprio domínio,
 
-### Passo 4: Avaliação MTEB em uma tarefa personalizada
+### 步骤 4: Avaliação do MTEB em tarefas auto-definidas
 
 ```python
 from mteb import MTEB
@@ -129,84 +129,84 @@ evaluation = MTEB(tasks=tasks)
 results = evaluation.run(encoder, output_folder="./mteb-results")
 ```
 
-Execute os seus modelos candidatos num subconjunto *representativo* Não confie apenas no ranking do ranking  o seu domínio importa.
+Em um subconjunto de candidatos representativos, não acredite apenas no ranking, seu campo é muito importante.
 
-### Passo 5: cosino laminado a mão a partir do zero
+### 步骤 5: do zero mão-obra para alcançar o ressemblança do restringimento
 
-Veja .`code/main.py`. Embedings de Hashing Trick médios (solo stdlib). Não competitivos com embebimentos de transformadores, mas mostra a forma: tokenize → vector → normalize → product dot.
+参见 `code/main.py`△ utilizando apenas dependendo de standard库的平均哈希技巧(Hashing Trick) 嵌入──它不能与Transformer 嵌入竞争,但展示流程:分词 → 向量 → 归结 → 点积──
 
-## Encurralagens
+## - Não.
 
-- **Same model for query and doc.**Alguns modelos (Voyage, Jina-ColBERT) usam codificação assimétrica  consulta e documento passar por diferentes caminhos.
-- **Missing prefix.** `bge-*`Modelos necessários`"Represent this sentence for searching relevant passages: "`- 3-5 pontos de recall gap se esquecer.
-- **Over-trimming Matryoshka.**1.536 → 256 é geralmente seguro. 1.536 → 64 não é. Valida no seu conjunto de avaliação.
-- **Context truncation.**A maioria dos modelos reduz silenciosamente as entradas ao longo do seu comprimento máximo.
-- **Ignoring latency tail.**Os resultados do MTEB escondem a latência p99. Um modelo de 600M pode superar um modelo de 335M em 2 pontos, mas custa 3x mais por consulta.
+- **查询与文档使用同一模型。**某些模型,例如 Voyage、Jina-ColBERT,采用非对称编码(Asymmetric Encoding),查询和文档经过不同路径──始终检查模型卡──
+- **缺少前缀（Missing Prefix）。**`bge-*`模型要求在查询前加上 `"Represent this sentence for searching relevant passages: "`O esquecimento levará a diferença de recuação entre os três e cinco pontos.
+- **Matryoshka 截断过度。**1.536 → 256 Normalmente seguro, 1.536 → 64 否则──应在自己的评估集上验证──
+- **上下文截断（Context Truncation）。**O número de modelos que interceptam silenciosamente excede o máximo de entrada de longo prazo.
+- **忽视延迟长尾（Latency Tail）。**MTEB segmento oculta p99 延迟──600M 模型可能比335M 模型高2点,但每次查询成本高3倍──
 
-## Usá-lo
+## 实际应用(Use It)
 
-A pilha de 2026:
+Tecnologia de 2026:
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| English-only, fast, API | `text-embedding-3-large` or `voyage-3-large` |
-| Open-weight, English | `BAAI/bge-large-en-v1.5` |
-| Open-weight, multilingual | `BAAI/bge-m3` or `Qwen3-Embedding-8B` |
-| Long context (32k+) | Voyage-3-large, Cohere embed-v4, Qwen3-Embedding-8B |
-| CPU-only deployment | Nomic Embed v2 (137M params, MoE) |
-| Storage-constrained | Matryoshka-truncated + int8 quantization |
-| Keyword-heavy queries | Add SPLADE sparse, RRF-fuse with dense |
+| 纯英语、快速、API | `text-embedding-3-large` 或 `voyage-3-large` |
+| 开放权重、英语 | `BAAI/bge-large-en-v1.5` |
+| 开放权重、多语言 | `BAAI/bge-m3` 或 `Qwen3-Embedding-8B` |
+| 长上下文（32k 以上） | Voyage-3-large、Cohere embed-v4、Qwen3-Embedding-8B |
+| 仅 CPU 部署 | Nomic Embed v2（137M 参数，MoE） |
+| 存储受限 | Matryoshka 截断 + int8 量化 |
+| 关键词密集查询 | 添加 SPLADE 稀疏检索，通过 RRF 与稠密检索融合 |
 
-Padrão 2026: comece com BGE-M3 ou texto-3-largo, avalia no seu domínio com MTEB, troca se um modelo específico de domínio ganha por mais de 3 pontos.
+Modelo de 2026: desde BGE-M3 ou texto-3-large  começar, usando MTEB em seu próprio campo de avaliação; se o modelo especializado no campo de avaliação ultrapassar 3 pontos, re-substitui-lo.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Salva como`outputs/skill-embedding-picker.md`- Não .
+保存为 `outputs/skill-embedding-picker.md`- Não .
 
 ```markdown
 ---
 name: embedding-picker
-description: Pick embedding model, dimension, and retrieval mode for a given corpus and deployment.
+description: 根据给定语料库和部署环境选择嵌入模型、维度与检索模式。
 version: 1.0.0
 phase: 5
 lesson: 22
 tags: [nlp, embeddings, retrieval]
 ---
 
-Given a corpus (size, languages, domain, avg length), deployment target (cloud / edge / on-prem), latency budget, and storage budget, output:
+给定语料库（规模、语言、领域、平均长度）、部署目标（云 / 边缘 / 本地机房）、延迟预算和存储预算，输出：
 
-1. Model. Named checkpoint or API. One-sentence reason.
-2. Dimension. Full / Matryoshka-truncated / int8-quantized. Reason tied to storage budget.
-3. Mode. Dense / sparse / multi-vector / hybrid. Reason.
-4. Query prefix / template if required by the model card.
-5. Evaluation plan. MTEB tasks relevant to domain + held-out domain eval with nDCG@10.
+1. 模型（Model）。具体检查点或 API，用一句话说明理由。
+2. 维度（Dimension）。完整维度、Matryoshka 截断或 int8 量化，结合存储预算说明理由。
+3. 模式（Mode）。稠密、稀疏、多向量或混合，说明理由。
+4. 若模型卡要求，给出查询前缀或模板。
+5. 评估计划（Evaluation Plan）。与领域相关的 MTEB 任务，加上使用 nDCG@10 的领域留出评估。
 
-Refuse recommendations that truncate Matryoshka to <64 dims without domain validation. Refuse ColBERTv2 for corpora under 10k passages (overhead not justified). Flag long-document corpora (>8k tokens) routed to models with 512-token windows.
+未经领域验证，拒绝推荐将 Matryoshka 截断到少于 64 维。语料不足 10k 个段落时拒绝 ColBERTv2，因为额外开销不合理。对将超过 8k 词元的长文档语料送入 512 词元窗口模型的方案提出警示。
 ```
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Encode 100 frases com `bge-small-en-v1.5`Em total dim (384), em seguida, em Matryoshka 128.
-2. **Medium.**Comparar BGE-M3 denso, escasso e colbert em 500 passagens do seu domínio. Qual vence em recall@10?
-3. **Hard.**Execute MTEB em três modelos candidatos em suas tarefas de domínio superior 2. Relata pontuação MTEB, p99 latência em um lote de 100 consultas, e $ 1 milhão consultas. Escolha o Pareto-óptima.
+1. **简单。**- Não .`bge-small-en-v1.5`Para 100 frases, em conformidade com o código completo, reutilize Matryoshka 128 维── em 10 consultas,
+2. **中等。**Comparar os 500 segmentos de seu campo com o modelo BGE-M3 de densidade, rarevidade e colbertismo. Qual é o melhor modelo de recall@10?
+3. **困难。**Em suas duas principais tarefas, para três modelos candidatos, executar MTEB.
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Dense embedding | The vector | One fixed-size vector per text. Cosine similarity for ranking. |
-| Sparse embedding | Learned BM25 | One weight per vocab token; mostly zeros; trained end-to-end. |
-| Multi-vector | ColBERT-style | One vector per token; MaxSim scoring; bigger index, better recall. |
-| Matryoshka | Russian doll trick | First N dims are a valid smaller embedding on their own. |
-| MTEB | The benchmark | Massive Text Embedding Benchmark — 56 tasks at launch, 100+ in v2. |
-| BEIR | The retrieval benchmark | 18 zero-shot retrieval tasks; often cited for cross-domain robustness. |
-| Asymmetric encoding | Query ≠ doc path | Model uses different projections for queries and documents. |
+| 稠密嵌入（Dense Embedding） | 那个向量 | 每段文本一个固定大小向量，使用余弦相似度排序。 |
+| 稀疏嵌入（Sparse Embedding） | 学习型 BM25 | 每个词表词元一个权重，大多为零，端到端训练。 |
+| 多向量（Multi-Vector） | ColBERT 风格 | 每词元一个向量，MaxSim 评分，索引更大，召回更好。 |
+| Matryoshka | 俄罗斯套娃技巧 | 前 N 维本身就是有效的较小嵌入。 |
+| MTEB | 那个基准 | 大规模文本嵌入基准，发布时 56 个任务，v2 超过 100 个。 |
+| BEIR | 检索基准 | 18 个零样本检索任务，常用于说明跨领域鲁棒性。 |
+| 非对称编码（Asymmetric Encoding） | 查询路径 ≠ 文档路径 | 模型对查询和文档使用不同投影。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Reimers, Gurevych (2019). Sentence-BERT](https://arxiv.org/abs/1908.10084) o papel bi-encodor.
-- [Muennighoff et al. (2022). MTEB: Massive Text Embedding Benchmark](https://arxiv.org/abs/2210.07316) o papel do quadro de resultados.
-- [Chen et al. (2024). BGE-M3: Multi-lingual, Multi-functionality, Multi-granularity](https://arxiv.org/abs/2402.03216) o modelo unificado de três modos.
-- [Kusupati et al. (2022). Matryoshka Representation Learning](https://arxiv.org/abs/2205.13147) o objectivo de formação em escala de dimensões.
-- [Santhanam et al. (2022). ColBERTv2: Effective and Efficient Retrieval via Lightweight Late Interaction](https://arxiv.org/abs/2112.01488) Interação tardia na produção.
-- [MTEB leaderboard on Hugging Face](https://huggingface.co/spaces/mteb/leaderboard) classificações ao vivo.
+- [Reimers、Gurevych（2019）：Sentence-BERT](https://arxiv.org/abs/1908.10084)O que é o "Codex"
+- [Muennighoff 等（2022）：MTEB：大规模文本嵌入基准（Massive Text Embedding Benchmark）](https://arxiv.org/abs/2210.07316)O que é que é o que é?
+- [Chen 等（2024）：BGE-M3：多语言、多功能、多粒度（Multi-lingual, Multi-functionality, Multi-granularity）](https://arxiv.org/abs/2402.03216)O modelo de um modelo é:
+- [Kusupati 等（2022）：套娃表示学习（Matryoshka Representation Learning）](https://arxiv.org/abs/2205.13147)O objetivo é:
+- [Santhanam 等（2022）：ColBERTv2：通过轻量后期交互实现有效且高效的检索（Effective and Efficient Retrieval via Lightweight Late Interaction）](https://arxiv.org/abs/2112.01488): produção em produção
+- [Hugging Face 上的 MTEB 排行榜](https://huggingface.co/spaces/mteb/leaderboard)A minha vida é muito diferente.

@@ -1,39 +1,39 @@
-# Tradução automática
+# 机器翻译(Tradução automática)
 
-> A tradução é a tarefa que pagou pela pesquisa de PNL durante trinta anos e continua a pagar agora.
+> O estudo da PNL forneceu apoio financeiro durante três décadas, e continua hoje em dia.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 10 (Attention Mechanism), Phase 5 · 04 (GloVe, FastText, Subword)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 10（注意力机制，Attention Mechanism），阶段 5 · 04（GloVe、FastText 与子词，Subword）
+**Time:** ~75 分钟
 
-## O problema
+## 问题(O problema)
 
-Um modelo lê uma frase em uma língua e produz uma frase em outra. O comprimento varia. A ordem das palavras varia. Algumas palavras-fonte mapeam para múltiplas palavras-alvo e vice-versa. Idiomas recusam o mapeamento de um a um. "Eu te sinto saudável" em francês é "tu me manques"  literalmente "você me está faltando". Nenhum alinhamento de nível de palavras sobrevive a isso.
+模型读取一语言的句子,生成另一语言的句子──长度会变,词序会变,有些源词对应多个目标词,反之亦然──习语不服从一映射──I miss you
 
-A tradução automática é a tarefa que forçou a PNL a inventar codificadores-decodificadores, atenção, transformadores e, eventualmente, todo o paradigma LLM. Cada passo adiante chegou porque a qualidade da tradução era mensurável e a lacuna entre humano e máquina era teimosa.
+机器翻译(Machine translation,MT) obriga a PNL a desenvolver um codificador解码器、注意力、Transformer, finalmente desenvolvendo todo o LLM 范式── cada passo é baseado em tradução质量可测量, enquanto a diferença entre os seres humanos é sempre difícil de eliminar──
 
-Esta aula salta a aula de história e ensina o pipeline de trabalho de 2026: codificador-decodificador multilingue pré-treinado (NLLB-200 ou mBART), tokenização de subpalavras, pesquisa de feixe, avaliação BLEU e chrF, e o punhado de modos de falha que ainda enviam para a produção sem ser capturados.
+O estudo foi realizado em uma área de investigação e pesquisa de dados, que foi avaliada em um estudo de pesquisa de dados sobre a produção de dados e de dados.
 
-## O conceito
+## 概念(O conceito)
 
-![MT pipeline: tokenize → encode → decode with attention → detokenize](../assets/mt-pipeline.svg)
+![机器翻译流水线：分词 → 编码 → 带注意力解码 → 反分词](../assets/mt-pipeline.svg)
 
-O MT moderno é um transformador encoder-decoder treinado em texto paralelo. O encoder lê a fonte em sua tokenization de linguagem. O decoder gera o alvo, uma subpalavra por vez, usando a saída do encoder através da atenção cruzada (leção 10).
+现代 MT é um treino em texto em comum ([[text paralelo]]) sobre Transformer 编码器解码器。编码器按源语言分词读取输入,解码器通过交叉注意力(Cross-attention,第10 课) Usar编码器输出,个个子词生成目标──解码束搜索避免贪心陷,输出经反分词(Detokenization)、再原原始大小写(Detruecasing),再与参考译文比较评分──
 
-Três opções operacionais impulsionam a qualidade do MT no mundo real.
+Três operações de seleção determinam a qualidade do MT em realidade:
 
-- **Tokenizer.**SentencePiece BPE treinado em um corpo de línguas mistas.
-- **Model size.**NLLB-200 600M destilado cabe em um laptop. NLLB-200 3.3B é o padrão de produção publicado. 54.5B é o limite máximo de pesquisa.
-- **Decoding.**Largura do feixe 4-5 para conteúdo geral. Penaltia de comprimento para evitar saída muito curta. Decodificação limitada quando você precisa de consistência terminológica.
+- **分词器（Tokenizer）。**Em um contexto de linguagem misturada, a NLLB 支持零样本语言对──
+- **模型大小（Model size）。**NLLB-200 destilado 600M 可在笔记本电脑上运行,NLLB-200 3.3B é uma produção em conformidade, 54.5B é uma investigação sobre limitações.
+- **解码（Decoding）。**O conteúdo é usado em termos de código aberto (conjunto de código aberto)
 
 ```figure
 seq2seq-alignment
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: chamada de MT pré-treinada
+### 步骤 1:调用预训练机器翻译模型(Uma chamada MT pré-treinada)
 
 ```python
 from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
@@ -59,13 +59,13 @@ print(tok.batch_decode(out, skip_special_tokens=True)[0])
 Les chats courent.
 ```
 
-Três coisas importam aqui.`src_lang`diz ao tokenizer qual script e segmentação aplicar. `forced_bos_token_id`O M2M-100 e o mBART usam suas próprias convenções e não são intercambiáveis.
+Há três coisas importantes:`src_lang`Diga-me qual é o sistema de escrita e qual é o método de escrita.`forced_bos_token_id`告诉解码器生成哪种语言── ambas são NLLB 专有做法; mBART e M2M-100 têm respectivos acordos, não podem ser trocados──
 
-### Passo 2: BLEU e chrF
+### 步骤 2:BLEU 与 chrF(BLEU e chrF)
 
-BLEU mede sobreposição de n-gram entre saída e referência. Quatro tamanhos de n-gram de referência (1-4), média geométrica de precisões, penalidade de brevidade para saída muito curta. A pontuação é em [0, 100]. Comumente usado. Frustrante para interpretar: 30 BLEU é "utiliável"; 40 é "bom"; 50 é "excepcional"; diferenças abaixo de 1 BLEU são ruído.
+BLEU 衡量输出与参考译文的 n 元词组重叠──采用 1-4 四种长度,取精确率的几何平均,对过短输出施加短句惩罚(Brevity penalty),分数范围为 [0, 100]── é usado em geral, mas é difícil de explicar:30 BLEU é可用,40 é好,50 é出色, menor do que 1 BLEU 差异属于噪音──
 
-A chrF mede a pontuação F de nível de caracteres. Mais sensível a linguagens morfologicamente ricas onde a subcontagem BLEU coincide.
+A sua capacidade de fazer o que é necessário para melhorar a qualidade da sua qualidade é de grande importância para a sua qualidade.
 
 ```python
 import sacrebleu
@@ -78,33 +78,33 @@ chrf = sacrebleu.corpus_chrf(hypotheses, references)
 print(f"BLEU: {bleu.score:.1f}  chrF: {chrf.score:.1f}")
 ```
 
-Sempre usar`sacrebleu`A normalização da tokenização, para que as pontuações sejam comparáveis em todos os papéis, é a forma como os valores de referência enganosos acontecem.
+始终使用 `sacrebleu` It unified分词, making different papers' fractional compara­ble Auto-realização do BLEU é a razão pela qual a base de orientação errada apareceu
 
-### A hierarquia de avaliação de três níveis (2026)
+### 三层评估体系,2026 年 (a hierarquia de avaliação de três níveis)
 
-A avaliação MT moderna usa três famílias métricas complementares.
+现代 MT 评估使用三类互补指标,交付时至少采用两类──
 
-- **Heuristic**Rapido, baseado em referências, interpretável, insensível à paráfrase.
-- **Learned**(COMET, BLEURT, BERTScore). Modelos neurais formados em julgamento humano; comparação semântica da semelhança da tradução com a fonte e a referência. COMET tem a maior associação com a investigação MT desde 2023 e é o padrão de produção de 2026 quando a qualidade importa.
-- **LLM-as-judge**(sem referência). Promover um modelo grande para avaliar traduções em termos de fluência, adequação, tom, adequação cultural. GPT-4-as-judge corresponde ao acordo humano em ~80% do tempo em que a rubrica é bem concebida.
+- **启发式（Heuristic）**, como BLEU、chrF── velocidade rápida、 dependência de referência、 pode ser explicada, mas não é sensível à interpretação, para comparação histórica e reapreciação.
+- **学习式（Learned）**, como COMET、BLEURT、BERTScore。 baseado em treinamento de juízo artificial, modelo de neurologia, comparação de tradução com fontes, semelhança de sintaxe de tradução。 Desde 2023, COMET e MT estão mais ligados ao estudo; até 2026, tornou-se uma escolha de produção padrão de qualidade.
+- **LLM 评审（LLM-as-judge）**, sem referência. Por meio de sugestões, fazer um grande modelo de avaliação de fluidez, plenitude, linguagem, cultura adequada.
 
-- A pilha prática de 2026:`sacrebleu`para BLEU e chrF, `unbabel-comet`Para o COMET, e um LLM solicitado para o sinal final de cara humana, calibre cada métrica em relação a 50-100 exemplos etiquetados por humanos antes de confiar nos dados de produção.
+2026 `sacrebleu`计算 BLEU 与 chrF,`unbabel-comet`計算 COMET,再用提示驱动的 LLM 提供最终面向人的信号──信任生产数据上的指标前,先用50-100个人工标样本校准每个指标──
 
-As métricas sem referência (COMET-QE, BLEURT-QE, LLM-as-judge) permitem avaliar traduções sem referência, o que é importante para pares de línguas de cauda longa onde não existem traduções de referência.
+无参考指标(COMET-QE、BLEURT-QE、LLM 评审) 让你无需参考译文即可评估翻译,对缺少参考译文的长尾语言对特别重要──
 
-### Passo 3: que falhas na produção
+### 步骤 3: produção中会出什么问题(O que rompe na produção)
 
-O tubo de trabalho acima traduzirá fluentemente 80% do tempo e falhará silenciosamente os restantes 20%.
+Os seguintes são os seguintes:
 
-- **Hallucination.**O modelo invente conteúdo que não estava na fonte. Comum no vocabulário de domínio desconhecido. Sintoma: saída é fluente, mas afirma fatos que a fonte não declarou. Mitigation: decodificação limitada em termos de domínio, revisão humana de conteúdo regulamentado, monitoramento de saída muito mais tempo do que entrada.
-- **Off-target generation.**O modelo traduz para a língua errada. A NLLB é surpreendentemente propensa a isso em pares de línguas raros.`forced_bos_token_id`e sempre decodificar com uma verificação de modelo de ID de língua na saída.
-- **Terminology drift.**"Registrar" torna-se "s'inscrire" no documento 1 e "creer un compte" no documento 2. Para o texto da interface e as cadeias de uso, a consistência é mais importante do que a qualidade bruta.
-- **Formality mismatch.**O modelo escolhe qual for a forma mais comum no treinamento. Para conteúdo voltado para o cliente, isso geralmente é errado. Mitigation: prefixo rápido com um token de formalidade se o modelo o suporta, ou ajustar um pequeno modelo em corpora-somente formais.
-- **Length explosion on short input.**Frases de entrada muito curtas geralmente produzem traduções longas demais porque a penalidade de comprimento cai de um penhasco abaixo de ~ 5 tokens de fonte.
+- **幻觉（Hallucination）。**模型编编源文中没有内容,常见于陌生领域词汇──症状是译文流,但声称源文未陈述的事实──缓解方法:
+- **目标语言偏离（Off-target generation）。**模型译成错误语言,NLLB 在稀有语言对上尤其容易出现──缓解方法:验证 `forced_bos_token_id`,并始终使用语言识别模型检查解码输出──
+- **术语漂移（Terminology drift）。**Sign up在文档 1 中译为s'inscri,文档 2 中却译为creer un compte──UI 和用户可见字符串的一致性比单纯质量更重要──缓解办法:词汇表约束解码或译后编辑词典──
+- **正式程度不匹配（Formality mismatch）。**Como o modelo escolhe um modelo de treinamento mais comum, o conteúdo que o cliente pode ver não é adequado.
+- **短输入导致长度激增（Length explosion）。**极短句常生成过长译文,因为源词元少于约5时,长度惩罚会急剧减弱――缓解方法:
 
-### Passo 4: ajuste fino para um domínio
+### 步骤 4: domínio (minus调)
 
-Os modelos pré-treinados são generalistas. A tradução legal, médica ou de diálogo de jogos beneficia de forma mensurável de ajustes finos em dados paralelos de domínio.
+预训模型是通才;;法律、医学或游戏对话翻译, em áreas de medição de resultados em dados comuns, não é especial:
 
 ```python
 from transformers import Trainer, TrainingArguments
@@ -133,66 +133,66 @@ args = TrainingArguments(output_dir="out", per_device_train_batch_size=4, num_tr
 Trainer(model=model, args=args, train_dataset=ds).train()
 ```
 
-A qualidade dos dados de formação é a maior alavanca de produção.
+ Quatro mil exemplares de alta qualidade em linha de frente superaram centenas de milhares de páginas de ruído em linha de frente                                                                                                                                                                                                                                               
 
-## Usá-lo
+## 实际应用(Use It)
 
-A pilha de produção de 2026 para MT:
+2026 年机器翻译生产技术:
 
-| Use case | Recommended starting point |
+| 用例 | 推荐起点 |
 |---------|---------------------------|
-| Any-to-any, 200 languages | `facebook/nllb-200-distilled-600M` (laptop) or `nllb-200-3.3B` (production) |
-| English-centric, high quality, 50 languages | `facebook/mbart-large-50-many-to-many-mmt` |
-| Short runs, cheap inference, English-French/German/Spanish | Helsinki-NLP / Marian models |
-| Latency-critical browser-side | ONNX-quantized Marian (~50 MB) |
-| Maximum quality, willing to pay | GPT-4 / Claude / Gemini with translation prompts |
+| 200 种语言之间任意互译 | `facebook/nllb-200-distilled-600M`（笔记本电脑）或 `nllb-200-3.3B`（生产） |
+| 以英语为中心，高质量，50 种语言 | `facebook/mbart-large-50-many-to-many-mmt` |
+| 短任务、低成本推理、英法／英德／英西互译 | Helsinki-NLP / Marian 模型 |
+| 延迟关键的浏览器端场景 | ONNX 量化 Marian（约 50 MB） |
+| 追求最高质量，愿意付费 | GPT-4 / Claude / Gemini 加翻译提示词 |
 
-Os LLM agora superam os modelos especializados de MT em vários pares de idiomas a partir de 2026, particularmente no conteúdo idiomático e longo contexto. A troca é o custo por token e a latência. Escolha um LLM quando o comprimento do contexto, a consistência estilística ou a adaptação de domínio através de questões mais importantes do que o throughput.
+截至2026年, LLM em vários idiomas já ultrapassou os modelos MT especializados, especialmente em termos de aprendizagem de texto e de linguagem.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Salva como`outputs/skill-mt-evaluator.md`- Não .
+保存为 `outputs/skill-mt-evaluator.md`- Não .
 
 ```markdown
 ---
 name: mt-evaluator
-description: Evaluate a machine translation output for shipping.
+description: 评估机器翻译（Machine translation）输出是否可以交付。
 version: 1.0.0
 phase: 5
 lesson: 11
 tags: [nlp, translation, evaluation]
 ---
 
-Given a source text and a candidate translation, output:
+给定源文本和候选译文，输出：
 
-1. Automatic score estimate. BLEU and chrF ranges you would expect. State whether a reference is available.
-2. Five-point human-verifiable check list: (a) content preservation (no hallucinations), (b) correct language, (c) register / formality match, (d) terminology consistency with glossary if provided, (e) no truncation or length explosion.
-3. One domain-specific issue to probe. E.g., for legal: named entities and statute citations. For medical: drug names and dosages. For UI: placeholder variables `{name}`.
-4. Confidence flag. "Ship" / "Ship with review" / "Do not ship". Tie to the severity of issues found in step 2.
+1. 自动评分估计：预期的 BLEU 与 chrF 范围，说明是否有参考译文。
+2. 五项可人工核验的清单：（a）保留内容、没有幻觉；（b）语言正确；（c）语域及正式程度匹配；（d）提供词汇表时术语与其一致；（e）没有截断或长度激增。
+3. 一个领域专用检查点。例如法律：命名实体和法条引用；医学：药名和剂量；UI：占位变量 `{name}`。
+4. 置信标记：“Ship”（交付）/“Ship with review”（审核后交付）/“Do not ship”（不交付），与步骤 2 发现的问题严重性对应。
 
-Refuse to ship a translation without a language-ID check on output. Refuse to evaluate without a reference unless the user explicitly opts in to reference-free scoring (COMET-QE, BLEURT-QE). Flag any content over 1000 tokens as likely needing chunked translation.
+未检查输出语言 ID 时拒绝交付译文。没有参考译文时拒绝评估，除非用户明确选择无参考评分（COMET-QE、BLEURT-QE）。指出超过 1000 词元的内容可能需要分块翻译。
 ```
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Traduza um parágrafo de 5 frases em inglês para o francês e de volta para o inglês usando `nllb-200-distilled-600M`- Medir o quão perto a viagem de ida e volta é do original.
-2. **Medium.**Implementar uma verificação de identificação de língua nas saídas de tradução usando `fasttext lid.176`ou `langdetect`Integrar-se na chamada MT para que as gerações fora do alvo sejam capturadas antes de retornarem.
-3. **Hard.**- A música é perfeita .`nllb-200-distilled-600M`A medida de BLEU em um conjunto de duração antes e depois de ajuste fino.
+1. **简单。**- Não .`nllb-200-distilled-600M`Para obter um resultado de uma análise de dados, o texto deve ser escrito em uma página de texto.
+2. **中等。**Utilização `fasttext lid.176`Ou `langdetect`检查翻译输出的语言 ID,集成到MT 调用中,确保返回前发现错误目标语言──
+3. **困难。**5.000 de pequenas modificações no domínio da auto-selecção`nllb-200-distilled-600M`, em lamentação em emissão de medidas de micro-modução em seguida BLEU;; relatório quais são as melhorias, quais são as reduções;;
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| BLEU | Translation score | N-gram precision with brevity penalty. [0, 100]. |
-| chrF | Character F-score | Character-level F-score. More sensitive for morphologically rich languages. |
-| NMT | Neural MT | Transformer encoder-decoder trained on parallel text. The 2017+ default. |
-| NLLB | No Language Left Behind | Meta's 200-language MT model family. |
-| Constrained decoding | Controlled output | Force specific tokens or n-grams to appear / not appear in the output. |
-| Hallucination | Invented content | Model output that is not supported by the source. |
+| BLEU | 翻译分数 | 带短句惩罚的 n 元词组精确率，范围 [0, 100]。 |
+| chrF | 字符 F 分数 | 字符级 F 分数，对形态丰富的语言更敏感。 |
+| 神经机器翻译（NMT） | 神经 MT | 在平行文本上训练的 Transformer 编码器–解码器，2017 年后的默认方式。 |
+| NLLB | No Language Left Behind | Meta 的 200 语言机器翻译模型家族。 |
+| 约束解码（Constrained decoding） | 可控输出 | 强制特定词元或 n 元词组出现在或不出现在输出中。 |
+| 幻觉（Hallucination） | 编造内容 | 源文不支持的模型输出。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Costa-jussà et al. (2022). No Language Left Behind: Scaling Human-Centered Machine Translation](https://arxiv.org/abs/2207.04672)O artigo da NLLB.
-- [Post (2018). A Call for Clarity in Reporting BLEU Scores](https://aclanthology.org/W18-6319/)Porquê ?`sacrebleu`é a única forma correta de comunicar o BLEU.
-- [Popović (2015). chrF: character n-gram F-score for automatic MT evaluation](https://aclanthology.org/W15-3049/)- o papel de chrF.
-- [Hugging Face MT guide](https://huggingface.co/docs/transformers/tasks/translation) A prática de ajuste fino.
+- [Costa-jussà 等（2022）：No Language Left Behind，扩展以人为中心的机器翻译（Scaling Human-Centered Machine Translation）](https://arxiv.org/abs/2207.04672)O artigo 1.° do Tratado de Maastricht é publicado em
+- [Post（2018）：呼吁清晰报告 BLEU 分数（A Call for Clarity in Reporting BLEU Scores）](https://aclanthology.org/W18-6319/)Porquê ?`sacrebleu`É a única forma correta de relatar o BLEU.
+- [Popović（2015）：chrF，用于自动 MT 评估的字符 n 元组 F 分数（Character n-gram F-score for automatic MT evaluation）](https://aclanthology.org/W15-3049/)O artigo 1.o do Tratado de Maastricht é publicado em
+- [Hugging Face 机器翻译指南](https://huggingface.co/docs/transformers/tasks/translation)O que é o "protocol"?

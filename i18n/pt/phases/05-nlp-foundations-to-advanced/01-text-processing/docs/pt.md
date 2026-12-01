@@ -1,43 +1,43 @@
-# Processamento de textos  Tokenization, Stemming, Lemmatization
+# 文本处理:分词、词干提取与词形还原(Prosseguição de texto  Tokenization, Stemming, Lemmatization)
 
-> A linguagem é contínua, os modelos são discretos, o pré-processamento é a ponte.
+> 语言是连续的,模型处理是离散数据――预处理(Preprocessing) está conectado a ambos――
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 2 · 14 (Naive Bayes)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 2 · 14（朴素贝叶斯，Naive Bayes）
+**Time:** ~45 分钟
 
-## O problema
+## 问题(O problema)
 
-Um modelo não pode ler "Os gatos estavam a correr".
+O modelo não consegue entender diretamente os gatos estavam correndo.
 
-Cada sistema de PNL abre com as mesmas três perguntas: onde começa uma palavra? qual é a raiz da palavra? como tratamos "correr", "correr", "correr" como a mesma coisa quando ajuda e como coisas diferentes quando não ajuda?
+Cada sistema de tratamento de linguagem natural (NLP) deve responder primeiro a três questões: um termo a partir de onde começar? qual é a sua raiz? como é que, quando combinado, o sistema de tratamento de linguagem natural (NLP) pode ser considerado como uma mesma coisa, e quando não combinado, manter a diferença?
 
-Se o tokenizer for bem, o modelo aprende do lixo.`don't`Como um símbolo , mas`do n't`Se o voto cair, o treinamento se divide.`organization`E ...`organ`Se o lematizer precisa de um contexto de fala, mas não o passa, os verbos são tratados como substantivos.
+分词(Tokenization) 出错,模型就会从垃圾数据中学习──如果分词器(Tokenizer) 把 `don't`Como um termo, é o que se diz.`do n't`Como dois, a formação se divide.`organization`和 `organ`归并到同一词干,主题建模(Thematic modeling) 就会失效──如果词形还原器(Lemmatizer) 需要词性上下文而你未传入,动词就会被当作名词处理──
 
-Esta lição constrói os três passos de pré-processamento a partir do zero, e mostra como a NLTK e a spaCy fazem o mesmo trabalho para que você possa ver as compensações.
+Este curso, que vai desde zero para a realização destas três etapas de pré-processamento, mostra como o NLTK e o espaço podem realizar o mesmo trabalho, fazendo com que você compreenda o que é que é feito.
 
-## O conceito
+## 概念(O conceito)
 
-Três operações, cada uma tem um trabalho e um modo de falha.
+Três tipos de operações têm responsabilidades, e também há métodos ineficazes.
 
-**Tokenization**"Token" é deliberadamente vaga porque a granularidade certa depende da tarefa. Nível de palavra para a PNL clássica. Subpalavra para transformadores. Caracterismo para linguagens sem espaço em branco.
+**分词（Tokenization）**O termo "nlp" é usado para designar um subverso, que é um subverso, que é usado para designar um subverso, que é usado para designar um subverso.
 
-**Stemming**- É rápido, agressivo, estúpido.`running -> run`- Não .`organization -> organ`O segundo é o modo de falha.
+**词干提取（Stemming）**按规则截去后──速度快、处理激进,但不理解语义──例如 `running -> run`- Não.`organization -> organ`O segundo exemplo é a sua forma de falhar.
 
-**Lemmatization**O método de análise de dados é o de um texto que reduz uma palavra à sua forma de dicionário utilizando conhecimentos gramaticais.`ran -> run`(necessita de saber que "run" é o tempo passado de "run"). `better -> good`(necessita de saber formas comparativas).
+**词形还原（Lemmatization）**Utilize语法知识将词还原为词典形式──速度较慢,但准确,需要查找表或形态分析器 (形态分析器) `ran -> run`需要知道ran是run的过去式;`better -> good`需要知道比较级形式──
 
-Regra de ouro. Cria quando a velocidade é importante e você pode tolerar ruído (indexação de pesquisa, classificação aproximada). Lemmatize quando o significado é importante (resposta a pergunta, pesquisa semântica, qualquer coisa que o usuário leia).
+經驗法则: quando a velocidade é importante e pode tolerar ruído, use words干提取, por exemplo, pesquisa índice 粗粒度分类; quando é importante, use words形還原, por exemplo, pergunta 语义搜索, bem como o conteúdo que qualquer usuário vai ler。
 
 ```figure
 edit-distance
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: um tokenizer de palavras regex
+### 步骤 1:正则表达式词级分词器(Um tokenizer de palavras regex)
 
-O tokenizer mais simples e útil divide-se em caracteres não alfanuméricos, mantendo a pontuação como seus próprios tokens.
+O mais simples dos elementos de uso em termos de letras não-alfabetas, é que o símbolo é reservado para palavras independentes.
 
 ```python
 import re
@@ -46,18 +46,18 @@ def tokenize(text):
     return re.findall(r"[A-Za-z]+(?:'[A-Za-z]+)?|[0-9]+|[^\sA-Za-z0-9]", text)
 ```
 
-Três padrões em ordem de prioridade.`don't`- Não .`it's`Números puros: qualquer único carácter não-alfanumérico não-espacial como um símbolo independente (puntuação).
+Três modos por classificação prioritária: interno`don't`- Não.`it's`); puro número; qualquer único não-cabeça-cabeça、 não-literação, como palavra independente (标点) ⋅
 
 ```python
 >>> tokenize("The cats weren't running at 3pm.")
 ['The', 'cats', "weren't", 'running', 'at', '3', 'pm', '.']
 ```
 
-Modos de falha para detectar. `3pm`Dividiu-se em `['3', 'pm']`porque alternamos entre corridas de letras e corridas de dígitos. É bom o suficiente para a maioria das tarefas. URLs, e-mails, hashtags todos quebram. Para produção, adicione padrões antes dos gerais.
+Observe estas falhas:`3pm`- Vou desmontar .`['3', 'pm']`, porque nós separadamente combinamos letras e números continuos. Isso já é suficiente para a maioria das tarefas, mas URLs, e-mails e etiquetas de tópicos serão destruídos.
 
-### Passo 2: um Porter stemmer (apenas o passo 1a)
+### 步骤 2:Porter 词干提取器, apenas realizar 步骤 1a(Um Porter stemmer)
 
-O algoritmo completo de Porter tem cinco fases de regras.
+O algoritmo completo de Porter contém cinco fases de regras. Apenas o passo 1a cobre o mais comum do inglês, também suficiente para demonstrar o modo de realizar.
 
 ```python
 def stem_step_1a(word):
@@ -77,11 +77,11 @@ def stem_step_1a(word):
 ['caress', 'poni', 'caress', 'cat']
 ```
 
-Leia as regras de cima para baixo.`ies -> i`A regra é por isso .`ponies -> poni`Não , não .`pony`O Porter Real tem o passo 1B que o corrigiria, as regras competem, as regras anteriores ganham, a ordem importa mais do que qualquer regra.
+Desde cima até baixo.`ies -> i`As regras explicam porquê.`ponies -> poni`- Não .`pony`◊ completos Porter's Step 1b 会修正这一点── regras existem entre competências, regras que aparecem primeiro são prioritárias, regras são mais importantes do que qualquer outra regra.
 
-### Passo 3: um lemmatizer baseado em busca
+### 步骤 3: Baseada em um "check-out" (uma leitura baseada em um "lematizer")
 
-A lematização adequada requer morfologia. Uma versão de ensino tratável usa uma pequena tabela de lemas e um fallback.
+完整的词形还原需要形态学(Morfologia) 』 é fácil de aprender.
 
 ```python
 LEMMA_TABLE = {
@@ -119,9 +119,9 @@ def lemmatize(word, pos):
 'watched'
 ```
 
-O último caso é o momento de ensino fundamental.`watched`Não está na nossa mesa e o nosso retorno só se ocupa .`ing`- A verdadeira lematização cobre`ed`, verbos irregulares, adjetivos comparativos, plurais com alterações sonoras (`children -> child`É por isso que os sistemas de produção utilizam o WordNet, o morfologizador da spaCy, ou um analista morfológico completo.
+O último exemplo é o seguinte:`watched`Não está em circulação, e regra de regresso só é tratada.`ing`◊ verdadeiro palavraformá-se-á-á-á-á-á-á-á-á-á-á-á-á-á-á-á-á-á-á-á-á`ed`、不规则动词、形容词比较级, bem como o número de alterações de voz que acompanham`children -> child`)― é a razão pela qual o sistema de produção usa o WordNet、spaCy, um marcador de forma ou um analista de forma completa―
 
-### Passo 4: Enrolar-lhes
+### 步骤 4:串成流水线(Paipe-os juntos)
 
 ```python
 def preprocess(text, pos_tagger=None):
@@ -132,11 +132,11 @@ def preprocess(text, pos_tagger=None):
     return {"tokens": tokens, "stems": stems, "lemmas": lemmas}
 ```
 
-A peça que falta é um tagger POS. Fase 5 · 07 (POS Tagging) cria um. Por enquanto, tudo é padrão para `NOUN`e reconhecer a limitação.
+Há ainda falta de um marcador de palavras (POS tagger) (Parte de tagger de fala, POS tagger) (Pase 5 · 07 (POS tagging)) vai implementá-lo).`NOUN`,并明确这一限制──
 
-## Usá-lo
+## 实际应用(Use It)
 
-A NLTK e a spaCy enviam as versões de produção, algumas linhas cada.
+NLTK e espaCy fornecem versões de produção, cada uma com várias linhas de código.
 
 ### NLTK
 
@@ -170,7 +170,7 @@ def nltk_pos_to_wordnet(tag):
 lemmas = [lemmatizer.lemmatize(t, nltk_pos_to_wordnet(tag)) for t, tag in tagged]
 ```
 
-`word_tokenize`Tratam contrações, Unicode, casos de borda que o seu regex perde.`PorterStemmer`- É a primeira vez que o sistema opera.`WordNetLemmatizer`O sistema de tradução acima é o pouco que a maioria dos tutoriais esquiva.
+`word_tokenize`处理缩约词、Unicode 和正则表达式漏掉的边界情况──`PorterStemmer`执行全部五个阶段──`WordNetLemmatizer`要求把词性标签从NLTK's Penn Treebank 体系转换为WordNet's缩写集合── 要求把词性标签从NLTK's Penn Treebank 体系转换为WordNet's缩写集合── 要求把词性标签从NLTK's Penn Treebank 体系转换为WordNet's缩写集合── 要求把词性标签从NLTK's Penn Treebank 体系转换为WordNet's缩写集合── 要求把词性标签转换接正是大多数教程略过的部分──
 
 ### Espaço
 
@@ -192,66 +192,66 @@ running  run     VERB
 .        .       PUNCT
 ```
 
-O spaCy esconde o gasoduto todo atrás .`nlp(text)`A tokenization, a tagging e a lematization funcionam todos. Mais rápido que o NLTK em escala. Mais preciso fora da caixa.
+O espaço vai ser todo um fluxo de água`nlp(text)`后面,分词、词性标注和词形还原都会执行── em grande escala de tratamento em vez de NLTK, mais rápido, a precisão de uso imediato de caixa também é melhor, o preço é único substituição de componentes não é tão fácil──
 
-### Quando escolher qual
+### 何時選擇哪种工具 (quando escolher qual)
 
-| Situation | Pick |
+| 场景 | 选择 |
 |-----------|------|
-| Teaching, research, swapping components | NLTK |
-| Production, multi-language, speed matters | spaCy |
-| Transformer pipeline (you'll tokenize with the model's tokenizer anyway) | Use `tokenizers` / `transformers` and skip classical preprocessing |
+| 教学、研究、替换组件 | NLTK |
+| 生产、多语言、重视速度 | spaCy |
+| Transformer 流水线（本来就会使用模型配套分词器） | 使用 `tokenizers` / `transformers`，跳过传统预处理 |
 
-### Os dois modos de falha ninguém te avisa
+###  Raramente alguém te lembrou de duas formas de falha
 
-A maioria dos tutoriais ensina os algoritmos e para. Duas coisas vão morder um verdadeiro pipeline de pré-processamento, e quase nunca são cobertas.
+A maioria dos cursos de ensino terminou.
 
-**Reproducibility drift.**O NLTK e o spaCy alteram o comportamento de tokenização e lemmatizer entre as versões.`['do', "n't"]`em spaCy 2.x pode produzir `["don't"]`O seu modelo foi treinado em uma distribuição. a inferência agora corre em outra. a precisão diminui silenciosamente e ninguém sabe por quê.`requirements.txt`Escreva um teste de regressão de pré-processamento que congele a tokenization esperada de 20 frases de amostra.
+**可复现性漂移（Reproducibility drift）。**NLTK 和 spaCy Diferentes versões de分词与词形恢复行为会变化──`['do', "n't"]`de entrada, atingindo 3.x pode ocorrer `["don't"]` O modelo é treinado numa distribuição, mas, ao se apresentar, enfrenta outra distribuição, a taxa de precisão é descrescente e a razão é desconhecida.`requirements.txt`中固定库版本;编写预处理回归测试,固定 20 个示例句子的预期分词结果,每次升级都运行──
 
-**Training / inference mismatch.**Treinar com pré-processamento agressivo (minúscula, remoção de palavras-stop, estemming), implementar na entrada de usuário bruto, cratera de desempenho de relógio. Esta é a falha de produção NLP mais comum.
+**训练与推理不一致（Training / inference mismatch）。**                                                                                                                                                                                                                                                              
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Um prompt reutilizável que ajuda os engenheiros a escolher uma estratégia de pré-processamento sem ler três livros didáticos.
+交付一个可复用提示词(Prompt), ajudar o engenheiro a escolher estratégias de tratamento prévio, não precisa de ler primeiro.
 
-Salva como`outputs/prompt-preprocessing-advisor.md`- Não .
+保存为 `outputs/prompt-preprocessing-advisor.md`- Não .
 
 ```markdown
 ---
 name: preprocessing-advisor
-description: Recommends a tokenization, stemming, and lemmatization setup for an NLP task.
+description: 为 NLP 任务推荐分词（Tokenization）、词干提取（Stemming）和词形还原（Lemmatization）方案。
 phase: 5
 lesson: 01
 ---
 
-You advise on classical NLP preprocessing. Given a task description, you output:
+你为传统 NLP 预处理提供建议。根据任务描述，输出：
 
-1. Tokenization choice (regex, NLTK word_tokenize, spaCy, or transformer tokenizer). Explain why.
-2. Whether to stem, lemmatize, both, or neither. Explain why.
-3. Specific library calls. Name the functions. Quote the POS-tag translation if NLTK is involved.
-4. One failure mode the user should test for.
+1. 分词方案（正则表达式、NLTK word_tokenize、spaCy 或 Transformer 分词器），并解释原因。
+2. 使用词干提取、词形还原、两者都用还是都不用，并解释原因。
+3. 具体库调用，给出函数名。若涉及 NLTK，列出词性标签（POS tag）的转换方式。
+4. 用户应测试的一种失效情况。
 
-Refuse to recommend stemming for user-visible text. Refuse to recommend lemmatization without POS tags. Flag non-English input as needing a different pipeline.
+拒绝为用户可见文本推荐词干提取。拒绝推荐不带词性标签的词形还原。指出非英语输入需要另一条流水线。
 ```
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Extensão`tokenize`Para manter URLs como tokens individuais.`tokenize("Visit https://example.com today.")`deve produzir um token de URL.
-2. **Medium.**Implementar o passo Porter 1b. Se uma palavra contém uma vocala e termina em `ed`ou `ing`- Não, não, não, não.`hopping -> hop`Não , não .`hopp`)).
-3. **Hard.**Construa um lemmatizer que use o WordNet como uma tabela de pesquisa, mas cai de volta para os seus votantes de Porter quando o WordNet não tem entrada.
+1. **简单。**扩展 `tokenize`, fazer URL guardar para um único palavra.`tokenize("Visit https://example.com today.")`应产生一个URL 词元。
+2. **中等。**实现 Porter 步骤 1b。若单词包含元音且以 `ed`Ou `ing`结尾,移除该后──处理双辅音规则(`hopping -> hop`- Não .`hopp`)。
+3. **困难。**Construir um vocabulário de forma recarregadora, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, usar o WordNet, e usar o WordNet, e usar o WordNet, comparar o WordNet, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio, por ele próprio,
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Token | A word | Whatever unit the model consumes. Can be word, subword, character, or byte. |
-| Stem | Root of a word | Result of rule-based suffix stripping. Not always a real word. |
-| Lemma | Dictionary form | The form you'd look up. Requires grammatical context to compute correctly. |
-| POS tag | Part of speech | Category like NOUN, VERB, ADJ. Needed to lemmatize accurately. |
-| Morphology | Word shape rules | How a word changes form based on tense, number, case. Lemmatization depends on it. |
+| 词元（Token） | 一个词 | 模型消耗的任意单位，可以是词、子词、字符或字节。 |
+| 词干（Stem） | 词根 | 按规则剥离后缀得到的结果，不一定是真实单词。 |
+| 词元原形（Lemma） | 词典形式 | 查词典时使用的形式，需要语法上下文才能正确计算。 |
+| 词性标签（POS tag） | 词性 | NOUN、VERB、ADJ 等类别，准确还原词形所必需。 |
+| 形态学（Morphology） | 单词形式规则 | 单词如何随时态、数和格改变形式；词形还原依赖它。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Porter, M. F. (1980). An algorithm for suffix stripping](https://tartarus.org/martin/PorterStemmer/def.txt)O artigo original, cinco páginas, ainda é a explicação mais clara.
-- [spaCy 101 — linguistic features](https://spacy.io/usage/linguistic-features) como é ligado um oleoduto real.
-- [NLTK book, chapter 3](https://www.nltk.org/book/ch03.html)Casos de margem de tokenization que ainda não pensaste.
+- [Porter, M. F.（1980）：后缀剥离算法（An algorithm for suffix stripping）](https://tartarus.org/martin/PorterStemmer/def.txt)O artigo original de cinco páginas, até hoje, ainda é a explicação mais clara.
+- [spaCy 入门：语言特征（Linguistic features）](https://spacy.io/usage/linguistic-features)A minha vida é muito diferente.
+- [NLTK 教材第 3 章](https://www.nltk.org/book/ch03.html)Não me lembro de que o meu pai não me conheceu.

@@ -1,76 +1,76 @@
-# Geração de texto antes dos transformadores  Modelos de linguagem N-gram
+# Transformador 之前的文本生成:N 元语法语言模型(Geração de texto antes dos transformadores  N-gram Language Models)
 
-> Se uma palavra é surpreendente, o modelo é ruim. A perplexidade torna surpresa um número.
+> Uma palavra faz o modelo não ser bom, explica que o modelo não é bom.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 5 · 01 (Text Processing), Phase 2 · 14 (Naive Bayes)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 5 · 01（文本处理 Text Processing）、阶段 2 · 14（朴素贝叶斯 Naive Bayes）
+**Time:** 约 45 分钟
 
-## O problema
+## 问题(O problema)
 
-Antes dos transformadores, antes dos RNNs, antes das incorporações de palavras, um modelo de linguagem previu a próxima palavra contando a frequência com que ela seguiu a anterior `n-1`Conte "o gato" → "sede" 47 vezes, "o gato" → "saltou" 12 vezes, "o gato" → "frigerador" 0 vezes. Normalize para obter uma distribuição de probabilidade.
+Antes do aparecimento do Transformer、RNN 和词嵌入, o linguagem modelo através da estatística um word接在前 `n-1`个词后面的频率来预测 下一个词――统计发现,the cat → sat 出现 47 次,the cat → 跳 出现 12 次,the cat → frigerator 出现 0 次──归结后便得到概率分布──
 
-Este é um modelo de linguagem n-gram. Ele executou todos os reconhecedores de fala, todos os verificadores de ortografia e todos os sistemas de tradução automática baseados em frases de 1980 a 2015.
+É o modelo de linguagem N 元语法语言模型 (N-gram Language Model) ⋅ de 1980 a 2015, apoiou todos os identificadores de idiomas ⋅ composição e sistemas de tradução baseados em palavras-chave ⋅ em baixo custo, ainda está em uso ⋅
 
-O problema interessante é o que fazer com n-gramas invisíveis. Um modelo baseado em contagem crua atribui probabilidade zero a qualquer coisa que não tenha visto, o que é catastrófico porque as frases são longas e quase todas as frases longas contêm pelo menos uma sequência invisível. Cinquenta anos de pesquisa de suavizagem fixaram isso.
+A questão interessante consiste em como lidar com o que não se viu N 元语法。 O modelo de cálculo primitivo distribui zero probabilidades para qualquer sequência não vista, o que causa consequências catastróficas: as sentenças são longas, quase todas as sentenças contêm pelo menos uma sequência não vista。 Pesquisa de planejamento de 50 anos resolveu este problema, Kneser-Ney é o resultado, o aprendizado profundo moderno também herdou sua tradição prática。
 
-## O conceito
+## 概念(O conceito)
 
-![N-gram model: count, smooth, generate](../assets/ngram.svg)
+![N 元语法模型：计数、平滑、生成](../assets/ngram.svg)
 
-### O jogo de previsão
+### 预测游戏(O Jogo da Predicção)
 
-Antes de qualquer uma dessas máquinas existir, um experimento definia o que é um modelo de linguagem. Cubra a próxima letra de uma frase inglesa. Peça a alguém para adivinhar, uma adivinha de cada vez, até que eles a consigam bem. Escreva a contagem de adivinhações. Repita por algumas centenas de letras.
+Antes do surgimento desses mecanismos, uma experiência já definia o que é um modelo de linguagem.
 
-As contagens de adivinhações não são triviais. São uma recodificação sem perda do texto: entregue a sequência de contagem a um segundo adivinhador idêntico e eles podem reconstruir cada letra, porque em cada posição eles sabem exatamente quais adivinhas são as primeiras. Uma mensagem que você pode recodificar em menos símbolos carrega menos informações por símbolo, então as estatísticas de contagem de adivinhações colocam um teto na entropia do inglês.
+Guess times não são detalhes irrelevantes── são recodificações sem perda do texto: entregue a sequência de números a outro adivinhador completamente igual, o outro pode reconstruir cada letra, porque em cada posição todos sabem de fato a sequência de adivinhações── pode usar menos símbolos para recodificar as mensagens, cada símbolo carrega menos informações, portanto, a estatística de adivinhações de vezes dá limites superiores ao inglês.
 
-Shannon fez isto em 1951 e conseguiu um número que ainda governa o campo. Um alfabeto de 27 símbolos (26 letras mais espaço) poderia levar`log2(27) ≈ 4.75`Os adivinhadores humanos com 100 letras de contexto aterraram entre 0,6 e 1,3 bits por letra. Inglês é aproximadamente três quartos de movimentos forçados. A estrutura que um modelo deve aprender foi medida antes que qualquer modelo pudesse aprendê-lo.
+Shannon realizou essa experiência em 1951, obtendo um valor numérico que ainda afeta o campo.`log2(27) ≈ 4.75`Há 100 caracteres em cada letra, e os resultados variam entre 0,6 e 1,3 caracteres. Em inglês, cerca de quatro quartos das escolhas são limitadas por essa letra.
 
-Cada modelo de linguagem desde então é um jogador mecânico deste jogo, e cada número de avaliação nesta lição é o jogo marcado:
+Cada modelo de linguagem posterior é um jogador do jogo, cada valor de avaliação nesta aula é o resultado do jogo:
 
-- **Cross-entropy loss**O treinamento de um LM é literalmente minimizar sua pontuação no jogo de adivinhação.
-- **Perplexity**É o que é`2^bits`(ou `e^nats`O factor de ramificação ainda está diante do modelo após a sua conjectura.
-- **Context length is the player's memory.**Um modelo de trigramas joga com dois tokens de memória. Um transformador joga o mesmo jogo com 100K tokens. As regras nunca mudaram; o jogador melhorou.
+- **交叉熵损失（Cross-Entropy Loss）**É o modelo codificador da média de bits necessários para cada símbolo.
+- **困惑度（Perplexity）**Sim `2^bits`(ou `e^nats`), mostra que o modelo termina a conjectura e ainda enfrenta o elemento de divisão.
+- **上下文长度就是玩家的记忆。**O modelo de memória de três idiomas é de apenas duas palavras, o Transformer usa 100 mil palavras de memória para jogar o mesmo jogo. As regras nunca mudaram, apenas o jogador se tornou forte.
 
-Uma unidade de rotação: as pontuações do jogo por letra em bits (`log2`), enquanto as fórmulas n-gram abaixo pontuação por palavra token em nats (log natural)  e desde perplexidade `e^H`em nats iguais `2^H`em bits, as duas visões são a mesma medida em unidades diferentes.
+Nota de mudança: este jogo é baseado em letras em bits`log2`) 计分,而下文的 N 元语法公式按词级词元以奈特(Nats,自然对数) 计分──由于以奈特计算的困惑度 `e^H`É assim que é calculado.`2^H`, dois pontos de vista são a mesma medida, apenas unidades diferentes.
 
 ```figure
 prediction-game
 ```
 
-**N-gram probability:** `P(w_i | w_{i-n+1}, ..., w_{i-1})`- Corrigir .`n`(normalmente 3 para trigramas, 4 para 4 gramas).
+**N 元语法概率（N-gram Probability）：**`P(w_i | w_{i-n+1}, ..., w_{i-1})`Fixação`n`, normalmente 3 ou 4 idiomas são calculados:
 
-```text
-P(w | context) = count(context, w) / count(context)
+```math
+P(w \mid \text{context}) = \frac{\mathop{\mathrm{count}}(\text{context}, w)}{\mathop{\mathrm{count}}(\text{context})}
 ```
 
-**The zero-count problem.**Qualquer n-gram não visto no treinamento recebe probabilidade zero. Um estudo de 2007 sobre o corpus de Brown descobriu que mesmo um modelo de 4 gramas tinha 30% de 4 gramas não vistos no treinamento.
+**零计数问题（Zero-Count Problem）。**Os estudos de 2007 sobre o Brown Language Library descobriram que, mesmo usando um modelo de linguagem quadriangular, ainda há 30% de linguagem quadriangular que não aparecem no treinamento. Não é fácil, não pode ser avaliado em nenhum texto real.
 
-**Smoothing approaches, in order of sophistication:**
+**按复杂程度递增的平滑方法（Smoothing）：**
 
-1. **Laplace (add-one).**Adicionar um a cada contagem.
-2. **Good-Turing.**Realocar a massa de probabilidade de eventos de alta frequência para os invisíveis com base na frequência de frequências.
-3. **Interpolation.**Combinar n-gram, (n-1)-gram, etc., estimativas com pesos ajustáveis.
-4. **Backoff.**Se n-gram tem contado zero, cair de volta para (n-1)-gram.
-5. **Absolute discounting.**Subtrair um desconto fixo `D`De todas as contas, redistribuir para o invisível.
-6. **Kneser-Ney.**Desconto absoluto mais uma escolha inteligente para o modelo de ordem inferior: usar * probabilidade de continuação* (quantos contextos uma palavra aparece) em vez de freqüência bruta.
+1. **拉普拉斯平滑（Laplace，加一）。**Para cada conta, adicione um.
+2. **Good-Turing。**De acordo com a frequência da frequência, redistribuir a qualidade da probabilidade de eventos de alta frequência para eventos não vistos.
+3. **插值（Interpolation）。**Utiliza-se o seu poder de reeleição N 元语法、(N-1) 元语法等估值──
+4. **回退（Backoff）。**Se N 元语法计数为零,就退回 (N-1) 元语法──Katz 回退会对此进行归归化──
+5. **绝对折扣（Absolute Discounting）。**De todas as contas deduzido o desconto fixo`D`, re-distribuir a qualidade da probabilidade de libertação para eventos invisíveis.
+6. **Kneser-Ney。**绝对折扣,加上对低阶模型的巧妙选择:使用*续接概率(Continuation Probability)*,即一个词出现在多少种上下文中,而不是原始频率──
 
-A visão do Kneser-Ney é profunda. "San Francisco" é um bigrama comum. O unigrama "Francisco" aparece principalmente após "San". O desconto absoluto ingênuo dá a "Francisco" uma alta probabilidade de unigrama (porque a contagem é alta). A Kneser-Ney observa que o "Francisco" aparece apenas num contexto e reduz, em conformidade, a probabilidade de sua continuação. Resultado: um bigrama romântico terminando em "Francisco" obtém a probabilidade apropriada.
+Kneser-Ney's洞见很深刻──San Francisco是常见的二元语法──单词 Francisco 主要出现了San 之后──朴素绝对折扣会给Francisco 很高的概率,因为其计数很高──Kneser-Ney nota Francisco只出现了上下文中,因此降低了其续续概率──结果是:
 
-**Evaluation: perplexity.**O exponente da probabilidade média negativa de registro por palavra em um conjunto de testes prolongados. Baixo é melhor. Uma perplexidade de 100 significa que o modelo é tão confuso quanto ele escolheria uniformemente entre 100 palavras.
+**评估：困惑度（Perplexity）。**Em um conjunto de testes que se deixou, calcula-se a média negativa de cada palavra para o número de semelhanças, a reapreciação de índices, o que significa que a confusão do modelo é igual a uma seleção média entre 100 palavras.
 
-```text
-perplexity = exp(- (1/N) * Σ log P(w_i | context_i))
+```math
+\text{perplexity} = \exp\left(-\frac{1}{N} \sum_i \log P(w_i \mid \text{context}_i)\right)
 ```
 
 ```figure
 ngram-backoff
 ```
 
-## Construí-lo
+## 动手实现(Construir)
 
-### Passo 1: contagem de trigramas
+### 步骤 1: 三元语法计数(Trigramas Contos)
 
 ```python
 from collections import Counter, defaultdict
@@ -96,9 +96,9 @@ def raw_probability(ngrams, contexts, context, word):
     return ngrams.get(ctx + (word,), 0) / contexts[ctx]
 ```
 
-A entrada é uma lista de frases tokenizadas. A saída é n-gram counts e contexts counts. `<s>`E ...`</s>`São limites de sentença.
+输入是分词后的句子列表,输出是 N 元语法计数和上下文计数──`<s>`和 `</s>`É a linha da fronteira.
 
-### Passo 2: Limeamento de laplace
+### 步骤 2: Rapração de Lapa
 
 ```python
 def laplace_probability(ngrams, contexts, vocab_size, context, word):
@@ -108,9 +108,9 @@ def laplace_probability(ngrams, contexts, vocab_size, context, word):
     return numerator / denominator
 ```
 
-Adiciona 1 a cada contagem, mas super-aloca massa para eventos invisíveis, prejudicando eventos raros também.
+ para cada cálculo adicionado 1 embora se tenha conseguido uma simplificação, mas a distribuição da probabilidade de eventos invisíveis é excessiva, prejudicando também os eventos conhecidos mas raros
 
-### Passo 3: Kneser-Ney (bigrama, interpolada)
+### 步骤 3:Kneser-Ney(二元语法、插值形式)
 
 ```python
 def kneser_ney_bigram_model(corpus_tokens, discount=0.75):
@@ -152,9 +152,9 @@ def kneser_ney_bigram_model(corpus_tokens, discount=0.75):
     return prob
 ```
 
-Três partes móveis.`continuation_prob`"Quantos contextos diferentes esta palavra aparece?" (a inovação Kneser-Ney).`lambda_prev`A probabilidade final é o termo principal descontado mais o termo ponderado de continuação.
+Há três componentes.`continuation_prob`捕获这个词出现多少种不同上下文中, é a inovação de Kneser-Ney.`lambda_prev`É a qualidade da probabilidade de libertação de desconto, utilizada para aumentar o direito de devolução.
 
-### Passo 4: gerar texto com amostragem
+### 步骤 4: através da tomada de amostras
 
 ```python
 import random
@@ -178,9 +178,9 @@ def generate(prob_fn, vocab, prefix, max_len=30, seed=0):
     return tokens
 ```
 
-Amostragem proporcional à probabilidade. Sempre dá diferentes resultados por semente. Para resultados semelhantes a uma busca de feixe, escolha o argmax em cada passo (avididade) e adicione um pequeno botão de aleatoriedade (temperatura).
+                                                                                                                                                                                                                                                              
 
-### Passo 5: perplexidade
+### 步骤 5:困惑度 (perplexidade)
 
 ```python
 import math
@@ -198,59 +198,59 @@ def perplexity(prob_fn, sentences):
     return math.exp(-total_log_prob / total_tokens)
 ```
 
-Para o corpus Brown, um modelo KN de 4 gramas bem ajustado atinge perplexidade em torno de 140. Um transformador LM atinge 15-30 no mesmo conjunto de teste. O gap é cerca de 10x. Esse gap é o motivo pelo qual o campo se movia.
+越低越好── em Brown 语料库,调优良好的四元 KN 模型困惑度为约140──Transformer 语言模型在同一测试集上可以达到1530──差距为约10倍,这是领域转向新方法的原因──
 
-## Usá-lo
+## 实际应用(Use It)
 
-- **Classical NLP teaching.**A exposição mais clara ao suavizamento, MLE e perplexidade que pode ter.
-- **KenLM.**Biblioteca de produção n-gram. Utilizado como rescador em sistemas de fala e MT onde a baixa latência importa.
-- **On-device autocomplete.**Modelos de trigramas nos teclados.
-- **Baselines.**Sempre calcule uma perplexidade de LM de n gramas antes de declarar o seu LM neural bom.
+- **经典 NLP 教学。**É o caminho mais claro para entender a sua conquista.
+- **KenLM。**生产级 N 元语法库,在重视低延迟的语音和机器翻译系统中充当重评分器 (Rescorer) ⋅
+- **端侧自动补全（On-Device Autocomplete）。**Modelo de três idiomas no teclado, até hoje.
+- **基线（Baselines）。**Antes de afirmar que o modelo de língua neura se apresenta bem, é necessário primeiro calcular a confusão do modelo de língua neurale.
 
-## Envia-o
+## 交付成果(Enviá-lo)
 
-Salva como`outputs/prompt-lm-baseline.md`- Não .
+保存为 `outputs/prompt-lm-baseline.md`- Não .
 
 ```markdown
 ---
 name: lm-baseline
-description: Build a reproducible n-gram language model baseline before training a neural LM.
+description: 在训练神经语言模型之前，构建可复现的 N 元语法语言模型基线。
 phase: 5
 lesson: 16
 ---
 
-Given a corpus and target use (next-word prediction, rescoring, perplexity baseline), output:
+给定语料库和目标用途（预测下一个词、重评分、困惑度基线），输出：
 
-1. N-gram order. Trigram for general English, 4-gram if corpus is large, 5-gram for speech rescoring.
-2. Smoothing. Modified Kneser-Ney is the default; Laplace only for teaching.
-3. Library. `kenlm` for production, `nltk.lm` for teaching, roll your own only to learn.
-4. Evaluation. Held-out perplexity with consistent tokenization between train and test sets.
+1. N 元语法阶数（N-gram Order）。普通英语使用三元语法，语料库很大时使用四元语法，语音重评分使用五元语法。
+2. 平滑（Smoothing）。默认使用改进 Kneser-Ney；拉普拉斯平滑仅用于教学。
+3. 库（Library）。生产环境使用 `kenlm`，教学使用 `nltk.lm`，只有为了学习才自己实现。
+4. 评估（Evaluation）。报告留出集困惑度，训练集与测试集保持一致的分词方式。
 
-Refuse to report perplexity computed with different tokenization between systems being compared — perplexity numbers are comparable only under identical tokenization. Flag OOV rate in test set; KN handles OOV poorly unless you reserve a special <UNK> token during training.
+拒绝报告所比较系统使用不同分词方式计算出的困惑度：只有在分词完全相同时，困惑度数值才可比较。标注测试集的词表外词（OOV）比例；除非训练时预留特殊的 <UNK> 词元，否则 KN 对 OOV 的处理效果很差。
 ```
 
-## Exercícios
+## 练习(Exercícios)
 
-1. **Easy.**Treinar um trigrama LM num corpo de Shakespeare de 1.000 frases. Gerencie 20 frases. Serão plausíveis localmente mas globalmente incoerentes. Esta é a demonstração canônica.
-2. **Medium.**Aplique perplexidade para o seu modelo KN em uma divisão Shakespeare prolongada. Comparar com Laplace. Você deve ver perplexidade KN menor por 30-50%.
-3. **Hard.**Construir um corrector de ortografia de trigramas: dada uma palavra errada e seu contexto, gerar correções e classificar por probabilidade de contexto sob o LM. Avalie no corpus de ortografia Birkbeck (público).
+1. **简单。**Em um livro de Shakespeare com 1.000 frases, o modelo de três idiomas é gerado por 20 frases.
+2. **中等。**Em relação aos dados de Shakespeare que foram deixados, o modelo de KN                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               
+3. **困难。**构建三元语法拼写纠错器:给定拼错的词及其上下文,生成修正候选,按语言模型中的上下文概率排序──在公开的Birkbeck 拼写语料库上评估──
 
-## Termos-chave
+## 关键术语(Condimentos-chave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| N-gram | Word sequence | Sequence of `n` consecutive tokens. |
-| Smoothing | Avoiding zeros | Reallocating probability mass so unseen events get non-zero probability. |
-| Perplexity | LM quality metric | `exp(-average log-prob)` on held-out data. Lower is better. |
-| Backoff | Fallback to shorter context | If trigram count is zero, use bigram. Katz backoff formalizes this. |
-| Kneser-Ney | Best smoothing for n-grams | Absolute discounting + continuation probability for the lower-order model. |
-| Continuation probability | KN-specific | `P(w)` weighted by number of contexts `w` appears in, not by raw count. |
-| Entropy of text | Information per symbol | Average bits needed to encode the next symbol given the context. Shannon's 1951 estimate for printed English with up to 100 letters of context: 0.6-1.3 bits/letter, measured before any model existed. |
+| N 元语法（N-gram） | 词序列 | 连续 `n` 个词元组成的序列。 |
+| 平滑（Smoothing） | 避免零概率 | 重新分配概率质量，使未见事件获得非零概率。 |
+| 困惑度（Perplexity） | 语言模型质量指标 | 在留出数据上计算 `exp(-average log-prob)`，越低越好。 |
+| 回退（Backoff） | 退回较短上下文 | 三元语法计数为零时，使用二元语法。Katz 回退将其形式化。 |
+| Kneser-Ney | 最好的 N 元语法平滑方法 | 绝对折扣加上用于低阶模型的续接概率。 |
+| 续接概率（Continuation Probability） | KN 特有 | `P(w)` 按 `w` 出现的上下文数量加权，而不是按原始计数加权。 |
+| 文本熵（Entropy of Text） | 每个符号的信息量 | 给定上下文，编码下一个符号所需的平均比特数。Shannon 在 1951 年对印刷英语的估计，使用最多 100 个字母的上下文，得到每字母 0.6–1.3 比特；这一测量早于任何模型。 |
 
-## Mais leitura
+## 延伸阅读(Ler mais)
 
-- [Shannon (1951). Prediction and Entropy of Printed English](https://www.princeton.edu/~wbialek/rome/refs/shannon_51.pdf) o experimento de adivinhação que definiu o alvo que cada modelo de linguagem ainda otimiza.
-- [Jurafsky and Martin — Speech and Language Processing, Chapter 3 (2026 draft)](https://web.stanford.edu/~jurafsky/slp3/3.pdf) o tratamento canônico de N-gram LM e o suavização.
-- [Chen and Goodman (1998). An Empirical Study of Smoothing Techniques for Language Modeling](https://dash.harvard.edu/handle/1/25104739)O papel que resolveu o Kneser-Ney como o melhor n-gram suave.
-- [Kneser and Ney (1995). Improved Backing-off for M-gram Language Modeling](https://ieeexplore.ieee.org/document/479394) o papel KN original.
-- [KenLM](https://kheafield.com/code/kenlm/) LM de produção rápida n-gram, ainda utilizado em 2026 para aplicações sensíveis à latência.
+- [Shannon（1951）：印刷英语的预测与熵（Prediction and Entropy of Printed English）](https://www.princeton.edu/~wbialek/rome/refs/shannon_51.pdf)O jogo de especulação, que define todos os modelos de linguagem, ainda está em busca de melhoria.
+- [Jurafsky 与 Martin：《语音与语言处理》（Speech and Language Processing）第 3 章，2026 年草稿](https://web.stanford.edu/~jurafsky/slp3/3.pdf)N 元语法语言模型与平滑方法的经典讲解──
+- [Chen 与 Goodman（1998）：语言建模平滑技术的实证研究（An Empirical Study of Smoothing Techniques for Language Modeling）](https://dash.harvard.edu/handle/1/25104739): 确立 Kneser-Ney 为最佳N 元语法平滑方法的论文──
+- [Kneser 与 Ney（1995）：M 元语法语言建模的改进回退方法（Improved Backing-off for M-gram Language Modeling）](https://ieeexplore.ieee.org/document/479394):原始 KN 论文──
+- [KenLM](https://kheafield.com/code/kenlm/): Rapido nível de produção N 元语法语言模型,2026 anos ainda em uso para aplicações sensíveis ao atraso。
