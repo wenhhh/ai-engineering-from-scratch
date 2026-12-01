@@ -1,32 +1,32 @@
-# GetTask and ListTasks
+# GetTask 与 ListTasks
 
-> `GetTask` and `ListTasks` are your recovery path, and both follow exact rules about which parts of a task they leave out.
+> `GetTask` 与 `ListTasks` 是你的状态恢复路径，两者对于省略任务中的哪些部分都遵循明确的规则。
 
-The planner's stream to `deployer` drops. A webhook says a test run has finished. The planner restarts with nothing but task ids in its log. In each case the next step is the same: ask the agent for the task it has stored.
+规划器连向 `deployer` 的流断开了。一个 Webhook 通知说某次测试运行已经结束。规划器重启了，日志里只剩下一串任务 ID。在每一种情况下，下一步动作都一样：向智能体查询它存储的任务。
 
-When you finish this section, you can fetch the history you need, page through an agent's tasks, and explain a missing field.
+学完本节后，你将能够拉取所需的历史记录、分页遍历智能体的任务，并解释响应中缺失的字段。
 
-## GetTask returns the stored task
+## GetTask 返回已存储的任务 {#s-get-task-and-list-tasks-gettask-returns-the-stored-task}
 
-`GetTask` takes the task `id` and an optional `historyLength` {{proto GetTaskRequest}}. It returns the `Task` as the server holds it: status, artifacts, and history.
+`GetTask` 接收任务 `id` 以及可选的 `historyLength` {{proto GetTaskRequest}}，并返回服务端保存的 `Task`：包含状态、产物和历史记录。
 
-An id you are not allowed to see gets `TaskNotFoundError` {{spec §3.1.3}}, so a not-found answer never proves that a task is gone.
+查询一个你无权查看的 ID 会返回 `TaskNotFoundError` {{spec §3.1.3}}，因此“未找到”答复绝不能证明任务真的不存在。
 
-## historyLength
+## historyLength {#s-get-task-and-list-tasks-historylength}
 
-**History:** the messages a task has kept, apart from the current status message. The `historyLength` parameter sets how many a response carries, with the same meaning in every operation {{spec §3.2.4}}:
+**历史记录（History）：** 任务保留下来的消息列表，不包括当前状态消息。`historyLength` 参数决定响应中携带多少条历史消息，且在所有操作中含义相同 {{spec §3.2.4}}：
 
-- Unset: no limit. The server returns its default amount of history, which the implementation decides and which can be all of it {{spec §3.2.4}}.
-- A number above zero: at most that many recent messages from the history of the task {{spec §3.2.4}}.
-- Zero: no history, and the `history` field should be left out {{spec §3.2.4}}.
+- 未设置：不设客户端上限。服务端返回它自己决定的默认数量的历史记录，可以是全部记录 {{spec §3.2.4}}。
+- 大于零的数字：至多返回任务历史记录中最近的那么几条消息 {{spec §3.2.4}}。
+- 零：不返回历史记录，且应当省略 `history` 字段 {{spec §3.2.4}}。
 
-With `historyLength` 1, the kit returns only the newest message of the review task:
+当 `historyLength` 为 1 时，套件只返回评审任务中最新的一条消息：
 
 ```listing
-title: GetTask with historyLength 1
+title: historyLength 为 1 时的 GetTask
 source: capture/out/13-history.http
 lang: json
-note: The JSON-RPC envelopes, the reply's ids, status, and artifacts, and the ids inside the message are cut.
+note: JSON-RPC 信封，回复中的 ID、状态、产物以及消息内部的 ID 均已截去。
 ---
   "method": "GetTask",
   "params": {
@@ -48,35 +48,35 @@ note: The JSON-RPC envelopes, the reply's ids, status, and artifacts, and the id
     ],
 ```
 
-That message is not the newest thing the agent said. The final status message, "2 findings", stays in `status.message`. In the kit and the reference SDK, a status message joins `history` only when a newer one replaces it {{sdk src/a2a/server/tasks/task_manager.py}}. Read `history` and `status.message` together.
+那条消息并不是智能体说过的最新一句话。最后那条状态消息 "2 findings" 仍然留在 `status.message` 中。在套件和参考 SDK 中，只有当更新的状态消息覆盖旧消息时，旧的状态消息才会进入 `history` {{sdk src/a2a/server/tasks/task_manager.py}}。因此要把 `history` 和 `status.message` 结合起来看。
 
-The server can also apply a lower limit {{proto GetTaskRequest}}, and the history does not have to keep every message {{spec §3.7}}. The unset case is implementation-defined, and the SDKs also read 0 and a negative value in different ways:
+服务端也可以施加一个更低的上限 {{proto GetTaskRequest}}，而且历史记录并不要求保存每一条消息 {{spec §3.7}}。未设置时的行为由实现自行决定，各 SDK 对 0 和负数的处理也各不相同：
 
-| SDK | `historyLength` unset | 0 | below 0 |
+| SDK | `historyLength` 未设置 | 0 | 小于 0 |
 |---|---|---|---|
-| a2a-python 1.2.2 | all history in both operations | an empty `history` array | `InvalidParamsError` {{sdk src/a2a/utils/task.py}} |
-| a2a-go | all history in `GetTask`, the last 100 messages in `ListTasks` | the field is omitted | the field is omitted {{sdk-go a2asrv/handler.go at v2.6.0}} |
-| a2a-java | all history in `GetTask`, none in `ListTasks` | an empty list | `InvalidParamsError` {{sdk-java requesthandlers/DefaultRequestHandler.java at v1.4.0.Final}} |
-| a2a-js | all history in both operations | the field is omitted | omitted over JSON-RPC, HTTP 400 over REST {{sdk-js src/server/request_handler/default_request_handler.ts at v1.3.0}} |
-| a2a-dotnet | all history in both operations | an empty array in `GetTask`, no field in `ListTasks` | `InvalidParamsError` over JSON-RPC {{sdk-dotnet src/A2A/Server/A2AServer.cs at v1.0.0-preview2}} |
-| a2a-rs | all history in both operations | an empty history | an empty history {{sdk-rust a2a-server/src/task_store/mod.rs at a2a-server-lf-v0.5.1}} |
+| a2a-python 1.2.2 | 两个操作都返回全部历史 | 空的 `history` 数组 | `InvalidParamsError` {{sdk src/a2a/utils/task.py}} |
+| a2a-go | `GetTask` 返回全部历史，`ListTasks` 返回最近 100 条 | 省略该字段 | 省略该字段 {{sdk-go a2asrv/handler.go at v2.6.0}} |
+| a2a-java | `GetTask` 返回全部历史，`ListTasks` 不返回 | 空列表 | `InvalidParamsError` {{sdk-java requesthandlers/DefaultRequestHandler.java at v1.4.0.Final}} |
+| a2a-js | 两个操作都返回全部历史 | 省略该字段 | JSON-RPC 下省略，REST 下返回 HTTP 400 {{sdk-js src/server/request_handler/default_request_handler.ts at v1.3.0}} |
+| a2a-dotnet | 两个操作都返回全部历史 | `GetTask` 返回空数组，`ListTasks` 省略字段 | JSON-RPC 下返回 `InvalidParamsError` {{sdk-dotnet src/A2A/Server/A2AServer.cs at v1.0.0-preview2}} |
+| a2a-rs | 两个操作都返回全部历史 | 空历史 | 空历史 {{sdk-rust a2a-server/src/task_store/mod.rs at a2a-server-lf-v0.5.1}} |
 
-## ListTasks returns pages, newest first
+## ListTasks 按最新更新优先分页返回 {#s-get-task-and-list-tasks-listtasks-returns-pages-newest-first}
 
-`ListTasks` filters by `contextId`, `status`, and `statusTimestampAfter`, and shapes the page with `pageSize`, `pageToken`, `historyLength`, and `includeArtifacts` {{proto ListTasksRequest}}. It returns only the tasks that the authenticated client can see {{spec §3.1.4}}, under four rules:
+`ListTasks` 支持按 `contextId`、`status` 和 `statusTimestampAfter` 过滤，并通过 `pageSize`、`pageToken`、`historyLength` 和 `includeArtifacts` 控制分页形态 {{proto ListTasksRequest}}。它只返回当前已认证客户端有权查看的任务 {{spec §3.1.4}}，并遵循四条规则：
 
-- Size: without `pageSize`, a page holds at most 50 tasks {{proto ListTasksRequest}}, and the maximum is 100.
-- Order: tasks must come sorted by their status timestamp, newest update first {{spec §3.1.4}}.
-- Token: the response must always contain `nextPageToken` {{spec §3.1.4}}. On the last page it holds the empty string.
-- Artifacts: when `includeArtifacts` is false, which is the default, the `artifacts` field must be left out completely {{spec §3.1.4}}.
+- 分页大小：未传 `pageSize` 时每页最多 50 个任务 {{proto ListTasksRequest}}，上限为 100。
+- 排序顺序：任务必须按其状态时间戳排序，最近更新的排在最前 {{spec §3.1.4}}。
+- 分页令牌：响应中必须始终包含 `nextPageToken` {{spec §3.1.4}}，在最后一页上它为空字符串。
+- 产物：当 `includeArtifacts` 为默认值 false 时，必须完全省略 `artifacts` 字段 {{spec §3.1.4}}。
 
-The kit asks `test-runner`, which holds five tasks, for `pageSize` 2 and `historyLength` 0:
+套件向保存着五个任务的 `test-runner` 发送了 `pageSize` 为 2、`historyLength` 为 0 的请求：
 
 ```listing
-title: the first page of ListTasks
+title: ListTasks 的第一页
 source: capture/out/12-list-tasks.http
 lang: json
-note: Each task is cut to its id, state, and status timestamp, and the token is cut after its first 44 characters.
+note: 每个任务只保留 id、state 和状态时间戳，令牌在第 44 个字符后截断。
 ---
     "tasks": [
       {
@@ -98,40 +98,40 @@ note: Each task is cut to its id, state, and status timestamp, and the token is 
     "totalSize": 5
 ```
 
-The second page holds the completed runs `728ba084` and `d0c28826`. Neither page carries `artifacts`, although both completed runs stored a log and a summary. A third request filters on `TASK_STATE_CANCELED` and gets one task, a `pageSize` of 50, and an empty `nextPageToken`. [Figure](#fig-history-and-pages) draws the pages beside the history regimes.
+第二页返回了两个已完成的运行 `728ba084` 和 `d0c28826`。两页都没有携带 `artifacts`，尽管两个已完成的运行都存有日志和摘要。第三次请求按 `TASK_STATE_CANCELED` 过滤，得到 1 个任务、`pageSize` 为 50 以及空的 `nextPageToken`。[图](#fig-history-and-pages) 把分页情况和几种历史记录模式并排画了出来。
 
 ```figure
 id: fig-history-and-pages
 kind: structure
-title: history regimes and list pages
-claim: `GetTask` trims history to the newest messages you ask for, and `ListTasks` returns newest-first pages that leave out artifacts until you ask for them.
-caption: Top, the stored history of task e5c95b09 and what each `historyLength` returns. Bottom, the five tasks on test-runner in list order, grouped into the pages the kit requested. Ids are shortened to 8 characters. From capture/out/13-history.http, 04-polling.http, and 12-list-tasks.http.
+title: 历史记录模式与列表分页
+claim: `GetTask` 会按你要求的数量裁剪至最新的几条消息，而 `ListTasks` 按最近更新倒序分页，并在显式请求之前省略产物。
+caption: 上部为任务 e5c95b09 存储的历史记录及不同 `historyLength` 的返回内容。下部为 test-runner 上按列表顺序排列的五个任务，按套件请求的页码分组。ID 缩短为 8 个字符。出自 capture/out/13-history.http、04-polling.http 与 12-list-tasks.http。
 ```
 
-The specification requires cursor-based pagination and gives the token no format {{spec §3.1.4}}, so each SDK makes its own:
+规范要求采用基于游标（cursor）的分页且没有规定令牌格式 {{spec §3.1.4}}，于是每个 SDK 各行其是：
 
-| SDK | Token | Page size | Last page |
+| SDK | 分页令牌 | 分页大小 | 最后一页 |
 |---|---|---|---|
-| a2a-python 1.2.2 | URL-safe base64 of a JSON cursor with the status timestamp and the task id {{sdk src/a2a/utils/task.py}} | 50 by default, 1 to 100 or error -32602 | `""` |
-| a2a-go | URL-safe base64 of the update time and the task id {{sdk-go a2asrv/taskstore/inmemory.go at v2.6.0}} | 50 by default, 1 to 100 or error -32600 | `""` |
-| a2a-java | plain text, the status time in epoch milliseconds, a colon, and the task id {{sdk-java util/PageToken.java at v1.4.0.Final}} | 50 by default, 1 to 100 or error -32602 | `""` |
-| a2a-js | base64 of the status timestamp, a bar, and the task id {{sdk-js src/server/utils.ts at v1.3.0}} | 50 by default, 1 to 100 or error -32602 | `""` |
-| a2a-dotnet | a decimal offset such as `50` {{sdk-dotnet src/A2A/Server/InMemoryTaskStore.cs at v1.0.0-preview2}} | 50 by default, and only JSON-RPC rejects a size outside 1 to 100 | `""` |
-| a2a-rs | a decimal offset over tasks sorted by id, against the order rule above {{sdk-rust a2a-server/src/task_store/inmemory.rs at a2a-server-lf-v0.5.1}} | 50 by default, and a size above 100 is cut to 100 | `""` |
+| a2a-python 1.2.2 | 包含状态时间戳和任务 ID 的 JSON 游标的 URL 安全 base64 {{sdk src/a2a/utils/task.py}} | 默认 50，范围 1 至 100 否则报错 -32602 | `""` |
+| a2a-go | 更新时间与任务 ID 的 URL 安全 base64 {{sdk-go a2asrv/taskstore/inmemory.go at v2.6.0}} | 默认 50，范围 1 至 100 否则报错 -32600 | `""` |
+| a2a-java | 纯文本，毫秒级状态时间戳、冒号与任务 ID {{sdk-java util/PageToken.java at v1.4.0.Final}} | 默认 50，范围 1 至 100 否则报错 -32602 | `""` |
+| a2a-js | 状态时间戳、竖线与任务 ID 的 base64 {{sdk-js src/server/utils.ts at v1.3.0}} | 默认 50，范围 1 至 100 否则报错 -32602 | `""` |
+| a2a-dotnet | 十进制偏移量，例如 `50` {{sdk-dotnet src/A2A/Server/InMemoryTaskStore.cs at v1.0.0-preview2}} | 默认 50，仅 JSON-RPC 会拒绝超出 1 至 100 的大小 | `""` |
+| a2a-rs | 对按 ID 排序的任务取十进制偏移量，违背上述排序规则 {{sdk-rust a2a-server/src/task_store/inmemory.rs at a2a-server-lf-v0.5.1}} | 默认 50，超过 100 时截断为 100 | `""` |
 
-## Send every parameter
+## 显式传入所有参数 {#s-get-task-and-list-tasks-send-every-parameter}
 
-The third request sends no `historyLength` and gets the full history, as the reference SDK would {{sdk src/a2a/server/request_handlers/default_request_handler_v2.py}}. With 0, the SDK returns an empty `history` array where the specification asks for no field {{sdk src/a2a/server/routes/common.py}}. So treat a missing `history` and an empty one alike.
+第三次请求没有发送 `historyLength` 并拿到了全部历史，参考 SDK 也会这样做 {{sdk src/a2a/server/request_handlers/default_request_handler_v2.py}}。传入 0 时，参考 SDK 返回空的 `history` 数组，而规范要求省略该字段 {{sdk src/a2a/server/routes/common.py}}。因此，请把缺失的 `history` 和空数组同等看待。
 
-Pass back exactly the token you were given. The migration guide calls these fields `cursor`, `limit`, and `nextCursor`, names the proto does not define ([conflict D12](#s-ref-sources)).
+翻页时原样回传服务端给你的令牌。迁移指南把这些字段称为 `cursor`、`limit` 和 `nextCursor`，但 proto 中并未定义这些名称（[冲突 D12](#s-ref-sources)）。
 
-The bound of `statusTimestampAfter` is inclusive: the result holds only tasks whose status timestamp is at or after this value {{proto ListTasksRequest}}. To fetch only what changed, send the newest status timestamp you have seen, and skip the boundary task you already hold.
+`statusTimestampAfter` 的边界是包含边界值本身（inclusive）的：结果只返回状态时间戳等于或晚于该值的任务 {{proto ListTasksRequest}}。若只想拉取发生过变化的任务，传入你见过的最新状态时间戳，并跳过你已经持有的那条边界任务即可。
 
 ```takeaways
-- Call `GetTask` after a stream ends, a webhook arrives, or your process restarts.
-- Send `historyLength` on every read: 0 for a status check, a small number for the latest turn.
-- Page with the exact token you were given until it comes back empty.
-- Set `includeArtifacts` when a list must carry results, or fetch each task with `GetTask`.
+- 在流结束、收到 Webhook 或进程重启之后，调用 `GetTask`。
+- 每次读取都显式传 `historyLength`：仅查状态传 0，需要最新几轮交互传一个较小的数。
+- 始终用原样收到的令牌翻页，直到它返回空字符串为止。
+- 需要列表直接带回结果时设置 `includeArtifacts`，或者随后逐个用 `GetTask` 拉取。
 ```
 
 Sources: spec §3.1.3, §3.1.4, §3.2.4, §3.7 (research/sources/specification.md); proto GetTaskRequest, ListTasksRequest (research/sources/a2a.proto); sdk src/a2a/server/tasks/task_manager.py, src/a2a/server/request_handlers/default_request_handler_v2.py, src/a2a/server/routes/common.py, src/a2a/utils/task.py (a2a-python 1.2.2); sdk-go a2asrv/handler.go, a2asrv/taskstore/inmemory.go at v2.6.0; sdk-java server-common/src/main/java/org/a2aproject/sdk/server/requesthandlers/DefaultRequestHandler.java, spec/src/main/java/org/a2aproject/sdk/spec/util/PageToken.java at v1.4.0.Final; sdk-js src/server/request_handler/default_request_handler.ts, src/server/utils.ts at v1.3.0; sdk-dotnet src/A2A/Server/A2AServer.cs, src/A2A/Server/InMemoryTaskStore.cs at v1.0.0-preview2; sdk-rust a2a-server/src/task_store/mod.rs, a2a-server/src/task_store/inmemory.rs at a2a-server-lf-v0.5.1; capture/out/04-polling.http, 12-list-tasks.http, 13-history.http
