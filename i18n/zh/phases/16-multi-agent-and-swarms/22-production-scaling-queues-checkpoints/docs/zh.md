@@ -1,183 +1,184 @@
-# 生产规模 排队,检查点,耐用性
+# 生产扩展:队列、检查点与持久性(生产规模 队列,检查点,耐用性)
 
-> 扩展多代理系统到数千次同时运行需要**durable execution**工作队列加上检查站,因此任何工人都可以在任何事故后恢复任何运行,只要租处理,无效的副作用和确定性重播都在位. 兰格拉夫的运行时间是参考例子:它在每个超级步骤后写出检查站`thread_id`工人失业后,工人重新开始租,代理人可以无限期地等待人力投入. **MegaAgent**根据该报告,该报告的内容包括:**Fiber/async**对于LLM流媒体,线程在99%的时间里停留无事,纤维在合作中输入/运输.**FastAPI + Postgres + nothing else**在负载证明不一样之前,简单的架构比预期要远.这个课程建立了一个持久的检查点日志,一个每个代理的工作队列,状态过渡,一个asyncvsthread演示,并降落实态的"开始简单"规则.
+> 需要多智能系统扩展到数千个发行运行,**持久化执行（durable execution）**工作队列加检查点,使任何工作进程都能够在任何崩后恢复任何运行,前提是有租处理等副作用和确定性重放.`thread_id`写入检查点(默认使用 Postgres);工作进程崩会释放租约,由另一个工作进程恢复──智能体可以无限休息,等待人工输入──**MegaAgent**对于每一个智能体运行生产者消费者队列,具有三种状态 (Idle / Processing / Response) 和两层协调 (组内聊天 + 组间管理员聊天)**纤程 / 异步（Fiber/async）**优于每任务一线程:线程 99% 的时间空等待代币,纤程在 I/O 时协作式让执行权.相反观点:Ashpreet Bedi的Scaling Agentic Software主张,在载荷证明需要更多组件前,只使用**FastAPI + Postgres，不加其他东西**简单架构可以比预想更远. 本课程构建持久化检查点日志,具有状态转换的个智能体工作队列,与线程相比演示,并从简单开始的实用原则中实施.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib, `asyncio`, `sqlite3`)
-**Prerequisites:** Phase 16 · 09 (Parallel Swarm Networks), Phase 16 · 13 (Shared Memory)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib, `asyncio`, `sqlite3`), TypeScript
+**Prerequisites:** Phase 16 · 09 并行群体网络（Parallel Swarm Networks）, Phase 16 · 13 共享记忆（Shared Memory）
+**Time:** ~75 分钟
 
-## 问题
+## 问题(问题)
 
-一个原型多代理系统在一个笔记本电脑上运行,有三个代理在内存事件循环中.
+多智能体原型在一个笔记本上运行,三个智能体共存内存事件循环――转向生产环境后:
 
-- 代理人有时会花费几个小时 (长时间的研究,
-- 工人进程崩,重新启动失去了状态.
-- 平均水平是10倍,需要水平扩展.
-- 用户每次运行都会付费,需要一次性语义来充电.
+- 智能体有时运行数小时(长期研究、人们在回路中等待)
+- 工作进程会崩,重启失败状态.
+- 峰值负载是平均值的10倍,需要水平扩展.
+- 用户按智能体运行付费,收费需要恰好一次语义――
 
-记忆中的事件循环没有任何这些.你需要一个持久的执行层. 2026 规范的选项是:
+您需要底层持久化执行层.2026年典型选择是:
 
-1. 工作流动引擎,具有检查点 (时间,长图运行时间).
-2. 随着国家商店的消息排队 (Postgres + SQS/RabbitMQ).
-3. 演员模式框架 (每代理人每位MegaAgent的生产者-消费者).
-4. 手动 FastAPI + Postgres (贝迪的论点).
+1. 带检查点工作流引擎(时间、长图 运行时)
+2. 带状态存储的消息队列(Postgres + SQS/RabbitMQ)
+3. 行动者模型框架 (MegaAgent 为每个智能体设置生产者消费者)
+4. 自行搭建快API + 后生
 
-这一课构建了每个小图.
+本课构建每种方案的微型版本.
 
-## 概念
+## 概念(概念)
 
-### 持续执行,模式
+### 持久化执行模式 (持久执行模式,模式)
 
-长期执行引擎在每一步之后保持完整的程序状态 (在LangGraph语言中说超级步骤).
-
-```
-worker crashes mid-step
-  -> lease timeout
-  -> another worker picks up the thread_id
-  -> resumes from last checkpoint
-  -> no duplicate side effects
-```
-
-要求:
-
-- **Serializable state.**任何代理状态都必须持续. 连接数据库的功能关闭不会存活.
-- **Deterministic resume.**由于相同状态和相同的输入,代理产生相同的行动 (或将其推迟到外部确定性预言器来进行LLM调用).
-- **Idempotent side effects.**外部调用 (工具调用,支付) 必须无效或使用减倍密钥.
-
-拉格格拉夫在每一个超级步骤之后写一个检查点; 时间表在每一个活动之后写一个检查点; 重新使用事件来源的日志.所有三个都实现相同的模式.
-
-### 检查点每步运行时间
-
-运行时间是工作的例子:每个代理都有一个`thread_id`总结: 运行时间从最后一个检查点重播,而不是从零开始. 代理人可以`interrupt()`工作时间持续,释放了工人.
-
-根据"中国"的标题,
-
-### 对于每位代理人,MegaAgent的排队
-
-建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑: 建筑:
+持久化执行引擎在每个步骤 (长图称为超步) 后持久化完整程序状态.
 
 ```
-agent i:
+工作进程在步骤中途崩溃
+  -> 租约超时
+  -> 另一个工作进程接手 thread_id
+  -> 从最后的检查点恢复
+  -> 不产生重复副作用
+```
+
+成立条件:
+
+- **可序列化状态（Serializable state）。**所有智能体状态都必须可持久化. 有活动数据库连接的函数关闭后无法恢复.
+- **确定性恢复（Deterministic resume）。**给定相同的状态和输入,智能体产生相同的行动 (或将将LLM调用交给外部确定性预言机)
+- **幂等副作用（Idempotent side effects）。**外部调用 (外部调用) 工具调用 (支付) 必须等,或使用重键.
+
+长图 在每一个超步后写检查点; 暂时 在每一个活动后写入; 复制 使用事件追溯日志──三者实现相同模式──
+
+### 每步检查点运行时 (一个检查点每步运行时间)
+
+以LangGraph运行时为例:每个智能体都有一个`thread_id`状态是带类型字典;每一步向检查点表写一行.`interrupt()`等待人工输入;运行时持久化状态并释放工作进程――输入到达后,任何工作进程都能恢复――
+
+这是一个2026年4月的参考生产设计.
+
+### 超级代理的每一个智能体队列 (MegaAgent的每一个代理队列)
+
+描述一个规模实验:单个集群内数千个并发智能体――架构如下:
+
+```
+智能体 i：
   state ∈ {Idle, Processing, Response}
-  in_queue   <- messages addressed to agent i
-  out_queue  -> replies + side effects
+  in_queue   <- 发给智能体 i 的消息
+  out_queue  -> 回复 + 副作用
 
-coordinators:
-  intra-group chat  (agents in the same group)
-  inter-group admin chat  (high-level routing)
+协调者：
+  组内聊天（同组智能体）
+  组间管理员聊天（高层路由）
 ```
 
-两层协调使得集团内部对话发生密集,而集团间保持稀少.
+两层协调使组内对话保持密集,组间对话保持稀疏,这是维持线性成本的模式,以数千个智能体规模为基础.
 
-### 同比对每项工作的线程
+### 异步与每任务一线程 (同步与每工作线程)
 
-电话是 I/O 绑定.一个线程等待下一个代币是置的99%.线程每一个成本 ~ 1MB RAM;在 10,000 个同时电话,这仅仅是10GB 堆.
+预期下一个代币线程 99% 的时间是空. 每个线程约占 1MB 内存; 10,000 个并发调用,只需要 10GB.
 
-纤维 (Python `asyncio`走进节日,烂`tokio`) 合作地实现I/O. 同样的10,000通话舒适地适应过程.在LLM代理规模上,async不是一个优化,而是架构.
+纤程(字thon `asyncio`,去做日常生活,去`tokio`类似于10,000调用可以轻松容纳在单个过程中. 在LLM智能体规模下,异步不是优化,而是架构本身.
 
-唯一的例外: CPU 相关后处理 (嵌入,代币化技巧) 仍然需要线程或进程.将您的 I/O 层与 CPU 层分开.
+例外:受CPU限制后处理 (嵌入,分词器技巧) 仍然需要线程或进程.
 
-### 贝迪的反点
+### 贝迪的相反观点
 
-"扩展代理软件" (Ashpreet Bedi, 2026) 认为大多数团队在测量负载之前过度工程.
+Scaling Agentic Software(Ashpreet Bedi,2026)认为,大多数团队在测量负载前就过度设计――实用的默认方案:
 
 - 快速API+后期.
-- 每次代理运行都是一行;状态在现场更新,同时保持乐观.
-- 通过 `pg_notify`或是一个简单的菜工人.
-- 申请代码中重新尝试.
+- 每次智能体运行对应一行;使用乐观并发原地更新状态──
+- 通过`pg_notify`或简单的菜 工作进程执行后台任务――
+- 在应用代码中实现重试策略.
 
-对于可管理任务的负载量低于100个同时运行的代理,通常只需要这么做.
+当发达智能体运行量少于100个任务规模可控制时,这通常是所需的全部.
 
-规则:当你遇到一个具体的问题, 简单的建筑无法解决时, 采用持久的执行框架.
+原则:遇到简单架构无法解决的具体问题时,才采用持久化执行框架.
 
-### 精确的语义
+### 恰好一次语义(确切一次语义)
 
-对于付费代理运行,你需要"一次有效" (至少一次交付 +无权消费者).
+对于付费智能体运行,需要有效恰好一次(至少一次投递+等消费者)
 
-- **Dedup key per run.**加入每次副作用电话.
-- **Outbox pattern.**后果首先写到一个表,然后一个单独的过程执行它们.
-- **Compensating transactions.**如果副作用成功,但其追踪写失败,
+- **每次运行一个去重键（Dedup key per run）。**在每次副作用调调中携带它.
+- **发件箱模式（Outbox pattern）。**副作用先写入表,再由独立进程执行.
+- **补偿事务（Compensating transactions）。**副作用成功,但随访记录写入失败时,安排补偿.
 
-法律法师税仅仅是法律法师调用速度缓慢;其他的一切都是标准分布式系统.
+这些是数据库工程模式,并非LLM特有.LLM额外带来的负担只是调用慢;其余都是标准分布式系统问题.
 
-### 彩虹部署
+### 彩虹部署 (彩虹部署)
 
-普奇的多代理研究系统使用"彩虹部署":代理运行时间的多个版本同时运行,因此长期运行的代理人不需要在每个代码部署中被杀害.卡纳里新版本在一片流量上;当他们的代理人完成时退休旧版本.
+人类的多智能体研究系统使用彩虹部署:多智能体运行时版本并发行,避免每次代码部署都终止长时智能体――让部分流量金丝雀试用新版本;旧版本中的智能体完成后,再退役旧版本――
 
-这对于长期运行的状态系统是标准的; 2026年适应是代理人可以活多小时,所以部署周期必须适应.
+这就是长时间有状态系统的标准做法;2026年适应点是智能体可持续数小时,因此部署周期必须兼容这一点.
 
-### 标准生产检查清单
+### 典型生产检查清单 (法生产检查清单)
 
-- 持久状态 (检查点,快照或输出箱+可播放日志).
-- 无效的副作用.
-- 对于LLM电话来说,Async I/O层.
-- 至少一次送货,带着.
-- 适用于工作负载的彩虹/加拿大鱼部署.
-- 观察性:每位代理的痕迹,超级审计,重试计数.
+- 持久化状态 (检查点,快照,或发件箱 + 可重放日志)
+- 等副作用──
+- 为LLM调用提供异步I/O层.
+- 至少一次投递并去重复.
+- 为有状态工作负载采用彩虹 / 金丝雀部署
+- 可观测性:逐智能体轨迹、超步审计、重试计计器──
 
 ```figure
 sw-checkpoint-replay
 ```
 
-## 建立它
+## 动手构建(建造它)
 
-`code/main.py`执行:
+`code/main.py`实现了:
 
-- `CheckpointStore` SQLite支持的检查点日志,有线索ID键.每个超级步骤添加了一行.
-- `run_with_checkpoint(agent, thread_id)`模拟一次中跑事故;第二名工人从最后一个检查点恢复.
-- `AgentQueue`每代理                                                                                                                                                                                                                                                             
-- `demo_async_vs_threads()`通过无线和线程运行500个同时模拟的LLM调用;报告墙钟和峰值内存 (近似).
+- `CheckpointStore`查询点日志:以 SQLite 为后端,以线程ID 为关键的检查点日志.
+- `run_with_checkpoint(agent, thread_id)`模拟运行中崩,由第二个工作过程从最后检查点恢复.
+- `AgentQueue`智能体的空 / 处理 / 响应状态机,带小型工作队列──
+- `demo_async_vs_threads()`通过分别的无机和线程运行 500 个并发模拟LLM调用,报告实际耗时和估计的峰值内存
 
 运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-预期输出:检查点恢复在模拟崩后成功;async版本在<1s内处理500次同时调用;线程版本需要几秒钟,每次同时使用数量更高的内存.
+预期输出:模拟崩后从检查点恢复成功;异步版本在 < 1 秒内处理 500 个并发调用;线程版本需要几秒,并且每个并发单元使用的内存高出一些数量级.
 
-## 用它
+## 实际使用(使用它)
 
-`outputs/skill-scaling-advisor.md`建议使用耐用执行选项:FastAPI + Postgres,LangGraph运行时间,时间或定制.按负载,状态保留需求和部署频率进行校准.
+`outputs/skill-scaling-advisor.md`为持续执行方案提供建议:快API+后生、长图 运行时、暂时或自定义──根据负载、状态保留需求和部署频率校准──
 
-## 运送它
+## 交付上线(船它)
 
-制产品硬化:
+典型生产加固:
 
-- **Start simple (Bedi's rule).**快API+后期,直到测量失败.
-- **Instrument everything before optimizing.**运行延迟历史图,步骤时间,重复试数,失败分类.
-- **Outbox pattern for side effects.**尤其是支付和外部API通话.
-- **Rainbow deploys.**在部署时,不要杀死飞行中的特工.
-- **Adopt durable-execution engines (Temporal / LangGraph / Restate) when**您遇到特定问题:一个小时的循环等待,跨地区协调,复杂的重试/补偿政策.
-- **Async for the I/O layer.**仅用于处理后处理.
+- **从简单开始（Start simple，Bedi 原则）。**测量证明它失效之前使用FastAPI+Postgres.
+- **优化前先全面埋点（Instrument everything before optimizing）。**逐步运行延迟直方图,每步耗时,重试次数,失败分类.
+- **副作用采用发件箱模式（Outbox pattern for side effects）。**特别是支付和外部API调用.
+- **彩虹部署（Rainbow deploys）。**部署期间,正在进行的智能体运行绝不终止.
+- **遇到以下具体问题时，采用持久化执行引擎（Adopt durable-execution engines，Temporal / LangGraph / Restate）：**长达一小时的人在回路等待,跨区域协调,复杂重试/补偿策略.
+- **I/O 层采用异步（Async for the I/O layer）。**线程仅用于受CPU限制后处理.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`检查点恢复工作;测量异步与线程同步差异.
-2. 实施一个**outbox**每个工具调用首先写到输出框,然后执行一个单独的 goroutine/任务.通过两次运行工具调用来验证无效性.
-3. 模拟一个**rainbow deploy**:两个同时运行版本;将新线程_ID的半个线程向每一个;确认旧版本的飞行线程没有被打断.
-4. 阅读LangGraph的运行时间文件 (下面链接).确定运行时间的哪些功能在手动滚动的FastAPI + Postgres版本中需要最长时间复制.这是否可以采取理由,或者您可以推迟?
-5. 阅读MegaAgent (arXiv:2408.09955) 第三节. 两层协调 (组内 + 组间管理员聊天) 是明确的. 绘制一幅图,说明你如何将此映射到两个队列家庭的消息队列中.
+1. 运行`code/main.py`△确认检查点恢复有效;测量不同步骤与线程的并发差异──
+2. 实现**发件箱（outbox）**表:每次调用工具先写入发件箱,再由独立调用程序/任务执行.
+3. 模拟**彩虹部署（rainbow deploy）**两个运行时版本并发;各路由一半新线程_ids;确认旧版本上正在进行的线程不受中断.
+4. 在自行构建的FastAPI+Postgres版本中,运行时功能最耗时的哪些?这是构建的理由吗,还是可以推迟?
+5. 阅读MegaAgent(arXiv:2408.09955) 第3节──其两层协调──组内 +组间管理员聊天) 是显而易见的──图出如何将其映射到具有两类队列的消息队列──
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Durable execution | "Persist the program state" | Engine writes state after each super-step; crash recovery is deterministic. |
-| Super-step | "Transactional boundary" | Unit of work between checkpoints. LangGraph term. |
-| thread_id | "Agent run identifier" | Key that binds checkpoints and resume logic. |
-| Idempotency | "Safe to retry" | Repeating a side effect produces the same result as one attempt. |
-| Outbox pattern | "Decouple side effects" | Write intent to a table; a separate executor performs and marks done. |
-| At-least-once delivery | "Possible duplicates" | Message queue semantics; dedup key makes consumer effective-once. |
-| Rainbow deploy | "Overlapping versions" | Multiple runtime versions concurrent during long-running workloads. |
-| Async fiber | "Cooperative yielding" | User-mode concurrency; cheap compared to threads for I/O-bound loads. |
-| Checkpoint | "State snapshot" | Serialized state at a super-step boundary; key for resume. |
+| 持久化执行（Durable execution） | “持久化程序状态” | 引擎在每个超步后写入状态；崩溃恢复具有确定性。 |
+| 超步（Super-step） | “事务边界” | 检查点之间的工作单元。LangGraph 术语。 |
+| thread_id | “智能体运行标识符” | 绑定检查点与恢复逻辑的键。 |
+| 幂等性（Idempotency） | “可安全重试” | 重复副作用产生的结果与执行一次相同。 |
+| 发件箱模式（Outbox pattern） | “解耦副作用” | 将意图写入表；由独立执行器执行并标记完成。 |
+| 至少一次投递（At-least-once delivery） | “可能重复” | 消息队列语义；去重键使消费者实现有效一次。 |
+| 彩虹部署（Rainbow deploy） | “版本重叠” | 长时工作负载期间，多个运行时版本并发存在。 |
+| 异步纤程（Async fiber） | “协作式让出” | 用户态并发；对于受 I/O 限制的负载，比线程便宜。 |
+| 检查点（Checkpoint） | “状态快照” | 超步边界处的序列化状态，是恢复的关键。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [LangChain — The runtime behind production deep agents](https://www.langchain.com/conceptual-guides/runtime-behind-production-deep-agents) 兰格拉夫运行时间设计
-- [MegaAgent](https://arxiv.org/abs/2408.09955)每代理生产者-消费者队列;在数千个同时代理的两层协调
-- [Matrix](https://arxiv.org/abs/2511.21686) 分离式框架,配合基层是信息队列
-- [Temporal docs](https://docs.temporal.io/) 适用于耐用执行的参考工作流动引擎
-- [Anthropic — Multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system)生产课程,包括彩虹部署
+- [LangChain：生产级深度智能体背后的运行时（The runtime behind production deep agents）](https://www.langchain.com/conceptual-guides/runtime-behind-production-deep-agents)长图 运行时设计.
+- [MegaAgent](https://arxiv.org/abs/2408.09955)智能体生产者消费者队列;数千并发智能体的两层协调──
+- [Matrix](https://arxiv.org/abs/2511.21686)信息队列作为协调基础的去中心化框架.
+- [Temporal 文档（docs）](https://docs.temporal.io/)工作流引擎:持久化执行的参考工作流引擎
+- [Anthropic：多智能体研究系统（Multi-agent research system）](https://www.anthropic.com/engineering/multi-agent-research-system)包含彩虹部署在内的生产经验.

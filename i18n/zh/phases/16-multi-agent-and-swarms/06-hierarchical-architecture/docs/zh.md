@@ -1,29 +1,29 @@
-# 层次结构及其失败方式
+# 层级架构及其故障模式 (级架构及其失败模式)
 
-> 管理员的管理员,管理员的管理员,管理员的管理员.`Process.hierarchical`是教科书版本:a `manager_llm`通过LangGraph等同的方法,`create_supervisor(create_supervisor(...))`管理人员的任务是很容易被管理的循环中崩的模式. 管理人员的代理人分配工作不佳,误解子输出,或无法达成共识. 序列通常超过它.
+> 层级结构 (层级结构) 是嵌套的监督者:管理智能体下设子管理者,再下设工作者―― CrewAI `Process.hierarchical`是教科书式版本:`manager_llm`动态委派任务并验证输出――长图对应形式为`create_supervisor(create_supervisor(...))`◎当任务确实呈现组织结构时,这种模式是自然的.但它也最容易陷入管理循环:管理智能体错误分配工作、误解下级输出或无法达成共识.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 05 (Supervisor Pattern)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 05 监督者模式（Supervisor Pattern）
+**Time:** ~60 分钟
 
-## 问题
+## 问题(问题)
 
-团队有子团队,公司有部门.等级结构反映了这一点.
+了解监督者模式后,自然会问:如果工作者本身也是监督者?团队有子团队,公司部门下有子部门.
 
-问题:LLM经理与人经理不同.一个人经理对他们的报告有稳定的前.一个LLM经理从任何情况下都重新考虑组织.
+问题在于,LLM管理员不等于人类管理员――人类对下属知道有什么稳定的先验认知――LLM管理员每轮都根据上下重新推断组织关系――上下下有点漂移,整个树就会错配工作――
 
-## 概念
+## 概念(概念)
 
-### 形状
+### 结构 (形状)
 
 ```
-                 Manager
+                 管理者
                  ┌─────┐
                  └──┬──┘
            ┌────────┴────────┐
            ▼                 ▼
-       Sub-Mgr A         Sub-Mgr B
+       子管理者 A        子管理者 B
        ┌─────┐           ┌─────┐
        └──┬──┘           └──┬──┘
          ┌┴──┬──┐          ┌┴──┐
@@ -31,100 +31,101 @@
        W1  W2  W3         W4  W5
 ```
 
-每个内部节点都会进行计划,委托和合成.
+每个内部节点负责规划,委托和综合,只有叶节点执行工作.
 
-### 在它闪的地方
+### 适用优势(它在哪里闪)
 
-- **Clear org mapping.**如果真正的任务是部门 ("法律审查文件,财务审查文件,工程审查文件,然后为 exec 总结"),等级是明确的.
-- **Local summarization.**每个副经理都会在顶级经理看到之前合成他的团队的输出.顶级经理看到的三个副经理总结,而不是十五个工人输出.
+- **明确的组织映射。**如果真实任务按部门划分, 法律审核文件,财务审核文件,工程审核文件,再汇总给高管),层次关系就是显而易见的.
+- **局部汇总（Local summarization）。**每个子经理先综合本团队输出,再交给顶层经理.
 
-### 在它破裂的地方
+### 失效之处 (在它破裂的地方)
 
-两次失败模式,2026年后的测试继续发现:
+2026年复盘反复发现三种故障模式:
 
-1. **Task assignment error.**由于副经理顺服地工作于它所给出的,错误只会在顶部合成一个层次从一个人可能抓住它.
-2. **Output misinterpretation.**副管理员返回"无法验证X索赔".顶级管理员总结为"X索赔未确认".意思在每个级别上波动.
-3. **Consensus loops.**两位副经理不同意;最高经理要求他们和解;他们重新委托下;工人重新运行;副经理回应稍微不同的答案;循环.`Process.hierarchical`现在这个限制本身就是一个超参数.
+1. **任务分配错误（Task assignment error）。**管理者读目标时,设想分解方案,把任务交给错误子管理者――子管理者忠诚执行所收到的任务,错误直到顶层综合才显现,已经离人类原本可发现错误的位置远远一层――
+2. **输出误解（Output misinterpretation）。**子管理者返回无法验证断言 X,顶层概括为断言 X未得到确认──含义在每层漂移──
+3. **共识循环（Consensus loops）。**两个子管理员意见不一;顶层要求协调;它们重新向下委派;工作者重跑;子管理员回归有点不同的答案;如此循环――CrewAI的`Process.hierarchical`用步数限制防范,但限制本身又成为超参数.
 
-### 关键问题
+### 决定性问题 (决定性问题)
 
-序列 (线性管道) 与层次:你的任务是否实际上有独立的子组,还是一个线性流流假装是树?如果后者,使用序列.如果前者,使用层次性但预算明确的调和规则.
+串行 (线性流水线) 是层级的任务,还是一个伪装成树的线性流程?
 
-### 角色框架的实施
+### 角色框架实现 (角色框架实施)
 
-机组人员`Process.hierarchical`经理: 管理员:
+机组人员的`Process.hierarchical`在专职团队上设置管理者 LLM──管理者:
 
-- 接收最高级别任务,
-- 分配小任务给机组人员,
-- 评估船员的输出,
-- 决定是否接受,重新授权或重复.
+- 接收顶层任务,
+- 把任务分给团队,
+- 评估团队输出,
+- 决定接受或重新委托.
 
-文件:https://docs.crewai.com/en/introduction(在核心概念中搜索"层次流程").
+文档:https://docs.crewai.com/en/introduction（在核心概念核心概念 下查找层流程 层次流程 层次流程
 
-### 图形框架的实施
+### 图框架实现 (图框架实施)
 
-兰格拉夫使用嵌套`create_supervisor`内部监督器有自己的图表;外部监督器把内部图表视为一个不透明的节点.这是更干净的CrewAI对调试 (你可以单独通过每个图表),但更难表达动态重塑树.
+长度图使用嵌套的`create_supervisor`调用――内层监督者拥有自己的图,外层把内层图视为不透明节点――调试时比CrewAI更清晰,因为可以分别单步检查每张图;但更难表达树结构的动态重塑――
 
-参考:https://reference.langchain.com/python/langgraph-supervisor.
+参考:https://reference.langchain.com/python/langgraph-supervisor。
 
 ```figure
 swarm-hierarchy-token
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`运行一个3级级别的层次结构:
+`code/main.py`运行一个3层结构:
 
-- 高级管理员:将任务分为"工程"和"法律"分类,
-- 工程副经理:分为"前端"和"后端"工人,
-- 法律副经理:一个员工.
+- 顶层管理员:把任务分为工程和法务分支,
+- 工程子管理者:拆为前端和后端工作者,
+- 法务子管理者:一个工作者.
 
-演示与快乐道路的对比 (每个人都同意)**perturbed path**总经理的分解错误地标记"法律"为"金融"并观察错误 副经理顺服地完成财务工作,顶级合成器报告财务发现,最初的法律问题没有得到答案.
+演示对正常路径 (各方一致) 与**扰动路径（Perturbed path）**管理员忠实执行财务工作, 管理员综合报告财务发现, 原来的法律问题没有人回答──
 
 运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-输出显示了两条路径, 单边的"要求"与"交付"
+输出并排展示两条路径中提出了什么要求与什么交付
 
-## 用它
+## 实际应用 (使用它)
 
-`outputs/skill-hierarchy-fitness.md`评估一个特定任务是否应该使用层次,序列或平面监督器.输入:任务描述,组织结构,调整预算.输出:模式建议,包括特定的故障模式.
+`outputs/skill-hierarchy-fitness.md`评估给定任务应使用层级,串行还是平监督者.输入:任务描述,组织结构,协调预算.输出:模式建议及需要防范的具体故障模式.
 
-## 运送它
+## 交付成果(发送它)
 
-如果您运输等级:
+交付层级模式时:
 
-- **Cap tree depth at 2.**现在,三层层已经隐藏了大多数错误.
-- **Explicit reconciliation budget.**总是要在最高经理承诺之前,设定最大的轮子.
-- **Provenance on every synthesis.**每个节点的总结必须指出哪些叶子输出产生它.
-- **Alert on decomposition drift.**记录管理器的分解按步骤;与用户查询不同.如果分解不再覆盖查询,请发出警报.
+- **树深度上限设为 2。**三层就会让大多数错误脱离可观测范围.
+- **明确协调预算。**设置顶层管理员必须做出最终决定前最大轮数,通常为2――
+- **每次综合保留来源（Provenance）。**每个节点的摘要必须引用其生成的叶节点输出.
+- **分解漂移告警。**每步记录管理者分解结果,与用户查询相比.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`管理者交付需要多少级别才能完全与用户的问题分开?
-2. 增加第三层次 (上 → 下 → 下 → 工作者). 测量受扰路径随着深度增长的频率自行纠正与完全分离.
-3. 根据"鱼"的定义,使用"鱼"的答案来检测分解漂移.当"鱼"不同意合成答案时,管理员应该如何反应?
-4. 阅读CrewAI的文章`Process.hierarchical`确定一个CrewAI应用的混凝土护 (步骤限制,管理者_llm限制) 并描述它针对哪种故障模式.
-5. 让调整循环更便宜地检测?
+1. 运行`code/main.py`通过几层管理员交互,顶层输出就会完全偏离用户问题?
+2. 增加第三层(顶层 → 子层 → 子子层 → 工作者) ・测量深度增加时,扰动路径自行纠正与完全偏离发生频率──
+3. 在每个子管理员处实现金丝雀 (卡纳里) 工作者,始终原样接收原始用户问题――用它的答案检测分解漂移――当金丝雀答案与综合答案不同时,管理员应如何反应?
+4. 阅读 机组人员的`Process.hierarchical`文档,指出一个具体的防护机制,描述它针对故障模式.
+5. 如何比较嵌套的LangGraph监督者与 CrewAI层级模式?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Hierarchical | "Org chart pattern" | Supervisors over supervisors; only leaves do work. |
-| Manager LLM | "The boss" | The LLM that decomposes, assigns, and validates at an internal node. |
-| Decomposition drift | "The boss lost the plot" | Top manager's split no longer covers the original question. |
-| Reconciliation loop | "Endless meetings" | Sub-managers disagree; top re-delegates; workers re-run; loop until budget exhausted. |
-| Depth-2 ceiling | "Don't go deeper than 2 levels" | Empirical guardrail: 3+ levels collapses observability. |
-| Canary question | "Ground truth at every level" | A worker that is always asked the original query unchanged, to detect drift. |
-| Provenance chain | "Who said what" | Trace from each synthesis back to the leaf outputs that produced it. |
+| 层级结构（Hierarchical） | “组织结构图模式” | 监督者之上还有监督者，只有叶节点执行工作。 |
+| 管理者 LLM（Manager LLM） | “老板” | 在内部节点负责分解、分配和验证的 LLM。 |
+| 分解漂移（Decomposition drift） | “老板偏离了主题” | 顶层管理者的拆分不再覆盖原始问题。 |
+| 协调循环（Reconciliation loop） | “无休止开会” | 子管理者有分歧，顶层重新委派，工作者重跑，循环到预算耗尽。 |
+| 深度 2 上限（Depth-2 ceiling） | “别超过 2 层” | 经验防护机制：3 层及以上会摧毁可观测性。 |
+| 金丝雀问题（Canary question） | “每层都有真实基准” | 始终原样接收原始查询、用于检测漂移的工作者。 |
+| 来源链（Provenance chain） | “谁说了什么” | 从每次综合追溯到生成它的叶节点输出。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [CrewAI introduction — Process.hierarchical](https://docs.crewai.com/en/introduction)课本层次管理者LLM
-- [LangGraph supervisor reference](https://reference.langchain.com/python/langgraph-supervisor) 通过监管者`create_supervisor`
-- [Anthropic engineering — Research system](https://www.anthropic.com/engineering/multi-agent-research-system)为什么人类会故意选择平面监管者
-- [Cemri et al. — Why Do Multi-Agent LLM Systems Fail?](https://arxiv.org/abs/2503.13657) MAST分类;关于协调失败的部分文件分解漂移
+- [CrewAI 简介：Process.hierarchical（CrewAI introduction）](https://docs.crewai.com/en/introduction)带管理者 LLM 的教科书式级别模式
+- [LangGraph 监督者参考（LangGraph supervisor reference）](https://reference.langchain.com/python/langgraph-supervisor)通过`create_supervisor`嵌套监督者
+- [Anthropic 工程：Research 系统（Research system）](https://www.anthropic.com/engineering/multi-agent-research-system)类型:人类为何有意选择平监督者而不是层级模式
+- [Cemri 等：多智能体 LLM 系统为何失败（Why Do Multi-Agent LLM Systems Fail?）](https://arxiv.org/abs/2503.13657)结合故障章节记录分解漂移

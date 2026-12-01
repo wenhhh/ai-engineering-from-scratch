@@ -1,169 +1,170 @@
-# 谈判和谈判
+# 协商与议价(谈判和谈判)
 
-> 经纪人谈判资源,价格,任务分配和条款.2026年基准设定很清楚:谈判场 (arXiv:2402.05863) 显示LLM可以通过人格操纵提高收益率20% (绝望);"衡量谈判能力" (arXiv:2402.15813) 显示买家比卖家更难,规模不帮助他们**OG-Narrator**投资率从26.67%提高到88.88%;大规模自主谈判竞赛 (arXiv:2503.06416) 进行了约180000次谈判,发现**chain-of-thought-concealing**通过隐藏对手的推理,代理人获胜;Bhattacharya et al. 2025 在哈佛谈判项目测量中,Llama-3最有效,Claude-3最具侵略性,GPT-4最公平.这个课程实现了合同网协议 (FIPA祖先,课程02),线程LLM类型的买家/卖家,运行了OG-叙述者类型的分解,并测量了交易率如何随着每个结构选择变化.
+> 智能体协商资源、价格、任务分配与条款──2026年基准结果明确:谈判场面(arXiv:2402.05863) 显示,人设操纵(迫切需求) 可提高LLM 收益约20%;衡议价能力(arXiv:2402.15813) 显示买方比卖方更难,规模无助,其**OG-Narrator**总体交易率从26.67%提升到88.88%;大规模自主协商竞赛(arXiv:2503.06416)运行约180k次协商,发现**隐藏思维链（Chain-of-thought-concealing）**根据哈佛谈判项目指标评为Llama-3 最有效的Claude-3 激进、GPT-4 最公平的。本课实现契约网协议(FIPA 前身,第02课),连接LLM 风格买卖方,运行OG-Narrator 式分解,测量各结构选择如何转变成交率。
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 02 (FIPA-ACL Heritage), Phase 16 · 09 (Parallel Swarm Networks)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 02 FIPA-ACL 的传承（FIPA-ACL Heritage）, Phase 16 · 09 并行群体网络（Parallel Swarm Networks）
+**Time:** ~75 分钟
 
-## 问题
+## 问题(问题)
 
-两家代理商需要达成价格. 由于纯粹的语言提示,2024-2026年,LLCs以惊人的低率 (在 arXiv:2402.15813 中,紧密参数的交易中约27%) 达成交易. 规模并不能解决:GPT-4在谈判中结构上不比GPT-3.5更好;它在谈判的 *语言*上更好.
+两智能体需要商定价格. 仅给自然语言提示词、任其交换,20242026年LLM成交率异常低(arXiv:2402.15813 严格参数化议议价中约27%) 规模无济于事:GPT-4 在议价结构上不比GPT-3.5更好,只擅长议价*语言*──
 
-根据LLM的基本问题,LLM将两个工作组合在一起,决定报价和叙述报价.OG-Narrator分开了这些:确定性报价生成器计算了数量的动作;LLM只叙述.交易率跳到89%.
+根因是LLM 混决定报价与表述报价──OG-Narrator 分开两者:确定性报价生成器计算数值动作,LLM 仅叙述,成交率跃升到约89%──
 
-这反映了经典的多代理发现:脱离机制与通信层的胜利.合同网协议 (FIPA, 1996;史密斯, 1980) 是参考任务市场机制.将LLM插入叙述槽,你得到一个现代的LLM驱动任务市场.
+这应经典多智能体发现:机制与通信层解更好.契约网协议 (Contract Net Protocol,FIPA 1996;Smith 1980) 是任务市场参考机制.将LLM 放入叙述位置,就得到现代LLM 驱动任务市场.
 
-## 概念
+## 概念(概念)
 
-### 合同网,在一段
+### 一段话理解契约网(合同网,在一个段落)
 
-史密斯1980年合同网协议:**manager**广播**call for proposals (cfp)**其他**bidders**回答**propose**经理选择一个获胜者,并发送**accept-proposal**给获胜者**reject-proposal**获胜者完成工作. 选择性信息:**refuse**国际投资管理局编码这一点为`fipa-contract-net`互动协议.
+史密斯 1980 契约网协议:**管理者（Manager）**广播**提案征集（cfp）**其他**竞标者（Bidder）**用含报价的**propose**消息响应;管理者选赢家,向其发送 **accept-proposal**送给输家**reject-proposal**△ 赢家执行工作──可选**refuse**表示拒绝建议.`fipa-contract-net`交互协议.
 
-### 为什么"OG讲述者"赢了
+### 关于"OG-Narrator 为何有效")
 
-语言模型的谈判能力测量 (arXiv:2402.15813) 指出:
+衡量语言模型议价能力  ((arXiv:2402.15813) 观察:
 
-- 法律法规经常违反谈判规则 (以无意义的价格提供,忽略对方的ZOPA).
-- 它们扎不好 (接受不好的首次报价;反报价比战略性).
-- 规模本身并不能解决这些问题.更大的模型使类似的战略错误更可靠.
+- 法律法规常违反议价规则,如不合理报价,忽略对方的可能协议区间,ZOPA) .
+- 定不佳,接受糟糕的首次报价,反报价金额象征性而不是策略性――
+- 只有扩大无法修复,大模型语言更合理,策略错误类似――
 
-关于"OG-Narrator"的解体:
+简单的说法是:
 
 ```
            ┌──────────────────┐        ┌──────────────────┐
-  state  → │ offer generator  │ price → │  LLM narrator    │ → message
-           │  (deterministic) │        │  (writes the     │
-           │                  │        │   human-style    │
-           └──────────────────┘        │   accompaniment) │
+  状态   → │ 报价生成器       │ 价格 → │  LLM 叙述器      │ → 消息
+           │ （确定性）       │        │ （撰写           │
+           │                  │        │  人类风格的      │
+           └──────────────────┘        │  配套表述）      │
                                        └──────────────────┘
 ```
 
-报价生成器是一个经典的谈判策略:鲁宾斯坦谈判模型,泽顿策略或简单的价格交换.LLM讲述.信息包含确定性价格和自然语言框架.
+报价生成器采用经典协商策略:鲁宾斯坦 议价模型、Zeuthen 策略,或价格上的简单以牙还牙(Tit-for-tat) ・LLM 负责叙述,消息含确定性价格及自然语言表述。
 
-交易率上升,因为:
-- 价格保持在谈判区.
-- 是战略性的,而不是情感的.
-- 法律士做出自己的技能:写作.
+交换率提升是因为:
+- 价格留在议价区间间.
+- 定有策略,而不是情绪化.
+- 专业知识:写作.
 
-### 谈判Arena的发现
+### 谈判Arena 发现
 
-根据"法典"的标准, arXiv:2402.05863提供了标准.
+提供标准基准,关键发现:
 
-- 通过采用个性化 ("我绝望能在周五之前销售") 个性化操纵是一种真正的策略.
-- 公平/合作的代理人被敌对的代理人剥削;防御需要明确的反.
-- 根据标准,在约40%的基准场景中,对称对合结果趋于不公平.
+- 采用人设我迫切需要周五前卖掉) 可以提高收益约20%,人设操纵是真战术
+- 公平/合作智能体会被对抗者利用,防御需要明确的反向姿态策略.
+- 据报道,目前的收益率约为40%
 
-这不是"LLM是坏谈判者". 这就是"LLM谈判太像人类,包括可剥削的部分.
+尔姆是不善谈判的,而是像人类谈判,包括可利用的部分尔姆.
 
-### 隐藏思想链
+### 想维链隐藏 (隐藏)
 
-大规模自主谈判竞赛 (arXiv:2503.06416) 在许多LLM战略中进行了约180k的谈判.获奖者隐藏了他们的推理:
+大规模自主协商竞赛 ((arXiv:2503.06416) 跨多种LLM策略运行约180k 次协商──赢家向对方隐藏推理:
 
-- 如果一个代理打印"我只会去"$75; my reservation price is $任何一个人可以看到的,
-- 获胜者私下计算策略;输出道只包含了报价和最低要求的叙述.
+- 若智能体在公开草稿中写得最多$75，保留价格是 $七十,对手就能看到.
+- 赢家私下计算策略,输出通道只有报价及最低限度描述.
 
-对于"游戏理论" (Aumann 1976年关于理性和信息) 的2026年回声:揭示了你私人估值成本的回报.
+曼 1976 关于理性与信息) 在2026年回声:披露私人估值会损失收益.
 
-工程的提取:将私人抓板的文本与公共信息的文本分开.
+工程结论:私有草稿上下文和公开消息上下文必须分开,不是可选的.
 
-### 巴塔查里亚等2025年 模型排名
+### 达查里等 2025 年模型排名 (模型排名)
 
-哈佛谈判项目指标 (原则性谈判,BATNA尊重,利益互惠):
+根据哈佛谈判项目指标(原则性谈判、尊重最佳替代方案 BATNA、利益互惠):
 
-- **Llama-3**在交易中最有效 (交易率+收益率).
-- **Claude-3**谈判最具侵略性的谈判者 (高,迟到的让步).
-- **GPT-4**配对中最公平 (最小的变化).
+- **Llama-3**最有效的,兼顾成交率与收益.
+- **Claude-3**最激进,高定,晚让步.
+- **GPT-4**最公平,不同配对收益差最小.
 
-问题不是2026年4月哪个模型赢得了胜利. 问题是,不同的基模型具有持久的谈判风格.异性集体 (课 15) 将这作为多样性来源.
+重要的是,不同基础模型有持久的协商风格,异构集成 (第15课) 可以将其作为多样性来源.
 
-### 通过合同网 + LLM分配任务
+### 契约网 + LLM 分配任务(通过合同网分配任务 + LLM)
 
-现代的合同网的重用:
+契约网在 LLM 多智能体中的现代复用:
 
-1. 管理员将任务分解成单元.
-2. 广播`cfp`工作人员的任务描述.
-3. 每个工人都回报了一份报价:`(price, eta, confidence)`价格可能是代币,计算单位或美元.
-4. 管理者选择获奖者 (单项或多项,具体取决于任务) 和奖项.
-5. 拒绝的工人可以自由投标其他任务.
+1. 管理智能体把任务分成单元.
+2. 向工作者广播含任务描述的 `cfp`,我知道.
+3. 各工作者报价`(price, eta, confidence)`价格可以是元,计算单位或美元.
+4. 管理者按任务选择一个或多个赢家并授予奖项.
+5. 未中标工作者可自由竞标其他任务.
 
-由于协调是播放和响应,而不是同步聊天. 在生产中使用:微软代理框架的编排模式,一些LangGraph实现.
+协调是广播响应而非同步聊天,因此可以轻松扩展到100个以上的工作者.
 
-### 合资企业利益相关者互动谈判
+### 法律法规利益相关者交互协商(法律法规与利益相关者互动谈判)
 
-果产品https://proceedings.neurips.cc/paper_files/paper/2024/file/984dd3db213db2d1454a163b65b84d08-Paper-Datasets_and_Benchmarks_Track.pdf) 引入多方可得分游戏**secret scores**其他**minimum-acceptance thresholds**任何利益相关者都有私营公用事业;LLM必须从信息中推断这些信息.这是两党谈判的通用化到N党联盟的形成.对于具有异性工人能力的生产任务市场相关.
+子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子,子https://proceedings.neurips.cc/paper_files/paper/2024/file/984dd3db213db2d1454a163b65b84d08-Paper-Datasets_and_Benchmarks_Track.pdf）提出带**秘密评分（Secret scores）**和**最低接受阈值（Minimum-acceptance thresholds）**的可评分多方博弈。各方有私有效用，LLM需要从消息推断. 这将推广为N 方联盟的形成,适用于能力不同构成的生产任务市场.
 
-### 叙述与机制规则
+### 叙述与机制规则 (叙述与机制规则)
 
-在2024-2026年所有谈判基准中,一致的工程规则是:
+20242026年协商基准呈现一致工程规则:
 
-> 让法师讲述,不要让法师计算出报价.
+> 让LLM 叙述,不让LLM 计算报价.
 
-如果报价需要一个数字 (价格, ETA,数量),从谈判状态中确定性地生成它,并让LLM制作框架.如果报价需要一个提案结构 (任务分解,角色分配),让LLM起草它,但在发送之前根据一个方案和约束检查验证.
+报价为数值 (价格,预期时间,数量) 当,从协商状态确定性生成,再让LLM表述.
 
 ```figure
 a5-og-narrator
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`执行:
+`code/main.py`实现:
 
-- `ContractNetManager`现在`ContractNetTask`现在`Bid`经理+投标人,广播公司,收集提案,授予.
-- `og_narrator_bargain(state, rng)` OG-Narrator买家:决定性的Zeuthen风格让步到中点.
-- `seller_response(state, rng)`确定性卖家反报政策 (对两种风格的结构性基础真理).
-- `naive_llm_bargain(state, rng)`模拟全LLM交易者:选择高差异性价格,通常是超出ZOPA的.
-- 测量:交易率超过1000个试验,每试验采样新鲜预订价格.
+- `ContractNetManager`,我知道.`ContractNetTask`,我知道.`Bid`管理者与竞标者,广播 cfp、收集建议、授标──
+- `og_narrator_bargain(state, rng)`据了解,这项工作是为了让人感到兴奋.
+- `seller_response(state, rng)`确定性卖方反报价,两种风格共同的结构真实基准――
+- `naive_llm_bargain(state, rng)`模拟全 LLM 议价者,高方差选价,经常越出ZOPA。
+- 测量:1000次试验成交率,每次重新采用保留价格――
 
 运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-预期产量:天真-LLM交易率~65-75%;OG-Narrator交易率~85-95%;15-25点差距是从叙述中分解产品生成的结构优势.加上一个有三个投标者和一个任务的合同网任务市场分配例子.
+预期:朴素 LLM 成交率约65-75%,OG-Narrator约85-95%;15-25个百分点差距体现分离报价生成和叙述的结构优势――另有三位竞争对手、一任务的契约网分配示例――
 
-## 用它
+## 实际应用 (使用它)
 
-`outputs/skill-bargainer-designer.md`设计谈判协议:谁生成报价 (定制性或LLM),谁讲述,私人剪辑板如何与公共信息分开,以及如何监测交易率.
+`outputs/skill-bargainer-designer.md`设计议价协议:谁产生报价 (确定性或LLM) 谁叙述 个人草稿如何与公开消息隔离 如何监测成交率
 
-## 运送它
+## 交付成果(发送它)
 
-生产谈判检查列表:
+生产议价检查清单:
 
-- **Separate scratchpad.**个人国家从来没有达到对方的背景.
-- **Deterministic offer generation.**价格,数量,时间:计算,不要要求.
-- **Validate all incoming offers**拒绝在协议边界的非ZOPA报价.
-- **Bound rounds.**极限3-5次,在停滞时升级到中介.
-- **Measure deal rate and payoff variance**交易率下降是症状,通常是迅速的漂移或对方攻击.
-- **Log all rejected proposals**对于合同网经理来说,输入竞标者需要了解原因.
+- **独立草稿。**没有任何关系,不能妥协.
+- **确定性报价生成。**价格,数量,预计时间应计算,不依赖提示词.
+- **按模式验证所有传入报价。**在协议边界拒绝越出ZOPA的报价.
+- **限制轮数。**最多3-5轮,局局升级给调解者.
+- **持续测量成交率与收益方差。**成交率下降是症状,常为提示词漂移或对方攻击.
+- **记录所有被拒提案及确定性理由。**契约网未中标者需要理解原因.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`确认OG-Narrator比天真LLM在交易率.
-2. 实施**persona-based payoff improvement**买家只在叙述中采用"绝望要买本周"角色,提供发电机不变.交易率或回报率是否改变?
-3. 实现思想链**concealment**假设您不想通过道来模拟它,会发生什么?
-4. 如何决定最低价格和最高质量的价格?你选择哪个奖项规则,为什么?
-5. 阅读Bhattacharya et al. 2025 在哈佛谈判项目指标. 实施两个不同的风格的讨价还价者 (侵略性与公平). 在对称和不对称对称下衡量回报差异.
+1. 运行`code/main.py`确认OG讲述者成交率胜过简单的LLM,差多少?
+2. 实现**基于人设的收益提升**买方只在叙述中采用本周迫切想买人设,不改变报价生成器――成交率或收益变化吗?
+3. 实现思维链**隐藏**留不传给对方的私有草稿字符串.
+4. 经理如何选择最低价格和最高质量? 选择什么标签规则,为什么?
+5. 阅读Bhattacharya等 2025年哈佛谈判项目指标研究,实现激进与公平两种风格议议价者,测量对称和非对称配对收益方差.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Contract Net | "Task market" | Smith 1980, FIPA 1996. cfp + propose + accept/reject. The canonical task-market. |
-| ZOPA | "Zone of possible agreement" | Overlap between buyer's max and seller's min. Offers outside it cannot close. |
-| BATNA | "Best alternative to a negotiated agreement" | Your fallback if this deal fails. Sets your reservation price. |
-| OG-Narrator | "Offer generator + narrator" | Decomposition: deterministic offer, LLM narration. |
-| Zeuthen strategy | "Risk-minimizing concession" | Classical offer-generator that concedes based on risk limits. |
-| Rubinstein bargaining | "Alternating-offer equilibrium" | Game-theoretic model for infinite-horizon bargaining with discounting. |
-| CoT concealment | "Hide your reasoning" | Winners in arXiv:2503.06416 kept private scratchpads; public channel shows offer only. |
-| Persona manipulation | "Emotional posturing" | arXiv:2402.05863: ~20% payoff gain from desperation/urgency personas. |
+| 契约网（Contract Net） | “任务市场” | Smith 1980、FIPA 1996，cfp + propose + accept/reject，标准任务市场。 |
+| 可能协议区间（Zone of possible agreement，ZOPA） | “可能达成协议的区间” | 买方最高价与卖方最低价的重叠，区间外无法成交。 |
+| 谈判协议的最佳替代方案（Best alternative to a negotiated agreement，BATNA） | “最佳替代方案” | 交易失败后的退路，决定保留价格。 |
+| OG-Narrator | “报价生成器 + 叙述者” | 确定性报价与 LLM 叙述分离。 |
+| Zeuthen 策略（Zeuthen strategy） | “风险最小化让步” | 按风险限制让步的经典报价生成器。 |
+| Rubinstein 议价（Rubinstein bargaining） | “交替报价均衡” | 带折扣的无限时域议价博弈模型。 |
+| 思维链隐藏（CoT concealment） | “隐藏推理” | arXiv:2503.06416 赢家保留私有草稿，公开通道只展示报价。 |
+| 人设操纵（Persona manipulation） | “情绪姿态” | arXiv:2402.05863，迫切/紧急人设带来约 20% 收益。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [NegotiationArena](https://arxiv.org/abs/2402.05863)基准指标;人格操纵和剥削的发现
-- [Measuring Bargaining Abilities of Language Models](https://arxiv.org/abs/2402.15813) OG-Narrator 和买家比卖家更难的结果
-- [Large-Scale Autonomous Negotiation Competition](https://arxiv.org/abs/2503.06416) ~ 180k 谈判; 思想链隐获胜
-- [LLM-Stakeholders Interactive Negotiation (NeurIPS 2024)](https://proceedings.neurips.cc/paper_files/paper/2024/file/984dd3db213db2d1454a163b65b84d08-Paper-Datasets_and_Benchmarks_Track.pdf)多方可得分游戏,有秘密工具
-- [Smith 1980 — The Contract Net Protocol](https://ieeexplore.ieee.org/document/1675516)经典机制,电脑上IEEE交易
+- [NegotiationArena](https://arxiv.org/abs/2402.05863)基准、人设操纵与利用发现
+- [衡量语言模型议价能力（Measuring Bargaining Abilities of Language Models）](https://arxiv.org/abs/2402.15813)买方比卖方更难
+- [大规模自主协商竞赛（Large-Scale Autonomous Negotiation Competition）](https://arxiv.org/abs/2503.06416)约18万次协商,隐藏的思考链胜出
+- [LLM 利益相关者交互协商（LLM-Stakeholders Interactive Negotiation，NeurIPS 2024）](https://proceedings.neurips.cc/paper_files/paper/2024/file/984dd3db213db2d1454a163b65b84d08-Paper-Datasets_and_Benchmarks_Track.pdf)个人有效的多种方法
+- [Smith 1980：契约网协议（The Contract Net Protocol）](https://ieeexplore.ieee.org/document/1675516)计算机交易

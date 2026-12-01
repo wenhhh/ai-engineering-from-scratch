@@ -1,176 +1,177 @@
-# 多代理原始模型
+# 多智能体原语模型 (多代理原始模型)
 
-> 四个原始,再也没有什么代理,交付,共享状态,管弦仪跨越四维设计空间, 2026年主要的多代理框架 (AutoGen,LangGraph,CrewAI,OpenAI Agents SDK,Microsoft Agent Framework) 是其中的点. 这一课将它们从零构建,运行一个玩具系统,然后将每个主要框架映射到同一轴上,
+> 只有四种原语 (原始语):智能体 (智能体) 代理 (交接) 交接 (交接) 共同状态 (共享状态) 编辑器 (编辑器) 它们张成四维设计空间,2026年推出的主要多智能体框架 (多智能体框架) 车型,长度图,机组AI,开放AI代理SDK,微软代理框架) 是其中的点. 本课从零构建四者,使用它们运行简化系统,再将所有主要框架映射到相同的坐标轴,让你用一段话阅读任何新版本.
 
 **Type:** Learn
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 14 (Agent Engineering), Phase 16 · 01 (Why Multi-Agent)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 14 智能体工程（Agent Engineering）, Phase 16 · 01 为什么使用多智能体（Why Multi-Agent）
+**Time:** ~60 分钟
 
-## 问题
+## 问题(问题)
 
-每六个月就会出发一个新的多代理框架. 2023年AutoGen. 2024年CrewAI. 2024年LangGraph和OpenAI Swarm. 2025年4月Google ADK. 2026年2月微软代理框架RC.每份新闻稿都声称是"正确的抽象".
+每六个月就有新的多智能框架发布:2023年AutoGen,2024年CrewAI,2024年LangGraph和OpenAI群,2025年4月Google ADK,2026年2月微软代理框架RC──每份新闻稿都宣称自己是正确的抽象──
 
-如果你试图一次学习它们,你会被烧毁.API看起来不同.文件不同意"代理"是什么.一个框架称共享内存为"黑板",另一个称之为"消息池",第三个称之为"状态图".你开始怀疑该领域只是.
+个别学习会让你疲于奔命――API看起来不同,文档对智能体的定义不一致――一个框架把共享内存称为黑板 (黑板) ,另一个叫消息池 (消息池) ,第三个叫国家图――你开始怀疑这个领域只是在反复折――
 
-没有.在营销下,四个原始的稳定. 一次学习它们,在一段落中阅读每一个新的框架.
+不是如此. 在营销表现下,四种原语是稳定的.
 
-## 概念
+## 概念(概念)
 
-### 它们是四个原始的.
+### 四种原语 (四个原始人)
 
-1. **Agent**系统提示加上工具列表.无状态;每次运行都从系统提示和当前消息历史开始.
-2. **Handoff**从一个代理转移到另一个机械上,一个工具调用,返回一个新的代理或一个条件后面的图边.
-3. **Shared state**任何数据结构,可以读取 (有时写入) 超过一个代理. 信息池,黑板,键值存储,矢量内存.
-4. **Orchestrator**选择:明确图表 (定决),LLM演讲者选择器 (软),最后演讲者传递呼叫 (OpenAI Swarm),或排队时间表 (swarm架构).
+1. **智能体（Agent）**系统提示词加工具列表――无状态;每次运行从系统提示词和当前消息历史开始――
+2. **交接（Handoff）**控制权从一个智能体转移到另一个结构化机器,它是返回新智能体的工具调用,或按条件跳转的图边.
+3. **共享状态（Shared state）**随时写入) 的任意数据结构,如消息池、黑板、键值存储、量记忆──
+4. **编排者（Orchestrator）**选择:决定下一位发言人的一方──可选显式图 (确定性) ‧LLM 发言人选择器 (柔性) ‧上一位发言人交接调用 (OpenAI Swarm),或队列调度器 (群体架构) ‧
 
-每个框架都选择每个轴的默认设置,其余部分是表面语法.
+这就是整个设计空间. 每个框架都为每个标标轴选择默认值,其余只是表面语法.
 
-### 如何每一个2026年框架都将其映射到
+### 2026年框架如何映射到原语(如何每一个2026年框架都映射到它)
 
-| Framework | Agent | Handoff | Shared state | Orchestrator |
+| 框架 | 智能体 | 交接 | 共享状态 | 编排者 |
 |-----------|-------|---------|--------------|--------------|
-| OpenAI Swarm / Agents SDK | `Agent(instructions, tools)` | tool returns Agent | caller's problem | the LLM's next handoff call |
-| AutoGen v0.4 / AG2 | `ConversableAgent` | speaker-selector on GroupChat | message pool | selector function (LLM or round-robin) |
-| CrewAI | `Agent(role, goal, backstory)` | `Process.Sequential / Hierarchical` | Task outputs chained | manager LLM or static order |
-| LangGraph | node function | graph edge + condition | `StateGraph` reducer | the graph, deterministic |
-| Microsoft Agent Framework | agent + orchestration patterns | pattern-specific | thread / context | pattern-specific |
-| Google ADK | agent + A2A card | A2A task | A2A artifacts | host decides |
+| OpenAI Swarm / Agents SDK | `Agent(instructions, tools)` | 工具返回 Agent | 调用者负责 | LLM 的下一次交接调用 |
+| AutoGen v0.4 / AG2 | `ConversableAgent` | GroupChat 中的发言者选择器 | 消息池 | 选择函数（LLM 或轮询） |
+| CrewAI | `Agent(role, goal, backstory)` | `Process.Sequential / Hierarchical` | 串联 Task 输出 | 管理者 LLM 或静态顺序 |
+| LangGraph | 节点函数 | 图边 + 条件 | `StateGraph` 归约器（Reducer） | 图本身，确定性 |
+| Microsoft Agent Framework | 智能体 + 编排模式 | 依模式而定 | 线程 / 上下文 | 依模式而定 |
+| Google ADK | 智能体 + A2A 卡片 | A2A 任务 | A2A 交付物 | 宿主决定 |
 
-表面的差异看起来很大,下面:相同的四个扣.
+表面差异看起来很大,但底层的四个调节度是相同的.
 
-### 为什么这很重要
+### 为什么重要?
 
-一旦你看到原始的,框架比较变成一个简短的检查列表:
+看清原语后,框架比较就变成简短清单:
 
-- 调整者是否信任LLM进行路由 (Swarm) 或是将路由编码 (LangGraph)?
-- 共有状态是完整的历史 (GroupChat) 或预测 (StateGraph减小器)?
-- 机关可以修改彼此的提示 (CrewAI管理员) 或只交手 (Swarm)?
+- 编排者信任 LLM 路由(Swarm),还是在代码中固定路由(长图)?
+- 共享状态包含完整历史?
+- 智能体能修改彼此提示词,还是只能交互?
 
-你停止购买"最好的多代理框架",开始为你真正关心的轴设计.
+您不再寻找最好的多智能体框架,而是开始围绕真正关心的坐标轴设计.
 
-### 无国无国的洞察力
+### 无状态的洞见 (无状态的洞见)
 
-任何原始除了共享状态之外都是无状态的. 代理是函数 (提示,工具). 交付是函数调用. 管弦仪是调度器. **The only stateful thing in the system is shared state.**这就是所有有趣的错误的所在:记忆中毒 (课15),消息订单,版本编辑,写作纠纷.
+除了共享状态外,每个原语都无状态――智能体是函数,交接是函数调用,编排者是调度器――**系统中唯一有状态的事物就是共享状态。**记忆中毒,第15课) 消息排序,版本管理,写入争用.
 
-隐藏共享状态的框架 (Swarm) 将问题推向调用者. 集中它的框架 (LangGraph检查点,AutoGen池) 使其可检查,但将协调成本转移到共享状态实现.
+隐藏共享状态框架 (Swarm) 将问题推向调用者.将其集中的框架 (LangGraph 检查点,AutoGen 消息池) 使状态可检查,但把协调成本转移到共享状态实现.
 
-### 单一原始人的解剖学
+### 单个原语的剖析 (单个原始人的解剖)
 
-#### 代理
+#### 智能体(代理)
 
 ```
 Agent = (system_prompt, tools, model, optional_name)
 ```
 
-没有记忆,没有状态,两个具有相同的系统提示和工具的代理人是可替换的,一切看起来像每个代理状态的实际状态是共享状态或交付协议.
+没有记忆,没有状态――系统提示词和工具相同的两个智能体可以互换――看起来属于每个智能体的状态,实际上都在共享状态或交互协议中――
 
-#### 交付
+#### 交接(交换)
 
 ```
 Handoff = (from_agent, to_agent, reason, payload)
 ```
 
-实施的三个主导:
+实现占主导:
 
-- **Function return**工具返回下一个代理.这是OpenAI群体模式.代理在工具方案中携带路由.
-- **Graph edge** 兰格拉夫.边缘是声明性的.LLM产生一个值;一个条件选择下一个节点.
-- **Speaker selection** AutoGen GroupChat. 选号函数 (有时本身就是一个LLM调用) 阅读游泳池并选择接下来说谁.
+- **函数返回（Function return）**工具返回下一个智能体――这是OpenAI Swarm模式,智能体在工具模式中携带路由――
+- **图边（Graph edge）**长图:边是声明式的,LLM 产出一个值,条件根据此选择下一节点.
+- **发言者选择（Speaker selection）**选择函数 (有时本身就是LLM调用) 读取消息池,选择下一位发言人──
 
-#### 共同国家
+#### 共享状态(共享状态)
 
 ```
 SharedState = { messages: [], artifacts: {}, context: {} }
 ```
 
-最少是信息列表.通常更多的是:结构化文物 (CrewAI任务输出),输入文本 (长度图减小器),外部内存 (MCP,向量DB).
+至少包含消息列表,通常还包括结构化交付物品 (MCP),向量数据库 (MCP),
 
-两个拓:**full pool**(每个代理都看到每一个消息)**projected**预测的池是规模化的,但需要先前的方案设计.
+有两种种:**完整消息池（Full pool）**每个智能体都能看到所有的消息;**投影（Projected）**智能体看到有限角色范围视图――完整信息池简单但扩展性差异――投影信息池可以扩展,但需要预先设计模式――
 
-#### 乐团主持人
+#### 编排者(乐团主持人)
 
 ```
 Orchestrator = ({state, last_speaker}) -> next_agent
 ```
 
-它们有四种味道:
+四种形式:
 
-- **Static**图是在构建时间 (长图确定性, CrewAI序列) 固定.
-- **LLM-selected**一个法学士读出游泳池,然后选择下一个讲者 (AutoGen, CrewAI等级).
-- **Handoff-driven**当前代理通过调用交付工具 (Swarm) 决定.
-- **Queue-driven**从共享队列中拉出工人;没有明确的下一个扬声器 (群众架构,矩阵).
+- **静态（Static）**图在构建时固定 (图在构建时固定) 长图 确定性模式、创建AI序列)
+- **LLM 选择（LLM-selected）**们在们的们中,
+- **交接驱动（Handoff-driven）**现在,我们需要一个人来做出决定.
+- **队列驱动（Queue-driven）**工作者从共享队列拉取任务,没有显然的下一位发言人
 
-### 框架之间的变化
+### 框架间的变化 (框架之间发生什么变化)
 
-一旦原始的定位,剩下的设计决定是:
+后的设计决策是:
 
-- **Memory strategy**短暂对耐用检查点 (长图检查点).
-- **Safety boundary**可以批准转让 (人在循环中).
-- **Cost accounting**每位代理的代币预算.
-- **Observability**追踪传递,持续状态重播.
+- **记忆策略（Memory strategy）**暂时状态还是持久检查点(长图检查点保存器)
+- **安全边界（Safety boundary）**谁能批准交接? 人回路,人在循环中)
+- **成本核算（Cost accounting）**智能体的每一个词元预算.
+- **可观测性（Observability）**追踪交接,持久化状态以便重放.
 
-它们都可在原始上实现.
+这些都是在原语上实现,没有一种是新原语.
 
 ```figure
 a5-primitive-radar
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`执行四个原始在约150行的Stdlib Python. 没有真正的LLM每个代理都是一个脚本的政策,所以重点仍然是协调结构.
+`code/main.py`用约150行标准库 Python 实现四种原语――没有真实的 LLM;每个智能体都是脚本化策略,让重点保持在协调结构――
 
-文件出口:
+文件导出:
 
-- `Agent`一个数据类名称,系统提示,工具,政策功能.
-- `Handoff`一个返回新代理的函数.
-- `SharedState`一个安全的线程信息池.
-- `Orchestrator`三个变体:`StaticOrchestrator`现在`HandoffOrchestrator`现在`LLMSelectorOrchestrator`它们是的.
+- `Agent`包含名称、系统提示词、工具、策略函数的数据类.
+- `Handoff`返回新智能体的函数.
+- `SharedState`没有任何安全信息.
+- `Orchestrator`的变体:三种变体,即`StaticOrchestrator`,我知道.`HandoffOrchestrator`,我知道.`LLMSelectorOrchestrator`现在,我在做什么?
 
-演示程序通过三个管弦组类型运行相同的三位代理管道 (搜索 →写 → 审查) 并在最后打印了消息池.你可以看到输出仅在 *谁选择下一个* 中不同; 代理和共享状态在运行中相同.
+演示用三种编排者运行同一条三智能体流水线(研究 → 写作 → 评审),最后印发消息池──可以看到,输出差异仅仅在*谁选择下一位*;各运行的智能体与共享状态完全相同──
 
-运行它:
+运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-预期输出:三个管弦乐器运行,每一个模式.每个打印最后的消息池.如果研究人员决定提前完成,转发运行会达到较少的代理人.
+预期输出:三次编排者运行,每种模式一次,各自打印最终消息池――交接驱动模式下,若研究员决定提前结束,就会触及更少智能体;这是LLM路由权衡的缩写――
 
-## 用它
+## 实际应用 (使用它)
 
-`outputs/skill-primitive-mapper.md`通过使用一个新框架版本运行它,才能在阅读文件之前获得一段落的理解.
+`outputs/skill-primitive-mapper.md`是读取任意多智能体代码库或框架文档并返回四原语映射的技能. 在新框架发布时运行它,首先使用一段话建立理解,再深入阅读文档.
 
-## 运送它
+## 交付成果(发送它)
 
-在采用新框架之前,请为它写原始地图.如果您无法,则文件是不完整的,或者框架正在发明第五个原始 (罕见的查找您未见的共享状态口味).
+采用新框架之前,写出它的原语映射――若写不出来,要么文档不完整,要么框架正在发明第五种原语 ((很少见,先检查是否只是未见的共享状态变体) 』
 
-编写地图在您的架构文档中.当新团队成员加入时,请在API文档之前发送地图.当框架版本发生变化时,将地图区分,而不是变更日志.
+把映射固定在架构文档中──新成员加入时,先发映射,再发 API 文档──框架升级时,对映射而不是变更日志──
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`观察主管如何改变哪些代理运行.
-2. 执行第四种管弦乐器类型:排队驱动的, 代理人投票分享工作状态.
-3. 通过LangGraph快速启动 (https://docs.langchain.com/oss/python/langgraph/workflows-agents拉格拉夫的抽象图 1:1中的哪个是便利包装?
-4. 阅读OpenAI群群的厨师书 (https://developers.openai.com/cookbook/examples/orchestrating_agents确定Swarm最具工作效能的四种原始物种,
-5. 在这个表中找到一个完全隐藏共享状态的框架. 解释什么是打断的,当代理人需要在传递中协调,而不需要重新阅读历史.
+1. 使用不同智能体策略运行 `code/main.py`三次,观察编辑选择如何改变智能体会运行.
+2. 实现第四种编排者:智能体轮询共享状态 获取工作的队列驱动模式.
+3. 将 LangGraph 快速入门https://docs.langchain.com/oss/python/langgraph/workflows-agents）重写为四原语形式。哪些拉格拉夫 抽象一对应,哪些是便捷包装?
+4. 阅读OpenAI群体示例指南(https://developers.openai.com/cookbook/examples/orchestrating_agents）。指出让哪种原语最容易使用,哪种又推给调用者──
+5. 在表格中找到一个完全隐藏的共享状态的框架.说明智能体需要跨交互协调,但无法重新阅读历史时会出现什么问题.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Agent | "An LLM with tools" | A `(system_prompt, tools, model)` triple. Stateless. |
-| Handoff | "Transfer of control" | A structured call that names the next agent and optional payload. Three implementations: function return, graph edge, speaker selection. |
-| Shared state | "Memory" / "context" | The only stateful part of a multi-agent system. Message pool or blackboard. |
-| Orchestrator | "Coordinator" | Whoever decides who runs next. Static graph, LLM selector, handoff-driven, or queue-driven. |
-| Primitive | "Abstraction" | One of the four axes every framework parameterizes. Not a framework feature. |
-| Message pool | "Shared chat history" | Full-history shared state. Easy to reason about, scales badly. |
-| Projected state | "Scoped view" | Role-specific view into shared state. Scales, requires schema design. |
-| Speaker selection | "Who talks next" | Orchestrator pattern where a function (often an LLM) picks the next agent from a group. |
+| 智能体（Agent） | “带工具的 LLM” | `(system_prompt, tools, model)` 三元组，无状态。 |
+| 交接（Handoff） | “控制权转移” | 指明下一智能体和可选有效载荷的结构化调用。三种实现：函数返回、图边、发言者选择。 |
+| 共享状态（Shared state） | “记忆”/“上下文” | 多智能体系统唯一有状态的部分，即消息池或黑板。 |
+| 编排者（Orchestrator） | “协调者” | 决定谁接着运行的一方：静态图、LLM 选择器、交接驱动或队列驱动。 |
+| 原语（Primitive） | “抽象” | 每个框架参数化的四个维度之一，不是框架特性。 |
+| 消息池（Message pool） | “共享聊天历史” | 保存完整历史的共享状态，易理解但扩展性差。 |
+| 投影状态（Projected state） | “限定范围的视图” | 共享状态中面向特定角色的视图。可扩展，需要模式设计。 |
+| 发言者选择（Speaker selection） | “谁接着说” | 由函数（通常为 LLM）从群组中选出下一智能体的编排模式。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [OpenAI cookbook: Orchestrating Agents — Routines and Handoffs](https://developers.openai.com/cookbook/examples/orchestrating_agents)最清楚的交付驱动的管弦乐
-- [AutoGen stable docs](https://microsoft.github.io/autogen/stable/)集团聊天+演讲者选择是LLM选择的管弦乐队的参考
-- [LangGraph workflows and agents](https://docs.langchain.com/oss/python/langgraph/workflows-agents)图边管弦和基于减小器的共享状态
-- [CrewAI introduction](https://docs.crewai.com/en/introduction)角色目标背景经纪人,序列/层次流程
-- [AG2 (community AutoGen continuation)](https://github.com/ag2ai/ag2)微软将0.4转移到维护后的AutoGen v0.2直播线
+- [OpenAI 示例指南：编排智能体，例程与交接（Orchestrating Agents — Routines and Handoffs）](https://developers.openai.com/cookbook/examples/orchestrating_agents)对于交互驱动编排最清晰的阐述
+- [AutoGen 稳定版文档（AutoGen stable docs）](https://microsoft.github.io/autogen/stable/): 群体聊天 + 发言人选择是 LLM 选择式编排的参考
+- [LangGraph 工作流与智能体（LangGraph workflows and agents）](https://docs.langchain.com/oss/python/langgraph/workflows-agents)图边编排与基于归约器的共享状态
+- [CrewAI 简介（CrewAI introduction）](https://docs.crewai.com/en/introduction)角色、目标、背景故事智能体,序列/层次流程
+- [AG2，社区延续的 AutoGen（community AutoGen continuation）](https://github.com/ag2ai/ag2)微软将将 v0.4 转入维护后仍在活跃的AutoGen v0.2谱系

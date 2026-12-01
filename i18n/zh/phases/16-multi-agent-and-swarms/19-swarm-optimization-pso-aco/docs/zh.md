@@ -1,156 +1,157 @@
-# 对于法定法律学历的群体优化 (PSO,ACO)
+# 面向 LLM 的群体优化 (PSO、ACO)
 
-> 生物灵感优化正在使LLM复苏.**LMPSO**(arXiv:2504.09247) 使用PSO,每个粒子的速度是提示,LLM生成下一个候选人;在结构序列输出 (数学表达式,程序) 上工作良好. **Model Swarms**(arXiv:2410.11163) 对待每一位LLM专家作为模型重量多元件的PSO粒子,并报告**13.3% average gain**只有200个实例的9个数据集上超过12个基线. **SwarmPrompt**为了快速优化,将PSO+灰狼混合.**AMRO-S**                                  **4.7x speedup**通过"PROPT PARAMETER SPACE"和"ACO"在代理路由中,测量这些经典算法为什么适合LLM时代,以及何时不适合.
+> 仿生优化正在回归法师事务领域.**LMPSO**(arXiv:2504.09247) 使用PSO,将每个粒子的速度表示为提示,由LLM 生成下一个候选人;它适用于结构化序列输出 (数学表达式、程序) .**Model Swarms**根据研究报告,每一个专家将在9个数据集中获得12个基线的数据.**平均 13.3% 的提升**,我知道.**SwarmPrompt**混合的PSO与灰狼算法优化提示**AMRO-S**借鉴ACO的信息素专家机制,用于多智能体 LLM 路由,获得**4.7 倍加速**、可解释的路径证据,以及将推理与学习解的质量门控异步更新────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 09 (Parallel Swarm Networks), Phase 16 · 14 (Consensus and BFT)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 09 并行群体网络（Parallel Swarm Networks）, Phase 16 · 14 共识与拜占庭容错（Consensus and BFT）
+**Time:** ~75 分钟
 
-## 问题
+## 问题(问题)
 
-您有一个提示,在任务评估中得分62%.您想改进它. 简单的举动是无梯度的手动调整,这很糟糕.强化学习需要奖励信号和足够的推广来训练. 通过提示推进实际上是不可能的.提示是一个单独的字符串,而不是一个可分化参数.
+你的提示在任务评估中获得了62%的分数,你希望改进它.最简单的做法是无梯度的手动微调,但其扩展性很差.强化学习需要奖励信号和足够的轨迹采样来训练.
 
-经典生物启发优化  PSO 连续搜索空间,ACO 选路是专门为这个制度设计的:无梯度,基于人口,每项评估便宜.对其进行无梯度搜索步骤的LLM结合,你得到了一个令人惊的实用优化器.
+经典仿生优化,包括面向连续搜索空间的PSO和面向路径选择的ACO,正是为这种情况设计的:无需梯度,基于群体,每次评估成本低.
 
-类似的模式适用于多代理系统中的代理 *路由 * .ACO式的子记录了哪个代理在哪个任务类型上最好工作,让路由器利用该线路,并分解子,以便重新发现路线.
+同样的模式也适用于多智能体系统中的智能体*路由) *路由) *──ACO风格的信息素轨迹记录哪个智能体最擅长哪类任务,让路由器利用这个轨迹,并通过信息素衰退重新发现路由──
 
-## 概念
+## 概念(概念)
 
-### 公共卫生组织的更新 (肯尼迪和埃伯哈特 1995)
+### 美国国家安全局回顾了PSO的更新,肯尼迪与埃伯哈特,1995)
 
-粒子群优化:在连续搜索空间中的粒子群.每个粒子都有位置.`x_i`速度`v_i`每次代:
+粒子群优化(粒子群优化):连续搜索空间中的粒子群──每个粒子具有位置`x_i`和速度`v_i`,每次代:
 
 ```
 v_i <- w * v_i + c1 * r1 * (p_best_i - x_i) + c2 * r2 * (g_best - x_i)
 x_i <- x_i + v_i
-evaluate fitness(x_i)
-update p_best_i if improved
-update g_best if global best
+评估 fitness(x_i)
+若有改善，更新 p_best_i
+若为全局最优，更新 g_best
 ```
 
-在哪里?`p_best`粒子本身的最佳.`g_best`是群众最好的,`w, c1, c2`它们是惯性+认知+社会权重,`r1, r2`它们是随机因素.
+其中,`p_best`是粒子本身的历史最优秀,`g_best`是最优秀的群体,`w, c1, c2`分别是习惯性,认知和社会权力,`r1, r2`是随机因子.
 
-### 关于法定管理局的产品的PSO  LMPSO
+### 士号输出上士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:士号:
 
-根据""的定义,每颗粒子都是一个候选输出.速度是描述如何修改当前输出,以实现个人/全球最佳.LLM从速度提示生成新的输出.速度的"惰性"是"做小增进变化"这样的提示.
+根据速度提示生成新输出――速度的惯性可表现为进行小幅增量修改的提示――
 
-如果:
-- 输出结构化 (可解析,可评估).
-- 健身是自动的 (测试运行,算术评估).
-- 人口小 (~10-30颗粒),因此总计LLM调用仍然可管理.
+下列条件下效果良好:
+- 输出具有结构(可解析、可评估)
+- 适应度 (适应度) 可自动计算 (运行测试), 算术求值 (算术求值)
+- 群体较小 (约1030个粒子),因此LLM调用总数可控──
 
-身体健康需要人体检查时,它不起作用.
+适应需要人工审查时效果不佳,因为每代成本变得难以承受.
 
 ### 模型群
 
-随着一个数据集的更新,每一个"粒子"都会通过一个无梯度更新将参数移动到集体最佳水平.报告:在9个数据集上平均增加13.3%的12个基线,每次代仅为200次.
+通过无梯度更新,将参数移动到集体最佳位置. 报告结果:每次使用仅200个实例,在9个数据集中,平均提高了13.3%对12个基线的提升.
 
-基本的见解是,在一个共享参数多元组 (适配器重量,LORA 分) 中,LLC专家模型已经接近.
+关键洞见是:LLM 专家模型在共享参数流形 (中本就彼此接近.
 
-### 更新ACO (多里戈 1992)
+### 果, 1992年
 
-殖民地优化:穿过图表;每个路径都有子痕迹.子按子强度移动概率重量.完成任务的子按溶液质量比例存储子.子随时间而衰退.
+群优化反殖民地优化:遍历图,每条路径都有信息素轨迹――的移动概率按信息素强度加权――完成任务的按解质量比例沉积信息素――信息素随时间衰减――
 
-###  AMRO-S  ACO 代理路由
+### 运行器:用于智能体路由的ACO(ACO用于代理路由)
 
-根据ACO的数据,每一个任务类型都是"目的地",每一个代理都是可能的路线.
+根据ACO的数据,ACO将用于多智能体路径.
 
-- **Interpretable routing evidence.**子强度是人类可以读取的信号.
-- **Quality-gated asynchronous update.**异体仅在质量检查通过后更新, 脱离结论与学习.
-- **4.7x speedup**关于多代理路由基准.
+- **可解释的路由证据（Interpretable routing evidence）。**信息素强度是人类可读的信号.
+- **质量门控异步更新（Quality-gated asynchronous update）。**只有质量检查通过后才更新信息素,将推理与学习解──
+- 在多智能体路由基准上实现**4.7 倍加速**,我知道.
 
-质量关键:没有它,快速但错误的代理会积聚,
+质量控制很重要:没有它,速度快,但答案错误的智能体也会积累信息素,使系统锁定在糟糕的路径上.
 
-### 什么时候使用PSO/ACO在 LLM
+### 何时将 PSO / ACO 用于 LLM (何时使用 PSO / ACO用于 LLM)
 
-**Use PSO when:**
-- 搜索空间是连续的或是连续参数的地图 (即时嵌入,LoRA权重,数值生成参数).
-- 健身是便宜的,自动的.
-- 人口可能很小 (10-30).
+**以下情况使用 PSO：**
+- 搜索空间连续,或能映射为连续参数(提示嵌入、LoRA 权重、数值生成参数) ⋅
+- 适应度计算成本低且可自动完成.
+- 群体可以比较小的 (1030)
 
-**Use ACO when:**
-- 你有路由或路径选择问题.
-- 随着时间的推移,决策得到加强 (同样的任务类型会再次出现).
-- 你需要解释的证据来决定路线.
+**以下情况使用 ACO：**
+- 问题涉及路由或路径选择.
+- 决策随着时间的强化 (相同任务类型会反复出现)
+- 需要解释的路由决策证据.
 
-**Do not use either when:**
-- 健身需要人体审查 (每次代谢太昂贵).
-- 搜索空间是单独的和结合式的,以一种方式,PSO不覆盖 (使用遗传算法而不是).
-- 实时决策需要严格的延迟 (PSO/ACO相对于单通度度相对慢相近).
+**以下情况两者都不要使用：**
+- 适应度需要人工审查 (每次代价过于昂贵)
+- 搜索空间以PSO 无法覆盖的方式呈现离散组合结构 (改用遗传算法) ⋅
+- 实际时决策有严格的延迟要求,相对于单遍发式方法,PSO/ACO 收较慢)
 
-### 生物灵感的原因仍然是胜利
+### 仿生方法为何仍然有优势?
 
-基于梯度的方法需要可分辨的信号.LLM输出和路由决策并不微乎其微的分辨性.伪梯度方法 (强化学习路由器,DPO式快速调节器) 有效,但需要昂贵的培训.
+基于梯度的方法需要可微信号――LLM 输出和路由决策并非自然可微――伪梯度方法(强化学习路由器、DPO 风格提示调优器) 有效,但需要昂贵的训练――
 
-对于 PSO 和 ACO,只需要一个*评估器*函数.如果您可以评分一个候选输出或路由决定,您可以优化空间. 这使得适用性条格更低.
+只有一个评估器 (评器) 需要一个函数.只要能够为候选人输出或路由决策评分,就可以在该空间上优化.
 
 ### 实际限制
 
-- **Population budget.**对于LLM评价的~$0.02 / call, a 20-particle PSO running 50 iterations costs ~$20,根据计划.
-- **Exploration vs exploitation.**子衰变率和PSO惰性交换;过快衰变 →忘记解决方案;过慢 →坚持早期的本地优势.
-- **Catastrophic drift.**两种算法可以在健身环境变化 (新数据分布) 时融合,然后分离.
+- **群体预算（Population budget）。**个粒子 × T 次代 × 单次评估成本――若 LLM 评估为每次调用$0.02，20 个粒子的 PSO 运行 50 次迭代约花费 $应根据规划.
+- **探索与利用（Exploration vs exploitation）。**信息素衰减率与PSO惯性涉及权衡;衰减过快会遗忘解,过慢会困在早期局部最优.
+- **灾难性漂移（Catastrophic drift）。**如果适应景观变化 (新数据分布),两种算法都可能先收到重发散.
 
 ```figure
 swarm-stigmergy
 ```
 
-## 建立它
+## 动手构建(建造它)
 
-`code/main.py`执行:
+`code/main.py`实现了:
 
-- `LMPSO`PSO对数值提示参数 (温度,顶_k重量).每个粒子的"LLM生成"是模拟的脚本健身函数.运行算法30次并显示g_best融合.
-- `AMRO_S` ACO 类型的路由. 3 个代理, 4 个任务类型, 子矩阵, 100 个路由任务. 打印 (task_type → 代理选择) 时间分布以显示轨迹形成.
-- 比较:随机路由与同一任务流中的ACO路由. 测量质量和延迟.
+- `LMPSO`运行:在数值提示参数(温度、上_k 权重) 上运行 PSO──每个粒子的LLM 生成通过脚本化适应度函数模拟──运行 30 次代,展示g_best 收──
+- `AMRO_S`信息素矩阵,10 个路由任务,随着时间变化,打印任务类型,分布,展示轨迹形成.
+- 比较:在同一任务流中对比随机路由与ACO路由,测量质量和延迟.
 
 运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-预期产量:
-- 体育:g_best 身体健康从随机到近最佳的改善超过30次.
-- AMRO-S:因任务类型而稳定于正确的代理;ACO路由在质量上随机超过30-40%,同时降低延迟 (减少重试).
+预期输出:
+- 适应度在30次代中从随机水平升至接近最佳水平.
+- 信息素质表稳定到每类任务的合适智能体;ACO路由质量比随机路由高约30~40%,延迟也降低(重试更少) ⋅
 
-## 用它
+## 实际使用(使用它)
 
-`outputs/skill-swarm-optimizer.md`帮助选择PSO,ACO,遗传算法和基于梯度的优化器来解决LLM/代理优化问题.
+`outputs/skill-swarm-optimizer.md`帮助选择PSO、ACO、遗传算法或基于梯度的优化器.
 
-## 运送它
+## 交付上线(船它)
 
-- **Start small.**只有在缩曲线显示明显的增长的情况下,
-- **Log pheromones or g_best per iteration.**没有痕迹的调试群群优化器是痛苦的.
-- **Quality-gate updates.**特别是在ACO路由方面:快速和错误的药物不能积累.
-- **Reset decay on distribution shift.**当你的评估分布发生变化时,老化的子会变得陈旧;暂时重新设置或翻倍衰变率.
-- **Cap the per-iteration cost.**发出每次发行成本的指标. 费用500美元/发行,并获得0.5%的收益,不能运输.
+- **从小规模开始（Start small）。**只有收曲线显示明确收益时才扩大规模.
+- **逐次迭代记录信息素或 g_best（Log pheromones or g_best per iteration）。**没有轨迹记录,调试群体优化器会很困难.
+- **对更新施加质量门控（Quality-gate updates）。**尤其是ACO路由:速度快但答案错误的智能体不得不积累信息素.
+- **分布变化时重设衰减（Reset decay on distribution shift）。**评估分布变化后,旧信息素会过时;重新置置,或暂时将减退率翻倍.
+- **限制单次迭代成本（Cap the per-iteration cost）。**输出每代成本指标. 每代花费500美元.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`观察LMPSO的化. 不同人口规模 5, 10, 20, 50. 化时间在多少度?
-2. 执行"灾难性漂移"实验:在30次回复后,改变健身功能.PSO如何快速适应?是否重置`p_best`帮助?
-3. 添加质量门 AMRO-S:仅在评估分数>0.7 的运行时存储子.
-4. 读LMPSO (arXiv:2504.09247). 绘制纸的"速度作为提示"回到你的数值速度.
-5. 通过非同步的激素更新,实现脱的"推理快速路径". 这如何改变系统延迟在持续负载下?
+1. 运行`code/main.py`收                                                                                                                                                                                                                                                             
+2. 实现灾难性漂移实验:在第30次代后改变适应度函数──PSO 适应有多快?重置`p_best`是否有帮助?
+3. 对于AMRO-S 增加质量控制:仅在评估分数 > 0.7 时沉积信息素――与无门控版本相比,收费如何变化?
+4. 阅读 LMPSO(arXiv:2504.09247) ――将论文的速度即提示映射回你的数值速度――模拟丢失了什么,又保留了什么?
+5. 阅读AMRO-S(arXiv:2603.12933) ⋅实现解的推理快速路径,异步更新信息素──这如何改变持续负载下的系统延迟?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| PSO | "Particle Swarm Optimization" | Kennedy-Eberhart 1995. Population-based gradient-free optimizer. |
-| ACO | "Ant Colony Optimization" | Dorigo 1992. Path/route optimization via pheromone trails. |
-| LMPSO | "PSO with LLM generation" | arXiv:2504.09247. Velocity is a prompt; LLM produces candidates. |
-| Model Swarms | "PSO on expert weights" | arXiv:2410.11163. Gradient-free update on model parameter subspace. |
-| AMRO-S | "ACO for agent routing" | arXiv:2603.12933. Pheromone matrix over task-type × agent. |
-| p_best / g_best | "Personal / global best" | Per-particle and swarm-wide best solutions found so far. |
-| Pheromone | "Routing memory" | Strength on an edge; decays over time; deposits on quality. |
-| Quality-gated update | "Only learn from good runs" | Pheromone deposit conditioned on quality check. |
-| Catastrophic drift | "Distribution shift" | Fitness landscape changes; old p_best and pheromones become stale. |
+| 粒子群优化（PSO） | “Particle Swarm Optimization” | Kennedy 与 Eberhart，1995。基于群体的无梯度优化器。 |
+| 蚁群优化（ACO） | “Ant Colony Optimization” | Dorigo，1992。通过信息素轨迹优化路径或路由。 |
+| LMPSO | “结合 LLM 生成的 PSO” | arXiv:2504.09247。速度是提示；LLM 产生候选。 |
+| Model Swarms | “专家权重上的 PSO” | arXiv:2410.11163。在模型参数子空间执行无梯度更新。 |
+| AMRO-S | “用于智能体路由的 ACO” | arXiv:2603.12933。任务类型 × 智能体上的信息素矩阵。 |
+| p_best / g_best | “个体 / 全局最优” | 每个粒子及整个群体截至当前发现的最优解。 |
+| 信息素（Pheromone） | “路由记忆” | 边上的强度，随时间衰减，依据质量沉积。 |
+| 质量门控更新（Quality-gated update） | “只从良好运行中学习” | 以质量检查作为信息素沉积的条件。 |
+| 灾难性漂移（Catastrophic drift） | “分布变化” | 适应度景观改变；旧 p_best 和信息素过时。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Kennedy & Eberhart — Particle Swarm Optimization](https://ieeexplore.ieee.org/document/488968)1995年公共卫生组织文件
-- [Dorigo — Ant Colony Optimization](https://www.aco-metaheuristic.org/about.html) 1992年ACO基金会
-- [LMPSO — Language Model Particle Swarm Optimization](https://arxiv.org/abs/2504.09247)结构化LLM产品的公共服务管理局
-- [Model Swarms — gradient-free LLM expert optimization](https://arxiv.org/abs/2410.11163)模型重量子空间的PSO
-- [AMRO-S — ant-colony multi-agent routing](https://arxiv.org/abs/2603.12933) 质量门的胺驱动路由
+- [Kennedy 与 Eberhart：粒子群优化（Particle Swarm Optimization）](https://ieeexplore.ieee.org/document/488968)美国国家安全局
+- [Dorigo：蚁群优化（Ant Colony Optimization）](https://www.aco-metaheuristic.org/about.html)根据"1992年"的情况,
+- [LMPSO：语言模型粒子群优化（Language Model Particle Swarm Optimization）](https://arxiv.org/abs/2504.09247)面向结构化 LLM 输出 PSO。
+- [Model Swarms：无梯度 LLM 专家优化（gradient-free LLM expert optimization）](https://arxiv.org/abs/2410.11163)模型权重子空间上的PSO──
+- [AMRO-S：蚁群多智能体路由（ant-colony multi-agent routing）](https://arxiv.org/abs/2603.12933)信息素驱动路由:

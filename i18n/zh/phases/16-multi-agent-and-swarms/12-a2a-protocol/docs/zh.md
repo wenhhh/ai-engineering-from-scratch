@@ -1,169 +1,203 @@
-#  代理人间协议
+# 智能体间协议 (A2A:智能体间协议)
 
-> 谷歌于2026年4月宣布A2A;到2026年4月,https://a2a-protocol.org/latest/specification/其他150多个组织支持它. A2A是MCP的水平补充 (课13):MCP是垂直的 (代理工具),A2A是同等的 (代理代理). 它定义了代理卡 (发现),具有文物 (文本,结构数据,视频) 的任务,不透明的任务生命周期和 auth. 生产系统越来越多地将MCP与A2A结合起来. 在2025-2026年期间,谷歌云将A2A支持推向Vertex AI代理构建器.
+> 谷歌在2025年4月宣布A2A;到2026年4月,规范位于https://a2a-protocol.org/latest/specification/，已有150 多个组织支持──A2A是MCP(第13课) 的横向补充:MCP是纵向(智能体  工具),A2A是对等(智能体  智能体) ⋅它定义智能体卡片(发现) 、带交付物件任务(文本、结构化数据、视频)、不透明任务生命周期和认证──生产系统越来越多地结合MCP和A2A──Google云在20252026年为Vertex AI代理构建者加入A2A 支持──
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib, `http.server`, `json`)
-**Prerequisites:** Phase 16 · 04 (Primitive Model)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib, `http.server`, `json`), TypeScript
+**Prerequisites:** Phase 16 · 04 原语模型（Primitive Model）
+**Time:** ~75 分钟
 
-## 问题
+## 问题(问题)
 
-您的代理需要在另一个系统中调用另一个代理. 如何?您可以暴露HTTP终端点,定义一个定制的JSON方案,并希望另一方说. 每个对代理都会成为自定义集成.
+你的智能体需要调用其他系统上的智能体,怎么办?可以暴露HTTP端点"",定义定制JSON模式,并希望对方理解.
 
-作为一个"标准发现",标准任务模型,标准运输,标准文物.
+A2A是用于这种调用的通用传输协议.标准发现,任务模型,传输,交付物品.类似于HTTP+REST,但把智能体作为一等公民.
 
-## 概念
+## 概念(概念)
 
-### 它们的四个元素
+### 四个要素 (四个元素)
 
-**Agent Card.**在 `/.well-known/agent.json`描述代理人:名称,技能,终点,支持的模式,作者要求.
+**智能体卡片（Agent Card）。**位于`/.well-known/agent-card.json`描述名称,技能,`supportedInterfaces`默认输入和输出媒体类型以及认证要求`securitySchemes`与`securityRequirements`通过读取卡片完成发现.
 
+```http
+GET /.well-known/agent-card.json HTTP/1.1
+Host: agent.example.com
 ```
-GET https://agent.example.com/.well-known/agent.json
-→ {
-    "name": "code-review-agent",
-    "skills": ["review-python", "review-typescript"],
-    "endpoints": {
-      "tasks": "https://agent.example.com/tasks"
+
+```json
+{
+  "name": "code-review-agent",
+  "description": "Reviews Python and TypeScript code.",
+  "version": "1.0.0",
+  "supportedInterfaces": [
+    {
+      "url": "https://agent.example.com",
+      "protocolBinding": "HTTP+JSON",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "capabilities": {"streaming": false, "pushNotifications": false},
+  "securitySchemes": {
+    "bearer": {"httpAuthSecurityScheme": {"scheme": "Bearer"}}
+  },
+  "securityRequirements": [{"schemes": {"bearer": {"list": []}}}],
+  "defaultInputModes": ["text/plain", "application/json"],
+  "defaultOutputModes": ["application/json"],
+  "skills": [
+    {
+      "id": "review-python",
+      "name": "Review Python",
+      "description": "Reviews Python code.",
+      "tags": ["code-review", "python"]
     },
-    "auth": {"type": "bearer"},
-    "modalities": ["text", "structured"]
-  }
+    {
+      "id": "review-typescript",
+      "name": "Review TypeScript",
+      "description": "Reviews TypeScript code.",
+      "tags": ["code-review", "typescript"]
+    }
+  ]
+}
 ```
 
-**Task.**工作单位,一个没有同步的状态的对象,生命周期:`submitted → working → completed / failed / canceled`客户发送任务,投票或订阅更新.
+**任务（Task）。**工作单位,是生命周期的异步状态对象:`TASK_STATE_SUBMITTED`其他`TASK_STATE_WORKING`其他`TASK_STATE_COMPLETED`现在,`TASK_STATE_FAILED`现在,`TASK_STATE_CANCELED`△客户端发送一条消息,服务器创建该任务,客户端再轮询或订阅更新──
 
-**Artifact.**结果类型由任务生成.文本,结构化JSON,图像,视频,音频.艺术品是打字,所以不同的模式是第一类.
+**交付物（Artifact）。**任务产出的结果类型:文本、结构化 JSON、图像、视频、音频──交付物品类型:每个部分携带`text`,我知道.`raw`,我知道.`url`或`data`之一,并可标明其`mediaType`让不同的人都是一样的公民.
 
-**Opaque lifecycle.**客户端可以看到状态过渡和文物;实现可以使用任何框架.
+**不透明生命周期（Opaque lifecycle）。**客户端看到状态转换与交付物品,实现可自由使用任何框架――
 
-###  MCP/A2A 分裂
+### /A2A 分工
 
-- **MCP**经纪人通过JSON-RPC读取/写入工具服务器.默认无状态.
-- **A2A**两方都是有自己的推理的代理人.
+- **MCP**智能体  工具――通过JSON-RPC对工具服务器读写,默认无状态――
+- **A2A**智能体 智能体 其他协议,双方都有自己的推理智能体.
 
-两者都使用多代理系统. 一个A2A同行在其侧面调用MCP工具. 分裂使两个问题保持清洁.
+产量多智能体系统同时使用两者──A2A对等方在自身的一边调用MCP工具,分工使两个关注点清晰──
 
-### 发现流量
+### 发现流程 (发现流)
 
+```mermaid
+sequenceDiagram
+    participant C as 客户端
+    participant S as 智能体服务器
+    C->>S: GET /.well-known/agent-card.json
+    S-->>C: 智能体卡片 JSON
+    C->>S: POST /message:send (returnImmediately)
+    S-->>C: task, TASK_STATE_SUBMITTED
+    C->>S: GET /tasks/{id}
+    S-->>C: TASK_STATE_WORKING
+    C->>S: GET /tasks/{id}
+    S-->>C: TASK_STATE_COMPLETED, artifacts
 ```
-Client                     Agent server
-  ├──GET /.well-known/agent.json──>
-  <──Agent Card JSON─────────────
-  ├──POST /tasks {skill, input}──>
-  <──201 task_id, state=submitted
-  ├──GET /tasks/{id}──────────────>
-  <──state=working, 42% done──────
-  ├──GET /tasks/{id}──────────────>
-  <──state=completed, artifacts──
-```
 
-或是通过流媒体:`/tasks/{id}/events`为了推迟更新.
+这些是HTTP+JSON 绑定路由,每次请求均携带`A2A-Version: 1.0`默认情况下,`SendMessage`任务进入终点状态或中断状态之前会阻,因此轮询客户端会设置`configuration.returnImmediately`立即回归任务.
 
-### 标签:
+也可流式处理:`POST /message:stream`返回服务器发送事件 服务器发送事件,先返回 `task`返回`statusUpdate`与`artifactUpdate`事件),而`/tasks/{id}:subscribe`用于重新连接运行中的任务.当任务进入终态时流关闭;不存在.`final`标志:
 
-支持A2A的模式有三个常见:
+### 认证(作者)
 
-- **Bearer token** OAuth2 或不透明.
-- **mTLS**互联网服务系统;组织证明彼此的身份.
-- **Signed requests**HMAC在有效载荷上.
+支持三种常见模式:
 
-代理卡上公布了作者,客户发现并遵守.
+- **持有者令牌（Bearer token）**                  `httpAuthSecurityScheme`或`oauth2SecurityScheme`
+- **双向 TLS（mTLS）**组织相互证明身份`mtlsSecurityScheme`
+- **API 密钥（API key）**查询参数或 Cookie 中的密钥`apiKeySecurityScheme`
 
-### 到2026年4月,将有150多个组织
+认证要求在智能体卡片中声明:`securitySchemes`命名各方案,`securityRequirements`定义客户端必须满足哪些方案.
 
-企业采用推动了A2A规模.标题:A2A成为企业代理系统跨越信任界限的方式.谷歌云提供了Vertex AI代理构建器A2A支持;微软代理框架支持它;大多数主要框架 (LangGraph,CrewAI,AutoGen) 运送A2A适配器.
+### 到2026年4月已经有150多个组织 (到2026年4月已有150多个组织)
 
-### 在A2A获胜的地方
+企业采用推动A2A 扩张. 关键在于:A2A 成为企业智能体跨信任边界的方式. Google云为Vertex AI代理构建器 推出A2A 支持,微软代理框架也支持,多数主要框架(长图,人造AI、AutoGen) 提供A2A 适配器.
 
-- **Cross-organization calls.**没有A2A,每一个对都是个定制合同.
-- **Heterogeneous frameworks.**拉格格拉夫代理调用CrewAI代理调用定制Python代理.
-- **Typed artifacts.**视频结果,结构化JSON,音频所有都是一流的.
-- **Long-running tasks.**模糊的生命周期+民意调查使得长达几个小时的任务变得简单.
+### 亚2亚的优势(亚2亚在哪里赢得)
 
-### 亚2A在哪里努力
+- **跨组织调用。**公司智能体调用 B 公司智能体――没有A2A,每对都需要定制契约――
+- **异构框架。**长图 智能体调用 CrewAI,再调用自定义 Python 智能体,A2A 统一接口──
+- **类型化交付物。**视频结果、结构化 JSON、音频都是一等公民──
+- **长任务。**不透明的生命周期+轮询使数小时任务容易处理.
 
-- **Latency-sensitive micro-calls.**亚2A的生命周期是异步的.
-- **Tight-coupled in-process agents.**如果两个代理运行相同的Python进程, A2A的HTTP回路是过度的.
-- **Small teams.**具体的通用费用是真实的; 只有内部代理人可能不需要正式的.
+### 们的困难场景
 
-### 亚2A对ACP,ANP,NLIP
+- **延迟敏感的微调用。**生命周期是异步的,不适合亚毫秒智能体间调调,应直接使用RPC.
+- **进程内紧耦合智能体。**两者同处在一个Python进程中,A2A的HTTP往返过于繁重.
+- **小团队。**规范有实际开销,纯内部智能体不必如此正式.
 
-在2024-2026年出现了几个相关规格:
+### 亚2A 与ACP、ANP、NLIP(A2A 与ACP,ANP,NLIP)
 
-- **ACP** A2A的前身,范围较窄.
-- **ANP**同行发现重,分散的第一.
-- **NLIP**(Ecma自然语言互动协议,标准化2025年12月) 自然语言内容类型.
+2024年~2026年出现了几个相关规范:
 
-截至2026年4月,A2A是最多采用的同行协议. 参见 arXiv:2505.02279 (Liu等人",对代理互操作性协议的调查").
+- **ACP**它们的范围更窄.
+- **ANP**其他发现,去中心化优先.
+- **NLIP**(Ecma自然语言交互协议,自然语言互动协议,2025年 12 月标准化):自然语言内容类型──
+
+截至2026年4月,A2A是采用最多的对等协议.
 
 ```figure
 sw-agent-card-discovery
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`实现A2A最小服务器和客户端使用`http.server`服务器:
+`code/main.py`使用 `http.server`和 JSON,基于 1.0 HTTP+JSON 绑定实现最小A2A 服务器与客户端──服务器:
 
-- 暴露`/.well-known/agent.json`没有任何
-- 接受`POST /tasks`没有任何
+- 暴露`/.well-known/agent-card.json`没有任何
+- 接收`POST /message:send`没有任何
 - 管理任务状态,
-- 返回文物`GET /tasks/{id}`现在,我们要去.
+- 通过`GET /tasks/{id}`返回交付物品.
 
-客户:
+客户端:
 
-- 拿到代理卡,
-- 提交任务,
-- 投票直到完成,
-- 读到文物.
+- 获取智能体卡片,
+- 发送带`returnImmediately`关于这个消息,
+- 询问直到完成,
+- 读取交付物品.
 
 运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-脚本将服务器启动在一个背景线程中,然后将客户端运行到它.
+脚本在后台线程启动服务器,再运行客户端访问它.
 
-## 用它
+## 实际应用 (使用它)
 
-`outputs/skill-a2a-integrator.md`设计A2A集成:代理卡内容,任务方案,作者选择,流媒体与民意调查.
+`outputs/skill-a2a-integrator.md`设计 A2A 集成:智能体卡片内容、任务模式、认证选择、流式或轮询──
 
-## 运送它
+## 交付成果(发送它)
 
-检查列表:
+检查清单:
 
-- **Pin the spec version.**现在A2A还在发展, 代理卡应该声明协议版本.
-- **Idempotent task creation.**复制提交 (网络重试) 应产生一个任务.
-- **Artifact schemas.**声明代理返回的形状;消费者应验证.
-- **Rate limits + auth.** A2A 面向公众; 应用标准的网络安全.
-- **Dead-letter for failed tasks.**随着时间的推移,检查出现重复故障的模式.
+- **固定规范版本。**现在,每一个人都在演.`supportedInterfaces`条目都声明其`protocolVersion`客户端则发送 `A2A-Version: 1.0`,我知道.
+- **幂等任务创建。**重复提交 (网络重试) 应只产生一个任务.`messageId`重了
+- **交付物模式。**声明智能体回归形状,消费者应验证.
+- **限流 + 认证。**面向公网,应用标准网络安全措施.
+- **失败任务进入死信。**随着时间检查模式,识别出现故障类型.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`确认客户发现服务器并收到正确的文物.
-2. 添加第二个技能到服务器上 (例如",总结").更新代理卡. 写一个基于任务类型的客户端选择技能.
-3. 实现SSE流通终端: `/tasks/{id}/events`客户需要做什么不同?
-4. 阅读A2A规格 (https://a2a-protocol.org/latest/specification/) 确定本示范没有执行的三个规范任务.
-5. 比较A2A (代理卡发现) 和MCP (通过服务器端能力列表)`listTools`自我描述的代理人和能力测试之间的差别是什么?
+1. 运行`code/main.py`确认客户端发现服务器并没有收到正确的交付物品.
+2. 为服务器增加第二项技能 (如总结),更新智能体卡片,编写按任务类型选择技能的客户端──1.0 请中没有技能 字段,因此服务器根据消息的部分 进行路由──
+3. 实现`POST /message:stream`服务器发送事件 服务器发送事件 应答 发送`task`发送`statusUpdate`事件),进入终态时关闭流.客户端需要改变什么?
+4. 阅读A2A规范(https://a2a-protocol.org/latest/specification/），指出规范要求但演示未实现的三项内容。
+5. 通过MCP与A2A卡片的发现相比`listTools`列举服务器能力――自定义智能体和能力探测之间有什么权衡?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| A2A | "Agent-to-agent" | Peer protocol for agents to call other agents across systems. Google 2025. |
-| Agent Card | "The agent's business card" | JSON at `/.well-known/agent.json` describing skills, endpoints, auth. |
-| Task | "The unit of work" | Async stateful object with a lifecycle; artifacts produced on completion. |
-| Artifact | "The result" | Typed output: text, structured JSON, image, video, audio. First-class media. |
-| Opaque lifecycle | "How it's solved is the agent's business" | Client sees state transitions; server is free to choose framework/tools. |
-| Discovery | "Finding the agent" | `GET /.well-known/agent.json` returns the card. |
-| MCP vs A2A | "Tools vs peers" | MCP: vertical agent ↔ tool. A2A: horizontal agent ↔ agent. |
-| ACP / ANP / NLIP | "Sibling protocols" | Adjacent specs; A2A is the most-adopted 2026. |
+| A2A | “智能体到智能体” | 跨系统调用其他智能体的对等协议，Google 2025。 |
+| 智能体卡片（Agent Card） | “智能体名片” | `/.well-known/agent-card.json` 中描述技能、`supportedInterfaces`、认证的 JSON。 |
+| 任务（Task） | “工作单位” | 有生命周期的异步有状态对象，完成后产出交付物。 |
+| 交付物（Artifact） | “结果” | 类型化输出：文本、结构化 JSON、图像、视频、音频，媒体是一等公民。 |
+| 不透明生命周期（Opaque lifecycle） | “如何解决归智能体管” | 客户端看到状态转换，服务器自由选择框架/工具。 |
+| 发现（Discovery） | “找到智能体” | `GET /.well-known/agent-card.json` 返回卡片。 |
+| MCP 与 A2A（MCP vs A2A） | “工具与对等方” | MCP 纵向智能体 ↔ 工具，A2A 横向智能体 ↔ 智能体。 |
+| ACP / ANP / NLIP | “兄弟协议” | 相邻规范，2026 年 A2A 采用最多。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [A2A specification](https://a2a-protocol.org/latest/specification/)法典规范
-- [Google Developers Blog — A2A announcement](https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/)2025年4月发射时间
-- [A2A GitHub repo](https://github.com/a2aproject/A2A)参考实施和SDK
-- [Liu et al. — A Survey of Agent Interoperability Protocols](https://arxiv.org/html/2505.02279v1) MCP, ACP,A2A,ANP比较
+- [A2A 规范（A2A specification）](https://a2a-protocol.org/latest/specification/)标准规范
+- [A2A v1.0.1 发布（release）](https://github.com/a2aproject/A2A/tree/v1.0.1)课程:本课遵循的带标签`docs/specification.md`与`specification/a2a.proto`
+- [Google Developers Blog：A2A 公告（A2A announcement）](https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/):2025 年 4 月发布文章
+- [A2A GitHub 仓库（repo）](https://github.com/a2aproject/A2A)参考实现与SDK
+- [Liu 等：智能体互操作协议综述（A Survey of Agent Interoperability Protocols）](https://arxiv.org/html/2505.02279v1)对于:MCP、ACP、A2A、ANP

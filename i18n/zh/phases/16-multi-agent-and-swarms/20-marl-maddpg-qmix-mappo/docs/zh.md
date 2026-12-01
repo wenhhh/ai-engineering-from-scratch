@@ -1,166 +1,167 @@
-# 马德普格,QMIX,MAPPO
+# 多智能体强化学习(MARL):MADDPG、QMIX、MAPPO
 
-> 跨代理协调的增强学习遗产,在2026年仍在线提供LLM代理系统. **MADDPG**(Lowe et al., NeurIPS 2017, arXiv:1706.02275) 引入了集中训练,分散执行 (CTDE):每个评论家都会在训练中看到所有代理人的状态和行动;在测试时间,只有当地演员运行.为合作,竞争和混合环境工作. **QMIX**(Rashid等,ICML 2018,arXiv:1803.11485) 是一个单调的混合网络的值分解;每种代理Qs结合成联合Q,所以`argmax`清洁地分布在星际飞行器多代理挑战 (SMAC) 中. **MAPPO**(Yu et al., NeurIPS 2022, arXiv:2103.01955) 是一个具有中心化的价值函数的PPO;在粒子世界,SMAC,谷歌研究足球,哈纳比上"惊人的有效".这些支持代理团队的培训政策,必须以分散方式行动.**default 2026 cooperative-MARL baseline**在学习法师训练之前,我们将这三个想法放在肌肉记忆中.
+> 多智能体协调的强化学习传统,至今仍影响2026年的LLM智能体系统.**MADDPG**(Lowe 等,NeurIPS 2017,arXiv:1706.02275)提出集中训练、分散执行(集中训练,分散执行,CTDE):在训练期间,每个评论家看到所有智能体的状态和动作;测试时只运行局部行动者――它适用于合作、竞争及混合环境――**QMIX**通过单调混合网络进行价值分解;各智能体的Q 合成为联合Q,让`argmax`能直接分解到各智能体,在星际飞行多代理挑战中占主导地位.**MAPPO**通过集中的价值函数的PPO,在粒子世界,SMAC,Google Research Football和Hanabi中获得了令人惊的有效性.**2026 年合作式 MARL 的默认基线**△本课从小网格世界玩具示例构建各个模式, 在接触 LLM 智能体训练前,将这些三个思想练成肌肉记忆──
 
 **Type:** Learn
-**Languages:** Python (stdlib, small NumPy-free implementations)
-**Prerequisites:** Phase 09 (Reinforcement Learning), Phase 16 · 09 (Parallel Swarm Networks)
-**Time:** ~90 minutes
+**Languages:** Python (stdlib, small NumPy-free implementations), TypeScript
+**Prerequisites:** Phase 09 强化学习（Reinforcement Learning）, Phase 16 · 09 并行群体网络（Parallel Swarm Networks）
+**Time:** ~90 分钟
 
-## 问题
+## 问题(问题)
 
-专业知识管理机构系统越来越多地培训机构间协调的政策:何时推迟,何时采取行动,谁应调用.告诉你如何培训这些政策的文献是多代理增强学习 (MARL),它早于专业知识管理机构的波浪,并且有一小组主导算法.
+智能体系统越来越多地用于智能体间协调训练策略:何时让渡、何时行动、调用哪个同伴.
 
-没有模式词汇阅读 MARL 论文是痛苦的.集中式训练,分散执行 (CTDE),价值分解和集中式批评不是流行词,它们是特定问题的具体答案:
+缺少模式术语,阅读 MARL 论文会很困难――集中训练,分散执行,CTDE) 价值分解和集中评论家不是流行词,而是针对具体问题的具体答案:
 
-- 独立的RL (每一个代理学习独自) 是从每个代理的角度来看不静止的.
-- 集中式RL (一个代理控制所有) 不扩展并违反执行限制.
-- 技术技术技术得到了两者的最佳效果:利用全球信息训练,
+- 独立强化学习 (独立强化学习) 对于每个智能体来说,环境不平稳.
+- 集中式强化学习 (集中式强化学习) 没有扩展,并违反执行约束.
+- 技术发展与发展的优势:利用全局信息培训,以局部战略部署.
 
-## 概念
+## 概念(概念)
 
-### 论文使用的三个环境
+### 论文使用的三类环境 (论文使用的三个环境)
 
-- **Particle World (multi-agent particle env).**简单的二维物理,具有合作/竞争任务.
-- **StarCraft Multi-Agent Challenge (SMAC).**合作微管理,部分观察,QMIX的试验床, 微妙的行动,持续状态.
-- **Google Research Football, Hanabi, MPE.**根据地图的基本线.
+- **Particle World（多智能体粒子环境）。**包含合作 / 竞争任务的简单二维物理环境――MADDPG最初的试验平台――
+- **StarCraft Multi-Agent Challenge（SMAC）。**合作式微操,部分可观测──QMIX的试验平台──动作离散、状态连续──
+- **Google Research Football、Hanabi、MPE。**图片的基础环境
 
-不同的环境有不同的行动/观察类型.算法根据此选择.
+不同环境有不同的动作/观察类型,应根据此选择算法.
 
-###         
+### 们的生活方式
 
-每个代理人`i`有一个演员`mu_i(o_i)`任何代理都具有一个批评者.`Q_i(x, a_1, ..., a_n)`演员的政策格里因与评论家的评价进行更新.
-
-```
-actor update:    grad_theta_i J = E[grad_theta mu_i(o_i) * grad_a_i Q_i(x, a_1..n) at a_i=mu_i(o_i)]
-critic update:   TD on Q_i(x, a_1..n) given next-state joint estimate
-```
-
-为什么CTDE:在训练时,我们知道每个人的行动;我们使用这一点来减少每个评论家的差异.`o_i`电话`mu_i(o_i)`现在,我们要去.
-
-失败模式:批评者使用N代理增长 (输入包括所有操作).没有接近的情况下不超过~10代理.
-
-### 值分解 QMIX (2018)
-
-总奖项是每代理Q值的单调函数的总和:
+每个智能体`i`拥有行动者 (演员)`mu_i(o_i)`对于智能体的评价,`Q_i(x, a_1, ..., a_n)`根据评论家的评价,通过策略梯度更新.
 
 ```
-Q_tot(tau, a) = f(Q_1(tau_1, a_1), ..., Q_n(tau_n, a_n)),   df/dQ_i >= 0
+行动者更新：    grad_theta_i J = E[grad_theta mu_i(o_i) * grad_a_i Q_i(x, a_1..n) at a_i=mu_i(o_i)]
+评论家更新：    给定下一状态联合估计，对 Q_i(x, a_1..n) 执行时序差分（TD）更新
 ```
 
-调性保证`argmax_a Q_tot`任何代理选择的可计算`argmax_{a_i} Q_i`独立的.**exactly the decentralized execution property**在训练时,一个混合网络产生了`Q_tot`根据每位代理的Qs.
+为什么采用CTDE:训练时,我们知道所有智能体的动作,`o_i`并调用`mu_i(o_i)`,我知道.
 
-为什么QMIX在SMAC中获胜:合作伙伴的StarCraft微管理具有均的代理,本地工作,全球奖励 完美适合价值分解.
+失败模式:评论员规模随着N个智能体的增长而增加,输入包含所有动作.
 
-失败模式:单调性限制是限制性的;一些任务具有非单调分解性的奖励结构 (一个代理为团队牺牲).扩展 (QTRAN,QPLEX) 缓解这一点.
+### 价值分解 (价值分解)
 
-###  没有考虑的违约
+仅用于合作环境.`Q_tot`是各智能体Q值的单调混合函数:
 
-多代理PPO:PPO具有集中价值功能.每个代理都有自己的政策;所有代理都分享 (或每个代理) 价值功能,看出完整状态.Yu等. 2022年与MADDPG,QMIX和它们的扩展进行了比较,并发现:
+```math
+Q_{\text{tot}}(\tau, a) = f\big(Q_1(\tau_1, a_1), \ldots, Q_n(\tau_n, a_n)\big), \quad \frac{\partial f}{\partial Q_i} \ge 0
+```
 
-- 根据"MAPPO"的规定,MAPPO与"粒子世界",SMAC,Google研究足球,Hanabi,MPE"的非政策 MARL方法相匹配或超过.
-- 需要最小的超参数调整.
-- 稳定训练;可在种子中复制.
+单调性保证:每个智能体独立选择`argmax_{a_i} Q_i`现在我们可以计算出来.`argmax_a Q_tot`这就是**恰好就是所需的分散执行性质**△训练时,根据各智能体的Q 生成`Q_tot`,我知道.
 
-在2026年,MAPPO是合作社MarL的默认基准;任何新的方法都必须击败它.
+微操具有同构成智能体,局部观察,全局奖励,完美匹配价值分解――
 
-### 什么是 LLM代理工程师应该关心
+失败模式:单调性约束较强;某些任务的奖励结构无法单调分解;;某个智能体为团队牺牲);;扩展方法;;QTRAN、QPLEX) 放宽了这一约束;;
 
-直接使用的三种用途:
+### 没有被忽视的默认方案
 
-1. **Router training.**转载中,一个分类代理选择哪个分类代理处理任务.这是一个 MARL 问题,N 分级分类代理和一个集中路由器.
-2. **Role emergence.**在生成代理模拟中,培训代理人随着时间的推移采取互补作用是身的MARL问题.
-3. **Multi-agent tool use.**当代理人分享工具并争取预算时,通过CTDE培训产生可部署的本地政策,尊重资源限制.
+多智能体PPO(多代理PPO):具有集中价值函数的PPO──每个智能体都有自己的策略;所有智能体共享(或各自拥有) 可以看到完整状态的价值函数──Yu等在2022年的五个基准上,对比MAPPO、MADDPG、QMIX及其扩展,发现:
 
-实际警告:在2026年,大多数生产LLM代理系统会提醒其政策而不是培训. MARL是当你 (a) 有大量的互动数据, (b) 清楚的奖励信号, (c) 愿意投资培训基础设施时.
+- 图片在粒子世界SMACGoogle研究足球Hanabi,MPE 上达或超过战略 MARL方法
+- 只有需要少量超参数调优.
+- 训练稳定,可跨随机种子复现.
 
-### CTDE作为超越RL的设计模式
+在这篇论文之前,社区低估了同样的策略 MARL──2026年,MAPPO是合作 MARL的默认基线;任何新方法都必须超越它──
 
-即使没有培训,CTDE是一个有用的建筑模式:
+### 智能体工程师为何应关注
 
-- 在设计过程中, 确保团队的全视力.
-- 在*运行时间*,执行分散执行:每个代理只看到`o_i`现在,我们要去.
+三个直接用途:
 
-许多生产多代理系统默默地假设在任何地方都会分享状态. CTDE纪律阻止这种情况.
+1. **路由器训练（Router training）。**元智能体选择由哪个子智能体处理任务――这是一个包含N个分散的智能体和一个集中路由器的 MARL问题――MAPPO 适用――
+2. **角色涌现（Role emergence）。**在生成智能体模拟中,训练智能体随着时间承担互补角色,本质上是MARL问题.
+3. **多智能体工具使用（Multi-agent tool use）。**通过CTDE培训,可获得遵守资源有限和可部署的局部策略.
 
-### 无静止性问题
+实际注意:2026年,大多数生产级LLM 智能体系统通过提示设定策略,而不是训练――只有拥有 (a)大量交互数据、 (b) 明确奖励信号、 (c) 投入训练基础设施的意愿时,才适合引入 MARL──
 
-当多个代理同时学习时,每个代理的环境 (包括其他代理的政策) 不会静止.经典单代理RL证明断裂.本课中的 MARL算法都解决了这一问题:
+### 超越强化学习的CTDE 设计模式(CTDE作为超越RL的设计模式)
 
-- 全球批评者看到所有行动,所以它的估值是静止的.
-- 值分解将学习转移到一个合体Q空间,其中优化是精确定义的.
-- 图:集中价值函数缓解了其他政策变化的差异.
+即使不训练,CTDE也是有用的架构模式:
 
-在LLM代理系统中,非静止性表现为"我的代理工作了上个月,现在其他代理上游改变了,我的行为不当.
+- 在设计阶段,假设具有完整的团队可见性.
+- 在运行时,强制分散执行:每个智能体只看到`o_i`,我知道.
 
-### 这本课没有涵盖的内容
+这种模式迫使你显然维护每一个智能体状态,并提前思考部分可观测性.
 
-培训实际网络是9阶段的课程.本课程建立了脚本式政策版本,展示了CTDE,值分解和中心化的值模式,而没有梯度更新.目标是在您采集完整的 MARL库之前,将模式内部化.
+### 不平稳性问题 (非稳定性问题)
+
+许多智能体同时学习时,每个智能体的环境 (包含其他智能体的策略) 都不平稳.经典单智能体强化学习的证明不再存在. 本课的MARL算法都在处理这个问题:
+
+- 马德普格:全局评论家看到所有动作,因此其价值估计是平稳的.
+- 价值分解将学习移至最优性定义明确的联合Q 空间.
+- 图:集中式价值函数抑制其他智能体策略变化引起的方差.
+
+在LLM智能体系统中,不平稳性表现为: 我的智能体上个月恢复正常,现在上游另一个智能体变化了,我的就行为异常――使用CTDE 训练 MARL 是有理论依据的修复;提示层的修复更快,但不够持久――
+
+### 本课不涵盖的内容(本课不涵盖什么)
+
+实际网络训练属于第9阶段. 本课构建脚本化策略版本,不进行梯度更新,演示CTDE、价值分解和集中式价值模式.
 
 ```figure
 sw-ctde
 ```
 
-## 建立它
+## 动手构建(建造它)
 
-`code/main.py`通过两个代理合作的小网络世界,
+`code/main.py`在微型双智能体合作网格世界中实现了三个模式演示:
 
-- 环境: 4x4格格上的2个代理,一个奖励片. 奖励 = 1 如果任何代理达到片;任务完成.
-- `IndependentAgents`每个代理人对待其他代理人,
-- `MADDPGStyle`集中批评者计算了共同价值;演员政策从中更新.
-- `QMIXStyle`单调混合器的值分解.
-- `MAPPOStyle`集中价值函数; 政策更新与共享基线相比.
+- 环境:4×4 网格上有2个智能体、一个奖励点――任一智能体到达奖励点,则奖励 = 1,任务结束――
+- `IndependentAgents`作为基线,每个智能体将其他智能体视为环境.
+- `MADDPGStyle`根据这一更新,采用编写策略改进.
+- `QMIXStyle`价值分解的方法:使用单调混合器
+- `MAPPOStyle`集中式价值函数;策略相对共享基线更新──
 
-它们都运行相同的节目,并报告平均步骤到目标.
+四种方法运行相同的循环,报告达到目标的平均步数.
 
 运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-预期输出:独立代理平均采取6步;CTDE变体向3.5步相近 (最佳为4x4格式是3).尽管脚本的政策,但模式差异显示.
+预期输出:独立智能体平均需要约6步;CTDE 变体趋向约3.5步(4×4 网格的最佳值为3);;即使使用脚本化策略,仍然可以体现模式差异──
 
-## 用它
+## 实际使用(使用它)
 
-`outputs/skill-marl-picker.md`是一个选择一个MARL算法的技能,用于一个特定的多代理任务:合作与竞争,同质与异质,行动空间类型,规模,奖励信号.
+`outputs/skill-marl-picker.md`对于给定多智能机体任务选择 MARL 算法的技能,考虑合作或竞争,同构或异构,动作空间类型,规模和奖励信号.
 
-## 运送它
+## 交付上线(船它)
 
-果是很少见的.
+生产环境中 MARL 并不常见──确实使用时:
 
-- **Start with MAPPO.**报纸在2022年确定了这一点为基准; 首先将其复制,可以节省了几个星期的追求更精致的方法.
-- **Log every agent's observation and action stream.**没有任何特工的痕迹,就会无望.
-- **Separate training code from execution code.**执行路径真的只能看到`o_i`现在,我们要去.
-- **Reward shaping warning.**马尔对奖励设计非常敏感. 调整过程中有一种协调错误, 代理人学会利用它.
-- **For LLM agents**只有在互动数据+奖励信号+基础设施都存在时,才投资MARL培训.
+- **从 MAPPO 开始（Start with MAPPO）。**据报道,该研究报告已经确定了其基线地位;先复现它,可省下数周的追逐花哨方法时间.
+- **记录每个智能体的观察与动作流（Log every agent's observation and action stream）。**没有逐智能体轨迹,调试 MARL 几乎没有希望.
+- **分离训练代码与执行代码（Separate training code from execution code）。**让执行路径真正能看到`o_i`,我知道.
+- **奖励塑形警告（Reward shaping warning）。**对于奖励设计的极其敏感.
+- **对于 LLM 智能体（For LLM agents）**首先考虑提示层次的策略. 只有交互数据,奖励信号,基础设施全部准备好,才投入 MARL 训练.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`测量独立和MAPPO类代理之间的步骤到目标差距.在6×6网格上,差距是否会增加或缩小?
-2. 实施竞争型变体:两个代理,一个子,只有第一个达到的获得奖励. 哪个模式处理竞争清洁?
-3. 阅读MADDPG (arXiv:1706.02275) 第三节. 用自己的话语,用伪码符号实现精确的评论更新规则.
-4. 阅读MAPPO (arXiv:2103.01955). 为什么作者认为中心化价值+PPO在他们的基准上超过非政策 MARL?列出三个最强大的索赔.
-5. 应用CTDE作为一个假设的LLM代理系统的设计模式 (例如,研究代理+总结器+编码器).在设计时可用的联合信息是什么,而在运行时间无法使用?
+1. 运行`code/main.py`△测量独立智能体与MAPPO 风格智能体达到目标的步数差距――在6×6网格上,差距是否扩大或缩小?
+2. 实现竞争变体:两个智能体,一个奖励点,只有先到达者获得奖励.
+3. 阅读MADDPG(arXiv:1706.02275) 第3节──用你的表述,在伪代码中以符号形式实现精确的评论家更新规则──
+4. 阅读MAPPO(arXiv:2103.01955) ――作者为什么认为,集中式价值 + PPO 能在其基准上击败战略 MARL?列出三项最有力的主张──
+5. 作为设计模式,将CTDE应用到假想的LLM智能体系统 (例如研究智能体+摘要器+编码器) 什么联合信息在设计时可用,而在运行时不可用?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| MARL | "Multi-Agent RL" | Reinforcement learning for multi-agent systems. |
-| CTDE | "Centralized Training, Decentralized Execution" | Train with global info; deploy with local policies. |
-| MADDPG | "Multi-Agent DDPG" | CTDE with per-agent critic seeing all observations + actions. |
-| QMIX | "Value decomposition" | Monotonic mixing of per-agent Qs. Cooperative. |
-| MAPPO | "Multi-Agent PPO" | PPO with centralized value function. 2026 default baseline. |
-| Value decomposition | "Sum of individual Qs" | Joint Q represented as a monotone function of per-agent Qs. |
-| Non-stationarity | "Moving targets" | Each agent's env changes as others learn. The core MARL problem. |
-| On-policy / off-policy | "Learn from current / replay" | PPO is on-policy (MAPPO); DDPG and Q-learning are off-policy. |
-| SMAC | "StarCraft Multi-Agent Challenge" | Cooperative micromanagement benchmark; QMIX's homegrown ground. |
+| 多智能体强化学习（MARL） | “Multi-Agent RL” | 用于多智能体系统的强化学习。 |
+| 集中训练、分散执行（CTDE） | “Centralized Training, Decentralized Execution” | 利用全局信息训练；以局部策略部署。 |
+| MADDPG | “多智能体 DDPG（Multi-Agent DDPG）” | 使用逐智能体评论家的 CTDE；评论家看到所有观察与动作。 |
+| QMIX | “价值分解” | 对逐智能体 Q 做单调混合。用于合作环境。 |
+| MAPPO | “多智能体 PPO（Multi-Agent PPO）” | 具有集中式价值函数的 PPO。2026 年默认基线。 |
+| 价值分解（Value decomposition） | “各个 Q 之和” | 将联合 Q 表示为逐智能体 Q 的单调函数。 |
+| 非平稳性（Non-stationarity） | “移动目标” | 其他智能体学习时，每个智能体的环境随之变化。MARL 的核心问题。 |
+| 同策略 / 离策略（On-policy / off-policy） | “从当前策略 / 回放中学习” | PPO 是同策略（MAPPO）；DDPG 和 Q-learning 是离策略。 |
+| SMAC | “StarCraft Multi-Agent Challenge” | 合作式微操基准，QMIX 最初成长的试验场。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Lowe et al. — Multi-Agent Actor-Critic for Mixed Cooperative-Competitive Environments](https://arxiv.org/abs/1706.02275) MADDPG; 2017 年的 NeurIPS
-- [Rashid et al. — QMIX: Monotonic Value Function Factorisation for Deep Multi-Agent Reinforcement Learning](https://arxiv.org/abs/1803.11485) QMIX;ICML 2018 年
-- [Yu et al. — The Surprising Effectiveness of PPO in Cooperative Multi-Agent Games](https://arxiv.org/abs/2103.01955)MAPPO;神经系统2022年
-- [BAIR blog post on MAPPO](https://bair.berkeley.edu/blog/2021/07/14/mappo/)可读的MAPPO结果框架
-- [SMAC repository](https://github.com/oxwhirl/smac)星际飞行多代理挑战
+- [Lowe 等：用于混合合作竞争环境的多智能体行动者评论家（Multi-Agent Actor-Critic for Mixed Cooperative-Competitive Environments）](https://arxiv.org/abs/1706.02275)其他: 瘤学部
+- [Rashid 等：QMIX：深度多智能体强化学习的单调价值函数分解（Monotonic Value Function Factorisation for Deep Multi-Agent Reinforcement Learning）](https://arxiv.org/abs/1803.11485)果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果: 果:
+- [Yu 等：PPO 在合作多智能体游戏中的意外有效性（The Surprising Effectiveness of PPO in Cooperative Multi-Agent Games）](https://arxiv.org/abs/2103.01955)美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国: 美国:  美国:  美国: 美国: 美国: 美国:    美国: 美国:  美国:    美国:      美国:   美国: 美国:            美国:                    美国
+- [BAIR 关于 MAPPO 的博客文章（BAIR blog post on MAPPO）](https://bair.berkeley.edu/blog/2021/07/14/mappo/)简单地介绍MAPPO结果
+- [SMAC 仓库（SMAC repository）](https://github.com/oxwhirl/smac)星际飞行多代理挑战.

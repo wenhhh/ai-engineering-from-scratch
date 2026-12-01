@@ -1,135 +1,136 @@
-# 监督员/管弦乐员工作模式
+# 监督者 / 编排者-工作者模式(监督者 / 管弦乐员-工作者模式)
 
-> 一个主要代理人计划和代表;专业工作者在平行环境中执行并报告. 这就是安特罗皮克研究系统 (Claude Opus 4作为, Sonnet 4作为子基) 背后的模式,在内部研究评估中,测量为+90.2% 据Anthropic的工程文章报道,BrowseComp上的80%的差异仅仅是通过代币使用解释的. 这一课从原始人构建了监督模式,并涵盖了2026年的生产部署工程课程.
+> 一队领袖智能体负责规划和委派,专职工作者在并行上下文中执行并汇报.这是人类研究系统背后的模式.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib, `threading`)
-**Prerequisites:** Phase 16 · 04 (Primitive Model)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib, `threading`), TypeScript
+**Prerequisites:** Phase 16 · 04 原语模型（Primitive Model）
+**Time:** ~75 分钟
 
-## 问题
+## 问题(问题)
 
-研究是单代理系统失败的原型任务.你问"2023年至2026年间多代理系统发生了什么变化?" 一个单代理在连续阅读五篇论文,将其文本填写到一半,然后必须一起考虑它们.在达到第五篇时,它忘记了第一篇论文.它不能平行化.
+研究是单智能体系统失败的典型任务.你问2023至2026年多智能体系统发生了什么变化? 单智能体依次阅读五篇论文,其文本占下文的一半,然后再得到综合推理.
 
-监督模式解决了这一问题:一个领导代理计划搜索,委托每个子问题给一个工人,并合成.每个工人获得了自己的200k代币窗口,以满足一个狭窄的问题.领导从来没有看到原材料 只有工人的摘要.
+监督者模式解决这一点:领队智能体规划搜索,把每个小问题委托给工作者,最后综合结果――每个工作者为一个狭窄的问题获得自己的200万词元窗口――领队从来没有看到原始论文,只看工作者摘要――
 
-报告显示,在内部研究评估和单个Opus4中,Anthropic的生产研究系统报告了90.2%的数据. 同一篇文章指出,80%的BrowseComp变化仅仅是通过使用代币来解释的.
+综合性产量研究系统报告,在内部研究评估中,比单个Opus 4 提升了90.2%──同文指出,*仅仅使用词量*就能解释浏览器的差异80%──每个子智能体的全新上下文是主要机制──
 
-## 概念
+## 概念(概念)
 
-### 模式
+### 模式(模式)
 
 ```
                  ┌──────────────┐
-                 │   Lead       │  plans, decomposes,
-                 │  (Opus 4)    │  synthesizes
+                 │   主智能体   │  规划、分解、
+                 │  (Opus 4)    │  综合
                  └──┬────┬───┬──┘
                     │    │   │
             ┌───────┘    │   └───────┐
             ▼            ▼           ▼
       ┌─────────┐  ┌─────────┐  ┌─────────┐
-      │ Worker1 │  │ Worker2 │  │ Worker3 │
+      │ 工作者1 │  │ 工作者2 │  │ 工作者3 │
       │(Sonnet) │  │(Sonnet) │  │(Sonnet) │
       └─────────┘  └─────────┘  └─────────┘
-         fresh       fresh        fresh
-         context     context      context
+         全新         全新         全新
+         上下文       上下文       上下文
 ```
 
-子从来没有读到原材料. 工人从来没有看到彼此的工作,直到子合成. 每个箭头都是一个狭窄的文物.
+领队从不读原始材料.直到领队综合时,工作者也看不到彼此工作.
 
-### 为什么它赢得
+### 为什么有效 (为什么它赢得)
 
 三个机制:
 
-1. **Fresh context per subagent.**调查"FIPA-ACL遗产"的工人没有带上40万代币,
-2. **Specialization via prompt.**领导的提示是"分解和合成",而不是"研究".每个工作者的提示是狭窄的:"找到X变化的东西".
-3. **Parallelism.**工人同时运行.`max(worker_times) + plan + synthesis`没有`sum(worker_times)`现在,我们要去.
+1. **每个子智能体拥有全新上下文（Fresh context）。**研究FIPA-ACL 传承工作者不携带领队规划时消耗的40万字元,而是为一个问题获得200万窗口.
+2. **通过提示词专门化。**领队提示词是分解与综合,不是研究──每个工作者提示词范围狭窄:找出X的变化──聚焦提示词产生聚焦输出──
+3. **并行性（Parallelism）。**工作者并发运行──墙钟时间`max(worker_times) + plan + synthesis`而不是`sum(worker_times)`,我知道.
 
-### 工程课程 (人类学2025年)
+### 工程经验(工程课,人类2025年)
 
-对于2026年,这份"人类"文章列出了一些仍然与2026年相关的生产课程:
+文章列出了几种到2026年仍在使用的生产经验:
 
-- **Scale effort to query complexity.**简单的查询:一个代理,3-10个工具调用.复杂的查询:10个代理. 领先者必须估计这一点,而不是调用者.
-- **Broad then narrow.**首先将其分解成广泛的子问题,然后在答案要求深度时,每次子问题就会产生更多的工人.
-- **Rainbow deployments.**机器人是长期的,充满状态的.传统的蓝绿色不起作用.人类使用彩虹:新版本逐步推出,而旧版本会耗尽.
-- **Token usage dominates.**单代理的代币是15x. 只有任务值证明成本时运行.
+- **按查询复杂度调整投入（Scale effort）。**简单查询:一个智能体,3-10次工具调用――复杂查询:10个以上智能体――必须由领队估计而不是调用者――
+- **先广后窄。**首先分解成宽泛子的问题,如果答案需要深入挖掘,再为每个子问题创建更多工作者.
+- **彩虹部署（Rainbow deployments）。**智能体长时间运行且有状态,传统蓝绿部署不适用――人类用彩虹部署:旧版本逐渐完成存量工作,同时逐渐推出新版本――
+- **词元使用量占主导。**多智能体约消耗单智能体15倍词元――只有任务值足以支持成本,才运行――
 
-### 图表原生转折
+### 图原生的转向 (图原生的转向)
 
-拉格格拉夫最初发送了一个`langgraph-supervisor`具有高水平的图书馆`create_supervisor`帮助人. 在2025年,兰格链将推转移到直接通过工具调用实现监督模式,因为工具调用对监督者看到的东西给予更多控制 (文本工程).图书馆仍然运行; 文档现在建议使用工具调用形式.
+首先提供了 LangGraph`langgraph-supervisor`库及高级辅助函数`create_supervisor`△2025年,长链 改为推直接通过工具调用实现监督者模式,因为工具调用能更好地控制*监督者看什么*,即上下文工程 (文本工程) △库仍然可用,但文档现在推工具调用形式──
 
-### 失败模式
+### 故障模式 (故障模式)
 
-- **Lead hallucinates the plan.**如果引擎引发了不解解答真正的问题的子问题,
-- **Workers over-explore.**没有明确的范围限制,工人超越了分配给他们的子问题,
-- **Synthesis conflicts.**两个工人返回矛盾的事实. 领先者要么重新问 (添加一轮) 或明确指出分歧. 默默选择一边是最严重的失败:用户永远不知道分歧发生了.
+- **领队为计划产生幻觉。**如果领导队伍所产生的子问题没有分解真实问题,工作者就会对错误目标进行精确的研究.
+- **工作者过度探索。**没有明确范围边界,工作者会偏离分配的子问题,污染综合步骤.
+- **综合冲突（Synthesis conflicts）。**两个工作者回归矛盾的事实――领队必须重新询问――增加一轮),或明确指出分歧――静默选择一方是最糟糕的失败:用户根本不知道曾有分歧――
 
-### 当监督员错误时
+### 何时不适合监督者 (当监督人错误时)
 
-- **Sequential tasks.**如果步骤2实际上需要步骤1的输出,并行性就不会买到任何东西.使用管道 (CrewAI序列,LangGraph线形图).
-- **Simple queries.**单个代理人处理它们更快,更便宜.
-- **Strict determinism.**监督者使用LLM选定的代表. 静态图表在审计/重播更重要时比适应性更好.
+- **串行任务。**如果第二步确实需要第一步输出,并行不会带来收益.
+- **简单查询。**单智能体处理更快,更便宜.
+- **严格确定性。**监督者采用 LLM 选择式委派;;审计/重放比适应性更重要时,静态图更合适;;
 
 ```figure
 supervisor-hierarchy
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`执行一个由三个平行工人组成的监督员工,使用`threading`将查询分解成子问题,工人同时对每个子问题进行运行,合成.没有真正的LLM工人编写以模拟搜索和总结.
+`code/main.py`使用 `threading`实现管理三行工作者的监督者──领队把查询拆成子问题,工作者分别并发处理,再由领队综合──不使用真实LLM,工作者以脚本模拟获取资料并生成摘要──
 
 关键结构:
 
-- `Lead.plan(query)`问题分为3个子问题.
-- `Worker.run(sub_q)`返回假摘要 (可能是生产中的任何使用工具的代理).
-- `Lead.run(query)`它们将工人分为线程,结合和合成.
+- `Lead.plan(query)`问题将分成三个问题.
+- `Worker.run(sub_q)`返回模拟摘要(生产中可替换为任意工具使用智能体) 』
+- `Lead.run(query)`在线中启动工作者,等待线程结束,再综合结果.
 
 运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-输出显示了计划,并行工作者跟踪了开始/结束时间标签,以及最终合成.你可以看到墙钟的胜利:三名0.3秒的工人在0.35秒内跑,而不是0.9.
+输出展示计划、包括起止时间的并行工作者轨迹,以及最终综合结果――你可以看到钟钟时间收益:三个时间耗时0.3秒工作者完成在0.35秒内,而不是0.9秒.
 
-## 用它
+## 实际应用 (使用它)
 
-`outputs/skill-supervisor-designer.md`通过使用者查询,生成一个监督模式设计:导向系统提示,工作者角色,子问题分解规则和合成模板. 在构建新的研究式代理系统之前,使用此.
+`outputs/skill-supervisor-designer.md`接收用户查询,生成监督者模式设计:领队系统提示词、工作者角色、子问题分解规则、综合模板──构建新的研究型智能体系统前使用它──
 
-## 运送它
+## 交付成果(发送它)
 
-在部署监督模式之前,检查列表:
+部署监督者模式前的检查清单:
 
-- **Model pairing.**在推理层模型上 (Opus类,`o3`工人在更快,更便宜的模型上 (Sonnet, `o4-mini`)
-- **Worker timeout.**任何超过2倍的平均运行时间的工人都会被杀害; 领先者要么以更窄的范围重新生长,要么没有它.
-- **Token cap per worker.**强制限制 (例如,预期的合成输入10倍) 阻止逃离工人
-- **Observability.**追踪领导的计划,每个员工的工具调用,以及合成. 这是任何后期调试的基础.
-- **Rainbow rollout.**长期经营的代理人需要逐步的版本转换,而不是热交换.
+- **模型搭配（Model pairing）。**领队使用推理级模型(Opus 级,,,`o3`级),工作者使用更快,更便宜的模型(Sonnet、`o4-mini`
+- **工作者超时。**超过运行时间中位数2倍的工作人员将被终止;领队缩小范围重建,或缺少它也继续.
+- **每个工作者的词元上限。**硬限制 (例如预期综合输入的10倍) 可以防止失控的员工耗尽预算.
+- **可观测性（Observability）。**追踪领导队计划,每个员工的工具调用和综合过程,这是后调试的基础.
+- **彩虹发布（Rainbow rollout）。**长时间运行的有状态智能体需要逐步的版本转换,而不是热替换.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`现在,我们可以看到一个新的方法,然后修改引擎到5个工人而不是3.观察墙钟效果.在哪个工人数量上,在这个演示中,产生的总成本超过了平行节省?
-2. 执行员工时间限制:杀死超过0.5秒的员工,让领先者合成剩余的结果.
-3. 另外,如果两个工人回复矛盾的答案,领导者会注意到不同意见,而不是选择一个.
-4. 列出这款玩具演示需要采用的三种做法,才能在生产中运行.
-5. 比较兰格拉夫的情况`create_supervisor`什么让你更好地控制监督者看到的东西?为什么人类明确地将仅次答案而不是原始工人背景合成?
+1. 运行`code/main.py`在这个演示中,工人数量达到多少时,创建开销会超过并行节省?
+2. 实现工作者超时:终止超过0.5秒工作者,让领队综合剩余结果.
+3. 为领队综合增加冲突检测:如果两个工作者回复矛盾答案,领队指出分歧而不是选择一方――不调用LLM 如何检测矛盾?
+4. 阅读人类研究 系统工程文章,列出这个简化演示要投入生产需要采用的三种实践.
+5. 较较老版本的LangGraph`create_supervisor`为什么人类明确只向综合步骤传递子答案而不是工作者原始上下文?
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Supervisor | "Lead agent" | An orchestrator agent that plans, delegates, and synthesizes. Does not do the work itself. |
-| Worker | "Subagent" | A focused agent invoked by the supervisor with narrow scope and its own context window. |
-| Orchestrator-worker | "Supervisor pattern" | Same thing, different name. The 2026 literature uses both. |
-| Fresh context | "Clean window" | A worker's context starts from its system prompt and assigned question, not the lead's history. |
-| Rainbow deployment | "Gradual rollout" | Long-running stateful agents need versioned drain-and-replace, not blue-green. |
-| Token dominance | "Context is the variable" | 80% of research-eval variance comes from total tokens used, not model choice, per Anthropic. |
-| Scale effort | "Match agent count to complexity" | Lead estimates query difficulty, spawns 1 vs 10+ workers accordingly. |
-| Synthesis conflict | "Workers disagree" | Two workers return contradictory facts; the lead must surface disagreement, not silently pick one. |
+| 监督者（Supervisor） | “领队智能体” | 负责规划、委派和综合的编排智能体，不亲自执行工作。 |
+| 工作者（Worker） | “子智能体” | 由监督者调用、范围狭窄并拥有独立上下文窗口的聚焦智能体。 |
+| 编排者-工作者（Orchestrator-worker） | “监督者模式” | 同一事物的不同名称，2026 年文献中两者都有使用。 |
+| 全新上下文（Fresh context） | “干净窗口” | 工作者上下文从自身系统提示词和分配的问题开始，不含领队历史。 |
+| 彩虹部署（Rainbow deployment） | “渐进发布” | 长时间运行的有状态智能体需要按版本排空存量再替换，而非蓝绿部署。 |
+| 词元主导（Token dominance） | “上下文是变量” | 据 Anthropic，研究评估 80% 的方差来自总词元用量，而非模型选择。 |
+| 调整投入（Scale effort） | “智能体数量匹配复杂度” | 领队估计查询难度，据此创建 1 个或 10 个以上工作者。 |
+| 综合冲突（Synthesis conflict） | “工作者意见不一” | 两个工作者返回矛盾事实；领队必须呈现分歧，而非静默选一方。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Anthropic engineering — How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system)监管模式的生产参考
-- [LangGraph workflows and agents](https://docs.langchain.com/oss/python/langgraph/workflows-agents) 工具调用监督者现在是建议的形式
-- [LangGraph supervisor reference](https://reference.langchain.com/python/langgraph-supervisor)传统的辅助器,仍在2026年生产中使用
-- [OpenAI cookbook — Orchestrating Agents: Routines and Handoffs](https://developers.openai.com/cookbook/examples/orchestrating_agents)基于转让的监管变体
+- [Anthropic 工程：我们如何构建多智能体研究系统（How we built our multi-agent research system）](https://www.anthropic.com/engineering/multi-agent-research-system)监督者模式的生产参考
+- [LangGraph 工作流与智能体（LangGraph workflows and agents）](https://docs.langchain.com/oss/python/langgraph/workflows-agents)现推工具调用式监督者
+- [LangGraph 监督者参考（LangGraph supervisor reference）](https://reference.langchain.com/python/langgraph-supervisor)旧辅助库,2026年生产中仍在使用中
+- [OpenAI 示例指南：编排智能体，例程与交接（Orchestrating Agents: Routines and Handoffs）](https://developers.openai.com/cookbook/examples/orchestrating_agents)基于交接的监督者变体

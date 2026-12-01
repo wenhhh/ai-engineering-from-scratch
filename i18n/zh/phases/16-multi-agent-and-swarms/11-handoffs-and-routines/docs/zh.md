@@ -1,27 +1,27 @@
-# 无国籍乐团
+# 交接与例程:无状态编排(交付和日常 无国籍管弦乐队)
 
-> 开通AI的Swarm (2024年10月) 将多代理管弦乐器成两个原始:**routines**(指令+工具作为系统提示) 和 **handoffs**(一个工具可以返回另一个代理人). 没有国家机器,没有分支的DSL 通过调用正确的交付工具来LLM路线. 产品后代是OpenAI代理SDK (2025年3月). 群本身仍然是最清洁的概念参考其整个来源适合几百条线. 模式是病毒的,因为API表面大致是"代理 =提示 +工具;交付 =函数返回代理".限制:无状态,因此内存是调用者的问题.
+> 开放AI Swarm(2024年10月) 将多智能体编排提炼为两种原语:**例程（Routine）**,即作为系统提示词的指令+工具;**交接（Handoff）**没有状态机或分支领域的特定语言(DSL),LLM 调用正确交接工具来路由.OpenAI Agents SDK(2025年3月) 是生产继任者.Swarm 本身仍然是最清晰的概念参考,全部源码仅几百行.模式广泛流行,因为接口大致就是智能体 =提示词 + 工具;交接 = 返回智能体的函数.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
-**Prerequisites:** Phase 16 · 04 (Primitive Model)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib), TypeScript
+**Prerequisites:** Phase 16 · 04 原语模型（Primitive Model）
+**Time:** ~60 分钟
 
-## 问题
+## 问题(问题)
 
-每个多代理框架都希望你学习其DSL: 兰格拉夫节点和边缘,CrewAI团队和任务,AutoGen GroupChat和管理者.
+每个多智能体框架都需要学习其DSL:长图节点和边缘、CrewAI 团队和任务、AutoGen 群聊和管理者──DSL是真实的抽象,但让事情显得比实际需要更重──
 
-群众推向相反的方向:使用模型已经拥有的工具调用功能.交付成为工具调用.调音器是目前进行对话的任何代理.状态机器隐含于代理系统的提示.
+交互成为工具调用能力,当前持有对话的智能体就是编排者,状态机隐含在智能体系统提示词中.
 
-## 概念
+## 概念(概念)
 
-### 两个原始人
+### 两种原语(两个原始)
 
-**Routine.**系统提示,定义代理人的角色和可用的工具. 想象它像一个有范围的指令集:"你是一个分类代理;如果用户询问退款,请交给退款代理.
+**例程（Routine）。**定义智能体角色和可用工具的系统提示词,可视为一组有限范围的指令:你是分流智能体;若用户询问退款,交给退款智能体――
 
-**Handoff.**群运行时间检测到代理返回值,并将活跃代理转换为下一个轮.
+**交接（Handoff）。**智能体可调用、返回新代理 对象的工具──群众 运行时检测 检测代理 返回值,将下一轮活动智能体转换为它──
 
-这就是整个抽象.
+这就是全部抽象.
 
 ```
 def transfer_to_refunds():
@@ -34,106 +34,107 @@ triage_agent = Agent(
 )
 ```
 
-根据用户的信息,分类代理的系统提示使其选择正确的交付.
+分流智能体系统提示词让它根据用户消息选择正确交接.
 
-### 为什么它是病毒的
+### 为何流行(为什么它是病毒的)
 
-- **Small API.**需要学习的两个概念.
-- **Uses what the model already does.**工具调用已经在供应商中达到生产级.
-- **No state-machine burden.**你不描述图表; 代理人的提示描述他们交给谁.
+- **小型 API。**只有学习两个概念.
+- **复用模型已有能力。**各服务商的工具调用已经达到生产阶段.
+- **没有状态机负担。**不必描述图;智能体提示词描述交接给谁――
 
-### 无国籍贸易
+### 无状态权衡 (无国籍贸易)
 
-运行期间,该框架保留了消息历史,但它没有保留任何东西.内存,连续性,长时间运行任务所有电话调用者的问题.
+运行中保存消息历史,但没有持久化任何内容.
 
-在生产中 (OpenAI Agents SDK,2025年3月) 这是一个主要的变化:SDK添加了内置的会议管理,防护窗和追踪,同时保持了原始的交付.
+产产继任者OpenAI代理SDK (OpenAI Agents SDK) 的主要变化之一是:保留交接原语,同时增加内置会话管理、防护机制和追踪――
 
-### /合时
+### /交接何时适合 (当/手套适合)
 
-- **Triage patterns.**前线代理将用户送到专家那里.
-- **Skill-based handoffs.**"如果任务需要代码,请打电话给编码师;如果需要研究,请打电话给研究人员".
-- **Short, bounded conversations.**客户支持,常见问题,简单的工作流程.
+- **分流模式（Triage patterns）。**一线智能体将用户路由给专职智能体――
+- **基于技能的交接。**任务需要代码就调用编码者,需要研究就调用研究员.
+- **短而有界的对话。**客服、常见问题到工单、简单工作流――
 
-### 当群众扎时
+### 群众的困难场景 (当群众的斗争)
 
-- **Long sessions with shared memory.**交换将对话状态重置为新代理的提示加上历史.
-- **Parallel execution.**交换是一次性  活动代理交换.平行需要调用者调用多个Swarm运行.
-- **Audit and replay.**无国籍的运行很难完全重复;LLM的交付选择不是确定性的.
+- **有共享记忆的长会话。**交接将对话状态重置为新智能体提示词加历史――没有调用者管理的记忆,就没有跨智能体持久状态――
+- **并行执行。**交接每次只换一个活动智能体――并行需要调用者编排多次 Swarm运行――
+- **审计与重放。**无状态运行难以精确重放;LLM的交往选择不确定性.
 
-### 开放AI代理 SDK (2025年3月)
+### 开放AI代理 SDK(2025年 3 月 / 2025年3月)
 
-生产继任者补充说:
+生产继任者增加:
 
-- **Session state.**连续的线程.
-- **Guardrails.**输入/输出验证.
-- **Tracing.**任何工具的通话和交付都记录下来.
-- **Handoff filters.**控制在传递中转移的背景.
+- **会话状态（Session state）。**跨运行持久对话线程
+- **防护机制（Guardrails）。**输入输出验证子。
+- **追踪（Tracing）。**记录每次调用和交接的工具.
+- **交接过滤器（Handoff filters）。**控制交接转移哪些上下文.
 
-交付原始品存活下来; 生产 ergonomics 加入了它.
+交接原语可以保留,周围增加了生产易用性功能.
 
 ### 群众与群众聊天
 
-两者都使用了LLM驱动的路由,但它们在**who picks next**其他:
+两者都使用法学士 驱动路由,但**谁选下一位**不同:
 
-- 集团聊天:选手 (函数或LLM) 从外部选择下一个扬声器.
-- 现在的代理人通过传递工具来选择继任者.
+- 集团聊天:外部选择器 (函数或 LLM)选择下一发言人──
+- 现在智能体通过交接工具选择继任者.
 
-群众是"代理决定下一步";群众聊天是"管理者决定下一步".群众的决定生活在活跃的代理工具调用;群众聊天生活在 `GroupChatManager`现在,我们要去.
+群众是智能体决定下一步,群众聊天是管理者决定下一步.`GroupChatManager`,我知道.
 
 ```figure
 sw-handoff-routing
 ```
 
-## 建立它
+## 动手实现(建立它)
 
-`code/main.py`实现从零开始的Swarm:一个代理数据类,一个转移机制 (工具返回代理),以及一个检测代理开关的运行循环.
+`code/main.py`从零实现 Swarm:代理 数据类 交通信机制 工具返回代理) 检测智能体转换的运行循环.
 
-演示:一个分类代理向退款,销售或支持专家提供路线.每个专家都有自己的工具.运行循环打印每一个交付.
+演示:分流智能体路由给退款、销售或支持专职智能体──各自拥有工具,运行循环打印每次交接──
 
 运行:
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-`outputs/skill-handoff-designer.md`设计一个给定任务的交付拓:哪些代理存在,哪些交付可以调用,哪些背景转移.
+`outputs/skill-handoff-designer.md`为了确定任务设计交互拓:有哪些智能体,各可调用哪些交互,转移哪些上下文.
 
-## 运送它
+## 交付成果(发送它)
 
-检查列表:
+检查清单:
 
-- **Handoff logging.**每次交付都会记录一个事件,从代理到代理,
-- **Context transfer rules.**决定什么是转发:完整的历史 (昂贵),最后的N消息,或总结.
-- **Guardrail on handoff.**必须验证向不同工具权限的专家交付的信息 否则即时注射可能会导致不必要的交付.
-- **Loop detection.**两位代理交往往往是常见的失败; 通过简单的最后K环检查检测.
-- **Fallback agent.**如果没有转移目标, 返回安全默认状态.
+- **交接日志。**每次联系写入包含来源智能体,目标智能体,上下文快照的追踪事件.
+- **上下文转移规则。**决定转移完整历史,还是摘要.
+- **交接防护机制。**专职智能体交互必须认证,否则提示词注入可强制触发非预期交互.
+- **循环检测。**两个智能体来回交互是常见故障;使用简单的最近K次环检查检查.
+- **兜底智能体。**目标不存在时,回到安全默认智能体.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`确认第二轮的活跃代理是退款的.
-2. 添加一个循环检测规则:如果同样的两个代理连续3次交出,强迫出口.
-3. 阅读OpenAI Agents SDK文件. 执行"总结在总结"版本:前入代理接管之前,退出代理将文本压缩到一个子弹总结.
-4. 如何将Swarm传递与GroupeChatManager选项进行比较.
-5. 阅读Swarm的厨师书 (https://developers.openai.com/cookbook/examples/orchestrating_agents确定一个明确的设计决定,Swarm将OpenAI Agents SDK更改或保留.
+1. 运行`code/main.py`分流到退款智能体,确认第二轮活动智能体是退款智能体.
+2. 增加循环检测规则:与两个智能体连续交互 3次就强制退出,设计底行为.
+3. 阅读OpenAI代理SDK 交接过器文档――实现交接时摘要:移交方先把上下文缩为要点摘要,再让接收方接管──
+4. 比较Swarm 交接与群众聊天管理者 选择器──哪种模式使提示词注入更严重,为什么?
+5. 阅读 群众示例指南(https://developers.openai.com/cookbook/examples/orchestrating_agents），指出开放AI代理 SDK 改变或保留一个明确的群体 设计决策.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| Routine | "The agent prompt" | System prompt + tool list. Defines role and available handoffs. |
-| Handoff | "Transfer to another agent" | A tool the active agent can call that returns a new Agent. The runtime switches active agent. |
-| Stateless | "No memory between runs" | Swarm does not persist anything; memory is the caller's responsibility. |
-| Active agent | "Who's speaking now" | The agent currently holding the conversation. Handoff changes this. |
-| Context transfer | "What moves on handoff" | Policy for what history the incoming agent sees: full, last N, or summarized. |
-| Handoff loop | "Agents ping-pong" | Failure mode where two agents keep handing back to each other. |
-| OpenAI Agents SDK | "Production Swarm" | March 2025 successor; adds sessions, guardrails, tracing on top of the handoff primitive. |
-| Handoff filter | "Gate on transfer" | SDK feature to inspect and modify context at the handoff boundary. |
+| 例程（Routine） | “智能体提示词” | 系统提示词 + 工具列表，定义角色和可用交接。 |
+| 交接（Handoff） | “转给另一个智能体” | 活动智能体可调用、返回新 Agent 的工具，运行时切换活动智能体。 |
+| 无状态（Stateless） | “运行间没有记忆” | Swarm 不持久化任何内容，记忆由调用者负责。 |
+| 活动智能体（Active agent） | “现在谁在说” | 当前持有对话的智能体，交接改变它。 |
+| 上下文转移（Context transfer） | “交接带走什么” | 接收智能体可见历史的策略：完整、最近 N 条或摘要。 |
+| 交接循环（Handoff loop） | “智能体来回推” | 两个智能体不断交回彼此的故障模式。 |
+| OpenAI Agents SDK | “生产级 Swarm” | 2025 年 3 月继任者，在交接原语之上增加会话、防护、追踪。 |
+| 交接过滤器（Handoff filter） | “转移关卡” | SDK 在交接边界检查和修改上下文的功能。 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [OpenAI cookbook — Orchestrating Agents: Routines and Handoffs](https://developers.openai.com/cookbook/examples/orchestrating_agents)参考文献
-- [OpenAI Swarm repo](https://github.com/openai/swarm)原始实施,作为概念参考
-- [OpenAI Agents SDK docs](https://openai.github.io/openai-agents-python/)生产继任者,会议和追踪
-- [Anthropic handoff-in-Claude notes](https://docs.anthropic.com/en/docs/claude-code)如何使用类似交付模式的Cloed Code子代码`Task`
+- [OpenAI 示例指南：编排智能体，例程与交接（Orchestrating Agents: Routines and Handoffs）](https://developers.openai.com/cookbook/examples/orchestrating_agents)参考说明
+- [OpenAI Swarm 仓库（repo）](https://github.com/openai/swarm)保留作概念参考的原始实现
+- [OpenAI Agents SDK 文档（docs）](https://openai.github.io/openai-agents-python/)提供会话与追踪的生产继任者
+- [Anthropic Claude 交接说明（handoff-in-Claude notes）](https://docs.anthropic.com/en/docs/claude-code)克劳德代码 子智能体如何通过`Task`使用类似交接模式
