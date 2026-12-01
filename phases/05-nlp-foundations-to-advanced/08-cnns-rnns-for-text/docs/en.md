@@ -3,7 +3,7 @@
 > 卷积学习 n 元词组，循环保存记忆。两者都被注意力取代，但在受限硬件上仍有价值。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 3 · 11（PyTorch 入门，PyTorch Intro），阶段 5 · 03（词嵌入，Word Embeddings），阶段 4 · 02（从零实现卷积，Convolutions from Scratch）
 **Time:** ~75 分钟
 

@@ -3,7 +3,7 @@
 > 2026 年的音频语言模型能对语音、环境声音和音乐进行推理。Qwen2.5-Omni-7B 在 MMAU-Pro 上追平 GPT-4o Audio，Audio Flamingo Next 在 LongAudioBench 上超过 Gemini 2.5 Pro。开放与封闭模型间的差距基本消失，唯独多音频任务上，所有模型都接近随机水平。
 
 **Type:** Learn
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 6 · 04（自动语音识别），阶段 12 · 03（视觉语言模型），阶段 7 · 10（音频 Transformer）
 **Time:** ~45 分钟
 

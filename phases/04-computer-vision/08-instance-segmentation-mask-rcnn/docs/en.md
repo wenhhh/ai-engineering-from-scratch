@@ -84,10 +84,10 @@ RoIAlign 无需额外代价，就将 COCO 掩码 AP 提高 3–4 个百分点。
 
 ### 损失（Losses）
 
-Mask R-CNN 将四项损失相加：
+Mask R-CNN 将五项损失相加：
 
-```
-L = L_rpn_cls + L_rpn_box + L_box_cls + L_box_reg + L_mask
+```math
+L = L_{\text{rpn\_cls}} + L_{\text{rpn\_box}} + L_{\text{box\_cls}} + L_{\text{box\_reg}} + L_{\text{mask}}
 ```
 
 - `L_rpn_cls`、`L_rpn_box`：RPN 候选区域的目标存在性与框回归损失。
@@ -261,7 +261,7 @@ def train_step(model, images, targets, optimizer):
     return {k: v.item() for k, v in loss_dict.items()}
 ```
 
-`targets` 列表必须包含逐图像字典，带有 `boxes`、`labels` 和 `masks`，其中掩码为 `(num_instances, H, W)` 二值张量。模型根据 `model.training`，训练时返回四项损失的字典，评估时返回预测列表。
+`targets` 列表必须包含逐图像字典，带有 `boxes`、`labels` 和 `masks`，其中掩码为 `(num_instances, H, W)` 二值张量。模型根据 `model.training`，训练时返回五项损失的字典，评估时返回预测列表。
 
 `pycocotools` 评估器同时输出框和掩码的 mAP@IoU=0.5:0.95；必须看两个数值，才能知道瓶颈在边界框头还是掩码头。
 

@@ -61,7 +61,7 @@ flowchart LR
 
 ### 匈牙利算法（The Hungarian algorithm）
 
-给定 `M x N` 代价矩阵（轨迹数乘检测数），寻找使总代价最小的一对一分配。代价通常为 `1 - IoU(track_bbox, detection_bbox)`，或外观特征的负余弦相似度。运行时间为 O((M+N)^3)；当 M、N 不超过约 1000 时，Python 中通过 `scipy.optimize.linear_sum_assignment` 运行已足够快。
+给定 `M x N` 代价矩阵（轨迹数乘检测数），寻找使总代价最小的一对一分配。代价通常为 `1 - IoU(track_bbox, detection_bbox)`，或外观特征的负余弦相似度。运行时间为 $O((M+N)^3)$；当 $M, N$ 不超过约 1000 时，Python 中通过 `scipy.optimize.linear_sum_assignment` 运行已足够快。
 
 ### ByteTrack 的关键思路（ByteTrack's key idea）
 
@@ -69,7 +69,7 @@ flowchart LR
 
 ### SAM 2 基于记忆的跟踪（SAM 2 memory-based tracking）
 
-SAM 2 通过保存各实例时空特征的**记忆库（Memory Bank）**处理视频。给定一帧上的提示（点击、边界框、文本），它将实例编码到记忆中。后续帧通过记忆与新帧特征的交叉注意力，解码出同一实例在新帧中的掩码。
+SAM 2 通过保存各实例时空特征的**记忆库（Memory Bank）**处理视频。给定一帧上的提示（点击、边界框或掩码），它将实例编码到记忆中。后续帧通过记忆与新帧特征的交叉注意力，解码出同一实例在新帧中的掩码。
 
 无需卡尔曼滤波器，也无需匈牙利分配，关联隐含在记忆注意力操作中。
 

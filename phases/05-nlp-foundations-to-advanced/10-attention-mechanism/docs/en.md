@@ -3,7 +3,7 @@
 > 解码器不再盯着压缩摘要猜测，而是查看整个源序列。此后的发展，就是注意力加工程。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 5 · 09（序列到序列模型，Sequence-to-Sequence Models）
 **Time:** ~45 分钟
 

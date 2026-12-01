@@ -3,7 +3,7 @@
 > “t 蕴含 h”意味着人类读完 t 会认为 h 为真。NLI 的任务是预测蕴含、矛盾或中立。表面平淡，却是生产系统的重要支撑。
 
 **Type:** Learn
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 5 · 05（情感分析 Sentiment Analysis）、阶段 5 · 13（问答 Question Answering）
 **Time:** 约 60 分钟
 

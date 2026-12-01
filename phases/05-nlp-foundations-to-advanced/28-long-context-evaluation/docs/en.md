@@ -3,7 +3,7 @@
 > Gemini 3 Pro 标称 10M 词元上下文，但在 1M 词元下，8 针 MRCR 得分降至 26.3%。标称不等于可用。长上下文评估告诉你部署模型的实际容量。
 
 **Type:** Learn
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 5 · 13（问答 Question Answering）、阶段 5 · 23（分块策略 Chunking Strategies）
 **Time:** 约 60 分钟
 

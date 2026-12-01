@@ -74,11 +74,13 @@ flowchart LR
 
 原始 `tx, ty, tw, th` 不是边界框坐标，而是回归目标，绘制前需要变换：
 
-```
-中心 x    = (sigmoid(tx) + cell_x) * stride
-中心 y    = (sigmoid(ty) + cell_y) * stride
-宽度      = anchor_w * exp(tw)
-高度      = anchor_h * exp(th)
+```math
+\begin{aligned}
+\text{centre } x &= (\sigma(t_x) + \text{cell}_x) \cdot \text{stride} \\
+\text{centre } y &= (\sigma(t_y) + \text{cell}_y) \cdot \text{stride} \\
+\text{width} &= \text{anchor}_w \cdot \exp(t_w) \\
+\text{height} &= \text{anchor}_h \cdot \exp(t_h)
+\end{aligned}
 ```
 
 `sigmoid` 将中心偏移限制在单元内部；`exp` 让宽度可以相对锚框自由缩放，而不改变符号；`stride` 将网格坐标缩放回像素。从 v2 起，每个 YOLO 版本的解码步骤都相同。
@@ -87,11 +89,11 @@ flowchart LR
 
 检测中衡量两个边界框相似度的通用指标：
 
-```
-IoU(A, B) = area(A intersect B) / area(A union B)
+```math
+\mathrm{IoU}(A, B) = \frac{\mathop{\mathrm{area}}(A \cap B)}{\mathop{\mathrm{area}}(A \cup B)}
 ```
 
-IoU = 1 表示完全相同，IoU = 0 表示没有重叠。预测框与真实框之间的 IoU 决定预测是否计为真正例，通常要求 IoU >= 0.5。两个预测框之间的 IoU 则用于非极大值抑制（Non-Maximum Suppression，NMS）去重。
+$\mathrm{IoU} = 1$ 表示完全相同，$\mathrm{IoU} = 0$ 表示没有重叠。预测框与真实框之间的 IoU 决定预测是否计为真正例，通常要求 $\mathrm{IoU} \ge 0.5$。两个预测框之间的 IoU 则用于非极大值抑制（Non-Maximum Suppression，NMS）去重。
 
 ### 非极大值抑制（Non-maximum suppression）
 
@@ -113,11 +115,13 @@ NMS(boxes, scores, iou_threshold):
 
 YOLO 损失是三类损失的加权和：
 
-```
-L = lambda_coord * L_box(pred, target, where obj=1)
-  + lambda_obj   * L_obj(pred, 1,     where obj=1)
-  + lambda_noobj * L_obj(pred, 0,     where obj=0)
-  + lambda_cls   * L_cls(pred, target, where obj=1)
+```math
+\begin{aligned}
+L = {} & \lambda_{\text{coord}} \cdot L_{\text{box}}(\text{pred}, \text{target}, \text{where obj}=1) \\
++ {} & \lambda_{\text{obj}} \cdot L_{\text{obj}}(\text{pred}, 1, \text{where obj}=1) \\
++ {} & \lambda_{\text{noobj}} \cdot L_{\text{obj}}(\text{pred}, 0, \text{where obj}=0) \\
++ {} & \lambda_{\text{cls}} \cdot L_{\text{cls}}(\text{pred}, \text{target}, \text{where obj}=1)
+\end{aligned}
 ```
 
 只有包含目标的单元贡献边界框回归和分类损失。没有目标的单元只贡献目标存在性损失，教会模型保持静默。`lambda_noobj` 通常较小，约 0.5，因为绝大多数单元为空，否则会主导总损失。
@@ -199,8 +203,10 @@ def encode(box_xyxy, cell_x, cell_y, stride, anchor_wh):
     cy = 0.5 * (y1 + y2)
     w = x2 - x1
     h = y2 - y1
-    tx = cx / stride - cell_x
-    ty = cy / stride - cell_y
+    off_x = np.clip(cx / stride - cell_x, 1e-6, 1 - 1e-6)
+    off_y = np.clip(cy / stride - cell_y, 1e-6, 1 - 1e-6)
+    tx = np.log(off_x / (1 - off_x))
+    ty = np.log(off_y / (1 - off_y))
     tw = np.log(w / anchor_wh[0] + 1e-8)
     th = np.log(h / anchor_wh[1] + 1e-8)
     return np.array([tx, ty, tw, th])
@@ -219,7 +225,7 @@ def sigmoid(x):
     return 1.0 / (1.0 + np.exp(-x))
 ```
 
-测试：先编码再解码一个框，应得到与原框非常接近的结果；当 `tx` 不在 sigmoid 后的取值范围内时，sigmoid 逆变换无法完全逆转，存在这一限制。
+测试：对中心严格位于单元内部的框先编码再解码，应能还原出原框（仅存在浮点误差）。`encode` 将中心偏移存为对数几率（logit），即 `decode` 中 `sigmoid` 的逆变换。截断使 logit 保持有限；正好落在单元边缘上的中心最多移动 `1e-6` 个单元。下文 `assign_targets` 存储相同的 logit，因此检测头在 `decode` 期望的空间中训练。
 
 ### 第 4 步：最小 YOLO 检测头（Step 4: A minimal YOLO head）
 
@@ -269,8 +275,10 @@ def assign_targets(boxes_xyxy, classes, anchors, stride, grid_size, num_classes)
         best = int(np.argmax(ious))
         aw, ah = anchors[best]
 
-        target[gy, gx, best, 0] = cx / stride - gx
-        target[gy, gx, best, 1] = cy / stride - gy
+        off_x = np.clip(cx / stride - gx, 1e-6, 1 - 1e-6)
+        off_y = np.clip(cy / stride - gy, 1e-6, 1 - 1e-6)
+        target[gy, gx, best, 0] = np.log(off_x / (1 - off_x))
+        target[gy, gx, best, 1] = np.log(off_y / (1 - off_y))
         target[gy, gx, best, 2] = np.log(bw / aw + 1e-8)
         target[gy, gx, best, 3] = np.log(bh / ah + 1e-8)
         target[gy, gx, best, 4] = 1.0
@@ -315,7 +323,7 @@ def yolo_loss(pred, target, has_obj, lambda_coord=5.0, lambda_obj=1.0, lambda_no
                    "obj_neg": loss_obj_neg.item(), "cls": loss_cls.item()}
 ```
 
-每份 YOLO 教程都会硬编码或扫描这五个超参数。比例很重要：`lambda_coord=5, lambda_noobj=0.5` 对应原始 YOLOv1 论文，至今仍是合理的默认值。
+每份 YOLO 教程都会硬编码或扫描这四个损失权重。比例很重要：`lambda_coord=5, lambda_noobj=0.5` 对应原始 YOLOv1 论文，至今仍是合理的默认值。
 
 ### 第 7 步：推理流水线（Step 7: Inference pipeline）
 

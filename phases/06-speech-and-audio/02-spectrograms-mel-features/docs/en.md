@@ -3,7 +3,7 @@
 > 神经网络不擅长直接处理原始波形，频谱图更适合它们，梅尔频谱图则更进一步。2026 年的每个自动语音识别、文本转语音和音频分类系统，成败都取决于这一项预处理选择。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 6 · 01（音频基础）
 **Time:** ~45 分钟
 
@@ -23,7 +23,7 @@
 
 **对数幅度（Log-Magnitude）。** 原始幅度跨越 5–6 个数量级。取 `log(|X| + 1e-6)` 或 `20 * log10(|X|)` 压缩动态范围。所有生产流水线都使用对数幅度，而非原始幅度。
 
-**梅尔刻度（Mel Scale）。** 以 Hz 为单位的频率 `f` 通过 `m = 2595 * log10(1 + f / 700)` 映射为梅尔值 `m`。1 kHz 以下近似线性，以上近似对数。覆盖 0–8 kHz 的 80 个梅尔频率桶是自动语音识别（Automatic Speech Recognition，ASR）的标准输入。
+**梅尔刻度（Mel Scale）。** 以 Hz 为单位的频率 `f` 通过 $m = 2595 \cdot \log_{10}(1 + f / 700)$ 映射为梅尔值 `m`。1 kHz 以下近似线性，以上近似对数。覆盖 0–8 kHz 的 80 个梅尔频率桶是自动语音识别（Automatic Speech Recognition，ASR）的标准输入。
 
 **梅尔滤波器组（Mel Filterbank）。** 在梅尔刻度上等间隔排列的一组三角滤波器。每个滤波器是相邻 FFT 频率桶的加权和。STFT 幅度与滤波器组矩阵相乘，一次矩阵乘法就得到梅尔频谱图。
 

@@ -3,7 +3,7 @@
 > “我想要北边一家便宜餐厅……还是改成中等价位……再加上意大利菜。”三轮对话，三次状态更新。DST 保持槽位值字典同步，让预订正确执行。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 5 · 17（聊天机器人 Chatbots）、阶段 5 · 20（结构化输出 Structured Outputs）
 **Time:** 约 75 分钟
 
@@ -147,7 +147,7 @@ def is_correction(utterance):
 
 ## 陷阱（Pitfalls）
 
-- **完整历史重生成成本。**每轮让 LLM 重生成状态，总词元成本为 O(n²)。限制历史长度或摘要旧轮次。
+- **完整历史重生成成本。**每轮让 LLM 重生成状态，总词元成本为 $O(n^2)$。限制历史长度或摘要旧轮次。
 - **模式漂移（Schema Drift）。**事后增加槽位会破坏旧训练数据，必须为模式做版本控制。
 - **大小写敏感。**“Italian”“italian”“ITALIAN”不同，应处处归一化。
 - **隐式继承（Implicit Inheritance）。**用户之前已说明“4 个人”，新请求改变时间不应清空人数。始终传入完整历史。

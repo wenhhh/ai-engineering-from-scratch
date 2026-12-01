@@ -50,8 +50,8 @@ flowchart LR
 
 不直接回归 `(x, y)`，而是为每个关键点预测一张 `H x W` 热图（Heatmap），其高斯峰以真实位置为中心。
 
-```
-target[k, y, x] = exp(-((x - cx_k)^2 + (y - cy_k)^2) / (2 sigma^2))
+```math
+\text{target}[k, y, x] = \exp\left(-\frac{(x - \mathit{cx}_k)^2 + (y - \mathit{cy}_k)^2}{2 \sigma^2}\right)
 ```
 
 推理时，每张热图的最大值索引（Argmax）就是预测关键点位置。
@@ -60,7 +60,7 @@ target[k, y, x] = exp(-((x - cx_k)^2 + (y - cy_k)^2) / (2 sigma^2))
 
 ### 亚像素定位（Sub-pixel localisation）
 
-Argmax 给出整数坐标。要达到亚像素精度，可用最大值位置及邻点拟合抛物线进行细化，或采用常见偏移 `(dx, dy) = 0.25 * (heatmap[y, x+1] - heatmap[y, x-1], ...)` 的方向。
+Argmax 给出整数坐标。要达到亚像素精度，可用最大值位置及邻点拟合抛物线进行细化，或像代码中那样用 `dx = 0.25 * (heatmap[y, x+1] - heatmap[y, x-1])` 向更高的邻点偏移（`dy` 同理）。
 
 ### 部件亲和场（Part Affinity Fields，PAFs）
 

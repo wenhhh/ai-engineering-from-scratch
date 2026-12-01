@@ -3,7 +3,7 @@
 > Whisper 是窗口为 30 秒的 Transformer 编码器–解码器，在 68 万小时多语言弱监督音频–文本对上训练。一个架构支持多项任务，在 99 种语言上表现稳健，是 2026 年的参考自动语音识别模型。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 6 · 04（自动语音识别），阶段 5 · 10（注意力），阶段 7 · 05（完整 Transformer）
 **Time:** ~75 分钟
 
@@ -36,8 +36,8 @@ Large-v3 有 15.5 亿参数。Turbo 将解码器从 32 层减为 4 层，延迟�
 <|startoftranscript|><|en|><|transcribe|><|notimestamps|> Hello world.<|endoftext|>
 ```
 
-- `<|en|>`：语言标签，强制控制翻译与转录行为。
-- `<|transcribe|>` 或 `<|translate|>`：逐字转录，或将任意语言输入翻译为英语输出。
+- `<|en|>`：语言标签，标明音频中说的语言。省略它，Whisper 会先检测语言。
+- `<|transcribe|>` 或 `<|translate|>`：任务标签，用源语言转录语音，或将其翻译为英语文本。
 - `<|notimestamps|>`：跳过词级时间戳，速度更快。
 
 提示词让一个模型执行多种任务。把 `<|en|>` 改为 `<|fr|>`，它就转录法语。

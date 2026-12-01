@@ -3,7 +3,7 @@
 > “她给他打了电话。他没有接。医生正在吃午饭。”三处指称涉及两个人，却没人被点名。共指消解负责弄清谁是谁。
 
 **Type:** Learn
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 5 · 06（命名实体识别 NER）、阶段 5 · 07（词性与句法分析 POS & Parsing）
 **Time:** 约 60 分钟
 
@@ -36,7 +36,7 @@
 **架构（Architectures）。**
 
 1. **规则方法（Rule-Based，Hobbs，1978）。**利用语法规则、基于句法树进行代词消解，是很好的基线，在代词上出乎意料地难以超越。
-2. **提及对分类器（Mention-Pair Classifier）。**对每对提及 (m_i, m_j) 预测是否共指，再通过传递闭包聚类，是 2016 年前的标准。
+2. **提及对分类器（Mention-Pair Classifier）。**对每对提及 $(m_i, m_j)$ 预测是否共指，再通过传递闭包聚类，是 2016 年前的标准。
 3. **提及排序（Mention-Ranking）。**对每个提及，排序候选先行词，包括“无先行词”，选择最高项。
 4. **基于片段的端到端方法（Span-Based End-to-End，Lee 等，2017）。**使用 Transformer 编码器，枚举长度上限内的所有候选片段，预测提及分数及各片段的先行词概率，再贪心聚类，是现代默认方案。
 5. **生成式方法（Generative，2024 年起）。**提示 LLM：“列出文本中每个代词及其先行词。”简单情况表现良好，长文档和罕见指称对象仍困难。
@@ -61,14 +61,14 @@ coref-links
 ```python
 import spacy
 nlp = spacy.load("en_coreference_web_trf")   # experimental model
-doc = nlp("Apple announced new products. The company said they would ship soon.")
+doc = nlp("Apple announced new products. The company said it would ship them soon.")
 for cluster in doc._.coref_clusters:
     print(cluster, "->", [m.text for m in cluster])
 ```
 
 在较长文档上，可能得到：
-- 簇 1：[Apple, The company, they]，即 Apple、该公司、他们。
-- 簇 2：[new products]，即新产品。
+- 簇 1：[Apple, The company, it]，即 Apple、该公司、它。
+- 簇 2：[new products, them]，即新产品、它们。
 
 ### 步骤 2：基于规则的代词消解器（教学）
 

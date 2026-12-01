@@ -3,7 +3,7 @@
 > 声音克隆用他人的声音朗读你的文本；声音转换保留你说的内容，却将声音改为他人的。两者都依赖同一种分解：将说话人身份与内容分离。
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** 阶段 6 · 06（说话人识别），阶段 6 · 07（文本转语音）
 **Time:** ~75 分钟
 

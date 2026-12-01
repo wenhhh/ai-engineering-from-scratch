@@ -61,12 +61,13 @@ flowchart LR
 
 世界位置为 `mu`、三维协方差为 `Sigma` 的三维高斯，投影成屏幕位置 `mu'`、二维协方差 `Sigma'` 的二维高斯：
 
-```
-mu' = project(mu)
-Sigma' = J W Sigma W^T J^T          (2 x 2)
-
-W = 视图变换（相机旋转与平移）
-J = mu' 处透视投影的雅可比矩阵
+```math
+\begin{aligned}
+\mu' &= \mathop{\mathrm{project}}(\mu) \\
+\Sigma' &= J W \Sigma W^T J^T \qquad (2 \times 2) \\[6pt]
+W &= \text{viewing transform (rotation + translation of camera)} \\
+J &= \text{Jacobian of the perspective projection at } \mu'
+\end{aligned}
 ```
 
 二维高斯的覆盖范围是椭圆，其轴由 `Sigma'` 的特征向量给出。椭圆内每个像素接收高斯贡献，权重为 `exp(-0.5 * (p - mu')^T Sigma'^-1 (p - mu'))`。
@@ -75,12 +76,13 @@ J = mu' 处透视投影的雅可比矩阵
 
 对于一个像素，覆盖它的高斯按从后到前排序，或使用反向公式等价地从前到后排序。颜色采用自 20 世纪 80 年代以来所有半透明光栅器使用的相同方程合成：
 
-```
-C_pixel = sum_i alpha_i * T_i * c_i
-
-T_i = prod_{j < i} (1 - alpha_j)       到 i 为止的透射率
-alpha_i = opacity_i * exp(-0.5 * d^T Sigma'^-1 d)   局部贡献
-c_i = eval_SH(SH_i, view_direction)    视角相关颜色
+```math
+\begin{aligned}
+C_{\text{pixel}} &= \sum_i \alpha_i T_i c_i \\[6pt]
+T_i &= \prod_{j < i} (1 - \alpha_j) && \text{transmittance up to } i \\
+\alpha_i &= \text{opacity}_i \cdot \exp\left(-0.5 \, d^T \Sigma'^{-1} d\right) && \text{local contribution} \\
+c_i &= \mathop{\mathrm{eval\_SH}}(\text{SH}_i, \text{view\_direction}) && \text{view-dependent colour}
+\end{aligned}
 ```
 
 这与 **NeRF 体渲染的方程相同**，只是作用于显式稀疏高斯集合，而不是沿光线的稠密采样。这种一致性解释了为何渲染质量能匹配 NeRF，两者积分的是同一个辐射场方程。
@@ -97,7 +99,7 @@ c_i = eval_SH(SH_i, view_direction)    视角相关颜色
 - 当大尺度高斯梯度高时，将其**分裂（Split）**为两个更小高斯，因为一个大高斯过于平滑，无法拟合该区域。
 - **剪枝（Prune）**不透明度低于阈值的高斯，它们没有贡献。
 
-每 N 次迭代执行致密化。场景通常从由运动恢复结构（Structure from Motion，SfM）点初始化的约 100k 个高斯，增长到训练结束的 1-5M。
+每 $N$ 次迭代执行致密化。场景通常从由运动恢复结构（Structure from Motion，SfM）点初始化的约 100k 个高斯，增长到训练结束的 1-5M。
 
 ### 一段话理解球谐函数（Spherical harmonics in one paragraph）
 
