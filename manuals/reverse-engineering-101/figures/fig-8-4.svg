@@ -1,34 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 290" role="img" aria-labelledby="fig-8-4-title fig-8-4-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-8-4-title">What the session observed, and what stays unknown</title>
-  <desc id="fig-8-4-desc">Two columns. The left column lists five observed claims with their Evidence ids: _grade at 0x100000518 is 60 bytes in ev_41e8ca1c, the divide by 10 through 0x66666667 in ev_2c883c7b and ev_41e8ca1c, five 4-byte entries at 0x1000007d0 from cmp #0x4 and ldr UXTW #0x2, one DATA reference from 0x10000811a and no call edge in ev_41e8ca1c and ev_644b3495, and the strings F D C B A at 0x100000770 to 0x100000778 in ev_ad37f574. The right column lists four open rows with the call that would close each: the five table values need read_bytes at 0x1000007d0 with length 20, the five 8-byte entries at 0x1000007e8 need read_bytes there with length 40, the letter for a score of 95 needs both tables and then _labels at 0x100004030, and who passes a score to _grade_label needs analyze_function on entry.</desc>
-  <text x="20" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-teal-ink, #18696a)">OBSERVED, WITH THE RECORD</text>
-  <text x="336" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-rose-ink, #b0344d)">OPEN, WITH THE CALL THAT CLOSES IT</text>
+  <title id="fig-8-4-title">会话已观测到的事实与仍保持未知的问题</title>
+  <desc id="fig-8-4-desc">左右两栏。左栏列出五条已观测结论及其 Evidence ID：ev_41e8ca1c 中位于 0x100000518 的 60 字节 _grade；ev_2c883c7b 与 ev_41e8ca1c 中通过 0x66666667 实现的除以 10；由 cmp #0x4 与 ldr UXTW #0x2 确认的 0x1000007d0 处五个 4 字节表项；ev_41e8ca1c 与 ev_644b3495 中来自 0x10000811a 的一条 DATA 引用且无调用边；以及 ev_ad37f574 中位于 0x100000770 至 0x100000778 的字符串 F D C B A。右栏列出四条待解行及各自所需的闭合调用：五个表值需在 0x1000007d0 调用长度 20 的 read_bytes；0x1000007e8 处五个 8 字节表项需在同址调用长度 40 的 read_bytes；分数 95 对应的字母需读取两张表并查看 0x100004030 处的 _labels；谁向 _grade_label 传入分数需对 entry 调用 analyze_function。</desc>
+  <text x="20" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-teal-ink, #18696a)">已观测事实（附 Evidence 记录）</text>
+  <text x="336" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-rose-ink, #b0344d)">待解问题（附闭合所需调用）</text>
   <line x1="320" y1="8" x2="320" y2="282" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-dasharray="5 4"/>
   <rect x="20" y="30" width="284" height="42" fill="var(--m-teal-fill, #e1efee)" stroke="var(--m-teal-ink, #18696a)"/>
-  <text x="162" y="46.1" font-size="12" text-anchor="middle" font-weight="700">_grade at 0x100000518, 60 bytes</text>
+  <text x="162" y="46.1" font-size="12" text-anchor="middle" font-weight="700">0x100000518 处 _grade，60 字节</text>
   <text x="162" y="63.3" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">ev_41e8ca1c, procedure.body</text>
   <rect x="20" y="80" width="284" height="42" fill="var(--m-teal-fill, #e1efee)" stroke="var(--m-teal-ink, #18696a)"/>
-  <text x="162" y="96.1" font-size="12" text-anchor="middle" font-weight="700">divide by 10 via 0x66666667</text>
-  <text x="162" y="113.3" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">ev_2c883c7b and ev_41e8ca1c, assembly</text>
+  <text x="162" y="96.1" font-size="12" text-anchor="middle" font-weight="700">经 0x66666667 实现除以 10</text>
+  <text x="162" y="113.3" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">ev_2c883c7b 与 ev_41e8ca1c，汇编</text>
   <rect x="20" y="130" width="284" height="42" fill="var(--m-teal-fill, #e1efee)" stroke="var(--m-teal-ink, #18696a)"/>
-  <text x="162" y="146.1" font-size="12" text-anchor="middle" font-weight="700">five 4-byte entries at 0x1000007d0</text>
+  <text x="162" y="146.1" font-size="12" text-anchor="middle" font-weight="700">0x1000007d0 处 5 个 4 字节表项</text>
   <text x="162" y="163.3" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">ev_41e8ca1c, cmp #0x4, ldr UXTW #0x2</text>
   <rect x="20" y="180" width="284" height="42" fill="var(--m-teal-fill, #e1efee)" stroke="var(--m-teal-ink, #18696a)"/>
-  <text x="162" y="196.1" font-size="12" text-anchor="middle" font-weight="700">one DATA reference, no call edge</text>
-  <text x="162" y="213.3" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">ev_41e8ca1c and ev_644b3495, 0x10000811a</text>
+  <text x="162" y="196.1" font-size="12" text-anchor="middle" font-weight="700">1 条 DATA 引用，无调用边</text>
+  <text x="162" y="213.3" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">ev_41e8ca1c 与 ev_644b3495，0x10000811a</text>
   <rect x="20" y="230" width="284" height="42" fill="var(--m-teal-fill, #e1efee)" stroke="var(--m-teal-ink, #18696a)"/>
-  <text x="162" y="246.1" font-size="12" text-anchor="middle" font-weight="700">F D C B A at 0x100000770 to 778</text>
-  <text x="162" y="263.3" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">ev_ad37f574, 39 strings</text>
+  <text x="162" y="246.1" font-size="12" text-anchor="middle" font-weight="700">0x100000770–778 处 F D C B A</text>
+  <text x="162" y="263.3" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">ev_ad37f574，39 个字符串</text>
   <rect x="336" y="30" width="284" height="42" fill="var(--m-rose-fill, #f7e4e7)" stroke="var(--m-rose-ink, #b0344d)" stroke-dasharray="5 4"/>
-  <text x="478" y="46.1" font-size="12" text-anchor="middle" font-weight="700">the five table values</text>
-  <text x="478" y="63.3" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">read_bytes 0x1000007d0, length 20</text>
+  <text x="478" y="46.1" font-size="12" text-anchor="middle" font-weight="700">五个查表值</text>
+  <text x="478" y="63.3" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">read_bytes 0x1000007d0，长度 20</text>
   <rect x="336" y="80" width="284" height="42" fill="var(--m-rose-fill, #f7e4e7)" stroke="var(--m-rose-ink, #b0344d)" stroke-dasharray="5 4"/>
-  <text x="478" y="96.1" font-size="12" text-anchor="middle" font-weight="700">five 8-byte entries at 0x1000007e8</text>
-  <text x="478" y="113.3" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">read_bytes 0x1000007e8, length 40</text>
+  <text x="478" y="96.1" font-size="12" text-anchor="middle" font-weight="700">0x1000007e8 处 5 个 8 字节表项</text>
+  <text x="478" y="113.3" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">read_bytes 0x1000007e8，长度 40</text>
   <rect x="336" y="130" width="284" height="42" fill="var(--m-rose-fill, #f7e4e7)" stroke="var(--m-rose-ink, #b0344d)" stroke-dasharray="5 4"/>
-  <text x="478" y="146.1" font-size="12" text-anchor="middle" font-weight="700">the letter for a score of 95</text>
-  <text x="478" y="163.3" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">both tables, then _labels at 0x100004030</text>
+  <text x="478" y="146.1" font-size="12" text-anchor="middle" font-weight="700">分数 95 对应的等级字母</text>
+  <text x="478" y="163.3" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">两张表，再查 0x100004030 处 _labels</text>
   <rect x="336" y="180" width="284" height="42" fill="var(--m-rose-fill, #f7e4e7)" stroke="var(--m-rose-ink, #b0344d)" stroke-dasharray="5 4"/>
-  <text x="478" y="196.1" font-size="12" text-anchor="middle" font-weight="700">who passes a score to _grade_label</text>
+  <text x="478" y="196.1" font-size="12" text-anchor="middle" font-weight="700">谁向 _grade_label 传入分数</text>
   <text x="478" y="213.3" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">analyze_function entry</text>
 </svg>

@@ -1,18 +1,18 @@
-# compare_functions and rea compare
+# compare_functions 与 rea compare
 
-> compare_functions diffs two dossiers on eight dimensions and reports each as unchanged, changed, or unknown, and its assembly dimension is a text diff without relocation normalization.
+> compare_functions 在八个维度上比对两份档案，并将每个维度报告为 unchanged、changed 或 unknown；其汇编维度本质上是不做重定位归一化的文本对比。
 
-You rebuilt `ledger.c` at `-O2` and want to know which functions the compiler changed before you trust a claim about the `-O1` build. The capture asked rea that question for `_percent_change` and for `_total`, with the two builds open in turn. When you finish this section, you can read a comparison record and say what each of its eight dimensions compares. You can also name the limit that keeps a byte-level proof outside rea.
+你用 `-O2` 重新编译了 `ledger.c`，在采信关于 `-O1` 构建的某条论断之前，你想先弄清编译器到底改动了哪些函数。捕获脚本轮流打开两个构建版本，针对 `_percent_change` 和 `_total` 向 rea 提出了这个问题。学完本节后，你将能读懂对比记录，说出八个维度各自对比的内容，并指明将字节级证明留在 rea 之外的那条边界。
 
-## Two dossiers in, one derived record out
+## 两份档案输入，一条派生记录输出 {#s-compare-and-compare-functions-two-dossiers-in-one-derived-record-out}
 
-`compare_functions` takes two complete Evidence records as `left` and `right`. Each is parsed with `parseEvidence`, so a record with a tampered id is refused. Each must be an `analyze_function` record with predicate type `rea.analysis`, or the tool answers "Expected analyze_function Evidence". The capture passed the dossiers it had received a few calls earlier.
+`compare_functions` 接收两份完整的 Evidence 记录作为 `left` 和 `right`。两者都会经过 `parseEvidence` 解析，因此任何 id 被篡改的记录都会被拒绝；且两者都必须是谓词类型为 `rea.analysis` 的 `analyze_function` 记录，否则工具会返回 "Expected analyze_function Evidence"。捕获脚本传入了前几次调用刚获得的档案。
 
 ```listing
-title: the request for _percent_change across the two builds
+title: 跨两个构建版本对比 _percent_change 的请求
 source: capture/out/10-mcp-20-compare-functions-percent-change.json
 lang: json
-note: The kit kept each evidence_id and replaced the complete dossier with a marker that names the file holding it.
+note: 捕获工具保留了每个 evidence_id，并用标明所在文件名的占位符替换了完整档案。
 ---
 "name": "compare_functions",
 "arguments": {
@@ -27,13 +27,13 @@ note: The kit kept each evidence_id and replaced the complete dossier with a mar
 }
 ```
 
-The answer is a new Evidence record from provider `rea-function-comparison` version `1`. Its predicate type is `rea.function-comparison`, its confidence `derived`, and its authority `analyst-inference`. Both input ids appear as parameters and as `evidence_links`. The record has no subject, so it carries the automatic limitation about artifact identity ([the Evidence record](#s-the-evidence-record)). Before it is recorded, both inputs are recorded in the session ledger, which is why [import](#s-evidence-bundles-export-and-import) later found two O1 records already present.
+返回结果是一条来自提供方 `rea-function-comparison` 版本 `1` 的新 Evidence 记录。其谓词类型为 `rea.function-comparison`，置信度为 `derived`，权威性为 `analyst-inference`。两个输入 id 会同时出现在参数和 `evidence_links` 中。该记录没有目标对象，因此附带了关于产物身份的自动局限说明（见[Evidence 记录](#s-the-evidence-record)）。在记录自身之前，两个输入记录都会先写入会话台账，这也是[导入](#s-evidence-bundles-export-and-import)步骤随后发现台账里已经存在两条 O1 记录的原因。
 
 ```listing
-title: the head of the _percent_change comparison
+title: _percent_change 对比结果的头部
 source: capture/out/10-mcp-20-compare-functions-percent-change.json
 lang: json
-note: The dimensions, the changes, and the limitations are cut.
+note: 省略了各个维度、变更详情与局限说明。
 ---
 "normalized_result": {
   "status": "unknown",
@@ -52,34 +52,34 @@ note: The dimensions, the changes, and the limitations are cut.
   },
 ```
 
-**Function match:** how rea decided that the two dossiers describe the same function. `matched` by `symbol` means the two procedure names are equal. A `mismatched` or `ambiguous` match is reported with method `explicit`, and an ambiguous match makes the whole comparison `unknown`.
+**函数匹配（Function match）:** rea 用来判定两份档案是否描述同一函数的方式。通过 `symbol` 达成的 `matched` 表示两者的过程名称相同。`mismatched` 或 `ambiguous` 匹配会以 `explicit` 方法报告，而模糊匹配（ambiguous）会使整条对比记录的状态变为 `unknown`。
 
-## The eight dimensions
+## 八个维度 {#s-compare-and-compare-functions-the-eight-dimensions}
 
-`compareDimensions` runs eight comparisons in a fixed order: `identity`, `pseudocode`, `assembly`, `comments`, `calls`, `references`, `strings_names`, and `cfg`. Each dimension has a status of `unchanged`, `changed`, or `unknown`, and a left and right digest. It also has a left and right count, a `text_delta` for the two text dimensions, and a `conclusion_kind`. The overall status is `unknown` if any dimension is unknown, else `changed` if any dimension changed, else `unchanged`.
+`compareDimensions` 按固定顺序执行八项对比：`identity`、`pseudocode`、`assembly`、`comments`、`calls`、`references`、`strings_names` 和 `cfg`。每个维度包含状态（`unchanged`、`changed` 或 `unknown`）、左右两侧摘要、左右两侧计数、两个文本维度特有的 `text_delta`，以及 `conclusion_kind`。整体状态遵循以下规则：只要任一维度为未知则为 `unknown`，否则只要任一维度发生变化则为 `changed`，否则为 `unchanged`。
 
-A dimension is also `unknown`, with null counts, when either dossier declares a needed facet unavailable in `facet_availability`. An empty facet with no declaration has the same effect. The call dimension also reads `relationship_coverage`.
+如果任一侧档案在 `facet_availability` 中声明了某个所需切面不可用，对应维度也会变为 `unknown` 且计数为 null；空切面若无可用性声明也会产生相同效果。调用（calls）维度还会读取 `relationship_coverage`。
 
-| Dimension | What is compared | `_percent_change` | `_total` |
+| 维度 | 对比内容 | `_percent_change` | `_total` |
 |---|---|---|---|
-| `identity` | the normalized identity of the procedure | unchanged | unchanged |
-| `pseudocode` | the decompiler text, as lines | unchanged, 272 and 272 code points | changed, 300 to 2904 code points |
-| `assembly` | the listing text, as lines | unchanged, 161 and 161 | changed, 336 to 1866 |
-| `comments` | comment text at normalized offsets | unchanged, 0 and 0 | unchanged, 0 and 0 |
-| `calls` | the resolved callees | unchanged, 1 and 1 | unchanged, 1 and 1 |
-| `references` | reference endpoints and kinds | unknown, 3 and 3 | changed, 4 to 13 |
-| `strings_names` | referenced strings and names | unchanged, 1 and 1 | changed, 2 to 11 |
-| `cfg` | the basic blocks and edges, address-normalized | unchanged, 3 and 3 | changed, 5 to 16 |
+| `identity` | 规范化后的过程身份 | 未变（unchanged） | 未变（unchanged） |
+| `pseudocode` | 反编译器文本，按行对比 | 未变（unchanged），272 与 272 码点 | 已变（changed），300 变为 2904 码点 |
+| `assembly` | 汇编清单文本，按行对比 | 未变（unchanged），161 与 161 | 已变（changed），336 变为 1866 |
+| `comments` | 规范化偏移处的注释文本 | 未变（unchanged），0 与 0 | 未变（unchanged），0 与 0 |
+| `calls` | 已解析的被调用方 | 未变（unchanged），1 与 1 | 未变（unchanged），1 与 1 |
+| `references` | 引用端点与类型 | 未知（unknown），3 与 3 | 已变（changed），4 变为 13 |
+| `strings_names` | 被引用的字符串与名称 | 未变（unchanged），1 与 1 | 已变（changed），2 变为 11 |
+| `cfg` | 地址规范化后的基本块与边 | 未变（unchanged），3 与 3 | 已变（changed），5 变为 16 |
 
-## One unknown dimension
+## 一个未知维度 {#s-compare-and-compare-functions-one-unknown-dimension}
 
-The `_percent_change` comparison has seven `unchanged` dimensions and one `unknown`, so the whole record is `unknown`. The unknown dimension is `references`. Both sides have three references and the same named endpoints. One incoming reference of each dossier is a `DATA` reference with no source procedure, so that endpoint has no name.
+`_percent_change` 的对比中有七个维度为 `unchanged`，一个维度为 `unknown`，因此整条记录的整体状态为 `unknown`。这个未知维度就是 `references`。两侧各有三条引用和相同的具名端点，但每侧档案中都有一条入向引用是缺少源过程的 `DATA` 引用，因此该端点没有名称。
 
 ```listing
-title: the references dimension of the _percent_change comparison
+title: _percent_change 对比中的 references 维度
 source: capture/out/10-mcp-20-compare-functions-percent-change.json
 lang: json
-note: Nothing inside the dimension is cut.
+note: 该维度内部未做任何删节。
 ---
 {
   "dimension": "references",
@@ -100,35 +100,35 @@ note: Nothing inside the dimension is cut.
 },
 ```
 
-The rule applies only when the two dossiers come from different files. Inside one file an address is a stable identity. The `-O1` and `-O2` builds are different files. So rea cannot say that the unnamed endpoint on the left is the one on the right. Edge kinds that differ still count as a change, and that is why the `_total` references dimension reads `changed`.
+这条规则仅在两份档案来自不同文件时生效。在同一个文件内部，地址本身就是稳定的身份标识；但 `-O1` 和 `-O2` 构建产物是两个不同的文件，因此 rea 无法断定左侧的未命名端点就是右侧的那个。不过，如果边的类型本身不同，依然会被记为变化，这正是 `_total` 的 references 维度显示 `changed` 的原因。
 
-Read the summary before the overall status. One unknown dimension makes the whole record `unknown`, and it opens a residual unknown of severity `high` ([residual unknowns](#s-residual-unknowns-and-coverage)). The seven other dimensions keep their own status. A claim about the pseudocode or the assembly of `_percent_change` still passes ([verification](#s-verify-reconstruction)). A claim about `references` or `overall` does not.
+请先阅读摘要（summary），再看整体状态。一个未知维度就会把整条记录变成 `unknown`，并开启一条严重程度为 `high` 的残留未知项（见[残留未知项](#s-residual-unknowns-and-coverage)），但其余七个维度仍然保留各自的状态。关于 `_percent_change` 的伪代码或汇编的断言依然可以通过验证（见[验证](#s-verify-reconstruction)），而关于 `references` 或 `overall` 的断言则不会通过。
 
-The `calls` dimension of both comparisons carries two limitations, one for each side. Each says that only resolved Ghidra call references are returned. They qualify the `unchanged` status and do not change it.
+两次对比中的 `calls` 维度都各自携带两条局限说明，分别对应左右两侧。每条都说明仅返回了已解析的 Ghidra 调用引用——它们用于限定 `unchanged` 状态的边界，但不会改变该状态。
 
-## The text dimensions
+## 两个文本维度 {#s-compare-and-compare-functions-the-text-dimensions}
 
-The two text dimensions are line diffs with a budget: 100 ms and 10,000 edits. A diff that runs out of budget makes the dimension `unknown` with the limitation "Bounded line diff exceeded its time or edit-distance limit.". The counts are code points of the text. The `text_delta` reports added lines, removed lines, and hunks. Both text dimensions carry the limitation "Exact provider text is compared without address or generated-name normalization; layout-only differences do not establish a behavior change."
+两个文本维度都是有预算限制的行级 diff：上限为 100 毫秒和 10,000 次编辑操作。如果 diff 超出预算，维度状态会变成 `unknown`，并附带局限说明 "Bounded line diff exceeded its time or edit-distance limit."。计数单位是文本的 Unicode 码点数，`text_delta` 则报告新增行数、删除行数与差异块（hunk）数。两个文本维度都会附带一条局限说明："Exact provider text is compared without address or generated-name normalization; layout-only differences do not establish a behavior change."
 
-For `_total`, the pseudocode grew by 109 lines and lost 11 in 11 hunks (`10-mcp-21-compare-functions-total.json`). The assembly grew by 61 lines and lost 12 in 2 hunks. The `-O2` build of `_total` has 16 basic blocks where the `-O1` build has 5, and 13 references where it had 4. Those are the facts rea states, and the record stops there. Why the compiler made that change is your question to answer with the two assembly listings.
+对于 `_total`，伪代码在 11 个差异块中增加了 109 行、删除了 11 行（见 `10-mcp-21-compare-functions-total.json`），汇编则在 2 个差异块中增加了 61 行、删除了 12 行。`-O2` 构建中的 `_total` 拥有 16 个基本块（`-O1` 中为 5 个）和 13 条引用（原版为 4 条）。这些是 rea 陈述的事实，记录也止步于此。至于编译器为何做出这种改动，就需要你自己对照两份汇编清单去回答了。
 
 ```figure
 id: fig-5-6
 kind: comparison
-title: compare_functions on two functions across the -O1 and -O2 builds
-claim: The compiler left _percent_change the same on seven dimensions with references unknown, changed _total on five, and rea reports counts without saying why.
-caption: Read each table top to bottom. Amber rows are changed dimensions, and the dashed row is unknown. From capture/out/10-mcp-20-compare-functions-percent-change.json and 10-mcp-21-compare-functions-total.json.
+title: 跨 -O1 与 -O2 构建对比两个函数的 compare_functions 结果
+claim: 编译器让 _percent_change 在七个维度上保持不变且 references 为未知，在五个维度上改变了 _total，而 rea 只报告计数而不解释原因。
+caption: 每张表从上到下阅读。琥珀色行表示发生变化的维度，虚线行表示未知维度。数据取自 capture/out/10-mcp-20-compare-functions-percent-change.json 和 10-mcp-21-compare-functions-total.json。
 ```
 
-## The assembly limit
+## 汇编维度的局限 {#s-compare-and-compare-functions-the-assembly-limit}
 
-Every assembly dimension carries two limitations, whether its status is `unchanged` or `changed`.
+无论汇编（assembly）维度的状态是 `unchanged` 还是 `changed`，它始终携带两条局限说明。
 
 ```listing
-title: the assembly dimension of the _total comparison
+title: _total 对比中的 assembly 维度
 source: capture/out/10-mcp-21-compare-functions-total.json
 lang: json
-note: Nothing inside the dimension is cut.
+note: 该维度内部未做任何删节。
 ---
 {
   "dimension": "assembly",
@@ -154,19 +154,19 @@ note: Nothing inside the dimension is cut.
 },
 ```
 
-rea attaches these strings before any diff runs. The dossier's assembly is Ghidra's listing text, with the addresses and the resolved operands inside the text. The tool compares that text line by line. It does not decode the instructions, it does not know which operand bytes a linker will patch, and it cannot mask them. Two copies of the same code at different addresses diff as `changed`, and a relocatable object compared with its linked image diffs as `changed`. The same holds across engines: when the two dossiers come from different providers, both text dimensions become `unknown` with "Exact text comparison requires one provider identity.".
+rea 会在执行任何 diff 之前就附上这些限制说明。档案中的汇编是 Ghidra 的清单文本，其中直接嵌有地址和已解析的操作数。工具只是逐行比较这段文本：它既不解码指令，也不知道链接器会修补哪些操作数字节，更无法掩码屏蔽它们。同一段代码放在不同地址的副本在 diff 时会报 `changed`，可重定位目标文件与链接后的镜像对比也会报 `changed`。跨引擎对比同样如此：当两份档案来自不同提供方时，两个文本维度都会变成 `unknown`，并附带 "Exact text comparison requires one provider identity."。
 
-An `unchanged` assembly dimension therefore means equal text from one engine, and a `changed` one means different text. Neither is a statement about bytes. The byte-level proof zeroes the relocation fields and compares the referenced table as well. [Lesson 36](phases/13-tools-and-protocols/36-rebuild-and-prove-equal) builds that proof, and Part 7 runs it against the same fixture. The references dimension has a limit of its own, because it compares the endpoints and not the kinds: "Reference endpoints differ independently of provider reference-kind metadata.".
+因此，`unchanged` 的汇编维度只意味着来自同一引擎的文本完全一致，而 `changed` 只意味着文本不同——两者都不是关于机器码字节的陈述。真正的字节级证明必须将重定位字段清零，并同步比对所引用的数据表。[第 36 课](phases/13-tools-and-protocols/36-rebuild-and-prove-equal)构建了这套证明，第 7 部分也会在同一测试样本上运行它。references 维度还有一条自身局限，因为它只对比端点而不对比引用类型："Reference endpoints differ independently of provider reference-kind metadata."。
 
-## rea compare on two bundles
+## 对两个证据包运行 rea compare {#s-compare-and-compare-functions-rea-compare-on-two-bundles}
 
-`rea compare LEFT RIGHT`, also spelled `rea compare-bundles`, compares two bundle files without a session. It works by `evidence_id`: a record in both bundles is compared, and a record in one bundle only is an unresolved branch. The overall status is `unknown` as soon as one change is unresolved.
+`rea compare LEFT RIGHT`（也写作 `rea compare-bundles`）无需会话即可对比两个证据包文件。它按 `evidence_id` 对齐：同时出现在两个包中的记录会进行比较，仅出现在单侧包中的记录则被记为未决分支（unresolved branch）。只要存在一条未决变更，整体状态就会变成 `unknown`。
 
 ```listing
-title: rea compare on the O1 and O2 bundles
+title: 对 O1 与 O2 证据包运行 rea compare
 source: capture/out/14-compare-bundles.json
 lang: json
-note: Nine of the ten changes are cut, and so are the closing limitations.
+note: 省略了十条变更中的九条，以及末尾的局限说明。
 ---
 {
   "status": "unknown",
@@ -202,15 +202,15 @@ note: Nine of the ten changes are cut, and so are the closing limitations.
     },
 ```
 
-Ten unresolved, none unchanged, none removed. The two bundles come from two different files, `ledger-arm64-O1` and `ledger-arm64-O2`. No `evidence_id` is in both, and every one of the ten records is one-sided. The tool does not call a one-sided record `removed`, because a bundle has no marker of completeness.
+十条未决、零条未变、零条移除。这是因为这两个证据包来自两个不同的文件——`ledger-arm64-O1` 和 `ledger-arm64-O2`。没有任何 `evidence_id` 同时存在于两边，于是十条记录全都是单侧记录。工具不会把单侧记录判为 `removed`，因为证据包不带有完整性标记。
 
-The digests it reports are digests of the canonical bytes. `47160c2d` is the digest of bundle O1 without the kit's trailing newline ([export and import](#s-evidence-bundles-export-and-import)). `rea compare` answers the question "what changed in this evidence set" for two bundles of one build. For two builds, `compare_functions` is the tool, one function at a time.
+它报告的摘要是规范字节的 SHA-256 哈希：`47160c2d` 正是 O1 证据包去掉捕获工具追加的末尾换行符后的摘要（见[导出与导入](#s-evidence-bundles-export-and-import)）。`rea compare` 用于回答同一个构建版本的两个证据包之间“这套证据集发生了什么变化”；如果是比较两个不同的构建版本，应该逐个函数使用 `compare_functions`。
 
 ```takeaways
-- Pass complete `analyze_function` records to `compare_functions`, never summaries or views.
-- Read `summary.unknown` first, then the unknown and changed dimensions, then `limitations`.
-- Treat an unchanged assembly dimension as equal text from one engine, never as equal bytes.
-- Run `rea compare` on bundles of one build, or expect every record to be unresolved.
+- 向 `compare_functions` 传入完整的 `analyze_function` 记录，切勿传入摘要或视图。
+- 先查看 `summary.unknown`，再看未知与发生变化的维度，最后读 `limitations`。
+- 把未变的汇编维度理解为“同一引擎输出的文本一致”，绝不要等同于“字节一致”。
+- 只对同一构建版本的两个证据包运行 `rea compare`，否则所有记录都会成为未决项。
 ```
 
-Sources: capture/out/10-mcp-20-compare-functions-percent-change.json, capture/out/10-mcp-21-compare-functions-total.json, capture/out/14-compare-bundles.json, capture/out/12-evidence-export.txt; phases/13-tools-and-protocols/36-rebuild-and-prove-equal; rea 6.7.0 at 27dc42d: src/domain/functionComparisonSchemas.ts, src/domain/functionComparisonDimensions.ts, src/domain/functionComparisonNormalization.ts, src/domain/functionComparisonResults.ts, src/domain/bundleComparison.ts, src/server/registerFunctionComparisonTool.ts, src/cliEvidenceCommands.ts, src/application/EvidenceBundleCommands.ts; rea docs/mcp-contracts.md
+Sources: 本节参考来源：capture/out/10-mcp-20-compare-functions-percent-change.json, capture/out/10-mcp-21-compare-functions-total.json, capture/out/14-compare-bundles.json, capture/out/12-evidence-export.txt; phases/13-tools-and-protocols/36-rebuild-and-prove-equal; rea 6.7.0 at 27dc42d: src/domain/functionComparisonSchemas.ts, src/domain/functionComparisonDimensions.ts, src/domain/functionComparisonNormalization.ts, src/domain/functionComparisonResults.ts, src/domain/bundleComparison.ts, src/server/registerFunctionComparisonTool.ts, src/cliEvidenceCommands.ts, src/application/EvidenceBundleCommands.ts; rea docs/mcp-contracts.md

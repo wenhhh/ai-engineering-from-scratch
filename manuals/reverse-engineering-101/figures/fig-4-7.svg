@@ -1,39 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 276" role="img" aria-labelledby="fig-4-7-title fig-4-7-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-4-7-title">The 39 strings of ledger-arm64-O1 by load command</title>
-  <desc id="fig-4-7-desc">Six rows sorted by address. Two load command strings in the header, the dyld and libSystem paths. Ten strings in __TEXT,__cstring from 0x100000770, the labels, the format strings and one empty pad. Six import names in the chained fixups from 0x100008069. Seven edge labels of the exports trie from 0x1000080b2. Thirteen names in the LC_SYMTAB string table from 0x10000821a. One code signature identifier, ledger-arm64-O1, at 0x10000831c. The total is 39, the string_count of the overview.</desc>
-  <text x="20" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">WHERE</text>
-  <text x="250" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">ADDRESSES</text>
-  <text x="450" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">COUNT</text>
-  <text x="500" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">EXAMPLE</text>
+  <title id="fig-4-7-title">ledger-arm64-O1 中按加载命令划分的 39 个字符串</title>
+  <desc id="fig-4-7-desc">按地址排序的六行。文件头加载命令中有 2 个字符串，即 dyld 与 libSystem 路径。__TEXT,__cstring 从 0x100000770 起有 10 个字符串，包括标签、格式字符串与一个空填充。链式修正导入自 0x100008069 起有 6 个导入名。导出字典树边标签自 0x1000080b2 起有 7 个。LC_SYMTAB 字符串表自 0x10000821a 起有 13 个名称。代码签名标识符 ledger-arm64-O1 位于 0x10000831c。总计 39 个，与概览中的 string_count 一致。</desc>
+  <text x="20" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">位置</text>
+  <text x="250" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">地址范围</text>
+  <text x="450" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">数量</text>
+  <text x="500" y="18" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">示例</text>
   <rect x="20" y="28" width="600" height="34" fill="var(--m-paper, #fafaf5)" stroke="var(--m-green-ink, #336b40)"/>
-  <text x="28" y="49" font-size="11" font-weight="700">header load commands</text>
+  <text x="28" y="49" font-size="11" font-weight="700">文件头加载命令</text>
   <text x="250" y="49" font-size="11">0x100000404, 0x100000490</text>
   <text x="450" y="49" font-size="11">2</text>
   <text x="500" y="49" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">/usr/lib/dyld</text>
   <rect x="20" y="62" width="600" height="34" fill="var(--m-green-fill, #e5f0e4)" stroke="var(--m-green-ink, #336b40)"/>
   <text x="28" y="83" font-size="11" font-weight="700">__TEXT,__cstring</text>
-  <text x="250" y="83" font-size="11">0x100000770 to 0x1000007cf</text>
+  <text x="250" y="83" font-size="11">0x100000770 至 0x1000007cf</text>
   <text x="450" y="83" font-size="11">10</text>
   <text x="500" y="83" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">score %d grade %s</text>
   <rect x="20" y="96" width="600" height="34" fill="var(--m-paper, #fafaf5)" stroke="var(--m-green-ink, #336b40)"/>
-  <text x="28" y="117" font-size="11" font-weight="700">chained fixups imports</text>
-  <text x="250" y="117" font-size="11">0x100008069 to 0x1000080a7</text>
+  <text x="28" y="117" font-size="11" font-weight="700">链式修正导入表</text>
+  <text x="250" y="117" font-size="11">0x100008069 至 0x1000080a7</text>
   <text x="450" y="117" font-size="11">6</text>
   <text x="500" y="117" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">___stack_chk_fail</text>
   <rect x="20" y="130" width="600" height="34" fill="var(--m-paper, #fafaf5)" stroke="var(--m-green-ink, #336b40)"/>
-  <text x="28" y="151" font-size="11" font-weight="700">exports trie edges</text>
-  <text x="250" y="151" font-size="11">0x1000080b2 to 0x100008111</text>
+  <text x="28" y="151" font-size="11" font-weight="700">导出字典树边</text>
+  <text x="250" y="151" font-size="11">0x1000080b2 至 0x100008111</text>
   <text x="450" y="151" font-size="11">7</text>
   <text x="500" y="151" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">_label</text>
   <rect x="20" y="164" width="600" height="34" fill="var(--m-paper, #fafaf5)" stroke="var(--m-green-ink, #336b40)"/>
-  <text x="28" y="185" font-size="11" font-weight="700">LC_SYMTAB string table</text>
-  <text x="250" y="185" font-size="11">0x10000821a to 0x1000082a5</text>
+  <text x="28" y="185" font-size="11" font-weight="700">LC_SYMTAB 字符串表</text>
+  <text x="250" y="185" font-size="11">0x10000821a 至 0x1000082a5</text>
   <text x="450" y="185" font-size="11">13</text>
   <text x="500" y="185" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">_grade_label</text>
   <rect x="20" y="198" width="600" height="34" fill="var(--m-paper, #fafaf5)" stroke="var(--m-green-ink, #336b40)"/>
-  <text x="28" y="219" font-size="11" font-weight="700">code signature</text>
+  <text x="28" y="219" font-size="11" font-weight="700">代码签名</text>
   <text x="250" y="219" font-size="11">0x10000831c</text>
   <text x="450" y="219" font-size="11">1</text>
   <text x="500" y="219" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">ledger-arm64-O1</text>
-  <text x="20" y="262" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">string_count 39 · encoding US-ASCII on every item · 10 program strings, 29 names and paths</text>
+  <text x="20" y="262" font-size="11" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">string_count 39 · 全部条目编码为 US-ASCII · 10 个程序字符串，29 个名称与路径</text>
 </svg>

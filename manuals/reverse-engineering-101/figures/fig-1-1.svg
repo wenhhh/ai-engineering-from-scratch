@@ -1,57 +1,57 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 492" role="img" aria-labelledby="fig-1-1-title fig-1-1-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-1-1-title">What rea standardizes and what it leaves to Ghidra</title>
-  <desc id="fig-1-1-desc">Two stacks under one host band for macOS 26.2 arm64 with Node 22.22.0 and JDK 21.0.12.1. The left stack is rea 6.7.0: the CLI and MCP adapters with 153 commands, 207 tools, and 6 prompts over one BinarySession, the session with one target and one bound provider that the registry selects and never replaces, the Evidence record with 16 fields and an ev_ content hash kept in the EvidenceLedger, the Zod contracts and the error projection with code, category, message, and retryable, and the GhidraProvider and GhidraClient that send JSON lines over bridge.sock. The right stack is Ghidra 12.1.4: ReaGhidraBridge.java as the last post-script, the analyzeHeadless import with the loader chosen from the header, the FunctionManager, ReferenceManager, and BasicBlockModel that found 13 procedures and 39 strings, the DecompInterface with the native decompile binary for mac_arm_64, and the Program database deleted on close. The bottom band is the artifact ledger-arm64-O1 and its private copy target-01b5d08b08fb.bin.</desc>
+  <title id="fig-1-1-title">rea 标准化的部分与交由 Ghidra 处理的部分</title>
+  <desc id="fig-1-1-desc">同一主机条带（macOS 26.2 arm64、Node 22.22.0、JDK 21.0.12.1）下的两套栈。左侧为 rea 6.7.0：统一在一个 BinarySession 之上的 CLI 与 MCP 适配器（153 条命令、207 个工具、6 个提示词）；绑定单一目标与单一提供方的 BinarySession（由注册表选定且永不替换）；包含 16 个字段和 ev_ 内容哈希、并保存在 EvidenceLedger 中的 Evidence 记录；Zod 契约以及含 code、category、message、retryable 的错误投影；以及通过 bridge.sock 收发 JSON 行的 GhidraProvider 与 GhidraClient。右侧为 Ghidra 12.1.4：作为最后一个 -postScript 运行的 ReaGhidraBridge.java；按文件头选择加载器的 analyzeHeadless 导入；检出 13 个过程与 39 个字符串的 FunctionManager、ReferenceManager 与 BasicBlockModel；调用 mac_arm_64 原生 decompile 二进制文件的 DecompInterface；以及在关闭时删除的 Program 数据库。底部为产物 ledger-arm64-O1 及其私有副本 target-01b5d08b08fb.bin。</desc>
   <rect x="20" y="28" width="600" height="30" fill="var(--m-paper, #fafaf5)" stroke="var(--m-ink-mute, #6f6f6a)"/>
-  <text x="30" y="47" font-size="11" fill="var(--m-ink-soft, #4a4a4a)">host · macOS 26.2 arm64 · Node 22.22.0 · JDK 21.0.12.1 · GHIDRA_INSTALL_DIR set</text>
+  <text x="30" y="47" font-size="11" fill="var(--m-ink-soft, #4a4a4a)">主机 · macOS 26.2 arm64 · Node 22.22.0 · JDK 21.0.12.1 · 已设置 GHIDRA_INSTALL_DIR</text>
   <line x1="320" y1="66" x2="320" y2="414" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-dasharray="5 4"/>
-  <text x="20" y="80" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">REA 6.7.0 · WHAT IT STANDARDIZES</text>
-  <text x="336" y="80" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">GHIDRA 12.1.4 · WHAT REA LEAVES TO IT</text>
+  <text x="20" y="80" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">REA 6.7.0 · 标准化层</text>
+  <text x="336" y="80" font-size="11" letter-spacing="1.2" fill="var(--m-ink-mute, #6f6f6a)">GHIDRA 12.1.4 · 交由引擎处理</text>
   <rect x="20" y="90" width="284" height="56" fill="var(--m-blue-fill, #e6edf6)" stroke="var(--m-blue-ink, #2f5d9a)"/>
-  <text x="162" y="105.6" font-size="12" text-anchor="middle" font-weight="700">CLI and MCP</text>
-  <text x="162" y="122.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">153 commands, 207 tools, 6 prompts</text>
-  <text x="162" y="137.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">one BinarySession behind both</text>
+  <text x="162" y="105.6" font-size="12" text-anchor="middle" font-weight="700">CLI 与 MCP</text>
+  <text x="162" y="122.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">153 条命令、207 个工具、6 个提示词</text>
+  <text x="162" y="137.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">背后共用同一个 BinarySession</text>
   <rect x="20" y="156" width="284" height="56" fill="var(--m-blue-fill, #e6edf6)" stroke="var(--m-blue-ink, #2f5d9a)"/>
   <text x="162" y="171.6" font-size="12" text-anchor="middle" font-weight="700">BinarySession</text>
-  <text x="162" y="188.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">one target, one bound provider</text>
-  <text x="162" y="203.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">the registry selects, never replaces</text>
+  <text x="162" y="188.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">单个目标、单个绑定提供方</text>
+  <text x="162" y="203.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">由注册表选定，永不替换</text>
   <rect x="20" y="222" width="284" height="56" fill="var(--m-teal-fill, #e1efee)" stroke="var(--m-teal-ink, #18696a)"/>
   <text x="162" y="237.6" font-size="12" text-anchor="middle" font-weight="700">Evidence</text>
-  <text x="162" y="254.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">16 fields, ev_ content hash</text>
-  <text x="162" y="269.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">EvidenceLedger, snapshots, bundles</text>
+  <text x="162" y="254.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">16 个字段，ev_ 内容哈希</text>
+  <text x="162" y="269.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">EvidenceLedger、快照、证据包</text>
   <rect x="20" y="288" width="284" height="56" fill="var(--m-blue-fill, #e6edf6)" stroke="var(--m-blue-ink, #2f5d9a)"/>
-  <text x="162" y="303.6" font-size="12" text-anchor="middle" font-weight="700">contracts and errors</text>
-  <text x="162" y="320.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">Zod schemas for every tool</text>
+  <text x="162" y="303.6" font-size="12" text-anchor="middle" font-weight="700">契约与错误</text>
+  <text x="162" y="320.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">每个工具对应 Zod 模式</text>
   <text x="162" y="335.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">code, category, message, retryable</text>
   <rect x="20" y="354" width="284" height="56" fill="var(--m-violet-fill, #ebe8f5)" stroke="var(--m-violet-ink, #5b4fa3)"/>
   <text x="162" y="369.6" font-size="12" text-anchor="middle" font-weight="700">GhidraProvider, GhidraClient</text>
-  <text x="162" y="386.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">profile digest, private copy</text>
-  <text x="162" y="401.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">JSON lines over bridge.sock</text>
+  <text x="162" y="386.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">配置摘要、私有副本</text>
+  <text x="162" y="401.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">经由 bridge.sock 传输 JSON 行</text>
   <rect x="336" y="90" width="284" height="56" fill="var(--m-violet-fill, #ebe8f5)" stroke="var(--m-violet-ink, #5b4fa3)"/>
   <text x="478" y="105.6" font-size="12" text-anchor="middle" font-weight="700">ReaGhidraBridge.java</text>
-  <text x="478" y="122.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">a GhidraScript, the last -postScript</text>
-  <text x="478" y="137.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">one Program, one socket client</text>
+  <text x="478" y="122.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">GhidraScript 脚本，末位 -postScript</text>
+  <text x="478" y="137.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">单 Program、单套接字客户端</text>
   <rect x="336" y="156" width="284" height="56" fill="var(--m-violet-fill, #ebe8f5)" stroke="var(--m-violet-ink, #5b4fa3)"/>
-  <text x="478" y="171.6" font-size="12" text-anchor="middle" font-weight="700">analyzeHeadless import</text>
-  <text x="478" y="188.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">loader chosen from the header</text>
-  <text x="478" y="203.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">-readOnly, default auto-analysis</text>
+  <text x="478" y="171.6" font-size="12" text-anchor="middle" font-weight="700">analyzeHeadless 导入</text>
+  <text x="478" y="188.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">按文件头选择加载器</text>
+  <text x="478" y="203.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">-readOnly，默认自动分析</text>
   <rect x="336" y="222" width="284" height="56" fill="var(--m-violet-fill, #ebe8f5)" stroke="var(--m-violet-ink, #5b4fa3)"/>
   <text x="478" y="237.6" font-size="12" text-anchor="middle" font-weight="700">FunctionManager, ReferenceManager</text>
-  <text x="478" y="254.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">BasicBlockModel, Listing text</text>
-  <text x="478" y="269.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">13 procedures, 39 strings here</text>
+  <text x="478" y="254.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">BasicBlockModel，Listing 汇编文本</text>
+  <text x="478" y="269.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">此处含 13 个过程、39 个字符串</text>
   <rect x="336" y="288" width="284" height="56" fill="var(--m-violet-fill, #ebe8f5)" stroke="var(--m-violet-ink, #5b4fa3)"/>
   <text x="478" y="303.6" font-size="12" text-anchor="middle" font-weight="700">DecompInterface, decompile</text>
-  <text x="478" y="320.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">native binary for mac_arm_64</text>
-  <text x="478" y="335.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">pseudocode and high p-code</text>
+  <text x="478" y="320.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">mac_arm_64 原生反编译程序</text>
+  <text x="478" y="335.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">伪代码与 high p-code</text>
   <rect x="336" y="354" width="284" height="56" fill="var(--m-violet-fill, #ebe8f5)" stroke="var(--m-violet-ink, #5b4fa3)"/>
-  <text x="478" y="369.6" font-size="12" text-anchor="middle" font-weight="700">the Program database</text>
-  <text x="478" y="386.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">addresses, symbols, references</text>
-  <text x="478" y="401.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">deleted on close: -deleteProject</text>
+  <text x="478" y="369.6" font-size="12" text-anchor="middle" font-weight="700">Program 数据库</text>
+  <text x="478" y="386.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">地址、符号、引用</text>
+  <text x="478" y="401.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">关闭时删除：-deleteProject</text>
   <rect x="20" y="424" width="284" height="56" fill="var(--m-green-fill, #e5f0e4)" stroke="var(--m-green-ink, #336b40)"/>
   <text x="162" y="439.6" font-size="12" text-anchor="middle" font-weight="700">ledger-arm64-O1</text>
-  <text x="162" y="456.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">mach-o arm64, 33872 bytes</text>
-  <text x="162" y="471.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">sha256 starts 01b5d08b</text>
+  <text x="162" y="456.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">mach-o arm64，33872 字节</text>
+  <text x="162" y="471.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">sha256 起始为 01b5d08b</text>
   <rect x="336" y="424" width="284" height="56" fill="var(--m-green-fill, #e5f0e4)" stroke="var(--m-green-ink, #336b40)"/>
   <text x="478" y="439.6" font-size="12" text-anchor="middle" font-weight="700">target-01b5d08b08fb.bin</text>
-  <text x="478" y="456.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">the private copy Ghidra imports</text>
-  <text x="478" y="471.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">same bytes, deleted on close</text>
+  <text x="478" y="456.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">Ghidra 导入的私有副本</text>
+  <text x="478" y="471.8" font-size="11" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">字节完全一致，关闭时删除</text>
 </svg>

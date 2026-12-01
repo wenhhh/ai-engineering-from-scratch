@@ -1,73 +1,73 @@
-# The README use rule and the law
+# README 使用规则与法律边界
 
-> You analyze a program only when you have the right to, and in this manual that right comes from writing every target yourself.
+> 只有当你拥有分析权限时才应分析程序；在本手册中，这份权限来自于每个分析目标都是你亲手编写的。
 
-A vendor sent you a binary, and an agent at your side can decompile it in eight seconds. Before the first command, two questions stand. Who owns the program, and what does the law allow you to do with a copy you did not write? rea asks neither question. Its `DISCLAIMER.md` puts the answer on you, and the statutes and decisions below say what the answer has to contain.
+供应商发来一个二进制文件，你身旁的智能体八秒钟就能将其反编译。但在敲下第一条命令前，有两个问题摆在面前：这个程序归谁所有，法律又允许你对非自己编写的副本做什么？rea 对这两个问题都不予过问。它的 `DISCLAIMER.md` 把回答的责任交给了你，而下面的成文法与判例说明了这份回答必须包含哪些要素。
 
-When you finish this section, you can say which rule lets you analyze a program, and why every target in this manual passes that test. This section reads primary sources and gives no legal advice.
+读完本节后，你可以说出哪条规则允许你分析一个程序，以及为什么本手册中的每一个目标都能通过这项检验。本节仅解读一手法律渊源，不构成法律意见。
 
-## The use rule at the tag
+## 对应标签下的使用规则 {#s-the-readme-use-rule-and-the-law-the-use-rule-at-the-tag}
 
 ```rule
-label: the use rule
+label: 使用规则
 source: readme DISCLAIMER.md, Responsible use
 ---
-You must get any permission that you need, and you must follow the law, the license agreement, and the terms of service. Your jurisdiction or the license of the software can limit reverse engineering.
+你必须取得所需的任何许可，并遵守法律、许可协议及服务条款。你所在的司法管辖区或软件许可协议可能会限制逆向工程。
 ```
 
-The rule is a paragraph under the heading `Responsible use` in `DISCLAIMER.md` at the tag. The README has a `Disclaimer` heading that sends you to that file. It limits REA to lawful research, education, interoperability, software preservation, and the analysis of software that you own or have permission to examine {{readme Disclaimer}}. It adds that this position covers all REA versions and distribution channels.
+这条规则是对应版本标签下 `DISCLAIMER.md` 中 `Responsible use` 标题下的一段文字。README 中有一个 `Disclaimer` 标题指向该文件。它将 REA 的适用范围限定为合法研究、教育、互操作性、软件保存，以及对你拥有或获准检查的软件进行分析 {{readme Disclaimer}}，并补充说明这一立场涵盖 REA 的所有版本与分发渠道。
 
-`DISCLAIMER.md` also lists the uses that the project does not support. The first item is the circumvention of DRM, licence checks, anti-cheat systems, and other protection measures. Then come game cheats, the bypass of authentication or access controls, and copies of proprietary software. The last two items are the evasion of AI provider usage policies and the resale or sharing of AI accounts.
+`DISCLAIMER.md` 还列出了该项目不支持的用途。第一项是规避 DRM、许可校验、反作弊系统及其他保护措施；随后是游戏外挂、绕过身份验证或访问控制，以及专有软件的副本；最后两项是逃避 AI 提供商的使用政策，以及转售或共享 AI 账号。
 
-## United States: 17 U.S.C. 1201
+## 美国：17 U.S.C. 1201 {#s-the-readme-use-rule-and-the-law-united-states-17-u-s-c-1201}
 
-**Circumvention:** under 1201(a)(3)(A), the act of getting around a technological protection measure without the permission of the copyright owner. Descrambling, decrypting, bypassing, removing, deactivating, and impairing the measure all count {{law 17 U.S.C. 1201(a)(3)(A)}}. Section 1201(a)(1)(A) forbids it.
+**Circumvention（规避行为）：** 根据第 1201(a)(3)(A) 条，是指未经著作权人许可而绕过技术保护措施的行为。解扰、解密、绕过、移除、停用及削弱该措施均属于此类 {{law 17 U.S.C. 1201(a)(3)(A)}}。第 1201(a)(1)(A) 条禁止此类行为。
 
-Section 1201(f) is the reverse engineering exception, and it stacks four limits. The person must have a lawful right to use the copy of the program. The circumvention must have one purpose only. That purpose is to find and analyze the parts of the program that an independently created program needs to interoperate with other programs. Those parts must not have been readily available to the person before. The acts must not infringe copyright under the same title {{law 17 U.S.C. 1201(f)(1)}}.
+第 1201(f) 条是逆向工程例外条款，叠加了四项限制条件。行为人必须对该程序副本享有合法使用权；规避行为必须仅出于单一目的，即识别并分析独立开发的程序与其他程序实现互操作所需的部分；这些部分此前不能是该人轻易即可获得的；且相关行为不得构成同一编（Title）下的版权侵权 {{law 17 U.S.C. 1201(f)(1)}}。
 
-Section 1201(f)(4) defines the key word. Interoperability is the ability of programs to exchange information and to use the information that they exchanged {{law 17 U.S.C. 1201(f)(4)}}. Section 1201(j) covers security testing. It defines security testing as access to a computer, a system, or a network for one purpose only. That purpose is to test, investigate, or correct a security flaw in good faith. The owner or operator must give permission {{law 17 U.S.C. 1201(j)(1)}}.
+第 1201(f)(4) 条定义了其中的关键词：互操作性是指程序之间交换信息并使用所交换信息的能力 {{law 17 U.S.C. 1201(f)(4)}}。第 1201(j) 条涵盖安全测试，将安全测试界定为仅出于单一目的而访问计算机、系统或网络，即善意测试、调查或修复安全漏洞，且必须获得所有者或运营方的许可 {{law 17 U.S.C. 1201(j)(1)}}。
 
-Section 1201(f) is an exception to the anti-circumvention rule only. It does not decide whether the copies you make while analyzing infringe copyright. Section 1201(c)(1) leaves that question to copyright law. It states that section 1201 does not change the rights, remedies, limits, or defenses of copyright infringement. Fair use is one of those defenses {{law 17 U.S.C. 1201(c)(1)}}. The two decisions below answer it.
+第 1201(f) 条仅构成反规避规则的例外，它并不决定你在分析过程中制作的副本是否侵犯版权。第 1201(c)(1) 条将这一问题留给版权法解决，规定第 1201 条不改变版权侵权的权利、救济、限制或抗辩理由，而合理使用（Fair use）正是其中之一 {{law 17 U.S.C. 1201(c)(1)}}。下文两项判例回答了这一问题。
 
-## European Union: Directive 2009/24/EC
+## 欧盟：Directive 2009/24/EC {#s-the-readme-use-rule-and-the-law-european-union-directive-2009-24-ec}
 
-Article 1(2) sets the ground. The Directive gives no copyright protection to the ideas and principles behind any part of a program. That includes the ideas behind its interfaces {{law Directive 2009/24/EC Article 1(2)}}. Two articles then give a lawful user two rights.
+第 1(2) 条奠定了基础：该指令不对程序任何部分背后的思想和原则给予版权保护，其中包括接口背后的思想 {{law Directive 2009/24/EC Article 1(2)}}。随后的两条规定赋予了合法用户两项权利。
 
-Article 5(3) is the right to study a running program. A person with a right to use a copy can observe, study, or test how the program works, without permission from the rightholder. The goal must be to find the ideas and principles behind a part of the program. The condition is that the person does this while doing what the license already allows: loading, displaying, running, transmitting, or storing the program {{law Directive 2009/24/EC Article 5(3)}}. The Court of Justice applied it in C-406/10. There a licensee studied the SAS System to reproduce its functionality in a second program, without decompilation, and did not infringe.
+第 5(3) 条是研究运行中程序的权利。有权使用程序副本的人，无需权利人许可，即可观察、研究或测试程序的运行方式，前提是其目的在于探明程序某部分背后的思想和原则，且该行为发生在许可已允许的操作（加载、显示、运行、传输或存储该程序）过程中 {{law Directive 2009/24/EC Article 5(3)}}。欧盟法院在 C-406/10 案中适用了该条款：一名被许可人在未进行反编译的情况下研究了 SAS System 以在第二个程序中复现其功能，法院认定其不构成侵权。
 
-Article 6(1) is the decompilation right. It needs no permission when copying the code and translating its form are necessary to get some information. That information is what an independently created program needs to interoperate with other programs {{law Directive 2009/24/EC Article 6(1)}}.
+第 6(1) 条是反编译权。当复制代码并转换其形式对于获取特定信息确属必要时，无需权利人许可。该信息是指独立开发的程序与其他程序实现互操作所必需的信息 {{law Directive 2009/24/EC Article 6(1)}}。
 
-Three conditions follow. First, a person with a right to use a copy does the acts. Second, the information for interoperability was not readily available before {{law Directive 2009/24/EC Article 6(1)(b)}}. Third, the acts stay inside the parts of the program that interoperability needs {{law Directive 2009/24/EC Article 6(1)(c)}}.
+随之而来的是三项条件：第一，由有权使用副本的人实施相关行为；第二，实现互操作所需的信息此前未曾轻易可得 {{law Directive 2009/24/EC Article 6(1)(b)}}；第三，相关行为限于实现互操作所需的程序部分 {{law Directive 2009/24/EC Article 6(1)(c)}}。
 
-Article 6(2)(c) then forbids using the result to develop, produce, or market a program whose expression is substantially similar {{law Directive 2009/24/EC Article 6(2)(c)}}. A contract cannot take these rights away. Under Article 8, a contract term that goes against Article 6 or against the exceptions in Article 5(2) and 5(3) is void {{law Directive 2009/24/EC Article 8}}. In C-13/20 the Court added a third route. A lawful purchaser can decompile to correct errors under Article 5(1), without the Article 6 conditions. The decompilation must not go further than the correction needs {{law C-13/20 ruling 2}}.
+第 6(2)(c) 条进一步禁止将所得结果用于开发、生产或销售表达实质性相似的程序 {{law Directive 2009/24/EC Article 6(2)(c)}}。合同不能剥夺这些权利。根据第 8 条，任何与第 6 条或第 5(2)、5(3) 条例外规定相抵触的合同条款均属无效 {{law Directive 2009/24/EC Article 8}}。在 C-13/20 案中，法院又开辟了第三条路径：合法购买者可以依据第 5(1) 条为纠正错误而进行反编译，不受第 6 条条件的约束，但反编译范围不得超出纠错所需 {{law C-13/20 ruling 2}}。
 
-## Two decisions: Sega v. Accolade and Sony v. Connectix
+## 两项判例：Sega v. Accolade 与 Sony v. Connectix {#s-the-readme-use-rule-and-the-law-two-decisions-sega-v-accolade-and-sony-v-connectix}
 
-In Sega Enterprises Ltd. v. Accolade, Inc., 977 F.2d 1510 (9th Cir. 1992), Accolade bought a Genesis console and cartridges, disassembled the object code, wrote a manual of interface requirements, and then wrote its own games.
+在 Sega Enterprises Ltd. v. Accolade, Inc., 977 F.2d 1510 (9th Cir. 1992) 一案中，Accolade 购买了一台 Genesis 主机与卡带，反汇编了目标代码，撰写了一份接口需求手册，然后开发了自己的游戏。
 
-The court held that disassembly is fair use as a matter of law when two conditions hold. Disassembly is the only way to reach the ideas and functional elements of a copyrighted program. There is a legitimate reason to reach them {{law Sega v. Accolade, 977 F.2d at 1527-1528}}. The only code Accolade kept was a header of 20 to 25 bytes that the console required.
+法院裁定，当满足两项条件时，反汇编在法律上构成合理使用：反汇编是接触受版权保护程序中的思想和功能要素的唯一途径，且接触这些要素具有正当理由 {{law Sega v. Accolade, 977 F.2d at 1527-1528}}。Accolade 保留的唯一代码仅为主机所要求的一段 20 到 25 字节的文件头。
 
-In Sony Computer Entertainment, Inc. v. Connectix Corp., 203 F.3d 596 (9th Cir. 2000), Connectix copied the PlayStation BIOS into memory many times while it built an emulator that contained none of Sony's code. The court held that the intermediate copies Connectix made while it reverse engineered the Sony BIOS were fair use. Those copies were necessary to make its own non-infringing Virtual Game Station run PlayStation games {{law Sony v. Connectix, 203 F.3d 596}}.
+在 Sony Computer Entertainment, Inc. v. Connectix Corp., 203 F.3d 596 (9th Cir. 2000) 一案中，Connectix 在构建不包含任何 Sony 代码的模拟器期间，多次将 PlayStation BIOS 复制到内存中。法院裁定，Connectix 在对 Sony BIOS 进行逆向工程期间制作的中间副本构成合理使用，因为这些副本是让其自主研发且不侵权的 Virtual Game Station 运行 PlayStation 游戏所必需的 {{law Sony v. Connectix, 203 F.3d 596}}。
 
-The court listed four ways to reach the functional elements of a program. Two of them are the static examination of the instructions and the dynamic examination of a running program, and it called both disassembly. Both decisions protect the intermediate copies and say nothing about copied code in the finished product.
+法院列举了获取程序功能要素的四种方式，其中两种分别是静态检查指令与动态检查运行中的程序，并将其统称为反汇编（disassembly）。这两项判例均保护中间副本，而不允许将复制来的代码放入最终成品中。
 
 ```figure
 id: fig-2-1
 kind: decision
-title: five questions before the first command
-claim: Five questions from 17 USC 1201(f), Directive 2009/24/EC, Sega, and Connectix stand before the first command, and the fixtures of this manual answer all five by construction.
-caption: Read the five questions from the top down, and follow a dashed rose arrow at the first no. The references are the statutes and decisions that the sources reference lists.
+title: 第一条命令前的五个问题
+claim: 第一条命令前矗立着源自 17 USC 1201(f)、Directive 2009/24/EC、Sega 与 Connectix 的五个问题，而本手册的夹具按其构造天然满足全部五个条件。
+caption: 自上而下阅读五个问题，遇到第一个“否”时沿虚线玫瑰红箭头退出。引用来源见文末来源列表所列的成文法与判例。
 ```
 
-## The rule of this manual
+## 本手册的规则 {#s-the-readme-use-rule-and-the-law-the-rule-of-this-manual}
 
-Every target in this manual is a program written for it. `ledger.c` and `ledger-main.c` are the C sources, `js-app/` is a six-file application, and `wasm/ledger.wat` is a hand-written module. The capture kit records their hashes and sizes:
+本手册中的每一个目标都是专为本手册编写的程序。`ledger.c` 和 `ledger-main.c` 是 C 源码，`js-app/` 是一个六文件应用，`wasm/ledger.wat` 是一个手写模块。捕获套件记录了它们的哈希值与大小：
 
 ```listing
-title: the fixtures and their hashes
+title: 夹具及其哈希值
 source: capture/out/00-fixtures.txt
 lang: text
-note: Cut to the two C sources, the two arm64 executables, the module, and its text. The object files, the JavaScript files, and the smoke-test program are cut.
+note: 仅截取两个 C 源码、两个 arm64 可执行文件、Wasm 模块及其文本源码。目标文件、JavaScript 文件和冒烟测试程序已省略。
 ---
 01b5d08b…   33872  fixtures/ledger-arm64-O1
 …
@@ -81,19 +81,19 @@ note: Cut to the two C sources, the two arm64 executables, the module, and its t
 2e0b5792…    1841  fixtures/wasm/ledger.wat
 ```
 
-For these files the five questions in [figure](#fig-2-1) answer themselves. You hold the copy because you compiled it. The purpose is study. No other way is needed because the source is beside the binary, and the comparison of the two is the point. The whole program is yours, so the parts and the expression are yours.
+对于这些文件，[图 2.1](#fig-2-1) 中的五个问题不言自明：你持有副本是因为你亲手编译了它；目的是学习研究；无需另寻他法，因为源码就在二进制文件旁边，将二者对比正是学习要点所在；整个程序属于你，因此其中的各个部分与代码表达也都属于你。
 
-This manual never analyzes a protection, a licence check, an anti-tamper scheme, a game, or a program you do not own. It never instruments a running program other than its own fixtures.
+本手册从不分析保护机制、许可校验、防篡改方案、游戏或你不拥有的程序，也从不对自有夹具之外的运行中程序进行插桩。
 
-For any other program, answer the five questions first and write the answers down. Start from a copy you obtained lawfully. Name the purpose the law names. The law names interoperability under 1201(f) and Article 6, study under Article 5(3), and error correction under Article 5(1). It also names security testing with the owner's authorization under 1201(j).
+对于任何其他程序，请先回答这五个问题并将答案记录下来。从你合法取得的副本出发；明确法律所列举的目的——法律在 1201(f) 与第 6 条下规定了互操作性，在第 5(3) 条下规定了学习研究，在第 5(1) 条下规定了纠错，并在 1201(j) 条下规定了经所有者授权的安全测试。
 
-Check that the facts are not already published. Confine the work to the parts you need, and make the final product your own expression. Where a licence or a contract says more, read it. Section 1201(f) does not override contract law, and Article 8 voids only terms contrary to Articles 5(2), 5(3), and 6.
+确认所需事实尚未公开，将工作限定在必需部分之内，并用你自己的表达完成最终产品。如果许可协议或合同另有规定，请仔细阅读。第 1201(f) 条不能推翻合同法，而第 8 条也仅使违反第 5(2)、5(3) 和 6 条的条款无效。
 
 ```takeaways
-- Read `DISCLAIMER.md` once. Getting authorization is your task, and rea does not check it.
-- Write down the lawful copy, the named purpose, and the missing facts before the first command.
-- Analyze only programs you wrote or are authorized to examine, as every section of this manual does.
-- Keep intermediate copies for analysis, and keep copied code out of anything you release.
+- 通读一次 `DISCLAIMER.md`。取得授权是你的职责，rea 不会代为核查。
+- 在执行第一条命令前，书面记录合法副本来源、法定目的以及缺失的信息。
+- 仅分析你编写或获准检查的程序，正如本手册每一节所做的那样。
+- 仅将中间副本用于分析，切勿把复制的代码带入你发布的任何作品中。
 ```
 
-Sources: readme Disclaimer (rea README.md); rea DISCLAIMER.md, Responsible use, at 27dc42d; law: 17 U.S.C. 1201(a)(1)(A), (a)(3)(A), (c)(1), (f)(1), (f)(4), (j)(1), Directive 2009/24/EC Articles 1(2), 5(1), 5(3), 6(1), 6(2)(c), 8, CJEU C-406/10 and C-13/20, Sega v. Accolade, 977 F.2d 1510, Sony v. Connectix, 203 F.3d 596; capture/out/00-fixtures.txt
+Sources: 本节来源：readme Disclaimer (rea README.md); rea DISCLAIMER.md, Responsible use, at 27dc42d; law: 17 U.S.C. 1201(a)(1)(A), (a)(3)(A), (c)(1), (f)(1), (f)(4), (j)(1), Directive 2009/24/EC Articles 1(2), 5(1), 5(3), 6(1), 6(2)(c), 8, CJEU C-406/10 and C-13/20, Sega v. Accolade, 977 F.2d 1510, Sony v. Connectix, 203 F.3d 596; capture/out/00-fixtures.txt

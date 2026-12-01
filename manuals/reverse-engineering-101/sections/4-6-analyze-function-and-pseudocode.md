@@ -1,20 +1,20 @@
-# analyze_function and pseudocode
+# analyze_function 与伪代码
 
-> analyze_function returns one dossier with sixteen facets, and its pseudocode is a decompiler's reading that you check against the assembly and the bytes in the same record.
+> analyze_function 返回包含十六个切片的单份函数档案，其中的伪代码只是反编译器的解读结果，你必须对照同一记录里的汇编与字节来加以核验。
 
-You asked for `percent_change` and got a function that returns `ulong` and tests `iVar2 != 0` twice. The source returns `int` and tests once. The instructions in the same record are right, and the text around them is a reading of those instructions. Learning to tell the two apart is what this section is for.
+你查询了 `percent_change`，得到的却是一个返回 `ulong` 且测试了两次 `iVar2 != 0` 的函数。而源码明明返回 `int` 且只测试了一次。同一记录里的指令本身是准确的，围绕指令生成的文本则是对这些指令的一种解读。学会将这两者区分开来，正是本节的目的。
 
-When you finish this section, you can read the sixteen facets of a dossier. You can mark which lines of pseudocode follow from an instruction and which are a guess. You can also read the error for a name that does not exist.
+读完本节后，你可以读懂函数档案的全部十六个切片，标出哪些伪代码行直接来自指令、哪些只是反编译器的猜测，还能读懂针对不存在名称的报错。
 
-## The dossier
+## 函数档案 {#s-analyze-function-and-pseudocode-the-dossier}
 
-`rea function` is the CLI name of `analyze_function`. The CLI run on `_grade` and the MCP call in the same session produced the same `evidence_id`, `ev_41e8ca1c` and 56 more digits. The id is a hash of the record's semantic content, and the file path and the display name are left out of it. [Section 5.1](#s-the-evidence-record) reads every field of the record. This section reads its `normalized_result`, which has sixteen facets.
+`rea function` 是 `analyze_function` 的 CLI 名称。针对 `_grade` 的那次 CLI 运行与同一会话中的 MCP 调用生成了完全相同的 `evidence_id`：`ev_41e8ca1c` 后接 56 位十六进制数字。该 ID 是记录语义内容的哈希，文件路径与显示名称均未参与计算。[第 5.1 节](#s-the-evidence-record)会逐一阅读整条记录的每个字段，本节则专注于包含十六个切片的 `normalized_result`。
 
 ```listing
-title: the pseudocode, the blocks, and the signature facts of _grade
+title: _grade 的伪代码、基本块与签名信息
 source: capture/out/06-function-grade.json
 lang: json
-note: Cut from normalized_result. The procedure, assembly, reference, and value-flow facets are cut, and so are the parameter entries of native_api.
+note: 截取自 normalized_result。procedure、assembly、引用与值流切片已省略，native_api 的参数条目也已省略。
 ---
 "pseudocode": "\nundefined4 _grade(int param_1)\n\n{\n  uint uVar1;\n  \n  uVar1 = param_1 / 10 - 6;\n  if (uVar1 < 5) {\n    return *(undefined4 *)(&DAT_1000007d0 + (ulong)uVar1 * 4);\n  }\n  return 0;\n}\n\n",
 …
@@ -54,7 +54,7 @@ note: Cut from normalized_result. The procedure, assembly, reference, and value-
 },
 ```
 
-The pseudocode is one JSON string. Decoded, it reads:
+伪代码以单个 JSON 字符串存储，解码后如下：
 
 ```c
 undefined4 _grade(int param_1)
@@ -70,43 +70,43 @@ undefined4 _grade(int param_1)
 }
 ```
 
-| Facet | For `_grade` | What it holds |
+| 切片 | 在 `_grade` 中的值 | 所保存的内容 |
 |---|---|---|
-| `procedure` | entry `0x100000518`, body 60 bytes | the identity and body of [section 4.2](#s-list-procedures-and-function-bodies) |
-| `pseudocode` | one string | the decompiler text |
-| `assembly` | 15 lines | the Listing text of [section 4.3](#s-procedure-assembly) |
-| `comments` | empty | database comments at the entry |
-| `callers`, `callees` | empty, empty | resolved functions only |
-| `incoming_references`, `outgoing_references` | 1, 2 | typed edges, as in [section 4.4](#s-xrefs-and-the-jump-table) |
-| `unresolved_calls` | empty | call sites whose destination has no known procedure |
-| `referenced_strings`, `referenced_names` | empty, 2 | `LAB_10000054c`, `DAT_1000007d0` |
-| `basic_blocks` | 3 | starts, exclusive ends, successors |
-| `native_api` | `__cdecl`, `signature_source` default | types, storage, confidence, `jump_tables` |
-| `native_value_flow` | 14 operations, 12 def-use edges | high p-code, `truncated: false` |
-| `facet_availability` | eight facets, all `available: true` | whether each facet was observed |
-| `limitations` | 4 | the facet's own limits |
+| `procedure` | 入口 `0x100000518`，函数体 60 字节 | [第 4.2 节](#s-list-procedures-and-function-bodies)中的函数标识与函数体 |
+| `pseudocode` | 单个字符串 | 反编译器文本 |
+| `assembly` | 15 行 | [第 4.3 节](#s-procedure-assembly)中的 Listing 文本 |
+| `comments` | 空 | 入口地址处的数据库注释 |
+| `callers`, `callees` | 空，空 | 仅限已解析的函数 |
+| `incoming_references`, `outgoing_references` | 1, 2 | 带类型的边，见[第 4.4 节](#s-xrefs-and-the-jump-table) |
+| `unresolved_calls` | 空 | 目标过程未知的调用点 |
+| `referenced_strings`, `referenced_names` | 空，2 | `LAB_10000054c`, `DAT_1000007d0` |
+| `basic_blocks` | 3 | 起始地址、半开结束地址、后继块 |
+| `native_api` | `__cdecl`，`signature_source` 为 default | 类型、存储位置、置信度、`jump_tables` |
+| `native_value_flow` | 14 个操作，12 条 def-use 边 | High P-Code，`truncated: false` |
+| `facet_availability` | 八个切片，全部 `available: true` | 每个切片是否已被观察到 |
+| `limitations` | 4 | 切片自身的限制说明 |
 
-**Dossier:** rea's name for the composed record of one function. The bridge builds it from five Ghidra sources: the FunctionManager, the Listing, the ReferenceManager, the BasicBlockModel, and the decompiler. The record-level limitation names all five. The record carries ten limitations, the result four more, `native_api` three, and `native_value_flow` five. Read them once. They say in rea's words what this section shows with examples.
+**Dossier（函数档案）：** rea 为单个函数的组合分析记录所起的名字。桥接器从五个 Ghidra 数据源组装它：FunctionManager、Listing、ReferenceManager、BasicBlockModel 与反编译器，记录级限制说明列出了全部五个来源。该记录本身带有十条限制说明，结果层再附四条，`native_api` 附三条，`native_value_flow` 附五条。请通读它们一遍——它们用 rea 自己的语言概括了本节将用实例展示的一切。
 
-The signature facts are the first thing to read. `signature_source` is `default`, which means no analyzer or user set the prototype, and every parameter and the return value carry `confidence: "low"`. The bridge gives `medium` only when the source is `analysis`. `native_api.pseudocode.compilable` is `false`, and the third `native_api` limitation is written into the Java source itself.
+签名信息是最先应当查看的部分。`signature_source` 为 `default`，意味着没有任何分析器或用户设定过函数原型，因此每个参数与返回值都带有 `confidence: "low"`。只有当来源为 `analysis` 时，桥接器才会给出 `medium`。`native_api.pseudocode.compilable` 为 `false`，而 `native_api` 的第三条限制说明则直接硬编码在 Java 源码之中。
 
 ```figure
 id: fig-4-8
 kind: structure
-title: the sixteen facets of the _grade dossier
-claim: One record holds the identity, the text, the edges, the blocks, the signature facts, and the value flow of one function, each with its own limits.
-caption: Read top to bottom. The left column is the facet name, the middle column is its value for _grade, the right column says what the facet holds. From capture/out/06-function-grade.json.
+title: _grade 函数档案的十六个切片
+claim: 一份记录同时保存了单个函数的标识、文本、边、基本块、签名信息与值流，且每一部分都附带自身的边界限制。
+caption: 自上而下阅读。左列是切片名称，中列是它在 _grade 中的值，右列说明该切片保存的内容。取自 capture/out/06-function-grade.json。
 ```
 
-## procedure_pseudo_code: the text alone
+## procedure_pseudo_code：仅返回文本 {#s-analyze-function-and-pseudocode-procedure-pseudo-code-the-text-alone}
 
-`rea decompile` is the CLI name of `procedure_pseudo_code`. It returns the text and nothing else.
+`rea decompile` 是 `procedure_pseudo_code` 的 CLI 名称。它只返回反编译文本，不附带其他切片。
 
 ```listing
-title: the pseudocode of _total
+title: _total 的伪代码
 source: capture/out/07-decompile-total.json
 lang: json
-note: Cut to the operation, the start of the text, and the two decompiler limitations of the seven.
+note: 截取至操作名、文本开头以及七条反编译器限制说明中的两条。
 ---
 "operation": "procedure_pseudo_code",
 "parameters": {
@@ -146,19 +146,19 @@ int _total(int *param_1,uint param_2)
 }
 ```
 
-The bridge opens one `DecompInterface` per program with C output, the syntax tree, and jump loads on, and no instruction limit. Each call is `decompileFunction(function, 0, monitor)`, with no timeout, and an external or bodyless function returns `null`. The text is the `getC()` output of the result.
+桥接器为每个程序打开一个 `DecompInterface`，启用 C 输出、语法树与跳转加载且不设指令数限制。每次调用为 `decompileFunction(function, 0, monitor)`（无超时），外部函数或无函数体的函数会返回 `null`。返回的文本正是结果对象的 `getC()` 输出。
 
-`_total` reads well. The `do` loop with `uVar2 - 1` is the rotated loop that `subs x9, x9, #0x1` and `b.ne` make in the assembly. The pointer type `int *param_1` follows from the load `ldr w10, [x0], #0x4`. The one open question is `uint param_2`. The source says `int count`. The instructions compare `w1` as signed once and then count it down in `x9`, so both types fit, and Ghidra picked one.
+`_total` 的可读性很好。带有 `uVar2 - 1` 的 `do` 循环对应汇编中 `subs x9, x9, #0x1` 与 `b.ne` 构成的旋转循环（rotated loop）。指针类型 `int *param_1` 来自加载指令 `ldr w10, [x0], #0x4`。唯一的存疑之处是 `uint param_2`：源码写的是 `int count`，而机器指令先对 `w1` 做了一次有符号比较，随后在 `x9` 中做无符号递减计数，因此两种类型都说得通，Ghidra 只是选了其中一种。
 
-## Where the text is incomplete or wrong
+## 文本何处不完整或有误 {#s-analyze-function-and-pseudocode-where-the-text-is-incomplete-or-wrong}
 
-**Decompiler artifact:** a line of pseudocode that the decompiler needed to express the machine code and that no source line produced. The `native_api` limitations name three kinds: register variables, compiler-generated blocks, and pointer arithmetic. Three records in the captures show three kinds of gap between the text and the instructions.
+**Decompiler artifact（反编译伪迹）：** 反编译器为了表达机器码而不得不写出的伪代码行，但源码中并没有对应的语句。`native_api` 的限制说明列出了三类：寄存器变量、编译器生成的块以及指针算术。捕获中的三条记录展示了文本与指令之间的三种典型差距。
 
 ```listing
-title: _percent_change, text and instructions
+title: _percent_change 的伪代码与指令
 source: capture/out/10-mcp-09-analyze-function-percent-change-O1.json
 lang: json
-note: The pseudocode string and the complete assembly array of the dossier.
+note: 档案中的 pseudocode 字符串与完整的 assembly 数组。
 ---
 "pseudocode": "\nulong _percent_change(ulong param_1,int param_2)\n\n{\n  uint uVar1;\n  int iVar2;\n  \n  iVar2 = (int)param_1;\n  if (iVar2 != 0) {\n    uVar1 = 0;\n    if (iVar2 != 0) {\n      uVar1 = ((param_2 - iVar2) * 100) / iVar2;\n    }\n    param_1 = (ulong)uVar1;\n  }\n  return param_1;\n}\n\n",
 "assembly": [
@@ -171,44 +171,44 @@ note: The pseudocode string and the complete assembly array of the dossier.
 ],
 ```
 
-Six instructions. `cbz w0, 0x100000514` jumps to the `ret` when `before` is zero, and on that path `w0` is zero and the function returns it. The other path computes `(w1 - w0) * 100` and divides with `sdiv w0, w8, w0`. Both paths return 32 bits in `w0`.
+一共六条指令。当 `before` 为零时，`cbz w0, 0x100000514` 直接跳转到 `ret`，此时 `w0` 为零并作为返回值返回；另一条路径计算 `(w1 - w0) * 100` 并用 `sdiv w0, w8, w0` 做除法。两条路径都只在 `w0` 中返回 32 位值。
 
-The pseudocode says the function returns `ulong`, eight bytes, and returns `param_1`, the whole of `x0`. The ABI and the source say four bytes. Nothing in the text marks the difference. The record does: `return_type.data_type` is `ulong`, `confidence` is `low`, and `signature_source` is `default`. The second `if (iVar2 != 0)` repeats a test that one instruction made once. It changes no value, and it is not in the instructions.
+但伪代码却声称该函数返回八字节的 `ulong`，且返回整个 `x0` 寄存器 `param_1`。ABI 与源码明明写的都是四字节。文本里没有任何标记提示这一差异，而记录字段中有：`return_type.data_type` 为 `ulong`，`confidence` 为 `low`，`signature_source` 为 `default`。至于第二个 `if (iVar2 != 0)`，它重复了一项指令层面只执行过一次的测试；它既不改变任何值，也不存在于机器指令中。
 
 ```figure
 id: fig-4-9
 kind: comparison
-title: percent_change as written and as decompiled
-claim: Four source lines became fourteen lines of pseudocode, and the three marked lines describe only the registers.
-caption: Read the source first, then the pseudocode. The rose marks name the return width, the repeated test, and the return of the whole register. From capture/fixtures/ledger.c and capture/out/10-mcp-09-analyze-function-percent-change-O1.json.
+title: 手写源码与反编译结果的 percent_change 对比
+claim: 四行源码变成了十四行伪代码，而标出的三处仅在描述寄存器本身。
+caption: 先读源码，再读伪代码。玫瑰红标注依次指出了返回值位宽、重复的判零检查以及对整个寄存器的返回。取自 capture/fixtures/ledger.c 与 capture/out/10-mcp-09-analyze-function-percent-change-O1.json。
 ```
 
-`_grade` shows the second kind of gap. The decompiled text keeps the table as `*(undefined4 *)(&DAT_1000007d0 + (ulong)uVar1 * 4)`. The address is right, the element size is right, and the five values are not there. [Section 3.3](#s-address-to-file-offset) turns `0x1000007d0` into file offset 2000, and the 20 bytes there are `1, 2, 3, 4, 4`. The return type is `undefined4`, four bytes of unknown meaning. The text is incomplete, and you complete it from the bytes.
+`_grade` 展示了第二种差距。反编译文本将查找表保留为 `*(undefined4 *)(&DAT_1000007d0 + (ulong)uVar1 * 4)`。地址是对的，元素大小也是对的，但那五个数值并不在文本里。[第 3.3 节](#s-address-to-file-offset)将 `0x1000007d0` 换算为文件偏移 2000，那里的 20 个字节才是 `1, 2, 3, 4, 4`。返回值类型是 `undefined4`，即含义未知的四字节。文本是不完整的，需要你用原始字节把它补全。
 
-The x86-64 build of `grade` shows the third kind. Its pseudocode has the line `uVar1 = -(param_1 >> 0x1f) ^ (uint)((ulong)((long)param_1 * 0x66666667) >> 0x3f);` for the default return value.
+x86-64 构建的 `grade` 展示了第三种差距。其伪代码中用于设置默认返回值的那一行写成了：`uVar1 = -(param_1 >> 0x1f) ^ (uint)((ulong)((long)param_1 * 0x66666667) >> 0x3f);`。
 
 ```listing
-title: grade on x86-64, the default value as an expression
+title: x86-64 上的 grade，以表达式形式出现的默认值
 source: capture/out/07-decompile-grade-x86_64-O1.json
 lang: json
-note: The start of the pseudocode string, cut after the line that writes the default value.
+note: 伪代码字符串的开头，在写出默认值的那一行之后截断。
 ---
 "value": "\nuint grade(int param_1)\n\n{\n  uint uVar1;\n  uint uVar2;\n  \n  uVar2 = param_1 / 10 - 6;\n  uVar1 = -(param_1 >> 0x1f) ^ (uint)((ulong)((long)param_1 * 0x66666667) >> 0x3f);\n…
 ```
 
-The instruction behind that line is `XOR EAX, EAX` at `0x10002a` in [section 4.3](#s-procedure-assembly). The register is zero. Ghidra wrote it as the sign of `param_1` exclusive-or the sign bit of the product. Those are two spellings of the same bit, and the decompiler did not cancel them. The value is 0 for every `int`, so the text is not false. A reader who trusts the text believes the default depends on the score, which is false.
+这行代码背后的指令是[第 4.3 节](#s-procedure-assembly)中位于 `0x10002a` 的 `XOR EAX, EAX`。寄存器里的值明明就是零，但 Ghidra 把它写成了 `param_1` 的符号位与乘积的符号位做异或。这两个只是同一个符号位的不同写法，而反编译器没能将它们化简抵消。对于任何 `int` 它求值都等于 0，所以这行文本在数学上并不算错；但轻信文本的读者可能会误以为默认值取决于输入分数，那就大错特错了。
 
-[Lesson 34](phases/13-tools-and-protocols/34-lifting-to-pseudocode) compiles this text and tests it against the source over a grid. It then puts its own lifter output beside Ghidra's and accounts for every difference in `percent_change`, `grade`, and `total`.
+[第 34 课](phases/13-tools-and-protocols/34-lifting-to-pseudocode)把这段文本编译出来，并在一组输入网格上对照源码做了测试，随后还将自研提升器（lifter）的输出与 Ghidra 并排对比，逐一解释了 `percent_change`、`grade` 和 `total` 中的每一处差异。
 
-The rule from the three cases is short. The assembly facet is observed. The pseudocode is observed text about a derived reading. Check a type against the storage, a constant against the bytes, and a branch against the blocks before you repeat what the text says.
+从这三个案例可以总结出一条简短的规则：汇编切片是直接观察结果，而伪代码则是对一种衍生解读的文本记录。在转述伪代码中的任何结论之前，先对照存储位置核实类型、对照文件字节核实常量、对照基本块核实分支。
 
-## A name that does not exist
+## 不存在的函数名 {#s-analyze-function-and-pseudocode-a-name-that-does-not-exist}
 
 ```listing
-title: analyze_function for a procedure that is not there
+title: 对不存在的过程调用 analyze_function
 source: capture/out/10-mcp-13-analyze-function-missing.json
 lang: json
-note: The request arguments, the error flag, and the decoded error. The text content is the same JSON on one line. The `diagnostics` object in `details` is cut. It holds the run id, the temporary paths, the process id, the Ghidra output, and `remote_code: "not_found"`.
+note: 请求参数、错误标志及解码后的错误对象。text 内容是单行形式的同一段 JSON。details 中的 `diagnostics` 对象已省略，其中包含运行 ID、临时路径、进程 ID、Ghidra 输出以及 `remote_code: "not_found"`。
 ---
 "name": "analyze_function",
 "arguments": {
@@ -241,31 +241,31 @@ note: The request arguments, the error flag, and the decoded error. The text con
 }
 ```
 
-The bridge tried `_nothing` as a symbol name, then as an address, and failed with `not_found`. The `diagnostics` object in the error shows the remote code `not_found` that the bridge sent. The client maps the remote codes `invalid_request`, `not_found`, and `ambiguous` to `AnalysisInputError`. That error projects to the code `invalid_request`. An error reaches the MCP client as text with `isError: true` and no result. The server log shows where the time went.
+桥接器先尝试把 `_nothing` 当作符号名，再尝试当作地址，最终以 `not_found` 失败。错误对象中的 `diagnostics` 显示了桥接器传回的远程错误码 `not_found`。客户端将远程错误码 `invalid_request`、`not_found` 和 `ambiguous` 统一映射为 `AnalysisInputError`，该错误又投影为错误码 `invalid_request`。在 MCP 中，错误作为文本连同 `isError: true` 返回给客户端，且没有结果对象。服务端日志展示了耗时花在了哪里：
 
 ```listing
-title: the failed call in the server log
+title: 服务端日志中的失败调用
 source: capture/out/10-mcp-server.log
 lang: jsonl
-note: Lines 10 and 11. The first is the bridge layer, the second is the server layer. The time and durationMs values change on every run and are cut.
+note: 第 10 行和第 11 行。第一行来自桥接层，第二行来自服务层。time 与 durationMs 每次运行都会变化，此处已省略。
 ---
 {"level":40,"time":…,"application":"rea","mode":"mcp","layer":"ghidra-bridge","method":"analyze_function","status":"error","msg":"Ghidra bridge request completed"}
 {"level":40,"time":…,"application":"rea","mode":"mcp","layer":"server","tool":"analyze_function","durationMs":…,"status":"error","msg":"MCP tool execution completed"}
 ```
 
-The lookup was a round trip on the socket to Ghidra, a couple of milliseconds in all. `retryable` is `true`: correct the name from [section 4.2](#s-list-procedures-and-function-bodies) and call again. The session stays open and the Ghidra project stays imported.
+这次查找只是通过套接字向 Ghidra 发起的一次往返，总共只花了几毫秒。`retryable` 为 `true`：按[第 4.2 节](#s-list-procedures-and-function-bodies)修正名称后再次调用即可。会话仍然保持打开，Ghidra 工程也依然处于已导入状态。
 
-## What to do with a dossier
+## 如何阅读函数档案 {#s-analyze-function-and-pseudocode-what-to-do-with-a-dossier}
 
-Read the sixteen facets in this order. Start with `procedure` for the body and `assembly` for what the processor does. Then read `basic_blocks` for the shape and the references for the edges, and `pseudocode` last. [Section 5.5](#s-compare-and-compare-functions) compares two dossiers of the same function from two builds. [Section 7.2](#s-a-proof-harness-outside-rea) shows the test that decides whether a rebuild from this text is equal to the original.
+按这个顺序阅读十六个切片：先看 `procedure` 确定函数体范围，再看 `assembly` 了解处理器究竟执行了什么；接着看 `basic_blocks` 掌握控制流形状，看引用切片梳理边，最后再看 `pseudocode`。[第 5.5 节](#s-compare-and-compare-functions)对比来自两个不同构建的同一个函数档案，[第 7.2 节](#s-a-proof-harness-outside-rea)则展示了用来检验重建代码是否与原程序等价的测试套件。
 
-To see where each line of pseudocode comes from, run the [Inside a Decompiler](https://aiengineeringfromscratch.com/inside-a-decompiler) machine. It decompiles `percent_change` from the x86-64 fixture object in nine stations, from the header to the pseudocode. The instructions, IR and pseudocode on the page are the ones that the course lifter in lesson 34 prints. Switch the build to `-O0` to see stack slots become locals, and switch the symbols off to see the name become an unknown.
+想亲眼看看每行伪代码是如何一步步推导出来的，可以运行[反编译器内部机制](https://aiengineeringfromscratch.com/inside-a-decompiler)交互演示。它分九个工位把 x86-64 夹具目标文件中的 `percent_change` 从文件头一路反编译到伪代码。页面上展示的指令、中间表示与伪代码与第 34 课里的课程提升器打印出的结果一致。把构建切换为 `-O0`，就能看到栈槽变成局部变量；把符号关掉，就能看到函数名变成未知符号。
 
 ```takeaways
-- Read `signature_source` and the parameter `confidence` before you trust a type in the pseudocode.
-- Check every constant and table address in the text against the assembly and the bytes.
-- Treat `compilable: false` as a fact about the pseudocode text, and do not report it as a defect.
-- Expect `invalid_request` with `retryable: true` for an unknown name, then fix the name.
+- 在信任伪代码里的任何类型之前，先检查 `signature_source` 与参数的 `confidence`。
+- 对照汇编指令和文件字节，核实伪代码文本里的每一个常量和查表地址。
+- 将 `compilable: false` 视为伪代码文本的固有属性，不要把它当作缺陷上报。
+- 遇到未知名称时，预期会收到 `retryable: true` 的 `invalid_request`，修正名称后重试即可。
 ```
 
-Sources: capture/out/06-function-grade.json, capture/out/10-mcp-10-analyze-function-grade-O1.json, capture/out/07-decompile-total.json, capture/out/07-decompile-grade-x86_64-O1.json, capture/out/10-mcp-09-analyze-function-percent-change-O1.json, capture/out/10-mcp-11-analyze-function-total-O1.json, capture/out/10-mcp-12-analyze-function-grade-label-O1.json, capture/out/10-mcp-13-analyze-function-missing.json, capture/out/10-mcp-server.log, capture/fixtures/ledger.c, capture/fixtures/ledger-arm64-O1; rea 6.7.0 at 27dc42d: src/cliCommandNames.ts, src/domain/evidence.ts, src/ghidra/GhidraProviderCapabilities.ts, src/ghidra/GhidraProviderClient.ts, src/domain/analysisErrorProjection.ts, src/server/toolResult.ts, bridge/ghidra/ReaGhidraBridge.java; the Inside a Decompiler machine: scripts/decompiler-machine/fixture.mjs, scripts/decompiler-machine/model.mjs
+Sources: 本节来源：capture/out/06-function-grade.json, capture/out/10-mcp-10-analyze-function-grade-O1.json, capture/out/07-decompile-total.json, capture/out/07-decompile-grade-x86_64-O1.json, capture/out/10-mcp-09-analyze-function-percent-change-O1.json, capture/out/10-mcp-11-analyze-function-total-O1.json, capture/out/10-mcp-12-analyze-function-grade-label-O1.json, capture/out/10-mcp-13-analyze-function-missing.json, capture/out/10-mcp-server.log, capture/fixtures/ledger.c, capture/fixtures/ledger-arm64-O1; rea 6.7.0 at 27dc42d: src/cliCommandNames.ts, src/domain/evidence.ts, src/ghidra/GhidraProviderCapabilities.ts, src/ghidra/GhidraProviderClient.ts, src/domain/analysisErrorProjection.ts, src/server/toolResult.ts, bridge/ghidra/ReaGhidraBridge.java; the Inside a Decompiler machine: scripts/decompiler-machine/fixture.mjs, scripts/decompiler-machine/model.mjs

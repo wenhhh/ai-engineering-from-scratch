@@ -1,19 +1,19 @@
-# Manuals
+# 手册（Manuals）
 
-A manual takes one subject at one exact version and explains it from its purpose to each request and response. Lessons teach a concept and move on. A manual stays with one system until you can predict what it does in a case the manual never showed.
+一本手册只聚焦一个主题及其某个确切版本，从设计目的讲起，一直剖析到每一次请求与响应。课程讲解一个概念后便继续向前；而手册会一直停留在同一个系统上，直到你能预测它在手册未展示场景下的行为。
 
-Every manual follows the same rules:
+每本手册都遵循同样的规则：
 
-- The title page pins the version, the source commit, and the date the facts were verified.
-- Every record you see came from a run. A capture kit in each manual drives the subject offline, with no network and no keys, and every listing names the file it was cut from.
-- Every claim traces to a ranked source, and every section ends with the files it was written from.
-- Figures use one colour code and one arrow grammar, so a colour or a dashed line means the same thing on every page.
+- 扉页锁定了版本号、源码提交（commit）以及事实验证日期。
+- 你看到的每一条记录都来自真实运行。每本手册自带的采集套件（capture kit）会离线驱动目标系统，不依赖网络也不需要密钥，并且每段清单（listing）都标明了截取自哪个文件。
+- 每一项论断都可追溯至分级来源（ranked source），每一节末尾都列出了撰写所依据的文件。
+- 图表使用统一的配色编码和箭头语法，确保同一颜色或虚线在每一页上都代表相同的含义。
 
-Each manual has a web edition at `aiengineeringfromscratch.com/manual-<id>.html` and a PDF attached to every release as `aiefs-manual-<id>.pdf`.
+每本手册都有位于 `aiengineeringfromscratch.com/manual-<id>.html` 的网页版，以及随每次发布附带的 PDF 版本 `aiefs-manual-<id>.pdf`。
 
-## Writing a manual
+## 编写手册
 
-Read [AUTHORING.md](AUTHORING.md) first. It defines the shape of a manual and of a section, the markdown subset, the figure kinds and colours, the capture kit, and the prose limits the audit enforces.
+请先阅读 [AUTHORING.md](AUTHORING.md)。它定义了手册与章节的结构、Markdown 子集、图表类型与配色、采集套件规范，以及审计工具强制检查的文本限制。
 
 ```bash
 node --test site/test_manuals.js

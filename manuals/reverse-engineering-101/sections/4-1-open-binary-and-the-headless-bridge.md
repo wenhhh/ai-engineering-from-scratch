@@ -1,18 +1,18 @@
-# open_binary and the headless bridge
+# open_binary 与无头桥接器
 
-> open_binary binds one target to one provider without a Ghidra import, and the first Ghidra-backed call pays for a headless import, auto-analysis, and a private socket.
+> open_binary 将一个目标绑定到一个提供器而无需导入 Ghidra，而首次由 Ghidra 支持的调用才会承担无头导入、自动分析与私有套接字的开销。
 
-Your agent opened `ledger-arm64-O1` over MCP in under two seconds and then waited several seconds for `list_procedures`. Nothing was wrong. The open call did not import the file into Ghidra. The first question did, and every question after it came back in milliseconds.
+你的智能体通过 MCP 在不到两秒内打开了 `ledger-arm64-O1`，随后却在 `list_procedures` 上等待了好几秒。这并非异常。打开目标的调用并没有把文件导入 Ghidra；真正执行导入的是第一个问题，而此后的每一个问题都在毫秒级返回。
 
-When you finish this section, you can read the server log of a session and name the process that the first query started. You can also predict which calls will be slow.
+读完本节后，你可以读懂会话的服务端日志，说出首次查询启动的进程名称，并能预判哪些调用会耗时较长。
 
-## open_binary
+## open_binary {#s-open-binary-and-the-headless-bridge-open-binary}
 
 ```listing
-title: the open_binary exchange
+title: open_binary 的请求与响应
 source: capture/out/10-mcp-03-open-binary-O1.json
 lang: json
-note: The request and the result. The text copy of the result is cut by the capture kit.
+note: 请求与结果。结果的文本副本已被捕获套件省略。
 ---
 "method": "tools/call",
 "params": {
@@ -34,15 +34,15 @@ note: The request and the result. The text copy of the result is cut by the capt
 }
 ```
 
-The handler calls `session.open` with the path and the provider id, then returns five fields: `path`, `format`, `kind`, `sha256`, and `architecture`. To fill them rea reads the magic bytes: `7f 45 4c 46` for ELF, `MZ` for DOS and PE, and four Mach-O values. It hashes the whole file in 64 KiB chunks. A file with no header needs an explicit `format`. With `format: "raw-binary"` you also give `architecture` and `entry_point`, and the result adds `entry_point`. rea refuses a WebAssembly module here and sends it to `inspect_wasm_artifact`. For every other target, rea selects the provider you asked for, and `binary_session` records that choice.
+处理程序用路径和提供器 ID 调用 `session.open`，随后返回五个字段：`path`、`format`、`kind`、`sha256` 和 `architecture`。为了填充这些字段，rea 会读取魔数字节：ELF 为 `7f 45 4c 46`，DOS 与 PE 为 `MZ`，Mach-O 为四种魔数之一；并以 64 KiB 分块计算整个文件的哈希。没有文件头的文件需要显式指定 `format`。使用 `format: "raw-binary"` 时还必须给出 `architecture` 和 `entry_point`，返回结果也会附带 `entry_point`。rea 在此处会拒绝 WebAssembly 模块，并引导改用 `inspect_wasm_artifact`。对于其他所有目标，rea 会选中你请求的提供器，由 `binary_session` 记录该绑定。
 
-The selection waits for the provider's readiness checks. On the capture Mac, the server log shows about 1.6 s for the first `open_binary` and about 0.4 s for the second. The design docs allow the wait: a readiness check can wait for the commands that it owns. Release 6.5.0 answered the same calls in 36 ms and 1 ms. Neither version imports the target at this step.
+选择过程会等待提供器的就绪检查完成。在捕获所用 Mac 上，服务端日志显示第一次 `open_binary` 耗时约 1.6 秒，第二次耗时约 0.4 秒。设计文档允许这种等待：就绪检查可以等待它所负责的命令完成。6.5.0 版本完成同样两次调用分别耗时 36 毫秒和 1 毫秒。无论哪个版本，都不会在这一步导入目标文件。
 
 ```listing
-title: the binding that binary_session reports
+title: binary_session 报告的绑定状态
 source: capture/out/10-mcp-04-binary-session.json
 lang: json
-note: Cut to the provider binding and the server identity. The capabilities, candidates, and tool availability lists are cut.
+note: 仅保留提供器绑定与服务器标识。能力列表、候选者与工具可用性列表已省略。
 ---
 "open": true,
 …
@@ -74,22 +74,22 @@ note: Cut to the provider binding and the server identity. The capabilities, can
   …
 ```
 
-`selection_source: "request"` says the agent chose Ghidra. The profile digest is the one every Ghidra record of this target carries. The docs state the limit of the open call in one sentence:
+`selection_source: "request"` 表示智能体主动选择了 Ghidra。此处的配置文件摘要与该目标后续每一条 Ghidra 记录所携带的完全相同。文档用一句话说明了打开调用的边界：
 
 ```rule
-label: what open_binary does not do
+label: open_binary 不做的事
 source: mcp §Ghidra first-query deadlines and recovery
 ---
-`open_binary` picks the target and binds the provider. It does not prove that Ghidra has finished the import of the target.
+`open_binary` 负责选定目标并绑定提供器，但并不证明 Ghidra 已完成对该目标的导入。
 ```
 
-## The first Ghidra-backed call
+## 首次由 Ghidra 支持的调用 {#s-open-binary-and-the-headless-bridge-the-first-ghidra-backed-call}
 
 ```listing
-title: six calls from the session index
+title: 会话索引中的六次调用
 source: capture/out/10-mcp-session.txt
 lang: text
-note: Lines 03 to 08 of the index. The time in parentheses is measured by the capture client around each call, changes on every run, and is cut.
+note: 索引的第 03 至 08 行。括号中的耗时由捕获客户端在每次调用外围测量，每次运行都会变化，此处已省略。
 ---
 03  tools/call open_binary              ok     -> 10-mcp-03-open-binary-O1.json  (…)
 04  tools/call binary_session           ok     -> 10-mcp-04-binary-session.json  (…)
@@ -100,10 +100,10 @@ note: Lines 03 to 08 of the index. The time in parentheses is measured by the ca
 ```
 
 ```listing
-title: the same calls in the server log
+title: 服务端日志中的同一批调用
 source: capture/out/10-mcp-server.log
 lang: jsonl
-note: The first five lines of the stderr of rea mcp. durationMs is measured inside the server. The time and durationMs values change on every run and are cut.
+note: rea mcp 标准错误输出的前五行。durationMs 在服务器内部测量。time 与 durationMs 每次运行都会变化，此处已省略。
 ---
 {"level":30,"time":…,"application":"rea","mode":"mcp","layer":"server","tool":"open_binary","durationMs":…,"status":"ok","msg":"MCP tool execution completed"}
 {"level":30,"time":…,"application":"rea","mode":"mcp","layer":"server","tool":"list_procedures","durationMs":…,"status":"ok","msg":"MCP tool execution completed"}
@@ -112,65 +112,65 @@ note: The first five lines of the stderr of rea mcp. durationMs is measured insi
 {"level":30,"time":…,"application":"rea","mode":"mcp","layer":"server","tool":"list_strings","durationMs":…,"status":"ok","msg":"MCP tool execution completed"}
 ```
 
-The capture kit records the pattern in its README. The first Ghidra-backed call after `open_binary` takes 5 to 7 s. Every later call on the same target takes under 100 ms. The difference is the Ghidra start. `GhidraClient.callTool` awaits `start()` before it queues any request, so the first call pays for the whole sequence in `#startWithin`:
+捕获套件的 README 记录了这一规律：`open_binary` 之后的首次 Ghidra 调用耗时 5 到 7 秒，而在同一目标上的每一次后续调用耗时均不到 100 毫秒。差别就在于 Ghidra 的启动过程。`GhidraClient.callTool` 在将任何请求入队前都会等待 `start()` 完成，因此首次调用需要承担 `#startWithin` 中的整套流程：
 
-1. Create a private runtime root named `rea-ghidra-` and a random suffix under the session root.
-2. Allocate the endpoint, a Unix socket on macOS and Linux.
-3. Copy the target into the root as `target-01b5d08b08fb.bin`, hashing while copying, and refuse a digest mismatch.
-4. Mint a 32-byte random token and a run id.
-5. Write `session.json` with `transport`, `endpoint_path`, `token`, `run_id`, `target_sha256`, `provider_version`, and `profile_digest`.
-6. Start Java and wait for the bridge to accept a connection.
+1. 在会话根目录下创建一个名为 `rea-ghidra-` 加随机后缀的私有运行时根目录。
+2. 分配通信端点——在 macOS 和 Linux 上为一个 Unix 套接字。
+3. 将目标文件复制到该目录下并命名为 `target-01b5d08b08fb.bin`，边复制边计算哈希，若摘要不匹配则拒绝继续。
+4. 生成一个 32 字节的随机令牌（token）和一次运行 ID（run id）。
+5. 写入 `session.json`，其中包含 `transport`、`endpoint_path`、`token`、`run_id`、`target_sha256`、`provider_version` 和 `profile_digest`。
+6. 启动 Java，并等待桥接器接受连接。
 
-**Headless import:** a Ghidra run with no window that imports one file into a project and runs the default analyzers. On macOS and Linux, rea does not run the `analyzeHeadless` shell script. It asks Ghidra's `LaunchSupport.jar` for the environment and the JVM arguments, then runs `java` itself. The heap is `-Xmx2G` unless `GHIDRA_HEADLESS_MAXMEM` or `GHIDRA_MAXMEM` is set. The command adds `-Djava.awt.headless=true` and names the class `ghidra.Ghidra` with `ghidra.app.util.headless.AnalyzeHeadless`.
+**Headless import（无头导入）：** 不打开图形界面窗口的 Ghidra 运行方式，将单个文件导入工程并运行默认分析器。在 macOS 和 Linux 上，rea 不会直接运行 `analyzeHeadless` Shell 脚本，而是向 Ghidra 的 `LaunchSupport.jar` 查询环境变量和 JVM 参数，然后亲自启动 `java`。除非设置了 `GHIDRA_HEADLESS_MAXMEM` 或 `GHIDRA_MAXMEM`，否则堆内存默认为 `-Xmx2G`。命令会附加 `-Djava.awt.headless=true`，并指定主类为 `ghidra.Ghidra` 搭配 `ghidra.app.util.headless.AnalyzeHeadless`。
 
-The docs give the reason for the direct start. On Apple platforms the shell wrappers hide their environment from ownership checks. With the wrappers in place, rea could not cancel the process group safely during startup {{install §Ghidra}}.
+安装文档解释了直接启动 Java 的原因：在 Apple 平台上，Shell 包装脚本会对所有权检查隐藏真实的进程环境；若保留包装脚本，rea 就无法在启动阶段安全地取消整个进程组 {{install §Ghidra}}。
 
-The headless arguments come in one fixed order:
+无头模式参数按固定顺序传入：
 
-- the project root and the project name `rea-project`
-- `-import` with the copied target
-- `-readOnly` and `-deleteProject`
-- `-log` and `-scriptlog` into the runtime root, and `-scriptPath` at the bridge directory
+- 工程根目录与工程名称 `rea-project`
+- `-import` 及复制后的目标文件路径
+- `-readOnly` 与 `-deleteProject`
+- 指向运行时根目录的 `-log` 和 `-scriptlog`，以及指向桥接脚本目录的 `-scriptPath`
 - `-postScript ReaGhidraNoReturnFix.java`
-- `-postScript ReaGhidraBridge.java` with the path of `session.json`, last
+- `-postScript ReaGhidraBridge.java` 及其参数 `session.json` 路径（位于最后）
 
-Some targets and settings need more arguments. A raw binary, a DOS file, or a language override adds a loader and a processor. Seeds and disabled analyzers add pre-scripts. The fixtures of this manual need none of them.
+某些目标与设置需要附加更多参数：原始二进制、DOS 文件或语言覆盖会增加加载器与处理器参数；种子或禁用的分析器会增加前置脚本。本手册中的夹具均不需要这些额外参数。
 
 ```figure
 id: fig-4-1
 kind: sequence
-title: one open and three questions over MCP
-claim: The open call returns after the readiness checks with no import, the first question waits seconds for the headless import, and the next takes under 100 ms.
-caption: Time runs down. Solid arrows are calls, dashed arrows are replies. The violet lanes are rea's Ghidra client and the Java bridge inside analyzeHeadless. The times are the ranges that the kit notes record. From capture/out/10-mcp-server.log and 10-mcp-session.txt.
+title: 通过 MCP 执行一次打开与三次查询
+claim: 打开调用在完成就绪检查后即刻返回且不做导入，首个查询会等待数秒以完成无头导入，而随后的查询在 100 毫秒内完成。
+caption: 时间自上而下流逝。实线箭头表示调用，虚线箭头表示回复。紫色泳道分别是 rea 的 Ghidra 客户端与 analyzeHeadless 内部的 Java 桥接器，耗时范围出自套件说明。取自 capture/out/10-mcp-server.log 与 10-mcp-session.txt。
 ```
 
-## The bridge on the Java side
+## Java 侧的桥接器 {#s-open-binary-and-the-headless-bridge-the-bridge-on-the-java-side}
 
-`ReaGhidraBridge.java` is a Ghidra script that runs after the import and the analyzers. Its `run()` reads `session.json` and deletes it, then requires an imported program. It checks that the Ghidra version equals `provider_version` and compares the program's own SHA-256 with `target_sha256` in constant time. It then ends the script transaction, initializes the decompiler, and serves. On a Unix socket it binds the path, sets the mode to `rw-------`, and accepts one client.
+`ReaGhidraBridge.java` 是在导入和分析器执行完毕后运行的 Ghidra 脚本。它的 `run()` 方法会读取 `session.json` 并立即将其删除，接着检查是否已成功导入程序。它会校验 Ghidra 版本是否等于 `provider_version`，并以恒定时间比较程序自身的 SHA-256 与 `target_sha256`。随后它结束脚本事务、初始化反编译器并开始提供服务。在 Unix 套接字上，它会绑定路径、将权限设为 `rw-------`，并接受单个客户端连接。
 
-Each request is one JSON line, `{ id, token, method, params }`. Each reply is `{ id, ok: true, result }` or `{ id, ok: false, error: { code, message } }`, and rea parses it with a strict schema. `list_procedures` was request number 2 on that socket, after the `ping` of the handshake, and it took the Java side a few milliseconds. The seconds before it were the import and the analyzers.
+每次请求是一行 JSON：`{ id, token, method, params }`。每次回复是 `{ id, ok: true, result }` 或 `{ id, ok: false, error: { code, message } }`，rea 使用严格模式校验响应。`list_procedures` 是在握手 `ping` 之后通过该套接字发送的第 2 号请求，Java 侧只用了几毫秒；前面消耗的数秒全都花在导入与分析器运行上。
 
 ```figure
 id: fig-4-2
 kind: tree
-title: the private runtime root of one session
-claim: One session owns one directory with the project, the hashed target copy, the descriptor, the socket, and the logs, and close_binary deletes it.
-caption: Read top to bottom. Each entry names the file or directory and what writes it. From src/ghidra/GhidraLauncher.ts and src/ghidra/GhidraClient.ts at rea 6.7.0, and capture/out/05-analyze-arm64-O1.json for the document name.
+title: 单次会话的私有运行时根目录
+claim: 每次会话拥有一个独立目录，内含临时工程、带哈希的目标副本、描述符、套接字与日志，并在 close_binary 时被删除。
+caption: 自顶向下阅读。每一项列出了文件或目录名称以及写入它的组件。结构取自 rea 6.7.0 的 src/ghidra/GhidraLauncher.ts 与 src/ghidra/GhidraClient.ts，文档名称取自 capture/out/05-analyze-arm64-O1.json。
 ```
 
-## Deadlines and the close
+## 超时期限与关闭会话 {#s-open-binary-and-the-headless-bridge-deadlines-and-the-close}
 
-rea allows 330,000 ms for the start, set by `REA_GHIDRA_STARTUP_TIMEOUT_MS`. On the capture Mac the start took 5 to 7 s, and the client limit is the one to watch. The pinned client SDK 2.3.1 waits 60,000 ms by default, so it can cancel before the REA startup deadline {{mcp §Ghidra first-query deadlines and recovery}}.
+rea 为启动流程预留 330,000 ms，可通过 `REA_GHIDRA_STARTUP_TIMEOUT_MS` 调整。在捕获所用 Mac 上，启动耗时 5 到 7 秒，真正需要留意的是客户端的超时限制。固定版本的客户端 SDK 2.3.1 默认只等待 60,000 ms，因此它可能会在 REA 自己的启动期限到达之前就主动取消请求 {{mcp §Ghidra first-query deadlines and recovery}}。
 
-The docs record about 64 s on a Linux fixture and about 163 s on Windows. Set the client deadline from your own first run on your own machine.
+文档记录的冷启动耗时在 Linux 夹具上约为 64 秒，在 Windows 上约为 163 秒。请根据你自己在目标机器上实测的首次运行耗时来设置客户端超时期限。
 
-`close_binary` takes a fraction of a second in the log. The client sends `shutdown` to the bridge with a 10 s limit, the bridge disposes the decompiler, and `-deleteProject` removes the project. The next `open_binary` on `ledger-arm64-O2` took about 0.4 s. Its first `analyze_function` again took seconds, because every new provider session imports the target again into a new temporary project {{mcp §Ghidra first-query deadlines and recovery}}.
+`close_binary` 在日志中只需不到一秒。客户端向桥接器发送 `shutdown`（限时 10 秒），桥接器释放反编译器，`-deleteProject` 删除临时工程。随后在 `ledger-arm64-O2` 上执行的下一次 `open_binary` 耗时约 0.4 秒，但它的首次 `analyze_function` 依然耗时数秒，因为每个新的提供器会话都会把目标重新导入一个新的临时工程 {{mcp §Ghidra first-query deadlines and recovery}}。
 
 ```takeaways
-- Expect the first Ghidra-backed call after `open_binary` to take seconds and the rest milliseconds.
-- Set the MCP client deadline from a measured cold start on your own machine.
-- Ask every question you have before `close_binary`, because the project is deleted.
-- Read `durationMs` in the server log to separate rea time from Ghidra time.
+- 预期 `open_binary` 之后的第一次 Ghidra 调用耗时数秒，其余调用耗时数毫秒。
+- 根据你本机实测的冷启动时间来设置 MCP 客户端超时期限。
+- 在调用 `close_binary` 之前提出你所有的问题，因为关闭后工程即被删除。
+- 阅读服务端日志中的 `durationMs`，将 rea 的开销与 Ghidra 的开销区分开来。
 ```
 
-Sources: capture/out/10-mcp-03-open-binary-O1.json, capture/out/10-mcp-04-binary-session.json, capture/out/10-mcp-session.txt, capture/out/10-mcp-server.log, capture/out/05-analyze-arm64-O1.json, capture/README.md; rea 6.7.0 at 27dc42d: src/server/registerSessionTools.ts, src/contracts/sessionLifecycleInputs.ts, src/domain/binaryTarget.ts, src/application/BinaryTargetResolver.ts, src/ghidra/GhidraClient.ts, src/ghidra/GhidraTransport.ts, src/ghidra/GhidraTargetSnapshot.ts, src/ghidra/GhidraLauncher.ts, src/ghidra/GhidraJavaLaunch.ts, src/ghidra/GhidraClientWire.ts, src/ghidra/protocol.ts, src/config/providerStartupTimeout.ts, src/application/binary/AnalysisProviderRegistry.ts, bridge/ghidra/ReaGhidraBridge.java; rea docs/mcp-contracts.md, rea docs/installation.md, rea docs/tool-design.md; the 6.5.0 recording of capture/out/10-mcp-server.log in commit 99d70723c of this repository
+Sources: 本节来源：capture/out/10-mcp-03-open-binary-O1.json, capture/out/10-mcp-04-binary-session.json, capture/out/10-mcp-session.txt, capture/out/10-mcp-server.log, capture/out/05-analyze-arm64-O1.json, capture/README.md; rea 6.7.0 at 27dc42d: src/server/registerSessionTools.ts, src/contracts/sessionLifecycleInputs.ts, src/domain/binaryTarget.ts, src/application/BinaryTargetResolver.ts, src/ghidra/GhidraClient.ts, src/ghidra/GhidraTransport.ts, src/ghidra/GhidraTargetSnapshot.ts, src/ghidra/GhidraLauncher.ts, src/ghidra/GhidraJavaLaunch.ts, src/ghidra/GhidraClientWire.ts, src/ghidra/protocol.ts, src/config/providerStartupTimeout.ts, src/application/binary/AnalysisProviderRegistry.ts, bridge/ghidra/ReaGhidraBridge.java; rea docs/mcp-contracts.md, rea docs/installation.md, rea docs/tool-design.md; the 6.5.0 recording of capture/out/10-mcp-server.log in commit 99d70723c of this repository
