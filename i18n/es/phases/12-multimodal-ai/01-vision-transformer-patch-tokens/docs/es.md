@@ -1,81 +1,81 @@
-# Los transformadores de visión y el primitivo con parche
+# 视觉变换器与图像块词元原语(Transformadores de visión y el primitivo de parches-tokens)
 
-> Antes de cualquier cosa multimodal, una imagen tiene que convertirse en una secuencia de tokens que un transformador puede comer. El documento ViT 2020 respondió a esto con parches de 16x16 píxeles, una proyección lineal y una inserción de posición. Cinco años después cada modelo fronterizo de 2026 (Claude Opus 4.7 en 2576px nativo, Gemini 3.1 Pro, Qwen3.5-Omni) todavía comienza de esta manera  el codificador cambió de ViT a DINOv2 a SigLIP 2, se agregaron fichas de registro, el esquema posicional se convirtió en 2D-RoPE, pero el primitivo se mantuvo. Esta lección lee la línea de tokens de parches de extremo a extremo y lo construye en stdlib Python para que el resto de la Fase 12 tenga un modelo mental concreto para "tokens visuales".
+> Antes de realizar cualquier procesamiento multimodal, todos deben primero convertir la imagen en un transformador (Transformer) en la secuencia de palabras que puede recibir. El proyecto de 2020 de ViT dio un esquema de 16x16 像素的图像块、线性投影和位置嵌入.
 
 **Type:** Learn
-**Languages:** Python (stdlib, patch tokenizer + geometry calculator)
-**Prerequisites:** Phase 7 (Transformers), Phase 4 (Computer Vision)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript（标准库，图像块分词器 + 几何计算器）
+**Prerequisites:** 阶段 7（变换器，Transformers）、阶段 4（计算机视觉，Computer Vision）
+**Time:** ~120 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Convierta una imagen HxWx3 en una secuencia de tokens de parches con codificación posicional correcta.
-- Calcule la longitud de la secuencia, el conteo de parámetros y los FLOP para un ViT de un dato (tamaño de parche, resolución, oscuridad oculta, profundidad).
-- Nombre de las tres actualizaciones que llevaron ViT de la investigación de 2020 a la producción de 2026: pre-entrenamiento auto supervisado (DINO / MAE), tokens de registro y embalaje de resolución nativa.
-- Elija entre la agrupación CLS, la agrupación media, y registrar tokens para una tarea en el flujo posterior.
+- HxWx3 图像转换为具有正确位置编码(Positional encoding) de la secuencia de imágenes de los bloques de palabras.
+- 根据给定的图像块大小、分辨率、隐藏维度和深度,计算 ViT的序列长度、参数和浮点运算量 (FLOPs) ⋅
+- Explicar que el proyecto de investigación de ViT se desarrolla desde el año 2020 hacia el año 2026 en tres niveles:
+- 针对下游任务,在 CLS 池化 (CLS pooling) ∼平均值池化 (Median pooling) 和寄存器词元之间做出选择──
 
-## El problema
+## 问题(El problema)
 
-Los transformadores operan en secuencias de vectores. El texto ya es una secuencia (bytes o tokens). Una imagen es una cuadrícula 2D de píxeles con tres canales de color  no una secuencia. Si se aplanan cada píxel, una imagen RGB 224x224 se convierte en 150.528 tokens, y la autoatención a esa longitud es un no iniciante (cuadrático en longitud de secuencia).
+变换器处理是向量序列──文本本身就是序列──字节或词元)──图像则是具有三色通道的二维像素网格,而不是序列──如果把每个像素都展平,一张224x224的 RGB图像就会变成150,528个词元; en una longitud así, la autoatención(Autatención) es esencialmente imposible, ya que su despliegue con la longitud de la secuencia presenta un segundo aumento──
 
-Los enfoques anteriores a 2020 empujaron un extractor de características de CNN en el frente: ResNet produce un mapa de características 7x7 de vectores de 2048 dimensiones, alimenta esos 49 tokens a un transformador. Esto funciona pero hereda los sesgos de CNN (equivalencia de traducción, campos receptivos locales) y pierde el apetito del transformador por la escala.
+El método anterior a 2020 fue utilizado en la red de la CNN para la transmisión de datos de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de la red de datos de datos de la red de datos de datos de la red de datos de datos de la red de datos de datos de la red de datos de datos de la red de datos de datos de la red de datos de datos de la red de datos de datos de la red de datos de datos de datos de la red de datos de datos de datos de la red de datos de datos de datos de datos de la red de datos de datos de datos de la red de datos de datos de la red de datos de datos de datos de la red de datos de datos de datos de la red de datos de datos de datos de datos de la red de datos de datos de datos de la red de datos de datos de datos de datos de la red de datos de datos de la red de datos de datos de datos de datos de datos de la red de datos de datos de la red de datos de datos de la red de datos de datos de datos de datos de datos de la red de datos de datos de datos de datos de datos de la red de datos de datos de datos de datos de datos de datos de datos de datos de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet de Internet
 
-Dosovitskiy y otros. (2020) hizo la pregunta directa: ¿qué pasa si saltamos la CNN? Dividir la imagen en parches de tamaño fijo (digamos 16x16 píxeles), proyectar linealmente cada parche en un vector, agregar una incorporación posicional y alimentar la secuencia a un transformador de vainilla. En ese momento esto era una visión hereje sin convulsiones. Con suficientes datos (JFT-300M, luego LAION) venció a ResNet en ImageNet y siguió mejorando.
+Dosovitskiy 等人(2020) planteó un problema directo: saltando CNN 会怎么样? dividir imágenes en grandes bloques de imágenes fijas (((por ejemplo 16x16 像素), proyectar cada bloques lineales en un vector, agregarse a la posición de inserción, volver a enviar el secuencia en un cambiador ordinario;; en ese momento, no se utiliza el volúmenes para hacer la visión se ve como extremo;; tenía suficiente datos(primero JFT-300M, luego LAION), que en ImageNet derrotó a ResNet, y continuó progresando;;
 
-Para 2026, el ViT primitivo es la base indiscutible. la torre de visión de cada VLM de peso abierto es algún descendiente (DINOv2, SigLIP 2, CLIP, EVA, InternViT). La pregunta ya no es "¿deberíamos usar parches?" sino "qué tamaño de parche, qué horario de resolución, qué objetivo de preentrenamiento, qué codificación posicional".
+Para 2026, el ViT original idioma se ha convertido en una base de conocimiento. Cada una de las redes de la Torre de Visión de VLM es una versión posterior de la misma. La cuestión ya no es si se debe utilizar un bloque de imágenes, sino si se debe utilizar un gran número de bloques de imágenes.
 
-## El concepto
+## 概念(El concepto)
 
-### Los parches como tokens
+### 将图像块作为词元(Parches como tokens)
 
-Dado una imagen `x`de forma`(H, W, 3)`y un tamaño de parche `P`, usted tallar la imagen en una cuadrícula de`(H/P) x (W/P)`Los parches no se superponen.`P x P x 3`Cubo de píxeles. Aplanar cada cubo a un`3 P^2`Aplicar una proyección lineal compartida `W_E`de forma`(3 P^2, D)`para mapear cada parche en la dimensión oculta del modelo `D`¿ Qué ?
+给定形为 `(H, W, 3)`De imágenes `x`Y la imagen de un gran tamaño`P`, se cortará la imagen de los bloques de imagen que se componen de los demás`(H/P) x (W/P)`网格. Cada pieza es una.`P x P x 3`de cuadros cuadrados.`3 P^2`Para la aplicación de la forma`(3 P^2, D)`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `W_E`, Representa cada pieza en la dimensión oculta del modelo .`D`¿Qué es eso?
 
-Para la configuración canónica de ViT-B/16:
-- Resolución 224, tamaño de parche 16 → cuadrícula 14x14 → 196 tokens de parche.
-- Cada parche es`16 x 16 x 3 = 768`valores de píxeles, proyectados a `D = 768`¿ Qué ?
-- Añadir un aprendizaje `[CLS]`token → longitud de secuencia 197.
+对于ViT-B/16的典型配置:
+- Resolución 224, imagen de un bloque de tamaño 16 → 网格 14x14 → 196 个图像块词元──
+- Cada uno contiene`16 x 16 x 3 = 768`个像素值, proyección hasta `D = 768`¿Qué es eso?
+- Además de un aprendizaje .`[CLS]`词元 → 序列长度为 197。
 
-La proyección de parche es matemáticamente idéntica a una convolución 2D con tamaño del núcleo `P`, paso .`P`, y `D`Así es como el código de producción lo implementa realmente`nn.Conv2d(3, D, kernel_size=P, stride=P)`. El marco de la proyección lineal es conceptual; el marco del núcleo es eficiente.
+图像块投影在数学上等于卷积核大小为 图像块投影在数学上等于卷积核大小为 图像块投影在数学上等于卷积核大小为 图像块投影在数学上等于卷积核大小为 图像块投影在数学上等于卷积核大小为 图像块投影在数学上等于卷积核大小为`P`、步幅为 `P`、Exportación y transporte`D`La producción de códigos de producción es realmente así:`nn.Conv2d(3, D, kernel_size=P, stride=P)`线性投影便于理解概念,卷积核形式则便于高效实现
 
-### Embedings de posición
+### 位置嵌入(Inmigraciones posicionales)
 
-Los parches no tienen orden inherente  el transformador los ve como una bolsa. los primeros viTs añadieron una incorporación posicional 1D aprendizable (un vector de 768 dimensiones por posición, 197 de ellos). Funciona, pero vincula el modelo a la resolución de entrenamiento: en la inferencia tienes que interpolar la tabla de posición si cambias la cuadrícula.
+图像块没有内在顺序,变换器把它们看作无序集合──早期 ViT 加入可学习的一维位置嵌入式((每位置一个768维向量,共 197 个) ⋅ Esta práctica es efectiva, pero把模型绑定到训练分辨率:
 
-Las espinas de visión modernas utilizan 2D-RoPE (M-RoPE de Qwen2-VL, por defecto de SigLIP 2) o posiciones 2D factorizadas. 2D-RoPE gira la consulta y los vectores clave basados en el índice del parche (fila, columna), por lo que el modelo infere la posición 2D relativa desde el ángulo de rotación. No hay tabla de posición. El modelo maneja tamaños de cuadrícula arbitrarios a la inferencia.
+现代视觉骨干网络(Backbone) Adoptación de la posición de rotación en dos dimensiones (编码) ((2D-RoPE, Qwen2-VL de M-RoPE、SigLIP 2 de acuerdo con el estándar) o desglosado en dos dimensiones.
 
-### Tokens CLS, salida conjunta y registros
+### CLS 词元、池化输出与寄存器词元(CLS token, salida combinada y tokens de registro)
 
-¿Qué es la representación a nivel de imagen? Tres opciones coexisten:
+¿Cómo obtener la imagen de la clase de expresión?
 
-1. `[CLS]`token. prepárate un vector de aprendizaje a la secuencia de parches. Después de todos los bloques transformadores, el estado oculto del token CLS es la representación de imagen. heredada de BERT. utilizada por ViT original, CLIP.
-2. Media de los estados ocultos de salida de los tokens de parche, utilizado por SigLIP, DINOv2, la mayoría de los VLM modernos.
-3. Las señales de registro. Darcet et al. (2023) observaron que las VTs entrenadas sin un token de fregadero explícito desarrollan parches de "artefactos" de alta norma que secuestran la autoatención.
+1. `[CLS]`词元──在图像块序列前添加可学习向量──经过全部变换器块后, CLS 词元的隐藏状态就是图像表示──这种方法继承了BERT,由原始ViT和CLIP使用──
+2. 均值池化──对图像块词元的输出隐藏状态取平均值──SigLIP、DINOv2以及大多数现代VLM使用这种方法──
+3. 寄存器词元──Darcet 等人(2023) observado, no hay una clara汇聚词元(Sink token) de ViT en el entrenamiento generará un alto número de 伪影图像块, secuestrarse de atención.
 
-La elección importa para las tareas en el flujo posterior. CLS es bueno para la clasificación. Para VLMs que alimentan tokens de parches en un LLM, se omite la puesta en común por completo  cada parche se convierte en un token de entrada de LLM. Los registros se desechan antes de la entrega (son andamios, no contenido).
+Esta opción afectará a las tareas de entrada. CLS                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 
 
-### Preentrenamiento: supervisado, contrastivo, enmascarado, auto-destilado
+### 预训练:监督、对比、掩码与自蒸(Preténamiento: supervisado, contrastivo, enmascarado, auto destilado)
 
-El ViT 2020 fue preentrenado con clasificación supervisada en JFT-300M. Rápidamente sustituido por:
+El año 2020 ViT en JFT-300M 上通过监督分类进行预训练, fue rápidamente sustituido por el siguiente método:
 
-- CLIP (2021): texto de imagen contrastable en 400M pares. Lección 12.02.
-- MAE (2021, He et al.): enmascarar el 75% de los parches, reconstruir los píxeles. Auto supervisado, trabaja en imágenes puras.
-- DINO (2021) / DINOv2 (2023): auto-distillación con estudiante-maestro, sin etiquetas, sin encabezados. La DINOv2 ViT-g/14 2023 es la columna vertebral puramente visual más fuerte y el estándar para los casos de uso de "características densas".
-- SigLIP / SigLIP 2 (2023, 2025): CLIP con pérdida sigmoide y NaFlex para la relación de aspecto nativa. La torre de visión dominante en 2026 VLM abiertos (Qwen, Idefics2, LLaVA-OneVision).
+- CLIP(2021): en 400M para la ilustración realizar comparación de aprendizaje (en comparación con el aprendizaje contrastivo) 👇见第 12.02 课──
+- MAE(2021,He 等人): cubre el 75% de los bloques de imágenes, reconstruye imágenes.
+- DINO(2021)/ DINOv2(2023): uso de estudiantes instructor estructura para realizar autodistillación), no necesita etiquetado o descripción.
+- SigLIP / SigLIP 2(2023、2025): adopción de sigmoid 损失的 CLIP,并通过 NaFlex 支持原生宽高比──它是2026年开放 VLM(Qwen、Idefics2、LLaVA-OneVision) en el que ocupa el lugar dominante de la torre de visión──
 
-Su elección de la preparación determina para qué es buena la columna vertebral: CLIP/SigLIP para la combinación semántica con el texto, DINOv2 para características visuales densas, MAE como punto de partida para la regulación de la línea baja.
+预训练的选择决定骨干网络擅长什么:CLIP/SigLIP 适合与文本进行语义匹配,DINOv2 适合密集视觉特征,MAE 适合作为下游微调(Fine-tuning) de la iniciación.
 
-### Leyes de escala
+### 缩放定律 (las leyes de escalación)
 
-La escalación de ViT (Zhai et al. 2022) estableció que la calidad de un ViT obedece a leyes predecibles en tamaño de modelo, tamaño de datos y computación.
-- Un modelo más grande + más datos → mejor calidad.
-- El tamaño del parche es un palanca en la longitud de la secuencia frente a la fidelidad. El parche 14 (típico de DINOv2/SigLIP SO400m) da más tokens por imagen que el parche 16; mejor para las tareas OCR y densas, peor para la velocidad.
-- La resolución es la otra gran palanca. Ir de 224 a 384 a 512 casi siempre ayuda, a un costo cuadrático en FLOPs.
+ViT 缩放研究(Zhai 等人,2022) prueba, que la calidad de ViT se basa en la escala del modelo, la escala de datos y la cantidad de cálculo siguiendo las reglas de la predicción.
+- Más grandes modelos + más datos → mejor calidad.
+- El tamaño de un bloque de imágenes es un medio de regulación para medir la longitud y la seguridad de la secuencia. El tamaño de un bloque de imágenes de 14 m (DINOv2/SigLIP SO400m) genera más palabras por cada imagen que el tamaño de un bloque de imágenes de 16 m (DINOv2/SigLIP SO400m).
+- La resolución es otro medio de regulación principal. Desde 224 se eleva a 384 y de nuevo a 512, casi siempre ayuda, el precio es un segundo aumento en el volumen de operaciones de puntos.
 
-ViT-g/14 (1B params, parche 14, resolución 224 → 256 tokens) y SigLIP SO400m/14 (400M params, parche 14) son los dos codificadores de trabajo para 2026 VLM abiertos.
+ViT-g/14(1B 参数, imageblocks 14, resolución 224 → 256 个词元) y SigLIP SO400m/14(400M 参数, imageblocks 14) son dos de los principales codificadores de VLM abiertos en 2026:
 
-### El número de parámetros para un ViT
+### ViT 参数量(Conte de parámetros para un ViT)
 
-El cálculo completo se realiza en`code/main.py`Para ViT-B/16 en el 224:
+完整计算见 `code/main.py`❖ Para una resolución de 224 de ViT-B/16:
 
 ```
 patch_embed = 3 * 16 * 16 * 768 + 768  =  591k
@@ -87,71 +87,71 @@ final LN    = 1.5k
 total       ≈ 86M
 ```
 
-Estajando cada VT de esta manera antes de cargar el punto de control.
+Antes de que el sistema de control de datos se realice, el método se utiliza para calcular cada VT.
 
-### Configuración de producción 2026
+### 2026 años de producción
 
-El codificador más abierto que VLMs envían en 2026 es SigLIP 2 SO400m/14 en resolución nativa (NaFlex).
-- Parámetros de 400M.
-- Tamaño de parche 14, resolución predeterminada 384 → 729 parches de tokens por imagen.
-- Pozo medio para tareas de nivel de imagen; todos los 729 parches fluyen al LLM para VQA.
-- 4 fichas de registro, desechadas antes de la entrega de LLM.
-- 2D-RoPE con escalación a nivel de imagen para la relación de aspecto nativa.
+La mayoría de los editores de VLM 配备, en 2026 años, se ejecutaron en SigLIP 2 SO400m/14 con resolución NaFlex original. Su configuración incluye:
+- 400M 参数:
+- 图像块大小 14,默认分辨率 384 → Cada imagen 729 个图像块词元──
+- 图像级任务采用平均值池化;视觉问答(VQA) 时,全部729 图像块流入 LLM──
+- 4 个寄存器词元, en el curso de LLM
+-  Adopción de 2D-RoPE con imagen de grado reducido, para apoyar el tamaño original.
 
-Cada decisión en ese archivo remonta a un periódico que puedes leer.
+Cada decisión de la configuración se remonta a los artículos disponibles para lectura.
 
 ```figure
 image-patch-tokens
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-`code/main.py`Es un tokenizador de parches y calculadora de geometría. toma (imagen H, W, parche P, oculto D, profundidad L) y informa:
+`code/main.py`Es un módulo de cálculo de la imagen de un módulo de cálculo de la imagen de un módulo de cálculo de la imagen de un módulo de cálculo de la imagen de un módulo de cálculo de la imagen de un módulo de cálculo de la imagen de un módulo de cálculo de la imagen de un módulo de cálculo de la imagen de un módulo de cálculo de una imagen de un módulo de cálculo de la imagen de un módulo de cálculo de la imagen de una imagen de un módulo de cálculo de la imagen de una imagen de una imagen de un módulo de cálculo de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de una imagen de la que se encuentra en una imagen.
 
-- Forma de la rejilla y longitud de la secuencia después de la corrección.
-- Secuencia de fichas para una imagen de juguete sintética de 8x8 píxeles (caminar por la ruta plana + proyecto).
-- El recuento de parámetros se desglosó por inserción de parche, inserción de posición, bloques de transformador y cabeza.
-- Los FLOP por paso hacia adelante en la resolución objetivo.
-- Una tabla de comparación en ViT-B/16 @ 224, ViT-L/14 @ 336, DINOv2 ViT-g/14 @ 224, SigLIP SO400m/14 @ 384.
+- Forma y longitud de la secuencia de los segmentos posteriores.
+- 合成的8x8 像素玩具图像的词元序列(逐步走过展平 + 投影路径) ⋅
+- 按图像块嵌入,位置嵌入,变换器块和输出头分分的参数──
+- 目標分辨率下 por segundo de la transmisión de los puntos de carga
+- ViT-B/16 @ 224、ViT-L/14 @ 336、DINOv2 ViT-g/14 @ 224、SigLIP SO400m/14 @ 384 的对比表──
 
-Ejecutar. Combinar el parámetro cuenta con los números publicados. Jugar con el tamaño del parche y la resolución para sentir el costo de cuenta de tokens.
+运行它,将参数与公布的数据对照;;调整图片块大小和分辨率,体会词元数量带来的开销;;
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/skill-patch-geometry-reader.md`. Dado una configuración ViT (tamaño de parche, resolución, oscuridad oculta, profundidad), produce un recuento de tokens, recuento de parámetros y estimación VRAM con justificaciones.
+本课交付                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          `outputs/skill-patch-geometry-reader.md` Dado la configuración de viT (imagen de tamaño de bloques, resolución, dimensión oculta, profundidad), que genera el número de palabras, la cantidad de parámetros y la estimación de la memoria, y explica según.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Calcule la longitud de la secuencia de tokens de parche para Qwen2.5-VL en entrada nativa 1280x720 con tamaño de parche 14. ¿Cómo se compara eso con una representación solo CLS?
+1.  calcular Qwen2.5 VL en nativo 1280x720 输入、图像块大小为 14 时的图像块词元序列长度──¿Cómo se compara con el uso de CLS?
 
-2. ¿Cuántos tokens producen un fotograma 1080p (1920x1080) en el parche 14? ¿A 30 FPS en un video de 5 minutos, cuántos tokens visuales totales? ¿Cuál es el costo más ahorrado: pooling, muestreo de fotogramas o fusión de tokens?
+2. ¿Cuántos términos se producen en un bloque de imágenes de tamaño 14? ¿Cuántos términos se producen en un bloque de imágenes de tamaño 14? ¿Cuál es el mayor gasto de los videos de 30 FPS?
 
-3. Implementar el pool medio sobre tokens de parches en Python puro. Verifique que el pool medio sobre 196 tokens de una salida DINOv2 coincide con lo que el modelo `forward`regresa cuando usted pide una incorporación conjunta.
+3. Utiliza Python para implementar el valor medio de los bloques de imágenes.`forward`返回结果一致──
 
-4. Lea la sección 3 de "Los transformadores de visión necesitan registros" (arXiv:2309.16588). Describa en dos frases qué artefacto absorben los registros y por qué es importante para la predicción densa aguas abajo.
+4. 阅读视觉变换器需要寄存器(Vision Transformers Need Registers) (arXiv:2309.16588) 第 3 节──用两句说明寄存器吸收了什么伪影,以及为什么这会影响下游密集预测──
 
-5. Modificar`code/main.py`Para soportar el parche-n'-pack: dada una lista de imágenes de diferentes resoluciones, produzca una sola secuencia de paquetes y la máscara de atención de diagonal de bloque.
+5. 修改                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`Es decir, el sistema de control de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de los bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques de bloques
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|----------------|------------------------|
-| Patch | "16x16 pixel square" | A fixed-size non-overlapping region of the input image; becomes one token |
-| Patch embedding | "Linear projection" | A shared learned matrix (or Conv2d with stride=P) mapping flattened patch pixels to D-dim vectors |
-| CLS token | "Class token" | Prepended learnable vector whose final hidden state represents the whole image; optional in 2026 |
-| Register token | "Sink token" | Extra learnable tokens that absorb the high-norm attention artifacts ViTs develop during pretraining |
-| Position embedding | "Positional info" | Per-position vector or rotation making the sequence-order-aware; 2D-RoPE is the modern default |
-| Grid | "Patch grid" | The (H/P) x (W/P) 2D array of patches for a given resolution and patch size |
-| NaFlex | "Native flexible resolution" | SigLIP 2 feature: single model serves multiple aspect ratios and resolutions without retraining |
-| Backbone | "Vision tower" | The pretrained image encoder whose patch-token outputs feed the LLM in a VLM |
-| Pooling | "Image-level summary" | Strategy to turn patch tokens into one vector: CLS, mean, attention pool, or register-based |
-| Patch 14 vs 16 | "Finer vs coarser grid" | Patch 14 produces more tokens per image, better fidelity for OCR, slower; patch 16 is the classic default |
+| 图像块（Patch） | “16x16 像素的正方形” | 输入图像中固定大小、互不重叠的区域，转换为一个词元 |
+| 图像块嵌入（Patch embedding） | “线性投影” | 将展平后的图像块像素映射到 D 维向量的共享可学习矩阵（或 stride=P 的 Conv2d） |
+| CLS 词元（CLS token） | “分类词元” | 前置的可学习向量，其最终隐藏状态表示整张图像；2026 年已非必选 |
+| 寄存器词元（Register token） | “汇聚词元” | 额外的可学习词元，吸收 ViT 在预训练中产生的高范数注意力伪影 |
+| 位置嵌入（Position embedding） | “位置信息” | 通过逐位置向量或旋转让模型感知序列顺序；2D-RoPE 是现代默认方案 |
+| 网格（Grid） | “图像块网格” | 给定分辨率和图像块大小时，图像块构成的 (H/P) x (W/P) 二维数组 |
+| NaFlex | “原生灵活分辨率” | SigLIP 2 的特性：单个模型无需重新训练，就能服务多种宽高比和分辨率 |
+| 骨干网络（Backbone） | “视觉塔” | 预训练图像编码器，其图像块词元输出会送入 VLM 中的 LLM |
+| 池化（Pooling） | “图像级摘要” | 将图像块词元转换为一个向量的策略：CLS、均值、注意力池化或基于寄存器的方式 |
+| 图像块 14 与 16（Patch 14 vs 16） | “更细与更粗的网格” | 图像块 14 为每张图像生成更多词元，OCR 保真度更好但更慢；图像块 16 是经典默认值 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Dosovitskiy et al. — An Image is Worth 16x16 Words (arXiv:2010.11929)](https://arxiv.org/abs/2010.11929) ViT original.
-- [He et al. — Masked Autoencoders Are Scalable Vision Learners (arXiv:2111.06377)](https://arxiv.org/abs/2111.06377) MAE, auto-supervisión de la preparación.
-- [Oquab et al. — DINOv2 (arXiv:2304.07193)](https://arxiv.org/abs/2304.07193) Auto-destilación a escala, sin etiquetas.
-- [Darcet et al. — Vision Transformers Need Registers (arXiv:2309.16588)](https://arxiv.org/abs/2309.16588) registro de tokens y análisis de artefactos.
-- [Tschannen et al. — SigLIP 2 (arXiv:2502.14786)](https://arxiv.org/abs/2502.14786) la torre de visión predeterminada de 2026.
-- [Zhai et al. — Scaling Vision Transformers (arXiv:2106.04560)](https://arxiv.org/abs/2106.04560) leyes empíricas de escala.
+- [Dosovitskiy 等人：《一张图像值 16x16 个词（An Image is Worth 16x16 Words）》（arXiv:2010.11929）](https://arxiv.org/abs/2010.11929)原始 ViT──
+- [He 等人：《掩码自编码器是可扩展的视觉学习器（Masked Autoencoders Are Scalable Vision Learners）》（arXiv:2111.06377）](https://arxiv.org/abs/2111.06377)MAE、自监督预训练──
+- [Oquab 等人：DINOv2（arXiv:2304.07193）](https://arxiv.org/abs/2304.07193) Massal sin etiquetas
+- [Darcet 等人：《视觉变换器需要寄存器（Vision Transformers Need Registers）》（arXiv:2309.16588）](https://arxiv.org/abs/2309.16588)寄存器词元和伪影分析──
+- [Tschannen 等人：SigLIP 2（arXiv:2502.14786）](https://arxiv.org/abs/2502.14786)2026 años de la serie 
+- [Zhai 等人：《扩展视觉变换器（Scaling Vision Transformers）》（arXiv:2106.04560）](https://arxiv.org/abs/2106.04560)experiencia en la que se puede establecer la ley.

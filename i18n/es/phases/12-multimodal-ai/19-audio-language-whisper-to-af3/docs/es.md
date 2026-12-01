@@ -1,157 +1,157 @@
-# Modelos de audio: el susurro al audio Flamingo 3 Arc
+# 音频语言模型: desde el susurro hasta el audio flamingo 3 的演进(Modelos de audio-linguego: el susurro hasta el audio flamingo 3 arc)
 
-> Whisper (Radford et al., diciembre 2022) estableció el reconocimiento del habla  680k horas de habla multilingüe supervisionada de forma débil, un simple transformador de codificador-decodificador, un punto de referencia que hizo que cada lanzamiento posterior de ASR lo citara. Pero reconocer no es razonar. Para preguntar "qué instrumentos hay en esta grabación" o "qué emoción expresa el orador" o "qué pasó en el minuto 3" se requiere un entendimiento de audio, no una transcripción. Qwen-Audio, SALMONN, LTU y Audio Flamingo 3 de NVIDIA (AF3, julio 2025) construyeron progresivamente esa pila: mantener los codificadores de la clase Whisper, conectar los formadores Q, entrenar en datos de instrucción de audio-texto, agregar el razonamiento de cadena de pensamiento. Esta lección va por el arco.
+> Whisper(Radford 等人,2022 12 月) resolvió el reconocimiento de idiomas: 680k 小时弱监督多语种语音、 un simple codificador-descodificador cambia de voz, así como un hacer que después de esto cada vez se haga un reconocimiento automático de idiomas.
 
 **Type:** Build
-**Languages:** Python (stdlib, log-Mel spectrogram + audio Q-former skeleton)
-**Prerequisites:** Phase 6 (Speech and Audio), Phase 12 · 03 (Q-Former)
-**Time:** ~180 minutes
+**Languages:** Python（标准库，对数梅尔频谱图 + 音频 Q-former 骨架）, TypeScript
+**Prerequisites:** 阶段 6（语音与音频），阶段 12 · 03（Q-Former）
+**Time:** ~180 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Computa un espectrograma log-Mel a partir de una forma de onda: ventana, FFT, bancos de filtros, transformación de registro.
-- Compare las opciones de codificación: codificador de susurros, BEATs, híbrido AF-Whisper.
-- Construir un formato de audio Q: N consultas de aprendizaje que atenden a parches de espectrograma.
-- Explica cascada (Whisper-then-LLM) vs. capacitación de audio-LLM de extremo a extremo: por qué la escala de extremo a extremo es mejor para el razonamiento.
+- Desde la forma de la onda se calcula a la frecuencia de la onda.
+- Compare los tipos de codificadores:Búsqueda 编码器、BEATs、AF-Búsqueda 混合编码器──说明各自何时占优──
+- 构建音频 Q-former:N 个可学习查询对频谱图像块执行交叉注意力──
+- 解释级联式(先 Whisper 后 LLM)与端到端音频大语言模型(LLM) Entrenamiento: por qué端到端在推理上更容易扩展──
 
-## El problema
+## 问题(El problema)
 
-El reconocimiento de voz fue resuelto por Whisper. OCR de audio es una mercancía. Pero "comodidad" se detiene en la transcripción. Si el modelo no puede razonar sobre lo que escuchó  tiempo, altavoces, emoción, estructura musical, sonidos ambientales  la transcripción sola no puede impulsar las características del producto.
+El susurro  resolvió el reconocimiento de los idiomas. La OCR ya es una capacidad general. Pero esta capacidad general se detiene a la grabación. Si el modelo no puede entender el tiempo, la conversación, el sentimiento, la estructura musical y el sonido ambiental, solo la grabación puede ayudar a la función del producto.
 
-Tres rutas obvias:
+Hay tres líneas claras:
 
-1. Cascada: Whisper transcribe, LLM razona sobre la transcripción. Trabaja para escenarios de habla pura. Falta para música, audio ambiental, superposición de varios altavoces, emoción.
+1. 级联:Whisper 转录,LLM 对转录文本推理──适用于纯语音场景──不适用于音乐、环境音频、多说话人重叠和情绪──
 
-2. Audio-LLM de extremo a extremo: un codificador de audio alimenta los tokens de audio directamente en un LLM, saltando la transcripción. Preserva la información acústica (emoción, altavoz, entorno). Necesita nuevos datos de capacitación.
+2. 端到端音频 LLM:音频编码器将音频词元直接输入 LLM,跳过转录──保留声学信息(情绪、说话人、环境)── necesita nuevos datos de entrenamiento──
 
-3. El código de audio + decodificador de texto que puede transcribir y razonar.
+3. 混合:音频编码器 + 既能转录又能推理的文本解码器──Qwen-Audio 和 Audio Flamingo 选择这条路线──
 
-## El concepto
+## 概念(El concepto)
 
-### Espectograma de registro-Mel: la característica de entrada
+### Para el número de veces de la frecuencia gráfica:输入特征(Log-Mel espectrograma: la función de entrada)
 
-Cada codificador de audio comienza con la misma característica: un espectrograma log-Mel.
+Cada equipo de edición de sonido se inicia con una misma característica:
 
-1. Reparación a 16 kHz.
-2. La transformación de Fourier de corto tiempo con ventanas de 25 ms, salto de 10 ms.
-3. Tomemos la magnitud del resultado de FFT.
-4. Aplicar bancos de filtros Mel (normalmente 80 filtros con espacio de registro de 0-8000 Hz) para warp a la frecuencia perceptiva.
-5. Compreso de registro (log(1 + x)) para el rango dinámico.
+1. Se puede medir hasta 16 kHz.
+2. Usando 25ms  windout  10ms                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   
+3. 取 FFT 结果的幅值──
+4. 应用梅尔波器组 (normalmente se ejecuta en 0-8000 Hz para 80 波器 de distribución intermedia), mapeado hasta la frecuencia de percepción.
+5.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              $(\log(1 + x))$处理动态范围──
 
-Resultado: una matriz 2D de forma (T, 80) donde T es el número de marcos de tiempo. Para un clip de 30 segundos a 100 Hz: (3000, 80).
+结果:形状为 (T, 80) 的二维数组,T 为时间数──对率为 100 Hz 的 30 秒片段,形状为 (3000, 80)──
 
-### El codificador de Whisper
+### El codificador de susurros
 
-El codificador de Whisper es un transformador de estilo ViT de 12 capas que procesa el espectrograma log-Mel como una secuencia de marcos de tiempo.
+Whisper 编码器 es un cambio de formato de 12 niveles ViT, que se aplicará a la secuencia de tiempo de procesamiento de la secuencia de tiempo.
 
-Para ASR, el decodificador de Whisper es un transformador de atención cruzada que genera tokens de texto condicionados a la salida del codificador.
+Para ASR, el Whisper es un cambio de atención de la información, para que el codificador pueda emitir palabras para generar textos.
 
-Para los ALM (audio-LLM), se desea que el codificador sea ingresado a un LLM diferente. El patrón: codificador de susurros congelado, Q-former trainable, LLM congelado o sintonizado.
+对于音频语言模型(ALM,即音频 LLM), necesita将编码器输出作为另一个LLM的输入──模式为:结
 
-### Los sistemas de codificación de audio específicos
+### BEATs 与音频专用编码器(BEATs y codificadores de audio específicos)
 
-Whisper fue entrenado en datos dominantes del habla. Es más débil para la música y el audio ambiental.
+El susurro se entrena en datos basados en el lenguaje, por lo que es menos fuerte en la música y el ambiente.
 
-BEATs (Chen et al., 2022) es un transformador auto supervisado entrenado en AudioSet. Captura música y sonidos ambientales mejor que Whisper en el mismo conteo de parámetros.
+BEATs(Chen 等人,2022) es un dispositivo de autocontrol de cambios de audio.
 
-AF-Whisper (híbrido de Audio Flamingo 3): Whisper + BEATs se presenta como la entrada de audio.
+AF-Whisper(Audio Flamingo 3 的编码器): desde Whisper-large-v3 编码器起步, en语音、声音和音乐继续联合训练, por lo que un solo编码器就能同时承载语言信号和声学信号──.
 
-### Audio Q-former
+### 音频 Q-ex-Audio Q-ex)
 
-El mismo patrón que el Q-former visual de BLIP-2. un número fijo de consultas de aprendizaje (a menudo 32 o 64) se cruzan sobre los marcos de salida del codificador de audio.
+Con BLIP-2 de la visión Q-ex 模式相同── un número fijo de preguntas que se pueden aprender (normalmente 32 o 64) sobre el código de audio para emitir y ejecutar el intercambio de atención── las preguntas cambian para LLM.
 
-Estadio de alineación de formación: Q-former solo, pérdidas de contraste + subtítulos en pares de audio-texto (AudioCaps, Clotho).
+训练对齐阶段: sólo entrenar Q-former, en el audio频-文本对(AudioCaps、Clotho) en el uso de la comparación de pérdida con la descripción de la generación de pérdida;; instrucción
 
-### El arco  SALMONN, Qwen-Audio, AF3
+### 演进: SALMONN、Qwen-Audio、AF3(El arco  SALMONN, Qwen-Audio, AF3)
 
-SALMONN (Tang et al., 2023): Whisper + BEATs + Q-former + LLaMA. El primer LLM de audio abierto con capacidad de razonamiento serio.
+SALMONN(Tang 等人,2023):Susurro + BEATs + Q-ex + LLaMA。
 
-Qwen-Audio (Chu et al., 2023): arquitectura similar, entrenada en un conjunto de datos más rico, sintonizada para el diálogo de múltiples giros. MMAU ~ 0.60.
+Qwen-Audio(Chu 等人,2023): Arquitectura similar, en más rico de datos en el entrenamiento, dirigido a varias rondas de diálogo调优──MMAU 约为0.60──
 
-LTU  Escucha, piensa, entienda (Gong et al., 2023): datos de razonamiento explícito, enfoque en la cadena de pensamiento sobre los clips de audio.
+LTU,即听、思考、理解(Escucha, Piensa, Entend, Gong 等人,2023): uso de datos de reflexión de forma clara, enfocado en el vídeo de la serie.
 
-Audio Flamingo 3 (Goel et al., julio 2025): la SOTA abierta actual. 8B LLM backbone (Qwen2 7B), Whisper-large encoder concat BEATs, 64-query Q-former, entrenamiento en 1M + pares de instrucción de audio-texto. MMAU 0.72, coincide con la frontera patentada en algunas subtareas.
+Audio Flamingo 3(Goel 等人,2025年7月):当前开放模型最佳水平──7B LLM 骨干网络──Qwen2.5-7B)、基于Whisper-large-v3 构建的AF-Whisper 音频编码器、接入LLM的小型适配器层,在1M+ 音频-文本指令对上训练──MMAU为0.72,在部分子任务上匹敌专有前沿模型──
 
-AF3 también introduce una cadena de pensamiento a pedido para el audio: el modelo puede emitir tokens de pensamiento opcionalmente ("permítanme identificar los instrumentos primero: ...") antes de la respuesta final.
+AF3 también introdujo el sistema de reflexión de la frecuencia: el modelo puede ser elegido en la respuesta final antes de la salida de palabras de reflexión.
 
-### Cascada vs extremo a extremo
+### 级联与端到端(Cascado vs final a final)
 
-El gasoducto en cascada:
+级联流水线:
 
-1. Whisper transcribe audio → texto.
-2. Razones de LLM sobre texto.
+1. Susurro 将音频转录为文本.
+2. El LLM en la filosofía del texto
 
-Funciona perfectamente para "resumir este podcast". No funciona para:
-- "¿Qué humor tiene esta canción?"  El humor está en el sonido, no en las palabras.
-- "¿Quién está hablando, Alice o Bob?"  requiere la identificación del hablante.
-- "¿A qué momento ocurre la explosión?"  Terreno temporal perdido en el texto.
-- "Es este audio real o generado?"  La detección de deepfake necesita características acústicas.
+                                                                                                                                                                                                                                                              
+- ¿Qué es esta canción? ¿Qué es esta canción? ¿Qué es esta canción?
+- ¿Quién está hablando, Alice o Bob?
+- ¿La explosión ocurrió en los segundos?
+- ¿Es verdadero o es un sonido de producción?
 
-El Qwen-Audio y el AF3 manejan la música, el ambiente y las emociones de forma nativa.
+端到端保留声学信号──Qwen-Audio 和 AF3 原生处理音乐、环境和情绪──
 
-### Recepta de producción 2026
+### 2026 年生产配方 (recepta de producción 2026)
 
-Para un nuevo producto de audio-comprensión:
+对于新音频理解产品:
 
-- Cascada si: la transcripción es el objetivo, no hay música, no hay inferencia emocional.
-- AF3 / Qwen-Audio-familia si: música, emoción, multi- altavoz, o razonamiento de audio complejo.
+- Si el objetivo es la traducción, no se trata de música y emociones, uso de la clase de la comunicación.
+- Si se trata de música, sentimientos, muchas palabras o un discurso complejo, utiliza la serie AF3 / Qwen-Audio ⋅
 
-Cascada es más barata y sencilla.
+级联更便宜,更简单,更简单,更强的能力.
 
-### MMAU  el punto de referencia de razonamiento de audio
+### MMAU:音频推理基准(MMAU  el punto de referencia del razonamiento de audio)
 
-MMAU (Entendición de Audio Multimodal masivo) es el punto de referencia de razonamiento de audio 2024-2025.
+MMAU (en inglés: Massive Multimodal Audio Understanding) es el proyecto de audio de 2024-2025.
 
-- 10.000 pares de audio-texto de calidad a través del habla, la música, los sonidos ambientales.
-- Abarca la clasificación, el razonamiento temporal, el razonamiento causal, la evaluación de calidad sin límite.
-- Prueba qué oleoductos en cascada se pierden sistemáticamente.
+- 10.000 音频-文本问答对,覆盖语音、音乐和环境声音──
+- 覆盖分类、时间推理、因果推理和开放式问答──
+- 测试级联流水线系统性遗漏的内容──
 
-Open SOTA (AF3) en 0,72; frontera patentada ~ 0,78 (Gemini 2.5 Pro, Claude Opus 4.7). La brecha es menor que el delta abierto versus cerrado de VideoMME, lo que indica que los audio-LLM están madurando.
+开放模型最佳水平(AF3) es de 0,72;专有前沿模型约为 0.78(Gemini 2.5 Pro、Claude Opus 4.7)。差距小于VideoMME的开放与闭源差距,说明音频LLM 正在成熟──
 
 ```figure
 audio-text-ctc
 ```
 
-## Usalo
+## 动手使用(Use It)
 
 `code/main.py`¿Qué es esto ?
 
-- Implementa el cálculo de espectrogramas de log-Mel en stdlib: ventana, DFT ingenuo, banco de filtros de Mel.
-- Audio Q-ex esqueleto: dado los marcos de salida del codificador, calcular Q, K, V, atención, y emitir N tokens.
-- Comparación cascada contra extremo a extremo en una tarea de juguete.
+- Con el estándar de aplicación de la serie de frecuencias de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de la computadora de.
+- 音频 Q-ex 骨架:给定编码器输出,计算 Q、K、V、注意力,并输出 N 个词元。
+- En la simplificación de tareas comparar el nivel de la conexión con el final de la terminación.
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/skill-audio-llm-pipeline-picker.md`. Dado una tarea de audio (transcripción, etiquetado musical, inferencia de emociones, diarización de varios altavoces, clasificación del entorno), elige una cascada, AF3 de extremo a extremo o un híbrido.
+本课产 出  `outputs/skill-audio-llm-pipeline-picker.md`◊ dado un determinado número de tareas de audio, se escogerá el nivel de conexión, el extremo de AF3 o el esquema de mezcla.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Computa la dimensión del espectrograma log-Mel para un clip de 30 segundos a 16 kHz, ventana de 25 ms, salto de 10 ms, 80 contenedores de Mel. ¿Cómo cambia esto a 48 kHz?
+1. 计算 30 秒片段在 16kHz、25ms 窗口、10ms 移、80 个梅尔频带下对数梅尔频谱图维度──改为48kHz 后如何变化?
 
-2. ¿Por qué Whisper tiene un rendimiento inferior en la música? ¿Qué características de audio capturan los BEAT que Whisper no tiene?
+2. ¿Por qué el susurro en la música es menos exitoso? ¿Qué son los rasgos de susurro que no captan?
 
-3. Audio Q-former con 64 consultas vs 32: ¿en qué complejidad de tarea 64 paga? 32 guardar computación para qué?
+3. 音频 Q-ex Uso de 64 consultas y 32 consultas Entre: ¿Cuál es la complejidad de las tareas? ¿Cuál es el valor de 64?
 
-4. Lea la sección 4 de AF3 sobre el pensamiento bajo demanda. Propón tres tareas de audio en las que la cadena de pensamiento ayuda más.
+4. 阅读AF3 第4节关于按需思考的内容──提出三大最能从思维链的频频任务──
 
-5. Implemente una línea de diarización mínima utilizando la salida de AF3. ¿Cómo se señalan cambios de altavoz?
+5. Utiliza AF3 para lograr la menor cantidad de palabras que se desprenden de la línea de flujo. ¿Cómo se puede marcar la variación de palabras?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Log-Mel spectrogram | "Mel features" | 2D (time, frequency) array of log-magnitude values after Mel filter banks |
-| Audio Q-former | "Audio Perceiver" | Cross-attention bottleneck from audio encoder output to fixed-length queries feeding the LLM |
-| Cascaded | "ASR-then-LLM" | Pipeline where Whisper transcribes and a text LLM reasons; loses acoustic information |
-| End-to-end | "Audio-LLM" | Audio features enter the LLM directly via Q-former; preserves acoustic signal |
-| BEATs | "Audio AudioSet encoder" | SSL transformer trained on AudioSet; strong on music + environmental sounds |
-| MMAU | "Audio reasoning bench" | 10k QA pairs across speech, music, environment; 2024 eval standard |
-| On-demand thinking | "Audio CoT" | Model can optionally emit reasoning tokens before final answer, lifts accuracy 3-5 pts |
+| 对数梅尔频谱图（Log-Mel spectrogram） | “梅尔特征” | 经过梅尔滤波器组后，包含对数幅值的二维（时间、频率）数组 |
+| 音频 Q-former（Audio Q-former） | “音频 Perceiver” | 将音频编码器输出转换为送入 LLM 的定长查询的交叉注意力瓶颈 |
+| 级联（Cascaded） | “先 ASR 后 LLM” | Whisper 转录、文本 LLM 推理的流水线；丢失声学信息 |
+| 端到端（End-to-end） | “音频 LLM” | 音频特征通过 Q-former 直接进入 LLM；保留声学信号 |
+| BEATs | “AudioSet 音频编码器” | 在 AudioSet 上训练的自监督学习（SSL）变换器；擅长音乐和环境声音 |
+| MMAU | “音频推理基准” | 覆盖语音、音乐、环境的 10k 问答对；2024 年评估标准 |
+| 按需思考（On-demand thinking） | “音频思维链（CoT）” | 模型可选择在最终答案前输出推理词元，将准确率提高 3-5 分 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Radford et al. — Whisper (arXiv:2212.04356)](https://arxiv.org/abs/2212.04356)
-- [Chu et al. — Qwen-Audio (arXiv:2311.07919)](https://arxiv.org/abs/2311.07919)
-- [Goel et al. — Audio Flamingo 3 (arXiv:2507.08128)](https://arxiv.org/abs/2507.08128)
-- [Tang et al. — SALMONN (arXiv:2310.13289)](https://arxiv.org/abs/2310.13289)
-- [Gong et al. — LTU (arXiv:2305.10790)](https://arxiv.org/abs/2305.10790)
+- [Radford 等人：Whisper（arXiv:2212.04356）](https://arxiv.org/abs/2212.04356)
+- [Chu 等人：Qwen-Audio（arXiv:2311.07919）](https://arxiv.org/abs/2311.07919)
+- [Goel 等人：Audio Flamingo 3（arXiv:2507.08128）](https://arxiv.org/abs/2507.08128)
+- [Tang 等人：SALMONN（arXiv:2310.13289）](https://arxiv.org/abs/2310.13289)
+- [Gong 等人：LTU（arXiv:2305.10790）](https://arxiv.org/abs/2305.10790)

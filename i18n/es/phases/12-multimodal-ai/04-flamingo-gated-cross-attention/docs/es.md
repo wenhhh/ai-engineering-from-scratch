@@ -1,47 +1,47 @@
-# Flamingo y Gated Cross-Attention para VLMs de pocos disparos
+# Flamingo con para usar poco ejemplos VLM de la puerta control交叉注意力(Flamingo y Gated Cross-Attention para VLM de pocos disparos)
 
-> DeepMind's Flamingo (2022) hizo dos cosas antes que nadie. Mostró que un solo modelo podía procesar secuencias arbitrariamente entrelazadas de imágenes, videos y texto. Y mostró que los VLM podrían aprender en contexto  dar un prompt de algunas tomas con tres pares de ejemplos (imagen, leyenda) y el modelo subtítulos una nueva imagen sin ningún paso de gradiente. El mecanismo: capas de atención cruzada cerradas, insertadas entre las capas existentes del LLM congelado, con una puerta tanh aprendida que comienza a cero para que la capacidad de texto del LLM se preserve en la inicialización. Esta lección recorre el nuevo modelo Perceptor de Flamingo y la arquitectura de atención cruzada cerrada, el ancestro de las entradas entrelazadas de Gemini y los tokens visuales de Idefics2.
+> Flamingo de DeepMind (del 2022) se ha iniciado en dos cosas: demostrar que un modelo individual puede procesar cualquier tipo de interacción entre imágenes, vídeos y secuencias de texto; demostrar que VLM puede aprender en el texto siguiente, dando un ejemplo de tres grupos de imágenes, sin necesidad de ningún paso de escala para poder generar nuevas imágenes.
 
 **Type:** Learn
-**Languages:** Python (stdlib, gated cross-attention + Perceiver resampler demo)
-**Prerequisites:** Phase 12 · 03 (BLIP-2 Q-Former)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript（标准库，门控交叉注意力 + Perceiver 重采样器演示）
+**Prerequisites:** 阶段 12 · 03（BLIP-2 Q-Former）
+**Time:** ~120 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Explica cómo la atención cruzada cerrada preserva la capacidad de texto de un LLM congelado en la inicialización a través de tanh(gate) = 0.
-- Caminar a través de un nuevo modelo de perceptor: N parches de imagen → K fijas consultas "latentes" a través de la atención cruzada.
-- Describa cómo Flamingo maneja secuencias de texto-imagen entrelazadas con enmascaramiento causal que respete la colocación de la imagen.
-- Reproduce una estructura de instancias multimodal de algunas tomas (3 ejemplos de captura de imagen y luego una imagen de consulta).
+- 解释门控交叉注意力如何通过 tanh(gate) = 0, en el inicio de la formación, retención 结 LLM de la capacidad de texto.
+- 理 Perceptor 重采样器: 通过交叉注意力将 N 个图像块转换为固定 K 个潜在查询──
+- Describir Flamingo  Cómo por el respeto de la posición de la imagen                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
+- 复现少样本多模态提示词结构:3 个图像描述示例,随后是查询图像──
 
-## El problema
+## 问题(El problema)
 
-BLIP-2 alimenta 32 tokens visuales en la capa de entrada de un LLM congelado. Funciona para una imagen por pedido. Pero ¿qué pasa si quieres alimentar *muchas* imágenes entrelazadas con texto, como en "aquí está la imagen A, subtítalo; aquí está la imagen B, subtítalo; ahora aquí está la imagen C, subtítalo"? La autoatención del LLM tendría que manejar tokens de imagen y tokens de texto en un solo flujo, y la pregunta de qué posiciones pueden asistir a qué imágenes se vuelve agitada.
+BLIP-2 enviará 32 palabras visuales a la entrada de LLM. Esto se aplica a cada frase de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la palabra de la
 
-La respuesta de Flamingo: no cambies en absoluto el flujo de entrada del LLM. Insertar capas de atención cruzada adicionales entre los bloques de LLM existentes. Los tokens de texto siguen fluyendo a través de la autoatención causal del LLM como siempre. Entre cada pocos bloques de LLM, los tokens de texto también atenden a las características de la imagen a través de una nueva capa cerrada. La puerta (iniciada a cero) significa que en el paso cero las nuevas capas no funcionan  el modelo se comporta exactamente como el LLM pre-entrenado. A medida que avanza el entrenamiento, la puerta se abre y la información visual comienza a fluir.
+La respuesta de Flamingo es que no cambia totalmente el LLM 输入流―― entre los bloques de LLM existentes se inserta la capa de atención externa. La palabra de texto sigue siendo la misma que en el LLM. Cada bloques de LLM, el texto de texto también pasará por una nueva capa de control sobre las características de la imagen. La entrada inicializada es cero, significa que la etapa de la nueva capa no realiza ninguna operación efectiva, el comportamiento del modelo y la pre-entrenamiento LLM  perfectamente coincide.
 
-La segunda pregunta Flamingo respondió: ¿cómo manejar un número variable de imágenes (0, 1 o muchas) por pedido? Un re-sampler Perceptor  un pequeño módulo de atención cruzada que toma cualquier número de parches que tenga y produce un número fijo de fijos tokens visuales latentes. La capa de atención cruzada LLM ve la misma forma independientemente de cuántas imágenes estén en el pedido.
+Flamingo respondió a la segunda pregunta: ¿cómo manejar la cantidad de imágenes variables en cada frase de la palabra? Usó Perceptor: un pequeño módulo de atención de intersección, que recibe un número de bloques de imágenes, y cada imagen genera un número fijo de potenciales de visión. El total crece con la cantidad de imágenes, pero cada palabra de texto sólo lee una representación de la imagen, por lo que sin importar cuántas imágenes contienen las palabras de la palabra de intersección, las formas que se ven en la atención de intersección son las mismas.
 
-## El concepto
+## 概念(El concepto)
 
-### El LLM congelado
+### 结的LLM(El LLM congelado)
 
-Flamingo comienza con un LLM congelado de Chinchilla 70B. Todos los pesos de 70B no se han tocado.
+Desde el final de Chinchilla 70B LLM 起步──全部 70B 权重保持不动,既有文本自注意力和前网络(FFN) normal funcionamiento──
 
-### Re-muestreo del receptor
+### El receptor 重采样器 (re-sampler del receptor)
 
-Para cada imagen en el prompt, el ViT produce N parches de tokens. El resampler Perceptor tiene K fijas latencias de aprendizaje (Flamingo utiliza K=64).
+Para cada imagen en el texto, ViT 生成 $N$个图像块词元──Perceptor 重采样器具有固定 $K$个可学习潜在向量(Flamingo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   $K=64$)■ Cada proyecto de trabajo contiene dos pasos:
 
-1. Atención cruzada: los latences K se presentan sobre los tokens de parches N (Q de los latences, K/V de los parches).
-2. Autoatención + FFN dentro de los latences.
+1. 交叉注意力:$K$个潜在向量关注                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        $N$个图像块词元(Q de potenciales potenciales, K/V de imágenes)
+2.  potenciales volúmenes internos de autoatención + FFN。
 
-Después de 6 bloques de resampler, la salida es K = 64 tokens visuales de dim 1024, independientemente de cuántos parches haya producido el ViT. Una imagen de 224x224 (196 parches) y una imagen de 480x480 (900 parches) salen como 64 tokens de resampler.
+Después de 6 bloques de extracción pesada, sin importar cuántos bloques de imágenes haya producido, la salida es total.$K=64$个 1024 维视觉词元──224x224 图像(196 图像块) y 480x480 图像(900 图像块) por lo general han producido 64 重采样词元──
 
-Para el vídeo, el resampler se aplica temporalmente: los parches de cada marco producen 64 latencias, y una codificación posicional temporal permite que el modelo distinga t=0 de t=N. El video completo se convierte en tokens visuales T * 64.
+对于视频,重采采器沿时间应用: por cada bloco de imágenes se generan 64 potenciales volúmenes, tiempo de posición codificación 让模型区分 $t=0$Con$t=N$完整视频变成 $T \cdot 64$个视觉词元──
 
-### La atención cruzada
+### 门控交叉注意力 (la atención cruzada por puerta)
 
-Entre cada capa M del LLM congelado (Flamingo utiliza M=4), insertar un nuevo bloque de atención cruzada cerrado:
+En el LLM, cada uno de los dos$M$层(Flamingo 使用 $M=4$) para introducir un nuevo bloque de atención:
 
 ```
 x_after_llm_block = llm_block(x_before)
@@ -50,112 +50,112 @@ gated = tanh(alpha) * cross + x_after
 x_before_next_block = gated
 ```
 
-- `alpha`es un escalar aprendible iniciado a cero.
-- `tanh(0) = 0`, por lo que en init la rama cerrada contribuye cero.
-- Como`alpha`Si se aleja de cero, la contribución de atención cruzada crece sin problemas.
-- La conexión residual significa que incluso una puerta completamente abierta no sobrescribe la representación de texto del LLM; solo añade información visual en la parte superior.
+- `alpha`Es la primera forma de aprender en la forma de un lenguaje.
+- `tanh(0) = 0`, por lo tanto, la contribución inicial del tiempo de control de la división es de 0.
+- ¿ Qué pasa ?`alpha`偏离零,交叉注意力贡献平滑增大──
+- El texto del LLM se muestra que, aunque la puerta esté completamente abierta, sólo se añadirá información visual.
 
-Esta es la elección de diseño más importante en Flamingo: el acondicionamiento visual es aditivo, cerrado y cero al iniciar.
+Este es el primer proyecto de Flamingo: el control de la pantalla se añade a la entrada de texto y el primer paso de Flamingo es el completo Chinchilla 70B.
 
-### Atención cruzada enmascarada para entradas entrelazadas
+### Usó para intercalar las entradas de intercambio
 
-En un mensaje de respuesta como "<imagen A> subtítulo A <imagen B> subtítulo B <imagen C> ?", cada token de texto solo debe ver imágenes que se presentaron antes que él en la secuencia. La máscara de atención cruzada aplica: token de texto en posición `t`sólo se atiende a las fichas de resampler de imagen cuyo índice de imagen `i < i_t`donde`i_t`es la imagen más reciente antes de la posición `t`"Vea sólo la última imagen anterior" o "ve todas las imágenes anteriores" son ambas opciones válidas; Flamingo eligió la primera.
+En la descripción de las imágenes de la letra A, cada palabra puede ver sólo las imágenes anteriores en la secuencia.`t`Ya está en el libro, sólo mira las imágenes.`i_t`De los que se trata`i_t`Es la posición`t`之前最近的图像), de todas las demás imágenes de los términos 都都会被掩盖──只看最近的前置图像和看所有的前置图像都是有效选择; Flamingo 选择前者──
 
-### Aprendizaje en pocos disparos en contexto
+### 上下文内少样本学习(En el contexto de poco-disco aprendizaje)
 
-Un mensaje de Flamingo parece:
+Flamingo 提示词如下:
 
 ```
-<image1> A photo of a cat. <image2> A photo of a dog. <image3> A photo of a
+<image1> 一张猫的照片。 <image2> 一张狗的照片。 <image3> 一张
 ```
 
-El modelo ve el patrón de finalización y las salidas "pájaro" (o lo que sea que la imagen3 muestra). No hay pasos de gradiente. La capacidad de aprendizaje en el contexto congelado del LLM lleva a través de la atención cruzada cerrada.
+模型看补全模式后,输出鸟或图像 3 中实际展示的对象) 无需梯度步骤──结 LLM 下文学习能力通过门控交叉注意力可延续, esto es precisamente la conclusión central del trabajo y su importancia.
 
-### Datos de formación
+### 训练数据(Datos de capacitación)
 
-Flamingo entrenado en tres conjuntos de datos:
+Flamingo utiliza tres grupos de entrenamiento:
 
-1. MultiModal MassiveWeb (M3W): 43 millones de páginas web con imágenes y texto entrelazados, reconstruyendo el orden de lectura.
-2. Parejas de imagen y texto (ALIGN + LTIP): 4.4B.
-3. Parejas de vídeo-texto (VTP): 27 millones de cortos clips de vídeo.
+1. MultiModal MassiveWeb(M3W):43M 个包含交错图文的网页,重建阅读顺序──
+2. Imagen-Texto pares: ALIGN(1.8B para) + LTIP(312M para), total de aproximadamente 2.1B para。
+3. Video-Texto parejas ((VTP):27M 个短视频片段。
 
-OBELICS (2023) es una reproducción abierta del corpus web entrelazado, en el que entrenan Idefics, Idefics2 y los modelos más abiertos "como Flamingo".
+Obélicos (obélicos) 2023: es el modelo de los flamencos que utilizan el aprendizaje.
 
 ### OpenFlamingo y Otter
 
-OpenFlamingo (2023) es la reproducción abierta. La arquitectura es idéntica (re-sampler del receptor + atención cruzada cerrada en LLaMA congelada o MPT).
+OpenFlamingo(2023) es un sistema de control de datos de la base de LLM.
 
-Otter (2023) se basa en OpenFlamingo con la sintonización de instrucciones en MIMIC-IT (un conjunto de datos de instrucciones multimodal), mostrando trabajos de atención cruzada cerrada para instrucciones que siguen también.
+Otter(2023) basado en OpenFlamingo, en el conjunto de datos MIMIC-IT, se realiza un pequeño ajuste de instrucciones, indicando que el control de la información también se aplica a las instrucciones seguidas.
 
-### Los descendientes
+### Los descendientes)
 
-- Idefics / Idefics2 / Idefics3: El linaje de atención cruzada cerrado de Hugging Face, progresivamente más simple (Idefics2 dejó caer el resampler a favor de tokens de parches directos con pooling adaptativo).
-- Transición de Flamingo a Camelio: para 2024 muchos equipos se trasladaron a la fusión temprana (lección 12.11); la atención cruzada cerrada al estilo Flamingo sigue en producción donde se requiere congelamiento de la columna vertebral.
-- La entrada entrelazada de Géminis: conceptualmente hereda la flexibilidad de formato entrelazado de Flamingo, aunque el mecanismo exacto es propietario.
+- Idefics / Idefics2 / Idefics3: Hugging Face's门控交叉注意力谱系,逐步简化(Idefics2 去掉重采样器,改用带自适应池化的直接图像块词元) ⋅
+- Desde Flamingo hasta el Camelion: hasta el año 2024, muchos equipos se dirigen a la primera fusión (Fusion Early, 12.11 课); en el entorno de producción de la red de la demanda, la atención de la división de Flamingo sigue en uso.
+- Gemini's交错输入: Concepto heredado de la flexibilidad de Flamingo 交错格式, pero el mecanismo concreto pertenece a la información especializada.
 
 ### Comparación con BLIP-2
 
 | | BLIP-2 | Flamingo |
 |---|---|---|
-| Visual bridge | Q-Former once at input | Gated cross-attention at every M layers |
-| Visual tokens | 32 per image | 64 per image per cross-attn layer |
-| Frozen LLM | Yes | Yes |
-| Few-shot in-context | Weak | Strong — the paper's centerpiece |
-| Interleaved inputs | No native support | Yes, the design target |
-| Training data | 130M pairs | 1.3B pairs + 43M interleaved pages |
-| Parameter count | 188M trained | ~10B trained (cross-attn layers) |
-| Compute | Days on 8 A100s | Weeks on thousands of TPUv4 |
+| 视觉桥接器 | 输入处使用一次 Q-Former | 每隔 M 层使用门控交叉注意力 |
+| 视觉词元 | 每图 32 个 | 每图、每个交叉注意力层 64 个 |
+| 冻结 LLM | 是 | 是 |
+| 上下文内少样本能力 | 弱 | 强，是论文核心 |
+| 交错输入 | 无原生支持 | 支持，是设计目标 |
+| 训练数据 | 130M 对 | 约 2.1B 对 + 27M 视频片段 + 43M 交错网页 |
+| 参数量 | 训练 188M | 训练约 10B（交叉注意力层） |
+| 计算量 | 8 个 A100 上数天 | 数千 TPUv4 上数周 |
 
-Elija BLIP-2 para una imagen única VQA en un presupuesto. Elija Flamingo/Idefics2 para el razonamiento intercalados, pocos disparos o múltiples imágenes.
+预算有限的单图 VQA 选择 BLIP-2──交错输入、少样本或多图像推理选择 Flamingo/Idefics2──
 
 ```figure
 cross-attention-fusion
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-`code/main.py`demuestra:
+`code/main.py`演示:
 
-1. Un nuevo modelo de Perceptor en 36 tokens de parches falsos con 8 latencias aprendizables (pura atención cruzada de Python).
-2. Un paso de atención cruzada cerrado con `alpha = 0`→ salida es igual a entrada (LLM sin cambios), entonces `alpha = 2.0`→ contribución visual mezclado.
-3. Un constructor de máscaras entrelazadas que produce la máscara de atención 2D para una secuencia "(imagen 1) (texto 1) (imagen 2) (texto 2)".
+1. Usando 8 个可学习潜在向量处理 36 个模拟图像块词元的感知器重采样器(puro Python 交叉注意力)
+2. 门控交叉注意力步骤:`alpha = 0`→ 输出等于输入 (LLM 不变); posteriormente `alpha = 2.0`→ 混入视觉贡献──
+3. 交错掩码构建器,为(图像 1)(文本 1)(图像 2)(文本 2)序列生成二维注意力掩码。
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/skill-gated-bridge-diagnostic.md`. Dado la configuración de un VLM abierto (resampler Y/N, frecuencia de acceso cruzado, esquema de puertas), identifica los elementos del linaje Flamingo y explica la estrategia de congelación.
+本课交付                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          `outputs/skill-gated-bridge-diagnostic.md` Dado que el VLM está configurado para usar un dispositivo de pesquisa, la frecuencia de atención de intercambio, el esquema de control, identifica los elementos de los parámetros de flamenco y explica las estrategias de resolución.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Computa el número de parámetros visuales de Flamingo-9B: 9B LLM + 1.4B capas de atención cruzada cerradas + 64M resampler. ¿Qué fracción de los parámetros totales se entrenan?
+1. 计算 Flamingo-9B 的视觉参数:9B LLM + 1.4B 门控交叉注意力层 + 64M 重采样器──¿Cuál es la proporción de los parámetros de entrenamiento en los parámetros de la formación?
 
-2. Implementar el residuo cerrado `y = tanh(alpha) * cross + x`En PyTorch. Muestre experimentalmente que con`alpha=0`¿ Qué ?`y==x`exactamente en el inicio.
+2. Utiliza PyTorch                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        `y = tanh(alpha) * cross + x` A través de la demostración experimental`alpha=0`时,初始化阶段严格满足 `y==x`¿Qué es eso?
 
-3. Lea la sección 3.2 de OpenFlamingo (arXiv:2308.01390) sobre cómo manejan múltiples imágenes en un lote cuando cada mensaje tiene un conteo de imágenes diferente.
+3. 阅读OpenFlamingo 第 3.2 节(arXiv:2308.01390), entender cada frase de la sugerencia de la cantidad de imágenes diferentes, cómo manejar una cantidad de imágenes en un lote.
 
-4. ¿Por qué la máscara de atención cruzada de Flamingo permite que un token de texto atenda a *sólo a la imagen anterior más reciente* en lugar de todas las imágenes anteriores?
+4. ¿Por qué Flamingo tiene que hacer que el texto se preocupe sólo en las imágenes anteriores y no en todas las imágenes anteriores?
 
-5. En el contexto de pocas fotos: construye un prompt con 4 ejemplos de "imagen → color del objeto principal" para una nueva variante de Flamingo. Describa el patrón de precisión esperado a medida que varía el número de ejemplos de 0 a 8.
+5. 上下文内少样本:为一个新弗拉明戈 变体构建提示词,包含4 个图像 → Ejemplos de colores de los principales objetos .
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|----------------|------------------------|
-| Perceiver resampler | "Fixed-latent cross-attention" | Module that produces K fixed tokens from a variable number of input patches |
-| Gated cross-attention | "Tanh-gated bridge" | Residual layer `y = tanh(alpha)*cross + x`, learnable alpha, init 0 |
-| Interleaved input | "Mixed sequence" | Prompt format with images and text mixed freely in reading order |
-| Frozen LLM | "No LLM gradients" | The text LLM's weights do not update; only resampler + cross-attn layers train |
-| Few-shot | "In-context examples" | Give a few (image, answer) pairs in the prompt; model generalizes without finetuning |
-| OBELICS | "Interleaved web corpus" | Open dataset of 141M web pages with images and text in reading order |
-| Chinchilla | "70B frozen base" | Flamingo's frozen text LLM, from DeepMind's Chinchilla paper |
-| Gate schedule | "How alpha moves" | The rate at which the cross-attention gate opens during training |
-| Cross-attn frequency | "Every M layers" | How often a gated cross-attention block is inserted; Flamingo uses M=4 |
-| OpenFlamingo | "Open reproduction" | MosaicML/LAION open checkpoint at 3-9B; architecture-identical to Flamingo |
+| Perceiver 重采样器（Perceiver resampler） | “固定潜在向量交叉注意力” | 从可变数量输入图像块生成固定 K 个词元的模块 |
+| 门控交叉注意力（Gated cross-attention） | “Tanh 门控桥接器” | 残差层 `y = tanh(alpha)*cross + x`，alpha 可学习，初始化为 0 |
+| 交错输入（Interleaved input） | “混合序列” | 图像和文本按阅读顺序自由混合的提示词格式 |
+| 冻结 LLM（Frozen LLM） | “没有 LLM 梯度” | 文本 LLM 的权重不更新，只训练重采样器 + 交叉注意力层 |
+| 少样本（Few-shot） | “上下文内示例” | 在提示词中给出少量（图像、答案）对，模型无需微调就能泛化 |
+| OBELICS | “交错网页语料” | 包含 141M 个网页的开放数据集，图像和文本按阅读顺序排列 |
+| Chinchilla | “70B 冻结基座” | Flamingo 冻结的文本 LLM，来自 DeepMind 的 Chinchilla 论文 |
+| 门控调度（Gate schedule） | “alpha 如何变化” | 训练过程中交叉注意力门打开的速率 |
+| 交叉注意力频率（Cross-attn frequency） | “每隔 M 层” | 门控交叉注意力块的插入频率，Flamingo 使用 $M=4$ |
+| OpenFlamingo | “开放复现” | MosaicML/LAION 的 3-9B 开放检查点，与 Flamingo 架构相同 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Alayrac et al. — Flamingo (arXiv:2204.14198)](https://arxiv.org/abs/2204.14198) el papel original.
-- [Awadalla et al. — OpenFlamingo (arXiv:2308.01390)](https://arxiv.org/abs/2308.01390) reproducción abierta.
-- [Laurençon et al. — OBELICS (arXiv:2306.16527)](https://arxiv.org/abs/2306.16527) corpus de la red entrelazado.
-- [Jaegle et al. — Perceiver IO (arXiv:2107.14795)](https://arxiv.org/abs/2107.14795) la arquitectura general del Perceptor.
-- [Li et al. — Otter (arXiv:2305.03726)](https://arxiv.org/abs/2305.03726)Descendiente flamingo con instrucciones.
-- [Laurençon et al. — Idefics2 (arXiv:2405.02246)](https://arxiv.org/abs/2405.02246) simplificación moderna del enfoque Flamingo.
+- [Alayrac 等人：Flamingo（arXiv:2204.14198）](https://arxiv.org/abs/2204.14198):原始论文──
+- [Awadalla 等人：OpenFlamingo（arXiv:2308.01390）](https://arxiv.org/abs/2308.01390):: ¡Creo que es un buen trabajo!
+- [Laurençon 等人：OBELICS（arXiv:2306.16527）](https://arxiv.org/abs/2306.16527)Por ejemplo, el nombre de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página web de la página de la página web de la página de la página web de la página web de la página web de la página de la página de la página web de la página de la página web de la página de la página de la página de la página de la página de la página de la página web.
+- [Jaegle 等人：Perceiver IO（arXiv:2107.14795）](https://arxiv.org/abs/2107.14795): 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构: 架构
+- [Li 等人：Otter（arXiv:2305.03726）](https://arxiv.org/abs/2305.03726)Ha sido una pequeña modificación de Flamingo.
+- [Laurençon 等人：Idefics2（arXiv:2405.02246）](https://arxiv.org/abs/2405.02246):Flamingo 方法的现代简化──

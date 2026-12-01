@@ -1,150 +1,150 @@
-# Modelos multimodal de camaleón y tokens de fusión temprana
+# Camelio y modelos multimodal de tokens de fusión temprana (solo)
 
-> Cada VLM que hemos visto hasta ahora mantiene imágenes y texto separados. Los tokens visuales vienen de un codificador de visión, fluyen a un proyector, luego se encuentran con texto dentro del LLM. La visión y el vocabulario del texto nunca se superponen. El camaleón (Meta, mayo 2024) preguntó: ¿y si lo hicieran? Entrenar un VQ-VAE que convierte una imagen en una secuencia de tokens discretos de un vocabulario compartido. Cada documento multimodal es ahora una secuencia de tokens de texto y tokens de imagen entrelazados, una sola pérdida autoregressiva. Efecto secundario: el modelo puede generar salidas de modalidad mixta  tokens de texto e imagen alternados en una sola llamada de inferencia. Esta lección lee la tesis de la fusión temprana y construye una versión de juguete de extremo a extremo.
+> Hasta ahora, cada VLM ha separado imágenes y texto. Los términos de la imagen provienen de un codificador de imágenes, a través de proyectores, y se vuelven a encontrar en el LLM.
 
 **Type:** Build
-**Languages:** Python (stdlib, VQ-VAE tokenizer + interleaved decoder)
-**Prerequisites:** Phase 12 · 05, Phase 8 (Generative AI)
-**Time:** ~180 minutes
+**Languages:** Python, TypeScript（标准库，VQ-VAE 分词器 + 交错解码器）
+**Prerequisites:** 阶段 12 · 05、阶段 8（生成式 AI，Generative AI）
+**Time:** ~180 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Explica por qué un vocabulario compartido + pérdida única cambia lo que el modelo puede hacer.
-- Describa cómo un VQ-VAE tokeniza una imagen en una secuencia discreta compatible con el objetivo de token siguiente de un transformador.
-- Nombre de los trucos de entrenamiento-estabilidad de Chameleon: QK-Norm, colocación de abandono, LayerNorm ordenando.
-- Compara el enfoque de Q-Former de Chameleon vs BLIP-2 y describa cuándo cada uno es la opción correcta.
+- 解释为何共享词表 + 单一损失会改变模型的能力──
+- 描述 VQ-VAE 如何将图像分词为兼容变换器下一词元目标的离散序列──
+- Cuál es el tipo de camelo que se encuentra en el campo de juego?
+- Comparar el método Q-Former de Chameleon con BLIP-2, describir su situación de uso.
 
-## El problema
+## 问题(El problema)
 
-Los VLM basados en adaptadores (LLaVA, BLIP-2, Qwen-VL) tratan el texto e imagen como dos cosas diferentes.`embed(text_token)`Una imagen pasa por`visual_encoder(image) → projector → ... pseudo_tokens`El modelo tiene dos vías de entrada que se funden en parte.
+基于适配器的 VLM(LLaVA、BLIP-2、Qwen-VL)将文本和图像视为不同事物──文本词元经过 文本词元经过 文本词元经过 文本词元经过 文本词元经过 文本词元经过 文本词元经过 文本词元经过 文本词元经过 文本词元经过 文本词语经过 文本词语经过 文本词语经过 文本词语经过 文本词语经过 文本 文本 文本 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文 文`embed(text_token)`, imágenes de pasado`visual_encoder(image) → projector → ... pseudo_tokens` Modelo tiene dos vías de entrada, en medio de la misma.
 
-Tres consecuencias:
+Esto trae tres resultados:
 
-1. El LLM sólo puede consumir imágenes, no emitirlas.
-2. Los documentos de modalidad mixta (apartados y imágenes alternativas, como en un artículo) son incómodos  o analizar la entrada multimodal fuera del modelo o generaciones de cadena.
-3. Desajuste distribucional. Tokens visuales y tokens de texto viven en diferentes regiones del espacio oculto, creando problemas sutiles de alineación.
+1. LLM sólo puede recibir imágenes, no puede exportar imágenes.
+2. 混合模态文档 (por ejemplo, los segmentos y imágenes que se producen en el texto) no es fácil de procesar, debe ser introducido en el modelo para resolver varios modelos o generarse varias veces.
+3. Distribución no coincide. Las palabras de visión y de texto se encuentran en diferentes regiones del espacio oculto, lo que genera un pequeño problema de equilibrio.
 
-Cameleon rechaza la premisa: las imágenes son solo secuencias de tokens discretos de un vocabulario compartido. Entrenar el modelo en documentos entrelazados, una pérdida, un decodificador autoregresivista, y desbloquear la generación de modalidad mixta de forma gratuita.
+Camelón  rechazó este supuesto: la imagen es un secuencia de palabras dispersas en el lenguaje compartido                                                                                                                                                                                                                                                  
 
-## El concepto
+## 概念(El concepto)
 
-### VQ-VAE como tokenizador de imágenes
+### 作为图像分词器的 VQ-VAE(VQ-VAE como tokenizer de imagen)
 
-El tokenizer es un autoencoder de variación cuantizado por vectores.
+分词器是向量量化变分自编码器 (VV) ⋅
 
-- Encoder: CNN + ViT que mapea la imagen a un mapa de características espaciales, digamos 32x32 características de dim 256.
-- Libro de códigos: un vocabulario aprendido de vectores K (Chameleon utiliza 8192), también dim 256.
-- Cuantización: para cada característica espacial, busque la entrada de código más cercana por distancia L2.
-- Decodificador: CNN que lleva las características cuantizadas de vuelta a píxeles.
+- 编码器:CNN + ViT,将图像映射为空间特征图, por ejemplo 32x32 个 256 维特征──
+- 码本(Codebook): contiene K 个向量的可学习词表(Chameleon 使用 8192), igual para 256 维──
+- 量化(Quantization): para cada característica espacial, según L2 距离查找近码本条目, con el número entero de indices sustituir las características continuas。
+- 解码器:将量化特征转换回像素的CNN.
 
-Formación: pérdida de reconstrucción de la AEV + pérdida de compromiso + pérdida de código de código.
+训练采用 VAE 重建损失 + 承诺损失(Compromiso pérdida) + 码本损失──码本索引构成图像的离散字母表──
 
-Para el camaleón: una imagen se convierte en 32*32 = 1024 tokens extraídos de un vocabulario de 8192. Concatenate con tokens de texto (del vocabulario BPE del LLM, digamos 32000).
+En el Camelón, una张图像变为 32*32 = 1024 个词元,取自大小为 8192 的词表――将这些图像 ID 放入与文本 BPE 词元相同的 ID 空间中――Chameleon's single word表包含 65,536 条目, este total ya contiene 8192 个图像编码以及图像分隔符等特殊词元――变换器见一个序列,使用一种损失――
 
-### El vocabulario compartido
+### 共享词表(El vocabulario compartido)
 
-El vocabulario de Chameleon combina tokens de texto, tokens de imagen y separadores de modalidad. Cada token tiene un solo ID. La capa de incorporación de entrada mapea cada ID a un vector oculto D-dim.
+Chameleon 词表结合文本词元、图像词元和模态分隔符── cada palabra tiene un único ID──输入嵌层将每个 ID 映射到D 维隐藏向量;输出投影将隐藏向量映射回词表的未归化分数(Logits)──Softmax 选择下一词元,不论模态──
 
-Los separadores son importantes: `<image>`y `</image>`las etiquetas se encuentran en el bracket de la secuencia de la imagen-token. en el momento de generación, si el modelo emite `<image>`, el software de aguas abajo sabe que los próximos 1024 tokens son índices VQ para enviar al decodificador para la representación de píxeles.
+Es muy importante .`<image>`Con`</image>`标签包围图像词元序列──生成时,如果模型输出 `<image>`, Download Software Ya Se Sabía Luego 1024 个词元是VQ 索引,应发到解码器 染像素──
 
-### Generación de modalidad mixta
+### 混合模态生成(generación de modalidad mixta)
 
-La inferencia es la predicción de la próxima señal en el vocabulario compartido. Ejemplo de solicitud: "Diseña un gato y describa".
+推理就是共享词表中的下一词元预测──提示词示例:画一只猫并描述它──Chameleon 输出:
 
 ```
-<image> 4821 1029 2891 ... (1024 image tokens) </image>
-The cat is orange, sitting on a windowsill...
+<image> 4821 1029 2891 ...（1024 个图像词元）</image>
+猫是橘色的，坐在窗台上……
 ```
 
-El modelo selecciona el orden de forma autónoma. Puede producir imagen luego texto, texto luego imagen o interlea.
+模型自选择序列:可能先图像后文本、先文本后图像,或交错输出──使用相同解码器和相同损失──
 
-Comparar con los VLM adaptadores donde la generación es sólo de texto.
+En comparación, el adaptador VLM sólo puede generar texto.
 
-### Estabilidad de entrenamiento  QK-Norm, abandono, orden de LayerNorm
+### 训练稳定性:QK-Norm、随机失活、LayerNorm 顺序(Estabilidad de entrenamiento  QK-Norm, abandono, ordenamiento de LayerNorm)
 
-El entrenamiento de fusión temprana es inestable en escala.
+El ensayo de Cameleon 论文 registra tres técnicas:
 
-- QK-Norm. Aplicar LayerNorm a la consulta y proyecciones clave dentro de la atención, antes del producto punto. Previene la explosión de magnitud logit en la profundidad.
-- La colocación de abandono. abandono después de cada adición residual, no sólo después de la atención y MLP. Se requiere más regularización cuando los gradientes de los tokens de imagen pueden dominar.
-- LayerNorm ordenando. Pre-LN en la rama residual (estándar), más un LN adicional en la conexión de salto del último bloque. Estabiliza el flujo de gradiente de la capa final.
+- QK-Norm──在注意内、点积之前,对查询和键投影应用层归归化 (QK-Norm) ─防止深层未归归化分幅度爆炸──2024年后, varios modelos grandes lo utilizaron──
+- 随机失活位置──每次残差相加后都应用随机失活, no sólo después de la atención y la MLP──图像词元梯度可能占主导,需要更强正则化──
+- LayerNorm 顺序──残差分支采用标准的 Pre-LN, y luego aumentar de forma adicional la LN sobre el último bloque de salto de conexión, estabilizando la última nivel de gradiente de flujo──
 
-Sin estos trucos, el entrenamiento del 34B-param Camelón divergió en múltiples puestos de control. Con ellos, converge.
+ sin estas técnicas,34B 参数 Chameleon 训练曾经在多检查点发散;加入后才收── entrenamiento programa y estructura también son partes importantes de la contribución──
 
-### El techo de reconstrucción del tokenizer
+### 分词器重建上限(el techo de reconstrucción del tokenizer)
 
-VQ-VAE es pérdida. En 8192 entradas de código y 1024 tokens por 512x512 imagen, la reconstrucción PSNR limita alrededor de 26-28 dB. Esto es suficiente para la gen de imagen reconocible, pero visiblemente peor que la difusión en el espacio continuo (Stable Diffusion 3 alcanza 32+ dB).
+VQ-VAE es un problema de la imagen de la VQ-VAE.
 
-El tokenizer es el cuello de botella. Los mejores tokenizadores (MAGVIT-v2, IBQ, SBER-MoVQGAN) elevan el techo. Emu3 (Lección 12.12) logra la generación de calidad SDXL solo a través de un mejor tokenizer.
+Por ejemplo, el sistema de clasificación de la calidad de los componentes de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de datos de la base de datos de la base de datos de datos de la base de datos de datos de la base de datos de datos de la base de datos de datos de la base de datos de datos de datos de la base de datos de datos de datos de la base de datos de datos de datos de la base de datos de datos de datos de datos de la base de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos
 
 ### Cameleón vs BLIP-2 / LLaVA
 
-Camelion (fusión temprana, vocabulario compartido):
-- Una pérdida, un decodificador.
-- Generar una salida de modalidad mixta.
-- El tokenizer es el techo de calidad.
-- Costo: Decodificador VQ-VAE por imagen generada en el camino de inferencia.
+Cameleón ([[:en:Chameleon]])
+- Una pérdida, un descifrador.
+- Productos de producción y producción
+- 分词器决定质量上限──
+- 成本高: Se necesita un VQ-VAE para la creación de imágenes en el camino de la investigación.
 
-BLIP-2 / LLaVA (fusión tardía, torres separadas):
-- La visión en, sólo mensajes de texto.
-- Reutiliza el LLM pre-entrenado.
-- No hay cuello de botella para el entendimiento.
-- Barata: pase único hacia adelante.
+BLIP-2 / LLaVA(晚期融合, independiente双塔):
+- 输入视觉, sólo输出文本.
+- 复用预训练 LLM。
+- Comprender las tareas no está limitado.
+- 成本低:单次前向传播──
 
-Si necesitas generación de imágenes, familia Chameleon, si sólo necesitas comprensión, el adaptador VLM es más simple y reutiliza más computación pre-entrenada.
+按任务选择──需要图像生成时,选择Chameleon 家族;只需理解时,适配器 VLM 更简单,也复用更多预训练计算──
 
 ### Fuyu y AnyGPT
 
-Fuyu (Adept, 2023) es un enfoque relacionado: omite el codificador de visión separado por completo, alimenta los parches de imagen crudas a través de la proyección de entrada de la LLM como si fueran tokens, sin tokenizer.
+Fuyu(Adept,2023) es un método relacionado: completamente saltó un codificador de imágenes independiente, dejó los bloques de imágenes originales como palabras, pasó por el LLM 输入投影送入, no utilizó分词器──比 马利昂 简单, pero perdió la capacidad de compartir palabras表的输生成──
 
-AnyGPT (Zhan et al., 2024) extiende Chameleon a cuatro modalidades: texto, imagen, habla, música. El mismo truco VQ-VAE para cada uno, transformador compartido. Cualquier generación.
+En el año 2024, el Camelón se extenderá a cuatro modalidades: texto, imágenes, voz, música, etc.
 
 ```figure
 vq-codebook
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-`code/main.py`construye un modelo de fusión temprana de juguete de extremo a extremo:
+`code/main.py`构建玩具端到端早期融合模型:
 
-- Un pequeño cuantificador de estilo VQ-VAE que mapea parches 8x8 a índices de código (K=16).
-- Un vocabulario compartido de (id de texto 0..31) + (id de imagen 32..47) + (separadores 48, 49).
-- Un decodificador autoregresor de juguete (tabla de bigramas) entrenado en subtítulos sintéticos + secuencias de tokens de imagen.
-- Un bucle de muestreo que emite tokens de texto + imagen alternados dado un aviso.
+- 微型 VQ-VAE 式量化器,将 8x8 图像块映射为码本索引(K=16)。
+- 共享词表:文本 ID 0..31 + 图像 ID 32..47 + 分隔符 48、49。
+- 玩具自归解码器 (玩具自归解码器) ), en la descripción de la composición + 图像词元序列上训练──
+- 采样循环,根据提示词交替输出文本与图像词元──
 
-El código mantiene intencionalmente el transformador pequeño (bigramas) para que pueda rastrear el flujo de señal de extremo a extremo.
+代码有意把变换器保持很小(使用二元组), que puedas de extremo a extremo rastrear el flujo de señales―
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/skill-tokenizer-vs-adapter-picker.md`. Dado un producto específico (entender sólo vs entender + generar, calidad de imagen requerida, presupuesto de costes), elige entre familia de camaleones (fusión temprana) y familia de LLaVA (fusión tardía) y se justifica con reglas cuantitativas.
+本课交付                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          `outputs/skill-tokenizer-vs-adapter-picker.md`◊ dado determinado producto de la producción, la calidad de imagen y el presupuesto de costo, se escoge entre la familia Chameleon, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia Lava, la familia de la familia Lava, la familia de la familia Lava, la familia de la familia de la familia Lava, la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la familia de la
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Chameleon utiliza K=8192 entradas de código y 1024 tokens por 512x512 imagen. Estima la relación de compresión frente a una imagen RGB de 24 bits. ¿Es pérdida? ¿Qué tan pérdida?
+1. Caméleo utiliza K=8192 个码本条目,每张 512x512 图像 1024 词元──estimo en relación con 24 bits RGB 图像的压缩率──有损吗?损失多少?
 
-2. ¿Puede un modelo al estilo Chameleon generar una imagen 4K en una llamada de inferencia? ¿Qué rompe primero el contexto, la calidad del tokenizer o el caché KV?
+2. ¿Cuántos ejemplos de imágenes pueden generarse en la misma densidad de VQ-VAE? ¿Puede un modelo de camaleón generar imágenes en 4K en una sola sesión de análisis? ¿El primer problema es la calidad de los ejemplos o el KV?
 
-3. Implemente QK-Norm en Python puro. Dado una consulta y clave de 64 dimensiones, muestre el producto de puntos antes y después de LayerNorm. ¿Por qué es importante el control de magnitud en profundidad?
+3. Utilice Python para implementar la norma QK. ¿Por qué es importante el control de la amplitud de profundidad?
 
-4. Leer la sección 2.3 de Chameleon sobre estabilidad de entrenamiento. Describa el modo exacto de falla del papel observado en 34B sin QK-Norm. ¿Cuál fue la firma de "explosión normal"?
+4. 阅读Chameleon 第 2.3 节 训练稳定性内容――描述论文 没有在34B 没有QK-Norm 时观察到的具体失败模式――范数爆炸的特征是什么?
 
-5. Extenda el decodificador de juguete para emitir una respuesta de modalidad mixta dada una solicitud de texto solo. Medir la frecuencia con la que el modelo elige la imagen primero vs texto primero dada la distribución de datos de entrenamiento 60% texto primero / 40% imagen primero.
+5. 扩展玩具解码器, en base a la pure text提示词生成混合模态回答──在训练数据 60% 先文本、40% 先图像的分布下,测量模型选择先图像与先文本的频率──
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|-----------------|------------------------|
-| Early fusion | "Unified tokens" | Images converted to discrete tokens sharing the transformer's vocabulary from step one |
-| VQ-VAE | "Image tokenizer" | CNN + ViT + codebook that maps images to integer indices the transformer can predict |
-| Shared vocabulary | "One dictionary" | A single token ID space covering text + image + modality separators |
-| QK-Norm | "Attention stabilizer" | LayerNorm applied to query and key before their dot product, prevents norm blowup |
-| Mixed-modality generation | "Text + image output" | Inference that autonomously produces interleaved text and image tokens in one pass |
-| Codebook size | "K entries" | Number of discrete vectors the VQ-VAE can quantize to; trades compression for fidelity |
-| Tokenizer ceiling | "Reconstruction limit" | Best PSNR achievable by decoding VQ tokens; bounds the model's image quality |
+| 早期融合（Early fusion） | “统一词元” | 从第一步起，图像转换为与变换器共享词表的离散词元 |
+| VQ-VAE | “图像分词器” | CNN + ViT + 码本，将图像映射为变换器可以预测的整数索引 |
+| 共享词表（Shared vocabulary） | “一本词典” | 覆盖文本 + 图像 + 模态分隔符的统一词元 ID 空间 |
+| QK-Norm | “注意力稳定器” | 在查询和键点积前应用 LayerNorm，防止范数爆炸 |
+| 混合模态生成（Mixed-modality generation） | “文本 + 图像输出” | 在一次过程中自主生成交错文本和图像词元的推理 |
+| 码本大小（Codebook size） | “K 个条目” | VQ-VAE 可量化到的离散向量数量，权衡压缩与保真度 |
+| 分词器上限（Tokenizer ceiling） | “重建极限” | 解码 VQ 词元能达到的最佳 PSNR，限制模型图像质量 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Chameleon Team — Chameleon: Mixed-Modal Early-Fusion Foundation Models (arXiv:2405.09818)](https://arxiv.org/abs/2405.09818)
-- [Aghajanyan et al. — CM3 (arXiv:2201.07520)](https://arxiv.org/abs/2201.07520)
-- [Yu et al. — CM3Leon (arXiv:2309.02591)](https://arxiv.org/abs/2309.02591)
-- [Zhan et al. — AnyGPT (arXiv:2402.12226)](https://arxiv.org/abs/2402.12226)
-- [Adept — Fuyu-8B blog (adept.ai)](https://www.adept.ai/blog/fuyu-8b)
+- [Chameleon 团队：《Chameleon：混合模态早期融合基础模型（Mixed-Modal Early-Fusion Foundation Models）》（arXiv:2405.09818）](https://arxiv.org/abs/2405.09818)
+- [Aghajanyan 等人：CM3（arXiv:2201.07520）](https://arxiv.org/abs/2201.07520)
+- [Yu 等人：CM3Leon（arXiv:2309.02591）](https://arxiv.org/abs/2309.02591)
+- [Zhan 等人：AnyGPT（arXiv:2402.12226）](https://arxiv.org/abs/2402.12226)
+- [Adept：Fuyu-8B 博客（adept.ai）](https://www.adept.ai/blog/fuyu-8b)

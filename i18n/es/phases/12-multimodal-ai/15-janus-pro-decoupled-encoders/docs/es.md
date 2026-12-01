@@ -1,140 +1,140 @@
-# Janus-Pro: Encoders descoplados para modelos multimodal unificados
+# Janus-Pro:统一多模态模型的解编码器 (Encodificadores descoplados para modelos multimodal unificados)
 
-> Los modelos multimodal unificados tienen una tensión inevitable. La comprensión necesita características semánticas  SigLIP o DINOv2 vectores de salida ricos en información de nivel de concepto. La generación quiere códigos amigables con la reconstrucción. Tokens VQ que componen de nuevo en píxeles nítidos. Los dos objetivos no son compatibles en un solo codificador. Janus (DeepSeek, octubre 2024) y Janus-Pro (DeepSeek, enero 2025) argumentan que la solución es dejar de intentar: desacoplar los dos codificadores. Comparte el cuerpo del transformador entre las tareas, pero la comprensión de ruta a través de SigLIP y generación a través de un tokenizer VQ. En 7B, Janus-Pro vence a DALL-E 3 en GenEval mientras que coincide con LLaVA en MMMU. Esta lección explica por qué dos codificadores funcionan cuando uno falla.
+> 统一多模态模型存在不可避免的矛盾──理解需要语义特征,即SigLIP或DINOv2 输出、富含概念级信息的向量──生成需要便于重建编码,即能组合回原出清晰像素的向量化(VQ)词元──单个编码器无法兼容这两个目标──Janus(DeepSeek,2024年10月) 和Janus-Pro(DeepSeek,2025年1月) 认为解决办法是停止强:将两编码器解──任务之间共享变换器──Transformer) 主体,但理解课程走走 SigLIP 路径,生成了 VQ 分类搜索器路径──数量规模为7BVA 时,us- 在 GenE DALL-E                                                                                                                                                                 
 
 **Type:** Build
-**Languages:** Python (stdlib, dual-encoder routing + shared-body signal)
-**Prerequisites:** Phase 12 · 13 (Transfusion), Phase 12 · 14 (Show-o)
-**Time:** ~120 minutes
+**Languages:** Python, TypeScript（标准库，双编码器路由 + 共享主体信号）
+**Prerequisites:** 阶段 12 · 13（Transfusion），阶段 12 · 14（Show-o）
+**Time:** ~120 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Explica por qué un único codificador compartido compromete la comprensión o la calidad de generación.
-- Describa el enrutamiento de Janus-Pro: SigLIP funciona en el lado de entrada para la comprensión, tokens VQ tanto en entrada como en salida para la generación.
-- Traza la escalación de mezcla de datos que hace que Janus-Pro tenga éxito donde Janus no lo hizo.
-- Comparar las arquitecturas desacopladas (Janus-Pro), acopladas continuas (Transfusión) y acopladas discretas (Show-o).
+- Explicar por qué compartir un único codificador sacrificará la comprensión o la generación de calidad.
+- 描述 Janus-Pro 的路由:理解任务的输入使用 SigLIP特征,生成任务的输入和输出都使用 VQ 词元。
+-  Tracking ha hecho que Janus-Pro en Janus no lograra éxito en el área de la expansión de la mezcla de datos.
+- Conforme a la información que se ha proporcionado en el informe, el equipo de investigación de la Universidad de San Francisco, en el que se encuentra el equipo de investigación de la Universidad de San Francisco, ha sido el primer en obtener información sobre el tema.
 
-## El problema
+## 问题(El problema)
 
-Los modelos unificados comparten un cuerpo transformador a través de la comprensión y la generación. Los intentos anteriores (Chameleon, Show-o, Transfusion) todos usan un tokenizer visual para ambas direcciones.
+统一模型让理解与生成共享变换器主体──此前的尝试(Chameleon、Show-o、Transfusion)均在两方向使用同一个视觉分词器──这种分词器是一种折中:
 
-- Optimizado para la reconstrucción (generación): VQ-VAE captura detalles de píxeles de granos finos pero produce tokens con débil coherencia semántica.
-- Optimizado para la semántica (entendimiento): SigLIP incorpora imágenes de "gato" cerca de tokens de "gato", pero no permite una buena reconstrucción.
+- 针对重建(生成)优化:VQ-VAE 能捕获细粒度像素细节, pero los términos que se producen en el sentido de la lengua son más débiles.
+- 针对语义(理解) Optimización:SigLIP 嵌入会将猫的图像聚集到猫词元附近,但无法实现良好重建──
 
-En el caso de los proyectos de tecnología de la Unión Europea, la Comisión ha puesto en marcha un programa de investigación de la Unión Europea, que se desarrolla en el ámbito de la tecnología de la información y de la información.
+Show-o y Transfusión por ello pagó un precio, uno de los cuales la calidad de la dirección se ve claramente perjudicada.
 
-## El concepto
+## 概念(El concepto)
 
-### Código visual descoplado
+### 解视觉编码(Encoderación visual descoplada)
 
-La arquitectura de Janus-Pro separa los dos codificadores:
+La arquitectura de Janus-Pro se dividirá en dos equipos de código:
 
-- Comprensión de la ruta. Imagen de entrada → SigLIP-SO400m → Cuerpo de transformador de 2 capas MLP.
-- Camino de generación. Imagen de entrada (si se condiciona en una imagen existente) → Tokenizer VQ → IDs de token → cuerpo del transformador.
-- Generación de salida. Tokens de imagen predicho por el transformador → decodificador VQ → píxeles.
+- Comprender el camino. 输入图像 → SigLIP-SO400m → 2 层多层感知机 (MLP) 变换器主体.
+- 生成路径──输入图像(如果以现有图像为条件)→ VQ 分词器 → 词元 ID → 变换器主体──
+- 输出生成──变换器预测的图像词元 → VQ 解码器 → 像素──
 
-El cuerpo del transformador es compartido. Todo arriba y abajo del cuerpo es específico de la tarea.
+变换器主体共享──主体上游和下游的所有部分都针对各自的任务──
 
-Las entradas se desambiguan por formato de respuesta: a `<understand>`Etiquetas de rutas a través de SigLIP; `<generate>`o la ruta es implícita de la tarea.
+输入通过提示词格式区分:`<understand>`标签路由到SigLIP;`<generate>`路由到VQ── también puede determinar el camino según la tarea oculta─
 
-### ¿Por qué funciona esto?
+### ¿qué vale? ¿Por qué funciona esto?
 
-La pérdida de comprensión obtiene características SigLIP, que el preentrenamiento de estilo CLIP ha ajustado para la similitud semántica.
+Comprender la pérdida de recepción SigLIP características, CLIP 风格预训已经使这些特征适合表示语义相似性――由于 los elementos de entrada son más adecuados para la tarea, el rendimiento de los modelos de percepción es superior a Show-o / Transfusión――
 
-La pérdida de generación obtiene tokens VQ, que un tokenizer ha sintonizado para la reconstrucción. La calidad de la imagen mejora en comparación con Show-o porque los códigos VQ se componen de nuevo a píxeles de forma limpia.
+Productos de pérdida de producción reciben VQ 词元,分词器 ya han optimizado estos términos en la reconstrucción.
 
-El cuerpo del transformador compartido ve dos distribuciones de entrada (SigLIP y VQ) y aprende a trabajar con ambos.
+El objeto de los cambios de datos es el objeto de los cambios de datos y de los parámetros.
 
-### Escalado de datos  Janus vs Janus-Pro
+### Número de datos: Janus vs Janus-Pro
 
-Janus (original, arXiv 2410.13848) introdujo el desacoplamiento pero a pequeña escala (1.3B parámetros, datos limitados).
+Janus (original, arXiv 2410.13848) introdujo información, pero la escala es menor, pero la escala es menor, 1.3B 参数,数据有限)
 
-- 7B parámetros (vs 1.3B).
-- 90M pares de imágenes y texto para la etapa 1 (alignamiento) desde 72M.
-- 72M para la etapa 2 (unificada) desde 26M.
-- Se añadieron 200 mil muestras de instrucciones de generación de imágenes para la etapa 3.
+- 参数 aumentó hasta 7B (original: 1.3B)
+- 阶段 1 (对齐) 图文对对从72M 增加到90M
+- 阶段 2 (统一训练) de datos aumentó de 26M a 72M.
+- 阶段 3 新增 200k 条 imágenes generando instrucciones muestreo
 
-El resultado: Janus-Pro-7B coincide con LLaVA en MMMU (60.3 vs ~58) y supera a DALL-E 3 en GenEval (0.80 vs 0.67). Un modelo abierto, competitivo en ambos lados del espectro unificado.
+El resultado es: Janus-Pro-7B en MMMU arriba con LLaVA equivalente (60.3 contra aproximadamente 58), y en GenEval arriba superó DALL-E 3 (0.80 contra 0.67) ;; un modelo abierto, en las dos direcciones de la capacidad de unidad tiene competencia ;;
 
-### JanusFlow  la variante de flujo rectificada
+### JanusFlow:整流流变体(JanusFlow  la variante de flujo rectificada)
 
-JanusFlow (arXiv 2411.07975) cambia el camino de generación de VQ por un camino de generación de flujo rectificado (continuo). La división se convierte en SigLIP-para-entendimiento + rectificado-flujo-para-generación. Los techos de calidad se elevan aún más. La arquitectura sigue siendo decoupling-encoders-shared-body.
+JanusFlow(arXiv 2411.07975) sustituirá el VQ 生成路径为整流流(Retified flow) generar路径(连续) 👍 Este desglose se ha convertido en un SigLIP + utilizado para entender el generar整流流──质量上限进一步提高──架构仍然是解编码器加共享主体──
 
-### El trabajo del cuerpo compartido
+### 共享主体的职责(El trabajo del cuerpo compartido)
 
-El cuerpo del transformador procesa una secuencia unificada pero con dos distribuciones de entrada.
+变换器主体处理统一序列, pero face face to two kinds of input distribution── su función es:
 
-- Para entender: consumen las características de SigLIP + tokens de texto → emiten texto autoregresivamente.
-- Para la generación: consumen tokens de texto + (tokens VQ de imagen opcionales) → emiten tokens VQ de imagen autoregresivamente.
+- 对于理解:接收 SigLIP 特征 + 文本词元 → 自回归地输出文本。
+- 对于生成:接收文本词元 +(可选的图像 VQ 词元)→ 自归地输出图像 VQ 词元。
 
-El cuerpo no tiene pesos específicos de modalidad por bloque. Es el transformador de estilo de texto que se espera encontrar dentro de Qwen o Llama, más los dos adaptadores de entrada.
+Cada uno de los bloques del eje no tiene un modelo de propiedad de peso.
 
-Curiosamente, esto significa que el cuerpo de Janus-Pro podría ser iniciado desde un LLM pre-entrenado. Janus-Pro inicia desde DeepSeek-MoE-7B. Esa elección importa: el LLM contribuye a la capacidad de razonamiento que los modelos unificados puros desde cero luchan por alcanzar.
+Es decir, esto significa que Janus-Pro 的主体 puede ser iniciado desde el pre-training LLM 初始化──Janus-Pro 确实从DeepSeek-MoE-7B初始化── Esta opción es crucial: LLM 提供了纯从头训练的统一模型难以达到的推理能力──
 
-### En comparación con el InternVL-U
+### Con el InternVL-U (Comparado con el InternVL-U)
 
-El curso de seguimiento de 2026 se define como el curso de seguimiento de la U (lección 12.10).
+El programa de trabajo de la UVL-U (InternVL-U) (第 12.10 课) es el siguiente programa para el año 2026:
 
-- Preentrenamiento multimodal nativo (internVL3 espina dorsal).
-- Enrutamiento de codificador descoplado (SigLIP en, VQ + difusión se dirige hacia fuera).
-- Comprensión unificada + generación + edición.
+- El trabajo de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de la organización de las organizaciones de la organización de la organización de las organizaciones de la organización de la organización de las organizaciones de la organización de la organización de las organizaciones de la organización de las organizaciones de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de los grupos de
+- 解编码器路由(SigLIP 输入,VQ + 扩散头输出)
+- 统一的理解 + 生成 + 编辑。
 
-InternVL-U incorpora la elección arquitectónica de Janus-Pro en un marco más amplio.
+InternVL-U incorporó la arquitectura de Janus-Pro a un marco más amplio.
 
-### Las limitaciones
+### 局限(Limites)
 
-Los codificadores descoplados agregan complejidad arquitectónica. Dos tokenizers para entrenar, dos vías de entrada para mantener, dos conjuntos de modos de falla. Para productos que no necesitan generación, Janus-Pro es sobre-ingeniero.
+解编码器 aumentó la complejidad de la arquitectura. 需要训练两个分词器,维护两条输入路径,应对两组故障模式.
 
-Para los productos que no requieren comprensión, Janus- Pro es sobrecalificado  elige un modelo Stable Diffusion 3 / Flux.
+对于不需要理解的产品,Janus-Pro's capacity exceeds demand,应选择稳定扩散3 /流动模型──
 
-Para los productos que necesitan ambos, Janus-Pro es ahora la arquitectura abierta de referencia.
+Para los productos que necesitan ambos, Janus-Pro es hoy un referente a la arquitectura abierta.
 
 ```figure
 l5-janus-decouple
 ```
 
-## Usalo
+## 动手使用(Use It)
 
-`code/main.py`simula el enrutamiento de Janus-Pro:
+`code/main.py`模拟 Janus-Pro 路由:
 
-- Dos codificadores simulados: SigLIP-like (produce vectores semánticos de 256 dimensiones) y VQ-like (produce códigos enteros).
-- Un router de instrucción que elige el codificador basado en una etiqueta de tarea.
-- Un cuerpo compartido (stand-in) que procesa secuencias de tokens independientemente de cuál codificador las haya producido.
-- Cambiar de la etapa 1 (alignamiento) a la etapa 3 (tón de instrucción) del calendario de muestras ponderadas.
+- 两个模拟编码器:类 SigLIP 编码器(生成 256 维语义向量) y类 VQ 编码器(生成整数编码)
+- Una función de etiqueta de tarea seleccionar el código de la sugerencia de un código de trabajo.
+- Un tema compartido (en su lugar) es que, independientemente de la secuencia de palabras que proviene de la codificadora, todos pueden procesarlas.
+- Desde la fase 1 (en inglés) hasta la fase 3 (en inglés)
 
-Imprima las rutas de ruta para 3 ejemplos: imagen QA, T2I, edición de imagen.
+印打3 个示例的路由路径:图像问答、文生图(T2I) 图像编辑──
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/skill-decoupled-encoder-picker.md`. Dado que un producto que quiere generación unificada + comprensión a la calidad de la frontera, elige Janus-Pro, JanusFlow o InternVL-U con una recomendación concreta de escala de datos.
+本课产 出  `outputs/skill-decoupled-encoder-picker.md` Dado que se espera que al mismo tiempo se obtenga un producto de calidad de vida y comprensión de calidad cercana, se elija entre Janus-Pro、JanusFlow y InternVL-U, y se propone una propuesta de tamaño de datos específica.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Janus-Pro-7B supera a DALL-E 3 en GenEval. Explique por qué un modelo abierto 7B puede coincidir con un modelo patentado fronterizo en generación pero no en comprensión.
+1. Janus-Pro-7B en GenEval arriba supera a DALL-E 3 ⋅ explica por qué un modelo 7B  abierto puede ser compatible en la generación en el frente de modelo especializado, pero no puede hacerlo en el entendimiento ⋅
 
-2. Implementar una función de enrutador: dado texto de respuesta, clasificar como `understand`o `generate`¿Cómo manejas las preguntas ambigüas como "describir y luego dibujar"?
+2. 实现路由函数:给定提示词文本,将其分类为 `understand`O `generate`¿Cómo tratar este tipo de palabras?
 
-3. JanusFlow reemplaza la ruta de VQ con un flujo rectificado. ¿Qué produce ahora el cuerpo del transformador, y qué cambios en la pérdida?
+3. JanusFlow reemplazará el VQ  ruta por el flujo completo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
 
-4. Proponemos una cuarta tarea que la arquitectura Janus-Pro podría manejar con un codificador más descoplado. Ejemplos: segmentación de imágenes (estilo DINO), profundidad (estilo MiDaS).
+4. Para Janus-Pro 架构 propone la cuarta tarea, mediante la reapreciación de un despliegue 编码器来处理──例如:图像分分 (图像分) DINO 风格) 深度 (图像分) MiDaS 风格) 
 
-5. Leer la sección 4.2 de Janus-Pro sobre la escalación de datos. ¿Qué etapa de datos contribuye más a la ganancia de calidad de T2I vs. Janus?
+5. 阅读Janus-Pro 第 4.2 节关于数据规模扩展的内容―― Comparado con Janus, ¿cuál es el paso de datos que más contribuye a mejorar la calidad de la imagen en la vida?
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Decoupled encoding | "Two visual encoders" | Separate tokenizer or encoder per direction: semantic for understanding, reconstruction for generation |
-| Shared body | "One transformer" | Single transformer processes either encoder's output; no modality-specific weights |
-| SigLIP for understanding | "Semantic features" | CLIP-family vision tower providing rich conceptual features but poor reconstruction |
-| VQ for generation | "Reconstruction codes" | Vector-quantized tokens that decode cleanly back to pixels |
-| JanusFlow | "Rectified-flow variant" | Janus-Pro with a continuous flow-matching generation head instead of VQ |
-| Routing tag | "Task tag" | Prompt marker (`<understand>` / `<generate>`) that picks the input encoder |
+| 解耦编码（Decoupled encoding） | “两个视觉编码器” | 每个方向使用独立的分词器或编码器：理解侧面向语义，生成侧面向重建 |
+| 共享主体（Shared body） | “一个变换器” | 单个变换器处理任一编码器的输出；没有模态专属权重 |
+| 用于理解的 SigLIP（SigLIP for understanding） | “语义特征” | CLIP 系列视觉塔，提供丰富的概念特征，但重建能力较弱 |
+| 用于生成的 VQ（VQ for generation） | “重建编码” | 能清晰解码还原为像素的向量量化词元 |
+| JanusFlow | “整流流变体” | 用连续流匹配生成头取代 VQ 的 Janus-Pro |
+| 路由标签（Routing tag） | “任务标签” | 选择输入编码器的提示词标记（`<understand>` / `<generate>`） |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Wu et al. — Janus (arXiv:2410.13848)](https://arxiv.org/abs/2410.13848)
-- [Chen et al. — Janus-Pro (arXiv:2501.17811)](https://arxiv.org/abs/2501.17811)
-- [Ma et al. — JanusFlow (arXiv:2411.07975)](https://arxiv.org/abs/2411.07975)
-- [InternVL-U (arXiv:2603.09877)](https://arxiv.org/abs/2603.09877)
-- [Dong et al. — DreamLLM (arXiv:2309.11499)](https://arxiv.org/abs/2309.11499)
+- [Wu 等人：Janus（arXiv:2410.13848）](https://arxiv.org/abs/2410.13848)
+- [Chen 等人：Janus-Pro（arXiv:2501.17811）](https://arxiv.org/abs/2501.17811)
+- [Ma 等人：JanusFlow（arXiv:2411.07975）](https://arxiv.org/abs/2411.07975)
+- [InternVL-U（arXiv:2603.09877）](https://arxiv.org/abs/2603.09877)
+- [Dong 等人：DreamLLM（arXiv:2309.11499）](https://arxiv.org/abs/2309.11499)

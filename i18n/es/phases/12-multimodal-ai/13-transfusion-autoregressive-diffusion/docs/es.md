@@ -1,151 +1,151 @@
-# Transfusión: texto autoregresivamente + imagen de difusión en un transformador
+# Transfusión: un cambio de cambio en un transformer)
 
-> Cameleon y Emu3 apostaron todo en tokens discretos. Funcionan, pero el cuello de botella de cuantificación es visible  las mesetas de calidad de imagen debajo de los modelos de difusión en el espacio continuo. La transfusión (Meta, Zhou et al., agosto 2024) toma la apuesta opuesta: mantener las imágenes continuas, dejar caer el VQ-VAE por completo y entrenar a un transformador con dos pérdidas. Los tokens de texto obtienen la predicción de los próximos tokens. Los parches de imagen obtienen una pérdida de flujo de coincidencia / difusión. Ambos objetivos optimizan los mismos pesos. La arquitectura subyacente a la Stable Diffusion 3 (MMDiT) es una prima cercana. Esta lección lee la tesis de Transfusión, construye un entrenador de juguete de dos pérdidas y rastrea la máscara de atención que permite a un transformador hacer ambos trabajos.
+> Chameleon y Emu3 Total Bet Bet lozando palabras. Son válidas, pero cuantificadas. Se puede ver: la calidad de imagen está por debajo del nivel del modelo de distribución de espacio continuado.
 
 **Type:** Build
-**Languages:** Python (stdlib, two-loss trainer on MNIST-scale toy)
-**Prerequisites:** Phase 12 · 11 (Chameleon), Phase 8 (Generative AI)
-**Time:** ~180 minutes
+**Languages:** Python, TypeScript（标准库，MNIST 规模玩具问题上的双损失训练器）
+**Prerequisites:** 阶段 12 · 11（Chameleon）、阶段 8（生成式 AI，Generative AI）
+**Time:** ~180 分钟
 
-## Objetivos de aprendizaje
+## 学习目标 (Objetivos de aprendizaje)
 
-- Envía un transformador que ejecuta dos pérdidas (NTP en tokens de texto, MSE de difusión en parches de imagen) en una columna vertebral.
-- Explica por qué la atención bidireccional entre parches de imagen más la atención causal sobre tokens de texto es la elección correcta de máscara.
-- Comparar el estilo Transfusión (imágenes continuas, pérdida de difusión) con el estilo Chameleon (imágenes discretas, NTP) en computación, calidad y complejidad de código.
-- Nombre de la contribución de MMDiT: pesas específicas de modalidad en cada bloque, atención conjunta en el flujo residual.
+-  Conexión en una red de piezas de pieza: NTP de un texto en un texto y error de distribución de un bloque de imágenes.
+- Explicar por qué la atención entre los bloques de imágenes es la elección correcta de ocultar.
+- En el cálculo, la calidad, la complejidad del código, la pérdida de imágenes continuas y dispersiones en forma de transfusión, así como la pérdida de imágenes dispersas en forma de camaleón y NTP.
+- Cuentan con contribuciones de MMDiT: cada bloque utiliza un modelo de peso específico, para realizar un esfuerzo conjunto en el flujo de diferencia.
 
-## El problema
+## 问题(El problema)
 
-El debate entre los tokens de imagen discretos y continuos es más antiguo que los LLM. Las representaciones continuas (pixeles crudos, VAE latente) conservan el detalle.
+离散与连续图像词元的争论比 LLM 更早──连续表示(原始像素、VAE 潜在表示)保留细节;离散词元(VQ索引) conforme con el cambio de máquina original词表, pero en la quantización pierde detalles。
 
-Caméleo / Emu3 fue discreto: una pérdida, una arquitectura, pero la fidelidad de la imagen se limitó por la calidad del tokenizer.
+Cameleón / Emu3 选择离散: una pérdida, una estructura, pero imag imag imag imagenes保真度受分词器质量限制──
 
-Los modelos de difusión fueron continuos: calidad de imagen excepcional, pero un modelo separado del LLM, ingeniería compleja de horarios de ruido y ninguna integración limpia con la generación de texto.
+扩散模型选择连续:图像质量出色, pero con LLM es un modelo independiente, requiere un complejo ingeniería de ajuste de ruido, también no puede lograr la integración de la producción de texto.
 
-La transfusión pregunta: ¿podemos tener ambas? Mantener las imágenes continuas, seguir entrenando un modelo, usar dos pérdidas cosidas en un paso de gradiente.
+¿Podría mantener la imagen continuada, todavía sólo entrenando un modelo, se darán dos pérdidas juntas hasta el mismo grado de paso?
 
-## El concepto
+## 概念(El concepto)
 
-### La arquitectura de dos pérdidas
+### 双损失架构 (la arquitectura de dos pérdidas)
 
-Un único transformador de decodificación sólo procesa una secuencia que contiene:
+单单单解码器变换器处理的序列 contiene:
 
-- Tokens de texto (discreto, de la vocabla BPE).
-- Parches de imagen (continua, bloques de píxeles 16x16 proyectados en oscuridad oculta a través de la incorporación lineal  igual que la entrada de un codificador ViT).
-- `<image>`y `</image>`etiquetas que marcan donde viven los parches continuos.
+- 文本词元:离散, proviene de BPE 词表──
+- 图像块:连续的16x16 像素块, a través de la línea de emplazamiento proyectado hasta la dimensión oculta, con la misma entrada de ViT 编码器.
+- `<image>`Y `</image>`标签,标记连续图像块所在位置──
 
-El pase delantero se ejecuta una vez. La pérdida elige una de dos cabezas por token:
+Antes de la difusión ejecutar una vez, pérdida según el término seleccionar dos de las salidas:
 
-- Para los tokens de texto: entropía cruzada estándar en la cabeza de los logitos de vocabulario.
-- Para parches de imagen: pérdida de difusión en parches continuos  predecir el ruido que se añadió a cada parche.
+- 文本词元:在词表未归归一化分数(Logits)头上计算标准交叉──
+- 图像块: en el cálculo de la pérdida de dispersión en los bloques de imágenes continuas, se prevé que cada bloque se haya agregado el ruido.
 
-El gradiente fluye a través del cuerpo del transformador compartido. Ambas pérdidas mejoran los pesos compartidos simultáneamente.
+梯度流过共享变换器主体, dos clases de pérdidas al mismo tiempo mejorando el derecho de compartir el peso.
 
-### Máscara de atención: texto causal + imagen bidireccional
+### Nota: En el texto de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de la página de
 
-Los tokens de texto deben ser causales  no se puede dejar que un token de texto atenda a un texto futuro, o que el profesor obligue a los descansos.
+文本词元必须保持因果性,不能关注未来文本,否则教师强制 (en inglés: teacher force)) va a fallar.
 
-La máscara:
+掩码如下:
 
 ```
 M[i, j] = 1 if:
   (i is text and j is text and j <= i)   # causal for text
   OR (i is image and j is image and same_image_block(i, j))   # bidirectional within image
-  OR (i is text and j is image and j < i_image_end)   # text attends to previous images
+  OR (i is text and j is image and j < i)   # text attends to images that closed before it
   OR (i is image and j is text and j < i_image_start)   # image attends to preceding text
 ```
 
-Implementado como una máscara triangular en el entrenamiento y la inferencia.
+訓練與推理時实现為块三角掩码 (mascarilla triangular de bloque)
 
-### Perdida de difusión dentro del transformador
+### 变换器内部的扩散损失(Pérdida de difusión dentro del transformador)
 
-La pérdida de difusión es estándar: añadir ruido a un parche de imagen, pedir al modelo que predica el ruido (o el parche limpio, equivalentemente).
+扩散损失是标准做法:给图像块加噪音,要求模型预测噪音(或等价地预测干净图像块) ――La versión de la transfusión adopta un flujo de coincidencia, que previene la velocidad de la producción de ruido a la producción de agua (Velocity field) ―
 
-Durante la formación:
-1. Para cada parche de imagen x0, muestra un paso de tiempo aleatorio t.
-2. Muestra de ruido ε, calcular xt = (1-t) * x0 + t * ε (interpolación lineal para la coincidencia de flujo).
-3. El transformador predice v_theta(xt, t); pérdida = MSE(v_theta(xt, t), ε - x0).
-4. La retroprop junto con el texto NTP pérdidas de la misma secuencia.
+訓練時:
+1. Para cada uno de los bloques de imágenes$x_0$, con el tiempo que paso .$t$¿Qué es eso?
+2. 采样噪音                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         $\epsilon$, calcular $x_t = (1-t) \cdot x_0 + t \cdot \epsilon$, es decir, el valor de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea.
+3. 变换器预测   cambios en el tiempo$v_\theta(x_t, t)$El artículo 1$\text{loss} = \mathop{\mathrm{MSE}}(v_\theta(x_t, t), \epsilon - x_0)$¿Qué es eso?
+4. Con el mismo secuencia de texto NTP                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     
 
-En la inferencia, la generación es:
-- Tokens de texto: muestreo autorregresor estándar.
-- Parches de imagen: bucle de muestreo de difusión (10-30 pasos típicos) condicionado a los tokens de texto anteriores.
+推理时生成方式为:
+- 文本词元: estándar de la propia recapitalización.
+- 图像块: anterior面的文本词元为条件, ejecutar un ciclo de expansión, típicamente de 10 a 30 pasos.
 
-### MMDiT: Variante de la difusión estable 3
+### MMDiT: Diferencia estable 3 的变体(MMDiT: Variante de la Diferencia estable 3)
 
-Estable Diffusion 3 (Esser et al., marzo 2024) envió MMDiT (Transformador de Diffusión Multimodal) aproximadamente al mismo tiempo que Transfusión.
+Estabilidad de difusión 3 (Esser 等人,2024 年 3 月) y Transfusión 前后相近地推出多模态扩散变换器 (Multimodal Diffusion Transformer, MMDiT) ⋅两种架构是近亲──
 
-Las diferencias clave del MMDiT:
+MMDiT principal diferencia:
 
-- Peso específico de modalidad por bloque. Cada bloque de transformador tiene pesos separados Q, K, V y MLP para tokens de texto frente a parches de imagen.
-- Una variante específica de flujo de coincidencia con muestreo conocido y matemáticas más simples que DDPM.
-- Escala. MMDiT es la columna vertebral de SD3 (2B y 8B variantes param).
+- Cada bloque tiene un peso específico. Cada bloque cambia en términos de texto y de imágenes.
+- 整流流(Relictado flujo) entrenamiento。一种具体流匹配变体,采样方法明确,数学比DDPM 简单。
+- △MMDiT es la red de ADN de SD3, tiene 2B y 8B 参数版本; Transfusión 论文扩展到7B──
 
-Ambos convergen en la misma idea central: un transformador ejecuta NTP en texto y difusión en representaciones continuas de imágenes.
+ ambos se dirigen hacia el mismo pensamiento central: un cambiador en el texto que se ejecuta NTP, en la imagen continua que se ejecuta en la expansión
 
-### ¿Por qué esto es mejor que el estilo del camaleón?
+### ¿Por qué es mejor que el camaleón?
 
-La brecha de calidad entre la difusión continua y la NTP discreta en la generación de imágenes es medible.
+ Continuous diffusion and dispersed NTP en la generación de imágenes puede medirse la diferencia de masa.
 
-- En parámetros 7B, supera un modelo de estilo camaleón del mismo tamaño en FID en 3-5 puntos.
-- No se requiere entrenamiento de tokenizer  el codificador de imagen es más simple (proyección lineal a oculta, igual que la capa de entrada de un ViT).
-- La inferencia puede paralelalizar la denotación de parches de imagen, a diferencia de los tokens de imagen autoregresivos.
+- 7B 参数时,FID comparable al tamaño del camaleón 式模型好 3-5 点──
+- 无需训练分词器,图像编码器更简单:线性投影到隐藏维度,与ViT 输入层相同──
+- 推理可并行去噪图像块,而自归图像词元不行──
 
-Desventaja: La transfusión es un modelo de doble pérdida, lo que hace que la dinámica de entrenamiento sea más complicada. Los pesos de pérdida necesitan ajuste.
+缺点是输血为双损失模型,训练动态更难控制;; pérdida de peso necesita ajuste; NTP no coincide con la regla de la difusión, puede provocar una producción dominante;;
 
-### Lo que se encuentra río abajo
+### 后续发展(Lo que se encuentra río abajo)
 
-Janus-Pro (lección 12.15) perfecciona la idea de Transfusion descoplando el codificador de visión para la comprensión y generación  SigLIP para uno, VQ para el otro  mientras comparte el cuerpo del transformador. Show-o (lección 12.14) cambia la difusión por difusión discreta (predicción enmascarada).
+Janus-Pro (n.o. 12) 课) 通过解理解与生成的视觉编码器来改进转移的想法: uno usando SigLIP, otro usando VQ, compartir cambios en el objeto.
 
-Los VLM de producción 2026 que emiten imágenes  Gemini 3 Pro, GPT-5, Claude Opus 4.7's imagen generation path  casi seguramente utilizan algún descendiente de esta familia.
+El modelo de producción de origen cerrado de imágenes puede adoptar algún tipo de secuela de la familia, pero su estructura no está abierta, por lo que cualquier dicho es sólo una conjetura.
 
 ```figure
 cfg-guidance-scale
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-`code/main.py`construye un juguete Transfusión sobre un pequeño problema similar a MNIST:
+`code/main.py`En el caso de la mini-tipo MNIST, la construcción de juguetes Transfusión:
 
-- Las capciones de texto son secuencias cortas de números enteros que describen un dígito (0-9).
-- Las imágenes son redes de 4x4 bytes.
-- Un par de proyecciones lineales de peso compartido actúa como el reemplazo del transformador; pérdida de NTP en texto, pérdida de MSE en parches ruidosos.
-- El bucle de entrenamiento alterna las dos pérdidas, la máscara de atención es explícita.
-- La generación produce una leyenda de texto y una imagen 4x4 en un pase hacia adelante.
+- 文本描述是描述数字 0-9 的短整数序列──
+- La imagen es 4x4 字节网格──
+- Una vez que el proyecto de la red de trabajo se ha convertido en un cambio de tiempo, el texto se ha convertido en un NTP                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                
+-                                                                                                                                                                                                                                                               
+- Una demostración de encubierto se realiza en un texto, imagen, secuencia de texto, gráfico de un bloque de tres esquinas.
 
-El transformador es un juguete, la tubería de dos pérdidas, la construcción de la máscara de atención y el bucle de inferencia son los artefactos reales.
+变换器 es un juguete, el verdadero objeto de entrega es un doble modo de conexión de pérdida 
 
-## Envío
+## 交付成果(Envío)
 
-Esta lección produce`outputs/skill-two-loss-trainer-designer.md`. Dado una nueva tarea de formación multimodal (texto + imagen, texto + audio, texto + video), diseña el calendario de dos pérdidas (peso de pérdida, forma de máscara, bloques compartidos vs. específicos de modalidad) y señala los riesgos de implementación.
+本课交付                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          `outputs/skill-two-loss-trainer-designer.md`◊ dado un nuevo modelo de entrenamiento tarea ((文本 + 图像、文本 + 音频、文本 + 视频), diseña dos pérdidas de la regla: pérdida de peso, forma de encubierto, compartición y modelo de un bloque específico, y marca la realización de riesgo。
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. Un modelo de estilo Transfusion entraña 70% de tokens de texto y 30% de parches de imagen. La pérdida de difusión de imagen es ~10 veces la pérdida de NTP de texto en magnitud. ¿Qué pesos de pérdida los equilibran?
+1. El 70% de los datos de la formación de modelos de transfusión son para el texto, el 30% para el bloque de imágenes.
 
-2. Implementar la máscara triangular de bloque para una secuencia: `[T, T, <image>, P, P, P, P, </image>, T]`Marque cada entrada 0 o 1.
+2. Por el proceso`[T, T, <image>, P, P, P, P, </image>, T]`实现块三角掩码, será cada uno de los puntos 0 o 1
 
-3. MMDiT tiene pesos de QKV específicos para modalidad. ¿Qué parámetros cuenta por encima añade esto vs Transfusion's transformador totalmente compartido?
+3. MMDiT 具有模态特定QKV 权重── Comparado con Transfusion 完全共享的变换器, ¿qué incremento de los parámetros? ¿vale en 7B 参数?
 
-4. Generación: dado un mensaje de texto, el modelo ejecuta NTP para 50 tokens, luego golpea `<image>`, luego ejecuta difusión en 256 parches en 20 pasos denoise. ¿Cuántos pasos adelante en total?
+4. Se trata de un proyecto de investigación que se desarrolla en el campo de la investigación y la investigación.`<image>`后, para 256 图像块运行 20 音响步骤――总共需要多少次前向传播?
 
-5. Leer el documento SD3 Sección 3. Describa el flujo rectificado y por qué converge en menos pasos de inferencia que el DDPM.
+5. 阅读SD3论文第3节──描述整流流,以及为什么它比DDPM使用更少推理步骤收──
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 准确含义 |
 |------|-----------------|------------------------|
-| Two-loss training | "NTP + diffusion" | A single transformer optimizes both cross-entropy on text tokens and MSE on continuous image patches in the same gradient step |
-| Flow matching | "Rectified flow" | Diffusion variant that predicts a velocity field from noise to clean data; simpler math than DDPM |
-| MMDiT | "Multimodal DiT" | Stable Diffusion 3's architecture: joint attention, modality-specific MLPs and norms |
-| Block-triangular mask | "Causal text + bidirectional image" | Attention mask that is causal across text but bidirectional within image regions |
-| Continuous image representation | "No VQ" | Image patches as real-valued vectors, not integer codebook indices |
-| Velocity prediction | "v-parameterization" | Network output is the velocity field between noise and data, not the noise itself |
+| 双损失训练（Two-loss training） | “NTP + 扩散” | 同一变换器在同一梯度步骤中优化文本词元交叉熵和连续图像块 MSE |
+| 流匹配（Flow matching） | “整流流” | 预测从噪声到干净数据速度场的扩散变体，数学比 DDPM 简单 |
+| MMDiT | “多模态 DiT” | Stable Diffusion 3 架构：联合注意力、模态特定 MLP 与归一化 |
+| 块三角掩码（Block-triangular mask） | “因果文本 + 双向图像” | 文本之间保持因果性、图像区域内部双向的注意力掩码 |
+| 连续图像表示（Continuous image representation） | “无 VQ” | 图像块表示为实值向量，而非整数码本索引 |
+| 速度预测（Velocity prediction） | “v 参数化” | 网络输出噪声与数据之间的速度场，而非噪声本身 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Zhou et al. — Transfusion (arXiv:2408.11039)](https://arxiv.org/abs/2408.11039)
-- [Esser et al. — Stable Diffusion 3 / MMDiT (arXiv:2403.03206)](https://arxiv.org/abs/2403.03206)
-- [Peebles & Xie — DiT (arXiv:2212.09748)](https://arxiv.org/abs/2212.09748)
-- [Zhao et al. — MonoFormer (arXiv:2409.16280)](https://arxiv.org/abs/2409.16280)
-- [Xie et al. — Show-o (arXiv:2408.12528)](https://arxiv.org/abs/2408.12528)
+- [Zhou 等人：Transfusion（arXiv:2408.11039）](https://arxiv.org/abs/2408.11039)
+- [Esser 等人：Stable Diffusion 3 / MMDiT（arXiv:2403.03206）](https://arxiv.org/abs/2403.03206)
+- [Peebles 与 Xie：DiT（arXiv:2212.09748）](https://arxiv.org/abs/2212.09748)
+- [Zhao 等人：MonoFormer（arXiv:2409.16280）](https://arxiv.org/abs/2409.16280)
+- [Xie 等人：Show-o（arXiv:2408.12528）](https://arxiv.org/abs/2408.12528)
