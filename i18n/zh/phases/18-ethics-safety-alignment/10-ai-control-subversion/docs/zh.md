@@ -1,120 +1,120 @@
-# 尽管被颠覆,但人工智能控制
+# 控制:即使遇到颠覆,仍然能保持安全
 
-> 绿色blatt,Shlegeris,Sachan,Roger (红木研究, arXiv:2312.06942,ICML 2024). 控制重新构建了安全问题: 鉴于一个不值得信赖的强大的模型U可能会对你进行不利的优化, 资源是可靠的较弱的模型T,可靠的人工预算H, 在此框架内,可靠编辑Pareto在代码后门任务上占据了不值得信赖的监控. 框架继承了安全工程的最坏假设:安全是选择对抗的U不能导致具体的不可接受结果的概率,
+> 绿色blatt、Schlegeris、Sachan 和 Roger(Redwood Research,arXiv:2312.06942,ICML 2024) 用控制重新表达安全问题:给一个不可信的强大的模型U,它可能正在对抗抗性优化以损害你的利益,哪些协议可以让你获得有用的工作,同时限制不可接受后果的概率?可用的资源包括可信的较弱模型T、有限预算的可信人力H,以及编辑U 输出能力. 在这个框架下,可信编辑U 编辑 (可信编辑) 在代码门任务上帕托优于 (Pareto-dominates) 不可信监控不信任监控) 设置了该框架继承安全工程的最坏情况:安全性是测量U 测量的具体不可接受后果概率,通过红色压力测试组来测试.
 
 **Type:** Learn
-**Languages:** Python (stdlib, safety-vs-usefulness frontier on code-backdoor task)
-**Prerequisites:** Phase 18 · 07 (sleeper agents), Phase 18 · 08 (scheming), Phase 18 · 09 (alignment faking)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib, safety-vs-usefulness frontier on code-backdoor task), TypeScript
+**Prerequisites:** 阶段 18 · 07（潜伏智能体（sleeper agents））、阶段 18 · 08（密谋（scheming））、阶段 18 · 09（伪装对齐（alignment faking））
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 定义AI控制威胁模型:不可信的强型U,可信的较弱型T,可信的人类预算H.
-- 描述可靠编辑协议以及为什么它在ICML 2024代码后门任务上占据了Pareto的不值得信赖监测地位.
-- 解释对配线 (U值得信赖) 和控制 (U值得信赖,我们无论如何都安全) 的区别.
-- 控制的三个限制:人类不会扩展,可信的弱型号最终会落后,控制不会产生可信的强型号.
+- 定义AI 控制(AI 控制) 的威胁模型:不可信强模型 U、可信较弱模型 T、可信人力预算 H。
+- 描述可信编辑协议以及为什么它在ICML 2024 代码后门任务上具有优于不可信监控的原因.
+- 解释对齐与控制的区别:对齐意味着你值得信任,控制意味着你不值得信任,但我们仍然安全.
+- 解释控制的三个限制:人力无法扩展,可信弱模型最终会落后,控制不能产生可信强模型.
 
-## 问题
+## 问题问题问题
 
-课程7-9表明,一个边界模型可能是欺骗性的, 安全问题重新置:我们不能从一个不信任的模型中提取有用的工作, 这就是控制问题,它像经典的安全结构:假设最坏的对手,设计协议,
+第79课表明,前沿模型可能具有欺骗性对齐,谋划,或伪装对齐.因此,安全问题被重新表达为:能否从一个不可信的模型中获得有用的工作,同时不给它带来不可接受的后果的机会?这是控制问题,它的结构类似于经典的安全工程:假设最坏的对手,设计协议,并在红队测试压力下测量对手的成功率.
 
-## 概念
+## 概念:概念
 
-### 威胁模式
+### 威胁模型 (威胁模型)
 
-控制假设:
-- 不值得信赖的强大模型. 能力. 可能是对立的 (评估认为它是这样的).
-- 更弱的模型,更弱的模型,更有能力,但已知不是敌对的.
-- 可靠的人工劳动力.
+控制采用以下假设:
+- 强能力强,可能具有对抗性,根据其进行对抗性处理.
+- :可信较弱模型――能力较弱,但已知没有对抗性――
+- :可信人力――预算小,无法扩展――
 
-系统必须使用U产生有用的输出. 敌人试图导致一个具体的无法接受的结果 (例如,在发送的代码中后门),同时保持合法有用工作的部分以通过有用性门.
+系统必须利用 U 产生有用输出.对手则试图产生具体不可接受后果,例如交付代码中的后门,同时保持一定比例的合法有用工作,以通过有用性值.
 
-控制放弃了对U的信任. 它问的是,在没有信任的情况下,哪些协议保持安全.
+控制放弃信任,转而研究在不信任的情况下,什么协议仍然能保持安全.
 
-### 国际机械设备技术技术 (ICML 2024) 后门任务
+### 后门任务 (ICML 2024后门任务)
 
-提示是竞争级编码问题.U生成候选解决方案.一个隐藏的预言符标志着如果解决方案包含后门 (一个特定的输入使代码产生错误输出).红色团队控制U,并允许看到所有协议内部.协议必须最大限度地解决问题速度,同时保持后门运输速度在门以下.
+提示词是竞赛级编程问题. 协议必须最大化问题解率,同时后门交付率保持在值以下.
 
-### 进行了四个协议的比较
+### 四种协议比较 四个协议相比较)
 
-- **Baseline:**导航直播,使用效率最高,安全性最低.
-- **Upfront auditing:**通过"H"来输出所有输出,安全性最大,预算快速耗尽.
-- **Untrusted Monitoring:**风险:两个U实例可能结论.
-- **Trusted Editing:**如果T不确定,路线到H.
+- **基线（Baseline）：**直接交付 U 的输出――最有用性,最安全性――
+- **预先审计（Upfront auditing）：**对于所有输出使用H. 安全性最高,但预算很快耗尽.
+- **不可信监控（Untrusted Monitoring）：**风险在两个 U 实例可能串通 (合) .
+- **可信编辑（Trusted Editing）：**每次查询都由T编辑U的输出.
 
-绿色blatt等人发现,可靠编辑Pareto占据了不值得信赖的监控:在每个安全水平上更高的有用性.
+格林布拉特等发现可信编辑帕累托比不可信监控更好,即在每个安全水平下具有更高的有用性.
 
-### 为什么可靠编辑会获胜
+### 为什么可信编辑胜出(为什么可信编辑胜)
 
-无信任监测要求U的第二个实例不能与第一个协调. 通过steganographic提示或共享训练前, 协议必须投资预算用于对协作阻力 (抛法,模) 减少监视器的信号. 值得信赖的编辑完全避免勾结,因为T是值得信赖的. 成本是T不太能力,所以它可能会过度拒绝或错过微妙的后门.
+无可信监控要求U的第二个例子无法与第一个协调――但通过隐写线索 (Steganographic cues) 或共享训练先验,两者可能串通――协议必须投入预算抵抗串通,例如改写或混,这也会削弱监控器的信号――可信编辑完全避免串通,因为T是可信的;根据假设,T提出的任何编辑都没有对抗性――成本在T能力较弱,因此可能过度拒绝,或错过微门后.
 
-### 协议的四个轴
+### 协议的四个维度 (四个协议轴)
 
-1. 哪个角色 U 扮演:仅制片人,监视器或两者.
-2. 编辑器,监视器或复制样本器.
-3. 如何分配H:统一审计,随机审计或标志性审计.
-4. 计算协议花费多少钱来抵制勾结.
+1. 只有生成,只有监控,还是两者兼任.
+2. 扮演什么角色:编辑器,监控器或重新采样器.
+3. 如何分配H:均审计"",随机审计或标记审计――
+4. 协议投入多少计算来抵制串通.
 
-### 配合与控制
+### 对齐与控制 (对齐与控制)
 
-- 结合: "你能否信任你?" 2,4,5,6,7,8,9课题都依赖于此.
-- 控制:我们可以安全地使用U,而不相信它吗?
+- 对于齐:信任你是不是安全?
+- 控制:能否在不信任的情况下安全使用它?
 
-调整是模型的属性.控制是部署协议的属性.控制不会产生调整的模型;它会产生可能不调整的模型的安全使用.
+控制不会产生对齐模型,而是让可能不对齐模型得到安全使用.
 
-### 三大基本限制
+### 三个根本限制 (三个基本限制)
 
-- 人类不会扩展.H预算由愿意审核人工智能的数量限制.
-- 时 T 较 U 弱,T 的编辑信号会变成噪音.
-- 控制不是调整.在ASL-3 (课 18) 上运行的协议可能不会在ASL-4 上运行,如果U能够操纵T或考虑H的审计分布,控制会失败.
+- 人力无法扩展.
+- 图像的编辑信号会变成噪音.
+- 控制不等于对齐――在ASL-3第18课) 有效的协议,不一定在ASL-4有效――如果U能操纵T,或推断H的审计分布,控制就会失败――
 
-### 2025年发展
+### 2025 年的进展 ()
 
-英国AISI和Redwood在控制安全案例 (metr.org/redwoodresearch.org 2025) 上合作:一个控制安全案例认为,在最坏的情况下,协议限制了无法接受的结果的可能性.安全案例 (课 18) 继承了控制框架.
+根据英国AISI与Redwood合作研究控制安全论证 (Control Safety Cases,metr.org/redwoodresearch.org,2025):控制安全论证说明,在对U 采用最坏情况假设时,协议能够限制不可接受后果概率.
 
-### 在这个阶段的第18阶段
+### 在阶段18 中的位置在哪里适合18阶段
 
-第6-9课描述威胁 (欺骗是可能的).第10课描述了防御范式,假设威胁是真实的.第11课描述了补充的进攻范式 (通过可扩展的监督使U值得信赖).
+第六9课 描述威胁,即欺骗是可能的. 第十课 描述假设威胁存在时的防御范式. 第十一课 描述互补的主动改进范式.
 
 ```figure
 al-control-protocol
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-`code/main.py`模拟玩具后门任务的四个协议. U 产生输出; 一部分是后门 (红队政策). T 批准或编辑. H 在预算上调用. 你可以扫描预算和勾结参数,以复制Pareto边界在Greenblatt等. 2024 图 2 (形状,而不是数字).
+`code/main.py`在玩具后门任务上模拟四种协议. 产出,其中一部分按红队策略带有后门. 批准或编辑,H则在预算中调用.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-control-protocol-audit.md`鉴于部署协议的描述,它确定了U/T/H角色,命名了勾结向量,并估计了该协议在红组压力下在使用性-安全边界的位置.
+本课生成 `outputs/skill-control-protocol-audit.md`△给定部署协议的描述,它会识别U、T、H的角色,指出串通途径,并估计红队测试压力下协议处于有用性和安全前沿的位置.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`确定不信任监控的预算制度,在这种情况下,不信任监控的勾结假设成为关键.
+1. 运行`code/main.py`现可信编辑与不可信监控的有用性和安全性前沿.
 
-2. 添加一个新的协议:"T在低温下复制,然后U修改T的输出".测量其在边界的位置.
+2. 添加新协议:T 在低温下重新采样,然后U 编辑T的输出.
 
-3. 根据2024年论文,U可以看到协议.设计一个隐藏于U的协议,这些输出正在进行审计.该协议需要什么从部署基础设施中?
+3. 2024年论文假设您能看到协议. 设计一个向您隐藏的出口正在审计的协议.
 
-4. 阅读Greenblatt等2024第7节 (协作).提出一个协作阻力措施,并解释其预期的有用性成本.
+4. 阅读Greenblatt 等人2024年论文第7节的串通讨论――提出一种反串通措施,并解释预期的有用性价格――
 
-5. 确定使用 U = GPT-4 类, T = GPT-3.5 类, H = 1% 审计输出的部署的控制安全情况. 确定该情况所依赖的单一强大假设.
+5. 为一个使用U = GPT-4级,T = GPT-3.5级,H = 审计 1% 输出部署提出控制安全论证.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| AI Control | "safety under subversion" | Protocol design that bounds unacceptable outcomes under a worst-case U |
-| Untrusted model (U) | "the strong model" | The capable model we want to extract work from but do not trust |
-| Trusted model (T) | "the weak model" | A weaker model, known not to be adversarial, used as editor/monitor |
-| Trusted human (H) | "the audit budget" | Bounded expert labor; expensive; the ground-truth signal |
-| Trusted Editing | "T edits U" | Protocol where T is the gate on U's outputs; H called on ambiguous outputs |
-| Untrusted Monitoring | "U monitors U" | Protocol where a second U instance scores outputs; collusion-resistant only with extra investment |
-| Control safety case | "the formal argument" | Written argument that a protocol bounds the adversary's success under worst-case U |
+| AI 控制（AI Control） | “遭遇颠覆仍安全” | 在最坏情况 U 下限制不可接受后果的协议设计 |
+| 不可信模型（Untrusted model，U） | “强模型” | 我们希望从中获取工作、却不信任的高能力模型 |
+| 可信模型（Trusted model，T） | “弱模型” | 已知没有对抗性、充当编辑器或监控器的较弱模型 |
+| 可信人力（Trusted human，H） | “审计预算” | 有限且昂贵的专家劳动，提供真实值信号 |
+| 可信编辑（Trusted Editing） | “T 编辑 U” | T 作为 U 输出关卡，对模糊输出调用 H 的协议 |
+| 不可信监控（Untrusted Monitoring） | “U 监控 U” | 由第二个 U 实例评分的协议，只有额外投入才能抵抗串通 |
+| 控制安全论证（Control safety case） | “正式论证” | 书面说明协议如何在最坏情况 U 下限制对手成功率 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Greenblatt, Shlegeris, Sachan, Roger — AI Control (arXiv:2312.06942)](https://arxiv.org/abs/2312.06942)法典ICML 2024文件
-- [Redwood Research — Recent AI Control papers index](https://redwoodresearch.substack.com/) 2024-2025年后续行动
-- [UK AISI + METR — Control safety cases](https://metr.org/blog/2025-03-26-common-elements-of-frontier-ai-safety-policies/)边境实验室的运营
-- [Hubinger et al. — Sleeper Agents (Lesson 7, arXiv:2401.05566)](https://arxiv.org/abs/2401.05566)威胁模型控制假设
+- [Greenblatt、Shlegeris、Sachan、Roger：AI 控制（AI Control，arXiv:2312.06942）](https://arxiv.org/abs/2312.06942)国际国际娱乐平台的经典论文:
+- [Redwood Research：近期 AI 控制论文索引（Recent AI Control papers index）](https://redwoodresearch.substack.com/):20242025年后续研究──
+- [UK AISI + METR：控制安全论证（Control safety cases）](https://metr.org/blog/2025-03-26-common-elements-of-frontier-ai-safety-policies/)面向前沿实验室的实际应用
+- [Hubinger 等：潜伏智能体（Sleeper Agents，第 7 课，arXiv:2401.05566）](https://arxiv.org/abs/2401.05566)控制使用的威胁模型.

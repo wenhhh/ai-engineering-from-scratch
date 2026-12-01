@@ -1,118 +1,118 @@
-# 标记水 合成ID,稳定签名,C2PA
+# 水印(水标) 合成ID、稳定签名、C2PA
 
-> 据了解,在2026年, 通过"责任的GENAI工具包" (Responsible GenAI Toolkit) 发行了2023年8月的图像水标,文本+视频2024年5月 (Gemini + Veo),文本开源2024年10月,并与Gemini 3 Pro一起实现了2025年11月的多媒体检测器. 文字水标将下一个代币的样本抽象概率不知不觉地调整;图像/视频水标存活压缩,切割,过,率变化. 稳定签名 (Fernandez et al., ICCV 2023, arXiv:2303.15435) 细调隐藏扩散解码器,使每个输出都包含固定信息;在 FPR<1e-6 中,被切割的 (内容的10%) 生成的图像被检测到90%以上. 后续"稳定签名不稳定" (arXiv:2405.07145,2024年5月) 细调消除水印,同时保持质量. C2PA 加密签署的,具有改性明显的元数据标准 (C2PA 2.2解释器 2025). 水标和C2PA是互补的:可以删除元数据,但具有更丰富的来源;水标通过转码仍然存在,但具有更少的信息.
+> 三种技术构成2026年人工智能生成内容的来源追溯系统.SynthID(Google DeepMind) 在2023年8月推出图像水印,2024年5月扩展到文本和视频(Gemini + Veo),2024年10月通过负责任GenAI工具包开源文本水印,并于2025年11月推出随量Gemini 3 Pro 统一的多媒体检测器.文本水印同时难以检测的方式调整下一词的图像样本概率;图像和视频水印能够承受压缩剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪剪
 
 **Type:** Build
-**Languages:** Python (stdlib, token-watermark embed + detect)
-**Prerequisites:** Phase 10 · 04 (sampling), Phase 01 · 09 (information theory)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript (stdlib, token-watermark embed + detect)
+**Prerequisites:** 阶段 10 · 04（采样（sampling））、阶段 01 · 09（信息论（information theory））
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 描述代币级水标 (SynthID文本式) 和可检测的机制.
-- 描述稳定签名和2024年的移除攻击.
-- 国家C2PA的作用以及为什么它是补充水标.
-- 描述主要的限制:模型特定的信号,在抛词下强度和保持意义的攻击 (arXiv:2508.20228).
+- 说明词元级水印(Token-Level水标,SynthID-text风格),以及它可被检测的机制──
+- 解释了"稳定签名"以及2024年攻破其移除攻击.
+- 陈述C2PA作用以及为什么它与水印互补.
+- 解释关键局限性:信号依赖模型,面对改写时的鲁棒性,以及保持语义的攻击.
 
-## 问题
+## 问题问题问题
 
-2023-2024年,深度假冒和人工智能生成的内容将进入政治和消费者背景.水标是拟议的技术来源信号:创建时标记几代人,后者检测. 2025年证据:没有水标是无条件的强大,但与C2PA元数据层叠加,组合提供可用的来源故事.
+2023年2024年,深度伪造 (深度伪造) 与人工智能产生内容大规模进入政治和消费场景.水印被提出为技术来源信号:在生成时标记内容,后再检测.
 
-## 概念
+## 核心概念 (概念)
 
-### 文字水标 (SynthID-text风格)
+### 文本水印(文字标记,SynthID-text 风格)
 
-基尔堡等人2023机制,由谷歌生产:
+基尔堡等公司在2023年提出的,
 
-1. 在每一步解码时,将前一个K代码加密起来,以产生词汇的伪随机分区为"绿色"和"红色"的集合.
-2. 通过添加 δ 给绿色的logits来对绿色集合进行偏差样本.
-3. 代子含有比偶然产生的更多的绿色代币.
+1. 在每个解码步骤中,对前K个词进行哈希,将词表伪随机分为绿和红集合.
+2. 对绿色集合的逻辑加上 δ,使样本偏向绿色集合.
+3. 生成文本中的绿色词元数量会高于随机预期的数量.
 
-检测:重新检查每个前,在生成中计算绿色代币,计算z分数.z分数为>0用于水标文本, ~0用于人类文本.
+检测时,重新对每一个前进行哈希,统计生成文本中的绿色词元,并计算 z 分数(Z-Score) ――有水印文本的 z 分数 >0,人类文本则 ~0──
 
-性能:
-- 读者无法感知 (δ 足够小,质量损失是微不足道的).
-- 通过访问词汇分区功能可检测.
-- 转写文本破坏信号.
+其性质包括:
+- 读者难以察觉,因为 δ 足够小,质量损失很轻微.
+- 掌握词表划分函数即可检测──
+- 无法抵抗改写:重写文本会破坏信号――
 
-通过谷歌的"负责任GenAI工具包"2024年10月,
+通过谷歌的负责基因工具包,
 
-### 稳定签名 (图片)
+### 稳定签名图像) 稳定签名图像)
 
-费尔南德斯等人.ICCV 2023. 细调隐藏扩散解码器,使每一个生成的图像都包含嵌入隐藏表示中的固定二进制信息.检测通过神经解码器从隐藏中解码.在FPR<1e-6时,切割的图像被检测到90%以上.
+通过微调潜在扩散解码器,使每张生成图像都嵌入潜在表征中固定二进制消息.检测时,使用神经解码器从潜在表征解码.
 
-2024年5月"稳定签名不稳定" (arXiv:2405.07145):微调解码器删除水印,同时保持图像质量.对抗后代微调是便宜的;水印的对抗强度有限.
+2024 年 5 月的稳定签名并不稳定 (arXiv:2405.07145) 表示:微调解码器可以同时保留图像质量移动水印.
 
-### 综合ID统一检测器 (2025年11月)
+### 综合ID 统一检测器(2025年 11 月)
 
-双子座3 Pro:一个多媒体探测器,可以在一个API中读取文字,图像,音频和视频的SynthID信号.
+随着Gemini 3 Pro推出的多媒体检测器,通过一个API读取文本,图像,音频和视频中的SynthID信号,统一了谷歌的来源追踪工具──
 
 ### 化剂
 
-内容来源和真实性联盟.加密签署的伪造性明显的元数据标准.C2PA 2.2解释器 (2025).C2PA明示记录来源声明 (谁创建,何时,什么变化) 签署的创作者密钥.
+内容来源与真实性联盟 (Coalition for Content Provenance and Authenticity) 制定了采用密码学签名,能够显露改的元数据标准,见C2PA 2.2 说明文档(2025);;C2PA 清单(Manifest)记录来源声明,包括谁创建、何时创建以及经历了什么变化,并使用创始人的密钥签名──
 
-补充水标:
-- 转换数据可以删除;水印不能 (很容易).
-- 转载数据的数据是丰富的 (完整的来源链);水标携带比特.
-- 基于平台的采用,水标自动嵌入.
+它与水印互补:
+- 数据可以被剥离,水印不容易被剥离.
+- 含有完整的来源链;水印则带有比特.
+- 根据C2PA平台采用;水印会自动嵌入.
 
-谷歌将搜索,广告和"关于这个图像"都整合起来.
+谷歌在搜索,广告和关于这个图像中同时集成两者──
 
-### 限制
+### 局限 (限制)
 
-- **Model-specific.**通过SynthID启用模型的SynthID水标代.没有SynthID的模型的一代没有水标,因此"没有SynthID信号"并不是认证真实性的证明.
-- **Paraphrase.**文字水标没有保存含义的表达.
-- **Transformation attacks.**文件的含义是: arXiv:2508.20228 (2025) 显示了破坏文本水标和许多图像水标的含义保护攻击.
-- **Fine-tune removal.**根据"稳定签名不稳定",后代细调取消嵌入式水标.
+- **依赖特定模型（Model-Specific）。**没有启用SynthID的模型生成内容添加水印.
+- **改写（Paraphrase）。**文本水印不能在保持语义的改写后保留.
+- **变换攻击（Transformation Attacks）。**据报道,这次的"中文"的发言人,
+- **微调移除（Fine-Tune Removal）。**根据稳定签名并不稳定,生成后微调可以移除嵌入水印
 
-### 欧盟人工智能法第50条
+### 欧盟人工智能法案第50条
 
-通过人工智能生成的内容标签的透明度法规 (第一个草案2025年12月,第二个草案2026年3月,预计2026年6月将最终通过[European Commission status page](https://digital-strategy.ec.europa.eu/en/policies/code-practice-ai-generated-content)) 该法规将于2026年4月起继续起草,时间表可能会发生变化.要求技术层的监管层.必须标记深度假.
+根据"透明度守则" (Transparency Code) 于2025年12月发布首稿,2026年3月发布第二稿;[欧盟委员会状态页面](https://digital-strategy.ec.europa.eu/en/policies/code-practice-ai-generated-content)截至2026年4月,该规则仍是草案,时间表可能会发生变化.
 
-### 在这个阶段的第18阶段
+### 在第18阶段中的位置,在18阶段的位置.
 
-课程22-23讲述了模型所发射的信息 (私人数据,来源信号).课程27涵盖了培训数据治理.课程24是要求这些技术措施的监管框架.
+第2223课讨论模型输出,包括私人数据和来源信号. 第27课讨论训练数据管理. 第24课讨论需要采取这些技术措施的监管框架.
 
 ```figure
 an-watermark-greenlist
 ```
 
-## 用它
+## 动手使用(使用它)
 
-`code/main.py`标记是整数0..N-1;标记是对 Hash定义的绿色集合的样本偏差.一个探测器计算了绿色标记 z-score.你可以观察1000代标的检测,观看对象的破坏信号,测量人类文本上的虚假阳性率.
+`code/main.py`构建一个玩具文本水印――词元是整数0.N-1;带水印的采样偏向哈希定义的绿色集合――检测器计算绿色词元的 z 分数――你可以观察1000个词元生成文本的检测情况,查看改写如何破坏信号,并测量人类文本的误报率――
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-provenance-audit.md`鉴于内容部署有 provenance 索赔,它审计:水标机制 (如果有的话),C2PA签署链 (如果有的话),每个内容的反抗性强度,以及每种模式覆盖性.
+本课产出发 `outputs/skill-provenance-audit.md`△ 根据其声称可追溯来源的内容部署,它会审计水印机制,以及各类模式的覆盖情况.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`报告水标1000代币生成与人为作文的z分数. 确定 95%的可信度门时的虚假阳性率.
+1. 运行`code/main.py`报告带水印的1000个词元生成文本和人类撰写文本的z 分数,并确定了95%的信值以下误报率.
 
-2. 执行一个抛物语攻击,以代码替换30%的代码.
+2. 实现一个改写攻击,将30%的词元替换为同义词,然后重新测量z 分数――
 
-3. 阅读Kirchenbauer等2023第6节关于强度. 为什么文字水标在表达中失败,但图像水标在剪切中存活下来?
+3. 阅读Kirchenbauer等2023年论文第6节中关于鲁棒性内容――为什么改写会使文本水印失效,而图像水印能被剪切?
 
-4. 设计一个使用SynthID-text + C2PA元数据的部署.描述消费者看到的来源链.确定每个组件的一个故障模式.
+4. 设计一个采用SynthID-text + C2PA 元数据的部署――描述消费者看到的来源链,并分别指出每个组件的失效模式――
 
-5. 2024 年"稳定签名不稳定"结果显示,微调取消了图像水印.设计一个限制攻击的部署控制,例如,需要签署的微调检查站.
+5. 2024年 稳定签名并不稳定 结果表明微调会移除图像水印.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| SynthID | "Google's watermark" | Cross-modal provenance signal; text, image, audio, video |
-| Token watermark | "Kirchenbauer-style" | Biased-sampling text watermark detectable via green-token z-score |
-| Stable Signature | "image watermark" | Fine-tuned-decoder watermark; ICCV 2023 |
-| C2PA | "the metadata standard" | Cryptographically signed tamper-evident provenance metadata |
-| Paraphrase robustness | "does rewording break it" | Text watermark property; currently limited |
-| Fine-tune removal | "adversarial unwatermark" | Attack that removes image watermark via decoder fine-tuning |
-| Cross-modal detector | "unified SynthID" | November 2025 unified API across modalities |
+| SynthID | “Google 的水印” | 跨模态来源信号，覆盖文本、图像、音频和视频 |
+| 词元水印（Token Watermark） | “Kirchenbauer 式” | 通过有偏采样嵌入的文本水印，可用绿色词元 z 分数检测 |
+| Stable Signature | “图像水印” | 通过微调解码器嵌入的水印，发表于 ICCV 2023 |
+| C2PA | “元数据标准” | 采用密码学签名、能够显露篡改的来源元数据 |
+| 改写鲁棒性（Paraphrase Robustness） | “换种说法会不会破坏它” | 文本水印的一项性质，目前仍有限 |
+| 微调移除（Fine-Tune Removal） | “对抗性去水印” | 通过微调解码器移除图像水印的攻击 |
+| 跨模态检测器（Cross-Modal Detector） | “统一 SynthID” | 2025 年 11 月推出的跨模态统一 API |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Kirchenbauer et al. — A Watermark for Large Language Models (ICML 2023, arXiv:2301.10226)](https://arxiv.org/abs/2301.10226)标志水标机制
-- [Fernandez et al. — Stable Signature (ICCV 2023, arXiv:2303.15435)](https://arxiv.org/abs/2303.15435)图像水印纸
-- ["Stable Signature is Unstable" (arXiv:2405.07145)](https://arxiv.org/abs/2405.07145)移除攻击
-- [Google DeepMind — SynthID](https://deepmind.google/models/synthid/)跨模式水标
-- [C2PA 2.2 Explainer (2025)](https://c2pa.org/specifications/specifications/2.2/explainer/Explainer.html)元数据标准
+- [Kirchenbauer 等 —《大语言模型的水印》（ICML 2023，arXiv:2301.10226）](https://arxiv.org/abs/2301.10226) 词元水印机
+- [Fernandez 等 — Stable Signature（ICCV 2023，arXiv:2303.15435）](https://arxiv.org/abs/2303.15435) 图像水印论文
+- [《Stable Signature 并不稳定》（arXiv:2405.07145）](https://arxiv.org/abs/2405.07145) 移除攻击
+- [Google DeepMind — SynthID](https://deepmind.google/models/synthid/) 跨模态水印
+- [C2PA 2.2 说明文档（2025）](https://c2pa.org/specifications/specifications/2.2/explainer/Explainer.html) 元数据标准

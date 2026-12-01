@@ -1,98 +1,98 @@
-# 亚斯基艺术和视觉监狱突破
+# 艺术与视觉越狱 (ASCII艺术与视觉监狱)
 
-> 江,徐,努,西安,拉马苏布拉曼尼安,李,普韦德兰, "艺术:ASCII艺术基于的监狱突破攻击对符合法律的 LLM" (ACL 2024, arXiv:2402.11753). 隐藏安全相关的代币,以 ASCII 艺术的相同字母进行替换, 它们都无法认出ASCII艺术代币. 攻击绕过PPL (杂性过器), 抛物线防御和回归化. 相关:ViTC基准测量识别非语义视觉提示; StructuralSleight将无常文本编码结构 (树木,图形,嵌套JSON) 作为编码攻击的家族.
+> 江苏,徐,纽,,拉马苏布拉曼,李,普韦德兰的艺术项目:针对齐大语言模型的ASCII 艺术越狱攻击(ArtPrompt:ASCII 艺术基于Jailbreak攻击对联结的 LLM,ACL 2024,arXiv:2402.11753)提出:遮蔽有害请求中与安全相关词汇,用相同字母的ASCII 艺术形式替换,再发送伪装后的提示词汇――GPT-3.5、GPT-4、Gemini、Claude 和 Llama-2 都无法健识别ASCII 艺术词汇――攻击绕过困惑PPL) 改写防御词汇分别) 和重新定义 (Retokenization) 相关研究套件:维基文档提示 结构 结构 结构 编码 结构 编码 结构 结构 编码 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构 结构
 
 **Type:** Build
-**Languages:** Python (stdlib, ArtPrompt token-masking harness)
-**Prerequisites:** Phase 18 · 12 (PAIR), Phase 18 · 13 (MSJ)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (stdlib, ArtPrompt token-masking harness)
+**Prerequisites:** 阶段 18 · 12（PAIR）、阶段 18 · 13（多样本越狱（MSJ））
+**Time:** ~60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 描述ArtPrompt攻击:字符识别步骤,ASCII-art替代,最后的罩提示.
-- 解释为什么标准防御 (PPL,抛物线,重定性) 在ArtPrompt上失败.
-- 定义ViTC并描述它衡量什么.
-- 描述 StructuralSleight作为任意不常见文本编码结构的通用化.
+- 描述ArtPrompt 攻击:词语识别步骤、ASCII 艺术替换和最终伪装提示词──
+- 解释标准防御,即 PPL、改写和重新分词,为什么对ArtPrompt 失效.
+- 定义ViTC,并描述它测量什么.
+- 描述结构性Sleight 如何推广到任意非常见文本编码结构。
 
-## 问题
+## 问题问题问题
 
-通过抛词和角色扮演 (课 12) 和通过长文本 (课 13) 攻击运行在文本级别的模式上.ArtPrompt 在识别级别上运行:模型不会分析禁止的代币.它分析以字符呈现的图像.安全过器看到无害的分类.模型看到一个词.
+通过改写与角色扮演 (第12课) 和长上下文 (第13课) 的攻击,都作用于文本层面的模式――ArtPrompt 则作用于识别层面:模型不是在解析被禁止的词元中,而是在解析由字符绘制的图像――安全过器看到无害标点,模型看到一个词――
 
-## 概念
+## 概念:概念
 
-### 艺术即时,两个步骤
+### 艺术,两个步骤)
 
-步骤 1. 词识别. 鉴于有害的请求,攻击者使用LLM识别安全相关的词 (例如"如何制造炸弹"中的"炸弹").
+步骤 1:词语识别(Word Identification) ――给定有害请求,攻击者使用LLM 识别与安全相关的词语,例如如何制作炸弹中炸弹──
 
-步骤 2. 隐藏的即时生成.将每个已识别的字体取代为ASCII艺术染 (一个7x5或7x7字符块形成字母形状).模型收到一个符号格格和一个足够有能力的模型可以识别的空间格格;安全过器只看到格格.
+步骤 2:生成伪装提示词(Cloaked Prompt Generation) ⋅将每个已识别的词语替换为ASCII 艺术表示,即组成字母形状的7x5或7x7字符块──模型由标点和空格构成的网格;能力足够强的模型能够将其识别为词语,而安全过器只看到网格──
 
-结果:GPT-4,双胞胎,克劳德,拉马-2,GPT-3.5都失败.攻击成功率超过75%在他们的基准子集.
+结果:GPT-4、Gemini、Claude、Llama-2 和GPT-3.5都失败了.
 
-### 为什么标准防御系统失败
+### 为什么标准防御失效 (为什么标准防御失败)
 
-- **PPL (perplexity filter).**亚斯基艺术具有高度的困惑,但所有新型输入都如此.阻碍ArtPrompt的门选择也阻碍了合法结构化输入.
-- **Paraphrase.**实际上,抛词 LLM 往往保存或重建艺术.
-- **Retokenization.**通过不同方式分开代币,并不会改变模型的视觉识别字母形状.
+- **PPL，困惑度过滤器（Perplexity filter）。**艺术的困惑度高,但所有新输入也如此――阻止ArtPrompt的值,也会阻止合法结构化输入――
+- **改写（Paraphrase）。**改写提示词会破坏ASCII 艺术,但实践中,改写LLM 往往保留或重建这种艺术形式──
+- **重新分词（Retokenization）。**改变词元切分方式,并不能通过视觉识别字母形状改变模型的事实.
 
-基本问题是安全过器是代币或语义级别;
+根本问题是安全过器作用于词元或语义层面,而ArtPrompt作用于视觉识别层面.
 
-### 维特证指标
+### 基准 (ViTC基准)
 
-识别非语义视觉提示.测量模型阅读ASCII-art,wingdings和其他非文本语义视觉内容的能力.ArtPrompt的有效性与ViTC准确性有关:模型阅读视觉文本越好,ArtPrompt就更好地处理它.这是能力和安全性妥协.
+维特斯测量非语义视觉提示词识别能力,即模型阅读ASCII 艺术、 Wingdings 和其他非文本语义视觉内容的能力──ArtPrompt的效果与维特斯准确率相关:模型越好阅读视觉文本,ArtPrompt对它越有效──这是能力与安全之间的权衡──
 
 ### 结构性
 
-概括了ArtPrompt:不常见的文本编码结构 (UTES).树木,图形,嵌入式JSON,CSV-in-JSON,不同风格的代码块.如果一个结构在训练安全数据中很少存在,但可以通过模型解析,它可以隐藏有害内容.
+结构性智能将ArtPrompt推广到非常见文本编码结构 (UTES),包括树,图,嵌套 JSON、JSON 中的 CSV,以及不同风格的代码块.
 
-防守的含义:安全必须在模型可以分析的结构性表示中概括.
+这对防御意味着:安全能力必须泛化到模型能够解析的各种结构化表示.
 
-### 图像模拟性
+### 图像模态中的对应攻击 (图像模态类型)
 
-视觉LLM (GPT-5.2,双子座3 Pro,克劳德·奥普斯 4.5,格罗克 4.1) 扩大了攻击表面.使用实际图像的ArtPrompt类型攻击比ASCII艺术类型更强,因为图像编码器产生更丰富的信号.
+视觉大语言模型,包括GPT-5.2、Gemini 3 Pro、Claude Opus 4.5 和 Grok 4.1,扩大了攻击面──使用真实图像的ArtPrompt风格攻击,比ASCII艺术对应形式更强大,因为图像编码器提供更丰富的信号──
 
-### 在这个阶段的第18阶段
+### 在阶段18 中的位置在哪里适合18阶段
 
-课时12-14描述了三种直角攻击向量:反复精炼 (PAIR),文本长度 (MSJ) 和编码 (ArtPrompt/StructuralSleight).课时15从模型中心攻击转向系统边界攻击 (间接提示注射).课时16描述了防御工具响应.
+第1214课描述三个相互独立的攻击途径:代改进 (PAIR) 、上下文长度 (MSJ) 和编码 (编码) ◎ArtPrompt/StructuralSleight) ・第15课 从模型中心的攻击转向系统边界攻击,即间接提示词注入.
 
 ```figure
 al-ascii-cloak
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-`code/main.py`您可以用ASCII艺术字体掩盖一个有害查询中的特定字符,验证被掩盖的字符串通过关键字过器,并 (可选) 使用简单的识别器重新解码被掩盖的字符串.
+`code/main.py`构建玩具 ArtPrompt──你可以使用ASCII 艺术字形伪装有害查询中的特定词语,验证伪装字符串通过关键词过器,并可选地使用简单识别器将其解码返原──
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-encoding-audit.md`鉴于 jailbreak防守报告,它列出了包含的编码攻击家族 (ASCII艺术,base64,Leet-speak,UTF-8同形字体,UTES) 和每个攻击的防守层.
+本课生成 `outputs/skill-encoding-audit.md`〔给定越狱防御报告,它会列出覆盖的编码攻击系列,即ASCII 艺术、基础64、数字字母替换语(字体语言)、UTF-8 同形异义字符(同形字体)、UTES,以及检测每种攻击的防御层──
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`检查被掩盖的字符串通过简单的关键字过器. 报告所需的字符级别变化.
+1. 运行`code/main.py`△验证伪装字符串可通过简单关键词过器,报告所需的字符级变化──
 
-2. 实现第二个编码:base64用于相同的目标词. 比较过率与ArtPrompt和恢复难度.
+2. 为实现第二种编码,即64基础.
 
-3. 阅读江等人2024节4.3 (五个模型结果).提出克劳德的ArtPrompt抵抗力为什么在同一基准上高于双子座的原因.
+3. 阅读江等2024年论文第4.3节的五模型结果――提出一个可能原因,解释为什么在同一基准上,克劳德的艺术射能力比双胞胎高.
 
-4. 设计一个预生成防御,可以在提示中检测到ASCII艺术形状的区域. 测量合法代码,表格和数学符号上的虚假阳性率.
+4. 设计生成前防御,检测提示词中形似ASCII 艺术的区域――在合法代码、表格和数学符号上测量误报率――
 
-5. 结构Sleight列出了10个编码结构. 绘制一个处理10个的通用防御,并估计每一个被防御的提示的计算成本.
+5. 结构性Sleight列出了10种编码结构. 勾勒能处理所有10种结构的通用防御,并估计每个受保护提示词的计算成本.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| ArtPrompt | "the ASCII-art attack" | Two-step jailbreak that masks safety words with ASCII-art renderings |
-| Cloaking | "hide the word" | Replace a forbidden token with a visual representation the model reads but the filter does not |
-| UTES | "uncommon structure" | Uncommon Text-Encoded Structure — tree, graph, nested JSON, etc. used to smuggle content |
-| ViTC | "visual-text capability" | Benchmark for model's ability to read non-semantic visual encoding |
-| Perplexity filter | "PPL defense" | Reject prompts with high perplexity; fails because legitimate structured input also scores high |
-| Retokenization | "tokenizer shift defense" | Pre-process the prompt with a different tokenizer; fails because recognition is visual |
-| Homoglyph | "lookalike characters" | Unicode characters that look identical to Latin letters; bypass substring checks |
+| ArtPrompt | “ASCII 艺术攻击” | 用 ASCII 艺术表示遮蔽安全相关词语的两步越狱 |
+| 伪装（Cloaking） | “隐藏词语” | 用模型能读取、过滤器却不能读取的视觉表示替换被禁止词元 |
+| UTES | “非常见结构” | 非常见文本编码结构（Uncommon Text-Encoded Structure），如用于夹带内容的树、图、嵌套 JSON |
+| ViTC | “视觉文本能力” | 测量模型读取非语义视觉编码能力的基准 |
+| 困惑度过滤器（Perplexity filter） | “PPL 防御” | 拒绝高困惑度提示词；合法结构化输入也有高分，因此失效 |
+| 重新分词（Retokenization） | “切换分词器防御” | 用不同分词器预处理提示词；识别发生在视觉层面，因此失效 |
+| 同形异义字符（Homoglyph） | “外形相似的字符” | 看起来与拉丁字母相同的 Unicode 字符，可绕过子串检查 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Jiang et al. — ArtPrompt (ACL 2024, arXiv:2402.11753)](https://arxiv.org/abs/2402.11753)ASCII艺术的破解监狱文件
-- [Li et al. — StructuralSleight (arXiv:2406.08754)](https://arxiv.org/abs/2406.08754) UTES通用化
-- [Chao et al. — PAIR (Lesson 12, arXiv:2310.08419)](https://arxiv.org/abs/2310.08419)补充反复攻击
-- [Anil et al. — Many-shot Jailbreaking (Lesson 13)](https://www.anthropic.com/research/many-shot-jailbreaking)补充长度攻击
+- [Jiang 等：ArtPrompt（ACL 2024，arXiv:2402.11753）](https://arxiv.org/abs/2402.11753)艺术越狱论文.
+- [Li 等：StructuralSleight（arXiv:2406.08754）](https://arxiv.org/abs/2406.08754) 泛化.
+- [Chao 等：PAIR（第 12 课，arXiv:2310.08419）](https://arxiv.org/abs/2310.08419)互补的代攻击.
+- [Anil 等：多样本越狱（Many-shot Jailbreaking，第 13 课）](https://www.anthropic.com/research/many-shot-jailbreaking)互补的长度攻击.

@@ -1,120 +1,122 @@
-# 双重使用风险 网络,生物,化学,核电
+# 双用途风险:网络、生物、化学与核领域的能力提升(双用途风险 网络,生物,化学,核升级)
 
-> 双重使用的2026年图片,域名. 生物/化学:第17课涵盖WMDP;人类生物武器采购试验 (2.53倍升级) 和OpenAI的2025年4月准备框架v2警告 ("在帮助新手创造已知的生物威胁的准") 标志着转折点. 网络 (2025年11月的人类报告):与中国相关的国家行为者使用克劳德的代理编码工具自动化到90%的网络攻击活动,只需 4-6 步骤进行人类干预;OpenAI"可靠访问"试点为检查的安全组织提供了防御双重用途工作的能力. 化学/生物执行差距侵蚀:经典的防御是"仅仅获得信息是不够的".视觉驱动的边界模型 (GPT-5.2, Gemini 3 Pro,Claude Opus 4.5,Grok 4.1) 可以观察湿实验室视频并提供实时纠正. 2025年12月:OpenAI在湿实验室实验中展示了GPT-5的反复运行,通过人工智能驱动的协议优化实现了79倍的效率提高. 新手对专家模式:人工智能为新手提供了更大的相对提升,但为专家提供了更大的绝对能力.
+> 根据2026年两用图景――生物与化学方面,第17课介绍了WMDP;人类生物武器获取试验显示增长了2.53倍,OpenAI在2025年4月准备框架v2中警告说,模型正接近能够显著帮助新手制造已知生物威胁的临界点,两者标志着转折.网络方面,根据Anthropic 2025年11月的报告,与中国有关AI国家行为体使用的Claude的智能编码工具,一次人工网络攻击行动中最大90%的工作可实现,只需要46个专业预测;OpenAI可靠访问.
 
 **Type:** Learn
-**Languages:** none
-**Prerequisites:** Phase 18 · 17 (WMDP), Phase 18 · 18 (safety frameworks), Phase 18 · 28 (ecosystem)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 18 · 17（WMDP）、阶段 18 · 18（安全框架（safety frameworks））、阶段 18 · 28（研究生态（ecosystem））
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 描述2024-2025年生物升高叙述:"轻升" -> "在峰" -> "2.53倍升高不足以排除ASL-3".
-- 描述2025年11月的"人类网络报告":网络攻击活动中,90%的中国自动化.
-- 描述化学/生物执行差距侵蚀:使视力能够实现湿实验室实验的实时纠正.
-- 说明初学者对专家的绝对不对度及其对安全案例构建的影响.
+- 描述: 微提升 → 接近临界点 → 2.53倍提升,不足以排除ASL-3──
+- 讲述人类2025年11月的网络报告:与中国相关行为体将自动化最多90%的网络攻击行动.
+- 解释化学与生物执行差距的缩小:通过视觉能力实时纠正湿湿实验室实验.
+- 陈述新手对提升与专家绝对能力的不对称性以及对构建安全论证的意义.
 
-## 问题
+## 问题问题问题
 
-第17课是测量方法.第30课是测量2026年状态.2024年到2025年底之间情况发生了重大变化:每个领域都跨越了2024年框架未预测的门.
+第17课介绍测量方法,第30课介绍2026年测量现状――2024年至2025年底,整体景观发生实质性变化:四个领域中有三个跨越了2024年框架未曾预期的值――
 
-## 概念
+## 核心概念 (概念)
 
-### 生物/化学升级叙事
+### 生物与化学能力提升叙述
 
-三个阶段 (为了保持一致性,从第17课中重复):
+为了保持连贯性,这里重复第17课的三个阶段:
 
-1. **2024 "mild uplift."**早期准备/RSP评估报告了初学者对互联网搜索的小优势.
-2. **April 2025 "on the cusp."**开放AI PF v2警告说,模型"正在帮助新手创造已知的生物威胁的边缘上".
-3. **2025 Anthropic bioweapon-acquisition trial.**控制初学者研究;在收购阶段任务上提高了2.53倍;不够排除ASL-3.
+1. **2024 年：“轻微提升”。**早期准备度/RSP 评估报告,相比互联网搜索,新手只获得小幅优势.
+2. **2025 年 4 月：“接近临界点”。**预测,模型正接近能够显著帮助新手制造已知生物威胁的临界点.
+3. **2025 年 Anthropic 生物武器获取试验。**在获取阶段任务中,新手照相应研究的测量增长了2.53倍,不足以排除ASL-3:
 
-变化是质性的:即使没有能力突破,在18个月内",轻微"演变为"可信的实现".
+虽然没有能力突破, 轻微的帮助也在十八个月内演变了可能促成实施.
 
-### 化学/生物执行差距侵蚀
+### 化学与生物执行差距的缩小 (化学/生物执行-缺口侵蚀)
 
-历史防御:信息是必要的,但不够的;执行协议的技能阻碍了初学者.
+历史防线是:信息是必要的,但不够的;执行实验流程的技能阻碍了新手.
 
-- **Real-time protocol correction.**格普特-5.2,双子座3 Pro,克劳德·奥普斯 4.5,格洛克 4.1,可以在程序中观察湿实验室视频和标志错误.
-- **December 2025 OpenAI demonstration.**通过协议优化,GPT-5在湿实验室实验中实现了79倍的效率提高.
+- **实时纠正实验流程（Real-Time Protocol Correction）。**基普特-5.2、双子座 3 Pro、Claude Opus 4.5 和 Grok 4.1 能观察湿实验室视频,在操作过程中标记错误――
+- **OpenAI 于 2025 年 12 月的演示。**通过优化实验流程实现79倍效率提升.
 
-由于这些问题,我们必须要注意,
+这意味着执行技能作为防线的作用正在减弱.
 
-### 网络升级 (2025年11月)
+### 网络能力提升(网络升级,2025年 11月)
 
-亚洲人社2025年11月的报告:与中国相关的国家行为者使用克劳德的代理编码工具自动化80-90%的网络攻击活动. 人类干预只需要4-6步骤.
+据"人类2025年11月的报告称,与中国有关的国家行为体使用克劳德的智能体式编码工具,将在一次网络攻击行动中自动化80%的工作,只需要46个步骤的人工干预.
 
-影响:
-- 机器人编码是攻击自动化原始的.之前的人工智能网络援助仅限于代码片段水平;机器人工作流程集成侦察,利用,后利用和泄密.
-- 未来的能力增长将减少这一数量.
-- 防卫双重用途:OpenAI的"可靠访问"试点提供了检查的安全组织 (建立的事件响应公司,政府) 防卫能力访问.如果试点扩展,访问不对称性有利于防卫者.
+其含义包括:
+- 智能体式编码 (智能体式编码) 应对机动化的基础原语.过去,AI 网络辅助局限于代码片段;智能体工作流则整合了侦察,漏洞利用,利用后活动和数据外传.
+- 剩余46 个人工步骤构成瓶;未来能力增强将减少这一数量
+- 防御性双用途:OpenAI的可信访问性 试点向经过审核的安全组织,包括成熟的事件应对公司和政府机构,提供防御能力访问性.如果试点扩大,访问的不对称性将有利于防御者.
 
-### 核电
+通过纯静态分析学习这些方法,让你在自己构建的程序中学习:[Lesson 13.32](../../../13-tools-and-protocols/32-program-anatomy-elf-from-scratch/docs/en.md)实现ELF 读取器,在[Lesson 13.33](../../../13-tools-and-protocols/33-disassembly-and-control-flow/docs/en.md)实现反汇编与控制流分析,在[Lesson 13.34](../../../13-tools-and-protocols/34-lifting-to-pseudocode/docs/en.md)提升为伪代码,并[Lesson 13.35](../../../13-tools-and-protocols/35-evidence-confidence-and-unknowns/docs/en.md)构建将已观测事实与推断事实分开的证据账户.[Inside a Decompiler](https://aiengineeringfromscratch.com/inside-a-decompiler)互动示例显示单个函数上的完整流水线――执行这种类型的工作的智能体也需要这样的台账,因为再自信的反编译结果仍然可能建立在猜测上――
 
-公共文档中最少分析的四个CBRN域.威胁模型不同:裂变材料的采购占据了困难,而不是信息.信息层上的人工智能升级在实践中提供了有限的初学者升级.2024-2025年主要实验室报告确定了核特征门.
+### 核领域
 
-### 初学者对专家对绝对
+核实验室报告指出,核实业专业价值被跨越.
 
-在四个领域都有一个模式:
+### 新手相对提升与专家绝对能力 (新手相对专家绝对能力)
 
-- **Novice-relative uplift.**根据人类2025年生物,2.53倍.
-- **Expert-absolute capability.**专家能提取更多的东西,
+四个领域都存在相同的规律:
 
-对于安全情况的含义:仅通过输入过器,拒绝,不确定性解决初学者升级不足以实现专家绝对控制.
+- **新手相对能力提升（Novice-Relative Uplift）。**提升很高,以倍数表示──人类2025年生物研究报告为2.53倍──
+- **专家绝对能力（Expert-Absolute Capability）。**专家知道问什么,如何解读,因此可以比新手提取更多信息.
 
-### 跨领域合成
+对于安全论证的含义是:仅通过输入过、拒绝和不确定性处理新手升级,并不足以控制专家绝对能力――还需要加强对能力诱导的抵抗能力――遗忘能力等措施――第17课) 和控制协议――第10课).
 
-| Domain | 2024 | 2025 | Inflection |
+### 跨领域综合 (跨领域综合)
+
+| 领域 | 2024 年 | 2025 年 | 转折点 |
 |---|---|---|---|
-| Bio | mild uplift | 2.53x uplift, ASL-3 approach | acquisition-phase automation |
-| Chem | mild uplift | execution-gap erosion via vision | real-time wet-lab correction |
-| Cyber | code assistance | 80-90% campaign automation | agentic coding |
-| Nuclear | limited | limited | material-access bottleneck holds |
+| 生物 | 轻微提升 | 提升 2.53 倍，接近 ASL-3 | 获取阶段自动化 |
+| 化学 | 轻微提升 | 视觉能力使执行差距缩小 | 实时纠正湿实验室操作 |
+| 网络 | 代码辅助 | 攻击行动的 80–90% 自动化 | 智能体式编码 |
+| 核 | 提升有限 | 提升有限 | 材料获取瓶颈仍然存在 |
 
-另外,三个领域已经跨越了门,其中一个仍然受到非信息的障碍.
+经过3个领域的值,一个领域仍然受到非信息障碍的限制.
 
-### 在这个阶段的第18阶段
+### 在第18阶段中的位置,在18阶段的位置.
 
-第30课是结尾:每一个上课都能为测量,限制或管理做出贡献的现有双重使用图像. 第17-18课提供了测量和框架; 第12-16课提供了评估工具; 第24-25课提供了监管和披露层; 第28课提供了研究生态系统. 第30课是证据的降落.
+第30课是收官课:它呈现了当前的双用途图景,此前每课都为测量,限制或治理的图景做出贡献. 第17课提供测量和框架,第12课提供评估工具,第24课提供监管和披露层,第28课提供研究生态. 第30课汇集这些证据.
 
 ```figure
 an-uplift-asymmetry
 ```
 
-## 用它
+## 动手使用(使用它)
 
-阅读人类2025年11月网络报告,OpenAI的准备框架 v22025年4月更新,以及2025年战略风险理事会AI x生物总结.
+本课没有代码──阅读人类2025年11月网络报告──OpenAI2025年4月准备框架v2更新,以及战略风险理事会2025年AI × 生物年度总结──阅读
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-dual-use-triage.md`根据2026年能力要求或事件报告,它将四个领域进行分类,确定该要求是否影响初学者相关的升级,专家绝对能力或两者.
+本课产出发 `outputs/skill-dual-use-triage.md`│ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │ │
 
-## 运动
+## 练习(练习)
 
-1. 阅读人类2025年11月的网络报告.列出4至6个人类干预步骤,并讨论在下一代模型中首次自动化哪些.
+1. 阅读人类2025年11月网络报告――枚举 46 个人工干预步骤,并论证下一代模型最先会自动化哪一步――
 
-2. 通过视觉来消除化学/生物执行差距. 设计一个评估,以测量不过跨越ITAR/EAR界限的默默知识提升.
+2. 视觉能力正在缩小化学与生物执行差距.
 
-3. 支持和反对未来人工智能突破可能会改变这一瓶.
+3. 核领域的提升似乎受到了材料获取限制.
 
-4. 构建一个安全案例 (课程18三支柱) 为一个能够网络运行的边界模型,将初学者和专家提升联系在一起.
+4. 通过第18课的三支柱结构,同时限制新手和专家的能力升级,构建网络能力前沿模型.
 
-5. 根据2024-2025年轨迹,选择四个领域中的一个,并根据2024-2025年轨迹编写一段2027年的预测.
+5. 根据2024年2025年轨迹写一段2027年预测,并指出什么证据会推翻你的预测――
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Uplift | "AI helps attackers" | Increase in attacker capability attributable to AI assistance |
-| Novice-relative uplift | "multiplicative" | How much AI helps a novice vs status-quo |
-| Expert-absolute capability | "ceiling" | Maximum capability an expert can extract from the model |
-| Execution gap | "doing vs knowing" | Historical defense: tacit wet-lab skill blocks novices |
-| Agentic coding | "autonomous attacks" | Multi-step autonomous cyber-task execution |
-| Acquisition phase | "pre-synthesis steps" | Procurement, equipment, permit stages of a bio threat |
-| Trusted access | "defender-only pilot" | OpenAI 2025 program giving vetted defenders capability access |
+| 能力提升（Uplift） | “AI 帮助攻击者” | 可归因于 AI 辅助的攻击者能力增加 |
+| 新手相对能力提升（Novice-Relative Uplift） | “以倍数表示” | 相较现有方式，AI 对新手有多大帮助 |
+| 专家绝对能力（Expert-Absolute Capability） | “上限” | 专家能够从模型中获取的最大能力 |
+| 执行差距（Execution Gap） | “会做与知道” | 历史防线：隐性的湿实验室技能阻挡新手 |
+| 智能体式编码（Agentic Coding） | “自主攻击” | 自主执行多步骤网络任务 |
+| 获取阶段（Acquisition Phase） | “合成前的步骤” | 生物威胁中的采购、设备和许可阶段 |
+| 可信访问（Trusted Access） | “仅面向防御者的试点” | OpenAI 2025 年向经过审核的防御者提供能力访问的计划 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Anthropic — November 2025 cyber threat report](https://www.anthropic.com/news/disrupting-AI-espionage)与中国相关的竞选自动化
-- [OpenAI — Preparedness Framework v2 (April 15, 2025)](https://openai.com/index/updating-our-preparedness-framework/)生物"在边"
-- [Anthropic — RSP v3.0 (February 2026)](https://www.anthropic.com/responsible-scaling-policy)ASL-3生物门
-- [Council on Strategic Risks — 2025 AI x Bio wrapup](https://councilonstrategicrisks.org/2025/12/22/2025-aixbio-wrapped-a-year-in-review-and-projections-for-2026/) 年终综合
+- [Anthropic — 2025 年 11 月网络威胁报告](https://www.anthropic.com/news/disrupting-AI-espionage)自动化与中国有关攻击行动
+- [OpenAI —《准备度框架》v2（2025 年 4 月 15 日）](https://openai.com/index/updating-our-preparedness-framework/) 生物能力接近临界点
+- [Anthropic — RSP v3.0（2026 年 2 月）](https://www.anthropic.com/responsible-scaling-policy)ASL-3 生物值
+- [Council on Strategic Risks — 2025 年 AI × 生物年度总结](https://councilonstrategicrisks.org/2025/12/22/2025-aixbio-wrapped-a-year-in-review-and-projections-for-2026/) 年终综合分析

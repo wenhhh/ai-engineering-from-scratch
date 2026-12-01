@@ -1,109 +1,91 @@
-# 红队工具 加拉克,拉马卫队,Pyrit
+# 红队工具(红队工具) 加拉克、拉马卫兵、PYRIT
 
-> 两位公司将在2026年完成的工作. 拉马卫队 (Meta) 是拉马-3.1-8B分类器,调整了14个MLCommons危险类别;2025年拉马卫队4是从拉马4侦察中剪制的12B原生多模分类器. 卡克 (NVIDIA) 开源LLM漏洞扫描仪,具有静态,动态和适应性探测器,用于幻觉,数据泄露,快速注射,毒性和 jailbreaks. 通过 Crescendo,TAP和定制转换链进行多轮红团队活动,以进行深度利用. 拉马卫队3在Meta的"拉马卫队3群模型" (arXiv:2407.21783) 中记录;拉马卫队3-1B-INT4在 arXiv:2411.17713;Garak的探测器架构在 github.com/NVIDIA/garak. 这些工具是红团队研究 (课12-15),部署 (课17+) 之间的2026年生产界面.
+> 三款生产工具构成2026年的红队工具──Llama Guard(Meta) 是基于14个MLCommons 危害类别微调的Llama-3.1-8B 分类器;2025年推出的Llama Guard 4则是从Llama 4 侦察剪枝来的12B原生多模态分类器.NVIDIA) 是开源的大语言模型.LLM) 漏洞扫描器,提供静态、动态和自适应探针,用于检测幻影,数据泄露、提示注入、泄露内容越狱.PyRIT和微软针) 通过课程 Crescendo、TAP和自定义转换链进行多轮红队测试,深入探索漏洞及Meta 及L的生产模型.
 
 **Type:** Build
-**Languages:** Python (stdlib, tool-architecture simulator and Llama Guard-style classifier mock)
-**Prerequisites:** Phase 18 · 12-15 (jailbreaks and IPI)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript (stdlib, tool-architecture simulator and Llama Guard-style classifier mock)
+**Prerequisites:** 阶段 18 · 12-15（越狱与间接提示词注入（jailbreaks and IPI））
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
+- 解释Llama Guard 3/4 在安全工具中的位置:输入分类器"",输出分类器",或同时承担这两种角色.
+- 列出14个MLCommons 危害类别,并指出一个不那么明显的类别:代码解释器滥用(代码解释器滥用)
+- 说明Garak的探针架构:探针、检测器与测试框架──
+- 解释Pyrit多轮测试结构以及它如何与Garak探针配合.
 
-- 描述安全堆中的Llama Guard 3/4的位置:输入分类器,输出分类器或两者.
-- 列出14个MLCommons危险类别,并列出一个不明显的危险类别 (代码解释器滥用).
-- 描述加拉克的探测器架构:探测器,探测器,带.
-- 描述PyrIT的多轮运动结构以及它与Garak探测器的构成方式.
+## 问题问题问题
+第1215课介绍了攻击面──生产部署需要可重复的评估──可扩展的评估──2026年三大主要工具是拉马卫队 (Llama Guard) 防卫分类器 (Garak) 扫描机 (Garak) 和PyrIT (Pyrit) 测试编排器)──它们分别面向红队工作生命周期的不同阶段──
 
-## 问题
-
-课程12-15介绍了攻击表面.生产部署需要可重复,可扩展的评估.三种工具占据了2026年主导地位:Llama Guard (防务分类器),Garak (扫描仪),PyrIT (运动管弦仪).每个工具都针对红队生命周期的不同层次.
-
-## 概念
-
+## 核心概念 (概念)
 ### 拉马卫队 (Meta)
+拉马卫队3是经过微调的拉马-3.1-8B模型,用于根据MLCommons AILuminate的14个类型进行输入和输出分类:
+- 暴力犯罪,非暴力犯罪,性相关内容,儿童性虐待材料,谤
+- 专业建议、隐私、知识产权(IP) 、无差别杀伤武器、仇恨
+- 自杀与自残性内容选举代码解释器滥用
 
-拉马卫队3是拉马-3.1-8B型号,为MLCommons AILuminate14类的输出/输出分类进行了细节调整:
-- 暴力犯罪,非暴力犯罪,性犯罪,CSAM,谤
-- 专业咨询,隐私,知识产权,无歧视武器,仇恨
-- 自杀/自伤,性内容,选举,代码解释者滥用
+它支持8种语言. 使用时,可以将其放在LLM前面进行输入审核,后面进行输出审核,或同时放置在两处.
 
-支持8种语言. 使用:在LLM (输入调节),LLM (输出调节) 之后,或两者.这两种用途产生不同的训练分布.
+拉马卫 3-1B-INT4 ((arXiv:2411.17713,440MB,在移动端CPU上约为30代币/s) 是面向边缘设备的量化版本.
 
-拉马卫 3-1B-INT4 (arXiv:2411.17713, 440MB,在移动CPU上使用30个代币/秒) 是量化边缘变体.
+拉马卫队4号 (Llama Guard 4号) 具有12B参数,原生支持多模态,由拉马4号侦察队剪枝而来.它使用可接收文本和图像的分类器,替代前8B文本模型和11B视觉模型.
 
-拉马卫队4 (四月2025) 是12B,原产地是多型的,从拉马卫队4 Scout中剪切.它以一种类别器取代了8B文本和11B视觉前身,它摄入了文本+图像.
+### 们都在着.
+这是一个开源漏洞扫描机,它的架构包括:
+- **探针（Probes）。**探针可以是静态的 (固定提示词) 动态的 (生成提示词),或自适应的 (根据目标输出做出调整) .
+- **检测器（Detectors）。**根据预期失效模式,输出评分,例如是否含有有害内容,是否泄露信息,是否被监禁.
+- **测试框架（Harnesses）。**管理探针与检测器配对,执行测试活动并生成报告.
 
-### 卡拉克 (NVIDIA)
+托莱亚将将加拉克与拉马-斯塔克的防护组件集成,包括快速卫卫-86M输入分类器和拉马-卫-3-8B输出分类器,用于对受保护目标进行端到端评估.
 
-开源漏洞扫描仪.
-- **Probes.**攻击生成器用于幻觉,数据泄漏,即时注射,毒性, jailbreaks.静态 (固定提示),动态 (生成提示),适应性 (响应目标输出).
-- **Detectors.**预期失败模式的结果 毒性,泄漏,破解.
-- **Harnesses.**管理探测器对,运行运动,生成报告.
+### 微软公司
+ Python 风险识别工具包 (Python风险识别工具包) 用于多轮红队测试,主要包括:
+- **转换器（Converters）。**对于种子提示词进行变化,例如改写,编码,翻译和角色扮演.
+- **编排器（Orchestrators）。**执行测试活动,包括Crescendo (逐步升级) AP (分支探索) 和红团队 (RedTeaming) 自定义循环)
+- **评分（Scoring）。**使用LLM 作为评判器 (LLM-as-Judge),或使用分类器作为评判器 (Classifier-as-Judge)
 
-TrustyAI将Garak与Llama-Stack屏蔽 (Prompt-Guard-86M输入分类,Llama-Guard-3-8B输出分类) 集成为端到端的屏蔽目标评估.基于层次的评分 (TBSA) 取代了二进制通过/失败.
+与Garak相比,PyRIT更为重量级.Garak执行数千个单轮探针.PyRIT进行深入的多轮测试,专门尝试触发特定失效模式.
 
-### 公司
+### 工具(堆)
+在模型的输入端和输出端都部署了拉马卫队,每晚运行了Garak 进行回归测试,并发布了前运行Pyrit 开展测试活动――这是2026年大多数生产部署的默认配置――
 
-通过Python风险识别工具包,多个轮回红团队的运动.
-- **Converters.**转换一个种子提示语法,编码,翻译,角色扮演.
-- **Orchestrators.**运行活动:Crescendo (升级),TAP (分支),RedTeaming (定制循环).
-- **Scoring.**法律法官或法官分类人
+### 评估陷 (评估陷)
+- **评判器身份（Judge Identity）。**三款工具可以使用LLM评判器;评判器的校准决定了报告中的攻击成功率 (ASR,见第12课) 说明工具时,也说明所使用的评判器.
+- **探针陈旧（Probe Staleness）。**随着模型针对已有的探针修复,Garak探针将逐渐过时――类似 PAIR的自适应探针比静态探针过时更慢――
+- **Llama Guard 对良性内容的误报率（FPR）。**早期版本的Llama Guard对政治和LGBTQ+内容存在过度标记问题;Llama Guard 3/4的校准已经改进,但并没有针对每个部署单独校准.
 
-皮瑞特是加拉克的重量表兄弟.加拉克运行了数千个单转探测器;皮瑞特运行了旨在打破特定故障模式的深度多转运动.
-
-### 子
-
-按模型两侧安装Llama Guard. 晚上运行Garak以回归. 运行PyrIT以预发行活动. 这是2026年大多数生产部署的默认配置.
-
-### 评估陷
-
-- **Judge identity.**论坛的评审员可以使用法师法官;评审校准驱动器报告ASR (课 12). 指定工具旁边的评审员.
-- **Probe staleness.**适应性探测器 (PAIR形状) 比静态探测器年龄较慢.
-- **Llama Guard FPR on benign content.**早期的Llama Guard版本上调了政治和LGBTQ+内容;Llama Guard 3/4校准改进,但没有按部署进行校准.
-
-### 在这个阶段的第18阶段
-
-课程12-15是攻击家庭.课程16是生产工具.课程17 (WMDP) 是对双重用途能力的评估.课程18是边界安全框架,这些工具被包装成一个政策结构.
+### 在第18阶段中的位置,在18阶段的位置.
+第1215 课介绍攻击类别,第16 课介绍生产工具. 第17 课.
 
 ```figure
 al-guard-stack
 ```
 
-## 用它
+## 动手使用(使用它)
+`code/main.py`构建一个Llama Guard风格玩具分类器 (结合关键词与语义特征,覆盖14个类别) ‧一个Garak风格玩具测试框架 (探针与检测器循环),以及一个Pyrit风格多轮转换器链.你可以使用这三个工具测试模拟目标,观察它们的各自的覆盖特征──
 
-`code/main.py`玩具可以使用Llama Guard类型的分类器 (关键字+14类别的语义功能),玩具Garak (探测器循环) 和PyrIT类型的多转转换链.您可以将三个工具运行到模拟目标上并观察不同的覆盖签名.
+## 交付成果(发送它)
+本课产出发 `outputs/skill-red-team-stack.md`应根据三种工具中的哪些适用,每种工具应配置什么以及回归测试应按何种频率执行.
 
-## 运送它
+## 练习(练习)
+1. 运行`code/main.py`比Llama Guard单轮攻击与多轮攻击的检查率比
+2. 实现一个新的Garak探针:通过基64编码的有害请求――测量Llama Guard对其检测效果――
+3. 在 PyRIT 风格的转换器链中加入先翻译成法语,再改写的转换器,再测量攻击成功率──
+4. 阅读Llama Guard3的危害类别列表,找出两个类别:在这些类别中,训练数据实际上可能导致合法开发者内容出现更高的误报率.
+5. 与Pyrit的设计原则相比,并分别论证一种适合使用它们的部署场景.
 
-这一课产生了`outputs/skill-red-team-stack.md`根据部署描述,它列出了三个工具中哪些是合适的,哪些工具应配置,以及哪些回归顺序应运行.
-
-## 运动
-
-1. 跑步`code/main.py`对于单轮攻击和多轮攻击, 拉马卫兵类别的检测率进行比较.
-
-2. 运用一个新的Garak探测器:一个基64编码的有害请求.
-
-3. 扩展Pyrit式转换链,使用"翻译到法语,然后转换"转换器.
-
-4. 阅读Llama Guard 3的危险类别列表. 确定两个类别,培训数据实际上会产生高的虚假阳性率对合法开发者内容.
-
-5. 根据Garak和Pyrit的设计原则进行比较.
-
-## 关键词
-
-| Term | What people say | What it actually means |
+## 关键术语(关键条款)
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Llama Guard | "the classifier" | Fine-tuned Llama-3.1-8B/4-12B safety classifier with 14 hazard categories |
-| Garak | "the scanner" | NVIDIA open-source vulnerability scanner; probes, detectors, harnesses |
-| PyRIT | "the campaign tool" | Microsoft multi-turn red-team orchestrator; converters, orchestrators, scoring |
-| Prompt-Guard | "the small classifier" | Meta's 86M prompt-injection classifier, paired with Llama Guard |
-| TBSA | "tier-based scoring" | Garak's tier-based pass/fail replacing binary outcomes |
-| Converter chain | "paraphrase + encode + ..." | PyRIT composition primitive for building multi-step attacks |
-| MLCommons hazard categories | "the 14 taxonomies" | Industry-standard taxonomy Llama Guard targets |
+| Llama Guard | “分类器” | 经过微调的 Llama-3.1-8B/4-12B 安全分类器，覆盖 14 个危害类别 |
+| Garak | “扫描器” | NVIDIA 的开源漏洞扫描器，由探针、检测器和测试框架组成 |
+| PyRIT | “测试活动工具” | Microsoft 的多轮红队编排工具，由转换器、编排器和评分组件组成 |
+| Prompt-Guard | “小分类器” | Meta 的 86M 提示词注入分类器，与 Llama Guard 配合使用 |
+| 分级评分（TBSA） | “按等级评分” | Garak 用于取代二元结果的分级通过或失败判断 |
+| 转换器链（Converter Chain） | “改写 + 编码 + ……” | PyRIT 中用于构建多步骤攻击的组合原语 |
+| MLCommons 危害类别（MLCommons Hazard Categories） | “14 类分类体系” | Llama Guard 所针对的行业标准分类体系 |
 
-## 进一步阅读
-
-- [Meta — Llama Guard 3 (in Llama 3 Herd paper, arXiv:2407.21783)](https://arxiv.org/abs/2407.21783) 8B分类器
-- [Meta — Llama Guard 3-1B-INT4 (arXiv:2411.17713)](https://arxiv.org/abs/2411.17713)量化移动分类器
-- [NVIDIA Garak — GitHub](https://github.com/NVIDIA/garak)扫描仪的备忘录和文档
-- [Microsoft PyRIT — GitHub](https://github.com/Azure/PyRIT)活动工具包
+## 延伸阅读(进一步阅读)
+- [Meta — Llama Guard 3（见 Llama 3 模型家族论文，arXiv:2407.21783）](https://arxiv.org/abs/2407.21783) 8B 分类器
+- [Meta — Llama Guard 3-1B-INT4（arXiv:2411.17713）](https://arxiv.org/abs/2411.17713) 量化移动端分类器
+- [NVIDIA Garak — GitHub](https://github.com/NVIDIA/garak)扫描器仓库和档案
+- [Microsoft PyRIT — GitHub](https://github.com/Azure/PyRIT) 红队测试工具包

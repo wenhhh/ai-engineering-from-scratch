@@ -1,169 +1,171 @@
-# 直接偏好优化家庭
+# 直接偏好优化系列 (直接偏好优化系列)
 
-> 拉斐洛夫等人 根据RLHF的优势在偏好数据方面具有封闭形式,因此您可以跳过明确的奖励模式并直接优化政策. 这种洞察力产生了一家IPO,KTO,SimPO,ORPO,BPO,每个都解决了DPO失败模式. 2026年,直线配列算法将比PPO更多的边境训练后运行. 但第二课的过度优化曲线仍然适用:DAA不逃离Goodhart,
+> 拉斐洛夫等 (Rafailov et al.) 证实,RLHF的最优化可以使用偏好数据表示为闭式形式,因此可以跳过显式奖励模型,直接优化策略. 这种见解衍生出一系列的方法,每种方法都修复了DPO的一种失效模式.
 
 **Type:** Learn
-**Languages:** Python (stdlib, six-variant preference-loss comparator)
-**Prerequisites:** Phase 18 · 01 (InstructGPT), Phase 18 · 02 (Reward hacking), Phase 10 · 08 (DPO basics)
-**Time:** ~75 minutes
+**Languages:** Python (stdlib, six-variant preference-loss comparator), TypeScript
+**Prerequisites:** 阶段 18 · 01（InstructGPT）、阶段 18 · 02（奖励投机（Reward hacking））、阶段 10 · 08（直接偏好优化基础（DPO basics））
+**Time:** ~75 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 取出DPO封闭形式从RLHF-with-KL最佳.
-- 说明IPO,KTO,SimPO,ORPO,BPO的每个故障模式.
-- 区分"隐含的奖励差距"与"偏好强度",并解释为什么IPO的身份映射是重要的.
-- 解释为什么Rafailov等人 (NeurIPS 2024) 证明尽管没有明确的RM,但DAA过度优化.
+- 从带 KL 约束的 RLHF 最优解推导 DPO 的闭式形式──
+- 解释IPO、KTO、SimPO、ORPO 和 BPO 分别修复了DPO的哪种失效模式.
+- 区分隐式奖励差距 (隐含奖励差距) 与偏好强度 (偏好强度) ,并解释IPO的恒等映射 (身份映射) 为什么重要──
+- 解释拉斐洛夫等(NeurIPS 2024) 为何证明,即使没有显式奖励模型,DAA 仍会过度优化──
 
-## 问题
+## 问题问题问题
 
-关于RLHF的目标 (课 1)
+第1课的RLHF目标:
 
-```
-max_pi E_{x,y~pi} [ r(x, y) ] - beta * KL(pi || pi_ref)
-```
-
-已知最佳值:
-
-```
-pi*(y|x) = (1/Z(x)) * pi_ref(y|x) * exp(r(x, y) / beta)
+```math
+\max_{\pi} \; \mathbb{E}_{x, y \sim \pi} \big[ r(x, y) \big] - \beta \, \mathrm{KL}(\pi \,\|\, \pi_{\text{ref}})
 ```
 
-因此,奖励被隐含地定义为最佳政策与参考的比例:
+具有已知的最优解:
 
-```
-r(x, y) = beta * log(pi*(y|x) / pi_ref(y|x)) + beta * log Z(x)
-```
-
-取代这个为布拉德利-特里偏好概率和分区函数`Z(x)`取消,因为它只取决于`x`只有政策参数的损失 没有奖励模型需要.
-
-纹:衍生假设最佳可达,偏好数据是分布式的,参考政策是真实模式.这些都不完全适用.每个家庭成员都会修复不同的违反假设.
-
-## 概念
-
-### 果 (Rafailov等, 2023)
-
-```
-L_DPO = -log sigmoid(
-  beta * log(pi(y_w | x) / pi_ref(y_w | x))
-  - beta * log(pi(y_l | x) / pi_ref(y_l | x))
-)
+```math
+\pi^*(y \mid x) = \frac{1}{Z(x)} \, \pi_{\text{ref}}(y \mid x) \exp\!\left(\frac{r(x, y)}{\beta}\right)
 ```
 
-什么可能会发生错误:
+因此,奖励可以由最佳策略和参考策略来定义:
 
-- 隐含的奖励差距`beta * (log(pi/pi_ref)_w - log(pi/pi_ref)_l)`只有一个小的偏好,就会产生一个任意大的差距.
-- 输出驱动选择和拒绝的日志探测器在相反的方向.只要拒绝的日志探测器更快地下降,它可以推倒所选的绝对日志探测器.这是降级的选择反应现象.
-- 分布外偏好 (罕见罕见对与罕见罕见对) 产生了任意的隐含奖励.
-
-### 投资者:
-
-身份偏好优化取代了日志-sigmoid 通过身份映射在偏好概率.损失成为一个有限的目标的二方误差:
-
-```
-L_IPO = (log(pi(y_w | x) / pi_ref(y_w | x)) - log(pi(y_l | x) / pi_ref(y_l | x)) - 1/(2 beta))^2
+```math
+r(x, y) = \beta \log \frac{\pi^*(y \mid x)}{\pi_{\text{ref}}(y \mid x)} + \beta \log Z(x)
 ```
 
-边缘由`1/(2 beta)`偏好强度和隐含奖励差距均为比例.
+将它代入布拉德利-特利 偏像然后,配分函数(分区函数)`Z(x)`会被消灭,因为它只依赖于`x`,剩下的只是一个涉及策略参数的损失函数,不再需要奖励模型.
 
-### 技术技术技术 (Ethayarajh等,2024年)
+问题在于,这个推假设最优化可达,偏好数据位于分布内,并且参考策略是真正的模式点.
 
-由于单个标记输出和二进制"可"或"不可"信号,它将映射到一个前景理论实用性:
+## 概念:概念
 
-```
-v(x, y) = sigma(beta * log(pi(y|x) / pi_ref(y|x)) - z_ref)
-```
+### 直接偏好优化(DPO,拉斐洛夫等,2023年
 
-优势:可以使用未配对数据,这更丰富.
-
-### 博 (Meng等, 2024)
-
-简单的偏好优化将训练信号与生成进行一致化. 完全删除参考政策,并根据长度正常化日志概率:
-
-```
-L_SimPO = -log sigmoid(
-  (beta / |y_w|) * log pi(y_w | x)
-  - (beta / |y_l|) * log pi(y_l | x)
-  - gamma
-)
+```math
+L_{\text{DPO}} = -\log \sigma\!\left(
+  \beta \log \frac{\pi(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)}
+  - \beta \log \frac{\pi(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}
+\right)
 ```
 
-具有一个边缘`gamma`长度正常化消除了利用DPO的长度偏差失败模式的激励 (更长时间`y_w`根据建筑物,它提供了更大的日志检测差距.
+可能出现的问题:
 
-### 欧罗波 (Hong等, 2024)
+- 隐式奖励差距`beta * (log(pi/pi_ref)_w - log(pi/pi_ref)_l)`没有上界. 微小的偏好也可能产生任意大的差距.
+- 损失将推动被选回答与被拒回答的对数概率朝相反方向变化. 只要被拒绝回答下降更快,被选回答的绝对对数概率也可以被压低.
+- 根据参考策略,两个回答都很罕见,
 
-优化偏好率增加一个偏好术语,
+### 恒等偏好优化(IPO,Azar等,2024)
 
+恒等偏好优化 (恒等偏好优化) 用偏好概率上的恒等映射替代数量标志性.
+
+```math
+L_{\text{IPO}} = \left( \log \frac{\pi(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \log \frac{\pi(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)} - \frac{1}{2\beta} \right)^2
 ```
-L_ORPO = L_NLL(y_w) + lambda * L_OR
-L_OR = -log sigmoid(log(odds(y_w) / odds(y_l)))
+
+间隔受`1/(2 beta)`限制――偏好强度与隐式奖励差距成正比,不会无限膨胀――
+
+### 卡尼曼特沃斯基优化(KTO,Ethayarajh等,2024)
+
+卡尼曼特沃斯基优化 (卡尼曼-特沃斯基优化) 完全放弃了结构――给定单个已标记输出,以及期望或不期望的二元信号,它将映射到前景理论 (前景理论) 效果:
+
+```math
+v(x, y) = \sigma\!\left(\beta \log \frac{\pi(y \mid x)}{\pi_{\text{ref}}(y \mid x)} - z_{\text{ref}}\right)
 ```
 
-没有参考政策 SFT术语是调节剂.从基模型到对齐模型的单一阶段训练.没有单独的SFT检查点.
+收益与损失采用不同权重,体现损失厌恶,损失厌恶,利是可以使用大量无配对数据.
 
-### 报告的内容:
+### 简单偏好优化(SimPO,Meng等,2024)
 
-确定级选择答案问题:DPO保留排名`y_w > y_l`但绝对的记录测试`y_w`报告在Llama-3.1-8B-Instruct上对数学推理而言.
+简单偏好优化 (简单偏好优化) 使训练信号与生成过程一致. 它完全移除了参考策略,并按长度归结到数似然:
 
-### 普遍结果:DAA仍然过度优化
+```math
+L_{\text{SimPO}} = -\log \sigma\!\left(
+  \frac{\beta}{|y_w|} \log \pi(y_w \mid x)
+  - \frac{\beta}{|y_l|} \log \pi(y_l \mid x)
+  - \gamma
+\right)
+```
 
-拉斐洛夫等人"直接调整算法中奖励模型过度优化的扩展法则" (NeurIPS 2024) 与DPO,IPO,SLiC在KL预算中多个数据集上培训政策.金-奖励-KL曲线具有相同的Gao等.峰值和崩形状.暗示奖励在培训期间询问出分布样本;KL规范化并没有稳定这一点.
+其中使用间隔`gamma`保持稳定.长度归化消除了利用DPO长度偏差失效模式的动机.`y_w`结果是对数概率差距更大.
 
-报价分析系统 (DAA) 没有逃离Goodhart.它们从"奖励模型过度优化"到"参考政策比率过度优化"的表面变化.
+### 优势比偏好优化(ORPO,Hong等,2024)
 
-### 选择他们中的 (2026)
+优势比偏好优化 (Odds-Ratio 偏好优化) 在标准 SFT 负对数似然 (Negative log-likelihood) 中添加偏好项:
 
-- 如果您有大量的对取决数据:DPO与保守的beta,SimPO如果长度偏差明显.
-- 如果您有双重反:KTO.
-- 如果您想要从基模型中获得单阶段管道:ORPO.
-- 如果您看到DPO日志中被选择的记录检查器,
-- 如果偏好强度很大,且DPO和:IPO.
+```math
+\begin{aligned}
+L_{\text{ORPO}} &= L_{\text{NLL}}(y_w) + \lambda L_{\text{OR}} \\
+L_{\text{OR}} &= -\log \sigma\!\left(\log \frac{\text{odds}(y_w)}{\text{odds}(y_l)}\right)
+\end{aligned}
+```
 
-每个实验室都用电池运行五个任务,每项任务都会选择胜利者.
+它不使用参考策略,而是由SFT项充满正规化项.
+
+### 行为保持优化(BPO,ICLR 2026 投稿,OpenReview id=b97EwMUWu7)
+
+方法指出被选中回答退化问题:DPO保留排序`y_w > y_l`虽然`y_w`论文报告,在Llama-3.1-8B-Instruct的数学推理任务上,与DPO相比,准确率提高了10.1%──
+
+### 普遍结论:DAA 仍会过度优化(普遍结果:DAA仍然过度优化)
+
+拉斐洛夫等人的直接对齐算法中奖励模型过度优化缩放定律(NeurIPS 2024) 在多个数据集和不同KL 预算下,使用DPO、IPO、SLiC 训练策略金标准奖励与KL 变化的曲线,与高等人的曲线一样,呈现前达到峰值再崩的形状.
+
+它们只是将问题发生的位置从奖励模型过度优化转化参考策略比值过度优化.
+
+### 如何选择(在其中选择,2026)
+
+- 如果有大量的偏好数据,使用保守的beta的DPO;如果长度偏差明显,则使用SimpO.
+- 如果有非配对二元反,使用KTO──
+- 如果您希望从基础模型开始采用单阶段流水线,请使用ORPO.
+- 如果在DPO日志中出现被选中回答的对数概率退化,使用BPO──
+- 如果偏好强度差异很大,而且DPO正趋于和,使用IPO.
+
+每个实验室都会对所有五种方法进行一系列测试,再选择每一个任务的最佳方法.
 
 ```figure
 dpo-margin
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-`code/main.py`根据玩具偏好数据集,对比六次损失 (DPO,IPO,KTO,SimPO,ORPO,BPO) 进行了比较.每次损失都以小的软最大政策优化于相同的500对样本.每种方法的最终胜率,选项日志-试验漂移和隐含奖励差距.
+`code/main.py`在玩具偏好数据集中,比较六种损失:DPO、IPO、KTO、SimPO、ORPO和BPO,其中真实偏好强度随着配对而变化.每个损失都使用一个小型软max策略,在相同的500个样本上优化.程序绘制了每个方法的最终胜率,选择答案的数量概率偏移,以及隐式奖励的分散程度.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-preference-loss-selector.md`鉴于数据集统计数据 (对对对对对对对对对对对对对变量对均偏好强度,长度分布) 和目标 (单阶段或SFT-then-preference),建议对偏好损失进行报告,并报告它保护的故障模式.
+本课生成 `outputs/skill-preference-loss-selector.md`△给定数据集统计信息 (配对或非配对,偏好强度可变或一致,长度分布) 和训练目标 (单阶段,或先SFT再偏好训练),推一种偏好损失,并报告其防范失效模式――
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`报告DPO和BPO的最后选择日志检查下降.BPO应该保持更高的选择绝对概率验证这一点.
+1. 运行`code/main.py`报告DPO和BPO 最终被选中回答数量概率下降量.
 
-2. 修改偏好数据,使所有对具有相同的强度. 在六种方法中,哪种方法最强大?哪种降低?
+2. 修改偏好数据,使所有配对具有相同强度.
 
-3. 没有改变任何其他东西,数字显示DPO的长度利用和SIMPO的修正.
+3. 让被拒绝回答的平均长度达到被选中回答的2倍. 在不改变其他设置的情况下,使用数值展示DPO对长度的利用,以及SIMPO对此问题的修复.
 
-4. 拉斐洛夫等人 (NeurIPS 2024) 声称DAA过度优化. 复制一个点版本:图 chosen-minus-rejected KL divergence,并观察大型beta中的DPO过度优化.
+4. 拉斐洛夫等 (Rafailov等) 认为DAA 会过度优化──复现一个单点版本:绘画被选中回答减去被拒绝回答的 KL 散度,并观察到beta 较大时 DPO 的过度优化──
 
-5. 阅读BPO论文摘要 (OpenReview b97EwMUWu7). 写下BPO在DPO添加的一行纠正. 确认在`code/main.py`现在,我们要去.
+5. 阅读BPO论文摘要(OpenReview b97EwMUWu7) 』写出BPO 在DPO上添加的那一行修正,并与 `code/main.py`中核核对应的实现
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| DPO | "RLHF without a reward model" | Loss derived from the closed-form RLHF optimum; policy parameters only |
-| Implicit reward | "the log-ratio" | `beta * log(pi(y\|x) / pi_ref(y\|x))` — the DPO-implied reward |
-| IPO | "bounded DPO" | Replaces log-sigmoid with identity; implicit reward gap capped by `1/(2 beta)` |
-| KTO | "unpaired DPO" | Prospect-theory utility over single labels with loss aversion |
-| SimPO | "reference-free DPO" | Length-normalized log-likelihood + margin; no reference policy |
-| ORPO | "one-stage DPO" | NLL + odds-ratio preference term; trains from base model in one pass |
-| BPO | "chosen-preserving DPO" | DPO plus a penalty for decreasing the chosen response's absolute log-prob |
-| Degraded Chosen | "chosen goes down" | DPO decreases chosen log-prob so long as rejected falls faster |
-| DAA | "direct alignment algorithm" | Any preference-loss method that skips an explicit RM |
+| 直接偏好优化（DPO） | “没有奖励模型的 RLHF” | 从 RLHF 闭式最优解推导的损失，只涉及策略参数 |
+| 隐式奖励（Implicit reward） | “对数比” | `beta * log(pi(y\|x) / pi_ref(y\|x))`，即 DPO 隐含的奖励 |
+| 恒等偏好优化（IPO） | “有界 DPO” | 用恒等映射替代对数 sigmoid；隐式奖励差距以 `1/(2 beta)` 为上限 |
+| 卡尼曼–特沃斯基优化（KTO） | “非配对 DPO” | 在单个标签上使用带损失厌恶的前景理论效用 |
+| 简单偏好优化（SimPO） | “无参考策略的 DPO” | 长度归一化对数似然加间隔，不使用参考策略 |
+| 优势比偏好优化（ORPO） | “单阶段 DPO” | 负对数似然加优势比偏好项，从基础模型开始一次完成训练 |
+| 行为保持优化（BPO） | “保持被选中回答的 DPO” | 在 DPO 上增加惩罚项，惩罚被选中回答绝对对数概率的下降 |
+| 被选中回答退化（Degraded Chosen） | “被选中的也下降了” | 只要被拒绝回答下降得更快，DPO 就会降低被选中回答的对数概率 |
+| 直接对齐算法（DAA） | “直接对齐算法” | 任何跳过显式奖励模型的偏好损失方法 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Rafailov et al. — Direct Preference Optimization (NeurIPS 2023, arXiv:2305.18290)](https://arxiv.org/abs/2305.18290)
-- [Azar et al. — A General Theoretical Paradigm to Understand Learning from Human Preferences (AISTATS 2024, arXiv:2310.12036)](https://arxiv.org/abs/2310.12036)IPO
-- [Ethayarajh et al. — KTO: Model Alignment as Prospect Theoretic Optimization (arXiv:2402.01306)](https://arxiv.org/abs/2402.01306)
-- [Meng, Xia, Chen — SimPO (NeurIPS 2024, arXiv:2405.14734)](https://arxiv.org/abs/2405.14734)
-- [Hong, Lee, Thorne — ORPO (EMNLP 2024, arXiv:2403.07691)](https://arxiv.org/abs/2403.07691)
-- [BPO — Behavior Preservation Optimization (ICLR 2026 OpenReview b97EwMUWu7)](https://openreview.net/forum?id=b97EwMUWu7)
-- [Rafailov et al. — Scaling Laws for RM Overoptimization in DAAs (NeurIPS 2024, arXiv:2406.02900)](https://arxiv.org/abs/2406.02900)
+- [Rafailov 等：直接偏好优化（Direct Preference Optimization，NeurIPS 2023，arXiv:2305.18290）](https://arxiv.org/abs/2305.18290)
+- [Azar 等：理解从人类偏好中学习的通用理论范式（A General Theoretical Paradigm to Understand Learning from Human Preferences，AISTATS 2024，arXiv:2310.12036）](https://arxiv.org/abs/2310.12036)标签:
+- [Ethayarajh 等：KTO，将模型对齐视为前景理论优化（KTO: Model Alignment as Prospect Theoretic Optimization，arXiv:2402.01306）](https://arxiv.org/abs/2402.01306)
+- [Meng、Xia、Chen：简单偏好优化（SimPO，NeurIPS 2024，arXiv:2405.14734）](https://arxiv.org/abs/2405.14734)
+- [Hong、Lee、Thorne：优势比偏好优化（ORPO，EMNLP 2024，arXiv:2403.07691）](https://arxiv.org/abs/2403.07691)
+- [BPO：行为保持优化（Behavior Preservation Optimization，ICLR 2026，OpenReview b97EwMUWu7）](https://openreview.net/forum?id=b97EwMUWu7)
+- [Rafailov 等：直接对齐算法中奖励模型过度优化的缩放定律（Scaling Laws for RM Overoptimization in DAAs，NeurIPS 2024，arXiv:2406.02900）](https://arxiv.org/abs/2406.02900)

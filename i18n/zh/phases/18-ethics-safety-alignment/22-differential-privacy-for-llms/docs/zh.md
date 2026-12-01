@@ -1,115 +1,118 @@
-# 法律法师的不同隐私
+# 大语言模型的差分隐私 (LLM的差异隐私)
 
-> 噪音注射梯度更新仍然提供正式的 (epsilon, delta) 保障. 计算,内存和实用性方面的总费用很大;参数效率的DP细调 (LoRA + DP-SGD) 是常见的2025配置 (ACM 2025). 两种证据存在紧张局势:基于加拿大的成员结论 (Duan等人,2024) 报告对语言模型的有限成功;培训数据提取 (Carlini等人,2021年;Nasr等人,2025年) 恢复了大量的字面记忆. 决议 (arXiv:2503.06808,2025年3月): 差距在测量的插入加拿大与"最可提取"数据中. 新的鱼设计使得无影模型的损失基MIA成为可能,并产生了基于现实数据的LLM培训的第一次非微观DP审计,具有现实DP保证. 其他方法:PMixED (arXiv:2403.15638) 通过接下来的代码分布专家的混合,在推断时进行私人预测;DP合成数据生成 (Google Research 2024). 攻击:通过LLM反 信任评分泄漏的差异性隐私逆转.
+> DP-SGD 仍然是标准方法:在梯度更新中注入噪音,提供形式化 (epsilon, delta) 保证.它在计算,内存和效用方面开支相当大;参数高效差异隐私微调,即LoRA + DP-SGD,是2025年常见配置.
 
 **Type:** Build
-**Languages:** Python (stdlib, DP-SGD noise-injection and ε-δ accountant demonstration)
-**Prerequisites:** Phase 01 · 09 (information theory), Phase 10 · 01 (large-model training)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (stdlib, DP-SGD noise-injection and ε-δ accountant demonstration)
+**Prerequisites:** 阶段 01 · 09（信息论（information theory））、阶段 10 · 01（大模型训练（large-model training））
+**Time:** ~60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 定义 (epsilon, delta) - 差异性隐私,并说明DP-SGD配方.
-- 解释2024-2025年的紧张局势:加拿大鱼MIA与训练数据提取的情况是不同的.
-- 描述PMixED以及为什么推断时间私人预测是DP培训的替代品.
-- 通过LLM反攻击来描述差异性隐私逆转.
+- 定义 (epsilon,delta) -差分隐私,并陈述 DP-SGD 的操作步骤──
+- 解释20242025年证据矛盾:金丝雀 MIA与训练数据提取呈现不同图景――
+- 解释PMixED以及为什么推理时隐私预测可以取代DP训练.
+- 通过LLM反逆转差分隐私攻击
 
-## 问题
+## 问题问题问题
 
-卡利尼等人2021年显示,生产语言模型在需求上复制了文字体训练文本.DP是正式的防御:训练,使输出对任何单一训练例子都不敏感.2024-2025年的证据表明DP-SGD是必要的,但部署的 ε值可能不匹配威胁模型.
+通过训练,让输出对任何单个训练样本的不敏感性得到证明. 2024年2025年的证据表明,DP-SGD有必要性,但部署所使用的 ε 值可能与威胁模型不匹配.
 
-## 概念
+## 核心概念 (概念)
 
-### 区别隐私
+### 差分隐私 (ε, δ)
 
-如果在一个例子和任何事件中不同的两个数据集 S:
-在S (<=e^ε * P(M(D') 中
+如果对任意只差异一个样本的两个数据集,以及任意事件$S$随机化算法$M$均满足下式,则称其为$(\varepsilon, \delta)$- 现在,我们要做什么?
 
-解释:输出分布足够接近 (以 ε 参数化),以免可靠地推断任何单个人的贡献,除非是可能 δ.
+```math
+P(M(D) \in S) \le e^{\varepsilon} \cdot P(M(D') \in S) + \delta.
+```
+
+其含义是:输出分布足够接近,接近程度由 ε 参数化,因此,除概率为 δ 的例外,无法可靠地推断任何单个人的贡献.
 
 ### 其他类型
 
-标准食谱:
-1. 试一批小品.
-2. 计算每例梯度.
-3. 按每例梯度切换到值C.
-4. 总算剪缩梯度,并用 std σ * C 添加高斯噪音.
-5. 通过噪音的数量更新参数.
+阿巴迪等于2016年提出了标准步骤:
+1. 采样一个小批次 (Mini-Batch)
+2. 计算逐样本梯度 (每例梯度)
+3. 切割每个样本的梯度到值C.
+4. 加入标准差异$\sigma \cdot C$的高噪声.
+5. 使用带噪音和更新参数.
 
-隐私成本由会计师 (时刻会计师,Rényi DP会计师) 追踪. 在LLM文献中报告的 ε值因威胁模型,数据敏感性和实用性目标而大大不同;没有普遍"安全"默认 ε. 在某些LLM培训设置中,已发表的例子大约为 ε ≈ 110,但这些是说明性不建议的默认设置. 低 ε 通常需要更多的噪音,可以增加使用效率损失.
+隐私成本由隐私记账器 (记者) 追踪,例如矩记账器 (记者) 或 Rényi DP 记账器. LLM 文献中报告的 ε 值随着威胁模型,数据敏感性和效果目标明显变化;没有普遍的安全默认 ε。一些LLM 训练场景的公开示例大致采用 ε ≈ 110,但这些只是示例值,不是默认的推较低.
 
 ### 洛拉+DP-SGD
 
-边界模型的完整DP-SGD是禁止的.LoRA (Hu et al. 2022) 限制梯度更新到小型适配器,减少每个例子梯度存储.LoRA + DP-SGD是2025年常见的配置.DP保证适配器;基模型保持固定.
+对于前沿模型完整执行DP-SGD的成本难以承受.LoRA(Hu等,2022年) 将将在小型适配器中限制梯度更新,从而减少样本梯度的储存需求.LoRA+DP-SGD是2025年的常见配置.DP保证适用于适配器,而基础模型保持固定.
 
-### 2024-2025年紧张局势
+### 2025年的证据矛盾 (2024-2025年紧张局势)
 
-两条证据:
+两条证据路线是:
 
-- **Canary MIA (Duan et al. 2024).**通过编写一个语言模型,可以将独特的类插入训练数据中,测量会员身份传输攻击者是否能够识别它们. 报告语言模型的成功有限. 建议MIA是困难的.
-- **Training-data extraction (Carlini 2021, Nasr et al. 2025).**通过一个前,测量模型是否从训练中恢复文字文本.报告了大量的记忆.建议MIA在相关意义上是简单的.
+- **金丝雀 MIA（Canary MIA，Duan 等，2024）。**对于训练数据插入独特的金丝雀样本,测量成员推断攻击者能否识别它们.
+- **训练数据提取（Training-Data Extraction，Carlini，2021；Nasr 等，2025）。**据研究报告显示,在相关意义上,MIA并不是难的.
 
-2025年3月的决议 (arXiv:2503.06808):两种测量不同.MIA问"插入的鱼类上是e的例子吗?"鱼类提取问题"我可以从D中恢复什么?""最可提取的"例子是对隐私的重要;鱼类低于报告,因为它们没有优化以获得提取.
+2025年3月的解释: arXiv:2503.06808) 指出,两者测量的是不同事物. 针对插入的金丝雀样本查询样本是否在D中?提取则查询我能恢复D中什么内容?对隐私真正重要的是最容易提取样本;金丝雀样本没有针对可提取性进行优化,因此低估这种风险.
 
-基于损失的MIA,没有影子模型. 基于现实数据的LP证券的LLM的第一次非微观DP审计.
+新的金丝雀设计使无需影子模型 (Shadow Models) 也能够基于损失的MIA进行,并首次使用真实数据,具有现实DP保证的LLM完成非凡的DP审计.
 
-### 其他类型的培训
+### 专业培训的替代方案 (DP培训的替代方案)
 
-- **PMixED (arXiv:2403.15638).**预测时间: 专家对下一个代码的分布进行混合; 每个专家都会看到训练数据的碎片; 聚合增加了DP的噪音. 完全避免DP训练.
-- **DP synthetic data generation (Google Research 2024).**通过DP-SGD进行LoRA细调,采样合成数据,训练下游分类器对合成数据.
+- **PMixED（arXiv:2403.15638）。**在推理时进行隐私预测――它在下一词元分布上采用混合专家;每个专家只看到训练数据的分片,聚合时加入噪音实现DP――它完全避免了DP训练――
+- **DP 合成数据生成（DP Synthetic Data Generation，Google Research，2024）。**首先使用DP-SGD 进行LoRA 微调,再采集合成数据,最后使用合成数据训练下游分类器.
 
-两者都以不同的威胁模式为代价,避免了全面的 DP 培训的实用成本.
+两者都避免了完整的DP训练的效用成本,但相应采用了不同的威胁模型.
 
-### 通过LLM反方式的差异性隐私反
+### 通过LLM 反逆转差分隐私 (通过LLM反转差分隐私)
 
-现在,我们需要一个新的方法来帮助我们,我们需要一个新的方法来帮助我们.
+这是一个新出现的攻击:将通过DP训练模型的置信分数作为查询接口,用于重新识别个人.
 
-防守:不要暴露秘密,或者在暴露之前切断/量化它们.这是 (ε, δ) -DP训练之外的额外要求.
+防御方式是:不暴露信任度,或在暴露前进行截断或量化.
 
-### 在这个阶段的第18阶段
+### 在第18阶段中的位置,在18阶段的位置.
 
-课程20-21是偏见/公平.课程22是隐私.课程23是通过水标的来源.课程27涵盖监管数据来源层.
+第2021课讨论偏差与公平性 第22课讨论隐私 第23课讨论通过水印实现来源追溯 第27课讨论监管层面的数据来源管理
 
 ```figure
 an-dp-clip-noise
 ```
 
-## 用它
+## 动手使用(使用它)
 
-`code/main.py`模拟在玩具二进制分类数据集上DP-SGD.你可以扫描噪音乘法 σ和剪切标准 C,跟踪 (ε, δ) 预算和准确性成本.一个"加拿大攻击"插入了一个独特的训练示例,并测量日志损失测试是否可以在DP之前和之后检测它.
+`code/main.py`在玩具二分类数据集上模拟DP-SGD──你可以扫描噪音乘数 σ 和剪裁范数 C,跟踪 (ε, δ) 预算及准确率代价──金丝雀攻击将插入一个独特的训练样本,并测量在应用DP前后,对数损测试能力检测到它──
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-dp-audit.md`鉴于对语言模型部署的DP索赔,它审计: (ε, δ) 值,所使用的会计师,MIA评估协议以及是否评估了信任暴露向量.
+本课产出发 `outputs/skill-dp-audit.md`△给定语言模型部署的DP声明,它会审计 (ε, δ) 数值,使用的记账器,MIA 评估流程以及是否评估了暴露信任的攻击路径.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`扫描 σ 在 {0.5, 1.0, 2.0} 报告 (ε, δ) 精度交易. 确定公用事业崩的点.
+1. 运行`code/main.py`扫描$\sigma \in \lbrace 0.5, 1.0, 2.0 \rbrace$报告 (ε, δ) 与准确率的取舍,并指出效果在哪一点崩.
 
-2. 测量DP-SGD前后的检测率 σ = 1.0.
+2. 实现金丝雀样本插入和对数损失测试――测量$\sigma = 1.0$时,DP-SGD 前后的检查出率
 
-3. 阅读Nasr et al. 2025关于训练数据提取.为什么在中度 ε下,提取成功不会崩?这意味着MIA作为评估的什么?
+3. 阅读Nasr 等人2025年关于训练数据提取的研究. 为什么在中等等级中,提取成功率没有下降?
 
-4. 设计一个使用PMixED (arXiv:2403.15638) 的部署,完全在推断时间运行.PMixED解决的威胁模型是什么,而DP-SGD没有?
+4. 使用PMixED (arXiv:2403.15638) 设计一个完全在推理时运行的部署.
 
-5. 通过LLM反攻击绘制DP反转图,设计一种限制信任评分泄漏的反措施,并估计其部署成本.
+5. 概述通过LLM反逆转DP的攻击――设计一种限制信任分数泄露的策略,并估计其部署成本――
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| DP | "(ε, δ)-differential privacy" | Formal privacy: output distribution close under neighbouring-dataset change |
-| DP-SGD | "noise-injected SGD" | Gradient clipping + Gaussian noise addition; standard DP training |
-| LoRA + DP-SGD | "efficient private fine-tune" | DP-SGD on low-rank adapters; standard 2025 configuration |
-| MIA | "membership inference" | Attack that determines whether an example was in training data |
-| Canary | "inserted watermark example" | Unique training example used to measure DP leakage |
-| PMixED | "private inference mixture" | Inference-time DP via mixture-of-experts on next-token distributions |
-| DP Reversal | "confidence leakage attack" | Attack that uses a model's confidence as an oracle for re-identification |
+| DP | “(ε, δ)-差分隐私” | 形式化隐私：相邻数据集发生变化时，输出分布仍接近 |
+| DP-SGD | “注入噪声的 SGD” | 梯度裁剪加高斯噪声，是标准 DP 训练方法 |
+| LoRA + DP-SGD | “高效隐私微调” | 对低秩适配器执行 DP-SGD，是 2025 年的标准配置 |
+| 成员推断攻击（MIA） | “成员推断” | 判断某个样本是否出现在训练数据中的攻击 |
+| 金丝雀样本（Canary） | “插入的水印样本” | 用于测量 DP 泄露的独特训练样本 |
+| PMixED | “隐私推理混合方案” | 通过下一词元分布上的混合专家实现推理时 DP |
+| DP 逆转（DP Reversal） | “置信度泄露攻击” | 将模型置信度作为查询接口进行重新识别的攻击 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Abadi et al. — DP-SGD (arXiv:1607.00133)](https://arxiv.org/abs/1607.00133)标准的DP培训算法
-- [Carlini et al. — Extracting Training Data (arXiv:2012.07805)](https://arxiv.org/abs/2012.07805)法典提取纸
-- [Duan et al. — Canary MIA on LLMs (arXiv:2402.07841, 2024)](https://arxiv.org/abs/2402.07841)有限成功的MIA
-- [Kowalczyk et al. — Auditing DP for LLMs (arXiv:2503.06808, March 2025)](https://arxiv.org/abs/2503.06808)电压的解压
-- [PMixED (arXiv:2403.15638)](https://arxiv.org/abs/2403.15638)推断时间私人预测
+- [Abadi 等 — DP-SGD（arXiv:1607.00133）](https://arxiv.org/abs/1607.00133) 标准DP 训练算法
+- [Carlini 等 —《提取训练数据》（arXiv:2012.07805）](https://arxiv.org/abs/2012.07805) 经典提取论文
+- [Duan 等 — LLM 上的金丝雀 MIA（arXiv:2402.07841，2024）](https://arxiv.org/abs/2402.07841)成功有限的MIA
+- [Kowalczyk 等 — 审计 LLM 的 DP（arXiv:2503.06808，2025 年 3 月）](https://arxiv.org/abs/2503.06808) 解释证据矛盾
+- [PMixED（arXiv:2403.15638）](https://arxiv.org/abs/2403.15638) 推理时隐私预测

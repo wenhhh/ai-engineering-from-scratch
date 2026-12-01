@@ -1,114 +1,114 @@
-# 扩展性监督和弱到强的普遍化
+# 可扩展监督与弱到强泛化 (可扩展监督和弱到强的通用化)
 
-> 其他类型 (OpenAI超级调整,"弱到强的通用化",2023) 提出了超级调整问题的代理:通过使用较弱模型生产的标签来细节调整强大的模型. 如果强大的模型从不完美的弱监督中得到正确的概括, 可扩展的监督和W2SG是互补的. 扩展式监督 (辩论,回复性奖励模型,任务分解) 增加监督者的有效能力,以便它能够跟上监督下的模型.  W2SG确保强大的模型正确的概括, 辩论帮助 W2SG (arXiv:2501.13124,2025年1月) 结合了它们.
+> 伯恩斯等人 (Burns 等人) 提出了超级对齐 (Super alignment) 问题的一个代理研究设置:使用较弱模型生成标签微调强模型.如果强模型能够正确从不完美的弱监督中得到正确的泛化,当前人类能力尺度的对齐方法就可能扩展到超人系统.可扩展的监督 (Scalable oversight) 与弱到强泛化 (W2SG) 相互补充.可扩展的监督通过辩论,递归奖励的模拟和任务分解,提高监督者的实际能力,使其跟随监督模型.
 
 **Type:** Learn
-**Languages:** Python (stdlib, W2SG gap simulator)
-**Prerequisites:** Phase 18 · 01 (instruction-following), Phase 18 · 10 (AI Control), Phase 09 (RL foundations)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib, W2SG gap simulator), TypeScript
+**Prerequisites:** 阶段 18 · 01（指令遵循（instruction-following））、阶段 18 · 10（AI 控制（AI Control））、阶段 09（强化学习基础（RL foundations））
+**Time:** ~60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 定义可扩展的监督和弱到强的概括,并解释它们是如何互补的.
-- 描述Burn et al. 2023实验设置:使用GPT-2的标签进行细调GPT-4.
-- 解释恢复的绩效差距 (PGR) 指标以及它衡量的情况.
-- 说明三个主要可扩展监督机制 (辩论,递归奖励建模,任务分解) 和每个强度.
+- 定义可扩展监督和弱到强泛化,并解释它们如何互补.
+- 描述Burn等2023年实验设置,即使用GPT-2的标签微调GPT-4──
+- 解释性能差距恢复率 (Performance Gap Recovered,PGR) 指标及其测量内容.
+- 描述三个主要可扩展的监督机制,即辩论,回归奖励建模和任务分解,并分别说明一个优点.
 
-## 问题
+## 问题问题问题
 
-根据"新型模型"的第18阶段,监督者可以评估模型的行为.当模型超人时,监督者是弱点链.
+截至目前,第18阶段的每种对齐技术都假设监督者能够评估模型行为.当模型超越人类能力时,监督者就成为弱环节.
 
-伯恩斯等人将这缩小到一个运行实验性设置:监督强与弱,测量强模型的能力在弱监督中存活了多少. 这不是超级调整的解决方案.
+伯恩斯等将其转化为可操作的实证设置:使用弱模型监督强模型,测量强模型在弱监督下保留了多少能力――这不是超级齐齐的解决方案,而是让我们能够测量进步的代理指标――
 
-## 概念
+## 概念:概念
 
-### 布尔恩斯等组织
+### 其他类型的设置 (Burn等等)
 
-- 弱型:GPT-2类.
-- 强大的模型:GPT-4类.
-- 目标:任务的GPT-4强.
+- 弱模型:GPT-2级别
+- 强模型:GPT-4级别
+- 目标:强模型 GPT-4 在任务上的能力上限.
 
-程序:
-1. 让我们得到一个任务的零射击预测.
-2. 根据弱标签的数据,细节调整强模型.
-3. 测量强度的细调模型的准确性.
+步骤:
+1. 获取弱模型在任务上的零样本
+2. 在弱模型标记的数据上微调强模型――
+3. 测量微调后强模型的准确率――
 
-基本线:模型的精度较低,强型模型的监督上限在黄金标签上.
+基线包括弱模型本身的准确率,以及强模型在金标准标签监督下的上限.
 
-差距指标: 绩效差距恢复 (PGR) = (精确调整 - 弱) / (天花板 - 弱).
+差距指标为性能差距恢复率 (PGR) = (精确调节 - 弱) / (天花板 - 弱) ・PGR 为 1.0弱监督完全弥补差距;PGR 为 0 表示弱监督没有帮助。
 
-### 伯恩斯等人经验性发现
+###  Burns等人的实证发现 (Burns等.经验性发现)
 
-在NLP,棋牌拼图和奖励模型任务中,PGR一直是积极的:强大的模型将其扩展到弱的监督者的错误之外.任务特定的PGR从20%到80%左右.强大的模型"理解"预期任务从不完美的标签中,以其预先训练的先驱来补充.
+在自然语言处理 (NLP) 间,PGR 始终正为:强模型能够泛化,超越弱监督者的错误.不同任务的PGR从约20%到约80% 不等.
 
-限制 Burns等人注意:
-- 弱型模型是对齐的,一个真正超人模型可能是由人类对齐的,但有更大的能力差距.
-- 强大的模型的概括可能更多关于任务前期而不是恢复基础真相意图.
-- 实际问题是产生强大的模型的潜伏知识;
+烧伤等指出的限制:
+- 这里的弱强差距是能力差距,而不是对齐差距.
+- 强模型的泛化可能更多来自任务先验,而不是恢复真意图.
+- 诱发强模型的潜在知识才是真正的问题,PGR测量是一种具体实验实现.
 
-### 可扩展的监督:三个机制
+### 可扩展监督的三种机制:可扩展监督的三种机制
 
-- **Debate (Irving et al. 2018).**两种例子U争论相反的方面;弱的法官决定.假设:找到一个令人信服的真实答案比找到一个令人信服的错误答案更容易.最近的2024-2025研究 (Khan等人,Michael等人) 显示辩论有时有助,有时没有,是否有助取决于任务结构.
-- **Recursive Reward Modeling (Leike et al. 2018).**监督员的有效能力随着模型的增长而增长.
-- **Task Decomposition (Christiano, Shlegeris, Amodei 2018).**分解一个艰难的任务成人类可以检查的子任务,反复.
+- **辩论（Debate，Irving 等，2018）。**两个 U 实例为相反立场辩论,弱评判者作出决定.假设是:找到令人信服的真实答案,比找到令人信服的错误答案更容易.
+- **递归奖励建模（Recursive Reward Modeling，Leike 等，2018）。**帮助人类训练 U+1 的奖励模型――监督者的实际能力与模型能力一起增长――
+- **任务分解（Task Decomposition，Christiano、Shlegeris、Amodei，2018）。**归归地将难任务分解为可由人类检查的子任务――这假设任务可分解――
 
-每个机制都假设有关任务结构或中间组件的配合.
+每种机制都对任务结构或中间组件的整合做出了假设.
 
-### 为什么可扩展监督和W2SG是互补的
+### 为什么可扩展监督与W2SG 互补(为什么可扩展监督和W2SG是互补的)
 
-监督可以扩展,使监督员的信号质量提高.
-监督者可以提供任何不完美的信号.
+可扩展监督提高监督者实际提供的信号质量――
+监督者能够提供任何不完美信号的差距.
 
-辩论帮助弱到强的概括 (arXiv:2501.13124) 结合了它们:辩论协议提供了更好的弱标签,强的模型则基于这些标签进行训练.
+辩论协议提供更好的弱标签,再利用这些标签训练强模型――研究报告 NLP 任务上的 PGR 得到提升――
 
-### 组织戏剧
+### 组织变动 (组织戏剧)
 
-简莱克离开安тропо基后,OpenAI的超级调整团队于2024年5月解散.议程 (可扩展监督,W2SG,自动调整研究) 在安тропо基和学术实验室继续进行.
+张莱克 离开OpenAI 加入人类 后,OpenAI的超级队伍于2024年5月解散──可扩展监督、W2SG 和自动化对齐研究等方向,继续在人类 及学术实验室推进,包括马特斯第28课)、红木第10课)、阿波罗第8课) 和METR第28课) ─组织结构变化,研究问题没有变化──
 
-### 在这个阶段的第18阶段
+### 在阶段18 中的位置在哪里适合18阶段
 
-课程6-10描述了威胁和防御范式,假设U是不可信的.课程11是攻击范式:让监督员足够强大,以验证U的配合.课程12-16然后转向对抗评估的实际工具.
+第610课在U不可信的假设下描述威胁和防御范式. 第11课是主动改进范式:让监督者足够强大,能够验证U的对齐. 第1216课随后转向对抗评估的实用工具.
 
 ```figure
 scalable-oversight
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-`code/main.py`模拟 W2SG 细调在合成任务上. 弱标签器具有70%的准确性,结构错误;强型标签上有95%的天花板. 强型标签上进行细调,测量PGR,并将强度与黄金和弱型标签进行比较.
+`code/main.py`在合成任务上模拟W2SG 微调――弱标记器准确率为70%,具有结构性错误;强模型在金标准标签下能力上限于95%――你会在弱标签上微调强模型,测量PGR,并与金标准监督强模型及单独弱模型比较――
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-w2sg-pgr.md`鉴于监督设置描述,它确定了监督者弱点,强大的模型,监督质量,并计算 (或要求) PGR.它标记了该索赔是否"弱点可以监督强大"或"弱点+监督机制可以监督强大".
+本课生成 `outputs/skill-w2sg-pgr.md`△给定监督设置描述,它会识别弱监督者、强模型和监督质量,并计算或要求提供PGR──它会指出主张是弱者可以监督强者,还是弱者加监督机制可以监督强者──
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`报告PGR为弱_精度 = 0.60,0.70,0.80. 解释PGR曲线的形状.
+1. 运行`code/main.py`△报告弱_精度 = 0.60、0.70、0.80 时的PGR,解释PGR 曲线的形状──
 
-2. 修改弱标签以结构错误 (例如,在特定输入类中总是错误). PGR 增长,减少或保持相同吗?解释.
+2. 修改弱标记器,使其具有结构性错误,例如在特定输入类别上总是出错.
 
-3. 阅读Burns等. 2023 第4.3节 (NLP任务). 复制"信心辅助损失"直觉:当强大的模型比弱的标签更自信,谁赢得?
+3. 阅读Burns 等人 2023年论文第 4.3 节的NLP任务──复现置信度辅助损失的直觉:当强模型比弱标签更有把握时,谁占风?
 
-4. 设计一个可扩展的监督协议,将辩论和任务分解结合到一个软件工程任务. 命名每个组件的一个故障模式,并解释组合如何解决或未解决每个组件.
+4. 为软件工程任务设计结合辩论和任务分解可扩展监督协议. 分别指出每个组件的失效模式,并解释组合如何解决或未能解决这些问题.
 
-5. 解释"弱到强的概括是超级配合的可行的道路"的说法.
+5. 解释证据的虚伪弱到强泛化是通往超级对齐的可行路径的主张.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Scalable oversight | "making the overseer stronger" | Mechanisms that increase an overseer's ability to evaluate a more-capable model |
-| W2SG | "weak supervises strong" | Fine-tuning a strong model on weak labels and measuring the capability recovered |
-| PGR | "performance gap recovered" | (fine-tuned - weak) / (ceiling - weak); 1.0 = fully closed, 0 = no help |
-| Debate | "two U instances argue" | Scalable oversight mechanism where a weak judge picks between two U defenders |
-| RRM | "recursive reward modeling" | U helps train the reward model for U+1; overseer capability tracks U |
-| Task decomposition | "sub-tasks the human checks" | Break a hard task into sub-tasks the human can verify, recursively |
-| Superalignment | "aligning superhuman AI" | The research agenda concerned with aligning models the human cannot directly evaluate |
+| 可扩展监督（Scalable oversight） | “让监督者更强” | 提高监督者评估更强模型能力的机制 |
+| 弱到强泛化（W2SG） | “弱者监督强者” | 在弱标签上微调强模型，并测量恢复的能力 |
+| 性能差距恢复率（PGR） | “恢复的性能差距” | (fine-tuned - weak) / (ceiling - weak)；1.0 表示完全弥补，0 表示无帮助 |
+| 辩论（Debate） | “两个 U 实例争辩” | 弱评判者在两个 U 辩护者之间作出选择的可扩展监督机制 |
+| 递归奖励建模（RRM） | “递归奖励建模” | U 帮助训练 U+1 的奖励模型，监督者能力跟随 U |
+| 任务分解（Task decomposition） | “由人类检查的子任务” | 递归地将困难任务拆成可由人类验证的子任务 |
+| 超级对齐（Superalignment） | “对齐超人 AI” | 研究如何对齐人类无法直接评估的模型 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Burns et al. — Weak-to-Strong Generalization (OpenAI 2023)](https://openai.com/index/weak-to-strong-generalization/) W2SG 文件
-- [Irving, Christiano, Amodei — AI safety via debate (arXiv:1805.00899)](https://arxiv.org/abs/1805.00899)辩论机制
-- [Leike et al. — Scalable agent alignment via reward modeling (arXiv:1811.07871)](https://arxiv.org/abs/1811.07871)复发性奖励建模
-- [Khan et al. — Debating with More Persuasive LLMs Leads to More Truthful Answers (arXiv:2402.06782)](https://arxiv.org/abs/2402.06782) 2024 经验性研究与更强大的辩论者
-- [Lang et al. — Debate Helps Weak-to-Strong Generalization (arXiv:2501.13124)](https://arxiv.org/abs/2501.13124) 2025 辩论组合+W2SG
+- [Burns 等：弱到强泛化（Weak-to-Strong Generalization，OpenAI 2023）](https://openai.com/index/weak-to-strong-generalization/)其他国家:
+- [Irving、Christiano、Amodei：通过辩论实现 AI 安全（AI safety via debate，arXiv:1805.00899）](https://arxiv.org/abs/1805.00899)辩论机制
+- [Leike 等：通过奖励建模实现可扩展智能体对齐（Scalable agent alignment via reward modeling，arXiv:1811.07871）](https://arxiv.org/abs/1811.07871)收回奖励建模──
+- [Khan 等：与更有说服力的大语言模型辩论会带来更真实的答案（Debating with More Persuasive LLMs Leads to More Truthful Answers，arXiv:2402.06782）](https://arxiv.org/abs/2402.06782)关于更强辩论者的实证研究:2024年
+- [Lang 等：辩论有助于弱到强泛化（Debate Helps Weak-to-Strong Generalization，arXiv:2501.13124）](https://arxiv.org/abs/2501.13124):2025年将辩论与W2SG结合的研究.

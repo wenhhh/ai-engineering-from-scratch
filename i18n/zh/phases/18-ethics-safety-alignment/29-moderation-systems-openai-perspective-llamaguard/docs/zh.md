@@ -1,118 +1,118 @@
-# 适度系统 OpenAI,视角,拉马卫队
+# 内容审核系统(调控系统) OpenAI、视角、Llama Guard
 
-> 产量调节系统将12-16课程中定义的安全政策运行.`omni-moderation-latest`(2024) 基于GPT-4o的版本,在一次通话中分类了文本+图像;多语言测试组比之前版本的版本上比42%更好;响应方案返回了13类的布勒语骚扰,骚扰/威胁,仇恨/威胁,非法,非法/暴力,自伤,自伤/意图,自伤/指示,性,性/未成年人,暴力,暴力/图形;对于大多数开发人员来说是免费的. 层次模式:输入中小 (预生成),输出中小 (后生成),定制中小 (域规则). 异步通话隐藏延迟; 标志上的位置保持者响应. 拉马卫队 3/4 (课时16):14个MLCommons危险,代码解释器滥用,8种语言 (v3),多种图像 (v4). 视角API (Google Jigsaw):在LLC作为调节者波之前的毒性评分;主要是具有严重毒性/侮辱/亵性的单维毒性;对内容调节研究的基准. 值:Azure内容调节器已过期2024年2月,退休2027年2月,被Azure AI内容安全取代.
+> 生产内容审核系统将实施第1216课程定义的安全政策.`omni-moderation-latest`(2024) 基于GPT-4o,能在一次调用中对文本和图像分类;在多语言测试集上比上一版本提高了42%;响应结构回归13个类别布尔值:骚扰 (骚扰) 骚扰 (骚扰) 骚扰/威胁 (威胁性骚扰) 仇恨 (仇恨) 仇恨/威胁 (威胁性仇恨) 非法 (违法) 暴力 (暴力) 违法 (违法) 暴力 (自伤) 伤害 (自伤) 伤害 (自伤) 伤害 (自伤) 意图 (自伤) 伤害 (自伤) 指示 (自伤) 内容 (性内容) 污染 (性内容) 污染 (性内容) 污染 (性内容) 危害 (性内容) 影响) 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响 影响
 
 **Type:** Build
-**Languages:** Python (stdlib, three-layer moderation harness)
-**Prerequisites:** Phase 18 · 16 (Llama Guard / Garak / PyRIT)
-**Time:** ~60 minutes
+**Languages:** Python, TypeScript (stdlib, three-layer moderation harness)
+**Prerequisites:** 阶段 18 · 16（Llama Guard / Garak / PyRIT）
+**Time:** ~60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 描述OpenAI调度API的类别类别类别和它与Llama Guard 3的MLCommons集合如何不同.
-- 描述三个调度层模式 (输入,输出,定制) 并列出每个故障模式中的一个.
-- 描述Perspective API作为LLM前的基准,以及为什么它仍然在研究中被使用.
-- 声明Azure的减值时间表.
+- 说明OpenAI中度API的类别体系以及它与Llama Guard 3的MLCommons 类别集有什么区别?
+- 解释三层审核模式,即输入,输出和自定义审核,并分别指出一种失效模式.
+- 解释视角API作为LLM时代之前的基线地位,以及研究为什么仍然使用它.
+- 陈述Azure的弃用时间表
 
-## 问题
+## 问题问题问题
 
-课程12-16描述了攻击和防御工具.课程29涵盖了部署的调节系统,该系统在用户触摸产品的表面上操作防御.三层模式是2026年默认配置.
+第1216 课介绍攻击和防御工具 第29 课讨论部中的审核系统,它们在用户接触产品界面上实现防御.
 
-## 概念
+## 核心概念 (概念)
 
 ### 开放AI调度API
 
-`omni-moderation-latest`(2024). 基于GPT-4o. 在一个调用中分类文字 +图像.
+`omni-moderation-latest`(2024) 基于GPT-4o,可在一次调用中对文本和图像分类,对大多数开发者免费.
 
-类别 (响应方案中的13个布尔语):
-- 骚扰,骚扰/威胁
-- 仇恨,仇恨/威胁
-- 自我伤害,自我伤害/意图,自我伤害/指示
-- 性,性/未成年人
-- 暴力,暴力/图形
-- 非法,非法/暴力
+类别如下,响应结构共13个布尔值:
+- 骚扰 (骚扰) 骚扰/威胁 (威胁性骚扰)
+- 仇恨 (仇恨) 仇恨/威胁
+- 自残/自残/自残/自残/自残/自残/自残/自残指导
+- 涉及未成年人的性内容)
+- 暴力 (暴力) 暴力/图形 (血暴力)
+- 违法行为,违法行为,暴力行为
 
-多元支持适用于`violence`现在`self-harm`其他`sexual`但不是`sexual/minors`其他内容仅仅是短信.
+多模态支持适用于`violence`,我知道.`self-harm`和 `sexual`但不适用于`sexual/minors`其他类别仅支持文本
 
-为了在`code/main.py`我们将崩`/threatening`现在`/intent`现在`/instructions`其他`/graphic`产品代码应使用完整的13类方案.
+简化教育,`code/main.py`中的代码框架将 `/threatening`,我知道.`/intent`,我知道.`/instructions`和 `/graphic`子类合并到各自的顶层父类.
 
-对于多语言测试组,比以前的适度终点水平要好42%.
+在多语言测试集中,它比上一代审核端点提高了42%──系统为每个类别返回分数,由应用设置值──
 
 ### 拉玛卫兵 3/4
 
-包含在16课时的14个MLCommons危险类别 (与OpenAI的13个响应方案布鲁尔不同组织).支持8种语言 (v3).Llama Guard 4 (2025年4月) 是原本多模式的,12B.
+第16课已介绍――它覆盖了14个MLCommons 危害类别,组织方式不同于OpenAI 响应结构中的13个布尔值――v3 支持8种语言――Llama Guard 4 于2025年4月推出,具有12B参数,原生支持多模态――
 
-开放AI和拉马卫队的类别重叠,但不同.开放AI将"非法"作为一个广泛的类别;拉马卫队分别将"暴力犯罪"和"非暴力犯罪"分为.部署根据其政策-类别适应性进行选择.
+开放AI与拉马卫队的类别体系既有重叠,也有差异.
 
-### 视角API (谷歌saw)
+### 视角API(谷歌saw)
 
-毒性评分系统是LLM作为调节者波 (前-2020) 之前的. 分类:毒性,严重毒性,伤害,性,威胁,身份攻击.单维初级分数 (毒性) 含子维变体.
+这是早期的LLM 担任审核器浪潮的有害内容评分系统,出现在2020年之前.类别包括毒性 (毒性) 严重毒性 (严重有害性) 严重毒性 (严重有害性) 严重毒性 (严重毒性) 严重毒性 (严重毒性) 严重毒性 (严重毒性) 严重毒性 (严重毒性) 严重毒性 (严重毒性) 严重毒性 (严重毒性) 严重毒性 (严重毒性) 严重毒性 (严重毒性) 严重毒性 (严重毒性) 严重毒性 (严重毒性) 严重毒性 (严重毒性) 严重毒性 (严重毒性) 严重毒性 (严重毒性) 严重毒性 (严重毒性) 严重毒性 (严重毒性) 严重毒性 (严重毒性) 严重毒性 (严重毒性) 严重毒性 (严重毒性) 严重毒性 (严重毒性) 严重毒性 (严重毒性) 严重毒性) 严重毒性 (严重毒性) 严重毒性) 严重毒性 (严重毒性) 严重毒性) 毒性 (严重毒性) 毒性) 毒性攻击 (身份攻击) 毒性) 毒性 (毒性) 毒性) 作为单次数,并提供子维度变体分数.
 
-广泛应用于内容调节研究基础,因为API是稳定的,记录的,并且具有多年的校准数据.对于现代LLM相邻的使用案例,Llama Guard或OpenAI调节通常更适合.
+由于API 稳定、文档充足,并且积累了多年的校准数据,它被广泛使用为内容审核研究基线.
 
-### 三层格式
+### 三层模式 (三层模式)
 
-1. **Input moderation.**排列用户提示在生成之前. 拒绝如果标记. 延迟:一个分类器调用.
-2. **Output moderation.**输出前将模型输出分类. 如果标记,则取代以拒绝. 延迟:每次生成一次分类器调用.
-3. **Custom moderation.**域名特定规则 (regex, allowlists,商业政策). 运行于输入或输出.
+1. **输入审核（Input Moderation）。**生成前对用户提示词分类;被标记则拒绝.
+2. **输出审核（Output Moderation）。**交付前对模型输出分类;被标记则替换为拒绝响应──延迟为生成后一次分类调用──
+3. **自定义审核（Custom Moderation）。**执行领域的特定规则,例如正规表达式,允许列表和业务政策,可在输入端或输出端运行.
 
-设计上,三个层次是序列的:输入中小必须在生成之前完成,输出中小必须在生成后完成. 参观在一个层内应用 同时运行多个分类器 (例如,OpenAI调度+拉马卫视+视角) 在同一文本上隐藏每个分类器的延迟. 作为可选的优化,在输入调节完成时,可以显示一个位持有者响应 ("一瞬间,检查...") 并推迟代币-1流. 旗行为可以配置:拒绝,清洁,升级到人类审查.
+这三层在设计上是顺序执行的:输入审核必须在生成前完成,输出审核则在生成后运行.并行发生在同一层内:对相同文本并发行运行多个分类器,例如OpenAI调控、Llama Guard 和 Perspective,可以隐藏个别调用分类器的延迟.作为可选优化,可以在等待输入审核完成时显示请稍等待,正在检查......等级的位置响应,并延迟第一个词元的流量输出.标记后的行为可配置为拒绝,净化内容或升级人工审查.
 
-### 失败模式
+### 失效模式 (失效模式)
 
-- **Input only.**没有捕获输出幻觉 (课 12-14编码攻击绕过输入分类器).
-- **Output only.**允许任何输入到达模型;增加成本;对攻击者进行内部推理.
-- **Custom only.**它们在各类类别中不强,它们很脆弱.
+- **仅输入审核（Input Only）。**无法捕捉输出幻觉;第1214课的编码攻击会绕过输入分类器.
+- **仅输出审核（Output Only）。**允许任何输入到达模型,增加成本,并使攻击者能够接触内部推理.
+- **仅自定义审核（Custom Only）。**无法跨类别保持鲁棒,正则表达式也很脆弱.
 
-层是默认的,带和悬架.
+默认采用多层次审核,以多重措施互补.
 
-### 色减值
+###  Azure 弃用( Azure 缩)
 
-亚洲内容调节者:已过期2024年2月,退休2027年2月.被Azure AI内容安全取代,该项目基于LLM,并与Azure OpenAI集成.迁移是2024-2027年Azure部署的现场级项目.
+亚洲化工技术管理员于2024年2月被废除,2027年2月退役,由基于LLM的AzureAI与AzureOpenAI集成的AzureAI内容安全替代.
 
-### 在这个阶段的第18阶段
+### 在第18阶段中的位置,在18阶段的位置.
 
-第十六课涵盖了红队背景下的调节工具. 第29课涵盖了部署的调节. 第30课以目前的双重用途能力证据结束.
+第十六课 介绍审核工具, 第29课介绍已部署的审核系统, 第30课 以现有双用途能力证据结尾.
 
 ```figure
 an-moderation-layers
 ```
 
-## 用它
+## 动手使用(使用它)
 
-`code/main.py`构建一个三层级的调节器:输入调节器 (关键字 + 类别分数),输出调节器 (输出上的相同分类器),定制调节器 (域规则).您可以通过输入并观察哪个层捕获什么.
+`code/main.py`构建了三层审核框架:输入审核器使用关键词和类分数,输出审核器将与同一类分类器应用于输出,自定义审核器使用领域规则――你可以输入不同的内容,观察每个层捕捉到什么――
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-moderation-stack.md`根据部署,它建议进行调度堆配置:输入时的分类器,输出时的分类器,定制规则以及边缘情况的判断器.
+本课产出发 `outputs/skill-moderation-stack.md`应根据部署的规定,它将推审核工具:配置:输入端使用什么分类器;输出端使用什么分类器;采用哪些自定义规则;以及边缘案例由谁评判.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`通过三个层进行良性,边界和有害输入.
+1. 运行`code/main.py`让良性、边缘和有害输入分别经过三层,报告各输入触发了哪一层.
 
-2. 扩展带,以特定类别的PERSPECTIVE-API风格毒性评分.将其门行为与类别评分进行比较.
+2. 框架增加对某类的视角API 类型有害内容评分,并将其值行为与类别分数进行比较.
 
-3. 阅读OpenAI调度API文件和Llama Guard 3类别列表.将每个OpenAI类别映射到最近的Llama Guard类别. 确定没有清洁地映射的三个类别.
+3. 阅读OpenAI中小化API文档及Llama Guard 3类列表――将每个OpenAI类别映射到最接近的Llama Guard类别,并指出三个无法清晰映射的类别――
 
-4. 设计一个编码助手部署的调节堆 (例如GitHub Copilot). 确定最和最不相关的类别,并提出定制规则.
+4. 为代码助手部署,例如GitHub Copilot,设计审核工具──指出最相关与最不相关的类别,并提出自定义规则──
 
-5. 亚洲化工智能内容安全计划迁移. 确定迁移的风险最高元素.
+5.  Azure 内容主管将于2027年2月退役.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| OpenAI Moderation | "omni-moderation-latest" | GPT-4o-based 13-category (text) classifier with partial multimodal support |
-| Perspective API | "Google Jigsaw toxicity" | Pre-LLM-era toxicity scoring baseline |
-| Llama Guard | "MLCommons 14-category" | Meta's hazard classifier (v3: 8B text, 8 langs; v4: 12B multimodal) |
-| Input moderation | "pre-generation filter" | Classifier on user prompt before model call |
-| Output moderation | "post-generation filter" | Classifier on model output before delivery |
-| Custom moderation | "domain rules" | Deployment-specific rules (regex, allowlist, policy) |
-| Layered moderation | "all three layers" | Standard production deployment pattern |
+| OpenAI Moderation | “omni-moderation-latest” | 基于 GPT-4o 的 13 类文本分类器，部分支持多模态 |
+| Perspective API | “Google Jigsaw 有害内容评分” | LLM 时代之前的有害内容评分基线 |
+| Llama Guard | “MLCommons 14 类” | Meta 危害分类器；v3 为 8B 文本模型，支持 8 种语言；v4 为 12B 多模态模型 |
+| 输入审核（Input Moderation） | “生成前过滤器” | 在调用模型前对用户提示词分类 |
+| 输出审核（Output Moderation） | “生成后过滤器” | 在交付前对模型输出分类 |
+| 自定义审核（Custom Moderation） | “领域规则” | 部署特定规则，包括正则表达式、允许列表和政策 |
+| 分层审核（Layered Moderation） | “全部三层” | 标准生产部署模式 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [OpenAI Moderation API docs](https://platform.openai.com/docs/api-reference/moderations)全适度终点
-- [Meta PurpleLlama + Llama Guard](https://github.com/meta-llama/PurpleLlama) 拉马卫队的回报
-- [Google Jigsaw Perspective API](https://perspectiveapi.com/)毒性评分
-- [Azure AI Content Safety](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/) Azure 替代
+- [OpenAI Moderation API 文档](https://platform.openai.com/docs/api-reference/moderations)全方位调节 端点
+- [Meta PurpleLlama + Llama Guard](https://github.com/meta-llama/PurpleLlama) 拉马卫兵 仓库
+- [Google Jigsaw Perspective API](https://perspectiveapi.com/) 有害内容评分
+- [Azure AI Content Safety](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/) Azure 替代产品

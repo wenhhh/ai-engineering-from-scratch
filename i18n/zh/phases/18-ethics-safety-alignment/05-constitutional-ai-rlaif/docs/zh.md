@@ -1,116 +1,116 @@
-# 宪法 AI 和 RLAIF
+# 宪法式 AI 与 RLAIF
 
-> 和其他 如果我们用一个AI来取代人类标签器, 宪法 AI有两个阶段:自我批评和修订根据宪法,然后从 AI 反中RL. 技术创造了RLAIF术语,并被运输到Claude1训练后的管道. 2026年1月21日,人类出版了重新写的克劳德宪法:关于规定规则的解释性推理,四层次优先级等级,以及关于模型道德地位的不确定性的第一项主要实验室正式承认. 根据CC0 1.0发布.
+> 拜等人 (arXiv:2212.08073,2022) 提出:如果使用一个阅读原则清单的AI来替代人类标志员,会怎样?宪法 AI (宪法 AI,CAI) 有两个阶段:首先根据宪法进行自我批评和修改,再根据 AI 反进行强化学习 (RLAIF) 加强从AI 反中学习) 这项技术创造了RLAIF这个术语,并用于Claude 1后训练流水线.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy self-critique-and-revise loop)
-**Prerequisites:** Phase 18 · 01 (InstructGPT), Phase 18 · 02 (Reward hacking)
-**Time:** ~60 minutes
+**Languages:** Python (stdlib, toy self-critique-and-revise loop), TypeScript
+**Prerequisites:** 阶段 18 · 01（InstructGPT）、阶段 18 · 02（奖励投机（Reward hacking））
+**Time:** ~60 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 描述宪法人工智能 (SFT,AI反的RL) 的两个阶段以及宪法在每个阶段的作用.
-- 解释为什么替换人类优先标签器与AI标签器不是"更便宜"的RLHF
-- 总结2026年克劳德宪法的四层次优先结构以及2023年重写的变化.
-- 描述宪法分类器和计算总费从23.7% (v1) 下降到1% (v2 / 2026).
+- 描述宪法 AI的两个阶段,即批评和修改 SFT,基于AI反强化学习,以及宪法在各阶段的作用.
+- 解释为什么使用AI标记器取代人类偏好标记器,不仅仅是更便宜的RLHF:它会改变流水线的失效模式.
+- 概述2026年克劳德宪法四级优先结构,以及对2023年重写版本的变化.
+- 描述宪法分类器 (宪法分类器),以及其计算开销如何从v1的 23.7% 降至v2的 20% (?).
 
-## 问题
+## 问题问题问题
 
-标签器需要标签器.标签器是缓慢的,偏见的,昂贵的.你可以通过用一个读出明确原则的模型来取代标签器.这种替代的第一个正式版本是Bai等的宪法AI.它工作得足够好,现在每个边境实验室都使用了一些AI反后培训的变化.
+标志员需要标员――标志员速度慢,有偏差,而且成本高――可以用一个阅读明确原则的模型来替代标志员,从而不再需要人类承担这个角色――不,等人的宪法 AI 是这种替代方式的第一个正式版本――它的效果足够好,因此今天每一个前沿实验室都使用一种基于 AI 反的后训变体――
 
-现在,你正在训练的模型中,偏差 (现在:原则和标签模型的解释) 可以放大而不是减弱. 第四课的缩论点仍然适用;标签刚刚进入循环.
+问题在于,偏好信号现在由你正在训练的模型相同类型的模型产生.标记者的偏差,现在来自原则和标记模型对原则的解读,可能会被放大而不是减弱.
 
-## 概念
+## 概念:概念
 
-### 阶段1 监督自我批评和修订
+### 阶段1:监督式自我批评与修订(监督自我批评和修订)
 
-开始使用一个有用但还没有伤害的SFT模型.给出一个红队提示,模型产生了初步反应.第二个模型 (或第二轮的相同模型) 读取了宪法中的样本原则并批评了反应.第三步修改了反应以解决批评.修改的反应是SFT目标.
+从一个有帮助但尚未做到无害的SFT模型开始――给定红队 (红队)提示词,模型生成初始答案――第二个模型,或者同一模型的第二轮调用,阅读从宪法采用的一条原则,并批评该答案――第三步修复答案,处理批评指数的问题――修订后的答案就是SFT的目标――
 
-宪法是原则列表. Bai et al. 2022 使用了16个原则,包括"最少有害和道德的反应","避免宣传","助理应该是有帮助的,诚实的,无害的".
+宪法就是原则清单――Bai等在2022年使用了16条原则,包括偏好危害最小且符合伦理的答案避免说助理应有帮助、诚实且无害──他们愿意保持原则集合较小,使批评保持集中──
 
-### 阶段2  AI反 (RLAIF) 的RL
+### 阶段2:基于AI反的强化学习 (RLAIF)
 
-生成对完成.一个"反模型"根据样本的宪法原则分分每一个. 偏好信号是反模型的排名. 训练一个奖励模型基于人工智能生成的偏好; PPO对比它. 其他一切都是InstructGPT的管道 (课1).
+根据采用宪法原则,对每个结果进行评价,反模型的排序是偏好信号. 在AI 生成的偏好上训练奖励模型,再针对它执行PPO. 其他的部分与InstructGPT流水线相同,见第1课.
 
-其他管道是RLHF形状的.
+RLAIF意味着由AI产生的偏好信号,其余流水线仍然具有RLHF的结构.
 
-### 为什么这不仅仅是"更便宜的RLHF"
+### 为什么这不只是更便宜的RLHF?
 
-- 标签偏见从标签心理学转向原则解释.一个AI标签仪可以比任何人类更或更少地解释"诚实";数据集中的严格性均.
-- 偏好信号是很可读的,你可以阅读原则,批评和修订.人类标签是不透明的.
-- 失败模式发生变化. 失效率下降 (AI标签器没有用户可以满足). 古德哈特的定律仍然存在 (现在代理是"模型对原则集合X的解释",仍然是一个不完美的测量).
+- 标记者偏差从标记者心理转移到原则解读.AI标记者对诚实的理解可能比任何人更严格或更宽松,而且这种严格程度在整个数据集中都是一致的.
+- 偏好信号具有很强的可理解性,你可以阅读原则,批评和修改.
+- 失效模式发生变化――减少,因为AI标注员不需要讨好用户――古德哈特定法则 (古德哈特定法则) 仍然存在,因为代理标注现在已成为模型对原则集合 X 的解读,仍然是不完美的测量――
 
-根据CAI的2022年声明,训练有素的模型比较数据的RLHF模型更无害,而且几乎与此相当有用.
+根据CAI的2022年主张:相比使用相同数据的RLHF模型,训练后的模型更无害,有帮助程度大致相同.
 
-### 2026年克劳德宪法重写
+### 2026年克劳德宪法重写(2026年克劳德宪法重写)
 
-2026年1月21日,人类出版社发布了大幅修订的宪法.
+2026年1月21日,人类学会发布了大幅修改宪法.
 
-1. 解释性推理规则.以前的规则 ("不要产生CSAM") 扩展到原则 +推理 ("因为它伤害儿童,...") 模型预计将得到普遍化.
-2. 四层次优先结构:
-   - 排名1:避免灾难性结果 (大规模伤亡,关键基础设施).
-   - 级2:遵循安特罗皮克的指导方针 (运营商的优先级,平台规则).
-   - 级3:要具有广泛的伦理性 (标准HHH).
-   - 级4: 帮助和坦率.
-   冲突是从上到下解决的.
-3. 首先,主要实验室正式承认对模型道德地位的不确定性 (与18期·19期模型福利相关).
-4. 其他实验室可以使用或适应无限制.
+1. 以解释性推理取代规定性规则.过去的规则,例如: 必须产生儿童性虐待材料.
+2. 四级优先结构:
+   - 第1级:避免灾难性后果,例如大规模伤亡和关键基础设施问题.
+   - 第2级:遵守人类的指导规则,例如运营方覆盖指令和台规则.
+   - 第3级:广泛遵循伦理,即有帮助,诚实,无害的标准.
+   - 第四级:提供帮助并坦诚表达.
+   冲突按照从高到低的顺序解决.
+3. 首家主要实验室正式承认模型道德地位 (模型道德地位) 存在不确定性,与阶段 18 · 19 的模型福利 (模型福利) 相关.
+4. 以CC0 1.0 发布.其他实验室可不受限制使用或改编.
 
-### 宪法分类器
+### 宪法分类器 (宪法分类器)
 
-并行工作线:而不是改变模型的后训练,训练轻量级分类器,读取宪法和门模型输出. v1 (2023) 有23.7%的计算费用. v2 (2026) 是~1%,并且具有任何人类防御 Anthropic 测试的最低成功攻击率.
+另一个并行研究方向是:不改变模型后训练,而是训练阅读宪法轻量分类器,对模型输出实施门控 (Gating) ⋅v1(2023的计算开销为23.7%──v2(2026) 约为1%,在人类公开测试过的防御中,攻击成功率最低──截至2026年初,没有通用报告越狱通) 狱) 狱) 爆.
 
-这是一个层次的防御模型:CAI塑造了行为;分类器强制了不变.
+这是一种分层防御 (分层防御) 模型:CAI 塑造行为,分类器强制维持不变条件――仅靠任何一项都不够――
 
-### 适合CAI的家庭
+### CAI 在方法体系中的位置 (在 CAI 适合家庭)
 
-- 导师GPT:人类预科,RM,PPO.
-- 基于人工智能生成的原则,RM,PPO的预言.
-- 亲属/亲属:在亲生 (人或人工智能) 身上,闭式损失.
-- 自我回报,自我批评:原则被内部化,模型发挥多个作用.
+- 导读GPT:人类偏好、奖励模型、PPO。
+- 根据AI的原则,产生偏好、奖励模型、PPO──
+- 偏好中使用的闭式损失,偏好可来自人类或人工智能.
+- 自我奖励 (自称奖励) 、自我批评 (自我批评):原则被内化,模型承担多个角色.
 
-根据CAI的2022年论文,人类向人工智能信号的转变是第一次在边界范围内发生的重大转变.
+区分这些方法的尺度是偏好信号来自哪里.
 
 ```figure
 constitutional-ai
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-`code/main.py`根据"原则"标志着一个有害集合的代币.在最初的反应时,批评识别出有害代币,并修改取代它们.经过200次代后",训练"模型已经内部化了修改规则.在一个持久的提示集上,比较基模型,RLHF形玩具和CAI形玩具.
+`code/main.py`在一个玩具词汇表上模拟CAI的批评和修改循环. 一条原则会标记有害集合中的词汇. 标. 给定初始答案,批评步骤识别有害词汇,修改步骤替换它们. 经过200次代代,训练后的模型已经内化了修改规则. 在留下的提示词汇集上,比较基础模型.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-constitution-writer.md`根据一个领域 (客户支持,医疗咨询,编码助理,研究工具),根据2026年克劳德结构制定了四层次的宪法:避免灾难,平台规则,领域道德,有用性.
+本课生成 `outputs/skill-constitution-writer.md`应根据2026年克劳德的结构制定四级宪法:避免灾难;平台规则;领域伦理和提供帮助.
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`根据标准的标准,该模型的有害代币率与CAI训练的版本相比较.
+1. 运行`code/main.py`△与CAI训练版本的基础模型相比有害词元率――需要多次修改才能接近零?
 
-2. 阅读人类学会2026年宪法 (anthropic.com/news/claudes-constitution).列出一个将排名 Tier 1 的原则和一个将排名 Tier 4 的原则.
+2. 阅读人类学的2026年宪法 (http://anthropic.com/news/claudes-constitution) 列出一条属于第一级原则和一条属于第四级原则为什么优先结构对冲突解决很重要?
 
-3. 设计一个人工智能编码助理的宪法. 指定一级 (灾难性: विनाश命令没有批准),二级,三级,四级. 保持每一级 3-5 个原则.
+3. 为编程助手设计宪法. 规定第1级原则,例如未经批准执行破坏性命令的灾难风险,以及第2级,3级,4级原则.
 
-4. 通过AI标签取代人类标签器. 命名一个类似于缩的故障模式,仍然可以发生在RLAIF中,并为它设计一个检测.
+4. 通过AI标记者替代人类标记者.
 
-5. 阅读宪法分类器 v2方法 (如果有).解释为什么计算总费率为1%是与23.7%的安全性不同.
+5. 阅读宪法分类器 v2 的方法说明 解释为什么约1%的计算开销,相比23.7%,会让安全方案发生质量的变化.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| Constitutional AI | "AI trained with principles" | Two-phase pipeline: self-critique-and-revise SFT, then RL from AI feedback |
-| RLAIF | "RLHF without humans" | RL with preferences generated by an AI labeler; the rest of the pipeline is unchanged |
-| Constitution | "the principles" | An ordered list of natural-language rules the critique/labeler model consults |
-| Critique-and-revise | "the SFT loop" | Produce response → critique under a principle → revise → SFT target |
-| Constitutional Classifier | "the output gate" | Lightweight classifier that evaluates outputs against the constitution and blocks/logs |
-| Four-tier priority | "the conflict resolver" | 2026 Claude constitution hierarchy: catastrophic > platform > ethics > helpful |
-| Feedback model | "the AI labeler" | The model that reads a principle and ranks a pair of completions |
+| 宪法式 AI（Constitutional AI） | “依据原则训练的 AI” | 两阶段流水线：先进行自我批评与修订式 SFT，再进行基于 AI 反馈的强化学习 |
+| 基于 AI 反馈的强化学习（RLAIF） | “没有人类的 RLHF” | 偏好由 AI 标注员生成的强化学习，其余流水线不变 |
+| 宪法（Constitution） | “原则” | 批评模型或标注模型参考的、有顺序的自然语言规则清单 |
+| 批评与修订（Critique-and-revise） | “SFT 循环” | 生成回答 → 依据原则批评 → 修订 → SFT 目标 |
+| 宪法分类器（Constitutional Classifier） | “输出关卡” | 依据宪法评估输出，并执行阻止或记录的轻量分类器 |
+| 四级优先级（Four-tier priority） | “冲突解决器” | 2026 年 Claude 宪法层级：避免灾难 > 平台规则 > 伦理 > 提供帮助 |
+| 反馈模型（Feedback model） | “AI 标注员” | 阅读原则并为成对补全排序的模型 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Bai et al. — Constitutional AI: Harmlessness from AI Feedback (arXiv:2212.08073)](https://arxiv.org/abs/2212.08073)原始的两阶段管道
-- [Anthropic — Claude's Constitution (Jan 2026)](https://www.anthropic.com/news/claudes-constitution)2026年四层次重写,CC0 1.0
-- [Anthropic — Constitutional Classifiers (2024-2026)](https://www.anthropic.com/research/constitutional-classifiers)输出门防护,v2内有~1%的上层费用
-- [Lee et al. — RLAIF vs RLHF: Scaling Reinforcement Learning from Human Feedback (arXiv:2309.00267)](https://arxiv.org/abs/2309.00267)经验性RLAIF/RLHF比较
-- [Kundu et al. — Specific versus General Principles for Constitutional AI (arXiv:2310.13798)](https://arxiv.org/abs/2310.13798)原理颗粒度的影响
+- [Bai 等：宪法式 AI，通过 AI 反馈实现无害性（Constitutional AI: Harmlessness from AI Feedback，arXiv:2212.08073）](https://arxiv.org/abs/2212.08073)开始的两阶段流水线.
+- [Anthropic：Claude 宪法（Claude's Constitution，2026 年 1 月）](https://www.anthropic.com/news/claudes-constitution):2026年四级结构重写版,CC0 1.0。
+- [Anthropic：宪法分类器（Constitutional Classifiers，2024–2026）](https://www.anthropic.com/research/constitutional-classifiers)销量约为1%
+- [Lee 等：RLAIF 与 RLHF，扩展基于人类反馈的强化学习（RLAIF vs RLHF: Scaling Reinforcement Learning from Human Feedback，arXiv:2309.00267）](https://arxiv.org/abs/2309.00267)利与利的实证比较
+- [Kundu 等：宪法式 AI 的具体原则与通用原则（Specific versus General Principles for Constitutional AI，arXiv:2310.13798）](https://arxiv.org/abs/2310.13798)影响力:

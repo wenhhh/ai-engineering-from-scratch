@@ -1,123 +1,123 @@
-# 按照指令作为调整信号
+# 将指示遵循作为对齐信号 (将指示遵循为调整信号)
 
-> 后来的每一个对RLHF的批评都反对这一管道. 在你研究优化压力如何扭曲代理之前,你必须看到代理. 根据该指令,该指令将对应对对对进行监督细节调整,以对优先级排名训练的奖励模型,以及对SFT政策的 KL罚款的奖励模型进行PPO. 优先使用1.3BInstructGPT而不是175BGPT-3. 这一结果是每一个边境实验室在2026年仍然运送一个RLHF形状的训练后管道的原因.
+> 后续对基于人类反的强化学习 (RHF) 的每种批评都针对这条流水线. 在研究优化压力如何扭曲代理指标之前,你必须先了解这个代理指标. 之前,你必须先了解这个代理指标. 之前,你必须先了解这个代理指标. 之前,你必须建立一个参考架构:先使用指令和回答对监督微调. 监督细节调整. 根据SFT),再根据完成的偏好排列训练奖励. 模型. 奖励模型. 根据RM,针对最终奖励模型. 针对近端优化模型. 根据PROX政策优化,PPO),并加入SFT策略的 KL 惩罚. 人们没有1.3BG,PTG,PTG,PTH. 结果,这种策略的实践结构仍然在每 20 年的实践中.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy three-stage pipeline)
-**Prerequisites:** Phase 10 · 06 (SFT), Phase 10 · 07 (RLHF), Phase 10 · 08 (DPO)
-**Time:** ~45 minutes
+**Languages:** Python (stdlib, toy three-stage pipeline), TypeScript
+**Prerequisites:** 阶段 10 · 06（监督微调（SFT））、阶段 10 · 07（人类反馈强化学习（RLHF））、阶段 10 · 08（直接偏好优化（DPO））
+**Time:** ~45 分钟
 
-## 学习目标
+## 学习目标 (学习目标)
 
-- 说明InstructGPT管道的三个阶段以及每个阶段所使用的损失.
-- 解释为什么一个1.3B指令调整的模型在人类偏好评估上超过原始175BGPT-3.
-- 说明第三阶段的KL罚款是什么保护的,以及为什么删除它会导致寻找模式行为.
-- 描述对调整税和对其使用的PPO-ptx减轻法 Ouyang等人.
+- 解释InstructGPT流水线的三个阶段以及每个阶段使用的损失函数.
+- 解释为什么经过指令微调的1.3B模型在人类偏好评估中胜过未经处理的175BGPT-3──
+- 说明第三阶段的 KL 惩罚在防范什么,以及移除它为什么会使模型退化为寻找模特行为 ((寻找模式行为) .
+- 描述对齐税 (配合税),以及Ouyang等用于缓解它的PPO-ptx方法.
 
-## 问题
+## 问题问题问题
 
-预训练语言模型完成文本.它们不回答问题.请GPT-3"写一个反转列表的Python函数"并经常得到另一个提示,因为大多数训练分布是继续使用更多的网页文本的网页文本.模型正在做其工作工作是错误的.
+预训语言模型会补充全文,而不是回答问题.向GPT-3提出编写反转列的Python 函数,你常常会得到另一个提示词.
 
-根据研究人员的说法,在研究中,研究人员的研究结果是非常重要的,因为研究人员的研究结果是非常重要的. 实验室使用的代理方法是人类的偏好. 两个完成将会给一个评分者;评分者选择更好的; 奖励模型学习评分者. 然后一个RL循环将政策转移到结果的奖励模型高分. 这就是整个InstructGPT论文在三个句子中. 剩下的论文是工程.
+各家认真研究这个问题的实验室都使用人类偏好 (Human preference) 作为解决问题的代理标志.评估者看到两个补充结果后选择更好的一个,奖励模型则学习评估者的判断.
 
-## 概念
+## 概念:概念
 
-### 阶段1:监督的细调 (SFT)
+### 阶段1:监督微调 (监督微调,SFT)
 
-收集即时响应对,响应是一个有善意的人会写的. Ouyang等人使用标签器和OpenAI API的13k提示.通过标准的跨缩损失,对此数据进行细节调整.
+收集提示词与回答对,其中的回答应是一个善意的人会写的内容――Ouyang 等使用来自标注员和OpenAI API的13k个提示词――使用标准交叉损失跨损失),在这些数据上微调基础模型――
 
-现在,模型现在回答问题,而不是继续问题. 它没有给你什么:任何信号,即评级者喜欢多个答案是可行的.
+变化是:模型现在会回答问题,而不再写问题. 它没有提供:当多个答案看起来合理时,评估者更喜欢哪个答案的信号.
 
-### 第二阶段:奖励模式 (RM)
+### 阶段 2:奖励模型 (奖励模型,RM)
 
-对于每一个提示,从SFT模型中样本K完成.一个标签符排名它们.训练一个奖励模型,该模型将任何提示响应对进行分数,以便,对于`y_w`现在,我觉得我更喜欢`y_l`其他:
+对于每个提示词,从SFT模型中采用K个补充全结果,由标注员为它们排列.`y_w`比比`y_l`较受优惠配对,采用以下损失:
 
-```
-L_RM = -log sigmoid(r(x, y_w) - r(x, y_l))
-```
-
-这就是布拉德利-特里对偏好损失.RM通常从SFT模型开始,LM头被 Skalar头取代.
-
-奖励模型很小:6B足够用于175BInstructGPT.它们也很脆弱.
-
-### 阶段3:PPO与KL罚款
-
-定义目标:
-
-```
-J(pi) = E_{x~D, y~pi(.|x)} [ r(x, y) ] - beta * KL(pi(.|x) || pi_SFT(.|x))
+```math
+L_{\text{RM}} = -\log \sigma\big(r(x, y_w) - r(x, y_l)\big)
 ```
 
-通过PPO最大化.KL术语保持.`pi`没有它,优化器会找到对立的例子 弦在RM下得分高,因为RM从来没有看到它们,而不是因为人类实际上更喜欢它们.
+这就是布拉德利-特里 成对偏好损失 (paralwise preference loss) .奖励模型通常由SFT模型初始化,并将语言模型头 (LM head) 换为标量头 (标量头) .
 
-基因系数`beta`太低:奖励黑客.太高:没有改善.
+奖励模型规模很小:对于175B的 实验GPT,6B就已经足够了.它们也很脆弱:论文第5节主要讨论了小规模实验中出现的奖励投机 (Reward Hacking) 行为.
 
-### 调整税
+### 阶段3:带 KL 惩罚的PPO(PPO与 KL 罚款)
 
-欧阳等人称之为"配合税",并用PPO-ptx来解决这一问题:将预训练梯度混合到RL目标中,使模型不会忘记如何完成下游任务,它从未获得奖励.
+定义以下目标函数:
 
+```math
+J(\pi) = \mathbb{E}_{x \sim D,\, y \sim \pi(\cdot \mid x)} \big[ r(x, y) \big] - \beta \, \mathrm{KL}\big(\pi(\cdot \mid x) \,\|\, \pi_{\text{SFT}}(\cdot \mid x)\big)
 ```
-J_ptx(pi) = J(pi) + gamma * E_{x~D_pretrain} [ log pi(x) ]
+
+使用PPO最大化该目标.`pi`偏离SFT 策略过远.没有这个项,优化器就会找到对抗样本的例子.
+
+号`beta`过高则无法超出SFT的改进.
+
+### 对齐税 (对齐税)
+
+经过RLHF后,模型更受人类偏好,但在标准基准测试 (标准基准测试) 标 (标准基准测试) 中出现性能退化.
+
+```math
+J_{\text{ptx}}(\pi) = J(\pi) + \gamma \, \mathbb{E}_{x \sim D_{\text{pretrain}}} \big[ \log \pi(x) \big]
 ```
 
-博是个标准的平台,而人类,深思维和Meta都使用了一些变体.
+后来成为标准做法.人类思想和 Meta 都使用了它的一种变化.
 
-### 结果
+### 结果(结果)
 
-标签师对175B基 GPT-3大约70%的时间更喜欢1.3B 导向GPT (SFT + RM + PPO-ptx).在生产流量中隐藏测试提示时,差距扩大.
+在70%的情况下,标注者更喜欢1.3B的InstructGPT(SFT + RM + PPO-ptx),而不是175B的基础GPT-3──对于来自生产流量的隐藏测试提示词,这一差距也会扩大──这个数字体现出两点:
 
-1. 配列与能力不同.175B模型具有更多的能力;1.3B模型具有更多的配列;标签商更喜欢配列的模型.
-2. 基本模型是设定的能力水平. 你不能让一个基本模型知道它从来没有看到的事实.
+1. 对于齐 (配合) 与能力 (能力) 是不同的尺寸.175B 模型的能力更强,1.3B 模型的对齐程度更高,而标注员偏好后者.
+2. 能力下限由基础模型决定――你不能通过RLHF 让基础模型知道它从未见过的事实――
 
-### 为什么这是18期的参考点
+### 为什么这是阶段18的参考起点?
 
-后期课程中的每一个批评 奖励黑客 (课2) DPO (课3) , (课4) ,CAI (课5) 睡觉代理 (课7) ,排列假冒 (课9) 反对这一管道的一部分. 奖励黑客攻击第二阶段. 局的情况发生了第二和第三阶段. 标签标签器取代了人类标签器. 缩显示标签是偏见的信号. 调整假装显示,政策可以完全绕过第三阶段. 没有你头脑中的管道,你不能跟随这些批评.
+后续课程中的每种批评都针对了这一条流水线的某个部分,包括奖励投机 (第2课) 直接偏好优化 (直接偏好优化) 直接偏好优化 (DPO,第3课)  (Sycophancy,第4课) 宪法 AI (宪法AI,CAI,第5课) 潜伏智能体 (潜伏智能体) 潜伏智能体 (潜伏智能体) 睡觉代理 (Sleeper agents,第7课) 和伪装对齐齐 (Alignment faking,第9课) 奖励投机 (投资) 第二阶段;DPO,第二阶段将合并;CAI将替代人类标志员;说明标志员提供偏差信号;伪装对齐齐策略可以完全绕过第三阶段.如果这些条款的评价中,你无法理解这些标志.
 
 ```figure
 al-instruct-pipeline
 ```
 
-## 用它
+## 实际应用 (使用它)
 
-`code/main.py`模拟玩具偏好数据的三个阶段. 基本"政策"是对行动的偏见. 阶段1SFT在200个提示时模仿标签操作. 阶段2符合500个对等排名的布拉德利-特里奖励模型. 阶段3将简化PPO更新,并对SFT政策实施KL处罚. 你可以看到奖励升,KL差异增长,政策漂移,你可以关闭KL术语,
+`code/main.py`使用玩具偏好数据模拟这三个阶段.基础策略相当于一个在动作 {A,B,C} 上带有偏移的硬币.第一阶段的SFT在200个提示词上模仿标记员的动作.第二阶段根据500个组成的排列适合布拉德利-特利奖励模型.第三阶段执行简化的PPO更新,并加入与 KLFT策略的惩罚.你可以观察奖励上升,KL 度.
 
-什么要看:
+需要观察的内容:
 
-- 奖励轨迹`beta = 0.1`其他`beta = 0.0`现在,我们要去.
-- 对于培训阶段.
-- 与标签优先级相比,最终行动分布.
+- 比较`beta = 0.1`与`beta = 0.0`时的奖励轨迹――
+- 观察$\mathrm{KL}(\pi \Vert \pi_{\text{SFT}})$随着训练步数的变化.
+- 与标记员偏好相比.
 
-## 运送它
+## 交付成果(发送它)
 
-这一课产生了`outputs/skill-instructgpt-explainer.md`根据RLHF管道描述或纸质摘要,它确定了三个阶段中哪个正在修改,每阶段使用的损失,以及是否存在 KL罚款或相等的调节剂.
+本课生成 `outputs/skill-instructgpt-explainer.md`△给定RLHF流水线描述或论文摘要,它会识别三个阶段中哪些阶段被修改,每个阶段使用什么损失函数,以及是否存在 KL 惩罚或等效的正则化项 ((调节器) △
 
-## 运动
+## 练习(练习)
 
-1. 跑步`code/main.py`设置`beta = 0.0`报告200个PPO步骤后的行动分布.在一段说明寻找模式的行为.
+1. 运行`code/main.py`设置`beta = 0.0`报告执行200次PPO 更新后的动作分布――用一段话解释寻找模拟行为――
 
-2. 修改奖励模型以为B行动 (模拟奖励错误) 提供 +0.5 偏差.`beta = 0.1`,这项罚款是否阻止政策利用偏见?`beta`剥削是不是显而易见的?
+2. 修改奖励模型,使其对动作B存在0.5+的偏移,以模拟奖励缺陷.`beta = 0.1`运行PPO──KL 惩罚能否阻止策略利用这一偏移?当`beta`什么时候这种利用开始出现?
 
-3. 阅读Ouyang等 (arXiv:2203.02155) 图 1.通过运行PPO 1, 5, 20, 100步,并与SFT模型测量偏好来复制标签偏好曲线.
+3. 阅读 Ouyang 等人的论文(arXiv:2203.02155)图 1──分别运行 1、5、20、100次 PPO 更新,并相对于 SFT 模型测量偏好,复现标注员偏好曲线──
 
-4. 报纸4.3节报告说,1.3B的InstructGPT超过175B的GPT-3大约70%的时间.为什么隐藏的生产提示比标签家自己的提示要高?
+4. 论文第 4.3 节报告,1.3B的说明GPT在约70%的情况下胜过 175B的GPT-3──为什么隐藏生产提示词上的胜率比标签员自己编写的提示词高?
 
-5. 根据相同的偏好数据,替换PPO损失为DPO (阶段10 · 08). 进行最终政策漂移 (KL到SFT) 和最终奖励的比较.
+5. 在相同偏好数据上,将PPO损失替换为DPO (DPO) 阶段10 · 08) ・比较最终策略偏移 (KL) 与SFT的最终奖励 (KL) 与奖励相比较.
 
-## 关键词
+## 关键术语(关键条款)
 
-| Term | What people say | What it actually means |
+| 术语（Term） | 常见说法 | 实际含义 |
 |------|-----------------|------------------------|
-| SFT | "instruction tuning" | Stage 1: cross-entropy fine-tune on prompt-response pairs |
-| Reward model | "the RM" | Scalar regressor over (prompt, response) trained with Bradley-Terry on pairwise labels |
-| Bradley-Terry | "pairwise preference loss" | -log sigmoid(r_w - r_l); reduces pairwise ranking to binary classification |
-| KL penalty | "the regularizer" | `beta * KL(pi \|\| pi_SFT)` — keeps the RL policy near the SFT anchor |
-| PPO-ptx | "PPO with pretraining mix" | Adds a fraction of pre-training log-likelihood to the PPO objective to offset the alignment tax |
-| Alignment tax | "the RLHF regression" | Post-RLHF drop on standard benchmarks that RLHF did not target |
-| Labeler preference | "the ground truth" | Sample of human rankings; the RM is a statistical proxy for this, not for "human values" |
+| 监督微调（SFT） | “指令微调” | 第 1 阶段：在提示词与回答对上使用交叉熵进行微调 |
+| 奖励模型（Reward model） | “RM” | 以（提示词，回答）为输入的标量回归器，在成对标签上使用 Bradley-Terry 损失训练 |
+| Bradley-Terry | “成对偏好损失” | $-\log \sigma(r_w - r_l)$；将成对排序转化为二分类 |
+| KL 惩罚（KL penalty） | “正则化项” | `beta * KL(pi \|\| pi_SFT)`，使强化学习策略保持在 SFT 锚点附近 |
+| PPO-ptx | “混入预训练的 PPO” | 将一部分预训练对数似然加入 PPO 目标，以抵消对齐税 |
+| 对齐税（Alignment tax） | “RLHF 性能退化” | RLHF 之后，在非 RLHF 目标的标准基准测试上出现的性能下降 |
+| 标注员偏好（Labeler preference） | “真实值” | 人类排序的样本；奖励模型是它的统计代理，而不是“人类价值观”的统计代理 |
 
-## 进一步阅读
+## 延伸阅读(进一步阅读)
 
-- [Ouyang et al. — Training language models to follow instructions with human feedback (arXiv:2203.02155)](https://arxiv.org/abs/2203.02155) 根据每一个随后的RLHF管道的基础,
-- [Stiennon et al. — Learning to summarize from human feedback (arXiv:2009.01325)](https://arxiv.org/abs/2009.01325)前任的RLHF对总结
-- [Christiano et al. — Deep reinforcement learning from human preferences (arXiv:1706.03741)](https://arxiv.org/abs/1706.03741)原始基于优先级的RL配方
-- [Bai et al. — Training a Helpful and Harmless Assistant with RLHF (arXiv:2204.05862)](https://arxiv.org/abs/2204.05862)安特罗皮克对InstructGPT管道的HH延伸
+- [Ouyang 等：通过人类反馈训练语言模型遵循指令（Training language models to follow instructions with human feedback，arXiv:2203.02155）](https://arxiv.org/abs/2203.02155)导读GPT论文,是后续所有RLHF流水线的基础.
+- [Stiennon 等：从人类反馈中学习摘要生成（Learning to summarize from human feedback，arXiv:2009.01325）](https://arxiv.org/abs/2009.01325)论:将RLHF用于摘要生成的先驱研究.
+- [Christiano 等：从人类偏好中进行深度强化学习（Deep reinforcement learning from human preferences，arXiv:1706.03741）](https://arxiv.org/abs/1706.03741)基于偏好的强化学习的形式化描述.
+- [Bai 等：使用 RLHF 训练有帮助且无害的助手（Training a Helpful and Harmless Assistant with RLHF，arXiv:2204.05862）](https://arxiv.org/abs/2204.05862)根据GPT流水线基础上提出的有帮助且无害的道,
