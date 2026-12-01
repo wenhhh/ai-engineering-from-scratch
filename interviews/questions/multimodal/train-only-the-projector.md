@@ -1,6 +1,6 @@
 ---
 id: train-only-the-projector
-title: Why the first VLM stage trains only the bridge
+title: 为什么视觉语言模型第一阶段只训练投影层
 card: multimodal
 kind: concept
 level: 1
@@ -16,50 +16,50 @@ related: [multimodal/vlm-three-parts]
 updated: 2026-11-03
 ---
 
-In the first training stage of most open vision-language models, both the vision encoder and the decoder are frozen, and only the small projector learns. A junior engineer asks why anyone would train the smallest part first instead of the parts that matter. Answer them.
+大多数开源视觉语言模型在第一训练阶段都会冻结视觉编码器和语言解码器，只更新小小的投影层。一位初级工程师疑惑：为什么不直接训练真正核心的大模块，反而先训最小的部件？请向他解释清楚。
 
 ## Short answer
 
-The two big parts already work: the encoder represents images, and the language model writes text. What is missing is a translation between their two vector spaces, and that translation is small. Training only the bridge costs a few hundred steps on one GPU, cannot damage either pretrained part, and gives the language model inputs it can read before anyone unfreezes it. Unfreezing the language model comes in the second stage, once the bridge produces tokens that look like language.
+两个大型主干模块本身已经能够胜任各自的工作：编码器已经会提取图像表征，语言模型也已经会组织文字。真正缺少的只是两个向量空间之间的翻译桥梁，而这层映射非常轻量。仅训练桥接层在单卡上只需几百步、不会破坏任何预训练权重，还能在解冻语言模型之前先让它收到可读的输入。待投影层输出的表征对齐到语言空间后，第二阶段才会放开语言模型训练。
 
 ## Full answer
 
-### What the projector is
+### 投影层的结构
 
-A two-layer MLP: linear, GELU, linear. The capstone's head maps 768 to 1024 to 512 and holds about 1.3M parameters next to an encoder of 86M. The reference open recipe's head maps 1024 to 4096 to 4096, about 22M parameters next to a 303M encoder and a 7B language model.
+通常是一个两层 MLP：线性层、GELU 激活、线性层。综合实战中的投影头把维度从 768 经 1024 映射到 512，面对 86M 的编码器自身只有约 1.3M 参数。参考开源配方中的投影头则把 1024 经 4096 映射到 4096，约 22M 参数，连接 303M 的编码器与 7B 的语言模型。
 
-### Why the frozen big parts are the point
+### 冻结主干的核心收益
 
-- Stability. Gradients from a few thousand noisy pairs would overwrite features that the encoder learned from hundreds of millions of images.
-- Cost. The alignment stage of the reference recipe trains on 558k caption pairs in a few hours at a batch of 128. The capstone's version drives its loss from about 1.07 to about 0.80 in 200 steps.
-- A clean signal. With both big parts fixed, the loss moves only through the bridge, so you can read whether the two spaces align.
-- Swappability. Change the language model and retrain the bridge; the encoder stays.
+- 稳定性。早期几千条噪声图文对产生的剧烈梯度会冲毁编码器从上亿张图学到的通用视觉特征。
+- 成本极低。参考配方的对齐阶段在 128 批大小下用 558k 图文对只需数小时即可完成。综合实战版本在 200 步内就把损失从约 1.07 降到约 0.80。
+- 训练信号干净。固定两侧主干后，损失变化只由桥接层贡献，你可以直观读出两个空间是否正在对齐。
+- 易于替换。更换底层语言模型时只需重训投影桥接层，视觉编码器权重完全复用。
 
-### What the loss is
+### 使用什么损失函数
 
-The reference recipe uses the language-modeling loss on the caption, conditioned on the projected image tokens. The capstone uses a per-pair cosine alignment loss, one minus the cosine between a pooled image vector and a mean-pooled caption embedding, so that the dynamics stay visible; a contrastive batch version is the next lesson.
+参考配方以投影后的图像 token 为条件，对描述文本计算语言建模交叉熵损失。综合实战则对池化后的图像向量与均值池化后的描述向量计算逐对余弦对齐损失（一减去余弦相似度），以便清晰观察对齐动态；批次对比损失版本将在下一课介绍。
 
-### What comes after
+### 后续阶段做什么
 
-Stage two unfreezes the language model, fully or through adapters, keeps the bridge trainable, and trains on instruction data. A bridge that was never aligned first gives the language model noise at the start of that stage.
+第二阶段全量或通过适配器解冻语言模型，同时保持投影层可训练，在指令问答数据上微调。如果没有第一阶段先做空间对齐，第二阶段伊始语言模型收到的全是无意义噪声，会直接带偏参数更新。
 
-### The other kind of bridge
+### 另一种桥接方案
 
-A query-based bridge with a fixed set of learned vectors compresses the image to a fixed token count. It is larger, 188M parameters in the original, and it still trains with the backbones frozen; the principle is the same.
+基于固定数量可学习查询向量的压缩桥接层同样遵循相同逻辑。原版结构参数量更大（188M），但在预训练阶段依然冻结视觉与语言主干，背后的经济学考量完全一致。
 
 ## Follow-ups
 
-- **Level 1:** What does a frozen parameter mean in code? Expected: `requires_grad=False`, so the optimizer never sees it, and no memory goes to its gradient or optimizer state.
-- **Level 2:** Why pool the image tokens before the cosine loss in the capstone? Expected: the caption side is one vector, so the image side needs one vector too; the first token or the mean over all tokens are the usual choices.
-- **Level 2:** One linear layer would be smaller still. Why two? Expected: a single linear map can rotate and rescale but cannot bend; the GELU between two layers gives the one non-linear bend that aligns contrastive vision features to language embeddings.
-- **Level 3:** What breaks if you skip the alignment stage and start with instruction tuning with everything unfrozen? Expected: the language model receives unaligned inputs, and its gradients on a small set damage its text ability; the two stages exist to give it readable inputs first.
+- **Level 1:** 代码里“冻结参数”具体是如何实现的？ Expected: 将参数设为 `requires_grad=False`，这样优化器完全跳过它们，也不需要为其梯度与优化器状态分配显存。
+- **Level 2:** 综合实战中为什么要在计算余弦损失前先把图像 token 池化？ Expected: 文本描述侧被池化成了单个向量，图像侧也必须缩成等长的单个向量才能算余弦；通常取首 token 或全部 token 的均值。
+- **Level 2:** 单层线性映射参数更少，为什么要用两层？ Expected: 单层线性层只能旋转和缩放空间，无法弯曲空间；两层之间的 GELU 提供了关键的非线性弯折，从而把对比视觉特征对齐到词嵌入空间。
+- **Level 3:** 如果跳过对齐阶段直接全量放开做指令微调，会出什么问题？ Expected: 语言模型会直接吞入尚未对齐的视觉噪声，小规模指令数据上的反向梯度会损伤其原有文本能力；两阶段设计正是为了先喂给它可读表征。
 
 ## Wrong answers
 
-- "Train the encoder; it is the part that sees." It already sees, and a small dataset cannot teach it more than it loses by overwriting features; the missing part is the translation.
-- "The projector is too small to carry an image." It does not carry the image; it maps tokens that already encode the image into the space the language model reads.
-- "Freezing is only a memory trick." Memory is one gain; the larger ones are stability, a clean training signal, and the ability to swap the language model.
+- "应该先训编码器，因为它负责看图。" 编码器早就具备看图能力，在小数据集上重训只会覆写破坏预训练特征；缺的只是两空间的翻译层。
+- "投影层太小，装不下整张图的信息。" 投影层并不负责存储图像，它只是把已经提取好的视觉 token 翻译进语言模型能读懂的坐标系。
+- "冻结主干只是为了省显存。" 省显存只是附带好处，更关键的是保护预训练表征的稳定性、获得干净的对齐信号以及支持语言模型热插拔。
 
 ## Taught in
 
-The [projection capstone](../../../phases/19-capstone-projects/60-projection-layer-modality-align/) trains the bridge alone with a cosine loss, the [LLaVA lesson](../../../phases/12-multimodal-ai/05-llava-visual-instruction-tuning/) gives the two-stage recipe and its parameter counts, and the [BLIP-2 lesson](../../../phases/12-multimodal-ai/03-blip2-qformer-bridge/) explains the frozen-backbone economics.
+[模态对齐投影层实战课](../../../phases/19-capstone-projects/60-projection-layer-modality-align/) 演示了用余弦损失单独训练桥接层，[LLaVA 课程](../../../phases/12-multimodal-ai/05-llava-visual-instruction-tuning/) 给出了两阶段配方与参数量，[BLIP-2 课程](../../../phases/12-multimodal-ai/03-blip2-qformer-bridge/) 则阐释了冻结主干背后的计算经济学。

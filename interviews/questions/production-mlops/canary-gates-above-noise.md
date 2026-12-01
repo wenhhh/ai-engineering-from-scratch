@@ -1,6 +1,6 @@
 ---
 id: canary-gates-above-noise
-title: Set canary gates that do not halt on noise
+title: 设置不会因噪声而误停的金丝雀门禁
 card: production-mlops
 kind: design
 level: 3
@@ -16,52 +16,52 @@ related: [production-mlops/shadow-mode-is-a-smoke-test, production-mlops/canary-
 updated: 2026-11-03
 ---
 
-You run a canary for a new model. The team wants a rule that stops the rollout when the canary and the baseline differ on any metric. Design the gates so that they catch a real regression and let a healthy rollout through.
+你正在为一个新模型运行金丝雀发布。团队希望制定一条规则：只要金丝雀组和基线组在任意指标上存在差异就中止发布。请设计既能捕获真实退化、又能放行健康发布的门禁。
 
 ## Short answer
 
-Write each gate as a multiplier above the baseline, never as equality. Gate on five metrics: latency percentiles, cost per request, error and refusal rate, output length distribution and user feedback rate. Put every threshold above the run-to-run variance, which the lesson measured at up to 15 percent on identical inputs, and hold each step long enough to collect the samples the gate needs.
+把每条门禁写成高于基线的倍率，绝不要写成严格相等。围绕五项指标设置门禁：延迟分位数、单次请求成本、错误率与拒答率、输出长度分布以及用户反馈率。每个阈值都必须设在运行间波动之上（本课在相同输入下实测该波动最高可达 15%），并让每个阶段驻留足够长的时间以收集门禁所需的样本量。
 
 ## Full answer
 
-### Why equality fails
+### 为什么严格相等会失败
 
-Identical inputs produce different outputs. Floating-point reductions on the GPU run in a different order for each batch shape, the batch size changes between runs, and sampling above temperature zero adds its own randomness. The lesson reports up to 15 percent accuracy variation between runs on the same eval set. "Stable" therefore means inside the expected variance, not identical to the baseline.
+相同的输入也会产生不同的输出。GPU 上的浮点归约运算在不同批大小形状下的执行顺序不同，各次运行的批大小会变化，且温度高于零时的采样本身也会引入随机性。本课报告称，同一评估集在不同运行之间的准确率波动最高可达 15%。因此，“稳定”意味着处于预期方差范围之内，而非与基线完全一致。
 
-### The five gates
+### 五项门禁
 
-| Metric | Breach |
+| 指标 | 触发阈值 |
 |---|---|
-| Latency P50, P95, P99 | canary P99 above 1.5x the baseline |
-| Cost per request | more than 20 percent above the baseline |
-| Error and refusal rate | 2x the baseline |
-| Output length, mean and P99 | a shift in the distribution |
-| User feedback, thumbs-down and tickets | 1.5x the baseline |
+| 延迟 P50、P95、P99 | 金丝雀 P99 高于基线的 1.5 倍 |
+| 单次请求成本 | 高出基线 20% 以上 |
+| 错误率与拒答率 | 达到基线的 2 倍 |
+| 输出长度（均值与 P99） | 分布发生明显偏移 |
+| 用户反馈（点踩与工单） | 达到基线的 1.5 倍 |
 
-### Measure the noise floor first
+### 先测量噪声底线
 
-Before the canary, run two arms of the same baseline model and record the spread of each metric between them. That spread is the floor. A gate below it halts every rollout, including a good one. The lesson's exercise asks for the multipliers when the eval noise is plus or minus 7 percent, and the answer is a gate above that band.
+启动金丝雀之前，先并行运行两路相同的基线模型，记录各项指标在两路之间的离散幅度。这个幅度就是噪声底线。阈值设在底线之下的门禁会拦住每一次发布，包括健康的发布。本课练习要求针对评估噪声为正负 7% 的场景设定倍率，答案就是把门禁设在该波动带之上。
 
-### Hold each step long enough
+### 每个阶段停留足够长时间
 
-The progression runs 1, 10, 25, 50, 75 and 100 percent. Gates check every 5 to 15 minutes. At 1 percent of a load of 1,000 per minute, the canary sees 10 requests per minute, which is 50 to 150 data points per window. That is enough to read latency and errors, but one or two samples decide the P99, so the P99 gate must hold for more than one window. It is too few for user feedback. Each step must pause until the gate has its samples.
+渐进比例依次为 1%、10%、25%、50%、75% 和 100%。门禁每 5 到 15 分钟检查一次。在每分钟 1,000 次请求的总负载下，1% 流量意味着金丝雀每分钟收到 10 次请求，即每个时间窗口内有 50 到 150 个数据点。这足够判读延迟和错误率，但 P99 由一两个样本决定，因此 P99 门禁必须观察超过一个窗口。而对于用户反馈，这点样本量远远不够。每个阶段都必须暂停推进，直到门禁收集齐所需样本。
 
-### Keep the exit cheap
+### 保持退出路径足够廉价
 
-A halt is only useful when the rollback is fast. Keep the traffic share in a policy flag and the model in a registry with a pinned digest, so that a breach reverts in seconds.
+只有当回滚足够快时，中止发布才有意义。将流量比例放在策略开关中，并将模型以固定摘要保存在注册表里，这样一旦触发阈值就能在几秒内回退。
 
 ## Follow-ups
 
-- **Level 3:** How do you learn the size of the noise before the canary starts? Expected: run two canary arms of the same baseline and record the spread of each metric between them.
-- **Level 3:** User feedback at the first step is too thin to gate on. What do you do? Expected: gate the early steps on latency, cost, errors and length, and apply the feedback gate from the step that has enough samples.
-- **Level 4:** A gate fires at one step, and the metric is normal again on the next check. Continue or halt? Expected: halt and look. A gate that flaps sits inside the noise or sees an intermittent regression, and both need a decision before more users see the model.
+- **Level 3:** 如何在金丝雀开始前摸清噪声的大小？ Expected: 运行两路相同的基线组，记录各项指标在两组之间的离散幅度。
+- **Level 3:** 第一阶段的用户反馈样本太稀疏，无法用于门禁，该怎么办？ Expected: 早期阶段仅对延迟、成本、错误和输出长度设门禁，从样本量充足的阶段起再启用反馈门禁。
+- **Level 4:** 门禁在某一步触发了告警，但下一次检查时指标又恢复正常。应该继续还是中止？ Expected: 应当中止并排查。反复抖动的门禁说明阈值落在了噪声带内，或者存在间歇性退化，无论哪种情况都必须在扩大用户覆盖前做出判断。
 
 ## Wrong answers
 
-- "Stop on any difference from the baseline." Two runs of the same model differ, so that rule stops every rollout.
-- "Gate on the mean latency." A mean hides the tail. Gate on the percentiles.
-- "Allow zero cost increase." A better model can cost more. The lesson sets the breach at 20 percent, and the product decides whether the gain pays for it.
+- "与基线有任何差异就停止。" 同一个模型的两次运行本身就会有差异，这条规则会拦停每一次发布。
+- "对平均延迟设门禁。" 平均值会掩盖长尾延迟，必须对分位数设门禁。
+- "不允许任何成本上升。" 更强的模型成本可能更高。本课将触发阈值设在 20%，由产品方决定效果提升是否值得这一开销。
 
 ## Taught in
 
-The [progressive delivery lesson](../../../phases/17-infrastructure-and-production/20-shadow-canary-progressive/) lists the five gates, the non-determinism ceiling and the step cadence.
+[渐进式交付课程](../../../phases/17-infrastructure-and-production/20-shadow-canary-progressive/)列出了五项门禁、非确定性波动上限以及阶段推进节奏。

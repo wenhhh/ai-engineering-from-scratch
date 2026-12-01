@@ -1,6 +1,6 @@
 ---
 id: empty-cursor-stops-early
-title: The pagination loop that ends two pages short
+title: 少拉两页就提前结束的分页循环
 card: protocols
 kind: code-reading
 level: 2
@@ -16,7 +16,7 @@ related: [protocols/two-error-layers]
 updated: 2026-11-03
 ---
 
-A client collects the tool list of an MCP server with this loop:
+一个客户端用下面这段循环收集 MCP 服务器的工具列表：
 
 ```python
 tools = []
@@ -29,15 +29,15 @@ while True:
     cursor = result["nextCursor"]
 ```
 
-Against one server the client sees only the first page, and the trace shows a single request. Read the code and find the bug. Then name two more things a client must never do with a cursor.
+面对某台服务器时，客户端只拿到了第一页，请求追踪里也只有一条请求。请阅读代码并找出缺陷，然后说出客户端绝不能对游标（cursor）做的另外两件事。
 
 ## Short answer
 
-The loop tests the cursor for truthiness, and an empty string is a valid cursor. The server returned `""` after its first page, the test read it as false, and the loop stopped before the second request. Stop only when `nextCursor` is absent or `null`, and send the value back exactly as received. A client must also never decode a cursor or compare two cursors for order.
+这段循环对游标做了真值判断，但空字符串同样是合法的游标。服务器在第一页后返回了 `""`，真值检查将其判为假，导致循环在发出第二次请求前就中止了。客户端应当只在 `nextCursor` 缺失或为 `null` 时停止，并原封不动地把收到的值回传。此外，客户端也绝不能解码游标，或者比较两个游标的先后顺序。
 
 ## Full answer
 
-### The one decision a client gets
+### 客户端唯一的判断依据
 
 ```python
 if result.get("nextCursor") is None:
@@ -45,29 +45,29 @@ if result.get("nextCursor") is None:
 cursor = result["nextCursor"]
 ```
 
-The server chooses the page size and the cursor format. The sample server in the lesson deliberately returns `""` after its first page, and the correct trace is one request with no cursor followed by one request with the cursor `""`.
+分页大小和游标格式均由服务器决定。课程中的示例服务器故意在第一页之后返回 `""`，正确的追踪记录应当是一次不带游标的请求，紧跟着一次携带游标 `""` 的请求。
 
-### Cursors are opaque
+### 游标是不透明的
 
-Do not decode a cursor, increment it, compare it with a prior cursor, or infer a page number from it. A server may sign a cursor, bind it to a catalog version, or map it to private state. That is the server's detail and may change without notice. An invalid cursor returns JSON-RPC invalid params, `-32602`.
+不要解码游标、不要自增游标、不要拿它和之前的游标比较大小，也不要从中推算页码。服务器可能会对游标签名、将其绑定到某个目录版本，或将其映射到服务端私有状态。这些都是服务器内部实现细节，随时可能无通知变更。无效游标会返回 JSON-RPC 参数无效错误 `-32602`。
 
-### Why the bug matters
+### 为什么这个缺陷很关键
 
-The tool list is the first gate of the contract pipeline: discover, admit, invoke, execute, consume. A client that drops the last pages exposes a partial catalog to the model and may miss the descriptor it was asked to admit or reject. Discovery must be deterministic and complete before admission starts.
+工具列表是契约流水线的第一道关卡：发现、准入、调用、执行、消费。客户端一旦漏掉后面的分页，就会向模型暴露残缺的工具目录，甚至错过本该放行或拦截的描述符。在准入阶段开始之前，发现过程必须是确定且完整的。
 
 ## Follow-ups
 
-- **Level 2:** A page arrives with `nextCursor` present and an empty `tools` array. Do you continue? Expected: yes; continue whenever `nextCursor` is present and not `null`.
-- **Level 2:** A cursor looks like base64. May the client decode it to skip ahead? Expected: no; the value is opaque, and the server may sign it or bind it to a catalog version.
-- **Level 3:** What should a server put in a cursor so that a client cannot misuse it? Expected: a signed or server-mapped token, bound to a catalog version where needed, with an invalid or stale value rejected as `-32602`.
-- **Level 4:** What evidence proves complete paginated discovery for a gateway? Expected: the page trace, the admitted and rejected descriptor sets, and a check that repeated calls give the same logical order.
+- **Level 2:** 收到的一页中 `nextCursor` 存在，但 `tools` 数组是空的，还要继续吗？ Expected: 要继续；只要 `nextCursor` 存在且不为 `null`，就应当继续分页。
+- **Level 2:** 游标看起来像 base64 编码，客户端可以解码跳过中间页吗？ Expected: 不可以；该值是不透明的，服务器可能对其签名或将其绑定到特定目录版本。
+- **Level 3:** 服务器应该在游标里放什么，才能防止客户端滥用？ Expected: 放入经过签名或服务端映射的令牌，并在需要时绑定目录版本；遇到无效或过期游标时以 `-32602` 拒绝。
+- **Level 4:** 哪些证据能够证明网关完成了完整的分页发现？ Expected: 完整的分页请求追踪、已准入与被拒绝的描述符集合，以及重复调用返回相同逻辑顺序的校验记录。
 
 ## Wrong answers
 
-- "An empty string means no more pages." It is a valid cursor. Only absence or `null` ends the loop.
-- "Parse the cursor to compute the page number." The format belongs to the server and may be signed or private state.
-- "Compare the new cursor with the old one to detect a loop." Clients must not compare cursors for ordering.
+- "空字符串就代表没有下一页了。" 空字符串是合法游标，只有字段缺失或为 `null` 才标志着循环结束。
+- "解析游标来计算当前页码。" 游标格式归服务器所有，可能是签名数据或服务端私有状态。
+- "把新游标和旧游标做比较以检测死循环。" 客户端绝不能对游标进行顺序比较。
 
 ## Taught in
 
-The [tool contracts lesson](../../../phases/13-tools-and-protocols/28-mcp-tool-contracts-and-content/) shows the two-request cursor trace and the opaque-cursor rule.
+[MCP 工具契约与内容课程](../../../phases/13-tools-and-protocols/28-mcp-tool-contracts-and-content/)展示了双请求的游标追踪记录以及不透明游标规则。

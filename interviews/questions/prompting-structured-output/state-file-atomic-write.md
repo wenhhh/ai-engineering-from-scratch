@@ -1,6 +1,6 @@
 ---
 id: state-file-atomic-write
-title: Review a state write that can corrupt the next session
+title: 审查可能损坏下次会话的状态写入代码
 card: prompting-structured-output
 kind: code-reading
 level: 4
@@ -16,7 +16,7 @@ related: [prompting-structured-output/take-home-two-tier-memory]
 updated: 2026-11-03
 ---
 
-An agent workbench persists its state between sessions with this code. Review it. What can go wrong, what does the lesson's writer do instead, and what else belongs around the write?
+一个智能体工作台使用下面这段代码在会话之间持久化状态。请审查这段代码：它可能出什么问题，课程中的写入器采用了什么替代做法，围绕这次写入还应该补充哪些机制？
 
 ```python
 def save_state(path, state):
@@ -28,50 +28,50 @@ def save_state(path, state):
 
 ## Short answer
 
-Two faults. A crash in the middle of the write leaves a truncated file that the next session loads as corrupt state, and the silent except hides it, so the agent resumes against garbage with no signal. The lesson's writer creates a temp file in the same directory, writes, syncs to disk and renames over the target, so the file on disk is either the old version or the new one. Around it belong a schema check that refuses a bad state before it is written, a version field with a migration path, and idempotency keys for tool calls that are not safe to repeat.
+这段代码存在两个缺陷。写入中途崩溃会留下截断的文件，导致下一次会话加载损坏的状态；而静默捕获异常掩盖了错误，使智能体在毫无告警的情况下基于垃圾数据恢复运行。课程的写入器会在同一目录下创建临时文件，写入内容并刷盘同步后重命名覆盖目标文件，从而保证磁盘上的文件要么是旧版本、要么是新版本。此外还应在写入周围加上写入前拒绝坏状态的模式校验、带迁移路径的版本号，以及针对非幂等工具调用的幂等键机制。
 
 ## Full answer
 
-### The two bugs
+### 两个代码缺陷
 
-The lesson points at a bug report from an open-source project in March 2026 with this exact shape: the state file was written with a plain text write and exceptions were caught and silenced. Partial writes left sessions resuming against corrupt state with no signal. The first bug is the non-atomic write. The second is the except clause that turns a loud failure into a quiet one.
+课程引用了一个开源项目在 2026 年三月出现的真实故障报告，代码形态完全相同：状态文件通过普通文本写入直接覆盖，且异常被捕获后静默吞掉。部分写入导致会话在没有任何报错信号的情况下从损坏状态恢复。第一个缺陷是非原子写入，第二个缺陷是把显性故障变成隐性静默的 except 分支。
 
-### The atomic writer
+### 原子写入器的实现
 
-1. Create a temp file with `tempfile.mkstemp` beside the target, inside its directory.
-2. Write the content.
-3. `fsync` so the bytes reach the disk.
-4. `os.replace` the temp file over the target, which is an atomic rename on POSIX and on Windows.
+1. 使用 `tempfile.mkstemp` 在目标文件同一目录下创建临时文件。
+2. 写入完整内容。
+3. 调用 `fsync` 确保字节真正落盘。
+4. 调用 `os.replace` 用临时文件替换目标文件，这在 POSIX 和 Windows 上都是原子重命名。
 
-A reader sees the old file or the new file, never a mix.
+读取方看到的要么是完整旧文件，要么是完整新文件，绝不会读到写了一半的混合态。
 
-### Schema first
+### 模式校验先行
 
-The state file carries a contract: required keys, an enum of allowed status values, forbidden values such as null for an array, a pattern for task ids, and a `schema_version` integer. The manager validates before it writes, so a bad write is a refused write, and it refuses to load a file at a version it cannot migrate. A migration script ships with every schema bump and runs idempotently on startup.
+状态文件必须携带契约：必填字段、允许的状态枚举值、禁止出现的值（例如数组位置不允许为 null）、任务 ID 的正则格式，以及整数类型的 `schema_version`。管理器在写入前先校验，坏状态会被直接拒绝写入；读取时若遇到无法迁移的版本也会拒绝加载。每次模式版本升级都必须附带幂等迁移脚本，并在启动时自动执行。
 
-### Around the write
+### 围绕状态写入的配套机制
 
-- **Idempotency keys.** If a crash lands between a tool call and its checkpoint, recovery retries the call. Fine for a read; dangerous for an email or a database insert. Log a started record with the call id before execution and a completed record with the result after it. On retry, a call with a completed record is skipped and its stored result is used. A call with only a started record may or may not have run, so reconcile it first, for example by asking the target system whether that idempotency key was applied, before you repeat or skip it.
-- **Small state, separate artifacts.** Transcripts, generated files and data sets live in their own files or in object storage; the state holds only the paths.
-- **Event log plus snapshot.** Append every mutation to an event log and snapshot the state on a schedule; resume reads the snapshot and replays later events, which also lets you replay agent decisions when debugging.
+- **幂等键。** 如果崩溃恰好发生在工具调用之后、检查点落盘之前，恢复流程会重试该调用。对于只读查询这没问题，但对于发邮件或数据库插入就非常危险。应在执行前记录带调用 ID 的「已启动」记录，执行后记录带结果的「已完成」记录。重试时，已有完成记录的调用直接跳过并复用存储的结果；只有启动记录的调用可能已经执行也可能未执行，必须先向目标系统核对（例如查询该幂等键是否已生效）再决定重放还是跳过。
+- **保持状态精简，产物独立存放。** 对话记录、生成的文件和数据集应存放在各自的文件或对象存储中，状态文件里只保留路径引用。
+- **事件日志加快照。** 把每次状态变更追加写入事件日志，并按计划生成状态快照；恢复时读取快照并重放后续事件，这也便于在调试时回放智能体的决策过程。
 
-### What belongs in the file
+### 状态文件里应该放什么
 
-The active task id, the files touched this session, the assumptions made, open blockers and the next action. Not raw transcripts, reasoning traces, sampled completions or vendor model ids. The test is whether the entry would be useful three months from now in a CI rerun.
+当前活跃任务 ID、本会话修改过的文件、做出的假设、未解除的阻塞项以及下一步动作。不应放入原始对话记录、推理轨迹、采样补全文本或供应商模型 ID。判断标准是：三个月后在 CI 重跑时这条记录是否还有用。
 
 ## Follow-ups
 
-- **Level 3:** Why does the temp file live in the same directory as the target? Expected: so the final step is a rename on the same filesystem and stays atomic; the lesson's recipe is a temp file beside the target, write, sync, replace.
-- **Level 4:** An agent crashes after a tool call and before the checkpoint. What goes wrong on recovery, and what fixes it? Expected: the call is retried, which is dangerous for an email or an insert; log a started record with the call id before execution and a completed record with the result after it; reuse the result of a completed call, and reconcile a call that has only a started record before you repeat it.
-- **Level 4:** Two agents write the same state file within 50 ms. What does the atomic rename save, and what does it not? Expected: it prevents a torn file, so each reader sees one complete version; it does not stop the second write from replacing the first, which needs coordination between the writers.
-- **Level 4:** What belongs in the state file and what does not? Expected: the active task, touched files, assumptions, blockers and the next action; not transcripts, reasoning traces, completions or vendor model ids, and large artifacts only by path.
+- **Level 3:** 为什么临时文件必须建在目标文件所在的同一个目录里？ Expected: 这样最后一步才能在同一文件系统内完成重命名并保持原子性；课程的标准做法是同目录建临时文件、写入、刷盘、替换。
+- **Level 4:** 智能体在一次工具调用后、检查点写入前崩溃，恢复时会出什么问题，如何解决？ Expected: 恢复时会重放该调用，对发邮件或写库等操作很危险；应在调用前记录带调用 ID 的启动记录并在调用后记录带结果的完成记录，恢复时复用已完成调用的结果，对只有启动记录的调用则先核对状态再决定是否重放。
+- **Level 4:** 两个智能体在 50 ms 内先后写入同一个状态文件，原子重命名能保住什么，保不住什么？ Expected: 它能防止文件撕裂，保证每个读者看到的都是某个完整版本；但它无法阻止第二次写入覆盖第一次的修改，并发写入需要写入方之间的协调机制。
+- **Level 4:** 状态文件里应该记录什么，不应该记录什么？ Expected: 应记录活跃任务、修改文件、假设、阻塞项与下一步动作；不要记录对话全文、推理轨迹、补全输出或供应商模型 ID，大体积产物只存路径引用。
 
 ## Wrong answers
 
-- "Catch the exception and keep going, the next write will fix it." The silent except is the second bug; it hides a truncated file that the next session loads.
-- "Write to a temp file, then copy it over the target." A copy can be interrupted too; the atomic step is the rename.
-- "Store the full transcript in the state so nothing is lost." Transcripts are telemetry, not durable state; keep the file small and keep artifacts in separate files with only their paths in state.
+- "把异常吞掉继续跑，下次写入自然就覆盖修复了。" 静默 except 正是第二个缺陷；它会掩盖已经写残的文件，让下次会话读入损坏状态。
+- "先写到临时文件，再复制到目标路径覆盖。" 复制过程同样可能被中断；只有同文件系统下的重命名才是原子步骤。
+- "把完整对话记录都存进状态文件里以防丢失。" 对话记录属于遥测日志而非持久状态；状态文件要保持精简，大产物单独存文件并在状态中只放路径。
 
 ## Taught in
 
-The lesson [repo memory](../../../phases/14-agent-engineering/34-repo-memory-and-state/) gives the atomic write recipe, the schema-first contract, idempotency keys and the event log pattern.
+课程[仓库记忆](../../../phases/14-agent-engineering/34-repo-memory-and-state/)给出了原子写入配方、模式契约、幂等键和事件日志模式。

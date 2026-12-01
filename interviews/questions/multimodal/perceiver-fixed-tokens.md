@@ -1,6 +1,6 @@
 ---
 id: perceiver-fixed-tokens
-title: Any number of images, a fixed number of tokens each
+title: 任意数量图像如何转为固定长度 token
 card: multimodal
 kind: concept
 level: 2
@@ -16,51 +16,51 @@ related: [multimodal/image-tokens-per-image]
 updated: 2026-11-03
 ---
 
-A model must take a prompt with any number of images, some small and some large, interleaved with text, and then caption the last image from a few in-context examples. Explain the module that makes the number and the size of the images manageable, and how a text token knows which image to look at.
+一个模型需要接收包含任意数量、大小不一图像的图文交错提示词，并根据前几个上下文示例为最后一张图生成描述。请解释是哪个模块让图像的数量和尺寸变得可控，以及文本 token 如何知道自己该关注哪一张图。
 
 ## Short answer
 
-A resampler with a fixed set of learned latent vectors turns the patch tokens of each image into a fixed number of visual tokens. In the reference design, 64 latents attend over however many patches the encoder produced, 196 for a small image or 900 for a large one, through six blocks of cross-attention and self-attention, and every image exits as 64 tokens of one width. Text tokens then read those tokens through gated cross-attention layers inserted between the frozen language model blocks, and a mask lets each text token attend only to the latents of the most recent image before it in the sequence.
+重采样器（Resampler）利用一组固定数量的可学习隐向量，将每张图像产生的图块 token 压缩为固定数量的视觉 token。在参考设计中，64 个隐向量通过六层交叉注意力与自注意力模块，对编码器输出的全部图块（小图 196 个或大图 900 个）做注意力聚合，最终每张图都输出 64 个同宽度的 token。随后文本 token 通过插入在冻结语言模型层间的门控交叉注意力层读取这些视觉特征，并借助注意力掩码限制每个文本 token 仅关注序列中紧邻其前的最近一张图的隐向量。
 
 ## Full answer
 
-### The resampler
+### 重采样器
 
-Each block does two things. The K latents cross-attend to the N patch tokens, with queries from the latents and keys and values from the patches; then the latents run self-attention and a feed-forward layer among themselves. After six blocks the output is K tokens of width 1024, whatever N was. For video the resampler runs on each frame, with a temporal position encoding, so the frame count times 64 is the token count of the clip.
+每个模块包含两步操作。先由 K 个隐向量对 N 个图块 token 做交叉注意力，查询（Query）来自隐向量，键（Key）和值（Value）来自图块；随后隐向量内部执行自注意力与前馈网络。经过六层之后，无论输入 N 是多少，输出一律是 K 个宽度为 1024 的 token。处理视频时，重采样器逐帧运行并加入时间位置编码，因此整段视频的总视觉 token 数等于帧数乘以 64。
 
-### Why fixed matters
+### 为什么固定长度很关键
 
-Interleaved prompts have zero, one or many images. With a fixed count per image, what any one text token sees in cross-attention has the same shape whatever the prompt. The total grows with the image count, but each text token reads one image's latents.
+图文交错的提示词可能包含零张、一张或多张图像。将每张图的输出固定为相同数量后，无论提示词结构如何变化，单个文本 token 在交叉注意力中看到的形状始终一致。视觉特征总量仍随图像张数增长，但每个文本 token 只读取其中某一张图的隐向量。
 
-### The gated bridge
+### 门控桥接层
 
-Between every fourth block of the frozen language model sits a new cross-attention layer with a residual gate: the output equals the block output plus the hyperbolic tangent of a learned scalar times the cross-attention. The scalar starts at zero, so at initialization the new layers do nothing, and the model is exactly the pretrained text model.
+在冻结语言模型每隔四层的位置插入一个新的交叉注意力层，并带有残差门控：层输出等于原模块输出加上可学习标量的双曲正切值乘以交叉注意力结果。该标量初始化为零，因此训练伊始新插入层不起作用，模型行为与预训练纯文本模型完全一致。
 
-### The mask
+### 掩码机制
 
-In a sequence like image A, caption A, image B, caption B, image C, question, a text token attends only to the resampler tokens of the most recent image before it; the other images are masked. Attending to all preceding images is a valid alternative; the reference design chose the most recent one.
+在诸如“图像 A、描述 A、图像 B、描述 B、图像 C、问题”的序列中，文本 token 只关注序列中排在它前面最近那张图像的重采样 token，其余图像均被屏蔽。让文本关注前面所有图像也是一种可行方案，参考设计选择了只看最近一张。
 
-### In-context few-shot
+### 上下文少样本能力
 
-Three image and caption pairs followed by a new image form a prompt that the frozen language model already knows how to complete. The gated layers feed it image content, and its in-context learning carries over without a gradient step. That is the point of keeping the language model frozen and the gate at zero.
+三组图文对后面紧跟一张新图像，正好构成冻结语言模型原本就擅长的文本续写形式。门控层把图像内容送入模型内部，使其上下文学习能力无需任何梯度更新即可直接迁移过来。这正是保持语言模型冻结且将门控初始化为零的用意所在。
 
-### Against the single-input bridge
+### 与单输入桥接层的对比
 
-The query-based bridge from the earlier lesson also uses learned queries, but once, at the input layer, with 32 queries. The resampler plus gated cross-attention reads the latents every few layers, which costs more parameters and compute and buys interleaving and few-shot behavior.
+前面课程提到的基于查询的桥接层同样使用可学习查询向量，但只在输入层执行一次压缩，采用 32 个查询。重采样器配合门控交叉注意力则是每隔几层读取一次隐向量，虽然增加了参数量与计算开销，却换来了多图交错处理和少样本泛化能力。
 
 ## Follow-ups
 
-- **Level 2:** Why does the latent side supply the query vectors and the patch side the rest, not the other way around? Expected: the output has one row per query, so queries from the latents give a fixed number of rows; the reverse would give one row per patch again.
-- **Level 2:** What does the temporal encoding do for video? Expected: each frame gives the same 64 latents, so without a time signal the model cannot tell the first frame from the last; the encoding marks the frame index.
-- **Level 3:** Why mask to the most recent image instead of all preceding images? Expected: it keeps the shape each text token sees constant and matches the interleaved reading order, where a caption describes the image before it; seeing all images is the alternative with a different trade-off.
-- **Level 3:** A fine-tune of a model like this lost text-only quality. Where do you look? Expected: the gate; if it opened too wide too fast, visual noise overwrote the text residual stream, so compare the gate values by layer with the base.
+- **Level 2:** 为什么由隐向量提供查询向量、图块提供键值向量，而不是反过来？ Expected: 注意力输出的行数等于查询向量的个数，因此由隐向量作为查询才能保证输出行数固定；如果反过来，输出行数又会变回与图块数量相同。
+- **Level 2:** 处理视频时时间位置编码起什么作用？ Expected: 每一帧都会生成相同形状的 64 个隐向量，如果没有时间信号，模型无法区分首帧和尾帧；位置编码用于标记帧序号。
+- **Level 3:** 为什么掩码只开放最近一张图像，而不是前面出现过的所有图像？ Expected: 这样能让每个文本 token 看到的上下文形状保持恒定，也契合“紧随图像后的文字描述该图像”的交错顺序；开放所有前置图像则是另一种取舍不同的设计。
+- **Level 3:** 微调此类模型时纯文本能力退化了，应该排查哪里？ Expected: 检查残差门控标量；如果门控在训练初期张开过快过大，视觉噪声会冲垮文本残差流，应将各层门控值与基础模型对比。
 
 ## Wrong answers
 
-- "Pad every image to the same number of patches." Padding wastes compute on large images and loses detail on small ones; the resampler gives a fixed count without either.
-- "Let the text tokens attend to all image patches directly." The count then varies per image and per prompt, and a prompt with many images floods the attention; the latents keep it fixed.
-- "Initialize the gate open so that the model learns faster." An open gate at step zero destroys the frozen language model's text behavior; a start at zero is what preserves it.
+- "把每张图都填充到相同的图块数量。" 填充会在大图上浪费算力并在小图上损失细节；重采样器无需填充或裁切即可实现固定 token 数量。
+- "让文本 token 直接对所有图像图块做注意力。" 这样每张图、每条提示词的序列长度都会变化，多图输入会迅速撑爆注意力计算；隐向量层才能锁住尺寸。
+- "将门控初始化为打开状态以加快收敛。" 第零步就打开门控会破坏冻结语言模型的原有文本表征；从零开始初始化才是保护预训练能力的关键。
 
 ## Taught in
 
-The [Flamingo lesson](../../../phases/12-multimodal-ai/04-flamingo-gated-cross-attention/) walks the resampler, the gated layers and the interleaved mask, and the [BLIP-2 lesson](../../../phases/12-multimodal-ai/03-blip2-qformer-bridge/) gives the query bridge that it is compared with.
+[Flamingo 课程](../../../phases/12-multimodal-ai/04-flamingo-gated-cross-attention/) 详细推导了重采样器、门控层与交错掩码，[BLIP-2 课程](../../../phases/12-multimodal-ai/03-blip2-qformer-bridge/) 则给出了用于对比的查询桥接结构。

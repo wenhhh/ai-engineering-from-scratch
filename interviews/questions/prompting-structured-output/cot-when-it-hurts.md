@@ -1,6 +1,6 @@
 ---
 id: cot-when-it-hurts
-title: Where step-by-step prompting helps and where it costs
+title: 分步提示在哪些场景有效，在哪些场景增加开销
 card: prompting-structured-output
 kind: concept
 level: 1
@@ -16,48 +16,48 @@ related: [prompting-structured-output/self-consistency-at-temperature-zero, prom
 updated: 2026-11-03
 ---
 
-Your team adds "think step by step" to every prompt in the product, including a high-volume classifier and the calls to a reasoning model. Where does that help, where does it hurt, and why?
+你的团队在产品中的每一个提示词里都加上了「请一步步思考（think step by step）」，包括高并发分类器和对推理模型的调用。这种做法在哪里有效，在哪里会适得其反，原因是什么？
 
 ## Short answer
 
-It helps on multi-step problems, where each reasoning token becomes context for the next one and the model computes its way to the answer. It hurts on simple recall and single-step classification, where it adds 50 to 200 tokens of reasoning per query for no gain, and on reasoning models, which already run a chain of thought internally and can get worse with the extra instruction. Pick the technique per task from the accuracy requirement, the latency budget and the cost.
+它适用于多步推理问题，因为每生成一个推理词元都会成为后续词元的上下文，让模型逐步推导出答案。它在简单记忆检索和单步分类任务上会起反作用，不仅毫无收益，还会在每次查询中增加 50 到 200 个推理词元；在推理模型上同样适得其反，因为这类模型内部本就会运行思维链，额外的指令反而可能降低表现。应根据具体任务的准确率要求、延迟预算和成本来选择提示技术。
 
 ## Full answer
 
-### Why it works
+### 为什么它有效
 
-A transformer without a visible chain has to compress all the reasoning into the hidden state of one forward pass. With the chain, the intermediate steps are tokens, and every token extends the context for the next. On the grade-school math benchmark the lesson shows one model moving from 78 percent zero-shot to 91 percent with the phrase alone and to 95 percent with worked examples.
+没有可见推理链的 Transformer 必须在单次前向传播的隐藏状态中压缩完成全部推理。加入思维链后，中间步骤变成词元，每一个词元都会为下一个词元扩展上下文。在小学数学基准测试中，课程展示了一个模型从零样本的 78% 提升到仅加提示语的 91%，再提升到附带示例后的 95%。
 
-### Where it does not pay
+### 哪些场景不划算
 
-- **Simple factual recall and single-step classification.** There is nothing to reason through, and the chain is pure overhead.
-- **High-throughput, low-complexity tasks.** The 50 to 200 extra tokens on every call are cost and latency.
-- **Reasoning models.** They run the chain internally before they answer; the instruction is redundant and sometimes counterproductive.
-- **Wide search problems.** On the lesson's arithmetic puzzle, standard prompting solved 7.3 percent of cases, a single chain solved 4.0 percent, and a tree search over branches solved 74 percent.
+- **简单事实检索和单步分类。** 没有需要推导的步骤，思维链纯粹是额外开销。
+- **高吞吐、低复杂度任务。** 每次调用多出 50 到 200 个词元，意味着直接增加成本和延迟。
+- **推理模型。** 它们在作答前已经在内部运行思维链；外部再加这句指令既多余，有时还会适得其反。
+- **宽广搜索问题。** 在课程的算术谜题中，标准提示解出了 7.3% 的用例，单条思维链只解出 4.0%，而多分支树搜索解出了 74%。
 
-### Choose per task
+### 按任务选择技术
 
-| Technique | Calls | Token overhead | Fits |
+| 技术 | 调用次数 | 词元开销 | 适用场景 |
 |---|---|---|---|
-| Zero-shot | 1 | none | simple tasks |
-| Few-shot | 1 | 200 to 500 tokens | format matching |
-| Zero-shot chain | 1 | 50 to 200 tokens | a quick reasoning lift |
-| Few-shot chain | 1 | 300 to 600 tokens | the best single call |
-| Self-consistency with 5 samples | 5 | five times the tokens | high-stakes reasoning |
+| 零样本（Zero-shot） | 1 | 无 | 简单任务 |
+| 少样本（Few-shot） | 1 | 200 到 500 词元 | 格式匹配 |
+| 零样本思维链 | 1 | 50 到 200 词元 | 快速提升推理能力 |
+| 少样本思维链 | 1 | 300 到 600 词元 | 单次调用最佳效果 |
+| 5 次采样自一致性 | 5 | 五倍词元 | 高风险推理任务 |
 
 ## Follow-ups
 
-- **Level 1:** Why does writing the steps out raise accuracy? Expected: each reasoning token becomes context for the next token, so the model computes the answer in steps instead of in one pass.
-- **Level 2:** What does the classifier pay for the extra phrase? Expected: 50 to 200 tokens of reasoning per query, which at volume is cost and latency for no accuracy gain.
-- **Level 2:** Why leave the phrase out for a reasoning model? Expected: it already runs its chain internally before the answer, so the instruction is redundant and sometimes counterproductive.
-- **Level 3:** Is there a task where a single chain is worse than a plain answer? Expected: yes, the lesson's search puzzle, where the chain solved fewer cases than standard prompting and a tree search solved most.
+- **Level 1:** 为什么把推理步骤写出来能提高准确率？ Expected: 每个推理词元都会成为下一个词元的上下文，模型得以分步计算答案，而不是在单次前向传播中硬算。
+- **Level 2:** 高并发分类器加上这句提示词会付出什么代价？ Expected: 每次查询多出 50 到 200 个推理词元，在大流量下会白白增加成本和延迟，却没有准确率提升。
+- **Level 2:** 为什么调用推理模型时不应该加这句提示词？ Expected: 推理模型在作答前已经在内部执行推理链，额外指令不仅多余，有时还会适得其反。
+- **Level 3:** 是否存在单条思维链反而不如直接作答的任务？ Expected: 存在，例如课程中的搜索类算术谜题，单条思维链解出的题比标准提示还少，而树搜索解出了绝大多数。
 
 ## Wrong answers
 
-- "It never hurts, worst case it is neutral." It costs tokens on every call, and it lowered accuracy on the wide search puzzle and on reasoning models.
-- "Few-shot and chain of thought are the same thing." Few-shot shows examples; chain of thought shows reasoning; the two combine into few-shot chain of thought.
-- "Always run it at temperature zero." A single chain at zero is fine, but sampling several chains for a vote needs temperature above zero, or every sample is identical.
+- "加上它总没坏处，最差也就是没变化。" 每次调用都会额外消耗词元，而且在宽广搜索谜题和推理模型上还会拉低准确率。
+- "少样本和思维链是一回事。" 少样本提供的是输入输出示例，思维链展示的是推理步骤；两者结合才是少样本思维链。
+- "思维链一定要在温度为零时运行。" 单条思维链设为零没问题，但要对多条思维链采样投票时必须使用大于零的温度，否则所有样本都一模一样。
 
 ## Taught in
 
-The lesson [few-shot and chain-of-thought](../../../phases/11-llm-engineering/02-few-shot-cot/) gives the mechanism, the benchmark table, the cases where the chain hurts and the technique comparison.
+课程[少样本与思维链](../../../phases/11-llm-engineering/02-few-shot-cot/)给出了机制原理、基准对比表、思维链失效的场景以及不同技术的对比。

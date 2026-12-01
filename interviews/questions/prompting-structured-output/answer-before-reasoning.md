@@ -1,6 +1,6 @@
 ---
 id: answer-before-reasoning
-title: Valid JSON, worse accuracy, and the field order to blame
+title: JSON 合法但准确率下降，问题出在字段顺序
 card: prompting-structured-output
 kind: debug
 level: 2
@@ -16,46 +16,46 @@ related: [prompting-structured-output/json-mode-is-not-a-schema, prompting-struc
 updated: 2026-11-03
 ---
 
-A classifier uses constrained decoding with a schema of two fields, `answer` and `reasoning`, in that order. The output is always valid JSON and the accuracy is worse than the free-text version was. What is wrong?
+一个分类器使用约束解码，模式（Schema）按顺序包含 `answer` 和 `reasoning` 两个字段。输出始终是合法 JSON，但准确率比自由文本版本更低。问题出在哪里？
 
 ## Short answer
 
-The field order. The model commits to the answer before it writes any reasoning, so the reasoning tokens never shape the answer, and you lose the gain that step-by-step gives. Put `reasoning` first and `answer` last; the schema stays valid, and no validator will ever flag the difference, because the order is logic and not formatting.
+问题出在字段顺序。模型在写出任何推理过程之前就已经确定了答案，因此推理词元无法影响答案，也就失去了分步思考带来的收益。将 `reasoning` 放在前面、`answer` 放在最后即可修复，模式依然合法，而且没有任何校验器会报出这种差异，因为顺序属于逻辑问题而非格式问题。
 
 ## Full answer
 
-### The pitfall
+### 常见陷阱
 
-The constrained decoding lesson calls it the pitfall that costs you. With `answer` first, the model writes the decision token at the first position where the grammar allows it, and the reasoning that follows is a story about a choice already made. With `reasoning` first, the chain comes before the decision, and the decision token is conditioned on it. Both documents validate. Only one is right.
+约束解码课程将其称为会让你付出代价的陷阱。当 `answer` 在前时，模型会在语法允许的第一个位置就写出决策词元，随后生成的推理过程只是在为既定选择自圆其说。而当 `reasoning` 在前时，推理链会先于决策出现，决策词元就可以以推理链为条件生成。两种文档都能通过模式校验，但只有一种是对的。
 
-The lesson's skill refuses any design that puts an `answer` or `decision` field before the reasoning fields.
+该课程提供的技能明确拒绝任何将 `answer` 或 `decision` 字段置于推理字段之前的设计。
 
-### Neighbors of the same mistake
+### 同类常见错误
 
-| Schema choice | What goes wrong | Fix |
+| 模式选择 | 问题表现 | 修复方法 |
 |---|---|---|
-| A strict pattern for a value that can be missing, such as a date | the model invents a value to satisfy the grammar | allow null or a sentinel |
-| A field left optional that matters | the model omits it when it is inconvenient | make it required and allow null, so the absence is explicit |
-| Nesting four levels deep or more | each level is one more place to lose the structure | flatten |
-| An enum with thousands of options | the grammar compiles slowly or times out | predict a short list of candidates first, then constrain to it |
+| 对可能缺失的值（如日期）使用严格正则模式 | 模型为了满足语法而编造数值 | 允许 null 或设置哨兵值 |
+| 将重要字段设为可选 | 模型在不便处理时会直接省略该字段 | 设为必填并允许 null，使缺失变为显式表达 |
+| 嵌套层级达到四层或更深 | 每多一层就多一处丢失结构的风险 | 扁平化结构 |
+| 包含数千个选项的枚举 | 语法编译缓慢甚至超时 | 先预测一个简短的候选列表，再对其做约束 |
 
-### Why the unconstrained reply did better
+### 为什么无约束的回复反而更好
 
-A free-text reply tends to explain before it concludes, so it had the chain by accident. The constrained schema removed it. The fix restores it on purpose.
+自由文本回复往往会先解释再下结论，相当于无意中保留了推理链。约束模式把它拿掉了。修复方式就是有意识地恢复它。
 
 ## Follow-ups
 
-- **Level 2:** Why can no validator catch this? Expected: both orders are valid against the schema; the harm is in what the model has seen when it writes the answer token.
-- **Level 2:** The schema forces a date pattern and the model fills in dates that are not in the text. Which related mistake is that? Expected: a grammar too strict for missing data; allow null or a sentinel so the model does not invent a value.
-- **Level 3:** A field is optional and the model leaves it out when it matters. What do you change? Expected: make it required and allow null, so the model has to state that the value is missing.
-- **Level 3:** The schema nests four levels deep and errors rise. What do you do? Expected: flatten, because each level of nesting is one more place to lose track of the structure.
+- **Level 2:** 为什么没有任何校验器能发现这个问题？ Expected: 两种顺序对模式来说都是合法的；问题出在模型写出答案词元之前看到了什么上下文。
+- **Level 2:** 模式强制要求日期格式，模型却填入了原文里并不存在的日期。这属于哪种同类错误？ Expected: 对缺失数据使用了过严的语法；应允许 null 或哨兵值，避免模型自行编造数值。
+- **Level 3:** 某个字段设为可选后，模型经常在关键时刻漏掉它。你会如何修改？ Expected: 将其设为必填并允许 null，迫使模型显式说明该值缺失。
+- **Level 3:** 模式嵌套到四层深时错误率明显上升。应该怎么处理？ Expected: 扁平化结构，因为每多一层嵌套就多一处容易丢失结构的位置。
 
 ## Wrong answers
 
-- "Constrained decoding guarantees a correct output." It guarantees the shape; the lesson shows valid JSON with a wrong answer.
-- "Order does not matter in JSON." It does not matter to the parser; it matters to the model, which writes the fields in order.
-- "Add a check that the reasoning supports the answer." That is an eval, not a fix; the fix is to generate the reasoning first.
+- "约束解码能保证输出正确。" 它只保证输出形状正确；课程中明确展示了合法 JSON 却包含错误答案的例子。
+- "JSON 里的字段顺序无关紧要。" 顺序对解析器来说不重要，但对按顺序逐个生成字段的模型至关重要。
+- "加一个检查来验证推理是否支持答案。" 这属于评估手段而非修复方案；真正的修复是先生成推理过程。
 
 ## Taught in
 
-The lesson [constrained decoding](../../../phases/05-nlp-foundations-to-advanced/20-structured-outputs-constrained-decoding/) names the field order pitfall and the strict grammar pitfall, and the lesson [structured outputs](../../../phases/11-llm-engineering/03-structured-outputs/) covers nesting depth and optional fields.
+课程[约束解码](../../../phases/05-nlp-foundations-to-advanced/20-structured-outputs-constrained-decoding/)指出了字段顺序陷阱和严格语法陷阱，课程[结构化输出](../../../phases/11-llm-engineering/03-structured-outputs/)讲解了嵌套深度与可选字段的处理。

@@ -1,6 +1,6 @@
 ---
 id: reward-model-pairwise
-title: Why reward models learn from pairs, not scores
+title: 为什么奖励模型从成对比较而非绝对打分中学习
 card: post-training
 kind: concept
 level: 2
@@ -16,51 +16,51 @@ related: [post-training/kl-penalty-purpose, post-training/reward-up-humans-flat]
 updated: 2026-11-03
 ---
 
-You need a reward model for a helpfulness objective. A product manager suggests asking raters to score each answer from one to ten and regressing on the scores. Why do most pipelines collect pairwise comparisons instead, and what loss do you train with?
+你需要为有帮助性目标训练一个奖励模型。一位产品经理建议让标注员给每条回答按一到十分打分，然后对分数做回归。为什么大多数流水线改用成对比较，训练时又采用什么损失函数？
 
 ## Short answer
 
-People are poor at absolute scores and good at relative judgments, so pipelines show two answers to one prompt and ask which is better. The reward model is the SFT model with its vocabulary head replaced by a scalar head. It trains with the Bradley-Terry loss, the negative log of the sigmoid of the reward difference between the preferred and the rejected answer. The difference in reward becomes a log-odds of preference, which turns many relative judgments into one consistent scale.
+人类不擅长给出稳定的绝对打分，但很擅长做相对比较，因此流水线会针对同一提示词展示两条回答并询问哪条更好。奖励模型通常是将 SFT 模型的词表预测头替换为标量输出头得到的。它使用 Bradley-Terry 损失进行训练，即优选回答与拒选回答奖励差值经过 sigmoid 后的负对数。奖励之差由此转化为偏好的对数几率，把大量零散的相对判断统一到同一把连续标尺上。
 
 ## Full answer
 
-### The loss
+### 损失函数
 
 ```text
 loss = -log( sigmoid( r(x, y_preferred) - r(x, y_rejected) ) )
 ```
 
-The sigmoid of the difference is the probability that the preferred answer wins. Training pushes the preferred reward up and the rejected reward down. The model reads the hidden state at the last position, because causal attention has seen the whole prompt and answer there, and projects it to one number.
+奖励差值经过 sigmoid 后即表示优选回答胜出的概率。训练过程推高优选回答的得分并压低拒选回答的得分。模型读取序列最后一个位置的隐藏状态，因为因果注意力机制在该位置已经看到完整的提示词与回答，再将其投影为一个标量。
 
-### What accuracy to expect
+### 合理的准确率预期
 
-A random reward model ranks half of the pairs right. The reference pipeline in the RLHF lesson trained its reward model on 33,000 comparisons from 40 raters, about 5 minutes each, and reached about 72 percent accuracy on held-out pairs. That sounds low, but the raters agreed with each other about 73 percent of the time. That agreement estimates the noise in the labels. It is not a hard bound, but a score far above it is a reason to look for a leak.
+随机猜测的奖励模型只能答对一半的偏好对。RLHF 课程中的参考流水线由 40 名标注员标注了 33,000 组对比（每条耗时约 5 分钟），训练出的奖励模型在留出偏好对上达到了约 72% 的准确率。这听起来不算高，但标注员之间的一致率本身也只有约 73%。标注员一致率反映了标签中的固有噪声水平。它虽不是硬性上限，但若模型准确率远高于此，就需要排查是否存在数据泄漏。
 
-### Noise in the labels
+### 标签中的噪声
 
-Roughly 30 percent of human labels are noisy or ambiguous. Filter pairs by rater agreement, or add a temperature to the sigmoid. Pairs where both answers are bad still teach the model which one is less bad.
+大约 30% 的人类偏好标注存在噪声或歧义。可以按标注员一致率过滤偏好对，或在 sigmoid 中引入温度系数。即便两条回答质量都很差，成对比较依然能教会模型哪一条相对没那么差。
 
-### Size
+### 模型规模
 
-A reward model that is too small cannot score the policy's outputs faithfully. The lesson's table lists a 6B reward model for a 175B policy in one pipeline, and a 52B reward model trained on 22,000 comparisons in another. Larger reward models gave more stable signals to the RL stage.
+过小的奖励模型无法忠实评价庞大策略模型的输出质量。课程表格列出了两组参考规模：一组为 175B 策略配备了 6B 奖励模型，另一组在 22,000 组对比上训练了 52B 奖励模型。更大的奖励模型能为后续 RL 阶段提供更稳定的信号。
 
-### Where the reward model lives later
+### 奖励模型后续的复用场景
 
-The same scalar head powers best-of-N sampling at decode time and the reward side of reasoning pipelines. It is the entry to the whole alignment stack.
+同一个标量预测头还可用于解码阶段的 N 中选优（best-of-N）采样，以及推理流水线中的奖励打分环节。它是整个对齐技术栈的入口。
 
 ## Follow-ups
 
-- **Level 2:** Why read the last token's hidden state and not a mean over positions? Expected: with a causal mask the last position has attended to the whole sequence, so it holds the most complete summary; mean pooling is an alternative worth a test.
-- **Level 2:** Your reward model ranks 90 percent of the test pairs right. Good news? Expected: suspicious; with rater agreement near 73 percent, that score suggests a leak or a shortcut such as length, so check what the model keys on.
-- **Level 3:** How do you turn comparisons into a reward for several criteria at once? Expected: one reward model per criterion, such as helpfulness and safety, combined with weights; a single model learns a blur of the criteria.
-- **Level 4:** Why does the reward model need protection from the policy later? Expected: it saw only in-distribution answers; a policy under optimization moves off that distribution and finds answers that score high for the wrong reasons, which is why the RL stage carries a KL penalty.
+- **Level 2:** 为什么读取最后一个词元的隐藏状态，而不是对所有位置取平均？ Expected: 在因果掩码下，最后一个位置已经关注过整条序列，包含最完整的全局汇总；平均池化则是值得对照测试的备选方案。
+- **Level 2:** 你的奖励模型在测试偏好对上的排名准确率达到 90%。这是好消息吗？ Expected: 非常可疑；当标注员一致率只有约 73% 时，如此高的分数往往意味着数据泄漏或抓住了长度等捷径特征，必须核查模型究竟依据什么特征打分。
+- **Level 3:** 如果需要同时兼顾多个评价维度，如何把成对比较转化为多维度奖励？ Expected: 为每个维度（如帮助性与安全性）分别训练独立的奖励模型，再按权重组合；单个模型会把多个标准混成模糊的一团。
+- **Level 4:** 为什么后续阶段必须防止策略模型过度迎合奖励模型？ Expected: 因为奖励模型只见过分布内的回答；在优化压力下策略会离开该分布，找出因错误原因获得高分的回答，这正是 RL 阶段必须带 KL 惩罚项的原因。
 
 ## Wrong answers
 
-- "Regress on a one-to-ten score; it is more information per label." Absolute scores drift between raters and sessions; a pairwise judgment is cheap and consistent, and the Bradley-Terry fit recovers a scale from it.
-- "72 percent accuracy means the reward model is broken." The raters agreed only about 73 percent of the time; the model is near the agreement of its labels.
-- "Use a small reward model to save compute." A reward model that cannot represent the policy's outputs gives a noisy signal, and the policy exploits its blind spots.
+- "对一到十分的绝对打分做回归，每条标注信息量更大。" 绝对评分标准会在不同标注员和不同时段之间剧烈漂移；成对判断既便宜又稳定，而 Bradley-Terry 拟合能从中恢复出一致的标尺。
+- "只有 72% 的准确率说明奖励模型训坏了。" 标注员之间的一致率本来就只有约 73%；模型表现已经贴近标签本身的上限。
+- "用个很小的奖励模型来省算力。" 表达能力不足以覆盖策略输出的奖励模型会给出充满噪声的信号，更容易被策略钻空子。
 
 ## Taught in
 
-The [RLHF lesson](../../../phases/10-llms-from-scratch/07-rlhf/) builds the reward model and its pairwise loss, and the [reward modeling lesson](../../../phases/09-reinforcement-learning/09-reward-modeling-rlhf/) places it in the full pipeline.
+[RLHF 课程](../../../phases/10-llms-from-scratch/07-rlhf/)构建了奖励模型及其成对损失函数，[奖励建模课程](../../../phases/09-reinforcement-learning/09-reward-modeling-rlhf/)将其置于完整的对齐流水线中加以阐述。

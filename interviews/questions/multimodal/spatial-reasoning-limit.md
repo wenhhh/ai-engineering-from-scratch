@@ -1,6 +1,6 @@
 ---
 id: spatial-reasoning-limit
-title: A general VLM for which shelf the item is on
+title: 用通用 VLM 判断货架物品空间位置的局限
 card: multimodal
 kind: tradeoff
 level: 2
@@ -16,55 +16,55 @@ related: [multimodal/vlm-three-parts]
 updated: 2026-11-03
 ---
 
-A warehouse team wants a general vision-language model to answer "which shelf is the item on" and "is the box on top of or under the pallet" from camera frames. They plan to ship as soon as a demo works on ten images. What do you tell them?
+某仓储团队希望用通用视觉语言模型读取监控画面，回答“货物在哪个货架上”以及“箱子在托盘上方还是下方”。他们打算在十张图片的演示跑通后立刻上线。你会如何向他们说明风险与方案？
 
 ## Short answer
 
-Spatial relations are the weak spot of today's general-purpose vision-language models: on benchmarks of above and below, left and right, counting and distance they score about 50 to 60 percent, below human level. A demo on ten images proves nothing about that distribution. Build a labelled eval of a few hundred frames with the exact questions first, measure the model, and compare it with a specialised detection or depth model whose box geometry you post-process; if the general model stays, fine-tune it on the task and keep a human-review route for low-confidence answers.
+空间关系正是当今通用视觉语言模型的短板：在上下、左右、计数与距离等基准测试中，通用模型得分仅约 50% 至 60%，明显低于人类水平。十张图的演示完全无法代表真实产线分布。应当先用真实业务提问方式标注几百帧现场画面建立评测集，对比专用目标检测或深度估计模型加上边框几何后处理的方案；若最终仍保留通用模型，则必须针对该任务微调，并为低置信度输出设立人工复核通道。
 
 ## Full answer
 
-### Why the general model struggles
+### 通用模型为何在空间任务上吃力
 
-The model sees projected patch tokens and reasons in language. It learned what is in an image from caption pairs that rarely say where exactly. The lesson's figure for spatial reasoning benchmarks is 50 to 60 percent, and its recommended alternatives for pure spatial tasks are a keypoint or pose estimator, a depth model, or a detector with the box geometry post-processed.
+模型接收的是投影后的图块 token，并在语言空间内做推理。它从图文对学到的是画面“有什么”，却很少精确学习“在何处”。课程给出的空间推理基准参考成绩是 50% 至 60%，对于纯空间定位任务，更稳妥的替代路线是关键点或姿态估计器、深度模型，或目标检测配合边界框几何计算。
 
-### What a real eval looks like
+### 合格评测集应当具备什么
 
-- A few hundred frames from the warehouse cameras, not stock photos, with the two question types written the way the operators will ask them.
-- Labels from two people, with the agreement measured.
-- A split by lighting and camera position, because the demo images will not cover them.
-- A confusion matrix per question type, not one accuracy number.
+- 抽取几百帧真实仓库摄像头画面（而非网图），并按一线操作员的实际问法编写两类问题。
+- 由两名标注员独立标注并统计一致性。
+- 按光照条件和机位角度分层切分，因为十张演示图根本覆盖不到这些变化。
+- 按问题类别输出混淆矩阵，而不是只看单一总准确率。
 
-### The alternatives
+### 候选方案对比
 
-| Approach | Strength | Cost |
+| 方案 | 优势 | 代价 |
 |---|---|---|
-| Detector plus box geometry | exact image-plane above, under, left and right from coordinates | labels for the object classes; no language interface |
-| Depth model plus detector | distance and stacking | calibration per camera |
-| General VLM, zero-shot | any question in plain language | weak on spatial relations; hallucination risk |
-| General VLM, fine-tuned | a plain-language interface with the domain learned | 5,000 to 50,000 labelled examples and hours of GPU time |
+| 目标检测加边界框几何后处理 | 直接基于像素坐标给出精确的上下左右关系 | 需标注目标类别；不具备自然语言交互接口 |
+| 深度估计加目标检测 | 可判断前后距离与堆叠遮挡 | 每台相机需单独标定 |
+| 零样本通用视觉语言模型 | 支持任意自然语言提问 | 空间关系极弱；存在编造幻觉风险 |
+| 微调后的通用视觉语言模型 | 保留自然语言接口同时学到仓储领域分布 | 需要 5,000 至 50,000 条标注样本及数小时 GPU 训练 |
 
-### If the VLM stays
+### 若决定保留视觉语言模型
 
-Fine-tune with low-rank adapters on the attention and projector layers, which the lesson sizes at rank 16 to 64 on one datacenter GPU for 2 to 10 hours. Then monitor hallucination in production: a cross-modal error rate flags answers where the text confidence is high but the image-text similarity is low, and routes them to review.
+可在注意力层和投影层挂载低秩适配器进行微调，课程给出的参考配置为在单张数据中心 GPU 上以秩 16 至 64 训练 2 至 10 小时。上线后必须监控幻觉率：利用跨模态错误率指标标记“文本置信度高但图文相似度低”的回答，并将其拦截至人工复核队列。
 
-### What to tell them
+### 对客户的沟通结论
 
-Ship a measured system, not a demo. Ten images is a smoke test. The eval decides between the detector route and the fine-tuned model, and the hallucination monitor stays whichever route wins.
+要交付经过实测的系统，而不是演示样品。十张图顶多算冒烟测试。先靠评测集决定选用检测路线还是微调模型，无论哪条路线都必须保留线上幻觉监控。
 
 ## Follow-ups
 
-- **Level 2:** Why does a model that captions well fail at which object is on top? Expected: captions describe content, not geometry; the training pairs rarely contain precise relations, and fine position fades as the language model reasons over projected tokens.
-- **Level 2:** What does the detector route lose? Expected: the plain-language interface and the open vocabulary; it answers only the relations you compute from boxes, for the classes you labelled.
-- **Level 3:** How many frames does the eval need, and how do you decide? Expected: enough that each question type and each camera condition has tens of examples; a few hundred in total is the floor, and you grow it where the confusion matrix is unstable.
-- **Level 3:** How does a stronger encoder change the picture? Expected: self-supervised encoders carry more dense spatial features and lead vision-centric benchmarks; swapping the encoder and retraining the projector is the lesson's hard exercise for these tasks.
+- **Level 2:** 为什么一个很会描述画面的模型却经常答错谁在谁上面？ Expected: 图像描述重在内容概括而非几何定位；预训练图文对很少标注精确方位，精细位置信息在语言模型跨投影 token 推理时会逐步衰减。
+- **Level 2:** 改用目标检测路线会失去什么能力？ Expected: 会失去自然语言问答接口和开放词表泛化能力，只能回答预先为已标注类别编写过几何规则的关系。
+- **Level 3:** 评测集需要多少帧画面，如何判断规模是否够用？ Expected: 需确保每种问题类型和每个机位光照组合都有数十个样本；起步至少几百帧，并在混淆矩阵波动大的分片继续补采。
+- **Level 3:** 换用更强的视觉编码器能改善多少？ Expected: 自监督编码器保留了更稠密的空间特征，在视觉中心基准上明显领先；更换编码器并重训投影层正是课程针对这类任务的进阶练习。
 
 ## Wrong answers
 
-- "The demo worked on ten images, so it works." Ten images cannot cover the cameras, the lighting or the relation types; the benchmark figure for this kind of question is near a coin flip for some relations.
-- "A bigger VLM will fix spatial reasoning." Size lifts language reasoning more than geometry; the lesson's advice for pure spatial tasks is a specialised model.
-- "Fine-tune on the demo images." Tens of examples teach nothing and overfit; the fine-tuning route needs thousands of labelled frames and an eval that is separate from them.
+- "十张演示图全对，说明方案已经可行。" 十张图覆盖不了真实机位、光照变化与复杂关系，而这类空间问题的基准表现往往接近随机猜测。
+- "换一个更大参数的视觉语言模型就能解决空间推理。" 参数规模主要提升语言推理而非几何定位；对于纯空间问题，课程建议优先选用专用视觉模型。
+- "直接拿那十张演示图做微调。" 几十条样本学不到泛化规律只会过拟合；微调至少需要数千帧标注数据以及独立划分的验证评测集。
 
 ## Taught in
 
-The [vision-language models lesson](../../../phases/04-computer-vision/25-vision-language-models/) gives the spatial reasoning figure, the fine-tuning budget and the cross-modal error rate.
+[视觉语言模型课程](../../../phases/04-computer-vision/25-vision-language-models/) 给出了空间推理基准水平、微调预算估算以及跨模态错误率监控方法。

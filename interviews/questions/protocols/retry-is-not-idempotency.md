@@ -1,6 +1,6 @@
 ---
 id: retry-is-not-idempotency
-title: The charge that ran twice after a timeout
+title: 超时后被重复扣款两次的故障
 card: protocols
 kind: design
 level: 3
@@ -16,15 +16,15 @@ related: [protocols/cancel-signal-per-transport, protocols/draft-lost-across-rep
 updated: 2026-11-03
 ---
 
-Over Streamable HTTP, a client calls `charge_account`. A reverse proxy buffers the response stream, the client reaches its timeout and disconnects, and the server commits the charge a moment later. The client sends the call again with a fresh JSON-RPC id, and the customer is charged twice. The team proposes to deduplicate on the JSON-RPC id. Design the fix.
+在 Streamable HTTP 上，客户端调用 `charge_account`。反向代理缓冲了响应流，客户端达到超时时间后断开连接，而服务器片刻之后提交了扣款。客户端使用一个新的 JSON-RPC 请求 ID 重发调用，导致客户被扣款两次。团队提议按 JSON-RPC 请求 ID 去重。请设计正确的修复方案。
 
 ## Short answer
 
-A JSON-RPC id correlates one message and never identifies a business operation, so two ids are two charges to the server. Add an application idempotency key to the arguments, and make the server store the key, a fingerprint of the arguments and the committed result in one atomic durable transaction. The same key with the same arguments returns the stored result, and the same key with different arguments is rejected.
+JSON-RPC 请求 ID 只用于关联单条消息，从不标识业务操作，因此两个 ID 在服务器眼里就是两次扣款。应当在参数中加入应用层幂等键，并让服务器在同一个原子持久化事务中保存该幂等键、参数指纹以及已提交的结果。相同幂等键配相同参数时直接返回已存结果，相同幂等键配不同参数时则予以拒绝。
 
 ## Full answer
 
-### The key, not the id
+### 靠幂等键，而不是请求 ID
 
 ```json
 {
@@ -33,11 +33,11 @@ A JSON-RPC id correlates one message and never identifies a business operation, 
 }
 ```
 
-The lesson shows the two-id case: a charge with id `41` loses its response, the retry carries id `42`, and the server sees two different messages. Without an application key it cannot know they are one checkout.
+课程演示了双 ID 场景：请求 ID 为 `41` 的扣款丢掉了响应，重试携带了 ID `42`，服务器看到的是两条完全不同的消息。没有应用层幂等键，它就无法判断两者属于同一笔结账。
 
-### The ledger boundary must be atomic and durable
+### 账本边界必须是原子且持久化的
 
-This sequence is unsafe:
+下面这个顺序是不安全的：
 
 ```text
 check key
@@ -45,41 +45,41 @@ run mutation
 store result
 ```
 
-Two workers can both observe a missing key and both run the mutation. A crash after the effect and before the store creates the same ambiguity on retry. The lesson uses a file-backed SQLite ledger with `BEGIN IMMEDIATE`, so the key check, the business effect, the execution counter and the stored result commit as one unit, and two connections racing on one key produce one execution. Return defensive copies of stored results so that a caller's mutation cannot corrupt a later replay.
+两个工作进程可能同时查到键不存在并同时执行变更。在副作用落地之后、结果保存之前崩溃，同样会在重试时制造模糊状态。课程采用带 `BEGIN IMMEDIATE` 的文件持久化 SQLite 账本，将键检查、业务副作用、执行计数器和结果存储打包在同一事务单元中提交，使竞争同一幂等键的两个连接只会产生一次执行。返回已存结果时务必做防御性拷贝，防止调用方的后续修改污染之后重放的结果。
 
-A local table does not make a real payment atomic. Production needs a shared durable transaction, a transactional outbox, or an upstream provider that enforces the same key. A process lock protects neither replicas nor restarts.
+本地表并不能让真实的外部支付具备原子性。生产环境需要共享持久化事务、事务性发件箱（transactional outbox），或者由上游服务商强制校验同一幂等键。进程内锁既保护不了多副本，也扛不住重启。
 
-### Classify every mutation before you retry
+### 重试前先给每项变更分类
 
-| Class | Example | Rule |
+| 类别 | 示例 | 规则 |
 |---|---|---|
-| safe | a deterministic read | retry with a new id once the failure boundary is understood |
-| conditional | a mutation with a durable key | retry with the same key and identical arguments |
-| unsafe | a mutation with no deduplication | do not retry automatically; reconcile first |
+| 安全（safe） | 确定性读取 | 理清失败边界后，使用新请求 ID 重试 |
+| 条件安全（conditional） | 带持久化幂等键的变更 | 使用相同的幂等键和完全一致的参数重试 |
+| 不安全（unsafe） | 没有去重机制的变更 | 不要自动重试，先对账核实 |
 
-`idempotentHint` and `readOnlyHint` are untrusted hints. The application contract and the server implementation decide.
+`idempotentHint` 和 `readOnlyHint` 都是不可信提示，真正决定安全与否的是应用契约与服务端实现。
 
-### Fix the timeout too
+### 顺带修好超时机制
 
-Use two clocks: an idle timeout that progress may reset, and a maximum timeout from request start that nothing resets. In the lesson's example, progress at `400`, `800` and `1200` ms keeps a `500` ms idle clock alive, and the `2000` ms maximum still cancels the request. For the buffering proxy, send `Content-Type: text/event-stream`, `Cache-Control: no-cache` and `X-Accel-Buffering: no`, and emit SSE comment keepalives on quiet streams. A keepalive is not progress and must not reset the idle clock.
+使用两个时钟：一个可被进度通知重置的空闲超时，以及一个从请求开始起算、任何事件都不可重置的最大超时。在课程示例中，发生在 `400`、`800` 和 `1200` ms 的进度通知让 `500` ms 的空闲时钟保持存活，而 `2000` ms 的最大超时仍会准时取消请求。针对会缓冲流量的代理，应发送 `Content-Type: text/event-stream`、`Cache-Control: no-cache` 和 `X-Accel-Buffering: no`，并在安静流上发送 SSE 注释保活。保活不是进度，绝不能重置空闲时钟。
 
-### The race the fix must respect
+### 修复方案必须尊重竞态
 
-Cancellation and completion race. If cancellation wins, the server suppresses the response. If completion wins, the client ignores the late cancellation and the server ignores the late notification. On HTTP the cancellation signal is closing the request's response stream, so the disconnect in the scenario was a cancellation the server observed too late to stop the commit. The key makes that harmless.
+取消与完成天然存在竞态。如果取消胜出，服务器抑制响应。如果完成胜出，客户端忽略迟到的取消结果，服务器忽略迟到的取消通知。在 HTTP 上，取消信号就是关闭该请求的响应流，因此场景中的断连本质上是一次服务器观察得太晚、没能阻止提交的取消信号。应用幂等键让这种竞态变得安全无害。
 
 ## Follow-ups
 
-- **Level 3:** The same key arrives with a different `cents` value. What happens? Expected: the server compares the argument fingerprint and rejects the call, because one key must not alias two business intents.
-- **Level 3:** Two workers see the key missing at the same instant. What prevents two charges? Expected: the key claim, the effect and the result commit in one atomic durable transaction; a check-then-write sequence cannot.
-- **Level 4:** The charge is executed by an external payment provider. Does the local ledger make it atomic? Expected: no; either the provider accepts the same idempotency key, or a transactional outbox bridges the local commit to the remote effect.
-- **Level 4:** The client reconnects a dropped `subscriptions/listen` stream. Does it resend the lost charge? Expected: no; it opens a new listen request, refetches authoritative state, deduplicates by stable identifiers, and never replays an unsafe mutation because a response was lost.
+- **Level 3:** 同一个幂等键带着不同的 `cents` 金额到达，会发生什么？ Expected: 服务器比对参数指纹后拒绝这次调用，因为同一个键绝不能别名映射两种不同的业务意图。
+- **Level 3:** 两个工作进程在同一瞬间都查到该键尚不存在，靠什么阻止扣款两次？ Expected: 靠在同一个原子持久化事务中完成键占领、业务效果与结果提交；先查后写的顺序做不到这一点。
+- **Level 4:** 扣款由外部支付服务商执行，本地账本能保证它的原子性吗？ Expected: 不能；要么外部服务商本身接收同一个幂等键，要么通过事务性发件箱将本地提交与远端副作用桥接起来。
+- **Level 4:** 客户端重连了一条断开的 `subscriptions/listen` 流，它会重发那笔丢失响应的扣款吗？ Expected: 不会；它会开启新的监听请求、重新拉取权威状态、按稳定标识符去重，绝不会因为响应丢失而盲目重放不安全的变更。
 
 ## Wrong answers
 
-- "Deduplicate on the JSON-RPC id." Ids correlate messages, and a retry carries a new id by design.
-- "Set `idempotentHint` and let clients retry freely." Annotations are untrusted hints. The application contract and the ledger decide retry safety.
-- "Check the key, run the charge, then store the result." Two workers can both miss the key, and a crash between the effect and the store leaves the retry ambiguous.
+- "按照 JSON-RPC 请求 ID 去重。" 请求 ID 只用于关联单条消息，按协议设计每次重试都会生成新的请求 ID。
+- "设置 `idempotentHint` 后就可以让客户端放心重试。" 注解只是不可信提示，重试安全性必须由应用契约与持久化账本决定。
+- "先查键、再扣款，最后保存结果。" 两个工作进程可能同时漏查该键，且效应落地与存库之间的崩溃会让重试结果陷入未知。
 
 ## Taught in
 
-The [reliability lesson](../../../phases/13-tools-and-protocols/29-mcp-reliability-cancellation-and-flow-control/) builds the atomic ledger, the two clocks and the retry matrix.
+[MCP 可靠性、取消与流量控制课程](../../../phases/13-tools-and-protocols/29-mcp-reliability-cancellation-and-flow-control/)构建了原子账本、双时钟机制以及重试分类矩阵。

@@ -1,6 +1,6 @@
 ---
 id: timestamp-kills-the-cache
-title: Cache reads stay at zero on every request
+title: 每次请求缓存读取次数始终为零的原因排查
 card: prompting-structured-output
 kind: debug
 level: 2
@@ -16,47 +16,47 @@ related: [prompting-structured-output/cache-break-even, prompting-structured-out
 updated: 2026-11-03
 ---
 
-You enabled prompt caching on a 15,000-token system prompt. The usage field for cache reads stays at zero on every request, while cache creation tokens are charged every time. What do you look for, and in what order?
+你为一份 15,000 词元的系统提示词启用了提示词缓存。结果每次请求的用量（usage）字段中缓存读取词元始终为零，而每次都在计费生成新的缓存写入词元。你应该按什么顺序排查哪些问题？
 
 ## Short answer
 
-Something above the cache breakpoint changes on every request. Look first for a timestamp or a request id at the top of the system prompt, then for tool definitions serialized in a changing order, then for near-duplicate text that differs by a byte between code paths, and then for a block under the minimum cacheable size. The cache matches prefixes only, so the first differing token turns everything after it into a miss.
+缓存断点之上的内容在每次请求时都发生了变化。按顺序排查：先检查系统提示词顶部是否混入了时间戳或请求 ID，再检查工具定义是否以不稳定的顺序序列化，接着排查不同代码路径是否拼出了相差一个字节的近似文本，最后检查缓存块是否低于最小可缓存词元门槛。缓存只做前缀精确匹配，因此第一个出现差异的词元会让其后的所有内容全部未命中。
 
 ## Full answer
 
-### The invariant
+### 前缀不变性原理
 
-All the providers cache prefixes. When a request's prefix matches a recent one, the provider serves the stored key and value cache instead of encoding the tokens again, and bills a read at a fraction of the input rate. If any token differs, everything after it is a miss. The usage fields tell the story: a creation count every time and a read count of zero means the prefix never matched.
+所有供应商做的都是前缀缓存。当请求的前缀与近期请求完全一致时，供应商直接复用保存的键值（KV）缓存而无需重新编码词元，并按输入费率的零头计收读取费用。只要任意一个词元不同，它之后的所有内容都会失配。用量字段已经说明了一切：每次都有缓存创建计数而读取计数为零，意味着前缀从未匹配成功。
 
-### The checklist, in order
+### 按顺序执行的排查清单
 
-1. **A dynamic field at the top.** A current time, a request id or a session id in the first lines of the system prompt misses on every request. Move it below the breakpoint with the other per-request fields.
-2. **Tool reordering.** Tools serialized from a dictionary can change order between deploys or between processes; serialize them in a stable order.
-3. **Near-duplicate text.** Two code paths that build the prompt with a one-byte difference produce two prefixes and no hits.
-4. **Too-small blocks.** The explicit cache has a floor of 1,024 tokens, 2,048 on the small model; a smaller block silently does not cache.
-5. **On the automatic provider**, a changed user field is part of the cache key, and the prefix must still be stable and above 1,024 tokens.
+1. **顶部出现动态字段。** 系统提示词前几行里的当前时间、请求 ID 或会话 ID 会导致每次请求都未命中。把它们挪到缓存断点之下，与其他单次请求字段放在一起。
+2. **工具定义乱序。** 从字典序列化出来的工具列表在不同部署或不同进程间可能顺序变化；务必按固定顺序序列化。
+3. **近似重复文本。** 两条代码路径构造提示词时哪怕只有一个字节差异，也会产生两个前缀从而零命中。
+4. **缓存块过小。** 显式缓存有 1,024 词元的下限（小模型上为 2,048）；低于该门槛的块会被静默忽略且不触发缓存。
+5. **在自动缓存供应商上**，发生变化的用户字段也会参与缓存键构成，且前缀仍需保持稳定并超过 1,024 词元。
 
-### The layout that hits
+### 能稳定命中的布局顺序
 
-System prompt, then tool definitions, then few-shot examples, then retrieved documents if they are reused, then the history up to the last turn, then the current message, which is never cached because it is different every time.
+依次为：系统提示词、工具定义、少样本示例、可复用的检索文档、截至上一轮的对话历史，最后才是每次都不同的当前用户消息（这部分永远不缓存）。
 
-### Turn it into a test
+### 把它固化成自动化测试
 
-In CI, build two requests through the production prompt builder with the same user input, compare their cacheable prefixes, send both, and assert that the cache read token count is above zero on the second. Two hand-written identical bodies would skip the timestamp or request id that the builder adds. Split the cost dashboard into cached and uncached input tokens, or a traffic drop looks like a cache win.
+在 CI 中使用生产环境真实的提示词构建器构造两次携带相同用户输入的请求，比对两者可缓存前缀部分，将两次请求发出后断言第二次的缓存读取词元数大于零。如果手写两个静态请求体做测试，就会漏掉构建器自动注入的时间戳或请求 ID。同时在成本看板上把输入词元拆分为已缓存和未缓存两项，否则流量下降也会被误看成缓存命中率上升。
 
 ## Follow-ups
 
-- **Level 2:** How do you make this a test? Expected: two requests built by the production prompt builder with the same user input, with an assertion that the cache read tokens are above zero on the second; if they stay at zero the keys are drifting.
-- **Level 2:** Where does the timestamp go instead? Expected: below the breakpoint, with the other per-request fields such as the user message.
-- **Level 3:** The block is below the minimum size. What happens? Expected: nothing is cached and nothing is reported; the floor is 1,024 tokens, and 2,048 on the small model.
-- **Level 3:** Input tokens fell after your change. Is that proof it works? Expected: no; split the input tokens into cached and uncached, or a drop in traffic looks like a cache win.
+- **Level 2:** 如何把这个问题写成自动化测试？ Expected: 使用生产环境的提示词构建器以相同用户输入构造两次请求，并断言第二次响应的缓存读取词元大于零；如果仍为零，说明缓存键正在发生漂移。
+- **Level 2:** 时间戳应该移到什么位置？ Expected: 移到缓存断点之下，和用户消息等单次请求动态字段放在一起。
+- **Level 3:** 如果缓存块低于最小词元门槛，会发生什么？ Expected: 不会缓存也不会返回任何提示；显式缓存的下限是 1,024 词元，小模型上是 2,048 词元。
+- **Level 3:** 改动上线后总输入词元下降了，这能证明缓存生效了吗？ Expected: 不能；必须把输入词元拆分成已缓存和未缓存两部分统计，否则自然流量下滑也会伪装成缓存收益。
 
 ## Wrong answers
 
-- "Caching is automatic, there is nothing to configure." On the explicit providers you mark the block; on the automatic one the prefix still has to be stable and above 1,024 tokens, and a changed user field or tool order breaks it.
-- "Put the user message first so the model reads it early." That places the only part that changes above everything else, and the cache never hits.
-- "Extend the TTL to one hour, the cache is expiring." Expiry would show as writes after quiet periods, not on every request; the one-hour TTL also charges 2x for the write.
+- "缓存是全自动的，不需要做任何配置。" 显式缓存供应商需要你标记缓存块；即使是自动缓存供应商，也要求前缀保持稳定且不少于 1,024 词元，用户字段变动或工具顺序变化同样会击穿缓存。
+- "把用户消息放最前面让模型先读。" 这会把唯一每次都变化的部分放在最顶部，导致后续全部内容永远无法命中缓存。
+- "把生存时间（TTL）延长到一小时，现在是缓存过期太快。" 若只是过期，只会在静默期后出现写入，而不是每次请求都写入；何况一小时生存时间还会把写入费用抬高到 2 倍。
 
 ## Taught in
 
-The lesson [prompt caching](../../../phases/11-llm-engineering/15-prompt-caching/) gives the prefix invariant, the cache-friendly layout, the pitfalls and the CI check.
+课程[提示词缓存](../../../phases/11-llm-engineering/15-prompt-caching/)给出了前缀不变性原理、缓存友好布局、常见陷阱及 CI 校验方法。

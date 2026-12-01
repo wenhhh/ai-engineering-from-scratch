@@ -1,6 +1,6 @@
 ---
 id: escalation-pipeline-cost
-title: Make each reasoning stage earn its cost
+title: 让推理流水线的每个阶段物有所值
 card: prompting-structured-output
 kind: tradeoff
 level: 4
@@ -16,55 +16,55 @@ related: [prompting-structured-output/self-consistency-at-temperature-zero, prom
 updated: 2026-11-03
 ---
 
-A team runs every question through the full escalation pipeline from the lesson: one deterministic chain, then five sampled chains with a vote, then a tree search when the vote is weak. Latency and cost are now the top complaint. As the staff engineer, how do you restructure the pipeline, and what do you measure to defend the new shape?
+一个团队把所有问题都跑一遍课程里的完整升级流水线：先跑一次确定性思维链，再采样五条思维链投票，投票不稳时再进入树搜索。现在延迟和成本成了头号投诉。作为主任工程师（Staff Engineer），你会如何重构这条流水线，又用什么指标来论证新架构的合理性？
 
 ## Short answer
 
-Make the pipeline earn each stage. Most questions should end at the cheap stage, so start the vote at the minimum of three samples and widen it only on disagreement, and reserve the tree search, which costs up to 39 calls at a branching factor of 3 and a depth of 3, for the questions where the vote fails. Measure accuracy against cost per question for each stage on a held-out set, and report the share of questions that each stage resolves.
+让流水线的每一个阶段都证明自己的价值。大多数问题应当在低成本阶段直接结束，因此投票阶段从最小有效样本数三开始，仅在出现分歧时才扩大样本；在分支因子为 3、深度为 3 时最多需要 39 次调用的树搜索，则只保留给投票失败的难题。在留出集（held-out set）上测出每个阶段的准确率与单题成本曲线，并统计各阶段实际解决的问题占比。
 
 ## Full answer
 
-### What the lesson's pipeline does
+### 课程原流水线的做法
 
-The deterministic chain runs once. The vote runs five samples at temperature 0.7 and accepts when 4 of 5 agree, a confidence of 0.8, and the majority matches the deterministic answer. Anything else goes to the tree search, where every node is a model call.
+确定性思维链运行一次。投票阶段在温度 0.7 下采样五次，当 5 次中有 4 次一致（即置信度达到 0.8）且多数结果与确定性答案相同时直接采纳。其余情况全部送入树搜索，而树搜索中的每一个节点都是一次模型调用。
 
-### Where the money goes
+### 成本花在哪里
 
-| Stage | Calls | Token overhead |
+| 阶段 | 调用次数 | 词元开销 |
 |---|---|---|
-| One few-shot chain | 1 | 300 to 600 tokens |
-| Vote over five chains | 5 | five times the tokens |
-| Tree search | 10 to 40 or more | 10 to 40 times the tokens |
-| A reasoning model | 1 | hidden, 2 to 10 times internal |
+| 单条少样本思维链 | 1 | 300 到 600 词元 |
+| 五条思维链投票 | 5 | 五倍词元 |
+| 树搜索 | 10 到 40 次或更多 | 10 到 40 倍词元 |
+| 推理模型 | 1 | 隐藏开销，内部 2 到 10 倍 |
 
-Run on every question, the vote alone multiplies the bill by five, and the tree search is unbounded in the tail.
+如果每个问题都全量跑一遍，仅投票阶段就把账单放大五倍，树搜索的长尾开销更是没有上限。
 
-### The restructure
+### 重构方案
 
-1. **Route by task first.** Simple recall and single-step classification get a single zero-shot call; the chain and the vote are for multi-step problems.
-2. **Vote small, widen on doubt.** Three samples is the minimum for a meaningful vote and five captures most of the benefit; start at three and add samples only when the three disagree.
-3. **Cap the tree.** Keep it for problems with a large but evaluatable search space, set a call budget per question, and report how often the budget is hit.
-4. **Test a reasoning model as a drop-in.** It runs the chain internally and subsumes the vote on many tasks; its hidden cost belongs on the same curve as the other stages.
+1. **先按任务路由。** 简单事实检索和单步分类直接走一次零样本调用；思维链和投票留给多步推理问题。
+2. **小样本起步，有分歧再扩。** 三次采样是有意义投票的下限，五次能拿走绝大部分收益；先采三次，仅在三次意见不一致时追加样本。
+3. **给树搜索设上限。** 只用于搜索空间大且可评估的问题，为单题设置调用预算，并统计触及预算上限的频率。
+4. **把推理模型当作替代方案一起测试。** 它在内部运行思维链，在许多任务上能取代外部投票；要把它隐藏的内部词元成本放到同一条成本曲线上做比较。
 
-### What defends it
+### 论证新架构的数据依据
 
-- The accuracy against total tokens curve from a sweep of N over 1, 3, 5, 7 and 10 on a held-out set, with the knee marked.
-- The share of questions resolved at each stage, and the accuracy of each stage on the questions it resolved.
-- The share of questions that only the tree search gets right, against its share of the bill.
+- 在留出集上对 N 取 1、3、5、7、10 做扫描，画出准确率对总词元数的曲线并标出拐点。
+- 统计每个阶段解决的问题占比，以及该阶段在自己解决的那批问题上的准确率。
+- 统计「只有树搜索才能答对的问题占比」与其占总账单的比例之比。
 
 ## Follow-ups
 
-- **Level 3:** What does the tree search cost at the lesson's defaults? Expected: each node is a model call, so a branching factor of 3 and a depth of 3 means up to 39 calls.
-- **Level 4:** Where does a reasoning model fit in the new shape? Expected: as a drop-in for the chain and the vote on many tasks, one call with hidden internal reasoning at 2 to 10 times the tokens, compared on the same accuracy against cost curve.
-- **Level 4:** How do you pick the vote size? Expected: sweep N over 1, 3, 5, 7 and 10 on a held-out set and plot accuracy against total tokens; the lesson puts the knee near 5 and the minimum meaningful vote at 3.
-- **Level 4:** Which one number justifies keeping the tree search at all? Expected: the share of questions that only the tree search gets right, against its share of the bill; if that share is near zero, cut the stage.
+- **Level 3:** 按课程默认配置，树搜索一次最多会消耗多少次调用？ Expected: 每个节点都是一次模型调用，分支因子为 3、深度为 3 时最多可达 39 次调用。
+- **Level 4:** 推理模型在新架构中处于什么位置？ Expected: 在许多任务上可以作为思维链与投票的直接替代，单次调用包含 2 到 10 倍的隐藏内部推理词元，应放在同一条准确率对成本曲线上横向对比。
+- **Level 4:** 如何确定投票的样本数？ Expected: 在留出集上扫描 N = 1、3、5、7、10 并绘制准确率对总词元数曲线；课程给出的拐点在 5 附近，有意义投票的最小值是 3。
+- **Level 4:** 哪一个核心数字能决定是否值得保留树搜索？ Expected: 只有树搜索能答对的问题占比与它所占费用比例的对比；如果该占比接近零，就应砍掉这一阶段。
 
 ## Wrong answers
 
-- "Run the tree search on everything for the best accuracy." It costs 10 to 40 or more calls per question, and the lesson keeps it for large, evaluatable search spaces.
-- "Drop the vote and keep one chain at temperature zero." One chain is cheap but carries no confidence signal; the vote share is what tells you when to stop or escalate.
-- "Set the confidence gate to 1.0 to be safe." Then any single disagreement triggers the tree search; the lesson accepts 4 of 5.
+- "为了追求最高准确率，所有问题都跑树搜索。" 树搜索每题消耗 10 到 40 次甚至更多调用，课程只将它用于搜索空间大且可评估的问题。
+- "去掉投票，只保留一次温度为零的思维链。" 单次思维链虽然便宜，但没有置信度信号；投票占比正是决定何时停止或升级的关键依据。
+- "为了保险把置信度阈值设成 1.0。" 这样只要有一条路径分歧就会触发树搜索；课程采用的是 5 次中 4 次一致即可通过。
 
 ## Taught in
 
-The lesson [few-shot and chain-of-thought](../../../phases/11-llm-engineering/02-few-shot-cot/) builds the escalation pipeline and gives the cost of each technique.
+课程[少样本与思维链](../../../phases/11-llm-engineering/02-few-shot-cot/)构建了这条升级流水线并给出了每种技术的成本。

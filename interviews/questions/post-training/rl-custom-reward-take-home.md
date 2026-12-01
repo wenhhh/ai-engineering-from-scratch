@@ -1,6 +1,6 @@
 ---
 id: rl-custom-reward-take-home
-title: Write and prove a custom reward for GRPO
+title: 为 GRPO 编写并验证自定义奖励函数
 card: post-training
 kind: take-home
 level: 3
@@ -16,15 +16,15 @@ related: [post-training/grpo-groups-teach-nothing]
 updated: 2026-11-03
 ---
 
-Take-home. The RL framework you use scores each sampled answer with a reward function that you swap in by import path. Write a reward for a task with a numeric final answer, write a test plan for it, and explain how you would prove that your reward does not break the GRPO advantages before a long run. Keep the function and the plan short enough to read in five minutes.
+居家作业（Take-home）。你使用的 RL 框架支持通过导入路径（import path）替换自定义的奖励函数，用以给每条采样回答打分。请为一个最终答案为数值的任务编写奖励函数，制定测试计划，并说明在启动长程训练之前，如何证明你的奖励函数不会破坏 GRPO 的优势值（advantage）计算。函数与测试计划请保持简短，确保能在五分钟内读完。
 
 ## Short answer
 
-Write an async function that receives the run arguments and one sample, extracts the last number from the answer and from the label, and returns 1.0 for a match and 0.0 otherwise, comparing as values so that 142 never matches 42. Test it on ten answers you scored by hand, with a correct one, a wrong one, an empty one and one cut at the length limit, because a reward that crashes on an empty answer stops the rollout of the whole step. Then check the advantages: a group where every answer gets the same reward must get an advantage of 0 for every member, and a fractional reward can fail that through float32 rounding.
+编写一个异步函数，接收运行参数与单个样本，分别从回答和标签中提取最后一个数值，当两者按数值相等时返回 1.0，否则返回 0.0，从而保证 142 永远不会错误匹配 42。使用人工标注好分数的十条回答对其进行测试，其中必须包含正确、错误、空字符串以及在长度上限处被截断的回答，因为空回答导致的崩溃会让整步采样停摆。随后验证优势值计算：同一组内所有回答得分相同时，每个成员的优势值必须严格为 0，而小数奖励在 float32 舍入下可能会破坏这一性质。
 
 ## Full answer
 
-### The function
+### 奖励函数实现
 
 ```python
 import re
@@ -41,39 +41,39 @@ async def custom_rm(args, sample, **kwargs):
     return 1.0 if answer is not None and answer == label else 0.0
 ```
 
-Three rules from the manual. Write it as `async def`, because the framework awaits the result and a plain function fails at the first call. The function receives the run arguments and one sample, with the answer in `sample.response` and the label in `sample.label`. If it returns a dict, name the field that holds the reward with the reward key flag; with the group flag, the function receives the whole group as a list and returns one reward per sample.
+来自手册的三条规则：必须写成 `async def`，因为框架会 await 返回结果，普通函数会在第一次调用时直接报错；函数接收运行参数与单个样本，回答位于 `sample.response`，标签位于 `sample.label`；如果返回字典，需用奖励键参数指定存放分数的字段名，若启用了组级别标志，函数会收到整组列表并需返回每个样本对应的分数。
 
-### Plug it in
+### 接入训练流程
 
-Save the module in the mounted lab folder, put that folder on `PYTHONPATH`, and pass the import path with `--custom-rm-path my_rewards.custom_rm`. When the import works, the first `rollout 0` line shows a reward that your function produced. When it does not, the log shows `ModuleNotFoundError`, and the run does not stop by itself. The manual's test stayed up for two hours with no step, and the watchdog did not fire, because the engine wrote only 44 error lines. Stop the container, fix the path, and start again.
+将模块保存在挂载的实验目录中，把该目录加入 `PYTHONPATH`，并通过 `--custom-rm-path my_rewards.custom_rm` 传入导入路径。导入成功时，第一行 `rollout 0` 日志会打印出该函数产出的奖励分数。导入失败时，日志会出现 `ModuleNotFoundError`，但训练不会自动退出：手册中的测试任务曾挂起两小时、零步推进，而看门狗未触发，因为引擎只打印了 44 行错误日志。此时需手动停止容器、修好路径再重启。
 
-### The test plan
+### 测试计划
 
-1. One call inside the container on a hand-written sample before any GPU work: the answer "So the answer is 42." with the label "42" must return 1.0.
-2. Ten answers scored by hand: correct, wrong, correct in a different format, a number with a comma, an empty answer, an answer with no number, an answer cut at the length limit, a negative label, a decimal label, and an answer with two numbers where the last is right.
-3. A two-step run with the reward in place; read `rollout/raw_reward` on the first step and compare a few logged samples with your hand scores.
+1. 在跑任何 GPU 任务前，先在容器内用一条手写样本调用一次：回答 "So the answer is 42." 搭配标签 "42" 必须返回 1.0。
+2. 用十条人工评分的样本测试：正确、错误、不同格式的正确答案、带千分位逗号的数字、空回答、不含数字的回答、达到长度上限被截断的回答、负数标签、小数标签，以及包含两个数字且最后一个正确的回答。
+3. 挂载该奖励跑一次两步试运行；读取第一步的 `rollout/raw_reward`，并抽查几条日志样本与人工打分对比。
 
-### Prove the advantages
+### 证明优势值计算无误
 
-GRPO subtracts the group mean from each reward and divides by the group standard deviation. A binary reward gives an exact mean, so a group of equal rewards gets exactly 0 for every member. A fractional reward can fail: in float32 the mean of 16 rewards of 0.3 is not exactly 0.3, and the division by a standard deviation near 0 inflates the remainder to about 0.029 per answer. If you move to partial credit, use values a float32 holds exactly, such as multiples of 0.25, and check a group of equal rewards for zero advantages before the long run.
+GRPO 会从每个奖励中减去组均值，再除以组标准差。二元奖励能得到精确均值，因此同分样本组的每个成员都会严格得到 0。小数奖励却可能出错：在 float32 下，16 个 0.3 的均值并不严格等于 0.3，除以接近 0 的标准差后，舍入余数会被放大到每条回答约 0.029。如果需要引入部分得分，请选用 float32 能精确表示的值（例如 0.25 的倍数），并在长程运行前实测一组同分样本是否能得到全零优势值。
 
-### Use the smallest hook
+### 选用最小挂钩点
 
-A scoring rule needs only the reward hook. The group filter and the generate function stay as they are, so batching, the metrics and the gap checks keep working for you.
+仅调整打分规则只需要替换奖励钩子。组过滤器和生成函数保持原样，从而保留原有的批处理、指标统计以及概率差检查。
 
 ## Follow-ups
 
-- **Level 3:** Why compare the numbers as values and not as strings? Expected: so that a trailing zero or a comma does not fail a right answer, and so that 142 does not match 42 by substring.
-- **Level 3:** The task has a free-text answer. What changes? Expected: the extraction; use a built-in overlap or multiple-choice scorer when one fits, because it is already tested, and keep the same ten-answer test plan.
-- **Level 4:** Which built-in reward gives minus one for a wrong answer, and what does that change downstream? Expected: the DAPO-style reward returns a dict with the score, so it needs the reward key flag; the sign changes the mean, not the zero-advantage property of a two-valued reward.
-- **Level 4:** How would you test a reward change without new rollouts? Expected: save the rollout samples of one run and replay them with the trainer alone, so that every candidate reward scores the same samples.
+- **Level 3:** 为什么要按数值比较而不是按字符串比较？ Expected: 这样可以避免末尾多余的零或千分位逗号导致正确答案被判错，也能防止 142 因包含子串而错误匹配 42。
+- **Level 3:** 如果任务的答案是自由文本，需要改变什么？ Expected: 改变提取与打分方式；若内置的重叠度或选择题评分器适用，应优先选用已充分测试的内置实现，并沿用同样的十条回答测试计划。
+- **Level 4:** 哪种内置奖励会对错误答案返回负一，这会改变下游的什么？ Expected: DAPO 风格奖励返回一个包含分数的字典，因此需要配合指定奖励键参数；负号只改变奖励均值，不会破坏二值奖励在同分组上的零优势性质。
+- **Level 4:** 如何在不重新采样的情况下测试奖励函数的改动？ Expected: 将某次运行的采样样本保存下来，仅用训练器回放它们，这样每版候选奖励函数都在完全相同的一批样本上打分。
 
 ## Wrong answers
 
-- "Write a plain function; the flag help shows one." The framework awaits the result, so a plain function fails at the first call; write it as an async function.
-- "Return any float between 0 and 1 for partial credit; GRPO handles it." Fractions that float32 cannot hold exactly give groups of equal rewards a nonzero advantage; round to exact values and test such a group.
-- "Skip the empty-answer case; the model always writes something." A cut or empty answer reaches the reward every step, and a crash there stops the whole rollout.
+- "写成普通同步函数就行，参数帮助里就是这么写的。" 框架会 await 返回结果，普通函数第一次调用就会失败；必须使用异步函数（async）。
+- "部分得分在 0 到 1 之间随便返回什么浮点数都可以，GRPO 都能处理。" float32 无法精确表示的小数会导致同分样本组出现非零优势值；必须四舍五入到精确值并用同分组验证。
+- "不用管空回答情况，模型总会写点东西出来。" 被截断或为空的回答几乎每一步都会送进奖励函数，一旦在此崩溃就会让整步采样中断。
 
 ## Taught in
 
-[Section 3.5 of Miles 101](../../../manuals/miles-101/sections/3-5-write-a-custom-reward.md) gives the function, the import rules and the float32 advantage check, and [section 8.5](../../../manuals/miles-101/sections/8-5-how-rollout-functions-plug-in.md) explains why the reward hook is the smallest one for this change.
+[《Miles 101》第 3.5 节](../../../manuals/miles-101/sections/3-5-write-a-custom-reward.md)给出了函数代码、导入规则与 float32 优势值检查，[第 8.5 节](../../../manuals/miles-101/sections/8-5-how-rollout-functions-plug-in.md)解释了为何奖励钩子是此类改动最小的接入点。

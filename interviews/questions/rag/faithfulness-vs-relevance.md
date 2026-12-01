@@ -1,6 +1,6 @@
 ---
 id: faithfulness-vs-relevance
-title: Faithfulness and answer relevance grade different things
+title: 忠实度与答案相关性衡量的不同维度
 card: rag
 kind: concept
 level: 2
@@ -16,53 +16,53 @@ related: [rag/judge-grades-its-own-work, rag/recall-at-k-first]
 updated: 2026-11-03
 ---
 
-Two answer-grade metrics sit in your RAG eval report: faithfulness and answer relevance. A teammate says they measure the same thing and wants to drop one. Explain what each one grades, and give one answer that scores high on one and low on the other.
+RAG 评测报告里有两项评估生成回答的指标：忠实度（Faithfulness）与答案相关性（Answer relevance）。一位同事认为两者测的是同一回事，想删掉其中一个。请解释它们各自评判什么，并各举一个“一项高而另一项低”的回答示例。
 
 ## Short answer
 
-Faithfulness asks whether each claim in the answer is supported by the retrieved context. Answer relevance asks whether the answer addresses the question. A grounded summary of the retrieved chunks that never gets to the question scores high on faithfulness and low on relevance, and a short direct answer from the model's own memory scores high on relevance and low on faithfulness.
+忠实度检验回答中的每一条论断是否都能在检索到的上下文中找到依据。答案相关性检验回答是否真正回应了用户提出的问题。一段严密总结检索切片却完全没回答问题主旨的摘要会拿到高忠实度与低相关性；而直接凭模型自身预训练记忆给出简明正确答案的回复则会拿到高相关性与低忠实度。
 
 ## Full answer
 
-### How each one is computed
+### 两项指标的计算机制
 
-| Metric | Input to the judge | Output |
+| 指标 | 输入给裁判的内容 | 判定输出 |
 |---|---|---|
-| Faithfulness | one claim from the answer, plus the retrieved context | yes or no, aggregated to the fraction of claims that pass |
-| Answer relevance | the question, plus the answer | does the answer address the question |
+| 忠实度 | 回答拆出的单条论断，加上检索到的上下文 | 是或否，最终汇总为通过论断占比 |
+| 答案相关性 | 用户原问题，加上模型生成的回答 | 该回答是否切中并解答了原问题 |
 
-The eval splits the answer into sentence-shaped claims first. Faithfulness is also called groundedness, support or attribution. In its production form, the question answering lesson describes it as entailment between claim and context, and relevance as generating hypothetical questions from the answer and comparing them with the real one.
+评测流程会先把回答切分成句子粒度的独立论断。忠实度也常被称为依据性、支撑度或可归因性。在生产形态中，问答课程将其刻画为论断与上下文之间的语义蕴含判断；而相关性则通过“从回答逆向生成假设问题并与真实提问比较”来衡量。
 
-### Why both stay
+### 为什么两者缺一不可
 
-Each one catches a failure the other cannot see:
+每一项都能捕捉对方完全看不见的故障：
 
-- Faithfulness catches an invented fact, because the fact has no support in the context.
-- Relevance catches an answer that wandered, because the judge never sees the context and only asks whether the question was answered.
+- 忠实度专抓模型凭空编造的事实，因为编造内容在上下文中找不到支撑。
+- 相关性专抓跑题兜圈的回答，因为相关性裁判不看检索上下文，只专注核对是否答到了点子上。
 
-The diagnosis table in the eval lesson uses the pair. High MRR with low faithfulness points at the generation prompt. High faithfulness with low relevance points at the query rewriter or the prompt.
+评测课程中的故障诊断表正是把这对指标联用：高 MRR 配低忠实度指向生成提示词问题；高忠实度配低相关性则指向查询改写器或提示词跑偏。
 
-### No gold answer needed
+### 无需标准参考答案
 
-Both are judged against the context and the question, not against a reference answer. That lets you score live traffic without labels, next to context precision and context recall for the retrieval side.
+两项指标都是对照检索上下文与用户问题打分，而不依赖人工预先写好的标准答案。这使得它们可以直接用于评估无标注的线上实时流量，并与检索侧的上下文精确率和上下文召回率形成互补。
 
-### The offline stand-in
+### 离线替代裁判
 
-The lesson ships a deterministic judge based on token overlap above a threshold, so the eval runs with no network call. It cannot read meaning, so production swaps it for a model judge from a different family than the generator.
+课程附带了一个基于词项重合度阈值的确定性离线裁判，无需网络调用即可运行。由于它读不懂深层语义，生产环境需将其替换为来自与生成器不同模型家族的裁判模型。
 
 ## Follow-ups
 
-- **Level 2:** Which of the two catches a hallucination? Expected: faithfulness, because an invented fact has no support in the retrieved context.
-- **Level 2:** Low relevance with high faithfulness points at which stage? Expected: the query rewriter or the generation prompt; the context was about something else, or the answer drifted from the question.
-- **Level 3:** Why does neither metric need a reference answer? Expected: both are judged against the context and the question, which is what makes them usable on live traffic.
-- **Level 3:** What is the limit of the lesson's offline judge? Expected: it counts token overlap above a threshold, so it cannot read meaning; production uses a model judge, from a different family than the generator.
+- **Level 2:** 这两项指标中哪一项专门用来抓幻觉？ Expected: 忠实度，因为模型编造出来的事实在检索上下文里找不到任何依据支撑。
+- **Level 2:** 高忠实度但低相关性，通常意味着哪一阶段出了问题？ Expected: 查询改写器或生成提示词；要么是改写偏了导致召回上下文主题不对，要么是提示词没引导回答切中问题。
+- **Level 3:** 为什么这两项指标都不需要标准参考答案？ Expected: 它们分别以检索上下文和用户原问题作为评分基准，正因如此才能直接监控线上实时流量。
+- **Level 3:** 课程内置的离线替代裁判有什么局限？ Expected: 它只统计超过阈值的词项重合比例，无法理解语义同义转述；生产环境需要改用与生成器异构的模型裁判。
 
 ## Wrong answers
 
-- "They are the same, a faithful answer is relevant." A faithful answer can summarize the context and ignore the question.
-- "Relevance is enough when retrieval is good." Relevance never sees the context, so an answer from the model's own memory can be relevant and ungrounded.
-- "Faithfulness needs a gold answer." It is judged against the retrieved context, which is why it works on live traffic.
+- "两者测的是同一回事，忠实的回答自然就是相关的。" 一份忠实总结了无关检索段落的回答可以做到字字有依据，却根本没回答用户问什么。
+- "只要检索做得好，只看相关性就够了。" 相关性评估根本不看检索上下文，模型完全可以绕开上下文直接背诵预训练记忆，得出看似切题实则毫无文档依据的答案。
+- "算忠实度必须先有人工标准答案。" 忠实度只对照检索到的上下文判定支撑关系，这也是它能跑在实时生产流量上的原因。
 
 ## Taught in
 
-The lesson [RAG evaluation](../../../phases/19-capstone-projects/68-rag-eval-precision-recall/) defines both metrics and the stand-in judge, and the lesson [question answering](../../../phases/05-nlp-foundations-to-advanced/13-question-answering/) gives the production forms.
+[RAG 评测课程](../../../phases/19-capstone-projects/68-rag-eval-precision-recall/) 定义了两项指标与确定性离线裁判，[问答系统课程](../../../phases/05-nlp-foundations-to-advanced/13-question-answering/) 则介绍了它们的生产级实现形式。

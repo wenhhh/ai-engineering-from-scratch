@@ -1,6 +1,6 @@
 ---
 id: rollback-without-redeploy
-title: Make the next rollback take seconds
+title: 让下一次模型回滚在几秒内完成
 card: production-mlops
 kind: design
 level: 2
@@ -16,50 +16,50 @@ related: [production-mlops/canary-gates-above-noise, production-mlops/shadow-mod
 updated: 2026-11-03
 ---
 
-Last quarter a bad model launch took three hours to undo, because the only way back was a new deployment. You own the release path now. Design it so that the next time, the way back takes seconds. Name the pieces and say what each one holds.
+上个季度一次糟糕的模型发布足足花了三个小时才回退，因为当时唯一的退路就是重新做一次部署。现在由你负责发布路径，请重新设计，让下一次回退只需几秒钟。列出关键组件并说明每个组件负责保存什么。
 
 ## Short answer
 
-Separate the policy from the model. Keep the traffic split in a feature flag that a configuration change flips, and keep the model in a registry under a pinned digest that never upgrades on its own. A rollback is then two actions: revert the flag, and point the pin at the previous digest, which also restores the prompt and template version pinned with that model. Nothing is rebuilt and nothing is redeployed.
+把路由策略和模型制品解耦。将流量分配比例放在靠修改配置即可翻转的功能开关里，将模型以不可变的内容摘要形式保存在模型注册表中，使其绝不会自动升级。如此一来，回滚只需要两个动作：复原开关，并将版本指针切回上一个摘要（同时恢复与该模型绑定的提示词和模板版本）。全程无需重新构建，也无需重新部署。
 
 ## Full answer
 
-### Two things change in a launch
+### 发布中有两样东西在变化
 
-1. **The policy.** Which share of traffic goes to which model. It lives in a feature-flag system, and a flip takes seconds.
-2. **The model.** The artifact itself. It lives in a registry with a content digest. A pinned digest does not move when a new build appears.
+1. **路由策略。** 决定把多少比例的流量送往哪个模型。它存放在功能开关系统中，翻转配置只需几秒钟。
+2. **模型制品。** 模型资产本身。它存放在带内容摘要的注册表中。固定摘要（pinned digest）不会因为新构建出现而自动漂移。
 
-A deployment couples the two: to change the policy you ship a new build. The lesson's rule is blunt: if your stack needs a redeploy to roll back, fix that before you roll anything out.
+传统的部署方式把两者绑死在一起：想改路由策略就必须发一个新构建。本课的规则非常直白：如果你的技术栈需要重新部署才能回滚，在放量任何新东西之前先把这件事修好。
 
-### The rollback
+### 回滚流程
 
-Revert the flag, set the pinned digest to the previous one, and restore the gate thresholds that went with it. The lesson puts the whole sequence at seconds, against hours for a redeploy. In its opening story, the redeploy took three hours and the flag flip would have taken 30 seconds.
+把开关拨回原位、将固定摘要切回上一版本，并同步恢复对应的门禁阈值。本课将整套操作耗时定在秒级，而重新部署则动辄数小时。在课程开篇的故事里，重新部署花了三个小时，而切换功能开关原本只需 30 秒。
 
-### The same flag runs the canary
+### 同一个开关也负责驱动金丝雀
 
-The canary share lives in the same flag: 1, 10, 25, 50, 75 and then 100 percent. A gate breach sets the share back to zero. That makes the halt and the rollback the same mechanism, so the path you rehearse on every rollout is the path you use in an incident.
+金丝雀流量比例就写在同一个开关里：1%、10%、25%、50%、75%，最后到 100%。一旦门禁越限，直接把比例重置为零。这让发布中止和事故回滚变成了同一套机制，每次日常发布演练的正是事故发生时要用的路径。
 
-### The tooling shape
+### 工具链形态
 
-A progressive delivery controller on the cluster shifts weights at the service mesh or the ingress. A model-serving platform can carry the canary split itself. A feature-flag service holds the policy. Pick one of each, and keep the old model deployed until the new one has held at 100 percent through the gates.
+集群上的渐进式交付控制器负责在服务网格或入口网关处调整流量权重，模型服务平台本身也可承载金丝雀分流，功能开关服务则保存策略配置。每层各选其一即可，同时必须让旧模型保持在线部署状态，直到新模型在 100% 流量下稳定通过全部门禁。
 
-### Rehearse it
+### 定期演练回滚
 
-The lesson's exercise asks for a rollback under 60 seconds end to end. Time it in staging on every release, and treat a slower result as a release blocker.
+本课练习要求端到端回滚耗时控制在 60 秒以内。每次发版前都在预发环境实地计时演练，把超时的结果视作阻断发布的硬问题。
 
 ## Follow-ups
 
-- **Level 2:** Why pin the model by digest and not by tag? Expected: a tag can move to a new build. A digest is immutable, so the rollback target is exactly the model that ran before.
-- **Level 2:** What else must revert together with the model? Expected: the gate thresholds, and any prompt or template version that shipped with the model.
-- **Level 3:** How do you know the path works before you need it? Expected: rehearse it in staging on every release and time it end to end, against a target such as the lesson's 60 seconds.
-- **Level 3:** The new model needs a new engine image. Does the flag still work? Expected: yes, when both images run side by side and the flag chooses between them. The old deployment stays alive until the new one has held at 100 percent.
+- **Level 2:** 为什么按内容摘要固定模型，而不是按标签（tag）？ Expected: 标签可以随时指向新的构建，而摘要不可变，能确保回滚目标与先前在线运行的版本分毫不差。
+- **Level 2:** 除了模型本身，还有哪些配置必须跟着一起回滚？ Expected: 与该模型配套的门禁阈值，以及随模型一同上线的提示词或模板版本。
+- **Level 3:** 如何在真正需要回滚之前就确认这条退路有效？ Expected: 在每次发布时都在预发环境实地演练并测量端到端耗时，对照例如本课提出的 60 秒目标进行验收。
+- **Level 3:** 如果新模型需要配套新的推理引擎镜像，功能开关还能起作用吗？ Expected: 可以，只要两套镜像并行部署在线，由开关决定流量走哪一套即可。在新版本稳住 100% 流量前，旧部署必须继续保留。
 
 ## Wrong answers
 
-- "Roll back by redeploying the previous image." A redeploy takes hours, and the lesson's point is to separate the rollback from the deployment.
-- "Delete the old model a day after the launch." The old model must stay available until the canary has held at full traffic through every gate.
-- "A fast rollback makes the gates unnecessary." The gates decide when to roll back. The fast path only limits the damage once they fire.
+- "通过重新部署旧镜像来回滚。" 重新部署需要数小时，而本课的核心正是把回滚从部署动作中剥离出来。
+- "上线一天后就删掉旧模型。" 在金丝雀通过全部门禁并稳住全量流量之前，旧模型必须始终保持可用。
+- "既然回滚这么快，门禁就不需要了。" 门禁决定什么时候该回滚，快速通道只是在门禁触发后尽量限制损失。
 
 ## Taught in
 
-The [progressive delivery lesson](../../../phases/17-infrastructure-and-production/20-shadow-canary-progressive/) separates policy flags from model pins and makes the rollback a configuration change.
+[渐进式交付课程](../../../phases/17-infrastructure-and-production/20-shadow-canary-progressive/)将策略开关与模型摘要固定解耦，把回滚变成了一次配置变更。

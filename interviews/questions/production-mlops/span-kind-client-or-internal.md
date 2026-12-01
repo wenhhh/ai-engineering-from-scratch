@@ -1,6 +1,6 @@
 ---
 id: span-kind-client-or-internal
-title: Which agent spans are CLIENT and which are INTERNAL
+title: 哪些智能体跨度标记为 CLIENT 而哪些标记为 INTERNAL
 card: production-mlops
 kind: concept
 level: 1
@@ -16,15 +16,15 @@ related: [production-mlops/read-this-span, production-mlops/trace-context-over-s
 updated: 2026-11-03
 ---
 
-You add tracing to an agent. In one run it calls a model API twice, runs two tools inside its own process and sends one request to a tool server on another machine. Which of these operations get a CLIENT span, which get an INTERNAL span, and why does anyone care?
+你在为一个智能体添加追踪。单次运行中它两次调用模型 API、在自身进程内执行了两个工具，并向另一台机器上的工具服务器发送了一次请求。这些操作中哪些应使用 CLIENT 跨度、哪些应使用 INTERNAL 跨度，为什么这很重要？
 
 ## Short answer
 
-A call that leaves the process gets a CLIENT span: the two model API calls and the request to the remote tool server. The agent loop step and a tool that runs in your own process get INTERNAL spans. The kind tells a backend the direction of each call, so it can show which operations left the process and which did not.
+跨出当前进程的调用获得 CLIENT 跨度：包括那两次模型 API 调用以及发往远程工具服务器的请求。智能体循环步骤以及在你自己进程内运行的工具则使用 INTERNAL 跨度。跨度类型告诉追踪后端每次调用的方向，使其能够区分哪些操作跨越了进程边界、哪些留在进程内部。
 
 ## Full answer
 
-### The tree for this run
+### 本次运行的跨度树
 
 ```text
 invoke_agent            INTERNAL
@@ -35,37 +35,37 @@ invoke_agent            INTERNAL
  └── chat               CLIENT
 ```
 
-Every span shares one trace id. Each child carries the id of its parent. That is what makes the run one tree instead of six loose records.
+每个跨度共享同一个追踪 ID，每个子跨度都携带其父跨度的 ID。正是这一点把一次运行串联成一棵完整的树，而不是六条互不相关的零散记录。
 
-### The rule
+### 判定规则
 
-CLIENT marks a call across a process boundary: a model provider, a tool server, a hosted agent service. INTERNAL marks the agent's own loop steps and any tool that runs in the same process. The conventions apply the same rule to the agent span itself: an agent that runs as a remote service is CLIENT from the caller, and an in-process agent framework is INTERNAL.
+CLIENT 用于标记跨越进程边界的调用：模型提供商、远程工具服务器或托管智能体服务。INTERNAL 用于标记智能体自身的循环步骤以及同进程内执行的任何工具。语义约定对智能体跨度本身也采用相同规则：对调用方而言，作为远程服务运行的智能体是 CLIENT，而在同进程内运行的智能体框架则是 INTERNAL。
 
-### The attributes that go with each kind
+### 各类跨度对应的关键属性
 
-| Span | Attributes |
+| 跨度类型 | 必需属性 |
 |---|---|
-| model call | `gen_ai.operation.name`, `gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.response.model`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `gen_ai.response.id` |
-| tool call | `gen_ai.tool.name`, `gen_ai.tool.call.id` |
-| agent run | `gen_ai.agent.name`, `gen_ai.agent.id` |
+| 模型调用 | `gen_ai.operation.name`、`gen_ai.provider.name`、`gen_ai.request.model`、`gen_ai.response.model`、`gen_ai.usage.input_tokens`、`gen_ai.usage.output_tokens`、`gen_ai.response.id` |
+| 工具调用 | `gen_ai.tool.name`、`gen_ai.tool.call.id` |
+| 智能体运行 | `gen_ai.agent.name`、`gen_ai.agent.id` |
 
-### Why it matters
+### 为什么这很重要
 
-Backends draw a waterfall from the kinds and the parent links. A CLIENT span with no response id cannot be matched to the provider log. A tool span with no parent is an orphan, and you can no longer see which agent step caused the call.
+追踪后端会依据跨度类型和父级链接绘制瀑布图。缺少响应 ID 的 CLIENT 跨度无法与提供商日志对齐；缺少父跨度的工具跨度则会沦为孤儿，让你看不出究竟是智能体的哪一步发起了这次调用。
 
 ## Follow-ups
 
-- **Level 1:** What joins the spans into one tree? Expected: one shared trace id, and a parent span id on every child.
-- **Level 2:** The agent calls a hosted agent service instead of a local one. What kind is that span? Expected: CLIENT, because the agent runs in another process.
-- **Level 2:** Which attribute lets a dashboard split cost by provider? Expected: `gen_ai.provider.name`, and multi-provider dashboards break when it is missing.
-- **Level 3:** A sub-agent runs inside the same process. Does it start a new trace? Expected: no. It is a child span under the parent agent span, so the whole run stays in one trace.
+- **Level 1:** 是什么把所有跨度串联成一棵树的？ Expected: 共享同一个追踪 ID，并且每个子跨度都记录了父跨度 ID。
+- **Level 2:** 智能体改用托管在远程服务中的子智能体而非本地实例，该跨度应该用什么类型？ Expected: CLIENT，因为该智能体运行在另一个独立进程中。
+- **Level 2:** 哪个属性能让仪表盘按提供商维度拆分成本？ Expected: `gen_ai.provider.name`，一旦缺失，多提供商成本面板就会失效。
+- **Level 3:** 一个子智能体在同一进程内运行，它需要开启一条新追踪吗？ Expected: 不需要。它应当作为父智能体跨度下的子跨度存在，让整次执行保持在同一条追踪内。
 
 ## Wrong answers
 
-- "Every tool call is a CLIENT span." A tool that runs in your process is INTERNAL. Only the call that leaves the process is CLIENT.
-- "The kind is decoration." Backends read the kind to show direction, and the conventions set it per span category.
-- "Start a new trace for each tool call, for isolation." Separate traces lose the parent link, so you cannot see which step caused the call.
+- "所有工具调用都是 CLIENT 跨度。" 运行在自身进程内的工具应标为 INTERNAL，只有跨越进程边界的调用才是 CLIENT。
+- "跨度类型只是装饰字段。" 后端会读取类型以展示调用方向，而且语义约定针对不同跨度类别明确规定了各自的类型。
+- "为每次工具调用开启独立追踪以实现隔离。" 拆分追踪会丢失父子关联，导致无法排查是哪一步触发了调用。
 
 ## Taught in
 
-The [OpenTelemetry GenAI lesson](../../../phases/13-tools-and-protocols/20-opentelemetry-genai/) draws the span hierarchy, and the [conventions lesson](../../../phases/14-agent-engineering/23-otel-genai-conventions/) names the span categories and their kinds.
+[端到端追踪课程](../../../phases/13-tools-and-protocols/20-opentelemetry-genai/)绘制了跨度层级结构，而[语义约定课程](../../../phases/14-agent-engineering/23-otel-genai-conventions/)给出了各类跨度的分类与类型规范。

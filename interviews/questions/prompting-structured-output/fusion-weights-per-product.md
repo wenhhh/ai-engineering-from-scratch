@@ -1,6 +1,6 @@
 ---
 id: fusion-weights-per-product
-title: Tune a three-store memory for three products
+title: 为三款产品调优三存储融合记忆
 card: prompting-structured-output
 kind: design
 level: 4
@@ -16,61 +16,61 @@ related: [prompting-structured-output/take-home-two-tier-memory, prompting-struc
 updated: 2026-11-03
 ---
 
-You own the memory layer for three products on one platform: a consumer chat assistant, a compliance review agent and a research retrieval agent. The memory system runs a vector store, a key-value store and a graph store in parallel and fuses their results. How do you configure the fusion for each product, and which one scoping mistake would get you paged?
+你在同一平台上负责三款产品的记忆层：消费级聊天助手、合规审查智能体和研究检索智能体。该记忆系统并行运行向量存储、键值（KV）存储和图存储并融合三者的结果。你会如何为每款产品配置融合策略，又有哪些作用域（scope）错误会让你在半夜被报警叫醒？
 
 ## Short answer
 
-The fused score is a weighted sum of relevance, importance and recency, and the weights are tuned per product: recency up for the chat assistant, importance up for the compliance agent, relevance up for the retrieval agent. Each store wins a query class the others miss, so the weights steer which class dominates without dropping a store. The paging mistake is a scope leak: every write picks the user, the session or the agent scope, and a retrieval that mixes scopes without per-scope weights tells one user about another user's project.
+融合分数是相关性、重要性和时效性的加权和，且权重按产品单独调优：聊天助手调高时效性，合规智能体调高重要性，检索智能体调高相关性。每种存储都会赢下其他两种容易失手的查询类别，因此通过权重引导主导类别而无需舍弃任何一种存储。会触发半夜报警的错误是作用域泄漏：每次写入都要选定用户、会话或智能体作用域，如果检索时未按作用域加权就混合读取，助手就会把一位用户的项目信息泄露给另一位用户。
 
 ## Full answer
 
-### Why three stores
+### 为什么需要三种存储
 
-| Query class | Example | Winner |
+| 查询类别 | 示例 | 胜出存储 |
 |---|---|---|
-| Semantic similarity | what did we discuss about drift last week | vector |
-| Fact lookup | the user's phone number | key-value, keyed on user, fact type and entity |
-| Relationship reasoning | which customers share a billing entity | graph, as typed edges |
+| 语义相似度 | 上周我们讨论过哪些关于漂移的内容 | 向量存储 |
+| 事实精确查找 | 用户的电话号码 | 键值存储，以用户、事实类型和实体为键 |
+| 关系推理 | 哪些客户共享同一个计费实体 | 图存储，以带类型的边表示 |
 
-A single store is wrong for two of the three classes. A write extracts facts from the text and writes each one to all three stores; a search runs all three and fuses.
+只用一种存储对其中两类查询都不合适。写入时会从文本中提取事实并同时写入三种存储；检索时并行查询三种存储并融合排序。
 
-### The fusion
+### 融合计算
 
-The score is `w_relevance * relevance + w_importance * importance + w_recency * recency`. Relevance is the cosine, the exact key match or the graph path weight. Importance is tagged at write time or learned. Recency decays with time since the last write or read. It is a weighted sum and not a hierarchy, because a hierarchy would make two of the three classes wait on the wrong store.
+分数公式为 `w_relevance * relevance + w_importance * importance + w_recency * recency`。相关性对应余弦相似度、精确键匹配分或图路径权重。重要性在写入时打标或通过学习得到。时效性随距上次写入或读取的时间推移而衰减。它采用加权和而非分层回退，因为分层会让三类查询中的两类不得不等待错误的存储先返回。
 
-| Product | Weight to raise | Why |
+| 产品 | 调高的权重 | 原因 |
 |---|---|---|
-| Chat assistant | recency | the last few turns matter most |
-| Compliance agent | importance | names, ids and policies outrank chatter |
-| Retrieval agent | relevance | the question decides, not the clock |
+| 聊天助手 | 时效性 | 最近几轮对话最关键 |
+| 合规智能体 | 重要性 | 姓名、编号与政策条款权重高于闲聊 |
+| 检索智能体 | 相关性 | 由问题本身决定，而不是时间戳 |
 
-### Temporal truth for compliance
+### 面向合规的时间真值
 
-When a new fact contradicts a graph edge, the old edge is marked invalid and never deleted. A question about what was true in March traverses the edges valid at that time. The compliance agent depends on this.
+当新事实与已有图边矛盾时，旧边会被标记为失效而非删除。查询三月份当时什么为真，只需遍历在那个时间点仍有效的边即可。合规智能体高度依赖这一机制。
 
-### The scope rule
+### 作用域规则
 
-Each write picks one scope: user memory persists across sessions, session memory lives in one thread, agent memory is per instance. Retrieval can read across scopes with per-scope weights, but a search that mixes them without thought is how an assistant tells one user about another user's project.
+每次写入必须选定一种作用域：用户记忆跨会话持久保存，会话记忆仅存在于单条对话线程中，智能体记忆则按实例隔离。检索可以带作用域权重跨范围读取，但如果不加区分地混在一起，就会导致助手把一位用户的项目内容讲给另一位用户听。
 
-### Maintenance that scales with the corpus
+### 随语料增长而来的维护工作
 
-- Vector results drift as the corpus grows; re-embed the most used records on a schedule.
-- The key-value type set creeps as teams add types; audit it quarterly.
-- A noisy extractor adds dozens of edges per message; cap graph writes per add and drop low-confidence edges.
+- 向量检索结果会随着语料库扩大而发生漂移；需要按计划对最常被使用的记录重新生成嵌入。
+- 随着各团队不断增加类型，键值存储的类型集合会逐渐膨胀；需要按季度审计清理。
+- 噪声较大的提取器每条消息都会写出几十条边；需要限制每次写入的图边数量并丢弃低置信度边。
 
 ## Follow-ups
 
-- **Level 3:** Which query class does each store win? Expected: vector for semantic similarity, key-value for a fact lookup, graph for relationship reasoning.
-- **Level 4:** Why a weighted sum and not vector first with fallbacks? Expected: each store wins a different class; a hierarchy makes two of three classes wait on the wrong store.
-- **Level 4:** The compliance agent asks what was true in March. Which store answers, and how? Expected: the graph, by traversing the edges valid at that time; contradicted edges are marked invalid and kept.
-- **Level 4:** Which failure grows with the corpus, and what is the maintenance? Expected: embedding drift in the vector store; re-embed the most used records periodically, audit the key-value type set quarterly, and cap graph writes per add.
+- **Level 3:** 三种存储各自擅长哪一类查询？ Expected: 向量存储擅长语义相似度，键值存储擅长事实精确查找，图存储擅长关系推理。
+- **Level 4:** 为什么使用加权和，而不是先查向量存储再做回退？ Expected: 每种存储各自赢下一类查询；分层回退会让三类中的两类白白等待不合适的存储。
+- **Level 4:** 合规智能体询问三月份当时什么事实成立，哪个存储负责回答，如何作答？ Expected: 图存储，通过遍历在那个时间点有效的边作答；被推翻的旧边只标记为失效而保留历史。
+- **Level 4:** 哪种问题会随语料库增长而恶化，日常需要哪些维护？ Expected: 向量存储的嵌入漂移；定期对高频记录重算嵌入，每季度审计键值类型集合，并限制单次写入的图边上限。
 
 ## Wrong answers
 
-- "One vector store is enough, embeddings capture everything." A fact lookup is wasteful on a vector store and a relationship query is impossible on one.
-- "Set the weights once for the platform." Chat wants recency, compliance wants importance, retrieval wants relevance; one setting is wrong for two of the three.
-- "Delete the old fact when a new one contradicts it." Mark it invalid and keep it, or the temporal query loses its history.
+- "只用一个向量存储就够了，嵌入能捕获一切。" 在向量存储上做精确事实查找既浪费又不准，关系推理更无法仅靠向量完成。
+- "整个平台共用一套融合权重。" 聊天看重时效性，合规看重重要性，检索看重相关性；一套权重对其中两款产品必然是错的。
+- "新事实推翻旧事实时直接删除旧记录。" 必须标记为失效并保留，否则按时间点回溯的查询会丢失历史状态。
 
 ## Taught in
 
-The lesson [hybrid memory](../../../phases/14-agent-engineering/09-hybrid-memory-mem0/) gives the three stores, the fusion formula, the scope taxonomy and the maintenance list, and the lesson [virtual context](../../../phases/14-agent-engineering/07-memory-virtual-context-memgpt/) places the pattern among the memory types.
+课程[混合记忆](../../../phases/14-agent-engineering/09-hybrid-memory-mem0/)给出了三种存储、融合公式、作用域分类和维护清单，课程[虚拟上下文](../../../phases/14-agent-engineering/07-memory-virtual-context-memgpt/)将该模式定位在各类记忆体系之中。

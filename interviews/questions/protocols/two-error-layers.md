@@ -1,6 +1,6 @@
 ---
 id: two-error-layers
-title: A protocol error is not a tool error
+title: 协议层错误不同于工具层错误
 card: protocols
 kind: concept
 level: 1
@@ -16,48 +16,48 @@ related: [protocols/tool-resource-or-prompt]
 updated: 2026-11-03
 ---
 
-Your MCP server has a tool `route_report` that reads a report from an upstream source. A reviewer reads the handler and finds two things. When the upstream source is down, the handler returns a JSON-RPC error. When a client sends a tool name that the server does not know, the handler returns a result with `isError: true`. Is that the right way round?
+你的 MCP 服务器有一个 `route_report` 工具，用于从上游数据源读取报告。代码审查员读了处理器后发现两处现象：当上游数据源宕机时，处理器返回了一个 JSON-RPC 错误；当客户端发来一个服务器不认识的工具名时，处理器却返回了一个带有 `isError: true` 的结果。这种做法的顺序是不是反了？
 
 ## Short answer
 
-No, both cases are backwards. A JSON-RPC error means the request could not be dispatched at all: an unknown tool name, a malformed envelope, missing request metadata or an invalid cursor. A complete result with `isError: true` means a valid call reached the tool and the tool reports a failure the model can act on, such as a source that is unavailable right now.
+是的，这两种情况正好完全写反了。JSON-RPC 错误表示请求根本无法被分发处理：例如未知的工具名、格式错误的信封、缺失请求元数据或无效游标。而带有 `isError: true` 的完整结果，表示一个合法调用已经到达工具内部，且工具报告了模型可以据此采取行动的失败，例如某个数据源此刻暂时不可用。
 
 ## Full answer
 
-### Two layers, two audiences
+### 两层错误，两类受众
 
-| Layer | Use it for | Who repairs it |
+| 错误层级 | 适用场景 | 由谁修复 |
 |---|---|---|
-| JSON-RPC `error` | the envelope or the method parameters are invalid | the client or the developer |
-| result with `isError: true` | the tool ran and reports an actionable failure | often the model, by changing arguments or waiting |
+| JSON-RPC `error` | 信封或方法参数不合法 | 客户端或开发者 |
+| 带有 `isError: true` 的结果 | 工具已运行并报告了可应对的失败 | 通常由模型调整参数或稍后重试 |
 
-A model can read "report source unavailable" and try later or tell the user. It cannot repair a server that rejected a well-formed request as a tool failure, because it does not know that the request never ran.
+模型读到「report source unavailable」后，可以稍后重试或如实告知用户。但若服务器把一个格式完全正确的请求当成工具失败拒绝掉，或者反过来把无法分发的请求塞给模型，模型无从得知请求根本没有跑起来，自然也无法修复它。
 
-### The output schema still holds
+### 输出 schema 依然有效
 
-Once a server publishes an `outputSchema`, every complete result commits to conforming `structuredContent`. The `isError` flag classifies the outcome. It does not waive the contract. So model the failure inside the schema. The sample `route_report` failure returns its requested region with `accepted: false`, plus error text, plus `isError: true`.
+一旦服务器发布了 `outputSchema`，每一个完整结果都必须遵守 `structuredContent` 的结构契约。`isError` 标志只负责归类结果的成败，并不会豁免契约。因此应当在 schema 内部对失败情形建模。课程示例 `route_report` 的失败结果会返回所请求的区域并带有 `accepted: false`，同时附上错误文本以及 `isError: true`。
 
-### Wrong codes send the wrong signal
+### 错误码写错会传递错误信号
 
-Missing request metadata is invalid params, `-32602`. An unsupported protocol version is `-32022` with `requested` and `supported` in the error data. An unknown method is a method-not-found error. Keep those distinct, because a client reads the code to decide whether to correct the request, retry another version, or stop.
+缺失请求元数据属于参数无效，对应 `-32602`。不支持的协议版本对应 `-32022`，并在错误 data 中附带 `requested` 和 `supported`。未知方法则是方法未找到错误。必须严格区分这些错误码，因为客户端需要依据错误码来决定是修正请求、换个版本重试，还是直接停止。
 
-### Annotations do not decide any of this
+### 注解并不参与这些决策
 
-`readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint` are hints for presentation and confirmation. The server still enforces authorization, and the client still validates results.
+`readOnlyHint`、`destructiveHint`、`idempotentHint` 和 `openWorldHint` 只是用于界面展示和确认提示的建议标记。服务器依然必须独立执行授权检查，客户端也依然必须校验返回结果。
 
 ## Follow-ups
 
-- **Level 1:** A request arrives without the protocol version in `params._meta`. Which code? Expected: `-32602`, invalid params, never filled in from an earlier call.
-- **Level 2:** The tool publishes an output schema. Must an error result match it? Expected: yes; every complete result, with `isError: true` included, must return conforming `structuredContent`.
-- **Level 2:** Why does the host validate `structuredContent` instead of trusting the descriptor? Expected: a server can violate its own schema, a model cannot repair that, so the client validates before model use.
-- **Level 3:** A valid tool call has an argument that fails the input schema. Which layer? Expected: method parameters are invalid, so a JSON-RPC error; the capstone's TypeScript model instead returns a complete result with `isError: true` without invoking the executor, so name your choice and apply it everywhere.
+- **Level 1:** 收到的请求在 `params._meta` 中缺少协议版本，该返回哪个错误码？ Expected: `-32602`（参数无效），绝不能从更早的调用里补填。
+- **Level 2:** 工具发布了输出 schema，报错结果也必须符合该 schema 吗？ Expected: 是的；包括 `isError: true` 在内的每一个完整结果，都必须返回符合契约的 `structuredContent`。
+- **Level 2:** 为什么宿主要校验 `structuredContent`，而不是直接相信描述符？ Expected: 服务器完全可能违背自己声明的 schema，而模型修不好这类问题，因此客户端必须在交给模型前完成校验。
+- **Level 3:** 一个合法工具调用中的某个参数未通过输入 schema 校验，属于哪一层错误？ Expected: 方法参数无效，规范上应返回 JSON-RPC 错误；而综合实践中的 TypeScript 模型选择不调用执行器、直接返回带 `isError: true` 的完整结果，因此请明确你的选择并保持全局一致。
 
 ## Wrong answers
 
-- "Return `isError` for everything so the model always gets text." A malformed envelope then looks like a tool failure, and the model retries a request that can never run.
-- "An unknown tool is a tool failure." The call never reached a tool, so it is a dispatch error at the protocol layer.
-- "An error result can skip the output schema." The flag classifies the outcome, and the published contract still holds.
+- "所有情况都返回 `isError`，这样模型总能看到文本说明。" 这会让畸形信封看起来像工具执行失败，诱使模型不断重试一条永远不可能跑通的请求。
+- "未知工具属于工具层失败。" 这次调用根本没有抵达任何工具，属于协议层的分发错误。
+- "报错结果可以跳过输出 schema 校验。" `isError` 标志只标明结果分类，已发布的输出契约依然生效。
 
 ## Taught in
 
-The [server lesson](../../../phases/13-tools-and-protocols/07-building-an-mcp-server/) names the two layers, and the [tool contracts lesson](../../../phases/13-tools-and-protocols/28-mcp-tool-contracts-and-content/) binds error results to the output schema.
+[构建 MCP 服务器课程](../../../phases/13-tools-and-protocols/07-building-an-mcp-server/)区分了这两个错误层级，而[MCP 工具契约与内容课程](../../../phases/13-tools-and-protocols/28-mcp-tool-contracts-and-content/)把报错结果绑定到了输出 schema 之上。

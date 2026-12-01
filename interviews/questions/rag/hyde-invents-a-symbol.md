@@ -1,6 +1,6 @@
 ---
 id: hyde-invents-a-symbol
-title: The invented passage made code search worse
+title: 假设性改写编造标识符导致代码搜索退化
 card: rag
 kind: debug
 level: 3
@@ -16,42 +16,42 @@ related: [rag/pick-the-query-rewriter, rag/error-code-query-misses]
 updated: 2026-11-03
 ---
 
-You turned on the hypothetical-answer rewriter for a code search assistant. Questions about one subsystem got worse: the gold document, which sat at rank 2 before, now falls out of the top 10 on the lexical side. The hypothetical passages read well. What happened, and what do you change?
+你在代码搜索助手中开启了假设性回答改写器（HyDE）。随后发现针对某一子系统的提问效果明显变差：原本稳定排在第 2 位的黄金文档，现在在词法检索侧跌出了前 10。生成出来的假设性段落读起来却挺流畅自然。请问发生了什么，你打算如何调整？
 
 ## Short answer
 
-The model wrote a function name that does not exist in the index. The real symbol that carried the lexical match is gone from the rewritten query, the rest of the passage is generic prose that scores across many documents, and the dense side returns a plausible neighbor for the invented token. Cap the hypothetical at two or three sentences, lower the BM25 weight in the fusion for rewritten queries, and route queries that already contain a literal symbol past the rewriter.
+模型在假设性段落里编造了一个索引中根本不存在的函数名。改写后的查询丢掉了原本承载词法精准匹配的真实符号，其余部分则是泛泛的通用描述，会在大量无关文档上分散得分；同时稠密向量侧也会为这个凭空捏造的 token 返回看似合理的错误近邻。解决办法是：将假设性段落限制在两到三句话以内，对经过改写的查询调低融合时 BM25 的权重，并将本身已包含字面符号的查询直接路由绕过改写器。
 
 ## Full answer
 
-### Why the rewriter exists
+### 改写器原本解决什么问题
 
-The user's words and the corpus words differ. The rewriter asks the model to write the passage that would answer the question, in the voice of the documentation, and embeds that passage instead of the query. The passage is wrong as a fact, because the model does not know your corpus, and that is fine for the dense side: the retriever cares about token distribution, not truth.
+用户的提问措辞与语料库正文用词往往不一致。改写器让模型模拟文档口吻写一段“如果答案存在会怎么写”的假设段落，并用这段话的向量代替原问题去检索。这段话在事实上很可能是错的，因为模型并不了解你的私有代码库，而对稠密检索侧这通常没关系，因为它关心的是语义词项分布而非事实真伪。
 
-### Why it broke here
+### 为什么在代码搜索里翻了车
 
-Code search is the worst case for the trick. The model invents identifiers with confidence. On the lexical side, the invented name replaces the real symbol, so the one rare term that would have scored high on the right document is absent, and the generic prose around it spreads the score over many documents. On the dense side, a token that is in no document still gets a plausible-looking vector, so the retriever returns neighbors that look right and are wrong. The fusion absorbs that only when the lexical side votes correctly, and here it no longer does.
+代码搜索恰恰是这一技巧的最坏工况。模型会极其自信地捏造标识符名称。在词法检索侧，编造的函数名替换掉了原查询中的真实符号，唯一能给正确文档打出高分的稀有词就此消失，周围通用的自然语言描述则把分数撒向无数无关文件。在稠密检索侧，一个索引里根本不存在的标识符依然能算出看似合理的向量，诱使向量库召回形似神非的错误邻居。原本混合融合依赖词法侧投出正确一票来兜底，而现在词法侧也被带偏了。
 
-### The fixes, in order
+### 按顺序落地的修复措施
 
-1. Cap the hypothetical to two or three sentences. Longer passages collect more noise tokens; shorter ones lose the lexical signal the trick needs.
-2. Weight the BM25 list lower in the fusion when the query was rewritten, as the lesson advises.
-3. Pick the strategy per query. The lesson's heuristic sends jargon-heavy paraphrases to the hypothetical answer; a query that already carries the exact symbol is a literal query, and the lexical retriever handles it at rank 1 with no help.
-4. Prove it. Slice the eval by query class and compare recall with and without the rewriter for each slice. Keep it on only where it lifts recall.
+1. 将假设性段落严格限制在两到三句话。篇幅越长混入的噪声词项越多，过短则留不住这一技巧所需的语义信号。
+2. 遵循课程建议，当查询经过改写后，在混合融合阶段降低 BM25 列表的权重。
+3. 按查询类型路由策略。课程启发式规则只把充满行话的意译提问送去生成假设性回答；对于本身已经带着精确符号的字面查询，直接交给词法检索就能排第 1，根本不需要改写器插手。
+4. 用评测数据说话。按查询类别切片对比开启与关闭改写器时的召回率，只保留在确实带来正向增益的分片上。
 
 ## Follow-ups
 
-- **Level 3:** Why does a longer hypothetical make it worse? Expected: it collects more tokens that score on many documents; the lesson caps it at two or three sentences.
-- **Level 3:** Which queries should skip the rewriter? Expected: queries that already contain a literal symbol, because the lexical retriever ranks those first without help.
-- **Level 4:** How do you prove the fix rather than argue it? Expected: slice the eval by query class, compare recall per slice with and without the rewriter, and enable it only on the slices where it helps.
-- **Level 4:** Why does the dense side not rescue the query? Expected: the invented token still gets a plausible vector, so the dense retriever returns wrong neighbors that look right; the fusion fixes that only when the lexical side votes correctly.
+- **Level 3:** 为什么假设性段落写得越长效果反而越差？ Expected: 更长的段落会夹带大量常见通用词项并在无数无关文档上分散得分；课程因此将其限制在两到三句话以内。
+- **Level 3:** 哪类查询应当直接跳过假设性改写器？ Expected: 已经包含字面代码符号或精确标识符的查询，因为词法检索无需辅助就能直接把它们排在首位。
+- **Level 4:** 如何用实验证明修复方案有效，而不是靠口头争论？ Expected: 按查询类别切分评测集，分别对比开启与关闭改写器时各个分片的召回率，只在确实提升召回的分片上保留开启。
+- **Level 4:** 为什么稠密向量端没能挽救这类查询？ Expected: 编造出的标识符依然会映射到一个看似合理的向量附近，导致稠密检索返回外观似是而非的错误邻居；融合机制只有在词法端投出正确选票时才能纠偏。
 
 ## Wrong answers
 
-- "Tell the model not to invent names." It cannot know which names exist in your corpus; the lesson says the passage is wrong as a fact by design.
-- "Turn the rewriter off everywhere." It wins on queries whose phrasing does not match the corpus; route by query class instead.
-- "Raise the BM25 weight to get the lexical signal back." The lexical signal is the part the invented token broke; the lesson lowers the BM25 weight for the rewritten query.
+- "在提示词里严令模型不许编造函数名。" 模型本身就不掌握你的私有代码库全貌，从设计原理上假设性回答就是按文档口吻合理猜写而非事实查询。
+- "干脆在所有场景下彻底关掉改写器。" 对于措辞和语料差异很大的意译型提问，改写器有明显收益；应当按查询类别路由分流，而不是一刀切关闭。
+- "调高 BM25 权重把词法信号拉回来。" 词法信号正是被编造标识符破坏掉的那一侧，调高它只会放大噪声；课程明确要求对改写查询降低 BM25 权重。
 
 ## Taught in
 
-The lesson [query rewriting](../../../phases/19-capstone-projects/67-query-rewriting-hyde/) names the invented identifier failure and its two fixes, and the lesson [hybrid retrieval](../../../phases/19-capstone-projects/65-hybrid-retrieval-bm25-dense/) explains what each retriever does with an out-of-vocabulary token.
+[假设性改写 HyDE 实战课](../../../phases/19-capstone-projects/67-query-rewriting-hyde/) 指出了编造标识符失效模式及两项修复，[混合检索实战课](../../../phases/19-capstone-projects/65-hybrid-retrieval-bm25-dense/) 则解释了两路检索器面对词表外标识符时的具体行为。

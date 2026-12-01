@@ -1,6 +1,6 @@
 ---
 id: preference-loss-picker
-title: Pick a preference loss for four kinds of data
+title: 为四种偏好数据挑选偏好损失函数
 card: post-training
 kind: design
 level: 3
@@ -16,55 +16,55 @@ related: [post-training/dpo-chosen-logprob-falls]
 updated: 2026-11-03
 ---
 
-Four teams bring you four datasets. One has thumbs-up and thumbs-down clicks on single answers. One has paired comparisons whose preferred answers are mostly twice the length of the rejected ones. One has no SFT checkpoint and wants a single training stage from the base model. One has pairs where some preferences are near coin flips and others are unanimous. Which preference loss do you recommend to each team, and why?
+四支团队各自带来了四份不同的数据集。第一支只有单条回答上的点赞和点踩点击数据；第二支有成对比较数据，但优选回答的长度大多是拒选回答的两倍；第三支没有 SFT 检查点，希望从基础模型单阶段一步训练完成；第四支的偏好对中，有些胜负接近抛硬币，有些则是压倒性一致。你会分别向每支团队推荐哪种偏好损失函数，为什么？
 
 ## Short answer
 
-The clicks team gets the prospect-theory loss that works on single labels. The length-skewed team gets the reference-free loss that normalizes by length and adds a margin, so a longer winner does not win by its token count. The team without an SFT stage gets the odds-ratio loss, which adds a preference term to the SFT likelihood and trains from the base in one pass; the team with mixed preference strengths gets the identity-mapping loss, whose margin is bounded. Each one repairs one assumption that plain DPO makes.
+点击数据团队选用基于前景理论、可直接处理单标签的非成对损失函数。长度偏斜团队选用无参考模型、按长度归一化并带边界项的损失函数，避免较长的胜出回答仅凭词元数取胜。没有 SFT 阶段的团队选用在 SFT 似然上叠加比值比（odds-ratio）偏好项的损失，从而单遍完成基础模型训练；偏好强度悬殊的团队则选用边界有上界的恒等映射损失函数。每种方法都分别修补了标准 DPO 所依赖的某一项假设。
 
 ## Full answer
 
-### Start from what DPO assumes
+### 从 DPO 的前置假设谈起
 
-The DPO derivation assumes paired data, an SFT reference that is the true anchor, in-distribution pairs, and a preference that maps to an unbounded log-odds. Each member of the family drops or repairs one of these.
+DPO 的推导假设拥有成对数据、作为可靠锚点的 SFT 参考模型、处于分布内的样本对，以及可映射到无界对数几率的偏好强度。家族中的每一个变体都针对性地放宽或修复了其中一条。
 
-| Data or constraint | Loss | What it changes |
+| 数据或约束条件 | 损失函数 | 核心改动 |
 |---|---|---|
-| Single answers with good or bad labels | KTO | prospect-theory utility on one label; losses weigh more than gains; no pairs needed |
-| Winners much longer than losers | SimPO | average log-probability per token plus a margin; no reference model |
-| No SFT checkpoint, one stage | ORPO | SFT negative log-likelihood plus an odds-ratio preference term; the SFT term is the regularizer |
-| Preference strength varies widely | IPO | squared error on a target of one over two beta; the gap is bounded |
-| Chosen log-probability falls in the DPO logs | BPO | DPO plus a penalty on downward moves of the chosen answer |
-| A large clean paired set | DPO | a conservative beta |
+| 仅带好/坏标签的单条回答 | KTO | 基于单标签的前景理论效用；损失权重高于收益；无需成对样本 |
+| 胜出回答远长于落败回答 | SimPO | 使用每词元平均对数概率加边界；无需参考模型 |
+| 无 SFT 检查点，单阶段训练 | ORPO | SFT 负对数似然加比值比偏好项；由 SFT 项充当正则化 |
+| 偏好强度差异极大 | IPO | 对二分之一倍 beta 倒数目标求均方误差；边界受上界约束 |
+| DPO 日志中优选对数概率下降 | BPO | 在 DPO 上增加对优选回答概率下降的惩罚项 |
+| 大规模干净的成对数据集 | DPO | 配合保守的 beta 取值 |
 
-### The reasoning for each team
+### 给各团队的选型依据
 
-1. Clicks are plentiful and unpaired. Forcing them into pairs throws away most of the data; the unpaired loss uses every label.
-2. In plain DPO a long winner has a more negative log-probability by construction, so the gap grows for the wrong reason and the policy learns length. Normalizing by length removes the incentive. Without a reference, drift needs a guard of its own.
-3. The single-stage loss trains the base model to follow instructions and to prefer the chosen answer at once; the likelihood term keeps it anchored where DPO used the reference.
-4. In DPO a near coin-flip pair and a unanimous pair both push toward an unbounded gap. The bounded loss keeps the gap proportional to the preference strength.
+1. 点击数据量大且不成对。强行配对会丢弃绝大多数数据，而非成对损失能利用每一条标注。
+2. 在标准 DPO 中，长回答按词元求和后的总对数概率天然更负，导致差距因错误原因扩大，策略进而学会堆砌长度。按长度归一化可以消除这种激励；但由于去掉了参考模型，需要单独监控分布漂移。
+3. 单阶段损失让基础模型同时学会遵循指令与偏好优选回答；其中的似然项在原本由 DPO 参考模型承担的位置上起到锚定作用。
+4. 在 DPO 中，接近五五开的偏好对与一边倒的偏好对都会把模型推向无界差距。有界损失则使概率差距与真实偏好强度保持成比例。
 
-### What every team keeps
+### 每支团队都必须保留的措施
 
-A held-out eval with generation, early stopping, and a check on the absolute chosen log-probability. None of these losses escapes over-optimization; they move where it bites.
+带生成的留出集评估、早停机制，以及对优选回答绝对对数概率的监控。这些损失函数没有任何一个能彻底摆脱过度优化，它们只是改变了问题出现的位置。
 
-### How to decide in practice
+### 实践中如何拍板
 
-Run the candidates on one battery and pick per task. The lesson's point is that the best loss for math reasoning has no reason to be the best loss for safety.
+在同一套评测集上把候选方案跑一遍，然后按具体任务选型。这门课的核心观点是：在数学推理上表现最好的损失函数，并没有理由在安全对齐上也是最优。
 
 ## Follow-ups
 
-- **Level 3:** The clicks team also has a small paired set. Combine them? Expected: yes; train with the unpaired loss on the clicks and validate on the pairs, or weight the two losses; the pairs are the cleaner signal for the eval.
-- **Level 3:** Why does removing the reference save memory, and what does it cost? Expected: one model in memory instead of two; the cost is no anchor, so the policy can drift, and the margin term and early stopping carry that job.
-- **Level 4:** A team runs DPO and watches the probability of its chosen answers drop while the margin grows. Which row applies, and why is it not a tuning problem? Expected: the chosen-preserving variant; the gradient of plain DPO cares only about the difference, so no beta fixes the direction.
-- **Level 4:** How do you argue to a skeptic that these losses still over-optimize? Expected: the published curves of gold reward against KL for direct methods show the same peak and collapse as reward-model pipelines; the implicit reward queries out-of-distribution samples, and KL regularization does not stabilize it.
+- **Level 3:** 如果点击团队手里还有一小批成对偏好数据，应该把它们结合起来吗？ Expected: 应该结合；用点击数据上的非成对损失训练，再用成对数据做验证，或者对两个损失加权；成对数据是更干净的评估信号。
+- **Level 3:** 去掉参考模型为什么能省显存，又付出了什么代价？ Expected: 显存中只需保存一个模型而非两个；代价是失去了分布锚点，策略更容易漂移，必须依靠边界项和早停机制来承担约束作用。
+- **Level 4:** 一支团队在跑 DPO 时发现边界在增长但优选回答概率在下降。该对应表格哪一行，为什么调参解决不了？ Expected: 对应行为保留变体（BPO）；因为标准 DPO 的梯度只关心两项差值，调整任何 beta 都无法改变梯度方向。
+- **Level 4:** 如何向持怀疑态度的人证明这些损失函数依然会过度优化？ Expected: 已发表的直接方法黄金奖励随 KL 变化曲线显示，它与奖励模型流水线一样会先上升见顶再崩溃；隐式奖励在分布外样本上查询并失真，结构性 KL 正则化无法稳定它。
 
 ## Wrong answers
 
-- "Convert the clicks into pairs by matching a good and a bad answer for the same prompt." It keeps only prompts with both labels and invents comparisons the raters never made; the unpaired loss uses the labels as they are.
-- "Truncate the long winners so that the pairs are balanced." That destroys the answers people preferred; the fix is in the loss normalization, not in the data.
-- "Use DPO everywhere and tune beta per team." Beta cannot create pairs, remove a reference, bound a gap or supply an SFT stage; each of those is a different loss.
+- "把同一提示词的好回答和坏回答凑在一起，把点击转成偏好对。" 这会丢掉大量只有单一极性的提示词，还凭空捏造了标注员从未做过的直接对比；非成对损失可以直接利用原始单标签。
+- "把较长的胜出回答截断，让配对长度保持均衡。" 这会破坏人类原本偏爱的优质回答内容；正确的修法在损失函数的长度归一化，而不是删改数据。
+- "全员统一用 DPO，按团队分别微调 beta 就行。" beta 无法凭空制造出成对样本、去掉参考模型、给边界设上界，也无法替代缺失的 SFT 阶段；这些对应着完全不同的损失函数。
 
 ## Taught in
 
-The [DPO family lesson](../../../phases/18-ethics-safety-alignment/03-direct-preference-optimization-family/) gives each loss and the failure mode it fixes, and the [DPO lesson](../../../phases/10-llms-from-scratch/08-dpo/) tabulates the models, pairs and reference that each method needs.
+[DPO 系列方法课程](../../../phases/18-ethics-safety-alignment/03-direct-preference-optimization-family/)给出了每种损失函数及其修复的失效模式，[DPO 课程](../../../phases/10-llms-from-scratch/08-dpo/)对照列出了各方法所需的模型、偏好对与参考模型。

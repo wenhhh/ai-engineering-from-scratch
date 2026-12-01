@@ -1,6 +1,6 @@
 ---
 id: mobile-ui-agent-vlm
-title: Design a VLM for an on-device UI agent
+title: 为端侧 UI 智能体设计视觉语言模型
 card: multimodal
 kind: design
 level: 4
@@ -16,62 +16,62 @@ related: [multimodal/which-knob-first, multimodal/spatial-reasoning-limit]
 updated: 2026-11-03
 ---
 
-Design a vision-language model for an on-device mobile assistant that reads the phone screen and taps, types and scrolls. Keep the language model at about 2B parameters. Choose the encoder, the bridge, the resolution plan and the data mix, justify each choice with the ablation evidence, and name the capability you would guard against over-promising.
+为端侧移动助手设计一个视觉语言模型，使其能够读取手机屏幕并执行点击、输入和滚动操作。语言模型规模需保持在约 2B 参数。请选定编码器、桥接层、分辨率方案和数据配比，结合消融实验证据说明每项选择的理由，并指出需要防范过度承诺的能力项。
 
 ## Short answer
 
-Encoder: the stronger contrastive encoder at native resolution, with a self-supervised encoder's features concatenated for a dense spatial signal, because the encoder explains about 20 percent of the variance and self-supervised features lead vision-centric tests. Bridge: a two-layer MLP, since the connector explains about 5 percent, with features from several encoder depths stacked so that fine position reaches the language model. Resolution: a ramp from low to high, with dynamic resolution up to about 1280 pixels on the long side, because screens are text-dense and reading gains most from pixels. Data: dense human descriptions of screens plus grounded action traces, not distilled captions; and guard the promise on spatial relations, where general models score 50 to 60 percent and the agent must hit the right element every time.
+编码器选用原生分辨率下更强的对比学习编码器，并拼接自监督编码器的特征以获得稠密空间信号，因为编码器决定了约 20% 的方差，且自监督特征在以视觉为中心的测试中领先。桥接层采用两层 MLP（连接器仅影响约 5% 的方差），并堆叠多层编码器深度的特征，使细粒度位置信息能传给语言模型。分辨率采用由低到高的渐进方案，支持长边最高约 1280 像素的动态分辨率，因为屏幕文本密集，提升像素数对阅读收益最大。数据采用屏幕的稠密人工描述搭配带坐标的动作轨迹，而非蒸馏标注；同时严控对空间关系能力的承诺，因为通用模型在该项上仅能达到 50% 至 60% 的准确率，而智能体必须每次都准确命中目标控件。
 
 ## Full answer
 
-### Constraints first
+### 约束优先
 
-A 2B language model sets a low reasoning ceiling: a larger language model adds points on reasoning benchmarks, and this design cannot grow it. So every other axis must carry more, and the task must be framed as perception plus short actions, not long reasoning.
+2B 参数的语言模型决定了较低的推理上限：更大的语言模型能提升推理基准分数，但本设计无法扩大模型规模。因此其他各维度必须承担更多信息量，并且任务必须限定为“感知加短动作序列”，而非长链条推理。
 
-### Encoder
+### 编码器
 
-| Choice | Why |
+| 选择 | 理由 |
 |---|---|
-| The strong contrastive encoder at native resolution | adds 3 or more points over the common one in the ablations; native resolution keeps screen text legible |
-| Concatenated self-supervised features | lead vision-centric benchmarks by 5 to 7 points over the contrastive one; UI grounding is vision-centric |
-| Features from several encoder depths | deep layers carry semantics and shallow layers carry fine position; stacking both tightens grounding, which an agent that taps needs |
+| 原生分辨率下更强的对比学习编码器 | 在消融实验中比常见编码器高出 3 分及以上；原生分辨率可保持屏幕文字清晰可读 |
+| 拼接自监督特征 | 在以视觉为中心的基准上领先对比学习编码器 5 到 7 分；UI 定位属于典型的视觉中心任务 |
+| 堆叠多深度编码器特征 | 深层特征携带语义，浅层特征保留精细位置；两者叠加可收紧定位精度，这正是执行点击操作的智能体所需的 |
 
-### Bridge
+### 桥接层
 
-A two-layer MLP. The connector explains about 5 percent of the variance at a fixed token count, and the MLP is the simplest to retrain when the encoder or the language model changes. The token count is the knob that matters: screens are documents, so budget toward the upper end of the 576 to 1024 sweet spot, and above it for dense screens.
+采用两层 MLP。在固定视觉 token 数下，连接器仅解释约 5% 的方差，且当编码器或语言模型更换时，MLP 最容易重新训练。真正关键的旋钮是 token 数量：屏幕本质上是文档，因此预算应取在 576 到 1024 这一最佳区间的上限附近，遇到高密度屏幕时还需更高。
 
-### Resolution schedule
+### 分辨率调度
 
-Start low and ramp. Flat low-resolution training plateaus; a ramp trains faster and ends higher. Dynamic resolution with a minimum of 256 and a maximum near 1280 pixels on the long side handles the range of screen densities, and the document-reading gains of 3 to 5 points from splitting apply to screens.
+从低分辨率起步并逐步拉高。全程固定低分辨率训练会提前停滞在平台期；渐进拉高则训练更快且最终效果更好。采用长边最小 256、最大接近 1280 像素的动态分辨率，可覆盖不同屏幕密度，而且切分图像为文档阅读带来的 3 到 5 分增益同样适用于屏幕界面。
 
-### Data mix
+### 数据配比
 
-- Dense human descriptions of screens: what is on the screen, where, and what is interactive. Dense human captions beat distillation across the board in the reference comparison.
-- Grounded action traces: screenshot, instruction, the element and the action, with coordinates. The visual-agent benchmark that frontier models lead has this shape.
-- Task-specific instruction data for the app families you ship to.
-- Synthetic data only where a human description anchors it, filtered for grounding.
+- 屏幕的稠密人工描述：说明屏幕上有什么、在什么位置以及哪些元素可交互。在参考对比中，稠密人工标注全面胜过蒸馏生成结果。
+- 落地动作轨迹：包含截图、指令、目标元素及带坐标的操作。前沿模型领先的视觉智能体基准正是这一形态。
+- 面向目标应用家族的任务专属指令数据。
+- 仅在有人工描述锚定并经过定位校验过滤的前提下使用合成数据。
 
-### The capability to guard
+### 需要防范过度承诺的能力
 
-Spatial relations. General models score 50 to 60 percent on above, below, left, right and counting, and an agent that taps the wrong element fails the task. Build the eval from real screens with the exact element-selection questions, measure it before any promise, and keep a verification step in the agent loop: read the screen back after the action and check the state.
+空间关系。通用模型在上下、左右和计数等关系上的得分仅 50% 至 60%，而智能体一旦点错元素就会导致整个任务失败。在给出任何效果承诺前，应先基于真实屏幕与精确的元素选择问题构建评测集并实测；同时在智能体循环中保留校验步骤：每次动作后回读屏幕并核对状态变化。
 
-### Serving on the device
+### 端侧部署服务
 
-A 2B language model and a strong encoder at a high resolution still need the visual token budget counted per screen; measure the latency per step at your resolution before you set the schedule.
+即便采用 2B 语言模型，高分辨率下的强编码器仍需按单屏核算视觉 token 预算；在敲定分辨率调度之前，必须先在目标设备上实测每步延迟。
 
 ## Follow-ups
 
-- **Level 3:** Why stack shallow and deep encoder layers for an agent and not for a captioner? Expected: a captioner needs semantics; an agent needs where exactly, which the shallow layers carry and the last layer blurs.
-- **Level 4:** The language model is fixed at 2B. Which axis do you lean on hardest, and what is its limit? Expected: resolution and token count, because screens are text-dense; the limit is the latency per step on the device, which the token count sets.
-- **Level 4:** How do you make the agent robust to being wrong about an element? Expected: a read-back after each action that compares the new screen with the expected state, and a stop when they do not match; the model's own confidence is not a safe signal.
-- **Level 4:** What does the ablation evidence not tell you about this design? Expected: it comes from general benchmarks on datacenter GPUs; the device latency, the UI domain and the action format need your own ablation, one axis per run.
+- **Level 3:** 为什么对于操作界面的智能体要堆叠编码器浅层和深层特征，而图像描述模型却不必如此？ Expected: 图像描述模型需要的是语义信息；智能体需要知道目标的精确坐标位置，浅层特征保留了这类细节，而最后一层会将其模糊化。
+- **Level 4:** 语言模型固定在 2B 规模时，你会最优先拉满哪个维度，它的瓶颈在哪里？ Expected: 分辨率与视觉 token 数量，因为手机屏幕文本密集；其上限受制于端侧设备每步推理延迟，而延迟直接由 token 数量决定。
+- **Level 4:** 如何让智能体在选错目标控件时具备容错与稳健性？ Expected: 在每次操作后加入回读环节，将新屏幕与预期状态对比，不匹配时立即停止；模型自身的置信度并不可靠。
+- **Level 4:** 消融实验数据没有告诉你的设计风险是什么？ Expected: 现有数据来自数据中心 GPU 上的通用基准评测；端侧真实延迟、特定 UI 域以及动作输出格式都需要按单变量控制原则在目标环境中重新做消融。
 
 ## Wrong answers
 
-- "Use a query-based bridge to save tokens on the device." It caps the tokens at a count too low for dense screen text, and the ablations put 64 tokens as too few for reading; spend tokens here and save elsewhere.
-- "Generate the screen descriptions with a strong proprietary model." Distilled descriptions inherit hallucinations, and an agent that taps a hallucinated element fails; dense human descriptions won the reference comparison.
-- "A 2B model with a great encoder matches a 70B agent." The language model sets the reasoning ceiling; frame the task as perception plus short actions and verify each step, instead of promising long reasoning.
+- "使用基于查询的桥接层来节省端侧 token。" 这会把 token 压缩到过低水平，无法看清密集的屏幕文字，消融实验表明 64 个 token 不足以支持阅读任务；这里必须舍得分配 token，从别处节省。
+- "用更强的闭源大模型生成屏幕描述数据。" 蒸馏生成的描述会继承幻觉，一旦智能体点击了幻觉编造的控件就会失败；参考对比显示稠密人工描述明显胜出。
+- "只要编码器足够好，2B 模型也能媲美 70B 智能体。" 语言模型本身决定了推理能力的天花板；应当把任务框定为感知加上短动作并逐步校验，而不是承诺复杂长推理。
 
 ## Taught in
 
-The [open-weight recipes lesson](../../../phases/12-multimodal-ai/07-open-weight-vlm-recipes/) supplies the ablation evidence for each axis and sets this exercise, and the [vision-language models lesson](../../../phases/04-computer-vision/25-vision-language-models/) covers multi-level features, visual agents and the spatial reasoning limit.
+[开源权重视觉语言模型配方课程](../../../phases/12-multimodal-ai/07-open-weight-vlm-recipes/) 提供了各维度的消融实验证据并布置了本练习，[视觉语言模型课程](../../../phases/04-computer-vision/25-vision-language-models/) 则讲解了多层特征融合、视觉智能体与空间推理局限。

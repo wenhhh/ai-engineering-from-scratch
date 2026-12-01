@@ -1,6 +1,6 @@
 ---
 id: budget-burn-pauses-chaos
-title: Keep a production chaos experiment from becoming an incident
+title: 防止生产环境混沌实验演变为故障
 card: production-mlops
 kind: design
 level: 4
@@ -16,53 +16,53 @@ related: [production-mlops/chaos-before-you-start, production-mlops/retries-that
 updated: 2026-11-03
 ---
 
-You run a chaos experiment in production. One model provider returns rate-limit errors for part of the fleet, so that you can watch the fallback. Alerts start to fire while it runs. Design the safety plane that keeps this from turning into an incident, and explain how on-call tells an experiment failure from a natural one.
+你在生产环境中运行一次混沌实验。你让其中一个模型提供商对部分集群节点返回限流错误，以便观察故障转移（Fallback）是否生效。实验期间告警开始触发。请设计一个安全平面来防止实验演变为真实故障，并说明值班人员如何区分实验引发的失败与自然发生的失败。
 
 ## Short answer
 
-Three guards sit in the safety plane: a burn-rate alert that pauses the experiment when the daily error-budget burn passes twice the expected rate, suppression windows that silence the non-experiment alerts inside the blast radius, and a tag on the trace id of every error that the experiment causes. On-call reads the tag. An untagged error inside the window is natural and gets the normal response.
+安全平面中应设置三道防线：当每日错误预算消耗速率超过预期两倍时暂停实验的消耗速率告警、在爆炸半径内静默非实验类告警的抑制窗口，以及为实验造成的每一个错误在追踪 ID（trace id）上附加标记。值班人员只需读取该标记即可判断。窗口期内未带标记的错误属于自然故障，按正常流程响应。
 
 ## Full answer
 
-### The planes
+### 四个平面
 
-The lesson splits the system into a control plane that schedules the experiment, a target plane of services, pods and data stores, a safety plane with the kill switch, suppression windows, blast-radius limits and error-budget gates, and an observability plane that correlates every error with a trace id. The findings feed back into the SLO, the runbooks and the code.
+本课将系统划分为四个平面：负责调度实验的控制平面，包含服务、Pod 与数据存储的目标平面，配备紧急停止开关、抑制窗口、爆炸半径限制和错误预算门禁的安全平面，以及将每个错误与追踪 ID 关联的可观测性平面。实验结果会回流更新服务等级目标（SLO）、运行手册和代码。
 
-### The three guards
+### 三道防线
 
-1. **Burn-rate pause.** The experiment is allowed to spend error budget, because that is what a controlled failure does. The gate fires when the daily burn exceeds 2x the expected rate, and it pauses the experiment on its own.
-2. **Suppression windows.** Alerts that the experiment is designed to trigger are silenced for the blast radius and the duration. Nothing outside the radius is silenced.
-3. **Trace-id correlation.** Every experiment-induced error carries a tag, so that on-call can separate it from natural failures without a conversation.
+1. **消耗速率暂停（Burn-rate pause）。** 实验允许消耗一定的错误预算，因为这正是受控故障注入的本意。当每日消耗速率超过预期值的 2 倍时，门禁触发并自动暂停实验。
+2. **抑制窗口（Suppression windows）。** 在爆炸半径与实验持续时间内，静默实验预期触发的告警。半径之外的任何告警都不应被静默。
+3. **追踪 ID 关联（Trace-id correlation）。** 实验注入造成的每个错误都携带专属标记，值班人员无需额外沟通即可将其与自然故障区分开。
 
-The kill switch is a fourth, manual control. It stops the experiment at once and belongs to on-call, not to the scheduler.
+紧急停止开关（Kill switch）是第四项人工控制手段。它能立即中止实验，控制权归值班人员而非调度器。
 
-### How on-call reads an alert during the window
+### 窗口期内值班人员如何判读告警
 
-- A tagged error inside the blast radius is the experiment working. It is logged, not paged.
-- An untagged error inside the window is natural. It takes the normal response.
-- An error outside the blast radius is natural, because the experiment did not touch it.
-- If the burn continues after the pause, the cause is natural, or the experiment broke something that does not recover alone. Run the incident response and roll back the last change.
+- 爆炸半径内带标记的错误表示实验正在按预期运行。记录日志即可，不触发寻呼告警。
+- 窗口期内未带标记的错误属于自然故障。按常规响应流程处理。
+- 爆炸半径之外的错误属于自然故障，因为实验并未波及该区域。
+- 若实验暂停后错误预算仍在持续消耗，则原因要么是自然故障，要么是实验破坏了无法自行恢复的组件。此时应启动事件响应并回滚最近一次变更。
 
-### What this experiment should teach
+### 这项实验应当验证什么
 
-The lesson notes that most teams discover their fallback was never fully tested. Record the time from the first rate-limit error to the first successful fallback, and compare it with the SLA. Record whether the gateway's retries amplified the load before the fallback engaged.
+本课指出，大多数团队都会在实验中发现自己的故障转移从未经过完整验证。应记录从首次出现限流错误到首次成功故障转移的时间，并与服务等级协议（SLA）对比。同时记录网关重试是否在故障转移生效前放大了负载。
 
-### Size the blast radius
+### 确定爆炸半径大小
 
-Choose a share of the fleet small enough that the fallback capacity on the other providers covers it, and write that share into the experiment definition. A larger share tests more and risks a real outage when the fallback is slower than you believed.
+选择足够小比例的集群节点，确保其他提供商的备用容量足以承接流量，并将该比例写入实验定义中。更大的比例虽然能覆盖更多测试面，但如果故障转移比预期慢，也会带来真实停机的风险。
 
 ## Follow-ups
 
-- **Level 3:** Why gate at twice the expected burn and not at any burn? Expected: an experiment is meant to spend some budget. The gate catches the case where it spends far more than planned.
-- **Level 4:** The burn keeps rising after the pause. What does that tell you? Expected: the cause is natural, or the experiment broke something that does not recover on its own. Run the incident response and roll back the last change.
-- **Level 4:** How do you pick the blast radius for a provider outage experiment? Expected: a share small enough that the fallback capacity covers it, written into the experiment definition and reviewed with on-call.
+- **Level 3:** 为什么要在消耗速率达到预期的两倍时触发门禁，而不是一有消耗就触发？ Expected: 实验本身就旨在消耗少量预算。该门禁捕获的是实际消耗远超计划的情况。
+- **Level 4:** 实验暂停后预算消耗仍在继续上升，这说明什么？ Expected: 说明原因是自然故障，或者实验破坏了无法自愈的部分。应执行事件响应并回滚最近一次变更。
+- **Level 4:** 如何为提供商中断实验选择爆炸半径？ Expected: 选择一个足够小的比例，使备用容量足以完全承接，并将该比例写入实验定义且由值班人员共同评审。
 
 ## Wrong answers
 
-- "Silence all alerts during the experiment." A natural incident in the same window goes unseen. Silence only the blast radius, and keep tagged errors visible.
-- "Run it in staging, so no safety plane is needed." Staging cannot show the fallback under real traffic. The safety plane is what makes production acceptable.
-- "The burn-rate alert is the kill switch." The alert pauses the experiment. The kill switch stops it at once, and it should be a separate manual control.
+- "实验期间静默所有告警。" 同一时间窗口内发生的自然故障会被彻底漏掉。只应静默爆炸半径内的预期告警，并保留带标记错误的可观测性。
+- "只在预发环境运行，这样就不需要安全平面。" 预发环境无法体现真实流量下的故障转移行为。安全平面正是让生产实验可控的关键。
+- "消耗速率告警就是紧急停止开关。" 告警用于自动暂停实验，而紧急停止开关必须立即终止实验，且应作为独立的人工控制项保留。
 
 ## Taught in
 
-The [chaos engineering lesson](../../../phases/17-infrastructure-and-production/24-chaos-engineering-llm/) defines the four planes, the burn-rate pause, suppression windows and trace-id correlation.
+[混沌工程课程](../../../phases/17-infrastructure-and-production/24-chaos-engineering-llm/)定义了四个平面、消耗速率暂停、抑制窗口以及追踪 ID 关联机制。
