@@ -1,14 +1,16 @@
 {
   "id": "binary-inspector",
-  "title": "Binary Inspector",
+  "title": "二进制检查器（Binary Inspector）",
   "level": 3,
   "levelName": "Engineer",
-  "tagline": "A static inspector that reads ELF, PE/COFF, and Mach-O files you compiled and reports their layout, names, links, and function starts.",
-  "summary": "A static inspector for programs you compiled. Give it an ELF64 object, a COFF object, a PE32+ image, or a Mach-O 64 file. It reports the format, the architecture, and the sections and segments with permissions and entropy. It reports symbols with a small Itanium demangler, imports, exports, relocations, chained fixups, and strings with their section. It scores function starts against the unstripped build. It writes a JSON report, an HTML report with a byte map, and a diff between two builds.",
+  "tagline": "一款静态检查器，用于读取你自行编译的 ELF、PE/COFF 和 Mach-O 文件，并报告其布局、符号名称、链接信息与函数起始地址。",
+  "summary": "一款面向你自行编译程序的静态检查器。输入一个 ELF64 目标文件、COFF 目标文件、PE32+ 映像或 Mach-O 64 文件，它会报告文件格式、架构以及带有权限和熵值的节与段；使用小型 Itanium 名称还原器（demangler）报告符号，解析导入、导出、重定位、链式修正（chained fixups）以及按节归类的字符串；对照未剥离（unstripped）构建对函数起始地址进行评分；并生成 JSON 报告、带字节分布图的 HTML 报告以及两次构建之间的差异对比。",
   "hours": 10,
-  "languages": ["Python"],
+  "languages": [
+    "Python"
+  ],
   "languageWhy": {
-    "Python": "The struct module reads fixed-layout records directly, so every field the inspector reports comes from an offset you can check by hand."
+    "Python": "struct 模块可直接读取固定布局的记录，因此检查器报告的每一个字段都来自你可以手工核对的偏移量。"
   },
   "status": "ready",
   "source": "core",
@@ -17,22 +19,22 @@
     "github": "rohitg00"
   },
   "skills": [
-    "Detect a binary format and parse its header",
-    "Map sections and segments with permissions and entropy",
-    "Read symbol tables and demangle C++ names",
-    "Follow imports, exports, relocations, and chained fixups",
-    "Recover function starts and score them against ground truth",
-    "Publish a JSON report, an HTML byte map, and a build diff"
+    "识别二进制格式并解析文件头",
+    "映射带有权限与熵值的节和段",
+    "读取符号表并还原 C++ 修饰名",
+    "追踪导入、导出、重定位与链式修正",
+    "恢复函数起始地址并对照真值评分",
+    "生成 JSON 报告、HTML 字节分布图与构建差异"
   ],
   "prerequisites": [
-    "Python 3.10+ for the inspector and the grader",
-    "Phase 13 lessons 32, 40, and 41: ELF tables, linking and loading, and C++ names",
-    "Hexadecimal arithmetic, little-endian byte order, and the struct module"
+    "运行检查器与评分器需要 Python 3.10+",
+    "Phase 13 第 32、40 和 41 课：ELF 表结构、链接与加载，以及 C++ 符号名称",
+    "十六进制算术、小端字节序以及 struct 模块"
   ],
-  "youWillBuild": "A static inspector that reads ELF, PE/COFF, and Mach-O files you compiled and reports their layout, names, links, and function starts.",
+  "youWillBuild": "一款静态检查器，用于读取你自行编译的 ELF、PE/COFF 和 Mach-O 文件，并报告其布局、符号名称、链接信息与函数起始地址。",
   "usefulFor": [
-    "Check the contents of a build before a release: which sections are writable and executable, which libraries it imports, and which names strip removed.",
-    "Compare two builds of your own program and see which sections grew, which symbols moved, and which strings changed."
+    "在发布前检查构建产物的内容：哪些节同时具有可写与可执行权限、程序导入了哪些库，以及 strip 移除了哪些符号名称。",
+    "比较同一程序两次构建之间的差异，查看哪些节体积增大、哪些符号发生移动以及哪些字符串发生变化。"
   ],
   "figures": true,
   "overviewFigure": "pj-binary-inspector-1",
@@ -54,73 +56,108 @@
   "stages": [
     {
       "id": "01-headers",
-      "title": "Detect the format and parse the header",
-      "summary": "Read the magic bytes and identify ELF64, a COFF object, a PE32+ image, or Mach-O 64. Parse the file header of each into one shape: format, architecture, kind, entry point, and the raw fields. Read the Mach-O load commands in sequence. Refuse 32-bit, big-endian, universal, and truncated files with a FormatError that names the reason.",
+      "title": "识别格式并解析文件头",
+      "summary": "读取魔数（magic bytes）并识别 ELF64、COFF 目标文件、PE32+ 映像或 Mach-O 64。将每种格式的文件头解析为统一结构：format、architecture、kind、entry point 与原始字段。按顺序读取 Mach-O 加载命令。遇到 32 位、大端序、通用二进制（universal）或截断的文件时，抛出指明原因的 FormatError。",
       "hours": 1.5,
       "difficulty": "starter",
       "language": "python",
-      "languageWhy": "struct.unpack_from with an explicit bounds check turns every header field into one checked read.",
-      "concepts": ["magic numbers", "ELF header", "COFF file header", "PE optional header", "Mach-O load commands"],
+      "languageWhy": "结合显式边界检查的 struct.unpack_from 将每个文件头字段转化为一次受检读取。",
+      "concepts": [
+        "魔数",
+        "ELF 文件头",
+        "COFF 文件头",
+        "PE 可选头",
+        "Mach-O 加载命令"
+      ],
       "timeout": 90,
       "figure": "pj-binary-inspector-1"
     },
     {
       "id": "02-layout",
-      "title": "Sections, segments, permissions, and entropy",
-      "summary": "List the sections of each format with name, address, file offset, size, and bytes in the file. Add an r/w/x permission string from the flags of the format. List ELF program headers and Mach-O segments. Compute Shannon entropy in bits per byte over the bytes each region holds in the file, so zero-fill regions report 0.",
+      "title": "节、段、权限与熵",
+      "summary": "列出每种格式的节，包含名称、地址、文件偏移、大小和文件内占用字节数。根据格式标志位生成 r/w/x 权限字符串。列出 ELF 程序头与 Mach-O 段。针对每个区域在文件中实际占用的字节计算香农熵（单位为比特/字节），因此零填充区域报告为 0。",
       "hours": 1.5,
       "difficulty": "core",
       "language": "python",
-      "languageWhy": "collections.Counter and math.log2 give the entropy formula in three lines that you can check against a hand count.",
-      "concepts": ["section headers", "program headers", "permission flags", "Shannon entropy"],
+      "languageWhy": "collections.Counter 与 math.log2 用三行代码实现熵公式，便于你对照手工计算核验。",
+      "concepts": [
+        "节头表",
+        "程序头表",
+        "权限标志位",
+        "香农熵"
+      ],
       "timeout": 90,
       "figure": "pj-binary-inspector-2"
     },
     {
       "id": "03-symbols",
-      "title": "Symbols, string tables, and demangled names",
-      "summary": "Read ELF .symtab and .dynsym, COFF symbol records with their auxiliary entries, and Mach-O nlist_64 entries. Resolve each name through its string table with a bounds-checked C string read. Report value, size, kind, binding, and section. Demangle a documented subset of Itanium C++ names and return None for anything outside it.",
+      "title": "符号、字符串表与名称还原",
+      "summary": "读取 ELF 的 .symtab 与 .dynsym、COFF 符号记录及其辅助条目，以及 Mach-O 的 nlist_64 条目。通过带边界检查的 C 字符串读取从字符串表中解析每个名称。报告值、大小、类型、绑定属性与所在节。对文档化子集内的 Itanium C++ 修饰名进行还原，超出子集范围则返回 None。",
       "hours": 2,
       "difficulty": "core",
       "language": "python",
-      "languageWhy": "A small recursive-descent parser over a string shows the Itanium grammar and its substitution table without a library.",
-      "concepts": ["symbol tables", "string tables", "COFF auxiliary records", "nlist", "Itanium mangling"],
+      "languageWhy": "一个基于字符串的小型递归下降解析器无需第三方库即可展示 Itanium 语法及其替换表。",
+      "concepts": [
+        "符号表",
+        "字符串表",
+        "COFF 辅助记录",
+        "nlist",
+        "Itanium 名称修饰"
+      ],
       "timeout": 90,
       "figure": "pj-binary-inspector-3"
     },
     {
       "id": "04-linkage",
-      "title": "Imports, exports, relocations, and chained fixups",
-      "summary": "Read ELF RELA records, COFF relocation records, Mach-O relocation_info, and PE base relocations. Read the PE import and export directories. Decode Mach-O chained fixups word by word into binds and rebases, and read the exports trie with ULEB128 values. Every pointer is checked before it is followed, and a chain or trie that loops or leaves its page fails.",
+      "title": "导入、导出、重定位与链式修正",
+      "summary": "读取 ELF RELA 记录、COFF 重定位记录、Mach-O relocation_info 以及 PE 基址重定位。读取 PE 导入表与导出表目录。逐字将 Mach-O 链式修正解码为绑定（bind）与重定基（rebase），并读取带 ULEB128 值的导出 trie 树。每次跟随指针前都先检查边界，若链或 trie 出现循环或越出页边界则判定失败。",
       "hours": 2,
       "difficulty": "core",
       "language": "python",
-      "languageWhy": "Integer shifts and masks decode packed 64-bit fixup words exactly as the loader does.",
-      "concepts": ["relocations", "import address table", "export directory", "chained fixups", "exports trie", "ULEB128"],
+      "languageWhy": "整数移位与掩码能够按加载器的精确方式解码打包的 64 位修正字。",
+      "concepts": [
+        "重定位",
+        "导入地址表",
+        "导出目录",
+        "链式修正",
+        "导出 trie",
+        "ULEB128"
+      ],
       "timeout": 90,
       "figure": "pj-binary-inspector-4"
     },
     {
       "id": "05-discovery",
-      "title": "Strings with sections and recovered function starts",
-      "summary": "Extract ASCII and UTF-16LE strings and name the section and segment that hold each one. Find function starts with five methods: symbols, LC_FUNCTION_STARTS, a prologue scan, direct call targets, and the entry point. Score each method against the symbol table of the unstripped build with precision and recall.",
+      "title": "带所属节的字符串与恢复的函数起始地址",
+      "summary": "提取 ASCII 与 UTF-16LE 字符串，并标出各自所在的节和段。用五种方法查找函数起始地址：符号、LC_FUNCTION_STARTS、序言扫描、直接调用目标以及入口点。对照未剥离构建的符号表，用精确率和召回率对每种方法评分。",
       "hours": 1.5,
       "difficulty": "core",
       "language": "python",
-      "languageWhy": "Sets make true positives, false positives, and misses one operation each.",
-      "concepts": ["string extraction", "function starts", "prologue patterns", "call targets", "precision and recall"],
+      "languageWhy": "集合操作让真正例、假正例和漏检各自只需一步即可算出。",
+      "concepts": [
+        "字符串提取",
+        "函数起始地址",
+        "序言模式",
+        "调用目标",
+        "精确率与召回率"
+      ],
       "timeout": 120,
       "figure": "pj-binary-inspector-5"
     },
     {
       "id": "06-report",
-      "title": "JSON report, HTML byte map, and build diff",
-      "summary": "Compose every stage into one versioned JSON report and validate it. Render a standalone HTML report with a byte map. Each file slice takes its color from its region and its brightness from its entropy. Every string from the binary is escaped. Diff two reports to show section growth, moved and removed symbols, and changed imports, exports, and strings.",
+      "title": "JSON 报告、HTML 字节分布图与构建差异",
+      "summary": "将各个阶段组合为一份带版本号的 JSON 报告并校验它。渲染包含字节分布图的独立 HTML 报告。每个文件切片的颜色取决于其所属区域，亮度取决于其熵值。来自二进制文件的所有字符串都会经过转义。对比两份报告以展示节体积增长、移动和移除的符号，以及发生变化的导入、导出与字符串。",
       "hours": 1.5,
       "difficulty": "core",
       "language": "python",
-      "languageWhy": "json and html from the standard library produce a report that a script and a reviewer can both read.",
-      "concepts": ["report schema", "byte map", "HTML escaping", "build diff"],
+      "languageWhy": "标准库中的 json 与 html 可生成同时便于脚本和人工审阅的报告。",
+      "concepts": [
+        "报告模式",
+        "字节分布图",
+        "HTML 转义",
+        "构建差异对比"
+      ],
       "timeout": 180,
       "figure": "pj-binary-inspector-6"
     }
@@ -129,14 +166,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by all reference-solution stages passing. Reference passes do not earn learner certificates."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "保留上游录制的起始代码失败及随后参考解答全部阶段通过的原始过程。参考解答通过不代表学习者获得证书。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect the output",
-      "caption": "Actual output from the demo command on the stripped arm64 build, scored against its unstripped twin, then a diff between the -O0 and -O2 builds."
+      "title": "检查输出（上游原始录屏）",
+      "caption": "保留上游在已剥离 arm64 构建上运行演示命令（对照其未剥离孪生构建评分），以及比较 -O0 与 -O2 构建差异的真实输出录屏。"
     }
   ]
 }

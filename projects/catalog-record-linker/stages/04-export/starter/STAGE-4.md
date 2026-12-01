@@ -1,1 +1,1 @@
-Continue editing main.py. Stage 4: Export the crosswalk and merged catalog. See the stage lesson and API.md.
+继续编辑 main.py。第 4 阶段：导出对照表与合并目录。参见本阶段课程文档与 API.md。

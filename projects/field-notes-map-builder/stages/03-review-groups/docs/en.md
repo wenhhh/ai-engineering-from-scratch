@@ -1,61 +1,61 @@
-# Review groups without merging observations
+# 在不合并观测记录的前提下审阅分组
 
 **Type:** Build
 **Language:** TypeScript
 **Stage:** 3 of 4
-**Time:** ~2 hours
-**Prerequisites:** Basic TypeScript, JSON objects, arrays and running Node 22.18 or newer. Complete the preceding stages first.
+**Time:** ~2 小时
+**Prerequisites:** 掌握基础 TypeScript、JSON 对象、数组，并运行 Node 22.18 或更高版本。请先完成前置阶段。
 
-## What you build
+## 构建目标
 
-Let reviewers split a computed group without deleting any observation.
+让审阅者能够在不删除任何观测记录的前提下拆分计算出的分组。
 
-## Public contract
+## 公开契约
 
 ```typescript
 reviewGroups(groups:Groups,value?:unknown):{schemaVersion:1;groups;decisions}
 ```
 
-Review `{schemaVersion:1,decisions:Record<groupId,"pending"|"keep-group"|"keep-separate">}`. Missing decisions default to pending; unknown group ids fail. keep-separate expands members into singleton groups. Preserve distance evidence separately.
+审阅结构为 `{schemaVersion:1,decisions:Record<groupId,"pending"|"keep-group"|"keep-separate">}`。缺失的决策默认为 pending；遇到未知分组 id 时判定失败。keep-separate 将成员展开为独立单点分组。将距离凭据单独保留。
 
-The initial workspace contains public types, function stubs, the CLI, and original input fixtures. Change `main.ts`; the CLI is already supplied. Stages accumulate without replacing your earlier implementation. Tests import the learner workspace selected by `PROJECT_WORKSPACE`.
+初始工作区包含公开类型、函数桩、CLI 和原创输入夹具。请修改 `main.ts`; CLI 已随附提供。各阶段逐步累加，不会替换你此前的实现。测试会导入由 `PROJECT_WORKSPACE` 指定的学习者工作区。
 
-## Worked example
+## 推演示例
 
-Review `{schemaVersion:1,decisions:{"a":"keep-separate"}}` splits a,b,c into three singleton groups. All three original observations and both computed distance edges remain available.
+审阅 `{schemaVersion:1,decisions:{"a":"keep-separate"}}` 会将 a,b,c 拆分为三个单点分组。全部三条原始观测记录和两条计算出的距离边依然可用。
 
 ```figure
 pj-field-notes-map-builder-3
 ```
 
-Change the figure controls, predict the intermediate values, and compare the calculation with your implementation. The figure explains the mechanism; the grader runs the real functions.
+调整交互图控件，预测中间值，并将计算结果与你的实现进行对照。交互图用于解释机制；评分器会运行真实函数。
 
-## Implement and verify
+## 实现与验证
 
 ```bash
 python3 scripts/project_test.py field-notes-map-builder --init my-field-notes-map-builder
 python3 scripts/project_test.py field-notes-map-builder --stage 3 --path my-field-notes-map-builder --strict
 ```
 
-Initialize once. The fresh first stage intentionally fails with a named not-implemented error. Preserve the signatures and reject malformed inputs with useful errors. Keep inputs unchanged. Each stage includes separate held-out inputs; passing the demonstration alone is insufficient.
+仅需初始化一次。全新的第 1 阶段会有意以具名的未实现错误失败。请保留函数签名，并对格式错误的输入给出有意义的错误拒绝。保持输入文件不变。每个阶段都包含独立的保留输入；仅通过演示示例是不够的。
 
-## Failure cases and hints
+## 失败案例与提示
 
-Pending is not approval. Group decisions change grouping metadata, never coordinates or notes.
+pending 不代表已批准。分组决策只修改分组元数据，绝不改变坐标或笔记。
 
-## Use your result
+## 使用你的成果
 
-After stage four, pass a JSON file of your own through the same entry point:
+完成第 4 阶段后，将你自己的 JSON 文件传入同一入口点：
 
 ```bash
 cd my-field-notes-map-builder
 node cli.ts sample.json output
 ```
 
-A GeoJSON FeatureCollection, a standalone HTML map and reviewed observation groups. Open `output/report.html` and inspect the machine-readable companion files.
+你将得到一份 GeoJSON FeatureCollection、独立 HTML 地图与经审阅的观测分组。打开 `output/report.html` 并检查机器可读的配套文件。
 
-## Extend it
+## 扩展练习
 
-Allow explicit member-by-member reassignment with an audit trail.
+支持附带审计轨迹的逐成员显式重新分配。
 
-Scope: Distances use a spherical earth and connected components, appropriate for inspection rather than surveying. The map is a schematic plot with no network tiles. Photo evidence is linked, not downloaded. GeoJSON follows WGS84 longitude/latitude order (RFC 7946).
+范围：距离计算采用球面地球模型与连通分量，适用于数据检查而非精密测绘。地图是一张不含网络瓦片的示意图。照片佐证仅保留链接而不下载文件。GeoJSON 遵循 WGS84 经度在先、纬度在后的顺序（RFC 7946）。

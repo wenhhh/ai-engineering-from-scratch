@@ -1,1 +1,1 @@
-Continue editing main.py. Stage 3: Plan destinations and surface naming conflicts. See the stage lesson and API.md.
+继续编辑 main.py。第 3 阶段：规划目标路径并暴露命名冲突。参见本阶段课程文档与 API.md。

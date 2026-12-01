@@ -1,33 +1,33 @@
-# Preview changes and review ambiguous values
+# 预览变更并审阅歧义值
 
-Stage 3 of 4. Show every changed cell and quarantine uncertain dates.
+第 3 阶段，共 4 阶段。展示每个变更的单元格，并隔离不确定的日期。
 
-## Build the mechanism
+## 构建运行机制
 
-14/03/2026 becomes 2026-03-14. Both 03/04/2026 and 04/03/2026 remain pending because either ordering is plausible.
+14/03/2026 转为 2026-03-14。而 03/04/2026 与 04/03/2026 均保留在待定列表中，因为两种月日顺序都说得通。
 
 ```figure
 pj-csv-repair-workbench-3
 ```
 
-Change the controls, predict the intermediate result, and compare it with the computed evidence. The visual explains this stage; grading executes your Python functions.
+调整控件，预测中间结果，并将其与计算得到的凭据对比。交互图用于解释本阶段机制；评分会执行你的 Python 函数。
 
-## Exact contract
+## 精确契约
 
-Implement preview(table, recipe), returning rows, changes, pending and a SHA-256 review fingerprint.
+实现 preview(table, recipe)，返回 rows、changes、pending 以及 SHA-256 审阅指纹。
 
-Read [API.md](../../../API.md), including return fields and failure behavior. The first starter supplies file I/O and HTML presentation; implement the domain functions in `main.py`. Keep earlier functions passing because later stages compose them.
+请阅读 [API.md](../../../API.md)，包括返回字段和失败行为。首个起始工作区提供了文件 I/O 和 HTML 展示；请在 `main.py` 中实现领域函数。保持早期函数通过测试，因为后续阶段会组合调用它们。
 
-## Verify it
+## 验证实现
 
 ```bash
 python3 scripts/project_test.py csv-repair-workbench --stage 3 --path learning-artifacts/csv-repair-workbench --strict
 ```
 
-The stage tests include held-out inputs independent of the demo, boundaries, malformed data and an adversarial case. Inspect the failing assertion before changing a rule.
+各阶段测试包含独立于演示之外的保留输入、边界情况、格式错误的数据以及一个对抗性用例。在修改规则前先检查失败的断言信息。
 
-## Failure boundary and extension
+## 失效边界与扩展
 
-A date like 31/02/2026 is invalid, not merely ambiguous. Keep it visible instead of coercing it.
+像 31/02/2026 这样的日期属于无效日期，而不仅仅是存在歧义。将其保留在可见待定区，而不是强行转换。
 
-After all four stages, run `python3 cli.py samples/input.json --output my-output` inside your learner workspace. Replace the sample path with your own JSON document, inspect the files and feed the exported artifact to the consumer described in the project README.
+完成全部四个阶段后，在你的学习者工作区中运行 `python3 cli.py samples/input.json --output my-output`。将示例路径替换为你自己的 JSON 文档，检查输出文件，并将导出的交付物提供给项目 README 中说明的下游使用方。

@@ -1,33 +1,33 @@
-# Export a reusable repair recipe and cleaned table
+# 导出可复用的修复配方与清洗后表格
 
-Stage 4 of 4. Replay the recipe and validate human cell decisions.
+第 4 阶段，共 4 阶段。重放配方并校验人工单元格裁决。
 
-## Build the mechanism
+## 构建运行机制
 
-A decision for row 2 date=2026-04-03 is accepted only for the matching input and recipe fingerprint. Every accepted edit enters the change ledger.
+只有针对匹配的输入与配方指纹，对第 2 行 date=2026-04-03 的裁决才会被接受。每条已接受的编辑都会记入变更账本。
 
 ```figure
 pj-csv-repair-workbench-4
 ```
 
-Change the controls, predict the intermediate result, and compare it with the computed evidence. The visual explains this stage; grading executes your Python functions.
+调整控件，预测中间结果，并将其与计算得到的凭据对比。交互图用于解释本阶段机制；评分会执行你的 Python 函数。
 
-## Exact contract
+## 精确契约
 
-The JSON input contains csv text, aliases and date_columns. Outputs are cleaned.csv, recipe.json, receipt.json and review.html. Download decisions.json from the HTML, add {row,column,value} entries to cells, and run the same command with --decisions decisions.json. Replay the exported recipe on another compatible table with --recipe recipe.json. Read cleaned.csv with csv.DictReader as the downstream consumer.
+JSON 输入包含 csv 文本、aliases 和 date_columns。输出包括 cleaned.csv、recipe.json、receipt.json 和 review.html。从 HTML 下载 decisions.json，向 cells 中添加 {row,column,value} 条目，然后通过 --decisions decisions.json 运行同一命令。使用 --recipe recipe.json 可在另一份兼容表格上重放导出的配方。下游使用方通过 csv.DictReader 读取 cleaned.csv。
 
-Read [API.md](../../../API.md), including return fields and failure behavior. The first starter supplies file I/O and HTML presentation; implement the domain functions in `main.py`. Keep earlier functions passing because later stages compose them.
+请阅读 [API.md](../../../API.md)，包括返回字段和失败行为。首个起始工作区提供了文件 I/O 和 HTML 展示；请在 `main.py` 中实现领域函数。保持早期函数通过测试，因为后续阶段会组合调用它们。
 
-## Verify it
+## 验证实现
 
 ```bash
 python3 scripts/project_test.py csv-repair-workbench --stage 4 --path learning-artifacts/csv-repair-workbench --strict
 ```
 
-The stage tests include held-out inputs independent of the demo, boundaries, malformed data and an adversarial case. Inspect the failing assertion before changing a rule.
+各阶段测试包含独立于演示之外的保留输入、边界情况、格式错误的数据以及一个对抗性用例。在修改规则前先检查失败的断言信息。
 
-## Failure boundary and extension
+## 失效边界与扩展
 
-Only slash dates and ISO dates are recognized. Reviews resolve pending date cells; no locale or semantic inference is claimed.
+仅识别斜杠日期与 ISO 日期。审阅用于解决待定日期单元格；不宣称具备区域设置或语义推断能力。
 
-After all four stages, run `python3 cli.py samples/input.json --output my-output` inside your learner workspace. Replace the sample path with your own JSON document, inspect the files and feed the exported artifact to the consumer described in the project README.
+完成全部四个阶段后，在你的学习者工作区中运行 `python3 cli.py samples/input.json --output my-output`。将示例路径替换为你自己的 JSON 文档，检查输出文件，并将导出的交付物提供给项目 README 中说明的下游使用方。

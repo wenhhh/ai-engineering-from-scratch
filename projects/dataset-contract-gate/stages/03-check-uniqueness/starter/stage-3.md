@@ -1,3 +1,3 @@
-# Find all rows in a duplicate group
+# 找出重复分组中的所有行
 
-Implement the stage-3 function in the main.py created at initialization. Preserve earlier behavior.
+在初始化创建的 main.py 中实现第 3 阶段函数。保持先前行为不变。

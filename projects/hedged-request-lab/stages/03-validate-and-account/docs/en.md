@@ -1,42 +1,42 @@
-# Validate winners and account for late work
+# 校验获胜响应并统计迟到工作量
 
-> A fast error cannot win, and cancellation is an observation rather than a billing guarantee.
+> 快速返回的错误不能胜出，且客户端取消只是一种观测信号，而非计费保证。
 
 **Type:** Build
 **Languages:** Go
 **Stage:** 3 of 4
-**Prerequisites:** Basic functions, collections, JSON and the previous stages when applicable.
-**Time:** ~2 hours
+**Prerequisites:** 掌握基础函数、集合、JSON，以及适用的前置阶段。
+**Time:** ~2 小时
 
-## What you build
+## 构建目标
 
-Only HTTP 200 with a nonempty JSON value can win. Read at most 64KiB. After a winner, request cancellation and collect outstanding client observations for at most 100ms. Record unobserved attempts if that grace expires. An attempt arriving after the winner is marked late even when it ended through cancellation.
+只有状态码为 HTTP 200 且包含非空 JSON value 的响应才能胜出。最多读取 64KiB 响应体。在产生获胜者后，发出取消请求并最多用 100ms 收集尚未结束的客户端观测结果；若该宽限期到期，则记为未观测到的尝试。在获胜者之后到达的尝试即使因取消而结束，也标记为迟到（late）。
 
-## Worked example
+## 推演示例
 
-A primary returning HTTP 500 at 1ms does not beat a secondary returning valid JSON at 15ms. The winner is index 1. The fixture may still complete primary service work after the client has cancelled it.
+1ms 返回 HTTP 500 的主端点不会击败 15ms 返回有效 JSON 的备用端点；获胜者是索引 1。在客户端取消请求后，测试夹具仍可能继续完成主端点的服务端工作。
 
 ```figure
 pj-hedged-request-lab-3
 ```
 
-## Implement the contract
+## 实现契约
 
-`ValidBody(status int,body []byte)(string,error)`; `Read(ctx,client,endpoint,index) Attempt`. Attempt records status, valid, cancelled, late, elapsedMs and optional value/error. Receipt distinguishes cancelRequested and unobserved. No client result can prove service computation stopped.
+`ValidBody(status int,body []byte)(string,error)`；`Read(ctx,client,endpoint,index) Attempt`。Attempt 记录 status、valid、cancelled、late、elapsedMs 以及可选的 value/error。Receipt 区分 cancelRequested 与 unobserved。没有任何客户端结果能够证明服务端计算已经停止。
 
-Reject malformed input before producing a partial artifact. The tests include held-out records separate from the demonstration fixture.
+在生成部分交付物之前先拒绝格式错误的输入。测试包含独立于演示夹具之外的保留记录。
 
-## Run your work
+## 运行你的实现
 
 ```bash
 python3 scripts/project_test.py hedged-request-lab --init /tmp/hedged-request-lab-work
 python3 scripts/project_test.py hedged-request-lab --stage 3 --path /tmp/hedged-request-lab-work --strict
 ```
 
-Initialization copies cumulative scaffolding without replacing your work. Implement the TODO functions in the first-stage starter; later-stage starter notes describe the new behavior. Tests import the learner workspace. Run the command in the README against your own input after passing the stage.
+初始化会复制累计脚手架而不会覆盖你的已有改动。请在第 1 阶段起始代码中实现 TODO 函数；后续阶段的起始说明会描述新增行为。测试会导入学习者工作区。通过本阶段测试后，请针对你自己的输入运行 README 中的命令。
 
-## Inspect and extend
+## 检查与扩展
 
-Use an endpoint that deliberately ignores request cancellation. Compare client cancelled with the fixture's completed-work counter.
+使用一个故意忽略请求取消的端点。将客户端记录的 cancelled 次数与夹具的已完成工作计数器进行对比。
 
-[Go standard library](https://pkg.go.dev/std) and [Node standard library](https://nodejs.org/api/). All fixtures and implementations are original.
+[Go 标准库](https://pkg.go.dev/std)与 [Node 标准库](https://nodejs.org/api/)。所有测试夹具与实现均为原创。

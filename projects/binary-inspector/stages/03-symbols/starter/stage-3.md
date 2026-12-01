@@ -1,1 +1,1 @@
-Implement stage 3: Symbols, string tables, and demangled names. Keep earlier stages passing.
+实现第 3 阶段：符号、字符串表与名称还原。保持先前阶段的测试通过。

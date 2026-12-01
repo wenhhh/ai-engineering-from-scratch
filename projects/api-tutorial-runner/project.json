@@ -1,8 +1,8 @@
 {
   "id": "api-tutorial-runner",
-  "title": "API Tutorial Runner",
-  "tagline": "Check that an API tutorial still works from its first request to its final result.",
-  "summary": "Help a documentation author verify a sequence of HTTP examples. Parse explicit request blocks, substitute only declared variables from prior responses, and run against a local fixture or an opted-in test endpoint. Produce a source-linked report that exposes stale examples and lets an assistant propose a reviewed correction.",
+  "title": "API 教程运行器（API Tutorial Runner）",
+  "tagline": "检查 API 教程是否仍能从首个请求顺利运行到最终结果。",
+  "summary": "帮助文档作者验证一系列 HTTP 示例。解析显式请求代码块，仅替换来自先前响应的已声明变量，并针对本地测试夹具或显式启用的测试端点运行。生成关联源码行号的报告，暴露过时示例，并允许助手提出经审阅的修改建议。",
   "level": 2,
   "languages": [
     "TypeScript"
@@ -13,13 +13,13 @@
   ],
   "status": "ready",
   "hours": 8,
-  "youWillBuild": "Replayable request manifest, JUnit results and annotated tutorial HTML",
+  "youWillBuild": "可重放的请求清单、JUnit 结果与带批注的教程 HTML",
   "author": {
     "name": "AI Engineering from Scratch",
     "github": "rohitg00"
   },
   "languageWhy": {
-    "TypeScript": "Typed local transformations and portable browser interfaces run with Node standard libraries."
+    "TypeScript": "带类型的本地转换与可移植的浏览器界面可直接使用 Node 标准库运行。"
   },
   "figures": true,
   "overviewFigure": "pj-api-tutorial-runner-1",
@@ -35,7 +35,7 @@
   "stages": [
     {
       "id": "01-extract-requests",
-      "title": "Extract explicit requests from an authored tutorial",
+      "title": "从编写好的教程中提取显式请求",
       "summary": "extractRequests(markdown:string):RequestStep[]",
       "hours": 2,
       "difficulty": "starter",
@@ -43,12 +43,12 @@
       "timeout": 60,
       "figure": "pj-api-tutorial-runner-1",
       "concepts": [
-        "Extract explicit requests from an authored tutorial"
+        "从编写好的教程中提取显式请求"
       ]
     },
     {
       "id": "02-typed-variables",
-      "title": "Resolve typed variables across steps",
+      "title": "跨步骤解析带类型的变量",
       "summary": "resolveValue(value:unknown,variables:Record<string,string|number|boolean>):unknown; captureVariables(body,declarations,previous?):Record<string,string|number|boolean>",
       "hours": 2,
       "difficulty": "core",
@@ -56,12 +56,12 @@
       "timeout": 60,
       "figure": "pj-api-tutorial-runner-2",
       "concepts": [
-        "Resolve typed variables across steps"
+        "跨步骤解析带类型的变量"
       ]
     },
     {
       "id": "03-bounded-http",
-      "title": "Run bounded requests against a test service",
+      "title": "针对测试服务运行有界请求",
       "summary": "runTutorial(steps:RequestStep[],baseURL:string,options?):Promise<Receipt[]>",
       "hours": 2,
       "difficulty": "core",
@@ -69,12 +69,12 @@
       "timeout": 60,
       "figure": "pj-api-tutorial-runner-3",
       "concepts": [
-        "Run bounded requests against a test service"
+        "针对测试服务运行有界请求"
       ]
     },
     {
       "id": "04-source-linked-report",
-      "title": "Export source-linked failures and correction proposals",
+      "title": "导出关联源码的失败信息与修改建议",
       "summary": "exportResults(steps,receipts):{junit,html,corrections}; acceptedCorrections(receipts,value):{id,line,proposal}[]",
       "hours": 2,
       "difficulty": "stretch",
@@ -82,7 +82,7 @@
       "timeout": 60,
       "figure": "pj-api-tutorial-runner-4",
       "concepts": [
-        "Export source-linked failures and correction proposals"
+        "导出关联源码的失败信息与修改建议"
       ]
     }
   ],
@@ -90,14 +90,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by every reference stage passing."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "保留上游录制的起始代码失败及随后每个参考阶段通过的原始过程。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect actual output",
-      "caption": "Recorded interaction with the generated local interface. Run the documented command to inspect your own output."
+      "title": "检查实际输出（上游原始录屏）",
+      "caption": "保留上游与生成本地界面交互的原始录屏。运行文档中的命令即可检查你自己的输出。"
     }
   ]
 }

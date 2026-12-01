@@ -1,13 +1,13 @@
 {
   "id": "database-migration-rehearsal",
-  "title": "Database Migration Rehearsal",
+  "title": "数据库迁移预演器（Database Migration Rehearsal）",
   "level": 3,
   "languages": [
     "Python"
   ],
   "source": "core",
-  "tagline": "Rehearse a proposed migration on a copy and show exactly what changes.",
-  "summary": "Let a developer or coding agent propose SQLite migrations against a disposable database copy. Record schema and row-count invariants before and after, test declared rollback steps, and expose irreversible changes. Export a machine-readable rehearsal receipt and review page without touching the source database.",
+  "tagline": "在副本上预演提议的迁移，并精确展示发生的变化。",
+  "summary": "让开发者或编程智能体针对一次性数据库副本提出 SQLite 迁移方案。记录迁移前后的模式（schema）与行数不变量、测试声明的回滚步骤，并暴露不可逆的变更。在不触及源数据库的前提下，导出机器可读的预演凭据和审阅页面。",
   "prerequisiteProjects": [
     "csv-sql-question-workbench",
     "json-schema-output-guard"
@@ -15,15 +15,15 @@
   "status": "ready",
   "hours": 8,
   "prerequisites": [
-    "Python 3.10+; lists, dictionaries and functions"
+    "Python 3.10+；列表、字典和函数"
   ],
   "skills": [
-    "Snapshot a local database and define invariants",
-    "Apply migrations only to the disposable copy",
-    "Exercise rollback and detect data loss",
-    "Export evidence for an explicit release decision"
+    "对本地数据库拍摄快照并定义不变量",
+    "仅在一次性副本上应用迁移",
+    "演练回滚并检测数据丢失",
+    "为明确的发布决策导出凭据"
   ],
-  "youWillBuild": "Schema diff, invariant results and reversible-migration receipt",
+  "youWillBuild": "模式差异、不变量检查结果与可逆迁移凭据",
   "author": {
     "name": "AI Engineering from Scratch",
     "github": "rohitg00"
@@ -43,53 +43,53 @@
   "stages": [
     {
       "id": "01-snapshot",
-      "title": "Snapshot a local database and define invariants",
-      "summary": "Capture schema, row counts and content identities from a read-only source.",
+      "title": "对本地数据库拍摄快照并定义不变量",
+      "summary": "从只读源捕获模式、行数与内容标识。",
       "hours": 2,
       "language": "python",
       "difficulty": "starter",
       "concepts": [
-        "SQLite backup",
-        "row fingerprints"
+        "SQLite 备份",
+        "行内容指纹"
       ],
       "figure": "pj-database-migration-rehearsal-1"
     },
     {
       "id": "02-migration",
-      "title": "Apply migrations only to the disposable copy",
-      "summary": "Run the supplied SQL on a disposable in-memory copy.",
+      "title": "仅在一次性副本上应用迁移",
+      "summary": "在一次性的内存副本上运行提供的 SQL。",
       "hours": 2,
       "language": "python",
       "difficulty": "core",
       "concepts": [
-        "SQLite authorizer",
-        "migration evidence"
+        "SQLite 授权器",
+        "迁移凭据"
       ],
       "figure": "pj-database-migration-rehearsal-2"
     },
     {
       "id": "03-rollback",
-      "title": "Exercise rollback and detect data loss",
-      "summary": "Exercise the declared reverse operation and compare all captured state.",
+      "title": "演练回滚并检测数据丢失",
+      "summary": "执行声明的逆向操作，并对比所有捕获的状态。",
       "hours": 2,
       "language": "python",
       "difficulty": "core",
       "concepts": [
-        "rollback verification",
-        "data loss"
+        "回滚验证",
+        "数据丢失"
       ],
       "figure": "pj-database-migration-rehearsal-3"
     },
     {
       "id": "04-receipt",
-      "title": "Export evidence for an explicit release decision",
-      "summary": "Combine schema diffs, invariants and rollback into release evidence.",
+      "title": "为明确的发布决策导出凭据",
+      "summary": "将模式差异、不变量与回滚结果组合成发布凭据。",
       "hours": 2,
       "language": "python",
       "difficulty": "core",
       "concepts": [
-        "invariants",
-        "release review"
+        "不变量",
+        "发布审阅"
       ],
       "figure": "pj-database-migration-rehearsal-4"
     }
@@ -98,14 +98,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by every reference stage passing."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "保留上游录制的起始代码失败及随后每个参考阶段通过的原始过程。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect actual output",
-      "caption": "Recorded interaction with the generated local interface. Run the documented command to inspect your own output."
+      "title": "检查实际输出（上游原始录屏）",
+      "caption": "保留上游与生成本地界面交互的原始录屏。运行文档中的命令即可检查你自己的输出。"
     }
   ]
 }

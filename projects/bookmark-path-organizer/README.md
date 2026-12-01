@@ -1,21 +1,21 @@
-# Bookmark Path Organizer
+# 书签路径整理器（Bookmark Path Organizer）
 
-Help a reader recover a useful collection from an exported bookmark pile. Normalize URLs conservatively, merge exact duplicates, score user-defined topics from saved titles and notes, and export an editable reading path as HTML and JSON.
+帮助读者从导出的杂乱书签堆中恢复出有用的收藏集。保守地规范化 URL、合并精确重复项、根据保存的标题和笔记为用户定义的主题评分，并将可编辑的阅读路径导出为 HTML 和 JSON。
 
-You build a standalone reading-path page and bookmarks.json with retained original URLs.
+你将构建一份保留原始 URL 的独立阅读路径页面与 bookmarks.json。
 
-## Run the tool on your own input
+## 使用自己的输入运行工具
 
-Requires Node 22.18 or newer. No package install, API key, network account or provider is needed.
+需要 Node 22.18 或更高版本。不需要安装额外包、API 密钥、网络账号或模型服务商。
 
 ```bash
 cd projects/bookmark-path-organizer/solution
 node cli.ts sample.json output
 ```
 
-`sample.json` is original project data. Copy it, edit the values, and pass the new filename to the same command. `node cli.ts --help` documents the arguments. Exports bookmarks.json, progress.json and report.html. Pass a downloaded progress file as the third argument to resume its edited order and completed checkboxes.
+`sample.json` 是原创项目数据。复制它、修改其中的值，并将新文件名传入同一命令。`node cli.ts --help` 说明了可用参数。它会导出 bookmarks.json、progress.json 和 report.html。将下载的进度文件作为第三个参数传入，即可恢复你编辑后的顺序和已完成复选框状态。
 
-## Build it yourself
+## 自己动手构建
 
 ```bash
 python3 scripts/project_test.py bookmark-path-organizer --init my-bookmark-path-organizer
@@ -23,28 +23,28 @@ python3 scripts/project_test.py bookmark-path-organizer --stage 1 --path my-book
 python3 scripts/project_test.py bookmark-path-organizer --all --path my-bookmark-path-organizer --strict --report completion.json
 ```
 
-The first run fails until you implement the first stage. The initial starter supplies every public type, function signature, CLI wrapper and input fixture. Later stages add behavior in the same file.
+在你实现第 1 阶段之前，首次运行会失败。初始起始代码提供了全部公开类型、函数签名、CLI 包装器和输入夹具。后续阶段会在同一文件中累加行为。
 
-1. [Import bookmarks with their original hierarchy](stages/01-import-hierarchy/docs/en.md)
-2. [Normalize links and explain duplicate groups](stages/02-explain-duplicates/docs/en.md)
-3. [Rank topics and assemble a reading path](stages/03-rank-reading-path/docs/en.md)
-4. [Export an editable collection and progress file](stages/04-export-progress/docs/en.md)
+1. [按原始层级结构导入书签](stages/01-import-hierarchy/docs/en.md)
+2. [规范化链接并解释重复分组](stages/02-explain-duplicates/docs/en.md)
+3. [为主题评分并组装阅读路径](stages/03-rank-reading-path/docs/en.md)
+4. [导出可编辑的收藏集与进度文件](stages/04-export-progress/docs/en.md)
 
-## Contracts and integration
+## 契约与集成
 
 - `importBookmarks(input: unknown): Bookmark[]`
 - `normalizeURL(value: string): string; groupDuplicates(items: Bookmark[]): Group[]`
 - `readingPath(groups: Group[], topics: Record<string,string[]>): Reading[]`
 - `applyProgress(items: Reading[], value?: unknown): {items: Reading[]; progress: Progress}; renderCollection(items: Reading[], progress: Progress): string`
 
-Read the stage documentation for exact input and return shapes, worked intermediate values, failure behavior and held-out cases. Import these functions from `main.ts` to reuse the tool from another TypeScript program. The HTML runs locally and its review downloads can be passed back to the CLI when documented; it never submits data to a third-party service.
+阅读各阶段文档以了解精确的输入与返回结构、推演中间值、失败行为以及保留测试用例。从 `main.ts` 导入这些函数即可在其他 TypeScript 程序中复用该工具。HTML 在本地运行，其审阅下载文件可按文档传回 CLI；它绝不会向第三方服务提交数据。
 
-## Verification and scope
+## 验证与范围
 
 ```bash
 python3 scripts/project_test.py bookmark-path-organizer --all --solution --strict
 ```
 
-The importer consumes the documented JSON folder tree, not arbitrary browser HTML. URL equality is document-oriented because fragments are removed; query strings remain significant. Ranking uses lexical tokens, not a remote model. Links are never fetched.
+导入器消费的是文档化的 JSON 文件夹树，而不是任意浏览器 HTML。URL 相等性以文档为导向，会移除片段标识符（fragment），但查询字符串仍保留其语义。排序使用词法词元（lexical tokens），不使用远程模型。程序从不抓取任何链接。
 
-The core implementation, fixtures and lesson prose are original. Local reference checks do not grant a learner certificate. Learner completion is self-reported evidence from the full grader, not external certification.
+核心实现、夹具和课程正文均为原创。本地参考实现检查不会发放学习者证书。学习者完成情况由完整评分器生成自我申报凭据，而非外部认证。

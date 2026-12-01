@@ -1,61 +1,61 @@
-# Export an editable collection and progress file
+# 导出可编辑的收藏集与进度文件
 
 **Type:** Build
 **Language:** TypeScript
 **Stage:** 4 of 4
-**Time:** ~2 hours
-**Prerequisites:** Basic TypeScript, JSON objects, arrays and running Node 22.18 or newer. Complete the preceding stages first.
+**Time:** ~2 小时
+**Prerequisites:** 掌握基础 TypeScript、JSON 对象、数组，并运行 Node 22.18 或更高版本。请先完成前置阶段。
 
-## What you build
+## 构建目标
 
-Carry reading order and completion between a browser review and the next command.
+在浏览器审阅与下一次命令行执行之间传递阅读顺序与完成状态。
 
-## Public contract
+## 公开契约
 
 ```typescript
 applyProgress(items: Reading[], value?: unknown): {items: Reading[]; progress: Progress}; renderCollection(items: Reading[], progress: Progress): string
 ```
 
-Progress is `{schemaVersion:1,order:string[],completed:string[]}`. Order is a full permutation of current IDs; completed contains unique known IDs. The browser provides Move up/down, Read checkboxes and a JSON download. All visible text is escaped or assigned with textContent.
+Progress 结构为 `{schemaVersion:1,order:string[],completed:string[]}`。order 是当前所有 ID 的完整排列；completed 包含不重复的已知 ID。浏览器界面提供上移/下移（Move up/down）、已读（Read）复选框和 JSON 下载按钮。所有可见文本均需转义或通过 textContent 赋值。
 
-The initial workspace contains public types, function stubs, the CLI, and original input fixtures. Change `main.ts`; the CLI is already supplied. Stages accumulate without replacing your earlier implementation. Tests import the learner workspace selected by `PROJECT_WORKSPACE`.
+初始工作区包含公开类型、函数桩、CLI 和原创输入夹具。请修改 `main.ts`；CLI 已随附提供。各阶段逐步累加，不会替换你此前的实现。测试会导入由 `PROJECT_WORKSPACE` 指定的学习者工作区。
 
-## Worked example
+## 推演示例
 
-If current IDs are `["a","b"]`, review `{schemaVersion:1,order:["b","a"],completed:["a"]}` renders b before a and checks a as read. `["a","a"]` is not a permutation and must fail.
+若当前 ID 为 `["a","b"]`，审阅记录 `{schemaVersion:1,order:["b","a"],completed:["a"]}` 会将 b 渲染在 a 之前，并将 a 勾选为已读。`["a","a"]` 不是有效排列，必须判定失败。
 
 ```figure
 pj-bookmark-path-organizer-4
 ```
 
-Change the figure controls, predict the intermediate values, and compare the calculation with your implementation. The figure explains the mechanism; the grader runs the real functions.
+调整交互图控件，预测中间值，并将计算结果与你的实现进行对照。交互图用于解释机制；评分器会运行真实函数。
 
-## Implement and verify
+## 实现与验证
 
 ```bash
 python3 scripts/project_test.py bookmark-path-organizer --init my-bookmark-path-organizer
 python3 scripts/project_test.py bookmark-path-organizer --stage 4 --path my-bookmark-path-organizer --strict
 ```
 
-Initialize once. The fresh first stage intentionally fails with a named not-implemented error. Preserve the signatures and reject malformed inputs with useful errors. Keep inputs unchanged. Each stage includes separate held-out inputs; passing the demonstration alone is insufficient.
+仅需初始化一次。全新的第 1 阶段会有意以具名的未实现错误失败。请保留函数签名，并对格式错误的输入给出有意义的错误拒绝。保持输入文件不变。每个阶段都包含独立的保留输入；仅通过演示示例是不够的。
 
-## Failure cases and hints
+## 失败案例与提示
 
-Reject stale progress rather than silently dropping unknown IDs. Escape closing-script text in embedded JSON.
+拒绝过时的进度文件，而不要静默丢弃未知 ID。对内嵌 JSON 中的闭合 script 标签文本进行转义。
 
-## Use your result
+## 使用你的成果
 
-After stage four, pass a JSON file of your own through the same entry point:
+完成第 4 阶段后，将你自己的 JSON 文件传入同一入口点：
 
 ```bash
 cd my-bookmark-path-organizer
 node cli.ts sample.json output
 ```
 
-A standalone reading-path page and bookmarks.json with retained original URLs. Open `output/report.html` and inspect the machine-readable companion files. Pass downloaded progress back with `node cli.ts sample.json resumed-output progress.json`; compare the new progress.json and the displayed order.
+你将得到一份保留原始 URL 的独立阅读路径页面与 bookmarks.json。打开 `output/report.html` 并检查机器可读的配套文件。通过 `node cli.ts sample.json resumed-output progress.json` 传回下载的进度文件；对比新的 progress.json 与显示顺序。
 
-## Extend it
+## 扩展练习
 
-Merge progress across revised collections with an explicit conflict report.
+在修订后的收藏集之间合并进度，并生成显式的冲突报告。
 
-Scope: The importer consumes the documented JSON folder tree, not arbitrary browser HTML. URL equality is document-oriented because fragments are removed; query strings remain significant. Ranking uses lexical tokens, not a remote model. Links are never fetched.
+范围：导入器消费的是文档化的 JSON 文件夹树，而不是任意浏览器 HTML。URL 相等性以文档为导向，会移除片段标识符（fragment），但查询字符串仍保留其语义。排序使用词法词元（lexical tokens），不使用远程模型。程序从不抓取任何链接。

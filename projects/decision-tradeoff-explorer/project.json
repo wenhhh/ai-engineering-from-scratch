@@ -1,8 +1,8 @@
 {
   "id": "decision-tradeoff-explorer",
-  "title": "Decision Tradeoff Explorer",
-  "tagline": "Show when a different priority changes the preferred option.",
-  "summary": "Help a community team compare practical project options using a user-supplied criteria table and supporting notes. Apply explicit constraints, weighted scores and sensitivity analysis, keep missing values visible, and export an interactive HTML decision board and a reusable decision record.",
+  "title": "决策权衡探索器（Decision Tradeoff Explorer）",
+  "tagline": "展示不同优先级何时会改变首选方案。",
+  "summary": "帮助社区团队使用用户提供的评估标准表与佐证说明来比较实际项目方案。应用显式约束、加权评分和敏感性分析，保持缺失值可见，并导出交互式 HTML 决策看板与可复用的决策记录。",
   "level": 3,
   "source": "core",
   "status": "ready",
@@ -14,7 +14,7 @@
     "name": "AI Engineering from Scratch",
     "github": "rohitg00"
   },
-  "youWillBuild": "An interactive tradeoff board, criteria.csv and decision-record.json",
+  "youWillBuild": "一个交互式权衡看板、criteria.csv 与 decision-record.json",
   "prerequisiteProjects": [
     "csv-sql-question-workbench",
     "chart-storyboard-builder"
@@ -30,60 +30,60 @@
   "stages": [
     {
       "id": "01-declare-evidence",
-      "title": "Declare options and evidence",
-      "summary": "Make ranges, constraints and uncertainty explicit.",
+      "title": "声明方案与佐证材料",
+      "summary": "让数值范围、约束条件与不确定性显式化。",
       "hours": 2,
       "language": "typescript",
       "difficulty": "starter",
       "concepts": [
-        "typed JSON",
-        "source notes",
-        "unknowns"
+        "带类型 JSON",
+        "来源说明",
+        "未知值"
       ],
       "timeout": 120,
       "figure": "pj-decision-tradeoff-explorer-1"
     },
     {
       "id": "02-normalize-and-score",
-      "title": "Compute comparable scores",
-      "summary": "Normalize units without hiding missing values or hard constraints.",
+      "title": "计算可比较的评分",
+      "summary": "在不隐藏缺失值或硬性约束的前提下对单位进行归一化。",
       "hours": 2,
       "language": "typescript",
       "difficulty": "core",
       "concepts": [
-        "fixed ranges",
-        "weighted sum",
-        "constraints"
+        "固定范围",
+        "加权求和",
+        "约束条件"
       ],
       "timeout": 120,
       "figure": "pj-decision-tradeoff-explorer-2"
     },
     {
       "id": "03-sweep-preferences",
-      "title": "Explore sensitivity and dominance",
-      "summary": "Find when a preference change reverses the ranking.",
+      "title": "探索敏感性与支配关系",
+      "summary": "找出偏好变化在何时会导致排序反转。",
       "hours": 2,
       "language": "typescript",
       "difficulty": "core",
       "concepts": [
-        "Pareto dominance",
-        "sensitivity",
-        "tie order"
+        "帕累托支配",
+        "敏感性分析",
+        "平局排序"
       ],
       "timeout": 120,
       "figure": "pj-decision-tradeoff-explorer-3"
     },
     {
       "id": "04-export-board",
-      "title": "Export the chosen scenario",
-      "summary": "Make the board produce a reusable decision record.",
+      "title": "导出选定的决策场景",
+      "summary": "使决策看板能够生成可复用的决策记录。",
       "hours": 2,
       "language": "typescript",
       "difficulty": "core",
       "concepts": [
-        "HTML output",
+        "HTML 输出",
         "CSV",
-        "downloaded evidence"
+        "下载凭据"
       ],
       "timeout": 120,
       "figure": "pj-decision-tradeoff-explorer-4"
@@ -93,14 +93,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by every reference stage passing."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "保留上游录制的起始代码失败及随后每个参考阶段通过的原始过程。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect actual output",
-      "caption": "Recorded interaction with the generated local interface. Run the documented command to inspect your own output."
+      "title": "检查实际输出（上游原始录屏）",
+      "caption": "保留上游与生成本地界面交互的原始录屏。运行文档中的命令即可检查你自己的输出。"
     }
   ]
 }

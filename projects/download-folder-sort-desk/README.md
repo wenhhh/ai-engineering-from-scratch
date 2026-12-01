@@ -1,17 +1,17 @@
-# Download Folder Sort Desk
+# 下载文件夹整理台（Download Folder Sort Desk）
 
-Help someone organize local downloads by combining file metadata, content hashes and an explainable category score. Generate collision-free destination proposals and duplicate groups, then export an HTML review desk and a JSON move plan that another file manager can consume.
+结合文件元数据、内容哈希和可解释的分类评分，帮助用户整理本地下载内容。生成无冲突的目标路径提案与重复文件分组，然后导出 HTML 审阅台以及可供其他文件管理器消费的 JSON 移动计划。
 
-The implementation uses Python 3.10+ and standard libraries. Samples are original teaching data. Read [API.md](API.md) for exact input, output and error contracts.
+实现使用 Python 3.10+ 和标准库。示例均为原创教学数据。请阅读 [API.md](API.md) 了解精确的输入、输出和错误契约。
 
-## Build your version
+## 构建你自己的版本
 
 ```bash
 python3 scripts/project_test.py download-folder-sort-desk --init learning-artifacts/download-folder-sort-desk
 python3 scripts/project_test.py download-folder-sort-desk --stage 1 --path learning-artifacts/download-folder-sort-desk --strict
 ```
 
-A fresh starter fails clearly until you implement the first contract. Later stages retain your source file. The supplied CLI and presentation helpers are scaffolding; all domain decisions call your implementation.
+在你实现第一个契约之前，全新的起始代码会清晰地报错失败。后续阶段会保留你的源文件。随附的 CLI 和展示辅助函数属于脚手架；所有领域决策均会调用你的实现。
 
 ```bash
 python3 scripts/project_test.py download-folder-sort-desk --all --path learning-artifacts/download-folder-sort-desk --strict
@@ -19,7 +19,7 @@ cd learning-artifacts/download-folder-sort-desk
 python3 cli.py samples/input.json --output my-output
 ```
 
-## Run the reference and your own input
+## 运行参考实现与自己的输入
 
 ```bash
 python3 scripts/project_test.py download-folder-sort-desk --all --solution --strict
@@ -28,21 +28,21 @@ python3 cli.py samples/input.json --output demo-output
 python3 cli.py /absolute/path/to/your-input.json --output your-output
 ```
 
-Input JSON contains folder relative to the JSON file and optional occupied destination strings. Outputs: moves.json, duplicates.json, review.html. Download and edit decisions.json with the retained fingerprint and an approved array of source paths, then rerun with --decisions decisions.json. A file manager imports review_plan(folder, json.load(open("moves.json")), decisions) and executes only its approved moves after checking destination availability.
+输入 JSON 包含相对于 JSON 文件的 folder 路径以及可选的 occupied 目标路径字符串列表。输出包括 moves.json、duplicates.json 和 review.html。下载并编辑包含保留指纹和源路径 approved 数组的 decisions.json，然后传入 --decisions decisions.json 重新运行。文件管理器导入 review_plan(folder, json.load(open("moves.json")), decisions)，并在检查目标可用性后仅执行获批准的移动操作。
 
-## Worked example and limits
+## 推演示例与限制
 
-handout.txt and duplicate.txt contain the same bytes. Their filenames differ while their SHA-256 values agree.
+handout.txt 与 duplicate.txt 包含相同的字节内容。它们的文件名不同，但 SHA-256 哈希值一致。
 
-No files move in this project. File managers must reserve destinations and recheck identity immediately before a move; this planning gate is not a transaction or OS sandbox.
+本项目中不会实际移动任何文件。文件管理器必须在执行移动前预占目标位置并立即复核源标识；此规划门禁并非事务或操作系统级沙箱。
 
-## Stages
+## 分阶段构建
 
-1. [Inventory files and compute content identities](stages/01-inventory/docs/en.md)
-2. [Score categories from visible file features](stages/02-score/docs/en.md)
-3. [Plan destinations and surface naming conflicts](stages/03-destinations/docs/en.md)
-4. [Export a reviewed filing plan for a file manager](stages/04-review/docs/en.md)
+1. [盘点文件并计算内容标识](stages/01-inventory/docs/en.md)
+2. [根据可见文件特征为分类评分](stages/02-score/docs/en.md)
+3. [规划目标路径并暴露命名冲突](stages/03-destinations/docs/en.md)
+4. [为文件管理器导出经审阅的归档计划](stages/04-review/docs/en.md)
 
-## Primary references
+## 一手参考资料
 
-- [Technical reference](https://docs.python.org/3/library/)
+- [技术参考](https://docs.python.org/3/library/)

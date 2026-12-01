@@ -1,8 +1,8 @@
 {
   "id": "field-notes-map-builder",
-  "title": "Field Notes Map Builder",
-  "tagline": "Turn location-tagged observations into a map another tool can use.",
-  "summary": "Help a community mapping group explore observations supplied as coordinates, notes and optional photos. Validate locations, group nearby records using an explicit distance rule, preserve original observations during review, and export GeoJSON with a standalone map and observation table.",
+  "title": "田野笔记地图生成器（Field Notes Map Builder）",
+  "tagline": "将带位置标签的观测记录转化为可供其他工具使用的地图。",
+  "summary": "帮助社区测绘小组探索以坐标、笔记与可选照片形式提供的观测数据。校验位置信息、使用显式距离规则对邻近记录分组、在审阅期间保留原始观测记录，并导出 GeoJSON 以及独立地图和观测数据表。",
   "level": 2,
   "languages": [
     "TypeScript"
@@ -13,13 +13,13 @@
   ],
   "status": "ready",
   "hours": 8,
-  "youWillBuild": "A GeoJSON FeatureCollection, a standalone HTML map and reviewed observation groups",
+  "youWillBuild": "一份 GeoJSON FeatureCollection、独立 HTML 地图与经审阅的观测分组",
   "author": {
     "name": "AI Engineering from Scratch",
     "github": "rohitg00"
   },
   "languageWhy": {
-    "TypeScript": "Typed local transformations and portable browser interfaces run with Node standard libraries."
+    "TypeScript": "带类型的本地转换与可移植的浏览器界面可直接使用 Node 标准库运行。"
   },
   "figures": true,
   "overviewFigure": "pj-field-notes-map-builder-1",
@@ -35,7 +35,7 @@
   "stages": [
     {
       "id": "01-import-observations",
-      "title": "Import coordinates, timestamps and evidence",
+      "title": "导入坐标、时间戳与佐证材料",
       "summary": "importObservations(value: unknown): Observation[]",
       "hours": 2,
       "difficulty": "starter",
@@ -43,12 +43,12 @@
       "timeout": 60,
       "figure": "pj-field-notes-map-builder-1",
       "concepts": [
-        "Import coordinates, timestamps and evidence"
+        "导入坐标、时间戳与佐证材料"
       ]
     },
     {
       "id": "02-distance-groups",
-      "title": "Compute distances and explain nearby groups",
+      "title": "计算距离并解释邻近分组",
       "summary": "distanceMeters(a,b): number; groupNearby(items:Observation[],radiusMeters:number):Groups",
       "hours": 2,
       "difficulty": "core",
@@ -56,12 +56,12 @@
       "timeout": 60,
       "figure": "pj-field-notes-map-builder-2",
       "concepts": [
-        "Compute distances and explain nearby groups"
+        "计算距离并解释邻近分组"
       ]
     },
     {
       "id": "03-review-groups",
-      "title": "Review groups without merging observations",
+      "title": "在不合并观测记录的前提下审阅分组",
       "summary": "reviewGroups(groups:Groups,value?:unknown):{schemaVersion:1;groups;decisions}",
       "hours": 2,
       "difficulty": "core",
@@ -69,12 +69,12 @@
       "timeout": 60,
       "figure": "pj-field-notes-map-builder-3",
       "concepts": [
-        "Review groups without merging observations"
+        "在不合并观测记录的前提下审阅分组"
       ]
     },
     {
       "id": "04-export-geojson",
-      "title": "Export GeoJSON and a portable map report",
+      "title": "导出 GeoJSON 与可移植的地图报告",
       "summary": "exportGeoJSON(items:Observation[],review):{type:string;features:any[]}; renderMap(items,groups,review):string",
       "hours": 2,
       "difficulty": "stretch",
@@ -82,7 +82,7 @@
       "timeout": 60,
       "figure": "pj-field-notes-map-builder-4",
       "concepts": [
-        "Export GeoJSON and a portable map report"
+        "导出 GeoJSON 与可移植的地图报告"
       ]
     }
   ],
@@ -90,14 +90,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by every reference stage passing."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "保留上游录制的起始代码失败及随后每个参考阶段通过的原始过程。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect actual output",
-      "caption": "Recorded interaction with the generated local interface. Run the documented command to inspect your own output."
+      "title": "检查实际输出（上游原始录屏）",
+      "caption": "保留上游与生成本地界面交互的原始录屏。运行文档中的命令即可检查你自己的输出。"
     }
   ]
 }

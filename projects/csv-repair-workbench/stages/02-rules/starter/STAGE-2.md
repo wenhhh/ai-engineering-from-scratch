@@ -1,1 +1,1 @@
-Continue editing main.py. Stage 2: Propose explicit normalization rules. See the stage lesson and API.md.
+继续编辑 main.py。第 2 阶段：提出显式的规范化规则。参见本阶段课程文档与 API.md。

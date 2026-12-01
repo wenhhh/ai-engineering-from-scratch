@@ -1,1 +1,1 @@
-Continue editing main.py. Stage 3: Attach annotations to the actual plotted values. See the stage lesson and API.md.
+继续编辑 main.py。第 3 阶段：将批注附加到实际绘制的数值上。参见本阶段课程文档与 API.md。

@@ -1,120 +1,120 @@
-# Imports, exports, relocations, and chained fixups
+# 导入、导出、重定位与链式修正
 
-Stage 4 of 6. This stage implements the linkage tables of lesson [40](../../../../../phases/13-tools-and-protocols/40-linking-loading-and-stripped-binaries/docs/en.md): relocation records, PE import and export directories, Mach-O chained fixups, and the exports trie. The relocation fields come from lesson [32](../../../../../phases/13-tools-and-protocols/32-program-anatomy-elf-from-scratch/docs/en.md).
+第 4 阶段，共 6 阶段。本阶段实现第 [40](../../../../../phases/13-tools-and-protocols/40-linking-loading-and-stripped-binaries/docs/en.md) 课中的链接表：重定位记录、PE 导入表与导出表目录、Mach-O 链式修正以及导出 trie 树。重定位字段源自第 [32](../../../../../phases/13-tools-and-protocols/32-program-anatomy-elf-from-scratch/docs/en.md) 课。
 
-## What you build
+## 本阶段构建内容
 
-You write five functions in the `linkage` module:
+你需要在 `linkage` 模块中编写五个函数：
 
-- `uleb128(data, offset)` decodes one unsigned LEB128 value.
-- `relocations(data)` lists ELF, COFF, and Mach-O relocation records and PE base relocations.
-- `imports(data)` lists what the file needs from elsewhere and the slots that receive each address.
-- `exports(data)` lists what the file offers to others.
-- `chained_fixups(data)` decodes every fixup word of a linked Mach-O file.
+- `uleb128(data, offset)` 解码一个无符号 LEB128 值。
+- `relocations(data)` 列出 ELF、COFF 与 Mach-O 重定位记录以及 PE 基址重定位。
+- `imports(data)` 列出文件从外部依赖的符号以及接收各地址的槽位。
+- `exports(data)` 列出文件向外提供的符号。
+- `chained_fixups(data)` 解码已链接 Mach-O 文件的每一个修正字。
 
-## Why it matters
+## 为什么重要
 
-The bytes of a call or a pointer in an object file are often zero. The relocation record says what the link editor writes there. In a linked image, the loader fills import slots before the program runs. On current macOS, the fixup information sits inside the pointer slots themselves, as chained 64-bit words. A disassembler that reads one of those slots without decoding it reports a pointer to an address that does not exist. Lesson 40 opens with that exact mistake.
+目标文件中调用指令或指针所在处的字节通常为零，重定位记录说明了链接编辑器会在那里写入什么。在已链接的映像中，加载器会在程序运行前填充导入槽位。在现代 macOS 上，修正信息就保存在指针槽位自身之中，以链式 64 位字的形式存放。如果反汇编器直接读取这些槽位而不解码，就会报告一个指向根本不存在地址的指针。第 40 课正是从这个典型错误讲起的。
 
-The record layouts:
+各格式的记录布局如下：
 
-| Format | Record | Fields |
+| 格式 | 记录格式 | 字段 |
 |---|---|---|
-| ELF `Elf64_Rela` | `<QQq`, 24 bytes | offset, `r_info` (symbol index high 32 bits, type low 32 bits), addend |
-| COFF relocation | `<IIH`, 10 bytes | offset, raw symbol index, type. No addend field. |
-| Mach-O `relocation_info` | `<iI`, 8 bytes | address, then symbolnum:24, pcrel:1, length:2, extern:1, type:4 |
-| PE base relocation block | `<II` then `<H` entries | page RVA, block size, then type (top 4 bits) and page offset (low 12 bits) |
+| ELF `Elf64_Rela` | `<QQq`，24 字节 | 偏移量、`r_info`（高 32 位为符号索引，低 32 位为类型）、addend |
+| COFF 重定位 | `<IIH`，10 字节 | 偏移量、原始符号索引、类型。无 addend 字段。 |
+| Mach-O `relocation_info` | `<iI`，8 字节 | 地址，随后是 symbolnum:24、pcrel:1、length:2、extern:1、type:4 |
+| PE 基址重定位块 | `<II` 后接 `<H` 条目 | 页 RVA、块大小，随后是类型（高 4 位）与页内偏移（低 12 位） |
 
-## Work through one concrete case
+## 推演一个具体案例
 
-ELF. The first `.rela.text` record of the tally object has offset `0x15`, `r_info` `0x0000000a00000002` (symbol index 10, type 2), and addend -4. Type 2 is `R_X86_64_PC32`. Symbol 10 is `tally_counter`. `llvm-objdump -r` prints `0000000000000015 R_X86_64_PC32 tally_counter-0x4`.
+ELF。tally 目标文件的第一条 `.rela.text` 记录偏移量为 `0x15`，`r_info` 为 `0x0000000a00000002`（符号索引 10，类型 2），addend 为 -4。类型 2 是 `R_X86_64_PC32`，符号 10 是 `tally_counter`。`llvm-objdump -r` 打印结果为 `0000000000000015 R_X86_64_PC32 tally_counter-0x4`。
 
-PE imports. The import directory of the small PE image is at RVA `0x2000`, which the `.rdata` section maps to file offset `0x400`. The 20-byte descriptor reads: lookup table `0x2028`, time stamp 0, forwarder 0, name `0x2096`, address table `0x2048`. The name RVA gives `kernel32.dll`. The lookup table holds three 64-bit entries and a zero. Bit 63 is clear in each, so each is the RVA of a hint and a name: hint 0 `GetStdHandle`, hint 1 `WriteConsoleA`, hint 2 `ExitProcess`. The slot of import *i* is `ImageBase + 0x2048 + 8 * i`: `0x140002048`, `0x140002050`, `0x140002058`.
+PE 导入表。小型 PE 映像的导入目录位于 RVA `0x2000`，`.rdata` 节将其映射到文件偏移 `0x400`。20 字节描述符为：查找表 `0x2028`、时间戳 0、前向引用 0、名称 `0x2096`、地址表 `0x2048`。名称 RVA 指向 `kernel32.dll`。查找表包含三个 64 位条目和一个零条目。每项的第 63 位均为 0，因此每项都是提示（hint）与名称的 RVA：hint 0 `GetStdHandle`、hint 1 `WriteConsoleA`、hint 2 `ExitProcess`。第 *i* 个导入的槽位为 `ImageBase + 0x2048 + 8 * i`：`0x140002048`、`0x140002050`、`0x140002058`。
 
-Mach-O chained fixups. `LC_DYLD_CHAINED_FIXUPS` points at 152 bytes in `__LINKEDIT`. The header is seven 32-bit fields:
+Mach-O 链式修正。`LC_DYLD_CHAINED_FIXUPS` 指向 `__LINKEDIT` 中的 152 字节。文件头包含七个 32 位字段：
 
 ```text
 00 00 00 00  20 00 00 00  50 00 00 00  60 00 00 00  04 00 00 00  01 00 00 00  00 00 00 00
 version 0    starts 32    imports 80   symbols 96   count 4      format 1     names 0
 ```
 
-At offset 32, `seg_count` is 5, with one start offset per segment. Only segment 2 (`__DATA_CONST`) has one, 24. At 32 + 24, `dyld_chained_starts_in_segment` reads: size 24, page size `0x4000`, pointer format 6 (`DYLD_CHAINED_PTR_64_OFFSET`), segment offset `0x4000`, page count 1, page start 0.
+在偏移量 32 处，`seg_count` 为 5，每个段对应一个起始偏移。只有第 2 段（`__DATA_CONST`）具有起始偏移 24。在 32 + 24 处，`dyld_chained_starts_in_segment` 读取结果为：大小 24、页大小 `0x4000`、指针格式 6（`DYLD_CHAINED_PTR_64_OFFSET`）、段偏移 `0x4000`、页数 1、页起始位置 0。
 
-The chain starts at the file offset of `__DATA_CONST` (`0x4000`) plus page 0 plus 0. Read each 64-bit word:
+修正链从 `__DATA_CONST` 的文件偏移（`0x4000`）加上第 0 页再加 0 处开始。依次读取每个 64 位字：
 
-| Offset | Raw | Bit 63 | next (bits 51 to 62) | Decoded |
+| 偏移量 | 原始值 | 第 63 位 | next（第 51 至 62 位） | 解码结果 |
 |---|---|---|---|---|
-| `0x4000` | `0x8010000000000000` | 1, bind | 2 (8 bytes) | ordinal 0 |
-| `0x4018` | `0x8010000000000003` | 1, bind | 2 | ordinal 3 |
-| `0x4020` | `0x001000000000098d` | 0, rebase | 2 | target `0x98d` + `0x100000000` |
-| `0x4038` | `0x000000000000099a` | 0, rebase | 0, end | target `0x10000099a` |
+| `0x4000` | `0x8010000000000000` | 1，bind | 2（8 字节） | 序号 0 |
+| `0x4018` | `0x8010000000000003` | 1，bind | 2 | 序号 3 |
+| `0x4020` | `0x001000000000098d` | 0，rebase | 2 | 目标 `0x98d` + `0x100000000` |
+| `0x4038` | `0x000000000000099a` | 0，rebase | 0，结束 | 目标 `0x10000099a` |
 
-The imports table at offset 80 holds 32-bit entries: library ordinal (8 bits), weak (1 bit), name offset (23 bits). Entry 3 is `0x5c01`: ordinal 1, not weak, name offset 46, and offset 96 + 46 holds `_puts`. Library ordinal 1 is the first `LC_LOAD_DYLIB`, `/usr/lib/libSystem.B.dylib`. So the slot at `0x100004018` receives the address of `_puts`, exactly as `dyld_info -fixups` prints.
+偏移量 80 处的导入表包含 32 位条目：库序号（8 位）、weak（1 位）、名称偏移（23 位）。第 3 项为 `0x5c01`：序号 1、非 weak、名称偏移 46，而偏移 96 + 46 处存放 `_puts`。库序号 1 对应第一条 `LC_LOAD_DYLIB`，即 `/usr/lib/libSystem.B.dylib`。因此 `0x100004018` 处的槽位接收 `_puts` 的地址，与 `dyld_info -fixups` 的打印输出完全一致。
 
-The exports trie of the dylib starts `00 01 5f 74 61 6c 6c 79 5f 00 53`: terminal size 0, one child, edge `_tally_`, child at offset `0x53`. Each terminal node holds ULEB128 flags and a ULEB128 offset from the image base. `_tally_sum` is at `0x4a8`. Strip removes `LC_SYMTAB` records from the dylib but keeps this trie, because dyld binds through it.
+该 dylib 的导出 trie 以 `00 01 5f 74 61 6c 6c 79 5f 00 53` 开头：终端大小为 0、1 个子节点、边为 `_tally_`、子节点位于偏移量 `0x53`。每个终端节点保存 ULEB128 标志和相对于映像基址的 ULEB128 偏移量。`_tally_sum` 位于 `0x4a8`。strip 会移除 dylib 中的 `LC_SYMTAB` 记录，但会保留这棵 trie 树，因为 dyld 通过它进行绑定。
 
 ```figure
 pj-binary-inspector-4
 ```
 
-Enter a 64-bit fixup word in the lab. It splits the word into its bit fields, decides bind or rebase, and computes the next offset and the target.
+在交互实验中输入一个 64 位修正字。实验会将其拆分为位字段、判断是 bind 还是 rebase，并计算下一个偏移量和目标地址。
 
-## Implement the contract
+## 实现契约
 
-`uleb128(data: bytes, offset: int) -> tuple[int, int]`: return the value and the offset after it. Raise `FormatError` when the bytes end before a byte without bit 7, or after 10 bytes.
+`uleb128(data: bytes, offset: int) -> tuple[int, int]`：返回解码值和紧随其后的偏移量。如果在遇到第 7 位为 0 的字节前数据已结束，或超过 10 个字节仍未结束，则抛出 `FormatError`。
 
-`relocations(data: bytes) -> list[dict]`, each `{"section", "offset", "type", "symbol", "addend"}`:
+`relocations(data: bytes) -> list[dict]`，每条为 `{"section", "offset", "type", "symbol", "addend"}`：
 
-- ELF: every `RELA` (24 bytes, explicit addend) and `REL` (16 bytes, addend `None`) section. `section` is the name of `sh_info`, the section being patched. Symbols come from the table in `sh_link`. Type names are `R_X86_64_` or `R_AARCH64_` plus the name in the supplied table, or the number.
-- COFF: records of each section in table order, type `IMAGE_REL_AMD64_` plus the name, addend `None`. The symbol index counts auxiliary records.
-- PE: base relocations from the `basereloc` directory. Skip type 0 (padding). `offset` is the RVA, `symbol` is `None`, type `IMAGE_REL_BASED_DIR64` for type 10.
-- Mach-O: records of each section. An `ARM64_RELOC_ADDEND` record (type 10) carries a signed 24-bit addend for the next record and is not listed. When `extern` is 0, `symbolnum` is a 1-based section number.
-- Raise `FormatError` when a record names a symbol or a section that does not exist.
+- ELF：读取每个 `RELA`（24 字节，带显式 addend）和 `REL`（16 字节，addend 为 `None`）节。`section` 为 `sh_info`（即被修补的节）的名称。符号来自 `sh_link` 指向的表。类型名称为 `R_X86_64_` 或 `R_AARCH64_` 加上所提供表中的名称，或直接为数字。
+- COFF：按表顺序读取每个节的记录，类型为 `IMAGE_REL_AMD64_` 加上名称，addend 为 `None`。符号索引需计入辅助记录。
+- PE：读取来自 `basereloc` 目录的基址重定位。跳过类型 0（填充）。`offset` 为 RVA，`symbol` 为 `None`，类型 10 对应 `IMAGE_REL_BASED_DIR64`。
+- Mach-O：读取每个节的记录。`ARM64_RELOC_ADDEND` 记录（类型 10）为下一条记录携带一个有符号 24 位 addend，本身不列入输出列表。当 `extern` 为 0 时，`symbolnum` 是从 1 开始计数的节编号。
+- 当记录引用了不存在的符号或节时抛出 `FormatError`。
 
-`imports(data: bytes) -> list[dict]`, each `{"name", "library", "slots", "hint", "ordinal"}`:
+`imports(data: bytes) -> list[dict]`，每条为 `{"name", "library", "slots", "hint", "ordinal"}`：
 
-- PE: one row per lookup table entry. Bit 63 set means import by ordinal (`name` is `"#n"`). `slots` holds the absolute address of the IAT slot.
-- Mach-O with chained fixups: one row per chained import, `ordinal` is its index, `slots` lists the addresses of the binds that use it.
-- Everything else: undefined global symbols from stage 3, once per name, `slots` empty. Mach-O rows take `library` from `library_ordinal`.
+- PE：每个查找表条目对应一行。第 63 位置位表示按序号导入（`name` 为 `"#n"`）。`slots` 保存 IAT 槽位的绝对地址。
+- 带链式修正的 Mach-O：每个链式导入对应一行，`ordinal` 为其索引，`slots` 列出使用它的所有 bind 地址。
+- 其他情况：来自第 3 阶段的未定义全局符号，每个名称出现一次，`slots` 为空。Mach-O 行从 `library_ordinal` 获取 `library`。
 
-`exports(data: bytes) -> list[dict]`, each `{"name", "address", "ordinal", "forwarder"}`:
+`exports(data: bytes) -> list[dict]`，每条为 `{"name", "address", "ordinal", "forwarder"}`：
 
-- PE: the export directory. Name *k* maps to address entry `ordinals[k]`, and the exported ordinal is that index plus the ordinal base. An address inside the export directory is a forwarder string.
-- Mach-O with a nonempty `LC_DYLD_EXPORTS_TRIE`: the trie, sorted by name, address = `__TEXT` base + offset.
-- Everything else: defined global and weak symbols, excluding section, file, `*ABS*`, and `*DEBUG*` entries. Use `.dynsym` alone when the file has one.
+- PE：读取导出目录。名称 *k* 映射到地址条目 `ordinals[k]`，导出的序号为该索引加上 ordinal base。指向导出目录内部的地址为转发器（forwarder）字符串。
+- 带有非空 `LC_DYLD_EXPORTS_TRIE` 的 Mach-O：读取该 trie 并按名称排序，address = `__TEXT` 基址 + 偏移量。
+- 其他情况：已定义的全局和弱符号，排除 section、file、`*ABS*` 和 `*DEBUG*` 条目。若文件包含 `.dynsym`，则仅使用 .dynsym。
 
-`chained_fixups(data: bytes) -> dict` returns `{"header", "imports", "fixups"}`. For a file without `LC_DYLD_CHAINED_FIXUPS`, return `{"header": None, "imports": [], "fixups": []}`.
+`chained_fixups(data: bytes) -> dict` 返回 `{"header", "imports", "fixups"}`。对于不含 `LC_DYLD_CHAINED_FIXUPS` 的文件，返回 `{"header": None, "imports": [], "fixups": []}`。
 
-- `header`: `{"version", "imports_count", "imports_format", "pointer_formats"}`.
-- `imports`: `{"index", "name", "library", "weak", "addend"}`. Support import formats 1, 2, and 3. Library ordinals `0`, `-1`, and `-2` are `"self"`, `"main-executable"`, and `"flat-lookup"`.
-- `fixups`: `{"offset", "address", "section", "raw", "next", "kind"}` plus `ordinal`, `name`, `library`, `addend` for a bind, or `target` for a rebase. Support pointer formats 2 and 6. Format 6 adds the `__TEXT` base to the target.
-- Raise `FormatError` for a nonzero version, compressed names, an unsupported format, and a multi-start page. Also raise for a bind ordinal outside the imports table and for a chain that leaves its page.
+- `header`：`{"version", "imports_count", "imports_format", "pointer_formats"}`。
+- `imports`：`{"index", "name", "library", "weak", "addend"}`。支持导入格式 1、2 和 3。库序号 `0`、`-1` 和 `-2` 分别对应 `"self"`、`"main-executable"` 和 `"flat-lookup"`。
+- `fixups`：`{"offset", "address", "section", "raw", "next", "kind"}`，对于 bind 额外包含 `ordinal`、`name`、`library`、`addend`，对于 rebase 则包含 `target`。支持指针格式 2 和 6。格式 6 会将 `__TEXT` 基址加到 target 上。
+- 遇到非零版本、压缩名称、不受支持的格式或多起点页面时抛出 `FormatError`。对于越出导入表范围的 bind 序号，以及离开当前页面的修正链，也抛出错误。
 
-## Verify and inspect
+## 验证并检查
 
 ```bash
 python3 scripts/project_test.py binary-inspector --stage 4 --path learning-artifacts/binary-inspector --strict
 ```
 
-The tests compare with `llvm-objdump -r`, `llvm-objdump -p`, and `dyld_info -fixups -exports`, and feed corrupted chains, tries, and relocation records.
+测试会将输出同 `llvm-objdump -r`、`llvm-objdump -p` 以及 `dyld_info -fixups -exports` 对比，并输入损坏的修正链、trie 树和重定位记录。
 
-## Investigate the failure boundary
+## 探查失效边界
 
-- Set the `next` field of the first fixup word to `0xfff`. The next word would be `0x3ffc` bytes on, past the page. Without the page check, the reader follows pointers into unrelated data.
-- Set a bind ordinal to 50 with only 4 imports. The decoder must raise. It must not print a name from past the table.
-- Point a trie child back at offset 0. A reader without a visited set loops forever.
-- Look at the COFF relocation for `bucket_names` at `0x102` and the ELF record at the same place. The ELF record carries addend -4. The COFF type `REL32` has the -4 built in.
+- 将第一个修正字的 `next` 字段设为 `0xfff`。下一个字将位于其后 `0x3ffc` 字节处，超出当前页面。若不检查页面边界，读取器会跟随指针读入无关数据。
+- 在只有 4 个导入的情况下将 bind 序号设为 50。解码器必须抛出错误，而不能从表外打印一个名称。
+- 将 trie 子节点指回偏移量 0。没有已访问集合（visited set）的读取器会陷入死循环。
+- 观察位于 `0x102` 的 `bucket_names` 的 COFF 重定位，以及同一位置的 ELF 记录。ELF 记录携带 addend -4，而 COFF 类型 `REL32` 已将 -4 内置其中。
 
-## Extensions
+## 扩展练习
 
-- Decode `LC_DYLD_INFO_ONLY` bind opcodes for files linked with `-no_fixup_chains`.
-- Read the ELF `.dynamic` section and list `DT_NEEDED` libraries for a shared object.
-- Read the PE delay-load import directory.
+- 为使用 `-no_fixup_chains` 链接的文件解码 `LC_DYLD_INFO_ONLY` 绑定操作码。
+- 读取 ELF 的 `.dynamic` 节，并列出共享对象依赖的 `DT_NEEDED` 库。
+- 读取 PE 的延迟加载导入目录。
 
-## References
+## 参考资料
 
-- [System V gABI, relocation](https://www.sco.com/developers/gabi/latest/ch4.reloc.html) and [AMD64 psABI](https://gitlab.com/x86-psABIs/x86-64-ABI)
-- [Microsoft PE Format: COFF relocations, the .idata and .edata sections, base relocations](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format)
-- [Apple dyld, mach-o/fixup-chains.h](https://github.com/apple-oss-distributions/dyld/blob/main/include/mach-o/fixup-chains.h)
-- [Apple mach-o/loader.h, exports trie](https://github.com/apple-oss-distributions/xnu/blob/main/EXTERNAL_HEADERS/mach-o/loader.h)
-- [DWARF 5, section 7.6, LEB128](https://dwarfstd.org/doc/DWARF5.pdf)
+- [System V gABI，重定位](https://www.sco.com/developers/gabi/latest/ch4.reloc.html)与 [AMD64 psABI](https://gitlab.com/x86-psABIs/x86-64-ABI)
+- [Microsoft PE 格式：COFF 重定位、.idata 与 .edata 节、基址重定位](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format)
+- [Apple dyld，mach-o/fixup-chains.h](https://github.com/apple-oss-distributions/dyld/blob/main/include/mach-o/fixup-chains.h)
+- [Apple mach-o/loader.h，导出 trie](https://github.com/apple-oss-distributions/xnu/blob/main/EXTERNAL_HEADERS/mach-o/loader.h)
+- [DWARF 5 第 7.6 节，LEB128](https://dwarfstd.org/doc/DWARF5.pdf)

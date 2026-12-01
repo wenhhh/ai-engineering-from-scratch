@@ -1,61 +1,61 @@
-# Run bounded requests against a test service
+# 针对测试服务运行有界请求
 
 **Type:** Build
 **Language:** TypeScript
 **Stage:** 3 of 4
-**Time:** ~2 hours
-**Prerequisites:** Basic TypeScript, JSON objects, arrays and running Node 22.18 or newer. Complete the preceding stages first.
+**Time:** ~2 小时
+**Prerequisites:** 掌握基础 TypeScript、JSON 对象、数组，并运行 Node 22.18 或更高版本。请先完成前置阶段。
 
-## What you build
+## 构建目标
 
-Exercise the actual HTTP wire with bounded local or explicitly opted-in requests.
+通过有界的本地请求或显式启用的请求，实测真实的 HTTP 通信线路。
 
-## Public contract
+## 公开契约
 
 ```typescript
 runTutorial(steps:RequestStep[],baseURL:string,options?):Promise<Receipt[]>
 ```
 
-Base URL must be a bare HTTP(S) origin without credentials. Default permits only literal loopback addresses; allowNetwork:true opts into a supplied test endpoint. Per request timeout defaults to 1500 ms (max 30000), response maxBytes 65536 (max 1048576). URL variables are percent-encoded, redirects rejected, responses parsed as JSON, status and deep-equal assertions checked before captures. Failure stops remaining requests and records skip receipts.
+基础 URL 必须是不含凭据的纯 HTTP(S) 源站。默认仅允许字面量回环地址；设置 allowNetwork:true 可显式启用所提供的测试端点。单次请求默认超时为 1500 ms（最大 30000），响应 maxBytes 为 65536（最大 1048576）。URL 变量会进行百分号编码，拒绝重定向，响应按 JSON 解析，在捕获变量前先检查状态码和深度相等断言。任一步失败即中止剩余请求，并记录跳过凭据（skip receipt）。
 
-The initial workspace contains public types, function stubs, the CLI, and original input fixtures. Change `main.ts`; the CLI is already supplied. Stages accumulate without replacing your earlier implementation. Tests import the learner workspace selected by `PROJECT_WORKSPACE`.
+初始工作区包含公开类型、函数桩、CLI 和原创输入夹具。请修改 `main.ts`；CLI 已随附提供。各阶段逐步累加，不会替换你此前的实现。测试会导入由 `PROJECT_WORKSPACE` 指定的学习者工作区。
 
-## Worked example
+## 推演示例
 
-The sample local server returns title, but the read-loan example asserts bookName. create-loan passes, read-loan fails with its source line and response body, and return-loan is skipped without sending DELETE.
+本地示例服务器返回 title，但 read-loan 示例断言的是 bookName。create-loan 通过，read-loan 失败并附上源码行号和响应体，而 return-loan 则在不发送 DELETE 的情况下被跳过。
 
 ```figure
 pj-api-tutorial-runner-3
 ```
 
-Change the figure controls, predict the intermediate values, and compare the calculation with your implementation. The figure explains the mechanism; the grader runs the real functions.
+调整交互图控件，预测中间值，并将计算结果与你的实现进行对照。交互图用于解释机制；评分器会运行真实函数。
 
-## Implement and verify
+## 实现与验证
 
 ```bash
 python3 scripts/project_test.py api-tutorial-runner --init my-api-tutorial-runner
 python3 scripts/project_test.py api-tutorial-runner --stage 3 --path my-api-tutorial-runner --strict
 ```
 
-Initialize once. The fresh first stage intentionally fails with a named not-implemented error. Preserve the signatures and reject malformed inputs with useful errors. Keep inputs unchanged. Each stage includes separate held-out inputs; passing the demonstration alone is insufficient.
+仅需初始化一次。全新的第 1 阶段会有意以具名的未实现错误失败。请保留函数签名，并对格式错误的输入给出有意义的错误拒绝。保持输入文件不变。每个阶段都包含独立的保留输入；仅通过演示示例是不够的。
 
-## Failure cases and hints
+## 失败案例与提示
 
-Bound the whole response stream, not only connection setup. Never follow a redirect out of the selected origin. Missing fields produce source-linked failures, not fabricated values.
+限制整个响应流的总字节数，而不仅仅是连接建立阶段。绝不跟随重定向离开所选源站。缺失字段应产生关联源码的失败记录，而不是伪造数值。
 
-## Use your result
+## 使用你的成果
 
-After stage four, pass a JSON file of your own through the same entry point:
+完成第 4 阶段后，将你自己的 JSON 文件传入同一入口点：
 
 ```bash
 cd my-api-tutorial-runner
 node cli.ts sample.json output
 ```
 
-Replayable request manifest, JUnit results and annotated tutorial HTML. Open `output/report.html` and inspect the machine-readable companion files.
+你将得到可重放的请求清单、JUnit 结果与带批注的教程 HTML。打开 `output/report.html` 并检查机器可读的配套文件。
 
-## Extend it
+## 扩展练习
 
-Add explicitly declared retry policy only for idempotent examples.
+仅为幂等示例添加显式声明的重试策略。
 
-Scope: The default fixture is an actual temporary loopback HTTP server serving authored JSON routes. It is a tutorial checker, not a production load tester. External test endpoints require the --allow-network flag. Responses are JSON; redirects, streaming protocols, credentials and full OpenAPI validation are outside this subset.
+范围：默认测试夹具是一个实际的临时回环 HTTP 服务器，用于提供预设的 JSON 路由。它是教程检查器，而不是生产环境负载测试工具。访问外部测试端点需要 --allow-network 标志。响应格式为 JSON；重定向、流式协议、凭据认证与完整 OpenAPI 校验均超出本子集范围。

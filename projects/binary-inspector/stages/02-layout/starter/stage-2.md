@@ -1,1 +1,1 @@
-Implement stage 2: Sections, segments, permissions, and entropy. Keep earlier stages passing.
+实现第 2 阶段：节、段、权限与熵。保持先前阶段的测试通过。

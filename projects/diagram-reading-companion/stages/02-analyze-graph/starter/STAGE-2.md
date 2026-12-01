@@ -1,3 +1,3 @@
-# Compute branches, cycles and candidate reading order
+# 计算分支、环路与候选阅读顺序
 
-Keep the main.ts implementation from the previous stage. Add the functions documented in ../stages/02-analyze-graph/docs/en.md from the repository. The initial workspace already declares every public signature.
+保留上一阶段的 main.ts 实现。添加仓库中 ../stages/02-analyze-graph/docs/en.md 所记录的函数。初始工作区已声明全部公开签名。

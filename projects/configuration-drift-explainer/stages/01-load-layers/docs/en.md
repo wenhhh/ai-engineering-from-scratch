@@ -1,42 +1,42 @@
-# Load named configuration layers
+# 加载具名配置层
 
-> Reject ambiguous configuration before comparing environments.
+> 在对比环境之前先拒绝存在歧义的配置。
 
 **Type:** Build
 **Languages:** Go
 **Stage:** 1 of 4
-**Prerequisites:** Basic functions, collections, JSON and the previous stages when applicable.
-**Time:** ~2 hours
+**Prerequisites:** 掌握基础函数、集合、JSON，以及适用的前置阶段。
+**Time:** ~2 小时
 
-## What you build
+## 构建目标
 
-Build `Load` for a one-MiB JSON object containing ordered `layers`, required `observed`, and optional `sensitive` exact key names. Layer names must be unique. This tool uses flat, scalar keys; flatten nested configurations explicitly before use.
+为最大 1 MiB 的 JSON 对象实现 `Load`，其中包含有序的 `layers`、必需的 `observed` 以及可选的 `sensitive` 精确键名列表。层名称必须唯一。本工具使用扁平的标量键；使用前应显式将嵌套配置扁平化。
 
-## Worked example
+## 推演示例
 
-The fixture declares timeout 30 in defaults.json, then timeout 5 in env:TIMEOUT. Both values survive input parsing. A nested timeout object is rejected because this contract does not imply a deep-merge policy.
+夹具在 defaults.json 中声明了 timeout 为 30，随后在 env:TIMEOUT 中声明了 timeout 为 5。两个值在输入解析后都会保留下来。嵌套的 timeout 对象会被拒绝，因为本契约不隐含深度合并策略。
 
 ```figure
 pj-configuration-drift-explainer-1
 ```
 
-## Implement the contract
+## 实现契约
 
-`Load(data []byte) (Input, error)` returns typed `Layer{Name, Values}` records. Reject unknown top-level/layer fields, trailing JSON, null maps, duplicate names and blank keys. Scalars may be null, string, boolean or number.
+`Load(data []byte) (Input, error)` 返回带类型的 `Layer{Name, Values}` 记录。拒绝未知的顶层/层字段、尾部多余 JSON、null 映射、重复名称以及空白键名。标量可以是 null、字符串、布尔值或数值。
 
-Reject malformed input before producing a partial artifact. The tests include held-out records separate from the demonstration fixture.
+在生成部分交付物之前先拒绝格式错误的输入。测试包含独立于演示夹具之外的保留记录。
 
-## Run your work
+## 运行你的实现
 
 ```bash
 python3 scripts/project_test.py configuration-drift-explainer --init /tmp/configuration-drift-explainer-work
 python3 scripts/project_test.py configuration-drift-explainer --stage 1 --path /tmp/configuration-drift-explainer-work --strict
 ```
 
-Initialization copies cumulative scaffolding without replacing your work. Implement the TODO functions in the first-stage starter; later-stage starter notes describe the new behavior. Tests import the learner workspace. Run the command in the README against your own input after passing the stage.
+初始化会复制累计脚手架而不会覆盖你的已有改动。请在第 1 阶段起始代码中实现 TODO 函数；后续阶段的起始说明会描述新增行为。测试会导入学习者工作区。通过本阶段测试后，请针对你自己的输入运行 README 中的命令。
 
-## Inspect and extend
+## 检查与扩展
 
-Add a separate JSON-flattening adapter and specify whether arrays should be atomic values.
+添加一个独立的 JSON 扁平化适配器，并明确规定数组是否应视为原子值。
 
-[Go standard library](https://pkg.go.dev/std) and [Node standard library](https://nodejs.org/api/). All fixtures and implementations are original.
+[Go 标准库](https://pkg.go.dev/std)与 [Node 标准库](https://nodejs.org/api/)。所有测试夹具与实现均为原创。

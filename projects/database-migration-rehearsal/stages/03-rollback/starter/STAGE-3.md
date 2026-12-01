@@ -1,1 +1,1 @@
-Continue editing main.py. Stage 3: Exercise rollback and detect data loss. See the stage lesson and API.md.
+继续编辑 main.py。第 3 阶段：演练回滚并检测数据丢失。参见本阶段课程文档与 API.md。

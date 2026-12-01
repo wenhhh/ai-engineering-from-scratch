@@ -1,10 +1,10 @@
 {
-  "title": "Dataset Contract Gate",
-  "tagline": "Quarantine invalid records and fail ingestion on explicit dataset rules.",
+  "title": "数据集契约门禁（Dataset Contract Gate）",
+  "tagline": "基于显式数据集规则隔离无效记录并阻止不合格数据入库。",
   "level": 2,
-  "summary": "Define a small versioned data contract, check field types and bounds, find every row in duplicate groups, and export accepted records separately from quarantine. A CLI exit code gates ingestion while a source-line report explains failures.",
+  "summary": "定义一份小型带版本号的数据契约，检查字段类型与上下界、找出重复分组中的所有行，并将合格记录与隔离区（quarantine）分开导出。CLI 退出码用于门禁把关，而带源码行号的报告负责解释失败原因。",
   "languageWhy": {
-    "Python": "Standard dictionaries, numeric checks and JSONL IO make cross-row validation easy to inspect."
+    "Python": "标准字典、数值检查与 JSONL I/O 让跨行校验过程清晰易于检查。"
   },
   "prerequisiteProjects": [
     "dataset-split-auditor",
@@ -22,14 +22,14 @@
     "github": "rohitg00"
   },
   "prerequisites": [
-    "Python 3.12+; dictionaries, lists and command-line IO"
+    "Python 3.12+；字典、列表与命令行输入输出"
   ],
-  "youWillBuild": "accepted.jsonl, quarantine.jsonl, receipt.json and review.html",
+  "youWillBuild": "accepted.jsonl、quarantine.jsonl、receipt.json 与 review.html",
   "skills": [
-    "Validate an explicit quality contract",
-    "Check each record without coercion",
-    "Find all rows in a duplicate group",
-    "Export partitions and enforce the dataset gate"
+    "校验显式质量契约",
+    "在不做隐式转换的前提下检查每条记录",
+    "找出重复分组中的所有行",
+    "导出分区并强制执行数据集门禁"
   ],
   "figures": true,
   "overviewFigure": "pj-dataset-contract-gate-1",
@@ -48,49 +48,49 @@
   "stages": [
     {
       "id": "01-validate-contract",
-      "title": "Validate an explicit quality contract",
-      "summary": "Require version=1 and a nonempty fields object.",
+      "title": "校验显式质量契约",
+      "summary": "要求 version=1 以及非空的 fields 对象。",
       "hours": 2,
       "language": "python",
       "difficulty": "starter",
       "concepts": [
-        "validate an explicit quality contract"
+        "校验显式质量契约"
       ],
       "figure": "pj-dataset-contract-gate-1"
     },
     {
       "id": "02-check-records",
-      "title": "Check each record without coercion",
-      "summary": "Consume a validated contract.",
+      "title": "在不做隐式转换的前提下检查每条记录",
+      "summary": "消费一份经过校验的契约。",
       "hours": 2,
       "language": "python",
       "difficulty": "core",
       "concepts": [
-        "check each record without coercion"
+        "在不做隐式转换的前提下检查每条记录"
       ],
       "figure": "pj-dataset-contract-gate-2"
     },
     {
       "id": "03-check-uniqueness",
-      "title": "Find all rows in a duplicate group",
-      "summary": "For each unique column, index valid typed values to one-based input row numbers.",
+      "title": "找出重复分组中的所有行",
+      "summary": "对于每个唯一性列，将有效的类型化值索引到从 1 开始的输入行号。",
       "hours": 2,
       "language": "python",
       "difficulty": "core",
       "concepts": [
-        "find all rows in a duplicate group"
+        "找出重复分组中的所有行"
       ],
       "figure": "pj-dataset-contract-gate-3"
     },
     {
       "id": "04-quarantine-and-gate",
-      "title": "Export partitions and enforce the dataset gate",
-      "summary": "Return schema_version=1, passed, counts, dataset_issues, duplicates, accepted and quarantine.",
+      "title": "导出分区并强制执行数据集门禁",
+      "summary": "返回 schema_version=1、passed、counts、dataset_issues、duplicates、accepted 与 quarantine。",
       "hours": 2,
       "language": "python",
       "difficulty": "core",
       "concepts": [
-        "export partitions and enforce the dataset gate"
+        "导出分区并强制执行数据集门禁"
       ],
       "figure": "pj-dataset-contract-gate-4"
     }
@@ -99,14 +99,14 @@
     {
       "gif": "media/run.gif",
       "poster": "media/run.png",
-      "title": "Initialize and grade",
-      "caption": "Recorded starter failure followed by every reference stage passing."
+      "title": "初始化与评分（上游原始录屏）",
+      "caption": "保留上游录制的起始代码失败及随后每个参考阶段通过的原始过程。"
     },
     {
       "gif": "media/output.gif",
       "poster": "media/output.png",
-      "title": "Inspect actual output",
-      "caption": "Recorded interaction with the generated local interface. Run the documented command to inspect your own output."
+      "title": "检查实际输出（上游原始录屏）",
+      "caption": "保留上游与生成本地界面交互的原始录屏。运行文档中的命令即可检查你自己的输出。"
     }
   ]
 }
