@@ -1,26 +1,26 @@
-# A client
+# 客户端实现
 
-> A working client is a loop that reads cards, picks an agent for each skill, and has a branch for every state a task can reach.
+> 一个可运行的客户端本质上是一个循环：先读取名片，为每项技能挑选智能体，并为任务可能到达的每一种状态准备分支。
 
-The planner has one job: deliver a change to `payments-api`. It must run the tests on commit `a41d7c3`, get the diff reviewed, and deploy build `2026.10.06-1` to staging. It starts with three port numbers, a token for the deployer, and the name of the base branch. [The planner](manuals/a2a-101/capture/planner.py) does the whole job in 86 lines, and [its log](manuals/a2a-101/capture/out/19-planner.log) records each decision.
+规划器只有一个目标：向 `payments-api` 交付一次变更。它必须在提交 `a41d7c3` 上运行测试、让代码差异通过审查，并将构建 `2026.10.06-1` 部署到预发布环境。它启动时只拿到了三个端口号、一个给 deployer 的令牌，以及基准分支名称。[规划器代码](manuals/a2a-101/capture/planner.py)用 86 行完成了全部工作，[它的运行日志](manuals/a2a-101/capture/out/19-planner.log)记录了每一步决策。
 
-When you finish this section, you can write a client that delegates by skill and handles every state a task reaches.
+读完本节后，你可以编写一个按技能委派任务并处理任务所到达的每一种状态的客户端。
 
-## Discover: read every card first
+## 发现：先读取每一张名片 {#s-a-client-discover-read-every-card-first}
 
-Before it sends anything, the planner reads the card on each port. It takes the interface whose `protocolBinding` is `JSONRPC` at `protocolVersion` `1.0`, and it files each skill id under the agent that offers it. It also notes each card's `streaming` flag and `securityRequirements`.
+在发送任何请求之前，规划器会先读取每个端口上的名片。它选取 `protocolBinding` 为 `JSONRPC` 且 `protocolVersion` 为 `1.0` 的接口，并将每个技能 ID 归档到提供该技能的智能体名下。同时它还会记录每张名片的 `streaming` 标志与 `securityRequirements`。
 
-The rule of the specification is positional: the client selects the first transport that it supports {{spec §8.3.2}}. Both rules agree here, because JSON-RPC comes first on all three cards. [Discovery and supported interfaces](#s-discovery-and-supported-interfaces) gives the full selection rule.
+规范给出的规则是基于位置的：客户端选择自己支持的第一个传输方式 {{spec §8.3.2}}。在这里两种规则结果一致，因为三张名片都将 JSON-RPC 排在第一位。[发现与支持的接口](#s-discovery-and-supported-interfaces)给出了完整的选择规则。
 
-## Delegate: send once, then switch on the reply
+## 委派：发送一次，随后按响应分支处理 {#s-a-client-delegate-send-once-then-switch-on-the-reply}
 
-Each delegation is one `SendMessage` without `returnImmediately`. It blocks until the task reaches a terminal or an interrupted state, as [SendMessage](#s-send-message) explains. The bearer token goes only to agents whose card asked for one, as [security schemes](#s-security-schemes-and-in-task-authorization) describes. A loop then switches on the reply.
+每次委派都是一次不带 `returnImmediately` 的 `SendMessage`。它会一直阻塞，直到任务进入终态或中断状态，详见 [SendMessage](#s-send-message)。Bearer 令牌只发送给名片中要求认证的智能体，如[安全方案](#s-security-schemes-and-in-task-authorization)所述。随后一个循环会根据回复进行分支处理。
 
 ```listing
-title: delegate, the loop that switches on every reply
+title: delegate 方法：针对每种回复做分支处理的循环
 source: capture/planner.py
 lang: python
-note: The loop of the delegate method, complete. The lines above it, which pick the agent and send the message, are cut.
+note: 完整的 delegate 方法循环。上方用于挑选智能体并发送消息的代码已省略。
 ---
         while True:
             if "error" in reply:
@@ -46,19 +46,19 @@ note: The loop of the delegate method, complete. The lines above it, which pick 
                 return self.follow(agent, task, headers)
 ```
 
-The reply has three shapes, checked in order: an error, a direct `message`, or a `task` {{proto SendMessageResponse}}. The `TERMINAL` tuple holds all four terminal states, `TASK_STATE_REJECTED` included, the one clients forget most often.
+回复有三种形态，按顺序检查：错误对象、直接 `message` 或 `task` {{proto SendMessageResponse}}。`TERMINAL` 元组包含全部四个终态，包括客户端最容易遗漏的 `TASK_STATE_REJECTED`。
 
-On `TASK_STATE_INPUT_REQUIRED`, the planner answers on the same task, with its `taskId` and `contextId`, as [interrupted states](#s-input-required-and-auth-required) explains. On `TASK_STATE_AUTH_REQUIRED`, the planner has nothing to send, so it passes the task to `follow`.
+在 `TASK_STATE_INPUT_REQUIRED` 状态下，规划器会在同一任务上携带 `taskId` 和 `contextId` 回复，如[中断状态](#s-input-required-and-auth-required)所解释。而在 `TASK_STATE_AUTH_REQUIRED` 状态下，规划器没有消息可发，因此将任务交给 `follow`。
 
-## Follow: subscribe, then call the operator
+## 跟踪：先订阅，再通知操作员 {#s-a-client-follow-subscribe-then-call-the-operator}
 
-The first frame of a subscription is a snapshot of the task, as [streaming](#s-streaming-and-subscribe-to-task) shows. The planner subscribes first and calls the operator only when that snapshot arrives.
+订阅流的第一帧是任务快照，如[流式传输](#s-streaming-and-subscribe-to-task)所示。规划器先发起订阅，直到收到该快照后才调用操作员接口。
 
 ```listing
-title: follow, until the stream ends
+title: follow 方法：持续跟踪直到流结束
 source: capture/planner.py
 lang: python
-note: The whole method. The operator call stands in for a person who approves outside A2A.
+note: 完整方法代码。其中的操作员调用模拟在 A2A 之外进行审批的人员。
 ---
     def follow(self, agent, task, headers):
         def on_frame(index, event):
@@ -71,45 +71,45 @@ note: The whole method. The operator call stands in for a person who approves ou
         return {"id": task["id"], "status": {"state": final}}
 ```
 
-The operator call is a `POST /approve/<task id>`, outside A2A. The stream is open before the operator acts, so no update after the approval can pass the planner unseen {{spec §7.6.2}}. Three more frames follow the snapshot, and the last one carries `TASK_STATE_COMPLETED`.
+操作员调用是 A2A 之外的一次 `POST /approve/<task id>`。由于在操作员采取行动之前流就已经打开，因此审批之后的任何状态更新都不会被规划器漏掉 {{spec §7.6.2}}。快照之后还有三帧事件，最后一帧携带 `TASK_STATE_COMPLETED`。
 
-## The run, decision by decision
+## 完整运行过程与逐项决策 {#s-a-client-the-run-decision-by-decision}
 
-Between delegations, the `ship` method decides whether to go on. It stops if the test task did not complete, if any test failed, or if any finding has high severity. [Figure](#fig-planner-run) draws the run in `19-planner.log` as three lanes, with the decisions below them.
+在两次委派之间，`ship` 方法决定是否继续推进。如果测试任务未完成、有任何测试失败，或有任何发现达到高严重级别，它就会停止。[图](#fig-planner-run)将 `19-planner.log` 的这次运行绘制为三条泳道，下方标出了对应的决策。
 
 ```figure
 id: fig-planner-run
 kind: flow
-title: the planner's run, decision by decision
-claim: The planner reads three cards, delegates three skills in turn, answers a question, escalates an approval, and decides from data parts before each next step.
-caption: Read the three lanes left to right, then the decisions row. Each lane is one delegation, top to bottom, with the states the replies carried. Task ids are shortened to 8 characters. From capture/out/19-planner.log and 19-planner.http.
+title: 规划器的完整运行及逐项决策
+claim: 规划器读取三张名片，依次委派三项技能、回答一个问题、将一次审批升级给操作员，并在每一步之前依据数据部件做出决策。
+caption: 按从左到右的顺序阅读三条泳道，然后看底部的决策行。每条泳道代表一次委派，自上而下展示响应所携带的状态。任务 ID 已缩短至 8 个字符。源自 capture/out/19-planner.log 和 19-planner.http。
 ```
 
-Each decision reads a data part, never free text: `passed` and `failed` from `summary.json`, and `severity` from each finding in `review.json`. On commit `9f3c2e1`, one test fails, and the planner would stop before the review.
+每次决策都读取数据部件，而非自由文本：从 `summary.json` 读取 `passed` 和 `failed`，从 `review.json` 的每条发现中读取 `severity`。如果是在提交 `9f3c2e1` 上运行，会有一项测试失败，规划器就会在进入代码审查前停下来。
 
-## What a production planner adds
+## 生产级规划器还需要补充什么 {#s-a-client-what-a-production-planner-adds}
 
-Against agents it does not control, a planner needs more than the kit's loop.
+面对不受自己控制的智能体时，规划器需要的远不止示例套件里的这个循环。
 
-- **Safe retries.** Resend a failed message with the same `messageId` {{spec §3.3.1}}. Keep the first reply, because a resend without `taskId` creates a second task in the reference SDK {{sdk src/a2a/server/agent_execution/active_task.py}}.
-- **Timeouts.** The kit's client gives each request 15 seconds, in [its network code](manuals/a2a-101/capture/wire.py), and the specification sets none. For long work, set `returnImmediately` and follow the task.
-- **Card checks.** Cache cards with standard HTTP caching {{spec §8.6}}, and verify the deployer's `signatures` as [extended and signed cards](#s-extended-cards-and-signatures) shows.
-- **Capability checks.** The planner records `streaming` and never reads it. Against an agent without streaming, its `SubscribeToTask` gets `UnsupportedOperationError` {{spec §3.3.4}}.
-- **A branch for every state.** The loop has no branch for `TASK_STATE_SUBMITTED` or `TASK_STATE_WORKING`. A server that answers a blocking send at once ([conflict D2](#s-ref-sources)) would leave it looping on the same reply.
-- **Checks on every result.** The `ship` method reads the review artifact without checking that the review task completed, and `follow` needs a `GetTask` call when a stream drops.
-- **A real operator channel.** Route each approval to a person through an authenticated channel, and record who approved.
+- **安全重试。** 使用相同的 `messageId` 重发失败的消息 {{spec §3.3.1}}。保留第一次收到的回复，因为在参考 SDK 中，不带 `taskId` 的重发会创建第二个任务 {{sdk src/a2a/server/agent_execution/active_task.py}}。
+- **超时控制。** 套件客户端在[其网络代码](manuals/a2a-101/capture/wire.py)中为每次请求设置了 15 秒超时，而规范本身未作规定。对于耗时较长的工作，应设置 `returnImmediately` 并在之后跟踪任务。
+- **名片校验。** 使用标准 HTTP 缓存机制缓存名片 {{spec §8.6}}，并按照[扩展名片与签名名片](#s-extended-cards-and-signatures)的方式验证 deployer 的 `signatures`。
+- **能力检查。** 规划器记录了 `streaming` 字段却从未读取它。面对不支持流式传输的智能体，调用 `SubscribeToTask` 会收到 `UnsupportedOperationError` {{spec §3.3.4}}。
+- **覆盖所有状态的分支。** 示例循环没有处理 `TASK_STATE_SUBMITTED` 或 `TASK_STATE_WORKING` 的分支。如果服务端对阻塞发送立即返回（[冲突 D2](#s-ref-sources)），该循环就会一直停留在同一个回复上。
+- **校验每一份结果。** `ship` 方法读取了审查产物却没有检查审查任务是否完成，且 `follow` 在流断开时需要调用 `GetTask` 进行恢复。
+- **真实的操作员通道。** 通过经过认证的通道将每次审批路由到具体人员，并记录审批人信息。
 
 ```rule
-label: read the card before the call
+label: 调用前先读名片
 source: spec §3.3.4
 ---
-A client should read the Agent Card to confirm that a capability is supported before it calls an operation that needs an optional capability.
+客户端在调用需要可选能力的操作之前，应当读取 Agent Card 以确认该能力受支持。
 ```
 
 ```takeaways
-- Map skills to agents from the cards before the first delegation.
-- Give the reply loop a branch for every result shape and every task state.
-- Subscribe to a task in `TASK_STATE_AUTH_REQUIRED` before the operator approves it.
+- 在第一次委派之前，根据名片建立技能到智能体的映射。
+- 为回复循环中的每一种结果形态和每一种任务状态准备分支。
+- 在操作员批准之前，先订阅处于 `TASK_STATE_AUTH_REQUIRED` 的任务。
 ```
 
 Sources: spec §3.3.1, §3.3.4, §7.6.2, §8.3.2, §8.6 (research/sources/specification.md); proto SendMessageResponse (research/sources/a2a.proto); sdk src/a2a/server/agent_execution/active_task.py at a2a-python 1.2.2; capture/planner.py, capture/wire.py, capture/run.py, capture/agents.py; capture/out/19-planner.http, 19-planner.log
