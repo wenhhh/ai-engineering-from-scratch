@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 330" role="img" aria-labelledby="fig-7-2d-title fig-7-2d-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-7-2d-title">Forty-eight GRPO steps on a GB10</title>
-  <desc id="fig-7-2d-desc">Raw reward and the share of samples cut at the 1,024-token limit for each of 48 plain GRPO steps of Miles with Qwen3-0.6B on GSM8K on one NVIDIA GB10 with the default seed. The mean reward of the first 8 steps is 0.636 and of the last 8 is 0.758. The cut share falls from a mean of 0.33 to 0.08 over the same steps. Dashed lines show the raw rewards of runs with seeds 2 and 3, which rise from means of 0.653 to 0.736 and 0.614 to 0.766.</desc>
+  <title id="fig-7-2d-title">GB10 上 48 步 GRPO 的奖励与截断率变化</title>
+  <desc id="fig-7-2d-desc">单块 NVIDIA GB10 上 Miles 使用 Qwen3-0.6B 在 GSM8K 上运行 48 步标准 GRPO 的原始奖励与 1,024 词元截断占比变化。默认种子前 8 步平均奖励为 0.636、末 8 步升至 0.758，同期截断占比均值从 0.33 降至 0.08。两条虚线为种子 2 与 3 的原始奖励，均值分别从 0.653 升至 0.736 与从 0.614 升至 0.766。</desc>
   <line x1="66" y1="268" x2="606" y2="268" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-opacity="0.25"/>
   <text x="60" y="272" font-size="11" text-anchor="end" fill="var(--m-ink-soft, #4a4a4a)">0</text>
   <line x1="66" y1="216.5" x2="606" y2="216.5" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-opacity="0.25"/>
@@ -27,8 +27,8 @@
   <text x="525.57" y="285" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">40</text>
   <line x1="606" y1="268" x2="606" y2="272" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
   <text x="606" y="285" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">47</text>
-  <text x="336" y="302" font-size="11.5" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">GRPO step</text>
-  <text x="66" y="50" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">fraction</text>
+  <text x="336" y="302" font-size="11.5" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">GRPO 步数</text>
+  <text x="66" y="50" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">比例</text>
   <path d="M66.0 148.1 L77.5 143.3 L89.0 118.3 L100.5 132.8 L112.0 147.3 L123.4 152.9 L134.9 124.0 L146.4 128.8 L157.9 116.7 L169.4 136.8 L180.9 146.5 L192.4 133.6 L203.9 123.2 L215.4 118.3 L226.9 149.7 L238.3 142.5 L249.8 127.2 L261.3 112.7 L272.8 129.6 L284.3 134.4 L295.8 121.5 L307.3 120.7 L318.8 132.8 L330.3 134.4 L341.7 112.7 L353.2 118.3 L364.7 131.2 L376.2 119.1 L387.7 122.4 L399.2 110.3 L410.7 103.0 L422.2 145.7 L433.7 120.7 L445.1 122.4 L456.6 128.8 L468.1 111.9 L479.6 88.6 L491.1 128.8 L502.6 128.0 L514.1 99.0 L525.6 109.5 L537.1 107.9 L548.6 104.6 L560.0 128.8 L571.5 100.6 L583.0 114.3 L594.5 124.8 L606.0 104.6" fill="none" stroke="var(--m-green-ink, #336b40)" stroke-width="1.8" stroke-linejoin="round"/>
   <circle cx="66" cy="148.1" r="2.2" fill="var(--m-green-ink, #336b40)"/>
   <circle cx="77.49" cy="143.27" r="2.2" fill="var(--m-green-ink, #336b40)"/>
@@ -226,9 +226,9 @@
   <circle cx="594.51" cy="110.28" r="2.8" fill="var(--m-green-ink, #336b40)"/>
   <circle cx="606" cy="126.38" r="2.8" fill="var(--m-green-ink, #336b40)"/>
   <path d="M66 18 H84" fill="none" stroke="var(--m-green-ink, #336b40)" stroke-width="2" stroke-linejoin="round"/>
-  <text x="90" y="22" font-size="11" fill="var(--m-green-ink, #336b40)">raw reward</text>
+  <text x="90" y="22" font-size="11" fill="var(--m-green-ink, #336b40)">原始奖励</text>
   <path d="M174 18 H192" fill="none" stroke="var(--m-rose-ink, #b0344d)" stroke-width="2" stroke-linejoin="round"/>
-  <text x="198" y="22" font-size="11" fill="var(--m-rose-ink, #b0344d)">share of samples cut at 1,024 tokens</text>
+  <text x="198" y="22" font-size="11" fill="var(--m-rose-ink, #b0344d)">达到 1,024 词元上限被截断样本占比</text>
   <path d="M453.6 18 H471.6" fill="none" stroke="var(--m-green-ink, #336b40)" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>
-  <text x="477.6" y="22" font-size="11" fill="var(--m-green-ink, #336b40)">seeds 2 and 3</text>
+  <text x="477.6" y="22" font-size="11" fill="var(--m-green-ink, #336b40)">随机种子 2 与 3</text>
 </svg>

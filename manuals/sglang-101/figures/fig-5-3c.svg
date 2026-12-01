@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 370" role="img" aria-labelledby="fig-5-3c-title fig-5-3c-desc" font-family="JetBrains Mono, ui-monospace, monospace">
-  <title id="fig-5-3c-title">Same throughput, two different choices at a full pool</title>
-  <desc id="fig-5-3c-desc">Median time to first token and P99 inter-token latency against concurrency from 1 to 64 for SGLang 0.5.22 and vLLM 0.31.0 with Qwen3-8B on one NVIDIA L4, with KV pools of 24,094 and 24,096 tokens and three seeds per point, on a log scale. Up to 16 the inter-token lines lie together and SGLang gives the first token sooner. At 32 and 64 vLLM gives the first token sooner, 1,813 against 2,871 ms and 10,953 against 18,356 ms, while its P99 inter-token latency rises to 619 and 1,363 ms against 102 and 114 ms for SGLang.</desc>
+  <title id="fig-5-3c-title">相同吞吐量下，KV 池满时的两种调度取舍</title>
+  <desc id="fig-5-3c-desc">单块 NVIDIA L4 运行 Qwen3-8B（KV 池分别为 24,094 与 24,096 词元，每点三次种子）时，SGLang 0.5.22 与 vLLM 0.31.0 在并发 1 至 64 下的中位 TTFT 与 P99 ITL 对数图。并发 16 以内两者 ITL 曲线贴合且 SGLang 首词元更快；并发 32 与 64 时 vLLM 首词元更早（1,813 对 2,871 ms、10,953 对 18,356 ms），但其 P99 ITL 飙升至 619 与 1,363 ms，而 SGLang 保持在 102 与 114 ms。</desc>
   <line x1="70" y1="306" x2="606" y2="306" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-opacity="0.25"/>
   <text x="64" y="310" font-size="11" text-anchor="end" fill="var(--m-ink-soft, #4a4a4a)">50</text>
   <line x1="70" y1="281.94" x2="606" y2="281.94" stroke="var(--m-ink-mute, #6f6f6a)" stroke-width="1" stroke-opacity="0.25"/>
@@ -31,8 +31,8 @@
   <text x="516.67" y="323" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">32</text>
   <line x1="606" y1="306" x2="606" y2="310" stroke="var(--m-ink, #1a1a1a)" stroke-width="1"/>
   <text x="606" y="323" font-size="11" text-anchor="middle" fill="var(--m-ink-soft, #4a4a4a)">64</text>
-  <text x="338" y="340" font-size="11.5" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">max concurrency</text>
-  <text x="70" y="72" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">ms (log scale)</text>
+  <text x="338" y="340" font-size="11.5" text-anchor="middle" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">最大并发数</text>
+  <text x="70" y="72" font-size="11.5" class="m-serif" fill="var(--m-ink-soft, #4a4a4a)">ms（对数坐标）</text>
   <path d="M70.0 260.3 L159.3 276.4 L248.7 270.7 L338.0 257.7 L427.3 255.6 L516.7 165.4 L606.0 101.0 L606.0 101.2 L516.7 166.0 L427.3 256.0 L338.0 265.6 L248.7 271.0 L159.3 277.0 L70.0 261.3 Z" fill="var(--m-blue-ink, #2f5d9a)" fill-opacity="0.1" stroke="none"/>
   <path d="M70.0 260.6 L159.3 276.9 L248.7 271.0 L338.0 263.5 L427.3 255.9 L516.7 165.4 L606.0 101.0" fill="none" stroke="var(--m-blue-ink, #2f5d9a)" stroke-width="1.8" stroke-linejoin="round"/>
   <circle cx="70" cy="260.63" r="2.8" fill="var(--m-blue-ink, #2f5d9a)"/>
@@ -70,9 +70,9 @@
   <circle cx="516.67" cy="218.7" r="2.8" fill="var(--m-amber-ink, #85590c)"/>
   <circle cx="606" cy="191.29" r="2.8" fill="var(--m-amber-ink, #85590c)"/>
   <path d="M70 18 H88" fill="none" stroke="var(--m-blue-ink, #2f5d9a)" stroke-width="2" stroke-linejoin="round"/>
-  <text x="94" y="22" font-size="11" fill="var(--m-blue-ink, #2f5d9a)">SGLang median TTFT</text>
+  <text x="94" y="22" font-size="11" fill="var(--m-blue-ink, #2f5d9a)">SGLang 中位 TTFT</text>
   <path d="M230.8 18 H248.8" fill="none" stroke="var(--m-amber-ink, #85590c)" stroke-width="2" stroke-linejoin="round"/>
-  <text x="254.8" y="22" font-size="11" fill="var(--m-amber-ink, #85590c)">vLLM median TTFT</text>
+  <text x="254.8" y="22" font-size="11" fill="var(--m-amber-ink, #85590c)">vLLM 中位 TTFT</text>
   <path d="M70 40 H88" fill="none" stroke="var(--m-blue-ink, #2f5d9a)" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>
   <text x="94" y="44" font-size="11" fill="var(--m-blue-ink, #2f5d9a)">SGLang P99 ITL</text>
   <path d="M204.39999999999998 40 H222.39999999999998" fill="none" stroke="var(--m-amber-ink, #85590c)" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>
