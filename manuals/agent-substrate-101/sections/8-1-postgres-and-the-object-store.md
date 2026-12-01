@@ -1,20 +1,20 @@
-# Postgres and the object store
+# Postgres 与对象存储
 
-> Every actor, template, and worker is a row in Postgres, every durable snapshot is an object in a bucket, and you must protect both to keep one actor.
+> 每个 Actor、模板与 Worker 都是 Postgres 中的一行记录，每份持久化快照都是存储桶中的一组对象，只有同时保护这两处存储，才能真正保住一个 Actor。
 
-You run `kubectl get crd` on a new install and look for the actors. You find three kinds, and none of them is an actor. The actor you created a minute ago answers requests, so it exists somewhere. It exists in a database that the install started for you, and its memory is a set of files in a bucket.
+你在全新安装的集群上运行 `kubectl get crd` 寻找 Actor，却只看到三种资源类型，而且其中没有一种是 Actor。可你一分钟前创建的 Actor 明明正在响应请求，所以它一定存放在某个地方。它存放在安装程序为你启动的数据库中，而它的内存则是存储桶里的一组文件。
 
-When you finish this section, you can say which store holds each part of an actor. You can read a snapshot address, and you can estimate the disk that suspended actors use on a node and in the bucket.
+学完本节后，你可以指明哪一处存储保存着 Actor 的哪一部分，能够看懂快照地址的含义，并能估算已挂起 Actor 在节点磁盘和存储桶中所占用的空间。
 
-## Actors are rows in Postgres
+## Actor 是 Postgres 中的数据行 {#s-postgres-and-the-object-store-actors-are-rows-in-postgres}
 
-The install creates three CustomResourceDefinitions. They describe worker capacity, and nothing else.
+安装过程会创建三个 CustomResourceDefinitions，它们只用来描述 Worker 容量，除此之外再无其他用途。
 
 ```listing
-title: the three kinds that Kubernetes knows
+title: Kubernetes 所知晓的三种资源类型
 source: capture/lab/A-quickstart/60-state.log
 lang: text
-note: Four consecutive lines from the state dump after the install.
+note: 安装完成后状态转储输出中的连续四行。
 ---
 NAME                       SCOPE        VERSIONS      CREATED AT
 csidriverconfigs.ate.dev   Cluster      v1(storage)   2026-11-12T10:05:33Z
@@ -22,55 +22,55 @@ sandboxconfigs.ate.dev     Cluster      v1(storage)   2026-11-12T10:05:33Z
 workerpools.ate.dev        Namespaced   v1(storage)   2026-11-12T10:05:33Z
 ```
 
-Everything else is a row. **The code** creates one schema, named `substrate` by default, with these tables.
+其余一切都是数据库表中的行。**源码实现**默认创建一个名为 `substrate` 的 schema，包含以下数据表。
 
-| Table | What a row is | Who writes it |
+| 数据表 | 每行代表什么 | 由谁写入 |
 |---|---|---|
-| `atespaces` | one atespace | `ate-api-server`, on `CreateAtespace` |
-| `actors` | one actor, with its state and its snapshot list | every lifecycle call |
-| `actor_egress_policies` | the egress policy of one actor | the egress policy calls |
-| `actor_templates` | one ActorTemplate | `CreateActorTemplate` |
-| `tags` | one named copy of a snapshot | `CreateTag`, and the golden snapshot of each template |
-| `workers` | one worker pod that registered | `ate-controller` and `atelet` |
-| `worker_assignments` | which actor holds which worker | resume, suspend, and crash reports |
-| `worker_outbox` | a change feed of worker rows | the same transaction as each worker change |
-| `worker_outbox_trim` | the mark up to which old rows of the feed were removed | the maintenance of the feed |
-| `leases` | one lock on one actor, tag, template, or worker | each workflow, renewed while it runs |
-| `global_access_policy`, `atespace_access_policies` | role bindings | the access policy calls |
+| `atespaces` | 一个 atespace | `ate-api-server`，在执行 `CreateAtespace` 时 |
+| `actors` | 一个 Actor，包含其状态和快照列表 | 每一次生命周期调用 |
+| `actor_egress_policies` | 一个 Actor 的出口策略 | 出口策略相关调用 |
+| `actor_templates` | 一个 ActorTemplate | `CreateActorTemplate` |
+| `tags` | 一份快照的命名副本 | `CreateTag`，以及每个模板的黄金快照 |
+| `workers` | 一个已注册的 Worker Pod | `ate-controller` 与 `atelet` |
+| `worker_assignments` | 哪个 Actor 占用了哪个 Worker | 恢复、挂起以及崩溃报告 |
+| `worker_outbox` | Worker 行变更的变更流（change feed） | 与每次 Worker 变更处于同一事务中 |
+| `worker_outbox_trim` | 标记变更流中已被清理旧行所到的位置 | 变更流的维护任务 |
+| `leases` | 对单个 Actor、标签、模板或 Worker 的一把锁 | 每个工作流在运行期间不断续期 |
+| `global_access_policy`, `atespace_access_policies` | 角色绑定 | 访问策略相关调用 |
 
-The same schema holds five tables of the OpenFGA authorizer that runs inside `ate-api-server`. Grants and actors are in one database, so one backup holds both.
+同一个 schema 中还保存着运行在 `ate-api-server` 内部的 OpenFGA 鉴权器所需的五张表。授权规则与 Actor 处于同一数据库中，因此一次数据库备份就能同时覆盖两者。
 
-**Lease:** a row in `leases` that gives one workflow the right to change one resource. The workflow renews it, and the lease expires 30 seconds after its last renewal. A workflow that loses its lease stops.
+**租约（Lease）：** `leases` 表中的一行记录，授予单个工作流修改单个资源的权限。工作流会不断续租，租约在上次续期后 30 秒过期。失去租约的工作流会立即中止。
 
-This design has three results that you will meet.
+这一设计带来了三个你在运维中必定会遇到的结果：
 
-- `kubectl get`, `kubectl describe`, and a Kubernetes watch cannot see an actor. Use `kubectl ate get actor`, as [section 2.2](#s-kubectl-ate) shows.
-- A backup of etcd does not contain one actor. A backup of the cluster that skips Postgres restores worker pools and no workloads.
-- Each row has a `uid` and a `version`. A write that names an old version fails. That is why an egress policy update needs both values from a fresh `get`, as [section 6.2](#s-egresspolicy-and-default-deny) shows.
+- `kubectl get`、`kubectl describe` 以及 Kubernetes 的 watch 机制都看不到任何 Actor。请改用 `kubectl ate get actor`，如[第 2.2 节](#s-kubectl-ate)所示。
+- 备份 etcd 不会包含任何 Actor。跳过 Postgres 的集群备份只能恢复 Worker 池，无法恢复任何工作负载。
+- 每一行记录都带有 `uid` 和 `version`。指明旧版本号的写入请求会失败，这就是为什么更新出口策略必须先通过一次新的 `get` 获取这两个字段的值，如[第 6.2 节](#s-egresspolicy-and-default-deny)所示。
 
-## The bundled Postgres has one replica
+## 内置 Postgres 只有单个副本 {#s-postgres-and-the-object-store-the-bundled-postgres-has-one-replica}
 
-On kind, `ate-setup` installs Postgres for you. **The code** deploys it as a StatefulSet with `replicas: 1`, the image `postgres:18-alpine`, and a 500 GiB volume claim that the kind overlay makes smaller. Our install shows it as one pod, `postgres-0`, with two containers.
+在 kind 上，`ate-setup` 会自动为你安装 Postgres。**源码实现**将其部署为一个 `replicas: 1` 的 StatefulSet，使用镜像 `postgres:18-alpine` 和一份 500 GiB 的卷声明（kind overlay 会将其缩容）。我们的安装实例中可以看到一个名为 `postgres-0` 的 Pod，内含两个容器。
 
-`ate-api-server` connects with two logins. The owner login runs schema migrations. The read-write login serves requests. Both use client certificates, so the bundled database holds no password.
+`ate-api-server` 使用两个登录账号连接数据库：owner 账号用于执行 schema 迁移，read-write 账号用于处理日常请求。两者均使用客户端证书认证，因此内置数据库不设密码。
 
-The kagent distribution differs here. Our kagent cluster had no Postgres in `ate-system`. It ran one PostgreSQL 18.4 Deployment, `kagent-postgresql`, in the `kagent` namespace. The kagent install manifest sets `POSTGRES_HOST_AUTH_METHOD=trust` on it, which accepts a login with no password from a client that reaches it. [Section 7.1](#s-kagent-on-substrate) covers that install.
+kagent 发行版在这一点上有所不同。我们的 kagent 集群在 `ate-system` 中没有 Postgres，而是在 `kagent` 命名空间下运行了一个名为 `kagent-postgresql` 的 PostgreSQL 18.4 Deployment。kagent 安装清单为其设置了 `POSTGRES_HOST_AUTH_METHOD=trust`，允许所有能连通它的客户端免密登录。[第 7.1 节](#s-kagent-on-substrate)介绍了该安装形态。
 
-The manifests give the bundled database no replica and no failover. `ate-api-server` runs two replicas, and both depend on that one pod. [Section 8.2](#s-when-a-dependency-is-down) shows what a client sees for the 61 seconds that we took it away.
+安装清单没有为内置数据库配置任何备库或故障转移。`ate-api-server` 运行了两个副本，但两个副本都依赖这唯一一个 Pod。[第 8.2 节](#s-when-a-dependency-is-down)展示了当我们将该 Pod 停掉 61 秒时客户端会看到什么现象。
 
-**Our position:** treat the bundled Postgres as a test fixture. For any cluster that people depend on, point `ate-api-server` at a database that has a standby and a backup.
+**我们的立场：** 只把内置 Postgres 当作测试夹具。在任何有人依赖的集群中，务必将 `ate-api-server` 指向一个具备备库与备份方案的外部数据库。
 
-## Use an external Postgres
+## 使用外部 Postgres {#s-postgres-and-the-object-store-use-an-external-postgres}
 
-We ran one install against a Postgres outside the cluster. The bullets after the run come from the code and the documentation at the tag.
+我们在集群外部部署了一套 Postgres 并完成了一次完整安装。下方紧跟实测之后的条目均来自该版本 tag 的源码与文档。
 
-**We measured** this once on the x86 server guest (24 vCPU, 47 GB, nested KVM), on a new kind cluster from the release images. Postgres 18 ran in a container on the guest, outside the kind network, with TLS and password logins. The install took three tries. The first was our mistake with an installer variable. The second failed in the database step, and `ate-setup deploy ate-system` then failed after 198 s. The third deploy took 29 s.
+**我们实测**了这一过程：环境为 x86 服务器虚拟机（24 vCPU，47 GB，嵌套 KVM），基于发布镜像新建了一个 kind 集群。Postgres 18 运行在该宿主机上的一个容器中，位于 kind 网络之外，启用了 TLS 与密码登录。安装一共尝试了三次：第一次因我们写错安装变量而失败；第二次在数据库初始化步骤出错，随后 `ate-setup deploy ate-system` 在 198 s 后失败；第三次部署耗时 29 s 成功。
 
 ```listing
-title: the database script, run without a transaction
+title: 未在事务中运行的数据库初始化脚本
 source: capture/lab/U-pg-upgrade-scale/10-extpg-install/20-pg-setup-attempt2-no-transaction.log
 lang: text
-note: Five lines of the output of psql. The script built a role name from a setting that was already gone.
+note: psql 输出的五行错误日志；脚本试图从一个已经失效的会话配置中构造角色名。
 ---
 ERROR:  zero-length delimited identifier at or near """"
 LINE 1: CREATE ROLE "" NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE N...
@@ -79,51 +79,51 @@ QUERY:  CREATE ROLE "" NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION
 CONTEXT:  PL/pgSQL function inline_code_block line 28 at EXECUTE
 ```
 
-The database guide tells you to run `setup.sql` with an administrator connection {{docs}}. The script stores its inputs with `set_config` in a form that lasts for one transaction {{code}}. Run from a pipe, each statement is its own transaction, so the role name was empty when the script used it. With `psql --single-transaction` the same file ran with no error. The installer wraps the script in `BEGIN` and `COMMIT` for the bundled database {{code}}. The guide does not say that you must do the same.
+数据库指南要求使用管理员连接运行 `setup.sql` {{docs}}。该脚本通过 `set_config` 保存输入参数，且配置形式仅在单个事务内有效 {{code}}。若通过管道执行，每条 SQL 语句各自成为独立事务，脚本读取角色名时便会变空。加上 `psql --single-transaction` 后，同一份脚本即可零错误执行完毕。安装程序对内置数据库会自动用 `BEGIN` 和 `COMMIT` 包裹该脚本 {{code}}，但文档并未提醒外部数据库也必须这样做。
 
-While the roles were missing, `ate-api-server` logged `password authentication failed` every 2 s. Read that line as a database that was never set up, and not only as a wrong password.
+在角色尚未就绪期间，`ate-api-server` 每 2 s 打印一次 `password authentication failed`。遇到这行日志时，不仅要排查密码错误，还要想到数据库可能根本尚未初始化。
 
-Four things differed from the bundled install:
+外部 Postgres 安装与内置版有四处差异：
 
-- Two environment variables carry the connection strings: `ATE_API_POSTGRES_READ_WRITE_CONNECTION_STRING` and `ATE_API_POSTGRES_OWNER_CONNECTION_STRING`. The flag `--ateapi-postgres-server-ca-file` gives the CA of the server.
-- `sslmode=verify-full` worked with an IP address in the server certificate. All 14 connections of `ate-api-server` used TLS 1.3.
-- The install deployed no `postgres` StatefulSet. It still deployed the `postgres` NetworkPolicy, which then selects no pod.
-- The install record on disk held no connection string, and the installer asks for both strings again on a retry.
+- 两个环境变量负责传递连接串：`ATE_API_POSTGRES_READ_WRITE_CONNECTION_STRING` 与 `ATE_API_POSTGRES_OWNER_CONNECTION_STRING`。参数 `--ateapi-postgres-server-ca-file` 指定服务器 CA 证书。
+- 在服务器证书使用 IP 地址的情况下，`sslmode=verify-full` 仍能正常工作。`ate-api-server` 的全部 14 条连接均使用了 TLS 1.3。
+- 安装程序不再部署 `postgres` StatefulSet，但仍会部署 `postgres` NetworkPolicy（此时它不会选中任何 Pod）。
+- 磁盘上的安装记录不会保存连接串，重试安装时安装器会再次要求输入这两个连接串。
 
-**We measured** the lifecycle on that cluster. `create actor` took 0.24 s and the first request 0.48 s, once each. A synchronous suspend took a median of 0.86 s (0.59 to 1.16), and the resume after it 0.31 s (0.25 to 0.74), in 10 cycles. Another install ran on the guest in those minutes, so read these times as upper values. The count continued across every suspend.
+**我们实测**了该集群上的生命周期耗时：`create actor` 耗时 0.24 s，首次请求耗时 0.48 s（各测 1 次）。在 10 轮循环中，同步挂起中位耗时为 0.86 s（0.59 至 1.16），随后的恢复中位耗时为 0.31 s（0.25 至 0.74）。当时同一宿主机上还有另一个安装任务在运行，因此请把这组耗时当作上限参考。每次挂起后计数依然连续递增。
 
-**We measured** one outage of that database, 60.6 s long. A running actor failed 62 of 211 requests: 54 client timeouts at 9 s and 8 answers of 500. It answered again 0.7 s after the database was ready. New resumes failed in 19 of 43 requests, and the last failed one was sent 28.7 s after ready. The bundled database gave the same pattern, 66 of 158 requests and 27 s, as [section 8.2](#s-when-a-dependency-is-down) shows. So an outside Postgres removes the single pod, and it does not shorten an outage by itself.
+**我们实测**了该外部数据库的一次长达 60.6 s 的故障。运行中的 Actor 在 211 次请求中有 62 次失败：54 次达到客户端 9 s 超时，8 次返回 500。在数据库就绪 0.7 s 后，该 Actor 恢复应答。新建恢复（resume）在 43 次请求中失败了 19 次，最后一次失败发生在数据库就绪后的 28.7 s。内置数据库也曾出现完全相同的模式（158 次中失败 66 次，恢复耗时 27 s），见[第 8.2 节](#s-when-a-dependency-is-down)。由此可见，把 Postgres 搬到外部固然消除了单 Pod 隐患，但本身并不能缩短故障后的恢复窗口。
 
-### The same install with Postgres on another machine
+### 将 Postgres 部署在另一台机器上的同一套安装 {#s-postgres-and-the-object-store-the-same-install-with-postgres-on-another-machine}
 
-**We measured** a second install with the database on another machine, once. The cluster was a new kind cluster on the second x86 server guest (16 vCPU, 23 GB). Postgres 18 ran in a container on another guest of the same server, over TLS 1.3 with `sslmode=verify-full`. `setup.sql` ran over that network with `psql --single-transaction` and returned 0. The deploy took 173 s, while bucket cycles ran on the same guest. The same three settings were enough, and the install again deployed no `postgres` StatefulSet.
+**我们实测**了数据库位于另一台机器上的第二次安装（1 次）。测试集群为部署在第二台 x86 服务器虚拟机（16 vCPU，23 GB）上的全新 kind 集群。Postgres 18 运行在同一台物理服务器的另一台虚拟机容器中，通过 TLS 1.3 与 `sslmode=verify-full` 连接。`setup.sql` 通过 `psql --single-transaction` 跨网络执行并成功返回 0。部署耗时 173 s（当时同一虚拟机上还在并行跑存储桶循环测试）。同样的三个配置项已足够完成安装，安装程序同样没有部署 `postgres` StatefulSet。
 
-The two guests reach each other through the user-mode network of the hypervisor. One query took a median of 0.56 ms on that path. We then added 20 ms toward the database with `tc netem`, and one query took 26.5 ms.
+两台虚拟机通过 hypervisor 的用户态网络互通，单次查询的中位延迟为 0.56 ms。随后我们用 `tc netem` 向数据库方向增加了 20 ms 延迟，单次查询耗时升至 26.5 ms。
 
-| Delay added toward Postgres | One query, median, n=20 | Synchronous suspend, median (range), n=10 | Resume, median (range), n=10 | Request to a running actor, median, n=10 |
+| 向 Postgres 方向增加的延迟 | 单次查询中位数（n=20） | 同步挂起中位数（范围，n=10） | 恢复中位数（范围，n=10） | 发往运行中 Actor 的请求中位数（n=10） |
 |---|---|---|---|---|
-| none | 0.56 ms | 0.64 s (0.61 to 0.70) | 0.32 s (0.30 to 0.36) | 0.03 s |
+| 无 | 0.56 ms | 0.64 s (0.61 to 0.70) | 0.32 s (0.30 to 0.36) | 0.03 s |
 | 20 ms | 26.5 ms | 1.13 s (1.01 to 1.81) | 0.82 s (0.71 to 1.20) | 0.08 s |
 
-So 20 ms of round trip to the database added about 0.5 s to a suspend and to a resume. A request to a running actor paid 0.05 s. A suspend and a resume each make several database calls in a row, and each call pays the round trip. [Section 8.2](#s-when-a-dependency-is-down) has two outages of this database.
+也就是说，数据库方向 20 ms 的往返延迟使单次挂起和单次恢复各自增加了约 0.5 s，而发往运行中 Actor 的请求增加了 0.05 s。一次挂起或恢复都要串行发起多次数据库调用，每一次调用都会累加一次网络往返。[第 8.2 节](#s-when-a-dependency-is-down)记录了该数据库的两场故障。
 
-The rest of this part comes from the code and the documentation at the tag.
+本部分其余结论来自该版本 tag 的源码与文档：
 
-- `ate-api-server` takes two connection strings: `--postgres-owner-connection-string` and `--postgres-read-write-connection-string`. The owner role runs migrations, and the read-write role serves requests. The default role names are `substrate_owner` and `substrate_readwrite`.
-- The repository includes an overlay for Cloud SQL through its proxy. Any other PostgreSQL service is yours to connect.
-- The Cloud SQL scaling guide of the project says that a connection pooler in transaction mode does not work. Its reason is a session that listens for worker changes {{docs}}. The code at the tag does not match that reason. The worker watch reads the `worker_outbox` table every 50 ms, and the advisory locks last for one transaction {{code}}. A run with a pooler is planned for the next edition. Until then, use session mode, or test transaction mode yourself.
-- The first replica of a new release migrates the schema, and no migration is rolled back. Take a backup before an upgrade, as [section 8.4](#s-upgrade-and-stale-advice) describes.
-- The largest public load report names Postgres as the limit. With 9,000 sandboxes in use, the database ran at 53 to 60 of 64 cores while the API servers were idle. That number is from an issue against a release candidate, and it is not our result.
+- `ate-api-server` 接收两个连接串参数：`--postgres-owner-connection-string` 与 `--postgres-read-write-connection-string`。owner 角色负责迁移，read-write 角色处理请求，默认角色名分别为 `substrate_owner` 和 `substrate_readwrite`。
+- 代码库内置了通过代理接入 Cloud SQL 的 overlay；其余 PostgreSQL 服务需由你自行对接。
+- 项目的 Cloud SQL 扩容指南称事务模式（transaction mode）的连接池无法工作，理由是存在监听 Worker 变更的长会话 {{docs}}。然而该 tag 下的源码与这一说法不符：Worker 监听每隔 50 ms 轮询一次 `worker_outbox` 表，且咨询锁（advisory lock）仅持续单个事务 {{code}}。连接池测试已列入下一版计划；在此之前请先使用会话模式，或自行测试事务模式。
+- 新版本的第一个副本会直接迁移数据库 schema，且没有任何迁移支持回滚。升级前务必先备份，详见[第 8.4 节](#s-upgrade-and-stale-advice)。
+- 公开规模最大的负载报告直接把 Postgres 列为瓶颈所在：在 9,000 个沙箱同时使用时，数据库耗尽了 64 核中的 53 至 60 核，而 API server 却十分空闲。该数据来自针对候选版本的公开 issue，并非我们的实测结果。
 
-## A snapshot address has the atespace and the actor uid in it
+## 快照地址中包含 atespace 与 Actor UID {#s-postgres-and-the-object-store-a-snapshot-address-has-the-atespace-and-the-actor-uid-in-it}
 
-A durable snapshot is a directory of objects under one prefix. The actor row stores the address.
+持久化快照是同一前缀下的一组对象目录，Actor 数据库行中存储着该地址。
 
 ```listing
-title: where the snapshot of my-counter-1 lives
+title: my-counter-1 的快照存放在哪里
 source: capture/lab/B-lifecycle/23-actor-after-sync-suspend.yaml
 lang: yaml
-note: The snapshot entry after a synchronous suspend. The sandbox runtime attributes are cut.
+note: 同步挂起后的快照条目；沙箱运行时属性已截去。
 ---
   snapshots:
   - actorTemplateUid: 71a3a39c-5f37-4d6e-937f-9c314fea7668
@@ -139,129 +139,129 @@ note: The snapshot entry after a synchronous suspend. The sandbox runtime attrib
   state: ACTOR_STATE_SUSPENDED
 ```
 
-Read the address from left to right: the snapshot location, `atespaces`, the atespace, `actors`, the actor uid, `snapshots`, and the snapshot uuid. A tag has its own prefix, with `tags` and the tag uid in place of the actor part. The path uses the uid, so a new actor with an old name never reads the snapshot of the deleted one.
+从左到右读出该地址：快照位置、`atespaces`、atespace 名称、`actors`、Actor UID、`snapshots`、快照 UUID。标签拥有独立前缀，用 `tags` 和标签 UID 替代 Actor 那一段。由于路径使用 UID，即使新建一个同名 Actor，也绝不会误读已删除 Actor 的快照。
 
-On kind the bucket is rustfs, an S3-compatible server that runs as one pod in `ate-system`. The address still starts with `gs://`. The scheme names the location that the installer set, and the object store plugin decides which service receives the bytes. Do not read the scheme as proof that data went to Google Cloud.
+在 kind 集群上，存储桶后端是 rustfs——一个运行在 `ate-system` 中单 Pod 的 S3 兼容服务，但地址前缀依然写成 `gs://`。URL scheme 仅标识安装器设置的存储位置，实际由对象存储插件决定数据发往哪项服务，不要把该 scheme 当作数据传往了 Google Cloud 的证据。
 
-Two more facts come from the code and the documentation at the tag. An actor owns one durable snapshot at a time, and the next successful suspend releases the one before it. `ate-api-server` deletes the objects before it drops the row. A failure between the two steps leaves the row in `ACTOR_STATE_DELETING` with its objects gone, and a repeated delete finishes the work. It does not leave objects with no row.
+另外两点事实同样来自该 tag 的源码与文档：一个 Actor 同一时间只拥有一份持久化快照，下一次成功的挂起会释放前一份快照。`ate-api-server` 会先删除存储桶中的对象，然后再删除数据库行。如果在这两步之间发生故障，数据库行会停留在 `ACTOR_STATE_DELETING`（其对象已清空），再次执行删除即可完成清理；而不会出现“行已删光、对象却残留成孤儿”的情况。
 
-[Figure 8.1](#fig-8-1) puts the three places together.
+[图 8.1](#fig-8-1) 把这三处存放位置汇总在一起。
 
 ```figure
 id: fig-8-1
 kind: structure
-title: the three places that hold an actor
-claim: Postgres holds the record of each actor, the bucket holds its durable snapshot, and the node disk holds a second copy for 30 minutes.
-caption: The cylinder is Postgres, the bucket is the object store, and the tray on the node is the node disk. The labels of each store give its names and the size we measured with 25 suspended actors. From capture/lab/C-resume-vs-size/20-storage-footprint.txt, capture/lab/C-resume-vs-size/23-storage-after-delete.txt, and the schema migration at v1.0.0.
+title: 保存一个 Actor 的三个位置
+claim: Postgres 保存每个 Actor 的记录，存储桶保存其持久化快照，而节点磁盘会在 30 分钟内额外保留一份本地副本。
+caption: 圆柱代表 Postgres，水桶代表对象存储，节点上的托盘代表节点磁盘。各存储上的标注列出了组件名称以及我们在 25 个已挂起 Actor 下实测的占用空间。数据来自 capture/lab/C-resume-vs-size/20-storage-footprint.txt、capture/lab/C-resume-vs-size/23-storage-after-delete.txt 以及 v1.0.0 版的 schema 迁移脚本。
 ```
 
-## What 25 suspended actors cost in disk
+## 25 个已挂起 Actor 的磁盘开销 {#s-postgres-and-the-object-store-what-25-suspended-actors-cost-in-disk}
 
-A snapshot with memory fidelity is as large as the memory that holds data in the actor. Our ballast actor holds random bytes, so every MiB holds data and it shows the worst case. The same actor with 500 MiB of zero bytes had a snapshot of 4.6 MiB on the node, as [section 3.4](#s-snapshot-fidelity-and-where-a-snapshot-lives) shows.
+内存保真度的快照大小约等于 Actor 中实际写入数据的内存总量。我们的压载（ballast）Actor 持有随机字节，因此每一 MiB 都包含有效数据，展示了最坏情况下的占用；而同样持有 500 MiB 全零字节的 Actor 在节点上仅生成了 4.6 MiB 快照，如[第 3.4 节](#s-snapshot-fidelity-and-where-a-snapshot-lives)所示。
 
-**We measured** the disk use on an x86 server guest (24 vCPU, 47 GB, nested KVM), with one run and 25 suspended actors. Five actors each held 0, 50, 200, 500, and 1,000 MiB, which is 8,750 MiB in total.
+**我们实测**了单次运行下 25 个已挂起 Actor 的磁盘占用：环境为 x86 服务器虚拟机（24 vCPU，47 GB，嵌套 KVM）。每组 5 个 Actor，分别持有 0、50、200、500 与 1,000 MiB 数据，总计 8,750 MiB。
 
-| Place | With 25 suspended actors | After the 25 actors were deleted |
+| 位置 | 存在 25 个已挂起 Actor 时 | 删除这 25 个 Actor 后 |
 |---|---|---|
-| Node, `/var/lib/ate/snapshots` | 8,801 MiB | 1 MiB |
-| Node, `/var/lib/ate/snapshot-cache` | 1,765 MiB | 1,765 MiB |
-| Bucket, `ate-snapshots` | 10,824 MiB | 2,064 MiB |
+| 节点 `/var/lib/ate/snapshots` | 8,801 MiB | 1 MiB |
+| 节点 `/var/lib/ate/snapshot-cache` | 1,765 MiB | 1,765 MiB |
+| 存储桶 `ate-snapshots` | 10,824 MiB | 2,064 MiB |
 
-[The footprint chart in section 3.4](#fig-3-4c) shows the same numbers as bars.
+[第 3.4 节的资源占用图](#fig-3-4c)以柱状图展示了这组数字。
 
-The node held one copy of each snapshot, 8,801 MiB for 8,750 MiB of actor memory. The bucket held the same data plus 2,064 MiB of golden snapshots, which stay as long as their templates exist. The snapshot cache did not shrink when the actors went away. `atelet` trims it on its own schedule.
+节点为每份快照保留了一份本地副本：8,750 MiB Actor 内存共占用 8,801 MiB 磁盘空间。存储桶除了保存同样的数据外，还存有 2,064 MiB 的黄金快照（只要模板还在，黄金快照就不会被删）。Actor 删除后，快照缓存并不会立刻缩小，而是由 `atelet` 按自身周期定时清理。
 
-The node copy is the part that people forget. After an asynchronous suspend, `atelet` keeps the files on the node for 30 minutes, as [section 3.4](#s-snapshot-fidelity-and-where-a-snapshot-lives) shows. Those files sit in a host directory that Kubernetes charges to no pod. A public issue reports a node that crossed its disk pressure threshold this way, after which the kubelet evicted the worker pods.
+节点副本最容易被忽视。异步挂起之后，`atelet` 会在节点上将文件保留 30 分钟，如[第 3.4 节](#s-snapshot-fidelity-and-where-a-snapshot-lives)所示。这些文件存放在宿主机目录中，Kubernetes 不会把它们算入任何 Pod 的磁盘限额。曾有一份公开 issue 报告节点因此触及磁盘压力阈值，导致 kubelet 驱逐了 Worker Pod。
 
-**Our position:** size the node disk for the memory of every actor that can suspend on that node inside 30 minutes, plus the snapshot cache. Size the bucket for the memory of every suspended actor, plus one golden snapshot for each template. For memory fidelity, count the memory that holds data and add about 1 percent: our node held 8,801 MiB for 8,750 MiB. Keep free space above both numbers. A files-only snapshot is far smaller. For an actor with one small file in its volume, it was 44 KiB on the node and 48 KiB in the bucket.
+**我们的立场：** 为节点磁盘预留足够空间，容量至少能装下 30 分钟内可能在该节点挂起的所有 Actor 内存总和，再加上快照缓存；为存储桶预留空间时，需覆盖全部已挂起 Actor 的内存加上每个模板的一份黄金快照。针对内存保真度，按实际持有数据的内存总量上浮约 1% 估算（我们的测试节点上 8,750 MiB 占用了 8,801 MiB），并在此之上保持安全余量。仅文件快照则小得多：对于卷中仅有一个小文件的 Actor，节点上只占 44 KiB，存储桶中只占 48 KiB。
 
-## A bucket outside the cluster, and what distance costs
+## 集群外部的存储桶，以及网络距离的代价 {#s-postgres-and-the-object-store-a-bucket-outside-the-cluster-and-what-distance-costs}
 
-Every other run in this manual used a bucket in the cluster. For this part we moved the bucket out and added network delay. [Figure 8.1b](#fig-8-1b) shows every cycle.
+本手册中的其他实验均使用集群内部的存储桶。在本部分，我们把存储桶移出集群并注入了网络延迟。[图 8.1b](#fig-8-1b) 展示了每一轮循环的耗时。
 
 ```figure
 id: fig-8-1b
 kind: chart
-title: a bucket outside the cluster, with 20 and 100 ms of added round trip
-claim: With 20 ms of added round trip, a resume of 1,000 MiB from the bucket took 10.2 s and not 4.8 s.
-caption: Read each panel left to right, from the bucket in the cluster to the bucket outside it with more delay. Each dot is one cycle, and a line joins the medians of one size. The steps on the horizontal axis are not to scale. From capture/lab/summary/object-store-x86.json.
+title: 集群外部的存储桶，注入 20 ms 与 100 ms 往返延迟
+claim: 注入 20 ms 往返延迟后，1,000 MiB Actor 从存储桶恢复耗时达到 10.2 s，而非原先的 4.8 s。
+caption: 每个面板从左到右阅读，依次从集群内存储桶过渡到延迟更高的外部存储桶。每个圆点代表一轮循环，折线连接同一内存规模下的中位数；横轴步长未按比例绘制。数据来自 capture/lab/summary/object-store-x86.json。
 ```
 
-**We measured** this on the second x86 server guest (16 vCPU, 23 GB), with five cycles for each cell unless the table says less. One cycle is a suspend with `--mode sync`, a wait until the node copy is gone, and one request. `atelet` ran with an upload delay of 3 s and a detach delay of 10 s, for these runs only. The outside bucket was rustfs in a container on the same guest, outside the kind network. We added the delay with `tc netem`, and a connection from a node then took 20.3 and 100.4 ms. All 49 requests returned 200.
+**我们实测**了这组对比：环境为第二台 x86 服务器虚拟机（16 vCPU，23 GB），除非表格另有说明，每个单元格测试 5 轮循环。一轮循环包括一次 `--mode sync` 挂起、等待节点副本清理完成，以及发送一次请求。仅在本组测试中，`atelet` 配置了 3 s 上传延迟与 10 s 分离延迟。外部存储桶是运行在同一台虚拟机容器中的 rustfs（位于 kind 网络之外）。我们用 `tc netem` 注入延迟，从节点发起的连接实际往返耗时分别为 20.3 ms 与 100.4 ms。全部 49 个请求均返回 200。
 
-| Bucket | Added round trip | Data in memory | Synchronous suspend, median (range) | Resume from the bucket, median (range) |
+| 存储桶位置 | 增加的往返延迟 | 内存数据量 | 同步挂起中位数（范围） | 从存储桶恢复中位数（范围） |
 |---|---|---|---|---|
-| In the cluster | none | 0 MiB | 0.52 s (0.44 to 0.55) | 0.25 s (0.22 to 0.28) |
-| In the cluster | none | 200 MiB | 2.07 s (1.83 to 2.21) | 1.04 s (0.91 to 1.09) |
-| In the cluster | none | 1,000 MiB | 6.44 s (5.32 to 7.11) | 4.50 s (4.49 to 4.84) |
-| Outside | none | 0 MiB | 0.47 s (0.45 to 0.55) | 0.25 s (0.22 to 0.34) |
-| Outside | none | 200 MiB | 2.14 s (1.84 to 2.31) | 1.08 s (1.03 to 1.10) |
-| Outside | none | 1,000 MiB | 7.09 s (5.80 to 7.23) | 4.79 s (4.54 to 4.95) |
-| Outside | 20 ms | 0 MiB | 0.66 s (0.61 to 0.76) | 0.37 s (0.35 to 0.45) |
-| Outside | 20 ms | 200 MiB | 2.70 s (2.44 to 2.81) | 2.50 s (2.49 to 2.71) |
-| Outside | 20 ms | 1,000 MiB, 4 cycles | 8.39 s (7.17 to 8.90) | 10.24 s (9.62 to 10.87) |
-| Outside | 100 ms | 0 MiB | 1.53 s (1.41 to 1.59) | 0.94 s (0.86 to 1.06) |
+| 集群内 | 无 | 0 MiB | 0.52 s (0.44 to 0.55) | 0.25 s (0.22 to 0.28) |
+| 集群内 | 无 | 200 MiB | 2.07 s (1.83 to 2.21) | 1.04 s (0.91 to 1.09) |
+| 集群内 | 无 | 1,000 MiB | 6.44 s (5.32 to 7.11) | 4.50 s (4.49 to 4.84) |
+| 集群外 | 无 | 0 MiB | 0.47 s (0.45 to 0.55) | 0.25 s (0.22 to 0.34) |
+| 集群外 | 无 | 200 MiB | 2.14 s (1.84 to 2.31) | 1.08 s (1.03 to 1.10) |
+| 集群外 | 无 | 1,000 MiB | 7.09 s (5.80 to 7.23) | 4.79 s (4.54 to 4.95) |
+| 集群外 | 20 ms | 0 MiB | 0.66 s (0.61 to 0.76) | 0.37 s (0.35 to 0.45) |
+| 集群外 | 20 ms | 200 MiB | 2.70 s (2.44 to 2.81) | 2.50 s (2.49 to 2.71) |
+| 集群外 | 20 ms | 1,000 MiB，4 轮循环 | 8.39 s (7.17 to 8.90) | 10.24 s (9.62 to 10.87) |
+| 集群外 | 100 ms | 0 MiB | 1.53 s (1.41 to 1.59) | 0.94 s (0.86 to 1.06) |
 
-Three results come out of the table. Moving the bucket out of the cluster, with no delay, changed little. A round trip of 20 ms more than doubled the resume at 200 and at 1,000 MiB, and the suspend grew less. At 100 ms even an actor with no data paid: its resume went from 0.25 s to 0.94 s.
+从表格中可以得出三条结论：在不加延迟的情况下，把存储桶移到集群外几乎没有影响；20 ms 的往返延迟使 200 MiB 与 1,000 MiB 的恢复时间翻倍以上，而挂起耗时增幅较小；在 100 ms 延迟下，即使没有任何内存数据的 Actor 也要承受开销，恢复耗时从 0.25 s 升至 0.94 s。
 
-Read the limits before you use these numbers. The bucket ran on the same guest, so the delay was emulated, and the bucket shared one disk and one CPU with the node. Bandwidth was not limited. Two cells at 100 ms were missing in that run, and the next part has them. The fifth cycle of 1,000 MiB at 20 ms is still missing. The next part also moves the bucket to another machine.
+使用这些数据前请注意测试边界：该存储桶运行在同一台虚拟机上，因此延迟是模拟出来的，且存储桶与节点共享同一块磁盘与同一颗 CPU，带宽也未加限制。该次运行缺失了 100 ms 下的两个单元格，下一部分补齐了它们；20 ms 下 1,000 MiB 的第 5 轮循环仍然空缺。下一部分还将存储桶进一步移到了另一台虚拟机上。
 
-**Our position:** measure the round trip from your nodes to your bucket before you promise a resume time. Keep the bucket in the region of the cluster. An actor that must wake fast needs its node copy. Set the detach delay to the longest idle time of that actor, as [section 3.4](#s-snapshot-fidelity-and-where-a-snapshot-lives) describes.
+**我们的立场：** 在向用户承诺恢复耗时之前，先实测集群节点到存储桶的网络往返延迟。务必将存储桶部署在与集群相同的区域（region）。必须快速唤醒的 Actor 离不开节点本地副本，请按照[第 3.4 节](#s-snapshot-fidelity-and-where-a-snapshot-lives)的方法，将分离延迟设置为该 Actor 的最长空闲时长。
 
-## A bucket on another machine
+## 另一台机器上的存储桶 {#s-postgres-and-the-object-store-a-bucket-on-another-machine}
 
-We then put the bucket on another machine. [Figure 8.1c](#fig-8-1c) shows every cycle.
+随后我们把存储桶部署到了另一台虚拟机上。[图 8.1c](#fig-8-1c) 展示了每一轮循环的数据。
 
 ```figure
 id: fig-8-1c
 kind: chart
-title: a bucket on another guest, with TLS, a rate limit, and added delay
-claim: With the bucket on another guest, a request to an actor of 1,000 MiB got a 504 after 10 s and its first 200 after 12 s.
-caption: Read each panel left to right, from the plain path to the paths with a limit. Each dot is one cycle, a short line is the median of a group, and the number above a group is the MiB of data. The vertical scale grows by ten at each step. From capture/lab/summary/remote-store-x86.json.
+title: 另一台虚拟机上的存储桶：TLS、限速与附加延迟下的表现
+claim: 当存储桶位于另一台虚拟机时，发往 1,000 MiB Actor 的请求在 10 s 后收到 504，并在 12 s 后拿到首个 200 响应。
+caption: 每个面板从左到右阅读，从明文直连路径过渡到带限制的路径。每个圆点是一轮循环，短横线是一组数据的中位数，组上方的数字是内存数据量（MiB）。纵轴每升一格放大十倍。数据来自 capture/lab/summary/remote-store-x86.json。
 ```
 
-**We measured** this on the second x86 server guest (16 vCPU, 23 GB), with five cycles for each cell unless the table says less. The bucket was rustfs in a container on another guest of the same server.
+**我们实测**了这一组场景：环境为第二台 x86 服务器虚拟机（16 vCPU，23 GB），除非表格另有说明，每个单元格测试 5 轮循环。存储桶是运行在同一台物理服务器上另一台虚拟机容器中的 rustfs。
 
-The method was the one above, with one change. When a request returned 504, the client sent it again each second until the first 200, and it sent no `revert`. So the last column is an upper value, about 1 s coarse. All 51 cycles ended with 200 and the right count.
+测试方法与前面相同，仅有一处调整：当请求返回 504 时，客户端每隔 1 秒重发一次直至收到首个 200 响应，且不发送 `revert`。因此最后一列属于上限值，精度约为 1 s。全部 51 轮循环最终都返回了 200 与正确的计数值。
 
-The path decides every number here. The two guests reach each other through the user-mode network of the hypervisor. A connection from a node took 0.7 to 1.8 ms in five tries. A copy of 300 MiB took 3.9 s up and 4.5 s down, which includes about 1 s to start the client. That is about 100 MiB each second.
+此处每项数值都取决于网络路径本身：两台虚拟机通过 hypervisor 的用户态网络相连，5 次测试中节点发起连接的耗时为 0.7 至 1.8 ms；拷贝 300 MiB 数据上传耗时 3.9 s、下载耗时 4.5 s（包含约 1 s 的客户端启动时间），折合传输速率约为每秒 100 MiB。
 
-| Path to the bucket | Data in memory | Synchronous suspend, median (range) | First answer | Request to the first 200, median (range) |
+| 访问存储桶的路径 | 内存数据量 | 同步挂起中位数（范围） | 首次响应 | 耗时至首个 200 的中位数（范围） |
 |---|---|---|---|---|
-| Plain HTTP | 0 MiB | 0.49 s (0.47 to 0.56) | 200 | 0.28 s (0.26 to 0.30) |
-| Plain HTTP | 200 MiB | 3.07 s (3.00 to 3.15) | 200 | 2.64 s (2.63 to 2.68) |
-| Plain HTTP | 1,000 MiB | 13.10 s (11.73 to 14.06) | 504 after 10.05 s, 5 of 5 | 12.15 s (11.44 to 12.45) |
+| 明文 HTTP | 0 MiB | 0.49 s (0.47 to 0.56) | 200 | 0.28 s (0.26 to 0.30) |
+| 明文 HTTP | 200 MiB | 3.07 s (3.00 to 3.15) | 200 | 2.64 s (2.63 to 2.68) |
+| 明文 HTTP | 1,000 MiB | 13.10 s (11.73 to 14.06) | 10.05 s 后返回 504，5 次全部如此 | 12.15 s (11.44 to 12.45) |
 | TLS | 0 MiB | 0.48 s (0.46 to 0.52) | 200 | 0.26 s (0.25 to 0.32) |
 | TLS | 200 MiB | 4.96 s (4.64 to 5.01) | 200 | 2.54 s (2.48 to 2.61) |
-| TLS | 1,000 MiB | 20.78 s (20.12 to 22.35) | 504, 5 of 5 | 12.45 s (12.24 to 12.72) |
-| Plain HTTP, limited to 100 Mbit/s | 200 MiB | 18.63 s (18.42 to 18.90) | 504, 5 of 5 | 18.06 s (17.90 to 18.20) |
-| Plain HTTP, limited to 20 Mbit/s | 200 MiB | 88.50 s (88.32 to 88.55) | 504, 5 of 5 | 87.80 s (87.79 to 87.86) |
-| Plain HTTP, 100 ms added | 0 MiB | 1.54 s (1.35 to 1.79) | 200 | 1.98 s (1.46 to 2.15) |
-| Plain HTTP, 100 ms added | 200 MiB | 107.4 s (106.8 to 107.6) | 504, 5 of 5 | 55.1 s (54.7 to 55.2) |
-| Plain HTTP, 100 ms added | 1,000 MiB, 1 cycle | 424.2 s | 504 | 213.4 s |
+| TLS | 1,000 MiB | 20.78 s (20.12 to 22.35) | 504，5 次全部如此 | 12.45 s (12.24 to 12.72) |
+| 明文 HTTP，限速 100 Mbit/s | 200 MiB | 18.63 s (18.42 to 18.90) | 504，5 次全部如此 | 18.06 s (17.90 to 18.20) |
+| 明文 HTTP，限速 20 Mbit/s | 200 MiB | 88.50 s (88.32 to 88.55) | 504，5 次全部如此 | 87.80 s (87.79 to 87.86) |
+| 明文 HTTP，增加 100 ms 延迟 | 0 MiB | 1.54 s (1.35 to 1.79) | 200 | 1.98 s (1.46 to 2.15) |
+| 明文 HTTP，增加 100 ms 延迟 | 200 MiB | 107.4 s (106.8 to 107.6) | 504，5 次全部如此 | 55.1 s (54.7 to 55.2) |
+| 明文 HTTP，增加 100 ms 延迟 | 1,000 MiB，1 轮循环 | 424.2 s | 504 | 213.4 s |
 
-Four results come out of the table.
+从表中可以得出四条结论：
 
-- **Another machine costs more than another container.** With no shaping, 200 MiB resumed in 2.64 s, against 1.08 s with the bucket on the same guest. 1,000 MiB took 12.15 s against 4.79 s.
-- **A resume that passes 10 s returns 504 first.** In 26 of these 51 cycles the first answer was a 504 after 10.05 s. The resume went on, and a later request returned 200 with the state. [Section 4.4](#s-request-parking) explains the limit.
-- **Bandwidth sets the time once the snapshot is large.** At 20 Mbit/s, 200 MiB took 88 s in each direction. That is close to the size divided by the rate.
-- **A synchronous suspend has no fixed limit while data moves.** One suspend ran 424 s and succeeded.
+- **跨机器比同机容器开销更高。** 无流量整形时，200 MiB 恢复耗时 2.64 s，而同机容器存储桶仅为 1.08 s；1,000 MiB 为 12.15 s 对比 4.79 s。
+- **超过 10 s 的恢复会先返回 504。** 在这 51 轮循环中有 26 轮首次在 10.05 s 后收到 504。但后台恢复并未中断，后续请求成功返回 200 及正确状态。[第 4.4 节](#s-request-parking)解释了这一超时上限。
+- **当快照较大时，带宽直接决定耗时。** 在 20 Mbit/s 限速下，200 MiB 双向传输均耗时约 88 s，与“数据量除以带宽”基本吻合。
+- **只要数据仍在传输，同步挂起就没有固定超时上限。** 其中一次挂起持续了 424 s 并最终成功。
 
-Do not read the rows with 100 ms as the rows of a real link. On this path, the same copy of 300 MiB took 55 s in each direction with the delay, which is about 5.5 MiB each second. The user-mode network passes each connection through a process on the host, and delay cut its rate by a factor of about 18. We did not measure a real link with 100 ms, so we cannot give its numbers.
+请勿把带有 100 ms 延迟的那几行当作真实广域网链路的表现。在这条测试路径上，加延迟后拷贝 300 MiB 双向都要耗时 55 s（速率仅约每秒 5.5 MiB），因为用户态网络将每条连接都经由宿主机上的单个进程转发，延迟使吞吐降到了原来的约 1/18。我们未实测 100 ms 延迟的真实物理链路，因此无法给出真实链路数据。
 
-**We measured** the two cells that the earlier run missed, with the method of that run and five cycles each. The bucket was in a container on the same guest, with 100 ms added. At 200 MiB the synchronous suspend took a median of 7.17 s (5.26 to 8.43). The request took 8.74 s (6.98 to 12.83) to its first 200. At 1,000 MiB the suspend took 14.17 s (12.89 to 14.66), and the request took 16.16 s (16.05 to 16.47). Six of these ten requests got a 504 first.
+**我们实测**并补全了前一轮测试缺失的两个单元格：沿用前一轮方法，每格 5 轮循环，存储桶位于同一虚拟机容器中，注入 100 ms 延迟。在 200 MiB 下同步挂起中位耗时为 7.17 s（5.26 至 8.43），请求到首个 200 耗时 8.74 s（6.98 至 12.83）；在 1,000 MiB 下同步挂起中位耗时为 14.17 s（12.89 至 14.66），请求到首个 200 耗时 16.16 s（16.05 至 16.47）。这 10 次请求中有 6 次先收到了 504。
 
-So the same 200 MiB with the same delay took 8.74 s on one path and 55.1 s on the other.
+可见同样的 200 MiB 与同样的 100 ms 延迟，在一条路径上耗时 8.74 s，在另一条路径上则耗时 55.1 s。
 
-### TLS to the bucket
+### 通往存储桶的 TLS {#s-postgres-and-the-object-store-tls-to-the-bucket}
 
-Substrate v1.0.0 has no install setting for the CA of a bucket. **The code** builds the client of the object store plugin from the default configuration of the AWS SDK {{code}}. That SDK reads the variable `AWS_CA_BUNDLE`. So we gave the plugin a CA with a patch.
+Substrate v1.0.0 没有提供用于配置存储桶 CA 的安装选项。**源码实现**使用 AWS SDK 的默认配置构建对象存储插件客户端 {{code}}，而该 SDK 会读取环境变量 `AWS_CA_BUNDLE`。因此我们通过一个补丁把 CA 传给了该插件。
 
 ```listing
-title: the patch that gives the object store plugin a CA
+title: 为对象存储插件注入 CA 的补丁
 source: capture/lab/X-remote-store-pg/_scripts/x1-store.sh
 lang: bash
-note: Four lines of the script of the run. One line is left out, and the patch line is cut in its middle. The patch adds a volume, a mount, and one variable to the plugin container.
+note: 截取自该次运行脚本的四行，省略了一行，补丁行的中间部分做了截断。该补丁向插件容器添加了一个卷、一个挂载点以及一个环境变量。
 ---
   kc -n ate-system create configmap x-store-ca --from-file=ca.crt=$HOME/x/tls/ca.crt --dry-run=client -o yaml | kc apply -f - >> 11-patches.log 2>&1
   for w in ds/atelet deploy/ate-api-server; do
@@ -270,28 +270,28 @@ note: Four lines of the script of the run. One line is left out, and the patch l
     kc -n ate-system patch $w --type=json -p "[{\"op\":\"add\",\"path\":\"/spec/template/spec/volumes/-\",\"value\":{\"name\":\"x-store-ca\",\"configMap\":{\"name\":\"x-store-ca\"}}},…{\"op\":\"add\",\"path\":\"/spec/template/spec/initContainers/$i/env/-\",\"value\":{\"name\":\"AWS_CA_BUNDLE\",\"value\":\"/x-store-ca/ca.crt\"}}]" >> 11-patches.log 2>&1
 ```
 
-In the script, `kc` is `kubectl` with the kubeconfig of the cluster. The plugin runs in `atelet` and in `ate-api-server`, so the patch goes to both.
+脚本中的 `kc` 是带有该集群 kubeconfig 的 `kubectl`。该插件同时运行在 `atelet` 与 `ate-api-server` 中，因此补丁需要同时应用到这两者。
 
-**We measured** the result on the same guest. A client with the CA completed a handshake with TLS 1.3, and `curl` without the CA stopped with exit code 60. In the table, TLS cost time in the suspend only. A suspend of 200 MiB took 4.96 s against 3.07 s, and one of 1,000 MiB took 20.78 s against 13.10 s. The resume times stayed inside the range of the plain path.
+**我们实测**了同一虚拟机上的效果：持有 CA 的客户端顺利完成 TLS 1.3 握手，而未配置 CA 的 `curl` 以退出码 60 中止。从表中可以看出，TLS 仅增加了挂起耗时：200 MiB 挂起从 3.07 s 增至 4.96 s，1,000 MiB 挂起从 13.10 s 增至 20.78 s；而恢复耗时依然落在明文路径的区间之内。
 
-**Our position:** treat this patch as your own change, and check it after each `ate-setup deploy` and each upgrade. The installer does not know the variable, so a new deploy can write the container without it.
+**我们的立场：** 请将此补丁视作你自行维护的定制变更，并在每次执行 `ate-setup deploy` 或升级后重新检查。安装器并不知道该环境变量，重新部署会直接覆盖容器定义并抹去它。
 
-## Coming next
+## 后续计划 {#s-postgres-and-the-object-store-coming-next}
 
-Our object store was rustfs in every run. It ran in the cluster, in a container on the same guest, and on another guest of the same server. Our outside Postgres ran on the same guest and on another guest. The next edition adds Google Cloud Storage, Amazon S3, and a real link with 100 ms of delay. It also adds a managed database, a Postgres restore, and a bucket restore. [Coming in the next edition](#s-next-edition) has the full list.
+本手册所有实验中的对象存储都是 rustfs，分别运行在集群内部、同一虚拟机容器以及同一物理机的另一台虚拟机上；外部 Postgres 则分别运行在同一虚拟机与另一台虚拟机上。下一版将补充 Google Cloud Storage、Amazon S3 以及 100 ms 延迟的真实链路测试，同时还会补充托管数据库、Postgres 恢复以及存储桶恢复。[下一版规划](#s-next-edition)列出了完整清单。
 
-Until those runs, we give no tested backup procedure. Two backups at the same clock time are not one consistent backup. A suspend or a delete between them leaves rows and objects out of step.
+在这些实验补齐之前，我们暂不提供经过实测验证的备份操作步骤。同一时钟时刻分别触发的两份备份并不构成一份一致性备份：在两者之间发生的任何挂起或删除操作，都会导致数据库行与存储桶对象失去同步。
 
 ```takeaways
-- List actors with `kubectl ate get actor`, because Kubernetes holds no actor object.
-- Back up Postgres and the bucket together, and restore them together.
-- Replace the bundled single-replica Postgres before people depend on the cluster.
-- Read the atespace and the actor uid from `snapshotUri` when you look for a snapshot in the bucket.
-- Size node disk for the memory of all actors that suspend there in 30 minutes.
-- Run `setup.sql` in one transaction when you prepare an outside Postgres.
-- Measure the round trip from your nodes to the bucket before you promise a resume time.
-- Send a request again after a 504 on a resume from a far bucket, and send no revert.
-- Give the object store plugin a CA with `AWS_CA_BUNDLE`, because the install has no setting for it.
+- 使用 `kubectl ate get actor` 列出 Actor，因为 Kubernetes 本身不保存 Actor 对象。
+- 必须将 Postgres 与存储桶放在一起备份，并在恢复时一并还原。
+- 在业务依赖集群之前，务必替换掉内置的单副本 Postgres。
+- 在存储桶中查找快照时，从 `snapshotUri` 中读取 atespace 与 Actor UID。
+- 按 30 分钟内单节点上可能挂起的所有 Actor 内存总和来规划节点磁盘容量。
+- 初始化外部 Postgres 时，必须在单个事务内执行 `setup.sql`。
+- 在承诺恢复耗时之前，先实测节点到存储桶的往返延迟。
+- 从远端存储桶恢复遇到 504 时只需重新发送请求，不要执行回退。
+- 通过 `AWS_CA_BUNDLE` 为对象存储插件配置 CA，因为安装器不提供该参数。
 ```
 
-Sources: capture/lab/summary/external-postgres-x86.json, capture/lab/summary/object-store-x86.json, capture/lab/U-pg-upgrade-scale/10-extpg-install/steps.tsv, capture/lab/U-pg-upgrade-scale/10-extpg-install/20-pg-setup-attempt2-no-transaction.log, capture/lab/U-pg-upgrade-scale/10-extpg-install/20-pg-setup.log, capture/lab/U-pg-upgrade-scale/10-extpg-install/29-deploy-diff.txt, capture/lab/U-pg-upgrade-scale/10-extpg-install/31-api-server-log-db-not-provisioned.txt, capture/lab/U-pg-upgrade-scale/10-extpg-install/30-deploy-attempt2-db-not-provisioned.log, capture/lab/U-pg-upgrade-scale/10-extpg-install/41-ate-system-objects.txt, capture/lab/U-pg-upgrade-scale/10-extpg-install/43-pg-connections-and-tables.txt, capture/lab/T-drain-store/90-store-cycles.tsv, capture/lab/T-drain-store/83-netem-rtt.txt, capture/lab/T-drain-store/82-atelet-args-patched.txt, capture/lab/summary/validation-memory-x86.json, capture/lab/summary/validation-fidelity-x86.json, capture/lab/A-quickstart/60-state.log, capture/lab/B-lifecycle/23-actor-after-sync-suspend.yaml, capture/lab/C-resume-vs-size/20-storage-footprint.txt, capture/lab/C-resume-vs-size/23-storage-after-delete.txt, capture/lab/summary/footprint-x86.json, capture/lab/K-kagent/inventory/workloads.txt (the PostgreSQL Deployment); go/core/pkg/install/bundled_postgres.yaml at kagent v1.0.0 (the trust setting); cmd/ateapi/main.go (the Postgres flags), docs/dev/cloud-sql-scaling-guide.md and issue #3702 (the load report); cmd/ateapi/internal/store/atepg/migrations/000001_initial.sql (the tables), cmd/ateapi/internal/store/atepg/lease.go (the lease), manifests/ate-install/postgres/postgres.yaml (replicas, image, volume claim), manifests/ate-install/ate-api-server.yaml (replicas) and manifests/ate-install/kind/ at v1.0.0; docs/guides/postgres.md, docs/guides/node-storage.md and docs/reference/api-guide.md (snapshot layout, delete order) at v1.0.0; issue #3101 (disk pressure from node-local snapshots)., capture/lab/summary/remote-store-x86.json, capture/lab/summary/remote-postgres-x86.json, capture/lab/X-remote-store-pg/22-store-cycles.tsv, capture/lab/X-remote-store-pg/13-path.txt, capture/lab/X-remote-store-pg/19-tls-store-check.txt, capture/lab/X-remote-store-pg/_scripts/x1-store.sh, capture/lab/X-remote-store-pg/40-pg-install/steps.tsv, capture/lab/X-remote-store-pg/40-pg-install/30-pg-setup.log, capture/lab/X-remote-store-pg/40-pg-install/10-pg-reach.txt, capture/lab/X-remote-store-pg/40-pg-install/51-ate-system-objects.txt, capture/lab/X-remote-store-pg/50-pg-tests/05-pg-round-trip.txt, capture/lab/X-remote-store-pg/50-pg-tests/11-cycles-delay0.tsv, capture/lab/X-remote-store-pg/50-pg-tests/11-cycles-delay20.tsv, capture/lab/X-remote-store-pg/50-pg-tests/12-running-requests-delay0.tsv, capture/lab/X-remote-store-pg/50-pg-tests/12-running-requests-delay20.tsv
+Sources: capture/lab/summary/external-postgres-x86.json, capture/lab/summary/object-store-x86.json, capture/lab/U-pg-upgrade-scale/10-extpg-install/steps.tsv, capture/lab/U-pg-upgrade-scale/10-extpg-install/20-pg-setup-attempt2-no-transaction.log, capture/lab/U-pg-upgrade-scale/10-extpg-install/20-pg-setup.log, capture/lab/U-pg-upgrade-scale/10-extpg-install/29-deploy-diff.txt, capture/lab/U-pg-upgrade-scale/10-extpg-install/31-api-server-log-db-not-provisioned.txt, capture/lab/U-pg-upgrade-scale/10-extpg-install/30-deploy-attempt2-db-not-provisioned.log, capture/lab/U-pg-upgrade-scale/10-extpg-install/41-ate-system-objects.txt, capture/lab/U-pg-upgrade-scale/10-extpg-install/43-pg-connections-and-tables.txt, capture/lab/T-drain-store/90-store-cycles.tsv, capture/lab/T-drain-store/83-netem-rtt.txt, capture/lab/T-drain-store/82-atelet-args-patched.txt, capture/lab/summary/validation-memory-x86.json, capture/lab/summary/validation-fidelity-x86.json, capture/lab/A-quickstart/60-state.log, capture/lab/B-lifecycle/23-actor-after-sync-suspend.yaml, capture/lab/C-resume-vs-size/20-storage-footprint.txt, capture/lab/C-resume-vs-size/23-storage-after-delete.txt, capture/lab/summary/footprint-x86.json, capture/lab/K-kagent/inventory/workloads.txt（PostgreSQL Deployment）; go/core/pkg/install/bundled_postgres.yaml（kagent v1.0.0，trust 认证设置）; cmd/ateapi/main.go（Postgres 命令行标志）, docs/dev/cloud-sql-scaling-guide.md 与 issue #3702（负载报告）; cmd/ateapi/internal/store/atepg/migrations/000001_initial.sql（数据表定义）, cmd/ateapi/internal/store/atepg/lease.go（租约实现）, manifests/ate-install/postgres/postgres.yaml（副本数、镜像、卷声明）, manifests/ate-install/ate-api-server.yaml（副本数）与 manifests/ate-install/kind/（对应 v1.0.0）; docs/guides/postgres.md, docs/guides/node-storage.md 与 docs/reference/api-guide.md（快照布局、删除顺序，对应 v1.0.0）; issue #3101（节点本地快照导致的磁盘压力）。, capture/lab/summary/remote-store-x86.json, capture/lab/summary/remote-postgres-x86.json, capture/lab/X-remote-store-pg/22-store-cycles.tsv, capture/lab/X-remote-store-pg/13-path.txt, capture/lab/X-remote-store-pg/19-tls-store-check.txt, capture/lab/X-remote-store-pg/_scripts/x1-store.sh, capture/lab/X-remote-store-pg/40-pg-install/steps.tsv, capture/lab/X-remote-store-pg/40-pg-install/30-pg-setup.log, capture/lab/X-remote-store-pg/40-pg-install/10-pg-reach.txt, capture/lab/X-remote-store-pg/40-pg-install/51-ate-system-objects.txt, capture/lab/X-remote-store-pg/50-pg-tests/05-pg-round-trip.txt, capture/lab/X-remote-store-pg/50-pg-tests/11-cycles-delay0.tsv, capture/lab/X-remote-store-pg/50-pg-tests/11-cycles-delay20.tsv, capture/lab/X-remote-store-pg/50-pg-tests/12-running-requests-delay0.tsv, capture/lab/X-remote-store-pg/50-pg-tests/12-running-requests-delay20.tsv

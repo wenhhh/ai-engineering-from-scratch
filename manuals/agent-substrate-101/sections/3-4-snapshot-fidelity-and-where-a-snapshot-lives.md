@@ -1,39 +1,39 @@
-# Snapshot fidelity, and where a snapshot lives
+# 快照保真度与快照的存放位置
 
-> A snapshot keeps what its fidelity names, it is as large as the memory that holds data, and for five minutes it exists on one node only.
+> 快照保存什么取决于其保真度设置，体积等于持有数据的内存大小，并且在挂起后的五分钟内仅存在于单台节点上。
 
-Your agent wrote a file to `/tmp`, started a background process, and ended its turn. On the next turn the file is gone and the process does not exist. Nothing failed. The template asked for a snapshot of files only, and `/tmp` is not one of those files. A second surprise waits on the node: the snapshot that you took a minute ago is not in the object store yet.
+你的智能体向 `/tmp` 写了一个文件、启动了一个后台进程，然后结束了这一轮。下一轮启动时，文件没了，进程也不在了。什么都没有报错——只是模板指定了仅保存文件的快照，而 `/tmp` 并不在保存范围内。第二个意外还在节点上等着你：一分钟前拍下的快照，此时还没有进入对象存储。
 
-When you finish this section, you can choose a fidelity for a template and estimate the disk that suspended actors need. You can also say where a snapshot is at each minute after a suspend.
+学完本节后，你可以为模板选择合适的保真度，并估算已挂起 Actor 所需的磁盘空间；你还可以说出挂起后的每一分钟里快照究竟位于何处。
 
-## Three fidelities
+## 三种保真度 {#s-snapshot-fidelity-and-where-a-snapshot-lives-three-fidelities}
 
-**Snapshot fidelity:** the set of state layers that a snapshot holds. A template names the highest level that it wants in `snapshotConfig.preferredFidelity`, and each level includes the levels below it {{code}}.
+**快照保真度（Snapshot fidelity）：** 指快照所保留的状态层级集合。模板在 `snapshotConfig.preferredFidelity` 中指定希望达到的最高级别，且每个级别都包含它下方所有级别的内容 {{code}}。
 
-| Fidelity | The snapshot holds | A resume |
+| 保真度 | 快照保存的内容 | 恢复行为 |
 |---|---|---|
-| `SNAPSHOT_FIDELITY_VOLUMES` | The `durableDir` volumes | Boots the containers from the image, with the volumes back |
-| `SNAPSHOT_FIDELITY_ROOTFS` | The volumes, and the writes to the root filesystem since boot | Boots the containers from the image, with those writes back |
-| `SNAPSHOT_FIDELITY_MEMORY` | The volumes, the root filesystem writes, and the process memory | Continues the same processes |
+| `SNAPSHOT_FIDELITY_VOLUMES` | `durableDir` 卷 | 从镜像重新启动容器，并挂载回这些卷 |
+| `SNAPSHOT_FIDELITY_ROOTFS` | 卷内容，加上自启动以来对根文件系统的写入 | 从镜像重新启动容器，并还原这些写入 |
+| `SNAPSHOT_FIDELITY_MEMORY` | 卷内容、根文件系统写入以及进程内存 | 直接延续原有的进程继续运行 |
 
-kagent uses the first level. Its template mounts one `durableDir` volume at `/data` and sets `SNAPSHOT_FIDELITY_VOLUMES`. In the first turn of a session, we told the agent to write to three places and to start a process.
+kagent 使用第一级。它的模板在 `/data` 下挂载了一个 `durableDir` 卷，并将保真度设为 `SNAPSHOT_FIDELITY_VOLUMES`。在某个会话的第一轮，我们让智能体向三个位置写入内容并启动一个后台进程：
 
 ```listing
-title: what turn 1 wrote
+title: 第 1 轮写入的内容
 source: capture/lab/K-kagent/session1/turn1.txt
 lang: text
-note: The first line of the file. The end of the command, which only prints values, is cut.
+note: 文件第一行。省略了命令末尾仅用于打印数值的部分。
 ---
 RUN: mkdir -p /data/workspace && echo hello-from-turn1 > /data/workspace/note.txt; echo scratch-turn1 > /tmp/scratch.txt; echo rootfs-turn1 > /root-marker.txt 2>/dev/null; (nohup sleep 100000 >/dev/null 2>&1 &) ;…
 ```
 
-kagent suspended the actor after that turn. The second turn read the same places.
+kagent 在那一轮结束后挂起了该 Actor。第二轮读取了同样的位置：
 
 ```listing
-title: what turn 2 found
+title: 第 2 轮读到的结果
 source: capture/lab/K-kagent/session1/turn2.out
 lang: text
-note: The first four lines of the file.
+note: 文件的前四行。
 ---
 note=hello-from-turn1
 scratch=cat: can't open '/tmp/scratch.txt': No such file or directory
@@ -41,37 +41,37 @@ bg=
 uptime=0.74
 ```
 
-The note under `/data` is there. The file in `/tmp` is gone, the `sleep` process is gone, and the sandbox is 0.74 seconds old. The write to `/` failed in turn 1, because the harness does not run as root.
+`/data` 下的笔记还在，`/tmp` 里的文件消失了，`sleep` 进程也不见了，沙箱的运行时长变成了 0.74 秒。第 1 轮向 `/` 写入失败，是因为该编排框架不以 root 身份运行。
 
-The other end is `SNAPSHOT_FIDELITY_MEMORY`, which our counter and our memory test used. To compare all three levels, we ran one actor under each level. The actor holds 50 MiB of random bytes and starts a child process. It keeps one count in memory, one in a file on the root filesystem, and one in a file on a `durableDir` volume.
+另一端则是 `SNAPSHOT_FIDELITY_MEMORY`，我们的计数器和内存测试用的就是这一级。为了对比三个级别，我们在每个级别下各运行了一个 Actor。该 Actor 持有 50 MiB 随机字节并启动一个子进程，同时分别在内存、根文件系统文件以及 `durableDir` 卷文件中各维护一个计数。
 
-| Fidelity | Memory count | Root filesystem count | Volume count | Processes after a resume | Snapshot on the node | Resume, median of 10 |
+| 保真度 | 内存计数 | 根文件系统计数 | 卷计数 | 恢复后的进程 | 节点上的快照大小 | 10 次恢复中位数 |
 |---|---|---|---|---|---|---|
-| `SNAPSHOT_FIDELITY_VOLUMES` | back to 1 | back to 1 | continued to 25 | new, 0.2 to 0.4 s old | 44 KiB | 0.52 s |
-| `SNAPSHOT_FIDELITY_ROOTFS` | back to 1 | continued to 25 | continued to 25 | new, 0.2 to 0.3 s old | 72 KiB | 0.50 s |
-| `SNAPSHOT_FIDELITY_MEMORY` | continued to 25 | continued to 25 | continued to 25 | the same, with the same child | 56.9 MiB | 0.25 s |
+| `SNAPSHOT_FIDELITY_VOLUMES` | 重置回 1 | 重置回 1 | 延续到 25 | 新进程，已运行 0.2 至 0.4 s | 44 KiB | 0.52 s |
+| `SNAPSHOT_FIDELITY_ROOTFS` | 重置回 1 | 延续到 25 | 延续到 25 | 新进程，已运行 0.2 至 0.3 s | 72 KiB | 0.50 s |
+| `SNAPSHOT_FIDELITY_MEMORY` | 延续到 25 | 延续到 25 | 延续到 25 | 同一进程，子进程仍在 | 56.9 MiB | 0.25 s |
 
-**We measured** these three actors on the x86 server guest (24 vCPU, 47 GB, nested KVM), with gVisor and one actor for each level. Each actor got 25 requests with 13 suspends between them, and all 75 requests returned 200. The resume column is one request to the suspended actor, timed at the client, with the snapshot on the node. An asynchronous suspend took a median of 0.32 seconds at the two lower levels and 0.54 seconds at the memory level, with 10 suspends each.
+**我们实测**过 x86 服务器客户机（24 vCPU、47 GB、嵌套 KVM）上的这三个 Actor，使用 gVisor，每个级别各 1 个 Actor。每个 Actor 接收 25 次请求、中间穿插 13 次挂起，全部 75 次请求均返回 200。恢复耗时列是在快照位于节点本地时，客户端对已挂起 Actor 发起单次请求的耗时。每次测 10 次异步挂起的中位数耗时在两个较低级别下为 0.32 秒，在内存级别下为 0.54 秒。
 
-A resume at the two lower levels is a cold start of the container. The snapshot is a few KiB, so the cost is the start time of your application. Our Go actor starts in 0.3 seconds, and its resume took 0.5 seconds, twice the resume at the memory level. The kagent run was on a second x86 server guest (16 vCPU, 31 GB). There the harness image resumed in a median of 0.38 seconds under `SNAPSHOT_FIDELITY_VOLUMES`.
+在两个较低级别下，每次恢复都是一次容器冷启动。由于快照只有几十 KiB，主要耗时就是你的应用启动时间。我们的 Go Actor 启动只需 0.3 秒，因此它的恢复花了 0.5 秒，是内存级恢复的两倍。kagent 实验运行在第二台 x86 服务器客户机（16 vCPU、31 GB）上，在 `SNAPSHOT_FIDELITY_VOLUMES` 下其框架镜像恢复的中位数耗时为 0.38 秒。
 
-A Python agent is slower to start. We ran one on the same guest, on the cluster of the Part 9 demos, with three turns at each level. A turn after a suspend took 4.5 to 5.1 seconds under `SNAPSHOT_FIDELITY_VOLUMES`. It took 0.30 to 0.32 seconds under `SNAPSHOT_FIDELITY_MEMORY`. [A stateful agent actor](#s-a-stateful-agent-actor) shows that run.
+Python 智能体的启动要慢得多。我们在同一台客户机的第 9 部分示例集群上测试了一个 Python 智能体，在每个保真度级别下各跑了三轮对话。在 `SNAPSHOT_FIDELITY_VOLUMES` 下，挂起后的下一轮耗时 4.5 至 5.1 秒；而在 `SNAPSHOT_FIDELITY_MEMORY` 下，只需 0.30 至 0.32 秒。[有状态智能体 Actor](#s-a-stateful-agent-actor)展示了该次运行。
 
 ```figure
 id: fig-3-4b
 kind: comparison
-title: what each fidelity keeps
-claim: Only SNAPSHOT_FIDELITY_MEMORY keeps the processes, and the two lower levels start new processes on every resume.
-caption: Read each column top to bottom. Teal layers are in the snapshot, and grey layers are lost at the suspend. The last rows give the median resume and the three counts of one actor for each level, measured on the x86 server guest. From capture/lab/summary/validation-fidelity-x86.json.
+title: 每种保真度各自保留的内容
+claim: 只有 SNAPSHOT_FIDELITY_MEMORY 会保留进程，两个较低级别在每次恢复时都会启动新进程。
+caption: 每列从上往下阅读。青绿色层级保存在快照中，灰色层级会在挂起时丢失。最下方几行给出了各级别单个 Actor 在 x86 服务器客户机上实测的恢复中位数与三项计数结果。数据来自 capture/lab/summary/validation-fidelity-x86.json。
 ```
 
-`preferredFidelity` is an upper limit, and a memory snapshot can restore as less. A memory snapshot records the CPU architecture, the CPU features, and the sandbox build of the worker that took it. It restores only on a worker that matches. If no such worker has room, Substrate restores the files on another worker and boots the processes new {{docs}}. We did not see that downgrade in any run. Write your actor so that it survives a boot from its files, also at the memory level.
+`preferredFidelity` 只是一个上限，内存快照在恢复时可能会降级。内存快照会记录拍摄它的 Worker 所使用的 CPU 架构、CPU 特性以及沙箱构建版本，并且只能恢复到完全匹配的 Worker 上。如果匹配的 Worker 都没有空闲容量，Substrate 会改为在另一台 Worker 上恢复文件并重新启动进程 {{docs}}。我们在实验中没有触发过这种降级，但你在编写 Actor 时仍应保证它即便从文件重新启动也能正常工作——哪怕你使用的是内存级保真度。
 
-## A snapshot is as large as the memory that holds data
+## 快照体积等于持有数据的内存大小 {#s-snapshot-fidelity-and-where-a-snapshot-lives-a-snapshot-is-as-large-as-the-memory-that-holds-data}
 
-Start with the worst case, an actor whose memory is random bytes.
+先看最坏情况：一个内存中装满随机字节的 Actor。
 
-| Memory the actor holds | Snapshot on the node |
+| Actor 持有的内存 | 节点上的快照大小 |
 |---|---|
 | 0 MiB | 1.3 MiB |
 | 50 MiB | 51.7 MiB |
@@ -79,82 +79,82 @@ Start with the worst case, an actor whose memory is random bytes.
 | 500 MiB | 502.2 MiB |
 | 1,000 MiB | 1,002.7 MiB |
 
-One file holds almost all of it.
+几乎全部体积都来自同一个文件：
 
 ```listing
-title: the largest file in the snapshot of a 200 MiB actor
+title: 200 MiB Actor 快照中最大的文件
 source: capture/lab/C-resume-vs-size/snapdir-b200-1.txt
 lang: text
-note: The last line of the file. The first number is the size in bytes, and the name of the checkpoint folder is cut.
+note: 文件的最后一行。第一个数字是字节大小，省略了检查点文件夹的名称。
 ---
 211574784 /var/lib/ate/snapshots/a77c2723-c524-46d0-9a7e-caa97f36ab9c/local-checkpoint/…/pages.img
 ```
 
-**We measured** these sizes with `du` on the kind node of the x86 server guest, one actor for each size. The memory was random bytes. The snapshot folder of an actor is named by the uid of the actor.
+**我们实测**了这些体积，通过 `du` 在 x86 服务器客户机的 kind 节点上读取，每种规格各 1 个 Actor，内存内容为随机字节。每个 Actor 的快照目录以其 uid 命名。
 
-Random bytes are the largest snapshot that an actor of that size can have. We ran the same actor again with zero bytes, and with half zero and half random bytes.
+随机字节是同内存规模下能生成的最大快照。我们用全零字节以及半零半随机字节再次运行了同一个 Actor：
 
 ```figure
 id: fig-3-4d
 kind: chart
-title: snapshot size on the node for three kinds of memory
-claim: An actor that held 500 MiB of zero bytes had a 4.6 MiB snapshot, and the same actor with random bytes had 504.1 MiB.
-caption: Each dot is the snapshot of one actor on the node, and each line joins the two sizes of one kind of memory. The dashed line marks a snapshot as large as the memory held. The violet text is the median of ten resumes from the node. Measured on the x86 server guest. From capture/lab/summary/validation-memory-x86.json.
+title: 三种内存内容下节点上的快照体积
+claim: 持有 500 MiB 全零字节的 Actor 快照仅有 4.6 MiB，而持有等量随机字节的同一 Actor 快照为 504.1 MiB。
+caption: 每个圆点代表节点上一个 Actor 的快照大小，每条折线连接同一类内存的两种规格。虚线表示快照大小等于所持内存大小。紫罗兰色文字为从节点恢复 10 次的中位数耗时。测于 x86 服务器客户机。数据来自 capture/lab/summary/validation-memory-x86.json。
 ```
 
-| Memory the actor holds | Snapshot on the node | Copy in the object store | Resume from the node, median | Asynchronous suspend, median |
+| Actor 持有的内存 | 节点上的快照 | 对象存储中的副本 | 从节点恢复中位数 | 异步挂起中位数 |
 |---|---|---|---|---|
-| 200 MiB of zero bytes | 4.0 MiB | 1.1 MiB | 0.24 s | 0.35 s |
-| 500 MiB of zero bytes | 4.6 MiB | 1.1 MiB | 0.23 s | 0.35 s |
-| 200 MiB, half zero and half random | 103.8 MiB | 101.1 MiB | 0.28 s | 0.66 s |
-| 500 MiB, half zero and half random | 254.4 MiB | 251.2 MiB | 0.57 s | 0.79 s |
-| 200 MiB of random bytes | 203.8 MiB | 201.2 MiB | 0.42 s | 0.80 s |
-| 500 MiB of random bytes | 504.1 MiB | 501.3 MiB | 1.07 s | 1.07 s |
+| 200 MiB 全零字节 | 4.0 MiB | 1.1 MiB | 0.24 s | 0.35 s |
+| 500 MiB 全零字节 | 4.6 MiB | 1.1 MiB | 0.23 s | 0.35 s |
+| 200 MiB 半零半随机 | 103.8 MiB | 101.1 MiB | 0.28 s | 0.66 s |
+| 500 MiB 半零半随机 | 254.4 MiB | 251.2 MiB | 0.57 s | 0.79 s |
+| 200 MiB 全随机字节 | 203.8 MiB | 201.2 MiB | 0.42 s | 0.80 s |
+| 500 MiB 全随机字节 | 504.1 MiB | 501.3 MiB | 1.07 s | 1.07 s |
 
-**We measured** six actors on the x86 server guest (24 vCPU, 47 GB, nested KVM), one for each row. Each actor had 10 resumes and 10 asynchronous suspends. All 60 resumes returned 200, and every count continued. Each size is one `du` reading, on the node and in the data folder of the object store.
+**我们实测**了 x86 服务器客户机（24 vCPU、47 GB、嵌套 KVM）上的 6 个 Actor，每行对应一个。每个 Actor 均执行 10 次恢复与 10 次异步挂起，全部 60 次恢复均返回 200，且每次计数正常延续。表格中的体积均为节点上及对象存储数据目录中单次 `du` 的读数。
 
-So the size follows the memory that holds data, and the resume time follows the same bytes. An actor with 500 MiB of zero pages resumed in 0.23 seconds, as fast as an actor that holds nothing. Do not count on that for a real heap. A Python process with a dict of one million random values reported a peak of 245 MiB. Its snapshot on the node was 215.2 MiB. [Section 3.3](#s-suspendactor-and-resumeactor) has its resume time.
+因此，快照体积取决于实际装有数据的内存，而恢复耗时也遵循同一批字节。持有 500 MiB 全零内存页的 Actor 在 0.23 秒内就完成了恢复，跟空 Actor 一样快。不过对于真实的程序堆内存不要指望如此——前文那个带有百万随机值字典的 Python 进程报告了 245 MiB 的峰值内存，它在节点上的快照为 215.2 MiB，恢复时间见[第 3.3 节](#s-suspendactor-and-resumeactor)。
 
-The object store did not make the random snapshots smaller. Substrate compresses each object before the upload {{code}}, and random bytes do not compress. The copy of the Python actor was 110.1 MiB in the object store, about half of its node copy. We have not found yet which step made it smaller, and that search is planned for the next edition.
+对象存储并没有缩小随机字节快照的体积。Substrate 在上传前会压缩每个对象 {{code}}，而随机字节无法压缩。Python Actor 的副本在对象存储中占 110.1 MiB，大约只有其节点副本的一半。我们尚未定位是哪一步缩小了它的体积，该项排查留待下一版完成。
 
-| Where | With 25 suspended actors | After we deleted them |
+| 位置 | 存在 25 个已挂起 Actor 时 | 将它们全部删除后 |
 |---|---|---|
-| Snapshots on the node | 8,801 MiB | 1 MiB |
-| Snapshot cache on the node | 1,765 MiB | 1,765 MiB |
-| Object store | 10,824 MiB | 2,064 MiB |
+| 节点上的快照 | 8,801 MiB | 1 MiB |
+| 节点上的快照缓存 | 1,765 MiB | 1,765 MiB |
+| 对象存储 | 10,824 MiB | 2,064 MiB |
 
-**We measured** this footprint on the x86 server guest (24 vCPU, 47 GB, nested KVM). The node had five actors for each of the five sizes, which hold 8,750 MiB together. Each actor was 3 to 8 minutes old. The 2,064 MiB that stayed in the object store belong to golden snapshots. A template keeps its golden snapshot until you delete the template.
+**我们实测**过 x86 服务器客户机（24 vCPU、47 GB、嵌套 KVM）上的这套磁盘占用。节点上共有五种规格各 5 个 Actor，合计持有 8,750 MiB 内存，每个 Actor 存活了 3 至 8 分钟。删除后留在对象存储中的 2,064 MiB 属于黄金快照——只要不删除模板，模板就会一直保留它的黄金快照。
 
 ```figure
 id: fig-3-4c
 kind: chart
-title: disk use of 25 suspended actors, and after their delete
-claim: 25 suspended actors that held 8,750 MiB of memory used 8,801 MiB on the node and 10,824 MiB in the object store.
-caption: Each pair of bars is one place. The full bar is the size with the 25 suspended actors, and the outlined bar is the size after we deleted them. The dashed line marks the memory that the actors hold together. Measured on the x86 server guest. From capture/lab/summary/footprint-x86.json.
+title: 25 个已挂起 Actor 的磁盘占用及删除后的残留
+claim: 合计持有 8,750 MiB 内存的 25 个已挂起 Actor 在节点上占用了 8,801 MiB，在对象存储中占用了 10,824 MiB。
+caption: 每组一对柱子代表一个存储位置。实心柱表示存在 25 个已挂起 Actor 时的大小，轮廓柱表示全部删除后的大小。虚线标出所有 Actor 合计持有的内存大小。测于 x86 服务器客户机。数据来自 capture/lab/summary/footprint-x86.json。
 ```
 
-An actor owns one snapshot in the object store, or two after an asynchronous suspend. A synchronous suspend deletes the earlier snapshot. An asynchronous suspend keeps it, because the new snapshot is not yet durable. The first suspend after the new snapshot is durable deletes the old one, and a delete of the actor removes both {{docs}}.
+一个 Actor 在对象存储中通常拥有一份快照，而在异步挂起后可能同时存在两份。同步挂起会删除较早的快照；异步挂起会暂时保留旧快照，因为新快照尚未完成持久化。直到新快照持久化之后的下一次挂起，旧快照才会被删除；删除 Actor 则会同时移除这两份 {{docs}}。
 
-So plan the object store for up to two times the memory that holds data in all suspended actors. Add one golden snapshot for each template. Plan the node disk for the actors that were suspended in the last 30 minutes. Add the snapshot cache, which still held 1,765 MiB here after we deleted all 25 actors.
+因此，请按所有已挂起 Actor 所持有效数据内存的两倍上限来规划对象存储空间，并为每个模板额外留出一份黄金快照。节点磁盘空间则应按最近 30 分钟内挂起的 Actor 来规划，并加上快照缓存空间——在我们删除了全部 25 个 Actor 之后，快照缓存依然占着 1,765 MiB。
 
-## Two timers decide where the snapshot is
+## 两个定时器决定快照在哪里 {#s-snapshot-fidelity-and-where-a-snapshot-lives-two-timers-decide-where-the-snapshot-is}
 
-**Node-local snapshot:** the copy that the worker writes to the disk of its node at a suspend. atelet owns it.
+**节点本地快照（Node-local snapshot）：** Worker 在挂起时写入所在节点磁盘的副本，由 atelet 管理。
 
-**Durable snapshot:** the copy in the object store. Its state is `SNAPSHOT_STORAGE_STATE_PENDING` until the upload is complete, and then `SNAPSHOT_STORAGE_STATE_COMPLETED`.
+**持久化快照（Durable snapshot）：** 存放在对象存储中的副本。在上传完成前其状态为 `SNAPSHOT_STORAGE_STATE_PENDING`，上传完成后变为 `SNAPSHOT_STORAGE_STATE_COMPLETED`。
 
-After an asynchronous suspend, atelet runs two timers for each snapshot {{code}}.
+在一次异步挂起之后，atelet 会为每个快照启动两个定时器 {{code}}：
 
-- `--snapshot-upload-delay`, 5 minutes by default: the wait before the upload to the object store.
-- `--snapshot-detach-delay`, 30 minutes by default: the time until atelet removes the copy on the node and clears the node assignment of the actor.
+- `--snapshot-upload-delay`，默认 5 分钟：开始上传到对象存储前的等待时间。
+- `--snapshot-detach-delay`，默认 30 分钟：atelet 删除节点上的本地副本并清除 Actor 节点绑定之前的等待时间。
 
-We suspended five actors and read their state every 10 seconds for 42 minutes. The fifth actor, at 1,000 MiB, never got a worker, because the pool had no room. It made no snapshot of its own, so the numbers below are for four actors.
+我们挂起了五个 Actor，并连续 42 分钟每隔 10 秒读取一次它们的状态。其中第五个 1,000 MiB 的 Actor 因为资源池容量不足从未获得过 Worker，没有生成自己的快照，因此下面的数据对应另外四个 Actor：
 
 ```listing
-title: the upload, five minutes after the suspend
+title: 挂起五分钟后的上传完成记录
 source: capture/lab/D-durability/10-watch-part1.tsv
 lang: text
-note: Three lines for the actor d0. The first snapshot in each line, the golden one, is cut.
+note: 节选自 Actor d0 的三行记录，省略了每行中第一个快照（即黄金快照）。
 ---
 2026-11-12T10:31:10.270Z	d0	suspended-async	ACTOR_STATE_SUSPENDED	kind-control-plane	…SNAPSHOT_OWNER_ACTOR:SNAPSHOT_STORAGE_STATE_PENDING:gen2:kind-control-plane
 …
@@ -163,46 +163,46 @@ note: Three lines for the actor d0. The first snapshot in each line, the golden 
 ```
 
 ```listing
-title: the detach, thirty minutes after the suspend
+title: 挂起三十分钟后的解绑记录
 source: capture/lab/D-durability/10-watch-part2.tsv
 lang: text
-note: Two lines for the actor d0. The node name becomes a dash in the fifth column and at the end of the snapshot.
+note: 节选自 Actor d0 的两行记录。第五列及快照末尾的节点名变成了一个短横线。
 ---
 2026-11-12T11:01:02.649Z	d0	state	ACTOR_STATE_SUSPENDED	kind-control-plane	…SNAPSHOT_OWNER_ACTOR:SNAPSHOT_STORAGE_STATE_COMPLETED:gen2:kind-control-plane
 2026-11-12T11:01:13.670Z	d0	state	ACTOR_STATE_SUSPENDED	-	…SNAPSHOT_OWNER_ACTOR:SNAPSHOT_STORAGE_STATE_COMPLETED:gen2:-
 ```
 
-**We measured** four actors on the x86 server guest (24 vCPU, 47 GB, nested KVM), with the default timers. They held 0, 50, 200, and 500 MiB. The upload was complete 301 to 311 seconds after the suspend. The node copy was gone 1,801 to 1,803 seconds after the suspend. At that moment the snapshots on the node shrank from 758 MiB to 1 MiB. Each time can be up to 10 seconds late, because that was our sample interval.
+**我们实测**了 x86 服务器客户机（24 vCPU、47 GB、嵌套 KVM）上使用默认定时器的这四个 Actor（分别持有 0、50、200 和 500 MiB）。挂起后 301 至 311 秒上传完成；挂起后 1,801 至 1,803 秒节点本地副本被清除，此时节点上的快照目录大小从 758 MiB 骤降至 1 MiB。由于我们的采样间隔为 10 秒，每个记录时间点最多会有 10 秒的观测延迟。
 
 ```figure
 id: fig-3-4
 kind: timeline
-title: where a snapshot lives after an asynchronous suspend
-claim: For the first five minutes after an asynchronous suspend, the only copy of the new snapshot is on one node.
-caption: Each row is one actor, with its memory in MiB. Rose is the time with one copy, violet is the time with two, and teal is the time with the object store copy only. The amber dot is the resume that ended our watch, with its time at the client. The dots under the rows are the size of the snapshots on the node disk. From capture/lab/summary/timers-x86.json and capture/lab/summary/resume-x86.json.
+title: 异步挂起后快照的存放位置变化
+claim: 在异步挂起后的前五分钟内，新快照的唯一副本只存在于单台节点上。
+caption: 每一行代表一个 Actor，标注了其内存大小（MiB）。玫瑰红时段仅有节点上一份副本，紫罗兰色时段同时有两份副本，青绿色时段仅剩对象存储副本。琥珀色圆点是结束本次观察的那次恢复及客户端测得的耗时。各行下方的圆点标出了节点磁盘上快照的体积。数据来自 capture/lab/summary/timers-x86.json 与 capture/lab/summary/resume-x86.json。
 ```
 
-The three periods mean three different things for you.
+这三个时段对你意味着三种不同的风险与性能特征：
 
-1. In the first 5 minutes, the node holds the only copy. If that copy is lost, the actor is `ACTOR_STATE_CRASHED`, and the work since the last durable snapshot is gone. [Section 3.5](#s-crashed-and-revertactor) shows that loss.
-2. From 5 to 30 minutes, both copies exist. A resume uses the node and takes the lower line of [section 3.3](#s-suspendactor-and-resumeactor).
-3. After 30 minutes, only the object store has the snapshot. A resume downloads it first and takes about twice as long for each MiB. That number is for a bucket in the cluster, and [section 8.1](#s-postgres-and-the-object-store) shows a bucket that is 20 ms away.
+1. 在前 5 分钟内，节点保存着唯一的副本。如果该副本丢失，Actor 会进入 `ACTOR_STATE_CRASHED`，自上一次持久化快照以来的工作成果将全部丢失。[第 3.5 节](#s-crashed-and-revertactor)展示了这种数据丢失。
+2. 在第 5 至 30 分钟内，两份副本同时存在。此时恢复会直接读取节点本地副本，耗时沿着[第 3.3 节](#s-suspendactor-and-resumeactor)下方那条更快的曲线走。
+3. 30 分钟过后，只有对象存储里还留着快照。恢复前必须先下载快照，每 MiB 的恢复时间大约翻倍。而且这个翻倍数字是在集群内置存储桶上测得的——[第 8.1 节](#s-postgres-and-the-object-store)测试了网络延迟多出 20 ms 的远程存储桶。
 
-The documentation promises neither the start nor the end of the upload {{docs}}. Treat 5 minutes as the shortest exposure, not as a limit.
+文档既不保证上传何时开始，也不保证何时结束 {{docs}}。请把 5 分钟当作最短风险窗口，而不是上限。
 
-Our position: do not accept the first period for state that matters. A synchronous suspend closes it for one actor. A shorter `--snapshot-upload-delay` on atelet makes it shorter for the cluster, and does not close it. We ran atelet with 3 seconds and 10 seconds for one test, and all 55 requests of that test succeeded. A short detach delay saves node disk and makes every resume a download.
+我们的立场：不要让重要状态暴露在第一时段的风险之下。对于单个 Actor，使用同步挂起即可消除这个窗口；在集群层面调小 atelet 的 `--snapshot-upload-delay` 可以缩短窗口，但无法彻底消除它。我们在一次测试中把 atelet 配成 3 秒和 10 秒，该次测试的全部 55 次请求均成功。缩短解绑延迟可以节省节点磁盘空间，但会让之后的每次恢复都变成一次下载。
 
-## A tag is a copy that does not depend on the node
+## 标签是不依赖节点的副本 {#s-snapshot-fidelity-and-where-a-snapshot-lives-a-tag-is-a-copy-that-does-not-depend-on-the-node}
 
-**Tag:** a named copy of the durable snapshot of a suspended actor. `kubectl ate create tag <name> --actor <actor>` makes one. If the snapshot is not uploaded yet, the call uploads it first {{code}}. `kubectl ate create actor <new> --tag <name>` creates a new actor that starts from the copy.
+**标签（Tag）：** 为已挂起 Actor 的持久化快照创建的一个具名副本。通过 `kubectl ate create tag <name> --actor <actor>` 创建；如果快照尚未上传，该命令会先触发上传 {{code}}。随后可通过 `kubectl ate create actor <new> --tag <name>` 从该副本创建一个新的 Actor。
 
-A tag has its own object in the object store, under the atespace and outside the folder of the actor. So it does not need the node of the actor, and it does not change when the actor runs on. That makes a tag the one way to move the state of an actor off a node that has stopped.
+标签在对象存储中有自己独立的对象，位于该 atespace 下、Actor 各自目录之外。因此它不依赖于原 Actor 所在的节点，原 Actor 之后继续运行也不会影响它。这也让标签成了在节点停机前把 Actor 状态迁出该节点的唯一手段。
 
 ```listing
-title: the tags of one atespace
+title: 某个 atespace 下的标签列表
 source: capture/lab/P-node-loss/86-tags.txt
 lang: text
-note: The complete file. The first two tags are the golden tags of two templates, and the other three are tags that we made of two actors.
+note: 完整文件。前两个标签是两个模板的黄金标签，后三个是我们为两个 Actor 创建的标签。
 ---
 ATESPACE   NAME                                   SCOPE                 STATE   SNAPSHOT                                                                       FIDELITY                   AGE
 lab-n      09fee120-cd19-4121-8bae-5623fcbe70eb   TAG_SCOPE_PUBLISHED   Ready   gs://ate-snapshots/atespaces/lab-n/tags/1010ca2e-25b0-44d6-864f-a31a80da48c2   SNAPSHOT_FIDELITY_MEMORY   147m
@@ -212,19 +212,19 @@ lab-n      keep-u1                                TAG_SCOPE_ATESPACE    Ready   
 lab-n      pend-u1                                TAG_SCOPE_ATESPACE    Ready   gs://ate-snapshots/atespaces/lab-n/tags/cfefcc57-5a75-418c-ae29-424958706266   SNAPSHOT_FIDELITY_MEMORY   69s
 ```
 
-**We measured** three tags in the node-stop cases, on a second x86 server guest (16 vCPU, 23 GB), with one run for each case. A tag of an actor that was suspended with `--mode sync` was `Ready` in less than 1 s. So was a tag of an actor whose newest snapshot was still `PENDING` on the node, and it held that newest state. Then we stopped the node. A new actor from each tag served its first request 1.2 s after the create command, on the other node. That first request took 0.48 to 0.58 s.
+**我们实测**过节点停机实验中的三个标签，环境为第二台 x86 服务器客户机（16 vCPU、23 GB），每种情况各跑一次。使用 `--mode sync` 挂起的 Actor 在不到 1 秒内就生成了 `Ready` 状态的标签；最新快照仍处于节点上 `PENDING` 状态的 Actor 也是如此，且新标签完整保存了那份最新状态。随后我们停止了原节点。在另一台节点上，基于这些标签创建的新 Actor 在创建命令返回 1.2 秒后便响应了首个请求，该次首请求耗时 0.48 至 0.58 秒。
 
-A tag has three limits. It is as old as the suspend that it copied, so later work is not in it. The actor that you create from it has a new name. And you cannot make it after the fact: `create tag` on an actor that was held on the stopped node failed with `must be ACTOR_STATE_SUSPENDED to be tagged`. [Section 8.2](#s-when-a-dependency-is-down) uses tags in its runbook for a stopped node.
+标签有三个局限：它的状态停留在所复制的那次挂起时刻，之后的工作不会包含在内；从它创建出来的 Actor 必须使用新名称；而且事后无法补救——对停机节点上滞留的 Actor 执行 `create tag` 会报错 `must be ACTOR_STATE_SUSPENDED to be tagged`。[第 8.2 节](#s-when-a-dependency-is-down)的节点停机处置手册使用了标签。
 
-### Do not delete a golden tag
+### 切勿删除黄金标签 {#s-snapshot-fidelity-and-where-a-snapshot-lives-do-not-delete-a-golden-tag}
 
-The golden tag of a template is in the same list. Its scope is `TAG_SCOPE_PUBLISHED`, and its name is a uid. `kubectl ate delete tag` accepts it, and our own clean-up made that mistake. It deleted every tag of the atespace, and the golden tags of two templates went with them.
+模板的黄金标签也在同一张列表里，其作用域为 `TAG_SCOPE_PUBLISHED`，名称是一个 uid。`kubectl ate delete tag` 会直接接受并删除它——我们自己的清理脚本就犯过这个错，它删掉了该 atespace 下的所有标签，连带把两个模板的黄金标签也删掉了。
 
 ```listing
-title: a template after its golden tag was deleted
+title: 黄金标签被删除后的模板状态
 source: capture/lab/P-node-loss/96-golden-tag-deleted.txt
 lang: text
-note: Eight lines of the file. The lines that create two new templates are cut.
+note: 节选自文件中的八行，省略了末尾创建两个新模板的行。
 ---
 ## get actor-templates
 ATESPACE   NAME         GOLDEN TAG                             ERROR   AGE
@@ -237,18 +237,18 @@ Error: failed to create actor: rpc error: code = FailedPrecondition desc = Tag n
 …
 ```
 
-The template looks healthy and is broken. `get actor-templates` still lists the old golden tag id, and the `ERROR` column is empty. Each `create actor --template` fails with `Tag not found`. We saw this once, on the same guest. We made new templates to continue. Whether a golden tag can be restored is a test for the next edition.
+模板表面上看起来一切正常，实际上已经损坏。`get actor-templates` 依然列着原来的黄金标签 ID，且 `ERROR` 列为空；但每次执行 `create actor --template` 都会报错 `Tag not found`。我们在同一台客户机上遇到过一次这种情况，当时只能新建模板来继续实验。黄金标签被删后能否恢复，留待下一版验证。
 
 ```takeaways
-- Choose SNAPSHOT_FIDELITY_MEMORY only when the processes must continue.
-- Keep files that must survive in a durableDir volume at the two lower levels.
-- Write the actor so that it can boot from its files, also at the memory level.
-- Plan node disk and object store space from the memory that holds data in your actors.
-- Expect a full application start at every resume under the two lower levels.
-- Treat a PENDING snapshot as one copy on one node.
-- Lower --snapshot-upload-delay, or suspend with --mode sync, for state that you cannot lose.
-- Tag a suspended actor whose state you must be able to move off its node.
-- Delete tags by name, and never a tag with TAG_SCOPE_PUBLISHED that a template lists.
+- 仅在必须延续运行中进程时才选择 SNAPSHOT_FIDELITY_MEMORY。
+- 在两个较低保真度级别下，将必须保留的文件存放在 durableDir 卷中。
+- 编写 Actor 时确保它能从文件重新启动，即便使用了内存级别也是如此。
+- 根据 Actor 实际持有的数据内存规划节点磁盘与对象存储空间。
+- 在两个较低保真度级别下，每次恢复都要预期一次完整的应用冷启动。
+- 把处于 PENDING 状态的快照视为仅存于单台节点上的孤本。
+- 对不能丢失的状态，调小 --snapshot-upload-delay 或使用 --mode sync 挂起。
+- 若需要能够将已挂起 Actor 的状态迁离原节点，请为其创建标签。
+- 按名称精确删除标签，切勿删除模板列出的 TAG_SCOPE_PUBLISHED 标签。
 ```
 
-Sources: capture/lab/summary/timers-x86.json, capture/lab/summary/footprint-x86.json, capture/lab/summary/validation-memory-x86.json, capture/lab/summary/validation-fidelity-x86.json, capture/lab/summary/demos-x86.json, capture/lab/summary/kagent-turns-x86.json, capture/lab/V-validation/01-compressible/10-compressible.tsv, capture/lab/V-validation/02-python-runtime/10-python.tsv, capture/lab/V-validation/04-fidelity/10-fidelity.tsv, capture/lab/D-durability/10-watch-part1.tsv, capture/lab/D-durability/10-watch-part2.tsv, capture/lab/D-durability/00-atelet-args.txt, capture/lab/C-resume-vs-size/20-storage-footprint.txt, capture/lab/C-resume-vs-size/23-storage-after-delete.txt, capture/lab/C-resume-vs-size/snapdir-b200-1.txt, capture/lab/C-resume-vs-size/31-atelet-args-patched.txt, capture/lab/C-resume-vs-size/32-object-store.tsv, capture/lab/K-kagent/session1/turn1.txt, capture/lab/K-kagent/session1/turn2.out, capture/lab/K-kagent/session1/actor-template.yaml, capture/lab/B-lifecycle/20-trace-ops.tsv, capture/lab/B-lifecycle/22-actor-after-async-suspend.yaml, capture/lab/P-node-loss/86-tags.txt, capture/lab/P-node-loss/80-tag-rescue.tsv, capture/lab/P-node-loss/85-tag-rescue-running-and-pending.tsv, capture/lab/P-node-loss/96-golden-tag-deleted.txt, capture/lab/summary/node-loss-x86.json. Agent Substrate v1.0.0: cmd/ateapi/internal/controlapi (CreateTag, DeleteTag), api/ateapi/v1/ateapi.proto (SnapshotFidelity, Snapshot, SnapshotStorageState), cmd/atelet/internal/snapshottracker/background.go (the two delays), internal/objectstoreplugin/node.go (compressed objects), docs/reference/api-guide.md (Snapshot Storage Layout, Snapshot lifetime, Eviction).
+Sources: 见 capture/lab/summary/timers-x86.json、capture/lab/summary/footprint-x86.json、capture/lab/summary/validation-memory-x86.json、capture/lab/summary/validation-fidelity-x86.json、capture/lab/summary/demos-x86.json、capture/lab/summary/kagent-turns-x86.json、capture/lab/V-validation/01-compressible/10-compressible.tsv、capture/lab/V-validation/02-python-runtime/10-python.tsv、capture/lab/V-validation/04-fidelity/10-fidelity.tsv、capture/lab/D-durability/10-watch-part1.tsv、capture/lab/D-durability/10-watch-part2.tsv、capture/lab/D-durability/00-atelet-args.txt、capture/lab/C-resume-vs-size/20-storage-footprint.txt、capture/lab/C-resume-vs-size/23-storage-after-delete.txt、capture/lab/C-resume-vs-size/snapdir-b200-1.txt、capture/lab/C-resume-vs-size/31-atelet-args-patched.txt、capture/lab/C-resume-vs-size/32-object-store.tsv、capture/lab/K-kagent/session1/turn1.txt、capture/lab/K-kagent/session1/turn2.out、capture/lab/K-kagent/session1/actor-template.yaml、capture/lab/B-lifecycle/20-trace-ops.tsv、capture/lab/B-lifecycle/22-actor-after-async-suspend.yaml、capture/lab/P-node-loss/86-tags.txt、capture/lab/P-node-loss/80-tag-rescue.tsv、capture/lab/P-node-loss/85-tag-rescue-running-and-pending.tsv、capture/lab/P-node-loss/96-golden-tag-deleted.txt、capture/lab/summary/node-loss-x86.json；以及 Agent Substrate v1.0.0：cmd/ateapi/internal/controlapi（CreateTag、DeleteTag）、api/ateapi/v1/ateapi.proto（SnapshotFidelity、Snapshot、SnapshotStorageState）、cmd/atelet/internal/snapshottracker/background.go（两个延迟参数）、internal/objectstoreplugin/node.go（压缩对象）、docs/reference/api-guide.md（Snapshot Storage Layout、Snapshot lifetime、Eviction）。

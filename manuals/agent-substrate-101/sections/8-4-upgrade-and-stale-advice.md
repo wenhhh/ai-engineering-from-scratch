@@ -1,201 +1,201 @@
-# Upgrade, and advice that no longer works
+# 升级与过时经验
 
-> No release before 1.0.0 upgrades in place, and most instructions written for those releases fail at v1.0.0 in a way that this section names.
+> 1.0.0 之前的任何版本均不支持原地升级，且大多数针对早期版本撰写的教程在 v1.0.0 下都会按本节指出的方式直接失效。
 
-You search for an error and find a tutorial from three months ago. Its first command runs a script that your checkout does not have. Its second command passes a flag that the CLI rejects. The tutorial was correct for v0.1.0. Agent Substrate changed its installer, its API package, its states, and its request path before 1.0.0, and it kept no compatibility with the old forms.
+你搜到一个报错并找到一篇三个月前的教程：它的第一条命令要运行的脚本在你的代码检出里根本不存在，第二条命令传入的参数又被 CLI 拒绝。这篇教程在 v0.1.0 时其实是对的；但 Agent Substrate 在 1.0.0 之前改掉了安装器、API 包路径、状态枚举以及请求路径，并且没有为旧写法保留任何兼容。
 
-When you finish this section, you can translate an old instruction into the v1.0.0 form. You can also say which upgrades the project supports, and in which order the components move.
+学完本节后，你可以将一条旧教程命令改写为 v1.0.0 形式，也能说清项目支持哪些升级路径，以及各组件必须按什么顺序升级。
 
-## Old instructions, and what they do now
+## 旧指令在当今版本中的表现 {#s-upgrade-and-stale-advice-old-instructions-and-what-they-do-now}
 
-The table lists each old instruction that we found in the v0.1.0 tree or in posts from that time. The middle column is what happens at v1.0.0. **The code** at the two tags is the source for each row, except where the text says that we ran it.
+下表列出了我们在 v0.1.0 代码树及当时文章中见到的每一条旧指令，中间一列是它在 v1.0.0 下的实际结果。除非文中明确注明为实测，否则每行结论均依据这两个版本 tag 的**源码实现**得出。
 
-| Old instruction | What happens at v1.0.0 | What to do |
+| 旧指令 | 在 v1.0.0 下的表现 | 正确做法 |
 |---|---|---|
-| `hack/install-ate-kind.sh --deploy-ate-system` | The script is not in the repository. | Run `ate-setup deploy ate-system`, as [section 2.1](#s-install-with-ate-setup) shows. |
-| `go run ./tools/setup-gcp bootstrap` | The tool is not in the repository. It moved to a separate repository for GKE. | Follow [section 7.3](#s-substrate-on-gke). |
-| `kubectl ate create actor --template-ref counter` | The flag does not exist. | Use `--template counter`. |
-| `kubectl port-forward svc/atenet-router 8000:80`, then a `Host` header | Nothing listens on port 80. The router reads the `ate-target-actor` header and requires a client certificate. | Use `kubectl ate proxy actor`, as [section 2.3](#s-your-first-actor-and-the-proxy) shows. |
-| `kubectl ate pause actor`, `PauseActor`, `ACTOR_STATE_PAUSED` | The command, the method, and the state do not exist. | Use `kubectl ate suspend actor`. |
-| A stored state number such as 7 for crashed | The numbers changed. Crashed is 5, deleting is 6, and reverting is 7. | Store the state name, never the number. |
-| `apiVersion: ate.dev/v1alpha1` in a WorkerPool | The CRD serves `v1` only, with no conversion. The apply fails. | Write `ate.dev/v1`. |
-| A Go import of `pkg/proto/ateapipb` | The module is `go.ate.dev/substrate`, and the package is `api/ateapi/v1`. | Generate the client again from the v1.0.0 proto file. |
-| A gRPC call to `/ateapi.Control/GetActor` | The service is `substrate.ateapi.v1.Control`. The old method name reaches nothing. | Use a client built from the v1.0.0 proto file. |
-| Template fields `snapshotsConfig.onPause` and `sandboxConfig` | The fields do not exist. A template has `snapshotConfig.preferredFidelity`, and the sandbox class comes from the WorkerPool. | Write the template as [section 3.1](#s-actortemplate-and-the-golden-snapshot) shows. |
-| A template with no resource limits | The API requires `cpuMillicores` and `memoryBytes` under `resources.limits`. | Set both. |
-| A node label `ate.dev/substrate-version` | Nothing reads the label. | Remove the step. |
-| The installer flag `--cordon-control-plane` | The flag is `--cordon-system-infra-components`, and the node label changed with it. | Use the new flag and the label `ate.dev/workloadType=ate-system-infra`. |
+| `hack/install-ate-kind.sh --deploy-ate-system` | 代码库中已无此脚本。 | 运行 `ate-setup deploy ate-system`，见[第 2.1 节](#s-install-with-ate-setup)。 |
+| `go run ./tools/setup-gcp bootstrap` | 代码库中已无此工具，已迁至独立的 GKE 仓库。 | 按[第 7.3 节](#s-substrate-on-gke)操作。 |
+| `kubectl ate create actor --template-ref counter` | 该参数不存在。 | 改用 `--template counter`。 |
+| `kubectl port-forward svc/atenet-router 8000:80`，然后带 `Host` 请求头 | 80 端口无任何服务监听。路由器改为读取 `ate-target-actor` 请求头，并要求提供客户端证书。 | 使用 `kubectl ate proxy actor`，见[第 2.3 节](#s-your-first-actor-and-the-proxy)。 |
+| `kubectl ate pause actor`, `PauseActor`, `ACTOR_STATE_PAUSED` | 命令、方法与状态均已不存在。 | 改用 `kubectl ate suspend actor`。 |
+| 硬编码存储的状态编号（例如用 7 表示 crashed） | 编号已重排：crashed 现在是 5，deleting 是 6，reverting 是 7。 | 始终存储状态名称，绝不依赖数字编号。 |
+| WorkerPool 中使用 `apiVersion: ate.dev/v1alpha1` | CRD 仅提供 `v1`，无版本转换，apply 直接失败。 | 改写为 `ate.dev/v1`。 |
+| Go 代码导入 `pkg/proto/ateapipb` | Go 模块为 `go.ate.dev/substrate`，包路径为 `api/ateapi/v1`。 | 基于 v1.0.0 的 proto 文件重新生成客户端。 |
+| 向 `/ateapi.Control/GetActor` 发起 gRPC 调用 | 服务名已改为 `substrate.ateapi.v1.Control`，旧方法名请求不到任何目标。 | 使用基于 v1.0.0 proto 生成的客户端。 |
+| 模板字段 `snapshotsConfig.onPause` 与 `sandboxConfig` | 这些字段已不存在。模板改用 `snapshotConfig.preferredFidelity`，沙箱类型由 WorkerPool 决定。 | 按[第 3.1 节](#s-actortemplate-and-the-golden-snapshot)的格式编写模板。 |
+| 未设置资源限额的模板 | API 强制要求在 `resources.limits` 下同时指定 `cpuMillicores` 与 `memoryBytes`。 | 两个字段都必须配置。 |
+| 节点标签 `ate.dev/substrate-version` | 没有任何组件读取该标签。 | 删除该步骤。 |
+| 安装器标志 `--cordon-control-plane` | 已更名为 `--cordon-system-infra-components`，节点标签也随之变更。 | 改用新标志，并使用标签 `ate.dev/workloadType=ate-system-infra`。 |
 
-Two rows deserve more than a cell.
+其中有两行值得展开说明：
 
-**The request path changed for security.** At v0.1.0 any pod that reached the router Service could call any actor with a `Host` header. At v1.0.0 the router asks for a client certificate and checks its identity against an allowlist. We probed the old ports on both dataplanes. On agentgateway, ports 80 and 8081 refused the connection. On Envoy they are not in the Service, and the connection timed out.
+**请求路径出于安全性发生了彻底变化。** 在 v0.1.0 中，集群内任何能访问路由器 Service 的 Pod 都可以用 `Host` 请求头调用任意 Actor。而在 v1.0.0 中，路由器会索要客户端证书并与白名单核对身份。我们在两种数据面上探测了旧端口：在 agentgateway 上，80 和 8081 端口直接拒绝连接；在 Envoy 上，Service 中根本没有这两个端口，连接会直接超时。
 
-The two dataplanes differ in what they list. With Envoy, the router Service has ports 443 and 8444 only. The agentgateway overlay adds ports 80 and 8081 to the Service and to the NetworkPolicy {{code}}. Nothing listened behind them in our install. The gateway configuration that `ate-setup` installed declared ports 8443 and 8444 only, and the agentgateway process listened on those two {{run}}. So on agentgateway the Service lists two ports that refuse every connection.
+两个数据面的端口清单也有细微差别：Envoy 的路由器 Service 只暴露 443 与 8444；而 agentgateway 的 overlay 仍在 Service 与 NetworkPolicy 中保留了 80 与 8081 端口 {{code}}，但在我们的安装实例中它们背后并没有进程监听。`ate-setup` 生成的网关配置只声明了 8443 与 8444 端口，agentgateway 进程也只监听了这两个端口 {{run}}。因此，在 agentgateway 上，Service 会列出两个永远拒绝连接的端口。
 
-Its fifth port is different: the stats port 15020 answered `/metrics` to a pod in another namespace, with no credentials. [The router and ingress](#s-the-router-and-ingress) has the port table and that note.
+第五个端口更特殊：统计端口 15020 会向其他命名空间的 Pod 直接返回 `/metrics`，且不需要任何凭据。[路由器与入口流量](#s-the-router-and-ingress)给出了完整端口表和相关说明。
 
-A tutorial that ends with a plain `curl` to the router cannot work. Do not look for a setting that brings the old path back.
+凡是结尾让你对路由器执行明文 `curl` 的教程现在都跑不通，也不要指望找到什么开关把旧路径恢复回来。
 
-**The API renumbered its states.** A state name in a response is safe. A number in a database column, a metric label, or an alert rule from before 1.0.0 now means a different state. An old rule that pages on state 7 pages on a revert.
+**API 对状态枚举重新编了号。** 在响应中使用状态名称是安全的；但若数据库字段、监控指标标签或告警规则里还存着 1.0.0 之前的数字编号，它们现在对应的已经是完全不同的状态。过去用来针对状态 7（crashed）报警的旧规则，现在会在 Actor 处于回退中（reverting）时触发告警。
 
-## Advice that is stale in a quieter way
+## 更为隐蔽的过时经验 {#s-upgrade-and-stale-advice-advice-that-is-stale-in-a-quieter-way}
 
-Some statements do not fail with an error. They are wrong, and the system runs.
+有些说法不会立刻抛出报错，它们本身是错的，而系统表面上仍能照常运行。
 
-| Statement | Where you read it | What we found |
+| 常见说法 | 常见出处 | 我们的实测结论 |
 |---|---|---|
-| Substrate suspends an actor that has no requests. | the quickstart at the tag, and many posts | Nothing suspends it. The caller must call `SuspendActor`. |
-| A suspend returns when the snapshot is safe. | tutorials for v0.1.0, where it was true | The default is asynchronous. The snapshot is on one node first. |
-| The agentgateway dataplane accepts any client. | a reading of the manifests | The installer always adds the client certificate check. |
-| A credential provider requires the Envoy dataplane. | the help text of the installer flag | The installer accepted the provider with agentgateway, and injection worked. |
-| Upgrade with `NEW_RELEASE=v0.4.2`. | the example in the upgrade page at the tag | No v0.4.2 exists, and the same page excludes every 0.x upgrade. |
+| Substrate 会自动挂起没有请求的 Actor。 | 该版本 tag 下的快速上手文档，以及多篇博客文章 | 没有任何机制会自动挂起它，调用方必须自行调用 `SuspendActor`。 |
+| 挂起返回即代表快照已经安全落盘。 | v0.1.0 时代的教程（当时确实如此） | 默认是异步挂起，快照最初只存在于单个节点上。 |
+| agentgateway 数据面会放行任意客户端。 | 仅凭清单文件表面阅读得出的推论 | 安装器始终会强制开启客户端证书校验。 |
+| 凭据注入（credential provider）必须使用 Envoy 数据面。 | 安装器参数的帮助文本 | 安装器允许在 agentgateway 下配置该参数，且注入功能实测可用。 |
+| 使用 `NEW_RELEASE=v0.4.2` 执行升级。 | 该版本 tag 下升级文档中的示例 | 根本不存在 v0.4.2，且同一文档明确排除了所有 0.x 版本的升级。 |
 
-**We measured** the first two rows on an x86 server guest (24 vCPU, 47 GB, nested KVM). An actor with no requests for 900 s read RUNNING in 60 of 60 samples. After a default suspend, the snapshots of four actors stayed in the pending state. The upload finished 5 min 1 s to 5 min 11 s after the suspend. [Section 3.3](#s-suspendactor-and-resumeactor) and [section 3.4](#s-snapshot-fidelity-and-where-a-snapshot-lives) give both runs in full.
+**我们实测**了前两行结论：环境为 x86 服务器虚拟机（24 vCPU，47 GB，嵌套 KVM）。一个 900 s 内未收到任何请求的 Actor 在 60 次采样中全部显示 RUNNING；默认挂起后，4 个 Actor 的快照都停留在 pending 状态，直到挂起后 5 分 01 秒至 5 分 11 秒才完成上传。[第 3.3 节](#s-suspendactor-and-resumeactor)与[第 3.4 节](#s-snapshot-fidelity-and-where-a-snapshot-lives)完整记录了这两组实验。
 
-**Our position:** date every Substrate instruction before you follow it. If the text was written before 2026-11-05, check each command against the v1.0.0 help output first. The project made its largest breaks in the three weeks before the release. A post from October can be as wrong as one from July.
+**我们的立场：** 阅读任何 Substrate 指南前先核对它的日期。如果文章写于 2026-11-05 之前，务必先对照 v1.0.0 的命令行帮助输出逐条校验指令。该项目在发布前三周做了最大规模的破坏性变更，10 月份的文章可能和 7 月份的文章一样过时。
 
-## Which upgrades the project supports
+## 项目支持哪些升级路径 {#s-upgrade-and-stale-advice-which-upgrades-the-project-supports}
 
-The upgrade page at the tag gives five cases. The version skew policy that it rests on starts at 1.0.0.
+该版本 tag 下的升级文档列出了五种情况，版本偏移策略（version skew policy）从 1.0.0 起正式生效。
 
-| From and to | Supported | What to do |
+| 起始版本与目标版本 | 是否支持 | 操作方式 |
 |---|---|---|
-| A later patch of the same minor, such as 1.0.0 to 1.0.2 | yes, and you can skip patches | Follow the four steps below. |
-| The next minor, such as 1.0 to 1.1 | yes | Follow the four steps below. |
-| Two minors at once, such as 1.0 to 1.2 | no | Upgrade to 1.1 first. |
-| A new major | no | Install again. |
-| Any 0.x release to 1.0.0 | no | Install again, with a new database. |
+| 同一小版本的后续补丁版，例如 1.0.0 升 1.0.2 | 支持，且允许跨补丁版跳跃升级 | 按下方四个步骤执行。 |
+| 相邻的下一个小版本，例如 1.0 升 1.1 | 支持 | 按下方四个步骤执行。 |
+| 一次跨越两个小版本，例如 1.0 升 1.2 | 不支持 | 先升级到 1.1。 |
+| 跨越主版本 | 不支持 | 重新全新安装。 |
+| 任意 0.x 版本升级到 1.0.0 | 不支持 | 使用全新数据库重新安装。 |
 
-The last row has a hard cause. The project merged all its schema migrations into one file on 2026-10-23, and `ate-api-server` refuses a schema that has no version. A database from before that date cannot be upgraded. Your actors and their snapshots from a 0.x cluster do not move to 1.0.0.
+最后一行背后有一个硬性限制：项目在 2026-10-23 将全部 schema 迁移合并为单一初始文件，而 `ate-api-server` 会拒绝没有版本号的数据库 schema。该日期之前的数据库无法升级，0.x 集群中的 Actor 及其快照也无法迁移至 1.0.0。
 
-## The order, and what running actors see
+## 升级顺序以及运行中 Actor 的表现 {#s-upgrade-and-stale-advice-the-order-and-what-running-actors-see}
 
-Components move in a fixed order. A component is allowed to be one release newer than the ones after it, and never newer than the ones before it. [Figure 8.4](#fig-8-4) shows the four steps.
+组件必须按固定顺序升级：某个组件最多比排在它后面的组件超前一个发行版，且绝不允许比排在它前面的组件更新。[图 8.4](#fig-8-4) 展示了这四个步骤。
 
 ```figure
 id: fig-8-4
 kind: flow
-title: the four steps of a supported upgrade
-claim: Only the worker step ends running actors, and an actor has 30 minutes there only if its process survives SIGTERM.
-caption: Read top to bottom. Each row is one step. The left box holds the components that move, and the right box says what a running actor sees. From the upgrade page and the version skew policy at v1.0.0.
+title: 受支持升级路径的四个步骤
+claim: 只有升级 Worker 这一步会终止运行中的 Actor，而且只有当 Actor 进程能扛住 SIGTERM 时，它才真正享有 30 分钟宽限期。
+caption: 从上到下阅读。每一行对应一个步骤，左侧方框列出要升级的组件，右侧方框说明运行中的 Actor 会受到什么影响。依据 v1.0.0 的升级文档与版本偏移策略整理。
 ```
 
-1. `podcertificate-controller`, which signs the certificates that components show each other. Running actors see nothing.
-2. `atelet`, one node at a time. Running actors keep running. In our two runs, suspends and resumes on the node failed for 24 s and for 34 s.
-3. The workers. You change `spec.workerImage` of each WorkerPool, and the pool replaces 10 percent of its workers in each batch.
-4. `ate-api-server` and `ate-idp-server`, then the CRDs and `ate-controller`, then the router and the egress gateway, then the SandboxConfig, then the rest of the system bundle.
+1. `podcertificate-controller`（负责签发组件间互信证书）。运行中的 Actor 毫无感知。
+2. `atelet`，逐节点滚动升级。运行中的 Actor 继续运行；在我们的两次实测中，该节点上的挂起与恢复分别失败了 24 s 与 34 s。
+3. Worker。修改每个 WorkerPool 的 `spec.workerImage`，Worker 池每次按 10% 的批次替换 Worker。
+4. 先升级 `ate-api-server` 与 `ate-idp-server`，随后升级 CRD 与 `ate-controller`，接着是路由器与出口网关，然后是 SandboxConfig，最后升级其余系统组件包。
 
-Step 3 is the one that costs you work. Each actor on an old worker receives `SIGTERM`. The upgrade page gives it 30 minutes after that {{docs}}, and our run shows that the time exists only if its process survives the signal. Substrate does not suspend it in that time.
+第 3 步最容易丢失进度。旧 Worker 上的每个 Actor 都会收到 `SIGTERM`。升级文档声称之后会有 30 分钟时间 {{docs}}，但我们的实测表明，只有进程本身不会因该信号退出时，这段时间才真正存在；Substrate 不会在这期间主动帮你挂起它。
 
-If nothing calls `SuspendActor`, the actor becomes `ACTOR_STATE_CRASHED` and loses its work since the last snapshot. This is the idle suspend rule again: your harness must act on the signal. A spot instance gives between 15 seconds and two minutes, never 30 minutes.
+如果外部没有任何调用方执行 `SuspendActor`，该 Actor 最终会变成 `ACTOR_STATE_CRASHED` 并丢失自上次快照以来的全部工作。这又回到了空闲挂起那条铁律：你的编排框架必须自己响应信号。而抢占式（spot）实例通常只留给节点 15 秒到 2 分钟，绝不会有 30 分钟。
 
-Step 4 has one action that cannot be undone. The first new `ate-api-server` pod migrates the database schema, and a rollback leaves the new schema in place. Take a database backup before step 4. You can roll back to the release you came from and no further.
+第 4 步包含一项不可逆的操作：第一个启动的新版 `ate-api-server` Pod 会直接迁移数据库 schema，即使回滚也会保留新 schema。因此执行第 4 步之前务必先备份数据库，且你最多只能回滚到升级前的那个版本。
 
-**Our position:** before any worker upgrade, stop new requests and wait for the open ones. Then suspend every actor with `--mode sync` yourself. Keep requests stopped until the workers are replaced, because a request resumes an actor. A synchronous suspend puts the snapshot in the bucket before it returns. Then step 3 finds no running actors, and the 30 minutes do not matter.
+**我们的立场：** 在滚动升级 Worker 之前，先截断新请求并等待在途请求结束，然后亲自用 `--mode sync` 挂起每一个 Actor。在所有 Worker 替换完成前保持拒绝外部请求，因为新请求会重新唤醒 Actor。同步挂起能确保返回前快照已经进入存储桶，这样第 3 步开始时集群内没有任何运行中的 Actor，那 30 分钟也就无关紧要了。
 
-## Two upgrades that we ran: v1.0.0-rc.3 to v1.0.0
+## 两次实测升级：从 v1.0.0-rc.3 到 v1.0.0 {#s-upgrade-and-stale-advice-two-upgrades-that-we-ran-v1-0-0-rc-3-to-v1-0-0}
 
-No supported older release exists yet, because the policy starts at 1.0.0. The registry holds images for three release candidates and for v1.0.0, and for nothing older. An install of v0.6.0 from the release images failed with a 404 for its first image. So we installed v1.0.0-rc.3 and moved it to v1.0.0 by the steps above, twice, each time on a new cluster. The policy does not cover this path, and the two releases have the same schema version. [Figure 8.4b](#fig-8-4b) sets the steps of both runs against the request streams.
+由于升级策略从 1.0.0 起才算正式开启，目前还没有更早的受支持发行版。镜像仓库里只保留了三个候选版本与 v1.0.0 的镜像，更早版本已不可拉取——我们尝试从发布镜像安装 v0.6.0 时，拉取第一个镜像就报 404。因此我们在新建集群上安装了 v1.0.0-rc.3，并按上述步骤两次升级至 v1.0.0（策略本身不覆盖此路径，且这两个版本拥有相同的 schema 版本号）。[图 8.4b](#fig-8-4b) 将两次升级的各个步骤与请求流对照展示。
 
 ```figure
 id: fig-8-4b
 kind: timeline
-title: two upgrades from v1.0.0-rc.3 to v1.0.0, against the request streams
-claim: In both runs suspends and resumes failed in the atelet step, and a running actor that exits on SIGTERM crashed when the worker image changed.
-caption: Read each panel left to right. The top row of a panel shows when each step ran. The rows below show each request of a stream, green for 200 and rose for a failure. The second run had a second running actor, which handles SIGTERM. From capture/lab/summary/upgrade-x86.json and capture/lab/summary/upgrade-rerun-x86.json.
+title: 从 v1.0.0-rc.3 升级到 v1.0.0 的两次实测与请求流对照
+claim: 两次升级中的挂起与恢复都在 atelet 步骤失败，而收到 SIGTERM 即退出的运行中 Actor 在切换 Worker 镜像时全部崩溃。
+caption: 每个面板从左到右阅读。顶部一行标注各步骤的执行时段，下方各行展示不同请求流的逐次请求结果（绿色为 200，玫瑰色为失败）。第二次测试还额外加入了一个能处理 SIGTERM 的运行中 Actor。数据来自 capture/lab/summary/upgrade-x86.json 与 capture/lab/summary/upgrade-rerun-x86.json。
 ```
 
-**We measured** the first upgrade on the x86 server guest (24 vCPU, 47 GB, nested KVM). It had one kind node and a pool of 8 workers. Three streams ran during it. One suspended and resumed one actor about every 3.5 s. One listed the actors every 2 s. One sent a request each second to a `RUNNING` actor.
+**我们实测**了第一次升级：环境为 x86 服务器虚拟机（24 vCPU，47 GB，嵌套 KVM），单 kind 节点搭配一个 8 Worker 的池。升级期间共有三条请求流持续运行：一条约每 3.5 s 对一个 Actor 执行挂起与恢复循环，一条每 2 s 列出全部 Actor，另一条每秒向一个 `RUNNING` Actor 发送一次请求。
 
-**We measured** a second upgrade on the same guest, once, on a new cluster with the bundled Postgres and a pool of 10 workers. The streams were the same, and the request stream went to two `RUNNING` actors. The process of one exits on `SIGTERM`, and the process of the other handles it.
+**我们实测**了第二次升级：在同一虚拟机上新建集群（1 次），使用内置 Postgres 与 10 个 Worker 的池。三条流维持不变，只是请求流同时打向两个 `RUNNING` Actor——其中一个进程收到 `SIGTERM` 会直接退出，另一个则会捕获并处理它。
 
-| Step | Seconds, first run | Seconds, second run | What a client saw |
+| 步骤 | 首次耗时（s） | 第二次耗时（s） | 客户端看到的现象 |
 |---|---|---|---|
-| 1, `podcertificate-controller` | 33.9 | 19.3 | nothing |
-| 2, `atelet` | 30.9 | 40.7 | 7 suspend and resume cycles in a row failed over 24 s in the first run, and 10 over 34 s in the second. The suspend failed with `while getting atelet conn` or with `Unavailable` from `atelet`, and the request got 503 |
-| 3, the worker image of the pool | 0.4 for the patch | 0.3 for the patch | the `RUNNING` actor that exits on `SIGTERM` crashed. In the first run it answered 503 from 1.2 s after the patch. In the second it answered 503 from 18 s, and it was `ACTOR_STATE_CRASHED` at the sample 22 s after the patch |
-| 4a, `ate-api-server` and `ate-idp-server` | 28.4 | 45.3 | nothing |
-| 4b, the CRDs and `ate-controller` | 12.3 | 19.4 | nothing |
-| 4c, the router and the egress gateway | 21.8 | 40.7 | nothing |
-| 4d, the SandboxConfig | 18.7 | 3.6 | nothing |
-| 4e, the system bundle | 29.5 | 36.1 | nothing |
+| 1, `podcertificate-controller` | 33.9 | 19.3 | 无异常 |
+| 2, `atelet` | 30.9 | 40.7 | 首次连续 7 轮挂起与恢复在 24 s 内失败，第二次连续 10 轮在 34 s 内失败。挂起报错 `while getting atelet conn` 或来自 `atelet` 的 `Unavailable`，请求返回 503 |
+| 3, 池的 Worker 镜像 | patch 用时 0.4 | patch 用时 0.3 | 收到 `SIGTERM` 即退出的 `RUNNING` Actor 崩溃。首次在 patch 后 1.2 s 开始返回 503；第二次在 18 s 起返回 503，并在 patch 后 22 s 的采样中显示为 `ACTOR_STATE_CRASHED` |
+| 4a, `ate-api-server` 与 `ate-idp-server` | 28.4 | 45.3 | 无异常 |
+| 4b, CRD 与 `ate-controller` | 12.3 | 19.4 | 无异常 |
+| 4c, 路由器与出口网关 | 21.8 | 40.7 | 无异常 |
+| 4d, SandboxConfig | 18.7 | 3.6 | 无异常 |
+| 4e, 系统组件包 | 29.5 | 36.1 | 无异常 |
 
-In the first run, step 1 to the end of step 4e took 343 s. That includes 160 s of watching the pool in step 3. The cycle stream had 103 good cycles of 110, and all 7 failures were in step 2. The list stream got an answer 211 of 211 times.
+在首次升级中，从第 1 步到第 4e 步结束总计耗时 343 s（其中包含第 3 步观察池滚动的 160 s）。循环流在 110 轮中成功 103 轮，全部 7 次失败均发生在第 2 步；列表流 211 次请求全部成功。
 
-In the second run that time was 346 s, with 135 s of the worker step in it. The list stream got an answer 199 of 199 times. In both runs the schema version did not change, and every Substrate pod ran v1.0.0 at the end.
+在第二次升级中，总耗时为 346 s（含第 3 步 135 s）；列表流 199 次请求全部成功。两次升级前后 schema 版本均未变化，最终所有 Substrate Pod 都运行在 v1.0.0。
 
-We made one actor of each kind before each upgrade and called each one after it.
+我们在每次升级前都预置了各种状态的 Actor，并在升级后逐一发起调用验证。
 
-| The actor before the upgrade | First run | Second run |
+| 升级前的 Actor 状态 | 首次升级后 | 第二次升级后 |
 |---|---|---|
-| Suspended with `--mode sync` at count 3 | 200, count 4 | 200, count 4 |
-| Suspended in the default mode at count 3 | 200, count 4 | 200, count 4 |
-| Suspended at count 5, with a tag | 200, count 6 | 200, count 6 |
-| Created and never run | 200, count 1 | 200, count 1 |
-| A new actor from the golden snapshot that the release candidate made | 200, count 1 | 200, count 1 |
-| A new actor from the tag | 200, count 6 | 200, count 6 |
-| `RUNNING` during step 3, with a process that exits on `SIGTERM` | `ACTOR_STATE_CRASHED`. 368 of 469 requests got 503. A `revert` took 0.22 s, and the count went back to 1 | `ACTOR_STATE_CRASHED`. 118 of 441 requests got 503. A `revert` took 0.22 s, and the count started again from the golden snapshot |
-| `RUNNING` during step 3, with a process that handles `SIGTERM` | not in this run | 441 of 441 requests served. A suspend of 0.62 s moved it to a new worker, and it kept its count |
-| In the suspend and resume loop during step 3 | every cycle of step 3 served | `ACTOR_STATE_CRASHED` 15 s after the patch, when its suspend failed with `Unavailable` from `atelet`. It stayed crashed for 395 s, until our `revert`. One call was lost |
+| 计数 3，通过 `--mode sync` 挂起 | 200，计数 4 | 200，计数 4 |
+| 计数 3，通过默认模式挂起 | 200，计数 4 | 200，计数 4 |
+| 计数 5，已挂起并打有标签 | 200，计数 6 | 200，计数 6 |
+| 已创建但从未运行 | 200，计数 1 | 200，计数 1 |
+| 基于候选版生成的黄金快照创建的新 Actor | 200，计数 1 | 200，计数 1 |
+| 基于标签创建的新 Actor | 200，计数 6 | 200，计数 6 |
+| 第 3 步期间 `RUNNING`，进程收到 `SIGTERM` 即退出 | `ACTOR_STATE_CRASHED`，469 次中 368 次返回 503；执行 0.22 s 的 `revert` 后计数回到 1 | `ACTOR_STATE_CRASHED`，441 次中 118 次返回 503；执行 0.22 s 的 `revert` 后计数从黄金快照重新开始 |
+| 第 3 步期间 `RUNNING`，进程会处理 `SIGTERM` | 本次未测试 | 441 次请求全部成功；耗时 0.62 s 的挂起将其迁至新 Worker，并完整保留了计数 |
+| 第 3 步期间正处于挂起与恢复循环中 | 第 3 步每轮均成功 | 在 patch 后 15 s 挂起操作因 `atelet` 返回 `Unavailable` 而失败，进入 `ACTOR_STATE_CRASHED` 并持续 395 s 直至人工执行 `revert`，丢失 1 次调用 |
 
-So snapshots, tags, and the golden snapshot from the release candidate worked on v1.0.0 in both runs. The losses were in step 3. An actor that exits on `SIGTERM` crashed each time. An actor whose suspend was in progress when its worker went away crashed once, in the second run. Nothing repaired it until we sent a `revert`.
+可见，来自候选版本的快照、标签和黄金快照在两次升级后都能在 v1.0.0 上正常使用。所有损失都集中在第 3 步：未处理 `SIGTERM` 的 Actor 每次必崩；正在执行挂起期间恰逢 Worker 下线的 Actor 在第二次测试中也崩溃了一次，直到我们手动执行 `revert` 才恢复。
 
-### The 30 minutes depend on the actor
+### 30 分钟宽限期取决于 Actor 自身 {#s-upgrade-and-stale-advice-the-30-minutes-depend-on-the-actor}
 
-The upgrade page gives each running actor `SIGTERM` and then 30 minutes {{docs}}. Our running actor did not get 30 minutes. Its process exits on `SIGTERM`, so the actor crashed in seconds.
+升级文档写明每个运行中的 Actor 会先收到 `SIGTERM`，然后享有 30 分钟宽限期 {{docs}}。然而我们的第一个运行中 Actor 根本没有拿到 30 分钟：它的进程一收到 `SIGTERM` 就直接退出，结果几秒之内便崩溃了。
 
-**We measured** this in a second roll of the same pool, now on v1.0.0, once. Two actors ran. The process of the first exits on `SIGTERM`, and that actor was `ACTOR_STATE_CRASHED` at the first sample, 5 s after the patch. The process of the second handles `SIGTERM` and keeps running. That actor stayed `RUNNING` and answered 36 of 36 requests in 175 s, while its worker pod was `Terminating`.
+**我们实测**了同一 Worker 池（此时已升至 v1.0.0）的第二次滚动升级（1 次）。两个 Actor 同时运行：第一个进程在收到 `SIGTERM` 后退出，在 patch 后 5 s 的首次采样中就已处于 `ACTOR_STATE_CRASHED`；第二个进程捕获并忽略 `SIGTERM` 继续运行，在所属 Worker Pod 处于 `Terminating` 的 175 s 内依然保持 `RUNNING`，并正常应答了全部 36 次请求。
 
-We then suspended it with `--mode sync` in 0.64 s. It resumed on a new worker, and its count continued.
+随后我们用 `--mode sync` 在 0.64 s 内将其挂起，之后它顺利在新 Worker 上恢复，计数连续衔接。
 
-The second upgrade and the rollback below each had the same two actors, once. In both, the actor without a handler crashed, and the actor with a handler served every request and kept its count after a suspend. So the result holds in all our rolls of a pool. An actor without a handler crashed in 4 of 4, and an actor with a handler survived in 3 of 3.
+前面第二次升级以及下文的回滚测试也都各自包含这两个 Actor（各测 1 次）。在所有这些池滚动测试中，未处理信号的 Actor 4 次中有 4 次崩溃，而处理了信号的 Actor 3 次中有 3 次全部存活并完整保留了计数。
 
-So the window exists only for an actor whose main process survives `SIGTERM`. A program exits on that signal unless it has a handler.
+可见，30 分钟窗口只对主进程能够抗住 `SIGTERM` 的 Actor 有效。绝大多数程序如果不专门注册信号处理器，收到该信号都会立即退出。
 
-Our runs also move the suspend earlier than the upgrade page puts it. Suspends and resumes failed for 24 s and for 34 s while `atelet` restarted on our one node. So stop requests and suspend every actor before step 2, and resume traffic after step 3. The actor that crashed in the loop shows the cost of a suspend that is still in progress when the worker goes away.
+此外，我们的实测还把挂起时机提前到了比升级文档更早的位置：在单节点上重启 `atelet` 期间，挂起与恢复分别失败了 24 s 与 34 s。因此请在第 2 步之前就截断请求并挂起所有 Actor，待第 3 步全部完成后再恢复流量。前面那个在循环中崩溃的 Actor 也证明了 Worker 下线瞬间仍在途的挂起操作会付出怎样的代价。
 
-## A rollback that we ran: v1.0.0 to v1.0.0-rc.3
+## 一次回滚实测：从 v1.0.0 回退到 v1.0.0-rc.3 {#s-upgrade-and-stale-advice-a-rollback-that-we-ran-v1-0-0-to-v1-0-0-rc-3}
 
-The upgrade page gives one sentence for a rollback. It is the same list in reverse, from the old release, and an actor that crashes goes back to its last snapshot with `kubectl ate revert actor` {{docs}}.
+升级文档只用一句话带过了回滚：基于旧版本代码按相反顺序执行同一份清单，对崩溃的 Actor 使用 `kubectl ate revert actor` 回到最近快照 {{docs}}。
 
-**We measured** one rollback, right after the second upgrade, on the same cluster. We ran it from the checkout of v1.0.0-rc.3 with the configuration that we saved before the upgrade, in the reverse order. Before it started, we reverted the actor that had crashed in the loop. The same three streams ran.
+**我们实测**了紧接第二次升级之后在同一集群上的一次完整回滚。我们切回 v1.0.0-rc.3 代码，使用升级前保存的配置按逆序执行；开始前先把上一轮循环中崩溃的 Actor 回退恢复。同样的三条请求流持续运行。
 
-| Step | Seconds | What a client saw |
+| 步骤 | 耗时（s） | 客户端看到的现象 |
 |---|---|---|
-| 4d, the SandboxConfig | 3.5 | nothing |
-| 4c, the router and the egress gateway | 23.3 | nothing |
-| 4b, the CRDs and `ate-controller` | 5.0 | nothing |
-| 4a, `ate-api-server` and `ate-idp-server` | 25.0 | nothing |
-| 3, the worker image of the pool, back to v1.0.0-rc.3 | 0.4 for the patch | the actor that exits on `SIGTERM` answered 503 from 6.4 s after the patch, and 130 of 306 requests failed. A `revert` took 0.21 s, and its count started again from the golden snapshot. The actor with a handler served 306 of 306 |
-| 2, `atelet` | 12.7 | one suspend and resume cycle failed |
-| 1, `podcertificate-controller` | 3.7 | nothing |
+| 4d, SandboxConfig | 3.5 | 无异常 |
+| 4c, 路由器与出口网关 | 23.3 | 无异常 |
+| 4b, CRD 与 `ate-controller` | 5.0 | 无异常 |
+| 4a, `ate-api-server` 与 `ate-idp-server` | 25.0 | 无异常 |
+| 3, 将池的 Worker 镜像回退至 v1.0.0-rc.3 | patch 用时 0.4 | 收到 `SIGTERM` 即退出的 Actor 从 patch 后 6.4 s 起返回 503，306 次中失败 130 次；耗时 0.21 s 的 `revert` 后计数从黄金快照重新开始。带有信号处理器的 Actor 306 次请求全部成功 |
+| 2, `atelet` | 12.7 | 1 次挂起与恢复循环失败 |
+| 1, `podcertificate-controller` | 3.7 | 无异常 |
 
-We did not run step 4e in reverse. After the rollback every actor returned 200, and each suspended actor kept its count. Every Substrate image was v1.0.0-rc.3, and the schema version had not changed. The list stream got an answer 138 of 138 times.
+我们没有逆向执行第 4e 步。回滚完成后每个 Actor 都返回 200，所有已挂起的 Actor 都完整保留了计数值；全部 Substrate 镜像回到了 v1.0.0-rc.3，schema 版本没有变化，列表流 138 次请求全部成功。
 
-The rollback cost the same as the upgrade, and in the same step. This pair of releases has no schema change, so our run cannot show what a rollback does to a new schema. The upgrade page says that the new schema stays, and you need the backup from before step 4 for that case.
+回滚的代价与升级完全一致，而且也发生在同一步骤。由于这一对版本之间没有 schema 变更，本次实验无法演示跨 schema 变更的回滚后果——升级文档指出新 schema 会被保留，你必须依靠第 4 步之前做的备份来恢复那种场景。
 
-## From v0.6.0: no upgrade, and a reinstall that needs two fixes
+## 从 v0.6.0 出发：无法升级，重装也需跨过两道坎 {#s-upgrade-and-stale-advice-from-v0-6-0-no-upgrade-and-a-reinstall-that-needs-two-fixes}
 
-The registry has no images for v0.6.0, so we built it from its tag, on a new cluster on the same guest, once. Its README quickstart failed twice. The first deploy stopped at once.
+镜像仓库中没有 v0.6.0 的预构建镜像，因此我们在同一虚拟机上新建集群并从其 tag 源码构建（1 次）。该版本 README 中的快速上手文档接连失败了两次，第一次部署一上来就报错中止。
 
 ```listing
-title: the install command of the v0.6.0 README
+title: v0.6.0 README 中的安装命令输出
 source: capture/lab/Y-reruns-rollback-scale/40-v060/00-install/20-deploy-ate-system.log
 lang: text
-note: The last useful line of the output.
+note: 输出末尾最有参考价值的一行。
 ---
 Error: at least one of ATE_INGRESS_ALLOWED_SPIFFE_IDS, config.ingressAllowedSPIFFEIDs or --ingress-allowed-spiffe-ids must be set, got none
 ```
 
-With an ingress identity added, the deploy took 278 s. The README command for the demo, `deploy demo-counter`, printed the help and returned 0, and `deploy demo counter` worked. The README then sends a request through port 80 of the router, and the port-forward failed with `Service atenet-router does not have a service port 80`. So no request reached the four actors that we made on v0.6.0 by the path of the README.
+补上入口身份后，部署耗时 278 s 完成。接着 README 中用于启动示例的命令 `deploy demo-counter` 只打印了帮助并退出 0，而 `deploy demo counter` 才真正跑通。随后 README 尝试通过路由器 80 端口发送请求，端口转发却因 `Service atenet-router does not have a service port 80` 而失败——按 README 路径，我们没能把请求发到在 v0.6.0 上创建的四个 Actor。
 
-We then ran the v1.0.0 installer on that cluster, as a direct upgrade. It stopped in 3 s.
+接着我们直接在该集群上运行 v1.0.0 安装器尝试原地升级，它在 3 s 内即宣告中止。
 
 ```listing
-title: a direct upgrade from v0.6.0 to v1.0.0
+title: 从 v0.6.0 直接升级至 v1.0.0 的输出
 source: capture/lab/Y-reruns-rollback-scale/40-v060/20-direct-upgrade/10-deploy.log
 lang: text
-note: The error line is cut after the first sentence.
+note: 错误行在第一句之后做了截断。
 ---
 [step]: deploy_crds
 [step]: images: pre-built from ghcr.io/agent-substrate/substrate, tag v1.0.0
@@ -203,33 +203,33 @@ note: The error line is cut after the first sentence.
 Error: while applying customresourcedefinition/csidriverconfigs.ate.dev: CustomResourceDefinition.apiextensions.k8s.io "csidriverconfigs.ate.dev" is invalid: status.storedVersions[0]: Invalid value: "v1alpha1": missing from spec.versions …
 ```
 
-The v0.6.0 system kept running. The v1.0.0 CLI could not talk to it: `unknown service substrate.ateapi.v1.Control`. Requests through `kubectl ate proxy` of v1.0.0 still reached three of the four actors, on the old system. The upgrade page of v0.6.0 says to install again, so we did that on the same cluster.
+原有的 v0.6.0 系统依然继续运行。v1.0.0 CLI 无法与其通信，报错 `unknown service substrate.ateapi.v1.Control`，但通过 v1.0.0 的 `kubectl ate proxy` 仍可访问旧系统上四个 Actor 中的三个。v0.6.0 的升级文档明确要求重新安装，于是我们在同一集群上照做：
 
-| Step | Result |
+| 步骤 | 结果 |
 |---|---|
-| `ate-setup delete all` of v1.0.0 | done in 346 s. It removed every Substrate namespace and volume |
-| deploy v1.0.0 | failed in 1 s, on the stored version of the `sandboxconfigs.ate.dev` CRD. That CRD stayed in deletion, because the SandboxConfig `gvisor-default` kept the finalizer `sandboxconfig.ate.dev/workerpool-protection` and its controller was gone |
-| remove the finalizer, deploy again | failed after 157 s. `atelet` stopped with `image cache at "/var/lib/ate/image-cache" has layout version "2" and this atelet supports "3"` |
-| delete that folder on the node, deploy again | done in 30 s |
+| 运行 v1.0.0 的 `ate-setup delete all` | 耗时 346 s 完成，清除了所有 Substrate 命名空间与卷 |
+| 部署 v1.0.0 | 1 s 后在 `sandboxconfigs.ate.dev` CRD 的 stored version 处失败。该 CRD 一直卡在删除中，因为 SandboxConfig `gvisor-default` 仍挂着 finalizer `sandboxconfig.ate.dev/workerpool-protection`，而对应控制器已被删除 |
+| 手动移除该 finalizer 后再次部署 | 157 s 后失败，`atelet` 报错停止：`image cache at "/var/lib/ate/image-cache" has layout version "2" and this atelet supports "3"` |
+| 在节点上删除该缓存目录后再次部署 | 30 s 完成 |
 
-The new system had no actor and no atespace. Nothing that we made on v0.6.0 survived.
+新装系统里没有任何 Actor 也没有任何 atespace，我们在 v0.6.0 上创建的一切无一幸存。
 
-**Our position:** do not move a 0.x cluster to 1.0. Install 1.0 on a new cluster, create your templates again, and move traffic. If you must reuse the cluster, plan for the finalizer and the image cache, and for an empty system at the end.
+**我们的立场：** 不要试图把 0.x 集群升级到 1.0。请在新集群上全新安装 1.0，重建你的模板，再切换流量。如果实在必须复用旧集群，请提前做好清理 CRD finalizer 和节点镜像缓存的准备，并接受最终得到一个空集群的结果。
 
-## Coming next
+## 后续计划 {#s-upgrade-and-stale-advice-coming-next}
 
-We ran two upgrades and one rollback, each once, on one node, and both upgrades started from a release candidate. From v0.6.0 we found no path that keeps an actor. The next edition adds an upgrade between two supported releases and a rollback that crosses a schema change. It also adds upgrades on more than one node, with the microVM class, and with a Postgres outside the cluster.
+我们在单节点上各自实测了两次升级和一次回滚，且两次升级都是从候选版本起步；而在 v0.6.0 上没有找到任何能保住 Actor 的迁移路径。下一版将补充两个受支持正式版之间的升级、跨越 schema 变更的回滚，以及在多节点、microVM 类型和外部 Postgres 上的升级测试。
 
-A new kagent release, v1.0.1, appeared on the day of our kagent run. All our kagent results are from v1.0.0.
+在我们进行 kagent 测试当天，新的 kagent v1.0.1 刚刚发布；本手册所有 kagent 数据均来自 v1.0.0。
 
 ```takeaways
-- Check the date of a Substrate tutorial, and distrust anything written before 2026-11-05.
-- Install 1.0 on a new cluster to move from any 0.x release, because no actor survives.
-- Store actor state names, never the numbers.
-- Stop requests and suspend every actor with `--mode sync` before the `atelet` step of an upgrade.
-- Handle `SIGTERM` in the actor process, or every roll of the workers crashes the actor.
-- Take a database backup before the API server step of an upgrade.
-- Upgrade one minor release at a time, in the documented component order.
+- 阅读任何 Substrate 教程前先看发布日期，对 2026-11-05 之前写的内容保持警惕。
+- 从任何 0.x 版本迁移到 1.0 都应在新集群上重新安装，因为没有任何 Actor 能跨版本留存。
+- 始终存储 Actor 的状态名称，绝不要依赖状态枚举的数值编号。
+- 在升级的 `atelet` 步骤开始前，先截断请求并用 `--mode sync` 挂起所有 Actor。
+- 在 Actor 进程内正确处理 `SIGTERM`，否则每次滚动更新 Worker 都会导致 Actor 崩溃。
+- 在升级的 API server 步骤开始前先备份数据库。
+- 严格按照文档规定的组件顺序，每次只升级一个小版本。
 ```
 
-Sources: capture/lab/summary/upgrade-x86.json, capture/lab/summary/upgrade-rerun-x86.json, capture/lab/summary/v060-x86.json, capture/lab/U-pg-upgrade-scale/30-upgrade-v1.0.0-rc.3/20-upgrade/00-timeline-steps.tsv, capture/lab/U-pg-upgrade-scale/30-upgrade-v1.0.0-rc.3/20-upgrade/02-cycle-stream.tsv, capture/lab/U-pg-upgrade-scale/30-upgrade-v1.0.0-rc.3/30-after/10-actors-after.txt, capture/lab/U-pg-upgrade-scale/30-upgrade-v1.0.0-rc.3/40-worker-roll-on-v1.0.0/10-watch.tsv, capture/lab/U-pg-upgrade-scale/30-upgrade-v0.6.0/00-install-v0.6.0/51-ghcr-release-tags.txt, capture/lab/U-pg-upgrade-scale/30-upgrade-v0.6.0/00-install-v0.6.0/20-deploy-ate-system.log, capture/lab/Q-network/m-router-ports/agentgateway/10-port-probes.tsv, capture/lab/Q-network/m-router-ports/envoy/10-port-probes.tsv, capture/lab/Q-network/m-router-ports/agentgateway/11-port-probes-supplement.txt, README.md, the ActorState enum and the CLI at v0.1.0 and at v1.0.0 (the old and new commands); cmd/kubectl-ate/internal/cmd/actor.go, api/ateapi/v1/ateapi.proto, manifests/ate-install/generated/ate.dev_workerpools.yaml, cmd/ate-setup/commands.md and go.mod at v1.0.0; docs/guides/upgrade.md, docs/reference/version-skew-policy.md, docs/dev/postgresql-schema-evolution.md and docs/get-started/quickstart.md at v1.0.0; capture/lab/B-lifecycle/10-trace.tsv, capture/lab/D-durability/10-watch-part1.tsv, capture/lab/G-dataplane/envoy/ingress-auth/, capture/lab/G-dataplane/agentgateway/ingress-auth/, capture/lab/G-dataplane/02-agentgateway-without-ingress-allowlist/, capture/lab/F-egress/agentgateway/20-results.txt, capture/lab/summary/failures-x86.json, capture/lab/summary/timers-x86.json, capture/lab/G-dataplane/agentgateway/06-services.txt, capture/lab/G-dataplane/agentgateway/11-listening.txt, capture/lab/G-dataplane/agentgateway/10-atenet-router-agentgateway-config.yaml, capture/lab/G-dataplane/envoy/06-services.txt; manifests/ate-install/atenet-router.yaml and manifests/ate-install/components/agentgateway/kustomization.yaml at v1.0.0.
+Sources: capture/lab/summary/upgrade-x86.json, capture/lab/summary/upgrade-rerun-x86.json, capture/lab/summary/v060-x86.json, capture/lab/U-pg-upgrade-scale/30-upgrade-v1.0.0-rc.3/20-upgrade/00-timeline-steps.tsv, capture/lab/U-pg-upgrade-scale/30-upgrade-v1.0.0-rc.3/20-upgrade/02-cycle-stream.tsv, capture/lab/U-pg-upgrade-scale/30-upgrade-v1.0.0-rc.3/30-after/10-actors-after.txt, capture/lab/U-pg-upgrade-scale/30-upgrade-v1.0.0-rc.3/40-worker-roll-on-v1.0.0/10-watch.tsv, capture/lab/U-pg-upgrade-scale/30-upgrade-v0.6.0/00-install-v0.6.0/51-ghcr-release-tags.txt, capture/lab/U-pg-upgrade-scale/30-upgrade-v0.6.0/00-install-v0.6.0/20-deploy-ate-system.log, capture/lab/Q-network/m-router-ports/agentgateway/10-port-probes.tsv, capture/lab/Q-network/m-router-ports/envoy/10-port-probes.tsv, capture/lab/Q-network/m-router-ports/agentgateway/11-port-probes-supplement.txt, README.md, v0.1.0 与 v1.0.0 的 ActorState 枚举及 CLI（新旧命令对照）; cmd/kubectl-ate/internal/cmd/actor.go, api/ateapi/v1/ateapi.proto, manifests/ate-install/generated/ate.dev_workerpools.yaml, cmd/ate-setup/commands.md 与 go.mod（对应 v1.0.0）; docs/guides/upgrade.md, docs/reference/version-skew-policy.md, docs/dev/postgresql-schema-evolution.md 与 docs/get-started/quickstart.md（对应 v1.0.0）; capture/lab/B-lifecycle/10-trace.tsv, capture/lab/D-durability/10-watch-part1.tsv, capture/lab/G-dataplane/envoy/ingress-auth/, capture/lab/G-dataplane/agentgateway/ingress-auth/, capture/lab/G-dataplane/02-agentgateway-without-ingress-allowlist/, capture/lab/F-egress/agentgateway/20-results.txt, capture/lab/summary/failures-x86.json, capture/lab/summary/timers-x86.json, capture/lab/G-dataplane/agentgateway/06-services.txt, capture/lab/G-dataplane/agentgateway/11-listening.txt, capture/lab/G-dataplane/agentgateway/10-atenet-router-agentgateway-config.yaml, capture/lab/G-dataplane/envoy/06-services.txt; manifests/ate-install/atenet-router.yaml 与 manifests/ate-install/components/agentgateway/kustomization.yaml（对应 v1.0.0）。
