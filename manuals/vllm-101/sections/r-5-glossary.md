@@ -1,34 +1,34 @@
-# Glossary
+# 术语表
 
-> This page defines each term the manual uses, with the matching SGLang term.
+> 本页定义本手册使用的每个核心术语，并给出 SGLang 中的对应名称。
 
-Use this page when a section uses a term you do not know.
+当正文某节出现你不熟悉的术语时，可随时查阅本页。
 
-| Term | Meaning | SGLang term |
+| 术语 | 含义 | SGLang 对应术语 |
 |---|---|---|
-| API server | the process that serves HTTP, tokenizes, and streams the answer | the tokenizer manager in the main process |
-| async scheduling | planning the next step while the GPU runs the current one | the overlap scheduler |
-| attention backend | the kernel family that computes attention | the attention backend |
-| block | a fixed group of 16 tokens in the KV cache | a page, with a page size of 1 by default |
-| block pool | all KV blocks, allocated at startup | the KV pool |
-| chunked prefill | splitting a long prompt across steps | chunked prefill |
-| clock floor | the lowest median SM clock that our sweep tool accepts for a run, below which it repeats the run | not an SGLang term |
-| CUDA graph | a recorded sequence of kernel launches that replays with one call | a CUDA graph |
-| engine core | the process that runs the scheduler and the KV cache manager | the scheduler process |
-| fixed pool | a KV pool that we set by hand with `--num-gpu-blocks-override`, so that two engines get the same room | not an SGLang term |
-| ITL | inter-token latency, the time between two tokens of one stream | ITL |
-| knee | the concurrency where latency starts to rise fast while the output stops rising | not an SGLang term |
-| KV cache | the keys and values of past tokens, kept for the next steps | the KV cache |
-| KV connector | the interface that loads and saves KV blocks outside the GPU | the disaggregation transfer backend and HiCache storage |
-| Model Runner V2 | the newer code that builds batches and runs the forward pass in a worker | the model runner |
-| preemption | stopping a running request to free its blocks, then computing it again | retraction |
-| prefix caching | reusing the KV blocks of a matching prompt prefix | the radix cache |
-| reasoning parser | the server option that moves the thinking of a reasoning model out of the answer text | the reasoning parser |
-| throttled | running below the full clock because the GPU is too hot or shares power with other work | not an SGLang term |
-| token budget | the most tokens the scheduler gives out in one step | the chunked prefill size and the running request limit together |
-| TPOT | time per output token, the mean time for each output token of a request | TPOT |
-| TTFT | time to first token | TTFT |
-| waves | our workload of 64 prompts at 16 users, with a length ratio that sets how much the lengths vary | not an SGLang term |
-| worker | the process that holds the weights for one GPU | the TP worker |
+| API 服务器（API server） | 负责提供 HTTP 接口、执行分词并流式返回结果的进程 | 主进程中的 tokenizer manager |
+| 异步调度（async scheduling） | 在 GPU 执行当前计算步的同时规划下一步调度 | 重叠调度器（overlap scheduler） |
+| 注意力后端（attention backend） | 负责计算注意力的内核家族 | 注意力后端（attention backend） |
+| 块（block） | KV 缓存中固定包含 16 个词元的分组 | 页（page），默认页大小为 1 |
+| 块池（block pool） | 启动时一次性分配的全部 KV 块集合 | KV 缓存池（KV pool） |
+| 分块预填充（chunked prefill） | 将长提示词拆分到多个计算步中逐步处理 | 分块预填充（chunked prefill） |
+| 时钟频率下限（clock floor） | 我们的压测扫描工具接受一次测试的最低 SM 时钟中位数，低于该值将重跑 | 非 SGLang 术语 |
+| CUDA graph | 预先录制好的一串内核启动序列，只需一次调用即可整段重放 | CUDA graph |
+| 引擎核心（engine core） | 运行调度器和 KV 缓存管理器的核心进程 | 调度器进程（scheduler process） |
+| 固定缓存池（fixed pool） | 通过 `--num-gpu-blocks-override` 手动指定的 KV 池大小，用于让两套引擎拥有完全相同的缓存空间 | 非 SGLang 术语 |
+| ITL | 词元间延迟（inter-token latency），同一条请求流中相邻两个输出词元之间的时间间隔 | ITL |
+| 拐点（knee） | 延迟开始急剧攀升、而输出吞吐量不再继续增长的并发拐点 | 非 SGLang 术语 |
+| KV 缓存（KV cache） | 历史词元计算出的 Key 与 Value 张量，保留供后续生成步复用 | KV 缓存（KV cache） |
+| KV 连接器（KV connector） | 用于在计算它的 GPU 之外加载和保存 KV 块的统一接口 | 分离传输后端（disaggregation transfer backend）与 HiCache 存储 |
+| Model Runner V2 | 工作进程中用于组装批次并执行前向传播的新一代模型运行器代码 | model runner |
+| 抢占（preemption） | 为腾出 KV 块而中止正在运行的请求，并在之后重新计算 | 回退重算（retraction） |
+| 前缀缓存（prefix caching） | 复用相匹配的提示词前缀所对应的 KV 块 | 基数缓存（radix cache） |
+| 推理解析器（reasoning parser） | 将推理模型的思考过程从最终回复正文中剥离出来的服务端选项 | reasoning parser |
+| 降频（throttled） | 因 GPU 温度过高或与其他任务共享功耗而运行在低于满频的状态 | 非 SGLang 术语 |
+| 词元预算（token budget） | 调度器在单个计算步内允许分配出去的最大词元数 | 分块预填充大小与运行中请求上限的组合 |
+| TPOT | 每输出词元耗时（time per output token），单条请求生成每个输出词元的平均时间 | TPOT |
+| TTFT | 首词元延迟（time to first token） | TTFT |
+| 波次（waves） | 我们设计的 16 用户发送 64 条提示词的测试负载，通过长度比控制各条长度的变化幅度 | 非 SGLang 术语 |
+| 工作进程（worker） | 持有单张 GPU 模型权重并执行前向计算的进程 | TP worker |
 
-Sources: vLLM documentation at v0.31.0 (docs/design/arch_overview.md, docs/design/prefix_caching.md), the SGLang 101 manual of this course.
+Sources: vLLM v0.31.0 文档（docs/design/arch_overview.md、docs/design/prefix_caching.md）、本课程的《SGLang 101》手册。
