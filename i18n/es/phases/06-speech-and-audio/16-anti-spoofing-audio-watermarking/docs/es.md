@@ -1,82 +1,82 @@
-# Voto anti-espoofing y marcado de agua de audio  ASVspoof 5, AudioSeal, WaveVerify
+# 语音防伪与音频水印:ASVspoof 5、AudioSeal、WaveVerify(Voice Anti-Spoofing & Audio Watermarking  ASVspoof 5, AudioSeal, WaveVerify)
 
-> El clonamiento de voz se envió más rápido que las defensas. En 2026 los sistemas de voz de producción necesitan dos cosas: un detector (AASIST, RawNet2) que clasifique el habla real vs falsa, y una marca de agua (AudioSeal) que sobreviva a la compresión y edición.
+> La velocidad de entrega de los clones de sonido superó la de protección. En 2026, el sistema de producción de sonidos necesita dos cosas: distinguir entre los comprobadores de sonidos reales y falsos.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 06 (Speaker Recognition), Phase 6 · 08 (Voice Cloning)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 06（说话人识别），阶段 6 · 08（声音克隆）
+**Time:** ~75 分钟
 
-## El problema
+## 问题(El problema)
 
-Tres defensas relacionadas:
+Tres tipos de protección:
 
-1. **Anti-spoofing / deepfake detection.**Dado un clip de audio, ¿es sintético o real? Los puntos de referencia ASVspoof (ASVspoof 2019 → 2021 → 5) son el estándar de oro.
-2. **Audio watermarking.**Embed una señal imperceptible en el audio generado que un detector puede extraer más tarde. AudioSeal (Meta) y WavMark son las opciones abiertas.
-3. **Authenticated provenance.**Firmar criptográficamente archivos de audio + metadatos. Iniciativa de autenticidad de contenido.
+1. **防伪 / 深度伪造检测（Anti-Spoofing / Deepfake Detection）。**给定音频,判断是合成还是真实──ASVspoof 基准(2019 → 2021 → 5) 是黄金标准──
+2. **音频水印（Audio Watermarking）。**En la generación de sonido en el canal de radio, el sistema de detección de señales de radio está disponible para la selección de sonidos.
+3. **可信来源证明（Authenticated Provenance）。**Se trata de un proyecto de investigación que se desarrolla en el ámbito de la información y de la información.
 
-La detección maneja a los adversarios que no cooperan. Watermarking maneja el cumplimiento.
+检测应对不配合的攻击者,水印处理合规:AI 生成音频应被识别为AI 生成──2026 年两者都需要──
 
-## El concepto
+## 概念(El concepto)
 
-![Anti-spoofing vs watermarking vs provenance — three defense layers](../assets/spoofing-watermark.svg)
+![防伪、水印与来源证明：三层防护](../assets/spoofing-watermark.svg)
 
-### ASVspoof 5  el índice de referencia 2024-2025
+### ASVspoof 5:20242025年基准(ASVspoof 5  el índice de referencia 2024-2025)
 
-El mayor cambio de las ediciones anteriores:
+Las siguientes son las principales variaciones en comparación con la versión anterior:
 
-- **Crowdsourced data**No está limpio.
-- **~2000 speakers**(vs ~ 100 antes).
-- **32 attack algorithms.**TTS + conversión de voz + perturbación adversaria.
-- **Two tracks.**Contramedida (CM) detección independiente; ASV (SASV) de seguridad para sistemas biométricos.
+- **众包数据**, ya no es el estudio de la cámara, más cerca de la realidad.
+- **约 2000 名说话人**, previo alrededor de 100 nombres.
+- **32 种攻击算法。**文本转语音、声音转换和对抗扰动──
+- **两条赛道。**La Comisión Europea ha aprobado el proyecto de ley de la Unión Europea (UE) de la Unión Europea (UE) de la protección de los animales y de los animales.
 
-El estado de la técnica en ASVspoof 5: ~ 7.23% EER. En el ASVspoof más viejo 2019 LA: 0.42% EER. Despliegue en el mundo real: espere 5-10% EER en clips en el medio ambiente.
+Los Estados Unidos de América 5 últimos avances, etc. Taxa de error de alrededor del 7.23%; los Estados Unidos de América de América del pasado 2019 LA fue del 0.42%── en la implementación real, la tasa de error de espera para el medio ambiente natural es del 510%──
 
-### Famílias de modelos de detección de AASIST y RawNet2 
+### AASIST 与 RawNet2:检测模型家族(AASIST y las familias de modelos de detección RawNet2 )
 
-**AASIST**(en el caso de los Estados Unidos, el número de Estados miembros que han adoptado las medidas de contraposición es de 2021 a 2026).
+**AASIST**(2021, continuada hasta 2026): la atención a la frecuencia de las señales es el primer programa de la actual misión de medidas de lucha de los Estados Unidos (ASPF 5).
 
-**RawNet2.**Convolución delantera sobre la forma de onda bruta + espina dorsal TDNN. Línea de base más simple; todavía competitivo con ajuste fino.
+**RawNet2。**La red de la red de los nervios (TDNN) se ha desarrollado de forma más simple.
 
-**NeXt-TDNN + SSL features.**Variante 2025: ECAPA-style + WavLM características + pérdida focal. Lleva el 0,42% EER en ASVspoof 2019 LA.
+**NeXt-TDNN 加自监督学习（SSL）特征。**2025 变体:ECAPA 风格、WavLM 特征和焦点损失, en ASVspoof 2019 LA alcanzó el 0,42% 等误差率──
 
-### AudioSeal  el 2024 marca de agua por defecto
+### AudioSeal: el signo de agua 2024 por defecto)
 
-Meta's **AudioSeal**(Jan 2024, v0.2 de diciembre de 2024).
+Meta de **AudioSeal**(en inglés) (en inglés)
 
-- **Localized.**Detecta la marca de agua por fotograma a 16 kHz (1/16000 s) de resolución de muestra.
-- **Generator + detector jointly trained.**El generador aprende a incorporar una señal inaudible; el detector aprende a encontrarla a través de aumentos.
-- **Robust.**Sobrevive a la compresión MP3 / AAC, EQ, cambio de velocidad ±10%, mezcla de ruido +10 dB SNR.
-- **Fast.**El detector funciona en tiempo real 485 veces; 1000 veces más rápido que WavMark.
-- **Capacity.**Carga útil de 16 bits (puede codificar el ID del modelo, timestamp de generación, ID del usuario) incrustable en cada declaración.
+- **局部定位。**En 16 kHz , la resolución de la imagen se reduce a 16000 segundos .
+- **生成器与检测器联合训练。**El aprendizaje de los detectores se encuentra en el proceso de aumento de la velocidad.
+- **稳健。**经 MP3 / AAC 压缩,均衡, ±10% 变速,混入 +10 dB
+- **快速。**La velocidad de funcionamiento del detector es 485 veces más rápida que la de WavMark.
+- **容量。**Cada frase puede ser emplazada en 16 bits de carga, codificar el modelo de identificación, generar tiempo, identificar el usuario.
 
-### WavMark
+### WavMark (WavMark)
 
-La línea de base de apertura pre-AudioSeal. red neuronal invertible, 32 bits/sec. Problemas:
+AudioSeal 之前的开放基线,可逆神经网络,32 位/秒──
 
-- La sincronización de la fuerza bruta es lenta.
-- Puede ser eliminado por ruido gaussiano o compresión MP3.
-- No es amigable en tiempo real.
+- La búsqueda de violencia es lenta.
+- Se puede eliminar el ruido alto o el MP3
+- No se adapta a la realidad.
 
-### WaveVerify (julio 2025)
+### Se ha creado una nueva plataforma de investigación para la investigación de la tecnología de la información.
 
-Adresa las debilidades de AudioSeal  específicamente manipulaciones temporales (inversión, velocidad). Utiliza generador basado en FiLM + detector de mezcla de expertos. Competitivo con AudioSeal en ataques estándar; maneja modificaciones temporales.
+针对 AudioSeal's weaknesses, especialmente tiempo cambio (反转、变速) ⋅ utilizando generadores y expertos en la combinación de características y de la modulación lineal (FiLM) ⋅ Mixture-of-Experts, MoE) ⋅ examinador ⋅ en los ataques estándar con AudioSeal ⋅ equivalente, también puede procesar tiempo edit⋅
 
-### Los adversarios explotan la brecha
+### 攻击者利用的缺口(La brecha que los adversarios explotan)
 
-De AudioMarkBench: "bajo cambio de tono, todas las marcas de agua muestran la precisión de recuperación de bits por debajo de 0.6, lo que indica una eliminación casi completa". **Pitch-shift is the universal attack.**No 2026 marca de agua es totalmente robusta para la modificación agresiva de tono.
+AudioMarkBench señala:音高偏移下, todos los registros de agua tienen un porcentaje de recuperación de precisión inferior a 0.6, lo que indica que el registro de agua se ha eliminado casi por completo.**音高偏移是通用攻击。**En 2026 no hay agua en la tierra que pueda resistir completamente las modificaciones, por lo que se necesita también AASIST 检测。
 
-### C2PA / Iniciativa de autenticidad de contenidos
+### C2PA y Iniciativa de autenticidad de contenido
 
-No es una técnica de ML  un formato manifiesto. Los archivos de audio contienen metadatos firmados criptográficamente sobre la herramienta de creación, autor, fecha. Audobox / Seamless lo utiliza.
+No es una tecnología de aprendizaje automático, sino un formato simple. Los archivos de audio llevan un código de código de los usuarios, pero los usuarios pueden volver a editar y deshacerse de los datos.
 
 ```figure
 v4-audio-watermark
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: un detector de características espectrales simple (juego)
+### Paso 1: un simple detector de características espectrales (juego))
 
 ```python
 def spectral_rolloff(spec, percentile=0.85):
@@ -97,9 +97,9 @@ def is_suspicious(audio):
     return rolloff / len(spec) > 0.92
 ```
 
-El habla sintética a menudo tiene una energía de alta frecuencia inusualmente plana.
+合成语音常具有异常平坦的高频能量──生产检测使用AASIST,而不是 este código, pero直觉成立──
 
-### Paso 2: AudioSeal embebed + detecta
+### Paso 2: AudioSeal embed + detectar)
 
 ```python
 from audioseal import AudioSeal
@@ -118,7 +118,7 @@ result, decoded_payload = detector.detect_watermark(watermarked, sample_rate=160
 # decoded_payload: 16 bits; match against embedded payload
 ```
 
-### Paso 3: evaluación  EER
+### 第 3 步:等错误率评估(Pase 3: evaluación  EER)
 
 ```python
 def eer(real_scores, fake_scores):
@@ -132,7 +132,7 @@ def eer(real_scores, fake_scores):
     return best[1]
 ```
 
-### Paso 4: la integración de la producción
+### 第 4 步: producción集成(4o paso: la integración de la producción)
 
 ```python
 def safe_tts(text, voice, clone_reference=None):
@@ -144,53 +144,53 @@ def safe_tts(text, voice, clone_reference=None):
     return audio_with_wm, manifest
 ```
 
-Cada generación de buques: (1) marca de agua, (2) manifiesto firmado, (3) registro de auditoría conforme a las políticas de retención.
+Cada uno de ellos tiene un nombre que se refiere a la organización de la organización.
 
-## Usalo
+## 实际应用(Use It)
 
-| Use case | Defense |
+| 用例 | 防护 |
 |----------|---------|
-| Shipping TTS / voice cloning | AudioSeal embed on every output (non-negotiable) |
-| Biometric voice unlock | AASIST + ECAPA ensemble; liveness challenge |
-| Call-center fraud detection | AASIST on 20% sample of incoming calls |
-| Podcast authenticity | C2PA signing on upload, AudioSeal if AI-generated |
-| Research / training detectors | ASVspoof 5 train/dev/eval sets |
+| 交付 TTS / 声音克隆 | 每份输出嵌入 AudioSeal，不可省略 |
+| 声纹解锁 | AASIST 与 ECAPA 集成，加活体挑战 |
+| 呼叫中心欺诈检测 | 对 20% 来电样本运行 AASIST |
+| 播客真实性 | 上传时 C2PA 签名；AI 生成时加 AudioSeal |
+| 研究 / 训练检测器 | ASVspoof 5 训练、开发、评估集 |
 
-## Las trampas
+## 常见陷(Pitras)
 
-- **Watermark without detector ever running.**Envía el detector en tu informador.
-- **Detection without calibration.**AASIST entrenado en los sobresaltos de los EE.UU. y la precisión en el mundo real.
-- **Pitch-shift gap.**El cambio de tono agresivo elimina la mayoría de las marcas de agua.
-- **Metadata strip-and-rehost.**C2PA es trivialmente evitable mediante el re-encodificación. Siempre añadir criptografía + perceptual (marca de agua) defensa juntos.
-- **Liveness as detection.**Pida al usuario que diga una frase aleatoria. Previene los ataques de repetición pero no la clonación en tiempo real.
+- **加水印却从不运行检测器。**无意义──将检测器放入持续集成(CI)──
+- **检测未经校准。**En los Estados Unidos, los entrenamientos de los asistentes se han adaptado, la tasa de precisión ha disminuido, y los entrenamientos de los asistentes han sido reducidos en su propio campo.
+- **音高偏移缺口。**强烈变调移除多数水印, necesita inspección de regreso.
+- **剥离元数据后重新托管。**El código es fácil de superar C2PA, siempre a la vez se incorpora a la codificación y la comprensión de la capa de seguridad.
+- **把活体挑战当检测。**要求用户说随机短语可防重放,不能防实时克隆──
 
-## Envío
+## 交付成果(Envío)
 
-Salvo como`outputs/skill-spoof-defender.md`. Seleccionar el modelo de detección, la marca de agua, el manifiesto de procedencia y el manual de juego operativo para un despliegue de la generación de voz.
+保存为                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `outputs/skill-spoof-defender.md`◊ para el desarrollo de la lengua, la aplicación de la lengua, la aplicación de la lengua, la aplicación de la lengua, la aplicación de la lengua, la aplicación de la lengua, la aplicación de la lengua, la aplicación de la lengua, la aplicación de la lengua, la aplicación de la lengua, la aplicación de la lengua, la aplicación de la lengua, la aplicación de la lengua, la aplicación de la lengua, la aplicación de la lengua, la aplicación de la lengua, la aplicación de la lengua, la aplicación de la lengua, la aplicación de la lengua, la información, la información y la información.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**- ¿ Qué ?`code/main.py`. Detector de juguetes + marca de agua de juguetes incorporada/detectada en audio sintético.
-2. **Medium.**Instalar`audioseal`, embebebedar una carga útil de 16 bits en una salida TTS, volver a decodificar, corromper el audio con ruido y medir la precisión de recuperación de bits.
-3. **Hard.**Tune a la perfección un RawNet2 o AASIST en ASVspoof 2019 LA. Medir EER. Prueba en un conjunto prolongado de clips generados por F5-TTS  ver cómo se degrada la detección de OOD.
+1. **简单。**运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`, en sintetizado audio utilizar ensayos de ensayo y ensayo de ensayo de la imprenta de inmersión, ensayo.
+2. **中等。**Instalación`audioseal`, en TTS 输出嵌入 16 位载荷并重新解码──用噪音破坏音频,测量比特恢复准确率──
+3. **困难。**En ASVspoof 2019 LA 上微调 RawNet2 或 AASIST,测量等错误率──再测试留出的 F5-TTS 生成片段,观察分布外(Out-of-Distribution,OOD)检测如何退化──
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| ASVspoof | The benchmark | Biennial challenge; 2024 = ASVspoof 5. |
-| CM (countermeasure) | Detector | Classifier: real speech vs synthetic / converted. |
-| SASV | Speaker verif + CM | Integrated biometric + spoof detection. |
-| AudioSeal | Meta watermark | Localized, 16-bit payload, 485× faster than WavMark. |
-| Bit Recovery Accuracy | Watermark survival | Fraction of payload bits recovered after attack. |
-| C2PA | Provenance manifest | Cryptographic metadata about creation / authorship. |
-| AASIST | Detector family | Graph-attention-based anti-spoofing SOTA. |
+| ASVspoof | 那个基准 | 两年一届挑战赛，2024 年为 ASVspoof 5。 |
+| 对抗措施（Countermeasure，CM） | 检测器 | 区分真实语音与合成 / 转换语音的分类器。 |
+| 抗伪造自动说话人验证（SASV） | 说话人验证加 CM | 集成生物识别与伪造检测。 |
+| AudioSeal | Meta 水印 | 可局部定位、16 位载荷，比 WavMark 快 485 倍。 |
+| 比特恢复准确率（Bit Recovery Accuracy） | 水印存活率 | 攻击后恢复的载荷比特比例。 |
+| 内容来源与真实性联盟标准（C2PA） | 来源清单 | 关于创建与作者身份的密码学元数据。 |
+| AASIST | 检测器家族 | 基于图注意力的最先进防伪方案。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Todisco et al. (2024). ASVspoof 5](https://dl.acm.org/doi/10.1016/j.csl.2025.101825) el índice de referencia actual.
-- [Defossez et al. (2024). AudioSeal](https://arxiv.org/abs/2401.17264) el signo de agua por defecto.
-- [Chen et al. (2025). WaveVerify](https://arxiv.org/abs/2507.21150)Detector de EMO para ataques temporales.
-- [Jung et al. (2022). AASIST](https://arxiv.org/abs/2110.01200) la columna vertebral de detección de SOTA.
-- [AudioMarkBench (2024)](https://proceedings.neurips.cc/paper_files/paper/2024/file/5d9b7775296a641a1913ab6b4425d5e8-Paper-Datasets_and_Benchmarks_Track.pdf) Evaluación de la robustez.
-- [C2PA specification](https://c2pa.org/specifications/specifications/) formato del manifiesto de procedencia.
+- [Todisco 等（2024）：ASVspoof 5 论文](https://dl.acm.org/doi/10.1016/j.csl.2025.101825)Ahora mismo.
+- [Defossez 等（2024）：AudioSeal 论文](https://arxiv.org/abs/2401.17264)El programa de trabajo de la Comisión
+- [Chen 等（2025）：WaveVerify 论文](https://arxiv.org/abs/2507.21150)El tiempo de la guerra de los Estados Unidos
+- [Jung 等（2022）：AASIST 论文](https://arxiv.org/abs/2110.01200):最先进检测骨干──
+- [AudioMarkBench 基准（2024）](https://proceedings.neurips.cc/paper_files/paper/2024/file/5d9b7775296a641a1913ab6b4425d5e8-Paper-Datasets_and_Benchmarks_Track.pdf)El estudio de la salud y la salud
+- [C2PA 规范](https://spec.c2pa.org/specifications/specifications/2.4/index.html):: origen en el formato de la lista

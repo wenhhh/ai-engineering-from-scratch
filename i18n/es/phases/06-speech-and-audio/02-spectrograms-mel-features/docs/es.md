@@ -1,45 +1,45 @@
-# Espectogramas, escala de mel y características de audio
+# 频谱图、梅尔刻度与音频特征(Espectogramas, Mel Scale y características de audio)
 
-> Las redes neuronales no consumen bien las formas de onda crudas. Consumen espectrogramas. Consumen espectrogramas mel aún mejor. Cada clasificador de audio, TTS y ASR en 2026 vive o muere por esta sola elección de procesamiento previo.
+> Las redes neuronales no son muy buenas en procesar directamente las ondas originales, las frecuencias son más adecuadas para ellas, las frecuencias son más avanzadas.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 01 (Audio Fundamentals)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 01（音频基础）
+**Time:** ~45 分钟
 
-## El problema
+## 问题(El problema)
 
-Toma un clip de 10 segundos de 16 kHz. Eso es 160.000 floats, todo en`[-1, 1]`La forma de onda cruda tiene la información pero en una forma que el modelo no puede extraer fácilmente. Dos fonemas idénticos hablados a 100 ms de distancia tienen muestras crudas completamente diferentes.
+Un episodio de 10 segundos 16 kHz de sonido contiene 160.000 puntos de vuelo, todo en`[-1, 1]`En el interior, con los nombres de los perros o de los nombres de los gatos, el etiquetado de los gatos tiene casi ninguna relación.
 
-Un espectrograma corrige esto. Se derrumba el detalle temporal donde la percepción humana lo ignora (miocrosegundo de nerviosismo) y conserva la estructura donde la percepción asiste (que son frecuencias energéticas, en ventanas de tiempo de ~ 1025 ms).
+频谱图 (spectrogram) resolvió este problema: se comprime el tiempo de la percepción humana ignorar detalles (microsegundos 动), se conserva la estructura de la percepción de la atención (en torno a 1025 ms de tiempo, en las ventanas de tiempo, qué frecuencias tienen mayor energía) 
 
-Los espectrogramas mel empujan más lejos. Los humanos perciben el tono logaritmicamente: 100 Hz vs 200 Hz suenan "la misma distancia entre sí" que 1000 Hz vs 2000 Hz. La escala mel deforma el eje de frecuencia para que coincida. Un espectrograma a escala mel es la característica más importante en el lenguaje ML desde 2010 hasta 2026.
+梅尔频谱图 (Mel Spectrogram) 更多── Más adelante── Humanos a la alta audiencia de la percepción presentan una relación numérica: 100 Hz con 200 Hz 听起的距离, con 1000 Hz y 2000 Hz 类似──梅尔刻度根据此变变频率轴── Desde 2010 hasta 2026 años, el 梅尔刻度频谱图 ha sido el único elemento más importante del aprendizaje de las máquinas de habla──
 
-## El concepto
+## 概念(El concepto)
 
-![Waveform to STFT to mel spectrogram to MFCC ladder](../assets/mel-features.svg)
+![从波形到 STFT、梅尔频谱图再到 MFCC 的处理层次](../assets/mel-features.svg)
 
-**STFT (Short-Time Fourier Transform).**Cortar la forma de onda en cuadros superpuestos (típico: ventana de 25 ms, 10 ms hop = 400 muestras / 160 muestras a 16 kHz). Multiplicar cada cuadro por una función de ventana (Hann es el predeterminado; Hamming un poco diferente tradeoff). FFT cada cuadro. apilar los espectros de magnitud en una matriz de forma `(n_frames, n_freq_bins)`Ese es tu espectrograma.
+**短时傅里叶变换（Short-Time Fourier Transform，STFT）。**Se puede hacer un cambio de forma rápido en el formato de la pantalla de la pantalla.`(n_frames, n_freq_bins)`Es decir, el tiempo de la música.
 
-**Log-magnitude.**Las magnitudes primas abarcan entre 5 y 6 órdenes de magnitud.`log(|X| + 1e-6)`o `20 * log10(|X|)`Cada línea de producción utiliza la magnitud de registro, no la magnitud en bruto.
+**对数幅度（Log-Magnitude）。**La longitud original transversa 56 个数级──取 `log(|X| + 1e-6)`O `20 * log10(|X|)`压缩动态范围── todas las líneas de producción utilizan la amplitud numérica, y no la amplitud original──
 
-**Mel scale.**Frecuencia `f`en mapas Hz a mel `m`por `m = 2595 * log10(1 + f / 700)`. El mapeo es aproximadamente lineal por debajo de 1 kHz y aproximadamente logaritmico por encima. 80 melbins que cubren 08 kHz es la entrada estándar de ASR.
+**梅尔刻度（Mel Scale）。**Es frecuencia de Hz por unidad`f` Por el $m = 2595 \cdot \log_{10}(1 + f / 700)$映射为梅尔值                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       `m`∼1 kHz 以下近似线性,以上近似对数──覆盖 08 kHz 的 80 个梅尔频率桶是自动语音识别 (Automatic Speech Recognition,ASR) 的标准输入──
 
-**Mel filterbank.**Un conjunto de filtros triangulares espaciados igualmente en la escala mel. Cada filtro es una suma ponderada de contenedores FFT adyacentes. Multiplicando la magnitud STFT por la matriz de filtro banco se da el espectrograma mel en un matmul.
+**梅尔滤波器组（Mel Filterbank）。**En el Mercador de la escala de un grupo de tres rectangulares de la misma línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea
 
-**Log-mel spectrogram.** `log(mel_spec + 1e-10)`La entrada de Whisper, la entrada de Parakeet, la entrada de SeamlessM4T, el frontend de audio universal 2026.
+**对数梅尔频谱图（Log-Mel Spectrogram）。** `log(mel_spec + 1e-10)`▽ It's Whisper、Parakeet 和 SeamlessM4T, también 2026
 
-**MFCCs.**Tomar el espectrograma de log-mel, aplicar un DCT (tipo II), mantener los primeros 13 coeficientes. Descoorrela las características y comprime más. característica dominante hasta alrededor de 2015 cuando CNNs / Transformers en los log-mels crudos se recuperaron. Todavía se utiliza en el reconocimiento de altavoces (vectores x, ECAPA).
+**梅尔频率倒谱系数（Mel-Frequency Cepstral Coefficients，MFCC）。**Se trata de un sistema de transmisión de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos
 
-**Resolution trade.**FFT más grande = mejor resolución de frecuencia pero peor resolución de tiempo. 25 ms / 10 ms es el audio-ML predeterminado; 50 ms / 12.5 ms para la música; 5 ms / 2 ms para la detección transitoria (batería, plosivos).
+**分辨率取舍（Resolution Trade）。**FFT 越长, frecuencia de resolución cada vez mayor, pero el tiempo de resolución cada vez menor.
 
 ```figure
 spectrogram-window
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: Enmarque la forma de onda
+### 第 1 步:对波形分(Pase 1: enmarcar la forma de onda)
 
 ```python
 def frame(signal, frame_len, hop):
@@ -47,9 +47,9 @@ def frame(signal, frame_len, hop):
     return [signal[i * hop : i * hop + frame_len] for i in range(n)]
 ```
 
-Un clip de 10 segundos de 16 kHz con `frame_len=400, hop=160`y produce 998 cuadros.
+Un episodio de 10 segundos 16 kHz de frecuencia en`frame_len=400, hop=160`时会产生 998 ──
 
-### Paso 2: Ventana Hann
+### 第 2 步:Hann 窗(Pase 2: Ventana Hann)
 
 ```python
 import math
@@ -58,9 +58,9 @@ def hann(N):
     return [0.5 * (1 - math.cos(2 * math.pi * n / (N - 1))) for n in range(N)]
 ```
 
-Multiplicar el elemento con la inteligencia antes de la FFT. Elimina la fuga espectral causada por el truncado en puntos finales no cero.
+En el FFT, el factor de fuga de los elementos se elimina en la intersección de los puntos de intersección de los elementos de la FFT.
 
-### Paso 3: magnitud de la FST
+### Sección 3: Estadio de la magnitud de la FTE
 
 ```python
 def stft_magnitude(signal, frame_len=400, hop=160):
@@ -69,9 +69,9 @@ def stft_magnitude(signal, frame_len=400, hop=160):
     return [magnitudes(dft([w * s for w, s in zip(win, f)])) for f in frames]
 ```
 
-Utilizaciones en la producción `torch.stft`o `librosa.stft`El ciclo aquí es pedagógico; se ejecuta en cortos clips en`code/main.py`¿ Qué ?
+Productos y medio ambiente`torch.stft`O `librosa.stft`(La base de la adopción de la FFT y la medición de la velocidad) ◊ El ciclo de la enseñanza se utiliza en el`code/main.py`En el medio de la obra.
 
-### Paso 4: banco de filtros de mel
+### Paso 4: el banco de filtros de mel)
 
 ```python
 def hz_to_mel(f):
@@ -95,18 +95,18 @@ def mel_filterbank(n_mels, n_fft, sr, fmin=0, fmax=None):
     return fb
 ```
 
-80 mels que cubren 08 kHz con `n_fft=400`da una`(80, 201)`Matriz. Multiplicar el `(n_frames, 201)`La magnitud de la STFT por la transposición para obtener `(n_frames, 80)`Es un espectrograma de mel.
+Cuando`n_fft=400`时, que cubre 80 8 kHz de la formación de barricas de frecuencia mayor `(80, 201)`¿Qué es eso?`(n_frames, 201)`La amplitud de la matriz de la STFT multiplicada por su transposición, obtenido `(n_frames, 80)`De la frecuencia de la música.
 
-### Paso 5: registro de correo electrónico
+### Paso 5: para el número de caracteres
 
 ```python
 def log_mel(mel_spec, eps=1e-10):
     return [[math.log(max(v, eps)) for v in frame] for frame in mel_spec]
 ```
 
-Alternativas comunes: `librosa.power_to_db`(dB normalizado en referencia),`10 * log10(power + eps)`. Whisper utiliza un clip más involucrado + normaliza la rutina (ver Whisper's `log_mel_spectrogram`¿Qué es lo que se hace?
+常见替代方式包括 `librosa.power_to_db`(en relación con la referencia de la integración) y`10 * log10(power + eps)`❖ Susurro Uso de más complejos procesos de corte y integración, ver`log_mel_spectrogram`¿Qué es eso?
 
-### Paso 6: CFCM
+### Sección 6: CFCM
 
 ```python
 def dct_ii(x, n_coeffs):
@@ -117,58 +117,58 @@ def dct_ii(x, n_coeffs):
     ]
 ```
 
-Aplicar DCT a cada marco de log-mel, mantener los primeros 13 coeficientes. Esa es su matriz MFCC. El primer coeficiente se cae generalmente (que codifica la energía total).
+Para cada uno de los factores que se ejecutan en el DCT, se conservan los 13 coeficientes, obtenidos por la MFCC.
 
-## Usalo
+## 实际应用(Use It)
 
-La pila de 2026:
+Tecnología de 2026:
 
-| Task | Features |
+| 任务 | 特征 |
 |------|----------|
-| ASR (Whisper, Parakeet, SeamlessM4T) | 80 log-mels, 10 ms hop, 25 ms window |
-| TTS acoustic model (VITS, F5-TTS, Kokoro) | 80 mels, 5–12 ms hop for fine temporal control |
-| Audio classification (AST, PANNs, BEATs) | 128 log-mels, 10 ms hop |
-| Speaker embedding (ECAPA-TDNN, WavLM) | 80 log-mels or raw-waveform SSL |
-| Music (MusicGen, Stable Audio 2) | EnCodec discrete tokens (not mels) |
-| Keyword spotting | 40 MFCCs for tiny devices |
+| ASR（Whisper、Parakeet、SeamlessM4T） | 80 维对数梅尔特征，帧移 10 ms，窗长 25 ms |
+| 文本转语音（Text-to-Speech，TTS）声学模型（VITS、F5-TTS、Kokoro） | 80 维梅尔特征，帧移 5–12 ms，以精细控制时序 |
+| 音频分类（AST、PANNs、BEATs） | 128 维对数梅尔特征，帧移 10 ms |
+| 说话人嵌入（ECAPA-TDNN、WavLM） | 80 维对数梅尔特征，或原始波形自监督学习（Self-Supervised Learning，SSL） |
+| 音乐（MusicGen、Stable Audio 2） | EnCodec 离散词元（不是梅尔特征） |
+| 关键词检测 | 面向微型设备的 40 维 MFCC |
 
-Regla de oro: **if you are not working on music, start with 80 log-mels.**La carga de la prueba está en cualquier desviación.
+经验法则:**只要不是处理音乐，就先用 80 维对数梅尔特征。** Adopción de otras configuraciones requiere proveer pruebas
 
-## Las trampas que todavía se envían en 2026
+## 2026 años todavía entrar en producción problemas(Trampas que todavía envían en 2026)
 
-- **Mel count mismatch.**Entrenamiento con 80 mels, inferencia con 128 mels, fallo silencioso, registro de la forma de la característica en ambos extremos.
-- **Sample-rate mismatch upstream.**Los Mels calculados a 22,05 kHz se ven diferentes a los 16 kHz.
-- **dB vs log.**Whisper espera log-mel, no dB-mel. Algunas tuberías HF se detecten automáticamente, su código personalizado no lo hará.
-- **Normalization drift.**Normalización de la producción durante el entrenamiento, normalización global durante la inferencia.
-- **Leakage from padding.**El empate cero en el extremo de un clip produce un espectro plano en los marcos traseros.
+- **梅尔维数不匹配。**Entrenamiento con 80 dimensiones, la idea con 128 dimensiones, será silencioso y fallar.
+- **上游采样率不匹配。**Las características de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de la base de datos de datos de la base de datos de datos de la base de datos de datos de la base de datos de datos de la base de datos de datos de la base de datos de datos de la base de datos de datos de datos de la base de datos de datos de datos de la base de datos de datos de datos de datos de la base de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de datos de
+- **分贝与对数混淆。**Susurro  Requiere a las características de la persona, en lugar de las características de la persona.
+- **归一化漂移。**训练时逐语句归结,推理时却使用全局归结.                                                                                                                                                                                                                                                     
+- **填充导致泄漏。**En el último tiempo, el término "quadro" se utiliza para la traducción de "quadro".
 
-## Envío
+## 交付成果(Envío)
 
-Salvo como`outputs/skill-feature-extractor.md`La habilidad selecciona el tipo de característica, el recuento de mel, el marco/salto y la normalización para un objetivo de modelo determinado.
+保存为                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `outputs/skill-feature-extractor.md` Esta habilidad se utiliza para seleccionar los tipos de características de los modelos de un determinado objetivo, los niveles de tamaño, la longitud y la movilidad, así como el modo de integración.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**- ¿ Qué ?`code/main.py`. Sintetiza una chirp (frecuencia barrida 200 → 4000 Hz) e imprime el argmax mel bin por fotograma.
-2. **Medium.**Re-corre con `n_mels`En el`{40, 80, 128}`y `frame_len`En el`{200, 400, 800}`¿Cuál combinación resuelve mejor el chimp?
-3. **Hard.**Implementación `power_to_db`y comparar la precisión de ASR de un pequeño clasificador CNN en AudioMNIST utilizando (a) el registro de datos en bruto, (b) el dB-mel con `ref=max`, (c) MFCC-13 + delta + delta-delta.
+1. **简单。**运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`△ se compone de la frecuencia de la señal de la señal de la frecuencia de 200 → 4000 Hz), y se imprime cada un de los valores máximos de la frecuencia de la señal de la señal de la frecuencia de la señal.
+2. **中等。**¿ Qué ?`n_mels`设为 `{40, 80, 128}`,将 `frame_len`设为 `{200, 400, 800}`¿Qué tipo de combinación puede distinguir mejor las señales de frecuencia?
+3. **困难。**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             `power_to_db`, en AudioMNIST , en la pequeña CNN , en el sistema de noticias de la radio y televisión , en el sistema de noticias de la radio y televisión , en el sistema de noticias de la radio y televisión , en el sistema de noticias de la radio y televisión , en el sistema de noticias de la radio y televisión , en el sistema de noticias de la radio y televisión , en el sistema de noticias de la radio y televisión , en el sistema de noticias de la radio y televisión , en el sistema de noticias de la radio y televisión , en el sistema de noticias de la radio y televisión , en el sistema de noticias de la radio y televisión , en el sistema de televisión , en el sistema de televisión , en el sistema de televisión , en el sistema de televisión , en el sistema de televisión , en el sistema de televisión , en el sistema de televisión , en el sistema de televisión , en el sistema de televisión , en el sistema de televisión , en el sistema de televisión , en el sistema de televisión , en el sistema de televisión , en el sistema de televisión , en el sistema de televisión , en el sistema de televisión , en el sistema de televisión , en el sistema de televisión , en el programa de televisión , en el cual se utiliza para comparar el mismo .`ref=max`La CFP-13 + 1 de la CFP-13 + 1 de la CFP-13 + 2 de la CFP-13 + 2 de la CFP-13 + 2 de la CFP-13 + 3 de la CFP-13 + 3 de la CFP-13 + 3 de la CFP-13 + 3 de la CFP-13 + 3 de la CFP-13 + 3 de la CFP-13 + 3 de la CFP-13 + 3 de la CFP-13 + 3 de la CFP-13 + 3 de la CFP-13 + 3 de la CFP-13 + 3 de la CFP-13 + 3 de la CFP-13 + 3 de la CFP-13 + 3 de la CFP-13 + 3 de la CFP-13 + 3 de la CFP-13 + 3 de la CFP-13 + 3 de la CFP-13 + 3 de la CFP-13 + 3 de la CFP-13 + 4 de la CFP-13 + 4 de la CFP-13 + 4 de la CFP-13 + 4 de la CFP-13 + 4 de la CFP-13 + 4 de la CFP-13 + 5 de la CFP-13 + 5 de la CFP-13 + 5 de la CFP-13 + 5 de la CFP-13 + 5 de la CFP-13 + 5 de la CFP-13 + 5 de la CFP++++++++++++ de la CFP++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Frame | A slice | 25 ms chunk of waveform fed to one FFT. |
-| Hop | Stride | Samples between consecutive frames; 10 ms is ASR default. |
-| Window | Hann/Hamming thing | Point-wise multiplier that tapers the frame edges to zero. |
-| STFT | Spectrogram generator | Framed + windowed FFT; yields time × frequency matrix. |
-| Mel | Warped frequency | Log-perception scale; `m = 2595·log10(1 + f/700)`. |
-| Filterbank | The matrix | Triangular filters that project STFT onto mel bins. |
-| Log-mel | Whisper's input | `log(mel_spec + eps)`; standardized in 2026. |
-| MFCC | Old-school feature | DCT of log-mel; 13 coeffs, decorrelated. |
+| 帧（Frame） | 一个切片 | 输入一次 FFT 的 25 ms 波形片段。 |
+| 帧移（Hop） | 步幅 | 相邻帧之间的采样点数；ASR 默认 10 ms。 |
+| 窗（Window） | Hann/Hamming 那类东西 | 逐点相乘，让帧边缘逐渐降至零的函数。 |
+| 短时傅里叶变换（STFT） | 频谱图生成器 | 分帧加窗后做 FFT，生成时间 × 频率矩阵。 |
+| 梅尔（Mel） | 变换后的频率 | 对数感知刻度；`m = 2595·log10(1 + f/700)`。 |
+| 滤波器组（Filterbank） | 那个矩阵 | 将 STFT 投影到梅尔频率桶的三角滤波器。 |
+| 对数梅尔特征（Log-Mel） | Whisper 的输入 | `log(mel_spec + eps)`；2026 年已标准化。 |
+| 梅尔频率倒谱系数（MFCC） | 传统特征 | 对对数梅尔特征做 DCT；13 个去相关系数。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Davis, Mermelstein (1980). Comparison of parametric representations for monosyllabic word recognition](https://ieeexplore.ieee.org/document/1163420) el documento de la MFCC.
-- [Stevens, Volkmann, Newman (1937). A Scale for the Measurement of the Psychological Magnitude Pitch](https://pubs.aip.org/asa/jasa/article-abstract/8/3/185/735757/) la escala mel original.
-- [OpenAI — Whisper source, log_mel_spectrogram](https://github.com/openai/whisper/blob/main/whisper/audio.py) leer la aplicación de referencia.
-- [librosa feature extraction docs](https://librosa.org/doc/main/feature.html) referencia para `mfcc`¿ Qué ?`melspectrogram`, y salta / ventana.
-- [NVIDIA NeMo — audio preprocessing](https://docs.nvidia.com/deeplearning/nemo/user-guide/docs/en/main/asr/asr_all.html#featurizers) tubería a escala de producción para los modelos Parakeet + Canary.
+- [Davis、Mermelstein（1980）：单音节词识别的参数表示比较](https://ieeexplore.ieee.org/document/1163420)El proyecto de ley de la CFP se ha desarrollado en el marco de la CFP.
+- [Stevens、Volkmann、Newman（1937）：测量音高心理量值的刻度](https://pubs.aip.org/asa/jasa/article-abstract/8/3/185/735757/)El tema es el tema de la historia de la historia.
+- [OpenAI：Whisper 源码中的 log_mel_spectrogram](https://github.com/openai/whisper/blob/main/whisper/audio.py):阅读参考实现。
+- [librosa 特征提取文档](https://librosa.org/doc/latest/api/feature.html)¿Qué es esto ?`mfcc`¿Qué es esto?`melspectrogram`Y la referencia de la función de movimiento y ventana.
+- [NVIDIA NeMo：音频预处理](https://docs.nvidia.com/deeplearning/nemo/user-guide/docs/en/main/asr/asr_all.html#featurizers): Façãtur Parakeet 和 Canary 模型的生产级流水线──

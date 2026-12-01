@@ -1,69 +1,69 @@
-# Cloning de voz y conversión de voz
+# 声音克隆与声音转换(Cloning de voz y conversión de voz)
 
-> La clonación de voz lee tu texto en la voz de otra persona. La conversión de voz reescribe tu voz en la de otra persona mientras se conserva lo que dijiste. Ambos se apoyan en la misma descomposición: la identidad del hablante separada del contenido.
+> 声克隆使用别人的声音朗读你的文本;声音转换保留你所说的内容,而将声音转变为别人的声音. Ambas dependen de la misma descomposición:
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 06 (Speaker Recognition), Phase 6 · 07 (TTS)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 06（说话人识别），阶段 6 · 07（文本转语音）
+**Time:** ~75 分钟
 
-## El problema
+## 问题(El problema)
 
-En 2026, un clip de audio de 5 segundos es suficiente para producir un clon de alta calidad de la voz de cualquier persona con una GPU de consumo. ElevenLabs, F5-TTS, OpenVoice v2, VoiceBox envían todos clonamiento de cero disparos o pocos disparos. La tecnología es una bendición (accesividad TTS, doblaje, voces asistentes) y un arma (llamadas de estafa, deepfakes políticos, robo de IP).
+2026 años, el uso de GPU de consumo y 5 segundos de audio está disponible para hacer un clón de alta calidad de cualquier persona. ElevenLabs, F5-TTS, OpenVoice v2 y VoiceBox ofrecen un modelo o un pequeño ejemplar de clón. Esta tecnología puede beneficiar al usuario.
 
-Dos tareas estrechamente relacionadas:
+两项密切相关任务:
 
-- **Voice cloning (TTS-side):**texto + 5 segundos de voz de referencia → audio en esa voz.
-- **Voice conversion (speech-side):**Audio fuente (persona A diciendo X) + voz de referencia de la persona B → audio de B diciendo X.
+- **声音克隆（Voice Cloning，文本转语音侧）：**文本 + 5 秒参考声音 → El sonido dice que el sonido
+- **声音转换（Voice Conversion，语音侧）：**源音频(A decir X) + B 的参考声音 → B decir X 的音频。
 
-Ambos factorizan una forma de onda en (contenido, altavoz, prosodia) y recombinan contenido de una fuente con altavoz de otra.
+ ambos se desmoronarán en contenido  habla y ley, reorganizando el contenido de una fuente con el de otra fuente como personaje de la conversación
 
-La principal restricción que ahora se embarca en 2026:**watermarking and consent gates are legally required in the EU (AI Act, enforceable August 2026) and in California (AB 2905, effective 2025)**Su oleoducto debe emitir una marca de agua inaudible y rechazar clones no consensuados.
+Un elemento clave en el año 2026 es:**欧盟（《人工智能法案》，2026 年 8 月开始执行）和加利福尼亚州（AB 2905，2025 年生效）在法律上要求水印与授权门控** La línea de agua debe estar inscrita en el agua, y rechazar el clorón no aprobado.
 
-## El concepto
+## 概念(El concepto)
 
-![Voice cloning vs conversion: factorize, swap speaker, recombine](../assets/voice-cloning.svg)
+![声音克隆与转换：分解、替换说话人、重新组合](../assets/voice-cloning.svg)
 
-**Zero-shot cloning.**Pasar un clip de 5 segundos a un modelo que ha sido entrenado en miles de altavoces. El codificador de altavoces mapea el clip a un altavoces que se incorpora; el decodificador TTS condiciones en esa incorporación más texto.
+**零样本克隆（Zero-Shot Cloning）。**Introducir un video de 5 segundos en un modelo de entrenamiento de miles de personas.
 
-Utilizado por: F5-TTS (2024), YourTTS (2022), XTTS v2 (2024), OpenVoice v2 (2024).
+采用者包括F5-TTS(2024) 、YourTTS(2022) 、XTTS v2(2024) 、OpenVoice v2(2024) 👇
 
-**Few-shot fine-tuning.**El programa de audio de la audiencia de la audiencia de la audiencia de la audiencia de la audiencia de la audiencia de la audiencia de la audiencia de la audiencia de la audiencia de la audiencia de la audiencia de la audiencia de la audiencia de la audiencia de la audiencia de la audiencia de la audiencia de la audiencia de la audiencia de la audiencia de la audiencia de la audiencia de la audiencia de la audiencia de la audiencia de la audiencia de la audiencia de la audiencia de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de audición de la audición de la audición de la audición de audición de la audición de la audición de la audición de audición de la audición de audición de la audición de la audición de audición de la audición de audición de la audición de audición de la audición de audición de la audición de audición de la audición de audición de la audición de la audición de la audición de audición de audición de la audición de la audición de la audición de la audición de audición de la audición de la audición de la audición de la audición de audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición de la audición
+**少样本微调（Few-Shot Fine-Tuning）。**录制目标声音 530 分钟, realizar un小时低秩适配, en el modelo básico, la calidad de la modalidad es muy baja, el nivel de adaptación es muy bajo, el nivel de adaptación es muy bajo, el nivel de adaptación es muy bajo, el nivel de adaptación es muy bajo, el nivel de adaptación es muy bajo, el nivel de adaptación es muy bajo, el nivel de adaptación es muy bajo, el nivel de adaptación es muy bajo, el nivel de adaptación es muy bajo, el nivel de adaptación es muy bajo, el nivel de adaptación es muy bajo, el nivel de adaptación es muy bajo y el nivel de adaptación es muy bajo.
 
-**Voice conversion (VC).**Dos familias:
+**声音转换（Voice Conversion，VC）。**Se trata de:
 
-- **Recognition-synthesis.**ejecuta un modelo similar a ASR para extraer la representación de contenido (por ejemplo, posteriors fonéticos blandos, PPGs), luego sintetizar con el incrustamiento de altavoces objetivo. Robusto para el lenguaje y el acento.
-- **Disentanglement.**Entrenar un autoencoder que separa el contenido, el altavoz y la prosodia en un espacio latente en el cuello de botella. Swap altavoz que se incorpora en la inferencia. Calidad menor pero más rápida. Utilizado por AutoVC (2019), VITS-VC variantes.
+- **识别–合成（Recognition-Synthesis）。**Utiliza el modelo similar a la auto-identificación de voz para extraer contenido, como la probabilidad de probabilidad de la voz de un idioma o de un idioma, y la probabilidad de la voz de un idioma o de un idioma o de un idioma o de un idioma o de un idioma o de un idioma o de un idioma o de un idioma o de un idioma o de un idioma o de un idioma o de un idioma o de un idioma o de un idioma o de un idioma o de un idioma o de un idioma o de un idioma o de un idioma o de un idioma o de un idioma o de un idioma o de un idioma o de un idioma o de un idioma o de otro.
+- **解耦（Disentanglement）。** entrenar a sí mismo en el espacio potencial de la botella, separarse del contenido, hablar y hablar, sugerir el tiempo de sustituir el discurso para que se incrustara── menor calidad pero más rápido, AutoVC(2019) y VITS-VC 
 
-**Neural codec-based cloning (2024+).**VALL-E, VALL-E 2, NaturalSpeech 3, VoiceBox  tratan el audio como tokens discretos de SoundStream / EnCodec, entrenan un modelo autorregresivista o de coincidencia de flujo sobre los tokens de codec.
+**基于神经编解码器的克隆（Neural Codec-Based Cloning，2024 年以后）。**VALL-E、VALL-E 2、NaturalSpeech 3、VoiceBox 将音频视为 SoundStream / EnCodec's离散词元, en estos términos se entrenan en modelos de auto-regreso o de flujo de compatibilidad.
 
-### El poco de ética, no un paralelo
+### 伦理不是附加功能(El poco de ética, no un paralelo)
 
-**Watermarking.**PerTh (Perth) y SilentCipher (2024) incorporan un ID de ~16-32 bits imperceptiblemente en el audio. Sobrevive al reencodificación, transmisión y edición común.
+**水印（Watermarking）。**Perth) con SilentCipher (en 2024) se utilizará en 1632 lugares de audio, los oídos humanos no pueden percibirla.
 
-**Consent gates.**Debe combinar cada salida clonada con un registro de consentimiento verificable. "Yo, Rohit, el 2026-04-22, autorizar esta voz para el propósito X".
+**授权门控（Consent Gates）。**Cada uno de los productos de Klon debe estar conectado a un registro de consentimiento verificable, por ejemplo, el personal Rohit                                                                                                                                                                                                                                                 
 
-**Detection.**AASIST, RawNet2 y Wav2Vec2-AASIST se utilizan como detectores. ASVspoof 2025 desafío publicó EERs de 0.82.3% para detectores de última generación contra ElevenLabs, VALL-E 2, y las salidas de Bark.
+**检测（Detection）。**AASIST、RawNet2、Wav2Vec2-AASIST 都 provide tester──ASVspoof 2025 挑战赛公布:面对ElevenLabs、VALL-E 2 和 Bark 输出, la tasa de error de los mejores examinadores es de 0.82.3%──
 
-### Números (2026)
+### 2026 年数据 (Números (2026))
 
-| Model | Zero-shot? | SECS (target sim) | WER (intel.) | Params |
+| 模型 | 零样本？ | SECS（目标相似度） | WER（可懂度） | 参数量 |
 |-------|-----------|--------------------|--------------|--------|
-| F5-TTS | Yes | 0.72 | 2.1% | 335M |
-| XTTS v2 | Yes | 0.65 | 3.5% | 470M |
-| OpenVoice v2 | Yes | 0.70 | 2.8% | 220M |
-| VALL-E 2 | Yes | 0.77 | 2.4% | 370M |
-| VoiceBox | Yes | 0.78 | 2.1% | 330M |
+| F5-TTS | 是 | 0.72 | 2.1% | 3.35 亿 |
+| XTTS v2 | 是 | 0.65 | 3.5% | 4.7 亿 |
+| OpenVoice v2 | 是 | 0.70 | 2.8% | 2.2 亿 |
+| VALL-E 2 | 是 | 0.77 | 2.4% | 3.7 亿 |
+| VoiceBox | 是 | 0.78 | 2.1% | 3.3 亿 |
 
-SECS > 0,70 es generalmente indistinguible del objetivo para la mayoría de los oyentes.
+Cuando el altavoz incorpora la similitud cosina, SECS)>0.70 时, la mayoría de los oyentes normalmente no pueden emitir con la diferenciación objetivo.
 
 ```figure
 sp-voice-factorize
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: descomponer con reconocimiento-síntesis (demo de código sólo en main.py)
+### Paso 1: descompone con reconocimiento-síntesis (demo de código sólo en main.py))
 
 ```python
 def clone_pipeline(ref_audio, text, target_embedder, tts_model):
@@ -72,9 +72,9 @@ def clone_pipeline(ref_audio, text, target_embedder, tts_model):
     return vocoder(mel)
 ```
 
-Conceptualmente simple; la masa de implementación es de`tts_model`y el codificador de altavoces.
+概念简单, principal realización de la cantidad de`tts_model`Y habla de gente en el ordenador.
 
-### Paso 2: clona de tiro cero con F5-TTS
+### Paso 2: clonación de tiro cero con F5-TTS)
 
 ```python
 from f5_tts.api import F5TTS
@@ -86,9 +86,9 @@ wav = tts.infer(
 )
 ```
 
-La transcripción de referencia debe coincidir exactamente con el audio; la falta de coincidencia rompe la alineación.
+参考转录必须与音频完全一致,不匹配将破坏对齐.
 
-### Paso 3: conversión de voz con KNN-VC
+### 第 3 步:用 KNN-VC 转换声音(Pase 3: conversión de voz con KNN-VC)
 
 ```python
 import torch
@@ -97,9 +97,9 @@ vc = KNNVC.load("wavlm-base-plus")
 out_wav = vc.convert(source="my_voice.wav", target_pool=["alice_1.wav", "alice_2.wav"])
 ```
 
-KNN-VC ejecuta WavLM para extraer embebidos por marco para el pool de fuentes y objetivos, luego reemplaza cada marco de origen con su vecino más cercano en el pool.
+KNN-VC utiliza WavLM 提取源音频与目标池的逐嵌入, reutiliza objetivos池中近邻替换每个源──这是非参数方法,一分钟目标语音即可使用──
 
-### Paso 4: incrustar una marca de agua
+### Paso 4: incrustar una marca de agua)
 
 ```python
 from silentcipher import SilentCipher
@@ -109,9 +109,9 @@ watermarked = sc.embed(wav, sr=24000, message=payload)
 detected = sc.detect(watermarked, sr=24000)   # returns payload bytes
 ```
 
-~ 32 bits de carga útil, detectable después de la recodificación de MP3 y ruido ligero.
+载荷约 32位,经 MP3 重编码并加入轻微噪声后仍可检测──
 
-### Paso 5: Puerta de consentimiento
+### 第 5 步:授权门控(Pase 5: puerta de consentimiento)
 
 ```python
 def cloned_inference(text, ref_audio, consent_record):
@@ -122,54 +122,54 @@ def cloned_inference(text, ref_audio, consent_record):
     return wav
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-La pila de 2026:
+Tecnología de 2026:
 
-| Situation | Pick |
+| 情况 | 选择 |
 |-----------|------|
-| 5-sec zero-shot clone, open-source | F5-TTS or OpenVoice v2 |
-| Commercial production cloning | ElevenLabs Instant Voice Clone v2.5 |
-| Voice conversion (rewriting) | KNN-VC or Diff-HierVC |
-| Many-speaker fine-tune | StyleTTS 2 + speaker adapter |
-| Cross-lingual cloning | XTTS v2 or VALL-E X |
-| Deepfake detection | Wav2Vec2-AASIST |
+| 5 秒零样本克隆、开源 | F5-TTS 或 OpenVoice v2 |
+| 商业生产克隆 | ElevenLabs Instant Voice Clone v2.5 |
+| 声音转换（改写声音） | KNN-VC 或 Diff-HierVC |
+| 多说话人微调 | StyleTTS 2 加说话人适配器 |
+| 跨语言克隆 | XTTS v2 或 VALL-E X |
+| 深度伪造检测 | Wav2Vec2-AASIST |
 
-## Las trampas
+## 常见陷(Pitras)
 
-- **Misaligned reference transcript.**F5-TTS y similares requieren que el texto de referencia coincida exactamente con el audio de referencia, incluida la puntuación.
-- **Reverberant reference.**Echo mata al clon, graba en secas y cercanas.
-- **Emotional mismatch.**La referencia de entrenamiento "alegre" produce clones alegres de todo.
-- **Language leakage.**Clonar a un hablante inglés y luego pedir al modelo que hable francés a menudo lleva el acento de todos modos; use modelos interlinguísticos (XTTS, VALL-E X).
-- **No watermark.**No se puede enviar legalmente en la UE a partir de agosto de 2026.
+- **参考转录不对齐。**F5-TTS etc. Modelo requiere que el texto de referencia se ajuste completamente con el audio de referencia, incluyendo los puntos de referencia.
+- **参考音频有混响。**El tiempo se ha convertido en un tiempo de crisis.
+- **情绪不匹配。**Con un sonido de referencia rápido, se hará que todos los productos de clón se manifiesten felices.
+- **语言泄漏。**克隆英语说话人后要求说法语,常仍带有原口音;使用跨语言模型(XTTS、VALL-E X) ⋅
+- **没有水印。**El 8 de agosto de 2026 se iniciaron entregas ilegales en la UE.
 
-## Envío
+## 交付成果(Envío)
 
-Salvo como`outputs/skill-voice-cloner.md`. Diseñar un conducto de clonación o conversión con puerta de consentimiento + marca de agua + objetivo de calidad.
+保存为                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `outputs/skill-voice-cloner.md` diseño que incluya el control de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad de la calidad.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**- ¿ Qué ?`code/main.py`.Demonstra el intercambio entre altavoces integrados calculando el cosino entre dos " altavoces" antes y después del intercambio.
-2. **Medium.**Utilice OpenVoice v2 para clonar su propia voz. Medir SECS entre referencia y clonación. Medir CER a través de Whisper.
-3. **Hard.**Aplicar el signo de agua SilentCipher a 20 clones, ejecutarlos a través de 128 kbps MP3 codificación + decodificación, detectar la carga útil.
+1. **简单。**运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊ ◊   ◊ ◊     ◊      ◊ ◊                                                                                                                                                                                                         
+2. **中等。**Usando OpenVoice v2 克隆 su propia voz, la medida de referencia entre el SECS y el Klon,并通过 Whisper 测量字符错误率(Caracter Error Rate, CER) 』
+3. **困难。**Para 20 días de producción de SilentCipher, se realizan 128 kbps MP3 编解码后检测载,报告比特准确率──
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Zero-shot clone | 5 seconds is enough | Pretrained model + speaker embedding; no training. |
-| PPG | Phonetic posteriorgram | Per-frame ASR posteriors used as language-agnostic content rep. |
-| KNN-VC | Nearest-neighbor conversion | Replace each source frame with nearest target-pool frame. |
-| Neural codec TTS | VALL-E style | AR model over EnCodec/SoundStream tokens. |
-| Watermark | Inaudible signature | Bits embedded in audio, survive re-encode. |
-| SECS | Cloning fidelity | Cosine between target and clone speaker embeddings. |
-| AASIST | Deepfake detector | Anti-spoof model; detects synthesized speech. |
+| 零样本克隆（Zero-Shot Clone） | 5 秒足够 | 预训练模型加说话人嵌入，不需训练。 |
+| 音素后验概率图（Phonetic Posteriorgram，PPG） | 音素后验图 | 逐帧 ASR 后验概率，用作语言无关内容表示。 |
+| KNN-VC | 最近邻转换 | 用最近的目标池帧替换每个源帧。 |
+| 神经编解码 TTS（Neural Codec TTS） | VALL-E 风格 | 对 EnCodec/SoundStream 词元建模的自回归模型。 |
+| 水印（Watermark） | 不可听签名 | 嵌入音频、经重编码仍保留的比特。 |
+| 说话人嵌入余弦相似度（SECS） | 克隆保真度 | 目标与克隆说话人嵌入的余弦相似度。 |
+| AASIST | 深度伪造检测器 | 检测合成语音的防伪模型。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Chen et al. (2024). F5-TTS](https://arxiv.org/abs/2410.06885) Cloning de código abierto de SOTA con disparos cero.
-- [Baevski et al. / Microsoft (2023). VALL-E](https://arxiv.org/abs/2301.02111)y [VALL-E 2 (2024)](https://arxiv.org/abs/2406.05370) TTS de codec neuronal.
-- [Qian et al. (2019). AutoVC](https://arxiv.org/abs/1905.05879) conversión de voz basada en desentrañación.
-- [Baas, Waubert de Puiseau, Kamper (2023). KNN-VC](https://arxiv.org/abs/2305.18975) VC basado en la recuperación.
-- [SilentCipher (2024) — Audio Watermarking](https://github.com/sony/silentcipher) Marca de agua de audio de 32 bits lista para producción.
-- [ASVspoof 2025 results](https://www.asvspoof.org/) detector vs sintetizador carrera de armamento, actualizada en 2026.
+- [Chen 等（2024）：F5-TTS 论文](https://arxiv.org/abs/2410.06885): Open Source el más avanzado de los ejemplos de clón.
+- [Baevski 等 / Microsoft（2023）：VALL-E 论文](https://arxiv.org/abs/2301.02111)Y [VALL-E 2 论文（2024）](https://arxiv.org/abs/2406.05370)El código de código de TTS:
+- [Qian 等（2019）：AutoVC 论文](https://arxiv.org/abs/1905.05879): Basado en la traducción de la voz
+- [Baas、Waubert de Puiseau、Kamper（2023）：KNN-VC 论文](https://arxiv.org/abs/2305.18975): Basado en la búsqueda de la voz
+- [SilentCipher（2024）：音频水印](https://github.com/sony/silentcipher): se puede utilizar en la producción de 32 位音频水印
+- [ASVspoof 2025 结果](https://www.asvspoof.org/): Competición contra los examinadores y los sintetizadores, 2026

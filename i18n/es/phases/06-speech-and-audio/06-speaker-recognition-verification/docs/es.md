@@ -1,61 +1,61 @@
-# Reconocimiento y verificación de los oradores
+# 说话人识别与验证(Reconocimiento y verificación de altavoces)
 
-> ASR pregunta "¿qué dijeron?" el reconocimiento del orador pregunta "¿quién lo dijo?" La matemática se ve igual  embebidos más cosino  pero cada decisión de producción depende de un solo número EER.
+> La forma matemática se ve igual, está enlazada en un acrónimo, pero cada decisión en la producción se centra en una tasa de error igual en el desarrollo digital.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 02 (Spectrograms & Mel), Phase 5 · 22 (Embedding Models)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 02（频谱图与梅尔特征），阶段 5 · 22（嵌入模型）
+**Time:** ~45 分钟
 
-## El problema
+## 问题(El problema)
 
-Un usuario dice una frase de contraseña. ¿Quieres saber: es esta la persona que dicen ser (*verificación*, 1:1), o es la primera persona en tu banco de inscripción (*identificación*, 1:N)?
+Usuario dice que la orden de salida, ¿quieres saber: ¿este persona es su afirmación de identidad? ¿Está usted en el primer lugar en el registro?
 
-Pre-2018: GMM-UBM + i-vectores. EER razonable pero frágil para el cambio de canal (teléfono vs portátil) y la emoción. 20182022: x-vectores (espina dorsal TDNN entrenada con margen angular). 2022+: ECAPA-TDNN y WavLM-embeddings grandes. Para 2026 el campo está dominado por tres modelos y una métrica.
+Antes de 2018 se utiliza el modelo de alto mezclado modelo de contexto generalGMM-UBM) + i-vectores, etc. La tasa de error todavía es posible, pero fácilmente se puede cambiar de vía (telefon y notes) y se ve afectado por el estado de ánimo.
 
-La métrica es **EER** tasa de error igual. Establezca su umbral de decisión para que False Accept Rate = False Reject Rate. El crossover es EER.
+Este indicador es**等错误率（Equal Error Rate，EER）**La tasa de aceptación falsa, la tasa de rechazo falsa, la tasa de rechazo falsa, la tasa de rechazo falsa, la tasa de rechazo falsa, la tasa de rechazo falsa, la tasa de rechazo falsa, la tasa de rechazo falsa, la tasa de rechazo falsa, la tasa de rechazo falsa, la tasa de rechazo falsa, la tasa de rechazo falsa, la tasa de rechazo falsa, la tasa de rechazo falsa, la tasa de rechazo falsa, la tasa de rechazo falsa, la tasa de rechazo falsa, la tasa de rechazo falsa, la tasa de rechazo falsa, la tasa de rechazo, la tasa de rechazo, la tasa de rechazo, la tasa de rechazo, la tasa de rechazo, la tasa de rechazo, la tasa de rechazo, la tasa de rechazo, la tasa de aceptación de rechazo, la tasa de aceptación de rechazo, la tasa de aceptación, la tasa de aceptación, la tasa de aceptación, la tasa de aceptación, la tasa de aceptación, la tasa de aceptación, la tasa de la tasa de aceptación, la tasa de la tasa de aceptación, la tasa de la tasa de la tasa de rechazo, la tasa de la tasa de rechazo, la tasa de la tasa de rechazo, la tasa de la tasa de rechazo, la tasa de la tasa de rechazo, la tasa de la tasa de rechazo, la tasa de rechazo, la tasa de la tasa de rechazo, la tasa de rechazo, la tasa de rechazo, la tasa de rechazo, la tasa de rechazo, la tasa de rechazo, la tasa de rechazo, la tasa de rechazo, la tasa de rechazo, la tasa de rechazo, la tasa de la tasa de rechazo, la tasa de rechazo, la tasa de rechazo, la tasa de rechazo, la tasa de rechazo, la tasa de la tasa de rechazo, la tasa de rechazo, la tasa de rechazo, la tasa de la tasa de rechazo, la tasa de rechazo, la tasa de la tasa de rechazo, la cual se utiliza la tasa de la tasa de la tasa de rechazo, la tasa de la tasa de rechazo, la cual se utiliza la tasa de la tasa de la tasa de rechazo, la cual se utiliza la tasa de la tasa de la tasa
 
-## El concepto
+## 概念(El concepto)
 
-![Enrollment + verification pipeline with embedding + cosine + EER](../assets/speaker-verification.svg)
+![通过嵌入、余弦与等错误率实现注册及验证的流水线](../assets/speaker-verification.svg)
 
-**The pipeline.**Inscripción: grabar 530 segundos del altavoz objetivo; calcular una incorporación de dimensión fija (192-d para ECAPA-TDNN, 256-d para WavLM-large). Verificación: obtener la incorporación de la expresión de prueba; calcular la similitud cosina; comparar con un umbral.
+**流水线（Pipeline）。**Registro de tiempo de registro objetivo de la lengua 530 秒音频, calcular determinación de tiempo de inserción ⋅ ECAPA-TDNN 为 192 维,WavLM-large 为 256 维) ⋅
 
-**ECAPA-TDNN (2020, still dominant 2026).**Enfatizado de la atención de canal, propagación y agregación - red neuronal de retraso en el tiempo. Bloques de convoluciones 1D con excitación de apretón, concentración de atención multi-cabeza, seguido de una capa lineal a 192-d. Entrenado en VoxCeleb 1+2 (2,700 altavoces, 1.1M pronunciamientos) con pérdida de margen angular aditiva (AAM-softmax).
+**ECAPA-TDNN（2020，2026 年仍占主导）。**强化通道注意力、传播与聚聚合的时延神经网络(Emphasized Channel Attention, Propagation and Aggregation - Time-Delay Neural Network) ⋅ Adopción de un impulso de compresión de un volumen de bloques、多头注意力池化, re-connection mapping to 192 维的线性层── en VoxCeleb 1+2 ((2,700 名说话人、110条万语句) ⋅ adición de ángulos interseparación sobre el aumento de la diferenciación de los niveles de la información.
 
-**WavLM-SV (2022+).**Ajuste la columna vertebral de SSL de WavLM con pérdida de AAM.
+**WavLM-SV（2022 年以后）。**Utilizando AAM 损失微调已预训练的 WavLM-large 自监督学习(Self-Supervised Learning,SSL) 骨干──质量更高但更慢,大小超过300 MB, en comparación con otro programa de 15 MB──
 
-**x-vector (baseline).**TDNN + estadísticas de agrupación. clásico; todavía útil en CPU / borde.
+**x-vector（基线）。**时延神经网络 (TDNN) 加统计池化──经典方案, en el CPU 和边端 todavía tiene valor──
 
-**AAM-softmax.**Softmax estándar con margen añadido `m`en el espacio angular: `cos(θ + m)`Las fuerzas de separación angular entre clases.`m=0.2`, escala `s=30`¿ Qué ?
+**AAM-softmax。**En el estándar de la suavidad de la escala de espacio`m`,正确类别 `cos(θ + m)`, forzar diferentes clases en ángulos separados.`m=0.2`、 reducción de los números `s=30`¿Qué es eso?
 
-### Punto de juego
+### 打分(Punto de juego)
 
-- **Cosine**La decisión basada en el umbral.
-- **PLDA (Probabilistic LDA).**Embedings de proyectos en un espacio latente donde el mismo altavoz vs altavoz diferente tiene una proporción de probabilidad de forma cerrada. Añadido en la parte superior del cosino para una reducción de EER de +1020%. estándar pre-2020; ahora solo se utiliza en configuraciones cerradas.
-- **Score normalization.** `S-norm`o `AS-norm`La normalización de cada puntuación en relación con una cohorte de medios imposter y etc. Es esencial para la evaluación de distintos dominios.
+- Registrar entre el registro y el registro**余弦相似度（Cosine）**, según la decisión de valor.
+- **概率线性判别分析（Probabilistic Linear Discriminant Analysis，PLDA）。**Se incorporará proyección a un espacio potencial, en el que se puede calcular la similitud de cierre entre personas que hablan con personas diferentes.
+- **分数归一化（Score Normalization）。** `S-norm`O `AS-norm`Según un grupo de participantes, el valor medio y el estándar de diferenciación de cada uno de ellos, la evaluación en distintos ámbitos es indispensable.
 
-### Números que usted debe saber (2026)
+### 应了解的 2026年数据(Números que usted debe saber (2026))
 
-| Model | VoxCeleb1-O EER | Params | Throughput (A100) |
+| 模型 | VoxCeleb1-O 等错误率 | 参数量 | 吞吐量（A100） |
 |-------|-----------------|--------|-------------------|
-| x-vector (classic) | 3.10% | 5 M | 400× RT |
-| ECAPA-TDNN | 0.87% | 15 M | 200× RT |
-| WavLM-SV large | 0.42% | 316 M | 20× RT |
-| Pyannote 3.1 segmentation + embedding | 0.65% | 6 M | 100× RT |
-| ReDimNet (2024) | 0.39% | 24 M | 100× RT |
+| x-vector（经典） | 3.10% | 500 万 | 400× 实时 |
+| ECAPA-TDNN | 0.87% | 1500 万 | 200× 实时 |
+| WavLM-SV large | 0.42% | 3.16 亿 | 20× 实时 |
+| Pyannote 3.1 分段与嵌入 | 0.65% | 600 万 | 100× 实时 |
+| ReDimNet（2024） | 0.39% | 2400 万 | 100× 实时 |
 
-### Diarización
+### 说话人分离(Diarización)
 
-"Quién habló cuando" en un clip de altavoces. Pipeline: VAD → segmento → incrusta cada segmento → grupo (aglomerativo o espectral) → límites suaves.`pyannote.audio`3.1, que agrupa la segmentación de altavoces + incorporación + agrupación detrás de una llamada. 2026 SOTA DER en AMI es de ~ 15% (descenso del 23% en 2022).
+确定多人音频中谁在何时说话──流水线为:语音活动检测(Voice Activity Detection,VAD)→ 分段 → 每段提取嵌入 → 聚类(凝聚式或谱聚类)→ 平滑边界──现代技术 `pyannote.audio`3.1 El número de palabras en el segmento de persona, la inserción y el envase de la clase se utilizarán de forma única. En el AMI de 2026, la tasa de error de persona en el discurso más avanzado se situó en un 15%, por debajo del 23% de 2022.
 
 ```figure
 sp-eer-crossover
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: incorporación de juguetes de las estadísticas de la MFCC
+### 第 1 步: desde MFCC 统计量构造教学嵌入(Pase 1: juego de incorporación de las estadísticas de la MFCC)
 
 ```python
 def embed_mfcc_stats(signal, sr):
@@ -68,9 +68,9 @@ def embed_mfcc_stats(signal, sr):
     return mean + std  # 26-d
 ```
 
-No SOTA por una milla  sólo para la enseñanza. `code/main.py`utiliza esto como prueba de concepto en los datos de altavoces sintéticos.
+No es el método más avanzado, sólo para enseñar.`code/main.py`En sintético habla, se utiliza en datos de la gente para hacer la prueba de conceptos.
 
-### Paso 2: similitud cosina + umbral
+### Paso 2: similitud cosínica + umbral)
 
 ```python
 def cosine(a, b):
@@ -83,7 +83,7 @@ def verify(enroll, test, threshold=0.75):
     return cosine(enroll, test) >= threshold
 ```
 
-### Paso 3: EER de pares de similitudes
+### Sección 3: desde el cálculo de la similaridad a la EER (Etapía 3: EER a partir de parejas de similitud)
 
 ```python
 def eer(same_scores, diff_scores):
@@ -97,9 +97,9 @@ def eer(same_scores, diff_scores):
     return (best[0] + best[1]) / 2, best[2]
 ```
 
-Las devoluciones (eer, threshold_at_eer) reportan ambas.
+返回等错误率及对应值 (RETRIT)                                                                                                                                                                                                                                                      
 
-### Paso 4: producción con SpeechBrain
+### 第 4 步: con SpeechBrain 实现生产方案(Pase 4: producción con SpeechBrain)
 
 ```python
 from speechbrain.pretrained import EncoderClassifier
@@ -113,7 +113,7 @@ score = clf.similarity(enroll, clf.encode_batch(load("test.wav"))).item()
 verdict = score > 0.25   # ECAPA typical threshold; tune on your data
 ```
 
-### Paso 5: Diario con nota de piña
+### 第5 步: con nota de piano hacer la conversación
 
 ```python
 from pyannote.audio import Pipeline
@@ -124,53 +124,53 @@ for turn, _, speaker in diarization.itertracks(yield_label=True):
     print(f"{turn.start:.1f}–{turn.end:.1f}  {speaker}")
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-La pila de 2026:
+Tecnología de 2026:
 
-| Situation | Pick |
+| 情况 | 选择 |
 |-----------|------|
-| Closed-set 1:1 verification, edge | ECAPA-TDNN + cosine threshold |
-| Open-set verification, cloud | WavLM-SV + AS-norm |
-| Diarization (meetings, podcasts) | `pyannote/speaker-diarization-3.1` |
-| Anti-spoofing (replay / deepfake detection) | AASIST or RawNet2 |
-| Tiny embedded (KWS + enrollment) | Titanet-Small (NeMo) |
+| 封闭集 1:1 验证、边缘端 | ECAPA-TDNN 加余弦阈值 |
+| 开放集验证、云端 | WavLM-SV 加 AS-norm |
+| 说话人分离（会议、播客） | `pyannote/speaker-diarization-3.1` |
+| 防伪（重放 / 深度伪造检测） | AASIST 或 RawNet2 |
+| 微型嵌入式设备（关键词检测加注册） | Titanet-Small（NeMo） |
 
-## Las trampas
+## 常见陷(Pitras)
 
-- **Channel mismatch.**Modelo entrenado en VoxCeleb (vídeo web) ≠ audio de llamada telefónica. Siempre evalúa en el canal objetivo.
-- **Short utterances.**El EER se degrada marcadamente por debajo de los 3 segundos de audio de prueba.
-- **Enrollment with noise.**Una inscripción ruidosa envenena el anclaje.
-- **Fixed threshold across conditions.**Siempre sintonice el umbral en un conjunto de desarrollo prolongado del dominio objetivo.
-- **Cosine on non-normalized embeddings.**L2-normalizan primero; de lo contrario la magnitud domina.
+- **通道不匹配。**VoxCeleb (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en inglés) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en) (en)
+- **语句过短。**测试音频短于3秒时,EER rápidamente empeoró.
+- **带噪注册。**Una 条杂注册音频就会污染参考点──至少使用3 条干净样本并取平均──
+- **跨条件固定阈值。**始终在来自目标领域的留出开发集上调值──
+- **对未归一化嵌入使用余弦。**Antes de hacer L2 归一化, en caso contrario la magnitud del valor se ejecutará en el resultado.
 
-## Envío
+## 交付成果(Envío)
 
-Salvo como`outputs/skill-speaker-verifier.md`- Selección de modelo, protocolo de inscripción, plan de ajuste de umbral y garantías de fraude.
+保存为                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `outputs/skill-speaker-verifier.md` Selección de modelos, acuerdo de registro, programa de mejoras de valor y medidas de prevención contra el fraude.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**- ¿ Qué ?`code/main.py`. Construye altavoces sintéticos (profiles de tono diferentes), registra y calcula EER en una lista de ensayos de 100 pares.
-2. **Medium.**Utilice el ECAPA SpeechBrain en 30 declaraciones VoxCeleb1 (5 altavoces × 6 cada uno).
-3. **Hard.**Construir el registro completo → diario → verificar la tubería con `pyannote.audio`Evaluar el DER en el set de desarrollo de AMI.
+1. **简单。**运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py` Construye un conjunto de diferentes grupos de ensayos, se registra y calcula el EER en 100 de las listas de ensayos.
+2. **中等。**En 30 条 VoxCeleb1 语句上使用SpeechBrain ECAPA(5 名说话人,每人 6 条),分别用余弦与PLDA 计算 EER。
+3. **困难。**¿ Qué ?`pyannote.audio`构建完整注册 → 说话人分离 → 验证流水线, en AMI 开发集评估说话人分离错误率──
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| EER | The headline metric | Threshold where False Accept = False Reject. |
-| Verification | 1:1 | "Is this Alice?" |
-| Identification | 1:N | "Who is speaking?" |
-| Open-set | Unknown possible | Test set can contain unenrolled speakers. |
-| Enrollment | Registering | Computing a speaker's reference embedding. |
-| AAM-softmax | The loss | Softmax with additive angular margin; forces cluster separation. |
-| PLDA | Classic scoring | Probabilistic LDA; likelihood-ratio scoring on top of embeddings. |
-| DER | Diarization metric | Diarization Error Rate — miss + false alarm + confusion. |
+| 等错误率（EER） | 核心指标 | 错误接受率等于错误拒绝率的阈值处的错误率。 |
+| 验证（Verification） | 1:1 | “这是 Alice 吗？” |
+| 辨识（Identification） | 1:N | “是谁在说话？” |
+| 开放集（Open-Set） | 可能未知 | 测试集可以包含未注册说话人。 |
+| 注册（Enrollment） | 登记 | 计算说话人的参考嵌入。 |
+| AAM-softmax | 那个损失函数 | 带加性角度间隔的 softmax，强制簇间分离。 |
+| 概率线性判别分析（PLDA） | 经典打分 | 在嵌入上进行似然比打分的概率线性判别分析。 |
+| 说话人分离错误率（Diarization Error Rate，DER） | 说话人分离指标 | 漏检加误报加说话人混淆。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Snyder et al. (2018). X-Vectors: Robust DNN Embeddings for Speaker Recognition](https://www.danielpovey.com/files/2018_icassp_xvectors.pdf) el clásico papel de inserción profunda.
-- [Desplanques et al. (2020). ECAPA-TDNN](https://arxiv.org/abs/2005.07143) arquitectura dominante 20202026.
-- [Chen et al. (2022). WavLM: Large-Scale Self-Supervised Pre-Training for Full Stack Speech Processing](https://arxiv.org/abs/2110.13900) Espionaje SSL para SV y diarización.
-- [Bredin et al. (2023). pyannote.audio 3.1](https://github.com/pyannote/pyannote-audio) Diarización de la producción + pila de incorporación.
-- [VoxCeleb leaderboard (updated 2026)](https://www.robots.ox.ac.uk/~vgg/data/voxceleb/) las clasificaciones actuales de la EER en los modelos.
+- [Snyder 等（2018）：X-Vectors，用于说话人识别的稳健深度神经网络嵌入](https://www.danielpovey.com/files/2018_icassp_xvectors.pdf)El tema es el tema de la historia.
+- [Desplanques 等（2020）：ECAPA-TDNN 论文](https://arxiv.org/abs/2005.07143):20202026 años de arquitectura de la dirección
+- [Chen 等（2022）：WavLM，面向全栈语音处理的大规模自监督预训练](https://arxiv.org/abs/2110.13900)Para el uso de la lengua:
+- [Bredin 等（2023）：pyannote.audio 3.1 项目](https://github.com/pyannote/pyannote-audio)Producción de lenguaje:
+- [VoxCeleb 排行榜（2026 年更新）](https://www.robots.ox.ac.uk/~vgg/data/voxceleb/):各模型的当前 EER 排名──

@@ -1,78 +1,78 @@
-# Textos a voz (TTS)  De Tacotron a F5 y Kokoro
+# 文本转语音: desde Tacotron hasta F5 junto con Kokoro(Text-to-Speech (TTS)  De Tacotron hasta F5 y Kokoro)
 
-> ASR inverte el habla al texto; TTS inverte el texto al habla. La pila 2026 está compuesta por tres partes: texto → tokens, tokens → mel, mel → waveform. Cada parte tiene un modelo predeterminado que se ajusta a una computadora portátil.
+> Automatic语音识别将语音转换为文本,文本转语音则反向将文本转换为语音──2026 年的技术分三部分:文本 → 词元、词元 → 梅特征、梅特征 → 波形── cada parte tiene un modelo estándar de ordenador de ordenador de la computadora de ordenador─
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 02 (Spectrograms & Mel), Phase 5 · 09 (Seq2Seq), Phase 7 · 05 (Full Transformer)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 02（频谱图与梅尔特征），阶段 5 · 09（序列到序列），阶段 7 · 05（完整 Transformer）
+**Time:** ~75 分钟
 
-## El problema
+## 问题(El problema)
 
-Tienes una cadena: "Por favor, recuerda que regar las plantas a las 6 pm". Necesitas un clip de audio de 3 segundos que suene natural, tenga una prosodia correcta (pausas, estrés), pronuncie "plantes" con la vocales correctas y se ejecuta en menos de 300 ms en una CPU para un asistente de voz en vivo. También necesitas intercambiar voces, manejar entradas con código cambiado ("recordame a las 6 pm, daijoubu?"), y no avergonzarte por los nombres.
+Usted tiene una cadena: por favor, recuerde que a las 6 de la tarde se le da agua a la planta. Usted necesita un segmento de 3 segundos de audio, escucha la naturaleza,律,停顿、重音) Correcto,plants的元音发音准确,并且为了实时语音助手,能在CPU上高于300 ms内生成──你还需要切换声音、处理语码混合输入(记得我在晚上6点, daijoubu?,即英语提醒中杂日语确认),并避免把人名念错──
 
-Los oleoductos modernos TTS se ven así:
+现代文本转语音(Texto a la Habla, TTS)流水线如下:
 
-1. **Text frontend.**Normaliza el texto (fechas, números, correos electrónicos), convierta en fonemas o fichas de palabras, predica las características de prosodia.
-2. **Acoustic model.**Texto → espectrograma mel. Tacotron 2 (2017), FastSpeech 2 (2020), VITS (2021), F5-TTS (2024), Kokoro (2024).
-3. **Vocoder.**Mel → forma de onda. WaveNet (2016), WaveRNN, HiFi-GAN (2020), BigVGAN (2022), vocoders de códec neural en 2024+.
+1. **文本前端（Text Frontend）。**归一化文本(日期、数字、邮箱),转为音素或子词词元,预测律特征──
+2. **声学模型（Acoustic Model）。**文本 → 梅尔频谱图──incluye Tacotron 2(2017)、FastSpeech 2(2020)、VITS(2021)、F5-TTS(2024)、Kokoro(2024)。
+3. **声码器（Vocoder）。**梅特征 → 波形──incluye WaveNet(2016)、WaveRNN、HiFi-GAN(2020)、BigVGAN(2022), así como más tarde en 2024
 
-En 2026 el vocalista acústico + vocoder se desdivide con modelos de difusión de extremo a extremo y de coincidencia de flujo.
+En 2026, el modelo de distribución y de adaptación de la corriente hace que las fronteras entre el modelo sonoro y el codor sonoro se vuelvan confusas, pero el modelo de reflexión de tres partes sigue siendo adecuado para la prueba.
 
-## El concepto
+## 概念(El concepto)
 
-![Tacotron, FastSpeech, VITS, F5/Kokoro side-by-side](../assets/tts.svg)
+![Tacotron、FastSpeech、VITS 与 F5/Kokoro 的并列比较](../assets/tts.svg)
 
-**Tacotron 2 (2017).**Seq2seq: car-embedding → BiLSTM encoder → atención sensible a la ubicación → autoregressive LSTM decoder emite marcos mel. lento (AR), oscilante en texto largo.
+**Tacotron 2（2017）。**序列到序列(Sequencia a secuencia,Seq2seq):字符嵌入 → 双向长短期记忆网络(BiLSTM)编码器 → 位置敏感注意力 → 自归 LSTM 解码器输出梅尔──自归导致速度慢,长文本上不稳定,仍常被引用为基线──
 
-**FastSpeech 2 (2020).**No autorregresivista. El predictor de duración saca cuántos marcos mel cada fonema obtiene. 1-pasar, 10 veces más rápido que Tacotron. pierde algo de naturalidad (alineamiento monótono) pero navega por todas partes.
+**FastSpeech 2（2020）。**No se vuelve a la realidad. Por ejemplo, el tiempo que se produce en el tiempo, el tiempo que se produce en el tiempo, el tiempo que se produce en el tiempo, el tiempo que se produce en el tiempo, el tiempo que se produce en el tiempo.
 
-**VITS (2021).**En conjunto, el programa de entrenamiento de código + duración basada en flujo + vocoder HiFi-GAN de extremo a extremo con inferencia variativa. Alta calidad, modelo único. TTS de código abierto dominante 20222024. Variantes: YourTTS (multiplicador de tiro cero), XTTS v2 (2024, Coqui).
+**VITS（2021）。**通过变分推断,端到端联合训练编码器、基于流的时长建模和 HiFi-GAN 声码器──单模型、高质量,是20222024年主导的开源 TTS──变体包括YourTTS(多说话人零样本) y XTTS v2(2024,Coqui)──
 
-**F5-TTS (2024).**Transformador de difusión sobre la coincidencia de flujo. Prósodia natural, clonación de voz de tiro cero con 5 segundos de audio de referencia.
+**F5-TTS（2024）。**基于流匹配(Flow Matching) de la difusión Transformer──律自然, en sólo 5 segundos referencia音频即可零样本声音克隆,位居 2026 年开源 TTS 排行榜前列,参数 3.35 亿──
 
-**Kokoro (2024).**Pequeño (82M), ejecutado por CPU, mejor TTS de inglés para uso en tiempo real.
+**Kokoro（2024）。**El modelo pequeño (en inglés: 小型模型 (en inglés: 小型模型) es el modelo más avanzado de los TTS.
 
-**OpenAI TTS-1-HD, ElevenLabs v2.5, Google Chirp-3.**El estado comercial de la técnica. ElevenLabs v2.5 etiquetas de emoción ("[susurrado]", "[risas]") y voces de personajes dominan la producción de audiolibros en 2026.
+**OpenAI TTS-1-HD、ElevenLabs v2.5、Google Chirp-3。**商业最先进方案──ElevenLabs v2.5 的情绪标签([susurrido],低声说;[risas],笑着说) 和角色声音在 2026年有声书制作中占主导──
 
-### Evolución del vocoder
+### 声码器演进(Vocoder evolución)
 
-| Era | Vocoder | Latency | Quality |
+| 年代 | 声码器 | 延迟 | 质量 |
 |-----|---------|---------|---------|
-| 2016 | WaveNet | offline only | SOTA at release |
-| 2018 | WaveRNN | ~realtime | good |
-| 2020 | HiFi-GAN | 100× realtime | near-human |
-| 2022 | BigVGAN | 50× realtime | generalizes across speakers/langs |
-| 2024 | SNAC, DAC (neural codecs) | integrated with AR models | discrete tokens, bit-efficient |
+| 2016 | WaveNet | 仅离线 | 发布时最先进 |
+| 2018 | WaveRNN | 约实时 | 良好 |
+| 2020 | HiFi-GAN | 100× 实时 | 接近人声 |
+| 2022 | BigVGAN | 50× 实时 | 可泛化到不同说话人与语言 |
+| 2024 | SNAC、DAC（神经编解码器） | 与自回归模型集成 | 离散词元、比特效率高 |
 
-Para 2026, la mayoría de los modelos "TTS" son de extremo a extremo desde el texto a la forma de onda; el espectrograma mel es una representación interna.
+Para 2026, la mayoría de los modelos de TTS han terminado de ser generados en el texto, y el modelo de frecuencias se ha convertido en un modelo interno.
 
-### Evaluación
+### 评估(Evaluación)
 
-- **MOS (Mean Opinion Score).**Escala de 1 a 5, de fuente multitudinaria, todavía el estándar de oro, dolorosamente lento.
-- **CMOS (Comparative MOS).**Preferencia A-vs-B. Intervalos de confianza más estrechos por anotación.
-- **UTMOS, DNSMOS.**Predictores neuronales de MOS sin referencias, usados para los rankings.
-- **CER (Character Error Rate) via ASR.**Ejecutar la salida TTS a través de Whisper, calcular CER contra el texto de entrada.
-- **SECS (Speaker Embedding Cosine Similarity).**La calidad de clonación de voz.
+- **平均意见分（Mean Opinion Score，MOS）。**La cantidad de 1  5                                                                                                                                                                                                                                                            
+- **比较平均意见分（Comparative MOS，CMOS）。**En comparación con las preferencias de A y B, los puntos de referencia individuales pueden obtener un espacio de confianza más estrecho.
+- **UTMOS、DNSMOS。**无参考 神经网络 MOS 预测器, para su uso en la clasificación.
+- **通过 ASR 计算字符错误率（Character Error Rate，CER）。**Se puede utilizar el código de código de la empresa de la empresa de la empresa de la empresa de la empresa de la empresa de la empresa de la empresa de la empresa de la empresa de la empresa de la empresa de la empresa de la empresa de la empresa de la empresa de la empresa de la empresa de la empresa de la empresa de la empresa de la empresa de la empresa de la empresa de la empresa de la empresa de la empresa de la empresa de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca de la marca.
+- **说话人嵌入余弦相似度（Speaker Embedding Cosine Similarity，SECS）。**衡量声音克隆质量──
 
-Números 2026 de limpieza de ensayo LibriTTS:
+2026 años LibriTTS prueba-limpieza datos:
 
-| Model | UTMOS | CER (via Whisper) | Size |
+| 模型 | UTMOS | CER（通过 Whisper） | 大小 |
 |-------|-------|-------------------|------|
-| Ground truth | 4.08 | 1.2% | — |
-| F5-TTS | 3.95 | 2.1% | 335M |
-| XTTS v2 | 3.81 | 3.5% | 470M |
-| VITS | 3.62 | 3.1% | 25M |
-| Kokoro v0.19 | 3.87 | 1.8% | 82M |
-| Parler-TTS Large | 3.76 | 2.8% | 2.3B |
+| 真实录音 | 4.08 | 1.2% | — |
+| F5-TTS | 3.95 | 2.1% | 3.35 亿 |
+| XTTS v2 | 3.81 | 3.5% | 4.7 亿 |
+| VITS | 3.62 | 3.1% | 2500 万 |
+| Kokoro v0.19 | 3.87 | 1.8% | 8200 万 |
+| Parler-TTS Large | 3.76 | 2.8% | 23 亿 |
 
 ```figure
 sp-tts-stack
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: fonemizar la entrada
+### 第 1 步:将输入转换为音素(Pase 1: fonemiza la entrada)
 
 ```python
 from phonemizer import phonemize
@@ -80,9 +80,9 @@ ph = phonemize("Hello world", language="en-us", backend="espeak")
 # 'həloʊ wɜːld'
 ```
 
-Los fonemas son el puente universal. Evite alimentar texto crudo a cualquier cosa por debajo del nivel de calidad de VITS.
+音素是通用桥梁──质量低于VITS 水平的模型,应避免直接输入原文──
 
-### Paso 2: ejecutar Kokoro (2026 CPU por defecto)
+### Paso 2: ejecutar Kokoro (2026 CPU por defecto))
 
 ```python
 from kokoro import KPipeline
@@ -91,9 +91,9 @@ audio, sr = tts("Please remind me to water the plants at 6 pm.", voice="af_bella
 # audio: float32 tensor, sr=24000
 ```
 
-Se ejecuta fuera de línea, un solo archivo, 82M params.
+Se puede hacer en línea, en un solo archivo, 82 millones de parámetros.
 
-### Paso 3: ejecutar F5-TTS con clonación de voz
+### Paso 3: ejecutar F5-TTS con clonación de voz)
 
 ```python
 from f5_tts.api import F5TTS
@@ -105,11 +105,11 @@ wav = tts.infer(
 )
 ```
 
-Pasar un clip de referencia de 5 segundos + su transcripción; F5 clona prosodia y timbre.
+传入 5 秒参考片段及其转录文本, F5 会克隆律与音色──
 
-### Paso 4: Vocoder HiFi-GAN desde cero
+### 第 4 步: desde零构建 HiFi-GAN 声码器(Pase 4: Vocoder HiFi-GAN desde cero)
 
-Demasiado grande para encajar en un guión de tutoriales, pero la forma es:
+ Completa realización demasiado grande, no se puede poner en el guión de la enseñanza, pero la estructura es la siguiente:
 
 ```python
 class HiFiGAN(nn.Module):
@@ -121,9 +121,9 @@ class HiFiGAN(nn.Module):
         return self.blocks(mel)  # -> waveform
 ```
 
-Formación: adversarial (discriminador en ventanas cortas) + pérdida de reconstrucción del espectrograma mel + pérdida de coincidencia de características.`hifi-gan`¿Qué es esto?
+                                                                                                                                                                                                                                                              `hifi-gan`仓库或nvidia-NeMo 的预训练检查点即可──
 
-### Paso 5: el conjunto completo de tuberías (pseudocodo)
+### Paso 5: el oleoducto completo (pseudocódigo))
 
 ```python
 text = "Please remind me at 6 pm."
@@ -133,55 +133,55 @@ wav = vocoder(mel)                                # [T * 256]
 soundfile.write("out.wav", wav, 24000)
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-La pila de 2026:
+Tecnología de 2026:
 
-| Situation | Pick |
+| 情况 | 选择 |
 |-----------|------|
-| Real-time English voice assistant | Kokoro (CPU) or XTTS v2 (GPU) |
-| Voice cloning from 5 s reference | F5-TTS |
-| Commercial character voices | ElevenLabs v2.5 |
-| Audiobook narration | ElevenLabs v2.5 or XTTS v2 + fine-tune |
-| Low-resource language | Train VITS on 5–20 h target-lang data |
-| Expressive / emotion tags | ElevenLabs v2.5 or StyleTTS 2 fine-tune |
+| 实时英语语音助手 | Kokoro（CPU）或 XTTS v2（GPU） |
+| 根据 5 秒参考音频克隆声音 | F5-TTS |
+| 商业角色声音 | ElevenLabs v2.5 |
+| 有声书旁白 | ElevenLabs v2.5 或微调 XTTS v2 |
+| 低资源语言 | 在 5–20 小时目标语言数据上训练 VITS |
+| 表现力 / 情绪标签 | ElevenLabs v2.5 或微调 StyleTTS 2 |
 
-Líder de código abierto a partir de 2026: **F5-TTS for quality, Kokoro for efficiency**No llegues a Tacotron a menos que seas un historiador.
+截至2026年,开源领先选择是:**质量选 F5-TTS，效率选 Kokoro** excepto que estudiemos la historia, de lo contrario no habrá que volver a elegir Tacotron
 
-## Las trampas
+## 常见陷(Pitras)
 
-- **No text normalizer.**"Dr. Smith" se lee como "Doctor" o "Drive"? "2026" como "veinte veintiséis" o "dos cero dos seis"?
-- **OOV proper nouns.**"Ghumare" → "ghyu-mair"? Envía un modelo de fallback grapheme-to-phoneme para tokens desconocidos.
-- **Clipping.**La salida del vocoder rara vez se hace, pero la desajuste de escalación de mel en la inferencia puede superar ±1.0.`np.clip(wav, -1, 1)`¿ Qué ?
-- **Sample-rate mismatch.**Kokoro emitirá 24 kHz; su tubería aguas abajo espera 16 kHz → replantear o obtener alias.
+- **没有文本归一化器。**¿Doc. Smith 中的 Dr. 读作 Doctor(博士)还是 Drive(道路)?2026读作二十二十六 还是两零两六?在音素转换之前归归一化。
+- **词表外专有名词（Out-of-Vocabulary，OOV）。**¿Ghumare 会被读成高yu-mair?为未知词元提供字素到音素模型作为回归──
+- **削波（Clipping）。**声码器输出很少削波, pero la reducción de los niveles de composición puede hacer que la producción exceda ±1.0──始终执行 `np.clip(wav, -1, 1)`¿Qué es eso?
+- **采样率不匹配。**Kokoro 输出 24 kHz, down游要求 16 kHz, tiene que ser re-采样, de lo contrario se producirá una confusión.
 
-## Envío
+## 交付成果(Envío)
 
-Salvo como`outputs/skill-tts-designer.md`Diseñar una tubería TTS para una determinada voz, latencia y lenguaje objetivo.
+保存为                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `outputs/skill-tts-designer.md`◊ para un determinado sonido、延迟与语言目标设计 TTS 流水线──
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**- ¿ Qué ?`code/main.py`Construye un diccionario de fonemas a partir de una vocabulario de juguete, estima la duración por fonema e imprime un calendario falso de "mel".
-2. **Medium.**Instala Kokoro, sintetiza la misma oración en voz.`af_bella`y `am_adam`Comparar las duradas de audio y la calidad subjetiva.
-3. **Hard.**Graba un clip de referencia de 5 segundos de ti mismo, usa F5-TTS para clonarlo, informe SECS entre la referencia y la salida clonada.
+1. **简单。**运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py` It se basa en el vocabulario de enseñanza, la estimación de cada unidad de tiempo, y la impresión de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la forma de la de la forma de la de la forma de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de la de
+2. **中等。**Installa Kokoro, con sonido `af_bella`Con`am_adam`合成同句,比较音频时长与主观质量──
+3. **困难。**Registra su propio 5 segundos de referencia, con F5-TTS 克隆, informe referencia de audio y de producción entre SECS 克隆
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Phoneme | Sound unit | Abstract sound class; 39 in English (ARPABet). |
-| Duration predictor | How long each phoneme lasts | Non-AR model output; integer frames per phoneme. |
-| Vocoder | Mel → waveform | Neural net mapping mel-spec to raw samples. |
-| HiFi-GAN | Standard vocoder | GAN-based; dominant 2020–2024. |
-| MOS | Subjective quality | 1–5 mean opinion score from human raters. |
-| SECS | Voice-clone metric | Cosine similarity between target and output speaker embedding. |
-| F5-TTS | 2024 open-source SOTA | Flow-matching diffusion; zero-shot cloning. |
-| Kokoro | CPU English leader | 82M-param model, Apache 2.0. |
+| 音素（Phoneme） | 声音单位 | 抽象语音类别；英语 ARPABet 有 39 个。 |
+| 时长预测器（Duration Predictor） | 每个音素持续多久 | 非自回归模型的输出，即每个音素对应的整数帧数。 |
+| 声码器（Vocoder） | 梅尔特征 → 波形 | 将梅尔频谱图映射为原始采样点的神经网络。 |
+| HiFi-GAN | 标准声码器 | 基于生成对抗网络，2020–2024 年占主导。 |
+| 平均意见分（MOS） | 主观质量 | 人工评分者给出的 1–5 分平均意见分。 |
+| 说话人嵌入余弦相似度（SECS） | 声音克隆指标 | 目标与输出说话人嵌入的余弦相似度。 |
+| F5-TTS | 2024 年开源最先进方案 | 流匹配扩散，支持零样本克隆。 |
+| Kokoro | CPU 英语领先方案 | 8200 万参数模型，Apache 2.0。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Shen et al. (2017). Tacotron 2](https://arxiv.org/abs/1712.05884) el nivel de base de seguimiento.
-- [Kim, Kong, Son (2021). VITS](https://arxiv.org/abs/2106.06103) basado en flujo de extremo a extremo.
-- [Chen et al. (2024). F5-TTS](https://arxiv.org/abs/2410.06885) SOTA de código abierto actual.
-- [Kong, Kim, Bae (2020). HiFi-GAN](https://arxiv.org/abs/2010.05646) el vocoder que todavía se envía en 2026.
-- [Kokoro-82M on HuggingFace](https://huggingface.co/hexgrad/Kokoro-82M) 2024 TTS inglés compatible con la CPU.
+- [Shen 等（2017）：Tacotron 2 论文](https://arxiv.org/abs/1712.05884):序列到序列基线──
+- [Kim、Kong、Son（2021）：VITS 论文](https://arxiv.org/abs/2106.06103)Basado en el modelo de extremo a extremo del flujo.
+- [Chen 等（2024）：F5-TTS 论文](https://arxiv.org/abs/2410.06885)El proyecto de ley de la Unión Europea se ha desarrollado en el marco de la política de desarrollo de la Unión Europea.
+- [Kong、Kim、Bae（2020）：HiFi-GAN 论文](https://arxiv.org/abs/2010.05646):2026 año todavía en el despliegue de los codadores de voz.
+- [Hugging Face 上的 Kokoro-82M 模型](https://huggingface.co/hexgrad/Kokoro-82M):2024 年适合 CPU 的英语 TTS──

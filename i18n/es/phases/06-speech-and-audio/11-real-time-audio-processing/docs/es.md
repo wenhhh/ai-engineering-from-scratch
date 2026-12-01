@@ -1,60 +1,60 @@
-# Procesamiento de audio en tiempo real
+# 实时音频处理(Procesamiento de audio en tiempo real)
 
-> Los oleoductos de lote procesan un archivo. Los oleoductos en tiempo real procesan los próximos 20 milisegundos antes de que lleguen los próximos 20. Cada IA conversacional, estudio de transmisión y bot de telefonía vive y muere con este presupuesto de latencia.
+> 批处理流水线处理文件,实时流水线必须在下一个20毫秒到到前处理完成前处理前 20毫秒――对话式 AI、广播工作室和电话机器人每个人都承受了这个延迟预算约束――
 
 **Type:** Build
 **Languages:** Python
-**Prerequisites:** Phase 6 · 02 (Spectrograms), Phase 6 · 04 (ASR), Phase 6 · 07 (TTS)
-**Time:** ~75 minutes
+**Prerequisites:** 阶段 6 · 02（频谱图），阶段 6 · 04（自动语音识别），阶段 6 · 07（文本转语音）
+**Time:** ~75 分钟
 
-## El problema
+## 问题(El problema)
 
-Si quieres un asistente de voz que se sienta vivo, la latencia de toma de vueltas de conversación humana es de ~ 230 ms. Cualquier cosa por encima de 500 ms se siente robótica, más de 1500 ms se siente rota. El presupuesto para una conversación completa**hear → understand → respond → speak**el ciclo en 2026 es:
+Usted desea que el asistente de voz como un hombre real y tiempo de respuesta.**听见 → 理解 → 回应 → 说出**循环预算如下:
 
-| Stage | Budget |
+| 阶段 | 预算 |
 |-------|--------|
-| Mic → buffer | 20 ms |
-| VAD | 10 ms |
-| ASR (streaming) | 150 ms |
-| LLM (first token) | 100 ms |
-| TTS (first chunk) | 100 ms |
-| Render → speaker | 20 ms |
-| **Total** | **~400 ms** |
+| 麦克风 → 缓冲区 | 20 ms |
+| 语音活动检测（VAD） | 10 ms |
+| 自动语音识别（ASR，流式） | 150 ms |
+| 大语言模型（LLM，首词元） | 100 ms |
+| 文本转语音（TTS，首块） | 100 ms |
+| 渲染 → 扬声器 | 20 ms |
+| **总计** | **~400 ms** |
 
-Moshi (Kyutai, 2024) logró 200 ms de doble completo. GPT-4o en tiempo real (2024) relojes ~ 320 ms. Las tuberías cascadas en 2022 se enviaron a 2500 ms. La mejora de 10 veces vino de tres técnicas: (1) streaming en todas partes, (2) tuberías asincronas con resultados parciales, (3) generación interrumpida.
+Moshi(Kyutai,2024) logró 200 ms 全双工, GPT-4o-realtime(2024) aproximadamente 320 ms──2022 años de nivel de la línea de suministro de agua se retrasa a 2500 ms──10 veces mejorada de tres tecnologías:
 
-## El concepto
+## 概念(El concepto)
 
-![Streaming audio pipeline with ring buffer, VAD gate, interruption](../assets/real-time.svg)
+![包含环形缓冲区、语音活动门控和中断的流式音频流水线](../assets/real-time.svg)
 
-**Frame / chunk / window.**El audio fluye en tiempo real como bloques de tamaño fijo.
+**帧 / 块 / 窗口（Frame / Chunk / Window）。**实时音频以固定大小块流动,常用20 ms(16 kHz 下 320 采样点) ⋅ Todos los procesamientos debajo deben seguir este ritmo。
 
-**Ring buffer.**Buffer circular de tamaño fijo. El hilo de productor escribe nuevos marcos, el hilo de consumo lee. Previene las asignaciones en el camino caliente. Tamaño ≈ latencia máxima × tasa de muestra; un anillo de 2 segundos de 16 kHz = 32.000 muestras.
+**环形缓冲区（Ring Buffer）。**固定大小的循环缓冲区, producteur线程写新,消费者线程读取,避免热点路径分配内存──大小约等于最大延迟乘采样率;2秒、16 kHz de la región de los buffers contiene 32.000 puntos de muestra──
 
-**VAD (Voice Activity Detection).**Los Gates funcionan en aguas subterráneas cuando nadie está hablando. Silero VAD 4.0 (2024) ejecuta <1 ms por 30 ms de fotogramas en CPU. `webrtcvad`es la alternativa más antigua.
+**语音活动检测（Voice Activity Detection，VAD）。**无人说话时停止下游工作──Silero VAD 4.0(2024) en la CPU para el tratamiento de cada 30 ms 耗时 <1 ms──`webrtcvad`Es una alternativa más temprana.
 
-**Streaming ASR.**Modelos que emiten transcripciones parciales a medida que llega el audio. Parakeet-CTC-0.6B en modo de transmisión (NeMo, 2024) hace un WER del 25% a una latencia de 320 ms.
+**流式自动语音识别（Streaming ASR）。**音频到达时就输出部分转录──Parakeet-CTC-0.6B 的流式模式(NeMo,2024) en 320 ms 延迟下实现 25% 词错误率──Whisper-Streaming(Macháček等,2023)
 
-**Interruption.**Cuando el usuario habla mientras el asistente habla, debe (a) detectar el barge-in, (b) detener el TTS, (c) descartar la salida restante de LLM. Todo dentro de 100 ms, o el usuario percibe el asistente sordo.
+**中断（Interruption）。**Usuario en asistente habla cuando abre la puerta, el sistema debe: a) 检测插话, b) 停止 TTS, c) 丢弃剩余LLM 输出―― todas las operaciones deben ser completadas en 100 ms, de lo contrario el usuario se sentirá ayudante
 
-**WebRTC Opus transport.**20 ms de fotogramas, 48 kHz, bitrate adaptativo 8128 kbps. estándar para navegador y móviles. LiveKit, Daily.co, Pion son las pilas 2026 para la construcción de aplicaciones de voz.
+**WebRTC Opus 传输（WebRTC Opus Transport）。**20 ms 、48 kHz 自适应码率 8128 kbps, es el estándar de los navegadores y dispositivos móviles. LiveKit 、Daily.co、Pion es la tecnología para la construcción de aplicaciones de voz ── en 2026
 
-**Jitter buffer.**Los paquetes de red llegan fuera de orden / tarde. El buffer jitter reordena y se suaviza; tropiezos → brechas audibles, demasiado grandes → latencia. 6080 ms típicos.
+**抖动缓冲区（Jitter Buffer）。**网络包会乱序或迟到, 动缓冲区负责重排和平滑──过小会出现可听间隙, 过大则增加延迟,典型为6080 ms──
 
-### Gotas comunes
+### 常见问题(Gotas comunes)
 
-- **Thread contention.**Los modelos pesados GIL + de Python pueden deshacerse del hilo de audio. Utilice una biblioteca de audio de llamada C (dispositivo de sonido, PortAudio) y mantenga a Python fuera del camino caliente.
-- **Sample-rate conversion latency.**El nuevo muestreo dentro de la tubería agrega 520 ms. O sea que se vuelva a muestrar de antemano o se utiliza un nuevo muestreo de latencia cero (PolyPhase, `soxr_hq`¿Qué es lo que se hace?
-- **TTS priming.**Incluso TTS rápido como Kokoro tiene un calentamiento de 100 200 ms a primera solicitud.
-- **Echo cancellation.**Sin AEC, la salida TTS vuelve a entrar en el micrófono y activa ASR en la propia voz del bot.
+- **线程争用。**Python 全局解释器锁(Global Interpreter Lock,GIL)加重型模型可能饿死音频线程──使用C 回调音频库(sounddevice、PortAudio),让 Python 离开热点路径──
+- **采样率转换延迟。**流水线内部重采样增加 520 ms──提前重采样,或使用零延迟重采样器(PolyPhase、`soxr_hq`)。
+- **TTS 预热。**Incluso Kokoro 等快速 TTS, la primera solicitud también necesita 100200 ms 预热──缓存模型, y en la primera verdadera ronda de veces antes de hacer una operación virtual──
+- **回声消除。**没有声学回声消除(Acoustic Echo Cancellation,AEC),TTS 输见重进麦克风,让ASR 识别机器人自身声音──WebRTC AEC3 是默认开源方案──
 
 ```figure
 nyquist-aliasing
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: amortiguador de anillos
+### 第 1 步:环形缓冲区(Pase 1: amortiguador de anillos)
 
 ```python
 import collections
@@ -70,16 +70,16 @@ class RingBuffer:
         return len(self.buf)
 ```
 
-La capacidad determina la latencia máxima de amortiguación. 32.000 muestras a 16 kHz = 2 segundos.
+容量 determin max缓冲延迟──16 kHz 下的32,000 个采样点等于2秒──
 
-### Paso 2: Puerta de VAD
+### Paso 2: Puerta de entrada de la VAD)
 
 ```python
 def simple_energy_vad(frame, threshold=0.01):
     return sum(x * x for x in frame) / len(frame) > threshold ** 2
 ```
 
-Reemplazar con Silero VAD en producción:
+Productos de producción en el silero VAD:
 
 ```python
 import torch
@@ -87,7 +87,7 @@ vad, _ = torch.hub.load("snakers4/silero-vad", "silero_vad")
 is_speech = vad(torch.tensor(frame), 16000).item() > 0.5
 ```
 
-### Paso 3: transmisión de ASR
+### 第 3 步:流式 ASR(Pase 3: transmisión de ASR)
 
 ```python
 # Parakeet-CTC-0.6B streaming via NeMo
@@ -99,7 +99,7 @@ for chunk in audio_stream():
     print(partial_text, end="\r")
 ```
 
-### Paso 4: manipulador de interrupciones
+### 第 4 步:中断处理器(Pase 4: manipulador de interrupción)
 
 ```python
 class Dialog:
@@ -119,56 +119,56 @@ class Dialog:
             speaker.write(tts_chunk)
 ```
 
-Se puede ver en la transmisión de audio sincronizada y cancelable.
+关键是异步输入输出和可取消的 TTS流――对音轨调用 WebRTC peerconnection.stop() es la práctica estándar――
 
-## Usalo
+## 实际应用(Use It)
 
-La pila de 2026:
+Tecnología de 2026:
 
-| Layer | Pick |
+| 层 | 选择 |
 |-------|------|
-| Transport | LiveKit (WebRTC) or Pion (Go) |
+| 传输 | LiveKit（WebRTC）或 Pion（Go） |
 | VAD | Silero VAD 4.0 |
-| Streaming ASR | Parakeet-CTC-0.6B or Whisper-Streaming |
-| LLM first-token | Groq, Cerebras, vLLM-streaming |
-| Streaming TTS | Kokoro or ElevenLabs Turbo v2.5 |
-| Echo cancel | WebRTC AEC3 |
-| End-to-end native | OpenAI Realtime API or Moshi |
+| 流式 ASR | Parakeet-CTC-0.6B 或 Whisper-Streaming |
+| LLM 首词元 | Groq、Cerebras、vLLM-streaming |
+| 流式 TTS | Kokoro 或 ElevenLabs Turbo v2.5 |
+| 回声消除 | WebRTC AEC3 |
+| 端到端原生 | OpenAI Realtime API 或 Moshi |
 
-## Las trampas
+## 常见陷(Pitras)
 
-- **Buffering 500 ms to be safe.**El amortiguador es tu piso de latencia.
-- **Not pinning threads.**Recall de audio en un hilo de prioridad inferior a la UI = fallos bajo carga.
-- **TTS chunks too small.**Los fragmentos de sub-200 ms hacen audibles los artefactos del vocoder.
-- **No jitter buffer.**Las redes reales son nerviosas; sin suavizar se obtienen pops.
-- **Single-shot error handling.**Las tuberías de audio deben ser a prueba de choque.
+- **为保险而缓冲 500 ms。**缓冲区*就是*延迟下限,应缩小──
+- **不固定线程调度。**音频调运行在线程优先级低于界面线程位置, bajo carga se producirá un fallo de sonido.
+- **TTS 块过小。**Los bloques de más de 200 ms hacen que el codor esté falso, 320 ms es mejor.
+- **没有抖动缓冲区。**La verdadera red existe, no se puede hacer nada.
+- **一次性错误处理。**音频流水线必须能抵御崩,一次异常就可能结束会话──
 
-## Envío
+## 交付成果(Envío)
 
-Salvo como`outputs/skill-realtime-designer.md`Diseñar una línea de audio en tiempo real con presupuestos concretos de latencia por etapa.
+保存为                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `outputs/skill-realtime-designer.md`❖ El diseño de cada fase tiene un claro retraso presupuestario real tiempo ❖
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**- ¿ Qué ?`code/main.py`Simula un amortiguador de anillo + energía VAD; Imprime las latencias de etapa para una corriente falsa de 10 segundos.
-2. **Medium.**Usando`sounddevice`, construir un paso a través de un bucle que procesa su micrófono en 20 ms de marcos y impresiones estado VAD en cada marco.
-3. **Hard.**Construir una prueba de eco duplex completa con `aiortc`: navegador → WebRTC → Python → WebRTC → navegador. Medir la latencia de vidrio a vidrio con un pulso de 1 kHz.
+1. **简单。**运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,
+2. **中等。**¿ Qué ?`sounddevice`Construir un ciclo directo, en 20 ms de procesamiento de la entrada de aire, por estado de impresión de VAD.
+3. **困难。**¿ Qué ?`aiortc`构建全双工回声测试:浏览器 → WebRTC → Python → WebRTC → 浏览器──用 1 kHz 脉冲测量端到端延迟──
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| Ring buffer | The circular queue | Fixed-size, lock-free (or SPSC-locked) FIFO for audio frames. |
-| VAD | Silence gate | Model or heuristic marking speech vs non-speech. |
-| Streaming ASR | Real-time STT | Emits partial text as audio arrives; bounded lookahead. |
-| Jitter buffer | Network smoother | Queue reordering out-of-order packets; 60–80 ms typical. |
-| AEC | Echo cancellation | Subtracts speaker-to-mic feedback path. |
-| Barge-in | User interrupt | System detects user speech mid-TTS; must cancel playback. |
-| Full duplex | Simultaneous both ways | User and bot can talk at the same time; Moshi is full duplex. |
+| 环形缓冲区（Ring Buffer） | 循环队列 | 固定大小、无锁或单生产者单消费者锁保护的音频帧先进先出队列。 |
+| 语音活动检测（VAD） | 静音门控 | 标记语音与非语音的模型或启发式算法。 |
+| 流式 ASR（Streaming ASR） | 实时语音转文本 | 音频到达即输出部分文本，前瞻有界。 |
+| 抖动缓冲区（Jitter Buffer） | 网络平滑器 | 对乱序包重排的队列，典型 60–80 ms。 |
+| 声学回声消除（AEC） | 消除回声 | 消除扬声器到麦克风的反馈路径。 |
+| 插话（Barge-In） | 用户打断 | 系统在 TTS 期间检测到用户语音，必须取消播放。 |
+| 全双工（Full Duplex） | 双向同时进行 | 用户与机器人可同时说话，Moshi 是全双工。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Macháček et al. (2023). Whisper-Streaming](https://arxiv.org/abs/2307.14743) Chunked casi fluyendo susurro.
-- [Kyutai (2024). Moshi](https://kyutai.org/Moshi.pdf) 200 ms de latencia de doble completo.
-- [LiveKit Agents framework (2024)](https://docs.livekit.io/agents/) Orquestación de agentes de producción de audio.
-- [Silero VAD repo](https://github.com/snakers4/silero-vad) sub-1 ms VAD, Apache 2.0.
-- [WebRTC AEC3 paper](https://webrtc.googlesource.com/src/+/main/modules/audio_processing/aec3/) cancelación de eco bajo código abierto.
+- [Macháček 等（2023）：Whisper-Streaming 论文](https://arxiv.org/abs/2307.14743):分块近似流式 Susurro
+- [Kyutai（2024）：Moshi 论文](https://kyutai.org/Moshi.pdf):全双工,200 ms 延迟──
+- [LiveKit Agents 框架（2024）](https://docs.livekit.io/agents/)Producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la producción de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de la industria de
+- [Silero VAD 仓库](https://github.com/snakers4/silero-vad)No hasta 1 ms de VAD, Apache 2.0...
+- [WebRTC AEC3 论文与实现](https://webrtc.googlesource.com/src/+/main/modules/audio_processing/aec3/): "La fuente de la voz se elimina"".

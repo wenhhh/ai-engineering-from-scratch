@@ -1,80 +1,80 @@
-# Generación de música  MusicGen, Audio estable, Suno y el terremoto de licencia
+# 音乐生成:MusicGen、Stable Audio、Suno 与许可变局(Music Generation  MusicGen, Stable Audio, Suno, y el Terremoto de Licencia)
 
-> 2026 generación de música: Suno v5 y Udio v4 dominan comercial; MusicGen, Stable Audio Open y ACE-Step lideran el código abierto. El problema técnico se resuelve en su mayoría. El problema legal (Warner Music $ 500M acuerdo, UMG acuerdo) remodela el campo en 2025-2026.
+> 2026 años en el campo de la producción de música,Suno v5 y Udio v4 主导商业市场,MusicGen、Stable Audio Open 和 ACE-Step 领先开源领域──技术问题大体解决,法律问题(Warner Music 的 5 亿美元和解、UMG 和解) en 20252026 años ha vuelto a transformar el sector──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 02 (Spectrograms), Phase 4 · 10 (Diffusion Models)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 02（频谱图），阶段 4 · 10（扩散模型）
+**Time:** ~75 分钟
 
-## El problema
+## 问题(El problema)
 
-Text → un clip musical de 30 segundos a 4 minutos, con letras, voces y estructura.
+Desde el texto generado 30 segundos a 4 minutos de música, contiene canciones, voz y estructura.
 
-1. **Instrumental generation.**Texto como "batería de hip-hop lo-fi con teclas calientes" → audio. MusicGen, Audio Stable, AudioLDM.
-2. **Song generation (with vocals + lyrics).**"Canción country sobre las noches lluviosas de Texas" → canción completa.
-3. **Conditional / controllable.**Extender un clip existente, regenerar un puente, cambiar género, separar el tallo o pintar.
+1. **器乐生成（Instrumental Generation）。**带温暖键盘音色的低保真哈鼓点之类文本 → 音频──模型包括 MusicGen、Stable Audio、AudioLDM──
+2. **歌曲生成（Song Generation，含人声与歌词）。** Sobre el tema                                                                                                                                                                                                                                                             
+3. **条件化 / 可控生成（Conditional / Controllable）。**延长已有段段、重生桥段、切换流派、分离分轨或局部重绘──Udio de la局部重绘加分轨分离是2026年需要对标的功能──
 
-## El concepto
+## 概念(El concepto)
 
-![Music generation: token-LM vs diffusion, the 2026 model map](../assets/music-generation.svg)
+![音乐生成：词元语言模型与扩散，以及 2026 年模型版图](../assets/music-generation.svg)
 
-### Token LM sobre los tokens de codec neuronal
+### 神经编解码词元上的语言模型(Token LM sobre los tokens de codec neuronal)
 
-Meta's **MusicGen**(2023, MIT) y muchos derivados: condición en las incorporaciones de texto/melodía, predecir autoregresivamente tokens EnCodec (32 kHz, 4 libros de código), decodificar con EnCodec. 300M - 3.3B parámetros.
+Meta de **MusicGen**(2023, MIT) y numerosos modelos derivados, en el texto o旋律嵌为条件, auto-归归预测 EnCodec 词元(32 kHz、4 个码本), reutilizar EnCodec 解码──参数 3 亿至 33 亿,是强基线,但超过 30 秒便力不从心──
 
-**ACE-Step**(open source, 4B XL lanzado en abril de 2026) extiende esto a la generación de canciones completas con letra.
+**ACE-Step**(Open Source, 40 mil millones de parámetros XL 于 2026 4月发布) se extenderá este método a la generación de canciones completas en condiciones de canciones, es el esquema más cercano a la comunidad Open Source de Suno.
 
-### Difusión sobre fundimientos o latencias
+### 梅特征或潜变量上的扩散 (difusión sobre las mezclas o los latences)
 
-**Stable Audio (2023)**y **Stable Audio Open (2024)**La difusión latente en audio comprimido. Excelente en circuitos, diseño de sonido, texturas ambientales. No es excelente en canciones completas estructuradas.
+**Stable Audio（2023）**Con**Stable Audio Open（2024）**En la frecuencia de la presión de hacer una posible expansión.
 
-**AudioLDM / AudioLDM2**: texto a audio a través de la difusión latente de estilo T2I, generalizada a la música, efectos sonoros, habla.
+**AudioLDM / AudioLDM2**: la adopción de texto a imagen de forma potencial de la expansión de lograr texto a audio, la promoción a música、 sonido y语音──
 
-### Hybrid (producción)  Suno, Udio, Lyria
+### 混合生产方案:Suno、Udio 与 Lyria(Híbrido (producción)  Suno, Udio, Lyria)
 
-Peso cerrado. Probablemente un códec AR LM + vocoder basado en difusión con cabezas de voz / batería / melodía especializadas. Suno v5 (2026) es el líder de calidad de ELO 1293. Udio v4 añade inpainting + separación de tronco (bajo, batería, vocales descargas separadas).
+权重不公开──可能采用自归编解码词元语言模型,加基于扩散的声码器,以及专门的人声、鼓点、旋律头──Suno v5(2026) con ELO 1293 领先质量榜──Udio v4 增加局部重绘和分轨分离,低音、鼓、人声可单独下载──
 
-### Evaluación
+### 评估(Evaluación)
 
-- **FAD (Fréchet Audio Distance).**Distancia de nivel de incorporación entre la distribución de audio generada y la real utilizando funciones VGGish o PANNs. Más bajo es mejor. MusicGen pequeño: 4.5 FAD en MusicCaps; SOTA ~ 3.0.
-- **Musicality (subjective).**La preferencia humana. Suno v5 ELO 1293 conduce.
-- **Text-audio alignment.**CLAP puntaje entre la respuesta y la salida.
-- **Musicality artifacts.**Transiciones fuera de ritmo, deriva de la frase vocal, pérdida de estructura después de 30 segundos.
+- **弗雷歇音频距离（Fréchet Audio Distance，FAD）。**Utilizando VGGish o PANNs características, medir la producción de sonido con el real audio distribuido en la distancia de la capa de inserción, más bajo más bueno.
+- **音乐性（主观）。**El hombre tiene preferencias.
+- **文本–音频对齐。**提示词与输出间的对比语言音频预训练(Contrastivo Pretraining de Idioma-Audio, CLAP) 分数──
+- **音乐性伪影。**转场不合拍、人声乐句漂移、 más de 30 segundos después de la estructura se perdió。
 
-## Mapa modelo 2026
+## Mapa modelo de 2026
 
-| Model | Params | Length | Vocals | License |
+| 模型 | 参数量 | 时长 | 人声 | 许可 |
 |-------|--------|--------|--------|---------|
-| MusicGen-large | 3.3B | 30 s | no | MIT |
-| Stable Audio Open | 1.2B | 47 s | no | Stability non-commercial |
-| ACE-Step XL (Apr 2026) | 4B | &gt; 2 min | yes | Apache-2.0 |
-| YuE | 7B | &gt; 2 min | yes, multilingual | Apache-2.0 |
-| Suno v5 (closed) | ? | 4 min | yes, ELO 1293 | commercial |
-| Udio v4 (closed) | ? | 4 min | yes + stems | commercial |
-| Google Lyria 3 (closed) | ? | real-time | yes | commercial |
-| MiniMax Music 2.5 | ? | 4 min | yes | commercial API |
+| MusicGen-large | 33 亿 | 30 秒 | 无 | MIT |
+| Stable Audio Open | 12 亿 | 47 秒 | 无 | Stability 非商业 |
+| ACE-Step XL（2026 年 4 月） | 40 亿 | &gt; 2 分钟 | 有 | Apache-2.0 |
+| YuE | 70 亿 | &gt; 2 分钟 | 有，多语言 | Apache-2.0 |
+| Suno v5（闭源） | ? | 4 分钟 | 有，ELO 1293 | 商业 |
+| Udio v4（闭源） | ? | 4 分钟 | 有，带分轨 | 商业 |
+| Google Lyria 3（闭源） | ? | 实时 | 有 | 商业 |
+| MiniMax Music 2.5 | ? | 4 分钟 | 有 | 商业 API |
 
-## El panorama legal (2025-2026)
+## 法律环境,20252026 年(El panorama legal (2025-2026))
 
-- **Warner Music vs Suno settlement.**$500M. WMG ahora tiene supervisión de la similitud de IA, derechos de música y pistas generadas por el usuario en Suno.
-- **EU AI Act**¿ Qué es eso ?**California SB 942**: La música generada por IA debe ser revelada.
-- **Riffusion / MusicGen**En el MIT no tienen equipaje de cumplimiento pero tampoco voces comerciales.
+- **Warner Music 与 Suno 和解。**El grupo de trabajo de la compañía de música de la Unión Europea (UAE) ha alcanzado un acuerdo similar con Udio.
+- **欧盟《人工智能法案》**con**加州 SB 942**Hay que revelar la inteligencia artificial.
+- **Riffusion / MusicGen**Utiliza MIT 许可, no hay ningún acuerdo, pero tampoco ofrece voz de empresario.
 
-Modelos de seguridad para el buque:
+Modelo de entrega segura:
 
-1. Generar sólo instrumental (MusicGen, Stable Audio Open, MIT/CC0 salidas).
-2. Utilice APIs comerciales (Suno, Udio, ElevenLabs Music) con licencia por generación.
-3. El tren en catálogo de propiedad o con licencia (la mayoría de las empresas terminan aquí).
-4. Etiquetar generaciones con marcas de agua + metadatos.
+1. 仅生成器乐(MusicGen、Stable Audio Open,MIT/CC0 输出)
+2. Uso de API comercial (Suno, Audio, ElevenLabs Music), generado de forma gradual.
+3. En el entrenamiento de la propia o autorizada curva, la mayoría de las empresas finalmente eligieron este camino.
+4. Para generar contenido añadir agua y datos.
 
 ```figure
 sp-codec-tokens
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: genera con MusicGen
+### 第 1 步:用 MusicGen 生成(Pase 1: generar con MusicGen)
 
 ```python
 from audiocraft.models import MusicGen
@@ -86,9 +86,9 @@ wav = model.generate(["upbeat synthwave with driving drums, 128 BPM"])
 torchaudio.save("out.wav", wav[0].cpu(), 32000)
 ```
 
-Tres tamaños: `small`(300M, rápido),`medium`(1.5B), `large`(3.3B) Lo pequeño es suficiente para "hace que la idea aterrice".
+Tres tipos de tamaño:`small`(3 millones, velocidad)`medium`(15 mil millones)`large`¿Es esta idea válida?
 
-### Paso 2: Condicionamiento de la melodía
+### Paso 2: Condicionamiento de la melodía)
 
 ```python
 melody, sr = torchaudio.load("humming.wav")
@@ -99,9 +99,9 @@ wav = model.generate_with_chroma(
 )
 ```
 
-MusicGen-melody toma un cromagrama y conserva la melodía mientras cambia de timbre.
+MúsicaGen-melodia 接收色度图(Chromagram), retención de la melodía y sustitución de la voz, adaptado a la interpretación de esta melodía en un cuadro de cuento
 
-### Paso 3: Evaluación del FAD
+### 第 3 步:FAD 评估(Pase 3: Evaluación del FAD)
 
 ```python
 from frechet_audio_distance import FrechetAudioDistance
@@ -110,11 +110,11 @@ fad = FrechetAudioDistance()
 fad.get_fad_score("generated_folder/", "reference_folder/")
 ```
 
-Computa distancia de incorporación VGGish. Útil para pruebas de regresión a nivel de género; no es un sustituto para los oyentes humanos.
+计算 VGGish 嵌入距离,适合流派级回归测试, pero no puede reemplazar a la verdadera persona 听──
 
-### Paso 4: añadir al flujo de trabajo de LLM-música
+### 第 4 步:加入大语言模型音乐工作流(Etaposo 4: añadir al flujo de trabajo de LLM-música)
 
-Combina con las ideas de las lecciones 7-8:
+结合第 78 课的思路:
 
 ```python
 prompt = "Write a 30-second jazz loop. Describe the drums, bass, and piano voicing."
@@ -122,51 +122,51 @@ description = llm.complete(prompt)
 music = musicgen.generate([description], duration=30)
 ```
 
-## Usalo
+## 实际应用(Use It)
 
-| Goal | Stack |
+| 目标 | 技术栈 |
 |------|-------|
-| Instrumental sound design | Stable Audio Open |
-| Game / adaptive music | Google Lyria RealTime (closed) |
-| Full songs with vocals (commercial) | Suno v5 or Udio v4 with explicit license |
-| Full songs with vocals (open) | ACE-Step XL or YuE |
-| Short ad jingle | MusicGen melody-conditioned on a hummed reference |
-| Music-video background | MusicGen + Stable Video Diffusion |
+| 器乐声音设计 | Stable Audio Open |
+| 游戏 / 自适应音乐 | Google Lyria RealTime（闭源） |
+| 带人声完整歌曲，商业 | 有明确许可的 Suno v5 或 Udio v4 |
+| 带人声完整歌曲，开放 | ACE-Step XL 或 YuE |
+| 短广告曲 | 以哼唱参考做旋律条件的 MusicGen |
+| 音乐视频背景 | MusicGen 加 Stable Video Diffusion |
 
-## Las trampas que todavía se envían en 2026
+## 2026 años todavía entrar en producción problemas(Trampas que todavía envían en 2026)
 
-- **Copyright-laundering prompts.**"Cantando al estilo de Taylor Swift"  comercial Suno / Audio filtro estos ahora, modelos abiertos no. Agregue su propia lista de filtros.
-- **Repetition / drift past 30 s.**Modelos de AR en bucle. Crossfade múltiples generaciones, o usar ACE-Step para la coherencia estructural.
-- **Tempo drift.**Los modelos se alejan del BPM. Utilice las etiquetas BPM en el prompt y post-filter con librosa's `beat_track`¿ Qué ?
-- **Vocal intelligibility.**El Suno es excelente; los modelos abiertos a menudo son suaves en palabras.
-- **Mono output.**Los modelos abiertos generan estereo mono o falso.
+- **借提示词规避版权。**Taylor Swift 风格的歌曲:商业 Suno/Udio 已过此类请求,开放模型不会──需要自己的过列表──
+- **超过 30 秒后的重复与漂移。**Auto-regreso del modelo ciclo.
+- **速度漂移。**模型会偏离每分钟拍数(Beats Per Minute,BPM) 』在提示词中标注 BPM,再用图书馆的 `beat_track`后置 选──
+- **人声可懂度。**Suno 表现出色,开放模型的词语常含糊──歌词重要时,使用商业API或微调──
+- **单声道输出。**Open model generar un solo sonido o un falso sonido.
 
-## Envío
+## 交付成果(Envío)
 
-Salvo como`outputs/skill-music-designer.md`. Seleccionar el modelo, la estrategia de licencia, el plan de longitud / estructura y los metadatos de divulgación para una implementación de la generación musical.
+保存为                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `outputs/skill-music-designer.md` para la producción de música, la implementación de modelos de selección, estrategias de licencia, tiempo y esquemas de estructura y la divulgación de datos.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**- ¿ Qué ?`code/main.py`Produce una progresión de acordes "generacional" + patrón de tambor como símbolos ASCII  una caricatura de la generación musical.
-2. **Medium.**Instalar`audiocraft`, generar clips de 10 segundos en 4 generaciones con MusicGen-small, medir FAD contra un conjunto de géneros de referencia.
-3. **Hard.**Utilizando ACE-Step (o MusicGen-melody), genera tres variaciones de la misma melodía con diferentes instrucciones de timbre.
+1. **简单。**运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py` Se produce con símbolos ASCII  generando  y la cuerda se realiza con el modo tambor, es una simplificación de la producción de música .
+2. **中等。**Instalación`audiocraft`, Used MusicGen-small 针对 4 种流派提示词生成 10 秒片段,对照参考流派集测量 FAD──
+3. **困难。**Utilización de ACE-Step (o MusicGen-melody), en diferentes sonidos para producir tres variaciones en la misma melodía, calculación y similitud de CLAP de la palabra para probar a la misma.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| FAD | Audio FID | Fréchet distance between embedding distributions of real vs generated. |
-| Chromagram | Melody as pitches | 12-dim per-frame vector; input to melody conditioning. |
-| Stems | Instrument tracks | Separated bass / drums / vocals / melody as WAV. |
-| Inpainting | Regen a section | Mask a time window; model regenerates just that. |
-| CLAP | Text-audio CLIP | Contrastive audio-text embedding; eval text-audio alignment. |
-| EnCodec | Music codec | Meta's neural codec used by MusicGen; 32 kHz, 4 codebooks. |
+| 弗雷歇音频距离（FAD） | 音频版 FID | 真实与生成音频嵌入分布之间的弗雷歇距离。 |
+| 色度图（Chromagram） | 用音高表示旋律 | 每帧 12 维向量，是旋律条件输入。 |
+| 分轨（Stems） | 乐器轨道 | 分离出的低音、鼓、人声、旋律 WAV。 |
+| 局部重绘（Inpainting） | 重新生成某一段 | 遮蔽时间窗，让模型只重生成该处。 |
+| 对比语言–音频预训练（CLAP） | 文本–音频版 CLIP | 对比式音频–文本嵌入，评估两者对齐。 |
+| EnCodec | 音乐编解码器 | MusicGen 使用的 Meta 神经编解码器，32 kHz、4 个码本。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Copet et al. (2023). MusicGen](https://arxiv.org/abs/2306.05284) el índice de referencia autorregresor abierto.
-- [Evans et al. (2024). Stable Audio Open](https://arxiv.org/abs/2407.14358) el diseño de sonido por defecto.
-- [ACE-Step](https://github.com/ace-step/ACE-Step) generador de 4B de canciones completas abierto, abril 2026.
-- [Suno v5 platform docs](https://suno.com) el líder en calidad comercial.
-- [AudioLDM2](https://arxiv.org/abs/2308.05734) difusión latente para la música + efectos sonoros.
-- [WMG-Suno settlement coverage](https://www.musicbusinessworldwide.com/suno-warner-music-settlement/) Novembre 2025 precedente.
+- [Copet 等（2023）：MusicGen 论文](https://arxiv.org/abs/2306.05284): abierto de regreso a la base
+- [Evans 等（2024）：Stable Audio Open 论文](https://arxiv.org/abs/2407.14358)El proyecto de diseño de la empresa
+- [ACE-Step 项目](https://github.com/ace-step/ACE-Step):2026  4月推出的 开放 40 亿参数完整歌曲生成器──
+- [Suno v5 平台文档](https://suno.com): líder en calidad comercial
+- [AudioLDM2 论文](https://arxiv.org/abs/2308.05734): para la posible expansión de la música y el efecto sonoro.
+- [WMG 与 Suno 和解报道](https://www.musicbusinessworldwide.com/warner-music-group-settles-with-suno-strikes-first-of-its-kind-deal-with-ai-song-generator/):2025 年 11 月的先例──

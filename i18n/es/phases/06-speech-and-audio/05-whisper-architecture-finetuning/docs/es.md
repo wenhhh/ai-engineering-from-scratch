@@ -1,82 +1,82 @@
-# Susurro  Arquitectura y ajuste fino
+# Susurro:架构与微调(Susurro  Arquitectura y ajuste fino)
 
-> Whisper es un transformer de ventana de 30 segundos, entrenado en 680 mil horas de pares de audio-texto multilingües con poca supervisión. Una arquitectura, múltiples tareas, robusta en 99 idiomas.
+> Whisper es una ventana de 30 segundos Transformer 编码器 解码器, en 680.000 horas más lenguaje deficiente monitor音频文本对上训练── una estructura que apoya múltiples tareas, en 99 idiomas, es un modelo de reconocimiento automático de idiomas de referencia para el año 2026──
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 04 (ASR), Phase 5 · 10 (Attention), Phase 7 · 05 (Full Transformer)
-**Time:** ~75 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 04（自动语音识别），阶段 5 · 10（注意力），阶段 7 · 05（完整 Transformer）
+**Time:** ~75 分钟
 
-## El problema
+## 问题(El problema)
 
-Whisper, lanzado por OpenAI en septiembre de 2022, fue el primer modelo ASR en ser enviado como un producto básico: pegar audio, obtener texto, 99 idiomas, robusto al ruido, se ejecuta en una computadora portátil. Para 2024 OpenAI había enviado variantes Large-v3 y Turbo; para 2026, Whisper es la línea de base predeterminada para todo, desde la transcripción de podcast hasta asistentes de voz hasta subtítulos de YouTube.
+OpenAI lanzó Whisper en septiembre de 2022, es el primer modelo de reconocimiento automático de voz en forma de herramienta de entrega en uso general.
 
-Pero Whisper no es un pipeline que se puede tratar como una caja negra para siempre.
+Pero no puedes siempre poner el susurro como una línea de flujo de agua en un cuadro negro.
 
-1. Lo que realmente es dentro.
-2. Cómo darlo en pedazos, en streaming o en formato largo correctamente.
-3. ¿Cuándo y cómo ajustar?
+1. En su interior es lo que es.
+2. ¿Cómo se puede hacer correctamente la entrada de un bloque de datos?
+3. ¿Cuándo necesita una pequeña modificación, y cómo se puede hacer?
 
-## El concepto
+## 概念(El concepto)
 
-![Whisper encoder-decoder, tasks, chunked inference, fine-tune](../assets/whisper.svg)
+![Whisper 编码器–解码器、任务、分块推理与微调](../assets/whisper.svg)
 
-**Architecture.**El transformer estándar codificador-decodificador.
+**架构（Architecture）。**标准 Transformer 编码器 解码器。
 
-- Entrada: Espectograma log-mel de 30 segundos, 80 mels, 10 ms hop → 3000 cuadros.
-- Encodrador: muestra de la con-descisión (fase 2) + `N`Bloques de transformador para grandes v3: 32 capas, 1280-dim, 20 cabezas.
-- Descriptor:`N`bloques de transformador con auto-atn causal + atn cruzado a salida de codificador. del mismo tamaño que el codificador.
-- Resultado: Tokens BPE sobre una vocabulario de 51.865 tokens.
+- 输入30 秒对数梅尔频谱图,80 维梅尔特征,10 ms 移 → 3000 ──较短片段补零,较长片段分块──
+- 编码器:卷积降采样(步幅 2)加 `N`个 Transformer 块──Large-v3 为 32 niveles、1280 维、20 个头──
+- 解码器:`N`个 Bloques de transformador, que contienen la atención de la causa y la atención de la intersección de la salida del codificador, el tamaño es el mismo que el codificador.
+- 输出: contenida 51.865 个词元的词表上生成字节对编码(Byte-Pair Encoding, BPE)词元。
 
-El Large-v3 tiene parámetros de 1.55B. Turbo utiliza un decodificador de 4 capas (desde 32), reduciendo la latencia 8x con un golpe WER <1% .
+El mayor número de v3 tiene 15,5 mil millones de parámetros. Turbo reducirá el descifrador de 32 niveles a 4 niveles, la retraso se acortará 8 veces, el índice de error de palabras se reducirá a un 1%.
 
-**The prompt format.**Whisper es un modelo multitarea dirigido por tokens especiales en el descifrador de instrucciones:
+**提示词格式（Prompt Format）。**El susurro es un modelo de múltiples tareas, a través de un sistema de control de tareas.
 
 ```
 <|startoftranscript|><|en|><|transcribe|><|notimestamps|> Hello world.<|endoftext|>
 ```
 
-- `<|en|>` etiqueta de lenguaje; obliga el comportamiento traducción-versus-transcripción.
-- `<|transcribe|>`o `<|translate|>` traducir la salida en inglés de cualquier entrada de idioma, o literalmente.
-- `<|notimestamps|>` saltar las temporadas de nivel de palabra (más rápido).
+- `<|en|>`El idioma de la provincia es el idioma de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la provincia de la del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del del
+- `<|transcribe|>`O `<|translate|>`: tarea etiqueta, usurlanguage转录语音, o将其翻译为英语文本──
+- `<|notimestamps|>`Salto por el tiempo, más rápido.
 
-El prompt es lo que permite a un modelo hacer muchas tareas.`<|en|>`¿ Qué ?`<|fr|>`y transcribe francés.
+提示词让一个模型执行多种任务――把 `<|en|>`改为     cambió por`<|fr|>`, se ha convertido en francés.
 
-**30-second window.**Todo está fijado a 30 segundos. Los clips más largos necesitan ser recheados; los clips más cortos están empolgados. Windows no se transmiten de forma nativa.
+**30 秒窗口（30-Second Window）。**Todos los procesamientos están fijados en 30 segundos en la ventana, el tiempo de tiempo de la ventana, el tiempo de la ventana no es el tiempo de la ventana, es por eso que existe el flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo de flujo
 
-**Log-mel normalization.** `(log_mel - mean) / std`donde las estadísticas provienen del propio cuerpo de entrenamiento de Whisper.`whisper.audio.log_mel_spectrogram`), no `librosa.feature.melspectrogram`¿ Qué ?
+**对数梅尔归一化（Log-Mel Normalization）。** `(log_mel - mean) / std`,统计量来自Whisper 自身训练语料──你*必须*使用Whisper 的预处理(`whisper.audio.log_mel_spectrogram`), y no `librosa.feature.melspectrogram`¿Qué es eso?
 
-### Variantes en 2026
+### 2026 años de cambios (variantes en 2026)
 
-| Variant | Params | Latency (A100) | WER (LibriSpeech-clean) |
+| 变体 | 参数量 | 延迟（A100） | 词错误率（LibriSpeech-clean） |
 |---------|--------|----------------|------------------------|
-| Tiny | 39M | 1× realtime | 5.4% |
-| Base | 74M | 1× | 4.1% |
-| Small | 244M | 1× | 3.0% |
-| Medium | 769M | 1× | 2.7% |
-| Large-v3 | 1.55B | 2× | 1.8% |
-| Large-v3-turbo | 809M | 8× | 1.58% |
-| Whisper-Streaming (2024) | 1.55B | streaming | 2.0% |
+| Tiny | 3900 万 | 1× 实时 | 5.4% |
+| Base | 7400 万 | 1× | 4.1% |
+| Small | 2.44 亿 | 1× | 3.0% |
+| Medium | 7.69 亿 | 1× | 2.7% |
+| Large-v3 | 15.5 亿 | 2× | 1.8% |
+| Large-v3-turbo | 8.09 亿 | 8× | 1.58% |
+| Whisper-Streaming（2024） | 15.5 亿 | 流式 | 2.0% |
 
-### Arreglamiento
+### 微调(Fine-tuning)
 
-Flujo de trabajo canónico en 2026:
+El proceso estándar para 2026:
 
-1. Recoger 10100 horas de audio del dominio objetivo con transcripciones alineadas.
-2. - ¿ Qué ?`transformers.Seq2SeqTrainer`con`generate_with_loss`- ¿Qué?
-3. Eficiencia parámetrica: LoRA en `q_proj`¿ Qué ?`k_proj`¿ Qué ?`v_proj`de capas de atención reduce la memoria de la GPU 4× con < 0,3 costo WER.
-4. Congelar el codificador si tiene < 10 horas. Sólo sintonizar el decodificador.
-5. Utilice el propio tokenizer y formato de solicitud de Whisper; nunca cambie los tokenizadores.
+1. 收集 10100 小时带对齐转录文本的目标领域音频──
+2. Uso de la mano`generate_with_loss`Regreso de`transformers.Seq2SeqTrainer`¿Qué es eso?
+3. 参数高效方法: en el nivel de atención `q_proj`¿Qué es esto?`k_proj`¿Qué es esto?`v_proj`上使用低秩适配(Low-Rank Adaptation,LoRA),GPU 内存需求降至1/4,WER 代价小于0.3──
+4. Los datos no son suficientes para el código de código.
+5. Uso Whisper 自带分词器和提示词格式,绝不替换分词器──
 
-Resultados comunitarios: ajuste fino Mediano en 20 horas de dictado médico disminuye el WER de 12% a 4,5% en el vocabulario médico.
+社区结果: con 20 小时医疗口述微调 Medium, WER en el vocabulario médico desde 12% 降至4.5%; con 4 小时冰岛语微调 Turbo, WER desde 18% 降至6%──
 
 ```figure
 sp-asr-attention
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: ejecutar el susurro fuera de la caja
+### 第 1 步: directa运行 Susurro(Pase 1: ejecuta Susurro fuera de la caja)
 
 ```python
 import whisper
@@ -93,9 +93,9 @@ for seg in result["segments"]:
     print(f"[{seg['start']:.2f}–{seg['end']:.2f}] {seg['text']}")
 ```
 
-Las diferencias clave que siempre debe anotar: `temperature=0.0`(muestreo de valores por defecto a 0,0 → 0,2 → 0,4 ... cadena de retroceso), `condition_on_previous_text=False`(previene el problema de alucinación en cascada), y `no_speech_threshold=0.6`(detección de silencio).
+应始终覆盖的关键默认值:`temperature=0.0`(采样默认采用 0.0 → 0.2 → 0.4 ... 的回退链)`condition_on_previous_text=False`(prevenir la situación de la sociedad) y `no_speech_threshold=0.6`(静音检测)
 
-### Paso 2: forma larga en pedazos
+### Paso 2: forma larga en pedazos)
 
 ```python
 # whisperx is the 2026 reference for long-form with word-level timestamps
@@ -104,9 +104,9 @@ model = whisperx.load_model("large-v3-turbo", device="cuda", compute_type="float
 segments = model.transcribe("1hour.mp3", batch_size=16, chunk_size=30)
 ```
 
-WhisperX añade (1) Silero VAD gateing, (2) alineación a nivel de palabras a través de wav2vec 2.0, (3) diarización a través de `pyannote.audio`El caballo de trabajo 2026 para la transcripción de producción.
+WhisperX  aumentó tres funciones: 1) Silero 语音活动检测(Voice Activity Detection, VAD)门控,(2) 通过 wav2vec 2.0 做词级对齐,(3) 通过`pyannote.audio`Hace un discurso de gente separada de la Diarización.
 
-### Paso 3: ajuste a la perfección con LoRA
+### Paso 3: ajustar a lora)
 
 ```python
 from transformers import WhisperForConditionalGeneration, WhisperProcessor
@@ -121,9 +121,9 @@ model = get_peft_model(model, lora)
 # model.print_trainable_parameters()  -> ~3M trainable / 809M total
 ```
 
-Luego el bucle de entrenadores estándar, un punto de control cada 1000 pasos, evalúa con WER el tiempo de espera.
+随后使用标准 Trainer 循环,每1000 步保存检查点,在留出集上使用词错率(Word Error Rate,WER)评估──
 
-### Paso 4: inspeccionar lo que cada capa aprende
+### Paso 4: inspeccionar lo que cada capa aprende)
 
 ```python
 # Grab cross-attention weights during decode to see what the decoder attends to.
@@ -136,56 +136,56 @@ with torch.inference_mode():
 # out.cross_attentions: layer × head × step × src_len
 ```
 
-Visualice con una mapa de calor  verá la alineación diagonal a medida que los pasos del decodificador escanean a través de los marcos del codificador. Esa diagonal es la noción de tiempo de palabras de Whisper.
+Con la visualización de la gráfica de calor, se puede ver la formación de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea de la línea
 
-## Usalo
+## 实际应用(Use It)
 
-La pila de 2026:
+Tecnología de 2026:
 
-| Situation | Pick |
+| 情况 | 选择 |
 |-----------|------|
-| General English, offline | Large-v3-turbo via `whisperx` |
-| Mobile / edge | Whisper-Tiny quantized (int8) or Moonshine |
-| Multilingual long-form | Large-v3 via `whisperx` + diarization |
-| Low-resource language | Fine-tune Medium or Turbo with LoRA |
-| Streaming (2 s latency) | Whisper-Streaming or Parakeet-TDT |
-| Word-level timestamps | WhisperX (forced alignment via wav2vec 2.0) |
+| 通用英语、离线 | 通过 `whisperx` 使用 Large-v3-turbo |
+| 移动端 / 边缘端 | int8 量化 Whisper-Tiny 或 Moonshine |
+| 多语言长音频 | 通过 `whisperx` 使用 Large-v3，加说话人分离 |
+| 低资源语言 | 用 LoRA 微调 Medium 或 Turbo |
+| 流式（延迟 2 秒） | Whisper-Streaming 或 Parakeet-TDT |
+| 词级时间戳 | WhisperX（通过 wav2vec 2.0 强制对齐） |
 
-`faster-whisper`(CTranslate2 backend) es el tiempo de ejecución de inferencia CPU+GPU más rápido en 2026  4x más rápido que la vainilla con salida idéntica.
+`faster-whisper`(CTranslate2 后端) es el CPU + GPU más rápido del año 2026 推理运行时,比原版快4倍,输出相同──
 
-## Las trampas que todavía se envían en 2026
+## 2026 años todavía entrar en producción problemas(Trampas que todavía envían en 2026)
 
-- **Hallucinated text on silence.**El susurro entrenado en los títulos incluye "Gracias por ver!", "Abonéctate!", letras de las canciones.
-- **`condition_on_previous_text` cascade.**Una alucinación contamina las ventanas posteriores.`False`a menos que necesites fluidez en pedazos.
-- **Short-clip padding.**Un clip de 2 segundos empolvado a 30 segundos puede alucinar en el silencio posterior.`pad=False`o VAD-gate.
-- **Wrong mel stats.**Usar los mels de librosa en lugar de los de Whisper produce una salida casi aleatoria.`whisper.audio.log_mel_spectrogram`¿ Qué ?
+- **静音上产生幻觉文本。**Los datos de entrenamiento de susurros incluyen 感谢观看!、请订阅!和歌词──调用前始终使用 VAD门控──
+- **`condition_on_previous_text` 级联。**Una vez que se haya visto contaminación posterior a la ventana, excepto si se necesita un flujo transversal, se debe establecer`False`¿Qué es eso?
+- **短片段填充。**2 segundos de tiempo de carga hasta 30 segundos después, el final de la sesión puede tener un efecto negativo.`pad=False`O VAD 门控──
+- **错误的梅尔统计量。**Utiliza la librería de los rasgos más característicos que el susurro, se producirá un casi casual de la salida.`whisper.audio.log_mel_spectrogram`¿Qué es eso?
 
-## Envío
+## 交付成果(Envío)
 
-Salvo como`outputs/skill-whisper-tuner.md`Diseñar un flujo de sintonía o inferencia de Whisper para un dominio determinado.
+保存为                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `outputs/skill-whisper-tuner.md`◊ para un determinado campo de diseño
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**- ¿ Qué ?`code/main.py`Se tokeniza un mensaje de estilo Whisper, calcula los presupuestos de forma decodificada, e imprime el horario de piezas para un clip de 10 minutos.
-2. **Medium.**Instalar`faster-whisper`, transcribir un podcast de 10 minutos, comparar WER con una transcripción humana.`language="auto"`contra forzado `language="en"`¿ Qué ?
-3. **Hard.**El uso de HF `datasets`, elegir un idioma con el que Whisper lucha (por ejemplo, Urdu), ajustar mediano con LoRA durante 2 épocas en 2 horas, y informar WER delta.
+1. **简单。**运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py`△ Se trata de un programa de programación de la lengua inglesa.
+2. **中等。**Instalación`faster-whisper`, Transcripción 10 minutos de programación, con la traducción artificial comparada con WER.`language="auto"`Con la obligación`language="en"`¿Qué es eso?
+3. **困难。**Usando el rostro abrazado `datasets`, seleccionar Susurro no es un buen idioma (如乌尔都语), en 2 小时数据上使用 LoRA 微调 Medium 两轮,报告 WER 变化──
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| 30-sec window | Whisper's limit | Hard input cap; chunk longer audio. |
-| SOT | Start-of-transcript | `<\|startoftranscript\|>` kicks off the decoder prompt. |
-| Timestamps token | Temporal alignment | Every 0.02 s offset is a special token in the 51k vocab. |
-| Turbo | The fast variant | 4-decoder layers, 8× faster, <1% WER regression. |
-| WhisperX | The long-form wrapper | VAD + Whisper + wav2vec alignment + diarization. |
-| LoRA fine-tune | Efficient tuning | Add low-rank adapters to attention; train ~0.3% of params. |
-| Hallucination | The silent failure | Whisper produces fluent English from noise/silence. |
+| 30 秒窗口（30-Sec Window） | Whisper 的限制 | 硬性输入上限，长音频需分块。 |
+| 转录起始（Start-of-Transcript，SOT） | 转录的开头 | `<\|startoftranscript\|>` 启动解码器提示词。 |
+| 时间戳词元（Timestamps Token） | 时间对齐 | 每 0.02 秒偏移对应 51k 词表中的一个特殊词元。 |
+| Turbo | 快速变体 | 4 层解码器、快 8 倍、WER 退化 <1%。 |
+| WhisperX | 长音频封装 | VAD + Whisper + wav2vec 对齐 + 说话人分离。 |
+| LoRA 微调（LoRA Fine-Tune） | 高效调优 | 在注意力中加入低秩适配器，训练约 0.3% 参数。 |
+| 幻觉（Hallucination） | 静默故障 | Whisper 从噪声或静音生成流畅英语。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Radford et al. (2022). Whisper paper](https://arxiv.org/abs/2212.04356) la arquitectura original y la receta de formación.
-- [OpenAI (2024). Whisper Large-v3-turbo release](https://github.com/openai/whisper/discussions/2363)- Decodificador de 4 capas, acelerador de 8 veces.
-- [Bain et al. (2023). WhisperX](https://arxiv.org/abs/2303.00747)- de forma larga, alineada con las palabras, diarializada.
-- [Systran — faster-whisper repo](https://github.com/SYSTRAN/faster-whisper) CTranslate2 respaldado, 4x más rápido.
-- [HuggingFace — Whisper fine-tune tutorial](https://huggingface.co/blog/fine-tune-whisper) canónica LoRA / Full-FT de paso.
+- [Radford 等（2022）：Whisper 论文](https://arxiv.org/abs/2212.04356)El programa de formación y formación
+- [OpenAI（2024）：Whisper Large-v3-turbo 发布说明](https://github.com/openai/whisper/discussions/2363)4 niveles de desbloqueo, 8 veces más acelerado.
+- [Bain 等（2023）：WhisperX 论文](https://arxiv.org/abs/2303.00747):长音频、词级对齐和说话的人分离──
+- [Systran：faster-whisper 仓库](https://github.com/SYSTRAN/faster-whisper): Basado en CTranslate2,快4 倍。
+- [Hugging Face：Whisper 微调教程](https://huggingface.co/blog/fine-tune-whisper)El programa de trabajo de la Universidad de San Francisco (U.S.A.)

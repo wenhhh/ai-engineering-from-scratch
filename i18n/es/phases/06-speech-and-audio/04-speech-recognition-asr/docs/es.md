@@ -1,60 +1,60 @@
-# Reconocimiento del habla (RAS)  CTC, RNN-T, atención
+# Autónico reconocimiento de voz:CTC、RNN-T, Atención
 
-> El reconocimiento del habla es una clasificación de audio en cada paso del tiempo, pegada entre sí por un modelo de secuencia que conoce el inglés y el silencio. CTC, RNN-T y atención son las tres formas de hacerlo. Elige una y entienda por qué.
+> 语音识别 es el proceso de clasificación de los sonidos en cada paso del tiempo, reutilizar el proceso de comprensión de los sonidos en inglés y en la voz.
 
 **Type:** Build
-**Languages:** Python
-**Prerequisites:** Phase 6 · 02 (Spectrograms & Mel), Phase 5 · 08 (CNNs & RNNs for Text), Phase 5 · 10 (Attention)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript
+**Prerequisites:** 阶段 6 · 02（频谱图与梅尔特征），阶段 5 · 08（用于文本的卷积神经网络与循环神经网络），阶段 5 · 10（注意力）
+**Time:** ~45 分钟
 
-## El problema
+## 问题(El problema)
 
-El problema es estructural: los marcos de audio no se alinean uno a uno con los caracteres. La palabra "okay" puede tardar 200 ms o 1200 ms. El silencio puntua la pronunciación. Algunos fonemas son más largos que otros. El número de tokens de salida no se conoce de antemano.
+Tienes un segmento de 10 segundos ∼ 16 kHz de sonido, deseas obtener un filamento de este tipo en la cocina.
 
-Tres formulaciones resuelven esto:
+Tres formas de construir resolver el problema:
 
-1. **CTC (Connectionist Temporal Classification).**Emite probabilidades de tokens por marco incluyendo un *blanco especial*. Repeticiones de colapso y espacios en tiempo de decodificación. No autoregresivos, rápido. Usado por wav2vec 2.0, MMS.
-2. **RNN-T (Recurrent Neural Network Transducer).**La red conjunta predice el próximo token dado marco de codificación y los tokens anteriores.
-3. **Attention encoder-decoder.**El codificador comprime el audio a estados ocultos, el decodificador atende cruzando para generar tokens autoregresivamente.
+1. **连接时序分类（Connectionist Temporal Classification，CTC）。**输出每的词元概率, en el que se incluyen especiales de *空白词元(Blank) *──解码时合并重复并移除空白──非自归、速度快,wav2vec 2.0 和 MMS 使用它──
+2. **循环神经网络转导器（Recurrent Neural Network Transducer，RNN-T）。**联合网络根据编码器和先前词元预测 下一个词元,支持流式处理──Google 端侧 ASR 和 NVIDIA Parakeet 使用它──
+3. **注意力编码器–解码器（Attention Encoder-Decoder）。**编码器将音频压缩为隐藏状态,解码器通过交叉注意力自归归生成词元──Whisper 和 SeamlessM4T 使用它──
 
-En 2026, el SOTA WER en LibriSpeech es de 1,4% (Parakeet-TDT-1.1B, NVIDIA) y 1,58% (Whisper-Large-v3-turbo). Las diferencias son pequeñas; las diferencias de despliegue son enormes.
+2026 años,LibriSpeech test-clean 上最先进的词错误率为1.4%(NVIDIA Parakeet-TDT-1.1B) y 1.58%(Whisper-Large-v3-turbo)──质量差异很小,部署差异却很大──
 
-## El concepto
+## 概念(El concepto)
 
-![Three ASR formulations: CTC, RNN-T, attention-encoder-decoder](../assets/asr-formulations.svg)
+![三种 ASR 建模方式：CTC、RNN-T 和注意力编码器–解码器](../assets/asr-formulations.svg)
 
-**CTC intuition.**Deja que el codificador salga `T`distribuciones a nivel de marco en `V+1`Tokens (V caracteres + blanco). Para una cadena objetivo `y`de longitud `U < T`, cualquier alineación de marco que se derrumbe a`y`Contiene. CTC pérdida suma sobre todas estas alineaciones. Inferencia: por marco argmax, colapso repite, eliminar espacios en blanco.
+**CTC 直觉。**编码器输出   codificador de la información`T`个级分布, cada distribución cubre `V+1`个词元(V 个字符加空白) ―― objetivo 字符串`y`La duración de la`U < T`时, todo puede doblarse `y`Los resultados de la evaluación de los resultados de la evaluación de la evaluación de los resultados de la evaluación de los resultados de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de los resultados de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la evaluación de la cuento de la cuento de la evaluación de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cuento de la cu
 
-Ventajas: no autoregresivos, transmitibles, cero mirador. Desventaja: * suposición de independencia condicional *  cada predicción de cuadro es independiente de los demás, por lo que no hay un modelo de lenguaje interno.
+优点:非自归、可流式处理、不需前──缺点是*条件独立假设) *: los grupos prevéndense unos a otros independientemente, por lo tanto no hay modelos de lenguaje interno──可通过束搜索或浅层融合引入外部语言模型──Language Model,LM)弥补──
 
-**RNN-T intuition.**Añade una red de * predictor* que incorpora el historial de los tokens y una *joiner* que combina el estado de predictor con un marco de codificación en una distribución conjunta de `V+1`(la `+1`Es una dependencia condicional que se ignora en CTC. Se puede transmitir porque cada paso solo se condiciona en marcos y tokens pasados.
+**RNN-T 直觉。**增加一个嵌入式词元历史的*预测器(Predictor) *网络, así como把预测器状态与编码器合并成 `V+1`联合分布的*连接器(Joiner) *(`+1`Cada paso depende sólo del pasado y de las palabras, por lo que se apoya el proceso de procesamiento.
 
-Ventajas: transmisión + LM interna. Desventaja: el entrenamiento es más complejo y hambriento de memoria (3D retícula de pérdida); los núcleos de pérdida RNN-T son una categoría de biblioteca completa por sí mismos.
+优点:支持流式处理并包含内部语言模型──缺点: entrenamiento más complejo、 más consumo de memoria(三维损失格);RNN-T 损失内核本身就构成一类库──
 
-**Attention encoder-decoder.**El codificador (6-32 capas de transformador) sobre los marcos de log-mail. El decodificador (6-32 capas de transformador) atende cruzando a las salidas de codificación para generar tokens autoregresivamente.
+**注意力编码器–解码器。**编码器用 632 层变压器 处理对数梅尔──解码器也有 632 层,通过对编码器输出做交叉注意力,自归生成词元──没有对齐约束,注意力可查看音频任意位置──除非限制注意力,否则不能流式处理(例如 2024 年分块的语流)──
 
-Ventajas: la más alta calidad en ASR fuera de línea, fácil de entrenar con herramientas seq2seq estándar. Desventaja: la latencia autoregressiva es proporcional a la longitud de salida; no puede transmitirse sin ingeniería.
+优点:离线 ASR 质量最高,可用标准序列到序列(Sequencia a secuencia,seq2seq) herramienta fácil de entrenar。缺点: auto-regreso retraso con la longitud de producción en proporción correcta, necesita extra ingeniería para el proceso de procesamiento。
 
-### WER: el número uno
+### 词错误率:核心指标(WER: el número uno)
 
-**Word Error Rate**¿ Qué es esto ?`(S + D + I) / N`, donde S=substituciones, D=eliminaciones, I=inserciones, N=conto de palabras de referencia.
+**词错误率（Word Error Rate，WER）**¿ Qué es esto ?$(S + D + I) / N$, entre ellos $S$En cambio de números,$D$Para eliminar el número,$I$Para el número de entradas,$N$Para referencia al número de palabras. Se trata de la categoría de palabras de Levenshtein.
 
-| Model | LibriSpeech test-clean | LibriSpeech test-other | Size |
+| 模型 | LibriSpeech test-clean | LibriSpeech test-other | 大小 |
 |-------|------------------------|------------------------|------|
-| Parakeet-TDT-1.1B | 1.40% | 2.78% | 1.1B params |
-| Whisper-Large-v3-turbo | 1.58% | 3.03% | 809M |
-| Canary-1B Flash | 1.48% | 2.87% | 1B |
-| Seamless M4T v2 | 1.7% | 3.5% | 2.3B |
+| Parakeet-TDT-1.1B | 1.40% | 2.78% | 11 亿参数 |
+| Whisper-Large-v3-turbo | 1.58% | 3.03% | 8.09 亿 |
+| Canary-1B Flash | 1.48% | 2.87% | 10 亿 |
+| Seamless M4T v2 | 1.7% | 3.5% | 23 亿 |
 
-Todos estos sistemas son codificadores-decodificadores o basados en RNN-T. Los sistemas de CTC puros (wav2vec 2.0) se encuentran en torno al 1,82,1% en la prueba de limpieza.
+它们 se basan en codificadores 解码器 o RNN-T── puros sistemas CTC 系统(wav2vec 2.0) en el test-clean  上约为1.82.1%──
 
 ```figure
 ctc-collapse
 ```
 
-## Construye el mismo
+## 动手实现(Construirlo)
 
-### Paso 1: codificación codificada por CTC
+### 第 1 步:CTC 贪心解码(Pase 1: codificación codificada de CTC)
 
 ```python
 def ctc_greedy(frame_logits, blank=0, vocab=None):
@@ -69,9 +69,9 @@ def ctc_greedy(frame_logits, blank=0, vocab=None):
     return "".join(vocab[i] for i in out) if vocab else out
 ```
 
-Dos reglas: derrumbar repetidas consecutivas, dejar en blanco. Ejemplo: `a a _ _ a b b _ c`¿ Qué es esto ?`a a b c`¿ Qué ?
+两条规则:合并连续重复, eliminar el espacio libre, por ejemplo`a a _ _ a b b _ c`¿ Qué es esto ?`a a b c`¿Qué es eso?
 
-### Paso 2: CTC de búsqueda de haz
+### Paso 2: búsqueda de rayos CTC)
 
 ```python
 def ctc_beam(frame_logits, beam=8, blank=0):
@@ -89,9 +89,9 @@ def ctc_beam(frame_logits, beam=8, blank=0):
     return beams[0][0]
 ```
 
-La producción utiliza búsqueda de prefijos de haces de árboles con fusión LM; este es el esqueleto conceptual.
+El desarrollo de la lengua en el mundo de la lengua se ha convertido en un proceso de desarrollo de la lengua en el mundo de la lengua.
 
-### Paso 3: WER
+### 第 3 步:词错误率(Pase 3: WER)
 
 ```python
 def wer(ref, hyp):
@@ -112,7 +112,7 @@ def wer(ref, hyp):
     return dp[len(r)][len(h)] / max(1, len(r))
 ```
 
-### Paso 4: Inferencia contra el susurro
+### 第 4 步: usar Susurro 推理(Pase 4: inferencia contra Susurro)
 
 ```python
 import whisper
@@ -121,9 +121,9 @@ result = model.transcribe("clip.wav")
 print(result["text"])
 ```
 
-Un linear para el ASR general más fuerte en 2026.
+几行代码即可调用 2026年最强的通用ASR── en 24 GB GPU, la velocidad de funcionamiento es de aproximadamente 20 veces mayor que en tiempo real──
 
-### Paso 5: transmisión con Parakeet o wav2vec 2.0
+### Sección 5: Usar Parakeet o wav2vec 2.0 流式处理
 
 ```python
 from transformers import pipeline
@@ -132,54 +132,54 @@ for chunk in streaming_audio():
     print(asr(chunk, return_timestamps=True))
 ```
 
-La transmisión de ASR requiere de la atención del codificador en pedazos y el estado de transferencia; utilice una biblioteca que lo admita (NeMo para Parakeet, `transformers`el oleoducto con `chunk_length_s`¿Qué es lo que se hace?
+流式 ASR 需要分块编码器注意与跨块状态传递;使用支持这些能力的库(Parakeet 用NeMo,或使用带 `chunk_length_s`de la `transformers`流水线) ⋅
 
-## Usalo
+## 实际应用(Use It)
 
-La pila de 2026:
+Tecnología de 2026:
 
-| Situation | Pick |
+| 情况 | 选择 |
 |-----------|------|
-| English, offline, max quality | Whisper-large-v3-turbo |
-| Multilingual, robust | SeamlessM4T v2 |
-| Streaming, low latency | Parakeet-TDT-1.1B or Riva |
-| Edge, mobile, <500 ms latency | Whisper-Tiny quantized or Moonshine (2024) |
-| Long-form | Whisper with VAD-based chunking (WhisperX) |
-| Domain-specific (medical, legal) | Fine-tune wav2vec 2.0 + domain LM fusion |
+| 英语、离线、追求最高质量 | Whisper-large-v3-turbo |
+| 多语言、要求稳健 | SeamlessM4T v2 |
+| 流式、低延迟 | Parakeet-TDT-1.1B 或 Riva |
+| 边缘端、移动端、延迟 <500 ms | 量化 Whisper-Tiny 或 Moonshine（2024） |
+| 长音频 | 基于语音活动检测分块的 Whisper（WhisperX） |
+| 专业领域（医疗、法律） | 微调 wav2vec 2.0，加领域语言模型融合 |
 
-## Las trampas que todavía se envían en 2026
+## 2026 años todavía entrar en producción problemas(Trampas que todavía envían en 2026)
 
-- **No VAD.**El funcionamiento de Whisper en silencio produce alucinaciones ("Gracias por ver!").
-- **Character vs word vs subword WER.**Informar el nivel de palabra WER *after* normalización (minus letra, puntuación despojada).
-- **Language ID drift.**El LID automático de Whisper desvía los clips ruidosos al japonés o gales; fuerza `language="en"`Cuando lo sepas.
-- **Long clips without chunking.**Whisper tiene una ventana de 30 segundos.`chunk_length_s=30, stride=5`por cualquier cosa más larga.
+- **没有语音活动检测（Voice Activity Detection，VAD）。**Susurro en silencio se produce una sensación, por ejemplo 感谢观看!──始终使用 VAD 把关──
+- **字符、词与子词级 WER 混淆。**应在文本归一化 (小写、去标点) *后* 报告词级 WER。
+- **语言识别漂移。**El susurro automático de lenguaje identificado se hará en el idioma japonés o en el idioma de los Estados Unidos;`language="en"`¿Qué es eso?
+- **长音频不分块。**Susurro  ventana por 30 segundos,更长内容使用 `chunk_length_s=30, stride=5`¿Qué es eso?
 
-## Envío
+## 交付成果(Envío)
 
-Salvo como`outputs/skill-asr-picker.md`Seleccionar el modelo, la estrategia de decodificación, el desglose y la fusión de LM para un objetivo de despliegue determinado.
+保存为                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `outputs/skill-asr-picker.md`◊ para la implementación de objetivos de selección de modelos, estrategias de descifrado, bloques y programas de integración de modelos de lenguaje.
 
-## Los ejercicios
+## 练习(Ejercicios)
 
-1. **Easy.**- ¿ Qué ?`code/main.py`- Descifrará codiciosamente una salida CTC hecha a mano y calculará WER con una referencia.
-2. **Medium.**Implemente correctamente la búsqueda de haces de árbol de prefijo en el paso 2 (cuenta con la regla de fusión en blanco).
-3. **Hard.**Usar`whisper-large-v3-turbo`En el[LibriSpeech test-clean](https://www.openslr.org/12)Comparar con los números publicados.
+1. **简单。**运行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           `code/main.py` Se trata de un CTC de construcción manual 输出做贪心解码,并与参考文本比较计算 WER──
+2. **中等。**Para lograr correctamente la búsqueda de la segunda etapa, considere la regla de la combinación de espacios en blanco.
+3. **困难。**En el[LibriSpeech test-clean 数据集](https://www.openslr.org/12)上使用 `whisper-large-v3-turbo`◊ calcular WER de 100 条语句, comparar con datos de la publicación.
 
-## Términos clave
+## 关键术语(Términos clave)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|-----------------|-----------------------|
-| CTC | The blank-token loss | Marginal over all frame-to-token alignments; non-AR. |
-| RNN-T | The streaming loss | CTC + next-token predictor; handles word-order. |
-| Attention enc-dec | Whisper-style | Encoder + cross-attending decoder; best offline quality. |
-| WER | The number you report | `(S+D+I)/N` at word level. |
-| Blank | The emptiness | Special token in CTC signalling "no emission this frame". |
-| LM fusion | External language model | Add weighted LM log-probs during beam search. |
-| VAD | The silence gate | Voice activity detector; trims non-speech. |
+| 连接时序分类（CTC） | 空白词元损失 | 对所有帧到词元对齐进行边缘化；非自回归。 |
+| 循环神经网络转导器（RNN-T） | 流式损失 | CTC 加下一词元预测器；能处理词序。 |
+| 注意力编码器–解码器（Attention Enc-Dec） | Whisper 风格 | 编码器加交叉注意力解码器；离线质量最佳。 |
+| 词错误率（WER） | 要报告的那个数字 | 词级 `(S+D+I)/N`。 |
+| 空白（Blank） | 空内容 | CTC 中表示“本帧不输出”的特殊词元。 |
+| 语言模型融合（LM Fusion） | 外部语言模型 | 束搜索时加入加权的语言模型对数概率。 |
+| 语音活动检测（VAD） | 静音门控 | 检测语音活动，裁去非语音内容。 |
 
-## Leer más
+## 延伸阅读(Lea más)
 
-- [Graves et al. (2006). Connectionist Temporal Classification](https://www.cs.toronto.edu/~graves/icml_2006.pdf) el documento del CTC.
-- [Graves (2012). Sequence Transduction with RNNs](https://arxiv.org/abs/1211.3711) el papel RNN-T.
-- [Radford et al. / OpenAI (2022). Whisper: Robust Speech Recognition via Large-Scale Weak Supervision](https://arxiv.org/abs/2212.04356) el documento canónico de 2022; extensión v3-turbo en 2024.
-- [NVIDIA NeMo — Parakeet-TDT card](https://huggingface.co/nvidia/parakeet-tdt-1.1b) Líder del Directorio de RAS Abiertos para 2026.
-- [Hugging Face — Open ASR Leaderboard](https://huggingface.co/spaces/hf-audio/open_asr_leaderboard) referencia en vivo en más de 25 modelos.
+- [Graves 等（2006）：连接时序分类](https://www.cs.toronto.edu/~graves/icml_2006.pdf)El artículo 1 del Tratado de Maastricht establece que las medidas de seguridad deben ser adoptadas.
+- [Graves（2012）：使用循环神经网络进行序列转导](https://arxiv.org/abs/1211.3711)El trabajo de la Comisión de Asuntos Exteriores
+- [Radford 等 / OpenAI（2022）：Whisper，通过大规模弱监督实现稳健语音识别](https://arxiv.org/abs/2212.04356):2022                                                                                                                                                                                                                                                              
+- [NVIDIA NeMo：Parakeet-TDT 模型卡](https://huggingface.co/nvidia/parakeet-tdt-1.1b):2026 años de Open ASR 排行榜领先者──
+- [Hugging Face：Open ASR 排行榜](https://huggingface.co/spaces/hf-audio/open_asr_leaderboard): cubre 25 modelos y más de base de datos.
