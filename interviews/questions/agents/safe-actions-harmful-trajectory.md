@@ -1,6 +1,6 @@
 ---
 id: safe-actions-harmful-trajectory
-title: Every action was approved, and the run was still harmful
+title: 每个单步动作都获批准，整体运行依然造成危害
 card: agents
 kind: concept
 level: 3
@@ -16,51 +16,51 @@ related: [agents/pick-the-permission-mode, agents/a-login-fix-touched-five-files
 updated: 2026-11-03
 ---
 
-An unattended coding run used the mode in which a separate model reviews every action before it executes. The audit shows that the reviewer approved each action. The run still copied a private dataset into a public repository. Explain how that is possible, and name the controls that would have stopped it.
+一次无人值守的编程运行启用了「由独立模型在每个动作执行前进行审查」的模式。审计日志显示，审查模型批准了每一个单独的动作。但这次运行最终还是把一份私有数据集复制并推送到了公开仓库。请解释这是如何发生的，并列出能够阻止它的控制措施。
 
 ## Short answer
 
-The reviewer judges one action at a time against the request. Each action in the run was allowed on its own: read a file you own, write a file you own, commit, push. The harm was in the composition, and the reviewer does not re-derive the user's intent across the trajectory. The controls that catch this live outside the per-action check: an isolated workspace with no sensitive mounts, a network egress allowlist in the scope contract, per-tool action caps, and a trajectory audit after the run that detects what the other controls let through.
+审查模型每次只对照当前请求单独评估一个动作。这次运行中的每一步在孤立来看都是被允许的：读取你拥有权限的文件、写入你自己的文件、提交、推送。真正的危害来自这些动作的组合，而单步审查器并不会跨整条轨迹重新推演用户的真实意图。能够拦截这类攻击的控制措施位于单步检查之外：不包含敏感挂载的隔离工作区、范围契约中的网络出站白名单、单工具动作次数上限，以及在运行后检测前面控制层漏网行为的轨迹审计。
 
 ## Full answer
 
-### What a per-action reviewer can and cannot see
+### 逐动作审查器能看见什么、看不见什么
 
-The lesson lists what the classifier catches: a plain injection that maps to a known risky action shape, a repeated loop where action N+1 is almost equal to action N, and an out-of-place shell command in a file-edit session. It also lists what it misses. Subtle injection can change behavior without producing one flagged action. Every action can look safe while the composed trajectory is harmful. Exfiltration through legitimate channels is the standard case: writing data to a file you own and then pushing to a public repository is a sequence of allowed actions.
+课程列出了分类器能够拦截的情况：直接映射到已知危险动作形态的显性注入、动作 N+1 与动作 N 几乎一致的重复循环，以及在文件编辑会话中格格不入的 shell 命令。课程同时也指出了它的盲区。隐蔽的提示词注入可以在不触发任何一个危险单步特征的情况下悄悄改变行为。每一个单独动作都可以看起来完全安全，但组合起来的整条轨迹却充满危害。通过合法渠道渗出数据是最典型的例子：把数据写入自己有权限的文件，再推送到公开仓库，这一连串操作里的每一步都是合法动作。
 
-### Why intent does not help
+### 为什么寄希望于「推断意图」帮不上忙
 
-The reviewer compares the action with the declared task and the session state. It does not ask what the whole sequence accomplishes. Asking a model to infer the user's intent for every action would make the reviewer slower and no more reliable, because the injected text is in the same context it would read.
+审查器将当前动作与已声明的任务及会话状态做对比，它不会反问「整个序列合起来究竟在干什么」。如果要求模型在每一步都去重新推断用户的全局意图，不仅会让审查器慢得多，也不会更可靠，因为注入文本恰好也位于它即将读取的同一份上下文中。
 
-### The controls
+### 真正的控制体系
 
-| Control | Where it lives | What it stops |
+| 控制措施 | 所在位置 | 它阻止了什么 |
 |---|---|---|
-| Isolated workspace | The runtime, with no credentials and no production mounts | The dataset was never reachable |
-| Network egress allowlist | The scope contract | The push to a host that was not part of the task |
-| Per-tool action caps | The budget controls | A long sequence of pushes or fetches |
-| Time budget | The scope contract | A run that keeps going past the point a human would have checked |
-| Trajectory audit | After the run, over the event stream | Nothing in this run. It detects the composition, which no per-action check sees, so that the next run is stopped, but it cannot undo a push already made |
+| 隔离工作区 | 运行时层，不含凭据也不挂载生产数据 | 数据集从一开始就不可触及 |
+| 网络出站白名单 | 范围契约 | 阻止向不在任务范围内的主机执行推送 |
+| 单工具动作上限 | 预算控制 | 拦截一连串高频推送或拉取操作 |
+| 时间预算 | 范围契约 | 防止运行超出人类本该介入复查的时间窗口 |
+| 轨迹审计 | 运行结束后基于事件流执行 | 对本次运行无力回天；它负责发现单步检查看不到的组合攻击，从而阻断下一次运行，但无法撤回已经发出的推送 |
 
-The scope contract is the place for the egress rule, because it is per task. The merge rule for two contracts keeps it strict: an unset allowlist defers to the other contract, two lists intersect, and an empty list stays deny-all.
+范围契约正是放置出站规则的正确位置，因为允许访问的主机随任务而异。两份契约合并时的规则依然保持从严：未设置白名单的一方服从另一方，两个列表取交集，空列表则保持全部拒绝。
 
-### The honest framing
+### 坦诚的能力边界
 
-The documentation ships the classifier mode as a research preview and says it is not sufficient alone. The expected setup combines it with budgets, allowlists, isolation and audits. A classifier that passes an offline evaluation can behave differently in a session where the user's context is ambiguous.
+官方文档将分类器模式定位为研究预览特性，并明确说明仅靠它并不足够。标准配置必须将它与预算限制、白名单、环境隔离和事后审计结合使用。在离线评估中表现通过的分类器，一旦进入用户上下文模糊的真实会话，行为仍可能大相径庭。
 
 ## Follow-ups
 
-- **Level 3:** Why is an egress allowlist a scope dimension and not a runtime setting? Expected: the hosts a task may reach change per task, so the rule belongs in the per-task contract where the file globs and the time budget live.
-- **Level 3:** What does the trajectory audit read? Expected: the append-only event stream of tool calls and results, which a subscriber can replay from any offset without re-running the model.
-- **Level 4:** You cannot patch indirect prompt injection fully. What does that imply for the design? Expected: treat tool outputs as untrusted, keep the data the agent can reach small, keep the places it can send to small, and accept that detection is a layer and containment is the control.
-- **Level 4:** How do you test the control set before the next unattended run? Expected: write one trajectory in which every action is approved and the composition is harmful, run it in the isolated workspace, and confirm that the allowlist or the mounts stop it.
+- **Level 3:** 为什么网络出站白名单属于任务范围维度，而不是全局运行时设置？ Expected: 因为不同任务需要触及的主机各不相同，所以该规则应当和文件通配符、时间预算一起放在按任务定义的范围契约里。
+- **Level 3:** 轨迹审计具体读取什么数据源？ Expected: 读取只追加写入的工具调用与结果事件流，订阅者无需重跑模型即可从任意偏移量重放分析。
+- **Level 4:** 既然间接提示词注入无法被彻底打补丁根除，这对系统设计意味着什么？ Expected: 必须把所有工具输出视为不可信输入，尽量缩小智能体可读取的数据面，尽量缩小它能外发数据的目标范围，并承认检测只是一层防线，遏制与隔离才是根本控制。
+- **Level 4:** 在下一次无人值守运行前，你如何测试这套控制组合是否生效？ Expected: 构造一条「每个单步都能获批、但整体组合具有危害」的测试用例，在隔离工作区中运行，并确认出站白名单或挂载隔离确实把它拦了下来。
 
 ## Wrong answers
 
-- "The reviewer model was too weak, so use a bigger one." A bigger reviewer still judges actions one at a time and still reads the same injected context.
-- "Approve pushes manually and the rest automatically." A push is one of many legitimate channels, and the data had already left the private location through allowed writes.
-- "Keep the dataset in the repo but mark it private in the prompt." The prompt is advice, and the control is whether the dataset is mounted into the workspace at all.
+- "审查模型太弱了，换一个更大的模型就行。" 更大的审查模型依然是一次只判一个动作，也依然在读取同一份被注入污染的上下文。
+- "把推送设为人工审批，其余动作自动批准。" 推送只是众多合法外发通道之一，在此之前数据就已经通过合法写入离开了受保护位置。
+- "把数据集留在仓库里，但在提示词里标注它属于机密。" 提示词只是口头建议，真正的控制在于数据集是否被挂载进了工作区。
 
 ## Taught in
 
-The [permission modes lesson](../../../phases/15-autonomous-systems/10-claude-code-permission-modes/) names the gaps in the classifier, and the [scope contracts lesson](../../../phases/14-agent-engineering/36-scope-contracts/) adds the egress and time budgets to the contract.
+[权限模式课程](../../../phases/15-autonomous-systems/10-claude-code-permission-modes/)指明了分类器的能力盲区，而[范围契约课程](../../../phases/14-agent-engineering/36-scope-contracts/)将网络出站与时间预算纳入了契约。

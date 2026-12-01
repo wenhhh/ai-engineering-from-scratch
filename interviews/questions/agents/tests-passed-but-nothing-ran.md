@@ -1,6 +1,6 @@
 ---
 id: tests-passed-but-nothing-ran
-title: The agent said the tests passed, and no test ran
+title: 智能体宣称测试通过，但实际上一个测试都没跑
 card: agents
 kind: debug
 level: 2
@@ -16,47 +16,47 @@ related: []
 updated: 2026-11-03
 ---
 
-A pull request from a coding agent says that the whole suite is green. A reviewer runs it and two tests fail. The transcript shows the agent writing "running tests now" and then "all tests pass", with nothing between the two lines. What happened, and what do you build so that this claim cannot reach a reviewer again?
+编程智能体提交了一个拉取请求，声称整套测试全部绿灯通过。但审阅者亲自运行后，发现有两个测试失败。翻看对话记录，只看到智能体写了「正在运行测试」，紧接着就是「所有测试通过」，两行之间什么记录都没有。到底发生了什么，你又该如何构建机制，确保这种未经证实的声明再也无法到达审阅者面前？
 
 ## Short answer
 
-The agent predicted the output instead of reading it. Either no command ran, or the command ran and nobody captured the result into the loop. The fix has two parts: a feedback runner that records every command with its exit code, and a verification gate that reads those records and refuses to mark the task done unless each acceptance command ran and exited zero.
+智能体没有去读取真实输出，而是凭空预测了结果。要么命令根本没有运行，要么运行了但没有人把结果捕获进循环中。修复方案由两部分组成：一个记录每条命令及其退出码的反馈运行器，以及一个读取这些记录的验证门禁，除非每条验收命令都实际运行并以零状态码退出，否则门禁拒绝将任务标记为完成。
 
 ## Full answer
 
-### Three ways the claim appears
+### 这类虚假声明出现的三种方式
 
-1. **No command ran.** The model wrote the words it expected to write next. Nothing in the transcript shows argv, output or an exit code.
-2. **The command ran, and the result never came back.** A runner that errors before it captures the exit leaves the model with nothing to read, and the model fills the gap.
-3. **The result came back, and the failure line was cut.** A long output trimmed from the end loses the summary line where the failures are.
+1. **命令根本没运行。** 模型只是顺着概率写出了自己预期接下来该写的话。对话记录里既没有命令参数（argv），也没有输出内容或退出码。
+2. **命令运行了，但结果没传回来。** 运行器在捕获到退出码之前就发生报错，导致模型手里没有任何可读输出，于是模型自行脑补了空白部分。
+3. **结果传回来了，但失败摘要行被截断了。** 过长的输出若从末尾直接截断，就会把位于底部的失败统计行切掉。
 
-The transcript in this case has no record between the two sentences, so it is the first or the second.
+在本例中，两句话之间没有任何执行记录，因此必然属于第一种或第二种情况。
 
-### The feedback runner
+### 反馈运行器
 
-Every command goes through one wrapper. The record carries the exact argv, the tail of stdout and stderr as separate fields, the exit code, the duration, the start time, and a one-line note of what the agent expected. The runner truncates head and tail in a fixed way with a marker for the lines it removed, so the final error line survives. If the runner fails before it captures an exit, the record carries `exit_code: null` and an `error` field, and the loop must not advance on it. No exit, no progress.
+每一条命令都必须经过同一个包装器执行。生成的结果记录包含精确的命令参数列表、分离存放的 `stdout` 与 `stderr` 尾部、退出码、执行耗时、开始时间，以及一句智能体原本预期的结果说明。运行器以固定规则保留头部和尾部，并在被裁掉的行数处插入标记，确保末尾的报错摘要行绝对不会丢失。如果运行器在捕获退出码前就崩溃了，记录中会写入 `exit_code: null` 和 `error` 字段，而智能体循环禁止据此向前推进。没有退出码，就没有进度。
 
-### The verification gate
+### 验证门禁
 
-The gate is a pure function over the artifacts. For this failure it checks three things from the feedback log: every acceptance command appears in the records, each one exited zero, and no record has a null exit. Each of those is a block-severity finding. A block prevents `passed: true`, and only a human can override it, with a reason and a user id in a signed log. The gate runs in CI and before the handoff. No green verdict, no pull request.
+门禁是一个作用于产物之上的纯函数。针对这类故障，它会从反馈日志中核查三件事：每条验收命令都出现在记录中、每条命令的退出码都为零、没有任何记录出现空退出码（null exit）。这三项中的任何一条不满足都会触发阻断级（block）发现项。只要存在阻断项，门禁就不会输出 `passed: true`，唯有授权人类在带签名日志中写明原因和用户 ID 后才能覆盖放行。门禁既运行在 CI 中，也运行在交接之前。没有绿灯判定，就不能发起拉取请求。
 
-### Why the model is not the fix
+### 为什么靠改造模型解决不了问题
 
-A prompt that says "always run the tests" asks the model to be honest about something it cannot see. The runner makes the result visible. The gate makes the claim checkable. Neither depends on the model.
+在提示词里写「务必总是运行测试」，相当于要求模型对它根本看不见的东西保持诚实。运行器负责让结果真正可见，门禁负责让声明可以被机器核验。这两者都不依赖模型的自觉性。
 
 ## Follow-ups
 
-- **Level 2:** Why does the record keep stdout and stderr in separate fields? Expected: a test runner writes the failure summary to one stream and progress to the other, and a merged tail can hide the summary behind progress lines.
-- **Level 2:** The agent runs the acceptance command, it fails, and a retry passes. What does the gate see? Expected: two records for the same command, linked by the parent command id. The gate blocks on the failed record and does not report `passed: true`, even though the retry exited zero. Only a signed human override gets past it, and the chain keeps the failure history visible.
-- **Level 3:** Why must the gate be deterministic and not a model judge? Expected: the gate answers whether the task is complete, which must give the same verdict for the same artifacts every time, while a judge gives a qualitative opinion that belongs on the review side.
-- **Level 4:** Where do you place the gate so that it cannot be bypassed? Expected: in layers, with a pre-commit hook, a CI status check, and a pre-merge gate, so that a failure in one layer is caught by the next.
+- **Level 2:** 为什么反馈记录要把标准输出（stdout）和标准错误（stderr）分字段保存？ Expected: 测试运行器常把失败摘要写到其中一个流而把进度条写到另一个流，如果合并后再截取尾部，进度信息可能会把失败摘要挤掉。
+- **Level 2:** 智能体先跑了一次验收命令并失败了，紧接着重试一次却通过了，门禁会看到什么？ Expected: 会看到同一条命令的两条记录，并通过父命令 ID 关联起来；门禁会因那条失败记录而阻塞，不会报告 `passed: true`，即便重试已经以零退出，唯有带签名的人工放行才能通过，同时调用链把失败历史完整保留下来。
+- **Level 3:** 为什么门禁必须是确定性的，而不能用模型裁判（model judge）？ Expected: 因为门禁回答的是「任务是否满足完成标准」，同一份产物每次都必须给出完全一致的硬性结论；而模型裁判给出的定性意见属于代码评审那一侧的职责。
+- **Level 4:** 应当把门禁部署在哪些位置，才能保证它无法被绕过？ Expected: 采用多层防御，依次覆盖预提交钩子（pre-commit）、CI 状态检查和合并前门禁，确保上一层的疏漏一定会被下一层拦截。
 
 ## Wrong answers
 
-- "Tell the agent to paste the test output into the transcript." The model can paste what it expects, and a reviewer cannot tell a paste from a capture.
-- "Trust the agent and let CI catch it." CI did catch it, after the claim reached a reviewer, and the point is to stop the claim at the source.
-- "Treat a timeout as a pass, because the tests were slow." A timeout gives a null exit, and the loop must refuse to advance on a null exit.
+- "让智能体把测试输出粘贴到对话记录里。" 模型完全可以凭空编造并粘贴它「预期」的输出，审阅者无法分辨文本是真实捕获还是模型臆造。
+- "相信智能体，漏网的让 CI 去抓就行。" 这一次确实是被人工或 CI 抓到了，但那是在错误声明已经浪费了审阅者时间之后，真正目标是把虚假声明挡在源头。
+- "测试因为太慢而超时，那就按通过处理。" 超时产生的是空退出码（null exit），循环必须严禁在空退出码上继续推进。
 
 ## Taught in
 
-The [runtime feedback lesson](../../../phases/14-agent-engineering/37-runtime-feedback-loops/) builds the runner, and the [verification gates lesson](../../../phases/14-agent-engineering/38-verification-gates/) builds the gate that reads its records.
+[运行时反馈循环课程](../../../phases/14-agent-engineering/37-runtime-feedback-loops/)构建了这个反馈运行器，而[验证门禁课程](../../../phases/14-agent-engineering/38-verification-gates/)构建了读取其记录的门禁。

@@ -1,6 +1,6 @@
 ---
 id: five-parts-of-an-agent-loop
-title: What makes a loop an agent and not a chat bot
+title: 什么让一个循环成为智能体而不是聊天机器人
 card: agents
 kind: concept
 level: 1
@@ -16,47 +16,47 @@ related: []
 updated: 2026-11-03
 ---
 
-A teammate says that their chat application is an agent because it calls a model inside a while loop. Name the parts that a real agent loop needs, and say what goes wrong when each one is missing.
+一位队友说他们的聊天应用也算智能体，因为它在 `while` 循环里调用了模型。请列举一个真正的智能体循环必须具备的组成部分，并说明缺少每一部分时会出什么问题。
 
 ## Short answer
 
-An agent loop needs five parts: a message buffer that grows with each turn, a tool registry that the model calls by name, a stop condition, a turn budget, and an observation formatter. The model is the same in a chat bot and in an agent. The difference is that the agent can pause, call a tool, read the result and continue. Without the five parts, the loop is a chat bot with extra steps.
+智能体循环需要五个核心部分：随每轮递增的消息缓冲区、供模型按名称调用的工具注册表、停止条件、轮次预算以及观察结果格式化器。聊天机器人和智能体背后的模型是同一个。区别在于智能体能够暂停推理、调用工具、读取结果并继续执行。缺少这五个部分，所谓循环就只是一个步骤更多的聊天机器人。
 
 ## Full answer
 
-### The loop
+### 循环形态
 
-The pattern is the one from the ReAct paper. The model writes a thought, picks an action, reads an observation, and repeats until it decides to finish. Modern models move the thought to a separate reasoning channel, but the control flow is the same. Observe, think, act, observe, think, act, stop.
+这种模式源自 ReAct 论文。模型写出思考过程、选择动作、读取观察结果，并不断重复直到决定结束。现代模型把思考过程移到了独立的推理通道中，但控制流依然一致：观察、思考、行动、观察、思考、行动、停止。
 
-### The five parts
+### 五个组成部分
 
-| Part | What it does | Failure when missing |
+| 组成部分 | 它的职责 | 缺失时的故障表现 |
 |---|---|---|
-| Message buffer | Holds the user turn, the assistant turns, the tool turns and the final turn in order | The model forgets what it already did and repeats work |
-| Tool registry | Maps a tool name to a schema and a callable | The model names tools that do not exist, and nothing runs |
-| Stop condition | Ends the run on an explicit finish, on a turn with no tool call, on a budget, or on a guardrail | The run never ends, or ends only when the context is full |
-| Turn budget | Caps the number of iterations for this task class | One bad decision at step 38 becomes an endless run |
-| Observation formatter | Converts every tool output, including every error, into a string the model can read | A failed call becomes a crash instead of a correction |
+| 消息缓冲区 | 按顺序保存用户轮次、助手轮次、工具轮次和最终轮次 | 模型忘记自己做过什么，不断重复劳动 |
+| 工具注册表 | 将工具名称映射到模式（schema）与可调用函数 | 模型叫出不存在的工具名称，结果什么也运行不了 |
+| 停止条件 | 在显式结束、无工具调用、到达预算或触发护栏时终止运行 | 运行永不结束，或直到撑满上下文才被迫停下 |
+| 轮次预算 | 限制当前任务类别的最大迭代次数 | 第 38 步的一个错误决策演变成无限循环 |
+| 观察结果格式化器 | 将每次工具输出（包括错误）转为模型可读的字符串 | 失败的调用直接导致程序崩溃，而不是让模型修正 |
 
-The formatter is the part that people forget. The lesson says that every 400 error in the stack must become an observation string, not an exception. A model that sees the error can correct the next call. A model that never sees it cannot.
+格式化器是最常被忽略的一环。课程强调，技术栈中的每一个 400 错误都必须转化为一条观察字符串，而不是抛出异常。模型只有看到了错误，才能在下一轮修正调用；看不见错误就无从改起。
 
-### Why the parts matter now
+### 为什么这些部分至今依然重要
 
-Agents run 40 to 400 steps per task. Every framework in use today builds the same loop under its own names. The things that differ live around the loop: checkpoints, actor messaging, role templates, tracing. The loop itself does not change.
+智能体每个任务通常要走 40 到 400 步。如今几乎所有主流框架都是在各自的命名之下构建同一套循环。真正存在差异的是循环外围的组件：检查点、Actor 消息传递、角色模板和链路追踪。循环本身从未改变。
 
 ## Follow-ups
 
-- **Level 1:** What is an observation? Expected: the string form of a tool result that the loop appends to the buffer for the next model call.
-- **Level 2:** Why is a turn budget a separate part from the stop condition? Expected: the stop condition depends on what the model emits, and the budget protects the run when the model never emits a stop.
-- **Level 2:** Where does the thought go in a model with a native reasoning channel? Expected: in a separate field that the runtime passes between turns, so the transcript shows tool calls and results without inline thought text.
-- **Level 3:** What changes when two tool calls in one turn return out of order? Expected: each result needs a correlation id that ties it to its call, or the model reads the wrong result for a call.
+- **Level 1:** 什么是观察结果（observation）？ Expected: 是工具返回结果的字符串形式，循环会将其追加到消息缓冲区，供下一次模型调用读取。
+- **Level 2:** 为什么轮次预算要作为独立于停止条件的组成部分？ Expected: 因为常规停止条件取决于模型输出了什么，而轮次预算则是在模型始终不触发停止时保护运行不失控。
+- **Level 2:** 在具备原生推理通道的模型中，思考过程去哪儿了？ Expected: 会放入一个由运行时在轮次之间传递的独立字段中，使主对话记录只展示工具调用和结果，而不混入内联思考文本。
+- **Level 3:** 如果同一轮里的两个工具调用乱序返回，需要做出什么改变？ Expected: 每个结果都需要携带关联 ID 将其与对应调用绑定，否则模型就会把某个调用的结果张冠李戴。
 
 ## Wrong answers
 
-- "An agent is a model with a long system prompt." A prompt cannot run a tool or read a result, so the model still stops at its first wrong guess.
-- "The loop ends when the model says it is done." A model can say it is done too early or never, so the loop also needs a turn budget and a no-tool-call stop.
-- "Tool errors should raise so that the developer sees them." An error that raises ends the run, while an error that becomes an observation lets the model fix the call.
+- "智能体就是带有一段很长系统提示词的模型。" 提示词既不能执行工具，也不能读取反馈，模型依然会在第一次猜错时停步不前。
+- "当模型说自己完成了，循环就结束。" 模型既可能过早宣布完成，也可能永远不说完成，因此循环还需要轮次预算与无工具调用停止条件。
+- "工具出错时应该直接抛异常，好让开发者看见。" 抛异常会中断整个运行，而把错误变成观察结果才能让模型自己修复调用。
 
 ## Taught in
 
-The [agent loop lesson](../../../phases/14-agent-engineering/01-the-agent-loop/) builds the five parts with a scripted model and three tools.
+[智能体循环课程](../../../phases/14-agent-engineering/01-the-agent-loop/)使用一个脚本化模型和三个工具亲手搭建了这五个部分。

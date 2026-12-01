@@ -1,6 +1,6 @@
 ---
 id: finish-tool-or-silence
-title: Explicit finish tool or no-tool-call stop
+title: 显式 finish 工具还是无工具调用即停止
 card: agents
 kind: tradeoff
 level: 2
@@ -16,49 +16,49 @@ related: [agents/budget-exhausted-looks-like-an-answer]
 updated: 2026-11-03
 ---
 
-Two engineers disagree about how the loop should end. One wants an explicit `finish` tool that the model must call. The other wants the loop to end as soon as an assistant turn has no tool call in it. Which do you pick, and what does each choice get wrong?
+两位工程师对循环应该如何终止意见不一。一位希望由模型显式调用 `finish` 工具，另一位则希望只要助手轮次中不包含工具调用就立即结束循环。你会选择哪种方案，各自又忽略了什么问题？
 
 ## Short answer
 
-Both are stop conditions, and a production loop needs both plus a budget. The no-tool-call stop is simple and matches how models behave, but it ends the run on any turn where the model answers in prose, including a turn where it only meant to think aloud. An explicit finish gives a clear signal with a payload, but a model that never calls it runs until the budget. Pick the no-tool-call stop as the default, keep finish as a tool that carries the final answer, and make the budget the last guard.
+这两种方式都是停止条件，而生产级循环需要同时具备这两者并加上预算控制。无工具调用即停止的规则简单且贴合模型的自然行为，但它会在模型只打算用自然语言思考的轮次里提前结束运行。显式结束工具能提供带载荷的清晰信号，但若模型从未调用它，运行就会一直消耗到预算上限。默认应采用无工具调用停止作为基础条件，同时保留携带最终答案的 `finish` 工具，并把预算上限作为最后一道防线。
 
 ## Full answer
 
-### What each one gets right
+### 各自做对了什么
 
-| Stop | Strength | Weakness |
+| 停止方式 | 优势 | 劣势 |
 |---|---|---|
-| Explicit `finish` tool | The end is a structured call with the answer as its payload, so the caller never guesses which text is the answer | A model that forgets to call it, or that is told not to, never stops on its own |
-| No tool call in the turn | Needs no extra tool, and matches a model that answers when it is done | A turn of prose in the middle of a task ends the run early with an incomplete answer |
+| 显式 `finish` 工具 | 结束是一次携带答案载荷的结构化调用，调用方无需猜测哪段文本才是最终答案 | 模型如果忘记调用或被提示词干扰未调用，就永远不会主动停止 |
+| 轮次中无工具调用 | 无需额外工具，且符合模型完成任务后直接作答的习惯 | 任务中途一段纯文本输出就会导致运行带着不完整结果提前结束 |
 
-### Early termination is the real risk
+### 过早终止才是真正风险
 
-The lesson asks which choice is safer against early-termination bugs. The no-tool-call stop ends the run on the first prose turn. A model that writes a plan before it acts, or that comments on an observation without a next call, stops the loop too soon. An explicit finish cannot end early by accident, because ending needs a deliberate call.
+课程追问的是哪一种选择在防范过早终止（early-termination）缺陷上更安全。无工具调用停止规则会在第一个纯文本轮次就结束运行。如果模型在行动前先写一段计划，或者对观察结果发表评论却没有紧跟着发起下一次调用，循环就会过早停下。显式 `finish` 工具则不会意外触发过早结束，因为终止需要一次明确的工具调用。
 
-### Why you need the budget anyway
+### 为什么无论如何都需要预算上限
 
-Neither stop helps when the model loops. A finish tool is never called by a model that keeps retrying. A no-tool-call stop never fires when every turn has a call. The turn budget is the stop that does not depend on what the model emits. In the harness contract the budget yields to the caller, and the caller decides whether to resume.
+一旦模型陷入死循环，上面两种停止条件都帮不上忙。不断重试的模型永远不会调用 `finish` 工具，而每轮都在发起调用的模型也永远不会触发无工具调用停止。轮次预算是唯一不依赖模型输出内容的停止条件。在运行框架契约中，到达预算时会向调用方让渡控制权，由调用方决定是否恢复运行。
 
-### A practical shape
+### 一种实用的组合形式
 
-1. Register `finish` as a tool whose argument is the final answer.
-2. Treat a turn with no tool call as a stop with reason `no_tool_call`, and return the prose as a draft answer, not a final one.
-3. Cap turns per task class, and yield at the cap.
-4. Record which stop fired in the result, so that the caller and the eval can tell them apart.
+1. 将 `finish` 注册为一个工具，其参数即为最终答案。
+2. 将没有工具调用的轮次视为原因码为 `no_tool_call` 的停止，并把这段文本作为草稿答案而非最终定稿返回。
+3. 按任务类别设置轮次上限，并在到达上限时让渡控制权。
+4. 在结果中记录具体触发了哪一种停止条件，使调用方和评估器能够明确区分。
 
 ## Follow-ups
 
-- **Level 2:** A model returns prose and a tool call in the same turn. Which stop applies? Expected: none, because the turn has a tool call, so the loop dispatches it and continues.
-- **Level 3:** Why does the result need the name of the stop that fired? Expected: an eval that counts a no-tool-call stop as success rewards early termination, so the reason must be visible to the scorer.
-- **Level 3:** Reasoning now travels on a separate channel. Does that change the no-tool-call stop? Expected: yes, a turn with reasoning content and no visible text or tool call must not count as an answer, so the check must read the visible output.
-- **Level 4:** How would you measure early termination across a task set? Expected: compare the stop reason with a gate that checks acceptance commands, and count the runs that stopped with no tool call while the acceptance commands never ran.
+- **Level 2:** 如果模型在同一轮中既返回了纯文本又发起了工具调用，哪条停止条件会生效？ Expected: 两条都不触发，因为该轮包含工具调用，所以循环会分发该调用并继续运行。
+- **Level 3:** 为什么返回结果中必须记录触发的停止条件名称？ Expected: 若评估器把无工具调用停止一律计为成功，就会变相奖励过早终止，因此评分器必须能看见具体停止原因。
+- **Level 3:** 现在推理过程会走独立通道传输，这是否会改变无工具调用停止的判断？ Expected: 会改变，若某轮只有推理内容而既无可见文本也无工具调用，绝不能算作最终答案，因此检查必须读取可见输出。
+- **Level 4:** 如何在一组任务上度量过早终止的发生率？ Expected: 将停止原因与验收命令门禁结果交叉比对，统计那些以无工具调用停止、但验收命令从未运行过的次数。
 
 ## Wrong answers
 
-- "Use only the finish tool, because it is explicit." A model that never calls it runs to the budget on every task that it cannot finish.
-- "Use only the no-tool-call stop, because the model knows when it is done." A model that pauses to think in prose ends the run with half the work done.
-- "The budget is enough on its own." The budget is the guard for a loop that never converges, and a run that waits for it wastes every turn after the real end.
+- "只用 finish 工具，因为它语义明确。" 模型一旦由于卡住而从未调用它，就会在每个无法完成的任务上一直跑满预算。
+- "只用无工具调用停止，因为模型自己知道什么时候做完了。" 模型只要中途停下来用自然语言思考，运行就会带着半成品提前终止。
+- "只要有预算上限就够了。" 预算上限是给不收敛循环准备的保护伞，等靠预算来停会让所有任务在真正完成后继续白白浪费轮次。
 
 ## Taught in
 
-The [agent loop lesson](../../../phases/14-agent-engineering/01-the-agent-loop/) lists both stops and asks which is safer, and the [harness loop contract](../../../phases/19-capstone-projects/20-agent-harness-loop-contract/) turns the budget into a yield.
+[智能体循环课程](../../../phases/14-agent-engineering/01-the-agent-loop/)列出了两种停止条件并探讨哪种更安全，而[智能体运行框架循环契约](../../../phases/19-capstone-projects/20-agent-harness-loop-contract/)将预算控制改造为可让渡的机制。

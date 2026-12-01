@@ -1,6 +1,6 @@
 ---
 id: a-login-fix-touched-five-files
-title: A login fix touched five files
+title: 一个登录修复改动了五个文件
 card: agents
 kind: debug
 level: 2
@@ -16,57 +16,57 @@ related: [agents/tests-passed-but-nothing-ran]
 updated: 2026-11-03
 ---
 
-The task given to the agent was to fix one login bug. The diff changes the login route, an email helper, the database driver, the README and the release script. The transcript gives a plausible reason for each change. The reviewer rejects the pull request and asks you what went wrong and how to stop it. What do you say?
+交给智能体的任务只是修复一个登录缺陷。但最终的差异（diff）却修改了登录路由、邮件辅助模块、数据库驱动、README 以及发布脚本。对话记录里为每一处改动都给出了看似合理的理由。审阅者拒绝了这个拉取请求，并问你出了什么问题以及如何阻止它再次发生。你会怎么回答？
 
 ## Short answer
 
-This is scope creep, and it is hard to see because the agent explains each step in good faith. The fix is not a stricter prompt. It is a contract on disk that lists the files the task may change and the files it must never change, plus a check that compares the final diff with that contract. The check runs before the gate, and a write to a forbidden path blocks the task.
+这是典型的范围蔓延（scope creep），而且之所以难以察觉，是因为智能体在每一步都真诚地给出了看似合理的解释。解决之道不是写更严厉的提示词，而是在磁盘上建立一份契约文件，明确列出任务允许修改的文件与绝对禁止修改的文件，并配合一条在交付前将最终差异与该契约进行比对的检查。这项检查运行在验证门禁之前，任何对禁止路径的写入都会直接拦截任务。
 
 ## Full answer
 
-### Why the prompt did not hold
+### 为什么提示词没能守住边界
 
-Each change had a local reason. The model does not know where the task ends, so it extends the task every time it finds something related. "Stay in scope" in a prompt is a wish. A file that says what in scope means is a check.
+每一处改动都有其局部理由。模型并不知道任务究竟在哪里才算结束，因此每当它发现相关联的代码时，就会顺手把任务边界向外延伸。提示词里的「保持在范围内」只是一个愿望，只有白纸黑字写明范围定义的文件才能成为可执行的检查。
 
-### The scope contract
+### 范围契约的结构
 
-| Field | Purpose |
+| 字段 | 作用 |
 |---|---|
-| `task_id` | Points at the task on the board |
-| `goal` | One sentence that a reviewer can verify |
-| `allowed_files` | Globs the agent may write |
-| `forbidden_files` | Globs the agent must not touch, even by accident |
-| `acceptance_criteria` | Commands or assertion lines that prove done |
-| `rollback_plan` | One paragraph an operator can run if the task must be halted |
-| `approvals_required` | Actions outside scope that need a human sign-off |
+| `task_id` | 指向任务看板上的对应任务 |
+| `goal` | 一句可供审阅者核验的目标描述 |
+| `allowed_files` | 允许智能体写入的通配符（glob）模式列表 |
+| `forbidden_files` | 即使意外也不允许智能体触碰的通配符列表 |
+| `acceptance_criteria` | 证明任务完成的命令或断言行 |
+| `rollback_plan` | 供运维人员在需要中止任务时执行的回滚说明 |
+| `approvals_required` | 超出当前范围、需要人类签字批准的操作 |
 
-Two rules about the fields. First, a contract without `forbidden_files` is incomplete, because the negative space is half the contract. Second, use globs and not raw paths, so that a file move between sessions does not void the contract.
+关于这些字段有两条规则。第一，没有 `forbidden_files` 的契约是不完整的，因为负面边界占了整个契约的一半。第二，使用通配符模式而非写死原始路径，这样会话之间发生文件移动时契约不会失效。
 
-### The check
+### 差异检查
 
-The checker reads the diff, the allowed globs and the forbidden globs, and returns the violations, the in-scope files and the off-scope files. For this pull request it reports the release script as a forbidden write and the README, the email helper and the driver as off-scope writes. Severity differs by path family: an off-scope write under `docs/**` is a warning, and a write under `scripts/**`, `migrations/**` or production config is always a block. That asymmetry lives in the contract, because it changes per project and per task.
+检查器会读取代码差异、允许通配符和禁止通配符，并输出违规项、范围内文件以及范围外文件。对于这个拉取请求，它会把发布脚本报告为禁止写入，把 README、邮件辅助模块和数据库驱动报告为范围外写入。不同路径族的严重级别不同：`docs/**` 下的范围外写入记为警告，而 `scripts/**`、`migrations/**` 或生产配置下的写入一律直接阻塞。这种非对称策略应当写在契约中，因为它因项目和任务而异。
 
-### Make it survive the team
+### 让门禁在团队中真正落地
 
-A gate that fails on every small slip gets switched off. Give each task a violation budget so that minor slips surface as warnings, and only a budget overrun blocks the merge. One practitioner who wrote scope contracts before each run reported that the rabbit-hole rate fell from 52 percent to 21 percent in three weeks, with the same agent.
+一旦门禁对每一次微小越界都直接失败，团队很快就会把它关掉。为每个任务设置一个违规预算，使轻微偏离表现为警告，只有超出预算时才阻塞合并。一位在每次运行前都先写好范围契约的实践者报告称，使用同一个智能体时，在三周内「钻牛角尖跑偏」的比例从 52% 降到了 21%。
 
-### The second altitude
+### 第二层边界
 
-A contract bounds one task, not the project. An agent can respect the login contract and then start a settings page on the next turn. A `feature_list.json` with at most one feature `in_progress` closes that gap. The task contract's allowed files must sit inside what the active feature touches.
+单份契约约束的是一个任务，而不是整个项目。智能体完全可能遵守了登录修复的契约，然后在下一轮又顺手去开发设置页面。在 `feature_list.json` 中限制最多只有一个特性处于 `in_progress` 状态，可以堵住这个漏洞。任务契约允许修改的文件必须落在该活跃特性所涉及的范围之内。
 
 ## Follow-ups
 
-- **Level 2:** The agent needed a one-line change in the email helper to fix the bug. What should have happened? Expected: the checker flags the off-scope write, the agent opens a question, and a human either grows the contract or asks the agent to back off.
-- **Level 3:** How do you keep the contract valid when a refactor moves the login code? Expected: write the globs by pattern such as `app/**/login*.py`, not by exact path, and archive the contract when the task closes.
-- **Level 3:** Two contracts apply to one diff, one for the project and one for the task. What is the merge rule? Expected: least privilege, so intersect the allowed globs, union the forbidden globs, and take the most restrictive time budget.
-- **Level 4:** File globs are not the only scope dimension. What else belongs in the contract? Expected: a wall-clock budget and a network egress allowlist, because an agent can stay inside its files and still call a service that was not part of the task.
+- **Level 2:** 假设智能体确实需要修改邮件辅助模块中的一行代码才能修复该缺陷，正常流程应该是什么？ Expected: 检查器标出该范围外写入，智能体据此发起提问，由人类决定是扩大契约范围还是要求智能体撤回改动。
+- **Level 3:** 当重构移动了登录代码的位置时，如何保持契约依然有效？ Expected: 使用诸如 `app/**/login*.py` 这样的通配符模式而非精确路径来编写范围，并在任务关闭后归档该契约。
+- **Level 3:** 如果一个项目级契约和一个任务级契约同时作用于同一份差异，合并规则是什么？ Expected: 采用最小权限原则，对允许通配符取交集，对禁止通配符取并集，并取两者中更严格的时间预算。
+- **Level 4:** 文件通配符并不是唯一的范围维度，契约中还应该包含哪些内容？ Expected: 挂钟时间（wall-clock）预算和网络出站白名单，因为智能体即使完全没有越出文件范围，依然可能去调用不在任务范围内的外部服务。
 
 ## Wrong answers
 
-- "Add a sentence to the prompt that says stay in scope." The agent already believed it was in scope at every step, so the sentence changes nothing without a check.
-- "Review the diff by hand more carefully." Human review caught it this time, after the agent spent the budget, and the point is to catch it before the pull request exists.
-- "Block every write outside the task files." A hard block on a README edit trains the team to disable the gate, so use warnings for low-risk paths and blocks for scripts and migrations.
+- "在提示词里加一句要求保持在范围内的指令。" 智能体在每一步都认为自己仍在范围内，因此没有配套检查时这句话不会改变任何行为。
+- "更仔细地人工审查代码差异。" 这一次人工审查是在智能体已经花光预算之后才发现问题的，而建立契约的目的正是在拉取请求产生之前就拦截它。
+- "禁止对任务文件之外的任何路径写入。" 对修改 README 这类低风险行为也强硬阻塞会逼着团队关闭门禁，因此应当对低风险路径发出警告，只对脚本和数据库迁移等高风险路径执行阻塞。
 
 ## Taught in
 
-The [scope contracts lesson](../../../phases/14-agent-engineering/36-scope-contracts/) builds the contract, the diff checker and the feature list.
+[范围契约课程](../../../phases/14-agent-engineering/36-scope-contracts/)构建了范围契约、差异检查器以及特性列表。

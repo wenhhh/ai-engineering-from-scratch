@@ -1,6 +1,6 @@
 ---
 id: prove-one-repository-change
-title: Bring evidence for one agent-assisted change
+title: 为一次智能体辅助代码改动提供可复现证据
 card: agents
 kind: take-home
 level: 4
@@ -16,55 +16,55 @@ related: [agents/ship-a-workbench-pack, agents/green-gate-missing-tests]
 updated: 2026-11-03
 ---
 
-Take-home. Pick a small real change in a repository you may modify, and let one coding agent make it. Bring back evidence that a reviewer can reproduce, not a transcript. Tell us what you would record at each step, how you would prove that your acceptance check can fail, and what you would refuse to claim.
+回家作业题（Take-home）。在一个你有权修改的仓库中挑选一处小型真实改动，让一个编程智能体完成它。请带回审阅者可以复现的证据，而不是一份对话记录。请说明你在每一步会记录什么、如何证明你的验收检查确实能够失败，以及哪些结论是你拒绝宣称的。
 
 ## Short answer
 
-Record the starting revision, the observable goal, the non-goals, the allowed paths and the acceptance evidence before the agent runs, together with the working mode, the budget and a stop condition. Capture a baseline with the closest existing check before any edit. After the change, write the expected result independently of the implementation, introduce one deliberate wrong result in a disposable copy, and show that the same check fails for that reason. Label every runtime observation as local, staging or live, rehearse a rollback, and leave the branch, the changed files, the open risks and the next action explicit.
+在智能体动手之前，先记录起始版本、可观察目标、非目标、允许路径与验收证据，同时确定工作模式、预算和停止条件。在修改任何代码前先运行最接近的现有检查获取基线。改动完成后，独立于实现代码写出预期结果，在一次性副本中人为注入一个错误结果，证明同一条验收检查会因此失败。为每一条运行时观察标明本地、预发布或线上环境，演练一次回滚，并把最终分支、改动文件、遗留风险和下一步动作明确写清。
 
 ## Full answer
 
-### Frame the task and the autonomy
+### 框定任务与自主程度
 
-Write down the starting revision, the goal as something observable, the non-goals, the allowed paths and the evidence that will count as acceptance. Name the real user or operator who needs the behavior. Choose a working mode, guided steps, checkpointed implementation or a bounded autonomous run, and say why the uncertainty, the consequences and the reversibility justify it. Set a wall-time budget and a token or cost limit where the agent exposes one. Define the stop condition for repeated failure, a request for new permissions, budget exhaustion or an unresolved contract decision, and name who resolves it.
+写下起始版本修订号、可被观察验证的目标、明确的非目标、允许路径以及可作为验收依据的证据。指明需要这一行为的真实用户或运维人员。从引导式分步、带检查点实现或有界自主运行中选择一种工作模式，并说明不确定性、后果严重度与可逆性如何支撑这一选择。设定挂钟时间预算，并在智能体支持时设置 token 或费用上限。明确连续失败、请求新权限、预算耗尽或遇到未决契约决策时的停止条件，并指定由谁拍板解决。
 
-### Prepare the smallest environment
+### 准备最小化工作环境
 
-Retrieve the implementation, its caller, its test and the local instructions, and record why each belongs in context. Make one explicit choice per extension: a skill for a repeatable procedure, a tool for access, a hook for a deterministic check, a plugin for packaged capabilities, each with the least permissions that let it work. Record one proposed addition you rejected and its cost. Recheck one stale note or instruction and retire it if the evidence supports that.
+检索相关实现、它的调用方、对应测试以及本地指令文档，并记录每一项为何应当进入上下文。对每类扩展能力做出显式选择：可重复流程用技能（skill），外部访问用工具，确定性检查用钩子（hook），打包能力用插件（plugin），且每项只授予能完成工作的最小权限。记录一个被你拒绝的扩展方案及其代价。复核一条过时的笔记或指令，并在证据支持时将其退役。
 
-### Baseline, then implement
+### 先建基线，再行实现
 
-Before any edit, run the closest existing check and record the command, the revision, the result and where the evidence lives. A feature that does not exist yet still has a baseline: the observed response or the unsupported operation. Then let the agent work inside the contract, and keep an intervention log with the reason for each correction, permission change or plan revision.
+在任何编辑开始前，先运行最贴近目标的现有检查，记录所用命令、代码修订号、运行结果以及证据存放位置。即使目标功能尚不存在，也依然有基线：例如当前观测到的响应或「不支持该操作」的报错。随后让智能体在契约范围内工作，并维护一份干预日志，记录每次人工纠正、权限变更或计划修订的原因。
 
-### Challenge the evidence
+### 反向挑战你的证据
 
-Pick proof that observes the changed surface: the served page at the relevant widths for a UI, the request and the serialized response for an API, the built command with its exit code for a CLI. Write the expected result from the task contract without reading the implementation. In a disposable copy, introduce one specific incorrect result, such as accepting an invalid value or dropping a required field, and run the same acceptance check. It must fail for that reason. If it stays green, strengthen the assertion before you trust it. Restore, rerun, and keep both receipts. A syntax error or a broken test setup does not count as detecting the regression. Ask a peer or a separate reviewer session to challenge the weakest proof without editing the implementation.
+选择能够直接观测变更表面的证明：界面改动看相关视口宽度下渲染出的页面，API 改动看请求与序列化响应，CLI 改动看构建后的命令及其退出码。在不看实现代码的情况下根据任务契约写出预期结果。在一个一次性副本中故意制造一个具体的错误结果（例如放行非法值或漏掉必填字段），运行同一套验收检查。它必须恰好因为这个原因而失败。如果它依然亮绿灯，说明断言太弱，必须先强化断言再信任它。随后恢复代码、重新运行并保留两次结果回执。语法错误或测试环境配置损坏不能算作检测到了回归。请一位同伴或独立的审阅者会话在不修改实现的前提下专门挑战最薄弱的那条证明。
 
-### Rehearse operation and recovery
+### 演练运行与恢复
 
-Run the artifact in a disposable local or staging environment and label every observation local, staging or live with the exact revision. Choose one failure signal for the task, with a threshold, an observation window and an owner, and trigger it safely. Rehearse the rollback to a known-good artifact and check that the old behavior returns, including any persistent data. Record any recovery step you could not verify.
+在一次性本地或预发布环境中运行交付物，为每条观察标注本地、预发布或线上环境标签及精确版本号。为本次任务选择一个故障信号，设定阈值、观察窗口与负责人，并安全地触发一次。演练回滚到已知正常的产物，验证旧行为是否完整恢复（包括持久化数据）。如实记录任何未能验证的恢复步骤。
 
-### Improve the next run and hand off
+### 改进下次运行并完成交接
 
-Compare the result with the baseline, including elapsed time, usage data and human interventions. One task shows what happened on that task, not that an agent is generally faster. Promote one observed correction into a test, a smaller permission or an automation, and rerun the affected check. Remove temporary changes and leave the final branch, the changed files, the open risks and the next action explicit.
+将结果与基线对比，涵盖耗时、资源用量和人工干预次数。单次任务只说明这一次发生了什么，不能据此宣称「智能体普遍更快」。把本次观察到的一处人工纠正沉淀为一条测试、更小的权限或一项自动化检查，并重新运行受影响的检查项。清除所有临时修改，明确留下最终分支、已修改文件、遗留风险以及下一步动作。
 
-### The rubric
+### 评分细则
 
-Each row gets `demonstrated`, `needs revision` or `unverified`, with an evidence pointer and a reason. The reviewer reproduces at least the weakest acceptance check. Filled fields and passing scripts are not substitutes for the observations. Leave unavailable evidence as unverified and narrow the claim, and never present the result as a hiring or deployment guarantee.
+每一行都会获得 `demonstrated`（已实证）、`needs revision`（需修订）或 `unverified`（未验证）评价，并附带证据指针和理由。审阅者会亲自复现其中最薄弱的一条验收检查。填满表格字段和脚本全部通过都不能替代真实观察。拿不到证据的项必须留作未验证并收窄结论范围，绝不能将一次作业成果包装成录用或上线保证。
 
 ## Follow-ups
 
-- **Level 3:** Your planted regression passed the acceptance check. What do you do? Expected: treat the check as untrustworthy, strengthen the assertion or the observation until it fails for that reason, and only then rerun the correct version.
-- **Level 3:** Why must each runtime observation carry an environment label? Expected: a local rehearsal supports a local claim only, and an unlabeled observation lets a reader read a laptop run as production evidence.
-- **Level 4:** The agent finished faster than your baseline. What may you claim? Expected: that this task was faster on this run with this many interventions, and nothing about agents in general.
-- **Level 4:** Which single row would you mark unverified rather than fake? Expected: any row whose evidence you could not observe, such as a recovery step that needs a production mount you do not have, with the claim narrowed to match.
+- **Level 3:** 你人为埋入的回归缺陷居然通过了验收检查，此时该如何处理？ Expected: 将这条检查判定为不可信，先强化断言或观测手段直到它能因该缺陷而失败，之后才能重新运行正确版本。
+- **Level 3:** 为什么每条运行时观察都必须标注环境标签？ Expected: 因为本地演练只支撑本地结论，缺少环境标签会让读者误把笔记本电脑上的运行当成生产环境证据。
+- **Level 4:** 智能体比你的历史基线更快完成了任务，你能据此宣称什么？ Expected: 只能宣称「在这次运行及这些人工干预下，该任务完成得更快」，而不能对智能体的普遍效率下任何结论。
+- **Level 4:** 面对哪一类条目你宁可标为「未验证」也不去造假？ Expected: 任何无法真实观测到证据的条目，例如需要生产环境挂载才能验证的恢复步骤，此时应当如实标为未验证并相应收窄声明范围。
 
 ## Wrong answers
 
-- "The transcript shows the agent running the tests, so that is the evidence." A transcript is what the agent said, and the evidence is the check, its exit code and the record a reviewer can rerun.
-- "The acceptance check passed, so the change is proven." A check that never failed proves nothing, and the deliberate wrong result is what shows the check can detect a regression.
-- "Deployment to production is required to complete the exercise." A labeled local or staging rehearsal supports a local claim, and the exercise asks for honest labels, not production access.
+- "对话记录里显示智能体跑了测试，这就是证据。" 对话记录只是智能体说过的话，真正的证据是具体的检查命令、退出码以及审阅者可以重新运行的记录。
+- "验收检查通过了，所以改动已经得到证明。" 从来没有失败过的检查证明不了任何东西，只有人为注入错误结果后它确实失败了，才能证明该检查能捕获回归。
+- "必须部署到生产环境才算完成这项作业。" 带清晰标签的本地或预发布演练完全能够支撑本地结论，题目要求的是诚实标注，而不是生产环境权限。
 
 ## Taught in
 
-The [workbench capstone](../../../phases/14-agent-engineering/42-agent-workbench-capstone/) gives the six steps and the manual review rubric for the evidence.
+[工作台综合实战课程](../../../phases/14-agent-engineering/42-agent-workbench-capstone/)提供了这六个步骤以及人工证据评审细则。

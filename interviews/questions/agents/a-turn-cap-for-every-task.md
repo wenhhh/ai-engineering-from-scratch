@@ -1,6 +1,6 @@
 ---
 id: a-turn-cap-for-every-task
-title: One turn cap for every task, what number do you give
+title: 所有任务共用一个轮次上限时该如何设定
 card: agents
 kind: estimate
 level: 2
@@ -16,52 +16,52 @@ related: [agents/the-agent-loops-forever, agents/pick-the-permission-mode]
 updated: 2026-11-03
 ---
 
-The product team wants a single maximum number of turns that applies to every run of your agent. The agent handles one-line edits, multi-file refactors, and unattended runs that drive a computer for hours. What number do you give them, and how do you defend it?
+产品团队希望为智能体的每次运行设定一个统一的最大轮次限制。但这个智能体既要处理单行编辑和多文件重构，也要承担需要连续操作电脑数小时的无人值守任务。你会给他们什么数值，又该如何论证这个选择？
 
 ## Short answer
 
-There is no single number, and the estimate shows why. Agents run 40 to 400 steps per task, and a computer-use task runs dozens to hundreds of steps as a normal case. A cap that fits a one-line edit stops every refactor, and a cap that fits an unattended run lets a stuck edit spend hundreds of turns. Give one cap per task class, set each from the trace distribution of successful runs in that class, and pair every cap with a wall-clock budget and a cost cap.
+并不存在这样一个统一的数值，估算一下就能看出原因。智能体每个任务通常运行 40 到 400 步，而计算机操控（computer-use）任务在正常情况下就会消耗数十到数百步。适合单行编辑的上限会截断所有重构任务，而适合无人值守运行的上限则会让陷入死循环的编辑任务白白烧掉数百轮。应当按任务类别分别设定上限，每一类都依据该类成功运行的轨迹分布来确定，并为每个轮次上限同时配上挂钟时间预算和费用上限。
 
 ## Full answer
 
-### Why one number fails
+### 为什么单一数值会失效
 
-| Task class | Normal length | Effect of one shared cap |
+| 任务类别 | 正常长度 | 共用同一上限的后果 |
 |---|---|---|
-| One-line edit | A handful of turns | A high cap lets a stuck run burn hundreds of turns before anyone sees it |
-| Multi-file refactor | Tens of turns | A low cap ends the run with half the files changed |
-| Unattended computer use | Dozens to hundreds of steps | A low cap makes the mode unusable |
+| 单行编辑 | 几轮 | 上限过高会让卡住的任务在被发现前空耗数百轮 |
+| 多文件重构 | 数十轮 | 上限过低会导致文件只改到一半就被迫中断 |
+| 无人值守计算机操控 | 数十到数百步 | 上限过低会让该模式根本无法使用 |
 
-The lesson's rule is to pick a cap that fits the task class, not one size for all.
+课程给出的原则是：按任务类别挑选合适的上限，而不是搞一刀切。
 
-### How to set each cap
+### 如何设定每一类的上限
 
-1. Pull the traces for the class and read the turn counts of the runs that passed the gate.
-2. Set the cap above the longest passing run with a margin, and below the point where the traces show repeated actions.
-3. Treat the cap as a yield, not a kill. When the loop reaches it, the caller sees the partial state and decides whether to extend.
-4. Review the caps when the traces move. A new model or a new tool changes the distribution.
+1. 拉取该任务类别的历史轨迹，统计通过门禁的运行各自消耗了多少轮。
+2. 将上限设在最长通过运行之上并留出一定余量，同时低于轨迹中出现重复动作的位置。
+3. 将上限视为一次让渡（yield）而非直接杀死任务。到达上限时，调用方查看当前部分状态并决定是否追加预算。
+4. 当轨迹分布发生漂移时复核上限。更换模型或工具都会改变步数分布。
 
-### The other two budgets
+### 另外两项不可或缺的预算
 
-A turn cap alone misses two failure shapes. A run can spend few turns and a lot of wall-clock time, waiting on slow tools. A run can spend few turns and a lot of money, with long contexts on an expensive model. The unattended mode in the lesson ships a turn cap, a dollar cap that aborts the session, and action-count limits per tool. A 24-hour unattended run needs all three, plus an allowlist, and each number needs a written reason.
+仅靠轮次上限会漏掉两种失败形态。一种是运行轮次很少，但都在等待慢速工具，消耗了大量挂钟时间。另一种是轮次很少，但在昂贵模型上携带超长上下文，花掉了大量资金。课程中的无人值守模式同时交付了轮次上限、触发即中止会话的金额上限，以及按工具划分的动作次数限制。一次持续 24 小时的无人值守运行需要三者齐全，外加工具白名单，而且每个数值都必须有书面依据。
 
-### What to tell the product team
+### 该给产品团队什么交付物
 
-Give them a table, not a number: one row per task class with the turn cap, the wall-clock budget, the cost cap and the per-tool limits, and the trace data that each row came from. Offer one default for an unclassified task, set low, so that an unknown task yields early and a human decides.
+不要只给一个数字，而是给他们一张表：每一行对应一类任务，列出轮次上限、挂钟时间预算、费用上限和单工具限制，以及每行数值所依据的历史轨迹数据。对于未分类的任务提供一个较低的默认上限，使未知任务能够尽早交由人类判断。
 
 ## Follow-ups
 
-- **Level 2:** A run reaches the cap with the task almost done. What happens? Expected: the loop yields with a budget reason, the caller inspects the partial state, and the caller extends the budget or closes the session with a handoff.
-- **Level 2:** Why should the fallback cap for a task with no class be small? Expected: an unknown task is the one most likely to loop, and an early yield costs a human decision while a late one costs hours.
-- **Level 3:** How do you tell a long run from a stuck run before the cap? Expected: a repeat detector over the action and observation hashes, so that five near-identical actions in a row pause the run early.
-- **Level 3:** The traces for a class show two clusters of turn counts. What does that tell you? Expected: the class is two classes, and each needs its own cap.
+- **Level 2:** 某次运行在任务接近完成时触及了上限，接下来应该发生什么？ Expected: 循环因预算原因让出控制权，调用方检查当前部分状态，然后决定追加预算，或通过交接结束当前会话。
+- **Level 2:** 为什么未分类任务的兜底上限应当设得较小？ Expected: 未知任务最容易陷入死循环，尽早让出控制权的代价只是一次人工决策，而过晚发现的代价则是白白浪费数小时。
+- **Level 3:** 如何在触及上限之前就区分「正常的长时间运行」和「卡死循环」？ Expected: 基于动作和观察结果的哈希做重复检测，当连续出现五次几乎完全相同的动作时提前暂停运行。
+- **Level 3:** 如果某一类别的轨迹轮次分布出现了两个明显的聚类簇，这说明了什么？ Expected: 说明这一类实际上混合了两种不同的任务类别，各自需要独立的上限。
 
 ## Wrong answers
 
-- "Set it high so that no legitimate task is cut off." A high cap on a short task class lets a stuck run spend hundreds of turns, and the point of the cap is to catch the stuck run.
-- "Set it low and let users retry." A low cap on a refactor ends every run with half the work, and a retry starts from zero.
-- "The turn cap is enough, because turns are what cost money." Turns are one axis, and a run can be slow in time or expensive in tokens with few turns.
+- "把上限设得足够高，这样任何正常任务都不会被截断。" 给短任务类别套用高上限会让卡住的运行空耗数百轮，而设定上限的目的恰恰就是及时拦住卡死的任务。
+- "把上限设低，让用户自己重试。" 重构任务一旦被低上限打断就只剩半成品，而重试只能从头再来。
+- "只要有轮次上限就够了，因为花钱的就是轮次。" 轮次只是其中一个维度，任务完全可以在很少的轮次内耗时极长或消耗海量 token。
 
 ## Taught in
 
-The [agent loop lesson](../../../phases/14-agent-engineering/01-the-agent-loop/) sets the cap per task class, and the [permission modes lesson](../../../phases/15-autonomous-systems/10-claude-code-permission-modes/) pairs it with a cost cap and per-tool limits.
+[智能体循环课程](../../../phases/14-agent-engineering/01-the-agent-loop/)按任务类别设定轮次上限，而[权限模式课程](../../../phases/15-autonomous-systems/10-claude-code-permission-modes/)则将其与费用上限和单工具限制结合起来。

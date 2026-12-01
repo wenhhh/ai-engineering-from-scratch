@@ -1,6 +1,6 @@
 ---
 id: a-handoff-is-not-a-status-report
-title: What a handoff packet carries that a status report does not
+title: 交接包中哪些字段是状态报告所没有的
 card: agents
 kind: concept
 level: 1
@@ -16,53 +16,53 @@ related: [agents/seven-surfaces-one-symptom-each]
 updated: 2026-11-03
 ---
 
-At the end of each session your agent writes a paragraph that says what it did. The next session still spends its first half hour finding out where things stand. What is missing from the end-of-session artifact, and how do you produce it so that it is never skipped?
+在每次会话结束时，你的智能体都会写一段话说明自己做了什么，但下一个会话仍然要花掉头半小时去摸清当前进度。这份会话结束产物的缺失之处是什么，你又该如何生成它以确保永远不会被跳过？
 
 ## Short answer
 
-The paragraph is a status report, and a handoff needs seven fields: a summary, the changed files, the commands run, the failed attempts, the open risks, the next action and a pointer to the verification and review reports. The next action is the most important field, because it makes the first step of the next session deterministic. Generate the packet from the workbench artifacts instead of asking the agent to write it, and run a cleanup check first so that the packet describes a tree the next session can trust.
+那段话只是一份状态报告，而真正的交接需要七个字段：摘要、已修改文件、已运行命令、失败尝试、遗留风险、下一步动作以及指向验证和评审报告的指针。其中下一步动作是最关键的字段，因为它让下一个会话的第一步变得确定。应当从工作台产物中自动生成交接包，而不是让智能体手写，并且必须先执行清理检查，确保交接包描述的是一个让后续会话可以信任的工作树。
 
 ## Full answer
 
-### The seven fields
+### 七个核心字段
 
-| Field | Question it answers |
+| 字段 | 它回答的问题 |
 |---|---|
-| `summary` | What was done, in one paragraph |
-| `changed_files` | The diff at a glance |
-| `commands_run` | What was executed, from the feedback records |
-| `failed_attempts` | What was tried and why it did not work |
-| `open_risks` | What can hurt the next session, with a severity |
-| `next_action` | The first concrete step the next session takes |
-| `verdict_pointer` | The path to the verification and review reports |
+| `summary` | 用一段话概括完成了什么 |
+| `changed_files` | 一目了然的改动差异列表 |
+| `commands_run` | 根据反馈记录，实际执行过哪些命令 |
+| `failed_attempts` | 尝试过什么方案以及为什么没有成功 |
+| `open_risks` | 哪些问题可能影响下一个会话，并附带严重级别 |
+| `next_action` | 下一个会话需要执行的第一个具体步骤 |
+| `verdict_pointer` | 指向验证报告和评审报告的路径 |
 
-A packet with every field except `next_action` is a status report. It is useful, but the next session still has to decide what to do first.
+一份包含其他所有字段却唯独缺少 `next_action` 的交接包，本质上仍然只是一份状态报告。它固然有用，但下一个会话依然必须自己决定先做什么。
 
-### Generated, not written
+### 自动生成而非人工编写
 
-A hand-written handoff is the thing that gets skipped on a hard day. The generator reads the state file, the verification report, the review report and the feedback log, and emits the packet in two forms. `handoff.md` is for the human. `handoff.json` is for the next agent. If they disagree, the JSON wins. The agent's job is to leave the workbench in a state the generator can summarize.
+手写交接内容是最容易在忙碌或艰难的一天里被跳过的环节。生成器会读取状态文件、验证报告、评审报告以及反馈日志，并输出两种形式的交接包。`handoff.md` 供人类阅读。`handoff.json` 供下一个智能体读取。如果两者内容不一致，以 JSON 为准。智能体的职责是把工作台维持在生成器能够准确汇总的状态。
 
-### Trim the log
+### 精简日志
 
-The feedback log can hold hundreds of records. The packet carries only the last K plus every record with a non-zero exit. The next session loads the full log if it needs it.
+反馈日志中可能存有数百条记录。交接包只需携带最近 K 条记录，再加上所有退出码非零的失败记录。如果下一个会话确实需要，它可以自行加载完整日志。
 
-### Leave a clean state
+### 保持工作区干净
 
-A perfect packet is useless if the next session opens on a half-applied diff, a stray temp file, a wrong branch and tests that error before they run. Cleanup is its own phase, and it is a check, not a habit. The working tree is committed or stashed with a note. No temp artifacts remain. Tests are green, or red with the failure named in the open risks. The feature board matches reality. The branch is the expected one. The cleanup phase emits a list of blocking issues, and an empty list is the precondition the generator asserts before it writes.
+如果下一个会话打开时面对的是只应用了一半的补丁、零散的临时文件、错误的分支以及一跑就报错的测试，那么再完美的交接包也毫无用处。清理是一个独立阶段，而且是一道检查门禁，而不是靠习惯。工作树应当已提交或附带说明储藏（stash）。不得残留任何临时产物。测试必须通过，若未通过则必须在遗留风险中写明具体失败项。特性看板必须与实际情况一致。当前分支也必须是预期分支。清理阶段会输出一份阻塞问题列表，生成器在写入交接包之前会先断言该列表为空。
 
 ## Follow-ups
 
-- **Level 1:** Why does the JSON win when the two forms disagree? Expected: the next agent loads the JSON, so the machine-readable form is the one that drives the next session.
-- **Level 2:** Which failed attempts belong in the packet? Expected: every record with a non-zero exit, with the retry chain visible, so that the next session does not repeat a known dead end.
-- **Level 2:** What is the difference between a handoff and the state file? Expected: the state file is read on every turn and holds where the agent is, while the handoff is generated once at session end and tells the next session where to start.
-- **Level 3:** Two sessions on two branches each wrote a handoff. How does the next session pick one? Expected: each packet carries a branch, a last known good commit and a status of active, superseded or archived, and only the active packet for this branch drives the session.
+- **Level 1:** 为什么当两种交接形式不一致时要以 JSON 为准？ Expected: 因为下一个智能体加载的是 JSON，由这种机器可读的形式来驱动后续会话。
+- **Level 2:** 哪些失败尝试应当放入交接包？ Expected: 所有退出码非零的记录，并且保留可见的重试链路，这样下一个会话就不会重复踩进已知的死胡同。
+- **Level 2:** 交接包与状态文件有什么区别？ Expected: 状态文件在每轮都会被读取，记录智能体当前所处的位置；而交接包是在会话结束时一次性生成的，用来向新会话传递交接信息。
+- **Level 3:** 为什么由智能体自己写交接摘要往往会失败？ Expected: 智能体往往会略过失败的尝试、编造一个笼统的下一步，或者在预算耗尽时直接跳过编写；而生成器从真实产物读取信息，并且只在清理通过后才允许写入。
 
 ## Wrong answers
 
-- "Ask the agent to write a detailed summary at the end." A written summary is skipped when the session ends badly, and it is the bad sessions that need the handoff most.
-- "The chat history is the handoff." The history is trimmed or gone, and the next session cannot replay an hour of chat in its first minute.
-- "A green verification report is enough to resume." The report proves the task state, not the tree state, and a dirty tree costs the next session its first ten minutes.
+- "在工作结束时写一段进度摘要就够了。" 一段文字没有包含失败记录、遗留风险和具体的下一步动作，因此后续会话不得不重新执行一遍前置检查。
+- "让智能体靠记忆写出交接信息。" 模型在接近上下文限制时会遗忘细节或漏掉错误，而且当预算耗尽时这一步就会被直接跳过。
+- "只要有通过的测试报告就足够恢复工作了。" 测试报告只证明了任务状态，而不能证明工作树状态；一个脏工作树会白白消耗下一个会话的头十分钟。
 
 ## Taught in
 
-The [multi-session handoff lesson](../../../phases/14-agent-engineering/40-multi-session-handoff/) builds the packet out of the workbench files and adds the cleanup check.
+[多会话交接课程](../../../phases/14-agent-engineering/40-multi-session-handoff/)讲解了如何从工作台文件构建交接包并加入清理检查。

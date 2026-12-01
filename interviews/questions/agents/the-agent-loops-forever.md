@@ -1,6 +1,6 @@
 ---
 id: the-agent-loops-forever
-title: This agent loops forever, find out why
+title: 这个智能体陷入了死循环，找出原因并修复
 card: agents
 kind: debug
 level: 2
@@ -16,45 +16,45 @@ related: [agents/five-parts-of-an-agent-loop]
 updated: 2026-11-03
 ---
 
-An on-call engineer pages you. A coding agent has run for two hours on a task that normally takes ten minutes. The trace shows one shell command, one result, and then the same command again, over and over. Walk through how you find the cause and what you change so that this cannot happen again.
+值班工程师紧急呼叫你：一个编程智能体在通常只需要十分钟的任务上已经连续跑了两小时。追踪日志显示一条 shell 命令、一个结果，然后一遍又一遍地重复完全相同的命令。请演示你如何定位根因，以及需要修改什么才能防止同类事件再次发生。
 
 ## Short answer
 
-Read the trace for the pair of action and observation that repeats, then ask why the model does not react to the observation. The usual causes are an error that the loop never shows to the model, an observation that reads the same on every turn, and a missing turn budget. Fix the cause, then add the two guards that stop any future loop: a budget that yields control to the caller, and a check for a repeated action with a repeated observation.
+先在轨迹中找出不断重复的那一对「动作与观察结果」，然后追问为什么模型没有对观察结果做出反应。常见原因包括循环没有把工具报错透传给模型、每一轮返回的观察文本毫无变化，以及缺少轮次预算。修好具体根因后，再加装两道防住所有未来死循环的护栏：到达时把控制权让渡给调用方的轮次预算，以及针对「重复动作加重复观察结果」的检测器。
 
 ## Full answer
 
-### Find the cause
+### 定位根因
 
-1. **Find the repeated pair.** Pull the last twenty turns and compare each action with the one before it. A loop is an action plus observation that repeats with no change in the message buffer between them.
-2. **Check what the model saw.** If the tool raised an exception and the runner caught it outside the loop, the model never received an observation. It then does the only thing it knows: the same call. The lesson rule is that every error, including a 400 from a service, must come back as an observation string.
-3. **Check whether the observation carries information.** An observation of `ok` after a write that did nothing, or a test runner that prints nothing on failure, gives the model no reason to change its plan. The observation formatter must include the exit code and the tail of the output.
-4. **Check the stop conditions.** A loop that ends only on an explicit finish call runs until the context is full when the model never calls finish. A loop with no turn budget runs until someone pages you.
+1. **找出重复对。** 拉取最近二十轮记录，把每个动作与其前一轮对比。死循环的特征就是动作加观察结果连续重复，而中间消息缓冲区没有任何有效进展。
+2. **核查模型到底看见了什么。** 如果工具抛出了异常却被循环外层的运行器吞掉了，模型就根本收不到任何观察结果，只能做出唯一知道的反应：再次发起相同的调用。课程的原则是每一个错误（包括来自服务的 400 错误）都必须转为观察字符串返回给模型。
+3. **核查观察结果是否携带有效信息。** 一次毫无效果的写入只返回 `ok`，或者测试运行器在失败时什么都不打印，都会让模型找不到改变计划的理由。观察结果格式化器必须包含退出码以及输出尾部。
+4. **核查停止条件。** 如果循环只靠显式 `finish` 调用结束，一旦模型不调用它，就会一直跑到上下文塞满；如果再没有轮次预算，它就会跑到值班告警把你叫醒。
 
-### Fix it so the loop cannot recur
+### 彻底修复使死循环不再重演
 
-- **A turn budget per task class.** Agents run 40 to 400 steps per task, so pick a cap for the class, not one cap for every task. In the harness contract the budget is not a kill switch. When a limit is reached the loop fires `on_budget_exceeded`, emits `budget.warn`, and yields to the caller. The caller extends the budget or closes the session.
-- **A repeat detector.** The permission-mode lesson describes a classifier that sees action N+1 as almost equal to action N five times in a row. You do not need a model for the simple case. Hash the action and the observation, keep the last few hashes, and pause when one repeats.
-- **Errors as observations.** Route every exception through the formatter so that the model can correct the call.
-- **A no-tool-call stop.** When an assistant turn contains no tool call, treat the run as finished.
+- **按任务类别设置轮次预算。** 智能体每个任务通常走 40 到 400 步，因此应按任务类别选上限，而不是一刀切。在运行框架契约中，预算不是粗暴的强杀开关；触及上限时循环会触发 `on_budget_exceeded`、发出 `budget.warn` 并让渡控制权给调用方，由调用方决定追加预算还是结束会话。
+- **重复检测器。** 权限模式课程描述了一个分类器，能在动作 N+1 连续五次与动作 N 几乎一致时将其拦下。简单场景下甚至不需要模型：对动作和观察结果做哈希，保留最近几次哈希，一旦重复就立即暂停。
+- **错误即观察结果。** 把所有异常都经过格式化器路由给模型，让模型有依据修正调用。
+- **无工具调用即停止。** 当助手轮次不包含工具调用时，将运行视为完成。
 
-### Prove the fix
+### 验证修复
 
-Replay the saved trace through the fixed loop. The harness contract is a deterministic state machine, so the same event log re-enters the same state without a new model call. The replay must pause at the repeat and emit the budget event where the old run kept going.
+把保存下来的故障轨迹喂给修复后的循环重放一遍。由于运行框架契约是一个确定性状态机，同一份事件日志无需再次调用模型就能重入完全相同的状态。重放必须在出现重复的位置准确暂停，并在旧运行继续空转的位置发出预算事件。
 
 ## Follow-ups
 
-- **Level 2:** The model repeats a call because the tool returns an empty string on failure. Who owns the fix? Expected: the observation formatter, which must add the exit code and the error text so that the observation changes when the call fails.
-- **Level 3:** Why does the harness yield on a budget instead of raising? Expected: a yield is a return value that the caller can inspect and resume from, while an exception loses the partial state and forces a restart.
-- **Level 3:** A repeat detector hashes the action only. What loop does it miss? Expected: a loop where the action changes slightly each time, such as a counter in an argument, while the observation never changes, so hash the observation too.
-- **Level 4:** The loop is fixed, but the agent still ran for two hours before anyone noticed. What is the missing surface? Expected: observability, a wall-clock budget with an alert, and a trace that someone can read at step 38 without reading the whole run.
+- **Level 2:** 模型不断重复调用是因为工具在失败时只返回空字符串，这个修复归谁负责？ Expected: 归观察结果格式化器负责，它必须补上退出码和错误文本，确保调用失败时观察结果的内容发生变化。
+- **Level 3:** 为什么运行框架在到达预算时选择让渡（yield）而不是抛异常？ Expected: 让渡是一个带有返回值的正常出口，调用方可以检查并从中恢复；而抛异常会丢失已有部分状态，迫使整个任务从头重来。
+- **Level 3:** 如果重复检测器只对动作做哈希，它会漏掉哪一类死循环？ Expected: 会漏掉动作每次有微小变化（例如参数里带一个递增计数器）但观察结果始终一模一样的循环，因此必须把观察结果也一起哈希。
+- **Level 4:** 循环逻辑已经修好了，但为什么当时智能体还是跑了整整两小时才有人发现？ Expected: 缺少可观测性表面、带告警的挂钟时间预算，以及一份让人在第 38 步就能看懂状态而不必翻完整个运行日志的轨迹摘要。
 
 ## Wrong answers
 
-- "Raise the maximum turns so that the task can finish." The task was not progressing, so more turns give more of the same call.
-- "Add a line to the prompt that says do not repeat yourself." The model repeated because it never saw the error, and a prompt cannot show it what the loop hid.
-- "Kill the process when the budget is reached." A kill loses the partial state, while a yield lets the caller inspect it, extend the budget, or close the session with a clean handoff.
+- "把最大轮次上限调高，让任务能跑完。" 任务根本没有推进，增加轮次只会让它多执行几次完全相同的无效调用。
+- "在提示词里加一句不要重复自己。" 模型之所以重复是因为它看不见报错，靠提示词无法把循环隐藏掉的信息展示给模型。
+- "到达预算时直接杀死进程。" 直接杀死进程会丢光中间进度，而让渡控制权能让调用方检查状态、决定扩容还是体面交接结束。
 
 ## Taught in
 
-The [agent loop lesson](../../../phases/14-agent-engineering/01-the-agent-loop/) names the turn budget and the formatter for observations, the [harness loop contract](../../../phases/19-capstone-projects/20-agent-harness-loop-contract/) makes the budget a yield, and the [permission modes lesson](../../../phases/15-autonomous-systems/10-claude-code-permission-modes/) describes the repeated-action classifier.
+[智能体循环课程](../../../phases/14-agent-engineering/01-the-agent-loop/)给出了轮次预算与观察结果格式化器，[智能体运行框架循环契约](../../../phases/19-capstone-projects/20-agent-harness-loop-contract/)将预算改造为让渡机制，而[权限模式课程](../../../phases/15-autonomous-systems/10-claude-code-permission-modes/)介绍了重复动作分类器。

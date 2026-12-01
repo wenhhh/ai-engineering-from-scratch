@@ -1,6 +1,6 @@
 ---
 id: compact-or-hand-off
-title: Compact the context, or end the session and hand off
+title: 压缩上下文，还是结束会话并交接
 card: agents
 kind: tradeoff
 level: 3
@@ -16,50 +16,50 @@ related: [agents/a-handoff-is-not-a-status-report]
 updated: 2026-11-03
 ---
 
-A long coding session has used most of its context window. The runtime offers to summarize the older turns and keep going. Your teammate wants to let it run to the limit, because compaction is automatic. When do you compact, when do you end the session, and what do you measure to choose?
+一个漫长的编程会话已经消耗了绝大部分上下文窗口。运行时提供了自动摘要较早轮次并继续运行的机制。你的队友希望让它一直跑到接近上限，因为压缩是自动完成的。你什么时候选择压缩，什么时候选择结束会话，又该测量什么指标来做决策？
 
 ## Short answer
 
-Compaction extends a session, and a handoff closes one cleanly and starts the next in fresh context. Compaction is fine while the compressed history still carries what the task needs, but quality decays as compression stacks up. The lesson's guidance is to end the session with a generated handoff at 50 to 75 percent of the budget, not at the wall, because the packet is cheap to write while the context is intact and expensive when the model is already losing its place.
+压缩（compaction）用于延长当前会话，而交接（handoff）则是干净地结束当前会话并在全新的上下文中开启下一轮。只要压缩后的历史仍然保留着任务所需的关键信息，压缩就是可行的，但随着压缩次数叠加，上下文质量会不断退化。课程给出的指导是在预算消耗到 50% 至 75% 时就通过生成交接包来结束会话，而不是等到撞墙才动手，因为在上下文依然完好时生成交接包成本很低，而等到模型已经迷失方向时再生成就会代价高昂。
 
 ## Full answer
 
-### Two different operations
+### 两种不同的操作
 
-| Operation | What it does | What it costs |
+| 操作 | 它做什么 | 它的代价 |
 |---|---|---|
-| Compaction | Compresses the history in place and continues the same session | Each pass loses detail, and the losses stack up |
-| Fresh-session handoff | Writes a packet, ends the session, and resumes in a new context | A clean break, with the cost of generating and loading the packet |
+| 压缩 | 原地压缩对话历史并继续同一个会话 | 每次压缩都会丢失细节，且损失会不断叠加 |
+| 新会话交接 | 写入交接包、结束会话，并在新上下文中恢复 | 一次干净的切换，代价是生成并重新加载交接包 |
 
-Runtimes implement compaction in different ways: a server-side opaque summary, a local summary appended as a user message, a progressive multi-stage compression near the top of the window, or a timestamp-based hiding of old messages plus a short summary. The mechanism varies. The need is the same. Whatever survives compression must be serialized into a portable artifact, and that artifact is the handoff packet.
+不同运行时实现压缩的方式各不相同：服务端不透明摘要、本地生成摘要后作为用户消息追加、在窗口顶部附近做渐进式多阶段压缩，或者基于时间戳隐藏旧消息并附带简短摘要。机制虽然不同，需求却是一致的。无论什么信息需要在压缩后存留下来，都必须被序列化为可移植的产物，这就是交接包。
 
-### Why not run to the wall
+### 为什么不能跑到撞墙
 
-A runtime that compacts at 95 percent compacts a context that is already full of compression artifacts. The packet generator then summarizes degraded state. The mistake is to keep compressing until quality collapses. The fix is to budget for an early, clean handoff. A session that ends at 50 to 75 percent still has the intact history, the real command records and a clear next action.
+运行时如果在 95% 时才压缩，它压缩的已经是充满此前压缩产物的上下文。交接包生成器随后只能对已经退化的状态做摘要。常见错误就是一直压缩到质量崩塌才停下。正确做法是为提前且干净的交接预留预算。在 50% 至 75% 时结束的会话仍然保留着完整的历史、真实的命令记录以及清晰的下一步动作。
 
-### Make the choice measurable
+### 让选择变得可度量
 
-- Track the context fraction at which the session ends, and compare task outcomes across the two ranges.
-- Count how many times a session was compacted before it ended, and correlate with review findings.
-- Read the handoff packets: a packet with a vague `next_action` is a sign that the generator ran too late.
+- 追踪会话结束时的上下文占比，并对比两个区间内的任务交付结果。
+- 统计会话结束前被压缩的次数，并将其与评审发现的问题数量做关联分析。
+- 抽查交接包内容：如果 `next_action` 含糊不清，通常说明生成器运行得太晚了。
 
-### One active handoff per branch
+### 每个分支只保留一份活跃交接包
 
-Multi-agent work breaks on stale handoffs more than on bad output. Each packet carries the branch, the last known good commit and a status of active, superseded or archived. Only the active packet drives the next session.
+多智能体协作最容易因为过时的交接包而出错，甚至比产出质量差更常见。每个交接包都要携带分支名称、最近一次已知正常的提交，以及 `active`、`superseded` 或 `archived` 状态。只有处于活跃状态的交接包才能驱动下一个会话。
 
 ## Follow-ups
 
-- **Level 3:** Why is a fresh session better than a third compaction? Expected: compression losses stack up, while a fresh session starts from the packet, the state file and the repo, which are the system of record.
-- **Level 3:** What must be true of the tree before the handoff runs? Expected: the cleanup check passes, so the tree is committed or stashed with a note, no temp files remain, tests are green or named as risks, and the branch is right.
-- **Level 4:** The handoff is cheap, but the next session has to rebuild its working context. How do you keep that cost down? Expected: the packet lists the exact artifacts the next session must load before it acts, and the router points at them, so the session loads the state, the board and the active contract and nothing else.
-- **Level 4:** Two coding agent products are used on one task, one after the other. What makes the transition work? Expected: the packet schema, because the JSON form is product-neutral and both runtimes read the same fields.
+- **Level 3:** 为什么开启一个新会话通常比执行第三次压缩更好？ Expected: 因为多次压缩的损失会不断叠加，而新会话会从交接包、状态文件和代码仓库出发，这些才是系统的权威真实来源。
+- **Level 3:** 在运行交接之前，工作树必须满足什么条件？ Expected: 清理检查必须通过，即工作树已提交或附带说明储藏，没有残留临时文件，测试通过或在风险中写明失败项，且分支正确。
+- **Level 4:** 交接本身成本很低，但下一个会话必须重建自己的工作上下文，如何控制这部分开销？ Expected: 在交接包中列出下一个会话在行动前必须加载的精确产物，并通过路由器指向它们，使新会话只加载状态文件、看板和当前契约，不加载多余内容。
+- **Level 4:** 一项任务先后由两个不同的编程智能体产品接力完成，是什么让这种交接能够顺畅衔接？ Expected: 交接包模式，因为 JSON 格式与具体产品无关，两个运行时读取的是同一套字段。
 
 ## Wrong answers
 
-- "Compaction is automatic, so let the runtime handle it." Automatic compaction decides when to compress, not whether the compressed state is still good enough to work from.
-- "End every session as early as possible to be safe." Each handoff costs a packet and a reload, so the target is a range, not a minimum.
-- "A longer context window removes the problem." A larger window delays the wall, and the quality decay from stacked compression is the same.
+- "压缩是自动的，交给运行时自己处理就行。" 自动压缩只决定了何时触发压缩，并不保证压缩后的状态仍然足以支撑后续工作。
+- "为了安全起见，越早结束每次会话越好。" 每次交接都会产生生成与重新加载交接包的开销，因此目标是控制在合理区间内，而不是越短越好。
+- "把上下文窗口做大就能消除这个问题。" 更大的窗口只是推迟了撞墙的时间，多次压缩叠加带来的质量退化规律依然不变。
 
 ## Taught in
 
-The [multi-session handoff lesson](../../../phases/14-agent-engineering/40-multi-session-handoff/) compares compaction strategies and sets the handoff window.
+[多会话交接课程](../../../phases/14-agent-engineering/40-multi-session-handoff/)对比了多种压缩策略并划定了交接窗口。

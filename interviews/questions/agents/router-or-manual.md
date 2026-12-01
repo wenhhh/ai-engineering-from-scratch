@@ -1,6 +1,6 @@
 ---
 id: router-or-manual
-title: A short router or a long manual for the agent
+title: 给智能体的短路由还是长手册
 card: agents
 kind: tradeoff
 level: 2
@@ -16,54 +16,54 @@ related: [agents/seven-surfaces-one-symptom-each]
 updated: 2026-11-03
 ---
 
-A repo has a 3000-line instructions file for its coding agent. The agent follows about half of it. One engineer wants to cut it to a page. Another says that every line came from an incident and nothing can go. How do you settle it?
+一个仓库里有一份 3000 行的编程智能体指令文件，但智能体大概只遵守其中一半。一位工程师想把它砍到一页，另一位则说每一行都来自真实事故，一条也不能删。你会如何解决这个问题？
 
 ## Short answer
 
-Both are right about something, and the answer is a layered file set, not a shorter file. Keep a root router under about 50 lines that holds only pointers and the few hard rules. Move the rules into a rules file with one screen per category, and move the depth into topic documents that the agent loads only when a task touches them. Every rule stays, and the agent reaches any rule in at most two hops.
+两人的观点各有道理，而真正的解法是一套分层文件集合，而不是单纯写一份更短的文件。把根路由控制在大约 50 行以内，里面只放指针和极少数硬性规则。把其余规则移入按类别各占一屏的规则文件中，再把深层细节移到只有当任务涉及时才由智能体按需加载的主题文档里。每一条规则都完整保留，同时智能体最多两跳就能到达任意规则。
 
 ## Full answer
 
-### Why the long file fails
+### 为什么长手册必然失效
 
-The model loads the file, reads the first screen, runs out of attention budget, and acts on a fraction of what it was told. A long manual fails for the same reason a forty-page onboarding document fails. The reader skims it once and never returns to the part that mattered. Long manuals get ignored. Short routers get followed.
+模型加载这份文件后，读完第一屏就耗尽了注意力预算，最后只按它读到的一部分指令行事。长手册之所以失效，和一份四十页的新人入职文档失效是同一个道理：读者只会匆匆浏览一遍，之后再也不会翻回真正关键的那一节。长手册总会被忽略，短路由才会被真正遵守。
 
-### The three tiers
+### 三层文件结构
 
-| Tier | Lives in | Read when | Size |
+| 层级 | 存放位置 | 读取时机 | 规模 |
 |---|---|---|---|
-| Router | the root instructions file | Every session | Under about 50 lines |
-| Rules | `docs/agent-rules.md` | Every session, at startup | One screen per category |
-| Topic docs | `docs/<topic>.md` | Only when the task touches that topic | As deep as needed |
+| 路由 | 根目录指令文件 | 每次会话 | 大约 50 行以内 |
+| 规则 | `docs/agent-rules.md` | 每次会话启动时 | 每个类别一屏 |
+| 主题文档 | `docs/<topic>.md` | 仅当任务涉及该主题时 | 按需详尽 |
 
-The router points at the state file, the task board, the rules and the verification command. It links every topic document by path, not by description.
+路由指向状态文件、任务看板、规则文件以及验证命令。它用精确路径而非文字描述来链接每一份主题文档。
 
-### Two tests that keep it honest
+### 保证这套结构长期可靠的测试
 
-- **Reachability.** The agent reaches any rule in at most two hops from the router. A pointer that no longer resolves is worse than a missing rule, so a broken link in the router is itself a startup violation.
-- **Freshness.** The router is short enough that a reviewer reads it again on every pull request. That is the only thing that stops it from growing back into the manual.
+- **可达性。** 智能体从路由出发，最多经过两跳就能抵达任何一条规则。失效的指针比缺失的规则更糟糕，因此路由中的断链本身就是一条启动违规。
+- **时效性。** 路由必须短到审阅者在每次拉取请求时都愿意重读一遍。这是阻止它重新膨胀回长手册的唯一防线。
 
-### What to refuse while you trim
+### 精简时必须拒绝的反模式
 
-The lesson lists anti-patterns that look like coverage. Conflicting instructions silently drop the agent from asking to guessing; one measurement put the resolve rate at 48.8 percent with clear instructions and 28 percent with conflicting ones. A style rule with no lint command lets the agent invent compliance, so pair every style rule with its command. Lead with commands and end with style. Write for the agent, not for a human reader, because terseness saves context.
+课程列出了几种看似覆盖全面实则有害的反模式。互相冲突的指令会悄悄把智能体从「主动询问」推向「自己瞎猜」；一项测量显示，指令清晰时任务解决率为 48.8%，存在冲突时骤降至 28%。没有配套 lint 命令的风格规则会让智能体自己编造合规性，因此每条风格规则都必须绑定对应的检查命令。把命令放在前面，风格要求放在最后。文本是写给智能体读的，不是写给人类读者看的，简练才能省出上下文预算。
 
-### Nested files
+### 嵌套目录路由
 
-Large repos keep one router per subcomponent. Tools walk from the working file to the root and concatenate every router they find, so a subdirectory file extends the root file. One large repository in the lesson carries 88 of them. Measurements in the lesson place the best files at a quality jump equal to a model upgrade, and the worst files below no file at all.
+大型仓库会为每个子组件保留一份路由文件。工具从当前工作文件一路向上走到仓库根目录，把沿途找到的所有路由串联起来，因此子目录文件是对根目录文件的扩展。课程中提到的一个大型仓库包含 88 份此类文件。课程的实测数据显示，高质量的指令文件带来的效果跃升相当于一次模型升级，而低质量的文件甚至不如完全没有指令文件。
 
 ## Follow-ups
 
-- **Level 2:** The team keeps a rule in the router because it is important. What is the test for whether it belongs there? Expected: the router holds pointers and the few hard rules that apply to every session, and anything that applies to one kind of task goes in a topic document.
-- **Level 2:** How do you keep one source of truth when the team uses several coding agents? Expected: one root file and symlinks with the names each tool expects, so that every tool reads the same text.
-- **Level 3:** What does a lint for the workbench check? Expected: the router is under the line budget, every path it references exists, and no two rules conflict.
-- **Level 3:** Why does the lesson rank a dead link below a rule that was never written? Expected: the agent trusts the router, follows the pointer, finds nothing, and proceeds as if the rule did not exist, while a missing rule at least leaves no false promise.
+- **Level 2:** 团队认为某条规则很重要，想把它留在根路由里，用什么标准来判断它是否该留在这里？ Expected: 根路由只放指针以及适用于所有会话的极少数硬性规则，任何只针对某一类任务的规则都应当放进主题文档。
+- **Level 2:** 当团队同时使用多款编程智能体产品时，如何维持单一事实来源？ Expected: 只维护一份根文件，再用各个工具约定的文件名创建符号链接，确保所有工具读取的都是同一份文本。
+- **Level 3:** 针对工作台的 lint 检查应当核验哪些内容？ Expected: 核验根路由未超出预设行数上限、它引用的每一条路径都真实存在，以及不存在相互冲突的规则。
+- **Level 3:** 为什么课程把「死链」排在「从未写过的规则」之下？ Expected: 因为智能体信任路由，顺着指针找过去却什么也没找到，就会当成规则不存在继续执行；而未写出的规则至少没有给出虚假承诺。
 
 ## Wrong answers
 
-- "Cut the file to one page and delete the rest." The rules came from incidents, and deleting them repeats the incidents, so move them to tiers instead.
-- "Keep the long file, and tell the agent to read all of it." The model has an attention budget, and an instruction to read everything does not change how much it acts on.
-- "Put the file in the system prompt so that it is always in context." Being in context is not the problem; acting on it is, and a short router with pointers gets followed where a long block does not.
+- "把文件砍到一页，把其余内容都删掉。" 这些规则都来自真实事故，直接删除只会导致事故重演，正确的做法是把它们分层存放。
+- "保留长文件，并在提示词里命令智能体全部读完。" 模型的注意力预算有限，多加一句「全部阅读」并不会改变它实际执行指令的比例。
+- "把整份文件塞进系统提示词，确保它永远在上下文里。" 问题不在于内容是否在上下文里，而在于模型是否会按它行动；带指针的短路由会被执行，而长文本块不会。
 
 ## Taught in
 
-The [minimal workbench lesson](../../../phases/14-agent-engineering/32-minimal-agent-workbench/) makes the router one of three files, and the [executable constraints lesson](../../../phases/14-agent-engineering/33-instructions-as-executable-constraints/) gives the tiers and the two tests.
+[最小智能体工作台课程](../../../phases/14-agent-engineering/32-minimal-agent-workbench/)把路由作为三份核心文件之一，而[可执行约束课程](../../../phases/14-agent-engineering/33-instructions-as-executable-constraints/)进一步给出了三层结构与两项校验。
