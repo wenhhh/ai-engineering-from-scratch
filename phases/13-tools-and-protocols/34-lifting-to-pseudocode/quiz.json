@@ -1,22 +1,22 @@
 {
   "lesson": "34-lifting-to-pseudocode",
-  "title": "Lifting to Pseudocode: IR, SSA, and Structuring From Scratch",
+  "title": "提升为伪代码：从零实现 IR、SSA 与结构化（Lifting to Pseudocode: IR, SSA, and Structuring From Scratch）",
   "questions": [
     {
       "stage": "pre",
-      "question": "Ghidra decompiled percent_change from a correct object file as a function that returns 16 bytes and takes three parameters. The source has two int parameters and returns int. What does this show?",
+      "question": "Ghidra 对正确目标文件中的 percent_change 反编译出返回 16 字节、接收三个参数的函数，而源码接收两个 int 并返回 int。这说明什么？",
       "options": [
-        "Pseudocode is a derived claim whose type and calling-convention guesses can be wrong while every instruction is right",
-        "Ghidra cannot read ELF relocatable objects",
-        "The object file is corrupt",
-        "clang miscompiled the function"
+        "伪代码只是推导断言，指令没错时签名猜测仍可出错",
+        "Ghidra 本身并不支持读取 ELF 可重定位目标文件",
+        "当前输入的可重定位目标文件字节已经发生损坏",
+        "clang 在该优化级别下错误地编译了这个函数"
       ],
       "correct": 0,
-      "explanation": "The instructions are correct and the decompiler read them correctly. Its guesses about the return value and the third parameter came from idiv writing both rax and rdx with no caller to say otherwise."
+      "explanation": "指令是正确的，反编译器也准确解码了它们。它对返回值和第三个参数的猜测源自 idiv 同时改写 rax 与 rdx，且缺乏调用方信息来约束位宽。"
     },
     {
       "stage": "check",
-      "question": "In the System V AMD64 calling convention, which register carries the second integer argument of a function?",
+      "question": "在 System V AMD64 调用约定中，哪一个寄存器传递函数的第二个整数参数？",
       "options": [
         "%rcx",
         "%rdx",
@@ -24,55 +24,55 @@
         "%rax"
       ],
       "correct": 2,
-      "explanation": "The sequence is %rdi, %rsi, %rdx, %rcx, %r8, %r9 (psABI section 3.2.3). The result returns in %rax."
+      "explanation": "参数寄存器顺序依次为 %rdi、%rsi、%rdx、%rcx、%r8、%r9（psABI 第 3.2.3 节），返回值存放在 %rax 中。"
     },
     {
       "stage": "check",
-      "question": "The lifter sees cmpl $0x4, %ecx followed by ja. Which C condition is the branch taken on?",
+      "question": "提升器看到 cmpl $0x4, %ecx 后紧接 ja。该条件分支会在满足哪个 C 条件时跳转？",
       "options": [
-        "ecx >= 4 as a signed comparison",
-        "ecx > 4 as a signed comparison",
+        "ecx >= 4（按有符号整数执行比较）",
+        "ecx > 4（按有符号整数执行比较）",
         "(unsigned int)ecx > 4",
-        "ecx != 4"
+        "ecx != 4（按整数是否相等比较）"
       ],
       "correct": 2,
-      "explanation": "ja tests CF = 0 and ZF = 0, the unsigned above condition. A negative ecx is a very large unsigned value, so the jump also covers scores below 60 in grade."
+      "explanation": "ja 检测 CF = 0 且 ZF = 0，即无符号大于条件。负数 ecx 在无符号下是一个极大值，因此该跳转同时也覆盖了 grade 中小于 60 的分数。"
     },
     {
       "stage": "check",
-      "question": "Why does SSA construction place a phi function for the sum at the header of the loop in total?",
+      "question": "为什么 SSA 构造要在 total 的循环头放置一个用于累加和的 phi 函数？",
       "options": [
-        "Every loop header gets a phi for every register",
-        "The header reads memory",
-        "The flags register changes inside the loop",
-        "Two definitions of the sum reach the header: the initial zero and the update inside the body"
+        "因为 SSA 要求每个循环头为所有寄存器建 phi",
+        "因为循环头内部需要执行一次间接内存读取指令",
+        "因为标志位寄存器 flags 在循环体内不断变化",
+        "两个定值到达循环头：初始零值与循环体更新值"
       ],
       "correct": 3,
-      "explanation": "A phi is placed on the dominance frontier of each definition. The header is the join where the setup block and the loop back edge meet, so the two reaching definitions need one merged name."
+      "explanation": "phi 函数放置在各定值的支配边界上。循环头是准备块与循环回边交汇之处，因此需要用 phi 将两个到达定值合并为单一名称。"
     },
     {
       "stage": "post",
-      "question": "grade multiplies the sign-extended score by 0x66666667, shifts the product right by 34, and adds the product's sign bit. What does this compute?",
+      "question": "grade 将符号扩展后的 score 乘以 0x66666667，将乘积右移 34 位，再加上乘积的符号位。这计算的是什么？",
       "options": [
-        "score * 10",
-        "score % 10",
-        "a hash of the score",
-        "score / 10 with C truncation toward zero"
+        "score * 10 的有符号放大结果",
+        "score % 10 的有符号取模结果",
+        "针对 score 的快速位运算哈希值",
+        "按 C 向零截断的 score / 10"
       ],
       "correct": 3,
-      "explanation": "0x66666667 is the ceiling of 2^34 / 10. The multiply and shift give floor(score / 10) for non-negative scores. The added sign bit moves negative quotients toward zero, which is what C division does."
+      "explanation": "0x66666667 是 2^34 / 10 的上取整。乘法加右移对非负数给出 floor(score / 10)，加上符号位则将负数商向零修正，与 C 语言除法一致。"
     },
     {
       "stage": "post",
-      "question": "Our lifter printed int total(int *param_1, int param_2) while Ghidra printed int total(long param_1, uint param_2). Which statement about the two signatures is correct?",
+      "question": "我们的提升器输出 int total(int *param_1, int param_2)，而 Ghidra 输出 int total(long param_1, uint param_2)。关于这两个签名哪项正确？",
       "options": [
-        "The lifter is wrong because the source says const int *",
-        "Both are consistent with the instructions. The lifter inferred a pointer from the 4-byte scaled load and Ghidra kept the register width",
-        "Ghidra is wrong because param_1 is used as a pointer",
-        "The two signatures prove the object was compiled twice"
+        "提升器出错，因为源码写明了 const int * 类型",
+        "两者都与指令自洽，提升器据加载推指针，对方留位宽",
+        "Ghidra 出错，因为 param_1 在指令中被用作了指针",
+        "这两个签名说明目标文件曾用不同参数编译过两次"
       ],
       "correct": 1,
-      "explanation": "Machine code has no types. The lifter turned the load from rdi + rdx * 4 into an int element access, and Ghidra kept a 64-bit integer. Neither can recover the const qualifier."
+      "explanation": "机器码没有高级类型。提升器从按 4 字节缩放加载推断出 int 指针，Ghidra 则保留 64 位整数类型；两者都无法还原 const 限定符。"
     }
   ]
 }

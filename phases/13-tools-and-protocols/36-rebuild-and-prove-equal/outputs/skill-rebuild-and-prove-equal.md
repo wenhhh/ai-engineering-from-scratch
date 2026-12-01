@@ -1,85 +1,85 @@
 ---
 name: rebuild-and-prove-equal
-description: Prove a rebuilt function equal to the original with a differential grid, a relocation-aware byte compare, and an evidence-backed proof record.
+description: 使用差分测试网格、重定位感知字节比对以及带证据支撑的证明记录，证明重建函数与原函数等价。
 version: 1.0.0
 phase: 13
 lesson: 36
 tags: [reverse-engineering, differential-testing, elf, relocations, mcp, evidence]
 ---
 
-Given an original object file we own, function evidence from an analysis provider, and a candidate rebuild in C, produce a two-legged proof and a proof record that names every evidence id it rests on. Use this skill with Claude, Cursor, Codex, OpenClaw, Hermes, or any agent that reads SKILL.md.
+给定归我们所有的原始目标文件、来自分析提供方的函数证据以及 C 语言候选重建代码，生成一份双腿验证证明以及一份列出所依赖全部证据 ID 的证明记录。本技能适用于 Claude、Cursor、Codex、OpenClaw、Hermes 或任何支持读取 SKILL.md 的智能体。
 
-## Required inputs
+## 必需输入（Required inputs）
 
-- The original object or executable, its SHA-256, and proof that we wrote and compiled it.
-- The exact compiler, version, target, and flags that built the original.
-- The instruction listing and pseudocode of each target function, with their evidence ids.
-- The candidate rebuild, one function per file, with the same function names as the original.
-- The integer width and signedness of every operand, read from the listing.
-- The architecture the proof runs on, and whether the original object can be linked on it.
-- For each relocation inside a function: offset, type, width, target section, and the shape of the data it points at.
+- 原始目标文件或可执行文件、其 SHA-256 摘要，以及由我们自行编写并编译的证明。
+- 构建原始产物的确切编译器、版本、目标三元组与编译参数。
+- 每个目标函数的指令列表与伪代码，附带各自的证据 ID。
+- 候选重建代码，每个文件一个函数，且函数名与原函数一致。
+- 从指令列表读出的每个操作数的整数位宽与有符号性。
+- 运行证明的宿主机架构，以及原始目标文件能否在该架构上直接链接运行。
+- 函数内部每条重定位的偏移量、类型、宽度、目标节以及所指向数据的结构形态。
 
-## Procedure
+## 操作步骤（Procedure）
 
-1. Read the listing before the pseudocode. Write the rebuild from the operations the listing shows.
-2. Record the evidence id of every record the rebuild came from.
-3. Build an input grid with one class per hazard: zero guard, negative, rounding, overflow, trap, and each branch boundary.
-4. Add the inputs that make every intermediate wrap at the width the listing uses.
-5. Compile the original, the renamed candidate, and a driver into one program. Link the original object when the host can run it.
-6. Install a `SIGFPE` handler in the driver so a divide trap becomes a recorded outcome.
-7. Run the grid. Record every cell with inputs, original output, candidate output, and class.
-8. Check the original column against a model of the target semantics. Report every disagreement.
-9. Recompile the candidate with the exact original flags.
-10. Read both objects: symbol offset and size, function bytes, and the `.rela` records inside the function.
-11. Mask every relocation field, then compare sizes and bytes.
-12. Compare relocation records by offset, type, and target section. Treat a different addend as a different offset, not a failure.
-13. Read the constants each relocation points at and compare them entry by entry.
-14. Write one claim per leg per function with status `pass`, `fail`, or `unknown`.
-15. Aggregate fail first, then unknown. Never report `pass` for a claim that did not run.
-16. Mint the proof record with `predicate_type`, `operation`, `confidence`, `authority`, the claims, and the evidence links. Hash it for its id.
+1. 先读指令列表，再读伪代码。严格按照指令列表展示的操作编写重建实现。
+2. 记录重建代码所依据的每一条证据记录 ID。
+3. 构建为每类风险各设测试用例的输入网格：零值守卫、负数、舍入、溢出、陷阱，以及每个分支边界。
+4. 补充能使函数中每一个中间运算在指令列表所用位宽下发生回绕的输入。
+5. 将原函数、重命名后的候选函数与测试驱动编译进同一程序；若宿主机能够运行原目标文件，则直接链接它。
+6. 在测试驱动中安装 `SIGFPE` 信号处理函数，将除法陷阱捕获为一条可记录的结果。
+7. 运行整个网格，逐格记录输入值、原函数输出、候选函数输出以及风险类别。
+8. 对照目标架构语义模型核验原函数输出列，报告每一处分歧。
+9. 使用与原始构建完全相同的编译参数重新编译候选代码。
+10. 读取两个目标文件：符号偏移与大小、函数字节，以及函数内部的 `.rela` 重定位记录。
+11. 将所有重定位字段清零掩码后，再比对大小与字节序列。
+12. 按偏移量、类型与目标节比对重定位记录；仅加数不同视为布局偏移不同，而非失败。
+13. 读取每条重定位指向的常量数据，逐项比对。
+14. 为每个函数的每条腿写出一条断言，状态取 `pass`、`fail` 或 `unknown`。
+15. 按 fail 优先、其次 unknown 的规则聚合状态；绝不为未运行的断言报告 `pass`。
+16. 铸造包含 `predicate_type`、`operation`、`confidence`、`authority`、断言列表及证据链接的证明记录，并计算内容哈希作为其 ID。
 
-## Required matrix
+## 必需矩阵（Required matrix）
 
-For every function, report:
+针对每个函数，报告以下内容：
 
-- function name, original offset, and size in bytes
-- evidence ids of the listing and pseudocode records
-- grid size and the count per class
-- naive test count and result
-- grid mismatches with the first three cells in full
-- host architecture and whether the original was the fixture object or a native build of its source
-- model disagreements with the observed original
-- candidate size, masked ranges, differing offsets
-- relocation records on both sides with target section and addend
-- referenced constants on both sides
-- claim statuses and the aggregate status
-- proof record id
+- 函数名称、原始偏移量及字节大小
+- 指令列表与伪代码记录的证据 ID
+- 网格总规模以及各风险类别的数量统计
+- 常规手写测试数量与通过情况
+- 网格不匹配数量以及前三个失败单元格的完整详情
+- 宿主机架构，以及原函数链接自夹具目标文件还是源码原生构建
+- 语义模型与实测原函数输出之间的分歧数量
+- 候选代码大小、掩码屏蔽范围、存在差异的偏移位置
+- 两侧重定位记录的目标节与加数
+- 两侧被重定位引用的常量数据
+- 各断言状态与聚合总状态
+- 证明记录 ID
 
-## Hard rejects
+## 必须拒绝的情况（Hard rejects）
 
-- Calling a rebuild equal because hand-written tests passed.
-- A grid without overflow inputs for every multiply, add, or subtract in the function.
-- A grid that skips the architecture-dependent trap cell without saying so.
-- Comparing bytes without masking relocation fields.
-- Masking relocation fields without comparing the constants they point at.
-- Reporting byte equality across different compilers, versions, or flags.
-- Treating size equality as acceptance.
-- Reading a model's output as an observation. The model is derived evidence.
-- A claim with status `pass` and no evidence id.
-- An aggregate `pass` while any claim is `unknown`.
-- A proof record whose id does not recompute from its content.
-- Any analysis of a program we do not own or have written authorization for.
+- 仅仅因为手写测试通过就宣称重建代码与原函数等价。
+- 输入网格没有为函数中的每一次乘法、加法或减法准备溢出输入。
+- 跳过架构相关的陷阱单元格却不在报告中说明。
+- 不掩码屏蔽重定位字段就直接进行字节比对。
+- 屏蔽重定位字段后却不去比对所指向的常量数据。
+- 跨不同编译器、版本或编译参数宣称字节等价。
+- 把字节大小相等当作验收通过。
+- 把语义模型的输出当成实证观测；模型属于推导证据。
+- 状态为 `pass` 却没有附带任何证据 ID 的断言。
+- 任何断言处于 `unknown` 时聚合结果却报出 `pass`。
+- 证明记录 ID 无法从其自身内容重新计算得出。
+- 分析任何非我们所有或未取得书面授权的程序。
 
-## Produce
+## 输出结构（Produce）
 
-Return these sections:
+返回以下章节：
 
-1. Evidence: the records the rebuild came from, by id, with their limitations.
-2. Candidate: the C text and the listing operations it maps to.
-3. Leg One: grid design, counts per class, naive result, mismatches, model check, host and original kind.
-4. Leg Two: sizes, masked ranges, byte result, relocation records, referenced constants.
-5. Claims: one row per claim with status and evidence ids.
-6. Proof Record: the JSON record and its `ev_` id.
-7. Unknowns: every input class, architecture, or compiler the proof did not cover.
+1. 证据来源（Evidence）：重建代码所依据的记录，按 ID 列出并附局限性。
+2. 候选实现（Candidate）：C 源码文本以及每一行对应的指令操作。
+3. 第一条腿（Leg One）：网格设计、各类别计数、常规测试结果、不匹配项、模型核验、宿主机与原函数类型。
+4. 第二条腿（Leg Two）：大小、掩码范围、字节比对结果、重定位记录、被引用常量。
+5. 断言汇总（Claims）：每条断言占一行，含状态与证据 ID。
+6. 证明记录（Proof Record）：完整 JSON 记录及其 `ev_` ID。
+7. 未知项（Unknowns）：本次证明未能覆盖的所有输入类别、架构或编译器。
 
-End with the first failing claim. If every claim passed, state the grid, flags, and architecture the pass covers.
+最后以第一条失败的断言收尾；若所有断言均通过，则写明本次通过所覆盖的网格、编译参数与架构。

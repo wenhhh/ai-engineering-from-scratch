@@ -1,78 +1,78 @@
 {
   "lesson": "33-disassembly-and-control-flow",
-  "title": "Disassembly and Control Flow: From Bytes to a Graph You Can Check",
+  "title": "反汇编与控制流：从字节到可核验的图（Disassembly and Control Flow: From Bytes to a Graph You Can Check）",
   "questions": [
     {
       "stage": "pre",
-      "question": "A disassembly listing from llvm-objdump shows every byte of a function decoded into real mnemonics. What does that prove?",
+      "question": "llvm-objdump 的反汇编列表显示函数中的每个字节都解码成了真实助记符。这能证明什么？",
       "options": [
-        "That the function has no indirect jumps",
-        "That every instruction in the listing executes",
-        "That the control-flow graph is complete",
-        "Only that a linear sweep found an instruction boundary for every byte, which can still be wrong where data sits inside the code"
+        "该函数内部绝对不包含任何形式的间接跳转指令",
+        "列表中列出的每一条指令在运行时都会被实际执行",
+        "由该列表直接导出的控制流图一定是完整且准确的",
+        "仅说明线性扫描划分了边界，夹杂数据时仍会出错"
       ],
       "correct": 3,
-      "explanation": "A sweep decodes data as code and re-synchronises within a few bytes, so a plausible listing is not proof of the instruction boundaries or of reachability."
+      "explanation": "线性扫描会把数据也当成代码解码，并在几个字节内重新同步，因此看似合理的列表既不能证明指令边界，也不能证明可达性。"
     },
     {
       "stage": "check",
-      "question": "The bytes 48 8d 0d 00 00 00 00 decode to leaq (%rip), %rcx and .rela.text holds R_X86_64_PC32 .rodata-0x4 at the displacement field. Where does the operand point after linking?",
+      "question": "字节 48 8d 0d 00 00 00 00 解码为 leaq (%rip), %rcx，.rela.text 在位移字段处有 R_X86_64_PC32 .rodata-0x4。链接后操作数指向哪里？",
       "options": [
-        ".rodata+0x0, because the processor adds the field to the next instruction address, which is 4 bytes past the field",
-        ".rodata-0x4",
-        "The address of the lea itself",
-        ".rodata+0x4"
+        ".rodata+0x0，因处理器将字段值加到下条指令地址上",
+        ".rodata-0x4，因为加数本身直接指定偏移而无需调整",
+        "lea 指令自身的起始地址，因为相对寻址以此为基准",
+        ".rodata+0x4，因为位移字段本身长度为四字节需要叠加"
       ],
       "correct": 0,
-      "explanation": "R_X86_64_PC32 stores S + A - P. The field is the last 4 bytes of the instruction, so the final target is S + A + 4 = .rodata + 0."
+      "explanation": "R_X86_64_PC32 存储 S + A - P。位移字段占指令最后 4 字节，因此最终目标为 S + A + 4 = .rodata + 0。"
     },
     {
       "stage": "check",
-      "question": "In the trap fixture the table bytes are 31 c0 90 48 and the next real instruction is 83 c0 01 (addl $1, %eax). What does a linear sweep print at the jump target 0x14?",
+      "question": "陷阱夹具的表字节为 31 c0 90 48，随后的真实指令为 83 c0 01（addl $1, %eax）。线性扫描在跳转目标 0x14 处会打印什么？",
       "options": [
-        "A nop at 0x14",
-        "An invalid opcode error at 0x13",
-        "addl $0x1, %eax at 0x14",
-        "Nothing starts at 0x14. The 48 at 0x13 becomes a REX prefix and the sweep prints addq $0x1, %rax spanning 0x13 to 0x17"
+        "在 0x14 处准确打印单字节 nop 指令并继续扫描",
+        "在 0x13 处识别到数据字节并触发非法操作码异常",
+        "跳过四字节表数据并在 0x14 处打印 addl $0x1, %eax",
+        "0x14 无指令，0x13 处的 48 当作 REX 拼成 addq"
       ],
       "correct": 3,
-      "explanation": "The REX byte joins the three bytes of the real add, so the listing shows a 64-bit add one byte early and no instruction at the branch target."
+      "explanation": "REX 字节 48 与真实 add 的三个字节合并，导致列表提前一字节显示 64 位加法，且分支目标处没有任何指令起始。"
     },
     {
       "stage": "check",
-      "question": "Recursive descent over grade at -O0 stops at jmpq *%rax and reports three blocks. What evidence lets it continue to the four case blocks?",
+      "question": "对 -O0 的 grade 做递归下降时停在 jmpq *%rax 并报告了三个基本块。什么证据能让它继续到达四个 case 块？",
       "options": [
-        "The bytes of the table in .rodata, which are all zero in the object file",
-        "The function size in the symbol table",
-        "The lea relocation that names the table, the cmp or sub plus ja that bounds the index, and the five R_X86_64_PC32 entries in .rela.rodata that give target = addend - 4k",
-        "The order of the blocks in the listing"
+        ".rodata 中跳转表位置的原始字节（全零占位符）",
+        "符号表记录的函数总字节大小（st_size 字段）",
+        "lea 重定位、边界检查与 .rela.rodata 记录",
+        "反汇编列表中各基本块按内存地址排列的顺序"
       ],
       "correct": 2,
-      "explanation": "In a relocatable object the table holds placeholders. The relocations on the table entries are the only source of the targets, and the bounds check gives the entry count."
+      "explanation": "在可重定位目标文件中，表内容只是占位零值；表项上的重定位记录是目标的唯一来源，边界检查给出条目数。"
     },
     {
       "stage": "post",
-      "question": "Why does the iterative dominator algorithm of Cooper, Harvey, and Kennedy process blocks in reverse postorder?",
+      "question": "为什么 Cooper、Harvey 和 Kennedy 的迭代支配算法要按逆后序（Reverse Postorder）处理基本块？",
       "options": [
-        "Because the entry block must be processed last",
-        "So that most predecessors of a block already have an immediate dominator when the block is visited, which lets the fixpoint converge in few passes",
-        "Because it removes the need for the intersect step",
-        "Because reverse postorder is the order of addresses in memory"
+        "因为算法规定函数入口块必须在最后才被处理",
+        "让多数前驱先得出直接支配节点以快速收敛",
+        "因为该顺序可以省去支配树交汇运算的步骤",
+        "因为逆后序正好等同于指令在内存地址上的顺序"
       ],
       "correct": 1,
-      "explanation": "Reverse postorder visits a block after its forward predecessors, so each pass propagates dominators along forward edges and only back edges need another pass."
+      "explanation": "逆后序确保访问某个基本块之前先访问其前向前驱，因此每轮迭代都能沿前向边传播支配信息，仅回边需要额外轮次。"
     },
     {
       "stage": "post",
-      "question": "At -O1 clang compiles grade to cmpl $4, %ecx; ja; leaq (%rip), %rcx with a relocation to .rodata; movl (%rcx,%rax,4), %eax; retq. What should the analysis report?",
+      "question": "在 -O1 下，clang 将 grade 编译为 cmpl $4, %ecx; ja; leaq (%rip), %rcx（指向 .rodata）; movl (%rcx,%rax,4), %eax; retq。分析应报告什么？",
       "options": [
-        "A call through the table",
-        "A value table at .rodata+0x14 holding 1, 2, 3, 4, 4, three basic blocks, and no indirect transfer",
-        "An unresolved indirect jump",
-        "A jump table with five code targets"
+        "通过该表完成了一次间接函数调用控制转移",
+        ".rodata+0x14 值表、三块、无间接跳转",
+        "一处无法解析出具体目标地址的间接跳转指令",
+        "包含五个代码分支目标的典型间接跳转表"
       ],
       "correct": 1,
-      "explanation": "The load is a plain movl and the function returns right after it. The optimizer replaced the case blocks with a table of return values, which changes a load and not the control flow."
+      "explanation": "加载指令是普通的 movl 且函数随即返回。优化器用返回值表替换了 case 块，它改变的是数据加载而非控制流。"
     }
   ]
 }
