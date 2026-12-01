@@ -1,135 +1,135 @@
-# اختيار الخدمات المضيفة الذاتية  تطابق المحرك مع الأجهزة والقياس
+# 自托管服务选型:让引擎匹配硬件与规模(اختيار الخدمة ذاتية الاستضافة  تطابق المحرك مع الأجهزة والقياس)
 
-> اختيار المحرك هو وظيفة من الأجهزة والقياس والنظام البيئي  ليس قراءة لوحة الدرجة. أربعة محركات تهيمن على الاستنتاج المضيف الذاتي في عام 2026: llama.cpp، Ollama، vLLM، SGLang، مع TGI تتراجع في وضع الصيانة. **llama.cpp**هو أسرع على CPU  أوسع دعم النموذج، والسيطرة الكاملة على الكمية والخيوط. **Ollama**هو التثبيت من جهاز تحميل الكمبيوتر المحمول واحد القيادة، ~ 15-30٪ أبطأ من llama.cpp (Go + CGo + HTTP التسلسل) ، 3x فجوة التوصيل تحت مثل الحمل. **TGI entered maintenance mode December 11, 2025** فقط تحديات الحذاء، ~ 10% بطيئة التوصيل الخام من vLLM ولكن تاريخيا أعلى قابلية للملاحظة وتكامل HF-النظام البيئي. وهذا الوضع الصيانة تجعل من الرهان المخاطر على المدى الطويل  SGLang أو vLLM هي الافتراضات الأمانية للمشاريع الجديدة. **vLLM**هو افتراض الإنتاج العام  v0.15.1 (فبراير 2026) يضيف PyTorch 2.10, RTX Blackwell SM120, تحسين H200. **SGLang**هو المتخصص الوكلي متعدد التحولات / المواصلات الثقيلة  400,000+ GPU في الإنتاج (xAI ، LinkedIn ، Cursor ، Oracle ، GCP ، Azure ، AWS). القيود على الأجهزة: CPU-first → llama.cpp. AMD / غير NVIDIA → vLLM هو الطريق الأكثر دعماً (TRT-LLM مغلق من NVIDIA). نمط خط أنابيب 2026: dev = Ollama، staging = llama.cpp، prod = vLLM أو SGLang. المحركات تأخذ أشكال وزن مختلفة  GGUF لعائلة llama.cpp، HF safetensors لمحركات GPU  بحيث يمكن أن يكون تحويل النمط بين المراحل.
+> 引擎选择型取决于硬件、规模和生态,而不是看排行榜──2026年,llama.cpp、Ollama、vLLM、SGLang 四种引擎主导自托管推理,TGI 则进入维护模式而落后──**llama.cpp**في أسرع CPU، والنموذج يدعم الأكثر انتشارًا، يمكن التحكم بالكامل في الكميات والخطوط.**Ollama**适合开发笔记本,一条命令即可安装;由于 Go + CGo + HTTP 序列化,比 llama.cpp 慢约1530%,在类似生产的负载下吞吐量相差 3 倍──**TGI 于 2025 年 12 月 11 日进入维护模式**بعد ذلك ، تم إصلاح العيب فقط ؛ انتاج الأصلي بطيء بنحو 10% مقارنة بـ VLLM ، ولكن في التاريخ يمكن مشاهدةها وإعادة التكامل في HF.**vLLM**هو عام الإنتاج المُختلفة، v0.15.1(2026 年 2 月) زيادة PyTorch 2.10、RTX Blackwell SM120 和 H200 优化──**SGLang**专长是多轮智能体与大量前复用,生产使用超过 400,000 块 GPU,用户包括 xAI,LinkedIn,Cursor,Oracle,GCP,Azure,AWS,硬件约束:CPU 优先 → llama.cpp;AMD,或非 NVIDIA → vLLM 是支持最完善的路径,TRT-LLM 限于NVIDIA.
 
 **Type:** Learn
-**Languages:** Python (stdlib, engine-decision tree walker)
-**Prerequisites:** All Phase 17 lessons covering engines (04, 06, 07, 09, 18)
-**Time:** ~45 minutes
+**Languages:** Python, TypeScript（标准库，引擎决策树遍历器）
+**Prerequisites:** 阶段 17 中所有涉及引擎的课程（04、06、07、09、18）
+**Time:** ~45 分钟
 
-## أهداف التعلم
+## 學习目標 (تعليم أهداف)
 
-- اختر محرك معين الأجهزة (CPU / AMD / NVIDIA Hopper / Blackwell) ، والحجم (1 مستخدم / 100 / 10,000) ، والحمل العمل (التحدث العام / وكيل / السياق الطويل).
-- أسمي حالة وضع الصيانة TGI لعام 2026 (11 ديسمبر 2025) ولماذا تحيز المشاريع الجديدة نحو vLLM أو SGLang.
-- وصف خط الأنابيب التطوير/التصميم/التصميم، بما في ذلك حيث يتم تحويل GGUF إلى أسلوب الجهازات الأمانية بين المراحل.
-- شرح لماذا يشير "CPU-first" إلى llama.cpp و"AMD" يستبعد TRT-LLM.
+- 根据硬件(CPU、AMD、NVIDIA Hopper、Blackwell) 、规模(1、100、10,000用户) و工作负载(通用聊天、智能体、长上下文) اختيار引擎。
+- أشار إلى أن حالة الحفاظ على نموذج TGI لعام 2026 ، بدأت في عام 2025 ، تمت 11 أكتوبر ،并 شرح لماذا يجب أن يكون المشاريع الجديدة تميل إلى VLLM أو SGLang.
+- 描述开发、预发布、生产流水线,包括阶段之间 GGUF إلى أجهزة التحكم 形式转换的位置──
+- 解释为什么CPU 优先指向 llama.cpp,而AMD排除TRT-LLM──
 
-## المشكلة
+## مشكلة (المشكلة)
 
-فريقك يبدأ مشروع جديد للدرجة العليا المضيفة الذاتية. يقول مهندس واحد أولاما، يقول مهندس آخر vLLM، يقول ثالث "هل لا تعمل TGI فقط خارج الصندوق؟" كل ثلاثة مناسبة لاقياصات مختلفة. لا واحد مناسب للجميع.
+团队启动新自托管LLM 项目──一位工程师推 Ollama,另一位推 vLLM,第三位问TGI 不是开箱即用吗?──三个人在不同场景下都对,但没有一个适合全部情况──
 
-في عام 2026 فإن شجرة الخيار مهمة: الأجهزة أولاً، والحجم الثاني، والحمية العمل الثالثة. وحدث محدد واحد في عام 2025  تدخل TGI وضع الصيانة 11 ديسمبر  تغير الافتراض للمشاريع الجديدة.
+2026 年应按决策树选择:先硬件,再规模,最后工作负载── حدث محدد لعام 2025، أي دخول TGI في 11 ديسمبر، ديسمبر، دخلت في وضعية الحفاظ على الصلاحية، تغيرت المشاريع المتبعة للمشروع الجديد──
 
-## المفهوم
+## مفهوم (المفهوم)
 
-### المحركات الخمسة
+### (الجهاز الخمسة)
 
-| Engine | Best for | Notes |
+| 引擎 | 最适合 | 说明 |
 |--------|----------|-------|
-| **llama.cpp** | CPU / edge / minimal deps / widest model support | Fastest on CPU, full control |
-| **Ollama** | Dev laptops, single user, one-command install | 15-30% slower than llama.cpp; 3x prod throughput gap |
-| **TGI** | HF ecosystem, regulated industries | **Maintenance mode Dec 11, 2025** |
-| **vLLM** | General-purpose production, 100+ users | Broad production default; v0.15.1 Feb 2026 |
-| **SGLang** | Agentic multi-turn, prefix-heavy workloads | 400,000+ GPUs in production |
+| **llama.cpp** | CPU、边缘、最少依赖、最广模型支持 | CPU 上最快，完全控制 |
+| **Ollama** | 开发笔记本、单用户、一条命令安装 | 比 llama.cpp 慢 15–30%，生产吞吐量相差 3 倍 |
+| **TGI** | HF 生态、受监管行业 | **2025 年 12 月 11 日进入维护模式** |
+| **vLLM** | 通用生产、100 以上用户 | 广泛适用的生产默认项；v0.15.1 于 2026 年 2 月发布 |
+| **SGLang** | 多轮智能体、大量前缀复用 | 生产使用超过 400,000 块 GPU |
 
-### القرار الأول عن الأجهزة
+### 先按硬件决策 ([1] قرار الأجهزة الأول)
 
-**CPU-first**لا يوجد محرك آخر قادر على المنافسة على المعالجة المركزية
+**CPU 优先**لا يوجد محركات أخرى في CPU
 
-**AMD GPU**→ vLLM هو أقوى مسار مدعوم (عملية AMD ROCm). يعمل SGLang أيضا. TRT-LLM مغلق من NVIDIA، لذلك هو خارج.
+**AMD GPU**→ vLLM هو دعم أفضل طرق، دعم AMD ROCm。SGLang أيضا可用──TRT-LLM 限定 NVIDIA، لذلك استثنائية──
 
-**NVIDIA Hopper (H100 / H200)**-إنهُم الثلاثة من الدرجة الأولى
+**NVIDIA Hopper（H100 / H200）**→ vLLM、SGLang أو TRT-LLM──三者都处于第一梯队──
 
-**NVIDIA Blackwell (B200 / GB200)**→ TRT-LLM هو قائد التدفق (مرحلة 17 · 07). vLLM و SGLang تتبع قريبًا.
+**NVIDIA Blackwell（B200 / GB200）**→ TRT-LLM 吞吐量领先(阶段 17 · 07),vLLM 和 SGLang 紧随其后。
 
-**Apple Silicon (M-series)**- لاما. سي بي (المعدنية) - أولاما يلف هذا
+**Apple Silicon（M 系列）**تم تجميعها على أوراق
 
-### قرار على المستوى الثاني
+### إعادة اتخاذ قرارات على نطاق واسع
 
-**1 user / local dev**أوليما، أوامر واحدة، أول رمز في ثواني.
+**1 名用户或本地开发**→ Ollama。一条命令,几秒内生成首词元。
 
-**10-100 users / small team**-الـ"VLLM" بـ"GPU"
+**10–100 名用户或小团队**→ 单 GPU vLLM。
 
-**100-10k users / production**→ مجموعة إنتاج vLLM (مرحلة 17 · 18) أو SGLang.
+**100–10k 名用户或生产环境**→ vLLM سلسلة الإنتاج ((阶段 17 · 18) أو SGLang。
 
-**10k+ users / enterprise**→ vLLM - مستوى الإنتاج + مقسم (مرحلة 17 · 17) + LMCache (مرحلة 17 · 18).
+**10k 以上用户或企业环境**→ vLLM إنتاج-حجم + 分离式服务(阶段 17 · 17) + LMCache(阶段 17 · 18)。
 
-### ثالث قرار - عبء العمل
+### أخير حسب العمل و حملة القرارات
 
-**General chat / Q&A**فوز vLLM على الاختلافات الواسعة
+**通用聊天或问答**→ vLLM 作为广泛适用默认项胜出──
 
-**Agentic multi-turn (tools, planning, memory)**تهيمن "RadixAttention" (المرحلة 17 · 06) من SGLang.
+**多轮智能体，包括工具、规划、记忆**→ SGLang 的 RadixAttention(阶段 17 · 06)占优。
 
-**RAG with heavy prefix reuse**-إلى (سجلانغ)
+**大量前缀复用的 RAG**→ SGLang。
 
-**Code generation**→ vLLM بخير؛ SGLang أفضل قليلا على التخزين.
+**代码生成**→ vLLM 足足好,SGLang 在缓存方面略优──
 
-**Long context (128K+)**→ vLLM + إعادة التعبئة المزروعة؛ SGLang + KV المرتبة.
+**长上下文（128K+）**→ vLLM 加分块预填充, أو SGLang 加分层 KV──
 
-### فخّ الصيانة TGI
+### تجي 维护模式陷 ((فخ الصيانة تجي)
 
-دخلت Hugging Face TGI وضع الصيانة 11 ديسمبر 2025  فقط تصحيحات الأخطاء في المستقبل. تاريخيا: قابلية مراقبة على المستوى العالي ، أفضل في الفئة HF-التنمية التكامل (بطاقات النموذج ، أدوات السلامة) ، قليلاً خلف vLLM على الانتقال الخام.
+تعانق الوجه TGI من عام 2025 في 12 مايو 11 يوم دخول وضعية الحفاظ ، بعد ذلك فقط إصلاح العيبات.
 
-بالنسبة للمشاريع الجديدة في عام 2026: الافتراض بعيدا عن TGI. يمكن استمرار نشر TGI الموجودة ولكن يجب أن تنتقل في نهاية المطاف. SGLang و vLLM هي الافتراضات الأكثر أمانا.
+لا ينبغي أن يُعتبر المشاريع الجديدة لعام 2026 خيارًا موثوقًا لـ TGI.
 
-### نمط خط الأنابيب
+### 流水线模式 ((نمط خط الأنابيب)
 
-Dev (Ollama) → staging (llama.cpp) → prod (vLLM). تأخذ المحركات تنسيقات وزن مختلفة  GGUF لعائلة llama.cpp ، HF safetensors لمحركات GPU  بحيث يمكن أن يكون تحويل النمط بين المراحل. يقوم المهندسون بالتكرار بسرعة على أجهزة الكمبيوتر المحمولة. تعكس المرايا المرحلة كمية الإنتاج.
+开发(Ollama)→ 预发布(llama.cpp)→ 生产(vLLM)。 كل محرك يقبل اختلاف الوزن格式:llama.cpp
 
-### تحذير أولاما
+### علماء Ollama
 
-أولاما عظيمة لـ dev. لا تناسب الإنتاج المشترك: إضافة التسلسلات HTTP إلى التكلفة العليا، وإدارة التزامن أبسط من vLLM، تأخيرات دعم OpenTelemetry. استخدم أولاما حيث يضيء  مستخدم واحد، أوامر واحدة  والتحول إلى vLLM للمشاركة.
+أولاما  مناسبة جدا للتطوير، ولكن لا مناسبة للشراكة الإنتاج: الذهاب HTTP 序列化增加开销,并发管理比 vLLM 简单,OpenTelemetry 支持也落后──应在它擅长的单用户、一条命令场景使用它,共享服务则转换到 vLLM──
 
-### المضيف الذاتي مقابل المدير هو قرار منفصل
+### 自托管与托管是另一项决策(الضمان الذاتي مقابل الإدارة هو قرار منفصل)
 
-المرحلة 17 · 01 (مدارات المعدلات المضخمة) · 02 (مواقع الإضفاء) تغطية إدارة. هذا الدروس يفترض أنك قررت بالفعل استضافة الذات. أسباب الاستضافة الذاتية: إقامة البيانات، تحسينات مخصصة، امتلاك التكلفة الإجمالية على النطاق، نموذج النطاق غير متوفر على المضيف.
+阶段 17 · 01(托管超大规模云) 和 · 02(推理平台)介绍托管。本课假设你已经决定自托管──理由包括数据留留、自定义微调、规模化后的总拥有成本,以及托管服务没有需要领域模型──
 
-### أرقام يجب أن تتذكر
+### 应记住的数字(أرقام يجب أن تتذكر)
 
-- وضع الصيانة TGI: 11 ديسمبر 2025.
-- vLLM v0.15.1: فبراير 2026; PyTorch 2.10؛ دعم بلاكويل SM120.
-- أثر إنتاج SGLang: 400،000+ GPU.
-- فجوة التوصيل في Ollama مقابل llama.cpp: 15-30% أبطأ؛ 3x تحت الحمل الإضافي.
+- TGI 维护模式:2025 年 12 月 11 日。
+- vLLM v0.15.1:2026 年 2 月,PyTorch 2.10, دعم بلاكويل SM120。
+- حجم الإنتاج: أكثر من 400،000 块 GPU
+- التناغم الاختلاف بين Ollama و llama.cpp:慢 1530%,生产负载下相相差 3 倍──
 
 ```figure
 data-parallel
 ```
 
-## استخدمها
+## 动手使用(استعمل ذلك)
 
-`code/main.py`هو المشي في شجرة القرار: مع إعطاء الأجهزة + الحجم + عبء العمل، يختار المحرك ويوضح السبب.
+`code/main.py`هو القرارات: معينة الأجهزة ٬ حجم و تحميل العمل، اختيار المحركات و تفسير الأسباب
 
-## أرسله
+## 交付成果(شحن ذلك)
 
-هذا الدرس يُنتج`outputs/skill-engine-picker.md`وبالنظر إلى القيود، يختار محركاً ويكتب خطة الهجرة
+本课产出 `outputs/skill-engine-picker.md`.إنها تتمحور على محرك اختيار القيود،并编写迁移计划──.
 
-## التمارين
+## 练习(تمارين)
 
-1. أركض`code/main.py`مع أجهزة / حجم / عبء العمل الخاص بك. هل الخروج يطابق بديهيتك؟
-2. إنفرانتيك 12 H100s و 8 MI300X AMD أي محرك؟ لماذا ترت-LLM خارج الطاولة؟
-3. فريق يريد استخدام TGI في عام 2026 لأن "هذا ما نعرفه".
-4. أولاما ديف إلى vLLM prod: ما هي التغييرات في الكمية، التكوين، واللاحظية؟
-5. منتج RAG مع طول المرفق الأول P99 8K واستخدام عالي بين المستأجرين. اختيار محرك ووضعها مع المرحلة 17 · 11 + 18.
+1. مع أجهزةك الحجم الحمل`code/main.py`هل الصادرات تتوافق مع الإعتقاد؟
+2. بنية التحتية 12 بلاك H100 و 8 بلاك AMD MI300X، ما هي المحركات التي يجب أن تختارها؟ لماذا لا تختار TRT-LLM؟
+3. المجموعة لأنّنا نعلمها ونحن نريد استخدام TGI في عام 2026
+4. ما هي التغييرات التي حدثت في عملية التطوير والتحويل من أولاما إلى vLLM؟
+5. المنتجات RAG P99  المقدمة لـ 8K، معدل إعادة استخدام عبر المستأجر عالها.
 
-## الشروط الرئيسية
+## 关键术语(شروط مفتاح)
 
-| Term | What people say | What it actually means |
+| 术语 | 常见说法 | 实际含义 |
 |------|----------------|------------------------|
-| llama.cpp | "the CPU one" | Widest model support, fastest on CPU |
-| Ollama | "the laptop one" | One-command install, dev-grade throughput |
-| TGI | "HF's serving" | Maintenance mode since Dec 2025 |
-| vLLM | "the default" | Broad production baseline 2026 |
-| SGLang | "the agentic one" | Prefix-heavy, RadixAttention |
-| TRT-LLM | "NVIDIA-locked" | Blackwell throughput leader, NVIDIA only |
-| GGUF | "llama.cpp format" | Bundled K-quant variants |
-| Production-stack | "vLLM K8s" | Phase 17 · 18 reference deployment |
-| Pipeline pattern | "dev→stage→prod" | Ollama → llama.cpp → vLLM; weight formats differ per engine |
+| llama.cpp | “CPU 上的那个” | 模型支持最广，CPU 上最快 |
+| Ollama | “笔记本上的那个” | 一条命令安装，开发级吞吐量 |
+| TGI | “HF 的服务引擎” | 自 2025 年 12 月起进入维护模式 |
+| vLLM | “默认项” | 2026 年广泛适用的生产基准 |
+| SGLang | “智能体专用的那个” | 大量前缀复用、RadixAttention |
+| TRT-LLM | “限定 NVIDIA” | Blackwell 吞吐量领先，仅支持 NVIDIA |
+| GGUF | “llama.cpp 格式” | 打包的 K-quant 变体 |
+| Production-stack | “vLLM K8s” | 阶段 17 · 18 的参考部署 |
+| 流水线模式（Pipeline pattern） | “开发→预发布→生产” | Ollama → llama.cpp → vLLM，各引擎权重格式不同 |
 
-## المزيد من القراءة
+## 延伸阅读(تعالي القراءة)
 
-- [AI Made Tools — vLLM vs Ollama vs llama.cpp vs TGI 2026](https://www.aimadetools.com/blog/vllm-vs-ollama-vs-llamacpp-vs-tgi/)
-- [Morph — llama.cpp vs Ollama 2026](https://www.morphllm.com/comparisons/llama-cpp-vs-ollama)
-- [n1n.ai — Comprehensive LLM Inference Engine Comparison](https://explore.n1n.ai/blog/llm-inference-engine-comparison-vllm-tgi-tensorrt-sglang-2026-03-13)
-- [PremAI — 10 Best vLLM Alternatives 2026](https://blog.premai.io/10-best-vllm-alternatives-for-llm-inference-in-production-2026/)
-- [TGI maintenance announcement](https://github.com/huggingface/text-generation-inference) إطلاق الملاحظات.
-- [vLLM v0.15.1 release notes](https://github.com/vllm-project/vllm/releases)
+- [AI Made Tools：2026 年 vLLM、Ollama、llama.cpp、TGI 对比](https://www.aimadetools.com/blog/vllm-vs-ollama-vs-llamacpp-vs-tgi/)
+- [Morph：2026 年 llama.cpp 与 Ollama 对比](https://www.morphllm.com/comparisons/llama-cpp-vs-ollama)
+- [n1n.ai：LLM 推理引擎全面对比](https://explore.n1n.ai/blog/llm-inference-engine-comparison-vllm-tgi-tensorrt-sglang-2026-03-13)
+- [PremAI：2026 年十大 vLLM 替代方案](https://blog.premai.io/10-best-vllm-alternatives-for-llm-inference-in-production-2026/)
+- [TGI 维护公告](https://github.com/huggingface/text-generation-inference): إصدار بيانات
+- [vLLM v0.15.1 发布说明](https://github.com/vllm-project/vllm/releases)
