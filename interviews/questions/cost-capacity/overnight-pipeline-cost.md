@@ -1,6 +1,6 @@
 ---
 id: overnight-pipeline-cost
-title: Price a nightly pipeline on batch with a cached prompt
+title: 为启用缓存提示词的夜间批处理流水线估价
 card: cost-capacity
 kind: estimate
 level: 3
@@ -16,52 +16,52 @@ related: [cost-capacity/batch-lane-triage, cost-capacity/cache-break-even]
 updated: 2026-11-03
 ---
 
-A nightly pipeline summarizes 50,000 documents, and every call opens with the same system prompt. It runs synchronously against a provider for four hours and costs about 2,000 dollars a night. Estimate what the same job costs on the batch API with the system prompt cached, and say when you would move it onto your own GPU instead.
+一条夜间流水线每晚摘要 50,000 份文档，每次调用都以同一段系统提示词开头。它通过同步接口向服务商请求，运行四小时，每晚花费约 2,000 美元。请估算同一任务改用批处理 API 并缓存系统提示词后的费用，并说明什么情况下你会把它迁移到自己的 GPU 上运行。
 
 ## Short answer
 
-Batch gives a flat 50 percent discount on input and output tokens, and the cached system prompt makes the repeated input about ten times cheaper after the first write. Stacked, the lesson's worked example lands at about 180 dollars a night, near 9 percent of the synchronous bill, from three configuration changes. Move the job to your own GPU when it runs every night at high utilization and the shared prefix is short, so that neither discount has much to work on, and size that run by raising concurrency until the output stops growing.
+批处理为输入和输出词元提供统一的 50% 折扣，而缓存系统提示词在首次写入之后会让重复输入部分便宜约十倍。两者叠加，课程给出的示例账单从仅修改三项配置后降至每晚约 180 美元，接近同步调用账单的 9%。当任务每晚都在高利用率下运行，且共用前缀很短导致两项折扣都发挥不出空间时，就应该迁到自有 GPU，并通过逐步提高并发度直到输出吞吐停止增长来确定运行规模。
 
 ## Full answer
 
-### The three bills
+### 三种方案的账单对比
 
-The lesson writes the synchronous uncached bill as the document count times the input and output tokens of each call at full rates, with a shared prompt of about 4000 tokens and an output of about 200 tokens per document.
+课程将未缓存同步调用的账单记为文档数乘以单次调用的输入与输出全价词元费用，其中共享系统提示词约 4000 个词元，每份文档输出约 200 个词元：
 
-1. **Synchronous, uncached.** Every call pays for the full prompt and the full output.
-2. **Synchronous, cached.** The system prompt is written once, and the remaining 49999 calls read it at about a tenth of the input price.
-3. **Batch, cached.** Everything above, plus the 50 percent discount on the reads, the write and the output.
+1. **同步调用，无缓存。** 每次请求都按全价支付完整提示词与输出费用。
+2. **同步调用，开启缓存。** 系统提示词仅写入一次，其余 49999 次调用均按输入单价的约十分之一读取。
+3. **批处理，开启缓存。** 在上述基础上，对读取、写入以及输出词元再叠加 50% 折扣。
 
-The lesson's conclusion: batch plus cache comes to about 10 percent of the synchronous uncached bill, and its worked pipeline goes from 2,000 dollars a night to about 180.
+课程得出的结论是：批处理加缓存大约只需未缓存同步调用账单的 10%，其中的示范流水线便从每晚 2,000 美元降到了约 180 美元。
 
-### What the estimate hides
+### 估算容易掩盖的细节
 
-- Output tokens take the batch discount only. Caching reuses the prompt's attention state and does nothing for generated tokens, so a job with long outputs and a short prompt saves much less.
-- The first call of a batch pays the cache write premium. Against tens of thousands of reads, it is noise. If the batch runs longer than the cache lifetime, the one-hour variant with its 2x write is worth it once the reads pass five.
-- Check the usage fields on a sample of the results. A batch whose requests all missed the cache shows writes and no reads, and then the second discount never happened.
-- The return is promised within 24 hours and typical within a few hours. A night is shorter than the promise, so the morning deadline holds only on the typical return. Submit the batch a day ahead, or keep a synchronous fallback for a late batch.
+- 输出词元只能享受批处理折扣。缓存复用的只是提示词的注意力状态，对新生成的词元没有任何减免，因此输出很长而提示词很短的任务省下得少得多。
+- 每个批次的首次调用要支付缓存写入溢价。在数万次读取面前这点溢价微不足道；但如果整批耗时超过缓存存活期，只要读取次数超过五次，就值得选用写入价为 2x 的一小时缓存规格。
+- 抽查返回结果中的用量字段。如果一批请求全显示写入而没有读取，说明第二层折扣根本没有生效。
+- 批处理承诺在 24 小时内返回，通常几小时即可完成。一整夜比承诺上限短，所以能否赶上早晨截止时间依赖典型返回速度。应当提前一天提交批次，或保留同步回退路径应对偶发延迟。
 
-### When your own GPU wins
+### 何时自有 GPU 更划算
 
-The lesson's exercise asks for the shared-prefix length at which batch plus cache beats a reserved GPU running overnight. Your own GPU wins when three things hold: the job keeps a reserved GPU busy every night, the shared prefix is short, so there is little to cache, and the outputs are long, so the batch discount is the only lever on the provider side. Data residency can decide it on its own.
+课程练习专门探讨了共享前缀短到什么程度时，预留 GPU 通宵运行会比批处理加缓存更省钱。满足以下三个条件时自有 GPU 占优：任务每晚都能把预留 GPU 跑满；共享前缀很短导致几乎没有可缓存内容；输出很长使得服务商侧只剩批处理折扣一条杠杆。此外，数据驻留合规要求本身也可能直接决定必须自建。
 
-### How to size the self-hosted run
+### 如何确定自托管运行的并发规模
 
-The vLLM manual's recipe for an offline job: pass the whole prompt list to the offline engine class in one call, or run the batch command on a file of requests, and raise the concurrency until the output stops growing. On its card, the output grew to 273.9 tokens per second at 32 concurrent requests and fell to 241.4 at 64, because the pool filled and the GPU throttled. Raise the token budget above 8,192 for throughput, because a slow first token costs nothing when nobody waits, and watch the running count against the cache usage to see which limit binds.
+vLLM 手册给出的离线批处理配方是：把完整提示词列表一次性传给离线引擎类，或用批处理命令读取请求文件，然后持续提高并发数直到输出吞吐不再增长。在手册的测试卡上，吞吐在 32 并发时达到每秒 273.9 个输出词元，升到 64 并发时反而跌至 241.4，因为缓存池打满引发了 GPU 降速。离线吞吐场景下可把词元预算拉高到 8,192 以上（无人在线等待时首词元慢点无妨），并对照观察运行请求数与缓存使用率以确认哪一项成为瓶颈。
 
 ## Follow-ups
 
-- **Level 3:** Which of the two discounts applies to output tokens? Expected: only the batch discount. Caching lowers the price of repeated input and does nothing for generated tokens.
-- **Level 3:** The first call in each batch pays a cache write premium. Does that change the estimate? Expected: not at this volume. One write at a quarter more, against tens of thousands of reads at a tenth of the price.
-- **Level 4:** When does a reserved GPU beat batch plus cache? Expected: when the job keeps the GPU busy every night, the shared prefix is short and the outputs are long, so the two discounts have little to work on. The lesson's exercise computes the break-even prefix length.
-- **Level 4:** How do you find the right concurrency for the job on your own GPU? Expected: pass the whole list to the offline engine or the batch command, raise concurrency until the output tokens per second stop growing, and raise the token budget. The manual's card peaked near 32 concurrent requests.
+- **Level 3:** 两项折扣中哪一项能作用到输出词元？ Expected: 只有批处理折扣。提示词缓存只能降低重复输入的单价，对生成的输出词元毫无影响。
+- **Level 3:** 每批第一个请求要付缓存写入溢价，这会动摇估算结果吗？ Expected: 在这个量级下不会。一次多付四分之一的写入费用，分摊到数万次十分之一价格的读取面前几乎可以忽略。
+- **Level 4:** 什么时候预留 GPU 会胜过批处理加缓存？ Expected: 当任务每晚都能让 GPU 保持满载，且共享前缀很短、输出很长，使两项折扣都难有作为的时候。课程练习专门计算了这个盈亏平衡的前缀长度。
+- **Level 4:** 在自有 GPU 上如何找到这套任务的最佳并发度？ Expected: 把整批列表传给离线引擎或批处理命令，逐步提高并发直到每秒输出词元不再增长，同时调高词元预算。手册所用显卡的峰值出现在约 32 并发附近。
 
 ## Wrong answers
 
-- "Batch alone gets you to a tenth of the cost." Batch alone halves the bill. The other factor is the cached shared prompt.
-- "Caching saves the same on output as on input." The cache reuses the prompt's attention state. Every output token is generated and billed in full, less the batch discount.
-- "Batch is too slow for a nightly job." The promise is a day and the typical return is hours. Submit a day ahead, or keep a synchronous fallback for the rare late batch.
+- "光靠批处理就能把成本降到十分之一。" 单用批处理只能把账单砍半。另一部分降幅来自缓存共享的系统提示词。
+- "缓存在输出词元上也能省下同样比例。" 缓存复用的是提示词的注意力状态。每个输出词元都必须现场生成并按全价计费，仅能叠加批处理折扣。
+- "批处理太慢，赶不上夜间作业。" 承诺上限是一天，典型返回只需数小时。可以提前一天提交，或为罕见的超时批次准备同步兜底。
 
 ## Taught in
 
-The [batch APIs lesson](../../../phases/17-infrastructure-and-production/15-batch-apis/) stacks the two discounts on the nightly pipeline, the [caching economics lesson](../../../phases/17-infrastructure-and-production/14-prompt-semantic-caching/) gives the cache write and read prices, and the [batch jobs section of vLLM 101](../../../manuals/vllm-101/sections/3-6-run-batch-and-offline-jobs.md) finds the throughput ceiling of a self-hosted run.
+本问题综合了[批处理 API 课程](../../../phases/17-infrastructure-and-production/15-batch-apis/)中两项折扣的叠加估算、[缓存经济学课程](../../../phases/17-infrastructure-and-production/14-prompt-semantic-caching/)的读写价格，以及[《vLLM 101》的批处理与离线任务章节](../../../manuals/vllm-101/sections/3-6-run-batch-and-offline-jobs.md)对自托管吞吐上限的实测。

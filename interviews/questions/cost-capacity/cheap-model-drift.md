@@ -1,6 +1,6 @@
 ---
 id: cheap-model-drift
-title: The router saved half the bill, then the escalations climbed
+title: 路由器省下一半账单后，为何升级率持续攀升
 card: cost-capacity
 kind: debug
 level: 3
@@ -16,52 +16,52 @@ related: [cost-capacity/semantic-threshold, cost-capacity/gateway-latency-budget
 updated: 2026-11-03
 ---
 
-Six months ago a cascading router cut the bill by more than half with no measurable quality loss. Since then the escalation rate has crept from 8 percent to 22 percent, and a sales engineer reports that a competitor's demo now answers better than your product. Diagnose it.
+六个月前，一套级联路由器在没有明显质量损失的前提下，把模型账单砍掉了一半以上。此后，请求升级率从 8% 悄悄爬升到 22%，售前工程师也反馈竞品演示的回答质量已经超过了你们的产品。请诊断原因。
 
 ## Short answer
 
-The traffic drifted and the router did not. Its classifier learned the question mix of six months ago, users now ask longer and harder questions, and the cheap model's first pass fails its own confidence check more often, which is what the rising escalation rate records. Quality fell silently on the requests that were not escalated. Gate every route with online quality metrics, retrain the classifier on current traffic, and treat an escalation rate above about 30 percent as proof that the cheap model is over-routed.
+线上流量发生了分布漂移，但路由器本身没有跟着更新。分类器学到的是六个月前的问题结构，如今用户提问更长也更难，低价模型首轮回答越来越频繁地通不过自身的置信度检查，这正是升级率上升所记录的现象。那些没有被升级的请求其实已经在静默掉质。请用线上质量指标为每条路由设置门禁，使用近期流量重新训练分类器，并将升级率超过约 30% 视为低价模型被过度路由的明确信号。
 
 ## Full answer
 
-### The failure mode the lesson warns about
+### 课程警告的失效模式
 
-A route sends a large share of traffic to a weaker model. Over months the task distribution shifts: users get more sophisticated and ask longer questions. The router does not notice, because its classifier was trained on the earlier quarter. Quality drops by a few percent on reasoning tasks, nobody complains loudly enough, and the team finds out from a competitor benchmark. The lesson's numbers for the pattern: 40 percent routed cheap, a 3 to 5 percent quality drop, unnoticed for a quarter.
+有一条路由把很大比例的流量交给较弱的模型。几个月下来任务分布逐渐偏移：用户变得更熟练，提出的问题也更长。路由器却毫无察觉，因为它的分类器是在上一季度的数据上训练的。推理任务上的质量下降了几个百分点，没有用户大声投诉，团队最后却是从竞品基准对比中才发现问题。课程给出了该模式的典型数字：40% 流量被路由至低价模型，质量下降 3% 到 5%，并且整整一个季度未被察觉。
 
-### Three causes of a rising escalation rate
+### 升级率上升的三个原因
 
-1. **Distribution shift.** More long prompts and more multi-step questions. The lesson's length signal says prompts above 4K tokens often need the frontier model, and prompts under 500 tokens usually do not. If the mix moved up, more first passes fail.
-2. **The cheap model changed.** A provider update behind the same alias, or a routine version bump, moves the confidence signal and the refusal behavior.
-3. **Stale thresholds.** The confidence cutoff and the embedding set of known-hard questions were tuned on old traffic.
+1. **分布漂移。** 长提示词和多步骤问题变多了。课程给出的长度信号表明，超过 4K 词元的提示词往往需要前沿模型，而低于 500 词元的通常不需要。当整体分布上移，首轮通过率自然下降。
+2. **低价模型自身发生变化。** 服务商在同一个别名背后悄悄更新了模型，或做了常规版本升级，改变了模型的置信度表现和拒答行为。
+3. **阈值陈旧。** 置信度截断阈值以及已知难题的嵌入集合，都是基于旧流量调出来的。
 
-Each cause has its own fix: retrain the classifier on recent labeled traffic, pin the model version and log the served model on every call, and refresh the hard set and the cutoff on a new eval.
+每个原因都有对应解法：用近期标注流量重训分类器，固定模型版本号并在每次调用记录实际服务的模型，同时在新评估集上刷新难题集合与置信度阈值。
 
-### Gates on live traffic
+### 线上流量门禁
 
-The lesson gates routes with live signals, not with the offline set:
+课程强调使用实时信号而非离线测试集来把关路由：
 
-- thumbs up and down per route;
-- an automated judge on a 5 percent held-out sample per route;
-- the escalation rate, where a cascade that kicks up more than 30 percent of requests is over-routing;
-- the refusal rate per route.
+- 按路由统计用户点赞与点踩率；
+- 按路由抽取 5% 留出样本，交由自动化裁判打分；
+- 监控升级率，级联路由一旦把超过 30% 的请求向上抛，就说明低价模型接管了过多流量；
+- 按路由统计拒答率。
 
-### What the cascade now costs
+### 级联路由现在的真实代价
 
-The cascade pattern was designed for about 1.2 times the median latency and about 2 times on the escalated share, with roughly 10 percent escalated. At 22 percent escalated, a fifth of the requests pay for two model calls and the slow path, so the saving shrank while the quality fell.
+级联模式原本按大约 10% 的升级率设计，目标是中位延迟约为单次调用的 1.2 倍、升级请求约为 2 倍。升级率涨到 22% 时，五分之一的请求都要先后调用两个模型并走完慢路径，于是节省下来的成本缩水，整体质量也在滑坡。
 
 ## Follow-ups
 
-- **Level 3:** Why did the offline eval not catch the loss? Expected: the eval set was built from the old distribution. It scores the model on questions that users no longer ask.
-- **Level 3:** Which online metric gives the earliest warning? Expected: the escalation rate per route. It rises as the cheap model fails its own confidence check more often, before the thumbs or a judge sample show the loss.
-- **Level 4:** The provider updated the cheap model behind the same alias. How do you know? Expected: a step change in escalations or judge scores on a date with no deploy on your side. Pin the model version and log the served model on every call.
-- **Level 4:** Where do you set the alarm on the escalation rate? Expected: near the design target, about 10 percent escalated for the cascade pattern, with the lesson's 30 percent as the hard line for over-routing.
+- **Level 3:** 为什么离线评估没有发现这次质量下滑？ Expected: 离线评估集来自旧的流量分布。它评测的是用户已经不再提问的那些老问题。
+- **Level 3:** 哪项线上指标能给出最早的预警？ Expected: 按路由统计的升级率。当低价模型自身置信度检查失败越来越频繁时，它会早于点踩或裁判抽样先行攀升。
+- **Level 4:** 服务商在同一个别名下更新了低价模型，你要如何察觉？ Expected: 在己方没有任何发布的日期，升级率或裁判评分却出现阶跃式变化。应当锁定模型版本，并在每次调用时记录实际服务的模型。
+- **Level 4:** 升级率告警线应该设在哪里？ Expected: 紧贴设计目标附近，级联模式大约在 10% 左右设预警，同时把课程指出的 30% 作为过度路由的硬红线。
 
 ## Wrong answers
 
-- "The cheap model got worse, swap it." Possible, and the first suspect is the router's stale classifier against drifted traffic.
-- "Quality is fine, the eval score did not move." The eval set comes from the old distribution and cannot see the new questions.
-- "Raise the confidence cutoff so that more goes to the frontier model." That buys quality back at a cost without finding the cause. Retrain the router and gate it online.
+- "低价模型变差了，直接换掉模型。" 虽然有此可能，但首要怀疑对象是路由器用陈旧分类器去匹配已经漂移的流量。
+- "离线评估分数没掉，说明质量没问题。" 评估集采样自旧分布，根本看不见新增的难题。
+- "把置信度阈值调高，让更多请求走前沿模型就行了。" 这样做只是花钱买回质量，却没找到根因。应当重训路由器并上线质量门禁。
 
 ## Taught in
 
-The [model routing lesson](../../../phases/17-infrastructure-and-production/16-model-routing/) names cheap-model drift and the online quality gates that catch it.
+本问题源于[模型路由课程](../../../phases/17-infrastructure-and-production/16-model-routing/)对低价模型漂移现象及线上质量门禁的讲解。

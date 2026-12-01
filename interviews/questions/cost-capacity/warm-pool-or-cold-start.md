@@ -1,6 +1,6 @@
 ---
 id: warm-pool-or-cold-start
-title: A warm replica all night, or a cold start at eight
+title: 整夜保留预热副本，还是早晨八点承受冷启动
 card: cost-capacity
 kind: tradeoff
 level: 2
@@ -16,47 +16,47 @@ related: [cost-capacity/batch-lane-triage]
 updated: 2026-11-03
 ---
 
-Your serverless endpoint scales to zero overnight. The first request in the morning waits minutes while a 70B model loads, and the product wants the first token within two seconds. One engineer wants a replica that never sleeps. Another calls that a GPU burning money all night. Settle it.
+你的无服务器推理端点在夜间会缩容至零。每天早晨第一个请求都要苦等几分钟来加载 70B 模型，而产品团队要求两秒内吐出第一个词元。一位工程师主张保留一个永不休眠的副本，另一位则认为这等于让一张 GPU 整夜烧钱。请拍板解决这个争论。
 
 ## Short answer
 
-Both are right, and the decision is arithmetic per path. A warm replica costs one GPU hour every hour whether anyone calls or not, and it removes a cold start of several minutes for a large model. An interactive path with a tight first-token target on a large model needs the warm replica, while a small model with a cold start of seconds, or a background path that tolerates minutes, scales to zero. Then shrink the cold start itself, so that fewer paths need a warm replica at all.
+两位工程师都有道理，关键在于按流量路径各自算账。一个预热副本无论有没有请求进来，每小时都要消耗整整一小时的 GPU 租金，但它可以消除大模型长达数分钟的冷启动。在大模型上追求严苛首词元目标的交互式路径必须配备预热副本；而冷启动只需几十秒的小模型，或者能容忍数分钟延迟的后台任务，则应当缩容到零。随后再着手压缩冷启动本身，从而减少需要常驻预热副本的路径数量。
 
 ## Full answer
 
-### What a cold start is made of
+### 冷启动由哪些阶段构成
 
-The lesson's anatomy for a 70B model on a fresh node: node provision 45 to 60 seconds, image pull 120 to 300 seconds, weights into GPU memory 45 to 120 seconds, engine init 10 to 30 seconds. The sum is 220 to 510 seconds, which is 3 to 8 minutes before one token. The vLLM manual measured one part of that on its own machine: 330 seconds to load 57 GiB of weights.
+课程给出了 70B 模型在新节点上的耗时拆解：节点调度供应 45 到 60 秒，镜像拉取 120 到 300 秒，权重加载进 GPU 显存 45 到 120 秒，引擎初始化 10 到 30 秒。累计需要 220 到 510 秒，也就是吐出第一个词元前要等 3 到 8 分钟。vLLM 手册也在自己的机器上实测了其中一环：加载 57 GiB 权重花了 330 秒。
 
-### The warm-pool arithmetic
+### 预热池的成本账
 
-The lesson calls the arithmetic brutal on small models and kind on large ones. You pay 0.85 to 1.50 dollars an hour to avoid a 30 second start on a small model, and about 4 dollars an hour to avoid a 5 minute start on a large one. Five products with one warm replica each are 3,600 GPU-hours a month, called or not. The lesson's threshold: a warm pool becomes mandatory when the first-token target at P99 is under 60 seconds on a model of 70B or more.
+课程评价这笔账在小模型上很残酷，在大模型上却很友好。小模型每小时花 0.85 到 1.50 美元只为省下 30 秒冷启动，而大模型每小时花约 4 美元就能免去 5 分钟冷启动。如果五个产品各保留一个预热副本，无论调用与否每月都要支出 3,600 GPU 小时。课程给出的强制阈值是：当 70B 及以上规模模型的 P99 首词元目标低于 60 秒时，必须配备预热池。
 
-### Tier the paths
+### 按路径分层
 
-| Path | Policy |
+| 路径 | 策略 |
 |---|---|
-| live chat, voice agent | one or two warm replicas |
-| nightly classification, batch | scale to zero, a cold start of minutes is fine |
-| premium tenant | dedicated warm capacity |
+| 实时聊天、语音智能体 | 一到两个预热副本 |
+| 夜间分类、批处理 | 缩容到零，几分钟冷启动完全可以接受 |
+| 尊享付费租户 | 专用预热容量 |
 
-### Shrink the cold start
+### 压低冷启动本身
 
-Five layers, each removing a phase: a pre-seeded node image removes the image pull, model streaming halves the weight load, a GPU memory snapshot restores the loaded state in a fraction of the time, warm pools hide the rest, and tiered loading keeps weights in host memory. The lesson's table takes a 328 second cold start to about 15 seconds with the layers stacked, a reduction of 22 times. The vLLM manual adds the operational half: keep the weights on local disk, keep the compile cache on a persistent volume, and measure a cold and a warm start for every new image.
+五层优化各自消除一个阶段：预置节点镜像省去镜像拉取，模型流式加载把权重加载减半，GPU 内存快照快速恢复已加载状态，预热池遮蔽剩余间隙，分层加载则把权重留在主机内存中。课程对比表将五层叠加后，把 328 秒的冷启动一路压到约 15 秒，缩短了 22 倍。vLLM 手册补充了运维侧的做法：把权重放在本地磁盘，把编译缓存放在持久卷上，并在每次更新镜像后同时测量一次冷启动和热启动耗时。
 
 ## Follow-ups
 
-- **Level 2:** Which paths get a warm replica first? Expected: the interactive ones with a tight first-token target on a large model, such as live chat or a voice agent.
-- **Level 2:** Whose cold start is cheaper to hide, a small model's or a large one's? Expected: in proportion, the large one's. For a small model you pay a full GPU hour to avoid seconds, and for a large one the same hour avoids minutes.
-- **Level 3:** Name two mitigations that remove whole phases of the cold start. Expected: a pre-seeded node image removes the image pull, and a GPU memory snapshot removes most of the weight load and the init.
-- **Level 3:** What is the break-even request rate for a warm replica? Expected: the rate above which the cost of cold starts, in requests that miss the target, exceeds the hourly price of the idle GPU. The lesson's simulator computes it.
+- **Level 2:** 哪类路径最先获得预热副本？ Expected: 运行在大模型上且对首词元时间要求极紧的交互式路径，比如实时聊天或语音智能体。
+- **Level 2:** 藏住小模型的冷启动还是大模型的冷启动更划算？ Expected: 按比例算大模型更划算。小模型同样要付一整小时的 GPU 租金却只避开几十秒启动，而大模型用同样的租金能避开好几分钟。
+- **Level 3:** 说出两个能够直接消除整段冷启动阶段的优化手段。 Expected: 预置节点镜像可以直接省去镜像拉取阶段，GPU 内存快照则能省去绝大部分权重加载和初始化过程。
+- **Level 3:** 保留一个预热副本的盈亏平衡请求速率是指什么？ Expected: 当冷启动导致不达标请求所造成的代价超过一台空闲 GPU 的小时租金时，那个临界请求速率就是盈亏平衡点。课程中的模拟器可以算出它。
 
 ## Wrong answers
 
-- "Keep one warm replica everywhere, it is the simple answer." It is one GPU hour every hour per product. Five products idle all night cost thousands of GPU hours a month.
-- "Scale to zero everywhere and let the first user wait." A first-token wait of minutes on an interactive path is an outage, not a wait.
-- "A bigger GPU loads faster." The load is bound by the storage and the copy path. The fix is where the weights live and whether a snapshot exists.
+- "所有端点都保留一个预热副本，省事又简单。" 每个产品每小时都要烧掉一张 GPU 的整点租金，五个产品整夜闲置下来每月就是数千 GPU 小时。
+- "全部缩容到零，让第一个用户等一下就好。" 交互式路径首词元等上几分钟在用户看来就是服务不可用，而不是普通等待。
+- "换更大更快的 GPU 就能加载得更快。" 加载速度受限于存储介质和拷贝路径。真正的解法在于权重存放位置以及是否使用了内存快照。
 
 ## Taught in
 
-The [cold start lesson](../../../phases/17-infrastructure-and-production/10-cold-start-mitigation/) gives the cost of a warm replica and the five mitigation layers, and the [production section of vLLM 101](../../../manuals/vllm-101/sections/7-2-run-vllm-in-production.md) measures the weight load and keeps the compile cache.
+本问题依据[冷启动缓解课程](../../../phases/17-infrastructure-and-production/10-cold-start-mitigation/)算出的预热副本成本与五层优化方案，以及[《vLLM 101》的生产运行章节](../../../manuals/vllm-101/sections/7-2-run-vllm-in-production.md)关于权重加载测量与编译缓存持久化的建议。

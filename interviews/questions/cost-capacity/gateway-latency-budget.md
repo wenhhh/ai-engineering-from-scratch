@@ -1,6 +1,6 @@
 ---
 id: gateway-latency-budget
-title: Which gateways fit in a 20 ms tail budget
+title: 哪些网关能装进 20 ms 的尾延迟预算
 card: cost-capacity
 kind: estimate
 level: 2
@@ -16,53 +16,53 @@ related: [cost-capacity/budget-circuit-breaker]
 updated: 2026-11-03
 ---
 
-Your SLA is a P99 time to first token under 320 ms. The model alone measures 300 ms at P99. You are choosing a gateway to put in front of it. Which classes of gateway fit in the budget, and what do you do when the one you want does not?
+你的 SLA 要求首词元时间的 P99 低于 320 ms。模型本身的实测 P99 已经达到 300 ms。现在你要在模型前面挑选一个网关。哪几类网关能放进这段预算里，如果你想要的那一类放不进去该怎么办？
 
 ## Short answer
 
-The gateway has at most 20 ms at the tail. An edge-managed gateway at 1 to 3 ms and a high-performance gateway at 3 to 8 ms fit, a lightweight proxy at 5 to 15 ms fits with little margin, and a control-plane gateway at 20 to 40 ms does not. If you need the features of the slow one, split the roles: keep the fast gateway on the request path, run the heavy features out of band, or buy the budget back from the model with a faster first token.
+留给网关的尾延迟预算最多只有 20 ms。开销为 1 到 3 ms 的边缘托管网关和 3 到 8 ms 的高性能网关可以满足要求，5 到 15 ms 的轻量级代理虽然勉强够用但余量极小，而 20 到 40 ms 的控制面网关则超出了预算。如果你需要慢网关提供的能力，请拆分职责：让快网关留在请求主路径上，把重型功能移到旁路执行，或者通过优化模型自身来把首词元耗时压下来从而挣回预算。
 
 ## Full answer
 
-### The budget
+### 延迟预算账
 
-The target is 320 ms and the model takes 300 ms, so the gateway may add 20 ms, and that is at the tail. A P99 target means the gateway's own P99, not its median, and a gateway that is quick when idle can be slow under load. The sum of the two tails is a screening estimate only. Before you commit to the SLA, measure the end-to-end first-token P99 through the gateway under load.
+总体目标是 320 ms，模型自身消耗 300 ms，因此网关最多只能增加 20 ms，而且这指的是尾延迟。既然 SLA 是 P99，比较的就必须是网关自身的 P99 而非中位数，空闲时很快的网关在高负载下也可能变慢。把两个 P99 直接相加也只是初步筛选估算，在承诺 SLA 之前，务必在压测负载下测量经过网关的端到端首词元 P99。
 
-### The classes
+### 各类网关对比
 
-| Class | Overhead in the lesson | Fits |
+| 网关类别 | 课程给出的开销 | 是否符合预算 |
 |---|---|---|
-| edge-managed, zero-ops | 1 to 3 ms | yes |
-| high-performance, built on a mature API gateway | 3 to 8 ms | yes |
-| lightweight open-source proxy | 5 to 15 ms | with little margin |
-| control plane with guardrails and audit | 20 to 40 ms | no |
+| 边缘托管，零运维 | 1 到 3 ms | 符合 |
+| 高性能，基于成熟 API 网关构建 | 3 到 8 ms | 符合 |
+| 轻量级开源代理 | 5 到 15 ms | 余量很小 |
+| 带防护机制与审计的控制面网关 | 20 到 40 ms | 不符合 |
 
-The lesson's rule of thumb matches: for a P99 under 100 ms, pick the edge or the high-performance class. For a P99 under 500 ms, any class works.
+课程给出的经验法则与此一致：P99 目标低于 100 ms 时选用边缘或高性能网关；P99 目标放宽到 500 ms 以下时，任意一类都能胜任。
 
-### When you want the slow one
+### 当你想要慢网关的功能时
 
-The control-plane class brings PII redaction, jailbreak detection and audit trails. Three ways to keep them inside the budget:
+控制面网关提供个人身份信息脱敏、越狱检测和审计追踪。有三种方式能在不超预算的前提下保留这些能力：
 
-1. Split the roles. Put the fast gateway on the request path and run observability and audit off the path. The lesson notes that production deployments combine an observability tool with a scale gateway in exactly this split.
-2. Keep only what must be inline. Redaction has to run before the provider sees the prompt, so it stays on the path. Audit and tracing do not.
-3. Buy back budget from the model. Prefix caching lowers the first-token time, and a faster model tier does too.
+1. **拆分职责。** 把快网关放在请求主路径上，可观测性与审计放在旁路执行。课程指出，许多生产部署正是采用可观测性工具与规模化网关组合的拆分方案。
+2. **只保留必须内联的环节。** 脱敏必须在模型服务商看到提示词之前完成，所以必须留在主路径；审计与链路追踪则不需要。
+3. **向模型买回预算。** 开启前缀缓存可以缩短首词元时间，切到更快的模型档位同样有效。
 
-### Scale decides as well
+### 规模同样决定选型
 
-The lightweight proxy breaks down around 2000 requests per second with an 8 GB footprint in the published benchmark, and the lesson places it below 500 requests per second. If the traffic will grow past that, the high-performance class is the only one that fits both the latency and the scale.
+公开基准显示轻量级代理在大约每秒 2000 个请求、8 GB 内存占用附近出现性能拐点，而课程建议将其控制在每秒 500 个请求以下。如果未来流量会突破这一区间，高性能网关是唯一能同时满足延迟与吞吐规模的选择。
 
 ## Follow-ups
 
-- **Level 2:** Why measure the gateway at P99 and not at its median? Expected: the SLA is a P99, and the gateway's tail adds to the model's tail.
-- **Level 3:** The slow gateway's value is PII redaction. How do you keep it inside the budget? Expected: keep the redaction inline because it must run before the provider sees the prompt, move observability and audit off the path, and then measure whether the remaining overhead fits.
-- **Level 3:** Traffic will triple next year. Which class survives? Expected: the lightweight proxy breaks down around 2000 requests per second, so plan the move to the high-performance class before that.
+- **Level 2:** 为什么必须用网关的 P99 而不是中位数来做评估？ Expected: SLA 约束的是 P99 指标，网关自身的长尾延迟会叠加到模型的尾延迟之上。
+- **Level 3:** 慢网关的核心价值在于个人身份信息脱敏，怎么把它塞进预算里？ Expected: 只把必须在服务商收到提示词前完成的脱敏留在主路径上，把可观测性和审计移到旁路，然后实测剩余开销是否仍在预算内。
+- **Level 3:** 明年流量将增至三倍，哪类网关还能撑得住？ Expected: 轻量级代理在大约每秒 2000 个请求时就会遇到瓶颈，因此应当在此之前规划迁移到高性能网关。
 
 ## Wrong answers
 
-- "Every gateway adds a few milliseconds, pick on features." The lesson's overheads run from 1 to 40 ms, and 40 ms is twice this budget.
-- "Put the gateway behind the model, not in front." The gateway routes and falls back before the model. Behind the model it protects nothing.
-- "Add the gateway's median to the model's P99." Two tails do not add that way. Measure the gateway's own tail under load.
+- "所有网关也就多几毫秒，按功能挑就行。" 课程列出的开销跨度从 1 到 40 ms，而 40 ms 已经是这段预算的两倍。
+- "把网关放到模型后面而不是前面。" 网关负责在请求到达模型前完成路由与故障切换。放在模型后面什么也保护不了。
+- "把网关的中位数加到模型的 P99 上。" 两个分布的尾部不是这样简单相加的。必须在负载下实测网关自身的尾延迟。
 
 ## Taught in
 
-The [AI gateways lesson](../../../phases/17-infrastructure-and-production/19-ai-gateways/) gives the latency overhead per gateway class and the scale ceilings.
+本问题依托 [AI 网关课程](../../../phases/17-infrastructure-and-production/19-ai-gateways/)给出的各类网关延迟开销与吞吐上限数据。

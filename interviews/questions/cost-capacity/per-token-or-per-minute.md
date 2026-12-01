@@ -1,6 +1,6 @@
 ---
 id: per-token-or-per-minute
-title: Per-token or per-minute billing for a daytime load
+title: 日间负载该选按词元计费还是按分钟计费
 card: cost-capacity
 kind: tradeoff
 level: 2
@@ -16,52 +16,52 @@ related: [cost-capacity/warm-pool-or-cold-start, cost-capacity/batch-lane-triage
 updated: 2026-11-03
 ---
 
-Two inference platforms quote you for the same open model. One bills per million tokens. The other rents a dedicated GPU by the minute. Your traffic is steady through the working day and near zero at night. Which pricing wins, and what number decides it?
+两家推理平台为同一个开源模型报出了价格：一家按每百万词元计费，另一家按分钟出租专用 GPU。你的流量在工作日白天保持平稳，夜间接近于零。哪种计费方式更划算，关键看哪一个数字？
 
 ## Short answer
 
-Sustained utilization decides it. Per-token billing charges only for what you use, so it wins when traffic is bursty or low and a dedicated GPU would sit idle. Per-minute billing charges for wall-clock time, so it wins once you keep the GPU busy, and the lesson's rule of thumb puts the crossover near 30 percent sustained utilization. A load that runs only in the daytime sits near that line, so measure your utilization over a full week before you sign.
+决定胜负的是持续利用率。按词元计费只为实际消耗买单，因此在流量突发或总体偏低、专用 GPU 会大量闲置时胜出。按分钟计费按挂钟时间收费，一旦你能让 GPU 保持忙碌就会更便宜，课程给出的经验交叉点大约在 30% 的持续利用率。仅在白天运转的负载恰好处于这条分界线附近，因此签约前必须基于完整一周的数据测算真实利用率。
 
 ## Full answer
 
-### Two cost functions for one output
+### 对应同一产出的两种成本函数
 
-Per-token pricing reflects the platform's own utilization curve across all of its customers, and you pay for no idle time. Per-minute or per-second pricing reflects exclusivity: the GPU is yours, and the bill runs whether or not a request arrives. The output, a model response, is the same.
+按词元定价反映的是平台跨所有客户聚合后的利用率曲线，你无需为闲置时间付钱。按分钟或按秒计费买下的是独占性：整张 GPU 归你使用，无论当时有没有请求进来都在持续计费。两者的产出完全相同，都是模型响应。
 
-### The crossover
+### 盈亏交叉点
 
-The economics lesson states the rule: above about 30 percent sustained utilization of a dedicated GPU, per-minute starts to beat per-token. Below it, per-token wins because you are not paying for idle. The lesson on managed platforms shows the same shape for reserved capacity on a hyperscaler: the break-even sits around 40 to 60 percent sustained utilization, savings reach up to 70 percent at high utilization, and the reservation is billed when idle.
+推理经济学课程给出了经验法则：专用 GPU 的持续利用率高于约 30% 时，按分钟计费开始优于按词元计费；低于该值时则是按词元更划算，因为不必为闲置买单。托管平台课程在超大规模云厂商的预留容量上也展示了相似曲线：盈亏平衡点落在 40% 到 60% 的持续利用率之间，高利用率下最高可省 70%，但预留容量在闲置时段同样照常计费。
 
-### Compute it for your own traffic
+### 套用你自己的流量计算
 
-1. Take the request count per hour of the day for a week, and the tokens per request.
-2. The per-token bill is the token total times the rate.
-3. The per-minute bill is the rented hours times the rate. That is every hour unless you scale to zero at night, which brings a cold start every morning.
-4. Utilization is the busy time divided by the rented time. Compare it with the crossover.
+1. 统计连续一周内每天每小时的请求数以及每次请求的词元数。
+2. 按词元账单等于总词元数乘以单价。
+3. 按分钟账单等于租用总小时数乘以费率。除非你在夜间缩容至零，否则每天二十四小时都会计费；而缩容至零又会带来每天早晨的冷启动。
+4. 利用率等于忙碌时间除以租用时间，将它与交叉点对照。
 
-### What the price does not show
+### 单价表上看不到的因素
 
-- Dedicated capacity avoids queueing behind other tenants. The lesson on managed platforms measures a lower first-token median on reserved capacity than on shared on-demand for the same model class.
-- A fine-tuned model can change the per-token price. One platform in the lesson serves a fine-tune at the base model's rate, which is a differentiator. A dedicated GPU serves it at the same hourly price either way.
-- Non-interactive work has a third option: a batch tier at about half the serverless rate.
+- 专用容量无需排在其他租户后面等队列。托管平台课程实测，同等模型档位下预留容量的首词元中位延迟低于共享按需服务。
+- 微调模型可能改写按词元报价。课程中有一家平台按基座模型同价提供微调模型服务，形成差异化优势；而专用 GPU 则无论跑什么权重都是同样的按小时价格。
+- 非交互式任务还有第三种选择：价格约为无服务器按量费率一半的批处理档位。
 
-### A mixed answer
+### 混合部署策略
 
-Rent dedicated capacity for the daytime floor, and send the overflow and the overnight batch to per-token or batch pricing. The utilization of the dedicated part then stays high, and the bursts never pay for an idle GPU.
+用专用容量承接白天的稳定基线负载，把波峰溢出流量和夜间批处理任务分流到按词元或批处理计费通道。这样既能让专用 GPU 维持高利用率，又不必为峰值以外的闲置算力买单。
 
 ## Follow-ups
 
-- **Level 2:** Why does per-token pricing cost more per token than your own GPU time at high utilization? Expected: the platform's margin and its idle time are built into the per-token rate. At high utilization you pay for idle that you do not have.
-- **Level 2:** What changes when you scale the dedicated GPU to zero at night? Expected: you stop paying for the night and buy a cold start every morning, so the first requests of the day pay in latency.
-- **Level 3:** Why is the dedicated option faster at the tail? Expected: shared on-demand capacity competes with every other customer's traffic, and dedicated capacity does not. That is the gap the lesson on managed platforms measures between reserved and on-demand first-token latency.
-- **Level 3:** How does a fine-tuned model change the comparison? Expected: a per-token platform may serve the fine-tune at the base rate or charge a premium for it. A dedicated GPU serves it at the same hourly price either way.
+- **Level 2:** 为什么在高利用率下，按词元计费比自己租 GPU 按时间算更贵？ Expected: 按词元单价里摊入了平台的利润空间以及整个集群的闲置成本。当你自身利用率很高时，等于替别人分摊了你并不存在的闲置费用。
+- **Level 2:** 如果在夜间把专用 GPU 缩容到零，会带来什么变化？ Expected: 你省下了夜间的租金，但每天早晨都会付出一次冷启动代价，导致当天首批请求承受明显的延迟。
+- **Level 3:** 为什么专用方案的尾延迟更低？ Expected: 共享按需容量要与其他所有客户的流量竞争资源，而专用容量不会。这正是托管平台课程在预留容量与按需容量之间测出的首词元延迟差距。
+- **Level 3:** 使用微调模型如何影响两种方案的对比？ Expected: 按词元平台既可能按基座价格同价提供，也可能收取额外溢价；而专用 GPU 无论部署微调模型还是基座模型，每小时价格都完全一致。
 
 ## Wrong answers
 
-- "Per-token is always cheaper because you never pay for idle." Above the utilization crossover, the per-token rate carries the platform's idle and margin, and your own GPU is cheaper.
-- "Dedicated is always cheaper at scale." Only when you keep it busy. A daytime-only load leaves it idle half the time.
-- "Compare the headline prices." The two prices have different units. Only your traffic profile turns them into a bill.
+- "按词元永远更便宜，因为不用为空闲付钱。" 一旦越过利用率交叉点，按词元单价里包含的平台闲置分摊与加价就会让自租专用 GPU 更便宜。
+- "只要规模大了，专用 GPU 永远更省钱。" 前提是你得让它保持忙碌。仅在白天有流量的业务会让它一半时间都在空转。
+- "直接对比牌面报价的高低。" 两者的计费单位根本不同。只有结合你自己的流量曲线，才能把单价换算成最终账单。
 
 ## Taught in
 
-The [inference platform economics lesson](../../../phases/17-infrastructure-and-production/02-inference-platform-economics/) gives the per-token against per-minute crossover, and the [managed platforms lesson](../../../phases/17-infrastructure-and-production/01-managed-llm-platforms/) gives the break-even for reserved capacity.
+本问题依据[推理平台经济学课程](../../../phases/17-infrastructure-and-production/02-inference-platform-economics/)给出的按词元与按分钟计费交叉点，以及[托管大模型平台课程](../../../phases/17-infrastructure-and-production/01-managed-llm-platforms/)测算的预留容量盈亏平衡点。

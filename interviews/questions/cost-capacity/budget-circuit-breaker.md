@@ -1,6 +1,6 @@
 ---
 id: budget-circuit-breaker
-title: Controls that stop a bug from spending the month
+title: 防止程序缺陷耗尽整月预算的控制措施
 card: cost-capacity
 kind: design
 level: 2
@@ -16,59 +16,59 @@ related: [cost-capacity/cost-per-outcome]
 updated: 2026-11-03
 ---
 
-Last month a bug in a retry loop spent the whole monthly model budget in two days, and nobody saw it until the invoice. Design the controls that stop the next one, with the thresholds and what each threshold does.
+上个月，一个重试循环中的程序缺陷在两天内花光了全月的模型预算，而直到账单寄出才有人发现。请设计防止此类事故再次发生的控制机制，说明各道阈值以及每道阈值触发后的动作。
 
 ## Short answer
 
-Put a cost tracker on every call and a ladder of thresholds on top of it. At 70 percent of the budget alert, at 85 percent throttle so that every request goes to the cheapest model, and at 95 percent stop so that only cached answers are served and new calls are refused. In front of the ladder, add a rate limit and a daily spend cap per tenant, and a kill switch that pauses a tenant whose spend jumps far above its own history.
+为每次调用接入成本追踪器，并在其上设置阶梯式阈值控制。支出达到预算的 70% 时发出告警，达到 85% 时实施限流降级并将全部请求路由至最便宜的模型，达到 95% 时则触发熔断停流，仅返回缓存结果并拒绝新的调用。在此之前还应按租户配置速率限制、每日支出上限，以及当消费远高于其历史基线时自动暂停的紧急停止开关。
 
 ## Full answer
 
-### The tracker
+### 成本追踪器
 
-Every call logs the timestamp, the model, the input and output tokens, the latency, the computed cost, the user, the cache status and the request category. The running total against the monthly budget is the input of every control below. A check that runs nightly is too slow, because a retry loop spends a day's budget in minutes.
+每次调用都要记录时间戳、模型、输入输出词元数、延迟、计算费用、用户、缓存状态以及请求类别。相对月度预算的累计支出是下文所有控制机制的输入。按天在夜间核查太慢了，因为失控的重试循环几分钟就能烧掉一天的预算。
 
-### The budget ladder
+### 预算阶梯阈值
 
-| Share spent | Action |
+| 已消耗比例 | 执行动作 |
 |---|---|
-| 70 percent | send an alert |
-| 85 percent | throttle: route every request to the cheapest model |
-| 95 percent | stop: serve cached responses only, refuse new requests |
+| 70% | 发送告警 |
+| 85% | 限流降级：将全部请求路由至最便宜的模型 |
+| 95% | 熔断停流：仅返回缓存响应，拒绝新请求 |
 
-Each step buys time for the next. The alert gives people a chance to act, the throttle keeps the service up at lower quality while the spend slows, and the stop protects the budget when nobody acted.
+每一级都为下一级争取缓冲时间。告警让值班人员有机会介入，限流降级在降低质量的同时维持服务可用并放缓消耗，而熔断停流则在无人及时响应时守住预算底线。
 
-### The per-tenant ladder
+### 按租户设置的阶梯控制
 
-The FinOps lesson gives three controls per tenant for a multi-tenant product:
+FinOps 课程为多租户产品给出了三道租户级防线：
 
-1. A rate limit at 2 to 3 times the expected peak, with a rate-limit status and a retry header. The tenant feels friction and gets no surprise bill.
-2. A daily spend cap at 1.5 to 3 times the contracted ceiling. Crossing it tightens the rate limit and alerts customer success.
-3. A kill switch when the spend z-score against the tenant's own baseline passes 4. It pauses the tenant and pages on-call.
+1. 将速率限制设为预期峰值的 2 到 3 倍，超限时返回限流状态码及重试响应头。租户会感受到适度摩擦，但不会收到意外天价账单。
+2. 将每日支出上限设为合同额度的 1.5 到 3 倍。一旦越线便收紧速率限制并通知客户成功团队。
+3. 当租户支出相对于自身历史基线的 z-score 超过 4 时触发紧急停止开关，自动暂停该租户并呼叫值班人员。
 
-The z-score matters because tenants differ by orders of magnitude. A fixed amount is noise for a large tenant and a month of budget for a small one.
+引入 z-score 的原因在于不同租户的体量相差几个数量级。一个固定金额对大租户而言只是日常波动，对小租户却可能相当于整月预算。
 
-### Test the ladder
+### 测试阶梯控制
 
-The caching lesson's exercise simulates 1,000 requests against a budget of 1.00 dollars and checks that each threshold fires. Its projection exercise forecasts the month from the trailing 7-day average and alerts when the forecast exceeds the budget by more than 20 percent. Both belong in the test suite, because a circuit breaker that was never tripped on purpose is a hope.
+缓存课程的练习针对 1.00 美元预算模拟了 1,000 次请求，以此验证每个阈值都能正确触发。其预测练习则基于过去 7 天的日均支出预测全月开销，并在预测值超出预算 20% 以上时发出告警。这两项测试都应放进测试套件，因为从未被刻意触发过的熔断器只是一厢情愿。
 
-### Where it runs
+### 部署位置
 
-At the gateway, where every call passes. A control that lives in one application misses the application that has the bug.
+控制逻辑应当运行在网关层，所有调用都必须经过那里。如果把控制放在单个应用内部，出事的恰恰往往是没有部署控制的那一个应用。
 
 ## Follow-ups
 
-- **Level 2:** Why three thresholds and not one hard stop? Expected: the alert gives people time, the throttle buys more time at lower quality, and the stop protects the budget. One hard stop surprises users with no warning.
-- **Level 3:** What changes for users during the throttle step? Expected: quality, because every request goes to the cheapest model. The service stays up while the spend slows.
-- **Level 3:** Why is the kill switch relative to the tenant's history? Expected: tenants differ by orders of magnitude. A z-score catches a jump for a small tenant and ignores a normal day for a large one.
-- **Level 4:** The retry bug spent the budget in two days. Which control fires first? Expected: the daily spend cap or the z-score kill switch fires on the first day. The monthly ladder would only have warned at 70 percent.
+- **Level 2:** 为什么需要三道阈值而不是直接设一道硬性停机线？ Expected: 告警留出人工响应时间，限流降级以降低质量换取更多缓冲时间，停流则负责守住预算。只有一道硬停止会在毫无预警的情况下直接中断用户服务。
+- **Level 3:** 在限流降级阶段，用户的体验会发生什么变化？ Expected: 回复质量会下降，因为所有请求都被切到了最便宜的模型。但服务仍保持在线，同时消耗速度大幅放缓。
+- **Level 3:** 为什么紧急停止开关要相对于租户自身的历史基线来判定？ Expected: 不同租户的规模相差几个数量级。使用 z-score 能及时发现小租户的异常暴涨，同时不会误伤大租户的正常峰值。
+- **Level 4:** 重试缺陷在两天内烧光了预算，哪道防线会最先触发？ Expected: 每日支出上限或基于 z-score 的紧急停止开关会在第一天就触发。月度预算阶梯当时只会在 70% 时发出警告。
 
 ## Wrong answers
 
-- "Set a hard limit at the provider and stop there." The provider limit stops every tenant at once with no warning. The ladder degrades first and isolates the tenant.
-- "An alert to the team channel is enough." The incident is a bug at night. The throttle and the stop act without a person.
-- "Check the budget nightly." A retry loop spends a day's budget in minutes. The tracker has to run on every call.
+- "在模型服务商侧设置硬上限就够了。" 服务商侧的硬上限会毫无预警地同时切断所有租户。阶梯控制会先降级缓冲，并将影响隔离在单个租户内。
+- "往团队频道发一条告警就够了。" 事故往往发生在深夜的程序缺陷中。限流降级与熔断停流能在无人值守时自动生效。
+- "每晚核对一次预算即可。" 重试循环几分钟就能花完一天的预算。追踪器必须在每次调用时实时运行。
 
 ## Taught in
 
-The [caching and cost lesson](../../../phases/11-llm-engineering/11-caching-cost/) sets the three budget thresholds, and the [FinOps lesson](../../../phases/17-infrastructure-and-production/27-finops-llms/) adds the per-tenant enforcement ladder.
+本问题依据[缓存与成本课程](../../../phases/11-llm-engineering/11-caching-cost/)设定的三道预算阈值，以及 [FinOps 课程](../../../phases/17-infrastructure-and-production/27-finops-llms/)补充的租户级分级约束。

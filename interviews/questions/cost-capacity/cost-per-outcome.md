@@ -1,6 +1,6 @@
 ---
 id: cost-per-outcome
-title: The metric to give finance instead of a token price
+title: 用什么指标替代词元单价汇报给财务
 card: cost-capacity
 kind: concept
 level: 1
@@ -16,56 +16,56 @@ related: [cost-capacity/batch-lane-triage]
 updated: 2026-11-03
 ---
 
-Finance asks for the cost per million tokens as the key metric for the model service. You push back. What metric do you propose instead, and what must every call record so that you can compute it?
+财务团队要求将每百万词元成本作为模型服务的核心指标。你认为不妥。你会改用什么指标，以及每次调用必须记录哪些信息才能算出它？
 
 ## Short answer
 
-Propose a cost per product outcome: per resolved ticket, per generated article, per successful agent task or per session minute. A price per million tokens is the vendor's unit, and it says nothing about whether the spend produced anything. To compute the outcome metric, stamp every call at creation with the user id, the task id with its route, and the tenant id, split the tokens into prompt, tool, memory and response, and join the cost to the outcome event.
+建议采用每项产品结果的成本，例如每张已解决工单、每篇生成文章、每次成功的智能体任务或每分钟会话的成本。每百万词元价格只是服务商的计费单位，完全无法体现这笔支出是否产生了价值。要算出面向结果的指标，必须在创建每次调用时记录 `user_id`、带路由的 `task_id` 以及 `tenant_id`，把词元拆分为提示词、工具、记忆和响应四层，再将费用关联到最终结果事件。
 
 ## Full answer
 
-### Why the token price misleads
+### 为什么词元单价会误导决策
 
-A cheaper model that needs twice the tokens per task costs more per task. A prompt change that cuts tokens and lowers the resolution rate raises the cost per resolved ticket while the token dashboard goes green. The lesson's rule is to tie cost to a product outcome, because an optimization without that anchor has no direction.
+单价更低的模型如果在每个任务上消耗两倍词元，最终单任务成本反而更高。一次提示词改动如果减少了词元却拉低了问题解决率，那么词元仪表盘看似一片向好，每张已解决工单的实际成本却在上升。课程的铁律是把成本绑定到产品结果上，因为脱离结果锚点的优化没有方向。
 
-### Three attribution dimensions
+### 三个归因维度
 
-| Dimension | Key | What it answers |
+| 维度 | 字段键 | 回答的问题 |
 |---|---|---|
-| per user | `user_id` | who costs what, for seat pricing and abuse |
-| per task | `task_id` and `route` | which product surface costs what |
-| per tenant | `tenant_id` | which customer is profitable |
+| 按用户 | `user_id` | 谁花了多少钱，用于席位定价与防滥用 |
+| 按任务 | `task_id` 与 `route` | 哪个产品功能花了多少钱 |
+| 按租户 | `tenant_id` | 哪位客户真正盈利 |
 
-Instrument all three at the call site on day one. A provider line item carries none of them, and retroactive tagging always misses cases.
+从上线第一天起就在调用点埋齐这三个维度。服务商的账单明细里不会带有任何业务标识，事后补打标签也总会漏掉边界情况。
 
-### Four token layers
+### 四个词元层级
 
-| Layer | Typical share |
+| 层级 | 典型占比 |
 |---|---|
-| prompt, the system text and the user input | 40 to 60 percent |
-| tool, the results fed back into the context | 20 to 40 percent on agent workloads |
-| memory, the prior turns and retrieved documents | 10 to 30 percent |
-| response, the model output | 10 to 30 percent |
+| 提示词（系统文本与用户输入） | 40% 到 60% |
+| 工具（回填进上下文的工具结果） | 智能体负载中占 20% 到 40% |
+| 记忆（历史轮次与检索文档） | 10% 到 30% |
+| 响应（模型输出内容） | 10% 到 30% |
 
-One bucket hides which layer drives the spend, so you cannot pick the lever.
+把所有词元混进一个总桶会掩盖究竟是哪一层推高了成本，导致无法选准优化杠杆。
 
-### The record on every call
+### 每次调用的追踪记录
 
-The trace carries the trace id, the three dimension keys, the four layer counts, the cost, and two flags, one for a cached input and one for a batch call. The most accurate attribution pattern joins these traces to the billing export by trace id, which the lesson calls the telemetry joiner.
+追踪记录中需携带追踪 ID、上述三个维度键、四层词元计数、费用金额，以及分别标记是否命中输入缓存和是否走批处理的两个布尔标识。最精准的归因模式是通过追踪 ID 把这些调用记录与账单导出数据关联起来，课程称之为遥测关联（telemetry joiner）。
 
 ## Follow-ups
 
-- **Level 1:** Why does the token price alone mislead? Expected: it says nothing about tokens per outcome. A cheaper model that needs twice the tokens per task costs more per task.
-- **Level 2:** Why split the tokens into four layers? Expected: one bucket hides whether prompt bloat, tool results, memory or output drives the spend, so you cannot choose the right fix.
-- **Level 2:** Why stamp the call at creation instead of tagging the bill later? Expected: the provider line item has no user, task or tenant on it, and retroactive attribution always misses cases.
-- **Level 3:** Which attribution pattern is the most accurate, and what does it need? Expected: the telemetry joiner, which joins trace ids to billing. It needs the trace id on every call and a billing export with the same key.
+- **Level 1:** 为什么单独看词元单价会产生误导？ Expected: 它不反映完成一次结果需要多少词元。单价更便宜的模型如果多用一倍词元，单任务成本反而更高。
+- **Level 2:** 为什么要把词元拆成四个层级？ Expected: 合在一起看不出支出究竟来自提示词膨胀、工具结果、记忆还是输出，因此无法挑选正确的优化手段。
+- **Level 2:** 为什么要在请求创建时写入标签，而不是拿到账单后再补？ Expected: 服务商账单明细里没有用户、任务或租户信息，事后补标总会遗漏大量记录。
+- **Level 3:** 哪种归因模式的准确度最高，它依赖什么前提？ Expected: 遥测关联模式，即用追踪 ID 连接账单明细。它要求每次调用都带有追踪 ID，且账单导出也包含同一键。
 
 ## Wrong answers
 
-- "Tokens are what we pay for, so tokens are the metric." They are the vendor's unit. The business pays for outcomes, and a cheaper token can mean a more expensive task.
-- "Tag the cloud bill by team like any other resource." A model call is a transaction, not an asset. The line item has no team on it unless the call stamped one.
-- "Per-tenant cost is enough." Per-task shows which feature to fix and per-user shows abuse. The lesson instruments all three.
+- "我们付钱买的是词元，所以词元就是核心指标。" 词元只是供应商的计价单位。业务真正付费购买的是结果，更便宜的词元完全可能导致更昂贵的任务。
+- "像其他云资源一样按团队给云账单打标签就行。" 模型调用是一笔笔交易，不是静态资产。除非调用时主动写入，否则账单行里根本没有团队归属。
+- "只统计按租户的成本就够了。" 按任务维度才能定位要改哪个功能，按用户维度才能识别滥用。课程要求三个维度全部埋点。
 
 ## Taught in
 
-The [FinOps for LLMs lesson](../../../phases/17-infrastructure-and-production/27-finops-llms/) replaces the token price with a cost per outcome and defines the attribution dimensions and layers.
+本问题出自[大模型 FinOps 课程](../../../phases/17-infrastructure-and-production/27-finops-llms/)对每结果成本指标、归因维度及词元分层的定义。
